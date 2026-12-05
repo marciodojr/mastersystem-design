@@ -1,0 +1,58 @@
+# Implementation Plan: Milestone 4 VDP and Video Output
+
+## Repository context and hardware decision references
+
+This plan follows the [315-5246 SMS II / NTSC VDP hardware decision](../hardware-decisions/04-vdp-and-video-output.md) and [Milestone 4 scope and acceptance criteria](../milestones/04-vdp-and-video-output.md). The target is Mode 4 at 256x192 with 16 KiB VRAM, 32-byte CRAM, and a 342-position by 262-line NTSC raster. Device timing remains exact in machine ticks, while ROM-backed machine scheduling remains CPU-instruction-stepped. Nothing here claims cycle-accurate bus timing, physical power-on values, legacy modes, PAL, extended heights, or commercial-ROM compatibility.
+
+`internal/vdp` now contains the VDP state, port protocol, Mode 4 rendering, raster timing, frame output, and focused tests in `vdp.go`, `render.go`, `timing.go`, `frame.go`, and `vdp_test.go`. `internal/emulator.Machine` owns `ClockedDevice` reset/advance, CPU step timing, logical interrupt sampling, VDP port routing, and frame exposure; `machine.go` and `machine_vdp_test.go` cover the integration. `internal/bus.System` keeps CPU memory and I/O separate and accepts an optional `z80.IO` handler; the ROM-backed machine supplies the system as both CPU interfaces. The verified backdrop correction is that register `$07` selects sprite CRAM palette index `$10` plus its low nibble, including exposed fine-scroll and left-column-masked pixels. Keep device state/rendering in `internal/vdp`, and route only standard mirrored VDP ports; PSG/controller/system ports remain outside this milestone.
+
+Hardware behavior versus project policy follows the decision record: register, port, rendering, and interrupt semantics are selected hardware behavior within the evidence limits stated there; cleared RAM, deterministic reset registers, linear RGB expansion, and instruction-boundary scheduling are project policies. Exact raster geometry and tick conversion are profile contracts, not host presentation timing.
+
+## Ordered implementation sequence with expected files and behavior
+
+1. **Implement deterministic VDP state and reset in `internal/vdp/vdp.go` (or equivalent focused package files).** Define register, VRAM, CRAM, command latch/address/code, read buffer, status flags, IRQ pending/enables, raster line/pixel/tick remainder, working/completed frame, and frame-completion state. Reset memories and mutable state to the decision-record defaults: Mode 4 / 192-line selection, display and IRQ disabled, zero phase, no initial frame or pending IRQ. Expose a typed API for data/control/status operations, exact tick advancement, reset, IRQ level, and completed frames without frontend imports.
+2. **Implement register and port protocol in the VDP package.** Support writes to `$00-$0A` and ignore `$0B-$0F`; decode both control bytes and all four operations; implement data reads/writes, buffered VRAM prefetch, post-access address increments and wrapping, CRAM mirror writes, data/status latch clearing, and status acknowledgement of both IRQ sources and sprite flags. Keep the 16 KiB VRAM and 32-byte CRAM private and testable via ports or package-local fixtures.
+3. **Implement Mode 4 background composition in `internal/vdp` and focused tests.** Decode 4-plane 8x8 patterns and 32x28 name-table entries, table bases and tile/attribute fields, flips, palette and priority, backdrop, horizontal/vertical scroll and locks, 224-line vertical wrap, and left-column mask. Render only active positions and produce black while display is disabled. Expand CRAM components as `component * 85` into RGB triples.
+4. **Implement sprite evaluation/composition in `internal/vdp` and focused tests.** Decode SAT bases and register `$06` sprite-pattern base, Y+1, `$D0` termination, 8x8/8x16 and 2x scaling, 8x16 tile alignment, X shift, palette-zero transparency, SAT ordering, background priority, opaque overlap collision, and scanline selection overflow after eight matching sprites (including transparent/off-screen matches). Keep sprite selection and pixel opacity rules distinct.
+5. **Implement exact raster and interrupt timing in `internal/vdp`.** Convert arbitrary tick deltas into 2-tick pixel positions while preserving odd-tick remainder; advance 342 positions and 262 lines, render 256x192 active pixels, complete exactly one frame at the full-raster boundary, load/decrement/reload the line counter according to the decision, and maintain frame/line pending flags independently from enables. Expose the combined logical IRQ level. Status reads acknowledge pending interrupts and sprite flags. Keep event placement deterministic at documented line boundaries without asserting intra-scanline precision.
+6. **Integrate the VDP into ROM-backed machine composition in `internal/emulator/machine.go` (and a minimal typed adapter, in the closest existing boundary).** `NewROMMachine` owns a VDP, adds it to machine reset/advance and IRQ polling, and supplies a port adapter to `bus.NewSystem`. Route ports `$80-$BF` by even/odd selection to VDP data and control/status operations; return the existing deterministic unhandled value and ignore writes elsewhere. Do not route PSG aliases, controllers, system I/O, V/H counters, or TH behavior. Preserve CPU completion before all devices advance and preserve existing caller-supplied clocked-device behavior. Expose the VDP frame source from the machine without introducing frontend dependencies.
+7. **Add synthetic tests and verify the milestone scope.** Reuse `internal/vdp` package tests and `internal/emulator/contracts_test.go` or a nearby focused test file. Cover deterministic reset, every port operation, address boundaries, background and sprite pixels/status, scroll and locks, exact pixel/line/frame ticks, line/frame IRQ gating/acknowledgement, frame format/color/ownership, mirrored machine I/O, and instruction-step timing. Use generated memory patterns and a synthetic accepted-size ROM only.
+
+## Unit/integration test matrix, edge cases, and verification commands
+
+| Area | Cases and assertions |
+| --- | --- |
+| Reset and state | Repeated reset clears VRAM/CRAM, registers and latches to deterministic project defaults, zeroes raster/pixel remainder, emits no frame, and leaves IRQ deasserted. `$0B-$0F` writes do not alter implemented state. |
+| Ports and addressing | Register index/value encoding; both-byte command sequencing; all four operations; first and subsequent buffered reads; data writes updating buffer; command-latch clearing on data/status access; VRAM `$3FFF` wrap; CRAM addresses mirror modulo 32; status read returns flags then clears both pending IRQs, overflow, collision, and half-command state. |
+| Background | Synthetic plane bits verify pattern index, row/column and name-table addressing, horizontal/vertical flips, palette select, transparent color zero versus opaque background, high-priority coverage, backdrop from sprite CRAM index `$10 + (register $07 & $0F)`, and display-disabled black. Check that the same backdrop fills exposed fine-scroll and left-column-masked pixels, plus coarse/fine horizontal scroll, top two tile rows lock, rightmost eight columns vertical lock, and 224-pixel vertical wrap. |
+| Sprites | Verify Y+1, `$D0` termination, 8x8/8x16 and ignored low tile bit, 2x scaling, SAT and register `$06` pattern bases, X shift, color-zero transparency, lower-index winner, opaque collision, background priority, and eight selected sprites per line. Include transparent and off-screen matching sprites in overflow coverage. |
+| Timing and IRQ | Arbitrary odd/even tick advances equal combined advancement; two ticks per position; exact line, active-area, frame-pending, and full-raster boundaries; 342x262 = 179,208 ticks; only 192 active rows rendered; exactly one frame completion per raster. Check line-counter load/decrement/underflow/reload, pending state while disabled, enable gating, combined IRQ, and status acknowledgement. |
+| Frame contract | Width 256, height 192, RGB24, 8:7 metadata, exactly 147,456 tightly packed RGB bytes, expected channel order and `component * 85`, black while display is disabled, snapshots remain unchanged after later frames, and no advancement from frame retrieval. |
+| Machine integration | Synthetic ROM issues mirrored even data and odd control/status I/O and observes VDP effects; machine-owned VDP resets and advances by exact `StepResult.MachineTicks`; an IRQ raised during device advancement is available at the next CPU instruction boundary. No intra-instruction timing or unowned ports are asserted. |
+
+Run the requested focused packages, then all tests and static analysis:
+
+```sh
+go test ./internal/vdp ./internal/emulator ./internal/bus ./internal/cpu/z80
+go test ./...
+go vet ./...
+```
+
+## Acceptance criteria matching the milestone plan
+
+- The VDP deterministically resets and implements registers `$00-$0A`, 16 KiB VRAM, 32-byte CRAM, all control/data/status operations, mirrored CRAM, buffered reads, address increments/wrap, and status acknowledgement.
+- The 256x192 Mode 4 active image implements background tiles and attributes, palette/priority/backdrop, scrolling and locks, vertical wrap, left-column mask, and the specified sprite placement, sizing, scaling, transparency, ordering, collision, terminator, and per-line limit/overflow behavior.
+- Direct VDP advancement is exact for any tick delta, retains half-pixel remainder, advances 342x262 raster geometry, renders only 192 active lines, and completes frames after 179,208 ticks.
+- Frame and line IRQ pending/enabled state produces the combined logical request and status reads clear pending/status flags. ROM-backed integration retains instruction-stepped CPU/device order and routes standard mirrored VDP ports only.
+- Frames satisfy the existing 256x192 RGB24 `FrameSource` contract, 8:7 aspect metadata, exact tight packing, `component * 85` conversion, disabled black output, and caller-owned snapshot semantics.
+- Headless synthetic tests cover reset, ports and addressing, rendering, sprites, scroll/left mask, timing, IRQ/status, snapshots, and machine integration. `go test ./internal/vdp ./internal/emulator ./internal/bus ./internal/cpu/z80`, `go test ./...`, and `go vet ./...` pass when run.
+- Hardware and scope claims remain limited to the decision record. Do not claim PAL, 224/240-line or legacy behavior, lightguns, analog output, commercial compatibility, or cycle-accurate CPU/VDP races. Do not change roadmap, architecture, hardware decisions, milestone plan, or process record, and do not mark the roadmap milestone complete.
+
+## Open questions and risks
+
+- No hardware or product decision remains unresolved for the approved scope. Intra-scanline IRQ/register event positions are expressly approximate and must not be presented as cycle accurate.
+- Background transparency and sprite collision/overflow require separate opacity and selection logic; tests must distinguish transparent pixels from selected sprites and backdrop from ordinary background pixels.
+- Fine horizontal scroll exposes non-wrapping edge pixels; implement the decision's deterministic backdrop behavior without claiming uncertain sprite-pattern artifacts.
+- Line counter event ordering at active/non-active boundaries can introduce off-by-one errors. Pin each transition with exact direct-advance tests and do not infer timing from CPU instruction overshoot.
+- Machine composition must include the built-in VDP exactly once while preserving supplied device order and avoid claiming that arbitrary external clocked devices handle their own I/O.
+- Snapshot cloning and full-frame completion must not expose mutable working storage or let host retrieval advance emulated time.
