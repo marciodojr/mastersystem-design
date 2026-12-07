@@ -26,9 +26,11 @@ type VDP struct {
 	pixel           uint16
 	line            uint16
 	tickRemainder   uint8
+	hCounter        byte
 	workingPixels   []byte
 	completedPixels []byte
 	frameAvailable  bool
+	frameNumber     uint64
 	lineRendered    bool
 }
 
@@ -52,6 +54,29 @@ func (device *VDP) Register(index uint8) byte {
 		return 0
 	}
 	return device.registers[index]
+}
+
+// FrameNumber returns the number of complete rasters produced since reset.
+func (device *VDP) FrameNumber() uint64 {
+	return device.frameNumber
+}
+
+// ReadVCounter returns the selected NTSC 192-line counter value for the current line.
+func (device *VDP) ReadVCounter() byte {
+	if device.line <= 218 {
+		return byte(device.line)
+	}
+	return byte(device.line - 6)
+}
+
+// ReadHCounter returns the most recently latched horizontal counter value.
+func (device *VDP) ReadHCounter() byte {
+	return device.hCounter
+}
+
+// LatchHCounter captures the current pixel position using the selected pixel >> 1 approximation.
+func (device *VDP) LatchHCounter() {
+	device.hCounter = byte(device.pixel >> 1)
 }
 
 // WriteData writes through the VDP data port.

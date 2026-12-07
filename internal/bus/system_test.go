@@ -3,8 +3,8 @@ package bus
 import (
 	"testing"
 
-	"mastersystem/internal/cartridge"
-	"mastersystem/internal/cpu/z80"
+	"github.com/marciodojr/mastersystem-design/internal/cartridge"
+	"github.com/marciodojr/mastersystem-design/internal/cpu/z80"
 )
 
 type fakePorts struct {

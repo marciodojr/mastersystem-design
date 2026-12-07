@@ -3,9 +3,9 @@ package bus
 import (
 	"fmt"
 
-	"mastersystem/internal/cartridge"
-	"mastersystem/internal/cpu/z80"
-	"mastersystem/internal/memory"
+	"github.com/marciodojr/mastersystem-design/internal/cartridge"
+	"github.com/marciodojr/mastersystem-design/internal/cpu/z80"
+	"github.com/marciodojr/mastersystem-design/internal/memory"
 )
 
 // System routes CPU memory transactions and keeps I/O transactions on ports.

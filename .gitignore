@@ -1,0 +1,3 @@
+# Locally acquired ROM test images are never committed.
+/testdata/roms/**
+!/testdata/roms/README.md

@@ -1,0 +1,117 @@
+# Master System Emulator User Manual
+
+**Version:** v1.0.0
+
+This guide covers building and running the emulator with a ROM file you are permitted to use. ROM images are supplied by the user; none are included with the project.
+
+## Prerequisites
+
+- Go 1.24 or newer.
+- A desktop session with working graphics and audio services for interactive use.
+- On Linux, CGO enabled, a C compiler such as GCC or Clang, `pkg-config`, and X11/GLX and ALSA development headers. On Debian-like systems, the required development packages are:
+
+  ```sh
+  sudo apt install build-essential pkg-config libx11-dev libxcursor-dev libxrandr-dev libxinerama-dev libxi-dev libxrender-dev libxext-dev libxxf86vm-dev libgl-dev libasound2-dev
+  ```
+
+- On Linux at runtime, a configured PulseAudio-compatible server such as PulseAudio or PipeWire's `pipewire-pulse` is preferred. A configured ALSA device is the fallback.
+
+The Linux package command above is for Debian-like systems; other distributions use their own package names. Other desktop platforms need their supported graphics and audio runtime services. They have not been validated as interactive targets for this project.
+
+## Build And Test
+
+Run these commands from the repository root:
+
+```sh
+go test -count=1 ./...
+go vet ./...
+go build ./cmd/mastersystem
+```
+
+These commands test and build the Go project. Passing them does not establish that a particular ROM works, that a desktop window opens, or that audio is audible.
+
+## Choose A ROM
+
+Use a raw Master System ROM image that you are permitted to use. If the terms ROM, cartridge, and ROM image are unfamiliar, see [ROM images and Master System cartridges](concepts/07-rom-images.md). ROMs are not bundled, downloaded, or redistributed by this project. For the project's recorded provenance and permission decisions, see [ROM acquisition decisions](rom-decisions/README.md).
+
+The loader accepts raw images of 8, 16, 32, or 48 KiB, or power-of-two sizes from 64 KiB through 1 MiB. It does not validate header contents. Accepted size is only a file-format boundary: it does not establish that the image is intact, that its mapper is supported, or that its game is compatible. The current cartridge implementation supports the Sega mapper; other mapper behavior is not claimed.
+
+ROM availability, your rights to use a file, mapper support, and game compatibility are separate questions. Keep personal ROM files out of version control. The local ROM records describe permissions for specific existing test fixtures only; they do not grant rights to other files.
+
+### Free Homebrew Sources
+
+There is no catalog whose entire contents can be assumed to have the same license. [SMS Power's Homebrew catalog](https://www.smspower.org/Homebrew/Index) is a place to discover titles, not a blanket grant of permission. Check the rights holder's terms for the specific title and ROM file; a free download or source-code license alone may not grant permission to use a compiled ROM.
+
+Do not treat third-party ROM archives as legal-use sources unless the rights holder's permission for the specific binary is clear. For example, the reviewed ROMSFUN Sega Master System category page does not provide rights-holder permission evidence for its listed downloads, so this manual does not recommend it as a source. This describes the evidence available on that page, not the legal status of every individual listing; see the [source review](rom-decisions/2026-12-06-romsfun-source-review.md).
+
+The author of [Cross-Lib](https://github.com/Fabrizio-Caruso/CROSS-LIB#license) explicitly permits noncommercial use and loading its games for personal use. Its official releases include these free-to-download Master System images:
+
+- [Cross Horde 1.0 release](https://github.com/Fabrizio-Caruso/CROSS-LIB/releases/tag/XHorde1.0): [Master System ROM image](https://github.com/Fabrizio-Caruso/CROSS-LIB/releases/download/XHorde1.0/Xhorde_sms.sms).
+- [Cross Snake 2.0 release](https://github.com/Fabrizio-Caruso/CROSS-LIB/releases/tag/XSnake2.0): [Master System ROM image](https://github.com/Fabrizio-Caruso/CROSS-LIB/releases/download/XSnake2.0/Xsnake_sms.sms).
+
+These terms support personal, noncommercial use; they do not make the games public domain or grant general permission to rehost, redistribute, sell, or include the ROMs in preloaded products. Preserve the author's terms and attribution. These titles have not been tested with this emulator, so their availability is not a compatibility guarantee. See the [dated source review](rom-decisions/2026-12-06-user-manual-homebrew-sources.md) for the permission evidence and limits.
+
+## Run One ROM
+
+From the repository root, provide exactly one ROM path:
+
+```sh
+go run ./cmd/mastersystem /path/to/your-game.sms
+```
+
+Relative paths are also accepted, for example `go run ./cmd/mastersystem ./games/your-game.sms`. The command does not provide a ROM picker or accept additional options. Close the emulator using your desktop window's close control.
+
+## Controls
+
+Keyboard input is assigned to two emulated controller ports:
+
+| Controller | Direction | Button 1 | Button 2 |
+| --- | --- | --- | --- |
+| Player 1 | Arrow keys | `Z` | `X` |
+| Player 2 | `W` `A` `S` `D` | `F` | `G` |
+
+Standard-layout gamepads are also supported. The first two connected gamepads with a standard layout are assigned to Player 1 and Player 2. Use the D-pad or left stick for directions, and the A and B face buttons for Button 1 and Button 2. The left stick has a dead zone. Keyboard and gamepad input can be combined.
+
+The window must be focused for the emulator to read input. Pause, save states, controller remapping, and an in-app quit command are not implemented.
+
+## Video, Audio, And Focus
+
+The current target is a North American NTSC Sega Master System II profile using the 315-5246 VDP. Video output is 256 x 192 pixels in Mode 4; the frontend scales it with nearest-neighbor filtering and corrects for the documented 8:7 pixel aspect ratio. The emulator generates mono PSG audio.
+
+Emulation updates only while the window is focused. When the window becomes unfocused, updates pause. The audio reader returns silence if the host requests audio while unfocused; whether a host audio backend continues requesting reads, and how much audio it buffers, can vary. On the tested Ubuntu 26.04.1 host, the user confirmed sound stopped while unfocused and returned after refocus. Other host/audio-backend focus behavior has not been verified. On refocus, updates resume and controller state is resynchronized. There is no pause menu or separate audio control.
+
+The CPU is instruction-stepped, not bus-cycle accurate. Support for PAL, other VDP models or display modes, specialty peripherals, YM2413/FM sound, and non-Sega cartridge mappers is not claimed. A supported file size, a successful startup, or diagnostic output is not proof of broad ROM compatibility. See [known compatibility limits and test evidence](compatibility/known-issues.md).
+
+## Optional Diagnostics
+
+Diagnostics are off by default. To enable them for one launch, set `MASTERSYSTEM_DIAGNOSTICS=1`:
+
+```sh
+MASTERSYSTEM_DIAGNOSTICS=1 go run ./cmd/mastersystem /path/to/your-game.sms
+```
+
+The program writes one startup event and then bounded frontend/machine snapshots about once per second to standard error. Snapshots include focus and frame state, CPU/VDP values, input changes, and audio sample/queue counters. Set the variable to `0` or unset it to disable diagnostics.
+
+These values help investigate runtime behavior; they do not prove correct emulation, ROM compatibility, a visible or correct picture, or audible sound.
+
+## Linux Runtime Guidance
+
+Use the ordinary launch command first and leave graphics environment variables unchanged. The frontend's Linux backend uses X11/GLX; a Wayland desktop may provide XWayland for it. Linux display, graphics-driver, and audio-service configurations vary, and only the host described below has the documented interactive acceptance evidence.
+
+**One-host workaround only:** On the inspected Ubuntu 26.04.1 GNOME Wayland/XWayland host with Intel HD Graphics 620 and NVIDIA GeForce 940MX (driver 580.196.07), the shell's inherited `EGL_PLATFORM=wayland` reproducibly crashes during window creation. On that exact host, `EGL_PLATFORM=x11` allowed the window to start through XWayland:
+
+```sh
+EGL_PLATFORM=x11 go run ./cmd/mastersystem /path/to/your-game.sms
+```
+
+This is not a general Ubuntu or Linux fix. Do not copy the override to another machine unless that system has independently reproduced the same startup failure. The detailed [Ubuntu desktop decision](platform-decisions/ubuntu-desktop.md) records the host and limits of its validation.
+
+## Troubleshooting
+
+- **The command reports that exactly one ROM path is required:** pass one file path and no extra arguments.
+- **The ROM cannot be read:** check that the path is correct and that your user can read the file.
+- **The loader reports an unsupported image size:** check that the file is a raw image with one of the sizes listed above. Do not assume a renamed, wrapped, or otherwise modified file is supported.
+- **No window appears or startup fails on Linux:** confirm that you are in a desktop session with working X11/GLX or XWayland and that the Linux build prerequisites are installed. The `EGL_PLATFORM=x11` override applies only to the exact host documented above.
+- **Controls do not respond:** focus the emulator window and use the listed keys. For a gamepad, check that it is detected with a standard layout; arbitrary controller layouts and remapping are not supported.
+- **There is no sound:** keep the window focused and check that the desktop has a configured PulseAudio-compatible service or ALSA device. Generated audio counters in diagnostics do not confirm sound at the speakers.
+- **The screen is blank, graphics are wrong, or a game does not respond:** successful loading and startup do not guarantee compatibility. The current profile, supported hardware, and known accuracy boundaries are summarized in the [compatibility record](compatibility/known-issues.md).

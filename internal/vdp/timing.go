@@ -34,6 +34,7 @@ func (device *VDP) advanceLine() {
 		device.line = 0
 		device.completedPixels = append(device.completedPixels[:0], device.workingPixels...)
 		device.frameAvailable = true
+		device.frameNumber++
 	}
 	if device.line == 193 {
 		device.frameIRQPending = true

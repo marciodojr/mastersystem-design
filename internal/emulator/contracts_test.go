@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"mastersystem/internal/audio"
-	"mastersystem/internal/cpu/z80"
-	"mastersystem/internal/input"
-	"mastersystem/internal/vdp"
+	"github.com/marciodojr/mastersystem-design/internal/audio"
+	"github.com/marciodojr/mastersystem-design/internal/cpu/z80"
+	"github.com/marciodojr/mastersystem-design/internal/input"
+	"github.com/marciodojr/mastersystem-design/internal/vdp"
 )
 
 type fakeClockedDevice struct {

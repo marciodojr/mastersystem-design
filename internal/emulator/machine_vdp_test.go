@@ -1,8 +1,27 @@
 package emulator
 
 import (
+	"bytes"
 	"testing"
 )
+
+func TestMachineFrameNumberTracksVDPAndReset(t *testing.T) {
+	machine, err := NewROMMachine(DefaultConfig(), make([]byte, 8*1024))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if machine.FrameNumber() != 0 || machine.CompletedFrame().Pixels != nil {
+		t.Fatal("new machine reports a completed frame")
+	}
+	machine.video.Advance(uint64(NTSCFrameTicks))
+	if machine.FrameNumber() != 1 {
+		t.Fatalf("machine frame number = %d, want 1", machine.FrameNumber())
+	}
+	machine.Reset()
+	if machine.FrameNumber() != 0 || machine.CompletedFrame().Pixels != nil {
+		t.Fatalf("machine frame state after reset: number=%d", machine.FrameNumber())
+	}
+}
 
 func TestROMMachineRoutesMirroredVDPPortsAndPreservesStepTiming(t *testing.T) {
 	rom := make([]byte, 8*1024)
@@ -36,8 +55,8 @@ func TestROMMachineRoutesMirroredVDPPortsAndPreservesStepTiming(t *testing.T) {
 	}
 
 	machine.system.WritePort(0x7F, 0xFF)
-	if got := machine.system.ReadPort(0x7E); got != 0xFF {
-		t.Fatalf("unhandled V/H/PSG alias read = %#02x, want unhandled-port value $FF", got)
+	if got := machine.system.ReadPort(0x7E); got != 0x00 {
+		t.Fatalf("even V/H/PSG alias read = %#02x, want current V counter $00", got)
 	}
 	if machine.video.Register(0) != 0x04 {
 		t.Fatalf("unrelated port changed VDP register 0 to %#02x", machine.video.Register(0))
@@ -71,5 +90,50 @@ func TestVDPInterruptRaisedDuringAdvanceIsSampledNextStep(t *testing.T) {
 	}
 	if second.TStates != 13 || device.cpu.PC != 0x38 {
 		t.Fatalf("next step did not accept IM 1 VDP IRQ: result %+v PC=%#04x", second, device.cpu.PC)
+	}
+}
+
+func TestMachineDiagnosticsDoNotChangeTicksOrFrameOutput(t *testing.T) {
+	observed, err := NewROMMachine(DefaultConfig(), make([]byte, 8*1024))
+	if err != nil {
+		t.Fatal(err)
+	}
+	control, err := NewROMMachine(DefaultConfig(), make([]byte, 8*1024))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for index := 0; index < 32; index++ {
+		before := observed.Diagnostics()
+		observedStep, err := observed.Step()
+		if err != nil {
+			t.Fatal(err)
+		}
+		controlStep, err := control.Step()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if observedStep != controlStep || before.Ticks != Tick(index*12) {
+			t.Fatalf("step %d changed under observation: observed=%+v control=%+v snapshot=%+v", index, observedStep, controlStep, before)
+		}
+	}
+	observed.video.Advance(uint64(NTSCFrameTicks))
+	control.video.Advance(uint64(NTSCFrameTicks))
+	observedFrame := observed.CompletedFrame()
+	controlFrame := control.CompletedFrame()
+	if observed.Now() != control.Now() || observed.FrameNumber() != control.FrameNumber() || !bytes.Equal(observedFrame.Pixels, controlFrame.Pixels) {
+		t.Fatal("diagnostic observation changed machine ticks, frame number, or frame pixels")
+	}
+	snapshot := observed.Diagnostics()
+	if !snapshot.HasFrame || snapshot.Frame != observed.FrameNumber() || snapshot.PC != observed.cpu.PC || snapshot.Ticks != observed.Now() {
+		t.Fatalf("diagnostic snapshot does not match machine state: %+v", snapshot)
+	}
+	var nonBlack uint32
+	for index := 0; index+2 < len(observedFrame.Pixels); index += 3 {
+		if observedFrame.Pixels[index]|observedFrame.Pixels[index+1]|observedFrame.Pixels[index+2] != 0 {
+			nonBlack++
+		}
+	}
+	if snapshot.NonBlackPixels != nonBlack {
+		t.Fatalf("reported non-black pixels = %d, want frame count %d", snapshot.NonBlackPixels, nonBlack)
 	}
 }

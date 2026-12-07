@@ -10,6 +10,9 @@ func TestResetAndPortProtocol(t *testing.T) {
 	if frame := device.CompletedFrame(); frame.Width != 0 || frame.Height != 0 || frame.Pixels != nil {
 		t.Fatal("reset produced a completed frame")
 	}
+	if device.FrameNumber() != 0 {
+		t.Fatalf("reset frame number = %d, want 0", device.FrameNumber())
+	}
 	for index := range device.vram {
 		if device.vram[index] != 0 {
 			t.Fatalf("VRAM[%#x] after reset = %#02x", index, device.vram[index])
@@ -84,6 +87,72 @@ func TestResetAndPortProtocol(t *testing.T) {
 	device.Reset()
 	if device.vram[0] != 0 || device.cram[0] != 0 || device.line != 0 || device.pixel != 0 || device.tickRemainder != 0 || device.frameAvailable || device.InterruptRequested() {
 		t.Fatal("reset did not restore deterministic memory, raster, frame, and IRQ state")
+	}
+}
+
+func TestVCounterSequenceAndFrameWrap(t *testing.T) {
+	tests := []struct {
+		name string
+		line uint64
+		want byte
+	}{
+		{"first line", 0, 0x00},
+		{"last unadjusted line", 218, 0xDA},
+		{"first adjusted line", 219, 0xD5},
+		{"last frame line", 261, 0xFF},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			device := New()
+			device.Advance(test.line * rasterPixels * 2)
+			if got := device.ReadVCounter(); got != test.want {
+				t.Fatalf("V counter at line %d = $%02X, want $%02X", test.line, got, test.want)
+			}
+		})
+	}
+
+	device := New()
+	device.Advance(uint64(rasterPixels*rasterLines) * 2)
+	if got := device.ReadVCounter(); got != 0x00 || device.FrameNumber() != 1 {
+		t.Fatalf("V counter/frame at frame wrap = $%02X/%d, want $00/1", got, device.FrameNumber())
+	}
+}
+
+func TestHCounterLatchResetCaptureAndStability(t *testing.T) {
+	device := New()
+	if got := device.ReadHCounter(); got != 0x00 {
+		t.Fatalf("reset H counter = $%02X, want $00", got)
+	}
+
+	tests := []struct {
+		name  string
+		pixel uint64
+		want  byte
+	}{
+		{"zero", 0, 0x00},
+		{"middle", 254, 0x7F},
+		{"maximum", 340, 0xAA},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			device := New()
+			device.Advance(test.pixel * 2)
+			device.LatchHCounter()
+			if got := device.ReadHCounter(); got != test.want {
+				t.Fatalf("H counter at pixel %d = $%02X, want $%02X", test.pixel, got, test.want)
+			}
+			device.Advance(1000)
+			if got := device.ReadHCounter(); got != test.want {
+				t.Fatalf("H counter changed without another latch: got $%02X, want $%02X", got, test.want)
+			}
+		})
+	}
+
+	device.Advance(254 * 2)
+	device.LatchHCounter()
+	device.Reset()
+	if got := device.ReadHCounter(); got != 0x00 {
+		t.Fatalf("H counter after reset = $%02X, want $00", got)
 	}
 }
 
@@ -336,6 +405,9 @@ func TestExactFrameAndCallerOwnedSnapshots(t *testing.T) {
 		t.Fatalf("frame state one tick early: available=%v line=%d pixel=%d remainder=%d", device.frameAvailable, device.line, device.pixel, device.tickRemainder)
 	}
 	device.Advance(1)
+	if device.FrameNumber() != 1 {
+		t.Fatalf("first completed frame number = %d, want 1", device.FrameNumber())
+	}
 	first := device.CompletedFrame()
 	if first.Width != 256 || first.Height != 192 || first.PixelFormat != PixelFormatRGB24 || first.Display != (AspectRatio{Width: 8, Height: 7}) || len(first.Pixels) != 256*192*3 {
 		t.Fatalf("frame metadata/size = %+v, pixel bytes %d", first, len(first.Pixels))
@@ -353,6 +425,9 @@ func TestExactFrameAndCallerOwnedSnapshots(t *testing.T) {
 		setPatternPixel(device, 0, row, 0, 1)
 	}
 	device.Advance(179208)
+	if device.FrameNumber() != 2 {
+		t.Fatalf("second completed frame number = %d, want 2", device.FrameNumber())
+	}
 	second := device.CompletedFrame()
 	if got := pixelAt(second, 0, 0); got != [3]byte{255, 170, 85} {
 		t.Fatalf("RGB expansion/channel order = %v, want [255 170 85]", got)
@@ -364,6 +439,10 @@ func TestExactFrameAndCallerOwnedSnapshots(t *testing.T) {
 	_ = device.CompletedFrame()
 	if device.line != line || device.pixel != pixel {
 		t.Fatal("frame retrieval advanced the raster")
+	}
+	device.Reset()
+	if device.FrameNumber() != 0 || device.CompletedFrame().Pixels != nil {
+		t.Fatalf("reset did not clear completed frame state: number=%d", device.FrameNumber())
 	}
 }
 

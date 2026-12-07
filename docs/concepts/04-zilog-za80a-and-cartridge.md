@@ -1,6 +1,6 @@
 # The Zilog Z80A and the Master System cartridge
 
-A **cartridge** is the physical game you plug into the Master System. Inside its shell is a circuit board with a ROM chip that stores the game’s instructions, graphics, and other data. Depending on the game, the board may also have a mapper chip and RAM for saves. [Master System cartridge reference](https://www.smspower.org/Development/SMSCartridge)
+A **cartridge** is the physical game you plug into the Master System. Inside its shell is a circuit board with a ROM chip that stores the game’s instructions, graphics, and other data. Depending on the game, the board may also have a mapper chip and RAM for saves. A file used by an emulator is a **ROM image**, a digital copy of cartridge data; see [ROM images and Master System cartridges](07-rom-images.md) for the user-level distinction. [Master System cartridge reference](https://www.smspower.org/Development/SMSCartridge)
 
 A **ROM bank** is a numbered chunk of the data on the ROM chip. The standard Sega mapper uses 16 KiB banks, so a 128 KiB ROM contains eight banks, numbered 0 through 7. A **cartridge window**, also called a slot, is a fixed range of Z80A addresses. The **bank mapper** is the hardware that selects which ROM bank appears in each window. Bank switching changes which part of the ROM responds to CPU reads without copying data. [Sega mapper reference](https://www.smspower.org/Development/Mappers)
 

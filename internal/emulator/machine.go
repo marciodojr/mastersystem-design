@@ -4,10 +4,13 @@ import (
 	"fmt"
 	"math"
 
-	"mastersystem/internal/bus"
-	"mastersystem/internal/cartridge"
-	"mastersystem/internal/cpu/z80"
-	"mastersystem/internal/vdp"
+	"github.com/marciodojr/mastersystem-design/internal/audio"
+	"github.com/marciodojr/mastersystem-design/internal/bus"
+	"github.com/marciodojr/mastersystem-design/internal/cartridge"
+	"github.com/marciodojr/mastersystem-design/internal/cpu/z80"
+	"github.com/marciodojr/mastersystem-design/internal/input"
+	"github.com/marciodojr/mastersystem-design/internal/psg"
+	"github.com/marciodojr/mastersystem-design/internal/vdp"
 )
 
 // ClockedDevice is reset and advanced only by the owning machine.
@@ -28,19 +31,50 @@ type Machine struct {
 	system  *bus.System
 	cpu     *z80.CPU
 	video   *vdp.VDP
+	input   *input.Ports
+	sound   *psg.PSG
 	now     Tick
+}
+
+// DiagnosticSnapshot is a read-only sample of runtime state for troubleshooting.
+type DiagnosticSnapshot struct {
+	Ticks          Tick
+	Frame          uint64
+	PC             uint16
+	CPUHalted      bool
+	VDPRegisters   [11]byte
+	HasFrame       bool
+	NonBlackPixels uint32
 }
 
 type vdpPortRouter struct {
 	device *vdp.VDP
 }
 
+type machinePortRouter struct {
+	video vdpPortRouter
+	input *input.Ports
+	sound *psg.PSG
+}
+
 type vdpClockedDevice struct {
 	*vdp.VDP
 }
 
+type psgClockedDevice struct {
+	device *psg.PSG
+}
+
 func (device vdpClockedDevice) Advance(ticks Tick) {
 	device.VDP.Advance(uint64(ticks))
+}
+
+func (device psgClockedDevice) Reset() {
+	device.device.Reset()
+}
+
+func (device psgClockedDevice) Advance(ticks Tick) {
+	device.device.Advance(uint64(ticks))
 }
 
 func (router vdpPortRouter) ReadPort(port uint8) uint8 {
@@ -64,6 +98,33 @@ func (router vdpPortRouter) WritePort(port uint8, value uint8) {
 	router.device.WriteControl(value)
 }
 
+func (router machinePortRouter) ReadPort(port uint8) uint8 {
+	if port >= 0x80 && port <= 0xBF {
+		return router.video.ReadPort(port)
+	}
+	if port >= 0x40 && port <= 0x7F {
+		if port&1 == 0 {
+			return router.video.device.ReadVCounter()
+		}
+		return router.video.device.ReadHCounter()
+	}
+	return router.input.ReadPort(port)
+}
+
+func (router machinePortRouter) WritePort(port uint8, value uint8) {
+	if port >= 0x80 && port <= 0xBF {
+		router.video.WritePort(port, value)
+		return
+	}
+	if port >= 0x40 && port <= 0x7F {
+		router.sound.Write(value)
+		return
+	}
+	if router.input.WritePort(port, value) {
+		router.video.device.LatchHCounter()
+	}
+}
+
 // NewMachine validates configuration and takes ownership of the device list.
 func NewMachine(config Config, devices ...ClockedDevice) (*Machine, error) {
 	if err := config.Validate(); err != nil {
@@ -77,6 +138,7 @@ func NewMachine(config Config, devices ...ClockedDevice) (*Machine, error) {
 	return &Machine{
 		config:  config,
 		devices: append([]ClockedDevice(nil), devices...),
+		input:   input.NewPorts(),
 	}, nil
 }
 
@@ -96,17 +158,28 @@ func NewROMMachine(config Config, rom []byte, devices ...ClockedDevice) (*Machin
 		return nil, fmt.Errorf("load cartridge ROM: %w", err)
 	}
 	video := vdp.New()
-	system, err := bus.NewSystem(loadedCartridge, vdpPortRouter{device: video})
+	controllerPorts := input.NewPorts()
+	sound, err := psg.New(config.AudioSampleRateHz)
+	if err != nil {
+		return nil, fmt.Errorf("construct PSG: %w", err)
+	}
+	system, err := bus.NewSystem(loadedCartridge, machinePortRouter{
+		video: vdpPortRouter{device: video},
+		input: controllerPorts,
+		sound: sound,
+	})
 	if err != nil {
 		return nil, fmt.Errorf("construct system bus: %w", err)
 	}
 	cpu := z80.NewCPU(system, system)
 	machine := &Machine{
 		config:  config,
-		devices: append([]ClockedDevice{vdpClockedDevice{VDP: video}}, devices...),
+		devices: append([]ClockedDevice{vdpClockedDevice{VDP: video}, psgClockedDevice{device: sound}}, devices...),
 		system:  system,
 		cpu:     cpu,
 		video:   video,
+		input:   controllerPorts,
+		sound:   sound,
 	}
 	machine.Reset()
 	return machine, nil
@@ -115,6 +188,24 @@ func NewROMMachine(config Config, rom []byte, devices ...ClockedDevice) (*Machin
 // Config returns the machine's immutable configuration value.
 func (machine *Machine) Config() Config {
 	return machine.config
+}
+
+// DrainAudio transfers generated PCM without advancing machine time or devices.
+func (machine *Machine) DrainAudio() audio.Batch {
+	if machine.sound == nil {
+		return audio.Batch{
+			SampleRateHz: machine.config.AudioSampleRateHz,
+			Format:       audio.SampleFormatSignedPCM16,
+		}
+	}
+	return machine.sound.DrainAudio()
+}
+
+// SetState submits the complete logical state for one standard controller.
+func (machine *Machine) SetState(port input.Port, state input.ControllerState) {
+	if machine.input != nil {
+		machine.input.SetState(port, state)
+	}
 }
 
 // Now returns elapsed machine time in canonical oscillator ticks.
@@ -130,10 +221,48 @@ func (machine *Machine) CompletedFrame() vdp.Frame {
 	return machine.video.CompletedFrame()
 }
 
+// FrameNumber returns the number of complete rasters produced since reset.
+func (machine *Machine) FrameNumber() uint64 {
+	if machine.video == nil {
+		return 0
+	}
+	return machine.video.FrameNumber()
+}
+
+// Diagnostics returns sampled machine state without advancing any device.
+func (machine *Machine) Diagnostics() DiagnosticSnapshot {
+	snapshot := DiagnosticSnapshot{Ticks: machine.now}
+	if machine.cpu != nil {
+		snapshot.PC = machine.cpu.PC
+		snapshot.CPUHalted = machine.cpu.Halted
+	}
+	if machine.video == nil {
+		return snapshot
+	}
+	snapshot.Frame = machine.video.FrameNumber()
+	for index := range snapshot.VDPRegisters {
+		snapshot.VDPRegisters[index] = machine.video.Register(uint8(index))
+	}
+	frame := machine.video.CompletedFrame()
+	if frame.Pixels == nil {
+		return snapshot
+	}
+	snapshot.HasFrame = true
+	for index := 0; index+2 < len(frame.Pixels); index += 3 {
+		if frame.Pixels[index]|frame.Pixels[index+1]|frame.Pixels[index+2] != 0 {
+			snapshot.NonBlackPixels++
+		}
+	}
+	return snapshot
+}
+
 // Reset resets every device and starts a new machine timeline at tick zero.
 func (machine *Machine) Reset() {
 	if machine.system != nil {
 		machine.system.Reset()
+	}
+	if machine.input != nil {
+		machine.input.Reset()
 	}
 	for _, device := range machine.devices {
 		device.Reset()
@@ -143,6 +272,9 @@ func (machine *Machine) Reset() {
 	}
 	machine.now = 0
 }
+
+var _ input.ControllerSink = (*Machine)(nil)
+var _ audio.BatchSource = (*Machine)(nil)
 
 // Advance forwards an exact tick delta for clock-only machines and updates machine time.
 // ROM-backed machines must use Step so CPU and device time remain synchronized.
