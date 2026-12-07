@@ -1,0 +1,110 @@
+# Contributing
+
+You do not need prior knowledge of the Master System or Go to start. This guide takes you from a checkout to a small, ROM-free test change. Agent tools such as GitHub Copilot are optional.
+
+## Before You Begin
+
+Install [Git](https://git-scm.com/install/) and [Go](https://go.dev/doc/install) 1.24 or newer. Git tracks changes and lets you share them; Go is the language and toolchain used by this project. Check your installation in a terminal:
+
+```sh
+git --version
+go version
+```
+
+Run the commands below from the repository root, the top-level `mastersystem-design` directory. On Linux, building and testing the frontend also requires Cgo, a C compiler, and X11/GLX and ALSA development packages. See the [Ubuntu and Windows contributor setup guide](docs/contributor-setup.md) for platform-specific steps and verification limits; Windows is not yet a verified project target.
+
+On GitHub, create a fork (your own copy of the repository), then clone it (copy it to your machine). Substitute your fork's HTTPS URL:
+
+```sh
+git clone https://github.com/YOUR-USERNAME/mastersystem-design.git
+cd mastersystem-design
+git switch -c learn/cartridge-copy-test
+```
+
+The last command creates a branch, an independent line of changes. If you have write access and are not using a fork, clone `https://github.com/marciodojr/mastersystem-design.git` instead. Set up Git authentication with your chosen Git provider before pushing; never put credentials in the repository.
+
+If Git has no commit identity configured, set the name and email address you want recorded in your commits:
+
+```sh
+git config --global user.name "Your Name"
+git config --global user.email "your-email@example.com"
+```
+
+Your commit email can be visible in public history; use a privacy-preserving address if appropriate.
+
+## Find Your Way Around
+
+- [README](README.md) and [user manual](docs/user-manual.md): setup and emulator usage.
+- [Roadmap](docs/roadmap.md): current milestone scope and progress.
+- [Architecture](docs/architecture.md) and the [contributor learning path](docs/concepts/README.md): the emulator's components, Go and Ebitengine basics, and the console they model.
+- [`cmd/mastersystem`](cmd/mastersystem/): the program entry point; [`internal/emulator`](internal/emulator/) connects the emulated hardware.
+- [`internal/cartridge`](internal/cartridge/), [`internal/cpu/z80`](internal/cpu/z80/), [`internal/vdp`](internal/vdp/), [`internal/input`](internal/input/), and [`internal/psg`](internal/psg/): cartridge, CPU, video, input, and sound behavior. [`internal/frontend`](internal/frontend/) handles the host window and audio.
+- Tests are usually beside the code they exercise, in files ending in `_test.go`. Run them without a window or an external ROM.
+
+The CPU, VDP, and PSG are respectively the console's processor, video hardware, and sound generator. The [compatibility record](docs/compatibility/known-issues.md) distinguishes supported behavior from known limits. Keep emulated timing and hardware independent of host frontend APIs; consult the architecture and relevant hardware decision before changing that boundary.
+
+## Try a Small Change
+
+The cartridge loader copies a ROM image into the emulated cartridge. A test can check that changing the caller's byte slice afterward does not change cartridge data. No ROM file is needed: the test creates its own bytes in memory.
+
+In Go, a package is a group of related source files. A function named `Test...` that accepts `*testing.T` is a test; `make` creates a byte slice, and `t.Fatal` or `t.Fatalf` reports a failure. The existing test file already imports the `testing` package used below.
+
+1. Open [`internal/cartridge/cartridge_test.go`](internal/cartridge/cartridge_test.go), read a nearby test, and add this test at the end of the file:
+
+   ```go
+   func TestLoadCopiesInputImage(t *testing.T) {
+       image := make([]byte, 8*1024)
+       image[0] = 0x42
+       cartridge, err := Load(image)
+       if err != nil {
+           t.Fatal(err)
+       }
+       image[0] = 0x99
+       if got := cartridge.Read(0); got != 0x42 {
+           t.Fatalf("Read(0) = %#02x, want 0x42", got)
+       }
+   }
+   ```
+
+2. Format the changed Go file and run the focused test from the repository root:
+
+   ```sh
+   gofmt -w internal/cartridge/cartridge_test.go
+   go test -count=1 ./internal/cartridge -run '^TestLoadCopiesInputImage$' -v
+   ```
+
+   The test should be listed as `PASS`. `-run` selects this test; `-count=1` avoids using a cached result. If it fails, read the reported expected and actual values and compare `Load` with the test.
+
+3. Run the broader checks and inspect your changes:
+
+   ```sh
+   go test -count=1 ./...
+   go vet ./...
+   go build ./cmd/mastersystem
+   git status --short
+   git diff
+   ```
+
+   A successful build writes a local `mastersystem` executable in the repository root; do not commit it. The tests exercise synthetic inputs, not game compatibility or physical desktop audio/video. If a command fails because a platform dependency is missing, record the error rather than claiming it passed.
+
+This example is a learning exercise, not a promise that it is an unclaimed project issue. Before opening a pull request, check for existing coverage or an issue, and coordinate substantial changes with maintainers.
+
+## Share Your Work
+
+A pull request (PR) proposes your branch for review and merging. Review `git status` and `git diff` first; stage only the intended files, commit them, and push your branch:
+
+```sh
+git add internal/cartridge/cartridge_test.go
+git commit -m "test: cover cartridge image ownership"
+git push -u origin learn/cartridge-copy-test
+```
+
+Open your fork on GitHub and use **Compare & pull request** to propose the branch to the upstream repository. Describe the behavior, commands and results, limitations, and any relevant issue. Respond to review comments with additional commits as needed. Do not commit generated executables, secrets, screenshots without permission, or personal files.
+
+## ROMs and Licenses
+
+Ordinary tests and the example above do not need ROM files. Use only ROMs you have permission to use; never commit ROM binaries, including files in the ignored `testdata/roms/` directory. The [ROM provenance policy](testdata/roms/README.md) explains project test-fixture requirements. The project's [MIT license](LICENSE) covers this project; verify separate permissions for third-party code, ROMs, and screenshots before including or distributing them.
+
+## Optional Agent Assistance
+
+You can contribute with an editor and terminal alone. If your tooling supports custom agents, browse the definitions in [.github/agents](.github/agents/) and select a specialist appropriate to the task. The [orchestrator definition](.github/agents/mastersystem-orchestrator.agent.md) explains the milestone workflow, and [AGENTS.md](AGENTS.md) points coding agents to the repository's existing sources of guidance. Review and test generated changes yourself; an agent's report is not a substitute for verification.

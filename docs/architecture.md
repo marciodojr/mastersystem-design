@@ -4,11 +4,11 @@ The emulator is organized around a machine that owns the emulated devices and ad
 
 ## Initial hardware profile
 
-The initial target is the North American NTSC Sega Master System II profile using the 315-5246 VDP. Mode 4 at 256x192 is the required initial display mode, with standard two-button controllers and the SMS PSG. PAL timing, 315-5124-specific behavior, extended display modes, optional peripherals, YM2413 FM audio, and nonstandard mapper behavior are deferred rather than permanently excluded. See [the hardware decision record](hardware-decisions/00-hardware-scope-and-core-interfaces.md) for supporting references and scope details. This is the selected target, not a claim that the emulator implements it yet.
+The initial target is the North American NTSC Sega Master System II profile using the 315-5246 VDP. Mode 4 at 256x192 is the required initial display mode, with standard two-button controllers and the SMS PSG. PAL timing, 315-5124-specific behavior, extended display modes, optional peripherals, YM2413 FM audio, and nonstandard mapper behavior are deferred rather than permanently excluded. See [the hardware decision record](hardware-decisions/00-hardware-scope-and-core-interfaces.md) for supporting references and scope details, and the [roadmap](roadmap.md) and [known accuracy limits](compatibility/known-issues.md) for implemented and tested behavior.
 
 The machine owns emulated time, using integer ticks at the NTSC 10.738635 MHz oscillator rate. The documented relationships are three machine ticks per Z80 T-state and two ticks per VDP pixel position. Host rendering, audio callbacks, and host pacing do not advance hardware. PAL, if added later, uses a separate clock profile.
 
-The ROM-backed machine constructs the cartridge, system bus, and CPU as one owned unit. Each machine step executes one complete CPU instruction/interrupt/HALT step, then advances registered clocked devices by the exact ticks reported by the CPU, and finally updates the shared timeline. Logical device interrupt requests are sampled at instruction boundaries. This is deterministic instruction-stepped scheduling, not bus-cycle timing. Until the VDP milestone is implemented, the NTSC frame-duration tick count is only an elapsed-time budget; it does not produce frames or frame events.
+The ROM-backed machine constructs the cartridge, system bus, CPU, VDP, input ports, and PSG as one owned unit. Each machine step executes one complete CPU instruction/interrupt/HALT step, then advances registered clocked devices by the exact ticks reported by the CPU, and finally updates the shared timeline. Logical device interrupt requests are sampled at instruction boundaries. This is deterministic instruction-stepped scheduling, not bus-cycle timing. The VDP produces completed frame snapshots as raster time advances; `NTSCFrameTicks` describes the duration of one raster.
 
 ## Responsibilities
 
@@ -23,7 +23,7 @@ The ROM-backed machine constructs the cartridge, system bus, and CPU as one owne
 
 Keep the hardware packages independent from the frontend so they can be tested without a window or audio device. Prefer explicit device interfaces at the bus and frontend boundaries. Coordinate timing from the machine rather than letting host rendering determine emulated hardware progress.
 
-Frontend boundaries use logical controller state, native-size completed video frames, and deterministic audio batches. Host key codes, windowing, scaling, audio-device negotiation, and playback pacing remain outside emulated hardware packages. Exact Go representations and buffer ownership are finalized with the relevant implementation plan.
+Frontend boundaries use logical controller state, native-size caller-owned completed video frames, and deterministic audio batches. Host key codes, windowing, scaling, audio-device negotiation, and playback pacing remain outside emulated hardware packages. See the [contributor learning path](concepts/README.md) for the corresponding Go and Ebitengine concepts.
 
 ## Validation
 

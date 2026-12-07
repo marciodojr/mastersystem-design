@@ -1,6 +1,6 @@
 # Master System Emulator User Manual
 
-**Version:** v1.0.0
+**Version:** v1.1.0
 
 This guide covers building and running the emulator with a ROM file you are permitted to use. ROM images are supplied by the user; none are included with the project.
 
@@ -77,6 +77,20 @@ The window must be focused for the emulator to read input. Pause, save states, c
 ## Video, Audio, And Focus
 
 The current target is a North American NTSC Sega Master System II profile using the 315-5246 VDP. Video output is 256 x 192 pixels in Mode 4; the frontend scales it with nearest-neighbor filtering and corrects for the documented 8:7 pixel aspect ratio. The emulator generates mono PSG audio.
+
+### Example Gameplay
+
+The following images show native emulator frames, without window decorations or display-aspect correction. These are individual observed scenes, not claims that the games or every feature are fully compatible. The ROMs are not included.
+
+![Zig Saber SMS gameplay with a small ship flying above red canyon terrain](images/zig-saber-gameplay.png)
+
+Zig Saber SMS 1.0, after a simulated Button 1 press (mapped to `Z` on the keyboard). Game by ABA Games; SMS port by the Zig Saber SMS contributors.
+
+![Scorched SMS gameplay with tanks on green terrain beneath a blue sky](images/scorched-sms-gameplay.png)
+
+Scorched SMS v1.1.0, after simulated Button 1 and directional input, then Button 2 at the equipment screen. Button 1 and 2 are mapped to `Z` and `X` respectively. Game by Haroldo de Oliveira Pinheiro.
+
+See [screenshot sources and license notices](images/README.md) for attribution and permissions.
 
 Emulation updates only while the window is focused. When the window becomes unfocused, updates pause. The audio reader returns silence if the host requests audio while unfocused; whether a host audio backend continues requesting reads, and how much audio it buffers, can vary. On the tested Ubuntu 26.04.1 host, the user confirmed sound stopped while unfocused and returned after refocus. Other host/audio-backend focus behavior has not been verified. On refocus, updates resume and controller state is resynchronized. There is no pause menu or separate audio control.
 

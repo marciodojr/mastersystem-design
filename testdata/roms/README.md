@@ -8,6 +8,32 @@ For each approved image, record its title/release, local filename, rights holder
 
 ## Acquired images
 
+### Zig Saber SMS 1.0
+
+- Local filename: `ZigSaber-SMS-1.0.sms`
+- Rights holders: ABA Games (original); Zig Saber SMS port contributors (port and tools)
+- Official source: https://github.com/haroldo-ok/zig-saber-sms/tree/f93290728e27237fd9aac187422457a2e2dda9fe
+- Direct download: https://raw.githubusercontent.com/haroldo-ok/zig-saber-sms/f93290728e27237fd9aac187422457a2e2dda9fe/zig-saber.sms
+- Permission basis: The author publishes the ROM and directs users to load it in an SMS emulator. The original game and port are MIT-licensed; [third-party notices](https://github.com/haroldo-ok/zig-saber-sms/blob/f93290728e27237fd9aac187422457a2e2dda9fe/THIRD_PARTY_NOTICES.md) identify separate component terms, including the linked CRT's GPL-2.0-or-later linking exception. Do not treat the whole ROM or vendor tree as solely MIT licensed.
+- Attribution: Preserve the original and port copyright and MIT permission notices for included game visuals; see the [candidate review](../../docs/rom-decisions/2026-12-07-m12-homebrew-screenshots.md).
+- Retrieved: 2026-12-07
+- SHA-256: `2a3e6d233d785481fc8b5f8afcb8bb5a70e72e80b4f3f8a839beb5a29eaf034a` (matches the author's manifest)
+- System/region: Sega Master System, NTSC; 65,536 bytes; standard Sega mapper.
+- Test status: M12 headless native-frame capture reached a visible canyon gameplay scene after a logical Button 1 press; see the [M12 process record](../../docs/process/milestones/12-user-manual-screenshots.md). Full gameplay and audio are not verified.
+
+### Scorched SMS v1.1.0
+
+- Local filename: `Scorched-SMS-v1.1.0.sms`
+- Rights holder: Haroldo de Oliveira Pinheiro
+- Official source: https://github.com/haroldo-ok/scorched-sms/tree/be26855daf6b1b51fd29046252427a0d2d295ef0
+- Direct download: https://raw.githubusercontent.com/haroldo-ok/scorched-sms/be26855daf6b1b51fd29046252427a0d2d295ef0/scorched-sms.sms
+- Permission basis: The author's repository publishes the ROM under the project MIT license and identifies its code and graphics as original; its README identifies the font as public domain. See the [candidate review](../../docs/rom-decisions/2026-12-07-m12-homebrew-screenshots.md). Local testing is permitted; keep the ROM ignored.
+- Attribution: Preserve the author's copyright and MIT permission notice for included game visuals.
+- Retrieved: 2026-12-07
+- SHA-256: `2b3d393edd1c5d7803eb028484724bcc98e17a82adb8cc0bd3f034292d0f1087` (locally computed)
+- System/region: Sega Master System; 49,152 bytes; region not established by this ledger entry.
+- Test status: M12 headless native-frame capture reached a visible terrain-and-tanks scene after setup and an equipment screen; see the [M12 process record](../../docs/process/milestones/12-user-manual-screenshots.md). Full gameplay and audio are not verified.
+
 ### SMS Test Suite v0.38
 
 - Local filename: `SMSTestSuite-v0.38.sms`

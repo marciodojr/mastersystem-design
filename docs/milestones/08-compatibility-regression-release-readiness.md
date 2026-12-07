@@ -2,7 +2,7 @@
 
 **Status:** Complete, as recorded by the [roadmap](../roadmap.md).
 **Hardware decision record:** [Compatibility, regression, and release-readiness decisions](../hardware-decisions/08-compatibility-regression-release-readiness.md)
-**Roadmap:** [M8 checklist and exit criteria](../roadmap.md#8-compatibility-regression-and-release-readiness)
+**Roadmap:** [M8 checklist and exit criteria](../roadmaps/v1.0.0.md#8-compatibility-regression-and-release-readiness)
 **Outcome records:** [Known-accuracy and test evidence](../compatibility/known-issues.md) and [M8 process record](../process/milestones/08-compatibility-regression-release-readiness.md).
 **Prior evidence:** [M7 Ubuntu host acceptance](../platform-decisions/ubuntu-desktop.md), [SMS Test Suite v0.38 record](../rom-decisions/2026-12-06-sms-test-suite-v0.38.md), [Bock's Birthday record](../rom-decisions/2026-12-06-m7-visible-boot-rom.md), [M8 fixture permission review](../rom-decisions/2026-12-06-m8-existing-rom-fixtures.md), and [M7 runtime diagnosis](../runtime-diagnostics/2026-12-06-m7-sms-test-suite-black-screen.md).
 

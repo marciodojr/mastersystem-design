@@ -1,0 +1,88 @@
+# Contributor Setup: Ubuntu and Windows
+
+This guide helps you prepare a development environment for the [contribution workflow](../CONTRIBUTING.md). It covers build and test setup, not a promise that every platform or game is supported. Normal tests use synthetic data and do not require a ROM, window, GPU, or physical audio device. Go may need network access to download module dependencies on the first run.
+
+**Evidence:** The Ubuntu test, vet, and build checks below have been run on the inspected Ubuntu 26.04.1 amd64 host. A Windows/amd64 binary was cross-compiled from Linux; the Windows instructions, tests, and runtime have **not** been verified on Windows. The existing Ubuntu interactive evidence is limited to the exact host in the [platform decision](platform-decisions/ubuntu-desktop.md), not all Ubuntu installations.
+
+## Ubuntu
+
+Open a terminal. Install [Go 1.24 or newer](https://go.dev/doc/install) and Git. Go's installer documents how to add Go to `PATH`; open a new terminal afterward if necessary. The project pins Ebitengine v2.9.8, whose [2.9 release notes](https://ebitengine.org/en/documents/2.9.html) require Go 1.24 or newer.
+
+Linux builds of this project require Cgo, a C compiler, `pkg-config`, and X11/GLX and ALSA development headers. On Ubuntu, if these packages are missing, install them with administrator approval:
+
+```sh
+sudo apt update
+sudo apt install git build-essential pkg-config libx11-dev libxcursor-dev \
+  libxrandr-dev libxinerama-dev libxi-dev libxrender-dev libxext-dev \
+  libxxf86vm-dev libgl-dev libasound2-dev
+```
+
+Check that your tools are available. `go env CGO_ENABLED` should print `1` for the Linux build; `cc` and `pkg-config` should print their versions.
+
+```sh
+git --version
+go version
+go env CGO_ENABLED
+cc --version
+pkg-config --version
+```
+
+Clone your fork and enter the repository (replace `YOUR-USERNAME`), or use the upstream URL if you have direct write access:
+
+```sh
+git clone https://github.com/YOUR-USERNAME/mastersystem-design.git
+cd mastersystem-design
+```
+
+From that directory, run the focused example and full checks:
+
+```sh
+go test -count=1 ./internal/cartridge -run '^TestLoadAcceptsSupportedSizesAndDoesNotRequireHeader$' -v
+go test -count=1 ./...
+go vet ./...
+go build ./cmd/mastersystem
+```
+
+The focused test should print `PASS`. The build writes a `mastersystem` executable in the current directory; do not commit it. The M11 verification used an explicit temporary output path instead, as recorded in the [M11 process record](process/milestones/11-ubuntu-and-windows-contributor-setup.md).
+
+If `go` or `git` is not found, check installation and `PATH` in the current terminal. If a build reports missing headers or `pkg-config` packages, check the package list above and `go env CGO_ENABLED`; changing `CGO_ENABLED` for one command can be done with `CGO_ENABLED=1 go test -count=1 ./...`. Package installation may require administrator approval.
+
+For interactive use, Linux also needs a working desktop graphics session and configured audio output. On the inspected Ubuntu 26.04.1 hybrid Intel/NVIDIA host only, an inherited `EGL_PLATFORM=wayland` crashed during window creation; `EGL_PLATFORM=x11` was the documented workaround. Do not apply it as a universal Ubuntu setting. See the [Ubuntu platform decision](platform-decisions/ubuntu-desktop.md) and [user manual](user-manual.md#linux-runtime-guidance) for its exact scope.
+
+## Windows (Unverified)
+
+These are proposed instructions, not a tested Windows setup or support claim. On a Windows desktop, install [Git for Windows](https://git-scm.com/install/windows) and [Go 1.24 or newer](https://go.dev/doc/install), choosing installers appropriate for your machine. Reopen PowerShell after installation so updated `PATH` settings are visible.
+
+In PowerShell, check the tools and the Go target:
+
+```powershell
+git --version
+go version
+go env GOOS GOARCH CGO_ENABLED
+```
+
+For native Windows use, `GOOS` should normally be `windows`; the architecture depends on the machine. The pinned [Ebitengine v2.9.8 README](https://github.com/hajimehoshi/ebiten/blob/v2.9.8/README.md#platforms) states that its Windows build does not require Cgo. M11 cross-compiled this project's Windows/amd64 CLI with `CGO_ENABLED=0` on Linux, but did not run it on Windows. Do not infer native build, test, graphics, or audio support from that cross-build alone.
+
+Clone and enter your fork in PowerShell, replacing `YOUR-USERNAME`:
+
+```powershell
+git clone https://github.com/YOUR-USERNAME/mastersystem-design.git
+Set-Location mastersystem-design
+```
+
+From the repository directory, try the same ROM-free checks. Single quotes keep the test filter literal in PowerShell:
+
+```powershell
+go test -count=1 ./internal/cartridge -run '^TestLoadAcceptsSupportedSizesAndDoesNotRequireHeader$' -v
+go test -count=1 ./...
+go vet ./...
+go build ./cmd/mastersystem
+```
+
+If successful, the focused test should print `PASS` and the build should write `mastersystem.exe` in the current directory; do not commit that file. These expected outcomes are unverified on Windows. If commands are not found, reopen PowerShell and check `PATH`; if a build reports a C compiler or Cgo error, inspect `go env CGO_ENABLED` and the error before changing your toolchain. Do not apply the Ubuntu-specific EGL workaround on Windows.
+
+Record your Windows version, architecture, tool versions, command output, and any failures when reporting results. A successful build or test run would not by itself establish interactive graphics, audio, or ROM compatibility.
+
+## Next Step
+
+Return to the [first-contribution exercise and pull-request workflow](../CONTRIBUTING.md#try-a-small-change). Use only ROMs you are permitted to use, and never commit ROM binaries or private data. For emulator operation rather than development setup, see the [user manual](user-manual.md).

@@ -4,6 +4,8 @@ A Sega Master System II / NTSC emulator written in Go. The repository includes c
 
 For prerequisites, build steps, ROM handling, controls, diagnostics, and troubleshooting, see the [user manual](docs/user-manual.md).
 
+New contributors can start with the [contribution guide](CONTRIBUTING.md), including a ROM-free first change.
+
 ## Project layout
 
 ```text
