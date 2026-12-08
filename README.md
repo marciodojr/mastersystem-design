@@ -12,25 +12,39 @@ The v1.2.0 kit focuses on the tools for building an SMS ROM using devkitSMS as a
 
 ```text
 .
-|-- cmd/mastersystem/       Emulator command-line entry point
-|-- docs/                   Architecture notes and implementation decisions
+|-- cmd/
+|   |-- mastersystem/       Emulator command
+|   |-- smsbuild/           Build an SMS ROM from a project manifest
+|   |-- smssound/           Standalone PSG sound editor
+|   `-- smstile/            Standalone Mode 4 tile editor
 |-- internal/
 |   |-- audio/              Deterministic mono PCM batches
 |   |-- bus/                System bus and memory-mapped device access
-|   |-- cartridge/          ROM parsing and cartridge metadata
-|   |-- cpu/z80/            Z80 CPU state, instructions, and execution
-|   |-- emulator/           Top-level machine lifecycle and frame stepping
+|   |-- cartridge/          ROM loading and cartridge address mapping
+|   |-- cpu/z80/             Z80 CPU state, instructions, and execution
+|   |-- emulator/           Machine lifecycle and frame stepping
 |   |-- frontend/           Ebitengine window, rendering, input, and playback
 |   |-- input/              Controller state and input mapping
 |   |-- memory/             RAM, address decoding, and memory banking
 |   |-- psg/                Programmable sound generator
+|   |-- romkit/
+|   |   |-- rombuild/       SDCC build pipeline and ROM integration tests
+|   |   |-- sound/          PSG projects, exports, and preview audio
+|   |   |-- soundeditor/    Ebitengine sound editor interface
+|   |   |-- tile/           Mode 4 tile projects, palettes, and exports
+|   |   `-- tileeditor/     Ebitengine tile editor interface
 |   `-- vdp/                Video display processor and video memory
+|-- romkit/
+|   |-- README.md           ROM development kit guide
+|   |-- examples/           Source-only Mode 4, PSG, and pickup demos
+|   `-- build/              Local editor exports and ROM builds (ignored)
+|-- docs/                   User manual, architecture, roadmaps, and release notes
 |-- testdata/
-|   `-- roms/                Locally supplied ROMs for manual testing
-`-- .github/agents/          Workspace-specific Copilot agents
+|   `-- roms/               ROM provenance ledger and ignored local ROMs
+`-- .github/agents/         Repository specialist definitions
 ```
 
-Keep emulator hardware and timing logic independent of the host frontend. Hardware-focused tests should live beside their package; shared test fixtures belong under `testdata/`.
+Keep emulator hardware and timing logic independent of the host frontend. Go tests live next to the packages they exercise. The ROM kit integration tests build from the sources under `romkit/examples/`; see the [contribution guide](CONTRIBUTING.md#roms-and-licenses) for the opt-in test command.
 
 ## Requirements
 
