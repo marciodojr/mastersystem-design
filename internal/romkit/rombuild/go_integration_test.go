@@ -6,6 +6,7 @@ import (
 	"encoding/binary"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/marciodojr/mastersystem-design/internal/emulator"
@@ -131,6 +132,32 @@ func main() {
 	data, err := os.ReadFile(output)
 	if err != nil || !bytes.Equal(data, previous) {
 		t.Fatalf("failed build changed existing output: %q, %v", data, err)
+	}
+}
+
+func TestBuildRejectsLegacyProject(t *testing.T) {
+	for _, test := range []struct {
+		name, manifest, message string
+	}{
+		{"version 1", `{"version":1,"sources":["main.c"]}`, "migrate the project to version 2 with Go sources"},
+		{"C source", `{"version":2,"sources":["main.c"]}`, "require Go source files"},
+		{"assembly source", `{"version":2,"sources":["startup.s"]}`, "require Go source files"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			t.Setenv("PATH", t.TempDir())
+			dir := t.TempDir()
+			manifest := filepath.Join(dir, "project.json")
+			if err := os.WriteFile(manifest, []byte(test.manifest), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			output := filepath.Join(dir, "example.sms")
+			if err := rombuild.Build(manifest, output); err == nil || !strings.Contains(err.Error(), test.message) {
+				t.Fatalf("Build returned %v, want a diagnostic containing %q", err, test.message)
+			}
+			if _, err := os.Stat(output); !os.IsNotExist(err) {
+				t.Fatalf("rejected build should leave no output, stat returned %v", err)
+			}
+		})
 	}
 }
 

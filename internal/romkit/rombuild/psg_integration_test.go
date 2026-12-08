@@ -16,9 +16,7 @@ var soundProject = flag.String("sound-project", "", "saved sound editor project 
 var soundExport = flag.String("sound-export", "", "matching sound editor export for the native export check")
 
 func TestPSGEffectROM(t *testing.T) {
-	if !*verifyStarter {
-		t.Skip("enable with -args -verify-starter")
-	}
+	t.Setenv("PATH", t.TempDir())
 	project := sound.Project{Version: 1, Steps: []sound.Step{
 		{Frames: 3},
 		{Frames: 5, Updates: []sound.Update{{Channel: 0, Value: 254, Attenuation: 4}}},
@@ -54,8 +52,7 @@ func TestPSGEffectROM(t *testing.T) {
 		t.Fatalf("effect export does not match the saved project: %v", err)
 	}
 
-	copyExampleFile(t, filepath.Join(mode4Example, "startup.s"), filepath.Join(dir, "startup.s"))
-	for _, name := range []string{"main.c", "player.c", "player.h", "project.json"} {
+	for _, name := range []string{"main.go", "project.json"} {
 		copyExampleFile(t, filepath.Join(mode4Example, "..", "psg", name), filepath.Join(dir, name))
 	}
 	image := buildTestROM(t, filepath.Join(dir, "project.json"))

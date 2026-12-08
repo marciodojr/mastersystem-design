@@ -2,7 +2,7 @@
 
 You do not need prior knowledge of the Master System or Go to start. This guide takes you from a checkout to a small, ROM-free test change. Agent tools such as GitHub Copilot are optional.
 
-For v1.2.0, kit contributions focus on the devkitSMS-informed build workflow, tile and sound tools, and sample ROMs that verify their output. Later releases will address game-logic helpers and reusable libraries of tiles and sound effects. See the [v1.2.0 scope and milestones](docs/roadmaps/v1.2.0.md).
+The ROM kit uses Go for ROM source and the build tools. Kit contributions cover the Go-to-Z80 compiler, the tile and sound editors, and the samples that verify their exports. See the [v1.3.0 scope and milestones](docs/roadmaps/v1.3.0.md).
 
 ## Before You Begin
 
@@ -128,7 +128,7 @@ Open your fork on GitHub and use **Compare & pull request** to propose the branc
 
 For changes to the Go-to-Z80 compiler, run `go test -count=1 ./internal/romkit/rombuild/...`. This includes Go ROM tests for video, controller input, and asset playback with an isolated `PATH`. See the [Go-only kit examples](romkit/README.md#build-the-first-go-rom).
 
-When changing the ROM kit build or asset pipeline, run `go test -count=1 -v ./internal/romkit/rombuild -args -verify-starter` with SDCC 4.5.0 on your `PATH`. The test builds original sample ROMs and checks Mode 4 graphics and PSG playback headlessly. The sound project's record encoding and preview can also be checked with `go test ./internal/romkit/sound`. See the [kit setup and build guide](romkit/README.md#build-the-mode-4-starter).
+When changing the ROM kit build or asset pipeline, run `go test -count=1 -v ./internal/romkit/rombuild`. The tests build original sample ROMs and check Mode 4 graphics and PSG playback headlessly with isolated tool search paths. The sound project's record encoding and preview can also be checked with `go test ./internal/romkit/sound`. See the [kit setup and build guide](romkit/README.md#build-the-mode-4-starter).
 
 To check the combined editor-to-ROM workflow, run `go test -count=1 -v ./internal/romkit/rombuild -run '^TestGoPickupDemoROM$'`. It compares builds from the bundled assets and fresh exports with an empty tool search path and verifies all four directions, screen bounds, both gem colors, and both one-shot effects. To substitute actual editor exports, use the flags in the [kit guide](romkit/README.md#combine-tiles-and-sound-in-a-rom). See the [pickup demo walkthrough](docs/user-manual.md#build-the-interactive-pickup-demo).
 

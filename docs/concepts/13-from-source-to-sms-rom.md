@@ -30,7 +30,7 @@ flowchart LR
     ROM --> CPU["Z80 executes the ROM"]
 ```
 
-In the v1.2 workflow, `smsbuild` prepares assets for C and calls SDCC to compile the C sources, assemble startup code, and link the result. The linker emits Intel HEX records that describe which bytes belong at which addresses. The Go builder reads those records and writes the final SMS image. This follows the stages documented by devkitSMS. [v1.2 build implementation](../../internal/romkit/rombuild/sdcc.go)
+In the v1.2 workflow, `smsbuild` prepares assets for C and calls SDCC to compile the C sources, assemble startup code, and link the result. The linker emits Intel HEX records that describe which bytes belong at which addresses. The Go builder reads those records and writes the final SMS image. This follows the stages documented by devkitSMS. [v1.2 build implementation](https://github.com/marciodojr/mastersystem-design/blob/v1.2.0/internal/romkit/rombuild/sdcc.go)
 
 ## What Go replaces
 
@@ -38,7 +38,7 @@ Go has two roles in the new workflow. The regular Go toolchain builds the `smsbu
 
 For example, `sms.FillScreen(0x0c)` is written as a Go function call. The ROM compiler recognizes it and emits Z80 code that configures the SMS video chip and writes a green color to its palette. The current subset uses fixed-size data and predictable RAM and stack usage. It supports values such as `bool`, `uint8`, and `uint16`. Features such as goroutines, maps, and heap allocation are outside this target contract. [Screen-fill source](../../romkit/examples/gofill/main.go) · [Target memory layout](../hardware-decisions/20-go-rom-target.md) · [Go numeric types](https://go.dev/ref/spec#Numeric_types)
 
-Version 2 Go projects already build without SDCC. The v1.3.0 roadmap calls for porting the remaining examples, then removing the version 1 build path and SDCC setup from the active kit. The hardware target and tile, palette, and PSG formats carry forward. [v1.3.0 roadmap](../roadmaps/v1.3.0.md)
+The current kit uses version 2 Go projects. The hardware target and tile, palette, and PSG formats carry forward from v1.2. To port an old project, use the [version 1 migration guide](../../romkit/README.md#migrate-a-version-1-project).
 
 ## Try a Go ROM build test
 

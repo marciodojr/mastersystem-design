@@ -2,7 +2,6 @@
 package rombuild
 
 import (
-	"bytes"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -24,7 +23,7 @@ func Build(manifestPath, output string) error {
 	if err != nil {
 		return err
 	}
-	sources, err := resolveSources(root, manifest.Sources, manifest.Version)
+	sources, err := resolveSources(root, manifest.Sources)
 	if err != nil {
 		return err
 	}
@@ -32,51 +31,11 @@ func Build(manifestPath, output string) error {
 	if err != nil {
 		return err
 	}
-	if manifest.Version == 2 {
-		return buildGo(sources, assets, output)
-	}
-	header, definitions := generateAssets(assets)
-	assemblerPath, err := findAssembler()
-	if err != nil {
-		return err
-	}
-
-	work, err := buildDirectory(output)
-	if err != nil {
-		return err
-	}
-	defer os.RemoveAll(work)
-
-	if len(manifest.Assets) != 0 {
-		if err := os.WriteFile(filepath.Join(work, "sms_assets.h"), header, 0o644); err != nil {
-			return err
-		}
-		assetSource := filepath.Join(work, "sms_assets.c")
-		if err := os.WriteFile(assetSource, definitions, 0o644); err != nil {
-			return err
-		}
-		sources = append(sources, assetSource)
-	}
-	if err := compileAndLink(work, assemblerPath, sources); err != nil {
-		return err
-	}
-	linked, err := os.ReadFile(filepath.Join(work, "game.ihx"))
-	if err != nil {
-		return err
-	}
-	image, err := cartridge(bytes.NewReader(linked))
-	if err != nil {
-		return err
-	}
-	return publishROM(work, output, image)
-}
-
-func buildGo(sources []string, assets []gocompile.Asset, output string) error {
 	payload, err := gocompile.Compile(sources, assets...)
 	if err != nil {
 		return err
 	}
-	image, err := cartridgeFromGo(payload)
+	image, err := cartridge(payload)
 	if err != nil {
 		return err
 	}

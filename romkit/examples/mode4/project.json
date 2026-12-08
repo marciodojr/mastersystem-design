@@ -1,4 +1,8 @@
 {
-  "version": 1,
-  "sources": ["startup.s", "main.c"]
+  "version": 2,
+  "sources": ["main.go"],
+  "assets": [
+    {"name": "StarterTiles", "type": "tiles", "path": "tiles.bin"},
+    {"name": "StarterColors", "type": "palette", "path": "palette.bin"}
+  ]
 }

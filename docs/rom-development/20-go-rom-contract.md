@@ -2,7 +2,7 @@
 
 ## Project input
 
-Use `smsbuild` and the versioned JSON manifest. Propose version 2 for Go-only projects, with the same ordered source list and named asset records. Each source is a project-relative `.go` file in one explicitly listed `package main`. Require one parameterless, resultless `main`. The only initial import is the kit-provided `sms` package at `github.com/marciodojr/mastersystem-design/romkit/sms`, with compiler-supported hardware operations. M21 establishes the package and screen-fill operation. M22 adds the remaining operations and asset bindings. M24 retires the v1.2 C and assembly entry points.
+Use `smsbuild` and the versioned JSON manifest. Version 2 is the supported format, with an ordered Go source list and named asset records. Each source is a project-relative `.go` file in one explicitly listed `package main`. Require one parameterless, resultless `main`. The ROM compiler supports one import, the kit-provided `sms` package at `github.com/marciodojr/mastersystem-design/romkit/sms`, with compiler-supported hardware operations. M21 establishes the package and screen-fill operation. M22 adds the remaining operations and asset bindings. M24 retired the v1.2 C and assembly entry points.
 
 Use Go's parser and type checker, with the language version pinned to the repository's Go 1.24 baseline. Validate the subset separately before emitting Z80 code. Use the [Go language specification](https://go.dev/ref/spec) for accepted language semantics.
 
@@ -28,9 +28,10 @@ M21 supports single scalar `=` and `:=` assignments, scalar increment and decrem
 
 ## Sample migration and fixtures
 
-| Current example | Go implementation | Proof |
+| Example | Go implementation | Proof |
 |---|---|---|
-| Mode 4 starter | First bootable Go screen fill, followed by a Go port of the starter pattern in M24 | Native frame matches a known RGB color in M21; migrated starter reproduces its red and green pattern. |
+| Screen fill | Fill Mode 4 with a known color | Every pixel in the completed frame matches the expected RGB color. |
+| Mode 4 starter | Upload the bundled palette and a red and green pattern to slot 0 | Every pixel matches the original starter pattern. |
 | Tile export example | Upload the first tile and background palette and repeat it across the screen | A full frame agrees with the saved tile and palette, including color indices and row order. |
 | PSG export example | Play the exported effect from a VBlank loop | Known duration, pitch changes, and final silence match the effect. |
 | Integrated pickup demo | Read the D-pad once per VBlank and track each action button’s previous state. Switch the gem’s palette and play a chime when its form changes. | Check all four directions and screen bounds, both colors, both chimes, and no retrigger while held or from an action that leaves the current form unchanged. |
@@ -44,4 +45,4 @@ Use these initial fixtures when building the backend:
 - Test an array of two bytes at indices 0, 1, and 2. The first two return their initialized values. A constant index 2 produces a compile-time diagnostic and a runtime index 2 enters the halt trap.
 - Run the minimal ROM with CRAM color `$0C` and compare a completed 256×192 frame with solid RGB (0, 255, 0). Repeat the build with SDCC absent.
 
-Use a fresh build environment with the external toolchain absent for the Go backend acceptance checks. M24 runs the full maintained sample set through Go-only manifests and removes SDCC from the active workflow.
+Verify the maintained samples from a fresh source directory with an isolated tool search path. See the [M24 verification plan](../implementation-plans/24-go-only-migration.md).

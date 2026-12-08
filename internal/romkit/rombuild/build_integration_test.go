@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/binary"
-	"flag"
 	"os"
 	"path/filepath"
 	"testing"
@@ -15,12 +14,8 @@ import (
 
 const mode4Example = "../../../romkit/examples/mode4"
 
-var verifyStarter = flag.Bool("verify-starter", false, "build and run the ROM kit examples with SDCC 4.5.0")
-
 func TestMode4Starter(t *testing.T) {
-	if !*verifyStarter {
-		t.Skip("enable with -args -verify-starter")
-	}
+	t.Setenv("PATH", t.TempDir())
 	manifest := filepath.Join(mode4Example, "project.json")
 	first := buildTestROM(t, manifest)
 	second := buildTestROM(t, manifest)
@@ -39,7 +34,7 @@ func TestMode4Starter(t *testing.T) {
 	if want, got := sum%65536, int(binary.LittleEndian.Uint16(first[0x7ffa:0x7ffc])); got != want {
 		t.Fatalf("header checksum = %#04x, want %#04x", got, want)
 	}
-	if first[0] != 0xf3 || first[1] != 0xc3 || !bytes.Equal(first[0x4000:0x7ff0], bytes.Repeat([]byte{0xff}, 0x3ff0)) {
+	if !bytes.Equal(first[:7], []byte{0xf3, 0x31, 0xf0, 0xdf, 0xc3, 0x00, 0x01}) || !bytes.Equal(first[0x4000:0x7ff0], bytes.Repeat([]byte{0xff}, 0x3ff0)) {
 		t.Fatal("unexpected reset entry or fixed second-slot padding")
 	}
 	t.Logf("validated export SMS header, checksum %04x, and fixed cartridge layout", sum%65536)
@@ -107,14 +102,8 @@ func buildTestROM(t *testing.T, manifest string) []byte {
 }
 
 func TestBuildEmbedsExports(t *testing.T) {
-	if !*verifyStarter {
-		t.Skip("enable with -args -verify-starter")
-	}
+	t.Setenv("PATH", t.TempDir())
 	project := t.TempDir()
-	startup, err := os.ReadFile(filepath.Join(mode4Example, "startup.s"))
-	if err != nil {
-		t.Fatal(err)
-	}
 	write := func(name string, data []byte) {
 		t.Helper()
 		if err := os.WriteFile(filepath.Join(project, name), data, 0o644); err != nil {
@@ -125,25 +114,25 @@ func TestBuildEmbedsExports(t *testing.T) {
 	tile := bytes.Repeat([]byte{0xaa, 0x55, 0x33, 0xcc}, 8)
 	palette := []byte{0, 3, 12, 48, 63, 1, 4, 16, 2, 8, 32, 15, 60, 51, 21, 42}
 	sound := []byte{20, 3, 0x80, 0x12, 0x90, 1, 1, 0x9f, 0}
-	write("startup.s", startup)
-	write("main.c", []byte(`#include "sms_assets.h"
-volatile unsigned char sink;
-void main(void) {
-    for (unsigned char i = 0; i < sizeof(pattern); ++i) sink = pattern[i];
-    for (unsigned char i = 0; i < sizeof(colors); ++i) sink = colors[i];
-    for (unsigned char i = 0; i < sizeof(effect); ++i) sink = effect[i];
+	write("main.go", []byte(`package main
+import "github.com/marciodojr/mastersystem-design/romkit/sms"
+
+func main() {
+	sms.UploadTile(1, Pattern, 0)
+	sms.UploadPalette(Colors)
+	sms.StartEffect(Effect)
 }
 `))
 	write("pattern.bin", tile)
 	write("colors.bin", palette)
 	write("effect.bin", sound)
 	write("project.json", []byte(`{
-        "version": 1,
-        "sources": ["startup.s", "main.c"],
+        "version": 2,
+        "sources": ["main.go"],
         "assets": [
-            {"name": "pattern", "type": "tiles", "path": "pattern.bin"},
-            {"name": "colors", "type": "palette", "path": "colors.bin"},
-            {"name": "effect", "type": "psg", "path": "effect.bin"}
+            {"name": "Pattern", "type": "tiles", "path": "pattern.bin"},
+            {"name": "Colors", "type": "palette", "path": "colors.bin"},
+            {"name": "Effect", "type": "psg", "path": "effect.bin"}
         ]
     }`))
 	image := buildTestROM(t, filepath.Join(project, "project.json"))

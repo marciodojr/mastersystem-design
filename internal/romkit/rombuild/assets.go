@@ -1,7 +1,6 @@
 package rombuild
 
 import (
-	"bytes"
 	"fmt"
 	"io"
 	"os"
@@ -11,27 +10,6 @@ import (
 )
 
 var identifier = regexp.MustCompile(`^[a-zA-Z][a-zA-Z0-9_]*$`)
-
-func generateAssets(assets []gocompile.Asset) ([]byte, []byte) {
-	var header, source bytes.Buffer
-	header.WriteString("#ifndef SMS_KIT_ASSETS_H\n#define SMS_KIT_ASSETS_H\n")
-	source.WriteString("#include \"sms_assets.h\"\n")
-	for _, asset := range assets {
-		data := asset.Data
-		declaration := fmt.Sprintf("const unsigned char %s[%d]", asset.Name, len(data))
-		fmt.Fprintf(&header, "extern %s;\n", declaration)
-		fmt.Fprintf(&source, "%s = {", declaration)
-		for index, value := range data {
-			if index%16 == 0 {
-				source.WriteString("\n    ")
-			}
-			fmt.Fprintf(&source, "0x%02x, ", value)
-		}
-		source.WriteString("\n};\n")
-	}
-	header.WriteString("#endif\n")
-	return header.Bytes(), source.Bytes()
-}
 
 func loadAssets(root string, assets []asset) ([]gocompile.Asset, error) {
 	seen := make(map[string]bool)

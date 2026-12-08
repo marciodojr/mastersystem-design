@@ -16,7 +16,7 @@ import (
 const tileAssetManifest = `{"version":2,"sources":["main.go"],"assets":[{"name":"Patterns","type":"tiles","path":"tiles.bin"},{"name":"Colors","type":"palette","path":"colors.bin"}]}`
 
 func TestExampleAssetDeclarationsAreCurrent(t *testing.T) {
-	for _, example := range []string{"goassets", "gopickup"} {
+	for _, example := range []string{"goassets", "gopickup", "gotiles", "mode4", "psg"} {
 		t.Run(example, func(t *testing.T) {
 			dir := filepath.Join(mode4Example, "..", example)
 			generated, err := rombuild.GoAssetDeclarations(filepath.Join(dir, "project.json"))

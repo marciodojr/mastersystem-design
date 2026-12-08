@@ -1,37 +1,30 @@
 # SMS ROM development kit
 
-Build original Sega Master System cartridges using the Go host tools in this repository. The initial target is a fixed 32 KiB cartridge for the North American NTSC SMS II. Version 2 projects use Go source. Legacy version 1 projects use C and Z80 assembly.
-
-The v1.2.0 kit focuses on the tools and the workflow from assets and source to a testable ROM, using devkitSMS as a reference. The pickup demo exercises that workflow. Later releases will address game-logic helpers and reusable libraries of tiles and sound effects.
-
-For the background and a comparison of both build paths, see [From source code to an SMS ROM](../docs/concepts/13-from-source-to-sms-rom.md).
+Build original Sega Master System cartridges from Go source. The kit targets a fixed 32 KiB cartridge for the North American NTSC SMS II and uses version 2 manifests. Run the commands below from the repository root with Go as specified in [go.mod](../go.mod). To install the tools and build a ROM outside this repository, see [Developing SMS ROMs in your own Go project](../docs/concepts/15-developing-roms-in-your-own-project.md).
 
 ## Build the first Go ROM
 
-The v1.3.0 development checkout supports [version 2 Go manifests](examples/gofill/project.json) for Go ROM projects. The builder uses Go only for these projects. The [Go ROM contract](../docs/rom-development/20-go-rom-contract.md) documents the source subset, hardware target, and asset support.
+The [screen-fill sample](examples/gofill/project.json) calls `sms.FillScreen` to produce a solid green screen. The [Go ROM contract](../docs/rom-development/20-go-rom-contract.md) documents the source subset, hardware target, and asset support.
 
 ```sh
 go run ./cmd/smsbuild -o romkit/build/gofill.sms romkit/examples/gofill/project.json
 go test -count=1 -v ./internal/romkit/rombuild -run '^TestGoFillROM$'
 ```
 
-The test compares all 49,152 pixels with solid green and checks matching ROM bytes across two clean builds. Use the [user manual](../docs/user-manual.md#try-the-first-go-rom) to launch the sample. The version 1 samples below still use SDCC.
+The test compares all 49,152 pixels with solid green and checks matching ROM bytes across two clean builds. Use the [user manual](../docs/user-manual.md#try-the-first-go-rom) to launch the sample.
 
-For the next example, [build a Go ROM with tile and sound exports](../docs/user-manual.md#use-tile-and-sound-exports-in-a-go-rom). Run `go test -count=1 -v ./internal/romkit/rombuild -run '^TestGoROMAssets$'` to verify its video, input, and sound without SDCC.
+For the next example, [build a Go ROM with tile and sound exports](../docs/user-manual.md#use-tile-and-sound-exports-in-a-go-rom). Run `go test -count=1 -v ./internal/romkit/rombuild -run '^TestGoROMAssets$'` to verify its video, input, and sound.
 
 ## Build the Mode 4 starter
 
-Use Go as specified in [go.mod](../go.mod) and put SDCC 4.5.0 and its Z80 tools and libraries on your path. On Ubuntu 26.04.1 amd64, the verified packages are `sdcc=4.5.0+dfsg-4` and `sdcc-libraries=4.5.0+dfsg-4`. See the [upstream SDCC release](https://sourceforge.net/p/sdcc/wiki/SDCC%204.5.0%20Release/) for other distributions. Use matching compiler, assembler, linker, and library packages.
-
-From the repository root:
+The starter includes a red and green tile and palette. Build it and verify the cartridge layout and completed frame with the headless test.
 
 ```sh
-sdcc --version
 go run ./cmd/smsbuild -o romkit/build/mode4.sms romkit/examples/mode4/project.json
-go test -count=1 -v ./internal/romkit/rombuild -args -verify-starter
+go test -count=1 -v ./internal/romkit/rombuild -run '^TestMode4Starter$'
 ```
 
-The opt-in test builds the starter in two fresh directories and checks the cartridge and every pixel of the red and green pattern in the headless emulator. It also checks that the builder preserves asset bytes, renders a tile export, and plays a PSG export on schedule. To see the pattern in a window, use the emulator with its [desktop prerequisites](../docs/contributor-setup.md):
+To see the pattern in a window, use the emulator with its [desktop prerequisites](../docs/contributor-setup.md):
 
 ```sh
 go run ./cmd/mastersystem romkit/build/mode4.sms
@@ -41,15 +34,21 @@ The kit build and headless check require no desktop. `romkit/build/` is ignored 
 
 ## Create a project
 
-Copy the [starter sources](examples/mode4/), including the reset and startup assembly. Replace the C entry point with your own `void main(void)`. The starter keeps interrupts disabled and halts when `main` returns. Its startup initializes SDCC's ordinary C static data. The linker starts code at `$0100` and static RAM at `$C000`, with static RAM limited to `$C000–$CFFF` to leave stack space. The reset entry and interrupt vectors are in the startup source.
+Copy the [screen-fill sample](examples/gofill/) to a new directory and edit `main.go`. A version 2 manifest lists project-relative `.go` files in one `package main` with one parameterless `func main()`. Import `github.com/marciodojr/mastersystem-design/romkit/sms` for the kit's hardware operations. The builder generates the reset entry, initializes work RAM, and halts when `main` returns. See the [Go source subset](../docs/rom-development/20-go-rom-contract.md#accepted-language) for supported types, statements, and operations.
 
-In your `project.json`, set `"version": 1` and list `.s`, `.asm`, and `.c` source paths in link order, with the startup first. Paths are relative to the manifest directory. An optional `assets` array lists objects such as `{"name":"level_tiles","type":"tiles","path":"graphics/level.bin"}`. Use the types `tiles`, `palette`, and `psg` for the [agreed export formats](../docs/rom-development/14-kit-tooling-and-asset-contracts.md#asset-interfaces). Include `sms_assets.h` from C to access the generated constant arrays and their lengths via `sizeof`. Choose valid, distinct C identifiers.
+An optional `assets` array lists exports such as `{"name":"LevelTiles","type":"tiles","path":"graphics/level.bin"}`. Use unique Go identifiers for the names and project-relative paths. The types `tiles`, `palette`, and `psg` match the [editor export formats](../docs/rom-development/14-kit-tooling-and-asset-contracts.md#asset-interfaces). Each name becomes a typed constant that you pass to the matching SMS operation. [Editor support for asset names](#resolve-manifest-assets-in-your-editor)
 
-The builder links the payload, fills unused bytes with `$FF`, and writes the export SMS header and checksum. Programs and their assets must fit before the reserved header at `$7FF0`.
+The builder fills unused bytes with `$FF` and writes the export SMS header and checksum. The program and its assets must fit before the reserved header at `$7FF0`.
+
+## Migrate a version 1 project
+
+Create a version 2 manifest and port your program to Go. Replace the C and assembly entries in `sources` with Go files and implement your entry point as `func main()`. Keep the tile, palette, and PSG export files and their manifest records. Replace references to C asset arrays with the corresponding manifest names in Go. Use the [SMS API](sms/sms.go) for video, controller input, VBlank, and PSG playback.
+
+The older C and assembly samples remain available at the [v1.2.0 tag](https://github.com/marciodojr/mastersystem-design/tree/v1.2.0/romkit). The current `smsbuild` accepts version 2 manifests.
 
 ## Draw and use Mode 4 tiles
 
-Use the [desktop prerequisites](../docs/contributor-setup.md) to run the standalone tile editor. It needs Go and the desktop environment. The version 1 tile demo below uses SDCC. The Go tile-and-sound example above uses the same exports with a version 2 manifest.
+Use the [desktop prerequisites](../docs/contributor-setup.md) to run the standalone tile editor.
 
 ```sh
 go run ./cmd/smstile -project romkit/build/tile-project.json
@@ -63,12 +62,12 @@ The user manual's [pickup gem walkthrough](../docs/user-manual.md#try-a-pickup-g
 
 **Save** writes the editable project. **Reopen** reloads it from disk. **Export** creates a fresh `tiles-…` snapshot beside the project and prints its path. Each snapshot has `tiles.bin` and `palette.bin`. Use `-export-dir` to choose another parent directory. Ctrl+S, Ctrl+O, and Ctrl+E also trigger these actions.
 
-To repeat the first exported tile across a ROM screen, copy the Mode 4 tile example into the export snapshot, then build it. Replace the value of `snapshot` with the path shown by the editor:
+To repeat the first exported tile across a ROM screen, copy the Mode 4 tile example into the export snapshot, then build it. Replace the value of `snapshot` with the path shown by the editor.
 
 ```sh
 snapshot=romkit/build/tiles-1234567890
-cp romkit/examples/mode4/{startup.s,tiles.c,tiles.project.json} "$snapshot"
-go run ./cmd/smsbuild -o romkit/build/tiles.sms "$snapshot/tiles.project.json"
+cp romkit/examples/gotiles/main.go romkit/examples/gotiles/project.json "$snapshot/"
+go run ./cmd/smsbuild -o romkit/build/tiles.sms "$snapshot/project.json"
 go run ./cmd/mastersystem romkit/build/tiles.sms
 ```
 
@@ -80,7 +79,7 @@ Run `go run ./cmd/smssound -project romkit/build/sound-project.json`. The editor
 
 Select a step and use **Move up** or **Move down** to change the playback order. Preview again to hear how held channels behave in the new sequence.
 
-Start with the [pickup chime walkthrough](../docs/user-manual.md#try-a-pickup-chime), then follow the instructions to build a ROM from the exported effect. The example's [frame player](examples/psg/player.c) can also be reused in another ROM. Call `psg_start` with a kit export and call `psg_frame` once per vertical blank. The [asset contract](../docs/rom-development/14-kit-tooling-and-asset-contracts.md#asset-interfaces) defines the byte stream.
+Start with the [pickup chime walkthrough](../docs/user-manual.md#try-a-pickup-chime), then [play the export in a ROM](../docs/user-manual.md#play-your-export-in-a-rom). The [Go sound sample](examples/psg/main.go) starts playback with `sms.StartEffect` and advances it once per vertical blank with `sms.StepEffect`. The [asset contract](../docs/rom-development/14-kit-tooling-and-asset-contracts.md#asset-interfaces) defines the byte stream.
 
 ## Combine tiles and sound in a ROM
 
@@ -97,8 +96,6 @@ By default, this test builds the bundled example directly and checks that its RO
 | Gem | `-tile-project` | `-tile-export` (directory) |
 | Rising chime | `-sound-project` | `-sound-export` (PSG file) |
 | Descending chime | `-restore-project` | `-restore-export` (PSG file) |
-
-The [legacy pickup source](examples/pickup/main.c) remains available for SDCC testing with `-run '^TestPickupDemoROM$' -args -verify-starter`.
 
 ## Resolve manifest assets in your editor
 
@@ -122,6 +119,6 @@ Keep the generated file out of the manifest's `sources` list. The ROM compiler a
 
 ## Upstream components
 
-SDCC runs as an external dependency. The starter's linker map lists only the project's original assembly and C objects. Projects that introduce linked SDCC runtime objects should inspect the affected library notices. The Go builder and starter use [devkitSMS](https://github.com/sverx/devkitSMS/) as a reference. See the [tooling decision](../docs/rom-development/14-kit-tooling-and-asset-contracts.md#build-workflow-and-ownership) for component terms and dependency choices.
+The kit used [devkitSMS](https://github.com/sverx/devkitSMS/) as a reference for the cartridge format and console programming workflow. The [historical tooling decision](../docs/rom-development/14-kit-tooling-and-asset-contracts.md#build-workflow-and-ownership) records the v1.2 component terms.
 
 The tile editor uses Ebitengine's text renderer and the Go Regular font from `golang.org/x/image/font/gofont/goregular`. The font is distributed under the Go project's license. [Go fonts](https://go.dev/blog/go-fonts)

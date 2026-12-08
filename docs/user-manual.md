@@ -1,10 +1,10 @@
 # Master System Emulator User Manual
 
-**Version:** v1.2.0
+**Version:** v1.3.0 development checkout
 
 This guide covers building and running the emulator with a ROM file you are permitted to use. ROM images are supplied by the user; none are included with the project.
 
-For the v1.2.0 kit tools and examples, see [Build your own SMS ROM](#build-your-own-sms-rom).
+For the kit tools and examples, see [Build your own SMS ROM](#build-your-own-sms-rom).
 
 ## Prerequisites
 
@@ -124,7 +124,7 @@ This is not a general Ubuntu or Linux fix. Do not copy the override to another m
 
 ## Build your own SMS ROM
 
-The v1.2.0 kit shows how to author assets, build a ROM using a workflow based on devkitSMS, and test it in the emulator. Use `smsbuild` to build original SMS ROMs, `smstile` to draw Mode 4 tiles, and `smssound` to make PSG effects. The pickup demo is a sample for checking that the tools work together. Game-logic helpers and reusable tile and sound-effect libraries are planned for later releases.
+Use `smsbuild` to build original SMS ROMs from Go source, `smstile` to draw Mode 4 tiles, and `smssound` to make PSG effects. The interactive pickup demo shows how the tools work together.
 
 Run the examples from the repository root. Generated ROMs and editor outputs under `romkit/build/` are ignored by Git.
 
@@ -141,7 +141,7 @@ go run ./cmd/smsbuild -o romkit/build/gofill.sms romkit/examples/gofill/project.
 go run ./cmd/mastersystem romkit/build/gofill.sms
 ```
 
-You should see a solid green screen. The version 2 manifest lists the Go source files, and the sample calls `sms.FillScreen(0x0c)`. Only the emulator launch needs desktop prerequisites. The Go ROM build works without SDCC. See the [Go source subset](rom-development/20-go-rom-contract.md#accepted-language) for the target rules. The version 1 projects below still use SDCC.
+You should see a solid green screen. The version 2 manifest lists the Go source files, and the sample calls `sms.FillScreen(0x0c)`. Only the emulator launch needs desktop prerequisites. See the [Go source subset](rom-development/20-go-rom-contract.md#accepted-language) for the target rules. To port a version 1 project, see [Migrate a version 1 project](../romkit/README.md#migrate-a-version-1-project).
 
 ### Use tile and sound exports in a Go ROM
 
@@ -172,17 +172,7 @@ For your own Go ROMs, use these functions to read the current button state. To a
 
 ### Install the tools
 
-Install Go as described in [Prerequisites](#prerequisites). The editors use the same Linux build prerequisites and X11 or XWayland desktop session as the emulator. For version 1 C and assembly projects, install SDCC 4.5.0 with its matching Z80 assembler, linker, and libraries.
-
-On the tested Ubuntu 26.04.1 amd64 release, install the verified package versions and check the compiler on your `PATH`.
-
-```sh
-sudo apt update
-sudo apt install sdcc=4.5.0+dfsg-4 sdcc-libraries=4.5.0+dfsg-4
-sdcc --version
-```
-
-If those package versions are unavailable, obtain the 4.5.0 toolchain for your platform and add its binary directory to `PATH`. The kit was tested with the package contents listed above on Ubuntu amd64. [SDCC 4.5.0 release](https://sourceforge.net/p/sdcc/wiki/SDCC%204.5.0%20Release/)
+Install Go as described in [Prerequisites](#prerequisites). Go is sufficient to build a ROM. The editors and emulator also use the documented Linux desktop prerequisites and an X11 or XWayland session.
 
 The examples use `go run`. To install the executables instead, run `go install ./cmd/smsbuild ./cmd/smstile ./cmd/smssound`. Go places them in `GOBIN`, or in the `bin` directory under `go env GOPATH` when `GOBIN` is unset. Add that directory to `PATH` to invoke the commands directly.
 
@@ -195,7 +185,7 @@ go run ./cmd/mastersystem romkit/build/mode4.sms
 
 The builder takes one project JSON file. Put the optional `-o` flag before the manifest path. The starter should show a repeating red and green pattern. For source ordering, asset entries, and cartridge limits, see the [ROM development kit guide](../romkit/README.md#create-a-project).
 
-To check the build and starter graphics from the terminal, run `go test -count=1 -v ./internal/romkit/rombuild -args -verify-starter` with SDCC on your `PATH`.
+To check the build and starter graphics from the terminal, run `go test -count=1 -v ./internal/romkit/rombuild -run '^TestMode4Starter$'`.
 
 ### Draw and export a tile
 
@@ -243,12 +233,12 @@ Save your changes and choose **Export**. The ROM example below repeats the gem a
 
 ### Build a ROM from the tile export
 
-Replace the value of `snapshot` below with the directory printed by **Export**. Copy the sample's three source and project files there, build the ROM, and launch it.
+Replace the value of `snapshot` below with the directory printed by **Export**. Copy the Go source and manifest there, then build and launch the ROM.
 
 ```sh
 snapshot=romkit/build/tiles-1234567890
-cp romkit/examples/mode4/startup.s romkit/examples/mode4/tiles.c romkit/examples/mode4/tiles.project.json "$snapshot/"
-go run ./cmd/smsbuild -o romkit/build/tiles.sms "$snapshot/tiles.project.json"
+cp romkit/examples/gotiles/main.go romkit/examples/gotiles/project.json "$snapshot/"
+go run ./cmd/smsbuild -o romkit/build/tiles.sms "$snapshot/project.json"
 go run ./cmd/mastersystem romkit/build/tiles.sms
 ```
 
@@ -300,8 +290,7 @@ The ROM kit's sound example plays the effect once and then goes silent. Set `eff
 effect=romkit/build/effect-1234567890.psg
 mkdir -p romkit/build
 demo=$(mktemp -d romkit/build/psg-demo.XXXXXX)
-cp romkit/examples/mode4/startup.s "$demo/"
-cp romkit/examples/psg/main.c romkit/examples/psg/player.c romkit/examples/psg/player.h romkit/examples/psg/project.json "$demo/"
+cp romkit/examples/psg/main.go romkit/examples/psg/project.json "$demo/"
 cp "$effect" "$demo/effect.psg"
 go run ./cmd/smsbuild -o "$demo/effect.sms" "$demo/project.json"
 go run ./cmd/mastersystem "$demo/effect.sms"
@@ -311,7 +300,7 @@ The sound sample has a blank screen. Keep the emulator window focused during pla
 
 ### Build the interactive pickup demo
 
-The [Go pickup example](../romkit/examples/gopickup/project.json) includes the exported gem tile, palette, and both chimes. From the repository root, build and run it with Go 1.24 or newer. The ROM build works without SDCC.
+The [Go pickup example](../romkit/examples/gopickup/project.json) includes the exported gem tile, palette, and both chimes. From the repository root, build and run it with Go 1.24 or newer.
 
 ```sh
 mkdir -p romkit/build

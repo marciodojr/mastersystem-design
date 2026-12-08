@@ -6,7 +6,7 @@ For prerequisites, build steps, ROM handling, controls, diagnostics, and trouble
 
 New contributors can start with the [contribution guide](CONTRIBUTING.md), including a ROM-free first change.
 
-The v1.2.0 kit focuses on the tools for building an SMS ROM using devkitSMS as a reference. It includes a ROM builder, tile and PSG sound editors, and a sample that tests their output. Game-logic helpers and reusable tile and sound-effect libraries are planned for later releases. See the [ROM development kit guide](romkit/README.md).
+The ROM kit builds Master System ROMs from Go source. It includes a Go-to-Z80 compiler, tile and PSG sound editors, and samples that exercise the editor exports. See the [ROM development kit guide](romkit/README.md).
 
 ## Project layout
 
@@ -28,7 +28,7 @@ The v1.2.0 kit focuses on the tools for building an SMS ROM using devkitSMS as a
 |   |-- memory/             RAM, address decoding, and memory banking
 |   |-- psg/                Programmable sound generator
 |   |-- romkit/
-|   |   |-- rombuild/       SDCC build pipeline and ROM integration tests
+|   |   |-- rombuild/       Go ROM builder and integration tests
 |   |   |-- sound/          PSG projects, exports, and preview audio
 |   |   |-- soundeditor/    Ebitengine sound editor interface
 |   |   |-- tile/           Mode 4 tile projects, palettes, and exports
@@ -37,6 +37,7 @@ The v1.2.0 kit focuses on the tools for building an SMS ROM using devkitSMS as a
 |-- romkit/
 |   |-- README.md           ROM development kit guide
 |   |-- examples/           Mode 4, PSG, and pickup demos and assets
+|   |-- sms/                Public Go ROM hardware API
 |   `-- build/              Local editor exports and ROM builds (ignored)
 |-- docs/                   User manual, architecture, roadmaps, and release notes
 |-- testdata/
@@ -44,7 +45,7 @@ The v1.2.0 kit focuses on the tools for building an SMS ROM using devkitSMS as a
 `-- .github/agents/         Repository specialist definitions
 ```
 
-Keep emulator hardware and timing logic independent of the host frontend. Go tests live next to the packages they exercise. The ROM kit integration tests build from the sources under `romkit/examples/`; see the [contribution guide](CONTRIBUTING.md#roms-and-licenses) for the opt-in test command.
+Keep emulator hardware and timing logic independent of the host frontend. Go tests live next to the packages they exercise. The ROM kit integration tests build from the sources under `romkit/examples/`; see the [contribution guide](CONTRIBUTING.md#roms-and-licenses) for the ROM integration test commands.
 
 ## Requirements
 

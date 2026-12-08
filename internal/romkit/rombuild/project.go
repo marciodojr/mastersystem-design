@@ -29,9 +29,6 @@ func GoAssetDeclarations(manifestPath string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	if manifest.Version != 2 {
-		return nil, fmt.Errorf("asset declarations require a version 2 Go project")
-	}
 	assets := make([]gocompile.Asset, 0, len(manifest.Assets))
 	for _, entry := range manifest.Assets {
 		assets = append(assets, gocompile.Asset{Name: entry.Name, Kind: entry.Type})
@@ -53,23 +50,21 @@ func readProject(path string) (project, error) {
 	if err := decoder.Decode(new(any)); err != io.EOF {
 		return manifest, fmt.Errorf("unexpected data after project manifest")
 	}
-	if (manifest.Version != 1 && manifest.Version != 2) || len(manifest.Sources) == 0 {
-		return manifest, fmt.Errorf("project must use version 1 or 2 and list at least one source")
+	if manifest.Version == 1 {
+		return manifest, fmt.Errorf("project version 1 is retired; migrate the project to version 2 with Go sources")
+	}
+	if manifest.Version != 2 || len(manifest.Sources) == 0 {
+		return manifest, fmt.Errorf("project must use version 2 and list at least one Go source")
 	}
 	return manifest, nil
 }
 
-func resolveSources(root string, names []string, version int) ([]string, error) {
+func resolveSources(root string, names []string) ([]string, error) {
 	var sources []string
 	seen := make(map[string]bool)
 	for _, name := range names {
-		extension := filepath.Ext(name)
-		if version == 2 {
-			if extension != ".go" {
-				return nil, fmt.Errorf("version 2 projects require Go source files: %q", name)
-			}
-		} else if extension != ".c" && extension != ".s" && extension != ".asm" {
-			return nil, fmt.Errorf("unsupported source extension for %q", name)
+		if filepath.Ext(name) != ".go" {
+			return nil, fmt.Errorf("version 2 projects require Go source files: %q", name)
 		}
 		path, err := projectFile(root, name)
 		if err != nil {

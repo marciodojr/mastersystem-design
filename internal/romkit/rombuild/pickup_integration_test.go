@@ -18,24 +18,6 @@ var (
 	restoreExport  = flag.String("restore-export", "", "pickup restore PSG export")
 )
 
-func TestPickupDemoROM(t *testing.T) {
-	if !*verifyStarter {
-		t.Skip("enable with -args -verify-starter")
-	}
-	dir := t.TempDir()
-	psgExample := filepath.Join(mode4Example, "..", "psg")
-	pickupExample := filepath.Join(mode4Example, "..", "pickup")
-	copyExampleFile(t, filepath.Join(mode4Example, "startup.s"), filepath.Join(dir, "startup.s"))
-	for _, name := range []string{"main.c", "project.json"} {
-		copyExampleFile(t, filepath.Join(pickupExample, name), filepath.Join(dir, name))
-	}
-	for _, name := range []string{"player.c", "player.h"} {
-		copyExampleFile(t, filepath.Join(psgExample, name), filepath.Join(dir, name))
-	}
-	graphics, effect := pickupAssets(t, dir, psgExample)
-	checkPickupDemo(t, buildTestROM(t, filepath.Join(dir, "project.json")), graphics, effect)
-}
-
 func TestGoPickupDemoROM(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
 	dir := t.TempDir()
@@ -146,38 +128,6 @@ func checkGoPickupDemo(t *testing.T, image []byte, graphics tile.Project, transf
 	play(input.Button1, transform)
 	checkGem(t, machine, green, 23, 30)
 	t.Logf("verified four directions, screen bounds, both gem colors and both one-shot effects; ROM SHA-256 %x", sha256.Sum256(image))
-}
-
-func checkPickupDemo(t *testing.T, image []byte, graphics tile.Project, effect sound.Project) {
-	t.Helper()
-	machine, err := emulator.NewROMMachine(emulator.DefaultConfig(), image)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	const left, right = 12, 19
-	silent := [4]int{15, 15, 15, 15}
-	button := input.ControllerState{Buttons: input.Buttons(input.Button1)}
-
-	checkPSGWindow(t, machine, 2, silent, [4]int{})
-	checkGem(t, machine, graphics, 11, left)
-
-	machine.SetState(input.Port1, button)
-	firstSilent := checkPSGEffect(t, machine, effect, 3)
-	checkGem(t, machine, graphics, 11, right)
-	for frame := firstSilent; frame < firstSilent+3; frame++ {
-		checkPSGWindow(t, machine, frame, silent, [4]int{})
-	}
-	checkGem(t, machine, graphics, 11, right)
-
-	machine.SetState(input.Port1, input.ControllerState{})
-	checkPSGWindow(t, machine, firstSilent+3, silent, [4]int{})
-	checkGem(t, machine, graphics, 11, right)
-	machine.SetState(input.Port1, button)
-	secondSilent := checkPSGEffect(t, machine, effect, firstSilent+4)
-	checkGem(t, machine, graphics, 11, left)
-	checkPSGWindow(t, machine, secondSilent, silent, [4]int{})
-	t.Logf("verified both gem positions, held-button silence and replay after release; ROM SHA-256 %x", sha256.Sum256(image))
 }
 
 func pickupAssets(t *testing.T, dir, psgExample string) (tile.Project, sound.Project) {
