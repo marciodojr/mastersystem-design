@@ -4,6 +4,17 @@ Build original Sega Master System cartridges using the Go host tools in this rep
 
 The v1.2.0 kit focuses on the tools and the workflow from assets and source to a testable ROM, using devkitSMS as a reference. The pickup demo exercises that workflow. Later releases will address game-logic helpers and reusable libraries of tiles and sound effects.
 
+## Build the first Go ROM
+
+The v1.3.0 development checkout supports [version 2 Go manifests](examples/gofill/project.json) for the first screen-fill sample. The builder uses Go only for these projects. The [Go ROM contract](../docs/rom-development/20-go-rom-contract.md) documents the source subset, hardware target, and planned asset support.
+
+```sh
+go run ./cmd/smsbuild -o romkit/build/gofill.sms romkit/examples/gofill/project.json
+go test -count=1 -v ./internal/romkit/rombuild -run '^TestGoFillROM$'
+```
+
+The test compares all 49,152 pixels with solid green and checks matching ROM bytes across two clean builds. Use the [user manual](../docs/user-manual.md#try-the-first-go-rom) to launch the sample. The version 1 samples below still use SDCC.
+
 ## Build the Mode 4 starter
 
 Use Go as specified in [go.mod](../go.mod) and put SDCC 4.5.0 and its Z80 tools and libraries on your path. On Ubuntu 26.04.1 amd64, the verified packages are `sdcc=4.5.0+dfsg-4` and `sdcc-libraries=4.5.0+dfsg-4`. See the [upstream SDCC release](https://sourceforge.net/p/sdcc/wiki/SDCC%204.5.0%20Release/) for other distributions. Use matching compiler, assembler, linker, and library packages.

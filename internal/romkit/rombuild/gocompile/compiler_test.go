@@ -1,0 +1,83 @@
+package gocompile
+
+import (
+	"bytes"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func TestEmittedVectorsAndAbsoluteTargets(t *testing.T) {
+	image, err := Compile([]string{sourceFile(t, "func main() {}")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(image[:7], []byte{0xf3, 0x31, 0xf0, 0xdf, 0xc3, 0x00, 0x01}) ||
+		!bytes.Equal(image[0x38:0x3a], []byte{0xed, 0x4d}) ||
+		!bytes.Equal(image[0x66:0x68], []byte{0xed, 0x45}) {
+		t.Fatalf("incorrect vector bytes: %x", image[:0x68])
+	}
+	e := emitter{}
+	target := e.label()
+	e.branch(call, target)
+	e.branch(jumpZ, target)
+	e.code = append(e.code, make([]byte, 0x1234-len(e.code))...)
+	e.bind(target)
+	e.emit(0xc9)
+	linked, err := e.resolve()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(linked[:6], []byte{0xcd, 0x34, 0x12, 0xca, 0x34, 0x12}) {
+		t.Fatalf("incorrect absolute branch bytes: %x", linked[:6])
+	}
+	var frame emitter
+	frame.prologue(0)
+	frame.epilogue()
+	want := []byte{0xdd, 0xe5, 0xdd, 0x21, 0, 0, 0xdd, 0x39, 0xdd, 0xf9, 0xdd, 0xe1, 0xc9}
+	if !bytes.Equal(frame.code, want) {
+		t.Fatalf("incorrect frame bytes: %x, want %x", frame.code, want)
+	}
+}
+
+func TestRejectUnsupportedPrograms(t *testing.T) {
+	for _, test := range []struct {
+		name, source, message string
+	}{
+		{"import", "import \"fmt\"\nfunc main(){ fmt.Println(0) }", "unsupported import"},
+		{"default int", "func main(){ value := 1; _ = value }", "unsupported local"},
+		{"constant overflow", "var v = uint8(256); func main(){}", "overflows"},
+		{"constant bounds", "var a [2]uint8; func main(){ a[2] = 1 }", "out of bounds"},
+		{"unsupported statement", "func main(){ go main() }", "unsupported statement"},
+		{"nonconstant init", "var v = f(); func f() uint8 { return 1 }; func main(){}", "expected a representable"},
+		{"type", "type value uint8; func main(){}", "unsupported declaration"},
+		{"recursion", "func f(){main()}; func main(){f()}", "recursive calls"},
+		{"static overflow", "var a [2048]uint8; var b uint8; func main(){}", "static RAM"},
+		{"stack overflow", "func f(){ var b [500]uint8; b[0] = 1 }; func main(){var a [1600]uint8; a[0] = 1; f()}", "stack needs"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			_, err := Compile([]string{sourceFile(t, test.source)})
+			if err == nil || !strings.Contains(err.Error(), "main.go:") || !strings.Contains(err.Error(), test.message) {
+				t.Fatalf("got %v, want a source-located %q diagnostic", err, test.message)
+			}
+		})
+	}
+}
+
+func TestRejectROMOverflow(t *testing.T) {
+	source := "var v uint8; func main() { " + strings.Repeat("v++;\n", 3500) + "}"
+	_, err := Compile([]string{sourceFile(t, source)})
+	if err == nil || !strings.Contains(err.Error(), "ROM payload") {
+		t.Fatalf("got %v, want ROM overflow", err)
+	}
+}
+
+func sourceFile(t *testing.T, body string) string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "main.go")
+	if err := os.WriteFile(path, []byte("package main\n"+body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}

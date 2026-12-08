@@ -85,7 +85,21 @@ func cartridge(input io.Reader) ([]byte, error) {
 	if !eof || !written[0] {
 		return nil, fmt.Errorf("Intel HEX must contain an EOF record and reset code at address $0000")
 	}
+	writeHeader(image)
+	return image, nil
+}
 
+func cartridgeFromGo(payload []byte) ([]byte, error) {
+	if len(payload) == 0 || len(payload) > headerOffset {
+		return nil, fmt.Errorf("Go ROM payload must fit before the cartridge header at $7FF0")
+	}
+	image := bytes.Repeat([]byte{0xff}, romSize)
+	copy(image, payload)
+	writeHeader(image)
+	return image, nil
+}
+
+func writeHeader(image []byte) {
 	var checksum uint16
 	for _, value := range image[:headerOffset] {
 		checksum += uint16(value)
@@ -95,5 +109,4 @@ func cartridge(input io.Reader) ([]byte, error) {
 	copy(header, "TMR SEGA")
 	binary.LittleEndian.PutUint16(header[10:], checksum)
 	header[15] = exportSMS32KiB
-	return image, nil
 }

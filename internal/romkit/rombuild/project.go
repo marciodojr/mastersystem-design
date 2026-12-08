@@ -35,19 +35,22 @@ func readProject(path string) (project, error) {
 	if err := decoder.Decode(new(any)); err != io.EOF {
 		return manifest, fmt.Errorf("unexpected data after project manifest")
 	}
-	if manifest.Version != 1 || len(manifest.Sources) == 0 {
-		return manifest, fmt.Errorf("project must use version 1 and list at least one source")
+	if (manifest.Version != 1 && manifest.Version != 2) || len(manifest.Sources) == 0 {
+		return manifest, fmt.Errorf("project must use version 1 or 2 and list at least one source")
 	}
 	return manifest, nil
 }
 
-func resolveSources(root string, names []string) ([]string, error) {
+func resolveSources(root string, names []string, version int) ([]string, error) {
 	var sources []string
 	seen := make(map[string]bool)
 	for _, name := range names {
-		switch filepath.Ext(name) {
-		case ".c", ".s", ".asm":
-		default:
+		extension := filepath.Ext(name)
+		if version == 2 {
+			if extension != ".go" {
+				return nil, fmt.Errorf("version 2 projects require Go source files: %q", name)
+			}
+		} else if extension != ".c" && extension != ".s" && extension != ".asm" {
 			return nil, fmt.Errorf("unsupported source extension for %q", name)
 		}
 		path, err := projectFile(root, name)

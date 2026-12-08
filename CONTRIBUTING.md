@@ -105,6 +105,8 @@ Open your fork on GitHub and use **Compare & pull request** to propose the branc
 
 ## ROMs and Licenses
 
+For changes to the Go-to-Z80 compiler, run `go test -count=1 ./internal/romkit/rombuild/...`. This includes the headless Go ROM regressions with an isolated `PATH`. See the [Go-only kit example](romkit/README.md#build-the-first-go-rom).
+
 When changing the ROM kit build or asset pipeline, run `go test -count=1 -v ./internal/romkit/rombuild -args -verify-starter` with SDCC 4.5.0 on your `PATH`. The test builds original sample ROMs and checks Mode 4 graphics and PSG playback headlessly. The sound project's record encoding and preview can also be checked with `go test ./internal/romkit/sound`. See the [kit setup and build guide](romkit/README.md#build-the-mode-4-starter).
 
 To check the combined editor-to-ROM workflow, run `go test -count=1 -v ./internal/romkit/rombuild -run '^TestPickupDemoROM$' -args -verify-starter`. It builds the pickup gem and chime into one ROM and verifies the video, logical Button 1 input, and PSG response. See the [pickup demo walkthrough](docs/user-manual.md#build-the-interactive-pickup-demo).

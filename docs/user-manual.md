@@ -128,6 +128,17 @@ The v1.2.0 kit shows how to author assets, build a ROM using a workflow based on
 
 Run the examples from the repository root. Generated ROMs and editor outputs under `romkit/build/` are ignored by Git.
 
+### Try the first Go ROM
+
+The v1.3.0 development checkout includes a Go-only screen-fill example. Build it using Go 1.24 or newer, then launch it in the emulator:
+
+```sh
+go run ./cmd/smsbuild -o romkit/build/gofill.sms romkit/examples/gofill/project.json
+go run ./cmd/mastersystem romkit/build/gofill.sms
+```
+
+You should see a solid green screen. The version 2 manifest lists the Go source files, and the sample calls `sms.FillScreen(0x0c)`. Only the emulator launch needs desktop prerequisites. The Go ROM build works without SDCC. See the [Go source subset](rom-development/20-go-rom-contract.md#accepted-language) for the target rules. Tile and sound export support in Go projects is scheduled for M22. The version 1 projects below still use SDCC.
+
 ### Install the tools
 
 Install Go as described in [Prerequisites](#prerequisites). The editors use the same Linux build prerequisites and X11 or XWayland desktop session as the emulator. The ROM builder runs from a terminal and needs SDCC 4.5.0 with its matching Z80 assembler, linker, and libraries.

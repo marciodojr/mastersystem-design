@@ -1,4 +1,4 @@
-// Package rombuild builds original Sega Master System programs using SDCC.
+// Package rombuild builds original Sega Master System cartridges.
 package rombuild
 
 import (
@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+
+	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild/gocompile"
 )
 
 // Build compiles the given manifest and publishes the finished ROM at output.
@@ -22,9 +24,15 @@ func Build(manifestPath, output string) error {
 	if err != nil {
 		return err
 	}
-	sources, err := resolveSources(root, manifest.Sources)
+	sources, err := resolveSources(root, manifest.Sources, manifest.Version)
 	if err != nil {
 		return err
+	}
+	if manifest.Version == 2 {
+		if len(manifest.Assets) > 0 {
+			return fmt.Errorf("asset linking is not yet supported in version 2 projects")
+		}
+		return buildGo(sources, output)
 	}
 	header, definitions, err := generateAssets(root, manifest.Assets)
 	if err != nil {
@@ -35,19 +43,11 @@ func Build(manifestPath, output string) error {
 		return err
 	}
 
-	destination := filepath.Dir(output)
-	if err := os.MkdirAll(destination, 0o755); err != nil {
-		return err
-	}
-	work, err := os.MkdirTemp(destination, "smsbuild-")
+	work, err := buildDirectory(output)
 	if err != nil {
 		return err
 	}
 	defer os.RemoveAll(work)
-	work, err = filepath.Abs(work)
-	if err != nil {
-		return err
-	}
 
 	if len(manifest.Assets) != 0 {
 		if err := os.WriteFile(filepath.Join(work, "sms_assets.h"), header, 0o644); err != nil {
@@ -70,6 +70,38 @@ func Build(manifestPath, output string) error {
 	if err != nil {
 		return err
 	}
+	return publishROM(work, output, image)
+}
+
+func buildGo(sources []string, output string) error {
+	payload, err := gocompile.Compile(sources)
+	if err != nil {
+		return err
+	}
+	image, err := cartridgeFromGo(payload)
+	if err != nil {
+		return err
+	}
+	work, err := buildDirectory(output)
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(work)
+	return publishROM(work, output, image)
+}
+
+func buildDirectory(output string) (string, error) {
+	destination, err := filepath.Abs(filepath.Dir(output))
+	if err != nil {
+		return "", err
+	}
+	if err := os.MkdirAll(destination, 0o755); err != nil {
+		return "", err
+	}
+	return os.MkdirTemp(destination, "smsbuild-")
+}
+
+func publishROM(work, output string, image []byte) error {
 	finished := filepath.Join(work, "game.sms")
 	if err := os.WriteFile(finished, image, 0o644); err != nil {
 		return err
