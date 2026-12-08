@@ -2,9 +2,21 @@
 
 A **cartridge** is the physical game you plug into the Master System. Inside its shell is a circuit board with a ROM chip that stores the game’s instructions, graphics, and other data. Depending on the game, the board may also have a mapper chip and RAM for saves. A file used by an emulator is a **ROM image**, a digital copy of cartridge data; see [ROM images and Master System cartridges](07-rom-images.md) for the user-level distinction. [Master System cartridge reference](https://www.smspower.org/Development/SMSCartridge)
 
-A **ROM bank** is a numbered chunk of the data on the ROM chip. The standard Sega mapper uses 16 KiB banks, so a 128 KiB ROM contains eight banks, numbered 0 through 7. A **cartridge window**, also called a slot, is a fixed range of Z80A addresses. The **bank mapper** is the hardware that selects which ROM bank appears in each window. Bank switching changes which part of the ROM responds to CPU reads without copying data. [Sega mapper reference](https://www.smspower.org/Development/Mappers)
+## Inside a cartridge
+
+![Closed black Master System cartridge with a Space Harrier label](../images/sms-cartridge-closed.jpg)
+
+*The plastic shell protects the circuit board. The bottom edge goes into the console’s cartridge slot.*
+
+![Opened Master System cartridge showing a green circuit board with two chips and a row of gold contacts along the bottom](../images/sms-cartridge-open.jpg)
+
+*With the shell open, you can see the ROM chip at the top and the Sega 315-5235 mapper chip below it. The ROM stores the game data, and the mapper selects which part of that data the CPU can read through each cartridge window.* [Sega mapper reference](https://www.smspower.org/Development/Mappers)
+
+The gold contacts along the bottom of the board plug into the console’s cartridge connector. They carry address, data, and control signals between the cartridge and the console. Look for connector 7 (CN1) in the motherboard photo. [Master System II motherboard](00-mastersystem-overview.md#inside-the-master-system-ii) · [Photo credits](../images/README.md#master-system-cartridge)
 
 ## The three cartridge windows
+
+A **ROM bank** is a numbered chunk of the data on the ROM chip. The standard Sega mapper uses 16 KiB banks, so a 128 KiB ROM contains eight banks, numbered 0 through 7. A **cartridge window**, also called a slot, is a fixed range of Z80A addresses. The **bank mapper** is the hardware that selects which ROM bank appears in each window. Bank switching changes which part of the ROM responds to CPU reads without copying data. [Sega mapper reference](https://www.smspower.org/Development/Mappers)
 
 With the cartridge selected and the boot ROM disabled, the lower 48 KiB of the Z80A’s 64 KiB memory address space is available to the cartridge. The standard Sega mapper divides that area into three 16 KiB windows. The upper 16 KiB contains the console’s 8 KiB of work RAM and its mirror. The `$` prefix denotes hexadecimal. [Master System memory map](https://www.smspower.org/Development/MemoryMap)
 

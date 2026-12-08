@@ -14,9 +14,7 @@ var tileProject = flag.String("tile-project", "", "saved editor project for a na
 var tileExport = flag.String("tile-export", "", "matching editor export directory for a native export check")
 
 func TestMode4TileExport(t *testing.T) {
-	if !*verifyStarter {
-		t.Skip("enable with -args -verify-starter")
-	}
+	t.Setenv("PATH", t.TempDir())
 
 	project := tile.NewProject()
 	project.Palette[7] = 0x32
@@ -39,13 +37,13 @@ func TestMode4TileExport(t *testing.T) {
 	}
 
 	dir := t.TempDir()
-	for _, name := range []string{"startup.s", "tiles.c", "tiles.project.json"} {
-		copyExampleFile(t, filepath.Join(mode4Example, name), filepath.Join(dir, name))
+	for _, name := range []string{"main.go", "project.json"} {
+		copyExampleFile(t, filepath.Join(mode4Example, "..", "gotiles", name), filepath.Join(dir, name))
 	}
 	for _, name := range []string{"tiles.bin", "palette.bin"} {
 		copyExampleFile(t, filepath.Join(exportDir, name), filepath.Join(dir, name))
 	}
-	image := buildTestROM(t, filepath.Join(dir, "tiles.project.json"))
+	image := buildTestROM(t, filepath.Join(dir, "project.json"))
 	checkMode4Frame(t, image, func(x, y int) [3]byte {
 		value := project.Palette[project.Tiles[0][(y%tile.Side)*tile.Side+x%tile.Side]]
 		return [3]byte{(value & 3) * 85, (value >> 2 & 3) * 85, (value >> 4 & 3) * 85}

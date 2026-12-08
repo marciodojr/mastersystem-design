@@ -1,7 +1,7 @@
 {
-  "version": 1,
-  "sources": ["startup.s", "player.c", "main.c"],
+  "version": 2,
+  "sources": ["main.go"],
   "assets": [
-    {"name": "effect", "type": "psg", "path": "effect.psg"}
+    {"name": "Effect", "type": "psg", "path": "effect.psg"}
   ]
 }

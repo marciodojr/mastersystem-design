@@ -1,0 +1,138 @@
+package rombuild_test
+
+import (
+	"bytes"
+	"crypto/sha256"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/marciodojr/mastersystem-design/internal/emulator"
+	"github.com/marciodojr/mastersystem-design/internal/input"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild"
+)
+
+const tileAssetManifest = `{"version":2,"sources":["main.go"],"assets":[{"name":"Patterns","type":"tiles","path":"tiles.bin"},{"name":"Colors","type":"palette","path":"colors.bin"}]}`
+
+func TestExampleAssetDeclarationsAreCurrent(t *testing.T) {
+	for _, example := range []string{"goassets", "gopickup", "gotiles", "mode4", "psg"} {
+		t.Run(example, func(t *testing.T) {
+			dir := filepath.Join(mode4Example, "..", example)
+			generated, err := rombuild.GoAssetDeclarations(filepath.Join(dir, "project.json"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			checkedIn, err := os.ReadFile(filepath.Join(dir, "manifest_assets.go"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !bytes.Equal(generated, checkedIn) {
+				t.Fatal("regenerate manifest_assets.go with smsbuild -asset-declarations")
+			}
+		})
+	}
+}
+
+func TestGoROMTileAndCoordinateBounds(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	for _, test := range []struct {
+		name, command string
+		visible       bool
+	}{
+		{"last visible cell and high tile index", "sms.UploadTile(447, Patterns, index); sms.SetBackgroundTile(23, 31, 447); return", true},
+		{"source out of range", "index++; sms.UploadTile(447, Patterns, index)", false},
+		{"destination overlaps name table", "sms.UploadTile(448, Patterns, index)", false},
+		{"row out of range", "sms.SetBackgroundTile(24, 0, 1)", false},
+		{"column out of range", "sms.SetBackgroundTile(0, 32, 1)", false},
+		{"pattern out of range", "sms.SetBackgroundTile(0, 0, 448)", false},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			dir := t.TempDir()
+			// Pattern 1 uses color 1 throughout. Pattern 0 is blank.
+			patterns := append(make([]byte, 32), bytes.Repeat([]byte{0xff, 0, 0, 0}, 8)...)
+			if err := os.WriteFile(filepath.Join(dir, "tiles.bin"), patterns, 0o644); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(dir, "project.json"), []byte(tileAssetManifest), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			palette := make([]byte, 16)
+			palette[1] = 3
+			if err := os.WriteFile(filepath.Join(dir, "colors.bin"), palette, 0o644); err != nil {
+				t.Fatal(err)
+			}
+			src := "package main\nimport \"github.com/marciodojr/mastersystem-design/romkit/sms\"\nfunc main() { var index uint16 = 1; " +
+				"sms.FillScreen(0); sms.WaitVBlank(); sms.UploadPalette(Colors); " +
+				"if index == 1 { " + test.command + " }; sms.FillScreen(0x0c) }"
+
+			if err := os.WriteFile(filepath.Join(dir, "main.go"), []byte(src), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			checkMode4Frame(t, buildTestROM(t, filepath.Join(dir, "project.json")), func(x, y int) [3]byte {
+				if test.visible && x >= 248 && y >= 184 {
+					return [3]byte{255, 0, 0}
+				}
+				return [3]byte{}
+			})
+		})
+	}
+}
+
+func TestGoROMAssets(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	dir := t.TempDir()
+	for _, name := range []string{"main.go", "project.json"} {
+		copyExampleFile(t, filepath.Join(mode4Example, "..", "goassets", name), filepath.Join(dir, name))
+	}
+	graphics, effect := pickupAssets(t, dir, filepath.Join(mode4Example, "..", "psg"))
+	image := buildTestROM(t, filepath.Join(dir, "project.json"))
+	machine, err := emulator.NewROMMachine(emulator.DefaultConfig(), image)
+	if err != nil {
+		t.Fatal(err)
+	}
+	silent := [4]int{15, 15, 15, 15}
+	checkPSGWindow(t, machine, 2, silent, [4]int{})
+	checkCompletedFrame(t, machine, func(_, _ int) [3]byte { return [3]byte{} })
+	machine.SetState(input.Port1, input.ControllerState{Buttons: input.Buttons(input.Button1)})
+	end := checkPSGEffect(t, machine, effect, 3)
+	checkGem(t, machine, graphics, 11, 15)
+	checkPSGWindow(t, machine, end, silent, [4]int{})
+	checkPSGWindow(t, machine, end+1, silent, [4]int{})
+	t.Logf("verified Go asset upload, Button 1, and %d frames of PSG playback; ROM SHA-256 %x", end-3, sha256.Sum256(image))
+}
+
+func TestGoROMRejectsInvalidAssets(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	for _, test := range []struct {
+		name, manifest, code, message string
+		data                          []byte
+	}{
+		{"wrong type", "tiles", "sms.UploadPalette(Asset)", "cannot use Asset", make([]byte, 32)},
+		{"invented handle", "palette", "sms.UploadPalette(sms.Palette(0))", "named manifest asset", make([]byte, 16)},
+		{"invalid length", "palette", "sms.UploadPalette(Asset)", "16 colors", make([]byte, 15)},
+		{"asset exceeds remaining ROM capacity", "tiles", "sms.UploadTile(1, Asset, 0)", "ROM payload", make([]byte, 0x7fe0)},
+		{"missing terminator", "psg", "sms.StartEffect(Asset)", "missing PSG terminator", []byte{20, 0}},
+		{"reserved name", "palette", "sms.UploadPalette(Asset)", "invalid or duplicate Go asset name", make([]byte, 16)},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			dir := t.TempDir()
+			src := "package main\nimport \"github.com/marciodojr/mastersystem-design/romkit/sms\"\nfunc main() {" + test.code + "}"
+			manifest := writeGoProject(t, dir, src)
+			name := "Asset"
+			if test.name == "reserved name" {
+				name = "uint8"
+			}
+			json := `{"version":2,"sources":["main.go"],"assets":[{"name":"` + name + `","type":"` + test.manifest + `","path":"asset.bin"}]}`
+			if err := os.WriteFile(manifest, []byte(json), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(dir, "asset.bin"), test.data, 0o644); err != nil {
+				t.Fatal(err)
+			}
+			if err := rombuild.Build(manifest, filepath.Join(dir, "output.sms")); err == nil || !strings.Contains(err.Error(), test.message) {
+				t.Fatalf("got %v, want %q", err, test.message)
+			}
+		})
+	}
+}

@@ -4,7 +4,9 @@ import (
 	"fmt"
 	"image"
 	"image/color"
+	"math"
 	"path/filepath"
+	"strconv"
 	"time"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -23,41 +25,36 @@ var (
 )
 
 func stepBounds(row int) image.Rectangle {
-	return image.Rect(42, 215+row*42, 239, 252+row*42)
+	return image.Rect(42, 215+bodyOffset+row*42, 239, 252+bodyOffset+row*42)
 }
 
 func durationBounds(index int) image.Rectangle {
-	x := [...]int{670, 728, 848, 906}[index]
-	return image.Rect(x, 117, x+50, 152)
+	x := 668 + index*51
+	return image.Rect(x, 105+bodyOffset, x+47, 132+bodyOffset)
 }
 
 func toggleBounds(channel int) image.Rectangle {
-	y := 207 + channel*99
+	y := 207 + bodyOffset + channel*99
 	return image.Rect(860, y, 946, y+29)
 }
 
-func periodBounds(channel int) image.Rectangle {
-	y := 244 + channel*99
-	return image.Rect(348, y, 493, y+27)
-}
-
 func periodButton(channel, index int) image.Rectangle {
-	x, y := 501+27*index, 245+channel*99
+	x, y := 501+27*index, 245+bodyOffset+channel*99
 	return image.Rect(x, y, x+23, y+25)
 }
 
 func volumeBounds(channel, level int) image.Rectangle {
-	x, y := 611+level*21, 244+channel*99
+	x, y := 611+level*21, 244+bodyOffset+channel*99
 	return image.Rect(x, y, x+19, y+27)
 }
 
 func noiseWaveBounds() image.Rectangle {
-	return image.Rect(300, 541, 382, 568)
+	return image.Rect(300, 541+bodyOffset, 382, 568+bodyOffset)
 }
 
 func noiseRateBounds(rate int) image.Rectangle {
 	x := 388 + rate*51
-	return image.Rect(x, 541, x+46, 568)
+	return image.Rect(x, 541+bodyOffset, x+46, 568+bodyOffset)
 }
 
 func (e *editor) Draw(screen *ebiten.Image) {
@@ -71,36 +68,36 @@ func (e *editor) Draw(screen *ebiten.Image) {
 	e.button(screen, playButton, play, e.player != nil)
 	e.button(screen, saveButton, "Save", e.dirty)
 	e.button(screen, reopenButton, "Reopen", false)
-	e.button(screen, exportButton, "Export PSG", true)
+	e.button(screen, exportButton, "Export all PSG", true)
+	e.drawEffects(screen)
 
-	fill(screen, image.Rect(24, 98, 256, 621), panel)
-	fill(screen, image.Rect(274, 98, 976, 167), panel)
-	e.label(screen, "Steps", 42, 111, 22, ink)
-	e.label(screen, fmt.Sprintf("%d in effect", len(e.project.Steps)), 43, 144, 14, dim)
-	e.button(screen, prevButton, "<", false)
-	e.button(screen, nextButton, ">", false)
-	e.label(screen, fmt.Sprintf("%d / %d", e.pageStart()/stepsPerPage+1, (len(e.project.Steps)+stepsPerPage-1)/stepsPerPage), 111, 176, 16, dim)
+	fill(screen, image.Rect(24, 98+bodyOffset, 256, 621+bodyOffset), panel)
+	fill(screen, image.Rect(274, 98+bodyOffset, 976, 167+bodyOffset), panel)
+	e.label(screen, "Steps", 42, 111+bodyOffset, 22, ink)
+	e.label(screen, fmt.Sprintf("%d in effect", len(e.effect().Steps)), 43, 144+bodyOffset, 14, dim)
+	e.moveButton(screen, prevButton, "<", e.pageStart() > 0)
+	e.moveButton(screen, nextButton, ">", e.pageStart()+stepsPerPage < len(e.effect().Steps))
+	e.label(screen, fmt.Sprintf("%d / %d", e.pageStart()/stepsPerPage+1, (len(e.effect().Steps)+stepsPerPage-1)/stepsPerPage), 111, 176+bodyOffset, 16, dim)
 	for row := range stepsPerPage {
 		index := e.pageStart() + row
-		if index >= len(e.project.Steps) {
+		if index >= len(e.effect().Steps) {
 			break
 		}
-		e.button(screen, stepBounds(row), fmt.Sprintf("%02d                   %d fr", index+1, e.project.Steps[index].Frames), index == e.selected)
+		e.button(screen, stepBounds(row), fmt.Sprintf("%02d                   %d fr", index+1, e.effect().Steps[index].Frames), index == e.selected)
 	}
 	e.button(screen, addButton, "Add step", false)
 	e.button(screen, removeButton, "Remove", false)
 	e.moveButton(screen, moveUpButton, "Move up", e.selected > 0)
-	e.moveButton(screen, moveDownButton, "Move down", e.selected+1 < len(e.project.Steps))
+	e.moveButton(screen, moveDownButton, "Move down", e.selected+1 < len(e.effect().Steps))
 
-	step := &e.project.Steps[e.selected]
-	e.label(screen, fmt.Sprintf("Step %d", e.selected+1), 300, 109, 22, ink)
-	e.label(screen, "Channels on Hold keep their last settings", 300, 139, 14, dim)
+	step := &e.effect().Steps[e.selected]
+	e.label(screen, fmt.Sprintf("Step %d", e.selected+1), 300, 109+bodyOffset, 22, ink)
+	e.label(screen, "Channels on Hold keep their last settings", 300, 139+bodyOffset, 14, dim)
 	for index, label := range []string{"-10", "-1", "+1", "+10"} {
 		e.button(screen, durationBounds(index), label, false)
 	}
-	cell := image.Rect(782, 117, 844, 152)
-	e.label(screen, fmt.Sprintf("%d", step.Frames), cell.Min.X+5, 124, 16, ink)
-	e.label(screen, "Frames", 609, 124, 15, dim)
+	e.label(screen, "Frames", 609, 110+bodyOffset, 15, dim)
+	e.drawNumber(screen, numberControl{field: framesField}, int(step.Frames))
 
 	for channel, name := range []string{"Tone 1", "Tone 2", "Tone 3", "Noise"} {
 		e.drawChannel(screen, channel, name)
@@ -113,9 +110,9 @@ func (e *editor) Draw(screen *ebiten.Image) {
 	if e.player != nil {
 		status = fmt.Sprintf("Playing preview  •  %.2f s", float64(e.player.Position())/float64(time.Second))
 	}
-	e.label(screen, status, 25, 628, 15, messageColor)
+	e.label(screen, status, 25, 628+bodyOffset, 15, messageColor)
 	if e.dirty {
-		e.label(screen, "Unsaved", 901, 628, 15, accent)
+		e.label(screen, "Unsaved", 901, 628+bodyOffset, 15, accent)
 	}
 }
 
@@ -130,10 +127,10 @@ func (e *editor) moveButton(screen *ebiten.Image, bounds image.Rectangle, captio
 }
 
 func (e *editor) drawChannel(screen *ebiten.Image, channel int, name string) {
-	y := 192 + channel*99
+	y := 192 + bodyOffset + channel*99
 	fill(screen, image.Rect(274, y, 976, y+87), panel)
 	e.label(screen, name, 300, y+13, 20, ink)
-	step := &e.project.Steps[e.selected]
+	step := &e.effect().Steps[e.selected]
 	index := updateIndex(step, channel)
 	if index < 0 {
 		e.button(screen, toggleBounds(channel), "Hold", false)
@@ -152,22 +149,48 @@ func (e *editor) drawChannel(screen *ebiten.Image, channel int, name string) {
 			e.button(screen, noiseRateBounds(index), label, update.Value&3 == index)
 		}
 	} else {
-		e.label(screen, fmt.Sprintf("%d", update.Value), 300, y+55, 15, ink)
-		bar := periodBounds(channel)
-		fill(screen, bar, control)
-		x := bar.Min.X + (update.Value-1)*(bar.Dx()-3)/1022
-		fill(screen, image.Rect(x, bar.Min.Y, x+3, bar.Max.Y), accent)
+		e.drawNumber(screen, numberControl{periodField, channel}, update.Value)
 		e.button(screen, periodButton(channel, 0), "-", false)
 		e.button(screen, periodButton(channel, 1), "+", false)
 	}
-	e.label(screen, fmt.Sprintf("Attenuation %d  ·  0 loud, 15 mute", update.Attenuation), 611, y+22, 14, dim)
-	for level := range 16 {
-		ink := control
-		if update.Attenuation == level {
-			ink = accent
-		}
-		fill(screen, volumeBounds(channel, level), ink)
+	e.label(screen, "Attenuation  ·  0 loud, 15 mute", 611, y+22, 14, dim)
+	e.drawNumber(screen, numberControl{attenuationField, channel}, update.Attenuation)
+}
+
+func (e *editor) drawNumber(screen *ebiten.Image, number numberControl, value int) {
+	field, slider := number.bounds()
+	label := strconv.Itoa(value)
+	edit := e.numberEdit
+	active := edit != nil && edit.control == number
+	if active {
+		label = edit.text
 	}
+	e.button(screen, field, label, active && edit.replace)
+	if active {
+		border := accent
+		if edit.invalid {
+			border = errorColor
+		}
+		fill(screen, image.Rect(field.Min.X, field.Max.Y-2, field.Max.X, field.Max.Y), border)
+	}
+	if number.field == attenuationField {
+		for level := range 16 {
+			background := control
+			if value == level {
+				background = accent
+			}
+			fill(screen, volumeBounds(number.channel, level), background)
+		}
+		return
+	}
+	low, high := number.limits()
+	position := float64(value-low) / float64(high-low)
+	if number.field == framesField {
+		position = math.Log(float64(value)) / math.Log(float64(high))
+	}
+	fill(screen, slider, control)
+	x := slider.Min.X + int(math.Round(position*float64(slider.Dx()-3)))
+	fill(screen, image.Rect(x, slider.Min.Y, x+3, slider.Max.Y), accent)
 }
 
 func (e *editor) button(screen *ebiten.Image, bounds image.Rectangle, label string, active bool) {

@@ -57,6 +57,10 @@ func (project Project) Save(path string) error {
 	if err := project.validate(); err != nil {
 		return err
 	}
+	return saveJSON(path, project)
+}
+
+func saveJSON(path string, value any) error {
 	dir := filepath.Dir(path)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
@@ -68,7 +72,7 @@ func (project Project) Save(path string) error {
 	defer os.Remove(file.Name())
 	encoder := json.NewEncoder(file)
 	encoder.SetIndent("", "  ")
-	if err := encoder.Encode(project); err != nil {
+	if err := encoder.Encode(value); err != nil {
 		file.Close()
 		return err
 	}

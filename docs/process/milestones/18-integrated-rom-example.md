@@ -3,7 +3,7 @@
 ## Work completed
 
 1. Used the Architecture, ROM Development, Go Implementation, Ubuntu Desktop, and Roadmap Tracker guidance in the primary session. Wrote the [hardware decision](../../hardware-decisions/18-pickup-demo.md), [milestone plan](../../milestones/18-integrated-rom-example.md), and [implementation plan](../../implementation-plans/18-integrated-rom-example.md).
-2. Added the original [pickup cartridge](../../../romkit/examples/pickup/main.c) and [project manifest](../../../romkit/examples/pickup/project.json). It uses the existing startup and PSG player, and accepts the first exported tile, palette, and effect from the two editors.
+2. Added the original [pickup cartridge](https://github.com/marciodojr/mastersystem-design/blob/v1.2.0/romkit/examples/pickup/main.c) and [project manifest](https://github.com/marciodojr/mastersystem-design/blob/v1.2.0/romkit/examples/pickup/project.json). It uses the existing startup and PSG player, and accepts the first exported tile, palette, and effect from the two editors.
 3. Added a [headless pickup integration test](../../../internal/romkit/rombuild/pickup_integration_test.go) using the existing logical controller, frame, and PCM APIs. Updated the [user walkthrough](../../user-manual.md#build-the-interactive-pickup-demo), [contribution guide](../../../CONTRIBUTING.md#roms-and-licenses), and [kit guide](../../../romkit/README.md#combine-tiles-and-sound-in-a-rom).
 
 ## Desktop validation

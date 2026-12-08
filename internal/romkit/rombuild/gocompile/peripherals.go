@@ -1,0 +1,159 @@
+package gocompile
+
+const (
+	controllerPortA = 0xdc
+	controllerPortB = 0xdd
+	psgPort         = 0x7f
+)
+
+func (c *compiler) loadArgument(offset byte) {
+	c.emit(0xdd, 0x6e, offset, 0xdd, 0x66, offset+1) // LD L,(IX+n); LD H,(IX+n+1)
+}
+
+// checkBelow traps when HL >= DE and otherwise preserves HL.
+func (c *compiler) checkBelow() {
+	c.emit(0xb7, 0xed, 0x52) // OR A; SBC HL,DE
+	c.branch(jumpNC, c.trap)
+	c.emit(0x19) // ADD HL,DE
+}
+
+func (c *compiler) vramWriteAddress() {
+	c.emit(0x7d, 0xd3, vdpControl, 0x7c, 0xf6, 0x40, 0xd3, vdpControl)
+}
+
+func (c *compiler) sendVDPBytes(count byte) {
+	c.emit(0x06, count) // LD B,count
+	loop := c.label()
+	c.bind(loop)
+	c.emit(0x7e, 0xd3, vdpData, 0x23, 0x05) // LD A,(HL); OUT; INC HL; DEC B
+	c.branch(jumpNZ, loop)
+}
+
+func (c *compiler) waitVBlank() {
+	loop := c.label()
+	c.bind(loop)
+	c.emit(0xdb, vdpControl, 0xe6, 0x80) // IN A,($BF); AND $80
+	c.branch(jumpZ, loop)
+	c.emit(0xc9)
+}
+
+func (c *compiler) buttonPressed(port, mask byte) {
+	c.emit(0xdb, port, 0xe6, mask)
+	c.word(loadHL, 0)
+	c.emit(0xc0, 0x23, 0xc9) // RET NZ; INC HL; RET
+}
+
+func (c *compiler) uploadTile() {
+	c.prologue(0)
+	c.loadArgument(6)
+	c.emit(0x5e, 0x23, 0x56) // Source tile count into DE.
+	c.loadArgument(8)
+	c.checkBelow()
+	for range 5 {
+		c.emit(0x29) // ADD HL,HL
+	}
+	c.emit(0xeb) // Source byte offset into DE.
+	c.loadArgument(6)
+	c.emit(0x23, 0x23, 0x19, pushHL) // Skip the count prefix and keep the source pointer.
+	c.loadArgument(4)
+	c.word(loadDE, 448)
+	c.checkBelow()
+	for range 5 {
+		c.emit(0x29)
+	}
+	c.vramWriteAddress()
+	c.emit(popHL)
+	c.sendVDPBytes(32)
+	c.epilogue()
+}
+
+func (c *compiler) uploadPalette() {
+	c.prologue(0)
+	c.videoAddress(0xc000)
+	c.loadArgument(4)
+	c.sendVDPBytes(16)
+	c.epilogue()
+}
+
+func (c *compiler) setBackgroundColor() {
+	c.prologue(0)
+	c.loadArgument(4)
+	c.word(loadDE, 16)
+	c.checkBelow()
+	c.emit(0x7d, 0xd3, vdpControl) // LD A,L; OUT: low byte of the CRAM address.
+	c.emit(0x3e, 0xc0, 0xd3, vdpControl)
+	c.loadArgument(6)
+	c.emit(0x7d, 0xe6, 0x3f, 0xd3, vdpData)
+	c.epilogue()
+}
+
+func (c *compiler) setBackgroundTile() {
+	c.prologue(0)
+	c.loadArgument(8)
+	c.word(loadDE, 448)
+	c.checkBelow()
+	c.loadArgument(4)
+	c.word(loadDE, 24)
+	c.checkBelow()
+	for range 6 {
+		c.emit(0x29)
+	}
+	c.emit(0x44, 0x4d) // Keep row * 64 in BC.
+	c.loadArgument(6)
+	c.word(loadDE, 32)
+	c.checkBelow()
+	c.emit(0x29, 0x09) // Column * 2 + row offset.
+	c.word(loadDE, 0x3800)
+	c.emit(0x19)
+	c.vramWriteAddress()
+	c.loadArgument(8)
+	c.emit(0x7d, 0xd3, vdpData, 0x7c, 0xd3, vdpData)
+	c.epilogue()
+}
+
+func (c *compiler) mutePSG() {
+	for _, value := range []byte{0x9f, 0xbf, 0xdf, 0xff} {
+		c.emit(0x3e, value, 0xd3, psgPort)
+	}
+}
+
+func (c *compiler) startEffect() {
+	c.prologue(0)
+	c.mutePSG()
+	for _, value := range []byte{0x80, 0, 0xa0, 0, 0xc0, 0, 0xe0} {
+		c.emit(0x3e, value, 0xd3, psgPort)
+	}
+	c.loadArgument(4)
+	c.word(0x22, c.psgState)
+	c.emit(0xaf) // XOR A
+	c.word(0x32, c.psgState+2)
+	c.epilogue()
+}
+
+func (c *compiler) stepEffect() {
+	decrement, terminate, write, store := c.label(), c.label(), c.label(), c.label()
+	c.word(0x2a, c.psgState) // LD HL,(cursor)
+	c.emit(0x7c, 0xb5, 0xc8) // LD A,H; OR L; RET Z
+	c.word(0x3a, c.psgState+2)
+	c.emit(0xb7)
+	c.branch(jumpNZ, decrement)
+	c.emit(0x7e, 0x23, 0xb7) // Duration
+	c.branch(jumpZ, terminate)
+	c.emit(0x4f, 0x46, 0x23, 0x78, 0xb7) // Keep duration in C and count in B.
+	c.branch(jumpZ, store)
+	c.bind(write)
+	c.emit(0x7e, 0xd3, psgPort, 0x23, 0x05)
+	c.branch(jumpNZ, write)
+	c.bind(store)
+	c.word(0x22, c.psgState)
+	c.emit(0x79) // LD A,C
+	c.bind(decrement)
+	c.emit(0x3d) // DEC A
+	c.word(0x32, c.psgState+2)
+	c.emit(0xc9)
+	c.bind(terminate)
+	c.mutePSG()
+	c.word(loadHL, 0)
+	c.word(0x22, c.psgState)
+	c.emit(0xc9)
+}

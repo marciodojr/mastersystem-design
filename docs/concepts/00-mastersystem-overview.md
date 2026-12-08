@@ -15,6 +15,27 @@ flowchart LR
     PSG --> AUDIO["Audio"]
 ```
 
+## Inside the Master System II
+
+These photos show a Master System II PAL board, revision 171-5922A. The labels identify the parts discussed below. The emulator's initial timing profile is North American NTSC. [Sega Master System II service manual](https://www.smspower.org/Development/SegaMasterSystemIIServiceManual) · [Emulator hardware profile](../architecture.md#initial-hardware-profile)
+
+![Component side of the Master System II board with callouts for the CPU, ROM, work RAM, VDP and PSG, video RAM, gate array, cartridge connector, and controller ports](../images/sms-ii-motherboard-top.jpg)
+
+| Mark | Component | Role |
+|---|---|---|
+| 1 | Z80 CPU (IC1) | Fetches and runs program instructions. |
+| 2 | Built-in ROM (IC2) | Stores software installed at the factory. |
+| 3 | 8 KiB work RAM (IC3) | Stores temporary data for the CPU. |
+| 4 | VDP and PSG (IC5) | The Sega 315-5246 produces video and includes the sound generator. |
+| 5 | 16 KiB video RAM (IC6 and IC7) | Two chips store video data for the VDP. |
+| 6 | Gate array (IC4) | Handles board logic, including address decoding and controller interfaces. |
+| 7 | Cartridge connector (CN1) | Exposes address, data, and control signals to the cartridge. |
+| 8 | Controller ports (CN2 and CN3) | Connect the two controller inputs. |
+
+![Solder side of the Master System II board with callouts for parallel copper traces and through-hole solder joints](../images/sms-ii-motherboard-bottom.jpg)
+
+The **bus** is a group of electrical signals carried by traces on the board. The underside photo points out examples of traces and solder joints. Use the service manual schematic to identify individual signals. The VDP uses a separate connection to video RAM. [Z80 bus overview](03-zilog-z80a-bus.md) · [Photo credits](../images/README.md#master-system-ii-motherboard)
+
 ## CPU and memory
 
 The Z80A runs at roughly 3.58 MHz on NTSC systems and 3.55 MHz on PAL systems. Its 16-bit address bus gives it a 64 KiB memory address space. In the usual cartridge configuration, the lower 48 KiB contains three 16 KiB cartridge windows. A **bank mapper** lets software change which portions of a larger ROM appear in those windows. The upper 16 KiB contains 8 KiB of work RAM and a mirror of that same RAM. The CPU uses a separate I/O port space to communicate with peripherals. [Sega software reference manual](https://www.smspower.org/Development/SMSOfficialDocs) · [Z80 and memory map](https://blink.copetti.org/writings/consoles/master-system/cpu/)

@@ -2,7 +2,7 @@
 
 You do not need prior knowledge of the Master System or Go to start. This guide takes you from a checkout to a small, ROM-free test change. Agent tools such as GitHub Copilot are optional.
 
-For v1.2.0, kit contributions focus on the devkitSMS-informed build workflow, tile and sound tools, and sample ROMs that verify their output. Later releases will address game-logic helpers and reusable libraries of tiles and sound effects. See the [v1.2.0 scope and milestones](docs/roadmaps/v1.2.0.md).
+The ROM kit uses Go for ROM source and the build tools. Kit contributions cover the Go-to-Z80 compiler, the tile and sound editors, and the samples that verify their exports. See the [v1.3.0 scope and milestones](docs/roadmaps/v1.3.0.md).
 
 ## Before You Begin
 
@@ -39,11 +39,32 @@ Your commit email can be visible in public history; use a privacy-preserving add
 - [README](README.md) and [user manual](docs/user-manual.md): setup and emulator usage.
 - [Roadmap](docs/roadmap.md): current milestone scope and progress.
 - [Architecture](docs/architecture.md) and the [contributor learning path](docs/concepts/README.md): the emulator's components, Go and Ebitengine basics, and the console they model.
+- [From source code to an SMS ROM](docs/concepts/13-from-source-to-sms-rom.md) explains Z80, SDCC, devkitSMS, and the Go-to-Z80 compiler.
 - [`cmd/mastersystem`](cmd/mastersystem/): the program entry point; [`internal/emulator`](internal/emulator/) connects the emulated hardware.
 - [`internal/cartridge`](internal/cartridge/), [`internal/cpu/z80`](internal/cpu/z80/), [`internal/vdp`](internal/vdp/), [`internal/input`](internal/input/), and [`internal/psg`](internal/psg/): cartridge, CPU, video, input, and sound behavior. [`internal/frontend`](internal/frontend/) handles the host window and audio.
 - Tests are usually beside the code they exercise, in files ending in `_test.go`. Run them without a window or an external ROM.
 
 The CPU, VDP, and PSG are respectively the console's processor, video hardware, and sound generator. The [compatibility record](docs/compatibility/known-issues.md) distinguishes supported behavior from known limits. Keep emulated timing and hardware independent of host frontend APIs; consult the architecture and relevant hardware decision before changing that boundary.
+
+## Enable the smsrom Build Tag in VS Code
+
+The Go ROM examples use the `smsrom` build tag. Enable it in this workspace so VS Code can resolve both the ROM source and the generated asset names.
+
+1. Open the repository root (the folder containing `go.mod`) in VS Code. Install or enable the [Go extension](https://marketplace.visualstudio.com/items?itemName=golang.Go) and accept its prompt to install the `gopls` language server if needed.
+2. Open the Command Palette with **Ctrl+Shift+P** on Windows or Linux, or **Cmd+Shift+P** on macOS. Run **Preferences: Open Workspace Settings (JSON)**. In a single-folder workspace this opens `.vscode/settings.json`.
+3. Add the following setting. If the file already has a `gopls` object, add `buildFlags` inside it. If you already pass build tags, add `smsrom` to the existing `-tags` value. [gopls build flags](https://go.dev/gopls/settings#buildFlags)
+
+   ```json
+   {
+     "gopls": {
+       "buildFlags": ["-tags=smsrom"]
+     }
+   }
+   ```
+
+4. Save the settings and open [the Go pickup demo](romkit/examples/gopickup/main.go). Run **Go to Definition** on `GemTiles`. It should open [manifest_assets.go](romkit/examples/gopickup/manifest_assets.go). If VS Code still reports the name as undefined, run **Go: Restart Language Server** from the Command Palette.
+
+If you changed the manifest, regenerate `manifest_assets.go` using the [kit guide](romkit/README.md#resolve-manifest-assets-in-your-editor). Build the ROM with `smsbuild` as described in the [pickup demo walkthrough](docs/user-manual.md#build-the-interactive-pickup-demo).
 
 ## Try a Small Change
 
@@ -103,11 +124,21 @@ git push -u origin learn/cartridge-copy-test
 
 Open your fork on GitHub and use **Compare & pull request** to propose the branch to the upstream repository. Describe the behavior, commands and results, limitations, and any relevant issue. Respond to review comments with additional commits as needed. Do not commit generated executables, secrets, screenshots without permission, or personal files.
 
+### Version roadmap branches
+
+Maintainers start each versioned roadmap on a branch named for that version, such as `v1.3.0`, and open a PR from that branch to `main`. Each verified milestone gets a commit pushed to the upstream version branch, so the same PR shows the release's progress.
+
+At the release milestone, the Release Manager merges the reviewed PR into `main` after publication is authorized. The annotated tag and GitHub release use the verified commit on `main` that resulted from the merge. [Release Manager workflow](.github/agents/mastersystem-release-manager.agent.md)
+
 ## ROMs and Licenses
 
-When changing the ROM kit build or asset pipeline, run `go test -count=1 -v ./internal/romkit/rombuild -args -verify-starter` with SDCC 4.5.0 on your `PATH`. The test builds original sample ROMs and checks Mode 4 graphics and PSG playback headlessly. The sound project's record encoding and preview can also be checked with `go test ./internal/romkit/sound`. See the [kit setup and build guide](romkit/README.md#build-the-mode-4-starter).
+For changes to the Go-to-Z80 compiler, run `go test -count=1 ./internal/romkit/rombuild/...`. This includes Go ROM tests for video, controller input, and asset playback with an isolated `PATH`. See the [Go-only kit examples](romkit/README.md#build-the-first-go-rom).
 
-To check the combined editor-to-ROM workflow, run `go test -count=1 -v ./internal/romkit/rombuild -run '^TestPickupDemoROM$' -args -verify-starter`. It builds the pickup gem and chime into one ROM and verifies the video, logical Button 1 input, and PSG response. See the [pickup demo walkthrough](docs/user-manual.md#build-the-interactive-pickup-demo).
+When changing the ROM kit build or asset pipeline, run `go test -count=1 -v ./internal/romkit/rombuild`. The tests build original sample ROMs and check Mode 4 graphics and PSG playback headlessly with isolated tool search paths. The sound project's record encoding and preview can also be checked with `go test ./internal/romkit/sound`. See the [kit setup and build guide](romkit/README.md#build-the-mode-4-starter).
+
+To check the combined editor-to-ROM workflow, run `go test -count=1 -v ./internal/romkit/rombuild -run '^TestGoPickupDemoROM$'`. It compares builds from the bundled assets and fresh exports with an empty tool search path and verifies all four directions, screen bounds, both gem colors, and both one-shot effects. To substitute actual editor exports, use the flags in the [kit guide](romkit/README.md#combine-tiles-and-sound-in-a-rom). See the [pickup demo walkthrough](docs/user-manual.md#build-the-interactive-pickup-demo).
+
+When changing asset names, types, or order in a maintained Go example, regenerate its `manifest_assets.go`. The ROM kit tests check that the generated files match their manifests. [Editor setup and generation command](romkit/README.md#resolve-manifest-assets-in-your-editor)
 
 Ordinary tests and the example above do not need ROM files. Use only ROMs you have permission to use; never commit ROM binaries, including files in the ignored `testdata/roms/` directory. The [ROM provenance policy](testdata/roms/README.md) explains project test-fixture requirements. The project's [MIT license](LICENSE) covers this project; verify separate permissions for third-party code, ROMs, and screenshots before including or distributing them.
 

@@ -1,10 +1,39 @@
-# Screenshot Attribution and Licenses
+# Image Attribution and Licenses
 
-These are native 256x192 frames produced by the emulator. The ROMs remain local. See the [M12 process record](../process/milestones/12-user-manual-screenshots.md) for the homebrew capture procedures, image hashes, and verification limits.
+The gameplay screenshots are native 256x192 frames produced by the emulator. The ROMs remain local. See the [M12 process record](../process/milestones/12-user-manual-screenshots.md) for the homebrew capture procedures, image hashes, and verification limits.
+
+## Master System II motherboard
+
+`sms-ii-motherboard-top.jpg` and `sms-ii-motherboard-bottom.jpg` use photographs by **Evan-Amos**, who dedicated them to the public domain. This repository added numbered callouts and legends. Component identification follows the PAL board schematic and parts list. [Component-side original](https://commons.wikimedia.org/wiki/File:Sega-Master-System-MkII-Black-Motherboard-1.jpg) · [Solder-side original](https://commons.wikimedia.org/wiki/File:Sega-Master-System-MkII-Black-Motherboard-3.jpg) · [Sega service manual](https://www.smspower.org/Development/SegaMasterSystemIIServiceManual)
+
+## Zilog Z80A CPU
+
+`zilog-z80a-package.jpg` is **Zilog Z80A CPU 1** by **Christian Bassow**, redistributed without changes under CC BY-SA 4.0. [Original photo on Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Zilog_Z80A_CPU_1.jpg) · [CC BY-SA 4.0 license](https://creativecommons.org/licenses/by-sa/4.0/)
+
+`zilog-z80a-pinout.svg` is an original repository diagram based on the pin assignments in Zilog's data book. It is covered by the [repository license](../../LICENSE). [Zilog Z8400 data book, Figure 2](https://ftpmirror.your.org/pub/misc/bitsavers/components/zilog/_dataBooks/1983_84_Components_Data_Book.pdf#page=17)
+
+## Master System cartridge
+
+`sms-cartridge-closed.jpg` and `sms-cartridge-open.jpg` show a *Space Harrier* cartridge. **Evan-Amos** dedicated both photographs to the public domain. This repository uses the 960-pixel-wide versions. [Closed cartridge original](https://commons.wikimedia.org/wiki/File:Sega-Master-System-Game-Cartridge-1.jpg) · [Opened cartridge original](https://commons.wikimedia.org/wiki/File:Sega-Master-System-Game-Cartridge-2.jpg)
+
+## Master System controller signals
+
+`sms-controllers.jpg` shows two Sega Master System control pads. **Evan-Amos** dedicated the photograph to the public domain. This repository uses a resized copy. [Original photo on Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Sega-Master-System-Controllers.jpg)
+
+`sms-controller-to-cpu.png` is an original repository diagram based on the Master System controller port mapping. It is covered by the [repository license](../../LICENSE). [Peripheral port reference](https://www.smspower.org/Development/PeripheralPorts)
 
 ## Interactive pickup demo
 
-`pickup-demo.png` shows the [original pickup demo](../../romkit/examples/pickup/main.c) with the [gem tile](../../romkit/examples/mode4/pickup-gem.json) on the right. It uses the repository's [MIT license](../../LICENSE). The capture advances the pickup ROM from the [M18 process record](../process/milestones/18-integrated-rom-example.md) to completed frame 3, holds logical Player 1 Button 1 until frame 4, then releases it and saves frame 5. PNG SHA-256 is `d4698bc452b026bc6506c3d4db6e208789bf3a2457800c7cff0e240690f3a8f7`.
+`pickup-demo-original.png` and `pickup-demo.png` show the cyan and green forms of the gem in the [Go pickup demo](../../romkit/examples/gopickup/main.go). Both use the repository's [MIT license](../../LICENSE). Each capture advances the updated ROM to completed frame 3 and holds logical Player 1 Right until frame 16. For the cyan capture, Right is released. For the green capture, input switches to Button 1. Both save frame 18. [M23 build and verification record](../process/milestones/23-go-pickup-demo.md#pickup-demo-follow-up)
+
+- Cyan frame SHA-256 `c0899d4d5d95fed728a1173c92750d39ac66747ee2694d92cea5b6fd83a9cfd8`
+- Green frame SHA-256 `ac8fe001fd303ee7f87c51ed81973ac9d0e8bd6342d09422dc19ae612b2a3fe6`
+
+`pickup-smstile.png`, `pickup-smssound-chime.png`, and `pickup-smssound-restore.png` are desktop captures of the gem project in the tile editor and the Pickup and Restore effects in the [combined sound project](../../romkit/examples/psg/pickup-effects.json). `pickup-demo-controls.gif` uses emulator window captures from the same ROM recorded in the M23 follow-up. Keyboard input was sent through an isolated Xvfb display, and key labels were added below the captured frames. The GIF has no audio. These captures and annotations use the [repository license](../../LICENSE).
+
+## SMS tile examples
+
+`sms-tile-examples.png` illustrates the repository's editable gem and starter pattern under the [MIT license](../../LICENSE). The green gem uses the palette values from the Go pickup demo. [Gem project](../../romkit/examples/mode4/pickup-gem.json) · [Starter pattern](../../romkit/examples/mode4/starter-pattern.json) · [Pickup source](../../romkit/examples/gopickup/main.go)
 
 ## Zig Saber SMS
 

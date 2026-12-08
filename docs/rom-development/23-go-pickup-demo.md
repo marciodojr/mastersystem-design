@@ -1,0 +1,5 @@
+# M23 tooling plan — Go pickup demo
+
+The [M20 contract](20-go-rom-contract.md) and [M23 decision](../hardware-decisions/23-go-pickup-demo.md) govern the port. Stage the version 2 manifest and Go source in a fresh directory alongside the existing tile and palette exports and the PSG stream. Reuse the M21 Go-to-Z80 compiler for startup, code generation, fixed cartridge layout, padding, and header/checksum. Reuse the M22 immutable asset linker and SMS helpers. No additional upstream components or linked runtime libraries are required. The legacy v1.2 example remains available for the version 1 build until M24.
+
+Build both staged copies with the same Go-built `smsbuild` and an empty `PATH`. Compare cartridge bytes and inspect the fixed-size export header and checksum. Verify the full frame and per-frame PCM via the emulator, then repeat with actual desktop exports using the [desktop plan](../platform-decisions/23-go-pickup-validation.md). Keep generated exports and ROMs in ignored or temporary directories. Record exact evidence in the [M23 process record](../process/milestones/23-go-pickup-demo.md).

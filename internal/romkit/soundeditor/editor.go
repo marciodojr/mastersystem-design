@@ -19,7 +19,8 @@ import (
 
 const (
 	width        = 1000
-	height       = 660
+	height       = 716
+	bodyOffset   = 56
 	stepsPerPage = 8
 )
 
@@ -28,35 +29,41 @@ var (
 	saveButton     = image.Rect(620, 28, 728, 66)
 	reopenButton   = image.Rect(738, 28, 846, 66)
 	exportButton   = image.Rect(856, 28, 976, 66)
-	addButton      = image.Rect(42, 551, 134, 580)
-	removeButton   = image.Rect(142, 551, 239, 580)
-	moveUpButton   = image.Rect(42, 585, 134, 614)
-	moveDownButton = image.Rect(142, 585, 239, 614)
-	prevButton     = image.Rect(42, 171, 85, 202)
-	nextButton     = image.Rect(196, 171, 239, 202)
+	addButton      = image.Rect(42, 551+bodyOffset, 134, 580+bodyOffset)
+	removeButton   = image.Rect(142, 551+bodyOffset, 239, 580+bodyOffset)
+	moveUpButton   = image.Rect(42, 585+bodyOffset, 134, 614+bodyOffset)
+	moveDownButton = image.Rect(142, 585+bodyOffset, 239, 614+bodyOffset)
+	prevButton     = image.Rect(42, 171+bodyOffset, 85, 202+bodyOffset)
+	nextButton     = image.Rect(196, 171+bodyOffset, 239, 202+bodyOffset)
 )
 
 type editor struct {
-	project     sound.Project
+	project     sound.Library
 	projectPath string
 	exportDir   string
 	face        *text.GoTextFaceSource
 	audio       *audio.Context
 	player      *audio.Player
 
-	selected      int
-	dirty         bool
-	confirmReopen bool
-	confirmClose  bool
-	status        string
-	failed        bool
+	selected       int
+	selectedEffect int
+	nameEdit       *string
+	replaceName    bool
+	confirmRemove  bool
+	dirty          bool
+	confirmReopen  bool
+	confirmClose   bool
+	status         string
+	failed         bool
+	numberEdit     *numberEdit
+	sliderDrag     *numberControl
 }
 
 // Run opens a sound project and starts the Ebitengine editor.
 func Run(projectPath, exportDir string) error {
-	project, err := sound.Load(projectPath)
+	project, err := sound.LoadLibrary(projectPath)
 	if errors.Is(err, os.ErrNotExist) {
-		project = sound.NewProject()
+		project = sound.NewLibrary()
 	} else if err != nil {
 		return fmt.Errorf("open sound project: %w", err)
 	}
@@ -79,6 +86,9 @@ func (e *editor) Layout(_, _ int) (int, int) { return width, height }
 
 func (e *editor) Update() error {
 	if ebiten.IsWindowBeingClosed() {
+		if !e.commitEdits() {
+			return nil
+		}
 		if !e.dirty || e.confirmClose {
 			return ebiten.Termination
 		}
@@ -93,23 +103,41 @@ func (e *editor) Update() error {
 	x, y := ebiten.CursorPosition()
 	cursor := image.Pt(x, y)
 	if inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) {
-		e.click(cursor)
+		if !cursor.In(removeEffectButton) {
+			e.confirmRemove = false
+		}
+		if e.commitEdits() && !e.clickNumber(cursor) {
+			e.click(cursor)
+		}
 	}
-	if ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft) {
-		e.dragPeriod(cursor)
+	if e.sliderDrag != nil {
+		if ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft) {
+			e.dragNumber(cursor.X)
+		} else {
+			e.sliderDrag = nil
+		}
+	}
+	modifier := ebiten.IsKeyPressed(ebiten.KeyControl) || ebiten.IsKeyPressed(ebiten.KeyMeta)
+	save := modifier && inpututil.IsKeyJustPressed(ebiten.KeyS)
+	reopen := modifier && inpututil.IsKeyJustPressed(ebiten.KeyO)
+	export := modifier && inpututil.IsKeyJustPressed(ebiten.KeyE)
+	if (e.numberEdit != nil || e.nameEdit != nil) && (!(save || reopen || export) || !e.commitEdits()) {
+		if e.nameEdit != nil {
+			e.editName()
+		} else {
+			e.editNumber()
+		}
+		return nil
 	}
 	switch {
 	case inpututil.IsKeyJustPressed(ebiten.KeySpace):
 		e.togglePreview()
-	case ebiten.IsKeyPressed(ebiten.KeyControl) || ebiten.IsKeyPressed(ebiten.KeyMeta):
-		switch {
-		case inpututil.IsKeyJustPressed(ebiten.KeyS):
-			e.save()
-		case inpututil.IsKeyJustPressed(ebiten.KeyO):
-			e.reopen()
-		case inpututil.IsKeyJustPressed(ebiten.KeyE):
-			e.export()
-		}
+	case save:
+		e.save()
+	case reopen:
+		e.reopen()
+	case export:
+		e.exportAll()
 	}
 	return nil
 }
@@ -117,6 +145,9 @@ func (e *editor) Update() error {
 func (e *editor) click(cursor image.Point) {
 	if !cursor.In(reopenButton) {
 		e.confirmReopen = false
+	}
+	if e.clickEffect(cursor) {
+		return
 	}
 	switch {
 	case cursor.In(playButton):
@@ -126,18 +157,20 @@ func (e *editor) click(cursor image.Point) {
 	case cursor.In(reopenButton):
 		e.reopen()
 	case cursor.In(exportButton):
-		e.export()
+		e.exportAll()
 	case cursor.In(prevButton):
 		e.selected = max(0, e.selected-stepsPerPage)
-	case cursor.In(nextButton) && e.pageStart()+stepsPerPage < len(e.project.Steps):
+	case cursor.In(nextButton) && e.pageStart()+stepsPerPage < len(e.effect().Steps):
 		e.selected = e.pageStart() + stepsPerPage
 	case cursor.In(addButton):
+		step := e.effect().Steps[e.selected]
+		step.Updates = slices.Clone(step.Updates)
 		e.selected++
-		e.project.Steps = slices.Insert(e.project.Steps, e.selected, sound.Step{Frames: 30})
+		e.effect().Steps = slices.Insert(e.effect().Steps, e.selected, step)
 		e.changed()
-	case cursor.In(removeButton) && len(e.project.Steps) > 1:
-		e.project.Steps = slices.Delete(e.project.Steps, e.selected, e.selected+1)
-		e.selected = min(e.selected, len(e.project.Steps)-1)
+	case cursor.In(removeButton) && len(e.effect().Steps) > 1:
+		e.effect().Steps = slices.Delete(e.effect().Steps, e.selected, e.selected+1)
+		e.selected = min(e.selected, len(e.effect().Steps)-1)
 		e.changed()
 	case cursor.In(moveUpButton):
 		e.moveStep(e.selected - 1)
@@ -149,7 +182,7 @@ func (e *editor) click(cursor image.Point) {
 }
 
 func (e *editor) moveStep(destination int) {
-	steps := e.project.Steps
+	steps := e.effect().Steps
 	if destination < 0 || destination >= len(steps) {
 		return
 	}
@@ -164,19 +197,17 @@ func (e *editor) moveStep(destination int) {
 func (e *editor) editStep(cursor image.Point) {
 	for row := range stepsPerPage {
 		index := e.pageStart() + row
-		if index < len(e.project.Steps) && cursor.In(stepBounds(row)) {
+		if index < len(e.effect().Steps) && cursor.In(stepBounds(row)) {
 			e.selected = index
 			return
 		}
 	}
-	step := &e.project.Steps[e.selected]
+	step := &e.effect().Steps[e.selected]
 	for index, delta := range []int{-10, -1, 1, 10} {
 		if cursor.In(durationBounds(index)) {
-			frames := uint16(min(65535, max(1, int(step.Frames)+delta)))
-			if step.Frames != frames {
-				step.Frames = frames
-				e.changed()
-			}
+			control := numberControl{field: framesField}
+			low, high := control.limits()
+			e.setNumber(control, min(high, max(low, int(step.Frames)+delta)))
 			return
 		}
 	}
@@ -191,7 +222,7 @@ func (e *editor) editStep(cursor image.Point) {
 					update.Value = 4
 				}
 				for previous := e.selected - 1; previous >= 0; previous-- {
-					entry := &e.project.Steps[previous]
+					entry := &e.effect().Steps[previous]
 					if previousIndex := updateIndex(entry, channel); previousIndex >= 0 {
 						update = entry.Updates[previousIndex]
 						break
@@ -212,12 +243,6 @@ func (e *editor) editStep(cursor image.Point) {
 				return
 			}
 		}
-		for level := range 16 {
-			if cursor.In(volumeBounds(channel, level)) {
-				e.set(&update.Attenuation, level)
-				return
-			}
-		}
 		if channel == 3 {
 			if cursor.In(noiseWaveBounds()) {
 				e.set(&update.Value, update.Value^4)
@@ -227,17 +252,6 @@ func (e *editor) editStep(cursor image.Point) {
 					e.set(&update.Value, update.Value&4|rate)
 				}
 			}
-		}
-	}
-}
-
-func (e *editor) dragPeriod(cursor image.Point) {
-	step := &e.project.Steps[e.selected]
-	for channel := range 3 {
-		bar := periodBounds(channel)
-		if index := updateIndex(step, channel); index >= 0 && cursor.In(bar) {
-			e.set(&step.Updates[index].Value, 1+(cursor.X-bar.Min.X)*1022/(bar.Dx()-1))
-			return
 		}
 	}
 }
@@ -259,6 +273,7 @@ func (e *editor) changed() {
 	e.dirty = true
 	e.confirmReopen = false
 	e.confirmClose = false
+	e.confirmRemove = false
 }
 
 func (e *editor) report(message string, failed bool) {
@@ -280,26 +295,15 @@ func (e *editor) reopen() {
 		e.report("Unsaved changes. Reopen again to discard.", false)
 		return
 	}
-	project, err := sound.Load(e.projectPath)
+	project, err := sound.LoadLibrary(e.projectPath)
 	if err != nil {
 		e.report("Reopen failed: "+err.Error(), true)
 		return
 	}
-	e.stop()
 	e.project = project
-	e.selected = min(e.selected, len(project.Steps)-1)
+	e.selectEffect(min(e.selectedEffect, len(project.Effects)-1))
 	e.dirty, e.confirmReopen, e.confirmClose = false, false, false
 	e.report("Reopened "+filepath.Base(e.projectPath), false)
-}
-
-func (e *editor) export() {
-	path, err := e.project.Export(e.exportDir)
-	if err != nil {
-		e.report("Export failed: "+err.Error(), true)
-		return
-	}
-	fmt.Println(path)
-	e.report("Exported "+filepath.Base(path), false)
 }
 
 func (e *editor) togglePreview() {
@@ -308,7 +312,7 @@ func (e *editor) togglePreview() {
 		e.report("Preview stopped", false)
 		return
 	}
-	src, err := e.project.Preview()
+	src, err := e.effect().Project().Preview()
 	if err != nil {
 		e.report("Preview failed: "+err.Error(), true)
 		return

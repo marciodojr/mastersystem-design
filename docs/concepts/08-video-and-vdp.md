@@ -4,7 +4,7 @@ The **video display processor** (VDP) is the console's video hardware. The CPU w
 
 ## Hardware Target and Implementation
 
-The project's selected target is an NTSC Master System II with a 315-5246 VDP in Mode 4, with a 256-by-192 active picture. The [VDP decision](../hardware-decisions/04-vdp-and-video-output.md) records the hardware sources, supported scope, and deferred modes. Selecting this profile does not mean every game or VDP behavior is compatible.
+The project's selected target is an NTSC Master System II with a 315-5246 VDP in [Mode 4](18-master-system-video-modes.md), with a 256-by-192 active picture. The [VDP decision](../hardware-decisions/04-vdp-and-video-output.md) records the hardware sources, supported scope, and deferred modes. Selecting this profile does not mean every game or VDP behavior is compatible.
 
 In this implementation, [`internal/vdp/vdp.go`](../../internal/vdp/vdp.go) owns VDP memory, registers, and port behavior; [`timing.go`](../../internal/vdp/timing.go) advances raster state and interrupts; and [`render.go`](../../internal/vdp/render.go) produces pixels. The machine routes CPU I/O to the VDP, and the frontend receives completed snapshots rather than owning VDP timing.
 

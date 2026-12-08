@@ -1,51 +1,40 @@
 package rombuild
 
 import (
-	"bytes"
 	"fmt"
 	"io"
 	"os"
 	"regexp"
+
+	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild/gocompile"
 )
 
 var identifier = regexp.MustCompile(`^[a-zA-Z][a-zA-Z0-9_]*$`)
 
-func generateAssets(root string, assets []asset) ([]byte, []byte, error) {
-	var header, source bytes.Buffer
-	header.WriteString("#ifndef SMS_KIT_ASSETS_H\n#define SMS_KIT_ASSETS_H\n")
-	source.WriteString("#include \"sms_assets.h\"\n")
+func loadAssets(root string, assets []asset) ([]gocompile.Asset, error) {
 	seen := make(map[string]bool)
 	totalSize := 0
+	var loaded []gocompile.Asset
 	for _, export := range assets {
 		if !identifier.MatchString(export.Name) || seen[export.Name] {
-			return nil, nil, fmt.Errorf("invalid or duplicate asset name %q", export.Name)
+			return nil, fmt.Errorf("invalid or duplicate asset name %q", export.Name)
 		}
 		seen[export.Name] = true
 		path, err := projectFile(root, export.Path)
 		if err != nil {
-			return nil, nil, err
+			return nil, err
 		}
 		data, err := readAsset(path, headerOffset-totalSize)
 		if err != nil {
-			return nil, nil, err
+			return nil, err
 		}
 		if err := validateAsset(export.Type, data); err != nil {
-			return nil, nil, fmt.Errorf("asset %q: %w", export.Name, err)
+			return nil, fmt.Errorf("asset %q: %w", export.Name, err)
 		}
 		totalSize += len(data)
-		declaration := fmt.Sprintf("const unsigned char %s[%d]", export.Name, len(data))
-		fmt.Fprintf(&header, "extern %s;\n", declaration)
-		fmt.Fprintf(&source, "%s = {", declaration)
-		for index, value := range data {
-			if index%16 == 0 {
-				source.WriteString("\n    ")
-			}
-			fmt.Fprintf(&source, "0x%02x, ", value)
-		}
-		source.WriteString("\n};\n")
+		loaded = append(loaded, gocompile.Asset{Name: export.Name, Kind: export.Type, Data: data})
 	}
-	header.WriteString("#endif\n")
-	return header.Bytes(), source.Bytes(), nil
+	return loaded, nil
 }
 
 func readAsset(path string, remaining int) ([]byte, error) {

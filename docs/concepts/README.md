@@ -1,6 +1,6 @@
 # Contributor Learning Path
 
-Start here if you are new to Go, the Master System, or the emulator. Each page links to the relevant implementation and/or existing project decisions. The [contribution guide](../../CONTRIBUTING.md) covers setup and a first change; the [user manual](../user-manual.md) covers running the emulator.
+Start here if you are new to Go, the Master System, the emulator, or the ROM kit. Each page links to the relevant implementation or project decisions. The [contribution guide](../../CONTRIBUTING.md) covers setup and a first change. The [user manual](../user-manual.md) covers running the emulator and building ROMs.
 
 ## Suggested Order
 
@@ -11,9 +11,15 @@ Start here if you are new to Go, the Master System, or the emulator. Each page l
 5. [Controllers](06-controllers.md), [video and the VDP](08-video-and-vdp.md), and [PSG and audio](09-psg-and-audio.md): input, pictures, and sound, with test examples.
 6. [Machine timing and interrupts](10-machine-timing-and-interrupts.md): how CPU steps, device time, and interrupt requests interact.
 7. [Ebitengine and the frontend](12-ebitengine-frontend.md): how a host window, controls, graphics, and audio connect to the emulated machine.
+8. [From source code to an SMS ROM](13-from-source-to-sms-rom.md): how Z80, SDCC, devkitSMS, and the Go-to-Z80 compiler fit into the build workflow.
+9. [Developing the Go pickup demo](14-developing-the-go-pickup-demo.md): editable assets, cartridge builds, the frame loop, and emulator verification.
+10. [Developing SMS ROMs in your own Go project](15-developing-roms-in-your-own-project.md): install the kit from a published version and build a ROM in a separate Go module.
+11. [Tiles, palettes, and the SMS Tile Editor](16-tiles-palettes-and-the-smstile-editor.md): how indexed art, tile exports, video memory, and ROM capacity fit together.
+12. [Steps, frames, and the SMS Sound Editor](17-steps-frames-and-the-smssound-editor.md): PSG channel settings, effect timing, and sound exercises.
+13. [Master System video modes and Mode 4](18-master-system-video-modes.md) explains the legacy modes and the graphics format used by the kit.
 
 ## Scope and Evidence
 
 The existing CPU, memory, controller, cartridge, and ROM pages explain console concepts. The video, audio, machine-timing, Go, and frontend pages fill gaps between those concepts and the current code. Hardware references, implementation choices, and passing synthetic tests are different kinds of evidence: no learning example claims full hardware accuracy, audible host output, or general ROM compatibility. See [known accuracy limits](../compatibility/known-issues.md).
 
-The new pages include commands and expected `PASS` results for existing tests. These exercises need no ROM file, window, GPU, or physical audio device. Building frontend tests can still require native development packages; see the [README requirements](../../README.md#requirements).
+The exercises include commands and expected `PASS` results for existing tests. They need no supplied ROM file, window, GPU, or physical audio device. The Go ROM tests build their own images. Building frontend tests can still require native development packages. See the [README requirements](../../README.md#requirements).

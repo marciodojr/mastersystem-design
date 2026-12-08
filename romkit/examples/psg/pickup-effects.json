@@ -1,0 +1,90 @@
+{
+  "version": 2,
+  "effects": [
+    {
+      "name": "Pickup",
+      "steps": [
+        {
+          "frames": 3,
+          "updates": [
+            {
+              "channel": 3,
+              "value": 4,
+              "attenuation": 10
+            }
+          ]
+        },
+        {
+          "frames": 6,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 254,
+              "attenuation": 4
+            },
+            {
+              "channel": 3,
+              "value": 4,
+              "attenuation": 15
+            }
+          ]
+        },
+        {
+          "frames": 6,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 202,
+              "attenuation": 5
+            }
+          ]
+        },
+        {
+          "frames": 10,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 170,
+              "attenuation": 8
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Restore",
+      "steps": [
+        {
+          "frames": 5,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 170,
+              "attenuation": 5
+            }
+          ]
+        },
+        {
+          "frames": 5,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 226,
+              "attenuation": 6
+            }
+          ]
+        },
+        {
+          "frames": 8,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 302,
+              "attenuation": 8
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
