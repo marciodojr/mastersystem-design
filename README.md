@@ -36,7 +36,7 @@ The v1.2.0 kit focuses on the tools for building an SMS ROM using devkitSMS as a
 |   `-- vdp/                Video display processor and video memory
 |-- romkit/
 |   |-- README.md           ROM development kit guide
-|   |-- examples/           Source-only Mode 4, PSG, and pickup demos
+|   |-- examples/           Mode 4, PSG, and pickup demos and assets
 |   `-- build/              Local editor exports and ROM builds (ignored)
 |-- docs/                   User manual, architecture, roadmaps, and release notes
 |-- testdata/

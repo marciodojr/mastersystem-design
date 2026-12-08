@@ -1,6 +1,6 @@
 # SMS ROM development kit
 
-Build original Sega Master System cartridges using the Go host tools in this repository. The initial target is a fixed 32 KiB cartridge for the North American NTSC SMS II, with C and Z80 assembly sources.
+Build original Sega Master System cartridges using the Go host tools in this repository. The initial target is a fixed 32 KiB cartridge for the North American NTSC SMS II. Version 2 projects use Go source. Legacy version 1 projects use C and Z80 assembly.
 
 The v1.2.0 kit focuses on the tools and the workflow from assets and source to a testable ROM, using devkitSMS as a reference. The pickup demo exercises that workflow. Later releases will address game-logic helpers and reusable libraries of tiles and sound effects.
 
@@ -84,13 +84,41 @@ Start with the [pickup chime walkthrough](../docs/user-manual.md#try-a-pickup-ch
 
 ## Combine tiles and sound in a ROM
 
-The [interactive pickup demo](../docs/user-manual.md#build-the-interactive-pickup-demo) uses both editor exports. Press Player 1 Button 1 to move the gem and play the chime. The opt-in integration test builds the sample and verifies the full frame and PCM output with logical input.
+The [interactive Go pickup demo](../docs/user-manual.md#build-the-interactive-pickup-demo) includes a ready-to-use tile and palette export plus two PSG exports. Move the gem with the D-pad. Press Player 1 Button 1 to turn it green and play the rising chime, then Button 2 to restore its original colors and play the descending chime. The integration test builds with an empty tool search path and checks movement, both colors, and one-shot playback.
 
 ```sh
-go test -count=1 -v ./internal/romkit/rombuild -run '^TestPickupDemoROM$' -args -verify-starter
+go test -count=1 -v ./internal/romkit/rombuild -run '^TestGoPickupDemoROM$'
 ```
 
-By default, this test exports the included editable gem and chime. To check actual editor exports, add `-tile-project` and `-tile-export` for the saved tile project and export directory, plus `-sound-project` and `-sound-export` for the saved sound project and exported PSG file. Use absolute paths because Go runs the test from the package directory.
+By default, this test builds the bundled example directly and checks that its ROM matches a build using fresh exports from the editable projects. To check actual editor exports, append `-args` followed by the matching pairs of flags. Use absolute paths because Go runs the test from the package directory.
+
+| Asset | Project flag | Export flag |
+|---|---|---|
+| Gem | `-tile-project` | `-tile-export` (directory) |
+| Rising chime | `-sound-project` | `-sound-export` (PSG file) |
+| Descending chime | `-restore-project` | `-restore-export` (PSG file) |
+
+The [legacy pickup source](examples/pickup/main.c) remains available for SDCC testing with `-run '^TestPickupDemoROM$' -args -verify-starter`.
+
+## Resolve manifest assets in your editor
+
+The Go examples with assets include `manifest_assets.go`. It declares the names from `project.json` as typed Go constants, so Go tools can resolve names such as `GemTiles` and `Chime`. Enable the `smsrom` build tag in your editor to include the sample and its declarations. For VS Code with the Go extension, add this to your workspace settings. [gopls build flags](https://go.dev/gopls/settings#buildFlags)
+
+```json
+{
+  "gopls": {
+    "buildFlags": ["-tags=smsrom"]
+  }
+}
+```
+
+For a new version 2 project, or when changing asset names, types, or order, regenerate the file beside your Go source. For example, from the repository root, run:
+
+```sh
+go run ./cmd/smsbuild -asset-declarations romkit/examples/gopickup/project.json > romkit/examples/gopickup/manifest_assets.go
+```
+
+Keep the generated file out of the manifest's `sources` list. The ROM compiler already declares the asset names internally and binds them to the ROM data. The declaration command reads only the manifest, so it works before you export the assets.
 
 ## Upstream components
 

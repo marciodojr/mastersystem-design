@@ -130,6 +130,8 @@ Run the examples from the repository root. Generated ROMs and editor outputs und
 
 For an introduction to Z80, SDCC, devkitSMS, and the new Go build workflow, see [From source code to an SMS ROM](concepts/13-from-source-to-sms-rom.md).
 
+To install the kit and build a ROM from your own repository, follow [Developing SMS ROMs in your own Go project](concepts/15-developing-roms-in-your-own-project.md).
+
 ### Try the first Go ROM
 
 The v1.3.0 development checkout includes a Go-only screen-fill example. Build it using Go 1.24 or newer, then launch it in the emulator:
@@ -158,6 +160,8 @@ go run ./cmd/mastersystem "$demo/goassets.sms"
 ```
 
 The screen starts black. Focus the emulator and press **Z** or Player 1 **Button 1** to show the gem and play the chime once. In the manifest, each asset's `name` becomes a constant in the Go source. Pass it to the matching tile, palette, or effect operation. The program uses `WaitVBlank` and advances the PSG player once per video frame.
+
+The examples include a generated `manifest_assets.go` file so your editor can resolve those names. For a new project or after editing its asset declarations, follow the [IDE setup in the kit guide](../romkit/README.md#resolve-manifest-assets-in-your-editor).
 
 For your own Go ROMs, use these functions to read the current button state. To act once per press, store the previous state and run the action when the value changes from `false` to `true`.
 
@@ -307,29 +311,52 @@ The sound sample has a blank screen. Keep the emulator window focused during pla
 
 ### Build the interactive pickup demo
 
-Open the [pickup gem](#try-a-pickup-gem) in the tile editor and select **Export**. Open the [pickup chime](#try-a-pickup-chime) in the sound editor and select **Export PSG**. Each editor prints its export path. The demo uses the first tile, its palette, and the sound effect.
+The [Go pickup example](../romkit/examples/gopickup/project.json) includes the exported gem tile, palette, and both chimes. From the repository root, build and run it with Go 1.24 or newer. The ROM build works without SDCC.
 
-Set `tiles` to the directory printed by the tile editor and `effect` to the file printed by the sound editor. From the repository root, assemble the source project and its exports in a fresh directory:
+```sh
+mkdir -p romkit/build
+go run ./cmd/smsbuild -o romkit/build/pickup.sms romkit/examples/gopickup/project.json
+go run ./cmd/mastersystem romkit/build/pickup.sms
+```
+
+A cyan gem appears left of center. Use the **arrow keys** or Player 1’s **D-pad** to move it. Hold a direction to keep moving within the screen.
+
+- **Z / Button 1** turns the cyan gem green and plays the rising chime. Further presses while it’s green leave its color unchanged and trigger no new sound.
+- **X / Button 2** restores the cyan gem and plays the descending chime. Button 1 can then turn it green again.
+
+On the documented hybrid graphics host, prefix the desktop launch commands with `EGL_PLATFORM=x11` if they hit the [known startup crash](#linux-runtime-guidance).
+
+![The original cyan gem near the center of the pickup demo’s black screen](images/pickup-demo-original.png)
+
+The gem after moving right, before pressing Button 1.
+
+![A small green gem near the center of the pickup demo's black screen](images/pickup-demo.png)
+
+The gem after moving right and pressing Button 1, captured at the emulator’s native 256×192 resolution.
+
+#### Build with your own editor exports
+
+Open the [pickup gem](#try-a-pickup-gem) in the tile editor and select **Export**. Export the [pickup chime](#try-a-pickup-chime) with **Export PSG**, then open the [descending restore chime](../romkit/examples/psg/pickup-restore.json) in the sound editor and export it the same way. Keep both PSG files. Each editor prints its export path.
+
+Replace `tiles`, `effect`, and `restore` with the tile export directory, pickup chime export, and restore chime export. From the repository root, assemble the source project and its exports in a fresh directory.
 
 ```sh
 tiles=romkit/build/tiles-1234567890
 effect=romkit/build/effect-1234567890.psg
+restore=romkit/build/effect-0987654321.psg
 mkdir -p romkit/build
 demo=$(mktemp -d romkit/build/pickup-demo.XXXXXX)
-cp romkit/examples/mode4/startup.s "$demo/"
-cp romkit/examples/psg/player.c romkit/examples/psg/player.h "$demo/"
-cp romkit/examples/pickup/main.c romkit/examples/pickup/project.json "$demo/"
+cp romkit/examples/gopickup/main.go romkit/examples/gopickup/project.json "$demo/"
 cp "$tiles/tiles.bin" "$tiles/palette.bin" "$demo/"
 cp "$effect" "$demo/effect.psg"
+cp "$restore" "$demo/restore.psg"
 go run ./cmd/smsbuild -o "$demo/pickup.sms" "$demo/project.json"
 go run ./cmd/mastersystem "$demo/pickup.sms"
 ```
 
-A gem appears on the left. Focus the emulator window and press **Z** or Player 1 **Button 1** to move the gem right and play the chime. Holding the button plays the chime once. Release and press again to move the gem back and replay it. On the documented hybrid graphics host, prefix the desktop launch commands with `EGL_PLATFORM=x11` if they hit the [known startup crash](#linux-runtime-guidance).
+**Why does the editor show only the cyan gem?** The project stores one tile and its starting palette. Each pixel stores a palette index, so changing the color at an index recolors every pixel that uses it. In the demo, Button 1 changes palette entries **4** and **7** to dark and bright green. The black background and white highlight keep their colors. Button 2 reloads the exported palette, returning the same tile to blue and cyan. [Go pickup demo source](../romkit/examples/gopickup/main.go)
 
-![A small cyan gem just right of center on the pickup demo's black screen](images/pickup-demo.png)
-
-The pickup demo after the first Button 1 press, shown at the emulator's native 256×192 resolution.
+For a walkthrough of the asset pipeline and each part of the Go program, see [Developing the Go pickup demo](concepts/14-developing-the-go-pickup-demo.md).
 
 ## Troubleshooting
 

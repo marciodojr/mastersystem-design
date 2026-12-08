@@ -15,6 +15,25 @@ import (
 
 const tileAssetManifest = `{"version":2,"sources":["main.go"],"assets":[{"name":"Patterns","type":"tiles","path":"tiles.bin"},{"name":"Colors","type":"palette","path":"colors.bin"}]}`
 
+func TestExampleAssetDeclarationsAreCurrent(t *testing.T) {
+	for _, example := range []string{"goassets", "gopickup"} {
+		t.Run(example, func(t *testing.T) {
+			dir := filepath.Join(mode4Example, "..", example)
+			generated, err := rombuild.GoAssetDeclarations(filepath.Join(dir, "project.json"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			checkedIn, err := os.ReadFile(filepath.Join(dir, "manifest_assets.go"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !bytes.Equal(generated, checkedIn) {
+				t.Fatal("regenerate manifest_assets.go with smsbuild -asset-declarations")
+			}
+		})
+	}
+}
+
 func TestGoROMTileAndCoordinateBounds(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
 	for _, test := range []struct {
@@ -77,7 +96,7 @@ func TestGoROMAssets(t *testing.T) {
 	checkCompletedFrame(t, machine, func(_, _ int) [3]byte { return [3]byte{} })
 	machine.SetState(input.Port1, input.ControllerState{Buttons: input.Buttons(input.Button1)})
 	end := checkPSGEffect(t, machine, effect, 3)
-	checkGem(t, machine, graphics, 15)
+	checkGem(t, machine, graphics, 11, 15)
 	checkPSGWindow(t, machine, end, silent, [4]int{})
 	checkPSGWindow(t, machine, end+1, silent, [4]int{})
 	t.Logf("verified Go asset upload, Button 1, and %d frames of PSG playback; ROM SHA-256 %x", end-3, sha256.Sum256(image))

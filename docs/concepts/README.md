@@ -12,6 +12,8 @@ Start here if you are new to Go, the Master System, the emulator, or the ROM kit
 6. [Machine timing and interrupts](10-machine-timing-and-interrupts.md): how CPU steps, device time, and interrupt requests interact.
 7. [Ebitengine and the frontend](12-ebitengine-frontend.md): how a host window, controls, graphics, and audio connect to the emulated machine.
 8. [From source code to an SMS ROM](13-from-source-to-sms-rom.md): how Z80, SDCC, devkitSMS, and the Go-to-Z80 compiler fit into the build workflow.
+9. [Developing the Go pickup demo](14-developing-the-go-pickup-demo.md): editable assets, cartridge builds, the frame loop, and emulator verification.
+10. [Developing SMS ROMs in your own Go project](15-developing-roms-in-your-own-project.md): install the kit from a published version and build a ROM in a separate Go module.
 
 ## Scope and Evidence
 

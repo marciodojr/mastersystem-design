@@ -7,6 +7,8 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+
+	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild/gocompile"
 )
 
 type project struct {
@@ -19,6 +21,22 @@ type asset struct {
 	Name string `json:"name"`
 	Type string `json:"type"`
 	Path string `json:"path"`
+}
+
+// GoAssetDeclarations describes a version 2 project's assets without reading the exports.
+func GoAssetDeclarations(manifestPath string) ([]byte, error) {
+	manifest, err := readProject(manifestPath)
+	if err != nil {
+		return nil, err
+	}
+	if manifest.Version != 2 {
+		return nil, fmt.Errorf("asset declarations require a version 2 Go project")
+	}
+	assets := make([]gocompile.Asset, 0, len(manifest.Assets))
+	for _, entry := range manifest.Assets {
+		assets = append(assets, gocompile.Asset{Name: entry.Name, Kind: entry.Type})
+	}
+	return gocompile.AssetDeclarations(assets)
 }
 
 func readProject(path string) (project, error) {

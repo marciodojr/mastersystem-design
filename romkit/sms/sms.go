@@ -22,8 +22,23 @@ func UploadTile(destination uint16, tiles Tiles, index uint16) { targetOnly() }
 // UploadPalette copies the 16 background colors into CRAM.
 func UploadPalette(palette Palette) { targetOnly() }
 
+// SetBackgroundColor writes a six-bit SMS color to a background palette index (0–15).
+func SetBackgroundColor(index, color uint8) { targetOnly() }
+
 // SetBackgroundTile writes the pattern number at a visible tile coordinate.
 func SetBackgroundTile(row, column uint8, pattern uint16) { targetOnly() }
+
+// UpPressed reports the current state of Player 1 Up.
+func UpPressed() bool { targetOnly(); return false }
+
+// DownPressed reports the current state of Player 1 Down.
+func DownPressed() bool { targetOnly(); return false }
+
+// LeftPressed reports the current state of Player 1 Left.
+func LeftPressed() bool { targetOnly(); return false }
+
+// RightPressed reports the current state of Player 1 Right.
+func RightPressed() bool { targetOnly(); return false }
 
 // Button1Pressed reports the current state of Player 1 Button 1.
 func Button1Pressed() bool { targetOnly(); return false }

@@ -24,7 +24,12 @@ The gameplay screenshots are native 256x192 frames produced by the emulator. The
 
 ## Interactive pickup demo
 
-`pickup-demo.png` shows the [original pickup demo](../../romkit/examples/pickup/main.c) with the [gem tile](../../romkit/examples/mode4/pickup-gem.json) on the right. It uses the repository's [MIT license](../../LICENSE). The capture advances the pickup ROM from the [M18 process record](../process/milestones/18-integrated-rom-example.md) to completed frame 3, holds logical Player 1 Button 1 until frame 4, then releases it and saves frame 5. PNG SHA-256 is `d4698bc452b026bc6506c3d4db6e208789bf3a2457800c7cff0e240690f3a8f7`.
+`pickup-demo-original.png` and `pickup-demo.png` show the cyan and green forms of the gem in the [Go pickup demo](../../romkit/examples/gopickup/main.go). Both use the repository's [MIT license](../../LICENSE). Each capture advances the updated ROM to completed frame 3 and holds logical Player 1 Right until frame 16. For the cyan capture, Right is released. For the green capture, input switches to Button 1. Both save frame 18. [M23 build and verification record](../process/milestones/23-go-pickup-demo.md#pickup-demo-follow-up)
+
+- Cyan frame SHA-256 `c0899d4d5d95fed728a1173c92750d39ac66747ee2694d92cea5b6fd83a9cfd8`
+- Green frame SHA-256 `ac8fe001fd303ee7f87c51ed81973ac9d0e8bd6342d09422dc19ae612b2a3fe6`
+
+`pickup-smstile.png`, `pickup-smssound-chime.png`, and `pickup-smssound-restore.png` are desktop captures of the repository's editors with the original gem, pickup chime, and restore chime projects loaded. `pickup-demo-controls.gif` uses emulator window captures from the same ROM recorded in the M23 follow-up. Keyboard input was sent through an isolated Xvfb display, and key labels were added below the captured frames. The GIF has no audio. These captures and annotations use the [repository license](../../LICENSE).
 
 ## Zig Saber SMS
 

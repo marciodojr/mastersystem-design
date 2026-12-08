@@ -75,6 +75,18 @@ func (c *compiler) uploadPalette() {
 	c.epilogue()
 }
 
+func (c *compiler) setBackgroundColor() {
+	c.prologue(0)
+	c.loadArgument(4)
+	c.word(loadDE, 16)
+	c.checkBelow()
+	c.emit(0x7d, 0xd3, vdpControl) // LD A,L; OUT: low byte of the CRAM address.
+	c.emit(0x3e, 0xc0, 0xd3, vdpControl)
+	c.loadArgument(6)
+	c.emit(0x7d, 0xe6, 0x3f, 0xd3, vdpData)
+	c.epilogue()
+}
+
 func (c *compiler) setBackgroundTile() {
 	c.prologue(0)
 	c.loadArgument(8)
