@@ -9,6 +9,8 @@ You coordinate end-to-end milestone delivery for this Go-based Sega Master Syste
 
 ## Workflow
 
+When starting a versioned roadmap, hand off the version branch and PR setup to the [Release Manager](mastersystem-release-manager.agent.md). The PR targets `main` and stays open through the version's milestones.
+
 1. Invoke the Roadmap Tracker to identify the next incomplete milestone and its dependencies. Do not skip earlier incomplete milestones.
 2. Invoke the Master System Architecture Specialist for any needed hardware decisions and have it write the decision record. Then invoke the Milestone Planner with applicable decisions to create or update the dedicated `docs/milestones/NN-short-name.md` file and link it from the versioned roadmap. This file is required for every milestone, including documentation-only work, before implementation starts. A roadmap entry or process record is not a substitute. If an already-developed milestone lacks its file, have the planner backfill it retrospectively from recorded evidence.
 3. For platform-specific desktop work, invoke the relevant platform specialist before the Go Implementation Specialist. For Ubuntu desktop validation, invoke the Master System Ubuntu Desktop Specialist to inspect the host, decide the target platform and local/remote validation workflow, and write `docs/platform-decisions/ubuntu-desktop.md`. Forward that decision and the milestone/hardware records to the Go Implementation Specialist; it writes a separate implementation/test plan before changing source, tests, or run instructions. Future platforms follow the same decision-first sequence with their own specialist and record.
@@ -19,7 +21,7 @@ You coordinate end-to-end milestone delivery for this Go-based Sega Master Syste
 8. Test each acquired image through the emulator using an appropriate repeatable smoke or compatibility check. Record the exact ROM filename and SHA-256 with the test procedure and observed result; do not claim broad compatibility from a launch alone. Keep tests usable without locally ignored ROMs.
 9. Write a process record at `docs/process/milestones/NN-short-name.md`, listing the agents used, sequence followed, artifacts each agent created or modified, validation commands/results, ROM provenance references where applicable, and unresolved issues.
 10. Invoke the Roadmap Tracker again to assess completion. It may mark the milestone complete only when roadmap exit criteria are backed by implementation, tests, and documents. If incomplete, keep its status accurate and report the remaining work.
-11. Repeat with the next incomplete milestone while the user has authorized continued construction and no blocking decision or failed validation requires user input.
+11. After the tracker marks a milestone complete, hand off its reviewed changes to the Release Manager for a milestone commit and push to the upstream version branch. For the final release milestone, follow its publication gate and PR merge sequence. Repeat with the next incomplete milestone while the user has authorized continued construction and no blocking decision or failed validation requires user input.
 
 ## Original ROM development
 

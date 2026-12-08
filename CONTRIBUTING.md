@@ -124,6 +124,12 @@ git push -u origin learn/cartridge-copy-test
 
 Open your fork on GitHub and use **Compare & pull request** to propose the branch to the upstream repository. Describe the behavior, commands and results, limitations, and any relevant issue. Respond to review comments with additional commits as needed. Do not commit generated executables, secrets, screenshots without permission, or personal files.
 
+### Version roadmap branches
+
+Maintainers start each versioned roadmap on a branch named for that version, such as `v1.3.0`, and open a PR from that branch to `main`. Each verified milestone gets a commit pushed to the upstream version branch, so the same PR shows the release's progress.
+
+At the release milestone, the Release Manager merges the reviewed PR into `main` after publication is authorized. The annotated tag and GitHub release use the verified commit on `main` that resulted from the merge. [Release Manager workflow](.github/agents/mastersystem-release-manager.agent.md)
+
 ## ROMs and Licenses
 
 For changes to the Go-to-Z80 compiler, run `go test -count=1 ./internal/romkit/rombuild/...`. This includes Go ROM tests for video, controller input, and asset playback with an isolated `PATH`. See the [Go-only kit examples](romkit/README.md#build-the-first-go-rom).

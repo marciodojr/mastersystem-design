@@ -1,6 +1,6 @@
 # Master System Emulator User Manual
 
-**Version:** v1.3.0 development checkout
+**Version:** v1.3.0
 
 This guide covers building and running the emulator with a ROM file you are permitted to use. ROM images are supplied by the user; none are included with the project.
 
