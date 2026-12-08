@@ -60,6 +60,11 @@ func checkMode4Frame(t *testing.T, image []byte, expected func(x, y int) [3]byte
 	if err != nil {
 		t.Fatal(err)
 	}
+	checkMode4Machine(t, machine, expected)
+}
+
+func checkMode4Machine(t *testing.T, machine *emulator.Machine, expected func(x, y int) [3]byte) {
+	t.Helper()
 	for steps := 0; machine.FrameNumber() < 6 && steps < 300000; steps++ {
 		if _, err := machine.Step(); err != nil {
 			t.Fatal(err)

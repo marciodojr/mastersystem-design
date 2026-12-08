@@ -128,6 +128,8 @@ The v1.2.0 kit shows how to author assets, build a ROM using a workflow based on
 
 Run the examples from the repository root. Generated ROMs and editor outputs under `romkit/build/` are ignored by Git.
 
+For an introduction to Z80, SDCC, devkitSMS, and the new Go build workflow, see [From source code to an SMS ROM](concepts/13-from-source-to-sms-rom.md).
+
 ### Try the first Go ROM
 
 The v1.3.0 development checkout includes a Go-only screen-fill example. Build it using Go 1.24 or newer, then launch it in the emulator:
@@ -137,11 +139,36 @@ go run ./cmd/smsbuild -o romkit/build/gofill.sms romkit/examples/gofill/project.
 go run ./cmd/mastersystem romkit/build/gofill.sms
 ```
 
-You should see a solid green screen. The version 2 manifest lists the Go source files, and the sample calls `sms.FillScreen(0x0c)`. Only the emulator launch needs desktop prerequisites. The Go ROM build works without SDCC. See the [Go source subset](rom-development/20-go-rom-contract.md#accepted-language) for the target rules. Tile and sound export support in Go projects is scheduled for M22. The version 1 projects below still use SDCC.
+You should see a solid green screen. The version 2 manifest lists the Go source files, and the sample calls `sms.FillScreen(0x0c)`. Only the emulator launch needs desktop prerequisites. The Go ROM build works without SDCC. See the [Go source subset](rom-development/20-go-rom-contract.md#accepted-language) for the target rules. The version 1 projects below still use SDCC.
+
+### Use tile and sound exports in a Go ROM
+
+Export the [pickup gem](#try-a-pickup-gem) and [pickup chime](#try-a-pickup-chime) from their editors. Use the paths printed by the editors in place of `tiles` and `effect` below.
+
+```sh
+tiles=romkit/build/tiles-1234567890
+effect=romkit/build/effect-1234567890.psg
+mkdir -p romkit/build
+demo=$(mktemp -d romkit/build/go-assets.XXXXXX)
+cp romkit/examples/goassets/main.go romkit/examples/goassets/project.json "$demo/"
+cp "$tiles/tiles.bin" "$tiles/palette.bin" "$demo/"
+cp "$effect" "$demo/effect.psg"
+go run ./cmd/smsbuild -o "$demo/goassets.sms" "$demo/project.json"
+go run ./cmd/mastersystem "$demo/goassets.sms"
+```
+
+The screen starts black. Focus the emulator and press **Z** or Player 1 **Button 1** to show the gem and play the chime once. In the manifest, each asset's `name` becomes a constant in the Go source. Pass it to the matching tile, palette, or effect operation. The program uses `WaitVBlank` and advances the PSG player once per video frame.
+
+For your own Go ROMs, use these functions to read the current button state. To act once per press, store the previous state and run the action when the value changes from `false` to `true`.
+
+| Controller | Button 1 | Button 2 |
+|---|---|---|
+| Player 1 | `sms.Button1Pressed()` | `sms.Button2Pressed()` |
+| Player 2 | `sms.Player2Button1Pressed()` | `sms.Player2Button2Pressed()` |
 
 ### Install the tools
 
-Install Go as described in [Prerequisites](#prerequisites). The editors use the same Linux build prerequisites and X11 or XWayland desktop session as the emulator. The ROM builder runs from a terminal and needs SDCC 4.5.0 with its matching Z80 assembler, linker, and libraries.
+Install Go as described in [Prerequisites](#prerequisites). The editors use the same Linux build prerequisites and X11 or XWayland desktop session as the emulator. For version 1 C and assembly projects, install SDCC 4.5.0 with its matching Z80 assembler, linker, and libraries.
 
 On the tested Ubuntu 26.04.1 amd64 release, install the verified package versions and check the compiler on your `PATH`.
 

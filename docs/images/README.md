@@ -1,6 +1,26 @@
-# Screenshot Attribution and Licenses
+# Image Attribution and Licenses
 
-These are native 256x192 frames produced by the emulator. The ROMs remain local. See the [M12 process record](../process/milestones/12-user-manual-screenshots.md) for the homebrew capture procedures, image hashes, and verification limits.
+The gameplay screenshots are native 256x192 frames produced by the emulator. The ROMs remain local. See the [M12 process record](../process/milestones/12-user-manual-screenshots.md) for the homebrew capture procedures, image hashes, and verification limits.
+
+## Master System II motherboard
+
+`sms-ii-motherboard-top.jpg` and `sms-ii-motherboard-bottom.jpg` use photographs by **Evan-Amos**, who dedicated them to the public domain. This repository added numbered callouts and legends. Component identification follows the PAL board schematic and parts list. [Component-side original](https://commons.wikimedia.org/wiki/File:Sega-Master-System-MkII-Black-Motherboard-1.jpg) · [Solder-side original](https://commons.wikimedia.org/wiki/File:Sega-Master-System-MkII-Black-Motherboard-3.jpg) · [Sega service manual](https://www.smspower.org/Development/SegaMasterSystemIIServiceManual)
+
+## Zilog Z80A CPU
+
+`zilog-z80a-package.jpg` is **Zilog Z80A CPU 1** by **Christian Bassow**, redistributed without changes under CC BY-SA 4.0. [Original photo on Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Zilog_Z80A_CPU_1.jpg) · [CC BY-SA 4.0 license](https://creativecommons.org/licenses/by-sa/4.0/)
+
+`zilog-z80a-pinout.svg` is an original repository diagram based on the pin assignments in Zilog's data book. It is covered by the [repository license](../../LICENSE). [Zilog Z8400 data book, Figure 2](https://ftpmirror.your.org/pub/misc/bitsavers/components/zilog/_dataBooks/1983_84_Components_Data_Book.pdf#page=17)
+
+## Master System cartridge
+
+`sms-cartridge-closed.jpg` and `sms-cartridge-open.jpg` show a *Space Harrier* cartridge. **Evan-Amos** dedicated both photographs to the public domain. This repository uses the 960-pixel-wide versions. [Closed cartridge original](https://commons.wikimedia.org/wiki/File:Sega-Master-System-Game-Cartridge-1.jpg) · [Opened cartridge original](https://commons.wikimedia.org/wiki/File:Sega-Master-System-Game-Cartridge-2.jpg)
+
+## Master System controller signals
+
+`sms-controllers.jpg` shows two Sega Master System control pads. **Evan-Amos** dedicated the photograph to the public domain. This repository uses a resized copy. [Original photo on Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Sega-Master-System-Controllers.jpg)
+
+`sms-controller-to-cpu.png` is an original repository diagram based on the Master System controller port mapping. It is covered by the [repository license](../../LICENSE). [Peripheral port reference](https://www.smspower.org/Development/PeripheralPorts)
 
 ## Interactive pickup demo
 

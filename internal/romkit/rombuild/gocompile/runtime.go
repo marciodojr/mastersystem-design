@@ -38,7 +38,6 @@ func (e *emitter) clearMemory(bytes int) {
 }
 
 func (c *compiler) fillScreen() {
-	c.bind(c.fill.label)
 	c.prologue(0)
 	c.videoRegister(1, 0)
 	c.videoRegister(0, 4)

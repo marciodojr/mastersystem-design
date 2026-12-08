@@ -32,7 +32,8 @@ type compiler struct {
 	functions map[*types.Func]*function
 	order     []*function
 	trap      int
-	fill      *function
+	assets    map[types.Object]int
+	psgState  int
 	static    int
 	data      []initializer
 }
@@ -61,7 +62,7 @@ type functionCall struct {
 }
 
 // Compile compiles the supplied Go files in manifest order.
-func Compile(paths []string) ([]byte, error) {
+func Compile(paths []string, assets ...Asset) ([]byte, error) {
 	c := &compiler{
 		files:     token.NewFileSet(),
 		storage:   make(map[*types.Var]storage),
@@ -75,27 +76,25 @@ func Compile(paths []string) ([]byte, error) {
 	}
 	c.code = bytes.Repeat([]byte{0xff}, codeStart)
 	c.trap = c.label()
-	c.fill = &function{label: c.label()}
-	c.order = append(c.order, c.fill)
 	files, err := c.parse(paths)
 	if err != nil {
 		return nil, err
 	}
-
-	sms := types.NewPackage(smsPath, "sms")
-	color := types.NewParam(token.NoPos, sms, "color", types.Typ[types.Uint8])
-	fill := types.NewFunc(token.NoPos, sms, "FillScreen",
-		types.NewSignatureType(nil, nil, nil, types.NewTuple(color), nil, false))
-	sms.Scope().Insert(fill)
-	sms.MarkComplete()
-	c.functions[fill] = c.fill
-
+	sms, operations := c.registerSMS()
+	generated, linked, err := c.assetDeclarations(assets)
+	if err != nil {
+		return nil, err
+	}
+	checkFiles := files
+	if generated != nil {
+		checkFiles = append(append([]*ast.File(nil), files...), generated)
+	}
 	config := types.Config{
 		GoVersion: "go1.24",
 		Importer:  smsImporter{pkg: sms},
 		Sizes:     &types.StdSizes{WordSize: 4, MaxAlign: 1},
 	}
-	pkg, err := config.Check("main", c.files, files, &c.info)
+	pkg, err := config.Check("main", c.files, checkFiles, &c.info)
 	if err != nil {
 		return nil, err
 	}
@@ -111,6 +110,24 @@ func Compile(paths []string) ([]byte, error) {
 			}
 		}
 	}
+	c.assets = make(map[types.Object]int)
+	for _, asset := range linked {
+		c.assets[pkg.Scope().Lookup(asset.Name)] = asset.label
+	}
+	used := make(map[types.Object]bool)
+	for _, object := range c.info.Uses {
+		used[object] = true
+	}
+	for _, operation := range operations {
+		if operation.psg && used[operation.symbol] {
+			if c.static+3 > staticLimit {
+				return nil, fmt.Errorf("static RAM has no room for PSG runtime state")
+			}
+			c.psgState = c.static
+			c.static += 3
+			break
+		}
+	}
 	entry := c.functions[main]
 	c.startup(entry.label)
 	for _, file := range files {
@@ -122,7 +139,15 @@ func Compile(paths []string) ([]byte, error) {
 			}
 		}
 	}
-	c.fillScreen()
+	for _, operation := range operations {
+		if operation.symbol.Name() == "FillScreen" || used[operation.symbol] {
+			c.bind(operation.frame.label)
+			operation.emit()
+		}
+	}
+	for _, asset := range linked {
+		c.emitAsset(asset)
+	}
 	if err := c.checkStack(); err != nil {
 		return nil, err
 	}

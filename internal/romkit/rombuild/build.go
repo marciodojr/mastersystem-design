@@ -28,16 +28,14 @@ func Build(manifestPath, output string) error {
 	if err != nil {
 		return err
 	}
-	if manifest.Version == 2 {
-		if len(manifest.Assets) > 0 {
-			return fmt.Errorf("asset linking is not yet supported in version 2 projects")
-		}
-		return buildGo(sources, output)
-	}
-	header, definitions, err := generateAssets(root, manifest.Assets)
+	assets, err := loadAssets(root, manifest.Assets)
 	if err != nil {
 		return err
 	}
+	if manifest.Version == 2 {
+		return buildGo(sources, assets, output)
+	}
+	header, definitions := generateAssets(assets)
 	assemblerPath, err := findAssembler()
 	if err != nil {
 		return err
@@ -73,8 +71,8 @@ func Build(manifestPath, output string) error {
 	return publishROM(work, output, image)
 }
 
-func buildGo(sources []string, output string) error {
-	payload, err := gocompile.Compile(sources)
+func buildGo(sources []string, assets []gocompile.Asset, output string) error {
+	payload, err := gocompile.Compile(sources, assets...)
 	if err != nil {
 		return err
 	}

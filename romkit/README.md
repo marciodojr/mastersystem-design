@@ -4,9 +4,11 @@ Build original Sega Master System cartridges using the Go host tools in this rep
 
 The v1.2.0 kit focuses on the tools and the workflow from assets and source to a testable ROM, using devkitSMS as a reference. The pickup demo exercises that workflow. Later releases will address game-logic helpers and reusable libraries of tiles and sound effects.
 
+For the background and a comparison of both build paths, see [From source code to an SMS ROM](../docs/concepts/13-from-source-to-sms-rom.md).
+
 ## Build the first Go ROM
 
-The v1.3.0 development checkout supports [version 2 Go manifests](examples/gofill/project.json) for the first screen-fill sample. The builder uses Go only for these projects. The [Go ROM contract](../docs/rom-development/20-go-rom-contract.md) documents the source subset, hardware target, and planned asset support.
+The v1.3.0 development checkout supports [version 2 Go manifests](examples/gofill/project.json) for Go ROM projects. The builder uses Go only for these projects. The [Go ROM contract](../docs/rom-development/20-go-rom-contract.md) documents the source subset, hardware target, and asset support.
 
 ```sh
 go run ./cmd/smsbuild -o romkit/build/gofill.sms romkit/examples/gofill/project.json
@@ -14,6 +16,8 @@ go test -count=1 -v ./internal/romkit/rombuild -run '^TestGoFillROM$'
 ```
 
 The test compares all 49,152 pixels with solid green and checks matching ROM bytes across two clean builds. Use the [user manual](../docs/user-manual.md#try-the-first-go-rom) to launch the sample. The version 1 samples below still use SDCC.
+
+For the next example, [build a Go ROM with tile and sound exports](../docs/user-manual.md#use-tile-and-sound-exports-in-a-go-rom). Run `go test -count=1 -v ./internal/romkit/rombuild -run '^TestGoROMAssets$'` to verify its video, input, and sound without SDCC.
 
 ## Build the Mode 4 starter
 
@@ -45,7 +49,7 @@ The builder links the payload, fills unused bytes with `$FF`, and writes the exp
 
 ## Draw and use Mode 4 tiles
 
-Use the [desktop prerequisites](../docs/contributor-setup.md) to run the standalone tile editor. It needs Go and the desktop environment. SDCC is needed when building a ROM from the export.
+Use the [desktop prerequisites](../docs/contributor-setup.md) to run the standalone tile editor. It needs Go and the desktop environment. The version 1 tile demo below uses SDCC. The Go tile-and-sound example above uses the same exports with a version 2 manifest.
 
 ```sh
 go run ./cmd/smstile -project romkit/build/tile-project.json

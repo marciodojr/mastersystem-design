@@ -2,33 +2,15 @@
 
 The standard Master System controller has a direction pad and two buttons, **1** and **2**. Each direction and button has its own signal wire. Pressing a control pulls its wire to ground, and the console’s I/O hardware exposes that signal as a bit the Z80A can read. These inputs are **active-low**. A pressed control reads as `0`, and a released control reads as `1`. Button 1 is also labeled **Start** on the standard pad. [Master System joypad reference](https://www.smspower.org/Development/Joypad) · [Peripheral port reference](https://www.smspower.org/Development/PeripheralPorts)
 
+![Two Sega Master System control pads with buttons labeled 1 Start and 2. The lower-left pad has a short joystick, and the upper-right pad has a flat directional pad.](../images/sms-controllers.jpg)
+
+*Both controllers have Buttons 1 and 2. The early model at lower left has a screw-in joystick on its directional pad. The model at upper right has a flat directional pad.* [Photo credit](../images/README.md#master-system-controller-signals)
+
 ## From the controller to the CPU
 
-This diagram shows a standard pad plugged into **socket A**, normally used by Player 1. The console combines its six signals with two from socket B when the Z80A reads I/O port `$DC`.
+When the Z80A reads I/O port `$DC`, the console packs six signals from socket A (Player 1) and two from socket B (Player 2) into one byte. The data bus carries that byte to the Z80A, which stores it in its accumulator, register A.
 
-```text
-                ┌──────────────────────────────┐
-                │          MASTER SYSTEM       │
-                │                              │
-                │       ↑                      │
-                │     ← ✚ →        (1)  (2)    │
-                │       ↓                      │
-                └──────────────┬───────────────┘
-                               │ Controller cable
-                               ▼
-                       Controller socket A
-                               │
-                               ▼
-                      Console I/O port $DC
-
-        Bit      7      6      5      4      3      2      1      0
-        Input   P2 ↓   P2 ↑    2      1      →      ←      ↓      ↑
-
-                               │ 8-bit data bus
-                               ▼
-                     Z80A accumulator (A)
-                        IN A, ($DC)
-```
+![Controller signals flow from sockets A and B into port $DC. The console sends the resulting byte over the data bus to the Z80A accumulator.](../images/sms-controller-to-cpu.png)
 
 | I/O port | Bits | Signals in bit order |
 |---|---|---|

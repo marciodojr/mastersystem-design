@@ -1,0 +1,143 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 793" width="660" height="793" role="img" aria-labelledby="title desc">
+<title id="title">Z80A 40-pin DIP pinout</title>
+<desc id="desc">Top view with the notch above pin 1. Address, data, control, and power or clock pins are color coded.</desc>
+<rect width="660" height="793" fill="#f6f9fc"/>
+<g font-family="DejaVu Sans, sans-serif" fill="#172c3c">
+<text x="32" y="43" font-size="30" font-weight="700">Z80A 40-pin DIP</text>
+<text x="33" y="72" font-size="17">Top view · notch at the pin 1 end</text>
+<path d="M230 102 H309 Q309 124 330 124 Q351 124 351 102 H430 V730 H230 Z" fill="#163348"/>
+<circle cx="250" cy="123" r="5" fill="#9bd9c6"/>
+<text x="330" y="420" text-anchor="middle" font-size="34" font-weight="700" fill="#ffffff">Z80A</text>
+<text x="330" y="447" text-anchor="middle" font-size="16" fill="#c6dbea">CPU</text>
+<g font-family="DejaVu Sans Mono, monospace">
+<path d="M193 137 H230" stroke="#146247" stroke-width="6"/>
+<text x="179" y="142" text-anchor="end" font-size="15">1</text>
+<text x="110" y="143" text-anchor="end" font-size="18" font-weight="700" fill="#146247">A11</text>
+<path d="M430 137 H467" stroke="#146247" stroke-width="6"/>
+<text x="481" y="142" text-anchor="start" font-size="15">40</text>
+<text x="510" y="143" text-anchor="start" font-size="18" font-weight="700" fill="#146247">A10</text>
+<path d="M193 167 H230" stroke="#146247" stroke-width="6"/>
+<text x="179" y="172" text-anchor="end" font-size="15">2</text>
+<text x="110" y="173" text-anchor="end" font-size="18" font-weight="700" fill="#146247">A12</text>
+<path d="M430 167 H467" stroke="#146247" stroke-width="6"/>
+<text x="481" y="172" text-anchor="start" font-size="15">39</text>
+<text x="510" y="173" text-anchor="start" font-size="18" font-weight="700" fill="#146247">A9</text>
+<path d="M193 197 H230" stroke="#146247" stroke-width="6"/>
+<text x="179" y="202" text-anchor="end" font-size="15">3</text>
+<text x="110" y="203" text-anchor="end" font-size="18" font-weight="700" fill="#146247">A13</text>
+<path d="M430 197 H467" stroke="#146247" stroke-width="6"/>
+<text x="481" y="202" text-anchor="start" font-size="15">38</text>
+<text x="510" y="203" text-anchor="start" font-size="18" font-weight="700" fill="#146247">A8</text>
+<path d="M193 227 H230" stroke="#146247" stroke-width="6"/>
+<text x="179" y="232" text-anchor="end" font-size="15">4</text>
+<text x="110" y="233" text-anchor="end" font-size="18" font-weight="700" fill="#146247">A14</text>
+<path d="M430 227 H467" stroke="#146247" stroke-width="6"/>
+<text x="481" y="232" text-anchor="start" font-size="15">37</text>
+<text x="510" y="233" text-anchor="start" font-size="18" font-weight="700" fill="#146247">A7</text>
+<path d="M193 257 H230" stroke="#146247" stroke-width="6"/>
+<text x="179" y="262" text-anchor="end" font-size="15">5</text>
+<text x="110" y="263" text-anchor="end" font-size="18" font-weight="700" fill="#146247">A15</text>
+<path d="M430 257 H467" stroke="#146247" stroke-width="6"/>
+<text x="481" y="262" text-anchor="start" font-size="15">36</text>
+<text x="510" y="263" text-anchor="start" font-size="18" font-weight="700" fill="#146247">A6</text>
+<path d="M193 287 H230" stroke="#514966" stroke-width="6"/>
+<text x="179" y="292" text-anchor="end" font-size="15">6</text>
+<text x="110" y="293" text-anchor="end" font-size="18" font-weight="700" fill="#514966">CLK</text>
+<path d="M430 287 H467" stroke="#146247" stroke-width="6"/>
+<text x="481" y="292" text-anchor="start" font-size="15">35</text>
+<text x="510" y="293" text-anchor="start" font-size="18" font-weight="700" fill="#146247">A5</text>
+<path d="M193 317 H230" stroke="#234dac" stroke-width="6"/>
+<text x="179" y="322" text-anchor="end" font-size="15">7</text>
+<text x="110" y="323" text-anchor="end" font-size="18" font-weight="700" fill="#234dac">D4</text>
+<path d="M430 317 H467" stroke="#146247" stroke-width="6"/>
+<text x="481" y="322" text-anchor="start" font-size="15">34</text>
+<text x="510" y="323" text-anchor="start" font-size="18" font-weight="700" fill="#146247">A4</text>
+<path d="M193 347 H230" stroke="#234dac" stroke-width="6"/>
+<text x="179" y="352" text-anchor="end" font-size="15">8</text>
+<text x="110" y="353" text-anchor="end" font-size="18" font-weight="700" fill="#234dac">D3</text>
+<path d="M430 347 H467" stroke="#146247" stroke-width="6"/>
+<text x="481" y="352" text-anchor="start" font-size="15">33</text>
+<text x="510" y="353" text-anchor="start" font-size="18" font-weight="700" fill="#146247">A3</text>
+<path d="M193 377 H230" stroke="#234dac" stroke-width="6"/>
+<text x="179" y="382" text-anchor="end" font-size="15">9</text>
+<text x="110" y="383" text-anchor="end" font-size="18" font-weight="700" fill="#234dac">D5</text>
+<path d="M430 377 H467" stroke="#146247" stroke-width="6"/>
+<text x="481" y="382" text-anchor="start" font-size="15">32</text>
+<text x="510" y="383" text-anchor="start" font-size="18" font-weight="700" fill="#146247">A2</text>
+<path d="M193 407 H230" stroke="#234dac" stroke-width="6"/>
+<text x="179" y="412" text-anchor="end" font-size="15">10</text>
+<text x="110" y="413" text-anchor="end" font-size="18" font-weight="700" fill="#234dac">D6</text>
+<path d="M430 407 H467" stroke="#146247" stroke-width="6"/>
+<text x="481" y="412" text-anchor="start" font-size="15">31</text>
+<text x="510" y="413" text-anchor="start" font-size="18" font-weight="700" fill="#146247">A1</text>
+<path d="M193 437 H230" stroke="#514966" stroke-width="6"/>
+<text x="179" y="442" text-anchor="end" font-size="15">11</text>
+<text x="110" y="443" text-anchor="end" font-size="18" font-weight="700" fill="#514966">+5V</text>
+<path d="M430 437 H467" stroke="#146247" stroke-width="6"/>
+<text x="481" y="442" text-anchor="start" font-size="15">30</text>
+<text x="510" y="443" text-anchor="start" font-size="18" font-weight="700" fill="#146247">A0</text>
+<path d="M193 467 H230" stroke="#234dac" stroke-width="6"/>
+<text x="179" y="472" text-anchor="end" font-size="15">12</text>
+<text x="110" y="473" text-anchor="end" font-size="18" font-weight="700" fill="#234dac">D2</text>
+<path d="M430 467 H467" stroke="#514966" stroke-width="6"/>
+<text x="481" y="472" text-anchor="start" font-size="15">29</text>
+<text x="510" y="473" text-anchor="start" font-size="18" font-weight="700" fill="#514966">GND</text>
+<path d="M193 497 H230" stroke="#234dac" stroke-width="6"/>
+<text x="179" y="502" text-anchor="end" font-size="15">13</text>
+<text x="110" y="503" text-anchor="end" font-size="18" font-weight="700" fill="#234dac">D7</text>
+<path d="M430 497 H467" stroke="#8d431a" stroke-width="6"/>
+<text x="481" y="502" text-anchor="start" font-size="15">28</text>
+<text x="510" y="503" text-anchor="start" font-size="18" font-weight="700" fill="#8d431a">/RFSH</text>
+<path d="M193 527 H230" stroke="#234dac" stroke-width="6"/>
+<text x="179" y="532" text-anchor="end" font-size="15">14</text>
+<text x="110" y="533" text-anchor="end" font-size="18" font-weight="700" fill="#234dac">D0</text>
+<path d="M430 527 H467" stroke="#8d431a" stroke-width="6"/>
+<text x="481" y="532" text-anchor="start" font-size="15">27</text>
+<text x="510" y="533" text-anchor="start" font-size="18" font-weight="700" fill="#8d431a">/M1</text>
+<path d="M193 557 H230" stroke="#234dac" stroke-width="6"/>
+<text x="179" y="562" text-anchor="end" font-size="15">15</text>
+<text x="110" y="563" text-anchor="end" font-size="18" font-weight="700" fill="#234dac">D1</text>
+<path d="M430 557 H467" stroke="#8d431a" stroke-width="6"/>
+<text x="481" y="562" text-anchor="start" font-size="15">26</text>
+<text x="510" y="563" text-anchor="start" font-size="18" font-weight="700" fill="#8d431a">/RESET</text>
+<path d="M193 587 H230" stroke="#8d431a" stroke-width="6"/>
+<text x="179" y="592" text-anchor="end" font-size="15">16</text>
+<text x="110" y="593" text-anchor="end" font-size="18" font-weight="700" fill="#8d431a">/INT</text>
+<path d="M430 587 H467" stroke="#8d431a" stroke-width="6"/>
+<text x="481" y="592" text-anchor="start" font-size="15">25</text>
+<text x="510" y="593" text-anchor="start" font-size="18" font-weight="700" fill="#8d431a">/BUSREQ</text>
+<path d="M193 617 H230" stroke="#8d431a" stroke-width="6"/>
+<text x="179" y="622" text-anchor="end" font-size="15">17</text>
+<text x="110" y="623" text-anchor="end" font-size="18" font-weight="700" fill="#8d431a">/NMI</text>
+<path d="M430 617 H467" stroke="#8d431a" stroke-width="6"/>
+<text x="481" y="622" text-anchor="start" font-size="15">24</text>
+<text x="510" y="623" text-anchor="start" font-size="18" font-weight="700" fill="#8d431a">/WAIT</text>
+<path d="M193 647 H230" stroke="#8d431a" stroke-width="6"/>
+<text x="179" y="652" text-anchor="end" font-size="15">18</text>
+<text x="110" y="653" text-anchor="end" font-size="18" font-weight="700" fill="#8d431a">/HALT</text>
+<path d="M430 647 H467" stroke="#8d431a" stroke-width="6"/>
+<text x="481" y="652" text-anchor="start" font-size="15">23</text>
+<text x="510" y="653" text-anchor="start" font-size="18" font-weight="700" fill="#8d431a">/BUSACK</text>
+<path d="M193 677 H230" stroke="#8d431a" stroke-width="6"/>
+<text x="179" y="682" text-anchor="end" font-size="15">19</text>
+<text x="110" y="683" text-anchor="end" font-size="18" font-weight="700" fill="#8d431a">/MREQ</text>
+<path d="M430 677 H467" stroke="#8d431a" stroke-width="6"/>
+<text x="481" y="682" text-anchor="start" font-size="15">22</text>
+<text x="510" y="683" text-anchor="start" font-size="18" font-weight="700" fill="#8d431a">/WR</text>
+<path d="M193 707 H230" stroke="#8d431a" stroke-width="6"/>
+<text x="179" y="712" text-anchor="end" font-size="15">20</text>
+<text x="110" y="713" text-anchor="end" font-size="18" font-weight="700" fill="#8d431a">/IORQ</text>
+<path d="M430 707 H467" stroke="#8d431a" stroke-width="6"/>
+<text x="481" y="712" text-anchor="start" font-size="15">21</text>
+<text x="510" y="713" text-anchor="start" font-size="18" font-weight="700" fill="#8d431a">/RD</text>
+</g>
+<circle cx="39" cy="760" r="6" fill="#146247"/>
+<text x="54" y="766" font-size="16">Address</text>
+<circle cx="190" cy="760" r="6" fill="#234dac"/>
+<text x="205" y="766" font-size="16">Data</text>
+<circle cx="341" cy="760" r="6" fill="#8d431a"/>
+<text x="356" y="766" font-size="16">Control</text>
+<circle cx="492" cy="760" r="6" fill="#514966"/>
+<text x="507" y="766" font-size="16">Power / clock</text>
+</g>
+</svg>

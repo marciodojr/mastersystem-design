@@ -39,6 +39,7 @@ Your commit email can be visible in public history; use a privacy-preserving add
 - [README](README.md) and [user manual](docs/user-manual.md): setup and emulator usage.
 - [Roadmap](docs/roadmap.md): current milestone scope and progress.
 - [Architecture](docs/architecture.md) and the [contributor learning path](docs/concepts/README.md): the emulator's components, Go and Ebitengine basics, and the console they model.
+- [From source code to an SMS ROM](docs/concepts/13-from-source-to-sms-rom.md) explains Z80, SDCC, devkitSMS, and the Go-to-Z80 compiler.
 - [`cmd/mastersystem`](cmd/mastersystem/): the program entry point; [`internal/emulator`](internal/emulator/) connects the emulated hardware.
 - [`internal/cartridge`](internal/cartridge/), [`internal/cpu/z80`](internal/cpu/z80/), [`internal/vdp`](internal/vdp/), [`internal/input`](internal/input/), and [`internal/psg`](internal/psg/): cartridge, CPU, video, input, and sound behavior. [`internal/frontend`](internal/frontend/) handles the host window and audio.
 - Tests are usually beside the code they exercise, in files ending in `_test.go`. Run them without a window or an external ROM.
@@ -105,7 +106,7 @@ Open your fork on GitHub and use **Compare & pull request** to propose the branc
 
 ## ROMs and Licenses
 
-For changes to the Go-to-Z80 compiler, run `go test -count=1 ./internal/romkit/rombuild/...`. This includes the headless Go ROM regressions with an isolated `PATH`. See the [Go-only kit example](romkit/README.md#build-the-first-go-rom).
+For changes to the Go-to-Z80 compiler, run `go test -count=1 ./internal/romkit/rombuild/...`. This includes Go ROM tests for video, controller input, and asset playback with an isolated `PATH`. See the [Go-only kit examples](romkit/README.md#build-the-first-go-rom).
 
 When changing the ROM kit build or asset pipeline, run `go test -count=1 -v ./internal/romkit/rombuild -args -verify-starter` with SDCC 4.5.0 on your `PATH`. The test builds original sample ROMs and checks Mode 4 graphics and PSG playback headlessly. The sound project's record encoding and preview can also be checked with `go test ./internal/romkit/sound`. See the [kit setup and build guide](romkit/README.md#build-the-mode-4-starter).
 

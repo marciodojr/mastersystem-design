@@ -6,34 +6,19 @@ import (
 	"io"
 	"os"
 	"regexp"
+
+	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild/gocompile"
 )
 
 var identifier = regexp.MustCompile(`^[a-zA-Z][a-zA-Z0-9_]*$`)
 
-func generateAssets(root string, assets []asset) ([]byte, []byte, error) {
+func generateAssets(assets []gocompile.Asset) ([]byte, []byte) {
 	var header, source bytes.Buffer
 	header.WriteString("#ifndef SMS_KIT_ASSETS_H\n#define SMS_KIT_ASSETS_H\n")
 	source.WriteString("#include \"sms_assets.h\"\n")
-	seen := make(map[string]bool)
-	totalSize := 0
-	for _, export := range assets {
-		if !identifier.MatchString(export.Name) || seen[export.Name] {
-			return nil, nil, fmt.Errorf("invalid or duplicate asset name %q", export.Name)
-		}
-		seen[export.Name] = true
-		path, err := projectFile(root, export.Path)
-		if err != nil {
-			return nil, nil, err
-		}
-		data, err := readAsset(path, headerOffset-totalSize)
-		if err != nil {
-			return nil, nil, err
-		}
-		if err := validateAsset(export.Type, data); err != nil {
-			return nil, nil, fmt.Errorf("asset %q: %w", export.Name, err)
-		}
-		totalSize += len(data)
-		declaration := fmt.Sprintf("const unsigned char %s[%d]", export.Name, len(data))
+	for _, asset := range assets {
+		data := asset.Data
+		declaration := fmt.Sprintf("const unsigned char %s[%d]", asset.Name, len(data))
 		fmt.Fprintf(&header, "extern %s;\n", declaration)
 		fmt.Fprintf(&source, "%s = {", declaration)
 		for index, value := range data {
@@ -45,7 +30,33 @@ func generateAssets(root string, assets []asset) ([]byte, []byte, error) {
 		source.WriteString("\n};\n")
 	}
 	header.WriteString("#endif\n")
-	return header.Bytes(), source.Bytes(), nil
+	return header.Bytes(), source.Bytes()
+}
+
+func loadAssets(root string, assets []asset) ([]gocompile.Asset, error) {
+	seen := make(map[string]bool)
+	totalSize := 0
+	var loaded []gocompile.Asset
+	for _, export := range assets {
+		if !identifier.MatchString(export.Name) || seen[export.Name] {
+			return nil, fmt.Errorf("invalid or duplicate asset name %q", export.Name)
+		}
+		seen[export.Name] = true
+		path, err := projectFile(root, export.Path)
+		if err != nil {
+			return nil, err
+		}
+		data, err := readAsset(path, headerOffset-totalSize)
+		if err != nil {
+			return nil, err
+		}
+		if err := validateAsset(export.Type, data); err != nil {
+			return nil, fmt.Errorf("asset %q: %w", export.Name, err)
+		}
+		totalSize += len(data)
+		loaded = append(loaded, gocompile.Asset{Name: export.Name, Kind: export.Type, Data: data})
+	}
+	return loaded, nil
 }
 
 func readAsset(path string, remaining int) ([]byte, error) {

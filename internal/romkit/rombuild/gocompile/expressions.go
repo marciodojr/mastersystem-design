@@ -240,8 +240,19 @@ func (b *body) functionCall(expr *ast.CallExpr) error {
 		b.depth += bytes
 		b.fn.temps = max(b.fn.temps, b.depth)
 	}
+	parameters := fn.Type().(*types.Signature).Params()
 	for index, argument := range expr.Args {
-		if err := b.expression(argument); err != nil {
+		if _, handle := parameters.At(index).Type().(*types.Named); handle {
+			name, ok := ast.Unparen(argument).(*ast.Ident)
+			if !ok {
+				return b.errorf(argument.Pos(), "expected a named manifest asset")
+			}
+			label, ok := b.assets[b.info.Uses[name]]
+			if !ok {
+				return b.errorf(argument.Pos(), "expected a named manifest asset")
+			}
+			b.branch(loadHL, label)
+		} else if err := b.expression(argument); err != nil {
 			return err
 		}
 		b.emit(0xeb) // Move the result into DE.
