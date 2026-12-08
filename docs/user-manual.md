@@ -78,7 +78,7 @@ The window must be focused for the emulator to read input. Pause, save states, c
 
 ## Video, Audio, And Focus
 
-The current target is a North American NTSC Sega Master System II profile using the 315-5246 VDP. Video output is 256 x 192 pixels in Mode 4; the frontend scales it with nearest-neighbor filtering and corrects for the documented 8:7 pixel aspect ratio. The emulator generates mono PSG audio.
+The current target is a North American NTSC Sega Master System II profile using the 315-5246 VDP. Video output is 256 x 192 pixels in [Mode 4](concepts/18-master-system-video-modes.md). The frontend scales it with nearest-neighbor filtering and corrects for the documented 8:7 pixel aspect ratio. The emulator generates mono PSG audio.
 
 ### Example Gameplay
 
@@ -145,11 +145,11 @@ You should see a solid green screen. The version 2 manifest lists the Go source 
 
 ### Use tile and sound exports in a Go ROM
 
-Export the [pickup gem](#try-a-pickup-gem) and [pickup chime](#try-a-pickup-chime) from their editors. Use the paths printed by the editors in place of `tiles` and `effect` below.
+Export the [pickup gem](#try-a-pickup-gem) and [pickup chime](#try-a-pickup-chime) from their editors. Set `tiles` to the exported tile directory and `effect` to the desired PSG file in the sound export directory.
 
 ```sh
 tiles=romkit/build/tiles-1234567890
-effect=romkit/build/effect-1234567890.psg
+effect="romkit/build/effects-1234567890/01-Effect 1.psg"
 mkdir -p romkit/build
 demo=$(mktemp -d romkit/build/go-assets.XXXXXX)
 cp romkit/examples/goassets/main.go romkit/examples/goassets/project.json "$demo/"
@@ -188,6 +188,8 @@ The builder takes one project JSON file. Put the optional `-o` flag before the m
 To check the build and starter graphics from the terminal, run `go test -count=1 -v ./internal/romkit/rombuild -run '^TestMode4Starter$'`.
 
 ### Draw and export a tile
+
+For a closer look at palette indices, reusable tile patterns, and cartridge capacity, see [Tiles, palettes, and the SMS Tile Editor](concepts/16-tiles-palettes-and-the-smstile-editor.md).
 
 ```sh
 go run ./cmd/smstile -project romkit/build/tile-project.json
@@ -246,18 +248,22 @@ The ROM repeats the first exported tile across the screen using your palette. On
 
 ### Make and use a PSG sound effect
 
+For a closer look at steps, frame timing, channel combinations, and practice effects, see [Steps, frames, and the SMS Sound Editor](concepts/17-steps-frames-and-the-smssound-editor.md).
+
 The sound editor uses the same desktop prerequisites as the tile editor. Preview also needs a configured audio output.
 
 ```sh
 go run ./cmd/smssound -project romkit/build/sound-project.json
 ```
 
-1. Select a step and set its duration in NTSC video frames. Use **Add step** to insert another step after the current one. Use **Move up** or **Move down** to reorder the selected step.
-2. Switch a channel from **Hold** to **Update** to change it at that step. Hold keeps its previous settings. For a tone, a larger period lowers the pitch. For noise, switch between periodic and white noise and choose its rate. Attenuation runs from 0 (loudest) to 15 (mute).
-3. Select **Preview** or press Space to play or stop the effect. Use **Save** and **Reopen** to manage the editable JSON.
-4. Select **Export PSG**. The editor prints the exported `.psg` path. Exports go next to the project by default. Pass `-export-dir` to choose another directory.
+Use the **Effects** arrows to switch between named effects. Click the current effect name or its **Rename** label, type the new name, and press **Enter**. Press **Escape** to keep the previous name. Names must be unique and can use up to 24 letters, digits, spaces, hyphens, or underscores. **Add effect** creates a separate effect with its own steps. **Move left** and **Move right** change the order of the selected effect. To remove one, click **Remove effect** twice. The arrows next to the page count in **Steps** browse steps within the selected effect. Each page holds eight steps.
 
-Preview again after reordering. A channel on **Hold** inherits its settings from the steps that now come before it.
+1. Select a step and set its duration in NTSC video frames. Drag the **Frames** slider or click the number and type an exact value. **Add step** copies the selected step and inserts the copy after it, including its duration and channel settings. Use **Move up** and **Move down** to reorder the steps.
+2. Switch a channel from **Hold** to **Update** to change it at that step. Hold keeps its previous settings. Drag the tone period and attenuation sliders or click their numbers to type exact values. A larger tone period lowers the pitch. For noise, choose periodic or white noise and a rate. Attenuation runs from 0 (loudest) to 15 (mute).
+3. Select **Preview** or press Space to play or stop the effect. Use **Save** and **Reopen** to manage the entire editable project. Older single-effect projects open with one effect and are saved in the named-effect format.
+4. Select **Export all PSG** to write one `.psg` file per effect in a new snapshot directory. The filename prefixes reflect the effect order. The editor prints the snapshot directory path in the terminal. Exports go next to the project by default. Pass `-export-dir` to choose another directory.
+
+Press **Enter** or click away to apply a typed value. Press **Escape** to cancel it. Valid ranges are 1–65,535 frames, 1–1,023 for tone period, and 0–15 for attenuation. The Frames slider gives more space to short durations. Preview again after reordering. A channel on **Hold** inherits its settings from the steps that now come before it.
 
 If the editor hits the documented startup crash on the hybrid graphics Ubuntu host, prefix its launch with `EGL_PLATFORM=x11`. If the window opens but preview is silent, check the output device and its volume, then confirm at least one step sets a channel's attenuation below 15.
 
@@ -280,14 +286,14 @@ Press Space to hear the 25-frame effect, about 0.42 seconds. Select each step to
 | 3 | 6 | Update to period 202, attenuation 5 | Hold |
 | 4 | 10 | Update to period 170, attenuation 8 | Hold |
 
-Try switching Noise to **Hold** in Step 2 and preview again. The noise continues under the notes because it keeps Step 1's settings. Switch Noise back to **Update**, set attenuation to **15** again, then choose **Save** or **Export PSG**.
+Try switching Noise to **Hold** in Step 2 and preview again. The noise continues under the notes because it keeps Step 1's settings. Switch Noise back to **Update**, set attenuation to **15** again, then choose **Save** or **Export all PSG**.
 
 #### Play your export in a ROM
 
-The ROM kit's sound example plays the effect once and then goes silent. Set `effect` to the path printed by the editor before copying it into the sample project.
+The ROM kit's sound example plays the effect once and then goes silent. Set `effect` to the exported file you want to play, inside the snapshot directory printed by the editor.
 
 ```sh
-effect=romkit/build/effect-1234567890.psg
+effect="romkit/build/effects-1234567890/01-Effect 1.psg"
 mkdir -p romkit/build
 demo=$(mktemp -d romkit/build/psg-demo.XXXXXX)
 cp romkit/examples/psg/main.go romkit/examples/psg/project.json "$demo/"
@@ -325,20 +331,24 @@ The gem after moving right and pressing Button 1, captured at the emulator’s n
 
 #### Build with your own editor exports
 
-Open the [pickup gem](#try-a-pickup-gem) in the tile editor and select **Export**. Export the [pickup chime](#try-a-pickup-chime) with **Export PSG**, then open the [descending restore chime](../romkit/examples/psg/pickup-restore.json) in the sound editor and export it the same way. Keep both PSG files. Each editor prints its export path.
+Open the [pickup gem](#try-a-pickup-gem) in the tile editor and select **Export**. Open a copy of the [pickup sound project](../romkit/examples/psg/pickup-effects.json) and use the **Effects** arrows to preview **Pickup** and **Restore** in the same window. Click **Export all PSG** to export both sounds.
 
-Replace `tiles`, `effect`, and `restore` with the tile export directory, pickup chime export, and restore chime export. From the repository root, assemble the source project and its exports in a fresh directory.
+```sh
+mkdir -p romkit/build
+cp -i romkit/examples/psg/pickup-effects.json romkit/build/pickup-effects.json
+go run ./cmd/smssound -project romkit/build/pickup-effects.json
+```
+
+Replace `tiles` and `sounds` with the export directories printed by the editors. If you reordered the effects, use their names in the exported filenames to identify which one to copy to each destination. From the repository root, assemble the source project and its exports in a fresh directory.
 
 ```sh
 tiles=romkit/build/tiles-1234567890
-effect=romkit/build/effect-1234567890.psg
-restore=romkit/build/effect-0987654321.psg
-mkdir -p romkit/build
+sounds=romkit/build/effects-0987654321
 demo=$(mktemp -d romkit/build/pickup-demo.XXXXXX)
 cp romkit/examples/gopickup/main.go romkit/examples/gopickup/project.json "$demo/"
 cp "$tiles/tiles.bin" "$tiles/palette.bin" "$demo/"
-cp "$effect" "$demo/effect.psg"
-cp "$restore" "$demo/restore.psg"
+cp "$sounds/"*-Pickup.psg "$demo/effect.psg"
+cp "$sounds/"*-Restore.psg "$demo/restore.psg"
 go run ./cmd/smsbuild -o "$demo/pickup.sms" "$demo/project.json"
 go run ./cmd/mastersystem "$demo/pickup.sms"
 ```

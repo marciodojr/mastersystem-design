@@ -75,7 +75,7 @@ The editor opened on the verified Ubuntu XWayland host with the same host-specif
 
 ## Author PSG sound effects
 
-Run `go run ./cmd/smssound -project romkit/build/sound-project.json`. The editor builds an ordered sequence of NTSC frame steps with updates to three tone channels and one noise channel. It can preview the effect, save the editable project, and export the kit's PSG frame records.
+Run `go run ./cmd/smssound -project romkit/build/sound-project.json`. A project holds named effects, each with its own sequence of NTSC frame steps. Use the **Effects** arrows to switch and **Move left** or **Move right** to reorder effects. **Export all PSG** writes a snapshot directory with one numbered file per effect, in project order. [Sound editor walkthrough](../docs/user-manual.md#make-and-use-a-psg-sound-effect)
 
 Select a step and use **Move up** or **Move down** to change the playback order. Preview again to hear how held channels behave in the new sequence.
 
@@ -96,6 +96,8 @@ By default, this test builds the bundled example directly and checks that its RO
 | Gem | `-tile-project` | `-tile-export` (directory) |
 | Rising chime | `-sound-project` | `-sound-export` (PSG file) |
 | Descending chime | `-restore-project` | `-restore-export` (PSG file) |
+
+For a project with multiple effects, also pass `-sound-effect` and/or `-restore-effect` with the exact effect names. The [pickup sound project](examples/psg/pickup-effects.json) contains `Pickup` and `Restore`.
 
 ## Resolve manifest assets in your editor
 
@@ -121,4 +123,4 @@ Keep the generated file out of the manifest's `sources` list. The ROM compiler a
 
 The kit used [devkitSMS](https://github.com/sverx/devkitSMS/) as a reference for the cartridge format and console programming workflow. The [historical tooling decision](../docs/rom-development/14-kit-tooling-and-asset-contracts.md#build-workflow-and-ownership) records the v1.2 component terms.
 
-The tile editor uses Ebitengine's text renderer and the Go Regular font from `golang.org/x/image/font/gofont/goregular`. The font is distributed under the Go project's license. [Go fonts](https://go.dev/blog/go-fonts)
+The tile and sound editors use Ebitengine's text renderer and the Go Regular font from `golang.org/x/image/font/gofont/goregular`. The font is distributed under the Go project's license. [Go fonts](https://go.dev/blog/go-fonts)

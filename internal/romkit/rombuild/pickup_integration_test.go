@@ -15,6 +15,7 @@ import (
 
 var (
 	restoreProject = flag.String("restore-project", "", "pickup restore sound project used to verify the PSG export")
+	restoreEffect  = flag.String("restore-effect", "", "restore effect name when the saved project has multiple effects")
 	restoreExport  = flag.String("restore-export", "", "pickup restore PSG export")
 )
 
@@ -41,19 +42,18 @@ func TestGoPickupDemoROM(t *testing.T) {
 
 func pickupRestore(t *testing.T, dir string) sound.Project {
 	t.Helper()
-	path := filepath.Join(mode4Example, "..", "psg", "pickup-restore.json")
+	path := filepath.Join(mode4Example, "..", "psg", "pickup-effects.json")
+	name := "Restore"
 	if (*restoreProject == "") != (*restoreExport == "") {
 		t.Fatal("supply the restore project and export paths together")
 	}
 	if *restoreProject != "" {
-		path = *restoreProject
+		path, name = *restoreProject, *restoreEffect
 	}
-	restore, err := sound.Load(path)
-	if err != nil {
-		t.Fatal(err)
-	}
+	restore := loadSoundEffect(t, path, name)
 	export := *restoreExport
 	if export == "" {
+		var err error
 		export, err = restore.Export(t.TempDir())
 		if err != nil {
 			t.Fatal(err)
@@ -133,7 +133,8 @@ func checkGoPickupDemo(t *testing.T, image []byte, graphics tile.Project, transf
 func pickupAssets(t *testing.T, dir, psgExample string) (tile.Project, sound.Project) {
 	t.Helper()
 	tilesPath := filepath.Join(mode4Example, "pickup-gem.json")
-	effectPath := filepath.Join(psgExample, "pickup-chime.json")
+	effectPath := filepath.Join(psgExample, "pickup-effects.json")
+	effectName := "Pickup"
 	if (*tileProject == "") != (*tileExport == "") || (*soundProject == "") != (*soundExport == "") {
 		t.Fatal("supply each editor's project and export paths together")
 	}
@@ -141,16 +142,13 @@ func pickupAssets(t *testing.T, dir, psgExample string) (tile.Project, sound.Pro
 		tilesPath = *tileProject
 	}
 	if *soundProject != "" {
-		effectPath = *soundProject
+		effectPath, effectName = *soundProject, *soundEffect
 	}
 	graphics, err := tile.Load(tilesPath)
 	if err != nil {
 		t.Fatal(err)
 	}
-	effect, err := sound.Load(effectPath)
-	if err != nil {
-		t.Fatal(err)
-	}
+	effect := loadSoundEffect(t, effectPath, effectName)
 	tileDir := *tileExport
 	if tileDir == "" {
 		tileDir, err = graphics.Export(t.TempDir())

@@ -29,7 +29,11 @@ The gameplay screenshots are native 256x192 frames produced by the emulator. The
 - Cyan frame SHA-256 `c0899d4d5d95fed728a1173c92750d39ac66747ee2694d92cea5b6fd83a9cfd8`
 - Green frame SHA-256 `ac8fe001fd303ee7f87c51ed81973ac9d0e8bd6342d09422dc19ae612b2a3fe6`
 
-`pickup-smstile.png`, `pickup-smssound-chime.png`, and `pickup-smssound-restore.png` are desktop captures of the repository's editors with the original gem, pickup chime, and restore chime projects loaded. `pickup-demo-controls.gif` uses emulator window captures from the same ROM recorded in the M23 follow-up. Keyboard input was sent through an isolated Xvfb display, and key labels were added below the captured frames. The GIF has no audio. These captures and annotations use the [repository license](../../LICENSE).
+`pickup-smstile.png`, `pickup-smssound-chime.png`, and `pickup-smssound-restore.png` are desktop captures of the gem project in the tile editor and the Pickup and Restore effects in the [combined sound project](../../romkit/examples/psg/pickup-effects.json). `pickup-demo-controls.gif` uses emulator window captures from the same ROM recorded in the M23 follow-up. Keyboard input was sent through an isolated Xvfb display, and key labels were added below the captured frames. The GIF has no audio. These captures and annotations use the [repository license](../../LICENSE).
+
+## SMS tile examples
+
+`sms-tile-examples.png` illustrates the repository's editable gem and starter pattern under the [MIT license](../../LICENSE). The green gem uses the palette values from the Go pickup demo. [Gem project](../../romkit/examples/mode4/pickup-gem.json) · [Starter pattern](../../romkit/examples/mode4/starter-pattern.json) · [Pickup source](../../romkit/examples/gopickup/main.go)
 
 ## Zig Saber SMS
 

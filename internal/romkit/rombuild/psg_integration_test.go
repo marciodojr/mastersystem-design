@@ -13,6 +13,7 @@ import (
 )
 
 var soundProject = flag.String("sound-project", "", "saved sound editor project for the native export check")
+var soundEffect = flag.String("sound-effect", "", "effect name when the saved sound project has multiple effects")
 var soundExport = flag.String("sound-export", "", "matching sound editor export for the native export check")
 
 func TestPSGEffectROM(t *testing.T) {
@@ -34,11 +35,7 @@ func TestPSGEffectROM(t *testing.T) {
 		}
 		copyExampleFile(t, path, dest)
 	case *soundProject != "" && *soundExport != "":
-		var err error
-		project, err = sound.Load(*soundProject)
-		if err != nil {
-			t.Fatal(err)
-		}
+		project = loadSoundEffect(t, *soundProject, *soundEffect)
 		copyExampleFile(t, *soundExport, dest)
 	default:
 		t.Fatal("supply both -sound-project and -sound-export")
@@ -65,6 +62,24 @@ func TestPSGEffectROM(t *testing.T) {
 	checkPSGWindow(t, machine, frame, [4]int{15, 15, 15, 15}, [4]int{})
 	checkPSGWindow(t, machine, frame+1, [4]int{15, 15, 15, 15}, [4]int{})
 	t.Logf("verified %d frames of PSG playback and terminal silence; ROM SHA-256 %x", frame, sha256.Sum256(image))
+}
+
+func loadSoundEffect(t *testing.T, path, name string) sound.Project {
+	t.Helper()
+	library, err := sound.LoadLibrary(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if name == "" && len(library.Effects) == 1 {
+		return library.Effects[0].Project()
+	}
+	for _, effect := range library.Effects {
+		if effect.Name == name {
+			return effect.Project()
+		}
+	}
+	t.Fatalf("select an effect from %s by name (got %q)", path, name)
+	return sound.Project{}
 }
 
 func checkPSGEffect(t *testing.T, machine *emulator.Machine, project sound.Project, frame int) int {
