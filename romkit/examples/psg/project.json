@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "sources": ["startup.s", "player.c", "main.c"],
+  "assets": [
+    {"name": "effect", "type": "psg", "path": "effect.psg"}
+  ]
+}

@@ -1,8 +1,10 @@
 # Master System Emulator User Manual
 
-**Version:** v1.1.0
+**Version:** v1.2.0
 
 This guide covers building and running the emulator with a ROM file you are permitted to use. ROM images are supplied by the user; none are included with the project.
+
+For the v1.2.0 kit tools and examples, see [Build your own SMS ROM](#build-your-own-sms-rom).
 
 ## Prerequisites
 
@@ -119,6 +121,177 @@ EGL_PLATFORM=x11 go run ./cmd/mastersystem /path/to/your-game.sms
 ```
 
 This is not a general Ubuntu or Linux fix. Do not copy the override to another machine unless that system has independently reproduced the same startup failure. The detailed [Ubuntu desktop decision](platform-decisions/ubuntu-desktop.md) records the host and limits of its validation.
+
+## Build your own SMS ROM
+
+The v1.2.0 kit shows how to author assets, build a ROM using a workflow based on devkitSMS, and test it in the emulator. Use `smsbuild` to build original SMS ROMs, `smstile` to draw Mode 4 tiles, and `smssound` to make PSG effects. The pickup demo is a sample for checking that the tools work together. Game-logic helpers and reusable tile and sound-effect libraries are planned for later releases.
+
+Run the examples from the repository root. Generated ROMs and editor outputs under `romkit/build/` are ignored by Git.
+
+### Install the tools
+
+Install Go as described in [Prerequisites](#prerequisites). The editors use the same Linux build prerequisites and X11 or XWayland desktop session as the emulator. The ROM builder runs from a terminal and needs SDCC 4.5.0 with its matching Z80 assembler, linker, and libraries.
+
+On the tested Ubuntu 26.04.1 amd64 release, install the verified package versions and check the compiler on your `PATH`.
+
+```sh
+sudo apt update
+sudo apt install sdcc=4.5.0+dfsg-4 sdcc-libraries=4.5.0+dfsg-4
+sdcc --version
+```
+
+If those package versions are unavailable, obtain the 4.5.0 toolchain for your platform and add its binary directory to `PATH`. The kit was tested with the package contents listed above on Ubuntu amd64. [SDCC 4.5.0 release](https://sourceforge.net/p/sdcc/wiki/SDCC%204.5.0%20Release/)
+
+The examples use `go run`. To install the executables instead, run `go install ./cmd/smsbuild ./cmd/smstile ./cmd/smssound`. Go places them in `GOBIN`, or in the `bin` directory under `go env GOPATH` when `GOBIN` is unset. Add that directory to `PATH` to invoke the commands directly.
+
+### Build and run the starter ROM
+
+```sh
+go run ./cmd/smsbuild -o romkit/build/mode4.sms romkit/examples/mode4/project.json
+go run ./cmd/mastersystem romkit/build/mode4.sms
+```
+
+The builder takes one project JSON file. Put the optional `-o` flag before the manifest path. The starter should show a repeating red and green pattern. For source ordering, asset entries, and cartridge limits, see the [ROM development kit guide](../romkit/README.md#create-a-project).
+
+To check the build and starter graphics from the terminal, run `go test -count=1 -v ./internal/romkit/rombuild -args -verify-starter` with SDCC on your `PATH`.
+
+### Draw and export a tile
+
+```sh
+go run ./cmd/smstile -project romkit/build/tile-project.json
+```
+
+1. Pick one of the 16 palette swatches. Use the R, G, and B controls to change its color.
+2. Paint or drag with the left mouse button on the 8×8 grid. Right-click a pixel to pick its color index. The single-tile and tiled previews update as you edit.
+3. Choose **Add tile** to extend the tile set. Select a tile and use **Move left** or **Move right** to change its export position. All tiles share the palette. Use **Save** to write the editable JSON and **Reopen** to reload it.
+4. Use **Export** to write `tiles.bin` and `palette.bin`. The editor prints the new snapshot directory in the terminal. It creates snapshots next to the project by default. Pass `-export-dir` to choose another parent directory.
+
+If the tile editor crashes during window creation on the Ubuntu hybrid graphics host described in [Linux Runtime Guidance](#linux-runtime-guidance), start it with the verified XWayland workaround.
+
+```sh
+EGL_PLATFORM=x11 go run ./cmd/smstile -project romkit/build/tile-project.json
+```
+
+#### Try a pickup gem
+
+Draw an 8×8 gem using four colors from the editor's default palette. It has a blue outline, a cyan face, and two white highlight pixels. Start with a new tile and paint the rows from top to bottom, using one cell per digit.
+
+```text
+00444400
+04717740
+47177474
+47777474
+04774740
+00477400
+00044000
+00000000
+```
+
+Use palette index **0** for the black background, **4** for the blue outline and facet, **7** for cyan, and **1** for white. On a blank tile, leave the zeros as they are. Check the single-tile preview for the silhouette and the tiled preview for the spacing around the gem.
+
+You can also open a copy of the [finished gem project](../romkit/examples/mode4/pickup-gem.json) and try moving the white highlight or changing the cyan swatch.
+
+```sh
+mkdir -p romkit/build
+cp -i romkit/examples/mode4/pickup-gem.json romkit/build/pickup-gem.json
+go run ./cmd/smstile -project romkit/build/pickup-gem.json
+```
+
+Save your changes and choose **Export**. The ROM example below repeats the gem across the screen.
+
+### Build a ROM from the tile export
+
+Replace the value of `snapshot` below with the directory printed by **Export**. Copy the sample's three source and project files there, build the ROM, and launch it.
+
+```sh
+snapshot=romkit/build/tiles-1234567890
+cp romkit/examples/mode4/startup.s romkit/examples/mode4/tiles.c romkit/examples/mode4/tiles.project.json "$snapshot/"
+go run ./cmd/smsbuild -o romkit/build/tiles.sms "$snapshot/tiles.project.json"
+go run ./cmd/mastersystem romkit/build/tiles.sms
+```
+
+The ROM repeats the first exported tile across the screen using your palette. On the documented hybrid graphics host, prefix the emulator launch with `EGL_PLATFORM=x11` if it hits the same startup crash. The ROM build itself needs no graphics workaround.
+
+### Make and use a PSG sound effect
+
+The sound editor uses the same desktop prerequisites as the tile editor. Preview also needs a configured audio output.
+
+```sh
+go run ./cmd/smssound -project romkit/build/sound-project.json
+```
+
+1. Select a step and set its duration in NTSC video frames. Use **Add step** to insert another step after the current one. Use **Move up** or **Move down** to reorder the selected step.
+2. Switch a channel from **Hold** to **Update** to change it at that step. Hold keeps its previous settings. For a tone, a larger period lowers the pitch. For noise, switch between periodic and white noise and choose its rate. Attenuation runs from 0 (loudest) to 15 (mute).
+3. Select **Preview** or press Space to play or stop the effect. Use **Save** and **Reopen** to manage the editable JSON.
+4. Select **Export PSG**. The editor prints the exported `.psg` path. Exports go next to the project by default. Pass `-export-dir` to choose another directory.
+
+Preview again after reordering. A channel on **Hold** inherits its settings from the steps that now come before it.
+
+If the editor hits the documented startup crash on the hybrid graphics Ubuntu host, prefix its launch with `EGL_PLATFORM=x11`. If the window opens but preview is silent, check the output device and its volume, then confirm at least one step sets a channel's attenuation below 15.
+
+#### Try a pickup chime
+
+The [pickup chime project](../romkit/examples/psg/pickup-chime.json) makes a short effect for collecting an item. A quick burst of white noise leads into three rising notes. Copy the example before editing it.
+
+```sh
+mkdir -p romkit/build
+cp -i romkit/examples/psg/pickup-chime.json romkit/build/pickup-chime.json
+go run ./cmd/smssound -project romkit/build/pickup-chime.json
+```
+
+Press Space to hear the 25-frame effect, about 0.42 seconds. Select each step to see what it changes. Leave Tone 2 and Tone 3 on **Hold** throughout.
+
+| Step | Frames | Tone 1 | Noise |
+|---|---:|---|---|
+| 1 | 3 | Hold | Update to White, rate 16, attenuation 10 |
+| 2 | 6 | Update to period 254, attenuation 4 | Update to attenuation 15 (mute) |
+| 3 | 6 | Update to period 202, attenuation 5 | Hold |
+| 4 | 10 | Update to period 170, attenuation 8 | Hold |
+
+Try switching Noise to **Hold** in Step 2 and preview again. The noise continues under the notes because it keeps Step 1's settings. Switch Noise back to **Update**, set attenuation to **15** again, then choose **Save** or **Export PSG**.
+
+#### Play your export in a ROM
+
+The ROM kit's sound example plays the effect once and then goes silent. Set `effect` to the path printed by the editor before copying it into the sample project.
+
+```sh
+effect=romkit/build/effect-1234567890.psg
+mkdir -p romkit/build
+demo=$(mktemp -d romkit/build/psg-demo.XXXXXX)
+cp romkit/examples/mode4/startup.s "$demo/"
+cp romkit/examples/psg/main.c romkit/examples/psg/player.c romkit/examples/psg/player.h romkit/examples/psg/project.json "$demo/"
+cp "$effect" "$demo/effect.psg"
+go run ./cmd/smsbuild -o "$demo/effect.sms" "$demo/project.json"
+go run ./cmd/mastersystem "$demo/effect.sms"
+```
+
+The sound sample has a blank screen. Keep the emulator window focused during playback.
+
+### Build the interactive pickup demo
+
+Open the [pickup gem](#try-a-pickup-gem) in the tile editor and select **Export**. Open the [pickup chime](#try-a-pickup-chime) in the sound editor and select **Export PSG**. Each editor prints its export path. The demo uses the first tile, its palette, and the sound effect.
+
+Set `tiles` to the directory printed by the tile editor and `effect` to the file printed by the sound editor. From the repository root, assemble the source project and its exports in a fresh directory:
+
+```sh
+tiles=romkit/build/tiles-1234567890
+effect=romkit/build/effect-1234567890.psg
+mkdir -p romkit/build
+demo=$(mktemp -d romkit/build/pickup-demo.XXXXXX)
+cp romkit/examples/mode4/startup.s "$demo/"
+cp romkit/examples/psg/player.c romkit/examples/psg/player.h "$demo/"
+cp romkit/examples/pickup/main.c romkit/examples/pickup/project.json "$demo/"
+cp "$tiles/tiles.bin" "$tiles/palette.bin" "$demo/"
+cp "$effect" "$demo/effect.psg"
+go run ./cmd/smsbuild -o "$demo/pickup.sms" "$demo/project.json"
+go run ./cmd/mastersystem "$demo/pickup.sms"
+```
+
+A gem appears on the left. Focus the emulator window and press **Z** or Player 1 **Button 1** to move the gem right and play the chime. Holding the button plays the chime once. Release and press again to move the gem back and replay it. On the documented hybrid graphics host, prefix the desktop launch commands with `EGL_PLATFORM=x11` if they hit the [known startup crash](#linux-runtime-guidance).
+
+![A small cyan gem just right of center on the pickup demo's black screen](images/pickup-demo.png)
+
+The pickup demo after the first Button 1 press, shown at the emulator's native 256×192 resolution.
 
 ## Troubleshooting
 

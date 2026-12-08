@@ -1,0 +1,90 @@
+package rombuild
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+)
+
+type project struct {
+	Version int      `json:"version"`
+	Sources []string `json:"sources"`
+	Assets  []asset  `json:"assets"`
+}
+
+type asset struct {
+	Name string `json:"name"`
+	Type string `json:"type"`
+	Path string `json:"path"`
+}
+
+func readProject(path string) (project, error) {
+	var manifest project
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return manifest, err
+	}
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&manifest); err != nil {
+		return manifest, fmt.Errorf("read project manifest: %w", err)
+	}
+	if err := decoder.Decode(new(any)); err != io.EOF {
+		return manifest, fmt.Errorf("unexpected data after project manifest")
+	}
+	if manifest.Version != 1 || len(manifest.Sources) == 0 {
+		return manifest, fmt.Errorf("project must use version 1 and list at least one source")
+	}
+	return manifest, nil
+}
+
+func resolveSources(root string, names []string) ([]string, error) {
+	var sources []string
+	seen := make(map[string]bool)
+	for _, name := range names {
+		switch filepath.Ext(name) {
+		case ".c", ".s", ".asm":
+		default:
+			return nil, fmt.Errorf("unsupported source extension for %q", name)
+		}
+		path, err := projectFile(root, name)
+		if err != nil {
+			return nil, err
+		}
+		if seen[path] {
+			return nil, fmt.Errorf("duplicate source %q", name)
+		}
+		seen[path] = true
+		sources = append(sources, path)
+	}
+	return sources, nil
+}
+
+func projectFile(root, name string) (string, error) {
+	if !filepath.IsLocal(name) {
+		return "", fmt.Errorf("expected a project-relative file path, got %q", name)
+	}
+	canonicalRoot, err := filepath.EvalSymlinks(root)
+	if err != nil {
+		return "", err
+	}
+	path, err := filepath.EvalSymlinks(filepath.Join(canonicalRoot, name))
+	if err != nil {
+		return "", err
+	}
+	relative, err := filepath.Rel(canonicalRoot, path)
+	if err != nil || !filepath.IsLocal(relative) {
+		return "", fmt.Errorf("file %q resolves outside the project", name)
+	}
+	info, err := os.Stat(path)
+	if err != nil {
+		return "", err
+	}
+	if !info.Mode().IsRegular() {
+		return "", fmt.Errorf("%q must be a regular file", name)
+	}
+	return path, nil
+}

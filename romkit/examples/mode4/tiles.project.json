@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "sources": ["startup.s", "tiles.c"],
+  "assets": [
+    {"name": "patterns", "type": "tiles", "path": "tiles.bin"},
+    {"name": "colors", "type": "palette", "path": "palette.bin"}
+  ]
+}

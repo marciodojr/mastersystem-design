@@ -6,6 +6,7 @@ This index links to the versioned roadmaps. Each versioned file is the authorita
 
 - [v1.0.0: Emulator Foundation](roadmaps/v1.0.0.md): milestones 0-8.
 - [v1.1.0: Contributor Onboarding](roadmaps/v1.1.0.md): milestones 9-13.
+- [v1.2.0: SMS ROM Development Kit](roadmaps/v1.2.0.md): milestones 14-19.
 
 ## Status key
 

@@ -2,6 +2,8 @@
 
 You do not need prior knowledge of the Master System or Go to start. This guide takes you from a checkout to a small, ROM-free test change. Agent tools such as GitHub Copilot are optional.
 
+For v1.2.0, kit contributions focus on the devkitSMS-informed build workflow, tile and sound tools, and sample ROMs that verify their output. Later releases will address game-logic helpers and reusable libraries of tiles and sound effects. See the [v1.2.0 scope and milestones](docs/roadmaps/v1.2.0.md).
+
 ## Before You Begin
 
 Install [Git](https://git-scm.com/install/) and [Go](https://go.dev/doc/install) 1.24 or newer. Git tracks changes and lets you share them; Go is the language and toolchain used by this project. Check your installation in a terminal:
@@ -103,8 +105,14 @@ Open your fork on GitHub and use **Compare & pull request** to propose the branc
 
 ## ROMs and Licenses
 
+When changing the ROM kit build or asset pipeline, run `go test -count=1 -v ./internal/romkit/rombuild -args -verify-starter` with SDCC 4.5.0 on your `PATH`. The test builds original sample ROMs and checks Mode 4 graphics and PSG playback headlessly. The sound project's record encoding and preview can also be checked with `go test ./internal/romkit/sound`. See the [kit setup and build guide](romkit/README.md#build-the-mode-4-starter).
+
+To check the combined editor-to-ROM workflow, run `go test -count=1 -v ./internal/romkit/rombuild -run '^TestPickupDemoROM$' -args -verify-starter`. It builds the pickup gem and chime into one ROM and verifies the video, logical Button 1 input, and PSG response. See the [pickup demo walkthrough](docs/user-manual.md#build-the-interactive-pickup-demo).
+
 Ordinary tests and the example above do not need ROM files. Use only ROMs you have permission to use; never commit ROM binaries, including files in the ignored `testdata/roms/` directory. The [ROM provenance policy](testdata/roms/README.md) explains project test-fixture requirements. The project's [MIT license](LICENSE) covers this project; verify separate permissions for third-party code, ROMs, and screenshots before including or distributing them.
 
 ## Optional Agent Assistance
 
 You can contribute with an editor and terminal alone. If your tooling supports custom agents, browse the definitions in [.github/agents](.github/agents/) and select a specialist appropriate to the task. The [orchestrator definition](.github/agents/mastersystem-orchestrator.agent.md) explains the milestone workflow, and [AGENTS.md](AGENTS.md) points coding agents to the repository's existing sources of guidance. Review and test generated changes yourself; an agent's report is not a substitute for verification.
+
+For original SMS homebrew, demos, diagnostic ROMs, or the tools to build them, use the [Master System ROM Development Specialist](.github/agents/mastersystem-rom-development-specialist.agent.md).

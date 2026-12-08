@@ -1,0 +1,170 @@
+// Package tile edits and exports Sega Master System Mode 4 tile projects.
+package tile
+
+import (
+	"encoding/json"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+)
+
+const (
+	Side     = 8
+	Colors   = 16
+	MaxTiles = 512
+)
+
+// Tile stores color indices in left-to-right, top-to-bottom order.
+type Tile [Side * Side]byte
+
+// Project stores an ordered tile set and one shared SMS palette.
+type Project struct {
+	Palette [Colors]byte
+	Tiles   []Tile
+}
+
+func NewProject() Project {
+	return Project{
+		Palette: [Colors]byte{0x00, 0x3f, 0x03, 0x0c, 0x30, 0x0f, 0x33, 0x3c, 0x15, 0x2a, 0x07, 0x1c, 0x31, 0x1b, 0x2d, 0x3a},
+		Tiles:   []Tile{{}},
+	}
+}
+
+// Load reads a version 1 tile project with exact array sizes.
+func Load(path string) (Project, error) {
+	file, err := os.Open(path)
+	if err != nil {
+		return Project{}, err
+	}
+	defer file.Close()
+
+	var input struct {
+		Version int      `json:"version"`
+		Palette []*int   `json:"palette"`
+		Tiles   [][]*int `json:"tiles"`
+	}
+	decoder := json.NewDecoder(file)
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&input); err != nil {
+		return Project{}, err
+	}
+	if err := decoder.Decode(new(any)); err != io.EOF {
+		return Project{}, fmt.Errorf("unexpected data after tile project")
+	}
+	if input.Version != 1 || len(input.Palette) != Colors || len(input.Tiles) < 1 || len(input.Tiles) > MaxTiles {
+		return Project{}, fmt.Errorf("expected version 1, %d palette colors, and 1–%d tiles", Colors, MaxTiles)
+	}
+
+	project := Project{Tiles: make([]Tile, len(input.Tiles))}
+	for index, value := range input.Palette {
+		if value == nil || *value < 0 || *value > 0x3f {
+			return Project{}, fmt.Errorf("palette entry %d is outside 0–63", index)
+		}
+		project.Palette[index] = byte(*value)
+	}
+	for index, pixels := range input.Tiles {
+		if len(pixels) != Side*Side {
+			return Project{}, fmt.Errorf("tile %d must contain exactly %d pixels", index+1, Side*Side)
+		}
+		for position, value := range pixels {
+			if value == nil || *value < 0 || *value >= Colors {
+				return Project{}, fmt.Errorf("tile %d pixel %d is outside 0–15", index+1, position)
+			}
+			project.Tiles[index][position] = byte(*value)
+		}
+	}
+	return project, nil
+}
+
+// Save writes a complete project before replacing the previous file.
+func (project Project) Save(path string) error {
+	if err := project.validate(); err != nil {
+		return err
+	}
+	dir := filepath.Dir(path)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	file, err := os.CreateTemp(dir, ".tile-project-")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(file.Name())
+	encoder := json.NewEncoder(file)
+	if err := encoder.Encode(struct {
+		Version int          `json:"version"`
+		Palette [Colors]byte `json:"palette"`
+		Tiles   []Tile       `json:"tiles"`
+	}{1, project.Palette, project.Tiles}); err != nil {
+		file.Close()
+		return err
+	}
+	if err := file.Close(); err != nil {
+		return err
+	}
+	return os.Rename(file.Name(), path)
+}
+
+// Export writes tiles.bin and palette.bin to a new snapshot directory.
+func (project Project) Export(dir string) (string, error) {
+	if err := project.validate(); err != nil {
+		return "", err
+	}
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return "", err
+	}
+	scratch, err := os.MkdirTemp(dir, ".tile-export-")
+	if err != nil {
+		return "", err
+	}
+	defer os.RemoveAll(scratch)
+	if err := os.WriteFile(filepath.Join(scratch, "tiles.bin"), encodeTiles(project.Tiles), 0o644); err != nil {
+		return "", err
+	}
+	if err := os.WriteFile(filepath.Join(scratch, "palette.bin"), project.Palette[:], 0o644); err != nil {
+		return "", err
+	}
+	destination := filepath.Join(dir, "tiles-"+strings.TrimPrefix(filepath.Base(scratch), ".tile-export-"))
+	if err := os.Rename(scratch, destination); err != nil {
+		return "", err
+	}
+	return destination, nil
+}
+
+func (project Project) validate() error {
+	if len(project.Tiles) < 1 || len(project.Tiles) > MaxTiles {
+		return fmt.Errorf("expected 1–%d tiles", MaxTiles)
+	}
+	for index, value := range project.Palette {
+		if value > 0x3f {
+			return fmt.Errorf("palette entry %d is outside 0–63", index)
+		}
+	}
+	for index, pattern := range project.Tiles {
+		for _, value := range pattern {
+			if value >= Colors {
+				return fmt.Errorf("tile %d contains a color index above 15", index+1)
+			}
+		}
+	}
+	return nil
+}
+
+func encodeTiles(tiles []Tile) []byte {
+	encoded := make([]byte, 0, len(tiles)*32)
+	for _, pattern := range tiles {
+		for row := 0; row < Side; row++ {
+			var planes [4]byte
+			for x := 0; x < Side; x++ {
+				value := pattern[row*Side+x]
+				for plane := range planes {
+					planes[plane] |= ((value >> plane) & 1) << (7 - x)
+				}
+			}
+			encoded = append(encoded, planes[:]...)
+		}
+	}
+	return encoded
+}

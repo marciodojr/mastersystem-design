@@ -6,6 +6,8 @@ For prerequisites, build steps, ROM handling, controls, diagnostics, and trouble
 
 New contributors can start with the [contribution guide](CONTRIBUTING.md), including a ROM-free first change.
 
+The v1.2.0 kit focuses on the tools for building an SMS ROM using devkitSMS as a reference. It includes a ROM builder, tile and PSG sound editors, and a sample that tests their output. Game-logic helpers and reusable tile and sound-effect libraries are planned for later releases. See the [ROM development kit guide](romkit/README.md).
+
 ## Project layout
 
 ```text

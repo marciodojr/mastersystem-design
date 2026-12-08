@@ -1,6 +1,10 @@
 # Screenshot Attribution and Licenses
 
-These are native 256x192 frames produced by this emulator, not captures of the desktop or window decorations. The ROMs remain local and are not distributed here. See the [M12 process record](../process/milestones/12-user-manual-screenshots.md) for capture procedures, image hashes, and verification limits.
+These are native 256x192 frames produced by the emulator. The ROMs remain local. See the [M12 process record](../process/milestones/12-user-manual-screenshots.md) for the homebrew capture procedures, image hashes, and verification limits.
+
+## Interactive pickup demo
+
+`pickup-demo.png` shows the [original pickup demo](../../romkit/examples/pickup/main.c) with the [gem tile](../../romkit/examples/mode4/pickup-gem.json) on the right. It uses the repository's [MIT license](../../LICENSE). The capture advances the pickup ROM from the [M18 process record](../process/milestones/18-integrated-rom-example.md) to completed frame 3, holds logical Player 1 Button 1 until frame 4, then releases it and saves frame 5. PNG SHA-256 is `d4698bc452b026bc6506c3d4db6e208789bf3a2457800c7cff0e240690f3a8f7`.
 
 ## Zig Saber SMS
 

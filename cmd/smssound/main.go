@@ -1,0 +1,23 @@
+package main
+
+import (
+	"flag"
+	"fmt"
+	"os"
+
+	"github.com/marciodojr/mastersystem-design/internal/romkit/soundeditor"
+)
+
+func main() {
+	projectPath := flag.String("project", "romkit/build/sound-project.json", "sound project to open or create")
+	exportDir := flag.String("export-dir", "", "directory for PSG exports (default: project directory)")
+	flag.Parse()
+	if flag.NArg() != 0 {
+		flag.Usage()
+		os.Exit(2)
+	}
+	if err := soundeditor.Run(*projectPath, *exportDir); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}
