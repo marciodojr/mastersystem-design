@@ -12,12 +12,12 @@ cd green-screen
 go mod init example.com/green-screen
 
 kit=github.com/marciodojr/mastersystem-design
-version=v1.2.1-0.20261208134156-97db25449b36
+version=v1.3.0
 go get "$kit/romkit/sms@$version"
 GOBIN="$PWD/bin" CGO_ENABLED=0 go install "$kit/cmd/smsbuild@$version"
 ```
 
-This pin selects a published development revision that supports version 2 Go manifests. Use the same version for the API in `go.mod` and the `smsbuild` executable, especially when upgrading. `go get` records the dependency for Go tools, including your editor. `go install` places the builder in this project's `bin` directory. [Pinned kit revision](https://github.com/marciodojr/mastersystem-design/commit/97db25449b364d9827354d1653ad25067753971cc50a64e88fa6fe426e8be26b)
+This pin selects the v1.3.0 release, which supports version 2 Go manifests. Use the same version for the API in `go.mod` and the `smsbuild` executable, especially when upgrading. `go get` records the dependency for Go tools, including your editor. `go install` places the builder in this project's `bin` directory. [v1.3.0 release](https://github.com/marciodojr/mastersystem-design/releases/tag/v1.3.0)
 
 ## Write and build a ROM
 
@@ -68,4 +68,4 @@ The screen should be solid green. The emulator needs a graphical session. On the
 
 Use the tile and sound editors to export patterns, palettes, and PSG effects into your project's directory. Declare each export in the manifest's `assets` list with a project-relative path, an asset type, and a name. The ROM compiler makes that name available as a typed constant. For example, a tile asset named `GemTiles` can be passed to `sms.UploadTile`. The pickup demo shows how to build and test a ROM with these files. [Pickup demo development walkthrough](14-developing-the-go-pickup-demo.md)
 
-If your installed builder supports `-asset-declarations`, you can generate a companion Go file so the editor can resolve the manifest's names. Use the same build tag on your source and the generated file when enabling those tagged files in your IDE. The screen-fill example above has no manifest assets, so it needs no companion file or build tag. [IDE asset declarations](../../romkit/README.md#resolve-manifest-assets-in-your-editor)
+Use `smsbuild -asset-declarations` to generate a companion Go file so the editor can resolve the manifest's names. Use the same build tag on your source and the generated file when enabling those tagged files in your IDE. The screen-fill example above has no manifest assets, so it needs no companion file or build tag. [IDE asset declarations](../../romkit/README.md#resolve-manifest-assets-in-your-editor)

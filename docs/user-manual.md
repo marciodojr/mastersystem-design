@@ -134,7 +134,7 @@ To install the kit and build a ROM from your own repository, follow [Developing 
 
 ### Try the first Go ROM
 
-The v1.3.0 development checkout includes a Go-only screen-fill example. Build it using Go 1.24 or newer, then launch it in the emulator:
+The kit includes a Go-only screen-fill example. Build it using Go 1.24 or newer, then launch it in the emulator:
 
 ```sh
 go run ./cmd/smsbuild -o romkit/build/gofill.sms romkit/examples/gofill/project.json
