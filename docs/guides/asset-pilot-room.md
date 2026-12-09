@@ -15,8 +15,8 @@
 3. Build and run the staged project.
 
    ```sh
-   go run ./cmd/smsbuild -o "$room/review.sms" "$room/project.json"
-   go run ./cmd/mastersystem "$room/review.sms"
+   ./scripts/go-desktop run ./cmd/smsengine build -o "$room/review.sms" "$room/project.json"
+   ./scripts/go-desktop run ./cmd/smsengine play "$room/review.sms"
    ```
 
 4. Inspect the floor and wall joins and check that you can spot the pickup. Press **Up**, **Right**, **Down**, and **Left** to hear Pickup, Confirm, Error, and Damage. Hold and release a direction to check one-shot behavior.

@@ -1,10 +1,10 @@
 # Use the SMS Sound Editor
 
-Use `smssound` to edit named PSG effects and music. From the repository root, open an existing project or pass a new path to start a blank library. Audio preview uses the host’s configured sound output. [Desktop prerequisites](../user-manual.md#prerequisites) · [PSG steps and timing](../concepts/17-steps-frames-and-the-smssound-editor.md)
+Use `smsengine sound` to edit named PSG effects and music. From the repository root, open an existing project or pass a new path to start a blank library. Audio preview uses the host’s configured sound output. [Desktop prerequisites](../user-manual.md#prerequisites) · [PSG steps and timing](../concepts/17-steps-frames-and-the-smssound-editor.md)
 
 ```sh
 # export EGL_PLATFORM=x11
-go run ./cmd/smssound -project romkit/build/sound-project.json
+./scripts/go-desktop run ./cmd/smsengine sound -project romkit/build/sound-project.json
 ```
 
 Uncomment the setting if the editor hits the documented Wayland startup crash. [Linux runtime guidance](../user-manual.md#linux-runtime-guidance)
@@ -31,7 +31,7 @@ Each **Steps** page shows eight steps. Use **Move up** and **Move down** to reor
 Create a named effect for each exercise with **Add effect**. Switch between them with the **Effects** arrows and press **Space** to preview the selected effect from the start. Drag the sliders to explore settings, or click a number to type the exact frame count, tone period, or attenuation. Press **Enter** to apply it or **Escape** to cancel. The frame slider gives smaller values more room, which makes short effects easier to adjust. A duplicated step starts with the previous step’s settings. Set any channel omitted from the new step to **Hold**.
 
 ```sh
-go run ./cmd/smssound -project romkit/build/sound-exercises.json
+./scripts/go-desktop run ./cmd/smsengine sound -project romkit/build/sound-exercises.json
 ```
 
 ### Menu confirmation

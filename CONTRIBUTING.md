@@ -64,7 +64,7 @@ The Go ROM examples use the `smsrom` build tag. Enable it in this workspace so V
 
 4. Save the settings and open [the Go pickup demo](romkit/examples/gopickup/main.go). Run **Go to Definition** on `GemTiles`. It should open [manifest_assets.go](romkit/examples/gopickup/manifest_assets.go). If VS Code still reports the name as undefined, run **Go: Restart Language Server** from the Command Palette.
 
-If you changed the manifest, regenerate `manifest_assets.go` using the [kit guide](romkit/README.md#resolve-manifest-assets-in-your-editor). Build the ROM with `smsbuild` as described in the [pickup demo walkthrough](docs/guides/interactive-pickup-demo.md).
+If you changed the manifest, regenerate `manifest_assets.go` using the [kit guide](romkit/README.md#resolve-manifest-assets-in-your-editor). Build the ROM with `smsengine build` as described in the [pickup demo walkthrough](docs/guides/interactive-pickup-demo.md).
 
 ## Try a Small Change
 
@@ -101,9 +101,10 @@ In Go, a package is a group of related source files. A function named `Test...` 
 3. Run the broader checks and inspect your changes:
 
    ```sh
-   go test -count=1 ./...
-   go vet ./...
-   go build ./cmd/mastersystem
+   ./scripts/go-desktop test -count=1 ./...
+   ./scripts/go-desktop vet ./...
+   mkdir -p romkit/build/bin
+   ./scripts/go-desktop build -o romkit/build/bin/ ./cmd/mastersystem ./cmd/smsengine
    git status --short
    git diff
    ```
@@ -140,7 +141,7 @@ To check the combined editor-to-ROM workflow, run `go test -count=1 -v ./interna
 
 For changes to the library room, run `go test -count=1 -v ./internal/romkit/rombuild -run '^TestLibraryRoom'`. It checks catalog provenance, reproducible exports, movement, music looping, cue interruption, and completion silence. [Use desktop exports in the same test](romkit/examples/golibraryroom/README.md#check-fresh-desktop-exports)
 
-When changing the batch generator, run `go test -count=1 ./cmd/smsasset ./internal/romkit/...`. The batch tests check same-seed output and editable project round trips. [Pilot batch commands](romkit/README.md#generate-pilot-asset-batches)
+When changing the batch generator, run `./scripts/go-desktop test -count=1 ./cmd/smsengine ./internal/romkit/...`. The batch tests check same-seed output and editable project round trips. [Pilot batch commands](romkit/README.md#generate-pilot-asset-batches)
 
 When changing asset names, types, or order in a maintained Go example, regenerate its `manifest_assets.go`. The ROM kit tests check that the generated files match their manifests. [Editor setup and generation command](romkit/README.md#resolve-manifest-assets-in-your-editor)
 
@@ -164,4 +165,4 @@ mkdir -p romkit/build/bin
 ./scripts/go-desktop test ./internal/emulator ./internal/frontend ./cmd/mastersystem ./cmd/smsengine
 ```
 
-The build script applies the pinned Ebitengine startup patch to a temporary dependency copy. On Linux the resulting commands defer graphics initialization until playback, so command help and argument validation work without a display. Use the checkout build for this behavior. [Startup decision](docs/frontend-decisions/31-smsengine-startup.md)
+The build script applies the pinned Ebitengine startup patch to a temporary dependency copy. On Linux the resulting commands defer graphics initialization until a desktop subcommand starts, so builds and asset automation work without a display. Use the checkout build for this behavior. [Startup decision](docs/frontend-decisions/31-smsengine-startup.md)

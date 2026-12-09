@@ -1,9 +1,7 @@
-// Command smsasset generates editable candidate batches and installs the SMS asset library.
-package main
+package assetgen
 
 import (
 	"encoding/json"
-	"flag"
 	"fmt"
 	"image"
 	"image/color"
@@ -11,9 +9,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/marciodojr/mastersystem-design/internal/romkit/assetgen"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
-	"github.com/marciodojr/mastersystem-design/romkit/library"
 )
 
 type candidate struct {
@@ -33,34 +29,8 @@ type batch struct {
 	Candidates    []candidate `json:"candidates"`
 }
 
-func main() {
-	theme := flag.String("theme", "grass", "candidate theme: grass or error")
-	seed := flag.Uint64("seed", 1, "seed for repeatable candidates")
-	count := flag.Int("count", 8, "number of candidates (1–32)")
-	out := flag.String("out", "romkit/build/assets", "parent directory for new batches")
-	installLibrary := flag.String("install-library", "", "copy the bundled catalog to a new directory")
-	flag.Parse()
-	if flag.NArg() != 0 {
-		flag.Usage()
-		os.Exit(2)
-	}
-	if *installLibrary != "" {
-		if err := library.Install(*installLibrary); err != nil {
-			fmt.Fprintln(os.Stderr, err)
-			os.Exit(1)
-		}
-		fmt.Println(filepath.Clean(*installLibrary))
-		return
-	}
-	dir, err := generateBatch(*out, *theme, *seed, *count)
-	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
-	}
-	fmt.Println(dir)
-}
-
-func generateBatch(parent, theme string, seed uint64, count int) (string, error) {
+// GenerateBatch writes an editable candidate batch in a new directory under parent.
+func GenerateBatch(parent, theme string, seed uint64, count int) (string, error) {
 	if theme != "grass" && theme != "error" {
 		return "", fmt.Errorf("unknown theme %q: choose grass or error", theme)
 	}
@@ -79,14 +49,14 @@ func generateBatch(parent, theme string, seed uint64, count int) (string, error)
 }
 
 func writeBatch(dir, theme string, seed uint64, count int) error {
-	manifest := batch{Recipe: theme, RecipeVersion: assetgen.RecipeVersion, Seed: seed, Count: count}
+	manifest := batch{Recipe: theme, RecipeVersion: RecipeVersion, Seed: seed, Count: count}
 	if theme == "grass" {
-		projects, err := assetgen.Grass(seed, count)
+		projects, err := Grass(seed, count)
 		if err != nil {
 			return err
 		}
 		manifest.TileRoles = []string{"floor A", "floor B", "wall", "left wall cap", "right wall cap"}
-		manifest.Layout = assetgen.TerrainLayout()
+		manifest.Layout = TerrainLayout()
 		for index, project := range projects {
 			id := fmt.Sprintf("grass-%02d", index+1)
 			entry := candidate{ID: id, Project: id + ".json", Preview: id + ".png"}
@@ -99,7 +69,7 @@ func writeBatch(dir, theme string, seed uint64, count int) error {
 			manifest.Candidates = append(manifest.Candidates, entry)
 		}
 	} else {
-		library, err := assetgen.ErrorCues(seed, count)
+		library, err := ErrorCues(seed, count)
 		if err != nil {
 			return err
 		}

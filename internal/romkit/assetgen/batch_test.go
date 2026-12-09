@@ -1,4 +1,4 @@
-package main
+package assetgen
 
 import (
 	"bytes"
@@ -15,11 +15,11 @@ func TestBatchRoundTrip(t *testing.T) {
 	for _, theme := range []string{"grass", "error"} {
 		t.Run(theme, func(t *testing.T) {
 			parent := t.TempDir()
-			first, err := generateBatch(parent, theme, 42, 8)
+			first, err := GenerateBatch(parent, theme, 42, 8)
 			if err != nil {
 				t.Fatal(err)
 			}
-			second, err := generateBatch(parent, theme, 42, 8)
+			second, err := GenerateBatch(parent, theme, 42, 8)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -38,7 +38,7 @@ func TestBatchRoundTrip(t *testing.T) {
 }
 
 func TestGrassEditorProject(t *testing.T) {
-	dir, err := generateBatch(t.TempDir(), "grass", 42, 8)
+	dir, err := GenerateBatch(t.TempDir(), "grass", 42, 8)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -76,7 +76,7 @@ func TestGrassEditorProject(t *testing.T) {
 }
 
 func TestErrorEditorProject(t *testing.T) {
-	dir, err := generateBatch(t.TempDir(), "error", 42, 8)
+	dir, err := GenerateBatch(t.TempDir(), "error", 42, 8)
 	if err != nil {
 		t.Fatal(err)
 	}

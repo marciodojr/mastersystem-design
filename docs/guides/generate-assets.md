@@ -8,7 +8,7 @@ Work from the repository root. Install the editor prerequisites first. For the m
 
    ```sh
    # export EGL_PLATFORM=x11
-   go run ./cmd/smstile -project romkit/build/generated-tiles.json
+   ./scripts/go-desktop run ./cmd/smsengine tiles -project romkit/build/generated-tiles.json
    ```
 
 2. Click **Generate**. Choose **Hazard** as the **Tile role**, **Deep Water** as the **Asset type**, and **Grass** as the **Room material**.
@@ -23,7 +23,7 @@ Work from the repository root. Install the editor prerequisites first. For the m
 1. In a terminal, open a working project in the sound editor.
 
    ```sh
-   go run ./cmd/smssound -project romkit/build/generated-sound.json
+   ./scripts/go-desktop run ./cmd/smsengine sound -project romkit/build/generated-sound.json
    ```
 
 2. Click **Generate** and select **Gameplay → Error → Falling Beep**. Select a candidate and click **Preview**. Switch to **Double Reject** to hear a different style for the same role.

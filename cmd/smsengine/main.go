@@ -11,7 +11,16 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/frontend"
 )
 
-const usage = "Usage: smsengine play <rom-file>"
+const usage = `Usage: smsengine <command> [options]
+
+Commands:
+  play <rom-file>                 Play a cartridge
+  build [-o output.sms] <project> Build a Go ROM project
+  asset-declarations <project>    Write Go asset declarations
+  tiles [options]                 Open the tile editor
+  sound [options]                 Open the sound editor
+  assets generate [options]       Generate an asset batch
+  assets install-library <dir>    Install the curated library`
 
 func main() {
 	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr, func(machine *emulator.Machine) error {
@@ -20,15 +29,33 @@ func main() {
 }
 
 func run(args []string, stdout, stderr io.Writer, start func(*emulator.Machine) error) int {
-	if (len(args) == 1 && isHelp(args[0])) || (len(args) == 2 && args[0] == "play" && isHelp(args[1])) {
+	if len(args) == 1 && isHelp(args[0]) {
 		fmt.Fprintln(stdout, usage)
 		return 0
 	}
-	if len(args) != 2 || args[0] != "play" || strings.HasPrefix(args[1], "-") {
-		fmt.Fprintln(stderr, usage)
+	if len(args) > 0 {
+		switch args[0] {
+		case "play":
+			return runPlay(args[1:], stdout, stderr, start)
+		case "build", "asset-declarations", "tiles", "sound", "assets":
+			return runAuthoring(args, stdout, stderr)
+		}
+	}
+	fmt.Fprintln(stderr, usage)
+	return 2
+}
+
+func runPlay(args []string, stdout, stderr io.Writer, start func(*emulator.Machine) error) int {
+	const playUsage = "Usage: smsengine play <rom-file>"
+	if len(args) == 1 && isHelp(args[0]) {
+		fmt.Fprintln(stdout, playUsage)
+		return 0
+	}
+	if len(args) != 1 || strings.HasPrefix(args[0], "-") {
+		fmt.Fprintln(stderr, playUsage)
 		return 2
 	}
-	machine, err := frontend.OpenROM(args[1])
+	machine, err := frontend.OpenROM(args[0])
 	if err != nil {
 		fmt.Fprintf(stderr, "smsengine: %v\n", err)
 		return 1

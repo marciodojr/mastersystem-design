@@ -57,16 +57,18 @@ func (editor *editor) Layout(_, _ int) (int, int) {
 	return canvasWidth, canvasHeight
 }
 
-func (editor *editor) Update() error {
-	if ebiten.IsWindowBeingClosed() {
-		if !editor.dirty || editor.confirmClose {
-			return ebiten.Termination
-		}
-		editor.confirmClose = true
-		editor.report("Unsaved changes. Save, or close again to discard.", false)
-		return nil
+// RequestClose reports whether the view can close. An initial close request
+// with unsaved changes prompts the user to save or confirm discarding them.
+func (editor *editor) RequestClose() bool {
+	if !editor.dirty || editor.confirmClose {
+		return true
 	}
+	editor.confirmClose = true
+	editor.report("Unsaved changes. Save, or close again to discard.", false)
+	return false
+}
 
+func (editor *editor) Update() error {
 	x, y := ebiten.CursorPosition()
 	cursor := image.Pt(x, y)
 	if editor.generation.open {

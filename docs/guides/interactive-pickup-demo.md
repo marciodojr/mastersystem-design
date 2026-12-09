@@ -5,13 +5,13 @@ The [Go pickup example](../../romkit/examples/gopickup/project.json) includes th
 1. Build the bundled ROM. The last argument is the example manifest.
 
    ```sh
-   go run ./cmd/smsbuild -o romkit/build/pickup.sms romkit/examples/gopickup/project.json
+   ./scripts/go-desktop run ./cmd/smsengine build -o romkit/build/pickup.sms romkit/examples/gopickup/project.json
    ```
 
 2. Launch the emulator.
 
    ```sh
-   go run ./cmd/mastersystem romkit/build/pickup.sms
+   ./scripts/go-desktop run ./cmd/smsengine play romkit/build/pickup.sms
    ```
 
 3. Move the cyan gem with the **arrow keys** or the D-pad. Hold a direction to continue moving.
@@ -34,7 +34,7 @@ Open the [pickup gem](pickup-gem.md#try-a-pickup-gem) in the tile editor and sel
 ```sh
 mkdir -p romkit/build
 cp -i romkit/examples/psg/pickup-effects.json romkit/build/pickup-effects.json
-go run ./cmd/smssound -project romkit/build/pickup-effects.json
+./scripts/go-desktop run ./cmd/smsengine sound -project romkit/build/pickup-effects.json
 ```
 
 Replace `tiles` and `sounds` with the export directories printed by the editors. If you reordered the effects, use their names in the exported filenames to identify which one to copy to each destination. From the repository root, assemble the source project and its exports in a fresh directory.
@@ -47,8 +47,8 @@ cp romkit/examples/gopickup/main.go romkit/examples/gopickup/project.json "$demo
 cp "$tiles/tiles.bin" "$tiles/palette.bin" "$demo/"
 cp "$sounds/"*-Pickup.psg "$demo/effect.psg"
 cp "$sounds/"*-Restore.psg "$demo/restore.psg"
-go run ./cmd/smsbuild -o "$demo/pickup.sms" "$demo/project.json"
-go run ./cmd/mastersystem "$demo/pickup.sms"
+./scripts/go-desktop run ./cmd/smsengine build -o "$demo/pickup.sms" "$demo/project.json"
+./scripts/go-desktop run ./cmd/smsengine play "$demo/pickup.sms"
 ```
 
 **Why does the editor show only the cyan gem?** The project stores one tile and its starting palette. Each pixel stores a palette index, so changing the color at an index recolors every pixel that uses it. In the demo, Button 1 changes palette entries **4** and **7** to dark and bright green. The black background and white highlight keep their colors. Button 2 reloads the exported palette, returning the same tile to blue and cyan. [Go pickup demo source](../../romkit/examples/gopickup/main.go)

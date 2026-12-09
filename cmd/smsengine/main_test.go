@@ -23,7 +23,7 @@ func TestRunPlayDispatch(t *testing.T) {
 		message string
 	}{
 		{name: "help", args: []string{"--help"}, message: usage},
-		{name: "play help", args: []string{"play", "-h"}, message: usage},
+		{name: "play help", args: []string{"play", "-h"}, message: "Usage: smsengine play <rom-file>"},
 		{name: "no arguments", code: 2, message: usage},
 		{name: "unknown command", args: []string{"open", rom}, code: 2, message: usage},
 		{name: "missing ROM", args: []string{"play", rom + ".missing"}, code: 1, message: "read ROM"},

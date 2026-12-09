@@ -2,13 +2,13 @@
 
 ## Make and use a PSG sound effect
 
-1. From the repository root, copy the [pickup chime project](../../romkit/examples/psg/pickup-chime.json) and open it in `smssound`. The editor needs desktop graphics and a configured audio output. Enable the commented setting if the editor hits the documented Wayland startup crash. [Linux runtime guidance](../user-manual.md#linux-runtime-guidance)
+1. From the repository root, copy the [pickup chime project](../../romkit/examples/psg/pickup-chime.json) and open it in `smsengine sound`. The editor needs desktop graphics and a configured audio output. Enable the commented setting if the editor hits the documented Wayland startup crash. [Linux runtime guidance](../user-manual.md#linux-runtime-guidance)
 
    ```sh
    mkdir -p romkit/build
    cp -i romkit/examples/psg/pickup-chime.json romkit/build/pickup-chime.json
    # export EGL_PLATFORM=x11
-   go run ./cmd/smssound -project romkit/build/pickup-chime.json
+   ./scripts/go-desktop run ./cmd/smsengine sound -project romkit/build/pickup-chime.json
    ```
 
 ## Try a pickup chime
@@ -37,8 +37,8 @@
    demo=$(mktemp -d romkit/build/psg-demo.XXXXXX)
    cp romkit/examples/psg/main.go romkit/examples/psg/project.json "$demo/"
    cp "$effect" "$demo/effect.psg"
-   go run ./cmd/smsbuild -o "$demo/effect.sms" "$demo/project.json"
-   go run ./cmd/mastersystem "$demo/effect.sms"
+   ./scripts/go-desktop run ./cmd/smsengine build -o "$demo/effect.sms" "$demo/project.json"
+   ./scripts/go-desktop run ./cmd/smsengine play "$demo/effect.sms"
    ```
 
 6. Keep the emulator focused. The screen stays black while the chime plays once and then goes silent. Restart the emulator to hear it again.

@@ -1,6 +1,6 @@
 # Use the SMS Tile Editor
 
-Use `smstile` to edit Mode 4 tile projects and export graphics for a ROM. Launch it from the repository root with the desktop prerequisites installed. [Prerequisites](../user-manual.md#prerequisites) · [Tiles, palettes, and video memory](../concepts/16-tiles-palettes-and-the-smstile-editor.md)
+Use `smsengine tiles` to edit Mode 4 tile projects and export graphics for a ROM. Launch it from the repository root with the desktop prerequisites installed. [Prerequisites](../user-manual.md#prerequisites) · [Tiles, palettes, and video memory](../concepts/16-tiles-palettes-and-the-smstile-editor.md)
 
 ## Work with a tile project
 
@@ -10,7 +10,7 @@ Start with a local copy of the gem project. Run these commands from the reposito
 mkdir -p romkit/build
 cp -i romkit/examples/mode4/pickup-gem.json romkit/build/tile-study.json
 # export EGL_PLATFORM=x11
-go run ./cmd/smstile -project romkit/build/tile-study.json
+./scripts/go-desktop run ./cmd/smsengine tiles -project romkit/build/tile-study.json
 ```
 
 ![SMS Tile Editor with the pickup gem displayed in the editing grid, single-tile preview, tiled preview, and palette](../images/pickup-smstile.png)

@@ -66,41 +66,67 @@ type editor struct {
 
 // Run opens a sound project and starts the Ebitengine editor.
 func Run(projectPath, exportDir, batchDir, libraryDir string) error {
+	view, err := Open(projectPath, exportDir, batchDir, libraryDir)
+	if err != nil {
+		return err
+	}
+	defer view.StopPreview()
+	ebiten.SetWindowSize(width, height)
+	ebiten.SetWindowTitle("SMS Sound Editor")
+	ebiten.SetWindowClosingHandled(true)
+	return ebiten.RunGame(windowGame{view})
+}
+
+// View is a sound editor that can use a host application's Ebitengine loop.
+type View struct{ *editor }
+
+// Open loads a sound editor view without opening a window or audio device.
+func Open(projectPath, exportDir, batchDir, libraryDir string) (*View, error) {
 	project, err := sound.LoadLibrary(projectPath)
 	if errors.Is(err, os.ErrNotExist) {
 		project = sound.NewLibrary()
 	} else if err != nil {
-		return fmt.Errorf("open sound project: %w", err)
+		return nil, fmt.Errorf("open sound project: %w", err)
 	}
 	if exportDir == "" {
 		exportDir = filepath.Dir(projectPath)
 	}
 	face, err := text.NewGoTextFaceSource(bytes.NewReader(goregular.TTF))
 	if err != nil {
-		return err
+		return nil, err
 	}
-	editor := &editor{project: project, projectPath: projectPath, exportDir: exportDir, library: assetlibrary.Library{Dir: libraryDir}, batchDir: batchDir, face: face}
-	defer editor.stop()
-	ebiten.SetWindowSize(width, height)
-	ebiten.SetWindowTitle("SMS Sound Editor")
-	ebiten.SetWindowClosingHandled(true)
-	return ebiten.RunGame(editor)
+	return &View{&editor{project: project, projectPath: projectPath, exportDir: exportDir, library: assetlibrary.Library{Dir: libraryDir}, batchDir: batchDir, face: face}}, nil
+}
+
+type windowGame struct{ *View }
+
+func (game windowGame) Update() error {
+	if ebiten.IsWindowBeingClosed() {
+		if game.RequestClose() {
+			return ebiten.Termination
+		}
+		return nil
+	}
+	return game.View.Update()
 }
 
 func (e *editor) Layout(_, _ int) (int, int) { return width, height }
 
-func (e *editor) Update() error {
-	if ebiten.IsWindowBeingClosed() {
-		if !e.commitEdits() {
-			return nil
-		}
-		if !e.dirty || e.confirmClose {
-			return ebiten.Termination
-		}
-		e.confirmClose = true
-		e.report("Unsaved changes. Save, or close again to discard.", false)
-		return nil
+// RequestClose commits pending text edits and asks for confirmation if the
+// project has unsaved changes.
+func (e *editor) RequestClose() bool {
+	if !e.commitEdits() {
+		return false
 	}
+	if !e.dirty || e.confirmClose {
+		return true
+	}
+	e.confirmClose = true
+	e.report("Unsaved changes. Save, or close again to discard.", false)
+	return false
+}
+
+func (e *editor) Update() error {
 	if e.player != nil && !e.player.IsPlaying() {
 		e.stop()
 		e.report("Preview finished", false)
@@ -337,7 +363,15 @@ func (e *editor) preview(effect sound.Effect) {
 		return
 	}
 	if e.audio == nil {
-		e.audio = audio.NewContext(sound.SampleRate)
+		context := audio.CurrentContext()
+		if context == nil {
+			context = audio.NewContext(sound.SampleRate)
+		}
+		if context.SampleRate() != sound.SampleRate {
+			e.report(fmt.Sprintf("Preview failed: audio sample rate %d Hz, want %d Hz", context.SampleRate(), sound.SampleRate), true)
+			return
+		}
+		e.audio = context
 	}
 	player, err := e.audio.NewPlayer(src)
 	if err != nil {
@@ -347,6 +381,14 @@ func (e *editor) preview(effect sound.Effect) {
 	e.player = player
 	e.player.Play()
 	e.report("Playing preview", false)
+}
+
+// StopPreview closes the editor's player while keeping its audio context.
+func (e *editor) StopPreview() {
+	if e.player != nil {
+		e.stop()
+		e.report("Preview stopped", false)
+	}
 }
 
 func (e *editor) stop() {

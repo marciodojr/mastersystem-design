@@ -28,7 +28,7 @@ func TestExampleAssetDeclarationsAreCurrent(t *testing.T) {
 				t.Fatal(err)
 			}
 			if !bytes.Equal(generated, checkedIn) {
-				t.Fatal("regenerate manifest_assets.go with smsbuild -asset-declarations")
+				t.Fatal("regenerate manifest_assets.go with smsengine asset-declarations")
 			}
 		})
 	}

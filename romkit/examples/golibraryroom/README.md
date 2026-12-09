@@ -5,14 +5,14 @@ Collect the cyan gem, avoid the red floor spikes, defeat the red boss from an ad
 1. From the repository root, build the project.
 
    ```sh
-   go run ./cmd/smsbuild -o romkit/build/m29/library-room.sms romkit/examples/golibraryroom/project.json
+   ./scripts/go-desktop run ./cmd/smsengine build -o romkit/build/m29/library-room.sms romkit/examples/golibraryroom/project.json
    ```
 
 2. Run the result. Enable the commented setting if the emulator hits the documented Wayland startup crash. [Linux runtime guidance](../../../docs/user-manual.md#linux-runtime-guidance)
 
    ```sh
    # export EGL_PLATFORM=x11
-   go run ./cmd/mastersystem romkit/build/m29/library-room.sms
+   ./scripts/go-desktop run ./cmd/smsengine play romkit/build/m29/library-room.sms
    ```
 
 3. Move right to collect the gem, approach the boss and attack, then enter the green exit. The room plays its completion cue and then goes silent.
@@ -27,7 +27,7 @@ The sample uses one PSG stream at a time. Cues interrupt music, use the tone and
 
 ## Check fresh desktop exports
 
-Open `room-tiles.json` in `smstile` and `room-audio.json` in `smssound`. Use **Export** and **Export all PSG**. Pass absolute snapshot paths to the integration test. It checks that the exports reproduce the bundled build and then drives the room in the emulator.
+Open `room-tiles.json` in `smsengine tiles` and `room-audio.json` in `smsengine sound`. Use **Export** and **Export all PSG**. Pass absolute snapshot paths to the integration test. It checks that the exports reproduce the bundled build and then drives the room in the emulator.
 
 ```sh
 go test -count=1 -v ./internal/romkit/rombuild -run '^TestLibraryRoomROM$' -args \

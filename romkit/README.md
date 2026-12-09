@@ -4,20 +4,35 @@ Build original Sega Master System cartridges from Go source. The kit targets a f
 
 ## Install the kit commands
 
-The examples run tools with `go run`. To install the commands from this checkout, run:
+The examples run `smsengine` through the checkout build script. To install both commands from this checkout, run the following with the desktop build prerequisites and GNU `patch` installed.
 
 ```sh
-go install ./cmd/smsbuild ./cmd/smstile ./cmd/smssound ./cmd/mastersystem
+./scripts/go-desktop install ./cmd/smsengine ./cmd/mastersystem
 ```
 
 Go installs the executables in `GOBIN` or in the `bin` directory under `go env GOPATH` when `GOBIN` is unset. Add the installation directory to `PATH` to invoke the commands by name. [Desktop prerequisites](../docs/user-manual.md#prerequisites)
+
+### Migrate authoring commands
+
+Run these subcommands with the installed engine. To run them from the checkout, use `./scripts/go-desktop run ./cmd/smsengine` in place of `smsengine`.
+
+| Previous command | Engine command |
+|---|---|
+| `smsbuild -o game.sms project.json` | `smsengine build -o game.sms project.json` |
+| `smsbuild -asset-declarations project.json` | `smsengine asset-declarations project.json` |
+| `smstile` | `smsengine tiles` |
+| `smssound` | `smsengine sound` |
+| `smsasset -theme grass -seed 42` | `smsengine assets generate -theme grass -seed 42` |
+| `smsasset -install-library asset-library` | `smsengine assets install-library asset-library` |
+
+Keep using the existing project manifests, editable asset files, and editor options.
 
 ## Build the first Go ROM
 
 The [screen-fill sample](examples/gofill/project.json) calls `sms.FillScreen` to produce a solid green screen. The [Go ROM contract](../docs/rom-development/20-go-rom-contract.md) documents the source subset, hardware target, and asset support.
 
 ```sh
-go run ./cmd/smsbuild -o romkit/build/gofill.sms romkit/examples/gofill/project.json
+./scripts/go-desktop run ./cmd/smsengine build -o romkit/build/gofill.sms romkit/examples/gofill/project.json
 go test -count=1 -v ./internal/romkit/rombuild -run '^TestGoFillROM$'
 ```
 
@@ -30,17 +45,17 @@ For the next example, [build a Go ROM with tile and sound exports](../docs/guide
 The starter includes a red and green tile and palette. Build it and verify the cartridge layout and completed frame with the headless test.
 
 ```sh
-go run ./cmd/smsbuild -o romkit/build/mode4.sms romkit/examples/mode4/project.json
+./scripts/go-desktop run ./cmd/smsengine build -o romkit/build/mode4.sms romkit/examples/mode4/project.json
 go test -count=1 -v ./internal/romkit/rombuild -run '^TestMode4Starter$'
 ```
 
 To see the pattern in a window, use the emulator with its [desktop prerequisites](../docs/contributor-setup.md):
 
 ```sh
-go run ./cmd/mastersystem romkit/build/mode4.sms
+./scripts/go-desktop run ./cmd/smsengine play romkit/build/mode4.sms
 ```
 
-The kit build and headless check require no desktop. `romkit/build/` is ignored by Git. Keep all generated ROM images untracked, including those written to another directory with `-o`.
+On Linux, the checkout-built engine can build a ROM without a running display. The headless Go checks use the ROM builder directly. `romkit/build/` is ignored by Git. Keep all generated ROM images untracked, including those written to another directory with `-o`.
 
 ## Create a project
 
@@ -54,29 +69,29 @@ The builder fills unused bytes with `$FF` and writes the export SMS header and c
 
 Create a version 2 manifest and port your program to Go. Replace the C and assembly entries in `sources` with Go files and implement your entry point as `func main()`. Keep the tile, palette, and PSG export files and their manifest records. Replace references to C asset arrays with the corresponding manifest names in Go. Use the [SMS API](sms/sms.go) for video, controller input, VBlank, and PSG playback.
 
-The older C and assembly samples remain available at the [v1.2.0 tag](https://github.com/marciodojr/mastersystem-design/tree/v1.2.0/romkit). The current `smsbuild` accepts version 2 manifests.
+The older C and assembly samples remain available at the [v1.2.0 tag](https://github.com/marciodojr/mastersystem-design/tree/v1.2.0/romkit). The current `smsengine build` accepts version 2 manifests.
 
 ## Draw and use Mode 4 tiles
 
-Open `smstile` to paint tiles, edit their shared palette, and export `tiles.bin` and `palette.bin`. The tile guide covers the controls and export order. The pickup gem walkthrough builds a ROM that repeats your first exported pattern. [Tile editor guide](../docs/guides/smstile.md) · [Draw and build the pickup gem](../docs/guides/pickup-gem.md)
+Open `smsengine tiles` to paint tiles, edit their shared palette, and export `tiles.bin` and `palette.bin`. The tile guide covers the controls and export order. The pickup gem walkthrough builds a ROM that repeats your first exported pattern. [Tile editor guide](../docs/guides/smstile.md) · [Draw and build the pickup gem](../docs/guides/pickup-gem.md)
 
 ## Author PSG sound effects
 
-Open `smssound` to create named effects, preview them, and export a PSG stream per effect. The sound guide covers step and channel controls. The pickup chime walkthrough builds a one-shot sound ROM. [Sound editor guide](../docs/guides/smssound.md) · [Edit and build the pickup chime](../docs/guides/pickup-chime.md)
+Open `smsengine sound` to create named effects, preview them, and export a PSG stream per effect. The sound guide covers step and channel controls. The pickup chime walkthrough builds a one-shot sound ROM. [Sound editor guide](../docs/guides/smssound.md) · [Edit and build the pickup chime](../docs/guides/pickup-chime.md)
 
 ## Generate pilot asset batches
 
-In `smstile`, choose **Generate**, then select a **Tile role**. For Terrain, pick a **Terrain material** from Grass, Soil, Concrete, Brick, or Stone. For Prop, Pickup, or Hazard, pick an **Asset type** and a **Room material**. Compare the eight candidates in the room preview. An object project opens with its object tile selected. Its first five tile slots contain the contextual room tiles and slot six contains the object painted against the floor. **New batch** generates new terrain for Terrain, or new variations of the selected Prop, Pickup, or Hazard while keeping the same room. **Use in new project** saves the chosen project under `terrain/` beside the editor's launch project and opens it in **Room** view. Save any current edits before switching. To reopen the generated project later, pass its JSON path to `-project`. Keep its adjacent `.layout.json` file so the room opens with it. [Tile roles and examples](../docs/concepts/19-the-asset-library.md#visual-asset-terms)
+In `smsengine tiles`, choose **Generate**, then select a **Tile role**. For Terrain, pick a **Terrain material** from Grass, Soil, Concrete, Brick, or Stone. For Prop, Pickup, or Hazard, pick an **Asset type** and a **Room material**. Compare the eight candidates in the room preview. An object project opens with its object tile selected. Its first five tile slots contain the contextual room tiles and slot six contains the object painted against the floor. **New batch** generates new terrain for Terrain, or new variations of the selected Prop, Pickup, or Hazard while keeping the same room. **Use in new project** saves the chosen project under `terrain/` beside the editor's launch project and opens it in **Room** view. Save any current edits before switching. To reopen the generated project later, pass its JSON path to `-project`. Keep its adjacent `.layout.json` file so the room opens with it. [Tile roles and examples](../docs/concepts/19-the-asset-library.md#visual-asset-terms)
 
-In `smssound`, choose **Generate** and choose a **Group**, then select an **Audio role** and **Style**. Select a cue and use **Preview** to audition it. **New batch** advances the seed. Use **Save batch** to keep all eight candidates and click a batch in **Saved batches** to audition it later. The default folder is `romkit/build/sound-batches`. To share a different batch folder across projects, launch each editor with the same `-batch-dir`. **Add to project** inserts an editable copy of the current cue. Use **Save** in the editor to keep the edited project. [Audio roles and style reference](../docs/concepts/19-the-asset-library.md#audio-role-and-style-reference)
+In `smsengine sound`, choose **Generate** and choose a **Group**, then select an **Audio role** and **Style**. Select a cue and use **Preview** to audition it. **New batch** advances the seed. Use **Save batch** to keep all eight candidates and click a batch in **Saved batches** to audition it later. The default folder is `romkit/build/sound-batches`. To share a different batch folder across projects, launch each editor with the same `-batch-dir`. **Add to project** inserts an editable copy of the current cue. Use **Save** in the editor to keep the edited project. [Audio roles and style reference](../docs/concepts/19-the-asset-library.md#audio-role-and-style-reference)
 
 Under **Music & Events**, **Ambience** and **Boss Battle** repeat in preview. **Boss Victory**, **Player Death**, **Map Complete**, and **Power-up** play once. Use **Style** to select the musical structure before generating variations. After adding a piece to the project, **Loop preview** controls whether it repeats in the editor and is saved with the project. Each PSG export contains one pass of the piece. The ROM controls when music repeats and how it shares channels with gameplay cues.
 
 From the repository root, generate one batch of Grass terrain and one of Error sound cues.
 
 ```sh
-grass=$(go run ./cmd/smsasset -theme grass -seed 42 -count 8)
-errors=$(go run ./cmd/smsasset -theme error -seed 42 -count 8)
+grass=$(./scripts/go-desktop run ./cmd/smsengine assets generate -theme grass -seed 42 -count 8)
+errors=$(./scripts/go-desktop run ./cmd/smsengine assets generate -theme error -seed 42 -count 8)
 ```
 
 Each command prints a fresh directory under `romkit/build/assets`. Use `-out` to change the parent directory. The batch manifest records the recipe version, seed, candidate count, and project references. The same inputs reproduce the candidate files in a new directory.
@@ -87,8 +102,8 @@ Open the Grass PNG previews to compare floor repeats and wall caps in an assembl
 mkdir -p romkit/build/asset-review
 cp -n "$grass/grass-01.json" romkit/build/asset-review/grass-01.json
 cp -n "$errors/error-effects.json" romkit/build/asset-review/error-effects.json
-go run ./cmd/smstile -project romkit/build/asset-review/grass-01.json -preview-layout "$grass/batch.json"
-go run ./cmd/smssound -project romkit/build/asset-review/error-effects.json
+./scripts/go-desktop run ./cmd/smsengine tiles -project romkit/build/asset-review/grass-01.json -preview-layout "$grass/batch.json"
+./scripts/go-desktop run ./cmd/smsengine sound -project romkit/build/asset-review/error-effects.json
 ```
 
 With `-preview-layout`, the tile editor starts in **Room** view and updates the assembly as you edit tiles or change the palette. Click a tile in the room to select it, or choose **Tile** to return to the isolated and repeated previews. The layout uses the exported tile order.
@@ -101,7 +116,7 @@ In either editor, choose **Generate**, select a candidate, and click **Approve**
 
 Both editors use the tracked [curated library](library/README.md) under `romkit/library` when launched from the repository root. Tile projects are stored under `tiles/`, and effects and music are stored under `sound/`. Approvals in this library are repository changes. Use the same `-library-dir` in both editors for a separate catalog, such as `romkit/build/asset-library` for local work. Each entry has a stable ID, a normal editable project, and metadata for its role, recipe version, seed, and license. Re-approving the same content does not increase the count. For an object tile, changing the backdrop also leaves the count unchanged. Saved sound batches are available separately for audition and selection.
 
-Use `go run ./cmd/smsasset -install-library /path/to/project/asset-library` to install an editable copy from this checkout. The versioned Go command works from the destination project. [External project install guide](../docs/guides/developing-roms-in-your-own-project.md#install-the-editors-and-copy-the-asset-library)
+Use `./scripts/go-desktop run ./cmd/smsengine assets install-library /path/to/project/asset-library` to install an editable copy from this checkout. An installed `smsengine` can run the same subcommand from the destination project. [External project install guide](../docs/guides/developing-roms-in-your-own-project.md#install-the-editors-and-copy-the-asset-library)
 
 ### Use approved assets in a ROM project
 
@@ -146,7 +161,7 @@ The Go examples with assets include `manifest_assets.go`. It declares the names 
 For a new version 2 project, or when changing asset names, types, or order, regenerate the file beside your Go source. For example, from the repository root, run:
 
 ```sh
-go run ./cmd/smsbuild -asset-declarations romkit/examples/gopickup/project.json > romkit/examples/gopickup/manifest_assets.go
+./scripts/go-desktop run ./cmd/smsengine asset-declarations romkit/examples/gopickup/project.json > romkit/examples/gopickup/manifest_assets.go
 ```
 
 Keep the generated file out of the manifest's `sources` list. The ROM compiler already declares the asset names internally and binds them to the ROM data. The declaration command reads only the manifest, so it works before you export the assets.

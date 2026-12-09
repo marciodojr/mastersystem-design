@@ -3,14 +3,14 @@
 1. From the repository root, build the [starter project](../../romkit/examples/mode4/project.json). It includes the tile and palette exports.
 
    ```sh
-   go run ./cmd/smsbuild -o romkit/build/mode4.sms romkit/examples/mode4/project.json
+   ./scripts/go-desktop run ./cmd/smsengine build -o romkit/build/mode4.sms romkit/examples/mode4/project.json
    ```
 
 2. Run the ROM. If it hits the documented Wayland startup crash, enable the commented setting and rerun the launch. [Linux runtime guidance](../user-manual.md#linux-runtime-guidance)
 
    ```sh
    # export EGL_PLATFORM=x11
-   go run ./cmd/mastersystem romkit/build/mode4.sms
+   ./scripts/go-desktop run ./cmd/smsengine play romkit/build/mode4.sms
    ```
 
 3. Look for the repeating red and green pattern. Mode 4 repeats the same tile across the name table. [Master System video modes](../concepts/18-master-system-video-modes.md)

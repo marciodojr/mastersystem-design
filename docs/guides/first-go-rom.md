@@ -4,14 +4,14 @@
 
    ```sh
    manifest=romkit/examples/gofill/project.json
-   go run ./cmd/smsbuild -o romkit/build/gofill.sms "$manifest"
+   ./scripts/go-desktop run ./cmd/smsengine build -o romkit/build/gofill.sms "$manifest"
    ```
 
 2. Launch the emulator. If it hits the documented Wayland startup crash, uncomment the `export` line and rerun the launch in the same terminal. [Linux runtime guidance](../user-manual.md#linux-runtime-guidance)
 
    ```sh
    # export EGL_PLATFORM=x11
-   go run ./cmd/mastersystem romkit/build/gofill.sms
+   ./scripts/go-desktop run ./cmd/smsengine play romkit/build/gofill.sms
    ```
 
 3. Look for a solid green screen. The [Go program](../../romkit/examples/gofill/main.go) calls `sms.FillScreen(0x0c)`.

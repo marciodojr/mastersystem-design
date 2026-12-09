@@ -8,11 +8,11 @@ This guide helps you prepare a development environment for the [contribution wor
 
 Open a terminal. Install [Go 1.24 or newer](https://go.dev/doc/install) and Git. Go's installer documents how to add Go to `PATH`; open a new terminal afterward if necessary. The project pins Ebitengine v2.9.8, whose [2.9 release notes](https://ebitengine.org/en/documents/2.9.html) require Go 1.24 or newer.
 
-Linux builds of this project require Cgo, a C compiler, `pkg-config`, and X11/GLX and ALSA development headers. On Ubuntu, if these packages are missing, install them with administrator approval:
+Linux builds of this project require Cgo, a C compiler, GNU `patch`, `pkg-config`, and X11/GLX and ALSA development headers. On Ubuntu, if these packages are missing, install them with administrator approval:
 
 ```sh
 sudo apt update
-sudo apt install git build-essential pkg-config libx11-dev libxcursor-dev \
+sudo apt install git patch build-essential pkg-config libx11-dev libxcursor-dev \
   libxrandr-dev libxinerama-dev libxi-dev libxrender-dev libxext-dev \
   libxxf86vm-dev libgl-dev libasound2-dev
 ```
@@ -25,6 +25,7 @@ go version
 go env CGO_ENABLED
 cc --version
 pkg-config --version
+patch --version
 ```
 
 Clone your fork and enter the repository (replace `YOUR-USERNAME`), or use the upstream URL if you have direct write access:
@@ -38,14 +39,15 @@ From that directory, run the focused example and full checks:
 
 ```sh
 go test -count=1 ./internal/cartridge -run '^TestLoadAcceptsSupportedSizesAndDoesNotRequireHeader$' -v
-go test -count=1 ./...
-go vet ./...
-go build ./cmd/mastersystem
+./scripts/go-desktop test -count=1 ./...
+./scripts/go-desktop vet ./...
+mkdir -p romkit/build/bin
+./scripts/go-desktop build -o romkit/build/bin/ ./cmd/mastersystem ./cmd/smsengine
 ```
 
-The focused test should print `PASS`. The build writes a `mastersystem` executable in the current directory; do not commit it. The M11 verification used an explicit temporary output path instead, as recorded in the [M11 process record](process/milestones/11-ubuntu-and-windows-contributor-setup.md).
+The focused test should print `PASS`. The build writes `mastersystem` and `smsengine` under the ignored `romkit/build/bin/` directory. The M11 verification used an explicit temporary output path instead, as recorded in the [M11 process record](process/milestones/11-ubuntu-and-windows-contributor-setup.md).
 
-If `go` or `git` is not found, check installation and `PATH` in the current terminal. If a build reports missing headers or `pkg-config` packages, check the package list above and `go env CGO_ENABLED`; changing `CGO_ENABLED` for one command can be done with `CGO_ENABLED=1 go test -count=1 ./...`. Package installation may require administrator approval.
+If `go` or `git` is not found, check installation and `PATH` in the current terminal. If a build reports missing headers or `pkg-config` packages, check the package list above and `go env CGO_ENABLED`; changing `CGO_ENABLED` for one command can be done with `CGO_ENABLED=1 ./scripts/go-desktop test -count=1 ./...`. Package installation may require administrator approval.
 
 For interactive use, Linux also needs a working desktop graphics session and configured audio output. On the inspected Ubuntu 26.04.1 hybrid Intel/NVIDIA host only, an inherited `EGL_PLATFORM=wayland` crashed during window creation; `EGL_PLATFORM=x11` was the documented workaround. Do not apply it as a universal Ubuntu setting. See the [Ubuntu platform decision](platform-decisions/ubuntu-desktop.md) and [user manual](user-manual.md#linux-runtime-guidance) for its exact scope.
 
@@ -76,7 +78,8 @@ From the repository directory, try the same ROM-free checks. Single quotes keep 
 go test -count=1 ./internal/cartridge -run '^TestLoadAcceptsSupportedSizesAndDoesNotRequireHeader$' -v
 go test -count=1 ./...
 go vet ./...
-go build ./cmd/mastersystem
+New-Item -ItemType Directory -Force romkit/build/bin
+go build -o romkit/build/bin/ ./cmd/mastersystem ./cmd/smsengine
 ```
 
 If successful, the focused test should print `PASS` and the build should write `mastersystem.exe` in the current directory; do not commit that file. These expected outcomes are unverified on Windows. If commands are not found, reopen PowerShell and check `PATH`; if a build reports a C compiler or Cgo error, inspect `go env CGO_ENABLED` and the error before changing your toolchain. Do not apply the Ubuntu-specific EGL workaround on Windows.

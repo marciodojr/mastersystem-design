@@ -1,6 +1,6 @@
 # Build a Go ROM with a tile and a sound effect
 
-1. Export the [pickup gem](pickup-gem.md#try-a-pickup-gem) from `smstile` and the [pickup chime](pickup-chime.md#try-a-pickup-chime) from `smssound`. Keep the tile snapshot path and the path to the selected `.psg` file.
+1. Export the [pickup gem](pickup-gem.md#try-a-pickup-gem) from `smsengine tiles` and the [pickup chime](pickup-chime.md#try-a-pickup-chime) from `smsengine sound`. Keep the tile snapshot path and the path to the selected `.psg` file.
 2. Replace the two paths below with your exports. From the repository root, stage the Go source, manifest, and exports together.
 
    ```sh
@@ -16,8 +16,8 @@
 3. Build and launch the staged ROM. Use the documented workaround if the launch hits the Wayland startup crash. [Linux runtime guidance](../user-manual.md#linux-runtime-guidance)
 
    ```sh
-   go run ./cmd/smsbuild -o "$demo/goassets.sms" "$demo/project.json"
-   go run ./cmd/mastersystem "$demo/goassets.sms"
+   ./scripts/go-desktop run ./cmd/smsengine build -o "$demo/goassets.sms" "$demo/project.json"
+   ./scripts/go-desktop run ./cmd/smsengine play "$demo/goassets.sms"
    ```
 
 4. Focus the emulator and press **Z** or Player 1 **Button 1**. The gem appears and the chime plays once.

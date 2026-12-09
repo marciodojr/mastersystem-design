@@ -28,7 +28,7 @@ Changing a swatch changes every pixel that uses that index in the shared palette
 
 ![Three pixel-art examples showing the blue-and-cyan gem, the same gem in green, and the red-and-green Mode 4 starter pattern repeated in a grid](../images/sms-tile-examples.png)
 
-The gem and starter pattern above are original, editable examples covered by the repository's MIT license. You can open either project in `smstile`. The green example uses the gem's existing indices with the demo's replacement colors. [Gem project](../../romkit/examples/mode4/pickup-gem.json) · [Starter pattern project](../../romkit/examples/mode4/starter-pattern.json) · [Image credits and license](../images/README.md#sms-tile-examples)
+The gem and starter pattern above are original, editable examples covered by the repository's MIT license. You can open either project in `smsengine tiles`. The green example uses the gem's existing indices with the demo's replacement colors. [Gem project](../../romkit/examples/mode4/pickup-gem.json) · [Starter pattern project](../../romkit/examples/mode4/starter-pattern.json) · [Image credits and license](../images/README.md#sms-tile-examples)
 
 For a larger open-art example, Kenney's *Tiny Dungeon* includes a CC0 tileset with 16×16 art. To adapt a tile for the Master System, you can use four 8×8 patterns arranged in a 2×2 block. Redraw each quadrant into a shared 16-entry palette using SMS colors. The example also illustrates why a tile from a downloadable art pack can have different dimensions and colors from a hardware pattern. [Kenney’s Tiny Dungeon tileset and CC0 license](https://kenney.nl/assets/tiny-dungeon)
 
@@ -43,7 +43,7 @@ The answer depends on whether you mean **screen cells**, **patterns in video RAM
 | Where | Limit or budget | What counts |
 |---|---:|---|
 | Visible background in this kit | 768 cells | A cell is a reference to a pattern. Repeating one tile across the screen still uses one pattern. |
-| One `smstile` project | 512 patterns | Up to 16 KiB of pattern data, plus its 16-byte shared palette. |
+| One `smsengine tiles` project | 512 patterns | Up to 16 KiB of pattern data, plus its 16-byte shared palette. |
 | Pattern slots in the kit's video memory layout | 448 patterns | The Go API can upload to slots 0–447. VRAM below `$3800` holds patterns, and the name and sprite tables are above that boundary. |
 | Current fixed cartridge | 32 KiB total | Program code, startup, asset data, and the Sega header all share this space. |
 

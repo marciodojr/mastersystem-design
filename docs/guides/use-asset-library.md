@@ -2,14 +2,14 @@
 
 From the repository root, both editors open the bundled `romkit/library` by default. Use the same `-library-dir` in both editors to work with a separate catalog. [Catalog contents](../../romkit/library/README.md) · [Asset library concepts](../concepts/19-the-asset-library.md)
 
-To install an editable copy in another project, run `go run github.com/marciodojr/mastersystem-design/cmd/smsasset@v1.4.0 -install-library ./asset-library`. From a kit checkout, run `go run ./cmd/smsasset -install-library /path/to/project/asset-library`. Choose a new destination so approvals in an existing catalog are preserved.
+To install an editable copy in another project with the engine on your `PATH`, run `smsengine assets install-library ./asset-library`. From a kit checkout, run `./scripts/go-desktop run ./cmd/smsengine assets install-library /path/to/project/asset-library`. Choose a new destination so approvals in an existing catalog are preserved.
 
 ## Reuse a tile
 
-1. Open `smstile` with a working project.
+1. Open `smsengine tiles` with a working project.
 
    ```sh
-   go run ./cmd/smstile -project romkit/build/library-tiles.json
+   ./scripts/go-desktop run ./cmd/smsengine tiles -project romkit/build/library-tiles.json
    ```
 
 2. Click **Generate → Library**. Choose **Hazard → Deep Water** and select an approved entry to see its saved backdrop.
@@ -20,10 +20,10 @@ To install an editable copy in another project, run `go run github.com/marciodoj
 
 ## Reuse a sound
 
-1. Open `smssound` with a working project.
+1. Open `smsengine sound` with a working project.
 
    ```sh
-   go run ./cmd/smssound -project romkit/build/library-sound.json
+   ./scripts/go-desktop run ./cmd/smsengine sound -project romkit/build/library-sound.json
    ```
 
 2. Click **Generate → Library**. Choose **Gameplay → Error → Falling Beep**. Select an approved cue in the right panel and click **Preview**.

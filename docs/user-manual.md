@@ -1,6 +1,6 @@
 # Master System Emulator User Manual
 
-**Version:** v1.4.0
+**Latest published version:** v1.4.0. This manual documents the development checkout.
 
 This guide covers building and running the emulator with a ROM file you are permitted to use. ROM images are supplied by the user; none are included with the project.
 
@@ -10,10 +10,10 @@ For the kit tools and examples, see [Build your own SMS ROM](#build-your-own-sms
 
 - Go 1.24 or newer.
 - A desktop session with working graphics and audio services for interactive use.
-- On Linux, CGO enabled, a C compiler such as GCC or Clang, `pkg-config`, and X11/GLX and ALSA development headers. On Debian-like systems, the required development packages are:
+- On Linux, CGO enabled, a C compiler such as GCC or Clang, GNU `patch`, `pkg-config`, and X11/GLX and ALSA development headers. On Debian-like systems, the required development packages are:
 
   ```sh
-  sudo apt install build-essential pkg-config libx11-dev libxcursor-dev libxrandr-dev libxinerama-dev libxi-dev libxrender-dev libxext-dev libxxf86vm-dev libgl-dev libasound2-dev
+  sudo apt install patch build-essential pkg-config libx11-dev libxcursor-dev libxrandr-dev libxinerama-dev libxi-dev libxrender-dev libxext-dev libxxf86vm-dev libgl-dev libasound2-dev
   ```
 
 - On Linux at runtime, a configured PulseAudio-compatible server such as PulseAudio or PipeWire's `pipewire-pulse` is preferred. A configured ALSA device is the fallback.
@@ -25,9 +25,10 @@ The Linux package command above is for Debian-like systems; other distributions 
 Run these commands from the repository root:
 
 ```sh
-go test -count=1 ./...
-go vet ./...
-go build ./cmd/mastersystem
+./scripts/go-desktop test -count=1 ./...
+./scripts/go-desktop vet ./...
+mkdir -p romkit/build/bin
+./scripts/go-desktop build -o romkit/build/bin/ ./cmd/mastersystem ./cmd/smsengine
 ```
 
 These commands test and build the Go project. Passing them does not establish that a particular ROM works, that a desktop window opens, or that audio is audible.
@@ -58,10 +59,10 @@ These terms support personal, noncommercial use; they do not make the games publ
 From the repository root, provide exactly one ROM path:
 
 ```sh
-go run ./cmd/mastersystem /path/to/your-game.sms
+romkit/build/bin/mastersystem /path/to/your-game.sms
 ```
 
-Relative paths are also accepted, for example `go run ./cmd/mastersystem ./games/your-game.sms`. The command does not provide a ROM picker or accept additional options. Close the emulator using your desktop window's close control.
+Relative paths are also accepted, for example `romkit/build/bin/mastersystem ./games/your-game.sms`. The command does not provide a ROM picker or accept additional options. Close the emulator using your desktop window's close control.
 
 ### Play a ROM in smsengine
 
@@ -113,7 +114,7 @@ The CPU is instruction-stepped, not bus-cycle accurate. Support for PAL, other V
 Diagnostics are off by default. To enable them for one launch, set `MASTERSYSTEM_DIAGNOSTICS=1`:
 
 ```sh
-MASTERSYSTEM_DIAGNOSTICS=1 go run ./cmd/mastersystem /path/to/your-game.sms
+MASTERSYSTEM_DIAGNOSTICS=1 romkit/build/bin/mastersystem /path/to/your-game.sms
 ```
 
 The program writes one startup event and then bounded frontend/machine snapshots about once per second to standard error. Snapshots include focus and frame state, CPU/VDP values, input changes, and audio sample/queue counters. Set the variable to `0` or unset it to disable diagnostics.
@@ -127,23 +128,24 @@ Use the ordinary launch command first and leave graphics environment variables u
 **One-host workaround only:** On the inspected Ubuntu 26.04.1 GNOME Wayland/XWayland host with Intel HD Graphics 620 and NVIDIA GeForce 940MX (driver 580.196.07), the shell's inherited `EGL_PLATFORM=wayland` reproducibly crashes during window creation. On that exact host, `EGL_PLATFORM=x11` allowed the window to start through XWayland:
 
 ```sh
-EGL_PLATFORM=x11 go run ./cmd/mastersystem /path/to/your-game.sms
+EGL_PLATFORM=x11 romkit/build/bin/mastersystem /path/to/your-game.sms
 ```
 
 This is not a general Ubuntu or Linux fix. Do not copy the override to another machine unless that system has independently reproduced the same startup failure. The detailed [Ubuntu desktop decision](platform-decisions/ubuntu-desktop.md) records the host and limits of its validation.
 
 ## Build your own SMS ROM
 
-Use **Go 1.24 or newer** and the ROM kit from the repository root. You need `smsbuild` to compile the ROM. Use the editors if you want to draw tiles or make sounds, and run the emulator to play what you built.
+Use `smsengine` to build, edit, and test a Go ROM. The [build instructions](#build-and-test) place both commands under `romkit/build/bin/`. The table uses the command names as they appear when that directory is on your `PATH`.
 
 | Tool | What it does | When to use it |
 |---|---|---|
-| `smsbuild` | Builds a `.sms` ROM from the Go source and assets listed in `project.json`. | Every ROM build |
-| [`smstile`](guides/smstile.md) | Edits tiles and palettes and exports graphics for the ROM. | When you want to create or edit graphics |
-| [`smssound`](guides/smssound.md) | Edits and previews PSG sounds and exports them for the ROM. | When you want to create or edit audio |
-| `mastersystem` | Runs the built ROM. | To play and test it |
+| `smsengine build` | Builds a `.sms` ROM from the Go source and assets listed in `project.json`. | Every ROM build |
+| [`smsengine tiles`](guides/smstile.md) | Edits tiles and palettes and exports graphics for the ROM. | When you want to create or edit graphics |
+| [`smsengine sound`](guides/smssound.md) | Edits and previews PSG sounds and exports them for the ROM. | When you want to create or edit audio |
+| `smsengine assets` | Generates candidate batches and copies the curated library. | To start from reusable assets |
+| `smsengine play` or `mastersystem` | Runs the built ROM. | To play and test it |
 
-The editors and emulator require desktop graphics, and sound playback requires configured audio. The examples use `go run` and write local output to `romkit/build/`. [Prerequisites](#prerequisites) · [ROM kit setup and manifests](../romkit/README.md) · [Build from your own Go project](guides/developing-roms-in-your-own-project.md)
+The editors and emulator require desktop graphics, and sound playback requires configured audio. On Linux, the checkout-built engine can build ROMs, generate asset declarations, and manage batches and libraries without a display. The examples write local output to `romkit/build/`. [Prerequisites](#prerequisites) · [ROM kit setup and manifests](../romkit/README.md) · [Build from your own Go project](guides/developing-roms-in-your-own-project.md)
 
 ### Illustrated ROM examples
 
@@ -160,11 +162,11 @@ The editors and emulator require desktop graphics, and sound playback requires c
 
 ## Generate tiles and sounds
 
-Use **Generate** in either editor to compare variations. In `smstile`, choose a tile role and preview candidates in a room. In `smssound`, choose an audio role and style, then audition the candidates. [Guided tile and sound generation](guides/generate-assets.md)
+Use **Generate** in either editor to compare variations. In `smsengine tiles`, choose a tile role and preview candidates in a room. In `smsengine sound`, choose an audio role and style, then audition the candidates. [Guided tile and sound generation](guides/generate-assets.md)
 
 ## Use the asset library
 
-The shared library stores approved, editable tiles, effects, and music. Open **Generate → Library** to preview an entry and reuse it as a working copy. [Guided library example](guides/use-asset-library.md) · [Library terms and audio roles](concepts/19-the-asset-library.md) · [Install the library with Go in another repository](guides/developing-roms-in-your-own-project.md#install-the-editors-and-copy-the-asset-library)
+The shared library stores approved, editable tiles, effects, and music. Open **Generate → Library** to preview an entry and reuse it as a working copy. [Guided library example](guides/use-asset-library.md) · [Library terms and audio roles](concepts/19-the-asset-library.md) · [Install the library in another repository](guides/developing-roms-in-your-own-project.md#install-the-editors-and-copy-the-asset-library)
 
 ## Troubleshooting
 
