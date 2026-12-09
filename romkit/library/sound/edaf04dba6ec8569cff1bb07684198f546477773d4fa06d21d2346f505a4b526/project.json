@@ -1,0 +1,40 @@
+{
+  "version": 2,
+  "effects": [
+    {
+      "name": "Soft Tick 05",
+      "steps": [
+        {
+          "frames": 4,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 202,
+              "attenuation": 5
+            }
+          ]
+        },
+        {
+          "frames": 5,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 202,
+              "attenuation": 10
+            }
+          ]
+        },
+        {
+          "frames": 1,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 202,
+              "attenuation": 15
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

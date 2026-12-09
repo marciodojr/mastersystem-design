@@ -71,3 +71,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## ROM kit walkthroughs
+
+The green-screen, Mode 4 starter, tile export, tile-and-sound, asset pilot, and Library Room images are native emulator frames from this repository's original examples. The Generate and Library images show the repository's desktop editors. [Illustrated ROM examples](../user-manual.md#illustrated-rom-examples)

@@ -1,0 +1,50 @@
+{
+  "version": 2,
+  "effects": [
+    {
+      "name": "Light Hop 06",
+      "steps": [
+        {
+          "frames": 2,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 391,
+              "attenuation": 6
+            }
+          ]
+        },
+        {
+          "frames": 2,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 293,
+              "attenuation": 5
+            }
+          ]
+        },
+        {
+          "frames": 5,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 234,
+              "attenuation": 9
+            }
+          ]
+        },
+        {
+          "frames": 1,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 234,
+              "attenuation": 15
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

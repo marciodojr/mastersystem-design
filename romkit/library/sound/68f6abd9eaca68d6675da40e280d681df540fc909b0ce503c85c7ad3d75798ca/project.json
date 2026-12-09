@@ -1,0 +1,85 @@
+{
+  "version": 2,
+  "effects": [
+    {
+      "name": "Extra Life 01",
+      "steps": [
+        {
+          "frames": 4,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 144,
+              "attenuation": 6
+            }
+          ]
+        },
+        {
+          "frames": 4,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 217,
+              "attenuation": 7
+            }
+          ]
+        },
+        {
+          "frames": 4,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 173,
+              "attenuation": 5
+            }
+          ]
+        },
+        {
+          "frames": 6,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 108,
+              "attenuation": 5
+            },
+            {
+              "channel": 1,
+              "value": 144,
+              "attenuation": 10
+            }
+          ]
+        },
+        {
+          "frames": 3,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 108,
+              "attenuation": 11
+            },
+            {
+              "channel": 1,
+              "value": 144,
+              "attenuation": 14
+            }
+          ]
+        },
+        {
+          "frames": 1,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 108,
+              "attenuation": 15
+            },
+            {
+              "channel": 1,
+              "value": 144,
+              "attenuation": 15
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "id": "b437f947a24bd2c7fd63bb760e639f339c0e8a6af5f31e5323453451f51cab6b",
+  "name": "Coin 01 · 63",
+  "kind": "tiles",
+  "role": "Pickup",
+  "assetType": "Coin",
+  "roomMaterial": "Grass",
+  "recipeVersion": 1,
+  "seed": 63,
+  "candidate": 1,
+  "layout": [
+    [
+      3,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      4
+    ],
+    [
+      0,
+      1,
+      0,
+      1,
+      1,
+      0,
+      1,
+      0
+    ],
+    [
+      1,
+      0,
+      0,
+      5,
+      0,
+      1,
+      0,
+      1
+    ],
+    [
+      0,
+      1,
+      1,
+      0,
+      1,
+      0,
+      0,
+      1
+    ]
+  ],
+  "license": "MIT"
+}

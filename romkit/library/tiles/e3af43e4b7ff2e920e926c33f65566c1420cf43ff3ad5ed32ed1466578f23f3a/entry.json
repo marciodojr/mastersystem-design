@@ -1,0 +1,54 @@
+{
+  "id": "e3af43e4b7ff2e920e926c33f65566c1420cf43ff3ad5ed32ed1466578f23f3a",
+  "name": "Gem 01 · 57",
+  "kind": "tiles",
+  "role": "Pickup",
+  "assetType": "Gem",
+  "roomMaterial": "Grass",
+  "recipeVersion": 1,
+  "seed": 57,
+  "candidate": 1,
+  "layout": [
+    [
+      3,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      4
+    ],
+    [
+      0,
+      1,
+      0,
+      1,
+      1,
+      0,
+      1,
+      0
+    ],
+    [
+      1,
+      0,
+      0,
+      5,
+      0,
+      1,
+      0,
+      1
+    ],
+    [
+      0,
+      1,
+      1,
+      0,
+      1,
+      0,
+      0,
+      1
+    ]
+  ],
+  "license": "MIT"
+}

@@ -1,0 +1,54 @@
+{
+  "id": "6c1a4116bfdf05e1d5204d12b53ce853159e9af838ebb4ca1988538dc49f4a57",
+  "name": "Column 06 · 56",
+  "kind": "tiles",
+  "role": "Prop",
+  "assetType": "Column",
+  "roomMaterial": "Grass",
+  "recipeVersion": 1,
+  "seed": 56,
+  "candidate": 6,
+  "layout": [
+    [
+      3,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      4
+    ],
+    [
+      0,
+      1,
+      0,
+      1,
+      1,
+      0,
+      1,
+      0
+    ],
+    [
+      1,
+      0,
+      0,
+      5,
+      0,
+      1,
+      0,
+      1
+    ],
+    [
+      0,
+      1,
+      1,
+      0,
+      1,
+      0,
+      0,
+      1
+    ]
+  ],
+  "license": "MIT"
+}

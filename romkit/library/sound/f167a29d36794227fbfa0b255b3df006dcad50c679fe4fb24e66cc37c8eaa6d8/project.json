@@ -1,0 +1,50 @@
+{
+  "version": 2,
+  "effects": [
+    {
+      "name": "Heavy Landing 03",
+      "steps": [
+        {
+          "frames": 4,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 826,
+              "attenuation": 4
+            },
+            {
+              "channel": 3,
+              "value": 6,
+              "attenuation": 7
+            }
+          ]
+        },
+        {
+          "frames": 3,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 951,
+              "attenuation": 10
+            },
+            {
+              "channel": 3,
+              "value": 6,
+              "attenuation": 15
+            }
+          ]
+        },
+        {
+          "frames": 2,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 951,
+              "attenuation": 15
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

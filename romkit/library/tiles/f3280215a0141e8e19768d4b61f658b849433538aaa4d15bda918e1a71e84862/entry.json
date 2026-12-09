@@ -1,0 +1,54 @@
+{
+  "id": "f3280215a0141e8e19768d4b61f658b849433538aaa4d15bda918e1a71e84862",
+  "name": "Heart 08 · 57",
+  "kind": "tiles",
+  "role": "Pickup",
+  "assetType": "Heart",
+  "roomMaterial": "Grass",
+  "recipeVersion": 1,
+  "seed": 57,
+  "candidate": 8,
+  "layout": [
+    [
+      3,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      4
+    ],
+    [
+      0,
+      1,
+      0,
+      1,
+      1,
+      0,
+      1,
+      0
+    ],
+    [
+      1,
+      0,
+      0,
+      5,
+      0,
+      1,
+      0,
+      1
+    ],
+    [
+      0,
+      1,
+      1,
+      0,
+      1,
+      0,
+      0,
+      1
+    ]
+  ],
+  "license": "MIT"
+}

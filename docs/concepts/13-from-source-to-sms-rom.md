@@ -48,4 +48,4 @@ From the repository root, run:
 go test -count=1 -v ./internal/romkit/rombuild -run '^(TestGoFillROM|TestGoROMAssets)$'
 ```
 
-Expect both tests to pass. `TestGoFillROM` builds the same source twice and checks that every pixel in the emulator frame is green. `TestGoROMAssets` builds a ROM with the example tile, palette, and sound exports, presses Player 1 Button 1, and verifies the gem and chime. Both tests build their own ROMs with an isolated `PATH` and run headlessly. For the interactive versions, follow the [Go ROM walkthroughs](../user-manual.md#try-the-first-go-rom).
+Expect both tests to pass. `TestGoFillROM` builds the same source twice and checks that every pixel in the emulator frame is green. `TestGoROMAssets` builds a ROM with the example tile, palette, and sound exports, presses Player 1 Button 1, and verifies the gem and chime. Both tests build their own ROMs with an isolated `PATH` and run headlessly. For the interactive versions, follow the [Go ROM walkthroughs](../guides/first-go-rom.md).

@@ -25,8 +25,13 @@ var (
 
 func (editor *editor) Draw(screen *ebiten.Image) {
 	screen.Fill(background)
+	if editor.generation.open {
+		editor.drawGeneration(screen)
+		return
+	}
 	editor.label(screen, "SMS Tile Editor", 24, 19, 30, ink)
 	editor.label(screen, filepath.Base(editor.projectPath), 25, 57, 14, muted)
+	editor.button(screen, generateBounds, "Generate", false)
 	editor.button(screen, saveBounds, "Save", editor.dirty)
 	editor.button(screen, reopenBounds, "Reopen", false)
 	editor.button(screen, exportBounds, "Export", true)
@@ -68,6 +73,15 @@ func (editor *editor) Draw(screen *ebiten.Image) {
 
 func (editor *editor) drawPreview(screen *ebiten.Image, pattern tile.Tile) {
 	editor.label(screen, "Preview", 482, 109, 20, ink)
+	if editor.previewLayout != nil {
+		editor.button(screen, tilePreviewButton, "Tile", !editor.showRoom)
+		editor.button(screen, roomPreviewButton, "Room", editor.showRoom)
+		if editor.showRoom {
+			drawRoom(screen, roomPreviewArea, editor.previewLayout, editor.project)
+			editor.label(screen, "Click a room tile to edit it", 482, 278, 14, muted)
+			return
+		}
+	}
 	rect(screen, image.Rect(481, 141, 613, 273), outline)
 	drawTile(screen, image.Pt(483, 143), 16, pattern, editor.project.Palette)
 

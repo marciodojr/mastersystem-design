@@ -1,0 +1,11 @@
+{
+  "id": "9606186d80294ca78615e56151006796ec9932c3537ae04656a09ea5c5b70cad",
+  "name": "Bright Chord 01 · 42",
+  "kind": "sound",
+  "role": "Confirm",
+  "assetType": "Bright Chord",
+  "recipeVersion": 1,
+  "seed": 42,
+  "candidate": 1,
+  "license": "MIT"
+}

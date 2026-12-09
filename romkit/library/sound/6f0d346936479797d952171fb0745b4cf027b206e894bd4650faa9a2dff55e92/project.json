@@ -1,0 +1,266 @@
+{
+  "version": 2,
+  "effects": [
+    {
+      "name": "Meadow Drift 01",
+      "loop": true,
+      "steps": [
+        {
+          "frames": 13,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 289,
+              "attenuation": 8
+            },
+            {
+              "channel": 1,
+              "value": 578,
+              "attenuation": 11
+            }
+          ]
+        },
+        {
+          "frames": 5,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 289,
+              "attenuation": 15
+            },
+            {
+              "channel": 1,
+              "value": 578,
+              "attenuation": 13
+            }
+          ]
+        },
+        {
+          "frames": 13,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 231,
+              "attenuation": 8
+            },
+            {
+              "channel": 1,
+              "value": 578,
+              "attenuation": 11
+            }
+          ]
+        },
+        {
+          "frames": 5,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 231,
+              "attenuation": 15
+            },
+            {
+              "channel": 1,
+              "value": 578,
+              "attenuation": 13
+            }
+          ]
+        },
+        {
+          "frames": 13,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 192,
+              "attenuation": 8
+            },
+            {
+              "channel": 1,
+              "value": 578,
+              "attenuation": 11
+            }
+          ]
+        },
+        {
+          "frames": 5,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 192,
+              "attenuation": 15
+            },
+            {
+              "channel": 1,
+              "value": 578,
+              "attenuation": 13
+            }
+          ]
+        },
+        {
+          "frames": 31,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 144,
+              "attenuation": 8
+            },
+            {
+              "channel": 1,
+              "value": 578,
+              "attenuation": 11
+            }
+          ]
+        },
+        {
+          "frames": 5,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 144,
+              "attenuation": 15
+            },
+            {
+              "channel": 1,
+              "value": 578,
+              "attenuation": 13
+            }
+          ]
+        },
+        {
+          "frames": 13,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 192,
+              "attenuation": 7
+            },
+            {
+              "channel": 1,
+              "value": 433,
+              "attenuation": 11
+            }
+          ]
+        },
+        {
+          "frames": 5,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 192,
+              "attenuation": 15
+            },
+            {
+              "channel": 1,
+              "value": 433,
+              "attenuation": 13
+            }
+          ]
+        },
+        {
+          "frames": 13,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 231,
+              "attenuation": 7
+            },
+            {
+              "channel": 1,
+              "value": 433,
+              "attenuation": 11
+            }
+          ]
+        },
+        {
+          "frames": 5,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 231,
+              "attenuation": 15
+            },
+            {
+              "channel": 1,
+              "value": 433,
+              "attenuation": 13
+            }
+          ]
+        },
+        {
+          "frames": 13,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 256,
+              "attenuation": 8
+            },
+            {
+              "channel": 1,
+              "value": 433,
+              "attenuation": 11
+            }
+          ]
+        },
+        {
+          "frames": 5,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 256,
+              "attenuation": 15
+            },
+            {
+              "channel": 1,
+              "value": 433,
+              "attenuation": 13
+            }
+          ]
+        },
+        {
+          "frames": 31,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 289,
+              "attenuation": 8
+            },
+            {
+              "channel": 1,
+              "value": 578,
+              "attenuation": 11
+            }
+          ]
+        },
+        {
+          "frames": 5,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 289,
+              "attenuation": 15
+            },
+            {
+              "channel": 1,
+              "value": 578,
+              "attenuation": 13
+            }
+          ]
+        },
+        {
+          "frames": 6,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 289,
+              "attenuation": 15
+            },
+            {
+              "channel": 1,
+              "value": 578,
+              "attenuation": 15
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

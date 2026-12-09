@@ -1,0 +1,11 @@
+{
+  "id": "460adda2e720f6306d23948f28d1365bc19c727be1fef2db8dee1c674e9bfe40",
+  "name": "Projectile Launch 03 · 50",
+  "kind": "sound",
+  "role": "Attack",
+  "assetType": "Projectile Launch",
+  "recipeVersion": 1,
+  "seed": 50,
+  "candidate": 3,
+  "license": "MIT"
+}

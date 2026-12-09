@@ -1,0 +1,53 @@
+{
+  "id": "3ee6f501e85e10bd0bace8b974857165270f9f30a805fba942d55329756eedca",
+  "name": "Concrete 08 · 64",
+  "kind": "tiles",
+  "role": "Terrain",
+  "assetType": "Concrete",
+  "recipeVersion": 1,
+  "seed": 64,
+  "candidate": 8,
+  "layout": [
+    [
+      3,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      4
+    ],
+    [
+      0,
+      1,
+      0,
+      1,
+      1,
+      0,
+      1,
+      0
+    ],
+    [
+      1,
+      0,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1
+    ],
+    [
+      0,
+      1,
+      1,
+      0,
+      1,
+      0,
+      0,
+      1
+    ]
+  ],
+  "license": "MIT"
+}

@@ -1,0 +1,55 @@
+{
+  "id": "3d3da8e9b4b60011fdf04441bcd23efd7eed47305fea4b6949d2b3f7950b4ff6",
+  "name": "Gem 02 · 43",
+  "kind": "tiles",
+  "role": "Pickup",
+  "assetType": "Gem",
+  "roomMaterial": "Stone",
+  "roomSeed": 42,
+  "recipeVersion": 1,
+  "seed": 43,
+  "candidate": 2,
+  "layout": [
+    [
+      3,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      4
+    ],
+    [
+      0,
+      1,
+      0,
+      1,
+      1,
+      0,
+      1,
+      0
+    ],
+    [
+      1,
+      0,
+      0,
+      5,
+      0,
+      1,
+      0,
+      1
+    ],
+    [
+      0,
+      1,
+      1,
+      0,
+      1,
+      0,
+      0,
+      1
+    ]
+  ],
+  "license": "MIT"
+}

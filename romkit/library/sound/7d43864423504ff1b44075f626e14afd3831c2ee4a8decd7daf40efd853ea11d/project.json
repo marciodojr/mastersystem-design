@@ -1,0 +1,40 @@
+{
+  "version": 2,
+  "effects": [
+    {
+      "name": "Low Buzz 05",
+      "steps": [
+        {
+          "frames": 4,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 561,
+              "attenuation": 4
+            }
+          ]
+        },
+        {
+          "frames": 8,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 570,
+              "attenuation": 8
+            }
+          ]
+        },
+        {
+          "frames": 1,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 570,
+              "attenuation": 15
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

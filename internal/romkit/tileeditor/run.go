@@ -9,19 +9,31 @@ import (
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/assetlibrary"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 	"golang.org/x/image/font/gofont/goregular"
 )
 
 // Run opens the given tile project and starts the desktop editor.
-func Run(projectPath, exportDir string) error {
+func Run(projectPath, exportDir, previewPath, libraryDir string) error {
+	if previewPath == "" {
+		path := projectPath + ".layout.json"
+		if _, err := os.Stat(path); !errors.Is(err, os.ErrNotExist) {
+			previewPath = path
+		}
+	}
+	layout, err := loadPreviewLayout(previewPath)
+	if err != nil {
+		return fmt.Errorf("open preview layout: %w", err)
+	}
 	project, err := tile.Load(projectPath)
 	if errors.Is(err, os.ErrNotExist) {
 		project = tile.NewProject()
 	} else if err != nil {
 		return fmt.Errorf("open tile project: %w", err)
 	}
-	if exportDir == "" {
+	defaultExport := exportDir == ""
+	if defaultExport {
 		exportDir = filepath.Dir(projectPath)
 	}
 	face, err := text.NewGoTextFaceSource(bytes.NewReader(goregular.TTF))
@@ -30,7 +42,8 @@ func Run(projectPath, exportDir string) error {
 	}
 	editor := &editor{
 		project: project, projectPath: projectPath, exportDir: exportDir,
-		selectedColor: 1, face: face,
+		selectedColor: 1, face: face, previewLayout: layout, showRoom: layout != nil,
+		library: assetlibrary.Library{Dir: libraryDir}, defaultExport: defaultExport, terrainDir: filepath.Join(filepath.Dir(projectPath), "terrain"),
 	}
 	ebiten.SetWindowSize(canvasWidth, canvasHeight)
 	ebiten.SetWindowTitle("SMS Tile Editor")

@@ -1,0 +1,10 @@
+{
+  "id": "552710ac1a6329de0c58cb5d052c023d6c52d71e7248d0ce729fbf4ec8df8c7a",
+  "name": "Confirm 01 · 42",
+  "kind": "sound",
+  "role": "Confirm",
+  "recipeVersion": 1,
+  "seed": 42,
+  "candidate": 1,
+  "license": "MIT"
+}

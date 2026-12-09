@@ -1,0 +1,55 @@
+{
+  "id": "ea2482c4f70ea5bb772fc1ea37c8bc59925554714e5878de7b480279c7758a6e",
+  "name": "Boulder 07 · 65",
+  "kind": "tiles",
+  "role": "Prop",
+  "assetType": "Boulder",
+  "roomMaterial": "Grass",
+  "roomSeed": 42,
+  "recipeVersion": 1,
+  "seed": 65,
+  "candidate": 7,
+  "layout": [
+    [
+      3,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      4
+    ],
+    [
+      0,
+      1,
+      0,
+      1,
+      1,
+      0,
+      1,
+      0
+    ],
+    [
+      1,
+      0,
+      0,
+      5,
+      0,
+      1,
+      0,
+      1
+    ],
+    [
+      0,
+      1,
+      1,
+      0,
+      1,
+      0,
+      0,
+      1
+    ]
+  ],
+  "license": "MIT"
+}

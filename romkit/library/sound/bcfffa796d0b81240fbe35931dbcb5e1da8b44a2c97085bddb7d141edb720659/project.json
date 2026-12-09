@@ -1,0 +1,50 @@
+{
+  "version": 2,
+  "effects": [
+    {
+      "name": "Heavy Thud 05",
+      "steps": [
+        {
+          "frames": 3,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 720,
+              "attenuation": 3
+            },
+            {
+              "channel": 3,
+              "value": 6,
+              "attenuation": 6
+            }
+          ]
+        },
+        {
+          "frames": 6,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 830,
+              "attenuation": 9
+            },
+            {
+              "channel": 3,
+              "value": 6,
+              "attenuation": 15
+            }
+          ]
+        },
+        {
+          "frames": 1,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 830,
+              "attenuation": 15
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

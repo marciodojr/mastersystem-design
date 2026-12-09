@@ -1,0 +1,55 @@
+{
+  "id": "1f1055eceac7ef98213eeb860f27f22d70eddd123f1f77cc5fea1aa4d2aa03f9",
+  "name": "Lava 04 · 65",
+  "kind": "tiles",
+  "role": "Hazard",
+  "assetType": "Lava",
+  "roomMaterial": "Stone",
+  "roomSeed": 42,
+  "recipeVersion": 1,
+  "seed": 65,
+  "candidate": 4,
+  "layout": [
+    [
+      3,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      4
+    ],
+    [
+      0,
+      1,
+      0,
+      1,
+      1,
+      0,
+      1,
+      0
+    ],
+    [
+      1,
+      0,
+      0,
+      5,
+      0,
+      1,
+      0,
+      1
+    ],
+    [
+      0,
+      1,
+      1,
+      0,
+      1,
+      0,
+      0,
+      1
+    ]
+  ],
+  "license": "MIT"
+}

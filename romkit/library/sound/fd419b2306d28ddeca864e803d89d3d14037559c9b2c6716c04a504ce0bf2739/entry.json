@@ -1,0 +1,10 @@
+{
+  "id": "fd419b2306d28ddeca864e803d89d3d14037559c9b2c6716c04a504ce0bf2739",
+  "name": "Pickup 01 · 42",
+  "kind": "sound",
+  "role": "Pickup",
+  "recipeVersion": 1,
+  "seed": 42,
+  "candidate": 1,
+  "license": "MIT"
+}

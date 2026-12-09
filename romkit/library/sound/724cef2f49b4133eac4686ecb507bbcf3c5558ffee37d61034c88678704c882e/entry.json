@@ -1,0 +1,11 @@
+{
+  "id": "724cef2f49b4133eac4686ecb507bbcf3c5558ffee37d61034c88678704c882e",
+  "name": "Projectile Launch 07 · 49",
+  "kind": "sound",
+  "role": "Attack",
+  "assetType": "Projectile Launch",
+  "recipeVersion": 1,
+  "seed": 49,
+  "candidate": 7,
+  "license": "MIT"
+}

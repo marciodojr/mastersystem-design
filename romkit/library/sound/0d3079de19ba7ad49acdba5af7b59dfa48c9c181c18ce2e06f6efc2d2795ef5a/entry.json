@@ -1,0 +1,11 @@
+{
+  "id": "0d3079de19ba7ad49acdba5af7b59dfa48c9c181c18ce2e06f6efc2d2795ef5a",
+  "name": "Ambience 01 · 84",
+  "kind": "sound",
+  "role": "Ambience",
+  "recipeVersion": 1,
+  "seed": 84,
+  "candidate": 1,
+  "license": "MIT",
+  "loop": true
+}

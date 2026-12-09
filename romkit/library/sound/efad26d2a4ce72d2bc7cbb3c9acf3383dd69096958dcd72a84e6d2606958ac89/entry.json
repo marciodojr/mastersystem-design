@@ -1,0 +1,12 @@
+{
+  "id": "efad26d2a4ce72d2bc7cbb3c9acf3383dd69096958dcd72a84e6d2606958ac89",
+  "name": "Boss Encounter 01 · 42",
+  "kind": "sound",
+  "role": "Boss Battle",
+  "assetType": "Boss Encounter",
+  "recipeVersion": 1,
+  "seed": 42,
+  "candidate": 1,
+  "license": "MIT",
+  "loop": true
+}

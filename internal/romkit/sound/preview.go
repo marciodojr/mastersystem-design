@@ -17,19 +17,29 @@ var levels = [...]int{8191, 6507, 5168, 4105, 3261, 2590, 2057, 1634, 1298, 1031
 // Preview renders the exported effect as a stream of signed, little-endian
 // stereo PCM16 at SampleRate. Both channels contain the same PSG mix.
 func (project Project) Preview() (io.Reader, error) {
+	return project.preview(false)
+}
+
+// Preview plays the editable effect using its saved loop setting.
+func (effect Effect) Preview() (io.Reader, error) {
+	return effect.Project().preview(effect.Loop)
+}
+
+func (project Project) preview(loop bool) (io.Reader, error) {
 	records, err := project.Encode()
 	if err != nil {
 		return nil, err
 	}
-	return &preview{
-		records: records,
-		volume:  [4]byte{15, 15, 15, 15},
-		noise:   0x8000,
-	}, nil
+	player := preview{records: records, volume: [4]byte{15, 15, 15, 15}, noise: 0x8000}
+	if loop {
+		player.loopRecords = records
+	}
+	return &player, nil
 }
 
 type preview struct {
 	records       []byte
+	loopRecords   []byte
 	period        [3]int
 	toneCountdown [3]int
 	toneHigh      [3]bool
@@ -67,7 +77,11 @@ func (p *preview) nextSample() bool {
 	for p.sampleNumber == p.endSample {
 		frames := p.records[0]
 		if frames == 0 {
-			return false
+			if p.loopRecords == nil {
+				return false
+			}
+			*p = preview{records: p.loopRecords, loopRecords: p.loopRecords, volume: [4]byte{15, 15, 15, 15}, noise: 0x8000}
+			continue
 		}
 		count := int(p.records[1])
 		p.apply(p.records[2 : 2+count])

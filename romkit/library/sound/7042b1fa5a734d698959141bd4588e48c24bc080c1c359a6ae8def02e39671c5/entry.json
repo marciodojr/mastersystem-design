@@ -1,0 +1,11 @@
+{
+  "id": "7042b1fa5a734d698959141bd4588e48c24bc080c1c359a6ae8def02e39671c5",
+  "name": "Heavy Landing 02 · 42",
+  "kind": "sound",
+  "role": "Landing",
+  "assetType": "Heavy Landing",
+  "recipeVersion": 1,
+  "seed": 42,
+  "candidate": 2,
+  "license": "MIT"
+}

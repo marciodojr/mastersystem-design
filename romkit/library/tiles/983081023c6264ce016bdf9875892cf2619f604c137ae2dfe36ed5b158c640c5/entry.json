@@ -1,0 +1,54 @@
+{
+  "id": "983081023c6264ce016bdf9875892cf2619f604c137ae2dfe36ed5b158c640c5",
+  "name": "Crate 08 · 56",
+  "kind": "tiles",
+  "role": "Prop",
+  "assetType": "Crate",
+  "roomMaterial": "Grass",
+  "recipeVersion": 1,
+  "seed": 56,
+  "candidate": 8,
+  "layout": [
+    [
+      3,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      4
+    ],
+    [
+      0,
+      1,
+      0,
+      1,
+      1,
+      0,
+      1,
+      0
+    ],
+    [
+      1,
+      0,
+      0,
+      5,
+      0,
+      1,
+      0,
+      1
+    ],
+    [
+      0,
+      1,
+      1,
+      0,
+      1,
+      0,
+      0,
+      1
+    ]
+  ],
+  "license": "MIT"
+}

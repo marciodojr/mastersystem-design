@@ -1,0 +1,53 @@
+{
+  "id": "3ad1988b9b01c8faed979c3236bb2ab7106a8e86d5d0e3ac86d0af20610b7e3a",
+  "name": "Stone 06 · 54",
+  "kind": "tiles",
+  "role": "Terrain",
+  "assetType": "Stone",
+  "recipeVersion": 1,
+  "seed": 54,
+  "candidate": 6,
+  "layout": [
+    [
+      3,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      4
+    ],
+    [
+      0,
+      1,
+      0,
+      1,
+      1,
+      0,
+      1,
+      0
+    ],
+    [
+      1,
+      0,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1
+    ],
+    [
+      0,
+      1,
+      1,
+      0,
+      1,
+      0,
+      0,
+      1
+    ]
+  ],
+  "license": "MIT"
+}

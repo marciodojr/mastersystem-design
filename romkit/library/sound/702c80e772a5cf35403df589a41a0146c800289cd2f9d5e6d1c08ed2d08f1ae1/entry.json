@@ -1,0 +1,11 @@
+{
+  "id": "702c80e772a5cf35403df589a41a0146c800289cd2f9d5e6d1c08ed2d08f1ae1",
+  "name": "Soft Step 01 · 42",
+  "kind": "sound",
+  "role": "Landing",
+  "assetType": "Soft Step",
+  "recipeVersion": 1,
+  "seed": 42,
+  "candidate": 1,
+  "license": "MIT"
+}

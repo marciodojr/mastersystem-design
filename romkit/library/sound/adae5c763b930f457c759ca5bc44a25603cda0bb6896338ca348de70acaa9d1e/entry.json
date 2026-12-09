@@ -1,0 +1,11 @@
+{
+  "id": "adae5c763b930f457c759ca5bc44a25603cda0bb6896338ca348de70acaa9d1e",
+  "name": "Shield Crack 01 · 42",
+  "kind": "sound",
+  "role": "Damage",
+  "assetType": "Shield Crack",
+  "recipeVersion": 1,
+  "seed": 42,
+  "candidate": 1,
+  "license": "MIT"
+}

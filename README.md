@@ -14,6 +14,7 @@ The ROM kit builds Master System ROMs from Go source. It includes a Go-to-Z80 co
 .
 |-- cmd/
 |   |-- mastersystem/       Emulator command
+|   |-- smsasset/           Generate asset batches and install the starter library
 |   |-- smsbuild/           Build an SMS ROM from a project manifest
 |   |-- smssound/           Standalone PSG sound editor
 |   `-- smstile/            Standalone Mode 4 tile editor
@@ -37,6 +38,7 @@ The ROM kit builds Master System ROMs from Go source. It includes a Go-to-Z80 co
 |-- romkit/
 |   |-- README.md           ROM development kit guide
 |   |-- examples/           Mode 4, PSG, and pickup demos and assets
+|   |-- library/            Curated editable tile and sound assets
 |   |-- sms/                Public Go ROM hardware API
 |   `-- build/              Local editor exports and ROM builds (ignored)
 |-- docs/                   User manual, architecture, roadmaps, and release notes

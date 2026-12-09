@@ -1,0 +1,11 @@
+{
+  "id": "0c85af66fcb7ab98ea21acb7adfc5366511be8357367bda7d1c461a8f5fb6c8e",
+  "name": "Heavy Thud 06 · 50",
+  "kind": "sound",
+  "role": "Damage",
+  "assetType": "Heavy Thud",
+  "recipeVersion": 1,
+  "seed": 50,
+  "candidate": 6,
+  "license": "MIT"
+}

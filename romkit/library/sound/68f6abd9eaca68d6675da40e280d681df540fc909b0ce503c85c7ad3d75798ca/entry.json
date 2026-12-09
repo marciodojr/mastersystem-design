@@ -1,0 +1,11 @@
+{
+  "id": "68f6abd9eaca68d6675da40e280d681df540fc909b0ce503c85c7ad3d75798ca",
+  "name": "Extra Life 01 · 42",
+  "kind": "sound",
+  "role": "Power-up",
+  "assetType": "Extra Life",
+  "recipeVersion": 1,
+  "seed": 42,
+  "candidate": 1,
+  "license": "MIT"
+}

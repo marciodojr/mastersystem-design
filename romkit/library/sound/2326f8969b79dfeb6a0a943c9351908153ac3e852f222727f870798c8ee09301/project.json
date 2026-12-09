@@ -1,0 +1,70 @@
+{
+  "version": 2,
+  "effects": [
+    {
+      "name": "Coin Ping 08",
+      "steps": [
+        {
+          "frames": 2,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 149,
+              "attenuation": 3
+            },
+            {
+              "channel": 1,
+              "value": 99,
+              "attenuation": 7
+            }
+          ]
+        },
+        {
+          "frames": 4,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 149,
+              "attenuation": 8
+            },
+            {
+              "channel": 1,
+              "value": 99,
+              "attenuation": 12
+            }
+          ]
+        },
+        {
+          "frames": 4,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 149,
+              "attenuation": 12
+            },
+            {
+              "channel": 1,
+              "value": 99,
+              "attenuation": 15
+            }
+          ]
+        },
+        {
+          "frames": 1,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 149,
+              "attenuation": 15
+            },
+            {
+              "channel": 1,
+              "value": 99,
+              "attenuation": 15
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

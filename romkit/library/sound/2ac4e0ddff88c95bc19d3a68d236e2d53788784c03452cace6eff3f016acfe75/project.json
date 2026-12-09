@@ -1,0 +1,55 @@
+{
+  "version": 2,
+  "effects": [
+    {
+      "name": "Noise Hit 03",
+      "steps": [
+        {
+          "frames": 3,
+          "updates": [
+            {
+              "channel": 3,
+              "value": 4,
+              "attenuation": 3
+            }
+          ]
+        },
+        {
+          "frames": 6,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 461,
+              "attenuation": 8
+            },
+            {
+              "channel": 3,
+              "value": 4,
+              "attenuation": 15
+            }
+          ]
+        },
+        {
+          "frames": 3,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 521,
+              "attenuation": 12
+            }
+          ]
+        },
+        {
+          "frames": 1,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 521,
+              "attenuation": 15
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

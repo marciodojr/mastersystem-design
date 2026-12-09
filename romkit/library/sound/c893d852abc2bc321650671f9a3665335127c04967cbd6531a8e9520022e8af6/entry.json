@@ -1,0 +1,12 @@
+{
+  "id": "c893d852abc2bc321650671f9a3665335127c04967cbd6531a8e9520022e8af6",
+  "name": "Lab Hum 01 · 42",
+  "kind": "sound",
+  "role": "Ambience",
+  "assetType": "Lab Hum",
+  "recipeVersion": 1,
+  "seed": 42,
+  "candidate": 1,
+  "license": "MIT",
+  "loop": true
+}

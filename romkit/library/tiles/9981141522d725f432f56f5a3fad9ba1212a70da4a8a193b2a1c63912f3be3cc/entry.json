@@ -1,0 +1,55 @@
+{
+  "id": "9981141522d725f432f56f5a3fad9ba1212a70da4a8a193b2a1c63912f3be3cc",
+  "name": "Coin 08 · 45",
+  "kind": "tiles",
+  "role": "Pickup",
+  "assetType": "Coin",
+  "roomMaterial": "Brick",
+  "roomSeed": 42,
+  "recipeVersion": 1,
+  "seed": 45,
+  "candidate": 8,
+  "layout": [
+    [
+      3,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      4
+    ],
+    [
+      0,
+      1,
+      0,
+      1,
+      1,
+      0,
+      1,
+      0
+    ],
+    [
+      1,
+      0,
+      0,
+      5,
+      0,
+      1,
+      0,
+      1
+    ],
+    [
+      0,
+      1,
+      1,
+      0,
+      1,
+      0,
+      0,
+      1
+    ]
+  ],
+  "license": "MIT"
+}

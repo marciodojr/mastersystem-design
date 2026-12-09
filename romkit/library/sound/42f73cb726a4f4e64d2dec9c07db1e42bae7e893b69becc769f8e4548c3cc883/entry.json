@@ -1,0 +1,11 @@
+{
+  "id": "42f73cb726a4f4e64d2dec9c07db1e42bae7e893b69becc769f8e4548c3cc883",
+  "name": "Quick Triumph 01 · 42",
+  "kind": "sound",
+  "role": "Boss Victory",
+  "assetType": "Quick Triumph",
+  "recipeVersion": 1,
+  "seed": 42,
+  "candidate": 1,
+  "license": "MIT"
+}

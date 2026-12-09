@@ -1,0 +1,11 @@
+{
+  "id": "03c0f64d529f24ae64d617ffcdc1eacfc70e9e22241506e83452ec426bc5f908",
+  "name": "Skid Landing 02 · 45",
+  "kind": "sound",
+  "role": "Landing",
+  "assetType": "Skid Landing",
+  "recipeVersion": 1,
+  "seed": 45,
+  "candidate": 2,
+  "license": "MIT"
+}

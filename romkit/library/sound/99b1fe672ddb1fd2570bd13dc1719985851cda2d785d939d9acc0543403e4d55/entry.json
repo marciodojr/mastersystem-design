@@ -1,0 +1,11 @@
+{
+  "id": "99b1fe672ddb1fd2570bd13dc1719985851cda2d785d939d9acc0543403e4d55",
+  "name": "Fading Fall 01 · 42",
+  "kind": "sound",
+  "role": "Player Death",
+  "assetType": "Fading Fall",
+  "recipeVersion": 1,
+  "seed": 42,
+  "candidate": 1,
+  "license": "MIT"
+}

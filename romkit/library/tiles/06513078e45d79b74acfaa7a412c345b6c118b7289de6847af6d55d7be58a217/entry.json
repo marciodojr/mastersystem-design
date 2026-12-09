@@ -1,0 +1,54 @@
+{
+  "id": "06513078e45d79b74acfaa7a412c345b6c118b7289de6847af6d55d7be58a217",
+  "name": "Quicksand 03 · 89",
+  "kind": "tiles",
+  "role": "Hazard",
+  "assetType": "Quicksand",
+  "roomMaterial": "Grass",
+  "recipeVersion": 1,
+  "seed": 89,
+  "candidate": 3,
+  "layout": [
+    [
+      3,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      4
+    ],
+    [
+      0,
+      1,
+      0,
+      1,
+      1,
+      0,
+      1,
+      0
+    ],
+    [
+      1,
+      0,
+      0,
+      5,
+      0,
+      1,
+      0,
+      1
+    ],
+    [
+      0,
+      1,
+      1,
+      0,
+      1,
+      0,
+      0,
+      1
+    ]
+  ],
+  "license": "MIT"
+}

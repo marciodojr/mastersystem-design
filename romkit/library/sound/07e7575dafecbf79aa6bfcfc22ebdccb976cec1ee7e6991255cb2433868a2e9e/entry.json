@@ -1,0 +1,11 @@
+{
+  "id": "07e7575dafecbf79aa6bfcfc22ebdccb976cec1ee7e6991255cb2433868a2e9e",
+  "name": "Light Hop 06 · 51",
+  "kind": "sound",
+  "role": "Jump",
+  "assetType": "Light Hop",
+  "recipeVersion": 1,
+  "seed": 51,
+  "candidate": 6,
+  "license": "MIT"
+}

@@ -1,0 +1,11 @@
+{
+  "id": "9e6a82901a2ab107d642b7e2506977981c4b46464f2a403b91061fd754c9625c",
+  "name": "Double Tap 04 · 43",
+  "kind": "sound",
+  "role": "Confirm",
+  "assetType": "Double Tap",
+  "recipeVersion": 1,
+  "seed": 43,
+  "candidate": 4,
+  "license": "MIT"
+}

@@ -1,0 +1,11 @@
+{
+  "id": "a45dec813088dc5ec213e52a155b968daa268d11734b9c70c5877ac4f0d86517",
+  "name": "Power Sparkle 01 · 45",
+  "kind": "sound",
+  "role": "Pickup",
+  "assetType": "Power Sparkle",
+  "recipeVersion": 1,
+  "seed": 45,
+  "candidate": 1,
+  "license": "MIT"
+}

@@ -1,0 +1,70 @@
+{
+  "version": 2,
+  "effects": [
+    {
+      "name": "Bright Chord 08",
+      "steps": [
+        {
+          "frames": 7,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 226,
+              "attenuation": 5
+            },
+            {
+              "channel": 1,
+              "value": 180,
+              "attenuation": 7
+            }
+          ]
+        },
+        {
+          "frames": 4,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 226,
+              "attenuation": 11
+            },
+            {
+              "channel": 1,
+              "value": 180,
+              "attenuation": 12
+            }
+          ]
+        },
+        {
+          "frames": 2,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 226,
+              "attenuation": 14
+            },
+            {
+              "channel": 1,
+              "value": 180,
+              "attenuation": 14
+            }
+          ]
+        },
+        {
+          "frames": 1,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 226,
+              "attenuation": 15
+            },
+            {
+              "channel": 1,
+              "value": 180,
+              "attenuation": 15
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

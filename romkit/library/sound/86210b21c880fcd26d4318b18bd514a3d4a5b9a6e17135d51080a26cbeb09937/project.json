@@ -1,0 +1,50 @@
+{
+  "version": 2,
+  "effects": [
+    {
+      "name": "Melee Swing 06",
+      "steps": [
+        {
+          "frames": 4,
+          "updates": [
+            {
+              "channel": 3,
+              "value": 5,
+              "attenuation": 8
+            }
+          ]
+        },
+        {
+          "frames": 3,
+          "updates": [
+            {
+              "channel": 3,
+              "value": 6,
+              "attenuation": 5
+            }
+          ]
+        },
+        {
+          "frames": 7,
+          "updates": [
+            {
+              "channel": 3,
+              "value": 6,
+              "attenuation": 12
+            }
+          ]
+        },
+        {
+          "frames": 1,
+          "updates": [
+            {
+              "channel": 3,
+              "value": 6,
+              "attenuation": 15
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

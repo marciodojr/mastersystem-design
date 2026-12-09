@@ -1,0 +1,54 @@
+{
+  "id": "7d155b5cfc422bfce59cee11b40fe276763057c6162d0b4b3d6ba77d3ae6da59",
+  "name": "Lava 04 · 87",
+  "kind": "tiles",
+  "role": "Hazard",
+  "assetType": "Lava",
+  "roomMaterial": "Grass",
+  "recipeVersion": 1,
+  "seed": 87,
+  "candidate": 4,
+  "layout": [
+    [
+      3,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      4
+    ],
+    [
+      0,
+      1,
+      0,
+      1,
+      1,
+      0,
+      1,
+      0
+    ],
+    [
+      1,
+      0,
+      0,
+      5,
+      0,
+      1,
+      0,
+      1
+    ],
+    [
+      0,
+      1,
+      1,
+      0,
+      1,
+      0,
+      0,
+      1
+    ]
+  ],
+  "license": "MIT"
+}

@@ -1,0 +1,11 @@
+{
+  "id": "344a019e5ca8aae958feff83cc3132549ccf7011def5d85ee5e08f972c3cd475",
+  "name": "Melee Swing 01 · 56",
+  "kind": "sound",
+  "role": "Attack",
+  "assetType": "Melee Swing",
+  "recipeVersion": 1,
+  "seed": 56,
+  "candidate": 1,
+  "license": "MIT"
+}

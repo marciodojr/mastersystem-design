@@ -3,7 +3,7 @@
 ## Delivery
 
 1. Used the ROM Development, Go Implementation, Ubuntu Desktop, and Roadmap Tracker guidance in the primary session. Applied the M14 profile and asset contract, then wrote the [milestone plan](../../milestones/17-ebitengine-psg-sound-editor.md) and [implementation plan](../../implementation-plans/17-ebitengine-psg-sound-editor.md).
-2. Added the [sound project and PSG export](../../../internal/romkit/sound/project.go), [headless PCM preview](../../../internal/romkit/sound/preview.go), and [desktop editor](../../../internal/romkit/soundeditor/editor.go). Added the [SDCC frame player](https://github.com/marciodojr/mastersystem-design/blob/v1.2.0/romkit/examples/psg/player.c), [ROM playback test](../../../internal/romkit/rombuild/psg_integration_test.go), and the authoring and deployment instructions in the [user manual](../../user-manual.md#make-and-use-a-psg-sound-effect).
+2. Added the [sound project and PSG export](../../../internal/romkit/sound/project.go), [headless PCM preview](../../../internal/romkit/sound/preview.go), and [desktop editor](../../../internal/romkit/soundeditor/editor.go). Added the [SDCC frame player](https://github.com/marciodojr/mastersystem-design/blob/v1.2.0/romkit/examples/psg/player.c), [ROM playback test](../../../internal/romkit/rombuild/psg_integration_test.go), and the authoring and deployment instructions in the [user manual](../../guides/pickup-chime.md#make-and-use-a-psg-sound-effect).
 
 ## Desktop and audio evidence
 
