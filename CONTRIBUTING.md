@@ -151,3 +151,5 @@ Ordinary tests and the example above do not need ROM files. Use only ROMs you ha
 You can contribute with an editor and terminal alone. If your tooling supports custom agents, browse the definitions in [.github/agents](.github/agents/) and select a specialist appropriate to the task. The [orchestrator definition](.github/agents/mastersystem-orchestrator.agent.md) explains the milestone workflow, and [AGENTS.md](AGENTS.md) points coding agents to the repository's existing sources of guidance. Review and test generated changes yourself; an agent's report is not a substitute for verification.
 
 For original SMS homebrew, demos, diagnostic ROMs, or the tools to build them, use the [Master System ROM Development Specialist](.github/agents/mastersystem-rom-development-specialist.agent.md).
+
+For Ebitengine buttons, views, and workflows in `smsengine` or the standalone emulator, use the [Master System Ebitengine Specialist](.github/agents/mastersystem-ebitengine-specialist.agent.md). The specialist records interaction decisions before implementation and documents how the resulting behavior was verified.
