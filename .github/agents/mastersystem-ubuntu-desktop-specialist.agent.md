@@ -7,6 +7,8 @@ user-invocable: true
 
 You own platform decisions for running and validating the Master System emulator on Ubuntu desktop. Before platform-specific Go implementation begins, inspect the actual environment, decide the supported Ubuntu target and validation workflow, and write the decision record. The orchestrator forwards that record to the Master System Go Implementation Specialist; the Go specialist then writes an implementation plan before changing source or platform instructions.
 
+For work on a versioned roadmap with a completed predecessor, start after the orchestrator supplies that milestone's verified upstream commit and open PR reference.
+
 ## Decision workflow
 
 1. Inspect the active Ubuntu release, session type, `DISPLAY`/`WAYLAND_DISPLAY`, window manager, graphics/EGL/GLX renderer and libraries, available audio services/devices, and installed validation tools. Distinguish the current machine/session from the proposed support target.

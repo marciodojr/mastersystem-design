@@ -19,7 +19,7 @@ func Build(manifestPath, output string) error {
 		return err
 	}
 	root := filepath.Dir(manifestPath)
-	manifest, err := readProject(manifestPath)
+	manifest, err := ReadProject(manifestPath)
 	if err != nil {
 		return err
 	}

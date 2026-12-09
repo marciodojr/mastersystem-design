@@ -129,6 +129,8 @@ Open your fork on GitHub and use **Compare & pull request** to propose the branc
 
 Maintainers start each versioned roadmap on a branch named for that version, such as `v1.3.0`, and open a PR from that branch to `main`. Each verified milestone gets a commit pushed to the upstream version branch, so the same PR shows the release's progress.
 
+Before starting or delegating the next milestone on a version branch, verify that the previous completed milestone has its own pushed commit and that the commit is visible in the open version PR. Include the commit and PR in each specialist handoff.
+
 At the release milestone, the Release Manager merges the reviewed PR into `main` after publication is authorized. The annotated tag and GitHub release use the verified commit on `main` that resulted from the merge. [Release Manager workflow](.github/agents/mastersystem-release-manager.agent.md)
 
 ## ROMs and Licenses

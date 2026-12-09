@@ -11,13 +11,13 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild/gocompile"
 )
 
-type project struct {
+type Manifest struct {
 	Version int      `json:"version"`
 	Sources []string `json:"sources"`
-	Assets  []asset  `json:"assets"`
+	Assets  []Asset  `json:"assets"`
 }
 
-type asset struct {
+type Asset struct {
 	Name string `json:"name"`
 	Type string `json:"type"`
 	Path string `json:"path"`
@@ -25,7 +25,7 @@ type asset struct {
 
 // GoAssetDeclarations describes a version 2 project's assets without reading the exports.
 func GoAssetDeclarations(manifestPath string) ([]byte, error) {
-	manifest, err := readProject(manifestPath)
+	manifest, err := ReadProject(manifestPath)
 	if err != nil {
 		return nil, err
 	}
@@ -36,8 +36,9 @@ func GoAssetDeclarations(manifestPath string) ([]byte, error) {
 	return gocompile.AssetDeclarations(assets)
 }
 
-func readProject(path string) (project, error) {
-	var manifest project
+// ReadProject parses a version 2 manifest without reading sources or assets.
+func ReadProject(path string) (Manifest, error) {
+	var manifest Manifest
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return manifest, err

@@ -135,6 +135,8 @@ This is not a general Ubuntu or Linux fix. Do not copy the override to another m
 
 ## Build your own SMS ROM
 
+Open a version 2 ROM project in the workspace with `smsengine workspace path/to/project.json`. The **Project** tab shows the Go sources to edit in your code editor and lets you open editable tile and sound projects. Use **Publish pair** or **Publish effect** to update the selected manifest assets, then **Build & Play** to boot the result in the **Play** tab. [Workspace walkthrough](guides/smsengine-workspace.md)
+
 Use `smsengine` to build, edit, and test a Go ROM. The [build instructions](#build-and-test) place both commands under `romkit/build/bin/`. The table uses the command names as they appear when that directory is on your `PATH`.
 
 | Tool | What it does | When to use it |

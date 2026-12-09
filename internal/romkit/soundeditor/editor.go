@@ -127,11 +127,29 @@ func (e *editor) RequestClose() bool {
 }
 
 func (e *editor) Update() error {
+	x, y := ebiten.CursorPosition()
+	return e.UpdateAt(x, y)
+}
+
+// EncodeSelected encodes the selected named effect after applying pending edits.
+func (e *editor) EncodeSelected() (string, []byte, error) {
+	if !e.commitEdits() {
+		return "", nil, fmt.Errorf("correct the pending sound edit before publishing")
+	}
+	effect := e.effect()
+	data, err := effect.Project().Encode()
+	return effect.Name, data, err
+}
+
+// ProjectPath is the current editable project file.
+func (e *editor) ProjectPath() string { return e.projectPath }
+
+// UpdateAt routes pointer coordinates relative to the editor surface.
+func (e *editor) UpdateAt(x, y int) error {
 	if e.player != nil && !e.player.IsPlaying() {
 		e.stop()
 		e.report("Preview finished", false)
 	}
-	x, y := ebiten.CursorPosition()
 	cursor := image.Pt(x, y)
 	if e.generation.open {
 		e.updateGeneration(cursor)

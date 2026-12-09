@@ -32,6 +32,7 @@ var (
 )
 
 type editor struct {
+	cursor        image.Point
 	project       tile.Project
 	projectPath   string
 	exportDir     string
@@ -70,7 +71,19 @@ func (editor *editor) RequestClose() bool {
 
 func (editor *editor) Update() error {
 	x, y := ebiten.CursorPosition()
+	return editor.UpdateAt(x, y)
+}
+
+// Encode returns the current editable tiles and palette for publication.
+func (editor *editor) Encode() ([]byte, []byte, error) { return editor.project.Encode() }
+
+// ProjectPath is the current editable project file.
+func (editor *editor) ProjectPath() string { return editor.projectPath }
+
+// UpdateAt routes pointer coordinates relative to the editor surface.
+func (editor *editor) UpdateAt(x, y int) error {
 	cursor := image.Pt(x, y)
+	editor.cursor = cursor
 	if editor.generation.open {
 		editor.updateGeneration(cursor)
 		return nil

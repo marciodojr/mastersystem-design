@@ -11,7 +11,7 @@ import (
 
 var identifier = regexp.MustCompile(`^[a-zA-Z][a-zA-Z0-9_]*$`)
 
-func loadAssets(root string, assets []asset) ([]gocompile.Asset, error) {
+func loadAssets(root string, assets []Asset) ([]gocompile.Asset, error) {
 	seen := make(map[string]bool)
 	totalSize := 0
 	var loaded []gocompile.Asset

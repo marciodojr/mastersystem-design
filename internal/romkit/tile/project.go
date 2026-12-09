@@ -107,9 +107,18 @@ func (project Project) Save(path string) error {
 	return os.Rename(file.Name(), path)
 }
 
+// Encode returns the packed tiles and palette used by snapshot exports.
+func (project Project) Encode() ([]byte, []byte, error) {
+	if err := project.validate(); err != nil {
+		return nil, nil, err
+	}
+	return encodeTiles(project.Tiles), project.Palette[:], nil
+}
+
 // Export writes tiles.bin and palette.bin to a new snapshot directory.
 func (project Project) Export(dir string) (string, error) {
-	if err := project.validate(); err != nil {
+	tiles, palette, err := project.Encode()
+	if err != nil {
 		return "", err
 	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -120,10 +129,10 @@ func (project Project) Export(dir string) (string, error) {
 		return "", err
 	}
 	defer os.RemoveAll(scratch)
-	if err := os.WriteFile(filepath.Join(scratch, "tiles.bin"), encodeTiles(project.Tiles), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(scratch, "tiles.bin"), tiles, 0o644); err != nil {
 		return "", err
 	}
-	if err := os.WriteFile(filepath.Join(scratch, "palette.bin"), project.Palette[:], 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(scratch, "palette.bin"), palette, 0o644); err != nil {
 		return "", err
 	}
 	destination := filepath.Join(dir, "tiles-"+strings.TrimPrefix(filepath.Base(scratch), ".tile-export-"))

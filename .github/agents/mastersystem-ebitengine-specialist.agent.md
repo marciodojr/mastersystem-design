@@ -9,6 +9,8 @@ Use this specialist for new or materially changed buttons, dialogs, navigation, 
 
 ## Workflow
 
+For a versioned roadmap, start after the orchestrator supplies the previous completed milestone's verified upstream commit and open PR reference. Return the handoff if that verification is missing.
+
 1. Trace the user task from entry to completion. Identify the views, controls, shortcuts, and visible feedback it needs. Check existing components for reuse and verify any Ebitengine assumptions against the pinned version.
 2. Define when controls are available and what happens on success, failure, cancellation, focus changes, and close. For applicable controls, specify pointer and keyboard behavior and how UI shortcuts interact with emulator input. For multi-step workflows, show the sequence of actions and what state persists between steps.
 3. Write or update `docs/frontend-decisions/NN-short-name.md` before implementing the frontend change. Record the milestone, user task, affected views and code, chosen behavior and rationale, relevant alternatives, lifecycle and ownership, validation steps, and open questions. A short record is sufficient for a small change.

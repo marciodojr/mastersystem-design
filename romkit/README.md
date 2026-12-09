@@ -59,6 +59,8 @@ On Linux, the checkout-built engine can build a ROM without a running display. T
 
 ## Create a project
 
+Use `smsengine workspace` to create a starter or open an existing manifest and use the editors and integrated player in one window. [Workspace walkthrough](../docs/guides/smsengine-workspace.md)
+
 Copy the [screen-fill sample](examples/gofill/) to a new directory and edit `main.go`. A version 2 manifest lists project-relative `.go` files in one `package main` with one parameterless `func main()`. Import `github.com/marciodojr/mastersystem-design/romkit/sms` for the kit's hardware operations. The builder generates the reset entry, initializes work RAM, and halts when `main` returns. See the [Go source subset](../docs/rom-development/20-go-rom-contract.md#accepted-language) for supported types, statements, and operations.
 
 An optional `assets` array lists exports such as `{"name":"LevelTiles","type":"tiles","path":"graphics/level.bin"}`. Use unique Go identifiers for the names and project-relative paths. The types `tiles`, `palette`, and `psg` match the [editor export formats](../docs/rom-development/14-kit-tooling-and-asset-contracts.md#asset-interfaces). Each name becomes a typed constant that you pass to the matching SMS operation. [Editor support for asset names](#resolve-manifest-assets-in-your-editor)

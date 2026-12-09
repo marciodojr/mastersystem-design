@@ -2,6 +2,7 @@
 package main
 
 import (
+	"flag"
 	"fmt"
 	"io"
 	"os"
@@ -9,11 +10,13 @@ import (
 
 	"github.com/marciodojr/mastersystem-design/internal/emulator"
 	"github.com/marciodojr/mastersystem-design/internal/frontend"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine"
 )
 
 const usage = `Usage: smsengine <command> [options]
 
 Commands:
+  workspace [project.json]        Open the ROM development workspace
   play <rom-file>                 Play a cartridge
   build [-o output.sms] <project> Build a Go ROM project
   asset-declarations <project>    Write Go asset declarations
@@ -35,6 +38,11 @@ func run(args []string, stdout, stderr io.Writer, start func(*emulator.Machine) 
 	}
 	if len(args) > 0 {
 		switch args[0] {
+		case "workspace":
+			flags := flag.NewFlagSet("workspace", flag.ContinueOnError)
+			return runCommand(flags, args[1:], "[project.json]", 0, 1, stdout, stderr, func() error {
+				return smsengine.Run(flags.Arg(0))
+			})
 		case "play":
 			return runPlay(args[1:], stdout, stderr, start)
 		case "build", "asset-declarations", "tiles", "sound", "assets":
