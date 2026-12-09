@@ -1,0 +1,130 @@
+{
+  "version": 2,
+  "effects": [
+    {
+      "name": "Heavy Victory 01",
+      "steps": [
+        {
+          "frames": 13,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 634,
+              "attenuation": 4
+            },
+            {
+              "channel": 1,
+              "value": 846,
+              "attenuation": 4
+            }
+          ]
+        },
+        {
+          "frames": 4,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 634,
+              "attenuation": 15
+            },
+            {
+              "channel": 1,
+              "value": 846,
+              "attenuation": 15
+            }
+          ]
+        },
+        {
+          "frames": 13,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 423,
+              "attenuation": 4
+            },
+            {
+              "channel": 1,
+              "value": 846,
+              "attenuation": 5
+            }
+          ]
+        },
+        {
+          "frames": 4,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 423,
+              "attenuation": 15
+            },
+            {
+              "channel": 1,
+              "value": 846,
+              "attenuation": 15
+            }
+          ]
+        },
+        {
+          "frames": 22,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 282,
+              "attenuation": 4
+            },
+            {
+              "channel": 1,
+              "value": 846,
+              "attenuation": 5
+            }
+          ]
+        },
+        {
+          "frames": 9,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 282,
+              "attenuation": 9
+            },
+            {
+              "channel": 1,
+              "value": 846,
+              "attenuation": 11
+            }
+          ]
+        },
+        {
+          "frames": 5,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 282,
+              "attenuation": 13
+            },
+            {
+              "channel": 1,
+              "value": 846,
+              "attenuation": 14
+            }
+          ]
+        },
+        {
+          "frames": 2,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 282,
+              "attenuation": 15
+            },
+            {
+              "channel": 1,
+              "value": 846,
+              "attenuation": 15
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

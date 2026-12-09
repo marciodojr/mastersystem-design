@@ -59,12 +59,17 @@ func noiseRateBounds(rate int) image.Rectangle {
 
 func (e *editor) Draw(screen *ebiten.Image) {
 	screen.Fill(base)
+	if e.generation.open {
+		e.drawGeneration(screen)
+		return
+	}
 	e.label(screen, "SMS Sound Editor", 24, 19, 30, ink)
 	e.label(screen, filepath.Base(e.projectPath), 25, 58, 14, dim)
 	play := "Preview"
 	if e.player != nil {
 		play = "Stop"
 	}
+	e.button(screen, generateButton, "Generate", false)
 	e.button(screen, playButton, play, e.player != nil)
 	e.button(screen, saveButton, "Save", e.dirty)
 	e.button(screen, reopenButton, "Reopen", false)
@@ -92,6 +97,7 @@ func (e *editor) Draw(screen *ebiten.Image) {
 
 	step := &e.effect().Steps[e.selected]
 	e.label(screen, fmt.Sprintf("Step %d", e.selected+1), 300, 109+bodyOffset, 22, ink)
+	e.button(screen, loopButton, "Loop preview", e.effect().Loop)
 	e.label(screen, "Channels on Hold keep their last settings", 300, 139+bodyOffset, 14, dim)
 	for index, label := range []string{"-10", "-1", "+1", "+10"} {
 		e.button(screen, durationBounds(index), label, false)

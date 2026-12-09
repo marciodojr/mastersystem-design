@@ -1,0 +1,60 @@
+{
+  "version": 2,
+  "effects": [
+    {
+      "name": "Skid Landing 02",
+      "steps": [
+        {
+          "frames": 2,
+          "updates": [
+            {
+              "channel": 3,
+              "value": 6,
+              "attenuation": 6
+            }
+          ]
+        },
+        {
+          "frames": 6,
+          "updates": [
+            {
+              "channel": 3,
+              "value": 5,
+              "attenuation": 8
+            }
+          ]
+        },
+        {
+          "frames": 4,
+          "updates": [
+            {
+              "channel": 3,
+              "value": 4,
+              "attenuation": 11
+            }
+          ]
+        },
+        {
+          "frames": 3,
+          "updates": [
+            {
+              "channel": 3,
+              "value": 4,
+              "attenuation": 14
+            }
+          ]
+        },
+        {
+          "frames": 1,
+          "updates": [
+            {
+              "channel": 3,
+              "value": 4,
+              "attenuation": 15
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "version": 2,
+  "effects": [
+    {
+      "name": "Noise Hit 07",
+      "steps": [
+        {
+          "frames": 2,
+          "updates": [
+            {
+              "channel": 3,
+              "value": 6,
+              "attenuation": 3
+            }
+          ]
+        },
+        {
+          "frames": 5,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 616,
+              "attenuation": 10
+            },
+            {
+              "channel": 3,
+              "value": 6,
+              "attenuation": 15
+            }
+          ]
+        },
+        {
+          "frames": 4,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 676,
+              "attenuation": 12
+            }
+          ]
+        },
+        {
+          "frames": 1,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 676,
+              "attenuation": 15
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

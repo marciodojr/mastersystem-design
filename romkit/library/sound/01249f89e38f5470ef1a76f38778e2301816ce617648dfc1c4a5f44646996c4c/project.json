@@ -1,0 +1,60 @@
+{
+  "version": 2,
+  "effects": [
+    {
+      "name": "Projectile Launch 05",
+      "steps": [
+        {
+          "frames": 2,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 199,
+              "attenuation": 3
+            }
+          ]
+        },
+        {
+          "frames": 2,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 298,
+              "attenuation": 5
+            }
+          ]
+        },
+        {
+          "frames": 5,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 398,
+              "attenuation": 9
+            }
+          ]
+        },
+        {
+          "frames": 2,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 398,
+              "attenuation": 13
+            }
+          ]
+        },
+        {
+          "frames": 1,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 398,
+              "attenuation": 15
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

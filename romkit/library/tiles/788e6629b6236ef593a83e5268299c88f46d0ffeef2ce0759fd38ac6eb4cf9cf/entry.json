@@ -1,0 +1,53 @@
+{
+  "id": "788e6629b6236ef593a83e5268299c88f46d0ffeef2ce0759fd38ac6eb4cf9cf",
+  "name": "Soil 08 · 42",
+  "kind": "tiles",
+  "role": "Terrain",
+  "assetType": "Soil",
+  "recipeVersion": 1,
+  "seed": 42,
+  "candidate": 8,
+  "layout": [
+    [
+      3,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      4
+    ],
+    [
+      0,
+      1,
+      0,
+      1,
+      1,
+      0,
+      1,
+      0
+    ],
+    [
+      1,
+      0,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1
+    ],
+    [
+      0,
+      1,
+      1,
+      0,
+      1,
+      0,
+      0,
+      1
+    ]
+  ],
+  "license": "MIT"
+}

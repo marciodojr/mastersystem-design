@@ -1,0 +1,146 @@
+{
+  "version": 2,
+  "effects": [
+    {
+      "name": "Lab Hum 01",
+      "loop": true,
+      "steps": [
+        {
+          "frames": 57,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 308,
+              "attenuation": 15
+            },
+            {
+              "channel": 1,
+              "value": 823,
+              "attenuation": 10
+            }
+          ]
+        },
+        {
+          "frames": 4,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 308,
+              "attenuation": 7
+            },
+            {
+              "channel": 1,
+              "value": 823,
+              "attenuation": 10
+            }
+          ]
+        },
+        {
+          "frames": 9,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 308,
+              "attenuation": 15
+            },
+            {
+              "channel": 1,
+              "value": 823,
+              "attenuation": 10
+            }
+          ]
+        },
+        {
+          "frames": 4,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 273,
+              "attenuation": 8
+            },
+            {
+              "channel": 1,
+              "value": 823,
+              "attenuation": 10
+            }
+          ]
+        },
+        {
+          "frames": 57,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 308,
+              "attenuation": 15
+            },
+            {
+              "channel": 1,
+              "value": 823,
+              "attenuation": 11
+            }
+          ]
+        },
+        {
+          "frames": 57,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 308,
+              "attenuation": 15
+            },
+            {
+              "channel": 1,
+              "value": 805,
+              "attenuation": 10
+            }
+          ]
+        },
+        {
+          "frames": 6,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 328,
+              "attenuation": 8
+            },
+            {
+              "channel": 1,
+              "value": 823,
+              "attenuation": 12
+            }
+          ]
+        },
+        {
+          "frames": 18,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 308,
+              "attenuation": 15
+            },
+            {
+              "channel": 1,
+              "value": 823,
+              "attenuation": 14
+            }
+          ]
+        },
+        {
+          "frames": 4,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 308,
+              "attenuation": 15
+            },
+            {
+              "channel": 1,
+              "value": 823,
+              "attenuation": 15
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

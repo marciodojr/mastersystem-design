@@ -1,0 +1,55 @@
+{
+  "id": "1faac732c7912c130be195cf6aa70ac61295bdfd2f9046b97deea6d403870e56",
+  "name": "Coin 04 · 65",
+  "kind": "tiles",
+  "role": "Pickup",
+  "assetType": "Coin",
+  "roomMaterial": "Brick",
+  "roomSeed": 42,
+  "recipeVersion": 1,
+  "seed": 65,
+  "candidate": 4,
+  "layout": [
+    [
+      3,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      4
+    ],
+    [
+      0,
+      1,
+      0,
+      1,
+      1,
+      0,
+      1,
+      0
+    ],
+    [
+      1,
+      0,
+      0,
+      5,
+      0,
+      1,
+      0,
+      1
+    ],
+    [
+      0,
+      1,
+      1,
+      0,
+      1,
+      0,
+      0,
+      1
+    ]
+  ],
+  "license": "MIT"
+}

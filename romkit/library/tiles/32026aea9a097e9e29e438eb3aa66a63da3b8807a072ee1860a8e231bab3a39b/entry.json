@@ -1,0 +1,53 @@
+{
+  "id": "32026aea9a097e9e29e438eb3aa66a63da3b8807a072ee1860a8e231bab3a39b",
+  "name": "Brick 07 · 54",
+  "kind": "tiles",
+  "role": "Terrain",
+  "assetType": "Brick",
+  "recipeVersion": 1,
+  "seed": 54,
+  "candidate": 7,
+  "layout": [
+    [
+      3,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      4
+    ],
+    [
+      0,
+      1,
+      0,
+      1,
+      1,
+      0,
+      1,
+      0
+    ],
+    [
+      1,
+      0,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1
+    ],
+    [
+      0,
+      1,
+      1,
+      0,
+      1,
+      0,
+      0,
+      1
+    ]
+  ],
+  "license": "MIT"
+}

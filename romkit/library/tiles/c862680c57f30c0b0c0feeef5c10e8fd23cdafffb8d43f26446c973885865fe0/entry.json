@@ -1,0 +1,55 @@
+{
+  "id": "c862680c57f30c0b0c0feeef5c10e8fd23cdafffb8d43f26446c973885865fe0",
+  "name": "Column 04 · 42",
+  "kind": "tiles",
+  "role": "Prop",
+  "assetType": "Column",
+  "roomMaterial": "Stone",
+  "roomSeed": 42,
+  "recipeVersion": 1,
+  "seed": 42,
+  "candidate": 4,
+  "layout": [
+    [
+      3,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      4
+    ],
+    [
+      0,
+      1,
+      0,
+      1,
+      1,
+      0,
+      1,
+      0
+    ],
+    [
+      1,
+      0,
+      0,
+      5,
+      0,
+      1,
+      0,
+      1
+    ],
+    [
+      0,
+      1,
+      1,
+      0,
+      1,
+      0,
+      0,
+      1
+    ]
+  ],
+  "license": "MIT"
+}

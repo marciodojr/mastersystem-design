@@ -1,0 +1,50 @@
+{
+  "version": 2,
+  "effects": [
+    {
+      "name": "Falling Beep 04",
+      "steps": [
+        {
+          "frames": 3,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 316,
+              "attenuation": 4
+            }
+          ]
+        },
+        {
+          "frames": 5,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 400,
+              "attenuation": 7
+            }
+          ]
+        },
+        {
+          "frames": 5,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 400,
+              "attenuation": 12
+            }
+          ]
+        },
+        {
+          "frames": 1,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 400,
+              "attenuation": 15
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

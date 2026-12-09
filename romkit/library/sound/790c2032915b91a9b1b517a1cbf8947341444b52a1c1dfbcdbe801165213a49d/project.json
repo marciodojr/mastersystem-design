@@ -1,0 +1,80 @@
+{
+  "version": 2,
+  "effects": [
+    {
+      "name": "Charged Release 03",
+      "steps": [
+        {
+          "frames": 4,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 443,
+              "attenuation": 11
+            }
+          ]
+        },
+        {
+          "frames": 4,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 387,
+              "attenuation": 7
+            }
+          ]
+        },
+        {
+          "frames": 4,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 295,
+              "attenuation": 4
+            },
+            {
+              "channel": 3,
+              "value": 5,
+              "attenuation": 8
+            }
+          ]
+        },
+        {
+          "frames": 6,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 332,
+              "attenuation": 8
+            },
+            {
+              "channel": 3,
+              "value": 5,
+              "attenuation": 15
+            }
+          ]
+        },
+        {
+          "frames": 4,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 443,
+              "attenuation": 13
+            }
+          ]
+        },
+        {
+          "frames": 1,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 443,
+              "attenuation": 15
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

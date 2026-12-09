@@ -1,0 +1,70 @@
+{
+  "version": 2,
+  "effects": [
+    {
+      "name": "Power Sparkle 01",
+      "steps": [
+        {
+          "frames": 2,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 256,
+              "attenuation": 6
+            }
+          ]
+        },
+        {
+          "frames": 3,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 170,
+              "attenuation": 5
+            }
+          ]
+        },
+        {
+          "frames": 2,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 204,
+              "attenuation": 8
+            }
+          ]
+        },
+        {
+          "frames": 6,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 128,
+              "attenuation": 4
+            }
+          ]
+        },
+        {
+          "frames": 4,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 128,
+              "attenuation": 11
+            }
+          ]
+        },
+        {
+          "frames": 1,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 128,
+              "attenuation": 15
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

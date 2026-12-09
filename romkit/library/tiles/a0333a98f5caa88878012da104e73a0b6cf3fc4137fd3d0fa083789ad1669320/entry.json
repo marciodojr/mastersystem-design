@@ -1,0 +1,55 @@
+{
+  "id": "a0333a98f5caa88878012da104e73a0b6cf3fc4137fd3d0fa083789ad1669320",
+  "name": "Spikes 07 · 42",
+  "kind": "tiles",
+  "role": "Hazard",
+  "assetType": "Spikes",
+  "roomMaterial": "Concrete",
+  "roomSeed": 42,
+  "recipeVersion": 1,
+  "seed": 42,
+  "candidate": 7,
+  "layout": [
+    [
+      3,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      4
+    ],
+    [
+      0,
+      1,
+      0,
+      1,
+      1,
+      0,
+      1,
+      0
+    ],
+    [
+      1,
+      0,
+      0,
+      5,
+      0,
+      1,
+      0,
+      1
+    ],
+    [
+      0,
+      1,
+      1,
+      0,
+      1,
+      0,
+      0,
+      1
+    ]
+  ],
+  "license": "MIT"
+}

@@ -13,10 +13,12 @@ Start here if you are new to Go, the Master System, the emulator, or the ROM kit
 7. [Ebitengine and the frontend](12-ebitengine-frontend.md): how a host window, controls, graphics, and audio connect to the emulated machine.
 8. [From source code to an SMS ROM](13-from-source-to-sms-rom.md): how Z80, SDCC, devkitSMS, and the Go-to-Z80 compiler fit into the build workflow.
 9. [Developing the Go pickup demo](14-developing-the-go-pickup-demo.md): editable assets, cartridge builds, the frame loop, and emulator verification.
-10. [Developing SMS ROMs in your own Go project](15-developing-roms-in-your-own-project.md): install the kit from a published version and build a ROM in a separate Go module.
-11. [Tiles, palettes, and the SMS Tile Editor](16-tiles-palettes-and-the-smstile-editor.md): how indexed art, tile exports, video memory, and ROM capacity fit together.
-12. [Steps, frames, and the SMS Sound Editor](17-steps-frames-and-the-smssound-editor.md): PSG channel settings, effect timing, and sound exercises.
+10. [Developing SMS ROMs in your own Go project](../guides/developing-roms-in-your-own-project.md): install the kit from a published version and build a ROM in a separate Go module.
+11. [Tiles, palettes, and video memory](16-tiles-palettes-and-the-smstile-editor.md) explains indexed art, tile exports, and cartridge capacity. [Tile editor guide](../guides/smstile.md)
+12. [PSG steps, frames, and sound settings](17-steps-frames-and-the-smssound-editor.md) explains channel settings and effect timing. [Sound editor guide](../guides/smssound.md)
 13. [Master System video modes and Mode 4](18-master-system-video-modes.md) explains the legacy modes and the graphics format used by the kit.
+
+14. [The asset library](19-the-asset-library.md) explains tile and audio roles, generated candidates, approved entries, and ROM exports.
 
 ## Scope and Evidence
 

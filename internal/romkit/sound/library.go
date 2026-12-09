@@ -12,6 +12,7 @@ import (
 // Effect is a named sequence of PSG steps in a sound library.
 type Effect struct {
 	Name  string `json:"name"`
+	Loop  bool   `json:"loop,omitempty"`
 	Steps []Step `json:"steps"`
 }
 

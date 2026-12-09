@@ -1,0 +1,53 @@
+{
+  "id": "67ff5fa53b420f6c87f1ffa185944824bc4db6f3a3bd288b38a63ad6e8ff0b1d",
+  "name": "Grass 01 · 45",
+  "kind": "tiles",
+  "role": "Terrain",
+  "assetType": "Grass",
+  "recipeVersion": 1,
+  "seed": 45,
+  "candidate": 1,
+  "layout": [
+    [
+      3,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      4
+    ],
+    [
+      0,
+      1,
+      0,
+      1,
+      1,
+      0,
+      1,
+      0
+    ],
+    [
+      1,
+      0,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1
+    ],
+    [
+      0,
+      1,
+      1,
+      0,
+      1,
+      0,
+      0,
+      1
+    ]
+  ],
+  "license": "MIT"
+}

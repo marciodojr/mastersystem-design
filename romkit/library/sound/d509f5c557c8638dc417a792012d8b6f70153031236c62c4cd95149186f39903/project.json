@@ -1,0 +1,70 @@
+{
+  "version": 2,
+  "effects": [
+    {
+      "name": "Spring Jump 01",
+      "steps": [
+        {
+          "frames": 3,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 518,
+              "attenuation": 4
+            }
+          ]
+        },
+        {
+          "frames": 3,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 345,
+              "attenuation": 5
+            }
+          ]
+        },
+        {
+          "frames": 3,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 388,
+              "attenuation": 6
+            }
+          ]
+        },
+        {
+          "frames": 5,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 259,
+              "attenuation": 6
+            }
+          ]
+        },
+        {
+          "frames": 3,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 310,
+              "attenuation": 11
+            }
+          ]
+        },
+        {
+          "frames": 1,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 310,
+              "attenuation": 15
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

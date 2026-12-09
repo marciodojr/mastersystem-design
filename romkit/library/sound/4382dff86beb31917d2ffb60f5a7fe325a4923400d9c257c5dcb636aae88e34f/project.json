@@ -1,0 +1,60 @@
+{
+  "version": 2,
+  "effects": [
+    {
+      "name": "Rising Chime 06",
+      "steps": [
+        {
+          "frames": 3,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 350,
+              "attenuation": 5
+            }
+          ]
+        },
+        {
+          "frames": 3,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 280,
+              "attenuation": 5
+            }
+          ]
+        },
+        {
+          "frames": 5,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 233,
+              "attenuation": 5
+            }
+          ]
+        },
+        {
+          "frames": 5,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 233,
+              "attenuation": 11
+            }
+          ]
+        },
+        {
+          "frames": 1,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 233,
+              "attenuation": 15
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

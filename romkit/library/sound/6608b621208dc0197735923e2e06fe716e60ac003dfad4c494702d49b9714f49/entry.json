@@ -1,0 +1,11 @@
+{
+  "id": "6608b621208dc0197735923e2e06fe716e60ac003dfad4c494702d49b9714f49",
+  "name": "Spring Jump 01 · 42",
+  "kind": "sound",
+  "role": "Jump",
+  "assetType": "Spring Jump",
+  "recipeVersion": 1,
+  "seed": 42,
+  "candidate": 1,
+  "license": "MIT"
+}

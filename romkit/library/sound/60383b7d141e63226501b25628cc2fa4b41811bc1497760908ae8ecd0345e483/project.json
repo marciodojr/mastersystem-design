@@ -1,0 +1,50 @@
+{
+  "version": 2,
+  "effects": [
+    {
+      "name": "Falling Beep 06",
+      "steps": [
+        {
+          "frames": 5,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 317,
+              "attenuation": 6
+            }
+          ]
+        },
+        {
+          "frames": 7,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 457,
+              "attenuation": 7
+            }
+          ]
+        },
+        {
+          "frames": 4,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 457,
+              "attenuation": 12
+            }
+          ]
+        },
+        {
+          "frames": 1,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 457,
+              "attenuation": 15
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "id": "3eec4d58978812db98ba8ec1bc445757f280e9342b65ff623c01f3448b82747d",
+  "name": "Power Jump 07 · 44",
+  "kind": "sound",
+  "role": "Jump",
+  "assetType": "Power Jump",
+  "recipeVersion": 1,
+  "seed": 44,
+  "candidate": 7,
+  "license": "MIT"
+}

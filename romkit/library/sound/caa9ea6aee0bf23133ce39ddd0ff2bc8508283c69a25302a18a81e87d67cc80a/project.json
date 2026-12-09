@@ -1,0 +1,55 @@
+{
+  "version": 2,
+  "effects": [
+    {
+      "name": "Damage 01",
+      "steps": [
+        {
+          "frames": 2,
+          "updates": [
+            {
+              "channel": 3,
+              "value": 6,
+              "attenuation": 5
+            }
+          ]
+        },
+        {
+          "frames": 5,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 446,
+              "attenuation": 10
+            },
+            {
+              "channel": 3,
+              "value": 6,
+              "attenuation": 15
+            }
+          ]
+        },
+        {
+          "frames": 5,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 506,
+              "attenuation": 12
+            }
+          ]
+        },
+        {
+          "frames": 1,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 506,
+              "attenuation": 15
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

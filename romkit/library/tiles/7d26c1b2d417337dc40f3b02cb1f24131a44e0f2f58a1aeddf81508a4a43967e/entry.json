@@ -1,0 +1,55 @@
+{
+  "id": "7d26c1b2d417337dc40f3b02cb1f24131a44e0f2f58a1aeddf81508a4a43967e",
+  "name": "Heart 06 · 42",
+  "kind": "tiles",
+  "role": "Pickup",
+  "assetType": "Heart",
+  "roomMaterial": "Grass",
+  "roomSeed": 42,
+  "recipeVersion": 1,
+  "seed": 42,
+  "candidate": 6,
+  "layout": [
+    [
+      3,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      4
+    ],
+    [
+      0,
+      1,
+      0,
+      1,
+      1,
+      0,
+      1,
+      0
+    ],
+    [
+      1,
+      0,
+      0,
+      5,
+      0,
+      1,
+      0,
+      1
+    ],
+    [
+      0,
+      1,
+      1,
+      0,
+      1,
+      0,
+      0,
+      1
+    ]
+  ],
+  "license": "MIT"
+}

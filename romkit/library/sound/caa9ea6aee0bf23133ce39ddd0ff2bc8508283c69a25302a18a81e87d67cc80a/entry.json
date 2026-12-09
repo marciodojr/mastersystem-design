@@ -1,0 +1,10 @@
+{
+  "id": "caa9ea6aee0bf23133ce39ddd0ff2bc8508283c69a25302a18a81e87d67cc80a",
+  "name": "Damage 01 · 42",
+  "kind": "sound",
+  "role": "Damage",
+  "recipeVersion": 1,
+  "seed": 42,
+  "candidate": 1,
+  "license": "MIT"
+}

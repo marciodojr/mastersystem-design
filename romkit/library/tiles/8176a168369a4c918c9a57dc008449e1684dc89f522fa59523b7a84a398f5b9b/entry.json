@@ -1,0 +1,55 @@
+{
+  "id": "8176a168369a4c918c9a57dc008449e1684dc89f522fa59523b7a84a398f5b9b",
+  "name": "Crate 08 · 65",
+  "kind": "tiles",
+  "role": "Prop",
+  "assetType": "Crate",
+  "roomMaterial": "Concrete",
+  "roomSeed": 42,
+  "recipeVersion": 1,
+  "seed": 65,
+  "candidate": 8,
+  "layout": [
+    [
+      3,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      4
+    ],
+    [
+      0,
+      1,
+      0,
+      1,
+      1,
+      0,
+      1,
+      0
+    ],
+    [
+      1,
+      0,
+      0,
+      5,
+      0,
+      1,
+      0,
+      1
+    ],
+    [
+      0,
+      1,
+      1,
+      0,
+      1,
+      0,
+      0,
+      1
+    ]
+  ],
+  "license": "MIT"
+}

@@ -1,0 +1,10 @@
+{
+  "id": "eff041404addabf37865421499c1760275e1385d90736329a57c68cf2fadf997",
+  "name": "Error 01 · 42",
+  "kind": "sound",
+  "role": "Error",
+  "recipeVersion": 1,
+  "seed": 42,
+  "candidate": 1,
+  "license": "MIT"
+}

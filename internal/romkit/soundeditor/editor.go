@@ -13,6 +13,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/audio"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/assetlibrary"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/sound"
 	"golang.org/x/image/font/gofont/goregular"
 )
@@ -25,6 +26,7 @@ const (
 )
 
 var (
+	loopButton     = image.Rect(474, 106+bodyOffset, 592, 133+bodyOffset)
 	playButton     = image.Rect(508, 28, 610, 66)
 	saveButton     = image.Rect(620, 28, 728, 66)
 	reopenButton   = image.Rect(738, 28, 846, 66)
@@ -41,6 +43,8 @@ type editor struct {
 	project     sound.Library
 	projectPath string
 	exportDir   string
+	batchDir    string
+	library     assetlibrary.Library
 	face        *text.GoTextFaceSource
 	audio       *audio.Context
 	player      *audio.Player
@@ -57,10 +61,11 @@ type editor struct {
 	failed         bool
 	numberEdit     *numberEdit
 	sliderDrag     *numberControl
+	generation     generationPanel
 }
 
 // Run opens a sound project and starts the Ebitengine editor.
-func Run(projectPath, exportDir string) error {
+func Run(projectPath, exportDir, batchDir, libraryDir string) error {
 	project, err := sound.LoadLibrary(projectPath)
 	if errors.Is(err, os.ErrNotExist) {
 		project = sound.NewLibrary()
@@ -74,7 +79,7 @@ func Run(projectPath, exportDir string) error {
 	if err != nil {
 		return err
 	}
-	editor := &editor{project: project, projectPath: projectPath, exportDir: exportDir, face: face}
+	editor := &editor{project: project, projectPath: projectPath, exportDir: exportDir, library: assetlibrary.Library{Dir: libraryDir}, batchDir: batchDir, face: face}
 	defer editor.stop()
 	ebiten.SetWindowSize(width, height)
 	ebiten.SetWindowTitle("SMS Sound Editor")
@@ -102,6 +107,10 @@ func (e *editor) Update() error {
 	}
 	x, y := ebiten.CursorPosition()
 	cursor := image.Pt(x, y)
+	if e.generation.open {
+		e.updateGeneration(cursor)
+		return nil
+	}
 	if inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) {
 		if !cursor.In(removeEffectButton) {
 			e.confirmRemove = false
@@ -150,8 +159,14 @@ func (e *editor) click(cursor image.Point) {
 		return
 	}
 	switch {
+	case cursor.In(generateButton):
+		e.openGeneration()
 	case cursor.In(playButton):
 		e.togglePreview()
+	case cursor.In(loopButton):
+		e.stop()
+		e.effect().Loop = !e.effect().Loop
+		e.changed()
 	case cursor.In(saveButton):
 		e.save()
 	case cursor.In(reopenButton):
@@ -307,12 +322,16 @@ func (e *editor) reopen() {
 }
 
 func (e *editor) togglePreview() {
+	e.preview(*e.effect())
+}
+
+func (e *editor) preview(effect sound.Effect) {
 	if e.player != nil {
 		e.stop()
 		e.report("Preview stopped", false)
 		return
 	}
-	src, err := e.effect().Project().Preview()
+	src, err := effect.Preview()
 	if err != nil {
 		e.report("Preview failed: "+err.Error(), true)
 		return

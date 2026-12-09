@@ -1,0 +1,11 @@
+{
+  "id": "7feccd8b203eb58d714029eb4e22120123f298b8fb835975b64dc3f92e8f6d24",
+  "name": "Heroic Fanfare 01 · 42",
+  "kind": "sound",
+  "role": "Boss Victory",
+  "assetType": "Heroic Fanfare",
+  "recipeVersion": 1,
+  "seed": 42,
+  "candidate": 1,
+  "license": "MIT"
+}

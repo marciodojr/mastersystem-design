@@ -1,0 +1,60 @@
+{
+  "version": 2,
+  "effects": [
+    {
+      "name": "Shield Crack 06",
+      "steps": [
+        {
+          "frames": 3,
+          "updates": [
+            {
+              "channel": 3,
+              "value": 4,
+              "attenuation": 5
+            }
+          ]
+        },
+        {
+          "frames": 2,
+          "updates": [
+            {
+              "channel": 3,
+              "value": 4,
+              "attenuation": 15
+            }
+          ]
+        },
+        {
+          "frames": 6,
+          "updates": [
+            {
+              "channel": 3,
+              "value": 5,
+              "attenuation": 6
+            }
+          ]
+        },
+        {
+          "frames": 4,
+          "updates": [
+            {
+              "channel": 3,
+              "value": 5,
+              "attenuation": 12
+            }
+          ]
+        },
+        {
+          "frames": 1,
+          "updates": [
+            {
+              "channel": 3,
+              "value": 5,
+              "attenuation": 15
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

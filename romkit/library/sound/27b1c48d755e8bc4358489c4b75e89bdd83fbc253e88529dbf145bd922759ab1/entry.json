@@ -1,0 +1,11 @@
+{
+  "id": "27b1c48d755e8bc4358489c4b75e89bdd83fbc253e88529dbf145bd922759ab1",
+  "name": "Coin Ping 07 · 55",
+  "kind": "sound",
+  "role": "Pickup",
+  "assetType": "Coin Ping",
+  "recipeVersion": 1,
+  "seed": 55,
+  "candidate": 7,
+  "license": "MIT"
+}

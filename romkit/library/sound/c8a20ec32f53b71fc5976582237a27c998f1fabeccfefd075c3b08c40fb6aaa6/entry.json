@@ -1,0 +1,11 @@
+{
+  "id": "c8a20ec32f53b71fc5976582237a27c998f1fabeccfefd075c3b08c40fb6aaa6",
+  "name": "Heavy Victory 01 · 42",
+  "kind": "sound",
+  "role": "Boss Victory",
+  "assetType": "Heavy Victory",
+  "recipeVersion": 1,
+  "seed": 42,
+  "candidate": 1,
+  "license": "MIT"
+}

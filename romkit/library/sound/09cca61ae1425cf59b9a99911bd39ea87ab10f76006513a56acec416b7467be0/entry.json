@@ -1,0 +1,12 @@
+{
+  "id": "09cca61ae1425cf59b9a99911bd39ea87ab10f76006513a56acec416b7467be0",
+  "name": "Ruins Echo 01 · 42",
+  "kind": "sound",
+  "role": "Ambience",
+  "assetType": "Ruins Echo",
+  "recipeVersion": 1,
+  "seed": 42,
+  "candidate": 1,
+  "license": "MIT",
+  "loop": true
+}

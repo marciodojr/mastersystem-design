@@ -1,0 +1,60 @@
+{
+  "version": 2,
+  "effects": [
+    {
+      "name": "Double Reject 01",
+      "steps": [
+        {
+          "frames": 5,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 288,
+              "attenuation": 4
+            }
+          ]
+        },
+        {
+          "frames": 3,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 288,
+              "attenuation": 15
+            }
+          ]
+        },
+        {
+          "frames": 7,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 333,
+              "attenuation": 6
+            }
+          ]
+        },
+        {
+          "frames": 3,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 333,
+              "attenuation": 13
+            }
+          ]
+        },
+        {
+          "frames": 1,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 333,
+              "attenuation": 15
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "id": "2b76ef86c69d712b914784562a3281105b88c11aac8f97cd00c21c8bd890a89b",
+  "name": "Spikes 06 · 87",
+  "kind": "tiles",
+  "role": "Hazard",
+  "assetType": "Spikes",
+  "roomMaterial": "Grass",
+  "recipeVersion": 1,
+  "seed": 87,
+  "candidate": 6,
+  "layout": [
+    [
+      3,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      4
+    ],
+    [
+      0,
+      1,
+      0,
+      1,
+      1,
+      0,
+      1,
+      0
+    ],
+    [
+      1,
+      0,
+      0,
+      5,
+      0,
+      1,
+      0,
+      1
+    ],
+    [
+      0,
+      1,
+      1,
+      0,
+      1,
+      0,
+      0,
+      1
+    ]
+  ],
+  "license": "MIT"
+}

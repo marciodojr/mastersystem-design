@@ -1,0 +1,100 @@
+{
+  "version": 2,
+  "effects": [
+    {
+      "name": "Clear Cadence 01",
+      "steps": [
+        {
+          "frames": 7,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 188,
+              "attenuation": 6
+            },
+            {
+              "channel": 1,
+              "value": 423,
+              "attenuation": 10
+            }
+          ]
+        },
+        {
+          "frames": 2,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 188,
+              "attenuation": 15
+            },
+            {
+              "channel": 1,
+              "value": 423,
+              "attenuation": 15
+            }
+          ]
+        },
+        {
+          "frames": 7,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 169,
+              "attenuation": 6
+            },
+            {
+              "channel": 1,
+              "value": 423,
+              "attenuation": 10
+            }
+          ]
+        },
+        {
+          "frames": 11,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 141,
+              "attenuation": 5
+            },
+            {
+              "channel": 1,
+              "value": 282,
+              "attenuation": 9
+            }
+          ]
+        },
+        {
+          "frames": 6,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 141,
+              "attenuation": 10
+            },
+            {
+              "channel": 1,
+              "value": 282,
+              "attenuation": 13
+            }
+          ]
+        },
+        {
+          "frames": 2,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 141,
+              "attenuation": 15
+            },
+            {
+              "channel": 1,
+              "value": 282,
+              "attenuation": 15
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

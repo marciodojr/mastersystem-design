@@ -1,0 +1,11 @@
+{
+  "id": "534dc5c75297a4ee97fc83ef2fbf1532e0e9825e530e96f942871bed8acbf74e",
+  "name": "Noise Hit 03 · 54",
+  "kind": "sound",
+  "role": "Damage",
+  "assetType": "Noise Hit",
+  "recipeVersion": 1,
+  "seed": 54,
+  "candidate": 3,
+  "license": "MIT"
+}

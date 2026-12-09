@@ -1,0 +1,115 @@
+{
+  "version": 2,
+  "effects": [
+    {
+      "name": "Boss Victory 02",
+      "steps": [
+        {
+          "frames": 5,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 349,
+              "attenuation": 4
+            },
+            {
+              "channel": 1,
+              "value": 698,
+              "attenuation": 10
+            }
+          ]
+        },
+        {
+          "frames": 5,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 279,
+              "attenuation": 5
+            },
+            {
+              "channel": 1,
+              "value": 698,
+              "attenuation": 10
+            }
+          ]
+        },
+        {
+          "frames": 5,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 232,
+              "attenuation": 5
+            },
+            {
+              "channel": 1,
+              "value": 698,
+              "attenuation": 9
+            }
+          ]
+        },
+        {
+          "frames": 13,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 174,
+              "attenuation": 4
+            },
+            {
+              "channel": 1,
+              "value": 232,
+              "attenuation": 8
+            }
+          ]
+        },
+        {
+          "frames": 6,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 174,
+              "attenuation": 9
+            },
+            {
+              "channel": 1,
+              "value": 232,
+              "attenuation": 12
+            }
+          ]
+        },
+        {
+          "frames": 4,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 174,
+              "attenuation": 13
+            },
+            {
+              "channel": 1,
+              "value": 232,
+              "attenuation": 14
+            }
+          ]
+        },
+        {
+          "frames": 2,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 174,
+              "attenuation": 15
+            },
+            {
+              "channel": 1,
+              "value": 232,
+              "attenuation": 15
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

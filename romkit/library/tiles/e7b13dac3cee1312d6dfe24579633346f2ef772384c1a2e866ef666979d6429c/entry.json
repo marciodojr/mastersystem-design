@@ -1,0 +1,53 @@
+{
+  "id": "e7b13dac3cee1312d6dfe24579633346f2ef772384c1a2e866ef666979d6429c",
+  "name": "Soil 05 · 42",
+  "kind": "tiles",
+  "role": "Terrain",
+  "assetType": "Soil",
+  "recipeVersion": 1,
+  "seed": 42,
+  "candidate": 5,
+  "layout": [
+    [
+      3,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      4
+    ],
+    [
+      0,
+      1,
+      0,
+      1,
+      1,
+      0,
+      1,
+      0
+    ],
+    [
+      1,
+      0,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1
+    ],
+    [
+      0,
+      1,
+      1,
+      0,
+      1,
+      0,
+      0,
+      1
+    ]
+  ],
+  "license": "MIT"
+}

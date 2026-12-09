@@ -1,0 +1,491 @@
+{
+  "version": 2,
+  "effects": [
+    {
+      "name": "Boss Encounter 01",
+      "loop": true,
+      "steps": [
+        {
+          "frames": 11,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 397,
+              "attenuation": 7
+            },
+            {
+              "channel": 1,
+              "value": 794,
+              "attenuation": 7
+            }
+          ]
+        },
+        {
+          "frames": 2,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 397,
+              "attenuation": 15
+            },
+            {
+              "channel": 1,
+              "value": 794,
+              "attenuation": 15
+            }
+          ]
+        },
+        {
+          "frames": 11,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 397,
+              "attenuation": 15
+            },
+            {
+              "channel": 1,
+              "value": 794,
+              "attenuation": 8
+            }
+          ]
+        },
+        {
+          "frames": 2,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 397,
+              "attenuation": 15
+            },
+            {
+              "channel": 1,
+              "value": 794,
+              "attenuation": 15
+            }
+          ]
+        },
+        {
+          "frames": 11,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 330,
+              "attenuation": 7
+            },
+            {
+              "channel": 1,
+              "value": 595,
+              "attenuation": 7
+            }
+          ]
+        },
+        {
+          "frames": 2,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 330,
+              "attenuation": 15
+            },
+            {
+              "channel": 1,
+              "value": 595,
+              "attenuation": 15
+            }
+          ]
+        },
+        {
+          "frames": 11,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 397,
+              "attenuation": 15
+            },
+            {
+              "channel": 1,
+              "value": 794,
+              "attenuation": 8
+            }
+          ]
+        },
+        {
+          "frames": 2,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 397,
+              "attenuation": 15
+            },
+            {
+              "channel": 1,
+              "value": 794,
+              "attenuation": 15
+            }
+          ]
+        },
+        {
+          "frames": 11,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 297,
+              "attenuation": 7
+            },
+            {
+              "channel": 1,
+              "value": 794,
+              "attenuation": 7
+            }
+          ]
+        },
+        {
+          "frames": 2,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 297,
+              "attenuation": 15
+            },
+            {
+              "channel": 1,
+              "value": 794,
+              "attenuation": 15
+            }
+          ]
+        },
+        {
+          "frames": 11,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 397,
+              "attenuation": 15
+            },
+            {
+              "channel": 1,
+              "value": 528,
+              "attenuation": 8
+            }
+          ]
+        },
+        {
+          "frames": 2,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 397,
+              "attenuation": 15
+            },
+            {
+              "channel": 1,
+              "value": 528,
+              "attenuation": 15
+            }
+          ]
+        },
+        {
+          "frames": 11,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 330,
+              "attenuation": 7
+            },
+            {
+              "channel": 1,
+              "value": 595,
+              "attenuation": 7
+            }
+          ]
+        },
+        {
+          "frames": 2,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 330,
+              "attenuation": 15
+            },
+            {
+              "channel": 1,
+              "value": 595,
+              "attenuation": 15
+            }
+          ]
+        },
+        {
+          "frames": 11,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 397,
+              "attenuation": 7
+            },
+            {
+              "channel": 1,
+              "value": 794,
+              "attenuation": 8
+            }
+          ]
+        },
+        {
+          "frames": 2,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 397,
+              "attenuation": 15
+            },
+            {
+              "channel": 1,
+              "value": 794,
+              "attenuation": 15
+            }
+          ]
+        },
+        {
+          "frames": 11,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 445,
+              "attenuation": 7
+            },
+            {
+              "channel": 1,
+              "value": 891,
+              "attenuation": 7
+            }
+          ]
+        },
+        {
+          "frames": 2,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 445,
+              "attenuation": 15
+            },
+            {
+              "channel": 1,
+              "value": 891,
+              "attenuation": 15
+            }
+          ]
+        },
+        {
+          "frames": 11,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 397,
+              "attenuation": 15
+            },
+            {
+              "channel": 1,
+              "value": 891,
+              "attenuation": 8
+            }
+          ]
+        },
+        {
+          "frames": 2,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 397,
+              "attenuation": 15
+            },
+            {
+              "channel": 1,
+              "value": 891,
+              "attenuation": 15
+            }
+          ]
+        },
+        {
+          "frames": 11,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 397,
+              "attenuation": 7
+            },
+            {
+              "channel": 1,
+              "value": 668,
+              "attenuation": 7
+            }
+          ]
+        },
+        {
+          "frames": 2,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 397,
+              "attenuation": 15
+            },
+            {
+              "channel": 1,
+              "value": 668,
+              "attenuation": 15
+            }
+          ]
+        },
+        {
+          "frames": 11,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 397,
+              "attenuation": 15
+            },
+            {
+              "channel": 1,
+              "value": 891,
+              "attenuation": 8
+            }
+          ]
+        },
+        {
+          "frames": 2,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 397,
+              "attenuation": 15
+            },
+            {
+              "channel": 1,
+              "value": 891,
+              "attenuation": 15
+            }
+          ]
+        },
+        {
+          "frames": 11,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 330,
+              "attenuation": 7
+            },
+            {
+              "channel": 1,
+              "value": 794,
+              "attenuation": 7
+            }
+          ]
+        },
+        {
+          "frames": 2,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 330,
+              "attenuation": 15
+            },
+            {
+              "channel": 1,
+              "value": 794,
+              "attenuation": 15
+            }
+          ]
+        },
+        {
+          "frames": 11,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 297,
+              "attenuation": 7
+            },
+            {
+              "channel": 1,
+              "value": 595,
+              "attenuation": 8
+            }
+          ]
+        },
+        {
+          "frames": 2,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 297,
+              "attenuation": 15
+            },
+            {
+              "channel": 1,
+              "value": 595,
+              "attenuation": 15
+            }
+          ]
+        },
+        {
+          "frames": 11,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 397,
+              "attenuation": 15
+            },
+            {
+              "channel": 1,
+              "value": 528,
+              "attenuation": 7
+            }
+          ]
+        },
+        {
+          "frames": 2,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 397,
+              "attenuation": 15
+            },
+            {
+              "channel": 1,
+              "value": 528,
+              "attenuation": 15
+            }
+          ]
+        },
+        {
+          "frames": 11,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 397,
+              "attenuation": 15
+            },
+            {
+              "channel": 1,
+              "value": 595,
+              "attenuation": 8
+            }
+          ]
+        },
+        {
+          "frames": 2,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 397,
+              "attenuation": 15
+            },
+            {
+              "channel": 1,
+              "value": 595,
+              "attenuation": 15
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

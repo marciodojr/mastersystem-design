@@ -1,6 +1,16 @@
 # SMS ROM development kit
 
-Build original Sega Master System cartridges from Go source. The kit targets a fixed 32 KiB cartridge for the North American NTSC SMS II and uses version 2 manifests. Run the commands below from the repository root with Go as specified in [go.mod](../go.mod). To install the tools and build a ROM outside this repository, see [Developing SMS ROMs in your own Go project](../docs/concepts/15-developing-roms-in-your-own-project.md).
+Build original Sega Master System cartridges from Go source. The kit targets a fixed 32 KiB cartridge for the North American NTSC SMS II and uses version 2 manifests. Run the commands below from the repository root with Go as specified in [go.mod](../go.mod). To install the tools and build a ROM outside this repository, see [Developing SMS ROMs in your own Go project](../docs/guides/developing-roms-in-your-own-project.md).
+
+## Install the kit commands
+
+The examples run tools with `go run`. To install the commands from this checkout, run:
+
+```sh
+go install ./cmd/smsbuild ./cmd/smstile ./cmd/smssound ./cmd/mastersystem
+```
+
+Go installs the executables in `GOBIN` or in the `bin` directory under `go env GOPATH` when `GOBIN` is unset. Add the installation directory to `PATH` to invoke the commands by name. [Desktop prerequisites](../docs/user-manual.md#prerequisites)
 
 ## Build the first Go ROM
 
@@ -11,9 +21,9 @@ go run ./cmd/smsbuild -o romkit/build/gofill.sms romkit/examples/gofill/project.
 go test -count=1 -v ./internal/romkit/rombuild -run '^TestGoFillROM$'
 ```
 
-The test compares all 49,152 pixels with solid green and checks matching ROM bytes across two clean builds. Use the [user manual](../docs/user-manual.md#try-the-first-go-rom) to launch the sample.
+The test compares all 49,152 pixels with solid green and checks matching ROM bytes across two clean builds. Use the [green-screen walkthrough](../docs/guides/first-go-rom.md) to launch the sample.
 
-For the next example, [build a Go ROM with tile and sound exports](../docs/user-manual.md#use-tile-and-sound-exports-in-a-go-rom). Run `go test -count=1 -v ./internal/romkit/rombuild -run '^TestGoROMAssets$'` to verify its video, input, and sound.
+For the next example, [build a Go ROM with tile and sound exports](../docs/guides/tile-and-sound-rom.md). Run `go test -count=1 -v ./internal/romkit/rombuild -run '^TestGoROMAssets$'` to verify its video, input, and sound.
 
 ## Build the Mode 4 starter
 
@@ -48,42 +58,64 @@ The older C and assembly samples remain available at the [v1.2.0 tag](https://gi
 
 ## Draw and use Mode 4 tiles
 
-Use the [desktop prerequisites](../docs/contributor-setup.md) to run the standalone tile editor.
-
-```sh
-go run ./cmd/smstile -project romkit/build/tile-project.json
-```
-
-Select one of the 16 palette entries and use the R, G, and B buttons to set its component levels. Paint or drag with the left mouse button and pick the index under the pointer with the right button. The isolated and repeated previews update immediately. Use **Add tile** and the tile strip to edit an ordered set. All tiles share the palette.
-
-Select a tile and use **Move left** or **Move right** to change its position in the export.
-
-The user manual's [pickup gem walkthrough](../docs/user-manual.md#try-a-pickup-gem) includes an 8×8 pattern to draw and a finished project to open.
-
-**Save** writes the editable project. **Reopen** reloads it from disk. **Export** creates a fresh `tiles-…` snapshot beside the project and prints its path. Each snapshot has `tiles.bin` and `palette.bin`. Use `-export-dir` to choose another parent directory. Ctrl+S, Ctrl+O, and Ctrl+E also trigger these actions.
-
-To repeat the first exported tile across a ROM screen, copy the Mode 4 tile example into the export snapshot, then build it. Replace the value of `snapshot` with the path shown by the editor.
-
-```sh
-snapshot=romkit/build/tiles-1234567890
-cp romkit/examples/gotiles/main.go romkit/examples/gotiles/project.json "$snapshot/"
-go run ./cmd/smsbuild -o romkit/build/tiles.sms "$snapshot/project.json"
-go run ./cmd/mastersystem romkit/build/tiles.sms
-```
-
-The editor opened on the verified Ubuntu XWayland host with the same host-specific `EGL_PLATFORM=x11` workaround described in the [Ubuntu desktop decision](../docs/platform-decisions/ubuntu-desktop.md). Other desktop configurations require their own validation.
+Open `smstile` to paint tiles, edit their shared palette, and export `tiles.bin` and `palette.bin`. The tile guide covers the controls and export order. The pickup gem walkthrough builds a ROM that repeats your first exported pattern. [Tile editor guide](../docs/guides/smstile.md) · [Draw and build the pickup gem](../docs/guides/pickup-gem.md)
 
 ## Author PSG sound effects
 
-Run `go run ./cmd/smssound -project romkit/build/sound-project.json`. A project holds named effects, each with its own sequence of NTSC frame steps. Use the **Effects** arrows to switch and **Move left** or **Move right** to reorder effects. **Export all PSG** writes a snapshot directory with one numbered file per effect, in project order. [Sound editor walkthrough](../docs/user-manual.md#make-and-use-a-psg-sound-effect)
+Open `smssound` to create named effects, preview them, and export a PSG stream per effect. The sound guide covers step and channel controls. The pickup chime walkthrough builds a one-shot sound ROM. [Sound editor guide](../docs/guides/smssound.md) · [Edit and build the pickup chime](../docs/guides/pickup-chime.md)
 
-Select a step and use **Move up** or **Move down** to change the playback order. Preview again to hear how held channels behave in the new sequence.
+## Generate pilot asset batches
 
-Start with the [pickup chime walkthrough](../docs/user-manual.md#try-a-pickup-chime), then [play the export in a ROM](../docs/user-manual.md#play-your-export-in-a-rom). The [Go sound sample](examples/psg/main.go) starts playback with `sms.StartEffect` and advances it once per vertical blank with `sms.StepEffect`. The [asset contract](../docs/rom-development/14-kit-tooling-and-asset-contracts.md#asset-interfaces) defines the byte stream.
+In `smstile`, choose **Generate**, then select a **Tile role**. For Terrain, pick a **Terrain material** from Grass, Soil, Concrete, Brick, or Stone. For Prop, Pickup, or Hazard, pick an **Asset type** and a **Room material**. Compare the eight candidates in the room preview. An object project opens with its object tile selected. Its first five tile slots contain the contextual room tiles and slot six contains the object painted against the floor. **New batch** generates new terrain for Terrain, or new variations of the selected Prop, Pickup, or Hazard while keeping the same room. **Use in new project** saves the chosen project under `terrain/` beside the editor's launch project and opens it in **Room** view. Save any current edits before switching. To reopen the generated project later, pass its JSON path to `-project`. Keep its adjacent `.layout.json` file so the room opens with it. [Tile roles and examples](../docs/concepts/19-the-asset-library.md#visual-asset-terms)
+
+In `smssound`, choose **Generate** and choose a **Group**, then select an **Audio role** and **Style**. Select a cue and use **Preview** to audition it. **New batch** advances the seed. Use **Save batch** to keep all eight candidates and click a batch in **Saved batches** to audition it later. The default folder is `romkit/build/sound-batches`. To share a different batch folder across projects, launch each editor with the same `-batch-dir`. **Add to project** inserts an editable copy of the current cue. Use **Save** in the editor to keep the edited project. [Audio roles and style reference](../docs/concepts/19-the-asset-library.md#audio-role-and-style-reference)
+
+Under **Music & Events**, **Ambience** and **Boss Battle** repeat in preview. **Boss Victory**, **Player Death**, **Map Complete**, and **Power-up** play once. Use **Style** to select the musical structure before generating variations. After adding a piece to the project, **Loop preview** controls whether it repeats in the editor and is saved with the project. Each PSG export contains one pass of the piece. The ROM controls when music repeats and how it shares channels with gameplay cues.
+
+From the repository root, generate one batch of Grass terrain and one of Error sound cues.
+
+```sh
+grass=$(go run ./cmd/smsasset -theme grass -seed 42 -count 8)
+errors=$(go run ./cmd/smsasset -theme error -seed 42 -count 8)
+```
+
+Each command prints a fresh directory under `romkit/build/assets`. Use `-out` to change the parent directory. The batch manifest records the recipe version, seed, candidate count, and project references. The same inputs reproduce the candidate files in a new directory.
+
+Open the Grass PNG previews to compare floor repeats and wall caps in an assembled strip. For sound, open the copied library and use the **Effects** arrows and **Preview** button to audition the named cues. Copy candidates into a working directory before editing to keep the saved batches available.
+
+```sh
+mkdir -p romkit/build/asset-review
+cp -n "$grass/grass-01.json" romkit/build/asset-review/grass-01.json
+cp -n "$errors/error-effects.json" romkit/build/asset-review/error-effects.json
+go run ./cmd/smstile -project romkit/build/asset-review/grass-01.json -preview-layout "$grass/batch.json"
+go run ./cmd/smssound -project romkit/build/asset-review/error-effects.json
+```
+
+With `-preview-layout`, the tile editor starts in **Room** view and updates the assembly as you edit tiles or change the palette. Click a tile in the room to select it, or choose **Tile** to return to the isolated and repeated previews. The layout uses the exported tile order.
+
+Run each editor command in its own terminal to keep both windows open. Save and export through the existing editor controls. Use the documented desktop settings for your host. [M27 pilot plan](../docs/milestones/27-seeded-asset-batches.md)
+
+## Curate generated assets
+
+In either editor, choose **Generate**, select a candidate, and click **Approve** to add an editable snapshot to the curated library. Use **Library** to browse approved entries. Filter tiles by role and type, or sounds by audio role and style. The library shows approved counts for the current filter and the release target. Opening a tile as a new project or adding a cue to a project gives you a working copy.
+
+Both editors use the tracked [curated library](library/README.md) under `romkit/library` when launched from the repository root. Tile projects are stored under `tiles/`, and effects and music are stored under `sound/`. Approvals in this library are repository changes. Use the same `-library-dir` in both editors for a separate catalog, such as `romkit/build/asset-library` for local work. Each entry has a stable ID, a normal editable project, and metadata for its role, recipe version, seed, and license. Re-approving the same content does not increase the count. For an object tile, changing the backdrop also leaves the count unchanged. Saved sound batches are available separately for audition and selection.
+
+Use `go run ./cmd/smsasset -install-library /path/to/project/asset-library` to install an editable copy from this checkout. The versioned Go command works from the destination project. [External project install guide](../docs/guides/developing-roms-in-your-own-project.md#install-the-editors-and-copy-the-asset-library)
+
+### Use approved assets in a ROM project
+
+Open each chosen asset as an editable copy and export it. Start with tiles that use the same palette values in the same slots. The room layout uses positions in the saved tile order, so keep that order when reusing the layout. The game loads the palette and chooses where to place the tiles.
+
+From each export snapshot, copy the chosen `tiles.bin`, `palette.bin`, or `.psg` file into a stable path inside your ROM project. Use that project-relative path in `project.json`. For sound, name the file for its use, such as `assets/map-complete.psg`, so changes to effect order or export snapshot names do not require manifest changes. [Starter music and event picks](library/README.md#starter-music-and-event-picks)
+
+## Build the curated library room
+
+The [library room](examples/golibraryroom/README.md) uses a mixed Stone floor, gem, two music loops, and gameplay cues. It demonstrates how a Go ROM can interrupt a loop for an event and restart the appropriate track when the cue ends.
 
 ## Combine tiles and sound in a ROM
 
-The [interactive Go pickup demo](../docs/user-manual.md#build-the-interactive-pickup-demo) includes a ready-to-use tile and palette export plus two PSG exports. Move the gem with the D-pad. Press Player 1 Button 1 to turn it green and play the rising chime, then Button 2 to restore its original colors and play the descending chime. The integration test builds with an empty tool search path and checks movement, both colors, and one-shot playback.
+The [interactive Go pickup demo](../docs/guides/interactive-pickup-demo.md) includes a ready-to-use tile and palette export plus two PSG exports. Move the gem with the D-pad. Press Player 1 Button 1 to turn it green and play the rising chime, then Button 2 to restore its original colors and play the descending chime. The integration test builds with an empty tool search path and checks movement, both colors, and one-shot playback.
 
 ```sh
 go test -count=1 -v ./internal/romkit/rombuild -run '^TestGoPickupDemoROM$'

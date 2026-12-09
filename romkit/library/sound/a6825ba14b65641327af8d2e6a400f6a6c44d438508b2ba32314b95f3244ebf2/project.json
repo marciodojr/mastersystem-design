@@ -1,0 +1,40 @@
+{
+  "version": 2,
+  "effects": [
+    {
+      "name": "Soft Step 08",
+      "steps": [
+        {
+          "frames": 3,
+          "updates": [
+            {
+              "channel": 3,
+              "value": 5,
+              "attenuation": 7
+            }
+          ]
+        },
+        {
+          "frames": 3,
+          "updates": [
+            {
+              "channel": 3,
+              "value": 5,
+              "attenuation": 13
+            }
+          ]
+        },
+        {
+          "frames": 1,
+          "updates": [
+            {
+              "channel": 3,
+              "value": 5,
+              "attenuation": 15
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

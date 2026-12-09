@@ -1,0 +1,100 @@
+{
+  "version": 2,
+  "effects": [
+    {
+      "name": "Power Jump 03",
+      "steps": [
+        {
+          "frames": 2,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 556,
+              "attenuation": 4
+            },
+            {
+              "channel": 1,
+              "value": 834,
+              "attenuation": 10
+            }
+          ]
+        },
+        {
+          "frames": 2,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 444,
+              "attenuation": 4
+            },
+            {
+              "channel": 1,
+              "value": 695,
+              "attenuation": 10
+            }
+          ]
+        },
+        {
+          "frames": 2,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 370,
+              "attenuation": 5
+            },
+            {
+              "channel": 1,
+              "value": 556,
+              "attenuation": 11
+            }
+          ]
+        },
+        {
+          "frames": 5,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 278,
+              "attenuation": 6
+            },
+            {
+              "channel": 1,
+              "value": 417,
+              "attenuation": 11
+            }
+          ]
+        },
+        {
+          "frames": 4,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 278,
+              "attenuation": 12
+            },
+            {
+              "channel": 1,
+              "value": 417,
+              "attenuation": 14
+            }
+          ]
+        },
+        {
+          "frames": 1,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 278,
+              "attenuation": 15
+            },
+            {
+              "channel": 1,
+              "value": 417,
+              "attenuation": 15
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

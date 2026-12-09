@@ -1,0 +1,11 @@
+{
+  "id": "466a34d3f7498b5432e5efd82c2bdf2fcef852d6d0e714e2cb6ff9f7ba37ea1a",
+  "name": "Rising Chime 01 · 50",
+  "kind": "sound",
+  "role": "Pickup",
+  "assetType": "Rising Chime",
+  "recipeVersion": 1,
+  "seed": 50,
+  "candidate": 1,
+  "license": "MIT"
+}

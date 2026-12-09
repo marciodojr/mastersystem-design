@@ -1,0 +1,65 @@
+{
+  "version": 2,
+  "effects": [
+    {
+      "name": "Quick Triumph 01",
+      "steps": [
+        {
+          "frames": 6,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 164,
+              "attenuation": 4
+            }
+          ]
+        },
+        {
+          "frames": 8,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 123,
+              "attenuation": 3
+            },
+            {
+              "channel": 1,
+              "value": 197,
+              "attenuation": 6
+            }
+          ]
+        },
+        {
+          "frames": 5,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 123,
+              "attenuation": 9
+            },
+            {
+              "channel": 1,
+              "value": 197,
+              "attenuation": 11
+            }
+          ]
+        },
+        {
+          "frames": 2,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 123,
+              "attenuation": 15
+            },
+            {
+              "channel": 1,
+              "value": 197,
+              "attenuation": 15
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -8,6 +8,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/assetlibrary"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 )
 
@@ -34,7 +35,13 @@ type editor struct {
 	project       tile.Project
 	projectPath   string
 	exportDir     string
+	defaultExport bool
+	terrainDir    string
+	library       assetlibrary.Library
+	generation    terrainPanel
 	face          *text.GoTextFaceSource
+	previewLayout [][]int
+	showRoom      bool
 	selectedTile  int
 	selectedColor byte
 	dirty         bool
@@ -62,6 +69,10 @@ func (editor *editor) Update() error {
 
 	x, y := ebiten.CursorPosition()
 	cursor := image.Pt(x, y)
+	if editor.generation.open {
+		editor.updateGeneration(cursor)
+		return nil
+	}
 	if ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft) && cursor.In(gridBounds) {
 		cell := cursor.Sub(gridBounds.Min).Div(pixelSize)
 		if !editor.painting {
@@ -98,6 +109,14 @@ func (editor *editor) click(cursor image.Point) {
 		editor.confirmReopen = false
 	}
 	switch {
+	case editor.previewLayout != nil && cursor.In(roomPreviewButton):
+		editor.showRoom = true
+	case editor.previewLayout != nil && cursor.In(tilePreviewButton):
+		editor.showRoom = false
+	case editor.clickRoomPreview(cursor):
+		return
+	case cursor.In(generateBounds):
+		editor.openGeneration()
 	case cursor.In(saveBounds):
 		editor.save()
 	case cursor.In(reopenBounds):

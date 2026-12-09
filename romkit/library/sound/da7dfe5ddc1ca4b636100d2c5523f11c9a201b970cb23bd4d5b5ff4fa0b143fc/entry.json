@@ -1,0 +1,11 @@
+{
+  "id": "da7dfe5ddc1ca4b636100d2c5523f11c9a201b970cb23bd4d5b5ff4fa0b143fc",
+  "name": "Soft Tick 03 · 49",
+  "kind": "sound",
+  "role": "Confirm",
+  "assetType": "Soft Tick",
+  "recipeVersion": 1,
+  "seed": 49,
+  "candidate": 3,
+  "license": "MIT"
+}

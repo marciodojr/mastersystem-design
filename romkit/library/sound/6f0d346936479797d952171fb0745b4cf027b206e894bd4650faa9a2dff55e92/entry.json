@@ -1,0 +1,12 @@
+{
+  "id": "6f0d346936479797d952171fb0745b4cf027b206e894bd4650faa9a2dff55e92",
+  "name": "Meadow Drift 01 · 42",
+  "kind": "sound",
+  "role": "Ambience",
+  "assetType": "Meadow Drift",
+  "recipeVersion": 1,
+  "seed": 42,
+  "candidate": 1,
+  "license": "MIT",
+  "loop": true
+}

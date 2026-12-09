@@ -1,0 +1,11 @@
+{
+  "id": "c86dcf0625ec0c4f2ba6aba64f7ddcf40259746489ff3f23c2e50d2a8cece75c",
+  "name": "Double Reject 07 · 52",
+  "kind": "sound",
+  "role": "Error",
+  "assetType": "Double Reject",
+  "recipeVersion": 1,
+  "seed": 52,
+  "candidate": 7,
+  "license": "MIT"
+}

@@ -1,0 +1,54 @@
+{
+  "id": "d760ba8350014f37ac6a2da388449c082996962e149ca86cc3464091946b5253",
+  "name": "Deep Water 07 · 87",
+  "kind": "tiles",
+  "role": "Hazard",
+  "assetType": "Deep Water",
+  "roomMaterial": "Grass",
+  "recipeVersion": 1,
+  "seed": 87,
+  "candidate": 7,
+  "layout": [
+    [
+      3,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      4
+    ],
+    [
+      0,
+      1,
+      0,
+      1,
+      1,
+      0,
+      1,
+      0
+    ],
+    [
+      1,
+      0,
+      0,
+      5,
+      0,
+      1,
+      0,
+      1
+    ],
+    [
+      0,
+      1,
+      1,
+      0,
+      1,
+      0,
+      0,
+      1
+    ]
+  ],
+  "license": "MIT"
+}
