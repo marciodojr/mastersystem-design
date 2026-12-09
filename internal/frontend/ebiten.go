@@ -1,6 +1,7 @@
 package frontend
 
 import (
+	"errors"
 	"fmt"
 	"image/color"
 	"os"
@@ -21,62 +22,79 @@ const (
 	gamepadDeadZone = 0.35
 )
 
-func Run(machine *emulator.Machine) error {
+// OpenROM loads a cartridge and constructs a fresh machine at reset.
+func OpenROM(path string) (*emulator.Machine, error) {
+	rom, err := os.ReadFile(path)
+	if err != nil {
+		return nil, fmt.Errorf("read ROM %q: %w", path, err)
+	}
+	machine, err := emulator.NewROMMachine(emulator.DefaultConfig(), rom)
+	if err != nil {
+		return nil, fmt.Errorf("construct machine from ROM %q: %w", path, err)
+	}
+	return machine, nil
+}
+
+// Run hosts playback in a window owned by the calling command.
+func Run(machine *emulator.Machine, title string) error {
 	ebiten.SetRunnableOnUnfocused(false)
 	ebiten.SetTPS(60)
 	ebiten.SetWindowSize(windowWidth, windowHeight)
-	ebiten.SetWindowTitle("Master System Emulator")
+	ebiten.SetWindowTitle(title)
 
-	diagnosticLog := newDiagnostics(os.Getenv("MASTERSYSTEM_DIAGNOSTICS"), os.Stderr)
-	if diagnosticLog != nil {
-		diagnosticLog.startup()
-	}
-	game := newEbitenGame(machine, diagnosticLog)
-	runErr := ebiten.RunGame(game)
-	if err := game.players.Stop(); err != nil {
-		if runErr == nil {
-			runErr = fmt.Errorf("stop audio player: %w", err)
-		} else {
-			runErr = fmt.Errorf("%w; stop audio player: %v", runErr, err)
-		}
-	}
+	game := &ebitenGame{NewPlayback(machine)}
+	runErr := errors.Join(ebiten.RunGame(game), game.Close())
 	if runErr != nil {
 		return fmt.Errorf("run Ebitengine frontend: %w", runErr)
 	}
 	return nil
 }
 
-type ebitenGame struct {
+// Playback presents one machine and owns its input and audio player lifecycle.
+type Playback struct {
 	coordinator *coordinator
 	presenter   *ebitenPresenter
-	players     *ebitenPlayerLifecycle
 	focusReader *focusAwareReader
 }
 
-func newEbitenGame(machine *emulator.Machine, diagnosticLog *diagnostics) *ebitenGame {
+// NewPlayback prepares a session without opening a window or audio device.
+func NewPlayback(machine *emulator.Machine) *Playback {
+	diagnosticLog := newDiagnostics(os.Getenv("MASTERSYSTEM_DIAGNOSTICS"), os.Stderr)
+	if diagnosticLog != nil {
+		diagnosticLog.startup()
+	}
 	sampleRate := machine.Config().AudioSampleRateHz
 	queue := newPCMQueue(sampleRate, defaultAudioQueueFrames)
 	focusReader := &focusAwareReader{queue: queue}
 	players := &ebitenPlayerLifecycle{reader: focusReader, sampleRate: int(sampleRate)}
 	presenter := &ebitenPresenter{}
 	inputSource := ebitenControllerSource{}
-	return &ebitenGame{
+	return &Playback{
 		coordinator: newCoordinator(machine, inputSource, presenter, queue, players, diagnosticLog),
 		presenter:   presenter,
-		players:     players,
 		focusReader: focusReader,
 	}
 }
 
+type ebitenGame struct{ *Playback }
+
 func (game *ebitenGame) Update() error {
-	return game.updateWithFocus(ebiten.IsFocused)
+	return game.Playback.Update(true)
 }
 
-func (game *ebitenGame) update(focused bool) error {
-	return game.updateWithFocus(func() bool { return focused })
+// Update advances playback when its view owns input and the window has focus.
+func (game *Playback) Update(active bool) error {
+	game.focusReader.inactive.Store(!active)
+	return game.updateWithFocus(func() bool { return active && ebiten.IsFocused() })
 }
 
-func (game *ebitenGame) updateWithFocus(isFocused func() bool) error {
+// Close releases the controllers and stops the session's audio player.
+func (game *Playback) Close() error {
+	game.focusReader.inactive.Store(true)
+	return game.coordinator.update(false)
+}
+
+func (game *Playback) updateWithFocus(isFocused func() bool) error {
 	if game.focusReader.unfocusedObserved.Swap(false) {
 		if err := game.coordinator.update(false); err != nil {
 			return err
@@ -87,11 +105,12 @@ func (game *ebitenGame) updateWithFocus(isFocused func() bool) error {
 
 type focusAwareReader struct {
 	queue             *pcmQueue
+	inactive          atomic.Bool
 	unfocusedObserved atomic.Bool
 }
 
 func (reader *focusAwareReader) Read(destination []byte) (int, error) {
-	return reader.readWithFocus(destination, ebiten.IsFocused())
+	return reader.readWithFocus(destination, !reader.inactive.Load() && ebiten.IsFocused())
 }
 
 func (reader *focusAwareReader) readWithFocus(destination []byte, focused bool) (int, error) {
@@ -115,7 +134,13 @@ func (lifecycle *ebitenPlayerLifecycle) Start() error {
 		return nil
 	}
 	if lifecycle.context == nil {
-		lifecycle.context = ebitenaudio.NewContext(lifecycle.sampleRate)
+		lifecycle.context = ebitenaudio.CurrentContext()
+		if lifecycle.context == nil {
+			lifecycle.context = ebitenaudio.NewContext(lifecycle.sampleRate)
+		}
+	}
+	if lifecycle.context.SampleRate() != lifecycle.sampleRate {
+		return fmt.Errorf("audio context sample rate %d, expected %d", lifecycle.context.SampleRate(), lifecycle.sampleRate)
 	}
 	player, err := lifecycle.context.NewPlayer(lifecycle.reader)
 	if err != nil {
@@ -140,7 +165,8 @@ func (lifecycle *ebitenPlayerLifecycle) Stop() error {
 	return nil
 }
 
-func (game *ebitenGame) Draw(screen *ebiten.Image) {
+// Draw renders the last complete frame into the supplied surface.
+func (game *Playback) Draw(screen *ebiten.Image) {
 	screen.Fill(color.Black)
 	if game.presenter.image == nil {
 		return

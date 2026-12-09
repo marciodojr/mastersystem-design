@@ -25,6 +25,8 @@ Keep the hardware packages independent from the frontend so they can be tested w
 
 Frontend boundaries use logical controller state, native-size caller-owned completed video frames, and deterministic audio batches. Host key codes, windowing, scaling, audio-device negotiation, and playback pacing remain outside emulated hardware packages. See the [contributor learning path](concepts/README.md) for the corresponding Go and Ebitengine concepts.
 
+Both `mastersystem` and `smsengine play` use the frontend's shared ROM loader and playback surface. Each command owns its desktop window. The surface uses the same coordinator, frame presentation, input mapping, and audio queue in either command.
+
 ## Validation
 
 Add unit tests beside each hardware package. Use synthetic ROM data for parser and execution tests; keep any locally sourced ROMs untracked. Add integration tests for machine behavior when the bus, CPU, and devices are connected.

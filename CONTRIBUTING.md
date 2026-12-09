@@ -153,3 +153,15 @@ You can contribute with an editor and terminal alone. If your tooling supports c
 For original SMS homebrew, demos, diagnostic ROMs, or the tools to build them, use the [Master System ROM Development Specialist](.github/agents/mastersystem-rom-development-specialist.agent.md).
 
 For Ebitengine buttons, views, and workflows in `smsengine` or the standalone emulator, use the [Master System Ebitengine Specialist](.github/agents/mastersystem-ebitengine-specialist.agent.md). The specialist records interaction decisions before implementation and documents how the resulting behavior was verified.
+
+## Build and test shared playback
+
+From a checkout with the [desktop build prerequisites](docs/user-manual.md#prerequisites) and GNU `patch`, build both playback commands and run their focused tests.
+
+```sh
+mkdir -p romkit/build/bin
+./scripts/go-desktop build -o romkit/build/bin/ ./cmd/mastersystem ./cmd/smsengine
+./scripts/go-desktop test ./internal/emulator ./internal/frontend ./cmd/mastersystem ./cmd/smsengine
+```
+
+The build script applies the pinned Ebitengine startup patch to a temporary dependency copy. On Linux the resulting commands defer graphics initialization until playback, so command help and argument validation work without a display. Use the checkout build for this behavior. [Startup decision](docs/frontend-decisions/31-smsengine-startup.md)

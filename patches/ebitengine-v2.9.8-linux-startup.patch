@@ -1,0 +1,35 @@
+--- a/internal/ui/ui.go
++++ b/internal/ui/ui.go
+@@ -104,4 +104,7 @@
+ }
+ 
++// InitializeDesktop prepares a deferred native desktop backend on the main thread.
++var InitializeDesktop = func() error { return nil }
++
+ func Get() *UserInterface {
+ 	return theUI
+--- a/internal/ui/ui_glfw.go
++++ b/internal/ui/ui_glfw.go
+@@ -150,4 +150,12 @@
+ 	u.iwindow.ui = u
+ 
++	if runtime.GOOS == "linux" {
++		InitializeDesktop = u.initializeDesktop
++		return nil
++	}
++	return u.initializeDesktop()
++}
++
++func (u *UserInterface) initializeDesktop() error {
+ 	if err := u.initializePlatform(); err != nil {
+ 		return err
+--- a/run.go
++++ b/run.go
+@@ -350,4 +350,7 @@
+ 	defer isRunGameEnded_.Store(true)
+ 
++	if err := ui.InitializeDesktop(); err != nil {
++		return err
++	}
+ 	initializeWindowPositionIfNeeded(WindowSize())
+ 

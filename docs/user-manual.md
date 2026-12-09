@@ -63,6 +63,16 @@ go run ./cmd/mastersystem /path/to/your-game.sms
 
 Relative paths are also accepted, for example `go run ./cmd/mastersystem ./games/your-game.sms`. The command does not provide a ROM picker or accept additional options. Close the emulator using your desktop window's close control.
 
+### Play a ROM in smsengine
+
+From the checkout, build the engine with the [shared playback build instructions](../CONTRIBUTING.md#build-and-test-shared-playback), then run the playback command.
+
+```sh
+romkit/build/bin/smsengine play /path/to/your-game.sms
+```
+
+The engine opens the ROM from reset using the same controls as the standalone emulator. Close the play window to end the session.
+
 ## Controls
 
 Keyboard input is assigned to two emulated controller ports:
