@@ -54,7 +54,7 @@ func LoadLibrary(path string) (Library, error) {
 	if err := decoder.Decode(&library); err != nil {
 		return Library{}, err
 	}
-	return library, library.validate()
+	return library, library.Validate()
 }
 
 // CheckName validates an effect name against the library, excluding the selected index.
@@ -76,7 +76,8 @@ func (library Library) CheckName(name string, selected int) error {
 	return nil
 }
 
-func (library Library) validate() error {
+// Validate checks the editable effects and their names.
+func (library Library) Validate() error {
 	if library.Version != 2 || len(library.Effects) == 0 {
 		return fmt.Errorf("sound library must use version 2 and contain at least one effect")
 	}
@@ -93,7 +94,7 @@ func (library Library) validate() error {
 
 // Save writes the complete library before replacing the project file.
 func (library Library) Save(path string) error {
-	if err := library.validate(); err != nil {
+	if err := library.Validate(); err != nil {
 		return err
 	}
 	return saveJSON(path, library)
@@ -101,7 +102,7 @@ func (library Library) Save(path string) error {
 
 // Export publishes a snapshot directory with one independent PSG stream per effect.
 func (library Library) Export(dir string) (string, error) {
-	if err := library.validate(); err != nil {
+	if err := library.Validate(); err != nil {
 		return "", err
 	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {

@@ -3,10 +3,12 @@ package smsengine
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"image"
 	"os"
 	"path/filepath"
+	"strings"
 	"unicode/utf8"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -15,8 +17,9 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/emulator"
 	"github.com/marciodojr/mastersystem-design/internal/frontend"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/assetlibrary"
-	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/sound"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/soundeditor"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tileeditor"
 	"golang.org/x/image/font/gofont/goregular"
 )
@@ -24,57 +27,67 @@ import (
 const (
 	width         = 1000
 	canvasHeight  = 716
-	toolbarHeight = 126
+	toolbarHeight = 88
+	logLineHeight = 22
+	logLimit      = 2000
 )
 
 type tab int
 
 const (
-	projectTab tab = iota
-	tilesTab
+	tilesTab tab = iota
 	soundTab
 	playTab
+	logTab
 )
 
 var (
-	navLabels = []string{"Project", "Tiles", "Sound", "Play"}
-	pathBox   = image.Rect(24, 154, 746, 192)
-	tileBox   = image.Rect(24, 242, 746, 280)
-	soundBox  = image.Rect(24, 325, 746, 363)
+	navLabels = []string{"Tiles", "Sound", "Play", "Log"}
+
+	saveButton    = image.Rect(446, 12, 526, 48)
+	buildButton   = image.Rect(534, 12, 614, 48)
+	playButton    = image.Rect(622, 12, 745, 48)
+	restartButton = image.Rect(753, 12, 838, 48)
+	openButton    = image.Rect(846, 12, 988, 48)
+
+	folderField  = image.Rect(16, 102, 840, 141)
+	folderSubmit = image.Rect(850, 102, 988, 141)
 )
 
-type workspace struct {
-	project                             project
-	face                                *text.GoTextFace
-	tab                                 tab
-	message                             string
-	failed                              bool
-	fields                              [3]string
-	field                               int
-	tiles                               *tileeditor.View
-	sound                               *soundeditor.View
-	play                                *frontend.Playback
-	playingROM                          []byte
-	tileIndex, paletteIndex, soundIndex int
-	assets                              []rombuild.Asset
-	sources                             []string
-	canvas                              *ebiten.Image
-	confirmSound                        bindingChange
+type logLine struct {
+	text   string
+	failed bool
 }
 
-// Run opens the workspace and optionally loads a ROM project.
-func Run(path string) error {
-	face, err := text.NewGoTextFaceSource(bytes.NewReader(goregular.TTF))
+type effectRename struct{ old, new string }
+
+type workspace struct {
+	project       project
+	name          string
+	face          *text.GoTextFace
+	tab           tab
+	tiles         *tileeditor.View
+	sound         *soundeditor.View
+	play          *frontend.Playback
+	playingROM    []byte
+	canvas        *ebiten.Image
+	effectRenames []effectRename
+
+	latest    logLine
+	log       []logLine
+	logOffset int
+	folder    string
+	entering  bool
+}
+
+// Run opens or initializes a ROM workspace in the given directory.
+func Run(dir string) error {
+	w, err := newWorkspace()
 	if err != nil {
 		return err
 	}
-	w := &workspace{face: &text.GoTextFace{Source: face, Size: 16}, field: -1}
-	if path != "" {
-		p, err := openProject(path)
-		if err != nil {
-			return err
-		}
-		w.setProject(p)
+	if err := w.open(dir); err != nil {
+		return err
 	}
 	ebiten.SetWindowTitle("SMS Engine — Workspace")
 	ebiten.SetWindowSize(width, toolbarHeight+canvasHeight)
@@ -86,6 +99,14 @@ func Run(path string) error {
 	return w.finish(err)
 }
 
+func newWorkspace() (*workspace, error) {
+	face, err := text.NewGoTextFaceSource(bytes.NewReader(goregular.TTF))
+	if err != nil {
+		return nil, err
+	}
+	return &workspace{face: &text.GoTextFace{Source: face, Size: 16}}, nil
+}
+
 func (w *workspace) Layout(_, _ int) (int, int) { return width, toolbarHeight + canvasHeight }
 
 func (w *workspace) Update() error {
@@ -95,25 +116,25 @@ func (w *workspace) Update() error {
 		}
 		return nil
 	}
+	if (ebiten.IsKeyPressed(ebiten.KeyControl) || ebiten.IsKeyPressed(ebiten.KeyMeta)) && inpututil.IsKeyJustPressed(ebiten.KeyS) {
+		w.report(w.save(), "Workspace saved")
+		return nil
+	}
 	x, y := ebiten.CursorPosition()
 	if inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) && w.click(image.Pt(x, y)) {
 		return nil
 	}
 	switch w.tab {
-	case projectTab:
-		w.updateField()
 	case tilesTab:
-		if w.tiles != nil {
-			return w.tiles.UpdateAt(x, y-toolbarHeight)
-		}
+		return w.tiles.UpdateAt(x, y-toolbarHeight)
 	case soundTab:
-		if w.sound != nil {
-			return w.sound.UpdateAt(x, y-toolbarHeight)
-		}
+		return w.sound.UpdateAt(x, y-toolbarHeight)
 	case playTab:
 		if w.play != nil {
 			return w.play.Update(true)
 		}
+	case logTab:
+		w.updateLog()
 	}
 	return nil
 }
@@ -126,87 +147,65 @@ func (w *workspace) click(point image.Point) bool {
 		}
 	}
 	switch {
-	case point.In(image.Rect(478, 12, 564, 48)):
+	case point.In(saveButton):
+		w.report(w.save(), "Workspace saved")
+	case point.In(buildButton):
 		w.report(w.build(false), "ROM built")
-	case point.In(image.Rect(574, 12, 718, 48)):
+	case point.In(playButton):
 		w.report(w.build(true), "ROM built and playing")
-	case point.In(image.Rect(728, 12, 830, 48)):
+	case point.In(restartButton):
 		w.report(w.restart(), "Restarted")
-	case point.Y >= 56 && point.Y < 91 && w.tab == tilesTab:
-		switch {
-		case point.In(assetRect(0)):
-			w.tileIndex++
-		case point.In(assetRect(1)):
-			w.paletteIndex++
-		case point.In(publishRect()):
-			w.report(w.publishTiles(), "Tiles and palette published")
-		}
-	case point.Y >= 56 && point.Y < 91 && w.tab == soundTab:
-		switch {
-		case point.In(assetRect(0)):
-			w.soundIndex++
-		case point.In(publishRect()):
-			w.report(w.publishSound(), "Effect published")
-		}
-	case w.tab == projectTab:
-		return w.projectClick(point)
+	case point.In(openButton):
+		w.selectTab(logTab)
+		w.folder = w.project.root
+		w.entering = true
+	case w.tab == logTab && w.entering && point.In(folderSubmit):
+		w.submitFolder()
 	default:
 		return point.Y < toolbarHeight
 	}
 	return true
 }
 
-func (w *workspace) projectClick(point image.Point) bool {
-	w.field = -1
-	for i, rect := range []image.Rectangle{pathBox, tileBox, soundBox} {
-		if point.In(rect) {
-			w.field = i
-			return true
+func (w *workspace) updateLog() {
+	if w.entering {
+		switch {
+		case inpututil.IsKeyJustPressed(ebiten.KeyEscape):
+			w.entering = false
+		case inpututil.IsKeyJustPressed(ebiten.KeyEnter):
+			w.submitFolder()
+		default:
+			if (ebiten.IsKeyPressed(ebiten.KeyControl) || ebiten.IsKeyPressed(ebiten.KeyMeta)) && inpututil.IsKeyJustPressed(ebiten.KeyA) {
+				w.folder = ""
+			}
+			if inpututil.IsKeyJustPressed(ebiten.KeyBackspace) && w.folder != "" {
+				_, size := utf8.DecodeLastRuneInString(w.folder)
+				w.folder = w.folder[:len(w.folder)-size]
+			}
+			w.folder += string(ebiten.AppendInputChars(nil))
 		}
 	}
+	_, wheel := ebiten.Wheel()
+	w.logOffset += int(wheel * 3)
 	switch {
-	case point.In(image.Rect(760, 154, 850, 192)):
-		w.open(false)
-	case point.In(image.Rect(860, 154, 956, 192)):
-		w.open(true)
-	case point.In(image.Rect(760, 242, 880, 280)):
-		w.openTiles()
-	case point.In(image.Rect(760, 325, 880, 363)):
-		w.openSound()
-	default:
-		return false
+	case inpututil.IsKeyJustPressed(ebiten.KeyPageUp):
+		w.logOffset += w.logVisibleRows()
+	case inpututil.IsKeyJustPressed(ebiten.KeyPageDown):
+		w.logOffset -= w.logVisibleRows()
+	case inpututil.IsKeyJustPressed(ebiten.KeyHome):
+		w.logOffset = len(w.log)
+	case inpututil.IsKeyJustPressed(ebiten.KeyEnd):
+		w.logOffset = 0
 	}
-	return true
+	w.logOffset = min(max(w.logOffset, 0), max(0, len(w.log)-w.logVisibleRows()))
 }
 
-func (w *workspace) updateField() {
-	if w.field < 0 {
+func (w *workspace) submitFolder() {
+	if !w.canDiscard() {
 		return
 	}
-	if inpututil.IsKeyJustPressed(ebiten.KeyEscape) {
-		w.field = -1
-		return
-	}
-	field := &w.fields[w.field]
-	if (ebiten.IsKeyPressed(ebiten.KeyControl) || ebiten.IsKeyPressed(ebiten.KeyMeta)) && inpututil.IsKeyJustPressed(ebiten.KeyA) {
-		*field = ""
-	}
-	if inpututil.IsKeyJustPressed(ebiten.KeyBackspace) && len(*field) > 0 {
-		_, n := utf8.DecodeLastRuneInString(*field)
-		*field = (*field)[:len(*field)-n]
-	}
-	*field += string(ebiten.AppendInputChars(nil))
-	if inpututil.IsKeyJustPressed(ebiten.KeyEnter) {
-		index := w.field
-		w.field = -1
-		switch index {
-		case 0:
-			w.open(false)
-		case 1:
-			w.openTiles()
-		case 2:
-			w.openSound()
-		}
+	if err := w.open(w.folder); err != nil {
+		w.report(err, "")
 	}
 }
 
@@ -214,108 +213,113 @@ func (w *workspace) canDiscard() bool {
 	tilesOK := w.tiles == nil || w.tiles.RequestClose()
 	soundOK := w.sound == nil || w.sound.RequestClose()
 	if !tilesOK || !soundOK {
-		w.report(fmt.Errorf("unsaved editor changes; save them or repeat the action to discard"), "")
+		w.report(fmt.Errorf("unsaved editor changes; save or repeat the action to discard"), "")
+		return false
 	}
-	return tilesOK && soundOK
+	return true
 }
 
-func (w *workspace) open(create bool) {
-	if !w.canDiscard() {
-		return
-	}
-	var p project
-	var err error
-	if create {
-		p, err = createProject(w.fields[0])
-	} else {
-		p, err = openProject(w.fields[0])
-	}
-	if err == nil {
-		w.stopSound()
-		err = w.finish(nil)
-		w.setProject(p)
-	}
-	w.report(err, "Project ready")
-}
-
-func (w *workspace) setProject(p project) {
-	w.project = p
-	w.fields = [3]string{p.manifest, "tiles.json", "sound.json"}
-	w.tiles, w.sound = nil, nil
-	w.playingROM = nil
-	w.confirmSound = bindingChange{}
-	w.assets, w.sources = nil, nil
-	w.tileIndex, w.paletteIndex, w.soundIndex = 0, 0, 0
-	w.report(w.refresh(), "Project ready")
-}
-
-func (w *workspace) refresh() error {
-	if w.project.manifest == "" {
-		return fmt.Errorf("open or create a project")
-	}
-	manifest, err := rombuild.ReadProject(w.project.manifest)
+func (w *workspace) open(dir string) error {
+	p, err := openWorkspace(dir)
 	if err != nil {
 		return err
 	}
-	w.assets, w.sources = manifest.Assets, manifest.Sources
+	cfg, err := p.readConfig()
+	if err != nil {
+		return err
+	}
+	tiles := tile.NewProject()
+	if cfg.Tiles != nil {
+		tiles = *cfg.Tiles
+	}
+	tileView, err := tileeditor.NewEmbedded(tiles, cfg.TileLayout, catalogPath(p), w.editorMessage)
+	if err != nil {
+		return err
+	}
+	effects := sound.NewLibrary()
+	if cfg.Sound != nil {
+		effects = *cfg.Sound
+	}
+	soundView, err := soundeditor.NewEmbedded(effects, filepath.Join(p.root, "build", "sound-batches"), catalogPath(p), w.editorMessage)
+	if err != nil {
+		return err
+	}
+	w.stopSound()
+	if err := w.finish(nil); err != nil {
+		return err
+	}
+	w.project, w.name = p, cfg.Name
+	w.tiles, w.sound = tileView, soundView
+	w.effectRenames = nil
+	w.sound.SetEffectHandlers(func(old, new string) {
+		w.effectRenames = append(w.effectRenames, effectRename{old, new})
+	}, w.canRemoveEffect)
+	w.playingROM = nil
+	w.tab, w.entering = tilesTab, false
+	w.report(nil, "Workspace opened")
 	return nil
 }
 
-func (w *workspace) editorPath(path string) string {
-	if filepath.IsAbs(path) {
-		return path
-	}
-	return filepath.Join(w.project.root, path)
-}
-
-func (w *workspace) catalogPath() string {
-	local := filepath.Join(w.project.root, "asset-library")
+func catalogPath(p project) string {
+	local := filepath.Join(p.root, "asset-library")
 	if info, err := os.Stat(local); err == nil && info.IsDir() {
 		return local
 	}
 	return assetlibrary.DefaultDir
 }
 
-func (w *workspace) openTiles() {
-	if w.project.manifest == "" || w.fields[1] == "" {
-		w.report(fmt.Errorf("open a project and enter a tile project path"), "")
-		return
+func (w *workspace) save() error {
+	cfg, err := w.project.readConfig()
+	if err != nil {
+		return err
 	}
-	if w.tiles != nil && !w.tiles.RequestClose() {
-		w.report(fmt.Errorf("save tile changes or repeat Load tiles to discard"), "")
-		return
+	tiles, layout := w.tiles.Snapshot()
+	effects, err := w.sound.Snapshot()
+	if err != nil {
+		return err
 	}
-	view, err := tileeditor.Open(w.editorPath(w.fields[1]), "", "", w.catalogPath())
-	if err == nil {
-		w.tiles = view
-		w.selectTab(tilesTab)
+	cfg.Tiles, cfg.TileLayout, cfg.Sound = &tiles, layout, &effects
+	w.applyEffectRenames(cfg.Effects)
+	if err := w.project.saveConfig(cfg); err != nil {
+		return err
 	}
-	w.report(err, "Tile project ready")
+	w.effectRenames = nil
+	w.tiles.MarkSaved()
+	w.sound.MarkSaved()
+	w.name = cfg.Name
+	return nil
 }
 
-func (w *workspace) openSound() {
-	if w.project.manifest == "" || w.fields[2] == "" {
-		w.report(fmt.Errorf("open a project and enter a sound project path"), "")
-		return
+func (w *workspace) applyEffectRenames(effects map[string]string) {
+	for _, change := range w.effectRenames {
+		for asset, name := range effects {
+			if name == change.old {
+				effects[asset] = change.new
+			}
+		}
 	}
-	if w.sound != nil && !w.sound.RequestClose() {
-		w.report(fmt.Errorf("save sound changes or repeat Load sound to discard"), "")
-		return
+}
+
+func (w *workspace) canRemoveEffect(effect string) bool {
+	cfg, err := w.project.readConfig()
+	if err != nil {
+		w.report(err, "")
+		return false
 	}
-	view, err := soundeditor.Open(w.editorPath(w.fields[2]), "", filepath.Join(w.project.root, "build", "sound-batches"), w.catalogPath())
-	if err == nil {
-		w.stopSound()
-		w.sound = view
-		w.selectTab(soundTab)
+	w.applyEffectRenames(cfg.Effects)
+	for _, name := range cfg.Effects {
+		if name == effect {
+			return false
+		}
 	}
-	w.report(err, "Sound project ready")
+	return true
 }
 
 func (w *workspace) selectTab(next tab) {
 	if w.tab == next {
 		return
 	}
-	w.field = -1
+	w.entering = false
 	w.stopSound()
 	if w.tab == playTab && w.play != nil {
 		if err := w.play.Update(false); err != nil {
@@ -332,21 +336,16 @@ func (w *workspace) stopSound() {
 }
 
 func (w *workspace) finish(err error) error {
-	if w.play != nil {
-		closeErr := w.play.Close()
-		w.play = nil
-		if err == nil {
-			return closeErr
-		}
+	if w.play == nil {
+		return err
 	}
-	return err
+	closeErr := w.play.Close()
+	w.play = nil
+	return errors.Join(err, closeErr)
 }
 
 func (w *workspace) build(play bool) error {
-	if err := w.refresh(); err != nil {
-		return err
-	}
-	if err := rombuild.Build(w.project.manifest, w.project.output); err != nil {
+	if err := w.project.build(); err != nil {
 		return err
 	}
 	if !play {
@@ -381,123 +380,33 @@ func (w *workspace) startPlayback(rom []byte) error {
 	return nil
 }
 
-func (w *workspace) binding(kind string, index int) rombuild.Asset {
-	var assets []rombuild.Asset
-	for _, asset := range w.assets {
-		if asset.Type == kind {
-			assets = append(assets, asset)
-		}
-	}
-	if len(assets) == 0 {
-		return rombuild.Asset{}
-	}
-	return assets[index%len(assets)]
-}
-
-func (w *workspace) publishTiles() error {
-	if w.tiles == nil {
-		return fmt.Errorf("load a tile project first")
-	}
-	if err := w.refresh(); err != nil {
-		return err
-	}
-	tiles, palette := w.binding("tiles", w.tileIndex), w.binding("palette", w.paletteIndex)
-	if tiles.Name == "" || palette.Name == "" {
-		return fmt.Errorf("declare tiles and palette assets in project.json")
-	}
-	patterns, colors, err := w.tiles.Encode()
-	if err != nil {
-		return err
-	}
-	binding := editorBinding{Project: w.bindingProjectPath(w.tiles.ProjectPath())}
-	return w.publish([]publication{{tiles, patterns}, {palette, colors}}, map[string]editorBinding{
-		tiles.Name: binding, palette.Name: binding,
-	})
-}
-
-func (w *workspace) publishSound() error {
-	if w.sound == nil {
-		return fmt.Errorf("load a sound project first")
-	}
-	if err := w.refresh(); err != nil {
-		return err
-	}
-	asset := w.binding("psg", w.soundIndex)
-	if asset.Name == "" {
-		return fmt.Errorf("declare a PSG asset in project.json")
-	}
-	name, data, err := w.sound.EncodeSelected()
-	if err != nil {
-		return err
-	}
-	binding := editorBinding{Project: w.bindingProjectPath(w.sound.ProjectPath()), Effect: name}
-	old, err := w.project.loadBindings()
-	if err != nil {
-		return err
-	}
-	change := bindingChange{Asset: asset.Name, Editor: binding}
-	if previous := old[asset.Name]; previous.Effect != "" && previous != binding && w.confirmSound != change {
-		w.confirmSound = change
-		return fmt.Errorf("%s was bound to %q; publish again to replace it with %q", asset.Name, previous.Effect, name)
-	}
-	w.confirmSound = bindingChange{}
-	if err := w.publish([]publication{{asset, data}}, map[string]editorBinding{asset.Name: binding}); err != nil {
-		return fmt.Errorf("publish %q: %w", name, err)
-	}
-	return nil
-}
-
-func (w *workspace) bindingProjectPath(path string) string {
-	relative, err := filepath.Rel(w.project.root, path)
-	if err == nil && filepath.IsLocal(relative) {
-		return relative
-	}
-	return path
-}
-
-func (w *workspace) publish(entries []publication, bindings map[string]editorBinding) error {
-	editablePaths := []string{w.editorPath(w.fields[1]), w.editorPath(w.fields[2])}
-	if w.tiles != nil {
-		editablePaths = append(editablePaths, w.tiles.ProjectPath())
-	}
-	if w.sound != nil {
-		editablePaths = append(editablePaths, w.sound.ProjectPath())
-	}
-	for _, entry := range entries {
-		target := filepath.Join(w.project.root, entry.asset.Path)
-		if target == filepath.Join(w.project.root, bindingsFile) {
-			return fmt.Errorf("asset path overlaps workspace bindings")
-		}
-		for _, path := range editablePaths {
-			if resolved, err := filepath.EvalSymlinks(path); err == nil {
-				path = resolved
-			}
-			if target == path {
-				return fmt.Errorf("asset path overlaps editable project %q", path)
-			}
-		}
-	}
-	saved, err := w.project.loadBindings()
-	if err != nil {
-		return err
-	}
-	for name, binding := range bindings {
-		saved[name] = binding
-	}
-	metadata, err := bindingPublication(saved)
-	if err != nil {
-		return err
-	}
-	return w.project.publish(append(entries, metadata)...)
-}
-
 func (w *workspace) report(err error, message string) {
-	w.failed = err != nil
 	if err != nil {
 		message = err.Error()
-	}
-	w.message = message
-	if err != nil {
 		fmt.Fprintln(os.Stderr, "smsengine workspace:", err)
+	}
+	w.editorMessage(message, err != nil)
+}
+
+func (w *workspace) editorMessage(message string, failed bool) {
+	if message == "" {
+		return
+	}
+	lines := strings.Split(message, "\n")
+	w.latest = logLine{text: lines[0], failed: failed}
+	size := len(w.log)
+	for _, line := range lines {
+		runes := []rune(line)
+		for len(runes) > 0 {
+			count := w.fit(runes, width-44)
+			w.log = append(w.log, logLine{text: string(runes[:count]), failed: failed})
+			runes = runes[count:]
+		}
+	}
+	if w.logOffset > 0 {
+		w.logOffset += len(w.log) - size
+	}
+	if len(w.log) > logLimit {
+		w.log = append([]logLine(nil), w.log[len(w.log)-logLimit:]...)
 	}
 }

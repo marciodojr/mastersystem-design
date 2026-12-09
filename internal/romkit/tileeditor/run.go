@@ -62,6 +62,31 @@ func Open(projectPath, exportDir, previewPath, libraryDir string) (*View, error)
 	}}, nil
 }
 
+// NewEmbedded opens editable workspace tiles without a separate project file.
+func NewEmbedded(project tile.Project, layout [][]int, libraryDir string, report func(string, bool)) (*View, error) {
+	if _, _, err := project.Encode(); err != nil {
+		return nil, err
+	}
+	if len(layout) > 0 {
+		if _, err := validatePreviewLayout(layout); err != nil {
+			return nil, err
+		}
+	}
+	face, err := text.NewGoTextFaceSource(bytes.NewReader(goregular.TTF))
+	if err != nil {
+		return nil, err
+	}
+	return &View{&editor{project: project, selectedColor: 1, face: face, library: assetlibrary.Library{Dir: libraryDir}, embedded: true, notify: report, previewLayout: layout, showRoom: len(layout) > 0}}, nil
+}
+
+// Snapshot returns the current editable data for workspace Save.
+func (view *View) Snapshot() (tile.Project, [][]int) { return view.project, view.previewLayout }
+
+// MarkSaved clears pending edits after the workspace has saved.
+func (view *View) MarkSaved() {
+	view.dirty, view.confirmReopen, view.confirmClose = false, false, false
+}
+
 type windowGame struct{ *View }
 
 func (game windowGame) Update() error {

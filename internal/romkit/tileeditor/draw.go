@@ -30,11 +30,15 @@ func (editor *editor) Draw(screen *ebiten.Image) {
 		return
 	}
 	editor.label(screen, "SMS Tile Editor", 24, 19, 30, ink)
-	editor.label(screen, filepath.Base(editor.projectPath), 25, 57, 14, muted)
+	if !editor.embedded {
+		editor.label(screen, filepath.Base(editor.projectPath), 25, 57, 14, muted)
+	}
 	editor.button(screen, generateBounds, "Generate", false)
-	editor.button(screen, saveBounds, "Save", editor.dirty)
-	editor.button(screen, reopenBounds, "Reopen", false)
-	editor.button(screen, exportBounds, "Export", true)
+	if !editor.embedded {
+		editor.button(screen, saveBounds, "Save", editor.dirty)
+		editor.button(screen, reopenBounds, "Reopen", false)
+		editor.button(screen, exportBounds, "Export", true)
+	}
 
 	rect(screen, image.Rect(24, 96, 420, 529), surface)
 	rect(screen, image.Rect(452, 96, 956, 529), surface)
@@ -64,7 +68,9 @@ func (editor *editor) Draw(screen *ebiten.Image) {
 	if editor.failed {
 		messageInk = errorInk
 	}
-	editor.label(screen, editor.status, 25, 676, 15, messageInk)
+	if !editor.embedded {
+		editor.label(screen, editor.status, 25, 676, 15, messageInk)
+	}
 	if editor.dirty {
 		editor.label(screen, "Unsaved", 888, 676, 15, accent)
 	}

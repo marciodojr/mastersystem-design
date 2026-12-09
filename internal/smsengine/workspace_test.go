@@ -4,11 +4,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
-
-	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild"
-	"github.com/marciodojr/mastersystem-design/internal/romkit/soundeditor"
 )
 
 func TestWorkspaceBuildFailureKeepsPlayingROM(t *testing.T) {
@@ -27,7 +23,7 @@ func TestWorkspaceBuildFailureKeepsPlayingROM(t *testing.T) {
 	})
 	first := w.play
 	image := bytes.Clone(w.playingROM)
-	path := filepath.Join(p.root, "main.go")
+	path := filepath.Join(p.root, "cmd", "main.go")
 	if err := os.WriteFile(path, []byte("invalid Go"), 0644); err != nil {
 		t.Fatal(err)
 	}
@@ -75,76 +71,74 @@ func TestProjectCreationPreservesExistingSource(t *testing.T) {
 	if err != nil || string(data) != original {
 		t.Fatalf("existing source changed: %q, %v", data, err)
 	}
-	if _, err := os.Stat(filepath.Join(dir, "project.json")); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(dir, workspaceManifest)); !os.IsNotExist(err) {
 		t.Fatalf("creation left an incomplete manifest: %v", err)
 	}
 }
 
-func TestPublishStagesBothAssetsBeforeReplacingEither(t *testing.T) {
-	p, err := createProject(t.TempDir())
+func TestOpenWorkspaceCreatesAndReopensInCurrentDirectory(t *testing.T) {
+	dir := t.TempDir()
+	t.Chdir(dir)
+	first, err := openWorkspace(".")
 	if err != nil {
 		t.Fatal(err)
 	}
-	tiles := publication{rombuild.Asset{Path: "assets/tiles.bin"}, []byte("new tiles")}
-	palette := publication{rombuild.Asset{Path: "../colors.bin"}, []byte("new palette")}
-	if err := p.publish(publication{tiles.asset, []byte("old tiles")}); err != nil {
+	second, err := openWorkspace(dir)
+	if err != nil {
 		t.Fatal(err)
 	}
-	if err := p.publish(tiles, palette); err == nil {
-		t.Fatal("published an escaping asset")
+	if first != second || filepath.Base(first.manifest) != workspaceManifest {
+		t.Fatalf("created workspace %v, reopened %v", first, second)
 	}
-	checkFile := func(path, want string) {
-		t.Helper()
-		data, err := os.ReadFile(filepath.Join(p.root, path))
-		if err != nil || string(data) != want {
-			t.Fatalf("%s = %q, want %q: %v", path, data, want, err)
-		}
-	}
-	checkFile(tiles.asset.Path, "old tiles")
-	palette.asset.Path = "assets/colors.bin"
-	if err := p.publish(tiles, palette); err != nil {
-		t.Fatal(err)
-	}
-	checkFile(tiles.asset.Path, "new tiles")
-	checkFile(palette.asset.Path, "new palette")
 }
 
-func TestSoundPublicationConfirmsReplacingNamedEffect(t *testing.T) {
-	p, err := createProject(t.TempDir())
+func TestOpenWorkspaceCreatesInNamedFolder(t *testing.T) {
+	dir := t.TempDir()
+	t.Chdir(dir)
+	const folder = "named folder"
+	if _, err := openWorkspace(folder); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, folder, workspaceManifest)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, workspaceManifest)); !os.IsNotExist(err) {
+		t.Fatalf("unexpected manifest in caller's directory: %v", err)
+	}
+}
+
+func TestWorkspaceBuildUsesSavedEmbeddedAssets(t *testing.T) {
+	dir := t.TempDir()
+	w, err := newWorkspace()
 	if err != nil {
 		t.Fatal(err)
 	}
-	manifest := `{"version":2,"sources":["main.go"],"assets":[{"name":"Chime","type":"psg","path":"chime.psg"}]}`
-	if err := os.WriteFile(p.manifest, []byte(manifest), 0644); err != nil {
+	if err := w.open(dir); err != nil {
 		t.Fatal(err)
 	}
-	view, err := soundeditor.Open(filepath.Join(p.root, "sound.json"), "", "", "")
+	if w.tiles == nil || w.sound == nil {
+		t.Fatal("workspace did not load both editors")
+	}
+	cfg, err := w.project.readConfig()
 	if err != nil {
 		t.Fatal(err)
 	}
-	metadata, err := bindingPublication(map[string]editorBinding{
-		"Chime": {Project: "sound.json", Effect: "Original"},
-	})
+	cfg.Tiles.Palette[1] = 0x3f
+	if err := w.project.saveConfig(cfg); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.build(false); err != nil {
+		t.Fatal(err)
+	}
+	palette, err := os.ReadFile(filepath.Join(dir, "build", "assets", "palette.bin"))
+	if err != nil || len(palette) != 16 || palette[1] != 0x3f {
+		t.Fatalf("generated palette = %v: %v", palette, err)
+	}
+	names, err := os.ReadDir(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
-	old := publication{rombuild.Asset{Path: "chime.psg"}, []byte("old")}
-	if err := p.publish(old, metadata); err != nil {
-		t.Fatal(err)
-	}
-	w := &workspace{project: p, sound: view}
-	if err := w.publishSound(); err == nil || !strings.Contains(err.Error(), "Original") {
-		t.Fatalf("expected a confirmation naming the old effect, got %v", err)
-	}
-	data, err := os.ReadFile(filepath.Join(p.root, old.asset.Path))
-	if err != nil || !bytes.Equal(data, old.data) {
-		t.Fatalf("publication changed the old effect before confirmation: %v", err)
-	}
-	if err := w.publishSound(); err != nil {
-		t.Fatal(err)
-	}
-	bindings, err := p.loadBindings()
-	if err != nil || bindings["Chime"].Effect != "Effect 1" {
-		t.Fatalf("new effect binding was not persisted: %v %v", bindings, err)
+	if len(names) != 3 || names[0].Name() != "build" || names[1].Name() != "cmd" || names[2].Name() != workspaceManifest {
+		t.Fatalf("unexpected workspace layout: %v", names)
 	}
 }

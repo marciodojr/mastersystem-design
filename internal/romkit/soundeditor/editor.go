@@ -40,14 +40,18 @@ var (
 )
 
 type editor struct {
-	project     sound.Library
-	projectPath string
-	exportDir   string
-	batchDir    string
-	library     assetlibrary.Library
-	face        *text.GoTextFaceSource
-	audio       *audio.Context
-	player      *audio.Player
+	embedded        bool
+	notify          func(string, bool)
+	renameEffect    func(string, string)
+	canRemoveEffect func(string) bool
+	project         sound.Library
+	projectPath     string
+	exportDir       string
+	batchDir        string
+	library         assetlibrary.Library
+	face            *text.GoTextFaceSource
+	audio           *audio.Context
+	player          *audio.Player
 
 	selected       int
 	selectedEffect int
@@ -98,6 +102,36 @@ func Open(projectPath, exportDir, batchDir, libraryDir string) (*View, error) {
 	return &View{&editor{project: project, projectPath: projectPath, exportDir: exportDir, library: assetlibrary.Library{Dir: libraryDir}, batchDir: batchDir, face: face}}, nil
 }
 
+// NewEmbedded opens editable workspace sounds without a separate project file.
+func NewEmbedded(project sound.Library, batchDir, libraryDir string, report func(string, bool)) (*View, error) {
+	if err := project.Validate(); err != nil {
+		return nil, err
+	}
+	face, err := text.NewGoTextFaceSource(bytes.NewReader(goregular.TTF))
+	if err != nil {
+		return nil, err
+	}
+	return &View{&editor{project: project, face: face, library: assetlibrary.Library{Dir: libraryDir}, batchDir: batchDir, embedded: true, notify: report}}, nil
+}
+
+// Snapshot applies pending edits and returns the current workspace sound data.
+func (view *View) Snapshot() (sound.Library, error) {
+	if !view.commitEdits() {
+		return sound.Library{}, fmt.Errorf("correct the pending sound edit before saving")
+	}
+	return view.project, nil
+}
+
+// MarkSaved clears pending edits after the workspace has saved.
+func (view *View) MarkSaved() {
+	view.dirty, view.confirmReopen, view.confirmClose = false, false, false
+}
+
+// SetEffectHandlers lets the workspace maintain references to named effects.
+func (view *View) SetEffectHandlers(rename func(string, string), canRemove func(string) bool) {
+	view.renameEffect, view.canRemoveEffect = rename, canRemove
+}
+
 type windowGame struct{ *View }
 
 func (game windowGame) Update() error {
@@ -131,19 +165,6 @@ func (e *editor) Update() error {
 	return e.UpdateAt(x, y)
 }
 
-// EncodeSelected encodes the selected named effect after applying pending edits.
-func (e *editor) EncodeSelected() (string, []byte, error) {
-	if !e.commitEdits() {
-		return "", nil, fmt.Errorf("correct the pending sound edit before publishing")
-	}
-	effect := e.effect()
-	data, err := effect.Project().Encode()
-	return effect.Name, data, err
-}
-
-// ProjectPath is the current editable project file.
-func (e *editor) ProjectPath() string { return e.projectPath }
-
 // UpdateAt routes pointer coordinates relative to the editor surface.
 func (e *editor) UpdateAt(x, y int) error {
 	if e.player != nil && !e.player.IsPlaying() {
@@ -170,7 +191,7 @@ func (e *editor) UpdateAt(x, y int) error {
 			e.sliderDrag = nil
 		}
 	}
-	modifier := ebiten.IsKeyPressed(ebiten.KeyControl) || ebiten.IsKeyPressed(ebiten.KeyMeta)
+	modifier := !e.embedded && (ebiten.IsKeyPressed(ebiten.KeyControl) || ebiten.IsKeyPressed(ebiten.KeyMeta))
 	save := modifier && inpututil.IsKeyJustPressed(ebiten.KeyS)
 	reopen := modifier && inpututil.IsKeyJustPressed(ebiten.KeyO)
 	export := modifier && inpututil.IsKeyJustPressed(ebiten.KeyE)
@@ -337,9 +358,15 @@ func (e *editor) changed() {
 
 func (e *editor) report(message string, failed bool) {
 	e.status, e.failed = message, failed
+	if e.notify != nil && message != "" {
+		e.notify(message, failed)
+	}
 }
 
 func (e *editor) save() {
+	if e.embedded {
+		return
+	}
 	if err := e.project.Save(e.projectPath); err != nil {
 		e.report("Save failed: "+err.Error(), true)
 		return
@@ -349,6 +376,9 @@ func (e *editor) save() {
 }
 
 func (e *editor) reopen() {
+	if e.embedded {
+		return
+	}
 	if e.dirty && !e.confirmReopen {
 		e.confirmReopen = true
 		e.report("Unsaved changes. Reopen again to discard.", false)

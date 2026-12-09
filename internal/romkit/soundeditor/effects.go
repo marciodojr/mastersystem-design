@@ -135,6 +135,10 @@ func (e *editor) addEffect() {
 }
 
 func (e *editor) removeEffect() {
+	if e.canRemoveEffect != nil && !e.canRemoveEffect(e.effect().Name) {
+		e.report("This effect is used by the workspace manifest.", true)
+		return
+	}
 	if len(e.project.Effects) == 1 {
 		return
 	}
@@ -194,6 +198,9 @@ func (e *editor) commitName() bool {
 		return false
 	}
 	if name != e.effect().Name {
+		if e.renameEffect != nil {
+			e.renameEffect(e.effect().Name, name)
+		}
 		e.effect().Name = name
 		e.changed()
 	}
@@ -203,6 +210,9 @@ func (e *editor) commitName() bool {
 }
 
 func (e *editor) exportAll() {
+	if e.embedded {
+		return
+	}
 	path, err := e.project.Export(e.exportDir)
 	if err != nil {
 		e.report("Export failed: "+err.Error(), true)

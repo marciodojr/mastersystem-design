@@ -28,7 +28,7 @@ Changing a swatch changes every pixel that uses that index in the shared palette
 
 ![Three pixel-art examples showing the blue-and-cyan gem, the same gem in green, and the red-and-green Mode 4 starter pattern repeated in a grid](../images/sms-tile-examples.png)
 
-The gem and starter pattern above are original, editable examples covered by the repository's MIT license. You can open either project in `smsengine tiles`. The green example uses the gem's existing indices with the demo's replacement colors. [Gem project](../../romkit/examples/mode4/pickup-gem.json) · [Starter pattern project](../../romkit/examples/mode4/starter-pattern.json) · [Image credits and license](../images/README.md#sms-tile-examples)
+The gem and starter pattern above are original, editable examples covered by the repository's MIT license. You can open either workspace with `smsengine workspace <folder>`. The green example uses the gem's existing indices with the demo's replacement colors. [Gem project](../../romkit/examples/gotiles/) · [Starter pattern project](../../romkit/examples/mode4/) · [Image credits and license](../images/README.md#sms-tile-examples)
 
 For a larger open-art example, Kenney's *Tiny Dungeon* includes a CC0 tileset with 16×16 art. To adapt a tile for the Master System, you can use four 8×8 patterns arranged in a 2×2 block. Redraw each quadrant into a shared 16-entry palette using SMS colors. The example also illustrates why a tile from a downloadable art pack can have different dimensions and colors from a hardware pattern. [Kenney’s Tiny Dungeon tileset and CC0 license](https://kenney.nl/assets/tiny-dungeon)
 

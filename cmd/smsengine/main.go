@@ -16,7 +16,7 @@ import (
 const usage = `Usage: smsengine <command> [options]
 
 Commands:
-  workspace [project.json]        Open the ROM development workspace
+  workspace <folder>              Open or create a ROM development workspace
   play <rom-file>                 Play a cartridge
   build [-o output.sms] <project> Build a Go ROM project
   asset-declarations <project>    Write Go asset declarations
@@ -40,7 +40,7 @@ func run(args []string, stdout, stderr io.Writer, start func(*emulator.Machine) 
 		switch args[0] {
 		case "workspace":
 			flags := flag.NewFlagSet("workspace", flag.ContinueOnError)
-			return runCommand(flags, args[1:], "[project.json]", 0, 1, stdout, stderr, func() error {
+			return runCommand(flags, args[1:], "<folder>", 1, 1, stdout, stderr, func() error {
 				return smsengine.Run(flags.Arg(0))
 			})
 		case "play":

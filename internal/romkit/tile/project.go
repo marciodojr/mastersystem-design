@@ -2,6 +2,7 @@
 package tile
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -39,13 +40,25 @@ func Load(path string) (Project, error) {
 		return Project{}, err
 	}
 	defer file.Close()
+	return decodeProject(file)
+}
 
+// UnmarshalJSON reads the version 1 editable project embedded in a workspace.
+func (project *Project) UnmarshalJSON(data []byte) error {
+	decoded, err := decodeProject(bytes.NewReader(data))
+	if err == nil {
+		*project = decoded
+	}
+	return err
+}
+
+func decodeProject(reader io.Reader) (Project, error) {
 	var input struct {
 		Version int      `json:"version"`
 		Palette []*int   `json:"palette"`
 		Tiles   [][]*int `json:"tiles"`
 	}
-	decoder := json.NewDecoder(file)
+	decoder := json.NewDecoder(reader)
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&input); err != nil {
 		return Project{}, err
@@ -78,6 +91,18 @@ func Load(path string) (Project, error) {
 	return project, nil
 }
 
+// MarshalJSON writes the editable project in its version 1 format.
+func (project Project) MarshalJSON() ([]byte, error) {
+	if err := project.validate(); err != nil {
+		return nil, err
+	}
+	return json.Marshal(struct {
+		Version int          `json:"version"`
+		Palette [Colors]byte `json:"palette"`
+		Tiles   []Tile       `json:"tiles"`
+	}{1, project.Palette, project.Tiles})
+}
+
 // Save writes a complete project before replacing the previous file.
 func (project Project) Save(path string) error {
 	if err := project.validate(); err != nil {
@@ -93,11 +118,7 @@ func (project Project) Save(path string) error {
 	}
 	defer os.Remove(file.Name())
 	encoder := json.NewEncoder(file)
-	if err := encoder.Encode(struct {
-		Version int          `json:"version"`
-		Palette [Colors]byte `json:"palette"`
-		Tiles   []Tile       `json:"tiles"`
-	}{1, project.Palette, project.Tiles}); err != nil {
+	if err := encoder.Encode(project); err != nil {
 		file.Close()
 		return err
 	}

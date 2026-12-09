@@ -21,7 +21,7 @@ The local replacement supplies the API from the same checkout used to build the 
 
 ## Write and build a ROM
 
-Save this as `main.go`. The import is the same one used by the repository's Go ROM examples.
+Create a `cmd/` directory and save this as `cmd/main.go`. The import is the same one used by the repository's Go ROM examples.
 
 ```go
 package main
@@ -33,12 +33,13 @@ func main() {
 }
 ```
 
-Save this as `project.json` in the same directory.
+Save this as `smsengine.json` at the project root.
 
 ```json
 {
   "version": 2,
-  "sources": ["main.go"]
+  "name": "Green Screen",
+  "sources": ["cmd/main.go"]
 }
 ```
 
@@ -46,12 +47,12 @@ Tidy the module and build the cartridge.
 
 ```sh
 go mod tidy
-./bin/smsengine build -o build/green-screen.sms project.json
+./bin/smsengine build -o build/green-screen.sms smsengine.json
 ```
 
 The builder reads the Go files listed in the manifest. It translates the supported Go code and SMS API calls into Z80 instructions and packages them into `build/green-screen.sms`. Use `go mod tidy` for host tooling and `smsengine build` for the cartridge build. Each ROM project has its own manifest and can reuse the same `romkit/sms` import. [Supported Go subset](../rom-development/20-go-rom-contract.md#accepted-language)
 
-Keep `go.mod`, `go.sum` if one was generated, your Go source, the manifest, and any project assets in your repository. To keep the installed tools and generated ROMs local, add `/bin/` and `/build/` to your project's `.gitignore`.
+Keep `go.mod`, `go.sum` if one was generated, your Go source, and `smsengine.json` in your repository. To keep the installed tools and generated ROMs local, add `/bin/` and `/build/` to your project's `.gitignore`.
 
 ## Run it in an emulator
 
@@ -67,57 +68,52 @@ The screen should be solid green. The emulator needs a graphical session. On the
 
 ## Add graphics and sound
 
-Use the tile and sound editors to export patterns, palettes, and PSG effects into your project's directory. Declare each export in the manifest's `assets` list with a project-relative path, an asset type, and a name. The ROM compiler makes that name available as a typed constant. For example, a tile asset named `GemTiles` can be passed to `sms.UploadTile`. The pickup demo shows how to build and test a ROM with these files. [Pickup demo development walkthrough](../concepts/14-developing-the-go-pickup-demo.md)
+Run `./bin/smsengine workspace .` to edit graphics and sound. Save edits to `smsengine.json` with the workspace **Save** button. Declare the asset name, type, and generated path under `build/assets/` in the configuration. The compiler makes the name available as a typed constant. For example, a tile asset named `GemTiles` can be passed to `sms.UploadTile`. [Workspace configuration](smsengine-workspace.md#workspace-configuration)
 
-Use `smsengine asset-declarations` to generate a companion Go file so the editor can resolve the manifest's names. Use the same build tag on your source and the generated file when enabling those tagged files in your IDE. The screen-fill example above has no manifest assets, so it needs no companion file or build tag. [IDE asset declarations](../../romkit/README.md#resolve-manifest-assets-in-your-editor)
+Use `smsengine asset-declarations` to generate a companion Go file so the editor can resolve the manifest's names. Use the same build tag on your source and the generated file when enabling those tagged files in your IDE. The screen-fill example above has no manifest assets, so it needs no companion file or build tag. [IDE asset declarations](smsengine-workspace.md#resolve-manifest-assets-in-your-editor)
 
 ## Install the editors and copy the asset library
 
-Install an editable copy of the bundled catalog into a new `asset-library` directory. Use the same library path in both editors. The command works even before you initialize a Go module, and it preserves any existing destination. [Catalog contents and license](../../romkit/library/README.md)
+Install an editable copy of the bundled catalog into a new `asset-library` directory. A workspace uses the catalog under its own `asset-library/` directory when present. The command works even before you initialize a Go module, and it preserves any existing destination. [Catalog contents and license](../../romkit/library/README.md)
 
 ```sh
 ./bin/smsengine assets install-library ./asset-library
 ```
 
-Keep the copied library's `tiles/` and `sound/` layout. You can keep the whole catalog with your project or commit the specific editable assets and exports your game needs. [Library entry structure](../concepts/19-the-asset-library.md)
+Keep the copied library's `tiles/` and `sound/` layout. You can keep the catalog with your project. The workspace saves the tile and sound data it uses in its configuration. [Library entry structure](../concepts/19-the-asset-library.md)
 
 ## Build a ROM with assets from the copied library
 
-1. Launch the installed tile editor from your project repository. Uncomment the setting if the editor hits the documented Wayland startup crash. [Linux runtime guidance](../user-manual.md#linux-runtime-guidance)
+1. Copy the complete tile-and-sound example to a fresh directory and install an editable copy of the catalog there.
 
    ```sh
-   mkdir -p build/editors
-   # export EGL_PLATFORM=x11
-   ./bin/smsengine tiles -project build/editors/tiles.json -library-dir "$PWD/asset-library" -export-dir "$PWD/build/editors"
-   ```
-
-   Choose **Generate → Library → Terrain → Brick**, select an entry, and click **Use in new project**. Click **Export** and note the tile snapshot path.
-
-2. In another terminal at the project root, open the installed sound editor. Apply the same documented XWayland setting there if needed.
-
-   ```sh
-   ./bin/smsengine sound -project build/editors/sound.json -library-dir "$PWD/asset-library" -export-dir "$PWD/build/editors"
-   ```
-
-   Choose **Generate → Library** and select a cue under **Gameplay → Error → Falling Beep**. Click **Add to project**, then **Save** and **Export all PSG**. In a new project the imported cue is the second effect. Use its `02-…psg` file from the exported snapshot.
-
-3. Replace the example snapshot paths below with the ones printed by the editors. Reuse the supplied tile-and-sound sample from the selected kit module. Its existing `GemTiles` identifier refers to whichever tile export you supply.
-
-   ```sh
-   tiles=build/editors/tiles-REPLACE
-   sounds=build/editors/effects-REPLACE
-   kit_dir=$(go list -m -f '{{.Dir}}' github.com/marciodojr/mastersystem-design)
+   mkdir -p build
    demo=$(mktemp -d build/library-demo.XXXXXX)
-   cp "$kit_dir/romkit/examples/goassets/main.go" "$kit_dir/romkit/examples/goassets/project.json" "$demo/"
-   cp "$tiles/tiles.bin" "$tiles/palette.bin" "$demo/"
-   cp "$sounds/"02-*.psg "$demo/effect.psg"
-   ./bin/smsengine build -o "$demo/library-demo.sms" "$demo/project.json"
+   cp -R "$kit_checkout/romkit/examples/goassets/." "$demo/"
+   ./bin/smsengine assets install-library "$demo/asset-library"
+   ./bin/smsengine workspace "$demo"
    ```
 
-4. Run `./bin/smsengine play "$demo/library-demo.sms"`. Press **Z** or Player 1 **Button 1** to display the first Brick tile and play the selected Error cue once. The [tile-and-sound guide](tile-and-sound-rom.md) shows the same sample with a gem.
+2. Open the library in **Tiles** or **Sound** and choose an asset to edit. Keep the effect name bound to the ROM or update that binding under `effects` in `smsengine.json` before reopening the workspace.
+3. Choose **Save** and **Build & Play**. Press **Z** or Player 1 **Button 1** to display the tile and play the selected cue once. [Tile and sound workspace](tile-and-sound-rom.md)
 
 ## Prior release verification
 
 For the previous commands, use the [v1.4.0 version of this guide](https://github.com/marciodojr/mastersystem-design/blob/v1.4.0/docs/guides/developing-roms-in-your-own-project.md).
 
 Both v1.3.0 editors installed in a separate Go repository. For the v1.4.0 candidate, both installed editors opened a copied catalog of 240 visual and 173 sound entries, including music and event cues. In an isolated desktop session, the installed editors exported a Brick tile project and an Error cue. The installed builder produced a 32 KiB ROM from those exports with an empty tool search path. The emulator showed the Brick tile after Button 1, and the integration test verified all 15 frames of the selected cue and silence afterward. [M29 verification record](../process/milestones/29-library-rom-integration.md#external-project-install-and-library-reuse)
+
+## Migrate authoring commands
+
+Run these subcommands with the installed engine. To run them from the checkout, use `./scripts/go-desktop run ./cmd/smsengine` in place of `smsengine`.
+
+| Previous command | Engine command |
+|---|---|
+| `smsbuild -o game.sms project.json` | `smsengine build -o game.sms project.json` |
+| `smsbuild -asset-declarations project.json` | `smsengine asset-declarations project.json` |
+| `smstile` | `smsengine tiles` |
+| `smssound` | `smsengine sound` |
+| `smsasset -theme grass -seed 42` | `smsengine assets generate -theme grass -seed 42` |
+| `smsasset -install-library asset-library` | `smsengine assets install-library asset-library` |
+
+These equivalents support the direct authoring workflow. The [workspace guide](smsengine-workspace.md) covers the single-file project workflow.

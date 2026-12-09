@@ -37,9 +37,7 @@ func TestMode4TileExport(t *testing.T) {
 	}
 
 	dir := t.TempDir()
-	for _, name := range []string{"main.go", "project.json"} {
-		copyExampleFile(t, filepath.Join(mode4Example, "..", "gotiles", name), filepath.Join(dir, name))
-	}
+	stageExportTestProject(t, filepath.Join(mode4Example, "..", "gotiles"), dir, "")
 	for _, name := range []string{"tiles.bin", "palette.bin"} {
 		copyExampleFile(t, filepath.Join(exportDir, name), filepath.Join(dir, name))
 	}

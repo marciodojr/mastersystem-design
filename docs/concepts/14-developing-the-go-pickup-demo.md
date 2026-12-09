@@ -1,15 +1,15 @@
 # Developing the Go pickup demo
 
-The pickup demo is a small Master System program written in Go. A tile shows a cyan gem, the D-pad moves it, and the two action buttons change its form and start different chimes. The example starts with preparing assets and linking them into a cartridge, then shows how the program controls the console and how to test the result. Keep the [Go source](../../romkit/examples/gopickup/main.go) and [project manifest](../../romkit/examples/gopickup/project.json) open as you read. For the commands and controls, see the [build and play walkthrough](../guides/interactive-pickup-demo.md).
+The pickup demo is a small Master System program written in Go. A tile shows a cyan gem, the D-pad moves it, and the two action buttons change its form and start different chimes. The example starts with preparing assets and linking them into a cartridge, then shows how the program controls the console and how to test the result. Keep the [Go source](../../romkit/examples/gopickup/cmd/main.go) and [project manifest](../../romkit/examples/gopickup/smsengine.json) open as you read. For the commands and controls, see the [build and play walkthrough](../guides/interactive-pickup-demo.md).
 
 ## From editable projects to a cartridge
 
-1. Draw the gem in `smsengine tiles`. The [editable gem project](../../romkit/examples/mode4/pickup-gem.json) holds an 8×8 pattern and its 16-color palette. The editor exports `tiles.bin`, which encodes each pixel's palette index, and `palette.bin`, which supplies the actual colors. The gem uses index 0 for its background, 1 for its white highlight, 4 for its blue outline and facet, and 7 for its cyan body.
-2. Compose the effects in `smsengine sound`. Each step specifies a duration in video frames and which PSG channel settings to update. The [pickup chime](../../romkit/examples/psg/pickup-chime.json) starts with a brief burst of noise and follows it with three rising notes over 25 frames. The [restore chime](../../romkit/examples/psg/pickup-restore.json) descends through three notes over 18 frames. The [combined pickup sound project](../../romkit/examples/psg/pickup-effects.json) contains both effects. **Export all PSG** writes them as separate files for the ROM player.
-3. Put the exports alongside `project.json`. The example already bundles all four files, so you can build it immediately. When editing the art or sound, start with the editable projects and use the [custom export workflow](../guides/interactive-pickup-demo.md#build-with-your-own-editor-exports) to assemble a separate project.
+1. Draw the gem in the workspace **Tiles** view. The editable project holds an 8×8 pattern and its 16-color palette. The gem uses index 0 for its background, 1 for its white highlight, 4 for its blue outline and facet, and 7 for its cyan body.
+2. Compose the effects in **Sound**. Each step specifies a duration in video frames and which PSG channel settings to update. Pickup starts with a brief burst of noise followed by three rising notes over 25 frames. Restore descends through three notes over 18 frames.
+3. Select **Save** to store the editable data in `smsengine.json`. **Build** generates the tile, palette, and PSG files under `build/assets/` before compiling. [Edit and rebuild the pickup workspace](../guides/interactive-pickup-demo.md#build-with-your-own-edits)
 4. Build the manifest with `smsengine build`. The normal Go toolchain builds and runs the host command. The command's own compiler translates the sample's supported Go subset into Z80 instructions, links the asset bytes into the cartridge as read-only data, and writes a 32 KiB `.sms` file. The emulator loads that file and runs the Z80 code. [From source code to an SMS ROM](13-from-source-to-sms-rom.md) · [Supported Go subset](../rom-development/20-go-rom-contract.md#accepted-language)
 
-The manifest declares version 2 and lists `main.go` as the source. Its asset types tell the compiler which SMS operations accept each name. Paths are relative to the manifest.
+The manifest declares version 2 and lists `cmd/main.go` as the source. Its asset types tell the compiler which SMS operations accept each name. Paths are relative to the manifest.
 
 | Name used in Go | Export in the example | Used for |
 |---|---|---|
@@ -32,7 +32,7 @@ The manifest declares version 2 and lists `main.go` as the source. Its asset typ
 
 *The restore chime in `smsengine sound`. Its three steps use the same tone channel at successively lower pitches.*
 
-The generated [manifest_assets.go](../../romkit/examples/gopickup/manifest_assets.go) gives the IDE definitions for these names. The ROM builder uses the manifest directly. [Editor setup](../../romkit/README.md#resolve-manifest-assets-in-your-editor)
+The generated [manifest_assets.go](../../romkit/examples/gopickup/cmd/manifest_assets.go) gives the IDE definitions for these names. The ROM builder uses the manifest directly. [Editor setup](../guides/smsengine-workspace.md#resolve-manifest-assets-in-your-editor)
 
 ## Read the Go program from top to bottom
 

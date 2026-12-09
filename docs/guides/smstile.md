@@ -1,14 +1,13 @@
 # Use the SMS Tile Editor
 
-Use `smsengine tiles` to edit Mode 4 tile projects and export graphics for a ROM. Launch it from the repository root with the desktop prerequisites installed. [Prerequisites](../user-manual.md#prerequisites) · [Tiles, palettes, and video memory](../concepts/16-tiles-palettes-and-the-smstile-editor.md)
+Use `smsengine tiles` to edit Mode 4 tile projects and export graphics for a ROM. Launch it from the repository root with the desktop prerequisites installed. [Prerequisites](../user-manual.md#prerequisites) · [Tiles, palettes, and video memory](../concepts/16-tiles-palettes.md)
 
 ## Work with a tile project
 
-Start with a local copy of the gem project. Run these commands from the repository root.
+Start with a blank standalone tile project. Run these commands from the repository root. To edit the bundled gem in the workspace, follow the [pickup gem guide](pickup-gem.md).
 
 ```sh
 mkdir -p romkit/build
-cp -i romkit/examples/mode4/pickup-gem.json romkit/build/tile-study.json
 # export EGL_PLATFORM=x11
 ./scripts/go-desktop run ./cmd/smsengine tiles -project romkit/build/tile-study.json
 ```
@@ -25,13 +24,13 @@ Uncomment the setting only if the editor hits the documented Wayland startup cra
 
 ## Try changing the tile a ROM displays
 
-Add a second tile to your local gem project and draw a checker using two swatches. A PNG can serve as a reference for redrawing an image on the canvas. Export both tiles, then follow the [tile export ROM walkthrough](pickup-gem.md#build-a-rom-from-the-tile-export). The sample initializes the name table with references to pattern slot 0, uploads your palette, and copies the first exported pattern into that slot.
+Make a working copy of the [pickup gem workspace](pickup-gem.md#draw-a-tile), add a second tile, and draw a checker using two swatches. The sample initializes the name table with references to pattern slot 0, uploads your palette, and copies the first generated pattern into that slot.
 
 ```go
 sms.UploadPalette(Colors)
 sms.UploadTile(0, Patterns, 0)
 ```
 
-The first argument to `UploadTile` is the **destination slot in VRAM**. The last argument is the **source index in the export**. Change the last argument to `1` in your local sample and rebuild. The screen now repeats your second tile. You can also move the second tile into the first position in the editor, export again, and use source index `0` to see how the export order affects the ROM. [Go tile export sample](../../romkit/examples/gotiles/main.go)
+The first argument to `UploadTile` is the **destination slot in VRAM**. The last argument is the **source index in the export**. Change the last argument to `1` in your local sample and rebuild. The screen now repeats your second tile. You can also move the second tile into the first position in the editor, save and build again, and use source index `0` to see how the export order affects the ROM. [Go tile export sample](../../romkit/examples/gotiles/cmd/main.go)
 
-For a complete drawing and export walkthrough, start with the [pickup gem](pickup-gem.md).
+For a complete drawing and build walkthrough, start with the [pickup gem](pickup-gem.md).

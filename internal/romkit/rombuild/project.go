@@ -9,12 +9,19 @@ import (
 	"path/filepath"
 
 	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild/gocompile"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/sound"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 )
 
 type Manifest struct {
-	Version int      `json:"version"`
-	Sources []string `json:"sources"`
-	Assets  []Asset  `json:"assets"`
+	Version    int               `json:"version"`
+	Sources    []string          `json:"sources"`
+	Assets     []Asset           `json:"assets,omitempty"`
+	Name       string            `json:"name,omitempty"`
+	Tiles      *tile.Project     `json:"tiles,omitempty"`
+	TileLayout [][]int           `json:"tileLayout,omitempty"`
+	Sound      *sound.Library    `json:"sound,omitempty"`
+	Effects    map[string]string `json:"effects,omitempty"`
 }
 
 type Asset struct {

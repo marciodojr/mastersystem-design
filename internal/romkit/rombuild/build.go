@@ -27,7 +27,7 @@ func Build(manifestPath, output string) error {
 	if err != nil {
 		return err
 	}
-	assets, err := loadAssets(root, manifest.Assets)
+	assets, err := manifest.buildAssets(root)
 	if err != nil {
 		return err
 	}
@@ -44,6 +44,11 @@ func Build(manifestPath, output string) error {
 		return err
 	}
 	defer os.RemoveAll(work)
+	if manifest.Name != "" {
+		if err := writeWorkspaceAssets(root, manifest.Assets, assets); err != nil {
+			return err
+		}
+	}
 	return publishROM(work, output, image)
 }
 

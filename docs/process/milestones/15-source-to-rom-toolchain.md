@@ -4,7 +4,7 @@
 
 1. Applied the ROM Development, Go Implementation, and Roadmap Tracker specialist guidance in the primary session. Read the M14 hardware and tooling decisions and wrote the [milestone plan](../../milestones/15-source-to-rom-toolchain.md) and [implementation plan](../../implementation-plans/15-source-to-rom-toolchain.md) before implementing code.
 2. Obtained the Ubuntu archive packages `sdcc=4.5.0+dfsg-4` (amd64) and `sdcc-libraries=4.5.0+dfsg-4` (all). Extracted them to a temporary directory without installing them. The executor reported SDCC 4.5.0 #15242 (Linux) and Go 1.27.4 linux/amd64.
-3. Implemented [smsbuild](../../../cmd/smsbuild/main.go), [manifest and build orchestration](../../../internal/romkit/rombuild/build.go), [asset conversion](../../../internal/romkit/rombuild/assets.go), and [cartridge packaging](../../../internal/romkit/rombuild/cartridge.go). Added the [source-only starter and build guide](../../../romkit/README.md). No acquired ROM was used.
+3. Implemented [smsbuild](https://github.com/marciodojr/mastersystem-design/blob/v1.2.0/cmd/smsbuild/main.go), [manifest and build orchestration](../../../internal/romkit/rombuild/build.go), [asset conversion](../../../internal/romkit/rombuild/assets.go), and [cartridge packaging](../../../internal/romkit/rombuild/cartridge.go). Added the [source-only starter and build guide](../../../romkit/README.md). No acquired ROM was used.
 4. Reviewed the downloaded package notices in `usr/share/doc/sdcc/copyright` and `usr/share/doc/sdcc-libraries/copyright`. The package documents GPL terms for the tools and different terms for library components, including exceptions for eligible runtime files. The starter linker map lists only the original `startup` and `main` modules. No SDCC runtime archive object or devkitSMS object was linked. Cross-checked the $7FF0 header placement and checksum range against [devkitSMS makesms](https://github.com/sverx/devkitSMS/blob/master/tools/makesms/src/makesms.c).
 
 ## Verification
@@ -28,4 +28,4 @@ The clean source copy was based on working-tree changes over `5d7f016`. Starter 
 
 M15 meets the fixed-profile source-to-ROM exit criteria. M16 can target the accepted `tiles` and `palette` asset types. Physical cartridge boot and other native host toolchains remain unverified. The asset packaging check establishes byte preservation. Editor-driven graphics and PSG playback are later milestones.
 
-The [current kit guide](../../../romkit/README.md#build-the-mode-4-starter) uses `./internal/romkit/rombuild` for the ROM integration tests after their relocation.
+The [current kit guide](https://github.com/marciodojr/mastersystem-design/blob/v1.4.0/romkit/README.md#build-the-mode-4-starter) uses `./internal/romkit/rombuild` for the ROM integration tests after their relocation.

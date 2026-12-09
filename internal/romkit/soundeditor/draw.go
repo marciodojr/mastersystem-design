@@ -64,16 +64,21 @@ func (e *editor) Draw(screen *ebiten.Image) {
 		return
 	}
 	e.label(screen, "SMS Sound Editor", 24, 19, 30, ink)
-	e.label(screen, filepath.Base(e.projectPath), 25, 58, 14, dim)
+	if !e.embedded {
+		e.label(screen, filepath.Base(e.projectPath), 25, 58, 14, dim)
+	}
 	play := "Preview"
 	if e.player != nil {
 		play = "Stop"
 	}
 	e.button(screen, generateButton, "Generate", false)
 	e.button(screen, playButton, play, e.player != nil)
-	e.button(screen, saveButton, "Save", e.dirty)
-	e.button(screen, reopenButton, "Reopen", false)
-	e.button(screen, exportButton, "Export all PSG", true)
+	if !e.embedded {
+		e.button(screen, saveButton, "Save", e.dirty)
+		e.button(screen, reopenButton, "Reopen", false)
+		e.button(screen, exportButton, "Export all PSG", true)
+	}
+
 	e.drawEffects(screen)
 
 	fill(screen, image.Rect(24, 98+bodyOffset, 256, 621+bodyOffset), panel)
@@ -116,7 +121,9 @@ func (e *editor) Draw(screen *ebiten.Image) {
 	if e.player != nil {
 		status = fmt.Sprintf("Playing preview  •  %.2f s", float64(e.player.Position())/float64(time.Second))
 	}
-	e.label(screen, status, 25, 628+bodyOffset, 15, messageColor)
+	if !e.embedded {
+		e.label(screen, status, 25, 628+bodyOffset, 15, messageColor)
+	}
 	if e.dirty {
 		e.label(screen, "Unsaved", 901, 628+bodyOffset, 15, accent)
 	}

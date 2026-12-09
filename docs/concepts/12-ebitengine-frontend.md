@@ -16,4 +16,6 @@ The frontend maps keyboard and standard-layout gamepad input to logical controll
 go test -count=1 ./internal/frontend -run '^TestCoordinatorStepsWholeInstructionsAndConsumesOnlyFreshFrames$' -v
 ```
 
-From the repository root, expect `PASS`. The test in [`frontend_test.go`](../../internal/frontend/frontend_test.go) uses a fake machine and sinks to check whole-step pacing and fresh-frame handling. It does not open a window or require a ROM or audio device. Linux builds still need the native development dependencies listed in the [README](../../README.md#requirements). Passing the test does not verify graphics drivers, audible playback, or game compatibility.
+From the repository root, expect `PASS`. The test in [`frontend_test.go`](../../internal/frontend/frontend_test.go) uses a fake machine and sinks to check whole-step pacing and fresh-frame handling. It does not open a window or require a ROM or audio device. Linux builds still need the native development dependencies listed in the [Ubuntu contributor setup](../contributor-setup.md#ubuntu). Passing the test does not verify graphics drivers, audible playback, or game compatibility.
+
+The tile and sound editors use Ebitengine’s text renderer and the Go Regular font from `golang.org/x/image/font/gofont/goregular`. The font is distributed under the Go project’s license. [Go fonts](https://go.dev/blog/go-fonts)

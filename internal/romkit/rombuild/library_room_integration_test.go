@@ -31,13 +31,9 @@ func TestLibraryRoomROM(t *testing.T) {
 	if err := os.Mkdir(assets, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{"main.go", "room.go", "audio.go", "project.json"} {
-		copyExampleFile(t, filepath.Join(example, name), filepath.Join(directory, name))
-	}
-	graphics, err := tile.Load(filepath.Join(example, "room-tiles.json"))
-	if err != nil {
-		t.Fatal(err)
-	}
+	workspace := stageExportTestProject(t, example, directory, "assets")
+	graphics := workspace.Tiles
+	var err error
 	tileSnapshot := *roomTileSnapshot
 	if tileSnapshot == "" {
 		tileSnapshot, err = graphics.Export(t.TempDir())
@@ -48,10 +44,7 @@ func TestLibraryRoomROM(t *testing.T) {
 	for _, name := range []string{"tiles.bin", "palette.bin"} {
 		copyExampleFile(t, filepath.Join(tileSnapshot, name), filepath.Join(assets, name))
 	}
-	library, err := sound.LoadLibrary(filepath.Join(example, "room-audio.json"))
-	if err != nil {
-		t.Fatal(err)
-	}
+	library := workspace.Sound
 	if len(library.Effects) != len(roomSoundFiles) {
 		t.Fatal("room audio project and manifest disagree")
 	}
@@ -68,7 +61,7 @@ func TestLibraryRoomROM(t *testing.T) {
 		}
 		copyExampleFile(t, path, filepath.Join(assets, name+".psg"))
 	}
-	packaged := buildTestROM(t, filepath.Join(example, "project.json"))
+	packaged := buildCopiedWorkspace(t, example)
 	fresh := buildTestROM(t, filepath.Join(directory, "project.json"))
 	if len(fresh) != 0x8000 || !bytes.Equal(packaged, fresh) {
 		t.Fatal("fresh exports must reproduce the fixed 32 KiB bundled ROM")
@@ -262,10 +255,8 @@ func checkLibraryRoom(t *testing.T, image []byte, graphics tile.Project, library
 
 func TestLibraryRoomSourcesMatchCatalog(t *testing.T) {
 	example := filepath.Join(mode4Example, "..", "golibraryroom")
-	graphics, err := tile.Load(filepath.Join(example, "room-tiles.json"))
-	if err != nil {
-		t.Fatal(err)
-	}
+	workspace := readExampleWorkspace(t, example)
+	graphics := workspace.Tiles
 	source, err := tile.Load(filepath.Join(example, "..", "..", "library", "tiles", "f18c4141dfb68c571e5fb6f4ed84cc6fa5e13fb51ddeebd7ea610883062040fa", "project.json"))
 	if err != nil {
 		t.Fatal(err)
@@ -280,10 +271,7 @@ func TestLibraryRoomSourcesMatchCatalog(t *testing.T) {
 			}
 		}
 	}
-	audio, err := sound.LoadLibrary(filepath.Join(example, "room-audio.json"))
-	if err != nil {
-		t.Fatal(err)
-	}
+	audio := workspace.Sound
 	ids := []string{
 		"09cca61ae1425cf59b9a99911bd39ea87ab10f76006513a56acec416b7467be0",
 		"efad26d2a4ce72d2bc7cbb3c9acf3383dd69096958dcd72a84e6d2606958ac89",

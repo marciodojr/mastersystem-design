@@ -99,7 +99,7 @@ func (editor *editor) drawVisualLibrary(screen *ebiten.Image) {
 	editor.moveButton(screen, tilePageNext, ">", start+terrainCount < len(library.entries))
 	if library.pick != nil {
 		drawRoom(screen, terrainRoom, library.pick.Layout, library.project)
-		editor.button(screen, terrainOpen, "Use in new project", true)
+		editor.button(screen, terrainOpen, editor.candidateActionLabel(), true)
 	}
 	editor.drawGenerationStatus(screen)
 }
@@ -109,7 +109,9 @@ func (editor *editor) drawGenerationStatus(screen *ebiten.Image) {
 	if editor.failed {
 		messageColor = errorInk
 	}
-	editor.label(screen, editor.status, 42, 671, 15, messageColor)
+	if !editor.embedded {
+		editor.label(screen, editor.status, 42, 671, 15, messageColor)
+	}
 }
 
 func (editor *editor) clickVisualLibrary(cursor image.Point) {

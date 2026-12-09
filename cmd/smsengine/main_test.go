@@ -49,3 +49,30 @@ func TestRunPlayDispatch(t *testing.T) {
 		})
 	}
 }
+
+func TestWorkspaceRequiresOneNonemptyFolder(t *testing.T) {
+	dir := t.TempDir()
+	t.Chdir(dir)
+	for _, test := range []struct {
+		name    string
+		args    []string
+		code    int
+		message string
+	}{
+		{"missing", nil, 2, "Usage: smsengine workspace <folder>"},
+		{"empty", []string{""}, 1, "workspace folder is empty"},
+		{"extra", []string{".", "another"}, 2, "Usage: smsengine workspace <folder>"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			var stdout, stderr bytes.Buffer
+			code := run(append([]string{"workspace"}, test.args...), &stdout, &stderr, nil)
+			if code != test.code || !strings.Contains(stderr.String(), test.message) {
+				t.Fatalf("code=%d stdout=%q stderr=%q", code, &stdout, &stderr)
+			}
+		})
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil || len(entries) != 0 {
+		t.Fatalf("invalid arguments created files in the caller's directory: %v, %v", entries, err)
+	}
+}

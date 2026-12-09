@@ -10,3 +10,9 @@ Before planning or delegating M34, the orchestrator verified that completed M33 
 - Both commands built through `scripts/go-desktop`. The full suite passed with `DISPLAY` and `WAYLAND_DISPLAY` unset. Vet, headless workspace help, link checks, and whitespace checks passed.
 
 The workspace serializes its own build and publish operations. Its two-file publication stages writes and uses rollback on a reported rename failure. The walkthrough instructs users to wait for publication before building from a separate process.
+
+## Single-file workspace follow-up
+
+Verified M34 commit `3d92f35` in the open PR before assigning the frontend, ROM tooling, and documentation work. The revised workspace requires a folder, loads the editable assets from `smsengine.json`, saves them together, and generates build inputs under `build/assets/`. The [updated walkthrough](../../guides/smsengine-workspace.md) uses a direct copy of a bundled example.
+
+All eight example workspaces opened in isolated X11 and built from clean copies. Seven matched the previous ROM outputs byte for byte. The historical pilot now uses bundled representative assets so it can build without the original local editor exports. In X11, the pickup workspace loaded both editors, preserved saved tile output during an unsaved edit, rebuilt changed tile and PSG data after global Save, and accepted controller input in the integrated player. The status bar and Log tab showed workspace activity. The full headless Go suite passed.

@@ -1,6 +1,6 @@
 # Use the SMS Sound Editor
 
-Use `smsengine sound` to edit named PSG effects and music. From the repository root, open an existing project or pass a new path to start a blank library. Audio preview uses the host’s configured sound output. [Desktop prerequisites](../user-manual.md#prerequisites) · [PSG steps and timing](../concepts/17-steps-frames-and-the-smssound-editor.md)
+Use `smsengine sound` to edit named PSG effects and music. From the repository root, open an existing project or pass a new path to start a blank library. Audio preview uses the host’s configured sound output. [Desktop prerequisites](../user-manual.md#prerequisites) · [PSG steps and timing](../concepts/17-steps-frames.md)
 
 ```sh
 # export EGL_PLATFORM=x11
@@ -66,6 +66,6 @@ Use a pair of tones for the first pulse, mute both for a gap, then repeat at a h
 | 2 | 5 | Period 254, attenuation 15 | Period 202, attenuation 15 |
 | 3 | 5 | Period 202, attenuation 6 | Period 170, attenuation 8 |
 
-Lengthen the middle step to hear how timing makes the two pulses easier to distinguish. For a descending example, open the [restore chime project](../../romkit/examples/psg/pickup-restore.json).
+Lengthen the middle step to hear how timing makes the two pulses easier to distinguish. For a descending example, open the [pickup workspace](interactive-pickup-demo.md) and select **Restore** in **Sound**.
 
 For a complete edit, export, and ROM walkthrough, start with the [pickup chime](pickup-chime.md).

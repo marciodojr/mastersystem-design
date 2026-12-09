@@ -62,9 +62,9 @@ The Go ROM examples use the `smsrom` build tag. Enable it in this workspace so V
    }
    ```
 
-4. Save the settings and open [the Go pickup demo](romkit/examples/gopickup/main.go). Run **Go to Definition** on `GemTiles`. It should open [manifest_assets.go](romkit/examples/gopickup/manifest_assets.go). If VS Code still reports the name as undefined, run **Go: Restart Language Server** from the Command Palette.
+4. Save the settings and open [the Go pickup demo](romkit/examples/gopickup/cmd/main.go). Run **Go to Definition** on `GemTiles`. It should open [manifest_assets.go](romkit/examples/gopickup/cmd/manifest_assets.go). If VS Code still reports the name as undefined, run **Go: Restart Language Server** from the Command Palette.
 
-If you changed the manifest, regenerate `manifest_assets.go` using the [kit guide](romkit/README.md#resolve-manifest-assets-in-your-editor). Build the ROM with `smsengine build` as described in the [pickup demo walkthrough](docs/guides/interactive-pickup-demo.md).
+If you changed the manifest, regenerate `manifest_assets.go` using the [kit guide](docs/guides/smsengine-workspace.md#resolve-manifest-assets-in-your-editor). Build the ROM with `smsengine build` as described in the [pickup demo walkthrough](docs/guides/interactive-pickup-demo.md).
 
 ## Try a Small Change
 
@@ -135,17 +135,17 @@ At the release milestone, the Release Manager merges the reviewed PR into `main`
 
 ## ROMs and Licenses
 
-For changes to the Go-to-Z80 compiler, run `go test -count=1 ./internal/romkit/rombuild/...`. This includes Go ROM tests for video, controller input, and asset playback with an isolated `PATH`. See the [Go-only kit examples](romkit/README.md#build-the-first-go-rom).
+For changes to the Go-to-Z80 compiler, run `go test -count=1 ./internal/romkit/rombuild/...`. This includes Go ROM tests for video, controller input, and asset playback with an isolated `PATH`. See the [Go-only kit examples](docs/guides/first-go-rom.md).
 
-When changing the ROM kit build or asset pipeline, run `go test -count=1 -v ./internal/romkit/rombuild`. The tests build original sample ROMs and check Mode 4 graphics and PSG playback headlessly with isolated tool search paths. The sound project's record encoding and preview can also be checked with `go test ./internal/romkit/sound`. See the [kit setup and build guide](romkit/README.md#build-the-mode-4-starter).
+When changing the ROM kit build or asset pipeline, run `go test -count=1 -v ./internal/romkit/rombuild`. The tests build original sample ROMs and check Mode 4 graphics and PSG playback headlessly with isolated tool search paths. The sound project's record encoding and preview can also be checked with `go test ./internal/romkit/sound`. See the [kit setup and build guide](docs/guides/mode4-starter.md).
 
-To check the combined editor-to-ROM workflow, run `go test -count=1 -v ./internal/romkit/rombuild -run '^TestGoPickupDemoROM$'`. It compares builds from the bundled assets and fresh exports with an empty tool search path and verifies all four directions, screen bounds, both gem colors, and both one-shot effects. To substitute actual editor exports, use the flags in the [kit guide](romkit/README.md#combine-tiles-and-sound-in-a-rom). See the [pickup demo walkthrough](docs/guides/interactive-pickup-demo.md).
+To check the combined editor-to-ROM workflow, run `go test -count=1 -v ./internal/romkit/rombuild -run '^TestGoPickupDemoROM$'`. It compares builds from the bundled assets and fresh exports with an empty tool search path and verifies all four directions, screen bounds, both gem colors, and both one-shot effects. To substitute actual editor exports, use the flags in the [kit guide](docs/guides/interactive-pickup-demo.md#verify-rom-behavior-and-editor-exports). See the [pickup demo walkthrough](docs/guides/interactive-pickup-demo.md).
 
-For changes to the library room, run `go test -count=1 -v ./internal/romkit/rombuild -run '^TestLibraryRoom'`. It checks catalog provenance, reproducible exports, movement, music looping, cue interruption, and completion silence. [Use desktop exports in the same test](romkit/examples/golibraryroom/README.md#check-fresh-desktop-exports)
+For changes to the library room, run `go test -count=1 -v ./internal/romkit/rombuild -run '^TestLibraryRoom'`. It checks catalog provenance, reproducible exports, movement, music looping, cue interruption, and completion silence. [Library Room verification](romkit/examples/golibraryroom/README.md#verify-the-saved-workspace)
 
-When changing the batch generator, run `./scripts/go-desktop test -count=1 ./cmd/smsengine ./internal/romkit/...`. The batch tests check same-seed output and editable project round trips. [Pilot batch commands](romkit/README.md#generate-pilot-asset-batches)
+When changing the batch generator, run `./scripts/go-desktop test -count=1 ./cmd/smsengine ./internal/romkit/...`. The batch tests check same-seed output and editable project round trips. [Pilot batch commands](docs/guides/generate-assets.md#generate-batches-from-the-command-line)
 
-When changing asset names, types, or order in a maintained Go example, regenerate its `manifest_assets.go`. The ROM kit tests check that the generated files match their manifests. [Editor setup and generation command](romkit/README.md#resolve-manifest-assets-in-your-editor)
+When changing asset names, types, or order in a maintained Go example, regenerate its `manifest_assets.go`. The ROM kit tests check that the generated files match their manifests. [Editor setup and generation command](docs/guides/smsengine-workspace.md#resolve-manifest-assets-in-your-editor)
 
 Ordinary tests and the example above do not need ROM files. Use only ROMs you have permission to use; never commit ROM binaries, including files in the ignored `testdata/roms/` directory. The [ROM provenance policy](testdata/roms/README.md) explains project test-fixture requirements. The project's [MIT license](LICENSE) covers this project; verify separate permissions for third-party code, ROMs, and screenshots before including or distributing them.
 

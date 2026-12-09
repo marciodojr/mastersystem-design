@@ -135,13 +135,13 @@ This is not a general Ubuntu or Linux fix. Do not copy the override to another m
 
 ## Build your own SMS ROM
 
-Open a version 2 ROM project in the workspace with `smsengine workspace path/to/project.json`. The **Project** tab shows the Go sources to edit in your code editor and lets you open editable tile and sound projects. Use **Publish pair** or **Publish effect** to update the selected manifest assets, then **Build & Play** to boot the result in the **Play** tab. [Workspace walkthrough](guides/smsengine-workspace.md)
+Run `smsengine workspace path/to/folder` to open or create a workspace. Pass `.` to use the current directory. All editable assets load from `smsengine.json`. Use **Save** to persist changes, then **Build & Play** to build from the saved assets and boot the ROM. The status bar shows the workspace name and latest message. Open **Log** and scroll to read earlier messages. [Workspace walkthrough](guides/smsengine-workspace.md)
 
 Use `smsengine` to build, edit, and test a Go ROM. The [build instructions](#build-and-test) place both commands under `romkit/build/bin/`. The table uses the command names as they appear when that directory is on your `PATH`.
 
 | Tool | What it does | When to use it |
 |---|---|---|
-| `smsengine build` | Builds a `.sms` ROM from the Go source and assets listed in `project.json`. | Every ROM build |
+| `smsengine build` | Builds a `.sms` ROM from Go source and the asset configuration. | For command-line builds |
 | [`smsengine tiles`](guides/smstile.md) | Edits tiles and palettes and exports graphics for the ROM. | When you want to create or edit graphics |
 | [`smsengine sound`](guides/smssound.md) | Edits and previews PSG sounds and exports them for the ROM. | When you want to create or edit audio |
 | `smsengine assets` | Generates candidate batches and copies the curated library. | To start from reusable assets |
@@ -159,7 +159,7 @@ The editors and emulator require desktop graphics, and sound playback requires c
 | Pickup chime | A one-shot PSG chime in a ROM. | [Edit and export the chime](guides/pickup-chime.md) |
 | Tile and sound | A gem and a chime triggered by one button press. | [Combine both exports](guides/tile-and-sound-rom.md) |
 | Interactive pickup demo | A movable gem with two forms and two cues. | [Build and play the pickup demo](guides/interactive-pickup-demo.md) |
-| Asset pilot review room | An assembled room and four cues from your own editor exports. | [Build the pilot room](guides/asset-pilot-room.md) |
+| Asset pilot review room | An assembled room and four bundled cues. | [Build the pilot room](guides/asset-pilot-room.md) |
 | Library Room | A playable room with bundled Stone tiles, a gem, music, and event cues. | [Build and play Library Room](../romkit/examples/golibraryroom/README.md) |
 
 ## Generate tiles and sounds

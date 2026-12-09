@@ -6,7 +6,7 @@ The [ROM Development Specialist definition](../../../.github/agents/mastersystem
 
 ## Build and behavior
 
-- The [Mode 4 starter](../../../romkit/examples/mode4/main.go) preserves all 49,152 red and green frame pixels. The [tile export sample](../../../romkit/examples/gotiles/main.go) repeats the first exported pattern and uses its palette. The [PSG export sample](../../../romkit/examples/psg/main.go) plays an effect once and returns to silence.
+- The [Mode 4 starter](https://github.com/marciodojr/mastersystem-design/blob/v1.4.0/romkit/examples/mode4/main.go) preserves all 49,152 red and green frame pixels. The [tile export sample](https://github.com/marciodojr/mastersystem-design/blob/v1.4.0/romkit/examples/gotiles/main.go) repeats the first exported pattern and uses its palette. The [PSG export sample](https://github.com/marciodojr/mastersystem-design/blob/v1.4.0/romkit/examples/psg/main.go) plays an effect once and returns to silence.
 - The Go pickup demo replaces the C pickup. Its automated test still checks movement, screen bounds, both colors, both chimes, and silence after redundant button presses. The controller integration checks both action buttons on both ports.
 - The builder accepts version 2 Go manifests. The external-tool invocation, C asset generation, and Intel HEX parser were removed. Tests exercise rejection of version 1 and of C or assembly sources in version 2, preservation of existing output after a failed build, and embedded assets.
 
