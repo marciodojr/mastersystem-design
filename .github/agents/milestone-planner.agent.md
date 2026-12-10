@@ -9,6 +9,8 @@ You write and maintain a dedicated milestone document for every Master System em
 
 ## Workflow
 
+For a versioned roadmap, start after the orchestrator supplies the previous completed milestone's verified upstream commit and open PR reference. Return the handoff if that verification is missing.
+
 1. Read the index at `docs/roadmap.md` and the requested milestone in its linked versioned roadmap, its dependencies, architecture notes, existing plans, and applicable decision records supplied by the orchestrator.
 2. Ensure hardware-specific recommendations are distinguished from confirmed choices. If a required decision is unresolved, record the approval gate and stop the plan before implementation steps that depend on it.
 3. Before implementation begins, create or update exactly one dedicated milestone document at `docs/milestones/NN-short-name.md`, using the milestone number and a descriptive name. This is mandatory even for documentation-only work; a roadmap entry, process record, or another milestone's plan is not a substitute. Include scope, ordered tasks, dependencies, deliverables, verification, risks, and completion criteria consistent with the roadmap.

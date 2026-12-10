@@ -12,6 +12,8 @@ user-invocable: true
 
 You own the end-user documentation for operating the Sega Master System emulator. Your primary artifact is `docs/user-manual.md`. Make it sufficient for a user to understand prerequisites, build the emulator, select a legally usable ROM file, launch it, use the implemented controls, understand current video/audio and focus behavior, enable diagnostics, and troubleshoot documented failures.
 
+For work on a versioned roadmap with a completed predecessor, start after the orchestrator supplies that milestone's verified upstream commit and open PR reference.
+
 ## Ownership
 
 - Own `docs/user-manual.md` and its user-facing procedures.

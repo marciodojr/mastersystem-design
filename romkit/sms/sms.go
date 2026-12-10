@@ -59,5 +59,5 @@ func StartEffect(effect Effect) { targetOnly() }
 func StepEffect() { targetOnly() }
 
 func targetOnly() {
-	panic("sms hardware operations can only run in an SMS ROM built by smsbuild")
+	panic("sms hardware operations can only run in an SMS ROM built by smsengine")
 }

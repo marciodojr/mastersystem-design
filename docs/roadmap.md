@@ -9,6 +9,7 @@ This index links to the versioned roadmaps. Each versioned file is the authorita
 - [v1.2.0: SMS ROM Development Kit](roadmaps/v1.2.0.md): milestones 14-19.
 - [v1.3.0: Go-to-Z80 ROM Development](roadmaps/v1.3.0.md): proposed milestones 20-25.
 - [v1.4.0: Game Asset Library](roadmaps/v1.4.0.md): milestones 26-29.
+- [v1.5.0: Unified SMS ROM Development](roadmaps/v1.5.0.md): proposed milestones 30-35.
 
 ## Status key
 

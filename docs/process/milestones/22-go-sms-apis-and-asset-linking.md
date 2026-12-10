@@ -2,7 +2,7 @@
 
 Reviewed M21 and applied the Architecture, Milestone Planner, ROM Development, Go Implementation, and Roadmap Tracker guidance in the primary session. Wrote the [hardware decision](../../hardware-decisions/22-go-sms-apis.md), [milestone plan](../../milestones/22-go-sms-apis-and-asset-linking.md), and [implementation plan](../../implementation-plans/22-go-sms-apis.md).
 
-Version 2 manifests now embed validated tile, palette, and PSG exports as immutable cartridge data. The Go compiler resolves typed manifest names to ROM addresses, and checks the video indices in the emitted routines. The [Go API](../../../romkit/sms/sms.go) covers VBlank, graphics, Player 1 Button 1, and PSG playback. The [Go asset example](../../../romkit/examples/goassets/main.go) displays the first tile and starts the effect on Button 1. The emulator runtime required no changes.
+Version 2 manifests now embed validated tile, palette, and PSG exports as immutable cartridge data. The Go compiler resolves typed manifest names to ROM addresses, and checks the video indices in the emitted routines. The [Go API](../../../romkit/sms/sms.go) covers VBlank, graphics, Player 1 Button 1, and PSG playback. The [Go asset example](https://github.com/marciodojr/mastersystem-design/blob/v1.4.0/romkit/examples/goassets/main.go) displays the first tile and starts the effect on Button 1. The emulator runtime required no changes.
 
 ## Verification
 

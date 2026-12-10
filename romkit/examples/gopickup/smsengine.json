@@ -1,0 +1,212 @@
+{
+  "version": 2,
+  "sources": [
+    "cmd/main.go"
+  ],
+  "assets": [
+    {
+      "name": "GemTiles",
+      "type": "tiles",
+      "path": "build/assets/tiles.bin"
+    },
+    {
+      "name": "GemColors",
+      "type": "palette",
+      "path": "build/assets/palette.bin"
+    },
+    {
+      "name": "Chime",
+      "type": "psg",
+      "path": "build/assets/effect.psg"
+    },
+    {
+      "name": "Restore",
+      "type": "psg",
+      "path": "build/assets/restore.psg"
+    }
+  ],
+  "name": "Interactive pickup",
+  "tiles": {
+    "version": 1,
+    "palette": [
+      0,
+      63,
+      3,
+      12,
+      48,
+      15,
+      51,
+      60,
+      21,
+      42,
+      7,
+      28,
+      49,
+      27,
+      45,
+      58
+    ],
+    "tiles": [
+      [
+        0,
+        0,
+        4,
+        4,
+        4,
+        4,
+        0,
+        0,
+        0,
+        4,
+        7,
+        1,
+        7,
+        7,
+        4,
+        0,
+        4,
+        7,
+        1,
+        7,
+        7,
+        4,
+        7,
+        4,
+        4,
+        7,
+        7,
+        7,
+        7,
+        4,
+        7,
+        4,
+        0,
+        4,
+        7,
+        7,
+        4,
+        7,
+        4,
+        0,
+        0,
+        0,
+        4,
+        7,
+        7,
+        4,
+        0,
+        0,
+        0,
+        0,
+        0,
+        4,
+        4,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    ]
+  },
+  "sound": {
+    "version": 2,
+    "effects": [
+      {
+        "name": "Pickup",
+        "steps": [
+          {
+            "frames": 3,
+            "updates": [
+              {
+                "channel": 3,
+                "value": 4,
+                "attenuation": 10
+              }
+            ]
+          },
+          {
+            "frames": 6,
+            "updates": [
+              {
+                "channel": 0,
+                "value": 254,
+                "attenuation": 4
+              },
+              {
+                "channel": 3,
+                "value": 4,
+                "attenuation": 15
+              }
+            ]
+          },
+          {
+            "frames": 6,
+            "updates": [
+              {
+                "channel": 0,
+                "value": 202,
+                "attenuation": 5
+              }
+            ]
+          },
+          {
+            "frames": 10,
+            "updates": [
+              {
+                "channel": 0,
+                "value": 170,
+                "attenuation": 8
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Restore",
+        "steps": [
+          {
+            "frames": 5,
+            "updates": [
+              {
+                "channel": 0,
+                "value": 170,
+                "attenuation": 5
+              }
+            ]
+          },
+          {
+            "frames": 5,
+            "updates": [
+              {
+                "channel": 0,
+                "value": 226,
+                "attenuation": 6
+              }
+            ]
+          },
+          {
+            "frames": 8,
+            "updates": [
+              {
+                "channel": 0,
+                "value": 302,
+                "attenuation": 8
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "effects": {
+    "Chime": "Pickup",
+    "Restore": "Restore"
+  }
+}

@@ -1,7 +1,0 @@
-{
-  "version": 2,
-  "sources": ["main.go"],
-  "assets": [
-    {"name": "Effect", "type": "psg", "path": "effect.psg"}
-  ]
-}

@@ -30,11 +30,15 @@ func (editor *editor) Draw(screen *ebiten.Image) {
 		return
 	}
 	editor.label(screen, "SMS Tile Editor", 24, 19, 30, ink)
-	editor.label(screen, filepath.Base(editor.projectPath), 25, 57, 14, muted)
+	if !editor.embedded {
+		editor.label(screen, filepath.Base(editor.projectPath), 25, 57, 14, muted)
+	}
 	editor.button(screen, generateBounds, "Generate", false)
-	editor.button(screen, saveBounds, "Save", editor.dirty)
-	editor.button(screen, reopenBounds, "Reopen", false)
-	editor.button(screen, exportBounds, "Export", true)
+	if !editor.embedded {
+		editor.button(screen, saveBounds, "Save", editor.dirty)
+		editor.button(screen, reopenBounds, "Reopen", false)
+		editor.button(screen, exportBounds, "Export", true)
+	}
 
 	rect(screen, image.Rect(24, 96, 420, 529), surface)
 	rect(screen, image.Rect(452, 96, 956, 529), surface)
@@ -50,8 +54,7 @@ func (editor *editor) Draw(screen *ebiten.Image) {
 		rect(screen, image.Rect(gridBounds.Min.X+offset, gridBounds.Min.Y, gridBounds.Min.X+offset+1, gridBounds.Max.Y), gridLine)
 		rect(screen, image.Rect(gridBounds.Min.X, gridBounds.Min.Y+offset, gridBounds.Max.X, gridBounds.Min.Y+offset+1), gridLine)
 	}
-	x, y := ebiten.CursorPosition()
-	cursor := image.Pt(x, y)
+	cursor := editor.cursor
 	if cursor.In(gridBounds) {
 		cell := cursor.Sub(gridBounds.Min).Div(pixelSize).Mul(pixelSize).Add(gridBounds.Min)
 		border(screen, image.Rectangle{Min: cell, Max: cell.Add(image.Pt(pixelSize, pixelSize))}, 2, ink)
@@ -65,7 +68,9 @@ func (editor *editor) Draw(screen *ebiten.Image) {
 	if editor.failed {
 		messageInk = errorInk
 	}
-	editor.label(screen, editor.status, 25, 676, 15, messageInk)
+	if !editor.embedded {
+		editor.label(screen, editor.status, 25, 676, 15, messageInk)
+	}
 	if editor.dirty {
 		editor.label(screen, "Unsaved", 888, 676, 15, accent)
 	}
@@ -151,8 +156,7 @@ func (editor *editor) button(screen *ebiten.Image, bounds image.Rectangle, capti
 	if highlighted {
 		fill, foreground = accent, background
 	} else {
-		x, y := ebiten.CursorPosition()
-		if image.Pt(x, y).In(bounds) {
+		if editor.cursor.In(bounds) {
 			fill = outline
 		}
 	}

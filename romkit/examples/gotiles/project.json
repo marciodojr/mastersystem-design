@@ -1,8 +1,0 @@
-{
-  "version": 2,
-  "sources": ["main.go"],
-  "assets": [
-    {"name": "Patterns", "type": "tiles", "path": "tiles.bin"},
-    {"name": "Colors", "type": "palette", "path": "palette.bin"}
-  ]
-}

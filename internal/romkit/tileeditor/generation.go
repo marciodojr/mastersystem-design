@@ -138,7 +138,7 @@ func (editor *editor) drawGeneration(screen *ebiten.Image) {
 	drawRoom(screen, terrainRoom, panel.layout, panel.candidates[panel.selected])
 	editor.button(screen, terrainNext, "New batch", false)
 	editor.button(screen, approveTileButton, "Approve", false)
-	editor.button(screen, terrainOpen, "Use in new project", true)
+	editor.button(screen, terrainOpen, editor.candidateActionLabel(), true)
 	editor.drawGenerationStatus(screen)
 }
 
@@ -219,6 +219,13 @@ func (editor *editor) closeGeneration() {
 	editor.report("", false)
 }
 
+func (editor *editor) candidateActionLabel() string {
+	if editor.embedded {
+		return "Use in workspace"
+	}
+	return "Use in new project"
+}
+
 func (editor *editor) useTerrainCandidate() {
 	panel := &editor.generation
 	editor.openVisualProject(panel, panel.candidates[panel.selected])
@@ -229,17 +236,19 @@ func (editor *editor) openVisualProject(panel *terrainPanel, project tile.Projec
 		editor.report("Use Back to editor and save your changes before opening a new project.", true)
 		return
 	}
-	path, err := saveTerrainCandidate(editor.terrainDir, panel, project)
-	if err != nil {
-		editor.report("Save candidate failed: "+err.Error(), true)
-		return
+	if !editor.embedded {
+		path, err := saveTerrainCandidate(editor.terrainDir, panel, project)
+		if err != nil {
+			editor.report("Save candidate failed: "+err.Error(), true)
+			return
+		}
+		editor.projectPath = path
+		if editor.defaultExport {
+			editor.exportDir = filepath.Dir(path)
+		}
 	}
 	editor.project = project
 	editor.project.Tiles = append([]tile.Tile(nil), project.Tiles...)
-	editor.projectPath = path
-	if editor.defaultExport {
-		editor.exportDir = filepath.Dir(path)
-	}
 	editor.previewLayout = panel.layout
 	editor.showRoom = true
 	editor.selectedTile = 0
@@ -250,7 +259,12 @@ func (editor *editor) openVisualProject(panel *terrainPanel, project tile.Projec
 	editor.confirmClose = false
 	editor.confirmReopen = false
 	editor.closeGeneration()
-	editor.report("Created "+filepath.Base(path), false)
+	if editor.embedded {
+		editor.dirty = true
+		editor.report("Loaded tile candidate", false)
+	} else {
+		editor.report("Created "+filepath.Base(editor.projectPath), false)
+	}
 }
 
 func saveTerrainCandidate(parent string, panel *terrainPanel, project tile.Project) (string, error) {

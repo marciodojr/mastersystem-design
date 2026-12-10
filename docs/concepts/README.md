@@ -14,8 +14,8 @@ Start here if you are new to Go, the Master System, the emulator, or the ROM kit
 8. [From source code to an SMS ROM](13-from-source-to-sms-rom.md): how Z80, SDCC, devkitSMS, and the Go-to-Z80 compiler fit into the build workflow.
 9. [Developing the Go pickup demo](14-developing-the-go-pickup-demo.md): editable assets, cartridge builds, the frame loop, and emulator verification.
 10. [Developing SMS ROMs in your own Go project](../guides/developing-roms-in-your-own-project.md): install the kit from a published version and build a ROM in a separate Go module.
-11. [Tiles, palettes, and video memory](16-tiles-palettes-and-the-smstile-editor.md) explains indexed art, tile exports, and cartridge capacity. [Tile editor guide](../guides/smstile.md)
-12. [PSG steps, frames, and sound settings](17-steps-frames-and-the-smssound-editor.md) explains channel settings and effect timing. [Sound editor guide](../guides/smssound.md)
+11. [Tiles, palettes, and video memory](16-tiles-palettes.md) explains indexed art, tile exports, and cartridge capacity. [Tile editor guide](../guides/smstile.md)
+12. [PSG steps, frames, and sound settings](17-steps-frames.md) explains channel settings and effect timing. [Sound editor guide](../guides/smssound.md)
 13. [Master System video modes and Mode 4](18-master-system-video-modes.md) explains the legacy modes and the graphics format used by the kit.
 
 14. [The asset library](19-the-asset-library.md) explains tile and audio roles, generated candidates, approved entries, and ROM exports.
@@ -24,4 +24,4 @@ Start here if you are new to Go, the Master System, the emulator, or the ROM kit
 
 The existing CPU, memory, controller, cartridge, and ROM pages explain console concepts. The video, audio, machine-timing, Go, and frontend pages fill gaps between those concepts and the current code. Hardware references, implementation choices, and passing synthetic tests are different kinds of evidence: no learning example claims full hardware accuracy, audible host output, or general ROM compatibility. See [known accuracy limits](../compatibility/known-issues.md).
 
-The exercises include commands and expected `PASS` results for existing tests. They need no supplied ROM file, window, GPU, or physical audio device. The Go ROM tests build their own images. Building frontend tests can still require native development packages. See the [README requirements](../../README.md#requirements).
+The exercises include commands and expected `PASS` results for existing tests. They need no supplied ROM file, window, GPU, or physical audio device. The Go ROM tests build their own images. Building frontend tests can still require native development packages. See the [contributor setup](../contributor-setup.md).

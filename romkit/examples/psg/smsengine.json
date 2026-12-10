@@ -1,0 +1,72 @@
+{
+  "version": 2,
+  "sources": [
+    "cmd/main.go"
+  ],
+  "assets": [
+    {
+      "name": "Effect",
+      "type": "psg",
+      "path": "build/assets/effect.psg"
+    }
+  ],
+  "name": "Pickup chime",
+  "sound": {
+    "version": 2,
+    "effects": [
+      {
+        "name": "Pickup",
+        "steps": [
+          {
+            "frames": 3,
+            "updates": [
+              {
+                "channel": 3,
+                "value": 4,
+                "attenuation": 10
+              }
+            ]
+          },
+          {
+            "frames": 6,
+            "updates": [
+              {
+                "channel": 0,
+                "value": 254,
+                "attenuation": 4
+              },
+              {
+                "channel": 3,
+                "value": 4,
+                "attenuation": 15
+              }
+            ]
+          },
+          {
+            "frames": 6,
+            "updates": [
+              {
+                "channel": 0,
+                "value": 202,
+                "attenuation": 5
+              }
+            ]
+          },
+          {
+            "frames": 10,
+            "updates": [
+              {
+                "channel": 0,
+                "value": 170,
+                "attenuation": 8
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "effects": {
+    "Effect": "Pickup"
+  }
+}

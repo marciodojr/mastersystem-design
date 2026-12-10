@@ -3,8 +3,8 @@
 ## Work completed
 
 1. Applied the ROM Development, Go Implementation, Ubuntu Desktop, and Roadmap Tracker guidance in the primary session. Followed the M14 Ubuntu baseline and asset contracts, then wrote the [milestone plan](../../milestones/16-ebitengine-tile-editor.md) and [implementation plan](../../implementation-plans/16-ebitengine-tile-editor.md).
-2. Implemented the [project codec and exporter](../../../internal/romkit/tile/project.go) and the [standalone editor](../../../cmd/smstile/main.go). The editor uses Ebitengine v2.9.8 and its text dependencies with the Go Regular font. It has no import dependency on the emulator.
-3. Added the source-only [Mode 4 tile ROM example](../../../romkit/README.md#draw-and-use-mode-4-tiles) and a headless test that accepts an actual editor project and export directory. The [test now lives with the ROM kit tests](../../../internal/romkit/rombuild/tile_integration_test.go).
+2. Implemented the [project codec and exporter](../../../internal/romkit/tile/project.go) and the [standalone editor](https://github.com/marciodojr/mastersystem-design/blob/v1.2.0/cmd/smstile/main.go). The editor uses Ebitengine v2.9.8 and its text dependencies with the Go Regular font. It has no import dependency on the emulator.
+3. Added the source-only [Mode 4 tile ROM example](https://github.com/marciodojr/mastersystem-design/blob/v1.4.0/romkit/README.md#draw-and-use-mode-4-tiles) and a headless test that accepts an actual editor project and export directory. The [test now lives with the ROM kit tests](../../../internal/romkit/rombuild/tile_integration_test.go).
 
 ## Desktop evidence
 
@@ -27,4 +27,4 @@ Using X11 mouse events on the app window, the run changed palette entry 2 to $23
 
 M16 meets its roadmap exit criteria. The authored project, exported assets, captures, and ROM were generated locally. The next milestone is the PSG sound editor.
 
-The [current kit guide](../../../romkit/README.md#build-the-mode-4-starter) uses `./internal/romkit/rombuild` for the ROM integration tests after their relocation.
+The [current kit guide](https://github.com/marciodojr/mastersystem-design/blob/v1.4.0/romkit/README.md#build-the-mode-4-starter) uses `./internal/romkit/rombuild` for the ROM integration tests after their relocation.

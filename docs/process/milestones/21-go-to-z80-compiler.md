@@ -4,7 +4,7 @@
 
 1. Followed the Roadmap Tracker, Architecture, Milestone Planner, ROM Development, and Go Implementation guidance in the primary session. Confirmed M20's decisions and created the [milestone document](../../milestones/21-go-to-z80-compiler.md) and [implementation plan](../../implementation-plans/21-go-to-z80-compiler.md) before changing the toolchain.
 2. Added the [Go compiler](../../../internal/romkit/rombuild/gocompile/compiler.go) and a version 2 manifest route in [smsbuild](../../../internal/romkit/rombuild/build.go). The Go path generates and resolves Z80 code directly and shares the cartridge header and checksum writer with version 1. M22 owns asset linking and the remaining hardware APIs.
-3. Added the [Go screen-fill sample](../../../romkit/examples/gofill/main.go), [compiler checks](../../../internal/romkit/rombuild/gocompile/compiler_test.go), and [headless Go ROM checks](../../../internal/romkit/rombuild/go_integration_test.go). Updated the user manual, contribution guide, and kit instructions together.
+3. Added the [Go screen-fill sample](https://github.com/marciodojr/mastersystem-design/blob/v1.4.0/romkit/examples/gofill/main.go), [compiler checks](../../../internal/romkit/rombuild/gocompile/compiler_test.go), and [headless Go ROM checks](../../../internal/romkit/rombuild/go_integration_test.go). Updated the user manual, contribution guide, and kit instructions together.
 
 ## Verification
 

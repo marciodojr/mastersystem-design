@@ -15,7 +15,7 @@ import (
 
 func TestGoFillROM(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
-	manifest := filepath.Join(mode4Example, "..", "gofill", "project.json")
+	manifest := filepath.Join(mode4Example, "..", "gofill", workspaceFilename)
 	first := buildTestROM(t, manifest)
 	second := buildTestROM(t, manifest)
 	if !bytes.Equal(first, second) {

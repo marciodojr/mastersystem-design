@@ -16,9 +16,8 @@ const mode4Example = "../../../romkit/examples/mode4"
 
 func TestMode4Starter(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
-	manifest := filepath.Join(mode4Example, "project.json")
-	first := buildTestROM(t, manifest)
-	second := buildTestROM(t, manifest)
+	first := buildCopiedWorkspace(t, mode4Example)
+	second := buildCopiedWorkspace(t, mode4Example)
 	firstHash, secondHash := sha256.Sum256(first), sha256.Sum256(second)
 	if firstHash != secondHash {
 		t.Fatalf("clean build hashes differ: %x and %x", firstHash, secondHash)

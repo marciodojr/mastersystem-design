@@ -26,7 +26,7 @@ These features made Mode 4 the standard choice for Master System games and the f
 
 ## What Mode 4 means in this kit
 
-The emulator targets the North American NTSC Master System II with the 315-5246 VDP in 256×192 Mode 4. `smstile` exports 8×8 patterns in the 32-byte Mode 4 format, along with a programmable palette. In a Go ROM, `sms.FillScreen` initializes Mode 4, and calls such as `sms.UploadTile` and `sms.SetBackgroundTile` put the graphics on screen. The legacy modes and extended Mode 4 heights are outside the current target. [Tiles, palettes, and video memory](16-tiles-palettes-and-the-smstile-editor.md) · [Go VDP initialization](../../internal/romkit/rombuild/gocompile/runtime.go) · [Known accuracy limits](../compatibility/known-issues.md)
+The emulator targets the North American NTSC Master System II with the 315-5246 VDP in 256×192 Mode 4. `smsengine tiles` exports 8×8 patterns in the 32-byte Mode 4 format, along with a programmable palette. In a Go ROM, `sms.FillScreen` initializes Mode 4, and calls such as `sms.UploadTile` and `sms.SetBackgroundTile` put the graphics on screen. The legacy modes and extended Mode 4 heights are outside the current target. [Tiles, palettes, and video memory](16-tiles-palettes.md) · [Go VDP initialization](../../internal/romkit/rombuild/gocompile/runtime.go) · [Known accuracy limits](../compatibility/known-issues.md)
 
 ![The red-and-green Mode 4 starter pattern repeated in a grid beside the original and recolored pickup gem](../images/sms-tile-examples.png)
 

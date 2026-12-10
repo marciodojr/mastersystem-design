@@ -16,6 +16,21 @@ import (
 
 // Run opens the given tile project and starts the desktop editor.
 func Run(projectPath, exportDir, previewPath, libraryDir string) error {
+	view, err := Open(projectPath, exportDir, previewPath, libraryDir)
+	if err != nil {
+		return err
+	}
+	ebiten.SetWindowSize(canvasWidth, canvasHeight)
+	ebiten.SetWindowTitle("SMS Tile Editor")
+	ebiten.SetWindowClosingHandled(true)
+	return ebiten.RunGame(windowGame{view})
+}
+
+// View is a tile editor that can use a host application's Ebitengine loop.
+type View struct{ *editor }
+
+// Open loads a tile editor view without opening a window.
+func Open(projectPath, exportDir, previewPath, libraryDir string) (*View, error) {
 	if previewPath == "" {
 		path := projectPath + ".layout.json"
 		if _, err := os.Stat(path); !errors.Is(err, os.ErrNotExist) {
@@ -24,13 +39,13 @@ func Run(projectPath, exportDir, previewPath, libraryDir string) error {
 	}
 	layout, err := loadPreviewLayout(previewPath)
 	if err != nil {
-		return fmt.Errorf("open preview layout: %w", err)
+		return nil, fmt.Errorf("open preview layout: %w", err)
 	}
 	project, err := tile.Load(projectPath)
 	if errors.Is(err, os.ErrNotExist) {
 		project = tile.NewProject()
 	} else if err != nil {
-		return fmt.Errorf("open tile project: %w", err)
+		return nil, fmt.Errorf("open tile project: %w", err)
 	}
 	defaultExport := exportDir == ""
 	if defaultExport {
@@ -38,15 +53,48 @@ func Run(projectPath, exportDir, previewPath, libraryDir string) error {
 	}
 	face, err := text.NewGoTextFaceSource(bytes.NewReader(goregular.TTF))
 	if err != nil {
-		return err
+		return nil, err
 	}
-	editor := &editor{
+	return &View{&editor{
 		project: project, projectPath: projectPath, exportDir: exportDir,
 		selectedColor: 1, face: face, previewLayout: layout, showRoom: layout != nil,
 		library: assetlibrary.Library{Dir: libraryDir}, defaultExport: defaultExport, terrainDir: filepath.Join(filepath.Dir(projectPath), "terrain"),
+	}}, nil
+}
+
+// NewEmbedded opens editable workspace tiles without a separate project file.
+func NewEmbedded(project tile.Project, layout [][]int, libraryDir string, report func(string, bool)) (*View, error) {
+	if _, _, err := project.Encode(); err != nil {
+		return nil, err
 	}
-	ebiten.SetWindowSize(canvasWidth, canvasHeight)
-	ebiten.SetWindowTitle("SMS Tile Editor")
-	ebiten.SetWindowClosingHandled(true)
-	return ebiten.RunGame(editor)
+	if len(layout) > 0 {
+		if _, err := validatePreviewLayout(layout); err != nil {
+			return nil, err
+		}
+	}
+	face, err := text.NewGoTextFaceSource(bytes.NewReader(goregular.TTF))
+	if err != nil {
+		return nil, err
+	}
+	return &View{&editor{project: project, selectedColor: 1, face: face, library: assetlibrary.Library{Dir: libraryDir}, embedded: true, notify: report, previewLayout: layout, showRoom: len(layout) > 0}}, nil
+}
+
+// Snapshot returns the current editable data for workspace Save.
+func (view *View) Snapshot() (tile.Project, [][]int) { return view.project, view.previewLayout }
+
+// MarkSaved clears pending edits after the workspace has saved.
+func (view *View) MarkSaved() {
+	view.dirty, view.confirmReopen, view.confirmClose = false, false, false
+}
+
+type windowGame struct{ *View }
+
+func (game windowGame) Update() error {
+	if ebiten.IsWindowBeingClosed() {
+		if game.RequestClose() {
+			return ebiten.Termination
+		}
+		return nil
+	}
+	return game.View.Update()
 }

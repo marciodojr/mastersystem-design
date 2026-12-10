@@ -164,7 +164,9 @@ func (e *editor) drawGeneration(screen *ebiten.Image) {
 	if e.failed {
 		messageColor = errorColor
 	}
-	e.label(screen, e.status, 42, 672, 15, messageColor)
+	if !e.embedded {
+		e.label(screen, e.status, 42, 672, 15, messageColor)
+	}
 }
 
 func (e *editor) updateGeneration(cursor image.Point) {

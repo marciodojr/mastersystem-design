@@ -32,6 +32,9 @@ var (
 )
 
 type editor struct {
+	embedded      bool
+	notify        func(string, bool)
+	cursor        image.Point
 	project       tile.Project
 	projectPath   string
 	exportDir     string
@@ -57,18 +60,26 @@ func (editor *editor) Layout(_, _ int) (int, int) {
 	return canvasWidth, canvasHeight
 }
 
-func (editor *editor) Update() error {
-	if ebiten.IsWindowBeingClosed() {
-		if !editor.dirty || editor.confirmClose {
-			return ebiten.Termination
-		}
-		editor.confirmClose = true
-		editor.report("Unsaved changes. Save, or close again to discard.", false)
-		return nil
+// RequestClose reports whether the view can close. An initial close request
+// with unsaved changes prompts the user to save or confirm discarding them.
+func (editor *editor) RequestClose() bool {
+	if !editor.dirty || editor.confirmClose {
+		return true
 	}
+	editor.confirmClose = true
+	editor.report("Unsaved changes. Save, or close again to discard.", false)
+	return false
+}
 
+func (editor *editor) Update() error {
 	x, y := ebiten.CursorPosition()
+	return editor.UpdateAt(x, y)
+}
+
+// UpdateAt routes pointer coordinates relative to the editor surface.
+func (editor *editor) UpdateAt(x, y int) error {
 	cursor := image.Pt(x, y)
+	editor.cursor = cursor
 	if editor.generation.open {
 		editor.updateGeneration(cursor)
 		return nil
@@ -91,7 +102,7 @@ func (editor *editor) Update() error {
 		editor.selectedColor = editor.project.Tiles[editor.selectedTile][cell.Y*tile.Side+cell.X]
 	}
 
-	if ebiten.IsKeyPressed(ebiten.KeyControl) || ebiten.IsKeyPressed(ebiten.KeyMeta) {
+	if !editor.embedded && (ebiten.IsKeyPressed(ebiten.KeyControl) || ebiten.IsKeyPressed(ebiten.KeyMeta)) {
 		switch {
 		case inpututil.IsKeyJustPressed(ebiten.KeyS):
 			editor.save()
@@ -209,6 +220,9 @@ func (editor *editor) markDirty() {
 }
 
 func (editor *editor) save() {
+	if editor.embedded {
+		return
+	}
 	if err := editor.project.Save(editor.projectPath); err != nil {
 		editor.report("Save failed: "+err.Error(), true)
 		return
@@ -220,6 +234,9 @@ func (editor *editor) save() {
 }
 
 func (editor *editor) reopen() {
+	if editor.embedded {
+		return
+	}
 	if editor.dirty && !editor.confirmReopen {
 		editor.confirmReopen = true
 		editor.report("Unsaved changes. Reopen again to discard.", false)
@@ -239,6 +256,9 @@ func (editor *editor) reopen() {
 }
 
 func (editor *editor) export() {
+	if editor.embedded {
+		return
+	}
 	path, err := editor.project.Export(editor.exportDir)
 	if err != nil {
 		editor.report("Export failed: "+err.Error(), true)
@@ -251,6 +271,9 @@ func (editor *editor) export() {
 func (editor *editor) report(message string, failed bool) {
 	editor.status = message
 	editor.failed = failed
+	if editor.notify != nil && message != "" {
+		editor.notify(message, failed)
+	}
 }
 
 func (editor *editor) pageStart() int {

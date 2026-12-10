@@ -23,18 +23,13 @@ func TestGoPickupDemoROM(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
 	dir := t.TempDir()
 	pickupExample := filepath.Join(mode4Example, "..", "gopickup")
-	for _, name := range []string{"main.go", "project.json"} {
-		copyExampleFile(t, filepath.Join(pickupExample, name), filepath.Join(dir, name))
-	}
-	graphics, effect := pickupAssets(t, dir, filepath.Join(mode4Example, "..", "psg"))
+	stageExportTestProject(t, pickupExample, dir, "")
+	graphics, effect := pickupAssets(t, dir)
 	restore := pickupRestore(t, dir)
 	manifest := filepath.Join(dir, "project.json")
 	image := buildTestROM(t, manifest)
-	comparison := manifest
-	if *tileExport == "" && *soundExport == "" && *restoreExport == "" {
-		comparison = filepath.Join(pickupExample, "project.json")
-	}
-	if !bytes.Equal(image, buildTestROM(t, comparison)) {
+	if *tileExport == "" && *soundExport == "" && *restoreExport == "" &&
+		!bytes.Equal(image, buildCopiedWorkspace(t, pickupExample)) {
 		t.Fatal("Go pickup builds produced different ROMs; check that the bundled assets match the editable projects")
 	}
 	checkGoPickupDemo(t, image, graphics, effect, restore)
@@ -42,15 +37,13 @@ func TestGoPickupDemoROM(t *testing.T) {
 
 func pickupRestore(t *testing.T, dir string) sound.Project {
 	t.Helper()
-	path := filepath.Join(mode4Example, "..", "psg", "pickup-effects.json")
-	name := "Restore"
+	restore := pickupSound(t, "Restore")
 	if (*restoreProject == "") != (*restoreExport == "") {
 		t.Fatal("supply the restore project and export paths together")
 	}
 	if *restoreProject != "" {
-		path, name = *restoreProject, *restoreEffect
+		restore = loadSoundEffect(t, *restoreProject, *restoreEffect)
 	}
-	restore := loadSoundEffect(t, path, name)
 	export := *restoreExport
 	if export == "" {
 		var err error
@@ -130,25 +123,23 @@ func checkGoPickupDemo(t *testing.T, image []byte, graphics tile.Project, transf
 	t.Logf("verified four directions, screen bounds, both gem colors and both one-shot effects; ROM SHA-256 %x", sha256.Sum256(image))
 }
 
-func pickupAssets(t *testing.T, dir, psgExample string) (tile.Project, sound.Project) {
+func pickupAssets(t *testing.T, dir string) (tile.Project, sound.Project) {
 	t.Helper()
-	tilesPath := filepath.Join(mode4Example, "pickup-gem.json")
-	effectPath := filepath.Join(psgExample, "pickup-effects.json")
-	effectName := "Pickup"
+	graphics := readExampleWorkspace(t, filepath.Join(filepath.Dir(mode4Example), "gopickup")).Tiles
+	effect := pickupSound(t, "Pickup")
+	var err error
 	if (*tileProject == "") != (*tileExport == "") || (*soundProject == "") != (*soundExport == "") {
 		t.Fatal("supply each editor's project and export paths together")
 	}
 	if *tileProject != "" {
-		tilesPath = *tileProject
+		graphics, err = tile.Load(*tileProject)
+		if err != nil {
+			t.Fatal(err)
+		}
 	}
 	if *soundProject != "" {
-		effectPath, effectName = *soundProject, *soundEffect
+		effect = loadSoundEffect(t, *soundProject, *soundEffect)
 	}
-	graphics, err := tile.Load(tilesPath)
-	if err != nil {
-		t.Fatal(err)
-	}
-	effect := loadSoundEffect(t, effectPath, effectName)
 	tileDir := *tileExport
 	if tileDir == "" {
 		tileDir, err = graphics.Export(t.TempDir())
@@ -168,6 +159,18 @@ func pickupAssets(t *testing.T, dir, psgExample string) (tile.Project, sound.Pro
 	}
 	copyExampleFile(t, effectFile, filepath.Join(dir, "effect.psg"))
 	return graphics, effect
+}
+
+func pickupSound(t *testing.T, name string) sound.Project {
+	t.Helper()
+	workspace := readExampleWorkspace(t, filepath.Join(filepath.Dir(mode4Example), "gopickup"))
+	for _, effect := range workspace.Sound.Effects {
+		if effect.Name == name {
+			return effect.Project()
+		}
+	}
+	t.Fatalf("pickup workspace is missing effect %q", name)
+	return sound.Project{}
 }
 
 func checkGem(t *testing.T, machine *emulator.Machine, project tile.Project, row, column int) {

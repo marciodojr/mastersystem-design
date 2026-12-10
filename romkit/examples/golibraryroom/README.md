@@ -2,18 +2,17 @@
 
 Collect the cyan gem, avoid the red floor spikes, defeat the red boss from an adjacent tile, and reach the exit once it turns green. Move with the arrow keys or D-pad. Press **Z** or controller Button 1 to attack. Press **X** or Button 2 to restart. The left side plays Ruins Echo. Enter the right side while the boss is active to hear Boss Encounter.
 
-1. From the repository root, build the project.
+1. From the repository root, copy the example into an ignored build folder and open it as a workspace.
 
    ```sh
-   go run ./cmd/smsbuild -o romkit/build/m29/library-room.sms romkit/examples/golibraryroom/project.json
-   ```
-
-2. Run the result. Enable the commented setting if the emulator hits the documented Wayland startup crash. [Linux runtime guidance](../../../docs/user-manual.md#linux-runtime-guidance)
-
-   ```sh
+   mkdir -p romkit/build
+   room=$(mktemp -d romkit/build/library-room.XXXXXX)
+   cp -R romkit/examples/golibraryroom/. "$room/"
    # export EGL_PLATFORM=x11
-   go run ./cmd/mastersystem romkit/build/m29/library-room.sms
+   ./scripts/go-desktop run ./cmd/smsengine workspace "$room"
    ```
+
+2. Choose **Build & Play**. Enable the commented setting if the emulator hits the documented Wayland startup crash. [Linux runtime guidance](../../../docs/user-manual.md#linux-runtime-guidance)
 
 3. Move right to collect the gem, approach the boss and attack, then enter the green exit. The room plays its completion cue and then goes silent.
 
@@ -25,14 +24,10 @@ The first six patterns come from the approved [Stone room and Gem](../../library
 
 The sample uses one PSG stream at a time. Cues interrupt music, use the tone and noise channels in their own export, and then restart the appropriate loop from the beginning. Completion plays its cue once and leaves the room silent until restart. The fixed NTSC cartridge is 32 KiB, including 1,022 bytes of embedded tile, palette, and PSG assets. [Audio asset terms](../../../docs/concepts/19-the-asset-library.md#audio-asset-terms)
 
-## Check fresh desktop exports
+## Verify the saved workspace
 
-Open `room-tiles.json` in `smstile` and `room-audio.json` in `smssound`. Use **Export** and **Export all PSG**. Pass absolute snapshot paths to the integration test. It checks that the exports reproduce the bundled build and then drives the room in the emulator.
+The integration test compares a clean workspace build with an independent build using exports from the saved assets. It then drives the room and checks the expected video and audio.
 
 ```sh
-go test -count=1 -v ./internal/romkit/rombuild -run '^TestLibraryRoomROM$' -args \
-  -room-tile-snapshot /absolute/path/to/tiles-snapshot \
-  -room-sound-snapshot /absolute/path/to/effects-snapshot
+go test -count=1 -v ./internal/romkit/rombuild -run '^TestLibraryRoomROM$'
 ```
-
-Run the same test without the snapshot arguments to regenerate both exports from the editable sources headlessly.

@@ -11,7 +11,17 @@ import (
 
 var identifier = regexp.MustCompile(`^[a-zA-Z][a-zA-Z0-9_]*$`)
 
-func loadAssets(root string, assets []asset) ([]gocompile.Asset, error) {
+func loadAssets(root string, assets []Asset) ([]gocompile.Asset, error) {
+	return collectAssets(assets, func(export Asset, remaining int) ([]byte, error) {
+		path, err := projectFile(root, export.Path)
+		if err != nil {
+			return nil, err
+		}
+		return readAsset(path, remaining)
+	})
+}
+
+func collectAssets(assets []Asset, dataFor func(Asset, int) ([]byte, error)) ([]gocompile.Asset, error) {
 	seen := make(map[string]bool)
 	totalSize := 0
 	var loaded []gocompile.Asset
@@ -20,13 +30,12 @@ func loadAssets(root string, assets []asset) ([]gocompile.Asset, error) {
 			return nil, fmt.Errorf("invalid or duplicate asset name %q", export.Name)
 		}
 		seen[export.Name] = true
-		path, err := projectFile(root, export.Path)
+		data, err := dataFor(export, headerOffset-totalSize)
 		if err != nil {
 			return nil, err
 		}
-		data, err := readAsset(path, headerOffset-totalSize)
-		if err != nil {
-			return nil, err
+		if len(data) > headerOffset-totalSize {
+			return nil, fmt.Errorf("asset %q exceeds remaining cartridge capacity", export.Name)
 		}
 		if err := validateAsset(export.Type, data); err != nil {
 			return nil, fmt.Errorf("asset %q: %w", export.Name, err)

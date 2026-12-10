@@ -522,7 +522,7 @@ func TestObservedAudioFocusLossTransitionsBeforeResumedUpdate(t *testing.T) {
 	players := &fakePlayerLifecycle{trace: &trace}
 	queue := newPCMQueue(44100, 2)
 	reader := &focusAwareReader{queue: queue}
-	game := &ebitenGame{
+	game := &Playback{
 		coordinator: newCoordinator(machine, inputSource, &fakeVideo{}, sound, players),
 		focusReader: reader,
 	}
@@ -556,7 +556,7 @@ func TestObservedAudioFocusLossTransitionsBeforeResumedUpdate(t *testing.T) {
 	if players.stops != 1 || players.starts != 1 || sound.clears != 2 {
 		t.Fatalf("focus lifecycle counts: stops=%d starts=%d clears=%d", players.stops, players.starts, sound.clears)
 	}
-	if err := game.update(true); err != nil {
+	if err := game.updateWithFocus(func() bool { return true }); err != nil {
 		t.Fatal(err)
 	}
 	if players.stops != 1 || players.starts != 1 {

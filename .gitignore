@@ -4,3 +4,6 @@
 
 # Local SMS development kit build output.
 /romkit/build/
+
+# Generated assets and ROMs from the bundled workspaces.
+/romkit/examples/*/build/

@@ -1,0 +1,42 @@
+#!/bin/sh
+set -eu
+
+case "${1:-}" in
+    build|test|vet|run|list|install) ;;
+    *)
+        printf 'Usage: %s {build|test|vet|run|list|install} [go arguments...]\n' "$0" >&2
+        exit 2
+        ;;
+esac
+go_command=$1
+shift
+
+checkout=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
+cd "$checkout"
+export GOWORK=off
+
+module=github.com/hajimehoshi/ebiten/v2
+version=v2.9.8
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+modfile=$work/go.mod
+cp go.mod go.sum "$work/"
+actual=$(go list -modfile="$modfile" -m -f '{{.Version}}' "$module")
+if [ "$actual" != "$version" ]; then
+    printf 'Expected Ebitengine %s for the startup patch, found %s\n' "$version" "$actual" >&2
+    exit 1
+fi
+
+go mod download -modfile="$modfile" "$module@$version"
+go mod verify -modfile="$modfile" >/dev/null
+source_dir=$(go list -modfile="$modfile" -m -f '{{.Dir}}' "$module")
+cp -R "$source_dir" "$work/ebiten"
+chmod -R u+w "$work/ebiten"
+patch --quiet --fuzz=0 -d "$work/ebiten" -p1 < "$checkout/patches/ebitengine-$version-linux-startup.patch"
+go mod edit -modfile="$modfile" -replace="$module=$work/ebiten"
+
+go "$go_command" -modfile="$modfile" "$@"

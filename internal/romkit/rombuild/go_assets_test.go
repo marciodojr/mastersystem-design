@@ -16,19 +16,19 @@ import (
 const tileAssetManifest = `{"version":2,"sources":["main.go"],"assets":[{"name":"Patterns","type":"tiles","path":"tiles.bin"},{"name":"Colors","type":"palette","path":"colors.bin"}]}`
 
 func TestExampleAssetDeclarationsAreCurrent(t *testing.T) {
-	for _, example := range []string{"goassets", "golibraryroom", "gopickup", "gotiles", "mode4", "psg"} {
+	for _, example := range []string{"goassetpilot", "goassets", "golibraryroom", "gopickup", "gotiles", "mode4", "psg"} {
 		t.Run(example, func(t *testing.T) {
 			dir := filepath.Join(mode4Example, "..", example)
-			generated, err := rombuild.GoAssetDeclarations(filepath.Join(dir, "project.json"))
+			generated, err := rombuild.GoAssetDeclarations(filepath.Join(dir, workspaceFilename))
 			if err != nil {
 				t.Fatal(err)
 			}
-			checkedIn, err := os.ReadFile(filepath.Join(dir, "manifest_assets.go"))
+			checkedIn, err := os.ReadFile(filepath.Join(dir, "cmd", "manifest_assets.go"))
 			if err != nil {
 				t.Fatal(err)
 			}
 			if !bytes.Equal(generated, checkedIn) {
-				t.Fatal("regenerate manifest_assets.go with smsbuild -asset-declarations")
+				t.Fatal("regenerate manifest_assets.go with smsengine asset-declarations")
 			}
 		})
 	}
@@ -82,10 +82,8 @@ func TestGoROMTileAndCoordinateBounds(t *testing.T) {
 func TestGoROMAssets(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
 	dir := t.TempDir()
-	for _, name := range []string{"main.go", "project.json"} {
-		copyExampleFile(t, filepath.Join(mode4Example, "..", "goassets", name), filepath.Join(dir, name))
-	}
-	graphics, effect := pickupAssets(t, dir, filepath.Join(mode4Example, "..", "psg"))
+	stageExportTestProject(t, filepath.Join(mode4Example, "..", "goassets"), dir, "")
+	graphics, effect := pickupAssets(t, dir)
 	image := buildTestROM(t, filepath.Join(dir, "project.json"))
 	machine, err := emulator.NewROMMachine(emulator.DefaultConfig(), image)
 	if err != nil {

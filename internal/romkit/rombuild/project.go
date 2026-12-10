@@ -9,15 +9,22 @@ import (
 	"path/filepath"
 
 	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild/gocompile"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/sound"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 )
 
-type project struct {
-	Version int      `json:"version"`
-	Sources []string `json:"sources"`
-	Assets  []asset  `json:"assets"`
+type Manifest struct {
+	Version    int               `json:"version"`
+	Sources    []string          `json:"sources"`
+	Assets     []Asset           `json:"assets,omitempty"`
+	Name       string            `json:"name,omitempty"`
+	Tiles      *tile.Project     `json:"tiles,omitempty"`
+	TileLayout [][]int           `json:"tileLayout,omitempty"`
+	Sound      *sound.Library    `json:"sound,omitempty"`
+	Effects    map[string]string `json:"effects,omitempty"`
 }
 
-type asset struct {
+type Asset struct {
 	Name string `json:"name"`
 	Type string `json:"type"`
 	Path string `json:"path"`
@@ -25,7 +32,7 @@ type asset struct {
 
 // GoAssetDeclarations describes a version 2 project's assets without reading the exports.
 func GoAssetDeclarations(manifestPath string) ([]byte, error) {
-	manifest, err := readProject(manifestPath)
+	manifest, err := ReadProject(manifestPath)
 	if err != nil {
 		return nil, err
 	}
@@ -36,8 +43,9 @@ func GoAssetDeclarations(manifestPath string) ([]byte, error) {
 	return gocompile.AssetDeclarations(assets)
 }
 
-func readProject(path string) (project, error) {
-	var manifest project
+// ReadProject parses a version 2 manifest without reading sources or assets.
+func ReadProject(path string) (Manifest, error) {
+	var manifest Manifest
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return manifest, err

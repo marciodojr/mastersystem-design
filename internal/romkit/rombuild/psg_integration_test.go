@@ -49,9 +49,7 @@ func TestPSGEffectROM(t *testing.T) {
 		t.Fatalf("effect export does not match the saved project: %v", err)
 	}
 
-	for _, name := range []string{"main.go", "project.json"} {
-		copyExampleFile(t, filepath.Join(mode4Example, "..", "psg", name), filepath.Join(dir, name))
-	}
+	stageExportTestProject(t, filepath.Join(mode4Example, "..", "psg"), dir, "")
 	image := buildTestROM(t, filepath.Join(dir, "project.json"))
 	machine, err := emulator.NewROMMachine(emulator.DefaultConfig(), image)
 	if err != nil {

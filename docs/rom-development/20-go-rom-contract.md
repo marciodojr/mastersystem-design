@@ -2,7 +2,7 @@
 
 ## Project input
 
-Use `smsbuild` and the versioned JSON manifest. Version 2 is the supported format, with an ordered Go source list and named asset records. Each source is a project-relative `.go` file in one explicitly listed `package main`. Require one parameterless, resultless `main`. The ROM compiler supports one import, the kit-provided `sms` package at `github.com/marciodojr/mastersystem-design/romkit/sms`, with compiler-supported hardware operations. M21 establishes the package and screen-fill operation. M22 adds the remaining operations and asset bindings. M24 retired the v1.2 C and assembly entry points.
+Use `smsengine build` and the versioned JSON manifest. Version 2 is the supported format, with an ordered Go source list and named asset records. Each source is a project-relative `.go` file in one explicitly listed `package main`. Require one parameterless, resultless `main`. The ROM compiler supports one import, the kit-provided `sms` package at `github.com/marciodojr/mastersystem-design/romkit/sms`, with compiler-supported hardware operations. M21 establishes the package and screen-fill operation. M22 adds the remaining operations and asset bindings. M24 retired the v1.2 C and assembly entry points.
 
 Use Go's parser and type checker, with the language version pinned to the repository's Go 1.24 baseline. Validate the subset separately before emitting Z80 code. Use the [Go language specification](https://go.dev/ref/spec) for accepted language semantics.
 

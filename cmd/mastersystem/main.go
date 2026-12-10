@@ -13,7 +13,9 @@ import (
 )
 
 func main() {
-	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr, frontend.Run))
+	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr, func(machine *emulator.Machine) error {
+		return frontend.Run(machine, "Master System Emulator")
+	}))
 }
 
 func run(args []string, stdout, stderr io.Writer, start func(*emulator.Machine) error) int {
@@ -41,14 +43,9 @@ func run(args []string, stdout, stderr io.Writer, start func(*emulator.Machine) 
 		fmt.Fprintln(stderr, "Usage: mastersystem <rom-file>")
 		return 2
 	}
-	rom, err := os.ReadFile(romPath)
+	machine, err := frontend.OpenROM(romPath)
 	if err != nil {
-		fmt.Fprintf(stderr, "mastersystem: read ROM %q: %v\n", romPath, err)
-		return 1
-	}
-	machine, err := emulator.NewROMMachine(emulator.DefaultConfig(), rom)
-	if err != nil {
-		fmt.Fprintf(stderr, "mastersystem: construct machine from ROM %q: %v\n", romPath, err)
+		fmt.Fprintf(stderr, "mastersystem: %v\n", err)
 		return 1
 	}
 	if err := start(machine); err != nil {

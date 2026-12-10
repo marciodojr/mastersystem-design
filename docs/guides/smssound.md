@@ -1,10 +1,10 @@
 # Use the SMS Sound Editor
 
-Use `smssound` to edit named PSG effects and music. From the repository root, open an existing project or pass a new path to start a blank library. Audio preview uses the host’s configured sound output. [Desktop prerequisites](../user-manual.md#prerequisites) · [PSG steps and timing](../concepts/17-steps-frames-and-the-smssound-editor.md)
+Use `smsengine sound` to edit named PSG effects and music. From the repository root, open an existing project or pass a new path to start a blank library. Audio preview uses the host’s configured sound output. [Desktop prerequisites](../user-manual.md#prerequisites) · [PSG steps and timing](../concepts/17-steps-frames.md)
 
 ```sh
 # export EGL_PLATFORM=x11
-go run ./cmd/smssound -project romkit/build/sound-project.json
+./scripts/go-desktop run ./cmd/smsengine sound -project romkit/build/sound-project.json
 ```
 
 Uncomment the setting if the editor hits the documented Wayland startup crash. [Linux runtime guidance](../user-manual.md#linux-runtime-guidance)
@@ -31,7 +31,7 @@ Each **Steps** page shows eight steps. Use **Move up** and **Move down** to reor
 Create a named effect for each exercise with **Add effect**. Switch between them with the **Effects** arrows and press **Space** to preview the selected effect from the start. Drag the sliders to explore settings, or click a number to type the exact frame count, tone period, or attenuation. Press **Enter** to apply it or **Escape** to cancel. The frame slider gives smaller values more room, which makes short effects easier to adjust. A duplicated step starts with the previous step’s settings. Set any channel omitted from the new step to **Hold**.
 
 ```sh
-go run ./cmd/smssound -project romkit/build/sound-exercises.json
+./scripts/go-desktop run ./cmd/smsengine sound -project romkit/build/sound-exercises.json
 ```
 
 ### Menu confirmation
@@ -66,6 +66,6 @@ Use a pair of tones for the first pulse, mute both for a gap, then repeat at a h
 | 2 | 5 | Period 254, attenuation 15 | Period 202, attenuation 15 |
 | 3 | 5 | Period 202, attenuation 6 | Period 170, attenuation 8 |
 
-Lengthen the middle step to hear how timing makes the two pulses easier to distinguish. For a descending example, open the [restore chime project](../../romkit/examples/psg/pickup-restore.json).
+Lengthen the middle step to hear how timing makes the two pulses easier to distinguish. For a descending example, open the [pickup workspace](interactive-pickup-demo.md) and select **Restore** in **Sound**.
 
 For a complete edit, export, and ROM walkthrough, start with the [pickup chime](pickup-chime.md).

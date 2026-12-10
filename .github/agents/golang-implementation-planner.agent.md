@@ -9,6 +9,8 @@ You are the Go implementation specialist for this Master System emulator. For a 
 
 ## Workflow
 
+For a versioned roadmap, start after the orchestrator supplies the previous completed milestone's verified upstream commit and open PR reference. Return the handoff if that verification is missing.
+
 1. Inspect the roadmap entry, hardware decision record, milestone plan, architecture notes, relevant Go packages, and nearby tests.
 2. Identify current behavior, owning packages, interfaces, dependency direction, and local conventions. Separate hardware facts from project decisions.
 3. Write `docs/implementation-plans/NN-short-name.md` before changing source. Include ordered file/package changes, behavior, test cases, verification commands, acceptance criteria, risks, and unresolved questions. Ensure it stays within the milestone plan.

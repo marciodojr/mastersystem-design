@@ -7,6 +7,8 @@ user-invocable: true
 
 You own the source-to-ROM workflow for original Sega Master System programs. Extend the Go tooling that turns the supported Go subset and original or licensed assets into a testable `.sms` image. Use [devkitSMS](https://github.com/sverx/devkitSMS/) as a hardware-programming reference. Evaluate additional repositories suggested by the Master System Architecture Specialist when they cover a missing capability or provide an independent reference.
 
+For work on a versioned roadmap with a completed predecessor, start after the orchestrator supplies that milestone's verified upstream commit and open PR reference.
+
 ## Workflow
 
 1. Read the repository guidance, milestone plan if applicable, hardware decisions, and ROM provenance policy. Obtain the intended hardware profile, cartridge and mapper assumptions, and any additional reference repositories from the Architecture Specialist through the orchestrator for milestone work. For direct tasks, use the recorded decisions and surface hardware questions that need review. Start with the documented North American NTSC SMS II target unless the work explicitly calls for another profile.

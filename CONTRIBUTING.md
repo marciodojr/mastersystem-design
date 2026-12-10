@@ -62,9 +62,9 @@ The Go ROM examples use the `smsrom` build tag. Enable it in this workspace so V
    }
    ```
 
-4. Save the settings and open [the Go pickup demo](romkit/examples/gopickup/main.go). Run **Go to Definition** on `GemTiles`. It should open [manifest_assets.go](romkit/examples/gopickup/manifest_assets.go). If VS Code still reports the name as undefined, run **Go: Restart Language Server** from the Command Palette.
+4. Save the settings and open [the Go pickup demo](romkit/examples/gopickup/cmd/main.go). Run **Go to Definition** on `GemTiles`. It should open [manifest_assets.go](romkit/examples/gopickup/cmd/manifest_assets.go). If VS Code still reports the name as undefined, run **Go: Restart Language Server** from the Command Palette.
 
-If you changed the manifest, regenerate `manifest_assets.go` using the [kit guide](romkit/README.md#resolve-manifest-assets-in-your-editor). Build the ROM with `smsbuild` as described in the [pickup demo walkthrough](docs/guides/interactive-pickup-demo.md).
+If you changed the manifest, regenerate `manifest_assets.go` using the [kit guide](docs/guides/smsengine-workspace.md#resolve-manifest-assets-in-your-editor). Build the ROM with `smsengine build` as described in the [pickup demo walkthrough](docs/guides/interactive-pickup-demo.md).
 
 ## Try a Small Change
 
@@ -101,9 +101,10 @@ In Go, a package is a group of related source files. A function named `Test...` 
 3. Run the broader checks and inspect your changes:
 
    ```sh
-   go test -count=1 ./...
-   go vet ./...
-   go build ./cmd/mastersystem
+   ./scripts/go-desktop test -count=1 ./...
+   ./scripts/go-desktop vet ./...
+   mkdir -p romkit/build/bin
+   ./scripts/go-desktop build -o romkit/build/bin/ ./cmd/mastersystem ./cmd/smsengine
    git status --short
    git diff
    ```
@@ -128,21 +129,23 @@ Open your fork on GitHub and use **Compare & pull request** to propose the branc
 
 Maintainers start each versioned roadmap on a branch named for that version, such as `v1.3.0`, and open a PR from that branch to `main`. Each verified milestone gets a commit pushed to the upstream version branch, so the same PR shows the release's progress.
 
+Before starting or delegating the next milestone on a version branch, verify that the previous completed milestone has its own pushed commit and that the commit is visible in the open version PR. Include the commit and PR in each specialist handoff.
+
 At the release milestone, the Release Manager merges the reviewed PR into `main` after publication is authorized. The annotated tag and GitHub release use the verified commit on `main` that resulted from the merge. [Release Manager workflow](.github/agents/mastersystem-release-manager.agent.md)
 
 ## ROMs and Licenses
 
-For changes to the Go-to-Z80 compiler, run `go test -count=1 ./internal/romkit/rombuild/...`. This includes Go ROM tests for video, controller input, and asset playback with an isolated `PATH`. See the [Go-only kit examples](romkit/README.md#build-the-first-go-rom).
+For changes to the Go-to-Z80 compiler, run `go test -count=1 ./internal/romkit/rombuild/...`. This includes Go ROM tests for video, controller input, and asset playback with an isolated `PATH`. See the [Go-only kit examples](docs/guides/first-go-rom.md).
 
-When changing the ROM kit build or asset pipeline, run `go test -count=1 -v ./internal/romkit/rombuild`. The tests build original sample ROMs and check Mode 4 graphics and PSG playback headlessly with isolated tool search paths. The sound project's record encoding and preview can also be checked with `go test ./internal/romkit/sound`. See the [kit setup and build guide](romkit/README.md#build-the-mode-4-starter).
+When changing the ROM kit build or asset pipeline, run `go test -count=1 -v ./internal/romkit/rombuild`. The tests build original sample ROMs and check Mode 4 graphics and PSG playback headlessly with isolated tool search paths. The sound project's record encoding and preview can also be checked with `go test ./internal/romkit/sound`. See the [kit setup and build guide](docs/guides/mode4-starter.md).
 
-To check the combined editor-to-ROM workflow, run `go test -count=1 -v ./internal/romkit/rombuild -run '^TestGoPickupDemoROM$'`. It compares builds from the bundled assets and fresh exports with an empty tool search path and verifies all four directions, screen bounds, both gem colors, and both one-shot effects. To substitute actual editor exports, use the flags in the [kit guide](romkit/README.md#combine-tiles-and-sound-in-a-rom). See the [pickup demo walkthrough](docs/guides/interactive-pickup-demo.md).
+To check the combined editor-to-ROM workflow, run `go test -count=1 -v ./internal/romkit/rombuild -run '^TestGoPickupDemoROM$'`. It compares builds from the bundled assets and fresh exports with an empty tool search path and verifies all four directions, screen bounds, both gem colors, and both one-shot effects. To substitute actual editor exports, use the [pickup export test flags](docs/guides/interactive-pickup-demo.md#verify-rom-behavior-and-editor-exports). See the [pickup demo walkthrough](docs/guides/interactive-pickup-demo.md).
 
-For changes to the library room, run `go test -count=1 -v ./internal/romkit/rombuild -run '^TestLibraryRoom'`. It checks catalog provenance, reproducible exports, movement, music looping, cue interruption, and completion silence. [Use desktop exports in the same test](romkit/examples/golibraryroom/README.md#check-fresh-desktop-exports)
+For changes to the library room, run `go test -count=1 -v ./internal/romkit/rombuild -run '^TestLibraryRoom'`. It checks catalog provenance, reproducible exports, movement, music looping, cue interruption, and completion silence. [Library Room verification](romkit/examples/golibraryroom/README.md#verify-the-saved-workspace)
 
-When changing the batch generator, run `go test -count=1 ./cmd/smsasset ./internal/romkit/...`. The batch tests check same-seed output and editable project round trips. [Pilot batch commands](romkit/README.md#generate-pilot-asset-batches)
+When changing the batch generator, run `./scripts/go-desktop test -count=1 ./cmd/smsengine ./internal/romkit/...`. The batch tests check same-seed output and editable project round trips. [Pilot batch commands](docs/guides/generate-assets.md#generate-batches-from-the-command-line)
 
-When changing asset names, types, or order in a maintained Go example, regenerate its `manifest_assets.go`. The ROM kit tests check that the generated files match their manifests. [Editor setup and generation command](romkit/README.md#resolve-manifest-assets-in-your-editor)
+When changing asset names, types, or order in a maintained Go example, regenerate its `manifest_assets.go`. The ROM kit tests check that the generated files match their manifests. [Editor setup and generation command](docs/guides/smsengine-workspace.md#resolve-manifest-assets-in-your-editor)
 
 Ordinary tests and the example above do not need ROM files. Use only ROMs you have permission to use; never commit ROM binaries, including files in the ignored `testdata/roms/` directory. The [ROM provenance policy](testdata/roms/README.md) explains project test-fixture requirements. The project's [MIT license](LICENSE) covers this project; verify separate permissions for third-party code, ROMs, and screenshots before including or distributing them.
 
@@ -151,3 +154,17 @@ Ordinary tests and the example above do not need ROM files. Use only ROMs you ha
 You can contribute with an editor and terminal alone. If your tooling supports custom agents, browse the definitions in [.github/agents](.github/agents/) and select a specialist appropriate to the task. The [orchestrator definition](.github/agents/mastersystem-orchestrator.agent.md) explains the milestone workflow, and [AGENTS.md](AGENTS.md) points coding agents to the repository's existing sources of guidance. Review and test generated changes yourself; an agent's report is not a substitute for verification.
 
 For original SMS homebrew, demos, diagnostic ROMs, or the tools to build them, use the [Master System ROM Development Specialist](.github/agents/mastersystem-rom-development-specialist.agent.md).
+
+For Ebitengine buttons, views, and workflows in `smsengine` or the standalone emulator, use the [Master System Ebitengine Specialist](.github/agents/mastersystem-ebitengine-specialist.agent.md). The specialist records interaction decisions before implementation and documents how the resulting behavior was verified.
+
+## Build and test shared playback
+
+From a checkout with the [desktop build prerequisites](docs/user-manual.md#prerequisites) and GNU `patch`, build both playback commands and run their focused tests.
+
+```sh
+mkdir -p romkit/build/bin
+./scripts/go-desktop build -o romkit/build/bin/ ./cmd/mastersystem ./cmd/smsengine
+./scripts/go-desktop test ./internal/emulator ./internal/frontend ./cmd/mastersystem ./cmd/smsengine
+```
+
+The build script applies the pinned Ebitengine startup patch to a temporary dependency copy. On Linux the resulting commands defer graphics initialization until a desktop subcommand starts, so builds and asset automation work without a display. Use the checkout build for this behavior. [Startup decision](docs/frontend-decisions/31-smsengine-startup.md)
