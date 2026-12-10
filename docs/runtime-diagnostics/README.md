@@ -1,5 +1,7 @@
 # Runtime Diagnostics Decisions
 
-The Master System Runtime Diagnostics Specialist records the plan and findings for each runtime issue here. Create one dated record per symptom using `YYYY-MM-DD-<symptom>.md`.
+Reproduce the symptom and trace the affected path before changing hardware behavior. For instrumentation work, record the hypothesis, signals, opt-in mechanism, sampling, and test plan in a dated `YYYY-MM-DD-<symptom>.md` record.
 
-Each record should state the symptom, current hypothesis, signals and code paths to observe, opt-in and sampling policy, privacy limits, test plan, observed results, and remaining uncertainty. Keep logs bounded and disabled by default; link the record from the orchestrator's process record.
+Keep logs bounded, disabled by default, and on stderr or an injected logger. Use emulated ticks or frame numbers where relevant. Sample CPU traces, log input transitions, and aggregate hot-path audio counters for reporting outside callbacks. Omit private paths, ROM contents, save data, and secrets.
+
+Verify silence by default, useful output when enabled, race safety for concurrent counters, and unchanged emulated behavior and timing. Record commands, observations, and uncertainty in the same decision record.

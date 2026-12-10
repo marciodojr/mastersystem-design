@@ -129,9 +129,9 @@ Open your fork on GitHub and use **Compare & pull request** to propose the branc
 
 Maintainers start each versioned roadmap on a branch named for that version, such as `v1.3.0`, and open a PR from that branch to `main`. Each verified milestone gets a commit pushed to the upstream version branch, so the same PR shows the release's progress.
 
-Before starting or delegating the next milestone on a version branch, verify that the previous completed milestone has its own pushed commit and that the commit is visible in the open version PR. Include the commit and PR in each specialist handoff.
+Track dependencies and verification in the owning roadmap. A prior milestone commit can establish the integration baseline when needed. Local work can proceed against the appropriate baseline.
 
-At the release milestone, the Release Manager merges the reviewed PR into `main` after publication is authorized. The annotated tag and GitHub release use the verified commit on `main` that resulted from the merge. [Release Manager workflow](.github/agents/mastersystem-release-manager.agent.md)
+Before an authorized publication, review the full candidate, confirm the intended remote and version, and run the full test, vet, and build checks above. Stage only intended files and exclude local fixtures, private data, and generated outputs. Verify the reviewed PR's merge onto upstream `main` and recheck any source differences from the validated candidate. Confirm the version tag and release are unused, create an annotated tag on the verified merge result, and verify the published tag and release remotely. Release notes and any version references must reflect the actual release and its tested scope. Follow the [project license](LICENSE) and verify rights for any attachments.
 
 ## ROMs and Licenses
 
@@ -151,11 +151,19 @@ Ordinary tests and the example above do not need ROM files. Use only ROMs you ha
 
 ## Optional Agent Assistance
 
-You can contribute with an editor and terminal alone. If your tooling supports custom agents, browse the definitions in [.github/agents](.github/agents/) and select a specialist appropriate to the task. The [orchestrator definition](.github/agents/mastersystem-orchestrator.agent.md) explains the milestone workflow, and [AGENTS.md](AGENTS.md) points coding agents to the repository's existing sources of guidance. Review and test generated changes yourself; an agent's report is not a substitute for verification.
+[Root guidance](AGENTS.md) sets project-wide rules. Nested `AGENTS.md` files add requirements for the affected packages. [Specialists](.github/agents/) cover hardware decisions, runtime diagnosis across boundaries, and complex coordination. The [milestone skill](.agents/skills/validate-milestone/SKILL.md) is a repeatable procedure. Technical facts and project decisions live in the linked documentation.
 
-For original SMS homebrew, demos, diagnostic ROMs, or the tools to build them, use the [Master System ROM Development Specialist](.github/agents/mastersystem-rom-development-specialist.agent.md).
+| Level | Typical work | Approach |
+|---|---|---|
+| 1. Simple | Local fix or documentation correction | Work directly with nearby files, run targeted checks, and report briefly. |
+| 2. Subsystem | Device behavior, an editor feature, or audio generation | Read the applicable package guidance and relevant decision sections. Consult a specialist if useful, run subsystem checks, and update affected docs. |
+| 3. Complex | Cross-subsystem integration or milestone delivery | Plan dependencies and integration, coordinate independent work when useful, and run broader checks. Update applicable architecture and roadmap evidence. |
 
-For Ebitengine buttons, views, and workflows in `smsengine` or the standalone emulator, use the [Master System Ebitengine Specialist](.github/agents/mastersystem-ebitengine-specialist.agent.md). The specialist records interaction decisions before implementation and documents how the resulting behavior was verified.
+In VS Code, start at the repository root. Codex discovers `AGENTS.md` along the path to its session working directory. When working from the root, open relevant nested files explicitly. Copilot's nested instruction discovery depends on the harness and settings. The same manual fallback applies. For entry-point changes, consult the guidance for the packages they integrate. [Codex instruction discovery](https://learn.chatgpt.com/docs/agent-configuration/agents-md) · [VS Code custom instructions](https://code.visualstudio.com/docs/agent-customization/custom-instructions)
+
+Copilot discovers the Markdown roles in `.github/agents/`. VS Code's Codex integration also documents that directory for selectable roles. Native Codex custom subagent registration uses `.codex/agents/*.toml`, which this repository does not ship. Use the Markdown role as guidance or pass its relevant instructions to an available delegate. [VS Code customization guide](https://code.visualstudio.com/docs/agents/guides/customize-copilot-guide) · [Codex subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents)
+
+The skill lives in `.agents/skills/`, supported by Codex and the VS Code Copilot harness. If a client does not list it, open the linked `SKILL.md` directly. [Codex skills](https://learn.chatgpt.com/docs/build-skills) · [VS Code skill discovery](https://code.visualstudio.com/docs/agent-customization/migrate-customizations)
 
 ## Build and test shared playback
 

@@ -1,7 +1,7 @@
 # ROM Acquisition Decisions
 
-The Master System Legal ROM Curator records candidate-source, binary-permission, download, and rejection decisions here. Create one dated record per curation task using `YYYY-MM-DD-<topic>.md`.
+Before downloading or concluding a fixture search, record candidate sources, rights holders, permission for the actual ROM binary, attribution or redistribution limits, and acceptance or rejection in a dated `YYYY-MM-DD-<topic>.md` record. Follow the [ROM provenance policy](../../testdata/roms/README.md).
 
-For each candidate, record its official source, rights holder, permission that applies to the actual ROM binary, attribution or redistribution limits, and the decision to download or decline. For downloaded files, include the ignored local path and SHA-256, then link the record from the tracked [local ROM provenance ledger](../../testdata/roms/README.md).
+Confirm the destination is ignored with `git check-ignore` before downloading. Prefer direct downloads from the rights holder or an explicitly authorized source. For archives, inspect members before extracting only the intended ROM to the ignored destination. Reject unsafe paths or ambiguous candidates. Treat downloads as untrusted and never execute bundled software.
 
-These records preserve the evidence and repository decision; they are not legal advice or permission to redistribute ROM files.
+For each download, record the ignored local path and SHA-256 and link the decision from the tracked provenance ledger. Keep compatibility observations tied to the exact image and repeatable test procedure.
