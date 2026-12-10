@@ -10,6 +10,7 @@ This index links to the versioned roadmaps. Each versioned file is the authorita
 - [v1.3.0: Go-to-Z80 ROM Development](roadmaps/v1.3.0.md): proposed milestones 20-25.
 - [v1.4.0: Game Asset Library](roadmaps/v1.4.0.md): milestones 26-29.
 - [v1.5.0: Unified SMS ROM Development](roadmaps/v1.5.0.md): proposed milestones 30-35.
+- [v1.6.0: Agent Organization](roadmaps/v1.6.0.md): milestones 36-37.
 
 ## Status key
 

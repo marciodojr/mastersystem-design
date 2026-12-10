@@ -4,7 +4,7 @@ ROM binaries and archives in this directory are ignored by Git. Never force-add 
 
 Only use a ROM when its rights holder or applicable license clearly permits public download and local testing. Public availability alone is not permission. Do not place commercial game dumps, BIOS/firmware, or files from unauthorized ROM sites here. Prefer synthetic fixtures for routine tests.
 
-For each approved image, record its title/release, local filename, rights holder, official source and download URLs, permission or ROM-binary license evidence, attribution requirements, retrieval date, SHA-256, known system/region details, and whether it has been tested. The Master System Legal ROM Curator maintains these entries; emulator compatibility results must be recorded separately and must not be inferred from acquisition.
+For each approved image, record its title/release, local filename, rights holder, official source and download URLs, permission or ROM-binary license evidence, attribution requirements, retrieval date, SHA-256, known system/region details, and whether it has been tested. Follow the [acquisition decision procedure](../../docs/rom-decisions/README.md) when updating this ledger. Record emulator compatibility separately from acquisition.
 
 ## Acquired images
 

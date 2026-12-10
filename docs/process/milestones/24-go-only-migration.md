@@ -2,7 +2,7 @@
 
 The Roadmap Tracker confirmed M23 was complete. The Architecture Specialist recorded the fixed cartridge target and expected frames and PSG timing in the [hardware decision](../../hardware-decisions/24-go-only-migration.md). The Milestone Planner linked the [milestone plan](../../milestones/24-go-only-migration.md). The ROM Development Specialist wrote the [tooling plan](../../rom-development/24-go-only-migration.md) and ported the three remaining samples. The primary session wrote the [implementation plan](../../implementation-plans/24-go-only-migration.md), removed the legacy builder, and migrated and ran the integration tests. The User Manual Specialist updated the active instructions and preserved links to the historical source.
 
-The [ROM Development Specialist definition](../../../.github/agents/mastersystem-rom-development-specialist.agent.md) now describes the Go-only toolchain and devkitSMS's role as a reference.
+The ROM Development Specialist definition was updated during this milestone. The current Go-only workflow and reference tooling are documented in the [migration record](../../rom-development/24-go-only-migration.md).
 
 ## Build and behavior
 
