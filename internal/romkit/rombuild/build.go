@@ -11,45 +11,55 @@ import (
 
 // Build compiles the given manifest and publishes the finished ROM at output.
 func Build(manifestPath, output string) error {
+	_, err := BuildWithUsage(manifestPath, output)
+	return err
+}
+
+// Usage reports the emitted cartridge payload before the reserved header.
+type Usage = gocompile.Usage
+
+// BuildWithUsage publishes the ROM and reports the space used by emitted code and assets.
+func BuildWithUsage(manifestPath, output string) (Usage, error) {
+	var usage Usage
 	if filepath.Ext(output) != ".sms" {
-		return fmt.Errorf("output must have a .sms extension")
+		return usage, fmt.Errorf("output must have a .sms extension")
 	}
 	manifestPath, err := filepath.Abs(manifestPath)
 	if err != nil {
-		return err
+		return usage, err
 	}
 	root := filepath.Dir(manifestPath)
 	manifest, err := ReadProject(manifestPath)
 	if err != nil {
-		return err
+		return usage, err
 	}
 	sources, err := resolveSources(root, manifest.Sources)
 	if err != nil {
-		return err
+		return usage, err
 	}
 	assets, err := manifest.buildAssets(root)
 	if err != nil {
-		return err
+		return usage, err
 	}
-	payload, err := gocompile.Compile(sources, assets...)
+	payload, usage, err := gocompile.CompileWithUsage(sources, assets...)
 	if err != nil {
-		return err
+		return usage, err
 	}
 	image, err := cartridge(payload)
 	if err != nil {
-		return err
+		return usage, err
 	}
 	work, err := buildDirectory(output)
 	if err != nil {
-		return err
+		return usage, err
 	}
 	defer os.RemoveAll(work)
 	if manifest.Name != "" {
 		if err := writeWorkspaceAssets(root, manifest.Assets, assets); err != nil {
-			return err
+			return usage, err
 		}
 	}
-	return publishROM(work, output, image)
+	return usage, publishROM(work, output, image)
 }
 
 func buildDirectory(output string) (string, error) {

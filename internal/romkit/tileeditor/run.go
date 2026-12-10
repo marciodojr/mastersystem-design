@@ -82,6 +82,15 @@ func NewEmbedded(project tile.Project, layout [][]int, libraryDir string, report
 // Snapshot returns the current editable data for workspace Save.
 func (view *View) Snapshot() (tile.Project, [][]int) { return view.project, view.previewLayout }
 
+// SetTileChangeHandlers coordinates edits with an embedded workspace.
+func (view *View) SetTileChangeHandlers(swap func(int, int) bool, limit func() int) {
+	view.allowTileSwap = swap
+	view.tileLimit = limit
+}
+
+// SelectedTile returns the tile selected in the editor.
+func (view *View) SelectedTile() int { return view.selectedTile }
+
 // MarkSaved clears pending edits after the workspace has saved.
 func (view *View) MarkSaved() {
 	view.dirty, view.confirmReopen, view.confirmClose = false, false, false

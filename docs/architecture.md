@@ -27,6 +27,20 @@ Frontend boundaries use logical controller state, native-size caller-owned compl
 
 Both `mastersystem` and `smsengine play` use the frontend's shared ROM loader and playback surface. Each command owns its desktop window. The surface uses the same coordinator, frame presentation, input mapping, and audio queue in either command.
 
+## Room authoring and runtime data
+
+- The **Visual** layer owns tile references, transformations, palettes, priority, and optional scenery. The ROM builder combines the artwork into one Mode 4 Name Table, using native flags and generating patterns when needed. The VDP renders that table. Its background priority bit covers sprite pixels only where the background color index is nonzero.
+- The **Environment** layer owns a ROM-backed `uint16` property word per cell. The pickup game's movement checks Solid in that word. Compatible flags can coexist, and other properties have no gameplay effect until the game implements them.
+- The **Entity** layer owns stable authored IDs, types, and positions. The ROM contains compact placement records. Game code instantiates those records and keeps mutable state in work RAM. Pickup Room tracks which coins remain and assigns their hardware sprite slots. Collection checks the player's cell, independently of sprite visibility.
+
+The editor's visibility controls are session state. The compiler consumes the authored layers. Older workspace data migrates when saved. [Map controls and coin-tree scenarios](guides/smsengine-workspace.md#work-with-map-layers)
+
 ## Validation
 
 Add unit tests beside each hardware package. Use synthetic ROM data for parser and execution tests; keep any locally sourced ROMs untracked. Add integration tests for machine behavior when the bus, CPU, and devices are connected.
+
+### Reusable sprites and entity definitions
+
+The workspace stores sprite parts as references to its shared tile patterns. Sprites have a pixel origin, animations reference ordered sprite frames with VBlank durations, and entity definitions reference a sprite or animation and a hitbox. Map placements store stable definition IDs alongside their cell coordinates. Display names can change without invalidating references. Collection state belongs to each runtime instance.
+
+The builder resolves references into compact ROM records. Game code owns instantiation, hitbox checks, sprite slot assignment, animation playback, and collection effects. The Pickup Room sample uses the lower 256 pattern slots for sprites and shares those patterns with the background where possible. Mode 4 supplies the sprite palette and applies background priority per nonzero background pixel. The sample assigns SAT slots to the player first, then to pickups in placement order. Each animation reserves enough slots for its largest frame. A composition that does not fit is omitted from the SAT and retains its collision state. The VDP applies the eight-sprites-per-line limit. The map editor estimates reserved slots and first-frame scanline demand. [Workspace guide](guides/smsengine-workspace.md#create-sprites-and-entities)

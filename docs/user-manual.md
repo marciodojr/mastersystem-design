@@ -137,6 +137,8 @@ This is not a general Ubuntu or Linux fix. Do not copy the override to another m
 
 Run `smsengine workspace path/to/folder` to open or create a workspace. Pass `.` to use the current directory. All editable assets load from `smsengine.json`. Use **Save** to persist changes, then **Build & Play** to build from the saved assets and boot the ROM. The status bar shows the workspace name and latest message. Open **Log** and scroll to read earlier messages. [Workspace walkthrough](guides/smsengine-workspace.md)
 
+Open **Map** to edit Visual artwork, Environment properties, and Entity placements separately. Use **Visibility** to inspect any combination of artwork, collision, entities, priority, and palettes. Pickup Room includes four tree scenarios to try through **Build & Play**. [Map layers and walkthrough](guides/smsengine-workspace.md#work-with-map-layers)
+
 Use `smsengine` to build, edit, and test a Go ROM. The [build instructions](#build-and-test) place both commands under `romkit/build/bin/`. The table uses the command names as they appear when that directory is on your `PATH`.
 
 | Tool | What it does | When to use it |
@@ -159,12 +161,17 @@ The editors and emulator require desktop graphics, and sound playback requires c
 | Pickup chime | A one-shot PSG chime in a ROM. | [Edit and export the chime](guides/pickup-chime.md) |
 | Tile and sound | A gem and a chime triggered by one button press. | [Combine both exports](guides/tile-and-sound-rom.md) |
 | Interactive pickup demo | A movable gem with two forms and two cues. | [Build and play the pickup demo](guides/interactive-pickup-demo.md) |
+| Pickup Room starter game | A single room with solid trees, hidden pickups, and a win condition. | [Play and edit Pickup Room](guides/smsengine-workspace.md#play-and-edit-pickup-room) |
 | Asset pilot review room | An assembled room and four bundled cues. | [Build the pilot room](guides/asset-pilot-room.md) |
 | Library Room | A playable room with bundled Stone tiles, a gem, music, and event cues. | [Build and play Library Room](../romkit/examples/golibraryroom/README.md) |
 
 ## Generate tiles and sounds
 
 Use **Generate** in either editor to compare variations. In `smsengine tiles`, choose a tile role and preview candidates in a room. In `smsengine sound`, choose an audio role and style, then audition the candidates. [Guided tile and sound generation](guides/generate-assets.md)
+
+## Compose sprites and place entities
+
+To give pickups different appearances or collection effects, compose sprites in **Sprites**, create named definitions in **Entities**, then choose those definitions in **Map**. The map offers an independent sprite preview and entity markers for hidden placements. [Create sprites and entities](guides/smsengine-workspace.md#create-sprites-and-entities)
 
 ## Use the asset library
 

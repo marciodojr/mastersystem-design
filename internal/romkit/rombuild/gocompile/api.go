@@ -11,9 +11,10 @@ import (
 
 // Asset is a validated asset snapshot from the project manifest.
 type Asset struct {
-	Name string
-	Kind string
-	Data []byte
+	Name           string
+	Kind           string
+	Data           []byte
+	TilemapPalette *[16]byte
 }
 
 type linkedAsset struct {
@@ -31,7 +32,7 @@ type operation struct {
 func (c *compiler) registerSMS() (*types.Package, []operation) {
 	pkg := types.NewPackage(smsPath, "sms")
 	named := make(map[string]types.Type)
-	for _, name := range []string{"Tiles", "Palette", "Effect"} {
+	for _, name := range []string{"Tiles", "Palette", "Effect", "Tilemap", "RoomData", "Environment", "Entities", "Actors"} {
 		object := types.NewTypeName(token.NoPos, pkg, name, nil)
 		named[name] = types.NewNamed(object, types.Typ[types.Uint16], nil)
 		pkg.Scope().Insert(object)
@@ -71,6 +72,22 @@ func (c *compiler) registerSMS() (*types.Package, []operation) {
 	add("Player2Button2Pressed", func() { c.buttonPressed(controllerPortB, 0x08) }, 0, false, boolean)
 	add("StartEffect", c.startEffect, 0, true, nil, named["Effect"])
 	add("StepEffect", c.stepEffect, 0, true, nil)
+	add("UploadTilemap", c.uploadTilemap, 0, false, nil, named["Tilemap"])
+	add("TileCount", c.assetWord, 0, false, u16, named["Tiles"])
+	add("RoomSpawn", c.assetWord, 0, false, u16, named["RoomData"])
+	add("RoomFlags", c.roomFlags, 0, false, u8, named["RoomData"], u16)
+	add("RestoreMapTile", c.restoreMapTile, 0, false, nil, u8, u8, named["Tilemap"])
+	add("LowerMapTile", c.lowerMapTile, 0, false, nil, u8, u8, named["Tilemap"])
+	add("UploadSpritePalette", c.uploadSpritePalette, 0, false, nil, named["Palette"])
+	add("SetSprite", c.setSprite, 0, false, nil, u8, u8, u8, u8)
+	add("HideSprite", c.hideSprite, 0, false, nil, u8)
+	add("SetSpriteCount", c.setSpriteCount, 0, false, nil, u8)
+	add("EnvironmentFlags", c.environmentFlags, 0, false, u16, named["Environment"], u16)
+	add("EntityCount", c.assetWord, 0, false, u16, named["Entities"])
+	add("EntityPosition", c.entityPosition, 0, false, u16, named["Entities"], u16)
+	add("EntityType", c.entityType, 0, false, u8, named["Entities"], u16)
+	add("EntityDefinition", c.entityDefinition, 0, false, u8, named["Entities"], u16)
+	add("ActorByte", c.actorByte, 0, false, u8, named["Actors"], u16)
 	pkg.MarkComplete()
 	return pkg, operations
 }
@@ -93,8 +110,18 @@ func AssetDeclarations(assets []Asset) ([]byte, error) {
 		switch asset.Kind {
 		case "tiles":
 			typename = "Tiles"
-		case "palette":
+		case "palette", "palette1":
 			typename = "Palette"
+		case "tilemap":
+			typename = "Tilemap"
+		case "roomdata":
+			typename = "RoomData"
+		case "environment":
+			typename = "Environment"
+		case "entities":
+			typename = "Entities"
+		case "actorlib":
+			typename = "Actors"
 		case "psg":
 			typename = "Effect"
 		default:
@@ -126,6 +153,18 @@ func (c *compiler) emitAsset(asset linkedAsset) {
 	if asset.Kind == "tiles" {
 		count := len(asset.Data) / 32
 		c.emit(byte(count), byte(count>>8))
+	}
+	if asset.Kind == "actorlib" {
+		size := len(asset.Data)
+		c.emit(byte(size), byte(size>>8))
+	}
+	if asset.Kind == "tilemap" {
+		if asset.TilemapPalette == nil {
+			c.emit(0)
+		} else {
+			c.emit(1)
+			c.emit(asset.TilemapPalette[:]...)
+		}
 	}
 	c.emit(asset.Data...)
 }
