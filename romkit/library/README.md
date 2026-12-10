@@ -4,7 +4,7 @@ The tile and sound editors open this library by default when launched from the r
 
 The [tiles](tiles) directory contains visual projects. The [sound](sound) directory contains effects and music. Each entry directory contains the editable `project.json` and its `entry.json` metadata. [Library entries, stable IDs, and other terms](../../docs/concepts/19-the-asset-library.md) The assets are original generated material under the repository's [MIT license](../../LICENSE).
 
-Use **Generate → Library** in either editor to browse the catalog. **Approve** adds the selected candidate to the tracked library. Review additions as source changes. Use `-library-dir` for a separate scratch catalog. [Curation guide](../README.md#curate-generated-assets)
+Use **Generate → Library** in either editor to browse the catalog. **Approve** adds the selected candidate to the tracked library. Review additions as source changes. Use `-library-dir` for a separate scratch catalog. [Curation guide](../../docs/guides/use-asset-library.md)
 
 ## Catalog coverage
 

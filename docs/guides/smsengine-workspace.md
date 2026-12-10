@@ -16,7 +16,7 @@ romkit/build/bin/smsengine workspace "$demo"
 
 Run the full example in the same shell so `$demo` contains the folder created by `mktemp`. Relative paths resolve from the directory where you launch the built executable. If the documented Wayland startup crash occurs, prefix the launch command with `EGL_PLATFORM=x11`. [Linux runtime guidance](../user-manual.md#linux-runtime-guidance)
 
-To start fresh, run `smsengine workspace path/to/new-folder`. Pass `.` explicitly to use the current directory. The workspace opens its `smsengine.json` or creates a starter configuration and Go source. Every example stores its editable tiles, named sound effects, and ROM asset bindings in that file, so the editors load them as soon as you open it.
+To start fresh, run `smsengine workspace path/to/new-folder`. Pass `.` explicitly to use the current directory. The workspace opens its `smsengine.json` or creates a starter configuration and Go source. Each example stores its editable assets and ROM asset bindings in that file. The editors load the saved assets when you open it.
 
 If you have an older workspace with separate editor files, use a migrated example as the configuration template and move your sources under `cmd/` or `internal/`. Copy the editable tile and sound data into the matching fields of `smsengine.json`. The engine leaves legacy files in place. [Configuration format](smsengine-workspace.md#workspace-configuration)
 
