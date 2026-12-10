@@ -1,0 +1,166 @@
+package smsengine
+
+import (
+	"image"
+	"image/color"
+	"maps"
+	"math"
+	"slices"
+
+	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/inpututil"
+	"github.com/hajimehoshi/ebiten/v2/vector"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
+)
+
+const roomHistoryLimit = 64
+
+var (
+	roomUndoButton = image.Rect(178, 10, 251, 40)
+	roomRedoButton = image.Rect(257, 10, 330, 40)
+)
+
+type roomSnapshot struct {
+	layers    tilemap.Layers
+	selection map[image.Point]bool
+	revision  uint64
+}
+
+type roomHistory struct {
+	undo, redo     []roomSnapshot
+	current, next  uint64
+	saved          uint64
+	strokeRecorded bool
+}
+
+func (room *roomEditor) snapshot() roomSnapshot {
+	var layers tilemap.Layers
+	if room.Visual != nil {
+		layers = tilemap.NewLayers()
+		for row, cells := range room.Visual {
+			copy(layers.Visual[row], cells)
+			copy(layers.Environment[row], room.Environment[row])
+			for column, cell := range room.Scenery[row] {
+				if cell != nil {
+					entry := *cell
+					layers.Scenery[row][column] = &entry
+				}
+			}
+		}
+		layers.Placements = slices.Clone(room.Placements)
+	}
+	return roomSnapshot{layers, maps.Clone(room.selection), room.history.current}
+}
+
+func (room *roomEditor) recordEdit() {
+	history := &room.history
+	if len(history.undo) == roomHistoryLimit {
+		history.undo = slices.Delete(history.undo, 0, 1)
+	}
+	history.undo = append(history.undo, room.snapshot())
+	history.redo = nil
+	room.newRevision()
+}
+
+func (room *roomEditor) newRevision() {
+	room.history.next++
+	room.history.current = room.history.next
+	room.markDirty()
+}
+
+func (room *roomEditor) recordStroke() {
+	if !room.history.strokeRecorded {
+		room.recordEdit()
+		room.history.strokeRecorded = true
+	}
+}
+
+func (room *roomEditor) clearHistory() {
+	room.history.undo, room.history.redo = nil, nil
+}
+
+func (room *roomEditor) forgetDefinitionHistory(id string) {
+	for _, stack := range [][]roomSnapshot{room.history.undo, room.history.redo} {
+		for _, snapshot := range stack {
+			for _, placement := range snapshot.layers.Placements {
+				if placement.DefinitionID == id {
+					room.clearHistory()
+					return
+				}
+			}
+		}
+	}
+}
+
+func (room *roomEditor) restoreHistory(redo bool) {
+	history := &room.history
+	from, to := &history.undo, &history.redo
+	if redo {
+		from, to = to, from
+	}
+	if len(*from) == 0 {
+		return
+	}
+	last := len(*from) - 1
+	state := (*from)[last]
+	*to = append(*to, room.snapshot())
+	*from = slices.Delete(*from, last, last+1)
+	room.clearSelection()
+	room.Layers, room.selection, history.current = state.layers, state.selection, state.revision
+	room.selectedEntity, room.moveEntity, room.hasInspected = "", false, false
+	room.dirty = history.current != history.saved
+	room.redraw, room.confirmDiscard = true, false
+}
+
+func (room *roomEditor) updateHistoryShortcut() bool {
+	if !(ebiten.IsKeyPressed(ebiten.KeyControl) || ebiten.IsKeyPressed(ebiten.KeyMeta)) ||
+		ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft) {
+		return false
+	}
+	switch {
+	case inpututil.IsKeyJustPressed(ebiten.KeyZ):
+		room.restoreHistory(ebiten.IsKeyPressed(ebiten.KeyShift))
+	case inpututil.IsKeyJustPressed(ebiten.KeyY):
+		room.restoreHistory(true)
+	default:
+		return false
+	}
+	room.menu = noRoomMenu
+	return true
+}
+
+func (w *workspace) drawRoomHistory(screen *ebiten.Image) {
+	for i, rect := range [...]image.Rectangle{roomUndoButton, roomRedoButton} {
+		canEdit := len(w.room.history.undo) > 0
+		if i == 1 {
+			canEdit = len(w.room.history.redo) > 0
+		}
+		fill, labelColor := panel, muted
+		if canEdit {
+			fill, labelColor = background, ink
+		}
+		fillRoomRect(screen, rect, fill)
+		drawHistoryArrow(screen, float32(rect.Min.X+14), float32(rect.Min.Y+15), i == 1, labelColor)
+		w.label(screen, [...]string{"Undo", "Redo"}[i], rect.Min.X+28, rect.Min.Y+4, labelColor)
+	}
+}
+
+func drawHistoryArrow(screen *ebiten.Image, x, y float32, redo bool, tint color.Color) {
+	direction := float32(1)
+	if redo {
+		direction = -1
+	}
+	line := func(x1, y1, x2, y2 float32) {
+		vector.StrokeLine(screen, x+x1*direction, y+y1, x+x2*direction, y+y2, 1.6, tint, true)
+	}
+	startX, startY := float32(-6), float32(-2)
+	line(startX, startY, -2, -6)
+	line(startX, startY, -2, 2)
+	lastX, lastY := startX, startY
+	for i := 1; i <= 12; i++ {
+		angle := math.Pi - float64(i)*math.Pi*1.4/12
+		nextX, nextY := float32(6*math.Cos(angle)), float32(-2-6*math.Sin(angle))
+		line(lastX, lastY, nextX, nextY)
+		lastX, lastY = nextX, nextY
+	}
+}

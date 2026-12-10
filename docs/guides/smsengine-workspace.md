@@ -22,23 +22,148 @@ If you have an older workspace with separate editor files, use a migrated exampl
 
 ## Edit and save
 
+Resize or maximize the workspace using your desktop's window controls. The Map and Play views use the available window space. The Map zoom slider controls the size of the tiles.
+
 1. The workspace opens on **Tiles**. Edit a tile, reorder the tiles, or adjust the palette. Open **Sound** to select, edit, and preview a named effect.
-2. Select **Save** or press **Ctrl+S** to save both editors to `smsengine.json`. Save any Go changes separately in your code editor.
+2. Select **Save** or press **Ctrl+S** to write workspace edits to `smsengine.json`. Save any Go changes separately in your code editor.
 3. Select **Build & Play** and press **Z** in the pickup demo to recolor the gem and trigger the chime.
 
-The status bar shows the workspace name and latest message. Open **Log** to see earlier messages, including editor feedback and build diagnostics. Scroll using the wheel, **Page Up**, or **Page Down**. **Home** jumps to the start and **End** jumps to the latest message. Use **Open folder** to switch workspaces.
+The status bar shows the workspace name and latest operation, warning, or error. Open **Log** for timestamped messages and structured fields. **DEBUG** shows measurements and internal details without replacing the status. **INFO** records operations and lifecycle events, **WARN** identifies recoverable problems, and **ERROR** reports failed operations. Scroll using the wheel, **Page Up**, or **Page Down**. **Home** jumps to the start and **End** jumps to the latest message. Use **Open folder** to switch workspaces.
 
 ## Build, restart, and recover
 
-**Build** reads the saved workspace, generates the cartridge assets under `build/assets/`, and writes `build/game.sms`. The running play session continues while you build. **Build & Play** boots the newly built ROM. **Restart** resets the image already loaded for playback.
+**Build** reads the saved workspace, generates the cartridge assets under `build/assets/`, and writes `build/game.sms`. The running play session continues while you build. **Play** starts the most recently built ROM or resumes it if it is already running. **Build & Play** builds and starts from reset. **Restart** resets the image already loaded for playback.
 
-If a build fails, open **Log** for the diagnostic. The workspace keeps the last successful ROM and play session. Fix the source or asset error, save any edits, and choose **Build & Play** again.
+After **Build** or **Build & Play**, open **Log** and look for **Cartridge payload measured** to see code, assets, and free space before the cartridge header. The available payload is 32,752 bytes. Code includes the reset and runtime routines. The asset count includes generated patterns and on-cartridge metadata.
+
+If a build fails, open **Log** for the diagnostic. Map errors identify the zero-based row and column, asset errors name the relevant binding, and an oversized payload reports how many bytes to remove. The workspace keeps the last successful ROM and play session. Fix the source or asset error, save any edits, and choose **Build & Play** again.
 
 To play the same output in the standalone emulator, run:
 
 ```sh
 romkit/build/bin/mastersystem "$demo/build/game.sms"
 ```
+
+## Play and edit Pickup Room
+
+Build the commands using the [shared playback setup](../../CONTRIBUTING.md#build-and-test-shared-playback). From the checkout, copy the starter game into its own workspace.
+
+```sh
+mkdir -p romkit/build
+room=$(mktemp -d romkit/build/pickup-room.XXXXXX)
+cp -R romkit/examples/gopickuproom/. "$room/"
+romkit/build/bin/smsengine workspace "$room"
+```
+
+Use the arrow keys to move. Clear the room by collecting all seven pickups. The score counter is at the bottom left and the coin counter is at the bottom right. Each pickup plays a short chime. **ROOM CLEAR** appears between the counters after the last pickup. Use **Restart** to start again.
+
+1. Open **Map** and enable the **Entities** and **Collision** overlays. Choose the **Entities** tool.
+2. Right-click the spinning coin at row 10, column 13. Click **Move selected**, then click row 10, column 14. Coordinates are zero-based. Save the change.
+3. Select **Build & Play**, or select **Build** and then **Play**. Move right along row 11 to collect both gems, then up at column 14 to collect the relocated coin.
+4. Collect the other four coins at row 8, columns 6 and 22, and row 19, columns 22 and 23. Row 11 is an open east–west route. Approach the lower-right coins by moving south along column 22. To check collision, approach the lower-left trunk at row 19, column 6, from row 20 and press Up.
+5. Open the same saved cartridge in the standalone emulator from the same shell.
+
+```sh
+romkit/build/bin/mastersystem "$room/build/game.sms"
+```
+
+[Linux window startup guidance](../user-manual.md#linux-runtime-guidance)
+
+## Paint a room
+
+Copy the [Pickup Room workspace](../../romkit/examples/gopickuproom) to a writable directory and open the copy with `smsengine workspace`.
+
+1. Open **Map** and select a tile from the 7-column by 9-row **Tile set** grid on the right. Scroll when the project has more than 63 tiles. The enlarged brush preview and its controls are below the grid. Click or drag on the room to paint. Tile 0 is the blank tile in this example.
+2. Select **Save**. Reopen the folder and select **Map** to check the saved room.
+3. Select **Build & Play** to see the room in the cartridge. Move with the arrow keys to collect coins and hear the pickup chime. [How the room defines gameplay](#place-obstacles-and-pickups)
+
+Tile and palette edits also affect the map. Reordering tiles preserves the artwork in painted cells. For another workspace, use **Create map** in the Map tab and save it. To draw that map in your own ROM, add a `tilemap` asset such as `{"name":"Room","type":"tilemap","path":"build/assets/room.bin"}` to the manifest. Initialize Mode 4, upload the palette and patterns to their matching slots, and call `sms.UploadTilemap(Room)`. See the [sample source](../../romkit/examples/gopickuproom/cmd/main.go).
+
+To get more tiles, open **Tiles**, generate a candidate, then choose **Add to workspace**. This appends patterns and preserves the colors in artwork already in use. If the shared palette runs out of slots, the editor uses the nearest available colors for the new tiles. Switch directly to **Map** to paint with the selected new tile, or switch to **Sound** to work on effects. Changes stay in memory as you switch tabs. **Save** writes the workspace changes so the next build can use them.
+
+### Transform a map cell
+
+Select **Visual** and choose a tile from the picker to see its enlarged brush preview. Use **Flip H**, **Flip V**, **Rotate Left**, or **Rotate Right** to change the preview, then paint with that brush. Each button acts on the current preview. Select the tile again to return to its original orientation. Right-click a painted cell to pick up its tile and orientation.
+
+Use **Undo** and **Redo** next to the zoom slider to step through map edits. Press **Ctrl+Z** to undo or **Ctrl+Shift+Z** or **Ctrl+Y** to redo. On macOS, use **Command** in place of **Ctrl**. A paint drag or selection move counts as one edit. History is kept for the open workspace and resets when tile slots are reordered.
+
+The map opens at **4×**. Scroll up or down over the map canvas to zoom toward or away from the pointer, or use the slider to choose **1×–8×**. Drag the scrollbars to move around the map. Hold **Shift** while scrolling to move horizontally.
+
+Use **Visibility** in the right sidebar to toggle artwork, collision, entity markers, priority, palette, and sprite preview independently of the editing tool.
+
+Set the brush to **Priority 1** before painting to draw a cell's nonzero pixels in front of sprites. Click **Palette 0** or **Palette 1** to switch the brush between the two SMS color banks. The enlarged brush and painted cells show the selected bank. Right-click a cell to pick up its palette and priority along with its orientation.
+
+| Orientation | Manifest value | Native on SMS | Build output |
+|---|---|---|---|
+| Original | Omitted or `""` | Yes | Original pattern, no flags |
+| Flip H | `flip-horizontal` | Yes | Original pattern with horizontal flip bit 9 |
+| Flip V | `flip-vertical` | Yes | Original pattern with vertical flip bit 10 |
+| 90° clockwise | `rotate-90` | No | Quarter-turn pattern, normally without flip bits |
+| 180° | `rotate-180` | Yes | Original pattern with both flip bits |
+| 270° clockwise | `rotate-270` | No | Quarter-turn pattern, normally with both flip bits |
+| Flip across the top-left to bottom-right diagonal | `flip-diagonal` | No | Diagonal reflection pattern, normally without flip bits |
+| Flip across the top-right to bottom-left diagonal | `flip-antidiagonal` | No | Diagonal reflection pattern, normally with both flip bits |
+
+A map entry can be an existing zero-based tile index such as `3`, or an object such as `{"tile":3,"transform":"rotate-90"}`. Each cell stores its orientation independently. For quarter turns and diagonal reflections, the builder reuses equivalent patterns where possible and appends any needed patterns to the exported `tiles` asset. Opposite quarter turns can share one generated pattern, as can the two diagonal reflections. Source tiles retain their indices and artwork. A build that needs more than 448 background patterns reports the cell that would exceed the limit.
+
+Cell objects can also include `"palette":1` and `"priority":true`. Both use native name-table flags. The Pickup Room sample defines a distinct Palette 1. To configure another project, add a `tilemapPalette` array of 16 six-bit SMS colors to `smsengine.json` and reopen the workspace. When the array is omitted, Palette 1 uses the colors from Palette 0. If any cell selects Palette 1, `UploadTilemap` loads those colors into the CRAM bank shared with sprites.
+
+In Go ROM code, upload the built patterns in order using `sms.TileCount` and `sms.UploadTile` before calling `sms.UploadTilemap`. This loads any patterns added during the build. [Pickup Room source](../../romkit/examples/gopickuproom/cmd/main.go)
+
+### Work with map layers
+
+Choose an editing tool on the left. Use **Visibility** on the right to inspect other layers while you edit.
+
+| Tool | What you edit |
+|---|---|
+| **Visual** | Switch between **Paint base tiles** and **Paint scenery**. Use **Paint scenery** to replace tree tiles in Pickup Room. Right-click in that mode to erase scenery. |
+| **Select** | Click a cell or drag a rectangle. Hold **Shift** to add cells. Choose **Base tiles** or **Scenery** from the dropdown, then flip, rotate, or toggle the palette and priority for the selection. A mixed selection switches to 1 on the first click. Choose **Scenery** to select tree tiles in Pickup Room. |
+| **Env.** | Select **Solid brush** and click a cell to toggle collision. Drag to toggle each visited cell once. **Inspect cell** or right-click selects a cell without changing it. **Clear properties** clears the selected cell. |
+| **Entities** | Choose a named definition and click a cell to place it. Click the occupied cell again with the same type to remove it. Right-click to select an existing placement and see its ID and coordinates. Use **Move selected** and click a destination cell, or use **Remove selected**. Right-click again to cycle through placements that share a cell. Scroll over the sidebar to browse the definition list. |
+
+Selected entries have a translucent gray highlight. To move them, hold the left mouse button on any selected cell, drag to the destination, and release. The move clears the source cells and replaces destination artwork on the chosen layer. Moves outside the map or onto hidden artwork are blocked.
+
+Under **Visibility**, open the **Priority art** dropdown and check either, both, or neither of its options to isolate base tiles or scenery with those priorities, even when both occupy the same cell. Both are visible by default. The separate **Priority** overlay marks high-priority artwork. The sprite preview still uses the full composed background for sprite occlusion.
+
+The overlays show solid cells with red hatching and borders, the spawn with a green pin, pickups with golden diamonds, priority with purple corners, and palettes with blue or orange corners. Enable **Entities** to locate pickups that the hardware hides. Visibility changes only the editor display.
+
+Placing a spawn moves the previous spawn. A spawn and a pickup can share a cell. A cell can hold one pickup. To put an entity on a solid cell, first clear Solid in the Environment tool. Changing the artwork leaves collision and entities in place.
+
+On the SMS, the builder flattens the Visual layer's base tiles and optional scenery into one Mode 4 background. Scenery color index zero reveals the base tile. The result has one palette bank and one priority bit. If one palette cannot represent both artwork components, choose compatible colors and rebuild.
+
+Earlier maps open with their artwork, tile attributes, collision, spawn, and pickups preserved. Saving moves the old fields into separate Visual, Environment, and Entity data. Legacy **Pickup front** settings are discarded. Use ordinary background priority to choose where a pickup appears. [Go ROM asset formats](../rom-development/20-go-rom-contract.md#sms-operations-and-assets)
+
+### Place obstacles and pickups
+
+A **Solid** cell blocks movement. A **Player Spawn** sets the starting position. A **Pickup** references a reusable definition with artwork, a hitbox, and a collection effect. The example removes each collected pickup from the scene, plays a chime, and updates the relevant counter. Solid is the environmental property implemented by Pickup Room. Other supported property bits can be stored and inspected for future gameplay code.
+
+### Create sprites and entities
+
+1. In **Sprites**, create a sprite and select a pattern from the shared tile sheet. Click the canvas to place an 8×8 part. Drag a part or edit its offset, and set the origin that attaches the composition to an entity. The panel reports part count, unique patterns, and estimated pattern bytes.
+2. Switch to **Animations** in the Sprites tab to order sprite frames, set durations in VBlank ticks, choose looping, and preview playback. Each frame references a sprite from the same library.
+3. In **Entities**, create a pickup and name it. Assign a sprite or animation using its ID, then set its hitbox and the amount of **Score** or **Coin** awarded per collection. Create one definition per combination of appearance and behavior you want to reuse.
+4. In **Map**, select the **Entities** tool and choose the new definition. Place several instances on separate cells. Each placement shares the definition and has its own ID and collection state. Save before building.
+
+Use **Sprite preview** to check the initial pose against Palette 1 and background priority. Enable **Entities** to locate instances obscured by the background. The map estimates initial sprite count and peak sprites per scanline. Play the ROM to see timed animation and actual VDP behavior.
+
+Existing maps open with default Player and Gem definitions and keep their placement coordinates. Saving persists the definitions and their references. The Pickup Room sample consumes an `actorlib` asset. Other games can keep their existing code or opt into the asset and use their own runtime logic to handle its supported records.
+
+### Put a tree in front of the player
+
+Paint the tree with **Visual**. Enable **Priority** for the parts of the tree that cover the player. The SMS hides overlapping sprite pixels wherever a high-priority tile has a nonzero color index. Its color-zero pixels leave the sprites visible. Use **Env.** to decide where the player can walk. Solidity and priority are separate.
+
+Try the four trees in [Pickup Room](../../romkit/examples/gopickuproom). Turn on **Entities**, **Collision**, and **Priority** to inspect the example, then select **Save** and **Build & Play**. Approach each tree from below. Use the open center aisle to reach the lower pair. Map coordinates below are zero-based.
+
+| Tree | How to check it |
+|---|---|
+| A, upper left | Walk up into the trunk at row 8, column 6. Listen for the hidden coin's chime, step out, and return to verify it stays collected. |
+| B, upper right | Walk up into the pale trunk at row 8, column 22. The coin and player appear in front of the tree. |
+| C, lower left | Walk up toward the trunk at row 19, column 6. It blocks movement. Repaint that trunk scenery tile with **Priority** off and rebuild to verify it stays solid. |
+| D, lower right | Walk up into the trunk at row 19, column 22, then right to column 23. A sliver of the left coin shows through the edge of the priority trunk. The right coin draws in front. Both play the chime when collected. |
+
+The player starts at row 11, column 10. Move right to collect the two blue gems at columns 11 and 12, which award 100 score each. At column 13, move up to collect the spinning coin. It advances every eight VBlank ticks and increments the coin counter. Score is shown at the bottom left and coins at the bottom right.
+
+Pickup Room uses hardware sprites with up to 64 slots and eight sprites per scanline. Excess pickups remain collectible if no slot fits their composition. Map placement uses tile cells, and sprite parts and hitboxes use pixel offsets. [Pickup Room source](../../romkit/examples/gopickuproom/cmd/main.go)
 
 ## Workspace configuration
 

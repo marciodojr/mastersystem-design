@@ -43,6 +43,7 @@ func (c *compiler) fillScreen() {
 	c.videoRegister(0, 4)
 	c.videoRegister(2, 0x0e)
 	c.videoRegister(5, 0x7e)
+	c.videoRegister(6, 0)
 	c.videoRegister(7, 0)
 	c.videoRegister(8, 0)
 	c.videoRegister(9, 0)

@@ -138,7 +138,9 @@ func (p project) saveConfig(cfg config) error {
 	return os.Rename(file.Name(), p.manifest)
 }
 
-func (p project) build() error { return rombuild.Build(p.manifest, p.output) }
+func (p project) build() (rombuild.Usage, error) {
+	return rombuild.BuildWithUsage(p.manifest, p.output)
+}
 
 func writeNew(path string, data []byte) error {
 	file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0644)

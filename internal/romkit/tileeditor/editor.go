@@ -46,6 +46,8 @@ type editor struct {
 	previewLayout [][]int
 	showRoom      bool
 	selectedTile  int
+	allowTileSwap func(from, to int) bool
+	tileLimit     func() int
 	selectedColor byte
 	dirty         bool
 	confirmReopen bool
@@ -161,6 +163,10 @@ func (editor *editor) moveTile(destination int) {
 		return
 	}
 	from := editor.selectedTile
+	if editor.allowTileSwap != nil && !editor.allowTileSwap(from, destination) {
+		editor.report("A room tile must stay within the first 448 patterns.", true)
+		return
+	}
 	tiles[from], tiles[destination] = tiles[destination], tiles[from]
 	editor.selectedTile = destination
 	editor.markDirty()

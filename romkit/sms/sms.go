@@ -7,6 +7,39 @@ type Tiles uint16
 // Palette names an immutable background palette export.
 type Palette uint16
 
+// Tilemap names an immutable single-screen background map.
+type Tilemap uint16
+
+// RoomData names immutable collision and object data for a room.
+type RoomData uint16
+
+// Environment names immutable environmental properties for a room.
+type Environment uint16
+
+// Entities names immutable entity placements for a room.
+type Entities uint16
+
+// Actors names the ROM-backed entity and sprite definition tables.
+type Actors uint16
+
+// ActorByte reads a byte from a compiled actor library.
+func ActorByte(library Actors, offset uint16) uint8 { targetOnly(); return 0 }
+
+// EntityDefinition returns the definition index of a placement. Zero means legacy.
+func EntityDefinition(entities Entities, index uint16) uint8 { targetOnly(); return 0 }
+
+// EnvironmentFlags reads the ROM-backed property bits for one row-major cell.
+func EnvironmentFlags(environment Environment, index uint16) uint16 { targetOnly(); return 0 }
+
+// EntityCount returns the number of placement records.
+func EntityCount(entities Entities) uint16 { targetOnly(); return 0 }
+
+// EntityPosition returns a placement's row-major cell index.
+func EntityPosition(entities Entities, index uint16) uint16 { targetOnly(); return 0 }
+
+// EntityType returns 1 for a player spawn or 2 for a pickup.
+func EntityType(entities Entities, index uint16) uint8 { targetOnly(); return 0 }
+
 // Effect names an immutable PSG effect export.
 type Effect uint16
 
@@ -19,8 +52,39 @@ func WaitVBlank() { targetOnly() }
 // UploadTile copies a pattern from tiles into a Mode 4 pattern slot.
 func UploadTile(destination uint16, tiles Tiles, index uint16) { targetOnly() }
 
+// TileCount returns the number of patterns in the supplied export.
+func TileCount(tiles Tiles) uint16 { targetOnly(); return 0 }
+
 // UploadPalette copies the 16 background colors into CRAM.
 func UploadPalette(palette Palette) { targetOnly() }
+
+// UploadTilemap replaces the visible background after Mode 4 initialization.
+// Workspace maps using Palette 1 also load the shared sprite color bank.
+func UploadTilemap(tilemap Tilemap) { targetOnly() }
+
+// RestoreMapTile restores the complete background entry at a visible coordinate.
+func RestoreMapTile(row, column uint8, tilemap Tilemap) { targetOnly() }
+
+// LowerMapTile draws a saved background entry with its priority bit cleared.
+func LowerMapTile(row, column uint8, tilemap Tilemap) { targetOnly() }
+
+// UploadSpritePalette writes the shared sprite and alternate background colors.
+func UploadSpritePalette(palette Palette) { targetOnly() }
+
+// SetSprite writes one 8×8 sprite at a pixel coordinate. Slots range from 0 to 63.
+func SetSprite(slot, x, y, pattern uint8) { targetOnly() }
+
+// HideSprite moves the sprite offscreen without ending the list.
+func HideSprite(slot uint8) { targetOnly() }
+
+// SetSpriteCount ends the active list after count sprites, from 0 through 64.
+func SetSpriteCount(count uint8) { targetOnly() }
+
+// RoomSpawn returns the row-major player spawn index.
+func RoomSpawn(room RoomData) uint16 { targetOnly(); return 0 }
+
+// RoomFlags reads the flag byte from a legacy combined room asset.
+func RoomFlags(room RoomData, index uint16) uint8 { targetOnly(); return 0 }
 
 // SetBackgroundColor writes a six-bit SMS color to a background palette index (0–15).
 func SetBackgroundColor(index, color uint8) { targetOnly() }

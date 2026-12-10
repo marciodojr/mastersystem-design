@@ -6,6 +6,7 @@ import (
 	"image"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -221,7 +222,7 @@ func (editor *editor) closeGeneration() {
 
 func (editor *editor) candidateActionLabel() string {
 	if editor.embedded {
-		return "Use in workspace"
+		return "Add to workspace"
 	}
 	return "Use in new project"
 }
@@ -232,20 +233,22 @@ func (editor *editor) useTerrainCandidate() {
 }
 
 func (editor *editor) openVisualProject(panel *terrainPanel, project tile.Project) {
+	if editor.embedded {
+		editor.addVisualProject(panel, project)
+		return
+	}
 	if editor.dirty {
 		editor.report("Use Back to editor and save your changes before opening a new project.", true)
 		return
 	}
-	if !editor.embedded {
-		path, err := saveTerrainCandidate(editor.terrainDir, panel, project)
-		if err != nil {
-			editor.report("Save candidate failed: "+err.Error(), true)
-			return
-		}
-		editor.projectPath = path
-		if editor.defaultExport {
-			editor.exportDir = filepath.Dir(path)
-		}
+	path, err := saveTerrainCandidate(editor.terrainDir, panel, project)
+	if err != nil {
+		editor.report("Save candidate failed: "+err.Error(), true)
+		return
+	}
+	editor.projectPath = path
+	if editor.defaultExport {
+		editor.exportDir = filepath.Dir(path)
 	}
 	editor.project = project
 	editor.project.Tiles = append([]tile.Tile(nil), project.Tiles...)
@@ -259,12 +262,93 @@ func (editor *editor) openVisualProject(panel *terrainPanel, project tile.Projec
 	editor.confirmClose = false
 	editor.confirmReopen = false
 	editor.closeGeneration()
-	if editor.embedded {
-		editor.dirty = true
-		editor.report("Loaded tile candidate", false)
-	} else {
-		editor.report("Created "+filepath.Base(editor.projectPath), false)
+	editor.report("Created "+filepath.Base(editor.projectPath), false)
+}
+
+func (editor *editor) addVisualProject(panel *terrainPanel, project tile.Project) {
+	limit := tile.MaxTiles
+	if editor.tileLimit != nil {
+		limit = editor.tileLimit()
 	}
+	start := len(editor.project.Tiles)
+	if start+len(project.Tiles) > limit {
+		editor.report(fmt.Sprintf("Adding this candidate would exceed the workspace's %d tile slots.", limit), true)
+		return
+	}
+
+	palette := &editor.project.Palette
+	var occupied [tile.Colors]bool
+	occupied[0] = true
+	for _, pattern := range editor.project.Tiles {
+		for _, index := range pattern {
+			occupied[index] = true
+		}
+	}
+	var used [tile.Colors]bool
+	for _, pattern := range project.Tiles {
+		for _, index := range pattern {
+			used[index] = true
+		}
+	}
+	var remap [tile.Colors]byte
+	approximated := false
+	for i, value := range project.Palette {
+		if !used[i] {
+			continue
+		}
+		index := slices.Index(palette[:], value)
+		if index < 0 {
+			index = slices.Index(occupied[:], false)
+			if index >= 0 {
+				palette[index] = value
+			} else {
+				index = nearestColor(*palette, value)
+				approximated = true
+			}
+		}
+		occupied[index] = true
+		remap[i] = byte(index)
+	}
+	for _, pattern := range project.Tiles {
+		for i, index := range pattern {
+			pattern[i] = remap[index]
+		}
+		editor.project.Tiles = append(editor.project.Tiles, pattern)
+	}
+	editor.previewLayout = nil
+	for i, row := range panel.layout {
+		editor.previewLayout = append(editor.previewLayout, make([]int, len(row)))
+		for j, index := range row {
+			editor.previewLayout[i][j] = start + index
+		}
+	}
+	editor.showRoom = len(editor.previewLayout) > 0
+	editor.selectedTile = start
+	if panel.role != 0 {
+		editor.selectedTile = len(editor.project.Tiles) - 1
+	}
+	editor.closeGeneration()
+	editor.markDirty()
+	message := fmt.Sprintf("Added %d generated tiles", len(project.Tiles))
+	if approximated {
+		message += " using the closest available colors"
+	}
+	editor.report(message, false)
+}
+
+func nearestColor(palette [tile.Colors]byte, value byte) int {
+	best, bestDistance := 0, 3*3*3+1
+	for i, candidate := range palette {
+		distance := 0
+		for shift := range 3 {
+			delta := int(value>>(shift*2)&3) - int(candidate>>(shift*2)&3)
+			distance += delta * delta
+		}
+		if distance < bestDistance {
+			best, bestDistance = i, distance
+		}
+	}
+	return best
 }
 
 func saveTerrainCandidate(parent string, panel *terrainPanel, project tile.Project) (string, error) {

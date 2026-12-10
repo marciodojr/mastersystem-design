@@ -6,7 +6,9 @@ import (
 	"os"
 	"regexp"
 
+	"github.com/marciodojr/mastersystem-design/internal/romkit/actor"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild/gocompile"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
 )
 
 var identifier = regexp.MustCompile(`^[a-zA-Z][a-zA-Z0-9_]*$`)
@@ -32,7 +34,7 @@ func collectAssets(assets []Asset, dataFor func(Asset, int) ([]byte, error)) ([]
 		seen[export.Name] = true
 		data, err := dataFor(export, headerOffset-totalSize)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("asset %q: %w", export.Name, err)
 		}
 		if len(data) > headerOffset-totalSize {
 			return nil, fmt.Errorf("asset %q exceeds remaining cartridge capacity", export.Name)
@@ -64,12 +66,22 @@ func readAsset(path string, remaining int) ([]byte, error) {
 
 func validateAsset(kind string, data []byte) error {
 	switch kind {
+	case "tilemap":
+		return tilemap.Validate(data)
+	case "roomdata":
+		return tilemap.ValidateRoomData(data)
+	case "environment":
+		return tilemap.ValidateEnvironment(data)
+	case "actorlib":
+		return actor.ValidateEncoding(data)
+	case "entities":
+		return tilemap.ValidateEntities(data)
 	case "tiles":
 		if len(data) > 0 && len(data)%32 == 0 {
 			return nil
 		}
 		return fmt.Errorf("tiles must contain whole, nonempty 32-byte patterns")
-	case "palette":
+	case "palette", "palette1":
 		if len(data) == 16 {
 			for _, color := range data {
 				if color > 0x3f {

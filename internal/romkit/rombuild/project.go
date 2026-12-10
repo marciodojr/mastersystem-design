@@ -8,20 +8,29 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/marciodojr/mastersystem-design/internal/romkit/actor"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild/gocompile"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/sound"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
 )
 
 type Manifest struct {
-	Version    int               `json:"version"`
-	Sources    []string          `json:"sources"`
-	Assets     []Asset           `json:"assets,omitempty"`
-	Name       string            `json:"name,omitempty"`
-	Tiles      *tile.Project     `json:"tiles,omitempty"`
-	TileLayout [][]int           `json:"tileLayout,omitempty"`
-	Sound      *sound.Library    `json:"sound,omitempty"`
-	Effects    map[string]string `json:"effects,omitempty"`
+	ActorLibrary   *actor.Library              `json:"actorLibrary,omitempty"`
+	Version        int                         `json:"version"`
+	Sources        []string                    `json:"sources"`
+	Assets         []Asset                     `json:"assets,omitempty"`
+	Name           string                      `json:"name,omitempty"`
+	Tiles          *tile.Project               `json:"tiles,omitempty"`
+	TileLayout     [][]int                     `json:"tileLayout,omitempty"`
+	Tilemap        *[][]tilemap.Cell           `json:"tilemap,omitempty"`
+	Environment    [][]tilemap.EnvironmentCell `json:"environment,omitempty"`
+	Entities       [][]tilemap.EntityCell      `json:"entities,omitempty"`
+	Scenery        [][]*tilemap.Cell           `json:"scenery,omitempty"`
+	Placements     []tilemap.Placement         `json:"placements,omitempty"`
+	TilemapPalette []int                       `json:"tilemapPalette,omitempty"`
+	Sound          *sound.Library              `json:"sound,omitempty"`
+	Effects        map[string]string           `json:"effects,omitempty"`
 }
 
 type Asset struct {

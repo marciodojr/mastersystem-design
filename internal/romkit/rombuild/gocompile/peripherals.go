@@ -1,5 +1,7 @@
 package gocompile
 
+import "github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
+
 const (
 	controllerPortA = 0xdc
 	controllerPortB = 0xdd
@@ -68,10 +70,46 @@ func (c *compiler) uploadTile() {
 }
 
 func (c *compiler) uploadPalette() {
+	c.uploadColorBank(0xc000)
+}
+
+func (c *compiler) uploadSpritePalette() {
+	c.uploadColorBank(0xc010)
+}
+
+func (c *compiler) uploadColorBank(address int) {
 	c.prologue(0)
-	c.videoAddress(0xc000)
+	c.videoAddress(address)
 	c.loadArgument(4)
 	c.sendVDPBytes(16)
+	c.epilogue()
+}
+
+func (c *compiler) assetWord() {
+	c.prologue(0)
+	c.loadArgument(4)
+	c.emit(0x5e, 0x23, 0x66, 0x6b) // Read the first little-endian word into HL.
+	c.epilogue()
+}
+
+func (c *compiler) uploadTilemap() {
+	c.prologue(0)
+	c.videoRegister(1, 0) // Blank the display for the full name-table transfer.
+	c.loadArgument(4)
+	c.emit(0x7e, 0x23, 0xb7) // LD A,(HL); INC HL; OR A
+	noPalette := c.label()
+	c.branch(jumpZ, noPalette)
+	c.videoAddress(0xc010)
+	c.sendVDPBytes(16)
+	c.bind(noPalette)
+	c.videoAddress(0x7800)
+	c.word(loadBC, tilemap.Size)
+	loop := c.label()
+	c.bind(loop)
+	c.emit(0x7e, 0xd3, vdpData, 0x23) // LD A,(HL); OUT; INC HL
+	c.emit(0x0b, 0x78, 0xb1)          // DEC BC; LD A,B; OR C
+	c.branch(jumpNZ, loop)
+	c.videoRegister(1, 0x40)
 	c.epilogue()
 }
 
@@ -92,6 +130,16 @@ func (c *compiler) setBackgroundTile() {
 	c.loadArgument(8)
 	c.word(loadDE, 448)
 	c.checkBelow()
+	c.nameTableOffset()
+	c.word(loadDE, 0x3800)
+	c.emit(0x19)
+	c.vramWriteAddress()
+	c.loadArgument(8)
+	c.emit(0x7d, 0xd3, vdpData, 0x7c, 0xd3, vdpData)
+	c.epilogue()
+}
+
+func (c *compiler) nameTableOffset() {
 	c.loadArgument(4)
 	c.word(loadDE, 24)
 	c.checkBelow()
@@ -103,11 +151,154 @@ func (c *compiler) setBackgroundTile() {
 	c.word(loadDE, 32)
 	c.checkBelow()
 	c.emit(0x29, 0x09) // Column * 2 + row offset.
+}
+
+func (c *compiler) restoreMapTile() {
+	c.writeMapTile(false)
+}
+
+func (c *compiler) lowerMapTile() {
+	c.writeMapTile(true)
+}
+
+func (c *compiler) writeMapTile(lower bool) {
+	c.prologue(0)
+	c.nameTableOffset()
+	c.emit(pushHL)
 	c.word(loadDE, 0x3800)
 	c.emit(0x19)
 	c.vramWriteAddress()
 	c.loadArgument(8)
-	c.emit(0x7d, 0xd3, vdpData, 0x7c, 0xd3, vdpData)
+	c.emit(0x7e, 0x23, 0xb7) // Skip the palette flag and optional colors.
+	patterns := c.label()
+	c.branch(jumpZ, patterns)
+	c.word(loadDE, 16)
+	c.emit(0x19)
+	c.bind(patterns)
+	c.emit(0xd1, 0x19) // POP DE; ADD HL,DE
+	if lower {
+		c.emit(0x7e, 0xd3, vdpData, 0x23, 0x7e, 0xe6, 0xef, 0xd3, vdpData)
+	} else {
+		c.sendVDPBytes(2)
+	}
+	c.epilogue()
+}
+
+func (c *compiler) setSprite() {
+	c.prologue(0)
+	c.loadArgument(8)
+	c.word(loadDE, 192)
+	c.checkBelow()
+	c.loadArgument(4)
+	c.word(loadDE, 64)
+	c.checkBelow()
+	c.emit(0x29)
+	c.word(loadDE, 0x3f80)
+	c.emit(0x19)
+	c.vramWriteAddress()
+	c.loadArgument(6)
+	c.emit(0x7d, 0xd3, vdpData)
+	c.loadArgument(10)
+	c.emit(0x7d, 0xd3, vdpData)
+	c.loadArgument(4)
+	c.spriteYAddress()
+	c.loadArgument(8)
+	c.emit(0x7d, 0x3d, 0xd3, vdpData) // The sprite table stores Y minus one.
+	c.epilogue()
+}
+
+func (c *compiler) spriteYAddress() {
+	c.word(loadDE, 0x3f00)
+	c.emit(0x19)
+	c.vramWriteAddress()
+}
+
+func (c *compiler) hideSprite() {
+	c.prologue(0)
+	c.loadArgument(4)
+	c.word(loadDE, 64)
+	c.checkBelow()
+	c.spriteYAddress()
+	c.emit(0x3e, 0xe0, 0xd3, vdpData)
+	c.epilogue()
+}
+
+func (c *compiler) setSpriteCount() {
+	c.prologue(0)
+	c.loadArgument(4)
+	c.word(loadDE, 65)
+	c.checkBelow()
+	c.emit(0x7d, 0xfe, 64)
+	full := c.label()
+	c.branch(jumpZ, full)
+	c.spriteYAddress()
+	c.emit(0x3e, 0xd0, 0xd3, vdpData)
+	c.bind(full)
+	c.epilogue()
+}
+
+func (c *compiler) roomFlags() {
+	c.prologue(0)
+	c.loadArgument(6)
+	c.word(loadDE, tilemap.Rows*tilemap.Columns)
+	c.checkBelow()
+	c.emit(0xeb) // EX DE,HL
+	c.loadArgument(4)
+	c.emit(0x23, 0x23, 0x19, 0x6e, 0x26, 0) // Skip spawn; return flag byte in HL.
+	c.epilogue()
+}
+
+func (c *compiler) environmentFlags() {
+	c.prologue(0)
+	c.loadArgument(6)
+	c.word(loadDE, tilemap.Rows*tilemap.Columns)
+	c.checkBelow()
+	c.emit(0x29, 0xeb) // Double the cell index and keep the offset in DE.
+	c.loadArgument(4)
+	c.emit(0x19, 0x5e, 0x23, 0x66, 0x6b)
+	c.epilogue()
+}
+
+func (c *compiler) entityAddress() {
+	c.loadArgument(4)
+	c.emit(0x5e, 0x23, 0x56) // Read record count into DE.
+	c.loadArgument(6)
+	c.checkBelow()
+	c.emit(0x29, 0x29, 0xeb) // Four bytes per record.
+	c.loadArgument(4)
+	c.emit(0x23, 0x23, 0x19)
+}
+
+func (c *compiler) entityPosition() {
+	c.prologue(0)
+	c.entityAddress()
+	c.emit(0x5e, 0x23, 0x66, 0x6b)
+	c.epilogue()
+}
+
+func (c *compiler) entityType() {
+	c.prologue(0)
+	c.entityAddress()
+	c.emit(0x23, 0x23, 0x6e, 0x26, 0)
+	c.epilogue()
+}
+
+func (c *compiler) entityDefinition() {
+	c.prologue(0)
+	c.entityAddress()
+	c.emit(0x23, 0x23, 0x23, 0x6e, 0x26, 0)
+	c.epilogue()
+}
+
+func (c *compiler) actorByte() {
+	c.prologue(0)
+	c.loadArgument(4)
+	c.emit(0x5e, 0x23, 0x56)
+	c.loadArgument(6)
+	c.checkBelow()
+	c.emit(0xeb)
+	c.loadArgument(4)
+	c.emit(0x23, 0x23, 0x19, 0x6e, 0x26, 0)
 	c.epilogue()
 }
 

@@ -29,6 +29,23 @@ const (
 	popBC  = 0xc1
 )
 
+// Usage counts emitted bytes before the cartridge header. Code includes the
+// reserved vectors and runtime. Assets include their on-cartridge prefixes.
+type Usage struct {
+	CodeBytes     int
+	AssetBytes    int
+	CapacityBytes int
+}
+
+func (usage Usage) RemainingBytes() int {
+	return usage.CapacityBytes - usage.CodeBytes - usage.AssetBytes
+}
+
+func (usage Usage) String() string {
+	return fmt.Sprintf("%d B code + %d B assets · %d B free of %d B",
+		usage.CodeBytes, usage.AssetBytes, usage.RemainingBytes(), usage.CapacityBytes)
+}
+
 type fixup struct {
 	offset int
 	label  int

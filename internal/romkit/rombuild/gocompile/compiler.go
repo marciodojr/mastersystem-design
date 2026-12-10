@@ -63,6 +63,17 @@ type functionCall struct {
 
 // Compile compiles the supplied Go files in manifest order.
 func Compile(paths []string, assets ...Asset) ([]byte, error) {
+	return compile(paths, assets, new(Usage))
+}
+
+// CompileWithUsage compiles a payload and reports its emitted code and asset sizes.
+func CompileWithUsage(paths []string, assets ...Asset) ([]byte, Usage, error) {
+	var usage Usage
+	payload, err := compile(paths, assets, &usage)
+	return payload, usage, err
+}
+
+func compile(paths []string, assets []Asset, usage *Usage) ([]byte, error) {
 	c := &compiler{
 		files:     token.NewFileSet(),
 		storage:   make(map[*types.Var]storage),
@@ -145,8 +156,15 @@ func Compile(paths []string, assets ...Asset) ([]byte, error) {
 			operation.emit()
 		}
 	}
+	usage.CodeBytes = len(c.code)
 	for _, asset := range linked {
 		c.emitAsset(asset)
+	}
+	usage.AssetBytes = len(c.code) - usage.CodeBytes
+	usage.CapacityBytes = romLimit
+	if usage.RemainingBytes() < 0 {
+		return nil, fmt.Errorf("ROM payload exceeds cartridge capacity by %d bytes (%d code + %d assets, %d bytes available before the header)",
+			-usage.RemainingBytes(), usage.CodeBytes, usage.AssetBytes, usage.CapacityBytes)
 	}
 	if err := c.checkStack(); err != nil {
 		return nil, err

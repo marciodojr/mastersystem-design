@@ -1,0 +1,528 @@
+package smsengine
+
+import (
+	"fmt"
+	"image"
+	"image/color"
+	"slices"
+	"strconv"
+	"strings"
+	"unicode/utf8"
+
+	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/inpututil"
+	"github.com/hajimehoshi/ebiten/v2/vector"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/actor"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
+)
+
+type actorEditor struct {
+	animationMode, playing              bool
+	animation, frame                    int
+	previewTicks                        uint32
+	library                             actor.Library
+	sprite, entity, pattern, page, part int
+	listOffset                          int
+	zoom                                int
+	snap, origin, dragging, hideGrid    bool
+	grab                                image.Point
+	field                               string
+	input                               string
+	dirty, confirmDiscard               bool
+}
+
+func (editor *actorEditor) changed() {
+	editor.dirty, editor.confirmDiscard = true, false
+}
+
+func (editor *actorEditor) swap(from, to int) {
+	for i := range editor.library.Sprites {
+		for j := range editor.library.Sprites[i].Parts {
+			part := &editor.library.Sprites[i].Parts[j]
+			switch part.Tile {
+			case from:
+				part.Tile = to
+				editor.changed()
+			case to:
+				part.Tile = from
+				editor.changed()
+			}
+		}
+	}
+}
+
+type actorLayout struct {
+	list, canvas, right image.Rectangle
+}
+
+func (w *workspace) actorLayout() actorLayout {
+	size := w.contentBounds().Size()
+	return actorLayout{
+		list:   image.Rect(12, 12, 186, size.Y-12),
+		canvas: image.Rect(198, 48, size.X-240, size.Y-16),
+		right:  image.Rect(size.X-228, 12, size.X-12, size.Y-12),
+	}
+}
+
+func actorButton(area image.Rectangle, x, y, width int) image.Rectangle {
+	start := area.Min.Add(image.Pt(x, y))
+	return image.Rectangle{Min: start, Max: start.Add(image.Pt(width, 30))}
+}
+
+func nextAssetID(prefix string, exists func(string) bool) string {
+	for i := 1; ; i++ {
+		id := fmt.Sprintf("%s-%d", prefix, i)
+		if !exists(id) {
+			return id
+		}
+	}
+}
+
+func (editor *actorEditor) selectedSprite() *actor.Sprite {
+	if editor.sprite >= len(editor.library.Sprites) {
+		return nil
+	}
+	return &editor.library.Sprites[editor.sprite]
+}
+
+func (editor *actorEditor) selectedDefinition() *actor.Definition {
+	if editor.entity >= len(editor.library.Entities) {
+		return nil
+	}
+	return &editor.library.Entities[editor.entity]
+}
+
+func (w *workspace) updateActors(cursor image.Point) {
+	editor, layout := &w.actors, w.actorLayout()
+	if editor.playing && w.tab == spritesTab && editor.animationMode ||
+		w.tab == entitiesTab {
+		editor.previewTicks++
+	}
+	if w.tab == spritesTab && inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) && cursor.In(animationSwitch(layout)) {
+		editor.animationMode = !editor.animationMode
+		editor.listOffset = 0
+		editor.field = ""
+		return
+	}
+	if editor.field != "" {
+		switch {
+		case inpututil.IsKeyJustPressed(ebiten.KeyEscape):
+			editor.field = ""
+		case inpututil.IsKeyJustPressed(ebiten.KeyEnter):
+			w.finishActorField()
+		default:
+			if inpututil.IsKeyJustPressed(ebiten.KeyBackspace) && len(editor.input) > 0 {
+				_, size := utf8.DecodeLastRuneInString(editor.input)
+				editor.input = editor.input[:len(editor.input)-size]
+			}
+			if len(editor.input) < 96 {
+				editor.input += string(ebiten.AppendInputChars(nil))
+			}
+		}
+		return
+	}
+	_, wheel := ebiten.Wheel()
+	if cursor.In(layout.list) {
+		count := len(editor.library.Sprites)
+		if w.tab == spritesTab && editor.animationMode {
+			count = len(editor.library.Animations)
+		}
+		if w.tab == entitiesTab {
+			count = len(editor.library.Entities)
+		}
+		editor.listOffset = min(max(0, editor.listOffset-int(wheel)), max(0, count-actorListHeight(layout)))
+	}
+	clicked := inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft)
+	pressed := ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft)
+	if !pressed {
+		editor.dragging = false
+	}
+	if clicked && cursor.In(layout.list) {
+		w.clickActorLibrary(cursor, layout)
+		return
+	}
+	if w.tab == entitiesTab {
+		if clicked {
+			w.clickEntityFields(cursor, layout)
+		}
+		return
+	}
+	if editor.animationMode {
+		if clicked {
+			w.clickAnimation(cursor, layout)
+		}
+		return
+	}
+	graphics, _ := w.tiles.Snapshot()
+	if clicked && w.clickSpriteControls(cursor, layout, len(graphics.Tiles)) {
+		return
+	}
+	sprite := editor.selectedSprite()
+	if sprite == nil || !cursor.In(layout.canvas) {
+		return
+	}
+	point := spritePoint(cursor, layout.canvas, editor.zoom)
+	if clicked {
+		if editor.origin {
+			x, y := actorPosition(point, editor.snap)
+			sprite.OriginX, sprite.OriginY = x, y
+			editor.changed()
+			return
+		}
+		editor.part = -1
+		for i, part := range sprite.Parts {
+			if point.In(image.Rect(part.X, part.Y, part.X+8, part.Y+8)) {
+				editor.part = i
+			}
+		}
+		if editor.part < 0 {
+			if len(sprite.Parts) >= 64 {
+				return
+			}
+			x, y := actorPosition(point, editor.snap)
+			sprite.Parts = append(sprite.Parts, actor.Part{Tile: editor.pattern, X: x, Y: y})
+			editor.part = len(sprite.Parts) - 1
+			editor.changed()
+		}
+		editor.dragging = true
+		part := sprite.Parts[editor.part]
+		editor.grab = point.Sub(image.Pt(part.X, part.Y))
+	}
+	if editor.dragging && editor.part >= 0 {
+		part := &sprite.Parts[editor.part]
+		x, y := actorPosition(point.Sub(editor.grab), editor.snap)
+		if part.X != x || part.Y != y {
+			part.X, part.Y = x, y
+			editor.changed()
+		}
+	}
+	if editor.part >= 0 && len(sprite.Parts) > 1 && (inpututil.IsKeyJustPressed(ebiten.KeyDelete) || inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonRight)) {
+		sprite.Parts = slices.Delete(sprite.Parts, editor.part, editor.part+1)
+		editor.part = -1
+		editor.changed()
+	}
+}
+
+func actorPosition(point image.Point, snap bool) (int, int) {
+	if snap {
+		point = image.Pt(point.X&^7, point.Y&^7)
+	}
+	return min(max(point.X, -128), 127), min(max(point.Y, -128), 127)
+}
+
+func spritePoint(cursor image.Point, canvas image.Rectangle, zoom int) image.Point {
+	delta := cursor.Sub(canvas.Min.Add(canvas.Size().Div(2)))
+	x, y := delta.X, delta.Y
+	if x < 0 {
+		x -= zoom - 1
+	}
+	if y < 0 {
+		y -= zoom - 1
+	}
+	return image.Pt(x/zoom, y/zoom)
+}
+
+func actorListHeight(layout actorLayout) int { return max(1, (layout.list.Dy()-128)/28) }
+
+func (w *workspace) clickActorLibrary(point image.Point, layout actorLayout) {
+	editor := &w.actors
+	index := (point.Y-layout.list.Min.Y-36)/28 + editor.listOffset
+	count := len(editor.library.Sprites)
+	if w.tab == spritesTab && editor.animationMode {
+		count = len(editor.library.Animations)
+	}
+	if w.tab == entitiesTab {
+		count = len(editor.library.Entities)
+	}
+	if point.Y >= layout.list.Min.Y+36 && index < count && index < editor.listOffset+actorListHeight(layout) {
+		if w.tab == entitiesTab {
+			editor.entity = index
+		} else if editor.animationMode {
+			editor.animation = index
+			editor.frame = 0
+			editor.previewTicks = 0
+		} else {
+			editor.sprite = index
+			editor.part = -1
+		}
+		return
+	}
+	action := -1
+	for i := range 4 {
+		if point.In(actorButton(layout.list, 8+i%2*81, layout.list.Dy()-72+i/2*34, 78)) {
+			action = i
+		}
+	}
+	if action < 0 {
+		return
+	}
+	if w.tab == entitiesTab {
+		w.editEntityLibrary(action)
+		return
+	}
+	if editor.animationMode {
+		w.editAnimationLibrary(action)
+		return
+	}
+	sprite := editor.selectedSprite()
+	switch action {
+	case 0, 1:
+		id := nextAssetID("sprite", func(id string) bool { _, ok := editor.library.Sprite(id); return ok })
+		newSprite := actor.Sprite{ID: id, Name: "New sprite", Parts: []actor.Part{{Tile: editor.pattern}}}
+		if action == 1 && sprite != nil {
+			newSprite = *sprite
+			newSprite.ID = id
+			newSprite.Name += " copy"
+			newSprite.Parts = slices.Clone(sprite.Parts)
+		}
+		editor.library.Sprites = append(editor.library.Sprites, newSprite)
+		editor.sprite = len(editor.library.Sprites) - 1
+		editor.listOffset = max(0, editor.sprite-actorListHeight(layout)+1)
+		editor.part = -1
+		editor.changed()
+	case 2:
+		if sprite != nil {
+			editor.field = "sprite name"
+			editor.input = sprite.Name
+		}
+	case 3:
+		if sprite == nil {
+			return
+		}
+		if err := editor.library.RemoveSprite(sprite.ID); err != nil {
+			w.warn(err)
+			return
+		}
+		editor.sprite = max(0, min(editor.sprite, len(editor.library.Sprites)-1))
+		editor.listOffset = min(editor.listOffset, editor.sprite)
+		editor.part = -1
+		editor.changed()
+	}
+}
+
+func (w *workspace) clickSpriteControls(point image.Point, layout actorLayout, count int) bool {
+	editor := &w.actors
+	right := layout.right
+	switch {
+	case point.In(actorButton(right, 130, 4, 70)):
+		editor.hideGrid = !editor.hideGrid
+	case point.In(actorButton(right, 8, 36, 92)):
+		editor.zoom = max(1, editor.zoom-1)
+	case point.In(actorButton(right, 108, 36, 92)):
+		editor.zoom = min(8, editor.zoom+1)
+	case point.In(actorButton(right, 8, 72, 92)):
+		editor.snap = !editor.snap
+	case point.In(actorButton(right, 108, 72, 92)):
+		editor.origin = !editor.origin
+	case point.In(actorButton(right, 8, 238, 92)):
+		editor.page = max(0, editor.page-1)
+	case point.In(actorButton(right, 108, 238, 92)):
+		if (editor.page+1)*48 < count {
+			editor.page++
+		}
+	case point.In(image.Rect(right.Min.X+8, right.Min.Y+108, right.Min.X+200, right.Min.Y+236)):
+		cell := point.Sub(right.Min.Add(image.Pt(8, 108))).Div(16)
+		index := editor.page*48 + cell.Y*12 + cell.X
+		// The sheet has four rows of twelve 16-pixel thumbnails.
+		if cell.Y < 4 && index < count {
+			editor.pattern = index
+		}
+	case point.In(actorButton(right, 8, 276, 192)):
+		if sprite := editor.selectedSprite(); sprite != nil && editor.part >= 0 {
+			part := sprite.Parts[editor.part]
+			editor.field = "part offset"
+			editor.input = fmt.Sprintf("%d %d", part.X, part.Y)
+		}
+	case point.In(actorButton(right, 8, 312, 192)):
+		if sprite := editor.selectedSprite(); sprite != nil {
+			editor.field = "sprite origin"
+			editor.input = fmt.Sprintf("%d %d", sprite.OriginX, sprite.OriginY)
+		}
+	default:
+		return false
+	}
+	return true
+}
+
+func (w *workspace) finishActorField() {
+	e := &w.actors
+	value := strings.TrimSpace(e.input)
+	field := e.field
+	e.field = ""
+	if field == "sprite name" && value != "" && e.selectedSprite() != nil {
+		e.selectedSprite().Name = value
+		e.changed()
+		return
+	}
+	fields := strings.Fields(value)
+	if (field == "sprite origin" || field == "part offset") && len(fields) == 2 && e.selectedSprite() != nil {
+		x, xerr := strconv.ParseInt(fields[0], 10, 8)
+		y, yerr := strconv.ParseInt(fields[1], 10, 8)
+		if xerr == nil && yerr == nil {
+			sprite := e.selectedSprite()
+			if field == "sprite origin" {
+				sprite.OriginX, sprite.OriginY = int(x), int(y)
+			} else {
+				sprite.Parts[e.part].X, sprite.Parts[e.part].Y = int(x), int(y)
+			}
+			e.changed()
+			return
+		}
+	}
+	if w.finishAnimationField(field, value) || w.finishEntityField(field, value) {
+		return
+	}
+	w.warn(fmt.Errorf("invalid value for %s", field))
+}
+
+func (w *workspace) drawActors(screen *ebiten.Image) {
+	e, layout := &w.actors, w.actorLayout()
+	fillRoomRect(screen, layout.list, panel)
+	fillRoomRect(screen, layout.right, panel)
+	w.label(screen, navLabels[w.tab], layout.list.Min.X+8, layout.list.Min.Y+8, ink)
+	count, selected := len(e.library.Sprites), e.sprite
+	if w.tab == spritesTab {
+		label := "Animations"
+		if e.animationMode {
+			label = "Sprites"
+			count, selected = len(e.library.Animations), e.animation
+		}
+		w.button(screen, animationSwitch(layout), label, e.animationMode)
+	}
+	if w.tab == entitiesTab {
+		count, selected = len(e.library.Entities), e.entity
+	}
+	for i := e.listOffset; i < min(count, e.listOffset+actorListHeight(layout)); i++ {
+		name := ""
+		if w.tab == entitiesTab {
+			name = e.library.Entities[i].Name
+		} else if e.animationMode {
+			name = e.library.Animations[i].Name
+		} else {
+			name = e.library.Sprites[i].Name
+		}
+		w.button(screen, actorButton(layout.list, 8, 36+(i-e.listOffset)*28, 158), w.short(name, 140), i == selected)
+	}
+	for i, label := range [...]string{"Create", "Copy", "Rename", "Delete"} {
+		w.button(screen, actorButton(layout.list, 8+i%2*81, layout.list.Dy()-72+i/2*34, 78), label, false)
+	}
+	if w.tab == entitiesTab {
+		w.drawEntityFields(screen, layout)
+	} else if e.animationMode {
+		w.drawAnimation(screen, layout)
+	} else {
+		w.drawSpriteEditor(screen, layout)
+	}
+	if e.field != "" {
+		rect := image.Rect(layout.canvas.Min.X, 12, layout.canvas.Max.X, 46)
+		w.textBox(screen, rect, e.input)
+	}
+}
+
+func (w *workspace) spritePalette(graphics tile.Project) [tile.Colors]byte {
+	if w.room.alternatePalette != nil {
+		return *w.room.alternatePalette
+	}
+	return graphics.Palette
+}
+
+func drawSpritePattern(screen *ebiten.Image, at image.Point, scale int, pattern tile.Tile, palette [tile.Colors]byte) {
+	for i, index := range pattern {
+		if index == 0 {
+			continue
+		}
+		x, y := at.X+i%tile.Side*scale, at.Y+i/tile.Side*scale
+		vector.FillRect(screen, float32(x), float32(y), float32(scale), float32(scale), roomColor(palette[index]), false)
+	}
+}
+
+func (w *workspace) drawSpriteEditor(screen *ebiten.Image, layout actorLayout) {
+	e := &w.actors
+	sprite := e.selectedSprite()
+	graphics, _ := w.tiles.Snapshot()
+	palette := w.spritePalette(graphics)
+	canvas := screen.SubImage(layout.canvas).(*ebiten.Image)
+	canvas.Fill(color.RGBA{R: 29, G: 36, B: 48, A: 255})
+	center := layout.canvas.Min.Add(layout.canvas.Size().Div(2))
+	if !e.hideGrid {
+		for y := center.Y - (center.Y-layout.canvas.Min.Y)/(8*e.zoom)*(8*e.zoom); y < layout.canvas.Max.Y; y += 8 * e.zoom {
+			vector.StrokeLine(canvas, float32(layout.canvas.Min.X), float32(y), float32(layout.canvas.Max.X), float32(y), 1, panel, false)
+		}
+		for x := center.X - (center.X-layout.canvas.Min.X)/(8*e.zoom)*(8*e.zoom); x < layout.canvas.Max.X; x += 8 * e.zoom {
+			vector.StrokeLine(canvas, float32(x), float32(layout.canvas.Min.Y), float32(x), float32(layout.canvas.Max.Y), 1, panel, false)
+		}
+	}
+	if sprite != nil {
+		drawSpriteComposition(canvas, center, e.zoom, *sprite, graphics, palette, e.part)
+		bounds := sprite.Bounds()
+		unique := make(map[int]bool)
+		for _, part := range sprite.Parts {
+			unique[part.Tile] = true
+		}
+		w.label(screen, fmt.Sprintf("%d × %d · %d parts", bounds.Dx(), bounds.Dy(), len(sprite.Parts)), layout.right.Min.X+8, layout.right.Min.Y+360, ink)
+		w.label(screen, fmt.Sprintf("%d patterns · %d bytes", len(unique), len(unique)*32), layout.right.Min.X+8, layout.right.Min.Y+385, muted)
+	}
+	r := layout.right
+	w.label(screen, fmt.Sprintf("Palette 1 · %d×", e.zoom), r.Min.X+8, r.Min.Y+8, ink)
+	w.button(screen, actorButton(r, 130, 4, 70), "Grid", !e.hideGrid)
+	w.button(screen, actorButton(r, 8, 36, 92), "Zoom −", false)
+	w.button(screen, actorButton(r, 108, 36, 92), "Zoom +", false)
+	w.button(screen, actorButton(r, 8, 72, 92), "Snap", e.snap)
+	w.button(screen, actorButton(r, 108, 72, 92), "Set origin", e.origin)
+	for i := e.page * 48; i < min(len(graphics.Tiles), (e.page+1)*48); i++ {
+		slot := i - e.page*48
+		at := r.Min.Add(image.Pt(8+slot%12*16, 108+slot/12*16))
+		drawSpritePattern(screen, at, 2, graphics.Tiles[i], palette)
+		if i == e.pattern {
+			vector.StrokeRect(screen, float32(at.X), float32(at.Y), 16, 16, 1, ink, false)
+		}
+	}
+	if e.pattern < len(graphics.Tiles) {
+		drawSpritePattern(screen, r.Min.Add(image.Pt(8, 180)), 6, graphics.Tiles[e.pattern], palette)
+		w.label(screen, fmt.Sprintf("Tile %d", e.pattern), r.Min.X+64, r.Min.Y+192, muted)
+	}
+	w.button(screen, actorButton(r, 8, 238, 92), "Previous", false)
+	w.button(screen, actorButton(r, 108, 238, 92), "Next", false)
+	partLabel := "Part offset"
+	originLabel := "Sprite origin"
+	if sprite != nil {
+		originLabel = fmt.Sprintf("Origin %d, %d", sprite.OriginX, sprite.OriginY)
+		if e.part >= 0 && e.part < len(sprite.Parts) {
+			part := sprite.Parts[e.part]
+			partLabel = fmt.Sprintf("Part offset %d, %d", part.X, part.Y)
+		}
+	}
+	w.button(screen, actorButton(r, 8, 276, 192), partLabel, false)
+	w.button(screen, actorButton(r, 8, 312, 192), originLabel, false)
+	for index, value := range palette {
+		x, y := float32(r.Min.X+8+index*12), float32(r.Min.Y+414)
+		if index == 0 {
+			vector.StrokeRect(screen, x, y, 11, 14, 1, muted, false)
+			vector.StrokeLine(screen, x, y+14, x+11, y, 1, muted, false)
+			continue
+		}
+		vector.FillRect(screen, x, y, 11, 14, roomColor(value), false)
+	}
+	w.label(screen, "Click to add · drag to move · Delete to remove", layout.canvas.Min.X, 19, muted)
+}
+
+func drawSpriteComposition(screen *ebiten.Image, origin image.Point, zoom int, sprite actor.Sprite, graphics tile.Project, palette [tile.Colors]byte, selected int) {
+	for i, part := range sprite.Parts {
+		at := origin.Add(image.Pt(part.X*zoom, part.Y*zoom))
+		if part.Tile >= 0 && part.Tile < len(graphics.Tiles) {
+			drawSpritePattern(screen, at, zoom, graphics.Tiles[part.Tile], palette)
+		}
+		if i == selected {
+			vector.StrokeRect(screen, float32(at.X), float32(at.Y), float32(8*zoom), float32(8*zoom), 2, ink, false)
+		}
+	}
+	anchor := origin.Add(image.Pt(sprite.OriginX*zoom, sprite.OriginY*zoom))
+	bounds := sprite.Bounds()
+	top := anchor.Add(bounds.Min.Mul(zoom))
+	if !bounds.Empty() {
+		vector.StrokeRect(screen, float32(top.X), float32(top.Y), float32(bounds.Dx()*zoom), float32(bounds.Dy()*zoom), 1, muted, false)
+	}
+	x, y := float32(anchor.X), float32(anchor.Y)
+	vector.StrokeLine(screen, x-6, y, x+6, y, 2, warning, true)
+	vector.StrokeLine(screen, x, y-6, x, y+6, 2, warning, true)
+}
