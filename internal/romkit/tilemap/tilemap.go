@@ -56,46 +56,66 @@ func (transform Transform) Then(next Transform) Transform {
 	return orientations[reflection+rotation]
 }
 
-// Cell references an editable pattern and optionally transforms it.
+// Cell references a pattern by slot in memory or by ID in a saved workspace.
 type Cell struct {
-	Tile        int       `json:"tile"`
-	Transform   Transform `json:"transform,omitempty"`
-	Palette     uint8     `json:"palette,omitempty"`
-	Priority    bool      `json:"priority,omitempty"`
-	Solid       bool      `json:"solid,omitempty"`
-	Object      Object    `json:"object,omitempty"`
-	PickupFront bool      `json:"pickupFront,omitempty"`
+	Tile        int
+	TileID      tile.TileID
+	Transform   Transform
+	Palette     uint8
+	Priority    bool
+	Solid       bool
+	Object      Object
+	PickupFront bool
+}
+
+type cellFields struct {
+	Tile        *int         `json:"tile,omitempty"`
+	TileID      *tile.TileID `json:"tileId,omitempty"`
+	Transform   Transform    `json:"transform,omitempty"`
+	Palette     uint8        `json:"palette,omitempty"`
+	Priority    bool         `json:"priority,omitempty"`
+	Solid       bool         `json:"solid,omitempty"`
+	Object      Object       `json:"object,omitempty"`
+	PickupFront bool         `json:"pickupFront,omitempty"`
 }
 
 func (cell Cell) MarshalJSON() ([]byte, error) {
-	if cell.Transform == Identity && cell.Palette == 0 && !cell.Priority && !cell.Solid && cell.Object == NoObject && !cell.PickupFront {
+	if cell.TileID == 0 && cell.Transform == Identity && cell.Palette == 0 && !cell.Priority && !cell.Solid && cell.Object == NoObject && !cell.PickupFront {
 		return json.Marshal(cell.Tile)
 	}
-	type fields Cell
-	return json.Marshal(fields(cell))
+	fields := cellFields{
+		Transform: cell.Transform, Palette: cell.Palette, Priority: cell.Priority,
+		Solid: cell.Solid, Object: cell.Object, PickupFront: cell.PickupFront,
+	}
+	if cell.TileID != 0 {
+		fields.TileID = &cell.TileID
+	} else {
+		fields.Tile = &cell.Tile
+	}
+	return json.Marshal(fields)
 }
 
 func (cell *Cell) UnmarshalJSON(data []byte) error {
 	data = bytes.TrimSpace(data)
 	if len(data) > 0 && data[0] == '{' {
-		var fields struct {
-			Tile        *int      `json:"tile"`
-			Transform   Transform `json:"transform"`
-			Palette     uint8     `json:"palette"`
-			Priority    bool      `json:"priority"`
-			Solid       bool      `json:"solid"`
-			Object      Object    `json:"object"`
-			PickupFront bool      `json:"pickupFront"`
-		}
+		var fields cellFields
 		decoder := json.NewDecoder(bytes.NewReader(data))
 		decoder.DisallowUnknownFields()
 		if err := decoder.Decode(&fields); err != nil {
 			return err
 		}
-		if fields.Tile == nil {
-			return fmt.Errorf("tilemap cell requires a tile index")
+		if (fields.Tile == nil) == (fields.TileID == nil) {
+			return fmt.Errorf("tilemap cell requires exactly one of tile or tileId")
 		}
-		*cell = Cell{Tile: *fields.Tile, Transform: fields.Transform, Palette: fields.Palette, Priority: fields.Priority, Solid: fields.Solid, Object: fields.Object, PickupFront: fields.PickupFront}
+		if fields.TileID != nil && *fields.TileID == 0 {
+			return fmt.Errorf("tilemap cell requires a positive tile ID")
+		}
+		*cell = Cell{Transform: fields.Transform, Palette: fields.Palette, Priority: fields.Priority, Solid: fields.Solid, Object: fields.Object, PickupFront: fields.PickupFront}
+		if fields.TileID != nil {
+			cell.TileID = *fields.TileID
+		} else {
+			cell.Tile = *fields.Tile
+		}
 		return nil
 	}
 	var index *int
@@ -162,6 +182,9 @@ func Encode(rows [][]Cell, tiles []tile.Tile) ([]byte, []tile.Tile, error) {
 		for column, cell := range cells {
 			if err := validateObject(cell.Solid, EntityCell{cell.Object, cell.PickupFront}); err != nil {
 				return nil, nil, fmt.Errorf("tilemap cell (%d, %d): %w", row, column, err)
+			}
+			if cell.TileID != 0 {
+				return nil, nil, fmt.Errorf("tilemap cell (%d, %d) has unresolved tile ID %d", row, column, cell.TileID)
 			}
 			index := cell.Tile
 			if index < 0 || index >= limit {

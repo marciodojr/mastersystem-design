@@ -26,7 +26,7 @@ Local release validation is complete. The annotated release tag identifies the v
 
 ## Catalog folders
 
-Organized the bundled catalog into `romkit/library/tiles/` and `romkit/library/sound/`. Verified all 413 moved entries byte for byte. IDs and project data are unchanged. The editors now use only the categorized folders. Removed 61 byte-identical entries from the old local catalog and moved its four local-only sound effects into its `sound/` directory.
+At v1.4.0, organized the bundled catalog into separate graphics and sound directories. The graphics catalog was replaced by the Go example Tile Sets in milestone 43. Verified all 413 moved entries byte for byte. IDs and project data are unchanged. The editors now use only the categorized folders. Removed 61 byte-identical entries from the old local catalog and moved its four local-only sound effects into its `sound/` directory.
 
 ## External project install and library reuse
 

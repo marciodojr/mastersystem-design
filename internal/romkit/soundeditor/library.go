@@ -5,6 +5,7 @@ import (
 	"image"
 
 	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/assetlibrary"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/sound"
 )
@@ -96,26 +97,26 @@ func (e *editor) drawBatchSidebar(screen *ebiten.Image) {
 		if !cueGroups[cueGroupFor(role)].core {
 			title = fmt.Sprintf("%d approved · %s", len(library.entries), panel.style)
 		}
-		e.label(screen, title, 554, 211, 16, ink)
+		e.label(screen, title, 554, 211, ui.BodyFontSize, buttonTheme.Text)
 		start := library.page * generationCount
 		for index, entry := range library.entries[start:min(start+generationCount, len(library.entries))] {
 			e.button(screen, savedBatchRow(index), entry.Name, library.pick != nil && entry.ID == library.id)
 		}
 		if len(library.entries) == 0 {
-			e.label(screen, "Approve a cue to see it here.", 554, 248, 15, dim)
+			e.label(screen, "Approve a cue to see it here.", 554, 248, ui.CompactFontSize, buttonTheme.SecondaryText)
 		}
 		e.moveButton(screen, batchPrevious, "<", library.page > 0)
 		e.moveButton(screen, batchNext, ">", start+generationCount < len(library.entries))
 		return
 	}
 	e.button(screen, soundLibraryButton, "Library", false)
-	e.label(screen, "Saved batches", 554, 211, 21, ink)
+	e.label(screen, "Saved batches", 554, 211, ui.HeadingFontSize, buttonTheme.Text)
 	start := panel.savedPage * generationCount
 	for index, name := range panel.saved[start:min(start+generationCount, len(panel.saved))] {
 		e.button(screen, savedBatchRow(index), name, false)
 	}
 	if len(panel.saved) == 0 {
-		e.label(screen, "Saved batches appear here.", 554, 248, 15, dim)
+		e.label(screen, "Saved batches appear here.", 554, 248, ui.CompactFontSize, buttonTheme.SecondaryText)
 	}
 	e.button(screen, generationSave, "Save batch", false)
 	e.moveButton(screen, batchPrevious, "<", panel.savedPage > 0)

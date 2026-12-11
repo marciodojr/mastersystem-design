@@ -1,4 +1,4 @@
-// Package library provides the curated SMS asset catalog bundled with the kit.
+// Package library provides the SMS asset catalog bundled with the kit.
 package library
 
 import (
@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 )
 
-//go:embed tiles sound LICENSE
+//go:embed tile-sets sound LICENSE
 var catalog embed.FS
 
 // Install writes the editable catalog into a new directory. An existing

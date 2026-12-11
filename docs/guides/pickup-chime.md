@@ -21,7 +21,7 @@
 
 ## Play your chime in a ROM
 
-4. Choose the workspace **Save** button, then **Build & Play**.
+4. Choose **Save**, then open **Emulator** and choose **Build & Play**.
 5. Keep the emulator focused. The screen stays black while the chime plays once and then goes silent. Choose **Restart** to hear it again.
 
 [More sound editor controls and practice exercises](smssound.md)

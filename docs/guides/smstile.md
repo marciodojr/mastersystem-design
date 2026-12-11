@@ -9,18 +9,20 @@ Start with a blank standalone tile project. Run these commands from the reposito
 ```sh
 mkdir -p romkit/build
 # export EGL_PLATFORM=x11
-./scripts/go-desktop run ./cmd/smsengine tiles -project romkit/build/tile-study.json
+go run ./cmd/smsengine-gui tiles -project romkit/build/tile-study.json
 ```
 
 ![SMS Tile Editor with the pickup gem displayed in the editing grid, single-tile preview, tiled preview, and palette](../images/pickup-smstile.png)
 
 1. **Paint the tile.** Select a swatch and click or drag on the 8×8 canvas. Right-click a pixel to select its index. The single-tile preview shows the shape at a glance. Use the tiled preview to check how adjacent edges meet when the same tile repeats.
 2. **Edit the palette.** Select a swatch and use its R, G, and B controls. Each component offers levels 0 through 3. Try changing the cyan swatch while watching the gem preview. All tiles in the project share the same palette.
-3. **Organize the tile set.** Choose **Add tile** for a blank pattern. Select a thumbnail or use the arrow buttons to navigate. **Move left** and **Move right** change the order in which patterns are exported. A tile shown as **Tile 1** in the editor is source index `0` in Go. If a ROM already refers to several indices, check those references after reordering.
+3. **Organize the tile set.** To copy a collection, select one of its tiles, click **Duplicate set**, edit the proposed name if needed, and press **Enter**. Choose **Add tile** for a blank pattern. Select a thumbnail or use the arrow buttons to navigate. **Move left** and **Move right** change the order in which patterns are exported. A tile shown as **Tile 1** in the editor is source index `0` in Go. If a ROM already refers to several indices, check those references after reordering.
 4. **Save and export.** **Save** writes the editable JSON. **Reopen** reloads it from disk. **Export** writes a new snapshot from the current editor state and prints its path. Use `-export-dir` to choose the parent directory for the snapshots.
 
 
-Uncomment the setting only if the editor hits the documented Wayland startup crash. To start from a blank project, pass a new file path to `-project`. Use **Room** to inspect a project with a saved room layout. [Linux runtime guidance](../user-manual.md#linux-runtime-guidance) · [Generate tile candidates](generate-assets.md#generate-a-hazard-tile) · [Reuse a library tile](use-asset-library.md#reuse-a-tile)
+Uncomment the setting only if the editor hits the documented Wayland startup crash. To start from a blank project, pass a new file path to `-project`. Resize the window to expand the editor. Use the **Zoom** slider and **Grid** in the toolbar to adjust the pixel canvas. Use **Room** to inspect a saved room layout and select a tile, then use **Pixels** to edit that tile. Use **Ctrl+wheel** (**Command+wheel** on macOS) over the canvas to zoom. In **Room**, scroll to pan vertically or use **Shift+wheel** to pan horizontally when the preview exceeds the canvas. [Linux runtime guidance](../user-manual.md#linux-runtime-guidance) · [Generate tile candidates](generate-assets.md#generate-a-hazard-tile) · [Reuse a library tile](use-asset-library.md#import-and-publish-tile-sets)
+
+Use **Remove** above the thumbnails for the selected tile or **Remove set** in the inspector for its collection. Confirm with **Enter**, or cancel with **Esc**. The editor blocks changes that would alter a reference in an external room preview. Review numeric tile indices in ROM source and other files before confirming.
 
 ## Try changing the tile a ROM displays
 

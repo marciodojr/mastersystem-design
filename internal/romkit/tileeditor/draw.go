@@ -5,139 +5,236 @@ import (
 	"image"
 	"image/color"
 	"path/filepath"
+	"slices"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 )
 
-var (
-	background = color.RGBA{17, 22, 34, 255}
-	surface    = color.RGBA{25, 33, 49, 255}
-	control    = color.RGBA{42, 55, 75, 255}
-	outline    = color.RGBA{60, 77, 100, 255}
-	ink        = color.RGBA{240, 246, 255, 255}
-	muted      = color.RGBA{165, 182, 204, 255}
-	accent     = color.RGBA{155, 245, 190, 255}
-	errorInk   = color.RGBA{255, 166, 159, 255}
-)
+var theme = ui.DefaultTheme()
+
+var modeLabels = [...]string{"Editor", "Generator", "Library"}
+
+func (editor *editor) mode() int {
+	if editor.setLibrary.open {
+		return 2
+	}
+	if editor.generation.open {
+		return 1
+	}
+	return 0
+}
+
+func (editor *editor) clickMode(cursor image.Point, layout editorLayout) bool {
+	for index := range modeLabels {
+		if !cursor.In(layout.mode(index)) {
+			continue
+		}
+		editor.setLibrary.open = false
+		editor.setLibrary.focus = noLibraryField
+		switch index {
+		case 0:
+			editor.closeGeneration()
+		case 1:
+			editor.openGeneration()
+		case 2:
+			editor.openTileSetLibrary()
+		}
+		return true
+	}
+	return false
+}
 
 func (editor *editor) Draw(screen *ebiten.Image) {
-	screen.Fill(background)
-	if editor.generation.open {
-		editor.drawGeneration(screen)
+	layout := editor.layout()
+	screen.Fill(theme.Background)
+	for _, region := range [...]image.Rectangle{layout.toolbar.Bounds, layout.rail, layout.canvas, layout.inspector, layout.browser} {
+		rect(screen, region, theme.Panel)
+	}
+	editor.label(screen, "Tiles", ui.PanelPadding, 10, ui.TitleFontSize, theme.Text)
+	if editor.dirty {
+		editor.label(screen, "Unsaved", 86, 16, ui.CompactFontSize, theme.Warning)
+	}
+	for index, label := range modeLabels {
+		bounds := layout.mode(index)
+		state := ui.ButtonDefault
+		switch {
+		case editor.mode() == index:
+			state = ui.ButtonSelected
+		case editor.cursor.In(bounds):
+			state = ui.ButtonHovered
+		}
+		theme.DrawIconButton(screen, editor.face, bounds, label, state,
+			func(x, y float32, tint color.Color) { drawTileModeIcon(screen, index, x, y, tint) })
+	}
+	if !editor.embedded {
+		for index, label := range [...]string{"Save", "Reopen", "Export"} {
+			state := ui.ButtonDefault
+			if index == 2 || index == 0 && editor.dirty {
+				state = ui.ButtonSelected
+			}
+			theme.DrawActionButton(screen, editor.face, layout.projectAction(index), label, state)
+		}
+		rect(screen, layout.status, theme.Panel)
+		tint := theme.SecondaryText
+		if editor.failed {
+			tint = theme.Warning
+		}
+		text := editor.status
+		if text == "" {
+			text = filepath.Base(editor.projectPath)
+		}
+		editor.label(screen, text, 12, layout.status.Min.Y+4, ui.CompactFontSize, tint)
+	}
+	if editor.setLibrary.open {
+		editor.drawTileSetLibrary(screen, layout)
 		return
 	}
-	editor.label(screen, "SMS Tile Editor", 24, 19, 30, ink)
-	if !editor.embedded {
-		editor.label(screen, filepath.Base(editor.projectPath), 25, 57, 14, muted)
+	if editor.generation.open {
+		editor.drawGeneration(screen, layout)
+		return
 	}
-	editor.button(screen, generateBounds, "Generate", false)
-	if !editor.embedded {
-		editor.button(screen, saveBounds, "Save", editor.dirty)
-		editor.button(screen, reopenBounds, "Reopen", false)
-		editor.button(screen, exportBounds, "Export", true)
+	step, zoom := editor.selectedZoomStep(), layout.pixelSize
+	if editor.showRoom && len(editor.previewLayout) > 0 {
+		zoom = editor.roomPreviewZoom(layout.roomPreview())
+		step = min(zoom, ui.ZoomSteps) - 1
 	}
+	theme.DrawToolbarZoom(screen, editor.face, layout.toolbar, step, zoom)
+	theme.DrawGridButton(screen, editor.face, layout.toolbar.GridButton(), !editor.gridHidden)
+	editor.drawEditing(screen, layout)
+	editor.tileFilter.Draw(screen, editor.face, layout.toolbar, editor.project)
+	if editor.confirmDialog.Open {
+		theme.DrawConfirmDialog(screen, editor.face, editor.confirmDialog)
+	}
+}
 
-	rect(screen, image.Rect(24, 96, 420, 529), surface)
-	rect(screen, image.Rect(452, 96, 956, 529), surface)
-	rect(screen, image.Rect(24, 540, 956, 665), surface)
+func drawTileModeIcon(screen *ebiten.Image, mode int, x, y float32, tint color.Color) {
+	const scale = ui.ButtonIconSize / 20.0
+	line := func(x1, y1, x2, y2 float32) {
+		vector.StrokeLine(screen, x+x1*scale, y+y1*scale, x+x2*scale, y+y2*scale, ui.ButtonIconStroke, tint, true)
+	}
+	outline := func(left, top, width, height float32) {
+		vector.StrokeRect(screen, x+left*scale, y+top*scale, width*scale, height*scale, ui.ButtonIconStroke, tint, true)
+	}
+	switch mode {
+	case 0:
+		outline(-9, -9, 18, 18)
+		line(-9, 0, 9, 0)
+		line(0, -9, 0, 9)
+	case 1:
+		line(-7, 8, 6, -5)
+		line(-4, -9, -4, -3)
+		line(-7, -6, -1, -6)
+		line(7, 1, 7, 7)
+		line(4, 4, 10, 4)
+	case 2:
+		outline(-10, -8, 20, 16)
+		line(-5, -5, -5, 5)
+		line(0, -5, 0, 5)
+		line(4, -5, 7, 5)
+	}
+}
+
+func (editor *editor) drawEditing(screen *ebiten.Image, layout editorLayout) {
 	pattern := editor.project.Tiles[editor.selectedTile]
-	editor.label(screen, fmt.Sprintf("Tile %d", editor.selectedTile+1), 42, 109, 20, ink)
-	editor.label(screen, "8 × 8 pixels", 303, 114, 14, muted)
-
-	drawTile(screen, gridBounds.Min, pixelSize, pattern, editor.project.Palette)
-	for line := 1; line < tile.Side; line++ {
-		offset := line * pixelSize
-		gridLine := color.RGBA{102, 116, 137, 255}
-		rect(screen, image.Rect(gridBounds.Min.X+offset, gridBounds.Min.Y, gridBounds.Min.X+offset+1, gridBounds.Max.Y), gridLine)
-		rect(screen, image.Rect(gridBounds.Min.X, gridBounds.Min.Y+offset, gridBounds.Max.X, gridBounds.Min.Y+offset+1), gridLine)
-	}
-	cursor := editor.cursor
-	if cursor.In(gridBounds) {
-		cell := cursor.Sub(gridBounds.Min).Div(pixelSize).Mul(pixelSize).Add(gridBounds.Min)
-		border(screen, image.Rectangle{Min: cell, Max: cell.Add(image.Pt(pixelSize, pixelSize))}, 2, ink)
-	}
-
-	editor.drawPreview(screen, pattern)
-	editor.drawPalette(screen)
-	editor.drawTileList(screen)
-
-	messageInk := muted
-	if editor.failed {
-		messageInk = errorInk
-	}
-	if !editor.embedded {
-		editor.label(screen, editor.status, 25, 676, 15, messageInk)
-	}
-	if editor.dirty {
-		editor.label(screen, "Unsaved", 888, 676, 15, accent)
-	}
-}
-
-func (editor *editor) drawPreview(screen *ebiten.Image, pattern tile.Tile) {
-	editor.label(screen, "Preview", 482, 109, 20, ink)
+	editor.label(screen, fmt.Sprintf("Tile %d", editor.selectedTile+1), layout.canvas.Min.X+12, layout.canvas.Min.Y+9, ui.HeadingFontSize, theme.Text)
 	if editor.previewLayout != nil {
-		editor.button(screen, tilePreviewButton, "Tile", !editor.showRoom)
-		editor.button(screen, roomPreviewButton, "Room", editor.showRoom)
-		if editor.showRoom {
-			drawRoom(screen, roomPreviewArea, editor.previewLayout, editor.project)
-			editor.label(screen, "Click a room tile to edit it", 482, 278, 14, muted)
-			return
+		editor.button(screen, layout.viewButton(0), "Pixels", !editor.showRoom)
+		editor.button(screen, layout.viewButton(1), "Room", editor.showRoom)
+	}
+	if editor.showRoom && editor.previewLayout != nil {
+		drawRoom(screen, layout.roomPreview(), editor.previewLayout, editor.project, editor.previewOffset, editor.roomPreviewZoom(layout.roomPreview()))
+	} else {
+		tilepreview.Draw(screen, layout.grid.Min, layout.pixelSize, pattern, editor.project.Palette, false)
+		if !editor.gridHidden {
+			tilepreview.Grid(screen, layout.grid.Min, layout.pixelSize, tile.Side, tile.Side, false,
+				color.RGBA{102, 116, 137, 255})
+		}
+		if editor.cursor.In(layout.grid) {
+			cell := editor.cursor.Sub(layout.grid.Min).Div(layout.pixelSize).Mul(layout.pixelSize).Add(layout.grid.Min)
+			border(screen, box(cell.X, cell.Y, layout.pixelSize, layout.pixelSize), 2, theme.Text)
 		}
 	}
-	rect(screen, image.Rect(481, 141, 613, 273), outline)
-	drawTile(screen, image.Pt(483, 143), 16, pattern, editor.project.Palette)
 
-	editor.label(screen, "Tiled preview", 649, 109, 15, muted)
-	rect(screen, image.Rect(648, 141, 908, 273), outline)
-	for y := range 2 {
-		for x := range 4 {
-			drawTile(screen, image.Pt(650+x*64, 143+y*64), 8, pattern, editor.project.Palette)
+	x, y := layout.inspector.Min.X+12, layout.inspector.Min.Y
+	editor.label(screen, "Preview", x, y+9, ui.BodyFontSize, theme.Text)
+	tilepreview.Draw(screen, image.Pt(x, y+38), 9, pattern, editor.project.Palette, false)
+	editor.label(screen, "Tiled preview", x+93, y+9, ui.BodyFontSize, theme.SecondaryText)
+	for row := range 2 {
+		for column := range 3 {
+			tilepreview.Draw(screen, image.Pt(x+93+column*32, y+38+row*32), 4, pattern, editor.project.Palette, false)
 		}
 	}
+	editor.drawPalette(screen, layout)
+	if editor.setName != nil {
+		bounds := layout.setNameBounds()
+		caption := editor.setName.name + "▏"
+		face := &text.GoTextFace{Source: editor.face, Size: ui.CompactFontSize}
+		for runes := []rune(caption); len(runes) > 1; {
+			width, _ := text.Measure(string(runes), face, 0)
+			if width <= float64(bounds.Dx()-16) {
+				caption = string(runes)
+				break
+			}
+			runes = runes[1:]
+		}
+		ui.FillRect(screen, bounds, theme.Accent)
+		ui.DrawLabel(screen, face, caption, bounds.Min.Add(image.Pt(8, 3)), theme.Text)
+	} else {
+		editor.button(screen, layout.setAction(0), "New set", false)
+		editor.button(screen, layout.setAction(1), "Rename set", false)
+		editor.button(screen, layout.setAction(2), "Duplicate set", false)
+		editor.button(screen, layout.setAction(3), "Remove set", editor.removal != nil && editor.removal.set)
+	}
+	editor.drawTileList(screen, layout)
 }
 
-func (editor *editor) drawPalette(screen *ebiten.Image) {
+func (editor *editor) drawPalette(screen *ebiten.Image, layout editorLayout) {
 	value := editor.project.Palette[editor.selectedColor]
-	editor.label(screen, "Palette", 482, 301, 20, ink)
-	editor.label(screen, fmt.Sprintf("Color %02X  ·  $%02X", editor.selectedColor, value), 780, 306, 15, muted)
+	x, y := layout.inspector.Min.X+12, layout.inspector.Min.Y
+	editor.label(screen, "Palette", x, y+117, ui.HeadingFontSize, theme.Text)
+	editor.label(screen, fmt.Sprintf("Color %02X  ·  $%02X", editor.selectedColor, value), x+112, y+123, ui.CompactFontSize, theme.SecondaryText)
 	for index, packed := range editor.project.Palette {
-		bounds := swatchBounds(index)
-		rect(screen, bounds, smsColor(packed))
+		bounds := layout.swatch(index)
+		rect(screen, bounds, tilepreview.Color(packed))
 		if byte(index) == editor.selectedColor {
-			border(screen, bounds.Inset(-2), 2, accent)
+			border(screen, bounds.Inset(-2), 2, theme.Focus)
 		}
-		rect(screen, image.Rect(bounds.Min.X, bounds.Max.Y-19, bounds.Min.X+19, bounds.Max.Y), background)
-		editor.label(screen, fmt.Sprintf("%X", index), bounds.Min.X+5, bounds.Max.Y-18, 13, ink)
+		rect(screen, box(bounds.Min.X, bounds.Max.Y-15, 16, 15), theme.Background)
+		editor.label(screen, fmt.Sprintf("%X", index), bounds.Min.X+4, bounds.Max.Y-15, ui.ButtonFontSize, theme.Text)
 	}
-	for channel, name := range []string{"R", "G", "B"} {
-		editor.label(screen, name, 483+channel*150, 452, 16, ink)
+	for channel, name := range [...]string{"R", "G", "B"} {
+		editor.label(screen, name, layout.level(channel, 0).Min.X, y+228, ui.BodyFontSize, theme.Text)
 		for level := range 4 {
-			editor.button(screen, levelBounds(channel, level), fmt.Sprint(level), int(value>>(channel*2)&3) == level)
+			editor.button(screen, layout.level(channel, level), fmt.Sprint(level), int(value>>(channel*2)&3) == level)
 		}
 	}
-	editor.label(screen, "Paint with left mouse  ·  Pick a color with right mouse", 482, 493, 14, muted)
 }
 
-func (editor *editor) drawTileList(screen *ebiten.Image) {
-	editor.label(screen, "Tiles", 42, 551, 20, ink)
-	editor.label(screen, fmt.Sprintf("%d / %d", editor.selectedTile+1, len(editor.project.Tiles)), 101, 556, 14, muted)
-	editor.moveButton(screen, moveLeftBounds, "Move left", editor.selectedTile > 0)
-	editor.moveButton(screen, moveRightBounds, "Move right", editor.selectedTile+1 < len(editor.project.Tiles))
-	editor.button(screen, previousBounds, "<", false)
-	editor.button(screen, nextBounds, ">", false)
-	editor.button(screen, addBounds, "Add tile", false)
-	start := editor.pageStart()
-	for index := start; index < min(start+tilesPerPage, len(editor.project.Tiles)); index++ {
-		bounds := thumbnailBounds(index - start)
-		rect(screen, bounds, control)
+func (editor *editor) drawTileList(screen *ebiten.Image, layout editorLayout) {
+	slots := editor.browserSlots()
+	selected := slices.Index(slots, editor.selectedTile)
+	titleBounds := image.Rect(layout.browser.Min.X+12, layout.browser.Min.Y+10, layout.tileAction(0).Min.X-8, layout.browser.Min.Y+40)
+	editor.label(screen.SubImage(titleBounds).(*ebiten.Image), fmt.Sprintf("%s  ·  %d / %d", editor.project.SetForSlot(editor.selectedTile).Name, selected+1, len(slots)), titleBounds.Min.X, titleBounds.Min.Y, ui.BodyFontSize, theme.Text)
+	editor.moveButton(screen, layout.tileAction(0), "Move left", selected > 0)
+	editor.moveButton(screen, layout.tileAction(1), "Move right", selected >= 0 && selected+1 < len(slots))
+	editor.button(screen, layout.tileAction(2), "<", false)
+	editor.button(screen, layout.tileAction(3), ">", false)
+	editor.button(screen, layout.tileAction(4), "Add tile", false)
+	editor.button(screen, layout.tileAction(5), "Remove", editor.removal != nil && !editor.removal.set)
+	start := editor.pageStart(layout, slots)
+	for row, index := range slots[start:min(start+layout.thumbnailCount(), len(slots))] {
+		bounds := layout.thumbnail(row)
+		rect(screen, bounds, theme.Control)
 		if index == editor.selectedTile {
-			border(screen, bounds, 2, accent)
+			border(screen, bounds, 2, theme.Focus)
 		}
-		drawTile(screen, bounds.Min.Add(image.Pt(6, 5)), 6, editor.project.Tiles[index], editor.project.Palette)
-		editor.label(screen, fmt.Sprint(index+1), bounds.Min.X+61, bounds.Min.Y+17, 15, ink)
+		tilepreview.Draw(screen, bounds.Min.Add(image.Pt(5, 5)), 5, editor.project.Tiles[index], editor.project.Palette, false)
+		ui.DrawButtonLabel(screen, editor.face, fmt.Sprint(index+1), bounds.Min.Add(image.Pt(49, 17)), theme.Text)
 	}
 }
 
@@ -146,46 +243,26 @@ func (editor *editor) moveButton(screen *ebiten.Image, bounds image.Rectangle, c
 		editor.button(screen, bounds, caption, false)
 		return
 	}
-	face := &text.GoTextFace{Source: editor.face, Size: 15}
-	width, _ := text.Measure(caption, face, 0)
-	editor.label(screen, caption, bounds.Min.X+(bounds.Dx()-int(width))/2, bounds.Min.Y+(bounds.Dy()-19)/2, 15, muted)
+	theme.DrawCenteredButton(screen, editor.face, bounds, caption, ui.ButtonDisabled, 1)
 }
 
 func (editor *editor) button(screen *ebiten.Image, bounds image.Rectangle, caption string, highlighted bool) {
-	fill, foreground := control, ink
-	if highlighted {
-		fill, foreground = accent, background
-	} else {
-		if editor.cursor.In(bounds) {
-			fill = outline
-		}
+	state := ui.ButtonDefault
+	switch {
+	case highlighted:
+		state = ui.ButtonSelected
+	case editor.cursor.In(bounds):
+		state = ui.ButtonHovered
 	}
-	rect(screen, bounds, fill)
-	face := &text.GoTextFace{Source: editor.face, Size: 15}
-	width, _ := text.Measure(caption, face, 0)
-	editor.label(screen, caption, bounds.Min.X+(bounds.Dx()-int(width))/2, bounds.Min.Y+(bounds.Dy()-19)/2, 15, foreground)
+	theme.DrawCenteredButton(screen, editor.face, bounds, caption, state, 1)
 }
 
 func (editor *editor) label(screen *ebiten.Image, caption string, x, y int, size float64, foreground color.RGBA) {
-	options := &text.DrawOptions{}
-	options.GeoM.Translate(float64(x), float64(y))
-	options.ColorScale.ScaleWithColor(foreground)
-	text.Draw(screen, caption, &text.GoTextFace{Source: editor.face, Size: size}, options)
-}
-
-func drawTile(screen *ebiten.Image, position image.Point, scale int, pattern tile.Tile, palette [tile.Colors]byte) {
-	for index, value := range pattern {
-		x, y := position.X+(index%tile.Side)*scale, position.Y+(index/tile.Side)*scale
-		rect(screen, image.Rect(x, y, x+scale, y+scale), smsColor(palette[value]))
-	}
-}
-
-func smsColor(value byte) color.RGBA {
-	return color.RGBA{(value & 3) * 85, (value >> 2 & 3) * 85, (value >> 4 & 3) * 85, 255}
+	ui.DrawLabel(screen, &text.GoTextFace{Source: editor.face, Size: size}, caption, image.Pt(x, y), foreground)
 }
 
 func rect(screen *ebiten.Image, bounds image.Rectangle, fill color.RGBA) {
-	vector.FillRect(screen, float32(bounds.Min.X), float32(bounds.Min.Y), float32(bounds.Dx()), float32(bounds.Dy()), fill, false)
+	ui.FillRect(screen, bounds, fill)
 }
 
 func border(screen *ebiten.Image, bounds image.Rectangle, width int, fill color.RGBA) {

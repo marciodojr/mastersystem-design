@@ -1,17 +1,16 @@
 package tileeditor
 
 import (
-	"bytes"
 	"errors"
 	"fmt"
+	"image"
 	"os"
 	"path/filepath"
 
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/text/v2"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/assetlibrary"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
-	"golang.org/x/image/font/gofont/goregular"
 )
 
 // Run opens the given tile project and starts the desktop editor.
@@ -21,6 +20,8 @@ func Run(projectPath, exportDir, previewPath, libraryDir string) error {
 		return err
 	}
 	ebiten.SetWindowSize(canvasWidth, canvasHeight)
+	ebiten.SetWindowSizeLimits(minWidth, minHeight, -1, -1)
+	ebiten.SetWindowResizingMode(ebiten.WindowResizingModeEnabled)
 	ebiten.SetWindowTitle("SMS Tile Editor")
 	ebiten.SetWindowClosingHandled(true)
 	return ebiten.RunGame(windowGame{view})
@@ -47,23 +48,27 @@ func Open(projectPath, exportDir, previewPath, libraryDir string) (*View, error)
 	} else if err != nil {
 		return nil, fmt.Errorf("open tile project: %w", err)
 	}
+	project.EnsureCatalog()
+	if libraryDir == "" {
+		libraryDir = assetlibrary.DefaultDir
+	}
 	defaultExport := exportDir == ""
 	if defaultExport {
 		exportDir = filepath.Dir(projectPath)
 	}
-	face, err := text.NewGoTextFaceSource(bytes.NewReader(goregular.TTF))
+	face, err := ui.DefaultFont()
 	if err != nil {
 		return nil, err
 	}
 	return &View{&editor{
 		project: project, projectPath: projectPath, exportDir: exportDir,
 		selectedColor: 1, face: face, previewLayout: layout, showRoom: layout != nil,
-		library: assetlibrary.Library{Dir: libraryDir}, defaultExport: defaultExport, terrainDir: filepath.Join(filepath.Dir(projectPath), "terrain"),
+		tileSets: assetlibrary.Library{Dir: libraryDir}, defaultExport: defaultExport, terrainDir: filepath.Join(filepath.Dir(projectPath), "terrain"),
 	}}, nil
 }
 
 // NewEmbedded opens editable workspace tiles without a separate project file.
-func NewEmbedded(project tile.Project, layout [][]int, libraryDir string, report func(string, bool)) (*View, error) {
+func NewEmbedded(project tile.Project, layout [][]int, sharedDir string, report func(string, bool)) (*View, error) {
 	if _, _, err := project.Encode(); err != nil {
 		return nil, err
 	}
@@ -72,28 +77,32 @@ func NewEmbedded(project tile.Project, layout [][]int, libraryDir string, report
 			return nil, err
 		}
 	}
-	face, err := text.NewGoTextFaceSource(bytes.NewReader(goregular.TTF))
+	face, err := ui.DefaultFont()
 	if err != nil {
 		return nil, err
 	}
-	return &View{&editor{project: project, selectedColor: 1, face: face, library: assetlibrary.Library{Dir: libraryDir}, embedded: true, notify: report, previewLayout: layout, showRoom: len(layout) > 0}}, nil
+	project.EnsureCatalog()
+	return &View{&editor{project: project, selectedColor: 1, face: face, tileSets: assetlibrary.Library{Dir: sharedDir}, embedded: true, notify: report, previewLayout: layout, showRoom: len(layout) > 0}}, nil
 }
 
 // Snapshot returns the current editable data for workspace Save.
 func (view *View) Snapshot() (tile.Project, [][]int) { return view.project, view.previewLayout }
 
 // SetTileChangeHandlers coordinates edits with an embedded workspace.
-func (view *View) SetTileChangeHandlers(swap func(int, int) bool, limit func() int) {
+func (view *View) SetTileChangeHandlers(swap func(int, int) bool, limit func() int, remap func(tile.SlotRemap, int) error) {
 	view.allowTileSwap = swap
 	view.tileLimit = limit
+	view.remapTiles = remap
 }
 
 // SelectedTile returns the tile selected in the editor.
 func (view *View) SelectedTile() int { return view.selectedTile }
 
 // MarkSaved clears pending edits after the workspace has saved.
+func (view *View) HasUnsavedChanges() bool { return view.dirty || view.setName != nil }
+
 func (view *View) MarkSaved() {
-	view.dirty, view.confirmReopen, view.confirmClose = false, false, false
+	view.dirty, view.confirmClose = false, false
 }
 
 type windowGame struct{ *View }
@@ -103,7 +112,17 @@ func (game windowGame) Update() error {
 		if game.RequestClose() {
 			return ebiten.Termination
 		}
-		return nil
 	}
 	return game.View.Update()
+}
+
+// HistoryButton returns a workspace-local Undo or Redo button bound.
+func (view *View) HistoryButton(index int) image.Rectangle {
+	toolbar := view.layout().toolbar
+	switch {
+	case view.generation.open, view.setLibrary.open && len(view.setLibrary.preview.Tiles) == 0:
+		return toolbar.CenteredButton(index, 2)
+	default:
+		return toolbar.HistoryZoomControl(index)
+	}
 }

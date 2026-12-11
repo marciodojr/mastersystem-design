@@ -235,9 +235,9 @@ func (w *workspace) drawSelectionContext(screen *ebiten.Image, layout mapLayout)
 	w.drawPriorityButton(screen, layout.selectionAttribute(1), priority)
 	y := layout.selectionControl(5).Max.Y + 16
 	x := layout.context.X
-	w.label(screen, fmt.Sprintf("%d selected", w.room.selectionCount()), x, y, ink)
-	w.label(screen, "Drag selected tiles to move them", x, y+24, muted)
-	w.label(screen, "Shift + click or drag to add", x, y+46, muted)
+	w.label(screen, fmt.Sprintf("%d selected", w.room.selectionCount()), x, y, theme.Text)
+	w.label(screen, "Drag selected tiles to move them", x, y+24, theme.SecondaryText)
+	w.label(screen, "Shift + click or drag to add", x, y+46, theme.SecondaryText)
 }
 
 func (room *roomEditor) drawSelection(screen *ebiten.Image, origin image.Point) {

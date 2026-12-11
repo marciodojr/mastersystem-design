@@ -9,17 +9,16 @@ import (
 	"strings"
 	"time"
 	"unicode"
+
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 )
 
-const (
-	logTrace   = slog.LevelDebug - 4
-	logColumns = 84
-)
+const logTrace = slog.LevelDebug - 4
 
 type logLine struct {
-	text         string
-	level        slog.Level
-	continuation bool
+	text  string
+	level slog.Level
+	kind  ui.StatusKind
 }
 
 func workspaceLevelName(level slog.Level) string {
@@ -32,13 +31,13 @@ func workspaceLevelName(level slog.Level) string {
 func workspaceLevelColor(level slog.Level) color.Color {
 	switch {
 	case level >= slog.LevelError:
-		return warning
+		return theme.Warning
 	case level >= slog.LevelWarn:
-		return color.RGBA{245, 201, 93, 255}
+		return theme.Caution
 	case level >= slog.LevelInfo:
-		return color.RGBA{113, 189, 249, 255}
+		return theme.Focus
 	default:
-		return muted
+		return theme.SecondaryText
 	}
 }
 
@@ -73,6 +72,21 @@ func formatWorkspaceEvent(record slog.Record, component string, timestamp bool) 
 }
 
 func (w *workspace) event(level slog.Level, component, message string, attrs ...slog.Attr) {
+	kind := ui.StatusInfo
+	switch {
+	case level >= slog.LevelError:
+		kind = ui.StatusError
+	case level >= slog.LevelWarn:
+		kind = ui.StatusWarning
+	}
+	w.recordEvent(level, kind, component, message, attrs...)
+}
+
+func (w *workspace) success(component, message string, attrs ...slog.Attr) {
+	w.recordEvent(slog.LevelInfo, ui.StatusSuccess, component, message, attrs...)
+}
+
+func (w *workspace) recordEvent(level slog.Level, kind ui.StatusKind, component, message string, attrs ...slog.Attr) {
 	if message == "" {
 		return
 	}
@@ -80,23 +94,25 @@ func (w *workspace) event(level slog.Level, component, message string, attrs ...
 	record.AddAttrs(attrs...)
 	entry := formatWorkspaceEvent(record, component, true)
 	if level >= slog.LevelInfo {
-		w.latest = logLine{text: formatWorkspaceEvent(record, component, false), level: level}
+		w.latest = logLine{text: formatWorkspaceEvent(record, component, false), level: level, kind: kind}
 	}
 	if level >= slog.LevelError {
 		fmt.Fprintln(os.Stderr, entry)
 	}
-	before := len(w.log)
-	runes := []rune(entry)
-	for continuation := false; len(runes) > 0; continuation = true {
-		count := min(logColumns, len(runes))
-		w.log = append(w.log, logLine{text: string(runes[:count]), level: level, continuation: continuation})
-		runes = runes[count:]
+	w.log = append(w.log, logLine{text: entry, level: level})
+	w.logRevision++
+	if w.logOffset > 0 && w.logRowWidth > 0 && w.includeLog(level) {
+		w.logOffset += max(1, (len([]rune(entry))+w.logRowWidth-1)/w.logRowWidth)
 	}
-	if w.logOffset > 0 {
-		w.logOffset += len(w.log) - before
-	}
-	if len(w.log) > logLimit {
-		w.log = append([]logLine(nil), w.log[len(w.log)-logLimit:]...)
+	if removed := len(w.log) - logLimit; removed > 0 {
+		w.log = append([]logLine(nil), w.log[removed:]...)
+		for _, point := range []*logPosition{&w.logAnchor, &w.logCaret} {
+			if point.line < removed {
+				*point = logPosition{}
+			} else {
+				point.line -= removed
+			}
+		}
 	}
 }
 

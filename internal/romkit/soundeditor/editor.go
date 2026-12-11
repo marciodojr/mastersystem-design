@@ -1,7 +1,6 @@
 package soundeditor
 
 import (
-	"bytes"
 	"errors"
 	"fmt"
 	"image"
@@ -13,9 +12,9 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/audio"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/assetlibrary"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/sound"
-	"golang.org/x/image/font/gofont/goregular"
 )
 
 const (
@@ -27,19 +26,19 @@ const (
 
 var (
 	loopButton     = image.Rect(474, 106+bodyOffset, 592, 133+bodyOffset)
-	playButton     = image.Rect(508, 28, 610, 66)
-	saveButton     = image.Rect(620, 28, 728, 66)
-	reopenButton   = image.Rect(738, 28, 846, 66)
-	exportButton   = image.Rect(856, 28, 976, 66)
-	addButton      = image.Rect(42, 551+bodyOffset, 134, 580+bodyOffset)
-	removeButton   = image.Rect(142, 551+bodyOffset, 239, 580+bodyOffset)
-	moveUpButton   = image.Rect(42, 585+bodyOffset, 134, 614+bodyOffset)
-	moveDownButton = image.Rect(142, 585+bodyOffset, 239, 614+bodyOffset)
-	prevButton     = image.Rect(42, 171+bodyOffset, 85, 202+bodyOffset)
-	nextButton     = image.Rect(196, 171+bodyOffset, 239, 202+bodyOffset)
+	stepsPanel     = image.Rect(ui.WorkspaceMargin, 98+bodyOffset, ui.WorkspaceMargin+ui.AssetListWidth, 621+bodyOffset)
+	addButton      = ui.PanelButtonBounds(stepsPanel, stepsPanel.Dy()-ui.PanelPadding-2*ui.PanelButtonHeight-ui.PanelButtonGap, 0, 2, ui.PanelButtonHeight)
+	removeButton   = ui.PanelButtonBounds(stepsPanel, stepsPanel.Dy()-ui.PanelPadding-2*ui.PanelButtonHeight-ui.PanelButtonGap, 1, 2, ui.PanelButtonHeight)
+	moveUpButton   = ui.PanelButtonBounds(stepsPanel, stepsPanel.Dy()-ui.PanelPadding-ui.PanelButtonHeight, 0, 2, ui.PanelButtonHeight)
+	moveDownButton = ui.PanelButtonBounds(stepsPanel, stepsPanel.Dy()-ui.PanelPadding-ui.PanelButtonHeight, 1, 2, ui.PanelButtonHeight)
+	prevButton     = ui.PanelButtonBounds(stepsPanel, 73, 0, 5, ui.PanelButtonHeight)
+	nextButton     = ui.PanelButtonBounds(stepsPanel, 73, 4, 5, ui.PanelButtonHeight)
 )
 
 type editor struct {
+	editRevision    uint64
+	drawScale       float64
+	cursor          image.Point
 	embedded        bool
 	notify          func(string, bool)
 	renameEffect    func(string, string)
@@ -59,8 +58,9 @@ type editor struct {
 	replaceName    bool
 	confirmRemove  bool
 	dirty          bool
-	confirmReopen  bool
 	confirmClose   bool
+	confirmDialog  ui.ConfirmDialog
+	closeDialog    bool
 	status         string
 	failed         bool
 	numberEdit     *numberEdit
@@ -84,6 +84,11 @@ func Run(projectPath, exportDir, batchDir, libraryDir string) error {
 // View is a sound editor that can use a host application's Ebitengine loop.
 type View struct{ *editor }
 
+// HasTextFocus reports whether the view is editing a name or numeric value.
+func (v *View) HasTextFocus() bool {
+	return v.nameEdit != nil || v.numberEdit != nil
+}
+
 // Open loads a sound editor view without opening a window or audio device.
 func Open(projectPath, exportDir, batchDir, libraryDir string) (*View, error) {
 	project, err := sound.LoadLibrary(projectPath)
@@ -95,7 +100,7 @@ func Open(projectPath, exportDir, batchDir, libraryDir string) (*View, error) {
 	if exportDir == "" {
 		exportDir = filepath.Dir(projectPath)
 	}
-	face, err := text.NewGoTextFaceSource(bytes.NewReader(goregular.TTF))
+	face, err := ui.DefaultFont()
 	if err != nil {
 		return nil, err
 	}
@@ -107,7 +112,7 @@ func NewEmbedded(project sound.Library, batchDir, libraryDir string, report func
 	if err := project.Validate(); err != nil {
 		return nil, err
 	}
-	face, err := text.NewGoTextFaceSource(bytes.NewReader(goregular.TTF))
+	face, err := ui.DefaultFont()
 	if err != nil {
 		return nil, err
 	}
@@ -124,7 +129,7 @@ func (view *View) Snapshot() (sound.Library, error) {
 
 // MarkSaved clears pending edits after the workspace has saved.
 func (view *View) MarkSaved() {
-	view.dirty, view.confirmReopen, view.confirmClose = false, false, false
+	view.dirty, view.confirmClose = false, false
 }
 
 // SetEffectHandlers lets the workspace maintain references to named effects.
@@ -146,6 +151,11 @@ func (game windowGame) Update() error {
 
 func (e *editor) Layout(_, _ int) (int, int) { return width, height }
 
+// HasUnsavedChanges reports whether replacing the view could discard edits.
+func (e *editor) HasUnsavedChanges() bool {
+	return e.dirty || e.nameEdit != nil || e.numberEdit != nil
+}
+
 // RequestClose commits pending text edits and asks for confirmation if the
 // project has unsaved changes.
 func (e *editor) RequestClose() bool {
@@ -156,7 +166,8 @@ func (e *editor) RequestClose() bool {
 		return true
 	}
 	e.confirmClose = true
-	e.report("Unsaved changes. Save, or close again to discard.", false)
+	e.closeDialog = true
+	e.confirmDialog.Request("Unsaved sound changes", "Close and discard unsaved sound edits?", "Discard")
 	return false
 }
 
@@ -172,14 +183,38 @@ func (e *editor) UpdateAt(x, y int) error {
 		e.report("Preview finished", false)
 	}
 	cursor := image.Pt(x, y)
+	e.cursor = cursor
+	if e.confirmDialog.Open {
+		action := e.confirmDialog.Update(image.Pt(width, height), cursor, inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft))
+		if action == ui.DialogCancel {
+			e.confirmClose, e.closeDialog, e.confirmRemove = false, false, false
+		}
+		if action == ui.DialogConfirm {
+			if e.closeDialog {
+				e.confirmClose, e.closeDialog = true, false
+			} else if e.confirmRemove {
+				e.confirmRemove = false
+				e.confirmDialog.Open = false
+				e.deleteEffect()
+			} else {
+				e.confirmDialog.Open = false
+				e.reopen()
+			}
+		}
+		return nil
+	}
+	if !e.embedded && inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) {
+		toolbar, _ := ui.LayoutEditorToolbar(image.Pt(width, height))
+		if cursor.In(toolbar.Bounds) {
+			e.ClickToolbar(cursor, toolbar)
+			return nil
+		}
+	}
 	if e.generation.open {
 		e.updateGeneration(cursor)
 		return nil
 	}
 	if inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) {
-		if !cursor.In(removeEffectButton) {
-			e.confirmRemove = false
-		}
 		if e.commitEdits() && !e.clickNumber(cursor) {
 			e.click(cursor)
 		}
@@ -209,7 +244,7 @@ func (e *editor) UpdateAt(x, y int) error {
 	case save:
 		e.save()
 	case reopen:
-		e.reopen()
+		e.requestReopen()
 	case export:
 		e.exportAll()
 	}
@@ -217,27 +252,14 @@ func (e *editor) UpdateAt(x, y int) error {
 }
 
 func (e *editor) click(cursor image.Point) {
-	if !cursor.In(reopenButton) {
-		e.confirmReopen = false
-	}
 	if e.clickEffect(cursor) {
 		return
 	}
 	switch {
-	case cursor.In(generateButton):
-		e.openGeneration()
-	case cursor.In(playButton):
-		e.togglePreview()
 	case cursor.In(loopButton):
 		e.stop()
 		e.effect().Loop = !e.effect().Loop
 		e.changed()
-	case cursor.In(saveButton):
-		e.save()
-	case cursor.In(reopenButton):
-		e.reopen()
-	case cursor.In(exportButton):
-		e.exportAll()
 	case cursor.In(prevButton):
 		e.selected = max(0, e.selected-stepsPerPage)
 	case cursor.In(nextButton) && e.pageStart()+stepsPerPage < len(e.effect().Steps):
@@ -283,14 +305,6 @@ func (e *editor) editStep(cursor image.Point) {
 		}
 	}
 	step := &e.effect().Steps[e.selected]
-	for index, delta := range []int{-10, -1, 1, 10} {
-		if cursor.In(durationBounds(index)) {
-			control := numberControl{field: framesField}
-			low, high := control.limits()
-			e.setNumber(control, min(high, max(low, int(step.Frames)+delta)))
-			return
-		}
-	}
 	for channel := range 4 {
 		index := updateIndex(step, channel)
 		if cursor.In(toggleBounds(channel)) {
@@ -317,12 +331,6 @@ func (e *editor) editStep(cursor image.Point) {
 			continue
 		}
 		update := &step.Updates[index]
-		for index, delta := range []int{-1, 1} {
-			if channel < 3 && cursor.In(periodButton(channel, index)) {
-				e.set(&update.Value, min(1023, max(1, update.Value+delta)))
-				return
-			}
-		}
 		if channel == 3 {
 			if cursor.In(noiseWaveBounds()) {
 				e.set(&update.Value, update.Value^4)
@@ -350,10 +358,13 @@ func updateIndex(step *sound.Step, channel int) int {
 func (e *editor) pageStart() int { return e.selected / stepsPerPage * stepsPerPage }
 
 func (e *editor) changed() {
+	e.editRevision++
 	e.dirty = true
-	e.confirmReopen = false
 	e.confirmClose = false
 	e.confirmRemove = false
+	if !e.closeDialog {
+		e.confirmDialog.Open = false
+	}
 }
 
 func (e *editor) report(message string, failed bool) {
@@ -371,19 +382,24 @@ func (e *editor) save() {
 		e.report("Save failed: "+err.Error(), true)
 		return
 	}
-	e.dirty, e.confirmReopen, e.confirmClose = false, false, false
+	e.dirty, e.confirmClose = false, false
 	e.report("Saved "+filepath.Base(e.projectPath), false)
+}
+
+func (e *editor) requestReopen() {
+	if e.dirty {
+		e.closeDialog = false
+		e.confirmDialog.Request("Unsaved sound changes", "Reopen and discard unsaved sound edits?", "Discard")
+		return
+	}
+	e.reopen()
 }
 
 func (e *editor) reopen() {
 	if e.embedded {
 		return
 	}
-	if e.dirty && !e.confirmReopen {
-		e.confirmReopen = true
-		e.report("Unsaved changes. Reopen again to discard.", false)
-		return
-	}
+
 	project, err := sound.LoadLibrary(e.projectPath)
 	if err != nil {
 		e.report("Reopen failed: "+err.Error(), true)
@@ -391,7 +407,7 @@ func (e *editor) reopen() {
 	}
 	e.project = project
 	e.selectEffect(min(e.selectedEffect, len(project.Effects)-1))
-	e.dirty, e.confirmReopen, e.confirmClose = false, false, false
+	e.dirty, e.confirmClose = false, false
 	e.report("Reopened "+filepath.Base(e.projectPath), false)
 }
 

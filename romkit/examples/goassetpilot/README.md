@@ -10,10 +10,10 @@ From the repository root, copy the example to a writable workspace.
 mkdir -p romkit/build
 example=$(mktemp -d romkit/build/goassetpilot.XXXXXX)
 cp -R romkit/examples/goassetpilot/. "$example/"
-./scripts/go-desktop run ./cmd/smsengine workspace "$example"
+go run ./cmd/smsengine workspace "$example"
 ```
 
-Choose **Build & Play** in the workspace.
+Open **Emulator** in the workspace and choose **Build & Play**.
 
 Press **Up** for Pickup, **Right** for Confirm, **Down** for Error, or **Left** for Damage. Release a direction before pressing it again to replay its cue. Edit the patterns in **Tiles** or the cues in **Sound**, then save and rebuild.
 

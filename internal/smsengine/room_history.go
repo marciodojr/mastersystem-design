@@ -10,15 +10,18 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/hajimehoshi/ebiten/v2/vector"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
 )
 
 const roomHistoryLimit = 64
 
-var (
-	roomUndoButton = image.Rect(178, 10, 251, 40)
-	roomRedoButton = image.Rect(257, 10, 330, 40)
-)
+func (room *roomEditor) historyButtons(toolbar ui.EditorToolbar) (image.Rectangle, image.Rectangle) {
+	if room.Visual == nil {
+		return toolbar.CenteredButton(0, 2), toolbar.CenteredButton(1, 2)
+	}
+	return toolbar.ArtworkControl(0), toolbar.ArtworkControl(1)
+}
 
 type roomSnapshot struct {
 	layers    tilemap.Layers
@@ -69,10 +72,13 @@ func (room *roomEditor) newRevision() {
 }
 
 func (room *roomEditor) recordStroke() {
-	if !room.history.strokeRecorded {
-		room.recordEdit()
-		room.history.strokeRecorded = true
+	if room.history.strokeRecorded {
+		// Draw may have refreshed the preview since the previous cell.
+		room.markDirty()
+		return
 	}
+	room.recordEdit()
+	room.history.strokeRecorded = true
 }
 
 func (room *roomEditor) clearHistory() {
@@ -109,7 +115,7 @@ func (room *roomEditor) restoreHistory(redo bool) {
 	room.Layers, room.selection, history.current = state.layers, state.selection, state.revision
 	room.selectedEntity, room.moveEntity, room.hasInspected = "", false, false
 	room.dirty = history.current != history.saved
-	room.redraw, room.confirmDiscard = true, false
+	room.redraw = true
 }
 
 func (room *roomEditor) updateHistoryShortcut() bool {
@@ -129,20 +135,28 @@ func (room *roomEditor) updateHistoryShortcut() bool {
 	return true
 }
 
-func (w *workspace) drawRoomHistory(screen *ebiten.Image) {
-	for i, rect := range [...]image.Rectangle{roomUndoButton, roomRedoButton} {
+func (w *workspace) drawRoomHistory(screen *ebiten.Image, toolbar ui.EditorToolbar) {
+	undo, redo := w.room.historyButtons(toolbar)
+	for i, rect := range [...]image.Rectangle{undo, redo} {
 		canEdit := len(w.room.history.undo) > 0
 		if i == 1 {
 			canEdit = len(w.room.history.redo) > 0
 		}
-		fill, labelColor := panel, muted
-		if canEdit {
-			fill, labelColor = background, ink
-		}
-		fillRoomRect(screen, rect, fill)
-		drawHistoryArrow(screen, float32(rect.Min.X+14), float32(rect.Min.Y+15), i == 1, labelColor)
-		w.label(screen, [...]string{"Undo", "Redo"}[i], rect.Min.X+28, rect.Min.Y+4, labelColor)
+		w.drawHistoryButton(screen, rect, i == 1, canEdit)
 	}
+}
+
+func (w *workspace) drawHistoryButton(screen *ebiten.Image, rect image.Rectangle, redo, enabled bool) {
+	state := ui.ButtonDisabled
+	if enabled {
+		state = ui.ButtonDefault
+	}
+	label := "Undo"
+	if redo {
+		label = "Redo"
+	}
+	theme.DrawIconButton(screen, w.face.Source, rect, label, state,
+		func(x, y float32, tint color.Color) { drawHistoryArrow(screen, x, y, redo, tint) })
 }
 
 func drawHistoryArrow(screen *ebiten.Image, x, y float32, redo bool, tint color.Color) {
@@ -151,7 +165,8 @@ func drawHistoryArrow(screen *ebiten.Image, x, y float32, redo bool, tint color.
 		direction = -1
 	}
 	line := func(x1, y1, x2, y2 float32) {
-		vector.StrokeLine(screen, x+x1*direction, y+y1, x+x2*direction, y+y2, 1.6, tint, true)
+		const scale = ui.ButtonIconSize / 14.0
+		vector.StrokeLine(screen, x+x1*direction*scale, y+y1*scale, x+x2*direction*scale, y+y2*scale, ui.ButtonIconStroke, tint, true)
 	}
 	startX, startY := float32(-6), float32(-2)
 	line(startX, startY, -2, -6)

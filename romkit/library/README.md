@@ -1,20 +1,27 @@
-# Curated SMS asset library
+# Bundled SMS asset library
 
-The tile and sound editors open this library by default when launched from the repository root. It contains editable projects for reuse in new games. The neighboring [examples](../examples) directory holds complete ROM projects that demonstrate the kit.
+The library contains editable Tile Sets, sound effects, and music for reuse in ROM projects. Each entry contains `project.json` and its `entry.json` metadata. The bundled assets are covered by the repository’s [MIT license](../../LICENSE).
 
-The [tiles](tiles) directory contains visual projects. The [sound](sound) directory contains effects and music. Each entry directory contains the editable `project.json` and its `entry.json` metadata. [Library entries, stable IDs, and other terms](../../docs/concepts/19-the-asset-library.md) The assets are original generated material under the repository's [MIT license](../../LICENSE).
+Open **Tiles → Library** to browse, import, or publish a Tile Set. Open **Sound → Generate → Library** to browse and audition sound. Use `-library-dir` to select a different catalog. [Library guide](../../docs/guides/use-asset-library.md)
 
-Use **Generate → Library** in either editor to browse the catalog. **Approve** adds the selected candidate to the tracked library. Review additions as source changes. Use `-library-dir` for a separate scratch catalog. [Curation guide](../../docs/guides/use-asset-library.md)
+## Go example Tile Sets
 
-## Catalog coverage
+| Example | Published Tile Set | Patterns |
+|---|---|---:|
+| [Asset pilot room](../examples/goassetpilot/README.md) | [Asset pilot room](tile-sets/8fd14581325e0ee288c9f7907ba85a12a74e2f429b74477924c6d8b43960b566/project.json) | 5 |
+| [Go Pickup Room Tile Set](../examples/gopickuproom/README.md) | [Go Pickup Room Tile Set](tile-sets/2b6b06e65dd817e96f5e19457bcd357146d286be26caf64ecc8e6faf2564ca7c/project.json) | 198 |
+| [Green screen](../examples/gofill/README.md) | [Green screen](tile-sets/0fd9c9cb96330ace838c88b634088b68c640ca8b67887d26fda7393eb23dd58d/project.json) | 1 |
+| [Interactive pickup](../examples/gopickup/README.md) | [Interactive pickup](tile-sets/b153181ec3a58ac0b95f5eaba67d6754fe9348c5d845b68194e4ce3af1da693b/project.json) | 1 |
+| [Library room](../examples/golibraryroom/README.md) | [Library room](tile-sets/218ba39ce97a4484042ad927d1d617587455dd83e6b6c8843d31b5f2f5e393d7/project.json) | 11 |
+| [Mode 4 starter](../examples/mode4/README.md) | [Mode 4 starter](tile-sets/9eb447221aba5df419aa3c3c29b040d30eafb62552314457d0f4c18f8168e2d7/project.json) | 1 |
+| [Pickup chime](../examples/psg/README.md) | [Pickup chime](tile-sets/d442d3ebaafaede890e79c6d61acb87aa5474f8cbf17c058df623fbdd4f021f7/project.json) | 1 |
+| [Pickup gem tiles](../examples/gotiles/README.md) | [Pickup gem tiles](tile-sets/8295299518cb755425550dc283179c72162c210ebbd8d2f4bc2c3c996d131a9a/project.json) | 1 |
+| [Tile and sound](../examples/goassets/README.md) | [Tile and sound](tile-sets/ffc63368cf16573cde32574add0ac7fbade43c59678df71ed2e5b528772e2c8e/project.json) | 1 |
 
-| Visual role | Entries | Coverage |
-|---|---:|---|
-| Terrain | 90 | 18 families each for Grass, Soil, Concrete, Brick, and Stone |
-| Prop | 54 | 18 each for Crate, Boulder, and Column |
-| Pickup | 48 | 16 each for Gem, Heart, and Coin |
-| Hazard | 48 | 12 each for Spikes, Lava, Deep Water, and Quicksand |
-| **Total** | **240** | A connected terrain family counts as one entry |
+
+The Green screen set contains a solid green tile matching the demo backdrop. Pickup chime includes a blank tile for reuse. Those examples do not use a tile asset in their ROMs.
+
+## Sound catalog
 
 | Core audio role | One-shot effects |
 |---|---:|
@@ -27,7 +34,7 @@ Use **Generate → Library** in either editor to browse the catalog. **Approve**
 | Landing | 21 |
 | **Total** | **160** |
 
-The library preserves the desktop approvals from the pilot. Additional entries were selected from seeded batches by comparing tile colors and patterns, or PSG pitch, duration, and attenuation. All visual entries were rendered in their saved room layouts. The bundled-library test also compares the palette colors across adjacent tile edges in each preview. Sound checks cover the encoded cues and terminal mute.
+The sound catalog preserves the pilot approvals. Sound checks cover the encoded cues and terminal mute.
 
 ## Starter music and event picks
 

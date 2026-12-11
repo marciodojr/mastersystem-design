@@ -253,24 +253,9 @@ func checkLibraryRoom(t *testing.T, image []byte, graphics tile.Project, library
 	probe.tile(t, graphics, 11, 24, 10)
 }
 
-func TestLibraryRoomSourcesMatchCatalog(t *testing.T) {
+func TestLibraryRoomSoundSourcesMatchCatalog(t *testing.T) {
 	example := filepath.Join(mode4Example, "..", "golibraryroom")
 	workspace := readExampleWorkspace(t, example)
-	graphics := workspace.Tiles
-	source, err := tile.Load(filepath.Join(example, "..", "..", "library", "tiles", "f18c4141dfb68c571e5fb6f4ed84cc6fa5e13fb51ddeebd7ea610883062040fa", "project.json"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	for index, pattern := range source.Tiles {
-		if graphics.Tiles[index] != pattern {
-			t.Fatalf("room changed the approved source tile %d", index)
-		}
-		for _, color := range pattern {
-			if graphics.Palette[color] != source.Palette[color] {
-				t.Fatalf("room changed the approved color at palette slot %d", color)
-			}
-		}
-	}
 	audio := workspace.Sound
 	ids := []string{
 		"09cca61ae1425cf59b9a99911bd39ea87ab10f76006513a56acec416b7467be0",

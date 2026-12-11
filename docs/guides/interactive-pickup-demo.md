@@ -3,7 +3,7 @@
 The [Go pickup workspace](../../romkit/examples/gopickup/) contains the editable gem, palette, and both chimes.
 
 1. Copy the workspace to a writable directory and open it with `smsengine workspace <folder>`. [Copy and open an example](smsengine-workspace.md#open-a-working-copy-of-an-example)
-2. Choose **Build & Play**.
+2. Open **Emulator** and choose **Build & Play**.
 3. Move the cyan gem with the **arrow keys** or the D-pad. Hold a direction to continue moving.
 4. Press **Z / Button 1** to turn the gem green and play the rising chime. Press **X / Button 2** to restore cyan and play the descending chime.
 
@@ -19,7 +19,7 @@ The gem after moving right and pressing Button 1, captured at the emulator’s n
 
 ## Build with your own edits
 
-Edit the gem in **Tiles** or choose **Pickup** or **Restore** in **Sound**. Choose **Save**, then **Build & Play**. Changes to palette indices or sound steps take effect in the new ROM.
+Edit the gem in **Tiles** or choose **Pickup** or **Restore** in **Sound**. Choose **Save**, then open **Emulator** and choose **Build & Play**. Changes to palette indices or sound steps take effect in the new ROM.
 
 **Why does the editor show only the cyan gem?** The project stores one tile and its starting palette. Each pixel stores a palette index, so changing the color at an index recolors every pixel that uses it. In the demo, Button 1 changes palette entries **4** and **7** to dark and bright green. The black background and white highlight keep their colors. Button 2 reloads the exported palette, returning the same tile to blue and cyan. [Go pickup demo source](../../romkit/examples/gopickup/cmd/main.go)
 

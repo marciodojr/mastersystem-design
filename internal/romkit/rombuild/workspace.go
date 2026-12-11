@@ -38,6 +38,25 @@ func (m Manifest) ValidateWorkspace() error {
 	return err
 }
 
+// RoomLayers loads workspace artwork for both the editor and ROM builds.
+func (m Manifest) RoomLayers() (tilemap.Layers, error) {
+	if m.Tilemap == nil {
+		return tilemap.Layers{}, nil
+	}
+	layers, err := tilemap.LoadLayers(*m.Tilemap, m.Scenery, m.Environment, m.Entities, m.Placements)
+	if err != nil {
+		return tilemap.Layers{}, err
+	}
+	var graphics tile.Project
+	if m.Tiles != nil {
+		graphics = *m.Tiles
+	}
+	if err := layers.ResolveTileIDs(graphics); err != nil {
+		return tilemap.Layers{}, err
+	}
+	return layers, nil
+}
+
 func (m Manifest) buildAssets(root string) ([]gocompile.Asset, error) {
 	if m.Name == "" {
 		return loadAssets(root, m.Assets)
@@ -77,7 +96,7 @@ func (m Manifest) buildAssets(root string) ([]gocompile.Asset, error) {
 		}
 	}
 	if m.Tilemap != nil {
-		layers, err = tilemap.LoadLayers(*m.Tilemap, m.Scenery, m.Environment, m.Entities, m.Placements)
+		layers, err = m.RoomLayers()
 		if err != nil {
 			return nil, err
 		}

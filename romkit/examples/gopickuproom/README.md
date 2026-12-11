@@ -10,10 +10,10 @@ From the repository root, copy the example to a writable workspace.
 mkdir -p romkit/build
 example=$(mktemp -d romkit/build/gopickuproom.XXXXXX)
 cp -R romkit/examples/gopickuproom/. "$example/"
-./scripts/go-desktop run ./cmd/smsengine workspace "$example"
+go run ./cmd/smsengine workspace "$example"
 ```
 
-Choose **Build & Play** in the workspace.
+Open **Emulator** in the workspace and choose **Build & Play**.
 
 Move with the **arrow keys** or D-pad. Blue gems increase the score and coins increase the coin counter. **ROOM CLEAR** appears after the last pickup. Choose **Restart** to play again. To try a gameplay edit, use **Map → Entities** to move the spinning coin at row 10, column 13, then save and rebuild.
 

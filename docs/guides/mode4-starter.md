@@ -1,7 +1,7 @@
 # Build the Mode 4 starter ROM
 
 1. Copy the [Mode 4 starter workspace](../../romkit/examples/mode4/) to a writable directory and open it with `smsengine workspace <folder>`. Its red and green tile and palette load in the editor. [Copy and open an example](smsengine-workspace.md#open-a-working-copy-of-an-example)
-2. Choose **Build & Play**.
+2. Open **Emulator** and choose **Build & Play**.
 3. Look for the repeating red and green pattern. Mode 4 repeats the same tile across the name table. [Master System video modes](../concepts/18-master-system-video-modes.md)
 
    ![Repeating red and green tile pattern in the starter ROM](../images/mode4-starter.png)

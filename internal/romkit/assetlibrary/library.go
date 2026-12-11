@@ -13,65 +13,27 @@ import (
 	"slices"
 
 	"github.com/marciodojr/mastersystem-design/internal/romkit/sound"
-	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 )
 
 const DefaultDir = "romkit/library"
 
 type Entry struct {
-	ID            string  `json:"id"`
-	Name          string  `json:"name"`
-	Kind          string  `json:"kind"`
-	Role          string  `json:"role"`
-	AssetType     string  `json:"assetType,omitempty"`
-	RoomMaterial  string  `json:"roomMaterial,omitempty"`
-	RoomSeed      *uint64 `json:"roomSeed,omitempty"`
-	RecipeVersion int     `json:"recipeVersion"`
-	Seed          uint64  `json:"seed"`
-	Candidate     int     `json:"candidate"`
-	Layout        [][]int `json:"layout,omitempty"`
-	License       string  `json:"license"`
-	Loop          bool    `json:"loop,omitempty"`
+	ID            string `json:"id"`
+	Name          string `json:"name"`
+	Kind          string `json:"kind"`
+	Role          string `json:"role"`
+	AssetType     string `json:"assetType,omitempty"`
+	RecipeVersion int    `json:"recipeVersion"`
+	Seed          uint64 `json:"seed"`
+	Candidate     int    `json:"candidate"`
+	License       string `json:"license,omitempty"`
+	Loop          bool   `json:"loop,omitempty"`
 }
 
 type Library struct{ Dir string }
 
-func (library Library) ApproveTile(entry Entry, project tile.Project) (bool, error) {
-	entry.Kind = "tiles"
-	if len(project.Tiles) == 0 {
-		return false, fmt.Errorf("visual entry has no tiles")
-	}
-	for _, pattern := range project.Tiles {
-		for _, color := range pattern {
-			if color >= tile.Colors {
-				return false, fmt.Errorf("visual entry contains invalid palette index %d", color)
-			}
-		}
-	}
-	// Normalize object art to rendered colors, ignoring the floor and the
-	// other room tiles. An object should count once across preview materials.
-	var content []byte
-	if entry.Role == "Terrain" {
-		for _, pattern := range project.Tiles {
-			for _, color := range pattern {
-				content = append(content, project.Palette[color])
-			}
-		}
-	} else {
-		pattern := project.Tiles[len(project.Tiles)-1]
-		for _, color := range pattern {
-			if color == 2 {
-				content = append(content, 0xff)
-			} else {
-				content = append(content, project.Palette[color])
-			}
-		}
-	}
-	return library.approve(entry, content, project.Save)
-}
-
 func (library Library) ApproveSound(entry Entry, effect sound.Effect) (bool, error) {
-	entry.Kind = "sound"
+	entry.Kind, entry.License = "sound", "MIT"
 	bytes, err := effect.Project().Encode()
 	if err != nil {
 		return false, err
@@ -96,7 +58,6 @@ func (library Library) approve(entry Entry, content []byte, save func(string) er
 	key := append([]byte(entry.Kind+"\x00"+entry.Role+"\x00"+assetType+"\x00"), content...)
 	digest := sha256.Sum256(key)
 	entry.ID = hex.EncodeToString(digest[:])
-	entry.License = "MIT"
 	parent := filepath.Join(library.Dir, entry.Kind)
 	if err := os.MkdirAll(parent, 0o755); err != nil {
 		return false, err
@@ -169,10 +130,6 @@ func (library Library) Entries(kind string) ([]Entry, error) {
 		return cmp.Compare(a.ID, b.ID)
 	})
 	return entries, nil
-}
-
-func (library Library) LoadTile(entry Entry) (tile.Project, error) {
-	return tile.Load(library.projectPath("tiles", entry.ID))
 }
 
 func (library Library) LoadSound(entry Entry) (sound.Effect, error) {

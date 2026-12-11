@@ -8,6 +8,7 @@ import (
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 )
 
 type numberField uint8
@@ -30,16 +31,20 @@ type numberEdit struct {
 	invalid bool
 }
 
-func (control numberControl) bounds() (field, slider image.Rectangle) {
+func (control numberControl) bounds() (label image.Point, field, slider image.Rectangle) {
+	const labelWidth, valueWidth, height = 96, 60, 27
+	left, right := 610, width-ui.WorkspaceMargin-ui.PanelPadding
 	y := 244 + bodyOffset + control.channel*99
 	switch control.field {
 	case framesField:
-		return image.Rect(874, 105+bodyOffset, 946, 132+bodyOffset), image.Rect(668, 139+bodyOffset, 946, 157+bodyOffset)
+		y = 111 + bodyOffset
 	case periodField:
-		return image.Rect(300, y, 342, y+27), image.Rect(348, y, 493, y+27)
-	default:
-		return image.Rect(811, y-37, 850, y-8), image.Rect(611, y, 947, y+27)
+		left, right = 300, 586
 	}
+	label = image.Pt(left, y+4)
+	field = image.Rect(right-valueWidth, y, right, y+height)
+	slider = image.Rect(left+labelWidth, y, field.Min.X-ui.PanelPadding, y+height)
+	return label, field, slider
 }
 
 func (control numberControl) limits() (minimum, maximum int) {
@@ -73,7 +78,7 @@ func (e *editor) clickNumber(cursor image.Point) bool {
 }
 
 func (e *editor) beginNumberControl(control numberControl, cursor image.Point) bool {
-	field, slider := control.bounds()
+	_, field, slider := control.bounds()
 	switch {
 	case cursor.In(field):
 		e.numberEdit = &numberEdit{control: control, text: strconv.Itoa(e.number(control)), replace: true}
@@ -114,7 +119,7 @@ func (e *editor) setNumber(control numberControl, value int) {
 
 func (e *editor) dragNumber(x int) {
 	control := *e.sliderDrag
-	_, slider := control.bounds()
+	_, _, slider := control.bounds()
 	offset := min(slider.Dx()-1, max(0, x-slider.Min.X))
 	low, high := control.limits()
 	position := float64(offset) / float64(slider.Dx()-1)
@@ -123,10 +128,8 @@ func (e *editor) dragNumber(x int) {
 	case framesField:
 		// Give short effects more space on the slider while preserving the full range.
 		value = int(math.Round(math.Pow(float64(high), position)))
-	case attenuationField:
-		value = offset * (high + 1) / slider.Dx()
 	default:
-		value = low + int(math.Round(float64(high-low)*position))
+		value = low + (ui.StepSlider{Bounds: slider, Steps: high - low + 1}).StepAt(x)
 	}
 	e.setNumber(control, value)
 }

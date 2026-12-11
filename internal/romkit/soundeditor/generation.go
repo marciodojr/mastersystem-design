@@ -8,6 +8,7 @@ import (
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/assetgen"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/sound"
 )
@@ -25,8 +26,6 @@ var (
 		{"Music & Events", []string{"Ambience", "Boss Battle", "Boss Victory", "Player Death", "Map Complete", "Power-up"}, false},
 	}
 	cueRoles         = slices.Concat(cueGroups[0].roles, cueGroups[1].roles, cueGroups[2].roles)
-	generateButton   = image.Rect(396, 28, 498, 66)
-	generationClose  = image.Rect(820, 29, 953, 66)
 	generationNext   = image.Rect(42, 560, 182, 597)
 	generationPlay   = image.Rect(196, 560, 336, 597)
 	generationInsert = image.Rect(350, 560, 515, 597)
@@ -121,16 +120,13 @@ func savedBatchRow(index int) image.Rectangle {
 }
 
 func (e *editor) drawGeneration(screen *ebiten.Image) {
-	e.label(screen, "Generate audio", 24, 19, 30, ink)
-	e.button(screen, generationClose, "Back to editor", false)
-	e.label(screen, "Audio role is the in-game use. Style is how it sounds.", 42, 55, 14, dim)
 	role := cueRoles[e.generation.role]
 	groupIndex := cueGroupFor(role)
-	e.label(screen, "Group", 42, 83, 15, dim)
+	e.label(screen, "Group", 42, 83, ui.CompactFontSize, buttonTheme.SecondaryText)
 	for index, group := range cueGroups {
 		e.button(screen, groupButton(index), group.name, index == groupIndex)
 	}
-	e.label(screen, "Audio role", 42, 126, 15, dim)
+	e.label(screen, "Audio role", 42, 126, ui.CompactFontSize, buttonTheme.SecondaryText)
 	for index, option := range cueGroups[groupIndex].roles {
 		label := option
 		if e.generation.curation.open {
@@ -138,11 +134,11 @@ func (e *editor) drawGeneration(screen *ebiten.Image) {
 		}
 		e.button(screen, roleButton(index), label, option == role)
 	}
-	e.label(screen, "Style", 42, 169, 15, dim)
+	e.label(screen, "Style", 42, 169, ui.CompactFontSize, buttonTheme.SecondaryText)
 	for index, style := range assetgen.CueStyles(role) {
 		e.button(screen, styleButton(index), style, style == e.generation.style)
 	}
-	e.label(screen, fmt.Sprintf("%s batch · seed %d", e.generation.style, e.generation.seed), 42, 209, 21, ink)
+	e.label(screen, fmt.Sprintf("%s batch · seed %d", e.generation.style, e.generation.seed), 42, 209, ui.HeadingFontSize, buttonTheme.Text)
 	e.drawBatchSidebar(screen)
 	for index, effect := range e.generation.candidates {
 		e.button(screen, generationRow(index), effect.Name, index == e.generation.selected && e.generation.curation.pick == nil)
@@ -160,12 +156,12 @@ func (e *editor) drawGeneration(screen *ebiten.Image) {
 	if e.generation.curation.pick == nil {
 		e.button(screen, approveCueButton, "Approve", false)
 	}
-	messageColor := dim
+	messageColor := buttonTheme.SecondaryText
 	if e.failed {
-		messageColor = errorColor
+		messageColor = buttonTheme.Warning
 	}
 	if !e.embedded {
-		e.label(screen, e.status, 42, 672, 15, messageColor)
+		e.label(screen, e.status, 42, 672, ui.CompactFontSize, messageColor)
 	}
 }
 
@@ -182,8 +178,6 @@ func (e *editor) updateGeneration(cursor image.Point) {
 		return
 	}
 	switch {
-	case cursor.In(generationClose):
-		e.closeGeneration()
 	case cursor.In(generationNext):
 		e.generateStyle(e.generation.role, e.generation.style, e.generation.seed+1)
 	case cursor.In(generationPlay):

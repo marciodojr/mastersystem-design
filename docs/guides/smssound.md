@@ -4,7 +4,7 @@ Use `smsengine sound` to edit named PSG effects and music. From the repository r
 
 ```sh
 # export EGL_PLATFORM=x11
-./scripts/go-desktop run ./cmd/smsengine sound -project romkit/build/sound-project.json
+go run ./cmd/smsengine-gui sound -project romkit/build/sound-project.json
 ```
 
 Uncomment the setting if the editor hits the documented Wayland startup crash. [Linux runtime guidance](../user-manual.md#linux-runtime-guidance)
@@ -21,17 +21,17 @@ Each **Steps** page shows eight steps. Use **Move up** and **Move down** to reor
 
 ## Edit, preview, and export
 
-1. Click a step to see its channels. Use **Add step** to duplicate the selected step and insert the copy after it. Set the duration in **Frames**. The sliders let you explore settings. Click a number and type to set it precisely. Press **Enter** or click away to apply, or press **Escape** to cancel.
+1. Click a step to see its channels. Use **Add step** to duplicate the selected step and insert the copy after it. Set the duration in **Frames**. Frames, Period, and Attenuation use the same layout. Drag the slider or click the value to its right and type a precise number. Press **Enter** or click away to apply, or press **Escape** to cancel.
 2. Switch a channel to **Update** to change its settings or to **Hold** to preserve the prior settings. For noise, choose **White** or **Periodic** and one of **16**, **32**, **64**, or **Tone 3**.
 3. Press **Space** or click **Preview** to start or stop playback. With **Loop preview** enabled, the editor repeats the piece. Click **Save** to keep the named effects and the loop setting.
-4. Click **Export all PSG** to produce an ordered snapshot with one `.psg` file per effect. Each file contains one pass of its piece. Reordering effects changes the filename prefixes, so use the names to identify the exports you want. [Generate sound candidates](generate-assets.md#generate-an-error-cue) · [Reuse a library sound](use-asset-library.md#reuse-a-sound)
+4. Click **Export** to produce an ordered snapshot with one `.psg` file per effect. Each file contains one pass of its piece. Reordering effects changes the filename prefixes, so use the names to identify the exports you want. [Generate sound candidates](generate-assets.md#generate-an-error-cue) · [Reuse a library sound](use-asset-library.md#reuse-a-sound)
 
 ## Build and preview three effects
 
 Create a named effect for each exercise with **Add effect**. Switch between them with the **Effects** arrows and press **Space** to preview the selected effect from the start. Drag the sliders to explore settings, or click a number to type the exact frame count, tone period, or attenuation. Press **Enter** to apply it or **Escape** to cancel. The frame slider gives smaller values more room, which makes short effects easier to adjust. A duplicated step starts with the previous step’s settings. Set any channel omitted from the new step to **Hold**.
 
 ```sh
-./scripts/go-desktop run ./cmd/smsengine sound -project romkit/build/sound-exercises.json
+go run ./cmd/smsengine-gui sound -project romkit/build/sound-exercises.json
 ```
 
 ### Menu confirmation

@@ -25,7 +25,7 @@
 
 ## Build a ROM from the tile
 
-4. Choose the workspace **Save** button, then **Build & Play**.
+4. Choose **Save**, then open **Emulator** and choose **Build & Play**.
 5. Check that the ROM repeats the first tile across the screen with your palette.
 
    ![Finished pickup gem repeated across the tile demo screen](../images/tile-export-rom.png)

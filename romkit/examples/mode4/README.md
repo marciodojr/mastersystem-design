@@ -10,10 +10,10 @@ From the repository root, copy the example to a writable workspace.
 mkdir -p romkit/build
 example=$(mktemp -d romkit/build/mode4.XXXXXX)
 cp -R romkit/examples/mode4/. "$example/"
-./scripts/go-desktop run ./cmd/smsengine workspace "$example"
+go run ./cmd/smsengine workspace "$example"
 ```
 
-Choose **Build & Play** in the workspace.
+Open **Emulator** in the workspace and choose **Build & Play**.
 
 The pattern appears on boot. Edit the first tile or its palette in **Tiles**, then save and rebuild to compare the result.
 
