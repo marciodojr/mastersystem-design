@@ -15,7 +15,7 @@ Milestones 38 and 39 provide authored maps and gameplay assets. M40 makes saved-
 
 ## Verification
 
-- `./scripts/go-desktop test -count=1 ./...` and `./scripts/go-desktop vet ./...` passed.
+- `go test -count=1 ./...` and `go vet ./...` passed.
 - `TestWorkspaceBuildDiagnosticsAndRecovery` used the workspace's Build & Play control and verified Log messages for tile 999 at cell (0, 2), a missing PSG effect bound to `Chime`, and an undefined `MissingRoom` reference with its source line. A generated oversized program exceeded the payload limit by 77,063 bytes. Each error preserved the on-disk cartridge and active playback instance. A repaired source produced a different ROM and new playback instance.
 - Both commands built. Two clean Pickup Room copies built through the CLI produced identical cartridges with SHA-256 `cd480268a1c752828304a697eb63a292dd04569d6f6e4db99959f7816bb92cd4`. This was the local working tree based on `cec3bd4`, including the uncommitted Pickup Room changes. The ROMs were generated outside the repository.
 - An isolated X11 run used Build & Play on a clean Pickup Room copy and opened the rendered Log with the capacity summary.

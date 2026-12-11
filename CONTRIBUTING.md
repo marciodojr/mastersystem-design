@@ -101,10 +101,10 @@ In Go, a package is a group of related source files. A function named `Test...` 
 3. Run the broader checks and inspect your changes:
 
    ```sh
-   ./scripts/go-desktop test -count=1 ./...
-   ./scripts/go-desktop vet ./...
+   go test -count=1 ./...
+   go vet ./...
    mkdir -p romkit/build/bin
-   ./scripts/go-desktop build -o romkit/build/bin/ ./cmd/mastersystem ./cmd/smsengine
+   go build -o romkit/build/bin/ ./cmd/mastersystem ./cmd/smsengine
    git status --short
    git diff
    ```
@@ -143,7 +143,7 @@ To check the combined editor-to-ROM workflow, run `go test -count=1 -v ./interna
 
 For changes to the library room, run `go test -count=1 -v ./internal/romkit/rombuild -run '^TestLibraryRoom'`. It checks catalog provenance, reproducible exports, movement, music looping, cue interruption, and completion silence. [Library Room verification](romkit/examples/golibraryroom/README.md#verify-the-saved-workspace)
 
-When changing the batch generator, run `./scripts/go-desktop test -count=1 ./cmd/smsengine ./internal/romkit/...`. The batch tests check same-seed output and editable project round trips. [Pilot batch commands](docs/guides/generate-assets.md#generate-batches-from-the-command-line)
+When changing the batch generator, run `go test -count=1 ./cmd/smsengine ./internal/romkit/...`. The batch tests check same-seed output and editable project round trips. [Pilot batch commands](docs/guides/generate-assets.md#generate-batches-from-the-command-line)
 
 When changing asset names, types, or order in a maintained Go example, regenerate its `manifest_assets.go`. The ROM kit tests check that the generated files match their manifests. [Editor setup and generation command](docs/guides/smsengine-workspace.md#resolve-manifest-assets-in-your-editor)
 
@@ -154,7 +154,7 @@ Ordinary tests and the example above do not need ROM files. Use only ROMs you ha
 Open the project-free gallery from the repository root.
 
 ```sh
-./scripts/go-desktop run ./cmd/smsengine gallery
+go run ./cmd/smsengine gallery
 ```
 
 The center **Button Catalog** shows buttons captured from the actual editor views at native size. Use **Previous** and **Next** to switch views. Scroll with the wheel or drag either scrollbar. Hold **Shift** while scrolling to pan horizontally. Click a button sample to see its name and workspace in the status bar. The right panel still demonstrates list scrolling.
@@ -192,8 +192,8 @@ From a checkout with the [desktop build prerequisites](docs/user-manual.md#prere
 
 ```sh
 mkdir -p romkit/build/bin
-./scripts/go-desktop build -o romkit/build/bin/ ./cmd/mastersystem ./cmd/smsengine
-./scripts/go-desktop test ./internal/emulator ./internal/frontend ./cmd/mastersystem ./cmd/smsengine
+go build -o romkit/build/bin/ ./cmd/mastersystem ./cmd/smsengine
+go test ./internal/emulator ./internal/frontend ./cmd/mastersystem ./cmd/smsengine
 ```
 
 The build script applies the pinned Ebitengine startup patch to a temporary dependency copy. On Linux the resulting commands defer graphics initialization until a desktop subcommand starts, so builds and asset automation work without a display. Use the checkout build for this behavior. [Startup decision](docs/frontend-decisions/31-smsengine-startup.md)

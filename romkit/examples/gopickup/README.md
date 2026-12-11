@@ -10,7 +10,7 @@ From the repository root, copy the example to a writable workspace.
 mkdir -p romkit/build
 example=$(mktemp -d romkit/build/gopickup.XXXXXX)
 cp -R romkit/examples/gopickup/. "$example/"
-./scripts/go-desktop run ./cmd/smsengine workspace "$example"
+go run ./cmd/smsengine workspace "$example"
 ```
 
 Choose **Build & Play** in the workspace.

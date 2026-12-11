@@ -196,7 +196,7 @@ The Go examples with assets include `manifest_assets.go`. It declares the names 
 For a new version 2 project, or when changing asset names, types, or order, regenerate the file beside your Go source. For example, from the repository root, run:
 
 ```sh
-./scripts/go-desktop run ./cmd/smsengine asset-declarations romkit/examples/gopickup/smsengine.json > romkit/examples/gopickup/cmd/manifest_assets.go
+go run ./cmd/smsengine asset-declarations romkit/examples/gopickup/smsengine.json > romkit/examples/gopickup/cmd/manifest_assets.go
 ```
 
 Keep the generated file out of the manifest's `sources` list. The ROM compiler already declares the asset names internally and binds them to the ROM data. The declaration command reads only the manifest, so it works before you export the assets.

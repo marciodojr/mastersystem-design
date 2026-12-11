@@ -9,7 +9,7 @@ Start with a blank standalone tile project. Run these commands from the reposito
 ```sh
 mkdir -p romkit/build
 # export EGL_PLATFORM=x11
-./scripts/go-desktop run ./cmd/smsengine tiles -project romkit/build/tile-study.json
+go run ./cmd/smsengine tiles -project romkit/build/tile-study.json
 ```
 
 ![SMS Tile Editor with the pickup gem displayed in the editing grid, single-tile preview, tiled preview, and palette](../images/pickup-smstile.png)

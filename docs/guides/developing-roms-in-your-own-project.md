@@ -105,7 +105,7 @@ Both v1.3.0 editors installed in a separate Go repository. For the v1.4.0 candid
 
 ## Migrate authoring commands
 
-Run these subcommands with the installed engine. To run them from the checkout, use `./scripts/go-desktop run ./cmd/smsengine` in place of `smsengine`.
+Run these subcommands with the installed engine. To run them from the checkout, use `go run ./cmd/smsengine` in place of `smsengine`.
 
 | Previous command | Engine command |
 |---|---|

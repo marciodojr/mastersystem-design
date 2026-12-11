@@ -10,13 +10,13 @@ Use the repository's [desktop build wrapper](../../../CONTRIBUTING.md#build-and-
 Apply the host workaround when `git config --local --get smsengine.eglX11Host` matches the current `hostname`. For any check that opens a window on that host, start with a command-scoped override:
 
 ```sh
-env EGL_PLATFORM=x11 ./scripts/go-desktop run ./cmd/smsengine workspace /path/to/project
+env EGL_PLATFORM=x11 go run ./cmd/smsengine workspace /path/to/project
 ```
 
 If window startup or rendering fails, retry the same command once with the variable unset:
 
 ```sh
-env -u EGL_PLATFORM ./scripts/go-desktop run ./cmd/smsengine workspace /path/to/project
+env -u EGL_PLATFORM go run ./cmd/smsengine workspace /path/to/project
 ```
 
 On other hosts, use the normal launch environment. Keep the override scoped to window-opening commands. Run headless checks using the usual headless setup.

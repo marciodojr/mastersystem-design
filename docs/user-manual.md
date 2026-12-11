@@ -25,10 +25,10 @@ The Linux package command above is for Debian-like systems; other distributions 
 Run these commands from the repository root:
 
 ```sh
-./scripts/go-desktop test -count=1 ./...
-./scripts/go-desktop vet ./...
+go test -count=1 ./...
+go vet ./...
 mkdir -p romkit/build/bin
-./scripts/go-desktop build -o romkit/build/bin/ ./cmd/mastersystem ./cmd/smsengine
+go build -o romkit/build/bin/ ./cmd/mastersystem ./cmd/smsengine
 ```
 
 These commands test and build the Go project. Passing them does not establish that a particular ROM works, that a desktop window opens, or that audio is audible.

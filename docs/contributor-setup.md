@@ -39,15 +39,15 @@ From that directory, run the focused example and full checks:
 
 ```sh
 go test -count=1 ./internal/cartridge -run '^TestLoadAcceptsSupportedSizesAndDoesNotRequireHeader$' -v
-./scripts/go-desktop test -count=1 ./...
-./scripts/go-desktop vet ./...
+go test -count=1 ./...
+go vet ./...
 mkdir -p romkit/build/bin
-./scripts/go-desktop build -o romkit/build/bin/ ./cmd/mastersystem ./cmd/smsengine
+go build -o romkit/build/bin/ ./cmd/mastersystem ./cmd/smsengine
 ```
 
 The focused test should print `PASS`. The build writes `mastersystem` and `smsengine` under the ignored `romkit/build/bin/` directory. The M11 verification used an explicit temporary output path instead, as recorded in the [M11 process record](process/milestones/11-ubuntu-and-windows-contributor-setup.md).
 
-If `go` or `git` is not found, check installation and `PATH` in the current terminal. If a build reports missing headers or `pkg-config` packages, check the package list above and `go env CGO_ENABLED`; changing `CGO_ENABLED` for one command can be done with `CGO_ENABLED=1 ./scripts/go-desktop test -count=1 ./...`. Package installation may require administrator approval.
+If `go` or `git` is not found, check installation and `PATH` in the current terminal. If a build reports missing headers or `pkg-config` packages, check the package list above and `go env CGO_ENABLED`; changing `CGO_ENABLED` for one command can be done with `CGO_ENABLED=1 go test -count=1 ./...`. Package installation may require administrator approval.
 
 For interactive use, Linux also needs a working desktop graphics session and configured audio output. On the inspected Ubuntu 26.04.1 hybrid Intel/NVIDIA host only, an inherited `EGL_PLATFORM=wayland` crashed during window creation; `EGL_PLATFORM=x11` was the documented workaround. Do not apply it as a universal Ubuntu setting. See the [Ubuntu platform decision](platform-decisions/ubuntu-desktop.md) and [user manual](user-manual.md#linux-runtime-guidance) for its exact scope.
 

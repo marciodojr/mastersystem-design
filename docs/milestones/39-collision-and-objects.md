@@ -13,7 +13,7 @@ Verify that a saved room starts at the authored spawn, that the player stops at 
 - `TestWorkspaceRoomPaintSaveAndBuild` moved the spawn, marked a solid cell and pickup, painted artwork over the solid cell, and saved and reopened the project. Build & Play exported the expected spawn and flags. A temporary Ebitengine probe in isolated X11 independently checked the three saved Map markers.
 - `TestPickupRoomUsesAuthoredGameplay` booted the sample and a rebuild with a relocated spawn and pickup and a new solid cell. It checked displayed positions, blocked movement, a one-shot pickup chime in emulator PCM, and restoration of the underlying flipped Palette 1 artwork after movement.
 - The recorded cartridge SHA-256 values were `b20bfa41d2187ec36fb6513afdfff44e24299185016a65beae0b56ab4172cc1f` for the sample and `ba0a8040379ee221d049877a5bf01b00a79c4a54e2a87f5ea8f13f1b4c080024` for the edited room. Both were built from the M39 working tree on revision `cec3bd4` and stayed in temporary directories.
-- `./scripts/go-desktop test -count=1 ./...`, `./scripts/go-desktop vet ./...`, and the sample's `smsrom` type check passed. Verification used emulated playback.
+- `go test -count=1 ./...`, `go vet ./...`, and the sample's `smsrom` type check passed. Verification used emulated playback.
 
 ## Three-layer follow-up
 
