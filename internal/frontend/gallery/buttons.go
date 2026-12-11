@@ -8,142 +8,139 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/smsengine"
 )
 
+const buttonCatalogTop = 334
+
+type catalogButton struct {
+	group  string
+	sample ui.ButtonSample
+	bounds image.Rectangle
+}
+
+type catalogHeading struct {
+	name     string
+	position image.Point
+}
+
 type buttonCatalog struct {
-	groups   []ui.ButtonGroup
-	index    int
-	offset   image.Point
-	dragAxis int
-	grab     int
+	groups         []ui.ButtonGroup
+	buttons        []catalogButton
+	headings       []catalogHeading
+	width          int
+	extent, offset image.Point
+	dragAxis, grab int
 }
 
-type catalogLayout struct {
-	previous, next, viewport, horizontal, vertical image.Rectangle
-}
-
-func catalogBounds(center image.Rectangle) catalogLayout {
-	nav := ui.Toolbar{Bounds: image.Rect(center.Min.X, center.Min.Y+32, center.Max.X, center.Min.Y+68)}
-	return catalogLayout{
-		previous:   nav.Button(0),
-		next:       nav.Button(center.Dx() - ui.ToolbarButtonWidth),
-		viewport:   image.Rect(center.Min.X, center.Min.Y+76, center.Max.X-12, center.Max.Y-12),
-		horizontal: image.Rect(center.Min.X, center.Max.Y-8, center.Max.X-12, center.Max.Y),
-		vertical:   image.Rect(center.Max.X-8, center.Min.Y+76, center.Max.X, center.Max.Y-12),
+func (c *buttonCatalog) reflow(width int) {
+	if c.width == width {
+		return
 	}
+	c.width = width
+	c.buttons = c.buttons[:0]
+	c.headings = c.headings[:0]
+	y := buttonCatalogTop + 36
+	c.extent.X = width
+	for _, group := range c.groups {
+		c.headings = append(c.headings, catalogHeading{group.Name, image.Pt(0, y)})
+		y += 26
+		x, height := 0, 0
+		for _, sample := range group.Samples {
+			size := sample.Bounds.Size()
+			if x > 0 && x+size.X > width {
+				y += height + ui.ButtonMargin
+				x, height = 0, 0
+			}
+			origin := image.Pt(x, y)
+			c.buttons = append(c.buttons, catalogButton{group.Name, sample, image.Rectangle{Min: origin, Max: origin.Add(size)}})
+			c.extent.X = max(c.extent.X, x+size.X)
+			x += size.X + ui.ButtonMargin
+			height = max(height, size.Y)
+		}
+		y += height + 18
+	}
+	c.extent.Y = y
 }
 
-func (catalog *buttonCatalog) current() (ui.ButtonGroup, image.Rectangle) {
-	if len(catalog.groups) == 0 {
-		return ui.ButtonGroup{}, image.Rectangle{}
-	}
-	group := catalog.groups[catalog.index]
-	var extent image.Rectangle
-	for _, sample := range group.Samples {
-		extent = extent.Union(sample.Bounds)
-	}
-	return group, extent
+func (c *buttonCatalog) clamp(viewport image.Rectangle) {
+	c.offset.X = min(max(0, c.offset.X), max(0, c.extent.X-viewport.Dx()))
+	c.offset.Y = min(max(0, c.offset.Y), max(0, c.extent.Y-viewport.Dy()))
 }
 
-func (catalog *buttonCatalog) scrollbars(l catalogLayout, extent image.Rectangle) [2]ui.Scrollbar {
+func catalogViewport(center image.Rectangle) image.Rectangle {
+	center.Max = center.Max.Sub(image.Pt(12, 12))
+	return center
+}
+
+func (c *buttonCatalog) scrollbars(center, view image.Rectangle) [2]ui.Scrollbar {
 	return [2]ui.Scrollbar{
-		ui.LayoutScrollbar(l.horizontal, false, l.viewport.Dx(), max(0, extent.Dx()-l.viewport.Dx()), catalog.offset.X),
-		ui.LayoutScrollbar(l.vertical, true, l.viewport.Dy(), max(0, extent.Dy()-l.viewport.Dy()), catalog.offset.Y),
+		ui.LayoutScrollbar(image.Rect(view.Min.X, center.Max.Y-8, view.Max.X, center.Max.Y), false, view.Dx(), max(0, c.extent.X-view.Dx()), c.offset.X),
+		ui.LayoutScrollbar(image.Rect(center.Max.X-8, view.Min.Y, center.Max.X, view.Max.Y), true, view.Dy(), max(0, c.extent.Y-view.Dy()), c.offset.Y),
 	}
-}
-
-func (catalog *buttonCatalog) clamp(l catalogLayout, extent image.Rectangle) {
-	catalog.offset.X = min(max(0, catalog.offset.X), max(0, extent.Dx()-l.viewport.Dx()))
-	catalog.offset.Y = min(max(0, catalog.offset.Y), max(0, extent.Dy()-l.viewport.Dy()))
 }
 
 func (g *gallery) updateCatalog(center image.Rectangle, clicked, pressed bool) {
-	catalog := &g.catalog
-	if len(catalog.groups) == 0 {
-		return
-	}
-	l := catalogBounds(center)
-	group, extent := catalog.current()
+	c := &g.catalog
+	view := catalogViewport(center)
+	c.reflow(view.Dx())
+	c.clamp(view)
+	bars := c.scrollbars(center, view)
 	if clicked {
-		switch {
-		case g.cursor.In(l.previous) && catalog.index > 0:
-			catalog.index--
-			catalog.offset = image.Point{}
-			return
-		case g.cursor.In(l.next) && catalog.index+1 < len(catalog.groups):
-			catalog.index++
-			catalog.offset = image.Point{}
-			return
-		case g.cursor.In(l.viewport):
-			position := g.cursor.Sub(l.viewport.Min).Add(extent.Min).Add(catalog.offset)
-			for _, sample := range group.Samples {
-				if position.In(sample.Bounds) {
-					g.status = group.Name + " · " + sample.Label
+		for i, bar := range bars {
+			if !bar.Thumb.Empty() && g.cursor.In(bar.Track) {
+				c.dragAxis, c.grab = i+1, bar.Grab(g.cursor)
+			}
+		}
+		if g.cursor.In(view) {
+			position := g.cursor.Sub(view.Min).Add(c.offset)
+			for _, button := range c.buttons {
+				if position.In(button.bounds) {
+					g.status = button.group + " · " + button.sample.Label
 					break
 				}
 			}
 		}
 	}
-	bars := catalog.scrollbars(l, extent)
-	if clicked {
-		for index, bar := range bars {
-			if !bar.Thumb.Empty() && g.cursor.In(bar.Track) {
-				catalog.dragAxis, catalog.grab = index+1, bar.Grab(g.cursor)
-			}
-		}
-	}
 	if !pressed {
-		catalog.dragAxis = 0
+		c.dragAxis = 0
 	}
-	switch catalog.dragAxis {
+	switch c.dragAxis {
 	case 1:
-		catalog.offset.X = bars[0].OffsetAt(g.cursor, catalog.grab)
+		c.offset.X = bars[0].OffsetAt(g.cursor, c.grab)
 	case 2:
-		catalog.offset.Y = bars[1].OffsetAt(g.cursor, catalog.grab)
+		c.offset.Y = bars[1].OffsetAt(g.cursor, c.grab)
 	}
-	if g.cursor.In(l.viewport) {
+	if g.cursor.In(view) {
 		x, y := ebiten.Wheel()
 		if ebiten.IsKeyPressed(ebiten.KeyShift) {
 			x, y = x+y, 0
 		}
-		catalog.offset = catalog.offset.Sub(image.Pt(int(x*32), int(y*32)))
+		c.offset = c.offset.Sub(image.Pt(int(x*32), int(y*32)))
 	}
-	catalog.clamp(l, extent)
+	c.clamp(view)
 }
 
-func (g *gallery) drawCatalog(screen *ebiten.Image, center image.Rectangle) {
-	g.label(screen, "Button Catalog", center.Min, 20)
+func (g *gallery) drawCatalog(screen *ebiten.Image, view image.Rectangle) {
+	c := &g.catalog
 	if !g.catalogLoaded {
 		g.catalogLoaded = true
 		groups, err := smsengine.ButtonCatalog()
 		if err != nil {
 			g.status = err.Error()
-			return
 		}
-		g.catalog.groups = groups
+		c.groups = groups
+		c.width = 0
 	}
-	catalog := &g.catalog
-	group, extent := catalog.current()
-	l := catalogBounds(center)
-	catalog.clamp(l, extent)
-	for index, bounds := range []image.Rectangle{l.previous, l.next} {
-		state := ui.ButtonDefault
-		if index == 0 && catalog.index == 0 || index == 1 && catalog.index+1 >= len(catalog.groups) {
-			state = ui.ButtonDisabled
-		}
-		g.theme.DrawCenteredButton(screen, g.face, bounds, [...]string{"Previous", "Next"}[index], state, 1)
+	c.reflow(view.Dx())
+	origin := view.Min.Sub(c.offset)
+	g.label(screen, "Button Catalog", origin.Add(image.Pt(0, buttonCatalogTop)), 20)
+	for _, heading := range c.headings {
+		g.label(screen, heading.name, origin.Add(heading.position), 15)
 	}
-	title := image.Rect(l.previous.Max.X+ui.ButtonMargin, l.previous.Min.Y, l.next.Min.X-ui.ButtonMargin, l.previous.Max.Y)
-	g.label(screen.SubImage(title).(*ebiten.Image), group.Name, title.Min.Add(image.Pt(4, 9)), 14)
-	clipped := screen.SubImage(l.viewport).(*ebiten.Image)
-	origin := l.viewport.Min.Sub(extent.Min).Sub(catalog.offset)
-	for _, sample := range group.Samples {
-		bounds := sample.Bounds.Add(origin)
-		if bounds.Overlaps(l.viewport) {
+	for _, button := range c.buttons {
+		bounds := button.bounds.Add(origin)
+		if bounds.Overlaps(view) {
 			options := &ebiten.DrawImageOptions{}
 			options.GeoM.Translate(float64(bounds.Min.X), float64(bounds.Min.Y))
-			clipped.DrawImage(sample.Image, options)
+			screen.DrawImage(button.sample.Image, options)
 		}
-	}
-	for _, bar := range catalog.scrollbars(l, extent) {
-		g.theme.DrawScrollbar(screen, bar)
 	}
 }

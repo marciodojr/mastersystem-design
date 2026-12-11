@@ -13,7 +13,7 @@ cp -R romkit/examples/mode4/. "$example/"
 go run ./cmd/smsengine workspace "$example"
 ```
 
-Choose **Build & Play** in the workspace.
+Open **Emulator** in the workspace and choose **Build & Play**.
 
 The pattern appears on boot. Edit the first tile or its palette in **Tiles**, then save and rebuild to compare the result.
 

@@ -20,7 +20,9 @@ func TestRoomPreviewSelectsExportedTileSlot(t *testing.T) {
 	}
 	editor := editor{project: tile.NewProject(), previewLayout: layout, showRoom: true}
 	editor.project.Tiles = make([]tile.Tile, 3)
-	bounds, scale := roomGeometry(editor.layout().roomPreview(), layout, image.Point{})
+	area := editor.layout().roomPreview()
+	scale := editor.roomPreviewZoom(area)
+	bounds := roomGeometryAtZoom(area, layout, image.Point{}, scale)
 	if !editor.clickRoomPreview(bounds.Min.Add(image.Pt(1, tile.Side*scale+1))) || editor.selectedTile != 1 {
 		t.Fatal("expected the lower-left room cell to select tile slot 1")
 	}
@@ -34,11 +36,12 @@ func TestRoomPreviewSelectsExportedTileSlot(t *testing.T) {
 func TestRoomPreviewClampsPanAtIntegerScale(t *testing.T) {
 	area := image.Rect(10, 20, 42, 36)
 	layout := [][]int{make([]int, 8), make([]int, 8), make([]int, 8)}
-	start, scale := roomGeometry(area, layout, image.Point{})
+	scale := fitRoomZoom(area, layout)
+	start := roomGeometryAtZoom(area, layout, image.Point{}, scale)
 	if scale != 1 || start.Min != area.Min {
 		t.Fatalf("preview must start at the canvas origin at 1×: bounds %v, scale %d", start, scale)
 	}
-	end, scale := roomGeometry(area, layout, image.Pt(1000, 1000))
+	end := roomGeometryAtZoom(area, layout, image.Pt(1000, 1000), scale)
 	if scale != 1 || end.Max != area.Max {
 		t.Fatalf("panning must reveal the far edge at 1×: bounds %v, scale %d", end, scale)
 	}

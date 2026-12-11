@@ -15,6 +15,7 @@ import (
 )
 
 type editor struct {
+	editRevision  uint64
 	embedded      bool
 	size          image.Point
 	setName       *setNameEdit
@@ -46,6 +47,7 @@ type editor struct {
 	painting      bool
 	gridHidden    bool
 	zoomStep      int
+	roomZoom      int
 	zoomDragging  bool
 	lastCell      image.Point
 	status        string
@@ -126,7 +128,11 @@ func (editor *editor) UpdateAt(x, y int) error {
 		editor.zoomDragging = true
 	}
 	if editor.zoomDragging {
-		editor.zoomStep = slider.StepAt(cursor.X) + 1
+		if editor.showRoom && len(editor.previewLayout) > 0 {
+			editor.roomZoom = slider.StepAt(cursor.X) + 1
+		} else {
+			editor.zoomStep = slider.StepAt(cursor.X) + 1
+		}
 		editor.painting = false
 		return nil
 	}
@@ -147,21 +153,33 @@ func (editor *editor) UpdateAt(x, y int) error {
 		cell := cursor.Sub(layout.grid.Min).Div(layout.pixelSize)
 		editor.selectedColor = editor.project.Tiles[editor.selectedTile][cell.Y*tile.Side+cell.X]
 	}
-	if editor.showRoom && len(editor.previewLayout) > 0 && cursor.In(layout.roomPreview()) {
-		x, y := ebiten.Wheel()
-		if ebiten.IsKeyPressed(ebiten.KeyShift) {
-			x, y = x+y, 0
-		}
+	wheelX, wheelY := ebiten.Wheel()
+	switch {
+	case editor.showRoom && len(editor.previewLayout) > 0 && cursor.In(layout.roomPreview()):
 		area := layout.roomPreview()
-		preview, _ := roomGeometry(area, editor.previewLayout, image.Point{})
-		limit := preview.Size().Sub(area.Size())
-		editor.previewOffset.X = min(max(0, limit.X), max(0, editor.previewOffset.X-int(x*24)))
-		editor.previewOffset.Y = min(max(0, limit.Y), max(0, editor.previewOffset.Y-int(y*24)))
-	} else if cursor.In(layout.browser) {
-		_, wheel := ebiten.Wheel()
-		if wheel != 0 {
-			editor.navigateTiles(-int(wheel)*layout.thumbnailCount(), false)
+		scale := editor.roomPreviewZoom(area)
+		vertical := 0
+		switch {
+		case ebiten.IsKeyPressed(ebiten.KeyShift):
+			wheelX += wheelY
+		case ebiten.IsKeyPressed(ebiten.KeyControl) || ebiten.IsKeyPressed(ebiten.KeyMeta):
+			vertical = int(wheelY * 24)
+		case wheelY != 0 && !pressed:
+			next := ui.ZoomByWheel(min(scale, ui.ZoomSteps), wheelY)
+			current := roomGeometryAtZoom(area, editor.previewLayout, editor.previewOffset, scale)
+			position := cursor.Sub(current.Min).Mul(next).Div(scale)
+			editor.roomZoom = next
+			centered := roomGeometryAtZoom(area, editor.previewLayout, image.Point{}, next)
+			editor.previewOffset = centered.Min.Add(position).Sub(cursor)
 		}
+		preview := roomGeometryAtZoom(area, editor.previewLayout, image.Point{}, editor.roomPreviewZoom(area))
+		limit := preview.Size().Sub(area.Size())
+		editor.previewOffset.X = min(max(0, limit.X), max(0, editor.previewOffset.X-int(wheelX*24)))
+		editor.previewOffset.Y = min(max(0, limit.Y), max(0, editor.previewOffset.Y-vertical))
+	case !editor.showRoom && cursor.In(layout.canvas) && !pressed && !ebiten.IsKeyPressed(ebiten.KeyShift):
+		editor.zoomStep = ui.ZoomByWheel(editor.selectedZoomStep()+1, wheelY)
+	case cursor.In(layout.browser) && wheelY != 0:
+		editor.navigateTiles(-int(wheelY)*layout.thumbnailCount(), false)
 	}
 
 	return nil
@@ -312,6 +330,7 @@ func (editor *editor) paint(cell image.Point) {
 }
 
 func (editor *editor) markDirty() {
+	editor.editRevision++
 	editor.dirty = true
 	editor.confirmReopen = false
 	editor.confirmClose = false

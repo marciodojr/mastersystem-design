@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"image"
 	"log/slog"
+	"maps"
 	"os"
 	"path/filepath"
 	"time"
@@ -33,7 +34,7 @@ import (
 const (
 	initialWidth  = 1160
 	initialHeight = 820
-	minWidth      = 780
+	minWidth      = 848
 	minHeight     = 620
 	toolbarHeight = ui.ApplicationToolbarHeight
 	statusHeight  = 30
@@ -53,34 +54,40 @@ const (
 	logTab
 )
 
-var navTabs = [...]tab{tilesTab, spritesTab, entitiesTab, soundTab, mapTab, logTab}
-var navLabels = [...]string{"Tiles", "Sprites", "Entities", "Sound", "Map", "Log"}
-
-type effectRename struct{ old, new string }
+var navTabs = [...]tab{tilesTab, spritesTab, entitiesTab, soundTab, mapTab, playTab, logTab}
+var navLabels = [...]string{"Tiles", "Sprites", "Entities", "Sound", "Map", "Emulator", "Log"}
 
 type workspace struct {
-	libraryDir    string
-	project       project
-	name          string
-	face          *text.GoTextFace
-	logFace       *text.GoTextFace
-	tab           tab
-	tiles         *tileeditor.View
-	sound         *soundeditor.View
-	play          *frontend.Playback
-	playingROM    []byte
-	canvas        *ebiten.Image
-	effectRenames []effectRename
-	room          roomEditor
-	actors        actorEditor
-	size          image.Point
+	libraryDir     string
+	project        project
+	name           string
+	face           *text.GoTextFace
+	logFace        *text.GoTextFace
+	tab            tab
+	tiles          *tileeditor.View
+	sound          *soundeditor.View
+	play           *frontend.Playback
+	playingROM     []byte
+	canvas         *ebiten.Image
+	effectBindings map[string]string
+	editorHistory  [7]editorHistory
+	pendingHistory *editorCheckpoint
+	room           roomEditor
+	actors         actorEditor
+	size           image.Point
 
-	latest         logLine
-	log            []logLine
-	logOffset      int
-	folder         string
-	entering       bool
-	pointerClaimed bool
+	latest                       logLine
+	log                          []logLine
+	logOffset                    int
+	logRevision, logRowsRevision uint64
+	logRowWidth                  int
+	logRows                      []logRow
+	logAnchor, logCaret          logPosition
+	logDragging                  bool
+	clipboard                    logClipboard
+	folder                       string
+	entering                     bool
+	pointerClaimed               bool
 }
 
 // Run opens or initializes a ROM workspace in the given directory.
@@ -90,6 +97,7 @@ func Run(dir, libraryDir string) error {
 		return err
 	}
 	w.libraryDir = libraryDir
+	defer w.clipboard.close()
 	if err := w.open(dir); err != nil {
 		return err
 	}
@@ -144,8 +152,37 @@ func (w *workspace) Update() error {
 	}
 	x, y := ebiten.CursorPosition()
 	cursor := image.Pt(x, y)
+	if w.tab == logTab {
+		shape := ebiten.CursorShapeDefault
+		if cursor.In(w.logTextBounds()) {
+			shape = ebiten.CursorShapeText
+		}
+		ebiten.SetCursorShape(shape)
+	} else if ebiten.CursorShape() == ebiten.CursorShapeText {
+		ebiten.SetCursorShape(ebiten.CursorShapeDefault)
+	}
 	clicked := inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft)
 	pressed := ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft)
+	if !w.hasTextFocus() && !pressed && w.tab != mapTab &&
+		(ebiten.IsKeyPressed(ebiten.KeyControl) || ebiten.IsKeyPressed(ebiten.KeyMeta)) {
+		if inpututil.IsKeyJustPressed(ebiten.KeyZ) {
+			w.restoreEditorHistory(ebiten.IsKeyPressed(ebiten.KeyShift))
+			return nil
+		}
+		if inpututil.IsKeyJustPressed(ebiten.KeyY) {
+			w.restoreEditorHistory(true)
+			return nil
+		}
+	}
+	if clicked && w.tab != mapTab {
+		for _, redo := range []bool{false, true} {
+			if cursor.In(w.historyBounds(redo)) {
+				w.restoreEditorHistory(redo)
+				w.pointerClaimed = true
+				return nil
+			}
+		}
+	}
 	if !pressed {
 		w.pointerClaimed = false
 	}
@@ -153,6 +190,8 @@ func (w *workspace) Update() error {
 		w.pointerClaimed = true
 		return nil
 	}
+	w.beginEditorHistory(clicked)
+	defer w.finishEditorHistory(pressed)
 	content := w.contentBounds()
 	if w.tab == tilesTab && w.tiles != nil {
 		point := cursor.Sub(content.Min)
@@ -248,19 +287,9 @@ func (w *workspace) updateLog() {
 			w.folder += string(ebiten.AppendInputChars(nil))
 		}
 	}
-	_, wheel := ebiten.Wheel()
-	w.logOffset += int(wheel * 3)
-	switch {
-	case inpututil.IsKeyJustPressed(ebiten.KeyPageUp):
-		w.logOffset += w.logVisibleRows()
-	case inpututil.IsKeyJustPressed(ebiten.KeyPageDown):
-		w.logOffset -= w.logVisibleRows()
-	case inpututil.IsKeyJustPressed(ebiten.KeyHome):
-		w.logOffset = len(w.log)
-	case inpututil.IsKeyJustPressed(ebiten.KeyEnd):
-		w.logOffset = 0
+	if !w.entering {
+		w.updateLogText()
 	}
-	w.logOffset = min(max(w.logOffset, 0), max(0, len(w.log)-w.logVisibleRows()))
 }
 
 func (w *workspace) submitFolder() {
@@ -369,9 +398,15 @@ func (w *workspace) open(dir string) error {
 		}
 		return tile.MaxTiles
 	}, w.remapRemovedTiles)
-	w.effectRenames = nil
+	w.editorHistory = [7]editorHistory{}
+	w.pendingHistory = nil
+	w.effectBindings = maps.Clone(cfg.Effects)
 	w.sound.SetEffectHandlers(func(old, new string) {
-		w.effectRenames = append(w.effectRenames, effectRename{old, new})
+		for asset, name := range w.effectBindings {
+			if name == old {
+				w.effectBindings[asset] = new
+			}
+		}
 	}, w.canRemoveEffect)
 	w.playingROM = nil
 	w.tab, w.entering = tilesTab, false
@@ -402,7 +437,14 @@ func (w *workspace) save() error {
 		return err
 	}
 	tiles, layout := w.tiles.Snapshot()
+	var pending *editorCheckpoint
+	if w.sound.HasTextFocus() {
+		pending = w.checkpointSoundEdit()
+	}
 	effects, err := w.sound.Snapshot()
+	if pending != nil && pending.revision != w.sound.EditRevision() {
+		w.recordEditorHistory(soundTab, *pending)
+	}
 	if err != nil {
 		return err
 	}
@@ -419,11 +461,10 @@ func (w *workspace) save() error {
 	} else {
 		cfg.Tilemap, cfg.Environment, cfg.Scenery, cfg.Placements, cfg.Entities = nil, nil, nil, nil, nil
 	}
-	w.applyEffectRenames(cfg.Effects)
+	cfg.Effects = maps.Clone(w.effectBindings)
 	if err := w.project.saveConfig(cfg); err != nil {
 		return err
 	}
-	w.effectRenames = nil
 	w.tiles.MarkSaved()
 	w.actors.dirty, w.actors.confirmDiscard = false, false
 	w.room.history.saved = w.room.history.current
@@ -434,24 +475,8 @@ func (w *workspace) save() error {
 	return nil
 }
 
-func (w *workspace) applyEffectRenames(effects map[string]string) {
-	for _, change := range w.effectRenames {
-		for asset, name := range effects {
-			if name == change.old {
-				effects[asset] = change.new
-			}
-		}
-	}
-}
-
 func (w *workspace) canRemoveEffect(effect string) bool {
-	cfg, err := w.project.readConfig()
-	if err != nil {
-		w.event(slog.LevelError, "PROJECT", "Effect bindings could not be read", slog.String("error", err.Error()))
-		return false
-	}
-	w.applyEffectRenames(cfg.Effects)
-	for _, name := range cfg.Effects {
+	for _, name := range w.effectBindings {
 		if name == effect {
 			return false
 		}
@@ -464,6 +489,8 @@ func (w *workspace) selectTab(next tab) {
 		return
 	}
 	w.entering = false
+	w.logDragging = false
+	w.pendingHistory = nil
 	if w.tab == tilesTab && w.tiles != nil {
 		w.tiles.CancelRemoval()
 	}
@@ -493,6 +520,8 @@ func (w *workspace) selectTab(next tab) {
 	w.room.pickerFilter.Open = false
 	w.room.cancelSelectionMove()
 	w.room.history.strokeRecorded = false
+	w.actors.graphicPicker = entityGraphicPicker{}
+	w.actors.zoomDragging = false
 	w.actors.listOffset = 0
 	w.actors.field = ""
 	w.room.solidStroke = false

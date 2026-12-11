@@ -35,14 +35,22 @@ func (e *editor) toolbarActions() []toolbarAction {
 	return actions
 }
 
-func soundToolbarButton(toolbar ui.EditorToolbar, index, count int) image.Rectangle {
-	return toolbar.Right(count - 1 - index)
+// ToolbarActionCount reports the number of visible Sound actions.
+func (e *editor) ToolbarActionCount() int { return len(e.toolbarActions()) }
+
+func (e *editor) toolbarButton(toolbar ui.EditorToolbar, index, count int) image.Rectangle {
+	if e.embedded {
+		index, count = index+2, count+2
+	}
+	return toolbar.CenteredButton(index, count)
 }
 
 // DrawToolbar draws the secondary bar at native size, independently of the
 // fitted Sound canvas in the integrated workspace.
 func (e *editor) DrawToolbar(screen *ebiten.Image, toolbar ui.EditorToolbar, cursor image.Point) {
-	ui.FillRect(screen, toolbar.Bounds, buttonTheme.Panel)
+	if !e.embedded {
+		ui.FillRect(screen, toolbar.Bounds, buttonTheme.Panel)
+	}
 	title := "Sound"
 	if e.generation.open {
 		title = "Generate audio"
@@ -51,7 +59,7 @@ func (e *editor) DrawToolbar(screen *ebiten.Image, toolbar ui.EditorToolbar, cur
 		toolbar.Bounds.Min.Add(image.Pt(ui.PanelPadding, 10)), buttonTheme.Text)
 	actions := e.toolbarActions()
 	for index, action := range actions {
-		bounds := soundToolbarButton(toolbar, index, len(actions))
+		bounds := e.toolbarButton(toolbar, index, len(actions))
 		state := ui.ButtonDefault
 		switch {
 		case action.active:
@@ -59,7 +67,7 @@ func (e *editor) DrawToolbar(screen *ebiten.Image, toolbar ui.EditorToolbar, cur
 		case cursor.In(bounds):
 			state = ui.ButtonHovered
 		}
-		buttonTheme.DrawCenteredButton(screen, e.face, bounds, action.label, state, 1)
+		buttonTheme.DrawActionButton(screen, e.face, bounds, action.label, state)
 	}
 }
 
@@ -67,7 +75,7 @@ func (e *editor) DrawToolbar(screen *ebiten.Image, toolbar ui.EditorToolbar, cur
 func (e *editor) ClickToolbar(cursor image.Point, toolbar ui.EditorToolbar) {
 	actions := e.toolbarActions()
 	for index, action := range actions {
-		if !cursor.In(soundToolbarButton(toolbar, index, len(actions))) {
+		if !cursor.In(e.toolbarButton(toolbar, index, len(actions))) {
 			continue
 		}
 		if action.label != "Reopen" {

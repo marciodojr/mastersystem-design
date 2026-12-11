@@ -58,12 +58,15 @@ func ToolButtonBounds(rail image.Rectangle, index int) image.Rectangle {
 // EditorToolbar is the secondary horizontal bar below application navigation.
 type EditorToolbar struct {
 	Toolbar
+	artwork     bool
+	zoomOnly    bool
+	zoomButtons int
 }
 
 // LayoutEditorToolbar returns the toolbar and the workspace area below it.
 func LayoutEditorToolbar(size image.Point) (EditorToolbar, image.Rectangle) {
 	frame := LayoutFrame(size, EditorToolbarHeight, 0)
-	return EditorToolbar{Toolbar{Bounds: frame.Top, Orientation: ToolbarHorizontal}}, frame.Content
+	return EditorToolbar{Toolbar: Toolbar{Bounds: frame.Top, Orientation: ToolbarHorizontal}}, frame.Content
 }
 
 // Left places an action a fixed distance from the padded left edge.
@@ -88,10 +91,105 @@ func ToolbarGroupWidth(count int) int {
 
 // ZoomSlider returns the shared toolbar zoom track.
 func (toolbar EditorToolbar) ZoomSlider() StepSlider {
+	if toolbar.artwork || toolbar.zoomOnly {
+		bounds := toolbar.HistoryZoomControl(2)
+		bounds.Min.X += 48
+		bounds.Max.X -= 34
+		return StepSlider{Bounds: bounds, Steps: ZoomSteps}
+	}
 	return StepSlider{Bounds: toolbar.LeftField(196, 76), Steps: ZoomSteps}
 }
 
 // GridButton returns the matching grid-toggle location.
 func (toolbar EditorToolbar) GridButton() image.Rectangle {
+	if toolbar.artwork {
+		return toolbar.ArtworkControl(3)
+	}
+	if toolbar.zoomButtons > 0 {
+		return toolbar.HistoryZoomControl(3)
+	}
 	return toolbar.Button(PanelPadding + 328)
+}
+
+// CenteredField lays out equally centered toolbar controls with shared gaps.
+func (toolbar EditorToolbar) CenteredField(index int, widths ...int) image.Rectangle {
+	total := max(0, len(widths)-1) * ToolbarButtonGap
+	for _, width := range widths {
+		total += width
+	}
+	offset := (toolbar.Bounds.Dx() - total) / 2
+	for _, width := range widths[:index] {
+		offset += width + ToolbarButtonGap
+	}
+	return toolbar.place(offset, image.Pt(widths[index], ToolbarButtonHeight))
+}
+
+// CenteredButton centers a group of standard toolbar buttons.
+func (toolbar EditorToolbar) CenteredButton(index, count int) image.Rectangle {
+	offset := (toolbar.Bounds.Dx() - ToolbarGroupWidth(count)) / 2
+	return toolbar.Button(offset + index*ToolbarButtonStride)
+}
+
+const toolbarZoomWidth = 158
+
+var artworkToolbarWidths = [...]int{ToolbarButtonWidth, ToolbarButtonWidth, toolbarZoomWidth, ToolbarButtonWidth, 166}
+
+// ArtworkControl positions history, zoom, Grid, and the tile-set selector.
+func (toolbar EditorToolbar) ArtworkControl(index int) image.Rectangle {
+	return toolbar.CenteredField(index, artworkToolbarWidths[:]...)
+}
+
+// CenterArtworkToolbar enables the shared Map and Tiles control group.
+func (toolbar EditorToolbar) CenterArtworkToolbar() EditorToolbar {
+	toolbar.artwork = true
+	return toolbar
+}
+
+// ArtworkSelector returns the tile-set field in the current toolbar layout.
+func (toolbar EditorToolbar) ArtworkSelector() image.Rectangle {
+	if toolbar.artwork {
+		return toolbar.ArtworkControl(4)
+	}
+	return toolbar.LeftField(394, 166)
+}
+
+// CenterZoomToolbar centers history and zoom when the editor only shows a preview.
+func (toolbar EditorToolbar) CenterZoomToolbar() EditorToolbar {
+	toolbar.zoomOnly = true
+	return toolbar
+}
+
+// HistoryZoomControl returns a control from the compact history and zoom group.
+func (toolbar EditorToolbar) HistoryZoomControl(index int) image.Rectangle {
+	if toolbar.zoomOnly {
+		widths := [...]int{ToolbarButtonWidth, ToolbarButtonWidth, toolbarZoomWidth, ToolbarButtonWidth, ToolbarButtonWidth}
+		return toolbar.CenteredField(index, widths[:3+toolbar.zoomButtons]...)
+	}
+	return toolbar.ArtworkControl(index)
+}
+
+// WithZoomActions places Grid and an editor action after the centered zoom slider.
+func (toolbar EditorToolbar) WithZoomActions() EditorToolbar {
+	toolbar = toolbar.CenterZoomToolbar()
+	toolbar.zoomButtons = 2
+	return toolbar
+}
+
+// WithZoomGrid centers history, Zoom, and Grid.
+func (toolbar EditorToolbar) WithZoomGrid() EditorToolbar {
+	toolbar = toolbar.CenterZoomToolbar()
+	toolbar.zoomButtons = 1
+	return toolbar
+}
+
+// ZoomByWheel changes the zoom by one step in the wheel's direction.
+func ZoomByWheel(zoom int, delta float64) int {
+	switch {
+	case delta > 0:
+		return min(ZoomSteps, zoom+1)
+	case delta < 0:
+		return max(1, zoom-1)
+	default:
+		return zoom
+	}
 }

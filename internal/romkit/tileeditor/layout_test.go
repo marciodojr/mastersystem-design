@@ -30,7 +30,7 @@ func TestEditorUsesAvailableCanvas(t *testing.T) {
 				t.Fatalf("invalid pixel canvas: %v", layout.grid)
 			}
 			if !layout.candidate(terrainCount-1).In(layout.browser) ||
-				!layout.generationAction(2).In(layout.inspector) ||
+				!layout.generationAction(1).In(layout.inspector) ||
 				!layout.filter(2, 4).In(layout.inspector) {
 				t.Fatal("generator controls must fit at supported window sizes")
 			}

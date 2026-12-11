@@ -13,7 +13,7 @@ cp -R romkit/examples/psg/. "$example/"
 go run ./cmd/smsengine workspace "$example"
 ```
 
-Choose **Build & Play** in the workspace.
+Open **Emulator** in the workspace and choose **Build & Play**.
 
 The chime plays once on boot. Choose **Restart** to hear it again. In **Sound**, press **Space** to preview the effect and edit its steps before saving and rebuilding.
 

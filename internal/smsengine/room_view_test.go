@@ -98,15 +98,20 @@ func TestWorkspaceLayoutUsesWindowDimensions(t *testing.T) {
 		}
 		actions := actionRects(width)
 		navEnd := navRect(width, len(navLabels)-1).Max.X
-		if actions[buildAction].Min.X-navEnd < ui.ToolbarButtonGap ||
-			actions[saveAction].Min.X-actions[buildPlayAction].Max.X < ui.ToolbarButtonGap ||
+		if actions[saveAction].Min.X-navEnd < ui.ToolbarButtonGap ||
 			actions[openAction].Max.X != width-ui.PanelPadding {
 			t.Fatalf("toolbar groups overlap or lose their padding at %v", size)
 		}
 		wantButton := image.Pt(ui.ToolbarButtonWidth, ui.ToolbarButtonHeight)
-		for _, bounds := range actions {
-			if bounds.Size() != wantButton {
-				t.Fatalf("application action has inconsistent size: %v", bounds)
+		for _, action := range []shellAction{saveAction, openAction} {
+			if actions[action].Size() != wantButton {
+				t.Fatalf("application action has inconsistent size: %v", actions[action])
+			}
+		}
+		for i, action := range emulatorActions {
+			bounds := w.emulatorActionBounds(i)
+			if !actions[action].Empty() || bounds.Size() != wantButton || !bounds.In(w.secondaryToolbar().Bounds) {
+				t.Fatalf("Emulator action is outside its secondary toolbar: %v", bounds)
 			}
 		}
 		for index := range navLabels {
@@ -127,7 +132,7 @@ func TestWorkspaceLayoutUsesWindowDimensions(t *testing.T) {
 			if w.room.offset.X == 0 {
 				t.Fatal("the map should scroll horizontally in the narrower window")
 			}
-		} else if w.room.offset != (image.Point{}) {
+		} else if w.room.offset != w.room.scrollLimit() || w.room.offset.X != 0 {
 			t.Fatalf("map retained an out-of-range offset after expanding: %v", w.room.offset)
 		}
 	}
@@ -466,7 +471,7 @@ func TestRoomHistoryGroupsStrokesAndTracksSavedRevision(t *testing.T) {
 }
 
 func roomToolbarAction(w *workspace, redo bool) image.Rectangle {
-	undoButton, redoButton := roomHistoryButtons(w.mapLayout().toolbar)
+	undoButton, redoButton := w.room.historyButtons(w.mapLayout().toolbar)
 	if redo {
 		return redoButton
 	}

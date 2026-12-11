@@ -10,6 +10,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 )
@@ -72,7 +73,11 @@ func (editor *editor) Draw(screen *ebiten.Image) {
 	}
 	if !editor.embedded {
 		for index, label := range [...]string{"Save", "Reopen", "Export"} {
-			editor.button(screen, layout.projectAction(index), label, index == 2 || index == 0 && editor.dirty)
+			state := ui.ButtonDefault
+			if index == 2 || index == 0 && editor.dirty {
+				state = ui.ButtonSelected
+			}
+			theme.DrawActionButton(screen, editor.face, layout.projectAction(index), label, state)
 		}
 		rect(screen, layout.status, theme.Panel)
 		tint := theme.SecondaryText
@@ -93,7 +98,12 @@ func (editor *editor) Draw(screen *ebiten.Image) {
 		editor.drawGeneration(screen, layout)
 		return
 	}
-	theme.DrawToolbarZoom(screen, editor.face, layout.toolbar, editor.selectedZoomStep(), layout.pixelSize)
+	step, zoom := editor.selectedZoomStep(), layout.pixelSize
+	if editor.showRoom && len(editor.previewLayout) > 0 {
+		zoom = editor.roomPreviewZoom(layout.roomPreview())
+		step = min(zoom, ui.ZoomSteps) - 1
+	}
+	theme.DrawToolbarZoom(screen, editor.face, layout.toolbar, step, zoom)
 	theme.DrawGridButton(screen, editor.face, layout.toolbar.GridButton(), !editor.gridHidden)
 	editor.drawEditing(screen, layout)
 	editor.tileFilter.Draw(screen, editor.face, layout.toolbar, editor.project)
@@ -134,14 +144,12 @@ func (editor *editor) drawEditing(screen *ebiten.Image, layout editorLayout) {
 		editor.button(screen, layout.viewButton(1), "Room", editor.showRoom)
 	}
 	if editor.showRoom && editor.previewLayout != nil {
-		drawRoom(screen, layout.roomPreview(), editor.previewLayout, editor.project, editor.previewOffset)
+		drawRoom(screen, layout.roomPreview(), editor.previewLayout, editor.project, editor.previewOffset, editor.roomPreviewZoom(layout.roomPreview()))
 	} else {
-		drawTile(screen, layout.grid.Min, layout.pixelSize, pattern, editor.project.Palette)
-		for line := 1; !editor.gridHidden && line < tile.Side; line++ {
-			offset := line * layout.pixelSize
-			gridLine := color.RGBA{102, 116, 137, 255}
-			rect(screen, box(layout.grid.Min.X+offset, layout.grid.Min.Y, 1, layout.grid.Dy()), gridLine)
-			rect(screen, box(layout.grid.Min.X, layout.grid.Min.Y+offset, layout.grid.Dx(), 1), gridLine)
+		tilepreview.Draw(screen, layout.grid.Min, layout.pixelSize, pattern, editor.project.Palette, false)
+		if !editor.gridHidden {
+			tilepreview.Grid(screen, layout.grid.Min, layout.pixelSize, tile.Side, tile.Side, false,
+				color.RGBA{102, 116, 137, 255})
 		}
 		if editor.cursor.In(layout.grid) {
 			cell := editor.cursor.Sub(layout.grid.Min).Div(layout.pixelSize).Mul(layout.pixelSize).Add(layout.grid.Min)
@@ -151,11 +159,11 @@ func (editor *editor) drawEditing(screen *ebiten.Image, layout editorLayout) {
 
 	x, y := layout.inspector.Min.X+12, layout.inspector.Min.Y
 	editor.label(screen, "Preview", x, y+9, 18, theme.Text)
-	drawTile(screen, image.Pt(x, y+38), 9, pattern, editor.project.Palette)
+	tilepreview.Draw(screen, image.Pt(x, y+38), 9, pattern, editor.project.Palette, false)
 	editor.label(screen, "Tiled preview", x+93, y+9, 16, theme.SecondaryText)
 	for row := range 2 {
 		for column := range 3 {
-			drawTile(screen, image.Pt(x+93+column*32, y+38+row*32), 4, pattern, editor.project.Palette)
+			tilepreview.Draw(screen, image.Pt(x+93+column*32, y+38+row*32), 4, pattern, editor.project.Palette, false)
 		}
 	}
 	editor.drawPalette(screen, layout)
@@ -189,7 +197,7 @@ func (editor *editor) drawPalette(screen *ebiten.Image, layout editorLayout) {
 	editor.label(screen, fmt.Sprintf("Color %02X  ·  $%02X", editor.selectedColor, value), x+112, y+123, 14, theme.SecondaryText)
 	for index, packed := range editor.project.Palette {
 		bounds := layout.swatch(index)
-		rect(screen, bounds, smsColor(packed))
+		rect(screen, bounds, tilepreview.Color(packed))
 		if byte(index) == editor.selectedColor {
 			border(screen, bounds.Inset(-2), 2, theme.Focus)
 		}
@@ -222,7 +230,7 @@ func (editor *editor) drawTileList(screen *ebiten.Image, layout editorLayout) {
 		if index == editor.selectedTile {
 			border(screen, bounds, 2, theme.Focus)
 		}
-		drawTile(screen, bounds.Min.Add(image.Pt(5, 5)), 5, editor.project.Tiles[index], editor.project.Palette)
+		tilepreview.Draw(screen, bounds.Min.Add(image.Pt(5, 5)), 5, editor.project.Tiles[index], editor.project.Palette, false)
 		ui.DrawButtonLabel(screen, editor.face, fmt.Sprint(index+1), bounds.Min.Add(image.Pt(49, 17)), theme.Text)
 	}
 }
@@ -248,17 +256,6 @@ func (editor *editor) button(screen *ebiten.Image, bounds image.Rectangle, capti
 
 func (editor *editor) label(screen *ebiten.Image, caption string, x, y int, size float64, foreground color.RGBA) {
 	ui.DrawLabel(screen, &text.GoTextFace{Source: editor.face, Size: size}, caption, image.Pt(x, y), foreground)
-}
-
-func drawTile(screen *ebiten.Image, position image.Point, scale int, pattern tile.Tile, palette [tile.Colors]byte) {
-	for index, value := range pattern {
-		x, y := position.X+(index%tile.Side)*scale, position.Y+(index/tile.Side)*scale
-		rect(screen, image.Rect(x, y, x+scale, y+scale), smsColor(palette[value]))
-	}
-}
-
-func smsColor(value byte) color.RGBA {
-	return color.RGBA{(value & 3) * 85, (value >> 2 & 3) * 85, (value >> 4 & 3) * 85, 255}
 }
 
 func rect(screen *ebiten.Image, bounds image.Rectangle, fill color.RGBA) {

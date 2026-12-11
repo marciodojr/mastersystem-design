@@ -135,7 +135,7 @@ This is not a general Ubuntu or Linux fix. Do not copy the override to another m
 
 ## Build your own SMS ROM
 
-Run `smsengine workspace path/to/folder` to open or create a workspace. Pass `.` to use the current directory. All editable assets load from `smsengine.json`. Use **Save** to persist changes, then **Build & Play** to build from the saved assets and boot the ROM. The status bar shows the workspace name and latest message. Open **Log** and scroll to read earlier messages. [Workspace walkthrough](guides/smsengine-workspace.md)
+Run `smsengine workspace path/to/folder` to open or create a workspace. Pass `.` to use the current directory. All editable assets load from `smsengine.json`. Use **Save** to persist changes, then open **Emulator** and choose **Build & Play** to build from the saved assets and boot the ROM. The status bar shows the workspace name and latest message. Open **Log** and scroll to read earlier messages. [Workspace walkthrough](guides/smsengine-workspace.md)
 
 Open **Map** to edit Visual artwork, Environment properties, and Entity placements separately. Use **Visibility** to inspect any combination of artwork, collision, entities, priority, and palettes. Pickup Room includes four tree scenarios to try through **Build & Play**. [Map layers and walkthrough](guides/smsengine-workspace.md#work-with-map-layers)
 
@@ -164,6 +164,10 @@ The editors and emulator require desktop graphics, and sound playback requires c
 | Pickup Room starter game | A single room with solid trees, hidden pickups, and a win condition. | [Play and edit Pickup Room](guides/smsengine-workspace.md#play-and-edit-pickup-room) |
 | Asset pilot review room | An assembled room and four bundled cues. | [Build the pilot room](guides/asset-pilot-room.md) |
 | Library Room | A playable room with bundled Stone tiles, a gem, music, and event cues. | [Build and play Library Room](../romkit/examples/golibraryroom/README.md) |
+
+## Build, play, and inspect workspace logs
+
+Open **Emulator** in the workspace to use **Build**, **Play**, **Build & Play**, or **Restart**. In **Log**, drag over text and use your system’s copy shortcut. Use **Ctrl+A** or **Command+A** to select the full log. [Workspace guide](guides/smsengine-workspace.md)
 
 ## Organize Tile Sets
 

@@ -2,7 +2,6 @@ package smsengine
 
 import (
 	"image"
-	"log/slog"
 
 	"github.com/hajimehoshi/ebiten/v2"
 
@@ -34,15 +33,8 @@ func navRect(width, index int) image.Rectangle {
 func actionRects(width int) [shellActionCount]image.Rectangle {
 	var bounds [shellActionCount]image.Rectangle
 	toolbar := applicationToolbar(width)
-	center := [...]shellAction{buildAction, playAction, buildPlayAction}
-	right := [...]shellAction{saveAction, restartAction, openAction}
-	centerWidth := ui.ToolbarGroupWidth(len(center))
-	navEnd := ui.PanelPadding + ui.ToolbarGroupWidth(len(navLabels))
+	right := [...]shellAction{saveAction, openAction}
 	rightStart := width - ui.PanelPadding - ui.ToolbarGroupWidth(len(right))
-	x := min(max(width/2-centerWidth/2, navEnd+ui.ToolbarButtonGap), rightStart-centerWidth-ui.ToolbarButtonGap)
-	for i, action := range center {
-		bounds[action] = toolbar.Button(x + i*ui.ToolbarButtonStride)
-	}
 	for i, action := range right {
 		bounds[action] = toolbar.Button(rightStart + i*ui.ToolbarButtonStride)
 	}
@@ -96,7 +88,7 @@ func fitEditor(content image.Rectangle, editor embeddedView) ui.Surface {
 }
 
 func (w *workspace) hasTextFocus() bool {
-	return (w.tab == logTab && w.entering) ||
+	return (w.tab == logTab && w.entering) || (w.tab == entitiesTab && w.actors.graphicPicker.open) ||
 		((w.tab == spritesTab || w.tab == entitiesTab) && w.actors.field != "") ||
 		(w.tab == soundTab && w.sound != nil && w.sound.HasTextFocus()) ||
 		(w.tab == tilesTab && w.tiles != nil && w.tiles.HasTextFocus())
@@ -109,6 +101,9 @@ func (w *workspace) drawShell(screen *ebiten.Image) {
 		w.toolbarButton(screen, navRect(w.size.X, i), label, w.tab == navTabs[i])
 	}
 	for i, bounds := range actionRects(w.size.X) {
+		if bounds.Empty() {
+			continue
+		}
 		action := shellAction(i)
 		highlighted := action == buildPlayAction || action == openAction && w.entering || action == playAction && w.tab == playTab
 		w.toolbarButton(screen, bounds, actionLabels[action], highlighted)
@@ -132,20 +127,12 @@ func (w *workspace) click(point image.Point) bool {
 	switch {
 	case point.In(buttons[saveAction]):
 		w.reportSave()
-	case point.In(buttons[buildAction]):
-		_ = w.build(false)
-	case point.In(buttons[buildPlayAction]):
-		_ = w.build(true)
-	case point.In(buttons[restartAction]):
-		if err := w.restart(); err != nil {
-			w.event(slog.LevelError, "EMU", "Restart failed", slog.String("error", err.Error()))
-		}
-	case point.In(buttons[playAction]):
-		_ = w.playBuiltROM(false)
 	case point.In(buttons[openAction]):
 		w.selectTab(logTab)
 		w.folder = w.project.root
 		w.entering = true
+	case w.tab == playTab && point.In(w.secondaryToolbar().Bounds):
+		w.clickEmulatorToolbar(point)
 	case w.tab == logTab && w.entering && point.In(folderSubmit):
 		w.submitFolder()
 	default:

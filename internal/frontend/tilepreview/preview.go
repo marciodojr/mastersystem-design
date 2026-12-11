@@ -1,0 +1,56 @@
+// Package tilepreview draws SMS patterns for desktop authoring views.
+package tilepreview
+
+import (
+	"image"
+	"image/color"
+
+	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
+)
+
+// Color expands a Mode 4 palette entry to an opaque display color.
+func Color(value byte) color.RGBA {
+	return color.RGBA{R: (value & 3) * 85, G: (value >> 2 & 3) * 85, B: (value >> 4 & 3) * 85, A: 255}
+}
+
+func pixels(pattern tile.Tile, transparent bool, draw func(x, y int, index byte)) {
+	for i, index := range pattern {
+		if !transparent || index != 0 {
+			draw(i%tile.Side, i/tile.Side, index)
+		}
+	}
+}
+
+// Draw renders a pattern at an integer scale. Sprite callers can leave index 0 transparent.
+func Draw(screen *ebiten.Image, origin image.Point, scale int, pattern tile.Tile, palette [tile.Colors]byte, transparent bool) {
+	pixels(pattern, transparent, func(x, y int, index byte) {
+		x, y = origin.X+x*scale, origin.Y+y*scale
+		ui.FillRect(screen, image.Rect(x, y, x+scale, y+scale), Color(palette[index]))
+	})
+}
+
+// Raster writes a native-size pattern to a software buffer for cached previews.
+func Raster(surface *image.RGBA, origin image.Point, pattern tile.Tile, palette [tile.Colors]color.RGBA, transparent bool) {
+	pixels(pattern, transparent, func(x, y int, index byte) {
+		surface.SetRGBA(origin.X+x, origin.Y+y, palette[index])
+	})
+}
+
+// Grid draws one-pixel guides across an integer-scaled cell grid.
+func Grid(screen *ebiten.Image, origin image.Point, cellSize, columns, rows int, edges bool, tint color.Color) {
+	first, last := 1, 0
+	if edges {
+		first, last = 0, 1
+	}
+	end := origin.Add(image.Pt(columns, rows).Mul(cellSize))
+	for i := first; i < columns+last; i++ {
+		x := origin.X + i*cellSize
+		ui.FillRect(screen, image.Rect(x, origin.Y, x+1, end.Y), tint)
+	}
+	for i := first; i < rows+last; i++ {
+		y := origin.Y + i*cellSize
+		ui.FillRect(screen, image.Rect(origin.X, y, end.X, y+1), tint)
+	}
+}

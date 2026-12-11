@@ -8,6 +8,7 @@ import (
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
@@ -91,7 +92,7 @@ func (view *roomViewport) zoomByWheel(cursor image.Point, delta float64) {
 	if delta == 0 || !cursor.In(view.bounds) {
 		return
 	}
-	zoom := min(max(view.zoom+int(math.Copysign(1, delta)), 1), maxRoomZoom)
+	zoom := ui.ZoomByWheel(view.zoom, delta)
 	if zoom == view.zoom {
 		return
 	}
@@ -186,7 +187,7 @@ func (w *workspace) drawRoomViewport(screen *ebiten.Image) {
 		drawScaled(view, room.gameplayPreview, origin, float64(room.zoom))
 	}
 	if !room.hideGrid {
-		drawTileGrid(view, origin, room.cellSize(), tilemap.Columns, tilemap.Rows)
+		tilepreview.Grid(view, origin, room.cellSize(), tilemap.Columns, tilemap.Rows, true, mapGridColor)
 	}
 	w.drawRoomOverlays(view, origin)
 	room.drawSelection(view, origin)
@@ -279,7 +280,7 @@ func (w *workspace) drawGameplayContext(screen *ebiten.Image, layout mapLayout) 
 			for i := len(sprite.Parts) - 1; i >= 0; i-- {
 				part := sprite.Parts[i]
 				if part.Tile >= 0 && part.Tile < len(graphics.Tiles) {
-					drawSpritePattern(canvas, anchor.Add(image.Pt(part.X, part.Y).Mul(scale)), scale, graphics.Tiles[part.Tile], w.spritePalette(graphics))
+					tilepreview.Draw(canvas, anchor.Add(image.Pt(part.X, part.Y).Mul(scale)), scale, graphics.Tiles[part.Tile], w.spritePalette(graphics), true)
 				}
 			}
 		}
@@ -290,19 +291,6 @@ func (w *workspace) drawGameplayContext(screen *ebiten.Image, layout mapLayout) 
 			w.label(screen, fmt.Sprintf("Row %d, column %d", entity.Row, entity.Column), layout.context.X, layout.context.Y+212, theme.SecondaryText)
 			break
 		}
-	}
-}
-
-func drawTileGrid(screen *ebiten.Image, origin image.Point, cellSize, columns, rows int) {
-	end := origin.Add(image.Pt(columns, rows).Mul(cellSize))
-	grid := color.NRGBA{R: 125, G: 145, B: 165, A: 85}
-	for i := 0; i <= columns; i++ {
-		x := float32(origin.X+i*cellSize) + .5
-		vector.StrokeLine(screen, x, float32(origin.Y), x, float32(end.Y), 1, grid, false)
-	}
-	for i := 0; i <= rows; i++ {
-		y := float32(origin.Y+i*cellSize) + .5
-		vector.StrokeLine(screen, float32(origin.X), y, float32(end.X), y, 1, grid, false)
 	}
 }
 

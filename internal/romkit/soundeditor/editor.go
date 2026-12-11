@@ -38,6 +38,7 @@ var (
 )
 
 type editor struct {
+	editRevision    uint64
 	drawScale       float64
 	cursor          image.Point
 	embedded        bool
@@ -284,14 +285,6 @@ func (e *editor) editStep(cursor image.Point) {
 		}
 	}
 	step := &e.effect().Steps[e.selected]
-	for index, delta := range []int{-10, -1, 1, 10} {
-		if cursor.In(durationBounds(index)) {
-			control := numberControl{field: framesField}
-			low, high := control.limits()
-			e.setNumber(control, min(high, max(low, int(step.Frames)+delta)))
-			return
-		}
-	}
 	for channel := range 4 {
 		index := updateIndex(step, channel)
 		if cursor.In(toggleBounds(channel)) {
@@ -318,12 +311,6 @@ func (e *editor) editStep(cursor image.Point) {
 			continue
 		}
 		update := &step.Updates[index]
-		for index, delta := range []int{-1, 1} {
-			if channel < 3 && cursor.In(periodButton(channel, index)) {
-				e.set(&update.Value, min(1023, max(1, update.Value+delta)))
-				return
-			}
-		}
 		if channel == 3 {
 			if cursor.In(noiseWaveBounds()) {
 				e.set(&update.Value, update.Value^4)
@@ -351,6 +338,7 @@ func updateIndex(step *sound.Step, channel int) int {
 func (e *editor) pageStart() int { return e.selected / stepsPerPage * stepsPerPage }
 
 func (e *editor) changed() {
+	e.editRevision++
 	e.dirty = true
 	e.confirmReopen = false
 	e.confirmClose = false

@@ -9,6 +9,7 @@ import (
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/actor"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
@@ -17,12 +18,16 @@ import (
 )
 
 const (
-	pickerColumns = 7
-	pickerRows    = 9
-	pickerCount   = pickerColumns * pickerRows
-	maxPickerCell = 5 * tile.Side
-	brushScale    = 9
+	pickerColumns  = 7
+	pickerRows     = 9
+	pickerCount    = pickerColumns * pickerRows
+	maxPickerCell  = 5 * tile.Side
+	brushScale     = 9
+	brushGap       = 20
+	brushButtonGap = 4
 )
+
+var mapGridColor = color.NRGBA{R: 125, G: 145, B: 165, A: 85}
 
 var (
 	createRoom     = image.Rect(12, 108, 154, 140)
@@ -43,13 +48,14 @@ type mapLayout struct {
 	picker                  image.Rectangle
 	pickerPanel             image.Rectangle
 	context                 image.Point
-	pickerCell              int
+	pickerCell, brushScale  int
 	brush                   image.Point
 }
 
 func (w *workspace) mapLayout() mapLayout {
 	content := w.contentBounds().Size()
 	toolbar, columns := w.workspaceColumns(ui.ToolRailWidth, ui.InspectorWidth(content.X))
+	toolbar = toolbar.CenterArtworkToolbar()
 	sidebar := columns.Right
 	viewport := columns.Center
 	viewport.Max.Y = max(viewport.Min.Y, viewport.Max.Y-16)
@@ -61,7 +67,9 @@ func (w *workspace) mapLayout() mapLayout {
 	panelWidth := sidebar.Max.X - ui.PanelPadding - context.X
 	tileAreaWidth := panelWidth - gutter
 	// Leave room for the panel padding, brush, and two rows of controls.
-	availableHeight := sidebar.Max.Y - context.Y - 208 - gap - 2*verticalPadding
+	controlsHeight := 2*ui.ToolbarButtonHeight + ui.ToolbarButtonGap
+	availableHeight := sidebar.Max.Y - context.Y - gap - 2*verticalPadding -
+		brushGap - brushScale*tile.Side - brushButtonGap - controlsHeight
 	cell := min(maxPickerCell, max(tile.Side, min(
 		availableHeight/pickerRows, (tileAreaWidth-2*minimumPadding)/pickerColumns,
 	)/tile.Side*tile.Side))
@@ -69,6 +77,8 @@ func (w *workspace) mapLayout() mapLayout {
 	picker := context.Add(image.Pt(xPadding, gap+verticalPadding))
 	pickerBounds := image.Rectangle{Min: picker, Max: picker.Add(image.Pt(pickerColumns*cell, pickerRows*cell))}
 	pickerPanel := image.Rect(context.X, context.Y+gap, context.X+panelWidth, pickerBounds.Max.Y+verticalPadding)
+	brush := image.Pt(context.X, pickerPanel.Max.Y+brushGap)
+	previewScale := min(brushScale, max(1, (sidebar.Max.Y-brush.Y-brushButtonGap-controlsHeight)/tile.Side))
 	return mapLayout{
 		toolbar:     toolbar,
 		rail:        rail,
@@ -78,12 +88,13 @@ func (w *workspace) mapLayout() mapLayout {
 		pickerPanel: pickerPanel,
 		context:     context,
 		pickerCell:  cell,
-		brush:       image.Pt(context.X, pickerPanel.Max.Y+20),
+		brush:       brush,
+		brushScale:  previewScale,
 	}
 }
 
 func (layout mapLayout) control(index int) image.Rectangle {
-	return layout.tileControl(layout.brush.Add(image.Pt(0, 76)), index)
+	return layout.tileControl(layout.brush.Add(image.Pt(0, layout.brushScale*tile.Side+brushButtonGap)), index)
 }
 
 func (layout mapLayout) tileControl(origin image.Point, index int) image.Rectangle {
@@ -296,7 +307,7 @@ func (w *workspace) updateRoom(cursor image.Point, clicked, pressed bool) {
 		}
 		return
 	}
-	undo, redo := roomHistoryButtons(layout.toolbar)
+	undo, redo := room.historyButtons(layout.toolbar)
 	if clicked && (cursor.In(undo) || cursor.In(redo)) {
 		room.restoreHistory(cursor.In(redo))
 		return
@@ -734,14 +745,14 @@ func (w *workspace) drawRoom(screen *ebiten.Image) {
 		w.label(screen, "No map patterns in this set.", layout.picker.Min.X, layout.picker.Min.Y, theme.Text)
 		return
 	}
-	w.label(screen, fmt.Sprintf("Tile %d", room.selected), layout.brush.X+84, layout.brush.Y+18, theme.SecondaryText)
+	w.label(screen, fmt.Sprintf("Tile %d", room.selected), layout.brush.X+layout.brushScale*tile.Side+ui.PanelPadding, layout.brush.Y+18, theme.SecondaryText)
 	ui.FillRect(screen, layout.pickerPanel, theme.Background)
 	vector.StrokeRect(screen, float32(layout.pickerPanel.Min.X)+.5, float32(layout.pickerPanel.Min.Y)+.5,
 		float32(layout.pickerPanel.Dx()-1), float32(layout.pickerPanel.Dy()-1), 1, theme.SecondaryText, false)
 	drawScaled(screen, room.picker, layout.picker.Min, float64(layout.pickerCell/tile.Side))
-	drawTileGrid(screen, layout.picker.Min, layout.pickerCell, pickerColumns, pickerRows)
-	drawScaled(screen, room.brush, layout.brush, brushScale)
-	vector.StrokeRect(screen, float32(layout.brush.X), float32(layout.brush.Y), tile.Side*brushScale, tile.Side*brushScale, 1, theme.SecondaryText, false)
+	tilepreview.Grid(screen, layout.picker.Min, layout.pickerCell, pickerColumns, pickerRows, true, mapGridColor)
+	drawScaled(screen, room.brush, layout.brush, float64(layout.brushScale))
+	vector.StrokeRect(screen, float32(layout.brush.X), float32(layout.brush.Y), float32(tile.Side*layout.brushScale), float32(tile.Side*layout.brushScale), 1, theme.SecondaryText, false)
 	selection := slices.Index(room.pickerSlots, room.selected) - room.pickerRow*pickerColumns
 	if selection >= 0 && selection < pickerCount {
 		x := layout.picker.Min.X + selection%pickerColumns*layout.pickerCell
@@ -795,7 +806,7 @@ func (w *workspace) drawPaletteButton(screen *ebiten.Image, rect image.Rectangle
 	w.drawBrushButton(screen, rect, tileAttributeLabel("Palette", palette), palette == 1, func(x, y float32, tint color.Color) {
 		half := float32(ui.ButtonIconSize) / 2
 		for i, index := range [...]int{1, 4, 7, 12} {
-			vector.FillRect(screen, x-half+float32(i%2)*half, y-half+float32(i/2)*half, half-1, half-1, roomColor(colors[index]), false)
+			vector.FillRect(screen, x-half+float32(i%2)*half, y-half+float32(i/2)*half, half-1, half-1, tilepreview.Color(colors[index]), false)
 		}
 		vector.StrokeRect(screen, x-half, y-half, ui.ButtonIconSize-1, ui.ButtonIconSize-1, 1, tint, false)
 	})
@@ -860,7 +871,7 @@ func (room *roomEditor) render(graphics tile.Project, library actor.Library) {
 	var palettes [2][tile.Colors]color.RGBA
 	for bank, colors := range paletteBytes {
 		for i, value := range colors {
-			palettes[bank][i] = roomColor(value)
+			palettes[bank][i] = tilepreview.Color(value)
 		}
 	}
 	preview := image.NewRGBA(room.preview.Bounds())
@@ -901,7 +912,7 @@ func (room *roomEditor) render(graphics tile.Project, library actor.Library) {
 				continue
 			}
 			room.previewPalette[row][column] = palette
-			drawRoomTile(preview, column, row, pattern, palettes[palette], !showBase)
+			tilepreview.Raster(preview, image.Pt(column, row).Mul(tile.Side), pattern, palettes[palette], !showBase)
 		}
 	}
 	room.preview.WritePixels(preview.Pix)
@@ -909,25 +920,12 @@ func (room *roomEditor) render(graphics tile.Project, library actor.Library) {
 	picker := image.NewRGBA(room.picker.Bounds())
 	start := room.pickerRow * pickerColumns
 	for index, slot := range room.pickerSlots[start:min(start+pickerCount, len(room.pickerSlots))] {
-		drawRoomTile(picker, index%pickerColumns, index/pickerColumns, graphics.Tiles[slot], palettes[room.palette], false)
+		tilepreview.Raster(picker, image.Pt(index%pickerColumns, index/pickerColumns).Mul(tile.Side), graphics.Tiles[slot], palettes[room.palette], false)
 	}
 	room.picker.WritePixels(picker.Pix)
 	brush := image.NewRGBA(room.brush.Bounds())
-	drawRoomTile(brush, 0, 0, room.transform.Apply(graphics.Tiles[room.selected]), palettes[room.palette], false)
+	tilepreview.Raster(brush, image.Pt(0, 0).Mul(tile.Side), room.transform.Apply(graphics.Tiles[room.selected]), palettes[room.palette], false)
 	room.brush.WritePixels(brush.Pix)
-}
-
-func roomColor(value byte) color.RGBA {
-	return color.RGBA{R: (value & 3) * 85, G: (value >> 2 & 3) * 85, B: (value >> 4 & 3) * 85, A: 255}
-}
-
-func drawRoomTile(surface *image.RGBA, column, row int, pattern tile.Tile, palette [tile.Colors]color.RGBA, transparent bool) {
-	for i, value := range pattern {
-		if transparent && value == 0 {
-			continue
-		}
-		surface.SetRGBA(column*tile.Side+i%tile.Side, row*tile.Side+i/tile.Side, palette[value])
-	}
 }
 
 func drawScaled(screen, source *ebiten.Image, origin image.Point, scale float64) {

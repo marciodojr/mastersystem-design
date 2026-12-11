@@ -11,15 +11,11 @@ import (
 	"unicode"
 )
 
-const (
-	logTrace   = slog.LevelDebug - 4
-	logColumns = 84
-)
+const logTrace = slog.LevelDebug - 4
 
 type logLine struct {
-	text         string
-	level        slog.Level
-	continuation bool
+	text  string
+	level slog.Level
 }
 
 func workspaceLevelName(level slog.Level) string {
@@ -85,18 +81,20 @@ func (w *workspace) event(level slog.Level, component, message string, attrs ...
 	if level >= slog.LevelError {
 		fmt.Fprintln(os.Stderr, entry)
 	}
-	before := len(w.log)
-	runes := []rune(entry)
-	for continuation := false; len(runes) > 0; continuation = true {
-		count := min(logColumns, len(runes))
-		w.log = append(w.log, logLine{text: string(runes[:count]), level: level, continuation: continuation})
-		runes = runes[count:]
+	w.log = append(w.log, logLine{text: entry, level: level})
+	w.logRevision++
+	if w.logOffset > 0 && w.logRowWidth > 0 {
+		w.logOffset += max(1, (len([]rune(entry))+w.logRowWidth-1)/w.logRowWidth)
 	}
-	if w.logOffset > 0 {
-		w.logOffset += len(w.log) - before
-	}
-	if len(w.log) > logLimit {
-		w.log = append([]logLine(nil), w.log[len(w.log)-logLimit:]...)
+	if removed := len(w.log) - logLimit; removed > 0 {
+		w.log = append([]logLine(nil), w.log[removed:]...)
+		for _, point := range []*logPosition{&w.logAnchor, &w.logCaret} {
+			if point.line < removed {
+				*point = logPosition{}
+			} else {
+				point.line -= removed
+			}
+		}
 	}
 }
 

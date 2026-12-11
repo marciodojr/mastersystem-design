@@ -32,6 +32,14 @@ func (editor *editor) layout() editorLayout {
 	}
 	frame := ui.LayoutFrame(size, 0, statusHeight)
 	toolbar, content := ui.LayoutEditorToolbar(frame.Content.Size())
+	if editor.embedded {
+		switch {
+		case editor.setLibrary.open:
+			toolbar = toolbar.CenterZoomToolbar()
+		case !editor.generation.open:
+			toolbar = toolbar.CenterArtworkToolbar()
+		}
+	}
 	body := ui.WorkspaceBody(content)
 	browser := image.Rect(body.Min.X, body.Max.Y-102, body.Max.X, body.Max.Y)
 	body.Max.Y = browser.Min.Y - ui.WorkspacePanelGap

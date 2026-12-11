@@ -19,7 +19,7 @@ type TileSetFilter struct {
 }
 
 func tileSetDropdown(toolbar ui.EditorToolbar) ui.Dropdown {
-	return ui.Dropdown{Trigger: toolbar.LeftField(394, 166), RowHeight: 28}
+	return ui.Dropdown{Trigger: toolbar.ArtworkSelector(), RowHeight: 28}
 }
 
 func tileSetChoices(project tile.Project) []tile.TileSet {

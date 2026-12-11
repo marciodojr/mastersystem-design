@@ -95,3 +95,29 @@ A Map paint regression was reproduced in isolated Xvfb with `EGL_PLATFORM=x11`. 
 `smsengine gallery` opens without a workspace. It uses the production button states, toolbar, zoom slider, Grid control, dropdown, checkbox, and scrollbar. Its text-entry and confirmation examples exercise focus and input capture. They keep their interaction state inside the gallery until shared focus and modal handling lands in milestone 45. [Command and component catalog](../../CONTRIBUTING.md#component-gallery)
 
 On `MARCIO-DIAS` in Xvfb with `EGL_PLATFORM=x11`, the gallery resized to 1100 × 760 and 780 × 540. At the minimum size it accepted zoom, Grid, checkbox, dropdown, and scrollbar input. Keyboard focus accepted text, Escape canceled reset and preserved it, and Enter confirmed reset. Xvfb reported no DRI3 hardware acceleration.
+
+## Sound sliders and workspace sizing
+
+Sound uses the shared slider track and thumb for Frames and Period. Frames retains its logarithmic range, Period uses the shared discrete mapping, and Attenuation retains its sixteen-step display. On `MARCIO-DIAS` in Xvfb with `EGL_PLATFORM=x11`, standalone and workspace Sound both saved a one-frame step at period 1023 after moving the sliders to their endpoints. This pass checked numeric input and save. Audio preview, export comparison, and dirty-close verification remain open.
+
+The workspace minimum width follows the combined navigation and action toolbar width. With the current buttons it is 848 logical pixels. At minimum height Map reduces the brush preview before the two rows of controls would run past the inspector. Layout checks cover the toolbar spacing, Map controls, and viewport scroll limits.
+
+## Shared SMS previews
+
+Tiles, Map, and sprite previews share Mode 4 color conversion and pattern drawing in `internal/frontend/tilepreview`. Tiles and Map also share the integer-scaled grid drawing. Map keeps its native-size raster cache and sprite previews retain transparent index zero.
+
+On `MARCIO-DIAS` in Xvfb with `EGL_PLATFORM=x11`, the 1160 × 820 Pickup Room workspace produced pixel-identical Tiles, Map, and Sprites content crops before and after this change. The Tiles and Map grid toggles responded in both builds. Xvfb reported no DRI3 hardware acceleration. The full Go suite and vet passed.
+
+## Sound theme and attenuation
+
+Sound uses the shared workspace theme across step editing, Generator, and Library. Its attenuation dial uses the shared segmented slider for drawing and pointer input. The PSG level range remains 0 through 15.
+
+On `MARCIO-DIAS` in Xvfb with `EGL_PLATFORM=x11`, standalone and workspace Sound saved levels 0, 15, and 7 through the segment control. The standalone PSG export matched the pre-change export byte for byte for the same edit. The full Go suite and vet passed. This pass did not exercise playback, reopen, or dirty-close.
+
+## Completion verification
+
+The current Sound editor uses the same label, round-knob slider, and editable numeric field layout for Frames, Period, and Attenuation. The standalone and workspace desktop checks saved all three maximum values and then accepted precise typed values.
+
+On `MARCIO-DIAS`, the standalone Tiles and Sound commands and both editors in the integrated workspace ran in Xvfb with `EGL_PLATFORM=x11`. Each editor saved a project, reopened after confirmation, and restored the saved values. An unsaved edit triggered a confirmation on the first close request and exited on the second without changing the saved file. Sound preview produced nonzero PCM in each launch mode through an isolated ALSA output. The check did not use speakers or hardware acceleration.
+
+The earlier standalone export comparisons covered tiles, palettes, and PSG. During this completion pass, the Pickup Room workspace built with both the earlier and current executable. `tiles.bin`, `palette.bin`, `pickup.psg`, and the cartridge matched byte for byte. The cartridge SHA-256 was `4db02cd2181550a59e48ae5a8f84d38d85ab408d0c26049d19c903247e4b1845` from the worktree based on `036d7a6`. The full Go test suite, vet, and both executable builds passed.

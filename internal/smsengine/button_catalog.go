@@ -78,7 +78,17 @@ func ButtonCatalog() ([]ui.ButtonGroup, error) {
 	w.actors.entity = 1
 	add("Entities · Pickup", func() { w.drawActors(content) })
 	groups = append(groups, w.sound.ButtonCatalog()...)
+	w.tab = playTab
+	add("Emulator", func() {
+		w.drawWorkspaceToolbar(screen)
+		w.drawWorkspaceHistory(screen)
+	})
+	w.tab = logTab
 	w.entering = true
-	add("Log", func() { w.drawLog(screen) })
+	add("Log", func() {
+		w.drawWorkspaceToolbar(screen)
+		w.drawWorkspaceHistory(screen)
+		w.drawLog(screen)
+	})
 	return groups, nil
 }

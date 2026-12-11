@@ -13,7 +13,7 @@ cp -R romkit/examples/gofill/. "$example/"
 go run ./cmd/smsengine workspace "$example"
 ```
 
-Choose **Build & Play** in the workspace.
+Open **Emulator** in the workspace and choose **Build & Play**.
 
 The screen turns green on boot. This example has no controls or external assets. Change the color passed to `FillScreen` in [cmd/main.go](cmd/main.go) and rebuild to try another background color.
 

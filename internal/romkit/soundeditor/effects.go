@@ -36,12 +36,12 @@ func (e *editor) selectEffect(index int) {
 }
 
 func (e *editor) drawEffects(screen *ebiten.Image) {
-	fill(screen, image.Rect(24, 84, 976, 138), panel)
-	e.label(screen, "Effects", 42, 102, 16, ink)
+	fill(screen, image.Rect(24, 84, 976, 138), buttonTheme.Panel)
+	e.label(screen, "Effects", 42, 102, 16, buttonTheme.Text)
 	e.moveButton(screen, previousEffectButton, "<", e.selectedEffect > 0)
 	e.moveButton(screen, nextEffectButton, ">", e.selectedEffect+1 < len(e.project.Effects))
 	e.drawEffectName(screen)
-	e.label(screen, fmt.Sprintf("%d / %d", e.selectedEffect+1, len(e.project.Effects)), 478, 102, 16, dim)
+	e.label(screen, fmt.Sprintf("%d / %d", e.selectedEffect+1, len(e.project.Effects)), 478, 102, 16, buttonTheme.SecondaryText)
 	e.button(screen, addEffectButton, "Add effect", false)
 	e.moveButton(screen, removeEffectButton, "Remove effect", len(e.project.Effects) > 1)
 	e.moveButton(screen, moveEffectLeft, "Move left", e.selectedEffect > 0)
@@ -51,19 +51,19 @@ func (e *editor) drawEffects(screen *ebiten.Image) {
 func (e *editor) drawEffectName(screen *ebiten.Image) {
 	name := e.effect().Name
 	textRight := effectNameField.Max.X - 68
-	foreground, background := ink, control
+	foreground, background := buttonTheme.Text, buttonTheme.Control
 	if e.nameEdit != nil {
 		name = *e.nameEdit
 		textRight = effectNameField.Max.X
 		if e.replaceName {
-			foreground, background = base, accent
+			foreground, background = buttonTheme.Background, buttonTheme.Focus
 		}
 	}
 	fill(screen, effectNameField, background)
 	if e.nameEdit == nil {
-		e.label(screen, "Rename", textRight+6, effectNameField.Min.Y+7, 13, accent)
+		e.label(screen, "Rename", textRight+6, effectNameField.Min.Y+7, 13, buttonTheme.Focus)
 	} else {
-		fill(screen, image.Rect(effectNameField.Min.X, effectNameField.Max.Y-2, effectNameField.Max.X, effectNameField.Max.Y), accent)
+		fill(screen, image.Rect(effectNameField.Min.X, effectNameField.Max.Y-2, effectNameField.Max.X, effectNameField.Max.Y), buttonTheme.Focus)
 	}
 	const padding = 10
 	available := float64(textRight - effectNameField.Min.X - 2*padding)

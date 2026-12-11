@@ -25,16 +25,16 @@ const (
 var options = [...]string{"Default", "Compact", "Expanded"}
 
 type gallery struct {
-	theme                       ui.Theme
-	catalog                     buttonCatalog
-	catalogLoaded, showControls bool
-	face                        *text.GoTextFaceSource
-	size, cursor                image.Point
-	step, option, offset, grab  int
-	grid, checked, selected     bool
-	menu, focus, dialog         bool
-	zoomDragging, listDragging  bool
-	input, status               string
+	theme                      ui.Theme
+	catalog                    buttonCatalog
+	catalogLoaded              bool
+	face                       *text.GoTextFaceSource
+	size, cursor               image.Point
+	step, option, offset, grab int
+	grid, checked, selected    bool
+	menu, focus, dialog        bool
+	zoomDragging, listDragging bool
+	input, status              string
 }
 
 // Run opens the component gallery without loading a ROM or project.
@@ -64,11 +64,12 @@ type layout struct {
 	list, track                                      image.Rectangle
 }
 
-func layoutFor(size image.Point) layout {
+func layoutFor(size, offset image.Point) layout {
 	frame := ui.LayoutFrame(size, 0, 30)
 	toolbar, body := ui.LayoutEditorToolbar(frame.Content.Size())
 	columns := ui.LayoutColumns(ui.WorkspaceBody(body), ui.ToolRailWidth, ui.InspectorWidth(size.X), ui.WorkspacePanelGap)
 	center := columns.Center.Inset(ui.PanelPadding)
+	controls := catalogViewport(center).Sub(image.Pt(0, offset.Y))
 	modal := image.Rectangle{Min: size.Div(2).Sub(image.Pt(170, 68)), Max: size.Div(2).Add(image.Pt(170, 68))}
 	list := columns.Right.Inset(ui.PanelPadding)
 	list.Min.Y += 36
@@ -77,16 +78,16 @@ func layoutFor(size image.Point) layout {
 	list.Max.X -= 14
 	l := layout{
 		toolbar: toolbar, center: center, rail: columns.Left, inspector: columns.Right, status: frame.Bottom,
-		check:      image.Rect(center.Min.X, center.Min.Y+102, center.Max.X, center.Min.Y+130),
-		input:      image.Rect(center.Min.X, center.Min.Y+216, center.Max.X, center.Min.Y+252),
-		showDialog: ui.PanelButtonBounds(center, 284, 0, 2, ui.PanelButtonHeight),
-		dropdown:   ui.Dropdown{Trigger: image.Rect(center.Min.X, center.Min.Y+144, center.Max.X, center.Min.Y+180), RowHeight: 28},
+		check:      image.Rect(controls.Min.X, controls.Min.Y+102, controls.Max.X, controls.Min.Y+130),
+		input:      image.Rect(controls.Min.X, controls.Min.Y+216, controls.Max.X, controls.Min.Y+252),
+		showDialog: ui.PanelButtonBounds(controls, 284, 0, 2, ui.PanelButtonHeight),
+		dropdown:   ui.Dropdown{Trigger: image.Rect(controls.Min.X, controls.Min.Y+144, controls.Max.X, controls.Min.Y+180), RowHeight: 28},
 		modal:      modal, cancel: ui.PanelButtonBounds(modal, 88, 0, 2, ui.PanelButtonHeight),
 		confirm: ui.PanelButtonBounds(modal, 88, 1, 2, ui.PanelButtonHeight),
 		list:    list, track: track,
 	}
 	for index := range l.buttons {
-		l.buttons[index] = ui.PanelButtonBounds(center, 44, index, len(l.buttons), ui.PanelButtonHeight)
+		l.buttons[index] = ui.PanelButtonBounds(controls, 44, index, len(l.buttons), ui.PanelButtonHeight)
 	}
 	return l
 }
@@ -101,7 +102,7 @@ func (l layout) scrollbar(offset int) ui.Scrollbar {
 func (g *gallery) Update() error {
 	x, y := ebiten.CursorPosition()
 	g.cursor = image.Pt(x, y)
-	l := layoutFor(g.size)
+	l := layoutFor(g.size, g.catalog.offset)
 	clicked := inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft)
 	pressed := ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft)
 	enter := inpututil.IsKeyJustPressed(ebiten.KeyEnter)
@@ -118,7 +119,7 @@ func (g *gallery) Update() error {
 	}
 	if g.menu {
 		if clicked {
-			if option := l.dropdown.RowAt(g.cursor, len(options)); option >= 0 {
+			if option := l.dropdown.RowAt(g.cursor, len(options)); option >= 0 && g.cursor.In(catalogViewport(l.center)) {
 				g.option = option
 			}
 		}
@@ -127,39 +128,33 @@ func (g *gallery) Update() error {
 		}
 		return nil
 	}
-	if clicked && g.cursor.In(l.toolbar.Right(0)) {
-		g.showControls = !g.showControls
-		g.focus = false
-		return nil
-	}
-	if !g.showControls {
-		g.updateCatalog(l.center, clicked, pressed)
-	}
-	if g.showControls && inpututil.IsKeyJustPressed(ebiten.KeyTab) {
+	if inpututil.IsKeyJustPressed(ebiten.KeyTab) {
 		g.focus = !g.focus
 	}
 	if clicked {
-		g.focus = g.showControls && g.cursor.In(l.input)
+		inCenter := g.cursor.In(catalogViewport(l.center))
+		g.focus = g.cursor.In(catalogViewport(l.center)) && g.cursor.In(l.input)
 		switch {
-		case g.showControls && g.cursor.In(l.showDialog):
+		case inCenter && g.cursor.In(l.showDialog):
 			g.dialog = true
 		case g.cursor.In(l.toolbar.GridButton()), g.cursor.In(ui.ToolButtonBounds(l.rail, 0)):
 			g.grid = !g.grid
 		case g.cursor.In(l.toolbar.ZoomSlider().Bounds):
 			g.zoomDragging = true
-		case g.showControls && (g.cursor.In(l.buttons[0]) || g.cursor.In(l.buttons[1])):
+		case inCenter && (g.cursor.In(l.buttons[0]) || g.cursor.In(l.buttons[1])):
 			g.status = "Button activated."
-		case g.showControls && g.cursor.In(l.buttons[2]):
+		case inCenter && g.cursor.In(l.buttons[2]):
 			g.selected = !g.selected
-		case g.showControls && g.cursor.In(l.check):
+		case inCenter && g.cursor.In(l.check):
 			g.checked = !g.checked
-		case g.showControls && g.cursor.In(l.dropdown.Trigger):
+		case inCenter && g.cursor.In(l.dropdown.Trigger):
 			g.menu = true
 		case g.cursor.In(l.track):
 			g.listDragging = true
 			g.grab = l.scrollbar(g.offset).Grab(g.cursor)
 		}
 	}
+	g.updateCatalog(l.center, clicked, pressed)
 	g.zoomDragging = g.zoomDragging && pressed
 	g.listDragging = g.listDragging && pressed
 	if g.zoomDragging {
@@ -191,7 +186,7 @@ func (g *gallery) Update() error {
 }
 
 func (g *gallery) Draw(screen *ebiten.Image) {
-	l := layoutFor(g.size)
+	l := layoutFor(g.size, g.catalog.offset)
 	screen.Fill(g.theme.Background)
 	for _, panel := range []image.Rectangle{l.toolbar.Bounds, l.rail, l.inspector, l.status, l.center.Inset(-ui.PanelPadding)} {
 		ui.FillRect(screen, panel, g.theme.Panel)
@@ -201,14 +196,13 @@ func (g *gallery) Draw(screen *ebiten.Image) {
 	g.theme.DrawGridButton(screen, g.face, l.toolbar.GridButton(), g.grid)
 	g.theme.DrawGridButton(screen, g.face, ui.ToolButtonBounds(l.rail, 0), g.grid)
 
-	toggle := "Controls"
-	if g.showControls {
-		toggle = "Catalog"
-		g.drawControls(screen, l)
-	} else {
-		g.drawCatalog(screen, l.center)
+	view := catalogViewport(l.center)
+	clipped := screen.SubImage(view).(*ebiten.Image)
+	g.drawControls(clipped, l)
+	g.drawCatalog(clipped, view)
+	for _, bar := range g.catalog.scrollbars(l.center, view) {
+		g.theme.DrawScrollbar(screen, bar)
 	}
-	g.theme.DrawCenteredButton(screen, g.face, l.toolbar.Right(0), toggle, ui.ButtonDefault, 1)
 	g.label(screen, "Scroll list", l.inspector.Min.Add(image.Pt(12, 8)), 20)
 	for index := range min(l.visibleRows(), listCount-g.offset) {
 		start := l.list.Min.Add(image.Pt(0, index*rowHeight))
@@ -219,7 +213,7 @@ func (g *gallery) Draw(screen *ebiten.Image) {
 	g.label(screen, g.status, l.status.Min.Add(image.Pt(12, 5)), 14)
 	if g.menu {
 		for index, option := range options {
-			g.theme.DrawButton(screen, g.face, l.dropdown.Row(index), option, index == g.option)
+			g.theme.DrawButton(clipped, g.face, l.dropdown.Row(index), option, index == g.option)
 		}
 	}
 	if g.dialog {
@@ -234,7 +228,7 @@ func (g *gallery) Draw(screen *ebiten.Image) {
 }
 
 func (g *gallery) drawControls(screen *ebiten.Image, l layout) {
-	g.label(screen, "Controls", l.center.Min, 20)
+	g.label(screen, "Controls Catalog", l.center.Min.Sub(image.Pt(0, g.catalog.offset.Y)), 20)
 	states := [...]ui.ButtonState{ui.ButtonDefault, ui.ButtonHovered, ui.ButtonDefault, ui.ButtonDisabled}
 	if g.selected {
 		states[2] = ui.ButtonSelected
@@ -256,7 +250,9 @@ func (g *gallery) drawControls(screen *ebiten.Image, l layout) {
 		input = "Click or press Tab to type"
 	}
 	ui.FillRect(screen, l.input, fill)
-	g.label(screen.SubImage(l.input).(*ebiten.Image), input, l.input.Min.Add(image.Pt(8, 7)), 15)
+	if bounds := l.input.Intersect(screen.Bounds()); !bounds.Empty() {
+		g.label(screen.SubImage(bounds).(*ebiten.Image), input, l.input.Min.Add(image.Pt(8, 7)), 15)
+	}
 	g.theme.DrawCenteredButton(screen, g.face, l.showDialog, "Open dialog", ui.ButtonDefault, 1)
 
 }

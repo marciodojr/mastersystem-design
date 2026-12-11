@@ -12,7 +12,7 @@ Collect the cyan gem, avoid the red floor spikes, defeat the red boss from an ad
    go run ./cmd/smsengine workspace "$room"
    ```
 
-2. Choose **Build & Play**. Enable the commented setting if the emulator hits the documented Wayland startup crash. [Linux runtime guidance](../../../docs/user-manual.md#linux-runtime-guidance)
+2. Open **Emulator** and choose **Build & Play**. Enable the commented setting if the emulator hits the documented Wayland startup crash. [Linux runtime guidance](../../../docs/user-manual.md#linux-runtime-guidance)
 
 3. Move right to collect the gem, approach the boss and attack, then enter the green exit. The room plays its completion cue and then goes silent.
 

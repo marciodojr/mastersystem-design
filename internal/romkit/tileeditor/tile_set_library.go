@@ -8,6 +8,7 @@ import (
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/assetlibrary"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
@@ -118,8 +119,12 @@ func (editor *editor) updateTileSetLibrary(layout editorLayout) {
 	if editor.cursor.In(bounds.list) {
 		panel.listStart = min(max(0, count-visible), max(0, panel.listStart-int(wheel)))
 	}
-	if editor.cursor.In(bounds.preview) {
-		panel.previewY -= int(wheel * 40)
+	if editor.cursor.In(bounds.preview) && len(panel.preview.Tiles) > 0 {
+		if ebiten.IsKeyPressed(ebiten.KeyShift) {
+			panel.previewY -= int(wheel * 40)
+		} else if wheel != 0 {
+			editor.zoomStep = ui.ZoomByWheel(editor.selectedZoomStep()+1, wheel)
+		}
 	}
 	if !inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) {
 		if inpututil.IsKeyJustPressed(ebiten.KeyEscape) || inpututil.IsKeyJustPressed(ebiten.KeyEnter) {
@@ -292,6 +297,6 @@ func (editor *editor) drawTileSetPreview(screen *ebiten.Image, layout editorLayo
 	end := min(count, ((panel.previewY+area.Dy()+stride-1)/stride)*columns)
 	for slot := start; slot < end; slot++ {
 		position := area.Min.Add(image.Pt(slot%columns*stride, slot/columns*stride-panel.previewY))
-		drawTile(clipped, position, scale, panel.preview.Tiles[slot], panel.preview.Palette)
+		tilepreview.Draw(clipped, position, scale, panel.preview.Tiles[slot], panel.preview.Palette, false)
 	}
 }

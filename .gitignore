@@ -7,3 +7,6 @@
 
 # Generated assets and ROMs from the bundled workspaces.
 /romkit/examples/*/build/
+
+# Ideas for new implementations
+/docs/drafts/

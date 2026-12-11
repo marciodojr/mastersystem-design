@@ -395,7 +395,7 @@ func TestWorkspaceBuildDiagnosticsAndRecovery(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer w.finish(nil)
-	build := func() { w.click(actionRects(w.size.X)[2].Min) }
+	build := func() { w.selectTab(playTab); w.click(w.emulatorActionBounds(2).Min) }
 
 	build()
 	playing := w.play
@@ -405,9 +405,7 @@ func TestWorkspaceBuildDiagnosticsAndRecovery(t *testing.T) {
 	}
 	var logText strings.Builder
 	for _, line := range w.log {
-		if !line.continuation {
-			logText.WriteByte('\n')
-		}
+		logText.WriteByte('\n')
 		logText.WriteString(line.text)
 	}
 	_, measurement, found := strings.Cut(logText.String(), "Cartridge payload measured ")
@@ -510,9 +508,8 @@ func TestWorkspaceBuildThenPlayUsesPublishedROM(t *testing.T) {
 			t.Error(err)
 		}
 	})
-	buttons := actionRects(w.size.X)
-	build := func() { w.click(buttons[1].Min) }
-	play := func() { w.click(buttons[5].Min) }
+	build := func() { w.selectTab(playTab); w.click(w.emulatorActionBounds(0).Min) }
+	play := func() { w.selectTab(playTab); w.click(w.emulatorActionBounds(1).Min) }
 
 	play()
 	if w.play != nil || !strings.Contains(w.latest.text, "build a ROM first") {
@@ -548,7 +545,7 @@ func TestWorkspaceBuildThenPlayUsesPublishedROM(t *testing.T) {
 		t.Fatalf("Play did not load the most recently built ROM: %v", err)
 	}
 	second := w.play
-	w.click(buttons[2].Min)
+	w.click(w.emulatorActionBounds(2).Min)
 	if w.play == second || w.play == nil || w.tab != playTab {
 		t.Fatal("Build & Play did not launch a new session")
 	}

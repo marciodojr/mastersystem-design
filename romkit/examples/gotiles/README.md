@@ -13,7 +13,7 @@ cp -R romkit/examples/gotiles/. "$example/"
 go run ./cmd/smsengine workspace "$example"
 ```
 
-Choose **Build & Play** in the workspace.
+Open **Emulator** in the workspace and choose **Build & Play**.
 
 The repeated gem pattern appears on boot. Open **Tiles** to edit the first pattern or adjust a color swatch. Save and rebuild to see the change across the entire screen.
 

@@ -13,7 +13,7 @@ cp -R romkit/examples/goassets/. "$example/"
 go run ./cmd/smsengine workspace "$example"
 ```
 
-Choose **Build & Play** in the workspace.
+Open **Emulator** in the workspace and choose **Build & Play**.
 
 The screen starts black. Press **Z** or Player 1 **Button 1** to display the gem and play its chime once. Restart to try the trigger again. You can edit the gem in **Tiles** and the chime in **Sound**.
 

@@ -7,6 +7,7 @@ import (
 	"os"
 
 	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 )
 
@@ -55,20 +56,23 @@ func validatePreviewLayout(layout [][]int) ([][]int, error) {
 	return layout, nil
 }
 
-func roomGeometry(area image.Rectangle, layout [][]int, offset image.Point) (image.Rectangle, int) {
+func fitRoomZoom(area image.Rectangle, layout [][]int) int {
+	return max(1, min(area.Dx()/(len(layout[0])*tile.Side), area.Dy()/(len(layout)*tile.Side)))
+}
+
+func roomGeometryAtZoom(area image.Rectangle, layout [][]int, offset image.Point, scale int) image.Rectangle {
 	columns, rows := len(layout[0]), len(layout)
-	scale := max(1, min(area.Dx()/(columns*tile.Side), area.Dy()/(rows*tile.Side)))
 	size := image.Pt(columns*tile.Side*scale, rows*tile.Side*scale)
 	space := area.Size().Sub(size)
 	origin := area.Min.Add(image.Pt(
 		max(0, space.X)/2-min(max(0, offset.X), max(0, -space.X)),
 		max(0, space.Y)/2-min(max(0, offset.Y), max(0, -space.Y)),
 	))
-	return image.Rectangle{Min: origin, Max: origin.Add(size)}, scale
+	return image.Rectangle{Min: origin, Max: origin.Add(size)}
 }
 
-func drawRoom(screen *ebiten.Image, area image.Rectangle, layout [][]int, project tile.Project, offset image.Point) {
-	bounds, scale := roomGeometry(area, layout, offset)
+func drawRoom(screen *ebiten.Image, area image.Rectangle, layout [][]int, project tile.Project, offset image.Point, scale int) {
+	bounds := roomGeometryAtZoom(area, layout, offset, scale)
 	tileSize := tile.Side * scale
 	rect(screen, area, theme.Background)
 	if !bounds.In(area) {
@@ -78,7 +82,7 @@ func drawRoom(screen *ebiten.Image, area image.Rectangle, layout [][]int, projec
 		for columnIndex, index := range row {
 			position := bounds.Min.Add(image.Pt(columnIndex*tileSize, rowIndex*tileSize))
 			if index < len(project.Tiles) {
-				drawTile(screen, position, scale, project.Tiles[index], project.Palette)
+				tilepreview.Draw(screen, position, scale, project.Tiles[index], project.Palette, false)
 			} else {
 				cell := image.Rectangle{Min: position, Max: position.Add(image.Pt(tileSize, tileSize))}
 				border(screen, cell, 1, theme.Warning)
@@ -92,7 +96,8 @@ func (editor *editor) clickRoomPreview(cursor image.Point) bool {
 	if !editor.showRoom || len(editor.previewLayout) == 0 || !cursor.In(area) {
 		return false
 	}
-	bounds, scale := roomGeometry(area, editor.previewLayout, editor.previewOffset)
+	scale := editor.roomPreviewZoom(area)
+	bounds := roomGeometryAtZoom(area, editor.previewLayout, editor.previewOffset, scale)
 	if cursor.In(bounds) {
 		cell := cursor.Sub(bounds.Min).Div(tile.Side * scale)
 		index := editor.previewLayout[cell.Y][cell.X]
@@ -106,4 +111,11 @@ func (editor *editor) clickRoomPreview(cursor image.Point) bool {
 		}
 	}
 	return true
+}
+
+func (editor *editor) roomPreviewZoom(area image.Rectangle) int {
+	if editor.roomZoom == 0 {
+		return fitRoomZoom(area, editor.previewLayout)
+	}
+	return editor.roomZoom
 }

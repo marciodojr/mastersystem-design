@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"image"
 	"os"
 	"path/filepath"
 
@@ -114,4 +115,15 @@ func (game windowGame) Update() error {
 		return nil
 	}
 	return game.View.Update()
+}
+
+// HistoryButton returns a workspace-local Undo or Redo button bound.
+func (view *View) HistoryButton(index int) image.Rectangle {
+	toolbar := view.layout().toolbar
+	switch {
+	case view.generation.open, view.setLibrary.open && len(view.setLibrary.preview.Tiles) == 0:
+		return toolbar.CenteredButton(index, 2)
+	default:
+		return toolbar.HistoryZoomControl(index)
+	}
 }

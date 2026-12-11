@@ -95,7 +95,7 @@ Keep the copied library's `tile-sets/` and `sound/` layout. You can keep the cat
    ```
 
 2. Open the library in **Tiles** or **Sound** and choose an asset to edit. Keep the effect name bound to the ROM or update that binding under `effects` in `smsengine.json` before reopening the workspace.
-3. Choose **Save** and **Build & Play**. Press **Z** or Player 1 **Button 1** to display the tile and play the selected cue once. [Tile and sound workspace](tile-and-sound-rom.md)
+3. Choose **Save**, then open **Emulator** and choose **Build & Play**. Press **Z** or Player 1 **Button 1** to display the tile and play the selected cue once. [Tile and sound workspace](tile-and-sound-rom.md)
 
 ## Prior release verification
 

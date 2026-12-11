@@ -38,13 +38,22 @@ func (slider StepSlider) StepAt(x int) int {
 
 // DrawStepSlider draws the track and a knob at the current step.
 func (theme Theme) DrawStepSlider(screen *ebiten.Image, slider StepSlider, step int) {
-	bounds := slider.Bounds
-	center := float32(bounds.Min.Y+bounds.Dy()/2) + .5
 	intervals := max(1, slider.Steps-1)
 	step = min(max(0, step), max(0, slider.Steps-1))
-	knob := bounds.Min.X + step*max(0, bounds.Dx()-1)/intervals
-	vector.FillRect(screen, float32(bounds.Min.X), center-1.5, float32(bounds.Dx()), 3, theme.SecondaryText, false)
-	vector.FillCircle(screen, float32(knob), center, 6, theme.Text, true)
+	theme.DrawSlider(screen, slider.Bounds, float64(step)/float64(intervals))
+}
+
+const (
+	sliderTrackThickness = 4
+	sliderKnobRadius     = 7
+)
+
+// DrawSlider draws a horizontal slider at a normalized position from 0 to 1.
+func (theme Theme) DrawSlider(screen *ebiten.Image, bounds image.Rectangle, position float64) {
+	center := float32(bounds.Min.Y+bounds.Dy()/2) + .5
+	knob := bounds.Min.X + int(min(max(0, position), 1)*float64(max(0, bounds.Dx()-1)))
+	vector.FillRect(screen, float32(bounds.Min.X), center-sliderTrackThickness/2.0, float32(bounds.Dx()), sliderTrackThickness, theme.SecondaryText, false)
+	vector.FillCircle(screen, float32(knob), center, sliderKnobRadius, theme.Text, true)
 }
 
 // DrawToolbarZoom draws the shared track and displays the current zoom.

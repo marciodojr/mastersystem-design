@@ -24,15 +24,17 @@ If you have an older workspace with separate editor files, use a migrated exampl
 
 Resize or maximize the workspace using your desktop's window controls. Tiles, Map, and Play use the available window space. The Map **Zoom** slider controls the size of the tiles, and **Grid** shows or hides the grid over the map canvas.
 
-1. The workspace opens on **Tiles**. Choose **Editor** in the left rail to paint in the center, adjust the palette on the right, or select and reorder tiles in the bottom strip. Use the **Zoom** slider and **Grid** in the toolbar below the main navigation to adjust the pixel view. Choose **New set** in the inspector to create a named collection with a blank tile. Select a tile and choose **Rename set** to rename its collection or **Duplicate set** to make an editable copy of every tile in that collection. Press **Enter** to confirm the name or **Esc** to cancel. Open **Sound** to select, edit, and preview a named effect.
+1. The workspace opens on **Tiles**. Choose **Editor** in the left rail to paint in the center, adjust the palette on the right, or select and reorder tiles in the bottom strip. Use the **Zoom** slider and **Grid** in the toolbar below the main navigation to adjust the pixel view. Scroll over the Tiles canvas to zoom. In a room preview, hold **Shift** while scrolling to pan horizontally or **Ctrl** (**Command** on macOS) to pan vertically. Choose **New set** in the inspector to create a named collection with a blank tile. Select a tile and choose **Rename set** to rename its collection or **Duplicate set** to make an editable copy of every tile in that collection. Press **Enter** to confirm the name or **Esc** to cancel. Open **Sound** to select, edit, and preview a named effect.
 2. Select **Save** or press **Ctrl+S** to write workspace edits to `smsengine.json`. Finish editing an active field before using the shortcut. Save any Go changes separately in your code editor.
-3. Select **Build & Play** and press **Z** in the pickup demo to recolor the gem and trigger the chime.
+3. Open **Emulator**, choose **Build & Play**, and press **Z** in the pickup demo to recolor the gem and trigger the chime.
 
-The status bar shows the workspace name and latest operation, warning, or error. Open **Log** for timestamped messages and structured fields. **DEBUG** shows measurements and internal details without replacing the status. **INFO** records operations and lifecycle events, **WARN** identifies recoverable problems, and **ERROR** reports failed operations. Scroll using the wheel, **Page Up**, or **Page Down**. **Home** jumps to the start and **End** jumps to the latest message. Use **Open folder** to switch workspaces.
+The secondary toolbar follows the active workspace panel. Use **Undo** and **Redo** for edits in Tiles, Map, Sprites, Entities, and Sound. Log and Emulator show disabled history buttons. If restoring an edit would overwrite changes in another panel or remove a dependency it now uses, the workspace reports the conflict.
+
+The status bar shows the workspace name and latest operation, warning, or error. Open **Log** for timestamped messages and structured fields. **DEBUG** shows measurements and internal details without replacing the status. **INFO** records operations and lifecycle events, **WARN** identifies recoverable problems, and **ERROR** reports failed operations. Scroll using the wheel, **Page Up**, or **Page Down**. **Home** jumps to the start and **End** jumps to the latest message. Drag over log text to select it. Press **Ctrl+C** or **Command+C** to copy, and **Ctrl+A** or **Command+A** to select the entire log. Long entries wrap to the available width. Use **Open folder** to switch workspaces.
 
 ## Build, restart, and recover
 
-**Build** reads the saved workspace, generates the cartridge assets under `build/assets/`, and writes `build/game.sms`. The running play session continues while you build. **Play** starts the most recently built ROM or resumes it if it is already running. **Build & Play** builds and starts from reset. **Restart** resets the image already loaded for playback.
+The **Emulator** toolbar contains **Build**, **Play**, **Build & Play**, and **Restart**. **Build** reads the saved workspace, generates the cartridge assets under `build/assets/`, and writes `build/game.sms`. The running play session continues while you build. **Play** starts the most recently built ROM or resumes it if it is already running. **Build & Play** builds and starts from reset. **Restart** resets the image already loaded for playback.
 
 After **Build** or **Build & Play**, open **Log** and look for **Cartridge payload measured** to see code, assets, and free space before the cartridge header. The available payload is 32,752 bytes. Code includes the reset and runtime routines. The asset count includes generated patterns and on-cartridge metadata.
 
@@ -59,7 +61,7 @@ Use the arrow keys to move. Clear the room by collecting all seven pickups. The 
 
 1. Open **Map** and enable the **Entities** and **Collision** overlays. Choose the **Entities** tool.
 2. Right-click the spinning coin at row 10, column 13. Click **Move selected**, then click row 10, column 14. Coordinates are zero-based. Save the change.
-3. Select **Build & Play**, or select **Build** and then **Play**. Move right along row 11 to collect both gems, then up at column 14 to collect the relocated coin.
+3. Open **Emulator** and choose **Build & Play**, or choose **Build** and then **Play**. Move right along row 11 to collect both gems, then up at column 14 to collect the relocated coin.
 4. Collect the other four coins at row 8, columns 6 and 22, and row 19, columns 22 and 23. Row 11 is an open east–west route. Approach the lower-right coins by moving south along column 22. To check collision, approach the lower-left trunk at row 19, column 6, from row 20 and press Up.
 5. Open the same saved cartridge in the standalone emulator from the same shell.
 
@@ -75,7 +77,7 @@ Copy the [Pickup Room workspace](../../romkit/examples/gopickuproom) to a writab
 
 1. Open **Map** and select a tile from the 7-column by 9-row **Tile set** grid on the right. Scroll when the project has more than 63 tiles. The enlarged brush preview and its controls are below the grid. Click or drag on the room to paint. Tile 0 is the blank tile in this example.
 2. Select **Save**. Reopen the folder and select **Map** to check the saved room.
-3. Select **Build & Play** to see the room in the cartridge. Move with the arrow keys to collect coins and hear the pickup chime. [How the room defines gameplay](#place-obstacles-and-pickups)
+3. Open **Emulator** and choose **Build & Play** to see the room in the cartridge. Move with the arrow keys to collect coins and hear the pickup chime. [How the room defines gameplay](#place-obstacles-and-pickups)
 
 Tile and palette edits also affect the map. Reordering tiles preserves the artwork in painted cells. For another workspace, use **Create map** in the Map tab and save it. To draw that map in your own ROM, add a `tilemap` asset such as `{"name":"Room","type":"tilemap","path":"build/assets/room.bin"}` to the manifest. Initialize Mode 4, upload the palette and patterns to their matching slots, and call `sms.UploadTilemap(Room)`. See the [sample source](../../romkit/examples/gopickuproom/cmd/main.go).
 
@@ -139,9 +141,11 @@ A **Solid** cell blocks movement. A **Player Spawn** sets the starting position.
 
 ### Create sprites and entities
 
+In **Sprites**, **Animations**, and **Entities**, scroll over the canvas to zoom in or out, or use the secondary toolbar’s **Zoom** slider to choose 1×–8×. Use **Grid** to toggle the guides. Entities keeps its own preview zoom and grid settings.
+
 1. In **Sprites**, create a sprite and select a pattern from the shared tile sheet. Click the canvas to place an 8×8 part. Drag a part or edit its offset, and set the origin that attaches the composition to an entity. The panel reports part count, unique patterns, and estimated pattern bytes.
 2. Switch to **Animations** in the Sprites tab to order sprite frames, set durations in VBlank ticks, choose looping, and preview playback. Each frame references a sprite from the same library.
-3. In **Entities**, create a pickup and name it. Assign a sprite or animation using its ID, then set its hitbox and the amount of **Score** or **Coin** awarded per collection. Create one definition per combination of appearance and behavior you want to reuse.
+3. In **Entities**, create a pickup and name it. Choose a sprite or animation by name in the Graphic dropdown, then set its hitbox and the amount of **Score** or **Coin** awarded per collection. Use the wheel or arrow keys to browse longer lists. **Enter** selects the highlighted graphic, and **Esc** closes the list. Create one definition per combination of appearance and behavior you want to reuse.
 4. In **Map**, select the **Entities** tool and choose the new definition. Place several instances on separate cells. Each placement shares the definition and has its own ID and collection state. Save before building.
 
 Use **Sprite preview** to check the initial pose against Palette 1 and background priority. Enable **Entities** to locate instances obscured by the background. The map estimates initial sprite count and peak sprites per scanline. Play the ROM to see timed animation and actual VDP behavior.
@@ -152,7 +156,7 @@ Existing maps open with default Player and Gem definitions and keep their placem
 
 Paint the tree with **Visual**. Enable **Priority** for the parts of the tree that cover the player. The SMS hides overlapping sprite pixels wherever a high-priority tile has a nonzero color index. Its color-zero pixels leave the sprites visible. Use **Env.** to decide where the player can walk. Solidity and priority are separate.
 
-Try the four trees in [Pickup Room](../../romkit/examples/gopickuproom). Turn on **Entities**, **Collision**, and **Priority** to inspect the example, then select **Save** and **Build & Play**. Approach each tree from below. Use the open center aisle to reach the lower pair. Map coordinates below are zero-based.
+Try the four trees in [Pickup Room](../../romkit/examples/gopickuproom). Turn on **Entities**, **Collision**, and **Priority** to inspect the example, then select **Save**, open **Emulator**, and choose **Build & Play**. Approach each tree from below. Use the open center aisle to reach the lower pair. Map coordinates below are zero-based.
 
 | Tree | How to check it |
 |---|---|

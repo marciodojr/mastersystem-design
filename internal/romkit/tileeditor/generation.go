@@ -11,6 +11,7 @@ import (
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/assetgen"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
@@ -24,15 +25,16 @@ var (
 )
 
 type terrainPanel struct {
-	open       bool
-	role       int
-	assetType  int
-	material   int
-	seed       uint64
-	roomSeed   uint64
-	candidates []tile.Project
-	selected   int
-	layout     [][]int
+	open        bool
+	role        int
+	assetType   int
+	material    int
+	seed        uint64
+	roomSeed    uint64
+	candidates  []tile.Project
+	selected    int
+	previewZoom int
+	layout      [][]int
 }
 
 func (editor *editor) openGeneration() {
@@ -96,7 +98,12 @@ func (editor *editor) drawGeneration(screen *ebiten.Image, layout editorLayout) 
 	for index, candidate := range panel.candidates {
 		editor.drawCandidate(screen, layout.candidate(index), candidate, fmt.Sprint(index+1), index == panel.selected)
 	}
-	drawRoom(screen, layout.roomPreview(), panel.layout, panel.candidates[panel.selected], image.Point{})
+	area := layout.roomPreview()
+	zoom := panel.previewZoom
+	if zoom == 0 {
+		zoom = fitRoomZoom(area, panel.layout)
+	}
+	drawRoom(screen, area, panel.layout, panel.candidates[panel.selected], image.Point{}, zoom)
 	editor.button(screen, layout.generationAction(0), "New batch", false)
 	editor.button(screen, layout.generationAction(1), editor.candidateActionLabel(), true)
 }
@@ -108,7 +115,7 @@ func (editor *editor) drawCandidate(screen *ebiten.Image, bounds image.Rectangle
 	}
 	pattern := min(1, len(project.Tiles)-1)
 	if pattern >= 0 {
-		drawTile(screen, bounds.Min.Add(image.Pt(6, 7)), 4, project.Tiles[pattern], project.Palette)
+		tilepreview.Draw(screen, bounds.Min.Add(image.Pt(6, 7)), 4, project.Tiles[pattern], project.Palette, false)
 	}
 	ui.DrawButtonLabel(screen, editor.face, caption, bounds.Min.Add(image.Pt(44, 17)), theme.Text)
 }
@@ -117,6 +124,17 @@ func (editor *editor) updateGeneration(cursor image.Point, layout editorLayout) 
 	if inpututil.IsKeyJustPressed(ebiten.KeyEscape) {
 		editor.closeGeneration()
 		return
+	}
+	if area := layout.roomPreview(); cursor.In(area) && !ebiten.IsKeyPressed(ebiten.KeyShift) {
+		_, wheel := ebiten.Wheel()
+		if wheel != 0 {
+			panel := &editor.generation
+			zoom := panel.previewZoom
+			if zoom == 0 {
+				zoom = fitRoomZoom(area, panel.layout)
+			}
+			panel.previewZoom = ui.ZoomByWheel(min(zoom, ui.ZoomSteps), wheel)
+		}
 	}
 	if !inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) {
 		return
@@ -211,6 +229,7 @@ func (editor *editor) openVisualProject(panel *terrainPanel, project tile.Projec
 	editor.project.Tiles = append([]tile.Tile(nil), project.Tiles...)
 	editor.previewLayout = panel.layout
 	editor.previewOffset = image.Point{}
+	editor.roomZoom = 0
 	editor.showRoom = true
 	editor.selectedTile = 0
 	if panel.role != 0 {
@@ -282,6 +301,7 @@ func (editor *editor) addVisualProject(panel *terrainPanel, project tile.Project
 	editor.project.Palette = palette
 	editor.previewLayout = nil
 	editor.previewOffset = image.Point{}
+	editor.roomZoom = 0
 	for i, row := range panel.layout {
 		editor.previewLayout = append(editor.previewLayout, make([]int, len(row)))
 		for j, index := range row {

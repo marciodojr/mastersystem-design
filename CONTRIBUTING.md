@@ -157,9 +157,9 @@ Open the project-free gallery from the repository root.
 go run ./cmd/smsengine gallery
 ```
 
-The center **Button Catalog** shows buttons captured from the actual editor views at native size. Use **Previous** and **Next** to switch views. Scroll with the wheel or drag either scrollbar. Hold **Shift** while scrolling to pan horizontally. Click a button sample to see its name and workspace in the status bar. The right panel still demonstrates list scrolling.
+The center panel starts with **Controls Catalog**, followed by **Button Catalog**. Scroll down to browse the editor groups and click a button sample to see its name and workspace in the status bar. Samples retain their native size and wrap into rows. Use the horizontal scrollbar or hold **Shift** while scrolling to see unusually wide samples. The right panel demonstrates list scrolling independently.
 
-Choose **Controls** in the toolbar to show the interactive controls. Resize the window, drag the zoom slider, toggle Grid and the checkbox, or pick a dropdown item. Press **Tab** to focus the text field. Enter text, open the reset dialog, and use **Esc** to preserve the sample or **Enter** to clear it.
+In **Controls Catalog**, toggle the checkbox or pick a dropdown item. Press **Tab** to focus the text field. Enter text, open the reset dialog, and use **Esc** to preserve the sample or **Enter** to clear it.
 
 The gallery uses the production controls in [internal/frontend/ui](internal/frontend/ui). See [the executable examples](internal/frontend/gallery/gallery.go) for layout and input routing.
 

@@ -7,7 +7,6 @@ import (
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
-	"github.com/hajimehoshi/ebiten/v2/vector"
 
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 )
@@ -17,6 +16,8 @@ var theme = ui.DefaultTheme()
 func (w *workspace) Draw(screen *ebiten.Image) {
 	screen.Fill(theme.Background)
 	w.drawShell(screen)
+	w.drawWorkspaceToolbar(screen)
+	defer w.drawWorkspaceHistory(screen)
 
 	content := w.contentBounds()
 	surface := ui.Surface{Origin: content.Min, Size: content.Size(), Scale: 1}
@@ -30,15 +31,18 @@ func (w *workspace) Draw(screen *ebiten.Image) {
 			editor.DrawAtScale(canvas, surface.Scale)
 		})
 		x, y := ebiten.CursorPosition()
+		ui.FillRect(screen, w.secondaryToolbar().Bounds, theme.Panel)
 		editor.DrawToolbar(screen, w.secondaryToolbar(), image.Pt(x, y))
 		return
 	}
 	switch w.tab {
 	case playTab:
 		if w.play != nil {
-			w.drawSurface(screen, surface, w.play.Draw)
+			body := content
+			body.Min.Y = w.secondaryToolbar().Bounds.Max.Y
+			w.drawSurface(screen, ui.Surface{Origin: body.Min, Size: body.Size(), Scale: 1}, w.play.Draw)
 		} else {
-			w.label(screen, "Choose Build & Play to boot the workspace.", 24, content.Min.Y+24, theme.Text)
+			w.label(screen, "Choose Build & Play to boot the workspace.", 24, w.secondaryToolbar().Bounds.Max.Y+24, theme.Text)
 		}
 	case logTab:
 		w.drawLog(screen)
@@ -63,18 +67,14 @@ func (w *workspace) drawSurface(screen *ebiten.Image, surface ui.Surface, draw f
 
 func (w *workspace) logTop() int {
 	if w.entering {
-		return toolbarHeight + 84
+		return toolbarHeight + ui.EditorToolbarHeight + 84
 	}
-	return toolbarHeight + 16
-}
-
-func (w *workspace) logVisibleRows() int {
-	return max(0, (w.contentBounds().Max.Y-w.logTop()-24)/logLineHeight)
+	return toolbarHeight + ui.EditorToolbarHeight + 16
 }
 
 func (w *workspace) folderRects() (image.Rectangle, image.Rectangle) {
 	right := w.size.X - 12
-	top := toolbarHeight + 12
+	top := toolbarHeight + ui.EditorToolbarHeight + 12
 	return image.Rect(12, top, right-130, top+36), image.Rect(right-120, top, right, top+36)
 }
 
@@ -85,36 +85,7 @@ func (w *workspace) drawLog(screen *ebiten.Image) {
 		w.button(screen, folderSubmit, "Open folder", true)
 		w.label(screen, "Enter to open · Esc to cancel", 16, folderField.Max.Y+6, theme.SecondaryText)
 	}
-	total := len(w.log)
-	rows := w.logVisibleRows()
-	end := total - min(w.logOffset, max(0, total-rows))
-	top := w.logTop()
-	for i, entry := range w.log[max(0, end-rows):end] {
-		w.drawLogLine(screen, entry, float64(top+i*logLineHeight))
-	}
-	if total > rows {
-		w.label(screen, "Scroll with the mouse wheel or Page Up and Page Down", 22, w.contentBounds().Max.Y-24, theme.SecondaryText)
-	}
-}
-
-func (w *workspace) drawLogLine(screen *ebiten.Image, entry logLine, y float64) {
-	x := float64(22)
-	draw := func(value string, tint color.Color) {
-		options := &text.DrawOptions{}
-		options.GeoM.Translate(x, y)
-		options.ColorScale.ScaleWithColor(tint)
-		text.Draw(screen, value, w.logFace, options)
-		width, _ := text.Measure(value, w.logFace, 0)
-		x += width
-	}
-	if entry.continuation {
-		draw("   "+entry.text, theme.Text)
-		return
-	}
-	const timestampEnd, levelEnd = 13, 18
-	draw(entry.text[:timestampEnd], theme.SecondaryText)
-	draw(entry.text[timestampEnd:levelEnd], workspaceLevelColor(entry.level))
-	draw(entry.text[levelEnd:], theme.Text)
+	w.drawLogText(screen)
 }
 
 func (w *workspace) textBox(screen *ebiten.Image, bounds image.Rectangle, value string) {
@@ -170,80 +141,5 @@ func (w *workspace) toolbarButton(screen *ebiten.Image, rect image.Rectangle, la
 	if active {
 		state = ui.ButtonSelected
 	}
-	theme.DrawIconButton(screen, w.face.Source, rect, label, state,
-		func(x, y float32, tint color.Color) {
-			drawToolbarIcon(screen, label, x-ui.ButtonIconSize/2, y-ui.ButtonIconSize/2, tint)
-		})
-}
-
-func drawToolbarIcon(screen *ebiten.Image, label string, x, y float32, tint color.Color) {
-	const scale = ui.ButtonIconSize / 12.0
-	line := func(x1, y1, x2, y2 float32) {
-		vector.StrokeLine(screen, x+x1*scale, y+y1*scale, x+x2*scale, y+y2*scale, ui.ButtonIconStroke, tint, true)
-	}
-	box := func(left, top, width, height float32) {
-		vector.StrokeRect(screen, x+left*scale, y+top*scale, width*scale, height*scale, ui.ButtonIconStroke, tint, true)
-	}
-	switch label {
-	case "Tiles":
-		box(1, 1, 10, 10)
-		line(6, 1, 6, 11)
-		line(1, 6, 11, 6)
-	case "Sprites":
-		box(1, 4, 7, 7)
-		line(4, 1, 11, 1)
-		line(11, 1, 11, 8)
-	case "Entities":
-		vector.StrokeCircle(screen, x+9, y+4.5, 3, ui.ButtonIconStroke, tint, true)
-		line(2, 11, 3, 7)
-		line(3, 7, 9, 7)
-		line(9, 7, 10, 11)
-	case "Sound":
-		line(1, 6, 3, 6)
-		line(3, 6, 4, 2)
-		line(4, 2, 7, 10)
-		line(7, 10, 9, 5)
-		line(9, 5, 11, 5)
-	case "Map":
-		line(1, 2, 5, 0)
-		line(5, 0, 8, 2)
-		line(8, 2, 11, 1)
-		line(11, 1, 11, 9)
-		line(11, 9, 8, 11)
-		line(8, 11, 5, 9)
-		line(5, 9, 1, 11)
-		line(1, 11, 1, 2)
-		line(5, 0, 5, 9)
-		line(8, 2, 8, 11)
-	case "Log":
-		box(1, 1, 10, 10)
-		for _, row := range []float32{4, 6, 8} {
-			line(3, row, 9, row)
-		}
-	case "Save":
-		box(1, 1, 10, 10)
-		box(4, 1, 4, 3)
-		box(3, 7, 6, 4)
-	case "Build":
-		line(2, 10, 8, 4)
-		line(5, 1, 9, 1)
-		line(9, 1, 11, 3)
-		line(11, 3, 8, 6)
-	case "Build & Play", "Play":
-		line(3, 1, 10, 6)
-		line(10, 6, 3, 11)
-		line(3, 11, 3, 1)
-		if label == "Build & Play" {
-			line(1, 2, 1, 10)
-		}
-	case "Restart":
-		vector.StrokeCircle(screen, x+9, y+9, 6, ui.ButtonIconStroke, tint, true)
-		line(1, 1, 1, 5)
-		line(1, 5, 5, 5)
-	case "Open folder":
-		box(1, 4, 10, 7)
-		line(1, 4, 1, 2)
-		line(1, 2, 5, 2)
-		line(5, 2, 7, 4)
-	}
+	theme.DrawActionButton(screen, w.face.Source, rect, label, state)
 }

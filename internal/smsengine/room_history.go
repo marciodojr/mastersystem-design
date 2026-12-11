@@ -16,8 +16,11 @@ import (
 
 const roomHistoryLimit = 64
 
-func roomHistoryButtons(toolbar ui.EditorToolbar) (image.Rectangle, image.Rectangle) {
-	return toolbar.Right(1), toolbar.Right(0)
+func (room *roomEditor) historyButtons(toolbar ui.EditorToolbar) (image.Rectangle, image.Rectangle) {
+	if room.Visual == nil {
+		return toolbar.CenteredButton(0, 2), toolbar.CenteredButton(1, 2)
+	}
+	return toolbar.ArtworkControl(0), toolbar.ArtworkControl(1)
 }
 
 type roomSnapshot struct {
@@ -133,19 +136,27 @@ func (room *roomEditor) updateHistoryShortcut() bool {
 }
 
 func (w *workspace) drawRoomHistory(screen *ebiten.Image, toolbar ui.EditorToolbar) {
-	undo, redo := roomHistoryButtons(toolbar)
+	undo, redo := w.room.historyButtons(toolbar)
 	for i, rect := range [...]image.Rectangle{undo, redo} {
 		canEdit := len(w.room.history.undo) > 0
 		if i == 1 {
 			canEdit = len(w.room.history.redo) > 0
 		}
-		state := ui.ButtonDisabled
-		if canEdit {
-			state = ui.ButtonDefault
-		}
-		theme.DrawIconButton(screen, w.face.Source, rect, [...]string{"Undo", "Redo"}[i], state,
-			func(x, y float32, tint color.Color) { drawHistoryArrow(screen, x, y, i == 1, tint) })
+		w.drawHistoryButton(screen, rect, i == 1, canEdit)
 	}
+}
+
+func (w *workspace) drawHistoryButton(screen *ebiten.Image, rect image.Rectangle, redo, enabled bool) {
+	state := ui.ButtonDisabled
+	if enabled {
+		state = ui.ButtonDefault
+	}
+	label := "Undo"
+	if redo {
+		label = "Redo"
+	}
+	theme.DrawIconButton(screen, w.face.Source, rect, label, state,
+		func(x, y float32, tint color.Color) { drawHistoryArrow(screen, x, y, redo, tint) })
 }
 
 func drawHistoryArrow(screen *ebiten.Image, x, y float32, redo bool, tint color.Color) {

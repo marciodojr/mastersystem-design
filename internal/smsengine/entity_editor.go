@@ -81,42 +81,18 @@ func (w *workspace) clickEntityFields(cursor image.Point, layout actorLayout) {
 			entity.Pickup = nil
 		}
 		e.changed()
-	case cursor.In(actorPanelButton(r, 78, 0, 1)):
-		e.field = "entity sprite"
-		e.input = entity.Sprite
 	case cursor.In(actorPanelButton(r, 116, 0, 1)):
-		index := slices.IndexFunc(e.library.Sprites, func(s actor.Sprite) bool { return s.ID == entity.Sprite })
-		index++
-		entity.Sprite = ""
-		entity.Animation = ""
-		if index < len(e.library.Sprites) {
-			entity.Sprite = e.library.Sprites[index].ID
-		}
-		e.changed()
-	case cursor.In(actorPanelButton(r, 154, 0, 1)):
 		box := entity.Hitbox
 		e.field = "entity hitbox"
 		e.input = fmt.Sprintf("%d %d %d %d", box.X, box.Y, box.Width, box.Height)
-	case entity.Pickup != nil && cursor.In(actorPanelButton(r, 192, 0, 1)):
+	case entity.Pickup != nil && cursor.In(actorPanelButton(r, 154, 0, 1)):
 		if entity.Pickup.Effect == actor.Coin {
 			entity.Pickup.Effect = actor.Score
 		} else {
 			entity.Pickup.Effect = actor.Coin
 		}
 		e.changed()
-	case cursor.In(actorPanelButton(r, 268, 0, 1)):
-		e.field = "entity animation"
-		e.input = entity.Animation
-	case cursor.In(actorPanelButton(r, 306, 0, 1)):
-		index := slices.IndexFunc(e.library.Animations, func(a actor.Animation) bool { return a.ID == entity.Animation }) + 1
-		entity.Animation = ""
-		if index < len(e.library.Animations) {
-			entity.Animation = e.library.Animations[index].ID
-			entity.Sprite = ""
-		}
-		e.previewTicks = 0
-		e.changed()
-	case entity.Pickup != nil && cursor.In(actorPanelButton(r, 230, 0, 1)):
+	case entity.Pickup != nil && cursor.In(actorPanelButton(r, 192, 0, 1)):
 		e.field = "entity effect value"
 		e.input = strconv.Itoa(int(entity.Pickup.Value))
 	}
@@ -134,23 +110,6 @@ func (w *workspace) finishEntityField(field, value string) bool {
 			return false
 		}
 		entity.Name = value
-	case "entity animation":
-		if _, ok := e.library.Animation(value); value != "" && !ok {
-			return false
-		}
-		entity.Animation = value
-		if value != "" {
-			entity.Sprite = ""
-		}
-		e.previewTicks = 0
-	case "entity sprite":
-		if _, ok := e.library.Sprite(value); value != "" && !ok {
-			return false
-		}
-		entity.Sprite = value
-		if value != "" {
-			entity.Animation = ""
-		}
 	case "entity hitbox":
 		fields := strings.Fields(value)
 		if len(fields) != 4 {
@@ -186,28 +145,23 @@ func (w *workspace) drawEntityFields(screen *ebiten.Image, layout actorLayout) {
 	r := layout.right
 	w.label(screen, "Entity properties", r.Min.X+ui.PanelPadding, r.Min.Y+ui.PanelPadding, theme.Text)
 	w.button(screen, actorPanelButton(r, 40, 0, 1), "Kind: "+entity.Kind, false)
-	name := "No sprite"
-	sprite, found := w.actors.library.Sprite(entity.Sprite)
-	if found {
-		name = sprite.Name
-	}
-	w.button(screen, actorPanelButton(r, 78, 0, 1), w.short(name, 170), false)
-	w.button(screen, actorPanelButton(r, 116, 0, 1), "Next sprite", false)
+	defer w.drawEntityGraphicPicker(screen, layout, *entity)
 	box := entity.Hitbox
-	w.button(screen, actorPanelButton(r, 154, 0, 1), fmt.Sprintf("Hitbox %d×%d", box.Width, box.Height), false)
+	w.button(screen, actorPanelButton(r, 116, 0, 1), fmt.Sprintf("Hitbox %d×%d", box.Width, box.Height), false)
 	if entity.Pickup != nil {
-		w.button(screen, actorPanelButton(r, 192, 0, 1), "Effect: "+entity.Pickup.Effect, false)
-		w.button(screen, actorPanelButton(r, 230, 0, 1), fmt.Sprintf("Value: %d", entity.Pickup.Value), false)
+		w.button(screen, actorPanelButton(r, 154, 0, 1), "Effect: "+entity.Pickup.Effect, false)
+		w.button(screen, actorPanelButton(r, 192, 0, 1), fmt.Sprintf("Value: %d", entity.Pickup.Value), false)
 	}
-	w.button(screen, actorPanelButton(r, 268, 0, 1), w.short("Animation: "+entity.Animation, 170), false)
-	w.button(screen, actorPanelButton(r, 306, 0, 1), "Next animation", false)
-	w.label(screen, w.short(entity.ID, 192), r.Min.X+ui.PanelPadding, r.Min.Y+346, theme.SecondaryText)
+	w.label(screen, w.short(entity.ID, 192), r.Min.X+ui.PanelPadding, r.Min.Y+230, theme.SecondaryText)
 	canvas := screen.SubImage(layout.canvas).(*ebiten.Image)
 	canvas.Fill(color.RGBA{R: 29, G: 36, B: 48, A: 255})
 	origin := layout.canvas.Min.Add(layout.canvas.Size().Div(2))
-	const zoom = 4
+	zoom := w.actors.entityPreviewZoom()
+	if !w.actors.entityGridHidden {
+		drawActorGrid(canvas, layout.canvas, origin, zoom)
+	}
 	if graphic, ok := w.actors.library.Graphic(*entity, w.actors.previewTicks); ok {
-		sprite = graphic
+		sprite := graphic
 		graphics, _ := w.tiles.Snapshot()
 		top := origin.Sub(image.Pt(sprite.OriginX*zoom, sprite.OriginY*zoom))
 		drawSpriteComposition(canvas, top, zoom, sprite, graphics, w.spritePalette(graphics), -1)

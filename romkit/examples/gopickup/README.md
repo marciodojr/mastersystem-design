@@ -13,7 +13,7 @@ cp -R romkit/examples/gopickup/. "$example/"
 go run ./cmd/smsengine workspace "$example"
 ```
 
-Choose **Build & Play** in the workspace.
+Open **Emulator** in the workspace and choose **Build & Play**.
 
 Move with the **arrow keys** or D-pad. Press **Z / Button 1** to turn the cyan gem green and play the rising chime. Press **X / Button 2** to restore cyan and play the descending chime.
 

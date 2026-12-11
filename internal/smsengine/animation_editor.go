@@ -20,7 +20,7 @@ func (e *actorEditor) selectedAnimation() *actor.Animation {
 }
 
 func animationSwitch(layout actorLayout) image.Rectangle {
-	return layout.toolbar.Right(0)
+	return layout.toolbar.WithZoomActions().HistoryZoomControl(4)
 }
 
 func (w *workspace) editAnimationLibrary(action int) {
@@ -189,13 +189,16 @@ func (w *workspace) drawAnimation(screen *ebiten.Image, layout actorLayout) {
 	}
 	canvas := screen.SubImage(layout.canvas).(*ebiten.Image)
 	canvas.Fill(color.RGBA{R: 29, G: 36, B: 48, A: 255})
+	anchor := layout.canvas.Min.Add(layout.canvas.Size().Div(2))
+	if !e.hideGrid {
+		drawActorGrid(canvas, layout.canvas, anchor, e.zoom)
+	}
 	id := a.Frames[e.frame].Sprite
 	if e.playing || e.previewTicks != 0 {
 		id = a.FrameAt(e.previewTicks)
 	}
 	if sprite, ok := e.library.Sprite(id); ok {
 		graphics, _ := w.tiles.Snapshot()
-		anchor := layout.canvas.Min.Add(layout.canvas.Size().Div(2))
 		top := anchor.Sub(image.Pt(sprite.OriginX*e.zoom, sprite.OriginY*e.zoom))
 		drawSpriteComposition(canvas, top, e.zoom, sprite, graphics, w.spritePalette(graphics), -1)
 	}
