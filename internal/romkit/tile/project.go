@@ -24,6 +24,7 @@ type Tile [Side * Side]byte
 type Project struct {
 	Palette [Colors]byte
 	Tiles   []Tile
+	Catalog *Catalog
 }
 
 func NewProject() Project {
@@ -57,6 +58,7 @@ func decodeProject(reader io.Reader) (Project, error) {
 		Version int      `json:"version"`
 		Palette []*int   `json:"palette"`
 		Tiles   [][]*int `json:"tiles"`
+		Catalog *Catalog `json:"catalog"`
 	}
 	decoder := json.NewDecoder(reader)
 	decoder.DisallowUnknownFields()
@@ -70,7 +72,10 @@ func decodeProject(reader io.Reader) (Project, error) {
 		return Project{}, fmt.Errorf("expected version 1, %d palette colors, and 1–%d tiles", Colors, MaxTiles)
 	}
 
-	project := Project{Tiles: make([]Tile, len(input.Tiles))}
+	if err := input.Catalog.validate(len(input.Tiles)); err != nil {
+		return Project{}, err
+	}
+	project := Project{Tiles: make([]Tile, len(input.Tiles)), Catalog: input.Catalog}
 	for index, value := range input.Palette {
 		if value == nil || *value < 0 || *value > 0x3f {
 			return Project{}, fmt.Errorf("palette entry %d is outside 0–63", index)
@@ -96,11 +101,15 @@ func (project Project) MarshalJSON() ([]byte, error) {
 	if err := project.validate(); err != nil {
 		return nil, err
 	}
+	if err := project.Catalog.validate(len(project.Tiles)); err != nil {
+		return nil, err
+	}
 	return json.Marshal(struct {
 		Version int          `json:"version"`
 		Palette [Colors]byte `json:"palette"`
 		Tiles   []Tile       `json:"tiles"`
-	}{1, project.Palette, project.Tiles})
+		Catalog *Catalog     `json:"catalog,omitempty"`
+	}{1, project.Palette, project.Tiles, project.Catalog})
 }
 
 // Save writes a complete project before replacing the previous file.

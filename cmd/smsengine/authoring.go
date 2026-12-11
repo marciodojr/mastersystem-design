@@ -42,7 +42,7 @@ func runAuthoring(args []string, stdout, stderr io.Writer) int {
 		project := flags.String("project", "romkit/build/tile-project.json", "tile project to open or create")
 		export := flags.String("export-dir", "", "directory for export snapshots (default: project directory)")
 		preview := flags.String("preview-layout", "", "terrain batch manifest to use for the live room preview")
-		catalog := flags.String("library-dir", assetlibrary.DefaultDir, "shared curated asset library")
+		catalog := flags.String("library-dir", "", "shared asset library directory")
 		return runCommand(flags, args[1:], "[options]", 0, 0, stdout, stderr, func() error {
 			return tileeditor.Run(*project, *export, *preview, *catalog)
 		})

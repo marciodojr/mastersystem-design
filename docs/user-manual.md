@@ -165,9 +165,13 @@ The editors and emulator require desktop graphics, and sound playback requires c
 | Asset pilot review room | An assembled room and four bundled cues. | [Build the pilot room](guides/asset-pilot-room.md) |
 | Library Room | A playable room with bundled Stone tiles, a gem, music, and event cues. | [Build and play Library Room](../romkit/examples/golibraryroom/README.md) |
 
+## Organize Tile Sets
+
+In **Tiles**, select a tile and choose **Duplicate set** in the inspector to copy its entire collection. Name the copy and press **Enter**. Existing Map and sprite placements retain their original tiles. Use **Remove** or **Remove set** to delete unused tiles. Review numeric pattern references in Go source and external files before confirming. [Workspace guide](guides/smsengine-workspace.md)
+
 ## Generate tiles and sounds
 
-Use **Generate** in either editor to compare variations. In `smsengine tiles`, choose a tile role and preview candidates in a room. In `smsengine sound`, choose an audio role and style, then audition the candidates. [Guided tile and sound generation](guides/generate-assets.md)
+In `smsengine tiles`, choose **Generator** in the left rail. Set the tile role in the inspector and select a candidate in the bottom strip to preview it in the room. In `smsengine sound`, choose **Generate**, select an audio role and style, then audition the candidates. [Guided tile and sound generation](guides/generate-assets.md)
 
 ## Compose sprites and place entities
 
@@ -175,7 +179,7 @@ To give pickups different appearances or collection effects, compose sprites in 
 
 ## Use the asset library
 
-The shared library stores approved, editable tiles, effects, and music. Open **Generate → Library** to preview an entry and reuse it as a working copy. [Guided library example](guides/use-asset-library.md) · [Library terms and audio roles](concepts/19-the-asset-library.md) · [Install the library in another repository](guides/developing-roms-in-your-own-project.md#install-the-editors-and-copy-the-asset-library)
+The shared library stores published Tile Sets, sound effects, and music. Open **Tiles → Library** to browse, import, or publish a Tile Set. Choose **Generate → Library** in Sound to audition and reuse a curated cue. [Guided library example](guides/use-asset-library.md) · [Library terms and audio roles](concepts/19-the-asset-library.md) · [Install the library in another repository](guides/developing-roms-in-your-own-project.md#install-the-editors-and-copy-the-asset-library)
 
 ## Troubleshooting
 

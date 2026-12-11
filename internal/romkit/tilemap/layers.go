@@ -187,6 +187,9 @@ func (layers Layers) ValidatePlacements() error {
 }
 
 func artwork(cell Cell, tiles []tile.Tile) (tile.Tile, error) {
+	if cell.TileID != 0 {
+		return tile.Tile{}, fmt.Errorf("has unresolved tile ID %d", cell.TileID)
+	}
 	limit := min(len(tiles), PatternLimit)
 	if cell.Tile < 0 || cell.Tile >= limit {
 		return tile.Tile{}, fmt.Errorf("references tile %d, outside range [0, %d)", cell.Tile, limit)

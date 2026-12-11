@@ -8,10 +8,11 @@ import (
 	"slices"
 
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/actor"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/tileeditor"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
 )
 
@@ -24,7 +25,7 @@ const (
 )
 
 var (
-	createRoom     = image.Rect(16, 52, 158, 88)
+	createRoom     = image.Rect(12, 108, 154, 140)
 	roomTransforms = []struct {
 		value tilemap.Transform
 		label string
@@ -37,24 +38,30 @@ var (
 )
 
 type mapLayout struct {
-	sidebar, viewport image.Rectangle
-	picker            image.Rectangle
-	pickerPanel       image.Rectangle
-	context           image.Point
-	pickerCell        int
-	brush             image.Point
+	toolbar                 ui.EditorToolbar
+	rail, sidebar, viewport image.Rectangle
+	picker                  image.Rectangle
+	pickerPanel             image.Rectangle
+	context                 image.Point
+	pickerCell              int
+	brush                   image.Point
 }
 
 func (w *workspace) mapLayout() mapLayout {
 	content := w.contentBounds().Size()
-	sidebarWidth := min(max(content.X/4, 328), 344)
-	sidebar := image.Rect(content.X-sidebarWidth-12, 12, content.X-12, content.Y-12)
-	context := sidebar.Min.Add(image.Pt(12, 156))
+	toolbar, columns := w.workspaceColumns(ui.ToolRailWidth, ui.InspectorWidth(content.X))
+	sidebar := columns.Right
+	viewport := columns.Center
+	viewport.Max.Y = max(viewport.Min.Y, viewport.Max.Y-16)
+	viewport.Max.X = max(viewport.Min.X, viewport.Max.X-12)
+	rail := columns.Left
+	rail.Min.Y = viewport.Min.Y
+	context := sidebar.Min.Add(image.Pt(ui.PanelPadding, 156))
 	const gap, verticalPadding, gutter, minimumPadding = 10, 3, 16, 4
-	panelWidth := sidebar.Max.X - 12 - context.X
+	panelWidth := sidebar.Max.X - ui.PanelPadding - context.X
 	tileAreaWidth := panelWidth - gutter
 	// Leave room for the panel padding, brush, and two rows of controls.
-	availableHeight := sidebar.Max.Y - context.Y - 200 - gap - 2*verticalPadding
+	availableHeight := sidebar.Max.Y - context.Y - 208 - gap - 2*verticalPadding
 	cell := min(maxPickerCell, max(tile.Side, min(
 		availableHeight/pickerRows, (tileAreaWidth-2*minimumPadding)/pickerColumns,
 	)/tile.Side*tile.Side))
@@ -63,8 +70,10 @@ func (w *workspace) mapLayout() mapLayout {
 	pickerBounds := image.Rectangle{Min: picker, Max: picker.Add(image.Pt(pickerColumns*cell, pickerRows*cell))}
 	pickerPanel := image.Rect(context.X, context.Y+gap, context.X+panelWidth, pickerBounds.Max.Y+verticalPadding)
 	return mapLayout{
+		toolbar:     toolbar,
+		rail:        rail,
 		sidebar:     sidebar,
-		viewport:    image.Rect(64, 48, sidebar.Min.X-24, content.Y-28),
+		viewport:    viewport,
 		picker:      pickerBounds,
 		pickerPanel: pickerPanel,
 		context:     context,
@@ -78,29 +87,36 @@ func (layout mapLayout) control(index int) image.Rectangle {
 }
 
 func (layout mapLayout) tileControl(origin image.Point, index int) image.Rectangle {
-	width := (layout.sidebar.Dx() - 36) / 3
-	position := origin.Add(image.Pt(index%3*(width+6), index/3*54))
-	return image.Rectangle{Min: position, Max: position.Add(image.Pt(width, 48))}
+	top := origin.Y + index/3*(ui.ToolbarButtonHeight+ui.ToolbarButtonGap)
+	toolbar := ui.Toolbar{
+		Bounds:      image.Rect(layout.sidebar.Min.X, top, layout.sidebar.Max.X, top+ui.ToolbarButtonHeight),
+		Orientation: ui.ToolbarHorizontal,
+	}
+	offset := (layout.sidebar.Dx()-ui.ToolbarGroupWidth(3))/2 + index%3*ui.ToolbarButtonStride
+	return toolbar.Button(offset)
 }
 
 func (layout mapLayout) contextButton(index int) image.Rectangle {
-	origin := layout.context.Add(image.Pt(0, index*38))
-	return image.Rectangle{Min: origin, Max: image.Pt(layout.sidebar.Max.X-12, origin.Y+32)}
+	top := layout.context.Y - layout.sidebar.Min.Y + index*(ui.PanelButtonHeight+ui.PanelButtonGap)
+	return ui.PanelButtonBounds(layout.sidebar, top, 0, 1, ui.PanelButtonHeight)
 }
 
 func (layout mapLayout) overlayOption(index int) image.Rectangle {
-	origin := layout.sidebar.Min.Add(image.Pt(12+index%2*((layout.sidebar.Dx()-24)/2), 28+index/2*19))
-	return image.Rectangle{Min: origin, Max: origin.Add(image.Pt((layout.sidebar.Dx()-24)/2, 19))}
+	origin := layout.sidebar.Min.Add(image.Pt(ui.PanelPadding+index%2*((layout.sidebar.Dx()-2*ui.PanelPadding)/2), 28+index/2*19))
+	return image.Rectangle{Min: origin, Max: origin.Add(image.Pt((layout.sidebar.Dx()-2*ui.PanelPadding)/2, 19))}
 }
 
 type roomEditor struct {
 	roomViewport
+	hideGrid bool
 	tilemap.Layers
 	previewPalette      [tilemap.Rows][tilemap.Columns]uint8
 	selected, pickerRow int
 	pickerDrag          bool
 	pickerGrab          int
 	tileCount           int
+	pickerFilter        tileeditor.TileSetFilter
+	pickerSlots         []int
 	transform           tilemap.Transform
 	palette             uint8
 	priority            bool
@@ -163,9 +179,8 @@ func (tool roomTool) layer() int {
 	}
 }
 
-func roomToolRect(index int) image.Rectangle {
-	top := 48 + index*55
-	return image.Rect(12, top, 56, top+50)
+func (layout mapLayout) tool(index int) image.Rectangle {
+	return ui.ToolButtonBounds(layout.rail, index)
 }
 
 func (room *roomEditor) markDirty() {
@@ -184,28 +199,46 @@ func (room *roomEditor) scrollPicker(row, count int) {
 	}
 }
 
-func (room *roomEditor) revealPickerTile(count int) {
-	row := room.selected / pickerColumns
-	room.scrollPicker(min(max(room.pickerRow, row-pickerRows+1), row), count)
+func (room *roomEditor) syncPicker(project tile.Project) {
+	room.pickerSlots = project.AppendSetSlots(room.pickerSlots[:0], room.pickerFilter.Set, tilemap.PatternLimit)
+	room.scrollPicker(room.pickerRow, len(room.pickerSlots))
+	room.redraw = true
 }
 
-func (room *roomEditor) pickerScrollbar(layout mapLayout, count int) roomScrollbar {
+func (room *roomEditor) selectFilteredTile() {
+	if len(room.pickerSlots) > 0 && !slices.Contains(room.pickerSlots, room.selected) {
+		room.selected = room.pickerSlots[0]
+		room.transform = tilemap.Identity
+	}
+	room.revealPickerTile()
+}
+
+func (room *roomEditor) revealPickerTile() {
+	index := slices.Index(room.pickerSlots, room.selected)
+	if index < 0 {
+		return
+	}
+	row := index / pickerColumns
+	room.scrollPicker(min(max(room.pickerRow, row-pickerRows+1), row), len(room.pickerSlots))
+}
+
+func (room *roomEditor) pickerScrollbar(layout mapLayout, count int) ui.Scrollbar {
 	track := image.Rect(layout.pickerPanel.Max.X-14, layout.picker.Min.Y, layout.pickerPanel.Max.X-2, layout.picker.Max.Y)
-	return makeRoomScrollbar(track, true, pickerRows, pickerRowLimit(count), room.pickerRow)
+	return ui.LayoutScrollbar(track, true, pickerRows, pickerRowLimit(count), room.pickerRow)
 }
 
-func (room *roomEditor) updatePickerScroll(cursor image.Point, clicked, pressed bool, bar roomScrollbar) bool {
-	if !pressed || bar.limit == 0 {
+func (room *roomEditor) updatePickerScroll(cursor image.Point, clicked, pressed bool, bar ui.Scrollbar) bool {
+	if !pressed || bar.Thumb.Empty() {
 		room.pickerDrag = false
 	}
-	if clicked && bar.limit > 0 && cursor.In(bar.track) {
+	if clicked && !bar.Thumb.Empty() && cursor.In(bar.Track) {
 		room.pickerDrag = true
-		room.pickerGrab = bar.grab(cursor)
+		room.pickerGrab = bar.Grab(cursor)
 	}
 	if !room.pickerDrag {
 		return false
 	}
-	if row := bar.offsetAt(cursor, room.pickerGrab); row != room.pickerRow {
+	if row := bar.OffsetAt(cursor, room.pickerGrab); row != room.pickerRow {
 		room.pickerRow, room.redraw = row, true
 	}
 	return true
@@ -256,10 +289,23 @@ func (w *workspace) updateRoom(cursor image.Point, clicked, pressed bool) {
 		room.solidStroke = false
 		room.history.strokeRecorded = false
 	}
-	if clicked && (cursor.In(roomUndoButton) || cursor.In(roomRedoButton)) {
-		room.restoreHistory(cursor.In(roomRedoButton))
+	layout := w.mapLayout()
+	if room.menu != noRoomMenu {
+		if clicked {
+			w.updateRoomMenu(cursor, layout)
+		}
 		return
 	}
+	undo, redo := roomHistoryButtons(layout.toolbar)
+	if clicked && (cursor.In(undo) || cursor.In(redo)) {
+		room.restoreHistory(cursor.In(redo))
+		return
+	}
+	if clicked && cursor.In(layout.toolbar.GridButton()) && room.Visual != nil {
+		room.hideGrid = !room.hideGrid
+		return
+	}
+
 	if room.Visual == nil {
 		if clicked && cursor.In(createRoom) {
 			room.recordEdit()
@@ -268,13 +314,23 @@ func (w *workspace) updateRoom(cursor image.Point, clicked, pressed bool) {
 		return
 	}
 
-	graphics, _ := w.tiles.Snapshot()
-	count := min(len(graphics.Tiles), tilemap.PatternLimit)
-	layout := w.mapLayout()
+	if clicked && room.pickerFilter.Captures(cursor, layout.toolbar) {
+		graphics, _ := w.tiles.Snapshot()
+		if room.pickerFilter.Click(cursor, layout.toolbar, graphics) {
+			room.pickerRow = 0
+			room.syncPicker(graphics)
+			room.selectFilteredTile()
+		}
+		return
+	}
+	if room.pickerFilter.Open {
+		return
+	}
+	count := len(room.pickerSlots)
 	if clicked && w.updateRoomMenu(cursor, layout) {
 		return
 	}
-	if room.updateViewport(cursor, clicked, pressed) {
+	if room.updateViewport(cursor, clicked, pressed, layout.toolbar.ZoomSlider()) {
 		return
 	}
 	if room.tool.layer() == 2 && cursor.In(layout.sidebar) {
@@ -291,7 +347,7 @@ func (w *workspace) updateRoom(cursor image.Point, clicked, pressed bool) {
 	}
 	if clicked {
 		for index, tool := range roomPrimaryTools {
-			if cursor.In(roomToolRect(index)) {
+			if cursor.In(layout.tool(index)) {
 				if room.tool.layer() != index {
 					room.tool = tool
 				}
@@ -313,10 +369,13 @@ func (w *workspace) updateRoom(cursor image.Point, clicked, pressed bool) {
 	case clicked && room.tool.layer() == 0 && cursor.In(layout.picker):
 		cell := cursor.Sub(layout.picker.Min).Div(layout.pickerCell)
 		index := (room.pickerRow+cell.Y)*pickerColumns + cell.X
-		if index < count && (index != room.selected || room.transform != tilemap.Identity) {
-			room.selected = index
-			room.transform = tilemap.Identity
-			room.redraw = true
+		if index < count {
+			slot := room.pickerSlots[index]
+			if slot != room.selected || room.transform != tilemap.Identity {
+				room.selected = slot
+				room.transform = tilemap.Identity
+				room.redraw = true
+			}
 		}
 	case clicked && room.tool.layer() == 0 && cursor.In(layout.control(4)):
 		room.priority = !room.priority
@@ -326,6 +385,9 @@ func (w *workspace) updateRoom(cursor image.Point, clicked, pressed bool) {
 	case pressed && cursor.In(room.bounds):
 		if position, ok := room.cellAt(cursor); ok {
 			if room.tool == paintTiles || room.tool == paintScenery {
+				if len(room.pickerSlots) == 0 {
+					return
+				}
 				brush := tilemap.Cell{Tile: room.selected, Transform: room.transform, Palette: room.palette, Priority: room.priority}
 				if room.tool == paintScenery {
 					scenery := &room.Scenery[position.Y][position.X]
@@ -520,7 +582,7 @@ func (w *workspace) toggleRoomProperty(position image.Point) {
 	room.selectedEntity = id
 }
 
-func (room *roomEditor) rightClick(cursor image.Point) {
+func (room *roomEditor) rightClick(cursor image.Point, graphics tile.Project) {
 	position, ok := room.cellAt(cursor)
 	if room.Visual == nil || !ok {
 		return
@@ -529,7 +591,7 @@ func (room *roomEditor) rightClick(cursor image.Point) {
 	case selectCells:
 		room.clearSelection()
 	case paintTiles:
-		room.pickCell(cursor)
+		room.pickCell(cursor, graphics)
 	case paintScenery:
 		cell := &room.Scenery[position.Y][position.X]
 		if *cell != nil {
@@ -556,7 +618,7 @@ func (room *roomEditor) rightClick(cursor image.Point) {
 	}
 }
 
-func (room *roomEditor) pickCell(cursor image.Point) {
+func (room *roomEditor) pickCell(cursor image.Point, graphics tile.Project) {
 	position, ok := room.cellAt(cursor)
 	if room.Visual == nil || !ok {
 		return
@@ -564,36 +626,37 @@ func (room *roomEditor) pickCell(cursor image.Point) {
 	cell := room.Visual[position.Y][position.X]
 	room.selected, room.transform = cell.Tile, cell.Transform
 	room.palette, room.priority = cell.Palette, cell.Priority
-	room.revealPickerTile(min(room.tileCount, tilemap.PatternLimit))
+	if !slices.Contains(room.pickerSlots, room.selected) {
+		room.pickerFilter.Set = 0
+		room.syncPicker(graphics)
+	}
+	room.revealPickerTile()
 	room.redraw = true
 }
 
-func (w *workspace) drawRoomTools(screen *ebiten.Image) {
-	last := roomToolRect(len(roomToolLabels) - 1)
-	fillRoomRect(screen, image.Rect(12, roomToolRect(0).Min.Y, 56, last.Max.Y), panel)
+func (w *workspace) drawRoomTools(screen *ebiten.Image, layout mapLayout) {
+	ui.FillRect(screen, layout.rail, theme.Panel)
 	x, y := ebiten.CursorPosition()
-	cursor := image.Pt(x, y-toolbarHeight)
-	face := *w.face
-	face.Size = 11
+	cursor := image.Pt(x, y).Sub(w.contentBounds().Min)
 	for index, label := range roomToolLabels {
 		tool := roomPrimaryTools[index]
-		bounds := roomToolRect(index)
-		if index == w.room.tool.layer() || cursor.In(bounds) {
-			fillRoomRect(screen, bounds, accent)
+		bounds := layout.tool(index)
+		state := ui.ButtonDefault
+		switch {
+		case index == w.room.tool.layer():
+			state = ui.ButtonSelected
+		case cursor.In(bounds):
+			state = ui.ButtonHovered
 		}
-		center := float32(bounds.Min.X + bounds.Dx()/2)
-		drawRoomToolIcon(screen, tool, center, float32(bounds.Min.Y+17))
-		width, _ := text.Measure(label, &face, 0)
-		options := &text.DrawOptions{}
-		options.GeoM.Translate(float64(center)-width/2, float64(bounds.Min.Y+31))
-		options.ColorScale.ScaleWithColor(ink)
-		text.Draw(screen, label, &face, options)
+		theme.DrawIconButton(screen, w.face.Source, bounds, label, state,
+			func(x, y float32, tint color.Color) { drawRoomToolIcon(screen, tool, x, y, tint) })
 	}
 }
 
-func drawRoomToolIcon(screen *ebiten.Image, tool roomTool, x, y float32) {
+func drawRoomToolIcon(screen *ebiten.Image, tool roomTool, x, y float32, tint color.Color) {
 	line := func(x1, y1, x2, y2 float32) {
-		vector.StrokeLine(screen, x+x1, y+y1, x+x2, y+y2, 1.5, ink, true)
+		const scale = ui.ButtonIconSize / 20.0
+		vector.StrokeLine(screen, x+x1*scale, y+y1*scale, x+x2*scale, y+y2*scale, ui.ButtonIconStroke, tint, true)
 	}
 	switch tool {
 	case selectCells:
@@ -604,7 +667,7 @@ func drawRoomToolIcon(screen *ebiten.Image, tool roomTool, x, y float32) {
 			}
 		}
 	case paintTiles:
-		vector.StrokeRect(screen, x-9, y-9, 18, 18, 1.5, ink, true)
+		vector.StrokeRect(screen, x-ui.ButtonIconSize/2, y-ui.ButtonIconSize/2, ui.ButtonIconSize, ui.ButtonIconSize, ui.ButtonIconStroke, tint, true)
 		line(0, -9, 0, 9)
 		line(-9, 0, 9, 0)
 	case paintScenery:
@@ -614,13 +677,13 @@ func drawRoomToolIcon(screen *ebiten.Image, tool roomTool, x, y float32) {
 		line(5, -9, 10, 1)
 		line(-10, 6, 10, 6)
 	case paintSolid:
-		vector.StrokeRect(screen, x-10, y-7, 20, 14, 1.5, ink, true)
+		vector.StrokeRect(screen, x-ui.ButtonIconSize/2, y-7, ui.ButtonIconSize, 14, ui.ButtonIconStroke, tint, true)
 		line(-10, 0, 10, 0)
 		line(-3, -7, -3, 0)
 		line(3, 0, 3, 7)
 	case placeSpawn:
-		vector.StrokeCircle(screen, x, y-3, 6, 1.5, ink, true)
-		vector.FillCircle(screen, x, y-3, 2, ink, true)
+		vector.StrokeCircle(screen, x, y-3, 6, ui.ButtonIconStroke, tint, true)
+		vector.FillCircle(screen, x, y-3, 2, tint, true)
 		line(-5, 0, 0, 9)
 		line(5, 0, 0, 9)
 	case placePickup:
@@ -635,15 +698,15 @@ func drawRoomToolIcon(screen *ebiten.Image, tool roomTool, x, y float32) {
 
 func (w *workspace) drawRoom(screen *ebiten.Image) {
 	room := &w.room
+	layout := w.mapLayout()
+	w.drawMapToolbar(screen, layout.toolbar)
 	if room.Visual == nil {
-		w.drawRoomHistory(screen)
-		w.label(screen, "Create a 32 × 24 background using the workspace tiles.", 16, 95, ink)
+		w.label(screen, "Create a 32 × 24 background using the workspace tiles.", ui.PanelPadding, 76, theme.Text)
 		w.button(screen, createRoom, "Create map", true)
 		return
 	}
 	graphics, _ := w.tiles.Snapshot()
-	count := min(len(graphics.Tiles), tilemap.PatternLimit)
-	layout := w.mapLayout()
+	defer room.pickerFilter.Draw(screen, w.face.Source, layout.toolbar, graphics)
 	if room.redraw || room.preview == nil {
 		if room.preview == nil {
 			room.preview = ebiten.NewImage(tilemap.Columns*tile.Side, tilemap.Rows*tile.Side)
@@ -651,12 +714,12 @@ func (w *workspace) drawRoom(screen *ebiten.Image) {
 			room.brush = ebiten.NewImage(tile.Side, tile.Side)
 			room.gameplayPreview = ebiten.NewImage(tilemap.Columns*tile.Side, tilemap.Rows*tile.Side)
 		}
-		room.render(graphics, count, w.actors.library)
+		room.render(graphics, w.actors.library)
 		room.redraw = false
 	}
 	w.drawRoomViewport(screen)
-	w.drawRoomTools(screen)
-	fillRoomRect(screen, layout.sidebar, panel)
+	w.drawRoomTools(screen, layout)
+	ui.FillRect(screen, layout.sidebar, theme.Panel)
 	w.drawOverlayOptions(screen, layout)
 	defer w.drawRoomMenus(screen, layout)
 	if room.tool == selectCells {
@@ -667,24 +730,25 @@ func (w *workspace) drawRoom(screen *ebiten.Image) {
 		w.drawGameplayContext(screen, layout)
 		return
 	}
-	w.label(screen, fmt.Sprintf("Tile %d", room.selected), layout.brush.X+84, layout.brush.Y+18, muted)
-	fillRoomRect(screen, layout.pickerPanel, background)
+	if len(room.pickerSlots) == 0 {
+		w.label(screen, "No map patterns in this set.", layout.picker.Min.X, layout.picker.Min.Y, theme.Text)
+		return
+	}
+	w.label(screen, fmt.Sprintf("Tile %d", room.selected), layout.brush.X+84, layout.brush.Y+18, theme.SecondaryText)
+	ui.FillRect(screen, layout.pickerPanel, theme.Background)
 	vector.StrokeRect(screen, float32(layout.pickerPanel.Min.X)+.5, float32(layout.pickerPanel.Min.Y)+.5,
-		float32(layout.pickerPanel.Dx()-1), float32(layout.pickerPanel.Dy()-1), 1, muted, false)
+		float32(layout.pickerPanel.Dx()-1), float32(layout.pickerPanel.Dy()-1), 1, theme.SecondaryText, false)
 	drawScaled(screen, room.picker, layout.picker.Min, float64(layout.pickerCell/tile.Side))
 	drawTileGrid(screen, layout.picker.Min, layout.pickerCell, pickerColumns, pickerRows)
 	drawScaled(screen, room.brush, layout.brush, brushScale)
-	vector.StrokeRect(screen, float32(layout.brush.X), float32(layout.brush.Y), tile.Side*brushScale, tile.Side*brushScale, 1, muted, false)
-	selection := room.selected - room.pickerRow*pickerColumns
+	vector.StrokeRect(screen, float32(layout.brush.X), float32(layout.brush.Y), tile.Side*brushScale, tile.Side*brushScale, 1, theme.SecondaryText, false)
+	selection := slices.Index(room.pickerSlots, room.selected) - room.pickerRow*pickerColumns
 	if selection >= 0 && selection < pickerCount {
 		x := layout.picker.Min.X + selection%pickerColumns*layout.pickerCell
 		y := layout.picker.Min.Y + selection/pickerColumns*layout.pickerCell
-		vector.StrokeRect(screen, float32(x)+1, float32(y)+1, float32(layout.pickerCell-2), float32(layout.pickerCell-2), 2, ink, false)
+		vector.StrokeRect(screen, float32(x)+1, float32(y)+1, float32(layout.pickerCell-2), float32(layout.pickerCell-2), 2, theme.Text, false)
 	}
-	if bar := room.pickerScrollbar(layout, count); bar.limit > 0 {
-		fillRoomRect(screen, bar.track, panel)
-		fillRoomRect(screen, bar.thumb, muted)
-	}
+	theme.DrawScrollbar(screen, room.pickerScrollbar(layout, len(room.pickerSlots)))
 	w.drawMapTransformButtons(screen, layout.control)
 	w.drawPriorityButton(screen, layout.control(4), priorityValue(room.priority))
 	w.drawPaletteButton(screen, layout.control(5), int(room.palette), graphics.Palette)
@@ -692,8 +756,8 @@ func (w *workspace) drawRoom(screen *ebiten.Image) {
 
 func (w *workspace) drawMapTransformButtons(screen *ebiten.Image, bounds func(int) image.Rectangle) {
 	for i, transform := range roomTransforms {
-		x, y := w.drawBrushButton(screen, bounds(i), transform.label, false)
-		drawTransformIcon(screen, x, y, transform.value)
+		w.drawBrushButton(screen, bounds(i), transform.label, false,
+			func(x, y float32, tint color.Color) { drawTransformIcon(screen, x, y, transform.value, tint) })
 	}
 }
 
@@ -709,54 +773,50 @@ func tileAttributeLabel(name string, value int) string {
 	case -2:
 		return name
 	case -1:
-		return name + " mixed"
+		return name + " ±"
 	default:
 		return fmt.Sprintf("%s %d", name, value)
 	}
 }
 
 func (w *workspace) drawPriorityButton(screen *ebiten.Image, rect image.Rectangle, value int) {
-	x, y := w.drawBrushButton(screen, rect, tileAttributeLabel("Priority", value), value == 1)
-	vector.StrokeRect(screen, x-10, y-10, 15, 15, 2, ink, true)
-	vector.StrokeLine(screen, x+10, y-5, x+10, y+10, 2, ink, true)
-	vector.StrokeLine(screen, x+10, y+10, x-5, y+10, 2, ink, true)
+	w.drawBrushButton(screen, rect, tileAttributeLabel("Priority", value), value == 1, func(x, y float32, tint color.Color) {
+		half := float32(ui.ButtonIconSize) / 2
+		vector.StrokeRect(screen, x-half, y-half, half*1.5, half*1.5, ui.ButtonIconStroke, tint, true)
+		vector.StrokeLine(screen, x+half, y-half/2, x+half, y+half, ui.ButtonIconStroke, tint, true)
+		vector.StrokeLine(screen, x+half, y+half, x-half/2, y+half, ui.ButtonIconStroke, tint, true)
+	})
 }
 
 func (w *workspace) drawPaletteButton(screen *ebiten.Image, rect image.Rectangle, palette int, colors [tile.Colors]byte) {
-	x, y := w.drawBrushButton(screen, rect, tileAttributeLabel("Palette", palette), palette == 1)
 	if palette == 1 && w.room.alternatePalette != nil {
 		colors = *w.room.alternatePalette
 	}
-	for i, index := range []int{1, 4, 7, 12} {
-		vector.FillRect(screen, x-12+float32(i%2)*12, y-12+float32(i/2)*12, 11, 11, roomColor(colors[index]), false)
-	}
-	vector.StrokeRect(screen, x-12, y-12, 23, 23, 1, ink, false)
+	w.drawBrushButton(screen, rect, tileAttributeLabel("Palette", palette), palette == 1, func(x, y float32, tint color.Color) {
+		half := float32(ui.ButtonIconSize) / 2
+		for i, index := range [...]int{1, 4, 7, 12} {
+			vector.FillRect(screen, x-half+float32(i%2)*half, y-half+float32(i/2)*half, half-1, half-1, roomColor(colors[index]), false)
+		}
+		vector.StrokeRect(screen, x-half, y-half, ui.ButtonIconSize-1, ui.ButtonIconSize-1, 1, tint, false)
+	})
 }
 
-func (w *workspace) drawBrushButton(screen *ebiten.Image, rect image.Rectangle, label string, active bool) (float32, float32) {
+func (w *workspace) drawBrushButton(screen *ebiten.Image, rect image.Rectangle, label string, active bool, icon func(float32, float32, color.Color)) {
 	x, y := ebiten.CursorPosition()
-	fill := background
-	if active || image.Pt(x, y-toolbarHeight).In(rect) {
-		fill = accent
+	state := ui.ButtonDefault
+	switch {
+	case active:
+		state = ui.ButtonSelected
+	case image.Pt(x, y).Sub(w.contentBounds().Min).In(rect):
+		state = ui.ButtonHovered
 	}
-	vector.FillRect(screen, float32(rect.Min.X), float32(rect.Min.Y), float32(rect.Dx()), float32(rect.Dy()), fill, false)
-	center := rect.Min.X + rect.Dx()/2
-	face := *w.face
-	width, _ := text.Measure(label, &face, 0)
-	if available := float64(rect.Dx() - 8); width > available {
-		face.Size *= available / width
-		width, _ = text.Measure(label, &face, 0)
-	}
-	options := &text.DrawOptions{}
-	options.GeoM.Translate(float64(center)-width/2, float64(rect.Min.Y+26))
-	options.ColorScale.ScaleWithColor(ink)
-	text.Draw(screen, label, &face, options)
-	return float32(center), float32(rect.Min.Y + 14)
+	theme.DrawIconButton(screen, w.face.Source, rect, label, state, icon)
 }
 
-func drawTransformIcon(screen *ebiten.Image, cx, cy float32, transform tilemap.Transform) {
+func drawTransformIcon(screen *ebiten.Image, cx, cy float32, transform tilemap.Transform, tint color.Color) {
 	line := func(x1, y1, x2, y2 float32) {
-		vector.StrokeLine(screen, cx+x1, cy+y1, cx+x2, cy+y2, 2, ink, true)
+		const scale = ui.ButtonIconSize / 24.0
+		vector.StrokeLine(screen, cx+x1*scale, cy+y1*scale, cx+x2*scale, cy+y2*scale, ui.ButtonIconStroke, tint, true)
 	}
 	switch transform {
 	case tilemap.FlipHorizontal, tilemap.FlipVertical:
@@ -791,7 +851,7 @@ func drawTransformIcon(screen *ebiten.Image, cx, cy float32, transform tilemap.T
 	}
 }
 
-func (room *roomEditor) render(graphics tile.Project, count int, library actor.Library) {
+func (room *roomEditor) render(graphics tile.Project, library actor.Library) {
 	alternate := graphics.Palette
 	if room.alternatePalette != nil {
 		alternate = *room.alternatePalette
@@ -831,9 +891,9 @@ func (room *roomEditor) render(graphics tile.Project, count int, library actor.L
 				// Keep a palette conflict visible until the author resolves it.
 				for y := range tile.Side {
 					for x := range tile.Side {
-						fill := background
+						fill := theme.Background
 						if (x+y)%2 == 0 {
-							fill = warning
+							fill = theme.Warning
 						}
 						preview.SetRGBA(column*tile.Side+x, row*tile.Side+y, fill)
 					}
@@ -848,9 +908,8 @@ func (room *roomEditor) render(graphics tile.Project, count int, library actor.L
 	room.renderGameplay(graphics, library, palettes[1], priority)
 	picker := image.NewRGBA(room.picker.Bounds())
 	start := room.pickerRow * pickerColumns
-	for index := start; index < min(start+pickerCount, count); index++ {
-		slot := index - start
-		drawRoomTile(picker, slot%pickerColumns, slot/pickerColumns, graphics.Tiles[index], palettes[room.palette], false)
+	for index, slot := range room.pickerSlots[start:min(start+pickerCount, len(room.pickerSlots))] {
+		drawRoomTile(picker, index%pickerColumns, index/pickerColumns, graphics.Tiles[slot], palettes[room.palette], false)
 	}
 	room.picker.WritePixels(picker.Pix)
 	brush := image.NewRGBA(room.brush.Bounds())

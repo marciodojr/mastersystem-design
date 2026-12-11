@@ -1,6 +1,7 @@
 package smsengine
 
 import (
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
 	"image"
 	"os"
@@ -10,22 +11,24 @@ import (
 
 func TestRoomViewportZoomScrollAndViewControls(t *testing.T) {
 	w := workspace{size: image.Pt(initialWidth, initialHeight)}
-	view := roomViewport{zoom: defaultRoomZoom, bounds: w.mapLayout().viewport}
+	layout := w.mapLayout()
+	zoomSlider := layout.toolbar.ZoomSlider()
+	view := roomViewport{zoom: defaultRoomZoom, bounds: layout.viewport}
 	if view.zoom != 4 || view.cellSize() != 32 || view.scrollLimit().X == 0 || view.scrollLimit().Y == 0 {
 		t.Fatal("the map should open at 4× with both scrollbars in the default window")
 	}
-	view.updateViewport(roomZoomControl.Max.Sub(image.Pt(1, 1)), true, true)
+	view.updateViewport(zoomSlider.Bounds.Max.Sub(image.Pt(1, 1)), true, true, zoomSlider)
 	if view.zoom != 8 {
 		t.Fatalf("slider ended at %d×, want 8×", view.zoom)
 	}
-	view.updateViewport(image.Point{}, false, false)
+	view.updateViewport(image.Point{}, false, false, zoomSlider)
 	for _, vertical := range []bool{false, true} {
 		bar := view.scrollbar(vertical)
-		if !view.updateViewport(bar.thumb.Min, true, true) {
+		if !view.updateViewport(bar.Thumb.Min, true, true, zoomSlider) {
 			t.Fatal("scrollbar did not capture the drag")
 		}
-		view.updateViewport(bar.track.Max, false, true)
-		view.updateViewport(image.Point{}, false, false)
+		view.updateViewport(bar.Track.Max, false, true, zoomSlider)
+		view.updateViewport(image.Point{}, false, false, zoomSlider)
 	}
 	if view.offset != view.scrollLimit() {
 		t.Fatalf("scrollbars stopped at %v, want %v", view.offset, view.scrollLimit())
@@ -34,7 +37,7 @@ func TestRoomViewportZoomScrollAndViewControls(t *testing.T) {
 	if cell, ok := view.cellAt(last); !ok || cell != image.Pt(31, 23) {
 		t.Fatalf("bottom-right click hit %v, want last map cell", cell)
 	}
-	view.updateViewport(roomZoomControl.Min, true, true)
+	view.updateViewport(zoomSlider.Bounds.Min, true, true, zoomSlider)
 	if view.zoom != 1 || view.offset != (image.Point{}) {
 		t.Fatalf("zooming out left zoom %d× and offset %v", view.zoom, view.offset)
 	}
@@ -51,6 +54,13 @@ func TestWorkspaceLayoutUsesWindowDimensions(t *testing.T) {
 			t.Fatalf("layout returned %dx%d for window %v", width, height, size)
 		}
 		layout := w.mapLayout()
+		actors := w.actorLayout()
+		inspectorWidth := ui.InspectorWidth(width)
+		if layout.rail.Min.X != ui.WorkspaceMargin || layout.rail.Dx() != ui.ToolRailWidth ||
+			layout.sidebar.Dx() != inspectorWidth || actors.right != layout.sidebar ||
+			layout.tool(1).Min.Y-layout.tool(0).Max.Y != ui.ToolbarButtonGap {
+			t.Fatalf("inconsistent workspace docks at %v: rail %v, Map %v, actors %v", size, layout.rail, layout.sidebar, actors.right)
+		}
 		if layout.viewport.Overlaps(layout.sidebar) || !layout.control(5).In(layout.sidebar) {
 			t.Fatalf("map sidebar overlaps or clips its controls at %v", size)
 		}
@@ -69,9 +79,9 @@ func TestWorkspaceLayoutUsesWindowDimensions(t *testing.T) {
 		paintBox := layout.artworkDropdown(paintTiles)
 		bar := w.room.pickerScrollbar(layout, pickerCount+1)
 		if pickerPanel.Min.X != paintBox.Min.X || pickerPanel.Max.X != paintBox.Max.X ||
-			pickerPanel.Min.Y-paintBox.Max.Y < 10 || !bar.track.In(pickerPanel) ||
+			pickerPanel.Min.Y-paintBox.Max.Y < 10 || !bar.Track.In(pickerPanel) ||
 			layout.picker.Min.X-pickerPanel.Min.X < 4 ||
-			bar.track.Min.X-layout.picker.Max.X < 4 ||
+			bar.Track.Min.X-layout.picker.Max.X < 4 ||
 			(pickerPanel.Max.X-16-layout.picker.Max.X)-(layout.picker.Min.X-pickerPanel.Min.X) > 1 {
 			t.Fatal("tile grid, padding, and scrollbar do not align with the paint dropdown")
 		}
@@ -81,9 +91,33 @@ func TestWorkspaceLayoutUsesWindowDimensions(t *testing.T) {
 				t.Fatalf("selection control %d does not match Visual or fit the sidebar", index)
 			}
 		}
+		frame := w.frame()
+		if frame.Top.Max.Y != toolbarHeight || frame.Bottom.Min.Y != size.Y-statusHeight ||
+			frame.Content.Min.Y != frame.Top.Max.Y || frame.Content.Max.Y != frame.Bottom.Min.Y {
+			t.Fatalf("workspace regions do not meet at %v: %+v", size, frame)
+		}
 		actions := actionRects(width)
-		if actions[1].Min.X < navRect(len(navLabels)-1).Max.X || actions[2].Max.X > actions[0].Min.X || actions[4].Max.X != width-12 || (actions[1].Min.X+actions[2].Max.X)/2 != width/2 {
-			t.Fatalf("toolbar actions overlap navigation or lose their right alignment at %v", size)
+		navEnd := navRect(width, len(navLabels)-1).Max.X
+		if actions[buildAction].Min.X-navEnd < ui.ToolbarButtonGap ||
+			actions[saveAction].Min.X-actions[buildPlayAction].Max.X < ui.ToolbarButtonGap ||
+			actions[openAction].Max.X != width-ui.PanelPadding {
+			t.Fatalf("toolbar groups overlap or lose their padding at %v", size)
+		}
+		wantButton := image.Pt(ui.ToolbarButtonWidth, ui.ToolbarButtonHeight)
+		for _, bounds := range actions {
+			if bounds.Size() != wantButton {
+				t.Fatalf("application action has inconsistent size: %v", bounds)
+			}
+		}
+		for index := range navLabels {
+			if navRect(width, index).Size() != wantButton {
+				t.Fatalf("navigation button %d has inconsistent size", index)
+			}
+		}
+		for _, bounds := range []image.Rectangle{layout.tool(0), layout.control(0), layout.toolbar.GridButton(), animationSwitch(actors), spriteGridButton(actors)} {
+			if bounds.Size() != wantButton {
+				t.Fatalf("editor action has inconsistent size: %v", bounds)
+			}
 		}
 		if w.room.bounds != layout.viewport {
 			t.Fatal("map hit testing and drawing use different bounds")
@@ -127,16 +161,16 @@ func TestTilesetScrollsAfterNineRows(t *testing.T) {
 	if layout.picker.Size() != image.Pt(7*layout.pickerCell, 9*layout.pickerCell) {
 		t.Fatalf("tile grid size = %v, want seven columns by nine rows", layout.picker.Size())
 	}
-	if bar := w.room.pickerScrollbar(layout, 63); bar.limit != 0 {
+	if bar := w.room.pickerScrollbar(layout, 63); !bar.Thumb.Empty() {
 		t.Fatal("63 tiles should fit without scrolling")
 	}
 	bar := w.room.pickerScrollbar(layout, 64)
-	if bar.limit != 1 {
-		t.Fatalf("64 tiles should add one scrollable row, got %d", bar.limit)
+	if offset := bar.OffsetAt(bar.Track.Max, 0); offset != 1 {
+		t.Fatalf("64 tiles should add one scrollable row, got %d", offset)
 	}
-	w.updateRoom(bar.thumb.Min, true, true)
-	w.updateRoom(bar.track.Max, false, true)
-	w.updateRoom(bar.track.Max, false, false)
+	w.updateRoom(bar.Thumb.Min, true, true)
+	w.updateRoom(bar.Track.Max, false, true)
+	w.updateRoom(bar.Track.Max, false, false)
 	w.updateRoom(layout.picker.Min.Add(image.Pt(2, 8*layout.pickerCell+2)), true, true)
 	if w.room.pickerRow != 1 || w.room.selected != 63 {
 		t.Fatalf("dragging to the end and selecting the final tile got row %d, tile %d", w.room.pickerRow, w.room.selected)
@@ -190,7 +224,7 @@ func TestRoomSelectionTransformsEntriesInPlace(t *testing.T) {
 	at := func(x, y int) image.Point {
 		return w.room.contentOrigin().Add(image.Pt(x*w.room.cellSize()+2, y*w.room.cellSize()+2))
 	}
-	click(roomToolRect(3).Min)
+	click(layout.tool(3).Min)
 	click(at(1, 1))
 	w.updateRoom(at(2, 2), false, true)
 	w.updateRoom(at(2, 2), false, false)
@@ -210,7 +244,7 @@ func TestRoomSelectionTransformsEntriesInPlace(t *testing.T) {
 		}
 	}
 	click(layout.artworkDropdown(selectCells).Min)
-	click(roomMenuOption(layout.artworkDropdown(selectCells), 1).Min)
+	click(mapDropdown(layout.artworkDropdown(selectCells)).Row(1).Min)
 	w.room.Scenery[1][1] = &tilemap.Cell{Priority: true, Palette: 1}
 	click(layout.selectionControl(0).Min)
 	if cell := w.room.Scenery[1][1]; cell.Transform != tilemap.FlipHorizontal || !cell.Priority || cell.Palette != 1 {
@@ -246,7 +280,7 @@ func TestRoomSelectionAttributesMoveAndPriorityFilter(t *testing.T) {
 	room.Scenery[1][1] = &tilemap.Cell{Tile: 3, Priority: true}
 	room.Environment[1][1].Properties = tilemap.Solid
 
-	click(roomToolRect(3).Min)
+	click(layout.tool(3).Min)
 	click(at(1, 1))
 	w.updateRoom(at(2, 1), false, true)
 	w.updateRoom(at(2, 1), false, false)
@@ -273,18 +307,18 @@ func TestRoomSelectionAttributesMoveAndPriorityFilter(t *testing.T) {
 		!moved || room.Scenery[1][1].Tile != 3 || room.Environment[1][1].Properties != tilemap.Solid {
 		t.Fatal("overlapping move did not preserve the entries or changed another layer")
 	}
-	click(roomUndoButton.Min)
+	click(roomToolbarAction(w, false).Min)
 	if room.Visual[1][1].Tile != 1 || room.Visual[1][2].Tile != 2 || !room.selection[image.Pt(1, 1)] {
 		t.Fatal("Undo did not restore the overlapping move and its selection")
 	}
-	click(roomRedoButton.Min)
+	click(roomToolbarAction(w, true).Min)
 	if room.Visual[1][3].Tile != 2 || !room.selection[image.Pt(3, 1)] {
 		t.Fatal("Redo did not restore the move and its destination selection")
 	}
 
 	priorityBox := layout.priorityDropdown()
 	click(priorityBox.Min)
-	click(roomMenuOption(priorityBox, 1).Min)
+	click(mapDropdown(priorityBox).Row(1).Min)
 	if room.menu != priorityArtworkMenu || !room.overlays[normalArtwork] || room.overlays[highArtwork] {
 		t.Fatal("toggling one option should leave the multiselect open and preserve the other")
 	}
@@ -303,14 +337,14 @@ func TestRoomSelectionAttributesMoveAndPriorityFilter(t *testing.T) {
 	}
 
 	click(priorityBox.Min)
-	click(roomMenuOption(priorityBox, 1).Min)
-	click(roomMenuOption(priorityBox, 0).Min)
+	click(mapDropdown(priorityBox).Row(1).Min)
+	click(mapDropdown(priorityBox).Row(0).Min)
 	click(priorityBox.Min)
 	if room.selectionCell(image.Pt(1, 1)) != nil || room.selectionCell(image.Pt(2, 1)) == nil {
 		t.Fatal("priority 1 only should hide priority 0 artwork")
 	}
 	click(layout.artworkDropdown(selectCells).Min)
-	click(roomMenuOption(layout.artworkDropdown(selectCells), 1).Min)
+	click(mapDropdown(layout.artworkDropdown(selectCells)).Row(1).Min)
 	if room.selectionCell(image.Pt(1, 1)) == nil {
 		t.Fatal("visible priority 1 scenery should be selectable over hidden priority 0 base artwork")
 	}
@@ -341,7 +375,7 @@ func TestPickupRoomSceneryAndBaseTileEditingAreIsolated(t *testing.T) {
 		t.Fatal("expected a high-priority tree and an open base tile in the sample")
 	}
 
-	click(roomToolRect(3).Min)
+	click(layout.tool(3).Min)
 	click(at(6, 8))
 	click(layout.selectionControl(3).Min)
 	if tree.Transform != tilemap.Identity || room.Visual[8][6].Transform != tilemap.Rotate90 {
@@ -349,24 +383,24 @@ func TestPickupRoomSceneryAndBaseTileEditingAreIsolated(t *testing.T) {
 	}
 	room.Visual[8][6] = base
 	click(layout.artworkDropdown(selectCells).Min)
-	click(roomMenuOption(layout.artworkDropdown(selectCells), 1).Min)
+	click(mapDropdown(layout.artworkDropdown(selectCells)).Row(1).Min)
 	click(at(6, 8))
 	w.updateRoom(at(6, 8), false, false)
 	click(layout.selectionControl(3).Min)
 	if tree.Transform != tilemap.Rotate90 || room.Visual[8][6] != base {
 		t.Fatal("selecting a tree should transform its scenery entry")
 	}
-	click(roomToolRect(0).Min)
+	click(layout.tool(0).Min)
 	paintMode := layout.artworkDropdown(paintTiles)
 	click(paintMode.Min)
-	click(roomMenuOption(paintMode, 1).Min)
+	click(mapDropdown(paintMode).Row(1).Min)
 	room.selected, room.priority = 2, true
 	click(at(6, 8))
 	if room.Scenery[8][6].Tile != 2 || room.Visual[8][6] != base {
 		t.Fatal("painting over a same-priority tree should replace its scenery")
 	}
 	click(paintMode.Min)
-	click(roomMenuOption(paintMode, 0).Min)
+	click(mapDropdown(paintMode).Row(0).Min)
 	room.priority = false
 	click(at(10, 11))
 	if room.Visual[11][10].Tile != 2 || room.Scenery[11][10] != nil {
@@ -394,34 +428,47 @@ func TestRoomHistoryGroupsStrokesAndTracksSavedRevision(t *testing.T) {
 	}
 
 	click(at(1))
+	// Draw consumes the invalidation while the left button is still held.
+	room.redraw = false
 	w.updateRoom(at(2), false, true)
+	if !room.redraw {
+		t.Fatal("the second painted cell must invalidate the preview during the same stroke")
+	}
 	w.updateRoom(at(2), false, false)
 	if !room.Visual[0][1].Priority || !room.Visual[0][2].Priority || !room.dirty {
 		t.Fatal("paint stroke did not edit both cells")
 	}
-	click(roomUndoButton.Min)
+	click(roomToolbarAction(w, false).Min)
 	if room.Visual[0][1].Priority || room.Visual[0][2].Priority || room.dirty {
 		t.Fatal("one undo should restore both cells and the saved revision")
 	}
-	click(roomRedoButton.Min)
+	click(roomToolbarAction(w, true).Min)
 	if !room.Visual[0][1].Priority || !room.Visual[0][2].Priority || !room.dirty {
 		t.Fatal("redo should restore the stroke")
 	}
 	if err := w.save(); err != nil {
 		t.Fatal(err)
 	}
-	click(roomUndoButton.Min)
+	click(roomToolbarAction(w, false).Min)
 	if !room.dirty {
 		t.Fatal("undo away from the saved revision must mark the map dirty")
 	}
-	click(roomRedoButton.Min)
+	click(roomToolbarAction(w, true).Min)
 	if room.dirty {
 		t.Fatal("redo to the saved revision must clear the dirty flag")
 	}
-	click(roomUndoButton.Min)
+	click(roomToolbarAction(w, false).Min)
 	click(at(3))
-	click(roomRedoButton.Min)
+	click(roomToolbarAction(w, true).Min)
 	if !room.Visual[0][3].Priority || room.Visual[0][1].Priority || len(room.history.redo) != 0 {
 		t.Fatal("a new edit should discard the old redo branch")
 	}
+}
+
+func roomToolbarAction(w *workspace, redo bool) image.Rectangle {
+	undoButton, redoButton := roomHistoryButtons(w.mapLayout().toolbar)
+	if redo {
+		return redoButton
+	}
+	return undoButton
 }

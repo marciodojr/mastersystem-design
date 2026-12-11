@@ -2,7 +2,7 @@
 
 An **asset** is a reusable piece of a game's graphics or audio. A Stone floor, a Gem pickup, a jumping sound, and a boss battle track are all assets. The **asset library** is the shared collection of editable assets that have been selected for reuse. Both editors open the bundled library at `romkit/library` when launched from the repository root. A **catalog** is the set of entries that the editors show when you choose **Library**.
 
-A **library entry** pairs an editable `project.json` with an `entry.json` record. The record identifies the asset by a **stable ID** and includes information such as its role, recipe version, seed, and license. Visual entries are under `romkit/library/tiles/`. Effects and music are under `romkit/library/sound/`. The stable ID identifies the approved asset even when its display name resembles another entry's name. [Bundled catalog and coverage](../../romkit/library/README.md)
+A **library entry** pairs an editable `project.json` with an `entry.json` record. The record identifies the asset by a **stable ID** and includes information such as its role, recipe version, seed, and license. Published Tile Sets are under `romkit/library/tile-sets/`. Effects and music are under `romkit/library/sound/`. The stable ID identifies the approved asset even when its display name resembles another entry's name. [Bundled catalog and coverage](../../romkit/library/README.md)
 
 ## Visual asset terms
 
@@ -12,7 +12,7 @@ A **library entry** pairs an editable `project.json` with an `entry.json` record
 | **Palette** | The ordered table of 16 colors used by the tile project. Color positions matter when combining tiles from different projects. |
 | **Tile role** | The visual asset's purpose. **Terrain** forms floors, walls, and edges. **Prop** furnishes the level with objects such as crates. **Pickup** depicts something the player can collect. **Hazard** marks a dangerous part of the level, such as floor spikes or lava. |
 | **Terrain material** | What the generated floor and walls look like, such as Grass, Brick, or Stone. |
-| **Terrain family** | A set of compatible tiles, such as related floors, walls, and caps. One approved family counts as one visual entry. A **wall cap** is the tile that finishes the end of a wall. A **clean join** has matching colors along adjoining tile edges. |
+| **Terrain family** | A set of compatible tiles, such as related floors, walls, and caps. A **wall cap** is the tile that finishes the end of a wall. A **clean join** has matching colors along adjoining tile edges. |
 | **Asset type** | What the generator draws for a Prop, Pickup, or Hazard. For example, **Hazard → Lava** selects a lava tile. |
 | **Room material** | The backdrop used to preview a prop, pickup, or hazard. Switching the room from Grass to Stone keeps the chosen Lava asset. |
 | **Room layout** | A grid that records where to place tiles by their position in the project. The **Room** preview assembles that grid with the current tile graphics and palette. |
@@ -55,6 +55,6 @@ Play an **Attack** cue when the player performs the move, even on a miss. Play a
 ## From generation to a ROM
 
 1. **Generate** creates a **batch** of **candidates**, or variations to compare. A **recipe** defines what can vary, such as floor details or sound timing. A **seed** is the number that controls those variations. The same recipe version, selections, and seed reproduce the same batch. **New batch** advances the seed. In the audio editor, **Save batch** keeps the candidates available for later audition.
-2. **Curation** is the process of comparing candidates and choosing which ones belong in the library. **Approve** stores the selected candidate as a library entry. **Use in new project** in the tile editor and **Add to project** in the sound editor create editable working copies for a game project.
+2. **Curation** is the process of comparing candidates and choosing which ones belong in the library. In Tiles, add a generated candidate to your project before publishing its set. **Import set** makes an editable copy of a published set. In Sound, **Approve** stores a cue in the library and **Add to project** makes a working copy.
 3. **Save** writes the editable project. **Export** creates a **snapshot**, a folder of game-ready files from that state of the project. Tile exports contain `tiles.bin` and `palette.bin`. Sound exports contain one `.psg` stream per effect or music piece, with one pass per stream.
-4. Save the selected assets in the workspace. The `smsengine.json` **manifest** lists the Go source and asset bindings. The builder encodes the saved assets and embeds them in the ROM. The game code decides where to draw graphics and when to play or repeat sounds. [Use approved assets in a ROM project](../guides/use-asset-library.md#use-approved-assets-in-a-rom-project) · [Build and play Library Room](../../romkit/examples/golibraryroom/README.md)
+4. Save the selected assets in the workspace. The `smsengine.json` **manifest** lists the Go source and asset bindings. The builder encodes the saved assets and embeds them in the ROM. The game code decides where to draw graphics and when to play or repeat sounds. [Use library assets in a ROM project](../guides/use-asset-library.md#use-library-assets-in-a-rom-project) · [Build and play Library Room](../../romkit/examples/golibraryroom/README.md)

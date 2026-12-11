@@ -12,7 +12,10 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 )
+
+var buttonTheme = ui.DefaultTheme()
 
 var (
 	ink        = color.RGBA{239, 244, 253, 255}
@@ -25,7 +28,7 @@ var (
 )
 
 func stepBounds(row int) image.Rectangle {
-	return image.Rect(42, 215+bodyOffset+row*42, 239, 252+bodyOffset+row*42)
+	return ui.PanelButtonBounds(stepsPanel, 117+row*(ui.PanelButtonHeight+ui.PanelButtonGap), 0, 1, ui.PanelButtonHeight)
 }
 
 func durationBounds(index int) image.Rectangle {
@@ -35,7 +38,8 @@ func durationBounds(index int) image.Rectangle {
 
 func toggleBounds(channel int) image.Rectangle {
 	y := 207 + bodyOffset + channel*99
-	return image.Rect(860, y, 946, y+29)
+	right := width - ui.WorkspaceMargin - ui.PanelPadding
+	return image.Rect(right-86, y, right, y+ui.PanelButtonHeight)
 }
 
 func periodButton(channel, index int) image.Rectangle {
@@ -58,33 +62,32 @@ func noiseRateBounds(rate int) image.Rectangle {
 }
 
 func (e *editor) Draw(screen *ebiten.Image) {
+	e.DrawAtScale(screen, 1)
+}
+
+// DrawAtScale draws a surface that the workspace composites at scale.
+func (e *editor) DrawAtScale(screen *ebiten.Image, scale float64) {
+	e.drawScale = scale
 	screen.Fill(base)
+	if !e.embedded {
+		toolbar, _ := ui.LayoutEditorToolbar(image.Pt(width, height))
+		e.DrawToolbar(screen, toolbar, e.cursor)
+	}
 	if e.generation.open {
 		e.drawGeneration(screen)
 		return
 	}
-	e.label(screen, "SMS Sound Editor", 24, 19, 30, ink)
 	if !e.embedded {
-		e.label(screen, filepath.Base(e.projectPath), 25, 58, 14, dim)
-	}
-	play := "Preview"
-	if e.player != nil {
-		play = "Stop"
-	}
-	e.button(screen, generateButton, "Generate", false)
-	e.button(screen, playButton, play, e.player != nil)
-	if !e.embedded {
-		e.button(screen, saveButton, "Save", e.dirty)
-		e.button(screen, reopenButton, "Reopen", false)
-		e.button(screen, exportButton, "Export all PSG", true)
+		e.label(screen, filepath.Base(e.projectPath), ui.PanelPadding, 58, 14, dim)
 	}
 
 	e.drawEffects(screen)
 
-	fill(screen, image.Rect(24, 98+bodyOffset, 256, 621+bodyOffset), panel)
-	fill(screen, image.Rect(274, 98+bodyOffset, 976, 167+bodyOffset), panel)
-	e.label(screen, "Steps", 42, 111+bodyOffset, 22, ink)
-	e.label(screen, fmt.Sprintf("%d in effect", len(e.effect().Steps)), 43, 144+bodyOffset, 14, dim)
+	fill(screen, stepsPanel, panel)
+	content := soundBodyPanel(98+bodyOffset, 69)
+	fill(screen, content, panel)
+	e.label(screen, "Steps", stepsPanel.Min.X+ui.PanelPadding, 111+bodyOffset, 22, ink)
+	e.label(screen, fmt.Sprintf("%d in effect", len(e.effect().Steps)), stepsPanel.Min.X+ui.PanelPadding, 144+bodyOffset, 14, dim)
 	e.moveButton(screen, prevButton, "<", e.pageStart() > 0)
 	e.moveButton(screen, nextButton, ">", e.pageStart()+stepsPerPage < len(e.effect().Steps))
 	e.label(screen, fmt.Sprintf("%d / %d", e.pageStart()/stepsPerPage+1, (len(e.effect().Steps)+stepsPerPage-1)/stepsPerPage), 111, 176+bodyOffset, 16, dim)
@@ -101,9 +104,9 @@ func (e *editor) Draw(screen *ebiten.Image) {
 	e.moveButton(screen, moveDownButton, "Move down", e.selected+1 < len(e.effect().Steps))
 
 	step := &e.effect().Steps[e.selected]
-	e.label(screen, fmt.Sprintf("Step %d", e.selected+1), 300, 109+bodyOffset, 22, ink)
+	e.label(screen, fmt.Sprintf("Step %d", e.selected+1), content.Min.X+ui.PanelPadding, 109+bodyOffset, 22, ink)
 	e.button(screen, loopButton, "Loop preview", e.effect().Loop)
-	e.label(screen, "Channels on Hold keep their last settings", 300, 139+bodyOffset, 14, dim)
+	e.label(screen, "Channels on Hold keep their last settings", content.Min.X+ui.PanelPadding, 139+bodyOffset, 14, dim)
 	for index, label := range []string{"-10", "-1", "+1", "+10"} {
 		e.button(screen, durationBounds(index), label, false)
 	}
@@ -134,20 +137,23 @@ func (e *editor) moveButton(screen *ebiten.Image, bounds image.Rectangle, captio
 		e.button(screen, bounds, caption, false)
 		return
 	}
-	face := &text.GoTextFace{Source: e.face, Size: 14}
-	width, _ := text.Measure(caption, face, 0)
-	e.label(screen, caption, bounds.Min.X+(bounds.Dx()-int(width))/2, bounds.Min.Y+(bounds.Dy()-17)/2, 14, dim)
+	buttonTheme.DrawCenteredButton(screen, e.face, bounds, caption, ui.ButtonDisabled, e.drawScale)
+}
+
+func soundBodyPanel(top, height int) image.Rectangle {
+	return image.Rect(stepsPanel.Max.X+ui.WorkspacePanelGap, top, width-ui.WorkspaceMargin, top+height)
 }
 
 func (e *editor) drawChannel(screen *ebiten.Image, channel int, name string) {
 	y := 192 + bodyOffset + channel*99
-	fill(screen, image.Rect(274, y, 976, y+87), panel)
-	e.label(screen, name, 300, y+13, 20, ink)
+	content := soundBodyPanel(y, 87)
+	fill(screen, content, panel)
+	e.label(screen, name, content.Min.X+ui.PanelPadding, y+13, 20, ink)
 	step := &e.effect().Steps[e.selected]
 	index := updateIndex(step, channel)
 	if index < 0 {
 		e.button(screen, toggleBounds(channel), "Hold", false)
-		e.label(screen, "Turn on Update to change this channel in this step.", 300, y+49, 14, dim)
+		e.label(screen, "Turn on Update to change this channel in this step.", content.Min.X+ui.PanelPadding, y+49, 14, dim)
 		return
 	}
 	e.button(screen, toggleBounds(channel), "Update", true)
@@ -207,14 +213,14 @@ func (e *editor) drawNumber(screen *ebiten.Image, number numberControl, value in
 }
 
 func (e *editor) button(screen *ebiten.Image, bounds image.Rectangle, label string, active bool) {
-	bg, fg := control, ink
-	if active {
-		bg, fg = accent, base
+	state := ui.ButtonDefault
+	switch {
+	case active:
+		state = ui.ButtonSelected
+	case e.cursor.In(bounds):
+		state = ui.ButtonHovered
 	}
-	fill(screen, bounds, bg)
-	face := &text.GoTextFace{Source: e.face, Size: 14}
-	labelWidth, _ := text.Measure(label, face, 0)
-	e.label(screen, label, bounds.Min.X+(bounds.Dx()-int(labelWidth))/2, bounds.Min.Y+(bounds.Dy()-17)/2, 14, fg)
+	buttonTheme.DrawCenteredButton(screen, e.face, bounds, label, state, e.drawScale)
 }
 
 func (e *editor) label(screen *ebiten.Image, label string, x, y, size int, foreground color.RGBA) {

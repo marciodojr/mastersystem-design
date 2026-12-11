@@ -10,6 +10,7 @@ import (
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/actor"
 )
 
@@ -64,7 +65,7 @@ func (w *workspace) clickEntityFields(cursor image.Point, layout actorLayout) {
 	}
 	r := layout.right
 	switch {
-	case cursor.In(actorButton(r, 8, 40, 192)):
+	case cursor.In(actorPanelButton(r, 40, 0, 1)):
 		for _, placement := range w.room.Placements {
 			if placement.DefinitionID == entity.ID {
 				w.warn(fmt.Errorf("remove or reassign placement %q before changing this entity kind", placement.ID))
@@ -80,10 +81,10 @@ func (w *workspace) clickEntityFields(cursor image.Point, layout actorLayout) {
 			entity.Pickup = nil
 		}
 		e.changed()
-	case cursor.In(actorButton(r, 8, 78, 192)):
+	case cursor.In(actorPanelButton(r, 78, 0, 1)):
 		e.field = "entity sprite"
 		e.input = entity.Sprite
-	case cursor.In(actorButton(r, 8, 116, 192)):
+	case cursor.In(actorPanelButton(r, 116, 0, 1)):
 		index := slices.IndexFunc(e.library.Sprites, func(s actor.Sprite) bool { return s.ID == entity.Sprite })
 		index++
 		entity.Sprite = ""
@@ -92,21 +93,21 @@ func (w *workspace) clickEntityFields(cursor image.Point, layout actorLayout) {
 			entity.Sprite = e.library.Sprites[index].ID
 		}
 		e.changed()
-	case cursor.In(actorButton(r, 8, 154, 192)):
+	case cursor.In(actorPanelButton(r, 154, 0, 1)):
 		box := entity.Hitbox
 		e.field = "entity hitbox"
 		e.input = fmt.Sprintf("%d %d %d %d", box.X, box.Y, box.Width, box.Height)
-	case entity.Pickup != nil && cursor.In(actorButton(r, 8, 192, 192)):
+	case entity.Pickup != nil && cursor.In(actorPanelButton(r, 192, 0, 1)):
 		if entity.Pickup.Effect == actor.Coin {
 			entity.Pickup.Effect = actor.Score
 		} else {
 			entity.Pickup.Effect = actor.Coin
 		}
 		e.changed()
-	case cursor.In(actorButton(r, 8, 268, 192)):
+	case cursor.In(actorPanelButton(r, 268, 0, 1)):
 		e.field = "entity animation"
 		e.input = entity.Animation
-	case cursor.In(actorButton(r, 8, 306, 192)):
+	case cursor.In(actorPanelButton(r, 306, 0, 1)):
 		index := slices.IndexFunc(e.library.Animations, func(a actor.Animation) bool { return a.ID == entity.Animation }) + 1
 		entity.Animation = ""
 		if index < len(e.library.Animations) {
@@ -115,7 +116,7 @@ func (w *workspace) clickEntityFields(cursor image.Point, layout actorLayout) {
 		}
 		e.previewTicks = 0
 		e.changed()
-	case entity.Pickup != nil && cursor.In(actorButton(r, 8, 230, 192)):
+	case entity.Pickup != nil && cursor.In(actorPanelButton(r, 230, 0, 1)):
 		e.field = "entity effect value"
 		e.input = strconv.Itoa(int(entity.Pickup.Value))
 	}
@@ -183,24 +184,24 @@ func (w *workspace) drawEntityFields(screen *ebiten.Image, layout actorLayout) {
 		return
 	}
 	r := layout.right
-	w.label(screen, "Entity properties", r.Min.X+8, r.Min.Y+8, ink)
-	w.button(screen, actorButton(r, 8, 40, 192), "Kind: "+entity.Kind, false)
+	w.label(screen, "Entity properties", r.Min.X+ui.PanelPadding, r.Min.Y+ui.PanelPadding, theme.Text)
+	w.button(screen, actorPanelButton(r, 40, 0, 1), "Kind: "+entity.Kind, false)
 	name := "No sprite"
 	sprite, found := w.actors.library.Sprite(entity.Sprite)
 	if found {
 		name = sprite.Name
 	}
-	w.button(screen, actorButton(r, 8, 78, 192), w.short(name, 170), false)
-	w.button(screen, actorButton(r, 8, 116, 192), "Next sprite", false)
+	w.button(screen, actorPanelButton(r, 78, 0, 1), w.short(name, 170), false)
+	w.button(screen, actorPanelButton(r, 116, 0, 1), "Next sprite", false)
 	box := entity.Hitbox
-	w.button(screen, actorButton(r, 8, 154, 192), fmt.Sprintf("Hitbox %d×%d", box.Width, box.Height), false)
+	w.button(screen, actorPanelButton(r, 154, 0, 1), fmt.Sprintf("Hitbox %d×%d", box.Width, box.Height), false)
 	if entity.Pickup != nil {
-		w.button(screen, actorButton(r, 8, 192, 192), "Effect: "+entity.Pickup.Effect, false)
-		w.button(screen, actorButton(r, 8, 230, 192), fmt.Sprintf("Value: %d", entity.Pickup.Value), false)
+		w.button(screen, actorPanelButton(r, 192, 0, 1), "Effect: "+entity.Pickup.Effect, false)
+		w.button(screen, actorPanelButton(r, 230, 0, 1), fmt.Sprintf("Value: %d", entity.Pickup.Value), false)
 	}
-	w.button(screen, actorButton(r, 8, 268, 192), w.short("Animation: "+entity.Animation, 170), false)
-	w.button(screen, actorButton(r, 8, 306, 192), "Next animation", false)
-	w.label(screen, w.short(entity.ID, 192), r.Min.X+8, r.Min.Y+346, muted)
+	w.button(screen, actorPanelButton(r, 268, 0, 1), w.short("Animation: "+entity.Animation, 170), false)
+	w.button(screen, actorPanelButton(r, 306, 0, 1), "Next animation", false)
+	w.label(screen, w.short(entity.ID, 192), r.Min.X+ui.PanelPadding, r.Min.Y+346, theme.SecondaryText)
 	canvas := screen.SubImage(layout.canvas).(*ebiten.Image)
 	canvas.Fill(color.RGBA{R: 29, G: 36, B: 48, A: 255})
 	origin := layout.canvas.Min.Add(layout.canvas.Size().Div(2))
@@ -212,6 +213,5 @@ func (w *workspace) drawEntityFields(screen *ebiten.Image, layout actorLayout) {
 		drawSpriteComposition(canvas, top, zoom, sprite, graphics, w.spritePalette(graphics), -1)
 	}
 	vector.StrokeRect(canvas, float32(origin.X+box.X*zoom), float32(origin.Y+box.Y*zoom),
-		float32(box.Width*zoom), float32(box.Height*zoom), 2, warning, false)
-	w.label(screen, "Collision outline", layout.canvas.Min.X, 19, muted)
+		float32(box.Width*zoom), float32(box.Height*zoom), 2, theme.Warning, false)
 }

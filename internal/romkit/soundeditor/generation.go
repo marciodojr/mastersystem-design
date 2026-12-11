@@ -25,8 +25,6 @@ var (
 		{"Music & Events", []string{"Ambience", "Boss Battle", "Boss Victory", "Player Death", "Map Complete", "Power-up"}, false},
 	}
 	cueRoles         = slices.Concat(cueGroups[0].roles, cueGroups[1].roles, cueGroups[2].roles)
-	generateButton   = image.Rect(396, 28, 498, 66)
-	generationClose  = image.Rect(820, 29, 953, 66)
 	generationNext   = image.Rect(42, 560, 182, 597)
 	generationPlay   = image.Rect(196, 560, 336, 597)
 	generationInsert = image.Rect(350, 560, 515, 597)
@@ -121,9 +119,6 @@ func savedBatchRow(index int) image.Rectangle {
 }
 
 func (e *editor) drawGeneration(screen *ebiten.Image) {
-	e.label(screen, "Generate audio", 24, 19, 30, ink)
-	e.button(screen, generationClose, "Back to editor", false)
-	e.label(screen, "Audio role is the in-game use. Style is how it sounds.", 42, 55, 14, dim)
 	role := cueRoles[e.generation.role]
 	groupIndex := cueGroupFor(role)
 	e.label(screen, "Group", 42, 83, 15, dim)
@@ -182,8 +177,6 @@ func (e *editor) updateGeneration(cursor image.Point) {
 		return
 	}
 	switch {
-	case cursor.In(generationClose):
-		e.closeGeneration()
 	case cursor.In(generationNext):
 		e.generateStyle(e.generation.role, e.generation.style, e.generation.seed+1)
 	case cursor.In(generationPlay):

@@ -32,13 +32,13 @@ func workspaceLevelName(level slog.Level) string {
 func workspaceLevelColor(level slog.Level) color.Color {
 	switch {
 	case level >= slog.LevelError:
-		return warning
+		return theme.Warning
 	case level >= slog.LevelWarn:
 		return color.RGBA{245, 201, 93, 255}
 	case level >= slog.LevelInfo:
 		return color.RGBA{113, 189, 249, 255}
 	default:
-		return muted
+		return theme.SecondaryText
 	}
 }
 

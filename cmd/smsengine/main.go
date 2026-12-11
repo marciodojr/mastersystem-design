@@ -10,6 +10,7 @@ import (
 
 	"github.com/marciodojr/mastersystem-design/internal/emulator"
 	"github.com/marciodojr/mastersystem-design/internal/frontend"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/gallery"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine"
 )
 
@@ -17,6 +18,7 @@ const usage = `Usage: smsengine <command> [options]
 
 Commands:
   workspace <folder>              Open or create a ROM development workspace
+  gallery                        Open the Component Gallery
   play <rom-file>                 Play a cartridge
   build [-o output.sms] <project> Build a Go ROM project
   asset-declarations <project>    Write Go asset declarations
@@ -40,9 +42,13 @@ func run(args []string, stdout, stderr io.Writer, start func(*emulator.Machine) 
 		switch args[0] {
 		case "workspace":
 			flags := flag.NewFlagSet("workspace", flag.ContinueOnError)
+			libraryDir := flags.String("library-dir", "", "shared asset library directory")
 			return runCommand(flags, args[1:], "<folder>", 1, 1, stdout, stderr, func() error {
-				return smsengine.Run(flags.Arg(0))
+				return smsengine.Run(flags.Arg(0), *libraryDir)
 			})
+		case "gallery":
+			flags := flag.NewFlagSet("gallery", flag.ContinueOnError)
+			return runCommand(flags, args[1:], "", 0, 0, stdout, stderr, gallery.Run)
 		case "play":
 			return runPlay(args[1:], stdout, stderr, start)
 		case "build", "asset-declarations", "tiles", "sound", "assets":

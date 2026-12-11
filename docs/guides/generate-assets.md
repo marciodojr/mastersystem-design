@@ -11,12 +11,12 @@ Work from the repository root. Install the editor prerequisites first. For the m
    ./scripts/go-desktop run ./cmd/smsengine tiles -project romkit/build/generated-tiles.json
    ```
 
-2. Click **Generate**. Choose **Hazard** as the **Tile role**, **Deep Water** as the **Asset type**, and **Grass** as the **Room material**.
+2. Click **Generator** in the left rail. Choose **Hazard** as the **Tile role**, **Deep Water** as the **Asset type**, and **Grass** as the **Room material**.
 3. Select a few candidates to compare them in the room. Use **New batch** to vary Deep Water while keeping the same room. Switch **Room material** to Stone to check the same asset against a different floor.
 
    ![Tile generator with the Hazard role, Deep Water type, and Grass room selected](../images/generate-tiles.png)
 
-4. Click **Use in new project**. The selected tile opens for editing in the new project's **Room** view. Paint a pixel, check the room, then click **Save** and **Export** when ready. Keep the adjacent `.layout.json` file to restore the room on reopening.
+4. Click **Use candidate** to open the new project in **Room** view. Click a tile in the room to select it, then switch to **Pixels** to paint it. Return to **Room** to check the result, then click **Save** and **Export** when ready. Keep the adjacent `.layout.json` file to restore the room on reopening.
 
 ## Generate an Error cue
 
@@ -31,7 +31,7 @@ Work from the repository root. Install the editor prerequisites first. For the m
    ![Sound generator showing eight Falling Beep candidates for the Error role](../images/generate-audio.png)
 
 3. Click **Save batch** if you want to audition these candidates again. In a future session, open **Generate** and select the saved batch from the right panel.
-4. Click **Add to project** to insert the current cue as an editable effect. Change a step or its duration, then click **Save**. Use **Export all PSG** to export the project effects.
+4. Click **Add to project** to insert the current cue as an editable effect. Change a step or its duration, then click **Save**. Use **Export** to export the project effects.
 
 [Browse and reuse approved assets](use-asset-library.md) · [Headless pilot generation](generate-assets.md#generate-batches-from-the-command-line)
 

@@ -8,6 +8,7 @@ import (
 	"strconv"
 
 	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/actor"
 )
 
@@ -19,7 +20,7 @@ func (e *actorEditor) selectedAnimation() *actor.Animation {
 }
 
 func animationSwitch(layout actorLayout) image.Rectangle {
-	return image.Rect(layout.canvas.Max.X-118, 10, layout.canvas.Max.X, 40)
+	return layout.toolbar.Right(0)
 }
 
 func (w *workspace) editAnimationLibrary(action int) {
@@ -65,10 +66,19 @@ func (w *workspace) editAnimationLibrary(action int) {
 	}
 }
 
+const (
+	animationListTop    = 254
+	animationRowHeight  = 26
+	animationRowSpacing = 28
+)
+
 func animationRow(layout actorLayout, index int) image.Rectangle {
-	row := actorButton(layout.right, 8, 254+index*28, 192)
-	row.Max.Y = row.Min.Y + 26
-	return row
+	return ui.PanelButtonBounds(layout.right, animationListTop+index*animationRowSpacing, 0, 1, animationRowHeight)
+}
+
+func animationPageSize(layout actorLayout) int {
+	height := layout.right.Dy() - ui.PanelPadding - animationListTop
+	return min(8, max(1, (height+animationRowSpacing-animationRowHeight)/animationRowSpacing))
 }
 
 func (w *workspace) clickAnimation(cursor image.Point, layout actorLayout) {
@@ -77,47 +87,48 @@ func (w *workspace) clickAnimation(cursor image.Point, layout actorLayout) {
 	if a == nil {
 		return
 	}
-	start := max(0, e.frame-7)
-	for i := start; i < min(start+8, len(a.Frames)); i++ {
+	pageSize := animationPageSize(layout)
+	start := max(0, e.frame-pageSize+1)
+	for i := start; i < min(start+pageSize, len(a.Frames)); i++ {
 		if cursor.In(animationRow(layout, i-start)) {
 			e.frame = i
 			return
 		}
 	}
 	switch {
-	case cursor.In(actorButton(r, 8, 38, 92)):
+	case cursor.In(actorPanelButton(r, 38, 0, 2)):
 		e.playing = !e.playing
 		return
-	case cursor.In(actorButton(r, 108, 38, 92)):
+	case cursor.In(actorPanelButton(r, 38, 1, 2)):
 		e.previewTicks = 0
 		return
-	case cursor.In(actorButton(r, 8, 74, 92)):
+	case cursor.In(actorPanelButton(r, 74, 0, 2)):
 		a.Loop = !a.Loop
-	case cursor.In(actorButton(r, 108, 74, 92)):
+	case cursor.In(actorPanelButton(r, 74, 1, 2)):
 		if sprite := e.selectedSprite(); sprite != nil && len(a.Frames) < 127 {
 			a.Frames = append(a.Frames, actor.Frame{Sprite: sprite.ID, Ticks: 8})
 			e.frame = len(a.Frames) - 1
 		}
-	case cursor.In(actorButton(r, 8, 110, 92)):
+	case cursor.In(actorPanelButton(r, 110, 0, 2)):
 		if len(a.Frames) > 1 {
 			a.Frames = slices.Delete(a.Frames, e.frame, e.frame+1)
 			e.frame = min(e.frame, len(a.Frames)-1)
 		}
-	case cursor.In(actorButton(r, 108, 110, 92)):
+	case cursor.In(actorPanelButton(r, 110, 1, 2)):
 		e.field = "frame duration"
 		e.input = strconv.Itoa(int(a.Frames[e.frame].Ticks))
 		return
-	case cursor.In(actorButton(r, 8, 146, 92)):
+	case cursor.In(actorPanelButton(r, 146, 0, 2)):
 		if e.frame > 0 {
 			a.Frames[e.frame], a.Frames[e.frame-1] = a.Frames[e.frame-1], a.Frames[e.frame]
 			e.frame--
 		}
-	case cursor.In(actorButton(r, 108, 146, 92)):
+	case cursor.In(actorPanelButton(r, 146, 1, 2)):
 		if e.frame+1 < len(a.Frames) {
 			a.Frames[e.frame], a.Frames[e.frame+1] = a.Frames[e.frame+1], a.Frames[e.frame]
 			e.frame++
 		}
-	case cursor.In(actorButton(r, 8, 182, 192)):
+	case cursor.In(actorPanelButton(r, 182, 0, 1)):
 		index := slices.IndexFunc(e.library.Sprites, func(sprite actor.Sprite) bool { return sprite.ID == a.Frames[e.frame].Sprite })
 		a.Frames[e.frame].Sprite = e.library.Sprites[(index+1)%len(e.library.Sprites)].ID
 	default:
@@ -159,18 +170,19 @@ func (w *workspace) drawAnimation(screen *ebiten.Image, layout actorLayout) {
 	if a == nil {
 		return
 	}
-	w.label(screen, "Frame animation", r.Min.X+8, r.Min.Y+8, ink)
+	w.label(screen, "Frame animation", r.Min.X+ui.PanelPadding, r.Min.Y+ui.PanelPadding, theme.Text)
 	play := "Play"
 	if e.playing {
 		play = "Pause"
 	}
 	for i, label := range []string{play, "Restart", "Loop", "Add frame", "Remove", "Duration", "Earlier", "Later"} {
-		w.button(screen, actorButton(r, 8+i%2*100, 38+i/2*36, 92), label, i == 2 && a.Loop)
+		w.button(screen, actorPanelButton(r, 38+i/2*(ui.PanelButtonHeight+ui.PanelButtonGap), i%2, 2), label, i == 2 && a.Loop)
 	}
-	w.button(screen, actorButton(r, 8, 182, 192), "Next frame sprite", false)
-	w.label(screen, "Timeline", r.Min.X+8, r.Min.Y+225, ink)
-	start := max(0, e.frame-7)
-	for i := start; i < min(start+8, len(a.Frames)); i++ {
+	w.button(screen, actorPanelButton(r, 182, 0, 1), "Next frame sprite", false)
+	w.label(screen, "Timeline", r.Min.X+ui.PanelPadding, r.Min.Y+225, theme.Text)
+	pageSize := animationPageSize(layout)
+	start := max(0, e.frame-pageSize+1)
+	for i := start; i < min(start+pageSize, len(a.Frames)); i++ {
 		frame := a.Frames[i]
 		sprite, _ := e.library.Sprite(frame.Sprite)
 		w.button(screen, animationRow(layout, i-start), w.short(fmt.Sprintf("%d  %s · %d", i+1, sprite.Name, frame.Ticks), 174), i == e.frame)

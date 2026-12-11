@@ -13,6 +13,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/audio"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/assetlibrary"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/sound"
 	"golang.org/x/image/font/gofont/goregular"
@@ -27,19 +28,18 @@ const (
 
 var (
 	loopButton     = image.Rect(474, 106+bodyOffset, 592, 133+bodyOffset)
-	playButton     = image.Rect(508, 28, 610, 66)
-	saveButton     = image.Rect(620, 28, 728, 66)
-	reopenButton   = image.Rect(738, 28, 846, 66)
-	exportButton   = image.Rect(856, 28, 976, 66)
-	addButton      = image.Rect(42, 551+bodyOffset, 134, 580+bodyOffset)
-	removeButton   = image.Rect(142, 551+bodyOffset, 239, 580+bodyOffset)
-	moveUpButton   = image.Rect(42, 585+bodyOffset, 134, 614+bodyOffset)
-	moveDownButton = image.Rect(142, 585+bodyOffset, 239, 614+bodyOffset)
-	prevButton     = image.Rect(42, 171+bodyOffset, 85, 202+bodyOffset)
-	nextButton     = image.Rect(196, 171+bodyOffset, 239, 202+bodyOffset)
+	stepsPanel     = image.Rect(ui.WorkspaceMargin, 98+bodyOffset, ui.WorkspaceMargin+ui.AssetListWidth, 621+bodyOffset)
+	addButton      = ui.PanelButtonBounds(stepsPanel, stepsPanel.Dy()-ui.PanelPadding-2*ui.PanelButtonHeight-ui.PanelButtonGap, 0, 2, ui.PanelButtonHeight)
+	removeButton   = ui.PanelButtonBounds(stepsPanel, stepsPanel.Dy()-ui.PanelPadding-2*ui.PanelButtonHeight-ui.PanelButtonGap, 1, 2, ui.PanelButtonHeight)
+	moveUpButton   = ui.PanelButtonBounds(stepsPanel, stepsPanel.Dy()-ui.PanelPadding-ui.PanelButtonHeight, 0, 2, ui.PanelButtonHeight)
+	moveDownButton = ui.PanelButtonBounds(stepsPanel, stepsPanel.Dy()-ui.PanelPadding-ui.PanelButtonHeight, 1, 2, ui.PanelButtonHeight)
+	prevButton     = ui.PanelButtonBounds(stepsPanel, 73, 0, 5, ui.PanelButtonHeight)
+	nextButton     = ui.PanelButtonBounds(stepsPanel, 73, 4, 5, ui.PanelButtonHeight)
 )
 
 type editor struct {
+	drawScale       float64
+	cursor          image.Point
 	embedded        bool
 	notify          func(string, bool)
 	renameEffect    func(string, string)
@@ -83,6 +83,11 @@ func Run(projectPath, exportDir, batchDir, libraryDir string) error {
 
 // View is a sound editor that can use a host application's Ebitengine loop.
 type View struct{ *editor }
+
+// HasTextFocus reports whether the view is editing a name or numeric value.
+func (v *View) HasTextFocus() bool {
+	return v.nameEdit != nil || v.numberEdit != nil
+}
 
 // Open loads a sound editor view without opening a window or audio device.
 func Open(projectPath, exportDir, batchDir, libraryDir string) (*View, error) {
@@ -172,6 +177,14 @@ func (e *editor) UpdateAt(x, y int) error {
 		e.report("Preview finished", false)
 	}
 	cursor := image.Pt(x, y)
+	e.cursor = cursor
+	if !e.embedded && inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) {
+		toolbar, _ := ui.LayoutEditorToolbar(image.Pt(width, height))
+		if cursor.In(toolbar.Bounds) {
+			e.ClickToolbar(cursor, toolbar)
+			return nil
+		}
+	}
 	if e.generation.open {
 		e.updateGeneration(cursor)
 		return nil
@@ -217,27 +230,15 @@ func (e *editor) UpdateAt(x, y int) error {
 }
 
 func (e *editor) click(cursor image.Point) {
-	if !cursor.In(reopenButton) {
-		e.confirmReopen = false
-	}
+	e.confirmReopen = false
 	if e.clickEffect(cursor) {
 		return
 	}
 	switch {
-	case cursor.In(generateButton):
-		e.openGeneration()
-	case cursor.In(playButton):
-		e.togglePreview()
 	case cursor.In(loopButton):
 		e.stop()
 		e.effect().Loop = !e.effect().Loop
 		e.changed()
-	case cursor.In(saveButton):
-		e.save()
-	case cursor.In(reopenButton):
-		e.reopen()
-	case cursor.In(exportButton):
-		e.exportAll()
 	case cursor.In(prevButton):
 		e.selected = max(0, e.selected-stepsPerPage)
 	case cursor.In(nextButton) && e.pageStart()+stepsPerPage < len(e.effect().Steps):

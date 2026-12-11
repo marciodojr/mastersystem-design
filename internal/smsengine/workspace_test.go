@@ -181,13 +181,29 @@ func TestWorkspaceRoomPaintSaveAndBuild(t *testing.T) {
 		return w.room.contentOrigin().Add(image.Pt(column*w.room.cellSize()+1, row*w.room.cellSize()+1))
 	}
 	click := func(point image.Point) { w.updateRoom(point, true, true) }
+	click(layout.toolbar.GridButton().Min)
+	if !w.room.hideGrid || w.room.dirty {
+		t.Fatal("hiding the map grid must only change viewport presentation")
+	}
+	click(layout.toolbar.GridButton().Min)
+	if w.room.hideGrid {
+		t.Fatal("the grid should be visible after toggling it back on")
+	}
 	for index := range overlayLabels {
 		click(layout.overlayOption(index).Min)
 	}
 	priorityBox := layout.priorityDropdown()
 	click(priorityBox.Min)
-	click(roomMenuOption(priorityBox, 0).Min)
-	click(roomMenuOption(priorityBox, 1).Min)
+	cell := w.room.Visual[1][1]
+	selectedTile := w.room.selected
+	w.room.selected = (cell.Tile + 1) % w.room.tileCount
+	w.updateRoom(at(1, 1), false, true)
+	w.room.selected = selectedTile
+	if w.room.Visual[1][1] != cell {
+		t.Fatal("a held pointer painted through an open map menu")
+	}
+	click(mapDropdown(priorityBox).Row(0).Min)
+	click(mapDropdown(priorityBox).Row(1).Min)
 	click(priorityBox.Min)
 	if w.room.dirty || w.room.tool != paintTiles {
 		t.Fatal("visibility changed the active tool or workspace data")
@@ -212,7 +228,7 @@ func TestWorkspaceRoomPaintSaveAndBuild(t *testing.T) {
 	click(at(1, 1))
 	painted := tilemap.Cell{Tile: 1, Transform: tilemap.FlipHorizontal, Palette: 1, Priority: true}
 
-	click(roomToolRect(1).Min)
+	click(layout.tool(1).Min)
 	click(at(1, 2))
 	w.updateRoom(at(1, 3), false, true)
 	w.updateRoom(at(1, 2), false, true)
@@ -226,7 +242,7 @@ func TestWorkspaceRoomPaintSaveAndBuild(t *testing.T) {
 		t.Fatal("inspect and clear did not remove the properties")
 	}
 
-	click(roomToolRect(2).Min)
+	click(layout.tool(2).Min)
 	click(layout.contextButton(1).Min)
 	count := len(w.room.Placements)
 	click(at(1, 2))
@@ -234,7 +250,8 @@ func TestWorkspaceRoomPaintSaveAndBuild(t *testing.T) {
 		t.Fatal("attempting to place on a solid cell changed the map")
 	}
 	click(at(1, 1))
-	w.room.rightClick(at(1, 1))
+	graphics, _ := w.tiles.Snapshot()
+	w.room.rightClick(at(1, 1), graphics)
 	selected := w.room.selectedEntity
 	click(layout.contextButton(3).Min)
 	click(at(1, 2))
@@ -444,6 +461,12 @@ func TestWorkspaceBuildDiagnosticsAndRecovery(t *testing.T) {
 	cell.Tile = 999
 	writeManifest()
 	assertFailure("tilemap cell (0, 2)", "tile 999")
+	*cell = originalCell
+
+	config.Tiles.EnsureCatalog()
+	cell.TileID = 999
+	writeManifest()
+	assertFailure("tilemap cell (0, 2)", "unknown tile ID 999")
 	*cell = originalCell
 
 	effect := config.Effects["Chime"]

@@ -74,13 +74,13 @@ Use `smsengine asset-declarations` to generate a companion Go file so the editor
 
 ## Install the editors and copy the asset library
 
-Install an editable copy of the bundled catalog into a new `asset-library` directory. A workspace uses the catalog under its own `asset-library/` directory when present. The command works even before you initialize a Go module, and it preserves any existing destination. [Catalog contents and license](../../romkit/library/README.md)
+Install an editable copy of the bundled catalog into a new `asset-library` directory. Pass the copied directory with `workspace -library-dir ./asset-library <folder>` to use it for Tiles and Sound. The command works even before you initialize a Go module, and it preserves any existing destination. [Catalog contents and license](../../romkit/library/README.md)
 
 ```sh
 ./bin/smsengine assets install-library ./asset-library
 ```
 
-Keep the copied library's `tiles/` and `sound/` layout. You can keep the catalog with your project. The workspace saves the tile and sound data it uses in its configuration. [Library entry structure](../concepts/19-the-asset-library.md)
+Keep the copied library's `tile-sets/` and `sound/` layout. You can keep the catalog with your project. The workspace saves the tile and sound data it uses in its configuration. [Library entry structure](../concepts/19-the-asset-library.md)
 
 ## Build a ROM with assets from the copied library
 
@@ -91,7 +91,7 @@ Keep the copied library's `tiles/` and `sound/` layout. You can keep the catalog
    demo=$(mktemp -d build/library-demo.XXXXXX)
    cp -R "$kit_checkout/romkit/examples/goassets/." "$demo/"
    ./bin/smsengine assets install-library "$demo/asset-library"
-   ./bin/smsengine workspace "$demo"
+   ./bin/smsengine workspace -library-dir "$demo/asset-library" "$demo"
    ```
 
 2. Open the library in **Tiles** or **Sound** and choose an asset to edit. Keep the effect name bound to the ROM or update that binding under `effects` in `smsengine.json` before reopening the workspace.

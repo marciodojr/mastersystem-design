@@ -149,6 +149,27 @@ When changing asset names, types, or order in a maintained Go example, regenerat
 
 Ordinary tests and the example above do not need ROM files. Use only ROMs you have permission to use; never commit ROM binaries, including files in the ignored `testdata/roms/` directory. The [ROM provenance policy](testdata/roms/README.md) explains project test-fixture requirements. The project's [MIT license](LICENSE) covers this project; verify separate permissions for third-party code, ROMs, and screenshots before including or distributing them.
 
+## Component Gallery
+
+Open the project-free gallery from the repository root.
+
+```sh
+./scripts/go-desktop run ./cmd/smsengine gallery
+```
+
+The center **Button Catalog** shows buttons captured from the actual editor views at native size. Use **Previous** and **Next** to switch views. Scroll with the wheel or drag either scrollbar. Hold **Shift** while scrolling to pan horizontally. Click a button sample to see its name and workspace in the status bar. The right panel still demonstrates list scrolling.
+
+Choose **Controls** in the toolbar to show the interactive controls. Resize the window, drag the zoom slider, toggle Grid and the checkbox, or pick a dropdown item. Press **Tab** to focus the text field. Enter text, open the reset dialog, and use **Esc** to preserve the sample or **Enter** to clear it.
+
+The gallery uses the production controls in [internal/frontend/ui](internal/frontend/ui). See [the executable examples](internal/frontend/gallery/gallery.go) for layout and input routing.
+
+| Component | API | Canonical examples |
+|---|---|---|
+| Toolbar and buttons | `LayoutEditorToolbar`, `ToolButtonBounds`, `Theme.DrawCenteredButton`, `Theme.DrawGridButton` | Tiles and Map toolbars |
+| Zoom | `EditorToolbar.ZoomSlider`, `StepSlider.StepAt`, `Theme.DrawToolbarZoom` | Tiles and Map viewport zoom |
+| Dropdown | `Dropdown.RowAt`, `Theme.DrawDropdown` | Tile Set selector in Tiles and Map |
+| Checkbox and scrollbars | `Theme.DrawCheckboxMark`, `LayoutScrollbar`, `Scrollbar.OffsetAt` | Map overlay controls and tile picker |
+
 ## Optional Agent Assistance
 
 [Root guidance](AGENTS.md) sets project-wide rules. Nested `AGENTS.md` files add requirements for the affected packages. [Specialists](.github/agents/) cover hardware decisions, runtime diagnosis across boundaries, and complex coordination. The [milestone skill](.agents/skills/validate-milestone/SKILL.md) is a repeatable procedure. Technical facts and project decisions live in the linked documentation.
@@ -163,7 +184,7 @@ In VS Code, start at the repository root. Codex discovers `AGENTS.md` along the 
 
 Copilot discovers the Markdown roles in `.github/agents/`. VS Code's Codex integration also documents that directory for selectable roles. Native Codex custom subagent registration uses `.codex/agents/*.toml`, which this repository does not ship. Use the Markdown role as guidance or pass its relevant instructions to an available delegate. [VS Code customization guide](https://code.visualstudio.com/docs/agents/guides/customize-copilot-guide) · [Codex subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents)
 
-The skill lives in `.agents/skills/`, supported by Codex and the VS Code Copilot harness. If a client does not list it, open the linked `SKILL.md` directly. [Codex skills](https://learn.chatgpt.com/docs/build-skills) · [VS Code skill discovery](https://code.visualstudio.com/docs/agent-customization/migrate-customizations)
+Repository skills live in `.agents/skills/`, supported by Codex and the VS Code Copilot harness. Use the [frontend verification skill](.agents/skills/verify-frontend/SKILL.md) for checks that open an Ebitengine window. If a client does not list a skill, open its linked `SKILL.md` directly. [Codex skills](https://learn.chatgpt.com/docs/build-skills) · [VS Code skill discovery](https://code.visualstudio.com/docs/agent-customization/migrate-customizations)
 
 ## Build and test shared playback
 

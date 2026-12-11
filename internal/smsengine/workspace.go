@@ -17,6 +17,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/marciodojr/mastersystem-design/internal/emulator"
 	"github.com/marciodojr/mastersystem-design/internal/frontend"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/actor"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/assetlibrary"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild"
@@ -34,7 +35,7 @@ const (
 	initialHeight = 820
 	minWidth      = 780
 	minHeight     = 620
-	toolbarHeight = 50
+	toolbarHeight = ui.ApplicationToolbarHeight
 	statusHeight  = 30
 	logLineHeight = 22
 	logLimit      = 2000
@@ -58,6 +59,7 @@ var navLabels = [...]string{"Tiles", "Sprites", "Entities", "Sound", "Map", "Log
 type effectRename struct{ old, new string }
 
 type workspace struct {
+	libraryDir    string
 	project       project
 	name          string
 	face          *text.GoTextFace
@@ -73,19 +75,21 @@ type workspace struct {
 	actors        actorEditor
 	size          image.Point
 
-	latest    logLine
-	log       []logLine
-	logOffset int
-	folder    string
-	entering  bool
+	latest         logLine
+	log            []logLine
+	logOffset      int
+	folder         string
+	entering       bool
+	pointerClaimed bool
 }
 
 // Run opens or initializes a ROM workspace in the given directory.
-func Run(dir string) error {
+func Run(dir, libraryDir string) error {
 	w, err := newWorkspace()
 	if err != nil {
 		return err
 	}
+	w.libraryDir = libraryDir
 	if err := w.open(dir); err != nil {
 		return err
 	}
@@ -120,6 +124,10 @@ func newWorkspace() (*workspace, error) {
 func (w *workspace) Layout(width, height int) (int, int) {
 	w.size = image.Pt(max(1, width), max(1, height))
 	w.room.setBounds(w.mapLayout().viewport)
+	if w.tiles != nil {
+		size := w.contentBounds().Size()
+		w.tiles.Layout(size.X, size.Y)
+	}
 	return w.size.X, w.size.Y
 }
 
@@ -130,23 +138,41 @@ func (w *workspace) Update() error {
 		}
 		return nil
 	}
-	if (ebiten.IsKeyPressed(ebiten.KeyControl) || ebiten.IsKeyPressed(ebiten.KeyMeta)) && inpututil.IsKeyJustPressed(ebiten.KeyS) {
+	if !w.hasTextFocus() && (ebiten.IsKeyPressed(ebiten.KeyControl) || ebiten.IsKeyPressed(ebiten.KeyMeta)) && inpututil.IsKeyJustPressed(ebiten.KeyS) {
 		w.reportSave()
 		return nil
 	}
 	x, y := ebiten.CursorPosition()
-	if inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) && w.click(image.Pt(x, y)) {
+	cursor := image.Pt(x, y)
+	clicked := inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft)
+	pressed := ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft)
+	if !pressed {
+		w.pointerClaimed = false
+	}
+	if clicked && w.click(cursor) {
+		w.pointerClaimed = true
 		return nil
 	}
-	switch w.tab {
-	case tilesTab:
-		point := w.editorSurface().local(image.Pt(x, y))
+	content := w.contentBounds()
+	if w.tab == tilesTab && w.tiles != nil {
+		point := cursor.Sub(content.Min)
+		if w.pointerClaimed {
+			point = image.Pt(-1, -1)
+		}
 		return w.tiles.UpdateAt(point.X, point.Y)
-	case soundTab:
-		point := w.editorSurface().local(image.Pt(x, y))
-		return w.sound.UpdateAt(point.X, point.Y)
+	}
+	if editor := w.embeddedEditor(); editor != nil {
+		point := fitEditor(content, editor).Local(cursor)
+		toolbar := w.secondaryToolbar()
+		if cursor.In(toolbar.Bounds) && clicked {
+			editor.ClickToolbar(cursor, toolbar)
+			return nil
+		}
+		return editor.UpdateAt(point.X, point.Y)
+	}
+	switch w.tab {
 	case spritesTab, entitiesTab:
-		w.updateActors(image.Pt(x, y-toolbarHeight))
+		w.updateActors(cursor.Sub(content.Min))
 	case playTab:
 		if w.play != nil {
 			return w.play.Update(true)
@@ -154,70 +180,54 @@ func (w *workspace) Update() error {
 	case logTab:
 		w.updateLog()
 	case mapTab:
-		if w.room.updateHistoryShortcut() {
-			return nil
-		}
-		if inpututil.IsKeyJustPressed(ebiten.KeyEscape) {
-			w.room.menu = noRoomMenu
-			w.room.cancelSelectionMove()
-		}
-		cursor := image.Pt(x, y-toolbarHeight)
-		if w.room.Visual != nil {
-			wheelX, wheelY := ebiten.Wheel()
-			switch {
-			case cursor.In(w.room.bounds):
-				if ebiten.IsKeyPressed(ebiten.KeyShift) {
-					w.room.scrollBy(wheelX+wheelY, 0)
-				} else {
-					w.room.zoomByWheel(cursor, wheelY)
-					w.room.scrollBy(wheelX, 0)
-				}
-			case w.room.tool.layer() == 0 && cursor.In(w.mapLayout().pickerPanel):
-				w.room.scrollPicker(w.room.pickerRow-int(wheelY), min(w.room.tileCount, tilemap.PatternLimit))
-			}
-		}
-		if inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonRight) {
-			w.room.rightClick(cursor)
-		}
-		w.updateRoom(cursor,
-			inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft),
-			ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft))
+		w.updateMap(cursor.Sub(content.Min), clicked, pressed)
 	}
 	return nil
 }
 
-func (w *workspace) click(point image.Point) bool {
-	for i := range navLabels {
-		if point.In(navRect(i)) {
-			w.selectTab(navTabs[i])
-			return true
+func (w *workspace) updateMap(cursor image.Point, clicked, pressed bool) {
+	if w.room.updateHistoryShortcut() {
+		return
+	}
+	if inpututil.IsKeyJustPressed(ebiten.KeyEscape) {
+		w.room.menu = noRoomMenu
+		w.room.pickerFilter.Open = false
+		w.room.cancelSelectionMove()
+	}
+	layout := w.mapLayout()
+	if w.room.Visual != nil && w.room.menu == noRoomMenu && clicked && w.room.pickerFilter.Captures(cursor, layout.toolbar) {
+		w.pointerClaimed = true
+		w.updateRoom(cursor, clicked, false)
+		return
+	}
+	if w.room.pickerFilter.Open {
+		graphics, _ := w.tiles.Snapshot()
+		_, wheel := ebiten.Wheel()
+		w.room.pickerFilter.Scroll(layout.toolbar, cursor, graphics, wheel)
+		return
+	}
+	if w.room.Visual != nil && w.room.menu == noRoomMenu {
+		wheelX, wheelY := ebiten.Wheel()
+		switch {
+		case cursor.In(w.room.bounds):
+			if ebiten.IsKeyPressed(ebiten.KeyShift) {
+				w.room.scrollBy(wheelX+wheelY, 0)
+			} else {
+				w.room.zoomByWheel(cursor, wheelY)
+				w.room.scrollBy(wheelX, 0)
+			}
+		case w.room.tool.layer() == 0 && cursor.In(layout.pickerPanel):
+			w.room.scrollPicker(w.room.pickerRow-int(wheelY), len(w.room.pickerSlots))
 		}
 	}
-	buttons := actionRects(w.size.X)
-	_, folderSubmit := w.folderRects()
-	switch {
-	case point.In(buttons[0]):
-		w.reportSave()
-	case point.In(buttons[1]):
-		_ = w.build(false)
-	case point.In(buttons[2]):
-		_ = w.build(true)
-	case point.In(buttons[3]):
-		if err := w.restart(); err != nil {
-			w.event(slog.LevelError, "EMU", "Restart failed", slog.String("error", err.Error()))
-		}
-	case point.In(buttons[5]):
-		_ = w.playBuiltROM(false)
-	case point.In(buttons[4]):
-		w.selectTab(logTab)
-		w.folder = w.project.root
-		w.entering = true
-	case w.tab == logTab && w.entering && point.In(folderSubmit):
-		w.submitFolder()
-	default:
-		return point.Y < toolbarHeight || point.Y >= w.size.Y-statusHeight
+	if w.room.menu == noRoomMenu && inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonRight) {
+		graphics, _ := w.tiles.Snapshot()
+		w.room.rightClick(cursor, graphics)
 	}
-	return true
+	if clicked && w.room.menu != noRoomMenu {
+		w.pointerClaimed = true
+	}
+	w.updateRoom(cursor, clicked, pressed && !w.pointerClaimed)
 }
 
 func (w *workspace) updateLog() {
@@ -293,7 +303,15 @@ func (w *workspace) open(dir string) error {
 	if err != nil {
 		return err
 	}
-	tileView, err := tileeditor.NewEmbedded(tiles, cfg.TileLayout, catalogPath(p), w.editorNotifier("TILES"))
+	approvedDir, sharedDir := catalogPath(p), assetlibrary.DefaultDir
+	if w.libraryDir != "" {
+		approvedDir, sharedDir = w.libraryDir, w.libraryDir
+	}
+	tileView, err := tileeditor.NewEmbedded(tiles, cfg.TileLayout, sharedDir, w.editorNotifier("TILES"))
+	if err != nil {
+		return err
+	}
+	layers, err := cfg.RoomLayers()
 	if err != nil {
 		return err
 	}
@@ -301,7 +319,7 @@ func (w *workspace) open(dir string) error {
 	if cfg.Sound != nil {
 		effects = *cfg.Sound
 	}
-	soundView, err := soundeditor.NewEmbedded(effects, filepath.Join(p.root, "build", "sound-batches"), catalogPath(p), w.editorNotifier("SOUND"))
+	soundView, err := soundeditor.NewEmbedded(effects, filepath.Join(p.root, "build", "sound-batches"), approvedDir, w.editorNotifier("SOUND"))
 	if err != nil {
 		return err
 	}
@@ -311,6 +329,8 @@ func (w *workspace) open(dir string) error {
 	}
 	w.project, w.name = p, cfg.Name
 	w.tiles, w.sound = tileView, soundView
+	size := w.contentBounds().Size()
+	w.tiles.Layout(size.X, size.Y)
 	library := actor.Defaults(len(tiles.Tiles))
 	if cfg.ActorLibrary != nil {
 		library = *cfg.ActorLibrary
@@ -318,11 +338,12 @@ func (w *workspace) open(dir string) error {
 	w.actors = actorEditor{library: library, zoom: 4, part: -1, snap: true}
 	w.room = roomEditor{overlays: [8]bool{artOverlay: true, normalArtwork: true, highArtwork: true}, tileCount: len(tiles.Tiles), roomViewport: roomViewport{zoom: defaultRoomZoom}}
 	w.room.setBounds(w.mapLayout().viewport)
+	w.room.syncPicker(tiles)
 	if cfg.TilemapPalette != nil {
 		w.room.alternatePalette = &alternate
 	}
 	if cfg.Tilemap != nil {
-		w.room.Layers, err = tilemap.LoadLayers(*cfg.Tilemap, cfg.Scenery, cfg.Environment, cfg.Entities, cfg.Placements)
+		w.room.Layers = layers
 		for index, placement := range w.room.Placements {
 			if placement.DefinitionID != "" {
 				continue
@@ -334,9 +355,6 @@ func (w *workspace) open(dir string) error {
 			if _, ok := library.Entity(id); ok {
 				w.room.Placements[index].DefinitionID = id
 			}
-		}
-		if err != nil {
-			return err
 		}
 	}
 	w.tiles.SetTileChangeHandlers(func(from, to int) bool {
@@ -350,7 +368,7 @@ func (w *workspace) open(dir string) error {
 			return tilemap.PatternLimit
 		}
 		return tile.MaxTiles
-	})
+	}, w.remapRemovedTiles)
 	w.effectRenames = nil
 	w.sound.SetEffectHandlers(func(old, new string) {
 		w.effectRenames = append(w.effectRenames, effectRename{old, new})
@@ -391,8 +409,12 @@ func (w *workspace) save() error {
 	cfg.Tiles, cfg.TileLayout, cfg.Sound = &tiles, layout, &effects
 	cfg.ActorLibrary = &w.actors.library
 	if w.room.Visual != nil {
-		cfg.Tilemap = &w.room.Visual
-		cfg.Environment, cfg.Scenery, cfg.Placements = w.room.Environment, w.room.Scenery, w.room.Placements
+		room, err := w.room.Layers.WithTileIDs(tiles)
+		if err != nil {
+			return err
+		}
+		cfg.Tilemap = &room.Visual
+		cfg.Environment, cfg.Scenery, cfg.Placements = room.Environment, room.Scenery, room.Placements
 		cfg.Entities = nil
 	} else {
 		cfg.Tilemap, cfg.Environment, cfg.Scenery, cfg.Placements, cfg.Entities = nil, nil, nil, nil, nil
@@ -442,6 +464,9 @@ func (w *workspace) selectTab(next tab) {
 		return
 	}
 	w.entering = false
+	if w.tab == tilesTab && w.tiles != nil {
+		w.tiles.CancelRemoval()
+	}
 	w.stopSound()
 	if w.tab == playTab && w.play != nil {
 		if err := w.play.Update(false); err != nil {
@@ -453,15 +478,19 @@ func (w *workspace) selectTab(next tab) {
 		if count := len(graphics.Tiles); count != w.room.tileCount {
 			selected := min(w.tiles.SelectedTile(), tilemap.PatternLimit-1)
 			w.room.selected = selected
-			w.room.revealPickerTile(min(count, tilemap.PatternLimit))
+			if w.room.pickerFilter.Set != 0 && graphics.SetForSlot(selected).ID != w.room.pickerFilter.Set {
+				w.room.pickerFilter.Set = 0
+			}
 			w.room.transform = tilemap.Identity
 			w.room.tileCount = count
 		}
-		w.room.redraw = true
+		w.room.syncPicker(graphics)
+		w.room.selectFilteredTile()
 	}
 	w.room.drag = noRoomDrag
 	w.room.pickerDrag = false
 	w.room.menu = noRoomMenu
+	w.room.pickerFilter.Open = false
 	w.room.cancelSelectionMove()
 	w.room.history.strokeRecorded = false
 	w.actors.listOffset = 0

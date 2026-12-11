@@ -21,6 +21,8 @@ func Run(projectPath, exportDir, previewPath, libraryDir string) error {
 		return err
 	}
 	ebiten.SetWindowSize(canvasWidth, canvasHeight)
+	ebiten.SetWindowSizeLimits(minWidth, minHeight, -1, -1)
+	ebiten.SetWindowResizingMode(ebiten.WindowResizingModeEnabled)
 	ebiten.SetWindowTitle("SMS Tile Editor")
 	ebiten.SetWindowClosingHandled(true)
 	return ebiten.RunGame(windowGame{view})
@@ -47,6 +49,10 @@ func Open(projectPath, exportDir, previewPath, libraryDir string) (*View, error)
 	} else if err != nil {
 		return nil, fmt.Errorf("open tile project: %w", err)
 	}
+	project.EnsureCatalog()
+	if libraryDir == "" {
+		libraryDir = assetlibrary.DefaultDir
+	}
 	defaultExport := exportDir == ""
 	if defaultExport {
 		exportDir = filepath.Dir(projectPath)
@@ -58,12 +64,12 @@ func Open(projectPath, exportDir, previewPath, libraryDir string) (*View, error)
 	return &View{&editor{
 		project: project, projectPath: projectPath, exportDir: exportDir,
 		selectedColor: 1, face: face, previewLayout: layout, showRoom: layout != nil,
-		library: assetlibrary.Library{Dir: libraryDir}, defaultExport: defaultExport, terrainDir: filepath.Join(filepath.Dir(projectPath), "terrain"),
+		tileSets: assetlibrary.Library{Dir: libraryDir}, defaultExport: defaultExport, terrainDir: filepath.Join(filepath.Dir(projectPath), "terrain"),
 	}}, nil
 }
 
 // NewEmbedded opens editable workspace tiles without a separate project file.
-func NewEmbedded(project tile.Project, layout [][]int, libraryDir string, report func(string, bool)) (*View, error) {
+func NewEmbedded(project tile.Project, layout [][]int, sharedDir string, report func(string, bool)) (*View, error) {
 	if _, _, err := project.Encode(); err != nil {
 		return nil, err
 	}
@@ -76,16 +82,18 @@ func NewEmbedded(project tile.Project, layout [][]int, libraryDir string, report
 	if err != nil {
 		return nil, err
 	}
-	return &View{&editor{project: project, selectedColor: 1, face: face, library: assetlibrary.Library{Dir: libraryDir}, embedded: true, notify: report, previewLayout: layout, showRoom: len(layout) > 0}}, nil
+	project.EnsureCatalog()
+	return &View{&editor{project: project, selectedColor: 1, face: face, tileSets: assetlibrary.Library{Dir: sharedDir}, embedded: true, notify: report, previewLayout: layout, showRoom: len(layout) > 0}}, nil
 }
 
 // Snapshot returns the current editable data for workspace Save.
 func (view *View) Snapshot() (tile.Project, [][]int) { return view.project, view.previewLayout }
 
 // SetTileChangeHandlers coordinates edits with an embedded workspace.
-func (view *View) SetTileChangeHandlers(swap func(int, int) bool, limit func() int) {
+func (view *View) SetTileChangeHandlers(swap func(int, int) bool, limit func() int, remap func(tile.SlotRemap, int) error) {
 	view.allowTileSwap = swap
 	view.tileLimit = limit
+	view.remapTiles = remap
 }
 
 // SelectedTile returns the tile selected in the editor.
