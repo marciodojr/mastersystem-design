@@ -5,6 +5,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 )
 
 func TestWorkspaceEventFormatting(t *testing.T) {
@@ -32,7 +34,35 @@ func TestWorkspaceDebugDoesNotReplaceStatus(t *testing.T) {
 		t.Fatalf("latest status = %q", got)
 	}
 	w.event(slog.LevelWarn, "MAP", "Destination contains hidden artwork")
-	if w.latest.level != slog.LevelWarn {
+	if w.latest.level != slog.LevelWarn || w.statusBar().Kind != ui.StatusWarning {
 		t.Fatal("warning must update the status")
+	}
+}
+
+func TestWorkspaceStatusRetainsUnsavedIndicatorAcrossResults(t *testing.T) {
+	w, err := newWorkspace()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := w.open(t.TempDir()); err != nil {
+		t.Fatal(err)
+	}
+	w.room.markDirty()
+	w.selectTab(playTab)
+	w.click(w.emulatorActionBounds(0).Min)
+	w.runQueuedBuild()
+	if status := w.statusBar(); status.Kind != ui.StatusProgress || !status.Unsaved || status.ROMLoaded {
+		t.Fatalf("unexpected queued status: %+v", status)
+	}
+
+	w.buildStatusDrawn = true
+	w.runQueuedBuild()
+	if status := w.statusBar(); status.Kind != ui.StatusSuccess || !status.Unsaved {
+		t.Fatalf("unexpected build result: %+v", status)
+	}
+
+	w.reportSave()
+	if status := w.statusBar(); status.Kind != ui.StatusSuccess || status.Unsaved {
+		t.Fatalf("unexpected save result: %+v", status)
 	}
 }

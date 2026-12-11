@@ -1,0 +1,89 @@
+package ui
+
+import (
+	"image"
+
+	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/inpututil"
+	"github.com/hajimehoshi/ebiten/v2/text/v2"
+)
+
+// Dialog lays out a modal with a body and two actions.
+type Dialog struct {
+	Bounds, Body, Cancel, Confirm image.Rectangle
+}
+
+func LayoutDialog(window image.Point, width, bodyHeight int) Dialog {
+	width = min(width, window.X-2*WorkspaceMargin)
+	height := 52 + bodyHeight + PanelButtonHeight + 2*PanelPadding
+	origin := window.Sub(image.Pt(width, height)).Div(2)
+	bounds := image.Rectangle{Min: origin, Max: origin.Add(image.Pt(width, height))}
+	body := image.Rect(bounds.Min.X+PanelPadding, bounds.Min.Y+52, bounds.Max.X-PanelPadding, bounds.Min.Y+52+bodyHeight)
+	top := body.Max.Y - bounds.Min.Y + PanelPadding
+	return Dialog{bounds, body, PanelButtonBounds(bounds, top, 0, 2, PanelButtonHeight), PanelButtonBounds(bounds, top, 1, 2, PanelButtonHeight)}
+}
+
+type DialogAction int
+
+type ConfirmDialog struct {
+	Dialog                  Dialog
+	Open                    bool
+	Title, Message, Confirm string
+}
+
+const (
+	DialogPending DialogAction = iota
+	DialogCancel
+	DialogConfirm
+)
+
+// Action reads keyboard and pointer input while the caller owns modal focus.
+func (dialog Dialog) Action(cursor image.Point, clicked bool) DialogAction {
+	switch {
+	case inpututil.IsKeyJustPressed(ebiten.KeyEscape), clicked && cursor.In(dialog.Cancel):
+		return DialogCancel
+	case inpututil.IsKeyJustPressed(ebiten.KeyEnter), inpututil.IsKeyJustPressed(ebiten.KeyNumpadEnter), clicked && cursor.In(dialog.Confirm):
+		return DialogConfirm
+	default:
+		return DialogPending
+	}
+}
+
+func (theme Theme) DrawDialog(screen *ebiten.Image, source *text.GoTextFaceSource, dialog Dialog, title, confirm string) {
+	shade := theme.Background
+	shade.A = 192
+	FillRect(screen, screen.Bounds(), shade)
+	FillRect(screen, dialog.Bounds, theme.Panel)
+	face := &text.GoTextFace{Source: source, Size: HeadingFontSize}
+	DrawLabel(screen, face, title, dialog.Bounds.Min.Add(image.Pt(PanelPadding, PanelPadding)), theme.Text)
+	theme.DrawCenteredButton(screen, source, dialog.Cancel, "Cancel", ButtonDefault, 1)
+	theme.DrawCenteredButton(screen, source, dialog.Confirm, confirm, ButtonSelected, 1)
+}
+
+func (dialog *ConfirmDialog) Request(title, message, confirm string) {
+	if dialog.Open {
+		return
+	}
+	dialog.Open = true
+	dialog.Title, dialog.Message, dialog.Confirm = title, message, confirm
+}
+
+func (dialog *ConfirmDialog) Update(window image.Point, cursor image.Point, clicked bool) DialogAction {
+	if !dialog.Open {
+		return DialogPending
+	}
+	dialog.Dialog = LayoutDialog(window, 560, 68)
+	action := dialog.Dialog.Action(cursor, clicked)
+	if action != DialogPending {
+		dialog.Open = false
+	}
+	return action
+}
+
+func (theme Theme) DrawConfirmDialog(screen *ebiten.Image, source *text.GoTextFaceSource, dialog ConfirmDialog) {
+	if !dialog.Open {
+		return
+	}
+	theme.DrawDialog(screen, source, dialog.Dialog, dialog.Title, dialog.Confirm)
+	DrawLabel(screen, &text.GoTextFace{Source: source, Size: BodyFontSize}, dialog.Message, dialog.Dialog.Body.Min, theme.Text)
+}

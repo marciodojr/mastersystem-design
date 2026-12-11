@@ -81,18 +81,18 @@ func (w *workspace) clickEntityFields(cursor image.Point, layout actorLayout) {
 			entity.Pickup = nil
 		}
 		e.changed()
-	case cursor.In(actorPanelButton(r, 116, 0, 1)):
+	case cursor.In(actorPanelButton(r, entityFieldsTop, 0, 1)):
 		box := entity.Hitbox
 		e.field = "entity hitbox"
 		e.input = fmt.Sprintf("%d %d %d %d", box.X, box.Y, box.Width, box.Height)
-	case entity.Pickup != nil && cursor.In(actorPanelButton(r, 154, 0, 1)):
+	case entity.Pickup != nil && cursor.In(actorPanelButton(r, entityFieldsTop+38, 0, 1)):
 		if entity.Pickup.Effect == actor.Coin {
 			entity.Pickup.Effect = actor.Score
 		} else {
 			entity.Pickup.Effect = actor.Coin
 		}
 		e.changed()
-	case entity.Pickup != nil && cursor.In(actorPanelButton(r, 192, 0, 1)):
+	case entity.Pickup != nil && cursor.In(actorPanelButton(r, entityFieldsTop+76, 0, 1)):
 		e.field = "entity effect value"
 		e.input = strconv.Itoa(int(entity.Pickup.Value))
 	}
@@ -147,16 +147,17 @@ func (w *workspace) drawEntityFields(screen *ebiten.Image, layout actorLayout) {
 	w.button(screen, actorPanelButton(r, 40, 0, 1), "Kind: "+entity.Kind, false)
 	defer w.drawEntityGraphicPicker(screen, layout, *entity)
 	box := entity.Hitbox
-	w.button(screen, actorPanelButton(r, 116, 0, 1), fmt.Sprintf("Hitbox %d×%d", box.Width, box.Height), false)
+	w.button(screen, actorPanelButton(r, entityFieldsTop, 0, 1), fmt.Sprintf("Hitbox %d×%d", box.Width, box.Height), false)
 	if entity.Pickup != nil {
-		w.button(screen, actorPanelButton(r, 154, 0, 1), "Effect: "+entity.Pickup.Effect, false)
-		w.button(screen, actorPanelButton(r, 192, 0, 1), fmt.Sprintf("Value: %d", entity.Pickup.Value), false)
+		w.button(screen, actorPanelButton(r, entityFieldsTop+38, 0, 1), "Effect: "+entity.Pickup.Effect, false)
+		w.button(screen, actorPanelButton(r, entityFieldsTop+76, 0, 1), fmt.Sprintf("Value: %d", entity.Pickup.Value), false)
 	}
-	w.label(screen, w.short(entity.ID, 192), r.Min.X+ui.PanelPadding, r.Min.Y+230, theme.SecondaryText)
+	w.label(screen, w.short(entity.ID, 192), r.Min.X+ui.PanelPadding, r.Min.Y+entityFieldsTop+114, theme.SecondaryText)
 	canvas := screen.SubImage(layout.canvas).(*ebiten.Image)
 	canvas.Fill(color.RGBA{R: 29, G: 36, B: 48, A: 255})
-	origin := layout.canvas.Min.Add(layout.canvas.Size().Div(2))
 	zoom := w.actors.entityPreviewZoom()
+	origin, bars := w.actorViewport(layout.canvas, zoom)
+	defer drawActorScrollbars(screen, bars)
 	if !w.actors.entityGridHidden {
 		drawActorGrid(canvas, layout.canvas, origin, zoom)
 	}

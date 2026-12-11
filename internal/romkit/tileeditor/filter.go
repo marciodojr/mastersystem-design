@@ -19,7 +19,7 @@ type TileSetFilter struct {
 }
 
 func tileSetDropdown(toolbar ui.EditorToolbar) ui.Dropdown {
-	return ui.Dropdown{Trigger: toolbar.ArtworkSelector(), RowHeight: 28}
+	return ui.NewDropdown(toolbar.ArtworkSelector())
 }
 
 func tileSetChoices(project tile.Project) []tile.TileSet {
@@ -31,13 +31,13 @@ func tileSetChoices(project tile.Project) []tile.TileSet {
 
 // Captures reports whether a press belongs to the trigger or its open list.
 func (filter TileSetFilter) Captures(cursor image.Point, toolbar ui.EditorToolbar) bool {
-	return filter.Open || cursor.In(tileSetDropdown(toolbar).Trigger)
+	return filter.Open || cursor.In(tileSetDropdown(toolbar).Trigger())
 }
 
 // Click toggles the dropdown or selects a choice. It reports a changed filter.
 func (filter *TileSetFilter) Click(cursor image.Point, toolbar ui.EditorToolbar, project tile.Project) bool {
 	dropdown := tileSetDropdown(toolbar)
-	if cursor.In(dropdown.Trigger) {
+	if cursor.In(dropdown.Trigger()) {
 		filter.Open = !filter.Open
 		filter.first = 0
 		return false
@@ -81,12 +81,7 @@ func (filter TileSetFilter) Draw(screen *ebiten.Image, face *text.GoTextFaceSour
 			break
 		}
 	}
-	// Confine long names to the label region of the trigger.
-	theme.DrawDropdown(screen, face, dropdown, "", filter.Open)
-	labelBounds := dropdown.Trigger.Inset(1)
-	labelBounds.Max.X -= 28
-	ui.DrawButtonLabel(screen.SubImage(labelBounds).(*ebiten.Image), face, caption,
-		dropdown.Trigger.Min.Add(image.Pt(ui.ButtonPadding, 11)), theme.Text)
+	theme.DrawDropdown(screen, face, dropdown, caption, filter.Open)
 	if !filter.Open {
 		return
 	}
@@ -96,7 +91,6 @@ func (filter TileSetFilter) Draw(screen *ebiten.Image, face *text.GoTextFaceSour
 		if index > 0 {
 			name, id = sets[index-1].Name, sets[index-1].ID
 		}
-		bounds := dropdown.Row(row)
-		theme.DrawButton(screen.SubImage(bounds).(*ebiten.Image), face, bounds, name, filter.Set == id)
+		theme.DrawDropdownOption(screen, face, dropdown, row, name, filter.Set == id)
 	}
 }

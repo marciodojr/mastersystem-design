@@ -40,9 +40,9 @@ Your commit email can be visible in public history; use a privacy-preserving add
 - [Roadmap](docs/roadmap.md): current milestone scope and progress.
 - [Architecture](docs/architecture.md) and the [contributor learning path](docs/concepts/README.md): the emulator's components, Go and Ebitengine basics, and the console they model.
 - [From source code to an SMS ROM](docs/concepts/13-from-source-to-sms-rom.md) explains Z80, SDCC, devkitSMS, and the Go-to-Z80 compiler.
-- [`cmd/mastersystem`](cmd/mastersystem/): the program entry point; [`internal/emulator`](internal/emulator/) connects the emulated hardware.
+- [`cmd/smsemulator`](cmd/smsemulator/): the GUI-only ROM player. [`cmd/smsengine`](cmd/smsengine/) combines the CLI and GUI packages; [`cmd/smsengine-cli`](cmd/smsengine-cli/) and [`cmd/smsengine-gui`](cmd/smsengine-gui/) are their separate applications. [`internal/emulator`](internal/emulator/) connects the emulated hardware.
 - [`internal/cartridge`](internal/cartridge/), [`internal/cpu/z80`](internal/cpu/z80/), [`internal/vdp`](internal/vdp/), [`internal/input`](internal/input/), and [`internal/psg`](internal/psg/): cartridge, CPU, video, input, and sound behavior. [`internal/frontend`](internal/frontend/) handles the host window and audio.
-- Tests are usually beside the code they exercise, in files ending in `_test.go`. Run them without a window or an external ROM.
+- Tests are usually beside the code they exercise, in files ending in `_test.go`. Core and CLI tests use synthetic data; tests for packages that import Ebitengine may require a graphical session. Do not run `smsengine`, `smsengine-gui`, or `smsemulator` tests headlessly.
 
 The CPU, VDP, and PSG are respectively the console's processor, video hardware, and sound generator. The [compatibility record](docs/compatibility/known-issues.md) distinguishes supported behavior from known limits. Keep emulated timing and hardware independent of host frontend APIs; consult the architecture and relevant hardware decision before changing that boundary.
 
@@ -101,15 +101,15 @@ In Go, a package is a group of related source files. A function named `Test...` 
 3. Run the broader checks and inspect your changes:
 
    ```sh
-   go test -count=1 ./...
+   go test -count=1 ./internal/smsenginecli ./internal/smsenginecmd ./cmd/smsengine-cli
    go vet ./...
    mkdir -p romkit/build/bin
-   go build -o romkit/build/bin/ ./cmd/mastersystem ./cmd/smsengine
+   go build -o romkit/build/bin/ ./cmd/smsemulator ./cmd/smsengine-cli ./cmd/smsengine-gui ./cmd/smsengine
    git status --short
    git diff
    ```
 
-   A successful build writes a local `mastersystem` executable in the repository root; do not commit it. The tests exercise synthetic inputs, not game compatibility or physical desktop audio/video. If a command fails because a platform dependency is missing, record the error rather than claiming it passed.
+   The build writes four executables under the ignored `romkit/build/bin/` directory. `smsengine` imports both command packages into one process. Use `smsengine-cli` when a display-free CLI is needed. `smsengine`, `smsengine-gui`, and `smsemulator` include GUI dependencies; do not run their tests headlessly. CLI tests exercise synthetic inputs, not game compatibility or physical desktop audio/video. If a command fails because a platform dependency is missing, record the error rather than claiming it passed.
 
 This example is a learning exercise, not a promise that it is an unclaimed project issue. Before opening a pull request, check for existing coverage or an issue, and coordinate substantial changes with maintainers.
 
@@ -143,7 +143,7 @@ To check the combined editor-to-ROM workflow, run `go test -count=1 -v ./interna
 
 For changes to the library room, run `go test -count=1 -v ./internal/romkit/rombuild -run '^TestLibraryRoom'`. It checks catalog provenance, reproducible exports, movement, music looping, cue interruption, and completion silence. [Library Room verification](romkit/examples/golibraryroom/README.md#verify-the-saved-workspace)
 
-When changing the batch generator, run `go test -count=1 ./cmd/smsengine ./internal/romkit/...`. The batch tests check same-seed output and editable project round trips. [Pilot batch commands](docs/guides/generate-assets.md#generate-batches-from-the-command-line)
+When changing the batch generator, run `go test -count=1 ./internal/smsenginecli ./internal/romkit/assetgen ./internal/romkit/rombuild ./romkit/library`. The batch tests check same-seed output and editable project round trips. [Pilot batch commands](docs/guides/generate-assets.md#generate-batches-from-the-command-line)
 
 When changing asset names, types, or order in a maintained Go example, regenerate its `manifest_assets.go`. The ROM kit tests check that the generated files match their manifests. [Editor setup and generation command](docs/guides/smsengine-workspace.md#resolve-manifest-assets-in-your-editor)
 
@@ -151,24 +151,19 @@ Ordinary tests and the example above do not need ROM files. Use only ROMs you ha
 
 ## Component Gallery
 
+For package boundaries, shared component APIs, composition patterns, and verification, see the [frontend guide](docs/frontend-guide.md) and the [frontend component catalog](docs/frontend-catalog.md).
+
 Open the project-free gallery from the repository root.
 
 ```sh
-go run ./cmd/smsengine gallery
+go run ./cmd/smsengine-gui gallery
 ```
 
 The center panel starts with **Controls Catalog**, followed by **Button Catalog**. Scroll down to browse the editor groups and click a button sample to see its name and workspace in the status bar. Samples retain their native size and wrap into rows. Use the horizontal scrollbar or hold **Shift** while scrolling to see unusually wide samples. The right panel demonstrates list scrolling independently.
 
 In **Controls Catalog**, toggle the checkbox or pick a dropdown item. Press **Tab** to focus the text field. Enter text, open the reset dialog, and use **Esc** to preserve the sample or **Enter** to clear it.
 
-The gallery uses the production controls in [internal/frontend/ui](internal/frontend/ui). See [the executable examples](internal/frontend/gallery/gallery.go) for layout and input routing.
-
-| Component | API | Canonical examples |
-|---|---|---|
-| Toolbar and buttons | `LayoutEditorToolbar`, `ToolButtonBounds`, `Theme.DrawCenteredButton`, `Theme.DrawGridButton` | Tiles and Map toolbars |
-| Zoom | `EditorToolbar.ZoomSlider`, `StepSlider.StepAt`, `Theme.DrawToolbarZoom` | Tiles and Map viewport zoom |
-| Dropdown | `Dropdown.RowAt`, `Theme.DrawDropdown` | Tile Set selector in Tiles and Map |
-| Checkbox and scrollbars | `Theme.DrawCheckboxMark`, `LayoutScrollbar`, `Scrollbar.OffsetAt` | Map overlay controls and tile picker |
+The gallery uses the production controls in [internal/frontend/ui](internal/frontend/ui). See [the executable examples](internal/frontend/gallery/gallery.go) for layout and input routing, and the [component catalog](docs/frontend-catalog.md) for API entry points and canonical editor examples.
 
 ## Optional Agent Assistance
 
@@ -188,12 +183,12 @@ Repository skills live in `.agents/skills/`, supported by Codex and the VS Code 
 
 ## Build and test shared playback
 
-From a checkout with the [desktop build prerequisites](docs/user-manual.md#prerequisites) and GNU `patch`, build both playback commands and run their focused tests.
+Build the command-line tools and GUI programs separately. Only `smsengine-cli` and CLI application package tests are display-free. `smsengine` imports GUI code; `smsengine-gui` and `smsemulator` are GUI-only. Do not run tests for those applications headlessly.
 
 ```sh
 mkdir -p romkit/build/bin
-go build -o romkit/build/bin/ ./cmd/mastersystem ./cmd/smsengine
-go test ./internal/emulator ./internal/frontend ./cmd/mastersystem ./cmd/smsengine
+go build -o romkit/build/bin/ ./cmd/smsemulator ./cmd/smsengine-cli ./cmd/smsengine-gui ./cmd/smsengine
+go test ./internal/smsenginecli ./internal/smsenginecmd ./cmd/smsengine-cli
 ```
 
-The build script applies the pinned Ebitengine startup patch to a temporary dependency copy. On Linux the resulting commands defer graphics initialization until a desktop subcommand starts, so builds and asset automation work without a display. Use the checkout build for this behavior. [Startup decision](docs/frontend-decisions/31-smsengine-startup.md)
+For broader headless checks, select packages whose test binaries do not import Ebitengine. Use `smsengine-cli` for display-free CLI operations. Run `smsengine`, `smsengine-gui`, workspace, editor, gallery, playback, and emulator checks in a graphical session. [Startup decision](docs/frontend-decisions/31-smsengine-startup.md)

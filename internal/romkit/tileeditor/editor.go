@@ -42,12 +42,14 @@ type editor struct {
 	remapTiles    func(tile.SlotRemap, int) error
 	selectedColor byte
 	dirty         bool
-	confirmReopen bool
 	confirmClose  bool
+	confirmDialog ui.ConfirmDialog
+	closeDialog   bool
 	painting      bool
 	gridHidden    bool
 	zoomStep      int
 	roomZoom      int
+	roomScroll    ui.CanvasScroll
 	zoomDragging  bool
 	lastCell      image.Point
 	status        string
@@ -59,6 +61,11 @@ func (editor *editor) Layout(width, height int) (int, int) {
 	return editor.size.X, editor.size.Y
 }
 
+// HasUnsavedChanges reports whether replacing the view could discard edits.
+func (editor *editor) HasUnsavedChanges() bool {
+	return editor.dirty || editor.setName != nil
+}
+
 // RequestClose reports whether the view can close. An initial close request
 // with unsaved changes prompts the user to save or confirm discarding them.
 func (editor *editor) RequestClose() bool {
@@ -66,7 +73,8 @@ func (editor *editor) RequestClose() bool {
 		return true
 	}
 	editor.confirmClose = true
-	editor.report("Unsaved changes. Save, or close again to discard.", false)
+	editor.closeDialog = true
+	editor.confirmDialog.Request("Unsaved tile changes", "Close and discard unsaved tile edits?", "Discard")
 	return false
 }
 
@@ -79,12 +87,32 @@ func (editor *editor) Update() error {
 func (editor *editor) UpdateAt(x, y int) error {
 	cursor := image.Pt(x, y)
 	editor.cursor = cursor
+	if editor.confirmDialog.Open {
+		action := editor.confirmDialog.Update(editor.size, cursor, inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft))
+		if action == ui.DialogCancel {
+			if editor.removal != nil {
+				editor.CancelRemoval()
+			} else if !editor.closeDialog {
+				editor.confirmDialog.Open = false
+			}
+			editor.confirmClose, editor.closeDialog = false, false
+		}
+		if action == ui.DialogConfirm {
+			if editor.closeDialog {
+				editor.confirmClose, editor.closeDialog = true, false
+			} else if editor.removal != nil {
+				editor.confirmRemovalAccepted()
+			} else {
+				editor.reopen()
+			}
+		}
+		return nil
+	}
 	if editor.setName != nil {
 		editor.updateSetName()
 		return nil
 	}
 	if editor.removal != nil {
-		editor.updateRemoval()
 		return nil
 	}
 	layout := editor.layout()
@@ -136,6 +164,10 @@ func (editor *editor) UpdateAt(x, y int) error {
 		editor.painting = false
 		return nil
 	}
+	if editor.showRoom && len(editor.previewLayout) > 0 &&
+		updateRoomScroll(layout.roomPreview(), editor.previewLayout, &editor.roomZoom, &editor.previewOffset, &editor.roomScroll, cursor, clicked, pressed) {
+		return nil
+	}
 	if !editor.showRoom && pressed && (clicked || editor.painting) && cursor.In(layout.grid) {
 		cell := cursor.Sub(layout.grid.Min).Div(layout.pixelSize)
 		if !editor.painting {
@@ -153,32 +185,13 @@ func (editor *editor) UpdateAt(x, y int) error {
 		cell := cursor.Sub(layout.grid.Min).Div(layout.pixelSize)
 		editor.selectedColor = editor.project.Tiles[editor.selectedTile][cell.Y*tile.Side+cell.X]
 	}
-	wheelX, wheelY := ebiten.Wheel()
-	switch {
-	case editor.showRoom && len(editor.previewLayout) > 0 && cursor.In(layout.roomPreview()):
-		area := layout.roomPreview()
-		scale := editor.roomPreviewZoom(area)
-		vertical := 0
-		switch {
-		case ebiten.IsKeyPressed(ebiten.KeyShift):
-			wheelX += wheelY
-		case ebiten.IsKeyPressed(ebiten.KeyControl) || ebiten.IsKeyPressed(ebiten.KeyMeta):
-			vertical = int(wheelY * 24)
-		case wheelY != 0 && !pressed:
-			next := ui.ZoomByWheel(min(scale, ui.ZoomSteps), wheelY)
-			current := roomGeometryAtZoom(area, editor.previewLayout, editor.previewOffset, scale)
-			position := cursor.Sub(current.Min).Mul(next).Div(scale)
-			editor.roomZoom = next
-			centered := roomGeometryAtZoom(area, editor.previewLayout, image.Point{}, next)
-			editor.previewOffset = centered.Min.Add(position).Sub(cursor)
+	_, wheelY := ebiten.Wheel()
+	if !editor.showRoom && cursor.In(layout.canvas) && !pressed {
+		_, _, zoom := ui.CanvasWheel()
+		if zoom != 0 {
+			editor.zoomStep = ui.ZoomByWheel(editor.selectedZoomStep()+1, zoom)
 		}
-		preview := roomGeometryAtZoom(area, editor.previewLayout, image.Point{}, editor.roomPreviewZoom(area))
-		limit := preview.Size().Sub(area.Size())
-		editor.previewOffset.X = min(max(0, limit.X), max(0, editor.previewOffset.X-int(wheelX*24)))
-		editor.previewOffset.Y = min(max(0, limit.Y), max(0, editor.previewOffset.Y-vertical))
-	case !editor.showRoom && cursor.In(layout.canvas) && !pressed && !ebiten.IsKeyPressed(ebiten.KeyShift):
-		editor.zoomStep = ui.ZoomByWheel(editor.selectedZoomStep()+1, wheelY)
-	case cursor.In(layout.browser) && wheelY != 0:
+	} else if cursor.In(layout.browser) && wheelY != 0 {
 		editor.navigateTiles(-int(wheelY)*layout.thumbnailCount(), false)
 	}
 
@@ -194,12 +207,11 @@ func (editor *editor) projectInput(cursor image.Point, layout editorLayout, clic
 	case clicked && cursor.In(layout.projectAction(0)) || modifier && inpututil.IsKeyJustPressed(ebiten.KeyS):
 		editor.save()
 	case clicked && cursor.In(layout.projectAction(1)) || modifier && inpututil.IsKeyJustPressed(ebiten.KeyO):
-		editor.reopen()
+		editor.requestReopen()
 	case clicked && cursor.In(layout.projectAction(2)) || modifier && inpututil.IsKeyJustPressed(ebiten.KeyE):
 		editor.export()
 	default:
 		if clicked {
-			editor.confirmReopen = false
 		}
 		return false
 	}
@@ -332,7 +344,8 @@ func (editor *editor) paint(cell image.Point) {
 func (editor *editor) markDirty() {
 	editor.editRevision++
 	editor.dirty = true
-	editor.confirmReopen = false
+	editor.confirmDialog.Open = false
+	editor.closeDialog = false
 	editor.confirmClose = false
 }
 
@@ -345,20 +358,36 @@ func (editor *editor) save() {
 		return
 	}
 	editor.dirty = false
-	editor.confirmReopen = false
+	editor.confirmDialog.Open = false
 	editor.confirmClose = false
 	editor.report("Saved "+editor.projectPath, false)
+}
+
+func (editor *editor) requestReopen() {
+	if editor.dirty {
+		editor.closeDialog = false
+		editor.confirmDialog.Request("Unsaved tile changes", "Reopen and discard unsaved tile edits?", "Discard")
+		return
+	}
+	editor.reopen()
+}
+
+func (editor *editor) confirmRemovalAccepted() {
+	removal := editor.removal
+	editor.removal = nil
+	editor.confirmDialog.Open = false
+	if err := editor.removeTiles(removal.slots); err != nil {
+		editor.report(err.Error(), true)
+		return
+	}
+	editor.report("Removed "+removal.label+".", false)
 }
 
 func (editor *editor) reopen() {
 	if editor.embedded {
 		return
 	}
-	if editor.dirty && !editor.confirmReopen {
-		editor.confirmReopen = true
-		editor.report("Unsaved changes. Reopen again to discard.", false)
-		return
-	}
+
 	project, err := tile.Load(editor.projectPath)
 	if err != nil {
 		editor.report("Reopen failed: "+err.Error(), true)
@@ -369,7 +398,7 @@ func (editor *editor) reopen() {
 	editor.tileFilter = TileSetFilter{}
 	editor.selectedTile = min(editor.selectedTile, len(project.Tiles)-1)
 	editor.dirty = false
-	editor.confirmReopen = false
+	editor.confirmDialog.Open = false
 	editor.confirmClose = false
 	editor.report("Reopened "+editor.projectPath, false)
 }

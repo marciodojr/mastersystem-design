@@ -10,14 +10,22 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/vector"
 )
 
-// DrawCheckboxMark draws the checkbox indicator. The caller lays out the
-// label and defines the hit area for the complete control.
-func (theme Theme) DrawCheckboxMark(screen *ebiten.Image, origin image.Point, checked bool) {
-	x, y := float32(origin.X), float32(origin.Y)
-	vector.StrokeRect(screen, x, y, 12, 12, 1, theme.SecondaryText, false)
+const (
+	checkboxSize      = 18
+	checkboxGap       = 8
+	CheckboxRowHeight = 22
+)
+
+// DrawCheckbox centers a checkbox and its label within the supplied row.
+func (theme Theme) DrawCheckbox(screen *ebiten.Image, source *text.GoTextFaceSource, bounds image.Rectangle, label string, checked bool) {
+	x, y := float32(bounds.Min.X), float32(bounds.Min.Y+(bounds.Dy()-checkboxSize)/2)
+	vector.StrokeRect(screen, x+.5, y+.5, checkboxSize-1, checkboxSize-1, 1, theme.SecondaryText, false)
 	if checked {
-		vector.FillRect(screen, x+3, y+3, 6, 6, theme.Text, false)
+		const inset = 4
+		vector.FillRect(screen, x+inset, y+inset, checkboxSize-2*inset, checkboxSize-2*inset, theme.Text, false)
 	}
+	face := &text.GoTextFace{Source: source, Size: CheckboxFontSize}
+	DrawLabel(screen, face, label, bounds.Min.Add(image.Pt(checkboxSize+checkboxGap, (bounds.Dy()-CheckboxFontSize-4)/2)), theme.Text)
 }
 
 // StepSlider maps a horizontal track to zero-based, discrete steps.

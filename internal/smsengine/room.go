@@ -62,7 +62,8 @@ func (w *workspace) mapLayout() mapLayout {
 	viewport.Max.X = max(viewport.Min.X, viewport.Max.X-12)
 	rail := columns.Left
 	rail.Min.Y = viewport.Min.Y
-	context := sidebar.Min.Add(image.Pt(ui.PanelPadding, 156))
+	priority := (mapLayout{sidebar: sidebar}).priorityDropdown()
+	context := image.Pt(sidebar.Min.X+ui.PanelPadding, priority.Max.Y+4+ui.DropdownTriggerHeight+2)
 	const gap, verticalPadding, gutter, minimumPadding = 10, 3, 16, 4
 	panelWidth := sidebar.Max.X - ui.PanelPadding - context.X
 	tileAreaWidth := panelWidth - gutter
@@ -77,7 +78,9 @@ func (w *workspace) mapLayout() mapLayout {
 	picker := context.Add(image.Pt(xPadding, gap+verticalPadding))
 	pickerBounds := image.Rectangle{Min: picker, Max: picker.Add(image.Pt(pickerColumns*cell, pickerRows*cell))}
 	pickerPanel := image.Rect(context.X, context.Y+gap, context.X+panelWidth, pickerBounds.Max.Y+verticalPadding)
-	brush := image.Pt(context.X, pickerPanel.Max.Y+brushGap)
+	previewSpace := sidebar.Max.Y - pickerPanel.Max.Y - brushButtonGap - controlsHeight
+	previewGap := min(brushGap, max(8, previewSpace-tile.Side))
+	brush := image.Pt(context.X, pickerPanel.Max.Y+previewGap)
 	previewScale := min(brushScale, max(1, (sidebar.Max.Y-brush.Y-brushButtonGap-controlsHeight)/tile.Side))
 	return mapLayout{
 		toolbar:     toolbar,
@@ -113,8 +116,8 @@ func (layout mapLayout) contextButton(index int) image.Rectangle {
 }
 
 func (layout mapLayout) overlayOption(index int) image.Rectangle {
-	origin := layout.sidebar.Min.Add(image.Pt(ui.PanelPadding+index%2*((layout.sidebar.Dx()-2*ui.PanelPadding)/2), 28+index/2*19))
-	return image.Rectangle{Min: origin, Max: origin.Add(image.Pt((layout.sidebar.Dx()-2*ui.PanelPadding)/2, 19))}
+	origin := layout.sidebar.Min.Add(image.Pt(ui.PanelPadding+index%2*((layout.sidebar.Dx()-2*ui.PanelPadding)/2), 30+index/2*ui.CheckboxRowHeight))
+	return image.Rectangle{Min: origin, Max: origin.Add(image.Pt((layout.sidebar.Dx()-2*ui.PanelPadding)/2, ui.CheckboxRowHeight))}
 }
 
 type roomEditor struct {
@@ -133,7 +136,6 @@ type roomEditor struct {
 	priority            bool
 	alternatePalette    *[tile.Colors]byte
 	dirty, redraw       bool
-	confirmDiscard      bool
 	preview             *ebiten.Image
 	picker              *ebiten.Image
 	brush               *ebiten.Image
@@ -195,7 +197,7 @@ func (layout mapLayout) tool(index int) image.Rectangle {
 }
 
 func (room *roomEditor) markDirty() {
-	room.dirty, room.redraw, room.confirmDiscard = true, true, false
+	room.dirty, room.redraw = true, true
 }
 
 func pickerRowLimit(count int) int {
@@ -482,23 +484,23 @@ func (w *workspace) updateRoomContext(cursor image.Point, layout mapLayout) bool
 			room.moveEntity = false
 			room.tool = placePickup
 			room.definition = "default-gem"
-		case cursor.In(layout.contextButton(3)):
-			room.moveEntity = room.selectedEntity != "" && !room.moveEntity
-		case cursor.In(layout.contextButton(2)):
-			room.moveEntity = false
-			for i, entry := range room.Placements {
-				if entry.ID == room.selectedEntity {
-					room.recordEdit()
-					room.Placements = slices.Delete(room.Placements, i, i+1)
-					room.selectedEntity = ""
-					break
-				}
-			}
 		default:
 			return false
 		}
 	}
 	return true
+}
+
+func (room *roomEditor) removeSelectedEntity() {
+	room.moveEntity = false
+	for i, entry := range room.Placements {
+		if entry.ID == room.selectedEntity {
+			room.recordEdit()
+			room.Placements = slices.Delete(room.Placements, i, i+1)
+			room.selectedEntity = ""
+			return
+		}
+	}
 }
 
 func (w *workspace) toggleRoomProperty(position image.Point) {

@@ -17,6 +17,7 @@ func (w *workspace) Draw(screen *ebiten.Image) {
 	screen.Fill(theme.Background)
 	w.drawShell(screen)
 	w.drawWorkspaceToolbar(screen)
+	defer w.drawDialog(screen)
 	defer w.drawWorkspaceHistory(screen)
 
 	content := w.contentBounds()
@@ -45,7 +46,8 @@ func (w *workspace) Draw(screen *ebiten.Image) {
 			w.label(screen, "Choose Build & Play to boot the workspace.", 24, w.secondaryToolbar().Bounds.Max.Y+24, theme.Text)
 		}
 	case logTab:
-		w.drawLog(screen)
+		w.drawLogText(screen)
+		w.drawLogFilter(screen)
 	case spritesTab, entitiesTab:
 		w.drawSurface(screen, surface, w.drawActors)
 	case mapTab:
@@ -66,26 +68,7 @@ func (w *workspace) drawSurface(screen *ebiten.Image, surface ui.Surface, draw f
 }
 
 func (w *workspace) logTop() int {
-	if w.entering {
-		return toolbarHeight + ui.EditorToolbarHeight + 84
-	}
 	return toolbarHeight + ui.EditorToolbarHeight + 16
-}
-
-func (w *workspace) folderRects() (image.Rectangle, image.Rectangle) {
-	right := w.size.X - 12
-	top := toolbarHeight + ui.EditorToolbarHeight + 12
-	return image.Rect(12, top, right-130, top+36), image.Rect(right-120, top, right, top+36)
-}
-
-func (w *workspace) drawLog(screen *ebiten.Image) {
-	if w.entering {
-		folderField, folderSubmit := w.folderRects()
-		w.textBox(screen, folderField, w.folder)
-		w.button(screen, folderSubmit, "Open folder", true)
-		w.label(screen, "Enter to open · Esc to cancel", 16, folderField.Max.Y+6, theme.SecondaryText)
-	}
-	w.drawLogText(screen)
 }
 
 func (w *workspace) textBox(screen *ebiten.Image, bounds image.Rectangle, value string) {

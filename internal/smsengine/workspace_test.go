@@ -253,7 +253,7 @@ func TestWorkspaceRoomPaintSaveAndBuild(t *testing.T) {
 	graphics, _ := w.tiles.Snapshot()
 	w.room.rightClick(at(1, 1), graphics)
 	selected := w.room.selectedEntity
-	click(layout.contextButton(3).Min)
+	w.room.moveEntity = true
 	click(at(1, 2))
 	if w.room.Placements[len(w.room.Placements)-1].Column != 1 || !w.room.moveEntity {
 		t.Fatal("attempting to move to a solid cell changed the placement")
@@ -263,7 +263,7 @@ func TestWorkspaceRoomPaintSaveAndBuild(t *testing.T) {
 	if moved.ID != selected || moved.Column != 3 || moved.Row != 1 || moved.DefinitionID != "default-gem" {
 		t.Fatalf("move should preserve instance and definition IDs: %+v", moved)
 	}
-	click(layout.contextButton(2).Min)
+	w.room.removeSelectedEntity()
 	if len(w.room.Placements) != count || w.room.Visual[1][1] != painted {
 		t.Fatal("removal changed the tile or an unrelated entity")
 	}
@@ -395,7 +395,12 @@ func TestWorkspaceBuildDiagnosticsAndRecovery(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer w.finish(nil)
-	build := func() { w.selectTab(playTab); w.click(w.emulatorActionBounds(2).Min) }
+	build := func() {
+		w.selectTab(playTab)
+		w.click(w.emulatorActionBounds(2).Min)
+		w.buildStatusDrawn = true
+		w.runQueuedBuild()
+	}
 
 	build()
 	playing := w.play
@@ -508,7 +513,12 @@ func TestWorkspaceBuildThenPlayUsesPublishedROM(t *testing.T) {
 			t.Error(err)
 		}
 	})
-	build := func() { w.selectTab(playTab); w.click(w.emulatorActionBounds(0).Min) }
+	build := func() {
+		w.selectTab(playTab)
+		w.click(w.emulatorActionBounds(0).Min)
+		w.buildStatusDrawn = true
+		w.runQueuedBuild()
+	}
 	play := func() { w.selectTab(playTab); w.click(w.emulatorActionBounds(1).Min) }
 
 	play()
@@ -546,6 +556,8 @@ func TestWorkspaceBuildThenPlayUsesPublishedROM(t *testing.T) {
 	}
 	second := w.play
 	w.click(w.emulatorActionBounds(2).Min)
+	w.buildStatusDrawn = true
+	w.runQueuedBuild()
 	if w.play == second || w.play == nil || w.tab != playTab {
 		t.Fatal("Build & Play did not launch a new session")
 	}

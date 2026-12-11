@@ -2,7 +2,6 @@
 package gallery
 
 import (
-	"bytes"
 	"fmt"
 	"image"
 	"unicode"
@@ -12,7 +11,6 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
-	"golang.org/x/image/font/gofont/goregular"
 )
 
 const (
@@ -35,11 +33,12 @@ type gallery struct {
 	menu, focus, dialog        bool
 	zoomDragging, listDragging bool
 	input, status              string
+	statusKind                 ui.StatusKind
 }
 
 // Run opens the component gallery without loading a ROM or project.
 func Run() error {
-	face, err := text.NewGoTextFaceSource(bytes.NewReader(goregular.TTF))
+	face, err := ui.DefaultFont()
 	if err != nil {
 		return err
 	}
@@ -56,35 +55,34 @@ func (g *gallery) Layout(width, height int) (int, int) {
 }
 
 type layout struct {
-	toolbar                                          ui.EditorToolbar
-	center, rail, inspector, status                  image.Rectangle
-	buttons                                          [4]image.Rectangle
-	check, input, showDialog, modal, cancel, confirm image.Rectangle
-	dropdown                                         ui.Dropdown
-	list, track                                      image.Rectangle
+	toolbar                         ui.EditorToolbar
+	center, rail, inspector, status image.Rectangle
+	buttons                         [4]image.Rectangle
+	check, input, showDialog        image.Rectangle
+	modal                           ui.Dialog
+	dropdown                        ui.Dropdown
+	list, track                     image.Rectangle
 }
 
 func layoutFor(size, offset image.Point) layout {
-	frame := ui.LayoutFrame(size, 0, 30)
+	frame := ui.LayoutFrame(size, 0, ui.StatusBarHeight)
 	toolbar, body := ui.LayoutEditorToolbar(frame.Content.Size())
 	columns := ui.LayoutColumns(ui.WorkspaceBody(body), ui.ToolRailWidth, ui.InspectorWidth(size.X), ui.WorkspacePanelGap)
 	center := columns.Center.Inset(ui.PanelPadding)
 	controls := catalogViewport(center).Sub(image.Pt(0, offset.Y))
-	modal := image.Rectangle{Min: size.Div(2).Sub(image.Pt(170, 68)), Max: size.Div(2).Add(image.Pt(170, 68))}
 	list := columns.Right.Inset(ui.PanelPadding)
 	list.Min.Y += 36
 	track := list
 	track.Min.X = track.Max.X - 8
 	list.Max.X -= 14
 	l := layout{
-		toolbar: toolbar, center: center, rail: columns.Left, inspector: columns.Right, status: frame.Bottom,
+		toolbar: toolbar.WithZoomGrid(), center: center, rail: columns.Left, inspector: columns.Right, status: frame.Bottom,
 		check:      image.Rect(controls.Min.X, controls.Min.Y+102, controls.Max.X, controls.Min.Y+130),
 		input:      image.Rect(controls.Min.X, controls.Min.Y+216, controls.Max.X, controls.Min.Y+252),
 		showDialog: ui.PanelButtonBounds(controls, 284, 0, 2, ui.PanelButtonHeight),
-		dropdown:   ui.Dropdown{Trigger: image.Rect(controls.Min.X, controls.Min.Y+144, controls.Max.X, controls.Min.Y+180), RowHeight: 28},
-		modal:      modal, cancel: ui.PanelButtonBounds(modal, 88, 0, 2, ui.PanelButtonHeight),
-		confirm: ui.PanelButtonBounds(modal, 88, 1, 2, ui.PanelButtonHeight),
-		list:    list, track: track,
+		dropdown:   ui.NewDropdown(image.Rect(controls.Min.X, controls.Min.Y+144, controls.Max.X, controls.Min.Y+144+ui.DropdownTriggerHeight)),
+		modal:      ui.LayoutDialog(size, 340, 20),
+		list:       list, track: track,
 	}
 	for index := range l.buttons {
 		l.buttons[index] = ui.PanelButtonBounds(controls, 44, index, len(l.buttons), ui.PanelButtonHeight)
@@ -108,11 +106,11 @@ func (g *gallery) Update() error {
 	enter := inpututil.IsKeyJustPressed(ebiten.KeyEnter)
 	escape := inpututil.IsKeyJustPressed(ebiten.KeyEscape)
 	if g.dialog {
-		switch {
-		case escape || clicked && g.cursor.In(l.cancel):
-			g.dialog, g.status = false, "Canceled. Sample state retained."
-		case enter || clicked && g.cursor.In(l.confirm):
-			g.dialog, g.status = false, "Sample text reset."
+		switch l.modal.Action(g.cursor, clicked) {
+		case ui.DialogCancel:
+			g.dialog, g.status, g.statusKind = false, "Canceled. Sample state retained.", ui.StatusInfo
+		case ui.DialogConfirm:
+			g.dialog, g.status, g.statusKind = false, "Sample text reset.", ui.StatusSuccess
 			g.input = ""
 		}
 		return nil
@@ -142,12 +140,12 @@ func (g *gallery) Update() error {
 		case g.cursor.In(l.toolbar.ZoomSlider().Bounds):
 			g.zoomDragging = true
 		case inCenter && (g.cursor.In(l.buttons[0]) || g.cursor.In(l.buttons[1])):
-			g.status = "Button activated."
+			g.status, g.statusKind = "Button activated.", ui.StatusInfo
 		case inCenter && g.cursor.In(l.buttons[2]):
 			g.selected = !g.selected
 		case inCenter && g.cursor.In(l.check):
 			g.checked = !g.checked
-		case inCenter && g.cursor.In(l.dropdown.Trigger):
+		case inCenter && g.cursor.In(l.dropdown.Trigger()):
 			g.menu = true
 		case g.cursor.In(l.track):
 			g.listDragging = true
@@ -191,7 +189,7 @@ func (g *gallery) Draw(screen *ebiten.Image) {
 	for _, panel := range []image.Rectangle{l.toolbar.Bounds, l.rail, l.inspector, l.status, l.center.Inset(-ui.PanelPadding)} {
 		ui.FillRect(screen, panel, g.theme.Panel)
 	}
-	g.label(screen, "Component Gallery", image.Pt(12, 17), 16)
+	g.label(screen, "Component Gallery", image.Pt(12, 17), ui.BodyFontSize)
 	g.theme.DrawToolbarZoom(screen, g.face, l.toolbar, g.step, g.step+1)
 	g.theme.DrawGridButton(screen, g.face, l.toolbar.GridButton(), g.grid)
 	g.theme.DrawGridButton(screen, g.face, ui.ToolButtonBounds(l.rail, 0), g.grid)
@@ -203,32 +201,26 @@ func (g *gallery) Draw(screen *ebiten.Image) {
 	for _, bar := range g.catalog.scrollbars(l.center, view) {
 		g.theme.DrawScrollbar(screen, bar)
 	}
-	g.label(screen, "Scroll list", l.inspector.Min.Add(image.Pt(12, 8)), 20)
+	g.label(screen, "Scroll list", l.inspector.Min.Add(image.Pt(12, 8)), ui.HeadingFontSize)
 	for index := range min(l.visibleRows(), listCount-g.offset) {
 		start := l.list.Min.Add(image.Pt(0, index*rowHeight))
 		bounds := image.Rectangle{Min: start, Max: image.Pt(l.list.Max.X, start.Y+rowHeight-2)}
 		g.theme.DrawButton(screen, g.face, bounds, fmt.Sprintf("Item %d", g.offset+index+1), false)
 	}
 	g.theme.DrawScrollbar(screen, l.scrollbar(g.offset))
-	g.label(screen, g.status, l.status.Min.Add(image.Pt(12, 5)), 14)
+	g.theme.DrawStatusBar(screen, g.face, l.status, ui.StatusBar{Context: "Component Gallery", Message: g.status, Kind: g.statusKind, Unsaved: g.input != ""})
 	if g.menu {
 		for index, option := range options {
-			g.theme.DrawButton(clipped, g.face, l.dropdown.Row(index), option, index == g.option)
+			g.theme.DrawDropdownOption(clipped, g.face, l.dropdown, index, option, index == g.option)
 		}
 	}
 	if g.dialog {
-		shade := g.theme.Background
-		shade.A = 192
-		ui.FillRect(screen, screen.Bounds(), shade)
-		ui.FillRect(screen, l.modal, g.theme.Panel)
-		g.label(screen, "Reset sample text?", l.modal.Min.Add(image.Pt(12, 16)), 20)
-		g.theme.DrawCenteredButton(screen, g.face, l.cancel, "Cancel", ui.ButtonDefault, 1)
-		g.theme.DrawCenteredButton(screen, g.face, l.confirm, "Reset", ui.ButtonSelected, 1)
+		g.theme.DrawDialog(screen, g.face, l.modal, "Reset sample text?", "Reset")
 	}
 }
 
 func (g *gallery) drawControls(screen *ebiten.Image, l layout) {
-	g.label(screen, "Controls Catalog", l.center.Min.Sub(image.Pt(0, g.catalog.offset.Y)), 20)
+	g.label(screen, "Controls Catalog", l.center.Min.Sub(image.Pt(0, g.catalog.offset.Y)), ui.HeadingFontSize)
 	states := [...]ui.ButtonState{ui.ButtonDefault, ui.ButtonHovered, ui.ButtonDefault, ui.ButtonDisabled}
 	if g.selected {
 		states[2] = ui.ButtonSelected
@@ -240,8 +232,7 @@ func (g *gallery) drawControls(screen *ebiten.Image, l layout) {
 		}
 		g.theme.DrawCenteredButton(screen, g.face, l.buttons[index], label, state, 1)
 	}
-	g.theme.DrawCheckboxMark(screen, l.check.Min.Add(image.Pt(0, 8)), g.checked)
-	g.label(screen, "Checkbox", l.check.Min.Add(image.Pt(20, 3)), 15)
+	g.theme.DrawCheckbox(screen, g.face, l.check, "Checkbox", g.checked)
 	g.theme.DrawDropdown(screen, g.face, l.dropdown, options[g.option], g.menu)
 	fill, input := g.theme.Control, g.input
 	if g.focus {
@@ -251,7 +242,7 @@ func (g *gallery) drawControls(screen *ebiten.Image, l layout) {
 	}
 	ui.FillRect(screen, l.input, fill)
 	if bounds := l.input.Intersect(screen.Bounds()); !bounds.Empty() {
-		g.label(screen.SubImage(bounds).(*ebiten.Image), input, l.input.Min.Add(image.Pt(8, 7)), 15)
+		g.label(screen.SubImage(bounds).(*ebiten.Image), input, l.input.Min.Add(image.Pt(8, 7)), ui.CompactFontSize)
 	}
 	g.theme.DrawCenteredButton(screen, g.face, l.showDialog, "Open dialog", ui.ButtonDefault, 1)
 

@@ -1,7 +1,6 @@
 package tileeditor
 
 import (
-	"bytes"
 	"errors"
 	"fmt"
 	"image"
@@ -9,10 +8,9 @@ import (
 	"path/filepath"
 
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/text/v2"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/assetlibrary"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
-	"golang.org/x/image/font/gofont/goregular"
 )
 
 // Run opens the given tile project and starts the desktop editor.
@@ -58,7 +56,7 @@ func Open(projectPath, exportDir, previewPath, libraryDir string) (*View, error)
 	if defaultExport {
 		exportDir = filepath.Dir(projectPath)
 	}
-	face, err := text.NewGoTextFaceSource(bytes.NewReader(goregular.TTF))
+	face, err := ui.DefaultFont()
 	if err != nil {
 		return nil, err
 	}
@@ -79,7 +77,7 @@ func NewEmbedded(project tile.Project, layout [][]int, sharedDir string, report 
 			return nil, err
 		}
 	}
-	face, err := text.NewGoTextFaceSource(bytes.NewReader(goregular.TTF))
+	face, err := ui.DefaultFont()
 	if err != nil {
 		return nil, err
 	}
@@ -101,8 +99,10 @@ func (view *View) SetTileChangeHandlers(swap func(int, int) bool, limit func() i
 func (view *View) SelectedTile() int { return view.selectedTile }
 
 // MarkSaved clears pending edits after the workspace has saved.
+func (view *View) HasUnsavedChanges() bool { return view.dirty || view.setName != nil }
+
 func (view *View) MarkSaved() {
-	view.dirty, view.confirmReopen, view.confirmClose = false, false, false
+	view.dirty, view.confirmClose = false, false
 }
 
 type windowGame struct{ *View }
@@ -112,7 +112,6 @@ func (game windowGame) Update() error {
 		if game.RequestClose() {
 			return ebiten.Termination
 		}
-		return nil
 	}
 	return game.View.Update()
 }

@@ -19,6 +19,8 @@ import (
 )
 
 type actorEditor struct {
+	spritePan, entityPan                               image.Point
+	canvasScroll                                       ui.CanvasScroll
 	graphicPicker                                      entityGraphicPicker
 	editRevision                                       uint64
 	animationMode, playing                             bool
@@ -33,12 +35,12 @@ type actorEditor struct {
 	grab                                               image.Point
 	field                                              string
 	input                                              string
-	dirty, confirmDiscard                              bool
+	dirty                                              bool
 }
 
 func (editor *actorEditor) changed() {
 	editor.editRevision++
-	editor.dirty, editor.confirmDiscard = true, false
+	editor.dirty = true
 }
 
 func (editor *actorEditor) swap(from, to int) {
@@ -147,8 +149,15 @@ func (w *workspace) updateActors(cursor image.Point) {
 			*hidden = !*hidden
 			return
 		}
-		if cursor.In(layout.canvas) && !pressed && !ebiten.IsKeyPressed(ebiten.KeyShift) {
-			*zoom = ui.ZoomByWheel(*zoom, wheel)
+		var scrollX, scrollY float64
+		if cursor.In(layout.canvas) && !pressed {
+			var zoomWheel float64
+			scrollX, scrollY, zoomWheel = ui.CanvasWheel()
+			*zoom = ui.ZoomByWheel(*zoom, zoomWheel)
+		}
+		if w.updateActorPan(layout.canvas, *zoom, cursor, clicked, pressed, scrollX, scrollY) {
+			editor.dragging = false
+			return
 		}
 	}
 	if w.tab == spritesTab && inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) && cursor.In(animationSwitch(layout)) {
@@ -211,7 +220,8 @@ func (w *workspace) updateActors(cursor image.Point) {
 	if sprite == nil || !cursor.In(layout.canvas) {
 		return
 	}
-	point := spritePoint(cursor, layout.canvas, editor.zoom)
+	center, _ := w.actorViewport(layout.canvas, editor.zoom)
+	point := spritePoint(cursor, center, editor.zoom)
 	if clicked {
 		if editor.origin {
 			x, y := actorPosition(point, editor.snap)
@@ -260,8 +270,8 @@ func actorPosition(point image.Point, snap bool) (int, int) {
 	return min(max(point.X, -128), 127), min(max(point.Y, -128), 127)
 }
 
-func spritePoint(cursor image.Point, canvas image.Rectangle, zoom int) image.Point {
-	delta := cursor.Sub(canvas.Min.Add(canvas.Size().Div(2)))
+func spritePoint(cursor, origin image.Point, zoom int) image.Point {
+	delta := cursor.Sub(origin)
 	x, y := delta.X, delta.Y
 	if x < 0 {
 		x -= zoom - 1
@@ -505,7 +515,8 @@ func (w *workspace) drawSpriteEditor(screen *ebiten.Image, layout actorLayout) {
 	palette := w.spritePalette(graphics)
 	canvas := screen.SubImage(layout.canvas).(*ebiten.Image)
 	canvas.Fill(color.RGBA{R: 29, G: 36, B: 48, A: 255})
-	center := layout.canvas.Min.Add(layout.canvas.Size().Div(2))
+	center, bars := w.actorViewport(layout.canvas, e.zoom)
+	defer drawActorScrollbars(screen, bars)
 	if !e.hideGrid {
 		drawActorGrid(canvas, layout.canvas, center, e.zoom)
 	}

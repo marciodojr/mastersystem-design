@@ -1,6 +1,6 @@
 # Developing SMS ROMs in your own Go project
 
-Your ROM project can live in its own repository. It imports the public `romkit/sms` package for the console API and uses the installed `smsengine build` command to produce a cartridge image. [From source code to an SMS ROM](../concepts/13-from-source-to-sms-rom.md)
+Your ROM project can live in its own repository. It imports the public `romkit/sms` package for the console API and uses `smsengine build` to produce a cartridge image. The combined `smsengine` app requires a desktop session; use `smsengine-cli build` for a display-free build. [From source code to an SMS ROM](../concepts/13-from-source-to-sms-rom.md)
 
 ## Create a project and build the tools
 
@@ -14,10 +14,10 @@ go mod init example.com/green-screen
 kit=github.com/marciodojr/mastersystem-design
 go mod edit "-require=$kit@v0.0.0" "-replace=$kit=$kit_checkout"
 mkdir -p bin
-GOBIN="$PWD/bin" "$kit_checkout/scripts/go-desktop" install ./cmd/smsengine ./cmd/mastersystem
+GOBIN="$PWD/bin" go -C "$kit_checkout" install ./cmd/smsengine-cli ./cmd/smsengine-gui ./cmd/smsengine ./cmd/smsemulator
 ```
 
-The local replacement supplies the API from the same checkout used to build the binaries. The `v0.0.0` requirement is a placeholder for that replacement. For a shared project, pin a published kit version in `go.mod` and build the tools from its matching checkout. Follow the release instructions for the version you select.
+The local replacement supplies the API and commands from the same checkout. The `v0.0.0` requirement is a placeholder for that replacement. Install all four binaries together: `smsengine` combines the CLI and GUI command sets, while `smsengine-cli` and `smsengine-gui` can also run separately. For a shared project, pin a published kit version in `go.mod` and build the tools from its matching checkout. Follow the release instructions for the version you select.
 
 ## Write and build a ROM
 
@@ -61,7 +61,7 @@ Open `build/green-screen.sms` in the engine or the standalone emulator. Both use
 ```sh
 ./bin/smsengine play build/green-screen.sms
 # Or use the standalone emulator:
-./bin/mastersystem build/green-screen.sms
+./bin/smsemulator build/green-screen.sms
 ```
 
 The screen should be solid green. The emulator needs a graphical session. On the documented Linux hybrid graphics host, use the X11 workaround if the default launch crashes. [Linux runtime guidance](../user-manual.md#linux-runtime-guidance)
@@ -105,7 +105,7 @@ Both v1.3.0 editors installed in a separate Go repository. For the v1.4.0 candid
 
 ## Migrate authoring commands
 
-Run these subcommands with the installed engine. To run them from the checkout, use `go run ./cmd/smsengine` in place of `smsengine`.
+Run these subcommands with the installed engine. For a display-free checkout command, use `go run ./cmd/smsengine-cli`. For the combined command surface, use `go run ./cmd/smsengine` from a graphical session. To run only the GUI command set, use `go run ./cmd/smsengine-gui` from a graphical session.
 
 | Previous command | Engine command |
 |---|---|

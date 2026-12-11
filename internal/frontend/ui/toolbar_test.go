@@ -7,12 +7,12 @@ import (
 
 func TestToolbarCentersSameButtonAcrossItsOrientation(t *testing.T) {
 	horizontal := Toolbar{Bounds: image.Rect(30, 50, 430, 104), Orientation: ToolbarHorizontal}
-	if got, want := horizontal.Button(12), image.Rect(42, 52, 107, 102); got != want {
+	if got, want := horizontal.Button(12), image.Rect(42, 52, 118, 102); got != want {
 		t.Fatalf("horizontal button = %v, want %v", got, want)
 	}
 
 	vertical := Toolbar{Bounds: image.Rect(12, 66, 100, 400), Orientation: ToolbarVertical}
-	if got, want := vertical.Button(8), image.Rect(23, 74, 88, 124); got != want {
+	if got, want := vertical.Button(8), image.Rect(18, 74, 94, 124); got != want {
 		t.Fatalf("vertical button = %v, want %v", got, want)
 	}
 

@@ -20,12 +20,10 @@ func (w *workspace) clickEmulatorToolbar(point image.Point) {
 			continue
 		}
 		switch action {
-		case buildAction:
-			_ = w.build(false)
+		case buildAction, buildPlayAction:
+			w.queuedBuild = action
 		case playAction:
 			_ = w.playBuiltROM(false)
-		case buildPlayAction:
-			_ = w.build(true)
 		case restartAction:
 			if err := w.restart(); err != nil {
 				w.event(slog.LevelError, "EMU", "Restart failed", slog.String("error", err.Error()))
@@ -60,6 +58,8 @@ func (w *workspace) historyBounds(redo bool) image.Rectangle {
 		}
 	case playTab:
 		return toolbar.CenteredButton(index, len(emulatorActions)+2)
+	case logTab:
+		return w.logToolbarControl(index)
 	}
 	return toolbar.CenteredButton(index, 2)
 }

@@ -10,6 +10,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/sound"
 )
 
@@ -31,17 +32,16 @@ func (e *editor) selectEffect(index int) {
 	e.stop()
 	e.selectedEffect = index
 	e.selected = 0
-	e.confirmRemove = false
 	e.sliderDrag = nil
 }
 
 func (e *editor) drawEffects(screen *ebiten.Image) {
 	fill(screen, image.Rect(24, 84, 976, 138), buttonTheme.Panel)
-	e.label(screen, "Effects", 42, 102, 16, buttonTheme.Text)
+	e.label(screen, "Effects", 42, 102, ui.BodyFontSize, buttonTheme.Text)
 	e.moveButton(screen, previousEffectButton, "<", e.selectedEffect > 0)
 	e.moveButton(screen, nextEffectButton, ">", e.selectedEffect+1 < len(e.project.Effects))
 	e.drawEffectName(screen)
-	e.label(screen, fmt.Sprintf("%d / %d", e.selectedEffect+1, len(e.project.Effects)), 478, 102, 16, buttonTheme.SecondaryText)
+	e.label(screen, fmt.Sprintf("%d / %d", e.selectedEffect+1, len(e.project.Effects)), 478, 102, ui.BodyFontSize, buttonTheme.SecondaryText)
 	e.button(screen, addEffectButton, "Add effect", false)
 	e.moveButton(screen, removeEffectButton, "Remove effect", len(e.project.Effects) > 1)
 	e.moveButton(screen, moveEffectLeft, "Move left", e.selectedEffect > 0)
@@ -61,13 +61,13 @@ func (e *editor) drawEffectName(screen *ebiten.Image) {
 	}
 	fill(screen, effectNameField, background)
 	if e.nameEdit == nil {
-		e.label(screen, "Rename", textRight+6, effectNameField.Min.Y+7, 13, buttonTheme.Focus)
+		e.label(screen, "Rename", textRight+6, effectNameField.Min.Y+7, ui.CompactFontSize, buttonTheme.Focus)
 	} else {
 		fill(screen, image.Rect(effectNameField.Min.X, effectNameField.Max.Y-2, effectNameField.Max.X, effectNameField.Max.Y), buttonTheme.Focus)
 	}
 	const padding = 10
 	available := float64(textRight - effectNameField.Min.X - 2*padding)
-	size := 14
+	size := ui.CompactFontSize
 	face := &text.GoTextFace{Source: e.face, Size: float64(size)}
 	if width, _ := text.Measure(name, face, 0); width > available {
 		size = int(float64(size) * available / width)
@@ -144,9 +144,16 @@ func (e *editor) removeEffect() {
 	}
 	if !e.confirmRemove {
 		e.confirmRemove = true
-		e.report("Click Remove effect again to remove "+e.effect().Name+".", false)
+		e.closeDialog = false
+		e.confirmDialog.Request("Remove effect?", "Remove "+e.effect().Name+"?", "Remove")
 		return
 	}
+	e.deleteEffect()
+}
+
+func (e *editor) deleteEffect() {
+	e.confirmDialog.Open = false
+	e.confirmRemove = false
 	e.project.Effects = slices.Delete(e.project.Effects, e.selectedEffect, e.selectedEffect+1)
 	e.selectEffect(min(e.selectedEffect, len(e.project.Effects)-1))
 	e.changed()

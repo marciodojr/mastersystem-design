@@ -189,7 +189,8 @@ func (w *workspace) drawAnimation(screen *ebiten.Image, layout actorLayout) {
 	}
 	canvas := screen.SubImage(layout.canvas).(*ebiten.Image)
 	canvas.Fill(color.RGBA{R: 29, G: 36, B: 48, A: 255})
-	anchor := layout.canvas.Min.Add(layout.canvas.Size().Div(2))
+	anchor, bars := w.actorViewport(layout.canvas, e.zoom)
+	defer drawActorScrollbars(screen, bars)
 	if !e.hideGrid {
 		drawActorGrid(canvas, layout.canvas, anchor, e.zoom)
 	}

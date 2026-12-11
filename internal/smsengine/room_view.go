@@ -200,7 +200,7 @@ func (w *workspace) drawRoomViewport(screen *ebiten.Image) {
 func (w *workspace) drawMapToolbar(screen *ebiten.Image, toolbar ui.EditorToolbar) {
 	ui.FillRect(screen, toolbar.Bounds, theme.Panel)
 	title := *w.face
-	title.Size = 22
+	title.Size = ui.TitleFontSize
 	ui.DrawLabel(screen, &title, "Map", image.Pt(ui.PanelPadding, 10), theme.Text)
 	w.drawRoomHistory(screen, toolbar)
 	if w.room.Visual == nil {
@@ -214,8 +214,7 @@ func (w *workspace) drawOverlayOptions(screen *ebiten.Image, layout mapLayout) {
 	w.label(screen, "Visibility", layout.sidebar.Min.X+12, layout.sidebar.Min.Y+10, theme.Text)
 	for index, label := range overlayLabels {
 		bounds := layout.overlayOption(index)
-		theme.DrawCheckboxMark(screen, bounds.Min.Add(image.Pt(3, 5)), w.room.overlays[index])
-		ui.DrawButtonLabel(screen, w.face.Source, label, bounds.Min.Add(image.Pt(23, 3)), theme.Text)
+		theme.DrawCheckbox(screen, w.face.Source, bounds, label, w.room.overlays[index])
 	}
 }
 
@@ -244,16 +243,14 @@ func (w *workspace) drawGameplayContext(screen *ebiten.Image, layout mapLayout) 
 	w.label(screen, "Place entities", layout.context.X, layout.context.Y-24, theme.Text)
 	w.button(screen, layout.contextButton(0), "Player Spawn", room.tool == placeSpawn)
 	w.button(screen, layout.contextButton(1), "Pickup", room.tool == placePickup)
-	w.button(screen, layout.contextButton(2), "Remove selected", false)
-	w.button(screen, layout.contextButton(3), "Move selected", room.moveEntity)
 	budgetColor := theme.SecondaryText
 	if room.sceneSprites > 64 || room.peakScanline > 8 {
 		budgetColor = theme.Warning
 	}
 	w.label(screen, fmt.Sprintf("Estimate %d / 64 sprites · %d / 8 per line", room.sceneSprites, room.peakScanline), layout.context.X, layout.context.Y+148, budgetColor)
-	hint := "Right-click a placement to select it"
+	hint := "Right-click to select · M to move · Delete to remove"
 	if room.moveEntity {
-		hint = "Click a destination cell"
+		hint = "Click destination · Esc to cancel"
 	}
 	w.label(screen, hint, layout.context.X, layout.context.Y+170, theme.SecondaryText)
 	graphics, _ := w.tiles.Snapshot()

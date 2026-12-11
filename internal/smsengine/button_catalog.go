@@ -84,11 +84,16 @@ func ButtonCatalog() ([]ui.ButtonGroup, error) {
 		w.drawWorkspaceHistory(screen)
 	})
 	w.tab = logTab
-	w.entering = true
 	add("Log", func() {
 		w.drawWorkspaceToolbar(screen)
 		w.drawWorkspaceHistory(screen)
-		w.drawLog(screen)
+		w.drawLogFilter(screen)
+	})
+	add("Workspace dialogs", func() {
+		w.dialog = folderDialog
+		w.drawDialog(screen)
+		w.dialog = replaceDialog
+		w.drawDialog(screen)
 	})
 	return groups, nil
 }

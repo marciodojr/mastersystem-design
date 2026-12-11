@@ -55,9 +55,9 @@ func (editor *editor) Draw(screen *ebiten.Image) {
 	for _, region := range [...]image.Rectangle{layout.toolbar.Bounds, layout.rail, layout.canvas, layout.inspector, layout.browser} {
 		rect(screen, region, theme.Panel)
 	}
-	editor.label(screen, "Tiles", ui.PanelPadding, 10, 22, theme.Text)
+	editor.label(screen, "Tiles", ui.PanelPadding, 10, ui.TitleFontSize, theme.Text)
 	if editor.dirty {
-		editor.label(screen, "Unsaved", 86, 16, 15, theme.Warning)
+		editor.label(screen, "Unsaved", 86, 16, ui.CompactFontSize, theme.Warning)
 	}
 	for index, label := range modeLabels {
 		bounds := layout.mode(index)
@@ -88,7 +88,7 @@ func (editor *editor) Draw(screen *ebiten.Image) {
 		if text == "" {
 			text = filepath.Base(editor.projectPath)
 		}
-		editor.label(screen, text, 12, layout.status.Min.Y+4, 15, tint)
+		editor.label(screen, text, 12, layout.status.Min.Y+4, ui.CompactFontSize, tint)
 	}
 	if editor.setLibrary.open {
 		editor.drawTileSetLibrary(screen, layout)
@@ -107,6 +107,9 @@ func (editor *editor) Draw(screen *ebiten.Image) {
 	theme.DrawGridButton(screen, editor.face, layout.toolbar.GridButton(), !editor.gridHidden)
 	editor.drawEditing(screen, layout)
 	editor.tileFilter.Draw(screen, editor.face, layout.toolbar, editor.project)
+	if editor.confirmDialog.Open {
+		theme.DrawConfirmDialog(screen, editor.face, editor.confirmDialog)
+	}
 }
 
 func drawTileModeIcon(screen *ebiten.Image, mode int, x, y float32, tint color.Color) {
@@ -138,7 +141,7 @@ func drawTileModeIcon(screen *ebiten.Image, mode int, x, y float32, tint color.C
 
 func (editor *editor) drawEditing(screen *ebiten.Image, layout editorLayout) {
 	pattern := editor.project.Tiles[editor.selectedTile]
-	editor.label(screen, fmt.Sprintf("Tile %d", editor.selectedTile+1), layout.canvas.Min.X+12, layout.canvas.Min.Y+9, 20, theme.Text)
+	editor.label(screen, fmt.Sprintf("Tile %d", editor.selectedTile+1), layout.canvas.Min.X+12, layout.canvas.Min.Y+9, ui.HeadingFontSize, theme.Text)
 	if editor.previewLayout != nil {
 		editor.button(screen, layout.viewButton(0), "Pixels", !editor.showRoom)
 		editor.button(screen, layout.viewButton(1), "Room", editor.showRoom)
@@ -158,9 +161,9 @@ func (editor *editor) drawEditing(screen *ebiten.Image, layout editorLayout) {
 	}
 
 	x, y := layout.inspector.Min.X+12, layout.inspector.Min.Y
-	editor.label(screen, "Preview", x, y+9, 18, theme.Text)
+	editor.label(screen, "Preview", x, y+9, ui.BodyFontSize, theme.Text)
 	tilepreview.Draw(screen, image.Pt(x, y+38), 9, pattern, editor.project.Palette, false)
-	editor.label(screen, "Tiled preview", x+93, y+9, 16, theme.SecondaryText)
+	editor.label(screen, "Tiled preview", x+93, y+9, ui.BodyFontSize, theme.SecondaryText)
 	for row := range 2 {
 		for column := range 3 {
 			tilepreview.Draw(screen, image.Pt(x+93+column*32, y+38+row*32), 4, pattern, editor.project.Palette, false)
@@ -170,7 +173,7 @@ func (editor *editor) drawEditing(screen *ebiten.Image, layout editorLayout) {
 	if editor.setName != nil {
 		bounds := layout.setNameBounds()
 		caption := editor.setName.name + "▏"
-		face := &text.GoTextFace{Source: editor.face, Size: 15}
+		face := &text.GoTextFace{Source: editor.face, Size: ui.CompactFontSize}
 		for runes := []rune(caption); len(runes) > 1; {
 			width, _ := text.Measure(string(runes), face, 0)
 			if width <= float64(bounds.Dx()-16) {
@@ -193,8 +196,8 @@ func (editor *editor) drawEditing(screen *ebiten.Image, layout editorLayout) {
 func (editor *editor) drawPalette(screen *ebiten.Image, layout editorLayout) {
 	value := editor.project.Palette[editor.selectedColor]
 	x, y := layout.inspector.Min.X+12, layout.inspector.Min.Y
-	editor.label(screen, "Palette", x, y+117, 20, theme.Text)
-	editor.label(screen, fmt.Sprintf("Color %02X  ·  $%02X", editor.selectedColor, value), x+112, y+123, 14, theme.SecondaryText)
+	editor.label(screen, "Palette", x, y+117, ui.HeadingFontSize, theme.Text)
+	editor.label(screen, fmt.Sprintf("Color %02X  ·  $%02X", editor.selectedColor, value), x+112, y+123, ui.CompactFontSize, theme.SecondaryText)
 	for index, packed := range editor.project.Palette {
 		bounds := layout.swatch(index)
 		rect(screen, bounds, tilepreview.Color(packed))
@@ -202,10 +205,10 @@ func (editor *editor) drawPalette(screen *ebiten.Image, layout editorLayout) {
 			border(screen, bounds.Inset(-2), 2, theme.Focus)
 		}
 		rect(screen, box(bounds.Min.X, bounds.Max.Y-15, 16, 15), theme.Background)
-		editor.label(screen, fmt.Sprintf("%X", index), bounds.Min.X+4, bounds.Max.Y-15, 12, theme.Text)
+		editor.label(screen, fmt.Sprintf("%X", index), bounds.Min.X+4, bounds.Max.Y-15, ui.ButtonFontSize, theme.Text)
 	}
 	for channel, name := range [...]string{"R", "G", "B"} {
-		editor.label(screen, name, layout.level(channel, 0).Min.X, y+228, 16, theme.Text)
+		editor.label(screen, name, layout.level(channel, 0).Min.X, y+228, ui.BodyFontSize, theme.Text)
 		for level := range 4 {
 			editor.button(screen, layout.level(channel, level), fmt.Sprint(level), int(value>>(channel*2)&3) == level)
 		}
@@ -216,7 +219,7 @@ func (editor *editor) drawTileList(screen *ebiten.Image, layout editorLayout) {
 	slots := editor.browserSlots()
 	selected := slices.Index(slots, editor.selectedTile)
 	titleBounds := image.Rect(layout.browser.Min.X+12, layout.browser.Min.Y+10, layout.tileAction(0).Min.X-8, layout.browser.Min.Y+40)
-	editor.label(screen.SubImage(titleBounds).(*ebiten.Image), fmt.Sprintf("%s  ·  %d / %d", editor.project.SetForSlot(editor.selectedTile).Name, selected+1, len(slots)), titleBounds.Min.X, titleBounds.Min.Y, 17, theme.Text)
+	editor.label(screen.SubImage(titleBounds).(*ebiten.Image), fmt.Sprintf("%s  ·  %d / %d", editor.project.SetForSlot(editor.selectedTile).Name, selected+1, len(slots)), titleBounds.Min.X, titleBounds.Min.Y, ui.BodyFontSize, theme.Text)
 	editor.moveButton(screen, layout.tileAction(0), "Move left", selected > 0)
 	editor.moveButton(screen, layout.tileAction(1), "Move right", selected >= 0 && selected+1 < len(slots))
 	editor.button(screen, layout.tileAction(2), "<", false)

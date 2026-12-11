@@ -11,7 +11,6 @@ import (
 	"os"
 	"path/filepath"
 	"time"
-	"unicode/utf8"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
@@ -27,8 +26,6 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tileeditor"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
-	"golang.org/x/image/font/gofont/gomono"
-	"golang.org/x/image/font/gofont/goregular"
 )
 
 const (
@@ -37,8 +34,8 @@ const (
 	minWidth      = 848
 	minHeight     = 620
 	toolbarHeight = ui.ApplicationToolbarHeight
-	statusHeight  = 30
-	logLineHeight = 22
+	statusHeight  = ui.StatusBarHeight
+	logLineHeight = ui.LogFontSize + 8
 	logLimit      = 2000
 )
 
@@ -79,14 +76,20 @@ type workspace struct {
 	latest                       logLine
 	log                          []logLine
 	logOffset                    int
+	logFilter                    int
+	logFilterOpen                bool
 	logRevision, logRowsRevision uint64
 	logRowWidth                  int
 	logRows                      []logRow
 	logAnchor, logCaret          logPosition
 	logDragging                  bool
+	logScrollDragging            bool
+	logScrollGrab                int
 	clipboard                    logClipboard
-	folder                       string
-	entering                     bool
+	queuedBuild                  shellAction
+	buildStatusDrawn             bool
+	folder, folderError          string
+	dialog                       workspaceDialog
 	pointerClaimed               bool
 }
 
@@ -114,17 +117,17 @@ func Run(dir, libraryDir string) error {
 }
 
 func newWorkspace() (*workspace, error) {
-	face, err := text.NewGoTextFaceSource(bytes.NewReader(goregular.TTF))
+	face, err := ui.DefaultFont()
 	if err != nil {
 		return nil, err
 	}
-	mono, err := text.NewGoTextFaceSource(bytes.NewReader(gomono.TTF))
+	logFace, err := ui.LogFont()
 	if err != nil {
 		return nil, err
 	}
 	return &workspace{
-		face:    &text.GoTextFace{Source: face, Size: 16},
-		logFace: &text.GoTextFace{Source: mono, Size: 14},
+		face:    &text.GoTextFace{Source: face, Size: ui.BodyFontSize},
+		logFace: logFace,
 		size:    image.Pt(initialWidth, initialHeight),
 	}, nil
 }
@@ -140,10 +143,22 @@ func (w *workspace) Layout(width, height int) (int, int) {
 }
 
 func (w *workspace) Update() error {
-	if ebiten.IsWindowBeingClosed() {
-		if w.canDiscard() {
+	if ebiten.IsWindowBeingClosed() && w.dialog != closeDialog {
+		w.queuedBuild, w.buildStatusDrawn = saveAction, false
+		if !w.hasUnsavedChanges() {
 			return ebiten.Termination
 		}
+		w.showDialog(closeDialog)
+		return nil
+	}
+	if w.dialog != noDialog {
+		x, y := ebiten.CursorPosition()
+		ebiten.SetCursorShape(ebiten.CursorShapeDefault)
+		w.pointerClaimed = ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft)
+		return w.updateDialog(image.Pt(x, y), inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft))
+	}
+	if w.queuedBuild != saveAction {
+		w.runQueuedBuild()
 		return nil
 	}
 	if !w.hasTextFocus() && (ebiten.IsKeyPressed(ebiten.KeyControl) || ebiten.IsKeyPressed(ebiten.KeyMeta)) && inpututil.IsKeyJustPressed(ebiten.KeyS) {
@@ -217,7 +232,11 @@ func (w *workspace) Update() error {
 			return w.play.Update(true)
 		}
 	case logTab:
-		w.updateLog()
+		if w.updateLogFilter(cursor, clicked) {
+			w.pointerClaimed = pressed
+			break
+		}
+		w.updateLogText()
 	case mapTab:
 		w.updateMap(cursor.Sub(content.Min), clicked, pressed)
 	}
@@ -233,6 +252,14 @@ func (w *workspace) updateMap(cursor image.Point, clicked, pressed bool) {
 		w.room.pickerFilter.Open = false
 		w.room.cancelSelectionMove()
 	}
+	if w.room.tool.layer() == 2 && w.room.menu == noRoomMenu {
+		switch {
+		case inpututil.IsKeyJustPressed(ebiten.KeyM):
+			w.room.moveEntity = w.room.selectedEntity != "" && !w.room.moveEntity
+		case inpututil.IsKeyJustPressed(ebiten.KeyDelete), inpututil.IsKeyJustPressed(ebiten.KeyBackspace):
+			w.room.removeSelectedEntity()
+		}
+	}
 	layout := w.mapLayout()
 	if w.room.Visual != nil && w.room.menu == noRoomMenu && clicked && w.room.pickerFilter.Captures(cursor, layout.toolbar) {
 		w.pointerClaimed = true
@@ -246,15 +273,12 @@ func (w *workspace) updateMap(cursor image.Point, clicked, pressed bool) {
 		return
 	}
 	if w.room.Visual != nil && w.room.menu == noRoomMenu {
-		wheelX, wheelY := ebiten.Wheel()
+		_, wheelY := ebiten.Wheel()
 		switch {
 		case cursor.In(w.room.bounds):
-			if ebiten.IsKeyPressed(ebiten.KeyShift) {
-				w.room.scrollBy(wheelX+wheelY, 0)
-			} else {
-				w.room.zoomByWheel(cursor, wheelY)
-				w.room.scrollBy(wheelX, 0)
-			}
+			x, y, zoom := ui.CanvasWheel()
+			w.room.zoomByWheel(cursor, zoom)
+			w.room.scrollBy(x, y)
 		case w.room.tool.layer() == 0 && cursor.In(layout.pickerPanel):
 			w.room.scrollPicker(w.room.pickerRow-int(wheelY), len(w.room.pickerSlots))
 		}
@@ -267,52 +291,6 @@ func (w *workspace) updateMap(cursor image.Point, clicked, pressed bool) {
 		w.pointerClaimed = true
 	}
 	w.updateRoom(cursor, clicked, pressed && !w.pointerClaimed)
-}
-
-func (w *workspace) updateLog() {
-	if w.entering {
-		switch {
-		case inpututil.IsKeyJustPressed(ebiten.KeyEscape):
-			w.entering = false
-		case inpututil.IsKeyJustPressed(ebiten.KeyEnter):
-			w.submitFolder()
-		default:
-			if (ebiten.IsKeyPressed(ebiten.KeyControl) || ebiten.IsKeyPressed(ebiten.KeyMeta)) && inpututil.IsKeyJustPressed(ebiten.KeyA) {
-				w.folder = ""
-			}
-			if inpututil.IsKeyJustPressed(ebiten.KeyBackspace) && w.folder != "" {
-				_, size := utf8.DecodeLastRuneInString(w.folder)
-				w.folder = w.folder[:len(w.folder)-size]
-			}
-			w.folder += string(ebiten.AppendInputChars(nil))
-		}
-	}
-	if !w.entering {
-		w.updateLogText()
-	}
-}
-
-func (w *workspace) submitFolder() {
-	if !w.canDiscard() {
-		return
-	}
-	if err := w.open(w.folder); err != nil {
-		w.event(slog.LevelError, "PROJECT", "Project open failed", slog.String("error", err.Error()))
-	}
-}
-
-func (w *workspace) canDiscard() bool {
-	tilesOK := w.tiles == nil || w.tiles.RequestClose()
-	soundOK := w.sound == nil || w.sound.RequestClose()
-	mapOK := !w.room.dirty || w.room.confirmDiscard
-	actorsOK := !w.actors.dirty || w.actors.confirmDiscard
-	w.actors.confirmDiscard = w.actors.dirty
-	w.room.confirmDiscard = w.room.dirty
-	if !tilesOK || !soundOK || !mapOK || !actorsOK {
-		w.event(slog.LevelWarn, "PROJECT", "Unsaved changes. Save or repeat the action to discard")
-		return false
-	}
-	return true
 }
 
 func (w *workspace) open(dir string) error {
@@ -409,7 +387,7 @@ func (w *workspace) open(dir string) error {
 		}
 	}, w.canRemoveEffect)
 	w.playingROM = nil
-	w.tab, w.entering = tilesTab, false
+	w.tab, w.dialog = tilesTab, noDialog
 	w.event(slog.LevelInfo, "PROJECT", "Project opened", slog.String("name", w.name))
 	openedStatus := w.latest
 	w.event(slog.LevelInfo, "ASSETS", "Assets loaded", slog.Int("tiles", len(tiles.Tiles)),
@@ -466,10 +444,10 @@ func (w *workspace) save() error {
 		return err
 	}
 	w.tiles.MarkSaved()
-	w.actors.dirty, w.actors.confirmDiscard = false, false
+	w.actors.dirty = false
 	w.room.history.saved = w.room.history.current
 	w.room.history.strokeRecorded = false
-	w.room.dirty, w.room.confirmDiscard = false, false
+	w.room.dirty = false
 	w.sound.MarkSaved()
 	w.name = cfg.Name
 	return nil
@@ -488,8 +466,9 @@ func (w *workspace) selectTab(next tab) {
 	if w.tab == next {
 		return
 	}
-	w.entering = false
 	w.logDragging = false
+	w.logScrollDragging = false
+	w.logFilterOpen = false
 	w.pendingHistory = nil
 	if w.tab == tilesTab && w.tiles != nil {
 		w.tiles.CancelRemoval()
@@ -522,6 +501,7 @@ func (w *workspace) selectTab(next tab) {
 	w.room.history.strokeRecorded = false
 	w.actors.graphicPicker = entityGraphicPicker{}
 	w.actors.zoomDragging = false
+	w.actors.canvasScroll = ui.CanvasScroll{}
 	w.actors.listOffset = 0
 	w.actors.field = ""
 	w.room.solidStroke = false
@@ -548,7 +528,17 @@ func (w *workspace) reportSave() {
 		w.event(slog.LevelError, "PROJECT", "Project save failed", slog.String("error", err.Error()))
 		return
 	}
-	w.event(slog.LevelInfo, "PROJECT", "Project saved", slog.String("name", w.name))
+	w.success("PROJECT", "Project saved", slog.String("name", w.name))
+}
+
+// runQueuedBuild waits for Draw to present progress before compiling.
+func (w *workspace) runQueuedBuild() {
+	if !w.buildStatusDrawn {
+		return
+	}
+	play := w.queuedBuild == buildPlayAction
+	w.queuedBuild, w.buildStatusDrawn = saveAction, false
+	_ = w.build(play)
 }
 
 func (w *workspace) build(play bool) error {
@@ -563,7 +553,7 @@ func (w *workspace) build(play bool) error {
 	w.event(slog.LevelDebug, "BUILD", "Cartridge payload measured",
 		slog.Int("code_bytes", usage.CodeBytes), slog.Int("asset_bytes", usage.AssetBytes),
 		slog.Int("free_bytes", usage.RemainingBytes()), slog.Int("capacity_bytes", usage.CapacityBytes))
-	w.event(slog.LevelInfo, "BUILD", "ROM generated",
+	w.success("BUILD", "ROM generated",
 		slog.Int("size", rombuild.CartridgeSize), duration, slog.Int("free_bytes", usage.RemainingBytes()))
 	if !play {
 		return nil
@@ -612,6 +602,6 @@ func (w *workspace) startPlayback(rom []byte, message string) error {
 	if config.Profile.Region == emulator.RegionNTSC {
 		region = "NTSC"
 	}
-	w.event(slog.LevelInfo, "EMU", message, slog.String("region", region))
+	w.success("EMU", message, slog.String("region", region))
 	return nil
 }

@@ -8,6 +8,7 @@ import (
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 )
 
@@ -89,6 +90,40 @@ func drawRoom(screen *ebiten.Image, area image.Rectangle, layout [][]int, projec
 			}
 		}
 	}
+	limit := bounds.Size().Sub(area.Size())
+	for _, bar := range ui.CanvasBars(area, limit, ui.ScrollCanvas(offset, limit, 0, 0)) {
+		theme.DrawScrollbar(screen, bar)
+	}
+}
+
+func roomScrollLimit(area image.Rectangle, layout [][]int, zoom int) image.Point {
+	size := roomGeometryAtZoom(area, layout, image.Point{}, zoom).Size()
+	return size.Sub(area.Size())
+}
+
+func updateRoomScroll(area image.Rectangle, layout [][]int, zoom *int, offset *image.Point, drag *ui.CanvasScroll, cursor image.Point, clicked, pressed bool) bool {
+	scale := *zoom
+	if scale == 0 {
+		scale = fitRoomZoom(area, layout)
+	}
+	limit := roomScrollLimit(area, layout, scale)
+	*offset = ui.ScrollCanvas(*offset, limit, 0, 0)
+	if drag.Update(ui.CanvasBars(area, limit, *offset), offset, cursor, clicked, pressed) {
+		return true
+	}
+	if cursor.In(area) && !pressed {
+		x, y, wheel := ui.CanvasWheel()
+		if wheel != 0 {
+			next := ui.ZoomByWheel(min(scale, ui.ZoomSteps), wheel)
+			current := roomGeometryAtZoom(area, layout, *offset, scale)
+			position := cursor.Sub(current.Min).Mul(next).Div(scale)
+			centered := roomGeometryAtZoom(area, layout, image.Point{}, next)
+			*zoom, *offset = next, centered.Min.Add(position).Sub(cursor)
+			limit = roomScrollLimit(area, layout, next)
+		}
+		*offset = ui.ScrollCanvas(*offset, limit, x, y)
+	}
+	return false
 }
 
 func (editor *editor) clickRoomPreview(cursor image.Point) bool {

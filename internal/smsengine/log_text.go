@@ -21,7 +21,7 @@ type logRow struct {
 const logTextInset = ui.PanelPadding
 
 func (w *workspace) logTextBounds() image.Rectangle {
-	return image.Rect(logTextInset, w.logTop(), w.size.X-logTextInset, w.contentBounds().Max.Y)
+	return image.Rect(logTextInset, w.logTop(), w.size.X-logTextInset-12, w.contentBounds().Max.Y)
 }
 
 func (w *workspace) logCharWidth() float64 {
@@ -37,6 +37,9 @@ func (w *workspace) wrapLog() {
 	w.logRowWidth, w.logRowsRevision = columns, w.logRevision
 	w.logRows = w.logRows[:0]
 	for line, entry := range w.log {
+		if !w.includeLog(entry.level) {
+			continue
+		}
 		runes := []rune(entry.text)
 		for first := 0; first < len(runes); first += columns {
 			w.logRows = append(w.logRows, logRow{line, first, runes[first:min(len(runes), first+columns)]})
@@ -48,6 +51,13 @@ func (w *workspace) logWindow() (first, end, visible int) {
 	visible = max(1, w.logTextBounds().Dy()/logLineHeight)
 	end = len(w.logRows) - min(w.logOffset, max(0, len(w.logRows)-visible))
 	return max(0, end-visible), end, visible
+}
+
+func (w *workspace) logScrollbar() ui.Scrollbar {
+	text := w.logTextBounds()
+	track := image.Rect(text.Max.X+4, text.Min.Y, text.Max.X+12, text.Max.Y)
+	first, _, visible := w.logWindow()
+	return ui.LayoutScrollbar(track, true, visible, max(0, len(w.logRows)-visible), first)
 }
 
 func (w *workspace) orderedLogSelection() (logPosition, logPosition) {
@@ -64,7 +74,11 @@ func (w *workspace) selectedLogText() string {
 		return ""
 	}
 	var selected strings.Builder
+	firstLine := true
 	for i := a.line; i <= b.line; i++ {
+		if !w.includeLog(w.log[i].level) {
+			continue
+		}
 		line := []rune(w.log[i].text)
 		first, end := 0, len(line)
 		if i == a.line {
@@ -73,9 +87,10 @@ func (w *workspace) selectedLogText() string {
 		if i == b.line {
 			end = min(b.column, end)
 		}
-		if i != a.line {
+		if !firstLine {
 			selected.WriteByte('\n')
 		}
+		firstLine = false
 		selected.WriteString(string(line[first:end]))
 	}
 	return selected.String()
@@ -96,9 +111,9 @@ func (w *workspace) updateLogText() {
 		w.logOffset = len(w.logRows)
 	case inpututil.IsKeyJustPressed(ebiten.KeyEnd):
 		w.logOffset = 0
-	case control && inpututil.IsKeyJustPressed(ebiten.KeyA) && len(w.log) > 0:
-		last := len(w.log) - 1
-		w.logAnchor, w.logCaret = logPosition{}, logPosition{last, len([]rune(w.log[last].text))}
+	case control && inpututil.IsKeyJustPressed(ebiten.KeyA) && len(w.logRows) > 0:
+		first, last := w.logRows[0], w.logRows[len(w.logRows)-1]
+		w.logAnchor, w.logCaret = logPosition{first.line, first.first}, logPosition{last.line, last.first + len(last.text)}
 	case control && inpututil.IsKeyJustPressed(ebiten.KeyC):
 		if selection := w.selectedLogText(); selection != "" {
 			if err := w.clipboard.copy(selection); err != nil {
@@ -110,6 +125,20 @@ func (w *workspace) updateLogText() {
 	bounds := w.logTextBounds()
 	clicked := inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft)
 	pressed := ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft) && !w.pointerClaimed
+	bar := w.logScrollbar()
+	cursor := image.Pt(x, y)
+	if !pressed {
+		w.logScrollDragging = false
+	}
+	if clicked && pressed && !bar.Thumb.Empty() && cursor.In(bar.Track) {
+		w.logScrollDragging = true
+		w.logScrollGrab = bar.Grab(cursor)
+		w.logDragging = false
+	}
+	if w.logScrollDragging {
+		w.logOffset = max(0, len(w.logRows)-visible) - bar.OffsetAt(cursor, w.logScrollGrab)
+		return
+	}
 	if !pressed {
 		w.logDragging = false
 	}
@@ -165,4 +194,5 @@ func (w *workspace) drawLogText(screen *ebiten.Image) {
 		}
 		ui.DrawLabel(clipped, w.logFace, string(row.text), image.Pt(bounds.Min.X, y), tint)
 	}
+	theme.DrawScrollbar(screen, w.logScrollbar())
 }

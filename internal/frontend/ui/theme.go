@@ -14,6 +14,8 @@ type Theme struct {
 	Accent        color.RGBA
 	Text          color.RGBA
 	SecondaryText color.RGBA
+	Success       color.RGBA
+	Caution       color.RGBA
 	Warning       color.RGBA
 	Canvas        color.RGBA
 }
@@ -30,6 +32,8 @@ func DefaultTheme() Theme {
 		Accent:        color.RGBA{R: 48, G: 96, B: 126, A: 255},
 		Text:          color.RGBA{R: 231, G: 238, B: 244, A: 255},
 		SecondaryText: color.RGBA{R: 163, G: 182, B: 201, A: 255},
+		Success:       color.RGBA{R: 141, G: 219, B: 171, A: 255},
+		Caution:       color.RGBA{R: 245, G: 201, B: 93, A: 255},
 		Warning:       color.RGBA{R: 255, G: 167, B: 148, A: 255},
 		Canvas:        color.RGBA{R: 13, G: 18, B: 25, A: 255},
 	}

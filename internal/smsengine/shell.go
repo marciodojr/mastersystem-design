@@ -2,6 +2,7 @@ package smsengine
 
 import (
 	"image"
+	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
 
@@ -88,7 +89,7 @@ func fitEditor(content image.Rectangle, editor embeddedView) ui.Surface {
 }
 
 func (w *workspace) hasTextFocus() bool {
-	return (w.tab == logTab && w.entering) || (w.tab == entitiesTab && w.actors.graphicPicker.open) ||
+	return (w.tab == entitiesTab && w.actors.graphicPicker.open) ||
 		((w.tab == spritesTab || w.tab == entitiesTab) && w.actors.field != "") ||
 		(w.tab == soundTab && w.sound != nil && w.sound.HasTextFocus()) ||
 		(w.tab == tilesTab && w.tiles != nil && w.tiles.HasTextFocus())
@@ -105,14 +106,24 @@ func (w *workspace) drawShell(screen *ebiten.Image) {
 			continue
 		}
 		action := shellAction(i)
-		highlighted := action == buildPlayAction || action == openAction && w.entering || action == playAction && w.tab == playTab
+		highlighted := action == buildPlayAction || action == openAction && w.dialog == folderDialog || action == playAction && w.tab == playTab
 		w.toolbarButton(screen, bounds, actionLabels[action], highlighted)
 	}
 
-	statusY := frame.Bottom.Min.Y
-	ui.FillRect(screen, frame.Bottom, theme.Panel)
-	w.label(screen, w.short(w.name, 220), 12, statusY+5, theme.Text)
-	w.label(screen, w.short(w.latest.text, w.size.X-256), 244, statusY+5, workspaceLevelColor(w.latest.level))
+	theme.DrawStatusBar(screen, w.face.Source, frame.Bottom, w.statusBar())
+	w.buildStatusDrawn = w.queuedBuild != saveAction
+}
+
+func (w *workspace) statusBar() ui.StatusBar {
+	_, message, _ := strings.Cut(w.latest.text, "] ")
+	status := ui.StatusBar{
+		Context: w.name, Message: message, Kind: w.latest.kind,
+		Unsaved: w.hasUnsavedChanges(), ROMLoaded: w.play != nil,
+	}
+	if w.queuedBuild != saveAction {
+		status.Kind, status.Message = ui.StatusProgress, "Compiling ROM"
+	}
+	return status
 }
 
 func (w *workspace) click(point image.Point) bool {
@@ -123,18 +134,14 @@ func (w *workspace) click(point image.Point) bool {
 		}
 	}
 	buttons := actionRects(w.size.X)
-	_, folderSubmit := w.folderRects()
 	switch {
 	case point.In(buttons[saveAction]):
 		w.reportSave()
 	case point.In(buttons[openAction]):
-		w.selectTab(logTab)
-		w.folder = w.project.root
-		w.entering = true
+		w.folder, w.folderError = w.project.root, ""
+		w.showDialog(folderDialog)
 	case w.tab == playTab && point.In(w.secondaryToolbar().Bounds):
 		w.clickEmulatorToolbar(point)
-	case w.tab == logTab && w.entering && point.In(folderSubmit):
-		w.submitFolder()
 	default:
 		return !point.In(w.contentBounds())
 	}

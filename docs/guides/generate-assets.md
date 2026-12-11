@@ -8,7 +8,7 @@ Work from the repository root. Install the editor prerequisites first. For the m
 
    ```sh
    # export EGL_PLATFORM=x11
-   go run ./cmd/smsengine tiles -project romkit/build/generated-tiles.json
+   go run ./cmd/smsengine-gui tiles -project romkit/build/generated-tiles.json
    ```
 
 2. Click **Generator** in the left rail. Choose **Hazard** as the **Tile role**, **Deep Water** as the **Asset type**, and **Grass** as the **Room material**.
@@ -23,7 +23,7 @@ Work from the repository root. Install the editor prerequisites first. For the m
 1. In a terminal, open a working project in the sound editor.
 
    ```sh
-   go run ./cmd/smsengine sound -project romkit/build/generated-sound.json
+   go run ./cmd/smsengine-gui sound -project romkit/build/generated-sound.json
    ```
 
 2. Click **Generate** and select **Gameplay → Error → Falling Beep**. Select a candidate and click **Preview**. Switch to **Double Reject** to hear a different style for the same role.
@@ -42,8 +42,8 @@ Work from the repository root. Install the editor prerequisites first. For the m
 From the repository root, generate one batch of Grass terrain and one of Error sound cues.
 
 ```sh
-grass=$(go run ./cmd/smsengine assets generate -theme grass -seed 42 -count 8)
-errors=$(go run ./cmd/smsengine assets generate -theme error -seed 42 -count 8)
+grass=$(go run ./cmd/smsengine-cli assets generate -theme grass -seed 42 -count 8)
+errors=$(go run ./cmd/smsengine-cli assets generate -theme error -seed 42 -count 8)
 ```
 
 Each command prints a fresh directory under `romkit/build/assets`. Use `-out` to change the parent directory. The batch manifest records the recipe version, seed, candidate count, and project references. The same inputs reproduce the candidate files in a new directory.
@@ -54,8 +54,8 @@ Open the Grass PNG previews to compare floor repeats and wall caps in an assembl
 mkdir -p romkit/build/asset-review
 cp -n "$grass/grass-01.json" romkit/build/asset-review/grass-01.json
 cp -n "$errors/error-effects.json" romkit/build/asset-review/error-effects.json
-go run ./cmd/smsengine tiles -project romkit/build/asset-review/grass-01.json -preview-layout "$grass/batch.json"
-go run ./cmd/smsengine sound -project romkit/build/asset-review/error-effects.json
+go run ./cmd/smsengine-gui tiles -project romkit/build/asset-review/grass-01.json -preview-layout "$grass/batch.json"
+go run ./cmd/smsengine-gui sound -project romkit/build/asset-review/error-effects.json
 ```
 
 With `-preview-layout`, the tile editor starts in **Room** view and updates the assembly as you edit tiles or change the palette. Click a tile in the room to select it, or choose **Tile** to return to the isolated and repeated previews. The layout uses the exported tile order.

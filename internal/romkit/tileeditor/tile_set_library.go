@@ -120,10 +120,10 @@ func (editor *editor) updateTileSetLibrary(layout editorLayout) {
 		panel.listStart = min(max(0, count-visible), max(0, panel.listStart-int(wheel)))
 	}
 	if editor.cursor.In(bounds.preview) && len(panel.preview.Tiles) > 0 {
-		if ebiten.IsKeyPressed(ebiten.KeyShift) {
-			panel.previewY -= int(wheel * 40)
-		} else if wheel != 0 {
-			editor.zoomStep = ui.ZoomByWheel(editor.selectedZoomStep()+1, wheel)
+		_, y, zoom := ui.CanvasWheel()
+		panel.previewY -= int(y * 40)
+		if zoom != 0 {
+			editor.zoomStep = ui.ZoomByWheel(editor.selectedZoomStep()+1, zoom)
 		}
 	}
 	if !inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) {
@@ -235,7 +235,7 @@ func (editor *editor) drawTileSetLibrary(screen *ebiten.Image, layout editorLayo
 		if index := slices.IndexFunc(sets, func(set tile.TileSet) bool { return set.ID == panel.local }); index >= 0 {
 			caption = sets[index].Name
 		}
-		editor.label(screen, "Local Tile Sets", bounds.search.Min.X, bounds.search.Min.Y+5, 15, theme.SecondaryText)
+		editor.label(screen, "Local Tile Sets", bounds.search.Min.X, bounds.search.Min.Y+5, ui.CompactFontSize, theme.SecondaryText)
 	} else {
 		editor.drawLibraryField(screen, bounds.search, panel.query, "Search Tile Sets", panel.focus == librarySearch)
 	}
@@ -253,7 +253,7 @@ func (editor *editor) drawTileSetLibrary(screen *ebiten.Image, layout editorLayo
 		editor.button(screen.SubImage(row).(*ebiten.Image), row, name, selected)
 	}
 	if count == 0 {
-		editor.label(screen, "No matching Tile Sets.", bounds.list.Min.X, bounds.list.Min.Y+6, 15, theme.SecondaryText)
+		editor.label(screen, "No matching Tile Sets.", bounds.list.Min.X, bounds.list.Min.Y+6, ui.CompactFontSize, theme.SecondaryText)
 	}
 	if len(panel.preview.Tiles) == 0 {
 		return
@@ -262,11 +262,11 @@ func (editor *editor) drawTileSetLibrary(screen *ebiten.Image, layout editorLayo
 	if panel.publish {
 		nameLabel = "Publication name"
 	}
-	editor.label(screen, nameLabel, bounds.name.Min.X, bounds.name.Min.Y-20, 14, theme.SecondaryText)
+	editor.label(screen, nameLabel, bounds.name.Min.X, bounds.name.Min.Y-20, ui.CompactFontSize, theme.SecondaryText)
 	editor.drawLibraryField(screen, bounds.name, panel.name, nameLabel, panel.focus == libraryName)
 	editor.button(screen, bounds.apply, action, true)
 	header := image.Rect(bounds.preview.Min.X, bounds.canvas.Min.Y+10, bounds.preview.Max.X, bounds.preview.Min.Y)
-	editor.label(screen.SubImage(header).(*ebiten.Image), fmt.Sprintf("%s · %d tiles", caption, len(panel.preview.Tiles)), header.Min.X, header.Min.Y, 16, theme.Text)
+	editor.label(screen.SubImage(header).(*ebiten.Image), fmt.Sprintf("%s · %d tiles", caption, len(panel.preview.Tiles)), header.Min.X, header.Min.Y, ui.BodyFontSize, theme.Text)
 	editor.drawTileSetPreview(screen, layout, bounds.preview)
 }
 
@@ -279,7 +279,7 @@ func (editor *editor) drawLibraryField(screen *ebiten.Image, bounds image.Rectan
 		value, foreground = placeholder, theme.SecondaryText
 	}
 	rect(screen, bounds, fill)
-	editor.label(screen.SubImage(bounds.Inset(4)).(*ebiten.Image), value, bounds.Min.X+8, bounds.Min.Y+5, 15, foreground)
+	editor.label(screen.SubImage(bounds.Inset(4)).(*ebiten.Image), value, bounds.Min.X+8, bounds.Min.Y+5, ui.CompactFontSize, foreground)
 }
 
 func (editor *editor) drawTileSetPreview(screen *ebiten.Image, layout editorLayout, area image.Rectangle) {

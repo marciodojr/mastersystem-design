@@ -1,6 +1,6 @@
 # Master System Emulator and ROM Development Kit
 
-A Go emulator and development kit for the North American NTSC Sega Master System II. `mastersystem` plays ROMs. `smsengine` lets you edit tiles and sound, build Go ROMs, and play them in one workspace.
+A Go emulator and development kit for the North American NTSC Sega Master System II. `smsemulator` is the standalone GUI ROM player. `smsengine` combines ROM build and asset commands with the workspace, editors, and playback in one app and requires a graphical session at startup. `smsengine-cli` is the separate display-free CLI, and `smsengine-gui` provides only the GUI command set.
 
 ## Use the tools
 

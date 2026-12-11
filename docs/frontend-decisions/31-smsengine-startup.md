@@ -1,26 +1,21 @@
-# M31 — Start smsengine with or without a desktop
+# M31 — Separate command-line and desktop applications
 
-[Artifact plan](../implementation-plans/31-smsengine-artifact-plan.md) · [M30 design](../rom-development/30-smsengine-design.md)
-
-An installed `smsengine` must build ROMs and perform other scripted operations without opening a window. The same executable must open the desktop workspace and run shared playback in-process. Ebitengine v2.9.8 initializes GLFW during package initialization on the tested Linux host, before command dispatch can choose either path. The [upstream headless discussion](https://github.com/hajimehoshi/ebiten/issues/353) provides context.
+The project provides three engine command binaries. `smsengine` imports and combines the CLI and GUI application packages in one process, retaining the integrated command surface. `smsengine-cli` imports only the CLI package and runs without Ebitengine. `smsengine-gui` contains only windowed workspace, gallery, editor, and playback commands. The standalone ROM player is `smsemulator`, which is always a GUI application.
 
 ## Decision
 
-Use deferred native graphics initialization as the M32 baseline. Keep state-only initialization and Ebitengine's main-thread lock in place. Initialize the native platform, GLFW, and monitor callback when entering desktop mode, on the main thread and before calling APIs that query the desktop. Handle startup errors through the desktop command's diagnostics. Scripted handlers use the existing compiler and asset APIs without invoking desktop startup. Both desktop shells retain one host loop per process.
+Build the three commands from separate Go application packages:
 
-Build from a tagged checkout using a checked-in, reviewable patch against the pinned dependency and an isolated build-time overlay. Apply the patch to a verified copy of the dependency without changing the developer's module cache. Keep ordinary ROM API imports available to projects in separate Go modules. Those projects can invoke the installed tool from their own directories. Versioned `go install …@version` cannot apply a checkout-local replacement, so document checkout installation unless an upstream fix or an independently verified versioned dependency makes direct installation possible.
+- `internal/smsenginecli` owns ROM build and asset command handling. `cmd/smsengine-cli` calls this package and does not import Ebitengine or frontend packages, so this binary can run and be tested without a display.
+- `internal/smsenginegui` owns workspace, gallery, tile and sound editor, and playback command handling. `cmd/smsengine-gui` calls only this package and requires a graphical session.
+- `cmd/smsengine` imports both application packages and dispatches in-process. Because the combined app includes Ebitengine, it requires a graphical session even when the selected command is a CLI operation. This preserves the original single-process command surface for final desktop validation.
 
-This approach preserves two installed executables and in-process playback. A helper executable would add a third binary. A virtual X server would add a display dependency to automation. Runtime initializer interception would couple startup to private Go implementation details.
+The command packages use shared ROM, asset, workspace, and emulator packages under `internal/`; the CLI package does not import GUI code. `smsemulator` remains GUI-only. Do not run its command tests as headless tests. Compile it as part of build verification and use a desktop session for interactive validation.
 
-## Prototype evidence
+This package separation gives display-free command-line work a dedicated executable without changing Ebitengine or emulated hardware. The combined `smsengine` retains the original single-app behavior and therefore retains the GUI startup dependency. Use it in a desktop session for final user validation.
 
-On Ubuntu 26.04.1 LTS with Go 1.27.4, the Ebitengine specialist prepared a disposable copy of v2.9.8. In `internal/ui/ui_glfw.go`, the probe moved the platform, GLFW, and monitor initialization out of `UserInterface.init` into a separate method. In `run.go`, it called that method at the start of `RunGameWithOptions`, before initial window positioning. A local module replacement selected this copy. The probe linked the existing ROM builder and a small Ebitengine game.
+## Verification
 
-- With `DISPLAY` and `WAYLAND_DISPLAY` unset and PulseAudio and PipeWire directed to unavailable endpoints, the probe built the maintained green-screen example into a 32,768-byte cartridge. Repeated outputs were byte-identical with SHA-256 `73b044f1d9f4096a5b4435957cea0ace1ba821afb2f6908487040d601042c07a`.
-- The same probe executable ran the desktop game under the host's X11 setting, completed three draw callbacks, and exited normally. This establishes desktop startup and drawing on this host. Audio, actual emulator playback, and other platforms belong to the implementation checks.
+Run headless command tests for `internal/smsenginecli` and verify that `go list -deps ./cmd/smsengine-cli` contains no Ebitengine or frontend package. Build all four executables directly. Run `smsengine-cli` help and a representative ROM build with both display variables unset. Do not run `smsengine`, `smsengine-gui`, or `smsemulator` tests headlessly; validate their command paths in a graphical session.
 
-## M32 and M33 handoff
-
-- M32 owns the checked-in patch and reproducible checkout build path. Review initialization and window-query callers before applying the prototype. Cover pre-loop configuration, unavailable display errors, and the supported host targets. Keep the unpatched dependency path available for unaffected builds where appropriate.
-- Verify the same installed desktop-capable binary in desktop playback and in a no-display environment. M33 extends the headless checks to build diagnostics, asset declarations, batch generation, and library installation before retiring the current tools. M35 repeats those checks from a clean candidate.
-- Keep build-time native development requirements distinct from runtime display and audio requirements. Record the actual install method in the contributor and external-project guides.
+Run GUI interaction checks through `smsengine`, `smsengine-gui`, or `smsemulator` in a graphical session. On the recorded Ubuntu host, set `EGL_PLATFORM=x11` for window-opening checks when the inherited Wayland EGL setting prevents startup; if that fails, retry without the override as documented in the frontend verification skill.

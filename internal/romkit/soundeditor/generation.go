@@ -8,6 +8,7 @@ import (
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/assetgen"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/sound"
 )
@@ -121,11 +122,11 @@ func savedBatchRow(index int) image.Rectangle {
 func (e *editor) drawGeneration(screen *ebiten.Image) {
 	role := cueRoles[e.generation.role]
 	groupIndex := cueGroupFor(role)
-	e.label(screen, "Group", 42, 83, 15, buttonTheme.SecondaryText)
+	e.label(screen, "Group", 42, 83, ui.CompactFontSize, buttonTheme.SecondaryText)
 	for index, group := range cueGroups {
 		e.button(screen, groupButton(index), group.name, index == groupIndex)
 	}
-	e.label(screen, "Audio role", 42, 126, 15, buttonTheme.SecondaryText)
+	e.label(screen, "Audio role", 42, 126, ui.CompactFontSize, buttonTheme.SecondaryText)
 	for index, option := range cueGroups[groupIndex].roles {
 		label := option
 		if e.generation.curation.open {
@@ -133,11 +134,11 @@ func (e *editor) drawGeneration(screen *ebiten.Image) {
 		}
 		e.button(screen, roleButton(index), label, option == role)
 	}
-	e.label(screen, "Style", 42, 169, 15, buttonTheme.SecondaryText)
+	e.label(screen, "Style", 42, 169, ui.CompactFontSize, buttonTheme.SecondaryText)
 	for index, style := range assetgen.CueStyles(role) {
 		e.button(screen, styleButton(index), style, style == e.generation.style)
 	}
-	e.label(screen, fmt.Sprintf("%s batch · seed %d", e.generation.style, e.generation.seed), 42, 209, 21, buttonTheme.Text)
+	e.label(screen, fmt.Sprintf("%s batch · seed %d", e.generation.style, e.generation.seed), 42, 209, ui.HeadingFontSize, buttonTheme.Text)
 	e.drawBatchSidebar(screen)
 	for index, effect := range e.generation.candidates {
 		e.button(screen, generationRow(index), effect.Name, index == e.generation.selected && e.generation.curation.pick == nil)
@@ -160,7 +161,7 @@ func (e *editor) drawGeneration(screen *ebiten.Image) {
 		messageColor = buttonTheme.Warning
 	}
 	if !e.embedded {
-		e.label(screen, e.status, 42, 672, 15, messageColor)
+		e.label(screen, e.status, 42, 672, ui.CompactFontSize, messageColor)
 	}
 }
 

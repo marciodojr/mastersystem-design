@@ -2,9 +2,6 @@ package tileeditor
 
 import (
 	"fmt"
-
-	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/inpututil"
 )
 
 type tileRemoval struct {
@@ -23,6 +20,7 @@ func (editor *editor) confirmRemoval(set bool) {
 	}
 	editor.painting, editor.zoomDragging = false, false
 	editor.removal = &removal
+	editor.confirmDialog.Request("Remove tiles?", "Remove "+removal.label+"? Numeric ROM references may change.", "Remove")
 	editor.report("Enter removes. Esc cancels. Check numeric ROM references for "+removal.label+".", false)
 }
 
@@ -30,22 +28,8 @@ func (editor *editor) confirmRemoval(set bool) {
 func (editor *editor) CancelRemoval() {
 	if editor.removal != nil {
 		editor.removal = nil
+		editor.confirmDialog.Open = false
 		editor.report("Tile removal canceled.", false)
-	}
-}
-
-func (editor *editor) updateRemoval() {
-	switch {
-	case inpututil.IsKeyJustPressed(ebiten.KeyEscape), inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft):
-		editor.CancelRemoval()
-	case inpututil.IsKeyJustPressed(ebiten.KeyEnter), inpututil.IsKeyJustPressed(ebiten.KeyNumpadEnter):
-		removal := editor.removal
-		editor.removal = nil
-		if err := editor.removeTiles(removal.slots); err != nil {
-			editor.report(err.Error(), true)
-			return
-		}
-		editor.report("Removed "+removal.label+".", false)
 	}
 }
 

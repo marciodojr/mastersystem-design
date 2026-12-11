@@ -4,7 +4,7 @@
 
 ## Scope and entry points
 
-The release ships `mastersystem` and `smsengine`. `mastersystem <rom-file>` keeps its existing launch and controls. `smsengine` opens a project workspace with build diagnostics, tile and sound editors, the asset library, and an embedded play view. Go source stays in an external editor. The workspace lists the manifest's sources and shows source paths and locations from compiler diagnostics. A starter project supplies a version 2 manifest and minimal Go source. Creation in a nonempty directory must preserve existing files.
+The release ships `smsemulator` and three SMS Engine commands. `smsengine` imports both the CLI and GUI app packages and runs either command family in one process. `smsengine-cli` contains only build and asset operations and has no Ebitengine dependency. `smsengine-gui` contains only workspace, gallery, editor, and playback commands. `smsemulator <rom-file>` opens a ROM in the standalone GUI. Go source stays in an external editor. The workspace lists the manifest's sources and shows source paths and locations from compiler diagnostics. A starter project supplies a version 2 manifest and minimal Go source. Creation in a nonempty directory must preserve existing files.
 
 | Current entry point | Workspace access | Planned command-line access |
 |---|---|---|
@@ -29,7 +29,7 @@ Stage a new cartridge and playback session before replacing the current session.
 - `internal/emulator` owns machine construction, device wiring and emulated timing. Existing device packages continue to implement the CPU, video, input and PSG. ROM compilation and asset packages retain their own headless APIs.
 - Extract shared ROM loading and playback session setup from the standalone entry point and Ebitengine frontend. Reuse the frontend coordinator, controller mapping, frame presentation, PCM buffering and player lifecycle. Give application shells a playback surface with update, draw and close operations and let the shell supply its active-input state. The standalone command remains a thin shell for the same surface.
 - The `smsengine` shell owns project state, build and publish coordination, and switching workspaces. Tile and sound editor views reuse their existing editor and export implementations. Keep one top-level Ebitengine game loop for each desktop process. Current editor and emulator `Run` functions each start a loop, so extract reusable views before composing them. The shell arbitrates sound preview and playback through one desktop audio context, with explicit cleanup when switching views.
-- `smsengine` links the playback implementation in-process and can run the integrated emulator without `mastersystem` installed. Host graphics, sound and controller adapters stay outside the hardware and build packages.
+- The combined `smsengine` app imports the CLI and GUI application packages. The CLI app and GUI app remain independently buildable, and the CLI has no frontend dependency. Host graphics, sound and controller adapters stay outside the hardware and build packages.
 
 ## Compatibility and verification
 

@@ -10,10 +10,10 @@ For the kit tools and examples, see [Build your own SMS ROM](#build-your-own-sms
 
 - Go 1.24 or newer.
 - A desktop session with working graphics and audio services for interactive use.
-- On Linux, CGO enabled, a C compiler such as GCC or Clang, GNU `patch`, `pkg-config`, and X11/GLX and ALSA development headers. On Debian-like systems, the required development packages are:
+  - On Linux, CGO enabled, a C compiler such as GCC or Clang, `pkg-config`, and X11/GLX and ALSA development headers. On Debian-like systems, the required development packages are:
 
   ```sh
-  sudo apt install patch build-essential pkg-config libx11-dev libxcursor-dev libxrandr-dev libxinerama-dev libxi-dev libxrender-dev libxext-dev libxxf86vm-dev libgl-dev libasound2-dev
+  sudo apt install build-essential pkg-config libx11-dev libxcursor-dev libxrandr-dev libxinerama-dev libxi-dev libxrender-dev libxext-dev libxxf86vm-dev libgl-dev libasound2-dev
   ```
 
 - On Linux at runtime, a configured PulseAudio-compatible server such as PulseAudio or PipeWire's `pipewire-pulse` is preferred. A configured ALSA device is the fallback.
@@ -25,13 +25,13 @@ The Linux package command above is for Debian-like systems; other distributions 
 Run these commands from the repository root:
 
 ```sh
-go test -count=1 ./...
+go test -count=1 ./internal/smsenginecli ./internal/smsenginecmd ./cmd/smsengine-cli
 go vet ./...
 mkdir -p romkit/build/bin
-go build -o romkit/build/bin/ ./cmd/mastersystem ./cmd/smsengine
+go build -o romkit/build/bin/ ./cmd/smsemulator ./cmd/smsengine-cli ./cmd/smsengine-gui ./cmd/smsengine
 ```
 
-These commands test and build the Go project. Passing them does not establish that a particular ROM works, that a desktop window opens, or that audio is audible.
+These commands test the display-free CLI packages, and build the CLI, GUI, combined engine, and standalone emulator. `smsengine-cli` runs without a display. The combined `smsengine`, `smsengine-gui`, and standalone `smsemulator` are desktop applications. Do not run tests for them headlessly. Passing these checks does not establish that a particular ROM works, that a desktop window opens, or that audio is audible.
 
 ## Choose A ROM
 
@@ -59,10 +59,10 @@ These terms support personal, noncommercial use; they do not make the games publ
 From the repository root, provide exactly one ROM path:
 
 ```sh
-romkit/build/bin/mastersystem /path/to/your-game.sms
+romkit/build/bin/smsemulator /path/to/your-game.sms
 ```
 
-Relative paths are also accepted, for example `romkit/build/bin/mastersystem ./games/your-game.sms`. The command does not provide a ROM picker or accept additional options. Close the emulator using your desktop window's close control.
+The standalone `smsemulator` command opens a desktop window and requires a graphical session. Relative paths are also accepted, for example `romkit/build/bin/smsemulator ./games/your-game.sms`. The command does not provide a ROM picker or accept additional options. Close the emulator using your desktop window's close control.
 
 ### Play a ROM in smsengine
 
@@ -114,7 +114,7 @@ The CPU is instruction-stepped, not bus-cycle accurate. Support for PAL, other V
 Diagnostics are off by default. To enable them for one launch, set `MASTERSYSTEM_DIAGNOSTICS=1`:
 
 ```sh
-MASTERSYSTEM_DIAGNOSTICS=1 romkit/build/bin/mastersystem /path/to/your-game.sms
+MASTERSYSTEM_DIAGNOSTICS=1 romkit/build/bin/smsemulator /path/to/your-game.sms
 ```
 
 The program writes one startup event and then bounded frontend/machine snapshots about once per second to standard error. Snapshots include focus and frame state, CPU/VDP values, input changes, and audio sample/queue counters. Set the variable to `0` or unset it to disable diagnostics.
@@ -128,14 +128,14 @@ Use the ordinary launch command first and leave graphics environment variables u
 **One-host workaround only:** On the inspected Ubuntu 26.04.1 GNOME Wayland/XWayland host with Intel HD Graphics 620 and NVIDIA GeForce 940MX (driver 580.196.07), the shell's inherited `EGL_PLATFORM=wayland` reproducibly crashes during window creation. On that exact host, `EGL_PLATFORM=x11` allowed the window to start through XWayland:
 
 ```sh
-EGL_PLATFORM=x11 romkit/build/bin/mastersystem /path/to/your-game.sms
+EGL_PLATFORM=x11 romkit/build/bin/smsemulator /path/to/your-game.sms
 ```
 
 This is not a general Ubuntu or Linux fix. Do not copy the override to another machine unless that system has independently reproduced the same startup failure. The detailed [Ubuntu desktop decision](platform-decisions/ubuntu-desktop.md) records the host and limits of its validation.
 
 ## Build your own SMS ROM
 
-Run `smsengine workspace path/to/folder` to open or create a workspace. Pass `.` to use the current directory. All editable assets load from `smsengine.json`. Use **Save** to persist changes, then open **Emulator** and choose **Build & Play** to build from the saved assets and boot the ROM. The status bar shows the workspace name and latest message. Open **Log** and scroll to read earlier messages. [Workspace walkthrough](guides/smsengine-workspace.md)
+Run `smsengine workspace path/to/folder` to open or create a workspace. Pass `.` to use the current directory. All editable assets load from `smsengine.json`. Use **Save** to persist changes, then open **Emulator** and choose **Build & Play** to build from the saved assets and boot the ROM. The status bar shows the workspace name and latest message. **Unsaved** indicates pending workspace edits, and **ROM loaded** indicates an available emulator session. Open **Log** and scroll to read earlier messages. [Workspace walkthrough](guides/smsengine-workspace.md)
 
 Open **Map** to edit Visual artwork, Environment properties, and Entity placements separately. Use **Visibility** to inspect any combination of artwork, collision, entities, priority, and palettes. Pickup Room includes four tree scenarios to try through **Build & Play**. [Map layers and walkthrough](guides/smsengine-workspace.md#work-with-map-layers)
 
@@ -147,9 +147,9 @@ Use `smsengine` to build, edit, and test a Go ROM. The [build instructions](#bui
 | [`smsengine tiles`](guides/smstile.md) | Edits tiles and palettes and exports graphics for the ROM. | When you want to create or edit graphics |
 | [`smsengine sound`](guides/smssound.md) | Edits and previews PSG sounds and exports them for the ROM. | When you want to create or edit audio |
 | `smsengine assets` | Generates candidate batches and copies the curated library. | To start from reusable assets |
-| `smsengine play` or `mastersystem` | Runs the built ROM. | To play and test it |
+| `smsengine play` or `smsemulator` | Runs the built ROM. | To play and test it |
 
-The editors and emulator require desktop graphics, and sound playback requires configured audio. On Linux, the checkout-built engine can build ROMs, generate asset declarations, and manage batches and libraries without a display. The examples write local output to `romkit/build/`. [Prerequisites](#prerequisites) · [ROM kit setup and manifests](../romkit/README.md) · [Build from your own Go project](guides/developing-roms-in-your-own-project.md)
+The editors and emulator require desktop graphics, and sound playback requires configured audio. On Linux, use the separately built `smsengine-cli` to build ROMs, generate asset declarations, and manage batches and libraries without a display. The combined `smsengine` includes the GUI dependency and is used from a desktop session. The examples write local output to `romkit/build/`. [Prerequisites](#prerequisites) · [ROM kit setup and manifests](../romkit/README.md) · [Build from your own Go project](guides/developing-roms-in-your-own-project.md)
 
 ### Illustrated ROM examples
 
@@ -165,9 +165,13 @@ The editors and emulator require desktop graphics, and sound playback requires c
 | Asset pilot review room | An assembled room and four bundled cues. | [Build the pilot room](guides/asset-pilot-room.md) |
 | Library Room | A playable room with bundled Stone tiles, a gem, music, and event cues. | [Build and play Library Room](../romkit/examples/golibraryroom/README.md) |
 
+## Switch workspaces
+
+Choose **Open folder**, enter the project path, and press **Enter**. If prompted about unsaved changes, choose **Discard changes** to switch projects or **Cancel** to keep editing the current project. The window also asks before discarding unsaved edits on close. [Workspace guide](guides/smsengine-workspace.md#edit-and-save)
+
 ## Build, play, and inspect workspace logs
 
-Open **Emulator** in the workspace to use **Build**, **Play**, **Build & Play**, or **Restart**. In **Log**, drag over text and use your system’s copy shortcut. Use **Ctrl+A** or **Command+A** to select the full log. [Workspace guide](guides/smsengine-workspace.md)
+Open **Emulator** in the workspace to use **Build**, **Play**, **Build & Play**, or **Restart**. In **Log**, use the severity filter in the secondary toolbar to narrow the entries. Drag over text and use your system’s copy shortcut. Use **Ctrl+A** or **Command+A** to select every visible entry. [Workspace guide](guides/smsengine-workspace.md)
 
 ## Organize Tile Sets
 

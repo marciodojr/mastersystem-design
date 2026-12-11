@@ -55,7 +55,7 @@ func (e *editor) DrawToolbar(screen *ebiten.Image, toolbar ui.EditorToolbar, cur
 	if e.generation.open {
 		title = "Generate audio"
 	}
-	ui.DrawLabel(screen, &text.GoTextFace{Source: e.face, Size: 22}, title,
+	ui.DrawLabel(screen, &text.GoTextFace{Source: e.face, Size: ui.TitleFontSize}, title,
 		toolbar.Bounds.Min.Add(image.Pt(ui.PanelPadding, 10)), buttonTheme.Text)
 	actions := e.toolbarActions()
 	for index, action := range actions {
@@ -77,9 +77,6 @@ func (e *editor) ClickToolbar(cursor image.Point, toolbar ui.EditorToolbar) {
 	for index, action := range actions {
 		if !cursor.In(e.toolbarButton(toolbar, index, len(actions))) {
 			continue
-		}
-		if action.label != "Reopen" {
-			e.confirmReopen = false
 		}
 		e.sliderDrag = nil
 		if e.commitEdits() {

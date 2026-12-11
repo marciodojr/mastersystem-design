@@ -131,9 +131,9 @@ func (g *gallery) drawCatalog(screen *ebiten.Image, view image.Rectangle) {
 	}
 	c.reflow(view.Dx())
 	origin := view.Min.Sub(c.offset)
-	g.label(screen, "Button Catalog", origin.Add(image.Pt(0, buttonCatalogTop)), 20)
+	g.label(screen, "Button Catalog", origin.Add(image.Pt(0, buttonCatalogTop)), ui.HeadingFontSize)
 	for _, heading := range c.headings {
-		g.label(screen, heading.name, origin.Add(heading.position), 15)
+		g.label(screen, heading.name, origin.Add(heading.position), ui.CompactFontSize)
 	}
 	for _, button := range c.buttons {
 		bounds := button.bounds.Add(origin)

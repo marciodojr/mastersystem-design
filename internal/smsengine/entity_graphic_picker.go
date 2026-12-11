@@ -19,8 +19,13 @@ type graphicChoice struct {
 	animation bool
 }
 
+const (
+	entityGraphicTop = 78
+	entityFieldsTop  = entityGraphicTop + ui.DropdownTriggerHeight + 8
+)
+
 func entityGraphicMenu(layout actorLayout) ui.Dropdown {
-	return ui.Dropdown{Trigger: actorPanelButton(layout.right, 78, 0, 1), RowHeight: ui.PanelButtonHeight}
+	return ui.NewDropdown(ui.PanelButtonBounds(layout.right, entityGraphicTop, 0, 1, ui.DropdownTriggerHeight))
 }
 
 func (e *actorEditor) graphicChoice(index int) graphicChoice {
@@ -57,7 +62,7 @@ func (e *actorEditor) selectedGraphicChoice(entity actor.Definition) int {
 }
 
 func graphicMenuRows(layout actorLayout, menu ui.Dropdown, count int) int {
-	return min(count, max(1, (layout.right.Max.Y-menu.Trigger.Max.Y)/menu.RowHeight))
+	return min(count, max(1, (layout.right.Max.Y-menu.Trigger().Max.Y)/ui.DropdownRowHeight))
 }
 
 func (w *workspace) updateEntityGraphicPicker(cursor image.Point, layout actorLayout, clicked bool, wheel float64) bool {
@@ -66,7 +71,7 @@ func (w *workspace) updateEntityGraphicPicker(cursor image.Point, layout actorLa
 	menu := entityGraphicMenu(layout)
 	picker := &e.graphicPicker
 	if !picker.open {
-		if entity == nil || e.field != "" || !clicked || !cursor.In(menu.Trigger) {
+		if entity == nil || e.field != "" || !clicked || !cursor.In(menu.Trigger()) {
 			return false
 		}
 		picker.open = true
@@ -124,7 +129,7 @@ func (w *workspace) drawEntityGraphicPicker(screen *ebiten.Image, layout actorLa
 	menu := entityGraphicMenu(layout)
 	picker := e.graphicPicker
 	selected := e.selectedGraphicChoice(entity)
-	theme.DrawDropdown(screen, w.face.Source, menu, w.short(e.graphicChoice(selected).label, menu.Trigger.Dx()-42), picker.open)
+	theme.DrawDropdown(screen, w.face.Source, menu, e.graphicChoice(selected).label, picker.open)
 	if !picker.open {
 		return
 	}
@@ -133,7 +138,6 @@ func (w *workspace) drawEntityGraphicPicker(screen *ebiten.Image, layout actorLa
 	first := min(picker.first, count-rows)
 	for row := range rows {
 		index := first + row
-		bounds := menu.Row(row)
-		theme.DrawButton(screen, w.face.Source, bounds, w.short(e.graphicChoice(index).label, bounds.Dx()-20), index == picker.active)
+		theme.DrawDropdownOption(screen, w.face.Source, menu, row, e.graphicChoice(index).label, index == picker.active)
 	}
 }

@@ -70,10 +70,11 @@ func TestWorkspaceLayoutUsesWindowDimensions(t *testing.T) {
 			}
 		}
 		priorityBox := layout.priorityDropdown()
-		if priorityBox.Min.Y-layout.overlayOption(gameplayOverlay).Max.Y < 12 ||
+		if priorityBox.Size() != layout.artworkDropdown(paintTiles).Size() ||
+			priorityBox.Min.Y-layout.overlayOption(gameplayOverlay).Max.Y < 5 ||
 			layout.artworkDropdown(paintTiles).Min.Y < priorityBox.Max.Y+4 ||
 			layout.artworkDropdown(selectCells).Min.Y < priorityBox.Max.Y+4 {
-			t.Fatal("priority art needs clear space above and below")
+			t.Fatal("priority art should match the paint dropdown size and have clear space above and below")
 		}
 		pickerPanel := layout.pickerPanel
 		paintBox := layout.artworkDropdown(paintTiles)

@@ -25,8 +25,7 @@ func DrawLabel(screen *ebiten.Image, face text.Face, label string, position imag
 const (
 	// Button dimensions are logical pixels at the native UI scale.
 	// Margin separates neighboring buttons; padding insets their labels.
-	ButtonWidth        = 65
-	ButtonFontSize     = 11
+	ButtonWidth        = 76
 	ButtonHeight       = 50
 	ButtonIconSize     = 18
 	ButtonIconStroke   = 1.5
@@ -35,7 +34,7 @@ const (
 	buttonIconLabelGap = 1
 	toolLabelTop       = 31
 	toolIconCenter     = 17
-	buttonLineHeight   = 14
+	buttonLineHeight   = ButtonFontSize + 4
 )
 
 // DrawButtonLabel draws a label at the standard button text size.

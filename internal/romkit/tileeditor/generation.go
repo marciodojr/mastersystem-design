@@ -25,16 +25,18 @@ var (
 )
 
 type terrainPanel struct {
-	open        bool
-	role        int
-	assetType   int
-	material    int
-	seed        uint64
-	roomSeed    uint64
-	candidates  []tile.Project
-	selected    int
-	previewZoom int
-	layout      [][]int
+	open          bool
+	role          int
+	assetType     int
+	material      int
+	seed          uint64
+	roomSeed      uint64
+	candidates    []tile.Project
+	selected      int
+	previewZoom   int
+	previewOffset image.Point
+	previewScroll ui.CanvasScroll
+	layout        [][]int
 }
 
 func (editor *editor) openGeneration() {
@@ -74,7 +76,7 @@ func (editor *editor) generateVisual(role, assetType, material int, seed uint64)
 func (editor *editor) drawGeneration(screen *ebiten.Image, layout editorLayout) {
 	panel := &editor.generation
 	x, y := layout.inspector.Min.X+12, layout.inspector.Min.Y
-	editor.label(screen, "Tile role", x, y+8, 15, theme.SecondaryText)
+	editor.label(screen, "Tile role", x, y+8, ui.CompactFontSize, theme.SecondaryText)
 	for index, role := range visualRoles {
 		editor.button(screen, layout.filter(0, index), role, index == panel.role)
 	}
@@ -82,19 +84,19 @@ func (editor *editor) drawGeneration(screen *ebiten.Image, layout editorLayout) 
 	if panel.role == 0 {
 		typeLabel = "Terrain material"
 	}
-	editor.label(screen, typeLabel, x, y+85, 15, theme.SecondaryText)
+	editor.label(screen, typeLabel, x, y+85, ui.CompactFontSize, theme.SecondaryText)
 	types := assetgen.VisualTypes(visualRoles[panel.role])
 	for index, name := range types {
 		editor.button(screen, layout.filter(1, index), name, index == panel.assetType)
 	}
 	if panel.role != 0 {
-		editor.label(screen, "Room material", x, y+162, 15, theme.SecondaryText)
+		editor.label(screen, "Room material", x, y+162, ui.CompactFontSize, theme.SecondaryText)
 		for index, material := range terrainMaterials {
 			editor.button(screen, layout.filter(2, index), material, index == panel.material)
 		}
 	}
-	editor.label(screen, fmt.Sprintf("Room preview · seed %d", panel.seed), layout.canvas.Min.X+12, layout.canvas.Min.Y+9, 17, theme.Text)
-	editor.label(screen, "Candidates", layout.browser.Min.X+12, layout.browser.Min.Y+10, 17, theme.Text)
+	editor.label(screen, fmt.Sprintf("Room preview · seed %d", panel.seed), layout.canvas.Min.X+12, layout.canvas.Min.Y+9, ui.BodyFontSize, theme.Text)
+	editor.label(screen, "Candidates", layout.browser.Min.X+12, layout.browser.Min.Y+10, ui.BodyFontSize, theme.Text)
 	for index, candidate := range panel.candidates {
 		editor.drawCandidate(screen, layout.candidate(index), candidate, fmt.Sprint(index+1), index == panel.selected)
 	}
@@ -103,7 +105,7 @@ func (editor *editor) drawGeneration(screen *ebiten.Image, layout editorLayout) 
 	if zoom == 0 {
 		zoom = fitRoomZoom(area, panel.layout)
 	}
-	drawRoom(screen, area, panel.layout, panel.candidates[panel.selected], image.Point{}, zoom)
+	drawRoom(screen, area, panel.layout, panel.candidates[panel.selected], panel.previewOffset, zoom)
 	editor.button(screen, layout.generationAction(0), "New batch", false)
 	editor.button(screen, layout.generationAction(1), editor.candidateActionLabel(), true)
 }
@@ -125,16 +127,10 @@ func (editor *editor) updateGeneration(cursor image.Point, layout editorLayout) 
 		editor.closeGeneration()
 		return
 	}
-	if area := layout.roomPreview(); cursor.In(area) && !ebiten.IsKeyPressed(ebiten.KeyShift) {
-		_, wheel := ebiten.Wheel()
-		if wheel != 0 {
-			panel := &editor.generation
-			zoom := panel.previewZoom
-			if zoom == 0 {
-				zoom = fitRoomZoom(area, panel.layout)
-			}
-			panel.previewZoom = ui.ZoomByWheel(min(zoom, ui.ZoomSteps), wheel)
-		}
+	panel := &editor.generation
+	if updateRoomScroll(layout.roomPreview(), panel.layout, &panel.previewZoom, &panel.previewOffset, &panel.previewScroll, cursor,
+		inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft), ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft)) {
+		return
 	}
 	if !inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) {
 		return
@@ -142,7 +138,6 @@ func (editor *editor) updateGeneration(cursor image.Point, layout editorLayout) 
 	if editor.clickVisualFilters(cursor, layout) {
 		return
 	}
-	panel := &editor.generation
 	switch {
 	case cursor.In(layout.generationAction(0)):
 		editor.generateVisual(panel.role, panel.assetType, panel.material, panel.seed+1)
@@ -237,7 +232,6 @@ func (editor *editor) openVisualProject(panel *terrainPanel, project tile.Projec
 	}
 	editor.selectedColor = 1
 	editor.confirmClose = false
-	editor.confirmReopen = false
 	editor.closeGeneration()
 	editor.report("Created "+filepath.Base(editor.projectPath), false)
 }

@@ -1,3 +1,5 @@
+//go:build desktop
+
 package main
 
 import (
@@ -32,7 +34,7 @@ func TestRunHelpDoesNotStartFrontend(t *testing.T) {
 		started = true
 		return nil
 	})
-	if code != 0 || started || !strings.Contains(stdout.String(), "Usage: mastersystem <rom-file>") || stderr.Len() != 0 {
+	if code != 0 || started || !strings.Contains(stdout.String(), "Usage: smsemulator <rom-file>") || stderr.Len() != 0 {
 		t.Fatalf("help: code=%d started=%v stdout=%q stderr=%q", code, started, stdout.String(), stderr.String())
 	}
 }

@@ -12,7 +12,7 @@ This index links to the versioned roadmaps. Each versioned file is the authorita
 - [v1.5.0: Unified SMS ROM Development](roadmaps/v1.5.0.md): proposed milestones 30-35.
 - [v1.6.0: Agent Organization](roadmaps/v1.6.0.md): milestones 36-37.
 - [v1.7.0: Build a Small Game in smsengine](roadmaps/v1.7.0.md): milestones 38-41.
-- [v1.8.0: Standardize the smsengine Frontend](roadmaps/v1.8.0.md): proposed milestones 42-46.
+- [v1.8.0: Standardize the smsengine Frontend](roadmaps/v1.8.0.md): milestones 42-46, all complete.
 
 ## Status key
 

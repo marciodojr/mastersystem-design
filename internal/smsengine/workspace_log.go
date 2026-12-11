@@ -9,6 +9,8 @@ import (
 	"strings"
 	"time"
 	"unicode"
+
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 )
 
 const logTrace = slog.LevelDebug - 4
@@ -16,6 +18,7 @@ const logTrace = slog.LevelDebug - 4
 type logLine struct {
 	text  string
 	level slog.Level
+	kind  ui.StatusKind
 }
 
 func workspaceLevelName(level slog.Level) string {
@@ -30,9 +33,9 @@ func workspaceLevelColor(level slog.Level) color.Color {
 	case level >= slog.LevelError:
 		return theme.Warning
 	case level >= slog.LevelWarn:
-		return color.RGBA{245, 201, 93, 255}
+		return theme.Caution
 	case level >= slog.LevelInfo:
-		return color.RGBA{113, 189, 249, 255}
+		return theme.Focus
 	default:
 		return theme.SecondaryText
 	}
@@ -69,6 +72,21 @@ func formatWorkspaceEvent(record slog.Record, component string, timestamp bool) 
 }
 
 func (w *workspace) event(level slog.Level, component, message string, attrs ...slog.Attr) {
+	kind := ui.StatusInfo
+	switch {
+	case level >= slog.LevelError:
+		kind = ui.StatusError
+	case level >= slog.LevelWarn:
+		kind = ui.StatusWarning
+	}
+	w.recordEvent(level, kind, component, message, attrs...)
+}
+
+func (w *workspace) success(component, message string, attrs ...slog.Attr) {
+	w.recordEvent(slog.LevelInfo, ui.StatusSuccess, component, message, attrs...)
+}
+
+func (w *workspace) recordEvent(level slog.Level, kind ui.StatusKind, component, message string, attrs ...slog.Attr) {
 	if message == "" {
 		return
 	}
@@ -76,14 +94,14 @@ func (w *workspace) event(level slog.Level, component, message string, attrs ...
 	record.AddAttrs(attrs...)
 	entry := formatWorkspaceEvent(record, component, true)
 	if level >= slog.LevelInfo {
-		w.latest = logLine{text: formatWorkspaceEvent(record, component, false), level: level}
+		w.latest = logLine{text: formatWorkspaceEvent(record, component, false), level: level, kind: kind}
 	}
 	if level >= slog.LevelError {
 		fmt.Fprintln(os.Stderr, entry)
 	}
 	w.log = append(w.log, logLine{text: entry, level: level})
 	w.logRevision++
-	if w.logOffset > 0 && w.logRowWidth > 0 {
+	if w.logOffset > 0 && w.logRowWidth > 0 && w.includeLog(level) {
 		w.logOffset += max(1, (len([]rune(entry))+w.logRowWidth-1)/w.logRowWidth)
 	}
 	if removed := len(w.log) - logLimit; removed > 0 {

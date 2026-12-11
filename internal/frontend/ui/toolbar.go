@@ -132,7 +132,7 @@ func (toolbar EditorToolbar) CenteredButton(index, count int) image.Rectangle {
 
 const toolbarZoomWidth = 158
 
-var artworkToolbarWidths = [...]int{ToolbarButtonWidth, ToolbarButtonWidth, toolbarZoomWidth, ToolbarButtonWidth, 166}
+var artworkToolbarWidths = [...]int{ToolbarButtonWidth, ToolbarButtonWidth, toolbarZoomWidth, ToolbarButtonWidth, ToolbarDropdownWidth}
 
 // ArtworkControl positions history, zoom, Grid, and the tile-set selector.
 func (toolbar EditorToolbar) ArtworkControl(index int) image.Rectangle {
@@ -150,7 +150,7 @@ func (toolbar EditorToolbar) ArtworkSelector() image.Rectangle {
 	if toolbar.artwork {
 		return toolbar.ArtworkControl(4)
 	}
-	return toolbar.LeftField(394, 166)
+	return toolbar.LeftField(394, ToolbarDropdownWidth)
 }
 
 // CenterZoomToolbar centers history and zoom when the editor only shows a preview.

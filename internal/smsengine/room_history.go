@@ -115,7 +115,7 @@ func (room *roomEditor) restoreHistory(redo bool) {
 	room.Layers, room.selection, history.current = state.layers, state.selection, state.revision
 	room.selectedEntity, room.moveEntity, room.hasInspected = "", false, false
 	room.dirty = history.current != history.saved
-	room.redraw, room.confirmDiscard = true, false
+	room.redraw = true
 }
 
 func (room *roomEditor) updateHistoryShortcut() bool {
