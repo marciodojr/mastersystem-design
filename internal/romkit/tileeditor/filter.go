@@ -36,7 +36,11 @@ func (filter TileSetFilter) Captures(cursor image.Point, toolbar ui.EditorToolba
 
 // Click toggles the dropdown or selects a choice. It reports a changed filter.
 func (filter *TileSetFilter) Click(cursor image.Point, toolbar ui.EditorToolbar, project tile.Project) bool {
-	dropdown := tileSetDropdown(toolbar)
+	return filter.ClickMenu(cursor, tileSetDropdown(toolbar), project)
+}
+
+// ClickMenu handles input for a set selector at custom bounds.
+func (filter *TileSetFilter) ClickMenu(cursor image.Point, dropdown ui.Dropdown, project tile.Project) bool {
 	if cursor.In(dropdown.Trigger()) {
 		filter.Open = !filter.Open
 		filter.first = 0
@@ -47,7 +51,7 @@ func (filter *TileSetFilter) Click(cursor image.Point, toolbar ui.EditorToolbar,
 	}
 	filter.Open = false
 	sets := tileSetChoices(project)
-	row := dropdown.RowAt(cursor, min(visibleTileSets, len(sets)+1-filter.first))
+	row := dropdown.RowAt(cursor, dropdown.VisibleRows(min(visibleTileSets, len(sets)+1-filter.first)))
 	if row < 0 {
 		return false
 	}
@@ -63,16 +67,24 @@ func (filter *TileSetFilter) Click(cursor image.Point, toolbar ui.EditorToolbar,
 
 // Scroll moves through the choices while the dropdown is open.
 func (filter *TileSetFilter) Scroll(toolbar ui.EditorToolbar, cursor image.Point, project tile.Project, wheel float64) {
+	filter.ScrollMenu(tileSetDropdown(toolbar), cursor, project, wheel)
+}
+
+// ScrollMenu scrolls set choices within a custom menu.
+func (filter *TileSetFilter) ScrollMenu(dropdown ui.Dropdown, cursor image.Point, project tile.Project, wheel float64) {
 	count := len(tileSetChoices(project)) + 1
-	dropdown := tileSetDropdown(toolbar)
-	if filter.Open && dropdown.RowAt(cursor, min(visibleTileSets, count-filter.first)) >= 0 {
-		filter.first = min(max(0, filter.first-int(wheel)), max(0, count-visibleTileSets))
+	if filter.Open && dropdown.RowAt(cursor, dropdown.VisibleRows(min(visibleTileSets, count-filter.first))) >= 0 {
+		filter.first = min(max(0, filter.first-int(wheel)), max(0, count-dropdown.VisibleRows(visibleTileSets)))
 	}
 }
 
 // Draw renders a set selector using the same dropdown geometry as its input.
 func (filter TileSetFilter) Draw(screen *ebiten.Image, face *text.GoTextFaceSource, toolbar ui.EditorToolbar, project tile.Project) {
-	dropdown := tileSetDropdown(toolbar)
+	filter.DrawMenu(screen, face, tileSetDropdown(toolbar), project)
+}
+
+// DrawMenu renders the set selector at custom bounds.
+func (filter TileSetFilter) DrawMenu(screen *ebiten.Image, face *text.GoTextFaceSource, dropdown ui.Dropdown, project tile.Project) {
 	sets := tileSetChoices(project)
 	caption := "All tiles"
 	for _, set := range sets {
@@ -85,7 +97,7 @@ func (filter TileSetFilter) Draw(screen *ebiten.Image, face *text.GoTextFaceSour
 	if !filter.Open {
 		return
 	}
-	for row := range min(visibleTileSets, len(sets)+1-filter.first) {
+	for row := range dropdown.VisibleRows(min(visibleTileSets, len(sets)+1-filter.first)) {
 		index := filter.first + row
 		name, id := "All tiles", tile.SetID(0)
 		if index > 0 {

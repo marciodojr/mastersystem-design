@@ -39,7 +39,7 @@ func (e *editor) refreshBatches() {
 			e.generation.saved = append(e.generation.saved, entry.Name())
 		}
 	}
-	e.generation.savedPage = min(e.generation.savedPage, max(0, (len(e.generation.saved)-1)/generationCount))
+	e.generation.savedPage = min(e.generation.savedPage, max(0, (len(e.generation.saved)-1)/batchRows))
 }
 
 func (e *editor) saveBatch() {
@@ -83,7 +83,7 @@ func (e *editor) saveBatch() {
 	e.refreshBatches()
 	index := slices.Index(e.generation.saved, name)
 	if index >= 0 {
-		e.generation.savedPage = index / generationCount
+		e.generation.savedPage = index / batchRows
 	}
 }
 
@@ -127,7 +127,8 @@ func (e *editor) openBatch(name string) {
 	e.generation.seed = metadata.Seed
 	e.generation.recipeVersion = metadata.RecipeVersion
 	e.generation.candidates = library.Effects
-	e.generation.selected = 0
+	e.generation.selected, e.generation.first = 0, 0
+	e.resetCueView()
 	e.report("", false)
 	e.refreshSoundLibrary()
 	if !e.failed {

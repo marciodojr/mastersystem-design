@@ -60,11 +60,11 @@ func Open(projectPath, exportDir, previewPath, libraryDir string) (*View, error)
 	if err != nil {
 		return nil, err
 	}
-	return &View{&editor{
+	return newTileView(&editor{
 		project: project, projectPath: projectPath, exportDir: exportDir,
 		selectedColor: 1, face: face, previewLayout: layout, showRoom: layout != nil,
 		tileSets: assetlibrary.Library{Dir: libraryDir}, defaultExport: defaultExport, terrainDir: filepath.Join(filepath.Dir(projectPath), "terrain"),
-	}}, nil
+	}), nil
 }
 
 // NewEmbedded opens editable workspace tiles without a separate project file.
@@ -82,7 +82,17 @@ func NewEmbedded(project tile.Project, layout [][]int, sharedDir string, report 
 		return nil, err
 	}
 	project.EnsureCatalog()
-	return &View{&editor{project: project, selectedColor: 1, face: face, tileSets: assetlibrary.Library{Dir: sharedDir}, embedded: true, notify: report, previewLayout: layout, showRoom: len(layout) > 0}}, nil
+	return newTileView(&editor{project: project, selectedColor: 1, face: face, tileSets: assetlibrary.Library{Dir: sharedDir}, embedded: true, notify: report, previewLayout: layout, showRoom: len(layout) > 0}), nil
+}
+
+func newTileView(editor *editor) *View {
+	editor.tool = "pencil"
+	editor.browser.reveal = true
+	editor.browser.zoom = 5
+	if generatedDefaultTileMode != tileModeEditor {
+		editor.selectMode(generatedDefaultTileMode)
+	}
+	return &View{editor}
 }
 
 // Snapshot returns the current editable data for workspace Save.
@@ -113,16 +123,35 @@ func (game windowGame) Update() error {
 			return ebiten.Termination
 		}
 	}
-	return game.View.Update()
+	if err := game.View.Update(); err != nil {
+		return err
+	}
+	if game.confirmClose {
+		return ebiten.Termination
+	}
+	return nil
 }
 
 // HistoryButton returns a workspace-local Undo or Redo button bound.
 func (view *View) HistoryButton(index int) image.Rectangle {
-	toolbar := view.layout().toolbar
-	switch {
-	case view.generation.open, view.setLibrary.open && len(view.setLibrary.preview.Tiles) == 0:
-		return toolbar.CenteredButton(index, 2)
-	default:
-		return toolbar.HistoryZoomControl(index)
+	toolbar, _ := view.editorToolbar(view.editor.size)
+	slot := historyIndex(index == 1)
+	var bounds image.Rectangle
+	view.visitTools(toolbar, false, func(i int, r image.Rectangle, _ bool) {
+		if i == slot {
+			bounds = r
+		}
+	})
+	return bounds
+}
+
+func historyIndex(redo bool) int {
+	if redo {
+		return historyOps.index("redo")
 	}
+	return historyOps.index("undo")
+}
+
+func (view *View) HistoryLabel(redo bool) string {
+	return historyOps[historyIndex(redo)].label
 }

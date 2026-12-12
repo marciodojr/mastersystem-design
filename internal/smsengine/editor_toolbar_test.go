@@ -39,11 +39,23 @@ func TestWorkspaceTileHistoryKeepsIndependentSnapshots(t *testing.T) {
 	}
 }
 
+func logFilterIndex(t *testing.T, id string) int {
+	t.Helper()
+	for i, f := range logFilters {
+		if f.id == id {
+			return i
+		}
+	}
+	t.Fatalf("missing filter %q", id)
+	return -1
+}
+
 func TestLogWrapAndSelectionPreserveOriginalLines(t *testing.T) {
 	w, err := newWorkspace()
 	if err != nil {
 		t.Fatal(err)
 	}
+	w.setLogFilter(logFilterIndex(t, "all"))
 	w.log = []logLine{{text: strings.Repeat("é", 140)}, {text: "second line"}}
 	w.size.X = 260
 	w.wrapLog()
@@ -68,6 +80,7 @@ func TestLogScrollbarTracksReadingPosition(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	w.setLogFilter(logFilterIndex(t, "all"))
 	for range 60 {
 		w.log = append(w.log, logLine{text: "one log event"})
 	}
@@ -96,7 +109,7 @@ func TestLogSeverityFilterAppliesToRowsAndCopiedText(t *testing.T) {
 		{level: slog.LevelError, text: "error"},
 	}
 	w.wrapLog()
-	w.setLogFilter(2)
+	w.setLogFilter(logFilterIndex(t, "warning"))
 	w.wrapLog()
 	if len(w.logRows) != 2 || w.logRows[0].line != 1 || w.logRows[1].line != 3 {
 		t.Fatalf("unexpected filtered rows: %+v", w.logRows)
@@ -105,7 +118,7 @@ func TestLogSeverityFilterAppliesToRowsAndCopiedText(t *testing.T) {
 	if got := w.selectedLogText(); got != "warning\nerror" {
 		t.Fatalf("copied %q", got)
 	}
-	w.setLogFilter(0)
+	w.setLogFilter(logFilterIndex(t, "all"))
 	w.wrapLog()
 	if len(w.logRows) != 4 || w.selectedLogText() != "" {
 		t.Fatal("clearing the filter should restore all rows and clear the selection")
@@ -146,5 +159,39 @@ func TestFolderDialogRequiresDiscardConfirmation(t *testing.T) {
 	click(dialog.Confirm)
 	if w.dialog != noDialog || w.project.root != destination || w.room.dirty || w.tab != tilesTab {
 		t.Fatal("confirmed switch should load the destination workspace")
+	}
+}
+
+func TestSessionViewBindings(t *testing.T) {
+	w, err := newWorkspace()
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.Layout(minWidth, minHeight)
+	if w.logFilter != defaultLogFilter {
+		t.Fatal("default severity not applied")
+	}
+	w.log = []logLine{{text: "info", level: slog.LevelInfo}, {text: "error", level: slog.LevelError}}
+	menu := w.logFilterMenu()
+	for _, id := range []string{"error", "all"} {
+		i := logFilterIndex(t, id)
+		if !w.updateLogFilter(menu.Trigger().Min, true) || !w.updateLogFilter(menu.Row(i).Min, true) || w.logFilterOpen || w.logFilter != i {
+			t.Fatalf("selection failed for %s", id)
+		}
+		w.wrapLog()
+		w.logAnchor, w.logCaret = logPosition{0, 0}, logPosition{1, 5}
+		want := "error"
+		if id == "all" {
+			want = "info\nerror"
+		}
+		if got := w.selectedLogText(); got != want {
+			t.Fatalf("%s copied %q", id, got)
+		}
+	}
+	if b := w.playbackBounds(); !b.In(w.contentBounds()) || b.Min.Y != w.secondaryToolbar().Bounds.Max.Y+playbackPadding || b.Min.X != playbackPadding {
+		t.Fatal(b)
+	}
+	if !w.folderBounds().In(w.dialogLayout().Body) {
+		t.Fatal("folder input outside modal")
 	}
 }

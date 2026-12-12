@@ -27,6 +27,7 @@ type gallery struct {
 	catalog                    buttonCatalog
 	catalogLoaded              bool
 	face                       *text.GoTextFaceSource
+	panels                     [2]ui.PanelState
 	size, cursor               image.Point
 	step, option, offset, grab int
 	grid, checked, selected    bool
@@ -57,6 +58,7 @@ func (g *gallery) Layout(width, height int) (int, int) {
 type layout struct {
 	toolbar                         ui.EditorToolbar
 	center, rail, inspector, status image.Rectangle
+	workspace                       ui.WorkspaceRegions
 	buttons                         [4]image.Rectangle
 	check, input, showDialog        image.Rectangle
 	modal                           ui.Dialog
@@ -67,16 +69,16 @@ type layout struct {
 func layoutFor(size, offset image.Point) layout {
 	frame := ui.LayoutFrame(size, 0, ui.StatusBarHeight)
 	toolbar, body := ui.LayoutEditorToolbar(frame.Content.Size())
-	columns := ui.LayoutColumns(ui.WorkspaceBody(body), ui.ToolRailWidth, ui.InspectorWidth(size.X), ui.WorkspacePanelGap)
-	center := columns.Center.Inset(ui.PanelPadding)
+	workspace := ui.LayoutWorkspaceRegions(ui.WorkspaceBody(body), ui.ToolRailWidth, ui.InspectorWidth(size.X), ui.WorkspaceBottomHeight, ui.WorkspacePanelGap)
+	center := workspace.Center.Inset(ui.PanelPadding)
 	controls := catalogViewport(center).Sub(image.Pt(0, offset.Y))
-	list := columns.Right.Inset(ui.PanelPadding)
+	list := workspace.Right.Inset(ui.PanelPadding)
 	list.Min.Y += 36
 	track := list
 	track.Min.X = track.Max.X - 8
 	list.Max.X -= 14
 	l := layout{
-		toolbar: toolbar.WithZoomGrid(), center: center, rail: columns.Left, inspector: columns.Right, status: frame.Bottom,
+		toolbar: toolbar.WithZoomGrid(), center: center, rail: workspace.Left, inspector: workspace.Right, status: frame.Bottom, workspace: workspace,
 		check:      image.Rect(controls.Min.X, controls.Min.Y+102, controls.Max.X, controls.Min.Y+130),
 		input:      image.Rect(controls.Min.X, controls.Min.Y+216, controls.Max.X, controls.Min.Y+252),
 		showDialog: ui.PanelButtonBounds(controls, 284, 0, 2, ui.PanelButtonHeight),
@@ -103,6 +105,13 @@ func (g *gallery) Update() error {
 	l := layoutFor(g.size, g.catalog.offset)
 	clicked := inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft)
 	pressed := ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft)
+	panelBounds := galleryPanelBounds(l.workspace.Bottom)
+	panelOptions := galleryPanelOptions()
+	for index := range g.panels {
+		if g.panels[index].Update(panelBounds[index], panelOptions, g.cursor, clicked, pressed, 0) {
+			return nil
+		}
+	}
 	enter := inpututil.IsKeyJustPressed(ebiten.KeyEnter)
 	escape := inpututil.IsKeyJustPressed(ebiten.KeyEscape)
 	if g.dialog {
@@ -186,13 +195,32 @@ func (g *gallery) Update() error {
 func (g *gallery) Draw(screen *ebiten.Image) {
 	l := layoutFor(g.size, g.catalog.offset)
 	screen.Fill(g.theme.Background)
-	for _, panel := range []image.Rectangle{l.toolbar.Bounds, l.rail, l.inspector, l.status, l.center.Inset(-ui.PanelPadding)} {
+	for _, panel := range []image.Rectangle{l.toolbar.Bounds, l.rail, l.inspector, l.status, l.center.Inset(-ui.PanelPadding), l.workspace.Bottom} {
 		ui.FillRect(screen, panel, g.theme.Panel)
 	}
 	g.label(screen, "Component Gallery", image.Pt(12, 17), ui.BodyFontSize)
 	g.theme.DrawToolbarZoom(screen, g.face, l.toolbar, g.step, g.step+1)
-	g.theme.DrawGridButton(screen, g.face, l.toolbar.GridButton(), g.grid)
-	g.theme.DrawGridButton(screen, g.face, ui.ToolButtonBounds(l.rail, 0), g.grid)
+	grid := l.toolbar.GridButton()
+	g.theme.DrawGridButtonWithHover(screen, g.face, grid, g.grid, g.cursor.In(grid))
+	railGrid := ui.ToolButtonBounds(l.rail, 0)
+	g.theme.DrawGridButtonWithHover(screen, g.face, railGrid, g.grid, g.cursor.In(railGrid))
+	panelBounds := galleryPanelBounds(l.workspace.Bottom)
+	panelOptions := galleryPanelOptions()
+	for index, bounds := range panelBounds {
+		if !g.panels[index].Visible && g.panels[index].Width == 0 {
+			g.panels[index] = ui.NewPanelState(true, bounds.Dx())
+		}
+		regions := g.panels[index].Layout(bounds, panelOptions)
+		ui.DrawPanelSurface(screen, regions, g.theme.Panel, g.theme.Border)
+		title := "Panel instance A"
+		if index == 1 {
+			title = "Panel instance B"
+		}
+		g.label(screen, title, regions.Header.Min.Add(image.Pt(8, 5)), ui.CompactFontSize)
+		if !g.panels[index].Collapsed {
+			g.label(screen, "Independent state", regions.Body.Min.Add(image.Pt(8, 6)), ui.CompactFontSize)
+		}
+	}
 
 	view := catalogViewport(l.center)
 	clipped := screen.SubImage(view).(*ebiten.Image)
@@ -205,7 +233,11 @@ func (g *gallery) Draw(screen *ebiten.Image) {
 	for index := range min(l.visibleRows(), listCount-g.offset) {
 		start := l.list.Min.Add(image.Pt(0, index*rowHeight))
 		bounds := image.Rectangle{Min: start, Max: image.Pt(l.list.Max.X, start.Y+rowHeight-2)}
-		g.theme.DrawButton(screen, g.face, bounds, fmt.Sprintf("Item %d", g.offset+index+1), false)
+		state := ui.ButtonDefault
+		if g.cursor.In(bounds) {
+			state = ui.ButtonHovered
+		}
+		g.theme.DrawButtonState(screen, g.face, bounds, fmt.Sprintf("Item %d", g.offset+index+1), state)
 	}
 	g.theme.DrawScrollbar(screen, l.scrollbar(g.offset))
 	g.theme.DrawStatusBar(screen, g.face, l.status, ui.StatusBar{Context: "Component Gallery", Message: g.status, Kind: g.statusKind, Unsaved: g.input != ""})
@@ -217,6 +249,19 @@ func (g *gallery) Draw(screen *ebiten.Image) {
 	if g.dialog {
 		g.theme.DrawDialog(screen, g.face, l.modal, "Reset sample text?", "Reset")
 	}
+}
+
+func galleryPanelBounds(bounds image.Rectangle) [2]image.Rectangle {
+	gap := ui.WorkspacePanelGap
+	width := max(0, (bounds.Dx()-gap)/2)
+	return [2]image.Rectangle{
+		image.Rect(bounds.Min.X, bounds.Min.Y, bounds.Min.X+width, bounds.Max.Y),
+		image.Rect(bounds.Min.X+width+gap, bounds.Min.Y, bounds.Max.X, bounds.Max.Y),
+	}
+}
+
+func galleryPanelOptions() ui.PanelOptions {
+	return ui.PanelOptions{MinimumWidth: 140, MaximumWidth: 360, HeaderHeight: ui.PanelHeaderHeight, Resizable: true, Collapsible: true}
 }
 
 func (g *gallery) drawControls(screen *ebiten.Image, l layout) {

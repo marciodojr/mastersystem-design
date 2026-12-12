@@ -13,6 +13,7 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/romkit/soundeditor"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tileeditor"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine"
+	"os/exec"
 )
 
 func usage(appName string) string {
@@ -20,6 +21,7 @@ func usage(appName string) string {
 
 Commands:
   workspace <folder> Open or create a ROM development workspace
+  validate-ui        Validate GUI YAML and generated Go definitions
   gallery            Open the Component Gallery
   play <rom-file>    Play a cartridge
   tiles [options]    Open the tile editor
@@ -34,6 +36,19 @@ func Run(appName string, args []string, stdout, stderr io.Writer) int {
 	}
 	if len(args) > 0 {
 		switch args[0] {
+		case "validate-ui":
+			if len(args) != 1 {
+				fmt.Fprintln(stderr, "Usage: smsengine-gui validate-ui")
+				return 2
+			}
+			cmd := exec.Command("go", "run", "./internal/uigen", "-all", "-check")
+			cmd.Stdout, cmd.Stderr = stdout, stderr
+			if err := cmd.Run(); err != nil {
+				fmt.Fprintln(stderr, err)
+				return 1
+			}
+			fmt.Fprintln(stdout, "GUI YAML and generated Go files are current")
+			return 0
 		case "workspace":
 			flags := flag.NewFlagSet("workspace", flag.ContinueOnError)
 			libraryDir := flags.String("library-dir", "", "shared asset library directory")

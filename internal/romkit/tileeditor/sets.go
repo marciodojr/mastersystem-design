@@ -1,16 +1,17 @@
 package tileeditor
 
 import (
-	"unicode"
-	"unicode/utf8"
+	"image"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 )
 
 type setNameEdit struct {
+	field    ui.TextInput
 	id       tile.SetID
 	copyFrom tile.SetID
 	name     string
@@ -18,7 +19,7 @@ type setNameEdit struct {
 
 // HasTextFocus reports whether the editor has reserved keyboard input.
 func (editor *editor) HasTextFocus() bool {
-	return editor.setName != nil || editor.removal != nil || editor.setLibrary.focus != noLibraryField
+	return editor.browser.focus || editor.generation.typing || editor.setName != nil || editor.removal != nil || editor.setLibrary.focus != noLibraryField
 }
 
 func (editor *editor) updateSetName() {
@@ -47,6 +48,7 @@ func (editor *editor) updateSetName() {
 		}
 		if firstNewSlot < len(editor.project.Tiles) {
 			editor.selectedTile = firstNewSlot
+			editor.resetArt()
 			editor.tileFilter.Set = editor.project.SetForSlot(firstNewSlot).ID
 			editor.showRoom = false
 		}
@@ -54,22 +56,9 @@ func (editor *editor) updateSetName() {
 		editor.markDirty()
 		editor.setName = nil
 	default:
-		editTileSetText(&edit.name)
-	}
-}
-
-func editTileSetText(value *string) {
-	switch {
-	case (ebiten.IsKeyPressed(ebiten.KeyControl) || ebiten.IsKeyPressed(ebiten.KeyMeta)) && inpututil.IsKeyJustPressed(ebiten.KeyA):
-		*value = ""
-	case inpututil.IsKeyJustPressed(ebiten.KeyBackspace) && *value != "":
-		_, size := utf8.DecodeLastRuneInString(*value)
-		*value = (*value)[:len(*value)-size]
-	default:
-		for _, char := range ebiten.AppendInputChars(nil) {
-			if !unicode.IsControl(char) && utf8.RuneCountInString(*value) < 96 {
-				*value += string(char)
-			}
+		if modifier() && inpututil.IsKeyJustPressed(ebiten.KeyA) {
+			edit.name = ""
 		}
+		edit.name, _ = edit.field.Update(image.Rectangle{}, editor.cursor, false, edit.name, 96, nil)
 	}
 }

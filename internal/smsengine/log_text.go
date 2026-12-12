@@ -21,7 +21,7 @@ type logRow struct {
 const logTextInset = ui.PanelPadding
 
 func (w *workspace) logTextBounds() image.Rectangle {
-	return image.Rect(logTextInset, w.logTop(), w.size.X-logTextInset-12, w.contentBounds().Max.Y)
+	return image.Rect(logTextInset, w.logTop(), w.size.X-logTextInset-logScrollbarGap-logScrollbarWidth, w.contentBounds().Max.Y)
 }
 
 func (w *workspace) logCharWidth() float64 {
@@ -55,7 +55,7 @@ func (w *workspace) logWindow() (first, end, visible int) {
 
 func (w *workspace) logScrollbar() ui.Scrollbar {
 	text := w.logTextBounds()
-	track := image.Rect(text.Max.X+4, text.Min.Y, text.Max.X+12, text.Max.Y)
+	track := image.Rect(text.Max.X+logScrollbarGap, text.Min.Y, text.Max.X+logScrollbarGap+logScrollbarWidth, text.Max.Y)
 	first, _, visible := w.logWindow()
 	return ui.LayoutScrollbar(track, true, visible, max(0, len(w.logRows)-visible), first)
 }
@@ -100,7 +100,7 @@ func (w *workspace) updateLogText() {
 	w.wrapLog()
 	_, _, visible := w.logWindow()
 	_, wheel := ebiten.Wheel()
-	w.logOffset += int(wheel * 3)
+	w.logOffset += int(wheel * logWheelRows)
 	control := ebiten.IsKeyPressed(ebiten.KeyControl) || ebiten.IsKeyPressed(ebiten.KeyMeta)
 	switch {
 	case inpututil.IsKeyJustPressed(ebiten.KeyPageUp):

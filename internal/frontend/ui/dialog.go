@@ -25,6 +25,13 @@ func LayoutDialog(window image.Point, width, bodyHeight int) Dialog {
 
 type DialogAction int
 
+// DialogPrompt holds build-time captions independently of modal state.
+type DialogPrompt struct{ Title, Message, Confirm string }
+
+func (dialog *ConfirmDialog) Show(prompt DialogPrompt) {
+	dialog.Request(prompt.Title, prompt.Message, prompt.Confirm)
+}
+
 type ConfirmDialog struct {
 	Dialog                  Dialog
 	Open                    bool

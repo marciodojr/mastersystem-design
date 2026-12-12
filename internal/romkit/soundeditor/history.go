@@ -34,6 +34,11 @@ func (view *View) RestoreHistory(state HistoryState) {
 	view.StopPreview()
 	view.project = state.clone().library
 	view.selectedEffect, view.selected = state.effect, state.step
+	view.timeline = timelineState{}
 	view.sliderDrag = nil
+	view.revealEffect()
 	view.changed()
+	if view.mode() == "library" && view.generation.curation.publish {
+		view.startPublishing()
+	}
 }

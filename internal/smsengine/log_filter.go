@@ -9,18 +9,20 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 )
 
-var logFilters = [...]struct {
-	label   string
-	minimum slog.Level
-}{
-	{"All levels", logTrace},
-	{"Info and above", slog.LevelInfo},
-	{"Warnings and errors", slog.LevelWarn},
-	{"Errors only", slog.LevelError},
+type logFilterOption struct {
+	id, label string
+	minimum   slog.Level
 }
 
 func (w *workspace) logToolbarControl(index int) image.Rectangle {
-	return w.secondaryToolbar().CenteredField(index, ui.ToolbarButtonWidth, ui.ToolbarButtonWidth, ui.ToolbarDropdownWidth)
+	toolbar := w.secondaryToolbar()
+	slot := toolbar.CenteredField(index, ui.IconOnlyButtonSize, ui.IconOnlyButtonSize, logFilterWidth)
+	if index == 2 {
+		return slot
+	}
+	slot.Min.Y = toolbar.Bounds.Min.Y + (toolbar.Bounds.Dy()-ui.IconOnlyButtonSize)/2
+	slot.Max.Y = slot.Min.Y + ui.IconOnlyButtonSize
+	return slot
 }
 
 func (w *workspace) logFilterMenu() ui.Dropdown {
@@ -28,7 +30,8 @@ func (w *workspace) logFilterMenu() ui.Dropdown {
 }
 
 func (w *workspace) includeLog(level slog.Level) bool {
-	return w.logFilter == 0 || level >= logFilters[w.logFilter].minimum
+	filter := logFilters[w.logFilter]
+	return filter.id == "all" || level >= filter.minimum
 }
 
 func (w *workspace) setLogFilter(index int) {

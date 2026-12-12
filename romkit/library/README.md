@@ -2,7 +2,7 @@
 
 The library contains editable Tile Sets, sound effects, and music for reuse in ROM projects. Each entry contains `project.json` and its `entry.json` metadata. The bundled assets are covered by the repository’s [MIT license](../../LICENSE).
 
-Open **Tiles → Library** to browse, import, or publish a Tile Set. Open **Sound → Generate → Library** to browse and audition sound. Use `-library-dir` to select a different catalog. [Library guide](../../docs/guides/use-asset-library.md)
+Open **Tiles → Library** to browse, import, or publish a Tile Set. Open **Sound → Library → Browse** to browse and audition sound. Use `-library-dir` to select a different catalog. [Library guide](../../docs/guides/use-asset-library.md)
 
 ## Go example Tile Sets
 
@@ -20,6 +20,29 @@ Open **Tiles → Library** to browse, import, or publish a Tile Set. Open **Soun
 
 
 The Green screen set contains a solid green tile matching the demo backdrop. Pickup chime includes a blank tile for reuse. Those examples do not use a tile asset in their ROMs.
+
+## Go example sounds
+
+Search for the example name in **Sound → Library → Browse**. Each of the 16 items is an independent snapshot of one authored effect. Examples with several effects use short cue labels to keep names within 24 characters. Green screen, Mode 4 starter and Pickup gem tiles have no sound assets.
+
+| Example | Source effect | Published sound | Preview |
+|---|---|---|---|
+| [Asset pilot room](../examples/goassetpilot/README.md) | Confirm | [Asset pilot room Confirm](sound-effects/a57d8a0987e7706c3df58900b1257e452b0fae48ddbb8a84284d9af6bd5ac3a9/project.json) | One shot |
+| [Asset pilot room](../examples/goassetpilot/README.md) | Damage | [Asset pilot room Damage](sound-effects/5a88ccc8ad3a12eee0567e11e82f3c505f63ce2eb0e3267d2ca4c2facb240274/project.json) | One shot |
+| [Asset pilot room](../examples/goassetpilot/README.md) | Error | [Asset pilot room Error](sound-effects/42c39a8188d2e519d349da73b5e40982b224b59451c86278509db586a6f789e4/project.json) | One shot |
+| [Asset pilot room](../examples/goassetpilot/README.md) | Pickup | [Asset pilot room Pickup](sound-effects/c7cdab07a62a2ef495cbdc52a3766fc0bee47efaaeddf4b65b0efeb54396e948/project.json) | One shot |
+| [Interactive pickup](../examples/gopickup/README.md) | Pickup | [Interactive pickup Rise](sound-effects/a17a3933d5dc42a88fa330137198281bee40833d6c1d48c92b02a6338a982b35/project.json) | One shot |
+| [Interactive pickup](../examples/gopickup/README.md) | Restore | [Interactive pickup Fall](sound-effects/cdd042ddb5614567c32e9a7e55ed62ba0e2c85c8ae2d770084810ac4abb0ab32/project.json) | One shot |
+| [Library room](../examples/golibraryroom/README.md) | Boss Encounter 01 | [Library room Boss battle](sound-effects/805fc127370f8f4eca17d6393613253ea51beaca082e267594f838e3abca76ea/project.json) | Loop |
+| [Library room](../examples/golibraryroom/README.md) | Clear Cadence 01 | [Library room Complete](sound-effects/72d1f13d332e372d542001712160fb6e7f134a8f0c9b27483a86fa16e466cfd4/project.json) | One shot |
+| [Library room](../examples/golibraryroom/README.md) | Extra Life 01 | [Library room Power up](sound-effects/a7a511a507dc6c4547119a06e4aa9511d7f5078d03a6a9a16a66a4481b64d261/project.json) | One shot |
+| [Library room](../examples/golibraryroom/README.md) | Fading Fall 01 | [Library room Death](sound-effects/a1a507553deb1853e87ba6e9a2a4a3ab96a9a3eb6c097534ff534bf845553d05/project.json) | One shot |
+| [Library room](../examples/golibraryroom/README.md) | Heroic Fanfare 01 | [Library room Victory](sound-effects/511100a504c16c540cf94d3d2e1ba3efc1ea09dd17094968b6b27fcc60fc5d2f/project.json) | One shot |
+| [Library room](../examples/golibraryroom/README.md) | Melee Swing 01 | [Library room Attack](sound-effects/605901cf590f8e1d73e191e6dbb68f2c417303cc71fec1c83bc8f47c06621861/project.json) | One shot |
+| [Library room](../examples/golibraryroom/README.md) | Ruins Echo 01 | [Library room Ambience](sound-effects/eae0ad86a27bf1fd3c965ec14bc9e46a40b0a4c3ea108df2e16018b2795aa220/project.json) | Loop |
+| [Pickup Room](../examples/gopickuproom/README.md) | Pickup | [Pickup Room](sound-effects/f8db56b78812ad04b1a5da6fe2fcb01589c4ab895cbbefc7c2c1a85821c56f85/project.json) | One shot |
+| [Pickup chime](../examples/psg/README.md) | Pickup | [Pickup chime](sound-effects/e4678245767fe7c45df76465ed5437073085713a0b2ac34101f0bbfca5a6e121/project.json) | One shot |
+| [Tile and sound](../examples/goassets/README.md) | Pickup | [Tile and sound](sound-effects/9279ae15edbb4e7edc1957926fad45def7f3194e64228d35b4a3cea14b5c8c93/project.json) | One shot |
 
 ## Sound catalog
 

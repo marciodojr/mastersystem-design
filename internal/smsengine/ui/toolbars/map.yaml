@@ -1,0 +1,14 @@
+version: 1
+id: map_toolbar
+type: toolbar
+title: Map
+title_inset:
+  left: 12
+  top: 10
+controls:
+  - id: undo
+    action: map.undo
+  - id: redo
+    action: map.redo
+  - id: grid
+    action: map.toggle_grid

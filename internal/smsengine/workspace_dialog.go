@@ -3,8 +3,8 @@ package smsengine
 import (
 	"image"
 	"log/slog"
+	"math"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
@@ -28,6 +28,9 @@ func (w *workspace) hasUnsavedChanges() bool {
 
 func (w *workspace) showDialog(kind workspaceDialog) {
 	w.dialog = kind
+	if kind == folderDialog {
+		w.folderField.Focus(w.folder)
+	}
 	w.stopSound()
 	if w.tab == playTab && w.play != nil {
 		if err := w.play.Update(false); err != nil {
@@ -38,7 +41,7 @@ func (w *workspace) showDialog(kind workspaceDialog) {
 }
 
 func (w *workspace) dialogLayout() ui.Dialog {
-	return ui.LayoutDialog(w.size, 560, 68)
+	return ui.LayoutDialog(w.size, workspaceDialogWidth, workspaceDialogBodyHeight)
 }
 
 func (w *workspace) updateDialog(cursor image.Point, clicked bool) error {
@@ -46,6 +49,7 @@ func (w *workspace) updateDialog(cursor image.Point, clicked bool) error {
 	case ui.DialogCancel:
 		if w.dialog == replaceDialog {
 			w.dialog = folderDialog
+			w.folderField.Focus(w.folder)
 		} else {
 			w.dialog = noDialog
 		}
@@ -66,26 +70,29 @@ func (w *workspace) updateDialog(cursor image.Point, clicked bool) error {
 		}
 	default:
 		if w.dialog == folderDialog {
-			w.editFolderPath()
+			w.editFolderPath(cursor, clicked)
 		}
 	}
 	return nil
 }
 
-func (w *workspace) editFolderPath() {
+func (w *workspace) folderBounds() image.Rectangle {
+	field := w.dialogLayout().Body
+	field.Max.Y = field.Min.Y + 36
+	return field
+}
+
+func (w *workspace) editFolderPath(cursor image.Point, clicked bool) {
 	if ebiten.IsKeyPressed(ebiten.KeyControl) || ebiten.IsKeyPressed(ebiten.KeyMeta) {
 		if inpututil.IsKeyJustPressed(ebiten.KeyA) {
 			w.folder, w.folderError = "", ""
+			w.folderField.Focus("")
 		}
 		return
 	}
-	if inpututil.IsKeyJustPressed(ebiten.KeyBackspace) && w.folder != "" {
-		_, size := utf8.DecodeLastRuneInString(w.folder)
-		w.folder, w.folderError = w.folder[:len(w.folder)-size], ""
-	}
-	if input := ebiten.AppendInputChars(nil); len(input) != 0 {
-		w.folder += string(input)
-		w.folderError = ""
+	value, _ := w.folderField.Update(w.folderBounds(), cursor, clicked, w.folder, math.MaxInt, nil)
+	if value != w.folder {
+		w.folder, w.folderError = value, ""
 	}
 }
 
@@ -93,6 +100,7 @@ func (w *workspace) openDialogFolder() {
 	if err := w.open(w.folder); err != nil {
 		w.event(slog.LevelError, "PROJECT", "Project open failed", slog.String("error", err.Error()))
 		w.dialog, w.folderError = folderDialog, err.Error()
+		w.folderField.Focus(w.folder)
 	}
 }
 
@@ -101,20 +109,15 @@ func (w *workspace) drawDialog(screen *ebiten.Image) {
 		return
 	}
 	dialog := w.dialogLayout()
+	prompt := dialogPrompts[w.dialog]
+	theme.DrawDialog(screen, w.face.Source, dialog, prompt.Title, prompt.Confirm)
 	if w.dialog == folderDialog {
-		theme.DrawDialog(screen, w.face.Source, dialog, "Open folder", "Open")
-		field := dialog.Body
-		field.Max.Y = field.Min.Y + 36
-		w.textBox(screen, field, w.folder)
+		field := w.folderBounds()
+		theme.DrawTextInput(screen, w.face.Source, field, w.folderField, w.folder, folderPlaceholder, true)
 		if w.folderError != "" {
 			w.label(screen, w.short(w.folderError, field.Dx()), field.Min.X, field.Max.Y+6, theme.Warning)
 		}
 		return
 	}
-	action := "Close"
-	if w.dialog == replaceDialog {
-		action = "Open folder"
-	}
-	theme.DrawDialog(screen, w.face.Source, dialog, action+" and discard changes?", "Discard changes")
-	w.label(screen, "The current project has unsaved edits.", dialog.Body.Min.X, dialog.Body.Min.Y, theme.Text)
+	w.label(screen, prompt.Message, dialog.Body.Min.X, dialog.Body.Min.Y, theme.Text)
 }

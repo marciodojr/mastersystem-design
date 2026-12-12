@@ -14,41 +14,21 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/romkit/sound"
 )
 
-var (
-	previousEffectButton = image.Rect(102, 96, 136, 126)
-	effectNameField      = image.Rect(143, 96, 427, 126)
-	nextEffectButton     = image.Rect(434, 96, 468, 126)
-	addEffectButton      = image.Rect(550, 96, 649, 126)
-	removeEffectButton   = image.Rect(657, 96, 768, 126)
-	moveEffectLeft       = image.Rect(776, 96, 863, 126)
-	moveEffectRight      = image.Rect(871, 96, 958, 126)
-)
-
 func (e *editor) effect() *sound.Effect {
 	return &e.project.Effects[e.selectedEffect]
 }
 
 func (e *editor) selectEffect(index int) {
 	e.stop()
+	e.timeline = timelineState{}
 	e.selectedEffect = index
+	e.revealEffect()
 	e.selected = 0
 	e.sliderDrag = nil
 }
 
-func (e *editor) drawEffects(screen *ebiten.Image) {
-	fill(screen, image.Rect(24, 84, 976, 138), buttonTheme.Panel)
-	e.label(screen, "Effects", 42, 102, ui.BodyFontSize, buttonTheme.Text)
-	e.moveButton(screen, previousEffectButton, "<", e.selectedEffect > 0)
-	e.moveButton(screen, nextEffectButton, ">", e.selectedEffect+1 < len(e.project.Effects))
-	e.drawEffectName(screen)
-	e.label(screen, fmt.Sprintf("%d / %d", e.selectedEffect+1, len(e.project.Effects)), 478, 102, ui.BodyFontSize, buttonTheme.SecondaryText)
-	e.button(screen, addEffectButton, "Add effect", false)
-	e.moveButton(screen, removeEffectButton, "Remove effect", len(e.project.Effects) > 1)
-	e.moveButton(screen, moveEffectLeft, "Move left", e.selectedEffect > 0)
-	e.moveButton(screen, moveEffectRight, "Move right", e.selectedEffect+1 < len(e.project.Effects))
-}
-
 func (e *editor) drawEffectName(screen *ebiten.Image) {
+	effectNameField := e.layout().name()
 	name := e.effect().Name
 	textRight := effectNameField.Max.X - 68
 	foreground, background := buttonTheme.Text, buttonTheme.Control
@@ -61,7 +41,7 @@ func (e *editor) drawEffectName(screen *ebiten.Image) {
 	}
 	fill(screen, effectNameField, background)
 	if e.nameEdit == nil {
-		e.label(screen, "Rename", textRight+6, effectNameField.Min.Y+7, ui.CompactFontSize, buttonTheme.Focus)
+		e.label(screen, soundLabels["rename"], textRight+6, effectNameField.Min.Y+7, ui.CompactFontSize, buttonTheme.Focus)
 	} else {
 		fill(screen, image.Rect(effectNameField.Min.X, effectNameField.Max.Y-2, effectNameField.Max.X, effectNameField.Max.Y), buttonTheme.Focus)
 	}
@@ -76,29 +56,31 @@ func (e *editor) drawEffectName(screen *ebiten.Image) {
 }
 
 func (e *editor) clickEffect(cursor image.Point) bool {
+	l := e.layout()
+	for i := 0; i < l.capacity() && e.firstEffect+i < len(e.project.Effects); i++ {
+		if cursor.In(l.card(i)) {
+			e.selectEffect(e.firstEffect + i)
+			return true
+		}
+	}
+	action := effectControls.actionAt(cursor, l.effectAction)
 	switch {
-	case cursor.In(previousEffectButton):
-		if e.selectedEffect > 0 {
-			e.selectEffect(e.selectedEffect - 1)
-			e.report("", false)
-		}
-	case cursor.In(nextEffectButton):
-		if e.selectedEffect+1 < len(e.project.Effects) {
-			e.selectEffect(e.selectedEffect + 1)
-			e.report("", false)
-		}
-	case cursor.In(effectNameField):
+	case cursor.In(l.arrow(0)):
+		e.scrollEffects(-1)
+	case cursor.In(l.arrow(1)):
+		e.scrollEffects(1)
+	case cursor.In(l.name()):
 		name := e.effect().Name
 		e.nameEdit = &name
 		e.replaceName = true
 		e.report("Type a name and press Enter, or press Escape to cancel.", false)
-	case cursor.In(addEffectButton):
+	case action == "add":
 		e.addEffect()
-	case cursor.In(removeEffectButton):
+	case action == "remove":
 		e.removeEffect()
-	case cursor.In(moveEffectLeft):
+	case action == "left":
 		e.moveEffect(e.selectedEffect - 1)
-	case cursor.In(moveEffectRight):
+	case action == "right":
 		e.moveEffect(e.selectedEffect + 1)
 	default:
 		return false
@@ -114,6 +96,7 @@ func (e *editor) moveEffect(destination int) {
 	from := e.selectedEffect
 	effects[from], effects[destination] = effects[destination], effects[from]
 	e.selectedEffect = destination
+	e.revealEffect()
 	e.changed()
 	e.report(fmt.Sprintf("Moved %s to position %d", e.effect().Name, destination+1), false)
 }
@@ -145,7 +128,9 @@ func (e *editor) removeEffect() {
 	if !e.confirmRemove {
 		e.confirmRemove = true
 		e.closeDialog = false
-		e.confirmDialog.Request("Remove effect?", "Remove "+e.effect().Name+"?", "Remove")
+		prompt := removePrompt
+		prompt.Message = strings.Replace(prompt.Message, "{effect}", e.effect().Name, 1)
+		e.confirmDialog.Show(prompt)
 		return
 	}
 	e.deleteEffect()

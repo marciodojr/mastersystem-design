@@ -2,6 +2,7 @@ package smsengine
 
 import (
 	"image"
+	"log/slog"
 	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -9,38 +10,13 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 )
 
-type shellAction int
+type buildRequest uint8
 
 const (
-	saveAction shellAction = iota
-	buildAction
-	buildPlayAction
-	restartAction
-	openAction
-	playAction
-	shellActionCount
+	noBuild buildRequest = iota
+	buildROM
+	buildAndPlayROM
 )
-
-var actionLabels = [shellActionCount]string{"Save", "Build", "Build & Play", "Restart", "Open folder", "Play"}
-
-func applicationToolbar(width int) ui.Toolbar {
-	return ui.Toolbar{Bounds: image.Rect(0, 0, width, ui.ApplicationToolbarHeight), Orientation: ui.ToolbarHorizontal}
-}
-
-func navRect(width, index int) image.Rectangle {
-	return applicationToolbar(width).Button(ui.PanelPadding + index*ui.ToolbarButtonStride)
-}
-
-func actionRects(width int) [shellActionCount]image.Rectangle {
-	var bounds [shellActionCount]image.Rectangle
-	toolbar := applicationToolbar(width)
-	right := [...]shellAction{saveAction, openAction}
-	rightStart := width - ui.PanelPadding - ui.ToolbarGroupWidth(len(right))
-	for i, action := range right {
-		bounds[action] = toolbar.Button(rightStart + i*ui.ToolbarButtonStride)
-	}
-	return bounds
-}
 
 func (w *workspace) frame() ui.Frame {
 	return ui.LayoutFrame(w.size, toolbarHeight, statusHeight)
@@ -52,18 +28,27 @@ func (w *workspace) contentBounds() image.Rectangle {
 
 func (w *workspace) secondaryToolbar() ui.EditorToolbar {
 	content := w.contentBounds()
-	toolbar, _ := ui.LayoutEditorToolbar(content.Size())
+	toolbar, _ := ui.LayoutWorkspaceToolbar(content.Size())
+	if w.tab == playTab && emulatorToolbar.Orientation == ui.ToolbarVertical {
+		toolbar.Orientation = ui.ToolbarVertical
+		toolbar.Bounds = image.Rect(0, 0, toolbar.Bounds.Dy(), content.Dy())
+	}
 	toolbar.Bounds = toolbar.Bounds.Add(content.Min)
 	return toolbar
 }
 
 // workspaceColumns returns editor-local regions inside the shared outer margin.
 func (w *workspace) workspaceColumns(leftWidth, rightWidth int) (ui.EditorToolbar, ui.Columns) {
-	toolbar, body := ui.LayoutEditorToolbar(w.contentBounds().Size())
-	return toolbar, ui.LayoutColumns(ui.WorkspaceBody(body), leftWidth, rightWidth, ui.WorkspacePanelGap)
+	return w.workspaceColumnsWithGap(leftWidth, rightWidth, ui.WorkspacePanelGap)
 }
 
-// embeddedView is the host contract for fixed-size editors shared with
+func (w *workspace) workspaceColumnsWithGap(leftWidth, rightWidth, gap int) (ui.EditorToolbar, ui.Columns) {
+	toolbar, body := ui.LayoutWorkspaceToolbar(w.contentBounds().Size())
+	content := ui.WorkspaceBody(body)
+	return toolbar, ui.LayoutColumns(content, leftWidth, rightWidth, gap)
+}
+
+// embeddedView is the host contract for resizable editors shared with
 // the standalone Tiles and Sound commands.
 type embeddedView interface {
 	Layout(width, height int) (int, int)
@@ -84,12 +69,13 @@ func (w *workspace) embeddedEditor() embeddedView {
 }
 
 func fitEditor(content image.Rectangle, editor embeddedView) ui.Surface {
-	width, height := editor.Layout(0, 0)
+	width, height := editor.Layout(content.Dx(), content.Dy())
 	return ui.FitSurface(content, image.Pt(width, height))
 }
 
 func (w *workspace) hasTextFocus() bool {
-	return (w.tab == entitiesTab && w.actors.graphicPicker.open) ||
+	return (w.tab == mapTab && (w.room.searchField.Focused() || w.room.entities.field.Focused() || w.room.position.focused())) ||
+		(w.tab == entitiesTab && w.actors.graphicPicker.open) ||
 		((w.tab == spritesTab || w.tab == entitiesTab) && w.actors.field != "") ||
 		(w.tab == soundTab && w.sound != nil && w.sound.HasTextFocus()) ||
 		(w.tab == tilesTab && w.tiles != nil && w.tiles.HasTextFocus())
@@ -98,20 +84,17 @@ func (w *workspace) hasTextFocus() bool {
 func (w *workspace) drawShell(screen *ebiten.Image) {
 	frame := w.frame()
 	ui.FillRect(screen, frame.Top, theme.Panel)
-	for i, label := range navLabels {
-		w.toolbarButton(screen, navRect(w.size.X, i), label, w.tab == navTabs[i])
+	for i, item := range generatedNavigation {
+		w.toolbarButton(screen, navRect(w.size.X, i), item.Label, w.tab == item.Tab)
 	}
 	for i, bounds := range actionRects(w.size.X) {
-		if bounds.Empty() {
-			continue
-		}
-		action := shellAction(i)
-		highlighted := action == buildPlayAction || action == openAction && w.dialog == folderDialog || action == playAction && w.tab == playTab
-		w.toolbarButton(screen, bounds, actionLabels[action], highlighted)
+		item := generatedActions[i]
+		highlighted := item.Action == "project.open_folder" && w.dialog == folderDialog
+		w.toolbarButtonWithIcon(screen, bounds, item.Label, item.Icon, highlighted)
 	}
 
 	theme.DrawStatusBar(screen, w.face.Source, frame.Bottom, w.statusBar())
-	w.buildStatusDrawn = w.queuedBuild != saveAction
+	w.buildStatusDrawn = w.queuedBuild != noBuild
 }
 
 func (w *workspace) statusBar() ui.StatusBar {
@@ -120,30 +103,46 @@ func (w *workspace) statusBar() ui.StatusBar {
 		Context: w.name, Message: message, Kind: w.latest.kind,
 		Unsaved: w.hasUnsavedChanges(), ROMLoaded: w.play != nil,
 	}
-	if w.queuedBuild != saveAction {
+	if w.queuedBuild != noBuild {
 		status.Kind, status.Message = ui.StatusProgress, "Compiling ROM"
 	}
 	return status
 }
 
 func (w *workspace) click(point image.Point) bool {
-	for i := range navLabels {
+	for i := range generatedNavigation {
 		if point.In(navRect(w.size.X, i)) {
-			w.selectTab(navTabs[i])
+			w.selectTab(generatedNavigation[i].Tab)
 			return true
 		}
 	}
 	buttons := actionRects(w.size.X)
 	switch {
-	case point.In(buttons[saveAction]):
-		w.reportSave()
-	case point.In(buttons[openAction]):
-		w.folder, w.folderError = w.project.root, ""
-		w.showDialog(folderDialog)
 	case w.tab == playTab && point.In(w.secondaryToolbar().Bounds):
 		w.clickEmulatorToolbar(point)
 	default:
+		for index, bounds := range buttons {
+			if !point.In(bounds) {
+				continue
+			}
+			w.runShellAction(generatedActions[index])
+			return true
+		}
 		return !point.In(w.contentBounds())
 	}
 	return true
+}
+
+func (w *workspace) runShellAction(item applicationAction) {
+	switch item.Action {
+	case "project.save":
+		w.reportSave()
+	case "project.open_folder":
+		w.folder, w.folderError = w.project.root, ""
+		w.showDialog(folderDialog)
+	case "emulator.restart":
+		if err := w.restart(); err != nil {
+			w.event(slog.LevelError, "EMU", "Restart failed", slog.String("error", err.Error()))
+		}
+	}
 }

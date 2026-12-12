@@ -7,7 +7,6 @@ import (
 	"math"
 	"path/filepath"
 	"strconv"
-	"time"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
@@ -16,90 +15,132 @@ import (
 
 var buttonTheme = ui.DefaultTheme()
 
-func stepBounds(row int) image.Rectangle {
-	return ui.PanelButtonBounds(stepsPanel, 117+row*(ui.PanelButtonHeight+ui.PanelButtonGap), 0, 1, ui.PanelButtonHeight)
-}
+func (e *editor) Draw(screen *ebiten.Image) { e.DrawAtScale(screen, 1) }
 
-func toggleBounds(channel int) image.Rectangle {
-	y := 207 + bodyOffset + channel*99
-	right := width - ui.WorkspaceMargin - ui.PanelPadding
-	return image.Rect(right-86, y, right, y+ui.PanelButtonHeight)
-}
-
-func noiseWaveBounds() image.Rectangle {
-	return image.Rect(300, 541+bodyOffset, 382, 568+bodyOffset)
-}
-
-func noiseRateBounds(rate int) image.Rectangle {
-	x := 388 + rate*51
-	return image.Rect(x, 541+bodyOffset, x+46, 568+bodyOffset)
-}
-
-func (e *editor) Draw(screen *ebiten.Image) {
-	e.DrawAtScale(screen, 1)
-}
-
-// DrawAtScale draws a surface that the workspace composites at scale.
 func (e *editor) DrawAtScale(screen *ebiten.Image, scale float64) {
 	e.drawScale = scale
 	screen.Fill(buttonTheme.Background)
+	defer buttonTheme.DrawConfirmDialog(screen, e.face, e.confirmDialog)
+	l := e.layout()
 	if !e.embedded {
-		toolbar, _ := ui.LayoutEditorToolbar(image.Pt(width, height))
-		e.DrawToolbar(screen, toolbar, e.cursor)
+		toolbar, _ := ui.LayoutWorkspaceToolbar(e.dimensions())
+		defer e.DrawToolbar(screen, toolbar, e.cursor)
+		status := ui.StatusBar{Context: filepath.Base(e.projectPath), Message: e.status, Unsaved: e.dirty}
+		if e.failed {
+			status.Kind = ui.StatusError
+		}
+		buttonTheme.DrawStatusBar(screen, e.face, l.status, status)
+	}
+	fill(screen, l.rail, buttonTheme.Panel)
+	for i, m := range soundModes {
+		r := l.mode(i)
+		state := ui.ButtonDefault
+		if e.mode() == m.action {
+			state = ui.ButtonSelected
+		} else if e.cursor.In(r) {
+			state = ui.ButtonHovered
+		}
+		buttonTheme.DrawIconButton(screen, e.face, r, m.label, state, func(x, y float32, tint color.Color) { ui.DrawModeIcon(screen, m.action, x, y, tint) })
 	}
 	if e.generation.open {
-		e.drawGeneration(screen)
+		if e.generation.curation.open {
+			e.drawSoundLibrary(screen, l)
+		} else {
+			e.drawGeneration(screen, l)
+		}
 		return
 	}
-	if !e.embedded {
-		e.label(screen, filepath.Base(e.projectPath), ui.PanelPadding, 58, ui.CompactFontSize, buttonTheme.SecondaryText)
+	e.drawSteps(screen, l)
+	fill(screen, l.inspector, buttonTheme.Panel)
+	e.label(screen, e.stepTitle(), l.inspector.Min.X+12, l.inspector.Min.Y+7, ui.HeadingFontSize, buttonTheme.Text)
+	e.drawNumber(screen, soundLabels["frames"], numberControl{field: framesField}, int(e.effect().Steps[e.selected].Frames))
+	for i, name := range trackNames {
+		e.drawChannel(screen, i, name)
 	}
+	e.drawEffects(screen, l)
+}
 
-	e.drawEffects(screen)
-	defer buttonTheme.DrawConfirmDialog(screen, e.face, e.confirmDialog)
-
-	fill(screen, stepsPanel, buttonTheme.Panel)
-	content := soundBodyPanel(98+bodyOffset, 69)
-	fill(screen, content, buttonTheme.Panel)
-	e.label(screen, "Steps", stepsPanel.Min.X+ui.PanelPadding, 111+bodyOffset, ui.TitleFontSize, buttonTheme.Text)
-	e.label(screen, fmt.Sprintf("%d in effect", len(e.effect().Steps)), stepsPanel.Min.X+ui.PanelPadding, 144+bodyOffset, ui.CompactFontSize, buttonTheme.SecondaryText)
-	e.moveButton(screen, prevButton, "<", e.pageStart() > 0)
-	e.moveButton(screen, nextButton, ">", e.pageStart()+stepsPerPage < len(e.effect().Steps))
-	e.label(screen, fmt.Sprintf("%d / %d", e.pageStart()/stepsPerPage+1, (len(e.effect().Steps)+stepsPerPage-1)/stepsPerPage), 111, 176+bodyOffset, ui.BodyFontSize, buttonTheme.SecondaryText)
-	for row := range stepsPerPage {
-		index := e.pageStart() + row
-		if index >= len(e.effect().Steps) {
-			break
+func (e *editor) drawSteps(screen *ebiten.Image, l soundLayout) {
+	steps := e.effect().Steps
+	e.drawTimeline(screen, l)
+	for i, c := range stepControls {
+		enabled := true
+		switch c.action {
+		case "remove":
+			enabled = len(steps) > 1
+		case "up":
+			enabled = e.selected > 0
+		case "down":
+			enabled = e.selected+1 < len(steps)
 		}
-		e.button(screen, stepBounds(row), fmt.Sprintf("%02d                   %d fr", index+1, e.effect().Steps[index].Frames), index == e.selected)
+		e.moveButton(screen, l.stepAction(i), c.label, enabled)
 	}
-	e.button(screen, addButton, "Add step", false)
-	e.button(screen, removeButton, "Remove", false)
-	e.moveButton(screen, moveUpButton, "Move up", e.selected > 0)
-	e.moveButton(screen, moveDownButton, "Move down", e.selected+1 < len(e.effect().Steps))
+}
 
-	step := &e.effect().Steps[e.selected]
-	e.label(screen, fmt.Sprintf("Step %d", e.selected+1), content.Min.X+ui.PanelPadding, 109+bodyOffset, ui.TitleFontSize, buttonTheme.Text)
-	e.button(screen, loopButton, "Loop preview", e.effect().Loop)
-	e.label(screen, "Channels on Hold keep their last settings", content.Min.X+ui.PanelPadding, 139+bodyOffset, ui.CompactFontSize, buttonTheme.SecondaryText)
-	e.drawNumber(screen, "Frames", numberControl{field: framesField}, int(step.Frames))
-
-	for channel, name := range []string{"Tone 1", "Tone 2", "Tone 3", "Noise"} {
-		e.drawChannel(screen, channel, name)
+func (e *editor) drawEffects(screen *ebiten.Image, l soundLayout) {
+	fill(screen, l.browser, buttonTheme.Panel)
+	e.drawEffectName(screen)
+	for i, c := range effectControls {
+		enabled := true
+		switch c.action {
+		case "remove":
+			enabled = len(e.project.Effects) > 1
+		case "left":
+			enabled = e.selectedEffect > 0
+		case "right":
+			enabled = e.selectedEffect+1 < len(e.project.Effects)
+		}
+		e.moveButton(screen, l.effectAction(i), c.label, enabled)
 	}
-	messageColor := buttonTheme.SecondaryText
-	if e.failed {
-		messageColor = buttonTheme.Warning
-	}
-	status := e.status
-	if e.player != nil {
-		status = fmt.Sprintf("Playing preview  •  %.2f s", float64(e.player.Position())/float64(time.Second))
-	}
-	if !e.embedded {
-		e.label(screen, status, 25, 628+bodyOffset, ui.CompactFontSize, messageColor)
-	}
-	if e.dirty {
-		e.label(screen, "Unsaved", 901, 628+bodyOffset, ui.CompactFontSize, buttonTheme.Focus)
+	e.drawCards(screen, l)
+}
+func (e *editor) drawCards(screen *ebiten.Image, l soundLayout) {
+	effects, first, selected := e.browserSource()
+	e.moveButton(screen, l.arrow(0), soundLabels["previous"], first > 0)
+	e.moveButton(screen, l.arrow(1), soundLabels["next"], first+l.capacity() < len(effects))
+	for i := 0; i < l.capacity() && first+i < len(effects); i++ {
+		idx := first + i
+		effect := effects[idx]
+		r := l.card(i)
+		shade := buttonTheme.Control
+		if idx == selected {
+			shade = buttonTheme.Accent
+		} else if e.cursor.In(r) {
+			shade = buttonTheme.Hover
+		}
+		fill(screen, r, shade)
+		if idx == selected {
+			fill(screen, image.Rect(r.Min.X, r.Min.Y, r.Max.X, r.Min.Y+2), buttonTheme.Focus)
+		}
+		if e.generation.open {
+			if e.generation.approved[idx] {
+				fill(screen, image.Rect(r.Min.X, r.Min.Y, r.Min.X+4, r.Max.Y), buttonTheme.Success)
+			}
+			play := l.cardPlay(i)
+			state := ui.ButtonDefault
+			if e.cursor.In(play) {
+				state = ui.ButtonHovered
+			}
+			icon := "Preview"
+			if idx == selected && e.playing() {
+				icon = "Stop"
+				state = ui.ButtonSelected
+			}
+			buttonTheme.DrawActionFormat(screen, e.face, play, ui.IconOnly, icon, icon, state)
+			r.Max.X = play.Min.X
+		}
+		r.Min.X += 9
+		r.Max.X -= 5
+		mid := r.Min.Y + r.Dy()/2
+		buttonTheme.DrawCaption(screen, e.face, image.Rect(r.Min.X, r.Min.Y, r.Max.X, mid), effect.Name)
+		wave := image.Rect(max(r.Min.X+65, r.Max.X-62), mid, r.Max.X, r.Max.Y-3)
+		e.drawWave(screen, idx, wave, 0, wave.Dx())
+		r.Max.X = wave.Min.X - 3
+		frames := 0
+		for _, step := range effect.Steps {
+			frames += int(step.Frames)
+		}
+		buttonTheme.DrawCaption(screen, e.face, image.Rect(r.Min.X, mid, r.Max.X, r.Max.Y), fmt.Sprintf("%d fr", frames))
 	}
 }
 
@@ -111,41 +152,50 @@ func (e *editor) moveButton(screen *ebiten.Image, bounds image.Rectangle, captio
 	buttonTheme.DrawCenteredButton(screen, e.face, bounds, caption, ui.ButtonDisabled, e.drawScale)
 }
 
-func soundBodyPanel(top, height int) image.Rectangle {
-	return image.Rect(stepsPanel.Max.X+ui.WorkspacePanelGap, top, width-ui.WorkspaceMargin, top+height)
-}
-
 func (e *editor) drawChannel(screen *ebiten.Image, channel int, name string) {
-	y := 192 + bodyOffset + channel*99
-	content := soundBodyPanel(y, 87)
-	fill(screen, content, buttonTheme.Panel)
-	e.label(screen, name, content.Min.X+ui.PanelPadding, y+13, ui.HeadingFontSize, buttonTheme.Text)
+	l := e.layout()
+	y := l.channelY(channel)
+	fill(screen, image.Rect(l.inspector.Min.X+12, y-6, l.inspector.Max.X-12, y-5), buttonTheme.Border)
+	if channel == e.timeline.channel {
+		fill(screen, image.Rect(l.inspector.Min.X, y, l.inspector.Min.X+4, y+28), trackColors[channel])
+	}
+	e.label(screen, name, l.inspector.Min.X+12, y+3, ui.BodyFontSize, trackColors[channel])
 	step := &e.effect().Steps[e.selected]
+	state := e.sequence()[e.selected].channels[channel]
+	if state.known {
+		detail := ""
+		if channel < 3 {
+			detail = pitch(state.Value)
+		} else if state.Value&3 == 3 {
+			detail = "Clock: Tone 3"
+		}
+		buttonTheme.DrawCaption(screen, e.face, image.Rect(l.inspector.Min.X+84, y, l.toggle(channel).Min.X-3, y+28), detail)
+	}
 	index := updateIndex(step, channel)
 	if index < 0 {
-		e.button(screen, toggleBounds(channel), "Hold", false)
-		e.label(screen, "Turn on Update to change this channel in this step.", content.Min.X+ui.PanelPadding, y+49, ui.CompactFontSize, buttonTheme.SecondaryText)
+		e.button(screen, l.toggle(channel), soundLabels["hold"], false)
+		e.label(screen, state.description(), l.inspector.Min.X+12, y+49, ui.CompactFontSize, buttonTheme.SecondaryText)
 		return
 	}
-	e.button(screen, toggleBounds(channel), "Update", true)
+	e.button(screen, l.toggle(channel), soundLabels["update"], true)
 	update := step.Updates[index]
 	if channel == 3 {
-		wave := "Periodic"
+		wave := soundLabels["periodic"]
 		if update.Value&4 != 0 {
-			wave = "White"
+			wave = soundLabels["white"]
 		}
-		e.button(screen, noiseWaveBounds(), wave, false)
+		e.button(screen, l.wave(), wave, false)
 		for index, label := range []string{"16", "32", "64", "Tone 3"} {
-			e.button(screen, noiseRateBounds(index), label, update.Value&3 == index)
+			e.button(screen, l.rate(index), label, update.Value&3 == index)
 		}
 	} else {
-		e.drawNumber(screen, "Period", numberControl{periodField, channel}, update.Value)
+		e.drawNumber(screen, soundLabels["period"], numberControl{periodField, channel}, update.Value)
 	}
-	e.drawNumber(screen, "Attenuation", numberControl{attenuationField, channel}, update.Attenuation)
+	e.drawNumber(screen, soundLabels["attenuation"], numberControl{attenuationField, channel}, update.Attenuation)
 }
 
 func (e *editor) drawNumber(screen *ebiten.Image, caption string, number numberControl, value int) {
-	position, field, slider := number.bounds()
+	position, field, slider := e.layout().number(number)
 	e.label(screen, caption, position.X, position.Y, ui.CompactFontSize, buttonTheme.SecondaryText)
 	label := strconv.Itoa(value)
 	edit := e.numberEdit

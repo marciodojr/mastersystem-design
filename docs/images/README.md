@@ -75,3 +75,9 @@ SOFTWARE.
 ## ROM kit walkthroughs
 
 The green-screen, Mode 4 starter, tile export, tile-and-sound, asset pilot, and Library Room images are native emulator frames from this repository's original examples. The Generate and Library images show the repository's desktop editors. [Illustrated ROM examples](../user-manual.md#illustrated-rom-examples)
+
+`sound-workspace.png` shows the standalone Sound Editor with the sound section of the Pickup Room example, captured under Xvfb during the S3 waveform and audition checks.
+
+`generate-audio.png` shows the standalone Sound Generator with the Error role and seed 42 under Xvfb. The second candidate was approved in a temporary library.
+
+`sound-library.png` shows the standalone Sound Library under Xvfb with a filtered copy of the bundled sound catalog.

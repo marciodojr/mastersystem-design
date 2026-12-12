@@ -3,6 +3,7 @@ package sound
 import (
 	"encoding/binary"
 	"io"
+	"sync/atomic"
 )
 
 const (
@@ -17,20 +18,32 @@ var levels = [...]int{8191, 6507, 5168, 4105, 3261, 2590, 2057, 1634, 1298, 1031
 // Preview renders the exported effect as a stream of signed, little-endian
 // stereo PCM16 at SampleRate. Both channels contain the same PSG mix.
 func (project Project) Preview() (io.Reader, error) {
-	return project.preview(false)
+	return project.stream(false, nil)
 }
 
 // Preview plays the editable effect using its saved loop setting.
 func (effect Effect) Preview() (io.Reader, error) {
-	return effect.Project().preview(effect.Loop)
+	return effect.Project().stream(effect.Loop, nil)
 }
 
-func (project Project) preview(loop bool) (io.Reader, error) {
+// PreviewMix controls audible outputs only. All dividers and the noise
+// shift register keep advancing even when their output is muted.
+type PreviewMix struct{ muted atomic.Uint32 }
+
+// SetMuted uses bits 0–2 for tone and bit 3 for noise. It is safe during playback.
+func (m *PreviewMix) SetMuted(mask uint8) { m.muted.Store(uint32(mask)) }
+
+// Stream snapshots the same encoded writes as Effect.Preview.
+func (m *PreviewMix) Stream(effect Effect) (io.Reader, error) {
+	return effect.Project().stream(effect.Loop, m)
+}
+
+func (project Project) stream(loop bool, mix *PreviewMix) (io.Reader, error) {
 	records, err := project.Encode()
 	if err != nil {
 		return nil, err
 	}
-	player := preview{records: records, volume: [4]byte{15, 15, 15, 15}, noise: 0x8000}
+	player := preview{mix: mix, records: records, volume: [4]byte{15, 15, 15, 15}, noise: 0x8000}
 	if loop {
 		player.loopRecords = records
 	}
@@ -38,6 +51,7 @@ func (project Project) preview(loop bool) (io.Reader, error) {
 }
 
 type preview struct {
+	mix           *PreviewMix
 	records       []byte
 	loopRecords   []byte
 	period        [3]int
@@ -80,22 +94,32 @@ func (p *preview) nextSample() bool {
 			if p.loopRecords == nil {
 				return false
 			}
-			*p = preview{records: p.loopRecords, loopRecords: p.loopRecords, volume: [4]byte{15, 15, 15, 15}, noise: 0x8000}
+			*p = preview{mix: p.mix, records: p.loopRecords, loopRecords: p.loopRecords, volume: [4]byte{15, 15, 15, 15}, noise: 0x8000}
 			continue
 		}
 		count := int(p.records[1])
 		p.apply(p.records[2 : 2+count])
 		p.records = p.records[2+count:]
 		p.frameCount += uint64(frames)
-		p.endSample = p.frameCount * frameTicks * SampleRate / clockHz
+		p.endSample = PreviewSamples(p.frameCount)
 	}
 	p.clockPhase += clockHz
 	for p.clockPhase >= SampleRate*psgTicks {
 		p.clockPhase -= SampleRate * psgTicks
 		p.tick()
 	}
-	mix := p.amplitude(3, p.noise&1 != 0)
+	var muted uint32
+	if p.mix != nil {
+		muted = p.mix.muted.Load()
+	}
+	mix := 0
+	if muted&8 == 0 {
+		mix = p.amplitude(3, p.noise&1 != 0)
+	}
 	for channel := range p.period {
+		if muted&(1<<channel) != 0 {
+			continue
+		}
 		mix += p.amplitude(channel, p.period[channel] <= 1 || p.toneHigh[channel])
 	}
 	binary.LittleEndian.PutUint16(p.sample[:2], uint16(int16(mix/4)))
@@ -166,4 +190,20 @@ func (p *preview) amplitude(channel int, high bool) int {
 		return level
 	}
 	return -level
+}
+
+// PreviewMilliseconds converts PSG frames using the preview stream's clock.
+func PreviewMilliseconds(frames int) float64 {
+	return float64(frames) * frameTicks * 1000 / clockHz
+}
+
+// PreviewSamples returns the cumulative stereo sample count at a frame boundary.
+func PreviewSamples(frames uint64) uint64 { return frames * frameTicks * SampleRate / clockHz }
+
+// ToneHz follows the preview divider. Period one produces a constant level.
+func ToneHz(period int) float64 {
+	if period <= 1 || period > 1023 {
+		return 0
+	}
+	return float64(clockHz) / (2 * psgTicks * float64(period))
 }

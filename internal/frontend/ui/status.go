@@ -8,8 +8,6 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 )
 
-const StatusBarHeight = 30
-
 type StatusKind int
 
 const (

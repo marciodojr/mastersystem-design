@@ -33,7 +33,7 @@ func ButtonCatalog() ([]ui.ButtonGroup, error) {
 		{ID: "sample-animation", Name: "Sample animation", Frames: []actor.Frame{{Sprite: w.actors.library.Sprites[0].ID, Ticks: 8}}},
 	}
 	w.actors.library.Entities[0].Animation = "sample-animation"
-	w.room = roomEditor{tileCount: len(graphics.Tiles), roomViewport: roomViewport{zoom: defaultRoomZoom}}
+	w.room = roomEditor{tileCount: len(graphics.Tiles), roomViewport: roomViewport{zoom: generatedMapWorkspace.DefaultZoom}}
 	w.room.syncPicker(graphics)
 	w.Layout(1100, 820)
 
@@ -49,6 +49,9 @@ func ButtonCatalog() ([]ui.ButtonGroup, error) {
 		groups = append(groups, ui.ButtonGroup{Name: name, Samples: ui.CaptureButtons(draw)})
 	}
 	add("Application", func() { w.drawShell(screen) })
+	w.tab = playTab
+	add("Emulator actions", func() { w.drawWorkspaceToolbar(screen) })
+	w.tab = tilesTab
 	groups = append(groups, w.tiles.ButtonCatalog(content)...)
 	add("Map · Create", func() { w.drawRoom(content) })
 	w.room.Layers = tilemap.NewLayers()
@@ -70,13 +73,13 @@ func ButtonCatalog() ([]ui.ButtonGroup, error) {
 		}
 	}
 	w.tab = spritesTab
-	add("Sprites", func() { w.drawActors(content) })
+	add(generatedSpriteView.Title, func() { w.drawActors(content) })
 	w.actors.animationMode = true
-	add("Animations", func() { w.drawActors(content) })
+	add(generatedAnimationView.Title, func() { w.drawActors(content) })
 	w.tab = entitiesTab
-	add("Entities", func() { w.drawActors(content) })
+	add(generatedEntityView.Title, func() { w.drawActors(content) })
 	w.actors.entity = 1
-	add("Entities · Pickup", func() { w.drawActors(content) })
+	add(generatedEntityView.Title+" · Pickup", func() { w.drawActors(content) })
 	groups = append(groups, w.sound.ButtonCatalog()...)
 	w.tab = playTab
 	add("Emulator", func() {
@@ -90,9 +93,11 @@ func ButtonCatalog() ([]ui.ButtonGroup, error) {
 		w.drawLogFilter(screen)
 	})
 	add("Workspace dialogs", func() {
-		w.dialog = folderDialog
+		w.showDialog(folderDialog)
 		w.drawDialog(screen)
 		w.dialog = replaceDialog
+		w.drawDialog(screen)
+		w.dialog = closeDialog
 		w.drawDialog(screen)
 	})
 	return groups, nil

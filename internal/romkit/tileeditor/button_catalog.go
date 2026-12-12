@@ -9,6 +9,7 @@ import (
 // ButtonCatalog renders the editor's production controls with an in-memory tile.
 func (view *View) ButtonCatalog(screen *ebiten.Image) []ui.ButtonGroup {
 	editor := *view.editor
+	editor.selectMode(tileModeEditor)
 	editor.previewLayout = [][]int{{0}}
 	groups := []ui.ButtonGroup{
 		{Name: "Tiles", Samples: ui.CaptureButtons(func() { editor.Draw(screen) })},
@@ -19,6 +20,9 @@ func (view *View) ButtonCatalog(screen *ebiten.Image) []ui.ButtonGroup {
 	editor.openGeneration()
 	if editor.generation.open {
 		groups = append(groups, ui.ButtonGroup{Name: "Tile Generator", Samples: ui.CaptureButtons(func() { editor.Draw(screen) })})
+		editor.embedded = false
+		groups = append(groups, ui.ButtonGroup{Name: "Tile Generator · Standalone", Samples: ui.CaptureButtons(func() { editor.Draw(screen) })})
+		editor.embedded = true
 		editor.generateVisual(3, 0, 0, 42)
 		groups = append(groups, ui.ButtonGroup{Name: "Tile Generator · Hazard", Samples: ui.CaptureButtons(func() { editor.Draw(screen) })})
 	}

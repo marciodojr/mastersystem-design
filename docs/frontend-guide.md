@@ -2,6 +2,46 @@
 
 This guide describes how to compose the desktop frontend from the shared UI package and how to keep editor-specific behavior within its owning package. The [frontend catalog](frontend-catalog.md) lists the components, APIs, and canonical examples.
 
+## Build-time configuration
+
+Find the relevant YAML and generated Go file in the [generator inventory](../internal/uigen/catalog.go). Edit the YAML and run `go run ./internal/uigen -all` from the repository root. Rebuild the application to apply the change. The package-level `go generate` directives also validate and regenerate the complete set. Typography and dimensions compile to Go constants. Colors, navigation, actions, regions and panels compile to typed Go values. The application does not read these YAML files at startup.
+
+Run `go run ./internal/uigen -all -check` for display-free verification. It checks schemas and reports missing or stale outputs without writing. Unregistered YAML under the four UI source directories fails validation. Fix all input errors before regenerating. A failed validation leaves previously generated files intact.
+
+### Common changes
+
+| Goal | Source | Change |
+|---|---|---|
+| Adjust a shared font | [Theme](../internal/frontend/ui/theme.yaml) | Edit `typography.button` and check the smallest window for clipping. |
+| Change the Save shortcut | [Shell](../internal/smsengine/ui/shell.yaml) | Replace `shortcut: Ctrl+S` with `shortcut: Ctrl+K` on the Save action. |
+| Dock playback controls on the left | [Emulator toolbar](../internal/smsengine/ui/emulator-toolbar.yaml) | Set `orientation: vertical`. Restore `horizontal` to place the controls above playback. |
+| Reorder Play | [Emulator toolbar](../internal/smsengine/ui/emulator-toolbar.yaml) | Move the entire `play` entry within `core_actions.items`. |
+| Change the inspector's starting width | [Map body](../internal/smsengine/ui/layouts/map-body.yaml) | Edit the inspector region's `fixed` width within its panel limits. |
+| Change a default overlay control | [Map inspector](../internal/smsengine/ui/panels/map-inspector.yaml) | Reorder a complete checkbox entry and keep its binding with it. |
+
+### Schemas and action dispatch
+
+The [shell schema](../internal/smsengine/ui/shell.schema.json) and [Emulator toolbar schema](../internal/smsengine/ui/emulator-toolbar.schema.json) provide completion and structural checks in editors supporting YAML language server schema comments. The other eleven inputs use typed Go definitions. Run the complete generator check for every edit. It resolves references, checks registered names and validates conflicts before the application is built.
+
+Shell shortcuts accept `Ctrl+` followed by one uppercase letter. Control and Command invoke the same action. Omit the field to leave the action pointer-only. The [shell generator](../internal/uigen/main.go) rejects duplicate assignments and keys reserved by workspace tools. Active text fields and modal dialogs take priority. Tile toolbars use unmodified letters or `Delete` in `key`. Editor and Generator can both use `F` because only one mode is active.
+
+The Emulator toolbar aligns Undo, Redo and the four playback actions as one group. The YAML `spacing` and `alignment` apply to the entire group. Vertical placement reserves a left rail and displays hints to its right. Generation checks the space remaining for buttons, history, separators and spacers at 848×620 using the current theme.
+
+The Emulator toolbar has four distinct actions. Only `emulator.play` accepts `parameters: {reset: true}`. With the default `false`, Play resumes an unchanged running ROM. With `true`, Play starts a new session from the built file. Restart uses the cartridge already loaded. Define reusable groups under `components` and insert them with a local `type: reference` and `ref`. Each sibling needs its own ID. The generator reserves `/` for expanded paths and checks unused groups as well as visible items.
+
+### Register a Go capability
+
+1. Check the [catalog](frontend-catalog.md) for an existing control and the [inventory](../internal/uigen/catalog.go) for its generator. Add a new inventory entry only for a new input file.
+2. Declare the typed field and validate its allowed component, action or binding in the owning generator. Keep the relevant editor schema in sync. For a Map binding, match the path, kind, value type and access in `registeredMapBinding` with a [workspace adapter](../internal/smsengine/ui_config.go).
+3. Generate a typed record and route clicks and shortcuts to the same Update handler, as in [shell actions](../internal/smsengine/shell.go). Share geometry between rendering and hit testing. Keep project mutation and emulation in the owning Go packages.
+4. Add acceptance and rejection cases to the [generator tests](../internal/uigen/actions_test.go), exercise the production handler and update catalog or Gallery examples. Follow the [generation workflow](../CONTRIBUTING.md#generate-and-check-the-ui).
+
+### Workspace configuration
+
+The Map toolbar owns its title, title inset, ordered Undo/Redo/Grid controls, and allow-listed actions (`map.undo`, `map.redo`, and `map.toggle_grid`). Go dispatches those actions to the Map editor state. The Map workspace sets the shared canvas and tile-picker grid color with an `#RRGGBBAA` value, configures canvas and tile-picker initial zooms from 1× to 8×, and declares workspace regions. Edit its ordered `tool_rail` entries to change Map mode labels or placement. The Emulator toolbar supports ordered buttons, separators, flexible spacers, reusable groups, inline groups, local references, alignment, spacing, padding, and the shared icon-only format. References resolve during generation, so runtime layout consumes a flat ordered item list. [Theme source](../internal/frontend/ui/theme.yaml) · [Toolbar sources](../internal/smsengine/ui/emulator-toolbar.yaml) · [Map toolbar](../internal/smsengine/ui/toolbars/map.yaml) · [Shell source](../internal/smsengine/ui/shell.yaml) · [Map workspace source](../internal/smsengine/ui/workspaces/map.yaml) · [Map inspector source](../internal/smsengine/ui/panels/map-inspector.yaml) · [Visual verification skill](../.agents/skills/verify-toolbar-visual/SKILL.md)
+
+The [actor workspace YAML](../internal/smsengine/ui/workspaces/actors.yaml) configures Sprites, Animations, and Entities. Reorder whole entries in `library` for the common asset actions or in a view’s `controls` for its inspector. Each action must occur exactly once in its group. The animation `play` action uses `active_label` during playback. Set `scrollbars: false` inside a view’s `canvas` to override the shared default for that view. The signed coordinate system, frame timing, graphic choices, and reference checks remain in Go.
+
 ## Package boundaries
 
 - `internal/frontend/ui` owns shared visual tokens, layout helpers, controls, drawing, and input primitives. It depends on Ebitengine and Go image/text types; it does not own SMS hardware, project data, or editor workflows.
@@ -16,11 +56,25 @@ Read [Architecture](architecture.md) before changing the boundary between host f
 
 Use `ui.DefaultTheme()` for application chrome and semantic theme colors for controls. Use the dimensions in `ui/draw.go`, `ui/panels.go`, and `ui/toolbar.go` for buttons, margins, panels, and toolbars. Use the named font roles in `ui/typography.go`; do not introduce local font sources or sizes for standard workspace controls. Hardware palettes and authored asset colors remain editor or emulator data, not frontend theme tokens.
 
-Use the shared button drawing functions for text buttons and icon-above-label toolbar buttons. Keep labels and icons in the button's supplied bounds. Use `ui.ButtonSample` capture through the gallery when adding or changing production buttons so the Button Catalog reflects the rendered control.
+Use the shared button drawing functions for text buttons and both toolbar button formats. Keep labels and icons in the button's supplied bounds. Use `ui.ButtonSample` capture through the gallery when adding or changing production buttons so the Button Catalog reflects the rendered control.
 
 ## Layout and surfaces
 
-Build a workspace from `ui.LayoutFrame`, `ui.WorkspaceBody`, and `ui.LayoutColumns`. Use `ui.LayoutEditorToolbar` for the secondary toolbar and the shared rail and inspector widths for side panels. `ui.EditorToolbar` positions standard buttons, centered groups, fields, Zoom, and Grid. Vertical rails center their controls across the width; horizontal bars center them across the height.
+Build a workspace from `ui.LayoutFrame`, `ui.WorkspaceBody`, and shared layout helpers. Use `ui.LayoutStack` for ordered fixed or flexible children, `ui.LayoutSplit` for two panes, and `ui.LayoutGrid` for row-major cells. Flexible stack children share the remaining space up to their maximum; when the parent is too small to honor every minimum, regions shrink to stay inside its bounds. Build-time layout YAML accepts `stack` and `split` definitions with horizontal or vertical axes and fixed/flexible region constraints, or `grid` definitions with row and column counts. Definitions may set a gap, scrollbar gutter, and whether the region is scrollable; generated records can be passed to shared geometry helpers without parsing YAML at runtime. The Map workspace uses its generated body stack to order the optional rail, flexible canvas, and resizable inspector, and its gutter reserves space for the canvas scrollbars. Other workspaces can use `ui.LayoutColumns` or `ui.LayoutWorkspaceRegions` while they migrate. Shared rail, asset-list, inspector, and gap dimensions are generated from the theme YAML at build time. Use `ui.LayoutEditorToolbar` for the secondary toolbar. `ui.EditorToolbar` positions standard buttons, centered groups, fields, Zoom, and Grid. Vertical rails center their controls across the width; horizontal bars center them across the height.
+
+### Shared editor canvas
+
+The [canvas component](../internal/frontend/ui/canvas.yaml) defines the frame, padding, header, status line and optional scrollbars. [Tiles](../internal/romkit/tileeditor/ui/modes.yaml) and [Map](../internal/smsengine/ui/workspaces/map.yaml) reference `editor_canvas` and supply their own content. Both compile to `ui.EditorCanvas`. The Generator also uses this frame for its room preview.
+
+```yaml
+canvas:
+  component: editor_canvas
+  content: tile_canvas
+```
+
+Use `map_canvas` for Map content. Set `scrollbars: false` in the component definition to disable scrollbars by default. To override one instance, place `scrollbars` beside `content` in its canvas block. Disabled bars reserve no space. Panning remains available. The component resolves its dimensions from the [theme](../internal/frontend/ui/theme.yaml). Its `scrollbar_gutter` reserves up to 128 logical pixels on the right and bottom. Only overflowing axes show a thumb.
+
+Use `CanvasDefinition.Layout` for panel geometry, `CanvasPanel.Viewport` for hit testing and the clipped surface from `Theme.DrawCanvas` for artwork. Use `CanvasPanel.Content` to calculate the artwork position, limits and bars. Pass the bars to `CanvasScroll.Update` before painting and draw them with `Theme.DrawCanvasScrollbars`. Keep separate `ui.CanvasPan` and `ui.CanvasScroll` state per editor.
 
 For an embedded editor with a fixed logical canvas, use `ui.FitSurface` to calculate its destination and `Surface.Local` to map pointer input back to editor coordinates. Draw and input should use the same surface transform. Clip content to its viewport before drawing scrollable content.
 
@@ -28,7 +82,17 @@ For an embedded editor with a fixed logical canvas, use `ui.FitSurface` to calcu
 
 Use `ui.Dropdown` for shared selection menus. The editor owns its option values and selection state; use `Trigger`, `Row`, and `RowAt` for geometry and `Theme.DrawDropdown`, `DrawDropdownOption`, or `DrawDropdownCheckbox` for rendering. The shared trigger and row sizes come from `ui/dropdown.go`.
 
-Use `Theme.DrawCheckbox` and `Theme.DrawStepSlider` for standard controls. Sliders map pointer positions with `StepSlider.StepAt`. `ui.CanvasWheel` separates vertical and horizontal scrolling from Ctrl/Command zoom, while `CanvasScroll` and `CanvasBars` provide scrollbar geometry and drag capture. Use the shared `Scrollbar` for panels and text views.
+Use `Theme.DrawCheckbox` and `Theme.DrawStepSlider` for standard controls. Sliders map pointer positions with `StepSlider.StepAt`. `ui.CanvasWheel` separates vertical and horizontal scrolling from Ctrl/Command zoom, while `CanvasPanel.Content` and `CanvasScroll` provide scrollbar geometry and drag capture. Use the shared `Scrollbar` for panels and text views.
+
+Use one `ui.PanelState` per configured panel instance. `Layout` supplies header, body, resize, and scrollbar bounds; `Update` captures collapse, resize, scrollbar drag, and wheel scrolling before child controls. `Theme.DrawPanelSurface` draws the shared header and body using configured colors. Keep the panel state in its owning workspace so reused definitions remain independent.
+
+Declarative panel children refer to typed binding IDs. Binding field paths are validated identifiers, never expressions; the workspace registers explicit Go adapters for values that can be read or edited. A checkbox requires an editable boolean value binding; a dynamic label can use a read-only string or numeric value. `visible_when`, `enabled_when`, and `selected_when` reference read-only boolean predicate bindings. Integer collection bindings expose available Map tiles, and an editable integer selection references such a collection with `options`. Clicking a tile in the Map picker writes the selection through its typed adapter. The Map adapters expose selected tile/transform values and whether tile data is available.
+
+Use `type: text_input` for a single-line editable field. Give it a `label`, an editable string value `binding`, and a `max_length` in characters. Set `placeholder` for the hint displayed when the field is empty and unfocused. Define visibility and enabled conditions with `visible_when` and `enabled_when`. The shared `ui.TextInput` handles focus, typing, navigation, and the blinking caret. The owning workspace supplies the value and any domain-specific character validation.
+
+Use `checkbox_group` when several checkboxes share a section title. Put the title in the group’s `label`, choose a generated typography token with `title_font_size`, and set `title_bottom_margin` in logical pixels. Define the checkboxes in its ordered `children`; the group owns both the heading and its controls.
+
+The Map inspector declares section order and default collapse state in `sections`. Brush, Painting and Visibility accept `collapsed: true`. Brush contains the tile picker and its controls. Collapsing Brush hides them together. The ordered `brush_controls` list selects registered transform actions and their icon, label, and tooltip. Use `brush_attributes` to order the palette and priority rows and label the two values in each row. Use `brush_navigation` to order and label the previous and next buttons. The ordered `tileset_controls` list sets the labels and positions of the thumbnail Grid and IDs toggles. The ordered `paint_targets` and `priority_filters` lists set the labels and positions of the Painting and Priority art choices. The `tool_inspectors` entries for `environment`, `entities` and `select` order sections by ID. Set `height` for the expanded body, `collapsed` for the default state and `controls` for ordered action IDs, labels and supported icons. The generator checks the registered IDs, minimum heights and input bindings in [map_tools.go](../internal/uigen/map_tools.go). Select uses the same `brush_controls` and `brush_attributes` as Visual. Painting and Affected layers share the `paint_targets` button row. Each entry supplies `label` for Painting and `selection_label` for Select. The two tools remember their own targets. Search fields and position drafts use the panel's bound `text_input` children. Tile search, scrolling, brush values, and changes to section state stay in Go. The Visibility expansion preference is stored in the user's application settings.
 
 Process interaction in the editor's Update path and render the resulting state in Draw. Route input in a clear order: modal first, focused text entry next, toolbar and panel controls before the canvas. While a dropdown, scrollbar thumb, slider, or drag operation owns the pointer, prevent the same event from editing content underneath it. Workspace shortcuts must yield to text fields and modal dialogs.
 
@@ -53,7 +117,47 @@ When adding a workspace panel, use this sequence:
 
 Use `internal/smsengine/shell.go`, `draw.go`, and `editor_toolbar.go` together as the shell integration example. The Sound panel is a canonical `embeddedView`; Map and Sprites demonstrate workspace-owned canvases.
 
-For a compact runnable example of the controls and button capture, open the [Component Gallery](../CONTRIBUTING.md#component-gallery) or read `internal/frontend/gallery/gallery.go`. For Map, Tiles, Sprites, and Entities compositions, use their workspace code as canonical examples listed in the [catalog](frontend-catalog.md).
+For a compact runnable example of the controls, button capture, and two independently collapsible/resizable shared panel instances, open the [Component Gallery](../CONTRIBUTING.md#component-gallery) or read `internal/frontend/gallery/gallery.go`. For Map, Tiles, Sprites, and Entities compositions, use their workspace code as canonical examples listed in the [catalog](frontend-catalog.md).
+
+## Map configuration example
+
+Use Map as the reference for a workspace that combines a specialized Go canvas with declarative controls. Edit the workspace definition to change the tool rail order and labels or enable the optional rail, secondary toolbar, and inspector. Use `empty_map` to set the message and creation button label for projects without a map. The application toolbar and status bar come from the shared shell. [Map workspace](../internal/smsengine/ui/workspaces/map.yaml)
+
+The horizontal body stack defines the rail width, canvas constraints, and initial inspector width in logical pixels. The trailing inspector starts within the panel's configured width limits and can be resized during editing. The shared canvas component handles scrollbar spacing. [Map body layout](../internal/smsengine/ui/layouts/map-body.yaml)
+
+The toolbar definition supplies the title and history and Grid controls. The inspector definition supplies section order, controls, and typed bindings. Regenerate and rebuild after editing any of these files. [Map toolbar](../internal/smsengine/ui/toolbars/map.yaml) · [Map inspector](../internal/smsengine/ui/panels/map-inspector.yaml)
+
+## Toolbar button formats
+
+Use `ui.LayoutWorkspaceToolbar` for the secondary bar below application navigation. Every workspace button in this bar uses `icon_only`, including Undo and Redo. Use the same bounds for clicks and drawing. Provide the action name on hover. Application navigation, global actions and labeled side rails retain `icon_name`. Titles, dropdowns and overflow menu rows retain their text.
+
+Use `icon_name` for the default icon above a visible name (76 × 50 logical pixels). Use `icon_only` for a centered icon in a square (36 × 36). Both formats use the same 18-pixel icon area, button states and tooltip descriptions. The [theme](../internal/frontend/ui/theme.yaml) sets `button_width`, `button_height` and `icon_only_button_size`. Use `ButtonFormat.Size` for layout and `Theme.DrawToolbarButton` for drawing. The existing `Theme.DrawIconButton` uses `icon_name`.
+
+## Tile Editor mode configuration
+
+Use [controls.yaml](../internal/romkit/tileeditor/ui/controls.yaml) to change the tool format, gap, separator spacing, overflow width, control captions and ordered button groups. In the standalone Tile Editor, set `toolbar.format` to `icon_only` for square tools or `icon_name` for visible names. Standalone history uses the same format and spacing as the tools. Project actions retain visible names on the right. The workspace always uses square tools. Mode toolbar items can give a short `name` for display under the icon. The full `label` remains available on hover and in overflow menus. Move complete entries within a group. Keep each registered ID exactly once. The browser toolbar and tile context menu have independent orders. Both entry points use the same history group, and standalone project actions have separate labels, icons and hints. The generator rejects unsupported actions and matches each view to its registered components.
+
+For example, move the entire `lock` entry above `random` in `groups.seed` to put Lock first. Regenerate and rebuild to apply the change. Numeric pixel values, available asset types, selection state, shortcut dispatch and editing behavior come from Go.
+
+The workspace and standalone Tile Editor use the same mode definition. Set `default_mode` to `editor`, `generator`, or `library`. The ordered `modes` list gives each registered mode its rail position, label, icon, canvas, and inspector. Each mode can reserve a bottom browser. Use the ordered `toolbars` lists for action IDs, compact icons, tooltip labels, shortcut letters, separators and optional `hidden: true`. The ordered `sections` list controls palette inspector labels and initial collapsed states. Set `transform_panel.visible` to show companion controls at the end of the inspector. Regenerate with `go generate ./internal/romkit/tileeditor` and rebuild. [Tile Editor mode YAML](../internal/romkit/tileeditor/ui/modes.yaml)
+
+## Emulator, Log and dialogs
+
+Edit [session.yaml](../internal/smsengine/ui/workspaces/session.yaml) and run `go generate ./internal/smsengine` before rebuilding. The Emulator uses the existing `emulator_actions` toolbar and `playback` view. Its padding and empty message are configurable. The Log view binds a dropdown to `log.severity`. Keep one option for each of `all`, `info`, `warning` and `error`. Choose a default by ID and rearrange or relabel options freely. Filtering and copying use those IDs.
+
+The folder dialog binds a shared `text_input` to `workspace.folder`. The session file also defines the discard prompts. Tiles and Sound define their own close, reopen and remove prompts in [controls.yaml](../internal/romkit/tileeditor/ui/controls.yaml) and [sound.yaml](../internal/romkit/soundeditor/ui/sound.yaml). Include exactly one `{selection}` in the Tiles removal message or one `{effect}` in Sound. Run `go generate ./internal/romkit/tileeditor ./internal/romkit/soundeditor` after editing those prompts. Verify generated files with `go run ./internal/uigen -all -check`.
+
+## Sound Editor configuration
+
+Both entry points compile [sound.yaml](../internal/romkit/soundeditor/ui/sound.yaml) into the shared Sound view. Set `inspector_width` (320–400) and `browser_height` (100–150) in logical pixels. Reorder complete entries under `modes`, `editor.toolbar`, `generator.toolbar`, `history`, `standalone`, `effects`, `steps` or `candidates`. Keep each action exactly once in its group. The standalone project controls appear only in the editor. The Generator toolbar supports preview, zoom, fit and Back. Its `candidates` group orders `batch`, `save_batch`, `approve` and `insert` in the inspector. The [candidate view](../internal/romkit/soundeditor/cue_view.go) keeps the preview selection and zoom separate from the local editor. It reuses the editor’s timeline and bottom cards. A candidate’s approval marker uses the library’s role and content ID. The workspace owns project storage and history.
+
+The timeline uses `tone_1`, `tone_2`, `tone_3` and `noise` from [theme.yaml](../internal/frontend/ui/theme.yaml). Regenerate with `go generate ./internal/frontend/ui` after palette edits. Each step supplies one time interval for all four tracks. The editor caches effective channel state until an edit or effect switch.
+
+The [Sound library inspector](../internal/romkit/soundeditor/library_view.go) uses `library.tabs` for Browse and Publish and `library.actions` for preview, import and publication. Its two `text_input` bindings are `sound.search` and `sound.publication`. The shared [asset library](../internal/romkit/assetlibrary/library.go) writes immutable snapshots using the same name conflict handling as Tile Sets. Approved cues retain their content IDs.
+
+The editor toolbar registers `preview`, `restart`, `loop`, `step`, `from` and `channel`. The track headers use the `mute` and `solo` labels. [PreviewMix](../internal/romkit/sound/preview.go) applies an atomic output mask after PSG state advances. [Audition](../internal/romkit/soundeditor/audition.go) uses the player position and cumulative sample boundaries. It advances a private stream off the UI thread for selected ranges. The [waveform cache](../internal/romkit/soundeditor/waveform.go) keeps up to 16,384 peak pairs per visible or selected effect and renders from immutable steps. Zoom and scrolling reuse the same samples.
+
+The removal prompt uses one literal `{effect}` placeholder for the selected name. Sound preview, PSG channel values, generated roles and styles, numeric input and responsive layout calculations remain in Go. Run `go generate ./internal/romkit/soundeditor` after edits and rebuild.
 
 ## Verification
 

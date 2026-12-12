@@ -1,0 +1,11 @@
+version: 1
+id: editor_canvas
+type: canvas
+padding: panel_padding
+header_height: canvas_header_height
+status_height: canvas_status_height
+scrollbars: true
+scrollbar_thickness: canvas_scrollbar_thickness
+scrollbar_gutter:
+  right: 12
+  bottom: 16

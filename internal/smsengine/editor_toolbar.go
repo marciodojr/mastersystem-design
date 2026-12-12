@@ -8,23 +8,33 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 )
 
-var emulatorActions = [...]shellAction{buildAction, playAction, buildPlayAction, restartAction}
-
 func (w *workspace) emulatorActionBounds(index int) image.Rectangle {
-	return w.secondaryToolbar().CenteredButton(index+2, len(emulatorActions)+2)
+	bounds := w.emulatorBounds()
+	for itemIndex, item := range emulatorToolbar.Items {
+		if item.Type == "button" {
+			if index == 0 {
+				return bounds[itemIndex]
+			}
+			index--
+		}
+	}
+	return image.Rectangle{}
 }
 
 func (w *workspace) clickEmulatorToolbar(point image.Point) {
-	for i, action := range emulatorActions {
-		if !point.In(w.emulatorActionBounds(i)) {
+	bounds := w.emulatorBounds()
+	for i, item := range emulatorToolbar.Items {
+		if item.Type != "button" || !point.In(bounds[i]) {
 			continue
 		}
-		switch action {
-		case buildAction, buildPlayAction:
-			w.queuedBuild = action
-		case playAction:
-			_ = w.playBuiltROM(false)
-		case restartAction:
+		switch item.Action {
+		case "project.build":
+			w.queuedBuild = buildROM
+		case "project.build_and_play":
+			w.queuedBuild = buildAndPlayROM
+		case "emulator.play":
+			_ = w.playBuiltROM(item.Reset)
+		case "emulator.restart":
 			if err := w.restart(); err != nil {
 				w.event(slog.LevelError, "EMU", "Restart failed", slog.String("error", err.Error()))
 			}
@@ -45,19 +55,24 @@ func (w *workspace) historyBounds(redo bool) image.Rectangle {
 			return w.tiles.HistoryButton(index).Add(w.contentBounds().Min)
 		}
 	case mapTab:
-		if w.room.Visual != nil {
-			return toolbar.ArtworkControl(index)
+		if !generatedMapWorkspace.regionEnabled("workspace_toolbar") {
+			return image.Rectangle{}
 		}
+		undo, redoBounds := w.room.historyButtons(toolbar)
+		if redo {
+			return redoBounds
+		}
+		return undo
 	case spritesTab:
-		return toolbar.WithZoomActions().HistoryZoomControl(index)
+		return toolbar.WithZoomActions().WithoutZoom().HistoryZoomControl(index)
 	case entitiesTab:
-		return toolbar.WithZoomGrid().HistoryZoomControl(index)
+		return toolbar.WithZoomGrid().WithoutZoom().HistoryZoomControl(index)
 	case soundTab:
 		if w.sound != nil {
 			return toolbar.CenteredButton(index, w.sound.ToolbarActionCount()+2)
 		}
 	case playTab:
-		return toolbar.CenteredButton(index, len(emulatorActions)+2)
+		return emulatorToolbarLayout(emulatorToolbar, toolbar).history[index]
 	case logTab:
 		return w.logToolbarControl(index)
 	}
@@ -65,11 +80,20 @@ func (w *workspace) historyBounds(redo bool) image.Rectangle {
 }
 
 func (w *workspace) drawWorkspaceToolbar(screen *ebiten.Image) {
+	if w.tab == mapTab {
+		return // Map draws its configured toolbar in the editor surface.
+	}
 	toolbar := w.secondaryToolbar()
 	ui.FillRect(screen, toolbar.Bounds, theme.Panel)
 	if w.tab == playTab {
-		for i, action := range emulatorActions {
-			w.toolbarButton(screen, w.emulatorActionBounds(i), actionLabels[action], action == buildPlayAction)
+		bounds := w.emulatorBounds()
+		for i, item := range emulatorToolbar.Items {
+			switch item.Type {
+			case "button":
+				theme.DrawActionFormat(screen, w.face.Source, bounds[i], toolbar.Format, item.Label, item.Icon, workspaceButtonState(item.Variant == "primary", w.drawCursor(screen).In(bounds[i])))
+			case "separator":
+				ui.FillRect(screen, bounds[i], theme.Border)
+			}
 		}
 	}
 }
@@ -81,4 +105,50 @@ func (w *workspace) drawWorkspaceHistory(screen *ebiten.Image) {
 	for _, redo := range []bool{false, true} {
 		w.drawHistoryButton(screen, w.historyBounds(redo), redo, w.canRestoreEditorHistory(redo))
 	}
+}
+
+func (w *workspace) drawToolbarHint(screen *ebiten.Image) {
+	toolbar := w.secondaryToolbar()
+	cursor := w.drawCursor(screen)
+	if w.tab == tilesTab || w.dialog != noDialog || !cursor.In(toolbar.Bounds) {
+		return
+	}
+	hint := ""
+	switch {
+	case cursor.In(w.historyBounds(false)):
+		hint = "Undo"
+	case cursor.In(w.historyBounds(true)):
+		hint = "Redo"
+	default:
+		switch w.tab {
+		case spritesTab, entitiesTab:
+			l := w.actorLayout()
+			local := cursor.Sub(w.contentBounds().Min)
+			if local.In(l.toolbar.GridButton()) {
+				hint = "Grid"
+			}
+			if w.tab == spritesTab && local.In(animationSwitch(l)) {
+				hint = generatedAnimationView.Title
+				if w.actors.animationMode {
+					hint = generatedSpriteView.Title
+				}
+			}
+		case mapTab:
+			if w.room.Visual != nil && generatedMapWorkspace.regionEnabled("workspace_toolbar") && cursor.In(generatedMapToolbar.controlBounds(toolbar, "grid")) {
+				hint = "Grid"
+			}
+		case playTab:
+			for i, r := range w.emulatorBounds() {
+				if cursor.In(r) {
+					hint = emulatorToolbar.Items[i].Label
+					break
+				}
+			}
+		}
+	}
+	theme.DrawToolbarHint(screen, w.face.Source, toolbar, cursor, hint)
+}
+
+func (w *workspace) emulatorBounds() []image.Rectangle {
+	return emulatorToolbarLayout(emulatorToolbar, w.secondaryToolbar()).items
 }

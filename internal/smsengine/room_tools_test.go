@@ -1,0 +1,297 @@
+package smsengine
+
+import (
+	"image"
+	"os"
+	"testing"
+
+	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
+)
+
+func toolWorkspace(t *testing.T) *workspace {
+	t.Helper()
+	w, err := newWorkspace()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = w.open(t.TempDir()); err != nil {
+		t.Fatal(err)
+	}
+	w.selectTab(mapTab)
+	w.room.Layers = tilemap.NewLayers()
+	return w
+}
+
+func TestEnvironmentStroke(t *testing.T) {
+	w := toolWorkspace(t)
+	r := &w.room
+	r.Visual[1][1].Priority = true
+	r.Environment[1][1].Properties = tilemap.Hazard
+	r.Placements = []tilemap.Placement{{Row: 1, Column: 2, Type: tilemap.Pickup, ID: "coin"}}
+	r.env.shape = "rectangle"
+	r.env.dragging = true
+	r.env.start = image.Pt(1, 1)
+	r.footprint(image.Pt(3, 2), w.applyEnvironment)
+	if len(r.history.undo) != 1 || r.Environment[1][1].Properties != tilemap.Hazard|tilemap.Solid || r.Environment[1][2].Properties != 0 || !r.Visual[1][1].Priority {
+		t.Fatal("stroke changed unrelated data")
+	}
+	r.restoreHistory(false)
+	if r.Environment[2][3].Properties != 0 {
+		t.Fatal("partial undo")
+	}
+	r.restoreHistory(true)
+	r.env.operation = "erase"
+	r.env.shape = "fill"
+	r.history.strokeRecorded = false
+	r.footprint(image.Pt(1, 1), w.applyEnvironment)
+	if r.Environment[1][1].Properties != tilemap.Hazard || r.Environment[2][3].Properties != 0 {
+		t.Fatal("flood erase")
+	}
+}
+
+func TestEntityBrowserPlacementAndDuplicate(t *testing.T) {
+	w := toolWorkspace(t)
+	r := &w.room
+	r.entities.filter = "pickup"
+	r.entities.query = "GeM"
+	r.tool = placeSpawn
+	l := w.mapLayout()
+	if len(w.entityChoices()) != 1 {
+		t.Fatal("kind and name filter")
+	}
+	w.pickEntity(l.entityOption(0).Min, l)
+	w.entityPointer(image.Pt(2, 1))
+	id := r.selectedEntity
+	w.entityAction("instance", "duplicate")
+	w.entityPointer(image.Pt(3, 1))
+	if len(r.Placements) != 2 || id == r.selectedEntity || r.Placements[0].DefinitionID != r.Placements[1].DefinitionID {
+		t.Fatal("duplicate identity")
+	}
+	w.entityAction("instance", "remove")
+	r.restoreHistory(false)
+	if len(r.Placements) != 2 {
+		t.Fatal("undo remove")
+	}
+	r.restoreHistory(false)
+	if len(r.Placements) != 1 || r.Placements[0].ID != id {
+		t.Fatal("undo duplicate")
+	}
+}
+
+func TestRegionLayerIsolationClipboardAndConflicts(t *testing.T) {
+	w := toolWorkspace(t)
+	r := &w.room
+	art := tilemap.Cell{Tile: 2, Transform: tilemap.FlipHorizontal, Palette: 1, Priority: true}
+	r.Visual[2][1] = art
+	r.Environment[2][1].Properties = tilemap.Solid
+	r.Placements = []tilemap.Placement{{ID: "coin", Type: tilemap.Pickup, DefinitionID: "gold", Column: 2, Row: 2}}
+	r.selectionStart = image.Pt(1, 2)
+	r.selectRectangle(image.Pt(2, 2))
+	if err := r.moveSelectedTiles(image.Pt(0, 1)); err != nil {
+		t.Fatal(err)
+	}
+	if r.Visual[3][1] != art || r.Environment[2][1].Properties != tilemap.Solid || r.Placements[0].Row != 2 {
+		t.Fatal("visual move crossed layers")
+	}
+	r.restoreHistory(false)
+	w.regionAction("layers", "environment")
+	w.regionAction("layers", "entities")
+	w.regionAction("clipboard", "duplicate")
+	if err := r.pasteRegion(image.Pt(31, 2)); err == nil {
+		t.Fatal("outside map accepted")
+	}
+	if err := r.pasteRegion(image.Pt(1, 2)); err == nil || len(r.history.undo) != 0 {
+		t.Fatal("occupied destination")
+	}
+	if err := r.pasteRegion(image.Pt(4, 4)); err != nil {
+		t.Fatal(err)
+	}
+	if r.Visual[4][4] != art || r.Environment[4][4].Properties != tilemap.Solid || len(r.Placements) != 2 || r.Placements[1].ID == "coin" || r.Placements[1].DefinitionID != "gold" || r.Placements[1].Column != 5 {
+		t.Fatal("incomplete duplicate")
+	}
+	r.restoreHistory(false)
+	if r.Visual[4][4] != (tilemap.Cell{}) || len(r.Placements) != 1 || r.Environment[4][4].Properties != 0 {
+		t.Fatal("partial undo")
+	}
+	r.restoreHistory(true)
+	id := r.Placements[1].ID
+	w.regionAction("clipboard", "cut")
+	w.regionAction("clipboard", "paste")
+	if err := r.pasteRegion(image.Pt(5, 5)); err != nil || r.Placements[1].ID != id {
+		t.Fatalf("cut identity: %v", err)
+	}
+}
+
+func TestToolInspectorGeometry(t *testing.T) {
+	w := toolWorkspace(t)
+	for _, size := range []image.Point{{initialWidth, initialHeight}, {minWidth, minHeight}} {
+		w.size = size
+		for _, tool := range []roomTool{paintSolid, placeSpawn, selectCells} {
+			w.room.tool = tool
+			l := w.mapLayout()
+			if l.clip.Empty() || len(l.tools) == 0 {
+				t.Fatal("missing inspector")
+			}
+			for _, s := range l.tools {
+				if s.body.Empty() {
+					continue
+				}
+				for i := range s.Controls {
+					b := s.control(i)
+					if s.ID == "layers" {
+						for j := range generatedMapInspector.PaintTargets {
+							target := l.paintTarget(j)
+							if target.Empty() || !target.In(s.body) || target.Overlaps(b) {
+								t.Fatalf("artwork target %d overlaps layer %d or exceeds bounds at %v", j, i, size)
+							}
+						}
+					}
+					if !b.In(s.body) {
+						t.Fatalf("%s control %d exceeds body at %v", s.ID, i, size)
+					}
+				}
+			}
+			w.room.inspectorScroll[tool.layer()] = l.scrollLimit
+			l = w.mapLayout()
+			if !l.visibility.In(l.clip) {
+				t.Fatalf("unreachable visibility: %v in %v", l.visibility, l.clip)
+			}
+		}
+	}
+}
+
+func TestRegionRotatePreservesInstanceAndBlocksConflicts(t *testing.T) {
+	w := toolWorkspace(t)
+	r := &w.room
+	r.region.environment = true
+	r.region.entities = true
+	r.selectionStart = image.Pt(2, 2)
+	r.selectRectangle(image.Pt(3, 2))
+	r.Environment[2][2].Properties = tilemap.Solid
+	r.Visual[2][3] = tilemap.Cell{Tile: 1, Palette: 1}
+	r.Placements = []tilemap.Placement{{ID: "gem", Type: tilemap.Pickup, Column: 3, Row: 2}}
+	r.Environment[3][2].Properties = tilemap.Solid
+	rotate := func() error { return r.transfer(r.captureRegion(), image.Point{}, true, tilemap.Rotate90) }
+	if err := rotate(); err == nil || len(r.history.undo) != 0 || r.Placements[0].Row != 2 {
+		t.Fatal("invalid transform was committed")
+	}
+	r.Environment[3][2].Properties = 0
+	if err := rotate(); err != nil {
+		t.Fatal(err)
+	}
+	if p := r.Placements[0]; p.Column != 2 || p.Row != 3 || p.ID != "gem" || r.Visual[3][2].Transform != tilemap.Rotate90 || !r.selection[image.Pt(2, 3)] {
+		t.Fatal("inconsistent rotation")
+	}
+	r.restoreHistory(false)
+	if r.Placements[0].Row != 2 || r.Visual[2][3].Tile != 1 {
+		t.Fatal("undo rotation")
+	}
+}
+
+func TestHiddenPickupCanMoveWithSpritePreview(t *testing.T) {
+	root := t.TempDir()
+	if err := os.CopyFS(root, os.DirFS("../../romkit/examples/gopickuproom")); err != nil {
+		t.Fatal(err)
+	}
+	w, err := newWorkspace()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = w.open(root); err != nil {
+		t.Fatal(err)
+	}
+	w.selectTab(mapTab)
+	r := &w.room
+	w.updateRoom(mapToolPoint(t, w.mapLayout(), placeSpawn), true, true)
+	r.overlays[gameplayOverlay] = true
+	if !r.overlays[entityOverlay] || !r.Scenery[8][6].Priority {
+		t.Fatal("missing editing marker or foreground")
+	}
+	at := r.contentOrigin().Add(image.Pt(6, 8).Mul(r.cellSize())).Add(image.Pt(1, 1))
+	g, _ := w.tiles.Snapshot()
+	r.rightClick(at, g)
+	if r.selectedEntity != "coin-a" {
+		t.Fatalf("selected %q", r.selectedEntity)
+	}
+	w.entityAction("instance", "move")
+	w.entityPointer(image.Pt(7, 8))
+	p, ok := r.instance()
+	if !ok || p.ID != "coin-a" || p.Column != 7 || p.DefinitionID != "gold-coin" || !r.Scenery[8][6].Priority {
+		t.Fatalf("moved %+v", p)
+	}
+}
+
+func TestCopyReservesRemovedPlacementID(t *testing.T) {
+	w := toolWorkspace(t)
+	r := &w.room
+	r.region.entities = true
+	r.region.noVisual = true
+	r.Placements = []tilemap.Placement{{Column: 1, Row: 1, Type: tilemap.Pickup, ID: "pickup-1-1"}}
+	r.selection = map[image.Point]bool{{1, 1}: true}
+	w.regionAction("clipboard", "copy")
+	w.regionAction("clipboard", "delete")
+	if err := r.pasteRegion(image.Pt(1, 1)); err != nil {
+		t.Fatal(err)
+	}
+	if r.Placements[0].ID == "pickup-1-1" {
+		t.Fatal("copy reused original ID")
+	}
+}
+
+func TestPaintingAndSelectionTargetsAreIndependent(t *testing.T) {
+	w := toolWorkspace(t)
+	r := &w.room
+	click := func(p image.Point) { w.updateRoom(p, true, true); w.updateRoom(p, false, false) }
+	click(inspectorHeader(w.mapLayout().painting).Min)
+	click(mapPaintTargetBounds(t, w.mapLayout(), paintScenery).Min)
+	click(mapToolPoint(t, w.mapLayout(), selectCells))
+	if r.selectionScenery || r.tool != selectCells {
+		t.Fatal("Select inherited the painting target")
+	}
+	click(w.mapLayout().toolButton("layers", "environment").Min)
+	for _, target := range []roomTool{paintScenery, paintTiles} {
+		click(mapPaintTargetBounds(t, w.mapLayout(), target).Min)
+		if r.tool != selectCells || r.selectionScenery != (target == paintScenery) || !r.region.environment || r.region.noVisual || r.region.entities {
+			t.Fatal("artwork buttons changed the active tool or affected layers")
+		}
+	}
+	click(mapToolPoint(t, w.mapLayout(), paintTiles))
+	if r.tool != paintScenery || r.dirty {
+		t.Fatal("Select changed the painting target or authored map")
+	}
+}
+
+func TestVisualBrushCollapse(t *testing.T) {
+	w := toolWorkspace(t)
+	r := &w.room
+	r.transform = tilemap.Rotate90
+	r.priority = true
+	for _, size := range []image.Point{{initialWidth, initialHeight}, {minWidth, minHeight}} {
+		w.size = size
+		open := w.mapLayout()
+		click := func(l mapLayout) {
+			p := inspectorHeader(l.brushSection).Min.Add(image.Pt(8, 8))
+			w.updateRoom(p, true, true)
+			w.updateRoom(p, false, false)
+		}
+		click(open)
+		closed := w.mapLayout()
+		if closed.brushSection.Dy() != inspectorControl || closed.painting.Min.Y >= open.painting.Min.Y {
+			t.Fatalf("brush did not release its space at %v", size)
+		}
+		for _, box := range []image.Rectangle{
+			closed.pickerPanel, closed.picker, closed.filter, closed.search, closed.pickerOption(0),
+			closed.transformButton(0), closed.brushNavigation(0), closed.brushField(0, 0),
+		} {
+			if !box.Empty() {
+				t.Fatalf("collapsed brush retained a hit area %v at %v", box, size)
+			}
+		}
+		click(closed)
+		reopened := w.mapLayout()
+		if reopened.picker != open.picker || reopened.brushSection != open.brushSection ||
+			r.transform != tilemap.Rotate90 || !r.priority || r.dirty {
+			t.Fatal("reopening changed the brush or map")
+		}
+	}
+}

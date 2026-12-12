@@ -27,6 +27,12 @@ Frontend boundaries use logical controller state, native-size caller-owned compl
 
 Both `mastersystem` and `smsengine play` use the frontend's shared ROM loader and playback surface. Each command owns its desktop window. The surface uses the same coordinator, frame presentation, input mapping, and audio queue in either command.
 
+## Sound authoring and playback
+
+The standalone and embedded [Sound Editor](guides/smssound.md) share one view. Build-time [Sound YAML](../internal/romkit/soundeditor/ui/sound.yaml) defines controls and layout settings. The [timeline](../internal/romkit/soundeditor/timeline.go) derives all four tracks from a single sequence of frame durations and channel updates. A channel without a write inherits its previous state. Generator and Library previews use the same timeline read-only. Import creates a local copy.
+
+[Preview](../internal/romkit/sound/preview.go) snapshots encoded PSG writes. Mute and solo affect the preview mix while oscillator and noise state continue advancing. The [waveform cache](../internal/romkit/soundeditor/waveform.go) renders bounded peak data from independent step copies, prioritizing the selection over visible thumbnails. Player position drives the display cursor. Neither cursor position nor the preview mix enters the saved effect or cartridge. Gameplay uses the project's named effect binding and the machine's PSG clock.
+
 ## Room authoring and runtime data
 
 - The **Visual** layer owns tile references, transformations, palettes, priority, and optional scenery. The ROM builder combines the artwork into one Mode 4 Name Table, using native flags and generating patterns when needed. The VDP renders that table. Its background priority bit covers sprite pixels only where the background color index is nonzero.
