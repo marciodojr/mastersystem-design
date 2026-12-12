@@ -1,0 +1,34 @@
+version: 1
+navigation:
+  - id: tiles
+    label: Tiles
+    tab: tilesTab
+  - id: sprites
+    label: Sprites
+    tab: spritesTab
+  - id: entities
+    label: Entities
+    tab: entitiesTab
+  - id: sound
+    label: Sound
+    tab: soundTab
+  - id: map
+    label: Map
+    tab: mapTab
+  - id: emulator
+    label: Emulator
+    tab: playTab
+  - id: log
+    label: Log
+    tab: logTab
+actions:
+  - id: save
+    label: Save
+    icon: Save
+    action: project.save
+    placement: right
+  - id: open_folder
+    label: Open folder
+    icon: Open folder
+    action: project.open_folder
+    placement: right

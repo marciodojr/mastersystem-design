@@ -9,18 +9,6 @@ import (
 	"golang.org/x/image/font/gofont/goregular"
 )
 
-// Font sizes are expressed in logical pixels.
-const (
-	ButtonFontSize   = 13
-	CheckboxFontSize = 17
-	DropdownFontSize = 14
-	CompactFontSize  = 16
-	BodyFontSize     = 18
-	HeadingFontSize  = 22
-	TitleFontSize    = 24
-	LogFontSize      = 16
-)
-
 var regularFont = sync.OnceValues(func() (*text.GoTextFaceSource, error) {
 	return text.NewGoTextFaceSource(bytes.NewReader(goregular.TTF))
 })

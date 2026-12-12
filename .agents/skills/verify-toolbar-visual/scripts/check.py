@@ -1,0 +1,264 @@
+"""Run inside a private Xvfb display from the repository root."""
+
+import argparse
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import socket
+import subprocess
+import tempfile
+import time
+
+SIZES = ((1160, 820), (848, 620))
+CONFIG = Path("internal/smsengine/ui/emulator-toolbar.yaml")
+THEME = Path("internal/frontend/ui/theme.yaml")
+WORKSPACE = Path("internal/smsengine/workspace.go")
+# Logical viewport geometry from the workspace and shared toolbar.
+BUTTON_WIDTH = 76
+BUTTON_COUNT = 4
+EDITOR_BAR_Y = 70
+EDITOR_BAR_HEIGHT = 70
+EMULATOR_TAB = (450, 35)
+PLAY_DIAGNOSTIC = "build a ROM first"
+
+
+def command(*args, timeout=20, **kwargs):
+    return subprocess.run(args, check=True, capture_output=True, timeout=timeout, **kwargs)
+
+
+def wait_for(description, probe, process):
+    deadline = time.monotonic() + 15
+    while time.monotonic() < deadline and process.poll() is None:
+        result = probe()
+        if result:
+            return result
+        time.sleep(0.15)
+    raise RuntimeError(f"Timed out waiting for {description} (app exit: {process.poll()})")
+
+
+def window_id(process):
+    result = subprocess.run(
+        ["xdotool", "search", "--onlyvisible", "--pid", str(process.pid),
+         "--name", "SMS Engine"],
+        capture_output=True, text=True, timeout=5,
+    )
+    return result.stdout.splitlines()[0] if result.returncode == 0 else None
+
+
+def geometry(window):
+    output = command("xdotool", "getwindowgeometry", "--shell", window, text=True).stdout
+    values = dict(line.split("=", 1) for line in output.splitlines())
+    return int(values["WIDTH"]), int(values["HEIGHT"])
+
+
+def click(window, x, y):
+    command("xdotool", "mousemove", "--window", window, str(x), str(y),
+            "sleep", "0.15", "mousedown", "1", "sleep", "0.25", "mouseup", "1",
+            "sleep", "0.15", "mousemove", "--window", window, "0", "0")
+
+
+def hover(window, x, y):
+    command("xdotool", "mousemove", "--window", window, str(x), str(y), "sleep", "0.35")
+
+
+def capture(window, width, target):
+    command("magick", "import", "-window", window, "-crop",
+            f"{width}x{EDITOR_BAR_HEIGHT}+0+{EDITOR_BAR_Y}", "+repage", str(target))
+
+
+def slot_center(width, slot, spacing):
+    return (width - BUTTON_COUNT * BUTTON_WIDTH - (BUTTON_COUNT - 1) * spacing) // 2 + slot * (
+        BUTTON_WIDTH + spacing
+    ) + BUTTON_WIDTH // 2
+
+
+def pixel_bytes(path, crop):
+    return command("magick", str(path), "-crop", crop, "+repage", "-depth", "8", "rgb:-").stdout
+
+
+def check_hover(folder, width):
+    # Sample solid fill near the top left, away from the icon and label.
+    x = slot_center(width, 1, 4) - BUTTON_WIDTH // 2 + 5
+    crop = f"1x1+{x}+15"
+    theme = THEME.read_text()
+    for token, suffix in (("control", ""), ("hover", "-hover")):
+        match = re.search(rf'^  {token}: "#([0-9A-Fa-f]{{6}})FF"$', theme, re.M)
+        if not match:
+            raise ValueError(f"Could not read {token} color from {THEME}")
+        expected = bytes.fromhex(match[1])
+        observed = pixel_bytes(folder / f"{width}{suffix}.png", crop)
+        if observed != expected:
+            raise RuntimeError(f"Play {token} pixel was #{observed.hex()}, expected #{expected.hex()}")
+
+
+def variant_sources(source):
+    if "id: core_actions\n    type: group" not in source or "ref: core_actions" not in source:
+        raise ValueError("Expected the generated reusable core_actions group")
+    start = source.index("    items:\n", source.index("components:\n")) + len("    items:\n")
+    end = source.index("items:\n  - id: actions\n", start)
+    items = source[start:end]
+    blocks = re.split(r"(?m)(?=^      - id: )", items)[1:]
+    if len(blocks) != 4 or not blocks[1].startswith("      - id: play\n"):
+        raise ValueError("Expected the Build, Play, Build & Play component fixture")
+    play = blocks[1]
+    prefix = source[:start]
+    suffix = source[end:]
+    variants = {}
+    for name, before, after in (
+        ("label", "        label: Play\n", "        label: Launch\n"),
+        ("icon", "        icon: Play\n", "        icon: Build\n"),
+        ("variant", "        variant: secondary\n", "        variant: primary\n"),
+    ):
+        if before not in play:
+            raise ValueError(f"Expected default Play {name} in the fixture")
+        variants[name] = prefix + blocks[0] + play.replace(before, after, 1) + blocks[2] + blocks[3] + suffix
+    variants["order"] = prefix + blocks[0] + blocks[2] + play + blocks[3] + suffix
+    if not re.search(r"(?m)^spacing: 4$", source):
+        raise ValueError("Expected default toolbar spacing of 4 in the fixture")
+    variants["spacing"] = source.replace("spacing: 4\n", "spacing: 16\n", 1)
+    return variants
+
+
+def build(folder, source, width, height):
+    binary = folder / f"smsengine-{width}"
+    replacements = {}
+    if source is not None:
+        replacement = folder / CONFIG.name
+        replacement.write_text(source)
+        generated = folder / "ui_config_gen.go"
+        command("go", "run", "./internal/uigen", "toolbar", str(replacement),
+                str(generated), timeout=60)
+        target = CONFIG.parent.parent / generated.name
+        replacements[str(target.resolve())] = str(generated)
+    if (width, height) != SIZES[0]:
+        # Launch directly at the minimum. Some Xvfb/EGL combinations resize
+        # the X11 window but leave its framebuffer at the old dimensions.
+        workspace = WORKSPACE.read_text()
+        for name, value in (("initialWidth", width), ("initialHeight", height)):
+            workspace, count = re.subn(
+                rf"(?m)^(\s*{name}\s*=\s*)\d+",
+                lambda match: f"{match[1]}{value}",
+                workspace,
+            )
+            if count != 1:
+                raise ValueError(f"Could not set {name} for the minimum-size probe")
+        minimum = folder / "minimum-workspace.go"
+        minimum.write_text(workspace)
+        replacements[str(WORKSPACE.resolve())] = str(minimum)
+    args = ["go", "build"]
+    if replacements:
+        overlay = folder / f"overlay-{width}.json"
+        overlay.write_text(json.dumps({"Replace": replacements}))
+        args += ["-overlay", str(overlay)]
+    log = folder / f"build-{width}.log"
+    with log.open("wb") as output:
+        result = subprocess.run(
+            [*args, "-o", str(binary), "./cmd/smsengine"],
+            stdout=output, stderr=subprocess.STDOUT, timeout=180,
+        )
+    if result.returncode:
+        raise RuntimeError(f"Go build failed. See {log}")
+    return binary
+
+
+def run_case(binary, folder, name, width, height):
+    log = folder / f"{width}.log"
+    project = folder / f"project-{width}"
+    env = os.environ.copy()
+    configured = subprocess.run(
+        ["git", "config", "--local", "--get", "smsengine.eglX11Host"],
+        capture_output=True, text=True, timeout=5,
+    ).stdout.strip()
+    if configured == socket.gethostname():
+        env["EGL_PLATFORM"] = "x11"
+    with log.open("wb") as output:
+        process = subprocess.Popen(
+            [str(binary), "workspace", "--library-dir", str(folder / "library"), str(project)],
+            env=env, stdout=output, stderr=subprocess.STDOUT,
+        )
+        try:
+            window = wait_for("workspace window", lambda: window_id(process), process)
+            command("xdotool", "windowfocus", "--sync", window)
+            wait_for("requested window size", lambda: geometry(window) == (width, height), process)
+            time.sleep(0.4)
+            click(window, *EMULATOR_TAB)
+            time.sleep(0.35)
+            capture(window, width, folder / f"{width}.png")
+            slot = 2 if name == "order" else 1
+            spacing = 16 if name == "spacing" else 4
+            button_x = slot_center(width, slot, spacing)
+            button_y = EDITOR_BAR_Y + EDITOR_BAR_HEIGHT // 2
+            if name == "baseline":
+                hover(window, button_x, button_y)
+                capture(window, width, folder / f"{width}-hover.png")
+            click(window, button_x, button_y)
+            wait_for("Play diagnostic", lambda: PLAY_DIAGNOSTIC in log.read_text(errors="replace"), process)
+        finally:
+            if process.poll() is None:
+                process.terminate()
+                try:
+                    process.wait(timeout=4)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.wait()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--artifacts", type=Path)
+    parser.add_argument("--hover-only", action="store_true", help="check Play hover and click without building YAML variants")
+    args = parser.parse_args()
+    for program in ("go", "xdotool", "magick"):
+        if shutil.which(program) is None:
+            parser.error(f"missing command: {program}")
+    if not os.environ.get("DISPLAY"):
+        parser.error("run with xvfb-run as described in SKILL.md")
+    artifacts = args.artifacts or Path(tempfile.mkdtemp(prefix="sms-toolbar-visual-"))
+    if args.artifacts:
+        artifacts.mkdir()
+    artifacts = artifacts.resolve()
+    print(f"Artifacts: {artifacts}", flush=True)
+    failures = 0
+    cases = {"baseline": None}
+    if not args.hover_only:
+        cases.update(variant_sources(CONFIG.read_text()))
+    for name, source in cases.items():
+        folder = artifacts / name
+        folder.mkdir()
+        for width, height in SIZES:
+            binary = build(folder, source, width, height)
+            try:
+                run_case(binary, folder, name, width, height)
+                if name == "baseline":
+                    check_hover(folder, width)
+                else:
+                    play_x = slot_center(width, 1, 4)
+                    x = play_x - BUTTON_WIDTH // 2
+                    crop = {
+                        "icon": f"32x24+{play_x - 16}+14",
+                        "label": f"{BUTTON_WIDTH}x25+{x}+35",
+                        "spacing": f"{width}x70+0+0",
+                    }.get(name, f"{BUTTON_WIDTH}x70+{x}+0")
+                    expected = pixel_bytes(artifacts / "baseline" / f"{width}.png", crop)
+                    observed = pixel_bytes(folder / f"{width}.png", crop)
+                    if expected == observed:
+                        raise RuntimeError("expected region has identical pixels")
+            except (RuntimeError, subprocess.SubprocessError) as error:
+                failures += 1
+                print(f"FAIL {name} {width}x{height}: {error}", flush=True)
+                if name == "baseline":
+                    return 1
+            else:
+                print(f"PASS {name} {width}x{height}", flush=True)
+            finally:
+                binary.unlink()
+    return int(failures > 0)
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
+        raise SystemExit(str(exc)) from None

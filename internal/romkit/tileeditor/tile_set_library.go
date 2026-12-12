@@ -33,12 +33,18 @@ type tileSetLibraryPanel struct {
 	preview       tile.Project
 	listStart     int
 	previewY      int
+	previewZoom   int
 }
 
 func (editor *editor) openTileSetLibrary() {
 	editor.closeGeneration()
-	editor.setLibrary = tileSetLibraryPanel{open: true}
-	editor.refreshTileSets()
+	panel := &editor.setLibrary
+	panel.open = true
+	if panel.publish {
+		editor.refreshLocalTileSet()
+	} else {
+		editor.refreshTileSets()
+	}
 }
 
 func (editor *editor) refreshTileSets() {
@@ -47,8 +53,28 @@ func (editor *editor) refreshTileSets() {
 		editor.report("Read Tile Set library failed: "+err.Error(), true)
 		return
 	}
-	editor.setLibrary.entries = entries
-	editor.setLibrary.search()
+	panel := &editor.setLibrary
+	start := panel.listStart
+	panel.entries = entries
+	panel.search()
+	panel.listStart = start
+}
+
+func (editor *editor) refreshLocalTileSet() {
+	panel := &editor.setLibrary
+	sets := tileSetChoices(editor.project)
+	if slices.ContainsFunc(sets, func(set tile.TileSet) bool { return set.ID == panel.local }) {
+		panel.preview = editor.project.CopySet(panel.local)
+		return
+	}
+	editor.selectLocalTileSet(editor.project.SetForSlot(editor.selectedTile))
+}
+
+func (panel *tileSetLibraryPanel) zoomStep() int {
+	if panel.previewZoom == 0 {
+		return ui.ZoomSteps
+	}
+	return panel.previewZoom
 }
 
 func (panel *tileSetLibraryPanel) search() {
@@ -123,7 +149,7 @@ func (editor *editor) updateTileSetLibrary(layout editorLayout) {
 		_, y, zoom := ui.CanvasWheel()
 		panel.previewY -= int(y * 40)
 		if zoom != 0 {
-			editor.zoomStep = ui.ZoomByWheel(editor.selectedZoomStep()+1, zoom)
+			panel.previewZoom = ui.ZoomByWheel(panel.zoomStep(), zoom)
 		}
 	}
 	if !inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) {
@@ -148,7 +174,8 @@ func (editor *editor) updateTileSetLibrary(layout editorLayout) {
 	switch {
 	case cursor.In(bounds.operation(0)):
 		if panel.publish {
-			editor.openTileSetLibrary()
+			*panel = tileSetLibraryPanel{open: true, previewZoom: panel.previewZoom}
+			editor.refreshTileSets()
 		}
 	case cursor.In(bounds.operation(1)):
 		if !panel.publish {
@@ -189,8 +216,7 @@ func (editor *editor) updateTileSetLibrary(layout editorLayout) {
 				editor.selectLibraryTileSet(panel.matches[index])
 			}
 		}
-	case cursor.In(layout.toolbar.ZoomSlider().Bounds):
-		editor.zoomStep = layout.toolbar.ZoomSlider().StepAt(cursor.X) + 1
+
 	}
 }
 
@@ -202,7 +228,6 @@ type tileSetLibraryLayout struct {
 
 func tileSetLibraryBounds(layout editorLayout) tileSetLibraryLayout {
 	inspector, canvas := layout.inspector, layout.canvas
-	inspector.Max.Y, canvas.Max.Y = layout.browser.Max.Y, layout.browser.Max.Y
 	inner := inspector.Inset(ui.PanelPadding)
 	return tileSetLibraryLayout{
 		inspector: inspector, canvas: canvas,
@@ -218,23 +243,17 @@ func (layout tileSetLibraryLayout) operation(index int) image.Rectangle {
 	return ui.PanelButtonBounds(layout.inspector, ui.PanelPadding, index, 2, ui.PanelButtonHeight)
 }
 
-func (editor *editor) drawTileSetLibrary(screen *ebiten.Image, layout editorLayout) {
+func (editor *editor) drawLibraryInspector(screen *ebiten.Image, layout editorLayout) {
 	panel := &editor.setLibrary
 	bounds := tileSetLibraryBounds(layout)
-	rect(screen, layout.browser, theme.Background)
-	rect(screen, bounds.canvas, theme.Panel)
-	rect(screen, bounds.inspector, theme.Panel)
 	for index, caption := range []string{"Browse", "Publish"} {
 		editor.button(screen, bounds.operation(index), caption, index == 0 && !panel.publish || index == 1 && panel.publish)
 	}
-	caption, action := panel.entry.Name, "Import set"
+	action := "Import set"
 	count := len(panel.matches)
 	sets := tileSetChoices(editor.project)
 	if panel.publish {
 		count, action = len(sets), "Publish set"
-		if index := slices.IndexFunc(sets, func(set tile.TileSet) bool { return set.ID == panel.local }); index >= 0 {
-			caption = sets[index].Name
-		}
 		editor.label(screen, "Local Tile Sets", bounds.search.Min.X, bounds.search.Min.Y+5, ui.CompactFontSize, theme.SecondaryText)
 	} else {
 		editor.drawLibraryField(screen, bounds.search, panel.query, "Search Tile Sets", panel.focus == librarySearch)
@@ -265,9 +284,24 @@ func (editor *editor) drawTileSetLibrary(screen *ebiten.Image, layout editorLayo
 	editor.label(screen, nameLabel, bounds.name.Min.X, bounds.name.Min.Y-20, ui.CompactFontSize, theme.SecondaryText)
 	editor.drawLibraryField(screen, bounds.name, panel.name, nameLabel, panel.focus == libraryName)
 	editor.button(screen, bounds.apply, action, true)
+}
+
+func (editor *editor) drawLibraryPreview(screen *ebiten.Image, layout editorLayout) {
+	panel := &editor.setLibrary
+	if len(panel.preview.Tiles) == 0 {
+		return
+	}
+	bounds := tileSetLibraryBounds(layout)
+	caption := panel.entry.Name
+	if panel.publish {
+		sets := tileSetChoices(editor.project)
+		if index := slices.IndexFunc(sets, func(set tile.TileSet) bool { return set.ID == panel.local }); index >= 0 {
+			caption = sets[index].Name
+		}
+	}
 	header := image.Rect(bounds.preview.Min.X, bounds.canvas.Min.Y+10, bounds.preview.Max.X, bounds.preview.Min.Y)
 	editor.label(screen.SubImage(header).(*ebiten.Image), fmt.Sprintf("%s · %d tiles", caption, len(panel.preview.Tiles)), header.Min.X, header.Min.Y, ui.BodyFontSize, theme.Text)
-	editor.drawTileSetPreview(screen, layout, bounds.preview)
+	editor.drawTileSetPreview(screen, bounds.preview)
 }
 
 func (editor *editor) drawLibraryField(screen *ebiten.Image, bounds image.Rectangle, value, placeholder string, focused bool) {
@@ -282,11 +316,9 @@ func (editor *editor) drawLibraryField(screen *ebiten.Image, bounds image.Rectan
 	editor.label(screen.SubImage(bounds.Inset(4)).(*ebiten.Image), value, bounds.Min.X+8, bounds.Min.Y+5, ui.CompactFontSize, foreground)
 }
 
-func (editor *editor) drawTileSetPreview(screen *ebiten.Image, layout editorLayout, area image.Rectangle) {
+func (editor *editor) drawTileSetPreview(screen *ebiten.Image, area image.Rectangle) {
 	panel := &editor.setLibrary
-	step := editor.selectedZoomStep()
-	scale := 1 + step
-	theme.DrawToolbarZoom(screen, editor.face, layout.toolbar, step, scale)
+	scale := panel.zoomStep()
 	stride := tile.Side*scale + 8
 	columns := max(1, area.Dx()/stride)
 	count := len(panel.preview.Tiles)

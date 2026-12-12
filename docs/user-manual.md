@@ -137,7 +137,7 @@ This is not a general Ubuntu or Linux fix. Do not copy the override to another m
 
 Run `smsengine workspace path/to/folder` to open or create a workspace. Pass `.` to use the current directory. All editable assets load from `smsengine.json`. Use **Save** to persist changes, then open **Emulator** and choose **Build & Play** to build from the saved assets and boot the ROM. The status bar shows the workspace name and latest message. **Unsaved** indicates pending workspace edits, and **ROM loaded** indicates an available emulator session. Open **Log** and scroll to read earlier messages. [Workspace walkthrough](guides/smsengine-workspace.md)
 
-Open **Map** to edit Visual artwork, Environment properties, and Entity placements separately. Use **Visibility** to inspect any combination of artwork, collision, entities, priority, and palettes. Pickup Room includes four tree scenarios to try through **Build & Play**. [Map layers and walkthrough](guides/smsengine-workspace.md#work-with-map-layers)
+Open **Map** to edit Visual artwork, Environment properties, and Entity placements separately. Use **Visibility** to inspect any combination of artwork, collision, entities, priority, and palettes. In Visual mode, click a tile in **Tileset** and set its orientation, palette, and priority in **Brush**. Expand **Painting** to choose base tiles or scenery. Pickup Room includes four tree scenarios to try through **Build & Play**. [Map layers and walkthrough](guides/smsengine-workspace.md#work-with-map-layers)
 
 Use `smsengine` to build, edit, and test a Go ROM. The [build instructions](#build-and-test) place both commands under `romkit/build/bin/`. The table uses the command names as they appear when that directory is on your `PATH`.
 

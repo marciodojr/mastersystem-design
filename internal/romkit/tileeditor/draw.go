@@ -17,38 +17,6 @@ import (
 
 var theme = ui.DefaultTheme()
 
-var modeLabels = [...]string{"Editor", "Generator", "Library"}
-
-func (editor *editor) mode() int {
-	if editor.setLibrary.open {
-		return 2
-	}
-	if editor.generation.open {
-		return 1
-	}
-	return 0
-}
-
-func (editor *editor) clickMode(cursor image.Point, layout editorLayout) bool {
-	for index := range modeLabels {
-		if !cursor.In(layout.mode(index)) {
-			continue
-		}
-		editor.setLibrary.open = false
-		editor.setLibrary.focus = noLibraryField
-		switch index {
-		case 0:
-			editor.closeGeneration()
-		case 1:
-			editor.openGeneration()
-		case 2:
-			editor.openTileSetLibrary()
-		}
-		return true
-	}
-	return false
-}
-
 func (editor *editor) Draw(screen *ebiten.Image) {
 	layout := editor.layout()
 	screen.Fill(theme.Background)
@@ -59,23 +27,25 @@ func (editor *editor) Draw(screen *ebiten.Image) {
 	if editor.dirty {
 		editor.label(screen, "Unsaved", 86, 16, ui.CompactFontSize, theme.Warning)
 	}
-	for index, label := range modeLabels {
+	for index, control := range generatedTileModes {
 		bounds := layout.mode(index)
 		state := ui.ButtonDefault
 		switch {
-		case editor.mode() == index:
+		case editor.mode() == control.Mode:
 			state = ui.ButtonSelected
 		case editor.cursor.In(bounds):
 			state = ui.ButtonHovered
 		}
-		theme.DrawIconButton(screen, editor.face, bounds, label, state,
-			func(x, y float32, tint color.Color) { drawTileModeIcon(screen, index, x, y, tint) })
+		theme.DrawIconButton(screen, editor.face, bounds, control.Label, state,
+			func(x, y float32, tint color.Color) { drawTileModeIcon(screen, control.Icon, x, y, tint) })
 	}
 	if !editor.embedded {
 		for index, label := range [...]string{"Save", "Reopen", "Export"} {
 			state := ui.ButtonDefault
 			if index == 2 || index == 0 && editor.dirty {
 				state = ui.ButtonSelected
+			} else if editor.cursor.In(layout.projectAction(index)) {
+				state = ui.ButtonHovered
 			}
 			theme.DrawActionButton(screen, editor.face, layout.projectAction(index), label, state)
 		}
@@ -90,29 +60,20 @@ func (editor *editor) Draw(screen *ebiten.Image) {
 		}
 		editor.label(screen, text, 12, layout.status.Min.Y+4, ui.CompactFontSize, tint)
 	}
-	if editor.setLibrary.open {
-		editor.drawTileSetLibrary(screen, layout)
-		return
+	for _, component := range [...]tileComponent{layout.modeDefinition.Canvas, layout.modeDefinition.Inspector, layout.modeDefinition.Bottom} {
+		editor.drawComponent(screen, layout, component)
 	}
-	if editor.generation.open {
-		editor.drawGeneration(screen, layout)
-		return
+	if layout.modeDefinition.Canvas == tileCanvas {
+		grid := layout.toolbar.GridButton()
+		theme.DrawGridButtonWithHover(screen, editor.face, grid, !editor.gridHidden, editor.cursor.In(grid))
+		editor.tileFilter.Draw(screen, editor.face, layout.toolbar, editor.project)
 	}
-	step, zoom := editor.selectedZoomStep(), layout.pixelSize
-	if editor.showRoom && len(editor.previewLayout) > 0 {
-		zoom = editor.roomPreviewZoom(layout.roomPreview())
-		step = min(zoom, ui.ZoomSteps) - 1
-	}
-	theme.DrawToolbarZoom(screen, editor.face, layout.toolbar, step, zoom)
-	theme.DrawGridButton(screen, editor.face, layout.toolbar.GridButton(), !editor.gridHidden)
-	editor.drawEditing(screen, layout)
-	editor.tileFilter.Draw(screen, editor.face, layout.toolbar, editor.project)
 	if editor.confirmDialog.Open {
 		theme.DrawConfirmDialog(screen, editor.face, editor.confirmDialog)
 	}
 }
 
-func drawTileModeIcon(screen *ebiten.Image, mode int, x, y float32, tint color.Color) {
+func drawTileModeIcon(screen *ebiten.Image, mode tileMode, x, y float32, tint color.Color) {
 	const scale = ui.ButtonIconSize / 20.0
 	line := func(x1, y1, x2, y2 float32) {
 		vector.StrokeLine(screen, x+x1*scale, y+y1*scale, x+x2*scale, y+y2*scale, ui.ButtonIconStroke, tint, true)
@@ -121,17 +82,17 @@ func drawTileModeIcon(screen *ebiten.Image, mode int, x, y float32, tint color.C
 		vector.StrokeRect(screen, x+left*scale, y+top*scale, width*scale, height*scale, ui.ButtonIconStroke, tint, true)
 	}
 	switch mode {
-	case 0:
+	case tileModeEditor:
 		outline(-9, -9, 18, 18)
 		line(-9, 0, 9, 0)
 		line(0, -9, 0, 9)
-	case 1:
+	case tileModeGenerator:
 		line(-7, 8, 6, -5)
 		line(-4, -9, -4, -3)
 		line(-7, -6, -1, -6)
 		line(7, 1, 7, 7)
 		line(4, 4, 10, 4)
-	case 2:
+	case tileModeLibrary:
 		outline(-10, -8, 20, 16)
 		line(-5, -5, -5, 5)
 		line(0, -5, 0, 5)
@@ -139,7 +100,28 @@ func drawTileModeIcon(screen *ebiten.Image, mode int, x, y float32, tint color.C
 	}
 }
 
-func (editor *editor) drawEditing(screen *ebiten.Image, layout editorLayout) {
+func (editor *editor) drawComponent(screen *ebiten.Image, layout editorLayout, component tileComponent) {
+	switch component {
+	case tileCanvas:
+		editor.drawTileCanvas(screen, layout)
+	case tilePalette:
+		editor.drawTileInspector(screen, layout)
+	case tileBrowser:
+		editor.drawTileList(screen, layout)
+	case generatedRoomPreview:
+		editor.drawGenerationPreview(screen, layout)
+	case generationControls:
+		editor.drawGenerationInspector(screen, layout)
+	case candidateBrowser:
+		editor.drawCandidateBrowser(screen, layout)
+	case tilesetPreview:
+		editor.drawLibraryPreview(screen, layout)
+	case tilesetLibrary:
+		editor.drawLibraryInspector(screen, layout)
+	}
+}
+
+func (editor *editor) drawTileCanvas(screen *ebiten.Image, layout editorLayout) {
 	pattern := editor.project.Tiles[editor.selectedTile]
 	editor.label(screen, fmt.Sprintf("Tile %d", editor.selectedTile+1), layout.canvas.Min.X+12, layout.canvas.Min.Y+9, ui.HeadingFontSize, theme.Text)
 	if editor.previewLayout != nil {
@@ -160,6 +142,10 @@ func (editor *editor) drawEditing(screen *ebiten.Image, layout editorLayout) {
 		}
 	}
 
+}
+
+func (editor *editor) drawTileInspector(screen *ebiten.Image, layout editorLayout) {
+	pattern := editor.project.Tiles[editor.selectedTile]
 	x, y := layout.inspector.Min.X+12, layout.inspector.Min.Y
 	editor.label(screen, "Preview", x, y+9, ui.BodyFontSize, theme.Text)
 	tilepreview.Draw(screen, image.Pt(x, y+38), 9, pattern, editor.project.Palette, false)
@@ -169,6 +155,7 @@ func (editor *editor) drawEditing(screen *ebiten.Image, layout editorLayout) {
 			tilepreview.Draw(screen, image.Pt(x+93+column*32, y+38+row*32), 4, pattern, editor.project.Palette, false)
 		}
 	}
+	editor.drawTileTransforms(screen, layout, generatedTileTransforms)
 	editor.drawPalette(screen, layout)
 	if editor.setName != nil {
 		bounds := layout.setNameBounds()
@@ -190,7 +177,6 @@ func (editor *editor) drawEditing(screen *ebiten.Image, layout editorLayout) {
 		editor.button(screen, layout.setAction(2), "Duplicate set", false)
 		editor.button(screen, layout.setAction(3), "Remove set", editor.removal != nil && editor.removal.set)
 	}
-	editor.drawTileList(screen, layout)
 }
 
 func (editor *editor) drawPalette(screen *ebiten.Image, layout editorLayout) {

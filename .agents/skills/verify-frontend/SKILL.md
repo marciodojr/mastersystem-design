@@ -5,6 +5,8 @@ description: Verify Master System desktop frontend behavior when a check opens a
 
 # Verify the desktop frontend
 
+For the YAML Emulator toolbar, start with the [automated visual probe](../verify-toolbar-visual/SKILL.md).
+
 Build GUI commands with ordinary Go commands. `smsengine` includes both application packages and requires a graphical session even for CLI subcommands. `smsengine-gui` and `smsemulator` are also desktop applications. In a checkout, use `go run ./cmd/smsengine-gui <command>` for GUI-only checks, and run the combined `smsengine` app for integrated command behavior. Exercise the normal entry point and check the specific behavior affected by the change.
 
 Apply the host workaround when `git config --local --get smsengine.eglX11Host` matches the current `hostname`. For any check that opens a window on that host, start with a command-scoped override:

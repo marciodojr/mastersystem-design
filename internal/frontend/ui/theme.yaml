@@ -1,0 +1,44 @@
+version: 1
+colors:
+  background: "#121720FF"
+  panel: "#212B3AFF"
+  control: "#2A374BFF"
+  hover: "#3C4D64FF"
+  border: "#3C4D64FF"
+  focus: "#71BDF9FF"
+  accent: "#30607EFF"
+  text: "#E7EEF4FF"
+  text_secondary: "#A3B6C9FF"
+  success: "#8DDBABFF"
+  caution: "#F5C95DFF"
+  warning: "#FFA794FF"
+  canvas: "#0D1219FF"
+dimensions:
+  button_width: 76
+  button_height: 50
+  button_gap: 4
+  panel_padding: 12
+  panel_button_height: 30
+  panel_button_gap: 6
+  workspace_margin: 12
+  workspace_panel_gap: 12
+  tool_rail_width: 88
+  tool_rail_top_padding: 8
+  status_bar_height: 30
+  application_toolbar_height: 70
+  editor_toolbar_height: 70
+  asset_list_width: 174
+  inspector_min_width: 294
+  inspector_max_width: 380
+  zoom_slider_width: 158
+  workspace_status_gap: 16
+  workspace_bottom_height: 96
+typography:
+  button: 13
+  checkbox: 17
+  dropdown: 14
+  compact: 16
+  body: 18
+  heading: 22
+  title: 24
+  log: 16

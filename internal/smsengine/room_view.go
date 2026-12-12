@@ -15,8 +15,8 @@ import (
 )
 
 const (
-	defaultRoomZoom = 4
-	maxRoomZoom     = ui.ZoomSteps
+	defaultActorZoom = 4
+	maxRoomZoom      = ui.ZoomSteps
 )
 
 const (
@@ -30,13 +30,10 @@ const (
 	highArtwork
 )
 
-var overlayLabels = [...]string{"Artwork", "Collision", "Entities", "Priority", "Palette", "Sprite preview"}
-
 type roomDrag int
 
 const (
 	noRoomDrag roomDrag = iota
-	zoomRoomDrag
 	horizontalRoomDrag
 	verticalRoomDrag
 )
@@ -133,28 +130,21 @@ func (view roomViewport) scrollbar(vertical bool) ui.Scrollbar {
 	return ui.LayoutScrollbar(track, false, bounds.Dx(), limit.X, view.offset.X)
 }
 
-func (view *roomViewport) updateViewport(cursor image.Point, clicked, pressed bool, zoomSlider ui.StepSlider) bool {
+func (view *roomViewport) updateViewport(cursor image.Point, clicked, pressed bool) bool {
 	if !pressed || clicked {
 		view.drag = noRoomDrag
 	}
 	if clicked {
-		switch {
-		case cursor.In(zoomSlider.Bounds):
-			view.drag = zoomRoomDrag
-		default:
-			for _, drag := range [...]roomDrag{horizontalRoomDrag, verticalRoomDrag} {
-				bar := view.scrollbar(drag == verticalRoomDrag)
-				if !bar.Thumb.Empty() && cursor.In(bar.Track) {
-					view.drag = drag
-					view.thumbGrab = bar.Grab(cursor)
-					break
-				}
+		for _, drag := range [...]roomDrag{horizontalRoomDrag, verticalRoomDrag} {
+			bar := view.scrollbar(drag == verticalRoomDrag)
+			if !bar.Thumb.Empty() && cursor.In(bar.Track) {
+				view.drag = drag
+				view.thumbGrab = bar.Grab(cursor)
+				break
 			}
 		}
 	}
 	switch view.drag {
-	case zoomRoomDrag:
-		view.setZoom(1 + zoomSlider.StepAt(cursor.X))
 	case horizontalRoomDrag, verticalRoomDrag:
 		vertical := view.drag == verticalRoomDrag
 		bar := view.scrollbar(vertical)
@@ -187,7 +177,7 @@ func (w *workspace) drawRoomViewport(screen *ebiten.Image) {
 		drawScaled(view, room.gameplayPreview, origin, float64(room.zoom))
 	}
 	if !room.hideGrid {
-		tilepreview.Grid(view, origin, room.cellSize(), tilemap.Columns, tilemap.Rows, true, mapGridColor)
+		tilepreview.Grid(view, origin, room.cellSize(), tilemap.Columns, tilemap.Rows, true, generatedMapWorkspace.GridColor)
 	}
 	w.drawRoomOverlays(view, origin)
 	room.drawSelection(view, origin)
@@ -201,30 +191,28 @@ func (w *workspace) drawMapToolbar(screen *ebiten.Image, toolbar ui.EditorToolba
 	ui.FillRect(screen, toolbar.Bounds, theme.Panel)
 	title := *w.face
 	title.Size = ui.TitleFontSize
-	ui.DrawLabel(screen, &title, "Map", image.Pt(ui.PanelPadding, 10), theme.Text)
+	ui.DrawLabel(screen, &title, generatedMapToolbar.Title, generatedMapToolbar.TitleInset, theme.Text)
 	w.drawRoomHistory(screen, toolbar)
 	if w.room.Visual == nil {
 		return
 	}
-	theme.DrawToolbarZoom(screen, w.face.Source, toolbar, w.room.zoom-1, w.room.zoom)
-	theme.DrawGridButton(screen, w.face.Source, toolbar.GridButton(), !w.room.hideGrid)
+	grid := generatedMapToolbar.controlBounds(toolbar, "grid")
+	theme.DrawGridButtonWithHover(screen, w.face.Source, grid, !w.room.hideGrid, w.drawCursor(screen).In(grid))
 }
 
-func (w *workspace) drawOverlayOptions(screen *ebiten.Image, layout mapLayout) {
-	w.label(screen, "Visibility", layout.sidebar.Min.X+12, layout.sidebar.Min.Y+10, theme.Text)
-	for index, label := range overlayLabels {
-		bounds := layout.overlayOption(index)
-		theme.DrawCheckbox(screen, w.face.Source, bounds, label, w.room.overlays[index])
-	}
-}
+const entityListTop = 182
 
 func (w *workspace) drawGameplayContext(screen *ebiten.Image, layout mapLayout) {
 	room := &w.room
+	for i, control := range room.contextControls() {
+		selected := control.Action == mapSolidBrush && !room.inspectEnvironment ||
+			control.Action == mapInspectCell && room.inspectEnvironment ||
+			control.Action == mapPlayerSpawn && room.tool == placeSpawn ||
+			control.Action == mapPickup && room.tool == placePickup
+		w.button(screen, layout.contextButton(i), control.Label, selected)
+	}
 	if room.tool == paintSolid {
 		w.label(screen, "Environment properties", layout.context.X, layout.context.Y-24, theme.Text)
-		w.button(screen, layout.contextButton(0), "Solid brush", !room.inspectEnvironment)
-		w.button(screen, layout.contextButton(1), "Inspect cell", room.inspectEnvironment)
-		w.button(screen, layout.contextButton(2), "Clear properties", false)
 		if room.hasInspected {
 			position := room.inspected
 			p := room.Environment[position.Y][position.X].Properties
@@ -241,18 +229,16 @@ func (w *workspace) drawGameplayContext(screen *ebiten.Image, layout mapLayout) 
 		return
 	}
 	w.label(screen, "Place entities", layout.context.X, layout.context.Y-24, theme.Text)
-	w.button(screen, layout.contextButton(0), "Player Spawn", room.tool == placeSpawn)
-	w.button(screen, layout.contextButton(1), "Pickup", room.tool == placePickup)
 	budgetColor := theme.SecondaryText
 	if room.sceneSprites > 64 || room.peakScanline > 8 {
 		budgetColor = theme.Warning
 	}
-	w.label(screen, fmt.Sprintf("Estimate %d / 64 sprites · %d / 8 per line", room.sceneSprites, room.peakScanline), layout.context.X, layout.context.Y+148, budgetColor)
+	w.label(screen, fmt.Sprintf("Estimate %d / 64 sprites · %d / 8 per line", room.sceneSprites, room.peakScanline), layout.context.X, layout.context.Y+88, budgetColor)
 	hint := "Right-click to select · M to move · Delete to remove"
 	if room.moveEntity {
 		hint = "Click destination · Esc to cancel"
 	}
-	w.label(screen, hint, layout.context.X, layout.context.Y+170, theme.SecondaryText)
+	w.label(screen, w.short(hint, layout.clip.Dx()), layout.context.X, layout.context.Y+110, theme.SecondaryText)
 	graphics, _ := w.tiles.Snapshot()
 	for i, definition := range w.actors.library.Entities {
 		if i < room.definitionOffset {
@@ -284,8 +270,8 @@ func (w *workspace) drawGameplayContext(screen *ebiten.Image, layout mapLayout) 
 	}
 	for _, entity := range room.Placements {
 		if entity.ID == room.selectedEntity {
-			w.label(screen, w.short(entity.ID, layout.sidebar.Dx()-24), layout.context.X, layout.context.Y+192, theme.Text)
-			w.label(screen, fmt.Sprintf("Row %d, column %d", entity.Row, entity.Column), layout.context.X, layout.context.Y+212, theme.SecondaryText)
+			w.label(screen, w.short(entity.ID, layout.sidebar.Dx()-24), layout.context.X, layout.context.Y+134, theme.Text)
+			w.label(screen, fmt.Sprintf("Row %d, column %d", entity.Row, entity.Column), layout.context.X, layout.context.Y+154, theme.SecondaryText)
 			break
 		}
 	}

@@ -1,0 +1,48 @@
+version: 1
+id: map_workspace
+type: workspace
+grid_color: "#7D91A555"
+default_zoom: 4
+tile_picker_zoom: 3
+empty_map:
+  message: Create a 32 × 24 background using the workspace tiles.
+  button_label: Create map
+tool_rail:
+  - id: visual
+    label: Visual
+  - id: environment
+    label: Env.
+  - id: entities
+    label: Entities
+  - id: selection
+    label: Select
+regions:
+  - id: application_toolbar
+    type: toolbar
+    placement: top
+    enabled: true
+  - id: workspace_toolbar
+    type: toolbar
+    placement: top
+    enabled: true
+  - id: left_rail
+    type: panel
+    placement: left
+    enabled: true
+  - id: center
+    type: canvas
+    placement: center
+    enabled: true
+    required: true
+  - id: right_inspector
+    type: panel
+    placement: right
+    enabled: true
+  - id: bottom_panel
+    type: panel
+    placement: bottom
+    enabled: false
+  - id: status_bar
+    type: status
+    placement: bottom
+    enabled: true

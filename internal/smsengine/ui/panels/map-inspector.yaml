@@ -1,0 +1,207 @@
+version: 1
+id: map_inspector
+type: panel
+width:
+  minimum: inspector_min_width
+  maximum: inspector_max_width
+padding: panel_padding
+spacing: 0
+background: panel
+border: none
+scrollable: false
+resizable: true
+collapsible: false
+visible: true
+sections:
+  - id: brush
+    label: Brush
+  - id: tileset
+    label: Tileset
+  - id: painting
+    label: Painting
+    collapsed: true
+  - id: visibility
+    label: Visibility
+    collapsed: true
+brush_controls:
+  - id: flip_horizontal
+    icon: flip_horizontal
+    tooltip: Flip horizontal (native)
+  - id: flip_vertical
+    icon: flip_vertical
+    tooltip: Flip vertical (native)
+  - id: rotate_left
+    icon: rotate_left
+    tooltip: Rotate left (generated graphics)
+  - id: rotate_right
+    icon: rotate_right
+    tooltip: Rotate right (generated graphics)
+  - id: reset
+    label: Reset
+    tooltip: Reset orientation
+brush_attributes:
+  - id: palette
+    label: Palette
+    choices: ["0", "1"]
+  - id: priority
+    label: Priority
+    choices: ["0", "1"]
+brush_navigation:
+  - id: previous
+    label: ‹
+  - id: next
+    label: ›
+tileset_controls:
+  - id: grid
+    label: Grid
+  - id: ids
+    label: IDs
+paint_targets:
+  - id: base
+    label: Paint base tiles
+  - id: scenery
+    label: Paint scenery
+priority_filters:
+  - id: all
+    label: All
+  - id: normal
+    label: P0
+  - id: high
+    label: P1
+  - id: none
+    label: None
+environment_controls:
+  - id: solid_brush
+    label: Solid brush
+  - id: inspect_cell
+    label: Inspect cell
+  - id: clear_properties
+    label: Clear properties
+entity_controls:
+  - id: player_spawn
+    label: Player Spawn
+  - id: pickup
+    label: Pickup
+clear_selection_label: Clear selection
+selection_layers:
+  - id: base
+    label: Base tiles
+  - id: scenery
+    label: Scenery
+selection_controls:
+  - id: flip_horizontal
+    label: Flip H
+  - id: flip_vertical
+    label: Flip V
+  - id: rotate_left
+    label: Rotate Left
+  - id: rotate_right
+    label: Rotate Right
+  - id: priority
+    label: Priority
+  - id: palette
+    label: Palette
+bindings:
+  - id: show_artwork
+    kind: value
+    value_type: boolean
+    access: editable
+    path: room.overlays.artwork
+  - id: show_collision
+    kind: value
+    value_type: boolean
+    access: editable
+    path: room.overlays.collision
+  - id: show_entities
+    kind: value
+    value_type: boolean
+    access: editable
+    path: room.overlays.entities
+  - id: show_priority
+    kind: value
+    value_type: boolean
+    access: editable
+    path: room.overlays.priority
+  - id: show_palette
+    kind: value
+    value_type: boolean
+    access: editable
+    path: room.overlays.palette
+  - id: show_sprite_preview
+    kind: value
+    value_type: boolean
+    access: editable
+    path: room.overlays.sprite_preview
+  - id: selected_tile
+    kind: value
+    value_type: integer
+    access: read_only
+    path: room.selection.tile
+  - id: selected_transform
+    kind: value
+    value_type: string
+    access: read_only
+    path: room.selection.transform
+  - id: has_tiles
+    kind: predicate
+    value_type: boolean
+    access: read_only
+    path: room.selection.has_tiles
+  - id: tile_options
+    kind: collection
+    value_type: integer
+    access: read_only
+    path: room.tiles.available
+  - id: active_tile
+    kind: selection
+    value_type: integer
+    access: editable
+    path: room.selection.tile
+    options: tile_options
+  - id: tile_search_query
+    kind: value
+    value_type: string
+    access: editable
+    path: room.tiles.search
+children:
+  - id: overlays
+    type: checkbox_group
+    label: Visibility
+    title_font_size: heading
+    title_bottom_margin: 6
+    children:
+      - id: artwork
+        type: checkbox
+        label: Artwork
+        binding: show_artwork
+      - id: entities
+        type: checkbox
+        label: Entities
+        binding: show_entities
+      - id: sprite_preview
+        type: checkbox
+        label: Sprite preview
+        binding: show_sprite_preview
+      - id: collision
+        type: checkbox
+        label: Collision
+        binding: show_collision
+      - id: priority
+        type: checkbox
+        label: Priority
+        binding: show_priority
+      - id: palette
+        type: checkbox
+        label: Palette
+        binding: show_palette
+  - id: selected_tile_label
+    type: label
+    label: Tile
+    binding: selected_tile
+    visible_when: has_tiles
+  - id: tile_search
+    type: text_input
+    label: Tile ID search
+    placeholder: Find tile ID
+    binding: tile_search_query
+    max_length: 8

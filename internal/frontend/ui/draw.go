@@ -14,6 +14,17 @@ func FillRect(screen *ebiten.Image, bounds image.Rectangle, fill color.Color) {
 	vector.FillRect(screen, float32(bounds.Min.X), float32(bounds.Min.Y), float32(bounds.Dx()), float32(bounds.Dy()), fill, false)
 }
 
+// DrawPanelSurface draws the shared panel body and header with its configured colors.
+func DrawPanelSurface(screen *ebiten.Image, regions PanelRegions, background, border color.Color) {
+	FillRect(screen, regions.Body, background)
+	FillRect(screen, regions.Header, background)
+	bounds := regions.Header.Union(regions.Body)
+	if !bounds.Empty() && border != nil {
+		vector.StrokeRect(screen, float32(bounds.Min.X)+.5, float32(bounds.Min.Y)+.5,
+			float32(bounds.Dx()-1), float32(bounds.Dy()-1), 1, border, false)
+	}
+}
+
 // DrawLabel draws text at the given position.
 func DrawLabel(screen *ebiten.Image, face text.Face, label string, position image.Point, foreground color.Color) {
 	opts := &text.DrawOptions{}
@@ -25,11 +36,8 @@ func DrawLabel(screen *ebiten.Image, face text.Face, label string, position imag
 const (
 	// Button dimensions are logical pixels at the native UI scale.
 	// Margin separates neighboring buttons; padding insets their labels.
-	ButtonWidth        = 76
-	ButtonHeight       = 50
 	ButtonIconSize     = 18
 	ButtonIconStroke   = 1.5
-	ButtonMargin       = 4
 	ButtonPadding      = 10
 	buttonIconLabelGap = 1
 	toolLabelTop       = 31
@@ -58,12 +66,17 @@ func drawCenteredButtonLabel(screen *ebiten.Image, source *text.GoTextFaceSource
 
 // DrawButton draws a text button. The caller supplies its bounds and visual state.
 func (theme Theme) DrawButton(screen *ebiten.Image, source *text.GoTextFaceSource, bounds image.Rectangle, label string, highlighted bool) {
-	fill := theme.Control
+	state := ButtonDefault
 	if highlighted {
-		fill = theme.Accent
+		state = ButtonSelected
 	}
-	FillRect(screen, bounds, fill)
-	DrawButtonLabel(screen, source, label, bounds.Min.Add(image.Pt(ButtonPadding, (bounds.Dy()-buttonLineHeight)/2)), theme.Text)
+	theme.DrawButtonState(screen, source, bounds, label, state)
+}
+
+// DrawButtonState draws a text button using the shared button states.
+func (theme Theme) DrawButtonState(screen *ebiten.Image, source *text.GoTextFaceSource, bounds image.Rectangle, label string, state ButtonState) {
+	foreground := theme.buttonFill(screen, bounds, state)
+	DrawButtonLabel(screen, source, label, bounds.Min.Add(image.Pt(ButtonPadding, (bounds.Dy()-buttonLineHeight)/2)), foreground)
 	captureButton(screen, bounds, label)
 }
 

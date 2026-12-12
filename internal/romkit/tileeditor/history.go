@@ -42,5 +42,8 @@ func (view *View) RestoreHistory(state HistoryState) {
 	view.tileFilter = TileSetFilter{}
 	view.showRoom = view.showRoom && len(view.previewLayout) > 0
 	view.painting = false
+	if view.setLibrary.open && view.setLibrary.publish {
+		view.refreshLocalTileSet()
+	}
 	view.markDirty()
 }

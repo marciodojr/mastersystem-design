@@ -33,27 +33,26 @@ func (w *workspace) updateRoomSelection(cursor image.Point, layout mapLayout, cl
 		room.selectionDragging = false
 		room.selectionBefore = nil
 	}
-	if clicked {
-		switch {
-		case cursor.In(layout.contextButton(1)):
+	if clicked && cursor.In(layout.clip) {
+		if cursor.In(layout.contextButton(1)) {
 			room.clearSelection()
 			return true
 		}
-		switch {
-		case cursor.In(layout.selectionAttribute(0)):
-			palette := nextTileAttribute(room.selectionAttribute(func(cell *tilemap.Cell) int { return int(cell.Palette) }))
-			room.editSelection(func(cell *tilemap.Cell) { cell.Palette = uint8(palette) })
-			return true
-		case cursor.In(layout.selectionAttribute(1)):
-			priority := nextTileAttribute(room.selectionAttribute(func(cell *tilemap.Cell) int { return priorityValue(cell.Priority) }))
-			room.editSelection(func(cell *tilemap.Cell) { cell.Priority = priority == 1 })
-			return true
-		}
-		for i, transform := range roomTransforms {
-			if cursor.In(layout.selectionControl(i)) {
-				room.transformSelection(transform.value)
-				return true
+		for i, control := range generatedMapInspector.SelectionControls {
+			if !cursor.In(layout.selectionControl(i)) {
+				continue
 			}
+			switch control.Action {
+			case mapSelectionPalette:
+				palette := nextTileAttribute(room.selectionAttribute(func(cell *tilemap.Cell) int { return int(cell.Palette) }))
+				room.editSelection(func(cell *tilemap.Cell) { cell.Palette = uint8(palette) })
+			case mapSelectionPriority:
+				priority := nextTileAttribute(room.selectionAttribute(func(cell *tilemap.Cell) int { return priorityValue(cell.Priority) }))
+				room.editSelection(func(cell *tilemap.Cell) { cell.Priority = priority == 1 })
+			default:
+				room.transformSelection(control.Action.selectionTransform())
+			}
+			return true
 		}
 	}
 	cell, valid := room.cellAt(cursor)
@@ -200,8 +199,19 @@ func (layout mapLayout) selectionControl(index int) image.Rectangle {
 	return layout.tileControl(layout.contextButton(2).Min, index)
 }
 
-func (layout mapLayout) selectionAttribute(index int) image.Rectangle {
-	return layout.selectionControl(5 - index)
+func (action mapContextAction) selectionTransform() tilemap.Transform {
+	switch action {
+	case mapSelectionFlipHorizontal:
+		return tilemap.FlipHorizontal
+	case mapSelectionFlipVertical:
+		return tilemap.FlipVertical
+	case mapSelectionRotateLeft:
+		return tilemap.Rotate270
+	case mapSelectionRotateRight:
+		return tilemap.Rotate90
+	default:
+		return tilemap.Identity
+	}
 }
 
 func (room *roomEditor) selectionAttribute(valueAt func(*tilemap.Cell) int) int {
@@ -226,18 +236,41 @@ func nextTileAttribute(value int) int {
 }
 
 func (w *workspace) drawSelectionContext(screen *ebiten.Image, layout mapLayout) {
-	w.button(screen, layout.contextButton(1), "Clear selection", false)
-	w.drawMapTransformButtons(screen, layout.selectionControl)
+	w.button(screen, layout.contextButton(1), generatedMapInspector.ClearSelectionLabel, false)
 	graphics, _ := w.tiles.Snapshot()
-	palette := w.room.selectionAttribute(func(cell *tilemap.Cell) int { return int(cell.Palette) })
-	priority := w.room.selectionAttribute(func(cell *tilemap.Cell) int { return priorityValue(cell.Priority) })
-	w.drawPaletteButton(screen, layout.selectionAttribute(0), palette, graphics.Palette)
-	w.drawPriorityButton(screen, layout.selectionAttribute(1), priority)
-	y := layout.selectionControl(5).Max.Y + 16
+	for i, control := range generatedMapInspector.SelectionControls {
+		bounds := layout.selectionControl(i)
+		switch control.Action {
+		case mapSelectionPalette:
+			palette := w.room.selectionAttribute(func(cell *tilemap.Cell) int { return int(cell.Palette) })
+			w.drawPaletteButton(screen, bounds, control.Label, palette, graphics.Palette)
+		case mapSelectionPriority:
+			priority := w.room.selectionAttribute(func(cell *tilemap.Cell) int { return priorityValue(cell.Priority) })
+			w.drawPriorityButton(screen, bounds, control.Label, priority)
+		default:
+			w.drawBrushButton(screen, bounds, control.Label, false,
+				func(x, y float32, tint color.Color) {
+					drawTransformIcon(screen, x, y, control.Action.selectionTransform(), tint)
+				})
+		}
+	}
+	y := layout.selectionControl(len(generatedMapInspector.SelectionControls)-1).Max.Y + 16
 	x := layout.context.X
-	w.label(screen, fmt.Sprintf("%d selected", w.room.selectionCount()), x, y, theme.Text)
-	w.label(screen, "Drag selected tiles to move them", x, y+24, theme.SecondaryText)
-	w.label(screen, "Shift + click or drag to add", x, y+46, theme.SecondaryText)
+	count := w.room.selectionCount()
+	w.label(screen, fmt.Sprintf("%d selected", count), x, y, theme.Text)
+	if count > 0 {
+		minCell, maxCell := image.Pt(tilemap.Columns, tilemap.Rows), image.Point{}
+		for cell := range w.room.selection {
+			if w.room.selectionCell(cell) == nil {
+				continue
+			}
+			minCell = image.Pt(min(minCell.X, cell.X), min(minCell.Y, cell.Y))
+			maxCell = image.Pt(max(maxCell.X, cell.X), max(maxCell.Y, cell.Y))
+		}
+		w.label(screen, fmt.Sprintf("Column %d, row %d · %d × %d", minCell.X, minCell.Y, maxCell.X-minCell.X+1, maxCell.Y-minCell.Y+1), x, y+22, theme.SecondaryText)
+	}
+	w.label(screen, "Drag selected tiles to move them", x, y+44, theme.SecondaryText)
+	w.label(screen, "Shift + click or drag to add", x, y+66, theme.SecondaryText)
 }
 
 func (room *roomEditor) drawSelection(screen *ebiten.Image, origin image.Point) {

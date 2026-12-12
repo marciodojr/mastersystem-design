@@ -19,18 +19,18 @@ import (
 )
 
 type actorEditor struct {
-	spritePan, entityPan                               image.Point
-	canvasScroll                                       ui.CanvasScroll
-	graphicPicker                                      entityGraphicPicker
-	editRevision                                       uint64
-	animationMode, playing                             bool
-	animation, frame                                   int
-	previewTicks                                       uint32
-	library                                            actor.Library
-	sprite, entity, pattern, page, part                int
-	listOffset                                         int
-	zoom, entityZoom                                   int
-	zoomDragging                                       bool
+	spritePan, entityPan                image.Point
+	canvasScroll                        ui.CanvasScroll
+	graphicPicker                       entityGraphicPicker
+	editRevision                        uint64
+	animationMode, playing              bool
+	animation, frame                    int
+	previewTicks                        uint32
+	library                             actor.Library
+	sprite, entity, pattern, page, part int
+	listOffset                          int
+	zoom, entityZoom                    int
+
 	snap, origin, dragging, hideGrid, entityGridHidden bool
 	grab                                               image.Point
 	field                                              string
@@ -65,12 +65,12 @@ type actorLayout struct {
 }
 
 func (w *workspace) actorLayout() actorLayout {
-	toolbar, columns := w.workspaceColumns(ui.AssetListWidth, ui.InspectorWidth(w.contentBounds().Dx()))
+	toolbar, columns := w.workspaceColumns(ui.AssetListWidth, workspaceInspectorWidth(w.contentBounds().Dx()))
 	switch w.tab {
 	case spritesTab:
-		toolbar = toolbar.WithZoomActions()
+		toolbar = toolbar.WithZoomActions().WithoutZoom()
 	case entitiesTab:
-		toolbar = toolbar.WithZoomGrid()
+		toolbar = toolbar.WithZoomGrid().WithoutZoom()
 	}
 	canvas := columns.Center
 	canvas.Max.Y = max(canvas.Min.Y, canvas.Max.Y-4)
@@ -121,9 +121,6 @@ func (w *workspace) updateActors(cursor image.Point) {
 	}
 	clicked := inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft)
 	pressed := ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft)
-	if !pressed || clicked {
-		editor.zoomDragging = false
-	}
 	_, wheel := ebiten.Wheel()
 	if w.tab == entitiesTab && w.updateEntityGraphicPicker(cursor, layout, clicked, wheel) {
 		return
@@ -134,16 +131,7 @@ func (w *workspace) updateActors(cursor image.Point) {
 			zoom, hidden = &editor.entityZoom, &editor.entityGridHidden
 		}
 		if *zoom == 0 {
-			*zoom = defaultRoomZoom
-		}
-		slider := layout.toolbar.ZoomSlider()
-		if clicked && cursor.In(slider.Bounds) {
-			editor.zoomDragging = true
-			editor.dragging = false
-		}
-		if editor.zoomDragging {
-			*zoom = slider.StepAt(cursor.X) + 1
-			return
+			*zoom = defaultActorZoom
 		}
 		if clicked && cursor.In(layout.toolbar.GridButton()) {
 			*hidden = !*hidden
@@ -364,7 +352,7 @@ func (w *workspace) clickActorLibrary(point image.Point, layout actorLayout) {
 }
 
 func spriteGridButton(layout actorLayout) image.Rectangle {
-	return layout.toolbar.WithZoomActions().GridButton()
+	return layout.toolbar.WithZoomActions().WithoutZoom().GridButton()
 }
 
 func spritePatternGrid(layout actorLayout) image.Rectangle {
@@ -446,7 +434,14 @@ func (w *workspace) drawActors(screen *ebiten.Image) {
 	ui.FillRect(screen, layout.toolbar.Bounds, theme.Panel)
 	ui.FillRect(screen, layout.list, theme.Panel)
 	ui.FillRect(screen, layout.right, theme.Panel)
-	w.label(screen, navLabels[w.tab], layout.list.Min.X+ui.PanelPadding, layout.list.Min.Y+ui.PanelPadding, theme.Text)
+	label := "Entities"
+	for _, item := range generatedNavigation {
+		if item.Tab == w.tab {
+			label = item.Label
+			break
+		}
+	}
+	w.label(screen, label, layout.list.Min.X+ui.PanelPadding, layout.list.Min.Y+ui.PanelPadding, theme.Text)
 	count, selected := len(e.library.Sprites), e.sprite
 	if w.tab == spritesTab {
 		label := "Animations"
@@ -458,15 +453,14 @@ func (w *workspace) drawActors(screen *ebiten.Image) {
 		if e.animationMode {
 			state = ui.ButtonSelected
 		}
-		theme.DrawToolbarZoom(screen, w.face.Source, layout.toolbar, e.zoom-1, e.zoom)
-		theme.DrawGridButton(screen, w.face.Source, spriteGridButton(layout), !e.hideGrid)
+		grid := spriteGridButton(layout)
+		theme.DrawGridButtonWithHover(screen, w.face.Source, grid, !e.hideGrid, w.drawCursor(screen).In(grid))
 		w.toolbarButton(screen, animationSwitch(layout), label, state == ui.ButtonSelected)
 	}
 	if w.tab == entitiesTab {
 		count, selected = len(e.library.Entities), e.entity
-		zoom := e.entityPreviewZoom()
-		theme.DrawToolbarZoom(screen, w.face.Source, layout.toolbar, zoom-1, zoom)
-		theme.DrawGridButton(screen, w.face.Source, layout.toolbar.GridButton(), !e.entityGridHidden)
+		grid := layout.toolbar.GridButton()
+		theme.DrawGridButtonWithHover(screen, w.face.Source, grid, !e.entityGridHidden, w.drawCursor(screen).In(grid))
 	}
 	for i := e.listOffset; i < min(count, e.listOffset+actorListHeight(layout)); i++ {
 		name := ""
@@ -573,7 +567,7 @@ func (w *workspace) drawSpriteEditor(screen *ebiten.Image, layout actorLayout) {
 
 func (editor *actorEditor) entityPreviewZoom() int {
 	if editor.entityZoom == 0 {
-		return defaultRoomZoom
+		return defaultActorZoom
 	}
 	return editor.entityZoom
 }

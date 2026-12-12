@@ -13,6 +13,7 @@ This index links to the versioned roadmaps. Each versioned file is the authorita
 - [v1.6.0: Agent Organization](roadmaps/v1.6.0.md): milestones 36-37.
 - [v1.7.0: Build a Small Game in smsengine](roadmaps/v1.7.0.md): milestones 38-41.
 - [v1.8.0: Standardize the smsengine Frontend](roadmaps/v1.8.0.md): milestones 42-46, all complete.
+- [v1.9.0: Declarative YAML-Driven UI](roadmaps/v1.9.0.md): proposed milestones 47-53.
 
 ## Status key
 

@@ -1,0 +1,87 @@
+package tileeditor
+
+//go:generate go run ../../uigen tile-modes ui/modes.yaml modes_gen.go
+
+import (
+	"image"
+
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
+)
+
+type tileMode uint8
+
+const (
+	tileModeEditor tileMode = iota
+	tileModeGenerator
+	tileModeLibrary
+)
+
+type tileModeControl struct {
+	Mode, Icon                tileMode
+	Label                     string
+	Canvas, Inspector, Bottom tileComponent
+	BottomHeight              int
+}
+
+type tileComponent uint8
+
+const (
+	noTileComponent tileComponent = iota
+	tileCanvas
+	tilePalette
+	tileBrowser
+	generatedRoomPreview
+	generationControls
+	candidateBrowser
+	tilesetPreview
+	tilesetLibrary
+)
+
+func tileModeDefinition(mode tileMode) tileModeControl {
+	for _, control := range generatedTileModes {
+		if control.Mode == mode {
+			return control
+		}
+	}
+	panic("missing generated Tile Editor mode")
+}
+
+func (editor *editor) mode() tileMode {
+	if editor.setLibrary.open {
+		return tileModeLibrary
+	}
+	if editor.generation.open {
+		return tileModeGenerator
+	}
+	return tileModeEditor
+}
+
+func (editor *editor) selectMode(mode tileMode) {
+	if editor.mode() == mode {
+		return
+	}
+	editor.setLibrary.open = false
+	editor.setLibrary.focus = noLibraryField
+	editor.tileFilter.Open = false
+	editor.painting = false
+	editor.roomScroll = ui.CanvasScroll{}
+	editor.generation.previewScroll = ui.CanvasScroll{}
+	switch mode {
+	case tileModeEditor:
+		editor.closeGeneration()
+	case tileModeGenerator:
+		editor.openGeneration()
+	case tileModeLibrary:
+		editor.openTileSetLibrary()
+	}
+}
+
+func (editor *editor) clickMode(cursor image.Point, layout editorLayout) bool {
+	for index, control := range generatedTileModes {
+		if cursor.In(layout.mode(index)) {
+			editor.selectMode(control.Mode)
+			return true
+		}
+	}
+	return false
+}

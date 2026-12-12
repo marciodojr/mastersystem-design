@@ -1,0 +1,18 @@
+version: 1
+id: map_workspace_body
+type: stack
+axis: horizontal
+gap: 12
+scrollbar_gutter:
+  right: 12
+  bottom: 16
+regions:
+  - id: rail
+    type: fixed
+    fixed: 88
+  - id: canvas
+    type: flexible
+    minimum: 1
+  - id: inspector
+    type: fixed
+    fixed: 380

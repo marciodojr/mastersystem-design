@@ -32,3 +32,44 @@ func TestEditorToolbarUsesCommonPaddingAndButtonSize(t *testing.T) {
 		t.Fatalf("unexpected toolbar padding or geometry: left %v, right %v, grid %v, body %v", left, right, grid, body)
 	}
 }
+
+func TestLayoutWorkspaceRegionsKeepsCenterAndOptionalRegionsWithinBounds(t *testing.T) {
+	bounds := image.Rect(20, 30, 820, 630)
+	for _, widths := range [][2]int{{0, 0}, {ToolRailWidth, InspectorWidth(800)}} {
+		regions := LayoutWorkspaceRegions(bounds, widths[0], widths[1], 120, WorkspacePanelGap)
+		if !regions.Center.In(bounds) || !regions.Bottom.In(bounds) || regions.Bottom.Min.Y < regions.Center.Min.Y || regions.Bottom.Dx() != bounds.Dx() {
+			t.Fatalf("invalid workspace regions for side widths %v: %+v", widths, regions)
+		}
+		if widths[0] == 0 && !regions.Left.Empty() || widths[1] == 0 && !regions.Right.Empty() {
+			t.Fatalf("optional regions should collapse when omitted: %+v", regions)
+		}
+	}
+}
+
+func TestLayoutStackAndGridStayInsideBoundsWhenResized(t *testing.T) {
+	for _, bounds := range []image.Rectangle{image.Rect(20, 30, 820, 630), image.Rect(20, 30, 52, 46)} {
+		stack := LayoutStack(bounds, Horizontal, 12, []RegionSize{
+			{Fixed: 180, Minimum: 120},
+			{Flexible: true, Minimum: 240},
+			{Fixed: 220, Minimum: 160},
+		})
+		for i, region := range stack {
+			if !region.In(bounds) {
+				t.Fatalf("stack region %d escaped %v: %v", i, bounds, region)
+			}
+			if i > 0 && stack[i-1].Max.X > region.Min.X {
+				t.Fatalf("stack regions overlap: %v and %v", stack[i-1], region)
+			}
+		}
+		grid := LayoutGrid(bounds, 3, 2, 8)
+		for i, cell := range grid {
+			if !cell.In(bounds) {
+				t.Fatalf("grid cell %d escaped %v: %v", i, bounds, cell)
+			}
+		}
+		first, second := LayoutSplit(bounds, Vertical, 96, 60, 80, 10)
+		if !first.In(bounds) || !second.In(bounds) || first.Max.Y > second.Min.Y {
+			t.Fatalf("split panes exceed or overlap %v: %v, %v", bounds, first, second)
+		}
+	}
+}

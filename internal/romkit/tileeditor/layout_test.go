@@ -13,14 +13,12 @@ func TestEditorUsesAvailableCanvas(t *testing.T) {
 		small := editor.layout()
 		editor.Layout(1440, 960)
 		large := editor.layout()
-		slider := large.toolbar.ZoomSlider()
-		editor.zoomStep = slider.StepAt(slider.Bounds.Min.X) + 1
-		if editor.layout().pixelSize != 1 {
-			t.Fatal("the left end of the slider should choose native 1× pixels")
+		if !large.toolbar.ZoomSlider().Bounds.Empty() {
+			t.Fatal("tile toolbars should leave zoom to the shortcut")
 		}
-		editor.zoomStep = slider.StepAt(slider.Bounds.Max.X) + 1
-		if editor.layout().pixelSize != large.pixelSize {
-			t.Fatal("the right end of the slider should restore fit zoom")
+		editor.zoomStep = 1
+		if editor.layout().pixelSize != 1 {
+			t.Fatal("the minimum zoom step should use native pixels")
 		}
 		if large.pixelSize <= small.pixelSize || large.thumbnailCount() <= small.thumbnailCount() {
 			t.Fatal("the canvas and browser should grow with the window")

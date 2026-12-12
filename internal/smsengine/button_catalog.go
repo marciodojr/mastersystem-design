@@ -33,7 +33,7 @@ func ButtonCatalog() ([]ui.ButtonGroup, error) {
 		{ID: "sample-animation", Name: "Sample animation", Frames: []actor.Frame{{Sprite: w.actors.library.Sprites[0].ID, Ticks: 8}}},
 	}
 	w.actors.library.Entities[0].Animation = "sample-animation"
-	w.room = roomEditor{tileCount: len(graphics.Tiles), roomViewport: roomViewport{zoom: defaultRoomZoom}}
+	w.room = roomEditor{tileCount: len(graphics.Tiles), roomViewport: roomViewport{zoom: generatedMapWorkspace.DefaultZoom}}
 	w.room.syncPicker(graphics)
 	w.Layout(1100, 820)
 
@@ -49,6 +49,9 @@ func ButtonCatalog() ([]ui.ButtonGroup, error) {
 		groups = append(groups, ui.ButtonGroup{Name: name, Samples: ui.CaptureButtons(draw)})
 	}
 	add("Application", func() { w.drawShell(screen) })
+	w.tab = playTab
+	add("Emulator actions", func() { w.drawWorkspaceToolbar(screen) })
+	w.tab = tilesTab
 	groups = append(groups, w.tiles.ButtonCatalog(content)...)
 	add("Map · Create", func() { w.drawRoom(content) })
 	w.room.Layers = tilemap.NewLayers()
