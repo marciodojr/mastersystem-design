@@ -9,7 +9,7 @@ import (
 )
 
 func (w *workspace) emulatorActionBounds(index int) image.Rectangle {
-	bounds := emulatorToolbarLayout(emulatorToolbar, w.secondaryToolbar())
+	bounds := w.emulatorBounds()
 	for itemIndex, item := range emulatorToolbar.Items {
 		if item.Type == "button" {
 			if index == 0 {
@@ -22,7 +22,7 @@ func (w *workspace) emulatorActionBounds(index int) image.Rectangle {
 }
 
 func (w *workspace) clickEmulatorToolbar(point image.Point) {
-	bounds := emulatorToolbarLayout(emulatorToolbar, w.secondaryToolbar())
+	bounds := w.emulatorBounds()
 	for i, item := range emulatorToolbar.Items {
 		if item.Type != "button" || !point.In(bounds[i]) {
 			continue
@@ -33,7 +33,7 @@ func (w *workspace) clickEmulatorToolbar(point image.Point) {
 		case "project.build_and_play":
 			w.queuedBuild = buildAndPlayROM
 		case "emulator.play":
-			_ = w.playBuiltROM(false)
+			_ = w.playBuiltROM(item.Reset)
 		case "emulator.restart":
 			if err := w.restart(); err != nil {
 				w.event(slog.LevelError, "EMU", "Restart failed", slog.String("error", err.Error()))
@@ -72,7 +72,7 @@ func (w *workspace) historyBounds(redo bool) image.Rectangle {
 			return toolbar.CenteredButton(index, w.sound.ToolbarActionCount()+2)
 		}
 	case playTab:
-		return toolbar.CenteredButton(index, emulatorToolbarButtonCount(emulatorToolbar)+2)
+		return emulatorToolbarLayout(emulatorToolbar, toolbar).history[index]
 	case logTab:
 		return w.logToolbarControl(index)
 	}
@@ -86,14 +86,13 @@ func (w *workspace) drawWorkspaceToolbar(screen *ebiten.Image) {
 	toolbar := w.secondaryToolbar()
 	ui.FillRect(screen, toolbar.Bounds, theme.Panel)
 	if w.tab == playTab {
-		bounds := emulatorToolbarLayout(emulatorToolbar, toolbar)
+		bounds := w.emulatorBounds()
 		for i, item := range emulatorToolbar.Items {
 			switch item.Type {
 			case "button":
-				w.toolbarButtonWithIcon(screen, bounds[i], item.Label, item.Icon, item.Variant == "primary")
+				theme.DrawActionFormat(screen, w.face.Source, bounds[i], toolbar.Format, item.Label, item.Icon, workspaceButtonState(item.Variant == "primary", w.drawCursor(screen).In(bounds[i])))
 			case "separator":
-				x := bounds[i].Min.X
-				ui.FillRect(screen, image.Rect(x, bounds[i].Min.Y, x+max(1, item.Width), bounds[i].Max.Y), theme.Border)
+				ui.FillRect(screen, bounds[i], theme.Border)
 			}
 		}
 	}
@@ -106,4 +105,50 @@ func (w *workspace) drawWorkspaceHistory(screen *ebiten.Image) {
 	for _, redo := range []bool{false, true} {
 		w.drawHistoryButton(screen, w.historyBounds(redo), redo, w.canRestoreEditorHistory(redo))
 	}
+}
+
+func (w *workspace) drawToolbarHint(screen *ebiten.Image) {
+	toolbar := w.secondaryToolbar()
+	cursor := w.drawCursor(screen)
+	if w.tab == tilesTab || w.dialog != noDialog || !cursor.In(toolbar.Bounds) {
+		return
+	}
+	hint := ""
+	switch {
+	case cursor.In(w.historyBounds(false)):
+		hint = "Undo"
+	case cursor.In(w.historyBounds(true)):
+		hint = "Redo"
+	default:
+		switch w.tab {
+		case spritesTab, entitiesTab:
+			l := w.actorLayout()
+			local := cursor.Sub(w.contentBounds().Min)
+			if local.In(l.toolbar.GridButton()) {
+				hint = "Grid"
+			}
+			if w.tab == spritesTab && local.In(animationSwitch(l)) {
+				hint = generatedAnimationView.Title
+				if w.actors.animationMode {
+					hint = generatedSpriteView.Title
+				}
+			}
+		case mapTab:
+			if w.room.Visual != nil && generatedMapWorkspace.regionEnabled("workspace_toolbar") && cursor.In(generatedMapToolbar.controlBounds(toolbar, "grid")) {
+				hint = "Grid"
+			}
+		case playTab:
+			for i, r := range w.emulatorBounds() {
+				if cursor.In(r) {
+					hint = emulatorToolbar.Items[i].Label
+					break
+				}
+			}
+		}
+	}
+	theme.DrawToolbarHint(screen, w.face.Source, toolbar, cursor, hint)
+}
+
+func (w *workspace) emulatorBounds() []image.Rectangle {
+	return emulatorToolbarLayout(emulatorToolbar, w.secondaryToolbar()).items
 }

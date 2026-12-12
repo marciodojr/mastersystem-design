@@ -1,7 +1,7 @@
 // Package ui provides shared controls and styling for Ebitengine views.
 package ui
 
-//go:generate go run ../../uigen theme theme.yaml theme_gen.go
+//go:generate go run ../../uigen -all -root ../../..
 
 import "image/color"
 
@@ -20,4 +20,8 @@ type Theme struct {
 	Caution       color.RGBA
 	Warning       color.RGBA
 	Canvas        color.RGBA
+	Tone1         color.RGBA
+	Tone2         color.RGBA
+	Tone3         color.RGBA
+	Noise         color.RGBA
 }

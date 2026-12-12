@@ -3,7 +3,6 @@ package smsengine
 import (
 	"image"
 
-	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 )
 
@@ -32,25 +31,24 @@ func (w *workspace) actorPanRadius(canvas image.Rectangle, zoom int) image.Point
 	return image.Pt(max(0, overflow.X/2), max(0, overflow.Y/2))
 }
 
-func (w *workspace) actorViewport(canvas image.Rectangle, zoom int) (image.Point, [2]ui.Scrollbar) {
-	radius := w.actorPanRadius(canvas, zoom)
-	offset := ui.ScrollCanvas(w.actorPan().Add(radius), radius.Mul(2), 0, 0)
-	origin := canvas.Min.Add(canvas.Size().Div(2)).Add(radius).Sub(offset)
-	return origin, ui.CanvasBars(canvas, radius.Mul(2), offset)
+// The actor origin is the midpoint of a signed coordinate space.
+func (w *workspace) actorViewport(panel ui.CanvasPanel, zoom int) (image.Point, ui.CanvasContent) {
+	radius := w.actorPanRadius(panel.Viewport, zoom)
+	size := panel.Viewport.Size().Add(radius.Mul(2))
+	content := panel.Content(size, w.actorPan().Add(radius))
+	return content.Bounds.Min.Add(size.Div(2)), content
 }
 
-func (w *workspace) updateActorPan(canvas image.Rectangle, zoom int, cursor image.Point, clicked, pressed bool, x, y float64) bool {
-	radius := w.actorPanRadius(canvas, zoom)
-	limit := radius.Mul(2)
-	pan := w.actorPan()
-	offset := ui.ScrollCanvas(pan.Add(radius), limit, x, y)
-	captured := w.actors.canvasScroll.Update(ui.CanvasBars(canvas, limit, offset), &offset, cursor, clicked, pressed)
-	*pan = offset.Sub(radius)
-	return captured
-}
-
-func drawActorScrollbars(screen *ebiten.Image, bars [2]ui.Scrollbar) {
-	for _, bar := range bars {
-		theme.DrawScrollbar(screen, bar)
+func (w *workspace) updateActorPan(panel ui.CanvasPanel, zoom int, cursor image.Point, clicked, pressed bool, x, y float64) bool {
+	_, content := w.actorViewport(panel, zoom)
+	offset := ui.ScrollCanvas(content.Offset, content.Limit, x, y)
+	captured := w.actors.canvasScroll.Update(content.Bars, &offset, cursor, clicked, pressed)
+	if !captured {
+		if delta, dragging := w.actors.canvasPan.Update(panel.Viewport, cursor); dragging {
+			offset = ui.ScrollCanvas(content.Offset.Sub(delta), content.Limit, 0, 0)
+			captured = true
+		}
 	}
+	*w.actorPan() = offset.Sub(content.Limit.Div(2))
+	return captured
 }

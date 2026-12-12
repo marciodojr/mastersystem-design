@@ -73,13 +73,13 @@ func ButtonCatalog() ([]ui.ButtonGroup, error) {
 		}
 	}
 	w.tab = spritesTab
-	add("Sprites", func() { w.drawActors(content) })
+	add(generatedSpriteView.Title, func() { w.drawActors(content) })
 	w.actors.animationMode = true
-	add("Animations", func() { w.drawActors(content) })
+	add(generatedAnimationView.Title, func() { w.drawActors(content) })
 	w.tab = entitiesTab
-	add("Entities", func() { w.drawActors(content) })
+	add(generatedEntityView.Title, func() { w.drawActors(content) })
 	w.actors.entity = 1
-	add("Entities · Pickup", func() { w.drawActors(content) })
+	add(generatedEntityView.Title+" · Pickup", func() { w.drawActors(content) })
 	groups = append(groups, w.sound.ButtonCatalog()...)
 	w.tab = playTab
 	add("Emulator", func() {
@@ -93,9 +93,11 @@ func ButtonCatalog() ([]ui.ButtonGroup, error) {
 		w.drawLogFilter(screen)
 	})
 	add("Workspace dialogs", func() {
-		w.dialog = folderDialog
+		w.showDialog(folderDialog)
 		w.drawDialog(screen)
 		w.dialog = replaceDialog
+		w.drawDialog(screen)
+		w.dialog = closeDialog
 		w.drawDialog(screen)
 	})
 	return groups, nil

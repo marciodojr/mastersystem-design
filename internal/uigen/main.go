@@ -16,65 +16,31 @@ import (
 )
 
 func main() {
-	check := flag.Bool("check", false, "verify that the generated file is current")
+	check := flag.Bool("check", false, "check generated Go without writing")
+	all := flag.Bool("all", false, "validate and generate the complete UI")
+	root := flag.String("root", ".", "repository root for -all")
 	flag.Parse()
-	if flag.NArg() != 3 {
-		fmt.Fprintln(os.Stderr, "usage: uigen [-check] theme|toolbar|map-toolbar|shell|workspace|panel|layout|tile-modes input.yaml output.go")
+	var err error
+	switch {
+	case *all && flag.NArg() == 0:
+		err = generateAll(*root, *check)
+	case !*all && flag.NArg() == 3:
+		err = generateOne(flag.Arg(0), flag.Arg(1), flag.Arg(2), *check)
+	default:
+		fmt.Fprintln(os.Stderr, "usage: uigen [-check] (-all [-root directory] | kind input.yaml output.go)")
 		os.Exit(2)
 	}
-	if err := run(*check, flag.Arg(0), flag.Arg(1), flag.Arg(2)); err != nil {
+	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
-}
-
-func run(check bool, kind, input, output string) error {
-	data, err := os.ReadFile(input)
-	if err != nil {
-		return err
-	}
-	var source []byte
-	switch kind {
-	case "theme":
-		source, err = generateTheme(data)
-	case "toolbar":
-		source, err = generateToolbar(data)
-	case "map-toolbar":
-		source, err = generateMapToolbar(data)
-	case "shell":
-		source, err = generateShell(data)
-	case "workspace":
-		source, err = generateWorkspace(data)
-	case "panel":
-		source, err = generatePanel(data)
-	case "layout":
-		source, err = generateLayout(data)
-	case "tile-modes":
-		source, err = generateTileModes(data)
-	default:
-		return fmt.Errorf("unknown configuration kind %q", kind)
-	}
-	if err != nil {
-		return fmt.Errorf("%s: %w", input, err)
-	}
-	if check {
-		current, err := os.ReadFile(output)
-		if err != nil {
-			return err
-		}
-		if !bytes.Equal(current, source) {
-			return fmt.Errorf("%s is out of date. Run go generate ./internal/frontend/ui ./internal/smsengine ./internal/romkit/tileeditor", output)
-		}
-		return nil
-	}
-	return os.WriteFile(output, source, 0644)
 }
 
 func generateShell(data []byte) ([]byte, error) {
 	var config struct {
 		Version    int
 		Navigation []struct{ ID, Label, Tab string }
-		Actions    []struct{ ID, Label, Icon, Action, Placement string }
+		Actions    []struct{ ID, Label, Icon, Action, Placement, Shortcut string }
 	}
 	if err := decode(data, &config); err != nil {
 		return nil, err
@@ -85,15 +51,43 @@ func generateShell(data []byte) ([]byte, error) {
 	var source bytes.Buffer
 	fmt.Fprintf(&source, "%spackage smsengine\n\nvar generatedNavigation = []navigationItem{\n", header)
 	validTabs := map[string]bool{"tilesTab": true, "spritesTab": true, "entitiesTab": true, "soundTab": true, "mapTab": true, "playTab": true, "logTab": true}
+	ids := make(map[string]bool)
 	for _, item := range config.Navigation {
-		if item.ID == "" || item.Label == "" || !validTabs[item.Tab] {
-			return nil, fmt.Errorf("invalid shell navigation item %q", item.ID)
+		if ids[item.ID] {
+			return nil, fmt.Errorf("duplicate shell navigation ID %q", item.ID)
 		}
+		ids[item.ID] = true
+		if strings.TrimSpace(item.ID) == "" || strings.TrimSpace(item.Label) == "" || !validTabs[item.Tab] {
+			return nil, fmt.Errorf("invalid shell navigation item %q or duplicate/unknown tab %q", item.ID, item.Tab)
+		}
+		delete(validTabs, item.Tab)
 		fmt.Fprintf(&source, "{Label:%q, Tab:%s},\n", item.Label, item.Tab)
 	}
 	fmt.Fprint(&source, "}\nvar generatedActions = []applicationAction{\n")
+	clear(ids)
+	actions := make(map[string]bool)
+	// Global shortcuts are active alongside each workspace. Text fields and
+	// modal dialogs capture their own keys before the shell receives input.
+	shortcuts := map[string]string{
+		"Ctrl+A": "Log select all", "Ctrl+C": "copy", "Ctrl+D": "duplicate tile",
+		"Ctrl+V": "paste", "Ctrl+Y": "redo", "Ctrl+Z": "undo",
+		"Ctrl+F": "Sound fit", "Ctrl+M": "Map move entity",
+	}
 	for _, item := range config.Actions {
-		if item.ID == "" || item.Label == "" || item.Icon == "" || item.Placement != "right" {
+		if ids[item.ID] {
+			return nil, fmt.Errorf("duplicate shell action ID %q", item.ID)
+		}
+		ids[item.ID] = true
+		if actions[item.Action] {
+			return nil, fmt.Errorf("duplicate shell action %q", item.Action)
+		}
+		actions[item.Action] = true
+		switch item.Icon {
+		case "Save", "Open folder", "Restart":
+		default:
+			return nil, fmt.Errorf("shell action %q has unknown icon %q", item.ID, item.Icon)
+		}
+		if strings.TrimSpace(item.ID) == "" || strings.TrimSpace(item.Label) == "" || item.Placement != "right" {
 			return nil, fmt.Errorf("invalid shell action %q", item.ID)
 		}
 		switch item.Action {
@@ -101,7 +95,19 @@ func generateShell(data []byte) ([]byte, error) {
 		default:
 			return nil, fmt.Errorf("unknown shell action %q", item.Action)
 		}
-		fmt.Fprintf(&source, "{Label:%q, Icon:%q, Action:%q},\n", item.Label, item.Icon, item.Action)
+		var key byte
+		if item.Shortcut != "" {
+			letter, ok := strings.CutPrefix(item.Shortcut, "Ctrl+")
+			if !ok || len(letter) != 1 || letter[0] < 'A' || letter[0] > 'Z' {
+				return nil, fmt.Errorf("shell action %q has invalid shortcut %q, expected Ctrl+<A-Z>", item.ID, item.Shortcut)
+			}
+			if owner, used := shortcuts[item.Shortcut]; used {
+				return nil, fmt.Errorf("shell action %q shortcut %q conflicts with %s", item.ID, item.Shortcut, owner)
+			}
+			shortcuts[item.Shortcut] = item.ID
+			key = letter[0]
+		}
+		fmt.Fprintf(&source, "{Label:%q, Icon:%q, Action:%q, Shortcut:%q},\n", item.Label, item.Icon, item.Action, key)
 	}
 	fmt.Fprint(&source, "}\n")
 	return format.Source(source.Bytes())
@@ -126,6 +132,7 @@ func generateWorkspace(data []byte) ([]byte, error) {
 			Placement string
 			Enabled   bool
 			Required  bool
+			Canvas    *canvasUse
 		}
 	}
 	if err := decode(data, &config); err != nil {
@@ -156,7 +163,8 @@ func generateWorkspace(data []byte) ([]byte, error) {
 	}
 	seen := make(map[string]bool)
 	var source bytes.Buffer
-	fmt.Fprintf(&source, "%spackage smsengine\n\nimport \"image/color\"\n\nvar generatedMapWorkspace = workspaceDefinition{ID:%q, GridColor: color.NRGBA{R:%d,G:%d,B:%d,A:%d}, DefaultZoom:%d, TilePickerZoom:%d, EmptyMap:mapEmptyState{Message:%q,ButtonLabel:%q}, Regions: []workspaceRegion{\n", header, config.ID, gridChannels[0], gridChannels[1], gridChannels[2], gridChannels[3], config.DefaultZoom, config.TilePickerZoom, config.EmptyMap.Message, config.EmptyMap.ButtonLabel)
+	fmt.Fprintf(&source, "%spackage smsengine\n\nimport (\n\"image/color\"\n\n\"github.com/marciodojr/mastersystem-design/internal/frontend/ui\"\n)\n\nvar generatedMapWorkspace = workspaceDefinition{ID:%q, GridColor: color.NRGBA{R:%d,G:%d,B:%d,A:%d}, DefaultZoom:%d, TilePickerZoom:%d, EmptyMap:mapEmptyState{Message:%q,ButtonLabel:%q}, Regions: []workspaceRegion{\n", header, config.ID, gridChannels[0], gridChannels[1], gridChannels[2], gridChannels[3], config.DefaultZoom, config.TilePickerZoom, config.EmptyMap.Message, config.EmptyMap.ButtonLabel)
+	var canvas string
 	for _, region := range config.Regions {
 		if strings.TrimSpace(region.ID) == "" || seen[region.ID] {
 			return nil, fmt.Errorf("workspace region ID %q is empty or duplicated", region.ID)
@@ -170,6 +178,15 @@ func generateWorkspace(data []byte) ([]byte, error) {
 			if !region.Required || !region.Enabled {
 				return nil, errors.New("workspace center must be an enabled, required canvas")
 			}
+			if region.Canvas == nil {
+				return nil, errors.New("Map workspace center requires a canvas component")
+			}
+			canvas, err = region.Canvas.expression("map_canvas")
+			if err != nil {
+				return nil, fmt.Errorf("Map center: %w", err)
+			}
+		} else if region.Canvas != nil {
+			return nil, fmt.Errorf("workspace region %q cannot use a canvas", region.ID)
 		} else if region.Required {
 			return nil, fmt.Errorf("workspace region %q must be optional", region.ID)
 		}
@@ -188,7 +205,7 @@ func generateWorkspace(data []byte) ([]byte, error) {
 	if !seen["center"] || !seen["application_toolbar"] || !seen["status_bar"] {
 		return nil, errors.New("Map workspace requires center, application_toolbar, and status_bar regions")
 	}
-	fmt.Fprint(&source, "}, ToolRail: []mapRailControl{\n")
+	fmt.Fprintf(&source, "}, Canvas:%s, ToolRail: []mapRailControl{\n", canvas)
 	tools := map[string]string{
 		"visual": "paintTiles", "environment": "paintSolid",
 		"entities": "placeSpawn", "selection": "selectCells",
@@ -282,21 +299,25 @@ type panelYAMLBinding struct {
 	Options                string `yaml:"options"`
 }
 
-func validBindingPath(path string) bool {
-	if path == "" {
-		return false
+// Match the Map adapters in smsengine/ui_config.go. The selected tile has
+// separate read-only label and editable selection bindings.
+func registeredMapBinding(b panelYAMLBinding) bool {
+	switch b.Path {
+	case "room.overlays.artwork", "room.overlays.collision", "room.overlays.entities",
+		"room.overlays.priority", "room.overlays.palette", "room.overlays.sprite_preview":
+		return b.Kind == "value" && b.ValueType == "boolean" && b.Access == "editable"
+	case "room.tiles.search", "room.entities.search", "room.position.x", "room.position.y":
+		return b.Kind == "value" && b.ValueType == "string" && b.Access == "editable"
+	case "room.selection.tile":
+		return b.ValueType == "integer" && (b.Kind == "value" && b.Access == "read_only" || b.Kind == "selection" && b.Access == "editable")
+	case "room.selection.transform":
+		return b.Kind == "value" && b.ValueType == "string" && b.Access == "read_only"
+	case "room.selection.has_tiles":
+		return b.Kind == "predicate" && b.ValueType == "boolean" && b.Access == "read_only"
+	case "room.tiles.available":
+		return b.Kind == "collection" && b.ValueType == "integer" && b.Access == "read_only"
 	}
-	for _, part := range strings.Split(path, ".") {
-		if part == "" {
-			return false
-		}
-		for i, char := range part {
-			if !(char == '_' || char >= 'a' && char <= 'z' || char >= 'A' && char <= 'Z' || i > 0 && char >= '0' && char <= '9') {
-				return false
-			}
-		}
-	}
-	return true
+	return false
 }
 
 func writePanelChildren(source *bytes.Buffer, children []panelYAMLChild, bindings map[string]panelYAMLBinding, typographyNames map[string]string) error {
@@ -400,24 +421,24 @@ func generatePanel(data []byte) ([]byte, error) {
 			ID, Label string
 			Choices   []string
 		} `yaml:"brush_attributes"`
-		BrushNavigation     []panelYAMLChoice `yaml:"brush_navigation"`
-		PaintTargets        []panelYAMLChoice `yaml:"paint_targets"`
-		TilesetControls     []panelYAMLChoice `yaml:"tileset_controls"`
-		PriorityFilters     []panelYAMLChoice `yaml:"priority_filters"`
-		EnvironmentControls []panelYAMLChoice `yaml:"environment_controls"`
-		EntityControls      []panelYAMLChoice `yaml:"entity_controls"`
-		SelectionControls   []panelYAMLChoice `yaml:"selection_controls"`
-		SelectionLayers     []panelYAMLChoice `yaml:"selection_layers"`
-		ClearSelectionLabel string            `yaml:"clear_selection_label"`
-		Spacing             int
-		Background          string
-		Border              string
-		Scrollable          bool
-		Resizable           bool
-		Collapsible         bool
-		Visible             bool
-		Bindings            []panelYAMLBinding `yaml:"bindings"`
-		Children            []panelYAMLChild   `yaml:"children"`
+		BrushNavigation []panelYAMLChoice `yaml:"brush_navigation"`
+		PaintTargets    []struct {
+			ID, Label      string
+			SelectionLabel string `yaml:"selection_label"`
+		} `yaml:"paint_targets"`
+		TilesetControls []panelYAMLChoice        `yaml:"tileset_controls"`
+		PriorityFilters []panelYAMLChoice        `yaml:"priority_filters"`
+		Tools           map[string][]toolSection `yaml:"tool_inspectors"`
+
+		Spacing     int
+		Background  string
+		Border      string
+		Scrollable  bool
+		Resizable   bool
+		Collapsible bool
+		Visible     bool
+		Bindings    []panelYAMLBinding `yaml:"bindings"`
+		Children    []panelYAMLChild   `yaml:"children"`
 	}
 	if err := decode(data, &config); err != nil {
 		return nil, err
@@ -446,36 +467,11 @@ func generatePanel(data []byte) ([]byte, error) {
 	}
 	bindings := make(map[string]panelYAMLBinding, len(config.Bindings))
 	for _, binding := range config.Bindings {
-		if binding.ID == "" || bindings[binding.ID].ID != "" || !validBindingPath(binding.Path) {
-			return nil, fmt.Errorf("invalid panel binding %q or path %q", binding.ID, binding.Path)
+		if strings.TrimSpace(binding.ID) == "" || bindings[binding.ID].ID != "" {
+			return nil, fmt.Errorf("empty or duplicate panel binding ID %q", binding.ID)
 		}
-		switch binding.Kind {
-		case "value", "predicate", "collection", "selection":
-		default:
-			return nil, fmt.Errorf("binding %q has unknown kind %q", binding.ID, binding.Kind)
-		}
-		switch binding.ValueType {
-		case "boolean", "string", "integer", "number":
-		default:
-			return nil, fmt.Errorf("binding %q has unknown value type %q", binding.ID, binding.ValueType)
-		}
-		if binding.Access != "read_only" && binding.Access != "editable" {
-			return nil, fmt.Errorf("binding %q has unknown access mode %q", binding.ID, binding.Access)
-		}
-		if binding.Kind == "predicate" && (binding.ValueType != "boolean" || binding.Access != "read_only") {
-			return nil, fmt.Errorf("predicate binding %q must be a read-only boolean", binding.ID)
-		}
-		if binding.Kind == "collection" && binding.Access != "read_only" {
-			return nil, fmt.Errorf("collection binding %q must be read-only", binding.ID)
-		}
-		if binding.Kind == "collection" && binding.ValueType != "integer" {
-			return nil, fmt.Errorf("collection binding %q must contain integer values", binding.ID)
-		}
-		if binding.Kind == "selection" && binding.ValueType != "integer" {
-			return nil, fmt.Errorf("selection binding %q must use integer values", binding.ID)
-		}
-		if binding.Kind == "selection" && (binding.Access != "editable" || binding.Options == "") {
-			return nil, fmt.Errorf("selection binding %q requires editable access and a collection reference", binding.ID)
+		if !registeredMapBinding(binding) {
+			return nil, fmt.Errorf("binding %q has no Map adapter for path %q with kind %q, value type %q and access %q", binding.ID, binding.Path, binding.Kind, binding.ValueType, binding.Access)
 		}
 		if binding.Kind != "selection" && binding.Options != "" {
 			return nil, fmt.Errorf("non-selection binding %q cannot declare options", binding.ID)
@@ -509,19 +505,18 @@ func generatePanel(data []byte) ([]byte, error) {
 	seenSections := map[string]bool{}
 	for _, section := range config.Sections {
 		switch section.ID {
-		case "brush", "tileset", "painting", "visibility":
+		case "brush", "painting", "visibility":
 		default:
 			return nil, fmt.Errorf("unknown Map inspector section %q", section.ID)
 		}
-		if seenSections[section.ID] || strings.TrimSpace(section.Label) == "" ||
-			(section.Collapsed && (section.ID == "brush" || section.ID == "tileset")) {
+		if seenSections[section.ID] || strings.TrimSpace(section.Label) == "" {
 			return nil, fmt.Errorf("invalid Map inspector section %q", section.ID)
 		}
 		seenSections[section.ID] = true
 		fmt.Fprintf(&source, "{ID:%q, Label:%q, Collapsed:%t},\n", section.ID, section.Label, section.Collapsed)
 	}
-	if len(config.Sections) != 0 && len(seenSections) != 4 {
-		return nil, errors.New("Map inspector requires four sections")
+	if len(seenSections) != 3 {
+		return nil, errors.New("Map inspector sections must include brush, painting and visibility")
 	}
 	fmt.Fprint(&source, "}, BrushControls: []mapBrushControl{\n")
 	brushActions := map[string]int{"flip_horizontal": 0, "flip_vertical": 1, "rotate_left": 2, "rotate_right": 3, "reset": 4}
@@ -540,12 +535,12 @@ func generatePanel(data []byte) ([]byte, error) {
 		seenControls[control.ID] = true
 		fmt.Fprintf(&source, "{Action:%d, Icon:%d, Label:%q, Tooltip:%q},\n", action, icon, control.Label, control.Tooltip)
 	}
-	if len(config.Sections) > 0 && len(seenControls) != len(brushActions) {
+	if len(seenControls) != len(brushActions) {
 		return nil, errors.New("Map inspector requires five brush controls")
 	}
 	fmt.Fprint(&source, "}, BrushAttributes: []mapBrushAttributeRow{\n")
 	attributes := map[string]string{"palette": "brushPalette", "priority": "brushPriority"}
-	if len(config.Sections) > 0 && len(config.BrushAttributes) != len(attributes) {
+	if len(config.BrushAttributes) != len(attributes) {
 		return nil, errors.New("Map inspector brush_attributes requires palette and priority")
 	}
 	for _, row := range config.BrushAttributes {
@@ -559,7 +554,7 @@ func generatePanel(data []byte) ([]byte, error) {
 	}
 	fmt.Fprint(&source, "}, BrushNavigation: []mapBrushStep{\n")
 	steps := map[string]int{"previous": -1, "next": 1}
-	if len(config.Sections) > 0 && len(config.BrushNavigation) != len(steps) {
+	if len(config.BrushNavigation) != len(steps) {
 		return nil, errors.New("Map inspector brush_navigation requires previous and next")
 	}
 	for _, choice := range config.BrushNavigation {
@@ -572,7 +567,7 @@ func generatePanel(data []byte) ([]byte, error) {
 	}
 	fmt.Fprint(&source, "}, TilesetControls: []mapTilesetControl{\n")
 	options := map[string]string{"grid": "tilesetGrid", "ids": "tilesetIDs"}
-	if len(config.Sections) > 0 && len(config.TilesetControls) != len(options) {
+	if len(config.TilesetControls) != len(options) {
 		return nil, errors.New("Map inspector tileset_controls requires grid and ids")
 	}
 	for _, choice := range config.TilesetControls {
@@ -585,20 +580,20 @@ func generatePanel(data []byte) ([]byte, error) {
 	}
 	fmt.Fprint(&source, "}, PaintTargets: []mapPaintTarget{\n")
 	targets := map[string]string{"base": "paintTiles", "scenery": "paintScenery"}
-	if len(config.Sections) > 0 && len(config.PaintTargets) != len(targets) {
+	if len(config.PaintTargets) != len(targets) {
 		return nil, errors.New("Map inspector paint_targets requires base and scenery")
 	}
 	for _, choice := range config.PaintTargets {
 		tool, ok := targets[choice.ID]
-		if !ok || strings.TrimSpace(choice.Label) == "" {
+		if !ok || strings.TrimSpace(choice.Label) == "" || strings.TrimSpace(choice.SelectionLabel) == "" {
 			return nil, fmt.Errorf("invalid or duplicate paint_targets choice %q", choice.ID)
 		}
 		delete(targets, choice.ID)
-		fmt.Fprintf(&source, "{Tool:%s, Label:%q},\n", tool, choice.Label)
+		fmt.Fprintf(&source, "{Tool:%s, Label:%q,SelectionLabel:%q},\n", tool, choice.Label, choice.SelectionLabel)
 	}
 	fmt.Fprint(&source, "}, PriorityFilters: []mapPriorityFilter{\n")
 	filters := map[string][2]bool{"all": {true, true}, "normal": {true, false}, "high": {false, true}, "none": {false, false}}
-	if len(config.Sections) > 0 && len(config.PriorityFilters) != len(filters) {
+	if len(config.PriorityFilters) != len(filters) {
 		return nil, errors.New("Map inspector priority_filters requires all, normal, high, and none")
 	}
 	for _, choice := range config.PriorityFilters {
@@ -609,58 +604,30 @@ func generatePanel(data []byte) ([]byte, error) {
 		delete(filters, choice.ID)
 		fmt.Fprintf(&source, "{Normal:%t, High:%t, Label:%q},\n", layers[0], layers[1], choice.Label)
 	}
-	for _, group := range []struct {
-		field, property string
-		choices         []panelYAMLChoice
-		actions         map[string]string
-	}{
-		{"EnvironmentControls", "environment_controls", config.EnvironmentControls, map[string]string{
-			"solid_brush": "mapSolidBrush", "inspect_cell": "mapInspectCell", "clear_properties": "mapClearProperties",
-		}},
-		{"EntityControls", "entity_controls", config.EntityControls, map[string]string{
-			"player_spawn": "mapPlayerSpawn", "pickup": "mapPickup",
-		}},
-		{"SelectionControls", "selection_controls", config.SelectionControls, map[string]string{
-			"flip_horizontal": "mapSelectionFlipHorizontal", "flip_vertical": "mapSelectionFlipVertical",
-			"rotate_left": "mapSelectionRotateLeft", "rotate_right": "mapSelectionRotateRight",
-			"priority": "mapSelectionPriority", "palette": "mapSelectionPalette",
-		}},
-	} {
-		if len(config.Sections) > 0 && len(group.choices) != len(group.actions) {
-			return nil, fmt.Errorf("Map inspector %s requires %d choices", group.property, len(group.actions))
-		}
-		fmt.Fprintf(&source, "}, %s: []mapContextControl{\n", group.field)
-		for _, choice := range group.choices {
-			action, ok := group.actions[choice.ID]
-			if !ok || strings.TrimSpace(choice.Label) == "" {
-				return nil, fmt.Errorf("invalid or duplicate %s choice %q", group.property, choice.ID)
-			}
-			delete(group.actions, choice.ID)
-			fmt.Fprintf(&source, "{Action:%s, Label:%q},\n", action, choice.Label)
-		}
-	}
-	if len(config.Sections) > 0 && strings.TrimSpace(config.ClearSelectionLabel) == "" {
-		return nil, errors.New("Map inspector requires clear_selection_label")
-	}
-	fmt.Fprintf(&source, "}, ClearSelectionLabel:%q, SelectionLayers: []mapSelectionLayer{\n", config.ClearSelectionLabel)
-	layers := map[string]bool{"base": false, "scenery": true}
-	if len(config.Sections) > 0 && len(config.SelectionLayers) != len(layers) {
-		return nil, errors.New("Map inspector selection_layers requires base and scenery")
-	}
-	for _, choice := range config.SelectionLayers {
-		scenery, ok := layers[choice.ID]
-		if !ok || strings.TrimSpace(choice.Label) == "" {
-			return nil, fmt.Errorf("invalid or duplicate selection_layers choice %q", choice.ID)
-		}
-		delete(layers, choice.ID)
-		fmt.Fprintf(&source, "{Scenery:%t, Label:%q},\n", scenery, choice.Label)
-	}
 	fmt.Fprint(&source, "}, Children: []panelChild{\n")
 	if err := writePanelChildren(&source, config.Children, bindings, typographyNames); err != nil {
 		return nil, err
 	}
 	fmt.Fprint(&source, "}}\n")
+	if err := validateMapInputs(config.Children, bindings); err != nil {
+		return nil, err
+	}
+	if err := writeMapTools(&source, config.Tools); err != nil {
+		return nil, err
+	}
 	return format.Source(source.Bytes())
+}
+
+type scrollbarGutter struct {
+	Right  int
+	Bottom int
+}
+
+func (g scrollbarGutter) validate() error {
+	if g.Right < 0 || g.Right > 128 || g.Bottom < 0 || g.Bottom > 128 {
+		return errors.New("layout scrollbar_gutter dimensions must be from 0 to 128")
+	}
+	return nil
 }
 
 func generateLayout(data []byte) ([]byte, error) {
@@ -673,11 +640,8 @@ func generateLayout(data []byte) ([]byte, error) {
 		Columns         int
 		Rows            int
 		Scrollable      bool
-		ScrollbarGutter struct {
-			Right  int
-			Bottom int
-		} `yaml:"scrollbar_gutter"`
-		Regions []struct {
+		ScrollbarGutter scrollbarGutter `yaml:"scrollbar_gutter"`
+		Regions         []struct {
 			ID      string
 			Type    string
 			Fixed   int
@@ -691,8 +655,8 @@ func generateLayout(data []byte) ([]byte, error) {
 	if config.Version != 1 || !validLayoutID(config.ID) || config.Gap < 0 || config.Gap > 4096 {
 		return nil, errors.New("layout requires version 1, an ID, and a gap from 0 to 4096")
 	}
-	if config.ScrollbarGutter.Right < 0 || config.ScrollbarGutter.Right > 128 || config.ScrollbarGutter.Bottom < 0 || config.ScrollbarGutter.Bottom > 128 {
-		return nil, errors.New("layout scrollbar_gutter dimensions must be from 0 to 128")
+	if err := config.ScrollbarGutter.validate(); err != nil {
+		return nil, err
 	}
 	if config.Type != "stack" && config.Type != "split" && config.Type != "grid" {
 		return nil, fmt.Errorf("layout %q has unknown type %q", config.ID, config.Type)
@@ -714,6 +678,9 @@ func generateLayout(data []byte) ([]byte, error) {
 	var source bytes.Buffer
 	name := "generatedMapBodyLayout"
 	if config.ID == "map_workspace_body" {
+		if config.ScrollbarGutter != (scrollbarGutter{}) {
+			return nil, errors.New("configure Map scrollbars on the editor_canvas component instead of the body layout")
+		}
 		if config.Type != "stack" || config.Axis != "horizontal" || config.Scrollable ||
 			len(config.Regions) != 3 || config.Regions[2].ID != "inspector" {
 			return nil, errors.New("Map body requires a horizontal stack of rail, canvas and a trailing inspector")
@@ -735,7 +702,15 @@ func generateLayout(data []byte) ([]byte, error) {
 	} else {
 		name = "generatedLayout_" + strings.ReplaceAll(config.ID, "-", "_")
 	}
-	fmt.Fprintf(&source, "%spackage smsengine\n\nimport \"image\"\n\nvar %s = layoutDefinition{ID:%q, Type:%q, Axis:%q, Gap:%d, Columns:%d, Rows:%d, Scrollable:%t, ScrollbarGutter:image.Pt(%d,%d), Regions: []layoutRegionConfig{\n", header, name, config.ID, config.Type, config.Axis, config.Gap, config.Columns, config.Rows, config.Scrollable, config.ScrollbarGutter.Right, config.ScrollbarGutter.Bottom)
+	fmt.Fprintf(&source, "%spackage smsengine\n\n", header)
+	if config.ScrollbarGutter != (scrollbarGutter{}) {
+		fmt.Fprint(&source, "import \"image\"\n\n")
+	}
+	fmt.Fprintf(&source, "var %s = layoutDefinition{ID:%q, Type:%q, Axis:%q, Gap:%d, Columns:%d, Rows:%d, Scrollable:%t, ", name, config.ID, config.Type, config.Axis, config.Gap, config.Columns, config.Rows, config.Scrollable)
+	if config.ScrollbarGutter != (scrollbarGutter{}) {
+		fmt.Fprintf(&source, "ScrollbarGutter:image.Pt(%d,%d), ", config.ScrollbarGutter.Right, config.ScrollbarGutter.Bottom)
+	}
+	fmt.Fprint(&source, "Regions: []layoutRegionConfig{\n")
 	for _, region := range config.Regions {
 		if !validLayoutID(region.ID) || seen[region.ID] {
 			return nil, fmt.Errorf("layout region %q is empty or duplicated", region.ID)
@@ -797,11 +772,11 @@ var colors = []token{
 	{"hover", "Hover"}, {"border", "Border"}, {"focus", "Focus"},
 	{"accent", "Accent"}, {"text", "Text"}, {"text_secondary", "SecondaryText"},
 	{"success", "Success"}, {"caution", "Caution"}, {"warning", "Warning"},
-	{"canvas", "Canvas"},
+	{"canvas", "Canvas"}, {"tone_1", "Tone1"}, {"tone_2", "Tone2"}, {"tone_3", "Tone3"}, {"noise", "Noise"},
 }
 
 var dimensions = []token{
-	{"button_width", "ButtonWidth"}, {"button_height", "ButtonHeight"},
+	{"button_width", "ButtonWidth"}, {"button_height", "ButtonHeight"}, {"icon_only_button_size", "IconOnlyButtonSize"},
 	{"button_gap", "ButtonMargin"},
 	{"panel_padding", "PanelPadding"}, {"panel_button_height", "PanelButtonHeight"},
 	{"panel_button_gap", "PanelButtonGap"}, {"workspace_margin", "WorkspaceMargin"},
@@ -812,6 +787,8 @@ var dimensions = []token{
 	{"inspector_max_width", "InspectorMaxWidth"}, {"zoom_slider_width", "ToolbarZoomWidth"},
 	{"workspace_status_gap", "WorkspaceStatusGap"},
 	{"workspace_bottom_height", "WorkspaceBottomHeight"},
+	{"canvas_header_height", "CanvasHeaderHeight"}, {"canvas_status_height", "CanvasStatusHeight"},
+	{"canvas_scrollbar_thickness", "CanvasScrollbarThickness"},
 }
 
 var typography = []token{
@@ -835,14 +812,15 @@ func checkKeys[T any](section string, values map[string]T, tokens []token) error
 
 const header = "// Code generated by uigen. DO NOT EDIT.\n\n"
 
-func generateTheme(data []byte) ([]byte, error) {
-	var config struct {
-		Version    int
-		Colors     map[string]string
-		Dimensions map[string]int
-		Typography map[string]int
-	}
-	if err := decode(data, &config); err != nil {
+type themeYAML struct {
+	Version    int
+	Colors     map[string]string
+	Dimensions map[string]int
+	Typography map[string]int
+}
+
+func (config *themeYAML) generate(data []byte) ([]byte, error) {
+	if err := decode(data, config); err != nil {
 		return nil, err
 	}
 	if config.Version != 1 {
@@ -869,6 +847,9 @@ func generateTheme(data []byte) ([]byte, error) {
 			fmt.Fprintf(&source, "%s = %d\n", token.name, value)
 		}
 	}
+	if size := config.Dimensions["icon_only_button_size"]; size < 24 || size > min(50, config.Dimensions["editor_toolbar_height"]) {
+		return nil, errors.New("icon_only_button_size must fit an icon and the toolbar")
+	}
 	if config.Dimensions["editor_toolbar_height"] < config.Dimensions["button_height"] ||
 		config.Dimensions["application_toolbar_height"] < config.Dimensions["button_height"] ||
 		config.Dimensions["inspector_max_width"] < config.Dimensions["inspector_min_width"] ||
@@ -892,7 +873,12 @@ func generateTheme(data []byte) ([]byte, error) {
 	return format.Source(source.Bytes())
 }
 
+type playParameters struct {
+	Reset *bool
+}
+
 type toolbarYAMLItem struct {
+	Parameters                             *playParameters
 	ID, Type, Label, Icon, Variant, Action string
 	Ref                                    string            `yaml:"ref"`
 	Width                                  int               `yaml:"width"`
@@ -909,17 +895,58 @@ type toolbarYAML struct {
 	Version                          int
 	ID, Type, Orientation, Alignment string
 	Spacing, Padding                 int
-	ButtonWidth                      int                    `yaml:"button_width"`
-	ButtonHeight                     int                    `yaml:"button_height"`
+	Format                           string
 	Components                       []toolbarYAMLComponent `yaml:"components"`
 	Items                            []toolbarYAMLItem      `yaml:"items"`
 }
 
+// Validate leaves during expansion so unused component definitions are checked too.
+func validateToolbarLeaf(item toolbarYAMLItem) error {
+	switch item.Type {
+	case "button":
+		if strings.TrimSpace(item.Label) == "" || item.Width != 0 || item.MinWidth != 0 {
+			return fmt.Errorf("invalid button %q", item.ID)
+		}
+		switch item.Icon {
+		case "Build", "Play", "Build & Play", "Restart":
+		default:
+			return fmt.Errorf("button %q has unknown icon %q", item.ID, item.Icon)
+		}
+		if item.Variant != "primary" && item.Variant != "secondary" {
+			return fmt.Errorf("button %q has unknown variant %q", item.ID, item.Variant)
+		}
+		switch item.Action {
+		case "project.build", "emulator.play", "project.build_and_play", "emulator.restart":
+		default:
+			return fmt.Errorf("button %q has unknown action %q", item.ID, item.Action)
+		}
+	case "separator":
+		if item.Width < 1 || item.Width > 8 || item.MinWidth != 0 || item.Label != "" || item.Icon != "" || item.Variant != "" || item.Action != "" {
+			return fmt.Errorf("invalid separator %q", item.ID)
+		}
+	case "spacer":
+		if item.MinWidth < 0 || item.MinWidth > 1024 || item.Width != 0 || item.Label != "" || item.Icon != "" || item.Variant != "" || item.Action != "" {
+			return fmt.Errorf("invalid spacer %q", item.ID)
+		}
+	default:
+		return fmt.Errorf("toolbar item %q has unknown type %q", item.ID, item.Type)
+	}
+	return nil
+}
+
 func expandToolbarItems(items []toolbarYAMLItem, components map[string]toolbarYAMLComponent, prefix string, stack map[string]bool) ([]toolbarYAMLItem, error) {
 	var expanded []toolbarYAMLItem
+	seen := make(map[string]bool)
 	for _, item := range items {
 		if strings.TrimSpace(item.ID) == "" {
 			return nil, errors.New("toolbar item ID cannot be empty")
+		}
+		if seen[item.ID] || strings.Contains(item.ID, "/") {
+			return nil, fmt.Errorf("invalid or duplicate toolbar ID %q", prefix+item.ID)
+		}
+		seen[item.ID] = true
+		if item.Parameters != nil && (item.Type != "button" || item.Action != "emulator.play" || item.Parameters.Reset == nil) {
+			return nil, fmt.Errorf("toolbar item %q only supports parameters.reset on emulator.play", prefix+item.ID)
 		}
 		switch item.Type {
 		case "group":
@@ -954,27 +981,30 @@ func expandToolbarItems(items []toolbarYAMLItem, components map[string]toolbarYA
 				return nil, fmt.Errorf("toolbar item %q cannot contain children or a reference", item.ID)
 			}
 			item.ID = prefix + item.ID
+			if err := validateToolbarLeaf(item); err != nil {
+				return nil, err
+			}
 			expanded = append(expanded, item)
 		}
 	}
 	return expanded, nil
 }
 
-func generateToolbar(data []byte) ([]byte, error) {
+func (theme *themeYAML) generateToolbar(data []byte) ([]byte, error) {
 	var config toolbarYAML
 	if err := decode(data, &config); err != nil {
 		return nil, err
 	}
 	if config.Version != 1 || config.ID != "emulator_actions" || config.Type != "toolbar" ||
-		config.Orientation != "horizontal" ||
+		(config.Orientation != "horizontal" && config.Orientation != "vertical") ||
 		(config.Alignment != "start" && config.Alignment != "center" && config.Alignment != "end") ||
 		config.Spacing < 0 || config.Spacing > 64 || config.Padding < 0 || config.Padding > 64 ||
-		config.ButtonWidth <= 0 || config.ButtonWidth > 4096 || config.ButtonHeight <= 0 || config.ButtonHeight > 4096 {
+		config.Format != "icon_only" {
 		return nil, errors.New("invalid Emulator toolbar version, ID, type, layout, or item count")
 	}
 	components := make(map[string]toolbarYAMLComponent, len(config.Components))
 	for _, component := range config.Components {
-		if component.ID == "" || component.Type != "group" || len(component.Items) == 0 {
+		if strings.TrimSpace(component.ID) == "" || strings.Contains(component.ID, "/") || component.Type != "group" || len(component.Items) == 0 {
 			return nil, fmt.Errorf("invalid toolbar component %q", component.ID)
 		}
 		if _, exists := components[component.ID]; exists {
@@ -1000,61 +1030,56 @@ func generateToolbar(data []byte) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	// Single-file visual probes have no theme input. Use the default
+	// workspace margins and the largest supported square button there.
+	size, chrome := 50, 100
+	if dims := theme.Dimensions; dims != nil {
+		size = dims["icon_only_button_size"]
+		chrome = dims["application_toolbar_height"] + dims["status_bar_height"]
+	}
+	orientation := "ui.ToolbarHorizontal"
+	available := 848
+	if config.Orientation == "vertical" {
+		orientation = "ui.ToolbarVertical"
+		available = 620 - chrome
+	}
 	var source bytes.Buffer
-	fmt.Fprintf(&source, "%spackage smsengine\n\nvar emulatorToolbar = toolbarConfig{Alignment:%q, Spacing:%d, Padding:%d, ButtonWidth:%d, ButtonHeight:%d, Items: []toolbarItemConfig{\n",
-		header, config.Alignment, config.Spacing, config.Padding, config.ButtonWidth, config.ButtonHeight)
+	fmt.Fprintf(&source, "%spackage smsengine\n\nimport \"github.com/marciodojr/mastersystem-design/internal/frontend/ui\"\nvar emulatorToolbar = toolbarConfig{Orientation:%s, Alignment:%q, Spacing:%d, Padding:%d, ButtonWidth:ui.IconOnlyButtonSize, ButtonHeight:ui.IconOnlyButtonSize, Items: []toolbarItemConfig{\n",
+		header, orientation, config.Alignment, config.Spacing, config.Padding)
 	seen := make(map[string]bool)
+	actions := make(map[string]bool)
 	buttons := 0
-	minimumWidth := 2 * config.Padding
+	minimumLength := 2*config.Padding + 2*(size+config.Spacing) // Undo and Redo precede the configured items.
 	for _, item := range items {
 		if strings.TrimSpace(item.ID) == "" || seen[item.ID] {
 			return nil, fmt.Errorf("invalid or duplicate toolbar item %q", item.ID)
 		}
 		switch item.Type {
 		case "button":
+			if actions[item.Action] {
+				return nil, fmt.Errorf("button %q repeats action %q", item.ID, item.Action)
+			}
+			actions[item.Action] = true
 			buttons++
-			minimumWidth += config.ButtonWidth
-			if strings.TrimSpace(item.Label) == "" || item.Width != 0 || item.MinWidth != 0 {
-				return nil, fmt.Errorf("invalid button %q", item.ID)
-			}
-			switch item.Icon {
-			case "Build", "Play", "Build & Play", "Restart":
-			default:
-				return nil, fmt.Errorf("button %q has unknown icon %q", item.ID, item.Icon)
-			}
-			if item.Variant != "primary" && item.Variant != "secondary" {
-				return nil, fmt.Errorf("button %q has unknown variant %q", item.ID, item.Variant)
-			}
-			switch item.Action {
-			case "project.build", "emulator.play", "project.build_and_play", "emulator.restart":
-			default:
-				return nil, fmt.Errorf("button %q has unknown action %q", item.ID, item.Action)
-			}
+			minimumLength += size
 		case "separator":
-			if item.Width < 1 || item.Width > 8 || item.MinWidth != 0 || item.Label != "" || item.Icon != "" || item.Variant != "" || item.Action != "" {
-				return nil, fmt.Errorf("invalid separator %q", item.ID)
-			}
-			minimumWidth += item.Width
+			minimumLength += item.Width
 		case "spacer":
-			if item.MinWidth < 0 || item.MinWidth > 1024 || item.Width != 0 || item.Label != "" || item.Icon != "" || item.Variant != "" || item.Action != "" {
-				return nil, fmt.Errorf("invalid spacer %q", item.ID)
-			}
-			minimumWidth += item.MinWidth
-		default:
-			return nil, fmt.Errorf("toolbar item %q has unknown type %q", item.ID, item.Type)
+			minimumLength += item.MinWidth
 		}
 		seen[item.ID] = true
 		if len(seen) > 1 {
-			minimumWidth += config.Spacing
+			minimumLength += config.Spacing
 		}
-		fmt.Fprintf(&source, "{ID:%q, Type:%q, Label:%q, Icon:%q, Variant:%q, Action:%q, Width:%d, MinWidth:%d},\n",
-			item.ID, item.Type, item.Label, item.Icon, item.Variant, item.Action, item.Width, item.MinWidth)
+		reset := item.Parameters != nil && *item.Parameters.Reset
+		fmt.Fprintf(&source, "{ID:%q, Type:%q, Label:%q, Icon:%q, Variant:%q, Action:%q, Width:%d, MinWidth:%d, Reset:%t},\n",
+			item.ID, item.Type, item.Label, item.Icon, item.Variant, item.Action, item.Width, item.MinWidth, reset)
 	}
 	if buttons != 4 {
 		return nil, fmt.Errorf("Emulator toolbar requires four buttons; found %d", buttons)
 	}
-	if minimumWidth > 848 {
-		return nil, fmt.Errorf("Emulator toolbar minimum width %d exceeds the minimum window width", minimumWidth)
+	if minimumLength > available {
+		return nil, fmt.Errorf("%s Emulator toolbar needs %d pixels including Undo and Redo, only %d available", config.Orientation, minimumLength, available)
 	}
 	fmt.Fprint(&source, "}}\n")
 	return format.Source(source.Bytes())

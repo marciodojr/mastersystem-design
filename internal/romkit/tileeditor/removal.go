@@ -2,6 +2,7 @@ package tileeditor
 
 import (
 	"fmt"
+	"strings"
 )
 
 type tileRemoval struct {
@@ -20,7 +21,9 @@ func (editor *editor) confirmRemoval(set bool) {
 	}
 	editor.painting = false
 	editor.removal = &removal
-	editor.confirmDialog.Request("Remove tiles?", "Remove "+removal.label+"? Numeric ROM references may change.", "Remove")
+	prompt := removePrompt
+	prompt.Message = strings.Replace(prompt.Message, "{selection}", removal.label, 1)
+	editor.confirmDialog.Show(prompt)
 	editor.report("Enter removes. Esc cancels. Check numeric ROM references for "+removal.label+".", false)
 }
 
@@ -62,6 +65,7 @@ func (editor *editor) removeTiles(slots []int) error {
 		editor.selectedTile = min(editor.selectedTile, len(project.Tiles)-1)
 	}
 	editor.project = project
+	editor.resetArt()
 	editor.selectFilteredTile()
 	editor.markDirty()
 	return nil

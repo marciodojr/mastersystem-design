@@ -11,6 +11,7 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/emulator"
 	"github.com/marciodojr/mastersystem-design/internal/input"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/sound"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
 )
@@ -170,6 +171,42 @@ func TestPickupRoomUsesAuthoredGameplay(t *testing.T) {
 		step(input.ButtonDown, 2)
 		check(t, machine, 20, 23, 0)
 		check(t, newGame(cartridge), 23, 11, 0)
+	})
+
+	t.Run("rebind pickup to a noise effect", func(t *testing.T) {
+		dir := t.TempDir()
+		if err := os.CopyFS(dir, os.DirFS(example)); err != nil {
+			t.Fatal(err)
+		}
+		path := filepath.Join(dir, workspaceFilename)
+		edited, err := rombuild.ReadProject(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		// Leave Pickup intact. Only the newly bound effect changes between builds.
+		edited.Effects["Chime"] = "Burst"
+		burst := sound.Effect{Name: "Burst", Steps: []sound.Step{
+			{Frames: 8, Updates: []sound.Update{{Channel: 3, Value: 4}}},
+		}}
+		edited.Sound.Effects = append(edited.Sound.Effects, burst)
+		for _, attenuation := range []int{4, 15} {
+			burst.Steps[0].Updates[0].Attenuation = attenuation
+			data, err := json.Marshal(edited)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(path, data, 0o644); err != nil {
+				t.Fatal(err)
+			}
+			machine := newGame(buildTestROM(t, path))
+			if got := moveOne(t, machine, input.ButtonRight); got != (attenuation < 15) {
+				t.Fatalf("Burst attenuation %d, heard pickup = %v", attenuation, got)
+			}
+			advanceRoom(t, machine, 0, 12)
+			if advanceRoom(t, machine, 0, 5) {
+				t.Fatal("Burst continued past its end")
+			}
+		}
 	})
 
 	t.Run("shared gems score independently", func(t *testing.T) {

@@ -35,8 +35,8 @@ const (
 	minHeight     = 620
 	toolbarHeight = ui.ApplicationToolbarHeight
 	statusHeight  = ui.StatusBarHeight
-	logLineHeight = ui.LogFontSize + 8
-	logLimit      = 2000
+
+	logLimit = 2000
 )
 
 type tab int
@@ -52,6 +52,7 @@ const (
 )
 
 type workspace struct {
+	folderField    ui.TextInput
 	libraryDir     string
 	project        project
 	name           string
@@ -126,15 +127,16 @@ func newWorkspace() (*workspace, error) {
 		return nil, err
 	}
 	return &workspace{
-		face:    &text.GoTextFace{Source: face, Size: ui.BodyFontSize},
-		logFace: logFace,
-		size:    image.Pt(initialWidth, initialHeight),
+		face:      &text.GoTextFace{Source: face, Size: ui.BodyFontSize},
+		logFace:   logFace,
+		logFilter: defaultLogFilter,
+		size:      image.Pt(initialWidth, initialHeight),
 	}, nil
 }
 
 func (w *workspace) Layout(width, height int) (int, int) {
 	w.size = image.Pt(max(1, width), max(1, height))
-	w.room.setBounds(w.mapLayout().viewport)
+	w.room.setPanel(w.mapLayout().canvas)
 	if w.tiles != nil {
 		size := w.contentBounds().Size()
 		w.tiles.Layout(size.X, size.Y)
@@ -161,9 +163,13 @@ func (w *workspace) Update() error {
 		w.runQueuedBuild()
 		return nil
 	}
-	if !w.hasTextFocus() && (ebiten.IsKeyPressed(ebiten.KeyControl) || ebiten.IsKeyPressed(ebiten.KeyMeta)) && inpututil.IsKeyJustPressed(ebiten.KeyS) {
-		w.reportSave()
-		return nil
+	if !w.hasTextFocus() && (ebiten.IsKeyPressed(ebiten.KeyControl) || ebiten.IsKeyPressed(ebiten.KeyMeta)) {
+		for _, action := range generatedActions {
+			if action.Shortcut != 0 && inpututil.IsKeyJustPressed(ebiten.KeyA+ebiten.Key(action.Shortcut-'A')) {
+				w.runShellAction(action)
+				return nil
+			}
+		}
 	}
 	x, y := ebiten.CursorPosition()
 	cursor := image.Pt(x, y)
@@ -178,6 +184,9 @@ func (w *workspace) Update() error {
 	}
 	clicked := inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft)
 	pressed := ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft)
+	if w.tab == tilesTab {
+		pressed = pressed || ebiten.IsMouseButtonPressed(ebiten.MouseButtonRight)
+	}
 	if !w.hasTextFocus() && !pressed && w.tab != mapTab &&
 		(ebiten.IsKeyPressed(ebiten.KeyControl) || ebiten.IsKeyPressed(ebiten.KeyMeta)) {
 		if inpututil.IsKeyJustPressed(ebiten.KeyZ) {
@@ -204,6 +213,9 @@ func (w *workspace) Update() error {
 	if clicked && w.click(cursor) {
 		w.pointerClaimed = true
 		return nil
+	}
+	if w.tab == tilesTab {
+		clicked = clicked || tileeditor.StartsEdit()
 	}
 	w.beginEditorHistory(clicked)
 	defer w.finishEditorHistory(pressed)
@@ -245,7 +257,7 @@ func (w *workspace) Update() error {
 
 func (w *workspace) updateMap(cursor image.Point, clicked, pressed bool) {
 	layout := w.mapLayout()
-	if w.room.Visual != nil && !w.room.pickerFilter.Open && w.room.menu == noRoomMenu && w.updatePickerSearch(cursor, clicked, layout) {
+	if w.room.Visual != nil && !w.room.pickerFilter.Open && (w.updateToolInputs(cursor, clicked, layout) || w.updatePickerSearch(cursor, clicked, layout)) {
 		if clicked {
 			w.pointerClaimed = true
 		}
@@ -254,17 +266,24 @@ func (w *workspace) updateMap(cursor image.Point, clicked, pressed bool) {
 		}
 		return
 	}
+	if w.room.tool == selectCells && w.regionShortcut() {
+		return
+	}
 	if w.room.updateHistoryShortcut() {
 		return
 	}
 	if inpututil.IsKeyJustPressed(ebiten.KeyEscape) {
-		w.room.menu = noRoomMenu
+
 		w.room.pickerFilter.Open = false
 		w.room.cancelSelectionMove()
+		w.room.env.dragging = false
+		w.room.entities.mode = ""
+		w.room.moveEntity = false
 	}
-	if w.room.tool.layer() == 2 && w.room.menu == noRoomMenu {
+	if w.room.tool.layer() == 2 {
 		switch {
 		case inpututil.IsKeyJustPressed(ebiten.KeyM):
+			w.room.entities.mode = ""
 			w.room.moveEntity = w.room.selectedEntity != "" && !w.room.moveEntity
 		case inpututil.IsKeyJustPressed(ebiten.KeyDelete), inpututil.IsKeyJustPressed(ebiten.KeyBackspace):
 			w.room.removeSelectedEntity()
@@ -280,19 +299,26 @@ func (w *workspace) updateMap(cursor image.Point, clicked, pressed bool) {
 		}
 		return
 	}
+	if w.room.Visual != nil {
+		if delta, captured := w.room.pan.Update(layout.canvas.Viewport, cursor); captured {
+			w.room.setOffset(w.room.offset.Sub(delta))
+			w.pointerClaimed = pressed
+			return
+		}
+	}
 	if w.updateMapInspector(cursor, clicked, pressed, wheelY, layout) {
 		w.pointerClaimed = pressed
 		return
 	}
-	if w.room.Visual != nil && w.room.menu == noRoomMenu {
+	if w.room.Visual != nil {
 		switch {
-		case cursor.In(w.room.bounds):
+		case cursor.In(w.room.panel.Viewport):
 			x, y, zoom := ui.CanvasWheel()
 			w.room.zoomByWheel(cursor, zoom)
 			w.room.scrollBy(x, y)
 		case cursor.In(layout.pickerPanel.Intersect(layout.clip)):
 			w.updatePickerWheel(cursor, layout)
-		case cursor.In(layout.sidebar) && (w.room.tool.layer() != 2 || !cursor.In(layout.entityBrowser()) || ebiten.IsKeyPressed(ebiten.KeyShift)):
+		case cursor.In(layout.sidebar) && (w.room.tool.layer() != 2 || !cursor.In(layout.entityBrowser()) || len(w.entityChoices()) <= layout.entityRows() || ebiten.IsKeyPressed(ebiten.KeyShift)):
 			offset := &w.room.inspectorScroll[w.room.tool.layer()]
 			*offset = min(max(0, *offset-int(wheelY*32)), layout.scrollLimit)
 		}
@@ -305,11 +331,11 @@ func (w *workspace) updateMap(cursor image.Point, clicked, pressed bool) {
 			}
 		}
 	}
-	if w.room.menu == noRoomMenu && inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonRight) {
+	if inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonRight) {
 		graphics, _ := w.tiles.Snapshot()
 		w.room.rightClick(cursor, graphics)
 	}
-	if clicked && (w.room.menu != noRoomMenu || cursor.In(layout.sidebar)) {
+	if clicked && cursor.In(layout.sidebar) {
 		w.pointerClaimed = true
 	}
 	w.updateRoom(cursor, clicked, pressed && (!w.pointerClaimed || clicked || w.room.pickerDrag))
@@ -366,14 +392,15 @@ func (w *workspace) open(dir string) error {
 	}
 	w.actors = actorEditor{library: library, zoom: 4, part: -1, snap: true}
 	visibilityToggle := w.room.sectionToggles["visibility"]
-	w.room = roomEditor{overlays: [8]bool{artOverlay: true, normalArtwork: true, highArtwork: true}, tileCount: len(tiles.Tiles), roomViewport: roomViewport{zoom: generatedMapWorkspace.DefaultZoom}}
+	w.room = roomEditor{env: environmentBrush{operation: "paint", shape: "cell", opacity: "medium"}, overlays: [8]bool{artOverlay: true, normalArtwork: true, highArtwork: true}, tileCount: len(tiles.Tiles), roomViewport: roomViewport{zoom: generatedMapWorkspace.DefaultZoom}}
 	if visibilityToggle {
 		w.room.toggleSection("visibility")
 	}
-	w.room.setBounds(w.mapLayout().viewport)
+	w.room.setPanel(w.mapLayout().canvas)
 	w.room.syncPicker(tiles)
 	if cfg.TilemapPalette != nil {
 		w.room.alternatePalette = &alternate
+		w.tiles.SetAlternatePalette(alternate)
 	}
 	if cfg.Tilemap != nil {
 		w.room.Layers = layers
@@ -519,19 +546,27 @@ func (w *workspace) selectTab(next tab) {
 		w.room.syncPicker(graphics)
 		w.room.selectFilteredTile()
 	}
-	w.room.drag = noRoomDrag
+	w.room.scroll = ui.CanvasScroll{}
+	w.room.pan = ui.CanvasPan{}
 	w.room.pickerDrag = false
 	w.room.inspectorDrag = false
 	w.room.searchField.Blur()
-	w.room.menu = noRoomMenu
+	w.room.entities.field.Blur()
+	for i := range w.room.position.fields {
+		w.room.position.fields[i].Blur()
+	}
+
 	w.room.pickerFilter.Open = false
 	w.room.cancelSelectionMove()
+	w.room.env.dragging = false
+	w.room.entities.mode = ""
+	w.room.moveEntity = false
 	w.room.history.strokeRecorded = false
 	w.actors.graphicPicker = entityGraphicPicker{}
 	w.actors.canvasScroll = ui.CanvasScroll{}
+	w.actors.canvasPan = ui.CanvasPan{}
 	w.actors.listOffset = 0
 	w.actors.field = ""
-	w.room.solidStroke = false
 	w.tab = next
 }
 

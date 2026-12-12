@@ -18,6 +18,7 @@ func (w *workspace) Draw(screen *ebiten.Image) {
 	w.drawShell(screen)
 	w.drawWorkspaceToolbar(screen)
 	defer w.drawDialog(screen)
+	defer w.drawToolbarHint(screen)
 	defer w.drawWorkspaceHistory(screen)
 
 	content := w.contentBounds()
@@ -38,12 +39,11 @@ func (w *workspace) Draw(screen *ebiten.Image) {
 	}
 	switch w.tab {
 	case playTab:
-		if w.play != nil {
-			body := content
-			body.Min.Y = w.secondaryToolbar().Bounds.Max.Y
+		body := w.playbackBounds()
+		if w.play != nil && !body.Empty() {
 			w.drawSurface(screen, ui.Surface{Origin: body.Min, Size: body.Size(), Scale: 1}, w.play.Draw)
 		} else {
-			w.label(screen, "Choose Build & Play to boot the workspace.", 24, w.secondaryToolbar().Bounds.Max.Y+24, theme.Text)
+			w.label(screen, playbackMessage, body.Min.X+playbackMessageInset, body.Min.Y+playbackMessageInset, theme.Text)
 		}
 	case logTab:
 		w.drawLogText(screen)
@@ -65,6 +65,17 @@ func (w *workspace) drawSurface(screen *ebiten.Image, surface ui.Surface, draw f
 	w.canvas.Fill(theme.Background)
 	draw(w.canvas)
 	drawScaled(screen, w.canvas, surface.Origin, surface.Scale)
+}
+
+func (w *workspace) playbackBounds() image.Rectangle {
+	body := w.contentBounds()
+	toolbar := w.secondaryToolbar()
+	if toolbar.Orientation == ui.ToolbarVertical {
+		body.Min.X = toolbar.Bounds.Max.X
+	} else {
+		body.Min.Y = toolbar.Bounds.Max.Y
+	}
+	return body.Inset(playbackPadding)
 }
 
 func (w *workspace) logTop() int {

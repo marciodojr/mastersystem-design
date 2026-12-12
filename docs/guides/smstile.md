@@ -12,19 +12,29 @@ mkdir -p romkit/build
 go run ./cmd/smsengine-gui tiles -project romkit/build/tile-study.json
 ```
 
-![SMS Tile Editor with the pickup gem displayed in the editing grid, single-tile preview, tiled preview, and palette](../images/pickup-smstile.png)
+### Paint and select
 
-1. **Paint the tile.** Select a swatch and click or drag on the 8×8 canvas. Right-click a pixel to select its index. The single-tile preview shows the shape at a glance. Use the tiled preview to check how adjacent edges meet when the same tile repeats.
-2. **Edit the palette.** Select a swatch and use its R, G, and B controls. Each component offers levels 0 through 3. Try changing the cyan swatch while watching the gem preview. All tiles in the project share the same palette.
-3. **Organize the tile set.** To copy a collection, select one of its tiles, click **Duplicate set**, edit the proposed name if needed, and press **Enter**. Choose **Add tile** for a blank pattern. Select a thumbnail or use the arrow buttons to navigate. **Move left** and **Move right** change the order in which patterns are exported. A tile shown as **Tile 1** in the editor is source index `0` in Go. If a ROM already refers to several indices, check those references after reordering.
-4. **Save and export.** **Save** writes the editable JSON. **Reopen** reloads it from disk. **Export** writes a new snapshot from the current editor state and prints its path. Use `-export-dir` to choose the parent directory for the snapshots.
+Choose a primary index with a left click on the palette and a secondary index with a right click. Paint with the corresponding button. **X** swaps the colors. **I** picks an index from the canvas. **E** writes index zero, whose appearance depends on the rendering context.
 
+Use **B** for Pencil, **G** for flood fill, **L** for Line, **R** for Rectangle, **U** for Filled rectangle and **M** for a pixel selection. **Esc** cancels a stroke or clears a selection. Copy and paste pixels with **Ctrl+C** and **Ctrl+V**. Paste starts at the selection origin and must fit. **Delete** clears the selection or the whole editing area. Undo and redo with **Ctrl+Z** and **Ctrl+Y**.
 
-Uncomment the setting only if the editor hits the documented Wayland startup crash. To start from a blank project, pass a new file path to `-project`. Resize the window to expand the editor. Use **Grid** in the toolbar to toggle the pixel guides. Use **Room** to inspect a saved room layout and select a tile, then use **Pixels** to edit that tile. Use **Ctrl+wheel** (**Command+wheel** on macOS) over the canvas to zoom. In **Room**, scroll to pan vertically or use **Shift+wheel** to pan horizontally when the preview exceeds the canvas. [Linux runtime guidance](../user-manual.md#linux-runtime-guidance) · [Generate tile candidates](generate-assets.md#generate-a-hazard-tile) · [Reuse a library tile](use-asset-library.md#import-and-publish-tile-sets)
+Flip, rotate or shift the pixels with the top toolbar. A shift wraps the right edge around to the left. Rotation requires a square selection. These commands edit the stored patterns. Map placement flips remain independent. Hover for tool names and open **…** for commands that do not fit.
 
-Use **Remove** above the thumbnails for the selected tile or **Remove set** in the inspector for its collection. Confirm with **Enter**, or cancel with **Esc**. The editor blocks changes that would alter a reference in an external room preview. Review numeric tile indices in ROM source and other files before confirming.
+Scroll over the canvas or use **+** and **-** to zoom. When zoomed in, drag the scrollbars below and to the right of the artwork. You can also pan with the middle button or **Space** and drag. Press **F** to fit and recenter. Toggle the pixel grid and tile boundaries separately. If a room layout is available, **Room** lets you pick a pattern from the scene. **Pixels** returns to painting.
 
-If your build enables **Transform**, use **H** or **V** to flip the selected tile horizontally or vertically, and the curved arrows to rotate it by 90 degrees. Save or export the resulting pixels as usual. [Build-time Tile Editor configuration](../frontend-guide.md#tile-editor-mode-configuration)
+### Arrange tiles
+
+Use the bottom selector to filter by set. Enter a stable tile ID in **Find ID** and press **Enter**. The ID in the header is independent of the zero-based ROM slot. Navigate with arrows. Drag the dock edge or click **Rows** to show more tiles. Scroll there to browse and use **Ctrl+wheel** to resize thumbnails. Turn off IDs and separators for continuous artwork.
+
+Drag a rectangle in the browser to edit the exact tiles shown, even in a filtered set. **Size** arranges tiles starting at the active tile in filtered order. Choose 1×1, 2×1, 1×2, 2×2 or 4×4. A stroke across tiles is one undo step. Shift-click highlights a range and Ctrl-click toggles individual tiles. These highlights leave the active tile as the sole editing target. Right-click a thumbnail for tile actions. **Ctrl+D** duplicates the active tile. The left and right move buttons change export order.
+
+Use **Set** for creating, renaming, duplicating or removing collections. Confirm names with **Enter**. Removal checks known dependencies. Review numeric references in ROM source and external data before confirming.
+
+### Inspect colors and save
+
+Scroll the inspector and click section headers to fold them. **Region** previews the complete editing area. Cycle the repeat count for seamless textures. **Compare** uses the other bank in the repeated preview. Palette 1 previews the workspace map palette or mirrors Palette 0 when none is configured. Switching banks leaves the project unchanged. In Palette 0, edit the shared project color with channel levels 0–3 or expand **SMS master colors** to assign one of 64 values.
+
+**Save** writes editable JSON. **Reopen** reloads it. **Export** writes a snapshot and prints its path. Use `-export-dir` to choose the parent directory. [Build-time controls](../frontend-guide.md#tile-editor-mode-configuration) · [Generate tiles](generate-assets.md#generate-a-hazard-tile) · [Share tile sets](use-asset-library.md#import-and-publish-tile-sets)
 
 ## Try changing the tile a ROM displays
 

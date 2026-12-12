@@ -20,6 +20,7 @@ const (
 	inspectorControl = 28
 	inspectorGap     = 8
 	brushPixels      = 64
+	brushInfoHeight  = 24
 )
 
 type inspectorState struct {
@@ -39,9 +40,10 @@ type inspectorState struct {
 }
 
 type inspectorLayout struct {
-	brushSection, tileset, painting, visibility image.Rectangle
-	clip, filter, search                        image.Rectangle
-	contextBottom, scrollLimit                  int
+	tools                              []toolBox
+	brushSection, painting, visibility image.Rectangle
+	clip, filter, search               image.Rectangle
+	scrollLimit                        int
 }
 
 func (room *roomEditor) sectionOpen(section mapSection) bool {
@@ -60,16 +62,16 @@ func (w *workspace) layoutInspector(l *mapLayout) {
 	l.clip = l.sidebar.Inset(generatedMapInspector.Padding)
 	l.clip.Max.X -= 8 // Reserve the inspector scroll track and resize edge.
 	visual := room.tool.layer() == 0
-	var heights [4]int
+	var heights [3]int
 	for i, section := range generatedMapInspector.Sections {
 		switch section.ID {
 		case "brush":
 			if visual {
-				heights[i] = inspectorControl + brushPixels + 4 + inspectorControl
-			}
-		case "tileset":
-			if visual {
-				heights[i] = 3*inspectorControl + 12 + max(48, tile.Side*room.pickerZoom())
+				heights[i] = inspectorControl
+				if room.sectionOpen(section) {
+					heights[i] += brushInfoHeight + brushPixels + 4 + inspectorControl
+					heights[i] += inspectorGap + 2*inspectorControl + 12 + max(48, tile.Side*room.pickerZoom())
+				}
 			}
 		case "painting":
 			if visual {
@@ -90,10 +92,10 @@ func (w *workspace) layoutInspector(l *mapLayout) {
 		}
 	}
 	contextHeight := 0
-	if !visual {
-		contextHeight = 326
-		if room.tool.layer() == 2 {
-			contextHeight = 254
+	tools := mapInspectors[room.tool.layer()]
+	if len(tools) > 0 {
+		for i := range tools {
+			contextHeight += room.toolHeight(&tools[i])
 		}
 	}
 	total := contextHeight
@@ -104,7 +106,7 @@ func (w *workspace) layoutInspector(l *mapLayout) {
 	}
 	if visual {
 		for i, section := range generatedMapInspector.Sections {
-			if section.ID == "tileset" {
+			if section.ID == "brush" && room.sectionOpen(section) {
 				heights[i] += max(0, l.clip.Dy()-total)
 			}
 		}
@@ -116,15 +118,14 @@ func (w *workspace) layoutInspector(l *mapLayout) {
 		y += height + inspectorGap
 		return box
 	}
-	if !visual {
-		context := span(contextHeight - inspectorGap)
-		l.context = context.Min.Add(image.Pt(0, 38))
-		if room.tool != selectCells {
-			l.context.Y = context.Min.Y + 24
+	if len(tools) > 0 {
+		for i := range tools {
+			section := &tools[i]
+			box := span(room.toolHeight(section) - inspectorGap)
+			header := inspectorHeader(box)
+			box.Min.Y = header.Max.Y
+			l.tools = append(l.tools, toolBox{section, header, box})
 		}
-		l.contextBottom = context.Max.Y + max(0, l.clip.Dy()-total)
-		// Keep the entity browser in the space above Visibility.
-		y += max(0, l.clip.Dy()-total)
 	}
 	for i, section := range generatedMapInspector.Sections {
 		if heights[i] == 0 {
@@ -134,25 +135,23 @@ func (w *workspace) layoutInspector(l *mapLayout) {
 		switch section.ID {
 		case "brush":
 			l.brushSection = box
-		case "tileset":
-			l.tileset = box
 		case "painting":
 			l.painting = box
 		case "visibility":
 			l.visibility = box
 		}
 	}
-	if !visual {
+	if !visual || l.brushSection.Dy() <= inspectorControl {
 		return
 	}
-	l.brush = l.brushSection.Min.Add(image.Pt(0, inspectorControl))
+	l.brush = l.brushSection.Min.Add(image.Pt(0, inspectorControl+brushInfoHeight))
 	l.brushScale = brushPixels / tile.Side
-	y = l.tileset.Min.Y + inspectorControl
-	middle := l.tileset.Min.X + l.tileset.Dx()*3/5
-	l.filter = image.Rect(l.tileset.Min.X, y, middle-4, y+inspectorControl)
-	l.search = image.Rect(middle, y, l.tileset.Max.X, y+inspectorControl)
+	y = l.transformButton(0).Max.Y + inspectorGap
+	middle := l.brushSection.Min.X + l.brushSection.Dx()*3/5
+	l.filter = image.Rect(l.brushSection.Min.X, y, middle-4, y+inspectorControl)
+	l.search = image.Rect(middle, y, l.brushSection.Max.X, y+inspectorControl)
 	y += 2*inspectorControl + 12
-	l.pickerPanel = image.Rect(l.tileset.Min.X, y, l.tileset.Max.X, l.tileset.Max.Y)
+	l.pickerPanel = image.Rect(l.brushSection.Min.X, y, l.brushSection.Max.X, l.brushSection.Max.Y)
 	l.pickerCell = tile.Side * room.pickerZoom()
 	l.pickerColumns = max(1, (l.pickerPanel.Dx()-12)/l.pickerCell)
 	l.pickerRows = max(1, l.pickerPanel.Dy()/l.pickerCell)
@@ -160,7 +159,7 @@ func (w *workspace) layoutInspector(l *mapLayout) {
 }
 
 func (l mapLayout) entityBrowser() image.Rectangle {
-	return image.Rect(l.clip.Min.X, l.context.Y+entityListTop, l.clip.Max.X, l.contextBottom).Intersect(l.clip)
+	return l.section("definitions").items().Intersect(l.clip)
 }
 
 func (l mapLayout) filterMenu() ui.Dropdown {
@@ -227,10 +226,16 @@ func inspectorHeader(box image.Rectangle) image.Rectangle {
 }
 
 func (l mapLayout) transformButton(i int) image.Rectangle {
+	if l.brushSection.Dy() <= inspectorControl {
+		return image.Rectangle{}
+	}
 	return inspectorCell(l.brushSection, l.brush.Y+brushPixels+4, inspectorControl, i, 5)
 }
 
 func (l mapLayout) brushField(row, index int) image.Rectangle {
+	if l.brushSection.Dy() <= inspectorControl {
+		return image.Rectangle{}
+	}
 	box := l.brushSection
 	box.Min.X = l.brush.X + brushPixels + inspectorGap
 	box.Min.X += box.Dx() * 2 / 3
@@ -275,13 +280,24 @@ func (w *workspace) zoomTilePicker(cursor image.Point, layout mapLayout, delta f
 }
 
 func (l mapLayout) pickerOption(i int) image.Rectangle {
-	box := l.tileset
+	if l.filter.Empty() {
+		return image.Rectangle{}
+	}
+	box := l.brushSection
 	box.Min.X += box.Dx() / 2
 	return inspectorCell(box, l.filter.Max.Y+4, inspectorControl, i, 2)
 }
 
 func (l mapLayout) paintTarget(i int) image.Rectangle {
-	return inspectorCell(l.painting, l.painting.Min.Y+inspectorControl+4, inspectorControl, i, 2)
+	body := l.painting
+	body.Min.Y += inspectorControl
+	if body.Empty() {
+		body = l.section("layers").body
+	}
+	if body.Empty() {
+		return image.Rectangle{}
+	}
+	return inspectorCell(body, body.Min.Y+4, inspectorControl, i, len(generatedMapInspector.PaintTargets))
 }
 
 func (l mapLayout) priorityFilter(i int) image.Rectangle {
@@ -307,9 +323,6 @@ func (w *workspace) stepBrush(direction int, l mapLayout) {
 
 func (w *workspace) updateInspectorControls(cursor image.Point, clicked, pressed bool, l mapLayout) bool {
 	room := &w.room
-	if room.menu != noRoomMenu {
-		return false
-	}
 	if room.pickerFilter.Open || (!l.filter.Empty() && clicked && cursor.In(l.filter.Intersect(l.clip))) {
 		graphics, _ := w.tiles.Snapshot()
 		dropdown := l.filterMenu()
@@ -356,8 +369,23 @@ func (w *workspace) updateInspectorControls(cursor image.Point, clicked, pressed
 		}
 		return true
 	}
+	for i, target := range generatedMapInspector.PaintTargets {
+		if !cursor.In(l.paintTarget(i)) {
+			continue
+		}
+		if room.tool == selectCells {
+			room.selectionScenery = target.Tool == paintScenery
+			room.cancelSelectionMove()
+		} else {
+			room.tool, room.paintSceneryMode = target.Tool, target.Tool == paintScenery
+		}
+		return true
+	}
+	if len(l.tools) > 0 && w.clickToolSection(cursor, l) {
+		return true
+	}
 	if room.tool.layer() != 0 {
-		return w.updateRoomMenu(cursor, l)
+		return false
 	}
 	switch {
 	case cursor.In(l.picker):
@@ -366,14 +394,10 @@ func (w *workspace) updateInspectorControls(cursor image.Point, clicked, pressed
 		if slots := room.visibleSlots(); index < len(slots) {
 			w.setPanelSelection("active_tile", slots[index])
 		}
+	case cursor.In(inspectorHeader(l.brushSection)):
+		room.toggleSection("brush")
 	case cursor.In(inspectorHeader(l.painting)):
 		room.toggleSection("painting")
-	case l.painting.Dy() > inspectorControl && cursor.In(l.painting):
-		for i, target := range generatedMapInspector.PaintTargets {
-			if cursor.In(l.paintTarget(i)) {
-				room.tool, room.paintSceneryMode = target.Tool, target.Tool == paintScenery
-			}
-		}
 	default:
 		for i, control := range generatedMapInspector.TilesetControls {
 			if cursor.In(l.pickerOption(i)) {
@@ -425,31 +449,46 @@ func (w *workspace) updateInspectorControls(cursor image.Point, clicked, pressed
 }
 
 func (l mapLayout) brushNavigation(i int) image.Rectangle {
+	if l.brushSection.Dy() <= inspectorControl {
+		return image.Rectangle{}
+	}
 	box := image.Rect(l.brush.X+brushPixels+inspectorGap, 0, l.brushField(0, 0).Min.X-64, 0)
 	return inspectorCell(box, l.brush.Y+33, inspectorControl, i, 2)
 }
 
 func (w *workspace) updatePickerSearch(cursor image.Point, clicked bool, l mapLayout) bool {
-	room := &w.room
-	child, ok := mapTileSearchInput()
-	if !ok || l.search.Empty() || !w.panelChildVisible(child) || !w.panelChildEnabled(child) {
-		room.searchField.Blur()
-		return false
+	r := &w.room
+	if r.tool.layer() == 2 {
+		return w.updateAssetSearch("entity_search", &r.entities.field, l.section("definitions").searchBox().Intersect(l.clip), cursor, clicked, nil, func() { r.definitionOffset = 0 })
 	}
+	return w.updateAssetSearch("tile_search", &r.searchField, l.search.Intersect(l.clip), cursor, clicked, func(char rune) bool { return strings.ContainsRune("0123456789abcdefABCDEFxX", char) }, func() { r.filterPicker(); r.pickerRow = 0 })
+}
+func (w *workspace) updateAssetSearch(id string, field *ui.TextInput, bounds image.Rectangle, cursor image.Point, clicked bool, accept func(rune) bool, changed func()) bool {
+	child, ok := mapTextInput(id)
 	value := w.panelTextInputValue(child.Binding)
-	if value == nil {
-		room.searchField.Blur()
+	if !ok || value == nil || bounds.Empty() || !w.panelChildVisible(child) || !w.panelChildEnabled(child) {
+		field.Blur()
 		return false
 	}
-	next, captured := room.searchField.Update(l.search.Intersect(l.clip), cursor, clicked, *value, child.MaxLength, func(char rune) bool {
-		return strings.ContainsRune("0123456789abcdefABCDEFxX", char)
-	})
+	next, captured := field.Update(bounds, cursor, clicked, *value, child.MaxLength, accept)
 	if next != *value {
 		*value = next
-		room.filterPicker()
-		room.pickerRow = 0
+		changed()
 	}
 	return captured
+}
+func (w *workspace) drawAssetSearch(screen *ebiten.Image, id string, bounds image.Rectangle, field ui.TextInput) {
+	if child, ok := mapTextInput(id); ok && w.panelChildVisible(child) {
+		if value := w.panelTextInputValue(child.Binding); value != nil {
+			theme.DrawTextInput(screen, w.face.Source, bounds, field, *value, child.Placeholder, w.panelChildEnabled(child))
+		}
+	}
+}
+
+// Shared by the tile grid and the single-column entity browser.
+func assetWindow(row, columns, rows, count int) (int, int) {
+	start := max(0, min(row*columns, count))
+	return start, min(start+rows*columns, count)
 }
 
 func (w *workspace) inspectorCursor() image.Point {
@@ -471,22 +510,16 @@ func (w *workspace) drawInspector(screen *ebiten.Image, l mapLayout, graphics ti
 	}
 	room := &w.room
 	clipped := screen.SubImage(l.clip).(*ebiten.Image)
-	if room.tool == selectCells {
-		w.label(clipped, "Selection", l.context.X, l.context.Y-37, theme.Text)
-		w.drawSelectionContext(clipped, l)
-	} else if room.tool.layer() != 0 {
-		w.drawGameplayContext(clipped, l)
-	} else {
-		w.drawBrushInspector(clipped, l)
-		w.drawTileBrowser(clipped, l, graphics)
+	if len(l.tools) > 0 {
+		w.drawToolSections(clipped, l, graphics)
+	} else if !l.pickerPanel.Empty() {
+		w.drawBrushInspector(clipped, l, graphics)
 	}
 	for _, section := range generatedMapInspector.Sections {
 		box := l.visibility
 		switch section.ID {
 		case "brush":
 			box = l.brushSection
-		case "tileset":
-			box = l.tileset
 		case "painting":
 			box = l.painting
 		}
@@ -495,38 +528,24 @@ func (w *workspace) drawInspector(screen *ebiten.Image, l mapLayout, graphics ti
 		}
 		header := inspectorHeader(box)
 		ui.FillRect(clipped, header, theme.Control)
-		label := section.Label
-		switch section.ID {
-		case "tileset":
-			label = fmt.Sprintf("%s · %d", label, len(room.visibleSlots()))
-		case "visibility", "painting":
-			marker := "+  "
-			if room.sectionOpen(section) {
-				marker = "−  "
-			}
-			label = marker + label
+		marker := "+  "
+		if room.sectionOpen(section) {
+			marker = "−  "
 		}
-		if section.ID == "brush" && len(room.pickerSlots) > 0 {
-			for _, child := range generatedMapInspector.Children {
-				if child.ID == "selected_tile_label" && w.panelChildVisible(child) {
-					label = fmt.Sprintf("%s · %s / 0x%03X", label, w.panelChildLabel(child), room.selected)
-				}
-			}
-		}
-		if section.ID == "brush" {
-			for i, control := range generatedMapInspector.BrushControls {
-				if w.inspectorCursor().In(l.transformButton(i).Intersect(l.clip)) {
-					label = control.Tooltip
-					break
-				}
-			}
-		}
+		label := marker + section.Label
 		w.label(clipped, label, header.Min.X+6, header.Min.Y+4, theme.Text)
 	}
-	if l.painting.Dy() > inspectorControl {
-		for i, target := range generatedMapInspector.PaintTargets {
-			w.inspectorButton(clipped, l.paintTarget(i), target.Label, room.tool == target.Tool, true)
+	for i, target := range generatedMapInspector.PaintTargets {
+		box := l.paintTarget(i)
+		if !box.Overlaps(l.clip) {
+			continue
 		}
+		label, active := target.Label, room.tool == target.Tool
+		if room.tool == selectCells {
+			label = target.SelectionLabel
+			active = room.selectionScenery == (target.Tool == paintScenery)
+		}
+		w.inspectorButton(clipped, box, label, active, true)
 	}
 	if l.visibility.Dy() > inspectorControl {
 		w.drawVisibility(clipped, l)
@@ -534,7 +553,6 @@ func (w *workspace) drawInspector(screen *ebiten.Image, l mapLayout, graphics ti
 	if l.scrollLimit > 0 {
 		theme.DrawScrollbar(screen, l.inspectorBar(room.inspectorScroll[room.tool.layer()]))
 	}
-	w.drawRoomMenus(clipped, l)
 	if !l.filter.Empty() {
 		target := clipped
 		if room.pickerFilter.Open {
@@ -564,10 +582,26 @@ func (w *workspace) drawVisibility(screen *ebiten.Image, l mapLayout) {
 	}
 }
 
-func (w *workspace) drawBrushInspector(screen *ebiten.Image, l mapLayout) {
+func (w *workspace) brushInfo(l mapLayout) string {
+	cursor := w.inspectorCursor()
+	for i, control := range generatedMapInspector.BrushControls {
+		if cursor.In(l.transformButton(i).Intersect(l.clip)) {
+			return control.Tooltip
+		}
+	}
+	for _, child := range generatedMapInspector.Children {
+		if child.ID == "selected_tile_label" && w.panelChildVisible(child) {
+			return fmt.Sprintf("%s  ·  0x%03X", w.panelChildLabel(child), w.room.selected)
+		}
+	}
+	return ""
+}
+
+func (w *workspace) drawBrushInspector(screen *ebiten.Image, l mapLayout, graphics tile.Project) {
 	room := &w.room
 	enabled := len(room.pickerSlots) > 0
 	if enabled {
+		ui.DrawButtonLabel(screen, w.face.Source, w.short(w.brushInfo(l), l.brushSection.Dx()-8), l.brush.Add(image.Pt(4, 3-brushInfoHeight)), theme.SecondaryText)
 		drawScaled(screen, room.brush, l.brush, float64(l.brushScale))
 		if summary := brushOrientation(room.transform); summary != "" {
 			ui.DrawButtonLabel(screen, w.face.Source, summary, l.brush.Add(image.Pt(brushPixels+8, 6)), theme.SecondaryText)
@@ -589,15 +623,19 @@ func (w *workspace) drawBrushInspector(screen *ebiten.Image, l mapLayout) {
 		}
 	}
 	for i, control := range generatedMapInspector.BrushControls {
-		box := l.transformButton(i)
-		w.inspectorButton(screen, box, control.Label, brushTransformActive(room.transform, control.Action), enabled)
-		if control.Icon >= 0 {
-			tint := theme.Text
-			if !enabled {
-				tint = theme.SecondaryText
-			}
-			drawTransformIcon(screen, float32(box.Min.X+box.Dx()/2), float32(box.Min.Y+box.Dy()/2), roomTransforms[control.Icon], tint)
+		w.transformControl(screen, l.transformButton(i), control, brushTransformActive(room.transform, control.Action), enabled)
+	}
+	w.drawTileBrowser(screen, l, graphics)
+}
+
+func (w *workspace) transformControl(screen *ebiten.Image, box image.Rectangle, control mapBrushControl, active, enabled bool) {
+	w.inspectorButton(screen, box, control.Label, active, enabled)
+	if control.Icon >= 0 {
+		tint := theme.Text
+		if !enabled {
+			tint = theme.SecondaryText
 		}
+		tilepreview.DrawTransformIcon(screen, float32(box.Min.X+box.Dx()/2), float32(box.Min.Y+box.Dy()/2), roomTransforms[control.Icon], tint)
 	}
 }
 
@@ -641,12 +679,8 @@ func brushTransformActive(transform tilemap.Transform, i int) bool {
 func (w *workspace) drawTileBrowser(screen *ebiten.Image, l mapLayout, graphics tile.Project) {
 	room := &w.room
 	room.clampPicker(l)
-	if child, ok := mapTileSearchInput(); ok && w.panelChildVisible(child) {
-		if value := w.panelTextInputValue(child.Binding); value != nil {
-			theme.DrawTextInput(screen, w.face.Source, l.search, room.searchField, *value, child.Placeholder, w.panelChildEnabled(child))
-		}
-	}
-	ui.DrawButtonLabel(screen, w.face.Source, fmt.Sprintf("%d× thumbnails", room.pickerZoom()), l.tileset.Min.Add(image.Pt(0, 2*inspectorControl+10)), theme.SecondaryText)
+	w.drawAssetSearch(screen, "tile_search", l.search, room.searchField)
+	ui.DrawButtonLabel(screen, w.face.Source, fmt.Sprintf("%d× thumbnails", room.pickerZoom()), image.Pt(l.filter.Min.X, l.filter.Max.Y+10), theme.SecondaryText)
 	for i, control := range generatedMapInspector.TilesetControls {
 		active := control.Option == tilesetGrid && !room.hideThumbnailGrid ||
 			control.Option == tilesetIDs && room.thumbnailIDs
@@ -659,8 +693,7 @@ func (w *workspace) drawTileBrowser(screen *ebiten.Image, l mapLayout, graphics 
 		return
 	}
 	ui.FillRect(screen, l.pickerPanel, theme.Background)
-	start := room.pickerRow * l.pickerColumns
-	end := min(start+l.pickerRows*l.pickerColumns, len(slots))
+	start, end := assetWindow(room.pickerRow, l.pickerColumns, l.pickerRows, len(slots))
 	key := [4]int{start, end, l.pickerColumns, l.pickerRows}
 	size := image.Pt(l.pickerColumns, l.pickerRows).Mul(tile.Side)
 	if room.picker == nil || room.picker.Bounds().Size() != size {

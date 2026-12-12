@@ -45,44 +45,34 @@ func mapPaintTargetBounds(t *testing.T, layout mapLayout, tool roomTool) image.R
 	return image.Rectangle{}
 }
 
-func mapSelectionPoint(t *testing.T, layout mapLayout, action mapContextAction) image.Point {
+func mapSelectionPoint(t *testing.T, l mapLayout, action int) image.Point {
 	t.Helper()
-	for i, control := range generatedMapInspector.SelectionControls {
-		if control.Action == action {
-			return layout.selectionControl(i).Min
+	for i, c := range generatedMapInspector.BrushControls {
+		if c.Action == action {
+			return l.section("tile_transforms").transform(i).Min
 		}
 	}
-	t.Fatalf("Map selection action %v is missing", action)
+	t.Fatal("missing transform")
 	return image.Point{}
 }
-
-func mapSelectionLayerPoint(t *testing.T, layout mapLayout, scenery bool) image.Point {
-	t.Helper()
-	for i, layer := range generatedMapInspector.SelectionLayers {
-		if layer.Scenery == scenery {
-			return mapDropdown(layout.artworkDropdown()).Row(i).Min
-		}
-	}
-	t.Fatalf("Map selection layer for scenery=%t is missing", scenery)
-	return image.Point{}
-}
-
 func TestRoomViewportZoomScrollAndViewControls(t *testing.T) {
 	w := workspace{size: image.Pt(initialWidth, initialHeight)}
 	layout := w.mapLayout()
-	view := roomViewport{zoom: generatedMapWorkspace.DefaultZoom, bounds: layout.viewport}
+	definition := generatedMapWorkspace.Canvas.WithScrollbars(true)
+	definition.ScrollbarGutter = image.Pt(12, 16)
+	view := roomViewport{zoom: generatedMapWorkspace.DefaultZoom, panel: definition.Layout(layout.canvas.Bounds)}
 	if view.zoom != 4 || view.cellSize() != 32 || view.scrollLimit().X == 0 || view.scrollLimit().Y == 0 {
 		t.Fatal("the map should open at 4× with both scrollbars in the default window")
 	}
 	for range 4 {
-		view.zoomByWheel(layout.viewport.Min, 1)
+		view.zoomByWheel(layout.canvas.Viewport.Min, 1)
 	}
 	if view.zoom != 8 {
 		t.Fatalf("wheel zoom ended at %d×, want 8×", view.zoom)
 	}
 	view.updateViewport(image.Point{}, false, false)
-	for _, vertical := range []bool{false, true} {
-		bar := view.scrollbar(vertical)
+	for axis := range 2 {
+		bar := view.content().Bars[axis]
 		if !view.updateViewport(bar.Thumb.Min, true, true) {
 			t.Fatal("scrollbar did not capture the drag")
 		}
@@ -92,12 +82,12 @@ func TestRoomViewportZoomScrollAndViewControls(t *testing.T) {
 	if view.offset != view.scrollLimit() {
 		t.Fatalf("scrollbars stopped at %v, want %v", view.offset, view.scrollLimit())
 	}
-	last := view.bounds.Max.Sub(image.Pt(1, 1))
+	last := view.panel.Viewport.Max.Sub(image.Pt(1, 1))
 	if cell, ok := view.cellAt(last); !ok || cell != image.Pt(31, 23) {
 		t.Fatalf("bottom-right click hit %v, want last map cell", cell)
 	}
 	for range 7 {
-		view.zoomByWheel(layout.viewport.Min, -1)
+		view.zoomByWheel(layout.canvas.Viewport.Min, -1)
 	}
 	if view.zoom != 1 || view.offset != (image.Point{}) {
 		t.Fatalf("zooming out left zoom %d× and offset %v", view.zoom, view.offset)
@@ -115,6 +105,7 @@ func TestWorkspaceLayoutUsesWindowDimensions(t *testing.T) {
 			t.Fatalf("layout returned %dx%d for window %v", width, height, size)
 		}
 		layout := w.mapLayout()
+		w.tab = spritesTab
 		actors := w.actorLayout()
 		inspectorWidth := workspaceInspectorWidth(width)
 		if layout.rail.Min.X != ui.WorkspaceMargin || layout.rail.Dx() != generatedMapBodyLayout.fixedSize("rail") ||
@@ -122,19 +113,19 @@ func TestWorkspaceLayoutUsesWindowDimensions(t *testing.T) {
 			layout.tool(1).Min.Y-layout.tool(0).Max.Y != ui.ToolbarButtonGap {
 			t.Fatalf("inconsistent workspace docks at %v: rail %v, Map %v, actors %v", size, layout.rail, layout.sidebar, actors.right)
 		}
-		if layout.viewport.Min.X-layout.rail.Max.X != generatedMapBodyLayout.Gap ||
-			layout.sidebar.Min.X-layout.viewport.Max.X != generatedMapBodyLayout.Gap+generatedMapBodyLayout.ScrollbarGutter.X {
+		if layout.canvas.Bounds.Min.X-layout.rail.Max.X != generatedMapBodyLayout.Gap ||
+			layout.sidebar.Min.X-layout.canvas.Bounds.Max.X != generatedMapBodyLayout.Gap {
 			t.Fatalf("Map body regions do not follow generated order and gap at %v: rail %v, canvas %v, inspector %v",
-				size, layout.rail, layout.viewport, layout.sidebar)
+				size, layout.rail, layout.canvas.Viewport, layout.sidebar)
 		}
-		if actors.list.Dx() != ui.AssetListWidth || actors.canvas.Min.X-actors.list.Max.X != ui.WorkspacePanelGap ||
-			actors.right.Min.X-actors.canvas.Max.X != ui.WorkspacePanelGap {
+		if actors.list.Dx() != ui.AssetListWidth || actors.canvas.Bounds.Min.X-actors.list.Max.X != ui.WorkspacePanelGap ||
+			actors.right.Min.X-actors.canvas.Bounds.Max.X != ui.WorkspacePanelGap {
 			t.Fatalf("generated workspace sizing should retain the actor asset list at %v: actors %v, Map %v", size, actors.list, layout.sidebar)
 		}
-		if layout.viewport.Overlaps(layout.sidebar) || !layout.brushSection.In(layout.clip) ||
+		if layout.canvas.Viewport.Overlaps(layout.sidebar) || !layout.brushSection.In(layout.clip) ||
 			!layout.picker.In(layout.pickerPanel) || layout.pickerRows < 1 ||
-			layout.brushSection.Max.Y > layout.tileset.Min.Y ||
-			layout.tileset.Max.Y > layout.painting.Min.Y ||
+			!layout.pickerPanel.In(layout.brushSection) || layout.filter.Min.Y <= layout.transformButton(0).Max.Y ||
+			layout.brushSection.Max.Y > layout.painting.Min.Y ||
 			layout.painting.Max.Y > layout.visibility.Min.Y ||
 			layout.visibility.Dy() != inspectorControl {
 			t.Fatalf("inspector sections overlap or clip at %v", size)
@@ -161,7 +152,7 @@ func TestWorkspaceLayoutUsesWindowDimensions(t *testing.T) {
 				continue
 			}
 			bounds := w.emulatorActionBounds(i)
-			if bounds.Size() != wantButton || !bounds.In(w.secondaryToolbar().Bounds) {
+			if bounds.Size() != ui.IconOnly.Size() || !bounds.In(w.secondaryToolbar().Bounds) {
 				t.Fatalf("Emulator action is outside its secondary toolbar: %v", bounds)
 			}
 		}
@@ -175,12 +166,15 @@ func TestWorkspaceLayoutUsesWindowDimensions(t *testing.T) {
 				t.Fatalf("application action %d has invalid bounds: %v", index, actions[index])
 			}
 		}
-		for _, bounds := range []image.Rectangle{layout.tool(0), generatedMapToolbar.controlBounds(layout.toolbar, "grid"), animationSwitch(actors), spriteGridButton(actors)} {
-			if bounds.Size() != wantButton {
+		if layout.tool(0).Size() != wantButton {
+			t.Fatal("Map rail lost its labeled geometry")
+		}
+		for _, bounds := range []image.Rectangle{generatedMapToolbar.controlBounds(layout.toolbar, "grid"), animationSwitch(actors), spriteGridButton(actors)} {
+			if bounds.Size() != ui.IconOnly.Size() {
 				t.Fatalf("editor action has inconsistent size: %v", bounds)
 			}
 		}
-		if w.room.bounds != layout.viewport {
+		if w.room.panel.Viewport != layout.canvas.Viewport {
 			t.Fatal("map hit testing and drawing use different bounds")
 		}
 		if size.X == minWidth {
@@ -205,9 +199,9 @@ func TestEmulatorToolbarLaysOutSeparatorsAndFlexibleSpacers(t *testing.T) {
 			{ID: "third", Type: "button"},
 		},
 	}
-	bounds := emulatorToolbarLayout(config, ui.EditorToolbar{Toolbar: ui.Toolbar{Bounds: image.Rect(0, 0, 400, 70)}})
-	if bounds[0] != image.Rect(10, 20, 60, 50) || bounds[1] != image.Rect(64, 25, 66, 45) ||
-		bounds[2] != image.Rect(70, 0, 282, 70) || bounds[3] != image.Rect(286, 20, 336, 50) ||
+	bounds := emulatorToolbarLayout(config, ui.EditorToolbar{Toolbar: ui.Toolbar{Bounds: image.Rect(0, 0, 400, 70)}}).items
+	if bounds[0] != image.Rect(118, 20, 168, 50) || bounds[1] != image.Rect(172, 25, 174, 45) ||
+		bounds[2] != image.Rect(178, 0, 282, 70) || bounds[3] != image.Rect(286, 20, 336, 50) ||
 		bounds[4] != image.Rect(340, 20, 390, 50) || emulatorToolbarButtonCount(config) != 3 {
 		t.Fatalf("toolbar items did not preserve order and flexible allocation: %v", bounds)
 	}
@@ -215,18 +209,21 @@ func TestEmulatorToolbarLaysOutSeparatorsAndFlexibleSpacers(t *testing.T) {
 
 func TestEmulatorToolbarUsesConfiguredAlignmentAndDimensions(t *testing.T) {
 	toolbar := ui.EditorToolbar{Toolbar: ui.Toolbar{Bounds: image.Rect(40, 100, 840, 170)}}
+	toolbar.Format = ui.IconOnly
 	centered := emulatorToolbarLayout(emulatorToolbar, toolbar)
-	if centered[0] != image.Rect(282, 110, 358, 160) || centered[3] != image.Rect(522, 110, 598, 160) {
-		t.Fatalf("centered configured toolbar = %v ... %v", centered[0], centered[3])
+	for i, b := range append(centered.history[:], centered.items...) {
+		if b != toolbar.CenteredButton(i, 6) {
+			t.Fatalf("button %d = %v, want %v", i, b, toolbar.CenteredButton(i, 6))
+		}
 	}
 	config := emulatorToolbar
 	config.Alignment = "start"
-	started := emulatorToolbarLayout(config, toolbar)
+	started := emulatorToolbarLayout(config, toolbar).history
 	if started[0].Min.X != toolbar.Bounds.Min.X+config.Padding || started[0].Size() != image.Pt(config.ButtonWidth, config.ButtonHeight) {
 		t.Fatalf("start-aligned toolbar ignored configured padding or dimensions: %v", started[0])
 	}
 	config.Alignment = "end"
-	ended := emulatorToolbarLayout(config, toolbar)
+	ended := emulatorToolbarLayout(config, toolbar).items
 	if ended[len(ended)-1].Max.X != toolbar.Bounds.Max.X-config.Padding {
 		t.Fatalf("end-aligned toolbar ignored configured padding: %v", ended[len(ended)-1])
 	}
@@ -294,7 +291,7 @@ func TestWorkspaceButtonStateUsesHoverUnlessSelected(t *testing.T) {
 	}
 }
 
-func TestTilesetScrollsAfterNineRows(t *testing.T) {
+func TestBrushPickerScrollsPastFirstPage(t *testing.T) {
 	w, err := newWorkspace()
 	if err != nil {
 		t.Fatal(err)
@@ -338,7 +335,7 @@ func TestTilesetScrollsAfterNineRows(t *testing.T) {
 }
 
 func TestRoomWheelZoomAnchorsCursorAndClamps(t *testing.T) {
-	view := roomViewport{zoom: generatedMapWorkspace.DefaultZoom, bounds: image.Rect(64, 48, 464, 448)}
+	view := roomViewport{zoom: generatedMapWorkspace.DefaultZoom, panel: ui.CanvasPanel{Viewport: image.Rect(64, 48, 464, 448)}}
 	view.setOffset(image.Pt(100, 96))
 	cursor := image.Pt(164, 176)
 	cell, _ := view.cellAt(cursor)
@@ -351,7 +348,7 @@ func TestRoomWheelZoomAnchorsCursorAndClamps(t *testing.T) {
 	if at, ok := view.cellAt(cursor); view.zoom != 4 || !ok || at != cell {
 		t.Fatalf("zoom out moved cursor from %v to %v at %d×", cell, at, view.zoom)
 	}
-	view.zoomByWheel(view.bounds.Max, 1)
+	view.zoomByWheel(view.panel.Viewport.Max, 1)
 	if view.zoom != 4 {
 		t.Fatal("a wheel event outside the canvas changed the zoom")
 	}
@@ -392,7 +389,7 @@ func TestRoomSelectionTransformsEntriesInPlace(t *testing.T) {
 	if len(w.room.selection) != 4 || w.room.dirty {
 		t.Fatalf("selection should highlight four cells without editing: %v", w.room.selection)
 	}
-	click(mapSelectionPoint(t, layout, mapSelectionRotateRight))
+	click(mapSelectionPoint(t, layout, 3))
 	for y := 0; y <= 3; y++ {
 		for x := 0; x <= 3; x++ {
 			want := tilemap.Identity
@@ -404,17 +401,16 @@ func TestRoomSelectionTransformsEntriesInPlace(t *testing.T) {
 			}
 		}
 	}
-	click(layout.artworkDropdown().Min)
-	click(mapSelectionLayerPoint(t, layout, true))
+	click(mapPaintTargetBounds(t, layout, paintScenery).Min)
 	w.room.Scenery[1][1] = &tilemap.Cell{Priority: true, Palette: 1}
-	click(mapSelectionPoint(t, layout, mapSelectionFlipHorizontal))
+	click(mapSelectionPoint(t, layout, 0))
 	if cell := w.room.Scenery[1][1]; cell.Transform != tilemap.FlipHorizontal || !cell.Priority || cell.Palette != 1 {
 		t.Fatalf("scenery transform changed unrelated attributes: %+v", cell)
 	}
 	if w.room.Scenery[1][2] != nil || w.room.Visual[1][1].Transform != tilemap.Rotate90 {
 		t.Fatal("scenery transform changed base tiles or filled empty scenery")
 	}
-	click(layout.contextButton(1).Min)
+	click(layout.toolButton("region", "clear").Min)
 	if len(w.room.selection) != 0 {
 		t.Fatal("Clear selection left selected entries")
 	}
@@ -446,18 +442,26 @@ func TestRoomSelectionAttributesMoveAndPriorityFilter(t *testing.T) {
 	click(at(1, 1))
 	w.updateRoom(at(2, 1), false, true)
 	w.updateRoom(at(2, 1), false, false)
-	click(mapSelectionPoint(t, layout, mapSelectionPalette))
-	click(mapSelectionPoint(t, layout, mapSelectionPriority))
+	room.inspectorScroll[3] = layout.scrollLimit
+	layout = w.mapLayout()
+	for row := range generatedMapInspector.BrushAttributes {
+		click(layout.section("attributes").attribute(row, 1).Min)
+	}
+	click(layout.toolButton("attributes", "apply").Min)
 	if room.Visual[1][1].Palette != 1 || !room.Visual[1][2].Priority {
 		t.Fatal("palette and priority changes did not apply to the selection")
 	}
-	click(mapSelectionPoint(t, layout, mapSelectionPalette))
-	click(mapSelectionPoint(t, layout, mapSelectionPriority))
+	for row := range generatedMapInspector.BrushAttributes {
+		click(layout.section("attributes").attribute(row, 0).Min)
+	}
+	click(layout.toolButton("attributes", "apply").Min)
 	if room.Visual[1][1].Palette != 0 || room.Visual[1][2].Priority {
 		t.Fatal("selection toggles did not switch back to zero")
 	}
-	click(mapSelectionPoint(t, layout, mapSelectionPalette))
-	click(mapSelectionPoint(t, layout, mapSelectionPriority))
+	for row := range generatedMapInspector.BrushAttributes {
+		click(layout.section("attributes").attribute(row, 1).Min)
+	}
+	click(layout.toolButton("attributes", "apply").Min)
 	click(at(1, 1))
 	w.updateRoom(at(2, 1), false, true)
 	if room.Visual[1][1].Tile != 1 {
@@ -478,7 +482,10 @@ func TestRoomSelectionAttributesMoveAndPriorityFilter(t *testing.T) {
 		t.Fatal("Redo did not restore the move and its destination selection")
 	}
 
+	room.inspectorScroll[3] = layout.scrollLimit
+	layout = w.mapLayout()
 	click(inspectorHeader(layout.visibility).Min)
+	room.inspectorScroll[3] = w.mapLayout().scrollLimit
 	layout = w.mapLayout()
 	click(mapPriorityBounds(t, layout, true, false).Min)
 	if !room.overlays[normalArtwork] || room.overlays[highArtwork] {
@@ -501,8 +508,9 @@ func TestRoomSelectionAttributesMoveAndPriorityFilter(t *testing.T) {
 	if room.selectionCell(image.Pt(1, 1)) != nil || room.selectionCell(image.Pt(2, 1)) == nil {
 		t.Fatal("priority 1 only should hide priority 0 artwork")
 	}
-	click(layout.artworkDropdown().Min)
-	click(mapSelectionLayerPoint(t, layout, true))
+	room.inspectorScroll[3] = 0
+	layout = w.mapLayout()
+	click(mapPaintTargetBounds(t, layout, paintScenery).Min)
 	if room.selectionCell(image.Pt(1, 1)) == nil {
 		t.Fatal("visible priority 1 scenery should be selectable over hidden priority 0 base artwork")
 	}
@@ -536,16 +544,15 @@ func TestPickupRoomSceneryAndBaseTileEditingAreIsolated(t *testing.T) {
 	click(mapToolPoint(t, layout, selectCells))
 	layout = w.mapLayout()
 	click(at(6, 8))
-	click(mapSelectionPoint(t, layout, mapSelectionRotateRight))
+	click(mapSelectionPoint(t, layout, 3))
 	if tree.Transform != tilemap.Identity || room.Visual[8][6].Transform != tilemap.Rotate90 {
 		t.Fatal("base selection changed the scenery instead of the tile below it")
 	}
 	room.Visual[8][6] = base
-	click(layout.artworkDropdown().Min)
-	click(mapSelectionLayerPoint(t, layout, true))
+	click(mapPaintTargetBounds(t, layout, paintScenery).Min)
 	click(at(6, 8))
 	w.updateRoom(at(6, 8), false, false)
-	click(mapSelectionPoint(t, layout, mapSelectionRotateRight))
+	click(mapSelectionPoint(t, layout, 3))
 	if tree.Transform != tilemap.Rotate90 || room.Visual[8][6] != base {
 		t.Fatal("selecting a tree should transform its scenery entry")
 	}
@@ -668,5 +675,27 @@ func TestMapInspectorSearchNavigationAndFallback(t *testing.T) {
 	w.updateRoom(mapPriorityBounds(t, layout, false, false).Min, true, true)
 	if room.selected != 99 || room.dirty {
 		t.Fatal("changing visibility changed brush state or authored data")
+	}
+}
+
+func TestMapCanvasExcludesChromeFromPainting(t *testing.T) {
+	w := workspace{room: roomEditor{roomViewport: roomViewport{zoom: generatedMapWorkspace.DefaultZoom}, Layers: tilemap.NewLayers()}}
+	w.Layout(minWidth, minHeight)
+	panel := w.mapLayout().canvas
+	if w.room.panel.Viewport != panel.Viewport {
+		t.Fatal("map input and drawing must share a viewport")
+	}
+	for _, point := range []image.Point{panel.Header.Min, panel.Status.Min, panel.Viewport.Max, w.room.content().Bars[1].Track.Min, w.room.content().Bars[0].Track.Min} {
+		if _, ok := w.room.cellAt(point); ok {
+			t.Fatalf("canvas chrome accepts painting at %v", point)
+		}
+	}
+	cell, ok := w.room.cellAt(panel.Viewport.Min)
+	if !ok || cell != (image.Point{}) {
+		t.Fatal("top-left map cell shifted")
+	}
+	w.room.Visual[0][0].Tile = 7
+	if status := w.room.canvasStatus(cell, true); status != "Base    Cell 0,0    Tile 7    P0" {
+		t.Fatal(status)
 	}
 }

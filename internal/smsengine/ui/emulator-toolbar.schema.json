@@ -1,0 +1,86 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "SMS Engine Emulator toolbar",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "id", "type", "orientation", "alignment", "format", "items"],
+  "properties": {
+    "version": {"const": 1},
+    "id": {"const": "emulator_actions"},
+    "type": {"const": "toolbar"},
+    "orientation": {"enum": ["horizontal", "vertical"]},
+    "alignment": {"enum": ["start", "center", "end"]},
+    "format": {"const": "icon_only"},
+    "spacing": {"type": "integer", "minimum": 0, "maximum": 64},
+    "padding": {"type": "integer", "minimum": 0, "maximum": 64},
+    "components": {"type": "array", "items": {"$ref": "#/definitions/group"}},
+    "items": {"$ref": "#/definitions/items"}
+  },
+  "definitions": {
+    "id": {"type": "string", "pattern": "^[^/]+$"},
+    "items": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "oneOf": [
+          {"$ref": "#/definitions/button"},
+          {"$ref": "#/definitions/group"},
+          {"$ref": "#/definitions/reference"},
+          {"$ref": "#/definitions/spacer"},
+          {"$ref": "#/definitions/separator"}
+        ]
+      }
+    },
+    "group": {
+      "type": "object", "additionalProperties": false, "required": ["id", "type", "items"],
+      "properties": {
+        "id": {"$ref": "#/definitions/id"},
+        "type": {"const": "group"},
+        "items": {"$ref": "#/definitions/items"}
+      }
+    },
+    "reference": {
+      "type": "object", "additionalProperties": false, "required": ["id", "type", "ref"],
+      "properties": {
+        "id": {"$ref": "#/definitions/id"},
+        "type": {"const": "reference"},
+        "ref": {"$ref": "#/definitions/id"}
+      }
+    },
+    "spacer": {
+      "type": "object", "additionalProperties": false, "required": ["id", "type"],
+      "properties": {
+        "id": {"$ref": "#/definitions/id"},
+        "type": {"const": "spacer"},
+        "min_width": {"type": "integer", "minimum": 0, "maximum": 1024}
+      }
+    },
+    "separator": {
+      "type": "object", "additionalProperties": false, "required": ["id", "type", "width"],
+      "properties": {
+        "id": {"$ref": "#/definitions/id"},
+        "type": {"const": "separator"},
+        "width": {"type": "integer", "minimum": 1, "maximum": 8}
+      }
+    },
+    "button": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "type", "label", "icon", "action", "variant"],
+      "properties": {
+        "id": {"$ref": "#/definitions/id"},
+        "type": {"const": "button"},
+        "label": {"type": "string", "pattern": "\\S"},
+        "icon": {"enum": ["Build", "Play", "Build & Play", "Restart"]},
+        "variant": {"enum": ["primary", "secondary"]},
+        "action": {"enum": ["project.build", "emulator.play", "project.build_and_play", "emulator.restart"]},
+        "parameters": {
+          "type": "object", "additionalProperties": false, "required": ["reset"],
+          "properties": {
+            "reset": {"type": "boolean", "default": false, "description": "Start a fresh session when playing an unchanged ROM."}
+          }
+        }
+      },
+      "if": {"required": ["parameters"]},
+      "then": {"properties": {"action": {"const": "emulator.play"}}}
+    }
+  }
+}

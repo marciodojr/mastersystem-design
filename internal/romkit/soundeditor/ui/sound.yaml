@@ -1,0 +1,92 @@
+version: 1
+id: sound_editor
+inspector_width: 340
+browser_height: 110
+modes:
+  - {action: editor, label: Editor}
+  - {action: generator, label: Generator}
+  - {action: library, label: Library}
+editor:
+  title: Sound
+  toolbar:
+    - {action: preview, label: Preview, icon: Preview}
+    - {action: restart, label: Restart preview, icon: Restart}
+    - {action: loop, label: Loop preview, icon: Loop}
+    - {action: step, label: Play selected step, icon: Step}
+    - {action: from, label: Play from step, icon: From}
+    - {action: channel, label: Play selected channel, icon: Channel}
+    - {action: zoom_out, label: Zoom out, icon: "-"}
+    - {action: fit, label: Fit timeline, icon: Fit}
+    - {action: zoom_in, label: Zoom in, icon: "+"}
+generator:
+  title: Generate audio
+  toolbar:
+    - {action: preview, label: Preview, icon: Preview}
+    - {action: zoom_out, label: Zoom out, icon: "-"}
+    - {action: fit, label: Fit timeline, icon: Fit}
+    - {action: zoom_in, label: Zoom in, icon: "+"}
+    - {action: back, label: Back, icon: Back}
+library:
+  tabs:
+    - {action: browse, label: Browse}
+    - {action: publish, label: Publish}
+  search: {type: text_input, binding: sound.search, placeholder: "Name, role or style"}
+  name: {type: text_input, binding: sound.publication, placeholder: Publication name}
+  actions:
+    - {action: preview, label: Preview}
+    - {action: import, label: Import and edit}
+    - {action: publish, label: Publish copy}
+history:
+  - {action: undo, label: Undo, icon: Undo}
+  - {action: redo, label: Redo, icon: Redo}
+standalone:
+  - {action: save, label: Save, icon: Save}
+  - {action: reopen, label: Reopen, icon: Reopen}
+  - {action: export, label: Export, icon: Export}
+effects:
+  - {action: add, label: Add effect}
+  - {action: remove, label: Remove effect}
+  - {action: left, label: Move left}
+  - {action: right, label: Move right}
+steps:
+  - {action: add, label: Add step}
+  - {action: duplicate, label: Duplicate}
+  - {action: remove, label: Remove}
+  - {action: up, label: Move left}
+  - {action: down, label: Move right}
+candidates:
+  - {action: batch, label: New batch}
+  - {action: save_batch, label: Save batch}
+  - {action: approve, label: Approve}
+  - {action: insert, label: Add to project}
+labels:
+  search: Search library
+  publication: Publication name
+  local: Local effects
+  shared: Shared sounds
+  mute: M
+  solo: S
+  rename: Rename
+  stop: Stop
+  preview_loop: Preview loop
+  hold: Hold
+  update: Update
+  periodic: Periodic
+  white: White
+  frames: Frames
+  period: Period
+  attenuation: Attenuation
+  group: Group
+  role: Audio role
+  style: Style
+  library: Library
+  batches: Saved batches
+  approved: Approved
+  candidates: Candidates
+  seed: Seed
+  previous: "<"
+  next: ">"
+dialogs:
+  close: {title: Unsaved sound changes, message: "Close and discard unsaved sound edits?", confirm: Discard}
+  reopen: {title: Unsaved sound changes, message: "Reopen and discard unsaved sound edits?", confirm: Discard}
+  remove: {title: "Remove effect?", message: "Remove {effect}?", confirm: Remove}

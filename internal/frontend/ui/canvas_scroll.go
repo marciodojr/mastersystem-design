@@ -5,6 +5,7 @@ import (
 	"math"
 
 	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/inpututil"
 )
 
 // CanvasWheel separates zoom from scrolling. Control (or Command) zooms,
@@ -26,12 +27,7 @@ type CanvasScroll struct {
 	axis, grab int
 }
 
-func CanvasBars(view image.Rectangle, limit, offset image.Point) [2]Scrollbar {
-	return [2]Scrollbar{
-		LayoutScrollbar(image.Rect(view.Min.X, view.Max.Y-8, view.Max.X-8, view.Max.Y), false, view.Dx(), limit.X, offset.X),
-		LayoutScrollbar(image.Rect(view.Max.X-8, view.Min.Y, view.Max.X, view.Max.Y-8), true, view.Dy(), limit.Y, offset.Y),
-	}
-}
+func (scroll CanvasScroll) Dragging() bool { return scroll.axis != 0 }
 
 // Update handles a scrollbar press or drag before content receives the pointer.
 func (scroll *CanvasScroll) Update(bars [2]Scrollbar, offset *image.Point, cursor image.Point, clicked, pressed bool) bool {
@@ -62,4 +58,39 @@ func ScrollCanvas(offset, limit image.Point, wheelX, wheelY float64) image.Point
 	offset.X -= int(math.Round(wheelX * 24))
 	offset.Y -= int(math.Round(wheelY * 24))
 	return image.Pt(min(max(0, offset.X), max(0, limit.X)), min(max(0, offset.Y), max(0, limit.Y)))
+}
+
+// CanvasPan keeps a drag captured until its initiating button is released,
+// even if Space is released first or the pointer leaves the viewport.
+type CanvasPan struct {
+	active bool
+	button ebiten.MouseButton
+	last   image.Point
+}
+
+// Update returns the displacement of the artwork in logical pixels.
+func (pan *CanvasPan) Update(viewport image.Rectangle, cursor image.Point) (image.Point, bool) {
+	if pan.active {
+		if !ebiten.IsMouseButtonPressed(pan.button) {
+			pan.active = false
+			return image.Point{}, true
+		}
+		delta := cursor.Sub(pan.last)
+		pan.last = cursor
+		return delta, true
+	}
+	if !cursor.In(viewport) {
+		return image.Point{}, false
+	}
+	switch {
+	case inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonMiddle):
+		pan.button = ebiten.MouseButtonMiddle
+	case ebiten.IsKeyPressed(ebiten.KeySpace) && inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft):
+		pan.button = ebiten.MouseButtonLeft
+	default:
+		return image.Point{}, false
+	}
+	pan.active = true
+	pan.last = cursor
+	return image.Point{}, true
 }

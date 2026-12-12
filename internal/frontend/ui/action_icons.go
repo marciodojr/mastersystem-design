@@ -3,6 +3,7 @@ package ui
 import (
 	"image"
 	"image/color"
+	"math"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
@@ -16,7 +17,11 @@ func (theme Theme) DrawActionButton(screen *ebiten.Image, face *text.GoTextFaceS
 
 // DrawActionButtonWithIcon draws a standard action button with an explicit icon name.
 func (theme Theme) DrawActionButtonWithIcon(screen *ebiten.Image, face *text.GoTextFaceSource, bounds image.Rectangle, label, icon string, state ButtonState) {
-	theme.DrawIconButton(screen, face, bounds, label, state, func(x, y float32, tint color.Color) {
+	theme.DrawActionFormat(screen, face, bounds, IconName, label, icon, state)
+}
+
+func (theme Theme) DrawActionFormat(screen *ebiten.Image, face *text.GoTextFaceSource, bounds image.Rectangle, format ButtonFormat, label, icon string, state ButtonState) {
+	theme.DrawToolbarButton(screen, face, bounds, format, label, state, func(x, y float32, tint color.Color) {
 		drawToolbarIcon(screen, icon, x-ButtonIconSize/2, y-ButtonIconSize/2, tint)
 	})
 }
@@ -30,6 +35,18 @@ func drawToolbarIcon(screen *ebiten.Image, label string, x, y float32, tint colo
 		vector.StrokeRect(screen, x+left*scale, y+top*scale, width*scale, height*scale, ButtonIconStroke, tint, true)
 	}
 	switch label {
+	case "+", "-":
+		line(1, 6, 11, 6)
+		if label == "+" {
+			line(6, 1, 6, 11)
+		}
+	case "Fit":
+		for _, i := range []float32{0, 12} {
+			for _, j := range []float32{0, 12} {
+				line(i, j, i+(6-i)*.6, j)
+				line(i, j, i, j+(6-j)*.6)
+			}
+		}
 	case "Animations":
 		box(0, 2, 12, 8)
 		line(4, 2, 4, 10)
@@ -99,6 +116,28 @@ func drawToolbarIcon(screen *ebiten.Image, label string, x, y float32, tint colo
 		if label == "Build & Play" {
 			line(1, 2, 1, 10)
 		}
+	case "Loop":
+		line(1, 4, 1, 9)
+		line(1, 9, 11, 9)
+		line(11, 9, 11, 3)
+		line(11, 3, 4, 3)
+		line(4, 3, 7, 0)
+		line(4, 3, 7, 6)
+	case "Step", "From":
+		line(3, 2, 9, 6)
+		line(9, 6, 3, 10)
+		line(3, 10, 3, 2)
+		if label == "Step" {
+			line(11, 1, 11, 11)
+		} else {
+			line(0, 1, 0, 11)
+		}
+	case "Channel":
+		line(0, 5, 0, 7)
+		line(3, 2, 3, 10)
+		line(6, 0, 6, 12)
+		line(9, 3, 9, 9)
+		line(12, 5, 12, 7)
 	case "Restart":
 		vector.StrokeCircle(screen, x+9, y+9, 6, ButtonIconStroke, tint, true)
 		line(1, 1, 1, 5)
@@ -113,5 +152,34 @@ func drawToolbarIcon(screen *ebiten.Image, label string, x, y float32, tint colo
 		line(1, 4, 1, 2)
 		line(1, 2, 5, 2)
 		line(5, 2, 7, 4)
+	}
+}
+
+func (theme Theme) DrawHistoryButton(screen *ebiten.Image, face *text.GoTextFaceSource, rect image.Rectangle, format ButtonFormat, label string, redo bool, state ButtonState) {
+	theme.DrawToolbarButton(screen, face, rect, format, label, state, func(x, y float32, tint color.Color) { drawHistoryArrow(screen, x, y, format, redo, tint) })
+}
+func drawHistoryArrow(screen *ebiten.Image, x, y float32, format ButtonFormat, redo bool, tint color.Color) {
+	direction := float32(1)
+	if redo {
+		direction = -1
+	}
+	scale, stroke := float32(ButtonIconSize/14.0), float32(ButtonIconStroke)
+	if format == IconOnly {
+		scale = ButtonIconSize / 12.0
+		stroke = 2
+		y += 2 * scale
+	}
+	line := func(x1, y1, x2, y2 float32) {
+		vector.StrokeLine(screen, x+x1*direction*scale, y+y1*scale, x+x2*direction*scale, y+y2*scale, stroke, tint, true)
+	}
+	startX, startY := float32(-6), float32(-2)
+	line(startX, startY, -2, -6)
+	line(startX, startY, -2, 2)
+	lastX, lastY := startX, startY
+	for i := 1; i <= 12; i++ {
+		angle := math.Pi - float64(i)*math.Pi*1.4/12
+		nextX, nextY := float32(6*math.Cos(angle)), float32(-2-6*math.Sin(angle))
+		line(lastX, lastY, nextX, nextY)
+		lastX, lastY = nextX, nextY
 	}
 }

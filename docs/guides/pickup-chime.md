@@ -17,7 +17,7 @@
 
    ![Sound editor showing the pickup chime steps and PSG controls](../images/pickup-smssound-chime.png)
 
-3. In Step 2, switch Noise to **Hold** and preview to hear the noise continue under the notes. Switch it back to **Update** with attenuation **15** to mute it after the first step. To change a value, use its slider or click the number and press **Enter** to apply it. **Add step** copies the selected step. [PSG steps and frames](../concepts/17-steps-frames.md)
+3. In Step 2, switch Noise to **Hold** and preview to hear the noise continue under the notes. Switch it back to **Update** with attenuation **15** to mute it after the first step. To change a value, use its slider or click the number and press **Enter** to apply it. **Duplicate** copies the selected step. [PSG steps and frames](../concepts/17-steps-frames.md)
 
 ## Play your chime in a ROM
 

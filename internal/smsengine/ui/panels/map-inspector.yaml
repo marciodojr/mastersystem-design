@@ -15,8 +15,7 @@ visible: true
 sections:
   - id: brush
     label: Brush
-  - id: tileset
-    label: Tileset
+    collapsed: false
   - id: painting
     label: Painting
     collapsed: true
@@ -59,8 +58,10 @@ tileset_controls:
 paint_targets:
   - id: base
     label: Paint base tiles
+    selection_label: Base tiles
   - id: scenery
     label: Paint scenery
+    selection_label: Scenery
 priority_filters:
   - id: all
     label: All
@@ -70,37 +71,112 @@ priority_filters:
     label: P1
   - id: none
     label: None
-environment_controls:
-  - id: solid_brush
-    label: Solid brush
-  - id: inspect_cell
-    label: Inspect cell
-  - id: clear_properties
-    label: Clear properties
-entity_controls:
-  - id: player_spawn
-    label: Player Spawn
-  - id: pickup
-    label: Pickup
-clear_selection_label: Clear selection
-selection_layers:
-  - id: base
-    label: Base tiles
-  - id: scenery
-    label: Scenery
-selection_controls:
-  - id: flip_horizontal
-    label: Flip H
-  - id: flip_vertical
-    label: Flip V
-  - id: rotate_left
-    label: Rotate Left
-  - id: rotate_right
-    label: Rotate Right
-  - id: priority
-    label: Priority
-  - id: palette
-    label: Palette
+tool_inspectors:
+  environment:
+    - id: environment_brush
+      label: Environment brush
+      height: 116
+      controls:
+        - {id: paint, label: Paint, icon: paint}
+        - {id: erase, label: Erase, icon: erase}
+        - {id: inspect, label: Inspect, icon: inspect}
+    - id: properties
+      label: Properties
+      height: 52
+      controls:
+        - {id: solid, label: Solid}
+    - id: brush_settings
+      label: Brush settings
+      height: 40
+      collapsed: true
+      controls:
+        - {id: cell, label: Cell}
+        - {id: rectangle, label: Box}
+        - {id: line, label: Line}
+        - {id: fill, label: Fill}
+    - id: cell_inspector
+      label: Cell inspector
+      height: 94
+      controls:
+        - {id: clear, label: Clear all properties}
+    - id: overlay
+      label: Overlay opacity
+      height: 36
+      controls:
+        - {id: low, label: Light}
+        - {id: medium, label: Medium}
+        - {id: high, label: Strong}
+  entities:
+    - id: entity_brush
+      label: Entity brush
+      height: 130
+      controls:
+        - {id: place, label: Place, icon: place}
+        - {id: move, label: Move, icon: move}
+        - {id: remove, label: Remove, icon: remove}
+    - id: definitions
+      label: Entity library
+      height: 158
+      controls:
+        - {id: all, label: All}
+        - {id: player, label: Player}
+        - {id: pickup, label: Pickup}
+    - id: instance
+      label: Selected instance
+      height: 122
+      controls:
+        - {id: move, label: Move}
+        - {id: duplicate, label: Duplicate}
+        - {id: remove, label: Remove}
+    - id: placement
+      label: Placement settings
+      height: 60
+      collapsed: true
+      controls:
+        - {id: preview, label: Preview}
+        - {id: names, label: Names}
+        - {id: hitboxes, label: Hitboxes}
+    - id: budget
+      label: Hardware budget · estimate
+      height: 80
+  select:
+    - id: region
+      label: Selection
+      height: 120
+      controls:
+        - {id: cell, label: Cell}
+        - {id: rectangle, label: Box}
+        - {id: all, label: All}
+        - {id: clear, label: Clear}
+    - id: layers
+      label: Affected layers
+      height: 64
+      controls:
+        - {id: visual, label: Visual}
+        - {id: environment, label: Environment}
+        - {id: entities, label: Entities}
+    - id: clipboard
+      label: Clipboard
+      height: 112
+      controls:
+        - {id: cut, label: Cut, icon: cut}
+        - {id: copy, label: Copy, icon: copy}
+        - {id: paste, label: Paste, icon: paste}
+        - {id: duplicate, label: Duplicate, icon: duplicate}
+        - {id: delete, label: Delete, icon: remove}
+        - {id: clear, label: Clear, icon: erase}
+    - id: tile_transforms
+      label: Transforms
+      height: 68
+      controls:
+        - {id: tiles, label: Tiles in place}
+        - {id: geometry, label: Region}
+    - id: attributes
+      label: Tile attributes
+      height: 104
+      controls:
+        - {id: keep, label: Keep}
+        - {id: apply, label: Apply attributes}
 bindings:
   - id: show_artwork
     kind: value
@@ -158,6 +234,21 @@ bindings:
     access: editable
     path: room.selection.tile
     options: tile_options
+  - id: position_x
+    kind: value
+    value_type: string
+    access: editable
+    path: room.position.x
+  - id: position_y
+    kind: value
+    value_type: string
+    access: editable
+    path: room.position.y
+  - id: entity_search_query
+    kind: value
+    value_type: string
+    access: editable
+    path: room.entities.search
   - id: tile_search_query
     kind: value
     value_type: string
@@ -205,3 +296,19 @@ children:
     placeholder: Find tile ID
     binding: tile_search_query
     max_length: 8
+  - id: entity_search
+    type: text_input
+    label: Entity search
+    placeholder: Find entity
+    binding: entity_search_query
+    max_length: 40
+  - id: column_input
+    type: text_input
+    label: X
+    binding: position_x
+    max_length: 2
+  - id: row_input
+    type: text_input
+    label: Y
+    binding: position_y
+    max_length: 2

@@ -73,3 +73,53 @@ func TestLayoutStackAndGridStayInsideBoundsWhenResized(t *testing.T) {
 		}
 	}
 }
+
+func TestCompactToolbarOverflow(t *testing.T) {
+	toolbar, _ := LayoutEditorToolbar(image.Pt(780, 540))
+	toolbar.Bounds = toolbar.Bounds.Add(image.Pt(12, 70))
+	bar := CompactToolbar{Format: IconName, Gap: 12, Separator: 24, MenuWidth: 220}
+	var used []image.Rectangle
+
+	for i := range 3 {
+		used = append(used, toolbar.Right(i))
+	}
+	seen := make(map[int]bool)
+	bar.Visit(toolbar, 2, 3, 610, 20, true, func(i int) bool { return i%4 == 0 }, func(i int, b image.Rectangle, menu bool) {
+		if seen[i] || !b.In(image.Rect(12, 70, 792, 610)) || menu && b.Min.Y < toolbar.Bounds.Max.Y || !menu && !b.In(toolbar.Bounds) {
+			t.Fatalf("bad tool %d at %v", i, b)
+		}
+		for _, other := range used {
+			if b.Overlaps(other) {
+				t.Fatalf("%v overlaps %v", b, other)
+			}
+		}
+		seen[i] = true
+		used = append(used, b)
+	})
+	if len(seen) != 23 || !seen[-1] {
+		t.Fatal("missing overflow items")
+	}
+}
+
+func TestToolbarButtonFormats(t *testing.T) {
+	toolbar, _ := LayoutEditorToolbar(image.Pt(980, 716))
+	for _, tt := range []struct {
+		format ButtonFormat
+		size   image.Point
+	}{
+		{IconName, image.Pt(ButtonWidth, ButtonHeight)},
+		{IconOnly, image.Pt(IconOnlyButtonSize, IconOnlyButtonSize)},
+	} {
+		bar := CompactToolbar{Format: tt.format, Gap: ButtonMargin}
+		var first image.Rectangle
+		bar.Visit(toolbar, 2, 3, 716, 2, false, func(int) bool { return false }, func(i int, b image.Rectangle, menu bool) {
+			if b.Size() != tt.size || b.Min.Y != (EditorToolbarHeight-tt.size.Y)/2 || menu {
+				t.Fatalf("unexpected button %v for format %v", b, tt.format)
+			}
+			if i > 0 && b.Min.X-first.Max.X != ButtonMargin {
+				t.Fatal("wrong tool spacing")
+			}
+			first = b
+		})
+	}
+}

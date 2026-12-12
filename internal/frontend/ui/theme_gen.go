@@ -7,6 +7,7 @@ import "image/color"
 const (
 	ButtonWidth              = 76
 	ButtonHeight             = 50
+	IconOnlyButtonSize       = 36
 	ButtonMargin             = 4
 	PanelPadding             = 12
 	PanelButtonHeight        = 30
@@ -24,6 +25,9 @@ const (
 	ToolbarZoomWidth         = 158
 	WorkspaceStatusGap       = 16
 	WorkspaceBottomHeight    = 96
+	CanvasHeaderHeight       = 40
+	CanvasStatusHeight       = 36
+	CanvasScrollbarThickness = 12
 	ButtonFontSize           = 13
 	CheckboxFontSize         = 17
 	DropdownFontSize         = 14
@@ -50,5 +54,9 @@ func DefaultTheme() Theme {
 		Caution:       color.RGBA{R: 245, G: 201, B: 93, A: 255},
 		Warning:       color.RGBA{R: 255, G: 167, B: 148, A: 255},
 		Canvas:        color.RGBA{R: 13, G: 18, B: 25, A: 255},
+		Tone1:         color.RGBA{R: 98, G: 184, B: 255, A: 255},
+		Tone2:         color.RGBA{R: 101, G: 214, B: 162, A: 255},
+		Tone3:         color.RGBA{R: 187, G: 151, B: 255, A: 255},
+		Noise:         color.RGBA{R: 244, G: 185, B: 88, A: 255},
 	}
 }

@@ -1,6 +1,6 @@
 package tileeditor
 
-//go:generate go run ../../uigen tile-modes ui/modes.yaml modes_gen.go
+//go:generate go run ../../uigen -all -root ../../..
 
 import (
 	"image"
@@ -17,10 +17,11 @@ const (
 )
 
 type tileModeControl struct {
-	Mode, Icon                tileMode
-	Label                     string
-	Canvas, Inspector, Bottom tileComponent
-	BottomHeight              int
+	Mode, Icon                 tileMode
+	Label                      string
+	Content, Inspector, Bottom tileComponent
+	BottomHeight               int
+	Canvas                     ui.CanvasDefinition
 }
 
 type tileComponent uint8
@@ -62,8 +63,19 @@ func (editor *editor) selectMode(mode tileMode) {
 	}
 	editor.setLibrary.open = false
 	editor.setLibrary.focus = noLibraryField
+	editor.setLibrary.nameInput.Blur()
+	editor.setLibrary.searchInput.Blur()
+	editor.generation.typing = false
+	editor.generation.field.Blur()
 	editor.tileFilter.Open = false
 	editor.painting = false
+	editor.overflow = false
+	editor.browser.menu = ""
+	editor.browser.search.Blur()
+	editor.browser.focus = false
+	editor.canvasPan = ui.CanvasPan{}
+	editor.pixelScroll = ui.CanvasScroll{}
+	editor.browser.drag = false
 	editor.roomScroll = ui.CanvasScroll{}
 	editor.generation.previewScroll = ui.CanvasScroll{}
 	switch mode {
@@ -84,4 +96,15 @@ func (editor *editor) clickMode(cursor image.Point, layout editorLayout) bool {
 		}
 	}
 	return false
+}
+
+type tileControls []struct{ id, label, hint, icon string }
+
+func (items tileControls) index(id string) int {
+	for i, b := range items {
+		if b.id == id {
+			return i
+		}
+	}
+	panic("unregistered tile action: " + id)
 }

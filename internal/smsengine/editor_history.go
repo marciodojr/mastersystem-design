@@ -75,7 +75,7 @@ func (w *workspace) editorCheckpoint(tab tab) *editorCheckpoint {
 func (w *workspace) beginEditorHistory(clicked bool) {
 	actorDelete := w.tab == spritesTab && (inpututil.IsKeyJustPressed(ebiten.KeyDelete) ||
 		inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonRight))
-	if clicked || actorDelete || inpututil.IsKeyJustPressed(ebiten.KeyEnter) || inpututil.IsKeyJustPressed(ebiten.KeyNumpadEnter) {
+	if w.pendingHistory == nil && (clicked || actorDelete || inpututil.IsKeyJustPressed(ebiten.KeyEnter) || inpututil.IsKeyJustPressed(ebiten.KeyNumpadEnter)) {
 		w.pendingHistory = w.editorCheckpoint(w.tab)
 	}
 }

@@ -18,6 +18,15 @@ type TextInput struct {
 	activity time.Time
 }
 
+// Focus places the caret at the end when opening an inline editor.
+func (field *TextInput) Focus(value string) {
+	field.focused = true
+	field.caret = len([]rune(value))
+	field.activity = time.Now()
+}
+
+func (field *TextInput) Focused() bool { return field.focused }
+
 func (field *TextInput) Blur() { field.focused = false }
 
 // Update handles keyboard input for a focused field and reports whether it captured input.
@@ -26,9 +35,7 @@ func (field *TextInput) Update(bounds image.Rectangle, cursor image.Point, click
 	if clicked {
 		field.Blur()
 		if cursor.In(bounds) {
-			field.focused = true
-			field.caret = len([]rune(value))
-			field.activity = time.Now()
+			field.Focus(value)
 		}
 	}
 	if !field.focused {

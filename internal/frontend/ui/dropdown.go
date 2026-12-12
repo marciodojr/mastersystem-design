@@ -12,6 +12,7 @@ import (
 type Dropdown struct {
 	trigger  image.Rectangle
 	rowLimit int
+	above    bool
 }
 
 const (
@@ -55,9 +56,15 @@ func (menu Dropdown) Trigger() image.Rectangle {
 	return menu.trigger
 }
 
+// Above opens the menu toward the top of a bottom dock.
+func (menu Dropdown) Above() Dropdown { menu.above = true; return menu }
+
 // Row returns the bounds of an option.
 func (menu Dropdown) Row(index int) image.Rectangle {
 	y := menu.trigger.Max.Y + DropdownRowHeight*index
+	if menu.above {
+		y = menu.trigger.Min.Y - DropdownRowHeight*(index+1)
+	}
 	return image.Rect(menu.trigger.Min.X, y, menu.trigger.Max.X, y+DropdownRowHeight)
 }
 

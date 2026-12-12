@@ -7,21 +7,8 @@ import (
 )
 
 func TestGeneratedUIIsCurrent(t *testing.T) {
-	for _, entry := range []struct{ kind, input, output string }{
-		{"theme", "../frontend/ui/theme.yaml", "../frontend/ui/theme_gen.go"},
-		{"toolbar", "../smsengine/ui/emulator-toolbar.yaml", "../smsengine/ui_config_gen.go"},
-		{"map-toolbar", "../smsengine/ui/toolbars/map.yaml", "../smsengine/map_toolbar_config_gen.go"},
-		{"shell", "../smsengine/ui/shell.yaml", "../smsengine/shell_config_gen.go"},
-		{"workspace", "../smsengine/ui/workspaces/map.yaml", "../smsengine/workspace_config_gen.go"},
-		{"panel", "../smsengine/ui/panels/map-inspector.yaml", "../smsengine/panel_config_gen.go"},
-		{"layout", "../smsengine/ui/layouts/map-body.yaml", "../smsengine/layout_config_gen.go"},
-		{"tile-modes", "../romkit/tileeditor/ui/modes.yaml", "../romkit/tileeditor/modes_gen.go"},
-	} {
-		t.Run(entry.kind, func(t *testing.T) {
-			if err := run(true, entry.kind, entry.input, entry.output); err != nil {
-				t.Fatal(err)
-			}
-		})
+	if err := generateAll("../..", true); err != nil {
+		t.Fatal(err)
 	}
 }
 
@@ -146,7 +133,7 @@ func TestToolbarAcceptsSeparatorsAndFlexibleSpacers(t *testing.T) {
 	if _, err := generateToolbar([]byte(withLayoutItems)); err != nil {
 		t.Fatalf("valid separator and spacer were rejected: %v", err)
 	}
-	tooWide := strings.Replace(string(data), "button_width: 76", "button_width: 4096", 1)
+	tooWide := strings.Replace(withLayoutItems, "min_width: 8", "min_width: 900", 1)
 	if _, err := generateToolbar([]byte(tooWide)); err == nil {
 		t.Fatal("toolbar wider than the minimum supported window was accepted")
 	}
@@ -173,25 +160,11 @@ func TestToolbarResolvesInlineGroupsAndRejectsBrokenReferences(t *testing.T) {
 }
 
 func TestPanelGeneratorSupportsNestedChildren(t *testing.T) {
-	data := []byte(`version: 1
-id: map_inspector
-type: panel
-width:
-  minimum: inspector_min_width
-  maximum: inspector_max_width
-padding: panel_padding
-spacing: 4
-background: panel
-border: subtle
-visible: true
-bindings:
-  - id: show_grid
-    kind: value
-    value_type: boolean
-    access: editable
-    path: editor.grid.visible
-children:
-  - id: display
+	data, err := os.ReadFile("../smsengine/ui/panels/map-inspector.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	const groups = `  - id: display
     type: group
     children:
       - id: title
@@ -200,14 +173,15 @@ children:
       - id: grid
         type: checkbox
         label: Show grid
-        binding: show_grid
+        binding: show_artwork
   - id: diagnostics
     type: group
     children:
       - id: grid
         type: label
         label: Grid status
-`)
+`
+	data = []byte(strings.Replace(string(data), "\nchildren:\n", "\nchildren:\n"+groups, 1))
 	source, err := generatePanel(data)
 	if err != nil {
 		t.Fatalf("valid nested panel children were rejected: %v", err)
@@ -215,7 +189,7 @@ children:
 	if !strings.Contains(string(source), `Type: "group"`) || !strings.Contains(string(source), `Label: "Show grid"`) {
 		t.Fatalf("nested panel children were not generated: %s", source)
 	}
-	duplicate := strings.Replace(string(data), "id: grid", "id: title", 1)
+	duplicate := strings.Replace(string(data), "      - id: grid", "      - id: title", 1)
 	if _, err := generatePanel([]byte(duplicate)); err == nil {
 		t.Fatal("duplicate child IDs in a group were accepted")
 	}
@@ -253,6 +227,12 @@ func TestPanelBindingsRejectExpressionsAndMissingReferences(t *testing.T) {
 	data, err := os.ReadFile("../smsengine/ui/panels/map-inspector.yaml")
 	if err != nil {
 		t.Fatal(err)
+	}
+	for _, path := range []string{"room.overlays.missing", "room.tiles.search", "room.selection.tile"} {
+		input := strings.Replace(string(data), "room.overlays.artwork", path, 1)
+		if _, err := generatePanel([]byte(input)); err == nil || !strings.Contains(err.Error(), path) {
+			t.Errorf("unusable checkbox adapter %s: %v", path, err)
+		}
 	}
 	expression := strings.Replace(string(data), "room.overlays.artwork", "room.overlays.artwork()", 1)
 	if _, err := generatePanel([]byte(expression)); err == nil {

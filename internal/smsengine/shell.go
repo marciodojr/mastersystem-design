@@ -28,7 +28,11 @@ func (w *workspace) contentBounds() image.Rectangle {
 
 func (w *workspace) secondaryToolbar() ui.EditorToolbar {
 	content := w.contentBounds()
-	toolbar, _ := ui.LayoutEditorToolbar(content.Size())
+	toolbar, _ := ui.LayoutWorkspaceToolbar(content.Size())
+	if w.tab == playTab && emulatorToolbar.Orientation == ui.ToolbarVertical {
+		toolbar.Orientation = ui.ToolbarVertical
+		toolbar.Bounds = image.Rect(0, 0, toolbar.Bounds.Dy(), content.Dy())
+	}
 	toolbar.Bounds = toolbar.Bounds.Add(content.Min)
 	return toolbar
 }
@@ -39,12 +43,12 @@ func (w *workspace) workspaceColumns(leftWidth, rightWidth int) (ui.EditorToolba
 }
 
 func (w *workspace) workspaceColumnsWithGap(leftWidth, rightWidth, gap int) (ui.EditorToolbar, ui.Columns) {
-	toolbar, body := ui.LayoutEditorToolbar(w.contentBounds().Size())
+	toolbar, body := ui.LayoutWorkspaceToolbar(w.contentBounds().Size())
 	content := ui.WorkspaceBody(body)
 	return toolbar, ui.LayoutColumns(content, leftWidth, rightWidth, gap)
 }
 
-// embeddedView is the host contract for fixed-size editors shared with
+// embeddedView is the host contract for resizable editors shared with
 // the standalone Tiles and Sound commands.
 type embeddedView interface {
 	Layout(width, height int) (int, int)
@@ -65,12 +69,13 @@ func (w *workspace) embeddedEditor() embeddedView {
 }
 
 func fitEditor(content image.Rectangle, editor embeddedView) ui.Surface {
-	width, height := editor.Layout(0, 0)
+	width, height := editor.Layout(content.Dx(), content.Dy())
 	return ui.FitSurface(content, image.Pt(width, height))
 }
 
 func (w *workspace) hasTextFocus() bool {
-	return (w.tab == entitiesTab && w.actors.graphicPicker.open) ||
+	return (w.tab == mapTab && (w.room.searchField.Focused() || w.room.entities.field.Focused() || w.room.position.focused())) ||
+		(w.tab == entitiesTab && w.actors.graphicPicker.open) ||
 		((w.tab == spritesTab || w.tab == entitiesTab) && w.actors.field != "") ||
 		(w.tab == soundTab && w.sound != nil && w.sound.HasTextFocus()) ||
 		(w.tab == tilesTab && w.tiles != nil && w.tiles.HasTextFocus())
@@ -120,20 +125,24 @@ func (w *workspace) click(point image.Point) bool {
 			if !point.In(bounds) {
 				continue
 			}
-			switch generatedActions[index].Action {
-			case "project.save":
-				w.reportSave()
-			case "project.open_folder":
-				w.folder, w.folderError = w.project.root, ""
-				w.showDialog(folderDialog)
-			case "emulator.restart":
-				if err := w.restart(); err != nil {
-					w.event(slog.LevelError, "EMU", "Restart failed", slog.String("error", err.Error()))
-				}
-			}
+			w.runShellAction(generatedActions[index])
 			return true
 		}
 		return !point.In(w.contentBounds())
 	}
 	return true
+}
+
+func (w *workspace) runShellAction(item applicationAction) {
+	switch item.Action {
+	case "project.save":
+		w.reportSave()
+	case "project.open_folder":
+		w.folder, w.folderError = w.project.root, ""
+		w.showDialog(folderDialog)
+	case "emulator.restart":
+		if err := w.restart(); err != nil {
+			w.event(slog.LevelError, "EMU", "Restart failed", slog.String("error", err.Error()))
+		}
+	}
 }

@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=./emulator-toolbar.schema.json
 version: 1
 id: emulator_actions
 type: toolbar
@@ -5,8 +6,7 @@ orientation: horizontal
 alignment: center
 spacing: 4
 padding: 12
-button_width: 76
-button_height: 50
+format: icon_only
 components:
   - id: core_actions
     type: group
@@ -23,6 +23,7 @@ components:
         icon: Play
         variant: secondary
         action: emulator.play
+        parameters: {reset: false}
       - id: build_and_play
         type: button
         label: Build & Play

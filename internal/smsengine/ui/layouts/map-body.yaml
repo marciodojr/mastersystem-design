@@ -3,9 +3,6 @@ id: map_workspace_body
 type: stack
 axis: horizontal
 gap: 12
-scrollbar_gutter:
-  right: 12
-  bottom: 16
 regions:
   - id: rail
     type: fixed

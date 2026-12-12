@@ -2,7 +2,7 @@
 
 An **asset** is a reusable piece of a game's graphics or audio. A Stone floor, a Gem pickup, a jumping sound, and a boss battle track are all assets. The **asset library** is the shared collection of editable assets that have been selected for reuse. Both editors open the bundled library at `romkit/library` when launched from the repository root. A **catalog** is the set of entries that the editors show when you choose **Library**.
 
-A **library entry** pairs an editable `project.json` with an `entry.json` record. The record identifies the asset by a **stable ID** and includes information such as its role, recipe version, seed, and license. Published Tile Sets are under `romkit/library/tile-sets/`. Effects and music are under `romkit/library/sound/`. The stable ID identifies the approved asset even when its display name resembles another entry's name. [Bundled catalog and coverage](../../romkit/library/README.md)
+A **library entry** pairs an editable `project.json` with an `entry.json` record. The record identifies the asset by a **stable ID** and includes information such as its role, recipe version, seed, and license. Published Tile Sets are under `romkit/library/tile-sets/`. Approved effects and music are under `romkit/library/sound/`. [Manually published sound copies](../guides/use-asset-library.md#publish-a-sound) use `sound-effects/` in the same catalog. The stable ID identifies the approved asset even when its display name resembles another entry's name. [Bundled catalog and coverage](../../romkit/library/README.md)
 
 ## Visual asset terms
 

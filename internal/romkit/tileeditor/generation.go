@@ -4,9 +4,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"image"
+	"math/rand/v2"
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -25,6 +27,12 @@ var (
 )
 
 type terrainPanel struct {
+	view, seedText       string
+	field                ui.TextInput
+	grid, typing, locked bool
+	chosen               [terrainCount]bool
+	count                int
+
 	open          bool
 	role          int
 	assetType     int
@@ -56,7 +64,10 @@ func (editor *editor) generateVisual(role, assetType, material int, seed uint64)
 	if roleName == "Terrain" {
 		roomSeed = seed
 	}
-	projects, layout, err := assetgen.VisualCandidates(roleName, typeName, terrainMaterials[material], seed, roomSeed, terrainCount)
+	if editor.generation.count == 0 {
+		editor.generation.count = terrainCount
+	}
+	projects, layout, err := assetgen.VisualCandidates(roleName, typeName, terrainMaterials[material], seed, roomSeed, editor.generation.count)
 	if err != nil {
 		editor.report("Generation failed: "+err.Error(), true)
 		return false
@@ -67,140 +78,22 @@ func (editor *editor) generateVisual(role, assetType, material int, seed uint64)
 	editor.generation.seed = seed
 	editor.generation.roomSeed = roomSeed
 	editor.generation.candidates = projects
+	editor.generation.field.Blur()
+	editor.generation.typing = false
 	editor.generation.selected = 0
+	editor.generation.chosen = [terrainCount]bool{true}
+	editor.generation.seedText = strconv.FormatUint(seed, 10)
+	if editor.generation.view == "" {
+		editor.generation.view = "room"
+	}
 	editor.generation.layout = layout
 	editor.report("", false)
 	return true
 }
 
-func (editor *editor) drawGenerationInspector(screen *ebiten.Image, layout editorLayout) {
-	panel := &editor.generation
-	x, y := layout.inspector.Min.X+12, layout.inspector.Min.Y
-	editor.label(screen, "Tile role", x, y+8, ui.CompactFontSize, theme.SecondaryText)
-	for index, role := range visualRoles {
-		editor.button(screen, layout.filter(0, index), role, index == panel.role)
-	}
-	typeLabel := "Asset type"
-	if panel.role == 0 {
-		typeLabel = "Terrain material"
-	}
-	editor.label(screen, typeLabel, x, y+85, ui.CompactFontSize, theme.SecondaryText)
-	types := assetgen.VisualTypes(visualRoles[panel.role])
-	for index, name := range types {
-		editor.button(screen, layout.filter(1, index), name, index == panel.assetType)
-	}
-	if panel.role != 0 {
-		editor.label(screen, "Room material", x, y+162, ui.CompactFontSize, theme.SecondaryText)
-		for index, material := range terrainMaterials {
-			editor.button(screen, layout.filter(2, index), material, index == panel.material)
-		}
-	}
-	editor.button(screen, layout.generationAction(0), "New batch", false)
-	editor.button(screen, layout.generationAction(1), editor.candidateActionLabel(), true)
-}
-
-func (editor *editor) drawGenerationPreview(screen *ebiten.Image, layout editorLayout) {
-	panel := &editor.generation
-	editor.label(screen, fmt.Sprintf("Room preview · seed %d", panel.seed), layout.canvas.Min.X+12, layout.canvas.Min.Y+9, ui.BodyFontSize, theme.Text)
-	area := layout.roomPreview()
-	zoom := panel.previewZoom
-	if zoom == 0 {
-		zoom = fitRoomZoom(area, panel.layout)
-	}
-	drawRoom(screen, area, panel.layout, panel.candidates[panel.selected], panel.previewOffset, zoom)
-}
-
-func (editor *editor) drawCandidateBrowser(screen *ebiten.Image, layout editorLayout) {
-	panel := &editor.generation
-	editor.label(screen, "Candidates", layout.browser.Min.X+12, layout.browser.Min.Y+10, ui.BodyFontSize, theme.Text)
-	for index, candidate := range panel.candidates {
-		editor.drawCandidate(screen, layout.candidate(index), candidate, fmt.Sprint(index+1), index == panel.selected)
-	}
-}
-
-func (editor *editor) drawCandidate(screen *ebiten.Image, bounds image.Rectangle, project tile.Project, caption string, selected bool) {
-	rect(screen, bounds, theme.Control)
-	if selected {
-		border(screen, bounds, 2, theme.Focus)
-	}
-	pattern := min(1, len(project.Tiles)-1)
-	if pattern >= 0 {
-		tilepreview.Draw(screen, bounds.Min.Add(image.Pt(6, 7)), 4, project.Tiles[pattern], project.Palette, false)
-	}
-	ui.DrawButtonLabel(screen, editor.face, caption, bounds.Min.Add(image.Pt(44, 17)), theme.Text)
-}
-
-func (editor *editor) updateGeneration(cursor image.Point, layout editorLayout) {
-	if inpututil.IsKeyJustPressed(ebiten.KeyEscape) {
-		editor.closeGeneration()
-		return
-	}
-	panel := &editor.generation
-	if updateRoomScroll(layout.roomPreview(), panel.layout, &panel.previewZoom, &panel.previewOffset, &panel.previewScroll, cursor,
-		inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft), ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft)) {
-		return
-	}
-	if !inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) {
-		return
-	}
-	if editor.clickVisualFilters(cursor, layout) {
-		return
-	}
-	switch {
-	case cursor.In(layout.generationAction(0)):
-		editor.generateVisual(panel.role, panel.assetType, panel.material, panel.seed+1)
-	case cursor.In(layout.generationAction(1)):
-		editor.useTerrainCandidate()
-	default:
-		if panel.role != 0 {
-			for index := range terrainMaterials {
-				if cursor.In(layout.filter(2, index)) && index != panel.material {
-					editor.generateVisual(panel.role, panel.assetType, index, panel.seed)
-					return
-				}
-			}
-		}
-		for index := range panel.candidates {
-			if cursor.In(layout.candidate(index)) {
-				panel.selected = index
-				editor.report("", false)
-				return
-			}
-		}
-	}
-}
-
-func (editor *editor) clickVisualFilters(cursor image.Point, layout editorLayout) bool {
-	panel := &editor.generation
-	for index := range visualRoles {
-		if cursor.In(layout.filter(0, index)) {
-			if index != panel.role {
-				editor.generateVisual(index, 0, panel.material, panel.seed)
-			}
-			return true
-		}
-	}
-	for index := range assetgen.VisualTypes(visualRoles[panel.role]) {
-		if cursor.In(layout.filter(1, index)) {
-			if index != panel.assetType {
-				editor.generateVisual(panel.role, index, panel.material, panel.seed)
-			}
-			return true
-		}
-	}
-	return false
-}
-
 func (editor *editor) closeGeneration() {
 	editor.generation.open = false
 	editor.report("", false)
-}
-
-func (editor *editor) candidateActionLabel() string {
-	if editor.embedded {
-		return "Add tiles"
-	}
-	return "Use candidate"
 }
 
 func (editor *editor) useTerrainCandidate() {
@@ -228,9 +121,14 @@ func (editor *editor) openVisualProject(panel *terrainPanel, project tile.Projec
 		editor.exportDir = filepath.Dir(path)
 	}
 	editor.project = project
+	editor.resetArt()
+	editor.history = localHistory{}
 	editor.tileFilter = TileSetFilter{}
 	editor.project.Tiles = append([]tile.Tile(nil), project.Tiles...)
-	editor.previewLayout = panel.layout
+	editor.previewLayout = slices.Clone(panel.layout)
+	for i := range editor.previewLayout {
+		editor.previewLayout[i] = slices.Clone(panel.layout[i])
+	}
 	editor.previewOffset = image.Point{}
 	editor.roomZoom = 0
 	editor.showRoom = true
@@ -300,6 +198,7 @@ func (editor *editor) addVisualProject(panel *terrainPanel, project tile.Project
 		editor.report(err.Error(), true)
 		return
 	}
+	editor.resetArt()
 	editor.project.Palette = palette
 	editor.previewLayout = nil
 	editor.previewOffset = image.Point{}
@@ -387,4 +286,284 @@ func saveTerrainCandidate(parent string, panel *terrainPanel, project tile.Proje
 		return "", err
 	}
 	return path, nil
+}
+
+func (p *terrainPanel) pattern() int {
+	if p.role != 0 {
+		return len(p.candidates[p.selected].Tiles) - 1
+	}
+	return 1
+}
+
+func (p *terrainPanel) scene() [][]int {
+	n := p.pattern()
+	switch p.view {
+	case "single":
+		return [][]int{{n}}
+	case "repeat":
+		return [][]int{{n, n, n}, {n, n, n}, {n, n, n}}
+	case "collection":
+		var rows [][]int
+		for i := range p.candidates[p.selected].Tiles {
+			if i%3 == 0 {
+				rows = append(rows, []int{})
+			}
+			rows[i/3] = append(rows[i/3], i)
+		}
+		return rows
+	}
+	return p.layout
+}
+
+func (e *editor) generatorAction(id string, delta int, l editorLayout) {
+	p := &e.generation
+	switch id {
+	case "grid":
+		p.grid = !p.grid
+		return
+	case "plus", "minus":
+		if p.previewZoom == 0 {
+			p.previewZoom = fitRoomZoom(l.panel.Viewport, p.scene())
+		}
+		p.previewZoom = max(1, min(128, p.previewZoom+delta))
+		return
+	case "fit":
+	default:
+		p.view = id
+	}
+	p.previewZoom = 0
+	p.previewOffset = image.Point{}
+}
+
+func (e *editor) drawGenerationPreview(s *ebiten.Image, l editorLayout) {
+	p := &e.generation
+	scene := p.scene()
+	area := l.panel.Viewport
+	z := p.previewZoom
+	if z == 0 {
+		z = fitRoomZoom(area, scene)
+	}
+	e.caption(s, box(area.Min.X, l.canvas.Min.Y+6, area.Dx(), 30), fmt.Sprintf("Candidate %d     Seed %d     %d×", p.selected+1, p.seed, z))
+	drawRoom(s, l.panel, scene, p.candidates[p.selected], p.previewOffset, z)
+	if p.grid {
+		bounds := roomGeometryAtZoom(area, scene, p.previewOffset, z)
+		tilepreview.Grid(s.SubImage(area).(*ebiten.Image), bounds.Min, 8*z, len(scene[0]), len(scene), true, theme.Focus)
+	}
+}
+
+func (e *editor) drawCandidateBrowser(s *ebiten.Image, l editorLayout) {
+	p := &e.generation
+	e.caption(s, box(l.browser.Min.X+12, l.browser.Min.Y+6, l.browser.Dx()-24, 24), "Candidates    ·    Ctrl + click to compare and add multiple")
+	for i, project := range p.candidates {
+		r := l.candidate(i, len(p.candidates))
+		fill := theme.Control
+		if e.cursor.In(r) {
+			fill = theme.Hover
+		}
+		rect(s, r, fill)
+		if p.chosen[i] {
+			border(s, r, 2, theme.Focus)
+		}
+		if p.selected == i {
+			border(s, r, 2, theme.Caution)
+		}
+		z := max(1, min(r.Dx()-32, r.Dy()-8)/8)
+		tilepreview.Draw(s, r.Min.Add(image.Pt((r.Dx()-8*z+16)/2, (r.Dy()-8*z)/2)), z, project.Tiles[p.pattern()], project.Palette, false)
+		e.caption(s, box(r.Min.X+6, r.Min.Y+4, 22, 20), fmt.Sprint(i+1))
+	}
+}
+
+func (e *editor) drawGenerationInspector(s *ebiten.Image, l editorLayout) {
+	e.generationPanel(s, l, false)
+}
+
+func (e *editor) updateGeneration(c image.Point, l editorLayout) {
+	p := &e.generation
+	clicked := inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft)
+	if !p.typing && inpututil.IsKeyJustPressed(ebiten.KeyEscape) {
+		e.closeGeneration()
+		return
+	}
+	if e.generationPanel(nil, l, clicked) {
+		return
+	}
+	if updateRoomScroll(l.panel, p.scene(), &p.previewZoom, &p.previewOffset, &p.previewScroll, c, clicked, mouseHeld()) {
+		return
+	}
+	if clicked {
+		for i := range p.candidates {
+			if c.In(l.candidate(i, len(p.candidates))) {
+				if !modifier() {
+					p.chosen = [terrainCount]bool{}
+				}
+				p.chosen[i] = !p.chosen[i]
+				p.selected = i
+				if !p.chosen[i] {
+					if k := slices.Index(p.chosen[:], true); k >= 0 {
+						p.selected = k
+					} else {
+						p.chosen[i] = true
+					}
+				}
+				return
+			}
+		}
+	}
+}
+
+func (e *editor) generationPanel(s *ebiten.Image, l editorLayout, click bool) bool {
+	p := &e.generation
+	inner := l.inspector.Inset(4)
+	x, y, w := inner.Min.X, inner.Min.Y, inner.Dx()
+	gap := max(0, min(14, (inner.Dy()-292)/8))
+	button := func(r image.Rectangle, label string, on bool) bool {
+		if s != nil {
+			e.button(s, r, label, on)
+		}
+		return click && e.cursor.In(r)
+	}
+	label := func(name string) {
+		if s != nil {
+			e.caption(s, box(x, y, w, 20), name)
+		}
+		y += 20
+	}
+	group := func(names []string, active int) int {
+		chosen := active
+		for i, name := range names {
+			if button(box(x+i*w/len(names), y, w/len(names)-3, 24), name, i == active) {
+				chosen = i
+			}
+		}
+		y += 27 + gap
+		return chosen
+	}
+	label(tileLabels["role"])
+	role := group(visualRoles, p.role)
+	if role != p.role {
+		return e.generateVisual(role, 0, p.material, p.seed)
+	}
+	if role == 0 {
+		label(tileLabels["terrain"])
+	} else {
+		label(tileLabels["asset"])
+	}
+	kind := group(assetgen.VisualTypes(visualRoles[role]), p.assetType)
+	material := p.material
+	if role != 0 {
+		label(tileLabels["material"])
+		material = group(terrainMaterials, material)
+	}
+	if kind != p.assetType || material != p.material {
+		return e.generateVisual(role, kind, material, p.seed)
+	}
+	label(tileLabels["seed"])
+	field := box(x, y, w-130, 26)
+	if s != nil {
+		theme.DrawTextInput(s, e.face, field, p.field, p.seedText, tileLabels["placeholder"], !p.locked)
+	} else if !p.locked {
+		var captured bool
+		p.seedText, captured = p.field.Update(field, e.cursor, click, p.seedText, 20, func(r rune) bool { return r >= '0' && r <= '9' })
+		p.typing = captured && !inpututil.IsKeyJustPressed(ebiten.KeyEnter) && !inpututil.IsKeyJustPressed(ebiten.KeyEscape)
+		if captured && !p.typing {
+			if seed, err := strconv.ParseUint(p.seedText, 10, 64); err == nil && inpututil.IsKeyJustPressed(ebiten.KeyEnter) {
+				e.generateVisual(role, kind, material, seed)
+			}
+			p.seedText = strconv.FormatUint(p.seed, 10)
+		}
+		if captured {
+			return true
+		}
+	}
+	left := field.Max.X + ui.ButtonMargin
+	for _, item := range seedOps {
+		width := 48
+		if item.id == "random" {
+			width = 74
+		}
+		bounds := box(left, y, width, field.Dy())
+		left += width + ui.ButtonMargin
+		if item.id == "lock" {
+			if button(bounds, item.label, p.locked) {
+				p.locked = !p.locked
+			}
+		} else if p.locked {
+			if s != nil {
+				theme.DrawCenteredButton(s, e.face, bounds, item.label, ui.ButtonDisabled, 1)
+			}
+		} else if button(bounds, item.label, false) {
+			return e.generateVisual(role, kind, material, rand.Uint64())
+		}
+	}
+	y += 30 + gap
+	if s != nil {
+		project := p.candidates[p.selected]
+		var used [16]bool
+		for _, t := range project.Tiles {
+			for _, v := range t {
+				used[v] = true
+			}
+		}
+		for i, v := range project.Palette {
+			if used[i] {
+				rect(s, box(x+i*w/16, y, w/16-1, 16), tilepreview.Color(v))
+			}
+		}
+	}
+	y += 20 + gap
+	if s != nil {
+		e.caption(s, box(x, y, 98, 24), tileLabels["candidates"])
+	}
+	for i, item := range countsOps {
+		n := map[string]int{"two": 2, "four": 4, "eight": 8}[item.id]
+		if button(box(x+100+i*(w-100)/3, y, (w-100)/3-3, 24), item.label, p.count == n) {
+			p.count = n
+			return e.generateVisual(role, kind, material, p.seed)
+		}
+	}
+	y += 28 + gap
+	for i, item := range batchOps {
+		if button(box(x+i%2*w/2, y+i/2*28, w/2-4, 25), item.label, item.id == "selected") {
+			switch item.id {
+			case "batch":
+				seed := p.seed
+				if !p.locked {
+					seed++
+				}
+				e.generateVisual(role, kind, material, seed)
+			case "open":
+				e.useTerrainCandidate()
+				if !p.open {
+					e.showRoom = false
+				}
+			default:
+				e.addCandidates(item.id == "all")
+			}
+			return true
+		}
+	}
+	return false
+}
+
+func (e *editor) addCandidates(all bool) {
+	p := &e.generation
+	count := len(e.project.Tiles)
+	limit := tile.MaxTiles
+	if e.tileLimit != nil {
+		limit = e.tileLimit()
+	}
+	for i, c := range p.candidates {
+		if all || p.chosen[i] {
+			count += len(c.Tiles)
+		}
+	}
+	if count > limit {
+		e.report(fmt.Sprintf("Batch exceeds the %d tile limit.", limit), true)
+		return
+	}
+	for i, c := range p.candidates {
+		if all || p.chosen[i] {
+			e.addVisualProject(p, c)
+		}
+	}
 }

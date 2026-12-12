@@ -2,9 +2,7 @@
 
 package smsengine
 
-import "image"
-
-var generatedMapBodyLayout = layoutDefinition{ID: "map_workspace_body", Type: "stack", Axis: "horizontal", Gap: 12, Columns: 0, Rows: 0, Scrollable: false, ScrollbarGutter: image.Pt(12, 16), Regions: []layoutRegionConfig{
+var generatedMapBodyLayout = layoutDefinition{ID: "map_workspace_body", Type: "stack", Axis: "horizontal", Gap: 12, Columns: 0, Rows: 0, Scrollable: false, Regions: []layoutRegionConfig{
 	{ID: "rail", Type: "fixed", Fixed: 88, Minimum: 0, Maximum: 0},
 	{ID: "canvas", Type: "flexible", Fixed: 0, Minimum: 1, Maximum: 0},
 	{ID: "inspector", Type: "fixed", Fixed: 380, Minimum: 0, Maximum: 0},

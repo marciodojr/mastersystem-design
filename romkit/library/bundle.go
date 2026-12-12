@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 )
 
-//go:embed tile-sets sound LICENSE
+//go:embed tile-sets sound sound-effects LICENSE
 var catalog embed.FS
 
 // Install writes the editable catalog into a new directory. An existing

@@ -31,22 +31,6 @@ type numberEdit struct {
 	invalid bool
 }
 
-func (control numberControl) bounds() (label image.Point, field, slider image.Rectangle) {
-	const labelWidth, valueWidth, height = 96, 60, 27
-	left, right := 610, width-ui.WorkspaceMargin-ui.PanelPadding
-	y := 244 + bodyOffset + control.channel*99
-	switch control.field {
-	case framesField:
-		y = 111 + bodyOffset
-	case periodField:
-		left, right = 300, 586
-	}
-	label = image.Pt(left, y+4)
-	field = image.Rect(right-valueWidth, y, right, y+height)
-	slider = image.Rect(left+labelWidth, y, field.Min.X-ui.PanelPadding, y+height)
-	return label, field, slider
-}
-
 func (control numberControl) limits() (minimum, maximum int) {
 	switch control.field {
 	case framesField:
@@ -78,7 +62,7 @@ func (e *editor) clickNumber(cursor image.Point) bool {
 }
 
 func (e *editor) beginNumberControl(control numberControl, cursor image.Point) bool {
-	_, field, slider := control.bounds()
+	_, field, slider := e.layout().number(control)
 	switch {
 	case cursor.In(field):
 		e.numberEdit = &numberEdit{control: control, text: strconv.Itoa(e.number(control)), replace: true}
@@ -119,7 +103,7 @@ func (e *editor) setNumber(control numberControl, value int) {
 
 func (e *editor) dragNumber(x int) {
 	control := *e.sliderDrag
-	_, _, slider := control.bounds()
+	_, _, slider := e.layout().number(control)
 	offset := min(slider.Dx()-1, max(0, x-slider.Min.X))
 	low, high := control.limits()
 	position := float64(offset) / float64(slider.Dx()-1)

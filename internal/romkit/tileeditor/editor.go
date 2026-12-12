@@ -15,6 +15,21 @@ import (
 )
 
 type editor struct {
+	art                   artwork
+	clip                  patch
+	stroke                stroke
+	history               localHistory
+	tool, tip             string
+	overflow, edgesHidden bool
+	canvasPan             ui.CanvasPan
+	pixelOffset           image.Point
+	zoomShift             image.Point
+	pixelScroll           ui.CanvasScroll
+	secondary             byte
+	colors                colorPanel
+	browser               browserState
+	docks                 [3]dock
+
 	editRevision  uint64
 	embedded      bool
 	size          image.Point
@@ -57,6 +72,9 @@ type editor struct {
 
 func (editor *editor) Layout(width, height int) (int, int) {
 	editor.size = image.Pt(max(minWidth, width), max(minHeight, height))
+	if editor.embedded {
+		editor.size.Y = max(520, height)
+	}
 	return editor.size.X, editor.size.Y
 }
 
@@ -75,7 +93,7 @@ func (editor *editor) RequestClose() bool {
 		editor.removal = nil
 		editor.confirmDialog.Open = false
 		editor.closeDialog = true
-		editor.confirmDialog.Request("Unsaved tile changes", "Close and discard unsaved tile edits?", "Discard")
+		editor.confirmDialog.Show(closePrompt)
 	}
 	return false
 }
@@ -89,6 +107,10 @@ func (editor *editor) Update() error {
 func (editor *editor) UpdateAt(x, y int) error {
 	cursor := image.Pt(x, y)
 	editor.cursor = cursor
+	if !editor.embedded {
+		editor.beginHistory()
+		defer editor.finishHistory()
+	}
 	if editor.confirmDialog.Open {
 		action := editor.confirmDialog.Update(editor.size, cursor, inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft))
 		if action == ui.DialogCancel {
@@ -119,141 +141,71 @@ func (editor *editor) UpdateAt(x, y int) error {
 	}
 	layout := editor.layout()
 	clicked := inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft)
+	if editor.painting {
+		if inpututil.IsKeyJustPressed(ebiten.KeyEscape) {
+			editor.cancelStroke()
+			return nil
+		}
+		held := ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft)
+		if editor.stroke.right {
+			held = ebiten.IsMouseButtonPressed(ebiten.MouseButtonRight)
+		}
+		if !held {
+			editor.painting = false
+			return nil
+		}
+		if p, ok := layout.cell(cursor); ok && p != editor.lastCell && editor.tool != "fill" {
+			editor.dragStroke(p)
+		}
+		return nil
+	}
+	if editor.docks[editor.mode()].resizing {
+		editor.dockInput(layout, false)
+		return nil
+	}
+	if editor.mode() == tileModeEditor && editor.browserInput(layout, clicked) {
+		return nil
+	}
+	if editor.overflow {
+		editor.toolbarInput(layout, clicked)
+		return nil
+	}
 	if clicked && editor.clickMode(cursor, layout) {
-		editor.painting = false
 		return nil
 	}
 	if editor.projectInput(cursor, layout, clicked) {
 		return nil
 	}
+	if editor.toolbarInput(layout, clicked) || editor.dockInput(layout, clicked) {
+		return nil
+	}
 	switch layout.modeDefinition.Inspector {
 	case tilesetLibrary:
 		editor.updateTileSetLibrary(layout)
-		return nil
 	case generationControls:
 		editor.updateGeneration(cursor, layout)
-		return nil
+	default:
+		editor.pixelInput(layout, clicked)
 	}
-	if inpututil.IsKeyJustPressed(ebiten.KeyEscape) {
-		editor.tileFilter.Open = false
-	}
-	if clicked && editor.tileFilter.Captures(cursor, layout.toolbar) {
-		if editor.tileFilter.Click(cursor, layout.toolbar, editor.project) {
-			editor.selectFilteredTile()
-		}
-		editor.painting = false
-		return nil
-	}
-	if editor.tileFilter.Open {
-		_, wheel := ebiten.Wheel()
-		editor.tileFilter.Scroll(layout.toolbar, cursor, editor.project, wheel)
-		return nil
-	}
-	pressed := ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft)
-	if editor.showRoom && len(editor.previewLayout) > 0 &&
-		updateRoomScroll(layout.roomPreview(), editor.previewLayout, &editor.roomZoom, &editor.previewOffset, &editor.roomScroll, cursor, clicked, pressed) {
-		return nil
-	}
-	if !editor.showRoom && pressed && (clicked || editor.painting) && cursor.In(layout.grid) {
-		cell := cursor.Sub(layout.grid.Min).Div(layout.pixelSize)
-		if !editor.painting {
-			editor.lastCell = cell
-		}
-		editor.paint(cell)
-		editor.painting = true
-	} else {
-		editor.painting = false
-		if clicked {
-			editor.click(cursor, layout)
-		}
-	}
-	if !editor.showRoom && cursor.In(layout.grid) && inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonRight) {
-		cell := cursor.Sub(layout.grid.Min).Div(layout.pixelSize)
-		editor.selectedColor = editor.project.Tiles[editor.selectedTile][cell.Y*tile.Side+cell.X]
-	}
-	_, wheelY := ebiten.Wheel()
-	if !editor.showRoom && cursor.In(layout.canvas) && !pressed {
-		_, _, zoom := ui.CanvasWheel()
-		if zoom != 0 {
-			editor.zoomStep = ui.ZoomByWheel(editor.selectedZoomStep()+1, zoom)
-		}
-	} else if cursor.In(layout.browser) && wheelY != 0 {
-		editor.navigateTiles(-int(wheelY)*layout.thumbnailCount(), false)
-	}
-
 	return nil
 }
 
 func (editor *editor) projectInput(cursor image.Point, layout editorLayout, clicked bool) bool {
-	if editor.embedded {
+	if editor.embedded || (!clicked && editor.HasTextFocus()) {
 		return false
 	}
 	modifier := ebiten.IsKeyPressed(ebiten.KeyControl) || ebiten.IsKeyPressed(ebiten.KeyMeta)
 	switch {
-	case clicked && cursor.In(layout.projectAction(0)) || modifier && inpututil.IsKeyJustPressed(ebiten.KeyS):
+	case clicked && cursor.In(layout.projectAction("save")) || modifier && inpututil.IsKeyJustPressed(ebiten.KeyS):
 		editor.save()
-	case clicked && cursor.In(layout.projectAction(1)) || modifier && inpututil.IsKeyJustPressed(ebiten.KeyO):
+	case clicked && cursor.In(layout.projectAction("reopen")) || modifier && inpututil.IsKeyJustPressed(ebiten.KeyO):
 		editor.requestReopen()
-	case clicked && cursor.In(layout.projectAction(2)) || modifier && inpututil.IsKeyJustPressed(ebiten.KeyE):
+	case clicked && cursor.In(layout.projectAction("export")) || modifier && inpututil.IsKeyJustPressed(ebiten.KeyE):
 		editor.export()
 	default:
-		if clicked {
-		}
 		return false
 	}
 	return true
-}
-
-func (editor *editor) click(cursor image.Point, layout editorLayout) {
-	switch {
-	case editor.previewLayout != nil && cursor.In(layout.viewButton(1)):
-		editor.showRoom = true
-	case editor.previewLayout != nil && cursor.In(layout.viewButton(0)):
-		editor.showRoom = false
-	case editor.clickRoomPreview(cursor):
-		return
-	case cursor.In(layout.toolbar.GridButton()):
-		editor.gridHidden = !editor.gridHidden
-	case editor.clickTileTransform(cursor, layout):
-		return
-	case cursor.In(layout.setAction(0)):
-		editor.setName = &setNameEdit{}
-		editor.report("Enter a name for the new tile set.", false)
-	case cursor.In(layout.setAction(1)):
-		set := editor.project.SetForSlot(editor.selectedTile)
-		editor.setName = &setNameEdit{id: set.ID, name: set.Name}
-		editor.report("Edit the tile set name, then press Enter.", false)
-	case cursor.In(layout.setAction(2)):
-		set := editor.project.SetForSlot(editor.selectedTile)
-		editor.setName = &setNameEdit{copyFrom: set.ID, name: set.Name + " Copy"}
-		editor.report("Name the duplicate, then press Enter.", false)
-	case cursor.In(layout.setAction(3)):
-		editor.confirmRemoval(true)
-	case cursor.In(layout.tileAction(5)):
-		editor.confirmRemoval(false)
-	case cursor.In(layout.tileAction(2)):
-		editor.navigateTiles(-1, false)
-	case cursor.In(layout.tileAction(3)):
-		editor.navigateTiles(1, false)
-	case cursor.In(layout.tileAction(0)):
-		editor.navigateTiles(-1, true)
-	case cursor.In(layout.tileAction(1)):
-		editor.navigateTiles(1, true)
-	case cursor.In(layout.tileAction(4)):
-		if len(editor.project.Tiles) == tile.MaxTiles {
-			editor.report("The project has reached 512 tiles.", true)
-			return
-		}
-		set := editor.project.SetForSlot(editor.selectedTile)
-		if err := editor.project.AddTiles(set.ID, []tile.Tile{{}}); err != nil {
-			editor.report(err.Error(), true)
-			return
-		}
-		editor.selectedTile = len(editor.project.Tiles) - 1
-		editor.markDirty()
-	default:
-		editor.selectOrSetColor(cursor, layout)
-	}
 }
 
 func (editor *editor) moveTile(destination int) {
@@ -278,55 +230,9 @@ func (editor *editor) moveTile(destination int) {
 		}
 	}
 	editor.selectedTile = destination
+	editor.resetArt()
 	editor.markDirty()
 	editor.report(fmt.Sprintf("Moved tile %d to position %d", from+1, destination+1), false)
-}
-
-func (editor *editor) selectOrSetColor(cursor image.Point, layout editorLayout) {
-	for index := range editor.project.Palette {
-		if cursor.In(layout.swatch(index)) {
-			editor.selectedColor = byte(index)
-			return
-		}
-	}
-	for channel := range 3 {
-		for level := range 4 {
-			if cursor.In(layout.level(channel, level)) {
-				shift := channel * 2
-				previous := editor.project.Palette[editor.selectedColor]
-				value := previous&^(3<<shift) | byte(level<<shift)
-				if previous != value {
-					editor.project.Palette[editor.selectedColor] = value
-					editor.markDirty()
-				}
-				return
-			}
-		}
-	}
-	slots := editor.browserSlots()
-	start := editor.pageStart(layout, slots)
-	for index, slot := range slots[start:min(start+layout.thumbnailCount(), len(slots))] {
-		if cursor.In(layout.thumbnail(index)) {
-			editor.selectedTile = slot
-			return
-		}
-	}
-}
-
-func (editor *editor) paint(cell image.Point) {
-	delta := cell.Sub(editor.lastCell)
-	steps := max(1, delta.X, -delta.X, delta.Y, -delta.Y)
-	pixels := &editor.project.Tiles[editor.selectedTile]
-	for step := 0; step <= steps; step++ {
-		x := editor.lastCell.X + delta.X*step/steps
-		y := editor.lastCell.Y + delta.Y*step/steps
-		index := y*tile.Side + x
-		if pixels[index] != editor.selectedColor {
-			pixels[index] = editor.selectedColor
-			editor.markDirty()
-		}
-	}
-	editor.lastCell = cell
 }
 
 func (editor *editor) markDirty() {
@@ -354,7 +260,7 @@ func (editor *editor) save() {
 func (editor *editor) requestReopen() {
 	if editor.dirty {
 		editor.closeDialog = false
-		editor.confirmDialog.Request("Unsaved tile changes", "Reopen and discard unsaved tile edits?", "Discard")
+		editor.confirmDialog.Show(reopenPrompt)
 		return
 	}
 	editor.reopen()
@@ -383,6 +289,8 @@ func (editor *editor) reopen() {
 	}
 	project.EnsureCatalog()
 	editor.project = project
+	editor.resetArt()
+	editor.history = localHistory{}
 	editor.tileFilter = TileSetFilter{}
 	editor.selectedTile = min(editor.selectedTile, len(project.Tiles)-1)
 	if editor.setLibrary.open && editor.setLibrary.publish {
@@ -419,11 +327,6 @@ func (editor *editor) browserSlots() []int {
 	return editor.project.AppendSetSlots(editor.browserBuffer[:0], editor.tileFilter.Set, tile.MaxTiles)
 }
 
-func (editor *editor) pageStart(layout editorLayout, slots []int) int {
-	count := layout.thumbnailCount()
-	return max(0, slices.Index(slots, editor.selectedTile)) / count * count
-}
-
 func (editor *editor) selectFilteredTile() {
 	slots := editor.browserSlots()
 	if len(slots) == 0 {
@@ -446,11 +349,4 @@ func (editor *editor) navigateTiles(delta int, move bool) {
 	} else if len(slots) > 0 {
 		editor.selectedTile = slots[min(max(0, next), len(slots)-1)]
 	}
-}
-
-func (editor *editor) selectedZoomStep() int {
-	if editor.zoomStep == 0 {
-		return ui.ZoomSteps - 1
-	}
-	return editor.zoomStep - 1
 }

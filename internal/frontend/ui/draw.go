@@ -123,12 +123,41 @@ func (theme Theme) buttonFill(screen *ebiten.Image, bounds image.Rectangle, stat
 
 // DrawIconButton draws a toolbar icon above its label with the shared states.
 func (theme Theme) DrawIconButton(screen *ebiten.Image, source *text.GoTextFaceSource, bounds image.Rectangle, label string, state ButtonState, icon func(float32, float32, color.Color)) {
+	theme.DrawToolbarButton(screen, source, bounds, IconName, label, state, icon)
+}
+
+// DrawToolbarButton retains the name for the gallery even when only the icon is visible.
+func (theme Theme) DrawToolbarButton(screen *ebiten.Image, source *text.GoTextFaceSource, bounds image.Rectangle, format ButtonFormat, label string, state ButtonState, icon func(float32, float32, color.Color)) {
 	foreground := theme.buttonFill(screen, bounds, state)
 	center := bounds.Min.X + bounds.Dx()/2
+	if format == IconOnly {
+		icon(float32(center), float32(bounds.Min.Y+bounds.Dy()/2), foreground)
+		captureButton(screen, bounds, label)
+		return
+	}
 	labelTop := min(toolLabelTop, bounds.Dy()-buttonLineHeight)
 	iconY := min(toolIconCenter, labelTop-ButtonIconSize/2-buttonIconLabelGap)
 	icon(float32(center), float32(bounds.Min.Y+iconY), foreground)
 	labelBounds := image.Rect(bounds.Min.X, bounds.Min.Y+labelTop, bounds.Max.X, bounds.Min.Y+labelTop+buttonLineHeight)
 	drawCenteredButtonLabel(screen, source, labelBounds, label, foreground, 1)
 	captureButton(screen, bounds, label)
+}
+
+// DrawToolbarHint displays the hovered action below the toolbar.
+func (theme Theme) DrawToolbarHint(screen *ebiten.Image, source *text.GoTextFaceSource, toolbar EditorToolbar, cursor image.Point, label string) {
+	if label == "" {
+		return
+	}
+	face := &text.GoTextFace{Source: source, Size: ButtonFontSize}
+	width, _ := text.Measure(label, face, 0)
+	w := min(screen.Bounds().Dx(), int(width)+2*ButtonPadding)
+	x := max(screen.Bounds().Min.X, min(cursor.X-w/2, screen.Bounds().Max.X-w))
+	y := toolbar.Bounds.Max.Y
+	if toolbar.Orientation == ToolbarVertical {
+		x = min(toolbar.Bounds.Max.X, screen.Bounds().Max.X-w)
+		y = max(screen.Bounds().Min.Y, min(cursor.Y-PanelButtonHeight/2, screen.Bounds().Max.Y-PanelButtonHeight))
+	}
+	bounds := image.Rect(x, y, x+w, y+PanelButtonHeight)
+	FillRect(screen, bounds, theme.Canvas)
+	drawCenteredButtonLabel(screen, source, bounds, label, theme.Text, 1)
 }

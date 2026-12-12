@@ -24,17 +24,18 @@ var (
 )
 
 type mapLayout struct {
-	toolbar                                           ui.EditorToolbar
-	rail, sidebar, viewport                           image.Rectangle
-	panelBounds                                       image.Rectangle
-	panelRegions                                      ui.PanelRegions
-	panelOptions                                      ui.PanelOptions
-	panelState                                        *ui.PanelState
-	panelVisible                                      bool
-	panelCollapsed                                    bool
-	picker                                            image.Rectangle
-	pickerPanel                                       image.Rectangle
-	context                                           image.Point
+	toolbar        ui.EditorToolbar
+	rail, sidebar  image.Rectangle
+	canvas         ui.CanvasPanel
+	panelBounds    image.Rectangle
+	panelRegions   ui.PanelRegions
+	panelOptions   ui.PanelOptions
+	panelState     *ui.PanelState
+	panelVisible   bool
+	panelCollapsed bool
+	picker         image.Rectangle
+	pickerPanel    image.Rectangle
+
 	pickerCell, pickerColumns, pickerRows, brushScale int
 	inspectorLayout
 	brush image.Point
@@ -62,13 +63,9 @@ func (w *workspace) mapLayout() mapLayout {
 		panelRegions = panelState.Layout(panelBounds, panelOptions)
 	}
 	sidebar := panelRegions.Header.Union(panelRegions.Body)
-	viewport := columns.Center
-	viewport.Max.Y = max(viewport.Min.Y, viewport.Max.Y-generatedMapBodyLayout.ScrollbarGutter.Y)
-	viewport.Max.X = max(viewport.Min.X, viewport.Max.X-generatedMapBodyLayout.ScrollbarGutter.X)
-	rail := columns.Left
-	rail.Min.Y = viewport.Min.Y
+	canvas := generatedMapWorkspace.Canvas.Layout(columns.Center)
 	base := mapLayout{
-		toolbar: toolbar, rail: rail, sidebar: sidebar, viewport: viewport,
+		toolbar: toolbar, rail: columns.Left, sidebar: sidebar, canvas: canvas,
 		panelBounds: panelBounds, panelRegions: panelRegions, panelOptions: panelOptions,
 		panelState: panelState, panelVisible: panelVisible, panelCollapsed: panelVisible && panelState.Collapsed,
 	}
@@ -85,7 +82,7 @@ func (w *workspace) mapWorkspaceColumns(rightWidth int) (ui.EditorToolbar, ui.Co
 	body := image.Rectangle{Max: w.contentBounds().Size()}
 	var toolbar ui.EditorToolbar
 	if generatedMapWorkspace.regionEnabled("workspace_toolbar") {
-		toolbar, body = ui.LayoutEditorToolbar(body.Size())
+		toolbar, body = ui.LayoutWorkspaceToolbar(body.Size())
 	}
 	regions := make([]layoutRegionConfig, 0, len(generatedMapBodyLayout.Regions))
 	ids := make([]string, 0, len(generatedMapBodyLayout.Regions))
@@ -123,21 +120,6 @@ func (w *workspace) mapWorkspaceColumns(rightWidth int) (ui.EditorToolbar, ui.Co
 
 func (layout mapLayout) createButton() image.Rectangle {
 	return image.Rect(12, 38, 154, 70).Add(image.Pt(0, layout.toolbar.Bounds.Max.Y))
-}
-
-func (layout mapLayout) tileControl(origin image.Point, index int) image.Rectangle {
-	top := origin.Y + index/3*(ui.ToolbarButtonHeight+ui.ToolbarButtonGap)
-	toolbar := ui.Toolbar{
-		Bounds:      image.Rect(layout.sidebar.Min.X, top, layout.sidebar.Max.X, top+ui.ToolbarButtonHeight),
-		Orientation: ui.ToolbarHorizontal,
-	}
-	offset := (layout.sidebar.Dx()-ui.ToolbarGroupWidth(3))/2 + index%3*ui.ToolbarButtonStride
-	return toolbar.Button(offset)
-}
-
-func (layout mapLayout) contextButton(index int) image.Rectangle {
-	top := layout.context.Y - layout.sidebar.Min.Y + index*(ui.PanelButtonHeight+ui.PanelButtonGap)
-	return ui.PanelButtonBounds(layout.sidebar, top, 0, 1, ui.PanelButtonHeight)
 }
 
 func (layout mapLayout) overlayOption(index int) image.Rectangle {
@@ -202,13 +184,10 @@ func (w *workspace) updateMapInspector(cursor image.Point, clicked, pressed bool
 	}
 	oldWidth := layout.panelState.Width
 	resizeBounds := layout.panelBounds
-	resizeBounds.Min.X = layout.viewport.Min.X
+	resizeBounds.Min.X = layout.canvas.Bounds.Min.X
 	if layout.panelState.Update(resizeBounds, layout.panelOptions, cursor, clicked, pressed, wheelY) {
 		if layout.panelState.Width != oldWidth {
-			w.room.setBounds(w.mapLayout().viewport)
-		}
-		if layout.panelState.Collapsed {
-			w.room.menu = noRoomMenu
+			w.room.setPanel(w.mapLayout().canvas)
 		}
 		return true
 	}
@@ -236,32 +215,35 @@ type roomEditor struct {
 	previewPalette      [tilemap.Rows][tilemap.Columns]uint8
 	selected, pickerRow int
 	inspectorState
-	pickerDrag         bool
-	pickerGrab         int
-	tileCount          int
-	pickerFilter       tileeditor.TileSetFilter
-	pickerSlots        []int
-	transform          tilemap.Transform
-	palette            uint8
-	priority           bool
-	alternatePalette   *[tile.Colors]byte
-	dirty, redraw      bool
-	preview            *ebiten.Image
-	picker             *ebiten.Image
-	brush              *ebiten.Image
-	tool               roomTool
-	overlays           [8]bool
-	menu               roomMenu
+	pickerDrag       bool
+	pickerGrab       int
+	tileCount        int
+	pickerFilter     tileeditor.TileSetFilter
+	pickerSlots      []int
+	transform        tilemap.Transform
+	palette          uint8
+	priority         bool
+	alternatePalette *[tile.Colors]byte
+	dirty, redraw    bool
+	preview          *ebiten.Image
+	picker           *ebiten.Image
+	brush            *ebiten.Image
+	tool             roomTool
+	overlays         [8]bool
+
 	gameplayPreview    *ebiten.Image
 	sceneSprites       int
 	peakScanline       int
 	moveEntity         bool
 	definitionOffset   int
-	inspectEnvironment bool
+	entities           entityBrush
+	position           positionInput
+	env                environmentBrush
 	inspected          image.Point
 	hasInspected       bool
 	selectedEntity     string
 	definition         string
+	region             regionState
 	selection          map[image.Point]bool
 	selectionBefore    map[image.Point]bool
 	selectionStart     image.Point
@@ -271,8 +253,6 @@ type roomEditor struct {
 	selectionDelta     image.Point
 	selectionDropValid bool
 	history            roomHistory
-	solidStroke        bool
-	solidVisited       [tilemap.Rows][tilemap.Columns]bool
 }
 
 type roomTool int
@@ -388,14 +368,14 @@ func (room *roomEditor) swap(from, to int) bool {
 func (w *workspace) updateRoom(cursor image.Point, clicked, pressed bool) {
 	room := &w.room
 	if !pressed || clicked {
-		room.solidStroke = false
+		if clicked {
+			room.env.dragging = false
+		}
 		room.history.strokeRecorded = false
 	}
 	layout := w.mapLayout()
-	if room.menu != noRoomMenu {
-		if clicked {
-			w.updateRoomMenu(cursor, layout)
-		}
+	if room.env.dragging && room.tool == paintSolid {
+		w.environmentPointer(cursor, clicked, pressed)
 		return
 	}
 	if clicked {
@@ -429,7 +409,7 @@ func (w *workspace) updateRoom(cursor image.Point, clicked, pressed bool) {
 	if room.tool.layer() == 2 && cursor.In(layout.entityBrowser()) && !ebiten.IsKeyPressed(ebiten.KeyShift) {
 		_, wheel := ebiten.Wheel()
 		if wheel != 0 {
-			room.definitionOffset = min(max(room.definitionOffset-int(math.Copysign(1, wheel)), 0), max(0, len(w.actors.library.Entities)-1))
+			room.definitionOffset = min(max(room.definitionOffset-int(math.Copysign(1, wheel)), 0), max(0, len(w.entityChoices())-layout.entityRows()))
 		}
 	}
 	if room.tool == selectCells && w.updateRoomSelection(cursor, layout, clicked, pressed) {
@@ -444,23 +424,31 @@ func (w *workspace) updateRoom(cursor image.Point, clicked, pressed bool) {
 						room.entityPickupMode = room.tool == placePickup
 					}
 					room.tool = tool
+					if tool == paintSolid && !room.env.visibilityChosen {
+						room.overlays[solidOverlay] = true
+					}
 					if tool == placeSpawn && room.entityPickupMode {
 						room.tool = placePickup
 					}
 					if tool == paintTiles && room.paintSceneryMode {
 						room.tool = paintScenery
 					}
+					if tool == placeSpawn {
+						w.chooseBrush()
+						if !room.entities.visibilityChosen {
+							room.overlays[entityOverlay] = true
+						}
+					}
 					room.searchField.Blur()
+					room.entities.field.Blur()
 				}
 				return
 			}
 		}
-		if cursor.In(layout.clip) && w.updateRoomContext(cursor, layout) {
-			return
-		}
+
 	}
 	switch {
-	case pressed && cursor.In(room.bounds):
+	case pressed && cursor.In(room.panel.Viewport):
 		if position, ok := room.cellAt(cursor); ok {
 			if room.tool == paintTiles || room.tool == paintScenery {
 				if len(room.pickerSlots) == 0 {
@@ -478,85 +466,17 @@ func (w *workspace) updateRoom(cursor image.Point, clicked, pressed bool) {
 					room.Visual[position.Y][position.X] = brush
 				}
 			} else if room.tool == paintSolid {
-				if clicked {
-					room.inspected, room.hasInspected = position, true
-					if room.inspectEnvironment {
-						return
-					}
-					room.solidStroke = true
-					room.solidVisited = [tilemap.Rows][tilemap.Columns]bool{}
-				}
-				if room.solidStroke && !room.solidVisited[position.Y][position.X] {
-					room.solidVisited[position.Y][position.X] = true
-					w.toggleRoomProperty(position)
-				}
+				w.environmentPointer(cursor, clicked, pressed)
 			} else if clicked {
-				w.toggleRoomProperty(position)
+				w.entityPointer(position)
 			}
 		}
 
 	}
-}
-
-func (room *roomEditor) contextControls() []mapContextControl {
-	switch room.tool.layer() {
-	case 1:
-		return generatedMapInspector.EnvironmentControls
-	case 2:
-		return generatedMapInspector.EntityControls
-	default:
-		return nil
-	}
-}
-
-func (w *workspace) updateRoomContext(cursor image.Point, layout mapLayout) bool {
-	room := &w.room
-	if room.tool.layer() == 2 {
-		for i, definition := range w.actors.library.Entities {
-			if !cursor.In(layout.entityOption(i - room.definitionOffset)) {
-				continue
-			}
-			room.moveEntity = false
-			room.definition = definition.ID
-			room.tool = placePickup
-			if definition.Kind == "player" {
-				room.tool = placeSpawn
-			}
-			return true
-		}
-	}
-	for i, control := range room.contextControls() {
-		if !cursor.In(layout.contextButton(i)) {
-			continue
-		}
-		switch control.Action {
-		case mapSolidBrush:
-			room.inspectEnvironment = false
-		case mapInspectCell:
-			room.inspectEnvironment = true
-		case mapClearProperties:
-			if room.hasInspected {
-				cell := &room.Environment[room.inspected.Y][room.inspected.X]
-				if cell.Properties != 0 {
-					room.recordEdit()
-					cell.Properties = 0
-				}
-			}
-		case mapPlayerSpawn:
-			room.moveEntity = false
-			room.tool = placeSpawn
-			room.definition = "default-player"
-		case mapPickup:
-			room.moveEntity = false
-			room.tool = placePickup
-			room.definition = "default-gem"
-		}
-		return true
-	}
-	return room.tool == selectCells
 }
 
 func (room *roomEditor) removeSelectedEntity() {
+	room.entities.mode = ""
 	room.moveEntity = false
 	for i, entry := range room.Placements {
 		if entry.ID == room.selectedEntity {
@@ -568,22 +488,9 @@ func (room *roomEditor) removeSelectedEntity() {
 	}
 }
 
-func (w *workspace) toggleRoomProperty(position image.Point) {
+func (w *workspace) placeEntity(position image.Point) {
 	room := &w.room
 	environment := &room.Environment[position.Y][position.X]
-	if room.tool == paintSolid {
-		if environment.Properties&tilemap.Solid == 0 {
-			for _, entity := range room.Placements {
-				if entity.Row == position.Y && entity.Column == position.X {
-					w.warn(fmt.Errorf("move or remove the entity before making its cell solid"))
-					return
-				}
-			}
-		}
-		room.recordStroke()
-		environment.Properties ^= tilemap.Solid
-		return
-	}
 	if environment.Properties&tilemap.Solid != 0 {
 		w.warn(fmt.Errorf("clear Solid on this cell before placing an entity"))
 		return
@@ -613,28 +520,15 @@ func (w *workspace) toggleRoomProperty(position image.Point) {
 		kind = tilemap.Spawn
 	}
 	definitionID := room.definition
-	expected := actor.Pickup
-	if kind == tilemap.Spawn {
-		expected = actor.Player
-	}
-	selected, ok := w.actors.library.Entity(definitionID)
-	if !ok || selected.Kind != expected {
-		definitionID = "default-gem"
-		if kind == tilemap.Spawn {
-			definitionID = "default-player"
-		}
-	}
 	if _, ok := w.actors.library.Entity(definitionID); !ok {
-		definitionID = ""
+		return
 	}
 	for i, entry := range room.Placements {
 		if entry.Type != kind {
 			continue
 		}
 		if entry.Row == position.Y && entry.Column == position.X {
-			room.recordEdit()
-			room.Placements = slices.Delete(room.Placements, i, i+1)
-			room.selectedEntity = ""
+			room.selectedEntity = entry.ID
 			return
 		}
 		if kind == tilemap.Spawn {
@@ -647,17 +541,21 @@ func (w *workspace) toggleRoomProperty(position image.Point) {
 			return
 		}
 	}
+	id := placementID(room.Placements, kind, position)
+	room.recordEdit()
+	room.Placements = append(room.Placements, tilemap.Placement{ID: id, Type: kind, Row: position.Y, Column: position.X, DefinitionID: definitionID})
+	room.selectedEntity = id
+}
+func placementID(existing []tilemap.Placement, kind tilemap.Object, position image.Point) string {
 	prefix := fmt.Sprintf("%s-%d-%d", kind, position.Y, position.X)
 	id := prefix
 	for ordinal := 2; ; ordinal++ {
-		if !slices.ContainsFunc(room.Placements, func(p tilemap.Placement) bool { return p.ID == id }) {
+		if !slices.ContainsFunc(existing, func(p tilemap.Placement) bool { return p.ID == id }) {
 			break
 		}
 		id = fmt.Sprintf("%s-%d", prefix, ordinal)
 	}
-	room.recordEdit()
-	room.Placements = append(room.Placements, tilemap.Placement{ID: id, Type: kind, Row: position.Y, Column: position.X, DefinitionID: definitionID})
-	room.selectedEntity = id
+	return id
 }
 
 func (room *roomEditor) rightClick(cursor image.Point, graphics tile.Project) {
@@ -693,6 +591,8 @@ func (room *roomEditor) rightClick(cursor image.Point, graphics tile.Project) {
 			}
 		}
 		room.selectedEntity = next
+		room.entities.mode = ""
+		room.moveEntity = false
 	}
 }
 
@@ -800,7 +700,18 @@ func (w *workspace) drawRoom(screen *ebiten.Image) {
 		room.render(graphics, w.actors.library)
 		room.redraw = false
 	}
-	w.drawRoomViewport(screen)
+	if room.tool == selectCells {
+		room.region.hoverTransform = tilemap.Identity
+		s := layout.section("tile_transforms")
+		if !s.body.Empty() {
+			for i, c := range generatedMapInspector.BrushControls {
+				if c.Action < len(roomTransforms) && w.inspectorCursor().In(s.transform(i).Intersect(layout.clip)) {
+					room.region.hoverTransform = roomTransforms[c.Action]
+				}
+			}
+		}
+	}
+	w.drawRoomViewport(screen, layout.canvas, graphics)
 	w.drawRoomTools(screen, layout)
 	if layout.panelVisible {
 		background := theme.Panel
@@ -834,82 +745,6 @@ func priorityValue(priority bool) int {
 		return 1
 	}
 	return 0
-}
-
-func tileAttributeLabel(name string, value int) string {
-	switch value {
-	case -2:
-		return name
-	case -1:
-		return name + " ±"
-	default:
-		return fmt.Sprintf("%s %d", name, value)
-	}
-}
-
-func (w *workspace) drawPriorityButton(screen *ebiten.Image, rect image.Rectangle, label string, value int) {
-	w.drawBrushButton(screen, rect, tileAttributeLabel(label, value), value == 1, func(x, y float32, tint color.Color) {
-		half := float32(ui.ButtonIconSize) / 2
-		vector.StrokeRect(screen, x-half, y-half, half*1.5, half*1.5, ui.ButtonIconStroke, tint, true)
-		vector.StrokeLine(screen, x+half, y-half/2, x+half, y+half, ui.ButtonIconStroke, tint, true)
-		vector.StrokeLine(screen, x+half, y+half, x-half/2, y+half, ui.ButtonIconStroke, tint, true)
-	})
-}
-
-func (w *workspace) drawPaletteButton(screen *ebiten.Image, rect image.Rectangle, label string, palette int, colors [tile.Colors]byte) {
-	if palette == 1 && w.room.alternatePalette != nil {
-		colors = *w.room.alternatePalette
-	}
-	w.drawBrushButton(screen, rect, tileAttributeLabel(label, palette), palette == 1, func(x, y float32, tint color.Color) {
-		half := float32(ui.ButtonIconSize) / 2
-		for i, index := range [...]int{1, 4, 7, 12} {
-			vector.FillRect(screen, x-half+float32(i%2)*half, y-half+float32(i/2)*half, half-1, half-1, tilepreview.Color(colors[index]), false)
-		}
-		vector.StrokeRect(screen, x-half, y-half, ui.ButtonIconSize-1, ui.ButtonIconSize-1, 1, tint, false)
-	})
-}
-
-func (w *workspace) drawBrushButton(screen *ebiten.Image, rect image.Rectangle, label string, active bool, icon func(float32, float32, color.Color)) {
-	state := workspaceButtonState(active, w.drawCursor(screen).In(rect))
-	theme.DrawIconButton(screen, w.face.Source, rect, label, state, icon)
-}
-
-func drawTransformIcon(screen *ebiten.Image, cx, cy float32, transform tilemap.Transform, tint color.Color) {
-	line := func(x1, y1, x2, y2 float32) {
-		const scale = ui.ButtonIconSize / 24.0
-		vector.StrokeLine(screen, cx+x1*scale, cy+y1*scale, cx+x2*scale, cy+y2*scale, ui.ButtonIconStroke, tint, true)
-	}
-	switch transform {
-	case tilemap.FlipHorizontal, tilemap.FlipVertical:
-		if transform == tilemap.FlipVertical {
-			horizontal := line
-			line = func(x1, y1, x2, y2 float32) { horizontal(y1, x1, y2, x2) }
-		}
-		for _, side := range []float32{-1, 1} {
-			line(side*5, -11, side*12, -11)
-			line(side*12, -11, side*12, 11)
-			line(side*12, 11, side*5, 11)
-		}
-		for _, y := range []float32{-11, -3, 5} {
-			line(0, y, 0, y+5)
-		}
-	case tilemap.Rotate270, tilemap.Rotate90:
-		direction := float32(1)
-		if transform == tilemap.Rotate270 {
-			direction = -1
-		}
-		var lastX, lastY float32
-		for step := range 25 {
-			angle := math.Pi/12 + float64(step)*(5*math.Pi/3)/24
-			x, y := direction*float32(11*math.Cos(angle)), float32(11*math.Sin(angle))
-			if step > 0 {
-				line(lastX, lastY, x, y)
-			}
-			lastX, lastY = x, y
-		}
-		line(lastX, lastY, lastX-7*direction, lastY)
-		line(lastX, lastY, lastX, lastY-7)
-	}
 }
 
 func (room *roomEditor) render(graphics tile.Project, library actor.Library) {
@@ -982,14 +817,6 @@ func drawScaled(screen, source *ebiten.Image, origin image.Point, scale float64)
 	screen.DrawImage(source, &options)
 }
 
-func (layout mapLayout) entityOption(index int) image.Rectangle {
-	button := layout.contextButton(0).Add(image.Pt(0, entityListTop+index*33))
-	if index < 0 || button.Max.Y > layout.contextBottom {
-		return image.Rectangle{}
-	}
-	return button
-}
-
 // renderGameplay estimates the initial SAT in player-first placement order.
 // Background priority masks only nonzero background indices.
 func (room *roomEditor) renderGameplay(graphics tile.Project, library actor.Library, palette [tile.Colors]color.RGBA, priority [192][256]bool) {
@@ -1002,14 +829,7 @@ func (room *roomEditor) renderGameplay(graphics tile.Project, library actor.Libr
 			if placement.Type != kind {
 				continue
 			}
-			id := placement.DefinitionID
-			if id == "" {
-				id = "default-gem"
-				if kind == tilemap.Spawn {
-					id = "default-player"
-				}
-			}
-			definition, _ := library.Entity(id)
+			definition, _ := library.Entity(placementDefinition(placement))
 			sprite, _ := library.Graphic(definition, 0)
 			capacity := len(sprite.Parts)
 			if animation, ok := library.Animation(definition.Animation); ok {

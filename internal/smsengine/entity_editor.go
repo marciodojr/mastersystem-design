@@ -3,7 +3,6 @@ package smsengine
 import (
 	"fmt"
 	"image"
-	"image/color"
 	"slices"
 	"strconv"
 	"strings"
@@ -14,14 +13,14 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/romkit/actor"
 )
 
-func (w *workspace) editEntityLibrary(action int) {
+func (w *workspace) editEntityLibrary(action string) {
 	e := &w.actors
 	entity := e.selectedDefinition()
 	switch action {
-	case 0, 1:
+	case "create", "copy":
 		id := nextAssetID("entity", func(id string) bool { _, ok := e.library.Entity(id); return ok })
 		result := actor.Definition{ID: id, Name: "New pickup", Kind: actor.Pickup, Hitbox: actor.Hitbox{Width: 8, Height: 8}, Pickup: &actor.Collection{Effect: actor.Coin, Value: 1}}
-		if action == 1 && entity != nil {
+		if action == "copy" && entity != nil {
 			result = *entity
 			result.ID = id
 			result.Name += " copy"
@@ -34,12 +33,12 @@ func (w *workspace) editEntityLibrary(action int) {
 		e.entity = len(e.library.Entities) - 1
 		e.listOffset = max(0, e.entity-actorListHeight(w.actorLayout())+1)
 		e.changed()
-	case 2:
+	case "rename":
 		if entity != nil {
 			e.field = "entity name"
 			e.input = entity.Name
 		}
-	case 3:
+	case "delete":
 		if entity == nil {
 			return
 		}
@@ -63,9 +62,8 @@ func (w *workspace) clickEntityFields(cursor image.Point, layout actorLayout) {
 	if entity == nil {
 		return
 	}
-	r := layout.right
-	switch {
-	case cursor.In(actorPanelButton(r, 40, 0, 1)):
+	switch layout.actionAt(cursor) {
+	case "kind":
 		for _, placement := range w.room.Placements {
 			if placement.DefinitionID == entity.ID {
 				w.warn(fmt.Errorf("remove or reassign placement %q before changing this entity kind", placement.ID))
@@ -81,18 +79,24 @@ func (w *workspace) clickEntityFields(cursor image.Point, layout actorLayout) {
 			entity.Pickup = nil
 		}
 		e.changed()
-	case cursor.In(actorPanelButton(r, entityFieldsTop, 0, 1)):
+	case "hitbox":
 		box := entity.Hitbox
 		e.field = "entity hitbox"
 		e.input = fmt.Sprintf("%d %d %d %d", box.X, box.Y, box.Width, box.Height)
-	case entity.Pickup != nil && cursor.In(actorPanelButton(r, entityFieldsTop+38, 0, 1)):
+	case "effect":
+		if entity.Pickup == nil {
+			return
+		}
 		if entity.Pickup.Effect == actor.Coin {
 			entity.Pickup.Effect = actor.Score
 		} else {
 			entity.Pickup.Effect = actor.Coin
 		}
 		e.changed()
-	case entity.Pickup != nil && cursor.In(actorPanelButton(r, entityFieldsTop+76, 0, 1)):
+	case "value":
+		if entity.Pickup == nil {
+			return
+		}
 		e.field = "entity effect value"
 		e.input = strconv.Itoa(int(entity.Pickup.Value))
 	}
@@ -137,29 +141,41 @@ func (w *workspace) finishEntityField(field, value string) bool {
 	return true
 }
 
-func (w *workspace) drawEntityFields(screen *ebiten.Image, layout actorLayout) {
+func (w *workspace) drawEntityFields(screen, canvas *ebiten.Image, layout actorLayout) {
 	entity := w.actors.selectedDefinition()
 	if entity == nil {
 		return
 	}
 	r := layout.right
-	w.label(screen, "Entity properties", r.Min.X+ui.PanelPadding, r.Min.Y+ui.PanelPadding, theme.Text)
-	w.button(screen, actorPanelButton(r, 40, 0, 1), "Kind: "+entity.Kind, false)
+	w.label(screen, layout.view.Inspector, r.Min.X+ui.PanelPadding, r.Min.Y+ui.PanelPadding, theme.Text)
 	defer w.drawEntityGraphicPicker(screen, layout, *entity)
-	box := entity.Hitbox
-	w.button(screen, actorPanelButton(r, entityFieldsTop, 0, 1), fmt.Sprintf("Hitbox %d×%d", box.Width, box.Height), false)
-	if entity.Pickup != nil {
-		w.button(screen, actorPanelButton(r, entityFieldsTop+38, 0, 1), "Effect: "+entity.Pickup.Effect, false)
-		w.button(screen, actorPanelButton(r, entityFieldsTop+76, 0, 1), fmt.Sprintf("Value: %d", entity.Pickup.Value), false)
+	for i, button := range layout.view.Controls {
+		label := button.Label
+		switch button.Action {
+		case "kind":
+			label += ": " + entity.Kind
+		case "hitbox":
+			label += fmt.Sprintf(" %d×%d", entity.Hitbox.Width, entity.Hitbox.Height)
+		case "effect":
+			if entity.Pickup == nil {
+				continue
+			}
+			label += ": " + entity.Pickup.Effect
+		case "value":
+			if entity.Pickup == nil {
+				continue
+			}
+			label += fmt.Sprintf(": %d", entity.Pickup.Value)
+		}
+		w.button(screen, layout.controlBounds(i), label, false)
 	}
 	w.label(screen, w.short(entity.ID, 192), r.Min.X+ui.PanelPadding, r.Min.Y+entityFieldsTop+114, theme.SecondaryText)
-	canvas := screen.SubImage(layout.canvas).(*ebiten.Image)
-	canvas.Fill(color.RGBA{R: 29, G: 36, B: 48, A: 255})
+
 	zoom := w.actors.entityPreviewZoom()
-	origin, bars := w.actorViewport(layout.canvas, zoom)
-	defer drawActorScrollbars(screen, bars)
+	origin, content := w.actorViewport(layout.canvas, zoom)
+	defer theme.DrawCanvasScrollbars(screen, content)
 	if !w.actors.entityGridHidden {
-		drawActorGrid(canvas, layout.canvas, origin, zoom)
+		drawActorGrid(canvas, layout.canvas.Viewport, origin, zoom)
 	}
 	if graphic, ok := w.actors.library.Graphic(*entity, w.actors.previewTicks); ok {
 		sprite := graphic
@@ -167,6 +183,7 @@ func (w *workspace) drawEntityFields(screen *ebiten.Image, layout actorLayout) {
 		top := origin.Sub(image.Pt(sprite.OriginX*zoom, sprite.OriginY*zoom))
 		drawSpriteComposition(canvas, top, zoom, sprite, graphics, w.spritePalette(graphics), -1)
 	}
+	box := entity.Hitbox
 	vector.StrokeRect(canvas, float32(origin.X+box.X*zoom), float32(origin.Y+box.Y*zoom),
 		float32(box.Width*zoom), float32(box.Height*zoom), 2, theme.Warning, false)
 }

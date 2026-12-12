@@ -31,6 +31,9 @@ regions:
     enabled: true
   - id: center
     type: canvas
+    canvas:
+      component: editor_canvas
+      content: map_canvas
     placement: center
     enabled: true
     required: true

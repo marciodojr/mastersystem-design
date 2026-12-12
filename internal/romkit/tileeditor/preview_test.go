@@ -20,7 +20,7 @@ func TestRoomPreviewSelectsExportedTileSlot(t *testing.T) {
 	}
 	editor := editor{project: tile.NewProject(), previewLayout: layout, showRoom: true}
 	editor.project.Tiles = make([]tile.Tile, 3)
-	area := editor.layout().roomPreview()
+	area := editor.layout().panel.Viewport
 	scale := editor.roomPreviewZoom(area)
 	bounds := roomGeometryAtZoom(area, layout, image.Point{}, scale)
 	if !editor.clickRoomPreview(bounds.Min.Add(image.Pt(1, tile.Side*scale+1))) || editor.selectedTile != 1 {

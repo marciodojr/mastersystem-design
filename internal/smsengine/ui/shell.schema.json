@@ -1,0 +1,40 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "SMS Engine application shell",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "navigation", "actions"],
+  "properties": {
+    "version": {"const": 1},
+    "navigation": {
+      "type": "array", "minItems": 7, "maxItems": 7,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "label", "tab"],
+        "properties": {
+          "id": {"type": "string", "pattern": "\\S"},
+          "label": {"type": "string", "pattern": "\\S"},
+          "tab": {"enum": ["tilesTab", "spritesTab", "entitiesTab", "soundTab", "mapTab", "playTab", "logTab"]}
+        }
+      }
+    },
+    "actions": {
+      "type": "array", "minItems": 2, "maxItems": 2,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "label", "icon", "action", "placement"],
+        "properties": {
+          "id": {"type": "string", "pattern": "\\S"},
+          "label": {"type": "string", "pattern": "\\S"},
+          "icon": {"enum": ["Save", "Open folder", "Restart"]},
+          "action": {"enum": ["project.save", "project.open_folder", "emulator.restart"]},
+          "placement": {"const": "right"},
+          "shortcut": {
+            "type": "string", "pattern": "^Ctrl\\+[A-Z]$",
+            "description": "Control or Command and one uppercase letter. The generator checks conflicts with active workspace commands."
+          }
+        }
+      }
+    }
+  }
+}

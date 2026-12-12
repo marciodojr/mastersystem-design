@@ -187,17 +187,16 @@ func TestWorkspaceBuildUsesSavedEmbeddedAssets(t *testing.T) {
 	}
 }
 
-func mapContextPoint(t *testing.T, w *workspace, layout mapLayout, action mapContextAction) image.Point {
+func entityPoint(t *testing.T, w *workspace, l mapLayout, kind string) image.Point {
 	t.Helper()
-	for i, control := range w.room.contextControls() {
-		if control.Action == action {
-			return layout.contextButton(i).Min
+	for i, d := range w.entityChoices() {
+		if d.Kind == kind {
+			return l.entityOption(i).Min
 		}
 	}
-	t.Fatalf("Map context action %v is missing", action)
+	t.Fatalf("no %s definition", kind)
 	return image.Point{}
 }
-
 func mapBrushPoint(t *testing.T, layout mapLayout, attribute mapBrushAttribute, value int) image.Point {
 	t.Helper()
 	for row, control := range generatedMapInspector.BrushAttributes {
@@ -283,16 +282,16 @@ func TestWorkspaceRoomPaintSaveAndBuild(t *testing.T) {
 	if w.room.Environment[1][2].Properties != tilemap.Solid || w.room.Environment[1][3].Properties != tilemap.Solid {
 		t.Fatal("solid stroke did not toggle once per cell")
 	}
-	click(mapContextPoint(t, w, layout, mapInspectCell))
+	click(layout.toolButton("environment_brush", "inspect").Min)
 	click(at(1, 3))
-	click(mapContextPoint(t, w, layout, mapClearProperties))
+	click(layout.toolButton("cell_inspector", "clear").Min)
 	if w.room.Environment[1][3].Properties != 0 {
 		t.Fatal("inspect and clear did not remove the properties")
 	}
 
 	click(mapToolPoint(t, layout, placeSpawn))
 	layout = w.mapLayout()
-	click(mapContextPoint(t, w, layout, mapPickup))
+	click(entityPoint(t, w, layout, "pickup"))
 	count := len(w.room.Placements)
 	click(at(1, 2))
 	if len(w.room.Placements) != count || w.room.Environment[1][2].Properties != tilemap.Solid {
@@ -317,7 +316,7 @@ func TestWorkspaceRoomPaintSaveAndBuild(t *testing.T) {
 		t.Fatal("removal changed the tile or an unrelated entity")
 	}
 	click(at(1, 1))
-	click(mapContextPoint(t, w, layout, mapPlayerSpawn))
+	click(entityPoint(t, w, layout, "player"))
 	click(at(1, 1))
 	w.selectTab(soundTab)
 	w.selectTab(mapTab)
@@ -562,13 +561,28 @@ func TestWorkspaceBuildThenPlayUsesPublishedROM(t *testing.T) {
 			t.Error(err)
 		}
 	})
-	build := func() {
+	index := func(action string) int {
+		t.Helper()
+		i := slices.IndexFunc(emulatorToolbar.Items, func(item toolbarItemConfig) bool { return item.Action == action })
+		if i < 0 {
+			t.Fatalf("missing %s", action)
+		}
+		return i
+	}
+	click := func(action string) {
 		w.selectTab(playTab)
-		w.click(w.emulatorActionBounds(0).Min)
+		w.click(w.emulatorBounds()[index(action)].Min)
+	}
+	playItem := &emulatorToolbar.Items[index("emulator.play")]
+	original := playItem.Reset
+	defer func() { playItem.Reset = original }()
+	playItem.Reset = false
+	build := func() {
+		click("project.build")
 		w.buildStatusDrawn = true
 		w.runQueuedBuild()
 	}
-	play := func() { w.selectTab(playTab); w.click(w.emulatorActionBounds(1).Min) }
+	play := func() { click("emulator.play") }
 
 	play()
 	if w.play != nil || !strings.Contains(w.latest.text, "build a ROM first") {
@@ -604,10 +618,18 @@ func TestWorkspaceBuildThenPlayUsesPublishedROM(t *testing.T) {
 		t.Fatalf("Play did not load the most recently built ROM: %v", err)
 	}
 	second := w.play
-	w.click(w.emulatorActionBounds(2).Min)
+	click("project.build_and_play")
 	w.buildStatusDrawn = true
 	w.runQueuedBuild()
 	if w.play == second || w.play == nil || w.tab != playTab {
 		t.Fatal("Build & Play did not launch a new session")
+	}
+
+	// A configured reset starts a new session even for an unchanged ROM.
+	current := w.play
+	playItem.Reset = true
+	play()
+	if w.play == nil || w.play == current {
+		t.Fatal("Play ignored parameters.reset")
 	}
 }

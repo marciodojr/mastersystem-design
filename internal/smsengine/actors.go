@@ -3,7 +3,6 @@ package smsengine
 import (
 	"fmt"
 	"image"
-	"image/color"
 	"slices"
 	"strconv"
 	"strings"
@@ -21,6 +20,7 @@ import (
 type actorEditor struct {
 	spritePan, entityPan                image.Point
 	canvasScroll                        ui.CanvasScroll
+	canvasPan                           ui.CanvasPan
 	graphicPicker                       entityGraphicPicker
 	editRevision                        uint64
 	animationMode, playing              bool
@@ -60,8 +60,10 @@ func (editor *actorEditor) swap(from, to int) {
 }
 
 type actorLayout struct {
-	toolbar             ui.EditorToolbar
-	list, canvas, right image.Rectangle
+	view        *actorViewDefinition
+	canvas      ui.CanvasPanel
+	toolbar     ui.EditorToolbar
+	list, right image.Rectangle
 }
 
 func (w *workspace) actorLayout() actorLayout {
@@ -72,9 +74,9 @@ func (w *workspace) actorLayout() actorLayout {
 	case entitiesTab:
 		toolbar = toolbar.WithZoomGrid().WithoutZoom()
 	}
-	canvas := columns.Center
-	canvas.Max.Y = max(canvas.Min.Y, canvas.Max.Y-4)
-	return actorLayout{toolbar: toolbar, list: columns.Left, canvas: canvas, right: columns.Right}
+	view := w.actorView()
+	panel := view.Canvas.Layout(columns.Center)
+	return actorLayout{view: view, canvas: panel, toolbar: toolbar, list: columns.Left, right: columns.Right}
 }
 
 func actorPanelButton(area image.Rectangle, top, column, columns int) image.Rectangle {
@@ -138,7 +140,7 @@ func (w *workspace) updateActors(cursor image.Point) {
 			return
 		}
 		var scrollX, scrollY float64
-		if cursor.In(layout.canvas) && !pressed {
+		if cursor.In(layout.canvas.Viewport) && !pressed {
 			var zoomWheel float64
 			scrollX, scrollY, zoomWheel = ui.CanvasWheel()
 			*zoom = ui.ZoomByWheel(*zoom, zoomWheel)
@@ -205,7 +207,7 @@ func (w *workspace) updateActors(cursor image.Point) {
 		return
 	}
 	sprite := editor.selectedSprite()
-	if sprite == nil || !cursor.In(layout.canvas) {
+	if sprite == nil || !cursor.In(layout.canvas.Viewport) {
 		return
 	}
 	center, _ := w.actorViewport(layout.canvas, editor.zoom)
@@ -298,13 +300,13 @@ func (w *workspace) clickActorLibrary(point image.Point, layout actorLayout) {
 		}
 		return
 	}
-	action := -1
-	for i := range 4 {
+	action := ""
+	for i, button := range generatedActorLibrary {
 		if point.In(actorListAction(layout, i)) {
-			action = i
+			action = button.Action
 		}
 	}
-	if action < 0 {
+	if action == "" {
 		return
 	}
 	if w.tab == entitiesTab {
@@ -317,10 +319,10 @@ func (w *workspace) clickActorLibrary(point image.Point, layout actorLayout) {
 	}
 	sprite := editor.selectedSprite()
 	switch action {
-	case 0, 1:
+	case "create", "copy":
 		id := nextAssetID("sprite", func(id string) bool { _, ok := editor.library.Sprite(id); return ok })
 		newSprite := actor.Sprite{ID: id, Name: "New sprite", Parts: []actor.Part{{Tile: editor.pattern}}}
-		if action == 1 && sprite != nil {
+		if action == "copy" && sprite != nil {
 			newSprite = *sprite
 			newSprite.ID = id
 			newSprite.Name += " copy"
@@ -331,12 +333,12 @@ func (w *workspace) clickActorLibrary(point image.Point, layout actorLayout) {
 		editor.listOffset = max(0, editor.sprite-actorListHeight(layout)+1)
 		editor.part = -1
 		editor.changed()
-	case 2:
+	case "rename":
 		if sprite != nil {
 			editor.field = "sprite name"
 			editor.input = sprite.Name
 		}
-	case 3:
+	case "delete":
 		if sprite == nil {
 			return
 		}
@@ -362,32 +364,34 @@ func spritePatternGrid(layout actorLayout) image.Rectangle {
 
 func (w *workspace) clickSpriteControls(point image.Point, layout actorLayout, count int) bool {
 	editor := &w.actors
-	right := layout.right
-	switch {
-	case point.In(actorPanelButton(right, 36, 0, 2)):
+	switch layout.actionAt(point) {
+	case "snap":
 		editor.snap = !editor.snap
-	case point.In(actorPanelButton(right, 36, 1, 2)):
+	case "set_origin":
 		editor.origin = !editor.origin
-	case point.In(actorPanelButton(right, 202, 0, 2)):
+	case "previous":
 		editor.page = max(0, editor.page-1)
-	case point.In(actorPanelButton(right, 202, 1, 2)):
+	case "next":
 		if (editor.page+1)*48 < count {
 			editor.page++
 		}
-	case point.In(spritePatternGrid(layout)):
+	case "":
+		if !point.In(spritePatternGrid(layout)) {
+			return false
+		}
 		cell := point.Sub(spritePatternGrid(layout).Min).Div(16)
 		index := editor.page*48 + cell.Y*12 + cell.X
 		// The sheet has four rows of twelve 16-pixel thumbnails.
 		if cell.Y < 4 && index < count {
 			editor.pattern = index
 		}
-	case point.In(actorPanelButton(right, 240, 0, 1)):
+	case "offset":
 		if sprite := editor.selectedSprite(); sprite != nil && editor.part >= 0 {
 			part := sprite.Parts[editor.part]
 			editor.field = "part offset"
 			editor.input = fmt.Sprintf("%d %d", part.X, part.Y)
 		}
-	case point.In(actorPanelButton(right, 276, 0, 1)):
+	case "origin":
 		if sprite := editor.selectedSprite(); sprite != nil {
 			editor.field = "sprite origin"
 			editor.input = fmt.Sprintf("%d %d", sprite.OriginX, sprite.OriginY)
@@ -434,19 +438,13 @@ func (w *workspace) drawActors(screen *ebiten.Image) {
 	ui.FillRect(screen, layout.toolbar.Bounds, theme.Panel)
 	ui.FillRect(screen, layout.list, theme.Panel)
 	ui.FillRect(screen, layout.right, theme.Panel)
-	label := "Entities"
-	for _, item := range generatedNavigation {
-		if item.Tab == w.tab {
-			label = item.Label
-			break
-		}
-	}
-	w.label(screen, label, layout.list.Min.X+ui.PanelPadding, layout.list.Min.Y+ui.PanelPadding, theme.Text)
+	view := theme.DrawCanvas(screen, w.face.Source, layout.canvas, layout.view.Title, layout.view.Status)
+	w.label(screen, layout.view.Title, layout.list.Min.X+ui.PanelPadding, layout.list.Min.Y+ui.PanelPadding, theme.Text)
 	count, selected := len(e.library.Sprites), e.sprite
 	if w.tab == spritesTab {
-		label := "Animations"
+		label := generatedAnimationView.Title
 		if e.animationMode {
-			label = "Sprites"
+			label = generatedSpriteView.Title
 			count, selected = len(e.library.Animations), e.animation
 		}
 		state := ui.ButtonDefault
@@ -454,13 +452,18 @@ func (w *workspace) drawActors(screen *ebiten.Image) {
 			state = ui.ButtonSelected
 		}
 		grid := spriteGridButton(layout)
-		theme.DrawGridButtonWithHover(screen, w.face.Source, grid, !e.hideGrid, w.drawCursor(screen).In(grid))
-		w.toolbarButton(screen, animationSwitch(layout), label, state == ui.ButtonSelected)
+		theme.DrawGridFormat(screen, w.face.Source, grid, ui.IconOnly, !e.hideGrid, w.drawCursor(screen).In(grid))
+		icon := "Animations"
+		if e.animationMode {
+			icon = "Sprites"
+		}
+		bounds := animationSwitch(layout)
+		theme.DrawActionFormat(screen, w.face.Source, bounds, ui.IconOnly, label, icon, workspaceButtonState(state == ui.ButtonSelected, w.drawCursor(screen).In(bounds)))
 	}
 	if w.tab == entitiesTab {
 		count, selected = len(e.library.Entities), e.entity
 		grid := layout.toolbar.GridButton()
-		theme.DrawGridButtonWithHover(screen, w.face.Source, grid, !e.entityGridHidden, w.drawCursor(screen).In(grid))
+		theme.DrawGridFormat(screen, w.face.Source, grid, ui.IconOnly, !e.entityGridHidden, w.drawCursor(screen).In(grid))
 	}
 	for i := e.listOffset; i < min(count, e.listOffset+actorListHeight(layout)); i++ {
 		name := ""
@@ -473,25 +476,20 @@ func (w *workspace) drawActors(screen *ebiten.Image) {
 		}
 		w.button(screen, actorListRow(layout, i-e.listOffset), w.short(name, 140), i == selected)
 	}
-	for i, label := range [...]string{"Create", "Copy", "Rename", "Delete"} {
-		w.button(screen, actorListAction(layout, i), label, false)
+	for i, button := range generatedActorLibrary {
+		w.button(screen, actorListAction(layout, i), button.Label, false)
 	}
 	if w.tab == entitiesTab {
-		w.drawEntityFields(screen, layout)
+		w.drawEntityFields(screen, view, layout)
 	} else if e.animationMode {
-		w.drawAnimation(screen, layout)
+		w.drawAnimation(screen, view, layout)
 	} else {
-		w.drawSpriteEditor(screen, layout)
+		w.drawSpriteEditor(screen, view, layout)
 	}
-	canvas := layout.canvas.Inset(ui.PanelPadding)
+	fieldArea := layout.canvas.Viewport.Inset(ui.PanelPadding)
 	if e.field != "" {
-		field := image.Rect(canvas.Min.X, canvas.Min.Y, min(canvas.Min.X+360, canvas.Max.X), canvas.Min.Y+36)
+		field := image.Rect(fieldArea.Min.X, fieldArea.Min.Y, min(fieldArea.Min.X+360, fieldArea.Max.X), fieldArea.Min.Y+36)
 		w.textBox(screen, field, e.input)
-	} else if w.tab == entitiesTab {
-		w.label(screen, "Collision outline", canvas.Min.X, canvas.Min.Y, theme.SecondaryText)
-	} else if !e.animationMode {
-		hint := w.short("Click to add · drag to move · Delete to remove", canvas.Dx())
-		w.label(screen, hint, canvas.Min.X, canvas.Min.Y, theme.SecondaryText)
 	}
 }
 
@@ -502,17 +500,16 @@ func (w *workspace) spritePalette(graphics tile.Project) [tile.Colors]byte {
 	return graphics.Palette
 }
 
-func (w *workspace) drawSpriteEditor(screen *ebiten.Image, layout actorLayout) {
+func (w *workspace) drawSpriteEditor(screen, canvas *ebiten.Image, layout actorLayout) {
 	e := &w.actors
 	sprite := e.selectedSprite()
 	graphics, _ := w.tiles.Snapshot()
 	palette := w.spritePalette(graphics)
-	canvas := screen.SubImage(layout.canvas).(*ebiten.Image)
-	canvas.Fill(color.RGBA{R: 29, G: 36, B: 48, A: 255})
-	center, bars := w.actorViewport(layout.canvas, e.zoom)
-	defer drawActorScrollbars(screen, bars)
+
+	center, content := w.actorViewport(layout.canvas, e.zoom)
+	defer theme.DrawCanvasScrollbars(screen, content)
 	if !e.hideGrid {
-		drawActorGrid(canvas, layout.canvas, center, e.zoom)
+		drawActorGrid(canvas, layout.canvas.Viewport, center, e.zoom)
 	}
 	if sprite != nil {
 		drawSpriteComposition(canvas, center, e.zoom, *sprite, graphics, palette, e.part)
@@ -525,9 +522,7 @@ func (w *workspace) drawSpriteEditor(screen *ebiten.Image, layout actorLayout) {
 		w.label(screen, fmt.Sprintf("%d patterns · %d bytes", len(unique), len(unique)*32), layout.right.Min.X+ui.PanelPadding, layout.right.Min.Y+349, theme.SecondaryText)
 	}
 	r := layout.right
-	w.label(screen, "Palette 1", r.Min.X+ui.PanelPadding, r.Min.Y+ui.PanelPadding, theme.Text)
-	w.button(screen, actorPanelButton(r, 36, 0, 2), "Snap", e.snap)
-	w.button(screen, actorPanelButton(r, 36, 1, 2), "Set origin", e.origin)
+	w.label(screen, layout.view.Inspector, r.Min.X+ui.PanelPadding, r.Min.Y+ui.PanelPadding, theme.Text)
 	for i := e.page * 48; i < min(len(graphics.Tiles), (e.page+1)*48); i++ {
 		slot := i - e.page*48
 		at := spritePatternGrid(layout).Min.Add(image.Pt(slot%12*16, slot/12*16))
@@ -540,19 +535,26 @@ func (w *workspace) drawSpriteEditor(screen *ebiten.Image, layout actorLayout) {
 		tilepreview.Draw(screen, r.Min.Add(image.Pt(ui.PanelPadding, 144)), 6, graphics.Tiles[e.pattern], palette, true)
 		w.label(screen, fmt.Sprintf("Tile %d", e.pattern), r.Min.X+64, r.Min.Y+156, theme.SecondaryText)
 	}
-	w.button(screen, actorPanelButton(r, 202, 0, 2), "Previous", false)
-	w.button(screen, actorPanelButton(r, 202, 1, 2), "Next", false)
-	partLabel := "Part offset"
-	originLabel := "Sprite origin"
-	if sprite != nil {
-		originLabel = fmt.Sprintf("Origin %d, %d", sprite.OriginX, sprite.OriginY)
-		if e.part >= 0 && e.part < len(sprite.Parts) {
-			part := sprite.Parts[e.part]
-			partLabel = fmt.Sprintf("Part offset %d, %d", part.X, part.Y)
+	for i, button := range layout.view.Controls {
+		label := button.Label
+		selected := false
+		switch button.Action {
+		case "snap":
+			selected = e.snap
+		case "set_origin":
+			selected = e.origin
+		case "origin":
+			if sprite != nil {
+				label += fmt.Sprintf(" %d, %d", sprite.OriginX, sprite.OriginY)
+			}
+		case "offset":
+			if sprite != nil && e.part >= 0 && e.part < len(sprite.Parts) {
+				part := sprite.Parts[e.part]
+				label += fmt.Sprintf(" %d, %d", part.X, part.Y)
+			}
 		}
+		w.button(screen, layout.controlBounds(i), label, selected)
 	}
-	w.button(screen, actorPanelButton(r, 240, 0, 1), partLabel, false)
-	w.button(screen, actorPanelButton(r, 276, 0, 1), originLabel, false)
 	for index, value := range palette {
 		x, y := float32(r.Min.X+ui.PanelPadding+index*12), float32(r.Min.Y+378)
 		if index == 0 {

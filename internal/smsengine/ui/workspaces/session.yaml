@@ -1,0 +1,39 @@
+version: 1
+id: session_views
+emulator:
+  toolbar: emulator_actions
+  content: playback
+  padding: 0
+  empty_message: Choose Build & Play to boot the workspace.
+  message_inset: 24
+log:
+  content: log_text
+  filter:
+    type: dropdown
+    binding: log.severity
+    width: 180
+    default: all
+    options:
+      - {id: all, label: All levels}
+      - {id: info, label: Info and above}
+      - {id: warning, label: Warnings and errors}
+      - {id: error, label: Errors only}
+  line_gap: 8
+  wheel_rows: 3
+  scrollbar_width: 8
+  scrollbar_gap: 4
+dialogs:
+  width: 560
+  body_height: 68
+  folder:
+    title: Open folder
+    confirm: Open
+    field: {type: text_input, binding: workspace.folder, placeholder: Project folder}
+  replace:
+    title: "Open folder and discard changes?"
+    message: The current project has unsaved edits.
+    confirm: Discard changes
+  close:
+    title: "Close and discard changes?"
+    message: The current project has unsaved edits.
+    confirm: Discard changes

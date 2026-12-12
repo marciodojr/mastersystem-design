@@ -29,12 +29,12 @@ func TestGeneratedLayoutBoundsUseSharedGeometry(t *testing.T) {
 }
 
 func TestMapToolbarControlOrderUsesGeneratedConfiguration(t *testing.T) {
-	toolbar := ui.EditorToolbar{Toolbar: ui.Toolbar{Bounds: image.Rect(0, 0, 600, 70)}}
+	toolbar, _ := ui.LayoutWorkspaceToolbar(image.Pt(600, 400))
 	definition := mapToolbarDefinition{Controls: []mapToolbarControl{{ID: "grid", Action: "map.toggle_grid"}, {ID: "undo", Action: "map.undo"}, {ID: "redo", Action: "map.redo"}}}
 	grid := definition.controlBounds(toolbar, "grid")
 	undo := definition.controlBounds(toolbar, "undo")
 	redo := definition.controlBounds(toolbar, "redo")
-	if grid.Min.X >= undo.Min.X || undo.Min.X >= redo.Min.X || grid.Dx() != ui.ToolbarButtonWidth {
+	if grid.Min.X >= undo.Min.X || undo.Min.X >= redo.Min.X || grid.Size() != ui.IconOnly.Size() {
 		t.Fatalf("toolbar controls did not follow generated order: grid=%v undo=%v redo=%v", grid, undo, redo)
 	}
 	if !definition.controlBounds(toolbar, "unknown").Empty() {
@@ -141,5 +141,104 @@ func TestPanelCollectionAndSelectionUseTypedAdapters(t *testing.T) {
 	}
 	if w.setPanelSelection("active_tile", 99) {
 		t.Fatal("selection accepted an item outside its declared collection")
+	}
+}
+
+func TestWorkspaceToolbarButtonsAreIconOnly(t *testing.T) {
+	w, err := newWorkspace()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := w.open(t.TempDir()); err != nil {
+		t.Fatal(err)
+	}
+	for _, width := range []int{minWidth, 1160} {
+		w.Layout(width, 820)
+		for _, item := range generatedNavigation {
+			w.selectTab(item.Tab)
+			toolbar := w.secondaryToolbar()
+			if toolbar.Format != ui.IconOnly {
+				t.Fatal("workspace must use icon-only controls")
+			}
+			buttons := []image.Rectangle{w.historyBounds(false), w.historyBounds(true)}
+			switch item.Tab {
+			case playTab:
+				for i, b := range w.emulatorBounds() {
+					if emulatorToolbar.Items[i].Type == "button" {
+						buttons = append(buttons, b)
+					}
+				}
+			case spritesTab, entitiesTab:
+				l := w.actorLayout()
+				buttons = append(buttons, l.toolbar.GridButton().Add(w.contentBounds().Min))
+				if item.Tab == spritesTab {
+					buttons = append(buttons, animationSwitch(l).Add(w.contentBounds().Min))
+				}
+			case soundTab:
+				for i := range w.sound.ToolbarActionCount() {
+					buttons = append(buttons, toolbar.CenteredButton(i+2, w.sound.ToolbarActionCount()+2))
+				}
+			case logTab:
+				if buttons[1].Overlaps(w.logToolbarControl(2)) {
+					t.Fatal("history overlaps filter")
+				}
+			}
+			for i, b := range buttons {
+				if item.Tab == mapTab && !generatedMapWorkspace.regionEnabled("workspace_toolbar") {
+					continue
+				}
+				if b.Size() != ui.IconOnly.Size() || !b.In(toolbar.Bounds) {
+					t.Fatalf("%s button %d: %v", item.Label, i, b)
+				}
+				for _, other := range buttons[:i] {
+					if b.Overlaps(other) {
+						t.Fatalf("%s overlap: %v and %v", item.Label, b, other)
+					}
+				}
+			}
+		}
+	}
+}
+
+func TestMapSearchCapturesShellShortcuts(t *testing.T) {
+	w := workspace{tab: mapTab}
+	w.room.searchField.Focus("")
+	if !w.hasTextFocus() {
+		t.Fatal("Map search did not capture shortcuts")
+	}
+	w.room.searchField.Blur()
+	if w.hasTextFocus() {
+		t.Fatal("Map search kept shortcuts after blur")
+	}
+}
+
+func TestVerticalEmulatorToolbar(t *testing.T) {
+	old := emulatorToolbar.Orientation
+	defer func() { emulatorToolbar.Orientation = old }()
+	emulatorToolbar.Orientation = ui.ToolbarVertical
+	for _, size := range []image.Point{{minWidth, minHeight}, {initialWidth, initialHeight}} {
+		w := workspace{tab: playTab, size: size}
+		bar := w.secondaryToolbar().Bounds
+		if !bar.In(w.contentBounds()) || bar.Dy() != w.contentBounds().Dy() || bar.Overlaps(w.playbackBounds()) || w.playbackBounds().Empty() {
+			t.Fatalf("toolbar %v vs playback %v", bar, w.playbackBounds())
+		}
+		undo, previous := w.historyBounds(false), w.historyBounds(true)
+		items := w.emulatorBounds()
+		if undo.Min.Y-bar.Min.Y != bar.Max.Y-items[len(items)-1].Max.Y ||
+			previous.Min.Y-undo.Max.Y != emulatorToolbar.Spacing || items[0].Min.Y-previous.Max.Y != emulatorToolbar.Spacing {
+			t.Fatalf("history and playback do not form a centered group: %v %v %v", undo, previous, items)
+		}
+		for i, rect := range items {
+			if rect.Min.Y < previous.Max.Y || !rect.In(bar) {
+				t.Fatalf("%v: item %d %v after %v", size, i, rect, previous)
+			}
+			if emulatorToolbar.Items[i].Action == "project.build" {
+				w.click(rect.Min)
+				if w.queuedBuild != buildROM {
+					t.Fatal("vertical Build missed click")
+				}
+			}
+			previous = rect
+		}
 	}
 }

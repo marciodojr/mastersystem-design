@@ -13,11 +13,12 @@ import time
 
 SIZES = ((1160, 820), (848, 620))
 CONFIG = Path("internal/smsengine/ui/emulator-toolbar.yaml")
-THEME = Path("internal/frontend/ui/theme.yaml")
+THEME = Path(__file__).resolve().parents[4] / "internal/frontend/ui/theme.yaml"
 WORKSPACE = Path("internal/smsengine/workspace.go")
 # Logical viewport geometry from the workspace and shared toolbar.
-BUTTON_WIDTH = 76
-BUTTON_COUNT = 4
+BUTTON_WIDTH = int(re.search(r"(?m)^  icon_only_button_size: (\d+)", THEME.read_text())[1])
+HISTORY_COUNT = 2
+BUTTON_COUNT = HISTORY_COUNT + 4
 EDITOR_BAR_Y = 70
 EDITOR_BAR_HEIGHT = 70
 EMULATOR_TAB = (450, 35)
@@ -63,9 +64,9 @@ def hover(window, x, y):
     command("xdotool", "mousemove", "--window", window, str(x), str(y), "sleep", "0.35")
 
 
-def capture(window, width, target):
+def capture(window, width, target, height=EDITOR_BAR_HEIGHT + 30):
     command("magick", "import", "-window", window, "-crop",
-            f"{width}x{EDITOR_BAR_HEIGHT}+0+{EDITOR_BAR_Y}", "+repage", str(target))
+            f"{width}x{height}+0+{EDITOR_BAR_Y}", "+repage", str(target))
 
 
 def slot_center(width, slot, spacing):
@@ -78,10 +79,13 @@ def pixel_bytes(path, crop):
     return command("magick", str(path), "-crop", crop, "+repage", "-depth", "8", "rgb:-").stdout
 
 
-def check_hover(folder, width):
+def check_hover(folder, width, vertical_height=None):
     # Sample solid fill near the top left, away from the icon and label.
-    x = slot_center(width, 1, 4) - BUTTON_WIDTH // 2 + 5
-    crop = f"1x1+{x}+15"
+    x = slot_center(width, HISTORY_COUNT + 1, 4) - BUTTON_WIDTH // 2 + 5
+    crop = f"1x1+{x}+{(EDITOR_BAR_HEIGHT - BUTTON_WIDTH) // 2 + 4}"
+    if vertical_height is not None:
+        y = slot_center(vertical_height, HISTORY_COUNT + 1, 4) - BUTTON_WIDTH // 2 + 5
+        crop = f"1x1+{(EDITOR_BAR_HEIGHT - BUTTON_WIDTH) // 2 + 4}+{y}"
     theme = THEME.read_text()
     for token, suffix in (("control", ""), ("hover", "-hover")):
         match = re.search(rf'^  {token}: "#([0-9A-Fa-f]{{6}})FF"$', theme, re.M)
@@ -118,6 +122,7 @@ def variant_sources(source):
     if not re.search(r"(?m)^spacing: 4$", source):
         raise ValueError("Expected default toolbar spacing of 4 in the fixture")
     variants["spacing"] = source.replace("spacing: 4\n", "spacing: 16\n", 1)
+    variants["vertical"] = source.replace("orientation: horizontal", "orientation: vertical", 1)
     return variants
 
 
@@ -185,14 +190,31 @@ def run_case(binary, folder, name, width, height):
             time.sleep(0.4)
             click(window, *EMULATOR_TAB)
             time.sleep(0.35)
-            capture(window, width, folder / f"{width}.png")
-            slot = 2 if name == "order" else 1
+            vertical = name == "vertical"
+            length = height - EDITOR_BAR_Y - 30  # status bar
+            crop_height = length if vertical else EDITOR_BAR_HEIGHT + 30
+            capture(window, width, folder / f"{width}.png", crop_height)
+            slot = HISTORY_COUNT + (2 if name == "order" else 1)
             spacing = 16 if name == "spacing" else 4
             button_x = slot_center(width, slot, spacing)
             button_y = EDITOR_BAR_Y + EDITOR_BAR_HEIGHT // 2
-            if name == "baseline":
+            if vertical:
+                button_x = EDITOR_BAR_HEIGHT // 2
+                button_y = EDITOR_BAR_Y + slot_center(length, slot, spacing)
+            if name in ("baseline", "vertical"):
+                for i, history in enumerate(("undo", "redo")):
+                    center = slot_center(length if vertical else width, i, spacing)
+                    x, y = (button_x, center) if vertical else (center, EDITOR_BAR_HEIGHT // 2)
+                    hover(window, x, EDITOR_BAR_Y + y)
+                    target = folder / f"{width}-{history}.png"
+                    capture(window, width, target, crop_height)
+                    hint = (f"36x24+{EDITOR_BAR_HEIGHT}+{center - 12}" if vertical
+                            else f"36x24+{center - 18}+{EDITOR_BAR_HEIGHT}")
+                    if pixel_bytes(target, hint) == pixel_bytes(folder / f"{width}.png", hint):
+                        raise RuntimeError(f"missing {history} tooltip in centered group")
+            if name in ("baseline", "label", "vertical"):
                 hover(window, button_x, button_y)
-                capture(window, width, folder / f"{width}-hover.png")
+                capture(window, width, folder / f"{width}-hover.png", crop_height)
             click(window, button_x, button_y)
             wait_for("Play diagnostic", lambda: PLAY_DIAGNOSTIC in log.read_text(errors="replace"), process)
         finally:
@@ -233,16 +255,22 @@ def main():
                 run_case(binary, folder, name, width, height)
                 if name == "baseline":
                     check_hover(folder, width)
+                elif name == "vertical":
+                    check_hover(folder, width, height - EDITOR_BAR_Y - 30)
+                    hint = f"40x24+{EDITOR_BAR_HEIGHT}+{slot_center(height - EDITOR_BAR_Y - 30, HISTORY_COUNT + 1, 4) - 12}"
+                    if pixel_bytes(folder / f"{width}.png", hint) == pixel_bytes(folder / f"{width}-hover.png", hint):
+                        raise RuntimeError("missing Play hint beside the vertical toolbar")
                 else:
-                    play_x = slot_center(width, 1, 4)
+                    play_x = slot_center(width, HISTORY_COUNT + 1, 4)
                     x = play_x - BUTTON_WIDTH // 2
                     crop = {
-                        "icon": f"32x24+{play_x - 16}+14",
-                        "label": f"{BUTTON_WIDTH}x25+{x}+35",
+                        "icon": f"32x24+{play_x - 16}+23",
+                        "label": f"120x30+{play_x - 60}+70",
                         "spacing": f"{width}x70+0+0",
                     }.get(name, f"{BUTTON_WIDTH}x70+{x}+0")
-                    expected = pixel_bytes(artifacts / "baseline" / f"{width}.png", crop)
-                    observed = pixel_bytes(folder / f"{width}.png", crop)
+                    filename = f"{width}-hover.png" if name == "label" else f"{width}.png"
+                    expected = pixel_bytes(artifacts / "baseline" / filename, crop)
+                    observed = pixel_bytes(folder / filename, crop)
                     if expected == observed:
                         raise RuntimeError("expected region has identical pixels")
             except (RuntimeError, subprocess.SubprocessError) as error:

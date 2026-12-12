@@ -41,21 +41,11 @@ func Run(appName string, args []string, stdout, stderr io.Writer) int {
 				fmt.Fprintln(stderr, "Usage: smsengine-gui validate-ui")
 				return 2
 			}
-			for _, item := range []struct{ kind, input, output string }{
-				{"theme", "internal/frontend/ui/theme.yaml", "internal/frontend/ui/theme_gen.go"},
-				{"toolbar", "internal/smsengine/ui/emulator-toolbar.yaml", "internal/smsengine/ui_config_gen.go"},
-				{"map-toolbar", "internal/smsengine/ui/toolbars/map.yaml", "internal/smsengine/map_toolbar_config_gen.go"},
-				{"shell", "internal/smsengine/ui/shell.yaml", "internal/smsengine/shell_config_gen.go"},
-				{"workspace", "internal/smsengine/ui/workspaces/map.yaml", "internal/smsengine/workspace_config_gen.go"},
-				{"panel", "internal/smsengine/ui/panels/map-inspector.yaml", "internal/smsengine/panel_config_gen.go"},
-				{"layout", "internal/smsengine/ui/layouts/map-body.yaml", "internal/smsengine/layout_config_gen.go"},
-				{"tile-modes", "internal/romkit/tileeditor/ui/modes.yaml", "internal/romkit/tileeditor/modes_gen.go"},
-			} {
-				cmd := exec.Command("go", "run", "./internal/uigen", "-check", item.kind, item.input, item.output)
-				cmd.Stdout, cmd.Stderr = stdout, stderr
-				if err := cmd.Run(); err != nil {
-					return 1
-				}
+			cmd := exec.Command("go", "run", "./internal/uigen", "-all", "-check")
+			cmd.Stdout, cmd.Stderr = stdout, stderr
+			if err := cmd.Run(); err != nil {
+				fmt.Fprintln(stderr, err)
+				return 1
 			}
 			fmt.Fprintln(stdout, "GUI YAML and generated Go files are current")
 			return 0

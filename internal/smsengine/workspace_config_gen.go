@@ -2,7 +2,11 @@
 
 package smsengine
 
-import "image/color"
+import (
+	"image/color"
+
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
+)
 
 var generatedMapWorkspace = workspaceDefinition{ID: "map_workspace", GridColor: color.NRGBA{R: 125, G: 145, B: 165, A: 85}, DefaultZoom: 4, TilePickerZoom: 3, EmptyMap: mapEmptyState{Message: "Create a 32 × 24 background using the workspace tiles.", ButtonLabel: "Create map"}, Regions: []workspaceRegion{
 	{ID: "application_toolbar", Type: "toolbar", Placement: "top", Enabled: true, Required: false},
@@ -12,7 +16,7 @@ var generatedMapWorkspace = workspaceDefinition{ID: "map_workspace", GridColor: 
 	{ID: "right_inspector", Type: "panel", Placement: "right", Enabled: true, Required: false},
 	{ID: "bottom_panel", Type: "panel", Placement: "bottom", Enabled: false, Required: false},
 	{ID: "status_bar", Type: "status", Placement: "bottom", Enabled: true, Required: false},
-}, ToolRail: []mapRailControl{
+}, Canvas: ui.EditorCanvas, ToolRail: []mapRailControl{
 	{Tool: paintTiles, Label: "Visual"},
 	{Tool: paintSolid, Label: "Env."},
 	{Tool: placeSpawn, Label: "Entities"},

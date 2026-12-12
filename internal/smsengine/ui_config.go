@@ -1,11 +1,6 @@
 package smsengine
 
-//go:generate go run ../uigen toolbar ui/emulator-toolbar.yaml ui_config_gen.go
-//go:generate go run ../uigen shell ui/shell.yaml shell_config_gen.go
-//go:generate go run ../uigen workspace ui/workspaces/map.yaml workspace_config_gen.go
-//go:generate go run ../uigen map-toolbar ui/toolbars/map.yaml map_toolbar_config_gen.go
-//go:generate go run ../uigen panel ui/panels/map-inspector.yaml panel_config_gen.go
-//go:generate go run ../uigen layout ui/layouts/map-body.yaml layout_config_gen.go
+//go:generate go run ../uigen -all -root ../..
 
 import (
 	"fmt"
@@ -18,6 +13,7 @@ import (
 )
 
 type toolbarConfig struct {
+	Orientation               ui.ToolbarOrientation
 	Alignment                 string
 	Spacing, Padding          int
 	ButtonWidth, ButtonHeight int
@@ -25,6 +21,7 @@ type toolbarConfig struct {
 }
 
 type toolbarItemConfig struct {
+	Reset                                  bool
 	ID, Type, Label, Icon, Variant, Action string
 	Width, MinWidth                        int
 }
@@ -33,7 +30,10 @@ type navigationItem struct {
 	Label string
 	Tab   tab
 }
-type applicationAction struct{ Label, Icon, Action string }
+type applicationAction struct {
+	Label, Icon, Action string
+	Shortcut            byte
+}
 
 type workspaceRegion struct {
 	ID, Type, Placement string
@@ -41,6 +41,7 @@ type workspaceRegion struct {
 }
 
 type workspaceDefinition struct {
+	Canvas         ui.CanvasDefinition
 	EmptyMap       mapEmptyState
 	ID             string
 	GridColor      color.NRGBA
@@ -55,8 +56,8 @@ type mapEmptyState struct {
 }
 
 type mapRailControl struct {
-	Tool  roomTool
-	Label string
+	Tool                  roomTool
+	Label, SelectionLabel string
 }
 
 type mapToolbarDefinition struct {
@@ -89,13 +90,9 @@ type mapBrushControl struct {
 }
 
 type panelDefinition struct {
-	BrushAttributes             []mapBrushAttributeRow
-	BrushNavigation             []mapBrushStep
-	ClearSelectionLabel         string
-	SelectionLayers             []mapSelectionLayer
-	SelectionControls           []mapContextControl
-	EnvironmentControls         []mapContextControl
-	EntityControls              []mapContextControl
+	BrushAttributes []mapBrushAttributeRow
+	BrushNavigation []mapBrushStep
+
 	TilesetControls             []mapTilesetControl
 	PaintTargets                []mapPaintTarget
 	PriorityFilters             []mapPriorityFilter
@@ -128,31 +125,6 @@ type mapBrushStep struct {
 	Direction int
 	Label     string
 }
-type mapContextAction uint8
-
-const (
-	mapSolidBrush mapContextAction = iota
-	mapInspectCell
-	mapClearProperties
-	mapPlayerSpawn
-	mapPickup
-	mapSelectionFlipHorizontal
-	mapSelectionFlipVertical
-	mapSelectionRotateLeft
-	mapSelectionRotateRight
-	mapSelectionPriority
-	mapSelectionPalette
-)
-
-type mapSelectionLayer struct {
-	Scenery bool
-	Label   string
-}
-
-type mapContextControl struct {
-	Action mapContextAction
-	Label  string
-}
 
 type mapTilesetOption uint8
 
@@ -167,8 +139,8 @@ type mapTilesetControl struct {
 }
 
 type mapPaintTarget struct {
-	Tool  roomTool
-	Label string
+	Tool                  roomTool
+	Label, SelectionLabel string
 }
 
 type mapPriorityFilter struct {
@@ -242,9 +214,9 @@ func panelCheckboxChildren(children []panelChild) []panelChild {
 	return checkboxes
 }
 
-func mapTileSearchInput() (panelChild, bool) {
+func mapTextInput(id string) (panelChild, bool) {
 	for _, child := range generatedMapInspector.Children {
-		if child.ID == "tile_search" && child.Type == "text_input" {
+		if child.ID == id && child.Type == "text_input" {
 			return child, true
 		}
 	}
@@ -253,8 +225,17 @@ func mapTileSearchInput() (panelChild, bool) {
 
 func (w *workspace) panelTextInputValue(id string) *string {
 	binding, ok := panelBindingByID(id)
-	if ok && binding.Kind == "value" && binding.Access == "editable" && binding.ValueType == "string" && binding.Path == "room.tiles.search" {
-		return &w.room.search
+	if ok && binding.Kind == "value" && binding.Access == "editable" && binding.ValueType == "string" {
+		switch binding.Path {
+		case "room.tiles.search":
+			return &w.room.search
+		case "room.position.x":
+			return &w.room.position.values[0]
+		case "room.position.y":
+			return &w.room.position.values[1]
+		case "room.entities.search":
+			return &w.room.entities.query
+		}
 	}
 	return nil
 }
@@ -321,6 +302,12 @@ func (w *workspace) setPanelBoolean(id string, value bool) bool {
 	index, ok := mapOverlayBindingIndex(binding)
 	if !ok {
 		return false
+	}
+	if index == solidOverlay {
+		w.room.env.visibilityChosen = true
+	}
+	if index == entityOverlay {
+		w.room.entities.visibilityChosen = true
 	}
 	w.room.overlays[index] = value
 	return true
@@ -478,10 +465,23 @@ func actionRects(width int) []image.Rectangle {
 	return bounds
 }
 
-func emulatorToolbarLayout(cfg toolbarConfig, toolbar ui.EditorToolbar) []image.Rectangle {
+type emulatorControls struct {
+	history [2]image.Rectangle
+	items   []image.Rectangle
+}
+
+func emulatorToolbarLayout(cfg toolbarConfig, toolbar ui.EditorToolbar) emulatorControls {
+	var controls emulatorControls
+	// Calculate along the toolbar axis, then return screen-space rectangles.
+	vertical := toolbar.Orientation == ui.ToolbarVertical
+	if vertical {
+		toolbar.Bounds = transposeBounds(toolbar.Bounds)
+		cfg.ButtonWidth, cfg.ButtonHeight = cfg.ButtonHeight, cfg.ButtonWidth
+	}
 	widths := make([]int, len(cfg.Items))
 	spacers := 0
-	total := max(0, len(cfg.Items)-1) * cfg.Spacing
+	// History leads the configured items and participates in the same alignment.
+	total := len(controls.history)*cfg.ButtonWidth + (len(controls.history)+len(cfg.Items)-1)*cfg.Spacing
 	for i, item := range cfg.Items {
 		switch item.Type {
 		case "button":
@@ -519,20 +519,35 @@ func emulatorToolbarLayout(cfg toolbarConfig, toolbar ui.EditorToolbar) []image.
 	case "end":
 		start += available.Dx() - occupied
 	}
-	bounds := make([]image.Rectangle, len(cfg.Items))
 	position := start
-	for i := range bounds {
+	place := func(width, height int) image.Rectangle {
+		y := toolbar.Bounds.Min.Y + (toolbar.Bounds.Dy()-height)/2
+		r := image.Rect(position, y, position+width, y+height)
+		position += width + cfg.Spacing
+		if vertical {
+			return transposeBounds(r)
+		}
+		return r
+	}
+	for i := range controls.history {
+		controls.history[i] = place(cfg.ButtonWidth, cfg.ButtonHeight)
+	}
+	controls.items = make([]image.Rectangle, len(cfg.Items))
+	for i, item := range cfg.Items {
 		height := cfg.ButtonHeight
-		if cfg.Items[i].Type == "separator" {
+		switch item.Type {
+		case "separator":
 			height = min(20, toolbar.Bounds.Dy())
-		} else if cfg.Items[i].Type == "spacer" {
+		case "spacer":
 			height = toolbar.Bounds.Dy()
 		}
-		bounds[i] = image.Rect(position, toolbar.Bounds.Min.Y+(toolbar.Bounds.Dy()-height)/2,
-			position+widths[i], toolbar.Bounds.Min.Y+(toolbar.Bounds.Dy()+height)/2)
-		position += widths[i] + cfg.Spacing
+		controls.items[i] = place(widths[i], height)
 	}
-	return bounds
+	return controls
+}
+
+func transposeBounds(r image.Rectangle) image.Rectangle {
+	return image.Rect(r.Min.Y, r.Min.X, r.Max.Y, r.Max.X)
 }
 
 func emulatorToolbarButtonCount(cfg toolbarConfig) int {

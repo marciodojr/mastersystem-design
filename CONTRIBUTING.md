@@ -149,20 +149,20 @@ When changing asset names, types, or order in a maintained Go example, regenerat
 
 Ordinary tests and the example above do not need ROM files. Use only ROMs you have permission to use; never commit ROM binaries, including files in the ignored `testdata/roms/` directory. The [ROM provenance policy](testdata/roms/README.md) explains project test-fixture requirements. The project's [MIT license](LICENSE) covers this project; verify separate permissions for third-party code, ROMs, and screenshots before including or distributing them.
 
-## Component Gallery
+## Generate and check the UI
 
-After editing the GUI theme, Emulator toolbar, workspace shell, workspace composition, panel, or layout YAML, regenerate and commit the Go source alongside the YAML. The generator works without Ebitengine or a display. Plain `go build` uses the checked-in generated files.
+Start with the [frontend guide](docs/frontend-guide.md) and [component catalog](docs/frontend-catalog.md). See [common YAML changes](docs/frontend-guide.md#common-changes) and [registering a capability](docs/frontend-guide.md#register-a-go-capability). Edit the YAML, then run these commands from the repository root. Both commands work without a display.
 
 ```sh
-go generate ./internal/frontend/ui ./internal/smsengine ./internal/romkit/tileeditor
-go run ./internal/uigen -check theme internal/frontend/ui/theme.yaml internal/frontend/ui/theme_gen.go
-go run ./internal/uigen -check toolbar internal/smsengine/ui/emulator-toolbar.yaml internal/smsengine/ui_config_gen.go
-go run ./internal/uigen -check shell internal/smsengine/ui/shell.yaml internal/smsengine/shell_config_gen.go
-go run ./internal/uigen -check workspace internal/smsengine/ui/workspaces/map.yaml internal/smsengine/workspace_config_gen.go
-go run ./internal/uigen -check panel internal/smsengine/ui/panels/map-inspector.yaml internal/smsengine/panel_config_gen.go
-go run ./internal/uigen -check layout internal/smsengine/ui/layouts/map-body.yaml internal/smsengine/layout_config_gen.go
-go run ./cmd/smsengine-gui validate-ui
+go run ./internal/uigen -all
+go run ./internal/uigen -all -check
 ```
+
+The [generator inventory](internal/uigen/catalog.go) maps input paths to Go outputs. The generator validates the whole set before writing and skips unchanged files. Check mode only reports problems. If a check fails, correct the reported YAML or regenerate stale files. Run `go test ./internal/uigen` for regression coverage.
+
+Commit UI YAML and its checked-in generated Go together. Rebuild the affected command to see changes. Plain `go build` uses the checked-in definitions. The desktop command `smsengine-gui validate-ui` runs the same check from a checkout but requires a graphical session to start.
+
+## Component Gallery
 
 For automated Emulator toolbar checks, use the [toolbar visual verification skill](.agents/skills/verify-toolbar-visual/SKILL.md). It uses Xvfb and xdotool to check rendering and click routing in an isolated X11 display and saves toolbar crops for investigating failures. Use `--hover-only` to check Play at both window sizes without building the YAML variants.
 

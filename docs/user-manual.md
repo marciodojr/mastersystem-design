@@ -137,7 +137,11 @@ This is not a general Ubuntu or Linux fix. Do not copy the override to another m
 
 Run `smsengine workspace path/to/folder` to open or create a workspace. Pass `.` to use the current directory. All editable assets load from `smsengine.json`. Use **Save** to persist changes, then open **Emulator** and choose **Build & Play** to build from the saved assets and boot the ROM. The status bar shows the workspace name and latest message. **Unsaved** indicates pending workspace edits, and **ROM loaded** indicates an available emulator session. Open **Log** and scroll to read earlier messages. [Workspace walkthrough](guides/smsengine-workspace.md)
 
-Open **Map** to edit Visual artwork, Environment properties, and Entity placements separately. Use **Visibility** to inspect any combination of artwork, collision, entities, priority, and palettes. In Visual mode, click a tile in **Tileset** and set its orientation, palette, and priority in **Brush**. Expand **Painting** to choose base tiles or scenery. Pickup Room includes four tree scenarios to try through **Build & Play**. [Map layers and walkthrough](guides/smsengine-workspace.md#work-with-map-layers)
+Hover over an icon in the toolbar below workspace navigation to see its action name. In the [standalone Sound Editor](guides/smssound.md), reopening or closing a project with unsaved edits asks for confirmation. Choose **Cancel** to keep those edits.
+
+In **Tiles** pixel view, **Map**, **Sprites**, **Animations**, and **Entities**, pan the canvas by dragging with the middle mouse button or holding **Space** while dragging with the left button. Horizontal and vertical scrollbars appear when the artwork exceeds the available width or height. Drag a thumb or click its track to move the view. In **Tiles** pixel view and **Map**, the header shows dimensions and zoom. Hover over the artwork to see coordinates below it.
+
+Open **Map** to edit Visual artwork, Environment properties, and Entity placements separately. Use **Visibility** to inspect any combination of artwork, collision, entities, priority, and palettes. In Visual mode, click a tile in the **Brush** grid and set its orientation, palette, and priority in **Brush**. Expand **Painting** to choose base tiles or scenery. Use **Env.** to paint or erase Solid, **Entities** to place project sprites, and **Select** to move or copy the layers checked under **Affected layers**. Pickup Room includes four tree scenarios to try through **Build & Play**. [Map layers and walkthrough](guides/smsengine-workspace.md#work-with-map-layers)
 
 Use `smsengine` to build, edit, and test a Go ROM. The [build instructions](#build-and-test) place both commands under `romkit/build/bin/`. The table uses the command names as they appear when that directory is on your `PATH`.
 
@@ -175,11 +179,17 @@ Open **Emulator** in the workspace to use **Build**, **Play**, **Build & Play**,
 
 ## Organize Tile Sets
 
-In **Tiles**, select a tile and choose **Duplicate set** in the inspector to copy its entire collection. Name the copy and press **Enter**. Existing Map and sprite placements retain their original tiles. Use **Remove** or **Remove set** to delete unused tiles. Review numeric pattern references in Go source and external files before confirming. [Workspace guide](guides/smsengine-workspace.md)
+[Paint across tiles, preview palette banks and use keyboard shortcuts](guides/smstile.md#paint-and-select).
+
+In **Tiles**, select a tile and choose **Set → Duplicate tile set** in the bottom browser to copy its entire collection. Name the copy and press **Enter**. Existing Map and sprite placements retain their original tiles. Use **Del** or **Set → Remove tile set** to delete unused tiles. Review numeric pattern references in Go source and external files before confirming. [Workspace guide](guides/smsengine-workspace.md)
+
+## Audition sound effects
+
+In **Sound → Editor**, select a timeline block and hover over the playback controls to find **Play selected step**, **Play from step** or **Play selected channel**. Use **M** and **S** to mute and solo tracks during preview. [Sound audition guide](guides/smssound.md#audition-an-effect)
 
 ## Generate tiles and sounds
 
-In `smsengine tiles`, choose **Generator** in the left rail. Set the tile role in the inspector and select a candidate in the bottom strip to preview it in the room. In `smsengine sound`, choose **Generate**, select an audio role and style, then audition the candidates. [Guided tile and sound generation](guides/generate-assets.md)
+In `smsengine tiles`, choose **Generator** in the left rail. Set the tile role in the inspector and select a candidate in the bottom strip to preview it in the room. In `smsengine sound`, choose **Generator**, select a role and style in the right inspector, then use the play icons on the bottom cards to compare sounds. **Add to project** copies the selected sound into Editor. [Guided tile and sound generation](guides/generate-assets.md)
 
 ## Compose sprites and place entities
 
@@ -187,7 +197,7 @@ To give pickups different appearances or collection effects, compose sprites in 
 
 ## Use the asset library
 
-The shared library stores published Tile Sets, sound effects, and music. Open **Tiles → Library** to browse, import, or publish a Tile Set. Choose **Generate → Library** in Sound to audition and reuse a curated cue. [Guided library example](guides/use-asset-library.md) · [Library terms and audio roles](concepts/19-the-asset-library.md) · [Install the library in another repository](guides/developing-roms-in-your-own-project.md#install-the-editors-and-copy-the-asset-library)
+The shared library stores published Tile Sets, sound effects, and music. Open **Tiles → Library** to browse, import, or publish a Tile Set. Use **Sound → Library → Browse** to find, preview and import effects. Choose **Publish** to share an independent copy of a local sound. [Guided library example](guides/use-asset-library.md) · [Library terms and audio roles](concepts/19-the-asset-library.md) · [Install the library in another repository](guides/developing-roms-in-your-own-project.md#install-the-editors-and-copy-the-asset-library)
 
 ## Troubleshooting
 

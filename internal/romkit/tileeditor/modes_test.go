@@ -28,7 +28,7 @@ func TestModesKeepSelectionAndPreviewState(t *testing.T) {
 	editor.setLibrary.search()
 	editor.setLibrary.name = "Custom import name"
 	editor.setLibrary.previewZoom = 6
-	editor.setLibrary.previewY = 25
+	editor.docks[tileModeLibrary].offset = 25
 	editor.setLibrary.focus = libraryName
 	id := editor.setLibrary.entry.ID
 	editor.selectMode(tileModeGenerator)
@@ -46,11 +46,11 @@ func TestModesKeepSelectionAndPreviewState(t *testing.T) {
 	editor.selectMode(tileModeLibrary)
 	panel := editor.setLibrary
 	if panel.focus != noLibraryField || panel.query != "Test" || panel.entry.ID != id ||
-		panel.name != "Custom import name" || panel.previewZoom != 6 || panel.previewY != 25 {
+		panel.name != "Custom import name" || panel.previewZoom != 6 || editor.docks[tileModeLibrary].offset != 25 {
 		t.Fatal("mode switches lost Library state or restored stale text focus")
 	}
-	if !editor.layout().browser.Empty() {
-		t.Fatal("the Library must use the full canvas and inspector without a bottom browser")
+	if editor.layout().browser.Empty() {
+		t.Fatal("the Library must show its individual tile browser")
 	}
 	editor.setLibrary.publish = true
 	editor.selectLocalTileSet(editor.project.SetForSlot(editor.selectedTile))
@@ -68,7 +68,7 @@ func TestRepeatedCloseRequestsKeepUnsavedDialogOpen(t *testing.T) {
 	editor.confirmRemoval(false)
 	for range 2 {
 		if editor.RequestClose() || !editor.confirmDialog.Open || editor.removal != nil ||
-			editor.confirmDialog.Title != "Unsaved tile changes" {
+			editor.confirmDialog.Title != closePrompt.Title {
 			t.Fatal("the window should stay open until the user confirms")
 		}
 	}
@@ -86,12 +86,5 @@ func TestTileTransformChangesOnlySelectedPattern(t *testing.T) {
 	if editor.project.Tiles[0][0] != 2 || editor.project.Tiles[1][0] != 0 || editor.project.Tiles[1][7] != 3 ||
 		editor.project.Palette != project.Palette || !editor.dirty || editor.editRevision != 1 {
 		t.Fatal("transform did not apply one dirty edit to only the selected pattern")
-	}
-	layout := editor.layout()
-	for i := range 4 {
-		bounds := layout.tileTransformButton(i)
-		if bounds.Empty() || !bounds.In(layout.inspector) || bounds.Overlaps(layout.swatch(0)) {
-			t.Fatalf("transform button %d does not fit the minimum inspector: %v", i, bounds)
-		}
 	}
 }

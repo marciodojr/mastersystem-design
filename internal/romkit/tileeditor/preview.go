@@ -61,19 +61,19 @@ func fitRoomZoom(area image.Rectangle, layout [][]int) int {
 	return max(1, min(area.Dx()/(len(layout[0])*tile.Side), area.Dy()/(len(layout)*tile.Side)))
 }
 
-func roomGeometryAtZoom(area image.Rectangle, layout [][]int, offset image.Point, scale int) image.Rectangle {
-	columns, rows := len(layout[0]), len(layout)
-	size := image.Pt(columns*tile.Side*scale, rows*tile.Side*scale)
-	space := area.Size().Sub(size)
-	origin := area.Min.Add(image.Pt(
-		max(0, space.X)/2-min(max(0, offset.X), max(0, -space.X)),
-		max(0, space.Y)/2-min(max(0, offset.Y), max(0, -space.Y)),
-	))
-	return image.Rectangle{Min: origin, Max: origin.Add(size)}
+func roomSize(layout [][]int, scale int) image.Point {
+	return image.Pt(len(layout[0]), len(layout)).Mul(tile.Side * scale)
 }
 
-func drawRoom(screen *ebiten.Image, area image.Rectangle, layout [][]int, project tile.Project, offset image.Point, scale int) {
-	bounds := roomGeometryAtZoom(area, layout, offset, scale)
+func roomGeometryAtZoom(area image.Rectangle, layout [][]int, offset image.Point, scale int) image.Rectangle {
+	return (ui.CanvasPanel{Viewport: area}).Content(roomSize(layout, scale), offset).Bounds
+}
+
+func drawRoom(screen *ebiten.Image, panel ui.CanvasPanel, layout [][]int, project tile.Project, offset image.Point, scale int) {
+	area := panel.Viewport
+	content := panel.Content(roomSize(layout, scale), offset)
+	theme.DrawCanvasScrollbars(screen, content)
+	bounds := content.Bounds
 	tileSize := tile.Side * scale
 	rect(screen, area, theme.Background)
 	if !bounds.In(area) {
@@ -82,6 +82,9 @@ func drawRoom(screen *ebiten.Image, area image.Rectangle, layout [][]int, projec
 	for rowIndex, row := range layout {
 		for columnIndex, index := range row {
 			position := bounds.Min.Add(image.Pt(columnIndex*tileSize, rowIndex*tileSize))
+			if !box(position.X, position.Y, tileSize, tileSize).Overlaps(area) {
+				continue
+			}
 			if index < len(project.Tiles) {
 				tilepreview.Draw(screen, position, scale, project.Tiles[index], project.Palette, false)
 			} else {
@@ -90,44 +93,36 @@ func drawRoom(screen *ebiten.Image, area image.Rectangle, layout [][]int, projec
 			}
 		}
 	}
-	limit := bounds.Size().Sub(area.Size())
-	for _, bar := range ui.CanvasBars(area, limit, ui.ScrollCanvas(offset, limit, 0, 0)) {
-		theme.DrawScrollbar(screen, bar)
-	}
 }
 
-func roomScrollLimit(area image.Rectangle, layout [][]int, zoom int) image.Point {
-	size := roomGeometryAtZoom(area, layout, image.Point{}, zoom).Size()
-	return size.Sub(area.Size())
-}
-
-func updateRoomScroll(area image.Rectangle, layout [][]int, zoom *int, offset *image.Point, drag *ui.CanvasScroll, cursor image.Point, clicked, pressed bool) bool {
+func updateRoomScroll(panel ui.CanvasPanel, layout [][]int, zoom *int, offset *image.Point, drag *ui.CanvasScroll, cursor image.Point, clicked, pressed bool) bool {
+	area := panel.Viewport
 	scale := *zoom
 	if scale == 0 {
 		scale = fitRoomZoom(area, layout)
 	}
-	limit := roomScrollLimit(area, layout, scale)
-	*offset = ui.ScrollCanvas(*offset, limit, 0, 0)
-	if drag.Update(ui.CanvasBars(area, limit, *offset), offset, cursor, clicked, pressed) {
+	content := panel.Content(roomSize(layout, scale), *offset)
+	*offset = content.Offset
+	if drag.Update(content.Bars, offset, cursor, clicked, pressed) {
 		return true
 	}
 	if cursor.In(area) && !pressed {
 		x, y, wheel := ui.CanvasWheel()
 		if wheel != 0 {
-			next := ui.ZoomByWheel(min(scale, ui.ZoomSteps), wheel)
+			next := max(1, min(128, scale+wheelStep(wheel)))
 			current := roomGeometryAtZoom(area, layout, *offset, scale)
 			position := cursor.Sub(current.Min).Mul(next).Div(scale)
 			centered := roomGeometryAtZoom(area, layout, image.Point{}, next)
 			*zoom, *offset = next, centered.Min.Add(position).Sub(cursor)
-			limit = roomScrollLimit(area, layout, next)
+			content = panel.Content(roomSize(layout, next), *offset)
 		}
-		*offset = ui.ScrollCanvas(*offset, limit, x, y)
+		*offset = ui.ScrollCanvas(*offset, content.Limit, x, y)
 	}
 	return false
 }
 
 func (editor *editor) clickRoomPreview(cursor image.Point) bool {
-	area := editor.layout().roomPreview()
+	area := editor.layout().panel.Viewport
 	if !editor.showRoom || len(editor.previewLayout) == 0 || !cursor.In(area) {
 		return false
 	}
@@ -138,6 +133,7 @@ func (editor *editor) clickRoomPreview(cursor image.Point) bool {
 		index := editor.previewLayout[cell.Y][cell.X]
 		if index < len(editor.project.Tiles) {
 			editor.selectedTile = index
+			editor.resetArt()
 			if editor.tileFilter.Set != 0 && editor.project.SetForSlot(index).ID != editor.tileFilter.Set {
 				editor.tileFilter.Set = 0
 			}

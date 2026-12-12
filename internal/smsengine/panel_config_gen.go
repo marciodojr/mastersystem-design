@@ -16,10 +16,12 @@ var generatedMapInspector = panelDefinition{ID: "map_inspector", MinWidth: ui.In
 	{ID: "has_tiles", Kind: "predicate", ValueType: "boolean", Access: "read_only", Path: "room.selection.has_tiles", Options: ""},
 	{ID: "tile_options", Kind: "collection", ValueType: "integer", Access: "read_only", Path: "room.tiles.available", Options: ""},
 	{ID: "active_tile", Kind: "selection", ValueType: "integer", Access: "editable", Path: "room.selection.tile", Options: "tile_options"},
+	{ID: "position_x", Kind: "value", ValueType: "string", Access: "editable", Path: "room.position.x", Options: ""},
+	{ID: "position_y", Kind: "value", ValueType: "string", Access: "editable", Path: "room.position.y", Options: ""},
+	{ID: "entity_search_query", Kind: "value", ValueType: "string", Access: "editable", Path: "room.entities.search", Options: ""},
 	{ID: "tile_search_query", Kind: "value", ValueType: "string", Access: "editable", Path: "room.tiles.search", Options: ""},
 }, Sections: []mapSection{
 	{ID: "brush", Label: "Brush", Collapsed: false},
-	{ID: "tileset", Label: "Tileset", Collapsed: false},
 	{ID: "painting", Label: "Painting", Collapsed: true},
 	{ID: "visibility", Label: "Visibility", Collapsed: true},
 }, BrushControls: []mapBrushControl{
@@ -38,30 +40,13 @@ var generatedMapInspector = panelDefinition{ID: "map_inspector", MinWidth: ui.In
 	{Option: tilesetGrid, Label: "Grid"},
 	{Option: tilesetIDs, Label: "IDs"},
 }, PaintTargets: []mapPaintTarget{
-	{Tool: paintTiles, Label: "Paint base tiles"},
-	{Tool: paintScenery, Label: "Paint scenery"},
+	{Tool: paintTiles, Label: "Paint base tiles", SelectionLabel: "Base tiles"},
+	{Tool: paintScenery, Label: "Paint scenery", SelectionLabel: "Scenery"},
 }, PriorityFilters: []mapPriorityFilter{
 	{Normal: true, High: true, Label: "All"},
 	{Normal: true, High: false, Label: "P0"},
 	{Normal: false, High: true, Label: "P1"},
 	{Normal: false, High: false, Label: "None"},
-}, EnvironmentControls: []mapContextControl{
-	{Action: mapSolidBrush, Label: "Solid brush"},
-	{Action: mapInspectCell, Label: "Inspect cell"},
-	{Action: mapClearProperties, Label: "Clear properties"},
-}, EntityControls: []mapContextControl{
-	{Action: mapPlayerSpawn, Label: "Player Spawn"},
-	{Action: mapPickup, Label: "Pickup"},
-}, SelectionControls: []mapContextControl{
-	{Action: mapSelectionFlipHorizontal, Label: "Flip H"},
-	{Action: mapSelectionFlipVertical, Label: "Flip V"},
-	{Action: mapSelectionRotateLeft, Label: "Rotate Left"},
-	{Action: mapSelectionRotateRight, Label: "Rotate Right"},
-	{Action: mapSelectionPriority, Label: "Priority"},
-	{Action: mapSelectionPalette, Label: "Palette"},
-}, ClearSelectionLabel: "Clear selection", SelectionLayers: []mapSelectionLayer{
-	{Scenery: false, Label: "Base tiles"},
-	{Scenery: true, Label: "Scenery"},
 }, Children: []panelChild{
 	{ID: "overlays", Type: "checkbox_group", Label: "Visibility", TitleFontSize: ui.HeadingFontSize, TitleBottomMargin: 6, Children: []panelChild{
 		{ID: "artwork", Type: "checkbox", Label: "Artwork", Binding: "show_artwork", VisibleWhen: "", EnabledWhen: "", SelectedWhen: "", Placeholder: "", MaxLength: 0},
@@ -73,4 +58,30 @@ var generatedMapInspector = panelDefinition{ID: "map_inspector", MinWidth: ui.In
 	}},
 	{ID: "selected_tile_label", Type: "label", Label: "Tile", Binding: "selected_tile", VisibleWhen: "has_tiles", EnabledWhen: "", SelectedWhen: "", Placeholder: "", MaxLength: 0},
 	{ID: "tile_search", Type: "text_input", Label: "Tile ID search", Binding: "tile_search_query", VisibleWhen: "", EnabledWhen: "", SelectedWhen: "", Placeholder: "Find tile ID", MaxLength: 8},
+	{ID: "entity_search", Type: "text_input", Label: "Entity search", Binding: "entity_search_query", VisibleWhen: "", EnabledWhen: "", SelectedWhen: "", Placeholder: "Find entity", MaxLength: 40},
+	{ID: "column_input", Type: "text_input", Label: "X", Binding: "position_x", VisibleWhen: "", EnabledWhen: "", SelectedWhen: "", Placeholder: "", MaxLength: 2},
+	{ID: "row_input", Type: "text_input", Label: "Y", Binding: "position_y", VisibleWhen: "", EnabledWhen: "", SelectedWhen: "", Placeholder: "", MaxLength: 2},
 }}
+var mapInspectors = [4][]toolSection{
+	1: {
+		{ID: "environment_brush", Label: "Environment brush", Height: 116, Collapsed: false, Controls: []toolControl{{ID: "paint", Label: "Paint", Icon: "paint"}, {ID: "erase", Label: "Erase", Icon: "erase"}, {ID: "inspect", Label: "Inspect", Icon: "inspect"}}},
+		{ID: "properties", Label: "Properties", Height: 52, Collapsed: false, Controls: []toolControl{{ID: "solid", Label: "Solid", Icon: ""}}},
+		{ID: "brush_settings", Label: "Brush settings", Height: 40, Collapsed: true, Controls: []toolControl{{ID: "cell", Label: "Cell", Icon: ""}, {ID: "rectangle", Label: "Box", Icon: ""}, {ID: "line", Label: "Line", Icon: ""}, {ID: "fill", Label: "Fill", Icon: ""}}},
+		{ID: "cell_inspector", Label: "Cell inspector", Height: 94, Collapsed: false, Controls: []toolControl{{ID: "clear", Label: "Clear all properties", Icon: ""}}},
+		{ID: "overlay", Label: "Overlay opacity", Height: 36, Collapsed: false, Controls: []toolControl{{ID: "low", Label: "Light", Icon: ""}, {ID: "medium", Label: "Medium", Icon: ""}, {ID: "high", Label: "Strong", Icon: ""}}},
+	},
+	2: {
+		{ID: "entity_brush", Label: "Entity brush", Height: 130, Collapsed: false, Controls: []toolControl{{ID: "place", Label: "Place", Icon: "place"}, {ID: "move", Label: "Move", Icon: "move"}, {ID: "remove", Label: "Remove", Icon: "remove"}}},
+		{ID: "definitions", Label: "Entity library", Height: 158, Collapsed: false, Controls: []toolControl{{ID: "all", Label: "All", Icon: ""}, {ID: "player", Label: "Player", Icon: ""}, {ID: "pickup", Label: "Pickup", Icon: ""}}},
+		{ID: "instance", Label: "Selected instance", Height: 122, Collapsed: false, Controls: []toolControl{{ID: "move", Label: "Move", Icon: ""}, {ID: "duplicate", Label: "Duplicate", Icon: ""}, {ID: "remove", Label: "Remove", Icon: ""}}},
+		{ID: "placement", Label: "Placement settings", Height: 60, Collapsed: true, Controls: []toolControl{{ID: "preview", Label: "Preview", Icon: ""}, {ID: "names", Label: "Names", Icon: ""}, {ID: "hitboxes", Label: "Hitboxes", Icon: ""}}},
+		{ID: "budget", Label: "Hardware budget · estimate", Height: 80, Collapsed: false, Controls: []toolControl{}},
+	},
+	3: {
+		{ID: "region", Label: "Selection", Height: 120, Collapsed: false, Controls: []toolControl{{ID: "cell", Label: "Cell", Icon: ""}, {ID: "rectangle", Label: "Box", Icon: ""}, {ID: "all", Label: "All", Icon: ""}, {ID: "clear", Label: "Clear", Icon: ""}}},
+		{ID: "layers", Label: "Affected layers", Height: 64, Collapsed: false, Controls: []toolControl{{ID: "visual", Label: "Visual", Icon: ""}, {ID: "environment", Label: "Environment", Icon: ""}, {ID: "entities", Label: "Entities", Icon: ""}}},
+		{ID: "clipboard", Label: "Clipboard", Height: 112, Collapsed: false, Controls: []toolControl{{ID: "cut", Label: "Cut", Icon: "cut"}, {ID: "copy", Label: "Copy", Icon: "copy"}, {ID: "paste", Label: "Paste", Icon: "paste"}, {ID: "duplicate", Label: "Duplicate", Icon: "duplicate"}, {ID: "delete", Label: "Delete", Icon: "remove"}, {ID: "clear", Label: "Clear", Icon: "erase"}}},
+		{ID: "tile_transforms", Label: "Transforms", Height: 68, Collapsed: false, Controls: []toolControl{{ID: "tiles", Label: "Tiles in place", Icon: ""}, {ID: "geometry", Label: "Region", Icon: ""}}},
+		{ID: "attributes", Label: "Tile attributes", Height: 104, Collapsed: false, Controls: []toolControl{{ID: "keep", Label: "Keep", Icon: ""}, {ID: "apply", Label: "Apply attributes", Icon: ""}}},
+	},
+}

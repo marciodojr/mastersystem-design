@@ -86,6 +86,9 @@ func NewEmbedded(project tile.Project, layout [][]int, sharedDir string, report 
 }
 
 func newTileView(editor *editor) *View {
+	editor.tool = "pencil"
+	editor.browser.reveal = true
+	editor.browser.zoom = 5
 	if generatedDefaultTileMode != tileModeEditor {
 		editor.selectMode(generatedDefaultTileMode)
 	}
@@ -131,11 +134,24 @@ func (game windowGame) Update() error {
 
 // HistoryButton returns a workspace-local Undo or Redo button bound.
 func (view *View) HistoryButton(index int) image.Rectangle {
-	toolbar := view.layout().toolbar
-	switch {
-	case view.generation.open, view.setLibrary.open && len(view.setLibrary.preview.Tiles) == 0:
-		return toolbar.CenteredButton(index, 2)
-	default:
-		return toolbar.HistoryZoomControl(index)
+	toolbar, _ := view.editorToolbar(view.editor.size)
+	slot := historyIndex(index == 1)
+	var bounds image.Rectangle
+	view.visitTools(toolbar, false, func(i int, r image.Rectangle, _ bool) {
+		if i == slot {
+			bounds = r
+		}
+	})
+	return bounds
+}
+
+func historyIndex(redo bool) int {
+	if redo {
+		return historyOps.index("redo")
 	}
+	return historyOps.index("undo")
+}
+
+func (view *View) HistoryLabel(redo bool) string {
+	return historyOps[historyIndex(redo)].label
 }

@@ -12,6 +12,6 @@ var generatedNavigation = []navigationItem{
 	{Label: "Log", Tab: logTab},
 }
 var generatedActions = []applicationAction{
-	{Label: "Save", Icon: "Save", Action: "project.save"},
-	{Label: "Open folder", Icon: "Open folder", Action: "project.open_folder"},
+	{Label: "Save", Icon: "Save", Action: "project.save", Shortcut: 'S'},
+	{Label: "Open folder", Icon: "Open folder", Action: "project.open_folder", Shortcut: '\x00'},
 }

@@ -14,12 +14,6 @@ func (view *View) ButtonCatalog(screen *ebiten.Image) []ui.ButtonGroup {
 	groups := []ui.ButtonGroup{
 		{Name: "Tiles", Samples: ui.CaptureButtons(func() { editor.Draw(screen) })},
 	}
-	if panel := generatedTileTransforms; len(panel.Controls) > 0 {
-		panel.Visible = true
-		groups = append(groups, ui.ButtonGroup{Name: "Tile transforms", Samples: ui.CaptureButtons(func() {
-			editor.drawTileTransforms(screen, editor.layout(), panel)
-		})})
-	}
 	editor.embedded = false
 	groups = append(groups, ui.ButtonGroup{Name: "Tiles · Standalone", Samples: ui.CaptureButtons(func() { editor.Draw(screen) })})
 	editor.embedded = true

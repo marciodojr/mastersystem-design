@@ -30,20 +30,12 @@ const (
 	highArtwork
 )
 
-type roomDrag int
-
-const (
-	noRoomDrag roomDrag = iota
-	horizontalRoomDrag
-	verticalRoomDrag
-)
-
 type roomViewport struct {
-	bounds    image.Rectangle
-	zoom      int
-	offset    image.Point
-	drag      roomDrag
-	thumbGrab int
+	pan    ui.CanvasPan
+	scroll ui.CanvasScroll
+	panel  ui.CanvasPanel
+	zoom   int
+	offset image.Point
 }
 
 func (view roomViewport) cellSize() int { return view.zoom * tile.Side }
@@ -52,28 +44,25 @@ func (view roomViewport) contentSize() image.Point {
 	return image.Pt(tilemap.Columns, tilemap.Rows).Mul(view.cellSize())
 }
 
-func (view roomViewport) contentOrigin() image.Point {
-	unused := view.bounds.Size().Sub(view.contentSize())
-	inset := image.Pt(max(0, unused.X/2), max(0, unused.Y/2))
-	return view.bounds.Min.Add(inset).Sub(view.offset)
+func (view roomViewport) content() ui.CanvasContent {
+	return view.panel.Content(view.contentSize(), view.offset)
 }
 
-func (view *roomViewport) setBounds(bounds image.Rectangle) {
-	if view.bounds != bounds {
-		view.bounds = bounds
-		view.drag = noRoomDrag
+func (view roomViewport) contentOrigin() image.Point { return view.content().Bounds.Min }
+
+func (view *roomViewport) setPanel(panel ui.CanvasPanel) {
+	if view.panel != panel {
+		view.panel = panel
+		view.pan = ui.CanvasPan{}
+		view.scroll = ui.CanvasScroll{}
 		view.setOffset(view.offset)
 	}
 }
 
-func (view roomViewport) scrollLimit() image.Point {
-	excess := view.contentSize().Sub(view.bounds.Size())
-	return image.Pt(max(excess.X, 0), max(excess.Y, 0))
-}
+func (view roomViewport) scrollLimit() image.Point { return view.content().Limit }
 
 func (view *roomViewport) setOffset(offset image.Point) {
-	limit := view.scrollLimit()
-	view.offset = image.Pt(min(max(offset.X, 0), limit.X), min(max(offset.Y, 0), limit.Y))
+	view.offset = view.panel.Content(view.contentSize(), offset).Offset
 }
 
 func (view *roomViewport) setZoom(zoom int) {
@@ -86,7 +75,7 @@ func (view *roomViewport) setZoom(zoom int) {
 }
 
 func (view *roomViewport) zoomByWheel(cursor image.Point, delta float64) {
-	if delta == 0 || !cursor.In(view.bounds) {
+	if delta == 0 || !cursor.In(view.panel.Viewport) {
 		return
 	}
 	zoom := ui.ZoomByWheel(view.zoom, delta)
@@ -109,7 +98,7 @@ func (view *roomViewport) scrollBy(x, y float64) {
 }
 
 func (view roomViewport) cellAt(cursor image.Point) (image.Point, bool) {
-	if view.zoom == 0 || !cursor.In(view.bounds) {
+	if view.zoom == 0 || !cursor.In(view.panel.Viewport) {
 		return image.Point{}, false
 	}
 	position := cursor.Sub(view.contentOrigin())
@@ -119,57 +108,60 @@ func (view roomViewport) cellAt(cursor image.Point) (image.Point, bool) {
 	return position.Div(view.cellSize()), true
 }
 
-func (view roomViewport) scrollbar(vertical bool) ui.Scrollbar {
-	bounds := view.bounds
-	limit := view.scrollLimit()
-	if vertical {
-		track := image.Rect(bounds.Max.X+4, bounds.Min.Y, bounds.Max.X+16, bounds.Max.Y)
-		return ui.LayoutScrollbar(track, true, bounds.Dy(), limit.Y, view.offset.Y)
-	}
-	track := image.Rect(bounds.Min.X, bounds.Max.Y+4, bounds.Max.X, bounds.Max.Y+16)
-	return ui.LayoutScrollbar(track, false, bounds.Dx(), limit.X, view.offset.X)
-}
-
 func (view *roomViewport) updateViewport(cursor image.Point, clicked, pressed bool) bool {
-	if !pressed || clicked {
-		view.drag = noRoomDrag
-	}
-	if clicked {
-		for _, drag := range [...]roomDrag{horizontalRoomDrag, verticalRoomDrag} {
-			bar := view.scrollbar(drag == verticalRoomDrag)
-			if !bar.Thumb.Empty() && cursor.In(bar.Track) {
-				view.drag = drag
-				view.thumbGrab = bar.Grab(cursor)
-				break
-			}
-		}
-	}
-	switch view.drag {
-	case horizontalRoomDrag, verticalRoomDrag:
-		vertical := view.drag == verticalRoomDrag
-		bar := view.scrollbar(vertical)
-		if bar.Thumb.Empty() {
-			view.drag = noRoomDrag
-			return true
-		}
-		offset := view.offset
-		if vertical {
-			offset.Y = bar.OffsetAt(cursor, view.thumbGrab)
-		} else {
-			offset.X = bar.OffsetAt(cursor, view.thumbGrab)
-		}
-		view.setOffset(offset)
-	default:
-		return false
-	}
-	return true
+	return view.scroll.Update(view.content().Bars, &view.offset, cursor, clicked, pressed)
 }
 
-func (w *workspace) drawRoomViewport(screen *ebiten.Image) {
+func (room *roomEditor) canvasStatus(cell image.Point, hover bool) string {
+	tool := [...]string{"Base", "Scenery", "Solid", "Spawn", "Pickup", "Select"}[room.tool]
+	if room.tool == paintSolid && room.env.operation == "inspect" {
+		tool = "Inspect"
+	}
+	if room.tool == selectCells {
+		if room.region.pending {
+			tool = "Paste · click destination"
+		} else {
+			tool += fmt.Sprintf("  %d", room.selectionCount())
+		}
+	}
+	if room.tool.layer() == 2 {
+		switch {
+		case room.moveEntity:
+			tool = "Move · click destination"
+		case room.entities.mode == "duplicate":
+			tool = "Duplicate · click destination"
+		case room.entities.mode == "remove":
+			tool = "Remove"
+		case room.entities.mode == "move":
+			tool = "Move · choose instance"
+		}
+	}
+	if !hover {
+		return tool
+	}
+	status := fmt.Sprintf("%s    Cell %d,%d", tool, cell.X, cell.Y)
+	if room.tool.layer() == 0 || room.tool == selectCells {
+		pattern := &room.Visual[cell.Y][cell.X]
+		if room.tool == paintScenery {
+			pattern = room.Scenery[cell.Y][cell.X]
+		} else if room.tool == selectCells {
+			pattern = room.artworkCell(cell)
+		}
+		if pattern != nil {
+			status += fmt.Sprintf("    Tile %d    P%d", pattern.Tile, pattern.Palette)
+		}
+	}
+	return status
+}
+
+func (w *workspace) drawRoomViewport(screen *ebiten.Image, panel ui.CanvasPanel, graphics tile.Project) {
 	room := &w.room
-	view := screen.SubImage(room.bounds).(*ebiten.Image)
-	view.Fill(theme.Canvas)
-	origin := room.contentOrigin()
+	title := fmt.Sprintf("%d × %d tiles    %d × %d px    %d×", tilemap.Columns, tilemap.Rows, tilemap.Columns*tile.Side, tilemap.Rows*tile.Side, room.zoom)
+	cell, hover := room.cellAt(w.drawCursor(screen))
+	hover = hover && !room.pickerFilter.Open && !room.scroll.Dragging()
+	view := theme.DrawCanvas(screen, w.face.Source, panel, title, room.canvasStatus(cell, hover))
+	content := room.content()
+	origin := content.Bounds.Min
 	if room.overlays[artOverlay] {
 		drawScaled(view, room.preview, origin, float64(room.zoom))
 	}
@@ -180,11 +172,16 @@ func (w *workspace) drawRoomViewport(screen *ebiten.Image) {
 		tilepreview.Grid(view, origin, room.cellSize(), tilemap.Columns, tilemap.Rows, true, generatedMapWorkspace.GridColor)
 	}
 	w.drawRoomOverlays(view, origin)
-	room.drawSelection(view, origin)
-	for _, vertical := range [...]bool{false, true} {
-		theme.DrawScrollbar(screen, room.scrollbar(vertical))
+	room.drawSelection(view, origin, cell, hover, graphics)
+	if room.tool.layer() == 2 {
+		w.drawEntityEditing(view, graphics, origin, cell, hover)
 	}
-
+	if hover && room.tool == paintSolid && room.env.operation != "inspect" {
+		room.footprint(cell, func(p image.Point) { theme.DrawCanvasHover(view, origin.Add(p.Mul(room.cellSize())), room.cellSize()) })
+	} else if hover {
+		theme.DrawCanvasHover(view, origin.Add(cell.Mul(room.cellSize())), room.cellSize())
+	}
+	theme.DrawCanvasScrollbars(screen, content)
 }
 
 func (w *workspace) drawMapToolbar(screen *ebiten.Image, toolbar ui.EditorToolbar) {
@@ -197,84 +194,7 @@ func (w *workspace) drawMapToolbar(screen *ebiten.Image, toolbar ui.EditorToolba
 		return
 	}
 	grid := generatedMapToolbar.controlBounds(toolbar, "grid")
-	theme.DrawGridButtonWithHover(screen, w.face.Source, grid, !w.room.hideGrid, w.drawCursor(screen).In(grid))
-}
-
-const entityListTop = 182
-
-func (w *workspace) drawGameplayContext(screen *ebiten.Image, layout mapLayout) {
-	room := &w.room
-	for i, control := range room.contextControls() {
-		selected := control.Action == mapSolidBrush && !room.inspectEnvironment ||
-			control.Action == mapInspectCell && room.inspectEnvironment ||
-			control.Action == mapPlayerSpawn && room.tool == placeSpawn ||
-			control.Action == mapPickup && room.tool == placePickup
-		w.button(screen, layout.contextButton(i), control.Label, selected)
-	}
-	if room.tool == paintSolid {
-		w.label(screen, "Environment properties", layout.context.X, layout.context.Y-24, theme.Text)
-		if room.hasInspected {
-			position := room.inspected
-			p := room.Environment[position.Y][position.X].Properties
-			w.label(screen, fmt.Sprintf("Row %d, column %d", position.Y, position.X), layout.context.X, layout.context.Y+126, theme.Text)
-			for i, label := range [...]string{"Solid", "One-way platform", "Hazard", "Death zone", "Ladder", "Water", "Slippery", "Slow", "Conveyor left", "Conveyor right", "Bounce", "Destructible"} {
-				if p&(1<<i) != 0 {
-					w.label(screen, label, layout.context.X+(i%2)*125, layout.context.Y+150+(i/2)*22, theme.SecondaryText)
-				}
-			}
-			if p == 0 {
-				w.label(screen, "No properties", layout.context.X, layout.context.Y+150, theme.SecondaryText)
-			}
-		}
-		return
-	}
-	w.label(screen, "Place entities", layout.context.X, layout.context.Y-24, theme.Text)
-	budgetColor := theme.SecondaryText
-	if room.sceneSprites > 64 || room.peakScanline > 8 {
-		budgetColor = theme.Warning
-	}
-	w.label(screen, fmt.Sprintf("Estimate %d / 64 sprites · %d / 8 per line", room.sceneSprites, room.peakScanline), layout.context.X, layout.context.Y+88, budgetColor)
-	hint := "Right-click to select · M to move · Delete to remove"
-	if room.moveEntity {
-		hint = "Click destination · Esc to cancel"
-	}
-	w.label(screen, w.short(hint, layout.clip.Dx()), layout.context.X, layout.context.Y+110, theme.SecondaryText)
-	graphics, _ := w.tiles.Snapshot()
-	for i, definition := range w.actors.library.Entities {
-		if i < room.definitionOffset {
-			continue
-		}
-		button := layout.entityOption(i - room.definitionOffset)
-		if button.Empty() {
-			break
-		}
-		fill := theme.Panel
-		if definition.ID == room.definition {
-			fill = theme.Accent
-		}
-		ui.FillRect(screen, button, fill)
-		ui.DrawButtonLabel(screen, w.face.Source, w.short(definition.Name, 190), button.Min.Add(image.Pt(36, 7)), theme.Text)
-		if sprite, ok := w.actors.library.Graphic(definition, 0); ok {
-			thumb := image.Rectangle{Min: button.Min.Add(image.Pt(4, 3)), Max: button.Min.Add(image.Pt(32, 29))}
-			bounds := sprite.Bounds()
-			scale := max(1, min(thumb.Dx()/max(1, bounds.Dx()), thumb.Dy()/max(1, bounds.Dy())))
-			anchor := thumb.Min.Sub(bounds.Min.Mul(scale)).Sub(image.Pt(sprite.OriginX, sprite.OriginY).Mul(scale))
-			canvas := screen.SubImage(thumb).(*ebiten.Image)
-			for i := len(sprite.Parts) - 1; i >= 0; i-- {
-				part := sprite.Parts[i]
-				if part.Tile >= 0 && part.Tile < len(graphics.Tiles) {
-					tilepreview.Draw(canvas, anchor.Add(image.Pt(part.X, part.Y).Mul(scale)), scale, graphics.Tiles[part.Tile], w.spritePalette(graphics), true)
-				}
-			}
-		}
-	}
-	for _, entity := range room.Placements {
-		if entity.ID == room.selectedEntity {
-			w.label(screen, w.short(entity.ID, layout.sidebar.Dx()-24), layout.context.X, layout.context.Y+134, theme.Text)
-			w.label(screen, fmt.Sprintf("Row %d, column %d", entity.Row, entity.Column), layout.context.X, layout.context.Y+154, theme.SecondaryText)
-			break
-		}
-	}
+	theme.DrawGridFormat(screen, w.face.Source, grid, ui.IconOnly, !w.room.hideGrid, w.drawCursor(screen).In(grid))
 }
 
 func (w *workspace) drawRoomOverlays(screen *ebiten.Image, origin image.Point) {
@@ -284,17 +204,13 @@ func (w *workspace) drawRoomOverlays(screen *ebiten.Image, origin image.Point) {
 		for column, cell := range cells {
 			min := origin.Add(image.Pt(column*size, row*size))
 			bounds := image.Rectangle{Min: min, Max: min.Add(image.Pt(size, size))}
-			if !bounds.Overlaps(room.bounds) {
+			if !bounds.Overlaps(room.panel.Viewport) {
 				continue
 			}
 			x, y := float32(min.X), float32(min.Y)
 			step := float32(size)
 			if room.overlays[solidOverlay] && room.Environment[row][column].Properties&tilemap.Solid != 0 {
-				red := color.NRGBA{R: 240, G: 75, B: 65, A: 135}
-				vector.StrokeLine(screen, x, y+step*.7, x+step*.7, y, 2.2, red, true)
-				vector.StrokeLine(screen, x+step*.2, y+step, x+step, y+step*.2, 2.2, red, true)
-				border := color.NRGBA{R: 240, G: 75, B: 65, A: 210}
-				vector.StrokeRect(screen, x+1.25, y+1.25, step-2.5, step-2.5, 2.5, border, true)
+				drawSolid(screen, bounds, room.env.opacity)
 			}
 			scenery := room.Scenery[row][column]
 			mark := max(float32(2), step*.22)

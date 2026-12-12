@@ -1,38 +1,71 @@
 package soundeditor
 
+//go:generate go run ../../uigen -all -root ../../..
+
 import (
 	"image"
+	"slices"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 )
 
-type toolbarAction struct {
-	label  string
-	active bool
-	run    func()
+type soundControl struct{ action, label, icon string }
+type soundControls []soundControl
+
+func (controls soundControls) actionAt(cursor image.Point, bounds func(int) image.Rectangle) string {
+	for i, c := range controls {
+		if cursor.In(bounds(i)) {
+			return c.action
+		}
+	}
+	return ""
 }
 
-func (e *editor) toolbarActions() []toolbarAction {
+func (e *editor) toolbarActions() soundControls {
 	if e.generation.open {
-		return []toolbarAction{{label: "Back", run: e.closeGeneration}}
+		return generatorTools
 	}
-	preview := "Preview"
-	if e.player != nil {
-		preview = "Stop"
+	if e.embedded {
+		return editorTools
 	}
-	actions := []toolbarAction{
-		{label: "Generate", run: e.openGeneration},
-		{label: preview, active: e.player != nil, run: e.togglePreview},
+	return slices.Concat(historyTools, editorTools, projectTools)
+}
+
+func (e *editor) runToolbarAction(action string) {
+	if e.mode() == "library" {
+		e.generation.curation.input.Blur()
+		if e.generation.curation.pick == nil && action != "back" {
+			return
+		}
 	}
-	if !e.embedded {
-		actions = append(actions,
-			toolbarAction{label: "Save", active: e.dirty, run: e.save},
-			toolbarAction{label: "Reopen", run: e.reopen},
-			toolbarAction{label: "Export", active: true, run: e.exportAll})
+	switch action {
+	case "undo", "redo":
+		e.restoreLocal(action == "redo")
+	case "zoom_out", "zoom_in", "fit":
+		e.zoomTimeline(action)
+	case "restart", "step", "from", "channel":
+		e.audition(action)
+	case "loop":
+		e.stop()
+		e.effect().Loop = !e.effect().Loop
+		e.changed()
+	case "preview":
+		if e.generation.open {
+			e.preview(e.currentCue())
+		} else {
+			e.togglePreview()
+		}
+	case "back":
+		e.closeGeneration()
+	case "save":
+		e.save()
+	case "reopen":
+		e.requestReopen()
+	case "export":
+		e.exportAll()
 	}
-	return actions
 }
 
 // ToolbarActionCount reports the number of visible Sound actions.
@@ -51,23 +84,45 @@ func (e *editor) DrawToolbar(screen *ebiten.Image, toolbar ui.EditorToolbar, cur
 	if !e.embedded {
 		ui.FillRect(screen, toolbar.Bounds, buttonTheme.Panel)
 	}
-	title := "Sound"
+	title := editorTitle
 	if e.generation.open {
-		title = "Generate audio"
+		title = generatorTitle
+		if e.generation.curation.open {
+			title = soundLabels["library"]
+		}
 	}
 	ui.DrawLabel(screen, &text.GoTextFace{Source: e.face, Size: ui.TitleFontSize}, title,
 		toolbar.Bounds.Min.Add(image.Pt(ui.PanelPadding, 10)), buttonTheme.Text)
 	actions := e.toolbarActions()
 	for index, action := range actions {
 		bounds := e.toolbarButton(toolbar, index, len(actions))
+		active := action.action == "loop" && e.effect().Loop || action.action == "export" || action.action == "save" && e.dirty
+		if action.action == "preview" && e.playing() {
+			action.label = soundLabels["stop"]
+			action.icon = "Stop"
+			active = true
+		}
 		state := ui.ButtonDefault
 		switch {
-		case action.active:
+		case e.mode() == "library" && e.generation.curation.pick == nil && action.action != "back":
+			state = ui.ButtonDisabled
+		case active:
 			state = ui.ButtonSelected
 		case cursor.In(bounds):
 			state = ui.ButtonHovered
 		}
-		buttonTheme.DrawActionButton(screen, e.face, bounds, action.label, state)
+		if action.action == "undo" || action.action == "redo" {
+			redo := action.action == "redo"
+			if redo && len(e.local.redo) == 0 || !redo && len(e.local.undo) == 0 {
+				state = ui.ButtonDisabled
+			}
+			buttonTheme.DrawHistoryButton(screen, e.face, bounds, toolbar.Format, action.label, redo, state)
+		} else {
+			buttonTheme.DrawActionFormat(screen, e.face, bounds, toolbar.Format, action.label, action.icon, state)
+		}
+		if cursor.In(bounds) {
+			buttonTheme.DrawToolbarHint(screen, e.face, toolbar, cursor, action.label)
+		}
 	}
 }
 
@@ -80,7 +135,7 @@ func (e *editor) ClickToolbar(cursor image.Point, toolbar ui.EditorToolbar) {
 		}
 		e.sliderDrag = nil
 		if e.commitEdits() {
-			action.run()
+			e.runToolbarAction(action.action)
 		}
 		return
 	}

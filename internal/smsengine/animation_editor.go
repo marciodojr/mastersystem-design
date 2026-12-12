@@ -3,7 +3,6 @@ package smsengine
 import (
 	"fmt"
 	"image"
-	"image/color"
 	"slices"
 	"strconv"
 
@@ -23,11 +22,11 @@ func animationSwitch(layout actorLayout) image.Rectangle {
 	return layout.toolbar.WithZoomActions().HistoryZoomControl(4)
 }
 
-func (w *workspace) editAnimationLibrary(action int) {
+func (w *workspace) editAnimationLibrary(action string) {
 	e := &w.actors
 	a := e.selectedAnimation()
 	switch action {
-	case 0, 1:
+	case "create", "copy":
 		sprite := e.selectedSprite()
 		if sprite == nil {
 			w.warn(fmt.Errorf("create a sprite before adding an animation"))
@@ -35,7 +34,7 @@ func (w *workspace) editAnimationLibrary(action int) {
 		}
 		id := nextAssetID("animation", func(id string) bool { _, ok := e.library.Animation(id); return ok })
 		entry := actor.Animation{ID: id, Name: "New animation", Loop: true, Frames: []actor.Frame{{Sprite: sprite.ID, Ticks: 8}}}
-		if action == 1 && a != nil {
+		if action == "copy" && a != nil {
 			entry = *a
 			entry.ID = id
 			entry.Name += " copy"
@@ -46,12 +45,12 @@ func (w *workspace) editAnimationLibrary(action int) {
 		e.listOffset = max(0, e.animation-actorListHeight(w.actorLayout())+1)
 		e.frame, e.previewTicks = 0, 0
 		e.changed()
-	case 2:
+	case "rename":
 		if a != nil {
 			e.field = "animation name"
 			e.input = a.Name
 		}
-	case 3:
+	case "delete":
 		if a == nil {
 			return
 		}
@@ -82,7 +81,7 @@ func animationPageSize(layout actorLayout) int {
 }
 
 func (w *workspace) clickAnimation(cursor image.Point, layout actorLayout) {
-	e, r := &w.actors, layout.right
+	e := &w.actors
 	a := e.selectedAnimation()
 	if a == nil {
 		return
@@ -95,40 +94,40 @@ func (w *workspace) clickAnimation(cursor image.Point, layout actorLayout) {
 			return
 		}
 	}
-	switch {
-	case cursor.In(actorPanelButton(r, 38, 0, 2)):
+	switch layout.actionAt(cursor) {
+	case "play":
 		e.playing = !e.playing
 		return
-	case cursor.In(actorPanelButton(r, 38, 1, 2)):
+	case "restart":
 		e.previewTicks = 0
 		return
-	case cursor.In(actorPanelButton(r, 74, 0, 2)):
+	case "loop":
 		a.Loop = !a.Loop
-	case cursor.In(actorPanelButton(r, 74, 1, 2)):
+	case "add":
 		if sprite := e.selectedSprite(); sprite != nil && len(a.Frames) < 127 {
 			a.Frames = append(a.Frames, actor.Frame{Sprite: sprite.ID, Ticks: 8})
 			e.frame = len(a.Frames) - 1
 		}
-	case cursor.In(actorPanelButton(r, 110, 0, 2)):
+	case "remove":
 		if len(a.Frames) > 1 {
 			a.Frames = slices.Delete(a.Frames, e.frame, e.frame+1)
 			e.frame = min(e.frame, len(a.Frames)-1)
 		}
-	case cursor.In(actorPanelButton(r, 110, 1, 2)):
+	case "duration":
 		e.field = "frame duration"
 		e.input = strconv.Itoa(int(a.Frames[e.frame].Ticks))
 		return
-	case cursor.In(actorPanelButton(r, 146, 0, 2)):
+	case "earlier":
 		if e.frame > 0 {
 			a.Frames[e.frame], a.Frames[e.frame-1] = a.Frames[e.frame-1], a.Frames[e.frame]
 			e.frame--
 		}
-	case cursor.In(actorPanelButton(r, 146, 1, 2)):
+	case "later":
 		if e.frame+1 < len(a.Frames) {
 			a.Frames[e.frame], a.Frames[e.frame+1] = a.Frames[e.frame+1], a.Frames[e.frame]
 			e.frame++
 		}
-	case cursor.In(actorPanelButton(r, 182, 0, 1)):
+	case "cycle_sprite":
 		index := slices.IndexFunc(e.library.Sprites, func(sprite actor.Sprite) bool { return sprite.ID == a.Frames[e.frame].Sprite })
 		a.Frames[e.frame].Sprite = e.library.Sprites[(index+1)%len(e.library.Sprites)].ID
 	default:
@@ -164,21 +163,20 @@ func (w *workspace) finishAnimationField(field, value string) bool {
 	return true
 }
 
-func (w *workspace) drawAnimation(screen *ebiten.Image, layout actorLayout) {
+func (w *workspace) drawAnimation(screen, canvas *ebiten.Image, layout actorLayout) {
 	e, r := &w.actors, layout.right
 	a := e.selectedAnimation()
 	if a == nil {
 		return
 	}
-	w.label(screen, "Frame animation", r.Min.X+ui.PanelPadding, r.Min.Y+ui.PanelPadding, theme.Text)
-	play := "Play"
-	if e.playing {
-		play = "Pause"
+	w.label(screen, layout.view.Inspector, r.Min.X+ui.PanelPadding, r.Min.Y+ui.PanelPadding, theme.Text)
+	for i, button := range layout.view.Controls {
+		label := button.Label
+		if button.Action == "play" && e.playing {
+			label = button.ActiveLabel
+		}
+		w.button(screen, layout.controlBounds(i), label, button.Action == "loop" && a.Loop)
 	}
-	for i, label := range []string{play, "Restart", "Loop", "Add frame", "Remove", "Duration", "Earlier", "Later"} {
-		w.button(screen, actorPanelButton(r, 38+i/2*(ui.PanelButtonHeight+ui.PanelButtonGap), i%2, 2), label, i == 2 && a.Loop)
-	}
-	w.button(screen, actorPanelButton(r, 182, 0, 1), "Next frame sprite", false)
 	w.label(screen, "Timeline", r.Min.X+ui.PanelPadding, r.Min.Y+225, theme.Text)
 	pageSize := animationPageSize(layout)
 	start := max(0, e.frame-pageSize+1)
@@ -187,12 +185,11 @@ func (w *workspace) drawAnimation(screen *ebiten.Image, layout actorLayout) {
 		sprite, _ := e.library.Sprite(frame.Sprite)
 		w.button(screen, animationRow(layout, i-start), w.short(fmt.Sprintf("%d  %s · %d", i+1, sprite.Name, frame.Ticks), 174), i == e.frame)
 	}
-	canvas := screen.SubImage(layout.canvas).(*ebiten.Image)
-	canvas.Fill(color.RGBA{R: 29, G: 36, B: 48, A: 255})
-	anchor, bars := w.actorViewport(layout.canvas, e.zoom)
-	defer drawActorScrollbars(screen, bars)
+
+	anchor, content := w.actorViewport(layout.canvas, e.zoom)
+	defer theme.DrawCanvasScrollbars(screen, content)
 	if !e.hideGrid {
-		drawActorGrid(canvas, layout.canvas, anchor, e.zoom)
+		drawActorGrid(canvas, layout.canvas.Viewport, anchor, e.zoom)
 	}
 	id := a.Frames[e.frame].Sprite
 	if e.playing || e.previewTicks != 0 {
