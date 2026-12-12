@@ -19,7 +19,7 @@ func main() {
 	check := flag.Bool("check", false, "verify that the generated file is current")
 	flag.Parse()
 	if flag.NArg() != 3 {
-		fmt.Fprintln(os.Stderr, "usage: uigen [-check] theme|toolbar|map-toolbar|shell|workspace|panel|layout input.yaml output.go")
+		fmt.Fprintln(os.Stderr, "usage: uigen [-check] theme|toolbar|map-toolbar|shell|workspace|panel|layout|tile-modes input.yaml output.go")
 		os.Exit(2)
 	}
 	if err := run(*check, flag.Arg(0), flag.Arg(1), flag.Arg(2)); err != nil {
@@ -49,6 +49,8 @@ func run(check bool, kind, input, output string) error {
 		source, err = generatePanel(data)
 	case "layout":
 		source, err = generateLayout(data)
+	case "tile-modes":
+		source, err = generateTileModes(data)
 	default:
 		return fmt.Errorf("unknown configuration kind %q", kind)
 	}
@@ -61,7 +63,7 @@ func run(check bool, kind, input, output string) error {
 			return err
 		}
 		if !bytes.Equal(current, source) {
-			return fmt.Errorf("%s is out of date. Run go generate ./internal/frontend/ui ./internal/smsengine", output)
+			return fmt.Errorf("%s is out of date. Run go generate ./internal/frontend/ui ./internal/smsengine ./internal/romkit/tileeditor", output)
 		}
 		return nil
 	}

@@ -60,11 +60,11 @@ func Open(projectPath, exportDir, previewPath, libraryDir string) (*View, error)
 	if err != nil {
 		return nil, err
 	}
-	return &View{&editor{
+	return newTileView(&editor{
 		project: project, projectPath: projectPath, exportDir: exportDir,
 		selectedColor: 1, face: face, previewLayout: layout, showRoom: layout != nil,
 		tileSets: assetlibrary.Library{Dir: libraryDir}, defaultExport: defaultExport, terrainDir: filepath.Join(filepath.Dir(projectPath), "terrain"),
-	}}, nil
+	}), nil
 }
 
 // NewEmbedded opens editable workspace tiles without a separate project file.
@@ -82,7 +82,14 @@ func NewEmbedded(project tile.Project, layout [][]int, sharedDir string, report 
 		return nil, err
 	}
 	project.EnsureCatalog()
-	return &View{&editor{project: project, selectedColor: 1, face: face, tileSets: assetlibrary.Library{Dir: sharedDir}, embedded: true, notify: report, previewLayout: layout, showRoom: len(layout) > 0}}, nil
+	return newTileView(&editor{project: project, selectedColor: 1, face: face, tileSets: assetlibrary.Library{Dir: sharedDir}, embedded: true, notify: report, previewLayout: layout, showRoom: len(layout) > 0}), nil
+}
+
+func newTileView(editor *editor) *View {
+	if generatedDefaultTileMode != tileModeEditor {
+		editor.selectMode(generatedDefaultTileMode)
+	}
+	return &View{editor}
 }
 
 // Snapshot returns the current editable data for workspace Save.
@@ -113,7 +120,13 @@ func (game windowGame) Update() error {
 			return ebiten.Termination
 		}
 	}
-	return game.View.Update()
+	if err := game.View.Update(); err != nil {
+		return err
+	}
+	if game.confirmClose {
+		return ebiten.Termination
+	}
+	return nil
 }
 
 // HistoryButton returns a workspace-local Undo or Redo button bound.

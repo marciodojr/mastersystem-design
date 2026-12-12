@@ -154,7 +154,7 @@ Ordinary tests and the example above do not need ROM files. Use only ROMs you ha
 After editing the GUI theme, Emulator toolbar, workspace shell, workspace composition, panel, or layout YAML, regenerate and commit the Go source alongside the YAML. The generator works without Ebitengine or a display. Plain `go build` uses the checked-in generated files.
 
 ```sh
-go generate ./internal/frontend/ui ./internal/smsengine
+go generate ./internal/frontend/ui ./internal/smsengine ./internal/romkit/tileeditor
 go run ./internal/uigen -check theme internal/frontend/ui/theme.yaml internal/frontend/ui/theme_gen.go
 go run ./internal/uigen -check toolbar internal/smsengine/ui/emulator-toolbar.yaml internal/smsengine/ui_config_gen.go
 go run ./internal/uigen -check shell internal/smsengine/ui/shell.yaml internal/smsengine/shell_config_gen.go

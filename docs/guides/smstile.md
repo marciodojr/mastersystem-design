@@ -24,6 +24,8 @@ Uncomment the setting only if the editor hits the documented Wayland startup cra
 
 Use **Remove** above the thumbnails for the selected tile or **Remove set** in the inspector for its collection. Confirm with **Enter**, or cancel with **Esc**. The editor blocks changes that would alter a reference in an external room preview. Review numeric tile indices in ROM source and other files before confirming.
 
+If your build enables **Transform**, use **H** or **V** to flip the selected tile horizontally or vertically, and the curved arrows to rotate it by 90 degrees. Save or export the resulting pixels as usual. [Build-time Tile Editor configuration](../frontend-guide.md#tile-editor-mode-configuration)
+
 ## Try changing the tile a ROM displays
 
 Make a working copy of the [pickup gem workspace](pickup-gem.md#draw-a-tile), add a second tile, and draw a checker using two swatches. The sample initializes the name table with references to pattern slot 0, uploads your palette, and copies the first generated pattern into that slot.

@@ -73,7 +73,7 @@ func (editor *editor) generateVisual(role, assetType, material int, seed uint64)
 	return true
 }
 
-func (editor *editor) drawGeneration(screen *ebiten.Image, layout editorLayout) {
+func (editor *editor) drawGenerationInspector(screen *ebiten.Image, layout editorLayout) {
 	panel := &editor.generation
 	x, y := layout.inspector.Min.X+12, layout.inspector.Min.Y
 	editor.label(screen, "Tile role", x, y+8, ui.CompactFontSize, theme.SecondaryText)
@@ -95,19 +95,27 @@ func (editor *editor) drawGeneration(screen *ebiten.Image, layout editorLayout) 
 			editor.button(screen, layout.filter(2, index), material, index == panel.material)
 		}
 	}
+	editor.button(screen, layout.generationAction(0), "New batch", false)
+	editor.button(screen, layout.generationAction(1), editor.candidateActionLabel(), true)
+}
+
+func (editor *editor) drawGenerationPreview(screen *ebiten.Image, layout editorLayout) {
+	panel := &editor.generation
 	editor.label(screen, fmt.Sprintf("Room preview · seed %d", panel.seed), layout.canvas.Min.X+12, layout.canvas.Min.Y+9, ui.BodyFontSize, theme.Text)
-	editor.label(screen, "Candidates", layout.browser.Min.X+12, layout.browser.Min.Y+10, ui.BodyFontSize, theme.Text)
-	for index, candidate := range panel.candidates {
-		editor.drawCandidate(screen, layout.candidate(index), candidate, fmt.Sprint(index+1), index == panel.selected)
-	}
 	area := layout.roomPreview()
 	zoom := panel.previewZoom
 	if zoom == 0 {
 		zoom = fitRoomZoom(area, panel.layout)
 	}
 	drawRoom(screen, area, panel.layout, panel.candidates[panel.selected], panel.previewOffset, zoom)
-	editor.button(screen, layout.generationAction(0), "New batch", false)
-	editor.button(screen, layout.generationAction(1), editor.candidateActionLabel(), true)
+}
+
+func (editor *editor) drawCandidateBrowser(screen *ebiten.Image, layout editorLayout) {
+	panel := &editor.generation
+	editor.label(screen, "Candidates", layout.browser.Min.X+12, layout.browser.Min.Y+10, ui.BodyFontSize, theme.Text)
+	for index, candidate := range panel.candidates {
+		editor.drawCandidate(screen, layout.candidate(index), candidate, fmt.Sprint(index+1), index == panel.selected)
+	}
 }
 
 func (editor *editor) drawCandidate(screen *ebiten.Image, bounds image.Rectangle, project tile.Project, caption string, selected bool) {

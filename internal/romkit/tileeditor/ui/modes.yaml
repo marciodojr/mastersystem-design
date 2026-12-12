@@ -1,0 +1,33 @@
+version: 1
+id: tile_editor_modes
+default_mode: editor
+transform_panel:
+  visible: false
+  label: Transform
+  controls:
+    - {id: flip_horizontal, label: H}
+    - {id: flip_vertical, label: V}
+    - {id: rotate_left, label: "↶"}
+    - {id: rotate_right, label: "↷"}
+modes:
+  - id: editor
+    label: Editor
+    icon: editor
+    canvas: tile_canvas
+    inspector: tile_palette
+    bottom:
+      component: tile_browser
+      height: 102
+  - id: generator
+    label: Generator
+    icon: generator
+    canvas: room_preview
+    inspector: generation_controls
+    bottom:
+      component: candidate_browser
+      height: 102
+  - id: library
+    label: Library
+    icon: library
+    canvas: tileset_preview
+    inspector: tileset_library

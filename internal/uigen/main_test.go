@@ -15,6 +15,7 @@ func TestGeneratedUIIsCurrent(t *testing.T) {
 		{"workspace", "../smsengine/ui/workspaces/map.yaml", "../smsengine/workspace_config_gen.go"},
 		{"panel", "../smsengine/ui/panels/map-inspector.yaml", "../smsengine/panel_config_gen.go"},
 		{"layout", "../smsengine/ui/layouts/map-body.yaml", "../smsengine/layout_config_gen.go"},
+		{"tile-modes", "../romkit/tileeditor/ui/modes.yaml", "../romkit/tileeditor/modes_gen.go"},
 	} {
 		t.Run(entry.kind, func(t *testing.T) {
 			if err := run(true, entry.kind, entry.input, entry.output); err != nil {

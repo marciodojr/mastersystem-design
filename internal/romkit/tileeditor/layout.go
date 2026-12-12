@@ -15,6 +15,7 @@ const (
 )
 
 type editorLayout struct {
+	modeDefinition                           tileModeControl
 	toolbar                                  ui.EditorToolbar
 	rail, canvas, inspector, browser, status image.Rectangle
 	grid                                     image.Rectangle
@@ -42,8 +43,15 @@ func (editor *editor) layout() editorLayout {
 	}
 	toolbar = toolbar.WithoutZoom()
 	body := ui.WorkspaceBody(content)
-	browser := image.Rect(body.Min.X, body.Max.Y-102, body.Max.X, body.Max.Y)
-	body.Max.Y = browser.Min.Y - ui.WorkspacePanelGap
+	mode := tileModeDefinition(editor.mode())
+	var browser image.Rectangle
+	if mode.Bottom != noTileComponent {
+		// Retain the inspector space available with the default browser at minimum size.
+		const minimumInspectorHeight = 304
+		height := min(mode.BottomHeight, max(100, body.Dy()-ui.WorkspacePanelGap-minimumInspectorHeight))
+		browser = image.Rect(body.Min.X, body.Max.Y-height, body.Max.X, body.Max.Y)
+		body.Max.Y = browser.Min.Y - ui.WorkspacePanelGap
+	}
 	columns := ui.LayoutColumns(body, ui.ToolRailWidth, ui.InspectorWidth(size.X), ui.WorkspacePanelGap)
 	area := columns.Center.Inset(ui.PanelPadding)
 	area.Min.Y += 40
@@ -53,7 +61,7 @@ func (editor *editor) layout() editorLayout {
 	dimension := pixel * tile.Side
 	origin := area.Min.Add(area.Size().Sub(image.Pt(dimension, dimension)).Div(2))
 	return editorLayout{
-		toolbar: toolbar, rail: columns.Left, canvas: columns.Center,
+		modeDefinition: mode, toolbar: toolbar, rail: columns.Left, canvas: columns.Center,
 		inspector: columns.Right, browser: browser, status: frame.Bottom,
 		grid: image.Rectangle{Min: origin, Max: origin.Add(image.Pt(dimension, dimension))}, pixelSize: pixel,
 	}
@@ -95,6 +103,9 @@ func (layout editorLayout) level(channel, level int) image.Rectangle {
 }
 
 func (layout editorLayout) tileAction(index int) image.Rectangle {
+	if layout.browser.Empty() {
+		return image.Rectangle{}
+	}
 	toolbar := ui.Toolbar{
 		Bounds:      image.Rect(layout.browser.Min.X, layout.browser.Min.Y, layout.browser.Max.X, layout.browser.Min.Y+44),
 		Orientation: ui.ToolbarHorizontal,
@@ -105,10 +116,16 @@ func (layout editorLayout) tileAction(index int) image.Rectangle {
 func (layout editorLayout) thumbnailCount() int { return max(1, (layout.browser.Dx()-24)/76) }
 
 func (layout editorLayout) thumbnail(index int) image.Rectangle {
+	if layout.browser.Empty() {
+		return image.Rectangle{}
+	}
 	return box(layout.browser.Min.X+12+index*76, layout.browser.Min.Y+48, 70, 50)
 }
 
 func (layout editorLayout) candidate(index int) image.Rectangle {
+	if layout.browser.Empty() {
+		return image.Rectangle{}
+	}
 	width := (layout.browser.Dx() - 24) / terrainCount
 	return box(layout.browser.Min.X+12+index*width, layout.browser.Min.Y+42, width-6, 50)
 }

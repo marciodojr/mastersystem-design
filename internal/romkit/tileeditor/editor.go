@@ -68,12 +68,15 @@ func (editor *editor) HasUnsavedChanges() bool {
 // RequestClose reports whether the view can close. An initial close request
 // with unsaved changes prompts the user to save or confirm discarding them.
 func (editor *editor) RequestClose() bool {
-	if !editor.dirty || editor.confirmClose {
+	if !editor.HasUnsavedChanges() || editor.confirmClose {
 		return true
 	}
-	editor.confirmClose = true
-	editor.closeDialog = true
-	editor.confirmDialog.Request("Unsaved tile changes", "Close and discard unsaved tile edits?", "Discard")
+	if !editor.closeDialog {
+		editor.removal = nil
+		editor.confirmDialog.Open = false
+		editor.closeDialog = true
+		editor.confirmDialog.Request("Unsaved tile changes", "Close and discard unsaved tile edits?", "Discard")
+	}
 	return false
 }
 
@@ -123,11 +126,11 @@ func (editor *editor) UpdateAt(x, y int) error {
 	if editor.projectInput(cursor, layout, clicked) {
 		return nil
 	}
-	if editor.setLibrary.open {
+	switch layout.modeDefinition.Inspector {
+	case tilesetLibrary:
 		editor.updateTileSetLibrary(layout)
 		return nil
-	}
-	if editor.generation.open {
+	case generationControls:
 		editor.updateGeneration(cursor, layout)
 		return nil
 	}
@@ -211,6 +214,8 @@ func (editor *editor) click(cursor image.Point, layout editorLayout) {
 		return
 	case cursor.In(layout.toolbar.GridButton()):
 		editor.gridHidden = !editor.gridHidden
+	case editor.clickTileTransform(cursor, layout):
+		return
 	case cursor.In(layout.setAction(0)):
 		editor.setName = &setNameEdit{}
 		editor.report("Enter a name for the new tile set.", false)
@@ -380,6 +385,9 @@ func (editor *editor) reopen() {
 	editor.project = project
 	editor.tileFilter = TileSetFilter{}
 	editor.selectedTile = min(editor.selectedTile, len(project.Tiles)-1)
+	if editor.setLibrary.open && editor.setLibrary.publish {
+		editor.refreshLocalTileSet()
+	}
 	editor.dirty = false
 	editor.confirmDialog.Open = false
 	editor.confirmClose = false
