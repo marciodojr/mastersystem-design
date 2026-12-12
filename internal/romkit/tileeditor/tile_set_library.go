@@ -189,8 +189,7 @@ func (editor *editor) updateTileSetLibrary(layout editorLayout) {
 				editor.selectLibraryTileSet(panel.matches[index])
 			}
 		}
-	case cursor.In(layout.toolbar.ZoomSlider().Bounds):
-		editor.zoomStep = layout.toolbar.ZoomSlider().StepAt(cursor.X) + 1
+
 	}
 }
 
@@ -267,7 +266,7 @@ func (editor *editor) drawTileSetLibrary(screen *ebiten.Image, layout editorLayo
 	editor.button(screen, bounds.apply, action, true)
 	header := image.Rect(bounds.preview.Min.X, bounds.canvas.Min.Y+10, bounds.preview.Max.X, bounds.preview.Min.Y)
 	editor.label(screen.SubImage(header).(*ebiten.Image), fmt.Sprintf("%s · %d tiles", caption, len(panel.preview.Tiles)), header.Min.X, header.Min.Y, ui.BodyFontSize, theme.Text)
-	editor.drawTileSetPreview(screen, layout, bounds.preview)
+	editor.drawTileSetPreview(screen, bounds.preview)
 }
 
 func (editor *editor) drawLibraryField(screen *ebiten.Image, bounds image.Rectangle, value, placeholder string, focused bool) {
@@ -282,11 +281,10 @@ func (editor *editor) drawLibraryField(screen *ebiten.Image, bounds image.Rectan
 	editor.label(screen.SubImage(bounds.Inset(4)).(*ebiten.Image), value, bounds.Min.X+8, bounds.Min.Y+5, ui.CompactFontSize, foreground)
 }
 
-func (editor *editor) drawTileSetPreview(screen *ebiten.Image, layout editorLayout, area image.Rectangle) {
+func (editor *editor) drawTileSetPreview(screen *ebiten.Image, area image.Rectangle) {
 	panel := &editor.setLibrary
 	step := editor.selectedZoomStep()
 	scale := 1 + step
-	theme.DrawToolbarZoom(screen, editor.face, layout.toolbar, step, scale)
 	stride := tile.Side*scale + 8
 	columns := max(1, area.Dx()/stride)
 	count := len(panel.preview.Tiles)

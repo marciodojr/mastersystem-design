@@ -22,9 +22,9 @@ If you have an older workspace with separate editor files, use a migrated exampl
 
 ## Edit and save
 
-Resize or maximize the workspace using your desktop's window controls. Tiles, Map, and Play use the available window space. The Map **Zoom** slider controls the size of the tiles, and **Grid** shows or hides the grid over the map canvas.
+Resize or maximize the workspace using your desktop's window controls. Tiles, Map, and Play use the available window space. Use **Grid** to show or hide the grid over the map canvas.
 
-1. The workspace opens on **Tiles**. Choose **Editor** in the left rail to paint in the center, adjust the palette on the right, or select and reorder tiles in the bottom strip. Use the **Zoom** slider and **Grid** in the toolbar below the main navigation to adjust the pixel view. Use **Ctrl+wheel** (**Command+wheel** on macOS) over the Tiles canvas to zoom. In an overflowing preview, the wheel scrolls vertically and **Shift+wheel** scrolls horizontally. Choose **New set** in the inspector to create a named collection with a blank tile. Select a tile and choose **Rename set** to rename its collection or **Duplicate set** to make an editable copy of every tile in that collection. Press **Enter** to confirm the name or **Esc** to cancel. Open **Sound** to select, edit, and preview a named effect.
+1. The workspace opens on **Tiles**. Choose **Editor** in the left rail to paint in the center, adjust the palette on the right, or select and reorder tiles in the bottom strip. Use **Grid** in the toolbar below the main navigation to toggle the pixel guides. Use **Ctrl+wheel** (**Command+wheel** on macOS) over the Tiles canvas to zoom. In an overflowing preview, the wheel scrolls vertically and **Shift+wheel** scrolls horizontally. Choose **New set** in the inspector to create a named collection with a blank tile. Select a tile and choose **Rename set** to rename its collection or **Duplicate set** to make an editable copy of every tile in that collection. Press **Enter** to confirm the name or **Esc** to cancel. Open **Sound** to select, edit, and preview a named effect.
 2. Select **Save** or press **Ctrl+S** to write workspace edits to `smsengine.json`. Finish editing an active field before using the shortcut. Save any Go changes separately in your code editor.
 3. Open **Emulator**, choose **Build & Play**, and press **Z** in the pickup demo to recolor the gem and trigger the chime.
 
@@ -78,7 +78,7 @@ romkit/build/bin/smsemulator "$room/build/game.sms"
 
 Copy the [Pickup Room workspace](../../romkit/examples/gopickuproom) to a writable directory and open the copy with `smsengine workspace`.
 
-1. Open **Map** and select a tile from the 7-column by 9-row **Tile set** grid on the right. Scroll when the project has more than 63 tiles. The enlarged brush preview and its controls are below the grid. Click or drag on the room to paint. Tile 0 is the blank tile in this example.
+1. Open **Map** and click a tile in the **Tileset** grid on the right. Use the set selector or enter a decimal or hexadecimal tile number in **Find tile ID**. Scroll over the grid to browse. Use **Ctrl+wheel** (**Command+wheel** on macOS) over the tile grid to zoom from **1× to 8×**. Tile boundaries are shown by default. Use the **Grid** button in **Tileset** to toggle them independently of the map canvas grid. Use **IDs** to show tile numbers. The **Brush** preview sits above the grid. Click or drag on the room to paint. Tile 0 is the blank tile in this example.
 2. Select **Save**. Reopen the folder and select **Map** to check the saved room.
 3. Open **Emulator** and choose **Build & Play** to see the room in the cartridge. Move with the arrow keys to collect coins and hear the pickup chime. [How the room defines gameplay](#place-obstacles-and-pickups)
 
@@ -88,15 +88,15 @@ To get more tiles, open **Tiles**, select **Generator** in the left rail, choose
 
 ### Transform a map cell
 
-Select **Visual** and choose a tile from the picker to see its enlarged brush preview. Use **Flip H**, **Flip V**, **Rotate Left**, or **Rotate Right** to change the preview, then paint with that brush. Each button acts on the current preview. Select the tile again to return to its original orientation. Right-click a painted cell to pick up its tile and orientation.
+Select **Visual** and choose a tile to see its enlarged brush preview. Use the arrows beside the preview, or the Left and Right keys while pointing at the grid, to browse the current set. Hover over a transform icon to see its name. Use **Reset** to restore the original orientation. Horizontal and vertical flips use native tile placement attributes. Rotation uses the existing exporter to generate a transformed pattern when needed. Right-click a painted cell to pick up its tile and orientation.
 
 Use **Undo** and **Redo** on the right side of the Map toolbar to step through map edits. Press **Ctrl+Z** to undo or **Ctrl+Shift+Z** or **Ctrl+Y** to redo. On macOS, use **Command** in place of **Ctrl**. A paint drag or selection move counts as one edit. History is kept for the open workspace and resets when tile slots are reordered.
 
-The map opens at **4×**. Use **Ctrl+wheel** (**Command+wheel** on macOS) to zoom toward or away from the pointer, or use the slider to choose **1×–8×**. The wheel alone scrolls vertically. Drag the scrollbars to move around the map. Hold **Shift** while scrolling to move horizontally.
+The map opens at **4×**. Use **Ctrl+wheel** (**Command+wheel** on macOS) to zoom toward or away from the pointer from **1× to 8×**. The wheel alone scrolls vertically. Drag the scrollbars to move around the map. Hold **Shift** while scrolling to move horizontally.
 
 Use **Visibility** in the right sidebar to toggle artwork, collision, entity markers, priority, palette, and sprite preview independently of the editing tool.
 
-Set the brush to **Priority 1** before painting to draw a cell's nonzero pixels in front of sprites. Click **Palette 0** or **Palette 1** to switch the brush between the two SMS color banks. The enlarged brush and painted cells show the selected bank. Right-click a cell to pick up its palette and priority along with its orientation.
+Set **Priority** to **1** before painting to draw a cell's nonzero pixels in front of sprites. Select **0** or **1** under **Palette** to switch between SMS color banks. Expand **Painting** to switch between base tiles and scenery. The enlarged brush and painted cells show the selected bank. Right-click a cell to pick up its palette and priority along with its orientation.
 
 | Orientation | Manifest value | Native on SMS | Build output |
 |---|---|---|---|
@@ -128,7 +128,7 @@ Choose an editing tool on the left. Use **Visibility** on the right to inspect o
 
 Selected entries have a translucent gray highlight. To move them, hold the left mouse button on any selected cell, drag to the destination, and release. The move clears the source cells and replaces destination artwork on the chosen layer. Moves outside the map or onto hidden artwork are blocked.
 
-Under **Visibility**, open the **Priority art** dropdown and check either, both, or neither of its options to isolate base tiles or scenery with those priorities, even when both occupy the same cell. Both are visible by default. The separate **Priority** overlay marks high-priority artwork. The sprite preview still uses the full composed background for sprite occlusion.
+Expand **Visibility** at the bottom of the sidebar. SMS Engine remembers whether the section is open. Under **Priority art**, choose **All**, **P0**, **P1**, or **None** to filter artwork by priority. Both priorities are visible by default. The separate **Priority** overlay marks high-priority artwork. The sprite preview still uses the full composed background for sprite occlusion.
 
 The overlays show solid cells with red hatching and borders, the spawn with a green pin, pickups with golden diamonds, priority with purple corners, and palettes with blue or orange corners. Enable **Entities** to locate pickups that the hardware hides. Visibility changes only the editor display.
 
@@ -144,7 +144,7 @@ A **Solid** cell blocks movement. A **Player Spawn** sets the starting position.
 
 ### Create sprites and entities
 
-In **Sprites**, **Animations**, and **Entities**, use **Ctrl+wheel** (**Command+wheel** on macOS) over the canvas to zoom in or out, or use the secondary toolbar’s **Zoom** slider to choose 1×–8×. The wheel scrolls vertically and **Shift+wheel** scrolls horizontally. Use **Grid** to toggle the guides. Entities keeps its own preview zoom and grid settings.
+In **Sprites**, **Animations**, and **Entities**, use **Ctrl+wheel** (**Command+wheel** on macOS) over the canvas to zoom in or out from **1× to 8×**. The wheel scrolls vertically and **Shift+wheel** scrolls horizontally. Use **Grid** to toggle the guides. Entities keeps its own preview zoom and grid settings.
 
 1. In **Sprites**, create a sprite and select a pattern from the shared tile sheet. Click the canvas to place an 8×8 part. Drag a part or edit its offset, and set the origin that attaches the composition to an entity. The panel reports part count, unique patterns, and estimated pattern bytes.
 2. Switch to **Animations** in the Sprites tab to order sprite frames, set durations in VBlank ticks, choose looping, and preview playback. Each frame references a sprite from the same library.

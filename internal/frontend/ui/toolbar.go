@@ -3,15 +3,12 @@ package ui
 import "image"
 
 const (
-	ApplicationToolbarHeight = ButtonHeight + 20
-	EditorToolbarHeight      = ButtonHeight + 20
-	ToolbarButtonWidth       = ButtonWidth
-	ToolbarButtonHeight      = ButtonHeight
-	ToolbarButtonGap         = ButtonMargin
-	ToolbarButtonStride      = ToolbarButtonWidth + ToolbarButtonGap
-	ToolRailWidth            = 88
-	ToolRailTopPadding       = 8
-	ZoomSteps                = 8
+	ToolbarButtonWidth  = ButtonWidth
+	ToolbarButtonHeight = ButtonHeight
+	ToolbarButtonGap    = ButtonMargin
+	ToolbarButtonStride = ToolbarButtonWidth + ToolbarButtonGap
+	toolbarZoomWidth    = ToolbarZoomWidth
+	ZoomSteps           = 8
 )
 
 // ToolbarOrientation defines the axis along which buttons are placed.
@@ -60,6 +57,7 @@ type EditorToolbar struct {
 	Toolbar
 	artwork     bool
 	zoomOnly    bool
+	hideZoom    bool
 	zoomButtons int
 }
 
@@ -89,8 +87,17 @@ func ToolbarGroupWidth(count int) int {
 	return count*ToolbarButtonWidth + max(0, count-1)*ToolbarButtonGap
 }
 
+// WithoutZoom removes the slider slot from an editor toolbar.
+func (toolbar EditorToolbar) WithoutZoom() EditorToolbar {
+	toolbar.hideZoom = true
+	return toolbar
+}
+
 // ZoomSlider returns the shared toolbar zoom track.
 func (toolbar EditorToolbar) ZoomSlider() StepSlider {
+	if toolbar.hideZoom {
+		return StepSlider{}
+	}
 	if toolbar.artwork || toolbar.zoomOnly {
 		bounds := toolbar.HistoryZoomControl(2)
 		bounds.Min.X += 48
@@ -130,12 +137,19 @@ func (toolbar EditorToolbar) CenteredButton(index, count int) image.Rectangle {
 	return toolbar.Button(offset + index*ToolbarButtonStride)
 }
 
-const toolbarZoomWidth = 158
-
 var artworkToolbarWidths = [...]int{ToolbarButtonWidth, ToolbarButtonWidth, toolbarZoomWidth, ToolbarButtonWidth, ToolbarDropdownWidth}
 
 // ArtworkControl positions history, zoom, Grid, and the tile-set selector.
 func (toolbar EditorToolbar) ArtworkControl(index int) image.Rectangle {
+	if toolbar.hideZoom {
+		if index == 2 {
+			return image.Rectangle{}
+		}
+		if index > 2 {
+			index--
+		}
+		return toolbar.CenteredField(index, ToolbarButtonWidth, ToolbarButtonWidth, ToolbarButtonWidth, ToolbarDropdownWidth)
+	}
 	return toolbar.CenteredField(index, artworkToolbarWidths[:]...)
 }
 
@@ -162,6 +176,15 @@ func (toolbar EditorToolbar) CenterZoomToolbar() EditorToolbar {
 // HistoryZoomControl returns a control from the compact history and zoom group.
 func (toolbar EditorToolbar) HistoryZoomControl(index int) image.Rectangle {
 	if toolbar.zoomOnly {
+		if toolbar.hideZoom {
+			if index == 2 {
+				return image.Rectangle{}
+			}
+			if index > 2 {
+				index--
+			}
+			return toolbar.CenteredButton(index, 2+toolbar.zoomButtons)
+		}
 		widths := [...]int{ToolbarButtonWidth, ToolbarButtonWidth, toolbarZoomWidth, ToolbarButtonWidth, ToolbarButtonWidth}
 		return toolbar.CenteredField(index, widths[:3+toolbar.zoomButtons]...)
 	}

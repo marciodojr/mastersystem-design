@@ -75,9 +75,16 @@ func (theme Theme) DrawToolbarZoom(screen *ebiten.Image, source *text.GoTextFace
 
 // DrawGridButton draws the grid toggle in the shared icon-above-label style.
 func (theme Theme) DrawGridButton(screen *ebiten.Image, source *text.GoTextFaceSource, bounds image.Rectangle, selected bool) {
+	theme.DrawGridButtonWithHover(screen, source, bounds, selected, false)
+}
+
+// DrawGridButtonWithHover adds pointer feedback while preserving the selected state.
+func (theme Theme) DrawGridButtonWithHover(screen *ebiten.Image, source *text.GoTextFaceSource, bounds image.Rectangle, selected, hovered bool) {
 	state := ButtonDefault
 	if selected {
 		state = ButtonSelected
+	} else if hovered {
+		state = ButtonHovered
 	}
 	theme.DrawIconButton(screen, source, bounds, "Grid", state, func(x, y float32, tint color.Color) {
 		// Inset the glyph inside the nominal icon box for a compact toolbar.

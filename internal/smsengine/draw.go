@@ -68,7 +68,7 @@ func (w *workspace) drawSurface(screen *ebiten.Image, surface ui.Surface, draw f
 }
 
 func (w *workspace) logTop() int {
-	return toolbarHeight + ui.EditorToolbarHeight + 16
+	return toolbarHeight + ui.EditorToolbarHeight + ui.WorkspaceStatusGap
 }
 
 func (w *workspace) textBox(screen *ebiten.Image, bounds image.Rectangle, value string) {
@@ -112,7 +112,27 @@ func (w *workspace) fit(runes []rune, maxWidth int) int {
 }
 
 func (w *workspace) button(screen *ebiten.Image, rect image.Rectangle, label string, highlight bool) {
-	theme.DrawButton(screen, w.face.Source, rect, label, highlight)
+	theme.DrawButtonState(screen, w.face.Source, rect, label, workspaceButtonState(highlight, w.drawCursor(screen).In(rect)))
+}
+
+func workspaceButtonState(selected, hovered bool) ui.ButtonState {
+	if selected {
+		return ui.ButtonSelected
+	}
+	if hovered {
+		return ui.ButtonHovered
+	}
+	return ui.ButtonDefault
+}
+
+func (w *workspace) drawCursor(screen *ebiten.Image) image.Point {
+	x, y := ebiten.CursorPosition()
+	cursor := image.Pt(x, y)
+	content := w.contentBounds()
+	if screen.Bounds().Size() == content.Size() {
+		return cursor.Sub(content.Min)
+	}
+	return cursor
 }
 
 func (w *workspace) label(screen *ebiten.Image, label string, x, y int, foreground color.Color) {
@@ -120,9 +140,11 @@ func (w *workspace) label(screen *ebiten.Image, label string, x, y int, foregrou
 }
 
 func (w *workspace) toolbarButton(screen *ebiten.Image, rect image.Rectangle, label string, active bool) {
-	state := ui.ButtonDefault
-	if active {
-		state = ui.ButtonSelected
-	}
+	state := workspaceButtonState(active, w.drawCursor(screen).In(rect))
 	theme.DrawActionButton(screen, w.face.Source, rect, label, state)
+}
+
+func (w *workspace) toolbarButtonWithIcon(screen *ebiten.Image, rect image.Rectangle, label, icon string, active bool) {
+	state := workspaceButtonState(active, w.drawCursor(screen).In(rect))
+	theme.DrawActionButtonWithIcon(screen, w.face.Source, rect, label, icon, state)
 }

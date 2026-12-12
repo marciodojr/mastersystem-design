@@ -11,8 +11,13 @@ import (
 
 // DrawActionButton uses the common icon and label layout for toolbar actions.
 func (theme Theme) DrawActionButton(screen *ebiten.Image, face *text.GoTextFaceSource, bounds image.Rectangle, label string, state ButtonState) {
+	theme.DrawActionButtonWithIcon(screen, face, bounds, label, label, state)
+}
+
+// DrawActionButtonWithIcon draws a standard action button with an explicit icon name.
+func (theme Theme) DrawActionButtonWithIcon(screen *ebiten.Image, face *text.GoTextFaceSource, bounds image.Rectangle, label, icon string, state ButtonState) {
 	theme.DrawIconButton(screen, face, bounds, label, state, func(x, y float32, tint color.Color) {
-		drawToolbarIcon(screen, label, x-ButtonIconSize/2, y-ButtonIconSize/2, tint)
+		drawToolbarIcon(screen, icon, x-ButtonIconSize/2, y-ButtonIconSize/2, tint)
 	})
 }
 

@@ -10,7 +10,8 @@ import (
 
 // Dropdown lays out a trigger and a vertical list of options below it.
 type Dropdown struct {
-	trigger image.Rectangle
+	trigger  image.Rectangle
+	rowLimit int
 }
 
 const (
@@ -28,6 +29,25 @@ const dropdownArrowWidth = ButtonIconSize + ButtonPadding
 func NewDropdown(slot image.Rectangle) Dropdown {
 	y := slot.Min.Y + (slot.Dy()-DropdownTriggerHeight)/2
 	return Dropdown{trigger: image.Rect(slot.Min.X, y, slot.Max.X, y+DropdownTriggerHeight)}
+}
+
+// NewCompactDropdown uses the panel button height for the trigger.
+func NewCompactDropdown(bounds image.Rectangle) Dropdown {
+	return Dropdown{trigger: bounds}
+}
+
+// WithRowLimit caps the number of visible options in a scrolling menu.
+func (menu Dropdown) WithRowLimit(limit int) Dropdown {
+	menu.rowLimit = limit
+	return menu
+}
+
+// VisibleRows caps a caller's row count to the available menu space.
+func (menu Dropdown) VisibleRows(count int) int {
+	if menu.rowLimit > 0 {
+		return min(count, menu.rowLimit)
+	}
+	return count
 }
 
 // Trigger returns the bounds used for drawing and pointer input.

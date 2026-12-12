@@ -40,6 +40,7 @@ func (editor *editor) layout() editorLayout {
 			toolbar = toolbar.CenterArtworkToolbar()
 		}
 	}
+	toolbar = toolbar.WithoutZoom()
 	body := ui.WorkspaceBody(content)
 	browser := image.Rect(body.Min.X, body.Max.Y-102, body.Max.X, body.Max.Y)
 	body.Max.Y = browser.Min.Y - ui.WorkspacePanelGap

@@ -1,0 +1,41 @@
+version: 1
+id: emulator_actions
+type: toolbar
+orientation: horizontal
+alignment: center
+spacing: 4
+padding: 12
+button_width: 76
+button_height: 50
+components:
+  - id: core_actions
+    type: group
+    items:
+      - id: build
+        type: button
+        label: Build
+        icon: Build
+        variant: secondary
+        action: project.build
+      - id: play
+        type: button
+        label: Play
+        icon: Play
+        variant: secondary
+        action: emulator.play
+      - id: build_and_play
+        type: button
+        label: Build & Play
+        icon: Build & Play
+        variant: primary
+        action: project.build_and_play
+      - id: restart
+        type: button
+        label: Restart
+        icon: Restart
+        variant: secondary
+        action: emulator.restart
+items:
+  - id: actions
+    type: reference
+    ref: core_actions

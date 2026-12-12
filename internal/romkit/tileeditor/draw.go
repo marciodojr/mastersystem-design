@@ -76,6 +76,8 @@ func (editor *editor) Draw(screen *ebiten.Image) {
 			state := ui.ButtonDefault
 			if index == 2 || index == 0 && editor.dirty {
 				state = ui.ButtonSelected
+			} else if editor.cursor.In(layout.projectAction(index)) {
+				state = ui.ButtonHovered
 			}
 			theme.DrawActionButton(screen, editor.face, layout.projectAction(index), label, state)
 		}
@@ -98,13 +100,8 @@ func (editor *editor) Draw(screen *ebiten.Image) {
 		editor.drawGeneration(screen, layout)
 		return
 	}
-	step, zoom := editor.selectedZoomStep(), layout.pixelSize
-	if editor.showRoom && len(editor.previewLayout) > 0 {
-		zoom = editor.roomPreviewZoom(layout.roomPreview())
-		step = min(zoom, ui.ZoomSteps) - 1
-	}
-	theme.DrawToolbarZoom(screen, editor.face, layout.toolbar, step, zoom)
-	theme.DrawGridButton(screen, editor.face, layout.toolbar.GridButton(), !editor.gridHidden)
+	grid := layout.toolbar.GridButton()
+	theme.DrawGridButtonWithHover(screen, editor.face, grid, !editor.gridHidden, editor.cursor.In(grid))
 	editor.drawEditing(screen, layout)
 	editor.tileFilter.Draw(screen, editor.face, layout.toolbar, editor.project)
 	if editor.confirmDialog.Open {

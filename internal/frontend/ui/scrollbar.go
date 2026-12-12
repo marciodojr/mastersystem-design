@@ -51,6 +51,9 @@ func (bar Scrollbar) OffsetAt(cursor image.Point, grab int) int {
 		return 0
 	}
 	travel := bar.along(bar.Track.Size().Sub(bar.Thumb.Size()))
+	if travel <= 0 {
+		return 0
+	}
 	position := min(max(bar.along(cursor.Sub(bar.Track.Min))-grab, 0), travel)
 	return (position*bar.limit + travel/2) / travel
 }

@@ -20,7 +20,7 @@ func (room *roomEditor) historyButtons(toolbar ui.EditorToolbar) (image.Rectangl
 	if room.Visual == nil {
 		return toolbar.CenteredButton(0, 2), toolbar.CenteredButton(1, 2)
 	}
-	return toolbar.ArtworkControl(0), toolbar.ArtworkControl(1)
+	return generatedMapToolbar.controlBounds(toolbar, "undo"), generatedMapToolbar.controlBounds(toolbar, "redo")
 }
 
 type roomSnapshot struct {
@@ -150,6 +150,9 @@ func (w *workspace) drawHistoryButton(screen *ebiten.Image, rect image.Rectangle
 	state := ui.ButtonDisabled
 	if enabled {
 		state = ui.ButtonDefault
+		if w.drawCursor(screen).In(rect) {
+			state = ui.ButtonHovered
+		}
 	}
 	label := "Undo"
 	if redo {

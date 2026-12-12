@@ -50,7 +50,6 @@ type editor struct {
 	zoomStep      int
 	roomZoom      int
 	roomScroll    ui.CanvasScroll
-	zoomDragging  bool
 	lastCell      image.Point
 	status        string
 	failed        bool
@@ -118,7 +117,7 @@ func (editor *editor) UpdateAt(x, y int) error {
 	layout := editor.layout()
 	clicked := inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft)
 	if clicked && editor.clickMode(cursor, layout) {
-		editor.painting, editor.zoomDragging = false, false
+		editor.painting = false
 		return nil
 	}
 	if editor.projectInput(cursor, layout, clicked) {
@@ -148,22 +147,6 @@ func (editor *editor) UpdateAt(x, y int) error {
 		return nil
 	}
 	pressed := ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft)
-	if !pressed || clicked {
-		editor.zoomDragging = false
-	}
-	slider := layout.toolbar.ZoomSlider()
-	if clicked && cursor.In(slider.Bounds) {
-		editor.zoomDragging = true
-	}
-	if editor.zoomDragging {
-		if editor.showRoom && len(editor.previewLayout) > 0 {
-			editor.roomZoom = slider.StepAt(cursor.X) + 1
-		} else {
-			editor.zoomStep = slider.StepAt(cursor.X) + 1
-		}
-		editor.painting = false
-		return nil
-	}
 	if editor.showRoom && len(editor.previewLayout) > 0 &&
 		updateRoomScroll(layout.roomPreview(), editor.previewLayout, &editor.roomZoom, &editor.previewOffset, &editor.roomScroll, cursor, clicked, pressed) {
 		return nil

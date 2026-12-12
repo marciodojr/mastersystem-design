@@ -13,8 +13,43 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/sound"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/soundeditor"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/tileeditor"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
 )
+
+func TestGeneratedShellActionsDispatch(t *testing.T) {
+	project, err := createProject(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := &workspace{project: project, size: image.Pt(initialWidth, initialHeight), tab: logTab, room: roomEditor{dirty: true}}
+	w.tiles, err = tileeditor.NewEmbedded(tile.NewProject(), nil, "", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.sound, err = soundeditor.NewEmbedded(sound.NewLibrary(), "", "", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !w.click(actionRects(initialWidth)[0].Min) || w.latest.kind != ui.StatusError {
+		t.Fatal("Save action did not route through the workspace save handler")
+	}
+	w.selectTab(playTab)
+	if !w.click(w.emulatorActionBounds(3).Min) {
+		t.Fatal("Restart action was not handled")
+	}
+	if !strings.Contains(w.latest.text, "Restart failed") {
+		t.Fatal("Restart action did not route through the restart handler")
+	}
+	w.selectTab(logTab)
+	if !w.click(actionRects(initialWidth)[1].Min) || w.dialog != folderDialog {
+		t.Fatal("Open folder action did not open the folder dialog")
+	}
+}
 
 func TestWorkspaceBuildFailureKeepsPlayingROM(t *testing.T) {
 	p, err := createProject(t.TempDir())
@@ -152,6 +187,28 @@ func TestWorkspaceBuildUsesSavedEmbeddedAssets(t *testing.T) {
 	}
 }
 
+func mapContextPoint(t *testing.T, w *workspace, layout mapLayout, action mapContextAction) image.Point {
+	t.Helper()
+	for i, control := range w.room.contextControls() {
+		if control.Action == action {
+			return layout.contextButton(i).Min
+		}
+	}
+	t.Fatalf("Map context action %v is missing", action)
+	return image.Point{}
+}
+
+func mapBrushPoint(t *testing.T, layout mapLayout, attribute mapBrushAttribute, value int) image.Point {
+	t.Helper()
+	for row, control := range generatedMapInspector.BrushAttributes {
+		if control.Attribute == attribute {
+			return layout.brushField(row, value).Min
+		}
+	}
+	t.Fatalf("Brush attribute %v is missing", attribute)
+	return image.Point{}
+}
+
 func TestWorkspaceRoomPaintSaveAndBuild(t *testing.T) {
 	root := t.TempDir()
 	example := filepath.Join("..", "..", "romkit", "examples", "gopickuproom")
@@ -181,30 +238,20 @@ func TestWorkspaceRoomPaintSaveAndBuild(t *testing.T) {
 		return w.room.contentOrigin().Add(image.Pt(column*w.room.cellSize()+1, row*w.room.cellSize()+1))
 	}
 	click := func(point image.Point) { w.updateRoom(point, true, true) }
-	click(layout.toolbar.GridButton().Min)
+	click(generatedMapToolbar.controlBounds(layout.toolbar, "grid").Min)
 	if !w.room.hideGrid || w.room.dirty {
 		t.Fatal("hiding the map grid must only change viewport presentation")
 	}
-	click(layout.toolbar.GridButton().Min)
+	click(generatedMapToolbar.controlBounds(layout.toolbar, "grid").Min)
 	if w.room.hideGrid {
 		t.Fatal("the grid should be visible after toggling it back on")
 	}
-	for index := range overlayLabels {
+	click(inspectorHeader(layout.visibility).Min)
+	layout = w.mapLayout()
+	for index := range panelCheckboxChildren(generatedMapInspector.Children) {
 		click(layout.overlayOption(index).Min)
 	}
-	priorityBox := layout.priorityDropdown()
-	click(priorityBox.Min)
-	cell := w.room.Visual[1][1]
-	selectedTile := w.room.selected
-	w.room.selected = (cell.Tile + 1) % w.room.tileCount
-	w.updateRoom(at(1, 1), false, true)
-	w.room.selected = selectedTile
-	if w.room.Visual[1][1] != cell {
-		t.Fatal("a held pointer painted through an open map menu")
-	}
-	click(mapDropdown(priorityBox).Row(0).Min)
-	click(mapDropdown(priorityBox).Row(1).Min)
-	click(priorityBox.Min)
+	click(mapPriorityBounds(t, layout, false, false).Min)
 	if w.room.dirty || w.room.tool != paintTiles {
 		t.Fatal("visibility changed the active tool or workspace data")
 	}
@@ -220,30 +267,32 @@ func TestWorkspaceRoomPaintSaveAndBuild(t *testing.T) {
 
 	w.selectTab(mapTab)
 	click(layout.picker.Min.Add(image.Pt(layout.pickerCell, 0)))
-	click(layout.control(3).Min)
-	click(layout.control(2).Min)
-	click(layout.control(0).Min)
-	click(layout.control(4).Min)
-	click(layout.control(5).Min)
+	click(layout.transformButton(3).Min)
+	click(layout.transformButton(2).Min)
+	click(layout.transformButton(0).Min)
+	click(mapBrushPoint(t, layout, brushPriority, 1))
+	click(mapBrushPoint(t, layout, brushPalette, 1))
 	click(at(1, 1))
 	painted := tilemap.Cell{Tile: 1, Transform: tilemap.FlipHorizontal, Palette: 1, Priority: true}
 
-	click(layout.tool(1).Min)
+	click(mapToolPoint(t, layout, paintSolid))
+	layout = w.mapLayout()
 	click(at(1, 2))
 	w.updateRoom(at(1, 3), false, true)
 	w.updateRoom(at(1, 2), false, true)
 	if w.room.Environment[1][2].Properties != tilemap.Solid || w.room.Environment[1][3].Properties != tilemap.Solid {
 		t.Fatal("solid stroke did not toggle once per cell")
 	}
-	click(layout.contextButton(1).Min)
+	click(mapContextPoint(t, w, layout, mapInspectCell))
 	click(at(1, 3))
-	click(layout.contextButton(2).Min)
+	click(mapContextPoint(t, w, layout, mapClearProperties))
 	if w.room.Environment[1][3].Properties != 0 {
 		t.Fatal("inspect and clear did not remove the properties")
 	}
 
-	click(layout.tool(2).Min)
-	click(layout.contextButton(1).Min)
+	click(mapToolPoint(t, layout, placeSpawn))
+	layout = w.mapLayout()
+	click(mapContextPoint(t, w, layout, mapPickup))
 	count := len(w.room.Placements)
 	click(at(1, 2))
 	if len(w.room.Placements) != count || w.room.Environment[1][2].Properties != tilemap.Solid {
@@ -268,7 +317,7 @@ func TestWorkspaceRoomPaintSaveAndBuild(t *testing.T) {
 		t.Fatal("removal changed the tile or an unrelated entity")
 	}
 	click(at(1, 1))
-	click(layout.contextButton(0).Min)
+	click(mapContextPoint(t, w, layout, mapPlayerSpawn))
 	click(at(1, 1))
 	w.selectTab(soundTab)
 	w.selectTab(mapTab)
