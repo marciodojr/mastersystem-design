@@ -86,6 +86,70 @@ func villageAudio(x, y uint8) {
 	sms.StepAudio()
 }
 
+// The keeper stands in the east half of the hall doorway.
+const (
+	keeper    = 9*columns + 16
+	glyphBase = 97 // space followed by A–Z
+	lineWidth = 28
+	hint      = 2 * lineWidth
+	restore   = 3 * lineWidth
+)
+
+var lines = [84]uint8{
+	// TAKE THIS GRIMOIRE
+	0, 0, 0, 0, 0, 20, 1, 11, 5, 0, 20, 8, 9, 19, 0, 7, 18, 9, 13, 15, 9, 18, 5, 0, 0, 0, 0, 0,
+	// EVERY PAGE IS BLANK
+	0, 0, 0, 0, 5, 22, 5, 18, 25, 0, 16, 1, 7, 5, 0, 9, 19, 0, 2, 12, 1, 14, 11, 0, 0, 0, 0, 0,
+	// FIND THE PAGE TO THE WEST
+	0, 6, 9, 14, 4, 0, 20, 8, 5, 0, 16, 1, 7, 5, 0, 20, 15, 0, 20, 8, 5, 0, 23, 5, 19, 20, 0, 0,
+}
+
+// Update a few cells per frame so the score and ambient animations keep going.
+var panel uint8
+var cursor uint8
+var talking bool
+var hasBook bool
+var held bool
+
+func dialogue(position uint16, facing, remaining uint8) bool {
+	down := sms.Button1Pressed()
+	pressed := down && !held
+	held = down
+	if !talking {
+		if !pressed || remaining != 0 || position != keeper+columns || facing != north {
+			return false
+		}
+		talking = true
+		panel = 0
+		if hasBook {
+			panel = hint
+		}
+		cursor = 0
+	} else if pressed && cursor == lineWidth {
+		if panel == 0 {
+			panel = lineWidth
+			hasBook = true
+		} else {
+			panel = restore
+		}
+		cursor = 0
+	}
+	if cursor < lineWidth {
+		for i := uint8(0); i < 2; i++ {
+			if panel == restore {
+				sms.RestoreMapTile(21, 2+cursor, Village)
+			} else {
+				sms.SetBackgroundTile(21, 2+cursor, glyphBase+uint16(lines[panel+cursor]))
+			}
+			cursor++
+		}
+		if panel == restore && cursor == lineWidth {
+			talking = false
+		}
+	}
+	return true
+}
+
 func walk(position uint16) {
 	x := pixels(uint8(position) & (columns - 1))
 	var row uint8
@@ -142,6 +206,9 @@ func walk(position uint16) {
 		}
 
 		villageAudio(x, y)
+		if dialogue(position, facing, remaining) {
+			continue
+		}
 
 		// Commit a whole step before accepting another direction. The lower
 		// sprite occupies the collision cell. The head can overlap scenery.

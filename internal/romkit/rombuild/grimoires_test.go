@@ -192,6 +192,8 @@ func TestGrimoiresVillage(t *testing.T) {
 	if holds != [3]int{20, 20, 24} {
 		t.Fatalf("unexpected page heights: %v", holds)
 	}
+	advanceRoom(t, machine, input.Button1, 20) // too far away
+	advanceRoom(t, machine, 0, 4)
 	check(120, 160, "south0")
 	advanceRoom(t, machine, input.ButtonUp, 6)
 	check(120, 156, "north2")
@@ -205,6 +207,44 @@ func TestGrimoiresVillage(t *testing.T) {
 	move(input.ButtonRight, 1, 10, 15, "east0")
 	move(input.ButtonUp, 1, 10, 15, "north0") // ceremony hall
 	move(input.ButtonLeft, 1, 10, 14, "west0")
+	// Approach the keeper from the west. Adjacency alone is insufficient.
+	move(input.ButtonRight, 2, 10, 16, "east0")
+	advanceRoom(t, machine, input.Button1, 20)
+	advanceRoom(t, machine, 0, 4)
+	check(128, 80, "east0")
+	move(input.ButtonUp, 1, 10, 16, "north0")
+	readPanel := func(line string) {
+		t.Helper()
+		for col := 0; col < 28; col++ {
+			glyph := 0
+			if i := col - (28-len(line))/2; i >= 0 && i < len(line) && line[i] != ' ' {
+				glyph = int(line[i]-'A') + 1
+			}
+			checkRoomPixels(t, machine, 21, col+2, func(pixel int) byte { return colors[0][project.Tiles.Tiles[97+glyph][pixel]] })
+		}
+	}
+	press := func() {
+		advanceRoom(t, machine, 0, 4)
+		advanceRoom(t, machine, input.Button1, 24)
+	}
+	advanceRoom(t, machine, input.Button1, 50)
+	readPanel("TAKE THIS GRIMOIRE")
+	advanceRoom(t, machine, input.ButtonLeft, 16)
+	readPanel("TAKE THIS GRIMOIRE")
+	press()
+	readPanel("EVERY PAGE IS BLANK")
+	press()
+	advanceRoom(t, machine, 0, 4)
+	check(128, 80, "north0")
+	move(input.ButtonLeft, 1, 10, 15, "west0")
+	move(input.ButtonRight, 1, 10, 16, "east0")
+	move(input.ButtonUp, 1, 10, 16, "north0")
+	press()
+	readPanel("FIND THE PAGE TO THE WEST")
+	press()
+	advanceRoom(t, machine, 0, 4)
+	check(128, 80, "north0")
+	move(input.ButtonLeft, 2, 10, 14, "west0")
 	// Walk behind each roof. The next row toward the front stays solid.
 	move(input.ButtonLeft, 4, 10, 10, "west0")
 	move(input.ButtonUp, 5, 5, 10, "north0")
