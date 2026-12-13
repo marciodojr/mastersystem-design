@@ -2,7 +2,7 @@
 
 [Roadmap](../roadmaps/v1.12.0.md#70-explore-the-forgotten-village) · [Run the game and edit the route](../../romkit/examples/grimoires/README.md#change-the-route) · [ROM source](../../romkit/examples/grimoires/cmd/main.go)
 
-The village builds on [milestone 69](69-village-project.md). The traveler starts on the southern road. The ceremony hall, page pedestal and east gate are reachable landmarks. Conversations and page recovery follow in milestones 71 and 72.
+The village builds on [milestone 69](69-village-project.md). The traveler starts on the southern road. The ceremony hall, page pedestal and east gate are reachable landmarks. Village audio follows in milestone 71, conversations in 72 and page recovery in 73.
 
 ## Movement and artwork
 

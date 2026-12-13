@@ -1,6 +1,6 @@
 # Grimoires of the Fallen Kingdom
 
-Use the **arrow keys or D-pad** to explore the Forgotten Village. Walk north from the southern road, skirt the fountain and approach the red-roofed hall. Follow the western road to the page on its pedestal or take the eastern road to the rune-carved stone arch. Walk north through the arch to reach the cottage or follow the road below it to the east exit. The traveler can walk and turn. The keeper and spell interactions are [planned next](../../../docs/roadmaps/v1.12.0.md#71-receive-the-erased-grimoire).
+Use the **arrow keys or D-pad** to explore the Forgotten Village. Walk north from the southern road, skirt the fountain and approach the red-roofed hall. Follow the western road to the page on its pedestal or take the eastern road to the rune-carved stone arch. Walk north through the arch to reach the cottage or follow the road below it to the east exit. The traveler can walk and turn. The current village is silent. [Village music and sound effects](../../../docs/roadmaps/v1.12.0.md#71-play-village-music-and-sound-effects-together) are planned before the keeper and spell interactions.
 
 ![The Forgotten Village running in SMS Engine](../../../docs/images/forgotten-village.png)
 
@@ -48,6 +48,7 @@ Every child at the ceremony receives a book. Yours has been scraped clean. The k
 |---|---|
 | Two palettes on one map | The hall and cottages reuse roof tiles. The map selects their colors. The [village test](../../../internal/romkit/rombuild/grimoires_test.go) compares every pixel after boot. |
 | Walking and collision | The replay verifies a moved spawn, a new wall and the detour. The gate and the traveler share slot 1. |
+| Music and ambience | Use the cartridge’s four PSG channels to play a looping theme and fountain sound together. Check that a chime can interrupt a channel without restarting the theme. |
 | Dialogue and quest state | Start with game-owned glyph indices and flags. Test button holds and repeat visits before proposing editor support. |
 | Light | Reuse the tile and sound tools. Test the gate before and after recovery and record any missing runtime operations. |
 
@@ -55,8 +56,9 @@ Every child at the ceremony receives a book. Yours has been scraped clean. The k
 
 1. **Start a cartridge.** In a copy, change color index 10 in **Village daylight**, save and rebuild. Compare the hall roof with the cottages. Their shared pattern stays intact while **Slate roofs** keeps the cottages blue.
 2. **Walk the village.** Move a wall and replay the route around the fountain.
-3. **Meet the keeper.** Compare the first conversation and the return visit.
-4. **Reveal the inscription.** Teach Light and show how the gate responds.
-5. **Replay the opening.** Trace a missed cue from controller input to a visible change.
+3. **Score the village.** Change a note in Sound and walk into and out of earshot of the fountain. Listen for the melody to keep time.
+4. **Meet the keeper.** Compare the first conversation and the return visit.
+5. **Reveal the inscription.** Teach Light and show how the gate responds.
+6. **Replay the opening.** Trace a missed cue from controller input to a visible change.
 
 The first two lessons use the current cartridge.
