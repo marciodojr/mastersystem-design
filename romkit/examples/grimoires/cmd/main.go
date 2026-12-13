@@ -63,6 +63,15 @@ func pixels(cell uint8) uint8 {
 // Each pair animates the spray and ripples above the fixed lower basin.
 var fountainFrames = [4]uint16{27, 83, 85, 87}
 
+// Opposite phases keep paired torches from flickering in unison.
+// Replace the two shared patterns without changing map attributes.
+var flameFrames = [4]uint16{163, 176, 177, 178}
+
+func animateTorches(frame uint8) {
+	sms.UploadTile(163, VillageTiles, flameFrames[frame])
+	sms.UploadTile(177, VillageTiles, flameFrames[(frame+2)&3])
+}
+
 // The hem rises and falls behind the body, independently of the stride.
 var capeFrames = [4]uint8{89, 90, 91, 90}
 
@@ -398,10 +407,14 @@ func walk(position uint16) {
 			sms.UploadTile(gatePattern+litLetters, VillageTiles, letters+litLetters)
 			litLetters++
 		}
-		if !inForest && (show || phase&7 == 0) {
-			pattern := fountainFrames[ambientFrame]
-			sms.SetBackgroundTile(14, 15, pattern)
-			sms.SetBackgroundTile(14, 16, pattern+1)
+		if show || phase&7 == 0 {
+			if inForest {
+				animateTorches(ambientFrame)
+			} else {
+				pattern := fountainFrames[ambientFrame]
+				sms.SetBackgroundTile(14, 15, pattern)
+				sms.SetBackgroundTile(14, 16, pattern+1)
+			}
 		}
 
 		if show {

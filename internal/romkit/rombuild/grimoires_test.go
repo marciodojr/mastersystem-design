@@ -157,6 +157,14 @@ func TestGrimoiresVillage(t *testing.T) {
 		}
 		for row, cells := range background {
 			for col, cell := range cells {
+				if forest && row == 13 {
+					switch col {
+					case 26:
+						cell.Tile = [4]int{177, 178, 163, 176}[phase]
+					case 30:
+						cell.Tile = [4]int{163, 176, 177, 178}[phase]
+					}
+				}
 				if forest && trail && (col == 12 || col == 13) {
 					switch row {
 					case 15:
@@ -496,8 +504,18 @@ func TestGrimoiresVillage(t *testing.T) {
 	check(88, 128, "east0")
 	cast() // A second cast cannot close the trail.
 	check(88, 128, "east0")
-	move(input.ButtonRight, 20, 16, 31, "east0")
-	move(input.ButtonLeft, 31, 16, 0, "west0")
+	move(input.ButtonRight, 18, 16, 29, "east0")
+	// Approach the arch from the road and check both flanking pillars.
+	move(input.ButtonUp, 2, 15, 29, "north0")
+	move(input.ButtonLeft, 1, 15, 28, "west0")
+	move(input.ButtonUp, 1, 14, 28, "north0")
+	move(input.ButtonRight, 1, 14, 28, "east0")
+	move(input.ButtonLeft, 1, 14, 28, "west0")
+	move(input.ButtonDown, 1, 15, 28, "south0")
+	move(input.ButtonLeft, 1, 15, 27, "west0")
+	move(input.ButtonUp, 1, 15, 27, "north0")
+	move(input.ButtonDown, 1, 16, 27, "south0")
+	move(input.ButtonLeft, 27, 16, 0, "west0")
 	cross(16)
 	move(input.ButtonLeft, 4, 16, 27, "west0")
 	move(input.ButtonUp, 2, 14, 27, "north0")

@@ -10,6 +10,8 @@ func probeDungeon() {
 	var opened bool
 	var held bool
 	var show bool
+	var tick uint8
+	var flame uint8
 	x := uint8(88)
 	sms.UploadTilemap(Woods)
 	for {
@@ -45,6 +47,11 @@ func probeDungeon() {
 			if inside && opened {
 				sms.SetBackgroundTile(16, 14, 3)
 			}
+		}
+		tick++
+		if tick&7 == 0 {
+			flame = (flame + 1) & 3
+			animateTorches(flame)
 		}
 		sms.SetSprite(0, x, 120, heads[0])
 		sms.SetSprite(1, x, 128, bodies[0])

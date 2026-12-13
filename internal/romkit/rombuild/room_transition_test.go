@@ -208,12 +208,34 @@ func checkDungeon(t *testing.T, rom []byte) {
 		if n != blank {
 			t.Fatalf("got %d blank frames, want %d", n, blank)
 		}
-		run(0, 4)
+		// Compare complete rooms at the same flame phase. A transfer
+		// spends one extra VBlank staging the destination.
+		run(0, 20+blank)
 		return frame()
 	}
 	run(0, 70)
 	forest := frame()
 	closed := press(input.ButtonRight, 1)
+	// All six flames must flicker while the torch holders stay fixed.
+	for step := 1; step <= 4; step++ {
+		run(0, 8)
+		current := frame()
+		for _, pos := range [][2]int{{4, 2}, {10, 2}, {21, 2}, {27, 2}, {22, 9}, {26, 9}} {
+			changed := false
+			for y := 0; y < 8; y++ {
+				start := ((pos[1]*8+y)*256 + pos[0]*8) * 3
+				if !bytes.Equal(current[start:start+24], closed[start:start+24]) {
+					if y >= 6 {
+						t.Fatalf("torch base changed at %v", pos)
+					}
+					changed = true
+				}
+			}
+			if changed != (step != 4) {
+				t.Fatalf("unexpected torch phase at %v after %d frames", pos, step*8)
+			}
+		}
+	}
 	if bytes.Equal(forest, closed) || !bytes.Equal(closed, press(input.ButtonRight, 0)) {
 		t.Fatal("expected closed chamber floor")
 	}
@@ -253,17 +275,25 @@ func TestGrimoiresRuinsLayout(t *testing.T) {
 			t.Fatalf("priority hides traveler at %s (%d,%d)", r.ID, x, y)
 		}
 	}
-	for _, y := range []int{14, 18} {
-		check(forest, 31, y, true)
-		check(ruins, 0, y, true)
+	// The stepped stone surround narrows to three tiles at the crown.
+	for y, halfWidth := range []int{1, 2, 2, 3, 3} {
+		for x := 25; x <= 31; x++ {
+			check(forest, x, 9+y, x >= 28-halfWidth && x <= 28+halfWidth)
+		}
+	}
+	for x := 25; x <= 31; x++ {
+		check(forest, x, 14, x != 28)
 	}
 	for y := 15; y <= 17; y++ {
-		for x := 14; x < 32; x++ {
+		for x := 14; x <= 29; x++ {
 			check(forest, x, y, false)
 		}
 		for x := 0; x < 14; x++ {
-			check(ruins, x, y, false)
+			check(ruins, x, y, x < 2 && y != 16)
 		}
+	}
+	for _, y := range []int{14, 18} {
+		check(ruins, 0, y, true)
 	}
 	for y := range ruins.Environment {
 		for x := 14; x <= 17; x++ {
