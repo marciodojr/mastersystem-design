@@ -190,9 +190,9 @@ func (w *workspace) drawRoomViewport(screen *ebiten.Image, panel ui.CanvasPanel,
 
 func (w *workspace) drawMapToolbar(screen *ebiten.Image, toolbar ui.EditorToolbar) {
 	ui.FillRect(screen, toolbar.Bounds, theme.Panel)
-	title := *w.face
-	title.Size = ui.TitleFontSize
-	ui.DrawLabel(screen, &title, generatedMapToolbar.Title, generatedMapToolbar.TitleInset, theme.Text)
+	if w.room.Visual == nil {
+		ui.DrawLabel(screen, w.face, generatedMapToolbar.Title, generatedMapToolbar.TitleInset, theme.Text)
+	}
 	w.drawRoomHistory(screen, toolbar)
 	if w.room.Visual == nil {
 		return

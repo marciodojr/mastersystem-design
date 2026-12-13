@@ -18,17 +18,20 @@
     {
       "name": "Village",
       "type": "tilemap",
-      "path": "build/assets/tilemap.bin"
+      "path": "build/assets/tilemap.bin",
+      "room": "village"
     },
     {
       "name": "Terrain",
       "type": "environment",
-      "path": "build/assets/environment.bin"
+      "path": "build/assets/environment.bin",
+      "room": "village"
     },
     {
       "name": "Objects",
       "type": "entities",
-      "path": "build/assets/entities.bin"
+      "path": "build/assets/entities.bin",
+      "room": "village"
     },
     {
       "name": "Actors",
@@ -59,6 +62,24 @@
       "name": "LightCast",
       "type": "psg",
       "path": "build/assets/light.psg"
+    },
+    {
+      "name": "Woods",
+      "type": "tilemap",
+      "path": "build/assets/woods.bin",
+      "room": "forest"
+    },
+    {
+      "name": "Trees",
+      "type": "environment",
+      "path": "build/assets/trees.bin",
+      "room": "forest"
+    },
+    {
+      "name": "ForestObjects",
+      "type": "entities",
+      "path": "build/assets/forest-objects.bin",
+      "room": "forest"
     }
   ],
   "palettes": {
@@ -13291,5 +13312,2520 @@
     "Fountain": "Fountain",
     "PageChime": "Page",
     "LightCast": "Light"
-  }
+  },
+  "roomId": "village",
+  "rooms": [
+    {
+      "id": "forest",
+      "tilemap": [
+        [
+          5,
+          6,
+          5,
+          6,
+          5,
+          6,
+          5,
+          6,
+          5,
+          6,
+          5,
+          6,
+          5,
+          6,
+          5,
+          6,
+          5,
+          6,
+          5,
+          6,
+          5,
+          6,
+          5,
+          6,
+          5,
+          6,
+          5,
+          6,
+          5,
+          6,
+          5,
+          6
+        ],
+        [
+          7,
+          8,
+          7,
+          8,
+          7,
+          8,
+          7,
+          8,
+          7,
+          8,
+          7,
+          8,
+          7,
+          8,
+          7,
+          8,
+          7,
+          8,
+          7,
+          8,
+          7,
+          8,
+          7,
+          8,
+          7,
+          8,
+          7,
+          8,
+          7,
+          8,
+          7,
+          8
+        ],
+        [
+          5,
+          6,
+          5,
+          6,
+          5,
+          6,
+          5,
+          6,
+          5,
+          6,
+          5,
+          6,
+          5,
+          6,
+          5,
+          6,
+          5,
+          6,
+          2,
+          0,
+          0,
+          0,
+          0,
+          0,
+          5,
+          6,
+          5,
+          6,
+          5,
+          6,
+          5,
+          6
+        ],
+        [
+          7,
+          8,
+          7,
+          8,
+          7,
+          8,
+          7,
+          8,
+          7,
+          8,
+          7,
+          8,
+          7,
+          8,
+          7,
+          8,
+          7,
+          8,
+          2,
+          0,
+          0,
+          0,
+          1,
+          1,
+          7,
+          8,
+          7,
+          8,
+          7,
+          8,
+          7,
+          8
+        ],
+        [
+          5,
+          6,
+          5,
+          6,
+          5,
+          6,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1,
+          5,
+          6,
+          5,
+          6,
+          0,
+          2,
+          0,
+          0,
+          2,
+          0,
+          0,
+          2,
+          2,
+          0,
+          5,
+          6,
+          5,
+          6,
+          5,
+          6
+        ],
+        [
+          7,
+          8,
+          7,
+          8,
+          7,
+          8,
+          1,
+          2,
+          0,
+          0,
+          0,
+          0,
+          7,
+          8,
+          7,
+          8,
+          0,
+          0,
+          1,
+          2,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          7,
+          8,
+          7,
+          8,
+          7,
+          8
+        ],
+        [
+          5,
+          6,
+          5,
+          6,
+          5,
+          6,
+          0,
+          0,
+          2,
+          0,
+          1,
+          1,
+          0,
+          1,
+          1,
+          1,
+          0,
+          0,
+          2,
+          2,
+          1,
+          1,
+          0,
+          1,
+          0,
+          2,
+          0,
+          0,
+          5,
+          6,
+          5,
+          6
+        ],
+        [
+          7,
+          8,
+          7,
+          8,
+          7,
+          8,
+          1,
+          0,
+          2,
+          0,
+          2,
+          2,
+          1,
+          0,
+          0,
+          0,
+          1,
+          2,
+          1,
+          0,
+          0,
+          1,
+          0,
+          2,
+          2,
+          2,
+          0,
+          2,
+          7,
+          8,
+          7,
+          8
+        ],
+        [
+          5,
+          6,
+          5,
+          6,
+          5,
+          6,
+          5,
+          6,
+          1,
+          1,
+          5,
+          6,
+          1,
+          0,
+          0,
+          1,
+          0,
+          0,
+          1,
+          0,
+          2,
+          2,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          5,
+          6,
+          5,
+          6
+        ],
+        [
+          7,
+          8,
+          7,
+          8,
+          7,
+          8,
+          7,
+          8,
+          0,
+          1,
+          7,
+          8,
+          0,
+          2,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          0,
+          0,
+          1,
+          0,
+          2,
+          1,
+          1,
+          0,
+          7,
+          8,
+          7,
+          8
+        ],
+        [
+          5,
+          6,
+          5,
+          6,
+          5,
+          6,
+          5,
+          6,
+          0,
+          0,
+          1,
+          0,
+          0,
+          2,
+          0,
+          0,
+          2,
+          2,
+          0,
+          1,
+          0,
+          0,
+          2,
+          0,
+          0,
+          2,
+          2,
+          2,
+          5,
+          6,
+          5,
+          6
+        ],
+        [
+          7,
+          8,
+          7,
+          8,
+          7,
+          8,
+          7,
+          8,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          2,
+          0,
+          0,
+          0,
+          2,
+          0,
+          0,
+          0,
+          0,
+          2,
+          2,
+          0,
+          7,
+          8,
+          7,
+          8
+        ],
+        [
+          5,
+          6,
+          5,
+          6,
+          0,
+          0,
+          0,
+          0,
+          0,
+          2,
+          0,
+          1,
+          1,
+          2,
+          0,
+          1,
+          1,
+          1,
+          1,
+          0,
+          0,
+          1,
+          0,
+          1,
+          5,
+          6,
+          5,
+          6,
+          5,
+          6,
+          5,
+          6
+        ],
+        [
+          7,
+          8,
+          7,
+          8,
+          2,
+          0,
+          0,
+          1,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          2,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          7,
+          8,
+          7,
+          8,
+          7,
+          8,
+          7,
+          8
+        ],
+        [
+          0,
+          0,
+          1,
+          0,
+          1,
+          0,
+          1,
+          0,
+          2,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          5,
+          6,
+          5,
+          6,
+          1,
+          2,
+          5,
+          6,
+          5,
+          6,
+          5,
+          6,
+          5,
+          6
+        ],
+        [
+          40,
+          40,
+          40,
+          40,
+          40,
+          40,
+          40,
+          40,
+          40,
+          40,
+          37,
+          0,
+          0,
+          1,
+          1,
+          2,
+          1,
+          1,
+          7,
+          8,
+          7,
+          8,
+          0,
+          0,
+          7,
+          8,
+          7,
+          8,
+          7,
+          8,
+          7,
+          8
+        ],
+        [
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          4,
+          4,
+          39,
+          1,
+          0,
+          0,
+          0,
+          0,
+          5,
+          6,
+          1,
+          1,
+          1,
+          2,
+          0,
+          0,
+          0,
+          1,
+          5,
+          6,
+          5,
+          6,
+          5,
+          6
+        ],
+        [
+          41,
+          41,
+          41,
+          41,
+          41,
+          41,
+          41,
+          41,
+          41,
+          41,
+          45,
+          0,
+          1,
+          1,
+          0,
+          1,
+          7,
+          8,
+          1,
+          0,
+          0,
+          1,
+          0,
+          0,
+          1,
+          1,
+          7,
+          8,
+          7,
+          8,
+          7,
+          8
+        ],
+        [
+          2,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          1,
+          0,
+          1,
+          1,
+          5,
+          6,
+          5,
+          6,
+          2,
+          1,
+          2,
+          0,
+          0,
+          1,
+          0,
+          0,
+          5,
+          6,
+          5,
+          6,
+          5,
+          6
+        ],
+        [
+          2,
+          1,
+          1,
+          1,
+          0,
+          1,
+          1,
+          0,
+          0,
+          1,
+          0,
+          0,
+          1,
+          1,
+          7,
+          8,
+          7,
+          8,
+          0,
+          2,
+          1,
+          0,
+          0,
+          0,
+          2,
+          0,
+          7,
+          8,
+          7,
+          8,
+          7,
+          8
+        ],
+        [
+          5,
+          6,
+          5,
+          6,
+          5,
+          6,
+          5,
+          6,
+          5,
+          6,
+          5,
+          6,
+          5,
+          6,
+          5,
+          6,
+          5,
+          6,
+          5,
+          6,
+          5,
+          6,
+          5,
+          6,
+          5,
+          6,
+          5,
+          6,
+          5,
+          6,
+          5,
+          6
+        ],
+        [
+          7,
+          8,
+          7,
+          8,
+          7,
+          8,
+          7,
+          8,
+          7,
+          8,
+          7,
+          8,
+          7,
+          8,
+          7,
+          8,
+          7,
+          8,
+          7,
+          8,
+          7,
+          8,
+          7,
+          8,
+          7,
+          8,
+          7,
+          8,
+          7,
+          8,
+          7,
+          8
+        ],
+        [
+          5,
+          6,
+          5,
+          6,
+          5,
+          6,
+          5,
+          6,
+          5,
+          6,
+          5,
+          6,
+          5,
+          6,
+          5,
+          6,
+          5,
+          6,
+          5,
+          6,
+          5,
+          6,
+          5,
+          6,
+          5,
+          6,
+          5,
+          6,
+          5,
+          6,
+          5,
+          6
+        ],
+        [
+          7,
+          8,
+          7,
+          8,
+          7,
+          8,
+          7,
+          8,
+          7,
+          8,
+          7,
+          8,
+          7,
+          8,
+          7,
+          8,
+          7,
+          8,
+          7,
+          8,
+          7,
+          8,
+          7,
+          8,
+          7,
+          8,
+          7,
+          8,
+          7,
+          8,
+          7,
+          8
+        ]
+      ],
+      "environment": [
+        [
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          }
+        ],
+        [
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          }
+        ],
+        [
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          }
+        ],
+        [
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          }
+        ],
+        [
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          }
+        ],
+        [
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          }
+        ],
+        [
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          }
+        ],
+        [
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          }
+        ],
+        [
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {},
+          {},
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          }
+        ],
+        [
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {},
+          {},
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          }
+        ],
+        [
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          }
+        ],
+        [
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          }
+        ],
+        [
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          }
+        ],
+        [
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          }
+        ],
+        [
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {},
+          {},
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          }
+        ],
+        [
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {},
+          {},
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          }
+        ],
+        [
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          }
+        ],
+        [
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          }
+        ],
+        [
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          }
+        ],
+        [
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {},
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          }
+        ],
+        [
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          }
+        ],
+        [
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          }
+        ],
+        [
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          }
+        ],
+        [
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          },
+          {
+            "properties": 1
+          }
+        ]
+      ],
+      "placements": [
+        {
+          "id": "arrival",
+          "type": "spawn",
+          "row": 16,
+          "column": 0,
+          "definition": "traveler"
+        }
+      ]
+    }
+  ]
 }

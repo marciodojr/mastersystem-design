@@ -330,8 +330,7 @@ func (room *roomEditor) updatePickerScroll(cursor image.Point, clicked, pressed 
 	return true
 }
 
-// swap preserves artwork in both background layers when tile slots move.
-func (room *roomEditor) swap(from, to int) bool {
+func (room *roomEditor) canSwap(from, to int) bool {
 	if max(from, to) >= tilemap.PatternLimit {
 		for row, cells := range room.Visual {
 			for column, cell := range cells {
@@ -342,6 +341,14 @@ func (room *roomEditor) swap(from, to int) bool {
 				}
 			}
 		}
+	}
+	return true
+}
+
+// swap preserves artwork in both background layers when tile slots move.
+func (room *roomEditor) swap(from, to int) bool {
+	if !room.canSwap(from, to) {
+		return false
 	}
 	room.clearHistory()
 	changed := false
@@ -679,6 +686,7 @@ func drawRoomToolIcon(screen *ebiten.Image, tool roomTool, x, y float32, tint co
 func (w *workspace) drawRoom(screen *ebiten.Image) {
 	room := &w.room
 	layout := w.mapLayout()
+	defer w.roomMenu(screen, image.Point{}, false)
 	defer w.mapPaletteMenus(screen, image.Point{}, false)
 	if !layout.toolbar.Bounds.Empty() {
 		w.mapModule.panels[mapui.Toolbar](screen, layout, tile.Project{})

@@ -1,20 +1,44 @@
 package smsengine
 
-import "github.com/marciodojr/mastersystem-design/internal/romkit/projectassets"
+import (
+	"fmt"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/actor"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/projectassets"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
+	"strings"
+)
 
 func (w *workspace) remapRemovedTiles(plan projectassets.Removal) error {
-	changes, err := plan.ApplyReferences(w.room.Layers, w.actors.library)
+	pending := make([]tilemap.Layers, w.roomCount())
+	var conflicts []string
+	for i := range pending {
+		layers := w.roomAt(i).snapshot().layers
+		change, err := plan.ApplyReferences(layers, actor.Library{})
+		if err != nil {
+			conflicts = append(conflicts, fmt.Sprintf("%s: %v", w.roomID(i), err))
+		}
+		if change.Map {
+			pending[i] = layers
+		}
+	}
+	if len(conflicts) > 0 {
+		return fmt.Errorf("%s", strings.Join(conflicts, "; "))
+	}
+	changes, err := plan.ApplyReferences(tilemap.Layers{}, w.actors.library)
 	if err != nil {
 		return err
 	}
 	count := len(plan.Project.Tiles)
-	// Room history and clipboard entries predate the new slot order.
-	w.room.clearHistory()
 	w.clearActorHistory()
-	w.room.cancelSelectionMove()
-	w.room.redraw = true
-	if changes.Map {
-		w.room.newRevision()
+	for i, l := range pending {
+		r := w.roomAt(i)
+		r.clearHistory()
+		r.cancelSelectionMove()
+		r.redraw = true
+		if l.Visual != nil {
+			r.Layers = l
+			r.newRevision()
+		}
 	}
 	if changes.Sprites {
 		w.actors.changed()

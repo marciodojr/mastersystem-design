@@ -103,6 +103,9 @@ func (room *roomEditor) restoreHistory(redo bool) {
 }
 func (room *roomEditor) moveHistory(redo bool, w *workspace) error {
 	return room.history.Move(redo, func(state roomSnapshot) (roomSnapshot, func(), error) {
+		if w != nil && w.roomCount() > 1 && state.palette == nil && state.layers.Visual == nil {
+			return roomSnapshot{}, nil, errHistoryConflict
+		}
 		if state.palette != nil {
 			if w == nil {
 				return roomSnapshot{}, nil, errHistoryConflict

@@ -190,9 +190,11 @@ The editors and emulator require desktop graphics, and sound playback requires c
 
 Choose **Open folder**, enter the project path, and press **Enter**. If prompted about unsaved changes, choose **Discard changes** to switch projects or **Cancel** to keep editing the current project. The window also asks before discarding unsaved edits on close. [Workspace guide](guides/smsengine-workspace.md#edit-and-save)
 
-## Build, play, and inspect workspace logs
+## Switch or create rooms
 
-The CLI supports [named rooms](rom-development/14-kit-tooling-and-asset-contracts.md#named-rooms) in one project. Map currently displays the primary room.
+In **Map**, open **Room** on the left of the toolbar. Select a room or choose **+ New room** to start a blank 32 × 24 map. An asterisk marks each room with unsaved changes. **Undo** and **Redo** apply to the selected room. **Save** writes all rooms. [Room editing guide](guides/smsengine-workspace.md#switch-or-create-rooms)
+
+## Build, play, and inspect workspace logs
 
 Open **Emulator** and choose **Build & Play** to start a new session. During playback, **Play** becomes **Pause**, **Build & Play** is disabled and **Restart** resets the loaded game. Choose **Pause** to freeze the game and silence audio. Choose **Play** to resume or load a newer build. **Restart** is available only during playback.
 

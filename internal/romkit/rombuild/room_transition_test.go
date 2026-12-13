@@ -3,6 +3,7 @@ package rombuild
 import (
 	"bytes"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/marciodojr/mastersystem-design/internal/emulator"
@@ -19,7 +20,10 @@ func TestGrimoiresRoomTransition(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	assets, err := m.buildAssets(root)
+	baseProject := m
+	baseProject.Rooms = nil
+	baseProject.Assets = slices.DeleteFunc(slices.Clone(m.Assets), func(a Asset) bool { return a.Room == "forest" })
+	assets, err := baseProject.buildAssets(root)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -31,7 +35,7 @@ func TestGrimoiresRoomTransition(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	addForest(&m)
+	installTestWall(&m)
 	assets, err = m.buildAssets(root)
 	if err != nil {
 		t.Fatal(err)
@@ -93,14 +97,7 @@ func TestGrimoiresRoomTransition(t *testing.T) {
 	}
 }
 
-func addForest(m *Manifest) {
-	m.RoomID = "village"
-	for i, a := range m.Assets {
-		switch a.Type {
-		case "tilemap", "environment", "entities":
-			m.Assets[i].Room = m.RoomID
-		}
-	}
+func installTestWall(m *Manifest) {
 	woods := tilemap.NewLayers()
 	for r, row := range woods.Visual {
 		for c := range row {
@@ -114,8 +111,4 @@ func addForest(m *Manifest) {
 	}
 
 	m.Rooms = []Room{{ID: "forest", Tilemap: woods.Visual, Environment: woods.Environment, Placements: []tilemap.Placement{{ID: "arrival", Type: tilemap.Spawn, Row: 16, Column: 0, DefinitionID: "traveler"}}}}
-	m.Assets = append(m.Assets,
-		Asset{Name: "Woods", Type: "tilemap", Room: "forest", Path: "build/assets/woods.bin"},
-		Asset{Name: "Trees", Type: "environment", Room: "forest", Path: "build/assets/trees.bin"},
-		Asset{Name: "ForestObjects", Type: "entities", Room: "forest", Path: "build/assets/forest-objects.bin"})
 }

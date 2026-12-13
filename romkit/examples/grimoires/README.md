@@ -15,6 +15,8 @@ cp -R romkit/examples/grimoires/cmd romkit/examples/grimoires/smsengine.json "$v
 go run ./cmd/smsengine workspace "$village"
 ```
 
+Choose **Map → Room → forest** to inspect the second map. The western road opens at column 0, row 16. The game still ends at the village boundary.
+
 Choose **Emulator → Build & Play**. See the [workspace guide](../../../docs/guides/smsengine-workspace.md) for desktop setup. For a display-free build from the original sources, run the following from the repository root.
 
 ```sh

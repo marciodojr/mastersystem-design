@@ -20,7 +20,7 @@ func twoRooms(t *testing.T) Manifest {
 	if err != nil {
 		t.Fatal(err)
 	}
-	addForest(&m)
+	installTestWall(&m)
 	return m
 }
 

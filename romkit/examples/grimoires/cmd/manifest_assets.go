@@ -27,3 +27,9 @@ const Fountain = _smsAssetTypes.Effect(8)
 const PageChime = _smsAssetTypes.Effect(9)
 
 const LightCast = _smsAssetTypes.Effect(10)
+
+const Woods = _smsAssetTypes.Tilemap(11)
+
+const Trees = _smsAssetTypes.Environment(12)
+
+const ForestObjects = _smsAssetTypes.Entities(13)

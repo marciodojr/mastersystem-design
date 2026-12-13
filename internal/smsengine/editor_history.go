@@ -27,7 +27,7 @@ type editorCheckpoint struct {
 	bindings      map[string]string
 	actors        actor.Library
 	actorPosition uint64
-	room          roomSnapshot
+	rooms         []roomSnapshot
 }
 
 type projectTransaction struct {
@@ -72,7 +72,7 @@ func (w *workspace) editorCheckpoint(tab tab) *editorCheckpoint {
 			if len(w.palettes.catalog.Slots) > 0 {
 				id = w.palettes.catalog.Slots[0]
 			}
-			return &editorCheckpoint{primaryID: id, revision: w.tiles.EditRevision(), tiles: w.tiles.CaptureHistory(), actorPosition: w.actors.versions.Position(), actors: cloneActors(w.actors.library), room: w.room.snapshot()}
+			return &editorCheckpoint{primaryID: id, revision: w.tiles.EditRevision(), tiles: w.tiles.CaptureHistory(), actorPosition: w.actors.versions.Position(), actors: cloneActors(w.actors.library), rooms: w.roomSnapshots()}
 		}
 	case soundTab:
 		return w.checkpointSoundEdit()
@@ -185,22 +185,25 @@ func (w *workspace) prepareTransaction(target, expected editorCheckpoint) (func(
 			return nil, err
 		}
 		structural := !slices.Equal(target.tiles.Project.Catalog.Slots, current.Catalog.Slots)
-		if structural && (!reflect.DeepEqual(w.room.Layers, expected.room.layers) || !reflect.DeepEqual(w.actors.library, expected.actors)) {
+		if structural && (!w.matchesRooms(expected.rooms) || !reflect.DeepEqual(w.actors.library, expected.actors)) {
 			return nil, errHistoryConflict
 		}
 		return func() {
 			if structural {
-				if !reflect.DeepEqual(target.room.layers, expected.room.layers) {
-					snapshot := roomEditor{Layers: target.room.layers}
-					w.room.Layers = snapshot.snapshot().layers
-					w.room.history.SetPosition(target.room.revision)
-					w.room.dirty = w.room.history.Dirty()
-					w.room.redraw = true
+				for i, snap := range target.rooms {
+					r := w.roomAt(i)
+					r.clearHistory()
+					if !reflect.DeepEqual(snap.layers, expected.rooms[i].layers) {
+						snapshot := roomEditor{Layers: snap.layers}
+						r.Layers = snapshot.snapshot().layers
+						r.history.SetPosition(snap.revision)
+						r.dirty = r.history.Dirty()
+						r.redraw = true
+					}
 				}
 				if !reflect.DeepEqual(target.actors, expected.actors) {
 					w.restoreActors(target)
 				}
-				w.room.clearHistory()
 				w.clearActorHistory()
 				w.room.tileCount = len(target.tiles.Project.Tiles)
 				w.room.selected = min(w.room.selected, w.room.tileCount-1)
@@ -227,18 +230,41 @@ func (w *workspace) prepareTransaction(target, expected editorCheckpoint) (func(
 		if !reflect.DeepEqual(w.actors.library, expected.actors) {
 			return nil, errHistoryConflict
 		}
-		for _, placement := range w.room.Placements {
-			if _, ok := target.actors.Entity(placement.DefinitionID); placement.DefinitionID != "" && !ok {
-				return nil, errHistoryConflict
+		for i := range w.roomCount() {
+			for _, placement := range w.roomAt(i).Placements {
+				if _, ok := target.actors.Entity(placement.DefinitionID); placement.DefinitionID != "" && !ok {
+					return nil, errHistoryConflict
+				}
 			}
 		}
 		return func() {
 			w.restoreActors(target)
 			w.actors.sprite, w.actors.animation, w.actors.entity, w.actors.part = 0, 0, 0, -1
 			w.actors.listOffset, w.actors.dragging = 0, false
-			w.room.clearHistory()
+			for i := range w.roomCount() {
+				w.roomAt(i).clearHistory()
+			}
 			w.room.redraw = true
 		}, nil
 	}
 	return nil, errHistoryConflict
+}
+
+func (w *workspace) roomSnapshots() []roomSnapshot {
+	snapshots := make([]roomSnapshot, w.roomCount())
+	for i := range snapshots {
+		snapshots[i] = w.roomAt(i).snapshot()
+	}
+	return snapshots
+}
+func (w *workspace) matchesRooms(snapshots []roomSnapshot) bool {
+	if len(snapshots) != w.roomCount() {
+		return false
+	}
+	for i, s := range snapshots {
+		if !reflect.DeepEqual(w.roomAt(i).Layers, s.layers) {
+			return false
+		}
+	}
+	return true
 }
