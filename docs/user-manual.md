@@ -192,6 +192,8 @@ Choose **Open folder**, enter the project path, and press **Enter**. If prompted
 
 ## Build, play, and inspect workspace logs
 
+The CLI supports [named rooms](rom-development/14-kit-tooling-and-asset-contracts.md#named-rooms) in one project. Map currently displays the primary room.
+
 Open **Emulator** and choose **Build & Play** to start a new session. During playback, **Play** becomes **Pause**, **Build & Play** is disabled and **Restart** resets the loaded game. Choose **Pause** to freeze the game and silence audio. Choose **Play** to resume or load a newer build. **Restart** is available only during playback.
 
 In **Log**, open the dropdown on the right of the secondary toolbar and check any combination of **Trace**, **Debug**, **Info**, **Warning** and **Error**. Use **All levels** to clear or restore all five. Press **Esc** or click outside to close the menu. Drag over text and use your system’s copy shortcut. Use **Ctrl+A** or **Command+A** to select every visible entry. [Workspace guide](guides/smsengine-workspace.md)

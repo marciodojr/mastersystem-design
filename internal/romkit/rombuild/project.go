@@ -19,6 +19,8 @@ import (
 const ProjectVersion = 3
 
 type Manifest struct {
+	RoomID       string                      `json:"roomId,omitempty"`
+	Rooms        []Room                      `json:"rooms,omitempty"`
 	Palettes     *projectassets.Palettes     `json:"palettes,omitempty"`
 	ActorLibrary *actor.Library              `json:"actorLibrary,omitempty"`
 	Version      int                         `json:"version"`
@@ -37,6 +39,7 @@ type Manifest struct {
 }
 
 type Asset struct {
+	Room string `json:"room,omitempty"`
 	Name string `json:"name"`
 	Type string `json:"type"`
 	Path string `json:"path"`
@@ -46,6 +49,9 @@ type Asset struct {
 func GoAssetDeclarations(manifestPath string) ([]byte, error) {
 	manifest, err := ReadProject(manifestPath)
 	if err != nil {
+		return nil, err
+	}
+	if err := manifest.validateRoomBindings(); err != nil {
 		return nil, err
 	}
 	assets := make([]gocompile.Asset, 0, len(manifest.Assets))

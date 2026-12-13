@@ -252,6 +252,15 @@ func compositeInBank(base, overlay tile.Tile, baseBank, overlayBank, bank uint8,
 
 // EncodeBackground flattens authored artwork within the Mode 4 pattern budget.
 func (layers Layers) EncodeBackground(tiles []tile.Tile, palettes tile.PalettePair) ([]byte, []tile.Tile, error) {
+	return layers.EncodeSharedBackground(tiles, len(tiles), palettes)
+}
+
+// EncodeSharedBackground reuses patterns generated for earlier rooms, while
+// restricting authored cell references to the original tile library.
+func (layers Layers) EncodeSharedBackground(tiles []tile.Tile, authored int, palettes tile.PalettePair) ([]byte, []tile.Tile, error) {
+	if authored < 0 || authored > len(tiles) {
+		return nil, nil, fmt.Errorf("invalid authored pattern count %d", authored)
+	}
 	rows := newGrid[Cell]()
 	patterns := make(map[tile.Tile]int)
 	for i, pattern := range tiles[:min(len(tiles), PatternLimit)] {
@@ -264,13 +273,13 @@ func (layers Layers) EncodeBackground(tiles []tile.Tile, palettes tile.PalettePa
 		for column, base := range cells {
 			scenery := layers.Scenery[row][column]
 			if scenery == nil {
-				if _, err := artwork(base, tiles); err != nil {
+				if _, err := artwork(base, tiles[:authored]); err != nil {
 					return nil, nil, fmt.Errorf("tilemap cell (%d, %d) %w", row, column, err)
 				}
 				rows[row][column] = base
 				continue
 			}
-			pattern, palette, err := Composite(base, scenery, tiles, palettes)
+			pattern, palette, err := Composite(base, scenery, tiles[:authored], palettes)
 			if err != nil {
 				return nil, nil, fmt.Errorf("tilemap cell (%d, %d): %w", row, column, err)
 			}

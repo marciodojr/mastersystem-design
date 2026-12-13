@@ -27,6 +27,24 @@ The [devkitSMS inventory](https://github.com/sverx/devkitSMS/blob/master/LICENSE
 - **Sound project.** Versioned JSON with an ordered list of steps. Each step has a positive integer duration in NTSC frames and a list of complete semantic channel updates. Tone periods use 1–1023, noise uses the PSG's three-bit control value, and attenuation uses 0–15. Unspecified channels hold their current state. Start playback with all channels muted and mute them again at end.
 - **Sound export.** Sequence of records, each containing one byte of duration (1–255 frames), one byte of PSG write count, and that many raw PSG bytes. Split longer durations into a first record with writes and continuation records with no writes. A single zero duration byte terminates playback. Apply writes at the start of each record in channel order, using complete latch/data pairs for tone periods. Initialize and mute at termination in the player. Validate record lengths and the terminator before embedding. The preview and target runtime use the same step timing and write order.
 
+## Named rooms
+
+For a single-room workspace, continue to use the top-level map and assets as before. To opt into multiple rooms, keep the primary map in place and set its top-level `roomId`, for example `"village"`. Add a `rooms` array. Each additional entry has a unique `id`, a 24-row by 32-column `tilemap`, and optional `scenery`, `environment` and `placements` using the primary map’s formats. Each additional room can have its own spawn. IDs are case-sensitive, cannot be blank and must have no leading or trailing whitespace.
+
+Give **each** named room, including the primary one, exactly one asset of each type below in the top-level `assets` array. The `room` field matches the ID. For example, the forest’s three entries could be
+
+```json
+[
+  {"name":"Woods","type":"tilemap","room":"forest","path":"build/assets/woods.bin"},
+  {"name":"Trees","type":"environment","room":"forest","path":"build/assets/trees.bin"},
+  {"name":"ForestObjects","type":"entities","room":"forest","path":"build/assets/forest-objects.bin"}
+]
+```
+
+Use distinct asset names and output paths across the project. Omit `room` on shared graphics, palettes, actor libraries and sound assets. Use separate environment and entity assets in place of legacy `roomdata`. Regenerate [Go declarations](../guides/smsengine-workspace.md#resolve-manifest-assets-in-your-editor) after changing the asset list.
+
+The exporter processes the primary room first, then additional rooms in array order. It reuses generated patterns across rooms. Only the original library slots and tile IDs can appear in authored cells. The palette 1 prefix is emitted separately for each map that needs it. The [two-room example in the tests](../../internal/romkit/rombuild/room_transition_test.go) shows how to construct a complete project. Until the Map room selector lands, edit additional rooms in the manifest and build with the CLI.
+
 ## Named workspace palettes
 
 The CLI and desktop accept only version 3 project manifests. A workspace with graphics requires both `tiles` and `palettes`. A project without editable graphics can omit both. The [workspace loader](../../internal/romkit/rombuild/workspace.go) resolves the selected assets for editing and export.

@@ -28,19 +28,23 @@ func collectAssets(assets []Asset, dataFor func(Asset, int) ([]byte, error)) ([]
 	totalSize := 0
 	var loaded []gocompile.Asset
 	for _, export := range assets {
+		label := fmt.Sprintf("asset %q", export.Name)
+		if export.Room != "" {
+			label = fmt.Sprintf("room %q: %s", export.Room, label)
+		}
 		if !identifier.MatchString(export.Name) || seen[export.Name] {
 			return nil, fmt.Errorf("invalid or duplicate asset name %q", export.Name)
 		}
 		seen[export.Name] = true
 		data, err := dataFor(export, headerOffset-totalSize)
 		if err != nil {
-			return nil, fmt.Errorf("asset %q: %w", export.Name, err)
+			return nil, fmt.Errorf("%s: %w", label, err)
 		}
 		if len(data) > headerOffset-totalSize {
-			return nil, fmt.Errorf("asset %q exceeds remaining cartridge capacity", export.Name)
+			return nil, fmt.Errorf("%s exceeds remaining cartridge capacity", label)
 		}
 		if err := validateAsset(export.Type, data); err != nil {
-			return nil, fmt.Errorf("asset %q: %w", export.Name, err)
+			return nil, fmt.Errorf("%s: %w", label, err)
 		}
 		totalSize += len(data)
 		loaded = append(loaded, gocompile.Asset{Name: export.Name, Kind: export.Type, Data: data})

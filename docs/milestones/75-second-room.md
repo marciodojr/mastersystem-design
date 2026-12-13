@@ -12,7 +12,7 @@ From the repository root, run the [two-room test](../../internal/romkit/rombuild
 go test -count=1 -v ./internal/romkit/rombuild -run '^TestGrimoiresRoomTransition$'
 ```
 
-The test compiles the [village program](../../romkit/examples/grimoires/cmd/main.go) twice. The second compile adds test data directly to the compiler inputs. Measurements use the village assets from [f2897e2](https://github.com/marciodojr/mastersystem-design/commit/f2897e2ad952ce352409fdb7ea1e4d3679fc4b289b9e9aff44d0ca89ba139b89).
+At [milestone 75](https://github.com/marciodojr/mastersystem-design/commit/1d11d79), the test compiled the [village program](../../romkit/examples/grimoires/cmd/main.go) twice. The second compile added test data directly to the compiler inputs. The [current replay](76-room-exports.md) goes through workspace exports and includes a six-byte spawn table. Measurements use the village assets from [f2897e2](https://github.com/marciodojr/mastersystem-design/commit/f2897e2ad952ce352409fdb7ea1e4d3679fc4b289b9e9aff44d0ca89ba139b89).
 
 | Payload | Opening | Opening plus room data |
 |---|---:|---:|
@@ -46,4 +46,4 @@ cmp "$village/build/assets/woods.bin" "$village/build/assets/tilemap.bin"
 cmp "$village/build/assets/trees.bin" "$village/build/assets/environment.bin"
 ```
 
-Both comparisons succeeded. The [workspace exporter](../../internal/romkit/rombuild/workspace.go) currently encodes a single set of layers for all map names. Milestone 76 must distinguish room data before the example can ship a playable forest.
+Both comparisons succeeded. The [workspace exporter](../../internal/romkit/rombuild/workspace.go) uses a single set of layers for unbound map names. [Named rooms](76-room-exports.md) now allow explicit bindings.

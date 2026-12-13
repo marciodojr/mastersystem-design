@@ -11,8 +11,8 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
 )
 
-// TestGrimoiresRoomTransition isolates the compiler and cartridge from the
-// single-map workspace exporter. The test room shares the village patterns.
+// TestGrimoiresRoomTransition runs a small controller program with two
+// rooms exported by the workspace using the same village patterns.
 func TestGrimoiresRoomTransition(t *testing.T) {
 	root := filepath.Join("..", "..", "..", "romkit", "examples", "grimoires")
 	m, err := ReadProject(filepath.Join(root, "smsengine.json"))
@@ -31,33 +31,18 @@ func TestGrimoiresRoomTransition(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	woods := tilemap.NewLayers()
-	for r, row := range woods.Visual {
-		for c := range row {
-			row[c].Tile = 5 + 2*(r%2) + c%2
-			woods.Environment[r][c].Properties = tilemap.Solid
-			if r == 16 && c < 3 {
-				row[c].Tile = 3
-				woods.Environment[r][c].Properties = 0
-			}
-		}
-	}
-	graphics, pair, err := m.Graphics()
+	addForest(&m)
+	assets, err = m.buildAssets(root)
 	if err != nil {
 		t.Fatal(err)
 	}
-	background, extra, err := woods.EncodeBackground(graphics.Tiles, pair)
-	if err != nil || len(extra) != 0 {
-		t.Fatalf("expected shared patterns, got %d new tiles: %v", len(extra), err)
-	}
-	assets = append(assets, gocompile.Asset{Name: "Woods", Kind: "tilemap", Data: background}, gocompile.Asset{Name: "Trees", Kind: "environment", Data: woods.EncodeEnvironment()})
 	_, expanded, err := gocompile.CompileWithUsage(sources, assets...)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Logf("full game free %d, with second room data %d, added %d", base.RemainingBytes(), expanded.RemainingBytes(), expanded.AssetBytes-base.AssetBytes)
-	if expanded.AssetBytes-base.AssetBytes != 2*tilemap.Size+1 {
-		t.Fatal("unexpected cost for two grids and palette marker")
+	if expanded.AssetBytes-base.AssetBytes != 2*tilemap.Size+1+6 {
+		t.Fatal("unexpected cost for two grids and palette marker plus spawn record")
 	}
 	// Use a separate small driver to test both crossings and collision. A
 	// held direction advances once, so it cannot skip the arrival cell.
@@ -106,4 +91,31 @@ func TestGrimoiresRoomTransition(t *testing.T) {
 	if !bytes.Equal(press(input.ButtonRight), entry) {
 		t.Fatal("second crossing differed")
 	}
+}
+
+func addForest(m *Manifest) {
+	m.RoomID = "village"
+	for i, a := range m.Assets {
+		switch a.Type {
+		case "tilemap", "environment", "entities":
+			m.Assets[i].Room = m.RoomID
+		}
+	}
+	woods := tilemap.NewLayers()
+	for r, row := range woods.Visual {
+		for c := range row {
+			row[c].Tile = 5 + 2*(r%2) + c%2
+			woods.Environment[r][c].Properties = tilemap.Solid
+			if r == 16 && c < 3 {
+				row[c].Tile = 3
+				woods.Environment[r][c].Properties = 0
+			}
+		}
+	}
+
+	m.Rooms = []Room{{ID: "forest", Tilemap: woods.Visual, Environment: woods.Environment, Placements: []tilemap.Placement{{ID: "arrival", Type: tilemap.Spawn, Row: 16, Column: 0, DefinitionID: "traveler"}}}}
+	m.Assets = append(m.Assets,
+		Asset{Name: "Woods", Type: "tilemap", Room: "forest", Path: "build/assets/woods.bin"},
+		Asset{Name: "Trees", Type: "environment", Room: "forest", Path: "build/assets/trees.bin"},
+		Asset{Name: "ForestObjects", Type: "entities", Room: "forest", Path: "build/assets/forest-objects.bin"})
 }
