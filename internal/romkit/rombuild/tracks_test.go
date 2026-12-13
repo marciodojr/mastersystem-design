@@ -324,7 +324,7 @@ func checkPageAudio(t *testing.T, rom []byte) {
 }
 
 // Compare each PSG update with a traveler who stops just before the exit.
-// The forest route crosses the village fountain coordinates in both directions.
+// The forest route reaches the sealed trail and returns to the entrance.
 func checkCrossingAudio(t *testing.T, rom []byte) {
 	t.Helper()
 	controls := bytes.Repeat([]byte{0xff}, 700)
@@ -364,7 +364,7 @@ func checkCrossingAudio(t *testing.T, rom []byte) {
 	reference := trace()
 	hold(238, 24, 0xf7)
 	hold(270, 120, 0xf7)
-	hold(410, 120, 0xfb)
+	hold(410, 88, 0xfb)
 	hold(540, 24, 0xfb)
 	for i, writes := range trace() {
 		if !bytes.Equal(writes, reference[i]) {

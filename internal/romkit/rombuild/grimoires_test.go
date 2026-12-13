@@ -63,6 +63,15 @@ func TestGrimoiresVillage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// The two blocked columns must span the whole screen. A gap off
+	// the road would let the traveler walk around the spell puzzle.
+	for y, row := range project.Rooms[0].Environment {
+		for _, x := range []int{12, 13} {
+			if row[x].Properties&tilemap.Solid == 0 {
+				t.Fatalf("gap in forest barrier at (%d,%d)", x, y)
+			}
+		}
+	}
 	colors, err := project.Palettes.Resolve()
 	if err != nil {
 		t.Fatal(err)
@@ -112,7 +121,7 @@ func TestGrimoiresVillage(t *testing.T) {
 	peak := machine.FrameNumber()
 	// Compare the whole screen, including the background left behind by
 	// each step. Coordinates refer to the traveler's feet in pixels.
-	collected, lit, forest := false, false, false
+	collected, lit, forest, trail := false, false, false, false
 	check := func(x, y int, pose string) {
 		t.Helper()
 		top := -8
@@ -138,6 +147,14 @@ func TestGrimoiresVillage(t *testing.T) {
 		}
 		for row, cells := range background {
 			for col, cell := range cells {
+				if forest && trail && (col == 12 || col == 13) {
+					switch row {
+					case 15:
+						cell.Tile = 138 + col - 12
+					case 16:
+						cell.Tile = 3 + col - 12
+					}
+				}
 				if !forest && lit && row == 12 && col >= 25 && col <= 29 {
 					cell.Tile = 124 + col - 25
 				}
@@ -349,7 +366,10 @@ func TestGrimoiresVillage(t *testing.T) {
 	press() // No pedestal interaction at the same coordinates in the forest.
 	check(64, 112, "north0")
 	move(input.ButtonDown, 2, 16, 8, "south0")
-	move(input.ButtonLeft, 8, 16, 0, "west0")
+	move(input.ButtonRight, 6, 16, 11, "east0")
+	cast() // The unlearned spell cannot clear the roots.
+	move(input.ButtonRight, 2, 16, 11, "east0")
+	move(input.ButtonLeft, 11, 16, 0, "west0")
 	cross()
 	move(input.ButtonLeft, 23, 16, 8, "west0")
 	move(input.ButtonUp, 3, 14, 8, "north0")
@@ -428,7 +448,20 @@ func TestGrimoiresVillage(t *testing.T) {
 	move(input.ButtonDown, 2, 16, 27, "south0")
 	move(input.ButtonRight, 4, 16, 31, "east0")
 	cross()
-	move(input.ButtonRight, 18, 16, 15, "east0")
+	// Cast one cell outside the trigger, step into range and press
+	// again during cooldown. Holding the rejected press must not queue it.
+	move(input.ButtonRight, 9, 16, 9, "east0")
+	advanceRoom(t, machine, input.Button2, 2)
+	advanceRoom(t, machine, input.ButtonRight, 8)
+	advanceRoom(t, machine, input.Button2, 30)
+	check(80, 128, "east0")
+	move(input.ButtonRight, 4, 16, 11, "east0") // Learning Light alone leaves the trail blocked.
+	cast()
+	trail = true
+	check(88, 128, "east0")
+	cast() // A second cast cannot close the trail.
+	check(88, 128, "east0")
+	move(input.ButtonRight, 7, 16, 15, "east0")
 	move(input.ButtonLeft, 15, 16, 0, "west0")
 	cross()
 	move(input.ButtonLeft, 4, 16, 27, "west0")
@@ -446,7 +479,8 @@ func TestGrimoiresVillage(t *testing.T) {
 	move(input.ButtonDown, 5, 16, 27, "south0")
 	move(input.ButtonRight, 4, 16, 31, "east0")
 	cross()
-	forest = false
+	move(input.ButtonRight, 15, 16, 15, "east0") // Re-enter without another cast.
+	forest, trail = false, false
 	machine.Reset()
 	collected, lit = false, false
 	advanceRoom(t, machine, 0, 50)
@@ -454,7 +488,12 @@ func TestGrimoiresVillage(t *testing.T) {
 	peak = machine.FrameNumber()
 	check(120, 160, "south0")
 	move(input.ButtonUp, 4, 16, 15, "north0")
-	move(input.ButtonLeft, 7, 16, 8, "west0")
+	move(input.ButtonRight, 16, 16, 31, "east0")
+	cross()
+	move(input.ButtonRight, 15, 16, 11, "east0") // Reset restored both art and collision.
+	move(input.ButtonLeft, 11, 16, 0, "west0")
+	cross()
+	move(input.ButtonLeft, 23, 16, 8, "west0")
 	move(input.ButtonUp, 3, 14, 8, "north0")
 	press()
 	readPanel("BRING A BOOK FROM THE HALL")

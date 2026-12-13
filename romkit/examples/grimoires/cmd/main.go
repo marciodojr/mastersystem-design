@@ -10,6 +10,10 @@ const (
 	solid       = 1
 	villageExit = 16*columns + columns - 1
 	forestExit  = 16 * columns
+	trailRow    = 16
+	trailColumn = 12
+	trailStart  = trailRow*columns + trailColumn
+	litMarker   = 138
 	spawn       = 1
 
 	pagePattern = 82
@@ -65,6 +69,8 @@ var fountainFrames = [4]uint16{27, 83, 85, 87}
 var capeFrames = [4]uint8{89, 90, 91, 90}
 
 var inForest bool
+var trailOpen bool
+var lightingTrail bool
 
 // A short fade keeps crossing the fountain boundary from clicking.
 // Fifteen is the fully released state, including on arrival in the village.
@@ -221,6 +227,19 @@ func nearGate(position uint16) bool {
 	return col >= 26 && col <= 28 && position >= 13*columns && position < 17*columns
 }
 
+// Only the west approach can reach the faded marker before the reveal.
+func nearTrail(position uint16) bool {
+	col := position & (columns - 1)
+	return col >= trailColumn-2 && col < trailColumn && position >= (trailRow-1)*columns && position < (trailRow+2)*columns
+}
+
+func revealTrail() {
+	sms.SetBackgroundTile(trailRow-1, trailColumn, litMarker)
+	sms.SetBackgroundTile(trailRow-1, trailColumn+1, litMarker+1)
+	sms.SetBackgroundTile(trailRow, trailColumn, 3)
+	sms.SetBackgroundTile(trailRow, trailColumn+1, 4)
+}
+
 func dialogue(position uint16, facing, remaining uint8) bool {
 	down := sms.Button1Pressed()
 	pressed := down && !held
@@ -237,7 +256,11 @@ func dialogue(position uint16, facing, remaining uint8) bool {
 			sms.PlayCue(LightCast)
 			flash = 24
 			lightStep = 0
-			if inForest || revealed || !nearGate(position) {
+			if inForest {
+				lightingTrail = !trailOpen && nearTrail(position)
+				return false
+			}
+			if revealed || !nearGate(position) {
 				return false
 			}
 			revealed = true
@@ -276,6 +299,9 @@ func dialogue(position uint16, facing, remaining uint8) bool {
 
 func passable(cell uint16) bool {
 	if inForest {
+		if trailOpen && (cell == trailStart || cell == trailStart+1) {
+			return true
+		}
 		return sms.EnvironmentFlags(Trees, cell)&solid == 0
 	}
 	return sms.EnvironmentFlags(Terrain, cell)&solid == 0
@@ -330,6 +356,9 @@ func walk(position uint16) {
 			sms.StepAudio()
 			if inForest {
 				sms.StageTilemap(Woods)
+				if trailOpen {
+					revealTrail()
+				}
 			} else {
 				sms.StageTilemap(Village)
 				sms.SetBackgroundTile(pageRow, pageColumn, 0)
@@ -342,6 +371,12 @@ func walk(position uint16) {
 			held = sms.Button1Pressed()
 			castHeld = sms.Button2Pressed()
 			continue
+		}
+		// Commit the artwork and collision together as the star blooms.
+		if lightingTrail && flash == 16 {
+			revealTrail()
+			trailOpen = true
+			lightingTrail = false
 		}
 		if y >= 8 {
 			sms.SetSprite(0, x, y-8, heads[frame])

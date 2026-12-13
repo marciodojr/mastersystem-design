@@ -10,7 +10,7 @@ This top-down action RPG for the Sega Master System has one guiding rule. **Ever
 
 ## Progress across releases
 
-The released game ends with the keeper’s answer. On the v1.13.0 branch the traveler can explore the forest and return to the village. The next goal is to reveal a trail with Light.
+The released game ends with the keeper’s answer. On the v1.13.0 branch the traveler can open the forest trail with Light and return to the village. The next step is to observe a first-time player making that trip.
 
 | Player experience or capability | Status | Roadmap and evidence |
 |---|---|---|
@@ -19,7 +19,7 @@ The released game ends with the keeper’s answer. On the v1.13.0 branch the tra
 | Observe a new player completing the opening without coaching | Open | [v1.12.0 · 74](../../milestones/74-opening-playtest.md) |
 | Build and edit village and forest together | Implemented | [v1.13.0 · 75–77](../../roadmaps/v1.13.0.md) · [Exports](../../milestones/76-room-exports.md) · [Editor](../../milestones/77-map-rooms.md) |
 | Walk between rooms with quest progress intact | Implemented | [v1.13.0 · 78](../../milestones/78-forest-crossing.md) |
-| Reveal a passable forest trail with Light | Planned | [v1.13.0 · 79](../../roadmaps/v1.13.0.md#79-follow-a-trail-with-light) |
+| Reveal a passable forest trail with Light | Implemented | [v1.13.0 · 79](../../milestones/79-forest-trail.md) |
 | Observe a first-time round trip and measure cartridge usage | Planned | [v1.13.0 · 80](../../roadmaps/v1.13.0.md#80-playtest-the-round-trip) |
 | Explore a dungeon and finish the 20–30 minute adventure | Planned | [Larger adventure](../../roadmaps/v1.12.0.md#beyond-the-village) · Unscheduled |
 | Expand to five NPCs, a main quest, two optional quests and one consequential choice | Planned | Unscheduled |
@@ -60,7 +60,7 @@ The traveler now has a reason to distrust the account of three kingdoms. Who was
 
 The village road exits east at column 31, row 16. The forest entrance is on the west at column 0, row 16. The road is open throughout the quest. The traveler pauses at the destination until the crossing direction is released.
 
-The planned trail puzzle gives Light a second purpose here. A faded marker should reward the player for recognizing the same kind of clue they saw at the gate. Casting at the marker reveals a trail and removes the matching collision barrier. A traveler without Light can return to the village. The trail stays open on later visits during the session.
+A line of trees divides the forest. Roots block the road beneath a faded star. Casting Light from the west approach illuminates the star and clears two road cells. The gate inscription and the forest trail can be revealed in either order. A traveler without Light can return to the village. The trail stays open on later visits during the session.
 
 Keep the keeper, pedestal, inscription and fountain in the village. On return, restore the book, page, inscription and dialogue to the state the player earned. Reset starts a fresh journey.
 
@@ -94,7 +94,7 @@ The village theme keeps time while the fountain fades with distance. Pickup and 
 
 ## Cartridge and verification
 
-- Start with the fixed 32 KiB cartridge. The [released opening](../../releases/v1.12.0.md) left 13,245 bytes free. The [playable crossing](../../milestones/78-forest-crossing.md) leaves 9,060 bytes free. Measure the playable round trip before deciding whether the dungeon needs compression or ROM banking.
+- Start with the fixed 32 KiB cartridge. The [released opening](../../releases/v1.12.0.md) left 13,245 bytes free. The [playable crossing](../../milestones/78-forest-crossing.md) left 9,060 bytes free. The [forest puzzle](../../milestones/79-forest-trail.md) leaves 8,203 bytes free. Measure the playable round trip before deciding whether the dungeon needs compression or ROM banking.
 - Use 32 × 24 tile rooms, shared patterns and two palette slots. Keep story flags and interactions in [game code](../../../romkit/examples/grimoires/cmd/main.go). Author artwork, collision and placements in [Map](../../guides/smsengine-workspace.md#switch-or-create-rooms).
 - Progress currently lasts until reset. Prove a save, power cycle and restore on the intended cartridge before relying on battery-backed SRAM.
 - Replay important routes in SMS Engine and an independent emulator. Track physical console results separately. The opening has emulator evidence. A physical cartridge test and uncoached first-time player feedback remain outstanding.

@@ -24,7 +24,7 @@ mkdir -p romkit/build
 go run ./cmd/smsengine-cli build -o romkit/build/grimoires.sms romkit/examples/grimoires/smsengine.json
 ```
 
-The Go source and all 134 tile patterns, map cells and palettes are original contributions under the [repository license](../../../LICENSE). The manifest holds the editable art. The build regenerates binary exports locally.
+The Go source and all 142 tile patterns, map cells and palettes are original contributions under the [repository license](../../../LICENSE). The manifest holds the editable art. The build regenerates binary exports locally.
 
 The traveler’s cape flutters while standing and walking. It trails to the right when facing west.
 
@@ -42,7 +42,13 @@ The loose page floats above the pedestal in playback. The Map editor shows a fix
 
 From the starting position, walk up four cells to the road just south of the fountain. Hold Right past the arch and off the east edge. The traveler stops at the west end of the forest road. Release Right, then press it again to walk into the clearing. The trees block the way north after two steps from the entrance.
 
-To return, follow the same road west and walk off the left edge at row 16. Release Left when you arrive. You can make the trip before the ceremony or after learning Light. The book, collected page and revealed letters survive the trip. Restart clears your progress. The trail puzzle is still [planned](../../../docs/roadmaps/v1.13.0.md#79-follow-a-trail-with-light).
+To return, follow the same road west and walk off the left edge at row 16. Release Left when you arrive. You can make the trip before the ceremony or after learning Light. The book, collected page and revealed letters survive the trip. Restart clears your progress.
+
+## Open the forest trail
+
+The road ends at tangled roots under a faded star. If you arrive with an empty book, return west and [learn Light](#learn-light). Walk east along the forest road until the roots stop you. Release Right and press **X** (Button 2). The star lights up and the roots give way to a road. Walk through to explore the eastern clearing. You can do this before or after reading the inscription at the village gate.
+
+The passage stays open when you leave and come back. Restart restores the barrier. In **Map → Room → forest**, the **Collision** overlay shows the starting state. The two root cells at columns 12 and 13 on row 16 are Solid. The game changes them only for the current session.
 
 ## Meet the keeper
 
