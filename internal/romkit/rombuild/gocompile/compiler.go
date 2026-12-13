@@ -186,7 +186,8 @@ func compile(paths []string, assets []Asset, usage *Usage) ([]byte, error) {
 		return nil, fmt.Errorf("ROM payload exceeds cartridge capacity by %d bytes (%d code + %d assets, %d bytes available before the header)",
 			-usage.RemainingBytes(), usage.CodeBytes, usage.AssetBytes, usage.CapacityBytes)
 	}
-	if err := c.checkStack(); err != nil {
+	usage.StaticRAMBytes = c.static - staticStart
+	if err := c.checkStack(usage); err != nil {
 		return nil, err
 	}
 	return c.resolve()
@@ -370,7 +371,7 @@ func (c *compiler) constantValue(expr ast.Expr) (int, error) {
 	return 0, c.errorf(expr.Pos(), "expected a representable boolean or unsigned integer constant")
 }
 
-func (c *compiler) checkStack() error {
+func (c *compiler) checkStack(usage *Usage) error {
 	active := make(map[*function]bool)
 	depths := make(map[*function]int)
 	var visit func(*function) (int, error)
@@ -392,6 +393,7 @@ func (c *compiler) checkStack() error {
 		}
 		delete(active, fn)
 		depth := 4 + fn.frame + maximum // return address and saved IX
+		usage.StackBudgetBytes = max(usage.StackBudgetBytes, depth+2)
 		if depth+2 > stackTop-staticLimit {
 			return 0, c.errorf(fn.pos, "stack needs %d bytes including NMI headroom, maximum %d", depth+2, stackTop-staticLimit)
 		}

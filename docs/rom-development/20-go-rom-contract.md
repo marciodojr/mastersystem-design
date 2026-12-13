@@ -6,6 +6,8 @@ Use `smsengine build` and the versioned JSON manifest. Version 3 is the supporte
 
 Use Go's parser and type checker, with the language version pinned to the repository's Go 1.24 baseline. Validate the subset separately before emitting Z80 code. Use the [Go language specification](https://go.dev/ref/spec) for accepted language semantics.
 
+The Go builder’s `BuildWithUsage` reports ROM and RAM separately. `RemainingBytes()` counts free ROM before the cartridge header. `StaticRAMBytes` includes globals and PSG runtime storage. `StackBudgetBytes` is the largest compiler-checked call path including NMI headroom. See the [RAM layout](../hardware-decisions/20-go-rom-target.md#cartridge-and-startup) and [Grimoires budget example](../milestones/80-round-trip.md#cartridge-and-dungeon-budget).
+
 ## Accepted language
 
 | Area | Supported in the initial contract |

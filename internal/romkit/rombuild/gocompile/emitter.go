@@ -29,12 +29,14 @@ const (
 	popBC  = 0xc1
 )
 
-// Usage counts emitted bytes before the cartridge header. Code includes the
-// reserved vectors and runtime. Assets include their on-cartridge prefixes.
+// Usage reports the linked ROM and the compiler's separate RAM budgets.
+// Code includes vectors and runtime. Assets include their cartridge prefixes.
 type Usage struct {
-	CodeBytes     int
-	AssetBytes    int
-	CapacityBytes int
+	CodeBytes        int
+	AssetBytes       int
+	CapacityBytes    int
+	StaticRAMBytes   int // Globals and any PSG runtime state.
+	StackBudgetBytes int // Largest checked call path including NMI headroom.
 }
 
 func (usage Usage) RemainingBytes() int {

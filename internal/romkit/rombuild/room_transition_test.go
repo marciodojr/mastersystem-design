@@ -111,3 +111,42 @@ func installTestWall(m *Manifest) {
 
 	m.Rooms = []Room{{ID: "forest", Tilemap: woods.Visual, Environment: woods.Environment, Placements: []tilemap.Placement{{ID: "arrival", Type: tilemap.Spawn, Row: 16, Column: 0, DefinitionID: "traveler"}}}}
 }
+
+// Link a third screen against the playable game without adding gameplay code.
+// Reusing the forest data isolates the cost of another pair of grids and spawn.
+func TestGrimoiresDungeonBudget(t *testing.T) {
+	root := filepath.Join("..", "..", "..", "romkit", "examples", "grimoires")
+	m, err := ReadProject(filepath.Join(root, "smsengine.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	sources, err := resolveSources(root, m.Sources)
+	if err != nil {
+		t.Fatal(err)
+	}
+	measure := func() gocompile.Usage {
+		t.Helper()
+		assets, err := m.buildAssets(root)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, usage, err := gocompile.CompileWithUsage(sources, assets...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Logf("%d rooms: %s, static RAM %d B, stack budget %d B", 1+len(m.Rooms), usage, usage.StaticRAMBytes, usage.StackBudgetBytes)
+		return usage
+	}
+	base := measure()
+	extra := m.Rooms[0]
+	extra.ID = "dungeon"
+	m.Rooms = append(m.Rooms, extra)
+	m.Assets = append(m.Assets,
+		Asset{Name: "DungeonMap", Type: "tilemap", Room: extra.ID, Path: "build/assets/dungeon.bin"},
+		Asset{Name: "DungeonTerrain", Type: "environment", Room: extra.ID, Path: "build/assets/dungeon-terrain.bin"},
+		Asset{Name: "DungeonObjects", Type: "entities", Room: extra.ID, Path: "build/assets/dungeon-objects.bin"})
+	expanded := measure()
+	if expanded.CodeBytes != base.CodeBytes || expanded.StaticRAMBytes != base.StaticRAMBytes || expanded.StackBudgetBytes != base.StackBudgetBytes || expanded.AssetBytes-base.AssetBytes != 2*tilemap.Size+1+6 {
+		t.Fatal("expected only two grids, one palette marker and one spawn table")
+	}
+}

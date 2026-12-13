@@ -81,3 +81,15 @@ func sourceFile(t *testing.T, body string) string {
 	}
 	return path
 }
+
+func TestUsageReportsRAMSeparately(t *testing.T) {
+	path := sourceFile(t, "var flags [3]uint8; func visit(){}; func main(){visit()}")
+	image, usage, err := CompileWithUsage([]string{path})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Three two-byte scalar slots. Two return addresses, two saved IX registers and two bytes for NMI.
+	if usage.StaticRAMBytes != 6 || usage.StackBudgetBytes != 10 || usage.CodeBytes != len(image) || usage.AssetBytes != 0 {
+		t.Fatalf("unexpected RAM or ROM accounting: static %d stack %d %v", usage.StaticRAMBytes, usage.StackBudgetBytes, usage)
+	}
+}
