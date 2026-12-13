@@ -72,7 +72,7 @@ Use a working copy and zero-based coordinates. In **Map → Entities**, place th
 
 The [movement notes](../../../docs/milestones/70-village-exploration.md#movement-and-artwork) describe the pose order and collision cell.
 
-[Full game design and progress across releases](../../../docs/games/grimoires/game-design.md) · Includes story spoilers.
+[Original concept](../../../docs/games/grimoires/concept.md) · [Full game design and progress across releases](../../../docs/games/grimoires/game-design.md) · Includes story spoilers.
 
 ## Opening design
 

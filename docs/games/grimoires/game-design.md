@@ -1,6 +1,6 @@
 # Grimoires of the Fallen Kingdom
 
-[Play the opening](../../../romkit/examples/grimoires/README.md) · [Track progress](#progress-across-releases) · [Engine roadmaps](../../roadmap.md) · [Original concept](https://chatgpt.com/share/6b1e86e7-bb18-83ea-9989-d130e599a618)
+[Play the opening](../../../romkit/examples/grimoires/README.md) · [Track progress](#progress-across-releases) · [Engine roadmaps](../../roadmap.md) · [Original concept](concept.md)
 
 **Living game design document · Contains story spoilers**
 
@@ -76,7 +76,13 @@ The first complete adventure should take **20–30 minutes** across the village,
 | Combat | Three enemy types and one boss. | Choose attack patterns, damage, recovery and retry rules. Decide how the boss tests the spells the player learned. |
 | Dungeon | Complete the main quest and give the player a satisfying stopping point. | Decide what the dungeon reveals about Velis and which mystery should carry into a longer campaign. |
 
-Before assigning chapters, confirm the other kingdoms’ identities, the traveler’s connection to Velis and the ending against the original concept. This document records the design established in the repository. The linked conversation remains a source for details that have yet to be reconciled.
+### Original campaign proposal
+
+The [original concept](concept.md#campaign) sketches a 6–10 hour campaign in ten chapters. The opening combines the first two, *The Forgotten Village* and *The Ceremony*. The proposal introduces a combat trial and magical orders next. The current roadmap brings forest exploration forward to test room changes and Light before combat.
+
+The [nine proposed magic attributes](concept.md#magic-attributes) include Light as a fast projectile and a way to illuminate caves. The opening uses it to read the gate. Its combat role remains undecided. The proposal leaves the original kingdoms’ names, the traveler’s connection to Velis and the details of the multiple endings open.
+
+Keep the [engine requirements](concept.md#4-game-mechanics-as-engine-requirements) and [35 tutorial topics](concept.md#7-video-tutorial-roadmap) available when planning future milestones. The [first playable adventure](concept.md#8-development-strategy) is the checkpoint for deciding how much of the campaign to pursue.
 
 ## Art and sound
 
