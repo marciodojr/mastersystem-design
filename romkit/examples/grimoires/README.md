@@ -52,7 +52,7 @@ The passage stays open when you leave and come back. Restart restores the barrie
 
 ## Meet the keeper
 
-Walk around the fountain to the red-roofed hall. Stand below the white-haired keeper on the right side of the doorway (column 16, row 10). Tap Up to face north, then press **Z** (Button 1). Release and press again to receive the grimoire. A third press closes the message. Talk again for a clue about the loose page. Reset starts a new session.
+Walk around the fountain to the red-roofed hall. Stand below the white-haired keeper in front of the doorway. Your feet should be at column 16, row 11. Tap Up to face north, then press **Z** (Button 1). Release and press again to receive the grimoire. A third press closes the message. Talk again for a clue about the loose page. Reset starts a new session.
 
 ## Learn Light
 

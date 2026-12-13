@@ -22,6 +22,10 @@ The test links the original game, then adds two grids, one palette marker and a 
 
 All counts are bytes. Each ROM reserves 16 bytes for the header. The probe adds 1,059 bytes of code. The stack figure is the compiler’s upper bound. The shared tile export uses 142 of 448 [background pattern slots](../rom-development/20-go-rom-contract.md), leaving 306. ROM space limits the art budget first.
 
+### Keeper artwork update
+
+After milestone 81, the village gained two generated patterns for the keeper over the doorway and road. The extra 64 bytes bring the shared export to 144 patterns, leaving 304 background slots. The two-room game now has 7,933 bytes free and the playable probe has 3,795. Allow 211 bytes of margin in the working budget below.
+
 ## Controller replay
 
 The probe starts beside the forest roots. Press Right to enter, then Right again to test the blocked floor. Button 2 changes only cell (1, 16). Right now moves onto that cell. Left returns to the landing. Left again restores the original forest frame, and Right restores the opened chamber frame. The test holds each input for 12 frames and releases it for four.

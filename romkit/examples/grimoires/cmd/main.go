@@ -94,9 +94,9 @@ func villageAudio(x, y uint8) {
 	sms.StepAudio()
 }
 
-// The keeper stands in the east half of the hall doorway.
+// The keeper stands one step south of the east half of the hall doorway.
 const (
-	keeper      = 9*columns + 16
+	keeper      = 10*columns + 16
 	glyphBase   = 97 // space followed by A–Z
 	lineWidth   = 28
 	hint        = 2 * lineWidth

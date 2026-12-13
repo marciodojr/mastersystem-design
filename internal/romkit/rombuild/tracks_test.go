@@ -247,14 +247,14 @@ func checkPageAudio(t *testing.T, rom []byte) {
 	}
 	hold(up, 32)
 	hold(left, 8)
-	hold(up, 48)
+	hold(up, 40)
 	hold(right, 16)
 	hold(up, 8)
 	for range 3 {
 		hold(talk, 20)
 	}
 	hold(left, 16)
-	hold(down, 32)
+	hold(down, 24)
 	hold(left, 48)
 	hold(up, 8)
 	beforePickup := len(buttons)
