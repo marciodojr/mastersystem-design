@@ -227,7 +227,7 @@ func checkFountainAudio(t *testing.T, rom []byte) {
 	t.Fatal("village trace timed out")
 }
 
-// Compare the cartridge with and without the pickup press. Use active-low
+// Compare the pickup and spell cues against an uninterrupted score. Use active-low
 // controller bytes on port DC and one ready VBlank per game loop.
 func checkPageAudio(t *testing.T, rom []byte) {
 	t.Helper()
@@ -237,6 +237,7 @@ func checkPageAudio(t *testing.T, rom []byte) {
 		left  = 0xfb
 		right = 0xf7
 		talk  = 0xef
+		cast  = 0xdf
 		idle  = 0xff
 	)
 	buttons := bytes.Repeat([]byte{idle}, 60)
@@ -256,11 +257,23 @@ func checkPageAudio(t *testing.T, rom []byte) {
 	hold(down, 32)
 	hold(left, 48)
 	hold(up, 8)
+	beforePickup := len(buttons)
+	hold(cast, 1) // Light is unavailable before recovery.
 	pickup := len(buttons)
 	hold(talk, 45)
 	hold(talk, 20)
 	hold(talk, 20)
 	hold(talk, 45) // Try to collect again after both panels close.
+	firstCast := len(buttons)
+	buttons = append(buttons, bytes.Repeat([]byte{idle}, 80)...)
+	// Tap during the first cast, recast on the first free frame and hold
+	// another premature press across the end. It must not queue a third cast.
+	for _, offset := range []int{0, 3, 12, 22, 24} {
+		buttons[firstCast+offset] = cast
+	}
+	for i := firstCast + 47; i < len(buttons); i++ {
+		buttons[i] = cast
+	}
 	trace := func() [][]byte {
 		b := &trackBus{controls: buttons}
 		copy(b.memory[:], rom)
@@ -276,28 +289,36 @@ func checkPageAudio(t *testing.T, rom []byte) {
 	}
 	actual := trace()
 	// Stay by the pedestal without interacting for the music-only reference.
-	for i := pickup; i < len(buttons); i++ {
+	for i := beforePickup; i < len(buttons); i++ {
 		buttons[i] = idle
 	}
 	reference := trace()
-	var cue []byte
-	for _, step := range []struct {
+	type note struct {
 		frames         int
 		period, volume byte
-	}{
-		{4, 170, 4}, {4, 143, 4}, {4, 113, 4}, {6, 85, 5}, {6, 85, 8}, {6, 85, 11}, {6, 85, 14},
-	} {
-		writes := []byte{0xc0 | step.period&15, step.period >> 4, 0xd0 | step.volume}
-		cue = append(cue, bytes.Repeat(writes, step.frames)...)
 	}
-	for i, w := range actual {
-		want := reference[i]
-		// StepAudio precedes the pickup input by one update.
-		if offset := (i + 60 - pickup) * 3; offset >= 0 && offset < len(cue) {
-			copy(want[6:9], cue[offset:offset+3])
+	overlay := func(start int, notes []note) {
+		// StepAudio runs before input, so each accepted press is heard on
+		// the following update. The trace omits the startup frames.
+		frame := start - 60
+		for _, step := range notes {
+			for range step.frames {
+				copy(reference[frame][6:9], []byte{0xc0 | step.period&15, step.period >> 4, 0xd0 | step.volume})
+				frame++
+			}
 		}
-		if !bytes.Equal(w, want) {
-			t.Fatalf("page PSG frame %d: got %x, want %x", i+60, w, want)
+	}
+	overlay(pickup, []note{
+		{4, 170, 4}, {4, 143, 4}, {4, 113, 4}, {6, 85, 5}, {6, 85, 8}, {6, 85, 11}, {6, 85, 14},
+	})
+	light := []note{
+		{2, 214, 7}, {2, 170, 6}, {2, 143, 5}, {2, 107, 5}, {4, 85, 4}, {3, 107, 7}, {3, 71, 8}, {3, 85, 10}, {3, 71, 13},
+	}
+	overlay(firstCast, light)
+	overlay(firstCast+24, light)
+	for i, w := range actual {
+		if !bytes.Equal(w, reference[i]) {
+			t.Fatalf("quest PSG frame %d: got %x, want %x", i+60, w, reference[i])
 		}
 	}
 }

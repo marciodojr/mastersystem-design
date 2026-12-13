@@ -95,3 +95,5 @@ The green-screen, Mode 4 starter, tile export, tile-and-sound, asset pilot, and 
 `grimoires-cape.gif` shows one 32-frame cycle of the original traveler cape, captured from the emulator at 8× scale under the [repository license](../../LICENSE).
 
 `grimoires-light.png` shows the original [Grimoires](../../romkit/examples/grimoires/README.md) gate reveal under the [repository license](../../LICENSE). See the [milestone 73 capture details](../milestones/73-first-spell.md#verification).
+
+`grimoires-cast.gif` shows the original Light animation in the [Grimoires example](../../romkit/examples/grimoires/README.md#learn-light) under the [repository license](../../LICENSE). The preview uses every third frame of a Genesis Plus GX replay at 5× scale, with a short hold between loops.

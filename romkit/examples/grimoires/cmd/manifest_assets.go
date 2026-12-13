@@ -25,3 +25,5 @@ const VillageTheme = _smsAssetTypes.Effect(7)
 const Fountain = _smsAssetTypes.Effect(8)
 
 const PageChime = _smsAssetTypes.Effect(9)
+
+const LightCast = _smsAssetTypes.Effect(10)

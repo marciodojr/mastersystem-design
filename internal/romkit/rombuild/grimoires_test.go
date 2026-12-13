@@ -335,8 +335,30 @@ func TestGrimoiresVillage(t *testing.T) {
 	press() // An empty pedestal cannot award the page again.
 	advanceRoom(t, machine, 0, 4)
 	check(64, 112, "north0")
-	cast()
+	// Hold Button 2 through the entire cast. Inspect the center star over
+	// the cleared pedestal and the two rising sparks at their brightest.
+	advanceRoom(t, machine, input.Button2, 1)
+	for step, pattern := range []int{130, 131, 129, 132, 131, 133} {
+		advanceRoom(t, machine, input.Button2, 4)
+		checkRoomPixels(t, machine, 12, 8, func(pixel int) byte {
+			if ink := project.Tiles.Tiles[pattern][pixel]; ink != 0 {
+				return colors[1][ink]
+			}
+			return colors[0][project.Tiles.Tiles[0][pixel]]
+		})
+		if step == 3 {
+			frame := machine.CompletedFrame()
+			for _, x := range []int{55, 79} {
+				offset := (107*int(frame.Width) + x) * 3
+				if [3]byte(frame.Pixels[offset:offset+3]) != [3]byte{255, 255, 255} {
+					t.Fatalf("missing Light spark at %d", x)
+				}
+			}
+		}
+	}
+	advanceRoom(t, machine, input.Button2, 7)
 	check(64, 112, "north0")
+	advanceRoom(t, machine, 0, 4)
 	move(input.ButtonDown, 2, 16, 8, "south0")
 	move(input.ButtonRight, 19, 16, 27, "east0")
 	move(input.ButtonUp, 2, 14, 27, "north0")

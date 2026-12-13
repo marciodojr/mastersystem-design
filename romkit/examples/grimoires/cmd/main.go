@@ -103,6 +103,10 @@ const (
 	gatePattern = 64
 	letters     = 124
 	spark       = 129
+	glint       = 130
+	star        = 131
+	burst       = 132
+	embers      = 133
 )
 
 var lines = [224]uint8{
@@ -135,6 +139,44 @@ var hasLight bool
 var revealed bool
 var flash uint8
 var litLetters uint16
+
+// Six four-frame poses. The side sparks rise from the shoulders and
+// remain visible when the arch covers the star above the traveler.
+var lightStep uint8
+var lightCore = [6]uint8{glint, star, spark, burst, star, embers}
+var lightSides = [6]uint8{glint, glint, star, spark, star, glint}
+var lightSpread = [6]uint8{6, 8, 10, 12, 13, 14}
+var lightRise = [6]uint8{2, 4, 6, 8, 10, 12}
+
+func drawLight(x, y uint8) {
+	if flash == 0 {
+		sms.SetSpriteCount(4)
+		return
+	}
+	spread := lightSpread[lightStep]
+	rise := lightRise[lightStep]
+	side := lightSides[lightStep]
+	if y >= 16 {
+		sms.SetSprite(4, x, y-16, lightCore[lightStep])
+	} else {
+		sms.HideSprite(4)
+	}
+	if x >= spread && y >= rise {
+		sms.SetSprite(5, x-spread, y-rise, side)
+	} else {
+		sms.HideSprite(5)
+	}
+	if x <= 248-spread && y >= rise {
+		sms.SetSprite(6, x+spread, y-rise, side)
+	} else {
+		sms.HideSprite(6)
+	}
+	sms.SetSpriteCount(7)
+	flash--
+	if flash&3 == 0 {
+		lightStep++
+	}
+}
 
 func interact(position uint16, facing uint8) bool {
 	if position == keeper+columns && facing == north {
@@ -182,8 +224,11 @@ func dialogue(position uint16, facing, remaining uint8) bool {
 		if remaining != 0 {
 			return false
 		}
-		if freshCast && hasLight {
-			flash = 16
+		// Sample every press, but never queue a cast during the animation.
+		if freshCast && hasLight && flash == 0 {
+			sms.PlayCue(LightCast)
+			flash = 24
+			lightStep = 0
 			if revealed || !nearGate(position) {
 				return false
 			}
@@ -273,15 +318,9 @@ func walk(position uint16) {
 			sms.SetSprite(2, pageColumn*8, pageRow*8-lift, pagePattern)
 		}
 		sms.SetSprite(3, capeX, y, cape)
-		if flash > 0 && y >= 16 {
-			sms.SetSprite(4, x, y-16, spark)
-			sms.SetSpriteCount(5)
-			flash--
-		} else {
-			sms.SetSpriteCount(4)
-		}
-		// Replace only the arch patterns, retaining palette and priority bits.
-		if revealed && litLetters < 5 {
+		drawLight(x, y)
+		// Start the inscription as the star blooms. Retain arch palette and priority.
+		if revealed && flash < 16 && litLetters < 5 {
 			sms.UploadTile(gatePattern+litLetters, VillageTiles, letters+litLetters)
 			litLetters++
 		}

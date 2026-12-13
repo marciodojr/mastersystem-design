@@ -22,7 +22,7 @@ mkdir -p romkit/build
 go run ./cmd/smsengine-cli build -o romkit/build/grimoires.sms romkit/examples/grimoires/smsengine.json
 ```
 
-The Go source and all 130 tile patterns, map cells and palettes are original contributions under the [repository license](../../../LICENSE). The manifest holds the editable art. The build regenerates binary exports locally.
+The Go source and all 134 tile patterns, map cells and palettes are original contributions under the [repository license](../../../LICENSE). The manifest holds the editable art. The build regenerates binary exports locally.
 
 The traveler’s cape flutters while standing and walking. It trails to the right when facing west.
 
@@ -44,8 +44,10 @@ Walk around the fountain to the red-roofed hall. Stand below the white-haired ke
 
 1. From the hall, walk down the left side of the fountain. Follow the road west to the pedestal. Stand just below it, face north and press **Z** (Button 1). If you came before the ceremony, the page stays there and gives a clue.
 2. With the book, the page vanishes and a chime plays. Press **Z** twice more, releasing between presses, to read the instructions and close the message.
-3. Follow the road below the fountain to the eastern arch. Stand in front of the opening and tap **X** (Button 2). Light makes the letters appear one at a time. Elsewhere it gives a brief spark.
+3. Follow the road below the fountain to the eastern arch. Stand in front of the opening and tap **X** (Button 2). A rising chime accompanies the star and two sparks. Wait for the 24-frame animation to finish (about 0.4 seconds), then press **X** again to recast. Holding the button or tapping early won’t queue a spell. At the gate, the letters appear one at a time.
 4. Close the message with **Z**. Walk north through the gate, turn west and return to the keeper. Face north and press **Z** to learn why the name disappeared.
+
+![Light blooming above the traveler beside the pedestal](../../../docs/images/grimoires-cast.gif)
 
 <details>
 <summary>Show the revealed inscription</summary>
@@ -82,7 +84,7 @@ Every child at the ceremony receives a book. Yours has been scraped clean. The k
 | Walking and collision | The replay verifies a moved spawn, a new wall and the detour. The gate and the traveler share slot 1. |
 | Music and ambience | Use the cartridge’s four PSG channels to play a looping theme and fountain sound together. Check that a chime can interrupt a channel without restarting the theme. |
 | Dialogue and quest state | The [ceremony replay](../../../docs/milestones/72-keeper.md) checks button holds, repeat visits and map restoration. |
-| Light | The [spell replay](../../../docs/milestones/73-first-spell.md) checks the one-shot chime, gate lettering and reset. |
+| Light | The [spell replay](../../../docs/milestones/73-first-spell.md) checks the pickup and spell sounds, cooldown, gate lettering and reset. Edit the spell cue in **Sound → Light**. |
 
 ## Tutorial outline
 
