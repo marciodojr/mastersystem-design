@@ -6,14 +6,15 @@ Open **Tiles → Library** to browse, import, or publish a Tile Set. Open **Soun
 
 ## Go example Tile Sets
 
-The four shared previews in `palettes/` preserve the original swatch order. Version 3 Tile Sets store two optional preview IDs in slot order. The bundled sets put the original preview in slot 0 and leave slot 1 unset. Each ID is the SHA-256 digest of the 16 ordered color bytes. Import keeps the destination palettes and copies all indices unchanged.
+The six shared previews in `palettes/` preserve the original swatch order. Version 3 Tile Sets store two optional preview IDs in slot order. The bundled sets put the original preview in slot 0. Grimoires also supplies Slate roofs in slot 1 for its traveler and gate. Each ID is the SHA-256 digest of the 16 ordered color bytes. Import keeps the destination palettes and copies all indices unchanged.
 
-The bundled `tile-sets/` folder contains the seven Tile Sets published from examples with graphics. Search for an example name in **Tiles → Library → Browse** to inspect its patterns and palette.
+The bundled `tile-sets/` folder contains the eight Tile Sets published from examples with graphics. Search for an example name in **Tiles → Library → Browse** to inspect its patterns and palette.
 
 | Example | Published Tile Set | Patterns |
 |---|---|---:|
 | [Asset pilot room](../examples/goassetpilot/README.md) | [Asset pilot room](tile-sets/8fd14581325e0ee288c9f7907ba85a12a74e2f429b74477924c6d8b43960b566/project.json) | 5 |
 | [Go Pickup Room Tile Set](../examples/gopickuproom/README.md) | [Go Pickup Room Tile Set](tile-sets/2b6b06e65dd817e96f5e19457bcd357146d286be26caf64ecc8e6faf2564ca7c/project.json) | 198 |
+| [Grimoires of the Fallen Kingdom](../examples/grimoires/README.md) | [Grimoires of the Fallen Kingdom](tile-sets/80f7c7dd75109b27b4b0010b98a1d95151d3030bec1fe71d776ca60d8b6244d2/project.json) | 82 |
 | [Interactive pickup](../examples/gopickup/README.md) | [Interactive pickup](tile-sets/b153181ec3a58ac0b95f5eaba67d6754fe9348c5d845b68194e4ce3af1da693b/project.json) | 1 |
 | [Library room](../examples/golibraryroom/README.md) | [Library room](tile-sets/218ba39ce97a4484042ad927d1d617587455dd83e6b6c8843d31b5f2f5e393d7/project.json) | 11 |
 | [Mode 4 starter](../examples/mode4/README.md) | [Mode 4 starter](tile-sets/9eb447221aba5df419aa3c3c29b040d30eafb62552314457d0f4c18f8168e2d7/project.json) | 1 |
@@ -22,7 +23,7 @@ The bundled `tile-sets/` folder contains the seven Tile Sets published from exam
 
 ## Go example sounds
 
-The bundled `sound-effects/` folder contains only the 16 sounds published from the Go examples. Search for an example name in **Sound → Library → Browse**. Each publication is an independent snapshot of one effect. Examples with several effects use short cue labels to keep names within 24 characters. Green screen, Mode 4 starter and Pickup gem tiles have no sound assets.
+The bundled `sound-effects/` folder contains only the 16 sounds published from the Go examples. Search for an example name in **Sound → Library → Browse**. Each publication is an independent snapshot of one effect. Examples with several effects use short cue labels to keep names within 24 characters. Green screen, Grimoires, Mode 4 starter and Pickup gem tiles have no sound assets.
 
 | Example | Source effect | Published sound | Preview |
 |---|---|---|---|
