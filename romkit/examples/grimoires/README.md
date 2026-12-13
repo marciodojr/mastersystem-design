@@ -95,4 +95,4 @@ Every child at the ceremony receives a book. Yours has been scraped clean. The k
 5. **Reveal the inscription.** Teach Light and show how the gate responds.
 6. **Replay the opening.** Trace a missed cue from controller input to a visible change.
 
-The first five lessons use the current cartridge.
+All six lessons use the current cartridge. Follow the [step-by-step rehearsals](../../../docs/guides/grimoires-opening.md) for clean copies, expected results and the full controller route.
