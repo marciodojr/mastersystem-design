@@ -14,6 +14,12 @@ The first 12 entries in Sprites belong to the traveler. Keep them in south, nort
 
 The traveler uses tiles 46–61. The silver hair, turquoise scarf, dark outline and gold accents use indices 1–4 in Slate roofs. The arch shares the dark outline, silver stone and gold rune colors with the traveler.
 
+Sprite slot 3 draws the cape behind the body using patterns 89–91 and their mirrored counterparts 92–94 for westward travel. The hem rises and falls over 32 frames independently of the walking pose. The collision cell stays unchanged.
+
+At column 8, row 12, the ROM replaces the static page with grass and draws transparent pattern 82 in sprite slot 2. Over 64 frames it hovers one to three pixels above its original position. The replay checks two cycles.
+
+The fountain changes its top two background cells every eight frames. Pattern pairs 27–28, 83–84, 85–86 and 87–88 form one 32-frame loop without using extra sprite slots.
+
 ## Verification
 
 Run the [controller regression](../../internal/romkit/rombuild/grimoires_test.go) from the repository root.
@@ -22,7 +28,7 @@ Run the [controller regression](../../internal/romkit/rombuild/grimoires_test.go
 go test -count=1 -v ./internal/romkit/rombuild -run '^Test(GrimoiresVillage|PickupRoomUsesAuthoredGameplay)$'
 ```
 
-Both passed. Two clean builds produced identical 32 KiB cartridges with 4,286 bytes of code, 5,874 bytes of assets, 22,592 bytes free and a 16-byte header. The display-free CLI build passed too.
+Both passed. Two clean builds produced identical 32 KiB cartridges with 5,427 bytes of code, 6,290 bytes of assets, 21,035 bytes free and a 16-byte header. The display-free CLI build passed too.
 
 - The replay compared full frames at spawn, during both northbound strides and at rest in all four directions. It checked the fountain, hall wall, page pedestal, gate priority, both map palettes and the west, east and south screen edges. The northern edge is behind solid scenery.
 - On MARCIO-DIAS, a temporary workspace test on Xvfb with EGL_PLATFORM=x11 activated Build & Play and captured the [opening frame](../images/forgotten-village.png). The gate stands just west of the tree line. A map check confirmed complete multi-cell trees.

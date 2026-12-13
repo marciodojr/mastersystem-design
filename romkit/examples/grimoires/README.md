@@ -22,7 +22,19 @@ mkdir -p romkit/build
 go run ./cmd/smsengine-cli build -o romkit/build/grimoires.sms romkit/examples/grimoires/smsengine.json
 ```
 
-The Go source and all 82 tile patterns, map cells and palettes are original contributions under the [repository license](../../../LICENSE). The manifest holds the editable art. The build regenerates binary exports locally.
+The Go source and all 95 tile patterns, map cells and palettes are original contributions under the [repository license](../../../LICENSE). The manifest holds the editable art. The build regenerates binary exports locally.
+
+The traveler’s cape flutters while standing and walking. It trails to the right when facing west.
+
+![Cape flutter at the village entrance](../../../docs/images/grimoires-cape.gif)
+
+The fountain cycles through four frames of spray and ripples in the ROM. The stone basin stays in place.
+
+![Fountain animation in the village square](../../../docs/images/grimoires-fountain.gif)
+
+The loose page floats above the pedestal in playback. The Map editor shows a fixed preview. Collection follows in milestone 73.
+
+![The page floating above its pedestal](../../../docs/images/grimoires-page.gif)
 
 ## Change the route
 

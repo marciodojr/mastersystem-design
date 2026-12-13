@@ -10,6 +10,10 @@ const (
 	solid   = 1
 	spawn   = 1
 
+	pagePattern = 82
+	pageRow     = 12
+	pageColumn  = 8
+
 	south = 0
 	north = 1
 	west  = 2
@@ -52,6 +56,12 @@ func pixels(cell uint8) uint8 {
 	return cell + cell
 }
 
+// Each pair animates the spray and ripples above the fixed lower basin.
+var fountainFrames = [4]uint16{27, 83, 85, 87}
+
+// The hem rises and falls behind the body, independently of the stride.
+var capeFrames = [4]uint8{89, 90, 91, 90}
+
 func walk(position uint16) {
 	x := pixels(uint8(position) & (columns - 1))
 	var row uint8
@@ -63,8 +73,33 @@ func walk(position uint16) {
 	var remaining uint8
 	var pose uint8
 	var leftFoot bool
+	// Replace the map preview with grass and draw the page independently.
+	sms.WaitVBlank()
+	sms.SetBackgroundTile(pageRow, pageColumn, 0)
+	var phase uint8
+	var ambientFrame uint8
 	for {
 		frame := facing + facing + facing + pose
+		// Hold each extreme a little longer over a 64-frame cycle.
+		lift := uint8(1)
+		if phase >= 12 && phase < 52 {
+			lift = 2
+		}
+		if phase >= 22 && phase < 42 {
+			lift = 3
+		}
+		phase = (phase + 1) & 63
+		if phase&7 == 0 {
+			ambientFrame = (ambientFrame + 1) & 3
+		}
+		cape := capeFrames[ambientFrame]
+		capeX := uint8(0)
+		if facing == west {
+			capeX = x + 4
+			cape = cape + 3
+		} else if x >= 4 {
+			capeX = x - 4
+		}
 		sms.WaitVBlank()
 		if y >= 8 {
 			sms.SetSprite(0, x, y-8, heads[frame])
@@ -72,7 +107,14 @@ func walk(position uint16) {
 			sms.HideSprite(0)
 		}
 		sms.SetSprite(1, x, y, bodies[frame])
-		sms.SetSpriteCount(2)
+		sms.SetSprite(2, pageColumn*8, pageRow*8-lift, pagePattern)
+		sms.SetSprite(3, capeX, y, cape)
+		sms.SetSpriteCount(4)
+		if phase&7 == 0 {
+			pattern := fountainFrames[ambientFrame]
+			sms.SetBackgroundTile(14, 15, pattern)
+			sms.SetBackgroundTile(14, 16, pattern+1)
+		}
 
 		// Commit a whole step before accepting another direction. The lower
 		// sprite occupies the collision cell. The head can overlap scenery.

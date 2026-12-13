@@ -87,3 +87,9 @@ The green-screen, Mode 4 starter, tile export, tile-and-sound, asset pilot, and 
 `forgotten-village.png` is a 900 × 680 SMS Engine workspace capture of the original [Grimoires project](../../romkit/examples/grimoires/README.md) under the [repository license](../../LICENSE). See the [milestone 70 capture details](../milestones/70-village-exploration.md#verification).
 
 `grimoires-traveler.png` shows the 12 original traveler poses rendered at 10× scale from the [workspace tiles and sprite palette](../../romkit/examples/grimoires/smsengine.json). The artwork uses the [repository license](../../LICENSE).
+
+`grimoires-page.gif` shows one 64-frame cycle of the original village page sprite, captured from the emulator at 4× scale under the [repository license](../../LICENSE).
+
+`grimoires-fountain.gif` shows one 32-frame cycle of the original fountain, captured from the emulator at 4× scale under the [repository license](../../LICENSE).
+
+`grimoires-cape.gif` shows one 32-frame cycle of the original traveler cape, captured from the emulator at 8× scale under the [repository license](../../LICENSE).

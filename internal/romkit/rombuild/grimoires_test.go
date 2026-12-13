@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/marciodojr/mastersystem-design/internal/emulator"
@@ -63,10 +64,62 @@ func TestGrimoiresVillage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// Priority only hides sprites behind nonzero background pixels.
+	for row := 3; row <= 4; row++ {
+		for col := 15; col <= 16; col++ {
+			cell := (*project.Tilemap)[row][col]
+			pattern := project.Tiles.Tiles[cell.Tile]
+			if !cell.Priority || slices.Contains(pattern[:], 0) {
+				t.Fatalf("tower cell (%d, %d) must fully cover the traveler", col, row)
+			}
+		}
+	}
+	// Locate the white glint above the parchment in the rendered frame.
+	pageTop := func() int {
+		t.Helper()
+		frame := machine.CompletedFrame()
+		for y := 93; y <= 95; y++ {
+			i := (y*int(frame.Width) + 68) * 3
+			if [3]byte(frame.Pixels[i:i+3]) == [3]byte{255, 255, 255} {
+				return y
+			}
+		}
+		t.Fatal("missing page above the pedestal")
+		return 0
+	}
+	// Synchronize to the jet reaching its peak, then predict both water
+	// tiles from elapsed frames even while the traveler is moving.
+	atPeak := func() bool {
+		frame := machine.CompletedFrame()
+		offset := (112*int(frame.Width) + 127) * 3
+		return frame.Pixels[offset] == 255
+	}
+	seekPeak := func() {
+		t.Helper()
+		for range 32 {
+			previous := atPeak()
+			advanceRoom(t, machine, 0, 1)
+			if !previous && atPeak() {
+				return
+			}
+		}
+		t.Fatal("fountain did not reach its peak within 32 frames")
+	}
+	seekPeak()
+	peak := machine.FrameNumber()
 	// Compare the whole screen, including the background left behind by
 	// each step. Coordinates refer to the traveler's feet in pixels.
 	check := func(x, y int, pose string) {
 		t.Helper()
+		top := pageTop()
+		phase := (machine.FrameNumber() - peak) % 32 / 8
+		water := [4]int{85, 87, 27, 83}[phase]
+		cape := [4]int{91, 90, 89, 90}[phase]
+		capeX := max(0, x-4)
+		if strings.HasPrefix(pose, "west") {
+			cape += 3
+			capeX = x + 4
+		}
 		sprites := project.ActorLibrary.Sprites
 		index := slices.IndexFunc(sprites, func(s actor.Sprite) bool { return s.ID == pose })
 		if index < 0 {
@@ -74,6 +127,9 @@ func TestGrimoiresVillage(t *testing.T) {
 		}
 		for row, cells := range *project.Tilemap {
 			for col, cell := range cells {
+				if row == 14 && (col == 15 || col == 16) {
+					cell.Tile = water + col - 15
+				}
 				checkRoomPixels(t, machine, row, col, func(pixel int) byte {
 					bg := project.Tiles.Tiles[cell.Tile][pixel]
 					if cell.Priority && bg != 0 {
@@ -89,6 +145,23 @@ func TestGrimoiresVillage(t *testing.T) {
 							return colors[1][ink]
 						}
 					}
+					if col == 8 {
+						dy := row*8 + pixel/8 - top
+						if dy >= 0 && dy < 8 {
+							if ink := project.Tiles.Tiles[82][dy*8+pixel%8]; ink != 0 {
+								return colors[1][ink]
+							}
+						}
+						if row == 12 {
+							return colors[0][project.Tiles.Tiles[0][pixel]]
+						}
+					}
+					dx, dy := 8*col+pixel%8-capeX, 8*row+pixel/8-y
+					if dx >= 0 && dx < 8 && dy >= 0 && dy < 8 {
+						if ink := project.Tiles.Tiles[cape][8*dy+dx]; ink != 0 {
+							return colors[1][ink]
+						}
+					}
 					return colors[cell.Palette][bg]
 				})
 			}
@@ -99,6 +172,24 @@ func TestGrimoiresVillage(t *testing.T) {
 		advanceRoom(t, machine, direction, 8*steps)
 		advanceRoom(t, machine, 0, 4)
 		check(col*8, row*8, pose)
+	}
+	var cycle [64]int
+	var holds [3]int
+	for i := range 128 {
+		top := pageTop()
+		if i < len(cycle) {
+			cycle[i] = top
+			holds[top-93]++
+		} else if top != cycle[i-64] {
+			t.Fatalf("page cycle changed at frame %d", i)
+		}
+		if i%8 == 0 || i%8 == 7 || top != cycle[(i-1)%64] {
+			check(120, 160, "south0")
+		}
+		advanceRoom(t, machine, 0, 1)
+	}
+	if holds != [3]int{20, 20, 24} {
+		t.Fatalf("unexpected page heights: %v", holds)
 	}
 	check(120, 160, "south0")
 	advanceRoom(t, machine, input.ButtonUp, 6)
@@ -113,6 +204,24 @@ func TestGrimoiresVillage(t *testing.T) {
 	move(input.ButtonRight, 1, 10, 15, "east0")
 	move(input.ButtonUp, 1, 10, 15, "north0") // ceremony hall
 	move(input.ButtonLeft, 1, 10, 14, "west0")
+	// Walk behind each roof. The next row toward the front stays solid.
+	move(input.ButtonLeft, 4, 10, 10, "west0")
+	move(input.ButtonUp, 5, 5, 10, "north0")
+	move(input.ButtonLeft, 5, 5, 5, "west0")
+	move(input.ButtonDown, 1, 5, 5, "south0")
+	move(input.ButtonLeft, 3, 5, 2, "west0")
+	move(input.ButtonUp, 1, 4, 2, "north0")
+	move(input.ButtonRight, 11, 4, 13, "east0")
+	move(input.ButtonDown, 1, 4, 13, "south0")
+	move(input.ButtonRight, 2, 4, 15, "east0") // behind the tower
+	move(input.ButtonRight, 7, 4, 22, "east0")
+	move(input.ButtonDown, 1, 5, 22, "south0")
+	move(input.ButtonRight, 4, 5, 26, "east0")
+	move(input.ButtonDown, 1, 5, 26, "south0")
+	move(input.ButtonRight, 3, 5, 29, "east0")
+	move(input.ButtonLeft, 7, 5, 22, "west0")
+	move(input.ButtonDown, 5, 10, 22, "south0")
+	move(input.ButtonLeft, 8, 10, 14, "west0")
 	move(input.ButtonDown, 4, 14, 14, "south0")
 	move(input.ButtonLeft, 6, 14, 8, "west0")
 	move(input.ButtonUp, 1, 14, 8, "north0") // page pedestal
@@ -147,6 +256,8 @@ func TestGrimoiresVillage(t *testing.T) {
 		t.Fatal(err)
 	}
 	advanceRoom(t, machine, 0, 50)
+	seekPeak()
+	peak = machine.FrameNumber()
 	check(136, 160, "south0")
 	move(input.ButtonUp, 1, 20, 17, "north0")
 	move(input.ButtonLeft, 1, 20, 16, "west0")
