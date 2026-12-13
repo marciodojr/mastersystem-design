@@ -11,9 +11,10 @@ type SetID uint64
 
 // TileSet names a collection. Its members are ordered by their project slots.
 type TileSet struct {
-	ID        SetID  `json:"id"`
-	Name      string `json:"name"`
-	LibraryID string `json:"libraryId,omitempty"`
+	ID                SetID     `json:"id"`
+	Name              string    `json:"name"`
+	LibraryID         string    `json:"libraryId,omitempty"`
+	PreviewPaletteIDs [2]string `json:"previewPaletteIds,omitzero"`
 }
 
 // TileSlot links a project pattern slot to its persistent tile and set identities.
@@ -127,11 +128,19 @@ func (project *Project) DuplicateSet(source SetID, name string) error {
 	if source == 0 {
 		return fmt.Errorf("select a tile set to duplicate")
 	}
+	project.EnsureCatalog()
 	patterns := project.CopySet(source).Tiles
 	if len(patterns) == 0 {
 		return fmt.Errorf("the selected tile set has no tiles to duplicate")
 	}
-	return project.appendSet(TileSet{Name: name}, patterns)
+	duplicate := TileSet{Name: name}
+	for _, set := range project.Catalog.Sets {
+		if set.ID == source {
+			duplicate.PreviewPaletteIDs = set.PreviewPaletteIDs
+			break
+		}
+	}
+	return project.appendSet(duplicate, patterns)
 }
 
 func (project *Project) appendSet(set TileSet, patterns []Tile) error {

@@ -9,28 +9,31 @@ import (
 	"path/filepath"
 
 	"github.com/marciodojr/mastersystem-design/internal/romkit/actor"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/projectassets"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild/gocompile"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/sound"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
 )
 
+const ProjectVersion = 3
+
 type Manifest struct {
-	ActorLibrary   *actor.Library              `json:"actorLibrary,omitempty"`
-	Version        int                         `json:"version"`
-	Sources        []string                    `json:"sources"`
-	Assets         []Asset                     `json:"assets,omitempty"`
-	Name           string                      `json:"name,omitempty"`
-	Tiles          *tile.Project               `json:"tiles,omitempty"`
-	TileLayout     [][]int                     `json:"tileLayout,omitempty"`
-	Tilemap        *[][]tilemap.Cell           `json:"tilemap,omitempty"`
-	Environment    [][]tilemap.EnvironmentCell `json:"environment,omitempty"`
-	Entities       [][]tilemap.EntityCell      `json:"entities,omitempty"`
-	Scenery        [][]*tilemap.Cell           `json:"scenery,omitempty"`
-	Placements     []tilemap.Placement         `json:"placements,omitempty"`
-	TilemapPalette []int                       `json:"tilemapPalette,omitempty"`
-	Sound          *sound.Library              `json:"sound,omitempty"`
-	Effects        map[string]string           `json:"effects,omitempty"`
+	Palettes     *projectassets.Palettes     `json:"palettes,omitempty"`
+	ActorLibrary *actor.Library              `json:"actorLibrary,omitempty"`
+	Version      int                         `json:"version"`
+	Sources      []string                    `json:"sources"`
+	Assets       []Asset                     `json:"assets,omitempty"`
+	Name         string                      `json:"name,omitempty"`
+	Tiles        *tile.Patterns              `json:"tiles,omitempty"`
+	TileLayout   [][]int                     `json:"tileLayout,omitempty"`
+	Tilemap      *[][]tilemap.Cell           `json:"tilemap,omitempty"`
+	Environment  [][]tilemap.EnvironmentCell `json:"environment,omitempty"`
+	Entities     [][]tilemap.EntityCell      `json:"entities,omitempty"`
+	Scenery      [][]*tilemap.Cell           `json:"scenery,omitempty"`
+	Placements   []tilemap.Placement         `json:"placements,omitempty"`
+	Sound        *sound.Library              `json:"sound,omitempty"`
+	Effects      map[string]string           `json:"effects,omitempty"`
 }
 
 type Asset struct {
@@ -39,7 +42,7 @@ type Asset struct {
 	Path string `json:"path"`
 }
 
-// GoAssetDeclarations describes a version 2 project's assets without reading the exports.
+// GoAssetDeclarations describes a version 3 project's assets without reading the exports.
 func GoAssetDeclarations(manifestPath string) ([]byte, error) {
 	manifest, err := ReadProject(manifestPath)
 	if err != nil {
@@ -52,7 +55,7 @@ func GoAssetDeclarations(manifestPath string) ([]byte, error) {
 	return gocompile.AssetDeclarations(assets)
 }
 
-// ReadProject parses a version 2 manifest without reading sources or assets.
+// ReadProject parses a version 3 manifest without reading sources or assets.
 func ReadProject(path string) (Manifest, error) {
 	var manifest Manifest
 	data, err := os.ReadFile(path)
@@ -67,11 +70,11 @@ func ReadProject(path string) (Manifest, error) {
 	if err := decoder.Decode(new(any)); err != io.EOF {
 		return manifest, fmt.Errorf("unexpected data after project manifest")
 	}
-	if manifest.Version == 1 {
-		return manifest, fmt.Errorf("project version 1 is retired; migrate the project to version 2 with Go sources")
+	if manifest.Version != ProjectVersion || len(manifest.Sources) == 0 {
+		return manifest, fmt.Errorf("project must use version %d and list at least one Go source", ProjectVersion)
 	}
-	if manifest.Version != 2 || len(manifest.Sources) == 0 {
-		return manifest, fmt.Errorf("project must use version 2 and list at least one Go source")
+	if _, _, err := manifest.Graphics(); err != nil {
+		return manifest, err
 	}
 	return manifest, nil
 }
@@ -81,7 +84,7 @@ func resolveSources(root string, names []string) ([]string, error) {
 	seen := make(map[string]bool)
 	for _, name := range names {
 		if filepath.Ext(name) != ".go" {
-			return nil, fmt.Errorf("version 2 projects require Go source files: %q", name)
+			return nil, fmt.Errorf("version 3 projects require Go source files: %q", name)
 		}
 		path, err := projectFile(root, name)
 		if err != nil {

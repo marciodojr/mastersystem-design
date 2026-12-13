@@ -37,7 +37,7 @@ Save this as `smsengine.json` at the project root.
 
 ```json
 {
-  "version": 2,
+  "version": 3,
   "name": "Green Screen",
   "sources": ["cmd/main.go"]
 }

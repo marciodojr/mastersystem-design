@@ -9,7 +9,7 @@ The pickup demo is a small Master System program written in Go. A tile shows a c
 3. Select **Save** to store the editable data in `smsengine.json`. **Build** generates the tile, palette, and PSG files under `build/assets/` before compiling. [Edit and rebuild the pickup workspace](../guides/interactive-pickup-demo.md#build-with-your-own-edits)
 4. Build the manifest with `smsengine build`. The normal Go toolchain builds and runs the host command. The command's own compiler translates the sample's supported Go subset into Z80 instructions, links the asset bytes into the cartridge as read-only data, and writes a 32 KiB `.sms` file. The emulator loads that file and runs the Z80 code. [From source code to an SMS ROM](13-from-source-to-sms-rom.md) · [Supported Go subset](../rom-development/20-go-rom-contract.md#accepted-language)
 
-The manifest declares version 2 and lists `cmd/main.go` as the source. Its asset types tell the compiler which SMS operations accept each name. Paths are relative to the manifest.
+The manifest declares version 3 and lists `cmd/main.go` as the source. Its asset types tell the compiler which SMS operations accept each name. Paths are relative to the manifest.
 
 | Name used in Go | Export in the example | Used for |
 |---|---|---|

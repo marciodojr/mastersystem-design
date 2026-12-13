@@ -160,7 +160,9 @@ Set `default_mode` to `editor`, `generator`, or `library`. The ordered `modes` l
 
 ## Emulator, Log and dialogs
 
-Edit [session.yaml](../internal/smsengine/ui/workspaces/session.yaml) and run `go generate ./internal/smsengine` before rebuilding. The Emulator uses the existing `emulator_actions` toolbar and `playback` view. Its padding and empty message are configurable. The Log view binds a dropdown to `log.severity`. Keep one option for each of `all`, `info`, `warning` and `error`. Choose a default by ID and rearrange or relabel options freely. Filtering and copying use those IDs.
+Edit [session.yaml](../internal/smsengine/ui/workspaces/session.yaml) and run `go generate ./internal/smsengine` before rebuilding. The Emulator uses the existing `emulator_actions` toolbar and `playback` view. Its padding and empty message are configurable. The Log view binds a dropdown to `log.severity`. Set `log.filter.multi_select` to `true` for independent checkboxes or `false` for a single choice that closes the menu. Keep one option for each of `trace`, `debug`, `info`, `warning` and `error`. The options can be reordered and relabeled. Set `default` to one of those IDs or `all`. The separate `all_label` controls the first row, which toggles all levels in multiple-selection mode and restores all levels in single-selection mode. Each selected ID matches exactly one severity.
+
+For other dropdowns, set `ui.Dropdown.MultiSelect` to render checkbox rows with `DrawDropdownOption`. The owning view manages selection state and when to close the menu.
 
 The folder dialog binds a shared `text_input` to `workspace.folder`. The session file also defines the discard prompts. Tiles and Sound define their own removal prompts in [controls.yaml](../internal/romkit/tileeditor/ui/controls.yaml) and [sound.yaml](../internal/romkit/soundeditor/ui/sound.yaml). Include exactly one `{selection}` in the Tiles removal message or one `{effect}` in Sound. Run `go generate ./internal/romkit/tileeditor ./internal/romkit/soundeditor` after editing those prompts. Verify generated files with `go run ./internal/uigen -all -check`.
 

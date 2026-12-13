@@ -19,6 +19,8 @@ type sessionViews struct {
 		Content string
 		Filter  struct {
 			Type, Binding, Default string
+			MultiSelect            bool   `yaml:"multi_select"`
+			AllLabel               string `yaml:"all_label"`
 			Width                  int
 			Options                []struct{ ID, Label string }
 		}
@@ -51,7 +53,7 @@ func generateSession(data []byte) ([]byte, error) {
 		return nil, fmt.Errorf("invalid playback component, toolbar or empty state")
 	}
 	f := l.Filter
-	if l.Content != "log_text" || f.Type != "dropdown" || f.Binding != "log.severity" || f.Width < 120 || f.Width > 480 {
+	if l.Content != "log_text" || f.Type != "dropdown" || f.Binding != "log.severity" || f.Width < 120 || f.Width > 480 || strings.TrimSpace(f.AllLabel) == "" {
 		return nil, fmt.Errorf("invalid Log component or severity dropdown")
 	}
 	if l.LineGap < 0 || l.LineGap > 32 || l.WheelRows < 1 || l.WheelRows > 50 || l.ScrollbarWidth < 4 || l.ScrollbarWidth > 32 || l.ScrollbarGap < 0 || l.ScrollbarGap > 32 {
@@ -78,6 +80,8 @@ const (
  playbackMessage=%q
  playbackMessageInset=%d
  logFilterWidth=%d
+ logMultiSelect=%t
+ logAllLabel=%q
  logLineHeight=ui.LogFontSize+%d
  logWheelRows=%d
  logScrollbarWidth=%d
@@ -92,23 +96,29 @@ var dialogPrompts = [...]ui.DialogPrompt{
  closeDialog:{Title:%q,Message:%q,Confirm:%q},
 }
 var logFilters = [...]logFilterOption{
-`, header, e.Padding, e.EmptyMessage, e.MessageInset, f.Width, l.LineGap, l.WheelRows, l.ScrollbarWidth, l.ScrollbarGap, d.Width, d.BodyHeight, field.Placeholder, d.Folder.Title, d.Folder.Confirm, d.Replace.Title, d.Replace.Message, d.Replace.Confirm, d.Close.Title, d.Close.Message, d.Close.Confirm)
-	levels := map[string]string{"all": "logTrace", "info": "slog.LevelInfo", "warning": "slog.LevelWarn", "error": "slog.LevelError"}
-	selected := -1
-	for i, o := range f.Options {
+`, header, e.Padding, e.EmptyMessage, e.MessageInset, f.Width, f.MultiSelect, f.AllLabel, l.LineGap, l.WheelRows, l.ScrollbarWidth, l.ScrollbarGap, d.Width, d.BodyHeight, field.Placeholder, d.Folder.Title, d.Folder.Confirm, d.Replace.Title, d.Replace.Message, d.Replace.Confirm, d.Close.Title, d.Close.Message, d.Close.Confirm)
+	levels := map[string]string{"trace": "logTrace", "debug": "slog.LevelDebug", "info": "slog.LevelInfo", "warning": "slog.LevelWarn", "error": "slog.LevelError"}
+	for _, o := range f.Options {
 		level, ok := levels[o.ID]
 		if !ok || strings.TrimSpace(o.Label) == "" {
 			return nil, fmt.Errorf("unknown or duplicate severity %q or empty label", o.ID)
 		}
 		delete(levels, o.ID)
-		if o.ID == f.Default {
-			selected = i
-		}
-		fmt.Fprintf(&out, "{id:%q,label:%q,minimum:%s},\n", o.ID, o.Label, level)
+		fmt.Fprintf(&out, "{id:%q,label:%q,level:%s},\n", o.ID, o.Label, level)
 	}
-	if len(levels) != 0 || selected < 0 {
-		return nil, fmt.Errorf("Log requires all, info, warning and error levels and a registered default")
+	if len(levels) != 0 {
+		return nil, fmt.Errorf("Log requires trace, debug, info, warning and error levels")
 	}
-	fmt.Fprintf(&out, "}\nconst defaultLogFilter=%d\n", selected)
+	out.WriteString("}\nvar defaultLogFilter=logSelection{")
+	found := false
+	for _, o := range f.Options {
+		selected := f.Default == "all" || f.Default == o.ID
+		found = found || selected
+		fmt.Fprintf(&out, "%t,", selected)
+	}
+	if !found {
+		return nil, fmt.Errorf("unknown Log default %q", f.Default)
+	}
+	out.WriteString("}\n")
 	return format.Source([]byte(out.String()))
 }

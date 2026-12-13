@@ -13,7 +13,7 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild"
 )
 
-const tileAssetManifest = `{"version":2,"sources":["main.go"],"assets":[{"name":"Patterns","type":"tiles","path":"tiles.bin"},{"name":"Colors","type":"palette","path":"colors.bin"}]}`
+const tileAssetManifest = `{"version":3,"sources":["main.go"],"assets":[{"name":"Patterns","type":"tiles","path":"tiles.bin"},{"name":"Colors","type":"palette","path":"colors.bin"}]}`
 
 func TestExampleAssetDeclarationsAreCurrent(t *testing.T) {
 	for _, example := range []string{"goassetpilot", "goassets", "golibraryroom", "gopickup", "gopickuproom", "gotiles", "mode4", "psg"} {
@@ -121,7 +121,7 @@ func TestGoROMRejectsInvalidAssets(t *testing.T) {
 			if test.name == "reserved name" {
 				name = "uint8"
 			}
-			json := `{"version":2,"sources":["main.go"],"assets":[{"name":"` + name + `","type":"` + test.manifest + `","path":"asset.bin"}]}`
+			json := `{"version":3,"sources":["main.go"],"assets":[{"name":"` + name + `","type":"` + test.manifest + `","path":"asset.bin"}]}`
 			if err := os.WriteFile(manifest, []byte(json), 0o644); err != nil {
 				t.Fatal(err)
 			}

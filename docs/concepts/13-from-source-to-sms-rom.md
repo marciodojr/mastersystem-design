@@ -21,7 +21,7 @@ flowchart LR
     C["v1.2 C and Z80 assembly"] --> SDCC["SDCC compiler, assembler, and linker"]
     SDCC --> HEX["Intel HEX address records"]
     HEX --> Pack["smsbuild cartridge packaging"]
-    Go["Version 2 Go source"] --> Backend["Go-to-Z80 compiler and layout"]
+    Go["Version 3 Go source"] --> Backend["Go-to-Z80 compiler and layout"]
     Assets["Tile, palette, and PSG exports"] --> Backend
     Assets --> Arrays["smsbuild generates C arrays"]
     Arrays --> SDCC
@@ -38,7 +38,7 @@ Go has two roles in the new workflow. The regular Go toolchain builds the `smsen
 
 For example, `sms.FillScreen(0x0c)` is written as a Go function call. The ROM compiler recognizes it and emits Z80 code that configures the SMS video chip and writes a green color to its palette. The current subset uses fixed-size data and predictable RAM and stack usage. It supports values such as `bool`, `uint8`, and `uint16`. Features such as goroutines, maps, and heap allocation are outside this target contract. [Screen-fill source](../../romkit/examples/gofill/cmd/main.go) · [Target memory layout](../hardware-decisions/20-go-rom-target.md) · [Go numeric types](https://go.dev/ref/spec#Numeric_types)
 
-The current kit uses version 2 Go projects. The hardware target and tile, palette, and PSG formats carry forward from v1.2. To port an old project, use the [version 1 migration guide](https://github.com/marciodojr/mastersystem-design/blob/v1.4.0/romkit/README.md#migrate-a-version-1-project).
+The current kit uses version 3 Go projects. The hardware target and tile, palette, and PSG formats carry forward from v1.2. See the [workspace palette format](../rom-development/14-kit-tooling-and-asset-contracts.md#named-workspace-palettes).
 
 ## Try a Go ROM build test
 

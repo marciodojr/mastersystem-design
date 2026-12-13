@@ -254,6 +254,7 @@ func (e *editor) drawCandidateBrowser(s *ebiten.Image, l editorLayout) {
 	for i, project := range p.candidates {
 		r := l.candidate(i, len(p.candidates))
 		fill := theme.Control
+		ui.Pointer(s, r)
 		if e.cursor.In(r) {
 			fill = theme.Hover
 		}

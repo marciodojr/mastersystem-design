@@ -84,6 +84,9 @@ func (theme Theme) DrawTextInput(screen *ebiten.Image, source *text.GoTextFaceSo
 		return
 	}
 	FillRect(screen, bounds, theme.Control)
+	if enabled {
+		CursorTarget(screen, bounds, ebiten.CursorShapeText)
+	}
 	textBounds := bounds.Inset(6)
 	if textBounds.Empty() {
 		return

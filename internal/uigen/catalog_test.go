@@ -151,8 +151,14 @@ func TestGenerateAllPreflightsBeforeWriting(t *testing.T) {
 }
 
 const shellFixture = `version: 1
+palette_editor:
+  browser_height: 108
+  modes:
+    - {id: editor, label: Editor}
+    - {id: library, label: Library}
 navigation:
   - {id: tiles, label: Tiles, tab: tilesTab}
+  - {id: palettes, label: Palettes, tab: palettesTab}
   - {id: sprites, label: Sprites, tab: spritesTab}
   - {id: entities, label: Entities, tab: entitiesTab}
   - {id: map, label: Map, tab: mapTab}
@@ -169,6 +175,8 @@ func TestShellRejectsConflictingControls(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, tc := range []struct{ from, to string }{
+		{"id: library, label: Library", "id: editor, label: Library"},
+		{"browser_height: 108", "browser_height: 0"},
 		{"id: sprites", "id: tiles"},
 		{"tab: spritesTab", "tab: tilesTab"},
 		{"id: open_folder", "id: save"},

@@ -167,7 +167,7 @@ func TestWorkspaceBuildUsesSavedEmbeddedAssets(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cfg.Tiles.Palette[1] = 0x3f
+	cfg.Palettes.Assets[0].Colors[1] = 0x3f
 	if err := w.project.saveConfig(cfg); err != nil {
 		t.Fatal(err)
 	}
@@ -514,7 +514,12 @@ func TestWorkspaceBuildDiagnosticsAndRecovery(t *testing.T) {
 	assertFailure("tilemap cell (0, 2)", "tile 999")
 	*cell = originalCell
 
-	config.Tiles.EnsureCatalog()
+	graphics, _, err := config.Graphics()
+	if err != nil {
+		t.Fatal(err)
+	}
+	graphics.EnsureCatalog()
+	config.Tiles.Catalog = graphics.Catalog
 	cell.TileID = 999
 	writeManifest()
 	assertFailure("tilemap cell (0, 2)", "unknown tile ID 999")

@@ -12,6 +12,8 @@ const (
 	playbackMessage           = "Choose Build & Play to boot the workspace."
 	playbackMessageInset      = 24
 	logFilterWidth            = 180
+	logMultiSelect            = true
+	logAllLabel               = "All levels"
 	logLineHeight             = ui.LogFontSize + 8
 	logWheelRows              = 3
 	logScrollbarWidth         = 8
@@ -27,10 +29,10 @@ var dialogPrompts = [...]ui.DialogPrompt{
 	closeDialog:   {Title: "Close and discard changes?", Message: "The current project has unsaved edits.", Confirm: "Discard changes"},
 }
 var logFilters = [...]logFilterOption{
-	{id: "all", label: "All levels", minimum: logTrace},
-	{id: "info", label: "Info and above", minimum: slog.LevelInfo},
-	{id: "warning", label: "Warnings and errors", minimum: slog.LevelWarn},
-	{id: "error", label: "Errors only", minimum: slog.LevelError},
+	{id: "trace", label: "Trace", level: logTrace},
+	{id: "debug", label: "Debug", level: slog.LevelDebug},
+	{id: "info", label: "Info", level: slog.LevelInfo},
+	{id: "warning", label: "Warning", level: slog.LevelWarn},
+	{id: "error", label: "Error", level: slog.LevelError},
 }
-
-const defaultLogFilter = 0
+var defaultLogFilter = logSelection{true, true, true, true, true}

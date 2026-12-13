@@ -16,6 +16,8 @@ func FillRect(screen *ebiten.Image, bounds image.Rectangle, fill color.Color) {
 
 // DrawPanelSurface draws the shared panel body and header with its configured colors.
 func DrawPanelSurface(screen *ebiten.Image, regions PanelRegions, background, border color.Color) {
+	Pointer(screen, regions.Header)
+	CursorTarget(screen, regions.Resize, ebiten.CursorShapeEWResize)
 	FillRect(screen, regions.Body, background)
 	FillRect(screen, regions.Header, background)
 	bounds := regions.Header.Union(regions.Body)
@@ -85,6 +87,7 @@ func (theme Theme) DrawScrollbar(screen *ebiten.Image, bar Scrollbar) {
 		return
 	}
 	FillRect(screen, bar.Track, theme.Panel)
+	Pointer(screen, bar.Track)
 	FillRect(screen, bar.Thumb, theme.SecondaryText)
 }
 
@@ -105,6 +108,11 @@ func (theme Theme) DrawCenteredButton(screen *ebiten.Image, source *text.GoTextF
 }
 
 func (theme Theme) buttonFill(screen *ebiten.Image, bounds image.Rectangle, state ButtonState) color.Color {
+	if state == ButtonDisabled {
+		CursorTarget(screen, bounds, ebiten.CursorShapeDefault)
+	} else {
+		Pointer(screen, bounds)
+	}
 	fill := theme.Control
 	switch state {
 	case ButtonHovered:

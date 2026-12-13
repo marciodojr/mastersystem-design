@@ -55,7 +55,7 @@ func TestLogWrapAndSelectionPreserveOriginalLines(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	w.setLogFilter(logFilterIndex(t, "all"))
+	w.setLogFilter(logSelection{}.choose(0, false))
 	w.log = []logLine{{text: strings.Repeat("é", 140)}, {text: "second line"}}
 	w.size.X = 260
 	w.wrapLog()
@@ -80,7 +80,7 @@ func TestLogScrollbarTracksReadingPosition(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	w.setLogFilter(logFilterIndex(t, "all"))
+	w.setLogFilter(logSelection{}.choose(0, false))
 	for range 60 {
 		w.log = append(w.log, logLine{text: "one log event"})
 	}
@@ -109,7 +109,10 @@ func TestLogSeverityFilterAppliesToRowsAndCopiedText(t *testing.T) {
 		{level: slog.LevelError, text: "error"},
 	}
 	w.wrapLog()
-	w.setLogFilter(logFilterIndex(t, "warning"))
+	var selected logSelection
+	selected[logFilterIndex(t, "warning")] = true
+	selected[logFilterIndex(t, "error")] = true
+	w.setLogFilter(selected)
 	w.wrapLog()
 	if len(w.logRows) != 2 || w.logRows[0].line != 1 || w.logRows[1].line != 3 {
 		t.Fatalf("unexpected filtered rows: %+v", w.logRows)
@@ -118,7 +121,7 @@ func TestLogSeverityFilterAppliesToRowsAndCopiedText(t *testing.T) {
 	if got := w.selectedLogText(); got != "warning\nerror" {
 		t.Fatalf("copied %q", got)
 	}
-	w.setLogFilter(logFilterIndex(t, "all"))
+	w.setLogFilter(logSelection{}.choose(0, false))
 	w.wrapLog()
 	if len(w.logRows) != 4 || w.selectedLogText() != "" {
 		t.Fatal("clearing the filter should restore all rows and clear the selection")
@@ -171,27 +174,56 @@ func TestSessionViewBindings(t *testing.T) {
 	if w.logFilter != defaultLogFilter {
 		t.Fatal("default severity not applied")
 	}
-	w.log = []logLine{{text: "info", level: slog.LevelInfo}, {text: "error", level: slog.LevelError}}
 	menu := w.logFilterMenu()
-	for _, id := range []string{"error", "all"} {
-		i := logFilterIndex(t, id)
-		if !w.updateLogFilter(menu.Trigger().Min, true) || !w.updateLogFilter(menu.Row(i).Min, true) || w.logFilterOpen || w.logFilter != i {
-			t.Fatalf("selection failed for %s", id)
-		}
-		w.wrapLog()
-		w.logAnchor, w.logCaret = logPosition{0, 0}, logPosition{1, 5}
-		want := "error"
-		if id == "all" {
-			want = "info\nerror"
-		}
-		if got := w.selectedLogText(); got != want {
-			t.Fatalf("%s copied %q", id, got)
-		}
+	if menu.MultiSelect != logMultiSelect || !w.updateLogFilter(menu.Trigger().Min, true) {
+		t.Fatal("severity menu failed to open")
+	}
+	row := logFilterIndex(t, "error") + 1
+	if !w.updateLogFilter(menu.Row(row).Min, true) || w.logFilterOpen != menu.MultiSelect || w.logFilter != defaultLogFilter.choose(row, menu.MultiSelect) {
+		t.Fatal("severity selection failed")
+	}
+	if w.logFilterOpen && (!w.updateLogFilter(image.Point{}, true) || w.logFilterOpen) {
+		t.Fatal("outside click did not dismiss severity menu")
 	}
 	if b := w.playbackBounds(); !b.In(w.contentBounds()) || b.Min.Y != w.secondaryToolbar().Bounds.Max.Y+playbackPadding || b.Min.X != playbackPadding {
 		t.Fatal(b)
 	}
 	if !w.folderBounds().In(w.dialogLayout().Body) {
 		t.Fatal("folder input outside modal")
+	}
+}
+
+func TestLogLevelSelections(t *testing.T) {
+	w, err := newWorkspace()
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.log = []logLine{{level: logTrace, text: "trace"}, {level: slog.LevelDebug, text: "debug"}, {level: slog.LevelInfo, text: "info"}, {level: slog.LevelWarn, text: "warn"}, {level: slog.LevelError, text: "error"}}
+	all := logSelection{}.choose(0, true)
+	debug := logFilterIndex(t, "debug") + 1
+	errorRow := logFilterIndex(t, "error") + 1
+	cases := []struct {
+		selection logSelection
+		want      string
+	}{
+		{all, "trace\ndebug\ninfo\nwarn\nerror"},
+		{all.choose(0, true), ""},
+		{logSelection{}.choose(debug, true).choose(errorRow, true), "debug\nerror"},
+		{all.choose(debug, true), "trace\ninfo\nwarn\nerror"},
+		{all.choose(debug, false), "debug"},
+		{all.choose(debug, false).choose(errorRow, false), "error"},
+		{all.choose(0, false), "trace\ndebug\ninfo\nwarn\nerror"},
+	}
+	for _, tc := range cases {
+		w.setLogFilter(tc.selection)
+		w.wrapLog()
+		w.logAnchor, w.logCaret = logPosition{}, logPosition{4, 5}
+		var rows []string
+		for _, row := range w.logRows {
+			rows = append(rows, w.log[row.line].text)
+		}
+		if got := strings.Join(rows, "\n"); got != tc.want || w.selectedLogText() != tc.want {
+			t.Fatalf("%v: rows %q copied %q want %q", tc.selection, got, w.selectedLogText(), tc.want)
+		}
 	}
 }

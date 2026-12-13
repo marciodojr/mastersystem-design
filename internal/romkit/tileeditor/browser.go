@@ -32,12 +32,16 @@ func (e *editor) tileID(slot int) tile.TileID {
 	return tile.TileID(slot + 1)
 }
 
+func (l editorLayout) browserGrip() image.Rectangle {
+	return box(l.browser.Min.X, l.browser.Min.Y-6, l.browser.Dx(), 12)
+}
+
 func (e *editor) dockInput(l editorLayout, clicked bool) bool {
 	if l.browser.Empty() {
 		return false
 	}
 	d := &e.docks[e.mode()]
-	if clicked && e.cursor.In(box(l.browser.Min.X, l.browser.Min.Y-6, l.browser.Dx(), 12)) {
+	if clicked && e.cursor.In(l.browserGrip()) {
 		d.resizing = true
 		d.grab = e.cursor.Y - l.browser.Min.Y
 	}
@@ -190,10 +194,10 @@ func (e *editor) drawTileList(s *ebiten.Image, l editorLayout) {
 	b := &e.browser
 	slots := e.browserSlots()
 	project := e.project
-	project.Palette = e.palette()
 	active := e.selectedTile
 	if e.setLibrary.open {
 		project = e.setLibrary.preview
+		project.Palette = e.libraryPalette(project)
 		active = e.setLibrary.tile
 		slots = e.browserBuffer[:len(project.Tiles)]
 		for i := range slots {
@@ -215,6 +219,10 @@ func (e *editor) drawTileList(s *ebiten.Image, l editorLayout) {
 	for i := g.first; i < g.end; i++ {
 		slot := slots[i]
 		r := g.cell(i)
+		ui.Pointer(s, r)
+		if !e.setLibrary.open {
+			project.Palette = e.previewBank(slot, e.colors.bank)
+		}
 		b.cache.draw(s, r, project, slot)
 		if b.grid && !e.setLibrary.open {
 			border(s, r, 1, theme.Border)

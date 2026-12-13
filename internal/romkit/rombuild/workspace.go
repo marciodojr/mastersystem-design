@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/marciodojr/mastersystem-design/internal/romkit/actor"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/projectassets"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild/gocompile"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
@@ -24,10 +25,8 @@ func (m Manifest) ValidateWorkspace() error {
 			return fmt.Errorf("workspace source %q must be under cmd/ or internal/", source)
 		}
 	}
-	if m.Tiles != nil {
-		if _, _, err := m.Tiles.Encode(); err != nil {
-			return fmt.Errorf("workspace tiles: %w", err)
-		}
+	if m.Version != ProjectVersion {
+		return fmt.Errorf("expected project version %d", ProjectVersion)
 	}
 	if m.Sound != nil {
 		if err := m.Sound.Validate(); err != nil {
@@ -49,7 +48,7 @@ func (m Manifest) RoomLayers() (tilemap.Layers, error) {
 	}
 	var graphics tile.Project
 	if m.Tiles != nil {
-		graphics = *m.Tiles
+		graphics = tile.Project{Tiles: m.Tiles.Tiles, Catalog: m.Tiles.Catalog}
 	}
 	if err := layers.ResolveTileIDs(graphics); err != nil {
 		return tilemap.Layers{}, err
@@ -57,19 +56,57 @@ func (m Manifest) RoomLayers() (tilemap.Layers, error) {
 	return layers, nil
 }
 
+// SetGraphics stores the editor snapshot. The current Tile editor edits slot 0,
+// so a shared slot follows that edit while an independent slot stays unchanged.
+func (m *Manifest) SetGraphics(g tile.Project) error {
+	if err := g.Validate(); err != nil {
+		return err
+	}
+	if m.Palettes == nil {
+		m.Palettes = projectassets.NewPalettes(g.Palette)
+	} else {
+		if _, err := m.Palettes.Resolve(); err != nil {
+			return err
+		}
+		for i, a := range m.Palettes.Assets {
+			if a.ID == m.Palettes.Slots[0] {
+				m.Palettes.Assets[i].Colors = g.Palette
+				break
+			}
+		}
+	}
+	m.Tiles = &tile.Patterns{Tiles: g.Tiles, Catalog: g.Catalog}
+	return nil
+}
+
+// Graphics resolves the workspace's only palette source for editing and export.
+func (m Manifest) Graphics() (tile.Project, tile.PalettePair, error) {
+	var pair tile.PalettePair
+	if m.Tiles == nil && m.Palettes == nil {
+		return tile.Project{}, pair, nil
+	}
+	if m.Name == "" || m.Tiles == nil || m.Palettes == nil {
+		return tile.Project{}, pair, errors.New("workspace graphics require both tiles and palettes")
+	}
+	pair, err := m.Palettes.Resolve()
+	if err != nil {
+		return tile.Project{}, pair, err
+	}
+	g := tile.Project{Tiles: m.Tiles.Tiles, Catalog: m.Tiles.Catalog, Palette: pair[0]}
+	return g, pair, g.Validate()
+}
+
 func (m Manifest) buildAssets(root string) ([]gocompile.Asset, error) {
-	if m.Name == "" {
-		return loadAssets(root, m.Assets)
-	}
-	var tiles, palette, room []byte
-	var graphics tile.Project
-	if m.Tiles != nil {
-		graphics = *m.Tiles
-	}
-	alternate, err := tilemap.Palette1(graphics.Palette, m.TilemapPalette)
+	graphics, pair, err := m.Graphics()
 	if err != nil {
 		return nil, err
 	}
+	if m.Name == "" {
+		return loadAssets(root, m.Assets)
+	}
+	var tiles, room []byte
+	cram := pair.CRAM()
+	alternate := pair[1]
 	var layers tilemap.Layers
 	var actorData []byte
 	var definitionIDs map[string]byte
@@ -103,7 +140,7 @@ func (m Manifest) buildAssets(root string) ([]gocompile.Asset, error) {
 		if err := resolveDefinitions(&layers, m.ActorLibrary, definitionIDs != nil); err != nil {
 			return nil, err
 		}
-		encoded, generated, err := layers.EncodeBackground(graphics.Tiles, [2][tile.Colors]byte{graphics.Palette, alternate})
+		encoded, generated, err := layers.EncodeBackground(graphics.Tiles, pair)
 		if err != nil {
 			return nil, err
 		}
@@ -116,7 +153,7 @@ func (m Manifest) buildAssets(root string) ([]gocompile.Asset, error) {
 	}
 	if m.Tiles != nil {
 		var err error
-		tiles, palette, err = graphics.Encode()
+		tiles, _, err = graphics.Encode()
 		if err != nil {
 			return nil, err
 		}
@@ -132,12 +169,12 @@ func (m Manifest) buildAssets(root string) ([]gocompile.Asset, error) {
 		case "tiles":
 			return tiles, nil
 		case "palette":
-			return palette, nil
+			return cram[:tile.Colors:tile.Colors], nil
 		case "palette1":
 			if m.Tiles == nil {
 				return nil, fmt.Errorf("requires workspace tiles")
 			}
-			return alternate[:], nil
+			return cram[tile.Colors:], nil
 		case "tilemap":
 			if m.Tilemap == nil {
 				return nil, fmt.Errorf("requires a tilemap")

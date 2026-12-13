@@ -679,6 +679,7 @@ func drawRoomToolIcon(screen *ebiten.Image, tool roomTool, x, y float32, tint co
 func (w *workspace) drawRoom(screen *ebiten.Image) {
 	room := &w.room
 	layout := w.mapLayout()
+	defer w.mapPaletteMenus(screen, image.Point{}, false)
 	if !layout.toolbar.Bounds.Empty() {
 		w.mapModule.panels[mapui.Toolbar](screen, layout, tile.Project{})
 	}
@@ -750,19 +751,41 @@ func priorityValue(priority bool) int {
 	return 0
 }
 
-func (room *roomEditor) render(graphics tile.Project, library actor.Library) {
+func (room *roomEditor) mapPalettes(graphics tile.Project) tile.PalettePair {
 	alternate := graphics.Palette
 	if room.alternatePalette != nil {
 		alternate = *room.alternatePalette
 	}
-	paletteBytes := [2][tile.Colors]byte{graphics.Palette, alternate}
+	return tile.PalettePair{graphics.Palette, alternate}
+}
+
+func previewColors(paletteBytes tile.PalettePair) [2][tile.Colors]color.RGBA {
 	var palettes [2][tile.Colors]color.RGBA
 	for bank, colors := range paletteBytes {
 		for i, value := range colors {
 			palettes[bank][i] = tilepreview.Color(value)
 		}
 	}
-	preview := image.NewRGBA(room.preview.Bounds())
+	return palettes
+}
+
+func (room *roomEditor) render(graphics tile.Project, library actor.Library) {
+	preview, sprites := room.rasterScene(graphics, library)
+	room.preview.WritePixels(preview.Pix)
+	room.gameplayPreview.WritePixels(sprites.Pix)
+	room.pickerInvalid = true
+	brush := image.NewRGBA(room.brush.Bounds())
+	if room.selected >= 0 && room.selected < len(graphics.Tiles) {
+		tilepreview.Raster(brush, image.Point{}, room.transform.Apply(graphics.Tiles[room.selected]), previewColors(room.mapPalettes(graphics))[room.palette], false)
+	}
+	room.brush.WritePixels(brush.Pix)
+}
+
+func (room *roomEditor) rasterScene(graphics tile.Project, library actor.Library) (*image.RGBA, *image.RGBA) {
+	paletteBytes := room.mapPalettes(graphics)
+	palettes := previewColors(paletteBytes)
+	bounds := image.Rect(0, 0, tilemap.Columns*tile.Side, tilemap.Rows*tile.Side)
+	preview, sprites := image.NewRGBA(bounds), image.NewRGBA(bounds)
 	var priority [tilemap.Rows * tile.Side][tilemap.Columns * tile.Side]bool
 	for row, cells := range room.Visual {
 		for column, base := range cells {
@@ -803,14 +826,8 @@ func (room *roomEditor) render(graphics tile.Project, library actor.Library) {
 			tilepreview.Raster(preview, image.Pt(column, row).Mul(tile.Side), pattern, palettes[palette], !showBase)
 		}
 	}
-	room.preview.WritePixels(preview.Pix)
-	room.renderGameplay(graphics, library, palettes[1], priority)
-	room.pickerInvalid = true
-	brush := image.NewRGBA(room.brush.Bounds())
-	if room.selected >= 0 && room.selected < len(graphics.Tiles) {
-		tilepreview.Raster(brush, image.Point{}, room.transform.Apply(graphics.Tiles[room.selected]), palettes[room.palette], false)
-	}
-	room.brush.WritePixels(brush.Pix)
+	room.renderGameplay(sprites, graphics, library, palettes[1], priority)
+	return preview, sprites
 }
 
 func drawScaled(screen, source *ebiten.Image, origin image.Point, scale float64) {
@@ -822,8 +839,7 @@ func drawScaled(screen, source *ebiten.Image, origin image.Point, scale float64)
 
 // renderGameplay estimates the initial SAT in player-first placement order.
 // Background priority masks only nonzero background indices.
-func (room *roomEditor) renderGameplay(graphics tile.Project, library actor.Library, palette [tile.Colors]color.RGBA, priority [192][256]bool) {
-	surface := image.NewRGBA(room.gameplayPreview.Bounds())
+func (room *roomEditor) renderGameplay(surface *image.RGBA, graphics tile.Project, library actor.Library, palette [tile.Colors]color.RGBA, priority [192][256]bool) {
 	var scanlines, demand [192]int
 	occupied := 0
 	room.sceneSprites, room.peakScanline = 0, 0
@@ -878,5 +894,4 @@ func (room *roomEditor) renderGameplay(graphics tile.Project, library actor.Libr
 			}
 		}
 	}
-	room.gameplayPreview.WritePixels(surface.Pix)
 }

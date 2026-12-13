@@ -54,8 +54,8 @@ func newMapModule(w *workspace) (mapModule, error) {
 		return command.Definition[struct{}]{ID: id, Enabled: func() bool { return ready() && available() }, Run: func(struct{}) error { run(); return nil }}
 	}
 	definitions := []command.Definition[struct{}]{
-		definition(mapui.Undo, func() bool { return w.room.history.Len(false) > 0 }, func() { w.room.restoreHistory(false) }),
-		definition(mapui.Redo, func() bool { return w.room.history.Len(true) > 0 }, func() { w.room.restoreHistory(true) }),
+		definition(mapui.Undo, func() bool { return w.room.history.Len(false) > 0 }, func() { w.restoreMapHistory(false) }),
+		definition(mapui.Redo, func() bool { return w.room.history.Len(true) > 0 }, func() { w.restoreMapHistory(true) }),
 		definition(mapui.Grid, func() bool { return w.room.Visual != nil }, func() { w.room.hideGrid = !w.room.hideGrid }),
 	}
 	for _, control := range generatedMapWorkspace.ToolRail {

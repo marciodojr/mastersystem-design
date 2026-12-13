@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "sources": [
     "cmd/main.go"
   ],
@@ -16,26 +16,37 @@
     }
   ],
   "name": "Pickup gem tiles",
-  "tiles": {
-    "version": 1,
-    "palette": [
-      0,
-      63,
-      3,
-      12,
-      48,
-      15,
-      51,
-      60,
-      21,
-      42,
-      7,
-      28,
-      49,
-      27,
-      45,
-      58
+  "palettes": {
+    "assets": [
+      {
+        "id": 1,
+        "name": "Primary",
+        "colors": [
+          0,
+          63,
+          3,
+          12,
+          48,
+          15,
+          51,
+          60,
+          21,
+          42,
+          7,
+          28,
+          49,
+          27,
+          45,
+          58
+        ]
+      }
     ],
+    "slots": [
+      1,
+      1
+    ]
+  },
+  "tiles": {
     "tiles": [
       [
         0,

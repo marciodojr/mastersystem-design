@@ -35,6 +35,18 @@ func drawToolbarIcon(screen *ebiten.Image, label string, x, y float32, tint colo
 		vector.StrokeRect(screen, x+left*scale, y+top*scale, width*scale, height*scale, ButtonIconStroke, tint, true)
 	}
 	switch label {
+	case "New":
+		line(0, 6, 12, 6)
+		line(6, 0, 6, 12)
+	case "Duplicate":
+		box(0, 3, 9, 9)
+		line(3, 0, 12, 0)
+		line(12, 0, 12, 9)
+	case "Delete":
+		line(0, 2, 12, 2)
+		line(4, 0, 8, 0)
+		box(2, 3, 8, 9)
+		line(6, 5, 6, 10)
 	case "+", "-":
 		line(1, 6, 11, 6)
 		if label == "+" {
@@ -59,6 +71,10 @@ func drawToolbarIcon(screen *ebiten.Image, label string, x, y float32, tint colo
 		box(1, 1, 10, 10)
 		line(6, 1, 6, 11)
 		line(1, 6, 11, 6)
+	case "Palettes":
+		for _, dx := range []float32{0, 5, 10} {
+			box(dx, 2, 3, 9)
+		}
 	case "Sprites":
 		box(1, 4, 7, 7)
 		line(4, 1, 11, 1)

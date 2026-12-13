@@ -15,6 +15,7 @@ This index links to the versioned roadmaps. Each versioned file is the authorita
 - [v1.8.0: Standardize the smsengine Frontend](roadmaps/v1.8.0.md): milestones 42-46, all complete.
 - [v1.9.0: Declarative YAML-Driven UI](roadmaps/v1.9.0.md): milestones 47-53, all complete.
 - [v1.10.0: Modular SMS Engine editors](roadmaps/v1.10.0.md): milestones 54-62, all complete.
+- [v1.11.0: Indexed tiles and reusable palettes](roadmaps/v1.11.0.md): milestones 63-68, all complete.
 
 ## Status key
 

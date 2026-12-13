@@ -129,17 +129,31 @@ This is not a general Ubuntu or Linux fix. Do not copy the override to another m
 
 ## Build your own SMS ROM
 
+The workspace and CLI require version 3 project manifests. Earlier projects must be converted before opening. See the [palette format and migration steps](rom-development/14-kit-tooling-and-asset-contracts.md#named-workspace-palettes).
+
 Run `smsengine workspace path/to/folder` to open or create a workspace. Pass `.` to use the current directory. All editable assets load from `smsengine.json`. Use **Save** to persist changes, then open **Emulator** and choose **Build & Play** to build from the saved assets and boot the ROM. The status bar shows the workspace name and latest message. **Unsaved** indicates pending workspace edits, and **ROM loaded** indicates an available emulator session. Open **Log** and scroll to read earlier messages. [Workspace walkthrough](guides/smsengine-workspace.md)
 
-In Tiles, Map and Sound, **Undo** or **Redo** back to the last saved state clears **Unsaved** if no other edits are pending. Saving keeps the undo history.
+In Tiles, Palettes, Map and Sound, **Undo** or **Redo** back to the last saved state clears **Unsaved** if no other edits are pending. Saving keeps the undo history.
 
-Hover over an icon in the toolbar below workspace navigation to see its action name. Open **Tiles** or **Sound** inside the workspace. Both editors use the same project folder and **Save** button. If you close the workspace or switch projects with unsaved changes, choose **Cancel** to keep editing.
+Hover over an icon in the toolbar below workspace navigation to see its action name. Open **Tiles**, **Palettes** or **Sound** inside the workspace. These editors use the same project folder and **Save** button. If you close the workspace or switch projects with unsaved changes, choose **Cancel** to keep editing.
 
 Switching tabs keeps your completed Tile edits, current mode and zoom. Leaving **Tiles** cancels an unfinished stroke or pending deletion.
+
+The hand cursor marks enabled buttons, dropdowns, swatches, and interactive canvases. It stays visible while you pan, even outside the canvas. Text fields and selectable Log text use an I-beam. Resize arrows mark draggable dividers.
 
 In **Tiles** pixel view, **Map**, **Sprites**, **Animations**, and **Entities**, pan the canvas by dragging with the middle mouse button or holding **Space** while dragging with the left button. Horizontal and vertical scrollbars appear when the artwork exceeds the available width or height. Drag a thumb or click its track to move the view. In **Tiles** pixel view and **Map**, the header shows dimensions and zoom. Hover over the artwork to see coordinates below it.
 
 While dragging the Tile pencil or painting Map artwork, press **Esc** to cancel the unfinished stroke. Release the mouse button to keep it as one undoable edit.
+
+Open **Palettes → Editor** to [edit and share palettes](guides/use-asset-library.md#edit-and-share-palettes). Select a project card at the bottom and check **Palette information** for slot usage. Select an index from 0 through F and pick a master color. In **Map**, use the upper-right dropdowns to assign palettes to slots 0 and 1. Slot 1 also supplies sprite colors. To check a sprite with any project palette, select **Sprite** under **Preview** in Palettes. The preview leaves the Map assignments unchanged and treats sprite index 0 as transparent.
+
+In **Sprites**, open **Preview** at the upper right to try a project palette on the sprite, pattern picker, and swatches. Choose **Map 1** to follow the current slot 1 assignment again. The choice lasts until you close the project or remove the chosen palette. Animations, Entities, Map, and the built ROM keep using Map slot 1.
+
+In **Tiles**, use the [two preview selectors](guides/smstile.md#inspect-colors-and-save) to try different colors on a tile set without changing the map. Save to keep the assignments.
+
+Try [Paint one tree in two seasons](guides/smsengine-workspace.md#paint-one-tree-in-two-seasons) to publish a tree, import it into a blank scene and recolor just one copy in the next build.
+
+In **Tiles → Library**, importing a set keeps the project colors. The browser flags each map slot whose colors differ from the assigned preview. Import keeps both preview selections and all tile indices. [Import and publish Tile Sets](guides/use-asset-library.md#import-and-publish-tile-sets)
 
 Open **Map** to edit Visual artwork, Environment properties, and Entity placements separately. Use **Visibility** to inspect any combination of artwork, collision, entities, priority, and palettes. In Visual mode, click a tile in the **Brush** grid and set its orientation, palette, and priority in **Brush**. Expand **Painting** to choose base tiles or scenery. Use **Env.** to paint or erase Solid, **Entities** to place project sprites, and **Select** to move or copy the layers checked under **Affected layers**. Pickup Room includes four tree scenarios to try through **Build & Play**. [Map layers and walkthrough](guides/smsengine-workspace.md#work-with-map-layers)
 
@@ -175,7 +189,7 @@ Choose **Open folder**, enter the project path, and press **Enter**. If prompted
 
 ## Build, play, and inspect workspace logs
 
-Open **Emulator** in the workspace to use **Build**, **Play**, **Build & Play**, or **Restart**. In **Log**, use the severity filter in the secondary toolbar to narrow the entries. Drag over text and use your system’s copy shortcut. Use **Ctrl+A** or **Command+A** to select every visible entry. [Workspace guide](guides/smsengine-workspace.md)
+Open **Emulator** in the workspace to use **Build**, **Play**, **Build & Play**, or **Restart**. In **Log**, open the dropdown on the right of the secondary toolbar and check any combination of **Trace**, **Debug**, **Info**, **Warning** and **Error**. Use **All levels** to clear or restore all five. Press **Esc** or click outside to close the menu. Drag over text and use your system’s copy shortcut. Use **Ctrl+A** or **Command+A** to select every visible entry. [Workspace guide](guides/smsengine-workspace.md)
 
 ## Organize Tile Sets
 

@@ -14,6 +14,7 @@ import (
 var theme = ui.DefaultTheme()
 
 func (w *workspace) Draw(screen *ebiten.Image) {
+	defer ui.TrackCursor(image.Pt(ebiten.CursorPosition()))()
 	screen.Fill(theme.Background)
 	w.drawShell(screen)
 	w.drawWorkspaceToolbar(screen)
@@ -38,6 +39,8 @@ func (w *workspace) Draw(screen *ebiten.Image) {
 		return
 	}
 	switch w.tab {
+	case palettesTab:
+		w.palettePanel(screen, w.drawCursor(screen), false)
 	case playTab:
 		body := w.playbackBounds()
 		if w.play != nil && !body.Empty() {
@@ -63,6 +66,7 @@ func (w *workspace) drawSurface(screen *ebiten.Image, surface ui.Surface, draw f
 		w.canvas = ebiten.NewImage(surface.Size.X, surface.Size.Y)
 	}
 	w.canvas.Fill(theme.Background)
+	defer ui.CursorSurface(surface)()
 	draw(w.canvas)
 	drawScaled(screen, w.canvas, surface.Origin, surface.Scale)
 }
@@ -83,6 +87,7 @@ func (w *workspace) logTop() int {
 }
 
 func (w *workspace) textBox(screen *ebiten.Image, bounds image.Rectangle, value string) {
+	ui.CursorTarget(screen, bounds, ebiten.CursorShapeText)
 	runes := []rune(value + "▏")
 	for len(runes) > 1 {
 		size, _ := text.Measure(string(runes), w.face, 0)

@@ -10,6 +10,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/marciodojr/mastersystem-design/internal/edit"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/actor"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/projectassets"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/soundeditor"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tileeditor"
 )
@@ -18,6 +19,9 @@ var errHistoryConflict = errors.New("Undo or Redo would affect changes in anothe
 
 type editorCheckpoint struct {
 	revision      uint64
+	palettes      projectassets.Palettes
+	paletteIndex  int
+	primaryID     projectassets.PaletteID
 	tiles         tileeditor.HistoryState
 	sound         soundeditor.HistoryState
 	bindings      map[string]string
@@ -60,9 +64,15 @@ func (w *workspace) checkpointSoundEdit() *editorCheckpoint {
 
 func (w *workspace) editorCheckpoint(tab tab) *editorCheckpoint {
 	switch tab {
+	case palettesTab:
+		return &editorCheckpoint{revision: w.palettes.revision, palettes: w.palettes.catalog.Clone(), paletteIndex: w.palettes.selected}
 	case tilesTab:
 		if w.tiles != nil {
-			return &editorCheckpoint{revision: w.tiles.EditRevision(), tiles: w.tiles.CaptureHistory(), actorPosition: w.actors.versions.Position(), actors: cloneActors(w.actors.library), room: w.room.snapshot()}
+			var id projectassets.PaletteID
+			if len(w.palettes.catalog.Slots) > 0 {
+				id = w.palettes.catalog.Slots[0]
+			}
+			return &editorCheckpoint{primaryID: id, revision: w.tiles.EditRevision(), tiles: w.tiles.CaptureHistory(), actorPosition: w.actors.versions.Position(), actors: cloneActors(w.actors.library), room: w.room.snapshot()}
 		}
 	case soundTab:
 		return w.checkpointSoundEdit()
@@ -91,6 +101,8 @@ func (w *workspace) finishEditorHistory(pressed bool) {
 	if tx := h.Pending(); tx != nil {
 		var revision uint64
 		switch w.tab {
+		case palettesTab:
+			revision = w.palettes.revision
 		case tilesTab:
 			revision = w.tiles.EditRevision()
 		case soundTab:
@@ -151,12 +163,27 @@ func (w *workspace) restoreActors(target editorCheckpoint) {
 // Check every affected asset before moving the cursor or writing any data.
 func (w *workspace) prepareTransaction(target, expected editorCheckpoint) (func(), error) {
 	switch w.tab {
+	case palettesTab:
+		// Color-only edits must not rewind a later Map slot assignment.
+		if slices.Equal(target.palettes.Slots, expected.palettes.Slots) {
+			target.palettes.Slots = w.palettes.catalog.Slots
+			expected.palettes.Slots = w.palettes.catalog.Slots
+		}
+		if _, err := target.palettes.Resolve(); err != nil || !reflect.DeepEqual(w.palettes.catalog, expected.palettes) {
+			return nil, errHistoryConflict
+		}
+		return func() { w.palettes.cancel(); w.installPalettes(target.palettes.Clone(), target.paletteIndex) }, nil
 	case tilesTab:
+		current, _ := w.tiles.Snapshot()
+		if target.tiles.Project.Palette == expected.tiles.Project.Palette {
+			target.tiles.Project.Palette = current.Palette
+		} else if current.Palette != expected.tiles.Project.Palette || expected.primaryID != 0 && w.palettes.catalog.Slots[0] != expected.primaryID {
+			return nil, errHistoryConflict
+		}
 		restore, err := w.tiles.PrepareRestore(target.tiles)
 		if err != nil {
 			return nil, err
 		}
-		current, _ := w.tiles.Snapshot()
 		structural := !slices.Equal(target.tiles.Project.Catalog.Slots, current.Catalog.Slots)
 		if structural && (!reflect.DeepEqual(w.room.Layers, expected.room.layers) || !reflect.DeepEqual(w.actors.library, expected.actors)) {
 			return nil, errHistoryConflict

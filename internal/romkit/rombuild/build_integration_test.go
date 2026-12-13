@@ -126,7 +126,7 @@ func main() {
 	write("colors.bin", palette)
 	write("effect.bin", sound)
 	write("project.json", []byte(`{
-        "version": 2,
+        "version": 3,
         "sources": ["main.go"],
         "assets": [
             {"name": "Pattern", "type": "tiles", "path": "pattern.bin"},

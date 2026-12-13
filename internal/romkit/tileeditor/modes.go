@@ -97,6 +97,7 @@ func (editor *editor) releaseInput() {
 	editor.generation.typing = false
 	editor.generation.field.Blur()
 	editor.tileFilter.Open = false
+	editor.colors.previews.open = false
 	editor.setLibrary.review = false
 	for i := range editor.docks {
 		editor.docks[i].resizing = false

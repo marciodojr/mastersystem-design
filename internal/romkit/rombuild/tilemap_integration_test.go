@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/marciodojr/mastersystem-design/internal/romkit/projectassets"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
@@ -41,10 +42,12 @@ func TestGoPickupTilemapROM(t *testing.T) {
 	room[3][1].Priority = true
 	room[3][3].Palette = 1
 	room[23][31] = tilemap.Cell{Tile: 256, Transform: tilemap.Rotate270, Palette: 1, Priority: true}
-	project.TilemapPalette = make([]int, tile.Colors)
-	for i, value := range project.Tiles.Palette {
-		project.TilemapPalette[i] = int(value+13) & 63
+	var alternate [tile.Colors]byte
+	for i, value := range project.Palettes.Assets[0].Colors {
+		alternate[i] = (value + 13) & 63
 	}
+	project.Palettes.Assets = append(project.Palettes.Assets, projectassets.Palette{ID: 2, Name: "Alternate", Colors: alternate})
+	project.Palettes.Slots[1] = 2
 	project.Tilemap = &room
 	project.Assets = append(project.Assets, rombuild.Asset{
 		Name: "Room", Type: "tilemap", Path: "build/assets/room.bin",
@@ -120,9 +123,9 @@ func main() {
 			sx, sy = 7-sy, 7-sx
 		}
 		pixel := project.Tiles.Tiles[cell.Tile][sy*tile.Side+sx]
-		value := project.Tiles.Palette[pixel]
+		value := project.Palettes.Assets[0].Colors[pixel]
 		if cell.Palette == 1 {
-			value = byte(project.TilemapPalette[pixel])
+			value = alternate[pixel]
 		}
 		return [3]byte{(value & 3) * 85, (value >> 2 & 3) * 85, (value >> 4 & 3) * 85}
 	})

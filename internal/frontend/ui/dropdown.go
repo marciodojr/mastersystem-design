@@ -10,9 +10,11 @@ import (
 
 // Dropdown lays out a trigger and a vertical list of options below it.
 type Dropdown struct {
-	trigger  image.Rectangle
-	rowLimit int
-	above    bool
+	// MultiSelect displays independent checkboxes instead of a single highlighted row.
+	MultiSelect bool
+	trigger     image.Rectangle
+	rowLimit    int
+	above       bool
 }
 
 const (
@@ -81,6 +83,7 @@ func (menu Dropdown) RowAt(cursor image.Point, count int) int {
 // DrawDropdown draws the trigger for a dropdown. The caller draws its options.
 func (theme Theme) DrawDropdown(screen *ebiten.Image, source *text.GoTextFaceSource, menu Dropdown, label string, open bool) {
 	box := menu.trigger
+	Pointer(screen, box)
 	FillRect(screen, box, theme.Background)
 	vector.StrokeRect(screen, float32(box.Min.X)+.5, float32(box.Min.Y)+.5, float32(box.Dx()-1), float32(box.Dy()-1), 1, theme.SecondaryText, false)
 	arrow := image.Rect(box.Max.X-dropdownArrowWidth-1, box.Min.Y+1, box.Max.X-1, box.Max.Y-1)
@@ -96,9 +99,14 @@ func (theme Theme) DrawDropdown(screen *ebiten.Image, source *text.GoTextFaceSou
 	vector.StrokeLine(screen, x, y+ButtonIconSize/8, x+ButtonIconSize/4, y-ButtonIconSize/8, ButtonIconStroke, theme.Text, true)
 }
 
-// DrawDropdownOption draws a single-choice row using the shared menu style.
+// DrawDropdownOption draws an option using the configured selection mode.
 func (theme Theme) DrawDropdownOption(screen *ebiten.Image, source *text.GoTextFaceSource, menu Dropdown, index int, label string, selected bool) {
+	if menu.MultiSelect {
+		theme.DrawDropdownCheckbox(screen, source, menu, index, label, selected)
+		return
+	}
 	bounds := menu.Row(index)
+	Pointer(screen, bounds)
 	clipped := screen.SubImage(bounds).(*ebiten.Image)
 	fill := theme.Control
 	if selected {

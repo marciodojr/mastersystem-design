@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"os"
 	"testing"
 
@@ -18,6 +19,7 @@ func TestSessionViews(t *testing.T) {
 		"default":            func(c *sessionViews) { c.Log.Filter.Default = "unknown" },
 		"duplicate":          func(c *sessionViews) { c.Log.Filter.Options[0] = c.Log.Filter.Options[1] },
 		"binding":            func(c *sessionViews) { c.Log.Filter.Binding = "log.title" },
+		"empty all label":    func(c *sessionViews) { c.Log.Filter.AllLabel = " " },
 		"missing option":     func(c *sessionViews) { c.Log.Filter.Options = c.Log.Filter.Options[1:] },
 		"missing scrollbar":  func(c *sessionViews) { c.Log.ScrollbarWidth = 0 },
 		"folder input":       func(c *sessionViews) { c.Dialogs.Folder.Field.Type = "button" },
@@ -37,5 +39,32 @@ func TestSessionViews(t *testing.T) {
 				t.Fatal("invalid session config accepted")
 			}
 		})
+	}
+}
+
+func TestSessionLogSelectionModes(t *testing.T) {
+	data, err := os.ReadFile("../smsengine/ui/workspaces/session.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var c sessionViews
+	if err := decode(data, &c); err != nil {
+		t.Fatal(err)
+	}
+	c.Log.Filter.Default = c.Log.Filter.Options[1].ID
+	for _, mode := range []bool{false, true} {
+		c.Log.Filter.MultiSelect = mode
+		input, err := yaml.Marshal(c)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := generateSession(input)
+		if err != nil {
+			t.Fatal(err)
+		}
+		compact := bytes.Join(bytes.Fields(got), nil)
+		if bytes.Contains(compact, []byte("logMultiSelect=true")) != mode || !bytes.Contains(compact, []byte("defaultLogFilter=logSelection{false,true,false,false,false}")) {
+			t.Fatalf("incorrect generated selection: %s", got)
+		}
 	}
 }

@@ -4,13 +4,27 @@ From the repository root, open `smsengine workspace <folder>`. To use the same c
 
 To install an editable copy in another project with the engine on your `PATH`, run `smsengine assets install-library ./asset-library`. From a Linux kit checkout, run `go run ./cmd/smsengine-cli assets install-library /path/to/project/asset-library`. Choose a new destination to preserve existing publications.
 
+## Edit and share palettes
+
+1. Open **Palettes → Editor**. Choose a project card at the bottom, use **New** for 16 black entries or **Duplicate** to copy a starting point. Search or scroll with the wheel to find a card. Drag the browser’s top edge to resize it.
+2. Check **Palette information** on the right to see which map slots use this palette. In **Active palette**, select an index from 0 through F. Pick one of the 64 **SMS master colors** or set each red, green and blue channel from 0 to 3 under **Selected color**. Different indices can share a color.
+3. Switch **Preview** between **Tile** and **Sprite** and use the arrows to inspect different samples. Index 0 is transparent in the sprite preview. Scroll the inspector or collapse sections to reach the lower controls.
+4. Open **Map** and use the two dropdowns at the upper right to assign a project palette to slot 0 and slot 1. The brush’s **Palette** setting selects a slot for each painted cell. Sprites share slot 1. Assign the same palette to both slots to share edits, or duplicate it for independent colors.
+5. Check the map and **Save**. Use **Undo** in Map to reverse a slot assignment and in Palettes to reverse a color edit.
+
+Use **Rename** to give a project palette a distinct name. To **Delete** a palette in use, select a replacement from the bottom browser before confirming. Both slots move together if they used the same palette. Undo in Palettes restores the asset and its references. Confirm forms with **Enter** or cancel with **Esc**.
+
+Open **Palettes → Library** and choose **Publish**. Select a project palette and use **Publish** under **Palette information** to store an immutable copy for Tile Set previews and other workspaces. Identical ordered colors reuse the existing publication and its original name. Project edits and undo leave publications intact.
+
+Choose **Browse** to search the gallery. Select a published palette, check its Tile Set preview references and choose **Import** under **Palette information** to create an editable project copy. Assign it separately in Map. Existing Tile Set previews continue to reference the library copy.
+
 ## Import and publish Tile Sets
 
-Open **Tiles → Library**. Choose **Browse** and search for `Mode 4 starter` or another of the [seven published example Tile Sets](../../romkit/library/README.md#go-example-tile-sets). Select a Tile Set to preview all its tiles. Enter a local name if needed and choose **Import set and open in Editor**. Save from the workspace toolbar to keep the copy. Use the Tile Set selector in Map to paint with it. Import preserves the project palette and reports colors it cannot match exactly.
+Open **Tiles → Library**. Choose **Browse** and search for `Mode 4 starter` or another of the [seven published example Tile Sets](../../romkit/library/README.md#go-example-tile-sets). Select a Tile Set to preview all its tiles. Enter a local name if needed and choose **Import set and open in Editor**. Save from the workspace toolbar to keep the copy. Use the Tile Set selector in Map to paint with it. Import keeps every pixel index and both project palettes. The browser compares each assigned preview with the corresponding map slot and lists any slots with different colors. You can still import the set. The local copy keeps both preview selections. An unset or missing preview uses the corresponding map colors. To repair a missing reference, choose a replacement or **Map colors** in the Tile editor.
 
-To share a local set, choose **Publish**, select the set, and choose **Review publication**. Inspect the complete set in the bottom browser, then choose **Confirm publication**. The publication name starts with the local set name. Enter a different name if one already exists. The library keeps its own snapshot.
+To share a local set, choose **Publish**, select the set, and choose **Review publication**. Inspect the complete set in the bottom browser, then choose **Confirm publication**. The publication name starts with the local set name. Enter a different name if one already exists. The library keeps its own snapshot of the patterns and the two optional preview IDs. A slot set to **Map colors** stays unset. Publish custom colors in **Palettes → Library** and select them in Tiles before publishing the set.
 
-Published sets are stored in `romkit/library/tile-sets/` relative to the current working directory by default.
+Published sets use `romkit/library/tile-sets/` and reference preview colors in `romkit/library/palettes/` by default. Identical ordered colors share a preview asset. Copy both folders when moving a library. The current reader requires version 3 artwork. For older bundled examples, install the updated library into a new directory.
 
 ## Reuse a sound
 

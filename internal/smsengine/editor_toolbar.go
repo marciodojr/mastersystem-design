@@ -43,6 +43,15 @@ func (w *workspace) clickEmulatorToolbar(point image.Point) {
 	}
 }
 
+const toolbarDropdownInset = 16
+
+// toolbarDropdown places a compact menu in the right-hand group, counting from the right.
+func toolbarDropdown(bar image.Rectangle, width, fromRight int) ui.Dropdown {
+	right := bar.Max.X - toolbarDropdownInset - fromRight*(width+ui.PanelButtonGap)
+	top := bar.Min.Y + (bar.Dy()-ui.PanelButtonHeight)/2
+	return ui.NewCompactDropdown(image.Rect(right-width, top, right, top+ui.PanelButtonHeight))
+}
+
 func (w *workspace) historyBounds(redo bool) image.Rectangle {
 	toolbar := w.secondaryToolbar()
 	index := 0
@@ -50,6 +59,10 @@ func (w *workspace) historyBounds(redo bool) image.Rectangle {
 		index = 1
 	}
 	switch w.tab {
+	case palettesTab:
+		if !w.palettes.browse {
+			return toolbar.CenteredButton(index, len(paletteTools)+2)
+		}
 	case tilesTab:
 		if w.tiles != nil {
 			return w.tiles.HistoryButton(index).Add(w.contentBounds().Min)
@@ -73,8 +86,6 @@ func (w *workspace) historyBounds(redo bool) image.Rectangle {
 		}
 	case playTab:
 		return emulatorToolbarLayout(emulatorToolbar, toolbar).history[index]
-	case logTab:
-		return w.logToolbarControl(index)
 	}
 	return toolbar.CenteredButton(index, 2)
 }
@@ -121,6 +132,14 @@ func (w *workspace) drawToolbarHint(screen *ebiten.Image) {
 		hint = "Redo"
 	default:
 		switch w.tab {
+		case palettesTab:
+			if !w.palettes.browse {
+				for i, label := range paletteTools {
+					if cursor.In(toolbar.CenteredButton(i+2, len(paletteTools)+2)) {
+						hint = label
+					}
+				}
+			}
 		case spritesTab, entitiesTab:
 			l := w.actorLayout()
 			local := cursor.Sub(w.contentBounds().Min)

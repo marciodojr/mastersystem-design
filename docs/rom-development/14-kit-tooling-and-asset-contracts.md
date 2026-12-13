@@ -27,6 +27,34 @@ The [devkitSMS inventory](https://github.com/sverx/devkitSMS/blob/master/LICENSE
 - **Sound project.** Versioned JSON with an ordered list of steps. Each step has a positive integer duration in NTSC frames and a list of complete semantic channel updates. Tone periods use 1–1023, noise uses the PSG's three-bit control value, and attenuation uses 0–15. Unspecified channels hold their current state. Start playback with all channels muted and mute them again at end.
 - **Sound export.** Sequence of records, each containing one byte of duration (1–255 frames), one byte of PSG write count, and that many raw PSG bytes. Split longer durations into a first record with writes and continuation records with no writes. A single zero duration byte terminates playback. Apply writes at the start of each record in channel order, using complete latch/data pairs for tone periods. Initialize and mute at termination in the player. Validate record lengths and the terminator before embedding. The preview and target runtime use the same step timing and write order.
 
+## Named workspace palettes
+
+The CLI and desktop accept only version 3 project manifests. A workspace with graphics requires both `tiles` and `palettes`. A project without editable graphics can omit both. The [workspace loader](../../internal/romkit/rombuild/workspace.go) resolves the selected assets for editing and export.
+
+- `tiles` contains the ordered `tiles` array and optional `catalog`. Each pattern stores 64 indices from 0 through 15.
+- `palettes.assets` contains objects with a unique positive project-local `id`, a nonblank `name` and exactly 16 ordered integer `colors` in 0–63. Preserve IDs on reorder. Repeated colors and unused assets are valid.
+- `palettes.slots` holds exactly two asset IDs. The Tile editor edits slot 0. Sharing an ID makes both slots follow edits. Each Map cell selects a slot by number.
+
+Each entry in `tiles.catalog.sets` can save a pair of library IDs in `previewPaletteIds`. An empty string leaves its slot unset. Omit the field when both are unset. The editor resolves the pair locally and falls back to map colors when a publication is unavailable. The active slot is session state. ROM builds never resolve these references.
+
+The [two-season walkthrough](../guides/smsengine-workspace.md#paint-one-tree-in-two-seasons) demonstrates the import contract. Each available preview is compared with the 16 ordered colors in the corresponding map slot. Differences generate an advisory warning. Import allocates local identities and copies the indices and preview IDs. The map retains both slot assignments. Unavailable previews fall back to map colors, and the saved project builds independently of the library.
+
+### Mode 4 export
+
+The [resolved palette pair](../../internal/romkit/tile/project.go) contains 32 CRAM bytes in `00BBGGRR` order. The `palette` and `palette1` assets each expose 16 bytes. Ordinary background pixels use `16 × slot + index`. Sprites use slot 1 and skip index zero. A priority background masks sprites only at nonzero indices.
+
+The [name table](../../internal/romkit/tilemap/tilemap.go) stores a little-endian word per cell. Bits 0–8 select the pattern, bits 9 and 10 flip it horizontally and vertically, bit 11 selects the bank and bit 12 sets priority. Bits 13–15 stay clear. Each pattern occupies 32 bytes, four bitplanes per row. With the name table at `0x3800` and sprite table at `0x3F00`, the background allocator can use slots 0–447. Scenery and rotation share that budget. Changing a cell’s slot alone reuses the pattern.
+
+### Convert a version 2 project
+
+Work on a copy. Set the top-level `version` to 3. Keep the existing sources, paths, asset declarations and sound data. For editable graphics, follow the [shared palette example](../../romkit/examples/gotiles/smsengine.json) or [two independent palettes](../../romkit/examples/gopickuproom/smsengine.json).
+
+1. Move `tiles.palette` to the colors of a named asset with ID 1. Remove the nested `tiles.version`. Preserve all pattern indices and catalog entries.
+2. If `tilemapPalette` was present, move its colors to a second named asset with ID 2 and use `"slots": [1, 2]`, even if both arrays match. Otherwise use `"slots": [1, 1]`.
+3. Build the copy and compare the ROM and exported artwork with the original outputs. The tools reject old manifests and never convert files on open.
+
+Published Tile Sets use version 3 artwork with indexed `tiles` and an optional `previewPaletteIds` pair in slot order. Omit the field when both slots are unset. Each nonempty ID refers to an immutable library palette and hashes the 16 ordered color bytes with SHA-256. The [library guide](../guides/use-asset-library.md) covers installation and import. Standalone generator files and sound libraries have independent version numbers.
+
 ## Validation handoff
 
 M15 checks clean-build hashes, header and bounds, and a known display pattern. M16 checks planar encoding with known pixel positions and displays exported graphics. M17 checks PSG register writes, timing, and termination against known sequences, and checks sound preview on the desktop. M18 builds a sample from both exports and checks frame output, logical controller input, and PSG output. Track generated images by hash and source revision in the development records. Use the existing ignored ROM policy for acquired fixtures. A separate map editor or tracker is outside the initial deliverables unless integration demonstrates a concrete gap.

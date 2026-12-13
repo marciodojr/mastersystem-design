@@ -179,8 +179,15 @@ func TestWorkspaceToolbarButtonsAreIconOnly(t *testing.T) {
 					buttons = append(buttons, toolbar.CenteredButton(i+2, w.sound.ToolbarActionCount()+2))
 				}
 			case logTab:
-				if buttons[1].Overlaps(w.logToolbarControl(2)) {
-					t.Fatal("history overlaps filter")
+				filter := w.logFilterMenu().Trigger()
+				palette := mapPaletteMenu(w.mapLayout().toolbar.Bounds, 1).Trigger().Add(w.contentBounds().Min)
+				if filter.Max != palette.Max || filter.Min.Y != palette.Min.Y || filter.Dy() != ui.PanelButtonHeight || !filter.In(toolbar.Bounds) {
+					t.Fatalf("Log filter %v does not align with Map selector %v", filter, palette)
+				}
+				for i, b := range buttons {
+					if b != toolbar.CenteredButton(i, 2) || b.Overlaps(filter) {
+						t.Fatalf("Log history %v and filter %v", buttons, filter)
+					}
 				}
 			}
 			for i, b := range buttons {

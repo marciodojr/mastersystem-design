@@ -9,7 +9,7 @@ sprites:
   title: Sprites
   status: Click to add · drag to move · Delete to remove
   canvas: {component: editor_canvas, content: sprite_canvas}
-  inspector: Palette 1
+  inspector: Sprite patterns
   controls:
     - {action: snap, label: Snap}
     - {action: set_origin, label: Set origin}

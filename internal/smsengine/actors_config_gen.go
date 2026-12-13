@@ -12,7 +12,7 @@ var generatedActorLibrary = []actorControl{
 }
 
 var generatedSpriteView = actorViewDefinition{
-	Title: "Sprites", Status: "Click to add · drag to move · Delete to remove", Inspector: "Palette 1",
+	Title: "Sprites", Status: "Click to add · drag to move · Delete to remove", Inspector: "Sprite patterns",
 	Canvas: ui.EditorCanvas,
 	Controls: []actorControl{
 		{Action: "snap", Label: "Snap", ActiveLabel: ""},

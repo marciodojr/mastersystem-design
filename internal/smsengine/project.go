@@ -84,13 +84,17 @@ func main() {
 	}
 	graphics, sounds := tile.NewProject(), sound.NewLibrary()
 	cfg := config{
-		Version: 2, Name: filepath.Base(dir), Sources: []string{"cmd/main.go"},
+		Version: rombuild.ProjectVersion, Name: filepath.Base(dir), Sources: []string{"cmd/main.go"},
 		Assets: []rombuild.Asset{
 			{Name: "Tiles", Type: "tiles", Path: "build/assets/tiles.bin"},
 			{Name: "Palette", Type: "palette", Path: "build/assets/palette.bin"},
 			{Name: "Effect", Type: "psg", Path: "build/assets/effect.psg"},
 		},
-		Tiles: &graphics, Sound: &sounds, Effects: map[string]string{"Effect": sounds.Effects[0].Name},
+		Sound:   &sounds,
+		Effects: map[string]string{"Effect": sounds.Effects[0].Name},
+	}
+	if err := cfg.SetGraphics(graphics); err != nil {
+		return project{}, err
 	}
 	data, err := configJSON(cfg)
 	if err == nil {

@@ -68,6 +68,14 @@ type CanvasPan struct {
 	last   image.Point
 }
 
+// Cursor marks a pannable viewport and keeps the hand during a captured drag.
+func (pan CanvasPan) Cursor(screen *ebiten.Image, viewport image.Rectangle) {
+	Pointer(screen, viewport)
+	if pan.active {
+		CaptureCursor(ebiten.CursorShapePointer)
+	}
+}
+
 // Update returns the displacement of the artwork in logical pixels.
 func (pan *CanvasPan) Update(viewport image.Rectangle, cursor image.Point) (image.Point, bool) {
 	if pan.active {
