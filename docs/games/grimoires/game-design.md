@@ -22,6 +22,7 @@ In [v1.13.0](../../releases/v1.13.0.md) the traveler can open the forest trail w
 | Reveal a passable forest trail with Light | Released | [v1.13.0 · 79](../../milestones/79-forest-trail.md) |
 | Measure the round trip and test space for a third screen | Released | [v1.13.0 · 80](../../milestones/80-round-trip.md#cartridge-and-dungeon-budget) |
 | Observe a first-time player finding the trail and returning | Complete | [v1.13.0 · 80](../../milestones/80-round-trip.md#first-time-playtest) |
+| Enter the ruins, reveal stepping stones and bring a clue to the keeper | Proposed | [v1.14.0 · 81–86](../../roadmaps/v1.14.0.md) |
 | Explore a dungeon and finish the 20–30 minute adventure | Planned | [Larger adventure](../../roadmaps/v1.12.0.md#beyond-the-village) · Unscheduled |
 | Expand to five NPCs, a main quest, two optional quests and one consequential choice | Planned | Unscheduled |
 | Use three spells in exploration and combat against three enemy types and a boss | Planned | Unscheduled |
@@ -79,7 +80,7 @@ The first complete adventure should take **20–30 minutes** across the village,
 
 ### Original campaign proposal
 
-The [original concept](concept.md#campaign) sketches a 6–10 hour campaign in ten chapters. The opening combines the first two, *The Forgotten Village* and *The Ceremony*. The proposal introduces a combat trial and magical orders next. The current roadmap brings forest exploration forward to test room changes and Light before combat.
+The [original concept](concept.md#campaign) sketches a 6–10 hour campaign in ten chapters. The opening combines the first two, *The Forgotten Village* and *The Ceremony*. The proposal introduces a combat trial and magical orders next. The village and forest established room changes and Light. The proposed dungeon gives Light a new use before combat.
 
 The [nine proposed magic attributes](concept.md#magic-attributes) include Light as a fast projectile and a way to illuminate caves. The opening uses it to read the gate. Its combat role remains undecided. The proposal leaves the original kingdoms’ names, the traveler’s connection to Velis and the details of the multiple endings open.
 
