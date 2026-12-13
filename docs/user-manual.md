@@ -183,7 +183,7 @@ The editors and emulator require desktop graphics, and sound playback requires c
 | Interactive pickup demo | A movable gem with two forms and two cues. | [Build and play the pickup demo](guides/interactive-pickup-demo.md) |
 | Pickup Room starter game | A single room with solid trees, hidden pickups, and a win condition. | [Play and edit Pickup Room](guides/smsengine-workspace.md#play-and-edit-pickup-room) |
 | Asset pilot review room | An assembled room and four bundled cues. | [Build the pilot room](guides/asset-pilot-room.md) |
-| Grimoires | Explore the village and press Z at the hall to receive a grimoire. | [Meet the keeper](../romkit/examples/grimoires/README.md#meet-the-keeper) |
+| Grimoires | Press Z to talk and collect the page, then X to cast Light. | [Meet the keeper](../romkit/examples/grimoires/README.md#meet-the-keeper) · [Learn Light](../romkit/examples/grimoires/README.md#learn-light) |
 | Library Room | A playable room with bundled Stone tiles, a gem, music, and event cues. | [Build and play Library Room](../romkit/examples/golibraryroom/README.md) |
 
 ## Switch workspaces

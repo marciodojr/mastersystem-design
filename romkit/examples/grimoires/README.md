@@ -1,6 +1,6 @@
 # Grimoires of the Fallen Kingdom
 
-Use the **arrow keys or D-pad** to explore the Forgotten Village. Walk north from the southern road, skirt the fountain and approach the red-roofed hall. Follow the western road to the page on its pedestal or take the eastern road to the rune-carved stone arch. Walk north through the arch to reach the cottage or follow the road below it to the east exit. The traveler can walk and turn. The village theme starts at the entrance. Walk north to hear the fountain fade in, then south to hear it fade out. The page chime is reserved for the recovery scene in milestone 73.
+Use the **arrow keys or D-pad** to explore the Forgotten Village. Walk north from the southern road, skirt the fountain and approach the red-roofed hall. Follow the western road to the page on its pedestal or take the eastern road to the rune-carved stone arch. Walk north through the arch to reach the cottage or follow the road below it to the east exit. The traveler can walk and turn. The village theme starts at the entrance. Walk north to hear the fountain fade in, then south to hear it fade out. Recover the page to hear its chime over the continuing theme.
 
 ![The Forgotten Village running in SMS Engine](../../../docs/images/forgotten-village.png)
 
@@ -22,7 +22,7 @@ mkdir -p romkit/build
 go run ./cmd/smsengine-cli build -o romkit/build/grimoires.sms romkit/examples/grimoires/smsengine.json
 ```
 
-The Go source and all 124 tile patterns, map cells and palettes are original contributions under the [repository license](../../../LICENSE). The manifest holds the editable art. The build regenerates binary exports locally.
+The Go source and all 130 tile patterns, map cells and palettes are original contributions under the [repository license](../../../LICENSE). The manifest holds the editable art. The build regenerates binary exports locally.
 
 The traveler’s cape flutters while standing and walking. It trails to the right when facing west.
 
@@ -32,13 +32,27 @@ The fountain cycles through four frames of spray and ripples in the ROM. The sto
 
 ![Fountain animation in the village square](../../../docs/images/grimoires-fountain.gif)
 
-The loose page floats above the pedestal in playback. The Map editor shows a fixed preview. Collection follows in milestone 73.
+The loose page floats above the pedestal in playback. The Map editor shows a fixed preview.
 
 ![The page floating above its pedestal](../../../docs/images/grimoires-page.gif)
 
 ## Meet the keeper
 
-Walk around the fountain to the red-roofed hall. Stand below the white-haired keeper on the right side of the doorway (column 16, row 10). Tap Up to face north, then press **Z** (Button 1). Release and press again to receive the grimoire. A third press closes the message. Talk again for a clue about the loose page. Reset starts a new session. Page recovery and Light are planned for milestone 73.
+Walk around the fountain to the red-roofed hall. Stand below the white-haired keeper on the right side of the doorway (column 16, row 10). Tap Up to face north, then press **Z** (Button 1). Release and press again to receive the grimoire. A third press closes the message. Talk again for a clue about the loose page. Reset starts a new session.
+
+## Learn Light
+
+1. From the hall, walk down the left side of the fountain. Follow the road west to the pedestal. Stand just below it, face north and press **Z** (Button 1). If you came before the ceremony, the page stays there and gives a clue.
+2. With the book, the page vanishes and a chime plays. Press **Z** twice more, releasing between presses, to read the instructions and close the message.
+3. Follow the road below the fountain to the eastern arch. Stand in front of the opening and tap **X** (Button 2). Light makes the letters appear one at a time. Elsewhere it gives a brief spark.
+4. Close the message with **Z**. Walk north through the gate, turn west and return to the keeper. Face north and press **Z** to learn why the name disappeared.
+
+<details>
+<summary>Show the revealed inscription</summary>
+
+![The illuminated arch and the name of the fourth kingdom](../../../docs/images/grimoires-light.png)
+
+</details>
 
 ![The keeper offers the traveler a grimoire](../../../docs/images/grimoires-keeper.png)
 
@@ -52,7 +66,7 @@ The [movement notes](../../../docs/milestones/70-village-exploration.md#movement
 
 Every child at the ceremony receives a book. Yours has been scraped clean. The keeper insists the village has always belonged to three kingdoms, but one loose page remembers a fourth.
 
-| Planned action | Result |
+| Action | Result |
 |---|---|
 | Walk north with the D-pad | Find the keeper at the hall. The fountain splits the approach into two paths. |
 | Face the keeper and press Button 1 | Receive the book and learn where to search. |
@@ -68,7 +82,7 @@ Every child at the ceremony receives a book. Yours has been scraped clean. The k
 | Walking and collision | The replay verifies a moved spawn, a new wall and the detour. The gate and the traveler share slot 1. |
 | Music and ambience | Use the cartridge’s four PSG channels to play a looping theme and fountain sound together. Check that a chime can interrupt a channel without restarting the theme. |
 | Dialogue and quest state | The [ceremony replay](../../../docs/milestones/72-keeper.md) checks button holds, repeat visits and map restoration. |
-| Light | Reuse the tile and sound tools. Test the gate before and after recovery and record any missing runtime operations. |
+| Light | The [spell replay](../../../docs/milestones/73-first-spell.md) checks the one-shot chime, gate lettering and reset. |
 
 ## Tutorial outline
 
@@ -79,4 +93,4 @@ Every child at the ceremony receives a book. Yours has been scraped clean. The k
 5. **Reveal the inscription.** Teach Light and show how the gate responds.
 6. **Replay the opening.** Trace a missed cue from controller input to a visible change.
 
-The first four lessons use the current cartridge.
+The first five lessons use the current cartridge.

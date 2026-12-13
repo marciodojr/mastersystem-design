@@ -93,3 +93,5 @@ The green-screen, Mode 4 starter, tile export, tile-and-sound, asset pilot, and 
 `grimoires-fountain.gif` shows one 32-frame cycle of the original fountain, captured from the emulator at 4× scale under the [repository license](../../LICENSE).
 
 `grimoires-cape.gif` shows one 32-frame cycle of the original traveler cape, captured from the emulator at 8× scale under the [repository license](../../LICENSE).
+
+`grimoires-light.png` shows the original [Grimoires](../../romkit/examples/grimoires/README.md) gate reveal under the [repository license](../../LICENSE). See the [milestone 73 capture details](../milestones/73-first-spell.md#verification).

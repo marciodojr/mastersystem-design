@@ -52,6 +52,7 @@ func TestGrimoiresVillage(t *testing.T) {
 		t.Fatal("expected identical 32 KiB village cartridges")
 	}
 	checkFountainAudio(t, rom)
+	checkPageAudio(t, rom)
 	machine, err := emulator.NewROMMachine(emulator.DefaultConfig(), rom)
 	if err != nil {
 		t.Fatal(err)
@@ -110,9 +111,13 @@ func TestGrimoiresVillage(t *testing.T) {
 	peak := machine.FrameNumber()
 	// Compare the whole screen, including the background left behind by
 	// each step. Coordinates refer to the traveler's feet in pixels.
+	collected, lit := false, false
 	check := func(x, y int, pose string) {
 		t.Helper()
-		top := pageTop()
+		top := -8
+		if !collected {
+			top = pageTop()
+		}
 		phase := (machine.FrameNumber() - peak) % 32 / 8
 		water := [4]int{85, 87, 27, 83}[phase]
 		cape := [4]int{91, 90, 89, 90}[phase]
@@ -128,6 +133,9 @@ func TestGrimoiresVillage(t *testing.T) {
 		}
 		for row, cells := range *project.Tilemap {
 			for col, cell := range cells {
+				if lit && row == 12 && col >= 25 && col <= 29 {
+					cell.Tile = 124 + col - 25
+				}
 				if row == 14 && (col == 15 || col == 16) {
 					cell.Tile = water + col - 15
 				}
@@ -281,6 +289,83 @@ func TestGrimoiresVillage(t *testing.T) {
 	move(input.ButtonRight, 5, 16, 31, "east0")
 	move(input.ButtonLeft, 14, 16, 17, "west0")
 	move(input.ButtonDown, 8, 23, 17, "south0")
+
+	// Replay the quest from reset, including an early visit and a premature cast.
+	machine.Reset()
+	advanceRoom(t, machine, 0, 50)
+	seekPeak()
+	peak = machine.FrameNumber()
+	closePanel := func() {
+		press()
+		advanceRoom(t, machine, 0, 4)
+	}
+	cast := func() {
+		advanceRoom(t, machine, input.Button2, 32)
+		advanceRoom(t, machine, 0, 4)
+	}
+	move(input.ButtonUp, 4, 16, 15, "north0")
+	move(input.ButtonRight, 12, 16, 27, "east0")
+	cast()
+	check(216, 128, "east0")
+	move(input.ButtonLeft, 19, 16, 8, "west0")
+	move(input.ButtonUp, 3, 14, 8, "north0")
+	press()
+	readPanel("BRING A BOOK FROM THE HALL")
+	closePanel()
+	check(64, 112, "north0")
+	move(input.ButtonRight, 6, 14, 14, "east0")
+	move(input.ButtonUp, 4, 10, 14, "north0")
+	move(input.ButtonRight, 2, 10, 16, "east0")
+	move(input.ButtonUp, 1, 10, 16, "north0")
+	press()
+	readPanel("TAKE THIS GRIMOIRE")
+	press()
+	readPanel("EVERY PAGE IS BLANK")
+	closePanel()
+	move(input.ButtonLeft, 2, 10, 14, "west0")
+	move(input.ButtonDown, 4, 14, 14, "south0")
+	move(input.ButtonLeft, 6, 14, 8, "west0")
+	move(input.ButtonUp, 1, 14, 8, "north0")
+	press()
+	readPanel("LIGHT LEARNED  BUTTON TWO")
+	collected = true
+	press()
+	readPanel("CAST LIGHT AT THE EAST GATE")
+	closePanel()
+	press() // An empty pedestal cannot award the page again.
+	advanceRoom(t, machine, 0, 4)
+	check(64, 112, "north0")
+	cast()
+	check(64, 112, "north0")
+	move(input.ButtonDown, 2, 16, 8, "south0")
+	move(input.ButtonRight, 19, 16, 27, "east0")
+	move(input.ButtonUp, 2, 14, 27, "north0")
+	cast()
+	readPanel("VELIS  THE FOURTH KINGDOM")
+	lit = true
+	closePanel()
+	check(216, 112, "north0")
+	cast()
+	check(216, 112, "north0")
+	move(input.ButtonUp, 1, 13, 27, "north0")
+	move(input.ButtonUp, 2, 11, 27, "north0")
+	move(input.ButtonLeft, 11, 11, 16, "west0")
+	move(input.ButtonUp, 2, 10, 16, "north0")
+	press()
+	readPanel("I ERASED VELIS TO HIDE YOU")
+	closePanel()
+	check(128, 80, "north0")
+	machine.Reset()
+	collected, lit = false, false
+	advanceRoom(t, machine, 0, 50)
+	seekPeak()
+	peak = machine.FrameNumber()
+	check(120, 160, "south0")
+	move(input.ButtonUp, 4, 16, 15, "north0")
+	move(input.ButtonLeft, 7, 16, 8, "west0")
+	move(input.ButtonUp, 3, 14, 8, "north0")
+	press()
+	readPanel("BRING A BOOK FROM THE HALL")
 
 	// Move the spawn east and close a previously walkable road cell.
 	project.Placements[0].Column = 17

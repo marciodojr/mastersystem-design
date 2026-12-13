@@ -13,8 +13,9 @@ import (
 )
 
 type trackBus struct {
-	memory [65536]byte
-	writes [][]byte
+	memory   [65536]byte
+	writes   [][]byte
+	controls []byte
 }
 
 func (b *trackBus) Read(a uint16) byte     { return b.memory[a] }
@@ -22,6 +23,9 @@ func (b *trackBus) Write(a uint16, v byte) { b.memory[a] = v }
 func (b *trackBus) ReadPort(port byte) byte {
 	// A ready VBlank separates successive updates in these driver-only ROMs.
 	if port == 0xdc {
+		if len(b.writes) < len(b.controls) {
+			return b.controls[len(b.writes)]
+		}
 		switch n := len(b.writes); {
 		case n >= 101 && n <= 140:
 			return 0xfe
@@ -221,4 +225,79 @@ func checkFountainAudio(t *testing.T, rom []byte) {
 		}
 	}
 	t.Fatal("village trace timed out")
+}
+
+// Compare the cartridge with and without the pickup press. Use active-low
+// controller bytes on port DC and one ready VBlank per game loop.
+func checkPageAudio(t *testing.T, rom []byte) {
+	t.Helper()
+	const (
+		up    = 0xfe
+		down  = 0xfd
+		left  = 0xfb
+		right = 0xf7
+		talk  = 0xef
+		idle  = 0xff
+	)
+	buttons := bytes.Repeat([]byte{idle}, 60)
+	hold := func(key byte, n int) {
+		buttons = append(buttons, bytes.Repeat([]byte{key}, n)...)
+		buttons = append(buttons, idle, idle, idle, idle)
+	}
+	hold(up, 32)
+	hold(left, 8)
+	hold(up, 48)
+	hold(right, 16)
+	hold(up, 8)
+	for range 3 {
+		hold(talk, 20)
+	}
+	hold(left, 16)
+	hold(down, 32)
+	hold(left, 48)
+	hold(up, 8)
+	pickup := len(buttons)
+	hold(talk, 45)
+	hold(talk, 20)
+	hold(talk, 20)
+	hold(talk, 45) // Try to collect again after both panels close.
+	trace := func() [][]byte {
+		b := &trackBus{controls: buttons}
+		copy(b.memory[:], rom)
+		cpu := z80.NewCPU(b, b)
+		for i := 0; i < 4000000; i++ {
+			cpu.Step()
+			if len(b.writes) == len(buttons) {
+				return b.writes[60 : len(buttons)-1]
+			}
+		}
+		t.Fatal("page replay timed out")
+		return nil
+	}
+	actual := trace()
+	// Stay by the pedestal without interacting for the music-only reference.
+	for i := pickup; i < len(buttons); i++ {
+		buttons[i] = idle
+	}
+	reference := trace()
+	var cue []byte
+	for _, step := range []struct {
+		frames         int
+		period, volume byte
+	}{
+		{4, 170, 4}, {4, 143, 4}, {4, 113, 4}, {6, 85, 5}, {6, 85, 8}, {6, 85, 11}, {6, 85, 14},
+	} {
+		writes := []byte{0xc0 | step.period&15, step.period >> 4, 0xd0 | step.volume}
+		cue = append(cue, bytes.Repeat(writes, step.frames)...)
+	}
+	for i, w := range actual {
+		want := reference[i]
+		// StepAudio precedes the pickup input by one update.
+		if offset := (i + 60 - pickup) * 3; offset >= 0 && offset < len(cue) {
+			copy(want[6:9], cue[offset:offset+3])
+		}
+		if !bytes.Equal(w, want) {
+			t.Fatalf("page PSG frame %d: got %x, want %x", i+60, w, want)
+		}
+	}
 }

@@ -88,20 +88,40 @@ func villageAudio(x, y uint8) {
 
 // The keeper stands in the east half of the hall doorway.
 const (
-	keeper    = 9*columns + 16
-	glyphBase = 97 // space followed by A–Z
-	lineWidth = 28
-	hint      = 2 * lineWidth
-	restore   = 3 * lineWidth
+	keeper      = 9*columns + 16
+	glyphBase   = 97 // space followed by A–Z
+	lineWidth   = 28
+	hint        = 2 * lineWidth
+	early       = 3 * lineWidth
+	learned     = 4 * lineWidth
+	gateHint    = 5 * lineWidth
+	inscription = 6 * lineWidth
+	answer      = 7 * lineWidth
+	restore     = 8 * lineWidth
+
+	pedestal    = (pageRow+1)*columns + pageColumn
+	gatePattern = 64
+	letters     = 124
+	spark       = 129
 )
 
-var lines = [84]uint8{
+var lines = [224]uint8{
 	// TAKE THIS GRIMOIRE
 	0, 0, 0, 0, 0, 20, 1, 11, 5, 0, 20, 8, 9, 19, 0, 7, 18, 9, 13, 15, 9, 18, 5, 0, 0, 0, 0, 0,
 	// EVERY PAGE IS BLANK
 	0, 0, 0, 0, 5, 22, 5, 18, 25, 0, 16, 1, 7, 5, 0, 9, 19, 0, 2, 12, 1, 14, 11, 0, 0, 0, 0, 0,
 	// FIND THE PAGE TO THE WEST
 	0, 6, 9, 14, 4, 0, 20, 8, 5, 0, 16, 1, 7, 5, 0, 20, 15, 0, 20, 8, 5, 0, 23, 5, 19, 20, 0, 0,
+	// BRING A BOOK FROM THE HALL
+	0, 2, 18, 9, 14, 7, 0, 1, 0, 2, 15, 15, 11, 0, 6, 18, 15, 13, 0, 20, 8, 5, 0, 8, 1, 12, 12, 0,
+	// LIGHT LEARNED  BUTTON TWO
+	0, 12, 9, 7, 8, 20, 0, 12, 5, 1, 18, 14, 5, 4, 0, 0, 2, 21, 20, 20, 15, 14, 0, 20, 23, 15, 0, 0,
+	// CAST LIGHT AT THE EAST GATE
+	3, 1, 19, 20, 0, 12, 9, 7, 8, 20, 0, 1, 20, 0, 20, 8, 5, 0, 5, 1, 19, 20, 0, 7, 1, 20, 5, 0,
+	// VELIS  THE FOURTH KINGDOM
+	0, 22, 5, 12, 9, 19, 0, 0, 20, 8, 5, 0, 6, 15, 21, 18, 20, 8, 0, 11, 9, 14, 7, 4, 15, 13, 0, 0,
+	// I ERASED VELIS TO HIDE YOU
+	0, 9, 0, 5, 18, 1, 19, 5, 4, 0, 22, 5, 12, 9, 19, 0, 20, 15, 0, 8, 9, 4, 5, 0, 25, 15, 21, 0,
 }
 
 // Update a few cells per frame so the score and ambient animations keep going.
@@ -110,25 +130,76 @@ var cursor uint8
 var talking bool
 var hasBook bool
 var held bool
+var castHeld bool
+var hasLight bool
+var revealed bool
+var flash uint8
+var litLetters uint16
+
+func interact(position uint16, facing uint8) bool {
+	if position == keeper+columns && facing == north {
+		panel = 0
+		if revealed {
+			panel = answer
+		} else if hasLight {
+			panel = gateHint
+		} else if hasBook {
+			panel = hint
+		}
+		return true
+	}
+	if hasLight {
+		return false
+	}
+	if (position == pedestal+columns && facing == north) ||
+		((position == pedestal-1 || position == pedestal-columns-1) && facing == east) ||
+		((position == pedestal+1 || position == pedestal-columns+1) && facing == west) ||
+		(position == pedestal-columns-columns && facing == south) {
+		panel = early
+		if hasBook {
+			hasLight = true
+			sms.PlayCue(PageChime)
+			panel = learned
+		}
+		return true
+	}
+	return false
+}
+
+func nearGate(position uint16) bool {
+	col := position & (columns - 1)
+	return col >= 26 && col <= 28 && position >= 13*columns && position < 17*columns
+}
 
 func dialogue(position uint16, facing, remaining uint8) bool {
 	down := sms.Button1Pressed()
 	pressed := down && !held
 	held = down
+	cast := sms.Button2Pressed()
+	freshCast := cast && !castHeld
+	castHeld = cast
 	if !talking {
-		if !pressed || remaining != 0 || position != keeper+columns || facing != north {
+		if remaining != 0 {
+			return false
+		}
+		if freshCast && hasLight {
+			flash = 16
+			if revealed || !nearGate(position) {
+				return false
+			}
+			revealed = true
+			panel = inscription
+		} else if !pressed || !interact(position, facing) {
 			return false
 		}
 		talking = true
-		panel = 0
-		if hasBook {
-			panel = hint
-		}
 		cursor = 0
 	} else if pressed && cursor == lineWidth {
 		if panel == 0 {
 			panel = lineWidth
 			hasBook = true
+		} else if panel == learned {
+			panel = gateHint
 		} else {
 			panel = restore
 		}
@@ -196,9 +267,24 @@ func walk(position uint16) {
 			sms.HideSprite(0)
 		}
 		sms.SetSprite(1, x, y, bodies[frame])
-		sms.SetSprite(2, pageColumn*8, pageRow*8-lift, pagePattern)
+		if hasLight {
+			sms.HideSprite(2)
+		} else {
+			sms.SetSprite(2, pageColumn*8, pageRow*8-lift, pagePattern)
+		}
 		sms.SetSprite(3, capeX, y, cape)
-		sms.SetSpriteCount(4)
+		if flash > 0 && y >= 16 {
+			sms.SetSprite(4, x, y-16, spark)
+			sms.SetSpriteCount(5)
+			flash--
+		} else {
+			sms.SetSpriteCount(4)
+		}
+		// Replace only the arch patterns, retaining palette and priority bits.
+		if revealed && litLetters < 5 {
+			sms.UploadTile(gatePattern+litLetters, VillageTiles, letters+litLetters)
+			litLetters++
+		}
 		if phase&7 == 0 {
 			pattern := fountainFrames[ambientFrame]
 			sms.SetBackgroundTile(14, 15, pattern)
