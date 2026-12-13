@@ -73,6 +73,7 @@ type workspace struct {
 	editorHistory  [logTab + 1]editorHistory
 	palettes       paletteEditor
 	room           roomEditor
+	rooms          roomList
 	actors         actorEditor
 	size           image.Point
 
@@ -271,7 +272,7 @@ func (w *workspace) updateMap(cursor image.Point, clicked, pressed bool) {
 	if w.tab != mapTab || w.dialog != noDialog {
 		return
 	}
-	if !w.room.placement.Active() && w.mapPaletteMenus(nil, cursor, clicked) {
+	if !w.room.placement.Active() && (w.roomMenu(nil, cursor, clicked) || w.mapPaletteMenus(nil, cursor, clicked)) {
 		return
 	}
 	if w.room.placement.Active() && inpututil.IsKeyJustPressed(ebiten.KeyEscape) {
@@ -400,6 +401,17 @@ func (w *workspace) open(dir string) error {
 	if err != nil {
 		return err
 	}
+	rooms := roomList{entries: []mapRoom{{id: cfg.RoomID}}}
+	for _, extra := range cfg.Rooms {
+		l, err := tilemap.LoadLayers(extra.Tilemap, extra.Scenery, extra.Environment, nil, extra.Placements)
+		if err == nil {
+			err = l.ResolveTileIDs(tiles)
+		}
+		if err != nil {
+			return fmt.Errorf("room %q: %w", extra.ID, err)
+		}
+		rooms.entries = append(rooms.entries, mapRoom{id: extra.ID, stored: roomEditor{Layers: l}})
+	}
 	effects := sound.NewLibrary()
 	if cfg.Sound != nil {
 		effects = *cfg.Sound
@@ -416,6 +428,7 @@ func (w *workspace) open(dir string) error {
 		w.tiles.Dispose()
 	}
 	w.room.placement.Cancel()
+	w.rooms = rooms
 	w.project, w.name = p, cfg.Name
 	w.tiles, w.sound = tileView, soundView
 	size := w.contentBounds().Size()
@@ -472,8 +485,13 @@ func (w *workspace) open(dir string) error {
 	w.tiles.OnTilesChanged(w.mapTilesChanged)
 	w.tiles.OnTilesChanged(w.spriteTilesChanged)
 	w.tiles.SetTileChangeHandlers(func(from, to int) bool {
-		if !w.room.swap(from, to) {
-			return false
+		for i := range w.roomCount() {
+			if !w.roomAt(i).canSwap(from, to) {
+				return false
+			}
+		}
+		for i := range w.roomCount() {
+			w.roomAt(i).swap(from, to)
 		}
 		w.actors.swap(from, to)
 		w.clearActorHistory()
@@ -545,13 +563,9 @@ func (w *workspace) save() error {
 	cfg.TileLayout, cfg.Sound = layout, &effects
 	cfg.ActorLibrary = &w.actors.library
 	if w.room.Visual != nil {
-		room, err := w.room.Layers.WithTileIDs(tiles)
-		if err != nil {
+		if err := w.saveRooms(&cfg, tiles); err != nil {
 			return err
 		}
-		cfg.Tilemap = &room.Visual
-		cfg.Environment, cfg.Scenery, cfg.Placements = room.Environment, room.Scenery, room.Placements
-		cfg.Entities = nil
 	} else {
 		cfg.Tilemap, cfg.Environment, cfg.Scenery, cfg.Placements, cfg.Entities = nil, nil, nil, nil, nil
 	}
@@ -564,9 +578,15 @@ func (w *workspace) save() error {
 	w.actors.versions.MarkSaved()
 	w.editorHistory[tilesTab].MarkSaved()
 	w.editorHistory[palettesTab].MarkSaved()
-	w.room.history.MarkSaved()
-	w.room.history.strokeRecorded = false
-	w.room.dirty = false
+	for i := range w.roomCount() {
+		r := w.roomAt(i)
+		r.history.MarkSaved()
+		r.history.strokeRecorded = false
+		r.dirty = false
+		if len(w.rooms.entries) > 0 {
+			w.rooms.entries[i].created = false
+		}
+	}
 	w.editorHistory[soundTab].MarkSaved()
 	w.sound.MarkSaved()
 	w.name = cfg.Name
@@ -586,6 +606,7 @@ func (w *workspace) selectTab(next tab) {
 	if w.tab == next {
 		return
 	}
+	w.rooms.open = false
 	w.logDragging = false
 	w.logScrollDragging = false
 	w.logFilterOpen = false

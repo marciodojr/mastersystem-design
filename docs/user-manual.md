@@ -183,12 +183,16 @@ The editors and emulator require desktop graphics, and sound playback requires c
 | Interactive pickup demo | A movable gem with two forms and two cues. | [Build and play the pickup demo](guides/interactive-pickup-demo.md) |
 | Pickup Room starter game | A single room with solid trees, hidden pickups, and a win condition. | [Play and edit Pickup Room](guides/smsengine-workspace.md#play-and-edit-pickup-room) |
 | Asset pilot review room | An assembled room and four bundled cues. | [Build the pilot room](guides/asset-pilot-room.md) |
-| Grimoires | Press Z to talk and collect the page, then X to cast Light. | [Meet the keeper](../romkit/examples/grimoires/README.md#meet-the-keeper) · [Learn Light](../romkit/examples/grimoires/README.md#learn-light) |
+| Grimoires | Press Z to talk and collect the page, then X to cast Light. | [Walk to the forest](../romkit/examples/grimoires/README.md#walk-to-the-forest) · [Meet the keeper](../romkit/examples/grimoires/README.md#meet-the-keeper) · [Learn Light](../romkit/examples/grimoires/README.md#learn-light) · [Open the forest trail](../romkit/examples/grimoires/README.md#open-the-forest-trail) |
 | Library Room | A playable room with bundled Stone tiles, a gem, music, and event cues. | [Build and play Library Room](../romkit/examples/golibraryroom/README.md) |
 
 ## Switch workspaces
 
 Choose **Open folder**, enter the project path, and press **Enter**. If prompted about unsaved changes, choose **Discard changes** to switch projects or **Cancel** to keep editing the current project. The window also asks before discarding unsaved edits on close. [Workspace guide](guides/smsengine-workspace.md#edit-and-save)
+
+## Switch or create rooms
+
+In **Map**, open **Room** on the left of the toolbar. Select a room or choose **+ New room** to start a blank 32 × 24 map. An asterisk marks each room with unsaved changes. **Undo** and **Redo** apply to the selected room. **Save** writes all rooms. [Room editing guide](guides/smsengine-workspace.md#switch-or-create-rooms)
 
 ## Build, play, and inspect workspace logs
 

@@ -181,7 +181,7 @@ func TestWorkspaceToolbarButtonsAreIconOnly(t *testing.T) {
 			case logTab:
 				filter := w.logFilterMenu().Trigger()
 				palette := mapPaletteMenu(w.mapLayout().toolbar.Bounds, 1).Trigger().Add(w.contentBounds().Min)
-				if filter.Max != palette.Max || filter.Min.Y != palette.Min.Y || filter.Dy() != ui.PanelButtonHeight || !filter.In(toolbar.Bounds) {
+				if filter.Max != palette.Max || filter.Min.Y != palette.Min.Y || filter.Dy() != ui.DropdownTriggerHeight || !filter.In(toolbar.Bounds) {
 					t.Fatalf("Log filter %v does not align with Map selector %v", filter, palette)
 				}
 				for i, b := range buttons {

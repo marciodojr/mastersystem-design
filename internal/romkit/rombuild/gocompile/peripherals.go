@@ -92,7 +92,7 @@ func (c *compiler) assetWord() {
 	c.epilogue()
 }
 
-func (c *compiler) uploadTilemap() {
+func (c *compiler) uploadTilemap(staged bool) {
 	c.prologue(0)
 	c.videoRegister(1, 0) // Blank the display for the full name-table transfer.
 	c.loadArgument(4)
@@ -103,13 +103,22 @@ func (c *compiler) uploadTilemap() {
 	c.sendVDPBytes(16)
 	c.bind(noPalette)
 	c.videoAddress(0x7800)
-	c.word(loadBC, tilemap.Size)
-	loop := c.label()
-	c.bind(loop)
-	c.emit(0x7e, 0xd3, vdpData, 0x23) // LD A,(HL); OUT; INC HL
-	c.emit(0x0b, 0x78, 0xb1)          // DEC BC; LD A,B; OR C
-	c.branch(jumpNZ, loop)
-	c.videoRegister(1, 0x40)
+	if staged {
+		// With the display off each OTIR copies 256 bytes, leaving B at zero.
+		// Six blocks fit between successive NTSC vertical blanks.
+		c.word(loadBC, vdpData)
+		for range tilemap.Size / 256 {
+			c.emit(0xed, 0xb3)
+		}
+	} else {
+		c.word(loadBC, tilemap.Size)
+		loop := c.label()
+		c.bind(loop)
+		c.emit(0x7e, 0xd3, vdpData, 0x23) // LD A,(HL); OUT; INC HL
+		c.emit(0x0b, 0x78, 0xb1)          // DEC BC; LD A,B; OR C
+		c.branch(jumpNZ, loop)
+		c.videoRegister(1, 0x40)
+	}
 	c.epilogue()
 }
 

@@ -71,6 +71,11 @@ func TestWorkspaceSavePoints(t *testing.T) {
 func TestProjectTransactionRestoresReferencesAndPositions(t *testing.T) {
 	w := openGraphicsFixture(t, "gopickuproom")
 	w.room.Visual[0][0].Tile = 3
+	if err := w.createRoom(); err != nil {
+		t.Fatal(err)
+	}
+	w.room.Visual[1][1].Tile = 3
+	w.selectRoom(0)
 	if err := w.save(); err != nil {
 		t.Fatal(err)
 	}
@@ -95,6 +100,10 @@ func TestProjectTransactionRestoresReferencesAndPositions(t *testing.T) {
 	if w.editorHistory[spritesTab].Len(false) != 0 || w.editorHistory[entitiesTab].Len(false) != 0 {
 		t.Fatal("obsolete slot references survived removal")
 	}
+	w.selectRoom(1)
+	if w.room.Visual[1][1].Tile != 2 || !w.room.dirty {
+		t.Fatal("inactive room was not remapped")
+	}
 	calls := 0
 	w.tiles.OnTilesChanged(func(projectassets.TileChange) {
 		calls++
@@ -102,7 +111,7 @@ func TestProjectTransactionRestoresReferencesAndPositions(t *testing.T) {
 		if calls%2 == 0 {
 			want = after
 		}
-		if !reflect.DeepEqual(w.actors.library, want.actors) || !reflect.DeepEqual(w.room.Layers, want.room.layers) {
+		if !reflect.DeepEqual(w.actors.library, want.actors) || !w.matchesRooms(want.rooms) {
 			t.Error("observer saw partial transaction")
 		}
 	})

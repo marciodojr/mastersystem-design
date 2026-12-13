@@ -15,6 +15,8 @@ cp -R romkit/examples/grimoires/cmd romkit/examples/grimoires/smsengine.json "$v
 go run ./cmd/smsengine workspace "$village"
 ```
 
+Choose **Map → Room → forest** to inspect the second map. The western road opens at column 0, rows 15–17. Use the [east road](#walk-to-the-forest) to visit it in the game.
+
 Choose **Emulator → Build & Play**. See the [workspace guide](../../../docs/guides/smsengine-workspace.md) for desktop setup. For a display-free build from the original sources, run the following from the repository root.
 
 ```sh
@@ -22,7 +24,7 @@ mkdir -p romkit/build
 go run ./cmd/smsengine-cli build -o romkit/build/grimoires.sms romkit/examples/grimoires/smsengine.json
 ```
 
-The Go source and all 134 tile patterns, map cells and palettes are original contributions under the [repository license](../../../LICENSE). The manifest holds the editable art. The build regenerates binary exports locally.
+The Go source and all 142 tile patterns, map cells and palettes are original contributions under the [repository license](../../../LICENSE). The manifest holds the editable art. The build regenerates binary exports locally.
 
 The traveler’s cape flutters while standing and walking. It trails to the right when facing west.
 
@@ -35,6 +37,18 @@ The fountain cycles through four frames of spray and ripples in the ROM. The sto
 The loose page floats above the pedestal in playback. The Map editor shows a fixed preview.
 
 ![The page floating above its pedestal](../../../docs/images/grimoires-page.gif)
+
+## Walk to the forest
+
+From the starting position, walk up four cells to the road just south of the fountain. Hold Right past the arch and off the east edge. You can cross on any of the three road tiles at the edge. The traveler stops on the same row at the west end of the forest road. Release Right, then press it again to walk into the clearing. The trees block the way north after two steps from the entrance.
+
+To return, follow the same road west and walk off the left edge on rows 15–17. Release Left when you arrive. You can make the trip before the ceremony or after learning Light. The book, collected page and revealed letters survive the trip. Restart clears your progress.
+
+## Open the forest trail
+
+The road ends at tangled roots under a faded star. If you arrive with an empty book, return west and [learn Light](#learn-light). Walk east along the forest road until the roots stop you. Release Right and press **X** (Button 2). The star lights up and the roots give way to a road. Walk through to explore the eastern clearing. You can do this before or after reading the inscription at the village gate.
+
+The passage stays open when you leave and come back. Restart restores the barrier. In **Map → Room → forest**, the **Collision** overlay shows the starting state. The two root cells at columns 12 and 13 on row 16 are Solid. The game changes them only for the current session.
 
 ## Meet the keeper
 
@@ -63,6 +77,8 @@ Walk around the fountain to the red-roofed hall. Stand below the white-haired ke
 Use a working copy and zero-based coordinates. In **Map → Entities**, place the Traveler spawn at row 20, column 17, two cells east of its original position. In **Env. → Paint**, mark row 19, column 17 Solid. Choose **Save**, reopen the copy, then **Build & Play**. Up turns the traveler toward the hall but the new wall blocks the step. Move left once and then up to pass it.
 
 The [movement notes](../../../docs/milestones/70-village-exploration.md#movement-and-artwork) describe the pose order and collision cell.
+
+[Original concept](../../../docs/games/grimoires/concept.md) · [Full game design and progress across releases](../../../docs/games/grimoires/game-design.md) · Includes story spoilers.
 
 ## Opening design
 

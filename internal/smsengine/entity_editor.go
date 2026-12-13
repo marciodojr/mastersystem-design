@@ -42,13 +42,17 @@ func (w *workspace) editEntityLibrary(action string) {
 		if entity == nil {
 			return
 		}
-		for _, placement := range w.room.Placements {
-			if placement.DefinitionID == entity.ID {
-				w.warn(fmt.Errorf("entity %q is used by map placement %q", entity.ID, placement.ID))
-				return
+		for i := range w.roomCount() {
+			for _, placement := range w.roomAt(i).Placements {
+				if placement.DefinitionID == entity.ID {
+					w.warn(fmt.Errorf("entity %q is used by map placement %q", entity.ID, placement.ID))
+					return
+				}
 			}
 		}
-		w.room.forgetDefinitionHistory(entity.ID)
+		for i := range w.roomCount() {
+			w.roomAt(i).forgetDefinitionHistory(entity.ID)
+		}
 		e.library.Entities = slices.Delete(e.library.Entities, e.entity, e.entity+1)
 		e.entity = max(0, min(e.entity, len(e.library.Entities)-1))
 		e.listOffset = min(e.listOffset, e.entity)
@@ -64,13 +68,17 @@ func (w *workspace) clickEntityFields(cursor image.Point, layout actorLayout) {
 	}
 	switch layout.actionAt(cursor) {
 	case "kind":
-		for _, placement := range w.room.Placements {
-			if placement.DefinitionID == entity.ID {
-				w.warn(fmt.Errorf("remove or reassign placement %q before changing this entity kind", placement.ID))
-				return
+		for i := range w.roomCount() {
+			for _, placement := range w.roomAt(i).Placements {
+				if placement.DefinitionID == entity.ID {
+					w.warn(fmt.Errorf("remove or reassign placement %q before changing this entity kind", placement.ID))
+					return
+				}
 			}
 		}
-		w.room.forgetDefinitionHistory(entity.ID)
+		for i := range w.roomCount() {
+			w.roomAt(i).forgetDefinitionHistory(entity.ID)
+		}
 		if entity.Kind == actor.Player {
 			entity.Kind = actor.Pickup
 			entity.Pickup = &actor.Collection{Effect: actor.Coin, Value: 1}

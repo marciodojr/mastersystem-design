@@ -65,7 +65,7 @@ func sectionHeight(id string) int {
 	case "colors":
 		return 42
 	case "palette":
-		return 130
+		return 103 + ui.DropdownTriggerHeight
 	case "inspector":
 		return 128
 	case "master":
@@ -228,10 +228,10 @@ func (e *editor) inspect(s *ebiten.Image, l editorLayout, left, right bool) {
 				if button(box(x+j*w/2, y, w/2-3, 26), label, p.bank == alternate) {
 					p.bank = alternate
 				}
-				e.previewTrigger(s, r, box(x+j*w/2, y+30, w/2-3, 27), j, left)
+				e.previewTrigger(s, r, box(x+j*w/2, y+30, w/2-3, ui.DropdownTriggerHeight), j, left)
 			}
 			for j, v := range pal {
-				b := box(x+j%8*(w/8), y+62+j/8*32, w/8-3, 29)
+				b := box(x+j%8*(w/8), y+35+ui.DropdownTriggerHeight+j/8*32, w/8-3, 29)
 				if hit(b) {
 					if left {
 						e.selectedColor = byte(j)

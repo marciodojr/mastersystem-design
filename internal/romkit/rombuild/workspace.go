@@ -42,18 +42,11 @@ func (m Manifest) RoomLayers() (tilemap.Layers, error) {
 	if m.Tilemap == nil {
 		return tilemap.Layers{}, nil
 	}
-	layers, err := tilemap.LoadLayers(*m.Tilemap, m.Scenery, m.Environment, m.Entities, m.Placements)
-	if err != nil {
-		return tilemap.Layers{}, err
-	}
 	var graphics tile.Project
 	if m.Tiles != nil {
 		graphics = tile.Project{Tiles: m.Tiles.Tiles, Catalog: m.Tiles.Catalog}
 	}
-	if err := layers.ResolveTileIDs(graphics); err != nil {
-		return tilemap.Layers{}, err
-	}
-	return layers, nil
+	return m.primaryRoom().layers(graphics, m.Entities)
 }
 
 // SetGraphics stores the editor snapshot. The current Tile editor edits slot 0,
@@ -101,13 +94,16 @@ func (m Manifest) buildAssets(root string) ([]gocompile.Asset, error) {
 	if err != nil {
 		return nil, err
 	}
+	if err := m.validateRoomBindings(); err != nil {
+		return nil, err
+	}
 	if m.Name == "" {
 		return loadAssets(root, m.Assets)
 	}
-	var tiles, room []byte
+	var tiles []byte
 	cram := pair.CRAM()
 	alternate := pair[1]
-	var layers tilemap.Layers
+
 	var actorData []byte
 	var definitionIDs map[string]byte
 	for _, asset := range m.Assets {
@@ -132,24 +128,9 @@ func (m Manifest) buildAssets(root string) ([]gocompile.Asset, error) {
 			}
 		}
 	}
-	if m.Tilemap != nil {
-		layers, err = m.RoomLayers()
-		if err != nil {
-			return nil, err
-		}
-		if err := resolveDefinitions(&layers, m.ActorLibrary, definitionIDs != nil); err != nil {
-			return nil, err
-		}
-		encoded, generated, err := layers.EncodeBackground(graphics.Tiles, pair)
-		if err != nil {
-			return nil, err
-		}
-		room = encoded
-		if len(generated) != 0 {
-			graphics.Tiles = append(append([]tile.Tile(nil), graphics.Tiles...), generated...)
-		}
-	} else if m.Scenery != nil || m.Environment != nil || m.Entities != nil || m.Placements != nil {
-		return nil, fmt.Errorf("environment and entities require a tilemap")
+	rooms, err := m.encodeRooms(&graphics, pair, definitionIDs != nil)
+	if err != nil {
+		return nil, err
 	}
 	if m.Tiles != nil {
 		var err error
@@ -165,6 +146,7 @@ func (m Manifest) buildAssets(root string) ([]gocompile.Asset, error) {
 			return nil, fmt.Errorf("requires a unique file under build/assets")
 		}
 		paths[path] = true
+		room := rooms[asset.Room]
 		switch asset.Type {
 		case "tiles":
 			return tiles, nil
@@ -179,22 +161,22 @@ func (m Manifest) buildAssets(root string) ([]gocompile.Asset, error) {
 			if m.Tilemap == nil {
 				return nil, fmt.Errorf("requires a tilemap")
 			}
-			return room, nil
+			return room.background, nil
 		case "actorlib":
 			return actorData, nil
 		case "roomdata":
 			if m.Tilemap == nil {
 				return nil, fmt.Errorf("requires a tilemap")
 			}
-			return layers.EncodeRoomData()
+			return room.layers.EncodeRoomData()
 		case "environment", "entities":
 			if m.Tilemap == nil {
 				return nil, fmt.Errorf("requires a tilemap")
 			}
 			if asset.Type == "environment" {
-				return layers.EncodeEnvironment(), nil
+				return room.layers.EncodeEnvironment(), nil
 			}
-			return layers.EncodeEntityReferences(definitionIDs), nil
+			return room.layers.EncodeEntityReferences(definitionIDs), nil
 		case "psg":
 			name := m.Effects[asset.Name]
 			if m.Sound != nil && name != "" {
@@ -212,11 +194,9 @@ func (m Manifest) buildAssets(root string) ([]gocompile.Asset, error) {
 	if err != nil {
 		return nil, err
 	}
-	if tilemap.UsesPalette1(room) {
-		for i := range assets {
-			if assets[i].Kind == "tilemap" {
-				assets[i].TilemapPalette = &alternate
-			}
+	for i := range assets {
+		if assets[i].Kind == "tilemap" && tilemap.UsesPalette1(assets[i].Data) {
+			assets[i].TilemapPalette = &alternate
 		}
 	}
 	return assets, nil

@@ -55,7 +55,7 @@ func (e *editor) dockInput(l editorLayout, clicked bool) bool {
 }
 
 func (l editorLayout) trigger() ui.Dropdown {
-	return ui.NewCompactDropdown(box(l.browser.Min.X+8, l.browser.Min.Y+9, 148, 30)).Above()
+	return ui.NewDropdown(box(l.browser.Min.X+8, l.browser.Min.Y, 148, 48)).Above()
 }
 
 func (l editorLayout) find() image.Rectangle {
@@ -63,7 +63,7 @@ func (l editorLayout) find() image.Rectangle {
 }
 
 func (l editorLayout) op(i int) image.Rectangle {
-	return box(l.browser.Max.X-ui.ButtonMargin*2-(len(browserOps)-i)*(ui.PanelButtonHeight+3), l.trigger().Trigger().Min.Y, ui.PanelButtonHeight+1, ui.PanelButtonHeight)
+	return box(l.browser.Max.X-ui.ButtonMargin*2-(len(browserOps)-i)*(ui.PanelButtonHeight+3), l.find().Min.Y, ui.PanelButtonHeight+1, ui.PanelButtonHeight)
 }
 
 func (e *editor) menuControls() tileControls {
@@ -77,7 +77,7 @@ func (e *editor) menuControls() tileControls {
 }
 
 func (e *editor) menuBounds(l editorLayout) ui.Dropdown {
-	return ui.NewCompactDropdown(box(l.op(0).Min.X, l.op(0).Min.Y, 186, 30)).Above()
+	return ui.NewDropdown(box(l.op(0).Min.X, l.browser.Min.Y, 186, 48)).Above()
 }
 
 func (e *editor) drawMenus(s *ebiten.Image, l editorLayout) {

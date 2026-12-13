@@ -62,6 +62,13 @@ func UploadPalette(palette Palette) { targetOnly() }
 // Workspace maps using Palette 1 also load the shared sprite color bank.
 func UploadTilemap(tilemap Tilemap) { targetOnly() }
 
+// StageTilemap blanks the display and loads a map. Start at VBlank and
+// call ShowDisplay during the next VBlank after updating sprites.
+func StageTilemap(tilemap Tilemap) { targetOnly() }
+
+// ShowDisplay enables the Mode 4 display after StageTilemap.
+func ShowDisplay() { targetOnly() }
+
 // RestoreMapTile restores the complete background entry at a visible coordinate.
 func RestoreMapTile(row, column uint8, tilemap Tilemap) { targetOnly() }
 

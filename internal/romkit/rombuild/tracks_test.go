@@ -322,3 +322,53 @@ func checkPageAudio(t *testing.T, rom []byte) {
 		}
 	}
 }
+
+// Compare each PSG update with a traveler who stops just before the exit.
+// The forest route reaches the sealed trail and returns to the entrance.
+func checkCrossingAudio(t *testing.T, rom []byte) {
+	t.Helper()
+	controls := bytes.Repeat([]byte{0xff}, 700)
+	hold := func(start, n int, key byte) {
+		for i := range n {
+			controls[start+i] = key
+		}
+	}
+	hold(60, 32, 0xfe)
+	hold(100, 128, 0xf7)
+	trace := func() [][]byte {
+		b := &trackBus{controls: controls}
+		copy(b.memory[:], rom)
+		cpu := z80.NewCPU(b, b)
+		var start, worst uint64
+		for range 4000000 {
+			n := len(b.writes)
+			ticks := cpu.Step().TotalTStates
+			if len(b.writes) == n {
+				continue
+			}
+			if n > 50 {
+				worst = max(worst, ticks-start)
+			}
+			start = ticks
+			if n == len(controls)-1 {
+				if worst >= 59736 {
+					t.Fatalf("crossing update exceeded NTSC frame: %d", worst)
+				}
+				t.Logf("longest route update: %d T-states", worst)
+				return b.writes[:n]
+			}
+		}
+		t.Fatal("crossing audio trace timed out")
+		return nil
+	}
+	reference := trace()
+	hold(238, 24, 0xf7)
+	hold(270, 120, 0xf7)
+	hold(410, 88, 0xfb)
+	hold(540, 24, 0xfb)
+	for i, writes := range trace() {
+		if !bytes.Equal(writes, reference[i]) {
+			t.Fatalf("PSG diverged at update %d: %x vs %x", i, writes, reference[i])
+		}
+	}
+}

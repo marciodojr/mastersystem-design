@@ -79,7 +79,7 @@ func (e *editor) previewTrigger(s *ebiten.Image, clip, b image.Rectangle, slot i
 		return
 	}
 	p := &e.colors.previews
-	menu := ui.NewCompactDropdown(b)
+	menu := ui.NewDropdown(b)
 	id := e.previewIDs()[slot]
 	if s != nil {
 		theme.DrawDropdown(s, e.face, menu, p.label(id), p.open && p.slot == slot)

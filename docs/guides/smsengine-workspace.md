@@ -127,6 +127,14 @@ romkit/build/bin/smsengine play "$room/build/game.sms"
 
 [Linux window startup guidance](../user-manual.md#linux-runtime-guidance)
 
+## Switch or create rooms
+
+Open a working copy of Grimoires and select **Map → Room → forest**. The room name stays visible while you edit artwork, collisions and placements. Choose **village** to return. Scroll over the menu to browse longer lists. An asterisk marks each changed room, including rooms outside the current view. Switching rooms clears the current selection and clipboard. Each room keeps its undo and redo history.
+
+Choose **+ New room** for a blank 32 × 24 map using the project’s tiles, palettes and entity definitions. The first unnamed map becomes `main` and additional maps receive IDs such as `room2`. Room creation stays pending until **Save** even if you undo every stroke. Saving writes all rooms. Reopening starts on the primary map. If a tile is still in use, the removal warning names the rooms to edit first.
+
+Map adds the [export bindings](../rom-development/14-kit-tooling-and-asset-contracts.md#named-rooms) when you create a room. Projects using a combined `roomdata` asset must split it into separate environment and entity bindings first. After saving, [refresh the Go declarations](#resolve-manifest-assets-in-your-editor) and connect the exits in game code. Choosing a room in Map leaves the game’s starting location unchanged.
+
 ## Paint a room
 
 Copy the [Pickup Room workspace](../../romkit/examples/gopickuproom) to a writable directory and open the copy with `smsengine workspace`.
