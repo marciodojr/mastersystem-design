@@ -12,17 +12,17 @@ import (
 
 type regionState struct {
 	ghost                                                      *ebiten.Image
-	hoverTransform                                             tilemap.Transform
 	noVisual, environment, entities, single, pending, geometry bool
 	attributes                                                 [2]string
 	clipboard                                                  regionData
 }
 
 type regionData struct {
-	bounds       image.Rectangle
-	cells        map[image.Point]regionCell
-	placements   []tilemap.Placement
-	scenery, cut bool
+	bounds         image.Rectangle
+	cells          map[image.Point]regionCell
+	placements     []tilemap.Placement
+	scenery, cut   bool
+	replaceArtwork bool // Allow visible artwork replacement for moves and artwork-only pastes.
 }
 
 type regionCell struct {
@@ -115,12 +115,14 @@ func (r *roomEditor) transfer(data regionData, delta image.Point, moving bool, t
 				art.Transform = art.Transform.Then(transform)
 			}
 			if data.scenery {
-				if next.Scenery[p.Y][p.X] != nil {
+				existing := next.Scenery[p.Y][p.X]
+				if existing != nil && (!data.replaceArtwork || !r.priorityArtworkVisible(existing.Priority)) {
 					return fmt.Errorf("scenery at %v is occupied", p)
 				}
 				next.Scenery[p.Y][p.X] = &art
 			} else {
-				if next.Visual[p.Y][p.X] != (tilemap.Cell{}) {
+				existing := next.Visual[p.Y][p.X]
+				if existing != (tilemap.Cell{}) && (!data.replaceArtwork || !r.priorityArtworkVisible(existing.Priority)) {
 					return fmt.Errorf("artwork at %v is occupied", p)
 				}
 				next.Visual[p.Y][p.X] = art
@@ -160,7 +162,9 @@ func (r *roomEditor) transfer(data regionData, delta image.Point, moving bool, t
 }
 
 func (r *roomEditor) moveSelectedTiles(delta image.Point) error {
-	return r.transfer(r.captureRegion(), delta, true, tilemap.Identity)
+	data := r.captureRegion()
+	data.replaceArtwork = true
+	return r.transfer(data, delta, true, tilemap.Identity)
 }
 
 func (r *roomEditor) pasteRegion(at image.Point) error {
@@ -204,7 +208,22 @@ func (w *workspace) regionAction(section, id string) {
 		}
 	case "clipboard":
 		if id == "paste" {
-			state.pending = !state.clipboard.bounds.Empty()
+			data := &state.clipboard
+			if data.bounds.Empty() {
+				return
+			}
+			// Anchor a paste at the top left of the destination selection.
+			// Paste with the source still selected keeps click-to-place mode.
+			if data.replaceArtwork && r.selectionScenery == data.scenery {
+				target := r.regionBounds()
+				if !target.Empty() && target.Min != data.bounds.Min && r.selectionCell(target.Min) != nil {
+					if err := r.pasteRegion(target.Min); err != nil {
+						w.warn(err)
+					}
+					return
+				}
+			}
+			state.pending = true
 			return
 		}
 		if id == "clear" {
@@ -218,6 +237,7 @@ func (w *workspace) regionAction(section, id string) {
 		state.pending = id == "duplicate"
 		if id != "delete" {
 			data.cut = id == "cut"
+			data.replaceArtwork = id != "duplicate" && !state.noVisual && !state.environment && !state.entities
 			state.clipboard = data
 		}
 		if id == "delete" || id == "cut" {

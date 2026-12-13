@@ -367,6 +367,49 @@ func TestRoomWheelZoomAnchorsCursorAndClamps(t *testing.T) {
 	}
 }
 
+func TestMapTransformControlsRequireClick(t *testing.T) {
+	w := openGraphicsFixture(t, "grimoires")
+	w.Layout(1500, 950)
+	w.selectTab(mapTab)
+	chooseRoom(t, w, 2)
+	r := &w.room
+	r.tool = selectCells
+	r.selectionStart = image.Pt(26, 10)
+	r.selectRectangle(r.selectionStart)
+	layout := w.mapLayout()
+	original := r.Visual[10][26]
+	for _, c := range generatedMapInspector.BrushControls {
+		point := mapSelectionPoint(t, layout, c.Action).Add(image.Pt(6, 6))
+		w.updateMap(point, false, false)
+		if r.Visual[10][26] != original || r.dirty || r.region.ghost != nil {
+			t.Fatalf("hover on action %d changed selection or created a ghost", c.Action)
+		}
+	}
+	click := func(action int) {
+		point := mapSelectionPoint(t, layout, action).Add(image.Pt(6, 6))
+		w.updateMap(point, true, true)
+		w.updateMap(point, false, false)
+	}
+	click(3)
+	rotated := r.Visual[10][26]
+	if rotated.Transform != tilemap.Rotate90 {
+		t.Fatal("click did not rotate selected tile")
+	}
+	reset := len(roomTransforms)
+	w.updateMap(mapSelectionPoint(t, layout, reset), false, false)
+	if r.Visual[10][26] != rotated {
+		t.Fatal("Reset applied on hover")
+	}
+	click(reset)
+	if r.Visual[10][26] != original {
+		t.Fatal("Reset did not restore orientation")
+	}
+	w.restoreMapHistory(false)
+	if r.Visual[10][26] != rotated {
+		t.Fatal("undo did not restore rotation")
+	}
+}
+
 func TestRoomSelectionTransformsEntriesInPlace(t *testing.T) {
 	w, err := newWorkspace()
 	if err != nil {
@@ -437,6 +480,9 @@ func TestRoomSelectionAttributesMoveAndPriorityFilter(t *testing.T) {
 
 	room.Visual[1][1] = tilemap.Cell{Tile: 1}
 	room.Visual[1][2] = tilemap.Cell{Tile: 2}
+	covered := tilemap.Cell{Tile: 4, Transform: tilemap.FlipHorizontal}
+	room.Visual[1][3] = covered
+	room.Environment[1][3].Properties = tilemap.Solid
 	room.Scenery[1][1] = &tilemap.Cell{Tile: 3, Priority: true}
 	room.Environment[1][1].Properties = tilemap.Solid
 
@@ -473,11 +519,11 @@ func TestRoomSelectionAttributesMoveAndPriorityFilter(t *testing.T) {
 	w.updateRoom(at(2, 1), false, false)
 	_, moved := room.selection[image.Pt(3, 1)]
 	if room.Visual[1][1] != (tilemap.Cell{}) || room.Visual[1][2].Tile != 1 || room.Visual[1][3].Tile != 2 ||
-		!moved || room.Scenery[1][1].Tile != 3 || room.Environment[1][1].Properties != tilemap.Solid {
+		!moved || room.Environment[1][3].Properties != tilemap.Solid || room.Scenery[1][1].Tile != 3 || room.Environment[1][1].Properties != tilemap.Solid {
 		t.Fatal("overlapping move did not preserve the entries or changed another layer")
 	}
 	click(roomToolbarAction(w, false).Min)
-	if room.Visual[1][1].Tile != 1 || room.Visual[1][2].Tile != 2 || !room.selection[image.Pt(1, 1)] {
+	if room.Visual[1][1].Tile != 1 || room.Visual[1][2].Tile != 2 || room.Visual[1][3] != covered || !room.selection[image.Pt(1, 1)] {
 		t.Fatal("Undo did not restore the overlapping move and its selection")
 	}
 	click(roomToolbarAction(w, true).Min)
