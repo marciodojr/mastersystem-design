@@ -21,7 +21,7 @@ func testArtwork(t *testing.T) *editor {
 	if err := project.AddTiles(1, make([]tile.Tile, 3)); err != nil {
 		t.Fatal(err)
 	}
-	e := &editor{project: project, selectedColor: 3, secondary: 7, tool: "pencil", tileFilter: TileSetFilter{Set: 1}}
+	e := &editor{project: project, tileSession: tileSession{selectedColor: 3, secondary: 7, tool: "pencil", tileFilter: TileSetFilter{Set: 1}}}
 	if !e.selectRectangle(e.browserSlots(), 2, 3, 0) || !slices.Equal(e.art.slots, []int{0, 2, 3, 4}) {
 		t.Fatal(e.art)
 	}
@@ -31,20 +31,20 @@ func testArtwork(t *testing.T) *editor {
 func TestFilteredStrokeAndHistory(t *testing.T) {
 	e := testArtwork(t)
 	before := (&View{e}).CaptureHistory()
-	e.history.pending = &before
 	e.startStroke(image.Pt(6, 7), true)
 	e.dragStroke(image.Pt(9, 7))
 	e.dragStroke(image.Pt(9, 10))
-	e.painting = false
-	e.finishHistory()
-	if e.editRevision != 1 || len(e.history.undo) != 1 || e.project.Tiles[0][63] != 7 || e.project.Tiles[2][56] != 7 || e.project.Tiles[4][17] != 7 || e.project.Tiles[1] != (tile.Tile{}) {
+	e.gesture.Release()
+	if e.editRevision != 1 || e.project.Tiles[0][63] != 7 || e.project.Tiles[2][56] != 7 || e.project.Tiles[4][17] != 7 || e.project.Tiles[1] != (tile.Tile{}) {
 		t.Fatal("stroke did not span mapped slots in one edit")
 	}
-	e.undoEdit(false)
+	v := &View{e}
+	after := v.CaptureHistory()
+	v.RestoreHistory(before)
 	if !reflect.DeepEqual(e.project, before.Project) {
 		t.Fatal("undo changed project")
 	}
-	e.undoEdit(true)
+	v.RestoreHistory(after)
 	if e.project.Tiles[4][17] != 7 || len(e.art.slots) != 4 {
 		t.Fatal("redo lost pixels or mapping")
 	}
@@ -64,7 +64,7 @@ func TestPixelToolsAndSelection(t *testing.T) {
 			if tool != "fill" {
 				e.dragStroke(image.Pt(9, 9))
 			}
-			e.painting = false
+			e.gesture.Release()
 			if tool == "select" {
 				if e.art.selection != image.Rect(6, 6, 10, 10) || e.dirty {
 					t.Fatal("selection changed data")
@@ -200,62 +200,51 @@ func TestCandidateStagingAndLibrary(t *testing.T) {
 
 func TestToolbarAndBrowserBounds(t *testing.T) {
 	for _, size := range []image.Point{{780, 540}, {848, 520}, {980, 716}, {1280, 620}, {1366, 668}, {1600, 800}, {1920, 980}} {
-		for _, embedded := range []bool{false, true} {
-			e := testArtwork(t)
-			e.embedded = embedded
-			e.Layout(size.X, size.Y)
-			for _, mode := range []tileMode{tileModeEditor, tileModeGenerator, tileModeLibrary} {
-				e.generation.open = mode == tileModeGenerator
-				e.setLibrary.open = mode == tileModeLibrary
-				l := e.layout()
-				if !l.browser.In(image.Rectangle{Max: e.size}) || l.browser.Overlaps(l.canvas) || l.inspector.Overlaps(l.browser) {
-					t.Fatalf("dock at %v", size)
-				}
-				if l.find().Overlaps(l.op(0)) || !l.op(len(browserOps)-1).In(l.browser) {
-					t.Fatalf("browser controls at %v", size)
-				}
-				e.overflow = true
-				used := []image.Rectangle{(&View{e}).HistoryButton(0), (&View{e}).HistoryButton(1)}
-				if !embedded {
-					for i := range projectOps {
-						used = append(used, l.projectAction(projectOps[i].id))
-					}
-				}
-				e.actions(l, func(a tileAction, b image.Rectangle, menu bool) {
-					if !b.In(image.Rectangle{Max: e.size}) {
-						t.Fatalf("%s out of bounds at %v", a.id, size)
-					}
-					for _, other := range used {
-						if b.Overlaps(other) {
-							t.Fatalf("%s overlaps %v at %v", a.id, other, size)
-						}
-					}
-					used = append(used, b)
-				})
+		e := testArtwork(t)
+		e.Layout(size.X, size.Y)
+		for _, mode := range []tileMode{tileModeEditor, tileModeGenerator, tileModeLibrary} {
+			e.generation.open = mode == tileModeGenerator
+			e.setLibrary.open = mode == tileModeLibrary
+			l := e.layout()
+			if !l.browser.In(image.Rectangle{Max: e.size}) || l.browser.Overlaps(l.canvas) || l.inspector.Overlaps(l.browser) {
+				t.Fatalf("dock at %v", size)
 			}
+			if l.find().Overlaps(l.op(0)) || !l.op(len(browserOps)-1).In(l.browser) {
+				t.Fatalf("browser controls at %v", size)
+			}
+			e.overflow = true
+			used := []image.Rectangle{(&View{e}).HistoryButton(0), (&View{e}).HistoryButton(1)}
+			e.actions(l, func(a tileAction, b image.Rectangle, menu bool) {
+				if !b.In(image.Rectangle{Max: e.size}) {
+					t.Fatalf("%s out of bounds at %v", a.id, size)
+				}
+				for _, other := range used {
+					if b.Overlaps(other) {
+						t.Fatalf("%s overlaps %v at %v", a.id, other, size)
+					}
+				}
+				used = append(used, b)
+			})
 		}
 	}
 }
 
 func TestCursorZoomAndClipping(t *testing.T) {
-	original := generatedTileModes
-	t.Cleanup(func() { generatedTileModes = original })
 	for _, enabled := range []bool{true, false} {
-		for i, mode := range generatedTileModes {
-			generatedTileModes[i].Canvas = mode.Canvas.WithScrollbars(enabled)
-		}
-		checkCursorZoomAndClipping(t)
+		mode := tileModeDefinition(tileModeEditor)
+		mode.Canvas = mode.Canvas.WithScrollbars(enabled)
+		checkCursorZoomAndClipping(t, mode)
 	}
 }
 
-func checkCursorZoomAndClipping(t *testing.T) {
+func checkCursorZoomAndClipping(t *testing.T, mode tileModeControl) {
 	t.Helper()
 	e := testArtwork(t)
 	e.Layout(1280, 720)
-	l := e.layout()
+	l := e.layoutForMode(mode)
 	cursor := l.content.Bounds.Min.Add(image.Pt(9, 11).Mul(l.pixelSize)).Add(image.Pt(2, 2))
 	e.zoomAt(l, cursor, 1)
-	next := e.layout()
+	next := e.layoutForMode(mode)
 	if p, ok := next.cell(cursor); !ok || p != image.Pt(9, 11) {
 		t.Fatal("zoom moved hovered pixel", p)
 	}
@@ -265,64 +254,51 @@ func checkCursorZoomAndClipping(t *testing.T) {
 }
 
 func TestTileCanvasScrollbarsReachLastPixel(t *testing.T) {
-	original := generatedTileModes
-	t.Cleanup(func() { generatedTileModes = original })
-	for i, mode := range generatedTileModes {
-		if mode.Mode == tileModeEditor {
-			generatedTileModes[i].Canvas = mode.Canvas.WithScrollbars(true)
-			generatedTileModes[i].Canvas.ScrollbarGutter = image.Pt(12, 16)
+	mode := tileModeDefinition(tileModeEditor)
+	mode.Canvas = mode.Canvas.WithScrollbars(true)
+	mode.Canvas.ScrollbarGutter = image.Pt(12, 16)
+	e := testArtwork(t)
+	e.Layout(980, 716)
+	fit := e.layoutForMode(mode)
+	for _, bar := range fit.content.Bars {
+		if !bar.Thumb.Empty() {
+			t.Fatal("fitted artwork has a scrollbar")
 		}
 	}
-	for _, embedded := range []bool{true, false} {
-		e := testArtwork(t)
-		e.embedded = embedded
-		e.Layout(980, 716)
-		fit := e.layout()
-		for _, bar := range fit.content.Bars {
-			if !bar.Thumb.Empty() {
-				t.Fatal("fitted artwork has a scrollbar")
-			}
+	e.zoomStep = 80
+	for axis := range 2 {
+		l := e.layoutForMode(mode)
+		bar := l.content.Bars[axis]
+		if _, ok := l.cell(bar.Track.Min); ok {
+			t.Fatal("scrollbar accepted a drawing click")
 		}
-		e.zoomStep = 80
-		for axis := range 2 {
-			l := e.layout()
-			bar := l.content.Bars[axis]
-			if _, ok := l.cell(bar.Track.Min); ok {
-				t.Fatal("scrollbar accepted a drawing click")
-			}
-			if !e.pixelScroll.Update(l.content.Bars, &e.pixelOffset, bar.Thumb.Min, true, true) {
-				t.Fatalf("axis %d did not capture", axis)
-			}
-			e.pixelScroll.Update(l.content.Bars, &e.pixelOffset, bar.Track.Max, false, true)
-			e.pixelScroll.Update(l.content.Bars, &e.pixelOffset, bar.Track.Max, false, false)
+		if !e.pixelScroll.Update(l.content.Bars, &e.pixelOffset, bar.Thumb.Min, true, true) {
+			t.Fatalf("axis %d did not capture", axis)
 		}
-		l := e.layout()
-		last := l.panel.Viewport.Max.Sub(image.Pt(1, 1))
-		if p, ok := l.cell(last); !ok || p != image.Pt(15, 15) || l.content.Offset != l.content.Limit {
-			t.Fatalf("last pixel %v, scroll %v", p, l.content)
-		}
-		e.zoomAt(l, last, 0)
-		if e.layout().content.Bounds != fit.content.Bounds || e.dirty || e.editRevision != 0 {
-			t.Fatal("fit did not restore the clean canvas")
-		}
+		e.pixelScroll.Update(l.content.Bars, &e.pixelOffset, bar.Track.Max, false, true)
+		e.pixelScroll.Update(l.content.Bars, &e.pixelOffset, bar.Track.Max, false, false)
+	}
+	l := e.layoutForMode(mode)
+	last := l.panel.Viewport.Max.Sub(image.Pt(1, 1))
+	if p, ok := l.cell(last); !ok || p != image.Pt(15, 15) || l.content.Offset != l.content.Limit {
+		t.Fatalf("last pixel %v, scroll %v", p, l.content)
+	}
+	e.zoomAt(l, last, 0)
+	if e.layoutForMode(mode).content.Bounds != fit.content.Bounds || e.dirty || e.editRevision != 0 {
+		t.Fatal("fit did not restore the clean canvas")
 	}
 }
 
 func TestConfiguredTileControlOrder(t *testing.T) {
-	e := testArtwork(t)
+	e := commandView(t)
 	e.Layout(980, 716)
 	l := e.layout()
 	v := &View{e}
-	for _, group := range []*tileControls{&projectOps, &historyOps, &browserOps, &viewsOps, &tilesOps} {
+	for _, group := range []*tileControls{&historyOps, &browserOps, &viewsOps, &tilesOps} {
 		original := *group
 		*group = slices.Clone(original)
 		slices.Reverse(*group)
 		t.Cleanup(func() { *group = original })
-	}
-	for i, item := range projectOps {
-		if l.projectAction(item.id) != l.toolbar.Right(len(projectOps)-1-i) {
-			t.Fatalf("wrong bounds for %s", item.id)
-		}
 	}
 	for i, id := range []string{"undo", "redo"} {
 		first := v.HistoryButton(i).Min.X < v.HistoryButton(1-i).Min.X
@@ -344,7 +320,6 @@ func TestConfiguredTileControlOrder(t *testing.T) {
 
 func TestWorkspaceTileToolbarCentersHistoryAndVisibleTools(t *testing.T) {
 	e := testArtwork(t)
-	e.embedded = true
 	v := &View{e}
 	for _, width := range []int{848, 981, 1160, 1920} {
 		e.Layout(width, 620)

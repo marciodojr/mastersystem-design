@@ -129,9 +129,5 @@ func (e *editor) openBatch(name string) {
 	e.generation.candidates = library.Effects
 	e.generation.selected, e.generation.first = 0, 0
 	e.resetCueView()
-	e.report("", false)
-	e.refreshSoundLibrary()
-	if !e.failed {
-		e.report("Opened "+name, false)
-	}
+	e.report("Opened "+name, false)
 }

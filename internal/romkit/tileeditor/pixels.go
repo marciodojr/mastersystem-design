@@ -42,7 +42,7 @@ func (e *editor) resetArt() {
 	e.browser.extra = nil
 	e.pixelOffset = image.Point{}
 	e.zoomShift = image.Point{}
-	e.painting = false
+	e.gesture.Release()
 	e.browser.reveal = true
 }
 
@@ -155,6 +155,7 @@ type stroke struct {
 }
 
 func (e *editor) startStroke(p image.Point, right bool) {
+	e.cancelStroke()
 	a := e.region()
 	if e.tool == "pick" {
 		v := *a.pixel(e.project.Tiles, p)
@@ -173,20 +174,21 @@ func (e *editor) startStroke(p image.Point, right bool) {
 		s.ink = 0
 	}
 	e.stroke = s
-	e.painting = true
 	e.lastCell = p
-	e.dragStroke(p)
+	e.gesture.Begin(p, e.dragStroke, func(committed bool) {
+		if !committed {
+			copy(e.project.Tiles, e.stroke.before)
+			e.dirty = e.stroke.dirty
+			e.editRevision = e.stroke.revision
+			e.art.selection = e.stroke.prior
+		} else if e.editRevision != e.stroke.revision {
+			e.changes.Commit(e.project, e.editRevision)
+		}
+		e.stroke = stroke{}
+	})
 }
 
-func (e *editor) cancelStroke() {
-	if e.painting {
-		copy(e.project.Tiles, e.stroke.before)
-		e.dirty = e.stroke.dirty
-		e.editRevision = e.stroke.revision
-		e.art.selection = e.stroke.prior
-		e.painting = false
-	}
-}
+func (e *editor) cancelStroke() { e.gesture.Cancel() }
 
 func (e *editor) dragStroke(p image.Point) {
 	a := e.region()

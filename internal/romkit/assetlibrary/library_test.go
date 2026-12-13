@@ -3,6 +3,7 @@ package assetlibrary
 import (
 	"bytes"
 	"io"
+	"os"
 	"path/filepath"
 	"reflect"
 	"testing"
@@ -10,40 +11,51 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/romkit/assetgen"
 )
 
-func TestSoundApprovalDeduplicatesAndKeepsEditableProjects(t *testing.T) {
+func TestPublishedSoundKeepsNameIdentityAndSnapshot(t *testing.T) {
 	library := Library{Dir: t.TempDir()}
 	cues, err := assetgen.Cues("Error", 42, 1)
 	if err != nil {
 		t.Fatal(err)
 	}
 	effect := cues.Effects[0]
-	soundEntry := Entry{Name: effect.Name, Role: "Error", Seed: 42, Candidate: 1}
-	added, err := library.ApproveSound(soundEntry, effect)
-	if err != nil || !added {
-		t.Fatalf("cue approval failed: %v", err)
+	if err := library.PublishSound("Pickup chime", effect); err != nil {
+		t.Fatal(err)
 	}
-	effect.Name = "Rename only"
-	added, err = library.ApproveSound(soundEntry, effect)
-	if err != nil || added {
-		t.Fatalf("a renamed cue should not count as a new approval: %v", err)
+	if err := library.PublishSound(" PICKUP CHIME ", effect); err == nil {
+		t.Fatal("duplicate publication replaced an effect")
 	}
-	sounds, err := library.Entries("sound")
-	if err != nil || len(sounds) != 1 {
-		t.Fatalf("expected one sound entry: %v, %v", sounds, err)
+	entries, err := library.Sounds()
+	if err != nil || len(entries) != 1 {
+		t.Fatalf("entries: %v, %v", entries, err)
 	}
-	loaded, err := library.LoadSound(sounds[0])
-	if err != nil || !reflect.DeepEqual(loaded, cues.Effects[0]) {
-		t.Fatalf("first approved cue was not preserved: %v", err)
+	// This ID is also used by the bundled Pickup chime publication.
+	if entries[0].Kind != "sound-effects" || entries[0].ID != "e4678245767fe7c45df76465ed5437073085713a0b2ac34101f0bbfca5a6e121" {
+		t.Fatal(entries[0])
+	}
+	loaded, err := library.LoadSound(entries[0])
+	effect.Name = "Pickup chime"
+	if err != nil || !reflect.DeepEqual(loaded, effect) {
+		t.Fatalf("unexpected published effect: %v, %v", loaded, err)
+	}
+}
+
+func TestSoundsIgnoreLegacyDirectory(t *testing.T) {
+	library := Library{Dir: t.TempDir()}
+	// An older installation may still have this directory alongside newer publications.
+	if err := os.WriteFile(filepath.Join(library.Dir, "sound"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if entries, err := library.Sounds(); err != nil || len(entries) != 0 {
+		t.Fatalf("unexpected legacy lookup: %v, %v", entries, err)
 	}
 }
 
 func TestBundledLibraryHasEditableProjects(t *testing.T) {
 	library := Library{Dir: filepath.Join("..", "..", "..", DefaultDir)}
-	effects, err := library.Entries("sound")
+	effects, err := library.Sounds()
 	if err != nil {
 		t.Fatal(err)
 	}
-	var oneShots int
 	for _, entry := range effects {
 		effect, err := library.LoadSound(entry)
 		if err != nil {
@@ -52,33 +64,21 @@ func TestBundledLibraryHasEditableProjects(t *testing.T) {
 		if _, err := effect.Project().Encode(); err != nil {
 			t.Fatalf("%s: %v", entry.Name, err)
 		}
-		switch entry.Role {
-		case "Error", "Pickup", "Confirm", "Damage", "Attack", "Jump", "Landing":
-			if !effect.Loop {
-				oneShots++
-			}
-		}
-	}
-	if oneShots < 160 {
-		t.Fatalf("bundled library has %d core one-shots, want at least 160", oneShots)
 	}
 }
 
 func TestStarterMusicLoopsRepeatInPreview(t *testing.T) {
 	library := Library{Dir: filepath.Join("..", "..", "..", DefaultDir)}
-	entries, err := library.Entries("sound")
+	entries, err := library.Sounds()
 	if err != nil {
 		t.Fatal(err)
 	}
-	picks := map[string]string{
-		"Ambience":    "Ruins Echo 01 · 42",
-		"Boss Battle": "Boss Encounter 01 · 42",
-	}
+	picks := map[string]bool{"Library room Ambience": true, "Library room Boss battle": true}
 	for _, entry := range entries {
-		if picks[entry.Role] != entry.Name {
+		if !picks[entry.Name] {
 			continue
 		}
-		t.Run(entry.Role, func(t *testing.T) {
+		t.Run(entry.Name, func(t *testing.T) {
 			effect, err := library.LoadSound(entry)
 			if err != nil || !effect.Loop {
 				t.Fatalf("could not open starter loop: %v", err)
@@ -102,7 +102,7 @@ func TestStarterMusicLoopsRepeatInPreview(t *testing.T) {
 				}
 			}
 		})
-		delete(picks, entry.Role)
+		delete(picks, entry.Name)
 	}
 	if len(picks) != 0 {
 		t.Fatalf("missing starter loops: %v", picks)

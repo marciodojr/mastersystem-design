@@ -15,8 +15,8 @@ func TestModesKeepSelectionAndPreviewState(t *testing.T) {
 		t.Fatal(err)
 	}
 	editor := editor{
-		project: project, selectedTile: len(project.Tiles) - 1, selectedColor: 3,
-		dirty: true, editRevision: 4, zoomStep: 3,
+		project: project, tileSession: tileSession{selectedTile: len(project.Tiles) - 1, selectedColor: 3, zoomStep: 3},
+		dirty: true, editRevision: 4,
 		tileSets: assetlibrary.Library{Dir: t.TempDir()},
 	}
 	if err := editor.tileSets.PublishTileSet("Test tiles", project); err != nil {
@@ -63,17 +63,6 @@ func TestModesKeepSelectionAndPreviewState(t *testing.T) {
 	}
 }
 
-func TestRepeatedCloseRequestsKeepUnsavedDialogOpen(t *testing.T) {
-	editor := editor{project: tile.NewProject(), dirty: true}
-	editor.confirmRemoval(false)
-	for range 2 {
-		if editor.RequestClose() || !editor.confirmDialog.Open || editor.removal != nil ||
-			editor.confirmDialog.Title != closePrompt.Title {
-			t.Fatal("the window should stay open until the user confirms")
-		}
-	}
-}
-
 func TestTileTransformChangesOnlySelectedPattern(t *testing.T) {
 	project := tile.NewProject()
 	if err := project.CreateSet("Second"); err != nil {
@@ -81,7 +70,7 @@ func TestTileTransformChangesOnlySelectedPattern(t *testing.T) {
 	}
 	project.Tiles[0][0] = 2
 	project.Tiles[1][0] = 3
-	editor := editor{project: project, selectedTile: 1, size: image.Pt(minWidth, minHeight)}
+	editor := editor{project: project, tileSession: tileSession{selectedTile: 1}, size: image.Pt(minWidth, minHeight)}
 	editor.transformTile(tilemap.FlipHorizontal)
 	if editor.project.Tiles[0][0] != 2 || editor.project.Tiles[1][0] != 0 || editor.project.Tiles[1][7] != 3 ||
 		editor.project.Palette != project.Palette || !editor.dirty || editor.editRevision != 1 {

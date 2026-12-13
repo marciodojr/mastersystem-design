@@ -12,8 +12,8 @@ import (
 )
 
 type tileAction struct {
-	id, icon, label, key, name string
-	separator                  bool
+	id, command, icon, label, key, name string
+	separator                           bool
 }
 
 func modifier() bool {
@@ -24,26 +24,14 @@ func mouseHeld() bool {
 	return ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft) || ebiten.IsMouseButtonPressed(ebiten.MouseButtonRight)
 }
 
-// StartsEdit tells both history owners when to checkpoint before dispatch.
+// StartsEdit tells the workspace when to checkpoint before dispatch.
 func StartsEdit() bool {
 	return inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) || inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonRight) || len(inpututil.AppendJustPressedKeys(nil)) > 0
 }
 
-func (e *editor) toolbarConfig() ui.CompactToolbar {
-	bar := tileToolbar
-	if e.embedded {
-		bar.Format = ui.IconOnly
-	}
-	return bar
-}
-
 func (e *editor) visitTools(toolbar ui.EditorToolbar, open bool, visit func(int, image.Rectangle, bool)) {
-	trailing := 0
-	if !e.embedded {
-		trailing = len(projectOps)
-	}
 	items := tileActions[e.mode()]
-	e.toolbarConfig().Visit(toolbar, len(historyOps), trailing, e.size.Y, len(items), open, func(i int) bool { return items[i].separator }, visit)
+	tileToolbar.Visit(toolbar, len(historyOps), 0, e.size.Y, len(items), open, func(i int) bool { return items[i].separator }, visit)
 }
 
 func (e *editor) actions(l editorLayout, visit func(tileAction, image.Rectangle, bool)) {
@@ -75,15 +63,6 @@ func (e *editor) drawToolbar(s *ebiten.Image, l editorLayout) {
 	for i := range 2 {
 		label := v.HistoryLabel(i == 1)
 		r := v.HistoryButton(i)
-		if !e.embedded {
-			state := ui.ButtonDefault
-			if i == 0 && len(e.history.undo) == 0 || i == 1 && len(e.history.redo) == 0 {
-				state = ui.ButtonDisabled
-			} else if e.cursor.In(r) {
-				state = ui.ButtonHovered
-			}
-			theme.DrawHistoryButton(s, e.face, r, e.toolbarConfig().Format, label, i == 1, state)
-		}
 		if e.cursor.In(r) {
 			e.tip = label + [...]string{"  [Ctrl+Z]", "  [Ctrl+Y]"}[i]
 		}
@@ -111,7 +90,7 @@ func (e *editor) drawToolbar(s *ebiten.Image, l editorLayout) {
 		} else if e.cursor.In(r) {
 			state = ui.ButtonHovered
 		}
-		format := e.toolbarConfig().Format
+		format := tileToolbar.Format
 		theme.DrawToolbarButton(s, e.face, r, format, a.name, state, func(x, y float32, tint color.Color) {
 			drawToolIcon(s, a.icon, x, y, tint)
 		})
@@ -250,24 +229,16 @@ func (e *editor) drawTip(s *ebiten.Image) {
 func (e *editor) toolbarInput(l editorLayout, clicked bool) bool {
 	key := inpututil.IsKeyJustPressed
 	if clicked {
-		if !e.embedded {
-			for i := range 2 {
-				if e.cursor.In((&View{e}).HistoryButton(i)) {
-					e.undoEdit(i == 1)
-					return true
-				}
-			}
-		}
-		hit := ""
+		var hit tileAction
 		e.actions(l, func(a tileAction, r image.Rectangle, menu bool) {
 			if e.cursor.In(r) {
-				hit = a.id
+				hit = a
 			}
 		})
-		if hit != "" || e.overflow {
-			e.overflow = hit == "more" && !e.overflow
-			if hit != "" && hit != "more" {
-				e.dispatch(hit, l)
+		if hit.id != "" || e.overflow {
+			e.overflow = hit.id == "more" && !e.overflow
+			if hit.id != "" && hit.id != "more" {
+				e.execute(hit.command, l)
 			}
 			return true
 		}
@@ -278,18 +249,21 @@ func (e *editor) toolbarInput(l editorLayout, clicked bool) bool {
 		}
 		return true
 	}
-	if e.HasTextFocus() || mouseHeld() {
+	if mouseHeld() {
 		return false
 	}
-	if modifier() {
-		if !e.embedded && (key(ebiten.KeyZ) || key(ebiten.KeyY)) {
-			e.undoEdit(key(ebiten.KeyY) || ebiten.IsKeyPressed(ebiten.KeyShift))
-			return true
-		}
+	return e.toolbarShortcut(l, key, modifier())
+}
+
+func (e *editor) toolbarShortcut(l editorLayout, key func(ebiten.Key) bool, modified bool) bool {
+	if e.HasTextFocus() || e.confirmDialog.Open || e.overflow {
+		return false
+	}
+	if modified {
 		if e.mode() == tileModeEditor {
 			for i, k := range []ebiten.Key{ebiten.KeyC, ebiten.KeyV, ebiten.KeyD} {
 				if key(k) {
-					e.tileOp([]string{"copy", "paste", "duplicate"}[i])
+					e.execute([]string{"tile.browser.copy", "tile.browser.paste", "tile.browser.duplicate"}[i], l)
 					return true
 				}
 			}
@@ -304,6 +278,10 @@ func (e *editor) toolbarInput(l editorLayout, clicked bool) bool {
 		e.dispatch("minus", l)
 		return true
 	}
+	return e.actionShortcut(l, key)
+}
+
+func (e *editor) actionShortcut(l editorLayout, key func(ebiten.Key) bool) bool {
 	for _, a := range tileActions[e.mode()] {
 		if a.key == "" {
 			continue
@@ -312,61 +290,10 @@ func (e *editor) toolbarInput(l editorLayout, clicked bool) bool {
 		if a.key != "Delete" {
 			k = ebiten.KeyA + ebiten.Key(a.key[0]-'A')
 		}
-		if key(k) {
-			e.dispatch(a.id, l)
+		if key(k) && e.commands.Enabled(a.command) {
+			e.execute(a.command, l)
 			return true
 		}
 	}
 	return false
-}
-
-func (e *editor) dispatch(id string, l editorLayout) {
-	delta := 0
-	if id == "minus" {
-		delta = -1
-	} else if id == "plus" {
-		delta = 1
-	}
-	switch e.mode() {
-	case tileModeLibrary:
-		p := &e.setLibrary
-		switch id {
-		case "sort":
-			p.reverse = !p.reverse
-		case "list":
-			p.list = !p.list
-		default:
-			p.scale = min(3, max(-1, p.scale+delta))
-		}
-		p.listStart = 0
-	case tileModeGenerator:
-		e.generatorAction(id, delta, l)
-	default:
-		switch id {
-		case "grid":
-			e.showRoom = false
-			e.gridHidden = !e.gridHidden
-		case "edges":
-			e.showRoom = false
-			e.edgesHidden = !e.edgesHidden
-		case "swap":
-			e.selectedColor, e.secondary = e.secondary, e.selectedColor
-		case "minus", "plus", "fit":
-			if e.showRoom {
-				e.roomZoom = max(1, e.roomPreviewZoom(l.panel.Viewport)+delta)
-				if delta == 0 {
-					e.roomZoom = 0
-					e.previewOffset = image.Point{}
-				}
-			} else {
-				e.zoomAt(l, l.panel.Viewport.Min.Add(l.panel.Viewport.Size().Div(2)), delta)
-			}
-		case "pencil", "erase", "pick", "fill", "line", "rect", "solid", "select":
-			e.tool = id
-			e.showRoom = false
-		default:
-			e.showRoom = false
-			e.applyPixels(id)
-		}
-	}
 }

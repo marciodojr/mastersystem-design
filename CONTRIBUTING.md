@@ -40,9 +40,9 @@ Your commit email can be visible in public history; use a privacy-preserving add
 - [Roadmap](docs/roadmap.md): current milestone scope and progress.
 - [Architecture](docs/architecture.md) and the [contributor learning path](docs/concepts/README.md): the emulator's components, Go and Ebitengine basics, and the console they model.
 - [From source code to an SMS ROM](docs/concepts/13-from-source-to-sms-rom.md) explains Z80, SDCC, devkitSMS, and the Go-to-Z80 compiler.
-- [`cmd/smsemulator`](cmd/smsemulator/): the GUI-only ROM player. [`cmd/smsengine`](cmd/smsengine/) combines the CLI and GUI packages; [`cmd/smsengine-cli`](cmd/smsengine-cli/) and [`cmd/smsengine-gui`](cmd/smsengine-gui/) are their separate applications. [`internal/emulator`](internal/emulator/) connects the emulated hardware.
+- [`cmd/smsengine`](cmd/smsengine/) combines the CLI and GUI packages; [`cmd/smsengine-cli`](cmd/smsengine-cli/) provides the display-free CLI. [`internal/emulator`](internal/emulator/) connects the emulated hardware.
 - [`internal/cartridge`](internal/cartridge/), [`internal/cpu/z80`](internal/cpu/z80/), [`internal/vdp`](internal/vdp/), [`internal/input`](internal/input/), and [`internal/psg`](internal/psg/): cartridge, CPU, video, input, and sound behavior. [`internal/frontend`](internal/frontend/) handles the host window and audio.
-- Tests are usually beside the code they exercise, in files ending in `_test.go`. Core and CLI tests use synthetic data; tests for packages that import Ebitengine may require a graphical session. Do not run `smsengine`, `smsengine-gui`, or `smsemulator` tests headlessly.
+- Tests are usually beside the code they exercise, in files ending in `_test.go`. Core and CLI tests use synthetic data; tests for packages that import Ebitengine may require a graphical session. Do not run `smsengine` tests headlessly.
 
 The CPU, VDP, and PSG are respectively the console's processor, video hardware, and sound generator. The [compatibility record](docs/compatibility/known-issues.md) distinguishes supported behavior from known limits. Keep emulated timing and hardware independent of host frontend APIs; consult the architecture and relevant hardware decision before changing that boundary.
 
@@ -104,12 +104,12 @@ In Go, a package is a group of related source files. A function named `Test...` 
    go test -count=1 ./internal/smsenginecli ./internal/smsenginecmd ./cmd/smsengine-cli
    go vet ./...
    mkdir -p romkit/build/bin
-   go build -o romkit/build/bin/ ./cmd/smsemulator ./cmd/smsengine-cli ./cmd/smsengine-gui ./cmd/smsengine
+   go build -o romkit/build/bin/ ./cmd/smsengine-cli ./cmd/smsengine
    git status --short
    git diff
    ```
 
-   The build writes four executables under the ignored `romkit/build/bin/` directory. `smsengine` imports both command packages into one process. Use `smsengine-cli` when a display-free CLI is needed. `smsengine`, `smsengine-gui`, and `smsemulator` include GUI dependencies; do not run their tests headlessly. CLI tests exercise synthetic inputs, not game compatibility or physical desktop audio/video. If a command fails because a platform dependency is missing, record the error rather than claiming it passed.
+   The build writes two executables under the ignored `romkit/build/bin/` directory. `smsengine` imports both command packages into one process. Use `smsengine-cli` when a display-free CLI is needed. Run `smsengine` tests in a graphical session. CLI tests exercise synthetic inputs, not game compatibility or physical desktop audio/video. If a command fails because a platform dependency is missing, record the error rather than claiming it passed.
 
 This example is a learning exercise, not a promise that it is an unclaimed project issue. Before opening a pull request, check for existing coverage or an issue, and coordinate substantial changes with maintainers.
 
@@ -160,25 +160,17 @@ go run ./internal/uigen -all -check
 
 The [generator inventory](internal/uigen/catalog.go) maps input paths to Go outputs. The generator validates the whole set before writing and skips unchanged files. Check mode only reports problems. If a check fails, correct the reported YAML or regenerate stale files. Run `go test ./internal/uigen` for regression coverage.
 
-Commit UI YAML and its checked-in generated Go together. Rebuild the affected command to see changes. Plain `go build` uses the checked-in definitions. The desktop command `smsengine-gui validate-ui` runs the same check from a checkout but requires a graphical session to start.
+For Tile, Map and Sound behavior, follow the [editor contribution example](docs/frontend-guide.md#contribute-an-editor-operation). Run `go test -count=1 ./internal/uigen ./internal/romkit/tileui ./internal/romkit/mapui ./internal/romkit/projectassets ./internal/romkit/sound ./internal/edit ./internal/command` without a display and `go test -count=1 ./internal/romkit/tileeditor ./internal/romkit/soundeditor ./internal/smsengine` in a graphical session. The [UI assembly workflow](.github/workflows/ui.yml) checks generated files, runs the display-free tests with CGO disabled, checks dependencies and verifies desktop registrations under Xvfb.
 
-## Component Gallery
+Commit UI YAML and its checked-in generated Go together. Rebuild the affected command to see changes. Plain `go build` uses the checked-in definitions.
+
+## Verify shared controls
 
 For automated Emulator toolbar checks, use the [toolbar visual verification skill](.agents/skills/verify-toolbar-visual/SKILL.md). It uses Xvfb and xdotool to check rendering and click routing in an isolated X11 display and saves toolbar crops for investigating failures. Use `--hover-only` to check Play at both window sizes without building the YAML variants.
 
 For package boundaries, shared component APIs, composition patterns, and verification, see the [frontend guide](docs/frontend-guide.md) and the [frontend component catalog](docs/frontend-catalog.md).
 
-Open the project-free gallery from the repository root.
-
-```sh
-go run ./cmd/smsengine-gui gallery
-```
-
-The center panel starts with **Controls Catalog**, followed by **Button Catalog**. Scroll down to browse the editor groups and click a button sample to see its name and workspace in the status bar. Samples retain their native size and wrap into rows. Use the horizontal scrollbar or hold **Shift** while scrolling to see unusually wide samples. The right panel demonstrates list scrolling independently.
-
-In **Controls Catalog**, toggle the checkbox or pick a dropdown item. Press **Tab** to focus the text field. Enter text, open the reset dialog, and use **Esc** to preserve the sample or **Enter** to clear it.
-
-The gallery uses the production controls in [internal/frontend/ui](internal/frontend/ui). See [the executable examples](internal/frontend/gallery/gallery.go) for layout and input routing, and the [component catalog](docs/frontend-catalog.md) for API entry points and canonical editor examples.
+Verify a shared control in the workspace or editor that uses it. Use a temporary project and follow the [desktop verification procedure](.agents/skills/verify-frontend/SKILL.md). Check interaction as well as appearance. For controls shared across tabs, check each affected tab in the same workspace. Run `go test -count=1 ./internal/frontend/ui` in a graphical session for the shared component tests.
 
 ## Optional Agent Assistance
 
@@ -194,16 +186,16 @@ In VS Code, start at the repository root. Codex discovers `AGENTS.md` along the 
 
 Copilot discovers the Markdown roles in `.github/agents/`. VS Code's Codex integration also documents that directory for selectable roles. Native Codex custom subagent registration uses `.codex/agents/*.toml`, which this repository does not ship. Use the Markdown role as guidance or pass its relevant instructions to an available delegate. [VS Code customization guide](https://code.visualstudio.com/docs/agents/guides/customize-copilot-guide) · [Codex subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents)
 
-Repository skills live in `.agents/skills/`, supported by Codex and the VS Code Copilot harness. Use the [frontend verification skill](.agents/skills/verify-frontend/SKILL.md) for checks that open an Ebitengine window. If a client does not list a skill, open its linked `SKILL.md` directly. [Codex skills](https://learn.chatgpt.com/docs/build-skills) · [VS Code skill discovery](https://code.visualstudio.com/docs/agent-customization/migrate-customizations)
+Use the [editor contribution skill](.agents/skills/contribute-editor/SKILL.md) for editor commands, panels and gestures. Repository skills live in `.agents/skills/`, supported by Codex and the VS Code Copilot harness. Use the [frontend verification skill](.agents/skills/verify-frontend/SKILL.md) for checks that open an Ebitengine window. If a client does not list a skill, open its linked `SKILL.md` directly. [Codex skills](https://learn.chatgpt.com/docs/build-skills) · [VS Code skill discovery](https://code.visualstudio.com/docs/agent-customization/migrate-customizations)
 
 ## Build and test shared playback
 
-Build the command-line tools and GUI programs separately. Only `smsengine-cli` and CLI application package tests are display-free. `smsengine` imports GUI code; `smsengine-gui` and `smsemulator` are GUI-only. Do not run tests for those applications headlessly.
+Build both executables. Run CLI and routing tests without a display. Use a graphical session for `smsengine` tests.
 
 ```sh
 mkdir -p romkit/build/bin
-go build -o romkit/build/bin/ ./cmd/smsemulator ./cmd/smsengine-cli ./cmd/smsengine-gui ./cmd/smsengine
+go build -o romkit/build/bin/ ./cmd/smsengine-cli ./cmd/smsengine
 go test ./internal/smsenginecli ./internal/smsenginecmd ./cmd/smsengine-cli
 ```
 
-For broader headless checks, select packages whose test binaries do not import Ebitengine. Use `smsengine-cli` for display-free CLI operations. Run `smsengine`, `smsengine-gui`, workspace, editor, gallery, playback, and emulator checks in a graphical session. [Startup decision](docs/frontend-decisions/31-smsengine-startup.md)
+For broader headless checks, select packages whose test binaries do not import Ebitengine. Use `smsengine-cli` for display-free CLI operations. Run `smsengine` workspace, editor and playback checks in a graphical session. [Startup decision](docs/frontend-decisions/31-smsengine-startup.md)

@@ -30,6 +30,10 @@ Resize or maximize the workspace using your desktop's window controls. Tiles, Ma
 
 The secondary toolbar follows the active workspace panel. Use **Undo** and **Redo** for edits in Tiles, Map, Sprites, Entities, and Sound. Log and Emulator show disabled history buttons. If restoring an edit would overwrite changes in another panel or remove a dependency it now uses, the workspace reports the conflict.
 
+One paint drag in Tiles or Map counts as one edit. In Sound, the same applies to changing a step duration or dragging a slider. Saving keeps your history. **Unsaved** clears when you return to the saved state and no other edits are pending. Making a new edit after **Undo** replaces the redo branch in that editor.
+
+Swapping or removing tile slots clears Map, Sprites and Entities history and the Map clipboard. Undoing or redoing a change to the slot sequence also clears them. Use **Undo** in Tiles to restore the artwork and its affected references together.
+
 The status bar shows the workspace name, build progress, and the latest result or diagnostic. **Unsaved** stays visible until you save or discard changes. **ROM loaded** indicates that an emulator session is available, including when a later build fails. Open **Log** for timestamped messages and structured fields. **DEBUG** shows measurements and internal details without replacing the status. **INFO** records operations and lifecycle events, **WARN** identifies recoverable problems, and **ERROR** reports failed operations. Use the secondary toolbar to show **All levels**, **Info and above**, **Warnings and errors**, or **Errors only**. Scroll using the wheel, the scrollbar, **Page Up**, or **Page Down**. **Home** jumps to the start and **End** jumps to the latest message. Drag over log text to select it. Press **Ctrl+C** or **Command+C** to copy, and **Ctrl+A** or **Command+A** to select all entries visible under the current filter. Long entries wrap to the available width.
 
 
@@ -43,11 +47,13 @@ After **Build** or **Build & Play**, open **Log** and look for **Cartridge paylo
 
 If a build fails, open **Log** for the diagnostic. Map errors identify the zero-based row and column, asset errors name the relevant binding, and an oversized payload reports how many bytes to remove. The workspace keeps the last successful ROM and play session. Fix the source or asset error, save any edits, and choose **Build & Play** again.
 
-To play the same output in the standalone emulator, run:
+Play the saved ROM outside the workspace with the following command.
 
 ```sh
-romkit/build/bin/smsemulator "$demo/build/game.sms"
+romkit/build/bin/smsengine play "$demo/build/game.sms"
 ```
+
+If a build reports that a generated asset must be a regular file, check the named path under `build/assets/`. Move any folder or symbolic link occupying that filename to a safe location, then rebuild.
 
 ## Play and edit Pickup Room
 
@@ -66,10 +72,10 @@ Use the arrow keys to move. Clear the room by collecting all seven pickups. The 
 2. Right-click the spinning coin at row 10, column 13 to select it. Press **M**, then click row 10, column 14 to move it. Press **Delete** to remove a selected placement. Coordinates are zero-based. Save the change.
 3. Open **Emulator** and choose **Build & Play**, or choose **Build** and then **Play**. Move right along row 11 to collect both gems, then up at column 14 to collect the relocated coin.
 4. Collect the other four coins at row 8, columns 6 and 22, and row 19, columns 22 and 23. Row 11 is an open east–west route. Approach the lower-right coins by moving south along column 22. To check collision, approach the lower-left trunk at row 19, column 6, from row 20 and press Up.
-5. Open the same saved cartridge in the standalone emulator from the same shell.
+5. Open the same saved cartridge with `smsengine play` from the same shell.
 
 ```sh
-romkit/build/bin/smsemulator "$room/build/game.sms"
+romkit/build/bin/smsengine play "$room/build/game.sms"
 ```
 
 [Linux window startup guidance](../user-manual.md#linux-runtime-guidance)
@@ -78,7 +84,7 @@ romkit/build/bin/smsemulator "$room/build/game.sms"
 
 Copy the [Pickup Room workspace](../../romkit/examples/gopickuproom) to a writable directory and open the copy with `smsengine workspace`.
 
-1. Open **Map** and click a tile in the **Brush** grid on the right. Use the set selector or enter a decimal or hexadecimal tile number in **Find tile ID**. Scroll over the grid to browse. Use **Ctrl+wheel** (**Command+wheel** on macOS) over the tile grid to zoom from **1× to 8×**. Tile boundaries are shown by default. Use the **Grid** button in **Brush** to toggle them independently of the map canvas grid. Use **IDs** to show tile numbers. The **Brush** preview sits above the grid. Click or drag on the room to paint. Tile 0 is the blank tile in this example.
+1. Open **Map** and click a tile in the **Brush** grid on the right. Use the set selector or enter a decimal or hexadecimal tile number in **Find tile ID**. Scroll over the grid to browse. Use **Ctrl+wheel** (**Command+wheel** on macOS) over the tile grid to zoom from **1× to 8×**. Tile boundaries are shown by default. Use the **Grid** button in **Brush** to toggle them independently of the map canvas grid. Use **IDs** to show tile numbers. The **Brush** preview sits above the grid. Click or drag on the room to paint. Release to finish a stroke, or press **Esc** while dragging to cancel it. Tile 0 is the blank tile in this example.
 2. Select **Save**. Reopen the folder and select **Map** to check the saved room.
 3. Open **Emulator** and choose **Build & Play** to see the room in the cartridge. Move with the arrow keys to collect coins and hear the pickup chime. [How the room defines gameplay](#place-obstacles-and-pickups)
 

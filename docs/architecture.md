@@ -25,11 +25,35 @@ Keep the hardware packages independent from the frontend so they can be tested w
 
 Frontend boundaries use logical controller state, native-size caller-owned completed video frames, and deterministic audio batches. Host key codes, windowing, scaling, audio-device negotiation, and playback pacing remain outside emulated hardware packages. See the [contributor learning path](concepts/README.md) for the corresponding Go and Ebitengine concepts.
 
-Both `mastersystem` and `smsengine play` use the frontend's shared ROM loader and playback surface. Each command owns its desktop window. The surface uses the same coordinator, frame presentation, input mapping, and audio queue in either command.
+`smsengine play` uses the playback handler in `internal/smsenginegui`. It loads the ROM and opens the desktop window through `internal/frontend`, which provides frame presentation, input mapping and audio buffering.
+
+## SMS Engine editor architecture
+
+The [frontend guide](frontend-guide.md) describes how build-time YAML becomes typed Go definitions. The desktop workspace is the only host for Tiles and Sound. It constructs both views from the current project, owns the window and history, and saves both snapshots together in `smsengine.json`. The [display-free CLI](frontend-decisions/31-smsengine-startup.md) uses ROM development services independently of those views.
+
+The [shared UI](../internal/frontend/ui) owns the visual system, layout, controls and input primitives. [Tile previews](../internal/frontend/tilepreview) adapt artwork for display. Neither package imports the workspace or editor modules. The workspace and editors bind [commands](../internal/command) and [editing contracts](../internal/edit) to the controls. The [component catalog](frontend-catalog.md) points to live examples in those hosts.
+
+Each [Tile view](../internal/romkit/tileeditor/run.go) owns a [tileSession](../internal/romkit/tileeditor/editor.go) for interaction state, including mode panels, selections and canvas navigation. Layout consumes a copy of the active mode definition. The editor retains the project, history and host callbacks. See [Tile session verification](milestones/54-tile-session.md).
+
+Each Tile view binds [qualified commands](milestones/55-tile-commands.md) to its own [registry](../internal/command/registry.go). Clicks and shortcuts use the same availability checks and handlers. The workspace owns embedded project operations and history.
+
+The [Tile capability descriptions](../internal/romkit/tileui/capabilities.go) are shared by the YAML generator and desktop registration. Generation resolves toolbar commands by mode and checks panel placement without a display. Desktop assembly verifies the corresponding factories and handlers before activation. See [workspace validation](milestones/57-workspace-validation.md).
+
+The [Tile module](../internal/romkit/tileeditor/module.go) binds panel factories and tool descriptions to each view. The host prepares the replacement before switching projects, deactivates Tiles on navigation and disposes the session on replacement or shutdown. Playback cleanup is independent. See [Tile lifecycle and verification](milestones/56-tile-module.md).
+
+The [Map module](../internal/smsengine/map_module.go) and Tiles share panel factories, command registration and [pointer capture](../internal/edit/gesture.go). Each editor converts pointer positions into its own coordinates and owns rollback. [Tool lifecycle and verification](milestones/59-map-tool-lifecycle.md) covers focus, cancellation and release.
+
+Each Tile session publishes [committed artwork changes](../internal/romkit/projectassets/changes.go) synchronously. The workspace and local Publish gallery invalidate dependent previews using project-local identities. Subscription lifetime, rollback and palette dependencies are documented in [Refresh dependent views](milestones/60-dependent-views.md).
+
+Tiles and Map share [edit history](../internal/edit/history.go) for gesture grouping, branching and save points. The workspace checks cross-editor dependencies before restoring project transactions. [History ownership and verification](milestones/61-edit-history.md) covers slot changes and notification order.
+
+The [Sound module](../internal/romkit/soundeditor/module.go) binds Editor, Generator and Library panels in the workspace. Its commands, gesture capture and history use the same contracts as Tiles and Map. PSG steps, waveform preparation, audition ranges and audio players stay with Sound. The [integration record](milestones/62-sound-contracts.md) compares ownership across editors.
+
+The [v1.10.0 proposal](roadmaps/v1.10.0.md#proposed-ownership) describes how to introduce editor modules and share command routing, tool lifecycle and history incrementally.
 
 ## Sound authoring and playback
 
-The standalone and embedded [Sound Editor](guides/smssound.md) share one view. Build-time [Sound YAML](../internal/romkit/soundeditor/ui/sound.yaml) defines controls and layout settings. The [timeline](../internal/romkit/soundeditor/timeline.go) derives all four tracks from a single sequence of frame durations and channel updates. A channel without a write inherits its previous state. Generator and Library previews use the same timeline read-only. Import creates a local copy.
+The [Sound Editor](guides/smssound.md) is a project view. Build-time [Sound YAML](../internal/romkit/soundeditor/ui/sound.yaml) defines controls and layout settings. The [timeline](../internal/romkit/soundeditor/timeline.go) derives all four tracks from a single sequence of frame durations and channel updates. A channel without a write inherits its previous state. Generator and Library previews use the same timeline read-only. Import and Add to project create local copies. Only the [Publish tab](guides/use-asset-library.md#publish-a-sound) stores a named effect in the shared library. Browse and Publish use the same `sound-effects/` directory. The bundled sounds are snapshots of the example projects.
 
 [Preview](../internal/romkit/sound/preview.go) snapshots encoded PSG writes. Mute and solo affect the preview mix while oscillator and noise state continue advancing. The [waveform cache](../internal/romkit/soundeditor/waveform.go) renders bounded peak data from independent step copies, prioritizing the selection over visible thumbnails. Player position drives the display cursor. Neither cursor position nor the preview mix enters the saved effect or cartridge. Gameplay uses the project's named effect binding and the machine's PSG clock.
 
@@ -46,6 +70,8 @@ The editor's visibility controls are session state. The compiler consumes the au
 Add unit tests beside each hardware package. Use synthetic ROM data for parser and execution tests; keep any locally sourced ROMs untracked. Add integration tests for machine behavior when the bus, CPU, and devices are connected.
 
 ### Reusable sprites and entity definitions
+
+A [display-free removal plan](../internal/romkit/projectassets/removal.go) compacts the tile catalog and checks Map and sprite slots before applying changes. The workspace owns selection, history invalidation and persistence. See [asset ownership and future palette references](milestones/58-asset-references.md).
 
 The workspace stores sprite parts as references to its shared tile patterns. Sprites have a pixel origin, animations reference ordered sprite frames with VBlank durations, and entity definitions reference a sprite or animation and a hitbox. Map placements store stable definition IDs alongside their cell coordinates. Display names can change without invalidating references. Collection state belongs to each runtime instance.
 

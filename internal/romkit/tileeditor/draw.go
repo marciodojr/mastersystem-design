@@ -3,7 +3,6 @@ package tileeditor
 import (
 	"image"
 	"image/color"
-	"path/filepath"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
@@ -14,6 +13,9 @@ import (
 var theme = ui.DefaultTheme()
 
 func (editor *editor) Draw(screen *ebiten.Image) {
+	if editor.state == disposed {
+		return
+	}
 	layout := editor.layout()
 	screen.Fill(theme.Background)
 	for _, region := range [...]image.Rectangle{layout.toolbar.Bounds, layout.rail, layout.canvas, layout.inspector, layout.browser} {
@@ -34,36 +36,13 @@ func (editor *editor) Draw(screen *ebiten.Image) {
 				ui.DrawModeIcon(screen, [...]string{"editor", "generator", "library"}[control.Icon], x, y, tint)
 			})
 	}
-	if !editor.embedded {
-		for _, item := range projectOps {
-			bounds := layout.projectAction(item.id)
-			if editor.cursor.In(bounds) {
-				editor.tip = item.hint
-			}
-			state := ui.ButtonDefault
-			if item.id == "export" || item.id == "save" && editor.dirty {
-				state = ui.ButtonSelected
-			} else if editor.cursor.In(bounds) {
-				state = ui.ButtonHovered
-			}
-			theme.DrawActionButtonWithIcon(screen, editor.face, bounds, item.label, item.icon, state)
-		}
-		rect(screen, layout.status, theme.Panel)
-		tint := theme.SecondaryText
-		if editor.failed {
-			tint = theme.Warning
-		}
-		text := editor.status
-		if text == "" {
-			text = filepath.Base(editor.projectPath)
-		}
-		editor.label(screen, text, 12, layout.status.Min.Y+4, ui.CompactFontSize, tint)
-	}
 	if !layout.browser.Empty() {
 		rect(screen, box(layout.browser.Min.X+layout.browser.Dx()/2-25, layout.browser.Min.Y+2, 50, 3), theme.Border)
 	}
 	for _, component := range [...]tileComponent{layout.modeDefinition.Content, layout.modeDefinition.Inspector, layout.modeDefinition.Bottom} {
-		editor.drawComponent(screen, layout, component)
+		if component != noTileComponent {
+			editor.panels[component].draw(screen, layout)
+		}
 	}
 	editor.drawToolbar(screen, layout)
 	if editor.mode() == tileModeEditor {
@@ -72,27 +51,6 @@ func (editor *editor) Draw(screen *ebiten.Image) {
 	editor.drawTip(screen)
 	if editor.confirmDialog.Open {
 		theme.DrawConfirmDialog(screen, editor.face, editor.confirmDialog)
-	}
-}
-
-func (editor *editor) drawComponent(screen *ebiten.Image, layout editorLayout, component tileComponent) {
-	switch component {
-	case tileCanvas:
-		editor.drawTileCanvas(screen, layout)
-	case tilePalette:
-		editor.drawTileInspector(screen, layout)
-	case tileBrowser:
-		editor.drawTileList(screen, layout)
-	case generatedRoomPreview:
-		editor.drawGenerationPreview(screen, layout)
-	case generationControls:
-		editor.drawGenerationInspector(screen, layout)
-	case candidateBrowser:
-		editor.drawCandidateBrowser(screen, layout)
-	case tilesetPreview:
-		editor.drawLibraryPreview(screen, layout)
-	case tilesetLibrary:
-		editor.drawLibraryInspector(screen, layout)
 	}
 }
 

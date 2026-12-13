@@ -68,7 +68,7 @@ func LayoutEditorToolbar(size image.Point) (EditorToolbar, image.Rectangle) {
 	return EditorToolbar{Toolbar: Toolbar{Bounds: frame.Top, Orientation: ToolbarHorizontal}}, frame.Content
 }
 
-// LayoutWorkspaceToolbar reserves the same bar as a standalone editor, with square actions.
+// LayoutWorkspaceToolbar reserves a secondary toolbar with square actions.
 func LayoutWorkspaceToolbar(size image.Point) (EditorToolbar, image.Rectangle) {
 	toolbar, body := LayoutEditorToolbar(size)
 	toolbar.Format = IconOnly

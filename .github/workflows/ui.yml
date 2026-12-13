@@ -1,0 +1,31 @@
+name: UI assembly
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Check generated files and assemble Tile, Map and Sound UI without a display
+        env:
+          CGO_ENABLED: '0'
+        run: |
+          unset DISPLAY WAYLAND_DISPLAY
+          go run ./internal/uigen -all -check
+          go test -count=1 ./internal/uigen ./internal/romkit/tileui ./internal/romkit/mapui ./internal/romkit/projectassets ./internal/romkit/sound ./internal/edit ./internal/command
+          go list -deps ./internal/uigen ./internal/romkit/tileui ./internal/romkit/mapui ./internal/romkit/projectassets ./internal/romkit/sound ./internal/edit ./cmd/smsengine-cli > "$RUNNER_TEMP/ui-deps"
+          if grep -Ei 'ebiten|glfw|internal/frontend' "$RUNNER_TEMP/ui-deps"; then
+            echo "Unexpected desktop dependency"
+            exit 1
+          fi
+      - name: Verify desktop Tile, Map and Sound factories and handlers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth libx11-dev libxcursor-dev libxrandr-dev libxinerama-dev libxi-dev libxrender-dev libxext-dev libxxf86vm-dev libgl-dev libasound2-dev
+          xvfb-run -a go test -count=1 ./internal/romkit/tileeditor ./internal/romkit/soundeditor ./internal/smsengine

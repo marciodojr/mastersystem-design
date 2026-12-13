@@ -1,6 +1,7 @@
 package soundeditor
 
 import (
+	"errors"
 	"slices"
 
 	"github.com/marciodojr/mastersystem-design/internal/romkit/sound"
@@ -18,7 +19,10 @@ func (view *View) CaptureHistory() HistoryState {
 }
 
 func (state HistoryState) clone() HistoryState {
-	library := state.library
+	return HistoryState{cloneLibrary(state.library), state.effect, state.step}
+}
+
+func cloneLibrary(library sound.Library) sound.Library {
 	library.Effects = slices.Clone(library.Effects)
 	for i := range library.Effects {
 		effect := &library.Effects[i]
@@ -27,15 +31,25 @@ func (state HistoryState) clone() HistoryState {
 			effect.Steps[j].Updates = slices.Clone(effect.Steps[j].Updates)
 		}
 	}
-	return HistoryState{library, state.effect, state.step}
+	return library
+}
+
+// Validate checks a history target before moving the project cursor.
+func (state HistoryState) Validate() error {
+	if err := state.library.Validate(); err != nil {
+		return err
+	}
+	if state.effect < 0 || state.effect >= len(state.library.Effects) || state.step < 0 || state.step >= len(state.library.Effects[state.effect].Steps) {
+		return errors.New("invalid sound history selection")
+	}
+	return nil
 }
 
 func (view *View) RestoreHistory(state HistoryState) {
-	view.StopPreview()
+	view.Deactivate()
 	view.project = state.clone().library
 	view.selectedEffect, view.selected = state.effect, state.step
 	view.timeline = timelineState{}
-	view.sliderDrag = nil
 	view.revealEffect()
 	view.changed()
 	if view.mode() == "library" && view.generation.curation.publish {

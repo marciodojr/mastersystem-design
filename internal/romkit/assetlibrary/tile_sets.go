@@ -11,9 +11,9 @@ import (
 
 const tileSets = "tile-sets"
 
-// TileSets lists manually published Tile Sets separately from approved candidates.
+// TileSets lists published Tile Sets.
 func (library Library) TileSets() ([]Entry, error) {
-	return library.Entries(tileSets)
+	return library.entries(tileSets)
 }
 
 // PublishTileSet stores a new immutable snapshot under a unique library name.

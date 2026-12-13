@@ -8,6 +8,7 @@ import (
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
+	"github.com/marciodojr/mastersystem-design/internal/edit"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/actor"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/soundeditor"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tileeditor"
@@ -16,21 +17,20 @@ import (
 var errHistoryConflict = errors.New("Undo or Redo would affect changes in another editor")
 
 type editorCheckpoint struct {
-	revision uint64
-	tiles    tileeditor.HistoryState
-	sound    soundeditor.HistoryState
-	bindings map[string]string
-	actors   actor.Library
-	room     roomSnapshot
+	revision      uint64
+	tiles         tileeditor.HistoryState
+	sound         soundeditor.HistoryState
+	bindings      map[string]string
+	actors        actor.Library
+	actorPosition uint64
+	room          roomSnapshot
 }
 
-type editorEdit struct {
+type projectTransaction struct {
 	before, after editorCheckpoint
 }
 
-type editorHistory struct {
-	undo, redo []editorEdit
-}
+type editorHistory = edit.History[projectTransaction]
 
 func cloneActors(library actor.Library) actor.Library {
 	library.Sprites = slices.Clone(library.Sprites)
@@ -62,12 +62,12 @@ func (w *workspace) editorCheckpoint(tab tab) *editorCheckpoint {
 	switch tab {
 	case tilesTab:
 		if w.tiles != nil {
-			return &editorCheckpoint{revision: w.tiles.EditRevision(), tiles: w.tiles.CaptureHistory(), actors: cloneActors(w.actors.library), room: w.room.snapshot()}
+			return &editorCheckpoint{revision: w.tiles.EditRevision(), tiles: w.tiles.CaptureHistory(), actorPosition: w.actors.versions.Position(), actors: cloneActors(w.actors.library), room: w.room.snapshot()}
 		}
 	case soundTab:
 		return w.checkpointSoundEdit()
 	case spritesTab, entitiesTab:
-		return &editorCheckpoint{revision: w.actors.editRevision, actors: cloneActors(w.actors.library)}
+		return &editorCheckpoint{revision: w.actors.editRevision, actorPosition: w.actors.versions.Position(), actors: cloneActors(w.actors.library)}
 	}
 	return nil
 }
@@ -75,8 +75,11 @@ func (w *workspace) editorCheckpoint(tab tab) *editorCheckpoint {
 func (w *workspace) beginEditorHistory(clicked bool) {
 	actorDelete := w.tab == spritesTab && (inpututil.IsKeyJustPressed(ebiten.KeyDelete) ||
 		inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonRight))
-	if w.pendingHistory == nil && (clicked || actorDelete || inpututil.IsKeyJustPressed(ebiten.KeyEnter) || inpututil.IsKeyJustPressed(ebiten.KeyNumpadEnter)) {
-		w.pendingHistory = w.editorCheckpoint(w.tab)
+	h := &w.editorHistory[w.tab]
+	if h.Pending() == nil && (clicked || actorDelete || inpututil.IsKeyJustPressed(ebiten.KeyEnter) || inpututil.IsKeyJustPressed(ebiten.KeyNumpadEnter)) {
+		if before := w.editorCheckpoint(w.tab); before != nil {
+			h.Begin(projectTransaction{before: *before})
+		}
 	}
 }
 
@@ -84,8 +87,8 @@ func (w *workspace) finishEditorHistory(pressed bool) {
 	if pressed {
 		return
 	}
-	if before := w.pendingHistory; before != nil {
-		w.pendingHistory = nil
+	h := &w.editorHistory[w.tab]
+	if tx := h.Pending(); tx != nil {
 		var revision uint64
 		switch w.tab {
 		case tilesTab:
@@ -97,32 +100,20 @@ func (w *workspace) finishEditorHistory(pressed bool) {
 		default:
 			return
 		}
-		if before.revision != revision {
-			w.recordEditorHistory(w.tab, *before)
-			w.pendingHistory = nil
+		changed := tx.before.revision != revision
+		if changed {
+			tx.after = *w.editorCheckpoint(w.tab)
 		}
+		h.Finish(changed)
 	}
 }
 
 func (w *workspace) recordEditorHistory(tab tab, before editorCheckpoint) {
-	h := &w.editorHistory[tab]
-	after := w.editorCheckpoint(tab)
-	if len(h.undo) == roomHistoryLimit {
-		h.undo = slices.Delete(h.undo, 0, 1)
-	}
-	h.undo = append(h.undo, editorEdit{before, *after})
-	h.redo = nil
+	w.editorHistory[tab].Record(projectTransaction{before, *w.editorCheckpoint(tab)})
 }
 
 func (w *workspace) canRestoreEditorHistory(redo bool) bool {
-	if w.hasTextFocus() {
-		return false
-	}
-	h := &w.editorHistory[w.tab]
-	if redo {
-		return len(h.redo) > 0
-	}
-	return len(h.undo) > 0
+	return !w.hasTextFocus() && w.editorHistory[w.tab].Len(redo) > 0
 }
 
 func (w *workspace) restoreEditorHistory(redo bool) {
@@ -130,71 +121,97 @@ func (w *workspace) restoreEditorHistory(redo bool) {
 		return
 	}
 	h := &w.editorHistory[w.tab]
-	from, to := &h.undo, &h.redo
-	if redo {
-		from, to = to, from
+	err := h.Move(redo, func(tx projectTransaction) (projectTransaction, func(), error) {
+		target, expected := tx.before, tx.after
+		if redo {
+			target, expected = expected, target
+		}
+		commit, err := w.prepareTransaction(target, expected)
+		return tx, commit, err
+	})
+	if err != nil {
+		w.warn(err)
+		return
 	}
-	index := len(*from) - 1
-	edit := (*from)[index]
-	target, expected := edit.before, edit.after
-	if redo {
-		target, expected = expected, target
-	}
+}
+
+// Slot reassignment invalidates snapshots in both tabs sharing the actor library.
+func (w *workspace) clearActorHistory() {
+	w.editorHistory[spritesTab].Clear()
+	w.editorHistory[entitiesTab].Clear()
+}
+
+func (w *workspace) restoreActors(target editorCheckpoint) {
+	w.actors.library = cloneActors(target.actors)
+	w.actors.versions.SetPosition(target.actorPosition)
+	w.actors.dirty = w.actors.versions.Dirty()
+	w.actors.editRevision++
+}
+
+// Check every affected asset before moving the cursor or writing any data.
+func (w *workspace) prepareTransaction(target, expected editorCheckpoint) (func(), error) {
 	switch w.tab {
 	case tilesTab:
+		restore, err := w.tiles.PrepareRestore(target.tiles)
+		if err != nil {
+			return nil, err
+		}
 		current, _ := w.tiles.Snapshot()
 		structural := !slices.Equal(target.tiles.Project.Catalog.Slots, current.Catalog.Slots)
-		if structural {
-			if !reflect.DeepEqual(w.room.Layers, expected.room.layers) || !reflect.DeepEqual(w.actors.library, expected.actors) {
-				w.warn(errHistoryConflict)
-				return
-			}
-			if !reflect.DeepEqual(target.room.layers, expected.room.layers) {
-				snapshot := roomEditor{Layers: target.room.layers}
-				w.room.Layers = snapshot.snapshot().layers
-				w.room.newRevision()
-			}
-			if !reflect.DeepEqual(target.actors, expected.actors) {
-				w.actors.library = cloneActors(target.actors)
-				w.actors.changed()
-			}
-			w.room.clearHistory()
+		if structural && (!reflect.DeepEqual(w.room.Layers, expected.room.layers) || !reflect.DeepEqual(w.actors.library, expected.actors)) {
+			return nil, errHistoryConflict
 		}
-		w.tiles.RestoreHistory(target.tiles)
-		graphics, _ := w.tiles.Snapshot()
-		w.room.tileCount = len(graphics.Tiles)
-		w.room.selected = min(w.room.selected, w.room.tileCount-1)
-		w.actors.pattern = min(w.actors.pattern, w.room.tileCount-1)
-		w.actors.page = min(w.actors.page, w.actors.pattern/48)
-		w.room.syncPicker(graphics)
-		w.room.selectFilteredTile()
-		w.room.redraw = true
+		return func() {
+			if structural {
+				if !reflect.DeepEqual(target.room.layers, expected.room.layers) {
+					snapshot := roomEditor{Layers: target.room.layers}
+					w.room.Layers = snapshot.snapshot().layers
+					w.room.history.SetPosition(target.room.revision)
+					w.room.dirty = w.room.history.Dirty()
+					w.room.redraw = true
+				}
+				if !reflect.DeepEqual(target.actors, expected.actors) {
+					w.restoreActors(target)
+				}
+				w.room.clearHistory()
+				w.clearActorHistory()
+				w.room.tileCount = len(target.tiles.Project.Tiles)
+				w.room.selected = min(w.room.selected, w.room.tileCount-1)
+				w.actors.pattern = min(w.actors.pattern, w.room.tileCount-1)
+				w.actors.page = min(w.actors.page, w.actors.pattern/48)
+			}
+			restore(!w.editorHistory[tilesTab].Dirty())
+		}, nil
 	case soundTab:
-		if !reflect.DeepEqual(w.effectBindings, expected.bindings) {
-			w.warn(errHistoryConflict)
-			return
+		if err := target.sound.Validate(); err != nil {
+			return nil, err
 		}
-		w.sound.RestoreHistory(target.sound)
-		w.effectBindings = maps.Clone(target.bindings)
+		if !reflect.DeepEqual(w.effectBindings, expected.bindings) {
+			return nil, errHistoryConflict
+		}
+		return func() {
+			w.sound.RestoreHistory(target.sound)
+			w.effectBindings = maps.Clone(target.bindings)
+			if !w.editorHistory[soundTab].Dirty() {
+				w.sound.MarkSaved()
+			}
+		}, nil
 	case spritesTab, entitiesTab:
 		if !reflect.DeepEqual(w.actors.library, expected.actors) {
-			w.warn(errHistoryConflict)
-			return
+			return nil, errHistoryConflict
 		}
 		for _, placement := range w.room.Placements {
 			if _, ok := target.actors.Entity(placement.DefinitionID); placement.DefinitionID != "" && !ok {
-				w.warn(errHistoryConflict)
-				return
+				return nil, errHistoryConflict
 			}
 		}
-		w.actors.library = cloneActors(target.actors)
-		w.actors.sprite, w.actors.animation, w.actors.entity, w.actors.part = 0, 0, 0, -1
-		w.actors.listOffset, w.actors.dragging = 0, false
-		w.actors.changed()
-		w.room.clearHistory()
-		w.room.redraw = true
+		return func() {
+			w.restoreActors(target)
+			w.actors.sprite, w.actors.animation, w.actors.entity, w.actors.part = 0, 0, 0, -1
+			w.actors.listOffset, w.actors.dragging = 0, false
+			w.room.clearHistory()
+			w.room.redraw = true
+		}, nil
 	}
-	*to = append(*to, edit)
-	*from = slices.Delete(*from, index, index+1)
-	w.pendingHistory = nil
+	return nil, errHistoryConflict
 }

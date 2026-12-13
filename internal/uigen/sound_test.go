@@ -19,9 +19,11 @@ func TestSoundConfiguration(t *testing.T) {
 		{"action: loop", "action: preview"},
 		{"action: back", "action: save"},
 		{"action: up", "action: unknown"},
-		{"icon: Save", "icon: missing"},
+		{"icon: Loop", "icon: missing"},
+		{"version: 1", "version: 1\nstandalone: []"},
 		{"{effect}", ""},
 		{"action: insert", "unknown: insert"},
+		{"action: insert", "action: approve"},
 	} {
 		input := strings.Replace(string(data), change[0], change[1], 1)
 		if _, err := generateSound([]byte(input)); err == nil {

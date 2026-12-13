@@ -181,7 +181,7 @@ func (w *workspace) drawEntityFields(screen, canvas *ebiten.Image, layout actorL
 		sprite := graphic
 		graphics, _ := w.tiles.Snapshot()
 		top := origin.Sub(image.Pt(sprite.OriginX*zoom, sprite.OriginY*zoom))
-		drawSpriteComposition(canvas, top, zoom, sprite, graphics, w.spritePalette(graphics), -1)
+		w.actors.drawSpriteComposition(canvas, top, zoom, sprite, graphics, w.spritePalette(graphics), -1)
 	}
 	box := entity.Hitbox
 	vector.StrokeRect(canvas, float32(origin.X+box.X*zoom), float32(origin.Y+box.Y*zoom),

@@ -9,10 +9,6 @@ groups:
   history:
     - {id: undo, label: "Undo"}
     - {id: redo, label: "Redo"}
-  project:
-    - {id: save, label: "Save", icon: Save, hint: "Save [Ctrl+S]"}
-    - {id: reopen, label: "Reopen", icon: Reopen, hint: "Reopen [Ctrl+O]"}
-    - {id: export, label: "Export", icon: Export, hint: "Export [Ctrl+E]"}
   views:
     - {id: pixels, label: "Pixels"}
     - {id: room, label: "Room"}
@@ -97,6 +93,4 @@ labels:
   review: "Review publication"
   confirm: "Confirm publication"
 dialogs:
-  close: {title: Unsaved tile changes, message: "Close and discard unsaved tile edits?", confirm: Discard}
-  reopen: {title: Unsaved tile changes, message: "Reopen and discard unsaved tile edits?", confirm: Discard}
   remove: {title: "Remove tiles?", message: "Remove {selection}? Numeric ROM references may change.", confirm: Remove}

@@ -7,6 +7,8 @@ import (
 	"go/format"
 	"slices"
 	"strings"
+
+	"github.com/marciodojr/mastersystem-design/internal/romkit/tileui"
 )
 
 func generateTileModes(data []byte) ([]byte, error) {
@@ -42,12 +44,6 @@ func generateTileModes(data []byte) ([]byte, error) {
 	modes := map[string]string{
 		"editor": "tileModeEditor", "generator": "tileModeGenerator", "library": "tileModeLibrary",
 	}
-	type component struct{ key, symbol string }
-	regions := map[string][3]component{
-		"editor":    {{"tile_canvas", "tileCanvas"}, {"tile_palette", "tilePalette"}, {"tile_browser", "tileBrowser"}},
-		"generator": {{"room_preview", "generatedRoomPreview"}, {"generation_controls", "generationControls"}, {"candidate_browser", "candidateBrowser"}},
-		"library":   {{"tileset_preview", "tilesetPreview"}, {"tileset_library", "tilesetLibrary"}, {"tile_browser", "tileBrowser"}},
-	}
 	if config.Version != 1 || config.ID != "tile_editor_modes" {
 		return nil, errors.New("Tile Editor modes require version 1 and ID tile_editor_modes")
 	}
@@ -77,32 +73,37 @@ func generateTileModes(data []byte) ([]byte, error) {
 			return nil, fmt.Errorf("Tile Editor mode %q has unknown icon %q", control.ID, control.Icon)
 		}
 		seen[control.ID] = true
-		parts := regions[control.ID]
-		if control.Inspector != parts[1].key {
-			return nil, fmt.Errorf("Tile Editor mode %q requires inspector %q", control.ID, parts[1].key)
+		scope := tileui.Scope(control.ID)
+		content := control.Canvas.Content
+		if scope == tileui.Library {
+			content = control.Canvas.Component
+		}
+		parts := tileui.Panels{Canvas: tileui.Panel(content), Inspector: tileui.Panel(control.Inspector)}
+		height := 0
+		if control.Bottom != nil {
+			parts.Bottom = tileui.Panel(control.Bottom.Component)
+			height = control.Bottom.Height
+			if parts.Bottom == "" || height < 100 || height > 160 {
+				return nil, fmt.Errorf("Tile Editor mode %q has an unsupported bottom component or height (100–160 pixels) for %q", scope, parts.Bottom)
+			}
+		}
+		if err := scope.ValidatePanels(parts); err != nil {
+			return nil, err
 		}
 		canvas := ""
-		if control.ID == "library" {
-			if control.Canvas != (canvasUse{Component: parts[0].key}) {
-				return nil, errors.New("Library requires the tileset_preview gallery")
+		if scope == tileui.Library {
+			if control.Canvas != (canvasUse{Component: content}) {
+				return nil, fmt.Errorf("Library gallery %q cannot use canvas content %q or scrollbars", content, control.Canvas.Content)
 			}
 		} else {
-			expression, err := control.Canvas.expression(parts[0].key)
+			expression, err := control.Canvas.expression(content)
 			if err != nil {
-				return nil, fmt.Errorf("Tile Editor mode %q: %w", control.ID, err)
+				return nil, fmt.Errorf("Tile Editor mode %q component %q: %w", scope, control.Canvas.Component, err)
 			}
 			canvas = "Canvas:" + expression + ","
 		}
-		bottom, height := "noTileComponent", 0
-		if control.Bottom != nil {
-			if parts[2].key == "" || control.Bottom.Component != parts[2].key ||
-				control.Bottom.Height < 100 || control.Bottom.Height > 160 {
-				return nil, fmt.Errorf("Tile Editor mode %q has an unsupported bottom component or height (100–160 pixels)", control.ID)
-			}
-			bottom, height = parts[2].symbol, control.Bottom.Height
-		}
-		fmt.Fprintf(&source, "{Mode:%s, Icon:%s, Label:%q, %s Content:%s, Inspector:%s, Bottom:%s, BottomHeight:%d},\n",
-			mode, icon, control.Label, canvas, parts[0].symbol, parts[1].symbol, bottom, height)
+		fmt.Fprintf(&source, "{Mode:%s, Icon:%s, Label:%q, %s Content:%q, Inspector:%q, Bottom:%q, BottomHeight:%d},\n",
+			mode, icon, control.Label, canvas, parts.Canvas, parts.Inspector, parts.Bottom, height)
 	}
 	fmt.Fprint(&source, "}\n")
 	for name := range config.Toolbars {
@@ -112,12 +113,15 @@ func generateTileModes(data []byte) ([]byte, error) {
 	}
 	fmt.Fprintln(&source, "var tileActions = [3][]tileAction{")
 	for _, name := range []string{"editor", "generator", "library"} {
-		allowed := map[string]string{"editor": "pencil erase pick fill line rect solid select flip_horizontal flip_vertical rotate_left rotate_right shift clear minus fit plus grid edges swap", "generator": "room single repeat collection minus fit plus grid", "library": "sort list minus plus"}
 		fmt.Fprintf(&source, "%s:{", modes[name])
 		keys := map[string]string{}
 		ids := map[string]bool{}
 		for _, a := range config.Toolbars[name] {
-			if !slices.Contains(strings.Fields(allowed[name]), a.ID) || ids[a.ID] || !slices.Contains(strings.Fields("Pencil Erase Pick Fill Line Box Solid Sel Grid Tiles Clear Swap Shift flip_horizontal flip_vertical rotate_left rotate_right - Fit + Room Tile Tiled Set Sort View"), a.Icon) || strings.TrimSpace(a.Label) == "" {
+			command, err := tileui.Scope(name).ResolveCommand(a.ID)
+			if err != nil {
+				return nil, err
+			}
+			if ids[a.ID] || !slices.Contains(strings.Fields("Pencil Erase Pick Fill Line Box Solid Sel Grid Tiles Clear Swap Shift flip_horizontal flip_vertical rotate_left rotate_right - Fit + Room Tile Tiled Set Sort View"), a.Icon) || strings.TrimSpace(a.Label) == "" {
 				return nil, fmt.Errorf("invalid %s action %q", name, a.ID)
 			}
 			ids[a.ID] = true
@@ -136,7 +140,7 @@ func generateTileModes(data []byte) ([]byte, error) {
 				if a.Name == "" {
 					a.Name = a.Label
 				}
-				fmt.Fprintf(&source, "{%q,%q,%q,%q,%q,%t},", a.ID, a.Icon, a.Label, a.Key, a.Name, a.Separator)
+				fmt.Fprintf(&source, "{%q,%q,%q,%q,%q,%q,%t},", a.ID, command, a.Icon, a.Label, a.Key, a.Name, a.Separator)
 			}
 		}
 		fmt.Fprintln(&source, "},")

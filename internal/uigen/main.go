@@ -12,6 +12,7 @@ import (
 	"os"
 	"strings"
 
+	"github.com/marciodojr/mastersystem-design/internal/romkit/mapui"
 	"gopkg.in/yaml.v3"
 )
 
@@ -156,9 +157,9 @@ func generateWorkspace(data []byte) ([]byte, error) {
 		return nil, errors.New("Map workspace empty_map requires a message and button_label")
 	}
 	regionRoles := map[string][2]string{
-		"application_toolbar": {"toolbar", "top"}, "workspace_toolbar": {"toolbar", "top"},
-		"left_rail": {"panel", "left"}, "center": {"canvas", "center"},
-		"right_inspector": {"panel", "right"}, "bottom_panel": {"panel", "bottom"},
+		"application_toolbar": {"toolbar", "top"}, mapui.Toolbar: {"toolbar", "top"},
+		mapui.Rail: {"panel", "left"}, mapui.Canvas: {"canvas", "center"},
+		mapui.Inspector: {"panel", "right"}, "bottom_panel": {"panel", "bottom"},
 		"status_bar": {"status", "bottom"},
 	}
 	seen := make(map[string]bool)
@@ -219,7 +220,7 @@ func generateWorkspace(data []byte) ([]byte, error) {
 			return nil, fmt.Errorf("workspace tool_rail control %q requires a known, unique ID and a label", control.ID)
 		}
 		delete(tools, control.ID)
-		fmt.Fprintf(&source, "{Tool:%s, Label:%q},\n", tool, control.Label)
+		fmt.Fprintf(&source, "{Tool:%s, Label:%q, Action:%q},\n", tool, control.Label, "map.tool."+control.ID)
 	}
 	fmt.Fprint(&source, "}}\n")
 	return format.Source(source.Bytes())
@@ -256,9 +257,7 @@ func generateMapToolbar(data []byte) ([]byte, error) {
 			return nil, fmt.Errorf("Map toolbar has empty or duplicate control ID %q", control.ID)
 		}
 		seenIDs[control.ID] = true
-		switch control.ID + ":" + control.Action {
-		case "undo:map.undo", "redo:map.redo", "grid:map.toggle_grid":
-		default:
+		if control.Action == "" || control.Action != mapui.Action(control.ID) {
 			return nil, fmt.Errorf("Map toolbar control %q has unknown action %q", control.ID, control.Action)
 		}
 		if seenActions[control.Action] {

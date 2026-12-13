@@ -18,7 +18,7 @@ Start here if you are new to Go, the Master System, the emulator, or the ROM kit
 12. [PSG steps, frames, and sound settings](17-steps-frames.md) explains channel settings and effect timing. [Sound editor guide](../guides/smssound.md)
 13. [Master System video modes and Mode 4](18-master-system-video-modes.md) explains the legacy modes and the graphics format used by the kit.
 
-14. [The asset library](19-the-asset-library.md) explains tile and audio roles, generated candidates, approved entries, and ROM exports.
+14. [The asset library](19-the-asset-library.md) explains tile and audio roles, generated candidates, published entries, and ROM exports.
 
 ## Scope and Evidence
 

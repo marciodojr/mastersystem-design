@@ -7,8 +7,8 @@ import (
 )
 
 type soundLayout struct {
-	rail, inspector, browser, status image.Rectangle
-	panel                            ui.CanvasPanel
+	rail, inspector, browser image.Rectangle
+	panel                    ui.CanvasPanel
 }
 
 func (e *editor) dimensions() image.Point {
@@ -19,12 +19,7 @@ func (e *editor) dimensions() image.Point {
 }
 
 func (e *editor) layout() soundLayout {
-	bottom := ui.StatusBarHeight
-	if e.embedded {
-		bottom = 0
-	}
-	frame := ui.LayoutFrame(e.dimensions(), 0, bottom)
-	_, area := ui.LayoutWorkspaceToolbar(frame.Content.Size())
+	_, area := ui.LayoutWorkspaceToolbar(e.dimensions())
 	area.Min.Y += e.toolbarInset
 	body := ui.WorkspaceBody(area)
 	browser := body
@@ -37,7 +32,7 @@ func (e *editor) layout() soundLayout {
 	cols := ui.LayoutColumns(body, ui.ToolRailWidth, soundInspectorWidth, ui.WorkspacePanelGap)
 	panel := ui.EditorCanvas.WithScrollbars(false).Layout(cols.Center)
 	panel.Viewport.Max.Y = min(panel.Viewport.Max.Y, cols.Center.Max.Y-48)
-	return soundLayout{cols.Left, cols.Right, browser, frame.Bottom, panel}
+	return soundLayout{cols.Left, cols.Right, browser, panel}
 }
 
 func (l soundLayout) mode(i int) image.Rectangle { return ui.ToolButtonBounds(l.rail, i) }
@@ -127,7 +122,7 @@ func (e *editor) switchMode(mode string) {
 	if mode == "" || mode == e.mode() {
 		return
 	}
-	e.sliderDrag = nil
+	e.gesture.Cancel()
 	if mode == "editor" {
 		e.closeGeneration()
 		return

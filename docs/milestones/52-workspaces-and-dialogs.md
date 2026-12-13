@@ -62,7 +62,7 @@ On MARCIO-DIAS under Xvfb with `EGL_PLATFORM=x11` and VSync disabled, a temporar
 
 ## Emulator, Log and dialogs
 
-[Session YAML](../../internal/smsengine/ui/workspaces/session.yaml) configures Emulator, Log and workspace dialogs. Tiles and Sound share prompt generation and confirmation behavior. The [Gallery](../../internal/smsengine/button_catalog.go) samples the production dialogs. [Session validation](../../internal/uigen/session_test.go) rejects invalid bindings, references, options and geometry.
+[Session YAML](../../internal/smsengine/ui/workspaces/session.yaml) configures Emulator, Log and workspace dialogs. Tiles and Sound share prompt generation and confirmation behavior. The former Gallery sampled the [production dialogs](../../internal/smsengine/workspace_dialog.go). [Session validation](../../internal/uigen/session_test.go) rejects invalid bindings, references, options and geometry.
 
 On MARCIO-DIAS under Xvfb, two 1160×820 Pickup Room builds exercised a missing ROM, severity filtering, folder focus, Build & Play and Restart. The variant changed playback padding, captions, filter width, order and default. Errors only isolated the missing-ROM diagnostic in both builds. Both produced identical ROMs (SHA-256 `4db02cd2181550a59e48ae5a8f84d38d85ab408d0c26049d19c903247e4b1845`). The standalone emulator responded to Right and the score reached 0200. Audio checks covered focus and queue behavior with a null device for desktop runs.
 

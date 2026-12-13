@@ -3,6 +3,8 @@ package tileeditor
 import (
 	"fmt"
 	"strings"
+
+	"github.com/marciodojr/mastersystem-design/internal/romkit/projectassets"
 )
 
 type tileRemoval struct {
@@ -19,7 +21,7 @@ func (editor *editor) confirmRemoval(set bool) {
 		removal.slots = editor.project.AppendSetSlots(nil, selected.ID, len(editor.project.Tiles))
 		removal.label = fmt.Sprintf("set %q (%d tiles)", selected.Name, len(removal.slots))
 	}
-	editor.painting = false
+	editor.cancelStroke()
 	editor.removal = &removal
 	prompt := removePrompt
 	prompt.Message = strings.Replace(prompt.Message, "{selection}", removal.label, 1)
@@ -37,34 +39,21 @@ func (editor *editor) CancelRemoval() {
 }
 
 func (editor *editor) removeTiles(slots []int) error {
-	project, remap, err := editor.project.WithoutSlots(slots)
+	plan, err := projectassets.PlanRemoval(editor.project, slots, editor.previewLayout)
 	if err != nil {
 		return err
 	}
-	for row, cells := range editor.previewLayout {
-		for column, index := range cells {
-			next, survives := remap.Slot(index)
-			if !survives || !editor.embedded && next != index {
-				return fmt.Errorf("room preview row %d, column %d uses affected tile %d", row+1, column+1, index+1)
-			}
-		}
-	}
 	if editor.remapTiles != nil {
-		if err := editor.remapTiles(remap, len(project.Tiles)); err != nil {
+		if err := editor.remapTiles(plan); err != nil {
 			return err
 		}
 	}
-	for _, cells := range editor.previewLayout {
-		for column, index := range cells {
-			cells[column], _ = remap.Slot(index)
-		}
-	}
-	if selected, survives := remap.Slot(editor.selectedTile); survives {
+	editor.project, editor.previewLayout = plan.Project, plan.Preview
+	if selected, survives := plan.Slot(editor.selectedTile); survives {
 		editor.selectedTile = selected
 	} else {
-		editor.selectedTile = min(editor.selectedTile, len(project.Tiles)-1)
+		editor.selectedTile = min(editor.selectedTile, len(plan.Project.Tiles)-1)
 	}
-	editor.project = project
 	editor.resetArt()
 	editor.selectFilteredTile()
 	editor.markDirty()

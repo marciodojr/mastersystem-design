@@ -9,9 +9,11 @@ import (
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
+	"github.com/marciodojr/mastersystem-design/internal/edit"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/actor"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/mapui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tileeditor"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
@@ -209,6 +211,8 @@ func (w *workspace) updateMapInspector(cursor image.Point, clicked, pressed bool
 }
 
 type roomEditor struct {
+	renderedActors uint64
+	placement      edit.Gesture
 	roomViewport
 	hideGrid bool
 	tilemap.Layers
@@ -366,6 +370,9 @@ func (room *roomEditor) swap(from, to int) bool {
 }
 
 func (w *workspace) updateRoom(cursor image.Point, clicked, pressed bool) {
+	if w.tab != mapTab || w.dialog != noDialog || w.routePlacement(cursor, clicked, pressed) {
+		return
+	}
 	room := &w.room
 	if !pressed || clicked {
 		if clicked {
@@ -379,15 +386,8 @@ func (w *workspace) updateRoom(cursor image.Point, clicked, pressed bool) {
 		return
 	}
 	if clicked {
-		switch room.toolbarActionAt(layout.toolbar, cursor) {
-		case "map.undo":
-			room.restoreHistory(false)
-			return
-		case "map.redo":
-			room.restoreHistory(true)
-			return
-		case "map.toggle_grid":
-			room.hideGrid = !room.hideGrid
+		if action := room.toolbarActionAt(layout.toolbar, cursor); action != "" {
+			w.executeMap(action)
 			return
 		}
 	}
@@ -418,61 +418,59 @@ func (w *workspace) updateRoom(cursor image.Point, clicked, pressed bool) {
 	if clicked {
 		for index, control := range generatedMapWorkspace.ToolRail {
 			if cursor.In(layout.tool(index)) {
-				tool := control.Tool
-				if room.tool.layer() != tool.layer() {
-					if room.tool.layer() == 2 {
-						room.entityPickupMode = room.tool == placePickup
-					}
-					room.tool = tool
-					if tool == paintSolid && !room.env.visibilityChosen {
-						room.overlays[solidOverlay] = true
-					}
-					if tool == placeSpawn && room.entityPickupMode {
-						room.tool = placePickup
-					}
-					if tool == paintTiles && room.paintSceneryMode {
-						room.tool = paintScenery
-					}
-					if tool == placeSpawn {
-						w.chooseBrush()
-						if !room.entities.visibilityChosen {
-							room.overlays[entityOverlay] = true
-						}
-					}
-					room.searchField.Blur()
-					room.entities.field.Blur()
-				}
+				w.executeMap(control.Action)
 				return
 			}
 		}
-
 	}
-	switch {
-	case pressed && cursor.In(room.panel.Viewport):
-		if position, ok := room.cellAt(cursor); ok {
-			if room.tool == paintTiles || room.tool == paintScenery {
-				if len(room.pickerSlots) == 0 {
-					return
-				}
-				brush := tilemap.Cell{Tile: room.selected, Transform: room.transform, Palette: room.palette, Priority: room.priority}
-				if room.tool == paintScenery {
-					scenery := &room.Scenery[position.Y][position.X]
-					if *scenery == nil || **scenery != brush {
-						room.recordStroke()
-						*scenery = &brush
-					}
-				} else if room.Visual[position.Y][position.X] != brush {
-					room.recordStroke()
-					room.Visual[position.Y][position.X] = brush
-				}
-			} else if room.tool == paintSolid {
-				w.environmentPointer(cursor, clicked, pressed)
-			} else if clicked {
-				w.entityPointer(position)
-			}
+	if !pressed || !w.mapFocused() {
+		return
+	}
+	position, ok := room.cellAt(cursor)
+	if !ok {
+		return
+	}
+	switch room.tool {
+	case paintTiles, paintScenery:
+		if clicked && len(room.pickerSlots) > 0 {
+			room.beginPlacement(position)
 		}
-
+	case paintSolid:
+		w.environmentPointer(cursor, clicked, pressed)
+	default:
+		if clicked {
+			w.entityPointer(position)
+		}
 	}
+}
+
+func (w *workspace) selectMapTool(tool roomTool) {
+	room := &w.room
+	if room.tool.layer() == tool.layer() {
+		return
+	}
+	room.placement.Cancel()
+	if room.tool.layer() == 2 {
+		room.entityPickupMode = room.tool == placePickup
+	}
+	room.tool = tool
+	if tool == paintSolid && !room.env.visibilityChosen {
+		room.overlays[solidOverlay] = true
+	}
+	if tool == placeSpawn && room.entityPickupMode {
+		room.tool = placePickup
+	}
+	if tool == paintTiles && room.paintSceneryMode {
+		room.tool = paintScenery
+	}
+	if tool == placeSpawn {
+		w.chooseBrush()
+		if !room.entities.visibilityChosen {
+			room.overlays[entityOverlay] = true
+		}
+	}
+	room.searchField.Blur()
+	room.entities.field.Blur()
 }
 
 func (room *roomEditor) removeSelectedEntity() {
@@ -682,7 +680,7 @@ func (w *workspace) drawRoom(screen *ebiten.Image) {
 	room := &w.room
 	layout := w.mapLayout()
 	if !layout.toolbar.Bounds.Empty() {
-		w.drawMapToolbar(screen, layout.toolbar)
+		w.mapModule.panels[mapui.Toolbar](screen, layout, tile.Project{})
 	}
 	if room.Visual == nil {
 		empty := generatedMapWorkspace.EmptyMap
@@ -691,13 +689,14 @@ func (w *workspace) drawRoom(screen *ebiten.Image) {
 		return
 	}
 	graphics, _ := w.tiles.Snapshot()
-	if room.redraw || room.preview == nil {
+	if room.redraw || room.preview == nil || room.renderedActors != w.actors.editRevision {
 		if room.preview == nil {
 			room.preview = ebiten.NewImage(tilemap.Columns*tile.Side, tilemap.Rows*tile.Side)
 			room.brush = ebiten.NewImage(tile.Side, tile.Side)
 			room.gameplayPreview = ebiten.NewImage(tilemap.Columns*tile.Side, tilemap.Rows*tile.Side)
 		}
 		room.render(graphics, w.actors.library)
+		room.renderedActors = w.actors.editRevision
 		room.redraw = false
 	}
 	if room.tool == selectCells {
@@ -711,33 +710,37 @@ func (w *workspace) drawRoom(screen *ebiten.Image) {
 			}
 		}
 	}
-	w.drawRoomViewport(screen, layout.canvas, graphics)
-	w.drawRoomTools(screen, layout)
-	if layout.panelVisible {
-		background := theme.Panel
-		switch generatedMapInspector.Background {
-		case "background":
-			background = theme.Background
-		case "control":
-			background = theme.Control
-		}
-		var border color.Color
-		if generatedMapInspector.Border == "subtle" {
-			border = theme.Border
-		}
-		ui.DrawPanelSurface(screen, layout.panelRegions, background, border)
-		if !layout.panelRegions.Resize.Empty() {
-			x := float32(layout.panelRegions.Resize.Min.X + layout.panelRegions.Resize.Dx()/2)
-			center := float32(layout.panelRegions.Resize.Min.Y + layout.panelRegions.Resize.Dy()/2)
-			for offset := range 3 {
-				y := center + float32(offset-1)*4
-				vector.StrokeLine(screen, x-1, y, x+1, y, 1, theme.SecondaryText, false)
-			}
-		}
+	w.mapModule.panels[mapui.Canvas](screen, layout, graphics)
+	if !layout.rail.Empty() {
+		w.mapModule.panels[mapui.Rail](screen, layout, graphics)
 	}
 	if layout.panelVisible {
-		w.drawInspector(screen, layout, graphics)
+		w.mapModule.panels[mapui.Inspector](screen, layout, graphics)
 	}
+}
+
+func (w *workspace) drawMapInspector(screen *ebiten.Image, layout mapLayout, graphics tile.Project) {
+	background := theme.Panel
+	switch generatedMapInspector.Background {
+	case "background":
+		background = theme.Background
+	case "control":
+		background = theme.Control
+	}
+	var border color.Color
+	if generatedMapInspector.Border == "subtle" {
+		border = theme.Border
+	}
+	ui.DrawPanelSurface(screen, layout.panelRegions, background, border)
+	if !layout.panelRegions.Resize.Empty() {
+		x := float32(layout.panelRegions.Resize.Min.X + layout.panelRegions.Resize.Dx()/2)
+		center := float32(layout.panelRegions.Resize.Min.Y + layout.panelRegions.Resize.Dy()/2)
+		for offset := range 3 {
+			y := center + float32(offset-1)*4
+			vector.StrokeLine(screen, x-1, y, x+1, y, 1, theme.SecondaryText, false)
+		}
+	}
+	w.drawInspector(screen, layout, graphics)
 }
 
 func priorityValue(priority bool) int {

@@ -41,15 +41,6 @@ var generatorTools = soundControls{
 	{action: "zoom_in", label: "Zoom in", icon: "+"},
 	{action: "back", label: "Back", icon: "Back"},
 }
-var historyTools = soundControls{
-	{action: "undo", label: "Undo", icon: "Undo"},
-	{action: "redo", label: "Redo", icon: "Redo"},
-}
-var projectTools = soundControls{
-	{action: "save", label: "Save", icon: "Save"},
-	{action: "reopen", label: "Reopen", icon: "Reopen"},
-	{action: "export", label: "Export", icon: "Export"},
-}
 var effectControls = soundControls{
 	{action: "add", label: "Add effect", icon: ""},
 	{action: "remove", label: "Remove effect", icon: ""},
@@ -66,11 +57,10 @@ var stepControls = soundControls{
 var candidateControls = soundControls{
 	{action: "batch", label: "New batch", icon: ""},
 	{action: "save_batch", label: "Save batch", icon: ""},
-	{action: "approve", label: "Approve", icon: ""},
 	{action: "insert", label: "Add to project", icon: ""},
 }
 
-const searchPlaceholder = "Name, role or style"
+const searchPlaceholder = "Sound name"
 const publicationPlaceholder = "Publication name"
 
 var soundLabels = map[string]string{
@@ -95,12 +85,9 @@ var soundLabels = map[string]string{
 	"style":        "Style",
 	"library":      "Library",
 	"batches":      "Saved batches",
-	"approved":     "Approved",
 	"candidates":   "Candidates",
 	"seed":         "Seed",
 	"previous":     "<",
 	"next":         ">",
 }
-var closePrompt = ui.DialogPrompt{Title: "Unsaved sound changes", Message: "Close and discard unsaved sound edits?", Confirm: "Discard"}
-var reopenPrompt = ui.DialogPrompt{Title: "Unsaved sound changes", Message: "Reopen and discard unsaved sound edits?", Confirm: "Discard"}
 var removePrompt = ui.DialogPrompt{Title: "Remove effect?", Message: "Remove {effect}?", Confirm: "Remove"}

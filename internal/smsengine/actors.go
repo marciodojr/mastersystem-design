@@ -11,6 +11,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/hajimehoshi/ebiten/v2/vector"
+	"github.com/marciodojr/mastersystem-design/internal/edit"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/actor"
@@ -18,6 +19,8 @@ import (
 )
 
 type actorEditor struct {
+	versions                            edit.SavePoint
+	patterns                            map[tile.TileID]tilepreview.SpritePattern
 	spritePan, entityPan                image.Point
 	canvasScroll                        ui.CanvasScroll
 	canvasPan                           ui.CanvasPan
@@ -39,6 +42,7 @@ type actorEditor struct {
 }
 
 func (editor *actorEditor) changed() {
+	editor.versions.Advance()
 	editor.editRevision++
 	editor.dirty = true
 }
@@ -512,7 +516,7 @@ func (w *workspace) drawSpriteEditor(screen, canvas *ebiten.Image, layout actorL
 		drawActorGrid(canvas, layout.canvas.Viewport, center, e.zoom)
 	}
 	if sprite != nil {
-		drawSpriteComposition(canvas, center, e.zoom, *sprite, graphics, palette, e.part)
+		w.actors.drawSpriteComposition(canvas, center, e.zoom, *sprite, graphics, palette, e.part)
 		bounds := sprite.Bounds()
 		unique := make(map[int]bool)
 		for _, part := range sprite.Parts {
@@ -583,11 +587,27 @@ func drawActorGrid(canvas *ebiten.Image, bounds image.Rectangle, center image.Po
 	}
 }
 
-func drawSpriteComposition(screen *ebiten.Image, origin image.Point, zoom int, sprite actor.Sprite, graphics tile.Project, palette [tile.Colors]byte, selected int) {
+func (e *actorEditor) spritePattern(graphics tile.Project, slot int, palette [tile.Colors]byte) tilepreview.SpritePattern {
+	if graphics.Catalog == nil {
+		return tilepreview.DecodeSprite(graphics.Tiles[slot], palette)
+	}
+	id := graphics.Catalog.Slots[slot].ID
+	if pattern, ok := e.patterns[id]; ok {
+		return pattern
+	}
+	if e.patterns == nil {
+		e.patterns = make(map[tile.TileID]tilepreview.SpritePattern)
+	}
+	pattern := tilepreview.DecodeSprite(graphics.Tiles[slot], palette)
+	e.patterns[id] = pattern
+	return pattern
+}
+
+func (e *actorEditor) drawSpriteComposition(screen *ebiten.Image, origin image.Point, zoom int, sprite actor.Sprite, graphics tile.Project, palette [tile.Colors]byte, selected int) {
 	for i, part := range sprite.Parts {
 		at := origin.Add(image.Pt(part.X*zoom, part.Y*zoom))
 		if part.Tile >= 0 && part.Tile < len(graphics.Tiles) {
-			tilepreview.Draw(screen, at, zoom, graphics.Tiles[part.Tile], palette, true)
+			e.spritePattern(graphics, part.Tile, palette).Draw(screen, at, zoom)
 		}
 		if i == selected {
 			vector.StrokeRect(screen, float32(at.X), float32(at.Y), float32(8*zoom), float32(8*zoom), 2, theme.Text, false)

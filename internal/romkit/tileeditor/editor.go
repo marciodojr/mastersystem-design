@@ -3,22 +3,25 @@ package tileeditor
 import (
 	"fmt"
 	"image"
-	"path/filepath"
 	"slices"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
+	"github.com/marciodojr/mastersystem-design/internal/command"
+	"github.com/marciodojr/mastersystem-design/internal/edit"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/assetlibrary"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/projectassets"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 )
 
-type editor struct {
+// tileSession holds one view's interaction state across mode switches.
+// Generated definitions are shared. Project data and undo history belong to the editor.
+type tileSession struct {
 	art                   artwork
 	clip                  patch
 	stroke                stroke
-	history               localHistory
 	tool, tip             string
 	overflow, edgesHidden bool
 	canvasPan             ui.CanvasPan
@@ -29,52 +32,50 @@ type editor struct {
 	colors                colorPanel
 	browser               browserState
 	docks                 [3]dock
+	setLibrary            tileSetLibraryPanel
+	generation            terrainPanel
+	previewOffset         image.Point
+	showRoom              bool
+	selectedTile          int
+	tileFilter            TileSetFilter
+	selectedColor         byte
+	gesture               edit.Gesture
+	gridHidden            bool
+	zoomStep              int
+	roomZoom              int
+	roomScroll            ui.CanvasScroll
+	lastCell              image.Point
+}
 
+type editor struct {
+	tileSession
+	module        *Module
+	panels        map[tileComponent]tilePanel
+	state         viewState
+	commands      command.Registry[*editorLayout]
 	editRevision  uint64
-	embedded      bool
+	changes       *projectassets.TileChanges
 	size          image.Point
 	setName       *setNameEdit
 	removal       *tileRemoval
 	notify        func(string, bool)
 	cursor        image.Point
 	project       tile.Project
-	projectPath   string
-	exportDir     string
-	defaultExport bool
-	terrainDir    string
 	tileSets      assetlibrary.Library
-	setLibrary    tileSetLibraryPanel
-	generation    terrainPanel
 	face          *text.GoTextFaceSource
 	previewLayout [][]int
-	previewOffset image.Point
-	showRoom      bool
-	selectedTile  int
-	tileFilter    TileSetFilter
 	browserBuffer [tile.MaxTiles]int
 	allowTileSwap func(from, to int) bool
 	tileLimit     func() int
-	remapTiles    func(tile.SlotRemap, int) error
-	selectedColor byte
+	remapTiles    func(projectassets.Removal) error
 	dirty         bool
-	confirmClose  bool
 	confirmDialog ui.ConfirmDialog
-	closeDialog   bool
-	painting      bool
-	gridHidden    bool
-	zoomStep      int
-	roomZoom      int
-	roomScroll    ui.CanvasScroll
-	lastCell      image.Point
 	status        string
 	failed        bool
 }
 
 func (editor *editor) Layout(width, height int) (int, int) {
 	editor.size = image.Pt(max(minWidth, width), max(minHeight, height))
-	if editor.embedded {
-		editor.size.Y = max(520, height)
-	}
 	return editor.size.X, editor.size.Y
 }
 
@@ -83,51 +84,21 @@ func (editor *editor) HasUnsavedChanges() bool {
 	return editor.dirty || editor.setName != nil
 }
 
-// RequestClose reports whether the view can close. An initial close request
-// with unsaved changes prompts the user to save or confirm discarding them.
-func (editor *editor) RequestClose() bool {
-	if !editor.HasUnsavedChanges() || editor.confirmClose {
-		return true
-	}
-	if !editor.closeDialog {
-		editor.removal = nil
-		editor.confirmDialog.Open = false
-		editor.closeDialog = true
-		editor.confirmDialog.Show(closePrompt)
-	}
-	return false
-}
-
-func (editor *editor) Update() error {
-	x, y := ebiten.CursorPosition()
-	return editor.UpdateAt(x, y)
-}
-
 // UpdateAt routes pointer coordinates relative to the editor surface.
 func (editor *editor) UpdateAt(x, y int) error {
+	if editor.state != active || editor.changes.Delivering() {
+		return nil
+	}
 	cursor := image.Pt(x, y)
 	editor.cursor = cursor
-	if !editor.embedded {
-		editor.beginHistory()
-		defer editor.finishHistory()
-	}
 	if editor.confirmDialog.Open {
 		action := editor.confirmDialog.Update(editor.size, cursor, inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft))
-		if action == ui.DialogCancel {
+		switch action {
+		case ui.DialogCancel:
+			editor.CancelRemoval()
+		case ui.DialogConfirm:
 			if editor.removal != nil {
-				editor.CancelRemoval()
-			} else if !editor.closeDialog {
-				editor.confirmDialog.Open = false
-			}
-			editor.confirmClose, editor.closeDialog = false, false
-		}
-		if action == ui.DialogConfirm {
-			if editor.closeDialog {
-				editor.confirmClose, editor.closeDialog = true, false
-			} else if editor.removal != nil {
 				editor.confirmRemovalAccepted()
-			} else {
-				editor.reopen()
 			}
 		}
 		return nil
@@ -141,7 +112,7 @@ func (editor *editor) UpdateAt(x, y int) error {
 	}
 	layout := editor.layout()
 	clicked := inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft)
-	if editor.painting {
+	if editor.gesture.Active() {
 		if inpututil.IsKeyJustPressed(ebiten.KeyEscape) {
 			editor.cancelStroke()
 			return nil
@@ -150,13 +121,11 @@ func (editor *editor) UpdateAt(x, y int) error {
 		if editor.stroke.right {
 			held = ebiten.IsMouseButtonPressed(ebiten.MouseButtonRight)
 		}
-		if !held {
-			editor.painting = false
+		if held && !modifier() && editor.actionShortcut(layout, inpututil.IsKeyJustPressed) {
 			return nil
 		}
-		if p, ok := layout.cell(cursor); ok && p != editor.lastCell && editor.tool != "fill" {
-			editor.dragStroke(p)
-		}
+		p, inside := layout.cell(cursor)
+		editor.gesture.Route(editor.state == active, held, p, inside && p != editor.lastCell && editor.module.tools[editor.tool].Drag)
 		return nil
 	}
 	if editor.docks[editor.mode()].resizing {
@@ -173,39 +142,11 @@ func (editor *editor) UpdateAt(x, y int) error {
 	if clicked && editor.clickMode(cursor, layout) {
 		return nil
 	}
-	if editor.projectInput(cursor, layout, clicked) {
-		return nil
-	}
 	if editor.toolbarInput(layout, clicked) || editor.dockInput(layout, clicked) {
 		return nil
 	}
-	switch layout.modeDefinition.Inspector {
-	case tilesetLibrary:
-		editor.updateTileSetLibrary(layout)
-	case generationControls:
-		editor.updateGeneration(cursor, layout)
-	default:
-		editor.pixelInput(layout, clicked)
-	}
+	editor.panels[layout.modeDefinition.Inspector].update(layout, clicked)
 	return nil
-}
-
-func (editor *editor) projectInput(cursor image.Point, layout editorLayout, clicked bool) bool {
-	if editor.embedded || (!clicked && editor.HasTextFocus()) {
-		return false
-	}
-	modifier := ebiten.IsKeyPressed(ebiten.KeyControl) || ebiten.IsKeyPressed(ebiten.KeyMeta)
-	switch {
-	case clicked && cursor.In(layout.projectAction("save")) || modifier && inpututil.IsKeyJustPressed(ebiten.KeyS):
-		editor.save()
-	case clicked && cursor.In(layout.projectAction("reopen")) || modifier && inpututil.IsKeyJustPressed(ebiten.KeyO):
-		editor.requestReopen()
-	case clicked && cursor.In(layout.projectAction("export")) || modifier && inpututil.IsKeyJustPressed(ebiten.KeyE):
-		editor.export()
-	default:
-		return false
-	}
-	return true
 }
 
 func (editor *editor) moveTile(destination int) {
@@ -235,35 +176,19 @@ func (editor *editor) moveTile(destination int) {
 	editor.report(fmt.Sprintf("Moved tile %d to position %d", from+1, destination+1), false)
 }
 
-func (editor *editor) markDirty() {
-	editor.editRevision++
-	editor.dirty = true
+func (editor *editor) markDirty() { editor.setModified(true) }
+
+func (editor *editor) setModified(dirty bool) {
+	editor.dirty = dirty
 	editor.confirmDialog.Open = false
-	editor.closeDialog = false
-	editor.confirmClose = false
+	editor.advanceRevision()
 }
 
-func (editor *editor) save() {
-	if editor.embedded {
-		return
+func (e *editor) advanceRevision() {
+	e.editRevision++
+	if !e.gesture.Active() {
+		e.changes.Commit(e.project, e.editRevision)
 	}
-	if err := editor.project.Save(editor.projectPath); err != nil {
-		editor.report("Save failed: "+err.Error(), true)
-		return
-	}
-	editor.dirty = false
-	editor.confirmDialog.Open = false
-	editor.confirmClose = false
-	editor.report("Saved "+editor.projectPath, false)
-}
-
-func (editor *editor) requestReopen() {
-	if editor.dirty {
-		editor.closeDialog = false
-		editor.confirmDialog.Show(reopenPrompt)
-		return
-	}
-	editor.reopen()
 }
 
 func (editor *editor) confirmRemovalAccepted() {
@@ -275,44 +200,6 @@ func (editor *editor) confirmRemovalAccepted() {
 		return
 	}
 	editor.report("Removed "+removal.label+".", false)
-}
-
-func (editor *editor) reopen() {
-	if editor.embedded {
-		return
-	}
-
-	project, err := tile.Load(editor.projectPath)
-	if err != nil {
-		editor.report("Reopen failed: "+err.Error(), true)
-		return
-	}
-	project.EnsureCatalog()
-	editor.project = project
-	editor.resetArt()
-	editor.history = localHistory{}
-	editor.tileFilter = TileSetFilter{}
-	editor.selectedTile = min(editor.selectedTile, len(project.Tiles)-1)
-	if editor.setLibrary.open && editor.setLibrary.publish {
-		editor.refreshLocalTileSet()
-	}
-	editor.dirty = false
-	editor.confirmDialog.Open = false
-	editor.confirmClose = false
-	editor.report("Reopened "+editor.projectPath, false)
-}
-
-func (editor *editor) export() {
-	if editor.embedded {
-		return
-	}
-	path, err := editor.project.Export(editor.exportDir)
-	if err != nil {
-		editor.report("Export failed: "+err.Error(), true)
-		return
-	}
-	fmt.Println(path)
-	editor.report("Exported "+filepath.Base(path), false)
 }
 
 func (editor *editor) report(message string, failed bool) {

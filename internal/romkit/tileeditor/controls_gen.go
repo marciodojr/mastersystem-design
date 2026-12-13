@@ -6,88 +6,83 @@ import "github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 
 var tileToolbar = ui.CompactToolbar{Format: ui.IconOnly, Gap: 4, Separator: 10, MenuWidth: 188}
 var historyOps = tileControls{
-	{id: "undo", label: "Undo", hint: "", icon: ""},
-	{id: "redo", label: "Redo", hint: "", icon: ""},
-}
-var projectOps = tileControls{
-	{id: "save", label: "Save", hint: "Save [Ctrl+S]", icon: "Save"},
-	{id: "reopen", label: "Reopen", hint: "Reopen [Ctrl+O]", icon: "Reopen"},
-	{id: "export", label: "Export", hint: "Export [Ctrl+E]", icon: "Export"},
+	{id: "undo", label: "Undo", hint: ""},
+	{id: "redo", label: "Redo", hint: ""},
 }
 var viewsOps = tileControls{
-	{id: "pixels", label: "Pixels", hint: "", icon: ""},
-	{id: "room", label: "Room", hint: "", icon: ""},
+	{id: "pixels", label: "Pixels", hint: ""},
+	{id: "room", label: "Room", hint: ""},
 }
 var previewOps = tileControls{
-	{id: "region", label: "Region", hint: "", icon: ""},
-	{id: "repeat", label: "Repeat", hint: "", icon: ""},
-	{id: "compare", label: "Compare", hint: "", icon: ""},
+	{id: "region", label: "Region", hint: ""},
+	{id: "repeat", label: "Repeat", hint: ""},
+	{id: "compare", label: "Compare", hint: ""},
 }
 var palettesOps = tileControls{
-	{id: "primary", label: "Palette 0", hint: "", icon: ""},
-	{id: "alternate", label: "Palette 1", hint: "", icon: ""},
+	{id: "primary", label: "Palette 0", hint: ""},
+	{id: "alternate", label: "Palette 1", hint: ""},
 }
 var channelsOps = tileControls{
-	{id: "red", label: "Red", hint: "", icon: ""},
-	{id: "green", label: "Green", hint: "", icon: ""},
-	{id: "blue", label: "Blue", hint: "", icon: ""},
+	{id: "red", label: "Red", hint: ""},
+	{id: "green", label: "Green", hint: ""},
+	{id: "blue", label: "Blue", hint: ""},
 }
 var seedOps = tileControls{
-	{id: "random", label: "Random", hint: "", icon: ""},
-	{id: "lock", label: "Lock", hint: "", icon: ""},
+	{id: "random", label: "Random", hint: ""},
+	{id: "lock", label: "Lock", hint: ""},
 }
 var countsOps = tileControls{
-	{id: "two", label: "2", hint: "", icon: ""},
-	{id: "four", label: "4", hint: "", icon: ""},
-	{id: "eight", label: "8", hint: "", icon: ""},
+	{id: "two", label: "2", hint: ""},
+	{id: "four", label: "4", hint: ""},
+	{id: "eight", label: "8", hint: ""},
 }
 var batchOps = tileControls{
-	{id: "batch", label: "New batch", hint: "", icon: ""},
-	{id: "open", label: "Open in Editor", hint: "", icon: ""},
-	{id: "selected", label: "Add selected", hint: "", icon: ""},
-	{id: "all", label: "Add all", hint: "", icon: ""},
+	{id: "batch", label: "New batch", hint: ""},
+	{id: "open", label: "Open in Editor", hint: ""},
+	{id: "selected", label: "Add selected", hint: ""},
+	{id: "all", label: "Add all", hint: ""},
 }
 var libraryOps = tileControls{
-	{id: "browse", label: "Browse", hint: "", icon: ""},
-	{id: "publish", label: "Publish", hint: "", icon: ""},
+	{id: "browse", label: "Browse", hint: ""},
+	{id: "publish", label: "Publish", hint: ""},
 }
 var setsOps = tileControls{
-	{id: "new", label: "New tile set", hint: "", icon: ""},
-	{id: "rename", label: "Rename tile set", hint: "", icon: ""},
-	{id: "duplicate", label: "Duplicate tile set", hint: "", icon: ""},
-	{id: "remove", label: "Remove tile set", hint: "", icon: ""},
+	{id: "new", label: "New tile set", hint: ""},
+	{id: "rename", label: "Rename tile set", hint: ""},
+	{id: "duplicate", label: "Duplicate tile set", hint: ""},
+	{id: "remove", label: "Remove tile set", hint: ""},
 }
 var tilesOps = tileControls{
-	{id: "add", label: "Add tile", hint: "", icon: ""},
-	{id: "duplicate", label: "Duplicate tile", hint: "", icon: ""},
-	{id: "remove", label: "Remove tile", hint: "", icon: ""},
-	{id: "left", label: "Move left", hint: "", icon: ""},
-	{id: "right", label: "Move right", hint: "", icon: ""},
-	{id: "copy", label: "Copy", hint: "", icon: ""},
-	{id: "paste", label: "Paste", hint: "", icon: ""},
+	{id: "add", label: "Add tile", hint: ""},
+	{id: "duplicate", label: "Duplicate tile", hint: ""},
+	{id: "remove", label: "Remove tile", hint: ""},
+	{id: "left", label: "Move left", hint: ""},
+	{id: "right", label: "Move right", hint: ""},
+	{id: "copy", label: "Copy", hint: ""},
+	{id: "paste", label: "Paste", hint: ""},
 }
 var arrangeOps = tileControls{
-	{id: "one", label: "1 × 1", hint: "", icon: ""},
-	{id: "wide", label: "2 × 1", hint: "", icon: ""},
-	{id: "tall", label: "1 × 2", hint: "", icon: ""},
-	{id: "square", label: "2 × 2", hint: "", icon: ""},
-	{id: "large", label: "4 × 4", hint: "", icon: ""},
+	{id: "one", label: "1 × 1", hint: ""},
+	{id: "wide", label: "2 × 1", hint: ""},
+	{id: "tall", label: "1 × 2", hint: ""},
+	{id: "square", label: "2 × 2", hint: ""},
+	{id: "large", label: "4 × 4", hint: ""},
 }
 var browserOps = tileControls{
-	{id: "sets", label: "Set", hint: "Manage tile sets", icon: ""},
-	{id: "add", label: "+", hint: "Add tile", icon: ""},
-	{id: "duplicate", label: "Dup", hint: "Duplicate tile [Ctrl+D]", icon: ""},
-	{id: "remove", label: "Del", hint: "Remove tile", icon: ""},
-	{id: "left", label: "<", hint: "Move tile left", icon: ""},
-	{id: "right", label: ">", hint: "Move tile right", icon: ""},
-	{id: "copy", label: "C", hint: "Copy [Ctrl+C]", icon: ""},
-	{id: "paste", label: "V", hint: "Paste [Ctrl+V]", icon: ""},
-	{id: "out", label: "-", hint: "Smaller thumbnails", icon: ""},
-	{id: "in", label: "+", hint: "Larger thumbnails", icon: ""},
-	{id: "ids", label: "ID", hint: "Tile IDs", icon: ""},
-	{id: "grid", label: "#", hint: "Separators", icon: ""},
-	{id: "expand", label: "Rows", hint: "Compact or expanded grid", icon: ""},
-	{id: "arrange", label: "Size", hint: "Choose canvas arrangement", icon: ""},
+	{id: "sets", label: "Set", hint: "Manage tile sets"},
+	{id: "add", label: "+", hint: "Add tile"},
+	{id: "duplicate", label: "Dup", hint: "Duplicate tile [Ctrl+D]"},
+	{id: "remove", label: "Del", hint: "Remove tile"},
+	{id: "left", label: "<", hint: "Move tile left"},
+	{id: "right", label: ">", hint: "Move tile right"},
+	{id: "copy", label: "C", hint: "Copy [Ctrl+C]"},
+	{id: "paste", label: "V", hint: "Paste [Ctrl+V]"},
+	{id: "out", label: "-", hint: "Smaller thumbnails"},
+	{id: "in", label: "+", hint: "Larger thumbnails"},
+	{id: "ids", label: "ID", hint: "Tile IDs"},
+	{id: "grid", label: "#", hint: "Separators"},
+	{id: "expand", label: "Rows", hint: "Compact or expanded grid"},
+	{id: "arrange", label: "Size", hint: "Choose canvas arrangement"},
 }
 var tileLabels = map[string]string{
 	"set_name":    "Tile set name",
@@ -110,6 +105,4 @@ var tileLabels = map[string]string{
 	"review":      "Review publication",
 	"confirm":     "Confirm publication",
 }
-var closePrompt = ui.DialogPrompt{Title: "Unsaved tile changes", Message: "Close and discard unsaved tile edits?", Confirm: "Discard"}
-var reopenPrompt = ui.DialogPrompt{Title: "Unsaved tile changes", Message: "Reopen and discard unsaved tile edits?", Confirm: "Discard"}
 var removePrompt = ui.DialogPrompt{Title: "Remove tiles?", Message: "Remove {selection}? Numeric ROM references may change.", Confirm: "Remove"}

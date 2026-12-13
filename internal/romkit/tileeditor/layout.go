@@ -10,39 +10,30 @@ const (
 	canvasWidth  = 980
 	canvasHeight = 716
 	minWidth     = 780
-	minHeight    = 540
+	minHeight    = 520
 )
 
 type editorLayout struct {
-	modeDefinition                           tileModeControl
-	toolbar                                  ui.EditorToolbar
-	rail, canvas, inspector, browser, status image.Rectangle
-	content                                  ui.CanvasContent
-	pixelSize                                int
-	panel                                    ui.CanvasPanel
-}
-
-func (editor *editor) editorToolbar(size image.Point) (ui.EditorToolbar, image.Rectangle) {
-	if editor.embedded {
-		return ui.LayoutWorkspaceToolbar(size)
-	}
-	return ui.LayoutEditorToolbar(size)
+	modeDefinition                   tileModeControl
+	toolbar                          ui.EditorToolbar
+	rail, canvas, inspector, browser image.Rectangle
+	content                          ui.CanvasContent
+	pixelSize                        int
+	panel                            ui.CanvasPanel
 }
 
 func (editor *editor) layout() editorLayout {
+	return editor.layoutForMode(tileModeDefinition(editor.mode()))
+}
+
+func (editor *editor) layoutForMode(mode tileModeControl) editorLayout {
 	size := editor.size
 	if size == (image.Point{}) {
 		size = image.Pt(canvasWidth, canvasHeight)
 	}
-	statusHeight := 0
-	if !editor.embedded {
-		statusHeight = ui.StatusBarHeight
-	}
-	frame := ui.LayoutFrame(size, 0, statusHeight)
-	toolbar, bodyBounds := editor.editorToolbar(frame.Content.Size())
+	toolbar, bodyBounds := ui.LayoutWorkspaceToolbar(size)
 	toolbar = toolbar.WithoutZoom()
 	body := ui.WorkspaceBody(bodyBounds)
-	mode := tileModeDefinition(editor.mode())
 	var browser image.Rectangle
 	if mode.Bottom != noTileComponent {
 		height := editor.docks[mode.Mode].height
@@ -65,7 +56,7 @@ func (editor *editor) layout() editorLayout {
 	content.Bounds = content.Bounds.Add(clampZoomShift(editor.zoomShift, area.Size().Sub(content.Bounds.Size())))
 	return editorLayout{
 		modeDefinition: mode, toolbar: toolbar, rail: columns.Left, canvas: columns.Center,
-		inspector: columns.Right, browser: browser, status: frame.Bottom,
+		inspector: columns.Right, browser: browser,
 		content: content, pixelSize: pixel, panel: panel,
 	}
 }
@@ -74,10 +65,6 @@ func box(x, y, width, height int) image.Rectangle { return image.Rect(x, y, x+wi
 
 func (layout editorLayout) mode(index int) image.Rectangle {
 	return ui.ToolButtonBounds(layout.rail, index)
-}
-
-func (layout editorLayout) projectAction(id string) image.Rectangle {
-	return layout.toolbar.Right(len(projectOps) - 1 - projectOps.index(id))
 }
 
 func (layout editorLayout) viewButton(index int) image.Rectangle {

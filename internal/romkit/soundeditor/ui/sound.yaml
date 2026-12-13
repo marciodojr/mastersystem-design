@@ -30,19 +30,12 @@ library:
   tabs:
     - {action: browse, label: Browse}
     - {action: publish, label: Publish}
-  search: {type: text_input, binding: sound.search, placeholder: "Name, role or style"}
+  search: {type: text_input, binding: sound.search, placeholder: "Sound name"}
   name: {type: text_input, binding: sound.publication, placeholder: Publication name}
   actions:
     - {action: preview, label: Preview}
     - {action: import, label: Import and edit}
     - {action: publish, label: Publish copy}
-history:
-  - {action: undo, label: Undo, icon: Undo}
-  - {action: redo, label: Redo, icon: Redo}
-standalone:
-  - {action: save, label: Save, icon: Save}
-  - {action: reopen, label: Reopen, icon: Reopen}
-  - {action: export, label: Export, icon: Export}
 effects:
   - {action: add, label: Add effect}
   - {action: remove, label: Remove effect}
@@ -57,7 +50,6 @@ steps:
 candidates:
   - {action: batch, label: New batch}
   - {action: save_batch, label: Save batch}
-  - {action: approve, label: Approve}
   - {action: insert, label: Add to project}
 labels:
   search: Search library
@@ -81,12 +73,9 @@ labels:
   style: Style
   library: Library
   batches: Saved batches
-  approved: Approved
   candidates: Candidates
   seed: Seed
   previous: "<"
   next: ">"
 dialogs:
-  close: {title: Unsaved sound changes, message: "Close and discard unsaved sound edits?", confirm: Discard}
-  reopen: {title: Unsaved sound changes, message: "Reopen and discard unsaved sound edits?", confirm: Discard}
   remove: {title: "Remove effect?", message: "Remove {effect}?", confirm: Remove}

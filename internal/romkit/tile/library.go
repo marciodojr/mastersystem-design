@@ -3,6 +3,7 @@ package tile
 import (
 	"fmt"
 	"slices"
+	"strings"
 )
 
 // CopySet returns the set's patterns in project order with its shared palette.
@@ -17,6 +18,9 @@ func (project Project) CopySet(set SetID) Project {
 // ImportSet copies a library snapshot into a newly identified local set.
 // Only exact colors are used and transparency retains its index.
 func (project *Project) ImportSet(name, libraryID string, source Project) error {
+	if strings.TrimSpace(libraryID) == "" {
+		return fmt.Errorf("missing Tile Set library ID")
+	}
 	if err := source.validate(); err != nil {
 		return err
 	}
@@ -45,5 +49,11 @@ func (project *Project) ImportSet(name, libraryID string, source Project) error 
 			patterns[slot][pixel] = mapping[index]
 		}
 	}
-	return project.appendSet(TileSet{Name: name, LibraryID: libraryID}, patterns)
+	// A rejected import must leave a legacy project without a catalog intact.
+	next := *project
+	if err := next.appendSet(TileSet{Name: name, LibraryID: libraryID}, patterns); err != nil {
+		return err
+	}
+	*project = next
+	return nil
 }

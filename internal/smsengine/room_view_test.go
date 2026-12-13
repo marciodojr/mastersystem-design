@@ -315,6 +315,7 @@ func TestBrushPickerScrollsPastFirstPage(t *testing.T) {
 	if err := w.open(root); err != nil {
 		t.Fatal(err)
 	}
+	w.selectTab(mapTab)
 	layout := w.mapLayout()
 	w.updateRoom(w.mapLayout().createButton().Min, true, true)
 	if bar := w.room.pickerScrollbar(layout, capacity); !bar.Thumb.Empty() {
@@ -374,6 +375,7 @@ func TestRoomSelectionTransformsEntriesInPlace(t *testing.T) {
 	if err := w.open(t.TempDir()); err != nil {
 		t.Fatal(err)
 	}
+	w.selectTab(mapTab)
 	w.updateRoom(w.mapLayout().createButton().Min, true, true)
 	w.room.dirty = false
 	layout := w.mapLayout()
@@ -424,6 +426,7 @@ func TestRoomSelectionAttributesMoveAndPriorityFilter(t *testing.T) {
 	if err := w.open(t.TempDir()); err != nil {
 		t.Fatal(err)
 	}
+	w.selectTab(mapTab)
 	w.updateRoom(w.mapLayout().createButton().Min, true, true)
 	room := &w.room
 	layout := w.mapLayout()
@@ -529,6 +532,7 @@ func TestPickupRoomSceneryAndBaseTileEditingAreIsolated(t *testing.T) {
 	if err := w.open(root); err != nil {
 		t.Fatal(err)
 	}
+	w.selectTab(mapTab)
 	room := &w.room
 	layout := w.mapLayout()
 	click := func(point image.Point) { w.updateRoom(point, true, true) }
@@ -582,6 +586,7 @@ func TestRoomHistoryGroupsStrokesAndTracksSavedRevision(t *testing.T) {
 	if err := w.open(t.TempDir()); err != nil {
 		t.Fatal(err)
 	}
+	w.selectTab(mapTab)
 	click := func(point image.Point) { w.updateRoom(point, true, true) }
 	click(w.mapLayout().createButton().Min)
 	if err := w.save(); err != nil {
@@ -626,7 +631,7 @@ func TestRoomHistoryGroupsStrokesAndTracksSavedRevision(t *testing.T) {
 	click(roomToolbarAction(w, false).Min)
 	click(at(3))
 	click(roomToolbarAction(w, true).Min)
-	if !room.Visual[0][3].Priority || room.Visual[0][1].Priority || len(room.history.redo) != 0 {
+	if !room.Visual[0][3].Priority || room.Visual[0][1].Priority || room.history.Len(true) != 0 {
 		t.Fatal("a new edit should discard the old redo branch")
 	}
 }
@@ -640,7 +645,7 @@ func roomToolbarAction(w *workspace, redo bool) image.Rectangle {
 }
 
 func TestMapInspectorSearchNavigationAndFallback(t *testing.T) {
-	w := &workspace{size: image.Pt(minWidth, minHeight)}
+	w := &workspace{tab: mapTab, size: image.Pt(minWidth, minHeight)}
 	room := &w.room
 	room.Layers = tilemap.NewLayers()
 	room.pickerSlots = []int{3, 12, 42, 99}

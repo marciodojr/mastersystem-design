@@ -198,6 +198,6 @@ func (w *workspace) drawAnimation(screen, canvas *ebiten.Image, layout actorLayo
 	if sprite, ok := e.library.Sprite(id); ok {
 		graphics, _ := w.tiles.Snapshot()
 		top := anchor.Sub(image.Pt(sprite.OriginX*e.zoom, sprite.OriginY*e.zoom))
-		drawSpriteComposition(canvas, top, e.zoom, sprite, graphics, w.spritePalette(graphics), -1)
+		w.actors.drawSpriteComposition(canvas, top, e.zoom, sprite, graphics, w.spritePalette(graphics), -1)
 	}
 }

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 )
 
@@ -14,6 +15,21 @@ type Effect struct {
 	Name  string `json:"name"`
 	Loop  bool   `json:"loop,omitempty"`
 	Steps []Step `json:"steps"`
+}
+
+// InsertStepAfter adds a step with the source duration. A duplicate owns its
+// channel updates. A blank step holds the previous PSG state.
+func (effect *Effect) InsertStepAfter(index int, duplicate bool) error {
+	if index < 0 || index >= len(effect.Steps) {
+		return fmt.Errorf("invalid sound step %d", index)
+	}
+	source := effect.Steps[index]
+	next := Step{Frames: source.Frames}
+	if duplicate {
+		next.Updates = slices.Clone(source.Updates)
+	}
+	effect.Steps = slices.Insert(effect.Steps, index+1, next)
+	return nil
 }
 
 // Project returns the single-effect representation used by the PSG encoder.

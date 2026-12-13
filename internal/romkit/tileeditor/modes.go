@@ -6,6 +6,7 @@ import (
 	"image"
 
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/tileui"
 )
 
 type tileMode uint8
@@ -24,19 +25,13 @@ type tileModeControl struct {
 	Canvas                     ui.CanvasDefinition
 }
 
-type tileComponent uint8
+type tileComponent = tileui.Panel
 
-const (
-	noTileComponent tileComponent = iota
-	tileCanvas
-	tilePalette
-	tileBrowser
-	generatedRoomPreview
-	generationControls
-	candidateBrowser
-	tilesetPreview
-	tilesetLibrary
-)
+const noTileComponent tileComponent = ""
+
+func (mode tileMode) scope() tileui.Scope {
+	return [...]tileui.Scope{tileModeEditor: tileui.Editor, tileModeGenerator: tileui.Generator, tileModeLibrary: tileui.Library}[mode]
+}
 
 func tileModeDefinition(mode tileMode) tileModeControl {
 	for _, control := range generatedTileModes {
@@ -62,22 +57,8 @@ func (editor *editor) selectMode(mode tileMode) {
 		return
 	}
 	editor.setLibrary.open = false
-	editor.setLibrary.focus = noLibraryField
-	editor.setLibrary.nameInput.Blur()
-	editor.setLibrary.searchInput.Blur()
-	editor.generation.typing = false
-	editor.generation.field.Blur()
-	editor.tileFilter.Open = false
-	editor.painting = false
-	editor.overflow = false
-	editor.browser.menu = ""
-	editor.browser.search.Blur()
-	editor.browser.focus = false
-	editor.canvasPan = ui.CanvasPan{}
-	editor.pixelScroll = ui.CanvasScroll{}
-	editor.browser.drag = false
-	editor.roomScroll = ui.CanvasScroll{}
-	editor.generation.previewScroll = ui.CanvasScroll{}
+	editor.cancelStroke()
+	editor.releaseInput()
 	switch mode {
 	case tileModeEditor:
 		editor.closeGeneration()
@@ -98,7 +79,7 @@ func (editor *editor) clickMode(cursor image.Point, layout editorLayout) bool {
 	return false
 }
 
-type tileControls []struct{ id, label, hint, icon string }
+type tileControls []struct{ id, label, hint string }
 
 func (items tileControls) index(id string) int {
 	for i, b := range items {
@@ -107,4 +88,26 @@ func (items tileControls) index(id string) int {
 		}
 	}
 	panic("unregistered tile action: " + id)
+}
+
+func (editor *editor) releaseInput() {
+	editor.setLibrary.focus = noLibraryField
+	editor.setLibrary.nameInput.Blur()
+	editor.setLibrary.searchInput.Blur()
+	editor.generation.typing = false
+	editor.generation.field.Blur()
+	editor.tileFilter.Open = false
+	editor.setLibrary.review = false
+	for i := range editor.docks {
+		editor.docks[i].resizing = false
+	}
+	editor.overflow = false
+	editor.browser.menu = ""
+	editor.browser.search.Blur()
+	editor.browser.focus = false
+	editor.canvasPan = ui.CanvasPan{}
+	editor.pixelScroll = ui.CanvasScroll{}
+	editor.browser.drag = false
+	editor.roomScroll = ui.CanvasScroll{}
+	editor.generation.previewScroll = ui.CanvasScroll{}
 }

@@ -67,7 +67,7 @@ func (e *editor) beginNumberControl(control numberControl, cursor image.Point) b
 	case cursor.In(field):
 		e.numberEdit = &numberEdit{control: control, text: strconv.Itoa(e.number(control)), replace: true}
 	case cursor.In(slider):
-		e.sliderDrag = &control
+		e.beginAdjustment(control, cursor, func(x int) { e.dragNumber(control, x) })
 	default:
 		return false
 	}
@@ -101,8 +101,24 @@ func (e *editor) setNumber(control numberControl, value int) {
 	}
 }
 
-func (e *editor) dragNumber(x int) {
-	control := *e.sliderDrag
+// Capture the initial value before sampling the pointer. Both controls keep
+// clamping at their limits when the pointer leaves the active region.
+func (e *editor) beginAdjustment(control numberControl, at image.Point, drag func(int)) {
+	before, dirty, revision := e.number(control), e.dirty, e.editRevision
+	e.waves.cancelJob()
+	e.gesture.Begin(at, func(p image.Point) { drag(p.X) }, func(commit bool) {
+		if !commit {
+			e.setNumber(control, before)
+			e.dirty, e.editRevision = dirty, revision
+		}
+		if e.timeline.drag != nil {
+			e.timeline.drag = nil
+			e.selectStep(e.selected)
+		}
+	})
+}
+
+func (e *editor) dragNumber(control numberControl, x int) {
 	_, _, slider := e.layout().number(control)
 	offset := min(slider.Dx()-1, max(0, x-slider.Min.X))
 	low, high := control.limits()

@@ -2,7 +2,6 @@ package soundeditor
 
 import (
 	"context"
-	"path/filepath"
 	"reflect"
 	"testing"
 
@@ -10,7 +9,7 @@ import (
 )
 
 func TestEditSaveAndReopenToneAndNoise(t *testing.T) {
-	e := &editor{project: sound.NewLibrary(), projectPath: filepath.Join(t.TempDir(), "sounds.json")}
+	e := &editor{project: sound.NewLibrary()}
 	step := func(action string) {
 		t.Helper()
 		for i, control := range stepControls {
@@ -57,15 +56,24 @@ func TestEditSaveAndReopenToneAndNoise(t *testing.T) {
 			{Frames: 4, Updates: []sound.Update{{Channel: 3, Value: 5, Attenuation: 12}}},
 		}},
 	}
-	e.save()
-	if e.dirty || e.failed {
-		t.Fatal(e.status)
+	v := &View{e}
+	project, err := v.Snapshot()
+	if err != nil {
+		t.Fatal(err)
+	}
+	reopened, err := NewEmbedded(project, t.TempDir(), t.TempDir(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	v.MarkSaved()
+	if v.HasUnsavedChanges() {
+		t.Fatal("saved project stayed dirty")
 	}
 	e.setNumber(numberControl{attenuationField, 3}, 15)
-	e.reopen()
-	if e.dirty || e.failed || !reflect.DeepEqual(e.project.Effects, want) {
-		t.Fatalf("reopen: %s, got %+v", e.status, e.project.Effects)
+	if !reflect.DeepEqual(reopened.project.Effects, want) {
+		t.Fatal("reopened effects changed")
 	}
+	e = reopened.editor
 	// Both effects are short enough for one waveform bin per PCM sample.
 	for _, effect := range e.project.Effects {
 		wave := renderWave(context.Background(), effect.Steps, 0)

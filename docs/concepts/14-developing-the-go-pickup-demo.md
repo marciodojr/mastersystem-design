@@ -22,15 +22,15 @@ The manifest declares version 2 and lists `cmd/main.go` as the source. Its asset
 
 ![SMS Tile Editor showing the cyan pickup gem on the 8×8 canvas, in the preview, and beside its palette](../images/pickup-smstile.png)
 
-*The gem project in `smsengine tiles`. The editor shows the colors from the exported starting palette.*
+*The gem project in the Tiles editor. The editor shows the colors from the exported starting palette.*
 
 ![SMS Sound Editor showing the four steps of the pickup chime, with the first noise step selected](../images/pickup-smssound-chime.png)
 
-*The rising pickup chime in `smsengine sound`. Its first step uses noise, followed by three tone steps.*
+*The rising pickup chime in the Sound editor. Its first step uses noise, followed by three tone steps.*
 
 ![SMS Sound Editor showing the three steps of the descending restore chime, with the first tone step selected](../images/pickup-smssound-restore.png)
 
-*The restore chime in `smsengine sound`. Its three steps use the same tone channel at successively lower pitches.*
+*The restore chime in the Sound editor. Its three steps use the same tone channel at successively lower pitches.*
 
 The generated [manifest_assets.go](../../romkit/examples/gopickup/cmd/manifest_assets.go) gives the IDE definitions for these names. The ROM builder uses the manifest directly. [Editor setup](../guides/smsengine-workspace.md#resolve-manifest-assets-in-your-editor)
 

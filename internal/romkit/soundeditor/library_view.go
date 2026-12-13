@@ -105,14 +105,7 @@ func (e *editor) drawSoundLibrary(screen *ebiten.Image, l soundLayout) {
 	e.drawTimeline(screen, l)
 	info := "Local effect  ·  Publishing creates an independent copy"
 	if !p.publish {
-		entry := p.matches[p.index]
 		info = "Published sound"
-		if entry.Kind == "sound" {
-			info = "Approved  ·  " + entry.Role
-			if style := libraryStyle(entry); style != "" {
-				info += "  ·  " + style
-			}
-		}
 	}
 	if p.pick.Loop {
 		info += "  ·  " + soundLabels["preview_loop"]
@@ -141,7 +134,7 @@ func (e *editor) updateSoundLibrary(cursor image.Point, l soundLayout) {
 		return
 	}
 	if inpututil.IsKeyJustPressed(ebiten.KeyEscape) {
-		e.closeGeneration()
+		e.runToolbarAction("back")
 		return
 	}
 	if cursor.In(l.inspector) {
@@ -168,12 +161,8 @@ func (e *editor) pageSounds(n int) {
 
 func (e *editor) clickSoundLibrary(cursor image.Point, l soundLayout) {
 	p := &e.generation.curation
-	switch libraryTabs.actionAt(cursor, l.libraryTab) {
-	case "browse":
-		e.loadSounds()
-		return
-	case "publish":
-		e.startPublishing()
+	if action := libraryTabs.actionAt(cursor, l.libraryTab); action != "" {
+		e.execute("tab", action)
 		return
 	}
 	for i := range 2 {
@@ -199,6 +188,6 @@ func (e *editor) clickSoundLibrary(cursor image.Point, l soundLayout) {
 	case cursor.In(l.panel.Bounds):
 		e.clickTimeline(cursor)
 	default:
-		e.libraryAction(p.buttons().actionAt(cursor, l.libraryAction))
+		e.execute("library", p.buttons().actionAt(cursor, l.libraryAction))
 	}
 }

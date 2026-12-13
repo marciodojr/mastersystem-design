@@ -1,4 +1,4 @@
-// Package smsenginegui implements the workspace, editors, gallery, and playback.
+// Package smsenginegui implements the project workspace and playback.
 package smsenginegui
 
 import (
@@ -7,79 +7,27 @@ import (
 	"io"
 	"strings"
 
+	"github.com/marciodojr/mastersystem-design/internal/emulator"
 	"github.com/marciodojr/mastersystem-design/internal/frontend"
-	"github.com/marciodojr/mastersystem-design/internal/frontend/gallery"
-	"github.com/marciodojr/mastersystem-design/internal/romkit/assetlibrary"
-	"github.com/marciodojr/mastersystem-design/internal/romkit/soundeditor"
-	"github.com/marciodojr/mastersystem-design/internal/romkit/tileeditor"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine"
-	"os/exec"
 )
 
-func usage(appName string) string {
-	return fmt.Sprintf(`Usage: %s <command> [options]
-
-Commands:
-  workspace <folder> Open or create a ROM development workspace
-  validate-ui        Validate GUI YAML and generated Go definitions
-  gallery            Open the Component Gallery
-  play <rom-file>    Play a cartridge
-  tiles [options]    Open the tile editor
-  sound [options]    Open the sound editor`, appName)
-}
-
-// Run executes a GUI command using the supplied public command name.
-func Run(appName string, args []string, stdout, stderr io.Writer) int {
-	if len(args) == 1 && (args[0] == "-h" || args[0] == "--help") {
-		fmt.Fprintln(stdout, usage(appName))
-		return 0
-	}
+// Run handles the desktop commands routed by smsengine.
+func Run(args []string, stdout, stderr io.Writer) int {
 	if len(args) > 0 {
 		switch args[0] {
-		case "validate-ui":
-			if len(args) != 1 {
-				fmt.Fprintln(stderr, "Usage: smsengine-gui validate-ui")
-				return 2
-			}
-			cmd := exec.Command("go", "run", "./internal/uigen", "-all", "-check")
-			cmd.Stdout, cmd.Stderr = stdout, stderr
-			if err := cmd.Run(); err != nil {
-				fmt.Fprintln(stderr, err)
-				return 1
-			}
-			fmt.Fprintln(stdout, "GUI YAML and generated Go files are current")
-			return 0
 		case "workspace":
-			flags := flag.NewFlagSet("workspace", flag.ContinueOnError)
-			libraryDir := flags.String("library-dir", "", "shared asset library directory")
-			return runCommand(appName, flags, args[1:], "<folder>", 1, 1, stdout, stderr, func() error { return smsengine.Run(flags.Arg(0), *libraryDir) })
-		case "gallery":
-			flags := flag.NewFlagSet("gallery", flag.ContinueOnError)
-			return runCommand(appName, flags, args[1:], "", 0, 0, stdout, stderr, gallery.Run)
+			return runWorkspace(args[1:], stdout, stderr)
 		case "play":
-			return runPlay(appName, args[1:], stdout, stderr)
-		case "tiles":
-			flags := flag.NewFlagSet("tiles", flag.ContinueOnError)
-			project := flags.String("project", "romkit/build/tile-project.json", "tile project to open or create")
-			export := flags.String("export-dir", "", "directory for export snapshots (default: project directory)")
-			preview := flags.String("preview-layout", "", "terrain batch manifest to use for the live room preview")
-			catalog := flags.String("library-dir", "", "shared asset library directory")
-			return runCommand(appName, flags, args[1:], "[options]", 0, 0, stdout, stderr, func() error { return tileeditor.Run(*project, *export, *preview, *catalog) })
-		case "sound":
-			flags := flag.NewFlagSet("sound", flag.ContinueOnError)
-			project := flags.String("project", "romkit/build/sound-project.json", "sound project to open or create")
-			export := flags.String("export-dir", "", "directory for PSG exports (default: project directory)")
-			batch := flags.String("batch-dir", "romkit/build/sound-batches", "shared directory for generated sound batches")
-			catalog := flags.String("library-dir", assetlibrary.DefaultDir, "shared curated asset library")
-			return runCommand(appName, flags, args[1:], "[options]", 0, 0, stdout, stderr, func() error { return soundeditor.Run(*project, *export, *batch, *catalog) })
+			return runPlay(args[1:], stdout, stderr, frontend.Run)
 		}
 	}
-	fmt.Fprintln(stderr, usage(appName))
+	fmt.Fprintln(stderr, "smsengine: expected workspace or play")
 	return 2
 }
 
-func runPlay(appName string, args []string, stdout, stderr io.Writer) int {
-	playUsage := fmt.Sprintf("Usage: %s play <rom-file>", appName)
+func runPlay(args []string, stdout, stderr io.Writer, start func(*emulator.Machine, string) error) int {
+	const playUsage = "Usage: smsengine play <rom-file>"
 	if len(args) == 1 && (args[0] == "-h" || args[0] == "--help") {
 		fmt.Fprintln(stdout, playUsage)
 		return 0
@@ -90,25 +38,23 @@ func runPlay(appName string, args []string, stdout, stderr io.Writer) int {
 	}
 	machine, err := frontend.OpenROM(args[0])
 	if err != nil {
-		fmt.Fprintf(stderr, "%s: %v\n", appName, err)
+		fmt.Fprintf(stderr, "smsengine: %v\n", err)
 		return 1
 	}
-	if err := frontend.Run(machine, "SMS Engine — Play"); err != nil {
-		fmt.Fprintf(stderr, "%s: start playback: %v\n", appName, err)
+	if err := start(machine, "SMS Engine — Play"); err != nil {
+		fmt.Fprintf(stderr, "smsengine: start playback: %v\n", err)
 		return 1
 	}
 	return 0
 }
 
-func runCommand(appName string, flags *flag.FlagSet, args []string, operands string, minimum, maximum int, stdout, stderr io.Writer, execute func() error) int {
+func runWorkspace(args []string, stdout, stderr io.Writer) int {
+	flags := flag.NewFlagSet("workspace", flag.ContinueOnError)
+	libraryDir := flags.String("library-dir", "", "shared asset library directory")
 	flags.SetOutput(stderr)
 	flags.Usage = func() {}
 	printUsage := func(output io.Writer) {
-		usageLine := fmt.Sprintf("Usage: %s %s", appName, flags.Name())
-		if operands != "" {
-			usageLine += " " + operands
-		}
-		fmt.Fprintln(output, usageLine)
+		fmt.Fprintln(output, "Usage: smsengine workspace <folder>")
 		flags.SetOutput(output)
 		flags.PrintDefaults()
 	}
@@ -120,12 +66,12 @@ func runCommand(appName string, flags *flag.FlagSet, args []string, operands str
 		printUsage(stderr)
 		return 2
 	}
-	if flags.NArg() < minimum || flags.NArg() > maximum {
+	if flags.NArg() != 1 {
 		printUsage(stderr)
 		return 2
 	}
-	if err := execute(); err != nil {
-		fmt.Fprintf(stderr, "%s %s: %v\n", appName, flags.Name(), err)
+	if err := smsengine.Run(flags.Arg(0), *libraryDir); err != nil {
+		fmt.Fprintf(stderr, "smsengine %s: %v\n", flags.Name(), err)
 		return 1
 	}
 	return 0

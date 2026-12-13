@@ -11,6 +11,7 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/assetlibrary"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/projectassets"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 )
 
@@ -74,12 +75,16 @@ func (editor *editor) refreshTileSets() {
 }
 
 func (editor *editor) refreshLocalTileSet() {
-	editor.cacheLocal()
 	panel := &editor.setLibrary
+	if panel.locals == nil {
+		editor.cacheLocal()
+	}
 	sets := tileSetChoices(editor.project)
-	if slices.ContainsFunc(sets, func(set tile.TileSet) bool { return set.ID == panel.local }) {
-		panel.preview = editor.project.CopySet(panel.local)
-		return
+	for i, set := range sets {
+		if set.ID == panel.local {
+			panel.preview = panel.locals[i]
+			return
+		}
 	}
 	editor.selectLocalTileSet(editor.project.SetForSlot(editor.selectedTile))
 }
@@ -124,7 +129,17 @@ func (editor *editor) selectLibraryTileSet(entry assetlibrary.Entry) {
 
 func (editor *editor) selectLocalTileSet(set tile.TileSet) {
 	panel := &editor.setLibrary
-	panel.local, panel.preview, panel.name = set.ID, editor.project.CopySet(set.ID), set.Name
+	panel.local, panel.name = set.ID, set.Name
+	panel.preview = tile.Project{}
+	for i, choice := range tileSetChoices(editor.project) {
+		if choice.ID == set.ID && i < len(panel.locals) {
+			panel.preview = panel.locals[i]
+			break
+		}
+	}
+	if len(panel.preview.Tiles) == 0 {
+		panel.preview = editor.project.CopySet(set.ID)
+	}
 	panel.tile = 0
 	panel.review = false
 	editor.docks[tileModeLibrary].offset = 0
@@ -150,6 +165,33 @@ func (editor *editor) importLibraryTileSet(name string, entry assetlibrary.Entry
 	editor.setLibrary.open = false
 	editor.markDirty()
 	return nil
+}
+
+// Only local Publish cards follow edits. Browse cards are library snapshots.
+func (e *editor) localTilesChanged(change projectassets.TileChange) {
+	p := &e.setLibrary
+	if !p.publish {
+		return
+	}
+	if p.locals == nil || change.Structure || change.Palette || change.Sets {
+		p.locals = nil
+		e.refreshLocalTileSet()
+		return
+	}
+	affected := map[tile.SetID]bool{}
+	for _, entry := range change.Patterns() {
+		affected[entry.Set] = true
+	}
+	for i, set := range tileSetChoices(e.project) {
+		if !affected[set.ID] {
+			continue
+		}
+		p.locals[i] = e.project.CopySet(set.ID)
+		if p.local == set.ID {
+			p.preview = p.locals[i]
+			p.review = false
+		}
+	}
 }
 
 func (e *editor) cacheLocal() {
@@ -266,7 +308,7 @@ func (e *editor) drawLibraryPreview(s *ebiten.Image, l editorLayout) { e.gallery
 
 func (e *editor) drawLibraryInspector(s *ebiten.Image, l editorLayout) { e.libraryPanel(s, l, false) }
 
-func (e *editor) updateTileSetLibrary(l editorLayout) {
+func (e *editor) updateTileSetLibrary(l editorLayout, click bool) {
 	p := &e.setLibrary
 	if !p.publish && p.cache != nil && p.next < len(p.entries) {
 		entry := p.entries[p.next]
@@ -277,7 +319,6 @@ func (e *editor) updateTileSetLibrary(l editorLayout) {
 		}
 		p.cache[entry.ID] = project
 	}
-	click := inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft)
 	e.libraryPanel(nil, l, click)
 	if !p.open {
 		return

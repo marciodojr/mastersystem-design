@@ -1,15 +1,15 @@
 # Use the SMS Tile Editor
 
-Use `smsengine tiles` to edit Mode 4 tile projects and export graphics for a ROM. Launch it from the repository root with the desktop prerequisites installed. [Prerequisites](../user-manual.md#prerequisites) · [Tiles, palettes, and video memory](../concepts/16-tiles-palettes.md)
+Open a workspace and select **Tiles** to edit Mode 4 graphics and palettes. [Prerequisites](../user-manual.md#prerequisites) · [Tiles, palettes, and video memory](../concepts/16-tiles-palettes.md)
 
 ## Work with a tile project
 
-Start with a blank standalone tile project. Run these commands from the repository root. To edit the bundled gem in the workspace, follow the [pickup gem guide](pickup-gem.md).
+Open or create a project folder from the repository root. To edit the bundled gem in the workspace, follow the [pickup gem guide](pickup-gem.md).
 
 ```sh
 mkdir -p romkit/build
 # export EGL_PLATFORM=x11
-go run ./cmd/smsengine-gui tiles -project romkit/build/tile-study.json
+go run ./cmd/smsengine workspace romkit/build/tile-study
 ```
 
 ### Paint and select
@@ -34,7 +34,7 @@ Use **Set** for creating, renaming, duplicating or removing collections. Confirm
 
 Scroll the inspector and click section headers to fold them. **Region** previews the complete editing area. Cycle the repeat count for seamless textures. **Compare** uses the other bank in the repeated preview. Palette 1 previews the workspace map palette or mirrors Palette 0 when none is configured. Switching banks leaves the project unchanged. In Palette 0, edit the shared project color with channel levels 0–3 or expand **SMS master colors** to assign one of 64 values.
 
-**Save** writes editable JSON. **Reopen** reloads it. **Export** writes a snapshot and prints its path. Use `-export-dir` to choose the parent directory. [Build-time controls](../frontend-guide.md#tile-editor-mode-configuration) · [Generate tiles](generate-assets.md#generate-a-hazard-tile) · [Share tile sets](use-asset-library.md#import-and-publish-tile-sets)
+Choose **Save** to write the tiles, palette and preview layout to `smsengine.json`. Open **Emulator** and choose **Build & Play** to use the saved assets declared by the project. [Build-time controls](../frontend-guide.md#tile-editor-mode-configuration) · [Generate tiles](generate-assets.md#generate-a-hazard-tile) · [Share tile sets](use-asset-library.md#import-and-publish-tile-sets)
 
 ## Try changing the tile a ROM displays
 
