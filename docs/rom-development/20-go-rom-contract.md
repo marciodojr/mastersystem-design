@@ -66,3 +66,11 @@ An `actorlib` manifest asset emits a typed `sms.Actors` reference. Use `sms.Enti
 | Animation | Frame count with bit 7 set, maximum part count of any frame, loop flag, little-endian total duration, then the 1-based sprite index and little-endian duration for each frame. |
 
 Pattern indices use the sample's lower sprite pattern bank. When a logical sprite pattern is outside that bank, the compiler can reuse an identical pattern already in it. It reports an error if the author needs to move a pattern into the lower bank. The library stores at most 64 animation definitions and leaves active-instance state and sprite scheduling to game code. Builds without an actor asset retain the legacy placement encoding for old game code. [Pickup Room implementation](../../romkit/examples/gopickuproom/cmd/main.go)
+
+## Concurrent PSG tracks
+
+Start a looping score with `sms.StartMusic(effect)`. Use `sms.StartAmbience(effect)` and `sms.StopAmbience()` for a second loop. A call to `sms.PlayCue(effect)` replaces the current one-shot. Call `sms.StepAudio()` once after each VBlank. For fades, change the additional attenuation with `sms.SetMusicAttenuation(amount)` or `sms.SetAmbienceAttenuation(amount)` once per frame from 0 (authored level) to 15 (silent). Starting a loop resets its fade.
+
+Use separate channels where possible. Each track claims a channel from its first update through the end of that pass, even during rests. A cue wins over ambience, which wins over music. Hidden tracks advance and resume at the current note. Noise clocked by tone 2 requires that track to supply tone 2 and goes silent while another track owns the divider.
+
+The compiler expands Sound steps into 13-byte records plus a terminator per stream. Keep legacy `StartEffect` and `StepEffect` programs separate from track programs. The compiler rejects mixing both drivers. See the [village implementation](../../romkit/examples/grimoires/cmd/main.go) and [timing measurements](../milestones/71-village-audio.md).
