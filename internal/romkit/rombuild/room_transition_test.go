@@ -2,6 +2,7 @@ package rombuild
 
 import (
 	"bytes"
+	"os"
 	"path/filepath"
 	"slices"
 	"testing"
@@ -62,16 +63,7 @@ func TestGrimoiresRoomTransition(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	run := func(key input.Button, n int) {
-		machine.SetState(input.Port1, input.ControllerState{Buttons: input.Buttons(key)})
-		end := machine.FrameNumber() + uint64(n)
-		for machine.FrameNumber() < end {
-			if _, err := machine.Step(); err != nil {
-				t.Fatal(err)
-			}
-		}
-		machine.DrainAudio()
-	}
+	run := roomController(t, machine)
 	snapshot := func() []byte { return bytes.Clone(machine.CompletedFrame().Pixels) }
 	press := func(key input.Button) []byte { run(key, 8); run(0, 4); return snapshot() }
 	run(0, 60)
@@ -113,7 +105,7 @@ func installTestWall(m *Manifest) {
 }
 
 // Link a third screen against the playable game without adding gameplay code.
-// Reusing the forest data isolates the cost of another pair of grids and spawn.
+// Then exercise a small chamber using the same shared patterns and spawn layout.
 func TestGrimoiresDungeonBudget(t *testing.T) {
 	root := filepath.Join("..", "..", "..", "romkit", "examples", "grimoires")
 	m, err := ReadProject(filepath.Join(root, "smsengine.json"))
@@ -124,7 +116,7 @@ func TestGrimoiresDungeonBudget(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	measure := func() gocompile.Usage {
+	measure := func() (gocompile.Usage, []gocompile.Asset) {
 		t.Helper()
 		assets, err := m.buildAssets(root)
 		if err != nil {
@@ -135,18 +127,117 @@ func TestGrimoiresDungeonBudget(t *testing.T) {
 			t.Fatal(err)
 		}
 		t.Logf("%d rooms: %s, static RAM %d B, stack budget %d B", 1+len(m.Rooms), usage, usage.StaticRAMBytes, usage.StackBudgetBytes)
-		return usage
+		return usage, assets
 	}
-	base := measure()
+	base, _ := measure()
 	extra := m.Rooms[0]
 	extra.ID = "dungeon"
+	chamber := tilemap.NewLayers()
+	chamber.Visual[16][0].Tile = 3
+	chamber.Visual[16][1].Tile = 5
+	chamber.Environment[16][1].Properties = tilemap.Solid
+	extra.Tilemap = chamber.Visual
+	extra.Environment = chamber.Environment
 	m.Rooms = append(m.Rooms, extra)
 	m.Assets = append(m.Assets,
 		Asset{Name: "DungeonMap", Type: "tilemap", Room: extra.ID, Path: "build/assets/dungeon.bin"},
 		Asset{Name: "DungeonTerrain", Type: "environment", Room: extra.ID, Path: "build/assets/dungeon-terrain.bin"},
 		Asset{Name: "DungeonObjects", Type: "entities", Room: extra.ID, Path: "build/assets/dungeon-objects.bin"})
-	expanded := measure()
+	expanded, assets := measure()
 	if expanded.CodeBytes != base.CodeBytes || expanded.StaticRAMBytes != base.StaticRAMBytes || expanded.StackBudgetBytes != base.StackBudgetBytes || expanded.AssetBytes-base.AssetBytes != 2*tilemap.Size+1+6 {
 		t.Fatal("expected only two grids, one palette marker and one spawn table")
+	}
+	for _, a := range assets {
+		if a.Name == "VillageTiles" {
+			count := len(a.Data) / 32
+			t.Logf("%d patterns, %d background slots left", count, tilemap.PatternLimit-count)
+		}
+	}
+	// Keep the entire game linked, including the normal walk loop. Only the
+	// temporary build enters the probe after loading the traveler.
+	src, err := os.ReadFile(sources[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	hook := []byte("walk(sms.EntityPosition(Objects, entry))")
+	if bytes.Count(src, hook) != 1 {
+		t.Fatal("expected one traveler startup call")
+	}
+	temp := filepath.Join(t.TempDir(), "main.go")
+	if err := os.WriteFile(temp, bytes.Replace(src, hook, append([]byte("probeDungeon()\n"), hook...), 1), 0600); err != nil {
+		t.Fatal(err)
+	}
+	sources[0] = temp
+	sources = append(sources, filepath.Join("testdata", "dungeon", "main.go"))
+	code, usage, err := gocompile.CompileWithUsage(sources, assets...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("playable probe: %s, static RAM %d B, stack budget %d B", usage, usage.StaticRAMBytes, usage.StackBudgetBytes)
+	rom, err := cartridge(code)
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkDungeon(t, rom)
+}
+
+func roomController(t *testing.T, machine *emulator.Machine) func(input.Button, int) {
+	return func(key input.Button, n int) {
+		t.Helper()
+		machine.SetState(input.Port1, input.ControllerState{Buttons: input.Buttons(key)})
+		end := machine.FrameNumber() + uint64(n)
+		for machine.FrameNumber() < end {
+			if _, err := machine.Step(); err != nil {
+				t.Fatal(err)
+			}
+		}
+		machine.DrainAudio()
+	}
+}
+
+func checkDungeon(t *testing.T, rom []byte) {
+	machine, err := emulator.NewROMMachine(emulator.DefaultConfig(), rom)
+	if err != nil {
+		t.Fatal(err)
+	}
+	run := roomController(t, machine)
+	frame := func() []byte { return bytes.Clone(machine.CompletedFrame().Pixels) }
+	press := func(key input.Button, blank int) []byte {
+		t.Helper()
+		n := 0
+		for range 12 {
+			run(key, 1)
+			p := machine.CompletedFrame().Pixels
+			if bytes.Equal(p[3:], p[:len(p)-3]) {
+				n++
+			}
+		}
+		if n != blank {
+			t.Fatalf("got %d blank frames, want %d", n, blank)
+		}
+		run(0, 4)
+		return frame()
+	}
+	run(0, 70)
+	forest := frame()
+	closed := press(input.ButtonRight, 1)
+	if bytes.Equal(forest, closed) || !bytes.Equal(closed, press(input.ButtonRight, 0)) {
+		t.Fatal("expected closed chamber floor")
+	}
+	opened := press(input.Button2, 0)
+	if bytes.Equal(closed, opened) {
+		t.Fatal("floor did not change")
+	}
+	for i, v := range closed {
+		x, y := (i/3)%256, i/(3*256)
+		if opened[i] != v && (x/8 != 1 || y/8 != 16) {
+			t.Fatalf("unexpected pixel change at %d,%d", x, y)
+		}
+	}
+	if bytes.Equal(opened, press(input.ButtonRight, 0)) || !bytes.Equal(opened, press(input.ButtonLeft, 0)) {
+		t.Fatal("could not walk across changed floor and back")
+	}
+	if !bytes.Equal(forest, press(input.ButtonLeft, 1)) || !bytes.Equal(opened, press(input.ButtonRight, 1)) {
+		t.Fatal("forest or opened chamber changed on revisit")
 	}
 }

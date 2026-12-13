@@ -20,7 +20,7 @@ This index links to the versioned roadmaps. Each versioned file is the authorita
 - [v1.11.0: Indexed tiles and reusable palettes](roadmaps/v1.11.0.md): milestones 63-68, all complete.
 - [v1.12.0: Grimoires of the Fallen Kingdom](roadmaps/v1.12.0.md): milestones 69-74, milestones 69–73 complete. [Milestone 74](milestones/74-opening-playtest.md) awaits first-time player feedback.
 - [v1.13.0: Beyond the village](roadmaps/v1.13.0.md): milestones 75–80 complete. Read the [release notes](releases/v1.13.0.md) or see the [round-trip playtest and cartridge budget](milestones/80-round-trip.md).
-- [v1.14.0: The first dungeon](roadmaps/v1.14.0.md) proposes milestones 81–86 for a ruined chamber, a Light puzzle and a new clue about Velis.
+- [v1.14.0: The first dungeon](roadmaps/v1.14.0.md) covers milestones 81–86. [Milestone 81](milestones/81-playable-third-room.md) is complete. Next, build the ruined chamber.
 
 ## Status key
 
