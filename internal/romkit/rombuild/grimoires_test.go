@@ -205,7 +205,7 @@ func TestGrimoiresVillage(t *testing.T) {
 		check(col*8, row*8, pose)
 	}
 	// Compare the first complete destination frame and the held landing.
-	cross := func() {
+	cross := func(row int) {
 		t.Helper()
 		key, x, pose := input.ButtonRight, 0, "east0"
 		if forest {
@@ -223,9 +223,9 @@ func TestGrimoiresVillage(t *testing.T) {
 				}
 				forest = !forest
 				t.Logf("destination forest=%v visible on frame %d of press", forest, i+1)
-				check(x, 128, pose)
+				check(x, row*8, pose)
 				advanceRoom(t, machine, key, 24)
-				check(x, 128, pose)
+				check(x, row*8, pose)
 				advanceRoom(t, machine, 0, 4)
 				return
 			}
@@ -358,7 +358,22 @@ func TestGrimoiresVillage(t *testing.T) {
 	cast()
 	check(216, 128, "east0")
 	move(input.ButtonRight, 4, 16, 31, "east0")
-	cross()
+	// Both painted road edges cross in either direction. Grass just
+	// beyond them stays in the same room, even when the cell is walkable.
+	move(input.ButtonUp, 1, 15, 31, "north0")
+	cross(15)
+	move(input.ButtonUp, 1, 14, 0, "north0")
+	move(input.ButtonLeft, 1, 14, 0, "west0")
+	move(input.ButtonDown, 1, 15, 0, "south0")
+	cross(15)
+	move(input.ButtonDown, 2, 17, 31, "south0")
+	cross(17)
+	move(input.ButtonDown, 1, 18, 0, "south0")
+	move(input.ButtonLeft, 1, 18, 0, "west0")
+	move(input.ButtonUp, 1, 17, 0, "north0")
+	cross(17)
+	move(input.ButtonUp, 1, 16, 31, "north0")
+	cross(16)
 	move(input.ButtonUp, 4, 14, 0, "north0") // tree at row 13
 	move(input.ButtonDown, 2, 16, 0, "south0")
 	move(input.ButtonRight, 8, 16, 8, "east0")
@@ -370,7 +385,7 @@ func TestGrimoiresVillage(t *testing.T) {
 	cast() // The unlearned spell cannot clear the roots.
 	move(input.ButtonRight, 2, 16, 11, "east0")
 	move(input.ButtonLeft, 11, 16, 0, "west0")
-	cross()
+	cross(16)
 	move(input.ButtonLeft, 23, 16, 8, "west0")
 	move(input.ButtonUp, 3, 14, 8, "north0")
 	press()
@@ -389,8 +404,8 @@ func TestGrimoiresVillage(t *testing.T) {
 	move(input.ButtonLeft, 2, 10, 14, "west0")
 	move(input.ButtonDown, 6, 16, 14, "south0")
 	move(input.ButtonRight, 17, 16, 31, "east0")
-	cross()
-	cross()
+	cross(16)
+	cross(16)
 	move(input.ButtonLeft, 17, 16, 14, "west0")
 	move(input.ButtonUp, 2, 14, 14, "north0")
 	move(input.ButtonLeft, 6, 14, 8, "west0")
@@ -432,10 +447,10 @@ func TestGrimoiresVillage(t *testing.T) {
 	// With the page collected but Velis still hidden, a forest cast
 	// must preserve the learned spell without changing the village gate.
 	move(input.ButtonRight, 23, 16, 31, "east0")
-	cross()
+	cross(16)
 	cast()
 	check(0, 128, "east0")
-	cross()
+	cross(16)
 	move(input.ButtonLeft, 4, 16, 27, "west0")
 	move(input.ButtonUp, 2, 14, 27, "north0")
 	cast()
@@ -447,7 +462,7 @@ func TestGrimoiresVillage(t *testing.T) {
 	check(216, 112, "north0")
 	move(input.ButtonDown, 2, 16, 27, "south0")
 	move(input.ButtonRight, 4, 16, 31, "east0")
-	cross()
+	cross(16)
 	// Cast one cell outside the trigger, step into range and press
 	// again during cooldown. Holding the rejected press must not queue it.
 	move(input.ButtonRight, 9, 16, 9, "east0")
@@ -463,7 +478,7 @@ func TestGrimoiresVillage(t *testing.T) {
 	check(88, 128, "east0")
 	move(input.ButtonRight, 7, 16, 15, "east0")
 	move(input.ButtonLeft, 15, 16, 0, "west0")
-	cross()
+	cross(16)
 	move(input.ButtonLeft, 4, 16, 27, "west0")
 	move(input.ButtonUp, 2, 14, 27, "north0")
 	move(input.ButtonUp, 1, 13, 27, "north0")
@@ -478,7 +493,7 @@ func TestGrimoiresVillage(t *testing.T) {
 	move(input.ButtonRight, 11, 11, 27, "east0")
 	move(input.ButtonDown, 5, 16, 27, "south0")
 	move(input.ButtonRight, 4, 16, 31, "east0")
-	cross()
+	cross(16)
 	move(input.ButtonRight, 15, 16, 15, "east0") // Re-enter without another cast.
 	forest, trail = false, false
 	machine.Reset()
@@ -489,10 +504,10 @@ func TestGrimoiresVillage(t *testing.T) {
 	check(120, 160, "south0")
 	move(input.ButtonUp, 4, 16, 15, "north0")
 	move(input.ButtonRight, 16, 16, 31, "east0")
-	cross()
+	cross(16)
 	move(input.ButtonRight, 15, 16, 11, "east0") // Reset restored both art and collision.
 	move(input.ButtonLeft, 11, 16, 0, "west0")
-	cross()
+	cross(16)
 	move(input.ButtonLeft, 23, 16, 8, "west0")
 	move(input.ButtonUp, 3, 14, 8, "north0")
 	press()

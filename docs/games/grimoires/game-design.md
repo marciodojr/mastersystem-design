@@ -10,7 +10,7 @@ This top-down action RPG for the Sega Master System has one guiding rule. **Ever
 
 ## Progress across releases
 
-The released game ends with the keeper’s answer. On the v1.13.0 branch the traveler can open the forest trail with Light and return to the village. The next step is to observe a first-time player making that trip.
+The released game ends with the keeper’s answer. On the v1.13.0 branch the traveler can open the forest trail with Light and return to the village. Playtest feedback led to widening the crossing to cover the whole road.
 
 | Player experience or capability | Status | Roadmap and evidence |
 |---|---|---|
@@ -59,7 +59,7 @@ The traveler now has a reason to distrust the account of three kingdoms. Who was
 
 ### The forest
 
-The village road exits east at column 31, row 16. The forest entrance is on the west at column 0, row 16. The road is open throughout the quest. The traveler pauses at the destination until the crossing direction is released.
+The village road exits east at column 31 on rows 15–17. Each row connects to the same row at forest column 0. The road is open throughout the quest. The traveler pauses at the destination until the crossing direction is released.
 
 A line of trees divides the forest. Roots block the road beneath a faded star. Casting Light from the west approach illuminates the star and clears two road cells. The gate inscription and the forest trail can be revealed in either order. A traveler without Light can return to the village. The trail stays open on later visits during the session.
 
@@ -95,7 +95,7 @@ The village theme keeps time while the fountain fades with distance. Pickup and 
 
 ## Cartridge and verification
 
-- Start with the fixed 32 KiB cartridge. The [released opening](../../releases/v1.12.0.md) left 13,245 bytes free. The [playable crossing](../../milestones/78-forest-crossing.md) left 9,060 bytes free. The [forest puzzle](../../milestones/79-forest-trail.md) leaves 8,203 bytes free. A [third screen with shared art](../../milestones/80-round-trip.md#cartridge-and-dungeon-budget) leaves 5,124 bytes for dungeon code and new assets. Prototype one room before deciding on compression or ROM banking.
+- Start with the fixed 32 KiB cartridge. The [released opening](../../releases/v1.12.0.md) left 13,245 bytes free. The [playable crossing](../../milestones/78-forest-crossing.md) left 9,060 bytes free. The [forest puzzle](../../milestones/79-forest-trail.md) left 8,203 bytes free. Widening the crossing leaves 7,997 bytes free. A [third screen with shared art](../../milestones/80-round-trip.md#cartridge-and-dungeon-budget) leaves 4,918 bytes for dungeon code and new assets. Prototype one room before deciding on compression or ROM banking.
 - Use 32 × 24 tile rooms, shared patterns and two palette slots. Keep story flags and interactions in [game code](../../../romkit/examples/grimoires/cmd/main.go). Author artwork, collision and placements in [Map](../../guides/smsengine-workspace.md#switch-or-create-rooms).
 - Progress currently lasts until reset. Prove a save, power cycle and restore on the intended cartridge before relying on battery-backed SRAM.
 - Replay important routes in SMS Engine and an independent emulator. Track physical console results separately. The opening has emulator evidence. A physical cartridge test and uncoached first-time player feedback remain outstanding.

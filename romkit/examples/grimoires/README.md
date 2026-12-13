@@ -15,7 +15,7 @@ cp -R romkit/examples/grimoires/cmd romkit/examples/grimoires/smsengine.json "$v
 go run ./cmd/smsengine workspace "$village"
 ```
 
-Choose **Map → Room → forest** to inspect the second map. The western road opens at column 0, row 16. Use the [east road](#walk-to-the-forest) to visit it in the game.
+Choose **Map → Room → forest** to inspect the second map. The western road opens at column 0, rows 15–17. Use the [east road](#walk-to-the-forest) to visit it in the game.
 
 Choose **Emulator → Build & Play**. See the [workspace guide](../../../docs/guides/smsengine-workspace.md) for desktop setup. For a display-free build from the original sources, run the following from the repository root.
 
@@ -40,9 +40,9 @@ The loose page floats above the pedestal in playback. The Map editor shows a fix
 
 ## Walk to the forest
 
-From the starting position, walk up four cells to the road just south of the fountain. Hold Right past the arch and off the east edge. The traveler stops at the west end of the forest road. Release Right, then press it again to walk into the clearing. The trees block the way north after two steps from the entrance.
+From the starting position, walk up four cells to the road just south of the fountain. Hold Right past the arch and off the east edge. You can cross on any of the three road tiles at the edge. The traveler stops on the same row at the west end of the forest road. Release Right, then press it again to walk into the clearing. The trees block the way north after two steps from the entrance.
 
-To return, follow the same road west and walk off the left edge at row 16. Release Left when you arrive. You can make the trip before the ceremony or after learning Light. The book, collected page and revealed letters survive the trip. Restart clears your progress.
+To return, follow the same road west and walk off the left edge on rows 15–17. Release Left when you arrive. You can make the trip before the ceremony or after learning Light. The book, collected page and revealed letters survive the trip. Restart clears your progress.
 
 ## Open the forest trail
 

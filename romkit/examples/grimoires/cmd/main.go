@@ -8,8 +8,6 @@ const (
 	columns     = 32
 	rows        = 24
 	solid       = 1
-	villageExit = 16*columns + columns - 1
-	forestExit  = 16 * columns
 	trailRow    = 16
 	trailColumn = 12
 	trailStart  = trailRow*columns + trailColumn
@@ -297,6 +295,10 @@ func dialogue(position uint16, facing, remaining uint8) bool {
 	return true
 }
 
+func onForestRoad(y uint8) bool {
+	return y >= 15*8 && y <= 17*8
+}
+
 func passable(cell uint16) bool {
 	if inForest {
 		if trailOpen && (cell == trailStart || cell == trailStart+1) {
@@ -436,10 +438,10 @@ func walk(position uint16) {
 				}
 			} else if sms.LeftPressed() {
 				facing = west
-				if inForest && position == forestExit && sms.EnvironmentFlags(Terrain, villageExit)&solid == 0 {
+				if inForest && x == 0 && onForestRoad(y) && sms.EnvironmentFlags(Terrain, position+(columns-1))&solid == 0 {
 					transfer = true
 					inForest = false
-					position = villageExit
+					position = position + (columns - 1)
 					x = (columns - 1) * 8
 					arriving = true
 					continue
@@ -449,10 +451,10 @@ func walk(position uint16) {
 				}
 			} else if sms.RightPressed() {
 				facing = east
-				if !inForest && position == villageExit && sms.EnvironmentFlags(Trees, forestExit)&solid == 0 {
+				if !inForest && x == (columns-1)*8 && onForestRoad(y) && sms.EnvironmentFlags(Trees, position-(columns-1))&solid == 0 {
 					transfer = true
 					inForest = true
-					position = forestExit
+					position = position - (columns - 1)
 					x = 0
 					arriving = true
 					continue

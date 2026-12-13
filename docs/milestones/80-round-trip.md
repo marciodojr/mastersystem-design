@@ -2,9 +2,13 @@
 
 [Roadmap](../roadmaps/v1.13.0.md#80-playtest-the-round-trip) · [Game design](../games/grimoires/game-design.md) · [Forest puzzle](79-forest-trail.md)
 
-**Blocked on a first-time player observation.** The scripted route, saved edit and cartridge measurements are complete. Whether a new player recognizes the redesigned marker and finds the return route remains open.
+**Awaiting confirmation of the return trip.** The only reported issue was that just one tile of the road led into the forest. The player expected to cross anywhere on the path. The report did not describe the return.
 
 ## First-time playtest
+
+Only row 16 triggered a transfer, and a tree covered the upper edge of the village exit. Both roads now connect across rows 15–17. The traveler arrives on the same row and must release the direction to resume walking.
+
+### Repeat the observation
 
 Use a fresh session with someone who has not seen the walkthrough. Keep the editor and solution out of view. From the repository root, build and launch the original cartridge.
 
@@ -15,14 +19,6 @@ go run ./cmd/smsengine play romkit/build/grimoires.sms
 ```
 
 Explain the D-pad, Z and X controls. Ask the player to explore beyond the village, find a way through the forest and return. Let them choose the order. Record the first attempt before offering help. If they also try the opening unaided, record those observations in [milestone 74](74-opening-playtest.md).
-
-| Observation | First run |
-|---|---|
-| Build, input device and elapsed time | Pending |
-| How they found the exit and resumed walking after arrival | Pending |
-| What they thought blocked the road and what they tried | Pending |
-| How they found the way back and recognized progress | Pending |
-| Missed cues, assistance and any changes to replay | Pending |
 
 For each observed problem, record the location, action and expected result. After a revision, replay the same route and record whether the cue worked. Keep scripted verification separate from player observations.
 
@@ -38,9 +34,11 @@ A scripted workspace check on MARCIO-DIAS under Xvfb with `EGL_PLATFORM=x11` app
 
 ## Replay and timing
 
-The [controller test](../../internal/romkit/rombuild/grimoires_test.go) checks complete destination frames, held input, spell range, cooldown, passage, quest state and reset. The first complete destination appeared on the fourth sampled frame of the crossing press. The transfer itself occupied one blank frame, about 16.7 ms at 60 Hz. Genesis Plus GX showed a single solid-color frame at each of nine crossings. These observations do not measure physical console latency.
+The [controller test](../../internal/romkit/rombuild/grimoires_test.go) checks complete destination frames, held input, spell range, cooldown, passage, quest state and reset. The first complete destination appeared on the fourth sampled frame of the crossing press. The transfer itself occupied one blank frame, about 16.7 ms at 60 Hz. Genesis Plus GX showed a single solid-color frame at each of 13 crossings on the widened road. These observations do not measure physical console latency.
 
-The original ROM built from the redesigned barrier at `07fc700` has SHA-256 `ef562bb0716b0fa8cdc45be531efcf72f8eb815c7ebae60b8d08acdbb1ab43fa`. The compiler accounting change produced identical bytes.
+To repeat the independent check, replace the opening `U4 R16 >` of the [forest replay](79-forest-trail.md#workspace-and-independent-replay) with `U4 R16 U1 > < D2 > < U1 >`. The upper and lower crossings returned to the same village rows before the center crossing. The controller test also checked that rows 14 and 18 do not trigger a return.
+
+The widened-road ROM has SHA-256 `f1828073cb0c0e44737a5ff6228f3995370966edd77cb7475da5b9edcfed5314`. The earlier saved-edit comparison used the original route. The original ROM built from the redesigned barrier at `07fc700` has SHA-256 `ef562bb0716b0fa8cdc45be531efcf72f8eb815c7ebae60b8d08acdbb1ab43fa`. The compiler accounting change produced identical bytes.
 
 ## Cartridge and dungeon budget
 
@@ -53,10 +51,10 @@ go test -count=1 ./internal/romkit/rombuild/gocompile -run '^TestUsageReportsRAM
 
 | Bytes | Playable round trip | With one additional room |
 |---|---:|---:|
-| Code, vectors and runtime | 12,554 | 12,554 |
+| Code, vectors and runtime | 12,760 | 12,760 |
 | Assets | 11,995 | 15,074 |
 | Header | 16 | 16 |
-| Free in 32 KiB | 8,203 | 5,124 |
+| Free in 32 KiB | 7,997 | 4,918 |
 | Static RAM | 609 | 609 |
 | Compiler stack budget | 90 | 90 |
 
@@ -64,4 +62,4 @@ The [RAM layout](../hardware-decisions/20-go-rom-target.md#cartridge-and-startup
 
 The [third-room test](../../internal/romkit/rombuild/room_transition_test.go) links a separate copy of the forest with a new ID and bindings. Two 1,536-byte grids, a palette marker and a six-byte spawn table add 3,079 bytes. It measures storage for one more screen with shared patterns. The probe adds no enemies, dungeon logic or music.
 
-**Recommendation.** Prototype one dungeon screen with shared art on the current cartridge. For example, 32 new patterns at 32 bytes each would leave 4,100 bytes for code and other assets. Measure the playable prototype before committing to more rooms. If repeated grids dominate the cost, compare compression savings against decoder code, RAM and transfer time. Revisit banking if the complete playable content still exceeds 32 KiB.
+**Recommendation.** Prototype one dungeon screen with shared art on the current cartridge. For example, 32 new patterns at 32 bytes each would leave 3,894 bytes for code and other assets. Measure the playable prototype before committing to more rooms. If repeated grids dominate the cost, compare compression savings against decoder code, RAM and transfer time. Revisit banking if the complete playable content still exceeds 32 KiB.
