@@ -27,10 +27,9 @@ func TestGrimoiresRoomTransition(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	sources, err := resolveSources(root, m.Sources)
-	if err != nil {
-		t.Fatal(err)
-	}
+	// Keep the linker input independent of room names. The playable
+	// game now references both sets of exports and cannot link with one.
+	sources := []string{filepath.Join(root, "..", "gofill", "cmd", "main.go")}
 	_, base, err := gocompile.CompileWithUsage(sources, assets...)
 	if err != nil {
 		t.Fatal(err)
@@ -44,7 +43,7 @@ func TestGrimoiresRoomTransition(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Logf("full game free %d, with second room data %d, added %d", base.RemainingBytes(), expanded.RemainingBytes(), expanded.AssetBytes-base.AssetBytes)
+	t.Logf("second room adds %d asset bytes", expanded.AssetBytes-base.AssetBytes)
 	if expanded.AssetBytes-base.AssetBytes != 2*tilemap.Size+1+6 {
 		t.Fatal("unexpected cost for two grids and palette marker plus spawn record")
 	}

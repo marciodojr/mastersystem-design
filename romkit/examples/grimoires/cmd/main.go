@@ -5,10 +5,12 @@ package main
 import "github.com/marciodojr/mastersystem-design/romkit/sms"
 
 const (
-	columns = 32
-	rows    = 24
-	solid   = 1
-	spawn   = 1
+	columns     = 32
+	rows        = 24
+	solid       = 1
+	villageExit = 16*columns + columns - 1
+	forestExit  = 16 * columns
+	spawn       = 1
 
 	pagePattern = 82
 	pageRow     = 12
@@ -62,12 +64,14 @@ var fountainFrames = [4]uint16{27, 83, 85, 87}
 // The hem rises and falls behind the body, independently of the stride.
 var capeFrames = [4]uint8{89, 90, 91, 90}
 
+var inForest bool
+
 // A short fade keeps crossing the fountain boundary from clicking.
 // Fifteen is the fully released state, including on arrival in the village.
 var waterFade uint8 = 15
 
 func villageAudio(x, y uint8) {
-	if x >= 96 && x <= 152 && y >= 96 && y <= 136 {
+	if !inForest && x >= 96 && x <= 152 && y >= 96 && y <= 136 {
 		if waterFade == 15 {
 			sms.StartAmbience(Fountain)
 		}
@@ -172,6 +176,10 @@ func drawLight(x, y uint8) {
 		sms.HideSprite(6)
 	}
 	sms.SetSpriteCount(7)
+	advanceLight()
+}
+
+func advanceLight() {
 	flash--
 	if flash&3 == 0 {
 		lightStep++
@@ -229,12 +237,12 @@ func dialogue(position uint16, facing, remaining uint8) bool {
 			sms.PlayCue(LightCast)
 			flash = 24
 			lightStep = 0
-			if revealed || !nearGate(position) {
+			if inForest || revealed || !nearGate(position) {
 				return false
 			}
 			revealed = true
 			panel = inscription
-		} else if !pressed || !interact(position, facing) {
+		} else if inForest || !pressed || !interact(position, facing) {
 			return false
 		}
 		talking = true
@@ -266,6 +274,13 @@ func dialogue(position uint16, facing, remaining uint8) bool {
 	return true
 }
 
+func passable(cell uint16) bool {
+	if inForest {
+		return sms.EnvironmentFlags(Trees, cell)&solid == 0
+	}
+	return sms.EnvironmentFlags(Terrain, cell)&solid == 0
+}
+
 func walk(position uint16) {
 	x := pixels(uint8(position) & (columns - 1))
 	var row uint8
@@ -277,6 +292,9 @@ func walk(position uint16) {
 	var remaining uint8
 	var pose uint8
 	var leftFoot bool
+	var arriving bool
+	var transfer bool
+	var show bool
 	// Replace the map preview with grass and draw the page independently.
 	sms.WaitVBlank()
 	sms.SetBackgroundTile(pageRow, pageColumn, 0)
@@ -306,13 +324,32 @@ func walk(position uint16) {
 			capeX = x - 4
 		}
 		sms.WaitVBlank()
+		// Both entrances share a row. Keep patterns (including revealed
+		// letters), quest flags and the score intact through one blank frame.
+		if transfer {
+			sms.StepAudio()
+			if inForest {
+				sms.StageTilemap(Woods)
+			} else {
+				sms.StageTilemap(Village)
+				sms.SetBackgroundTile(pageRow, pageColumn, 0)
+			}
+			transfer = false
+			show = true
+			if flash > 0 {
+				advanceLight()
+			}
+			held = sms.Button1Pressed()
+			castHeld = sms.Button2Pressed()
+			continue
+		}
 		if y >= 8 {
 			sms.SetSprite(0, x, y-8, heads[frame])
 		} else {
 			sms.HideSprite(0)
 		}
 		sms.SetSprite(1, x, y, bodies[frame])
-		if hasLight {
+		if inForest || hasLight {
 			sms.HideSprite(2)
 		} else {
 			sms.SetSprite(2, pageColumn*8, pageRow*8-lift, pagePattern)
@@ -324,15 +361,27 @@ func walk(position uint16) {
 			sms.UploadTile(gatePattern+litLetters, VillageTiles, letters+litLetters)
 			litLetters++
 		}
-		if phase&7 == 0 {
+		if !inForest && (show || phase&7 == 0) {
 			pattern := fountainFrames[ambientFrame]
 			sms.SetBackgroundTile(14, 15, pattern)
 			sms.SetBackgroundTile(14, 16, pattern+1)
 		}
 
+		if show {
+			sms.ShowDisplay()
+			show = false
+		}
 		villageAudio(x, y)
 		if dialogue(position, facing, remaining) {
 			continue
+		}
+
+		// Wait for the crossing direction to be released at the landing cell.
+		if arriving {
+			if inForest && sms.RightPressed() || !inForest && sms.LeftPressed() {
+				continue
+			}
+			arriving = false
 		}
 
 		// Commit a whole step before accepting another direction. The lower
@@ -352,16 +401,32 @@ func walk(position uint16) {
 				}
 			} else if sms.LeftPressed() {
 				facing = west
+				if inForest && position == forestExit && sms.EnvironmentFlags(Terrain, villageExit)&solid == 0 {
+					transfer = true
+					inForest = false
+					position = villageExit
+					x = (columns - 1) * 8
+					arriving = true
+					continue
+				}
 				if x > 0 {
 					next--
 				}
 			} else if sms.RightPressed() {
 				facing = east
+				if !inForest && position == villageExit && sms.EnvironmentFlags(Trees, forestExit)&solid == 0 {
+					transfer = true
+					inForest = true
+					position = forestExit
+					x = 0
+					arriving = true
+					continue
+				}
 				if x < (columns-1)*8 {
 					next++
 				}
 			}
-			if next != position && sms.EnvironmentFlags(Terrain, next)&solid == 0 {
+			if next != position && passable(next) {
 				position = next
 				remaining = 8
 				leftFoot = !leftFoot

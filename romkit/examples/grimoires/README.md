@@ -15,7 +15,7 @@ cp -R romkit/examples/grimoires/cmd romkit/examples/grimoires/smsengine.json "$v
 go run ./cmd/smsengine workspace "$village"
 ```
 
-Choose **Map → Room → forest** to inspect the second map. The western road opens at column 0, row 16. The game still ends at the village boundary.
+Choose **Map → Room → forest** to inspect the second map. The western road opens at column 0, row 16. Use the [east road](#walk-to-the-forest) to visit it in the game.
 
 Choose **Emulator → Build & Play**. See the [workspace guide](../../../docs/guides/smsengine-workspace.md) for desktop setup. For a display-free build from the original sources, run the following from the repository root.
 
@@ -37,6 +37,12 @@ The fountain cycles through four frames of spray and ripples in the ROM. The sto
 The loose page floats above the pedestal in playback. The Map editor shows a fixed preview.
 
 ![The page floating above its pedestal](../../../docs/images/grimoires-page.gif)
+
+## Walk to the forest
+
+From the starting position, walk up four cells to the road just south of the fountain. Hold Right past the arch and off the east edge. The traveler stops at the west end of the forest road. Release Right, then press it again to walk into the clearing. The trees block the way north after two steps from the entrance.
+
+To return, follow the same road west and walk off the left edge at row 16. Release Left when you arrive. You can make the trip before the ceremony or after learning Light. The book, collected page and revealed letters survive the trip. Restart clears your progress. The trail puzzle is still [planned](../../../docs/roadmaps/v1.13.0.md#79-follow-a-trail-with-light).
 
 ## Meet the keeper
 
