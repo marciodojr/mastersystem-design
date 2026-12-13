@@ -160,6 +160,10 @@ func (w *workspace) drawRoomViewport(screen *ebiten.Image, panel ui.CanvasPanel,
 	cell, hover := room.cellAt(w.drawCursor(screen))
 	hover = hover && !room.pickerFilter.Open && !room.scroll.Dragging()
 	view := theme.DrawCanvas(screen, w.face.Source, panel, title, room.canvasStatus(cell, hover))
+	room.pan.Cursor(screen, panel.Viewport)
+	if room.placement.Active() || room.env.dragging {
+		ui.CaptureCursor(ebiten.CursorShapePointer)
+	}
 	content := room.content()
 	origin := content.Bounds.Min
 	if room.overlays[artOverlay] {

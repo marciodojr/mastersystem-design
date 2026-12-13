@@ -15,6 +15,7 @@ type tileSection struct {
 	collapsed bool
 }
 type colorPanel struct {
+	previews             previewChoices
 	bank, compare, whole bool
 	alternate            *[tile.Colors]byte
 	toggled              [6]bool
@@ -25,7 +26,24 @@ type colorPanel struct {
 func (v *View) SetAlternatePalette(bank [tile.Colors]byte) { v.colors.alternate = &bank }
 
 func (e *editor) bank(second bool) [tile.Colors]byte {
-	if second && e.colors.alternate != nil {
+	return e.previewBank(e.selectedTile, second)
+}
+
+func (e *editor) previewBank(index int, second bool) [tile.Colors]byte {
+	slot := 0
+	if second {
+		slot = 1
+	}
+	return e.setPalette(e.project.SetForSlot(index), slot)
+}
+func (e *editor) setPalette(set tile.TileSet, slot int) [tile.Colors]byte {
+	if choice, ok := e.colors.previews.assets[set.PreviewPaletteIDs[slot]]; ok {
+		return choice.colors
+	}
+	return e.mapBank(slot)
+}
+func (e *editor) mapBank(slot int) [tile.Colors]byte {
+	if slot == 1 && e.colors.alternate != nil {
 		return *e.colors.alternate
 	}
 	return e.project.Palette
@@ -34,7 +52,7 @@ func (e *editor) bank(second bool) [tile.Colors]byte {
 func (e *editor) palette() [tile.Colors]byte { return e.bank(e.colors.bank) }
 
 func (e *editor) setColor(value byte) {
-	if !e.colors.bank && value < 64 && e.project.Palette[e.selectedColor] != value {
+	if !e.previewReadOnly() && value < 64 && e.project.Palette[e.selectedColor] != value {
 		e.project.Palette[e.selectedColor] = value
 		e.markDirty()
 	}
@@ -47,7 +65,7 @@ func sectionHeight(id string) int {
 	case "colors":
 		return 42
 	case "palette":
-		return 98
+		return 130
 	case "inspector":
 		return 128
 	case "master":
@@ -98,13 +116,14 @@ func (e *editor) inspect(s *ebiten.Image, l editorLayout, left, right bool) {
 			return
 		}
 		if s != nil && head.Overlaps(r) {
+			ui.Pointer(s, head)
 			prefix := "–  "
 			if closed {
 				prefix = "+  "
 			}
 			label := sec.label
-			if p.bank && sec.id == "inspector" {
-				label = "Palette 1 · read only"
+			if e.previewReadOnly() && sec.id == "inspector" {
+				label = "Preview color · read only"
 			}
 			if hit(head) {
 				rect(s, head, theme.Control)
@@ -203,15 +222,16 @@ func (e *editor) inspect(s *ebiten.Image, l editorLayout, left, right bool) {
 			for j, item := range palettesOps {
 				alternate := item.id == "alternate"
 				label := item.label
-				if alternate && p.alternate == nil {
+				if alternate && p.alternate == nil && e.previewIDs() == [2]string{} {
 					label += " " + tileLabels["mirror"]
 				}
 				if button(box(x+j*w/2, y, w/2-3, 26), label, p.bank == alternate) {
 					p.bank = alternate
 				}
+				e.previewTrigger(s, r, box(x+j*w/2, y+30, w/2-3, 27), j, left)
 			}
 			for j, v := range pal {
-				b := box(x+j%8*(w/8), y+30+j/8*32, w/8-3, 29)
+				b := box(x+j%8*(w/8), y+62+j/8*32, w/8-3, 29)
 				if hit(b) {
 					if left {
 						e.selectedColor = byte(j)
@@ -224,6 +244,7 @@ func (e *editor) inspect(s *ebiten.Image, l editorLayout, left, right bool) {
 					continue
 				}
 				rect(s, b, tilepreview.Color(v))
+				ui.Pointer(s, b)
 				if hit(b) {
 					border(s, b, 2, theme.Text)
 				}
@@ -255,7 +276,7 @@ func (e *editor) inspect(s *ebiten.Image, l editorLayout, left, right bool) {
 				}
 				for k := range 4 {
 					b := box(x+60+k*((w-60)/4), yy, (w-60)/4-4, 24)
-					if p.bank {
+					if e.previewReadOnly() {
 						if s != nil {
 							theme.DrawCenteredButton(s, e.face, b, fmt.Sprint(k), ui.ButtonDisabled, 1)
 						}
@@ -272,6 +293,9 @@ func (e *editor) inspect(s *ebiten.Image, l editorLayout, left, right bool) {
 				v := byte((j % 4) + ((j/8)%4)*4 + ((j/4)%2+j/32*2)*16)
 				if left && hit(b) {
 					e.setColor(v)
+				}
+				if !e.previewReadOnly() {
+					ui.Pointer(s, b)
 				}
 				if s != nil {
 					rect(s, b, tilepreview.Color(v))
@@ -317,4 +341,16 @@ func (e *editor) inspect(s *ebiten.Image, l editorLayout, left, right bool) {
 	}
 }
 
-func (e *editor) drawTileInspector(s *ebiten.Image, l editorLayout) { e.inspect(s, l, false, false) }
+func (e *editor) drawTileInspector(s *ebiten.Image, l editorLayout) {
+	e.inspect(s, l, false, false)
+	e.drawPreviewChoices(s)
+}
+
+// SetMapPalettes refreshes the editor from a workspace-owned palette transaction.
+func (v *View) SetMapPalettes(primary [tile.Colors]byte, alternate *[tile.Colors]byte) {
+	v.colors.alternate = alternate
+	if v.project.Palette != primary {
+		v.project.Palette = primary
+		v.advanceRevision()
+	}
+}

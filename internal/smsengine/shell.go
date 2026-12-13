@@ -73,7 +73,7 @@ func fitEditor(content image.Rectangle, editor embeddedView) ui.Surface {
 }
 
 func (w *workspace) hasTextFocus() bool {
-	return (w.tab == mapTab && (w.room.searchField.Focused() || w.room.entities.field.Focused() || w.room.position.focused())) ||
+	return w.palettes.search.Focused() || w.palettes.field.Focused() || (w.tab == mapTab && (w.room.searchField.Focused() || w.room.entities.field.Focused() || w.room.position.focused())) ||
 		(w.tab == entitiesTab && w.actors.graphicPicker.open) ||
 		((w.tab == spritesTab || w.tab == entitiesTab) && w.actors.field != "") ||
 		(w.tab == soundTab && w.sound != nil && w.sound.HasTextFocus()) ||

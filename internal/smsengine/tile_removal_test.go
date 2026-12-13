@@ -103,6 +103,15 @@ func TestSaveRetainsExampleGraphicsExports(t *testing.T) {
 			if len(before) == 0 || !reflect.DeepEqual(before, export()) {
 				t.Fatal("saving changed exported artwork")
 			}
+			if err := w.open(w.project.root); err != nil {
+				t.Fatal(err)
+			}
+			if err := w.save(); err != nil {
+				t.Fatal(err)
+			}
+			if !reflect.DeepEqual(before, export()) {
+				t.Fatal("reopening changed exported artwork")
+			}
 		})
 	}
 }
@@ -146,5 +155,56 @@ func TestPickupRoomRemovalSaveAndReopen(t *testing.T) {
 	if !reflect.DeepEqual(plan.Project, saved) || saved.Catalog.Slots[2] != player || w.actors.library.Sprites[0].Parts[0].Tile != 2 ||
 		!reflect.DeepEqual(w.actors.library, wantActors) || !reflect.DeepEqual(w.room.Layers, wantRoom) {
 		t.Fatal("save and reopen lost remapped artwork or sprite parts")
+	}
+}
+
+func TestNamedPaletteSaveAndReopen(t *testing.T) {
+	for _, shared := range []bool{true, false} {
+		w := openGraphicsFixture(t, "gotiles")
+		cfg, err := w.project.readConfig()
+		if err != nil {
+			t.Fatal(err)
+		}
+		primary := cfg.Palettes.Assets[0].Colors
+		p := projectassets.Palettes{Assets: []projectassets.Palette{{ID: 9, Name: "Leaves", Colors: primary}, {ID: 4, Name: "Spare", Colors: primary}}, Slots: []projectassets.PaletteID{9, 4}}
+		if shared {
+			p.Slots[1] = 9
+		}
+		cfg.Palettes = &p
+		if err := w.project.saveConfig(cfg); err != nil {
+			t.Fatal(err)
+		}
+		if err := w.open(w.project.root); err != nil {
+			t.Fatal(err)
+		}
+		state := w.tiles.CaptureHistory()
+		state.Project.Palette[2] ^= 1
+		w.tiles.RestoreHistory(state)
+		if err := w.save(); err != nil {
+			t.Fatal(err)
+		}
+		if err := w.open(w.project.root); err != nil {
+			t.Fatal(err)
+		}
+		saved, err := w.project.readConfig()
+		if err != nil {
+			t.Fatal(err)
+		}
+		p.Assets[0].Colors[2] ^= 1
+		if !reflect.DeepEqual(saved.Palettes, &p) || w.tiles.CaptureHistory().Project.Palette != p.Assets[0].Colors || (w.room.alternatePalette == nil) != shared {
+			t.Fatalf("wrong palette state after reopen: %+v", saved.Palettes)
+		}
+		before, err := os.ReadFile(w.project.manifest)
+		if err != nil {
+			t.Fatal(err)
+		}
+		saved.Palettes.Slots[1] = 42
+		if err := w.project.saveConfig(saved); err == nil {
+			t.Fatal("accepted missing palette")
+		}
+		after, err := os.ReadFile(w.project.manifest)
+		if err != nil || !bytes.Equal(before, after) {
+			t.Fatal("failed save changed manifest")
+		}
 	}
 }

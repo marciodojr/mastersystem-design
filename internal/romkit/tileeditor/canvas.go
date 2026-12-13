@@ -7,6 +7,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 )
 
 func (l editorLayout) cell(c image.Point) (image.Point, bool) {
@@ -116,6 +117,10 @@ func (e *editor) drawTileCanvas(s *ebiten.Image, l editorLayout) {
 		status = ""
 	}
 	v := theme.DrawCanvas(s, e.face, panel, title, status)
+	e.canvasPan.Cursor(s, panel.Viewport)
+	if e.gesture.Active() {
+		ui.CaptureCursor(ebiten.CursorShapePointer)
+	}
 	if len(e.previewLayout) > 0 {
 		for i, c := range viewsOps {
 			e.button(s, l.viewButton(i), c.label, e.showRoom == (c.id == "room"))

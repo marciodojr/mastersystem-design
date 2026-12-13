@@ -81,7 +81,7 @@ func wrap(x uint8) uint8 { return x + 1 }
 		t.Fatal(err)
 	}
 	path := filepath.Join(dir, "project.json")
-	if err := os.WriteFile(path, []byte(`{"version":2,"sources":["main.go","helper.go"]}`), 0o644); err != nil {
+	if err := os.WriteFile(path, []byte(`{"version":3,"sources":["main.go","helper.go"]}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	checkMode4Frame(t, buildTestROM(t, path), func(_, _ int) [3]byte { return [3]byte{0, 255, 0} })
@@ -139,9 +139,10 @@ func TestBuildRejectsLegacyProject(t *testing.T) {
 	for _, test := range []struct {
 		name, manifest, message string
 	}{
-		{"version 1", `{"version":1,"sources":["main.c"]}`, "migrate the project to version 2 with Go sources"},
-		{"C source", `{"version":2,"sources":["main.c"]}`, "require Go source files"},
-		{"assembly source", `{"version":2,"sources":["startup.s"]}`, "require Go source files"},
+		{"version 2", `{"version":2,"sources":["main.go"]}`, "must use version 3"},
+		{"version 1", `{"version":1,"sources":["main.c"]}`, "must use version 3"},
+		{"C source", `{"version":3,"sources":["main.c"]}`, "require Go source files"},
+		{"assembly source", `{"version":3,"sources":["startup.s"]}`, "require Go source files"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			t.Setenv("PATH", t.TempDir())
@@ -167,7 +168,7 @@ func writeGoProject(t *testing.T, dir, source string) string {
 		t.Fatal(err)
 	}
 	path := filepath.Join(dir, "project.json")
-	if err := os.WriteFile(path, []byte(`{"version":2,"sources":["main.go"]}`), 0o644); err != nil {
+	if err := os.WriteFile(path, []byte(`{"version":3,"sources":["main.go"]}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	return path

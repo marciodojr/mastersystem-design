@@ -21,6 +21,7 @@ func (room *roomEditor) historyButtons(toolbar ui.EditorToolbar) (image.Rectangl
 }
 
 type roomSnapshot struct {
+	palette   *mapPaletteEdit
 	layers    tilemap.Layers
 	selection map[image.Point]bool
 	revision  uint64
@@ -47,7 +48,7 @@ func (room *roomEditor) snapshot() roomSnapshot {
 		}
 		layers.Placements = slices.Clone(room.Placements)
 	}
-	return roomSnapshot{layers, maps.Clone(room.selection), room.history.Position()}
+	return roomSnapshot{layers: layers, selection: maps.Clone(room.selection), revision: room.history.Position()}
 }
 
 func (room *roomEditor) recordEdit() {
@@ -98,7 +99,16 @@ func (room *roomEditor) forgetDefinitionHistory(id string) {
 }
 
 func (room *roomEditor) restoreHistory(redo bool) {
-	room.history.Move(redo, func(state roomSnapshot) (roomSnapshot, func(), error) {
+	room.moveHistory(redo, nil)
+}
+func (room *roomEditor) moveHistory(redo bool, w *workspace) error {
+	return room.history.Move(redo, func(state roomSnapshot) (roomSnapshot, func(), error) {
+		if state.palette != nil {
+			if w == nil {
+				return roomSnapshot{}, nil, errHistoryConflict
+			}
+			return w.prepareMapPalette(*state.palette)
+		}
 		return room.snapshot(), func() {
 			room.clearSelection()
 			room.Layers, room.selection = state.layers, state.selection

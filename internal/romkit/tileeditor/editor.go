@@ -112,6 +112,10 @@ func (editor *editor) UpdateAt(x, y int) error {
 	}
 	layout := editor.layout()
 	clicked := inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft)
+	if editor.colors.previews.open {
+		editor.previewInput(clicked)
+		return nil
+	}
 	if editor.gesture.Active() {
 		if inpututil.IsKeyJustPressed(ebiten.KeyEscape) {
 			editor.cancelStroke()

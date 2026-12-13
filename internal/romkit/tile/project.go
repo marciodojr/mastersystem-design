@@ -18,8 +18,49 @@ const (
 	MaxTiles = 512
 )
 
+// PalettePair holds the resolved Mode 4 banks in CRAM order.
+// Sprites always read the second bank, even on maps using only the first.
+type PalettePair [2][Colors]byte
+
+// CRAM packs both banks for export. Entries already use the SMS 00BBGGRR format.
+func (p PalettePair) CRAM() [2 * Colors]byte {
+	var data [2 * Colors]byte
+	copy(data[:Colors], p[0][:])
+	copy(data[Colors:], p[1][:])
+	return data
+}
+
 // Tile stores color indices in left-to-right, top-to-bottom order.
 type Tile [Side * Side]byte
+
+// Patterns stores workspace artwork independently of the map's palettes.
+type Patterns struct {
+	Tiles   []Tile   `json:"tiles"`
+	Catalog *Catalog `json:"catalog,omitempty"`
+}
+
+// UnmarshalJSON rejects missing and excess pixels before array conversion.
+func (t *Tile) UnmarshalJSON(data []byte) error {
+	var pixels []*int
+	if err := json.Unmarshal(data, &pixels); err != nil {
+		return err
+	}
+	if len(pixels) != len(t) {
+		return fmt.Errorf("expected 64 pixels, got %d", len(pixels))
+	}
+	var next Tile
+	for i, v := range pixels {
+		if v == nil {
+			return fmt.Errorf("missing pixel %d", i)
+		}
+		if *v < 0 || *v >= Colors {
+			return fmt.Errorf("pixel %d has index %d outside 0–15", i, *v)
+		}
+		next[i] = byte(*v)
+	}
+	*t = next
+	return nil
+}
 
 // Project stores an ordered tile set and one shared SMS palette.
 type Project struct {
@@ -70,7 +111,7 @@ func decodeProject(reader io.Reader) (Project, error) {
 	var input struct {
 		Version int      `json:"version"`
 		Palette []*int   `json:"palette"`
-		Tiles   [][]*int `json:"tiles"`
+		Tiles   []Tile   `json:"tiles"`
 		Catalog *Catalog `json:"catalog"`
 	}
 	decoder := json.NewDecoder(reader)
@@ -88,23 +129,12 @@ func decodeProject(reader io.Reader) (Project, error) {
 	if err := input.Catalog.validate(len(input.Tiles)); err != nil {
 		return Project{}, err
 	}
-	project := Project{Tiles: make([]Tile, len(input.Tiles)), Catalog: input.Catalog}
+	project := Project{Tiles: input.Tiles, Catalog: input.Catalog}
 	for index, value := range input.Palette {
 		if value == nil || *value < 0 || *value > 0x3f {
 			return Project{}, fmt.Errorf("palette entry %d is outside 0–63", index)
 		}
 		project.Palette[index] = byte(*value)
-	}
-	for index, pixels := range input.Tiles {
-		if len(pixels) != Side*Side {
-			return Project{}, fmt.Errorf("tile %d must contain exactly %d pixels", index+1, Side*Side)
-		}
-		for position, value := range pixels {
-			if value == nil || *value < 0 || *value >= Colors {
-				return Project{}, fmt.Errorf("tile %d pixel %d is outside 0–15", index+1, position)
-			}
-			project.Tiles[index][position] = byte(*value)
-		}
 	}
 	return project, nil
 }

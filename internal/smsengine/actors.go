@@ -15,10 +15,13 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/actor"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/projectassets"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 )
 
 type actorEditor struct {
+	previewPalette                      projectassets.PaletteID
+	patternColors                       [tile.Colors]byte
 	versions                            edit.SavePoint
 	patterns                            map[tile.TileID]tilepreview.SpritePattern
 	spritePan, entityPan                image.Point
@@ -128,6 +131,9 @@ func (w *workspace) updateActors(cursor image.Point) {
 	clicked := inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft)
 	pressed := ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft)
 	_, wheel := ebiten.Wheel()
+	if w.tab == spritesTab && !editor.animationMode && editor.field == "" && w.spritePaletteMenu(nil, layout, cursor, clicked) {
+		return
+	}
 	if w.tab == entitiesTab && w.updateEntityGraphicPicker(cursor, layout, clicked, wheel) {
 		return
 	}
@@ -443,6 +449,12 @@ func (w *workspace) drawActors(screen *ebiten.Image) {
 	ui.FillRect(screen, layout.list, theme.Panel)
 	ui.FillRect(screen, layout.right, theme.Panel)
 	view := theme.DrawCanvas(screen, w.face.Source, layout.canvas, layout.view.Title, layout.view.Status)
+	if w.tab != spritesTab || !e.animationMode {
+		e.canvasPan.Cursor(screen, layout.canvas.Viewport)
+		if e.dragging && w.tab == spritesTab {
+			ui.CaptureCursor(ebiten.CursorShapePointer)
+		}
+	}
 	w.label(screen, layout.view.Title, layout.list.Min.X+ui.PanelPadding, layout.list.Min.Y+ui.PanelPadding, theme.Text)
 	count, selected := len(e.library.Sprites), e.sprite
 	if w.tab == spritesTab {
@@ -489,6 +501,7 @@ func (w *workspace) drawActors(screen *ebiten.Image) {
 		w.drawAnimation(screen, view, layout)
 	} else {
 		w.drawSpriteEditor(screen, view, layout)
+		w.spritePaletteMenu(screen, layout, image.Point{}, false)
 	}
 	fieldArea := layout.canvas.Viewport.Inset(ui.PanelPadding)
 	if e.field != "" {
@@ -498,17 +511,14 @@ func (w *workspace) drawActors(screen *ebiten.Image) {
 }
 
 func (w *workspace) spritePalette(graphics tile.Project) [tile.Colors]byte {
-	if w.room.alternatePalette != nil {
-		return *w.room.alternatePalette
-	}
-	return graphics.Palette
+	return w.room.mapPalettes(graphics)[1]
 }
 
 func (w *workspace) drawSpriteEditor(screen, canvas *ebiten.Image, layout actorLayout) {
 	e := &w.actors
 	sprite := e.selectedSprite()
 	graphics, _ := w.tiles.Snapshot()
-	palette := w.spritePalette(graphics)
+	palette := w.spritePreviewColors(graphics)
 
 	center, content := w.actorViewport(layout.canvas, e.zoom)
 	defer theme.DrawCanvasScrollbars(screen, content)
@@ -530,6 +540,7 @@ func (w *workspace) drawSpriteEditor(screen, canvas *ebiten.Image, layout actorL
 	for i := e.page * 48; i < min(len(graphics.Tiles), (e.page+1)*48); i++ {
 		slot := i - e.page*48
 		at := spritePatternGrid(layout).Min.Add(image.Pt(slot%12*16, slot/12*16))
+		ui.Pointer(screen, image.Rectangle{Min: at, Max: at.Add(image.Pt(16, 16))})
 		tilepreview.Draw(screen, at, 2, graphics.Tiles[i], palette, true)
 		if i == e.pattern {
 			vector.StrokeRect(screen, float32(at.X), float32(at.Y), 16, 16, 1, theme.Text, false)
@@ -590,6 +601,11 @@ func drawActorGrid(canvas *ebiten.Image, bounds image.Rectangle, center image.Po
 func (e *actorEditor) spritePattern(graphics tile.Project, slot int, palette [tile.Colors]byte) tilepreview.SpritePattern {
 	if graphics.Catalog == nil {
 		return tilepreview.DecodeSprite(graphics.Tiles[slot], palette)
+	}
+	// The same pattern can appear in Sprites and Entities with different colors.
+	if e.patternColors != palette {
+		clear(e.patterns)
+		e.patternColors = palette
 	}
 	id := graphics.Catalog.Slots[slot].ID
 	if pattern, ok := e.patterns[id]; ok {

@@ -1,9 +1,17 @@
 # yaml-language-server: $schema=./shell.schema.json
 version: 1
+palette_editor:
+  browser_height: 108
+  modes:
+    - {id: editor, label: Editor}
+    - {id: library, label: Library}
 navigation:
   - id: tiles
     label: Tiles
     tab: tilesTab
+  - id: palettes
+    label: Palettes
+    tab: palettesTab
   - id: sprites
     label: Sprites
     tab: spritesTab

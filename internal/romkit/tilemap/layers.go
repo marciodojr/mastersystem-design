@@ -206,7 +206,7 @@ func artwork(cell Cell, tiles []tile.Tile) (tile.Tile, error) {
 }
 
 // Composite returns the pattern and palette of the flattened background cell.
-func Composite(base Cell, scenery *Cell, tiles []tile.Tile, palettes [2][tile.Colors]byte) (tile.Tile, uint8, error) {
+func Composite(base Cell, scenery *Cell, tiles []tile.Tile, palettes tile.PalettePair) (tile.Tile, uint8, error) {
 	background, err := artwork(base, tiles)
 	if err != nil || scenery == nil {
 		return background, base.Palette, err
@@ -215,38 +215,35 @@ func Composite(base Cell, scenery *Cell, tiles []tile.Tile, palettes [2][tile.Co
 	if err != nil {
 		return tile.Tile{}, 0, fmt.Errorf("scenery %w", err)
 	}
-	if pattern, ok := compositeInBank(background, foreground, base.Palette, scenery.Palette, scenery.Palette, palettes); ok {
-		return pattern, scenery.Palette, nil
-	}
-	if pattern, ok := compositeInBank(background, foreground, base.Palette, scenery.Palette, base.Palette, palettes); ok {
-		return pattern, base.Palette, nil
+	// Prefer an exact index in either bank before looking for an equivalent
+	// nonzero color in a different position of the generated pattern.
+	for _, allowMatch := range [...]bool{false, true} {
+		for _, bank := range [...]uint8{scenery.Palette, base.Palette} {
+			if pattern, ok := compositeInBank(background, foreground, base.Palette, scenery.Palette, bank, palettes, allowMatch); ok {
+				return pattern, bank, nil
+			}
+		}
 	}
 	return tile.Tile{}, 0, fmt.Errorf("visual and scenery colors cannot share one SMS palette bank")
 }
 
-func compositeInBank(base, overlay tile.Tile, baseBank, overlayBank, bank uint8, palettes [2][tile.Colors]byte) (tile.Tile, bool) {
+func compositeInBank(base, overlay tile.Tile, baseBank, overlayBank, bank uint8, palettes tile.PalettePair, allowMatch bool) (tile.Tile, bool) {
 	var result tile.Tile
 	for i, color := range overlay {
 		sourceBank := overlayBank
 		if color == 0 {
 			color, sourceBank = base[i], baseBank
 		}
-		if sourceBank != bank {
+		if sourceBank != bank && palettes[sourceBank][color] != palettes[bank][color] {
 			value := palettes[sourceBank][color]
-			if color == 0 {
-				if palettes[bank][0] != value {
-					return tile.Tile{}, false
-				}
-			} else {
-				match := 1
-				for match < tile.Colors && palettes[bank][match] != value {
-					match++
-				}
-				if match == tile.Colors {
-					return tile.Tile{}, false
-				}
-				color = byte(match)
+			if !allowMatch || color == 0 {
+				return tile.Tile{}, false
 			}
+			match := slices.Index(palettes[bank][1:], value)
+			if match < 0 {
+				return tile.Tile{}, false
+			}
+			color = byte(match + 1)
 		}
 		result[i] = color
 	}
@@ -254,7 +251,7 @@ func compositeInBank(base, overlay tile.Tile, baseBank, overlayBank, bank uint8,
 }
 
 // EncodeBackground flattens authored artwork within the Mode 4 pattern budget.
-func (layers Layers) EncodeBackground(tiles []tile.Tile, palettes [2][tile.Colors]byte) ([]byte, []tile.Tile, error) {
+func (layers Layers) EncodeBackground(tiles []tile.Tile, palettes tile.PalettePair) ([]byte, []tile.Tile, error) {
 	rows := newGrid[Cell]()
 	patterns := make(map[tile.Tile]int)
 	for i, pattern := range tiles[:min(len(tiles), PatternLimit)] {
@@ -304,5 +301,8 @@ func (layers Layers) EncodeBackground(tiles []tile.Tile, palettes [2][tile.Color
 		allTiles = append(append([]tile.Tile(nil), tiles...), generated...)
 	}
 	data, rotated, err := Encode(rows, allTiles)
-	return data, append(generated, rotated...), err
+	if err != nil {
+		return nil, nil, err
+	}
+	return data, append(generated, rotated...), nil
 }

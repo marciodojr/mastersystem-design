@@ -527,6 +527,7 @@ func (w *workspace) drawInspector(screen *ebiten.Image, l mapLayout, graphics ti
 			continue
 		}
 		header := inspectorHeader(box)
+		ui.Pointer(clipped, header)
 		ui.FillRect(clipped, header, theme.Control)
 		marker := "+  "
 		if room.sectionOpen(section) {
@@ -704,14 +705,7 @@ func (w *workspace) drawTileBrowser(screen *ebiten.Image, l mapLayout, graphics 
 		room.pickerInvalid = true
 	}
 	if room.pickerInvalid || key != room.pickerKey {
-		palette := graphics.Palette
-		if room.palette == 1 && room.alternatePalette != nil {
-			palette = *room.alternatePalette
-		}
-		var colors [tile.Colors]color.RGBA
-		for i, value := range palette {
-			colors[i] = tilepreview.Color(value)
-		}
+		colors := previewColors(room.mapPalettes(graphics))[room.palette]
 		pixels := image.NewRGBA(room.picker.Bounds())
 		for i, slot := range slots[start:end] {
 			tilepreview.Raster(pixels, image.Pt(i%l.pickerColumns, i/l.pickerColumns).Mul(tile.Side), graphics.Tiles[slot], colors, false)
@@ -726,6 +720,7 @@ func (w *workspace) drawTileBrowser(screen *ebiten.Image, l mapLayout, graphics 
 	for i, slot := range slots[start:end] {
 		origin := l.picker.Min.Add(image.Pt(i%l.pickerColumns, i/l.pickerColumns).Mul(l.pickerCell))
 		box := image.Rectangle{Min: origin, Max: origin.Add(image.Pt(l.pickerCell, l.pickerCell))}
+		ui.Pointer(screen, box)
 		if slot == room.selected {
 			outlineTile(screen, box, color.Black, 3)
 			outlineTile(screen, box.Inset(1), theme.Text, 1)

@@ -27,7 +27,8 @@ func TestPickupRoomUsesAuthoredGameplay(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	spritePalette, err := tilemap.Palette1(project.Tiles.Palette, project.TilemapPalette)
+	pair, err := project.Palettes.Resolve()
+	spritePalette := pair[1]
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -52,7 +53,7 @@ func TestPickupRoomUsesAuthoredGameplay(t *testing.T) {
 		t.Helper()
 		cell := (*project.Tilemap)[row][column]
 		scenery := project.Scenery[row][column]
-		palettes := [2][tile.Colors]byte{project.Tiles.Palette, spritePalette}
+		palettes := pair
 		bg, bank, err := tilemap.Composite(cell, scenery, project.Tiles.Tiles, palettes)
 		if err != nil {
 			t.Fatal(err)
@@ -100,7 +101,7 @@ func TestPickupRoomUsesAuthoredGameplay(t *testing.T) {
 		t.Helper()
 		advanceRoom(t, machine, 0, 2)
 		checkRoomPixels(t, machine, 23, column, func(pixel int) byte {
-			return project.Tiles.Palette[project.Tiles.Tiles[178+digit][pixel]]
+			return pair[0][project.Tiles.Tiles[178+digit][pixel]]
 		})
 	}
 
@@ -165,7 +166,7 @@ func TestPickupRoomUsesAuthoredGameplay(t *testing.T) {
 		clearSign := edited.ActorLibrary.Sprites[5]
 		for i, part := range clearSign.Parts {
 			checkRoomPixels(t, machine, 23, 11+i, func(pixel int) byte {
-				return project.Tiles.Palette[project.Tiles.Tiles[part.Tile][pixel]]
+				return pair[0][project.Tiles.Tiles[part.Tile][pixel]]
 			})
 		}
 		step(input.ButtonDown, 2)
@@ -390,7 +391,7 @@ func TestPickupRoomUsesAuthoredGameplay(t *testing.T) {
 		base := (*project.Tilemap)[19][22]
 		scenery := project.Scenery[19][22]
 		background, _, err := tilemap.Composite(base, scenery, project.Tiles.Tiles,
-			[2][tile.Colors]byte{project.Tiles.Palette, spritePalette})
+			pair)
 		if err != nil {
 			t.Fatal(err)
 		}

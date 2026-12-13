@@ -3,7 +3,6 @@ package tileeditor
 import (
 	"fmt"
 	"image"
-	"slices"
 	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -43,8 +42,36 @@ type tileSetLibraryPanel struct {
 	previewZoom            int
 }
 
+func (e *editor) libraryPalette(project tile.Project) [tile.Colors]byte {
+	slot := 0
+	if e.colors.bank {
+		slot = 1
+	}
+	return e.setPalette(project.SetForSlot(0), slot)
+}
+
+func (e *editor) importNotice(project tile.Project) string {
+	var different [2]bool
+	for slot, id := range project.SetForSlot(0).PreviewPaletteIDs {
+		if preview, ok := e.colors.previews.assets[id]; ok && preview.colors != e.mapBank(slot) {
+			different[slot] = true
+		}
+	}
+	switch different {
+	case [2]bool{true, true}:
+		return "Map colors differ in slots 0 and 1"
+	case [2]bool{true, false}:
+		return "Map colors differ in slot 0"
+	case [2]bool{false, true}:
+		return "Map colors differ in slot 1"
+	default:
+		return "Copies indices · keeps map colors"
+	}
+}
+
 func (editor *editor) openTileSetLibrary() {
 	editor.closeGeneration()
+	editor.refreshPreviews()
 	panel := &editor.setLibrary
 	panel.open = true
 	if panel.publish {
@@ -114,7 +141,7 @@ func (panel *tileSetLibraryPanel) search() {
 
 func (editor *editor) selectLibraryTileSet(entry assetlibrary.Entry) {
 	panel := &editor.setLibrary
-	project, err := editor.tileSets.LoadTileSet(entry)
+	project, err := editor.tileSets.PreviewTileSet(entry, editor.project.Palette)
 	if err != nil {
 		panel.entry, panel.preview, panel.name = assetlibrary.Entry{}, tile.Project{}, ""
 		editor.report("Read Tile Set failed: "+err.Error(), true)
@@ -263,6 +290,7 @@ func (e *editor) gallery(s *ebiten.Image, l editorLayout, click bool) {
 			continue
 		}
 		name, project, selected := e.card(i)
+		ui.Pointer(s, r)
 		fill := theme.Control
 		if e.cursor.In(r) {
 			fill = theme.Hover
@@ -282,12 +310,13 @@ func (e *editor) gallery(s *ebiten.Image, l editorLayout, click bool) {
 		rect(s, mosaic, theme.Canvas)
 		z := max(1, min(mosaic.Dy()/8, mosaic.Dx()/(8*min(4, max(1, len(project.Tiles))))))
 		across := max(1, mosaic.Dx()/(8*z))
+		palette := e.libraryPalette(project)
 		for k, t := range project.Tiles {
 			pos := mosaic.Min.Add(image.Pt(k%across, k/across).Mul(z * 8))
 			if pos.Y+z*8 > mosaic.Max.Y {
 				break
 			}
-			tilepreview.Draw(s, pos, z, t, project.Palette, false)
+			tilepreview.Draw(s, pos, z, t, palette, false)
 		}
 		e.caption(s, label, name)
 		detail := fmt.Sprintf("%d tiles", len(project.Tiles))
@@ -313,7 +342,7 @@ func (e *editor) updateTileSetLibrary(l editorLayout, click bool) {
 	if !p.publish && p.cache != nil && p.next < len(p.entries) {
 		entry := p.entries[p.next]
 		p.next++
-		project, err := e.tileSets.LoadTileSet(entry)
+		project, err := e.tileSets.PreviewTileSet(entry, e.project.Palette)
 		if err != nil {
 			e.report(err.Error(), true)
 		}
@@ -430,19 +459,18 @@ func (e *editor) libraryPanel(s *ebiten.Image, l editorLayout, click bool) {
 		preview := box(x, y, w, height)
 		rect(s, preview, theme.Canvas)
 		z := max(1, min(w, height)/8)
-		tilepreview.Draw(s, preview.Min.Add(preview.Size().Sub(image.Pt(z*8, z*8)).Div(2)), z, p.preview.Tiles[p.tile], p.preview.Palette, false)
+		palette := e.libraryPalette(p.preview)
+		tilepreview.Draw(s, preview.Min.Add(preview.Size().Sub(image.Pt(z*8, z*8)).Div(2)), z, p.preview.Tiles[p.tile], palette, false)
 		y += height + 3
-		for i, v := range p.preview.Palette {
+		for i, v := range palette {
 			rect(s, box(x+i*w/16, y, w/16-2, 16), tilepreview.Color(v))
 		}
-		info := "Exact colors only · adds a local copy"
+		info := e.importNotice(p.preview)
 		if p.publish {
-			info = "Includes every tile and the palette"
+			info = "Includes tiles and assigned previews"
 			if p.review {
-				info = fmt.Sprintf("Publish all %d tiles + palette?", len(p.preview.Tiles))
+				info = fmt.Sprintf("Publish %d tiles and previews?", len(p.preview.Tiles))
 			}
-		} else if conflict := paletteConflict(e.project, p.preview); conflict != "" {
-			info = conflict
 		}
 		e.caption(s, box(x, y+19, w, 26), info)
 		return
@@ -469,16 +497,4 @@ func (e *editor) libraryPanel(s *ebiten.Image, l editorLayout, click bool) {
 		}
 		e.report("Imported "+name+". Save to keep the local set.", false)
 	}
-}
-
-func paletteConflict(dst, src tile.Project) string {
-	for _, pattern := range src.Tiles {
-		for _, i := range pattern {
-			v := src.Palette[i]
-			if i == 0 && dst.Palette[0] != v || i != 0 && !slices.Contains(dst.Palette[1:], v) {
-				return fmt.Sprintf("Palette conflict at %X · needs $%02X", i, v)
-			}
-		}
-	}
-	return ""
 }

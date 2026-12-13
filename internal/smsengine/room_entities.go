@@ -255,6 +255,7 @@ func (w *workspace) drawEntitySection(v *ebiten.Image, s toolBox, g tile.Project
 		start, end := assetWindow(r.definitionOffset, 1, l.entityRows(), len(choices))
 		for i, d := range choices[start:end] {
 			box := l.entityOption(i)
+			ui.Pointer(v, box)
 			if !box.Overlaps(v.Bounds()) {
 				continue
 			}

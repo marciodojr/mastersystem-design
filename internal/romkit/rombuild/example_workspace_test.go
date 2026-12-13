@@ -27,13 +27,17 @@ type testWorkspace struct {
 
 func readExampleWorkspace(t *testing.T, dir string) testWorkspace {
 	t.Helper()
-	var workspace testWorkspace
-	data, err := os.ReadFile(filepath.Join(dir, workspaceFilename))
+	m, err := rombuild.ReadProject(filepath.Join(dir, workspaceFilename))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := json.Unmarshal(data, &workspace); err != nil {
+	graphics, _, err := m.Graphics()
+	if err != nil {
 		t.Fatal(err)
+	}
+	workspace := testWorkspace{testManifest: testManifest{m.Version, m.Sources, m.Assets}, Tiles: graphics}
+	if m.Sound != nil {
+		workspace.Sound = *m.Sound
 	}
 	return workspace
 }

@@ -31,20 +31,14 @@ func (editor *editor) layoutForMode(mode tileModeControl) editorLayout {
 	if size == (image.Point{}) {
 		size = image.Pt(canvasWidth, canvasHeight)
 	}
-	toolbar, bodyBounds := ui.LayoutWorkspaceToolbar(size)
-	toolbar = toolbar.WithoutZoom()
-	body := ui.WorkspaceBody(bodyBounds)
-	var browser image.Rectangle
+	height := 0
 	if mode.Bottom != noTileComponent {
-		height := editor.docks[mode.Mode].height
+		height = editor.docks[mode.Mode].height
 		if height == 0 {
 			height = mode.BottomHeight
 		}
-		height = min(max(100, height), max(100, body.Dy()-ui.WorkspacePanelGap-300))
-		browser = image.Rect(body.Min.X, body.Max.Y-height, body.Max.X, body.Max.Y)
-		body.Max.Y = browser.Min.Y - ui.WorkspacePanelGap
 	}
-	columns := ui.LayoutColumns(body, ui.ToolRailWidth, ui.InspectorWidth(size.X), ui.WorkspacePanelGap)
+	toolbar, columns, browser := ui.LayoutArtworkEditor(size, height)
 	panel := mode.Canvas.Layout(columns.Center)
 	area := panel.Viewport
 	dims := editor.region().bounds().Size()

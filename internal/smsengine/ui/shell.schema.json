@@ -3,18 +3,28 @@
   "title": "SMS Engine application shell",
   "type": "object",
   "additionalProperties": false,
-  "required": ["version", "navigation", "actions"],
+  "required": ["version", "palette_editor", "navigation", "actions"],
   "properties": {
     "version": {"const": 1},
+    "palette_editor": {
+      "type": "object", "additionalProperties": false, "required": ["browser_height", "modes"],
+      "properties": {
+        "browser_height": {"type": "integer", "minimum": 100},
+        "modes": {"type":"array","minItems":2,"maxItems":2,"items":{
+          "type":"object","additionalProperties":false,"required":["id","label"],
+          "properties":{"id":{"enum":["editor","library"]},"label":{"type":"string","minLength":1}}
+        }}
+      }
+    },
     "navigation": {
-      "type": "array", "minItems": 7, "maxItems": 7,
+      "type": "array", "minItems": 8, "maxItems": 8,
       "items": {
         "type": "object", "additionalProperties": false,
         "required": ["id", "label", "tab"],
         "properties": {
           "id": {"type": "string", "pattern": "\\S"},
           "label": {"type": "string", "pattern": "\\S"},
-          "tab": {"enum": ["tilesTab", "spritesTab", "entitiesTab", "soundTab", "mapTab", "playTab", "logTab"]}
+          "tab": {"enum": ["tilesTab", "palettesTab", "spritesTab", "entitiesTab", "soundTab", "mapTab", "playTab", "logTab"]}
         }
       }
     },

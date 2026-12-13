@@ -38,8 +38,11 @@ func TestExampleTileSetsMatchBundledLibrary(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		project := manifest.Tiles
-		if project == nil {
+		project, _, err := manifest.Graphics()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if manifest.Tiles == nil {
 			continue
 		}
 		name := manifest.Name

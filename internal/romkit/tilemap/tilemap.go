@@ -262,20 +262,3 @@ func UsesPalette1(data []byte) bool {
 	}
 	return false
 }
-
-// Palette1 resolves an optional alternate palette against the primary palette.
-func Palette1(primary [tile.Colors]byte, colors []int) ([tile.Colors]byte, error) {
-	if colors == nil {
-		return primary, nil
-	}
-	if len(colors) != tile.Colors {
-		return primary, fmt.Errorf("tilemapPalette must have %d colors", tile.Colors)
-	}
-	for i, value := range colors {
-		if value < 0 || value > 0x3f {
-			return primary, fmt.Errorf("tilemapPalette color %d is outside 0–63", i)
-		}
-		primary[i] = byte(value)
-	}
-	return primary, nil
-}

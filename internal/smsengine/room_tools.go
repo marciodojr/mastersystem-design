@@ -168,6 +168,7 @@ func (w *workspace) drawToolSections(screen *ebiten.Image, l mapLayout, graphics
 			marker = "+  "
 		}
 		ui.FillRect(screen, s.header, theme.Control)
+		ui.Pointer(screen, s.header)
 		w.label(screen, marker+s.Label, s.header.Min.X+6, s.header.Min.Y+4, theme.Text)
 		if s.body.Empty() || !s.body.Overlaps(l.clip) {
 			continue

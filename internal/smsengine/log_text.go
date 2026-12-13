@@ -164,6 +164,7 @@ func (w *workspace) updateLogText() {
 }
 
 func (w *workspace) drawLogText(screen *ebiten.Image) {
+	ui.CursorTarget(screen, w.logTextBounds(), ebiten.CursorShapeText)
 	w.wrapLog()
 	bounds := w.logTextBounds()
 	if bounds.Empty() {

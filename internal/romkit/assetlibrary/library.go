@@ -41,6 +41,10 @@ func (library Library) publishNamed(entry Entry, save func(string) error) error 
 	// Keep all three separators for compatibility with existing publications.
 	digest := sha256.Sum256([]byte(entry.Kind + "\x00\x00\x00" + strings.ToLower(entry.Name)))
 	entry.ID = hex.EncodeToString(digest[:])
+	return library.publish(entry, save)
+}
+
+func (library Library) publish(entry Entry, save func(string) error) error {
 	conflict := fmt.Errorf("a publication named %q already exists", entry.Name)
 	parent := filepath.Join(library.Dir, entry.Kind)
 	if err := os.MkdirAll(parent, 0o755); err != nil {
@@ -120,7 +124,7 @@ const publishedSounds = "sound-effects"
 
 // Sounds lists the named effects published through the Sound Editor.
 func (library Library) Sounds() ([]Entry, error) {
- return library.entries(publishedSounds)
+	return library.entries(publishedSounds)
 }
 
 // PublishSound stores a named snapshot without changing the local effect or its bindings.

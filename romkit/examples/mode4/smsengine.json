@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "sources": [
     "cmd/main.go"
   ],
@@ -16,26 +16,37 @@
     }
   ],
   "name": "Mode 4 starter",
-  "tiles": {
-    "version": 1,
-    "palette": [
-      0,
-      3,
-      12,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0
+  "palettes": {
+    "assets": [
+      {
+        "id": 1,
+        "name": "Primary",
+        "colors": [
+          0,
+          3,
+          12,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
     ],
+    "slots": [
+      1,
+      1
+    ]
+  },
+  "tiles": {
     "tiles": [
       [
         1,

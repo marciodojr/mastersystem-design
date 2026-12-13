@@ -32,9 +32,14 @@ Use **Set** for creating, renaming, duplicating or removing collections. Confirm
 
 ### Inspect colors and save
 
-Scroll the inspector and click section headers to fold them. **Region** previews the complete editing area. Cycle the repeat count for seamless textures. **Compare** uses the other bank in the repeated preview. Palette 1 previews the workspace map palette or mirrors Palette 0 when none is configured. Switching banks leaves the project unchanged. In Palette 0, edit the shared project color with channel levels 0–3 or expand **SMS master colors** to assign one of 64 values.
+Scroll the inspector and click section headers to fold them. **Region** previews the complete editing area. Cycle the repeat count for seamless textures. **Compare** uses the other bank in the repeated preview.
 
-Choose **Save** to write the tiles, palette and preview layout to `smsengine.json`. Open **Emulator** and choose **Build & Play** to use the saved assets declared by the project. [Build-time controls](../frontend-guide.md#tile-editor-mode-configuration) · [Generate tiles](generate-assets.md#generate-a-hazard-tile) · [Share tile sets](use-asset-library.md#import-and-publish-tile-sets)
+1. Select a tile in the set you want to preview. Under **Palette 0** and **Palette 1**, choose a library palette for each slot or leave either selector on **Map colors** to follow that map slot.
+2. Click the slot button above a selector to switch the canvas and swatches. Painting stores only the selected index. Each set keeps its own preview choices. Switching slots leaves all indices and the saved project unchanged.
+3. Library colors are read-only. To edit the shared project color, select **Palette 0** and choose **Map colors**. Use channel levels 0–3 or expand **SMS master colors** to assign one of 64 values.
+4. If a selector displays **Missing**, the preview uses the map colors. Choose a replacement or clear the reference with **Map colors**. A missing preview never prevents a build.
+
+Choose **Save** to write the tiles, palette, per-set preview references and preview layout to `smsengine.json`. Open **Emulator** and choose **Build & Play** to use the saved assets declared by the project. [Build-time controls](../frontend-guide.md#tile-editor-mode-configuration) · [Generate tiles](generate-assets.md#generate-a-hazard-tile) · [Share tile sets](use-asset-library.md#import-and-publish-tile-sets)
 
 ## Try changing the tile a ROM displays
 

@@ -6,6 +6,8 @@ Open **Tiles → Library** to browse, import, or publish a Tile Set. Open **Soun
 
 ## Go example Tile Sets
 
+The four shared previews in `palettes/` preserve the original swatch order. Version 3 Tile Sets store two optional preview IDs in slot order. The bundled sets put the original preview in slot 0 and leave slot 1 unset. Each ID is the SHA-256 digest of the 16 ordered color bytes. Import keeps the destination palettes and copies all indices unchanged.
+
 The bundled `tile-sets/` folder contains the seven Tile Sets published from examples with graphics. Search for an example name in **Tiles → Library → Browse** to inspect its patterns and palette.
 
 | Example | Published Tile Set | Patterns |

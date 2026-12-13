@@ -71,6 +71,7 @@ func (e *editor) drawCards(screen *ebiten.Image, l soundLayout) {
 		idx := first + i
 		effect := effects[idx]
 		r := l.card(i)
+		ui.Pointer(screen, r)
 		shade := buttonTheme.Control
 		if idx == selected {
 			shade = buttonTheme.Accent
@@ -170,6 +171,7 @@ func (e *editor) drawNumber(screen *ebiten.Image, caption string, number numberC
 		label = edit.text
 	}
 	e.button(screen, field, label, active && edit.replace)
+	ui.CursorTarget(screen, field, ebiten.CursorShapeText)
 	if active {
 		border := buttonTheme.Focus
 		if edit.invalid {

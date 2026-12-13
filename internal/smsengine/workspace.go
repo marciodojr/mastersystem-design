@@ -10,6 +10,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"time"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -20,6 +21,7 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/actor"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/assetlibrary"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/projectassets"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/sound"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/soundeditor"
@@ -43,6 +45,7 @@ type tab int
 
 const (
 	tilesTab tab = iota
+	palettesTab
 	spritesTab
 	entitiesTab
 	soundTab
@@ -67,7 +70,8 @@ type workspace struct {
 	playingROM     []byte
 	canvas         *ebiten.Image
 	effectBindings map[string]string
-	editorHistory  [7]editorHistory
+	editorHistory  [logTab + 1]editorHistory
+	palettes       paletteEditor
 	room           roomEditor
 	actors         actorEditor
 	size           image.Point
@@ -75,7 +79,7 @@ type workspace struct {
 	latest                       logLine
 	log                          []logLine
 	logOffset                    int
-	logFilter                    int
+	logFilter                    logSelection
 	logFilterOpen                bool
 	logRevision, logRowsRevision uint64
 	logRowWidth                  int
@@ -164,7 +168,6 @@ func (w *workspace) Update() error {
 	}
 	if w.dialog != noDialog {
 		x, y := ebiten.CursorPosition()
-		ebiten.SetCursorShape(ebiten.CursorShapeDefault)
 		w.pointerClaimed = ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft)
 		return w.updateDialog(image.Pt(x, y), inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft))
 	}
@@ -182,15 +185,6 @@ func (w *workspace) Update() error {
 	}
 	x, y := ebiten.CursorPosition()
 	cursor := image.Pt(x, y)
-	if w.tab == logTab {
-		shape := ebiten.CursorShapeDefault
-		if cursor.In(w.logTextBounds()) {
-			shape = ebiten.CursorShapeText
-		}
-		ebiten.SetCursorShape(shape)
-	} else if ebiten.CursorShape() == ebiten.CursorShapeText {
-		ebiten.SetCursorShape(ebiten.CursorShapeDefault)
-	}
 	clicked := inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft)
 	pressed := ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft)
 	if w.tab == tilesTab {
@@ -246,6 +240,8 @@ func (w *workspace) Update() error {
 		return editor.UpdateAt(point.X, point.Y)
 	}
 	switch w.tab {
+	case palettesTab:
+		w.palettePanel(nil, cursor, clicked)
 	case spritesTab, entitiesTab:
 		w.updateActors(cursor.Sub(content.Min))
 	case playTab:
@@ -266,6 +262,9 @@ func (w *workspace) Update() error {
 
 func (w *workspace) updateMap(cursor image.Point, clicked, pressed bool) {
 	if w.tab != mapTab || w.dialog != noDialog {
+		return
+	}
+	if !w.room.placement.Active() && w.mapPaletteMenus(nil, cursor, clicked) {
 		return
 	}
 	if w.room.placement.Active() && inpututil.IsKeyJustPressed(ebiten.KeyEscape) {
@@ -369,13 +368,12 @@ func (w *workspace) open(dir string) error {
 	if err != nil {
 		return err
 	}
-	tiles := tile.NewProject()
-	if cfg.Tiles != nil {
-		tiles = *cfg.Tiles
-	}
-	alternate, err := tilemap.Palette1(tiles.Palette, cfg.TilemapPalette)
+	tiles, pair, err := cfg.Graphics()
 	if err != nil {
 		return err
+	}
+	if cfg.Tiles == nil {
+		tiles = tile.NewProject()
 	}
 	approvedDir, sharedDir := catalogPath(p), assetlibrary.DefaultDir
 	if w.libraryDir != "" {
@@ -427,7 +425,8 @@ func (w *workspace) open(dir string) error {
 	}
 	w.room.setPanel(w.mapLayout().canvas)
 	w.room.syncPicker(tiles)
-	if cfg.TilemapPalette != nil {
+	if cfg.Palettes != nil && cfg.Palettes.Slots[0] != cfg.Palettes.Slots[1] {
+		alternate := pair[1]
 		w.room.alternatePalette = &alternate
 		w.tiles.SetAlternatePalette(alternate)
 	}
@@ -446,6 +445,23 @@ func (w *workspace) open(dir string) error {
 			}
 		}
 	}
+	if cfg.Palettes == nil {
+		cfg.Palettes = projectassets.NewPalettes(tiles.Palette)
+	}
+	w.palettes = paletteEditor{catalog: *cfg.Palettes, library: assetlibrary.Library{Dir: sharedDir}}
+	for i, pattern := range tiles.Tiles {
+		if slices.ContainsFunc(pattern[:], func(c byte) bool { return c != pattern[0] }) {
+			w.palettes.sample = i
+			break
+		}
+	}
+	w.tiles.OnTilesChanged(func(change projectassets.TileChange) {
+		if change.Palette {
+			g, _ := w.tiles.Snapshot()
+			p := &w.palettes.catalog
+			p.Assets[p.Index(p.Slots[0])].Colors = g.Palette
+		}
+	})
 	w.tiles.OnTilesChanged(w.mapTilesChanged)
 	w.tiles.OnTilesChanged(w.spriteTilesChanged)
 	w.tiles.SetTileChangeHandlers(func(from, to int) bool {
@@ -461,7 +477,7 @@ func (w *workspace) open(dir string) error {
 		}
 		return tile.MaxTiles
 	}, w.remapRemovedTiles)
-	w.editorHistory = [7]editorHistory{}
+	w.editorHistory = [logTab + 1]editorHistory{}
 	w.effectBindings = maps.Clone(cfg.Effects)
 	w.sound.SetEffectHandlers(func(old, new string) {
 		for asset, name := range w.effectBindings {
@@ -515,7 +531,11 @@ func (w *workspace) save() error {
 	if err != nil {
 		return err
 	}
-	cfg.Tiles, cfg.TileLayout, cfg.Sound = &tiles, layout, &effects
+	cfg.Palettes = &w.palettes.catalog
+	if err := cfg.SetGraphics(tiles); err != nil {
+		return err
+	}
+	cfg.TileLayout, cfg.Sound = layout, &effects
 	cfg.ActorLibrary = &w.actors.library
 	if w.room.Visual != nil {
 		room, err := w.room.Layers.WithTileIDs(tiles)
@@ -536,6 +556,7 @@ func (w *workspace) save() error {
 	w.actors.dirty = false
 	w.actors.versions.MarkSaved()
 	w.editorHistory[tilesTab].MarkSaved()
+	w.editorHistory[palettesTab].MarkSaved()
 	w.room.history.MarkSaved()
 	w.room.history.strokeRecorded = false
 	w.room.dirty = false
@@ -596,7 +617,14 @@ func (w *workspace) selectTab(next tab) {
 	w.actors.canvasPan = ui.CanvasPan{}
 	w.actors.listOffset = 0
 	w.actors.field = ""
+	w.palettes.cancel()
+	w.palettes.search.Blur()
+	w.palettes.menu = 0
+	w.palettes.resizing = false
 	w.tab = next
+	if next == palettesTab {
+		w.palettes.refresh()
+	}
 	if next == tilesTab && w.tiles != nil {
 		w.tiles.Activate()
 	}

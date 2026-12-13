@@ -158,9 +158,9 @@ func TestImportSetCopiesPatternsAndPreservesHardwarePalette(t *testing.T) {
 	if err := target.ImportSet("Forest", "library-entry", source); err != nil {
 		t.Fatal(err)
 	}
-	if target.Palette != palette || target.Tiles[1][3] != 2 ||
+	if target.Palette != palette || target.Tiles[1][3] != 4 ||
 		target.SetForSlot(1) != (TileSet{ID: 2, Name: "Forest", LibraryID: "library-entry"}) {
-		t.Fatal("import did not remap colors exactly or retain provenance")
+		t.Fatal("import did not preserve indices or retain provenance")
 	}
 	target.Tiles[1][3] = 3
 	if source.Tiles[0][3] != 4 {
@@ -170,8 +170,8 @@ func TestImportSetCopiesPatternsAndPreservesHardwarePalette(t *testing.T) {
 		t.Fatal("import overwrote an existing local set")
 	}
 	source.Palette[4] = 0x01
-	if err := target.ImportSet("Incompatible", "library-entry", source); err == nil ||
-		len(target.Tiles) != 2 || len(target.Catalog.Sets) != 2 || target.Palette != palette {
-		t.Fatal("an incompatible import changed the project")
+	source.Palette[0] = 63
+	if err := target.ImportSet("Different", "library-entry", source); err != nil || target.Tiles[2] != source.Tiles[0] || target.Palette != palette {
+		t.Fatalf("changed indices or palette: %v", err)
 	}
 }

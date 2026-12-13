@@ -1,8 +1,10 @@
 package smsengine
 
 import (
+	"fmt"
 	"image"
 	"log/slog"
+	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
@@ -11,66 +13,111 @@ import (
 
 type logFilterOption struct {
 	id, label string
-	minimum   slog.Level
-}
-
-func (w *workspace) logToolbarControl(index int) image.Rectangle {
-	toolbar := w.secondaryToolbar()
-	slot := toolbar.CenteredField(index, ui.IconOnlyButtonSize, ui.IconOnlyButtonSize, logFilterWidth)
-	if index == 2 {
-		return slot
-	}
-	slot.Min.Y = toolbar.Bounds.Min.Y + (toolbar.Bounds.Dy()-ui.IconOnlyButtonSize)/2
-	slot.Max.Y = slot.Min.Y + ui.IconOnlyButtonSize
-	return slot
+	level     slog.Level
 }
 
 func (w *workspace) logFilterMenu() ui.Dropdown {
-	return ui.NewDropdown(w.logToolbarControl(2))
+	toolbar := w.secondaryToolbar()
+	available := toolbar.Bounds.Max.X - toolbarDropdownInset - toolbar.CenteredButton(1, 2).Max.X - ui.PanelButtonGap
+	menu := toolbarDropdown(toolbar.Bounds, min(logFilterWidth, available), 0)
+	menu.MultiSelect = logMultiSelect
+	return menu
+}
+
+// The first menu row toggles the whole selection. Level rows follow YAML order.
+type logSelection [len(logFilters)]bool
+
+func (s logSelection) all() bool {
+	for _, selected := range s {
+		if !selected {
+			return false
+		}
+	}
+	return true
+}
+
+func (s logSelection) label() string {
+	if s.all() {
+		return logAllLabel
+	}
+	var labels []string
+	for i, selected := range s {
+		if selected {
+			labels = append(labels, logFilters[i].label)
+		}
+	}
+	switch len(labels) {
+	case 0:
+		return "No levels"
+	case 1, 2:
+		return strings.Join(labels, ", ")
+	default:
+		return fmt.Sprintf("%d levels", len(labels))
+	}
 }
 
 func (w *workspace) includeLog(level slog.Level) bool {
-	filter := logFilters[w.logFilter]
-	return filter.id == "all" || level >= filter.minimum
+	for i, option := range logFilters {
+		if option.level == level {
+			return w.logFilter[i]
+		}
+	}
+	return false
 }
 
-func (w *workspace) setLogFilter(index int) {
-	if index == w.logFilter {
+func (w *workspace) setLogFilter(selection logSelection) {
+	if selection == w.logFilter {
 		return
 	}
-	w.logFilter = index
+	w.logFilter = selection
 	w.logRevision++
 	w.logOffset = 0
 	w.logAnchor, w.logCaret = logPosition{}, logPosition{}
 	w.logDragging, w.logScrollDragging = false, false
 }
 
+func (s logSelection) choose(row int, multi bool) logSelection {
+	if row == 0 {
+		selectAll := !multi || !s.all()
+		for i := range s {
+			s[i] = selectAll
+		}
+	} else if multi {
+		s[row-1] = !s[row-1]
+	} else {
+		s = logSelection{}
+		s[row-1] = true
+	}
+	return s
+}
+
 func (w *workspace) updateLogFilter(cursor image.Point, clicked bool) bool {
 	menu := w.logFilterMenu()
-	if w.logFilterOpen {
-		if clicked {
-			if index := menu.RowAt(cursor, len(logFilters)); index >= 0 {
-				w.setLogFilter(index)
-			}
-		}
-		if clicked || inpututil.IsKeyJustPressed(ebiten.KeyEscape) {
-			w.logFilterOpen = false
-		}
-		return true
+	if !w.logFilterOpen {
+		w.logFilterOpen = clicked && cursor.In(menu.Trigger())
+		return w.logFilterOpen
 	}
-	if clicked && cursor.In(menu.Trigger()) {
-		w.logFilterOpen = true
-		return true
+	if clicked {
+		row := menu.RowAt(cursor, len(logFilters)+1)
+		if row >= 0 {
+			w.setLogFilter(w.logFilter.choose(row, menu.MultiSelect))
+		}
+		w.logFilterOpen = row >= 0 && menu.MultiSelect
+	} else if inpututil.IsKeyJustPressed(ebiten.KeyEscape) {
+		w.logFilterOpen = false
 	}
-	return false
+	return true
 }
 
 func (w *workspace) drawLogFilter(screen *ebiten.Image) {
 	menu := w.logFilterMenu()
-	theme.DrawDropdown(screen, w.face.Source, menu, logFilters[w.logFilter].label, w.logFilterOpen)
-	if w.logFilterOpen {
-		for i, filter := range logFilters {
-			theme.DrawDropdownOption(screen, w.face.Source, menu, i, filter.label, i == w.logFilter)
-		}
+	theme.DrawDropdown(screen, w.face.Source, menu, w.logFilter.label(), w.logFilterOpen)
+	if !w.logFilterOpen {
+		return
+	}
+	all := w.logFilter.all()
+	theme.DrawDropdownOption(screen, w.face.Source, menu, 0, logAllLabel, all)
+	for i, filter := range logFilters {
+		theme.DrawDropdownOption(screen, w.face.Source, menu, i+1, filter.label, w.logFilter[i] && (menu.MultiSelect || !all))
 	}
 }

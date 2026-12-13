@@ -37,6 +37,10 @@ func (editor *editor) Draw(screen *ebiten.Image) {
 			})
 	}
 	if !layout.browser.Empty() {
+		ui.CursorTarget(screen, layout.browserGrip(), ebiten.CursorShapeNSResize)
+		if editor.docks[editor.mode()].resizing {
+			ui.CaptureCursor(ebiten.CursorShapeNSResize)
+		}
 		rect(screen, box(layout.browser.Min.X+layout.browser.Dx()/2-25, layout.browser.Min.Y+2, 50, 3), theme.Border)
 	}
 	for _, component := range [...]tileComponent{layout.modeDefinition.Content, layout.modeDefinition.Inspector, layout.modeDefinition.Bottom} {

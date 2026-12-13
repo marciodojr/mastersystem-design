@@ -12,12 +12,15 @@ log:
     type: dropdown
     binding: log.severity
     width: 180
+    multi_select: true
     default: all
+    all_label: All levels
     options:
-      - {id: all, label: All levels}
-      - {id: info, label: Info and above}
-      - {id: warning, label: Warnings and errors}
-      - {id: error, label: Errors only}
+      - {id: trace, label: Trace}
+      - {id: debug, label: Debug}
+      - {id: info, label: Info}
+      - {id: warning, label: Warning}
+      - {id: error, label: Error}
   line_gap: 8
   wheel_rows: 3
   scrollbar_width: 8

@@ -18,6 +18,7 @@ const (
 
 // DrawCheckbox centers a checkbox and its label within the supplied row.
 func (theme Theme) DrawCheckbox(screen *ebiten.Image, source *text.GoTextFaceSource, bounds image.Rectangle, label string, checked bool) {
+	Pointer(screen, bounds)
 	x, y := float32(bounds.Min.X), float32(bounds.Min.Y+(bounds.Dy()-checkboxSize)/2)
 	vector.StrokeRect(screen, x+.5, y+.5, checkboxSize-1, checkboxSize-1, 1, theme.SecondaryText, false)
 	if checked {
@@ -58,6 +59,7 @@ const (
 
 // DrawSlider draws a horizontal slider at a normalized position from 0 to 1.
 func (theme Theme) DrawSlider(screen *ebiten.Image, bounds image.Rectangle, position float64) {
+	Pointer(screen, bounds)
 	center := float32(bounds.Min.Y+bounds.Dy()/2) + .5
 	knob := bounds.Min.X + int(min(max(0, position), 1)*float64(max(0, bounds.Dx()-1)))
 	vector.FillRect(screen, float32(bounds.Min.X), center-sliderTrackThickness/2.0, float32(bounds.Dx()), sliderTrackThickness, theme.SecondaryText, false)

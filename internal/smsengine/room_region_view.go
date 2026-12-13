@@ -231,14 +231,7 @@ func (r *roomEditor) drawRegionGhost(v *ebiten.Image, g tile.Project, data regio
 		return regionDestination(data.bounds, p, geometry).Sub(data.bounds.Min).Mul(tile.Side)
 	}
 	pixels := image.NewRGBA(image.Rectangle{Max: size.Mul(tile.Side)})
-	var colors [2][tile.Colors]color.RGBA
-	for i, c := range g.Palette {
-		colors[0][i] = tilepreview.Color(c)
-		if r.alternatePalette != nil {
-			c = r.alternatePalette[i]
-		}
-		colors[1][i] = tilepreview.Color(c)
-	}
+	colors := previewColors(r.mapPalettes(g))
 	for point, cell := range data.cells {
 		at := dest(point)
 		if art := cell.artwork; art != nil && art.Tile >= 0 && art.Tile < len(g.Tiles) && art.Palette < 2 {

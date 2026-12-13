@@ -39,19 +39,23 @@ func main() {
 
 func generateShell(data []byte) ([]byte, error) {
 	var config struct {
-		Version    int
+		Version int
+		Palette struct {
+			Height int `yaml:"browser_height"`
+			Modes  []struct{ ID, Label string }
+		} `yaml:"palette_editor"`
 		Navigation []struct{ ID, Label, Tab string }
 		Actions    []struct{ ID, Label, Icon, Action, Placement, Shortcut string }
 	}
 	if err := decode(data, &config); err != nil {
 		return nil, err
 	}
-	if config.Version != 1 || len(config.Navigation) != 7 || len(config.Actions) != 2 {
-		return nil, errors.New("shell requires version 1, seven navigation items, and two actions")
+	if config.Version != 1 || len(config.Navigation) != 8 || len(config.Actions) != 2 {
+		return nil, errors.New("shell requires version 1, eight navigation items, and two actions")
 	}
 	var source bytes.Buffer
 	fmt.Fprintf(&source, "%spackage smsengine\n\nvar generatedNavigation = []navigationItem{\n", header)
-	validTabs := map[string]bool{"tilesTab": true, "spritesTab": true, "entitiesTab": true, "soundTab": true, "mapTab": true, "playTab": true, "logTab": true}
+	validTabs := map[string]bool{"tilesTab": true, "palettesTab": true, "spritesTab": true, "entitiesTab": true, "soundTab": true, "mapTab": true, "playTab": true, "logTab": true}
 	ids := make(map[string]bool)
 	for _, item := range config.Navigation {
 		if ids[item.ID] {
@@ -63,6 +67,17 @@ func generateShell(data []byte) ([]byte, error) {
 		}
 		delete(validTabs, item.Tab)
 		fmt.Fprintf(&source, "{Label:%q, Tab:%s},\n", item.Label, item.Tab)
+	}
+	if config.Palette.Height < 100 || len(config.Palette.Modes) != 2 {
+		return nil, errors.New("palette editor requires a browser and two modes")
+	}
+	fmt.Fprintf(&source, "}\nconst paletteBrowserHeight=%d\nvar paletteModes=[]struct{ID,Label string}{\n", config.Palette.Height)
+	for i, id := range []string{"editor", "library"} {
+		m := config.Palette.Modes[i]
+		if m.ID != id || strings.TrimSpace(m.Label) == "" {
+			return nil, fmt.Errorf("expected palette mode %s with label", id)
+		}
+		fmt.Fprintf(&source, "{%q,%q},\n", m.ID, m.Label)
 	}
 	fmt.Fprint(&source, "}\nvar generatedActions = []applicationAction{\n")
 	clear(ids)

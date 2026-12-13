@@ -4,12 +4,20 @@ package smsengine
 
 var generatedNavigation = []navigationItem{
 	{Label: "Tiles", Tab: tilesTab},
+	{Label: "Palettes", Tab: palettesTab},
 	{Label: "Sprites", Tab: spritesTab},
 	{Label: "Entities", Tab: entitiesTab},
 	{Label: "Sound", Tab: soundTab},
 	{Label: "Map", Tab: mapTab},
 	{Label: "Emulator", Tab: playTab},
 	{Label: "Log", Tab: logTab},
+}
+
+const paletteBrowserHeight = 108
+
+var paletteModes = []struct{ ID, Label string }{
+	{"editor", "Editor"},
+	{"library", "Library"},
 }
 var generatedActions = []applicationAction{
 	{Label: "Save", Icon: "Save", Action: "project.save", Shortcut: 'S'},

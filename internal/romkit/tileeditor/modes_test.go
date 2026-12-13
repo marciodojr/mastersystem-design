@@ -19,7 +19,7 @@ func TestModesKeepSelectionAndPreviewState(t *testing.T) {
 		dirty: true, editRevision: 4,
 		tileSets: assetlibrary.Library{Dir: t.TempDir()},
 	}
-	if err := editor.tileSets.PublishTileSet("Test tiles", project); err != nil {
+	if err := editor.tileSets.PublishTileSet("Test tiles", project.CopySet(1)); err != nil {
 		t.Fatal(err)
 	}
 	editor.selectMode(tileModeLibrary)

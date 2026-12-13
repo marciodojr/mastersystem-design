@@ -20,6 +20,39 @@ To start fresh, run `smsengine workspace path/to/new-folder`. Pass `.` explicitl
 
 If you have an older workspace with separate editor files, use a migrated example as the configuration template and move your sources under `cmd/` or `internal/`. Copy the editable tile and sound data into the matching fields of `smsengine.json`. The engine leaves legacy files in place. [Configuration format](smsengine-workspace.md#workspace-configuration)
 
+## Paint one tree in two seasons
+
+Use the [two starter projects](../../internal/romkit/rombuild/testdata/trees/) to share a tree through a private library. The source tree uses index 1 for the trunk and 2 for leaves. The scene starts with a blank map and two named palettes. Both workspaces use version 3. For older projects, [convert a copy first](../rom-development/14-kit-tooling-and-asset-contracts.md#convert-a-version-2-project).
+
+From the repository root, run these commands in one shell after building the tools.
+
+```sh
+trees=$(mktemp -d)
+cp -R internal/romkit/rombuild/testdata/trees/. "$trees/"
+romkit/build/bin/smsengine workspace -library-dir "$trees/library" "$trees/source"
+```
+
+1. In **Palettes → Library → Publish**, select **Forest**, then choose **Publish** under **Palette information** and confirm.
+2. In **Tiles → Editor**, set the **Palette 0** selector to **Forest**. Leave **Palette 1** on **Map colors**. Choose **Save**.
+3. In **Tiles → Library → Publish**, select **Tree**, choose **Review publication**, then **Confirm publication**. Close the window.
+
+Open the destination from the same shell.
+
+```sh
+romkit/build/bin/smsengine workspace -library-dir "$trees/library" "$trees/scene"
+```
+
+4. In **Tiles → Library → Browse**, select **Tree**. The warning identifies slot 0 because Forest differs from Summer. Slot 1 has no assigned preview. Choose **Import set and open in Editor**. The Tile editor keeps Forest for preview. Map still uses Summer and Autumn.
+5. In **Map**, select the tree in **Brush**. Paint one cell with **Palette 0** and its neighbor with **Palette 1**. For the verification scene, use row 8 and columns 9 and 10, counting from zero. **Save**, then choose **Emulator → Build & Play**. The left tree is green and the right tree is orange.
+6. In **Palettes → Editor**, select **Autumn** in the bottom browser, choose index 2 and click red in the first row of master colors (SMS `$03`). **Save**, close and reopen the scene with the same command. Choose **Build & Play** again. Only the right tree’s leaves turn red. In a game with sprites, any sprite pixel using index 2 also follows Autumn because sprites share slot 1.
+
+To compare the desktop ROM with a display-free build, close the window and run the following commands. A successful `cmp` prints nothing.
+
+```sh
+romkit/build/bin/smsengine-cli build -o "$trees/cli.sms" "$trees/scene/smsengine.json"
+cmp "$trees/scene/build/game.sms" "$trees/cli.sms"
+```
+
 ## Edit and save
 
 Resize or maximize the workspace using your desktop's window controls. Tiles, Map, and Play use the available window space. Use **Grid** to show or hide the grid over the map canvas.
@@ -28,13 +61,19 @@ Resize or maximize the workspace using your desktop's window controls. Tiles, Ma
 2. Select **Save** or press **Ctrl+S** to write workspace edits to `smsengine.json`. Finish editing an active field before using the shortcut. Save any Go changes separately in your code editor.
 3. Open **Emulator**, choose **Build & Play**, and press **Z** in the pickup demo to recolor the gem and trigger the chime.
 
-The secondary toolbar follows the active workspace panel. Use **Undo** and **Redo** for edits in Tiles, Map, Sprites, Entities, and Sound. Log and Emulator show disabled history buttons. If restoring an edit would overwrite changes in another panel or remove a dependency it now uses, the workspace reports the conflict.
+The secondary toolbar follows the active workspace panel. Use **Undo** and **Redo** for edits in Tiles, Palettes, Map, Sprites, Entities, and Sound. Log and Emulator show disabled history buttons. If restoring an edit would overwrite changes in another panel or remove a dependency it now uses, the workspace reports the conflict.
 
 One paint drag in Tiles or Map counts as one edit. In Sound, the same applies to changing a step duration or dragging a slider. Saving keeps your history. **Unsaved** clears when you return to the saved state and no other edits are pending. Making a new edit after **Undo** replaces the redo branch in that editor.
 
 Swapping or removing tile slots clears Map, Sprites and Entities history and the Map clipboard. Undoing or redoing a change to the slot sequence also clears them. Use **Undo** in Tiles to restore the artwork and its affected references together.
 
-The status bar shows the workspace name, build progress, and the latest result or diagnostic. **Unsaved** stays visible until you save or discard changes. **ROM loaded** indicates that an emulator session is available, including when a later build fails. Open **Log** for timestamped messages and structured fields. **DEBUG** shows measurements and internal details without replacing the status. **INFO** records operations and lifecycle events, **WARN** identifies recoverable problems, and **ERROR** reports failed operations. Use the secondary toolbar to show **All levels**, **Info and above**, **Warnings and errors**, or **Errors only**. Scroll using the wheel, the scrollbar, **Page Up**, or **Page Down**. **Home** jumps to the start and **End** jumps to the latest message. Drag over log text to select it. Press **Ctrl+C** or **Command+C** to copy, and **Ctrl+A** or **Command+A** to select all entries visible under the current filter. Long entries wrap to the available width.
+The status bar shows the workspace name, build progress, and the latest result or diagnostic. **Unsaved** stays visible until you save or discard changes. **ROM loaded** indicates that an emulator session is available, including when a later build fails.
+
+Open **Log** for timestamped messages and structured fields. **TRACE** identifies detailed execution events. **DEBUG** shows measurements and internal details without replacing the status. **INFO** records operations and lifecycle events, **WARN** identifies recoverable problems, and **ERROR** reports failed operations.
+
+Use the dropdown on the right of the secondary toolbar to toggle individual levels. For example, clear **All levels**, then check **Debug** and **Error** to see just those two levels. The list updates after each click. Press **Esc** or click outside the menu to close it. Checking **All levels** restores every entry. The filter changes which lines you see and copy. It leaves the status bar and stored messages unchanged.
+
+Scroll using the wheel, the scrollbar, **Page Up**, or **Page Down**. **Home** jumps to the start and **End** jumps to the latest message. Drag over log text to select it. Press **Ctrl+C** or **Command+C** to copy, and **Ctrl+A** or **Command+A** to select all entries visible under the current filter. Long entries wrap to the available width.
 
 
 Choose **Open folder**, enter the project path, and select **Open** or press **Enter**. Use **Left**, **Right**, **Home** and **End** to move the caret. **Backspace** deletes before the caret and **Delete** removes the next character. **Ctrl+A** or **Command+A** clears the path. If the workspace has unsaved edits, choose **Discard changes** to continue or **Cancel** to return to the path field. Press **Esc** or choose **Cancel** again to return to the current editor. Closing the window with unsaved edits also asks you to confirm.
@@ -117,7 +156,9 @@ Set **Priority** to **1** before painting to draw a cell's nonzero pixels in fro
 
 A map entry can be an existing zero-based tile index such as `3`, or an object such as `{"tile":3,"transform":"rotate-90"}`. Each cell stores its orientation independently. For quarter turns and diagonal reflections, the builder reuses equivalent patterns where possible and appends any needed patterns to the exported `tiles` asset. Opposite quarter turns can share one generated pattern, as can the two diagonal reflections. Source tiles retain their indices and artwork. A build that needs more than 448 background patterns reports the cell that would exceed the limit.
 
-Cell objects can also include `"palette":1` and `"priority":true`. Both use native name-table flags. The Pickup Room sample defines a distinct Palette 1. To configure another project, add a `tilemapPalette` array of 16 six-bit SMS colors to `smsengine.json` and reopen the workspace. When the array is omitted, Palette 1 uses the colors from Palette 0. If any cell selects Palette 1, `UploadTilemap` loads those colors into the CRAM bank shared with sprites.
+Cell objects can also include `"palette":1` and `"priority":true`. Both use native name-table flags. The Pickup Room sample defines a distinct Palette 1. To change the map colors, [assign the two slots using the upper-right dropdowns in Map](use-asset-library.md#edit-and-share-palettes). If any exported cell selects Palette 1, `UploadTilemap` loads those colors into the CRAM bank shared with sprites. For a game with sprites, declare a `palette1` asset such as `SpriteColors` and call `sms.UploadSpritePalette(SpriteColors)` during initialization. This also loads the sprite colors when every background cell uses slot 0.
+
+When combining scenery with the base layer, the builder first looks for a bank that preserves the visible indices and colors. If neither bank fits, it can use an identical color at another nonzero index in the generated pattern. It leaves the original tiles intact. If the build reports a palette conflict, assign both layers the same slot or adjust the palette entries at the reported cell.
 
 In Go ROM code, upload the built patterns in order using `sms.TileCount` and `sms.UploadTile` before calling `sms.UploadTilemap`. This loads any patterns added during the build. [Pickup Room source](../../romkit/examples/gopickuproom/cmd/main.go)
 
@@ -190,9 +231,9 @@ Pickup Room uses hardware sprites with up to 64 slots and eight sprites per scan
 
 ## Workspace configuration
 
-Copy the [screen-fill sample](../../romkit/examples/gofill) to a new directory and edit `cmd/main.go`. A version 2 manifest lists project-relative `.go` files in one `package main` with one parameterless `func main()`. Import `github.com/marciodojr/mastersystem-design/romkit/sms` for the kit's hardware operations. The builder generates the reset entry, initializes work RAM, and halts when `main` returns. See the [Go source subset](../rom-development/20-go-rom-contract.md#accepted-language) for supported types, statements, and operations.
+Copy the [screen-fill sample](../../romkit/examples/gofill) to a new directory and edit `cmd/main.go`. A version 3 manifest lists project-relative `.go` files in one `package main` with one parameterless `func main()`. Import `github.com/marciodojr/mastersystem-design/romkit/sms` for the kit's hardware operations. The builder generates the reset entry, initializes work RAM, and halts when `main` returns. See the [Go source subset](../rom-development/20-go-rom-contract.md#accepted-language) for supported types, statements, and operations.
 
-A workspace stores the editable `tiles`, `sound`, and effect-name bindings in `smsengine.json`. Its `assets` array names generated outputs such as `{"name":"LevelTiles","type":"tiles","path":"build/assets/tiles.bin"}`. Use unique Go identifiers for the names. **Save** updates the configuration and **Build** encodes the saved assets. The types `tiles`, `palette`, and `psg` match the [editor export formats](../rom-development/14-kit-tooling-and-asset-contracts.md#asset-interfaces). Each name becomes a typed constant that you pass to the matching SMS operation. [Editor support for asset names](#resolve-manifest-assets-in-your-editor)
+A workspace stores the editable `tiles`, `palettes`, `sound`, and effect-name bindings in `smsengine.json`. Its `assets` array names generated outputs such as `{"name":"LevelTiles","type":"tiles","path":"build/assets/tiles.bin"}`. Use unique Go identifiers for the names. **Save** updates the configuration and **Build** encodes the saved assets. The types `tiles`, `palette`, and `psg` match the [editor export formats](../rom-development/14-kit-tooling-and-asset-contracts.md#asset-interfaces). Each name becomes a typed constant that you pass to the matching SMS operation. [Editor support for asset names](#resolve-manifest-assets-in-your-editor)
 
 When you open a flat tile project, the editor assigns its existing patterns to **Default Tile Set**. The next save writes a `tiles.catalog` object with set names, set IDs, and a tile ID and set ID for each pattern slot. The shared palette and pattern array still determine the encoded ROM assets. Saving also upgrades legacy Map base and scenery cells to stable tile IDs. The workspace and ROM builder resolve those IDs against the current catalog, so reordering patterns preserves existing artwork.
 
@@ -216,7 +257,7 @@ The Go examples with assets include `manifest_assets.go`. It declares the names 
 }
 ```
 
-For a new version 2 project, or when changing asset names, types, or order, regenerate the file beside your Go source. For example, from the repository root, run:
+For a new version 3 project, or when changing asset names, types, or order, regenerate the file beside your Go source. For example, from the repository root, run:
 
 ```sh
 go run ./cmd/smsengine-cli asset-declarations romkit/examples/gopickup/smsengine.json > romkit/examples/gopickup/cmd/manifest_assets.go

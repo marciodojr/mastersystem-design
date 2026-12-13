@@ -21,6 +21,7 @@ func (v *View) Activate() {
 	}
 	first := v.state == prepared
 	v.state = active
+	v.refreshPreviews()
 	if first && generatedDefaultTileMode != tileModeEditor {
 		v.selectMode(generatedDefaultTileMode)
 	}

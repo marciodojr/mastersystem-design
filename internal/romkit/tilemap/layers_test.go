@@ -102,3 +102,34 @@ func TestLayersMigrateLegacyMapProperties(t *testing.T) {
 		t.Fatal("loading layers changed the original manifest")
 	}
 }
+
+func TestCompositePreservesRepeatedIndices(t *testing.T) {
+	patterns := []tile.Tile{{5, 0, 6}, {0, 3}}
+	palettes := tile.PalettePair{{0, 7, 7, 9, 0, 7, 7}, {0, 7, 7, 9, 0, 7, 7}}
+	for _, bank := range []uint8{1, 0} {
+		// When only the base bank preserves both indices, choose it even
+		// though the overlay bank can reproduce the colors at other indices.
+		if bank == 0 {
+			palettes[1][5] = 11
+		}
+		got, slot, err := Composite(Cell{}, &Cell{Tile: 1, Palette: 1}, patterns, palettes)
+		if err != nil || slot != bank || got != (tile.Tile{5, 3, 6}) {
+			t.Fatalf("bank %d: pattern %v slot %d error %v", bank, got, slot, err)
+		}
+	}
+}
+
+func TestCompositeAndRotationSharePatternBudget(t *testing.T) {
+	layers := NewLayers()
+	layers.Scenery[0][0] = &Cell{Tile: 1}
+	layers.Visual[0][1] = Cell{Tile: 1, Transform: Rotate90}
+	patterns := make([]tile.Tile, PatternLimit-2)
+	patterns[0][4], patterns[1][1] = 2, 3
+	data, added, err := layers.EncodeBackground(patterns, tile.PalettePair{})
+	if err != nil || len(added) != 2 || binary.LittleEndian.Uint16(data) != 446 || binary.LittleEndian.Uint16(data[2:]) != 447 || added[1] != Rotate90.Apply(patterns[1]) {
+		t.Fatalf("last two allocations: %v %v", added, err)
+	}
+	if data, added, err := layers.EncodeBackground(append(patterns, tile.Tile{}), tile.PalettePair{}); err == nil || data != nil || added != nil || !strings.Contains(err.Error(), "(0, 1)") {
+		t.Fatalf("overflow: %v", err)
+	}
+}
