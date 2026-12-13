@@ -448,21 +448,21 @@ func TestRoomSelectionAttributesMoveAndPriorityFilter(t *testing.T) {
 	room.inspectorScroll[3] = layout.scrollLimit
 	layout = w.mapLayout()
 	for row := range generatedMapInspector.BrushAttributes {
-		click(layout.section("attributes").attribute(row, 1).Min)
+		click(layout.section("attributes").attribute(row, 1, 3).Min)
 	}
 	click(layout.toolButton("attributes", "apply").Min)
 	if room.Visual[1][1].Palette != 1 || !room.Visual[1][2].Priority {
 		t.Fatal("palette and priority changes did not apply to the selection")
 	}
 	for row := range generatedMapInspector.BrushAttributes {
-		click(layout.section("attributes").attribute(row, 0).Min)
+		click(layout.section("attributes").attribute(row, 0, 3).Min)
 	}
 	click(layout.toolButton("attributes", "apply").Min)
 	if room.Visual[1][1].Palette != 0 || room.Visual[1][2].Priority {
 		t.Fatal("selection toggles did not switch back to zero")
 	}
 	for row := range generatedMapInspector.BrushAttributes {
-		click(layout.section("attributes").attribute(row, 1).Min)
+		click(layout.section("attributes").attribute(row, 1, 3).Min)
 	}
 	click(layout.toolButton("attributes", "apply").Min)
 	click(at(1, 1))
@@ -702,5 +702,72 @@ func TestMapCanvasExcludesChromeFromPainting(t *testing.T) {
 	w.room.Visual[0][0].Tile = 7
 	if status := w.room.canvasStatus(cell, true); status != "Base    Cell 0,0    Tile 7    P0" {
 		t.Fatal(status)
+	}
+}
+
+func TestRoomSingleCellAttributes(t *testing.T) {
+	w := openGraphicsFixture(t, "gopickuproom")
+	w.selectTab(mapTab)
+	r := &w.room
+	r.tool = selectCells
+	r.Visual[1][1] = tilemap.Cell{Palette: 1}
+	r.Visual[1][2] = tilemap.Cell{Priority: true}
+	r.Scenery[1][1] = &tilemap.Cell{Priority: true}
+	r.selectionStart = image.Pt(1, 1)
+	r.selectRectangle(r.selectionStart)
+	check := func(palette, priority string, choices int) {
+		t.Helper()
+		_, p := r.attributeState(brushPalette)
+		_, h := r.attributeState(brushPriority)
+		if p != palette || h != priority || len(r.attributeChoices()) != choices {
+			t.Fatalf("active palette %q, priority %q, choices %v", p, h, r.attributeChoices())
+		}
+	}
+	choose := func(attr mapBrushAttribute, value int) {
+		t.Helper()
+		s := w.mapLayout().section("attributes")
+		for row, c := range generatedMapInspector.BrushAttributes {
+			if c.Attribute == attr && w.clickRegionField(s, s.attribute(row, value, len(r.attributeChoices())).Min) {
+				return
+			}
+		}
+		t.Fatal("attribute button did not accept click")
+	}
+	check("1", "0", 2)
+	choose(brushPriority, 1)
+	check("1", "1", 2)
+	if r.Visual[1][1].Priority {
+		t.Fatal("changed cell before Apply")
+	}
+	choose(brushPriority, 0)
+	if r.region.attributes != [2]string{} {
+		t.Fatal("returning to original value left a pending change")
+	}
+	choose(brushPriority, 1)
+	w.regionAction("attributes", "apply")
+	check("1", "1", 2)
+	r.restoreHistory(false)
+	check("1", "0", 2)
+	r.restoreHistory(true)
+	check("1", "1", 2)
+	choose(brushPriority, 0)
+	r.selectionStart = image.Pt(2, 1)
+	r.selectRectangle(r.selectionStart)
+	check("0", "1", 2)
+	r.selectRectangle(image.Pt(1, 1))
+	check("", "", 3)
+	choose(brushPriority, 0)
+	w.regionAction("attributes", "apply")
+	if r.Visual[1][1].Palette != 1 || r.Visual[1][2].Palette != 0 || r.Visual[1][1].Priority || r.Visual[1][2].Priority {
+		t.Fatal("multi-cell Keep changed mixed palettes or missed priority edit")
+	}
+	r.selectionStart = image.Pt(1, 1)
+	r.selectRectangle(r.selectionStart)
+	r.selectionScenery = true
+	check("0", "1", 2)
+	r.region.noVisual = true
+	choose(brushPriority, 0)
+	if r.region.attributes != [2]string{} {
+		t.Fatal("disabled Visual layer accepted an edit")
 	}
 }

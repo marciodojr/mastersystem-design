@@ -3,6 +3,7 @@ package frontend
 import (
 	"errors"
 	"fmt"
+	"image"
 	"image/color"
 	"os"
 	"sync/atomic"
@@ -10,8 +11,10 @@ import (
 
 	"github.com/hajimehoshi/ebiten/v2"
 	ebitenaudio "github.com/hajimehoshi/ebiten/v2/audio"
+	"github.com/hajimehoshi/ebiten/v2/text/v2"
 
 	"github.com/marciodojr/mastersystem-design/internal/emulator"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/input"
 	"github.com/marciodojr/mastersystem-design/internal/vdp"
 )
@@ -55,6 +58,7 @@ type Playback struct {
 	coordinator *coordinator
 	presenter   *ebitenPresenter
 	focusReader *focusAwareReader
+	paused      bool
 }
 
 // NewPlayback prepares a session without opening a window or audio device.
@@ -82,8 +86,21 @@ func (game *ebitenGame) Update() error {
 	return game.Playback.Update(true)
 }
 
+// Paused reports a manual pause, independent of window focus and tab changes.
+func (game *Playback) Paused() bool { return game.paused }
+
+// SetPaused releases input and audio immediately. Resume on the next active update.
+func (game *Playback) SetPaused(paused bool) error {
+	game.paused = paused
+	if paused {
+		return game.Update(false)
+	}
+	return nil
+}
+
 // Update advances playback when its view owns input and the window has focus.
 func (game *Playback) Update(active bool) error {
+	active = active && !game.paused
 	game.focusReader.inactive.Store(!active)
 	return game.updateWithFocus(func() bool { return active && ebiten.IsFocused() })
 }
@@ -165,6 +182,12 @@ func (lifecycle *ebitenPlayerLifecycle) Stop() error {
 	return nil
 }
 
+func (game *ebitenGame) Draw(screen *ebiten.Image) {
+	// Allow the focus-loss frame to reach the screen before the host sleeps.
+	ebiten.SetRunnableOnUnfocused(ebiten.IsFocused())
+	game.Playback.Draw(screen)
+}
+
 // Draw renders the last complete frame into the supplied surface.
 func (game *Playback) Draw(screen *ebiten.Image) {
 	screen.Fill(color.Black)
@@ -175,7 +198,36 @@ func (game *Playback) Draw(screen *ebiten.Image) {
 	options := &ebiten.DrawImageOptions{Filter: ebiten.FilterNearest}
 	options.GeoM.Scale(float64(rect.Dx())/frameWidth, float64(rect.Dy())/frameHeight)
 	options.GeoM.Translate(float64(rect.Min.X), float64(rect.Min.Y))
+	paused := game.paused || !ebiten.IsFocused()
+	if paused {
+		options.ColorScale.Scale(0.4, 0.4, 0.4, 1)
+	}
 	screen.DrawImage(game.presenter.image, options)
+	if paused {
+		drawPauseBadge(screen, rect)
+	}
+}
+
+func drawPauseBadge(screen *ebiten.Image, rect image.Rectangle) {
+	if rect.Dx() < 40 || rect.Dy() < 40 {
+		return
+	}
+	theme := ui.DefaultTheme()
+	center := rect.Min.Add(rect.Size().Div(2))
+	half := 20
+	source, err := ui.DefaultFont()
+	if err == nil && rect.Dx() >= 124 {
+		half = 62
+	}
+	badge := image.Rect(-half, -20, half, 20).Add(center)
+	ui.FillRect(screen, badge, theme.Background)
+	for _, offset := range []int{14, 22} {
+		ui.FillRect(screen, image.Rect(offset, 11, offset+4, 29).Add(badge.Min), theme.Focus)
+	}
+	if half > 20 {
+		face := &text.GoTextFace{Source: source, Size: ui.BodyFontSize}
+		ui.DrawLabel(screen, face, "Paused", badge.Min.Add(image.Pt(40, 9)), theme.Text)
+	}
 }
 
 func (game *ebitenGame) Layout(outsideWidth, outsideHeight int) (int, int) {

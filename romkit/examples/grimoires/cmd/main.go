@@ -1,0 +1,411 @@
+//go:build smsrom
+
+package main
+
+import "github.com/marciodojr/mastersystem-design/romkit/sms"
+
+const (
+	columns = 32
+	rows    = 24
+	solid   = 1
+	spawn   = 1
+
+	pagePattern = 82
+	pageRow     = 12
+	pageColumn  = 8
+
+	south = 0
+	north = 1
+	west  = 2
+	east  = 3
+)
+
+// The first twelve library sprites are grouped by direction, each with
+// a standing pose and two strides. Cache their tile references at boot.
+var heads [12]uint8
+var bodies [12]uint8
+
+func loadTraveler() bool {
+	if sms.ActorByte(Actors, 2) < 12 {
+		return false
+	}
+	// Three header bytes precede the eight-byte entity records.
+	directory := uint16(3)
+	for count := sms.ActorByte(Actors, 0); count > 0; count-- {
+		directory = directory + 8
+	}
+	for i := uint8(0); i < 12; i++ {
+		offset := uint16(sms.ActorByte(Actors, directory+1))
+		for bit := uint8(0); bit < 8; bit++ {
+			offset = offset + offset
+		}
+		offset = offset + uint16(sms.ActorByte(Actors, directory))
+		if sms.ActorByte(Actors, offset) != 2 {
+			return false
+		}
+		heads[i] = sms.ActorByte(Actors, offset+3)
+		bodies[i] = sms.ActorByte(Actors, offset+6)
+		directory = directory + 2
+	}
+	return true
+}
+
+func pixels(cell uint8) uint8 {
+	cell = cell + cell
+	cell = cell + cell
+	return cell + cell
+}
+
+// Each pair animates the spray and ripples above the fixed lower basin.
+var fountainFrames = [4]uint16{27, 83, 85, 87}
+
+// The hem rises and falls behind the body, independently of the stride.
+var capeFrames = [4]uint8{89, 90, 91, 90}
+
+// A short fade keeps crossing the fountain boundary from clicking.
+// Fifteen is the fully released state, including on arrival in the village.
+var waterFade uint8 = 15
+
+func villageAudio(x, y uint8) {
+	if x >= 96 && x <= 152 && y >= 96 && y <= 136 {
+		if waterFade == 15 {
+			sms.StartAmbience(Fountain)
+		}
+		if waterFade > 0 {
+			waterFade--
+			sms.SetAmbienceAttenuation(waterFade)
+		}
+	} else if waterFade < 15 {
+		waterFade++
+		if waterFade == 15 {
+			sms.StopAmbience()
+		} else {
+			sms.SetAmbienceAttenuation(waterFade)
+		}
+	}
+	sms.StepAudio()
+}
+
+// The keeper stands in the east half of the hall doorway.
+const (
+	keeper      = 9*columns + 16
+	glyphBase   = 97 // space followed by A–Z
+	lineWidth   = 28
+	hint        = 2 * lineWidth
+	early       = 3 * lineWidth
+	learned     = 4 * lineWidth
+	gateHint    = 5 * lineWidth
+	inscription = 6 * lineWidth
+	answer      = 7 * lineWidth
+	restore     = 8 * lineWidth
+
+	pedestal    = (pageRow+1)*columns + pageColumn
+	gatePattern = 64
+	letters     = 124
+	spark       = 129
+	glint       = 130
+	star        = 131
+	burst       = 132
+	embers      = 133
+)
+
+var lines = [224]uint8{
+	// TAKE THIS GRIMOIRE
+	0, 0, 0, 0, 0, 20, 1, 11, 5, 0, 20, 8, 9, 19, 0, 7, 18, 9, 13, 15, 9, 18, 5, 0, 0, 0, 0, 0,
+	// EVERY PAGE IS BLANK
+	0, 0, 0, 0, 5, 22, 5, 18, 25, 0, 16, 1, 7, 5, 0, 9, 19, 0, 2, 12, 1, 14, 11, 0, 0, 0, 0, 0,
+	// FIND THE PAGE TO THE WEST
+	0, 6, 9, 14, 4, 0, 20, 8, 5, 0, 16, 1, 7, 5, 0, 20, 15, 0, 20, 8, 5, 0, 23, 5, 19, 20, 0, 0,
+	// BRING A BOOK FROM THE HALL
+	0, 2, 18, 9, 14, 7, 0, 1, 0, 2, 15, 15, 11, 0, 6, 18, 15, 13, 0, 20, 8, 5, 0, 8, 1, 12, 12, 0,
+	// LIGHT LEARNED  BUTTON TWO
+	0, 12, 9, 7, 8, 20, 0, 12, 5, 1, 18, 14, 5, 4, 0, 0, 2, 21, 20, 20, 15, 14, 0, 20, 23, 15, 0, 0,
+	// CAST LIGHT AT THE EAST GATE
+	3, 1, 19, 20, 0, 12, 9, 7, 8, 20, 0, 1, 20, 0, 20, 8, 5, 0, 5, 1, 19, 20, 0, 7, 1, 20, 5, 0,
+	// VELIS  THE FOURTH KINGDOM
+	0, 22, 5, 12, 9, 19, 0, 0, 20, 8, 5, 0, 6, 15, 21, 18, 20, 8, 0, 11, 9, 14, 7, 4, 15, 13, 0, 0,
+	// I ERASED VELIS TO HIDE YOU
+	0, 9, 0, 5, 18, 1, 19, 5, 4, 0, 22, 5, 12, 9, 19, 0, 20, 15, 0, 8, 9, 4, 5, 0, 25, 15, 21, 0,
+}
+
+// Update a few cells per frame so the score and ambient animations keep going.
+var panel uint8
+var cursor uint8
+var talking bool
+var hasBook bool
+var held bool
+var castHeld bool
+var hasLight bool
+var revealed bool
+var flash uint8
+var litLetters uint16
+
+// Six four-frame poses. The side sparks rise from the shoulders and
+// remain visible when the arch covers the star above the traveler.
+var lightStep uint8
+var lightCore = [6]uint8{glint, star, spark, burst, star, embers}
+var lightSides = [6]uint8{glint, glint, star, spark, star, glint}
+var lightSpread = [6]uint8{6, 8, 10, 12, 13, 14}
+var lightRise = [6]uint8{2, 4, 6, 8, 10, 12}
+
+func drawLight(x, y uint8) {
+	if flash == 0 {
+		sms.SetSpriteCount(4)
+		return
+	}
+	spread := lightSpread[lightStep]
+	rise := lightRise[lightStep]
+	side := lightSides[lightStep]
+	if y >= 16 {
+		sms.SetSprite(4, x, y-16, lightCore[lightStep])
+	} else {
+		sms.HideSprite(4)
+	}
+	if x >= spread && y >= rise {
+		sms.SetSprite(5, x-spread, y-rise, side)
+	} else {
+		sms.HideSprite(5)
+	}
+	if x <= 248-spread && y >= rise {
+		sms.SetSprite(6, x+spread, y-rise, side)
+	} else {
+		sms.HideSprite(6)
+	}
+	sms.SetSpriteCount(7)
+	flash--
+	if flash&3 == 0 {
+		lightStep++
+	}
+}
+
+func interact(position uint16, facing uint8) bool {
+	if position == keeper+columns && facing == north {
+		panel = 0
+		if revealed {
+			panel = answer
+		} else if hasLight {
+			panel = gateHint
+		} else if hasBook {
+			panel = hint
+		}
+		return true
+	}
+	if hasLight {
+		return false
+	}
+	if (position == pedestal+columns && facing == north) ||
+		((position == pedestal-1 || position == pedestal-columns-1) && facing == east) ||
+		((position == pedestal+1 || position == pedestal-columns+1) && facing == west) ||
+		(position == pedestal-columns-columns && facing == south) {
+		panel = early
+		if hasBook {
+			hasLight = true
+			sms.PlayCue(PageChime)
+			panel = learned
+		}
+		return true
+	}
+	return false
+}
+
+func nearGate(position uint16) bool {
+	col := position & (columns - 1)
+	return col >= 26 && col <= 28 && position >= 13*columns && position < 17*columns
+}
+
+func dialogue(position uint16, facing, remaining uint8) bool {
+	down := sms.Button1Pressed()
+	pressed := down && !held
+	held = down
+	cast := sms.Button2Pressed()
+	freshCast := cast && !castHeld
+	castHeld = cast
+	if !talking {
+		if remaining != 0 {
+			return false
+		}
+		// Sample every press, but never queue a cast during the animation.
+		if freshCast && hasLight && flash == 0 {
+			sms.PlayCue(LightCast)
+			flash = 24
+			lightStep = 0
+			if revealed || !nearGate(position) {
+				return false
+			}
+			revealed = true
+			panel = inscription
+		} else if !pressed || !interact(position, facing) {
+			return false
+		}
+		talking = true
+		cursor = 0
+	} else if pressed && cursor == lineWidth {
+		if panel == 0 {
+			panel = lineWidth
+			hasBook = true
+		} else if panel == learned {
+			panel = gateHint
+		} else {
+			panel = restore
+		}
+		cursor = 0
+	}
+	if cursor < lineWidth {
+		for i := uint8(0); i < 2; i++ {
+			if panel == restore {
+				sms.RestoreMapTile(21, 2+cursor, Village)
+			} else {
+				sms.SetBackgroundTile(21, 2+cursor, glyphBase+uint16(lines[panel+cursor]))
+			}
+			cursor++
+		}
+		if panel == restore && cursor == lineWidth {
+			talking = false
+		}
+	}
+	return true
+}
+
+func walk(position uint16) {
+	x := pixels(uint8(position) & (columns - 1))
+	var row uint8
+	for offset := position; offset >= columns; offset = offset - columns {
+		row++
+	}
+	y := pixels(row)
+	var facing uint8
+	var remaining uint8
+	var pose uint8
+	var leftFoot bool
+	// Replace the map preview with grass and draw the page independently.
+	sms.WaitVBlank()
+	sms.SetBackgroundTile(pageRow, pageColumn, 0)
+	sms.StartMusic(VillageTheme)
+	var phase uint8
+	var ambientFrame uint8
+	for {
+		frame := facing + facing + facing + pose
+		// Hold each extreme a little longer over a 64-frame cycle.
+		lift := uint8(1)
+		if phase >= 12 && phase < 52 {
+			lift = 2
+		}
+		if phase >= 22 && phase < 42 {
+			lift = 3
+		}
+		phase = (phase + 1) & 63
+		if phase&7 == 0 {
+			ambientFrame = (ambientFrame + 1) & 3
+		}
+		cape := capeFrames[ambientFrame]
+		capeX := uint8(0)
+		if facing == west {
+			capeX = x + 4
+			cape = cape + 3
+		} else if x >= 4 {
+			capeX = x - 4
+		}
+		sms.WaitVBlank()
+		if y >= 8 {
+			sms.SetSprite(0, x, y-8, heads[frame])
+		} else {
+			sms.HideSprite(0)
+		}
+		sms.SetSprite(1, x, y, bodies[frame])
+		if hasLight {
+			sms.HideSprite(2)
+		} else {
+			sms.SetSprite(2, pageColumn*8, pageRow*8-lift, pagePattern)
+		}
+		sms.SetSprite(3, capeX, y, cape)
+		drawLight(x, y)
+		// Start the inscription as the star blooms. Retain arch palette and priority.
+		if revealed && flash < 16 && litLetters < 5 {
+			sms.UploadTile(gatePattern+litLetters, VillageTiles, letters+litLetters)
+			litLetters++
+		}
+		if phase&7 == 0 {
+			pattern := fountainFrames[ambientFrame]
+			sms.SetBackgroundTile(14, 15, pattern)
+			sms.SetBackgroundTile(14, 16, pattern+1)
+		}
+
+		villageAudio(x, y)
+		if dialogue(position, facing, remaining) {
+			continue
+		}
+
+		// Commit a whole step before accepting another direction. The lower
+		// sprite occupies the collision cell. The head can overlap scenery.
+		if remaining == 0 {
+			pose = 0
+			next := position
+			if sms.UpPressed() {
+				facing = north
+				if position >= columns {
+					next = position - columns
+				}
+			} else if sms.DownPressed() {
+				facing = south
+				if position < (rows-1)*columns {
+					next = position + columns
+				}
+			} else if sms.LeftPressed() {
+				facing = west
+				if x > 0 {
+					next--
+				}
+			} else if sms.RightPressed() {
+				facing = east
+				if x < (columns-1)*8 {
+					next++
+				}
+			}
+			if next != position && sms.EnvironmentFlags(Terrain, next)&solid == 0 {
+				position = next
+				remaining = 8
+				leftFoot = !leftFoot
+			}
+		}
+		if remaining > 0 {
+			if facing == north {
+				y--
+			} else if facing == south {
+				y++
+			} else if facing == west {
+				x--
+			} else {
+				x++
+			}
+			remaining--
+			if remaining == 6 {
+				pose = 1
+				if leftFoot {
+					pose = 2
+				}
+			} else if remaining == 1 {
+				pose = 0
+			}
+		}
+	}
+}
+
+func main() {
+	sms.FillScreen(0)
+	sms.WaitVBlank()
+	sms.UploadPalette(VillageColors)
+	sms.UploadSpritePalette(TravelerColors)
+	count := sms.TileCount(VillageTiles)
+	for pattern := uint16(0); pattern < count; pattern++ {
+		sms.UploadTile(pattern, VillageTiles, pattern)
+	}
+	sms.UploadTilemap(Village)
+	if !loadTraveler() {
+		return
+	}
+	for entry := uint16(0); entry < sms.EntityCount(Objects); entry++ {
+		if sms.EntityType(Objects, entry) == spawn {
+			walk(sms.EntityPosition(Objects, entry))
+		}
+	}
+}

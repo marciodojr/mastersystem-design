@@ -130,3 +130,8 @@ For this exact Ubuntu 26.04.1 host, M7 is **Complete** under the approved human-
 - [Ebitengine v2.9.8 GLFW backend](https://github.com/hajimehoshi/ebiten/tree/v2.9.8/internal/glfw)
 - [Current Ebitengine install guide](https://ebitengine.org/en/documents/install.html) (currently v2.10; pinned v2.9.8 requirements apply here)
 - [SMS Test Suite v0.38 ROM decision and prior observations](../rom-decisions/2026-12-06-sms-test-suite-v0.38.md)
+## Playback focus indicator
+
+On MARCIO-DIAS under Xvfb with process-local `EGL_PLATFORM=x11`, run Grimoires in standalone Play and in a disposable workspace through Emulator → Build & Play. Transfer focus to another X11 window, return, then repeat. Both windows showed a dimmed frame with a centered pause badge. Captures 700 ms apart while unfocused matched pixel for pixel. Workspace controls kept their normal appearance. After resizing to 960×720, refocusing restored the game colors and Right moved the traveler. Both sessions closed through WM_DELETE_WINDOW. This check covered rendering and input without speaker verification.
+
+In a second run, choose Pause while playing. Click the disabled Restart control, visit Log, return to Emulator, then move focus away and back. Captures after tab and focus changes matched the original manually paused workspace pixel for pixel. Play resumed the session and Restart started a fresh one. The [manual pause capture](../images/paused-workspace.png) uses the bundled Grimoires example.

@@ -122,6 +122,28 @@ func StartEffect(effect Effect) { targetOnly() }
 // StepEffect advances playback by one video frame. Call it once per VBlank.
 func StepEffect() { targetOnly() }
 
+// StartMusic loops a track from its first step at authored volume.
+func StartMusic(effect Effect) { targetOnly() }
+
+// StartAmbience loops a track over music on the channels it updates.
+func StartAmbience(effect Effect) { targetOnly() }
+
+// StopAmbience releases the ambience channels on the next StepAudio.
+func StopAmbience() { targetOnly() }
+
+// PlayCue replaces the current one-shot cue, overriding ambience and music.
+func PlayCue(effect Effect) { targetOnly() }
+
+// SetMusicAttenuation adds 0–15 attenuation steps to the music.
+func SetMusicAttenuation(amount uint8) { targetOnly() }
+
+// SetAmbienceAttenuation adds 0–15 attenuation steps to ambience.
+func SetAmbienceAttenuation(amount uint8) { targetOnly() }
+
+// StepAudio advances all three tracks once per VBlank. Use this family
+// separately from StartEffect and StepEffect.
+func StepAudio() { targetOnly() }
+
 func targetOnly() {
 	panic("sms hardware operations can only run in an SMS ROM built by smsengine")
 }

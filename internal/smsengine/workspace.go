@@ -166,6 +166,13 @@ func (w *workspace) Update() error {
 		w.showDialog(closeDialog)
 		return nil
 	}
+	// The final frame on focus loss must not dispatch editor input.
+	if !ebiten.IsFocused() {
+		if w.tab == playTab && w.play != nil {
+			return w.play.Update(false)
+		}
+		return nil
+	}
 	if w.dialog != noDialog {
 		x, y := ebiten.CursorPosition()
 		w.pointerClaimed = ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft)
@@ -664,7 +671,7 @@ func (w *workspace) reportSave() {
 
 // runQueuedBuild waits for Draw to present progress before compiling.
 func (w *workspace) runQueuedBuild() {
-	if !w.buildStatusDrawn {
+	if w.queuedBuild == noBuild || !w.buildStatusDrawn {
 		return
 	}
 	play := w.queuedBuild == buildAndPlayROM
@@ -697,7 +704,7 @@ func (w *workspace) playBuiltROM(reset bool) error {
 	switch {
 	case !reset && w.play != nil && (errors.Is(err, os.ErrNotExist) || err == nil && bytes.Equal(rom, w.playingROM)):
 		w.selectTab(playTab)
-		return nil
+		return w.play.SetPaused(false)
 	case errors.Is(err, os.ErrNotExist):
 		err = fmt.Errorf("build a ROM first: %w", err)
 	case err == nil:

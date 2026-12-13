@@ -129,15 +129,35 @@ func compile(paths []string, assets []Asset, usage *Usage) ([]byte, error) {
 	for _, object := range c.info.Uses {
 		used[object] = true
 	}
-	for _, operation := range operations {
-		if operation.psg && used[operation.symbol] {
-			if c.static+3 > staticLimit {
-				return nil, fmt.Errorf("static RAM has no room for PSG runtime state")
-			}
-			c.psgState = c.static
-			c.static += 3
-			break
+	var legacy, tracks bool
+	for _, op := range operations {
+		if used[op.symbol] {
+			legacy = legacy || op.psg
+			tracks = tracks || op.tracks
 		}
+	}
+	if legacy && tracks {
+		return nil, fmt.Errorf("cannot combine single-effect and track playback")
+	}
+	if legacy || tracks {
+		size := 3
+		if tracks {
+			size = trackRAM
+			for i := range linked {
+				if linked[i].Kind == "psg" {
+					data, err := trackRecords(linked[i].Data)
+					if err != nil {
+						return nil, fmt.Errorf("%s: %w", linked[i].Name, err)
+					}
+					linked[i].Data = data
+				}
+			}
+		}
+		if c.static+size > staticLimit {
+			return nil, fmt.Errorf("static RAM has no room for PSG runtime state")
+		}
+		c.psgState = c.static
+		c.static += size
 	}
 	entry := c.functions[main]
 	c.startup(entry.label)

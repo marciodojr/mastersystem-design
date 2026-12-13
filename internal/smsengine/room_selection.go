@@ -69,6 +69,7 @@ func (w *workspace) updateRoomSelection(cursor image.Point, layout mapLayout, cl
 
 func (room *roomEditor) selectRectangle(end image.Point) {
 	start := room.selectionStart
+	room.region.attributes = [2]string{}
 	room.selection = make(map[image.Point]bool)
 	maps.Copy(room.selection, room.selectionBefore)
 	for row := min(start.Y, end.Y); row <= max(start.Y, end.Y); row++ {
@@ -130,6 +131,7 @@ func (room *roomEditor) editSelection(edit func(*tilemap.Cell)) {
 }
 
 func (room *roomEditor) clearSelection() {
+	room.region.attributes = [2]string{}
 	room.selection = nil
 	room.selectionBefore = nil
 	room.selectionDragging = false

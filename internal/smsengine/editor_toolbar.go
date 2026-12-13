@@ -21,13 +21,39 @@ func (w *workspace) emulatorActionBounds(index int) image.Rectangle {
 	return image.Rectangle{}
 }
 
+// Resolve the same label, icon and availability for drawing, hints and input.
+func (w *workspace) emulatorControl(item toolbarItemConfig) (toolbarItemConfig, bool) {
+	playing := w.play != nil && !w.play.Paused()
+	switch item.Action {
+	case "emulator.play":
+		if playing {
+			item.Action = "emulator.pause"
+			item.Label = "Pause"
+			item.Icon = "Pause"
+		}
+	case "project.build_and_play":
+		return item, !playing
+	case "emulator.restart":
+		return item, playing
+	}
+	return item, true
+}
+
 func (w *workspace) clickEmulatorToolbar(point image.Point) {
 	bounds := w.emulatorBounds()
 	for i, item := range emulatorToolbar.Items {
 		if item.Type != "button" || !point.In(bounds[i]) {
 			continue
 		}
+		item, enabled := w.emulatorControl(item)
+		if !enabled {
+			return
+		}
 		switch item.Action {
+		case "emulator.pause":
+			if err := w.play.SetPaused(true); err != nil {
+				w.event(slog.LevelError, "EMU", "Playback could not pause", slog.String("error", err.Error()))
+			}
 		case "project.build":
 			w.queuedBuild = buildROM
 		case "project.build_and_play":
@@ -101,7 +127,12 @@ func (w *workspace) drawWorkspaceToolbar(screen *ebiten.Image) {
 		for i, item := range emulatorToolbar.Items {
 			switch item.Type {
 			case "button":
-				theme.DrawActionFormat(screen, w.face.Source, bounds[i], toolbar.Format, item.Label, item.Icon, workspaceButtonState(item.Variant == "primary", w.drawCursor(screen).In(bounds[i])))
+				item, enabled := w.emulatorControl(item)
+				state := ui.ButtonDisabled
+				if enabled {
+					state = workspaceButtonState(item.Variant == "primary", w.drawCursor(screen).In(bounds[i]))
+				}
+				theme.DrawActionFormat(screen, w.face.Source, bounds[i], toolbar.Format, item.Label, item.Icon, state)
 			case "separator":
 				ui.FillRect(screen, bounds[i], theme.Border)
 			}
@@ -159,7 +190,8 @@ func (w *workspace) drawToolbarHint(screen *ebiten.Image) {
 		case playTab:
 			for i, r := range w.emulatorBounds() {
 				if cursor.In(r) {
-					hint = emulatorToolbar.Items[i].Label
+					item, _ := w.emulatorControl(emulatorToolbar.Items[i])
+					hint = item.Label
 					break
 				}
 			}

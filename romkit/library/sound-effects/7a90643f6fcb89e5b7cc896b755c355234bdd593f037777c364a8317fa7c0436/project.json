@@ -1,0 +1,71 @@
+{
+  "version": 2,
+  "effects": [
+    {
+      "name": "Grimoires Fountain",
+      "loop": true,
+      "steps": [
+        {
+          "frames": 8,
+          "updates": [
+            {
+              "channel": 3,
+              "value": 6,
+              "attenuation": 11
+            }
+          ]
+        },
+        {
+          "frames": 5,
+          "updates": [
+            {
+              "channel": 3,
+              "value": 6,
+              "attenuation": 10
+            }
+          ]
+        },
+        {
+          "frames": 11,
+          "updates": [
+            {
+              "channel": 3,
+              "value": 6,
+              "attenuation": 12
+            }
+          ]
+        },
+        {
+          "frames": 6,
+          "updates": [
+            {
+              "channel": 3,
+              "value": 6,
+              "attenuation": 11
+            }
+          ]
+        },
+        {
+          "frames": 4,
+          "updates": [
+            {
+              "channel": 3,
+              "value": 6,
+              "attenuation": 10
+            }
+          ]
+        },
+        {
+          "frames": 9,
+          "updates": [
+            {
+              "channel": 3,
+              "value": 6,
+              "attenuation": 12
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

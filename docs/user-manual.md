@@ -79,7 +79,7 @@ Keyboard input is assigned to two emulated controller ports:
 
 Standard-layout gamepads are also supported. The first two connected gamepads with a standard layout are assigned to Player 1 and Player 2. Use the D-pad or left stick for directions, and the A and B face buttons for Button 1 and Button 2. The left stick has a dead zone. Keyboard and gamepad input can be combined.
 
-The window must be focused for the emulator to read input. Pause, save states, controller remapping, and an in-app quit command are not implemented.
+The window must be focused for the emulator to read input. Manual pause is available in the workspace. Save states, controller remapping, and an in-app quit command are not implemented.
 
 ## Video, Audio, And Focus
 
@@ -99,7 +99,7 @@ Scorched SMS v1.1.0, after simulated Button 1 and directional input, then Button
 
 See [screenshot sources and license notices](images/README.md) for attribution and permissions.
 
-Emulation updates only while the window is focused. When the window becomes unfocused, updates pause. The audio reader returns silence if the host requests audio while unfocused; whether a host audio backend continues requesting reads, and how much audio it buffers, can vary. On the tested Ubuntu 26.04.1 host, the user confirmed sound stopped while unfocused and returned after refocus. Other host/audio-backend focus behavior has not been verified. On refocus, updates resume and controller state is resynchronized. There is no pause menu or separate audio control.
+Emulation updates only while the window is focused. When the window loses focus, the last game frame dims and a [pause indicator](images/paused-workspace.png) appears. Focus the Play or Workspace window again to resume automatically. The audio reader returns silence if the host requests audio while unfocused; whether a host audio backend continues requesting reads, and how much audio it buffers, can vary. On the tested Ubuntu 26.04.1 host, the user confirmed sound stopped while unfocused and returned after refocus. Other host/audio-backend focus behavior has not been verified. On refocus, updates resume and controller state is resynchronized. A manual pause in the workspace stays in effect when focus returns.
 
 The CPU is instruction-stepped, not bus-cycle accurate. Support for PAL, other VDP models or display modes, specialty peripherals, YM2413/FM sound, and non-Sega cartridge mappers is not claimed. A supported file size, a successful startup, or diagnostic output is not proof of broad ROM compatibility. See [known compatibility limits and test evidence](compatibility/known-issues.md).
 
@@ -147,6 +147,8 @@ While dragging the Tile pencil or painting Map artwork, press **Esc** to cancel 
 
 Open **Palettes → Editor** to [edit and share palettes](guides/use-asset-library.md#edit-and-share-palettes). Select a project card at the bottom and check **Palette information** for slot usage. Select an index from 0 through F and pick a master color. In **Map**, use the upper-right dropdowns to assign palettes to slots 0 and 1. Slot 1 also supplies sprite colors. To check a sprite with any project palette, select **Sprite** under **Preview** in Palettes. The preview leaves the Map assignments unchanged and treats sprite index 0 as transparent.
 
+In **Map → Select**, click a cell and scroll to **Tile attributes**. The highlighted buttons show its palette and priority. Choose **0** or **1**, then click **Apply attributes** and **Save**. For multiple cells, **Keep** preserves each cell’s existing value for that row. [Map layers and selection](guides/smsengine-workspace.md#work-with-map-layers)
+
 In **Sprites**, open **Preview** at the upper right to try a project palette on the sprite, pattern picker, and swatches. Choose **Map 1** to follow the current slot 1 assignment again. The choice lasts until you close the project or remove the chosen palette. Animations, Entities, Map, and the built ROM keep using Map slot 1.
 
 In **Tiles**, use the [two preview selectors](guides/smstile.md#inspect-colors-and-save) to try different colors on a tile set without changing the map. Save to keep the assignments.
@@ -181,6 +183,7 @@ The editors and emulator require desktop graphics, and sound playback requires c
 | Interactive pickup demo | A movable gem with two forms and two cues. | [Build and play the pickup demo](guides/interactive-pickup-demo.md) |
 | Pickup Room starter game | A single room with solid trees, hidden pickups, and a win condition. | [Play and edit Pickup Room](guides/smsengine-workspace.md#play-and-edit-pickup-room) |
 | Asset pilot review room | An assembled room and four bundled cues. | [Build the pilot room](guides/asset-pilot-room.md) |
+| Grimoires | Press Z to talk and collect the page, then X to cast Light. | [Meet the keeper](../romkit/examples/grimoires/README.md#meet-the-keeper) · [Learn Light](../romkit/examples/grimoires/README.md#learn-light) |
 | Library Room | A playable room with bundled Stone tiles, a gem, music, and event cues. | [Build and play Library Room](../romkit/examples/golibraryroom/README.md) |
 
 ## Switch workspaces
@@ -189,7 +192,9 @@ Choose **Open folder**, enter the project path, and press **Enter**. If prompted
 
 ## Build, play, and inspect workspace logs
 
-Open **Emulator** in the workspace to use **Build**, **Play**, **Build & Play**, or **Restart**. In **Log**, open the dropdown on the right of the secondary toolbar and check any combination of **Trace**, **Debug**, **Info**, **Warning** and **Error**. Use **All levels** to clear or restore all five. Press **Esc** or click outside to close the menu. Drag over text and use your system’s copy shortcut. Use **Ctrl+A** or **Command+A** to select every visible entry. [Workspace guide](guides/smsengine-workspace.md)
+Open **Emulator** and choose **Build & Play** to start a new session. During playback, **Play** becomes **Pause**, **Build & Play** is disabled and **Restart** resets the loaded game. Choose **Pause** to freeze the game and silence audio. Choose **Play** to resume or load a newer build. **Restart** is available only during playback.
+
+In **Log**, open the dropdown on the right of the secondary toolbar and check any combination of **Trace**, **Debug**, **Info**, **Warning** and **Error**. Use **All levels** to clear or restore all five. Press **Esc** or click outside to close the menu. Drag over text and use your system’s copy shortcut. Use **Ctrl+A** or **Command+A** to select every visible entry. [Workspace guide](guides/smsengine-workspace.md)
 
 ## Organize Tile Sets
 

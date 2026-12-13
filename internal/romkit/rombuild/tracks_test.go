@@ -1,0 +1,324 @@
+package rombuild_test
+
+import (
+	"bytes"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/marciodojr/mastersystem-design/internal/cpu/z80"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild/gocompile"
+)
+
+type trackBus struct {
+	memory   [65536]byte
+	writes   [][]byte
+	controls []byte
+}
+
+func (b *trackBus) Read(a uint16) byte     { return b.memory[a] }
+func (b *trackBus) Write(a uint16, v byte) { b.memory[a] = v }
+func (b *trackBus) ReadPort(port byte) byte {
+	// A ready VBlank separates successive updates in these driver-only ROMs.
+	if port == 0xdc {
+		if len(b.writes) < len(b.controls) {
+			return b.controls[len(b.writes)]
+		}
+		switch n := len(b.writes); {
+		case n >= 101 && n <= 140:
+			return 0xfe
+		case n >= 170 && n <= 209:
+			return 0xfd
+		default:
+			return 0xff
+		}
+	}
+	if port == 0xbf {
+		b.writes = append(b.writes, nil)
+	}
+	return 0x80
+}
+func (b *trackBus) WritePort(port, v byte) {
+	if port == 0x7f && len(b.writes) > 0 {
+		i := len(b.writes) - 1
+		b.writes[i] = append(b.writes[i], v)
+	}
+}
+
+func traceTracks(t *testing.T, body string, assets ...gocompile.Asset) [][]byte {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "main.go")
+	source := `package main
+import "github.com/marciodojr/mastersystem-design/romkit/sms"
+func main(){` + body + "}"
+	if err := os.WriteFile(path, []byte(source), 0644); err != nil {
+		t.Fatal(err)
+	}
+	rom, err := gocompile.Compile([]string{path}, assets...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b := new(trackBus)
+	copy(b.memory[:], rom)
+	cpu := z80.NewCPU(b, b)
+	var start, worst uint64
+	for i := 0; i < 2000000; i++ {
+		before := len(b.writes)
+		ticks := cpu.Step().TotalTStates
+		if before != len(b.writes) || cpu.Halted {
+			if before != 0 {
+				worst = max(worst, ticks-start)
+			}
+			start = ticks
+		}
+		if cpu.Halted {
+			t.Logf("slowest update interval including harness: %d T-states", worst)
+			if worst >= 59736 {
+				t.Fatal("audio exceeded NTSC frame budget")
+			}
+			return b.writes
+		}
+	}
+	t.Fatal("track program did not finish")
+	return nil
+}
+
+func TestTrackPriorityAndResume(t *testing.T) {
+	assets := []gocompile.Asset{
+		{Name: "Song", Kind: "psg", Data: []byte{2, 11, 0x81, 4, 0x92, 0xa2, 5, 0xb3, 0xc3, 6, 0xd4, 0xe7, 0xf6, 2, 3, 0xc8, 7, 0xd5, 0}},
+		{Name: "Water", Kind: "psg", Data: []byte{1, 2, 0xe5, 0xf8, 0}},
+		{Name: "Bell", Kind: "psg", Data: []byte{3, 3, 0xca, 8, 0xd2, 0}},
+	}
+	const template = `sms.StartMusic(Song)
+ for n:=uint8(0);n<10;n++{
+  sms.WaitVBlank()
+  EDIT
+  sms.StepAudio()
+ }`
+	clean := traceTracks(t, strings.ReplaceAll(template, "EDIT", ""), assets...)
+	mixed := traceTracks(t, strings.ReplaceAll(template, "EDIT", `
+  if n==1 {sms.StartAmbience(Water);sms.SetAmbienceAttenuation(2)}
+  if n==3 {sms.PlayCue(Bell)}
+  if n==5 {sms.StopAmbience()}
+  if n==8 {sms.SetMusicAttenuation(14)}
+  if n==9 {sms.SetMusicAttenuation(0)}`), assets...)
+	if len(clean) != 10 || len(mixed) != 10 {
+		t.Fatal("wrong update count")
+	}
+	for i, w := range mixed {
+		if len(w) < 10 || len(clean[i]) < 10 {
+			t.Fatalf("missing writes on frame %d: %x", i, w)
+		}
+		if i != 8 && !bytes.Equal(w[:6], clean[i][:6]) {
+			t.Fatalf("melody drift on frame %d: %x", i, w)
+		}
+		if i >= 3 && i <= 5 && !bytes.Equal(w[6:9], []byte{0xca, 8, 0xd2}) {
+			t.Fatalf("lost cue: %x", w)
+		}
+		if i >= 1 && i < 5 && w[len(w)-1] != 0xfa {
+			t.Fatalf("wrong water fade: %x", w)
+		}
+		if (i == 0 || i == 1 || i == 6) != (len(w) == 11) {
+			t.Fatalf("noise reseed on wrong frame %d: %x", i, w)
+		}
+	}
+	if !bytes.Equal(mixed[5][9:], []byte{0xff}) || !bytes.Equal(mixed[6][6:], []byte{0xc8, 7, 0xd5, 0xe7, 0xf6}) {
+		t.Fatalf("dependent noise or divider not restored: %x", mixed)
+	}
+	if !bytes.Equal(mixed[8], []byte{0x81, 4, 0x9f, 0xa2, 5, 0xbf, 0xc3, 6, 0xdf, 0xff}) || !bytes.Equal(mixed[9], clean[9]) {
+		t.Fatal("music fade failed")
+	}
+}
+
+func TestVillageAudioLoop(t *testing.T) {
+	project, err := rombuild.ReadProject(filepath.Join(filepath.Dir(mode4Example), "grimoires", workspaceFilename))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var assets []gocompile.Asset
+	for _, asset := range project.Assets {
+		if asset.Type != "psg" {
+			continue
+		}
+		for _, effect := range project.Sound.Effects {
+			if project.Effects[asset.Name] != effect.Name {
+				continue
+			}
+			data, err := effect.Project().Encode()
+			if err != nil {
+				t.Fatal(err)
+			}
+			assets = append(assets, gocompile.Asset{Name: asset.Name, Kind: "psg", Data: data})
+		}
+	}
+	// Overlay a 36-frame page cue across the 576-frame village loop.
+	const program = `sms.StartMusic(VillageTheme)
+ for n:=uint16(0);n<608;n++{
+  sms.WaitVBlank()
+  EDIT
+  sms.StepAudio()
+ }`
+	clean := traceTracks(t, strings.ReplaceAll(program, "EDIT", ""), assets...)
+	mix := traceTracks(t, strings.ReplaceAll(program, "EDIT", `
+ if n==540{sms.StartAmbience(Fountain)}
+ if n==560{sms.PlayCue(PageChime)}
+ if n==600{sms.StopAmbience()}`), assets...)
+	if len(clean) != 608 || len(mix) != 608 {
+		t.Fatal("incomplete playback")
+	}
+	for n, w := range mix {
+		if len(w) < 10 || len(clean[n]) != 10 {
+			t.Fatalf("frame %d incomplete: %x", n, w)
+		}
+		if n >= 576 && !bytes.Equal(clean[n], clean[n-576]) {
+			t.Fatalf("loop drift at %d", n)
+		}
+		if !bytes.Equal(w[:6], clean[n][:6]) {
+			t.Fatalf("melody or bass changed at %d", n)
+		}
+		cue := n >= 560 && n < 596
+		if !cue && !bytes.Equal(w[6:9], clean[n][6:9]) {
+			t.Fatalf("harmony drift at %d", n)
+		}
+		if n == 560 && bytes.Equal(w[6:9], clean[n][6:9]) {
+			t.Fatal("missing chime")
+		}
+		if (w[len(w)-1] != 0xff) != (n >= 540 && n < 600) {
+			t.Fatalf("water at %d: %x", n, w)
+		}
+	}
+}
+
+// Walk north from spawn, wait at the fountain, then retrace the route.
+func checkFountainAudio(t *testing.T, rom []byte) {
+	t.Helper()
+	b := new(trackBus)
+	copy(b.memory[:], rom)
+	cpu := z80.NewCPU(b, b)
+	var start, worst uint64
+	for i := 0; i < 3000000; i++ {
+		n := len(b.writes)
+		ticks := cpu.Step().TotalTStates
+		if n == len(b.writes) {
+			continue
+		}
+		if n > 20 {
+			worst = max(worst, ticks-start)
+			w := b.writes[n-1]
+			if len(w) < 10 || w[len(w)-1]>>4 != 15 {
+				t.Fatalf("frame %d: missing PSG update %x", n, w)
+			}
+			muted := w[len(w)-1] == 0xff
+			if (n < 100 || n > 220) && !muted || n >= 155 && n < 170 && muted {
+				t.Fatalf("frame %d: unexpected water level %x", n, w)
+			}
+		}
+		start = ticks
+		if n == 240 {
+			t.Logf("longest village update: %d T-states", worst)
+			if worst >= 59736 {
+				t.Fatal("village exceeded frame budget")
+			}
+			return
+		}
+	}
+	t.Fatal("village trace timed out")
+}
+
+// Compare the pickup and spell cues against an uninterrupted score. Use active-low
+// controller bytes on port DC and one ready VBlank per game loop.
+func checkPageAudio(t *testing.T, rom []byte) {
+	t.Helper()
+	const (
+		up    = 0xfe
+		down  = 0xfd
+		left  = 0xfb
+		right = 0xf7
+		talk  = 0xef
+		cast  = 0xdf
+		idle  = 0xff
+	)
+	buttons := bytes.Repeat([]byte{idle}, 60)
+	hold := func(key byte, n int) {
+		buttons = append(buttons, bytes.Repeat([]byte{key}, n)...)
+		buttons = append(buttons, idle, idle, idle, idle)
+	}
+	hold(up, 32)
+	hold(left, 8)
+	hold(up, 48)
+	hold(right, 16)
+	hold(up, 8)
+	for range 3 {
+		hold(talk, 20)
+	}
+	hold(left, 16)
+	hold(down, 32)
+	hold(left, 48)
+	hold(up, 8)
+	beforePickup := len(buttons)
+	hold(cast, 1) // Light is unavailable before recovery.
+	pickup := len(buttons)
+	hold(talk, 45)
+	hold(talk, 20)
+	hold(talk, 20)
+	hold(talk, 45) // Try to collect again after both panels close.
+	firstCast := len(buttons)
+	buttons = append(buttons, bytes.Repeat([]byte{idle}, 80)...)
+	// Tap during the first cast, recast on the first free frame and hold
+	// another premature press across the end. It must not queue a third cast.
+	for _, offset := range []int{0, 3, 12, 22, 24} {
+		buttons[firstCast+offset] = cast
+	}
+	for i := firstCast + 47; i < len(buttons); i++ {
+		buttons[i] = cast
+	}
+	trace := func() [][]byte {
+		b := &trackBus{controls: buttons}
+		copy(b.memory[:], rom)
+		cpu := z80.NewCPU(b, b)
+		for i := 0; i < 4000000; i++ {
+			cpu.Step()
+			if len(b.writes) == len(buttons) {
+				return b.writes[60 : len(buttons)-1]
+			}
+		}
+		t.Fatal("page replay timed out")
+		return nil
+	}
+	actual := trace()
+	// Stay by the pedestal without interacting for the music-only reference.
+	for i := beforePickup; i < len(buttons); i++ {
+		buttons[i] = idle
+	}
+	reference := trace()
+	type note struct {
+		frames         int
+		period, volume byte
+	}
+	overlay := func(start int, notes []note) {
+		// StepAudio runs before input, so each accepted press is heard on
+		// the following update. The trace omits the startup frames.
+		frame := start - 60
+		for _, step := range notes {
+			for range step.frames {
+				copy(reference[frame][6:9], []byte{0xc0 | step.period&15, step.period >> 4, 0xd0 | step.volume})
+				frame++
+			}
+		}
+	}
+	overlay(pickup, []note{
+		{4, 170, 4}, {4, 143, 4}, {4, 113, 4}, {6, 85, 5}, {6, 85, 8}, {6, 85, 11}, {6, 85, 14},
+	})
+	light := []note{
+		{2, 214, 7}, {2, 170, 6}, {2, 143, 5}, {2, 107, 5}, {4, 85, 4}, {3, 107, 7}, {3, 71, 8}, {3, 85, 10}, {3, 71, 13},
+	}
+	overlay(firstCast, light)
+	overlay(firstCast+24, light)
+	for i, w := range actual {
+		if !bytes.Equal(w, reference[i]) {
+			t.Fatalf("quest PSG frame %d: got %x, want %x", i+60, w, reference[i])
+		}
+	}
+}

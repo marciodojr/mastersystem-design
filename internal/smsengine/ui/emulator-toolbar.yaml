@@ -28,7 +28,7 @@ components:
         type: button
         label: Build & Play
         icon: Build & Play
-        variant: primary
+        variant: secondary
         action: project.build_and_play
       - id: restart
         type: button

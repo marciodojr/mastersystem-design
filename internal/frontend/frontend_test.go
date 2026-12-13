@@ -643,3 +643,36 @@ func TestMachineTimingConstantsMatchFrontendContract(t *testing.T) {
 		t.Fatalf("NTSC timing = %d/%d", emulator.NTSCClockHz, emulator.NTSCFrameTicks)
 	}
 }
+
+func TestManualPauseSurvivesActivation(t *testing.T) {
+	machine := &fakeMachine{stepsPerFrame: 1, frame: validFrame()}
+	players := &fakePlayerLifecycle{}
+	sound := &fakeAudio{}
+	game := &Playback{
+		coordinator: newCoordinator(machine, &fakeInput{}, &fakeVideo{}, sound, players),
+		focusReader: &focusAwareReader{},
+	}
+	if err := game.updateWithFocus(func() bool { return true }); err != nil {
+		t.Fatal(err)
+	}
+	if err := game.SetPaused(true); err != nil {
+		t.Fatal(err)
+	}
+	if !game.focusReader.inactive.Load() || players.stops != 1 || sound.clears != 1 {
+		t.Fatal("pause did not silence playback immediately")
+	}
+	for _, active := range []bool{true, false, true} {
+		if err := game.Update(active); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if !game.Paused() || machine.steps != 0 || players.stops != 1 || !game.focusReader.inactive.Load() {
+		t.Fatal("tab changes disturbed paused playback")
+	}
+	if err := game.SetPaused(false); err != nil {
+		t.Fatal(err)
+	}
+	if game.Paused() || !game.focusReader.inactive.Load() {
+		t.Fatal("resume must wait for active input")
+	}
+}

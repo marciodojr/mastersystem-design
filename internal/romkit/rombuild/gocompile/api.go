@@ -27,6 +27,7 @@ type operation struct {
 	frame  *function
 	emit   func()
 	psg    bool
+	tracks bool
 }
 
 func (c *compiler) registerSMS() (*types.Package, []operation) {
@@ -54,7 +55,7 @@ func (c *compiler) registerSMS() (*types.Package, []operation) {
 		frame := &function{label: c.label(), temps: temps}
 		c.functions[symbol] = frame
 		c.order = append(c.order, frame)
-		operations = append(operations, operation{symbol, frame, emit, psg})
+		operations = append(operations, operation{symbol: symbol, frame: frame, emit: emit, psg: psg})
 	}
 	add("FillScreen", c.fillScreen, 0, false, nil, u8)
 	add("WaitVBlank", c.waitVBlank, 0, false, nil)
@@ -88,6 +89,17 @@ func (c *compiler) registerSMS() (*types.Package, []operation) {
 	add("EntityType", c.entityType, 0, false, u8, named["Entities"], u16)
 	add("EntityDefinition", c.entityDefinition, 0, false, u8, named["Entities"], u16)
 	add("ActorByte", c.actorByte, 0, false, u8, named["Actors"], u16)
+	track := func(name string, emit func(), params ...types.Type) {
+		add(name, emit, 0, false, nil, params...)
+		operations[len(operations)-1].tracks = true
+	}
+	track("StartMusic", func() { c.startTrack(music) }, named["Effect"])
+	track("StartAmbience", func() { c.startTrack(ambience) }, named["Effect"])
+	track("PlayCue", func() { c.startTrack(cue) }, named["Effect"])
+	track("StopAmbience", c.stopAmbience)
+	track("SetMusicAttenuation", func() { c.attenuate(music) }, u8)
+	track("SetAmbienceAttenuation", func() { c.attenuate(ambience) }, u8)
+	track("StepAudio", c.stepAudio)
 	pkg.MarkComplete()
 	return pkg, operations
 }

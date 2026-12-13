@@ -47,6 +47,8 @@ func TestExampleSoundsMatchBundledLibrary(t *testing.T) {
 				// Short cue labels keep the full example name within 24 characters.
 				label := effect.Name
 				switch name {
+				case "Grimoires of the Fallen Kingdom":
+					name = "Grimoires"
 				case "Interactive pickup":
 					label = map[string]string{"Pickup": "Rise", "Restore": "Fall"}[effect.Name]
 				case "Library room":

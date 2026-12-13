@@ -14,6 +14,8 @@ import (
 var theme = ui.DefaultTheme()
 
 func (w *workspace) Draw(screen *ebiten.Image) {
+	// Let active playback paint its pause badge once before sleeping.
+	ebiten.SetRunnableOnUnfocused(w.tab == playTab && w.play != nil && w.dialog == noDialog && ebiten.IsFocused())
 	defer ui.TrackCursor(image.Pt(ebiten.CursorPosition()))()
 	screen.Fill(theme.Background)
 	w.drawShell(screen)

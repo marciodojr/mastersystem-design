@@ -17,10 +17,32 @@ func (s toolBox) transform(i int) image.Rectangle {
 	return inspectorCell(s.body, s.body.Max.Y-28, 28, i, len(generatedMapInspector.BrushControls))
 }
 
-func (s toolBox) attribute(row, i int) image.Rectangle {
+func (r *roomEditor) attributeChoices() []string {
+	if r.selectionCount() == 1 {
+		return []string{"0", "1"}
+	}
+	return []string{"0", "1", ""}
+}
+
+// With no pending edit, highlight the cell's actual value or Keep for a region.
+func (r *roomEditor) attributeState(attribute mapBrushAttribute) (current int, active string) {
+	current = r.selectionAttribute(func(cell *tilemap.Cell) int {
+		if attribute == brushPalette {
+			return int(cell.Palette)
+		}
+		return priorityValue(cell.Priority)
+	})
+	active = r.region.attributes[attribute]
+	if active == "" && current >= 0 && r.selectionCount() == 1 {
+		active = []string{"0", "1"}[current]
+	}
+	return current, active
+}
+
+func (s toolBox) attribute(row, i, choices int) image.Rectangle {
 	b := s.body
 	b.Min.X += min(112, b.Dx()*2/5)
-	return inspectorCell(b, b.Min.Y+5+row*34, 28, i, 3)
+	return inspectorCell(b, b.Min.Y+5+row*34, 28, i, choices)
 }
 
 func (w *workspace) clickRegionField(s toolBox, cursor image.Point) bool {
@@ -44,10 +66,14 @@ func (w *workspace) clickRegionField(s toolBox, cursor image.Point) bool {
 			}
 		}
 	case "attributes":
+		choices := r.attributeChoices()
 		for row, c := range generatedMapInspector.BrushAttributes {
-			for i, value := range []string{"0", "1", ""} {
-				if cursor.In(s.attribute(row, i)) {
-					if !r.region.noVisual && r.selectionCount() > 0 {
+			for i, value := range choices {
+				if cursor.In(s.attribute(row, i, len(choices))) {
+					if current, _ := r.attributeState(c.Attribute); current != -2 {
+						if len(choices) == 2 && i == current {
+							value = ""
+						}
 						r.region.attributes[c.Attribute] = value
 					}
 					return true
@@ -110,6 +136,7 @@ func (w *workspace) drawRegionSection(v *ebiten.Image, s toolBox) {
 			w.transformControl(v, s.transform(i), c, false, enabled)
 		}
 	case "attributes":
+		choices := r.attributeChoices()
 		var keep string
 		for _, c := range s.Controls {
 			if c.ID == "keep" {
@@ -117,12 +144,7 @@ func (w *workspace) drawRegionSection(v *ebiten.Image, s toolBox) {
 			}
 		}
 		for row, c := range generatedMapInspector.BrushAttributes {
-			current := r.selectionAttribute(func(cell *tilemap.Cell) int {
-				if c.Attribute == brushPalette {
-					return int(cell.Palette)
-				}
-				return priorityValue(cell.Priority)
-			})
+			current, active := r.attributeState(c.Attribute)
 			label := c.Label
 			if current == -1 {
 				label += " · mixed"
@@ -130,14 +152,14 @@ func (w *workspace) drawRegionSection(v *ebiten.Image, s toolBox) {
 				label += fmt.Sprintf(" · %d", current)
 			}
 			box := b
-			box.Max.X = s.attribute(row, 0).Min.X
+			box.Max.X = s.attribute(row, 0, len(choices)).Min.X
 			w.toolLabel(v, box, 9+row*34, label)
-			for i, value := range []string{"0", "1", ""} {
+			for i, value := range choices {
 				name := keep
 				if i < 2 {
 					name = c.Choices[i]
 				}
-				w.inspectorButton(v, s.attribute(row, i), name, state.attributes[c.Attribute] == value, visual)
+				w.inspectorButton(v, s.attribute(row, i, len(choices)), name, active == value, visual)
 			}
 		}
 		for i, c := range s.Controls {

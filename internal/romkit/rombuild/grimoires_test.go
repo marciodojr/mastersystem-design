@@ -1,0 +1,413 @@
+package rombuild_test
+
+import (
+	"bytes"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/marciodojr/mastersystem-design/internal/emulator"
+	"github.com/marciodojr/mastersystem-design/internal/input"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/actor"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
+)
+
+func TestGrimoiresVillage(t *testing.T) {
+	example := filepath.Join(filepath.Dir(mode4Example), "grimoires")
+	build := func() ([]byte, string) {
+		t.Helper()
+		root := t.TempDir()
+		for _, name := range []string{workspaceFilename, "cmd/main.go"} {
+			data, err := os.ReadFile(filepath.Join(example, name))
+			if err != nil {
+				t.Fatal(err)
+			}
+			path := filepath.Join(root, name)
+			if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(path, data, 0644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		output := filepath.Join(root, "village.sms")
+		usage, err := rombuild.BuildWithUsage(filepath.Join(root, workspaceFilename), output)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Logf("code %d, assets %d, free %d", usage.CodeBytes, usage.AssetBytes, usage.RemainingBytes())
+		rom, err := os.ReadFile(output)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return rom, filepath.Join(root, workspaceFilename)
+	}
+	rom, manifest := build()
+	again, _ := build()
+	if len(rom) != 32*1024 || !bytes.Equal(rom, again) {
+		t.Fatal("expected identical 32 KiB village cartridges")
+	}
+	checkFountainAudio(t, rom)
+	checkPageAudio(t, rom)
+	machine, err := emulator.NewROMMachine(emulator.DefaultConfig(), rom)
+	if err != nil {
+		t.Fatal(err)
+	}
+	advanceRoom(t, machine, 0, 50)
+	project, err := rombuild.ReadProject(manifest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	colors, err := project.Palettes.Resolve()
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Priority only hides sprites behind nonzero background pixels.
+	for row := 3; row <= 4; row++ {
+		for col := 15; col <= 16; col++ {
+			cell := (*project.Tilemap)[row][col]
+			pattern := project.Tiles.Tiles[cell.Tile]
+			if !cell.Priority || slices.Contains(pattern[:], 0) {
+				t.Fatalf("tower cell (%d, %d) must fully cover the traveler", col, row)
+			}
+		}
+	}
+	// Locate the white glint above the parchment in the rendered frame.
+	pageTop := func() int {
+		t.Helper()
+		frame := machine.CompletedFrame()
+		for y := 93; y <= 95; y++ {
+			i := (y*int(frame.Width) + 68) * 3
+			if [3]byte(frame.Pixels[i:i+3]) == [3]byte{255, 255, 255} {
+				return y
+			}
+		}
+		t.Fatal("missing page above the pedestal")
+		return 0
+	}
+	// Synchronize to the jet reaching its peak, then predict both water
+	// tiles from elapsed frames even while the traveler is moving.
+	atPeak := func() bool {
+		frame := machine.CompletedFrame()
+		offset := (112*int(frame.Width) + 127) * 3
+		return frame.Pixels[offset] == 255
+	}
+	seekPeak := func() {
+		t.Helper()
+		for range 32 {
+			previous := atPeak()
+			advanceRoom(t, machine, 0, 1)
+			if !previous && atPeak() {
+				return
+			}
+		}
+		t.Fatal("fountain did not reach its peak within 32 frames")
+	}
+	seekPeak()
+	peak := machine.FrameNumber()
+	// Compare the whole screen, including the background left behind by
+	// each step. Coordinates refer to the traveler's feet in pixels.
+	collected, lit := false, false
+	check := func(x, y int, pose string) {
+		t.Helper()
+		top := -8
+		if !collected {
+			top = pageTop()
+		}
+		phase := (machine.FrameNumber() - peak) % 32 / 8
+		water := [4]int{85, 87, 27, 83}[phase]
+		cape := [4]int{91, 90, 89, 90}[phase]
+		capeX := max(0, x-4)
+		if strings.HasPrefix(pose, "west") {
+			cape += 3
+			capeX = x + 4
+		}
+		sprites := project.ActorLibrary.Sprites
+		index := slices.IndexFunc(sprites, func(s actor.Sprite) bool { return s.ID == pose })
+		if index < 0 {
+			t.Fatalf("missing pose %s", pose)
+		}
+		for row, cells := range *project.Tilemap {
+			for col, cell := range cells {
+				if lit && row == 12 && col >= 25 && col <= 29 {
+					cell.Tile = 124 + col - 25
+				}
+				if row == 14 && (col == 15 || col == 16) {
+					cell.Tile = water + col - 15
+				}
+				checkRoomPixels(t, machine, row, col, func(pixel int) byte {
+					bg := project.Tiles.Tiles[cell.Tile][pixel]
+					if cell.Priority && bg != 0 {
+						return colors[cell.Palette][bg]
+					}
+					for _, part := range sprites[index].Parts {
+						dx := 8*col + pixel%8 - x - part.X
+						dy := 8*row + pixel/8 - y - part.Y
+						if dx < 0 || dx >= 8 || dy < 0 || dy >= 8 {
+							continue
+						}
+						if ink := project.Tiles.Tiles[part.Tile][8*dy+dx]; ink != 0 {
+							return colors[1][ink]
+						}
+					}
+					if col == 8 {
+						dy := row*8 + pixel/8 - top
+						if dy >= 0 && dy < 8 {
+							if ink := project.Tiles.Tiles[82][dy*8+pixel%8]; ink != 0 {
+								return colors[1][ink]
+							}
+						}
+						if row == 12 {
+							return colors[0][project.Tiles.Tiles[0][pixel]]
+						}
+					}
+					dx, dy := 8*col+pixel%8-capeX, 8*row+pixel/8-y
+					if dx >= 0 && dx < 8 && dy >= 0 && dy < 8 {
+						if ink := project.Tiles.Tiles[cape][8*dy+dx]; ink != 0 {
+							return colors[1][ink]
+						}
+					}
+					return colors[cell.Palette][bg]
+				})
+			}
+		}
+	}
+	move := func(direction input.Button, steps, row, col int, pose string) {
+		t.Helper()
+		advanceRoom(t, machine, direction, 8*steps)
+		advanceRoom(t, machine, 0, 4)
+		check(col*8, row*8, pose)
+	}
+	var cycle [64]int
+	var holds [3]int
+	for i := range 128 {
+		top := pageTop()
+		if i < len(cycle) {
+			cycle[i] = top
+			holds[top-93]++
+		} else if top != cycle[i-64] {
+			t.Fatalf("page cycle changed at frame %d", i)
+		}
+		if i%8 == 0 || i%8 == 7 || top != cycle[(i-1)%64] {
+			check(120, 160, "south0")
+		}
+		advanceRoom(t, machine, 0, 1)
+	}
+	if holds != [3]int{20, 20, 24} {
+		t.Fatalf("unexpected page heights: %v", holds)
+	}
+	advanceRoom(t, machine, input.Button1, 20) // too far away
+	advanceRoom(t, machine, 0, 4)
+	check(120, 160, "south0")
+	advanceRoom(t, machine, input.ButtonUp, 6)
+	check(120, 156, "north2")
+	advanceRoom(t, machine, input.ButtonUp, 8)
+	check(120, 148, "north1")
+	advanceRoom(t, machine, 0, 6)
+	check(120, 144, "north0")
+	move(input.ButtonUp, 4, 16, 15, "north0") // fountain blocks the third step
+	move(input.ButtonLeft, 1, 16, 14, "west0")
+	move(input.ButtonUp, 6, 10, 14, "north0")
+	move(input.ButtonRight, 1, 10, 15, "east0")
+	move(input.ButtonUp, 1, 10, 15, "north0") // ceremony hall
+	move(input.ButtonLeft, 1, 10, 14, "west0")
+	// Approach the keeper from the west. Adjacency alone is insufficient.
+	move(input.ButtonRight, 2, 10, 16, "east0")
+	advanceRoom(t, machine, input.Button1, 20)
+	advanceRoom(t, machine, 0, 4)
+	check(128, 80, "east0")
+	move(input.ButtonUp, 1, 10, 16, "north0")
+	readPanel := func(line string) {
+		t.Helper()
+		for col := 0; col < 28; col++ {
+			glyph := 0
+			if i := col - (28-len(line))/2; i >= 0 && i < len(line) && line[i] != ' ' {
+				glyph = int(line[i]-'A') + 1
+			}
+			checkRoomPixels(t, machine, 21, col+2, func(pixel int) byte { return colors[0][project.Tiles.Tiles[97+glyph][pixel]] })
+		}
+	}
+	press := func() {
+		advanceRoom(t, machine, 0, 4)
+		advanceRoom(t, machine, input.Button1, 24)
+	}
+	advanceRoom(t, machine, input.Button1, 50)
+	readPanel("TAKE THIS GRIMOIRE")
+	advanceRoom(t, machine, input.ButtonLeft, 16)
+	readPanel("TAKE THIS GRIMOIRE")
+	press()
+	readPanel("EVERY PAGE IS BLANK")
+	press()
+	advanceRoom(t, machine, 0, 4)
+	check(128, 80, "north0")
+	move(input.ButtonLeft, 1, 10, 15, "west0")
+	move(input.ButtonRight, 1, 10, 16, "east0")
+	move(input.ButtonUp, 1, 10, 16, "north0")
+	press()
+	readPanel("FIND THE PAGE TO THE WEST")
+	press()
+	advanceRoom(t, machine, 0, 4)
+	check(128, 80, "north0")
+	move(input.ButtonLeft, 2, 10, 14, "west0")
+	// Walk behind each roof. The next row toward the front stays solid.
+	move(input.ButtonLeft, 4, 10, 10, "west0")
+	move(input.ButtonUp, 5, 5, 10, "north0")
+	move(input.ButtonLeft, 5, 5, 5, "west0")
+	move(input.ButtonDown, 1, 5, 5, "south0")
+	move(input.ButtonLeft, 3, 5, 2, "west0")
+	move(input.ButtonUp, 1, 4, 2, "north0")
+	move(input.ButtonRight, 11, 4, 13, "east0")
+	move(input.ButtonDown, 1, 4, 13, "south0")
+	move(input.ButtonRight, 2, 4, 15, "east0") // behind the tower
+	move(input.ButtonRight, 7, 4, 22, "east0")
+	move(input.ButtonDown, 1, 5, 22, "south0")
+	move(input.ButtonRight, 4, 5, 26, "east0")
+	move(input.ButtonDown, 1, 5, 26, "south0")
+	move(input.ButtonRight, 3, 5, 29, "east0")
+	move(input.ButtonLeft, 7, 5, 22, "west0")
+	move(input.ButtonDown, 5, 10, 22, "south0")
+	move(input.ButtonLeft, 8, 10, 14, "west0")
+	move(input.ButtonDown, 4, 14, 14, "south0")
+	move(input.ButtonLeft, 6, 14, 8, "west0")
+	move(input.ButtonUp, 1, 14, 8, "north0") // page pedestal
+	move(input.ButtonLeft, 9, 14, 0, "west0")
+	move(input.ButtonRight, 14, 14, 14, "east0")
+	move(input.ButtonUp, 1, 13, 14, "north0")
+	move(input.ButtonRight, 12, 13, 24, "east0") // west pillar
+	move(input.ButtonDown, 3, 16, 24, "south0")
+	move(input.ButtonRight, 3, 16, 27, "east0")
+	move(input.ButtonUp, 2, 14, 27, "north0")
+	move(input.ButtonRight, 2, 14, 28, "east0") // east pillar
+	move(input.ButtonLeft, 1, 14, 27, "west0")
+	move(input.ButtonUp, 1, 13, 27, "north0") // head behind the keystone
+	move(input.ButtonUp, 2, 11, 27, "north0") // emerge on the cottage path
+	move(input.ButtonDown, 5, 16, 27, "south0")
+	move(input.ButtonRight, 5, 16, 31, "east0")
+	move(input.ButtonLeft, 14, 16, 17, "west0")
+	move(input.ButtonDown, 8, 23, 17, "south0")
+
+	// Replay the quest from reset, including an early visit and a premature cast.
+	machine.Reset()
+	advanceRoom(t, machine, 0, 50)
+	seekPeak()
+	peak = machine.FrameNumber()
+	closePanel := func() {
+		press()
+		advanceRoom(t, machine, 0, 4)
+	}
+	cast := func() {
+		advanceRoom(t, machine, input.Button2, 32)
+		advanceRoom(t, machine, 0, 4)
+	}
+	move(input.ButtonUp, 4, 16, 15, "north0")
+	move(input.ButtonRight, 12, 16, 27, "east0")
+	cast()
+	check(216, 128, "east0")
+	move(input.ButtonLeft, 19, 16, 8, "west0")
+	move(input.ButtonUp, 3, 14, 8, "north0")
+	press()
+	readPanel("BRING A BOOK FROM THE HALL")
+	closePanel()
+	check(64, 112, "north0")
+	move(input.ButtonRight, 6, 14, 14, "east0")
+	move(input.ButtonUp, 4, 10, 14, "north0")
+	move(input.ButtonRight, 2, 10, 16, "east0")
+	move(input.ButtonUp, 1, 10, 16, "north0")
+	press()
+	readPanel("TAKE THIS GRIMOIRE")
+	press()
+	readPanel("EVERY PAGE IS BLANK")
+	closePanel()
+	move(input.ButtonLeft, 2, 10, 14, "west0")
+	move(input.ButtonDown, 4, 14, 14, "south0")
+	move(input.ButtonLeft, 6, 14, 8, "west0")
+	move(input.ButtonUp, 1, 14, 8, "north0")
+	press()
+	readPanel("LIGHT LEARNED  BUTTON TWO")
+	collected = true
+	press()
+	readPanel("CAST LIGHT AT THE EAST GATE")
+	closePanel()
+	press() // An empty pedestal cannot award the page again.
+	advanceRoom(t, machine, 0, 4)
+	check(64, 112, "north0")
+	// Hold Button 2 through the entire cast. Inspect the center star over
+	// the cleared pedestal and the two rising sparks at their brightest.
+	advanceRoom(t, machine, input.Button2, 1)
+	for step, pattern := range []int{130, 131, 129, 132, 131, 133} {
+		advanceRoom(t, machine, input.Button2, 4)
+		checkRoomPixels(t, machine, 12, 8, func(pixel int) byte {
+			if ink := project.Tiles.Tiles[pattern][pixel]; ink != 0 {
+				return colors[1][ink]
+			}
+			return colors[0][project.Tiles.Tiles[0][pixel]]
+		})
+		if step == 3 {
+			frame := machine.CompletedFrame()
+			for _, x := range []int{55, 79} {
+				offset := (107*int(frame.Width) + x) * 3
+				if [3]byte(frame.Pixels[offset:offset+3]) != [3]byte{255, 255, 255} {
+					t.Fatalf("missing Light spark at %d", x)
+				}
+			}
+		}
+	}
+	advanceRoom(t, machine, input.Button2, 7)
+	check(64, 112, "north0")
+	advanceRoom(t, machine, 0, 4)
+	move(input.ButtonDown, 2, 16, 8, "south0")
+	move(input.ButtonRight, 19, 16, 27, "east0")
+	move(input.ButtonUp, 2, 14, 27, "north0")
+	cast()
+	readPanel("VELIS  THE FOURTH KINGDOM")
+	lit = true
+	closePanel()
+	check(216, 112, "north0")
+	cast()
+	check(216, 112, "north0")
+	move(input.ButtonUp, 1, 13, 27, "north0")
+	move(input.ButtonUp, 2, 11, 27, "north0")
+	move(input.ButtonLeft, 11, 11, 16, "west0")
+	move(input.ButtonUp, 2, 10, 16, "north0")
+	press()
+	readPanel("I ERASED VELIS TO HIDE YOU")
+	closePanel()
+	check(128, 80, "north0")
+	machine.Reset()
+	collected, lit = false, false
+	advanceRoom(t, machine, 0, 50)
+	seekPeak()
+	peak = machine.FrameNumber()
+	check(120, 160, "south0")
+	move(input.ButtonUp, 4, 16, 15, "north0")
+	move(input.ButtonLeft, 7, 16, 8, "west0")
+	move(input.ButtonUp, 3, 14, 8, "north0")
+	press()
+	readPanel("BRING A BOOK FROM THE HALL")
+
+	// Move the spawn east and close a previously walkable road cell.
+	project.Placements[0].Column = 17
+	project.Environment[19][17].Properties = tilemap.Solid
+	encoded, err := json.Marshal(project)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(manifest, encoded, 0644); err != nil {
+		t.Fatal(err)
+	}
+	machine, err = emulator.NewROMMachine(emulator.DefaultConfig(), buildTestROM(t, manifest))
+	if err != nil {
+		t.Fatal(err)
+	}
+	advanceRoom(t, machine, 0, 50)
+	seekPeak()
+	peak = machine.FrameNumber()
+	check(136, 160, "south0")
+	move(input.ButtonUp, 1, 20, 17, "north0")
+	move(input.ButtonLeft, 1, 20, 16, "west0")
+	move(input.ButtonUp, 1, 19, 16, "north0")
+}

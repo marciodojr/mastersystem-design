@@ -81,3 +81,21 @@ The green-screen, Mode 4 starter, tile export, tile-and-sound, asset pilot, and 
 `generate-audio.png` shows the workspace Sound Generator with the Error role and seed 42 under Xvfb. **Add to project** places a candidate in the local editor.
 
 `sound-library.png` shows the workspace Sound Library under Xvfb with the bundled sample library filtered by `Library room`.
+
+## Forgotten Village workspace
+
+`forgotten-village.png` is a 900 × 680 SMS Engine workspace capture of the original [Grimoires project](../../romkit/examples/grimoires/README.md) under the [repository license](../../LICENSE). See the [milestone 70 capture details](../milestones/70-village-exploration.md#verification).
+
+`grimoires-traveler.png` shows the 12 original traveler poses rendered at 10× scale from the [workspace tiles and sprite palette](../../romkit/examples/grimoires/smsengine.json). The artwork uses the [repository license](../../LICENSE).
+
+`grimoires-page.gif` shows one 64-frame cycle of the original village page sprite, captured from the emulator at 4× scale under the [repository license](../../LICENSE).
+
+`grimoires-fountain.gif` shows one 32-frame cycle of the original fountain, captured from the emulator at 4× scale under the [repository license](../../LICENSE).
+
+`grimoires-cape.gif` shows one 32-frame cycle of the original traveler cape, captured from the emulator at 8× scale under the [repository license](../../LICENSE).
+
+`grimoires-light.png` shows the original [Grimoires](../../romkit/examples/grimoires/README.md) gate reveal under the [repository license](../../LICENSE). See the [milestone 73 capture details](../milestones/73-first-spell.md#verification).
+
+`grimoires-cast.gif` shows the original Light animation in the [Grimoires example](../../romkit/examples/grimoires/README.md#learn-light) under the [repository license](../../LICENSE). The preview uses every third frame of a Genesis Plus GX replay at 5× scale, with a short hold between loops.
+
+`grimoires-roof-edit.png` shows the original [Grimoires example](../../romkit/examples/grimoires/README.md) after the [palette lesson](../guides/grimoires-opening.md#69--change-the-hall-roof). The SMS Engine workspace capture uses the [repository license](../../LICENSE).

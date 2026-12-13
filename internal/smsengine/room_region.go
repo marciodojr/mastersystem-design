@@ -154,6 +154,7 @@ func (r *roomEditor) transfer(data regionData, delta image.Point, moving bool, t
 	r.recordEdit()
 	r.Layers = next
 	r.reconcileInstance()
+	r.region.attributes = [2]string{}
 	r.selection = selected
 	return nil
 }
@@ -194,6 +195,7 @@ func (w *workspace) regionAction(section, id string) {
 		r.cancelSelectionMove()
 		switch id {
 		case "visual":
+			r.region.attributes = [2]string{}
 			state.noVisual = !state.noVisual
 		case "environment":
 			state.environment = !state.environment
