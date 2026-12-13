@@ -17,6 +17,8 @@ go run ./cmd/smsengine workspace "$village"
 
 Choose **Map → Room → forest** to inspect the second map. The western road opens at column 0, rows 15–17. Use the [east road](#walk-to-the-forest) to visit it in the game.
 
+Choose **Map → Room → dungeon** to inspect the ruined chamber. The star marks the near edge of the broken floor. Toggle **Collision** to see the four blocked columns between the traveler and the tablet. You can walk up to the stone entrance in the forest. Entering the chamber is planned for milestone 83.
+
 Choose **Emulator → Build & Play**. See the [workspace guide](../../../docs/guides/smsengine-workspace.md) for desktop setup. For a display-free build from the original sources, run the following from the repository root.
 
 ```sh

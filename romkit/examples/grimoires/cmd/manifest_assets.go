@@ -33,3 +33,9 @@ const Woods = _smsAssetTypes.Tilemap(11)
 const Trees = _smsAssetTypes.Environment(12)
 
 const ForestObjects = _smsAssetTypes.Entities(13)
+
+const DungeonMap = _smsAssetTypes.Tilemap(14)
+
+const DungeonTerrain = _smsAssetTypes.Environment(15)
+
+const DungeonObjects = _smsAssetTypes.Entities(16)

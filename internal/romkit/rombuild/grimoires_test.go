@@ -496,8 +496,8 @@ func TestGrimoiresVillage(t *testing.T) {
 	check(88, 128, "east0")
 	cast() // A second cast cannot close the trail.
 	check(88, 128, "east0")
-	move(input.ButtonRight, 7, 16, 15, "east0")
-	move(input.ButtonLeft, 15, 16, 0, "west0")
+	move(input.ButtonRight, 20, 16, 31, "east0")
+	move(input.ButtonLeft, 31, 16, 0, "west0")
 	cross(16)
 	move(input.ButtonLeft, 4, 16, 27, "west0")
 	move(input.ButtonUp, 2, 14, 27, "north0")
