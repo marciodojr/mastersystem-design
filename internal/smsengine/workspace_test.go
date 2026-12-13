@@ -39,11 +39,12 @@ func TestGeneratedShellActionsDispatch(t *testing.T) {
 		t.Fatal("Save action did not route through the workspace save handler")
 	}
 	w.selectTab(playTab)
+	previous := w.latest.text
 	if !w.click(w.emulatorActionBounds(3).Min) {
 		t.Fatal("Restart action was not handled")
 	}
-	if !strings.Contains(w.latest.text, "Restart failed") {
-		t.Fatal("Restart action did not route through the restart handler")
+	if w.latest.text != previous {
+		t.Fatal("disabled Restart changed the status")
 	}
 	w.selectTab(logTab)
 	if !w.click(actionRects(initialWidth)[1].Min) || w.dialog != folderDialog {
@@ -445,7 +446,13 @@ func TestWorkspaceBuildDiagnosticsAndRecovery(t *testing.T) {
 	defer w.finish(nil)
 	build := func() {
 		w.selectTab(playTab)
+		if w.play != nil && !w.play.Paused() {
+			w.click(w.emulatorActionBounds(1).Min)
+		}
 		w.click(w.emulatorActionBounds(2).Min)
+		if w.queuedBuild != buildAndPlayROM {
+			t.Fatal("Build & Play unavailable while idle or paused")
+		}
 		w.buildStatusDrawn = true
 		w.runQueuedBuild()
 	}
@@ -587,9 +594,26 @@ func TestWorkspaceBuildThenPlayUsesPublishedROM(t *testing.T) {
 		w.buildStatusDrawn = true
 		w.runQueuedBuild()
 	}
-	play := func() { click("emulator.play") }
+	toggle := func() { click("emulator.play") }
+	checkControls := func(playing bool) {
+		t.Helper()
+		control, _ := w.emulatorControl(*playItem)
+		buildPlay, buildEnabled := w.emulatorControl(emulatorToolbar.Items[index("project.build_and_play")])
+		_, restartEnabled := w.emulatorControl(emulatorToolbar.Items[index("emulator.restart")])
+		if buildPlay.Variant != "secondary" || buildEnabled == playing || restartEnabled != playing {
+			t.Fatalf("playing=%t: Build & Play %s enabled=%t, Restart enabled=%t", playing, buildPlay.Variant, buildEnabled, restartEnabled)
+		}
+		if playing && (control.Label != "Pause" || control.Icon != "Pause") || !playing && control != *playItem {
+			t.Fatalf("playing=%t: unexpected toggle %+v", playing, control)
+		}
+	}
+	checkControls(false)
+	click("emulator.restart")
+	if w.latest.level >= slog.LevelError {
+		t.Fatal("disabled Restart dispatched before Play")
+	}
 
-	play()
+	toggle()
 	if w.play != nil || !strings.Contains(w.latest.text, "build a ROM first") {
 		t.Fatalf("Play before Build should explain how to start: %s", w.latest.text)
 	}
@@ -597,15 +621,31 @@ func TestWorkspaceBuildThenPlayUsesPublishedROM(t *testing.T) {
 	if w.play != nil || w.latest.level >= slog.LevelError {
 		t.Fatalf("Build should succeed without opening playback: %s", w.latest.text)
 	}
-	play()
+	toggle()
 	if w.tab != playTab || w.play == nil {
 		t.Fatalf("Play did not boot the published ROM: %s", w.latest.text)
 	}
 	first := w.play
 	firstROM := bytes.Clone(w.playingROM)
+	checkControls(true)
+	click("project.build_and_play")
+	if w.queuedBuild != noBuild {
+		t.Fatal("disabled Build & Play queued a build")
+	}
+	toggle()
+	checkControls(false)
+	click("emulator.restart")
 	w.selectTab(tilesTab)
-	play()
-	if w.tab != playTab || w.play != first {
+	w.selectTab(playTab)
+	if w.play != first || !w.play.Paused() {
+		t.Fatal("manual pause lost on Restart or tab switch")
+	}
+	if err := w.play.Update(true); err != nil {
+		t.Fatal(err)
+	}
+	checkControls(false)
+	toggle()
+	if w.tab != playTab || w.play != first || w.play.Paused() {
 		t.Fatal("Play reset the unchanged ROM instead of resuming")
 	}
 
@@ -617,12 +657,20 @@ func TestWorkspaceBuildThenPlayUsesPublishedROM(t *testing.T) {
 	if w.play != first {
 		t.Fatal("Build interrupted the existing playback")
 	}
-	play()
+	toggle() // Pause the old image.
+	toggle() // Load the new build.
 	published, err := os.ReadFile(w.project.output)
 	if err != nil || w.play == first || bytes.Equal(firstROM, w.playingROM) || !bytes.Equal(published, w.playingROM) {
 		t.Fatalf("Play did not load the most recently built ROM: %v", err)
 	}
 	second := w.play
+	click("emulator.restart")
+	if w.play == second || w.play == nil {
+		t.Fatal("Restart did not reset the running session")
+	}
+	checkControls(true)
+	second = w.play
+	toggle()
 	click("project.build_and_play")
 	w.buildStatusDrawn = true
 	w.runQueuedBuild()
@@ -632,8 +680,9 @@ func TestWorkspaceBuildThenPlayUsesPublishedROM(t *testing.T) {
 
 	// A configured reset starts a new session even for an unchanged ROM.
 	current := w.play
+	toggle()
 	playItem.Reset = true
-	play()
+	toggle()
 	if w.play == nil || w.play == current {
 		t.Fatal("Play ignored parameters.reset")
 	}

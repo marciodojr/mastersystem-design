@@ -79,7 +79,7 @@ Keyboard input is assigned to two emulated controller ports:
 
 Standard-layout gamepads are also supported. The first two connected gamepads with a standard layout are assigned to Player 1 and Player 2. Use the D-pad or left stick for directions, and the A and B face buttons for Button 1 and Button 2. The left stick has a dead zone. Keyboard and gamepad input can be combined.
 
-The window must be focused for the emulator to read input. Pause, save states, controller remapping, and an in-app quit command are not implemented.
+The window must be focused for the emulator to read input. Manual pause is available in the workspace. Save states, controller remapping, and an in-app quit command are not implemented.
 
 ## Video, Audio, And Focus
 
@@ -99,7 +99,7 @@ Scorched SMS v1.1.0, after simulated Button 1 and directional input, then Button
 
 See [screenshot sources and license notices](images/README.md) for attribution and permissions.
 
-Emulation updates only while the window is focused. When the window becomes unfocused, updates pause. The audio reader returns silence if the host requests audio while unfocused; whether a host audio backend continues requesting reads, and how much audio it buffers, can vary. On the tested Ubuntu 26.04.1 host, the user confirmed sound stopped while unfocused and returned after refocus. Other host/audio-backend focus behavior has not been verified. On refocus, updates resume and controller state is resynchronized. There is no pause menu or separate audio control.
+Emulation updates only while the window is focused. When the window loses focus, the last game frame dims and a [pause indicator](images/paused-workspace.png) appears. Focus the Play or Workspace window again to resume automatically. The audio reader returns silence if the host requests audio while unfocused; whether a host audio backend continues requesting reads, and how much audio it buffers, can vary. On the tested Ubuntu 26.04.1 host, the user confirmed sound stopped while unfocused and returned after refocus. Other host/audio-backend focus behavior has not been verified. On refocus, updates resume and controller state is resynchronized. A manual pause in the workspace stays in effect when focus returns.
 
 The CPU is instruction-stepped, not bus-cycle accurate. Support for PAL, other VDP models or display modes, specialty peripherals, YM2413/FM sound, and non-Sega cartridge mappers is not claimed. A supported file size, a successful startup, or diagnostic output is not proof of broad ROM compatibility. See [known compatibility limits and test evidence](compatibility/known-issues.md).
 
@@ -192,7 +192,9 @@ Choose **Open folder**, enter the project path, and press **Enter**. If prompted
 
 ## Build, play, and inspect workspace logs
 
-Open **Emulator** in the workspace to use **Build**, **Play**, **Build & Play**, or **Restart**. In **Log**, open the dropdown on the right of the secondary toolbar and check any combination of **Trace**, **Debug**, **Info**, **Warning** and **Error**. Use **All levels** to clear or restore all five. Press **Esc** or click outside to close the menu. Drag over text and use your system’s copy shortcut. Use **Ctrl+A** or **Command+A** to select every visible entry. [Workspace guide](guides/smsengine-workspace.md)
+Open **Emulator** and choose **Build & Play** to start a new session. During playback, **Play** becomes **Pause**, **Build & Play** is disabled and **Restart** resets the loaded game. Choose **Pause** to freeze the game and silence audio. Choose **Play** to resume or load a newer build. **Restart** is available only during playback.
+
+In **Log**, open the dropdown on the right of the secondary toolbar and check any combination of **Trace**, **Debug**, **Info**, **Warning** and **Error**. Use **All levels** to clear or restore all five. Press **Esc** or click outside to close the menu. Drag over text and use your system’s copy shortcut. Use **Ctrl+A** or **Command+A** to select every visible entry. [Workspace guide](guides/smsengine-workspace.md)
 
 ## Organize Tile Sets
 
