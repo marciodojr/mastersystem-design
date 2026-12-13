@@ -2,7 +2,7 @@
 
 [Roadmap](../roadmaps/v1.13.0.md#80-playtest-the-round-trip) · [Game design](../games/grimoires/game-design.md) · [Forest puzzle](79-forest-trail.md)
 
-**Awaiting confirmation of the return trip.** The only reported issue was that just one tile of the road led into the forest. The player expected to cross anywhere on the path. The report did not describe the return.
+**Round trip complete.** The only reported issue was that just one tile of the road led into the forest. The player expected to cross anywhere on the path. The follow-up confirmed the return went smoothly.
 
 ## First-time playtest
 

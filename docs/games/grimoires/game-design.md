@@ -21,7 +21,7 @@ The released game ends with the keeper’s answer. On the v1.13.0 branch the tra
 | Walk between rooms with quest progress intact | Implemented | [v1.13.0 · 78](../../milestones/78-forest-crossing.md) |
 | Reveal a passable forest trail with Light | Implemented | [v1.13.0 · 79](../../milestones/79-forest-trail.md) |
 | Measure the round trip and test space for a third screen | Implemented | [v1.13.0 · 80](../../milestones/80-round-trip.md#cartridge-and-dungeon-budget) |
-| Observe a first-time player finding the trail and returning | Open | [v1.13.0 · 80](../../milestones/80-round-trip.md#first-time-playtest) |
+| Observe a first-time player finding the trail and returning | Complete | [v1.13.0 · 80](../../milestones/80-round-trip.md#first-time-playtest) |
 | Explore a dungeon and finish the 20–30 minute adventure | Planned | [Larger adventure](../../roadmaps/v1.12.0.md#beyond-the-village) · Unscheduled |
 | Expand to five NPCs, a main quest, two optional quests and one consequential choice | Planned | Unscheduled |
 | Use three spells in exploration and combat against three enemy types and a boss | Planned | Unscheduled |
@@ -98,7 +98,7 @@ The village theme keeps time while the fountain fades with distance. Pickup and 
 - Start with the fixed 32 KiB cartridge. The [released opening](../../releases/v1.12.0.md) left 13,245 bytes free. The [playable crossing](../../milestones/78-forest-crossing.md) left 9,060 bytes free. The [forest puzzle](../../milestones/79-forest-trail.md) left 8,203 bytes free. Widening the crossing leaves 7,997 bytes free. A [third screen with shared art](../../milestones/80-round-trip.md#cartridge-and-dungeon-budget) leaves 4,918 bytes for dungeon code and new assets. Prototype one room before deciding on compression or ROM banking.
 - Use 32 × 24 tile rooms, shared patterns and two palette slots. Keep story flags and interactions in [game code](../../../romkit/examples/grimoires/cmd/main.go). Author artwork, collision and placements in [Map](../../guides/smsengine-workspace.md#switch-or-create-rooms).
 - Progress currently lasts until reset. Prove a save, power cycle and restore on the intended cartridge before relying on battery-backed SRAM.
-- Replay important routes in SMS Engine and an independent emulator. Track physical console results separately. The opening has emulator evidence. A physical cartridge test and uncoached first-time player feedback remain outstanding.
+- Replay important routes in SMS Engine and an independent emulator. Track physical console results separately. The opening has emulator evidence. A physical cartridge test and uncoached feedback on the opening remain outstanding.
 
 ## Maintaining this document
 
