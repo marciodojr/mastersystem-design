@@ -2,6 +2,8 @@
 
 This index links to the versioned roadmaps. Each versioned file is the authoritative source for its milestone statuses, dependencies, checklists, and evidence.
 
+[Grimoires game design and progress across releases](games/grimoires/game-design.md#progress-across-releases)
+
 ## Versions
 
 - [v1.0.0: Emulator Foundation](roadmaps/v1.0.0.md): milestones 0-8.

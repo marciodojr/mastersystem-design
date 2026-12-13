@@ -1,0 +1,98 @@
+# Grimoires of the Fallen Kingdom
+
+[Play the opening](../../../romkit/examples/grimoires/README.md) · [Track progress](#progress-across-releases) · [Engine roadmaps](../../roadmap.md) · [Original concept](https://chatgpt.com/share/6b1e86e7-bb18-83ea-9989-d130e599a618)
+
+**Living game design document · Contains story spoilers**
+
+At the ceremony, every child receives a book. The traveler’s book has been scraped clean. The keeper teaches that there are three kingdoms. A loose page and a faded inscription tell a different story.
+
+This top-down action RPG for the Sega Master System has one guiding rule. **Every recovered page changes what the player can do and what they know about the four kingdoms.** The player learns the truth by using magic in places they have already explored.
+
+## Progress across releases
+
+The released game ends with the keeper’s answer. On the v1.13.0 branch the forest is editable in Map. The next playable goal is to walk there, reveal a trail with Light and return to the village.
+
+| Player experience or capability | Status | Roadmap and evidence |
+|---|---|---|
+| Explore the Forgotten Village with music and fountain ambience | Released | [v1.12.0](../../roadmaps/v1.12.0.md) · [Walking](../../milestones/70-village-exploration.md) · [Sound](../../milestones/71-village-audio.md) |
+| Receive the grimoire, recover Light, reveal Velis and question the keeper | Released | [v1.12.0](../../releases/v1.12.0.md) · [Ceremony](../../milestones/72-keeper.md) · [Spell replay](../../milestones/73-first-spell.md) |
+| Observe a new player completing the opening without coaching | Open | [v1.12.0 · 74](../../milestones/74-opening-playtest.md) |
+| Build and edit village and forest together | Implemented | [v1.13.0 · 75–77](../../roadmaps/v1.13.0.md) · [Exports](../../milestones/76-room-exports.md) · [Editor](../../milestones/77-map-rooms.md) |
+| Walk between rooms with quest progress intact | Planned | [v1.13.0 · 78](../../roadmaps/v1.13.0.md#78-walk-into-the-forest-and-back) |
+| Reveal a passable forest trail with Light | Planned | [v1.13.0 · 79](../../roadmaps/v1.13.0.md#79-follow-a-trail-with-light) |
+| Observe a first-time round trip and measure cartridge usage | Planned | [v1.13.0 · 80](../../roadmaps/v1.13.0.md#80-playtest-the-round-trip) |
+| Explore a dungeon and finish the 20–30 minute adventure | Planned | [Larger adventure](../../roadmaps/v1.12.0.md#beyond-the-village) · Unscheduled |
+| Expand to five NPCs, a main quest, two optional quests and one consequential choice | Planned | Unscheduled |
+| Use three spells in exploration and combat against three enemy types and a boss | Planned | Unscheduled |
+| Save and restore progress across power cycles | Open | Requires a cartridge storage test |
+| Expand into a chapter campaign | Proposed | Revisit after playtesting the short adventure |
+
+**Released** means available in a published version. **Implemented** means verified on a development branch. **Planned** identifies an agreed goal. **Open** identifies missing evidence or a decision. **Proposed** identifies a possibility to evaluate.
+
+## Core loop and controls
+
+Explore a landmark, hear a clue, find a page, then revisit a place where the new spell matters. Let the changed scene or a character’s response point toward the next discovery. A player who visits early should find a clue or a way back.
+
+| Control | Opening behavior |
+|---|---|
+| D-pad or arrow keys | Walk and turn to face a person or object. |
+| Button 1 or Z | Talk, examine the pedestal and advance dialogue. Release before pressing again. |
+| Button 2 or X | Cast Light once learned. A cast lasts 24 frames. The animation must finish and the button must be released before another cast. |
+
+## Story and world
+
+### The Forgotten Village
+
+![The village with the hall north of the fountain, the pedestal to the west and the gate to the east](../../images/forgotten-village.png)
+
+The fountain divides the approach to the hall. The ceremony sends the traveler west, then the recovered spell draws them back across the square to the eastern arch. The final destination is someone they have already met.
+
+| Moment | What changes | Early or repeated visit |
+|---|---|---|
+| Face the keeper at the hall | The traveler receives the erased grimoire. | The keeper offers a clue about the western pedestal. The book is granted once. |
+| Examine the floating page | The page disappears, a chime sounds and the traveler learns Light. | Before the ceremony the page stays in place. After collection the keeper points east. |
+| Cast Light at the arch | The inscription names **Velis**, the fourth kingdom. | Casting elsewhere leaves the inscription unchanged. Later casts preserve the name. |
+| Return to the keeper | The keeper admits erasing Velis to hide the traveler. This ends the opening. | The answer reflects the discovery until reset. |
+
+The traveler now has a reason to distrust the account of three kingdoms. Who was looking for the traveler? What happened to Velis? Why did the page survive? These questions remain open in the playable story.
+
+### The forest
+
+The village road exits east at column 31, row 16. The forest entrance is on the west at column 0, row 16. The crossing must work before the ceremony, after collecting the page and after revealing Velis. Holding a direction must not bounce the traveler back.
+
+Light has a second purpose here. A faded marker should reward the player for recognizing the same kind of clue they saw at the gate. Casting at the marker reveals a trail and removes the matching collision barrier. A traveler without Light can return to the village. The trail stays open on later visits during the session.
+
+Keep the keeper, pedestal, inscription and fountain in the village. On return, restore the book, page, inscription and dialogue to the state the player earned. Reset starts a fresh journey.
+
+### Dungeon and campaign
+
+The first complete adventure should take **20–30 minutes** across the village, forest and dungeon. Its scope comes from [Beyond the village](../../roadmaps/v1.12.0.md#beyond-the-village). The full chapter campaign remains a later decision.
+
+| Design area | Target for the short adventure | Decisions still needed |
+|---|---|---|
+| Characters and quests | Five NPCs in total, including the keeper. One main quest and two optional quests. | Give each additional character a reason to be revisited. Decide which clues are essential and which deepen the mystery. |
+| Player choice | One choice with a consequence the player can observe. | What does the player know when choosing? Where will they see the outcome? |
+| Grimoire | Three spells including Light, each useful in combat and exploration. | Define Light’s combat effect. For each new page, pair an ability with a discovery about a kingdom. Decide how to select spells with two buttons. |
+| Combat | Three enemy types and one boss. | Choose attack patterns, damage, recovery and retry rules. Decide how the boss tests the spells the player learned. |
+| Dungeon | Complete the main quest and give the player a satisfying stopping point. | Decide what the dungeon reveals about Velis and which mystery should carry into a longer campaign. |
+
+Before assigning chapters, confirm the other kingdoms’ identities, the traveler’s connection to Velis and the ending against the original concept. This document records the design established in the repository. The linked conversation remains a source for details that have yet to be reconciled.
+
+## Art and sound
+
+Use the village as the visual reference. The hall’s red roof distinguishes it from the blue cottages. A fluttering cape shows the traveler at rest, the page bobs above its pedestal and moving water draws attention to the square. Light grows and fades above the traveler with two sparks. The changed gate remains readable after the animation ends.
+
+Carry the village’s trees and road edges into the forest. Make the open trail readable from its artwork and passable across the same cells. Check that the traveler remains visible around canopies, roofs and gates.
+
+The village theme keeps time while the fountain fades with distance. Pickup and spell cues share the four PSG channels with music and ambience. On crossing, listen for a stray fountain sound, a restarted melody or a cut-off cue. The forest’s musical identity remains open.
+
+## Cartridge and verification
+
+- Start with the fixed 32 KiB cartridge. The [released opening](../../releases/v1.12.0.md) left 13,245 bytes free. The [second-room experiment](../../milestones/75-second-room.md) is a separate measurement. Measure the playable round trip before deciding whether the dungeon needs compression or ROM banking.
+- Use 32 × 24 tile rooms, shared patterns and two palette slots. Keep story flags and interactions in [game code](../../../romkit/examples/grimoires/cmd/main.go). Author artwork, collision and placements in [Map](../../guides/smsengine-workspace.md#switch-or-create-rooms).
+- Progress currently lasts until reset. Prove a save, power cycle and restore on the intended cartridge before relying on battery-backed SRAM.
+- Replay important routes in SMS Engine and an independent emulator. Track physical console results separately. The opening has emulator evidence. A physical cartridge test and uncoached first-time player feedback remain outstanding.
+
+## Maintaining this document
+
+When planning a release, link its roadmap here and assign the relevant rows to milestones. Keep detailed tasks and test results in the roadmap and milestone records. When a milestone passes, update the player-visible behavior and link its evidence. Mark it released when the version ships. Carry unfinished playtests and design questions forward even when the surrounding release is complete.

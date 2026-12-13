@@ -66,6 +66,8 @@ Use a working copy and zero-based coordinates. In **Map → Entities**, place th
 
 The [movement notes](../../../docs/milestones/70-village-exploration.md#movement-and-artwork) describe the pose order and collision cell.
 
+[Full game design and progress across releases](../../../docs/games/grimoires/game-design.md) · Includes story spoilers.
+
 ## Opening design
 
 Every child at the ceremony receives a book. Yours has been scraped clean. The keeper insists the village has always belonged to three kingdoms, but one loose page remembers a fourth.
