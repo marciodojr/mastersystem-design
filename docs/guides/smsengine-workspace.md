@@ -183,7 +183,9 @@ In **Select**, the dashed outline marks the selection. Drag it or use the arrow 
 
 Choose **Tiles in place** to change each selected tile's orientation. Choose **Region** to flip or rotate the positions of all affected cells around the selection's top-left bounds. Sprites retain their orientation. Moves preserve instance IDs. Copies create new IDs. Occupied artwork, conflicting placements, a second spawn and out-of-bounds destinations block the operation. Priority filters protect hidden artwork. The Visibility checkboxes do not choose which layers to edit.
 
-Under **Tile attributes**, choose **0**, **1** or **Keep** for each row and click **Apply attributes**. A mixed row contains both values. Keep preserves each cell's current value.
+For one cell, **Tile attributes** highlights the current **Palette** and **Priority** values. Choose **0** or **1** to stage a change. The row label shows the original value until you click **Apply attributes**. Choose the original value again to cancel that row’s change. Apply before selecting a different cell or switching between **Base tiles** and **Scenery**.
+
+For multiple cells, each row starts on **Keep**. A **mixed** label means the selection contains both values. Leave **Palette** on **Keep** and choose **Priority → 1**, for example, to raise all selected tiles without changing any palette assignments. Click **Apply attributes** to commit the edit.
 
 Expand **Visibility** at the bottom of the sidebar. SMS Engine remembers whether the section is open. Under **Priority art**, choose **All**, **P0**, **P1**, or **None** to filter artwork by priority. Both priorities are visible by default. The separate **Priority** overlay marks high-priority artwork. The sprite preview still uses the full composed background for sprite occlusion.
 

@@ -1,0 +1,154 @@
+package rombuild_test
+
+import (
+	"bytes"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"slices"
+	"testing"
+
+	"github.com/marciodojr/mastersystem-design/internal/emulator"
+	"github.com/marciodojr/mastersystem-design/internal/input"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/actor"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
+)
+
+func TestGrimoiresVillage(t *testing.T) {
+	example := filepath.Join(filepath.Dir(mode4Example), "grimoires")
+	build := func() ([]byte, string) {
+		t.Helper()
+		root := t.TempDir()
+		for _, name := range []string{workspaceFilename, "cmd/main.go"} {
+			data, err := os.ReadFile(filepath.Join(example, name))
+			if err != nil {
+				t.Fatal(err)
+			}
+			path := filepath.Join(root, name)
+			if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(path, data, 0644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		output := filepath.Join(root, "village.sms")
+		usage, err := rombuild.BuildWithUsage(filepath.Join(root, workspaceFilename), output)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Logf("code %d, assets %d, free %d", usage.CodeBytes, usage.AssetBytes, usage.RemainingBytes())
+		rom, err := os.ReadFile(output)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return rom, filepath.Join(root, workspaceFilename)
+	}
+	rom, manifest := build()
+	again, _ := build()
+	if len(rom) != 32*1024 || !bytes.Equal(rom, again) {
+		t.Fatal("expected identical 32 KiB village cartridges")
+	}
+	machine, err := emulator.NewROMMachine(emulator.DefaultConfig(), rom)
+	if err != nil {
+		t.Fatal(err)
+	}
+	advanceRoom(t, machine, 0, 50)
+	project, err := rombuild.ReadProject(manifest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	colors, err := project.Palettes.Resolve()
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Compare the whole screen, including the background left behind by
+	// each step. Coordinates refer to the traveler's feet in pixels.
+	check := func(x, y int, pose string) {
+		t.Helper()
+		sprites := project.ActorLibrary.Sprites
+		index := slices.IndexFunc(sprites, func(s actor.Sprite) bool { return s.ID == pose })
+		if index < 0 {
+			t.Fatalf("missing pose %s", pose)
+		}
+		for row, cells := range *project.Tilemap {
+			for col, cell := range cells {
+				checkRoomPixels(t, machine, row, col, func(pixel int) byte {
+					bg := project.Tiles.Tiles[cell.Tile][pixel]
+					if cell.Priority && bg != 0 {
+						return colors[cell.Palette][bg]
+					}
+					for _, part := range sprites[index].Parts {
+						dx := 8*col + pixel%8 - x - part.X
+						dy := 8*row + pixel/8 - y - part.Y
+						if dx < 0 || dx >= 8 || dy < 0 || dy >= 8 {
+							continue
+						}
+						if ink := project.Tiles.Tiles[part.Tile][8*dy+dx]; ink != 0 {
+							return colors[1][ink]
+						}
+					}
+					return colors[cell.Palette][bg]
+				})
+			}
+		}
+	}
+	move := func(direction input.Button, steps, row, col int, pose string) {
+		t.Helper()
+		advanceRoom(t, machine, direction, 8*steps)
+		advanceRoom(t, machine, 0, 4)
+		check(col*8, row*8, pose)
+	}
+	check(120, 160, "south0")
+	advanceRoom(t, machine, input.ButtonUp, 6)
+	check(120, 156, "north2")
+	advanceRoom(t, machine, input.ButtonUp, 8)
+	check(120, 148, "north1")
+	advanceRoom(t, machine, 0, 6)
+	check(120, 144, "north0")
+	move(input.ButtonUp, 4, 16, 15, "north0") // fountain blocks the third step
+	move(input.ButtonLeft, 1, 16, 14, "west0")
+	move(input.ButtonUp, 6, 10, 14, "north0")
+	move(input.ButtonRight, 1, 10, 15, "east0")
+	move(input.ButtonUp, 1, 10, 15, "north0") // ceremony hall
+	move(input.ButtonLeft, 1, 10, 14, "west0")
+	move(input.ButtonDown, 4, 14, 14, "south0")
+	move(input.ButtonLeft, 6, 14, 8, "west0")
+	move(input.ButtonUp, 1, 14, 8, "north0") // page pedestal
+	move(input.ButtonLeft, 9, 14, 0, "west0")
+	move(input.ButtonRight, 14, 14, 14, "east0")
+	move(input.ButtonUp, 1, 13, 14, "north0")
+	move(input.ButtonRight, 12, 13, 24, "east0") // west pillar
+	move(input.ButtonDown, 3, 16, 24, "south0")
+	move(input.ButtonRight, 3, 16, 27, "east0")
+	move(input.ButtonUp, 2, 14, 27, "north0")
+	move(input.ButtonRight, 2, 14, 28, "east0") // east pillar
+	move(input.ButtonLeft, 1, 14, 27, "west0")
+	move(input.ButtonUp, 1, 13, 27, "north0") // head behind the keystone
+	move(input.ButtonUp, 2, 11, 27, "north0") // emerge on the cottage path
+	move(input.ButtonDown, 5, 16, 27, "south0")
+	move(input.ButtonRight, 5, 16, 31, "east0")
+	move(input.ButtonLeft, 14, 16, 17, "west0")
+	move(input.ButtonDown, 8, 23, 17, "south0")
+
+	// Move the spawn east and close a previously walkable road cell.
+	project.Placements[0].Column = 17
+	project.Environment[19][17].Properties = tilemap.Solid
+	encoded, err := json.Marshal(project)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(manifest, encoded, 0644); err != nil {
+		t.Fatal(err)
+	}
+	machine, err = emulator.NewROMMachine(emulator.DefaultConfig(), buildTestROM(t, manifest))
+	if err != nil {
+		t.Fatal(err)
+	}
+	advanceRoom(t, machine, 0, 50)
+	check(136, 160, "south0")
+	move(input.ButtonUp, 1, 20, 17, "north0")
+	move(input.ButtonLeft, 1, 20, 16, "west0")
+	move(input.ButtonUp, 1, 19, 16, "north0")
+}

@@ -147,6 +147,8 @@ While dragging the Tile pencil or painting Map artwork, press **Esc** to cancel 
 
 Open **Palettes → Editor** to [edit and share palettes](guides/use-asset-library.md#edit-and-share-palettes). Select a project card at the bottom and check **Palette information** for slot usage. Select an index from 0 through F and pick a master color. In **Map**, use the upper-right dropdowns to assign palettes to slots 0 and 1. Slot 1 also supplies sprite colors. To check a sprite with any project palette, select **Sprite** under **Preview** in Palettes. The preview leaves the Map assignments unchanged and treats sprite index 0 as transparent.
 
+In **Map → Select**, click a cell and scroll to **Tile attributes**. The highlighted buttons show its palette and priority. Choose **0** or **1**, then click **Apply attributes** and **Save**. For multiple cells, **Keep** preserves each cell’s existing value for that row. [Map layers and selection](guides/smsengine-workspace.md#work-with-map-layers)
+
 In **Sprites**, open **Preview** at the upper right to try a project palette on the sprite, pattern picker, and swatches. Choose **Map 1** to follow the current slot 1 assignment again. The choice lasts until you close the project or remove the chosen palette. Animations, Entities, Map, and the built ROM keep using Map slot 1.
 
 In **Tiles**, use the [two preview selectors](guides/smstile.md#inspect-colors-and-save) to try different colors on a tile set without changing the map. Save to keep the assignments.

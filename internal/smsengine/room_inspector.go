@@ -360,6 +360,7 @@ func (w *workspace) updateInspectorControls(cursor image.Point, clicked, pressed
 		}
 		for i, filter := range generatedMapInspector.PriorityFilters {
 			if cursor.In(l.priorityFilter(i)) {
+				room.region.attributes = [2]string{}
 				room.overlays[normalArtwork] = filter.Normal
 				room.overlays[highArtwork] = filter.High
 				room.redraw = true
@@ -374,6 +375,7 @@ func (w *workspace) updateInspectorControls(cursor image.Point, clicked, pressed
 			continue
 		}
 		if room.tool == selectCells {
+			room.region.attributes = [2]string{}
 			room.selectionScenery = target.Tool == paintScenery
 			room.cancelSelectionMove()
 		} else {

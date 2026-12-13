@@ -1,0 +1,62 @@
+# Grimoires of the Fallen Kingdom
+
+Use the **arrow keys or D-pad** to explore the Forgotten Village. Walk north from the southern road, skirt the fountain and approach the red-roofed hall. Follow the western road to the page on its pedestal or take the eastern road to the rune-carved stone arch. Walk north through the arch to reach the cottage or follow the road below it to the east exit. The traveler can walk and turn. The keeper and spell interactions are [planned next](../../../docs/roadmaps/v1.12.0.md#71-receive-the-erased-grimoire).
+
+![The Forgotten Village running in SMS Engine](../../../docs/images/forgotten-village.png)
+
+## Open the village
+
+From the repository root, work on a copy so edits leave the reference scene intact.
+
+```sh
+mkdir -p romkit/build
+village=$(mktemp -d romkit/build/grimoires.XXXXXX)
+cp -R romkit/examples/grimoires/cmd romkit/examples/grimoires/smsengine.json "$village/"
+go run ./cmd/smsengine workspace "$village"
+```
+
+Choose **Emulator → Build & Play**. See the [workspace guide](../../../docs/guides/smsengine-workspace.md) for desktop setup. For a display-free build from the original sources, run the following from the repository root.
+
+```sh
+mkdir -p romkit/build
+go run ./cmd/smsengine-cli build -o romkit/build/grimoires.sms romkit/examples/grimoires/smsengine.json
+```
+
+The Go source and all 82 tile patterns, map cells and palettes are original contributions under the [repository license](../../../LICENSE). The manifest holds the editable art. The build regenerates binary exports locally.
+
+## Change the route
+
+Use a working copy and zero-based coordinates. In **Map → Entities**, place the Traveler spawn at row 20, column 17, two cells east of its original position. In **Env. → Paint**, mark row 19, column 17 Solid. Choose **Save**, reopen the copy, then **Build & Play**. Up turns the traveler toward the hall but the new wall blocks the step. Move left once and then up to pass it.
+
+The [movement notes](../../../docs/milestones/70-village-exploration.md#movement-and-artwork) describe the pose order and collision cell.
+
+## Opening design
+
+Every child at the ceremony receives a book. Yours has been scraped clean. The keeper insists the village has always belonged to three kingdoms, but one loose page remembers a fourth.
+
+| Planned action | Result |
+|---|---|
+| Walk north with the D-pad | Find the keeper at the hall. The fountain splits the approach into two paths. |
+| Face the keeper and press Button 1 | Receive the book and learn where to search. |
+| Examine the loose page with Button 1 | Learn Light. Finding it early leaves it in place until the ceremony. |
+| Cast Light with Button 2 at the east gate | Read the missing kingdom’s name. |
+| Return to the keeper | A new answer ends the opening. Reset clears the quest. |
+
+## Engine requirements log
+
+| Capability | Current evidence or next check |
+|---|---|
+| Two palettes on one map | The hall and cottages reuse roof tiles. The map selects their colors. The [village test](../../../internal/romkit/rombuild/grimoires_test.go) compares every pixel after boot. |
+| Walking and collision | The replay verifies a moved spawn, a new wall and the detour. The gate and the traveler share slot 1. |
+| Dialogue and quest state | Start with game-owned glyph indices and flags. Test button holds and repeat visits before proposing editor support. |
+| Light | Reuse the tile and sound tools. Test the gate before and after recovery and record any missing runtime operations. |
+
+## Tutorial outline
+
+1. **Start a cartridge.** In a copy, change color index 10 in **Village daylight**, save and rebuild. Compare the hall roof with the cottages. Their shared pattern stays intact while **Slate roofs** keeps the cottages blue.
+2. **Walk the village.** Move a wall and replay the route around the fountain.
+3. **Meet the keeper.** Compare the first conversation and the return visit.
+4. **Reveal the inscription.** Teach Light and show how the gate responds.
+5. **Replay the opening.** Trace a missed cue from controller input to a visible change.
+
+The first two lessons use the current cartridge.

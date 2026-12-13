@@ -81,3 +81,9 @@ The green-screen, Mode 4 starter, tile export, tile-and-sound, asset pilot, and 
 `generate-audio.png` shows the workspace Sound Generator with the Error role and seed 42 under Xvfb. **Add to project** places a candidate in the local editor.
 
 `sound-library.png` shows the workspace Sound Library under Xvfb with the bundled sample library filtered by `Library room`.
+
+## Forgotten Village workspace
+
+`forgotten-village.png` is a 900 × 680 SMS Engine workspace capture of the original [Grimoires project](../../romkit/examples/grimoires/README.md) under the [repository license](../../LICENSE). See the [milestone 70 capture details](../milestones/70-village-exploration.md#verification).
+
+`grimoires-traveler.png` shows the 12 original traveler poses rendered at 10× scale from the [workspace tiles and sprite palette](../../romkit/examples/grimoires/smsengine.json). The artwork uses the [repository license](../../LICENSE).
