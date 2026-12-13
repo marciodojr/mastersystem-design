@@ -55,6 +55,9 @@ func (layers Layers) WithTileIDs(project tile.Project) (Layers, error) {
 	}
 	limit := min(PatternLimit, len(project.Catalog.Slots), len(project.Tiles))
 	if err := saved.visitPatterns(func(cell *Cell) error {
+		if cell.TileID != 0 {
+			return fmt.Errorf("cannot save unresolved tile ID %d", cell.TileID)
+		}
 		if cell.Tile < 0 || cell.Tile >= limit {
 			return fmt.Errorf("references tile %d, outside range [0, %d)", cell.Tile, limit)
 		}

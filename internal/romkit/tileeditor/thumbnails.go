@@ -46,3 +46,10 @@ func (c *thumbnailCache) draw(screen *ebiten.Image, bounds image.Rectangle, proj
 	op.GeoM.Translate(float64(bounds.Min.X), float64(bounds.Min.Y))
 	screen.DrawImage(src, &op)
 }
+
+func (c *thumbnailCache) dispose() {
+	if c.sheet != nil {
+		c.sheet.Dispose()
+	}
+	*c = thumbnailCache{}
+}

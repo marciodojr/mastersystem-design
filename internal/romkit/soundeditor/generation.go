@@ -29,7 +29,6 @@ type generationPanel struct {
 	first, step   int
 	menu          string
 	timeline      timelineState
-	approved      [generationCount]bool
 	role          int
 	style         string
 	saved         []string
@@ -51,7 +50,6 @@ func (e *editor) openGeneration() {
 	e.resetCueView()
 	e.report("", false)
 	e.refreshBatches()
-	e.refreshSoundLibrary()
 }
 
 func defaultCueStyle(role string) string {
@@ -95,9 +93,7 @@ func cueGroupFor(role string) int {
 }
 
 func (e *editor) selectGenerationRole(role string) {
-	if e.generateCues(slices.Index(cueRoles, role), e.generation.seed) {
-		e.refreshSoundLibrary()
-	}
+	e.generateCues(slices.Index(cueRoles, role), e.generation.seed)
 }
 
 func (e *editor) closeGeneration() {

@@ -2,23 +2,17 @@ package tileeditor
 
 import (
 	"image"
-	"os"
-	"path/filepath"
 	"testing"
 
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 )
 
 func TestRoomPreviewSelectsExportedTileSlot(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "batch.json")
-	if err := os.WriteFile(path, []byte(`{"recipe":"grass","layout":[[2,0],[1,0]]}`), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	layout, err := loadPreviewLayout(path)
+	layout, err := validatePreviewLayout([][]int{{2, 0}, {1, 0}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	editor := editor{project: tile.NewProject(), previewLayout: layout, showRoom: true}
+	editor := editor{project: tile.NewProject(), previewLayout: layout, tileSession: tileSession{showRoom: true}}
 	editor.project.Tiles = make([]tile.Tile, 3)
 	area := editor.layout().panel.Viewport
 	scale := editor.roomPreviewZoom(area)
@@ -50,11 +44,7 @@ func TestRoomPreviewClampsPanAtIntegerScale(t *testing.T) {
 func TestTileRemovalPreservesRoomPreviewReferences(t *testing.T) {
 	project := tile.NewProject()
 	project.Tiles = []tile.Tile{{}, {1}, {2}}
-	view := editor{project: project, previewLayout: [][]int{{2}}, selectedTile: 1}
-	if err := view.removeTiles([]int{1}); err == nil {
-		t.Fatal("standalone removal would have changed the external preview")
-	}
-	view.embedded = true
+	view := editor{project: project, previewLayout: [][]int{{2}}, tileSession: tileSession{selectedTile: 1}}
 	if err := view.removeTiles([]int{2}); err == nil {
 		t.Fatal("embedded removal would have deleted a preview tile")
 	}

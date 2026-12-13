@@ -1,15 +1,11 @@
 package tileeditor
 
 import (
-	"encoding/json"
 	"fmt"
 	"image"
 	"math/rand/v2"
-	"os"
-	"path/filepath"
 	"slices"
 	"strconv"
-	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
@@ -98,48 +94,7 @@ func (editor *editor) closeGeneration() {
 
 func (editor *editor) useTerrainCandidate() {
 	panel := &editor.generation
-	editor.openVisualProject(panel, panel.candidates[panel.selected])
-}
-
-func (editor *editor) openVisualProject(panel *terrainPanel, project tile.Project) {
-	if editor.embedded {
-		editor.addVisualProject(panel, project)
-		return
-	}
-	if editor.dirty {
-		editor.report("Save your changes before opening a new project.", true)
-		return
-	}
-	project.EnsureCatalog()
-	path, err := saveTerrainCandidate(editor.terrainDir, panel, project)
-	if err != nil {
-		editor.report("Save candidate failed: "+err.Error(), true)
-		return
-	}
-	editor.projectPath = path
-	if editor.defaultExport {
-		editor.exportDir = filepath.Dir(path)
-	}
-	editor.project = project
-	editor.resetArt()
-	editor.history = localHistory{}
-	editor.tileFilter = TileSetFilter{}
-	editor.project.Tiles = append([]tile.Tile(nil), project.Tiles...)
-	editor.previewLayout = slices.Clone(panel.layout)
-	for i := range editor.previewLayout {
-		editor.previewLayout[i] = slices.Clone(panel.layout[i])
-	}
-	editor.previewOffset = image.Point{}
-	editor.roomZoom = 0
-	editor.showRoom = true
-	editor.selectedTile = 0
-	if panel.role != 0 {
-		editor.selectedTile = len(project.Tiles) - 1
-	}
-	editor.selectedColor = 1
-	editor.confirmClose = false
-	editor.closeGeneration()
-	editor.report("Created "+filepath.Base(editor.projectPath), false)
+	editor.addVisualProject(panel, panel.candidates[panel.selected])
 }
 
 func (editor *editor) addVisualProject(panel *terrainPanel, project tile.Project) {
@@ -238,56 +193,6 @@ func nearestColor(palette [tile.Colors]byte, value byte) int {
 	return best
 }
 
-func saveTerrainCandidate(parent string, panel *terrainPanel, project tile.Project) (string, error) {
-	if err := os.MkdirAll(parent, 0o755); err != nil {
-		return "", err
-	}
-	role := visualRoles[panel.role]
-	assetType := assetgen.VisualTypes(role)[panel.assetType]
-	typeID := strings.ReplaceAll(strings.ToLower(assetType), " ", "-")
-	name := fmt.Sprintf("%s-%02d", typeID, panel.selected+1)
-	roomMaterial := ""
-	var roomSeed *uint64
-	if role != "Terrain" {
-		roomSeed = &panel.roomSeed
-		roomMaterial = terrainMaterials[panel.material]
-		name = fmt.Sprintf("%s-%s-on-%s-%02d", strings.ToLower(role), typeID, strings.ToLower(roomMaterial), panel.selected+1)
-	}
-	dir, err := os.MkdirTemp(parent, name+"-")
-	if err != nil {
-		return "", err
-	}
-	manifest := struct {
-		Recipe        string  `json:"recipe"`
-		Role          string  `json:"role"`
-		AssetType     string  `json:"assetType"`
-		RoomMaterial  string  `json:"roomMaterial,omitempty"`
-		RoomSeed      *uint64 `json:"roomSeed,omitempty"`
-		RecipeVersion int     `json:"recipeVersion"`
-		Seed          uint64  `json:"seed"`
-		Candidate     string  `json:"candidate"`
-		Layout        [][]int `json:"layout"`
-	}{typeID, strings.ToLower(role), assetType, roomMaterial, roomSeed, assetgen.RecipeVersion, panel.seed, name, panel.layout}
-	data, err := json.MarshalIndent(manifest, "", "  ")
-	if err != nil {
-		os.Remove(dir)
-		return "", err
-	}
-	path := filepath.Join(dir, name+".json")
-	layoutPath := path + ".layout.json"
-	if err := os.WriteFile(layoutPath, append(data, '\n'), 0o644); err != nil {
-		os.Remove(layoutPath)
-		os.Remove(dir)
-		return "", err
-	}
-	if err := project.Save(path); err != nil {
-		os.Remove(layoutPath)
-		os.Remove(dir)
-		return "", err
-	}
-	return path, nil
-}
-
 func (p *terrainPanel) pattern() int {
 	if p.role != 0 {
 		return len(p.candidates[p.selected].Tiles) - 1
@@ -315,22 +220,14 @@ func (p *terrainPanel) scene() [][]int {
 	return p.layout
 }
 
-func (e *editor) generatorAction(id string, delta int, l editorLayout) {
-	p := &e.generation
-	switch id {
-	case "grid":
-		p.grid = !p.grid
-		return
-	case "plus", "minus":
-		if p.previewZoom == 0 {
-			p.previewZoom = fitRoomZoom(l.panel.Viewport, p.scene())
-		}
-		p.previewZoom = max(1, min(128, p.previewZoom+delta))
-		return
-	case "fit":
-	default:
-		p.view = id
+func (p *terrainPanel) zoomPreview(viewport image.Rectangle, delta int) {
+	if p.previewZoom == 0 {
+		p.previewZoom = fitRoomZoom(viewport, p.scene())
 	}
+	p.previewZoom = max(1, min(128, p.previewZoom+delta))
+}
+
+func (p *terrainPanel) fitPreview() {
 	p.previewZoom = 0
 	p.previewOffset = image.Point{}
 }
@@ -377,9 +274,9 @@ func (e *editor) drawGenerationInspector(s *ebiten.Image, l editorLayout) {
 	e.generationPanel(s, l, false)
 }
 
-func (e *editor) updateGeneration(c image.Point, l editorLayout) {
+func (e *editor) updateGeneration(l editorLayout, clicked bool) {
 	p := &e.generation
-	clicked := inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft)
+	c := e.cursor
 	if !p.typing && inpututil.IsKeyJustPressed(ebiten.KeyEscape) {
 		e.closeGeneration()
 		return

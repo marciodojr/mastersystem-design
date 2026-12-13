@@ -185,6 +185,7 @@ func (e *editor) clickTimeline(p image.Point) bool {
 			if j >= 0 && absDistance(a.x(ss[j].end)-p.X) <= 5 {
 				e.selected = j
 				t.drag = &boundaryDrag{p.X, ss[j].end - ss[j].start, float64(a.extent) / float64(a.total)}
+				e.beginAdjustment(numberControl{field: framesField}, p, e.dragBoundary)
 				return true
 			}
 		}
@@ -203,17 +204,11 @@ func (e *editor) dragBoundary(x int) {
 
 func (e *editor) updateTimeline(p image.Point, l soundLayout) bool {
 	t := e.activeTimeline()
-	if t.drag != nil || t.scrolling {
-		if !ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft) {
-			t.scrolling = false
-			if t.drag != nil {
-				t.drag = nil
-				e.selectStep(e.selected)
-			}
-		} else if t.drag != nil {
-			e.dragBoundary(p.X)
-		} else {
+	if t.scrolling {
+		if ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft) {
 			t.scroll = e.axis(l).bar.OffsetAt(p, t.grab)
+		} else {
+			t.scrolling = false
 		}
 		return true
 	}
@@ -234,11 +229,11 @@ func (e *editor) timelineKeys() {
 	case inpututil.IsKeyJustPressed(ebiten.KeyRight):
 		e.selectStep(e.stepIndex() + 1)
 	case inpututil.IsKeyJustPressed(ebiten.KeyEqual) || inpututil.IsKeyJustPressed(ebiten.KeyNumpadAdd):
-		e.zoomTimeline("zoom_in")
+		e.runToolbarAction("zoom_in")
 	case inpututil.IsKeyJustPressed(ebiten.KeyMinus) || inpututil.IsKeyJustPressed(ebiten.KeyNumpadSubtract):
-		e.zoomTimeline("zoom_out")
+		e.runToolbarAction("zoom_out")
 	case inpututil.IsKeyJustPressed(ebiten.KeyF):
-		e.zoomTimeline("fit")
+		e.runToolbarAction("fit")
 	case inpututil.IsKeyJustPressed(ebiten.KeySpace):
 		e.runToolbarAction("preview")
 	}

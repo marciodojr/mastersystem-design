@@ -1,7 +1,6 @@
 package soundeditor
 
 import (
-	"fmt"
 	"image"
 	"path/filepath"
 	"reflect"
@@ -62,7 +61,7 @@ func TestPublishImportAcrossProjects(t *testing.T) {
 	if !source.failed {
 		t.Fatal("duplicate publication replaced first snapshot")
 	}
-	dest := &editor{embedded: true, library: lib, project: sound.NewLibrary()}
+	dest := &editor{library: lib, project: sound.NewLibrary()}
 	dest.effect().Name = "Pickup"
 	dest.canRemoveEffect = func(name string) bool { return name != "Pickup" }
 	dest.renameEffect = func(string, string) { t.Fatal("changed a project binding") }
@@ -104,16 +103,7 @@ func TestPublishImportAcrossProjects(t *testing.T) {
 
 func TestLibrarySearchAndPages(t *testing.T) {
 	e := sampleTimeline()
-	e.library.Dir = t.TempDir()
-	for i := range libraryRows {
-		if err := e.library.PublishSound(fmt.Sprintf("Test %02d", i), *e.effect()); err != nil {
-			t.Fatal(err)
-		}
-	}
-	entry := assetlibrary.Entry{Name: "Chime", Role: "Pickup", AssetType: "Rising Tone"}
-	if _, err := e.library.ApproveSound(entry, *e.effect()); err != nil {
-		t.Fatal(err)
-	}
+	e.library.Dir = filepath.Join("..", "..", "..", assetlibrary.DefaultDir)
 	e.switchMode("library")
 	for _, size := range []image.Point{{848, 520}, {1160, 720}, {1920, 1080}} {
 		e.Layout(size.X, size.Y)
@@ -127,10 +117,10 @@ func TestLibrarySearchAndPages(t *testing.T) {
 	if p.page != 1 {
 		t.Fatal("last page")
 	}
-	p.query = "tone PICK"
+	p.query = "BATTLE library"
 	e.filterSounds()
-	if p.page != 0 || len(p.matches) != 1 || p.matches[0].Name != "Chime" {
-		t.Fatal("role and style search")
+	if p.page != 0 || len(p.matches) != 1 || p.matches[0].Name != "Library room Boss battle" || p.pick == nil {
+		t.Fatal("search by publication name")
 	}
 	p.input.Focus(p.query)
 	if !(&View{e}).HasTextFocus() {

@@ -54,3 +54,26 @@ func Grid(screen *ebiten.Image, origin image.Point, cellSize, columns, rows int,
 		ui.FillRect(screen, image.Rect(origin.X, y, end.X, y+1), tint)
 	}
 }
+
+// SpritePattern stores only visible pixels, at native resolution, so moving
+// or zooming a sprite can reuse the same decoded artwork.
+type SpritePattern struct{ pixels []spritePixel }
+type spritePixel struct {
+	at    image.Point
+	color color.RGBA
+}
+
+func DecodeSprite(pattern tile.Tile, palette [tile.Colors]byte) SpritePattern {
+	var out SpritePattern
+	pixels(pattern, true, func(x, y int, index byte) {
+		out.pixels = append(out.pixels, spritePixel{image.Pt(x, y), Color(palette[index])})
+	})
+	return out
+}
+
+func (p SpritePattern) Draw(screen *ebiten.Image, origin image.Point, scale int) {
+	for _, pixel := range p.pixels {
+		at := origin.Add(pixel.at.Mul(scale))
+		ui.FillRect(screen, image.Rectangle{Min: at, Max: at.Add(image.Pt(scale, scale))}, pixel.color)
+	}
+}

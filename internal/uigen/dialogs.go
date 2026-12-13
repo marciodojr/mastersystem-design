@@ -8,22 +8,13 @@ import (
 type dialogPrompt struct{ Title, Message, Confirm string }
 
 func writeEditorDialogs(out *strings.Builder, dialogs map[string]dialogPrompt, placeholder string) error {
-	if len(dialogs) != 3 {
-		return fmt.Errorf("expected close, reopen and remove dialogs")
+	d, ok := dialogs["remove"]
+	if !ok || len(dialogs) != 1 {
+		return fmt.Errorf("expected only a remove dialog")
 	}
-	for _, key := range []string{"close", "reopen", "remove"} {
-		d := dialogs[key]
-		message := d.Message
-		if key == "remove" {
-			if !strings.Contains(message, placeholder) {
-				return fmt.Errorf("remove dialog requires %s", placeholder)
-			}
-			message = strings.Replace(message, placeholder, "", 1)
-		}
-		if strings.TrimSpace(d.Title) == "" || strings.TrimSpace(d.Confirm) == "" || strings.TrimSpace(d.Message) == "" || strings.ContainsAny(message, "{}") {
-			return fmt.Errorf("invalid %s dialog", key)
-		}
-		fmt.Fprintf(out, "var %sPrompt=ui.DialogPrompt{Title:%q,Message:%q,Confirm:%q}\n", key, d.Title, d.Message, d.Confirm)
+	if strings.TrimSpace(d.Title) == "" || strings.TrimSpace(d.Confirm) == "" || strings.Count(d.Message, placeholder) != 1 || strings.ContainsAny(strings.Replace(d.Message, placeholder, "", 1), "{}") {
+		return fmt.Errorf("remove dialog requires a title, confirmation and one %s", placeholder)
 	}
+	fmt.Fprintf(out, "var removePrompt=ui.DialogPrompt{Title:%q,Message:%q,Confirm:%q}\n", d.Title, d.Message, d.Confirm)
 	return nil
 }

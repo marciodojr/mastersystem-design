@@ -5,6 +5,8 @@ import (
 	"go/format"
 	"slices"
 	"strings"
+
+	"github.com/marciodojr/mastersystem-design/internal/romkit/tileui"
 )
 
 func generateTileControls(data []byte) ([]byte, error) {
@@ -16,7 +18,7 @@ func generateTileControls(data []byte) ([]byte, error) {
 			Gap, Separator int
 			MenuWidth      int `yaml:"menu_width"`
 		}
-		Groups  map[string][]struct{ ID, Label, Hint, Icon string }
+		Groups  map[string][]struct{ ID, Label, Hint string }
 		Labels  map[string]string
 		Dialogs map[string]dialogPrompt
 	}
@@ -37,46 +39,52 @@ func generateTileControls(data []byte) ([]byte, error) {
 	}
 	var out strings.Builder
 	fmt.Fprintf(&out, "%spackage tileeditor\n\nimport \"github.com/marciodojr/mastersystem-design/internal/frontend/ui\"\nvar tileToolbar=ui.CompactToolbar{Format:%s,Gap:%d,Separator:%d,MenuWidth:%d}\n", header, buttonFormat, t.Gap, t.Separator, t.MenuWidth)
-	groups := []struct{ name, actions string }{
-		{"history", "undo redo"},
-		{"project", "save reopen export"},
-		{"views", "pixels room"},
-		{"preview", "region repeat compare"},
-		{"palettes", "primary alternate"},
-		{"channels", "red green blue"},
-		{"seed", "random lock"},
-		{"counts", "two four eight"},
-		{"batch", "batch open selected all"},
-		{"library", "browse publish"},
-		{"sets", "new rename duplicate remove"},
-		{"tiles", "add duplicate remove left right copy paste"},
-		{"arrange", "one wide tall square large"},
-		{"browser", "sets add duplicate remove left right copy paste out in ids grid expand arrange"},
+	type group struct {
+		name    string
+		actions []string
 	}
-	if len(c.Groups) != len(groups) {
-		return nil, fmt.Errorf("unexpected tile control groups")
+	groups := []group{
+		{"history", []string{"undo", "redo"}},
+		{"views", strings.Fields("pixels room")},
+		{"preview", strings.Fields("region repeat compare")},
+		{"palettes", strings.Fields("primary alternate")},
+		{"channels", strings.Fields("red green blue")},
+		{"seed", strings.Fields("random lock")},
+		{"counts", strings.Fields("two four eight")},
+		{"batch", strings.Fields("batch open selected all")},
+		{"library", strings.Fields("browse publish")},
+		{"sets", strings.Fields("new rename duplicate remove")},
+		{"tiles", strings.Fields("add duplicate remove left right copy paste")},
+		{"arrange", strings.Fields("one wide tall square large")},
+		{"browser", tileui.Browser.Commands()},
+	}
+	for name := range c.Groups {
+		if !slices.ContainsFunc(groups, func(g group) bool { return g.name == name }) {
+			return nil, fmt.Errorf("unknown Tile control group %q", name)
+		}
 	}
 	for _, g := range groups {
 		items := c.Groups[g.name]
-		ids := strings.Fields(g.actions)
-		if len(items) != len(ids) {
-			return nil, fmt.Errorf("%s requires %v", g.name, ids)
-		}
+		ids := g.actions
 		fmt.Fprintf(&out, "var %sOps=tileControls{\n", g.name)
 		for _, b := range items {
+			if g.name == "tiles" {
+				if _, err := tileui.Browser.ResolveCommand(b.ID); err != nil {
+					return nil, err
+				}
+			}
 			i := slices.Index(ids, b.ID)
 			if i < 0 || strings.TrimSpace(b.Label) == "" || g.name == "browser" && strings.TrimSpace(b.Hint) == "" {
 				return nil, fmt.Errorf("invalid or duplicate %s control %q", g.name, b.ID)
 			}
-			if g.name == "project" {
-				if !slices.Contains([]string{"Save", "Reopen", "Export"}, b.Icon) || strings.TrimSpace(b.Hint) == "" {
-					return nil, fmt.Errorf("project action %q requires a registered icon and hint", b.ID)
-				}
-			} else if b.Icon != "" || g.name != "browser" && b.Hint != "" {
-				return nil, fmt.Errorf("unsupported icon or hint for %s", g.name)
+			if g.name != "browser" && b.Hint != "" {
+				return nil, fmt.Errorf("unsupported hint for %s", g.name)
 			}
 			ids = slices.Delete(ids, i, i+1)
-			fmt.Fprintf(&out, "{id:%q,label:%q,hint:%q,icon:%q},\n", b.ID, b.Label, b.Hint, b.Icon)
+			fmt.Fprintf(&out, "{id:%q,label:%q,hint:%q},\n", b.ID, b.Label, b.Hint)
+		}
+		if len(ids) > 0 {
+			return nil, fmt.Errorf("%s missing controls %v", g.name, ids)
 		}
 		out.WriteString("}\n")
 	}

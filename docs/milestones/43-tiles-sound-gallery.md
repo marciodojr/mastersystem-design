@@ -92,7 +92,7 @@ A Map paint regression was reproduced in isolated Xvfb with `EGL_PLATFORM=x11`. 
 
 ## Component Gallery
 
-`smsengine gallery` opens without a workspace. It uses the production button states, toolbar, zoom slider, Grid control, dropdown, checkbox, and scrollbar. Its text-entry and confirmation examples exercise focus and input capture. They keep their interaction state inside the gallery until shared focus and modal handling lands in milestone 45. [Command and component catalog](../../CONTRIBUTING.md#component-gallery)
+`smsengine gallery` opens without a workspace. It uses the production button states, toolbar, zoom slider, Grid control, dropdown, checkbox, and scrollbar. Its text-entry and confirmation examples exercise focus and input capture. They keep their interaction state inside the gallery until shared focus and modal handling lands in milestone 45. The command was retired during v1.10.0. [Current control checks](../../CONTRIBUTING.md#verify-shared-controls)
 
 On `MARCIO-DIAS` in Xvfb with `EGL_PLATFORM=x11`, the gallery resized to 1100 × 760 and 780 × 540. At the minimum size it accepted zoom, Grid, checkbox, dropdown, and scrollbar input. Keyboard focus accepted text, Escape canceled reset and preserved it, and Enter confirmed reset. Xvfb reported no DRI3 hardware acceleration.
 

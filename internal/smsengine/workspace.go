@@ -59,6 +59,8 @@ type workspace struct {
 	face           *text.GoTextFace
 	logFace        *text.GoTextFace
 	tab            tab
+	tileModule     *tileeditor.Module
+	mapModule      mapModule
 	tiles          *tileeditor.View
 	sound          *soundeditor.View
 	play           *frontend.Playback
@@ -66,7 +68,6 @@ type workspace struct {
 	canvas         *ebiten.Image
 	effectBindings map[string]string
 	editorHistory  [7]editorHistory
-	pendingHistory *editorCheckpoint
 	room           roomEditor
 	actors         actorEditor
 	size           image.Point
@@ -112,9 +113,7 @@ func Run(dir, libraryDir string) error {
 	ebiten.SetWindowClosingHandled(true)
 	ebiten.SetTPS(60)
 	ebiten.SetRunnableOnUnfocused(false)
-	err = ebiten.RunGame(w)
-	w.stopSound()
-	return w.finish(err)
+	return w.finish(ebiten.RunGame(w))
 }
 
 func newWorkspace() (*workspace, error) {
@@ -126,12 +125,22 @@ func newWorkspace() (*workspace, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &workspace{
-		face:      &text.GoTextFace{Source: face, Size: ui.BodyFontSize},
-		logFace:   logFace,
-		logFilter: defaultLogFilter,
-		size:      image.Pt(initialWidth, initialHeight),
-	}, nil
+	tiles, err := tileeditor.NewModule()
+	if err != nil {
+		return nil, err
+	}
+	w := &workspace{
+		tileModule: tiles,
+		face:       &text.GoTextFace{Source: face, Size: ui.BodyFontSize},
+		logFace:    logFace,
+		logFilter:  defaultLogFilter,
+		size:       image.Pt(initialWidth, initialHeight),
+	}
+	w.mapModule, err = newMapModule(w)
+	if err != nil {
+		return nil, err
+	}
+	return w, nil
 }
 
 func (w *workspace) Layout(width, height int) (int, int) {
@@ -256,6 +265,16 @@ func (w *workspace) Update() error {
 }
 
 func (w *workspace) updateMap(cursor image.Point, clicked, pressed bool) {
+	if w.tab != mapTab || w.dialog != noDialog {
+		return
+	}
+	if w.room.placement.Active() && inpututil.IsKeyJustPressed(ebiten.KeyEscape) {
+		w.room.placement.Cancel()
+		return
+	}
+	if w.routePlacement(cursor, clicked, pressed) {
+		return
+	}
 	layout := w.mapLayout()
 	if w.room.Visual != nil && !w.room.pickerFilter.Open && (w.updateToolInputs(cursor, clicked, layout) || w.updatePickerSearch(cursor, clicked, layout)) {
 		if clicked {
@@ -269,7 +288,7 @@ func (w *workspace) updateMap(cursor image.Point, clicked, pressed bool) {
 	if w.room.tool == selectCells && w.regionShortcut() {
 		return
 	}
-	if w.room.updateHistoryShortcut() {
+	if w.updateHistoryShortcut() {
 		return
 	}
 	if inpututil.IsKeyJustPressed(ebiten.KeyEscape) {
@@ -362,10 +381,16 @@ func (w *workspace) open(dir string) error {
 	if w.libraryDir != "" {
 		approvedDir, sharedDir = w.libraryDir, w.libraryDir
 	}
-	tileView, err := tileeditor.NewEmbedded(tiles, cfg.TileLayout, sharedDir, w.editorNotifier("TILES"))
+	tileView, err := w.tileModule.PrepareEmbedded(tiles, cfg.TileLayout, sharedDir, w.editorNotifier("TILES"))
 	if err != nil {
 		return err
 	}
+	// The current project owns its views until replacement can commit.
+	defer func() {
+		if w.tiles != tileView {
+			tileView.Dispose()
+		}
+	}()
 	layers, err := cfg.RoomLayers()
 	if err != nil {
 		return err
@@ -379,9 +404,13 @@ func (w *workspace) open(dir string) error {
 		return err
 	}
 	w.stopSound()
-	if err := w.finish(nil); err != nil {
+	if err := w.closePlayback(); err != nil {
 		return err
 	}
+	if w.tiles != nil {
+		w.tiles.Dispose()
+	}
+	w.room.placement.Cancel()
 	w.project, w.name = p, cfg.Name
 	w.tiles, w.sound = tileView, soundView
 	size := w.contentBounds().Size()
@@ -417,11 +446,14 @@ func (w *workspace) open(dir string) error {
 			}
 		}
 	}
+	w.tiles.OnTilesChanged(w.mapTilesChanged)
+	w.tiles.OnTilesChanged(w.spriteTilesChanged)
 	w.tiles.SetTileChangeHandlers(func(from, to int) bool {
 		if !w.room.swap(from, to) {
 			return false
 		}
 		w.actors.swap(from, to)
+		w.clearActorHistory()
 		return true
 	}, func() int {
 		if w.room.Visual != nil {
@@ -430,7 +462,6 @@ func (w *workspace) open(dir string) error {
 		return tile.MaxTiles
 	}, w.remapRemovedTiles)
 	w.editorHistory = [7]editorHistory{}
-	w.pendingHistory = nil
 	w.effectBindings = maps.Clone(cfg.Effects)
 	w.sound.SetEffectHandlers(func(old, new string) {
 		for asset, name := range w.effectBindings {
@@ -441,6 +472,7 @@ func (w *workspace) open(dir string) error {
 	}, w.canRemoveEffect)
 	w.playingROM = nil
 	w.tab, w.dialog = tilesTab, noDialog
+	w.tiles.Activate()
 	w.event(slog.LevelInfo, "PROJECT", "Project opened", slog.String("name", w.name))
 	openedStatus := w.latest
 	w.event(slog.LevelInfo, "ASSETS", "Assets loaded", slog.Int("tiles", len(tiles.Tiles)),
@@ -463,6 +495,10 @@ func catalogPath(p project) string {
 }
 
 func (w *workspace) save() error {
+	w.room.placement.Release()
+	w.tiles.CommitGesture()
+	w.sound.CommitGesture()
+	w.finishEditorHistory(false)
 	cfg, err := w.project.readConfig()
 	if err != nil {
 		return err
@@ -498,9 +534,12 @@ func (w *workspace) save() error {
 	}
 	w.tiles.MarkSaved()
 	w.actors.dirty = false
-	w.room.history.saved = w.room.history.current
+	w.actors.versions.MarkSaved()
+	w.editorHistory[tilesTab].MarkSaved()
+	w.room.history.MarkSaved()
 	w.room.history.strokeRecorded = false
 	w.room.dirty = false
+	w.editorHistory[soundTab].MarkSaved()
 	w.sound.MarkSaved()
 	w.name = cfg.Name
 	return nil
@@ -522,9 +561,9 @@ func (w *workspace) selectTab(next tab) {
 	w.logDragging = false
 	w.logScrollDragging = false
 	w.logFilterOpen = false
-	w.pendingHistory = nil
+	w.editorHistory[w.tab].Finish(false)
 	if w.tab == tilesTab && w.tiles != nil {
-		w.tiles.CancelRemoval()
+		w.tiles.Deactivate()
 	}
 	w.stopSound()
 	if w.tab == playTab && w.play != nil {
@@ -533,19 +572,9 @@ func (w *workspace) selectTab(next tab) {
 		}
 	}
 	if next == mapTab {
-		graphics, _ := w.tiles.Snapshot()
-		if count := len(graphics.Tiles); count != w.room.tileCount {
-			selected := min(w.tiles.SelectedTile(), tilemap.PatternLimit-1)
-			w.room.selected = selected
-			if w.room.pickerFilter.Set != 0 && graphics.SetForSlot(selected).ID != w.room.pickerFilter.Set {
-				w.room.pickerFilter.Set = 0
-			}
-			w.room.transform = tilemap.Identity
-			w.room.tileCount = count
-		}
-		w.room.syncPicker(graphics)
-		w.room.selectFilteredTile()
+		w.room.revealPicker = true
 	}
+	w.room.placement.Cancel()
 	w.room.scroll = ui.CanvasScroll{}
 	w.room.pan = ui.CanvasPan{}
 	w.room.pickerDrag = false
@@ -568,21 +597,33 @@ func (w *workspace) selectTab(next tab) {
 	w.actors.listOffset = 0
 	w.actors.field = ""
 	w.tab = next
+	if next == tilesTab && w.tiles != nil {
+		w.tiles.Activate()
+	}
 }
 
 func (w *workspace) stopSound() {
 	if w.sound != nil {
-		w.sound.StopPreview()
+		w.sound.Deactivate()
 	}
 }
 
 func (w *workspace) finish(err error) error {
+	w.room.placement.Cancel()
+	w.stopSound()
+	if w.tiles != nil {
+		w.tiles.Dispose()
+	}
+	return errors.Join(err, w.closePlayback())
+}
+
+func (w *workspace) closePlayback() error {
 	if w.play == nil {
-		return err
+		return nil
 	}
 	closeErr := w.play.Close()
 	w.play = nil
-	return errors.Join(err, closeErr)
+	return closeErr
 }
 
 func (w *workspace) reportSave() {
@@ -654,7 +695,7 @@ func (w *workspace) startPlayback(rom []byte, message string) error {
 		return err
 	}
 	w.stopSound()
-	if err := w.finish(nil); err != nil {
+	if err := w.closePlayback(); err != nil {
 		return err
 	}
 	w.play = frontend.NewPlayback(machine)

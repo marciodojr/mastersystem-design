@@ -35,6 +35,34 @@ func TestGenerateAllPreflightsBeforeWriting(t *testing.T) {
 	if err := generateAll(root, false); err != nil {
 		t.Fatal(err)
 	}
+	// Force a second generation from scratch, including every Tile output.
+	outputs := make(map[string][]byte)
+	for _, d := range definitions() {
+		path := filepath.Join(root, d.output)
+		outputs[path] = read(path)
+		if err := os.Remove(path); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := generateAll(root, false); err != nil {
+		t.Fatal(err)
+	}
+	checkOutputs := func() {
+		t.Helper()
+		for path, want := range outputs {
+			if !bytes.Equal(read(path), want) {
+				t.Fatalf("unexpected change to %s", path)
+			}
+		}
+	}
+	checkOutputs()
+	tileDir := filepath.Join(root, "internal/romkit/tileeditor")
+	modes := read(filepath.Join(tileDir, "modes_gen.go"))
+	for _, id := range []string{"tile.editor.fit", "tile.generator.fit", "tile_palette", "candidate_browser", "tileset_library"} {
+		if !bytes.Contains(modes, []byte(id)) {
+			t.Errorf("missing generated target %q", id)
+		}
+	}
 	theme := filepath.Join(root, "internal/frontend/ui/theme.yaml")
 	output := filepath.Join(root, "internal/frontend/ui/theme_gen.go")
 	original := read(output)
@@ -54,6 +82,27 @@ func TestGenerateAllPreflightsBeforeWriting(t *testing.T) {
 	}
 	if !bytes.Equal(original, read(output)) {
 		t.Fatal("check rewrote the stale theme")
+	}
+
+	// Leave the theme stale so a write before Tile validation would be visible.
+	for _, tc := range []struct{ file, before, after, id string }{
+		{"modes", "id: pencil,", "id: absent,", "absent"},
+		{"modes", "id: pencil,", "id: tile_palette,", "tile_palette"},
+		{"modes", "id: pencil,", "id: sort,", "sort"},
+		{"modes", "id: pencil,", "id: erase,", "erase"},
+		{"modes", "key: B", "key: E", "pencil"},
+		{"modes", "inspector: tile_palette", "inspector: fit", "fit"},
+		{"modes", "component: tile_browser", "component: candidate_browser", "candidate_browser"},
+		{"controls", "id: undo,", "id: pencil,", "pencil"},
+	} {
+		path := filepath.Join(tileDir, "ui", tc.file+".yaml")
+		valid := read(path)
+		write(path, bytes.Replace(valid, []byte(tc.before), []byte(tc.after), 1))
+		if err := generateAll(root, false); err == nil || !strings.Contains(err.Error(), path) || !strings.Contains(err.Error(), tc.id) {
+			t.Fatalf("expected %s and %q for %q, got %v", path, tc.id, tc.after, err)
+		}
+		checkOutputs()
+		write(path, valid)
 	}
 
 	sound := filepath.Join(root, "internal/romkit/soundeditor/ui/sound.yaml")

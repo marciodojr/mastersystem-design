@@ -48,8 +48,7 @@ func (w *workspace) workspaceColumnsWithGap(leftWidth, rightWidth, gap int) (ui.
 	return toolbar, ui.LayoutColumns(content, leftWidth, rightWidth, gap)
 }
 
-// embeddedView is the host contract for resizable editors shared with
-// the standalone Tiles and Sound commands.
+// embeddedView lets the workspace fit editor content below a native-size toolbar.
 type embeddedView interface {
 	Layout(width, height int) (int, int)
 	DrawAtScale(*ebiten.Image, float64)

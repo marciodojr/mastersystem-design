@@ -67,3 +67,24 @@ func TestLibraryRejectsUnsafeOrDuplicateNames(t *testing.T) {
 		})
 	}
 }
+
+func TestInsertStepAfter(t *testing.T) {
+	effect := NewLibrary().Effects[0]
+	first := effect.Steps[0]
+	if err := effect.InsertStepAfter(0, true); err != nil {
+		t.Fatal(err)
+	}
+	if effect.Steps[1].Frames != first.Frames || effect.Steps[1].Updates[0] != first.Updates[0] {
+		t.Fatal("duplicate lost PSG events")
+	}
+	effect.Steps[1].Updates[0].Attenuation ^= 1
+	if effect.Steps[1].Updates[0] == first.Updates[0] {
+		t.Fatal("duplicate shares channel storage")
+	}
+	if err := effect.InsertStepAfter(0, false); err != nil || effect.Steps[1].Frames != first.Frames || len(effect.Steps[1].Updates) != 0 {
+		t.Fatal("blank step must hold channel state", err)
+	}
+	if err := effect.InsertStepAfter(3, true); err == nil || len(effect.Steps) != 3 {
+		t.Fatal("invalid insertion")
+	}
+}

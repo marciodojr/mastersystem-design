@@ -43,7 +43,7 @@ The answer depends on whether you mean **screen cells**, **patterns in video RAM
 | Where | Limit or budget | What counts |
 |---|---:|---|
 | Visible background in this kit | 768 cells | A cell is a reference to a pattern. Repeating one tile across the screen still uses one pattern. |
-| One `smsengine tiles` project | 512 patterns | Up to 16 KiB of pattern data, plus its 16-byte shared palette. |
+| One SMS Engine project | 512 patterns | Up to 16 KiB of pattern data, plus its 16-byte shared palette. |
 | Pattern slots in the kit's video memory layout | 448 patterns | The Go API can upload to slots 0–447. VRAM below `$3800` holds patterns, and the name and sprite tables are above that boundary. |
 | Current fixed cartridge | 32 KiB total | Program code, startup, asset data, and the Sega header all share this space. |
 

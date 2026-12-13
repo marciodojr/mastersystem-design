@@ -13,13 +13,14 @@ func TestTileControlSchema(t *testing.T) {
 		t.Fatal(err)
 	}
 	for name, mutate := range map[string]func(map[string]any){
-		"duplicate":      func(c map[string]any) { items := c["groups"].(map[string]any)["history"].([]any); items[0] = items[1] },
-		"missing":        func(c map[string]any) { delete(c["groups"].(map[string]any), "views") },
-		"invalid format": func(c map[string]any) { c["toolbar"].(map[string]any)["format"] = "unknown" },
-		"unknown key":    func(c map[string]any) { c["extra"] = true },
-		"blank label":    func(c map[string]any) { c["labels"].(map[string]any)["swap"] = " " },
+		"duplicate":           func(c map[string]any) { items := c["groups"].(map[string]any)["history"].([]any); items[0] = items[1] },
+		"missing":             func(c map[string]any) { delete(c["groups"].(map[string]any), "views") },
+		"invalid format":      func(c map[string]any) { c["toolbar"].(map[string]any)["format"] = "unknown" },
+		"unknown key":         func(c map[string]any) { c["extra"] = true },
+		"blank label":         func(c map[string]any) { c["labels"].(map[string]any)["swap"] = " " },
+		"standalone controls": func(c map[string]any) { c["groups"].(map[string]any)["project"] = []any{} },
 		"unknown icon": func(c map[string]any) {
-			c["groups"].(map[string]any)["project"].([]any)[0].(map[string]any)["icon"] = "invalid"
+			c["groups"].(map[string]any)["history"].([]any)[0].(map[string]any)["icon"] = "invalid"
 		},
 	} {
 		t.Run(name, func(t *testing.T) {

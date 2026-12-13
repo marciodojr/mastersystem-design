@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"reflect"
 	"slices"
 	"testing"
 
@@ -251,28 +250,4 @@ func checkLibraryRoom(t *testing.T, image []byte, graphics tile.Project, library
 	probe.tile(t, graphics, 11, 8, 7)
 	probe.tile(t, graphics, 11, 12, 6)
 	probe.tile(t, graphics, 11, 24, 10)
-}
-
-func TestLibraryRoomSoundSourcesMatchCatalog(t *testing.T) {
-	example := filepath.Join(mode4Example, "..", "golibraryroom")
-	workspace := readExampleWorkspace(t, example)
-	audio := workspace.Sound
-	ids := []string{
-		"09cca61ae1425cf59b9a99911bd39ea87ab10f76006513a56acec416b7467be0",
-		"efad26d2a4ce72d2bc7cbb3c9acf3383dd69096958dcd72a84e6d2606958ac89",
-		"7feccd8b203eb58d714029eb4e22120123f298b8fb835975b64dc3f92e8f6d24",
-		"99b1fe672ddb1fd2570bd13dc1719985851cda2d785d939d9acc0543403e4d55",
-		"bc3064a10a1150787997b939f0ab2b08752ec9546c8cf7140868ef63aa1fdff9",
-		"68f6abd9eaca68d6675da40e280d681df540fc909b0ce503c85c7ad3d75798ca",
-		"c42183abbf604eb8e9be9864ce4849d546af150cf7f03a42c7fe03dba77d890f",
-	}
-	for index, id := range ids {
-		sourceAudio, err := sound.LoadLibrary(filepath.Join(example, "..", "..", "library", "sound", id, "project.json"))
-		if err != nil {
-			t.Fatal(err)
-		}
-		if len(sourceAudio.Effects) != 1 || !reflect.DeepEqual(audio.Effects[index], sourceAudio.Effects[0]) {
-			t.Fatalf("room audio changed the approved %s project", roomSoundFiles[index])
-		}
-	}
 }

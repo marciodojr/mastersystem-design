@@ -4,7 +4,7 @@
 
 ## Contributor documentation
 
-The [frontend guide](../frontend-guide.md) documents package boundaries, shared tokens, component APIs, layout, input routing, workspace-panel composition, Gallery usage, and desktop verification. The [component catalog](../frontend-catalog.md) maps component responsibilities and APIs to their packages and canonical examples. Both are linked from the scoped [frontend guidance](../../internal/frontend/AGENTS.md) and the [contribution guide](../../CONTRIBUTING.md#component-gallery).
+The [frontend guide](../frontend-guide.md) documents package boundaries, shared tokens, component APIs, layout, input routing, workspace-panel composition, Gallery usage, and desktop verification. The [component catalog](../frontend-catalog.md) maps component responsibilities and APIs to their packages and canonical examples. Both are linked from the scoped [frontend guidance](../../internal/frontend/AGENTS.md) and the [contribution guide](../../CONTRIBUTING.md#verify-shared-controls).
 
 ## Cross-workspace verification
 

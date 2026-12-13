@@ -56,6 +56,7 @@ type mapEmptyState struct {
 }
 
 type mapRailControl struct {
+	Action                string
 	Tool                  roomTool
 	Label, SelectionLabel string
 }

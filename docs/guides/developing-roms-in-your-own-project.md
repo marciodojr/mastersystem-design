@@ -14,10 +14,10 @@ go mod init example.com/green-screen
 kit=github.com/marciodojr/mastersystem-design
 go mod edit "-require=$kit@v0.0.0" "-replace=$kit=$kit_checkout"
 mkdir -p bin
-GOBIN="$PWD/bin" go -C "$kit_checkout" install ./cmd/smsengine-cli ./cmd/smsengine-gui ./cmd/smsengine ./cmd/smsemulator
+GOBIN="$PWD/bin" go -C "$kit_checkout" install ./cmd/smsengine-cli ./cmd/smsengine
 ```
 
-The local replacement supplies the API and commands from the same checkout. The `v0.0.0` requirement is a placeholder for that replacement. Install all four binaries together: `smsengine` combines the CLI and GUI command sets, while `smsengine-cli` and `smsengine-gui` can also run separately. For a shared project, pin a published kit version in `go.mod` and build the tools from its matching checkout. Follow the release instructions for the version you select.
+The local replacement supplies the API and commands from the same checkout. The `v0.0.0` requirement is a placeholder for that replacement. Use `smsengine` for the combined CLI and GUI or `smsengine-cli` for display-free builds. For a shared project, pin a published kit version in `go.mod` and build the tools from its matching checkout. Follow the release instructions for the version you select.
 
 ## Write and build a ROM
 
@@ -56,12 +56,10 @@ Keep `go.mod`, `go.sum` if one was generated, your Go source, and `smsengine.jso
 
 ## Run it in an emulator
 
-Open `build/green-screen.sms` in the engine or the standalone emulator. Both use the same playback controls. [Desktop prerequisites](../user-manual.md#prerequisites)
+Open `build/green-screen.sms` with `smsengine play`. [Desktop prerequisites](../user-manual.md#prerequisites)
 
 ```sh
 ./bin/smsengine play build/green-screen.sms
-# Or use the standalone emulator:
-./bin/smsemulator build/green-screen.sms
 ```
 
 The screen should be solid green. The emulator needs a graphical session. On the documented Linux hybrid graphics host, use the X11 workaround if the default launch crashes. [Linux runtime guidance](../user-manual.md#linux-runtime-guidance)
@@ -80,7 +78,7 @@ Install an editable copy of the bundled catalog into a new `asset-library` direc
 ./bin/smsengine assets install-library ./asset-library
 ```
 
-Keep the copied library's `tile-sets/` and `sound/` layout. You can keep the catalog with your project. The workspace saves the tile and sound data it uses in its configuration. [Library entry structure](../concepts/19-the-asset-library.md)
+Keep the installed catalog together. Use **Sound → Library → Publish** to share a local effect. You can keep the catalog with your project. The workspace saves the tile and sound data it uses in its configuration. [Library entry structure](../concepts/19-the-asset-library.md)
 
 ## Build a ROM with assets from the copied library
 
@@ -105,14 +103,14 @@ Both v1.3.0 editors installed in a separate Go repository. For the v1.4.0 candid
 
 ## Migrate authoring commands
 
-Run these subcommands with the installed engine. For a display-free checkout command, use `go run ./cmd/smsengine-cli`. For the combined command surface, use `go run ./cmd/smsengine` from a graphical session. To run only the GUI command set, use `go run ./cmd/smsengine-gui` from a graphical session.
+Run these subcommands with the installed engine. For a display-free checkout command, use `go run ./cmd/smsengine-cli`. For the combined command surface, use `go run ./cmd/smsengine` from a graphical session.
 
 | Previous command | Engine command |
 |---|---|
 | `smsbuild -o game.sms project.json` | `smsengine build -o game.sms project.json` |
 | `smsbuild -asset-declarations project.json` | `smsengine asset-declarations project.json` |
-| `smstile` | `smsengine tiles` |
-| `smssound` | `smsengine sound` |
+| `smstile` | `smsengine workspace <folder>` → **Tiles** |
+| `smssound` | `smsengine workspace <folder>` → **Sound** |
 | `smsasset -theme grass -seed 42` | `smsengine assets generate -theme grass -seed 42` |
 | `smsasset -install-library asset-library` | `smsengine assets install-library asset-library` |
 

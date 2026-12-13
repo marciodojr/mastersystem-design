@@ -1,10 +1,8 @@
 package tileeditor
 
 import (
-	"encoding/json"
 	"fmt"
 	"image"
-	"os"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
@@ -16,25 +14,6 @@ const (
 	previewMaxRows    = 16
 	previewMaxColumns = 56
 )
-
-// loadPreviewLayout reads the layout from a terrain batch manifest. The cells
-// are zero-based positions in the project's exported tile order.
-func loadPreviewLayout(path string) ([][]int, error) {
-	if path == "" {
-		return nil, nil
-	}
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return nil, err
-	}
-	var manifest struct {
-		Layout [][]int `json:"layout"`
-	}
-	if err := json.Unmarshal(data, &manifest); err != nil {
-		return nil, err
-	}
-	return validatePreviewLayout(manifest.Layout)
-}
 
 func validatePreviewLayout(layout [][]int) ([][]int, error) {
 	if len(layout) == 0 || len(layout) > previewMaxRows {

@@ -203,6 +203,20 @@ func writeWorkspaceAssets(root string, exports []Asset, assets []gocompile.Asset
 			return fmt.Errorf("workspace output path %q must be a directory", dir)
 		}
 	}
+	// Catch blocked destinations before replacing any part of the previous export.
+	for _, export := range exports {
+		path := filepath.Join(dir, filepath.Base(export.Path))
+		info, err := os.Lstat(path)
+		if errors.Is(err, os.ErrNotExist) {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		if !info.Mode().IsRegular() {
+			return fmt.Errorf("workspace asset %q must be a regular file", path)
+		}
+	}
 	staging, err := os.MkdirTemp(dir, ".smsengine-")
 	if err != nil {
 		return err

@@ -52,3 +52,26 @@ func TestScrollbarOffsetAtHandlesNoTravel(t *testing.T) {
 		t.Fatalf("offset with no thumb travel = %d, want 0", got)
 	}
 }
+
+func TestResizeWhileAnotherPanelIsCollapsed(t *testing.T) {
+	var panels [2]PanelState
+	bounds := [2]image.Rectangle{image.Rect(12, 500, 380, 590), image.Rect(400, 500, 768, 590)}
+	options := PanelOptions{MinimumWidth: 140, MaximumWidth: 360, HeaderHeight: PanelHeaderHeight, Resizable: true, Collapsible: true}
+	panels[0] = NewPanelState(true, 280)
+	panels[1] = NewPanelState(true, 300)
+	firstHeader := panels[0].Layout(bounds[0], options).Header
+	if !panels[0].Update(bounds[0], options, firstHeader.Min.Add(image.Pt(40, 12)), true, true, 0) {
+		t.Fatal("first panel header did not capture collapse input")
+	}
+	if !panels[0].Collapsed || panels[1].Collapsed {
+		t.Fatalf("panel instances shared collapse state: %+v", panels)
+	}
+	secondHandle := panels[1].Layout(bounds[1], options).Resize
+	if !panels[1].Update(bounds[1], options, secondHandle.Min.Add(image.Pt(1, 40)), true, true, 0) {
+		t.Fatal("second panel resize handle did not capture input")
+	}
+	panels[1].Update(bounds[1], options, image.Pt(secondHandle.Min.X-20, 40), false, true, 0)
+	if panels[0].Width != 280 || panels[1].Width <= 300 || !panels[0].Collapsed || panels[1].Collapsed {
+		t.Fatalf("panel instances did not retain independent resize and collapse state: %+v", panels)
+	}
+}

@@ -27,6 +27,11 @@ func (w *workspace) hasUnsavedChanges() bool {
 }
 
 func (w *workspace) showDialog(kind workspaceDialog) {
+	w.room.placement.Cancel()
+	if w.tab == tilesTab && w.tiles != nil {
+		w.tiles.CancelGesture()
+		w.editorHistory[w.tab].Finish(false)
+	}
 	w.dialog = kind
 	if kind == folderDialog {
 		w.folderField.Focus(w.folder)

@@ -5,7 +5,6 @@ import (
 	"image"
 	"image/color"
 	"math"
-	"path/filepath"
 	"strconv"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -22,15 +21,6 @@ func (e *editor) DrawAtScale(screen *ebiten.Image, scale float64) {
 	screen.Fill(buttonTheme.Background)
 	defer buttonTheme.DrawConfirmDialog(screen, e.face, e.confirmDialog)
 	l := e.layout()
-	if !e.embedded {
-		toolbar, _ := ui.LayoutWorkspaceToolbar(e.dimensions())
-		defer e.DrawToolbar(screen, toolbar, e.cursor)
-		status := ui.StatusBar{Context: filepath.Base(e.projectPath), Message: e.status, Unsaved: e.dirty}
-		if e.failed {
-			status.Kind = ui.StatusError
-		}
-		buttonTheme.DrawStatusBar(screen, e.face, l.status, status)
-	}
 	fill(screen, l.rail, buttonTheme.Panel)
 	for i, m := range soundModes {
 		r := l.mode(i)
@@ -42,14 +32,10 @@ func (e *editor) DrawAtScale(screen *ebiten.Image, scale float64) {
 		}
 		buttonTheme.DrawIconButton(screen, e.face, r, m.label, state, func(x, y float32, tint color.Color) { ui.DrawModeIcon(screen, m.action, x, y, tint) })
 	}
-	if e.generation.open {
-		if e.generation.curation.open {
-			e.drawSoundLibrary(screen, l)
-		} else {
-			e.drawGeneration(screen, l)
-		}
-		return
-	}
+	e.module.panels[e.mode()].draw(screen, l)
+}
+
+func (e *editor) drawEditor(screen *ebiten.Image, l soundLayout) {
 	e.drawSteps(screen, l)
 	fill(screen, l.inspector, buttonTheme.Panel)
 	e.label(screen, e.stepTitle(), l.inspector.Min.X+12, l.inspector.Min.Y+7, ui.HeadingFontSize, buttonTheme.Text)
@@ -61,18 +47,9 @@ func (e *editor) DrawAtScale(screen *ebiten.Image, scale float64) {
 }
 
 func (e *editor) drawSteps(screen *ebiten.Image, l soundLayout) {
-	steps := e.effect().Steps
 	e.drawTimeline(screen, l)
 	for i, c := range stepControls {
-		enabled := true
-		switch c.action {
-		case "remove":
-			enabled = len(steps) > 1
-		case "up":
-			enabled = e.selected > 0
-		case "down":
-			enabled = e.selected+1 < len(steps)
-		}
+		enabled := e.enabled("step", c.action)
 		e.moveButton(screen, l.stepAction(i), c.label, enabled)
 	}
 }
@@ -81,15 +58,7 @@ func (e *editor) drawEffects(screen *ebiten.Image, l soundLayout) {
 	fill(screen, l.browser, buttonTheme.Panel)
 	e.drawEffectName(screen)
 	for i, c := range effectControls {
-		enabled := true
-		switch c.action {
-		case "remove":
-			enabled = len(e.project.Effects) > 1
-		case "left":
-			enabled = e.selectedEffect > 0
-		case "right":
-			enabled = e.selectedEffect+1 < len(e.project.Effects)
-		}
+		enabled := e.enabled("effect", c.action)
 		e.moveButton(screen, l.effectAction(i), c.label, enabled)
 	}
 	e.drawCards(screen, l)
@@ -113,9 +82,6 @@ func (e *editor) drawCards(screen *ebiten.Image, l soundLayout) {
 			fill(screen, image.Rect(r.Min.X, r.Min.Y, r.Max.X, r.Min.Y+2), buttonTheme.Focus)
 		}
 		if e.generation.open {
-			if e.generation.approved[idx] {
-				fill(screen, image.Rect(r.Min.X, r.Min.Y, r.Min.X+4, r.Max.Y), buttonTheme.Success)
-			}
 			play := l.cardPlay(i)
 			state := ui.ButtonDefault
 			if e.cursor.In(play) {

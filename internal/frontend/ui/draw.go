@@ -77,7 +77,6 @@ func (theme Theme) DrawButton(screen *ebiten.Image, source *text.GoTextFaceSourc
 func (theme Theme) DrawButtonState(screen *ebiten.Image, source *text.GoTextFaceSource, bounds image.Rectangle, label string, state ButtonState) {
 	foreground := theme.buttonFill(screen, bounds, state)
 	DrawButtonLabel(screen, source, label, bounds.Min.Add(image.Pt(ButtonPadding, (bounds.Dy()-buttonLineHeight)/2)), foreground)
-	captureButton(screen, bounds, label)
 }
 
 // DrawScrollbar draws a scroll track and thumb when scrolling is available.
@@ -103,7 +102,6 @@ const (
 func (theme Theme) DrawCenteredButton(screen *ebiten.Image, source *text.GoTextFaceSource, bounds image.Rectangle, label string, state ButtonState, scale float64) {
 	foreground := theme.buttonFill(screen, bounds, state)
 	drawCenteredButtonLabel(screen, source, bounds, label, foreground, scale)
-	captureButton(screen, bounds, label)
 }
 
 func (theme Theme) buttonFill(screen *ebiten.Image, bounds image.Rectangle, state ButtonState) color.Color {
@@ -126,13 +124,12 @@ func (theme Theme) DrawIconButton(screen *ebiten.Image, source *text.GoTextFaceS
 	theme.DrawToolbarButton(screen, source, bounds, IconName, label, state, icon)
 }
 
-// DrawToolbarButton retains the name for the gallery even when only the icon is visible.
+// DrawToolbarButton draws an icon with an optional label below it.
 func (theme Theme) DrawToolbarButton(screen *ebiten.Image, source *text.GoTextFaceSource, bounds image.Rectangle, format ButtonFormat, label string, state ButtonState, icon func(float32, float32, color.Color)) {
 	foreground := theme.buttonFill(screen, bounds, state)
 	center := bounds.Min.X + bounds.Dx()/2
 	if format == IconOnly {
 		icon(float32(center), float32(bounds.Min.Y+bounds.Dy()/2), foreground)
-		captureButton(screen, bounds, label)
 		return
 	}
 	labelTop := min(toolLabelTop, bounds.Dy()-buttonLineHeight)
@@ -140,7 +137,6 @@ func (theme Theme) DrawToolbarButton(screen *ebiten.Image, source *text.GoTextFa
 	icon(float32(center), float32(bounds.Min.Y+iconY), foreground)
 	labelBounds := image.Rect(bounds.Min.X, bounds.Min.Y+labelTop, bounds.Max.X, bounds.Min.Y+labelTop+buttonLineHeight)
 	drawCenteredButtonLabel(screen, source, labelBounds, label, foreground, 1)
-	captureButton(screen, bounds, label)
 }
 
 // DrawToolbarHint displays the hovered action below the toolbar.

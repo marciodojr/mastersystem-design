@@ -3,7 +3,6 @@ package soundeditor
 import (
 	"fmt"
 	"image"
-	"path/filepath"
 	"slices"
 	"strings"
 
@@ -19,12 +18,12 @@ func (e *editor) effect() *sound.Effect {
 }
 
 func (e *editor) selectEffect(index int) {
+	e.gesture.Cancel()
 	e.stop()
 	e.timeline = timelineState{}
 	e.selectedEffect = index
 	e.revealEffect()
 	e.selected = 0
-	e.sliderDrag = nil
 }
 
 func (e *editor) drawEffectName(screen *ebiten.Image) {
@@ -74,14 +73,8 @@ func (e *editor) clickEffect(cursor image.Point) bool {
 		e.nameEdit = &name
 		e.replaceName = true
 		e.report("Type a name and press Enter, or press Escape to cancel.", false)
-	case action == "add":
-		e.addEffect()
-	case action == "remove":
-		e.removeEffect()
-	case action == "left":
-		e.moveEffect(e.selectedEffect - 1)
-	case action == "right":
-		e.moveEffect(e.selectedEffect + 1)
+	case action != "":
+		e.execute("effect", action)
 	default:
 		return false
 	}
@@ -127,7 +120,6 @@ func (e *editor) removeEffect() {
 	}
 	if !e.confirmRemove {
 		e.confirmRemove = true
-		e.closeDialog = false
 		prompt := removePrompt
 		prompt.Message = strings.Replace(prompt.Message, "{effect}", e.effect().Name, 1)
 		e.confirmDialog.Show(prompt)
@@ -199,17 +191,4 @@ func (e *editor) commitName() bool {
 	e.nameEdit = nil
 	e.report("", false)
 	return true
-}
-
-func (e *editor) exportAll() {
-	if e.embedded {
-		return
-	}
-	path, err := e.project.Export(e.exportDir)
-	if err != nil {
-		e.report("Export failed: "+err.Error(), true)
-		return
-	}
-	fmt.Println(path)
-	e.report(fmt.Sprintf("Exported %d effects to %s", len(e.project.Effects), filepath.Base(path)), false)
 }

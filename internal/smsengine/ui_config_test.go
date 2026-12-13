@@ -62,11 +62,11 @@ func TestPanelInstancesKeepIndependentStateAndOptions(t *testing.T) {
 	w := &workspace{}
 	definition := panelDefinition{ID: "visibility", MinWidth: 200, MaxWidth: 360, Scrollable: true, Resizable: true, Collapsible: true, Visible: true}
 	first := w.panelState("map", definition, 280)
-	second := w.panelState("gallery", definition, 300)
+	second := w.panelState("sprites", definition, 300)
 	first.Collapsed = true
 	first.Scroll = 24
 	if second.Collapsed || second.Scroll != 0 || second.Width != 300 {
-		t.Fatalf("panel instances share state: map=%+v gallery=%+v", *first, *second)
+		t.Fatalf("panel instances share state: map=%+v sprites=%+v", *first, *second)
 	}
 	options := definition.interactionOptions(400, 160)
 	if !options.Scrollable || !options.Resizable || !options.Collapsible || options.MinimumWidth != 200 || options.MaximumWidth != 360 || options.ContentExtent != 400 || options.ViewportExtent != 160 {

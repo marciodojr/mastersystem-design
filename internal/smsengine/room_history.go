@@ -2,18 +2,16 @@ package smsengine
 
 import (
 	"image"
-
 	"maps"
 	"slices"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 
+	"github.com/marciodojr/mastersystem-design/internal/edit"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
 )
-
-const roomHistoryLimit = 64
 
 func (room *roomEditor) historyButtons(toolbar ui.EditorToolbar) (image.Rectangle, image.Rectangle) {
 	if room.Visual == nil {
@@ -29,9 +27,7 @@ type roomSnapshot struct {
 }
 
 type roomHistory struct {
-	undo, redo     []roomSnapshot
-	current, next  uint64
-	saved          uint64
+	edit.History[roomSnapshot]
 	strokeRecorded bool
 }
 
@@ -51,22 +47,16 @@ func (room *roomEditor) snapshot() roomSnapshot {
 		}
 		layers.Placements = slices.Clone(room.Placements)
 	}
-	return roomSnapshot{layers, maps.Clone(room.selection), room.history.current}
+	return roomSnapshot{layers, maps.Clone(room.selection), room.history.Position()}
 }
 
 func (room *roomEditor) recordEdit() {
-	history := &room.history
-	if len(history.undo) == roomHistoryLimit {
-		history.undo = slices.Delete(history.undo, 0, 1)
-	}
-	history.undo = append(history.undo, room.snapshot())
-	history.redo = nil
-	room.newRevision()
+	room.history.Record(room.snapshot())
+	room.markDirty()
 }
 
 func (room *roomEditor) newRevision() {
-	room.history.next++
-	room.history.current = room.history.next
+	room.history.Advance()
 	room.markDirty()
 }
 
@@ -83,7 +73,8 @@ func (room *roomEditor) recordStroke() {
 func (room *roomEditor) clearHistory() {
 	room.region.clipboard = regionData{}
 	room.region.pending = false
-	room.history.undo, room.history.redo = nil, nil
+	room.history.Clear()
+	room.history.strokeRecorded = false
 }
 
 func (room *roomEditor) forgetDefinitionHistory(id string) {
@@ -94,49 +85,48 @@ func (room *roomEditor) forgetDefinitionHistory(id string) {
 			break
 		}
 	}
-	for _, stack := range [][]roomSnapshot{room.history.undo, room.history.redo} {
-		for _, snapshot := range stack {
-			for _, placement := range snapshot.layers.Placements {
-				if placement.DefinitionID == id {
-					room.clearHistory()
-					return
-				}
+	if room.history.Any(func(snapshot roomSnapshot) bool {
+		for _, placement := range snapshot.layers.Placements {
+			if placement.DefinitionID == id {
+				return true
 			}
 		}
+		return false
+	}) {
+		room.clearHistory()
 	}
 }
 
 func (room *roomEditor) restoreHistory(redo bool) {
-	history := &room.history
-	from, to := &history.undo, &history.redo
-	if redo {
-		from, to = to, from
-	}
-	if len(*from) == 0 {
-		return
-	}
-	last := len(*from) - 1
-	state := (*from)[last]
-	*to = append(*to, room.snapshot())
-	*from = slices.Delete(*from, last, last+1)
-	room.clearSelection()
-	room.Layers, room.selection, history.current = state.layers, state.selection, state.revision
-	room.entities.mode = ""
-	room.selectedEntity, room.moveEntity, room.hasInspected = "", false, false
-	room.dirty = history.current != history.saved
-	room.redraw = true
+	room.history.Move(redo, func(state roomSnapshot) (roomSnapshot, func(), error) {
+		return room.snapshot(), func() {
+			room.clearSelection()
+			room.Layers, room.selection = state.layers, state.selection
+			room.entities.mode = ""
+			room.selectedEntity, room.moveEntity, room.hasInspected = "", false, false
+			room.dirty = room.history.Dirty()
+			room.redraw = true
+		}, nil
+	})
 }
 
-func (room *roomEditor) updateHistoryShortcut() bool {
+func mapHistoryCommand(redo bool) string {
+	if redo {
+		return generatedMapToolbar.controlAction("redo")
+	}
+	return generatedMapToolbar.controlAction("undo")
+}
+
+func (w *workspace) updateHistoryShortcut() bool {
 	if !(ebiten.IsKeyPressed(ebiten.KeyControl) || ebiten.IsKeyPressed(ebiten.KeyMeta)) ||
 		ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft) {
 		return false
 	}
 	switch {
 	case inpututil.IsKeyJustPressed(ebiten.KeyZ):
-		room.restoreHistory(ebiten.IsKeyPressed(ebiten.KeyShift))
+		w.executeMap(mapHistoryCommand(ebiten.IsKeyPressed(ebiten.KeyShift)))
 	case inpututil.IsKeyJustPressed(ebiten.KeyY):
-		room.restoreHistory(true)
+		w.executeMap(mapHistoryCommand(true))
 	default:
 		return false
 	}
@@ -147,10 +137,7 @@ func (room *roomEditor) updateHistoryShortcut() bool {
 func (w *workspace) drawRoomHistory(screen *ebiten.Image, toolbar ui.EditorToolbar) {
 	undo, redo := w.room.historyButtons(toolbar)
 	for i, rect := range [...]image.Rectangle{undo, redo} {
-		canEdit := len(w.room.history.undo) > 0
-		if i == 1 {
-			canEdit = len(w.room.history.redo) > 0
-		}
+		canEdit := w.mapModule.commands.Enabled(mapHistoryCommand(i == 1))
 		w.drawHistoryButton(screen, rect, i == 1, canEdit)
 	}
 }

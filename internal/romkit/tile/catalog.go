@@ -217,6 +217,9 @@ func (project Project) WithoutSlots(slots []int) (Project, SlotRemap, error) {
 	if len(slots) == 0 {
 		return Project{}, nil, fmt.Errorf("select a tile or set to remove")
 	}
+	if err := project.Catalog.validate(len(project.Tiles)); err != nil {
+		return Project{}, nil, err
+	}
 	project.EnsureCatalog()
 	removed := make([]bool, len(project.Tiles))
 	for _, slot := range slots {

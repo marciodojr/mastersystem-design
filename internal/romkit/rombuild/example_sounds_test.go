@@ -23,9 +23,10 @@ func TestExampleSoundsMatchBundledLibrary(t *testing.T) {
 	}
 	published := make(map[string]assetlibrary.Entry)
 	for _, entry := range entries {
-		if entry.Kind == "sound-effects" {
-			published[entry.Name] = entry
+		if _, exists := published[entry.Name]; exists {
+			t.Fatalf("duplicate sound publication %q", entry.Name)
 		}
+		published[entry.Name] = entry
 	}
 
 	paths, err := filepath.Glob(filepath.Join(filepath.Dir(mode4Example), "*", workspaceFilename))
@@ -74,5 +75,8 @@ func TestExampleSoundsMatchBundledLibrary(t *testing.T) {
 				delete(published, name)
 			})
 		}
+	}
+	for name := range published {
+		t.Errorf("bundled sound %q has no matching example effect", name)
 	}
 }

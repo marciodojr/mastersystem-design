@@ -20,7 +20,7 @@ func TestEffectRemovalUsesSharedDialogActions(t *testing.T) {
 	if editor.confirmDialog.Update(window, dialog.Cancel.Min, true) != ui.DialogCancel {
 		t.Fatal("Cancel button did not cancel effect removal")
 	}
-	editor.confirmRemove, editor.closeDialog = false, false
+	editor.confirmRemove = false
 	editor.removeEffect()
 	if editor.confirmDialog.Update(window, dialog.Confirm.Min, true) != ui.DialogConfirm {
 		t.Fatal("Confirm button did not confirm effect removal")

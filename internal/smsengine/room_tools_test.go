@@ -32,7 +32,7 @@ func TestEnvironmentStroke(t *testing.T) {
 	r.env.dragging = true
 	r.env.start = image.Pt(1, 1)
 	r.footprint(image.Pt(3, 2), w.applyEnvironment)
-	if len(r.history.undo) != 1 || r.Environment[1][1].Properties != tilemap.Hazard|tilemap.Solid || r.Environment[1][2].Properties != 0 || !r.Visual[1][1].Priority {
+	if r.history.Len(false) != 1 || r.Environment[1][1].Properties != tilemap.Hazard|tilemap.Solid || r.Environment[1][2].Properties != 0 || !r.Visual[1][1].Priority {
 		t.Fatal("stroke changed unrelated data")
 	}
 	r.restoreHistory(false)
@@ -100,7 +100,7 @@ func TestRegionLayerIsolationClipboardAndConflicts(t *testing.T) {
 	if err := r.pasteRegion(image.Pt(31, 2)); err == nil {
 		t.Fatal("outside map accepted")
 	}
-	if err := r.pasteRegion(image.Pt(1, 2)); err == nil || len(r.history.undo) != 0 {
+	if err := r.pasteRegion(image.Pt(1, 2)); err == nil || r.history.Len(false) != 0 {
 		t.Fatal("occupied destination")
 	}
 	if err := r.pasteRegion(image.Pt(4, 4)); err != nil {
@@ -172,7 +172,7 @@ func TestRegionRotatePreservesInstanceAndBlocksConflicts(t *testing.T) {
 	r.Placements = []tilemap.Placement{{ID: "gem", Type: tilemap.Pickup, Column: 3, Row: 2}}
 	r.Environment[3][2].Properties = tilemap.Solid
 	rotate := func() error { return r.transfer(r.captureRegion(), image.Point{}, true, tilemap.Rotate90) }
-	if err := rotate(); err == nil || len(r.history.undo) != 0 || r.Placements[0].Row != 2 {
+	if err := rotate(); err == nil || r.history.Len(false) != 0 || r.Placements[0].Row != 2 {
 		t.Fatal("invalid transform was committed")
 	}
 	r.Environment[3][2].Properties = 0

@@ -28,10 +28,12 @@ Run these commands from the repository root:
 go test -count=1 ./internal/smsenginecli ./internal/smsenginecmd ./cmd/smsengine-cli
 go vet ./...
 mkdir -p romkit/build/bin
-go build -o romkit/build/bin/ ./cmd/smsemulator ./cmd/smsengine-cli ./cmd/smsengine-gui ./cmd/smsengine
+go build -o romkit/build/bin/ ./cmd/smsengine-cli ./cmd/smsengine
 ```
 
-These commands test the display-free CLI packages, and build the CLI, GUI, combined engine, and standalone emulator. `smsengine-cli` runs without a display. The combined `smsengine`, `smsengine-gui`, and standalone `smsemulator` are desktop applications. Do not run tests for them headlessly. Passing these checks does not establish that a particular ROM works, that a desktop window opens, or that audio is audible.
+These commands test the display-free CLI packages and build both executables. `smsengine-cli` runs without a display. `smsengine` requires a desktop session, including for tests. Passing these checks does not establish that a particular ROM works, that a desktop window opens, or that audio is audible.
+
+The `gallery` command was retired in v1.10.0. To inspect a shared control, use the [component catalog](frontend-catalog.md) to find the editor that uses it. The Tile Set and Sound libraries remain available in their editors.
 
 ## Choose A ROM
 
@@ -56,23 +58,15 @@ These terms support personal, noncommercial use; they do not make the games publ
 
 ## Run One ROM
 
-From the repository root, provide exactly one ROM path:
+Use `smsengine play` to run a ROM without opening a workspace.
 
-```sh
-romkit/build/bin/smsemulator /path/to/your-game.sms
-```
-
-The standalone `smsemulator` command opens a desktop window and requires a graphical session. Relative paths are also accepted, for example `romkit/build/bin/smsemulator ./games/your-game.sms`. The command does not provide a ROM picker or accept additional options. Close the emulator using your desktop window's close control.
-
-### Play a ROM in smsengine
-
-From the checkout, build the engine with the [shared playback build instructions](../CONTRIBUTING.md#build-and-test-shared-playback), then run the playback command.
+Follow the [build instructions](../CONTRIBUTING.md#build-and-test-shared-playback), then provide exactly one ROM path from a graphical session.
 
 ```sh
 romkit/build/bin/smsengine play /path/to/your-game.sms
 ```
 
-The engine opens the ROM from reset using the same controls as the standalone emulator. Close the play window to end the session.
+The engine accepts absolute or relative paths and starts the ROM from reset. Close the play window to end the session.
 
 ## Controls
 
@@ -114,7 +108,7 @@ The CPU is instruction-stepped, not bus-cycle accurate. Support for PAL, other V
 Diagnostics are off by default. To enable them for one launch, set `MASTERSYSTEM_DIAGNOSTICS=1`:
 
 ```sh
-MASTERSYSTEM_DIAGNOSTICS=1 romkit/build/bin/smsemulator /path/to/your-game.sms
+MASTERSYSTEM_DIAGNOSTICS=1 romkit/build/bin/smsengine play /path/to/your-game.sms
 ```
 
 The program writes one startup event and then bounded frontend/machine snapshots about once per second to standard error. Snapshots include focus and frame state, CPU/VDP values, input changes, and audio sample/queue counters. Set the variable to `0` or unset it to disable diagnostics.
@@ -128,7 +122,7 @@ Use the ordinary launch command first and leave graphics environment variables u
 **One-host workaround only:** On the inspected Ubuntu 26.04.1 GNOME Wayland/XWayland host with Intel HD Graphics 620 and NVIDIA GeForce 940MX (driver 580.196.07), the shell's inherited `EGL_PLATFORM=wayland` reproducibly crashes during window creation. On that exact host, `EGL_PLATFORM=x11` allowed the window to start through XWayland:
 
 ```sh
-EGL_PLATFORM=x11 romkit/build/bin/smsemulator /path/to/your-game.sms
+EGL_PLATFORM=x11 romkit/build/bin/smsengine play /path/to/your-game.sms
 ```
 
 This is not a general Ubuntu or Linux fix. Do not copy the override to another machine unless that system has independently reproduced the same startup failure. The detailed [Ubuntu desktop decision](platform-decisions/ubuntu-desktop.md) records the host and limits of its validation.
@@ -137,21 +131,27 @@ This is not a general Ubuntu or Linux fix. Do not copy the override to another m
 
 Run `smsengine workspace path/to/folder` to open or create a workspace. Pass `.` to use the current directory. All editable assets load from `smsengine.json`. Use **Save** to persist changes, then open **Emulator** and choose **Build & Play** to build from the saved assets and boot the ROM. The status bar shows the workspace name and latest message. **Unsaved** indicates pending workspace edits, and **ROM loaded** indicates an available emulator session. Open **Log** and scroll to read earlier messages. [Workspace walkthrough](guides/smsengine-workspace.md)
 
-Hover over an icon in the toolbar below workspace navigation to see its action name. In the [standalone Sound Editor](guides/smssound.md), reopening or closing a project with unsaved edits asks for confirmation. Choose **Cancel** to keep those edits.
+In Tiles, Map and Sound, **Undo** or **Redo** back to the last saved state clears **Unsaved** if no other edits are pending. Saving keeps the undo history.
+
+Hover over an icon in the toolbar below workspace navigation to see its action name. Open **Tiles** or **Sound** inside the workspace. Both editors use the same project folder and **Save** button. If you close the workspace or switch projects with unsaved changes, choose **Cancel** to keep editing.
+
+Switching tabs keeps your completed Tile edits, current mode and zoom. Leaving **Tiles** cancels an unfinished stroke or pending deletion.
 
 In **Tiles** pixel view, **Map**, **Sprites**, **Animations**, and **Entities**, pan the canvas by dragging with the middle mouse button or holding **Space** while dragging with the left button. Horizontal and vertical scrollbars appear when the artwork exceeds the available width or height. Drag a thumb or click its track to move the view. In **Tiles** pixel view and **Map**, the header shows dimensions and zoom. Hover over the artwork to see coordinates below it.
 
+While dragging the Tile pencil or painting Map artwork, press **Esc** to cancel the unfinished stroke. Release the mouse button to keep it as one undoable edit.
+
 Open **Map** to edit Visual artwork, Environment properties, and Entity placements separately. Use **Visibility** to inspect any combination of artwork, collision, entities, priority, and palettes. In Visual mode, click a tile in the **Brush** grid and set its orientation, palette, and priority in **Brush**. Expand **Painting** to choose base tiles or scenery. Use **Env.** to paint or erase Solid, **Entities** to place project sprites, and **Select** to move or copy the layers checked under **Affected layers**. Pickup Room includes four tree scenarios to try through **Build & Play**. [Map layers and walkthrough](guides/smsengine-workspace.md#work-with-map-layers)
 
-Use `smsengine` to build, edit, and test a Go ROM. The [build instructions](#build-and-test) place both commands under `romkit/build/bin/`. The table uses the command names as they appear when that directory is on your `PATH`.
+Use `smsengine` to build, edit, and test a Go ROM. The [build instructions](#build-and-test) place both executables under `romkit/build/bin/`. The table uses the command names as they appear when that directory is on your `PATH`.
 
 | Tool | What it does | When to use it |
 |---|---|---|
 | `smsengine build` | Builds a `.sms` ROM from Go source and the asset configuration. | For command-line builds |
-| [`smsengine tiles`](guides/smstile.md) | Edits tiles and palettes and exports graphics for the ROM. | When you want to create or edit graphics |
-| [`smsengine sound`](guides/smssound.md) | Edits and previews PSG sounds and exports them for the ROM. | When you want to create or edit audio |
+| [Tiles](guides/smstile.md) in `smsengine workspace <folder>` | Edits project tiles and palettes. | To create or edit graphics |
+| [Sound](guides/smssound.md) in `smsengine workspace <folder>` | Edits and previews project PSG effects. | To create or edit audio |
 | `smsengine assets` | Generates candidate batches and copies the curated library. | To start from reusable assets |
-| `smsengine play` or `smsemulator` | Runs the built ROM. | To play and test it |
+| `smsengine play` | Runs the built ROM. | To play and test it |
 
 The editors and emulator require desktop graphics, and sound playback requires configured audio. On Linux, use the separately built `smsengine-cli` to build ROMs, generate asset declarations, and manage batches and libraries without a display. The combined `smsengine` includes the GUI dependency and is used from a desktop session. The examples write local output to `romkit/build/`. [Prerequisites](#prerequisites) · [ROM kit setup and manifests](../romkit/README.md) · [Build from your own Go project](guides/developing-roms-in-your-own-project.md)
 
@@ -181,7 +181,7 @@ Open **Emulator** in the workspace to use **Build**, **Play**, **Build & Play**,
 
 [Paint across tiles, preview palette banks and use keyboard shortcuts](guides/smstile.md#paint-and-select).
 
-In **Tiles**, select a tile and choose **Set → Duplicate tile set** in the bottom browser to copy its entire collection. Name the copy and press **Enter**. Existing Map and sprite placements retain their original tiles. Use **Del** or **Set → Remove tile set** to delete unused tiles. Review numeric pattern references in Go source and external files before confirming. [Workspace guide](guides/smsengine-workspace.md)
+In **Tiles**, select a tile and choose **Set → Duplicate tile set** in the bottom browser to copy its entire collection. Name the copy and press **Enter**. Existing Map and sprite placements retain their original tiles. Use **Del** or **Set → Remove tile set** to delete unused tiles. If a Map cell, sprite part or preview uses a selected tile, removal stops without changing the project. Review numeric pattern references in Go source and external files before confirming. [Workspace guide](guides/smsengine-workspace.md)
 
 ## Audition sound effects
 
@@ -189,7 +189,7 @@ In **Sound → Editor**, select a timeline block and hover over the playback con
 
 ## Generate tiles and sounds
 
-In `smsengine tiles`, choose **Generator** in the left rail. Set the tile role in the inspector and select a candidate in the bottom strip to preview it in the room. In `smsengine sound`, choose **Generator**, select a role and style in the right inspector, then use the play icons on the bottom cards to compare sounds. **Add to project** copies the selected sound into Editor. [Guided tile and sound generation](guides/generate-assets.md)
+In **Tiles**, choose **Generator** in the left rail. Set the tile role in the inspector and select a candidate in the bottom strip to preview it in the room. In **Sound**, choose **Generator**, select a role and style in the right inspector, then use the play icons on the bottom cards to compare sounds. **Add to project** copies the selected sound into Editor. [Guided tile and sound generation](guides/generate-assets.md)
 
 ## Compose sprites and place entities
 
@@ -197,7 +197,7 @@ To give pickups different appearances or collection effects, compose sprites in 
 
 ## Use the asset library
 
-The shared library stores published Tile Sets, sound effects, and music. Open **Tiles → Library** to browse, import, or publish a Tile Set. Use **Sound → Library → Browse** to find, preview and import effects. Choose **Publish** to share an independent copy of a local sound. [Guided library example](guides/use-asset-library.md) · [Library terms and audio roles](concepts/19-the-asset-library.md) · [Install the library in another repository](guides/developing-roms-in-your-own-project.md#install-the-editors-and-copy-the-asset-library)
+The shared library stores published Tile Sets, sound effects, and music. Open **Tiles → Library** to browse, import, or publish a Tile Set. Use **Sound → Library → Browse** to find, preview and import the [16 sounds published from the examples](../romkit/library/README.md#go-example-sounds). To share a generated cue, first choose **Add to project**. Only **Sound → Library → Publish** adds a sound to the shared library. Select a local effect, give it a unique name and choose **Publish copy**. [Guided library example](guides/use-asset-library.md) · [Library terms and audio roles](concepts/19-the-asset-library.md) · [Install the library in another repository](guides/developing-roms-in-your-own-project.md#install-the-editors-and-copy-the-asset-library)
 
 ## Troubleshooting
 

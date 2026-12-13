@@ -20,15 +20,15 @@ func generateSound(data []byte) ([]byte, error) {
 			Tabs, Actions []soundControl
 			Search, Name  soundInput
 		}
-		Version                                         int
-		ID                                              string
-		Modes                                           []soundControl
-		InspectorWidth                                  int `yaml:"inspector_width"`
-		BrowserHeight                                   int `yaml:"browser_height"`
-		Editor, Generator                               soundSurface
-		History, Standalone, Effects, Steps, Candidates []soundControl
-		Labels                                          map[string]string
-		Dialogs                                         map[string]dialogPrompt
+		Version                    int
+		ID                         string
+		Modes                      []soundControl
+		InspectorWidth             int `yaml:"inspector_width"`
+		BrowserHeight              int `yaml:"browser_height"`
+		Editor, Generator          soundSurface
+		Effects, Steps, Candidates []soundControl
+		Labels                     map[string]string
+		Dialogs                    map[string]dialogPrompt
 	}
 	if err := decode(data, &c); err != nil {
 		return nil, err
@@ -52,11 +52,9 @@ func generateSound(data []byte) ([]byte, error) {
 		{"soundModes", "editor generator library", c.Modes, false},
 		{"editorTools", "loop preview restart step from channel zoom_out fit zoom_in", c.Editor.Toolbar, true},
 		{"generatorTools", "preview zoom_out fit zoom_in back", c.Generator.Toolbar, true},
-		{"historyTools", "undo redo", c.History, true},
-		{"projectTools", "save reopen export", c.Standalone, true},
 		{"effectControls", "add remove left right", c.Effects, false},
 		{"stepControls", "add duplicate remove up down", c.Steps, false},
-		{"candidateControls", "batch save_batch approve insert", c.Candidates, false},
+		{"candidateControls", "batch save_batch insert", c.Candidates, false},
 	} {
 		ids := strings.Fields(g.actions)
 		if len(ids) != len(g.controls) {
@@ -68,7 +66,7 @@ func generateSound(data []byte) ([]byte, error) {
 			if i < 0 || strings.TrimSpace(b.Label) == "" {
 				return nil, fmt.Errorf("invalid or duplicate %s action %q or empty label", g.name, b.Action)
 			}
-			if g.toolbar && !slices.Contains([]string{"Loop", "Step", "From", "Channel", "Undo", "Redo", "+", "-", "Fit", "Restart", "Preview", "Back", "Save", "Reopen", "Export"}, b.Icon) || !g.toolbar && b.Icon != "" {
+			if g.toolbar && !slices.Contains([]string{"Loop", "Step", "From", "Channel", "+", "-", "Fit", "Restart", "Preview", "Back"}, b.Icon) || !g.toolbar && b.Icon != "" {
 				return nil, fmt.Errorf("invalid %s icon %q", g.name, b.Icon)
 			}
 			ids = slices.Delete(ids, i, i+1)
@@ -85,7 +83,7 @@ func generateSound(data []byte) ([]byte, error) {
 		}
 		fmt.Fprintf(&out, "const %sPlaceholder=%q\n", field.key, field.input.Placeholder)
 	}
-	labels := strings.Fields("search publication local shared mute solo rename stop preview_loop hold update periodic white frames period attenuation group role style library batches approved candidates seed previous next")
+	labels := strings.Fields("search publication local shared mute solo rename stop preview_loop hold update periodic white frames period attenuation group role style library batches candidates seed previous next")
 	if len(c.Labels) != len(labels) {
 		return nil, fmt.Errorf("unexpected sound labels")
 	}

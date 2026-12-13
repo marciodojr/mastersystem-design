@@ -17,8 +17,8 @@ var generatedMapWorkspace = workspaceDefinition{ID: "map_workspace", GridColor: 
 	{ID: "bottom_panel", Type: "panel", Placement: "bottom", Enabled: false, Required: false},
 	{ID: "status_bar", Type: "status", Placement: "bottom", Enabled: true, Required: false},
 }, Canvas: ui.EditorCanvas, ToolRail: []mapRailControl{
-	{Tool: paintTiles, Label: "Visual"},
-	{Tool: paintSolid, Label: "Env."},
-	{Tool: placeSpawn, Label: "Entities"},
-	{Tool: selectCells, Label: "Select"},
+	{Tool: paintTiles, Label: "Visual", Action: "map.tool.visual"},
+	{Tool: paintSolid, Label: "Env.", Action: "map.tool.environment"},
+	{Tool: placeSpawn, Label: "Entities", Action: "map.tool.entities"},
+	{Tool: selectCells, Label: "Select", Action: "map.tool.selection"},
 }}

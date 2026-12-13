@@ -314,7 +314,7 @@ func (e *editor) browserInput(l editorLayout, clicked bool) bool {
 						e.setName.field.Focus(e.setName.name)
 					}
 				} else {
-					e.tileOp(items[i].id)
+					e.execute("tile.browser."+items[i].id, l)
 				}
 			}
 		}
@@ -352,7 +352,7 @@ func (e *editor) browserInput(l editorLayout, clicked bool) bool {
 	if clicked {
 		for i, op := range browserOps {
 			if c.In(l.op(i)) {
-				e.tileOp(op.id)
+				e.execute("tile.browser."+op.id, l)
 				return true
 			}
 		}
@@ -367,9 +367,9 @@ func (e *editor) browserInput(l editorLayout, clicked bool) bool {
 	}
 	if c.In(l.browser) && wheel != 0 && modifier() {
 		if wheel > 0 {
-			e.tileOp("in")
+			e.execute("tile.browser.in", l)
 		} else {
-			e.tileOp("out")
+			e.execute("tile.browser.out", l)
 		}
 		return true
 	}

@@ -49,7 +49,7 @@ func sameSteps(a, b []sound.Step) bool {
 // A name or loop edit leaves the immutable sample inputs unchanged.
 func (e *editor) updateWaves(l soundLayout) {
 	w := &e.waves
-	if e.sliderDrag != nil || e.timeline.drag != nil {
+	if e.gesture.Active() {
 		w.cancelJob()
 		return
 	}

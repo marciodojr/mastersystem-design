@@ -39,7 +39,10 @@ func TestInstallCopiesCatalogAndPreservesExistingDestination(t *testing.T) {
 	if embedded, err := catalog.ReadFile("LICENSE"); err != nil || !bytes.Equal(license, embedded) {
 		t.Fatal("bundled license must match the repository license")
 	}
-	const marker = "local approval"
+	if _, err := os.Stat(filepath.Join(destination, "sound")); !os.IsNotExist(err) {
+		t.Fatalf("unexpected legacy sound directory: %v", err)
+	}
+	const marker = "local publication"
 	path := filepath.Join(destination, "local.txt")
 	if err := os.WriteFile(path, []byte(marker), 0o644); err != nil {
 		t.Fatal(err)

@@ -63,7 +63,7 @@ func TestBoundaryDragHistory(t *testing.T) {
 	e := sampleTimeline()
 	v := View{e}
 	before := v.CaptureHistory()
-	e.local.pending = &before
+
 	a := e.axis(e.layout())
 	p := image.Pt(a.x(3), a.area.Min.Y-15)
 	e.click(p)
@@ -71,18 +71,18 @@ func TestBoundaryDragHistory(t *testing.T) {
 		t.Fatal("no boundary drag")
 	}
 	for i := 1; i <= 3; i++ {
-		e.dragBoundary(p.X + a.x(i) - a.x(0))
+		e.gesture.Route(true, true, image.Pt(p.X+a.x(i)-a.x(0), p.Y), true)
 	}
-	e.timeline.drag = nil
-	e.local.finish(e.editRevision)
-	if e.sequence()[1].start != 6 || e.axis(e.layout()).total != 28 || len(e.local.undo) != 1 {
+	e.gesture.Release()
+	after := v.CaptureHistory()
+	if e.sequence()[1].start != 6 || e.axis(e.layout()).total != 28 {
 		t.Fatal("duration or history grouping")
 	}
-	e.restoreLocal(false)
-	if e.sequence()[1].start != 3 || len(e.local.undo) != 0 {
+	v.RestoreHistory(before)
+	if e.sequence()[1].start != 3 {
 		t.Fatal("undo")
 	}
-	e.restoreLocal(true)
+	v.RestoreHistory(after)
 	if e.sequence()[1].start != 6 {
 		t.Fatal("redo")
 	}

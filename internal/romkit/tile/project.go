@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 )
 
@@ -25,6 +26,18 @@ type Project struct {
 	Palette [Colors]byte
 	Tiles   []Tile
 	Catalog *Catalog
+}
+
+// Clone returns an independent editable snapshot, including the catalog.
+func (project Project) Clone() Project {
+	project.Tiles = slices.Clone(project.Tiles)
+	if project.Catalog != nil {
+		catalog := *project.Catalog
+		catalog.Sets = slices.Clone(catalog.Sets)
+		catalog.Slots = slices.Clone(catalog.Slots)
+		project.Catalog = &catalog
+	}
+	return project
 }
 
 func NewProject() Project {
@@ -96,12 +109,17 @@ func decodeProject(reader io.Reader) (Project, error) {
 	return project, nil
 }
 
+// Validate checks the editable project including any catalog metadata.
+func (project Project) Validate() error {
+	if err := project.validate(); err != nil {
+		return err
+	}
+	return project.Catalog.validate(len(project.Tiles))
+}
+
 // MarshalJSON writes the editable project in its version 1 format.
 func (project Project) MarshalJSON() ([]byte, error) {
-	if err := project.validate(); err != nil {
-		return nil, err
-	}
-	if err := project.Catalog.validate(len(project.Tiles)); err != nil {
+	if err := project.Validate(); err != nil {
 		return nil, err
 	}
 	return json.Marshal(struct {

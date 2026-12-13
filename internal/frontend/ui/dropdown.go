@@ -106,7 +106,6 @@ func (theme Theme) DrawDropdownOption(screen *ebiten.Image, source *text.GoTextF
 	}
 	FillRect(clipped, bounds, fill)
 	theme.drawDropdownLabel(clipped, source, bounds, label)
-	captureButton(screen, bounds, label)
 }
 
 // DrawDropdownCheckbox draws an independent toggle in a dropdown.

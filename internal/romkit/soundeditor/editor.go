@@ -1,12 +1,9 @@
 package soundeditor
 
 import (
-	"errors"
 	"fmt"
 	"image"
 	"io"
-	"os"
-	"path/filepath"
 	"slices"
 	"time"
 
@@ -14,6 +11,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/audio"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
+	"github.com/marciodojr/mastersystem-design/internal/edit"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/assetlibrary"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/sound"
@@ -28,20 +26,16 @@ type editor struct {
 	monitor         monitorState
 	waves           waveformCache
 	timeline        timelineState
-	local           localHistory
 	size            image.Point
 	toolbarInset    int
 	firstEffect     int
 	editRevision    uint64
 	drawScale       float64
 	cursor          image.Point
-	embedded        bool
 	notify          func(string, bool)
 	renameEffect    func(string, string)
 	canRemoveEffect func(string) bool
 	project         sound.Library
-	projectPath     string
-	exportDir       string
 	batchDir        string
 	library         assetlibrary.Library
 	face            *text.GoTextFaceSource
@@ -54,54 +48,21 @@ type editor struct {
 	replaceName    bool
 	confirmRemove  bool
 	dirty          bool
-	confirmClose   bool
 	confirmDialog  ui.ConfirmDialog
-	closeDialog    bool
 	status         string
 	failed         bool
 	numberEdit     *numberEdit
-	sliderDrag     *numberControl
+	gesture        edit.Gesture
+	module         soundModule
 	generation     generationPanel
 }
 
-// Run opens a sound project and starts the Ebitengine editor.
-func Run(projectPath, exportDir, batchDir, libraryDir string) error {
-	view, err := Open(projectPath, exportDir, batchDir, libraryDir)
-	if err != nil {
-		return err
-	}
-	defer view.StopPreview()
-	ebiten.SetWindowSize(width, height)
-	ebiten.SetWindowResizingMode(ebiten.WindowResizingModeEnabled)
-	ebiten.SetWindowTitle("SMS Sound Editor")
-	ebiten.SetWindowClosingHandled(true)
-	return ebiten.RunGame(windowGame{view})
-}
-
-// View is a sound editor that can use a host application's Ebitengine loop.
+// View is the sound editor for an open workspace project.
 type View struct{ *editor }
 
 // HasTextFocus reports whether the view is editing a name or numeric value.
 func (v *View) HasTextFocus() bool {
 	return v.nameEdit != nil || v.numberEdit != nil || v.generation.curation.input.Focused()
-}
-
-// Open loads a sound editor view without opening a window or audio device.
-func Open(projectPath, exportDir, batchDir, libraryDir string) (*View, error) {
-	project, err := sound.LoadLibrary(projectPath)
-	if errors.Is(err, os.ErrNotExist) {
-		project = sound.NewLibrary()
-	} else if err != nil {
-		return nil, fmt.Errorf("open sound project: %w", err)
-	}
-	if exportDir == "" {
-		exportDir = filepath.Dir(projectPath)
-	}
-	face, err := ui.DefaultFont()
-	if err != nil {
-		return nil, err
-	}
-	return &View{&editor{project: project, projectPath: projectPath, exportDir: exportDir, library: assetlibrary.Library{Dir: libraryDir}, batchDir: batchDir, face: face}}, nil
 }
 
 // NewEmbedded opens editable workspace sounds without a separate project file.
@@ -113,7 +74,7 @@ func NewEmbedded(project sound.Library, batchDir, libraryDir string, report func
 	if err != nil {
 		return nil, err
 	}
-	return &View{&editor{project: project, face: face, library: assetlibrary.Library{Dir: libraryDir}, batchDir: batchDir, embedded: true, notify: report}}, nil
+	return newView(&editor{project: cloneLibrary(project), face: face, library: assetlibrary.Library{Dir: libraryDir}, batchDir: batchDir, notify: report})
 }
 
 // Snapshot applies pending edits and returns the current workspace sound data.
@@ -126,32 +87,12 @@ func (view *View) Snapshot() (sound.Library, error) {
 
 // MarkSaved clears pending edits after the workspace has saved.
 func (view *View) MarkSaved() {
-	view.dirty, view.confirmClose = false, false
+	view.dirty = false
 }
 
 // SetEffectHandlers lets the workspace maintain references to named effects.
 func (view *View) SetEffectHandlers(rename func(string, string), canRemove func(string) bool) {
 	view.renameEffect, view.canRemoveEffect = rename, canRemove
-}
-
-type windowGame struct{ *View }
-
-func (game windowGame) Update() error {
-	if ebiten.IsWindowBeingClosed() && !game.closeDialog {
-		if game.RequestClose() {
-			return ebiten.Termination
-		}
-		return nil
-	}
-	game.beginLocalEdit()
-	defer game.finishLocalEdit()
-	if err := game.View.Update(); err != nil {
-		return err
-	}
-	if game.confirmClose {
-		return ebiten.Termination
-	}
-	return nil
 }
 
 func (e *editor) Layout(w, h int) (int, int) {
@@ -160,19 +101,13 @@ func (e *editor) Layout(w, h int) (int, int) {
 	if w <= 0 || h <= 0 {
 		w, h = width, height
 	}
-	minH := height
-	e.toolbarInset = 0
-	if e.embedded {
-		// The host paints its toolbar at native size above the scaled body.
-		h = max(1, h-ui.EditorToolbarHeight)
-		minH -= ui.EditorToolbarHeight
-	}
+	// The workspace paints its toolbar at native size above the scaled body.
+	h = max(1, h-ui.EditorToolbarHeight)
+	minH := height - ui.EditorToolbarHeight
 	scale := min(2.0, max(1, float64(width)/float64(w), float64(minH)/float64(h)))
 	e.size = image.Pt(max(width, int(float64(w)*scale)), max(minH, int(float64(h)*scale)))
-	if e.embedded {
-		e.toolbarInset = int(float64(ui.EditorToolbarHeight)*(scale-1) + 0.5)
-		e.size.Y += ui.EditorToolbarHeight + e.toolbarInset
-	}
+	e.toolbarInset = int(float64(ui.EditorToolbarHeight)*(scale-1) + 0.5)
+	e.size.Y += ui.EditorToolbarHeight + e.toolbarInset
 	if e.size != old {
 		e.revealEffect()
 	}
@@ -182,30 +117,6 @@ func (e *editor) Layout(w, h int) (int, int) {
 // HasUnsavedChanges reports whether replacing the view could discard edits.
 func (e *editor) HasUnsavedChanges() bool {
 	return e.dirty || e.nameEdit != nil || e.numberEdit != nil
-}
-
-// RequestClose commits pending text edits and asks for confirmation if the
-// project has unsaved changes.
-func (e *editor) RequestClose() bool {
-	if !e.commitEdits() {
-		return false
-	}
-	if !e.dirty || e.confirmClose {
-		return true
-	}
-	if e.closeDialog {
-		return false
-	}
-	e.confirmRemove = false
-	e.confirmDialog.Open = false
-	e.closeDialog = true
-	e.confirmDialog.Show(closePrompt)
-	return false
-}
-
-func (e *editor) Update() error {
-	x, y := ebiten.CursorPosition()
-	return e.UpdateAt(x, y)
 }
 
 // UpdateAt routes pointer coordinates relative to the editor surface.
@@ -220,48 +131,37 @@ func (e *editor) UpdateAt(x, y int) error {
 	if e.confirmDialog.Open {
 		e.stop()
 		action := e.confirmDialog.Update(e.dimensions(), cursor, inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft))
-		if action == ui.DialogCancel {
-			e.confirmClose, e.closeDialog, e.confirmRemove = false, false, false
-		}
-		if action == ui.DialogConfirm {
-			if e.closeDialog {
-				e.confirmClose, e.closeDialog = true, false
-			} else if e.confirmRemove {
+		switch action {
+		case ui.DialogCancel:
+			e.confirmRemove = false
+		case ui.DialogConfirm:
+			if e.confirmRemove {
 				e.confirmRemove = false
 				e.confirmDialog.Open = false
 				e.deleteEffect()
-			} else {
-				e.confirmDialog.Open = false
-				e.reopen()
 			}
 		}
 		return nil
 	}
-	if !e.embedded && inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) {
-		toolbar, _ := ui.LayoutWorkspaceToolbar(e.dimensions())
-		if cursor.In(toolbar.Bounds) {
-			e.ClickToolbar(cursor, toolbar)
-			return nil
-		}
+	if e.gesture.Active() {
+		e.gesture.Route(!inpututil.IsKeyJustPressed(ebiten.KeyEscape), ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft), cursor, true)
+		return nil
 	}
 	l := e.layout()
 	if inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) && cursor.In(l.rail) {
 		if e.commitEdits() {
-			e.switchMode(soundModes.actionAt(cursor, l.mode))
+			e.execute("mode", soundModes.actionAt(cursor, l.mode))
 		}
 		return nil
 	}
-	if e.generation.open {
-		if e.generation.curation.open {
-			e.updateSoundLibrary(cursor, l)
-		} else {
-			e.updateGeneration(cursor, l)
-		}
-		return nil
-	}
+	e.module.panels[e.mode()].update(cursor, l)
+	return nil
+}
+
+func (e *editor) updateEditor(cursor image.Point, l soundLayout) {
 	e.updateWaves(l)
 	if e.updateTimeline(cursor, l) {
-		return nil
+		return
 	}
 	if cursor.In(l.browser) {
 		dx, dy := ebiten.Wheel()
@@ -271,38 +171,18 @@ func (e *editor) UpdateAt(x, y int) error {
 		if e.commitEdits() && !e.clickNumber(cursor) {
 			e.click(cursor)
 		}
-	}
-	if e.sliderDrag != nil {
-		if ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft) {
-			e.dragNumber(cursor.X)
-			return nil
-		} else {
-			e.sliderDrag = nil
+		if e.gesture.Active() {
+			return
 		}
-	}
-	modifier := !e.embedded && (ebiten.IsKeyPressed(ebiten.KeyControl) || ebiten.IsKeyPressed(ebiten.KeyMeta))
-	save := modifier && inpututil.IsKeyJustPressed(ebiten.KeyS)
-	reopen := modifier && inpututil.IsKeyJustPressed(ebiten.KeyO)
-	export := modifier && inpututil.IsKeyJustPressed(ebiten.KeyE)
-	if (e.numberEdit != nil || e.nameEdit != nil) && (!(save || reopen || export) || !e.commitEdits()) {
-		if e.nameEdit != nil {
-			e.editName()
-		} else {
-			e.editNumber()
-		}
-		return nil
 	}
 	switch {
-	case save:
-		e.save()
-	case reopen:
-		e.requestReopen()
-	case export:
-		e.exportAll()
+	case e.nameEdit != nil:
+		e.editName()
+	case e.numberEdit != nil:
+		e.editNumber()
 	default:
 		e.timelineKeys()
 	}
-	return nil
 }
 
 func (e *editor) click(cursor image.Point) {
@@ -316,30 +196,26 @@ func (e *editor) click(cursor image.Point) {
 		e.selectStep(e.selected - 1)
 	case cursor.In(l.page(1)):
 		e.selectStep(e.selected + 1)
-	case action == "add" || action == "duplicate":
-		step := e.effect().Steps[e.selected]
-		if action == "duplicate" {
-			step.Updates = slices.Clone(step.Updates)
-		} else {
-			step.Updates = nil
-		}
-		e.selected++
-		e.effect().Steps = slices.Insert(e.effect().Steps, e.selected, step)
-		e.changed()
-	case action == "remove" && len(e.effect().Steps) > 1:
-		e.effect().Steps = slices.Delete(e.effect().Steps, e.selected, e.selected+1)
-		e.selected = min(e.selected, len(e.effect().Steps)-1)
-		e.changed()
-	case action == "up":
-		e.moveStep(e.selected - 1)
-	case action == "down":
-		e.moveStep(e.selected + 1)
+	case action != "":
+		e.execute("step", action)
 	default:
 		e.editStep(cursor)
 	}
-	if action != "" {
-		e.selectStep(e.selected)
+}
+
+func (e *editor) insertStep(duplicate bool) {
+	if err := e.effect().InsertStepAfter(e.selected, duplicate); err != nil {
+		e.report(err.Error(), true)
+		return
 	}
+	e.selected++
+	e.changed()
+}
+
+func (e *editor) removeStep() {
+	e.effect().Steps = slices.Delete(e.effect().Steps, e.selected, e.selected+1)
+	e.selected = min(e.selected, len(e.effect().Steps)-1)
+	e.changed()
 }
 
 func (e *editor) moveStep(destination int) {
@@ -415,11 +291,8 @@ func (e *editor) changed() {
 	e.timeline.steps = nil
 	e.editRevision++
 	e.dirty = true
-	e.confirmClose = false
 	e.confirmRemove = false
-	if !e.closeDialog {
-		e.confirmDialog.Open = false
-	}
+	e.confirmDialog.Open = false
 }
 
 func (e *editor) report(message string, failed bool) {
@@ -427,46 +300,6 @@ func (e *editor) report(message string, failed bool) {
 	if e.notify != nil && message != "" {
 		e.notify(message, failed)
 	}
-}
-
-func (e *editor) save() {
-	if e.embedded {
-		return
-	}
-	if err := e.project.Save(e.projectPath); err != nil {
-		e.report("Save failed: "+err.Error(), true)
-		return
-	}
-	e.dirty, e.confirmClose = false, false
-	e.report("Saved "+filepath.Base(e.projectPath), false)
-}
-
-func (e *editor) requestReopen() {
-	if e.dirty {
-		e.closeDialog = false
-		e.confirmDialog.Show(reopenPrompt)
-		return
-	}
-	e.reopen()
-}
-
-func (e *editor) reopen() {
-	if e.embedded {
-		return
-	}
-
-	project, err := sound.LoadLibrary(e.projectPath)
-	if err != nil {
-		e.report("Reopen failed: "+err.Error(), true)
-		return
-	}
-	e.waves.cancelJob()
-	e.waves = waveformCache{}
-	e.local = localHistory{}
-	e.project = project
-	e.selectEffect(min(e.selectedEffect, len(project.Effects)-1))
-	e.dirty, e.confirmClose = false, false
-	e.report("Reopened "+filepath.Base(e.projectPath), false)
 }
 
 func (e *editor) startPlayer(src io.Reader) {
@@ -494,6 +327,16 @@ func (e *editor) startPlayer(src io.Reader) {
 	e.player = player
 	e.player.Play()
 	e.report("Playing preview", false)
+}
+
+// CommitGesture ends a pending adjustment before workspace Save.
+func (view *View) CommitGesture() { view.gesture.Release() }
+
+// Deactivate ends pointer capture and preview work on navigation.
+func (view *View) Deactivate() {
+	view.gesture.Cancel()
+	view.activeTimeline().scrolling = false
+	view.StopPreview()
 }
 
 // StopPreview closes the editor's player while keeping its audio context.

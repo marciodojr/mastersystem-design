@@ -50,7 +50,7 @@ func (e *editor) displayMask() uint8 {
 	return e.monitor.waveMask()
 }
 
-// An approved cue belongs to the sidebar, so it has no selected candidate card.
+// A library cue belongs to the sidebar, so it has no selected candidate card.
 func (e *editor) browserSource() ([]sound.Effect, int, int) {
 	g := &e.generation
 	if !g.open {
@@ -96,7 +96,8 @@ func (l soundLayout) cardPlay(i int) image.Rectangle {
 }
 
 func (l soundLayout) cueAction(i int) image.Rectangle {
-	return ui.PanelButtonBounds(l.inspector, 165+36*(i/2), i%2, 2, ui.PanelButtonHeight)
+	columns := min(2, len(candidateControls)-2*(i/2))
+	return ui.PanelButtonBounds(l.inspector, 165+36*(i/2), i%2, columns, ui.PanelButtonHeight)
 }
 
 func (l soundLayout) batchRow(i int) image.Rectangle {
@@ -117,10 +118,6 @@ type cueOptions struct {
 	key      string
 	names    []string
 	selected int
-}
-
-func (g *generationPanel) isApproved() bool {
-	return g.approved[g.selected]
 }
 
 func (g *generationPanel) options() []cueOptions {
@@ -153,12 +150,7 @@ func (e *editor) drawGeneration(screen *ebiten.Image, l soundLayout) {
 	x, y := l.inspector.Min.X+ui.PanelPadding, l.inspector.Min.Y
 	e.label(screen, fmt.Sprintf("%s  %d", soundLabels["seed"], g.seed), x, y+10, ui.HeadingFontSize, buttonTheme.Text)
 	for i, c := range candidateControls {
-		switch {
-		case c.action == "approve" && g.isApproved():
-			e.moveButton(screen, l.cueAction(i), soundLabels["approved"], false)
-		default:
-			e.button(screen, l.cueAction(i), c.label, c.action == "insert")
-		}
+		e.button(screen, l.cueAction(i), c.label, c.action == "insert")
 	}
 	title, page, count := g.list()
 	e.label(screen, fmt.Sprintf("%s  ·  %d", title, count), x, y+242, ui.CompactFontSize, buttonTheme.Text)
@@ -194,9 +186,6 @@ func (e *editor) drawGeneration(screen *ebiten.Image, l soundLayout) {
 	if cue.Loop {
 		caption += "  ·  " + soundLabels["preview_loop"]
 	}
-	if g.isApproved() {
-		caption += "  ·  " + soundLabels["approved"]
-	}
 	buttonTheme.DrawCaption(screen, e.face, ui.PanelButtonBounds(l.panel.Bounds, l.panel.Bounds.Dy()-40, 0, 1, 30), caption)
 }
 
@@ -208,7 +197,7 @@ func (e *editor) updateGeneration(cursor image.Point, l soundLayout) {
 		if g.menu != "" {
 			g.menu = ""
 		} else {
-			e.closeGeneration()
+			e.runToolbarAction("back")
 		}
 		return
 	}
@@ -245,9 +234,7 @@ func (e *editor) clickGeneration(cursor image.Point, l soundLayout) {
 				case "role":
 					e.selectGenerationRole(field.names[j])
 				case "style":
-					if e.generateStyle(g.role, field.names[j], g.seed) {
-						e.refreshSoundLibrary()
-					}
+					e.generateStyle(g.role, field.names[j], g.seed)
 				}
 			}
 			return
@@ -268,22 +255,8 @@ func (e *editor) clickGeneration(cursor image.Point, l soundLayout) {
 		}
 		return
 	}
-	switch candidateControls.actionAt(cursor, l.cueAction) {
-	case "batch":
-		if e.generateStyle(g.role, g.style, g.seed+1) {
-			e.refreshSoundLibrary()
-		}
-		return
-	case "save_batch":
-		e.saveBatch()
-		return
-	case "approve":
-		if !g.isApproved() {
-			e.approveCue()
-		}
-		return
-	case "insert":
-		e.insertGeneratedEffect()
+	if action := candidateControls.actionAt(cursor, l.cueAction); action != "" {
+		e.execute("candidate", action)
 		return
 	}
 	_, page, count := g.list()

@@ -1,62 +1,11 @@
 package tileeditor
 
 import (
-	"path/filepath"
 	"reflect"
 	"testing"
 
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 )
-
-func TestUseTerrainCandidateKeepsOriginalAndLayout(t *testing.T) {
-	dir := t.TempDir()
-	original := tile.NewProject()
-	path := filepath.Join(dir, "original.json")
-	if err := original.Save(path); err != nil {
-		t.Fatal(err)
-	}
-	editor := editor{
-		project: original, projectPath: path, terrainDir: filepath.Join(dir, "terrain"),
-		dirty: true, defaultExport: true,
-	}
-	editor.openGeneration()
-	if !editor.generation.open || len(editor.generation.candidates) != terrainCount {
-		t.Fatal("expected an open terrain batch")
-	}
-	editor.useTerrainCandidate()
-	if editor.projectPath != path || !editor.generation.open || !editor.dirty {
-		t.Fatal("opening a candidate should preserve unsaved edits")
-	}
-	editor.dirty = false
-	editor.generateVisual(2, 1, 2, 42)
-	editor.generation.selected = 5
-	editor.useTerrainCandidate()
-	if editor.projectPath == path || !editor.showRoom || editor.generation.open {
-		t.Fatal("expected a separate project opened in Room view")
-	}
-	if editor.selectedTile != 5 || editor.previewLayout[2][3] != 5 {
-		t.Fatal("expected the generated pickup to be selected and placed in the room")
-	}
-	if editor.exportDir != filepath.Dir(editor.projectPath) {
-		t.Fatal("default exports should follow the candidate project")
-	}
-	saved, err := tile.Load(editor.projectPath)
-	if err != nil || !reflect.DeepEqual(saved, editor.project) {
-		t.Fatalf("candidate was not saved: %v", err)
-	}
-	layout, err := loadPreviewLayout(editor.projectPath + ".layout.json")
-	if err != nil || !reflect.DeepEqual(layout, editor.previewLayout) {
-		t.Fatalf("candidate layout was not saved: %v", err)
-	}
-	editor.project.Tiles[0][0] = 0
-	if editor.project.Tiles[0][0] == editor.generation.candidates[5].Tiles[0][0] {
-		t.Fatal("editing the new project changed the candidate")
-	}
-	unchanged, err := tile.Load(path)
-	if err != nil || !reflect.DeepEqual(unchanged, original) {
-		t.Fatalf("opening a candidate changed the original project: %v", err)
-	}
-}
 
 func TestObjectBatchKeepsPreviewRoomAcrossSeeds(t *testing.T) {
 	editor := editor{}
@@ -90,7 +39,7 @@ func TestObjectBatchKeepsPreviewRoomAcrossSeeds(t *testing.T) {
 func TestEmbeddedCandidateAddsTilesWhileDirty(t *testing.T) {
 	original := tile.NewProject()
 	original.Tiles[0][0] = 1
-	editor := editor{project: original, embedded: true, dirty: true, confirmClose: true}
+	editor := editor{project: original, dirty: true}
 	editor.openGeneration()
 
 	panel := &editor.generation
@@ -99,7 +48,7 @@ func TestEmbeddedCandidateAddsTilesWhileDirty(t *testing.T) {
 	savedPattern := original.Tiles[0]
 	editor.useTerrainCandidate()
 
-	if editor.generation.open || !editor.dirty || editor.confirmClose || editor.selectedTile != 1 {
+	if editor.generation.open || !editor.dirty || editor.selectedTile != 1 {
 		t.Fatal("adding the candidate did not leave the new tile selected in the unsaved workspace")
 	}
 	if editor.project.Tiles[0] != savedPattern || editor.project.Palette[1] != original.Palette[1] {
