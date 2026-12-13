@@ -183,10 +183,9 @@ func (w *workspace) saveRooms(cfg *config, graphics tile.Project) error {
 
 func (w *workspace) roomDropdown() ui.Dropdown {
 	toolbar, _ := ui.LayoutWorkspaceToolbar(w.contentBounds().Size())
-	bar := toolbar.Bounds
-	bar.Min.X += ui.PanelPadding
-	bar.Max.X = min(bar.Min.X+240, bar.Min.X+bar.Dx()/2-100)
-	return ui.NewDropdown(bar).WithRowLimit(9)
+	trigger := toolbar.Left(0)
+	trigger.Max.X = trigger.Min.X + min(240, (toolbar.Bounds.Max.X-trigger.Min.X)/2-100)
+	return ui.NewDropdown(trigger).WithRowLimit(9)
 }
 
 func (w *workspace) roomLabel(i int) string {

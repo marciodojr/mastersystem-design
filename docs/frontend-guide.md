@@ -97,7 +97,7 @@ For an embedded editor with a fixed logical canvas, use `ui.FitSurface` to calcu
 
 ## Controls and input
 
-Use `ui.Dropdown` for shared selection menus. The editor owns its option values and selection state; use `Trigger`, `Row`, and `RowAt` for geometry and `Theme.DrawDropdown`, `DrawDropdownOption`, or `DrawDropdownCheckbox` for rendering. The shared trigger and row sizes come from `ui/dropdown.go`.
+Use `ui.Dropdown` for shared selection menus. The editor owns its option values and selection state; use `Trigger`, `Row`, and `RowAt` for geometry and `Theme.DrawDropdown`, `DrawDropdownOption`, or `DrawDropdownCheckbox` for rendering. Use `ui.NewDropdown` to center the trigger in its slot. Reserve `ui.DropdownTriggerHeight` for the trigger, which matches the square toolbar buttons. Options use `ui.DropdownRowHeight`.
 
 Use `Theme.DrawCheckbox` and `Theme.DrawStepSlider` for standard controls. Sliders map pointer positions with `StepSlider.StepAt`. `ui.CanvasWheel` separates vertical and horizontal scrolling from Ctrl/Command zoom, while `CanvasPanel.Content` and `CanvasScroll` provide scrollbar geometry and drag capture. Use the shared `Scrollbar` for panels and text views.
 

@@ -27,6 +27,11 @@ func TestMapRooms(t *testing.T) {
 			w := openGraphicsFixture(t, "grimoires")
 			w.Layout(size.X, size.Y)
 			w.selectTab(mapTab)
+			trigger := w.roomDropdown().Trigger()
+			grid := generatedMapToolbar.controlBounds(w.mapLayout().toolbar, "grid")
+			if trigger.Min.Y != grid.Min.Y || trigger.Max.Y != grid.Max.Y {
+				t.Fatalf("room selector %v is misaligned with grid button %v", trigger, grid)
+			}
 			if w.roomCount() != 2 || w.roomID(0) != "village" {
 				t.Fatal("missing village")
 			}

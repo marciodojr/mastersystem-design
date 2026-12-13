@@ -109,9 +109,9 @@ func (l soundLayout) batchArrow(i int) image.Rectangle {
 }
 
 func (l soundLayout) cueMenu(i int) ui.Dropdown {
-	r := ui.PanelButtonBounds(l.inspector, 46+i*38, 0, 1, ui.PanelButtonHeight)
+	r := ui.PanelButtonBounds(l.inspector, 43+i*(ui.DropdownTriggerHeight+2), 0, 1, ui.DropdownTriggerHeight)
 	r.Min.X += 94
-	return ui.NewCompactDropdown(r)
+	return ui.NewDropdown(r)
 }
 
 type cueOptions struct {
@@ -167,7 +167,7 @@ func (e *editor) drawGeneration(screen *ebiten.Image, l soundLayout) {
 	options := g.options()
 	for i, field := range options {
 		menu := l.cueMenu(i)
-		e.label(screen, soundLabels[field.key], x, menu.Trigger().Min.Y+5, ui.CompactFontSize, buttonTheme.SecondaryText)
+		e.label(screen, soundLabels[field.key], x, menu.Trigger().Min.Y+(ui.DropdownTriggerHeight-ui.CompactFontSize)/2, ui.CompactFontSize, buttonTheme.SecondaryText)
 		buttonTheme.DrawDropdown(screen, e.face, menu, field.names[field.selected], g.menu == field.key)
 	}
 	for i, field := range options {

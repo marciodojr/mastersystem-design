@@ -70,7 +70,7 @@ func (w *workspace) layoutInspector(l *mapLayout) {
 				heights[i] = inspectorControl
 				if room.sectionOpen(section) {
 					heights[i] += brushInfoHeight + brushPixels + 4 + inspectorControl
-					heights[i] += inspectorGap + 2*inspectorControl + 12 + max(48, tile.Side*room.pickerZoom())
+					heights[i] += inspectorGap + ui.DropdownTriggerHeight + inspectorControl + 12 + max(48, tile.Side*room.pickerZoom())
 				}
 			}
 		case "painting":
@@ -148,9 +148,9 @@ func (w *workspace) layoutInspector(l *mapLayout) {
 	l.brushScale = brushPixels / tile.Side
 	y = l.transformButton(0).Max.Y + inspectorGap
 	middle := l.brushSection.Min.X + l.brushSection.Dx()*3/5
-	l.filter = image.Rect(l.brushSection.Min.X, y, middle-4, y+inspectorControl)
-	l.search = image.Rect(middle, y, l.brushSection.Max.X, y+inspectorControl)
-	y += 2*inspectorControl + 12
+	l.filter = image.Rect(l.brushSection.Min.X, y, middle-4, y+ui.DropdownTriggerHeight)
+	l.search = image.Rect(middle, y, l.brushSection.Max.X, y+ui.DropdownTriggerHeight)
+	y += ui.DropdownTriggerHeight + inspectorControl + 12
 	l.pickerPanel = image.Rect(l.brushSection.Min.X, y, l.brushSection.Max.X, l.brushSection.Max.Y)
 	l.pickerCell = tile.Side * room.pickerZoom()
 	l.pickerColumns = max(1, (l.pickerPanel.Dx()-12)/l.pickerCell)
@@ -163,7 +163,7 @@ func (l mapLayout) entityBrowser() image.Rectangle {
 }
 
 func (l mapLayout) filterMenu() ui.Dropdown {
-	return ui.NewCompactDropdown(l.filter).WithRowLimit(max(1, (l.sidebar.Max.Y-l.filter.Max.Y)/ui.DropdownRowHeight))
+	return ui.NewDropdown(l.filter).WithRowLimit(max(1, (l.sidebar.Max.Y-l.filter.Max.Y)/ui.DropdownRowHeight))
 }
 
 func (l mapLayout) inspectorBar(offset int) ui.Scrollbar {

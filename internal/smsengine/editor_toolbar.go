@@ -71,11 +71,10 @@ func (w *workspace) clickEmulatorToolbar(point image.Point) {
 
 const toolbarDropdownInset = 16
 
-// toolbarDropdown places a compact menu in the right-hand group, counting from the right.
+// toolbarDropdown places a menu in the right-hand group, counting from the right.
 func toolbarDropdown(bar image.Rectangle, width, fromRight int) ui.Dropdown {
 	right := bar.Max.X - toolbarDropdownInset - fromRight*(width+ui.PanelButtonGap)
-	top := bar.Min.Y + (bar.Dy()-ui.PanelButtonHeight)/2
-	return ui.NewCompactDropdown(image.Rect(right-width, top, right, top+ui.PanelButtonHeight))
+	return ui.NewDropdown(image.Rect(right-width, bar.Min.Y, right, bar.Max.Y))
 }
 
 func (w *workspace) historyBounds(redo bool) image.Rectangle {

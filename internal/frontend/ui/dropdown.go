@@ -18,8 +18,8 @@ type Dropdown struct {
 }
 
 const (
-	// DropdownTriggerHeight is the default height in logical pixels.
-	DropdownTriggerHeight = ToolbarButtonHeight
+	// DropdownTriggerHeight is the shared height of dropdown triggers and square toolbar buttons.
+	DropdownTriggerHeight = IconOnlyButtonSize
 	// DropdownRowHeight is the shared height of a menu option.
 	DropdownRowHeight = PanelButtonHeight
 	// ToolbarDropdownWidth is the standard width for a toolbar dropdown.
@@ -32,11 +32,6 @@ const dropdownArrowWidth = ButtonIconSize + ButtonPadding
 func NewDropdown(slot image.Rectangle) Dropdown {
 	y := slot.Min.Y + (slot.Dy()-DropdownTriggerHeight)/2
 	return Dropdown{trigger: image.Rect(slot.Min.X, y, slot.Max.X, y+DropdownTriggerHeight)}
-}
-
-// NewCompactDropdown uses the panel button height for the trigger.
-func NewCompactDropdown(bounds image.Rectangle) Dropdown {
-	return Dropdown{trigger: bounds}
 }
 
 // WithRowLimit caps the number of visible options in a scrolling menu.
