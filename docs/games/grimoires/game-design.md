@@ -10,17 +10,17 @@ This top-down action RPG for the Sega Master System has one guiding rule. **Ever
 
 ## Progress across releases
 
-The released game ends with the keeper’s answer. On the v1.13.0 branch the traveler can open the forest trail with Light and return to the village. Playtest feedback led to widening the crossing to cover the whole road.
+In [v1.13.0](../../releases/v1.13.0.md) the traveler can open the forest trail with Light and return to the village. Playtest feedback led to widening the crossing to cover the whole road.
 
 | Player experience or capability | Status | Roadmap and evidence |
 |---|---|---|
 | Explore the Forgotten Village with music and fountain ambience | Released | [v1.12.0](../../roadmaps/v1.12.0.md) · [Walking](../../milestones/70-village-exploration.md) · [Sound](../../milestones/71-village-audio.md) |
 | Receive the grimoire, recover Light, reveal Velis and question the keeper | Released | [v1.12.0](../../releases/v1.12.0.md) · [Ceremony](../../milestones/72-keeper.md) · [Spell replay](../../milestones/73-first-spell.md) |
 | Observe a new player completing the opening without coaching | Open | [v1.12.0 · 74](../../milestones/74-opening-playtest.md) |
-| Build and edit village and forest together | Implemented | [v1.13.0 · 75–77](../../roadmaps/v1.13.0.md) · [Exports](../../milestones/76-room-exports.md) · [Editor](../../milestones/77-map-rooms.md) |
-| Walk between rooms with quest progress intact | Implemented | [v1.13.0 · 78](../../milestones/78-forest-crossing.md) |
-| Reveal a passable forest trail with Light | Implemented | [v1.13.0 · 79](../../milestones/79-forest-trail.md) |
-| Measure the round trip and test space for a third screen | Implemented | [v1.13.0 · 80](../../milestones/80-round-trip.md#cartridge-and-dungeon-budget) |
+| Build and edit village and forest together | Released | [v1.13.0 · 75–77](../../roadmaps/v1.13.0.md) · [Exports](../../milestones/76-room-exports.md) · [Editor](../../milestones/77-map-rooms.md) |
+| Walk between rooms with quest progress intact | Released | [v1.13.0 · 78](../../milestones/78-forest-crossing.md) |
+| Reveal a passable forest trail with Light | Released | [v1.13.0 · 79](../../milestones/79-forest-trail.md) |
+| Measure the round trip and test space for a third screen | Released | [v1.13.0 · 80](../../milestones/80-round-trip.md#cartridge-and-dungeon-budget) |
 | Observe a first-time player finding the trail and returning | Complete | [v1.13.0 · 80](../../milestones/80-round-trip.md#first-time-playtest) |
 | Explore a dungeon and finish the 20–30 minute adventure | Planned | [Larger adventure](../../roadmaps/v1.12.0.md#beyond-the-village) · Unscheduled |
 | Expand to five NPCs, a main quest, two optional quests and one consequential choice | Planned | Unscheduled |

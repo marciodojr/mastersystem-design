@@ -19,7 +19,7 @@ This index links to the versioned roadmaps. Each versioned file is the authorita
 - [v1.10.0: Modular SMS Engine editors](roadmaps/v1.10.0.md): milestones 54-62, all complete.
 - [v1.11.0: Indexed tiles and reusable palettes](roadmaps/v1.11.0.md): milestones 63-68, all complete.
 - [v1.12.0: Grimoires of the Fallen Kingdom](roadmaps/v1.12.0.md): milestones 69-74, milestones 69–73 complete. [Milestone 74](milestones/74-opening-playtest.md) awaits first-time player feedback.
-- [v1.13.0: Beyond the village](roadmaps/v1.13.0.md): milestones 75–80 complete. See the [round-trip playtest and cartridge budget](milestones/80-round-trip.md).
+- [v1.13.0: Beyond the village](roadmaps/v1.13.0.md): milestones 75–80 complete. Read the [release notes](releases/v1.13.0.md) or see the [round-trip playtest and cartridge budget](milestones/80-round-trip.md).
 
 ## Status key
 
