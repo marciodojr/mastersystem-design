@@ -17,7 +17,7 @@ go run ./cmd/smsengine workspace "$village"
 
 Choose **Map → Room → forest** to inspect the second map. The western road opens at column 0, rows 15–17. Use the [east road](#walk-to-the-forest) to visit it in the game.
 
-Choose **Map → Room → dungeon** to inspect the ruined chamber. The star marks the near edge of the broken floor. Toggle **Collision** to see the four blocked columns between the traveler and the tablet. In the forest, follow the road east past the roots and turn north at column 28 to reach the single step beneath the blue arch. Entering the chamber is planned for milestone 83.
+Choose **Map → Room → dungeon** to inspect the ruined chamber. The star marks the near edge of the broken floor. Toggle **Collision** to see the four blocked columns between the traveler and the tablet. [Enter the ruins](#enter-the-ruins) to try the route in play.
 
 Choose **Emulator → Build & Play**. See the [workspace guide](../../../docs/guides/smsengine-workspace.md) for desktop setup. For a display-free build from the original sources, run the following from the repository root.
 
@@ -51,6 +51,12 @@ To return, follow the same road west and walk off the left edge on rows 15–17.
 The road ends at tangled roots under a faded star. If you arrive with an empty book, return west and [learn Light](#learn-light). Walk east along the forest road until the roots stop you. Release Right and press **X** (Button 2). The star lights up and the roots give way to a road. Walk through to explore the eastern clearing. You can do this before or after reading the inscription at the village gate.
 
 The passage stays open when you leave and come back. Restart restores the barrier. In **Map → Room → forest**, the **Collision** overlay shows the starting state. The two root cells at columns 12 and 13 on row 16 are Solid. The game changes them only for the current session.
+
+## Enter the ruins
+
+After clearing the roots, follow the road east and turn north at the blue arch. Hold **Up** through the single step at (28, 14). Release Up when you arrive facing east in the chamber.
+
+The star marks the last safe tile before the gap. Light still casts here, but the floor stays broken. To leave, walk back to the west opening at (0, 16) and hold **Left**. Release Left, then walk south to the forest road. The roots stay clear on the way home.
 
 ## Meet the keeper
 

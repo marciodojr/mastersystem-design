@@ -13,9 +13,10 @@ import (
 )
 
 type trackBus struct {
-	memory   [65536]byte
-	writes   [][]byte
-	controls []byte
+	memory                 [65536]byte
+	writes                 [][]byte
+	controls               []byte
+	videoWrites, transfers int
 }
 
 func (b *trackBus) Read(a uint16) byte     { return b.memory[a] }
@@ -36,11 +37,18 @@ func (b *trackBus) ReadPort(port byte) byte {
 		}
 	}
 	if port == 0xbf {
+		b.videoWrites = 0
 		b.writes = append(b.writes, nil)
 	}
 	return 0x80
 }
 func (b *trackBus) WritePort(port, v byte) {
+	if port == 0xbe {
+		b.videoWrites++
+		if b.videoWrites == 32*24*2 {
+			b.transfers++
+		}
+	}
 	if port == 0x7f && len(b.writes) > 0 {
 		i := len(b.writes) - 1
 		b.writes[i] = append(b.writes[i], v)
@@ -274,6 +282,7 @@ func checkPageAudio(t *testing.T, rom []byte) {
 	for i := firstCast + 47; i < len(buttons); i++ {
 		buttons[i] = cast
 	}
+	var transfers int
 	trace := func() [][]byte {
 		b := &trackBus{controls: buttons}
 		copy(b.memory[:], rom)
@@ -281,6 +290,7 @@ func checkPageAudio(t *testing.T, rom []byte) {
 		for i := 0; i < 4000000; i++ {
 			cpu.Step()
 			if len(b.writes) == len(buttons) {
+				transfers = b.transfers
 				return b.writes[60 : len(buttons)-1]
 			}
 		}
@@ -288,6 +298,36 @@ func checkPageAudio(t *testing.T, rom []byte) {
 		return nil
 	}
 	actual := trace()
+	// Compare the round trip with waiting at the arch for the same duration.
+	pageButtons := buttons
+	buttons = bytes.Clone(buttons)
+	hold(idle, 8)
+	hold(down, 16)
+	hold(right, 23*8)
+	hold(right, 24)
+	hold(right, 11*8)
+	hold(cast, 32)
+	hold(right, 17*8)
+	hold(up, 16)
+	atArch := len(buttons)
+	hold(up, 24)
+	hold(left, 24)
+	hold(idle, 8)
+	trip := trace()
+	tripTransfers := transfers
+	for i := atArch; i < len(buttons); i++ {
+		buttons[i] = idle
+	}
+	waiting := trace()
+	if tripTransfers != transfers+2 {
+		t.Fatalf("expected two extra name table uploads, got %d vs %d", tripTransfers, transfers)
+	}
+	for i, writes := range trip {
+		if !bytes.Equal(writes, waiting[i]) {
+			t.Fatalf("ruins crossing changed PSG writes on update %d", i+60)
+		}
+	}
+	buttons = pageButtons
 	// Stay by the pedestal without interacting for the music-only reference.
 	for i := beforePickup; i < len(buttons); i++ {
 		buttons[i] = idle

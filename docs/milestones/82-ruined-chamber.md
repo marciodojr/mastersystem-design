@@ -4,7 +4,7 @@
 
 ![Forest road and ruined chamber with the traveler at each west entrance](../images/grimoires-ruins.png)
 
-These SMS Engine frames use a temporary startup routine to display each map with the traveler at (0, 16). The main game reaches the east end of the forest. The forest-to-dungeon transition belongs to milestone 83.
+These SMS Engine frames use a temporary startup routine to display each map with the traveler at (0, 16). At this stage the road ended at the arch. [Milestone 83](83-forest-ruins.md) connects the two rooms.
 
 ## Inspect the route
 

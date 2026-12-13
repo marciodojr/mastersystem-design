@@ -131,11 +131,17 @@ func TestGrimoiresVillage(t *testing.T) {
 	peak := machine.FrameNumber()
 	// Compare the whole screen, including the background left behind by
 	// each step. Coordinates refer to the traveler's feet in pixels.
-	collected, lit, forest, trail := false, false, false, false
+	const (
+		village = iota
+		forest
+		dungeon
+	)
+	room := village
+	collected, lit, trail := false, false, false
 	check := func(x, y int, pose string) {
 		t.Helper()
 		top := -8
-		if !collected && !forest {
+		if !collected && room == village {
 			top = pageTop()
 		}
 		phase := (machine.FrameNumber() - peak) % 32 / 8
@@ -152,20 +158,20 @@ func TestGrimoiresVillage(t *testing.T) {
 			t.Fatalf("missing pose %s", pose)
 		}
 		background := *project.Tilemap
-		if forest {
-			background = project.Rooms[0].Tilemap
+		if room != village {
+			background = project.Rooms[room-1].Tilemap
 		}
 		for row, cells := range background {
 			for col, cell := range cells {
-				if forest && row == 13 {
-					switch col {
-					case 26:
+				if room != village {
+					switch cell.Tile {
+					case 163:
 						cell.Tile = [4]int{177, 178, 163, 176}[phase]
-					case 30:
+					case 177:
 						cell.Tile = [4]int{163, 176, 177, 178}[phase]
 					}
 				}
-				if forest && trail && (col == 12 || col == 13) {
+				if room == forest && trail && (col == 12 || col == 13) {
 					switch row {
 					case 15:
 						cell.Tile = 138 + col - 12
@@ -173,15 +179,15 @@ func TestGrimoiresVillage(t *testing.T) {
 						cell.Tile = 3 + col - 12
 					}
 				}
-				if !forest && lit && row == 12 && col >= 25 && col <= 29 {
+				if room == village && lit && row == 12 && col >= 25 && col <= 29 {
 					cell.Tile = 124 + col - 25
 				}
-				if !forest && row == 14 && (col == 15 || col == 16) {
+				if room == village && row == 14 && (col == 15 || col == 16) {
 					cell.Tile = water + col - 15
 				}
 				checkRoomPixels(t, machine, row, col, func(pixel int) byte {
 					bg := project.Tiles.Tiles[cell.Tile][pixel]
-					if !forest {
+					if room == village {
 						if overlay := project.Scenery[row][col]; overlay != nil {
 							if ink := project.Tiles.Tiles[overlay.Tile][pixel]; ink != 0 {
 								bg = ink
@@ -201,7 +207,7 @@ func TestGrimoiresVillage(t *testing.T) {
 							return colors[1][ink]
 						}
 					}
-					if !forest && col == 8 {
+					if room == village && col == 8 {
 						dy := row*8 + pixel/8 - top
 						if dy >= 0 && dy < 8 {
 							if ink := project.Tiles.Tiles[82][dy*8+pixel%8]; ink != 0 {
@@ -230,12 +236,8 @@ func TestGrimoiresVillage(t *testing.T) {
 		check(col*8, row*8, pose)
 	}
 	// Compare the first complete destination frame and the held landing.
-	cross := func(row int) {
+	transfer := func(key input.Button, destination, col, row int, pose string) {
 		t.Helper()
-		key, x, pose := input.ButtonRight, 0, "east0"
-		if forest {
-			key, x, pose = input.ButtonLeft, 248, "west0"
-		}
 		blanks := 0
 		for i := range 6 {
 			advanceRoom(t, machine, key, 1)
@@ -246,16 +248,24 @@ func TestGrimoiresVillage(t *testing.T) {
 				if blanks != 1 {
 					t.Fatalf("crossing blank for %d frames", blanks)
 				}
-				forest = !forest
-				t.Logf("destination forest=%v visible on frame %d of press", forest, i+1)
-				check(x, row*8, pose)
+				room = destination
+				t.Logf("destination room=%d visible on frame %d of press", room, i+1)
+				check(col*8, row*8, pose)
 				advanceRoom(t, machine, key, 24)
-				check(x, row*8, pose)
+				check(col*8, row*8, pose)
 				advanceRoom(t, machine, 0, 4)
 				return
 			}
 		}
 		t.Fatal("missing room transition")
+	}
+	cross := func(row int) {
+		t.Helper()
+		if room == forest {
+			transfer(input.ButtonLeft, village, 31, row, "west0")
+		} else {
+			transfer(input.ButtonRight, forest, 0, row, "east0")
+		}
 	}
 	var cycle [64]int
 	var holds [3]int
@@ -511,6 +521,17 @@ func TestGrimoiresVillage(t *testing.T) {
 	move(input.ButtonUp, 1, 14, 28, "north0")
 	move(input.ButtonRight, 1, 14, 28, "east0")
 	move(input.ButtonLeft, 1, 14, 28, "west0")
+	// Return immediately, then revisit and walk as far as the broken floor.
+	transfer(input.ButtonUp, dungeon, 0, 16, "east0")
+	transfer(input.ButtonLeft, forest, 28, 14, "south0")
+	transfer(input.ButtonUp, dungeon, 0, 16, "east0")
+	move(input.ButtonUp, 1, 16, 0, "north0")
+	move(input.ButtonDown, 1, 16, 0, "south0")
+	move(input.ButtonRight, 15, 16, 13, "east0")
+	cast()
+	check(104, 128, "east0")
+	move(input.ButtonLeft, 13, 16, 0, "west0")
+	transfer(input.ButtonLeft, forest, 28, 14, "south0")
 	move(input.ButtonDown, 1, 15, 28, "south0")
 	move(input.ButtonLeft, 1, 15, 27, "west0")
 	move(input.ButtonUp, 1, 15, 27, "north0")
@@ -533,7 +554,7 @@ func TestGrimoiresVillage(t *testing.T) {
 	move(input.ButtonRight, 4, 16, 31, "east0")
 	cross(16)
 	move(input.ButtonRight, 15, 16, 15, "east0") // Re-enter without another cast.
-	forest, trail = false, false
+	room, trail = village, false
 	machine.Reset()
 	collected, lit = false, false
 	advanceRoom(t, machine, 0, 50)
