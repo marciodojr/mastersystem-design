@@ -19,3 +19,9 @@ const Objects = _smsAssetTypes.Entities(4)
 const Actors = _smsAssetTypes.Actors(5)
 
 const TravelerColors = _smsAssetTypes.Palette(6)
+
+const VillageTheme = _smsAssetTypes.Effect(7)
+
+const Fountain = _smsAssetTypes.Effect(8)
+
+const PageChime = _smsAssetTypes.Effect(9)

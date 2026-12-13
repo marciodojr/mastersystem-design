@@ -51,6 +51,7 @@ func TestGrimoiresVillage(t *testing.T) {
 	if len(rom) != 32*1024 || !bytes.Equal(rom, again) {
 		t.Fatal("expected identical 32 KiB village cartridges")
 	}
+	checkFountainAudio(t, rom)
 	machine, err := emulator.NewROMMachine(emulator.DefaultConfig(), rom)
 	if err != nil {
 		t.Fatal(err)

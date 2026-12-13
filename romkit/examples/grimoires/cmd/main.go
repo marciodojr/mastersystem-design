@@ -62,6 +62,30 @@ var fountainFrames = [4]uint16{27, 83, 85, 87}
 // The hem rises and falls behind the body, independently of the stride.
 var capeFrames = [4]uint8{89, 90, 91, 90}
 
+// A short fade keeps crossing the fountain boundary from clicking.
+// Fifteen is the fully released state, including on arrival in the village.
+var waterFade uint8 = 15
+
+func villageAudio(x, y uint8) {
+	if x >= 96 && x <= 152 && y >= 96 && y <= 136 {
+		if waterFade == 15 {
+			sms.StartAmbience(Fountain)
+		}
+		if waterFade > 0 {
+			waterFade--
+			sms.SetAmbienceAttenuation(waterFade)
+		}
+	} else if waterFade < 15 {
+		waterFade++
+		if waterFade == 15 {
+			sms.StopAmbience()
+		} else {
+			sms.SetAmbienceAttenuation(waterFade)
+		}
+	}
+	sms.StepAudio()
+}
+
 func walk(position uint16) {
 	x := pixels(uint8(position) & (columns - 1))
 	var row uint8
@@ -76,6 +100,7 @@ func walk(position uint16) {
 	// Replace the map preview with grass and draw the page independently.
 	sms.WaitVBlank()
 	sms.SetBackgroundTile(pageRow, pageColumn, 0)
+	sms.StartMusic(VillageTheme)
 	var phase uint8
 	var ambientFrame uint8
 	for {
@@ -115,6 +140,8 @@ func walk(position uint16) {
 			sms.SetBackgroundTile(14, 15, pattern)
 			sms.SetBackgroundTile(14, 16, pattern+1)
 		}
+
+		villageAudio(x, y)
 
 		// Commit a whole step before accepting another direction. The lower
 		// sprite occupies the collision cell. The head can overlap scenery.

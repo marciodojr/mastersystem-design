@@ -1,6 +1,6 @@
 # Grimoires of the Fallen Kingdom
 
-Use the **arrow keys or D-pad** to explore the Forgotten Village. Walk north from the southern road, skirt the fountain and approach the red-roofed hall. Follow the western road to the page on its pedestal or take the eastern road to the rune-carved stone arch. Walk north through the arch to reach the cottage or follow the road below it to the east exit. The traveler can walk and turn. The current village is silent. [Village music and sound effects](../../../docs/roadmaps/v1.12.0.md#71-play-village-music-and-sound-effects-together) are planned before the keeper and spell interactions.
+Use the **arrow keys or D-pad** to explore the Forgotten Village. Walk north from the southern road, skirt the fountain and approach the red-roofed hall. Follow the western road to the page on its pedestal or take the eastern road to the rune-carved stone arch. Walk north through the arch to reach the cottage or follow the road below it to the east exit. The traveler can walk and turn. The village theme starts at the entrance. Walk north to hear the fountain fade in, then south to hear it fade out. The page chime is reserved for the recovery scene in milestone 73.
 
 ![The Forgotten Village running in SMS Engine](../../../docs/images/forgotten-village.png)
 
@@ -68,9 +68,9 @@ Every child at the ceremony receives a book. Yours has been scraped clean. The k
 
 1. **Start a cartridge.** In a copy, change color index 10 in **Village daylight**, save and rebuild. Compare the hall roof with the cottages. Their shared pattern stays intact while **Slate roofs** keeps the cottages blue.
 2. **Walk the village.** Move a wall and replay the route around the fountain.
-3. **Score the village.** Change a note in Sound and walk into and out of earshot of the fountain. Listen for the melody to keep time.
+3. **Score the village.** In your copy, open **Sound → Village**, change the first melody note, save and reopen the project. Choose **Emulator → Build & Play** and walk into and out of earshot of the fountain. Listen for the melody to keep time.
 4. **Meet the keeper.** Compare the first conversation and the return visit.
 5. **Reveal the inscription.** Teach Light and show how the gate responds.
 6. **Replay the opening.** Trace a missed cue from controller input to a visible change.
 
-The first two lessons use the current cartridge.
+The first three lessons use the current cartridge.
