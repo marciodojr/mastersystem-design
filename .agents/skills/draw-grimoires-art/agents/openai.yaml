@@ -1,0 +1,4 @@
+interface:
+  display_name: "Draw Grimoires Art"
+  short_description: "Propose and implement Grimoires tiles and sprites"
+  default_prompt: "Use $draw-grimoires-art to propose a new moth sprite for Grimoires and wait for concept approval before editing the game."

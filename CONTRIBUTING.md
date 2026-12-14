@@ -133,6 +133,12 @@ Track dependencies and verification in the owning roadmap. A prior milestone com
 
 Before an authorized publication, review the full candidate, confirm the intended remote and version, and run the full test, vet, and build checks above. Stage only intended files and exclude local fixtures, private data, and generated outputs. Verify the reviewed PR's merge onto upstream `main` and recheck any source differences from the validated candidate. Confirm the version tag and release are unused, create an annotated tag on the verified merge result, and verify the published tag and release remotely. Release notes and any version references must reflect the actual release and its tested scope. Follow the [project license](LICENSE) and verify rights for any attachments.
 
+## Draw Grimoires artwork
+
+For a new drawing or visual edit, start with the [art collections](docs/games/grimoires/art-direction.md). Follow the [proposal and review process](docs/games/grimoires/art/README.md) or invoke [`$draw-grimoires-art`](.agents/skills/draw-grimoires-art/SKILL.md). Show the concept first and wait for approval of the specific revision before editing the game. The skill includes a read-only lookup for shared tiles and poses.
+
+After implementation, compare the result at game scale, check other uses of shared patterns and follow the ROM checks below. Use the [return journey](docs/milestones/98-return-journey.md#reproduce-the-captures) for current dungeon and chamber routes.
+
 ## ROMs and Licenses
 
 For ROM changes, follow the [ROM validation skill](.agents/skills/validate-rom/SKILL.md). Record the exact image hash and test the affected behavior in SMS Engine. The [independent validation walkthrough](docs/concepts/20-independent-rom-validation.md) shows how to replay the same image in Genesis Plus GX with a local core. See [Ubuntu installation and a quick replay](docs/contributor-setup.md#install-genesis-plus-gx-for-rom-validation). This optional check adds no dependency to the engine or the Go test suite. Report physical console tests separately.

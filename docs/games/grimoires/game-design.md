@@ -120,6 +120,8 @@ Keep the [engine requirements](concept.md#4-game-mechanics-as-engine-requirement
 
 ## Art and sound
 
+For new or revised art, follow the [concept review process](art/README.md) and use the [visual references](art-direction.md). A [future importer](../../implementation-plans/concept-art-import.md) could turn approved artwork and pose sheets into editable game assets.
+
 Use the village as the visual reference. The hall’s red roof distinguishes it from the blue cottages. A fluttering cape shows the traveler at rest, the page bobs above its pedestal and moving water draws attention to the square. Light grows and fades above the traveler with two sparks. The changed gate remains readable after the animation ends.
 
 Carry the village’s trees and road edges into the forest. Make the open trail readable from its artwork and passable across the same cells. Check that the traveler remains visible around canopies, roofs and gates.
