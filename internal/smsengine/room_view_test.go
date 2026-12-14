@@ -304,10 +304,18 @@ func TestBrushPickerScrollsPastFirstPage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	first := cfg.Tiles.Tiles[0]
+	graphics, _, err := cfg.Graphics()
+	if err != nil {
+		t.Fatal(err)
+	}
 	capacity := w.mapLayout().pickerColumns * w.mapLayout().pickerRows
-	for len(cfg.Tiles.Tiles) <= capacity {
-		cfg.Tiles.Tiles = append(cfg.Tiles.Tiles, first)
+	for len(graphics.Tiles) <= capacity {
+		if err := graphics.AddTiles(1, graphics.Tiles[:1]); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := cfg.SetGraphics(graphics); err != nil {
+		t.Fatal(err)
 	}
 	if err := w.project.saveConfig(cfg); err != nil {
 		t.Fatal(err)

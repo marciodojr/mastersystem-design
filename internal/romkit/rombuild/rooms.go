@@ -26,8 +26,9 @@ func (m Manifest) primaryRoom() Room {
 	return r
 }
 
-func (r Room) layers(graphics tile.Project, legacy [][]tilemap.EntityCell) (tilemap.Layers, error) {
-	layers, err := tilemap.LoadLayers(r.Tilemap, r.Scenery, r.Environment, legacy, r.Placements)
+// Layers returns editable artwork with catalog IDs resolved to pattern slots.
+func (r Room) Layers(graphics tile.Project) (tilemap.Layers, error) {
+	layers, err := tilemap.LoadLayers(r.Tilemap, r.Scenery, r.Environment, r.Placements)
 	if err != nil {
 		return tilemap.Layers{}, err
 	}
@@ -90,10 +91,10 @@ type builtRoom struct {
 	background []byte
 }
 
-func (m Manifest) encodeRooms(graphics *tile.Project, pair tile.PalettePair, requireDefinitions bool) (map[string]builtRoom, error) {
+func (m Manifest) encodeRooms(graphics *tile.Project, pair tile.PalettePair) (map[string]builtRoom, error) {
 	rooms := map[string]builtRoom{}
 	if m.Tilemap == nil {
-		if m.Scenery != nil || m.Environment != nil || m.Entities != nil || m.Placements != nil {
+		if m.Scenery != nil || m.Environment != nil || m.Placements != nil {
 			return nil, fmt.Errorf("environment and entities require a tilemap")
 		}
 		return rooms, nil
@@ -101,14 +102,10 @@ func (m Manifest) encodeRooms(graphics *tile.Project, pair tile.PalettePair, req
 	authored := *graphics
 	// Never append generated patterns into the workspace's backing array.
 	graphics.Tiles = graphics.Tiles[:len(graphics.Tiles):len(graphics.Tiles)]
-	for i, r := range append([]Room{m.primaryRoom()}, m.Rooms...) {
-		var legacy [][]tilemap.EntityCell
-		if i == 0 {
-			legacy = m.Entities
-		}
-		layers, err := r.layers(authored, legacy)
+	for _, r := range append([]Room{m.primaryRoom()}, m.Rooms...) {
+		layers, err := r.Layers(authored)
 		if err == nil {
-			err = resolveDefinitions(&layers, m.ActorLibrary, requireDefinitions)
+			err = validateDefinitions(layers.Placements, m.ActorLibrary)
 		}
 		var data []byte
 		var extra []tile.Tile

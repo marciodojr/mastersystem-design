@@ -139,17 +139,17 @@ func compile(paths []string, assets []Asset, usage *Usage, banks *bankLayout) ([
 			}
 		}
 	}
-	var legacy, tracks bool
+	var singleEffect, tracks bool
 	for _, op := range operations {
 		if used[op.symbol] {
-			legacy = legacy || op.psg
+			singleEffect = singleEffect || op.psg
 			tracks = tracks || op.tracks
 		}
 	}
-	if legacy && tracks {
+	if singleEffect && tracks {
 		return nil, fmt.Errorf("cannot combine single-effect and track playback")
 	}
-	if legacy || tracks {
+	if singleEffect || tracks {
 		size := 3
 		if tracks {
 			size = trackRAM

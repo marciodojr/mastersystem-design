@@ -211,7 +211,7 @@ Placing a spawn moves the previous spawn. A spawn and a pickup can share a cell.
 
 On the SMS, the builder flattens the Visual layer's base tiles and optional scenery into one Mode 4 background. Scenery color index zero reveals the base tile. The result has one palette bank and one priority bit. If one palette cannot represent both artwork components, choose compatible colors and rebuild.
 
-Earlier maps open with their artwork, tile attributes, collision, spawn, and pickups preserved. Saving moves the old fields into separate Visual, Environment, and Entity data. Legacy **Pickup front** settings are discarded. Use ordinary background priority to choose where a pickup appears. [Go ROM asset formats](../rom-development/20-go-rom-contract.md#sms-operations-and-assets)
+For earlier maps, [separate the layers and assign actor definitions](../rom-development/project-format-migration.md#separate-map-layers) before opening the project. Use ordinary background priority to choose where a pickup appears. [Go ROM asset formats](../rom-development/20-go-rom-contract.md#sms-operations-and-assets)
 
 ### Place obstacles and pickups
 
@@ -253,7 +253,7 @@ Copy the [screen-fill sample](../../romkit/examples/gofill) to a new directory a
 
 A project stores the editable `tiles`, `palettes`, `sound`, and effect-name bindings in `smsengine.json`. Its `assets` array names generated outputs such as `{"name":"LevelTiles","type":"tiles","path":"build/assets/tiles.bin"}`. Use unique Go identifiers for the names. **Save** updates the configuration and **Build** encodes the saved assets. The types `tiles`, `palette`, and `psg` match the [editor export formats](../rom-development/14-kit-tooling-and-asset-contracts.md#asset-interfaces). Each name becomes a typed constant that you pass to the matching SMS operation. [Editor support for asset names](#resolve-manifest-assets-in-your-editor)
 
-When you open a flat tile project, the editor assigns its existing patterns to **Default Tile Set**. The next save writes a `tiles.catalog` object with set names, set IDs, and a tile ID and set ID for each pattern slot. The shared palette and pattern array still determine the encoded ROM assets. Saving also upgrades legacy Map base and scenery cells to stable tile IDs. The workspace and ROM builder resolve those IDs against the current catalog, so reordering patterns preserves existing artwork.
+New projects start with **Default Tile Set**. Saved projects require a `tiles.catalog` object with set names, set IDs, and a tile ID and set ID for each pattern slot. The shared palette and pattern array still determine the encoded ROM assets. Map base and scenery cells store stable tile IDs. The workspace and ROM builder resolve those IDs against the current catalog, so reordering patterns preserves existing artwork.
 
 Use **All tiles** in the secondary toolbar of Tiles or Map to show the tiles in a named set. Select **All tiles** again to restore the full browser. Map keeps the tile assignments of existing cells when you change the filter.
 

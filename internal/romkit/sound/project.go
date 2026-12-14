@@ -4,7 +4,6 @@ package sound
 import (
 	"encoding/json"
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
 	"slices"
@@ -23,41 +22,15 @@ type Step struct {
 	Updates []Update `json:"updates"`
 }
 
+// Project holds one effect in memory for preview and PSG encoding.
 type Project struct {
-	Version int    `json:"version"`
-	Steps   []Step `json:"steps"`
+	Steps []Step
 }
 
 func NewProject() Project {
-	return Project{Version: 1, Steps: []Step{
+	return Project{Steps: []Step{
 		{Frames: 30, Updates: []Update{{Channel: 0, Value: 254, Attenuation: 4}}},
 	}}
-}
-
-func Load(path string) (Project, error) {
-	file, err := os.Open(path)
-	if err != nil {
-		return Project{}, err
-	}
-	defer file.Close()
-	decoder := json.NewDecoder(file)
-	decoder.DisallowUnknownFields()
-	var project Project
-	if err := decoder.Decode(&project); err != nil {
-		return Project{}, err
-	}
-	if err := decoder.Decode(new(any)); err != io.EOF {
-		return Project{}, fmt.Errorf("unexpected data after sound project")
-	}
-	return project, project.validate()
-}
-
-// Save replaces the project file only after writing the complete document.
-func (project Project) Save(path string) error {
-	if err := project.validate(); err != nil {
-		return err
-	}
-	return saveJSON(path, project)
 }
 
 func saveJSON(path string, value any) error {
@@ -111,8 +84,8 @@ func (project Project) Export(dir string) (string, error) {
 }
 
 func (project Project) validate() error {
-	if project.Version != 1 || len(project.Steps) == 0 {
-		return fmt.Errorf("sound project must use version 1 and contain at least one step")
+	if len(project.Steps) == 0 {
+		return fmt.Errorf("sound effect must contain at least one step")
 	}
 	for index, step := range project.Steps {
 		if step.Frames == 0 {

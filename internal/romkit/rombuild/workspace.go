@@ -49,12 +49,13 @@ func (m Manifest) RoomLayers() (tilemap.Layers, error) {
 	if m.Tiles != nil {
 		graphics = tile.Project{Tiles: m.Tiles.Tiles, Catalog: m.Tiles.Catalog}
 	}
-	return m.primaryRoom().layers(graphics, m.Entities)
+	return m.primaryRoom().Layers(graphics)
 }
 
 // SetGraphics stores the editor snapshot. The current Tile editor edits slot 0,
 // so a shared slot follows that edit while an independent slot stays unchanged.
 func (m *Manifest) SetGraphics(g tile.Project) error {
+	g.EnsureCatalog()
 	if err := g.Validate(); err != nil {
 		return err
 	}
@@ -83,6 +84,9 @@ func (m Manifest) Graphics() (tile.Project, tile.PalettePair, error) {
 	}
 	if m.Name == "" || m.Tiles == nil || m.Palettes == nil {
 		return tile.Project{}, pair, errors.New("project graphics require both tiles and palettes")
+	}
+	if m.Tiles.Catalog == nil {
+		return tile.Project{}, pair, errors.New("project tiles require a catalog")
 	}
 	pair, err := m.Palettes.Resolve()
 	if err != nil {
@@ -118,8 +122,7 @@ func (m Manifest) buildAssets(root string) ([]gocompile.Asset, error) {
 			continue
 		}
 		if m.ActorLibrary == nil {
-			defaults := actor.Defaults(len(graphics.Tiles))
-			m.ActorLibrary = &defaults
+			return nil, fmt.Errorf("asset %q requires an actorLibrary", asset.Name)
 		}
 		definitionIDs = make(map[string]byte)
 		break
@@ -135,7 +138,7 @@ func (m Manifest) buildAssets(root string) ([]gocompile.Asset, error) {
 			}
 		}
 	}
-	rooms, err := m.encodeRooms(&graphics, pair, definitionIDs != nil)
+	rooms, err := m.encodeRooms(&graphics, pair)
 	if err != nil {
 		return nil, err
 	}
@@ -255,25 +258,18 @@ func writeWorkspaceAssets(root string, exports []Asset, assets []gocompile.Asset
 	return nil
 }
 
-func resolveDefinitions(layers *tilemap.Layers, library *actor.Library, required bool) error {
-	for i, placement := range layers.Placements {
+func validateDefinitions(placements []tilemap.Placement, library *actor.Library) error {
+	for _, placement := range placements {
 		id := placement.DefinitionID
 		kind := actor.Pickup
 		if placement.Type == tilemap.Spawn {
 			kind = actor.Player
 		}
-		if id == "" && required {
-			id = "default-gem"
-			if kind == actor.Player {
-				id = "default-player"
-			}
-		}
 		if id == "" {
-			continue
+			return fmt.Errorf("placement %q at (%d, %d) requires an explicit definition", placement.ID, placement.Row, placement.Column)
 		}
 		if library != nil {
 			if definition, ok := library.Entity(id); ok && definition.Kind == kind {
-				layers.Placements[i].DefinitionID = id
 				continue
 			}
 		}

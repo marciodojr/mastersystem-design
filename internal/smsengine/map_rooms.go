@@ -171,7 +171,6 @@ func (w *workspace) saveRooms(cfg *config, graphics tile.Project) error {
 		if i == 0 {
 			cfg.Tilemap = &l.Visual
 			cfg.Environment, cfg.Scenery, cfg.Placements = l.Environment, l.Scenery, l.Placements
-			cfg.Entities = nil
 		} else {
 			cfg.Rooms = append(cfg.Rooms, rombuild.Room{ID: w.roomID(i), Tilemap: l.Visual, Scenery: l.Scenery, Environment: l.Environment, Placements: l.Placements})
 		}

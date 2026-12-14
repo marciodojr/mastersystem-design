@@ -26,22 +26,14 @@ const (
 	validProperties = (Destructible << 1) - 1
 )
 
-// EnvironmentCell keeps legacy fields readable during migration.
+// EnvironmentCell stores gameplay properties independently of artwork.
 type EnvironmentCell struct {
 	Properties Properties `json:"properties,omitempty"`
-	Tile       *Cell      `json:"tile,omitempty"`
-	Solid      bool       `json:"solid,omitempty"`
-}
-
-// EntityCell is the legacy single-object cell representation.
-type EntityCell struct {
-	Object      Object `json:"object,omitempty"`
-	PickupFront bool   `json:"pickupFront,omitempty"`
 }
 
 // Placement is an editable entity record. The game owns its runtime state.
 type Placement struct {
-	DefinitionID string `json:"definition,omitempty"`
+	DefinitionID string `json:"definition"`
 	ID           string `json:"id"`
 	Type         Object `json:"type"`
 	Row          int    `json:"row"`
@@ -80,8 +72,8 @@ func validateGrid[T any](grid [][]T, name string) error {
 	return nil
 }
 
-// LoadLayers migrates earlier maps without changing their input slices.
-func LoadLayers(visual [][]Cell, scenery [][]*Cell, environment [][]EnvironmentCell, entities [][]EntityCell, placements []Placement) (Layers, error) {
+// LoadLayers copies the authored layers without changing their input slices.
+func LoadLayers(visual [][]Cell, scenery [][]*Cell, environment [][]EnvironmentCell, placements []Placement) (Layers, error) {
 	if err := validateGrid(visual, "tilemap"); err != nil {
 		return Layers{}, err
 	}
@@ -95,12 +87,6 @@ func LoadLayers(visual [][]Cell, scenery [][]*Cell, environment [][]EnvironmentC
 			return Layers{}, err
 		}
 	}
-	if entities != nil {
-		if err := validateGrid(entities, "entities"); err != nil {
-			return Layers{}, err
-		}
-	}
-
 	layers := NewLayers()
 	layers.Placements = slices.Clone(placements)
 	for row, cells := range visual {
@@ -109,41 +95,15 @@ func LoadLayers(visual [][]Cell, scenery [][]*Cell, environment [][]EnvironmentC
 			if environment != nil {
 				env = environment[row][column]
 			}
-			if cell.Solid || env.Solid {
-				env.Properties |= Solid
-			}
 			if env.Properties&^validProperties != 0 || env.Properties&ConveyorLeft != 0 && env.Properties&ConveyorRight != 0 {
 				return Layers{}, fmt.Errorf("environment cell (%d, %d) has invalid property bits", row, column)
 			}
-			overlay := env.Tile
 			if scenery != nil && scenery[row][column] != nil {
-				if overlay != nil {
-					return Layers{}, fmt.Errorf("cell (%d, %d) defines scenery twice", row, column)
-				}
-				overlay = scenery[row][column]
-			}
-			if overlay != nil {
-				copy := *overlay
-				if copy.Solid || copy.Object != NoObject || copy.PickupFront {
-					return Layers{}, fmt.Errorf("scenery cell (%d, %d) contains gameplay fields", row, column)
-				}
+				copy := *scenery[row][column]
 				layers.Scenery[row][column] = &copy
 			}
-			object := cell.Object
-			if entities != nil && entities[row][column].Object != NoObject {
-				if object != NoObject {
-					return Layers{}, fmt.Errorf("cell (%d, %d) defines a legacy entity twice", row, column)
-				}
-				object = entities[row][column].Object
-			}
-			if object != NoObject {
-				layers.Placements = append(layers.Placements, Placement{
-					ID: fmt.Sprintf("%s-%d-%d", object, row, column), Type: object, Row: row, Column: column,
-				})
-			}
-			cell.Solid, cell.Object, cell.PickupFront = false, NoObject, false
 			layers.Visual[row][column] = cell
-			layers.Environment[row][column] = EnvironmentCell{Properties: env.Properties}
+			layers.Environment[row][column] = env
 		}
 	}
 	if err := layers.ValidatePlacements(); err != nil {

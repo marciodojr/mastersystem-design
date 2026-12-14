@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"slices"
@@ -34,7 +35,7 @@ func (effect *Effect) InsertStepAfter(index int, duplicate bool) error {
 
 // Project returns the single-effect representation used by the PSG encoder.
 func (effect Effect) Project() Project {
-	return Project{Version: 1, Steps: effect.Steps}
+	return Project{Steps: effect.Steps}
 }
 
 // Library is the editable collection of effects opened by the sound editor.
@@ -47,28 +48,20 @@ func NewLibrary() Library {
 	return Library{Version: 2, Effects: []Effect{{Name: "Effect 1", Steps: NewProject().Steps}}}
 }
 
-// LoadLibrary opens a named collection or wraps a legacy single effect.
+// LoadLibrary reads a version 2 collection of named effects.
 func LoadLibrary(path string) (Library, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return Library{}, err
 	}
-	var header struct{ Version int }
-	if err := json.Unmarshal(data, &header); err != nil {
-		return Library{}, err
-	}
 	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.DisallowUnknownFields()
-	if header.Version == 1 {
-		var project Project
-		if err := decoder.Decode(&project); err != nil {
-			return Library{}, err
-		}
-		return Library{Version: 2, Effects: []Effect{{Name: "Effect 1", Steps: project.Steps}}}, project.validate()
-	}
 	var library Library
 	if err := decoder.Decode(&library); err != nil {
 		return Library{}, err
+	}
+	if err := decoder.Decode(new(any)); err != io.EOF {
+		return Library{}, fmt.Errorf("unexpected data after sound library")
 	}
 	return library, library.Validate()
 }

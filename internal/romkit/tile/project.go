@@ -36,7 +36,7 @@ type Tile [Side * Side]byte
 // Patterns stores workspace artwork independently of the map's palettes.
 type Patterns struct {
 	Tiles   []Tile   `json:"tiles"`
-	Catalog *Catalog `json:"catalog,omitempty"`
+	Catalog *Catalog `json:"catalog"`
 }
 
 // UnmarshalJSON rejects missing and excess pixels before array conversion.
@@ -126,6 +126,9 @@ func decodeProject(reader io.Reader) (Project, error) {
 		return Project{}, fmt.Errorf("expected version 1, %d palette colors, and 1–%d tiles", Colors, MaxTiles)
 	}
 
+	if input.Catalog == nil {
+		return Project{}, fmt.Errorf("tile project requires a catalog")
+	}
 	if err := input.Catalog.validate(len(input.Tiles)); err != nil {
 		return Project{}, err
 	}
@@ -149,6 +152,7 @@ func (project Project) Validate() error {
 
 // MarshalJSON writes the editable project in its version 1 format.
 func (project Project) MarshalJSON() ([]byte, error) {
+	project.EnsureCatalog()
 	if err := project.Validate(); err != nil {
 		return nil, err
 	}
@@ -156,7 +160,7 @@ func (project Project) MarshalJSON() ([]byte, error) {
 		Version int          `json:"version"`
 		Palette [Colors]byte `json:"palette"`
 		Tiles   []Tile       `json:"tiles"`
-		Catalog *Catalog     `json:"catalog,omitempty"`
+		Catalog *Catalog     `json:"catalog"`
 	}{1, project.Palette, project.Tiles, project.Catalog})
 }
 

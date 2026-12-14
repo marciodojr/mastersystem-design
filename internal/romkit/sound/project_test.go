@@ -9,8 +9,8 @@ import (
 	"testing"
 )
 
-func TestProjectRoundTripAndEncode(t *testing.T) {
-	project := Project{Version: 1, Steps: []Step{
+func TestEffectLibraryRoundTripAndEncode(t *testing.T) {
+	project := Project{Steps: []Step{
 		{Frames: 260, Updates: []Update{
 			{Channel: 3, Value: 7, Attenuation: 8},
 			{Channel: 0, Value: 254, Attenuation: 4},
@@ -19,13 +19,15 @@ func TestProjectRoundTripAndEncode(t *testing.T) {
 		{Frames: 1, Updates: []Update{{Channel: 0, Value: 127, Attenuation: 15}}},
 	}}
 	path := filepath.Join(t.TempDir(), "effect.json")
-	if err := project.Save(path); err != nil {
+	library := Library{Version: 2, Effects: []Effect{{Name: "Chime", Steps: project.Steps}}}
+	if err := library.Save(path); err != nil {
 		t.Fatal(err)
 	}
-	loaded, err := Load(path)
+	saved, err := LoadLibrary(path)
 	if err != nil {
 		t.Fatal(err)
 	}
+	loaded := saved.Effects[0].Project()
 	if !reflect.DeepEqual(loaded, project) {
 		t.Fatalf("reopened project changed: %+v", loaded)
 	}
@@ -44,7 +46,7 @@ func TestProjectRoundTripAndEncode(t *testing.T) {
 }
 
 func TestPreviewDurationHoldAndMute(t *testing.T) {
-	project := Project{Version: 1, Steps: []Step{
+	project := Project{Steps: []Step{
 		{Frames: 2},
 		{Frames: 5, Updates: []Update{{Channel: 3, Value: 4, Attenuation: 0}}},
 		{Frames: 3},

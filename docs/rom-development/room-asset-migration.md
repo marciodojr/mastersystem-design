@@ -5,7 +5,7 @@ Starting with v1.16.0 the kit rejects the `roomdata` asset type and removes `sms
 ## Update the project
 
 1. In a copy of the project, keep the visual `tilemap` asset. Replace the combined entry in the manifest's `assets` array with the two entries below. Use unique names and paths. For [named rooms](14-kit-tooling-and-asset-contracts.md#named-rooms), include the same `room` ID on all three entries.
-2. Check the map's `environment` grid for collision and its `placements` list for a player spawn and pickups. In Map, use **Environment** and **Entities** to edit them. The editor builds the separate exports from this source data.
+2. Before opening the project, [migrate its map layers, tile references and actor definitions](project-format-migration.md). Check the map's `environment` grid for collision and its `placements` list for a player spawn and pickups. In Map, use **Environment** and **Entities** to edit them. The editor builds the separate exports from this source data.
 3. Update the Go source using the table below. Regenerate [asset declarations](../guides/smsengine-workspace.md#resolve-manifest-assets-in-your-editor) and rebuild. Test the starting cell, blocked movement, pickup collection and reset. [Pickup Room](../../romkit/examples/gopickuproom/cmd/main.go) demonstrates all four.
 
 ```json

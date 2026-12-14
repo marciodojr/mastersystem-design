@@ -69,7 +69,7 @@ func checkIndexedMap(t *testing.T, second bool) {
 	}
 	layers.Visual[5][2] = tilemap.Cell{Tile: 1, Priority: true}
 	layers.Visual[6][2] = tilemap.Cell{Tile: 2, Transform: tilemap.Rotate180, Priority: true}
-	layers.Placements = []tilemap.Placement{{ID: "player", Type: tilemap.Spawn, Row: 5, Column: 2}}
+	layers.Placements = []tilemap.Placement{{ID: "player", DefinitionID: "default-player", Type: tilemap.Spawn, Row: 5, Column: 2}}
 	saved, err := layers.WithTileIDs(g)
 	if err != nil {
 		t.Fatal(err)
@@ -80,7 +80,8 @@ func checkIndexedMap(t *testing.T, second bool) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	m := rombuild.Manifest{
+	library := actor.Defaults(len(g.Tiles))
+	m := rombuild.Manifest{ActorLibrary: &library,
 		Version: rombuild.ProjectVersion, Name: "Two trees",
 		Palettes: p, Tilemap: &saved.Visual, Placements: saved.Placements,
 		Sources: []string{"main.go"},

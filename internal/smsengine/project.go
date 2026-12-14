@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/marciodojr/mastersystem-design/internal/romkit/actor"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/sound"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
@@ -83,8 +84,10 @@ func main() {
 		return project{}, err
 	}
 	graphics, sounds := tile.NewProject(), sound.NewLibrary()
+	actors := actor.Defaults(len(graphics.Tiles))
 	cfg := config{
-		Version: rombuild.ProjectVersion, Name: filepath.Base(dir), Sources: []string{"cmd/main.go"},
+		ActorLibrary: &actors,
+		Version:      rombuild.ProjectVersion, Name: filepath.Base(dir), Sources: []string{"cmd/main.go"},
 		Assets: []rombuild.Asset{
 			{Name: "Tiles", Type: "tiles", Path: "build/assets/tiles.bin"},
 			{Name: "Palette", Type: "palette", Path: "build/assets/palette.bin"},

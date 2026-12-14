@@ -402,10 +402,7 @@ func (w *workspace) open(dir string) error {
 	}
 	rooms := roomList{entries: []mapRoom{{id: cfg.RoomID}}}
 	for _, extra := range cfg.Rooms {
-		l, err := tilemap.LoadLayers(extra.Tilemap, extra.Scenery, extra.Environment, nil, extra.Placements)
-		if err == nil {
-			err = l.ResolveTileIDs(tiles)
-		}
+		l, err := extra.Layers(tiles)
 		if err != nil {
 			return fmt.Errorf("room %q: %w", extra.ID, err)
 		}
@@ -432,7 +429,7 @@ func (w *workspace) open(dir string) error {
 	w.tiles, w.sound = tileView, soundView
 	size := w.contentBounds().Size()
 	w.tiles.Layout(size.X, size.Y)
-	library := actor.Defaults(len(tiles.Tiles))
+	var library actor.Library
 	if cfg.ActorLibrary != nil {
 		library = *cfg.ActorLibrary
 	}
@@ -451,18 +448,6 @@ func (w *workspace) open(dir string) error {
 	}
 	if cfg.Tilemap != nil {
 		w.room.Layers = layers
-		for index, placement := range w.room.Placements {
-			if placement.DefinitionID != "" {
-				continue
-			}
-			id := "default-gem"
-			if placement.Type == tilemap.Spawn {
-				id = "default-player"
-			}
-			if _, ok := library.Entity(id); ok {
-				w.room.Placements[index].DefinitionID = id
-			}
-		}
 	}
 	if cfg.Palettes == nil {
 		cfg.Palettes = projectassets.NewPalettes(tiles.Palette)
@@ -566,7 +551,7 @@ func (w *workspace) save() error {
 			return err
 		}
 	} else {
-		cfg.Tilemap, cfg.Environment, cfg.Scenery, cfg.Placements, cfg.Entities = nil, nil, nil, nil, nil
+		cfg.Tilemap, cfg.Environment, cfg.Scenery, cfg.Placements = nil, nil, nil, nil
 	}
 	cfg.Effects = maps.Clone(w.effectBindings)
 	if err := w.project.saveConfig(cfg); err != nil {

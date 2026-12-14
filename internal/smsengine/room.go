@@ -846,7 +846,7 @@ func (room *roomEditor) renderGameplay(surface *image.RGBA, graphics tile.Projec
 			if placement.Type != kind {
 				continue
 			}
-			definition, _ := library.Entity(placementDefinition(placement))
+			definition, _ := library.Entity(placement.DefinitionID)
 			sprite, _ := library.Graphic(definition, 0)
 			capacity := len(sprite.Parts)
 			if animation, ok := library.Animation(definition.Animation); ok {

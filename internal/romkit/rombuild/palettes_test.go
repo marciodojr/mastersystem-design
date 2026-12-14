@@ -14,6 +14,11 @@ func TestWorkspaceGraphicsRequireNamedPalettes(t *testing.T) {
 		t.Fatal("accepted missing palettes")
 	}
 	m.Palettes = projectassets.NewPalettes(g.Palette)
+	if _, err := m.buildAssets(""); err == nil {
+		t.Fatal("accepted missing catalog")
+	}
+	g.EnsureCatalog()
+	m.Tiles.Catalog = g.Catalog
 	m.Palettes.Assets = append(m.Palettes.Assets, projectassets.Palette{ID: 9, Name: "Winter"})
 	m.Palettes.Slots[0] = 9
 	graphics, pair, err := m.Graphics()

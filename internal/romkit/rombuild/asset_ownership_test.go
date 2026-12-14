@@ -43,7 +43,7 @@ func TestExampleTileImportOwnership(t *testing.T) {
 		t.Fatal("missing source ID")
 	}
 	if err := target.ImportSet("default tile set", entry.ID, source); err == nil || !reflect.DeepEqual(target, fixture.Tiles) {
-		t.Fatal("name collision mutated the legacy project")
+		t.Fatal("name collision mutated the destination project")
 	}
 	first := len(target.Tiles)
 	if err := target.ImportSet("Example", entry.ID, source); err != nil {

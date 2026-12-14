@@ -14,6 +14,7 @@ import (
 	"testing"
 
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/sound"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/soundeditor"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
@@ -381,52 +382,18 @@ func TestRoomSwapRemapsUsedTiles(t *testing.T) {
 	}
 }
 
-func TestLegacyPlacementsAcquireStableDefaultDefinitions(t *testing.T) {
-	root := t.TempDir()
-	example := filepath.Join("..", "..", "romkit", "examples", "gopickuproom")
-	if err := os.CopyFS(root, os.DirFS(example)); err != nil {
-		t.Fatal(err)
-	}
-	w, err := newWorkspace()
+func TestProjectRejectsMissingActorDefinitions(t *testing.T) {
+	cfg, err := rombuild.ReadProject(filepath.Join("..", "..", "romkit", "examples", "gopickuproom", "smsengine.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := w.open(root); err != nil {
-		t.Fatal(err)
-	}
-	cfg, err := w.project.readConfig()
-	if err != nil {
-		t.Fatal(err)
+	cfg.Placements[0].DefinitionID = ""
+	if err := cfg.ValidateWorkspace(); err == nil || !strings.Contains(err.Error(), "explicit definition") {
+		t.Fatalf("missing definition: %v", err)
 	}
 	cfg.ActorLibrary = nil
-	legacy := slices.Clone(cfg.Placements)
-	for i := range cfg.Placements {
-		cfg.Placements[i].DefinitionID = ""
-	}
-	if err := w.project.saveConfig(cfg); err != nil {
-		t.Fatal(err)
-	}
-
-	for range 2 {
-		if err := w.open(root); err != nil {
-			t.Fatal(err)
-		}
-		if len(w.actors.library.Entities) != 2 || len(w.actors.library.Sprites) != 2 || len(w.room.Placements) != len(legacy) {
-			t.Fatal("migration lost placements or duplicated default assets")
-		}
-		for index, placement := range w.room.Placements {
-			want := legacy[index]
-			want.DefinitionID = "default-gem"
-			if want.Type == tilemap.Spawn {
-				want.DefinitionID = "default-player"
-			}
-			if placement != want {
-				t.Fatalf("migrated placement = %+v, want %+v", placement, want)
-			}
-		}
-		if err := w.save(); err != nil {
-			t.Fatal(err)
-		}
+	if err := cfg.ValidateWorkspace(); err == nil || !strings.Contains(err.Error(), "actorLibrary") {
+		t.Fatalf("missing actor library: %v", err)
 	}
 }
 
@@ -516,17 +483,6 @@ func TestWorkspaceBuildDiagnosticsAndRecovery(t *testing.T) {
 	}
 	cell := &(*config.Tilemap)[0][2]
 	originalCell := *cell
-	cell.Tile = 999
-	writeManifest()
-	assertFailure("tilemap cell (0, 2)", "tile 999")
-	*cell = originalCell
-
-	graphics, _, err := config.Graphics()
-	if err != nil {
-		t.Fatal(err)
-	}
-	graphics.EnsureCatalog()
-	config.Tiles.Catalog = graphics.Catalog
 	cell.TileID = 999
 	writeManifest()
 	assertFailure("tilemap cell (0, 2)", "unknown tile ID 999")

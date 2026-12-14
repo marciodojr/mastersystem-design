@@ -1,7 +1,8 @@
 package projectassets
 
 import (
-	"encoding/json"
+	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -20,15 +21,22 @@ func TestRemovalChecksAllReferencesBeforeCommit(t *testing.T) {
 	room.Visual[0][0] = tilemap.Cell{Tile: 4, Palette: 1, Transform: tilemap.FlipHorizontal}
 	room.Scenery[0][1] = &tilemap.Cell{Tile: 3, Priority: true}
 	actors := actor.Library{Sprites: []actor.Sprite{{Name: "Coin", Parts: []actor.Part{{Tile: 3}, {Tile: 1}}}}}
-	snapshot := func() string {
+	// Compare live slots directly, including intentionally invalid cells that
+	// cannot be serialized as a saved map.
+	snapshot := func() func() bool {
 		t.Helper()
-		data, err := json.Marshal([]any{project, preview, room, actors})
+		original := project.Clone()
+		saved, err := tilemap.LoadLayers(room.Visual, room.Scenery, room.Environment, room.Placements)
 		if err != nil {
 			t.Fatal(err)
 		}
-		return string(data)
+		beforePreview := slices.Clone(preview[0])
+		parts := slices.Clone(actors.Sprites[0].Parts)
+		return func() bool {
+			return reflect.DeepEqual(original, project) && reflect.DeepEqual(saved, room) && slices.Equal(beforePreview, preview[0]) && slices.Equal(parts, actors.Sprites[0].Parts)
+		}
 	}
-	before := snapshot()
+	unchanged := snapshot()
 	if _, err := PlanRemoval(project, []int{4}, preview); err == nil {
 		t.Fatal("removed preview tile")
 	}
@@ -36,14 +44,14 @@ func TestRemovalChecksAllReferencesBeforeCommit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if snapshot() != before {
+	if !unchanged() {
 		t.Fatal("plan changed input")
 	}
 	reject := func(want string) {
 		t.Helper()
-		before := snapshot()
+		unchanged := snapshot()
 		changes, err := plan.ApplyReferences(room, actors)
-		if err == nil || !strings.Contains(err.Error(), want) || changes != (Changes{}) || snapshot() != before {
+		if err == nil || !strings.Contains(err.Error(), want) || changes != (Changes{}) || !unchanged() {
 			t.Fatalf("expected unchanged assets and %q, got %+v, %v", want, changes, err)
 		}
 	}

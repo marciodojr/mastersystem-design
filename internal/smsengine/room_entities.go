@@ -276,7 +276,7 @@ func (w *workspace) drawEntitySection(v *ebiten.Image, s toolBox, g tile.Project
 			w.toolLabel(v, b, 6, "Right-click an instance to select.")
 			return
 		}
-		d, _ := w.actors.library.Entity(placementDefinition(p))
+		d, _ := w.actors.library.Entity(p.DefinitionID)
 		w.entityThumb(v, g, d, image.Rect(0, 4, 44, 48).Add(b.Min))
 		label := b
 		label.Min.X += 50
@@ -311,16 +311,6 @@ func (w *workspace) drawEntitySection(v *ebiten.Image, s toolBox, g tile.Project
 	}
 }
 
-func placementDefinition(p tilemap.Placement) string {
-	if p.DefinitionID != "" {
-		return p.DefinitionID
-	}
-	if p.Type == tilemap.Spawn {
-		return "default-player"
-	}
-	return "default-gem"
-}
-
 func (w *workspace) drawEntityEditing(v *ebiten.Image, g tile.Project, origin, cell image.Point, hover bool) {
 	r := &w.room
 	e := &r.entities
@@ -332,7 +322,7 @@ func (w *workspace) drawEntityEditing(v *ebiten.Image, g tile.Project, origin, c
 		if !r.overlays[entityOverlay] {
 			continue
 		}
-		d, _ := w.actors.library.Entity(placementDefinition(p))
+		d, _ := w.actors.library.Entity(p.DefinitionID)
 		if e.names {
 			w.label(v, d.Name, at.X, at.Y-20, theme.Text)
 		}
@@ -350,7 +340,7 @@ func (w *workspace) drawEntityEditing(v *ebiten.Image, g tile.Project, origin, c
 		if !ok {
 			return
 		}
-		id = placementDefinition(p)
+		id = p.DefinitionID
 	}
 	d, _ := w.actors.library.Entity(id)
 	sprite, ok := w.actors.library.Graphic(d, 0)

@@ -22,15 +22,22 @@ func TestGoPickupTilemapROM(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	project.Tiles.Tiles = append(project.Tiles.Tiles, make([]tile.Tile, 257-len(project.Tiles.Tiles))...)
+	graphics, _, err := project.Graphics()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := graphics.AddTiles(1, make([]tile.Tile, 257-len(graphics.Tiles))); err != nil {
+		t.Fatal(err)
+	}
+	if err := project.SetGraphics(graphics); err != nil {
+		t.Fatal(err)
+	}
 	project.Tiles.Tiles[256] = project.Tiles.Tiles[0]
 	project.Tiles.Tiles[256][1] = 7
 	project.Tiles.Tiles[0] = tile.Tile{}
 
-	room := make([][]tilemap.Cell, tilemap.Rows)
-	for row := range room {
-		room[row] = make([]tilemap.Cell, tilemap.Columns)
-	}
+	layers := tilemap.NewLayers()
+	room := layers.Visual
 	transforms := []tilemap.Transform{
 		tilemap.Identity, tilemap.FlipHorizontal, tilemap.FlipVertical,
 		tilemap.Rotate180, tilemap.Rotate90, tilemap.Rotate270, tilemap.Rotate90,
@@ -48,7 +55,11 @@ func TestGoPickupTilemapROM(t *testing.T) {
 	}
 	project.Palettes.Assets = append(project.Palettes.Assets, projectassets.Palette{ID: 2, Name: "Alternate", Colors: alternate})
 	project.Palettes.Slots[1] = 2
-	project.Tilemap = &room
+	saved, err := layers.WithTileIDs(graphics)
+	if err != nil {
+		t.Fatal(err)
+	}
+	project.Tilemap = &saved.Visual
 	project.Assets = append(project.Assets, rombuild.Asset{
 		Name: "Room", Type: "tilemap", Path: "build/assets/room.bin",
 	})

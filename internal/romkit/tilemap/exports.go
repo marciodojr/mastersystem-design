@@ -8,27 +8,9 @@ import (
 type Object string
 
 const (
-	NoObject Object = ""
-	Spawn    Object = "spawn"
-	Pickup   Object = "pickup"
+	Spawn  Object = "spawn"
+	Pickup Object = "pickup"
 )
-
-func validateObject(solid bool, cell EntityCell) error {
-	if cell.PickupFront && cell.Object != Pickup {
-		return fmt.Errorf("pickupFront requires a pickup")
-	}
-	switch cell.Object {
-	case NoObject:
-		return nil
-	case Spawn, Pickup:
-		if solid {
-			return fmt.Errorf("%s cannot occupy a solid cell", cell.Object)
-		}
-		return nil
-	default:
-		return fmt.Errorf("unknown object %q", cell.Object)
-	}
-}
 
 const EnvironmentSize = 2 * Rows * Columns
 
@@ -55,7 +37,7 @@ func ValidateEnvironment(data []byte) error {
 	return nil
 }
 
-// EncodeEntities emits a count followed by four-byte records. IDs remain in the workspace.
+// EncodeEntities emits a count followed by four-byte records. Placement IDs remain in the project.
 func (layers Layers) EncodeEntities() []byte { return layers.EncodeEntityReferences(nil) }
 
 func (layers Layers) EncodeEntityReferences(ids map[string]byte) []byte {

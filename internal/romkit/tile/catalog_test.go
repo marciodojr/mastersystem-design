@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-func TestTileCatalogMigratesAndPreservesIdentity(t *testing.T) {
+func TestTileCatalogInitializationPreservesIdentity(t *testing.T) {
 	project := NewProject()
 	project.Tiles = append(project.Tiles, Tile{2})
 	patterns, palette, err := project.Encode()
@@ -17,9 +17,9 @@ func TestTileCatalogMigratesAndPreservesIdentity(t *testing.T) {
 	project.EnsureCatalog()
 	first, second := project.Catalog.Slots[0], project.Catalog.Slots[1]
 	project.EnsureCatalog()
-	migrated, migratedPalette, err := project.Encode()
-	if err != nil || !bytes.Equal(patterns, migrated) || !bytes.Equal(palette, migratedPalette) {
-		t.Fatalf("migration changed ROM assets: %v", err)
+	after, afterPalette, err := project.Encode()
+	if err != nil || !bytes.Equal(patterns, after) || !bytes.Equal(palette, afterPalette) {
+		t.Fatalf("catalog initialization changed ROM assets: %v", err)
 	}
 
 	if err := project.CreateSet("Dungeon Collection"); err != nil {

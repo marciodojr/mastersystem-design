@@ -179,7 +179,9 @@ Use `smsengine` to build, edit, and test a Go ROM. The [build instructions](#bui
 
 The editors and emulator require desktop graphics, and sound playback requires configured audio. On Linux, use the separately built `smsengine-cli` to build ROMs, generate asset declarations, and manage batches and libraries without a display. The combined `smsengine` includes the GUI dependency and is used from a desktop session. The examples write local output to `romkit/build/`. [Prerequisites](#prerequisites) · [ROM kit setup and manifests](../romkit/README.md) · [Build from your own Go project](guides/developing-roms-in-your-own-project.md)
 
-### Migrate combined room assets
+### Migrate project assets for v1.16.0
+
+[Update older project files](rom-development/project-format-migration.md) before opening them. Saved tiles require catalogs, map cells use stable IDs, and each placement needs an explicit actor definition. Sound libraries require version 2.
 
 Before opening a project with a `roomdata` binding in v1.16.0, [replace it with environment and entity assets and update the Go source](rom-development/room-asset-migration.md). Projects already using separate assets need no changes.
 

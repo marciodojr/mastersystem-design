@@ -34,7 +34,6 @@ type Manifest struct {
 	TileLayout   [][]int                     `json:"tileLayout,omitempty"`
 	Tilemap      *[][]tilemap.Cell           `json:"tilemap,omitempty"`
 	Environment  [][]tilemap.EnvironmentCell `json:"environment,omitempty"`
-	Entities     [][]tilemap.EntityCell      `json:"entities,omitempty"`
 	Scenery      [][]*tilemap.Cell           `json:"scenery,omitempty"`
 	Placements   []tilemap.Placement         `json:"placements,omitempty"`
 	Sound        *sound.Library              `json:"sound,omitempty"`

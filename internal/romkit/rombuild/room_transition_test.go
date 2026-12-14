@@ -92,10 +92,10 @@ func installTestWall(m *Manifest) {
 	woods := tilemap.NewLayers()
 	for r, row := range woods.Visual {
 		for c := range row {
-			row[c].Tile = 5 + 2*(r%2) + c%2
+			row[c].TileID = m.Tiles.Catalog.Slots[5+2*(r%2)+c%2].ID
 			woods.Environment[r][c].Properties = tilemap.Solid
 			if r == 16 && c < 3 {
-				row[c].Tile = 3
+				row[c].TileID = m.Tiles.Catalog.Slots[3].ID
 				woods.Environment[r][c].Properties = 0
 			}
 		}

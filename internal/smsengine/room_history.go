@@ -80,7 +80,7 @@ func (room *roomEditor) clearHistory() {
 
 func (room *roomEditor) forgetDefinitionHistory(id string) {
 	for _, p := range room.region.clipboard.placements {
-		if placementDefinition(p) == id {
+		if p.DefinitionID == id {
 			room.region.clipboard = regionData{}
 			room.region.pending = false
 			break

@@ -63,6 +63,22 @@ func TestGrimoiresVillage(t *testing.T) {
 		t.Fatal(err)
 	}
 	checkPageAudio(t, rom, project)
+	graphics, _, err := project.Graphics()
+	if err != nil {
+		t.Fatal(err)
+	}
+	primary, err := project.RoomLayers()
+	if err != nil {
+		t.Fatal(err)
+	}
+	maps := []tilemap.Layers{primary}
+	for _, other := range project.Rooms {
+		layers, err := other.Layers(graphics)
+		if err != nil {
+			t.Fatal(err)
+		}
+		maps = append(maps, layers)
+	}
 	// The two blocked columns must span the whole screen. A gap off
 	// the road would let the traveler walk around the spell puzzle.
 	for y, row := range project.Rooms[0].Environment {
@@ -79,7 +95,7 @@ func TestGrimoiresVillage(t *testing.T) {
 	// Priority only hides sprites behind nonzero background pixels.
 	for row := 3; row <= 4; row++ {
 		for col := 15; col <= 16; col++ {
-			cell := (*project.Tilemap)[row][col]
+			cell := primary.Visual[row][col]
 			pattern := project.Tiles.Tiles[cell.Tile]
 			if !cell.Priority || slices.Contains(pattern[:], 0) {
 				t.Fatalf("tower cell (%d, %d) must fully cover the traveler", col, row)
@@ -88,10 +104,10 @@ func TestGrimoiresVillage(t *testing.T) {
 	}
 	// The doorway and road must show through the keeper’s silhouette.
 	for row, base := range map[int]int{9: 17, 10: 36} {
-		if project.Scenery == nil || project.Scenery[row][16] == nil || (*project.Tilemap)[row][16].Tile != base {
+		if primary.Scenery == nil || primary.Scenery[row][16] == nil || primary.Visual[row][16].Tile != base {
 			t.Fatalf("missing keeper overlay or background on row %d", row)
 		}
-		ink := project.Tiles.Tiles[project.Scenery[row][16].Tile]
+		ink := project.Tiles.Tiles[primary.Scenery[row][16].Tile]
 		if ink[0] != 0 || ink[7] != 0 || ink[3] == 0 {
 			t.Fatalf("keeper silhouette on row %d", row)
 		}
@@ -143,7 +159,7 @@ func TestGrimoiresVillage(t *testing.T) {
 	hearts := 3
 	lives := 3
 	fruitTaken := false
-	if project.Rooms[0].Tilemap[5][24].Tile != 197 {
+	if maps[1].Visual[5][24].Tile != 197 {
 		t.Fatal("missing fruit in the northern clearing")
 	}
 	// Verify each horizontal patrol covers its entire connected strip of floor.
@@ -195,10 +211,7 @@ func TestGrimoiresVillage(t *testing.T) {
 		if index < 0 {
 			t.Fatalf("missing pose %s", pose)
 		}
-		background, scenery := *project.Tilemap, project.Scenery
-		if room != village {
-			background, scenery = project.Rooms[room-1].Tilemap, project.Rooms[room-1].Scenery
-		}
+		background, scenery := maps[room].Visual, maps[room].Scenery
 		for row, cells := range background {
 			for col, cell := range cells {
 				if room != village {

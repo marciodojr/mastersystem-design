@@ -52,7 +52,7 @@ func (r *roomEditor) usesChangedTile(change projectassets.TileChange, library ac
 	}
 	// The gameplay overlay renders the initial animation frame.
 	for _, placement := range r.Placements {
-		definition, _ := library.Entity(placementDefinition(placement))
+		definition, _ := library.Entity(placement.DefinitionID)
 		sprite, _ := library.Graphic(definition, 0)
 		for _, part := range sprite.Parts {
 			if change.Changed(part.Tile) {
