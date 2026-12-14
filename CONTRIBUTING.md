@@ -141,6 +141,8 @@ For the [64 KiB cartridge fixture](docs/milestones/94-banked-cartridge.md), use 
 
 For changes to the Go-to-Z80 compiler, run `go test -count=1 ./internal/romkit/rombuild/...`. This includes Go ROM tests for video, controller input, and asset playback with an isolated `PATH`. See the [Go-only kit examples](docs/guides/first-go-rom.md).
 
+Keep both ROM kit trees free of direct and transitive Ebitengine dependencies. Run `go test -count=1 ./internal/romkit` to check the dependency graph, including test imports. Place desktop views under `internal/smsengine/gui/editor`. See the [frontend guide](docs/frontend-guide.md) for the editor lifecycle and ownership rules.
+
 When changing the ROM kit build or asset pipeline, run `go test -count=1 -v ./internal/romkit/rombuild`. The tests build original sample ROMs and check Mode 4 graphics and PSG playback headlessly with isolated tool search paths. The sound project's record encoding and preview can also be checked with `go test ./internal/romkit/sound`. See the [kit setup and build guide](docs/guides/mode4-starter.md).
 
 To check the combined editor-to-ROM workflow, run `go test -count=1 -v ./internal/romkit/rombuild -run '^TestGoPickupDemoROM$'`. It compares builds from the bundled assets and fresh exports with an empty tool search path and verifies all four directions, screen bounds, both gem colors, and both one-shot effects. To substitute actual editor exports, use the [pickup export test flags](docs/guides/interactive-pickup-demo.md#verify-rom-behavior-and-editor-exports). See the [pickup demo walkthrough](docs/guides/interactive-pickup-demo.md).
@@ -164,7 +166,7 @@ go run ./internal/uigen -all -check
 
 The [generator inventory](internal/uigen/catalog.go) maps input paths to Go outputs. The generator validates the whole set before writing and skips unchanged files. Check mode only reports problems. If a check fails, correct the reported YAML or regenerate stale files. Run `go test ./internal/uigen` for regression coverage.
 
-For Tile, Map and Sound behavior, follow the [editor contribution example](docs/frontend-guide.md#contribute-an-editor-operation). Run `go test -count=1 ./internal/uigen ./internal/romkit/tileui ./internal/romkit/mapui ./internal/romkit/projectassets ./internal/romkit/sound ./internal/edit ./internal/command` without a display and `go test -count=1 ./internal/romkit/tileeditor ./internal/romkit/soundeditor ./internal/smsengine/...` in a graphical session. The [UI assembly workflow](.github/workflows/ui.yml) checks generated files, runs the display-free tests with CGO disabled, checks dependencies and verifies desktop registrations under Xvfb.
+For Tile, Map and Sound behavior, follow the [editor contribution example](docs/frontend-guide.md#contribute-an-editor-operation). Run `go test -count=1 ./internal/romkit ./internal/uigen ./internal/romkit/tileui ./internal/romkit/mapui ./internal/romkit/projectassets ./internal/romkit/sound ./internal/edit ./internal/command` without a display and `go test -count=1 ./internal/smsengine/...` in a graphical session. The [UI assembly workflow](.github/workflows/ui.yml) checks generated files, runs the display-free tests with CGO disabled, checks dependencies and verifies desktop registrations under Xvfb.
 
 Commit UI YAML and its checked-in generated Go together. Rebuild the affected command to see changes. Plain `go build` uses the checked-in definitions.
 

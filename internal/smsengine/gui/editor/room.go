@@ -7,6 +7,8 @@ import (
 	"math"
 	"slices"
 
+	editorview "github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/view"
+
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
 	"github.com/marciodojr/mastersystem-design/internal/edit"
@@ -15,8 +17,8 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/romkit/actor"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/mapui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
-	"github.com/marciodojr/mastersystem-design/internal/romkit/tileeditor"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
+	mapeditor "github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/maps"
 )
 
 var (
@@ -189,7 +191,7 @@ func (w *workspace) updateMapInspector(cursor image.Point, clicked, pressed bool
 	resizeBounds.Min.X = layout.canvas.Bounds.Min.X
 	if layout.panelState.Update(resizeBounds, layout.panelOptions, cursor, clicked, pressed, wheelY) {
 		if layout.panelState.Width != oldWidth {
-			w.room.setPanel(w.mapLayout().canvas)
+			w.room.SetPanel(w.mapLayout().canvas)
 		}
 		return true
 	}
@@ -213,16 +215,16 @@ func (w *workspace) updateMapInspector(cursor image.Point, clicked, pressed bool
 type roomEditor struct {
 	renderedActors uint64
 	placement      edit.Gesture
-	roomViewport
+	mapeditor.Viewport
 	hideGrid bool
 	tilemap.Layers
-	previewPalette      [tilemap.Rows][tilemap.Columns]uint8
+	mapeditor.Preview
 	selected, pickerRow int
 	inspectorState
 	pickerDrag       bool
 	pickerGrab       int
 	tileCount        int
-	pickerFilter     tileeditor.TileSetFilter
+	pickerFilter     editorview.TileSetFilter
 	pickerSlots      []int
 	transform        tilemap.Transform
 	palette          uint8
@@ -236,8 +238,6 @@ type roomEditor struct {
 	overlays         [8]bool
 
 	gameplayPreview    *ebiten.Image
-	sceneSprites       int
-	peakScanline       int
 	moveEntity         bool
 	definitionOffset   int
 	entities           entityBrush
@@ -411,7 +411,7 @@ func (w *workspace) updateRoom(cursor image.Point, clicked, pressed bool) {
 	if w.updateInspectorControls(cursor, clicked, pressed, layout) {
 		return
 	}
-	if room.updateViewport(cursor, clicked, pressed) {
+	if room.UpdateViewport(cursor, clicked, pressed) {
 		return
 	}
 	if room.tool.layer() == 2 && cursor.In(layout.entityBrowser()) && !ebiten.IsKeyPressed(ebiten.KeyShift) {
@@ -434,7 +434,7 @@ func (w *workspace) updateRoom(cursor image.Point, clicked, pressed bool) {
 	if !pressed || !w.mapFocused() {
 		return
 	}
-	position, ok := room.cellAt(cursor)
+	position, ok := room.CellAt(cursor)
 	if !ok {
 		return
 	}
@@ -526,7 +526,7 @@ func (w *workspace) placeEntity(position image.Point) {
 		kind = tilemap.Spawn
 	}
 	definitionID := room.definition
-	if _, ok := w.actors.library.Entity(definitionID); !ok {
+	if _, ok := w.actors.Library.Entity(definitionID); !ok {
 		return
 	}
 	for i, entry := range room.Placements {
@@ -565,7 +565,7 @@ func placementID(existing []tilemap.Placement, kind tilemap.Object, position ima
 }
 
 func (room *roomEditor) rightClick(cursor image.Point, graphics tile.Project) {
-	position, ok := room.cellAt(cursor)
+	position, ok := room.CellAt(cursor)
 	if room.Visual == nil || !ok {
 		return
 	}
@@ -603,7 +603,7 @@ func (room *roomEditor) rightClick(cursor image.Point, graphics tile.Project) {
 }
 
 func (room *roomEditor) pickCell(cursor image.Point, graphics tile.Project) {
-	position, ok := room.cellAt(cursor)
+	position, ok := room.CellAt(cursor)
 	if room.Visual == nil || !ok {
 		return
 	}
@@ -690,7 +690,7 @@ func (w *workspace) drawRoom(screen *ebiten.Image) {
 	defer w.roomMenu(screen, image.Point{}, false)
 	defer w.mapPaletteMenus(screen, image.Point{}, false)
 	if !layout.toolbar.Bounds.Empty() {
-		w.mapModule.panels[mapui.Toolbar](screen, layout, tile.Project{})
+		w.mapModule.Panels[mapui.Toolbar](screen, layout, tile.Project{})
 	}
 	if room.Visual == nil {
 		empty := generatedMapWorkspace.EmptyMap
@@ -699,22 +699,22 @@ func (w *workspace) drawRoom(screen *ebiten.Image) {
 		return
 	}
 	graphics, _ := w.tiles.Snapshot()
-	if room.redraw || room.preview == nil || room.renderedActors != w.actors.editRevision {
+	if room.redraw || room.preview == nil || room.renderedActors != w.actors.EditRevision {
 		if room.preview == nil {
 			room.preview = ebiten.NewImage(tilemap.Columns*tile.Side, tilemap.Rows*tile.Side)
 			room.brush = ebiten.NewImage(tile.Side, tile.Side)
 			room.gameplayPreview = ebiten.NewImage(tilemap.Columns*tile.Side, tilemap.Rows*tile.Side)
 		}
-		room.render(graphics, w.actors.library)
-		room.renderedActors = w.actors.editRevision
+		room.render(graphics, w.actors.Library)
+		room.renderedActors = w.actors.EditRevision
 		room.redraw = false
 	}
-	w.mapModule.panels[mapui.Canvas](screen, layout, graphics)
+	w.mapModule.Panels[mapui.Canvas](screen, layout, graphics)
 	if !layout.rail.Empty() {
-		w.mapModule.panels[mapui.Rail](screen, layout, graphics)
+		w.mapModule.Panels[mapui.Rail](screen, layout, graphics)
 	}
 	if layout.panelVisible {
-		w.mapModule.panels[mapui.Inspector](screen, layout, graphics)
+		w.mapModule.Panels[mapui.Inspector](screen, layout, graphics)
 	}
 }
 
@@ -757,16 +757,6 @@ func (room *roomEditor) mapPalettes(graphics tile.Project) tile.PalettePair {
 	return tile.PalettePair{graphics.Palette, alternate}
 }
 
-func previewColors(paletteBytes tile.PalettePair) [2][tile.Colors]color.RGBA {
-	var palettes [2][tile.Colors]color.RGBA
-	for bank, colors := range paletteBytes {
-		for i, value := range colors {
-			palettes[bank][i] = tilepreview.Color(value)
-		}
-	}
-	return palettes
-}
-
 func (room *roomEditor) render(graphics tile.Project, library actor.Library) {
 	preview, sprites := room.rasterScene(graphics, library)
 	room.preview.WritePixels(preview.Pix)
@@ -774,58 +764,13 @@ func (room *roomEditor) render(graphics tile.Project, library actor.Library) {
 	room.pickerInvalid = true
 	brush := image.NewRGBA(room.brush.Bounds())
 	if room.selected >= 0 && room.selected < len(graphics.Tiles) {
-		tilepreview.Raster(brush, image.Point{}, room.transform.Apply(graphics.Tiles[room.selected]), previewColors(room.mapPalettes(graphics))[room.palette], false)
+		tilepreview.Raster(brush, image.Point{}, room.transform.Apply(graphics.Tiles[room.selected]), mapeditor.Colors(room.mapPalettes(graphics))[room.palette], false)
 	}
 	room.brush.WritePixels(brush.Pix)
 }
 
 func (room *roomEditor) rasterScene(graphics tile.Project, library actor.Library) (*image.RGBA, *image.RGBA) {
-	paletteBytes := room.mapPalettes(graphics)
-	palettes := previewColors(paletteBytes)
-	bounds := image.Rect(0, 0, tilemap.Columns*tile.Side, tilemap.Rows*tile.Side)
-	preview, sprites := image.NewRGBA(bounds), image.NewRGBA(bounds)
-	var priority [tilemap.Rows * tile.Side][tilemap.Columns * tile.Side]bool
-	for row, cells := range room.Visual {
-		for column, base := range cells {
-			scenery := room.Scenery[row][column]
-
-			pattern, palette, err := tilemap.Composite(base, scenery, graphics.Tiles, paletteBytes)
-			if err == nil && (base.Priority || scenery != nil && scenery.Priority) {
-				for pixel, value := range pattern {
-					priority[row*tile.Side+pixel/tile.Side][column*tile.Side+pixel%tile.Side] = value != 0
-				}
-			}
-
-			showBase := room.priorityArtworkVisible(base.Priority)
-			showScenery := scenery != nil && room.priorityArtworkVisible(scenery.Priority)
-			if !showBase && !showScenery {
-				continue
-			}
-			switch {
-			case !showBase:
-				pattern, palette, err = tilemap.Composite(*scenery, nil, graphics.Tiles, paletteBytes)
-			case scenery != nil && !showScenery:
-				pattern, palette, err = tilemap.Composite(base, nil, graphics.Tiles, paletteBytes)
-			}
-			if err != nil {
-				// Keep a palette conflict visible until the author resolves it.
-				for y := range tile.Side {
-					for x := range tile.Side {
-						fill := theme.Background
-						if (x+y)%2 == 0 {
-							fill = theme.Warning
-						}
-						preview.SetRGBA(column*tile.Side+x, row*tile.Side+y, fill)
-					}
-				}
-				continue
-			}
-			room.previewPalette[row][column] = palette
-			tilepreview.Raster(preview, image.Pt(column, row).Mul(tile.Side), pattern, palettes[palette], !showBase)
-		}
-	}
-	room.renderGameplay(sprites, graphics, library, palettes[1], priority)
-	return preview, sprites
+	return room.Preview.Raster(room.Layers, graphics, library, room.mapPalettes(graphics), room.priorityArtworkVisible)
 }
 
 func drawScaled(screen, source *ebiten.Image, origin image.Point, scale float64) {
@@ -833,63 +778,4 @@ func drawScaled(screen, source *ebiten.Image, origin image.Point, scale float64)
 	options.GeoM.Scale(scale, scale)
 	options.GeoM.Translate(float64(origin.X), float64(origin.Y))
 	screen.DrawImage(source, &options)
-}
-
-// renderGameplay estimates the initial SAT in player-first placement order.
-// Background priority masks only nonzero background indices.
-func (room *roomEditor) renderGameplay(surface *image.RGBA, graphics tile.Project, library actor.Library, palette [tile.Colors]color.RGBA, priority [192][256]bool) {
-	var scanlines, demand [192]int
-	occupied := 0
-	room.sceneSprites, room.peakScanline = 0, 0
-	for _, kind := range [...]tilemap.Object{tilemap.Spawn, tilemap.Pickup} {
-		for _, placement := range room.Placements {
-			if placement.Type != kind {
-				continue
-			}
-			definition, _ := library.Entity(placement.DefinitionID)
-			sprite, _ := library.Graphic(definition, 0)
-			capacity := len(sprite.Parts)
-			if animation, ok := library.Animation(definition.Animation); ok {
-				for _, frame := range animation.Frames {
-					if graphic, ok := library.Sprite(frame.Sprite); ok {
-						capacity = max(capacity, len(graphic.Parts))
-					}
-				}
-			}
-			if kind == tilemap.Spawn {
-				capacity = max(1, capacity)
-			}
-			room.sceneSprites += capacity
-			assigned := occupied+capacity <= 64
-			if assigned {
-				occupied += capacity
-			}
-			for _, part := range sprite.Parts {
-				x := placement.Column*tile.Side + part.X - sprite.OriginX
-				y := placement.Row*tile.Side + part.Y - sprite.OriginY
-				if x < 0 || x >= 256 || y < 0 || y >= 192 || part.Tile < 0 || part.Tile >= len(graphics.Tiles) {
-					continue
-				}
-				for dy := 0; dy < tile.Side && y+dy < 192; dy++ {
-					py := y + dy
-					demand[py]++
-					room.peakScanline = max(room.peakScanline, demand[py])
-					if !assigned {
-						continue
-					}
-					scanlines[py]++
-					if scanlines[py] > 8 {
-						continue
-					}
-					for dx := 0; dx < tile.Side && x+dx < 256; dx++ {
-						px := x + dx
-						value := graphics.Tiles[part.Tile][dy*tile.Side+dx]
-						if value != 0 && !priority[py][px] && surface.RGBAAt(px, py).A == 0 {
-							surface.SetRGBA(px, py, palette[value])
-						}
-					}
-				}
-			}
-		}
-	}
 }

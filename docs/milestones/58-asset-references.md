@@ -6,7 +6,7 @@
 
 A [catalog ID](../../internal/romkit/tile/catalog.go) identifies a tile within one project. A slot is its current position in the exported pattern sequence. The [removal plan](../../internal/romkit/projectassets/removal.go) prepares a compacted copy, keeps surviving IDs and translates the editable preview. The project owns the preview layout. Removing a tile still used by that layout is rejected.
 
-The [Tile editor](../../internal/romkit/tileeditor/removal.go) passes the plan to the [workspace](../../internal/smsengine/gui/editor/tile_removal.go) before installing the replacement. The plan stages changes to base cells, scenery and sprite parts. Any deleted or missing slot or unresolved Map ID stops the operation before the first write. On success the host clears Map history and clipboard, cancels pending selection moves, updates selections and marks only affected dependent editors dirty. The workspace still owns the cross-editor undo checkpoint. Numeric references in Go code and external files remain the author's responsibility.
+The [Tile editor](../../internal/smsengine/gui/editor/tiles/removal.go) passes the plan to the [workspace](../../internal/smsengine/gui/editor/tile_removal.go) before installing the replacement. The plan stages changes to base cells, scenery and sprite parts. Any deleted or missing slot or unresolved Map ID stops the operation before the first write. On success the host clears Map history and clipboard, cancels pending selection moves, updates selections and marks only affected dependent editors dirty. The workspace still owns the cross-editor undo checkpoint. Numeric references in Go code and external files remain the author's responsibility.
 
 ## Storage ownership
 

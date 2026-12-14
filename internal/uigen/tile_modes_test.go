@@ -43,7 +43,7 @@ modes:
 }
 
 func TestTileModeActionValidation(t *testing.T) {
-	data, err := os.ReadFile("../romkit/tileeditor/ui/modes.yaml")
+	data, err := os.ReadFile("../smsengine/gui/editor/tiles/ui/modes.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}

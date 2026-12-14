@@ -16,10 +16,10 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/sound"
-	"github.com/marciodojr/mastersystem-design/internal/romkit/soundeditor"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
-	"github.com/marciodojr/mastersystem-design/internal/romkit/tileeditor"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
+	soundeditor "github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/sound"
+	tileeditor "github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/tiles"
 )
 
 func TestGeneratedShellActionsDispatch(t *testing.T) {
@@ -236,7 +236,7 @@ func TestWorkspaceRoomPaintSaveAndBuild(t *testing.T) {
 	w.selectTab(mapTab)
 	layout := w.mapLayout()
 	at := func(row, column int) image.Point {
-		return w.room.contentOrigin().Add(image.Pt(column*w.room.cellSize()+1, row*w.room.cellSize()+1))
+		return w.room.ContentOrigin().Add(image.Pt(column*w.room.CellSize()+1, row*w.room.CellSize()+1))
 	}
 	click := func(point image.Point) { w.updateRoom(point, true, true) }
 	click(generatedMapToolbar.controlBounds(layout.toolbar, "grid").Min)

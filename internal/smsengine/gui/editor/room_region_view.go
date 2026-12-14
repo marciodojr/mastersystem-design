@@ -11,6 +11,7 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
+	mapeditor "github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/maps"
 )
 
 func (s toolBox) transform(i int) image.Rectangle {
@@ -175,7 +176,7 @@ func (r *roomEditor) drawSelection(v *ebiten.Image, origin, cell image.Point, ho
 	if r.tool != selectCells {
 		return
 	}
-	size := r.cellSize()
+	size := r.CellSize()
 	offset := image.Point{}
 	selected := func(p image.Point) bool { return r.selection[p] && r.included(p) }
 	if r.selectionAnchor != nil && r.selectionDropValid {
@@ -244,7 +245,7 @@ func (r *roomEditor) drawRegionGhost(v *ebiten.Image, g tile.Project, data regio
 		return p.Sub(data.bounds.Min).Mul(tile.Side)
 	}
 	pixels := image.NewRGBA(image.Rectangle{Max: data.bounds.Size().Mul(tile.Side)})
-	colors := previewColors(r.mapPalettes(g))
+	colors := mapeditor.Colors(r.mapPalettes(g))
 	for point, cell := range data.cells {
 		at := dest(point)
 		if art := cell.artwork; art != nil && art.Tile >= 0 && art.Tile < len(g.Tiles) && art.Palette < 2 {
@@ -274,8 +275,8 @@ func (r *roomEditor) drawRegionGhost(v *ebiten.Image, g tile.Project, data regio
 	}
 	ghost.WritePixels(pixels.Pix)
 	var op ebiten.DrawImageOptions
-	at := origin.Add(data.bounds.Min.Mul(r.cellSize()))
-	op.GeoM.Scale(float64(r.zoom), float64(r.zoom))
+	at := origin.Add(data.bounds.Min.Mul(r.CellSize()))
+	op.GeoM.Scale(float64(r.Zoom), float64(r.Zoom))
 	op.GeoM.Translate(float64(at.X), float64(at.Y))
 	op.ColorScale.ScaleAlpha(.7)
 	v.DrawImage(ghost, &op)

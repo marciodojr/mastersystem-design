@@ -1,12 +1,14 @@
 package editor
 
 import (
-	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
-	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
 	"image"
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
+	mapeditor "github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/maps"
 )
 
 func mapToolPoint(t *testing.T, layout mapLayout, tool roomTool) image.Point {
@@ -60,45 +62,45 @@ func TestRoomViewportZoomScrollAndViewControls(t *testing.T) {
 	layout := w.mapLayout()
 	definition := generatedMapWorkspace.Canvas.WithScrollbars(true)
 	definition.ScrollbarGutter = image.Pt(12, 16)
-	view := roomViewport{zoom: generatedMapWorkspace.DefaultZoom, panel: definition.Layout(layout.canvas.Bounds)}
-	if view.zoom != 4 || view.cellSize() != 32 || view.scrollLimit().X == 0 || view.scrollLimit().Y == 0 {
+	view := mapeditor.Viewport{Zoom: generatedMapWorkspace.DefaultZoom, Panel: definition.Layout(layout.canvas.Bounds)}
+	if view.Zoom != 4 || view.CellSize() != 32 || view.ScrollLimit().X == 0 || view.ScrollLimit().Y == 0 {
 		t.Fatal("the map should open at 4× with both scrollbars in the default window")
 	}
 	for range 4 {
-		view.zoomByWheel(layout.canvas.Viewport.Min, 1)
+		view.ZoomByWheel(layout.canvas.Viewport.Min, 1)
 	}
-	if view.zoom != 8 {
-		t.Fatalf("wheel zoom ended at %d×, want 8×", view.zoom)
+	if view.Zoom != 8 {
+		t.Fatalf("wheel zoom ended at %d×, want 8×", view.Zoom)
 	}
-	view.updateViewport(image.Point{}, false, false)
+	view.UpdateViewport(image.Point{}, false, false)
 	for axis := range 2 {
-		bar := view.content().Bars[axis]
-		if !view.updateViewport(bar.Thumb.Min, true, true) {
+		bar := view.Content().Bars[axis]
+		if !view.UpdateViewport(bar.Thumb.Min, true, true) {
 			t.Fatal("scrollbar did not capture the drag")
 		}
-		view.updateViewport(bar.Track.Max, false, true)
-		view.updateViewport(image.Point{}, false, false)
+		view.UpdateViewport(bar.Track.Max, false, true)
+		view.UpdateViewport(image.Point{}, false, false)
 	}
-	if view.offset != view.scrollLimit() {
-		t.Fatalf("scrollbars stopped at %v, want %v", view.offset, view.scrollLimit())
+	if view.Offset != view.ScrollLimit() {
+		t.Fatalf("scrollbars stopped at %v, want %v", view.Offset, view.ScrollLimit())
 	}
-	last := view.panel.Viewport.Max.Sub(image.Pt(1, 1))
-	if cell, ok := view.cellAt(last); !ok || cell != image.Pt(31, 23) {
+	last := view.Panel.Viewport.Max.Sub(image.Pt(1, 1))
+	if cell, ok := view.CellAt(last); !ok || cell != image.Pt(31, 23) {
 		t.Fatalf("bottom-right click hit %v, want last map cell", cell)
 	}
 	for range 7 {
-		view.zoomByWheel(layout.canvas.Viewport.Min, -1)
+		view.ZoomByWheel(layout.canvas.Viewport.Min, -1)
 	}
-	if view.zoom != 1 || view.offset != (image.Point{}) {
-		t.Fatalf("zooming out left zoom %d× and offset %v", view.zoom, view.offset)
+	if view.Zoom != 1 || view.Offset != (image.Point{}) {
+		t.Fatalf("zooming out left zoom %d× and offset %v", view.Zoom, view.Offset)
 	}
-	if _, ok := view.cellAt(last); ok {
+	if _, ok := view.CellAt(last); ok {
 		t.Fatal("the area outside the map should not accept painting")
 	}
 }
 
 func TestWorkspaceLayoutUsesWindowDimensions(t *testing.T) {
-	w := workspace{room: roomEditor{roomViewport: roomViewport{zoom: generatedMapWorkspace.DefaultZoom}}}
+	w := workspace{room: roomEditor{Viewport: mapeditor.Viewport{Zoom: generatedMapWorkspace.DefaultZoom}}}
 	for _, size := range []image.Point{image.Pt(minWidth, minHeight), image.Pt(1280, 720), image.Pt(1366, 768), image.Pt(1600, 900), image.Pt(1920, 1080)} {
 		width, height := w.Layout(size.X, size.Y)
 		if image.Pt(width, height) != size {
@@ -109,18 +111,18 @@ func TestWorkspaceLayoutUsesWindowDimensions(t *testing.T) {
 		actors := w.actorLayout()
 		inspectorWidth := workspaceInspectorWidth(width)
 		if layout.rail.Min.X != ui.WorkspaceMargin || layout.rail.Dx() != generatedMapBodyLayout.fixedSize("rail") ||
-			layout.sidebar.Dx() != min(generatedMapInspector.MaxWidth, max(generatedMapInspector.MinWidth, generatedMapBodyLayout.fixedSize("inspector"))) || actors.right.Dx() != inspectorWidth ||
+			layout.sidebar.Dx() != min(generatedMapInspector.MaxWidth, max(generatedMapInspector.MinWidth, generatedMapBodyLayout.fixedSize("inspector"))) || actors.Right.Dx() != inspectorWidth ||
 			layout.tool(1).Min.Y-layout.tool(0).Max.Y != ui.ToolbarButtonGap {
-			t.Fatalf("inconsistent workspace docks at %v: rail %v, Map %v, actors %v", size, layout.rail, layout.sidebar, actors.right)
+			t.Fatalf("inconsistent workspace docks at %v: rail %v, Map %v, actors %v", size, layout.rail, layout.sidebar, actors.Right)
 		}
 		if layout.canvas.Bounds.Min.X-layout.rail.Max.X != generatedMapBodyLayout.Gap ||
 			layout.sidebar.Min.X-layout.canvas.Bounds.Max.X != generatedMapBodyLayout.Gap {
 			t.Fatalf("Map body regions do not follow generated order and gap at %v: rail %v, canvas %v, inspector %v",
 				size, layout.rail, layout.canvas.Viewport, layout.sidebar)
 		}
-		if actors.list.Dx() != ui.AssetListWidth || actors.canvas.Bounds.Min.X-actors.list.Max.X != ui.WorkspacePanelGap ||
-			actors.right.Min.X-actors.canvas.Bounds.Max.X != ui.WorkspacePanelGap {
-			t.Fatalf("generated workspace sizing should retain the actor asset list at %v: actors %v, Map %v", size, actors.list, layout.sidebar)
+		if actors.List.Dx() != ui.AssetListWidth || actors.Canvas.Bounds.Min.X-actors.List.Max.X != ui.WorkspacePanelGap ||
+			actors.Right.Min.X-actors.Canvas.Bounds.Max.X != ui.WorkspacePanelGap {
+			t.Fatalf("generated workspace sizing should retain the actor asset list at %v: actors %v, Map %v", size, actors.List, layout.sidebar)
 		}
 		if layout.canvas.Viewport.Overlaps(layout.sidebar) || !layout.brushSection.In(layout.clip) ||
 			!layout.picker.In(layout.pickerPanel) || layout.pickerRows < 1 ||
@@ -174,16 +176,16 @@ func TestWorkspaceLayoutUsesWindowDimensions(t *testing.T) {
 				t.Fatalf("editor action has inconsistent size: %v", bounds)
 			}
 		}
-		if w.room.panel.Viewport != layout.canvas.Viewport {
+		if w.room.Panel.Viewport != layout.canvas.Viewport {
 			t.Fatal("map hit testing and drawing use different bounds")
 		}
 		if size.X == minWidth {
-			w.room.setOffset(w.room.scrollLimit())
-			if w.room.offset.X == 0 {
+			w.room.SetOffset(w.room.ScrollLimit())
+			if w.room.Offset.X == 0 {
 				t.Fatal("the map should scroll horizontally in the narrower window")
 			}
-		} else if w.room.offset != w.room.scrollLimit() {
-			t.Fatalf("map retained an out-of-range offset after expanding: %v", w.room.offset)
+		} else if w.room.Offset != w.room.ScrollLimit() {
+			t.Fatalf("map retained an out-of-range offset after expanding: %v", w.room.Offset)
 		}
 	}
 }
@@ -280,13 +282,13 @@ func TestMapOverlayCheckboxTextRoutesToItsOwnBinding(t *testing.T) {
 }
 
 func TestWorkspaceButtonStateUsesHoverUnlessSelected(t *testing.T) {
-	if got := workspaceButtonState(false, false); got != ui.ButtonDefault {
+	if got := ui.SelectionState(false, false); got != ui.ButtonDefault {
 		t.Fatalf("inactive button state = %v, want default", got)
 	}
-	if got := workspaceButtonState(false, true); got != ui.ButtonHovered {
+	if got := ui.SelectionState(false, true); got != ui.ButtonHovered {
 		t.Fatalf("hovered button state = %v, want hovered", got)
 	}
-	if got := workspaceButtonState(true, true); got != ui.ButtonSelected {
+	if got := ui.SelectionState(true, true); got != ui.ButtonSelected {
 		t.Fatalf("selected hovered button state = %v, want selected", got)
 	}
 }
@@ -344,34 +346,34 @@ func TestBrushPickerScrollsPastFirstPage(t *testing.T) {
 }
 
 func TestRoomWheelZoomAnchorsCursorAndClamps(t *testing.T) {
-	view := roomViewport{zoom: generatedMapWorkspace.DefaultZoom, panel: ui.CanvasPanel{Viewport: image.Rect(64, 48, 464, 448)}}
-	view.setOffset(image.Pt(100, 96))
+	view := mapeditor.Viewport{Zoom: generatedMapWorkspace.DefaultZoom, Panel: ui.CanvasPanel{Viewport: image.Rect(64, 48, 464, 448)}}
+	view.SetOffset(image.Pt(100, 96))
 	cursor := image.Pt(164, 176)
-	cell, _ := view.cellAt(cursor)
+	cell, _ := view.CellAt(cursor)
 
-	view.zoomByWheel(cursor, 1)
-	if at, ok := view.cellAt(cursor); view.zoom != 5 || !ok || at != cell {
-		t.Fatalf("zoom in moved cursor from %v to %v at %d×", cell, at, view.zoom)
+	view.ZoomByWheel(cursor, 1)
+	if at, ok := view.CellAt(cursor); view.Zoom != 5 || !ok || at != cell {
+		t.Fatalf("zoom in moved cursor from %v to %v at %d×", cell, at, view.Zoom)
 	}
-	view.zoomByWheel(cursor, -1)
-	if at, ok := view.cellAt(cursor); view.zoom != 4 || !ok || at != cell {
-		t.Fatalf("zoom out moved cursor from %v to %v at %d×", cell, at, view.zoom)
+	view.ZoomByWheel(cursor, -1)
+	if at, ok := view.CellAt(cursor); view.Zoom != 4 || !ok || at != cell {
+		t.Fatalf("zoom out moved cursor from %v to %v at %d×", cell, at, view.Zoom)
 	}
-	view.zoomByWheel(view.panel.Viewport.Max, 1)
-	if view.zoom != 4 {
+	view.ZoomByWheel(view.Panel.Viewport.Max, 1)
+	if view.Zoom != 4 {
 		t.Fatal("a wheel event outside the canvas changed the zoom")
 	}
 	for range 10 {
-		view.zoomByWheel(cursor, 1)
+		view.ZoomByWheel(cursor, 1)
 	}
-	if view.zoom != maxRoomZoom {
-		t.Fatalf("maximum zoom = %d×", view.zoom)
+	if view.Zoom != maxRoomZoom {
+		t.Fatalf("maximum zoom = %d×", view.Zoom)
 	}
 	for range 10 {
-		view.zoomByWheel(cursor, -1)
+		view.ZoomByWheel(cursor, -1)
 	}
-	if view.zoom != 1 || view.offset != (image.Point{}) {
-		t.Fatalf("minimum zoom = %d× with offset %v", view.zoom, view.offset)
+	if view.Zoom != 1 || view.Offset != (image.Point{}) {
+		t.Fatalf("minimum zoom = %d× with offset %v", view.Zoom, view.Offset)
 	}
 }
 
@@ -432,7 +434,7 @@ func TestRoomSelectionTransformsEntriesInPlace(t *testing.T) {
 	layout := w.mapLayout()
 	click := func(point image.Point) { w.updateRoom(point, true, true) }
 	at := func(x, y int) image.Point {
-		return w.room.contentOrigin().Add(image.Pt(x*w.room.cellSize()+2, y*w.room.cellSize()+2))
+		return w.room.ContentOrigin().Add(image.Pt(x*w.room.CellSize()+2, y*w.room.CellSize()+2))
 	}
 	click(mapToolPoint(t, layout, selectCells))
 	layout = w.mapLayout()
@@ -483,7 +485,7 @@ func TestRoomSelectionAttributesMoveAndPriorityFilter(t *testing.T) {
 	layout := w.mapLayout()
 	click := func(point image.Point) { w.updateRoom(point, true, true) }
 	at := func(x, y int) image.Point {
-		return room.contentOrigin().Add(image.Pt(x*room.cellSize()+2, y*room.cellSize()+2))
+		return room.ContentOrigin().Add(image.Pt(x*room.CellSize()+2, y*room.CellSize()+2))
 	}
 
 	room.Visual[1][1] = tilemap.Cell{Tile: 1}
@@ -591,7 +593,7 @@ func TestPickupRoomSceneryAndBaseTileEditingAreIsolated(t *testing.T) {
 	layout := w.mapLayout()
 	click := func(point image.Point) { w.updateRoom(point, true, true) }
 	at := func(x, y int) image.Point {
-		return room.contentOrigin().Add(image.Pt(x*room.cellSize()+2, y*room.cellSize()+2))
+		return room.ContentOrigin().Add(image.Pt(x*room.CellSize()+2, y*room.CellSize()+2))
 	}
 	base := room.Visual[8][6]
 	tree := room.Scenery[8][6]
@@ -649,7 +651,7 @@ func TestRoomHistoryGroupsStrokesAndTracksSavedRevision(t *testing.T) {
 	room := &w.room
 	room.priority = true
 	at := func(column int) image.Point {
-		return room.contentOrigin().Add(image.Pt(column*room.cellSize()+2, 2))
+		return room.ContentOrigin().Add(image.Pt(column*room.CellSize()+2, 2))
 	}
 
 	click(at(1))
@@ -738,18 +740,18 @@ func TestMapInspectorSearchNavigationAndFallback(t *testing.T) {
 }
 
 func TestMapCanvasExcludesChromeFromPainting(t *testing.T) {
-	w := workspace{room: roomEditor{roomViewport: roomViewport{zoom: generatedMapWorkspace.DefaultZoom}, Layers: tilemap.NewLayers()}}
+	w := workspace{room: roomEditor{Viewport: mapeditor.Viewport{Zoom: generatedMapWorkspace.DefaultZoom}, Layers: tilemap.NewLayers()}}
 	w.Layout(minWidth, minHeight)
 	panel := w.mapLayout().canvas
-	if w.room.panel.Viewport != panel.Viewport {
+	if w.room.Panel.Viewport != panel.Viewport {
 		t.Fatal("map input and drawing must share a viewport")
 	}
-	for _, point := range []image.Point{panel.Header.Min, panel.Status.Min, panel.Viewport.Max, w.room.content().Bars[1].Track.Min, w.room.content().Bars[0].Track.Min} {
-		if _, ok := w.room.cellAt(point); ok {
+	for _, point := range []image.Point{panel.Header.Min, panel.Status.Min, panel.Viewport.Max, w.room.Content().Bars[1].Track.Min, w.room.Content().Bars[0].Track.Min} {
+		if _, ok := w.room.CellAt(point); ok {
 			t.Fatalf("canvas chrome accepts painting at %v", point)
 		}
 	}
-	cell, ok := w.room.cellAt(panel.Viewport.Min)
+	cell, ok := w.room.CellAt(panel.Viewport.Min)
 	if !ok || cell != (image.Point{}) {
 		t.Fatal("top-left map cell shifted")
 	}

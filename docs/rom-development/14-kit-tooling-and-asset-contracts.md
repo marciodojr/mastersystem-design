@@ -6,8 +6,8 @@ Use the root Go module. Put executables at `cmd/smsbuild`, `cmd/smstile`, and `c
 
 - `internal/romkit/rombuild` owns project loading, asset embedding, SDCC invocation, and cartridge packaging. Its external Go tests build sample ROMs and render them through the emulator.
 - `internal/romkit/tile` owns the headless tile project format and asset exports.
-- `internal/romkit/tileeditor` owns the Ebitengine tile editor and uses the headless tile package.
-- `internal/romkit/sound` owns the headless PSG project format, export, and PCM preview. `internal/romkit/soundeditor` connects them to the Ebitengine editor.
+- `internal/smsengine/gui/editor/tiles` owns the Ebitengine tile editor and uses the headless tile package.
+- `internal/romkit/sound` owns the headless PSG project format, export, and PCM preview. `internal/smsengine/gui/editor/sound` connects them to the Ebitengine editor.
 
 The build command takes a versioned JSON project manifest containing ordered source paths and named asset exports relative to the project directory. It generates C byte arrays with stable identifiers and lengths, compiles C for Z80, assembles startup and other assembly sources, links to Intel HEX, and writes a deterministic 32 KiB ROM. Keep generated files in an explicitly ignored build directory. Validate paths, duplicate asset identifiers, input lengths, and image capacity. Use linear asset placement for the first cartridge profile and report overflow. Add bank packing when a banked profile has its own decisions and tests.
 

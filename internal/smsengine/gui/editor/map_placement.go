@@ -49,7 +49,7 @@ func (w *workspace) routePlacement(cursor image.Point, clicked, pressed bool) bo
 		g.Release()
 		return false
 	}
-	p, inside := w.room.cellAt(cursor)
+	p, inside := w.room.CellAt(cursor)
 	g.Route(w.mapFocused(), pressed, p, inside)
 	return true
 }

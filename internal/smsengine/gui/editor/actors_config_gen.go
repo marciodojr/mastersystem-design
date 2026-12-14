@@ -2,19 +2,22 @@
 
 package editor
 
-import "github.com/marciodojr/mastersystem-design/internal/frontend/ui"
+import (
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/actorview"
+)
 
-var generatedActorLibrary = []actorControl{
+var generatedActorLibrary = []actorview.Control{
 	{Action: "create", Label: "Create", ActiveLabel: ""},
 	{Action: "copy", Label: "Copy", ActiveLabel: ""},
 	{Action: "rename", Label: "Rename", ActiveLabel: ""},
 	{Action: "delete", Label: "Delete", ActiveLabel: ""},
 }
 
-var generatedSpriteView = actorViewDefinition{
+var generatedSpriteView = actorview.Definition{Kind: actorview.Sprite,
 	Title: "Sprites", Status: "Click to add · drag to move · Delete to remove", Inspector: "Sprite patterns",
 	Canvas: ui.EditorCanvas,
-	Controls: []actorControl{
+	Controls: []actorview.Control{
 		{Action: "snap", Label: "Snap", ActiveLabel: ""},
 		{Action: "set_origin", Label: "Set origin", ActiveLabel: ""},
 		{Action: "previous", Label: "Previous", ActiveLabel: ""},
@@ -24,10 +27,10 @@ var generatedSpriteView = actorViewDefinition{
 	},
 }
 
-var generatedAnimationView = actorViewDefinition{
+var generatedAnimationView = actorview.Definition{Kind: actorview.Animation,
 	Title: "Animations", Status: "Frame preview", Inspector: "Frame animation",
 	Canvas: ui.EditorCanvas,
-	Controls: []actorControl{
+	Controls: []actorview.Control{
 		{Action: "play", Label: "Play", ActiveLabel: "Pause"},
 		{Action: "restart", Label: "Restart", ActiveLabel: ""},
 		{Action: "loop", Label: "Loop", ActiveLabel: ""},
@@ -40,10 +43,10 @@ var generatedAnimationView = actorViewDefinition{
 	},
 }
 
-var generatedEntityView = actorViewDefinition{
+var generatedEntityView = actorview.Definition{Kind: actorview.Entity,
 	Title: "Entities", Status: "Collision outline", Inspector: "Entity properties",
 	Canvas: ui.EditorCanvas,
-	Controls: []actorControl{
+	Controls: []actorview.Control{
 		{Action: "kind", Label: "Kind", ActiveLabel: ""},
 		{Action: "hitbox", Label: "Hitbox", ActiveLabel: ""},
 		{Action: "effect", Label: "Effect", ActiveLabel: ""},

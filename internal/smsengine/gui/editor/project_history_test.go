@@ -94,7 +94,7 @@ func TestProjectTransactionRestoresReferencesAndPositions(t *testing.T) {
 	w.tiles.RestoreHistory(state)
 	w.recordEditorHistory(tilesTab, *before)
 	after := w.editorCheckpoint(tilesTab)
-	if !w.actors.dirty || !w.room.dirty || w.room.Visual[0][0].Tile != 2 {
+	if !w.actors.Dirty || !w.room.dirty || w.room.Visual[0][0].Tile != 2 {
 		t.Fatal("fixture did not remap Map and sprite references")
 	}
 	if w.editorHistory[spritesTab].Len(false) != 0 || w.editorHistory[entitiesTab].Len(false) != 0 {
@@ -111,7 +111,7 @@ func TestProjectTransactionRestoresReferencesAndPositions(t *testing.T) {
 		if calls%2 == 0 {
 			want = after
 		}
-		if !reflect.DeepEqual(w.actors.library, want.actors) || !w.matchesRooms(want.rooms) {
+		if !reflect.DeepEqual(w.actors.Library, want.actors) || !w.matchesRooms(want.rooms) {
 			t.Error("observer saw partial transaction")
 		}
 	})
@@ -119,21 +119,21 @@ func TestProjectTransactionRestoresReferencesAndPositions(t *testing.T) {
 	if calls != 1 || w.hasUnsavedChanges() {
 		t.Fatal("undo did not restore original project")
 	}
-	w.actors.library.Sprites[0].Name += " changed"
+	w.actors.Library.Sprites[0].Name += " changed"
 	w.restoreEditorHistory(true)
 	if calls != 1 || !w.canRestoreEditorHistory(true) || w.tiles.HasUnsavedChanges() || !reflect.DeepEqual(w.tiles.CaptureHistory(), before.tiles) {
 		t.Fatal("conflict partially committed redo")
 	}
-	w.actors.library = cloneActors(before.actors)
+	w.actors.Library = cloneActors(before.actors)
 	w.restoreEditorHistory(true)
-	if calls != 2 || !w.actors.dirty {
+	if calls != 2 || !w.actors.Dirty {
 		t.Fatal("retry failed")
 	}
 	if err := w.save(); err != nil {
 		t.Fatal(err)
 	}
 	w.restoreEditorHistory(false)
-	if !w.room.dirty || !w.actors.dirty || !w.tiles.HasUnsavedChanges() {
+	if !w.room.dirty || !w.actors.Dirty || !w.tiles.HasUnsavedChanges() {
 		t.Fatal("undo forgot saved remap")
 	}
 	w.restoreEditorHistory(true)

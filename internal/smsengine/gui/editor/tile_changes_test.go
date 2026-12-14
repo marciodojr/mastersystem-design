@@ -16,7 +16,7 @@ func TestWorkspacePreviewSubscriptions(t *testing.T) {
 		const slot = 3
 		w.room.Scenery[0][0] = &tilemap.Cell{Tile: slot}
 		for _, i := range []int{slot, 1} {
-			w.actors.spritePattern(graphics, i, w.spritePalette(graphics))
+			w.actors.SpritePattern(graphics, i, w.spritePalette(graphics))
 		}
 		id, other := graphics.Catalog.Slots[slot].ID, graphics.Catalog.Slots[1].ID
 		calls := 0
@@ -28,10 +28,10 @@ func TestWorkspacePreviewSubscriptions(t *testing.T) {
 		if calls != 1 || !w.room.redraw || !w.room.pickerInvalid {
 			t.Fatal("committed edit did not invalidate Map and picker once")
 		}
-		if _, ok := w.actors.patterns[id]; ok {
+		if _, ok := w.actors.Patterns[id]; ok {
 			t.Fatal("stale sprite pattern")
 		}
-		if _, ok := w.actors.patterns[other]; !ok {
+		if _, ok := w.actors.Patterns[other]; !ok {
 			t.Fatal("unrelated sprite pattern evicted")
 		}
 		w.room.redraw, w.room.pickerInvalid = false, false
@@ -45,7 +45,7 @@ func TestWorkspacePreviewSubscriptions(t *testing.T) {
 		w.room.pickerSlots = []int{0, 1, 3}
 		state.Project.Tiles[2][0] ^= 1
 		v.RestoreHistory(state)
-		if calls != 2 || w.room.redraw || w.room.pickerInvalid || len(w.actors.patterns) != 1 {
+		if calls != 2 || w.room.redraw || w.room.pickerInvalid || len(w.actors.Patterns) != 1 {
 			t.Fatal("unrelated artwork refreshed a preview")
 		}
 		if err := w.open(w.project.root); err != nil {
@@ -98,11 +98,11 @@ func TestPreviewPaletteAndGameplayDependencies(t *testing.T) {
 		if !alternate {
 			w.room.alternatePalette = nil
 		}
-		w.actors.spritePattern(state.Project, player, w.spritePalette(state.Project))
+		w.actors.SpritePattern(state.Project, player, w.spritePalette(state.Project))
 		w.room.redraw = false
 		state.Project.Palette[1] ^= 1
 		w.tiles.RestoreHistory(state)
-		if !w.room.redraw || (len(w.actors.patterns) > 0) != alternate {
+		if !w.room.redraw || (len(w.actors.Patterns) > 0) != alternate {
 			t.Fatalf("primary palette invalidation with alternate=%v", alternate)
 		}
 	}

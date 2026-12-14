@@ -12,13 +12,13 @@ func TestMapModuleRoutesOnlyFocusedCommands(t *testing.T) {
 	w := toolWorkspace(t)
 	defer w.tiles.Dispose()
 	for _, id := range []string{mapui.Toolbar, mapui.Canvas, mapui.Rail, mapui.Inspector} {
-		if w.mapModule.panels[id] == nil {
+		if w.mapModule.Panels[id] == nil {
 			t.Errorf("missing %s", id)
 		}
 	}
 	for _, control := range generatedMapToolbar.Controls {
 		point := generatedMapToolbar.controlBounds(w.mapLayout().toolbar, control.ID).Min
-		if got := w.room.toolbarActionAt(w.mapLayout().toolbar, point); got != control.Action || !w.mapModule.commands.Has(got) {
+		if got := w.room.toolbarActionAt(w.mapLayout().toolbar, point); got != control.Action || !w.mapModule.Commands.Has(got) {
 			t.Fatalf("control %s resolved to %q", control.ID, got)
 		}
 	}
@@ -47,8 +47,8 @@ func TestMapPlacementCancellation(t *testing.T) {
 			defer w.tiles.Dispose()
 			r := &w.room
 			r.priority = true
-			at := r.contentOrigin().Add(image.Pt(2, 2))
-			next := at.Add(image.Pt(r.cellSize(), 0))
+			at := r.ContentOrigin().Add(image.Pt(2, 2))
+			next := at.Add(image.Pt(r.CellSize(), 0))
 			w.updateRoom(at, true, true)
 			w.updateRoom(next, false, true)
 			w.updateRoom(image.Pt(-1, -1), false, false)

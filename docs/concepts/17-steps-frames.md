@@ -14,7 +14,7 @@ A project needs at least **one step**. Each step can last **1–65,535 frames**.
 
 ## How many combinations are possible?
 
-Each tone has a period from **1 through 1,023** and **16 attenuation settings**. A larger period gives a lower pitch in the ordinary audible range. Attenuation runs from **0** (loudest) to **15** (mute). The noise channel has two waveforms, **White** and **Periodic**, and four rate choices, **16**, **32**, **64**, and **Tone 3**. The last choice clocks the noise from Tone 3, so the tone’s period affects the noise even if its own output is muted. [Editor controls](../../internal/romkit/soundeditor/draw.go) · [PSG preview implementation](../../internal/romkit/sound/preview.go)
+Each tone has a period from **1 through 1,023** and **16 attenuation settings**. A larger period gives a lower pitch in the ordinary audible range. Attenuation runs from **0** (loudest) to **15** (mute). The noise channel has two waveforms, **White** and **Periodic**, and four rate choices, **16**, **32**, **64**, and **Tone 3**. The last choice clocks the noise from Tone 3, so the tone’s period affects the noise even if its own output is muted. [Editor controls](../../internal/smsengine/gui/editor/sound/draw.go) · [PSG preview implementation](../../internal/romkit/sound/preview.go)
 
 | Choice at the start of one step | Number of settings |
 |---|---:|

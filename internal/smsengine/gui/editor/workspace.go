@@ -23,10 +23,14 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/romkit/assetlibrary"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/projectassets"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/sound"
-	"github.com/marciodojr/mastersystem-design/internal/romkit/soundeditor"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
-	"github.com/marciodojr/mastersystem-design/internal/romkit/tileeditor"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/actorview"
+	mapeditor "github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/maps"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/palettes"
+	soundeditor "github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/sound"
+	tileeditor "github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/tiles"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/view"
 )
 
 const (
@@ -62,7 +66,7 @@ type workspace struct {
 	logFace        *text.GoTextFace
 	tab            tab
 	tileModule     *tileeditor.Module
-	mapModule      mapModule
+	mapModule      mapeditor.Module[mapLayout]
 	tiles          *tileeditor.View
 	sound          *soundeditor.View
 	play           *frontend.Playback
@@ -70,10 +74,10 @@ type workspace struct {
 	canvas         *ebiten.Image
 	effectBindings map[string]string
 	editorHistory  [logTab + 1]editorHistory
-	palettes       paletteEditor
+	palettes       palettes.Editor
 	room           roomEditor
 	rooms          roomList
-	actors         actorEditor
+	actors         actorview.State
 	size           image.Point
 
 	latest                       logLine
@@ -149,7 +153,7 @@ func newWorkspace() (*workspace, error) {
 
 func (w *workspace) Layout(width, height int) (int, int) {
 	w.size = image.Pt(max(1, width), max(1, height))
-	w.room.setPanel(w.mapLayout().canvas)
+	w.room.SetPanel(w.mapLayout().canvas)
 	if w.tiles != nil {
 		size := w.contentBounds().Size()
 		w.tiles.Layout(size.X, size.Y)
@@ -229,40 +233,8 @@ func (w *workspace) Update() error {
 	}
 	w.beginEditorHistory(clicked)
 	defer w.finishEditorHistory(pressed)
-	content := w.contentBounds()
-	if w.tab == tilesTab && w.tiles != nil {
-		point := cursor.Sub(content.Min)
-		if w.pointerClaimed {
-			point = image.Pt(-1, -1)
-		}
-		return w.tiles.UpdateAt(point.X, point.Y)
-	}
-	if editor := w.embeddedEditor(); editor != nil {
-		point := fitEditor(content, editor).Local(cursor)
-		toolbar := w.secondaryToolbar()
-		if cursor.In(toolbar.Bounds) && clicked {
-			editor.ClickToolbar(cursor, toolbar)
-			return nil
-		}
-		return editor.UpdateAt(point.X, point.Y)
-	}
-	switch w.tab {
-	case palettesTab:
-		w.palettePanel(nil, cursor, clicked)
-	case spritesTab, entitiesTab:
-		w.updateActors(cursor.Sub(content.Min))
-	case playTab:
-		if w.play != nil {
-			return w.play.Update(true)
-		}
-	case logTab:
-		if w.updateLogFilter(cursor, clicked) {
-			w.pointerClaimed = pressed
-			break
-		}
-		w.updateLogText()
-	case mapTab:
-		w.updateMap(cursor.Sub(content.Min), clicked, pressed)
+	if active := w.activeEditor(); active != nil {
+		return active.Update(view.Input{Cursor: cursor, Clicked: clicked, Pressed: pressed, Claimed: w.pointerClaimed, Content: w.contentBounds(), Toolbar: w.secondaryToolbar()})
 	}
 	return nil
 }
@@ -325,8 +297,8 @@ func (w *workspace) updateMap(cursor image.Point, clicked, pressed bool) {
 		return
 	}
 	if w.room.Visual != nil {
-		if delta, captured := w.room.pan.Update(layout.canvas.Viewport, cursor); captured {
-			w.room.setOffset(w.room.offset.Sub(delta))
+		if delta, captured := w.room.Pan.Update(layout.canvas.Viewport, cursor); captured {
+			w.room.SetOffset(w.room.Offset.Sub(delta))
 			w.pointerClaimed = pressed
 			return
 		}
@@ -337,10 +309,10 @@ func (w *workspace) updateMap(cursor image.Point, clicked, pressed bool) {
 	}
 	if w.room.Visual != nil {
 		switch {
-		case cursor.In(w.room.panel.Viewport):
+		case cursor.In(w.room.Panel.Viewport):
 			x, y, zoom := ui.CanvasWheel()
-			w.room.zoomByWheel(cursor, zoom)
-			w.room.scrollBy(x, y)
+			w.room.ZoomByWheel(cursor, zoom)
+			w.room.ScrollBy(x, y)
 		case cursor.In(layout.pickerPanel.Intersect(layout.clip)):
 			w.updatePickerWheel(cursor, layout)
 		case cursor.In(layout.sidebar) && (w.room.tool.layer() != 2 || !cursor.In(layout.entityBrowser()) || len(w.entityChoices()) <= layout.entityRows() || ebiten.IsKeyPressed(ebiten.KeyShift)):
@@ -416,14 +388,13 @@ func (w *workspace) open(dir string) error {
 	if err != nil {
 		return err
 	}
-	w.stopSound()
 	if err := w.closePlayback(); err != nil {
 		return err
 	}
+	w.deactivateEditor()
 	if w.tiles != nil {
 		w.tiles.Dispose()
 	}
-	w.room.placement.Cancel()
 	w.rooms = rooms
 	w.project, w.name = p, cfg.Name
 	w.tiles, w.sound = tileView, soundView
@@ -433,13 +404,13 @@ func (w *workspace) open(dir string) error {
 	if cfg.ActorLibrary != nil {
 		library = *cfg.ActorLibrary
 	}
-	w.actors = actorEditor{library: library, zoom: 4, part: -1, snap: true}
+	w.actors = actorview.State{Library: library, Zoom: 4, Part: -1, Snap: true}
 	visibilityToggle := w.room.sectionToggles["visibility"]
-	w.room = roomEditor{env: environmentBrush{operation: "paint", shape: "cell", opacity: "medium"}, overlays: [8]bool{artOverlay: true, normalArtwork: true, highArtwork: true}, tileCount: len(tiles.Tiles), roomViewport: roomViewport{zoom: generatedMapWorkspace.DefaultZoom}}
+	w.room = roomEditor{env: environmentBrush{operation: "paint", shape: "cell", opacity: "medium"}, overlays: [8]bool{artOverlay: true, normalArtwork: true, highArtwork: true}, tileCount: len(tiles.Tiles), Viewport: mapeditor.Viewport{Zoom: generatedMapWorkspace.DefaultZoom}}
 	if visibilityToggle {
 		w.room.toggleSection("visibility")
 	}
-	w.room.setPanel(w.mapLayout().canvas)
+	w.room.SetPanel(w.mapLayout().canvas)
 	w.room.syncPicker(tiles)
 	if cfg.Palettes != nil && cfg.Palettes.Slots[0] != cfg.Palettes.Slots[1] {
 		alternate := pair[1]
@@ -452,17 +423,23 @@ func (w *workspace) open(dir string) error {
 	if cfg.Palettes == nil {
 		cfg.Palettes = projectassets.NewPalettes(tiles.Palette)
 	}
-	w.palettes = paletteEditor{catalog: *cfg.Palettes, library: assetlibrary.Library{Dir: sharedDir}}
+	w.palettes = palettes.Editor{
+		Face: w.face, Modes: paletteModes, BrowserHeight: paletteBrowserHeight,
+		Install: w.installPalettes, Graphics: w.tiles.Snapshot,
+		Sprites: func() []actor.Sprite { return w.actors.Library.Sprites },
+		Notify:  w.editorNotifier("PALETTES"), Catalog: *cfg.Palettes,
+		Library: assetlibrary.Library{Dir: sharedDir},
+	}
 	for i, pattern := range tiles.Tiles {
 		if slices.ContainsFunc(pattern[:], func(c byte) bool { return c != pattern[0] }) {
-			w.palettes.sample = i
+			w.palettes.Sample = i
 			break
 		}
 	}
 	w.tiles.OnTilesChanged(func(change projectassets.TileChange) {
 		if change.Palette {
 			g, _ := w.tiles.Snapshot()
-			p := &w.palettes.catalog
+			p := &w.palettes.Catalog
 			p.Assets[p.Index(p.Slots[0])].Colors = g.Palette
 		}
 	})
@@ -477,7 +454,7 @@ func (w *workspace) open(dir string) error {
 		for i := range w.roomCount() {
 			w.roomAt(i).swap(from, to)
 		}
-		w.actors.swap(from, to)
+		w.actors.Swap(from, to)
 		w.clearActorHistory()
 		return true
 	}, func() int {
@@ -497,7 +474,7 @@ func (w *workspace) open(dir string) error {
 	}, w.canRemoveEffect)
 	w.playingROM = nil
 	w.tab, w.dialog = tilesTab, noDialog
-	w.tiles.Activate()
+	w.activeEditor().Activate()
 	w.event(slog.LevelInfo, "PROJECT", "Project opened", slog.String("name", w.name))
 	openedStatus := w.latest
 	w.event(slog.LevelInfo, "ASSETS", "Assets loaded", slog.Int("tiles", len(tiles.Tiles)),
@@ -540,12 +517,12 @@ func (w *workspace) save() error {
 	if err != nil {
 		return err
 	}
-	cfg.Palettes = &w.palettes.catalog
+	cfg.Palettes = &w.palettes.Catalog
 	if err := cfg.SetGraphics(tiles); err != nil {
 		return err
 	}
 	cfg.TileLayout, cfg.Sound = layout, &effects
-	cfg.ActorLibrary = &w.actors.library
+	cfg.ActorLibrary = &w.actors.Library
 	if w.room.Visual != nil {
 		if err := w.saveRooms(&cfg, tiles); err != nil {
 			return err
@@ -558,8 +535,8 @@ func (w *workspace) save() error {
 		return err
 	}
 	w.tiles.MarkSaved()
-	w.actors.dirty = false
-	w.actors.versions.MarkSaved()
+	w.actors.Dirty = false
+	w.actors.Versions.MarkSaved()
 	w.editorHistory[tilesTab].MarkSaved()
 	w.editorHistory[palettesTab].MarkSaved()
 	for i := range w.roomCount() {
@@ -590,26 +567,24 @@ func (w *workspace) selectTab(next tab) {
 	if w.tab == next {
 		return
 	}
-	w.rooms.open = false
-	w.logDragging = false
-	w.logScrollDragging = false
-	w.logFilterOpen = false
+	w.deactivateEditor()
+	w.tab = next
+	if nextView := w.activeEditor(); nextView != nil {
+		nextView.Activate()
+	}
+}
+
+func (w *workspace) deactivateEditor() {
 	w.editorHistory[w.tab].Finish(false)
-	if w.tab == tilesTab && w.tiles != nil {
-		w.tiles.Deactivate()
+	if current := w.activeEditor(); current != nil {
+		current.Deactivate()
 	}
-	w.stopSound()
-	if w.tab == playTab && w.play != nil {
-		if err := w.play.Update(false); err != nil {
-			w.event(slog.LevelError, "EMU", "Playback could not pause", slog.String("error", err.Error()))
-		}
-	}
-	if next == mapTab {
-		w.room.revealPicker = true
-	}
+}
+
+func (w *workspace) cancelMapTools() {
+	w.rooms.open = false
 	w.room.placement.Cancel()
-	w.room.scroll = ui.CanvasScroll{}
-	w.room.pan = ui.CanvasPan{}
+
 	w.room.pickerDrag = false
 	w.room.inspectorDrag = false
 	w.room.searchField.Blur()
@@ -624,22 +599,15 @@ func (w *workspace) selectTab(next tab) {
 	w.room.entities.mode = ""
 	w.room.moveEntity = false
 	w.room.history.strokeRecorded = false
-	w.actors.graphicPicker = entityGraphicPicker{}
-	w.actors.canvasScroll = ui.CanvasScroll{}
-	w.actors.canvasPan = ui.CanvasPan{}
-	w.actors.listOffset = 0
-	w.actors.field = ""
-	w.palettes.cancel()
-	w.palettes.search.Blur()
-	w.palettes.menu = 0
-	w.palettes.resizing = false
-	w.tab = next
-	if next == palettesTab {
-		w.palettes.refresh()
-	}
-	if next == tilesTab && w.tiles != nil {
-		w.tiles.Activate()
-	}
+}
+
+func (w *workspace) deactivateActors() {
+	w.actors.Dragging = false
+	w.actors.GraphicPicker = actorview.Picker{}
+	w.actors.CanvasScroll = ui.CanvasScroll{}
+	w.actors.CanvasPan = ui.CanvasPan{}
+	w.actors.ListOffset = 0
+	w.actors.Field = ""
 }
 
 func (w *workspace) stopSound() {
@@ -649,8 +617,7 @@ func (w *workspace) stopSound() {
 }
 
 func (w *workspace) finish(err error) error {
-	w.room.placement.Cancel()
-	w.stopSound()
+	w.deactivateEditor()
 	if w.tiles != nil {
 		w.tiles.Dispose()
 	}

@@ -21,7 +21,7 @@ const (
 )
 
 func (w *workspace) hasUnsavedChanges() bool {
-	return w.editorHistory[palettesTab].Dirty() || w.roomsDirty() || w.actors.dirty || w.actors.field != "" ||
+	return w.editorHistory[palettesTab].Dirty() || w.roomsDirty() || w.actors.Dirty || w.actors.Field != "" ||
 		w.tiles != nil && w.tiles.HasUnsavedChanges() ||
 		w.sound != nil && w.sound.HasUnsavedChanges()
 }

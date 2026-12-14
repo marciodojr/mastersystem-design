@@ -13,7 +13,7 @@ import (
 func (w *workspace) updateRoomSelection(cursor image.Point, layout mapLayout, clicked, pressed bool) bool {
 	room := &w.room
 	if anchor := room.selectionAnchor; anchor != nil {
-		cell, valid := room.cellAt(cursor)
+		cell, valid := room.CellAt(cursor)
 		room.selectionDropValid = valid
 		if !valid || cell != *anchor {
 			room.dragLeftAnchor = true
@@ -42,7 +42,7 @@ func (w *workspace) updateRoomSelection(cursor image.Point, layout mapLayout, cl
 		room.selectionDragging = false
 		room.selectionBefore = nil
 	}
-	cell, valid := room.cellAt(cursor)
+	cell, valid := room.CellAt(cursor)
 	if !valid {
 		return false
 	}

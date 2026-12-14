@@ -14,6 +14,7 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
+	mapeditor "github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/maps"
 )
 
 const (
@@ -499,7 +500,7 @@ func (w *workspace) inspectorCursor() image.Point {
 }
 
 func (w *workspace) inspectorButton(screen *ebiten.Image, box image.Rectangle, label string, selected, enabled bool) {
-	state := workspaceButtonState(selected, w.inspectorCursor().In(box))
+	state := ui.SelectionState(selected, w.inspectorCursor().In(box))
 	if !enabled {
 		state = ui.ButtonDisabled
 	}
@@ -707,7 +708,7 @@ func (w *workspace) drawTileBrowser(screen *ebiten.Image, l mapLayout, graphics 
 		room.pickerInvalid = true
 	}
 	if room.pickerInvalid || key != room.pickerKey {
-		colors := previewColors(room.mapPalettes(graphics))[room.palette]
+		colors := mapeditor.Colors(room.mapPalettes(graphics))[room.palette]
 		pixels := image.NewRGBA(room.picker.Bounds())
 		for i, slot := range slots[start:end] {
 			tilepreview.Raster(pixels, image.Pt(i%l.pickerColumns, i/l.pickerColumns).Mul(tile.Side), graphics.Tiles[slot], colors, false)

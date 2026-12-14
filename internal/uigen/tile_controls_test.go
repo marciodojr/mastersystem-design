@@ -8,7 +8,7 @@ import (
 )
 
 func TestTileControlSchema(t *testing.T) {
-	data, err := os.ReadFile("../romkit/tileeditor/ui/controls.yaml")
+	data, err := os.ReadFile("../smsengine/gui/editor/tiles/ui/controls.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -150,7 +150,7 @@ func (w *workspace) updateHistoryShortcut() bool {
 func (w *workspace) drawRoomHistory(screen *ebiten.Image, toolbar ui.EditorToolbar) {
 	undo, redo := w.room.historyButtons(toolbar)
 	for i, rect := range [...]image.Rectangle{undo, redo} {
-		canEdit := w.mapModule.commands.Enabled(mapHistoryCommand(i == 1))
+		canEdit := w.mapModule.Commands.Enabled(mapHistoryCommand(i == 1))
 		w.drawHistoryButton(screen, rect, i == 1, canEdit)
 	}
 }

@@ -4,7 +4,7 @@
 
 ## Tile Editor redesign
 
-Standalone Tiles and the integrated workspace share the same view. A left rail switches between Editor, Generator and Library. Each mode selects its center content, inspector and bottom browser in [mode YAML](../../internal/romkit/tileeditor/ui/modes.yaml).
+Standalone Tiles and the integrated workspace share the same view. A left rail switches between Editor, Generator and Library. Each mode selects its center content, inspector and bottom browser in [mode YAML](../../internal/smsengine/gui/editor/tiles/ui/modes.yaml).
 
 ### Editor
 
@@ -22,7 +22,7 @@ Both entry points use the generated definitions for drawing, hit testing, and mo
 
 The default modes use the tile browser for Editor and Library and the candidate browser for Generator. The optional transform panel configures flip and rotation actions through the existing tile transforms, and the Component Gallery samples its production buttons. Editor remains the default, and the transform panel is disabled in the standard build.
 
-[Control YAML](../../internal/romkit/tileeditor/ui/controls.yaml) supplies the compact toolbar geometry, overflow caption, shared history, standalone project actions, preview and palette controls, browser toolbar and menus, Generator and Library controls. [Mode YAML](../../internal/romkit/tileeditor/ui/modes.yaml) owns mode composition, sections and tool lists. Both entry points share `ui.CompactToolbar.Visit` for drawing and hit testing and `Theme.DrawHistoryButton` for history. Go retains domain data, handlers and specialized panel geometry.
+[Control YAML](../../internal/smsengine/gui/editor/tiles/ui/controls.yaml) supplies the compact toolbar geometry, overflow caption, shared history, standalone project actions, preview and palette controls, browser toolbar and menus, Generator and Library controls. [Mode YAML](../../internal/smsengine/gui/editor/tiles/ui/modes.yaml) owns mode composition, sections and tool lists. Both entry points share `ui.CompactToolbar.Visit` for drawing and hit testing and `Theme.DrawHistoryButton` for history. Go retains domain data, handlers and specialized panel geometry.
 
 ## Verification
 

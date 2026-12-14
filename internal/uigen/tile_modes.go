@@ -55,7 +55,7 @@ func generateTileModes(data []byte) ([]byte, error) {
 		return nil, errors.New("Tile Editor requires Editor, Generator, and Library mode definitions")
 	}
 	var source bytes.Buffer
-	fmt.Fprintf(&source, "%spackage tileeditor\n\n", header)
+	fmt.Fprintf(&source, "%spackage tiles\n\n", header)
 	fmt.Fprint(&source, "import (\n\"github.com/marciodojr/mastersystem-design/internal/frontend/ui\"\n")
 	if config.Transforms != nil {
 		fmt.Fprint(&source, "\"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap\"\n")

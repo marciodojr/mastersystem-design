@@ -7,7 +7,7 @@ import (
 )
 
 func TestSoundConfiguration(t *testing.T) {
-	data, err := os.ReadFile("../romkit/soundeditor/ui/sound.yaml")
+	data, err := os.ReadFile("../smsengine/gui/editor/sound/ui/sound.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}

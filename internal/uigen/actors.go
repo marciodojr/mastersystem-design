@@ -23,7 +23,7 @@ func writeActorButtons(out *strings.Builder, buttons []actorButton, actions ...s
 		return fmt.Errorf("expected actions %v", actions)
 	}
 	seen := map[string]bool{}
-	out.WriteString("[]actorControl{\n")
+	out.WriteString("[]actorview.Control{\n")
 	for _, b := range buttons {
 		if !slices.Contains(actions, b.Action) || seen[b.Action] || strings.TrimSpace(b.Label) == "" {
 			return fmt.Errorf("invalid or duplicate action %q or missing label", b.Action)
@@ -52,7 +52,7 @@ func generateActors(data []byte) ([]byte, error) {
 		return nil, fmt.Errorf("expected version 1 and ID actor_workspaces")
 	}
 	var out strings.Builder
-	out.WriteString(header + "package editor\n\nimport \"github.com/marciodojr/mastersystem-design/internal/frontend/ui\"\n\nvar generatedActorLibrary = ")
+	out.WriteString(header + "package editor\n\nimport (\"github.com/marciodojr/mastersystem-design/internal/frontend/ui\"; \"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/actorview\")\n\nvar generatedActorLibrary = ")
 	if err := writeActorButtons(&out, config.Library, "create", "copy", "rename", "delete"); err != nil {
 		return nil, fmt.Errorf("library: %w", err)
 	}
@@ -73,7 +73,7 @@ func generateActors(data []byte) ([]byte, error) {
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", entry.name, err)
 		}
-		fmt.Fprintf(&out, "\n\nvar generated%sView = actorViewDefinition{\nTitle:%q,Status:%q,Inspector:%q,\nCanvas:%s,\nControls:", entry.name, v.Title, v.Status, v.Inspector, canvas)
+		fmt.Fprintf(&out, "\n\nvar generated%sView = actorview.Definition{Kind:actorview.%s,\nTitle:%q,Status:%q,Inspector:%q,\nCanvas:%s,\nControls:", entry.name, entry.name, v.Title, v.Status, v.Inspector, canvas)
 		if err := writeActorButtons(&out, v.Controls, entry.actions...); err != nil {
 			return nil, fmt.Errorf("%s: %w", entry.name, err)
 		}

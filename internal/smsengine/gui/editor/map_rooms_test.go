@@ -1,12 +1,13 @@
 package editor
 
 import (
-	"github.com/marciodojr/mastersystem-design/internal/romkit/projectassets"
-	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
 	"image"
 	"reflect"
 	"strings"
 	"testing"
+
+	"github.com/marciodojr/mastersystem-design/internal/romkit/projectassets"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
 )
 
 func chooseRoom(t *testing.T, w *workspace, row int) {

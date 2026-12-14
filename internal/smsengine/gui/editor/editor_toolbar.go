@@ -6,6 +6,7 @@ import (
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/palettes"
 )
 
 func (w *workspace) emulatorActionBounds(index int) image.Rectangle {
@@ -85,8 +86,8 @@ func (w *workspace) historyBounds(redo bool) image.Rectangle {
 	}
 	switch w.tab {
 	case palettesTab:
-		if !w.palettes.browse {
-			return toolbar.CenteredButton(index, len(paletteTools)+2)
+		if !w.palettes.Browse {
+			return toolbar.CenteredButton(index, len(palettes.Tools)+2)
 		}
 	case tilesTab:
 		if w.tiles != nil {
@@ -129,7 +130,7 @@ func (w *workspace) drawWorkspaceToolbar(screen *ebiten.Image) {
 				item, enabled := w.emulatorControl(item)
 				state := ui.ButtonDisabled
 				if enabled {
-					state = workspaceButtonState(item.Variant == "primary", w.drawCursor(screen).In(bounds[i]))
+					state = ui.SelectionState(item.Variant == "primary", w.drawCursor(screen).In(bounds[i]))
 				}
 				theme.DrawActionFormat(screen, w.face.Source, bounds[i], toolbar.Format, item.Label, item.Icon, state)
 			case "separator":
@@ -163,9 +164,9 @@ func (w *workspace) drawToolbarHint(screen *ebiten.Image) {
 	default:
 		switch w.tab {
 		case palettesTab:
-			if !w.palettes.browse {
-				for i, label := range paletteTools {
-					if cursor.In(toolbar.CenteredButton(i+2, len(paletteTools)+2)) {
+			if !w.palettes.Browse {
+				for i, label := range palettes.Tools {
+					if cursor.In(toolbar.CenteredButton(i+2, len(palettes.Tools)+2)) {
 						hint = label
 					}
 				}
@@ -173,12 +174,12 @@ func (w *workspace) drawToolbarHint(screen *ebiten.Image) {
 		case spritesTab, entitiesTab:
 			l := w.actorLayout()
 			local := cursor.Sub(w.contentBounds().Min)
-			if local.In(l.toolbar.GridButton()) {
+			if local.In(l.Toolbar.GridButton()) {
 				hint = "Grid"
 			}
 			if w.tab == spritesTab && local.In(animationSwitch(l)) {
 				hint = generatedAnimationView.Title
-				if w.actors.animationMode {
+				if w.actors.AnimationMode {
 					hint = generatedSpriteView.Title
 				}
 			}

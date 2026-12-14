@@ -56,7 +56,7 @@ func TestGenerateAllPreflightsBeforeWriting(t *testing.T) {
 		}
 	}
 	checkOutputs()
-	tileDir := filepath.Join(root, "internal/romkit/tileeditor")
+	tileDir := filepath.Join(root, "internal/smsengine/gui/editor/tiles")
 	modes := read(filepath.Join(tileDir, "modes_gen.go"))
 	for _, id := range []string{"tile.editor.fit", "tile.generator.fit", "tile_palette", "candidate_browser", "tileset_library"} {
 		if !bytes.Contains(modes, []byte(id)) {
@@ -105,7 +105,7 @@ func TestGenerateAllPreflightsBeforeWriting(t *testing.T) {
 		write(path, valid)
 	}
 
-	sound := filepath.Join(root, "internal/romkit/soundeditor/ui/sound.yaml")
+	sound := filepath.Join(root, "internal/smsengine/gui/editor/sound/ui/sound.yaml")
 	valid := read(sound)
 	write(sound, bytes.Replace(valid, []byte("sound.search"), []byte("sound.unknown"), 1))
 	extra := filepath.Join(root, "internal/smsengine/gui/editor/ui/panels/unregistered.yml")

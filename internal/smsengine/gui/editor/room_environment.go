@@ -6,10 +6,11 @@ import (
 	"image/color"
 	"strings"
 
+	"github.com/marciodojr/mastersystem-design/internal/edit"
+
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
-	"github.com/marciodojr/mastersystem-design/internal/romkit/tileeditor"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
 )
 
@@ -121,7 +122,7 @@ func (r *roomEditor) footprint(end image.Point, visit func(image.Point)) {
 		if !r.env.dragging {
 			a = end
 		}
-		tileeditor.GridLine(a, end, visit)
+		edit.GridLine(a, end, visit)
 	case "fill":
 		var seen [tilemap.Rows][tilemap.Columns]bool
 		source := r.Environment[end.Y][end.X].Properties & tilemap.Solid
@@ -167,7 +168,7 @@ func (w *workspace) applyEnvironment(p image.Point) {
 func (w *workspace) environmentPointer(cursor image.Point, clicked, pressed bool) {
 	r := &w.room
 	e := &r.env
-	p, ok := r.cellAt(cursor)
+	p, ok := r.CellAt(cursor)
 	if clicked && ok {
 		r.inspected, r.hasInspected = p, true
 		if e.operation == "inspect" {
@@ -185,7 +186,7 @@ func (w *workspace) environmentPointer(cursor image.Point, clicked, pressed bool
 	}
 	if ok {
 		if e.shape == "cell" && pressed {
-			tileeditor.GridLine(e.last, p, w.applyEnvironment)
+			edit.GridLine(e.last, p, w.applyEnvironment)
 			e.last = p
 		}
 		if !pressed && e.shape != "cell" {

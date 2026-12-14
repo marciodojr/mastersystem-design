@@ -11,8 +11,8 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/edit"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/actor"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/projectassets"
-	"github.com/marciodojr/mastersystem-design/internal/romkit/soundeditor"
-	"github.com/marciodojr/mastersystem-design/internal/romkit/tileeditor"
+	soundeditor "github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/sound"
+	tileeditor "github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/tiles"
 )
 
 var errHistoryConflict = errors.New("Undo or Redo would affect changes in another editor")
@@ -65,19 +65,19 @@ func (w *workspace) checkpointSoundEdit() *editorCheckpoint {
 func (w *workspace) editorCheckpoint(tab tab) *editorCheckpoint {
 	switch tab {
 	case palettesTab:
-		return &editorCheckpoint{revision: w.palettes.revision, palettes: w.palettes.catalog.Clone(), paletteIndex: w.palettes.selected}
+		return &editorCheckpoint{revision: w.palettes.Revision, palettes: w.palettes.Catalog.Clone(), paletteIndex: w.palettes.Selected}
 	case tilesTab:
 		if w.tiles != nil {
 			var id projectassets.PaletteID
-			if len(w.palettes.catalog.Slots) > 0 {
-				id = w.palettes.catalog.Slots[0]
+			if len(w.palettes.Catalog.Slots) > 0 {
+				id = w.palettes.Catalog.Slots[0]
 			}
-			return &editorCheckpoint{primaryID: id, revision: w.tiles.EditRevision(), tiles: w.tiles.CaptureHistory(), actorPosition: w.actors.versions.Position(), actors: cloneActors(w.actors.library), rooms: w.roomSnapshots()}
+			return &editorCheckpoint{primaryID: id, revision: w.tiles.EditRevision(), tiles: w.tiles.CaptureHistory(), actorPosition: w.actors.Versions.Position(), actors: cloneActors(w.actors.Library), rooms: w.roomSnapshots()}
 		}
 	case soundTab:
 		return w.checkpointSoundEdit()
 	case spritesTab, entitiesTab:
-		return &editorCheckpoint{revision: w.actors.editRevision, actorPosition: w.actors.versions.Position(), actors: cloneActors(w.actors.library)}
+		return &editorCheckpoint{revision: w.actors.EditRevision, actorPosition: w.actors.Versions.Position(), actors: cloneActors(w.actors.Library)}
 	}
 	return nil
 }
@@ -102,13 +102,13 @@ func (w *workspace) finishEditorHistory(pressed bool) {
 		var revision uint64
 		switch w.tab {
 		case palettesTab:
-			revision = w.palettes.revision
+			revision = w.palettes.Revision
 		case tilesTab:
 			revision = w.tiles.EditRevision()
 		case soundTab:
 			revision = w.sound.EditRevision()
 		case spritesTab, entitiesTab:
-			revision = w.actors.editRevision
+			revision = w.actors.EditRevision
 		default:
 			return
 		}
@@ -154,10 +154,10 @@ func (w *workspace) clearActorHistory() {
 }
 
 func (w *workspace) restoreActors(target editorCheckpoint) {
-	w.actors.library = cloneActors(target.actors)
-	w.actors.versions.SetPosition(target.actorPosition)
-	w.actors.dirty = w.actors.versions.Dirty()
-	w.actors.editRevision++
+	w.actors.Library = cloneActors(target.actors)
+	w.actors.Versions.SetPosition(target.actorPosition)
+	w.actors.Dirty = w.actors.Versions.Dirty()
+	w.actors.EditRevision++
 }
 
 // Check every affected asset before moving the cursor or writing any data.
@@ -166,18 +166,18 @@ func (w *workspace) prepareTransaction(target, expected editorCheckpoint) (func(
 	case palettesTab:
 		// Color-only edits must not rewind a later Map slot assignment.
 		if slices.Equal(target.palettes.Slots, expected.palettes.Slots) {
-			target.palettes.Slots = w.palettes.catalog.Slots
-			expected.palettes.Slots = w.palettes.catalog.Slots
+			target.palettes.Slots = w.palettes.Catalog.Slots
+			expected.palettes.Slots = w.palettes.Catalog.Slots
 		}
-		if _, err := target.palettes.Resolve(); err != nil || !reflect.DeepEqual(w.palettes.catalog, expected.palettes) {
+		if _, err := target.palettes.Resolve(); err != nil || !reflect.DeepEqual(w.palettes.Catalog, expected.palettes) {
 			return nil, errHistoryConflict
 		}
-		return func() { w.palettes.cancel(); w.installPalettes(target.palettes.Clone(), target.paletteIndex) }, nil
+		return func() { w.palettes.Cancel(); w.installPalettes(target.palettes.Clone(), target.paletteIndex) }, nil
 	case tilesTab:
 		current, _ := w.tiles.Snapshot()
 		if target.tiles.Project.Palette == expected.tiles.Project.Palette {
 			target.tiles.Project.Palette = current.Palette
-		} else if current.Palette != expected.tiles.Project.Palette || expected.primaryID != 0 && w.palettes.catalog.Slots[0] != expected.primaryID {
+		} else if current.Palette != expected.tiles.Project.Palette || expected.primaryID != 0 && w.palettes.Catalog.Slots[0] != expected.primaryID {
 			return nil, errHistoryConflict
 		}
 		restore, err := w.tiles.PrepareRestore(target.tiles)
@@ -185,7 +185,7 @@ func (w *workspace) prepareTransaction(target, expected editorCheckpoint) (func(
 			return nil, err
 		}
 		structural := !slices.Equal(target.tiles.Project.Catalog.Slots, current.Catalog.Slots)
-		if structural && (!w.matchesRooms(expected.rooms) || !reflect.DeepEqual(w.actors.library, expected.actors)) {
+		if structural && (!w.matchesRooms(expected.rooms) || !reflect.DeepEqual(w.actors.Library, expected.actors)) {
 			return nil, errHistoryConflict
 		}
 		return func() {
@@ -207,8 +207,8 @@ func (w *workspace) prepareTransaction(target, expected editorCheckpoint) (func(
 				w.clearActorHistory()
 				w.room.tileCount = len(target.tiles.Project.Tiles)
 				w.room.selected = min(w.room.selected, w.room.tileCount-1)
-				w.actors.pattern = min(w.actors.pattern, w.room.tileCount-1)
-				w.actors.page = min(w.actors.page, w.actors.pattern/48)
+				w.actors.Pattern = min(w.actors.Pattern, w.room.tileCount-1)
+				w.actors.Page = min(w.actors.Page, w.actors.Pattern/48)
 			}
 			restore(!w.editorHistory[tilesTab].Dirty())
 		}, nil
@@ -227,7 +227,7 @@ func (w *workspace) prepareTransaction(target, expected editorCheckpoint) (func(
 			}
 		}, nil
 	case spritesTab, entitiesTab:
-		if !reflect.DeepEqual(w.actors.library, expected.actors) {
+		if !reflect.DeepEqual(w.actors.Library, expected.actors) {
 			return nil, errHistoryConflict
 		}
 		for i := range w.roomCount() {
@@ -239,8 +239,8 @@ func (w *workspace) prepareTransaction(target, expected editorCheckpoint) (func(
 		}
 		return func() {
 			w.restoreActors(target)
-			w.actors.sprite, w.actors.animation, w.actors.entity, w.actors.part = 0, 0, 0, -1
-			w.actors.listOffset, w.actors.dragging = 0, false
+			w.actors.Sprite, w.actors.Animation, w.actors.Entity, w.actors.Part = 0, 0, 0, -1
+			w.actors.ListOffset, w.actors.Dragging = 0, false
 			for i := range w.roomCount() {
 				w.roomAt(i).clearHistory()
 			}

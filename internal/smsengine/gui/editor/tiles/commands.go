@@ -1,0 +1,124 @@
+package tiles
+
+import (
+	"errors"
+	"image"
+
+	"github.com/marciodojr/mastersystem-design/internal/command"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/tileui"
+)
+
+// Local IDs can name different operations in different YAML toolbars.
+func (mode tileMode) commandID(local string) string {
+	return mode.scope().CommandID(local)
+}
+
+type tileCommand = command.Definition[*editorLayout]
+
+func (e *editor) registerCommands() error {
+	var definitions []tileCommand
+	focused := func() bool {
+		return e.state == active && !e.changes.Delivering() && !e.confirmDialog.Open && e.setName == nil && e.removal == nil && !e.docks[e.mode()].resizing
+	}
+	ready := func() bool { return focused() && !e.gesture.Active() }
+	add := func(mode tileMode, id string, run func(*editorLayout)) {
+		definitions = append(definitions, tileCommand{
+			ID:      mode.commandID(id),
+			Enabled: func() bool { return e.mode() == mode && ready() },
+			Run:     func(l *editorLayout) error { run(l); return nil },
+		})
+	}
+	for id := range e.module.tools {
+		definitions = append(definitions, tileCommand{
+			ID:      tileModeEditor.commandID(id),
+			Enabled: func() bool { return e.mode() == tileModeEditor && focused() && !e.HasTextFocus() },
+			Run: func(*editorLayout) error {
+				if e.tool != id {
+					e.cancelStroke()
+				}
+				e.tool = id
+				e.showRoom = false
+				return nil
+			},
+		})
+	}
+	for _, id := range []string{"flip_horizontal", "flip_vertical", "rotate_left", "rotate_right", "shift", "clear"} {
+		add(tileModeEditor, id, func(*editorLayout) { e.showRoom = false; e.applyPixels(id) })
+	}
+	// The browser grid and the canvas grid are separate operations.
+	for _, id := range tileui.Browser.Commands() {
+		definitions = append(definitions, tileCommand{
+			ID:      tileui.Browser.CommandID(id),
+			Enabled: func() bool { return e.mode() == tileModeEditor && ready() },
+			Run:     func(*editorLayout) error { e.tileOp(id); return nil },
+		})
+	}
+	add(tileModeEditor, "grid", func(*editorLayout) { e.showRoom = false; e.gridHidden = !e.gridHidden })
+	add(tileModeEditor, "edges", func(*editorLayout) { e.showRoom = false; e.edgesHidden = !e.edgesHidden })
+	add(tileModeEditor, "swap", func(*editorLayout) { e.selectedColor, e.secondary = e.secondary, e.selectedColor })
+
+	for _, id := range []string{"room", "single", "repeat", "collection"} {
+		add(tileModeGenerator, id, func(*editorLayout) {
+			e.generation.view = id
+			e.generation.fitPreview()
+		})
+	}
+	add(tileModeGenerator, "grid", func(*editorLayout) { e.generation.grid = !e.generation.grid })
+	add(tileModeGenerator, "fit", func(*editorLayout) { e.generation.fitPreview() })
+	add(tileModeEditor, "fit", func(l *editorLayout) { e.zoomCanvas(*l, 0) })
+	for _, zoom := range []struct {
+		id    string
+		delta int
+	}{{"minus", -1}, {"plus", 1}} {
+		add(tileModeEditor, zoom.id, func(l *editorLayout) { e.zoomCanvas(*l, zoom.delta) })
+		add(tileModeGenerator, zoom.id, func(l *editorLayout) { e.generation.zoomPreview(l.panel.Viewport, zoom.delta) })
+		add(tileModeLibrary, zoom.id, func(*editorLayout) {
+			p := &e.setLibrary
+			p.scale = min(3, max(-1, p.scale+zoom.delta))
+			p.listStart = 0
+		})
+	}
+	add(tileModeLibrary, "sort", func(*editorLayout) {
+		e.setLibrary.reverse = !e.setLibrary.reverse
+		e.setLibrary.listStart = 0
+	})
+	add(tileModeLibrary, "list", func(*editorLayout) {
+		e.setLibrary.list = !e.setLibrary.list
+		e.setLibrary.listStart = 0
+	})
+
+	registry, err := command.New(definitions...)
+	if err != nil {
+		return err
+	}
+	ids := make([]string, len(definitions))
+	for i, d := range definitions {
+		ids[i] = d.ID
+	}
+	if err := tileui.ValidateHandlers(ids); err != nil {
+		return err
+	}
+	e.commands = registry
+	return nil
+}
+
+func (e *editor) zoomCanvas(l editorLayout, delta int) {
+	if !e.showRoom {
+		e.zoomAt(l, l.panel.Viewport.Min.Add(l.panel.Viewport.Size().Div(2)), delta)
+	} else if delta == 0 {
+		e.roomZoom = 0
+		e.previewOffset = image.Point{}
+	} else {
+		e.roomZoom = max(1, e.roomPreviewZoom(l.panel.Viewport)+delta)
+	}
+}
+
+func (e *editor) dispatch(id string, l editorLayout) {
+	e.execute(e.mode().commandID(id), l)
+}
+
+func (e *editor) execute(id string, l editorLayout) {
+	if err := e.commands.Execute(id, &l); err != nil && !errors.Is(err, command.ErrDisabled) {
+		e.report(err.Error(), true)
+	}
+}

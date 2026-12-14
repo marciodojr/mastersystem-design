@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"image"
 	"image/color"
-	"math"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
@@ -15,8 +14,7 @@ import (
 )
 
 const (
-	defaultActorZoom = 4
-	maxRoomZoom      = ui.ZoomSteps
+	maxRoomZoom = ui.ZoomSteps
 )
 
 const (
@@ -29,88 +27,6 @@ const (
 	normalArtwork
 	highArtwork
 )
-
-type roomViewport struct {
-	pan    ui.CanvasPan
-	scroll ui.CanvasScroll
-	panel  ui.CanvasPanel
-	zoom   int
-	offset image.Point
-}
-
-func (view roomViewport) cellSize() int { return view.zoom * tile.Side }
-
-func (view roomViewport) contentSize() image.Point {
-	return image.Pt(tilemap.Columns, tilemap.Rows).Mul(view.cellSize())
-}
-
-func (view roomViewport) content() ui.CanvasContent {
-	return view.panel.Content(view.contentSize(), view.offset)
-}
-
-func (view roomViewport) contentOrigin() image.Point { return view.content().Bounds.Min }
-
-func (view *roomViewport) setPanel(panel ui.CanvasPanel) {
-	if view.panel != panel {
-		view.panel = panel
-		view.pan = ui.CanvasPan{}
-		view.scroll = ui.CanvasScroll{}
-		view.setOffset(view.offset)
-	}
-}
-
-func (view roomViewport) scrollLimit() image.Point { return view.content().Limit }
-
-func (view *roomViewport) setOffset(offset image.Point) {
-	view.offset = view.panel.Content(view.contentSize(), offset).Offset
-}
-
-func (view *roomViewport) setZoom(zoom int) {
-	if view.zoom == zoom {
-		return
-	}
-	offset := view.offset.Mul(zoom).Div(view.zoom)
-	view.zoom = zoom
-	view.setOffset(offset)
-}
-
-func (view *roomViewport) zoomByWheel(cursor image.Point, delta float64) {
-	if delta == 0 || !cursor.In(view.panel.Viewport) {
-		return
-	}
-	zoom := ui.ZoomByWheel(view.zoom, delta)
-	if zoom == view.zoom {
-		return
-	}
-	position := cursor.Sub(view.contentOrigin()).Mul(zoom).Div(view.zoom)
-	view.zoom = zoom
-	view.offset = image.Point{}
-	view.setOffset(view.contentOrigin().Add(position).Sub(cursor))
-}
-
-func (view *roomViewport) scrollBy(x, y float64) {
-	if x == 0 && y == 0 {
-		return
-	}
-	step := float64(view.cellSize())
-	delta := image.Pt(int(math.Round(-x*step)), int(math.Round(-y*step)))
-	view.setOffset(view.offset.Add(delta))
-}
-
-func (view roomViewport) cellAt(cursor image.Point) (image.Point, bool) {
-	if view.zoom == 0 || !cursor.In(view.panel.Viewport) {
-		return image.Point{}, false
-	}
-	position := cursor.Sub(view.contentOrigin())
-	if !position.In(image.Rectangle{Max: view.contentSize()}) {
-		return image.Point{}, false
-	}
-	return position.Div(view.cellSize()), true
-}
-
-func (view *roomViewport) updateViewport(cursor image.Point, clicked, pressed bool) bool {
-	return view.scroll.Update(view.content().Bars, &view.offset, cursor, clicked, pressed)
-}
 
 func (room *roomEditor) canvasStatus(cell image.Point, hover bool) string {
 	tool := [...]string{"Base", "Scenery", "Solid", "Spawn", "Pickup", "Select"}[room.tool]
@@ -156,24 +72,24 @@ func (room *roomEditor) canvasStatus(cell image.Point, hover bool) string {
 
 func (w *workspace) drawRoomViewport(screen *ebiten.Image, panel ui.CanvasPanel, graphics tile.Project) {
 	room := &w.room
-	title := fmt.Sprintf("%d × %d tiles    %d × %d px    %d×", tilemap.Columns, tilemap.Rows, tilemap.Columns*tile.Side, tilemap.Rows*tile.Side, room.zoom)
-	cell, hover := room.cellAt(w.drawCursor(screen))
-	hover = hover && !room.pickerFilter.Open && !room.scroll.Dragging()
+	title := fmt.Sprintf("%d × %d tiles    %d × %d px    %d×", tilemap.Columns, tilemap.Rows, tilemap.Columns*tile.Side, tilemap.Rows*tile.Side, room.Zoom)
+	cell, hover := room.CellAt(w.drawCursor(screen))
+	hover = hover && !room.pickerFilter.Open && !room.Scroll.Dragging()
 	view := theme.DrawCanvas(screen, w.face.Source, panel, title, room.canvasStatus(cell, hover))
-	room.pan.Cursor(screen, panel.Viewport)
+	room.Pan.Cursor(screen, panel.Viewport)
 	if room.placement.Active() || room.env.dragging {
 		ui.CaptureCursor(ebiten.CursorShapePointer)
 	}
-	content := room.content()
+	content := room.Content()
 	origin := content.Bounds.Min
 	if room.overlays[artOverlay] {
-		drawScaled(view, room.preview, origin, float64(room.zoom))
+		drawScaled(view, room.preview, origin, float64(room.Zoom))
 	}
 	if room.overlays[gameplayOverlay] {
-		drawScaled(view, room.gameplayPreview, origin, float64(room.zoom))
+		drawScaled(view, room.gameplayPreview, origin, float64(room.Zoom))
 	}
 	if !room.hideGrid {
-		tilepreview.Grid(view, origin, room.cellSize(), tilemap.Columns, tilemap.Rows, true, generatedMapWorkspace.GridColor)
+		tilepreview.Grid(view, origin, room.CellSize(), tilemap.Columns, tilemap.Rows, true, generatedMapWorkspace.GridColor)
 	}
 	w.drawRoomOverlays(view, origin)
 	room.drawSelection(view, origin, cell, hover, graphics)
@@ -181,9 +97,9 @@ func (w *workspace) drawRoomViewport(screen *ebiten.Image, panel ui.CanvasPanel,
 		w.drawEntityEditing(view, graphics, origin, cell, hover)
 	}
 	if hover && room.tool == paintSolid && room.env.operation != "inspect" {
-		room.footprint(cell, func(p image.Point) { theme.DrawCanvasHover(view, origin.Add(p.Mul(room.cellSize())), room.cellSize()) })
+		room.footprint(cell, func(p image.Point) { theme.DrawCanvasHover(view, origin.Add(p.Mul(room.CellSize())), room.CellSize()) })
 	} else if hover {
-		theme.DrawCanvasHover(view, origin.Add(cell.Mul(room.cellSize())), room.cellSize())
+		theme.DrawCanvasHover(view, origin.Add(cell.Mul(room.CellSize())), room.CellSize())
 	}
 	theme.DrawCanvasScrollbars(screen, content)
 }
@@ -203,12 +119,12 @@ func (w *workspace) drawMapToolbar(screen *ebiten.Image, toolbar ui.EditorToolba
 
 func (w *workspace) drawRoomOverlays(screen *ebiten.Image, origin image.Point) {
 	room := &w.room
-	size := room.cellSize()
+	size := room.CellSize()
 	for row, cells := range room.Visual {
 		for column, cell := range cells {
 			min := origin.Add(image.Pt(column*size, row*size))
 			bounds := image.Rectangle{Min: min, Max: min.Add(image.Pt(size, size))}
-			if !bounds.Overlaps(room.panel.Viewport) {
+			if !bounds.Overlaps(room.Panel.Viewport) {
 				continue
 			}
 			x, y := float32(min.X), float32(min.Y)
@@ -225,7 +141,7 @@ func (w *workspace) drawRoomOverlays(screen *ebiten.Image, origin image.Point) {
 			}
 			if room.overlays[paletteOverlay] && (showBase || showScenery) {
 				tint := color.RGBA{R: 69, G: 154, B: 245, A: 255}
-				if room.previewPalette[row][column] == 1 {
+				if room.Preview.Palette[row][column] == 1 {
 					tint = color.RGBA{R: 243, G: 151, B: 53, A: 255}
 				}
 				vector.FillRect(screen, x, y+step-mark, mark, mark, tint, false)

@@ -170,7 +170,7 @@ func TestWorkspaceToolbarButtonsAreIconOnly(t *testing.T) {
 				}
 			case spritesTab, entitiesTab:
 				l := w.actorLayout()
-				buttons = append(buttons, l.toolbar.GridButton().Add(w.contentBounds().Min))
+				buttons = append(buttons, l.Toolbar.GridButton().Add(w.contentBounds().Min))
 				if item.Tab == spritesTab {
 					buttons = append(buttons, animationSwitch(l).Add(w.contentBounds().Min))
 				}

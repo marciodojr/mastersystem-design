@@ -8,20 +8,20 @@ import (
 
 func (w *workspace) actorPan() *image.Point {
 	if w.tab == entitiesTab {
-		return &w.actors.entityPan
+		return &w.actors.EntityPan
 	}
-	return &w.actors.spritePan
+	return &w.actors.SpritePan
 }
 
 func (w *workspace) actorPanRadius(canvas image.Rectangle, zoom int) image.Point {
 	// Sprites author signed 8-bit offsets. Animated previews can also subtract
 	// a signed sprite origin, extending the range around the viewport anchor.
 	span := image.Pt(272, 272)
-	if w.tab == entitiesTab || w.actors.animationMode {
+	if w.tab == entitiesTab || w.actors.AnimationMode {
 		span = image.Pt(528, 528)
 	}
 	if w.tab == entitiesTab {
-		if entity := w.actors.selectedDefinition(); entity != nil {
+		if entity := w.actors.SelectedDefinition(); entity != nil {
 			box := entity.Hitbox
 			span.X = max(span.X, 2*(box.X+box.Width))
 			span.Y = max(span.Y, 2*(box.Y+box.Height))
@@ -42,9 +42,9 @@ func (w *workspace) actorViewport(panel ui.CanvasPanel, zoom int) (image.Point, 
 func (w *workspace) updateActorPan(panel ui.CanvasPanel, zoom int, cursor image.Point, clicked, pressed bool, x, y float64) bool {
 	_, content := w.actorViewport(panel, zoom)
 	offset := ui.ScrollCanvas(content.Offset, content.Limit, x, y)
-	captured := w.actors.canvasScroll.Update(content.Bars, &offset, cursor, clicked, pressed)
+	captured := w.actors.CanvasScroll.Update(content.Bars, &offset, cursor, clicked, pressed)
 	if !captured {
-		if delta, dragging := w.actors.canvasPan.Update(panel.Viewport, cursor); dragging {
+		if delta, dragging := w.actors.CanvasPan.Update(panel.Viewport, cursor); dragging {
 			offset = ui.ScrollCanvas(content.Offset.Sub(delta), content.Limit, 0, 0)
 			captured = true
 		}

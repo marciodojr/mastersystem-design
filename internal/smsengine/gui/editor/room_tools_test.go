@@ -207,7 +207,7 @@ func TestHiddenPickupCanMoveWithSpritePreview(t *testing.T) {
 	if !r.overlays[entityOverlay] || !r.Scenery[8][6].Priority {
 		t.Fatal("missing editing marker or foreground")
 	}
-	at := r.contentOrigin().Add(image.Pt(6, 8).Mul(r.cellSize())).Add(image.Pt(1, 1))
+	at := r.ContentOrigin().Add(image.Pt(6, 8).Mul(r.CellSize())).Add(image.Pt(1, 1))
 	g, _ := w.tiles.Snapshot()
 	r.rightClick(at, g)
 	if r.selectedEntity != "coin-a" {
@@ -302,14 +302,14 @@ func TestMapPasteSelectedForestTile(t *testing.T) {
 	w.selectTab(mapTab)
 	chooseRoom(t, w, 2)
 	r := &w.room
-	r.zoom = 3
+	r.Zoom = 3
 	click := func(p image.Point) {
 		w.updateMap(p, true, true)
 		w.updateMap(p, false, false)
 	}
 	click(mapToolPoint(t, w.mapLayout(), selectCells).Add(image.Pt(3, 3)))
 	cell := func(x int) image.Point {
-		return r.contentOrigin().Add(image.Pt(x, 10).Mul(r.cellSize())).Add(image.Pt(4, 4))
+		return r.ContentOrigin().Add(image.Pt(x, 10).Mul(r.CellSize())).Add(image.Pt(4, 4))
 	}
 	action := func(id string) { click(w.mapLayout().toolButton("clipboard", id).Min.Add(image.Pt(5, 5))) }
 	source, target := r.Visual[10][26], r.Visual[10][30]
@@ -407,11 +407,11 @@ func TestMapPasteForestBlock(t *testing.T) {
 	w.selectTab(mapTab)
 	chooseRoom(t, w, 2)
 	r := &w.room
-	r.zoom = 3
+	r.Zoom = 3
 	r.tool = selectCells
 	drag := func(from, to image.Point) {
 		point := func(cell image.Point) image.Point {
-			return r.contentOrigin().Add(cell.Mul(r.cellSize())).Add(image.Pt(4, 4))
+			return r.ContentOrigin().Add(cell.Mul(r.CellSize())).Add(image.Pt(4, 4))
 		}
 		w.updateRoom(point(from), true, true)
 		w.updateRoom(point(to), false, true)
@@ -490,7 +490,7 @@ func TestMapDragCopiedBlockWithinSelection(t *testing.T) {
 	w.selectTab(mapTab)
 	chooseRoom(t, w, 2)
 	r := &w.room
-	r.zoom = 3
+	r.Zoom = 3
 	r.tool = selectCells
 	r.selectionStart = image.Pt(26, 9)
 	r.selectRectangle(image.Pt(27, 10))
@@ -498,7 +498,7 @@ func TestMapDragCopiedBlockWithinSelection(t *testing.T) {
 	before := r.snapshot()
 	// Grab the lower-right corner and drag onto the lower-left cell.
 	point := func(x int) image.Point {
-		return r.contentOrigin().Add(image.Pt(x, 10).Mul(r.cellSize())).Add(image.Pt(4, 4))
+		return r.ContentOrigin().Add(image.Pt(x, 10).Mul(r.CellSize())).Add(image.Pt(4, 4))
 	}
 	drag := func(drop int) {
 		w.updateRoom(point(27), true, true)

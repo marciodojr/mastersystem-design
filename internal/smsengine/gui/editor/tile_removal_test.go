@@ -19,7 +19,7 @@ func TestRemapRemovedTilesChecksAllReferencesBeforeApplying(t *testing.T) {
 	w.room.Layers = tilemap.NewLayers()
 	w.room.Visual[0][0].Tile = 3
 	w.room.Scenery[0][1] = &tilemap.Cell{Tile: 1}
-	w.actors.library.Sprites = []actor.Sprite{{Name: "Coin", Parts: []actor.Part{{Tile: 1}}}}
+	w.actors.Library.Sprites = []actor.Sprite{{Name: "Coin", Parts: []actor.Part{{Tile: 1}}}}
 	plan := func(slot int) projectassets.Removal {
 		t.Helper()
 		r, err := projectassets.PlanRemoval(tile.Project{Tiles: make([]tile.Tile, 4)}, []int{slot}, nil)
@@ -39,16 +39,16 @@ func TestRemapRemovedTilesChecksAllReferencesBeforeApplying(t *testing.T) {
 	if err := w.remapRemovedTiles(remap); err == nil || !strings.Contains(err.Error(), "Coin") {
 		t.Fatalf("missing sprite reference error: %v", err)
 	}
-	if w.room.Visual[0][0].Tile != 3 || w.room.Scenery[0][1].Tile != 2 || w.room.dirty || w.actors.dirty {
+	if w.room.Visual[0][0].Tile != 3 || w.room.Scenery[0][1].Tile != 2 || w.room.dirty || w.actors.Dirty {
 		t.Fatal("rejected removal partially edited the workspace")
 	}
-	w.actors.library.Sprites[0].Parts[0].Tile = 3
+	w.actors.Library.Sprites[0].Parts[0].Tile = 3
 	w.room.recordEdit()
 	if err := w.remapRemovedTiles(remap); err != nil {
 		t.Fatal(err)
 	}
 	if w.room.Visual[0][0].Tile != 2 || w.room.Scenery[0][1].Tile != 1 ||
-		w.actors.library.Sprites[0].Parts[0].Tile != 2 || !w.room.dirty || !w.actors.dirty || w.room.history.Len(false) != 0 {
+		w.actors.Library.Sprites[0].Parts[0].Tile != 2 || !w.room.dirty || !w.actors.Dirty || w.room.history.Len(false) != 0 {
 		t.Fatal("removal did not preserve surviving artwork or clear outdated history")
 	}
 }
@@ -131,7 +131,7 @@ func TestPickupRoomRemovalSaveAndReopen(t *testing.T) {
 	}
 	state.Project = plan.Project
 	w.tiles.RestoreHistory(state)
-	wantRoom, wantActors := w.room.snapshot().layers, cloneActors(w.actors.library)
+	wantRoom, wantActors := w.room.snapshot().layers, cloneActors(w.actors.Library)
 
 	// Block temporary file creation without relying on permission bits.
 	manifest, err := os.ReadFile(w.project.manifest)
@@ -142,7 +142,7 @@ func TestPickupRoomRemovalSaveAndReopen(t *testing.T) {
 	err = w.save()
 	w.project.root = root
 	after, readErr := os.ReadFile(w.project.manifest)
-	if err == nil || readErr != nil || !bytes.Equal(manifest, after) || !w.tiles.HasUnsavedChanges() || !w.room.dirty || !w.actors.dirty {
+	if err == nil || readErr != nil || !bytes.Equal(manifest, after) || !w.tiles.HasUnsavedChanges() || !w.room.dirty || !w.actors.Dirty {
 		t.Fatal("failed save replaced the manifest or cleared pending changes")
 	}
 	if err := w.save(); err != nil {
@@ -152,8 +152,8 @@ func TestPickupRoomRemovalSaveAndReopen(t *testing.T) {
 		t.Fatal(err)
 	}
 	saved, _ := w.tiles.Snapshot()
-	if !reflect.DeepEqual(plan.Project, saved) || saved.Catalog.Slots[2] != player || w.actors.library.Sprites[0].Parts[0].Tile != 2 ||
-		!reflect.DeepEqual(w.actors.library, wantActors) || !reflect.DeepEqual(w.room.Layers, wantRoom) {
+	if !reflect.DeepEqual(plan.Project, saved) || saved.Catalog.Slots[2] != player || w.actors.Library.Sprites[0].Parts[0].Tile != 2 ||
+		!reflect.DeepEqual(w.actors.Library, wantActors) || !reflect.DeepEqual(w.room.Layers, wantRoom) {
 		t.Fatal("save and reopen lost remapped artwork or sprite parts")
 	}
 }

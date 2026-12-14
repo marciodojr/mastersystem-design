@@ -18,26 +18,26 @@ type mapPaletteEdit struct {
 
 func (w *workspace) assignMapPalette(slot, index int) {
 	p := &w.palettes
-	next := p.catalog.Clone()
+	next := p.Catalog.Clone()
 	old, id := next.Slots[slot], next.Assets[index].ID
 	if old == id {
 		return
 	}
 	next.Slots[slot] = id
 	w.room.history.Record(roomSnapshot{palette: &mapPaletteEdit{slot, id, old}})
-	w.installPalettes(next, p.selected)
+	w.installPalettes(next, p.Selected)
 	w.room.markDirty()
 }
 
 func (w *workspace) prepareMapPalette(edit mapPaletteEdit) (roomSnapshot, func(), error) {
 	p := &w.palettes
-	if p.catalog.Slots[edit.slot] != edit.from || p.catalog.Index(edit.to) < 0 {
+	if p.Catalog.Slots[edit.slot] != edit.from || p.Catalog.Index(edit.to) < 0 {
 		return roomSnapshot{}, nil, errHistoryConflict
 	}
-	next := p.catalog.Clone()
+	next := p.Catalog.Clone()
 	next.Slots[edit.slot] = edit.to
 	return roomSnapshot{palette: &mapPaletteEdit{edit.slot, edit.to, edit.from}}, func() {
-		w.installPalettes(next, p.selected)
+		w.installPalettes(next, p.Selected)
 		w.room.dirty = w.room.history.Dirty()
 	}, nil
 }
@@ -55,36 +55,36 @@ func mapPaletteMenu(bar image.Rectangle, slot int) ui.Dropdown {
 
 func (w *workspace) mapPaletteMenus(screen *ebiten.Image, cursor image.Point, click bool) bool {
 	p := &w.palettes
-	if len(p.catalog.Assets) == 0 || !generatedMapWorkspace.regionEnabled("workspace_toolbar") {
+	if len(p.Catalog.Assets) == 0 || !generatedMapWorkspace.regionEnabled("workspace_toolbar") {
 		return false
 	}
 	bar := w.mapLayout().toolbar.Bounds
 	if bar.Empty() {
 		return false
 	}
-	for slot, id := range p.catalog.Slots {
+	for slot, id := range p.Catalog.Slots {
 		menu := mapPaletteMenu(bar, slot)
-		index := p.catalog.Index(id)
+		index := p.Catalog.Index(id)
 		if screen != nil {
-			theme.DrawDropdown(screen, w.face.Source, menu, fmt.Sprintf("%d · %s", slot, p.catalog.Assets[index].Name), p.menu == slot+1)
+			theme.DrawDropdown(screen, w.face.Source, menu, fmt.Sprintf("%d · %s", slot, p.Catalog.Assets[index].Name), p.Menu == slot+1)
 		} else if click && cursor.In(menu.Trigger()) {
 			w.room.pickerFilter.Open = false
 			w.room.searchField.Blur()
-			if p.menu == slot+1 {
-				p.menu = 0
+			if p.Menu == slot+1 {
+				p.Menu = 0
 			} else {
-				p.menu = slot + 1
-				p.menuFirst = max(0, index-7)
+				p.Menu = slot + 1
+				p.MenuFirst = max(0, index-7)
 			}
 			return true
 		}
 	}
-	if p.menu == 0 {
+	if p.Menu == 0 {
 		return false
 	}
-	slot := p.menu - 1
+	slot := p.Menu - 1
 	menu := mapPaletteMenu(bar, slot)
-	if index := w.paletteRows(screen, cursor, click, menu, p.catalog.Index(p.catalog.Slots[slot]), ""); index >= 0 {
+	if index := w.paletteRows(screen, cursor, click, menu, p.Catalog.Index(p.Catalog.Slots[slot]), ""); index >= 0 {
 		w.assignMapPalette(slot, index)
 	}
 	return true
@@ -97,15 +97,15 @@ func (w *workspace) paletteRows(screen *ebiten.Image, cursor image.Point, click 
 	if first != "" {
 		offset = 1
 	}
-	count := len(p.catalog.Assets) + offset
+	count := len(p.Catalog.Assets) + offset
 	n := menu.VisibleRows(count)
-	p.menuFirst = min(p.menuFirst, count-n)
+	p.MenuFirst = min(p.MenuFirst, count-n)
 	if screen != nil {
 		for i := range n {
-			row := i + p.menuFirst
+			row := i + p.MenuFirst
 			name := first
 			if row >= offset {
-				name = p.catalog.Assets[row-offset].Name
+				name = p.Catalog.Assets[row-offset].Name
 			}
 			theme.DrawDropdownOption(screen, w.face.Source, menu, i, name, row == selected)
 		}
@@ -113,15 +113,15 @@ func (w *workspace) paletteRows(screen *ebiten.Image, cursor image.Point, click 
 	}
 	choice := -1
 	_, wheel := ebiten.Wheel()
-	p.menuFirst = max(0, min(count-n, p.menuFirst-int(wheel)))
+	p.MenuFirst = max(0, min(count-n, p.MenuFirst-int(wheel)))
 	if click {
 		if row := menu.RowAt(cursor, n); row >= 0 {
-			choice = p.menuFirst + row
+			choice = p.MenuFirst + row
 		}
-		p.menu = 0
+		p.Menu = 0
 		w.pointerClaimed = true
 	} else if inpututil.IsKeyJustPressed(ebiten.KeyEscape) || inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonRight) {
-		p.menu = 0
+		p.Menu = 0
 	}
 	return choice
 }

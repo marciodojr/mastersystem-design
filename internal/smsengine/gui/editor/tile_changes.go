@@ -33,7 +33,7 @@ func (w *workspace) mapTilesChanged(change projectassets.TileChange) {
 			break
 		}
 	}
-	if r.Visual != nil && r.usesChangedTile(change, w.actors.library) {
+	if r.Visual != nil && r.usesChangedTile(change, w.actors.Library) {
 		r.redraw = true
 	}
 }
@@ -65,10 +65,10 @@ func (r *roomEditor) usesChangedTile(change projectassets.TileChange, library ac
 
 func (w *workspace) spriteTilesChanged(change projectassets.TileChange) {
 	if change.Structure || change.Palette && w.room.alternatePalette == nil {
-		clear(w.actors.patterns)
+		clear(w.actors.Patterns)
 		return
 	}
 	for _, entry := range change.Patterns() {
-		delete(w.actors.patterns, entry.ID)
+		delete(w.actors.Patterns, entry.ID)
 	}
 }

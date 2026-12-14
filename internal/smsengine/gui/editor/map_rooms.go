@@ -99,8 +99,8 @@ func (w *workspace) createRoom() error {
 	candidate := workspace{rooms: roomList{entries: entries, active: w.rooms.active}}
 	candidate.room.Layers = w.room.Layers
 	graphics, _ := w.tiles.Snapshot()
-	cfg.ActorLibrary = &w.actors.library
-	palettes := w.palettes.catalog.Clone()
+	cfg.ActorLibrary = &w.actors.Library
+	palettes := w.palettes.Catalog.Clone()
 	cfg.Palettes = &palettes
 	if err := cfg.SetGraphics(graphics); err != nil {
 		return err
@@ -219,7 +219,7 @@ func (w *workspace) roomMenu(screen *ebiten.Image, cursor image.Point, click boo
 		list.first = max(0, list.active+2-rows)
 		w.room.pickerFilter.Open = false
 		w.room.searchField.Blur()
-		w.palettes.menu = 0
+		w.palettes.Menu = 0
 		w.pointerClaimed = true
 		return true
 	}

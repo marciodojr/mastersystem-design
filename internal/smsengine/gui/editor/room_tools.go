@@ -99,7 +99,7 @@ func (w *workspace) toolButtons(screen *ebiten.Image, s toolBox, active string, 
 			w.inspectorButton(screen, box, c.Label, c.ID == active, available)
 			continue
 		}
-		state := workspaceButtonState(c.ID == active, w.inspectorCursor().In(box))
+		state := ui.SelectionState(c.ID == active, w.inspectorCursor().In(box))
 		if !available {
 			state = ui.ButtonDisabled
 		}

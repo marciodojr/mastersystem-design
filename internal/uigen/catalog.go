@@ -32,9 +32,9 @@ func definitions() []definition {
 		{"session", "internal/smsengine/gui/editor/ui/workspaces/session.yaml", "internal/smsengine/gui/editor/session_config_gen.go", generateSession},
 		{"panel", "internal/smsengine/gui/editor/ui/panels/map-inspector.yaml", "internal/smsengine/gui/editor/panel_config_gen.go", generatePanel},
 		{"layout", "internal/smsengine/gui/editor/ui/layouts/map-body.yaml", "internal/smsengine/gui/editor/layout_config_gen.go", generateLayout},
-		{"tile-modes", "internal/romkit/tileeditor/ui/modes.yaml", "internal/romkit/tileeditor/modes_gen.go", generateTileModes},
-		{"tile-controls", "internal/romkit/tileeditor/ui/controls.yaml", "internal/romkit/tileeditor/controls_gen.go", generateTileControls},
-		{"sound", "internal/romkit/soundeditor/ui/sound.yaml", "internal/romkit/soundeditor/sound_gen.go", generateSound},
+		{"tile-modes", "internal/smsengine/gui/editor/tiles/ui/modes.yaml", "internal/smsengine/gui/editor/tiles/modes_gen.go", generateTileModes},
+		{"tile-controls", "internal/smsengine/gui/editor/tiles/ui/controls.yaml", "internal/smsengine/gui/editor/tiles/controls_gen.go", generateTileControls},
+		{"sound", "internal/smsengine/gui/editor/sound/ui/sound.yaml", "internal/smsengine/gui/editor/sound/sound_gen.go", generateSound},
 	}
 }
 
@@ -58,7 +58,7 @@ func generateAll(root string, check bool) error {
 		outputs[output] = data
 	}
 	// A new YAML file must not silently escape validation.
-	for _, dir := range []string{"internal/frontend/ui", "internal/smsengine/gui/editor/ui", "internal/romkit/tileeditor/ui", "internal/romkit/soundeditor/ui"} {
+	for _, dir := range []string{"internal/frontend/ui", "internal/smsengine/gui/editor/ui", "internal/smsengine/gui/editor/tiles/ui", "internal/smsengine/gui/editor/sound/ui"} {
 		err := filepath.WalkDir(filepath.Join(root, dir), func(path string, entry fs.DirEntry, err error) error {
 			if err != nil {
 				return err

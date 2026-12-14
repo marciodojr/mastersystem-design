@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/marciodojr/mastersystem-design/internal/romkit/actor"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/actorview"
 )
 
 func TestActorControlOrder(t *testing.T) {
@@ -25,8 +26,8 @@ func TestActorControlOrder(t *testing.T) {
 		}
 		t.Fatalf("missing %s", action)
 	}
-	for _, view := range []*actorViewDefinition{&generatedSpriteView, &generatedAnimationView, &generatedEntityView} {
-		w.actors.animationMode = view == &generatedAnimationView
+	for _, view := range []*actorview.Definition{&generatedSpriteView, &generatedAnimationView, &generatedEntityView} {
+		w.actors.AnimationMode = view == &generatedAnimationView
 		if view == &generatedEntityView {
 			w.tab = entitiesTab
 		}
@@ -36,34 +37,34 @@ func TestActorControlOrder(t *testing.T) {
 		t.Cleanup(func() { view.Controls = controls })
 		slices.Reverse(view.Controls)
 		l := w.actorLayout()
-		if l.view != view {
+		if l.View != view {
 			t.Fatal("wrong actor view")
 		}
 		for i, c := range view.Controls {
-			b := l.controlBounds(i)
-			if !b.In(l.right) || l.actionAt(b.Min) != c.Action {
+			b := l.ControlBounds(i)
+			if !b.In(l.Right) || l.ActionAt(b.Min) != c.Action {
 				t.Fatalf("invalid bounds for %s: %v", c.Action, b)
 			}
 			switch c.Action {
 			case "snap":
-				w.clickSpriteControls(b.Min, l, 1)
-				if !w.actors.snap {
+				w.spriteEditor().Click(b.Min, l, 1)
+				if !w.actors.Snap {
 					t.Fatal("snap failed")
 				}
 			case "play":
-				w.clickAnimation(b.Min, l)
-				if !w.actors.playing {
+				w.animationEditor().Handle(b.Min, l, true)
+				if !w.actors.Playing {
 					t.Fatal("play failed")
 				}
 			case "kind":
-				w.clickEntityFields(b.Min, l)
-				if w.actors.selectedDefinition().Kind != actor.Player {
+				w.entityEditor().Handle(b.Min, l, true)
+				if w.actors.SelectedDefinition().Kind != actor.Player {
 					t.Fatal("entity kind failed")
 				}
 			}
 		}
 	}
-	if w.actors.selectedAnimation().Frames[0].Sprite != w.actors.selectedSprite().ID {
+	if w.actors.SelectedAnimation().Frames[0].Sprite != w.actors.SelectedSprite().ID {
 		t.Fatal("lost frame reference")
 	}
 }
@@ -72,8 +73,8 @@ func TestActorCanvasPan(t *testing.T) {
 	w := workspace{tab: spritesTab}
 	w.Layout(1160, 820)
 	for _, enabled := range []bool{false, true} {
-		w.actors.spritePan = image.Point{}
-		panel := generatedSpriteView.Canvas.WithScrollbars(enabled).Layout(w.actorLayout().canvas.Bounds)
+		w.actors.SpritePan = image.Point{}
+		panel := generatedSpriteView.Canvas.WithScrollbars(enabled).Layout(w.actorLayout().Canvas.Bounds)
 		center, content := w.actorViewport(panel, 4)
 		if center != panel.Viewport.Min.Add(panel.Viewport.Size().Div(2)) || !panel.Viewport.In(panel.Bounds) {
 			t.Fatal("misaligned actor canvas")

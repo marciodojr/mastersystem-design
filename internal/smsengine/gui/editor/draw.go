@@ -7,8 +7,8 @@ import (
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
-
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/view"
 )
 
 var theme = ui.DefaultTheme()
@@ -24,39 +24,8 @@ func (w *workspace) Draw(screen *ebiten.Image) {
 	defer w.drawToolbarHint(screen)
 	defer w.drawWorkspaceHistory(screen)
 
-	content := w.contentBounds()
-	surface := ui.Surface{Origin: content.Min, Size: content.Size(), Scale: 1}
-	if w.tab == tilesTab && w.tiles != nil {
-		w.drawSurface(screen, surface, w.tiles.Draw)
-		return
-	}
-	if editor := w.embeddedEditor(); editor != nil {
-		surface := fitEditor(content, editor)
-		w.drawSurface(screen, surface, func(canvas *ebiten.Image) {
-			editor.DrawAtScale(canvas, surface.Scale)
-		})
-		x, y := ebiten.CursorPosition()
-		ui.FillRect(screen, w.secondaryToolbar().Bounds, theme.Panel)
-		editor.DrawToolbar(screen, w.secondaryToolbar(), image.Pt(x, y))
-		return
-	}
-	switch w.tab {
-	case palettesTab:
-		w.palettePanel(screen, w.drawCursor(screen), false)
-	case playTab:
-		body := w.playbackBounds()
-		if w.play != nil && !body.Empty() {
-			w.drawSurface(screen, ui.Surface{Origin: body.Min, Size: body.Size(), Scale: 1}, w.play.Draw)
-		} else {
-			w.label(screen, playbackMessage, body.Min.X+playbackMessageInset, body.Min.Y+playbackMessageInset, theme.Text)
-		}
-	case logTab:
-		w.drawLogText(screen)
-		w.drawLogFilter(screen)
-	case spritesTab, entitiesTab:
-		w.drawSurface(screen, surface, w.drawActors)
-	case mapTab:
-		w.drawSurface(screen, surface, w.drawRoom)
+	if active := w.activeEditor(); active != nil {
+		active.Draw(view.Frame{Screen: screen, Cursor: image.Pt(ebiten.CursorPosition()), Content: w.contentBounds(), Toolbar: w.secondaryToolbar(), DrawSurface: w.drawSurface})
 	}
 }
 
@@ -130,17 +99,7 @@ func (w *workspace) fit(runes []rune, maxWidth int) int {
 }
 
 func (w *workspace) button(screen *ebiten.Image, rect image.Rectangle, label string, highlight bool) {
-	theme.DrawButtonState(screen, w.face.Source, rect, label, workspaceButtonState(highlight, w.drawCursor(screen).In(rect)))
-}
-
-func workspaceButtonState(selected, hovered bool) ui.ButtonState {
-	if selected {
-		return ui.ButtonSelected
-	}
-	if hovered {
-		return ui.ButtonHovered
-	}
-	return ui.ButtonDefault
+	theme.DrawButtonState(screen, w.face.Source, rect, label, ui.SelectionState(highlight, w.drawCursor(screen).In(rect)))
 }
 
 func (w *workspace) drawCursor(screen *ebiten.Image) image.Point {
@@ -158,11 +117,11 @@ func (w *workspace) label(screen *ebiten.Image, label string, x, y int, foregrou
 }
 
 func (w *workspace) toolbarButton(screen *ebiten.Image, rect image.Rectangle, label string, active bool) {
-	state := workspaceButtonState(active, w.drawCursor(screen).In(rect))
+	state := ui.SelectionState(active, w.drawCursor(screen).In(rect))
 	theme.DrawActionButton(screen, w.face.Source, rect, label, state)
 }
 
 func (w *workspace) toolbarButtonWithIcon(screen *ebiten.Image, rect image.Rectangle, label, icon string, active bool) {
-	state := workspaceButtonState(active, w.drawCursor(screen).In(rect))
+	state := ui.SelectionState(active, w.drawCursor(screen).In(rect))
 	theme.DrawActionButtonWithIcon(screen, w.face.Source, rect, label, icon, state)
 }

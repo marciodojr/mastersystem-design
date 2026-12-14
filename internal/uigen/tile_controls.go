@@ -38,7 +38,7 @@ func generateTileControls(data []byte) ([]byte, error) {
 		return nil, fmt.Errorf("unknown toolbar format %q", t.Format)
 	}
 	var out strings.Builder
-	fmt.Fprintf(&out, "%spackage tileeditor\n\nimport \"github.com/marciodojr/mastersystem-design/internal/frontend/ui\"\nvar tileToolbar=ui.CompactToolbar{Format:%s,Gap:%d,Separator:%d,MenuWidth:%d}\n", header, buttonFormat, t.Gap, t.Separator, t.MenuWidth)
+	fmt.Fprintf(&out, "%spackage tiles\n\nimport \"github.com/marciodojr/mastersystem-design/internal/frontend/ui\"\nvar tileToolbar=ui.CompactToolbar{Format:%s,Gap:%d,Separator:%d,MenuWidth:%d}\n", header, buttonFormat, t.Gap, t.Separator, t.MenuWidth)
 	type group struct {
 		name    string
 		actions []string

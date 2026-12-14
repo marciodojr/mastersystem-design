@@ -33,24 +33,24 @@ func (r *roomEditor) instance() (tilemap.Placement, bool) {
 
 func (w *workspace) chooseBrush() {
 	r := &w.room
-	for _, d := range w.actors.library.Entities {
+	for _, d := range w.actors.Library.Entities {
 		if (d.Kind == actor.Player) == (r.tool == placeSpawn) {
-			if current, ok := w.actors.library.Entity(r.definition); !ok || current.Kind != d.Kind {
+			if current, ok := w.actors.Library.Entity(r.definition); !ok || current.Kind != d.Kind {
 				r.definition = d.ID
 			}
 			return
 		}
 	}
-	if len(w.actors.library.Entities) > 0 {
+	if len(w.actors.Library.Entities) > 0 {
 		r.tool = placePickup
-		r.definition = w.actors.library.Entities[0].ID
+		r.definition = w.actors.Library.Entities[0].ID
 	}
 }
 
 func (w *workspace) entityChoices() []actor.Definition {
 	e := w.room.entities
 	var defs []actor.Definition
-	for _, d := range w.actors.library.Entities {
+	for _, d := range w.actors.Library.Entities {
 		if e.filter != "" && e.filter != "all" && d.Kind != e.filter {
 			continue
 		}
@@ -205,7 +205,7 @@ func (w *workspace) spriteParts(v *ebiten.Image, g tile.Project, s actor.Sprite,
 }
 
 func (w *workspace) entityThumb(v *ebiten.Image, g tile.Project, d actor.Definition, b image.Rectangle) actor.Sprite {
-	sprite, _ := w.actors.library.Graphic(d, 0)
+	sprite, _ := w.actors.Library.Graphic(d, 0)
 	bounds := sprite.Bounds()
 	scale := max(1, min(b.Dx()/max(1, bounds.Dx()), b.Dy()/max(1, bounds.Dy())))
 	ui.FillRect(v, b, theme.Background)
@@ -221,7 +221,7 @@ func (w *workspace) drawEntitySection(v *ebiten.Image, s toolBox, g tile.Project
 	b := s.body
 	switch s.ID {
 	case "entity_brush":
-		d, ok := w.actors.library.Entity(r.definition)
+		d, ok := w.actors.Library.Entity(r.definition)
 		if ok {
 			sprite := w.entityThumb(v, g, d, image.Rect(0, 6, 64, 70).Add(b.Min))
 			size := sprite.Bounds().Size()
@@ -276,7 +276,7 @@ func (w *workspace) drawEntitySection(v *ebiten.Image, s toolBox, g tile.Project
 			w.toolLabel(v, b, 6, "Right-click an instance to select.")
 			return
 		}
-		d, _ := w.actors.library.Entity(p.DefinitionID)
+		d, _ := w.actors.Library.Entity(p.DefinitionID)
 		w.entityThumb(v, g, d, image.Rect(0, 4, 44, 48).Add(b.Min))
 		label := b
 		label.Min.X += 50
@@ -296,7 +296,7 @@ func (w *workspace) drawEntitySection(v *ebiten.Image, s toolBox, g tile.Project
 		for i, item := range []struct {
 			name         string
 			value, limit int
-		}{{"Sprites", r.sceneSprites, 64}, {"Peak per scanline", r.peakScanline, 8}} {
+		}{{"Sprites", r.SceneSprites, 64}, {"Peak per scanline", r.PeakScanline, 8}} {
 			y := i * 40
 			w.toolLabel(v, b, y+3, fmt.Sprintf("%s     %d / %d", item.name, item.value, item.limit))
 			bar := image.Rect(2, y+27, b.Dx()-2, y+33).Add(b.Min)
@@ -315,20 +315,20 @@ func (w *workspace) drawEntityEditing(v *ebiten.Image, g tile.Project, origin, c
 	r := &w.room
 	e := &r.entities
 	for _, p := range r.Placements {
-		at := origin.Add(image.Pt(p.Column, p.Row).Mul(r.cellSize()))
+		at := origin.Add(image.Pt(p.Column, p.Row).Mul(r.CellSize()))
 		if p.ID == r.selectedEntity {
-			vector.StrokeRect(v, float32(at.X), float32(at.Y), float32(r.cellSize()), float32(r.cellSize()), 2, color.White, false)
+			vector.StrokeRect(v, float32(at.X), float32(at.Y), float32(r.CellSize()), float32(r.CellSize()), 2, color.White, false)
 		}
 		if !r.overlays[entityOverlay] {
 			continue
 		}
-		d, _ := w.actors.library.Entity(p.DefinitionID)
+		d, _ := w.actors.Library.Entity(p.DefinitionID)
 		if e.names {
 			w.label(v, d.Name, at.X, at.Y-20, theme.Text)
 		}
 		if e.hitboxes {
 			h := d.Hitbox
-			vector.StrokeRect(v, float32(at.X+h.X*r.zoom), float32(at.Y+h.Y*r.zoom), float32(h.Width*r.zoom), float32(h.Height*r.zoom), 1, theme.Warning, false)
+			vector.StrokeRect(v, float32(at.X+h.X*r.Zoom), float32(at.Y+h.Y*r.Zoom), float32(h.Width*r.Zoom), float32(h.Height*r.Zoom), 1, theme.Warning, false)
 		}
 	}
 	if !hover || e.hidePreview || e.mode == "remove" || e.mode == "move" {
@@ -342,8 +342,8 @@ func (w *workspace) drawEntityEditing(v *ebiten.Image, g tile.Project, origin, c
 		}
 		id = p.DefinitionID
 	}
-	d, _ := w.actors.library.Entity(id)
-	sprite, ok := w.actors.library.Graphic(d, 0)
+	d, _ := w.actors.Library.Entity(id)
+	sprite, ok := w.actors.Library.Graphic(d, 0)
 	if !ok {
 		return
 	}
@@ -358,8 +358,8 @@ func (w *workspace) drawEntityEditing(v *ebiten.Image, g tile.Project, origin, c
 	w.spriteParts(e.ghost, g, sprite, b.Min.Mul(-1), 1)
 	op := &ebiten.DrawImageOptions{}
 	op.ColorScale.ScaleAlpha(.6)
-	op.GeoM.Scale(float64(r.zoom), float64(r.zoom))
-	at := origin.Add(cell.Mul(r.cellSize())).Add(b.Min.Mul(r.zoom))
+	op.GeoM.Scale(float64(r.Zoom), float64(r.Zoom))
+	at := origin.Add(cell.Mul(r.CellSize())).Add(b.Min.Mul(r.Zoom))
 	op.GeoM.Translate(float64(at.X), float64(at.Y))
 	v.DrawImage(e.ghost, op)
 }

@@ -48,34 +48,10 @@ func (w *workspace) workspaceColumnsWithGap(leftWidth, rightWidth, gap int) (ui.
 	return toolbar, ui.LayoutColumns(content, leftWidth, rightWidth, gap)
 }
 
-// embeddedView lets the workspace fit editor content below a native-size toolbar.
-type embeddedView interface {
-	Layout(width, height int) (int, int)
-	DrawAtScale(*ebiten.Image, float64)
-	DrawToolbar(*ebiten.Image, ui.EditorToolbar, image.Point)
-	ClickToolbar(image.Point, ui.EditorToolbar)
-	UpdateAt(x, y int) error
-}
-
-func (w *workspace) embeddedEditor() embeddedView {
-	switch w.tab {
-	case soundTab:
-		if w.sound != nil {
-			return w.sound
-		}
-	}
-	return nil
-}
-
-func fitEditor(content image.Rectangle, editor embeddedView) ui.Surface {
-	width, height := editor.Layout(content.Dx(), content.Dy())
-	return ui.FitSurface(content, image.Pt(width, height))
-}
-
 func (w *workspace) hasTextFocus() bool {
-	return w.palettes.search.Focused() || w.palettes.field.Focused() || (w.tab == mapTab && (w.room.searchField.Focused() || w.room.entities.field.Focused() || w.room.position.focused())) ||
-		(w.tab == entitiesTab && w.actors.graphicPicker.open) ||
-		((w.tab == spritesTab || w.tab == entitiesTab) && w.actors.field != "") ||
+	return w.palettes.Search.Focused() || w.palettes.Field.Focused() || (w.tab == mapTab && (w.room.searchField.Focused() || w.room.entities.field.Focused() || w.room.position.focused())) ||
+		(w.tab == entitiesTab && w.actors.GraphicPicker.Open) ||
+		((w.tab == spritesTab || w.tab == entitiesTab) && w.actors.Field != "") ||
 		(w.tab == soundTab && w.sound != nil && w.sound.HasTextFocus()) ||
 		(w.tab == tilesTab && w.tiles != nil && w.tiles.HasTextFocus())
 }

@@ -37,7 +37,7 @@ func generateSound(data []byte) ([]byte, error) {
 		return nil, fmt.Errorf("sound_editor requires version 1 and both view titles")
 	}
 	var out strings.Builder
-	fmt.Fprintf(&out, "%spackage soundeditor\n\nimport \"github.com/marciodojr/mastersystem-design/internal/frontend/ui\"\n\nconst editorTitle=%q\nconst generatorTitle=%q\n", header, c.Editor.Title, c.Generator.Title)
+	fmt.Fprintf(&out, "%spackage sound\n\nimport \"github.com/marciodojr/mastersystem-design/internal/frontend/ui\"\n\nconst editorTitle=%q\nconst generatorTitle=%q\n", header, c.Editor.Title, c.Generator.Title)
 	if c.InspectorWidth < 320 || c.InspectorWidth > 400 || c.BrowserHeight < 100 || c.BrowserHeight > 150 {
 		return nil, fmt.Errorf("invalid sound panel dimensions")
 	}

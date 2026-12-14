@@ -48,7 +48,7 @@ The four stages below extend M50. They supersede the earlier Environment shortcu
 ### 1. Environment
 
 - Added a Solid brush and graphical property row, Paint, Erase, Inspect, cell details, explicit clear, stroke shapes and three overlay strengths. The hatch, border and footprint are editor drawing only.
-- Reused the inspector scroll area, Visibility, icon buttons and stroke history. Extracted `GridLine` in `internal/romkit/tileeditor/pixels.go` for the tile and environment brushes. Shared section bounds in `room_tools.go` replace separate control positioning for drawing and clicks.
+- Reused the inspector scroll area, Visibility, icon buttons and stroke history. Extracted `GridLine` in `internal/edit/grid.go` for the tile and environment brushes. Shared section bounds in `room_tools.go` replace separate control positioning for drawing and clicks.
 - Changed `room_environment.go`, `room.go`, `room_view.go`, `room_inspector.go`, `workspace.go`, `ui_config.go` and `workspace_test.go`. The generator uses `internal/uigen/main.go` and `internal/uigen/map_tools.go`.
 - `TestEnvironmentStroke` checks one-step history, protected placements, unchanged artwork and preservation of other flags during flood erase. `TestPickupRoomUsesAuthoredGameplay` exercises collision at both priorities. Solid is the only paintable runtime property. Clear removes all stored flags.
 
