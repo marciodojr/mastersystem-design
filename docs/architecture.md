@@ -63,7 +63,7 @@ The [Sound Editor](guides/smssound.md) is a project view. Build-time [Sound YAML
 - The **Environment** layer owns a ROM-backed `uint16` property word per cell. The pickup game's movement checks Solid in that word. Compatible flags can coexist, and other properties have no gameplay effect until the game implements them.
 - The **Entity** layer owns stable authored IDs, types, and positions. The ROM contains compact placement records. Game code instantiates those records and keeps mutable state in work RAM. Pickup Room tracks which coins remain and assigns their hardware sprite slots. Collection checks the player's cell, independently of sprite visibility.
 
-The editor's visibility controls are session state. The compiler consumes the authored layers. Older workspace data migrates when saved. [Map controls and coin-tree scenarios](guides/smsengine-workspace.md#work-with-map-layers)
+The editor's visibility controls are session state. The compiler consumes the authored layers. Saving converts older map fields to separate layers. Projects with a combined binary export require [manual migration](rom-development/room-asset-migration.md) before opening. [Map controls and coin-tree scenarios](guides/smsengine-workspace.md#work-with-map-layers)
 
 ## Validation
 

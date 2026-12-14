@@ -69,8 +69,6 @@ func (m Manifest) validateRoomBindings() error {
 				return fmt.Errorf("room %q: duplicate %s binding at asset %q", a.Room, a.Type, a.Name)
 			}
 			bound[a.Room][a.Type] = true
-		case "roomdata":
-			return fmt.Errorf("asset %q: use separate environment and entities bindings for named rooms", a.Name)
 		default:
 			if a.Room != "" {
 				return fmt.Errorf("asset %q: shared %s cannot bind room %q", a.Name, a.Type, a.Room)

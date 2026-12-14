@@ -133,7 +133,7 @@ Open a working copy of Grimoires and select **Map → Room → forest**. The roo
 
 Choose **+ New room** for a blank 32 × 24 map using the project’s tiles, palettes and entity definitions. The first unnamed map becomes `main` and additional maps receive IDs such as `room2`. Room creation stays pending until **Save** even if you undo every stroke. Saving writes all rooms. Reopening starts on the primary map. If a tile is still in use, the removal warning names the rooms to edit first.
 
-Map adds the [export bindings](../rom-development/14-kit-tooling-and-asset-contracts.md#named-rooms) when you create a room. Projects using a combined `roomdata` asset must split it into separate environment and entity bindings first. After saving, [refresh the Go declarations](#resolve-manifest-assets-in-your-editor) and connect the exits in game code. Choosing a room in Map leaves the game’s starting location unchanged.
+Map adds the [export bindings](../rom-development/14-kit-tooling-and-asset-contracts.md#named-rooms) when you create a room. For older projects, [split combined room assets](../rom-development/room-asset-migration.md) before opening the project. After saving, [refresh the Go declarations](#resolve-manifest-assets-in-your-editor) and connect the exits in game code. Choosing a room in Map leaves the game’s starting location unchanged.
 
 ## Paint a room
 

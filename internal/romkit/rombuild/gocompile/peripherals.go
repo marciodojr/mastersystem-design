@@ -246,17 +246,6 @@ func (c *compiler) setSpriteCount() {
 	c.epilogue()
 }
 
-func (c *compiler) roomFlags() {
-	c.prologue(0)
-	c.loadArgument(6)
-	c.word(loadDE, tilemap.Rows*tilemap.Columns)
-	c.checkBelow()
-	c.emit(0xeb) // EX DE,HL
-	c.loadArgument(4)
-	c.emit(0x23, 0x23, 0x19, 0x6e, 0x26, 0) // Skip spawn; return flag byte in HL.
-	c.epilogue()
-}
-
 func (c *compiler) environmentFlags() {
 	c.prologue(0)
 	c.loadArgument(6)

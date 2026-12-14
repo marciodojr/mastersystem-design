@@ -11,11 +11,6 @@ const (
 	NoObject Object = ""
 	Spawn    Object = "spawn"
 	Pickup   Object = "pickup"
-
-	RoomDataSize    = 2 + Rows*Columns
-	solidFlag       = 1
-	pickupFlag      = 2
-	pickupFrontFlag = 4
 )
 
 func validateObject(solid bool, cell EntityCell) error {
@@ -33,35 +28,6 @@ func validateObject(solid bool, cell EntityCell) error {
 	default:
 		return fmt.Errorf("unknown object %q", cell.Object)
 	}
-}
-
-// EncodeRoomData retains the combined export for existing projects.
-func (layers Layers) EncodeRoomData() ([]byte, error) {
-	data := make([]byte, RoomDataSize)
-	for row, cells := range layers.Environment {
-		for column, cell := range cells {
-			if cell.Properties&Solid != 0 {
-				data[2+row*Columns+column] = solidFlag
-			}
-		}
-	}
-	spawn := -1
-	for _, entry := range layers.Placements {
-		index := entry.Row*Columns + entry.Column
-		if entry.Type == Spawn {
-			spawn = index
-		} else {
-			data[2+index] = pickupFlag
-		}
-	}
-	if spawn < 0 {
-		return nil, fmt.Errorf("room data requires a player spawn")
-	}
-	if data[2+spawn] != 0 {
-		return nil, fmt.Errorf("legacy roomdata cannot encode a pickup on the spawn cell; use separate environment and entities assets")
-	}
-	binary.LittleEndian.PutUint16(data, uint16(spawn))
-	return data, nil
 }
 
 const EnvironmentSize = 2 * Rows * Columns
@@ -113,22 +79,6 @@ func ValidateEntities(data []byte) error {
 		if binary.LittleEndian.Uint16(data[offset:]) >= Rows*Columns ||
 			(data[offset+2] != 1 && data[offset+2] != 2) {
 			return fmt.Errorf("invalid entity record %d", (offset-2)/4)
-		}
-	}
-	return nil
-}
-
-func ValidateRoomData(data []byte) error {
-	if len(data) != RoomDataSize {
-		return fmt.Errorf("room data must contain %d bytes", RoomDataSize)
-	}
-	spawn := int(binary.LittleEndian.Uint16(data))
-	if spawn >= Rows*Columns || data[2+spawn] != 0 {
-		return fmt.Errorf("room data has an invalid player spawn")
-	}
-	for index, flags := range data[2:] {
-		if flags != 0 && flags != solidFlag && flags != pickupFlag && flags != pickupFlag|pickupFrontFlag {
-			return fmt.Errorf("room data cell (%d, %d) has invalid flags", index/Columns, index%Columns)
 		}
 	}
 	return nil

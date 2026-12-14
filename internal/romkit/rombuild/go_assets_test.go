@@ -134,3 +134,42 @@ func TestGoROMRejectsInvalidAssets(t *testing.T) {
 		})
 	}
 }
+
+func TestRemovedCombinedRoomAsset(t *testing.T) {
+	dir := t.TempDir()
+	path := writeGoProject(t, dir, "package main\nfunc main() {}")
+	manifest := `{"version":3,"sources":["main.go"],"assets":[{"name":"Room","type":"roomdata","path":"room.bin"}]}`
+	if err := os.WriteFile(path, []byte(manifest), 0644); err != nil {
+		t.Fatal(err)
+	}
+	// A formerly valid export has a two-byte spawn followed by 768 cells.
+	if err := os.WriteFile(filepath.Join(dir, "room.bin"), make([]byte, 770), 0644); err != nil {
+		t.Fatal(err)
+	}
+	const want = `unsupported asset type "roomdata"`
+	if _, err := rombuild.GoAssetDeclarations(path); err == nil || !strings.Contains(err.Error(), want) {
+		t.Fatalf("declarations: %v", err)
+	}
+	if err := rombuild.Build(path, filepath.Join(dir, "game.sms")); err == nil || !strings.Contains(err.Error(), want) {
+		t.Fatalf("build: %v", err)
+	}
+	cfg := rombuild.Manifest{Name: "Removed", Version: 3, Sources: []string{"cmd/main.go"}, Assets: []rombuild.Asset{{Name: "Room", Type: "roomdata", Path: "build/assets/room.bin"}}}
+	if err := cfg.ValidateWorkspace(); err == nil || !strings.Contains(err.Error(), want) {
+		t.Fatalf("workspace: %v", err)
+	}
+}
+
+func TestRemovedCombinedRoomAPI(t *testing.T) {
+	for _, name := range []string{"RoomData", "RoomSpawn", "RoomFlags"} {
+		t.Run(name, func(t *testing.T) {
+			dir := t.TempDir()
+			path := writeGoProject(t, dir, `package main
+import "github.com/marciodojr/mastersystem-design/romkit/sms"
+func main(){ _ = sms.`+name+` }
+`)
+			if err := rombuild.Build(path, filepath.Join(dir, "game.sms")); err == nil || !strings.Contains(err.Error(), "undefined: sms."+name) {
+				t.Fatalf("compile: %v", err)
+			}
+		})
+	}
+}

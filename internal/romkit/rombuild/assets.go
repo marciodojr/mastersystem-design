@@ -84,8 +84,6 @@ func validateAsset(kind string, data []byte) error {
 	switch kind {
 	case "tilemap":
 		return tilemap.Validate(data)
-	case "roomdata":
-		return tilemap.ValidateRoomData(data)
 	case "environment":
 		return tilemap.ValidateEnvironment(data)
 	case "actorlib":

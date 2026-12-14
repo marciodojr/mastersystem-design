@@ -171,11 +171,6 @@ func (m Manifest) buildAssets(root string) ([]gocompile.Asset, error) {
 			return room.background, nil
 		case "actorlib":
 			return actorData, nil
-		case "roomdata":
-			if m.Tilemap == nil {
-				return nil, fmt.Errorf("requires a tilemap")
-			}
-			return room.layers.EncodeRoomData()
 		case "environment", "entities":
 			if m.Tilemap == nil {
 				return nil, fmt.Errorf("requires a tilemap")

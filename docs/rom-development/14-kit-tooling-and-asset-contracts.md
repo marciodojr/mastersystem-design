@@ -41,7 +41,7 @@ Give **each** named room, including the primary one, exactly one asset of each t
 ]
 ```
 
-Use distinct asset names and output paths across the project. Omit `room` on shared graphics, palettes, actor libraries and sound assets. Use separate environment and entity assets in place of legacy `roomdata`. Regenerate [Go declarations](../guides/smsengine-workspace.md#resolve-manifest-assets-in-your-editor) after changing the asset list.
+Use distinct asset names and output paths across the project. Omit `room` on shared graphics, palettes, actor libraries and sound assets. For older projects, [split combined room assets](room-asset-migration.md). Regenerate [Go declarations](../guides/smsengine-workspace.md#resolve-manifest-assets-in-your-editor) after changing the asset list.
 
 The exporter processes the primary room first, then additional rooms in array order. It reuses generated patterns across rooms. Only the original library slots and tile IDs can appear in authored cells. The palette 1 prefix is emitted separately for each map that needs it. The [Grimoires project](../../romkit/examples/grimoires/smsengine.json) binds both the village and the forest. [Map’s room selector](../guides/smsengine-workspace.md#switch-or-create-rooms) creates additional bindings and preserves existing export names.
 

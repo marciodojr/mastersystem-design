@@ -33,7 +33,7 @@ type operation struct {
 func (c *compiler) registerSMS() (*types.Package, []operation) {
 	pkg := types.NewPackage(smsPath, "sms")
 	named := make(map[string]types.Type)
-	for _, name := range []string{"Tiles", "Palette", "Effect", "Tilemap", "RoomData", "Environment", "Entities", "Actors"} {
+	for _, name := range []string{"Tiles", "Palette", "Effect", "Tilemap", "Environment", "Entities", "Actors"} {
 		object := types.NewTypeName(token.NoPos, pkg, name, nil)
 		named[name] = types.NewNamed(object, types.Typ[types.Uint16], nil)
 		pkg.Scope().Insert(object)
@@ -78,8 +78,6 @@ func (c *compiler) registerSMS() (*types.Package, []operation) {
 	add("ShowDisplay", func() { c.videoRegister(1, 0x40); c.emit(0xc9) }, 0, false, nil)
 	add("UploadTilemap", func() { c.uploadTilemap(false) }, 0, false, nil, named["Tilemap"])
 	add("TileCount", c.assetWord, 0, false, u16, named["Tiles"])
-	add("RoomSpawn", c.assetWord, 0, false, u16, named["RoomData"])
-	add("RoomFlags", c.roomFlags, 0, false, u8, named["RoomData"], u16)
 	add("RestoreMapTile", c.restoreMapTile, 0, false, nil, u8, u8, named["Tilemap"])
 	add("LowerMapTile", c.lowerMapTile, 0, false, nil, u8, u8, named["Tilemap"])
 	add("UploadSpritePalette", c.uploadSpritePalette, 0, false, nil, named["Palette"])
@@ -129,8 +127,6 @@ func AssetDeclarations(assets []Asset) ([]byte, error) {
 			typename = "Palette"
 		case "tilemap":
 			typename = "Tilemap"
-		case "roomdata":
-			typename = "RoomData"
 		case "environment":
 			typename = "Environment"
 		case "entities":

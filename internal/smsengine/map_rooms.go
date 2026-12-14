@@ -116,14 +116,12 @@ func (w *workspace) createRoom() error {
 	return nil
 }
 
-// Keep existing export names stable, including the primary map's legacy names.
+// Keep existing export names stable when assigning the primary room ID.
 func bindRooms(cfg *config, entries []mapRoom) error {
 	cfg.RoomID = entries[0].id
 	for i := range cfg.Assets {
 		a := &cfg.Assets[i]
 		switch a.Type {
-		case "roomdata":
-			return fmt.Errorf("split %s into environment and entities assets before adding rooms", a.Name)
 		case "tilemap", "environment", "entities":
 			if a.Room == "" {
 				a.Room = cfg.RoomID
