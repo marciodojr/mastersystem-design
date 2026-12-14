@@ -358,6 +358,42 @@ func checkPageAudio(t *testing.T, rom []byte, project rombuild.Manifest) {
 	hold(up, 16)
 	atArch := len(buttons)
 	hold(up, 24)
+	// Two visits should sound exactly like waiting by the open carving.
+	// Both traces include the cast so its cue ends at the same update.
+	landing := bytes.Clone(buttons)
+	// Cross the stones and read the tablet before approaching the carving.
+	hold(right, 13*8)
+	hold(cast, 32)
+	hold(right, 11*8)
+	hold(up, 7*8)
+	hold(talk, 32)
+	hold(talk, 32)
+	hold(down, 6*8)
+	hold(left, 17*8)
+	hold(up, 11*8)
+	hold(cast, 32)
+	door := len(buttons)
+	for range 2 {
+		hold(up, 24)
+		hold(up, 4*8)
+		hold(down, 4*8)
+		hold(down, 24)
+	}
+	hold(idle, 32)
+	chamber := trace()
+	chamberTransfers := transfers
+	for i := door; i < len(buttons); i++ {
+		buttons[i] = idle
+	}
+	for i, writes := range trace() {
+		if !bytes.Equal(writes, chamber[i]) {
+			t.Fatalf("chamber crossing changed ruins PSG at update %d", i+60)
+		}
+	}
+	if chamberTransfers != transfers+4 {
+		t.Fatalf("expected four chamber transfers, got %d", chamberTransfers-transfers)
+	}
+	buttons = landing
 	hold(right, 12*8)
 	stoneCast := len(buttons)
 	hold(cast, 1)

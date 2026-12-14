@@ -237,7 +237,11 @@ func interact(position uint16, facing uint8) bool {
 		if position != tablet+columns || facing != north {
 			return false
 		}
-		readTablet = true
+		if !readTablet {
+			// The lintel glows, but only Light can open the passage.
+			sms.SetBackgroundTile(2, 7, 203)
+			readTablet = true
+		}
 		panel = tabletLine
 		return true
 	}
@@ -336,7 +340,7 @@ func dialogue(position uint16, facing, remaining uint8) bool {
 			if currentRoom == dungeonRoom {
 				if !stonesOpen && nearFloorStar(position) {
 					pendingReveal = revealBridge
-				} else if !passageOpen && (position-(carving-1) <= 2 || position == carving+columns) {
+				} else if readTablet && !passageOpen && (position-(carving-1) <= 2 || position == carving+columns) {
 					pendingReveal = revealDoor
 				}
 				return false
@@ -602,6 +606,8 @@ func walk(position uint16) {
 				}
 				if passageOpen {
 					revealPassage()
+				} else if readTablet {
+					sms.SetBackgroundTile(2, 7, 203)
 				}
 				leftEdge = 18 * 8
 				rightEdge = 29 * 8

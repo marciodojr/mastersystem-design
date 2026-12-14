@@ -2,6 +2,8 @@
 
 [Roadmap](../roadmaps/v1.16.0.md#97-discover-the-hidden-chamber) · [Cartridge sizes](96-cartridge-sizes.md) · [Play the detour](../../romkit/examples/grimoires/README.md#find-the-hidden-chamber)
 
+> [Milestone 98](98-return-journey.md) added a tablet prerequisite. The route below describes the original build.
+
 ## A fourth room
 
 [Grimoires](../../romkit/examples/grimoires/smsengine.json) now uses `sega-64k`, the smallest verified banked target. In the western ruins, the carved star between the torches responds to Light at (7, 5), one cell either side or one cell south. The wall changes as the star blooms. Press Up at (7, 5) to enter the chamber. Release Up at the foot of the aisle. Down at (15, 20) returns to the same carving.

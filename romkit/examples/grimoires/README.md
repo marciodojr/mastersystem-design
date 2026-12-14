@@ -28,7 +28,7 @@ mkdir -p romkit/build
 go run ./cmd/smsengine-cli build -o romkit/build/grimoires.sms romkit/examples/grimoires/smsengine.json
 ```
 
-The Go source and all 307 editable tile patterns, map cells and palettes are original contributions under the [repository license](../../../LICENSE). The manifest holds the editable art. The build regenerates binary exports locally.
+The Go source and all 309 editable tile patterns, map cells and palettes are original contributions under the [repository license](../../../LICENSE). The manifest holds the editable art. See the [concept sheets and tile references](../../../docs/games/grimoires/art-direction.md) for character, object and room designs. The build regenerates binary exports locally.
 
 The traveler’s cape flutters while standing and walking. It trails to the right when facing west.
 
@@ -48,8 +48,8 @@ Use the **D-pad** or **arrow keys** to walk. Tap a direction to face an object, 
 
 1. **Village.** [Meet the keeper](#meet-the-keeper) north of the fountain. Visit the western pedestal to [learn Light](#learn-light). For the tablet-first route, walk east along the road below the arch without casting there.
 2. **Forest.** [Clear the roots](#open-the-forest-trail) with Light. Continue east to the blue arch. Turn north at the single step and hold Up to [enter the ruins](#enter-the-ruins).
-3. **Ruins.** Optionally [look for the hidden chamber](#find-the-hidden-chamber). Walk east to the star and [cast Light](#cross-the-broken-floor). Cross the stones and walk north between the torches to [read the tablet](#read-the-tablet). Press Z again to close it.
-4. **Return.** Retrace the stones, leave through the west opening, then walk south and west to the village. Speak to the keeper. If the gate is still dark, cast Light just below it and speak to the keeper again.
+3. **Ruins.** Walk east to the star and [cast Light](#cross-the-broken-floor). Cross the stones and walk north between the torches to [read the tablet](#read-the-tablet). Press Z again to close it.
+4. **Return.** Retrace the stones. Optionally [look for the hidden chamber](#find-the-hidden-chamber). Leave through the west opening and walk south and west to the village. Speak to the keeper. If the gate is still dark, cast Light just below it and speak to the keeper again.
 5. **Restart** in the emulator toolbar to begin with an empty inventory, the roots in place and the floor broken again.
 
 ## Walk to the forest
@@ -98,12 +98,12 @@ To leave before or after solving the puzzle, walk back to the west opening at (0
 
 ## Find the hidden chamber
 
-The north wall on the west side of the ruins has a faint carving between two torches. This detour is optional. The tablet and the gate can still be discovered in either order.
+First [read the tablet](#read-the-tablet). The top of the carving between the two torches on the west side of the ruins now glows. Light cannot open the passage before you read the tablet. This detour is optional. The tablet and the gate can still be discovered in either order.
 
 <details>
 <summary>Reveal the route and return path</summary>
 
-From the west doorway, walk seven steps right and eleven up. At (7, 5), cast **Light** with **X**. Once the doorway lights up, press **Up** to enter and release it at the stair. Follow the patterned aisle north to the mural. Return to the bottom of the aisle at (15, 20) and press **Down** to leave.
+Back on the west side of the bridge, follow row 16 to column 7 and walk eleven steps north. At (7, 5), cast **Light** with **X**. Once the doorway lights up, press **Up** to enter and release it at the stair. Follow the patterned aisle north to the mural. Return to the bottom of the aisle at (15, 20) and press **Down** to leave.
 
 The doorway stays open across room changes and lost lives. Starting a new game seals it again.
 

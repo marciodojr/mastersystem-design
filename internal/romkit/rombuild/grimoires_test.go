@@ -160,7 +160,7 @@ func TestGrimoiresBanked(t *testing.T) {
 	hearts := 3
 	lives := 3
 	fruitTaken := false
-	passage := false
+	tabletRead, passage := false, false
 	if maps[1].Visual[5][24].Tile != 197 {
 		t.Fatal("missing fruit in the northern clearing")
 	}
@@ -237,7 +237,7 @@ func TestGrimoiresBanked(t *testing.T) {
 						cell.Tile++
 					}
 				}
-				if room == dungeon && passage && col == 7 && row >= 2 && row <= 4 {
+				if room == dungeon && col == 7 && (tabletRead && row == 2 || passage && row >= 3 && row <= 4) {
 					cell.Tile, cell.Palette = 203+row-2, 0
 				}
 				if room == dungeon && stones && row == 16 && col >= 14 && col <= 17 {
@@ -691,11 +691,16 @@ func TestGrimoiresBanked(t *testing.T) {
 			waitFlight(480, 240)
 			check(192, 40, "north0")
 			move(input.ButtonDown, 11, 16, 24, "south0")
-			// Open the passage with two hearts, two lives and the fruit taken.
+			// Even with Light and the village inscription, the wall stays sealed before the tablet.
 			move(input.ButtonRight, 4, 16, 28, "east0")
 			move(input.ButtonUp, 2, 14, 28, "north0")
 			transfer(input.ButtonUp, dungeon, 0, 16, "east0")
-			visitChamber()
+			move(input.ButtonRight, 7, 16, 7, "east0")
+			move(input.ButtonUp, 11, 5, 7, "north0")
+			cast()
+			move(input.ButtonUp, 1, 5, 7, "north0")
+			move(input.ButtonDown, 11, 16, 7, "south0")
+			move(input.ButtonLeft, 7, 16, 0, "west0")
 			transfer(input.ButtonLeft, forest, 28, 14, "south0")
 			move(input.ButtonDown, 2, 16, 28, "south0")
 			move(input.ButtonLeft, 28, 16, 0, "west0")
@@ -789,6 +794,7 @@ func TestGrimoiresBanked(t *testing.T) {
 		for range 2 {
 			press()
 			readPanel("VELIS SENT ONE CHILD AWAY")
+			tabletRead = true
 			closePanel()
 			patrolStart += 42 // Both sentries pause through the panel restore.
 			bridgeStart += 42
@@ -802,7 +808,10 @@ func TestGrimoiresBanked(t *testing.T) {
 		transfer(input.ButtonLeft, forest, 28, 14, "south0")
 		transfer(input.ButtonUp, dungeon, 0, 16, "east0")
 		if lit {
-			// After another lost life and the tablet, the passage is still open.
+			// The tablet enables the carving. Re-enter without casting again.
+			visitChamber()
+			transfer(input.ButtonLeft, forest, 28, 14, "south0")
+			transfer(input.ButtonUp, dungeon, 0, 16, "east0")
 			visitChamber()
 			transfer(input.ButtonLeft, forest, 28, 14, "south0")
 			transfer(input.ButtonUp, dungeon, 0, 16, "east0")
@@ -886,7 +895,7 @@ func TestGrimoiresBanked(t *testing.T) {
 	room, trail, stones = village, false, false
 	hearts, lives = 3, 3
 	fruitTaken = false
-	passage = false
+	tabletRead, passage = false, false
 	collected, lit = false, false
 	advanceRoom(t, machine, 0, 50)
 	seekPeak()
