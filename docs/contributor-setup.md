@@ -50,6 +50,27 @@ If `go` or `git` is not found, check installation and `PATH` in the current term
 
 For interactive use, Linux also needs a working desktop graphics session and configured audio output. On the inspected Ubuntu 26.04.1 hybrid Intel/NVIDIA host only, an inherited `EGL_PLATFORM=wayland` crashed during window creation; `EGL_PLATFORM=x11` was the documented workaround. Do not apply it as a universal Ubuntu setting. See the [Ubuntu platform decision](platform-decisions/ubuntu-desktop.md) and [user manual](user-manual.md#linux-runtime-guidance) for its exact scope.
 
+### Install Genesis Plus GX for ROM validation
+
+On Ubuntu 26.04, install the libretro core and Python 3 once. This enables [independent ROM checks](concepts/20-independent-rom-validation.md). The normal Go build and test suite work without them. APT may also install RetroArch to satisfy the package's frontend dependency.
+
+```sh
+sudo apt update
+sudo apt install python3 libretro-genesisplusgx
+```
+
+If APT cannot find the package, check that **Multiverse** is enabled. On systems with `add-apt-repository`, run `sudo add-apt-repository multiverse` if needed, then retry the commands above.
+
+From the repository root, run the Go Fill example without a desktop. The helper automatically finds the Ubuntu core for the current Python architecture.
+
+```sh
+work=$(mktemp -d)
+go run ./cmd/smsengine-cli build -o "$work/fill.sms" romkit/examples/gofill/smsengine.json &&
+python3 .agents/skills/validate-rom/scripts/check.py --kit "$work/fill.sms" --out "$work/replay"
+```
+
+The report should identify Genesis Plus GX and NTSC. Check `$work/replay/100.ppm` and `$work/replay/200.ppm` for solid green 256 × 192 frames before and after reset. For your own game, use the [ROM validation skill](../.agents/skills/validate-rom/SKILL.md#independent-replay) to choose inputs and capture frames.
+
 ## Windows (Unverified)
 
 These are proposed instructions, not a tested Windows setup or support claim. On a Windows desktop, install [Git for Windows](https://git-scm.com/install/windows) and [Go 1.24 or newer](https://go.dev/doc/install), choosing installers appropriate for your machine. Reopen PowerShell after installation so updated `PATH` settings are visible.
