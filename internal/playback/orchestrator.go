@@ -1,4 +1,4 @@
-package frontend
+package playback
 
 import (
 	"fmt"
@@ -18,11 +18,13 @@ type machine interface {
 	SetState(input.Port, input.ControllerState)
 }
 
-type controllerSource interface {
+// ControllerSource samples both logical ports on the update thread.
+type ControllerSource interface {
 	Poll() (input.ControllerState, input.ControllerState)
 }
 
-type frameSink interface {
+// FrameSink accepts complete frames from the machine.
+type FrameSink interface {
 	Present(vdp.Frame) error
 }
 
@@ -31,7 +33,8 @@ type audioSink interface {
 	Clear()
 }
 
-type playerLifecycle interface {
+// Player starts and stops the host audio device for a session.
+type Player interface {
 	Start() error
 	Stop() error
 }
@@ -56,10 +59,10 @@ func (pacer *framePacer) rebase() {
 
 type coordinator struct {
 	machine      machine
-	input        controllerSource
-	video        frameSink
+	input        ControllerSource
+	video        FrameSink
 	audio        audioSink
-	players      playerLifecycle
+	players      Player
 	pacer        framePacer
 	lastFrame    uint64
 	suspended    bool
@@ -69,7 +72,7 @@ type coordinator struct {
 	audioSamples uint64
 }
 
-func newCoordinator(machine machine, input controllerSource, video frameSink, sound audioSink, players playerLifecycle, diagnosticLog ...*diagnostics) *coordinator {
+func newCoordinator(machine machine, input ControllerSource, video FrameSink, sound audioSink, players Player, diagnosticLog ...*diagnostics) *coordinator {
 	result := &coordinator{
 		machine:   machine,
 		input:     input,

@@ -1,10 +1,10 @@
-package frontend
+package playback
 
 import "github.com/marciodojr/mastersystem-design/internal/input"
 
 const leftStickDeadZone = 0.35
 
-type gamepadState struct {
+type GamepadState struct {
 	Connected      bool
 	StandardLayout bool
 	Buttons        input.Buttons
@@ -12,7 +12,7 @@ type gamepadState struct {
 	AxisY          float64
 }
 
-func controllerStates(keyboard [2]input.ControllerState, gamepads []gamepadState) (input.ControllerState, input.ControllerState) {
+func ControllerStates(keyboard [2]input.ControllerState, gamepads []GamepadState) (input.ControllerState, input.ControllerState) {
 	states := keyboard
 	port := 0
 	for _, pad := range gamepads {

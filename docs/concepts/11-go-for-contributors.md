@@ -6,11 +6,11 @@ This is a map for reading this project, not a full Go course. Start with [Go's T
 
 A **module** groups Go packages and declares dependencies and the minimum Go version in [`go.mod`](../../go.mod). This module is `github.com/marciodojr/mastersystem-design`. A **package** is a collection of Go files in a directory; imports connect packages. Because `internal` is at the repository root, its packages can be imported only by code under that root, keeping implementation details from becoming a general public API.
 
-The entry point in [`cmd/mastersystem/main.go`](../../cmd/mastersystem/main.go) reads one ROM file and constructs a machine. [`internal/emulator`](../../internal/emulator/machine.go) creates the cartridge, CPU, VDP, input, PSG, and bus; [`internal/frontend`](../../internal/frontend/ebiten.go) connects the machine to a window and audio. The [architecture](../architecture.md) describes the ownership boundaries.
+The [standalone player command](../../internal/smsengine/gui/play.go) reads one ROM file and constructs a machine. [`internal/emulator`](../../internal/emulator/machine.go) creates the cartridge, CPU, VDP, input, PSG, and bus; [`internal/frontend/ebiten`](../../internal/frontend/ebiten/window.go) connects the machine to a window and audio. The [architecture](../architecture.md) describes the ownership boundaries.
 
 ## Types, Interfaces, and Errors
 
-A **struct** groups data, and a method is a function associated with a type. An **interface** describes methods a value must provide. In [`orchestrator.go`](../../internal/frontend/orchestrator.go), the frontend's `machine` interface lists the operations it needs. A value satisfies an interface by implementing its methods, without an explicit declaration. Tests can therefore supply a small fake machine instead of starting the real frontend.
+A **struct** groups data, and a method is a function associated with a type. An **interface** describes methods a value must provide. In [`orchestrator.go`](../../internal/playback/orchestrator.go), the playback package's `machine` interface lists the operations it needs. A value satisfies an interface by implementing its methods, without an explicit declaration. Tests can therefore supply a small fake machine instead of starting the real frontend.
 
 Many Go functions return a value and an `error`. Check a non-nil error before using the result. For example, the CLI reports a ROM-read error instead of starting the frontend with invalid data. See [Effective Go](https://go.dev/doc/effective_go) and [Go's error-handling introduction](https://go.dev/blog/error-handling-and-go) for more context.
 

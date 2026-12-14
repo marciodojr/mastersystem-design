@@ -55,7 +55,7 @@ The [navigation schema](../internal/smsengine/gui/editor/shell/ui/navigation.sch
 
 #### Keyboard shortcuts and mouse gestures
 
-Edit the owning editor’s `shortcuts.yaml` and run `go run ./internal/uigen -all` before rebuilding. The [generated bindings](../internal/frontend/interaction/shortcuts_gen.go) supply both input handling and shortcut labels. Changes take effect in a new build. The emulated controllers have their own [input mapping](../internal/frontend/ebiten.go).
+Edit the owning editor’s `shortcuts.yaml` and run `go run ./internal/uigen -all` before rebuilding. The [generated bindings](../internal/frontend/interaction/shortcuts_gen.go) supply both input handling and shortcut labels. Changes take effect in a new build. The emulated controllers have their own [input mapping](../internal/frontend/ebiten/controller.go).
 
 The [shell](../internal/smsengine/gui/editor/shell/ui/shortcuts.yaml) owns Save, Undo, Redo, confirmation, text editing and shared canvas gestures. Each local file owns its editor’s actions, such as [Tile tools](../internal/smsengine/gui/editor/tiles/ui/shortcuts.yaml) and [Map selection](../internal/smsengine/gui/editor/maps/ui/shortcuts.yaml). Generation merges the files and checks conflicts across all active scopes.
 
@@ -104,7 +104,8 @@ Sprites, Animations and Entities reference the same [library actions](../interna
 
 - [`internal/frontend/interaction`](../internal/frontend/interaction/input.go) handles shortcut matching, text editing, wheel gestures and pan capture without Ebitengine. Test behavior by supplying an `interaction.Input` value. Use window coordinates for the cursor and convert to local coordinates in each view.
 - `internal/frontend/ui` owns shared visual tokens, layout helpers, controls, drawing and [desktop input sampling](../internal/frontend/ui/input.go). The workspace calls `ui.ReadInput()` once per focused update and passes the snapshot to the active editor. Use the snapshot for input handling and the generated bindings for labels. It depends on Ebitengine and Go image/text types; it does not own SMS hardware, project data, or editor workflows.
-- `internal/frontend` owns host-facing window, video, audio, controller, and playback integration. Emulated hardware stays independent of these APIs; the machine owns emulated time.
+- [`internal/playback`](../internal/playback/session.go) owns the shared session lifecycle, frame pacing, controller composition and audio queue. Run its tests without a display. The machine owns emulated time.
+- [`internal/frontend/ebiten`](../internal/frontend/ebiten) implements the playback host. It samples physical controls and focus, uploads frames, and manages the audio device. Its window loop is used only by the standalone player.
 - `internal/frontend/tilepreview` draws tile and sprite artwork for Tiles, Map and actor views. It reads ROM kit graphics data and leaves edit decisions to the requesting editor.
 - `internal/command` and `internal/edit` supply display-free command registration, panel factories, gestures and history. Each editor binds these contracts to its own session.
 - [The editor host](../internal/smsengine/gui/editor/editor.go) routes project actions, history, input and drawing. Its [view contract](../internal/smsengine/gui/editor/view/editor.go) defines activation, deactivation, update and drawing. Use the supplied window coordinates and content bounds to convert input to local coordinates.

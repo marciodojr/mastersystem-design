@@ -41,7 +41,7 @@ Your commit email can be visible in public history; use a privacy-preserving add
 - [Architecture](docs/architecture.md) and the [contributor learning path](docs/concepts/README.md): the emulator's components, Go and Ebitengine basics, and the console they model.
 - [From source code to an SMS ROM](docs/concepts/13-from-source-to-sms-rom.md) explains Z80, SDCC, devkitSMS, and the Go-to-Z80 compiler.
 - [`cmd/smsengine`](cmd/smsengine/) combines the CLI and GUI packages; [`cmd/smsengine-cli`](cmd/smsengine-cli/) provides the display-free CLI. [`internal/emulator`](internal/emulator/) connects the emulated hardware.
-- [`internal/cartridge`](internal/cartridge/), [`internal/cpu/z80`](internal/cpu/z80/), [`internal/vdp`](internal/vdp/), [`internal/input`](internal/input/), and [`internal/psg`](internal/psg/): cartridge, CPU, video, input, and sound behavior. [`internal/frontend`](internal/frontend/) handles the host window and audio.
+- [`internal/cartridge`](internal/cartridge/), [`internal/cpu/z80`](internal/cpu/z80/), [`internal/vdp`](internal/vdp/), [`internal/input`](internal/input/), and [`internal/psg`](internal/psg/): cartridge, CPU, video, input, and sound behavior. [`internal/playback`](internal/playback/) coordinates frames, controls and audio. [`internal/frontend/ebiten`](internal/frontend/ebiten/) handles the host window and devices.
 - Tests are usually beside the code they exercise, in files ending in `_test.go`. Core and CLI tests use synthetic data; tests for packages that import Ebitengine may require a graphical session. Do not run `smsengine` tests headlessly.
 
 The CPU, VDP, and PSG are respectively the console's processor, video hardware, and sound generator. The [compatibility record](docs/compatibility/known-issues.md) distinguishes supported behavior from known limits. Keep emulated timing and hardware independent of host frontend APIs; consult the architecture and relevant hardware decision before changing that boundary.
@@ -141,7 +141,7 @@ For the [64 KiB cartridge fixture](docs/milestones/94-banked-cartridge.md), use 
 
 For changes to the Go-to-Z80 compiler, run `go test -count=1 ./internal/romkit/rombuild/...`. This includes Go ROM tests for video, controller input, and asset playback with an isolated `PATH`. See the [Go-only kit examples](docs/guides/first-go-rom.md).
 
-Keep editor interaction, both ROM kit trees and project history free of direct and transitive Ebitengine dependencies. Run `go test -count=1 ./internal/frontend/interaction ./internal/romkit ./internal/smsengine/history` to check the dependency graph, including test imports. Place desktop views under `internal/smsengine/gui/editor`. Keep YAML and generated Go in the package that owns the controls. Run `go test -count=1 ./internal/smsengine/gui/editor/project` for project storage checks without a display. See the [frontend guide](docs/frontend-guide.md) for the editor lifecycle and ownership rules.
+Keep playback, editor interaction, both ROM kit trees and project history free of direct and transitive Ebitengine dependencies. Run `go test -count=1 ./internal/playback ./internal/frontend/interaction ./internal/romkit ./internal/smsengine/history` to check the dependency graph, including test imports. Place desktop views under `internal/smsengine/gui/editor`. Keep YAML and generated Go in the package that owns the controls. Run `go test -count=1 ./internal/smsengine/gui/editor/project` for project storage checks without a display. See the [frontend guide](docs/frontend-guide.md) for the editor lifecycle and ownership rules.
 
 When changing the ROM kit build or asset pipeline, run `go test -count=1 -v ./internal/romkit/rombuild`. The tests build original sample ROMs and check Mode 4 graphics and PSG playback headlessly with isolated tool search paths. The sound project's record encoding and preview can also be checked with `go test ./internal/romkit/sound`. See the [kit setup and build guide](docs/guides/mode4-starter.md).
 
@@ -166,7 +166,7 @@ go run ./internal/uigen -all -check
 
 Start with the owning editor’s [workspace manifest](docs/frontend-guide.md#workspace-manifests). The [generator inventory](internal/uigen/catalog.go) maps module roles to Go outputs. The generator validates the whole set before writing and skips unchanged files. Check mode only reports problems. If a check fails, correct the reported YAML or regenerate stale files. Run `go test ./internal/uigen` for regression coverage.
 
-For Tile, Map and Sound behavior, follow the [editor contribution example](docs/frontend-guide.md#contribute-an-editor-operation). Run `go test -count=1 ./internal/frontend/interaction ./internal/romkit ./internal/uigen ./internal/romkit/tileui ./internal/romkit/mapui ./internal/romkit/projectassets ./internal/romkit/sound ./internal/edit ./internal/command ./internal/smsengine/history` without a display and `go test -count=1 ./internal/smsengine/...` in a graphical session. The [UI assembly workflow](.github/workflows/ui.yml) checks generated files, runs the display-free tests with CGO disabled, checks dependencies and verifies desktop registrations under Xvfb.
+For Tile, Map and Sound behavior, follow the [editor contribution example](docs/frontend-guide.md#contribute-an-editor-operation). Run `go test -count=1 ./internal/playback ./internal/frontend/interaction ./internal/romkit ./internal/uigen ./internal/romkit/tileui ./internal/romkit/mapui ./internal/romkit/projectassets ./internal/romkit/sound ./internal/edit ./internal/command ./internal/smsengine/history` without a display and `go test -count=1 ./internal/smsengine/...` in a graphical session. The [UI assembly workflow](.github/workflows/ui.yml) checks generated files, runs the display-free tests with CGO disabled, checks dependencies and verifies desktop registrations under Xvfb.
 
 Define editor commands and mouse gesture keys in the owning editor’s `ui/shortcuts.yaml`. Keep shared commands in [shell shortcuts](internal/smsengine/gui/editor/shell/ui/shortcuts.yaml). See [keyboard shortcuts and mouse gestures](docs/frontend-guide.md#keyboard-shortcuts-and-mouse-gestures) for scopes and migration. Commit UI YAML and its checked-in generated Go together. Rebuild the affected command to see changes. Plain `go build` uses the checked-in definitions.
 
@@ -196,12 +196,12 @@ Use the [editor contribution skill](.agents/skills/contribute-editor/SKILL.md) f
 
 ## Build and test shared playback
 
-Build both executables. Run CLI and routing tests without a display. Use a graphical session for `smsengine` tests.
+Build both executables. Run playback and CLI tests without a display. Use a graphical session for `smsengine` tests.
 
 ```sh
 mkdir -p romkit/build/bin
 go build -o romkit/build/bin/ ./cmd/smsengine-cli ./cmd/smsengine
-go test ./internal/smsengine/cli ./cmd/smsengine-cli
+go test ./internal/playback ./internal/smsengine/cli ./cmd/smsengine-cli
 ```
 
 For broader headless checks, select packages whose test binaries do not import Ebitengine. Use `smsengine-cli` for display-free CLI operations. Run `smsengine` workspace, editor and playback checks in a graphical session. [Startup decision](docs/frontend-decisions/31-smsengine-startup.md)

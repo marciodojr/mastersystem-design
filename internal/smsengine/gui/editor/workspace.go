@@ -13,7 +13,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/marciodojr/mastersystem-design/internal/emulator"
-	"github.com/marciodojr/mastersystem-design/internal/frontend"
+	desktop "github.com/marciodojr/mastersystem-design/internal/frontend/ebiten"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/actorview"
@@ -40,7 +40,7 @@ type workspace struct {
 	tileModule *tileeditor.Module
 	tiles      *tileeditor.View
 	sound      *soundeditor.View
-	play       *frontend.Playback
+	play       *desktop.Playback
 	playingROM []byte
 	canvas     *ebiten.Image
 	palettes   palettes.Editor
@@ -316,7 +316,7 @@ func (w *workspace) startPlayback(rom []byte, message string) error {
 	if err := w.closePlayback(); err != nil {
 		return err
 	}
-	w.play = frontend.NewPlayback(machine)
+	w.play = desktop.NewPlayback(machine)
 	w.playingROM = rom
 	w.selectTab(shell.PlayTab)
 	region := "unknown"

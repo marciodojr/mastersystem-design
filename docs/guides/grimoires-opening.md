@@ -47,7 +47,7 @@ Reproduce a silent keeper with this route. Numbers count cells. Stop between dir
 | Pedestal | Down 2, Right 19, Up 2, X, then Z | The arch names the fourth kingdom. Z closes the message. |
 | Gate | Up 3, Left 11, Up 2, Z | The keeper explains why the name was erased. The second Up step only turns the traveler. |
 
-To isolate the first missed cue, follow Z through [keyboard input](../../internal/frontend/ebiten.go), then `sms.Button1Pressed`, `dialogue` and `interact` in [main.go](../../romkit/examples/grimoires/cmd/main.go). The coordinates already match. The missing condition is `facing == north`. The [controller test](../../internal/romkit/rombuild/grimoires_test.go) checks both directions, including the unchanged frame after the rejected press.
+To isolate the first missed cue, follow Z through [keyboard input](../../internal/frontend/ebiten/controller.go), then `sms.Button1Pressed`, `dialogue` and `interact` in [main.go](../../romkit/examples/grimoires/cmd/main.go). The coordinates already match. The missing condition is `facing == north`. The [controller test](../../internal/romkit/rombuild/grimoires_test.go) checks both directions, including the unchanged frame after the rejected press.
 
 ## Repeat the checks
 

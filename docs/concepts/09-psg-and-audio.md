@@ -6,7 +6,7 @@ The **programmable sound generator** (PSG) is the sound chip. Games write regist
 
 In this emulator, [`internal/psg`](../../internal/psg/psg.go) advances from machine ticks and generates deterministic mono signed PCM16 samples. **PCM** is a sequence of numeric sample values; the configured sample rate says how many samples represent one second. The default is 44,100 samples per second, as defined in [`profile.go`](../../internal/emulator/profile.go). The machine's `DrainAudio` returns generated samples without advancing emulated time.
 
-The [frontend](../../internal/frontend/audio_queue.go) converts and queues samples for host playback. A host audio reader consumes the queue; an empty queue returns silence. It does not step the CPU or drive hardware timing. See [Ebitengine and the frontend](12-ebitengine-frontend.md) for the host boundary.
+The [playback queue](../../internal/playback/audio_queue.go) converts and queues samples for host playback. A host audio reader consumes the queue; an empty queue returns silence. It does not step the CPU or drive hardware timing. See [Ebitengine and the frontend](12-ebitengine-frontend.md) for the host boundary.
 
 Synthetic samples and queue reads do not prove that a speaker produced sound. The emulator does not claim analog output-stage fidelity, FM sound, or cycle-timed PSG writes. Audible output depends on the host's audio backend; the [user manual](../user-manual.md#video-audio-and-focus) describes the observed host behavior and its limits.
 

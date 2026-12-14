@@ -1,4 +1,4 @@
-package frontend
+package playback
 
 import (
 	"bytes"
@@ -409,12 +409,12 @@ func TestFrameValidationConversionAndDisplayGeometry(t *testing.T) {
 
 func TestControllerStatesCombineKeyboardAndStandardGamepads(t *testing.T) {
 	keyboard := [2]input.ControllerState{{Buttons: input.Buttons(input.ButtonRight)}, {Buttons: input.Buttons(input.Button1)}}
-	gamepads := []gamepadState{
+	gamepads := []GamepadState{
 		{Connected: true, StandardLayout: true, Buttons: input.Buttons(input.ButtonLeft | input.Button2), AxisY: -0.8},
 		{Connected: true, StandardLayout: false, Buttons: input.Buttons(input.ButtonDown)},
 		{Connected: true, StandardLayout: true, Buttons: input.Buttons(input.ButtonUp), AxisX: 0.2},
 	}
-	port1, port2 := controllerStates(keyboard, gamepads)
+	port1, port2 := ControllerStates(keyboard, gamepads)
 	want1 := input.Buttons(input.ButtonRight | input.ButtonLeft | input.Button2 | input.ButtonUp)
 	want2 := input.Buttons(input.Button1 | input.ButtonUp)
 	if port1.Buttons != want1 || port2.Buttons != want2 {
@@ -522,7 +522,7 @@ func TestObservedAudioFocusLossTransitionsBeforeResumedUpdate(t *testing.T) {
 	players := &fakePlayerLifecycle{trace: &trace}
 	queue := newPCMQueue(44100, 2)
 	reader := &focusAwareReader{queue: queue}
-	game := &Playback{
+	game := &Session{
 		coordinator: newCoordinator(machine, inputSource, &fakeVideo{}, sound, players),
 		focusReader: reader,
 	}
@@ -648,7 +648,7 @@ func TestManualPauseSurvivesActivation(t *testing.T) {
 	machine := &fakeMachine{stepsPerFrame: 1, frame: validFrame()}
 	players := &fakePlayerLifecycle{}
 	sound := &fakeAudio{}
-	game := &Playback{
+	game := &Session{
 		coordinator: newCoordinator(machine, &fakeInput{}, &fakeVideo{}, sound, players),
 		focusReader: &focusAwareReader{},
 	}

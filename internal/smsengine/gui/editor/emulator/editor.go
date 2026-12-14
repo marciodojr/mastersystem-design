@@ -4,13 +4,13 @@ package emulator
 import (
 	"image"
 
-	"github.com/marciodojr/mastersystem-design/internal/frontend"
+	desktop "github.com/marciodojr/mastersystem-design/internal/frontend/ebiten"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/view"
 )
 
 type Editor struct {
-	Player     *frontend.Playback
+	Player     *desktop.Playback
 	Bounds     image.Rectangle
 	Empty      func(view.Frame)
 	PauseError func(error)

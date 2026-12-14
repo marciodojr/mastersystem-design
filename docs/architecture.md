@@ -19,7 +19,8 @@ The ROM-backed machine constructs the cartridge, system bus, CPU, VDP, input por
 - `internal/vdp`: video registers, VRAM, scanline/frame timing, and rendering state.
 - `internal/psg` and `internal/audio`: sound-chip behavior and host audio output boundary.
 - `internal/input`: controller state and emulated input ports.
-- `internal/frontend`: host windowing, presentation, input collection, and audio-device integration.
+- [`internal/playback`](../internal/playback/session.go) coordinates controller state, frame pacing, video conversion, audio buffering, focus and pause without a graphical dependency.
+- [`internal/frontend/ebiten`](../internal/frontend/ebiten) connects the playback session to the host window, graphics, keyboard, gamepads and audio device.
 
 Keep the hardware packages independent from the frontend so they can be tested without a window or audio device. Prefer explicit device interfaces at the bus and frontend boundaries. Coordinate timing from the machine rather than letting host rendering determine emulated hardware progress.
 
@@ -27,7 +28,7 @@ Frontend boundaries use logical controller state, native-size caller-owned compl
 
 The bundled executable delegates command routing to [internal/smsengine](../internal/smsengine/app.go). The [CLI](../internal/smsengine/cli/cli.go) handles builds and assets. The standalone `smsengine-cli` imports this package directly so it can run without a display. The [GUI](../internal/smsengine/gui/gui.go) parses desktop options and starts the [editor](../internal/smsengine/gui/editor/workspace.go) for `open` or the player for `play`.
 
-`smsengine play` uses the playback handler in [gui/play.go](../internal/smsengine/gui/play.go). It loads the ROM and opens the desktop window through `internal/frontend`, which provides frame presentation, input mapping and audio buffering.
+`smsengine play` uses the playback handler in [gui/play.go](../internal/smsengine/gui/play.go). It loads the ROM and opens a [standalone window](../internal/frontend/ebiten/window.go). The [Emulator tab](../internal/smsengine/gui/editor/emulator/editor.go) embeds the same [playback adapter](../internal/frontend/ebiten/playback.go) in the editor window. Both use the same session lifecycle. The audio callback can flag a focus loss and return silence. Only the update loop steps the machine.
 
 ## SMS Engine editor architecture
 
