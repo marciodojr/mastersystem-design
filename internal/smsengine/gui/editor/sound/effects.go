@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/sound"
@@ -73,7 +72,7 @@ func (e *editor) clickEffect(cursor image.Point) bool {
 		name := e.effect().Name
 		e.nameEdit = &name
 		e.replaceName = true
-		e.report("Type a name and press Enter, or press Escape to cancel.", false)
+		e.report(ui.ConfirmationHelp("Type a name and press {confirm}, or press {cancel} to cancel."), false)
 	case action != "":
 		e.execute("effect", action)
 	default:
@@ -140,16 +139,16 @@ func (e *editor) deleteEffect() {
 
 func (e *editor) editName() {
 	switch {
-	case inpututil.IsKeyJustPressed(ebiten.KeyEscape):
+	case ui.Shortcut("cancel").Pressed():
 		e.nameEdit = nil
 		e.report("", false)
 		return
-	case inpututil.IsKeyJustPressed(ebiten.KeyEnter) || inpututil.IsKeyJustPressed(ebiten.KeyNumpadEnter):
+	case ui.Shortcut("confirm").Pressed():
 		e.commitName()
 		return
-	case inpututil.IsKeyJustPressed(ebiten.KeyA) && (ebiten.IsKeyPressed(ebiten.KeyControl) || ebiten.IsKeyPressed(ebiten.KeyMeta)):
+	case ui.Shortcut("text.select_all").Pressed():
 		e.replaceName = true
-	case inpututil.IsKeyJustPressed(ebiten.KeyBackspace):
+	case ui.Shortcut("text.backspace").Pressed():
 		length := len([]rune(*e.nameEdit))
 		if e.replaceName {
 			*e.nameEdit = ""

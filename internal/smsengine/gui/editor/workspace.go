@@ -137,9 +137,9 @@ func (w *workspace) Update() error {
 		w.runQueuedBuild()
 		return nil
 	}
-	if !w.hasTextFocus() && (ebiten.IsKeyPressed(ebiten.KeyControl) || ebiten.IsKeyPressed(ebiten.KeyMeta)) {
+	if !w.hasTextFocus() {
 		for _, action := range shell.Actions {
-			if action.Shortcut != 0 && inpututil.IsKeyJustPressed(ebiten.KeyA+ebiten.Key(action.Shortcut-'A')) {
+			if ui.Shortcut(action.Action).Pressed() {
 				w.runShellAction(action)
 				return nil
 			}
@@ -152,14 +152,9 @@ func (w *workspace) Update() error {
 	if w.Tab == shell.TilesTab {
 		pressed = pressed || ebiten.IsMouseButtonPressed(ebiten.MouseButtonRight)
 	}
-	if !w.hasTextFocus() && !pressed && w.Tab != shell.MapTab &&
-		(ebiten.IsKeyPressed(ebiten.KeyControl) || ebiten.IsKeyPressed(ebiten.KeyMeta)) {
-		if inpututil.IsKeyJustPressed(ebiten.KeyZ) {
-			w.restore(ebiten.IsKeyPressed(ebiten.KeyShift))
-			return nil
-		}
-		if inpututil.IsKeyJustPressed(ebiten.KeyY) {
-			w.restore(true)
+	if !w.hasTextFocus() && !pressed && w.Tab != shell.MapTab {
+		if redo, ok := ui.HistoryShortcut(); ok {
+			w.restore(redo)
 			return nil
 		}
 	}

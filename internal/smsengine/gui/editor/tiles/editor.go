@@ -119,7 +119,7 @@ func (editor *editor) UpdateAt(x, y int) error {
 		return nil
 	}
 	if editor.gesture.Active() {
-		if inpututil.IsKeyJustPressed(ebiten.KeyEscape) {
+		if ui.Shortcut("cancel").Pressed() {
 			editor.cancelStroke()
 			return nil
 		}
@@ -127,7 +127,7 @@ func (editor *editor) UpdateAt(x, y int) error {
 		if editor.stroke.right {
 			held = ebiten.IsMouseButtonPressed(ebiten.MouseButtonRight)
 		}
-		if held && !modifier() && editor.actionShortcut(layout, inpututil.IsKeyJustPressed) {
+		if held && editor.actionShortcut(layout, ui.Shortcut.Pressed) {
 			return nil
 		}
 		p, inside := layout.cell(cursor)

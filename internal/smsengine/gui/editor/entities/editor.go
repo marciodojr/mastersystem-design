@@ -8,7 +8,6 @@ import (
 	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/hajimehoshi/ebiten/v2/vector"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/actor"
@@ -210,7 +209,7 @@ func (w Editor) UpdatePicker(cursor image.Point, layout actorview.Layout, clicke
 		picker.First = max(0, picker.Active-rows+1)
 		return true
 	}
-	if entity == nil || inpututil.IsKeyJustPressed(ebiten.KeyEscape) {
+	if entity == nil || ui.Shortcut("cancel").Pressed() {
 		picker.Open = false
 		return true
 	}
@@ -225,13 +224,13 @@ func (w Editor) UpdatePicker(cursor image.Point, layout actorview.Layout, clicke
 			choice = picker.First + row
 		}
 		picker.Open = false
-	case inpututil.IsKeyJustPressed(ebiten.KeyEnter), inpututil.IsKeyJustPressed(ebiten.KeyNumpadEnter):
+	case ui.Shortcut("confirm").Pressed():
 		choice = picker.Active
 		picker.Open = false
-	case inpututil.IsKeyJustPressed(ebiten.KeyUp):
+	case ui.Shortcut("entity.previous").Pressed():
 		picker.Active = max(0, picker.Active-1)
 		picker.First = min(picker.First, picker.Active)
-	case inpututil.IsKeyJustPressed(ebiten.KeyDown):
+	case ui.Shortcut("entity.next").Pressed():
 		picker.Active = min(count-1, picker.Active+1)
 		picker.First = max(picker.First, picker.Active-rows+1)
 	case menu.RowAt(cursor, rows) >= 0:

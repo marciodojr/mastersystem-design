@@ -69,7 +69,7 @@ func clickFit(t *testing.T, e *editor) {
 	l := e.layout()
 	var bounds image.Rectangle
 	e.actions(l, func(a tileAction, r image.Rectangle, menu bool) {
-		if a.id == "fit" && a.key == "F" {
+		if a.id == "fit" {
 			bounds = r
 		}
 	})

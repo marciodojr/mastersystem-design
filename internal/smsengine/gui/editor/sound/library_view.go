@@ -133,7 +133,7 @@ func (e *editor) updateSoundLibrary(cursor image.Point, l soundLayout) {
 	if captured {
 		return
 	}
-	if inpututil.IsKeyJustPressed(ebiten.KeyEscape) {
+	if ui.Shortcut("cancel").Pressed() {
 		e.runToolbarAction("back")
 		return
 	}

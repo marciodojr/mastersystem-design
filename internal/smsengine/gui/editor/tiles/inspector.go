@@ -3,6 +3,7 @@ package tiles
 import (
 	"fmt"
 	"image"
+	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
@@ -215,7 +216,7 @@ func (e *editor) inspect(s *ebiten.Image, l editorLayout, left, right bool) {
 					e.caption(s, box(xx+40, y, 68, 36), fmt.Sprintf("%s %X", []string{"L", "R"}[j], index))
 				}
 			}
-			if button(box(x+w-60, y, 60, 36), tileLabels["swap"], false) {
+			if button(box(x+w-60, y, 60, 36), strings.ReplaceAll(tileLabels["swap"], "{swap}", ui.Shortcut("tile.editor.swap").Primary()), false) {
 				e.dispatch("swap", l)
 			}
 		case "palette":

@@ -8,7 +8,6 @@ import (
 	"strconv"
 
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/assetgen"
@@ -250,7 +249,7 @@ func (e *editor) drawGenerationPreview(s *ebiten.Image, l editorLayout) {
 
 func (e *editor) drawCandidateBrowser(s *ebiten.Image, l editorLayout) {
 	p := &e.generation
-	e.caption(s, box(l.browser.Min.X+12, l.browser.Min.Y+6, l.browser.Dx()-24, 24), "Candidates    ·    Ctrl + click to compare and add multiple")
+	e.caption(s, box(l.browser.Min.X+12, l.browser.Min.Y+6, l.browser.Dx()-24, 24), "Candidates    ·    "+ui.Gesture("tile.toggle_selection").Label()+" + click to compare and add multiple")
 	for i, project := range p.candidates {
 		r := l.candidate(i, len(p.candidates))
 		fill := theme.Control
@@ -278,7 +277,7 @@ func (e *editor) drawGenerationInspector(s *ebiten.Image, l editorLayout) {
 func (e *editor) updateGeneration(l editorLayout, clicked bool) {
 	p := &e.generation
 	c := e.cursor
-	if !p.typing && inpututil.IsKeyJustPressed(ebiten.KeyEscape) {
+	if !p.typing && ui.Shortcut("cancel").Pressed() {
 		e.closeGeneration()
 		return
 	}
@@ -291,7 +290,7 @@ func (e *editor) updateGeneration(l editorLayout, clicked bool) {
 	if clicked {
 		for i := range p.candidates {
 			if c.In(l.candidate(i, len(p.candidates))) {
-				if !modifier() {
+				if !ui.Gesture("tile.toggle_selection").Held() {
 					p.chosen = [terrainCount]bool{}
 				}
 				p.chosen[i] = !p.chosen[i]
@@ -355,16 +354,16 @@ func (e *editor) generationPanel(s *ebiten.Image, l editorLayout, click bool) bo
 	if kind != p.assetType || material != p.material {
 		return e.generateVisual(role, kind, material, p.seed)
 	}
-	label(tileLabels["seed"])
+	label(ui.ConfirmationHelp(tileLabels["seed"]))
 	field := box(x, y, w-130, 26)
 	if s != nil {
 		theme.DrawTextInput(s, e.face, field, p.field, p.seedText, tileLabels["placeholder"], !p.locked)
 	} else if !p.locked {
 		var captured bool
 		p.seedText, captured = p.field.Update(field, e.cursor, click, p.seedText, 20, func(r rune) bool { return r >= '0' && r <= '9' })
-		p.typing = captured && !inpututil.IsKeyJustPressed(ebiten.KeyEnter) && !inpututil.IsKeyJustPressed(ebiten.KeyEscape)
+		p.typing = captured && !ui.Shortcut("confirm").Pressed() && !ui.Shortcut("cancel").Pressed()
 		if captured && !p.typing {
-			if seed, err := strconv.ParseUint(p.seedText, 10, 64); err == nil && inpututil.IsKeyJustPressed(ebiten.KeyEnter) {
+			if seed, err := strconv.ParseUint(p.seedText, 10, 64); err == nil && ui.Shortcut("confirm").Pressed() {
 				e.generateVisual(role, kind, material, seed)
 			}
 			p.seedText = strconv.FormatUint(p.seed, 10)

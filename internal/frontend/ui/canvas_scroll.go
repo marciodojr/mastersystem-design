@@ -8,14 +8,14 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 )
 
-// CanvasWheel separates zoom from scrolling. Control (or Command) zooms,
-// Shift redirects vertical scrolling horizontally, and an ordinary wheel pans.
+// CanvasWheel separates zoom from scrolling. The configured gestures select zoom
+// or horizontal scrolling. An ordinary wheel pans.
 func CanvasWheel() (scrollX, scrollY, zoom float64) {
 	x, y := ebiten.Wheel()
 	switch {
-	case ebiten.IsKeyPressed(ebiten.KeyControl) || ebiten.IsKeyPressed(ebiten.KeyMeta):
+	case Gesture("canvas.zoom").Held():
 		return 0, 0, y
-	case ebiten.IsKeyPressed(ebiten.KeyShift):
+	case Gesture("canvas.horizontal_scroll").Held():
 		return x + y, 0, 0
 	default:
 		return x, y, 0
@@ -61,7 +61,7 @@ func ScrollCanvas(offset, limit image.Point, wheelX, wheelY float64) image.Point
 }
 
 // CanvasPan keeps a drag captured until its initiating button is released,
-// even if Space is released first or the pointer leaves the viewport.
+// even if the pan key is released first or the pointer leaves the viewport.
 type CanvasPan struct {
 	active bool
 	button ebiten.MouseButton
@@ -93,7 +93,7 @@ func (pan *CanvasPan) Update(viewport image.Rectangle, cursor image.Point) (imag
 	switch {
 	case inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonMiddle):
 		pan.button = ebiten.MouseButtonMiddle
-	case ebiten.IsKeyPressed(ebiten.KeySpace) && inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft):
+	case Gesture("canvas.pan").Held() && inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft):
 		pan.button = ebiten.MouseButtonLeft
 	default:
 		return image.Point{}, false

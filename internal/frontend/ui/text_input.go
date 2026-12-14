@@ -7,7 +7,6 @@ import (
 	"unicode"
 
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 )
 
@@ -41,7 +40,7 @@ func (field *TextInput) Update(bounds image.Rectangle, cursor image.Point, click
 	if !field.focused {
 		return value, false
 	}
-	if inpututil.IsKeyJustPressed(ebiten.KeyEscape) || inpututil.IsKeyJustPressed(ebiten.KeyEnter) {
+	if Shortcut("cancel").Pressed() || Shortcut("confirm").Pressed() {
 		field.Blur()
 		return value, true
 	}
@@ -49,18 +48,18 @@ func (field *TextInput) Update(bounds image.Rectangle, cursor image.Point, click
 	field.caret = min(field.caret, len(characters))
 	previous := field.caret
 	switch {
-	case inpututil.IsKeyJustPressed(ebiten.KeyLeft):
+	case Shortcut("text.left").Pressed():
 		field.caret = max(0, field.caret-1)
-	case inpututil.IsKeyJustPressed(ebiten.KeyRight):
+	case Shortcut("text.right").Pressed():
 		field.caret = min(len(characters), field.caret+1)
-	case inpututil.IsKeyJustPressed(ebiten.KeyHome):
+	case Shortcut("text.home").Pressed():
 		field.caret = 0
-	case inpututil.IsKeyJustPressed(ebiten.KeyEnd):
+	case Shortcut("text.end").Pressed():
 		field.caret = len(characters)
-	case inpututil.IsKeyJustPressed(ebiten.KeyBackspace) && field.caret > 0:
+	case Shortcut("text.backspace").Pressed() && field.caret > 0:
 		field.caret--
 		characters = append(characters[:field.caret], characters[field.caret+1:]...)
-	case inpututil.IsKeyJustPressed(ebiten.KeyDelete) && field.caret < len(characters):
+	case Shortcut("text.delete").Pressed() && field.caret < len(characters):
 		characters = append(characters[:field.caret], characters[field.caret+1:]...)
 	}
 	for _, char := range ebiten.AppendInputChars(nil) {

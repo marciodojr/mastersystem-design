@@ -6,7 +6,7 @@ import (
 	"slices"
 
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/inpututil"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
 )
 
@@ -269,28 +269,18 @@ func (w *Editor) regionShortcut() bool {
 	if ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft) {
 		return false
 	}
-	if ebiten.IsKeyPressed(ebiten.KeyControl) || ebiten.IsKeyPressed(ebiten.KeyMeta) {
-		for _, shortcut := range []struct {
-			key    ebiten.Key
-			action string
-		}{{ebiten.KeyC, "copy"}, {ebiten.KeyV, "paste"}, {ebiten.KeyX, "cut"}, {ebiten.KeyD, "duplicate"}, {ebiten.KeyA, "all"}} {
-			if inpututil.IsKeyJustPressed(shortcut.key) {
-				if shortcut.action == "all" {
-					w.RegionAction("region", "all")
-				} else {
-					w.RegionAction("clipboard", shortcut.action)
-				}
-				return true
+	for _, action := range []string{"copy", "paste", "cut", "duplicate", "all", "delete"} {
+		if ui.Shortcut("map." + action).Pressed() {
+			if action == "all" {
+				w.RegionAction("region", "all")
+			} else {
+				w.RegionAction("clipboard", action)
 			}
+			return true
 		}
-		return false
 	}
-	if inpututil.IsKeyJustPressed(ebiten.KeyDelete) {
-		w.RegionAction("clipboard", "delete")
-		return true
-	}
-	for i, key := range []ebiten.Key{ebiten.KeyLeft, ebiten.KeyRight, ebiten.KeyUp, ebiten.KeyDown} {
-		if inpututil.IsKeyJustPressed(key) {
+	for i, key := range []ui.Shortcut{"map.left", "map.right", "map.up", "map.down"} {
+		if key.Pressed() {
 			if err := w.Room.MoveSelectedTiles([]image.Point{{-1, 0}, {1, 0}, {0, -1}, {0, 1}}[i]); err != nil {
 				w.Warn(err)
 			}

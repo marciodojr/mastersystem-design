@@ -8,7 +8,6 @@ import (
 	editorview "github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/view"
 
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/assetlibrary"
@@ -357,7 +356,7 @@ func (e *editor) updateTileSetLibrary(l editorLayout, click bool) {
 	e.gallery(nil, l, click)
 	if !l.browser.Empty() && e.cursor.In(l.browser) {
 		_, wheel := ebiten.Wheel()
-		if modifier() && wheel != 0 {
+		if ui.Gesture("canvas.zoom").Held() && wheel != 0 {
 			p.previewZoom = ui.ZoomByWheel(p.zoomStep(), wheel)
 		} else {
 			e.docks[tileModeLibrary].offset -= wheelStep(wheel)
@@ -409,7 +408,7 @@ func (e *editor) libraryPanel(s *ebiten.Image, l editorLayout, click bool) {
 		*value, captured = f.Update(b, e.cursor, click, *value, 96, nil)
 		if captured {
 			p.focus = id
-			if inpututil.IsKeyJustPressed(ebiten.KeyEscape) || inpututil.IsKeyJustPressed(ebiten.KeyEnter) {
+			if ui.Shortcut("cancel").Pressed() || ui.Shortcut("confirm").Pressed() {
 				p.focus = noLibraryField
 			}
 		}

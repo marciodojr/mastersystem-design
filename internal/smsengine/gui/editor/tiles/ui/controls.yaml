@@ -60,12 +60,12 @@ groups:
   browser:
     - {id: sets, label: "Set", hint: "Manage tile sets"}
     - {id: add, label: "+", hint: "Add tile"}
-    - {id: duplicate, label: "Dup", hint: "Duplicate tile [Ctrl+D]"}
+    - {id: duplicate, label: "Dup", hint: "Duplicate tile"}
     - {id: remove, label: "Del", hint: "Remove tile"}
     - {id: left, label: "<", hint: "Move tile left"}
     - {id: right, label: ">", hint: "Move tile right"}
-    - {id: copy, label: "C", hint: "Copy [Ctrl+C]"}
-    - {id: paste, label: "V", hint: "Paste [Ctrl+V]"}
+    - {id: copy, label: "C", hint: "Copy"}
+    - {id: paste, label: "V", hint: "Paste"}
     - {id: out, label: "-", hint: "Smaller thumbnails"}
     - {id: in, label: "+", hint: "Larger thumbnails"}
     - {id: ids, label: "ID", hint: "Tile IDs"}
@@ -74,17 +74,17 @@ groups:
     - {id: arrange, label: "Size", hint: "Choose canvas arrangement"}
 labels:
   set_name: Tile set name
-  set_help: Enter to save · Esc to cancel
+  set_help: "{confirm} to save · {cancel} to cancel"
   more: "More actions"
   more_name: More
-  swap: "Swap X"
+  swap: "Swap {swap}"
   mirror: "(mirror)"
   find: "Find ID"
   role: "Tile role"
   terrain: "Terrain material"
   asset: "Asset type"
   material: "Room material"
-  seed: "Seed   \u00b7   Enter to apply"
+  seed: "Seed   \u00b7   {confirm} to apply"
   placeholder: "Seed"
   candidates: "Candidates"
   search: "Search tile sets"

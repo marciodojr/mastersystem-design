@@ -35,7 +35,6 @@ actions:
     label: Save
     icon: Save
     action: project.save
-    shortcut: Ctrl+S
     placement: right
   - id: open_folder
     label: Open folder

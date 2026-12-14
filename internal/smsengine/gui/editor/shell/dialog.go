@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 )
 
@@ -63,11 +62,9 @@ func (w *State) FolderBounds() image.Rectangle {
 }
 
 func (w *State) editFolderPath(cursor image.Point, clicked bool) {
-	if ebiten.IsKeyPressed(ebiten.KeyControl) || ebiten.IsKeyPressed(ebiten.KeyMeta) {
-		if inpututil.IsKeyJustPressed(ebiten.KeyA) {
-			w.Folder, w.FolderError = "", ""
-			w.FolderField.Focus("")
-		}
+	if ui.Shortcut("text.select_all").Pressed() {
+		w.Folder, w.FolderError = "", ""
+		w.FolderField.Focus("")
 		return
 	}
 	value, _ := w.FolderField.Update(w.FolderBounds(), cursor, clicked, w.Folder, math.MaxInt, nil)

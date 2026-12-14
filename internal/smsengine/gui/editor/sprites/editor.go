@@ -62,7 +62,7 @@ func (w Editor) Handle(cursor image.Point, layout actorview.Layout, clicked bool
 			editor.Changed()
 		}
 	}
-	if editor.Part >= 0 && len(sprite.Parts) > 1 && (inpututil.IsKeyJustPressed(ebiten.KeyDelete) || inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonRight)) {
+	if editor.Part >= 0 && len(sprite.Parts) > 1 && (ui.Shortcut("sprite.delete_part").Pressed() || inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonRight)) {
 		sprite.Parts = slices.Delete(sprite.Parts, editor.Part, editor.Part+1)
 		editor.Part = -1
 		editor.Changed()

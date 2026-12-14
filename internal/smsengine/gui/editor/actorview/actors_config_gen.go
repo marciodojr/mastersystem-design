@@ -12,7 +12,7 @@ var ActorLibrary = []Control{
 }
 
 var SpriteView = Definition{Kind: Sprite,
-	Title: "Sprites", Status: "Click to add · drag to move · Delete to remove", Inspector: "Sprite patterns",
+	Title: "Sprites", Status: "Click to add · drag to move · {remove} to remove", Inspector: "Sprite patterns",
 	Canvas: ui.EditorCanvas,
 	Controls: []Control{
 		{Action: "snap", Label: "Snap", ActiveLabel: ""},

@@ -240,7 +240,7 @@ func (w *Editor) roomMenu(screen *ebiten.Image, cursor image.Point, click bool) 
 				w.SelectRoom(index)
 			}
 		}
-	} else if inpututil.IsKeyJustPressed(ebiten.KeyEscape) || inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonRight) {
+	} else if ui.Shortcut("cancel").Pressed() || inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonRight) {
 		list.Open = false
 	}
 	return true

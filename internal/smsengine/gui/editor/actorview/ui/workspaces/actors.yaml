@@ -7,7 +7,7 @@ library:
   - {action: delete, label: Delete}
 sprites:
   title: Sprites
-  status: Click to add · drag to move · Delete to remove
+  status: Click to add · drag to move · {remove} to remove
   canvas: {component: editor_canvas, content: sprite_canvas}
   inspector: Sprite patterns
   controls:

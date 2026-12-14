@@ -4,7 +4,7 @@ import (
 	"image"
 	"maps"
 
-	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
 )
 
@@ -53,7 +53,7 @@ func (w *Editor) updateRoomSelection(cursor image.Point, layout Layout, clicked,
 		return true
 	}
 	if clicked {
-		add := ebiten.IsKeyPressed(ebiten.KeyShift)
+		add := ui.Gesture("map.add_selection").Held()
 		if !add && room.Selection[cell] && room.included(cell) {
 			room.selectionAnchor = &cell
 			room.dragLeftAnchor = false

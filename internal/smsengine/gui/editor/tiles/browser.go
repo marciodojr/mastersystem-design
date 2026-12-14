@@ -95,7 +95,7 @@ func (e *editor) drawMenus(s *ebiten.Image, l editorLayout) {
 		r := box(l.browser.Min.X+6, l.browser.Min.Y+6, l.browser.Dx()-12, 36)
 		rect(s, r, theme.Canvas)
 		theme.DrawTextInput(s, e.face, box(r.Min.X, r.Min.Y, r.Dx()-240, 36), e.setName.field, e.setName.name, tileLabels["set_name"], true)
-		e.caption(s, box(r.Max.X-230, r.Min.Y, 230, 36), tileLabels["set_help"])
+		e.caption(s, box(r.Max.X-230, r.Min.Y, 230, 36), ui.ConfirmationHelp(tileLabels["set_help"]))
 	}
 }
 
@@ -203,7 +203,7 @@ func (e *editor) drawTileList(s *ebiten.Image, l editorLayout) {
 		for i := range slots {
 			slots[i] = i
 		}
-		e.caption(s, box(l.browser.Min.X+10, l.browser.Min.Y+8, l.browser.Dx()-18, 30), fmt.Sprintf("Set contents    %d / %d     •     Wheel to scroll    Ctrl + wheel to zoom", min(active+1, len(slots)), len(slots)))
+		e.caption(s, box(l.browser.Min.X+10, l.browser.Min.Y+8, l.browser.Dx()-18, 30), fmt.Sprintf("Set contents    %d / %d     •     Wheel to scroll    "+ui.Gesture("canvas.zoom").Label()+" + wheel to zoom", min(active+1, len(slots)), len(slots)))
 	} else {
 		theme.DrawTextInput(s, e.face, l.find(), b.search, b.query, tileLabels["find"], true)
 		e.caption(s, box(l.find().Max.X+6, l.find().Min.Y, l.op(0).Min.X-l.find().Max.X-8, 30), fmt.Sprintf("%d tiles · %d×", len(slots), min(b.zoom, (l.browser.Dy()-54)/8)))
@@ -211,7 +211,7 @@ func (e *editor) drawTileList(s *ebiten.Image, l editorLayout) {
 			r := l.op(i)
 			e.button(s, r, op.label, op.id == "ids" && b.ids || op.id == "grid" && b.grid || op.id == "expand" && l.browser.Dy() > 110)
 			if e.cursor.In(r) {
-				e.tip = op.hint
+				e.tip = ui.Shortcut("tile.browser." + op.id).Hint(op.hint)
 			}
 		}
 	}
@@ -272,8 +272,8 @@ func (e *editor) selectRectangle(slots []int, cols, first, last int) bool {
 func (e *editor) browserInput(l editorLayout, clicked bool) bool {
 	b := &e.browser
 	c := e.cursor
-	key := inpututil.IsKeyJustPressed
-	if key(ebiten.KeyEscape) && !b.focus && !e.overflow {
+
+	if ui.Shortcut("cancel").Pressed() && !b.focus && !e.overflow {
 		if b.menu != "" || e.tileFilter.Open {
 			b.menu = ""
 			e.tileFilter.Open = false
@@ -341,9 +341,9 @@ func (e *editor) browserInput(l editorLayout, clicked bool) bool {
 	slots := e.browserSlots()
 	var captured bool
 	b.query, captured = b.search.Update(l.find(), c, clicked, b.query, 20, func(r rune) bool { return r >= '0' && r <= '9' })
-	b.focus = captured && !key(ebiten.KeyEscape) && !key(ebiten.KeyEnter)
+	b.focus = captured && !ui.Shortcut("cancel").Pressed() && !ui.Shortcut("confirm").Pressed()
 	if captured {
-		if key(ebiten.KeyEnter) {
+		if ui.Shortcut("confirm").Pressed() {
 			id, _ := strconv.ParseUint(b.query, 10, 64)
 			for _, slot := range slots {
 				if uint64(e.tileID(slot)) == id {
@@ -366,14 +366,14 @@ func (e *editor) browserInput(l editorLayout, clicked bool) bool {
 		}
 	}
 	g := e.thumbs(l, len(slots))
-	for i, k := range []ebiten.Key{ebiten.KeyLeft, ebiten.KeyRight, ebiten.KeyUp, ebiten.KeyDown} {
-		if key(k) {
+	for i, k := range []ui.Shortcut{"tile.navigate.left", "tile.navigate.right", "tile.navigate.up", "tile.navigate.down"} {
+		if k.Pressed() {
 			e.resetArt()
 			e.navigateTiles([]int{-1, 1, -g.cols, g.cols}[i], false)
 			return true
 		}
 	}
-	if c.In(l.browser) && wheel != 0 && modifier() {
+	if c.In(l.browser) && wheel != 0 && ui.Gesture("canvas.zoom").Held() {
 		if wheel > 0 {
 			e.execute("tile.browser.in", l)
 		} else {
@@ -409,7 +409,7 @@ func (e *editor) browserInput(l editorLayout, clicked bool) bool {
 	switch {
 	case right:
 		b.menu = "tiles"
-	case modifier():
+	case ui.Gesture("tile.toggle_selection").Held():
 		if len(extra) == 0 {
 			extra = []int{active}
 		}
@@ -420,7 +420,7 @@ func (e *editor) browserInput(l editorLayout, clicked bool) bool {
 			extra = append(extra, e.selectedTile)
 		}
 		b.extra = extra
-	case ebiten.IsKeyPressed(ebiten.KeyShift):
+	case ui.Gesture("tile.range_selection").Held():
 		start := max(0, slices.Index(slots, active))
 		b.extra = slices.Clone(slots[min(start, index) : max(start, index)+1])
 	default:

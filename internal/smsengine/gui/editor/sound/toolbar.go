@@ -75,7 +75,7 @@ func (e *editor) DrawToolbar(screen *ebiten.Image, toolbar ui.EditorToolbar, cur
 		}
 		buttonTheme.DrawActionFormat(screen, e.face, bounds, toolbar.Format, action.label, action.icon, state)
 		if cursor.In(bounds) {
-			buttonTheme.DrawToolbarHint(screen, e.face, toolbar, cursor, action.label)
+			buttonTheme.DrawToolbarHint(screen, e.face, toolbar, cursor, ui.Shortcut("sound."+action.action).Hint(action.label))
 		}
 	}
 }

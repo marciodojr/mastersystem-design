@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/projectassets"
@@ -73,7 +72,7 @@ func (w *Editor) panel(s *ebiten.Image, cursor image.Point, click bool, body ima
 		}
 	}
 	if s == nil {
-		if inpututil.IsKeyJustPressed(ebiten.KeyEscape) {
+		if ui.Shortcut("cancel").Pressed() {
 			p.Cancel()
 			p.Search.Blur()
 			p.Resizing = false

@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
 )
@@ -99,7 +98,7 @@ func (w *Editor) UpdateLogFilter(cursor image.Point, clicked bool) bool {
 			w.SetLogFilter(w.LogFilter.Choose(row, menu.MultiSelect))
 		}
 		w.LogFilterOpen = row >= 0 && menu.MultiSelect
-	} else if inpututil.IsKeyJustPressed(ebiten.KeyEscape) {
+	} else if ui.Shortcut("cancel").Pressed() {
 		w.LogFilterOpen = false
 	}
 	return true

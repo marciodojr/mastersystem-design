@@ -193,7 +193,7 @@ func (e *editor) updateGeneration(cursor image.Point, l soundLayout) {
 	g := &e.generation
 	g.first = min(g.first, max(0, len(g.candidates)-l.capacity()))
 	e.updateWaves(l)
-	if inpututil.IsKeyJustPressed(ebiten.KeyEscape) {
+	if ui.Shortcut("cancel").Pressed() {
 		if g.menu != "" {
 			g.menu = ""
 		} else {

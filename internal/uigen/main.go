@@ -45,7 +45,7 @@ func generateShell(data []byte) ([]byte, error) {
 			Modes  []struct{ ID, Label string }
 		} `yaml:"palette_editor"`
 		Navigation []struct{ ID, Label, Tab string }
-		Actions    []struct{ ID, Label, Icon, Action, Placement, Shortcut string }
+		Actions    []struct{ ID, Label, Icon, Action, Placement string }
 	}
 	if err := decode(data, &config); err != nil {
 		return nil, err
@@ -82,13 +82,6 @@ func generateShell(data []byte) ([]byte, error) {
 	fmt.Fprint(&source, "}\nvar Actions = []Action{\n")
 	clear(ids)
 	actions := make(map[string]bool)
-	// Global shortcuts are active alongside each workspace. Text fields and
-	// modal dialogs capture their own keys before the shell receives input.
-	shortcuts := map[string]string{
-		"Ctrl+A": "Log select all", "Ctrl+C": "copy", "Ctrl+D": "duplicate tile",
-		"Ctrl+V": "paste", "Ctrl+Y": "redo", "Ctrl+Z": "undo",
-		"Ctrl+F": "Sound fit", "Ctrl+M": "Map move entity",
-	}
 	for _, item := range config.Actions {
 		if ids[item.ID] {
 			return nil, fmt.Errorf("duplicate shell action ID %q", item.ID)
@@ -111,19 +104,7 @@ func generateShell(data []byte) ([]byte, error) {
 		default:
 			return nil, fmt.Errorf("unknown shell action %q", item.Action)
 		}
-		var key byte
-		if item.Shortcut != "" {
-			letter, ok := strings.CutPrefix(item.Shortcut, "Ctrl+")
-			if !ok || len(letter) != 1 || letter[0] < 'A' || letter[0] > 'Z' {
-				return nil, fmt.Errorf("shell action %q has invalid shortcut %q, expected Ctrl+<A-Z>", item.ID, item.Shortcut)
-			}
-			if owner, used := shortcuts[item.Shortcut]; used {
-				return nil, fmt.Errorf("shell action %q shortcut %q conflicts with %s", item.ID, item.Shortcut, owner)
-			}
-			shortcuts[item.Shortcut] = item.ID
-			key = letter[0]
-		}
-		fmt.Fprintf(&source, "{Label:%q, Icon:%q, Action:%q, Shortcut:%q},\n", item.Label, item.Icon, item.Action, key)
+		fmt.Fprintf(&source, "{Label:%q, Icon:%q, Action:%q},\n", item.Label, item.Icon, item.Action)
 	}
 	fmt.Fprint(&source, "}\n")
 	return format.Source(source.Bytes())

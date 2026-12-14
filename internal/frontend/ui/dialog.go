@@ -4,7 +4,6 @@ import (
 	"image"
 
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 )
 
@@ -47,9 +46,9 @@ const (
 // Action reads keyboard and pointer input while the caller owns modal focus.
 func (dialog Dialog) Action(cursor image.Point, clicked bool) DialogAction {
 	switch {
-	case inpututil.IsKeyJustPressed(ebiten.KeyEscape), clicked && cursor.In(dialog.Cancel):
+	case Shortcut("cancel").Pressed(), clicked && cursor.In(dialog.Cancel):
 		return DialogCancel
-	case inpututil.IsKeyJustPressed(ebiten.KeyEnter), inpututil.IsKeyJustPressed(ebiten.KeyNumpadEnter), clicked && cursor.In(dialog.Confirm):
+	case Shortcut("confirm").Pressed(), clicked && cursor.In(dialog.Confirm):
 		return DialogConfirm
 	default:
 		return DialogPending

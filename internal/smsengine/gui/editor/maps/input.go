@@ -16,7 +16,7 @@ func (w *Editor) UpdateMap(cursor image.Point, clicked, pressed bool) {
 	if !w.Room.Placement.Active() && (w.roomMenu(nil, cursor, clicked) || w.mapPaletteMenus(nil, cursor, clicked)) {
 		return
 	}
-	if w.Room.Placement.Active() && inpututil.IsKeyJustPressed(ebiten.KeyEscape) {
+	if w.Room.Placement.Active() && ui.Shortcut("cancel").Pressed() {
 		w.Room.Placement.Cancel()
 		return
 	}
@@ -39,7 +39,7 @@ func (w *Editor) UpdateMap(cursor image.Point, clicked, pressed bool) {
 	if w.updateHistoryShortcut() {
 		return
 	}
-	if inpututil.IsKeyJustPressed(ebiten.KeyEscape) {
+	if ui.Shortcut("cancel").Pressed() {
 
 		w.Room.PickerFilter.Open = false
 		w.Room.CancelSelectionMove()
@@ -49,10 +49,10 @@ func (w *Editor) UpdateMap(cursor image.Point, clicked, pressed bool) {
 	}
 	if w.Room.Tool.Layer() == 2 {
 		switch {
-		case inpututil.IsKeyJustPressed(ebiten.KeyM):
+		case ui.Shortcut("map.move_entity").Pressed():
 			w.Room.Entities.mode = ""
 			w.Room.MoveEntity = w.Room.SelectedEntity != "" && !w.Room.MoveEntity
-		case inpututil.IsKeyJustPressed(ebiten.KeyDelete), inpututil.IsKeyJustPressed(ebiten.KeyBackspace):
+		case ui.Shortcut("map.remove_entity").Pressed():
 			w.Room.RemoveSelectedEntity()
 		}
 	}
@@ -85,15 +85,15 @@ func (w *Editor) UpdateMap(cursor image.Point, clicked, pressed bool) {
 			w.Room.ScrollBy(x, y)
 		case cursor.In(layout.PickerPanel.Intersect(layout.Clip)):
 			w.updatePickerWheel(cursor, layout)
-		case cursor.In(layout.Sidebar) && (w.Room.Tool.Layer() != 2 || !cursor.In(layout.entityBrowser()) || len(w.EntityChoices()) <= layout.entityRows() || ebiten.IsKeyPressed(ebiten.KeyShift)):
+		case cursor.In(layout.Sidebar) && (w.Room.Tool.Layer() != 2 || !cursor.In(layout.entityBrowser()) || len(w.EntityChoices()) <= layout.entityRows() || ui.Gesture("map.scroll_inspector").Held()):
 			offset := &w.Room.InspectorScroll[w.Room.Tool.Layer()]
 			*offset = min(max(0, *offset-int(wheelY*32)), layout.ScrollLimit)
 		}
 		if !pressed && cursor.In(layout.PickerPanel) {
-			if inpututil.IsKeyJustPressed(ebiten.KeyLeft) {
+			if ui.Shortcut("map.previous_brush").Pressed() {
 				w.StepBrush(-1, layout)
 			}
-			if inpututil.IsKeyJustPressed(ebiten.KeyRight) {
+			if ui.Shortcut("map.next_brush").Pressed() {
 				w.StepBrush(1, layout)
 			}
 		}

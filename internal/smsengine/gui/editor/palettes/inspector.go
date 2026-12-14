@@ -6,8 +6,8 @@ import (
 	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/projectassets"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 )
@@ -204,12 +204,12 @@ func (v palettePass) form(r image.Rectangle) {
 			theme.DrawTextInput(v.s, v.Face.Source, field, p.Field, p.Name, "Palette name", true)
 		} else {
 			p.Name, _ = p.Field.Update(field, v.cursor, v.click, p.Name, 64, nil)
-			if inpututil.IsKeyJustPressed(ebiten.KeyEnter) || inpututil.IsKeyJustPressed(ebiten.KeyNumpadEnter) {
+			if ui.Shortcut("confirm").Pressed() {
 				v.Apply(p.Action, 0)
 				return
 			}
 		}
-		v.label(paletteBox(x, y+80, width, 26), "Enter to confirm · Esc to cancel")
+		v.label(paletteBox(x, y+80, width, 26), ui.ConfirmationHelp("{confirm} to confirm · {cancel} to cancel"))
 	}
 	if v.button(paletteBox(x, y+126, width/2-3, 32), p.Action, true) {
 		v.Apply(p.Action, 0)

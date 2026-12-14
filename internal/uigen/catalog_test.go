@@ -90,7 +90,7 @@ func TestGenerateAllPreflightsBeforeWriting(t *testing.T) {
 		{"modes", "id: pencil,", "id: tile_palette,", "tile_palette"},
 		{"modes", "id: pencil,", "id: sort,", "sort"},
 		{"modes", "id: pencil,", "id: erase,", "erase"},
-		{"modes", "key: B", "key: E", "pencil"},
+		{"modes", "label: Pencil", "label: Pencil, key: E", "key"},
 		{"modes", "inspector: tile_palette", "inspector: fit", "fit"},
 		{"modes", "component: tile_browser", "component: candidate_browser", "candidate_browser"},
 		{"controls", "id: undo,", "id: pencil,", "pencil"},

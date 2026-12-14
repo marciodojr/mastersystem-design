@@ -94,12 +94,12 @@ func (w *workspace) updateActors(cursor image.Point) {
 	}
 	if editor.Field != "" {
 		switch {
-		case inpututil.IsKeyJustPressed(ebiten.KeyEscape):
+		case ui.Shortcut("cancel").Pressed():
 			editor.Field = ""
-		case inpututil.IsKeyJustPressed(ebiten.KeyEnter):
+		case ui.Shortcut("confirm").Pressed():
 			w.finishActorField()
 		default:
-			if inpututil.IsKeyJustPressed(ebiten.KeyBackspace) && len(editor.Input) > 0 {
+			if ui.Shortcut("text.backspace").Pressed() && len(editor.Input) > 0 {
 				_, size := utf8.DecodeLastRuneInString(editor.Input)
 				editor.Input = editor.Input[:len(editor.Input)-size]
 			}
@@ -189,7 +189,7 @@ func (w *workspace) drawActors(screen *ebiten.Image) {
 	ui.FillRect(screen, layout.Toolbar.Bounds, theme.Panel)
 	ui.FillRect(screen, layout.List, theme.Panel)
 	ui.FillRect(screen, layout.Right, theme.Panel)
-	view := theme.DrawCanvas(screen, w.Face.Source, layout.Canvas, layout.View.Title, layout.View.Status)
+	view := theme.DrawCanvas(screen, w.Face.Source, layout.Canvas, layout.View.Title, strings.ReplaceAll(layout.View.Status, "{remove}", ui.Shortcut("sprite.delete_part").Primary()))
 	if w.Tab != shell.SpritesTab || !e.AnimationMode {
 		e.CanvasPan.Cursor(screen, layout.Canvas.Viewport)
 		if e.Dragging && w.Tab == shell.SpritesTab {

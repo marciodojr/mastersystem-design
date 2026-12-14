@@ -20,6 +20,6 @@ var PaletteModes = []struct{ ID, Label string }{
 	{"library", "Library"},
 }
 var Actions = []Action{
-	{Label: "Save", Icon: "Save", Action: "project.save", Shortcut: 'S'},
-	{Label: "Open folder", Icon: "Open folder", Action: "project.open_folder", Shortcut: '\x00'},
+	{Label: "Save", Icon: "Save", Action: "project.save"},
+	{Label: "Open folder", Icon: "Open folder", Action: "project.open_folder"},
 }

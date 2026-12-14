@@ -13,12 +13,8 @@ import (
 )
 
 type tileAction struct {
-	id, command, icon, label, key, name string
-	separator                           bool
-}
-
-func modifier() bool {
-	return ebiten.IsKeyPressed(ebiten.KeyControl) || ebiten.IsKeyPressed(ebiten.KeyMeta)
+	id, command, icon, label, name string
+	separator                      bool
 }
 
 func mouseHeld() bool {
@@ -47,16 +43,13 @@ func (e *editor) actions(l editorLayout, visit func(tileAction, image.Rectangle,
 }
 
 func (a tileAction) hint() string {
-	if a.key != "" {
-		return a.label + "  [" + a.key + "]"
+	switch a.id {
+	case "minus":
+		return ui.Shortcut("tile.zoom_out").Hint(a.label)
+	case "plus":
+		return ui.Shortcut("tile.zoom_in").Hint(a.label)
 	}
-	if a.id == "minus" {
-		return a.label + "  [-]"
-	}
-	if a.id == "plus" {
-		return a.label + "  [+]"
-	}
-	return a.label
+	return ui.Shortcut(a.command).Hint(a.label)
 }
 
 func (e *editor) drawToolbar(s *ebiten.Image, l editorLayout) {
@@ -228,7 +221,6 @@ func (e *editor) drawTip(s *ebiten.Image) {
 }
 
 func (e *editor) toolbarInput(l editorLayout, clicked bool) bool {
-	key := inpututil.IsKeyJustPressed
 	if clicked {
 		var hit tileAction
 		e.actions(l, func(a tileAction, r image.Rectangle, menu bool) {
@@ -245,7 +237,7 @@ func (e *editor) toolbarInput(l editorLayout, clicked bool) bool {
 		}
 	}
 	if e.overflow {
-		if key(ebiten.KeyEscape) {
+		if ui.Shortcut("cancel").Pressed() {
 			e.overflow = false
 		}
 		return true
@@ -253,45 +245,36 @@ func (e *editor) toolbarInput(l editorLayout, clicked bool) bool {
 	if mouseHeld() {
 		return false
 	}
-	return e.toolbarShortcut(l, key, modifier())
+	return e.toolbarShortcut(l, ui.Shortcut.Pressed)
 }
 
-func (e *editor) toolbarShortcut(l editorLayout, key func(ebiten.Key) bool, modified bool) bool {
+func (e *editor) toolbarShortcut(l editorLayout, pressed func(ui.Shortcut) bool) bool {
 	if e.HasTextFocus() || e.confirmDialog.Open || e.overflow {
 		return false
 	}
-	if modified {
-		if e.mode() == tileModeEditor {
-			for i, k := range []ebiten.Key{ebiten.KeyC, ebiten.KeyV, ebiten.KeyD} {
-				if key(k) {
-					e.execute([]string{"tile.browser.copy", "tile.browser.paste", "tile.browser.duplicate"}[i], l)
-					return true
-				}
+	if e.mode() == tileModeEditor {
+		for _, op := range browserOps {
+			cmd := "tile.browser." + op.id
+			if pressed(ui.Shortcut(cmd)) {
+				e.execute(cmd, l)
+				return true
 			}
 		}
-		return false
 	}
-	if key(ebiten.KeyEqual) || key(ebiten.KeyNumpadAdd) {
+	if pressed("tile.zoom_in") {
 		e.dispatch("plus", l)
 		return true
 	}
-	if key(ebiten.KeyMinus) || key(ebiten.KeyNumpadSubtract) {
+	if pressed("tile.zoom_out") {
 		e.dispatch("minus", l)
 		return true
 	}
-	return e.actionShortcut(l, key)
+	return e.actionShortcut(l, pressed)
 }
 
-func (e *editor) actionShortcut(l editorLayout, key func(ebiten.Key) bool) bool {
+func (e *editor) actionShortcut(l editorLayout, pressed func(ui.Shortcut) bool) bool {
 	for _, a := range tileActions[e.mode()] {
-		if a.key == "" {
-			continue
-		}
-		k := ebiten.KeyDelete
-		if a.key != "Delete" {
-			k = ebiten.KeyA + ebiten.Key(a.key[0]-'A')
-		}
-		if key(k) && e.commands.Enabled(a.command) {
+		if pressed(ui.Shortcut(a.command)) && e.commands.Enabled(a.command) {
 			e.execute(a.command, l)
 			return true
 		}

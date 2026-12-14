@@ -105,7 +105,7 @@ func (e *editor) previewTrigger(s *ebiten.Image, clip, b image.Rectangle, slot i
 
 func (e *editor) previewInput(clicked bool) {
 	p := &e.colors.previews
-	if inpututil.IsKeyJustPressed(ebiten.KeyEscape) || inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonRight) {
+	if ui.Shortcut("cancel").Pressed() || inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonRight) {
 		p.open = false
 		return
 	}

@@ -28,7 +28,6 @@ type navigationItem struct {
 
 type Action struct {
 	Label, Icon, Action string
-	Shortcut            byte
 }
 
 func ApplicationToolbar(width int) ui.Toolbar {

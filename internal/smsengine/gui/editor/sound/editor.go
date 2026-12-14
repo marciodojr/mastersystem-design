@@ -145,7 +145,7 @@ func (e *editor) UpdateAt(x, y int) error {
 		return nil
 	}
 	if e.gesture.Active() {
-		e.gesture.Route(!inpututil.IsKeyJustPressed(ebiten.KeyEscape), ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft), cursor, true)
+		e.gesture.Route(!ui.Shortcut("cancel").Pressed(), ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft), cursor, true)
 		return nil
 	}
 	l := e.layout()

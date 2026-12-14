@@ -46,33 +46,33 @@ sections:
   - {id: info, label: Tile information, collapsed: true}
 toolbars:
   editor:
-    - {id: pencil, icon: Pencil, label: Pencil, key: B}
-    - {id: erase, icon: Erase, label: Eraser, key: E}
-    - {id: pick, icon: Pick, name: Pick, label: Pick color, key: I}
-    - {id: fill, icon: Fill, name: Fill, label: Flood fill, key: G}
-    - {id: line, icon: Line, label: Line, key: L}
-    - {id: rect, icon: Box, name: Box, label: Rectangle, key: R}
-    - {id: solid, icon: Solid, name: Solid, label: Filled rectangle, key: U}
-    - {id: select, icon: Sel, name: Select, label: Select pixels, key: M}
+    - {id: pencil, icon: Pencil, label: Pencil}
+    - {id: erase, icon: Erase, label: Eraser}
+    - {id: pick, icon: Pick, name: Pick, label: Pick color}
+    - {id: fill, icon: Fill, name: Fill, label: Flood fill}
+    - {id: line, icon: Line, label: Line}
+    - {id: rect, icon: Box, name: Box, label: Rectangle}
+    - {id: solid, icon: Solid, name: Solid, label: Filled rectangle}
+    - {id: select, icon: Sel, name: Select, label: Select pixels}
     - {id: flip_horizontal, icon: flip_horizontal, name: Flip H, label: Flip horizontally, separator: true}
     - {id: flip_vertical, icon: flip_vertical, name: Flip V, label: Flip vertically}
     - {id: rotate_left, icon: rotate_left, name: Left, label: Rotate left}
     - {id: rotate_right, icon: rotate_right, name: Right, label: Rotate right}
     - {id: shift, icon: Shift, name: Shift, label: Shift pixels right with wrap}
-    - {id: clear, icon: Clear, name: Clear, label: Clear pixels, key: Delete}
+    - {id: clear, icon: Clear, name: Clear, label: Clear pixels}
     - {id: minus, icon: "-", label: Zoom out, separator: true}
-    - {id: fit, icon: Fit, name: Fit, label: Fit canvas, key: F}
+    - {id: fit, icon: Fit, name: Fit, label: Fit canvas}
     - {id: plus, icon: "+", label: Zoom in}
     - {id: grid, icon: Grid, name: Grid, label: Pixel grid}
     - {id: edges, icon: Tiles, name: Edges, label: Tile boundaries}
-    - {id: swap, icon: Swap, name: Swap, label: Swap colors, key: X}
+    - {id: swap, icon: Swap, name: Swap, label: Swap colors}
   generator:
     - {id: room, icon: Room, name: Room, label: Preview room}
     - {id: single, icon: Tile, name: Tile, label: Individual tile}
     - {id: repeat, icon: Tiled, name: Repeat, label: Seamless texture}
     - {id: collection, icon: Set, name: Set, label: Generated collection}
     - {id: minus, icon: "-", label: Zoom out, separator: true}
-    - {id: fit, icon: Fit, name: Fit, label: Fit preview, key: F}
+    - {id: fit, icon: Fit, name: Fit, label: Fit preview}
     - {id: plus, icon: "+", label: Zoom in}
     - {id: grid, icon: Grid, name: Grid, label: Tile grid}
   library:

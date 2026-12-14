@@ -13,7 +13,7 @@ Run `go run ./internal/uigen -all -check` for display-free verification. It chec
 | Goal | Source | Change |
 |---|---|---|
 | Adjust a shared font | [Theme](../internal/frontend/ui/theme.yaml) | Edit `typography.button` and check the smallest window for clipping. |
-| Change the Save shortcut | [Shell](../internal/smsengine/gui/editor/shell/ui/shell.yaml) | Replace `shortcut: Ctrl+S` with `shortcut: Ctrl+K` on the Save action. |
+| Change the Save shortcut | [Shortcuts](../internal/smsengine/gui/editor/shell/ui/shortcuts.yaml) | Change `project.save: [Ctrl+S]` to `project.save: [Ctrl+K]`, regenerate and rebuild. |
 | Dock playback controls on the left | [Emulator toolbar](../internal/smsengine/gui/editor/shell/ui/emulator-toolbar.yaml) | Set `orientation: vertical`. Restore `horizontal` to place the controls above playback. |
 | Reorder Play | [Emulator toolbar](../internal/smsengine/gui/editor/shell/ui/emulator-toolbar.yaml) | Move the entire `play` entry within `core_actions.items`. |
 | Change the inspector's starting width | [Map body](../internal/smsengine/gui/editor/maps/ui/layouts/map-body.yaml) | Edit the inspector region's `fixed` width within its panel limits. |
@@ -21,9 +21,19 @@ Run `go run ./internal/uigen -all -check` for display-free verification. It chec
 
 ### Schemas and action dispatch
 
-The [shell schema](../internal/smsengine/gui/editor/shell/ui/shell.schema.json) and [Emulator toolbar schema](../internal/smsengine/gui/editor/shell/ui/emulator-toolbar.schema.json) provide completion and structural checks in editors supporting YAML language server schema comments. The other eleven inputs use typed Go definitions. Run the complete generator check for every edit. It resolves references, checks registered names and validates conflicts before the application is built.
+The [shell schema](../internal/smsengine/gui/editor/shell/ui/shell.schema.json) and [Emulator toolbar schema](../internal/smsengine/gui/editor/shell/ui/emulator-toolbar.schema.json) provide completion and structural checks in editors supporting YAML language server schema comments. The remaining inputs use typed Go definitions. Run the complete generator check for every edit. It resolves references, checks registered names and validates conflicts before the application is built.
 
-Shell shortcuts accept `Ctrl+` followed by one uppercase letter. Control and Command invoke the same action. Omit the field to leave the action pointer-only. The [shell generator](../internal/uigen/main.go) rejects duplicate assignments and keys reserved by workspace tools. Active text fields and modal dialogs take priority. Tile toolbars use unmodified letters or `Delete` in `key`. Editor and Generator can both use `F` because only one mode is active.
+#### Keyboard shortcuts and mouse gestures
+
+Edit [shortcuts.yaml](../internal/smsengine/gui/editor/shell/ui/shortcuts.yaml) and run `go run ./internal/uigen -all` before rebuilding. The [generated bindings](../internal/frontend/ui/shortcuts_gen.go) supply both input handling and shortcut labels. Changes take effect in a new build. The emulated controllers have their own [input mapping](../internal/frontend/ebiten.go).
+
+Each entry under `shortcuts` lists alternatives for one action. For example, `redo: [Ctrl+Shift+Z, Ctrl+Y]` accepts either combination. Use `[]` for an unbound command. Write modifiers in the order `Ctrl+`, then `Shift+`, followed by an uppercase letter, a digit, a function key from `F1` through `F12`, or a [supported key name](../internal/uigen/shortcuts.go) such as `Delete`, `Left` or `NumpadEnter`. Control and Command invoke the same binding. Inline help uses the first alternative. Full tooltips show all alternatives.
+
+The generator rejects unknown or missing actions and conflicting bindings within an active context. Tiles and Sound can both use `F` for Fit because they are separate tabs. Project actions share their keys with every tab, so assigning `Ctrl+C` to Save would conflict with Copy. Focused text fields and modal dialogs take priority.
+
+Under `gestures`, choose one held key per mouse action from `Ctrl`, `Shift`, `Alt` or `Space`. For example, `canvas.zoom: Ctrl` zooms with Ctrl and the mouse wheel. The generator checks for collisions between gestures that use the same mouse input.
+
+When migrating older definitions, move the shell action’s `shortcut` and each Tile toolbar item’s `key` to the corresponding action list here. For example, Pencil uses `tile.editor.pencil: [B]`. Remove the old fields and any shortcut text embedded in button hints.
 
 The Emulator toolbar aligns Undo, Redo and the four playback actions as one group. The YAML `spacing` and `alignment` apply to the entire group. Vertical placement reserves a left rail and displays hints to its right. Generation checks the space remaining for buttons, history, separators and spacers at 848×620 using the current theme.
 
@@ -161,7 +171,7 @@ Use [controls.yaml](../internal/smsengine/gui/editor/tiles/ui/controls.yaml) to 
 
 For example, move the entire `lock` entry above `random` in `groups.seed` to put Lock first. Regenerate and rebuild to apply the change. Numeric pixel values, available asset types, selection state, shortcut dispatch and editing behavior come from Go.
 
-Set `default_mode` to `editor`, `generator`, or `library`. The ordered `modes` list gives each registered mode its rail position, label, icon, canvas, and inspector. Each mode can reserve a bottom browser. Use the ordered `toolbars` lists for action IDs, compact icons, tooltip labels, shortcut letters, separators and optional `hidden: true`. The ordered `sections` list controls palette inspector labels and initial collapsed states. Set `transform_panel.visible` to show companion controls at the end of the inspector. Regenerate with `go generate ./internal/smsengine/gui/editor/tiles` and rebuild. [Tile Editor mode YAML](../internal/smsengine/gui/editor/tiles/ui/modes.yaml)
+Set `default_mode` to `editor`, `generator`, or `library`. The ordered `modes` list gives each registered mode its rail position, label, icon, canvas, and inspector. Each mode can reserve a bottom browser. Use the ordered `toolbars` lists for action IDs, compact icons, tooltip labels, separators and optional `hidden: true`. The ordered `sections` list controls palette inspector labels and initial collapsed states. Set `transform_panel.visible` to show companion controls at the end of the inspector. Regenerate with `go generate ./internal/smsengine/gui/editor/tiles` and rebuild. [Tile Editor mode YAML](../internal/smsengine/gui/editor/tiles/ui/modes.yaml)
 
 ## Emulator, Log and dialogs
 

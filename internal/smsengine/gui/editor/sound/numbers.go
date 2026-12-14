@@ -7,7 +7,6 @@ import (
 	"strconv"
 
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 )
 
@@ -137,18 +136,18 @@ func (e *editor) dragNumber(control numberControl, x int) {
 func (e *editor) editNumber() {
 	edit := e.numberEdit
 	switch {
-	case inpututil.IsKeyJustPressed(ebiten.KeyEscape):
+	case ui.Shortcut("cancel").Pressed():
 		e.numberEdit = nil
 		if edit.invalid {
 			e.report("", false)
 		}
 		return
-	case inpututil.IsKeyJustPressed(ebiten.KeyEnter) || inpututil.IsKeyJustPressed(ebiten.KeyNumpadEnter):
+	case ui.Shortcut("confirm").Pressed():
 		e.commitNumber()
 		return
-	case inpututil.IsKeyJustPressed(ebiten.KeyA) && (ebiten.IsKeyPressed(ebiten.KeyControl) || ebiten.IsKeyPressed(ebiten.KeyMeta)):
+	case ui.Shortcut("text.select_all").Pressed():
 		edit.replace = true
-	case inpututil.IsKeyJustPressed(ebiten.KeyBackspace):
+	case ui.Shortcut("text.backspace").Pressed():
 		if edit.replace {
 			edit.text = ""
 		} else if len(edit.text) != 0 {
@@ -181,7 +180,7 @@ func (e *editor) commitNumber() bool {
 	value, err := strconv.Atoi(edit.text)
 	if err != nil || value < low || value > high {
 		edit.invalid = true
-		e.report(fmt.Sprintf("Enter a number from %d to %d, or press Escape to cancel.", low, high), true)
+		e.report(fmt.Sprintf("Enter a number from %d to %d, or press %s to cancel.", low, high, ui.Shortcut("cancel").Primary()), true)
 		return false
 	}
 	e.setNumber(edit.control, value)

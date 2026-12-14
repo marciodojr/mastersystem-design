@@ -6,7 +6,6 @@ import (
 	"strconv"
 
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
 )
@@ -75,7 +74,7 @@ func (w *Editor) updateToolInputs(cursor image.Point, clicked bool, l Layout) bo
 		value, used := f.Update(box, cursor, clicked, *draft, child.MaxLength, func(c rune) bool { return c >= '0' && c <= '9' })
 		*draft = value
 		captured = captured || used
-		if used && inpututil.IsKeyJustPressed(ebiten.KeyEnter) {
+		if used && ui.Shortcut("confirm").Pressed() {
 			number, err := strconv.Atoi(value)
 			if i == 0 {
 				at.X = number

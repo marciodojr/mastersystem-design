@@ -102,20 +102,20 @@ func (w *Editor) updateLogText() {
 	_, _, visible := w.logWindow()
 	_, wheel := ebiten.Wheel()
 	w.LogOffset += int(wheel * shell.LogWheelRows)
-	control := ebiten.IsKeyPressed(ebiten.KeyControl) || ebiten.IsKeyPressed(ebiten.KeyMeta)
+
 	switch {
-	case inpututil.IsKeyJustPressed(ebiten.KeyPageUp):
+	case ui.Shortcut("log.page_up").Pressed():
 		w.LogOffset += visible
-	case inpututil.IsKeyJustPressed(ebiten.KeyPageDown):
+	case ui.Shortcut("log.page_down").Pressed():
 		w.LogOffset -= visible
-	case inpututil.IsKeyJustPressed(ebiten.KeyHome):
+	case ui.Shortcut("log.home").Pressed():
 		w.LogOffset = len(w.logRows)
-	case inpututil.IsKeyJustPressed(ebiten.KeyEnd):
+	case ui.Shortcut("log.end").Pressed():
 		w.LogOffset = 0
-	case control && inpututil.IsKeyJustPressed(ebiten.KeyA) && len(w.logRows) > 0:
+	case ui.Shortcut("log.select_all").Pressed() && len(w.logRows) > 0:
 		first, last := w.logRows[0], w.logRows[len(w.logRows)-1]
 		w.logAnchor, w.logCaret = logPosition{first.Line, first.first}, logPosition{last.Line, last.first + len(last.text)}
-	case control && inpututil.IsKeyJustPressed(ebiten.KeyC):
+	case ui.Shortcut("log.copy").Pressed():
 		if selection := w.SelectedLogText(); selection != "" {
 			if err := w.Clipboard.copy(selection); err != nil {
 				w.Warn(err)

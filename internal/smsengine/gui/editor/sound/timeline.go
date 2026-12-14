@@ -8,7 +8,6 @@ import (
 	"sort"
 
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/sound"
 )
@@ -224,17 +223,17 @@ func (e *editor) updateTimeline(p image.Point, l soundLayout) bool {
 
 func (e *editor) timelineKeys() {
 	switch {
-	case inpututil.IsKeyJustPressed(ebiten.KeyLeft):
+	case ui.Shortcut("sound.previous_step").Pressed():
 		e.selectStep(e.stepIndex() - 1)
-	case inpututil.IsKeyJustPressed(ebiten.KeyRight):
+	case ui.Shortcut("sound.next_step").Pressed():
 		e.selectStep(e.stepIndex() + 1)
-	case inpututil.IsKeyJustPressed(ebiten.KeyEqual) || inpututil.IsKeyJustPressed(ebiten.KeyNumpadAdd):
+	case ui.Shortcut("sound.zoom_in").Pressed():
 		e.runToolbarAction("zoom_in")
-	case inpututil.IsKeyJustPressed(ebiten.KeyMinus) || inpututil.IsKeyJustPressed(ebiten.KeyNumpadSubtract):
+	case ui.Shortcut("sound.zoom_out").Pressed():
 		e.runToolbarAction("zoom_out")
-	case inpututil.IsKeyJustPressed(ebiten.KeyF):
+	case ui.Shortcut("sound.fit").Pressed():
 		e.runToolbarAction("fit")
-	case inpututil.IsKeyJustPressed(ebiten.KeySpace):
+	case ui.Shortcut("sound.preview").Pressed():
 		e.runToolbarAction("preview")
 	}
 }

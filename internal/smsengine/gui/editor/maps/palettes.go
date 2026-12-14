@@ -122,7 +122,7 @@ func (w *Editor) PaletteRows(screen *ebiten.Image, cursor image.Point, click boo
 		}
 		p.Menu = 0
 		w.PointerClaimed = true
-	} else if inpututil.IsKeyJustPressed(ebiten.KeyEscape) || inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonRight) {
+	} else if ui.Shortcut("cancel").Pressed() || inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonRight) {
 		p.Menu = 0
 	}
 	return choice

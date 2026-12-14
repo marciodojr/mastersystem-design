@@ -19,7 +19,7 @@ The [contribution guide](../../CONTRIBUTING.md#generate-and-check-the-ui) and sc
 
 ## Actions, shortcuts and schemas
 
-[Action tests](../../internal/uigen/actions_test.go) cover duplicate and reserved shell shortcuts, invalid parameters, unused groups and repeated actions. The shell routes keyboard and pointer input through the same handler. Modal dialogs and focused fields take priority, including the Map tile search. [Panel tests](../../internal/uigen/main_test.go) check Map adapter paths, types, access and references. Tile tool keys are scoped to the visible actions of each mode.
+[Shortcut tests](../../internal/uigen/shortcuts_test.go) check binding conflicts and [action tests](../../internal/uigen/actions_test.go) check invalid parameters, unused groups and repeated actions. The shell routes keyboard and pointer input through the same handler. Modal dialogs and focused fields take priority, including the Map tile search. [Panel tests](../../internal/uigen/main_test.go) check Map adapter paths, types, access and references. Tile tool keys are scoped to the visible actions of each mode.
 
 The [frontend guide](../frontend-guide.md#schemas-and-action-dispatch) describes the supported shortcuts, Play reset parameter and registration workflow. The shell and Emulator toolbar include draft-07 JSON schemas. Ajv 8.17.1 accepted both YAML sources and rejected an unsupported shortcut and a reset parameter attached to Build. The Go validator covers all 13 files and checks references and scope. The other eleven inputs have no separate editor schema.
 

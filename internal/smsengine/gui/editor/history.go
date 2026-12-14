@@ -6,6 +6,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/marciodojr/mastersystem-design/internal/edit"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	mapeditor "github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/maps"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/history"
@@ -29,9 +30,9 @@ func (w *workspace) historyKind() history.Kind {
 }
 
 func (w *workspace) startsEdit(clicked bool) bool {
-	actorDelete := w.Tab == shell.SpritesTab && (inpututil.IsKeyJustPressed(ebiten.KeyDelete) ||
+	actorDelete := w.Tab == shell.SpritesTab && (ui.Shortcut("sprite.delete_part").Pressed() ||
 		inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonRight))
-	return clicked || actorDelete || inpututil.IsKeyJustPressed(ebiten.KeyEnter) || inpututil.IsKeyJustPressed(ebiten.KeyNumpadEnter)
+	return clicked || actorDelete || ui.Shortcut("confirm").Pressed()
 }
 
 func (w *workspace) canRestore(redo bool) bool {

@@ -3,9 +3,6 @@ package tiles
 import (
 	"image"
 
-	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/inpututil"
-
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 )
@@ -25,9 +22,9 @@ func (editor *editor) HasTextFocus() bool {
 func (editor *editor) updateSetName() {
 	edit := editor.setName
 	switch {
-	case inpututil.IsKeyJustPressed(ebiten.KeyEscape):
+	case ui.Shortcut("cancel").Pressed():
 		editor.setName = nil
-	case inpututil.IsKeyJustPressed(ebiten.KeyEnter):
+	case ui.Shortcut("confirm").Pressed():
 		firstNewSlot := len(editor.project.Tiles)
 		var err error
 		var action string
@@ -56,7 +53,7 @@ func (editor *editor) updateSetName() {
 		editor.markDirty()
 		editor.setName = nil
 	default:
-		if modifier() && inpututil.IsKeyJustPressed(ebiten.KeyA) {
+		if ui.Shortcut("text.select_all").Pressed() {
 			edit.name = ""
 		}
 		edit.name, _ = edit.field.Update(image.Rectangle{}, editor.cursor, false, edit.name, 96, nil)

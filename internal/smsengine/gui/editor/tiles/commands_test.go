@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/marciodojr/mastersystem-design/internal/command"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 )
 
@@ -22,8 +22,8 @@ func commandView(t *testing.T) *editor {
 	return v.editor
 }
 
-func pressed(want ebiten.Key) func(ebiten.Key) bool {
-	return func(key ebiten.Key) bool { return key == want }
+func pressed(want ui.Shortcut) func(ui.Shortcut) bool {
+	return func(action ui.Shortcut) bool { return action == want }
 }
 
 func TestFitButtonAndShortcut(t *testing.T) {
@@ -48,7 +48,7 @@ func TestFitButtonAndShortcut(t *testing.T) {
 				e.pixelOffset, e.previewOffset, e.generation.previewOffset = offset, offset, offset
 				if input == "click" {
 					clickFit(t, e)
-				} else if !e.toolbarShortcut(e.layout(), pressed(ebiten.KeyF), false) {
+				} else if !e.toolbarShortcut(e.layout(), pressed(ui.Shortcut(e.mode().commandID("fit")))) {
 					t.Fatal("F was not handled")
 				}
 				if got := [3]int{e.zoomStep, e.roomZoom, e.generation.previewZoom}; got != tc.want {
@@ -86,18 +86,18 @@ func TestModeCommandsAndFocus(t *testing.T) {
 			t.Fatalf("inactive %q: %v", id, err)
 		}
 	}
-	if e.toolbarShortcut(l, pressed(ebiten.KeyF), false) || e.generation.previewZoom != 12 || e.zoomStep != 42 {
+	if e.toolbarShortcut(l, pressed(ui.Shortcut(e.mode().commandID("fit")))) || e.generation.previewZoom != 12 || e.zoomStep != 42 {
 		t.Fatal("Library received Fit")
 	}
 	e.selectMode(tileModeEditor)
 	l = e.layout()
 	e.browser.focus = true
-	if e.toolbarShortcut(l, pressed(ebiten.KeyF), false) {
+	if e.toolbarShortcut(l, pressed(ui.Shortcut(e.mode().commandID("fit")))) {
 		t.Fatal("shortcut took text input")
 	}
 	e.browser.focus = false
 	e.confirmDialog.Open = true
-	if e.toolbarShortcut(l, pressed(ebiten.KeyF), false) || e.commands.Enabled("tile.editor.fit") {
+	if e.toolbarShortcut(l, pressed(ui.Shortcut(e.mode().commandID("fit")))) || e.commands.Enabled("tile.editor.fit") {
 		t.Fatal("modal allowed Fit")
 	}
 	clickFit(t, e)
@@ -146,7 +146,7 @@ func TestBrowserCommandScope(t *testing.T) {
 	if !e.browserInput(l, true) || len(e.project.Tiles) != 2 {
 		t.Fatal("duplicate button failed")
 	}
-	if !e.toolbarShortcut(e.layout(), pressed(ebiten.KeyD), true) || len(e.project.Tiles) != 3 {
+	if !e.toolbarShortcut(e.layout(), pressed("tile.browser.duplicate")) || len(e.project.Tiles) != 3 {
 		t.Fatal("duplicate shortcut failed")
 	}
 }
@@ -161,7 +161,7 @@ func TestPencilGestureSwitchAndModal(t *testing.T) {
 	if e.project.Tiles[0][2] != 3 {
 		t.Fatal("pencil skipped intermediate pixels")
 	}
-	if !e.actionShortcut(e.layout(), pressed(ebiten.KeyE)) || e.tool != "erase" || e.gesture.Active() || e.dirty || e.project.Tiles[0][2] != 0 {
+	if !e.actionShortcut(e.layout(), pressed("tile.editor.erase")) || e.tool != "erase" || e.gesture.Active() || e.dirty || e.project.Tiles[0][2] != 0 {
 		t.Fatal("tool change retained the unfinished stroke")
 	}
 	e.dispatch("pencil", e.layout())

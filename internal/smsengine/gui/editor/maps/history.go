@@ -6,7 +6,6 @@ import (
 	"slices"
 
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/marciodojr/mastersystem-design/internal/edit"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
@@ -131,20 +130,14 @@ func MapHistoryCommand(redo bool) string {
 }
 
 func (w *Editor) updateHistoryShortcut() bool {
-	if !(ebiten.IsKeyPressed(ebiten.KeyControl) || ebiten.IsKeyPressed(ebiten.KeyMeta)) ||
-		ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft) {
+	if ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft) {
 		return false
 	}
-	switch {
-	case inpututil.IsKeyJustPressed(ebiten.KeyZ):
-		w.ExecuteMap(MapHistoryCommand(ebiten.IsKeyPressed(ebiten.KeyShift)))
-	case inpututil.IsKeyJustPressed(ebiten.KeyY):
-		w.ExecuteMap(MapHistoryCommand(true))
-	default:
-		return false
+	redo, ok := ui.HistoryShortcut()
+	if ok {
+		w.ExecuteMap(MapHistoryCommand(redo))
 	}
-
-	return true
+	return ok
 }
 
 func (w *Editor) drawRoomHistory(screen *ebiten.Image, toolbar ui.EditorToolbar) {

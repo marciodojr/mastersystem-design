@@ -1,15 +1,10 @@
 package view
 
-import "runtime"
+import "github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 
-// HistoryHint keeps the shortcut labels consistent across editor toolbars.
 func HistoryHint(label string, redo bool) string {
-	modifier := "Ctrl"
-	if runtime.GOOS == "darwin" {
-		modifier = "Cmd"
-	}
 	if redo {
-		return label + "  [" + modifier + "+Shift+Z or " + modifier + "+Y]"
+		return ui.Shortcut("redo").Hint(label)
 	}
-	return label + "  [" + modifier + "+Z]"
+	return ui.Shortcut("undo").Hint(label)
 }
