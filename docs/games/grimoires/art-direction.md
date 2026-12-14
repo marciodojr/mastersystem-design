@@ -22,4 +22,4 @@ Choose a collection to see individual drawings. Each subject links its concept t
 
 ![The child in a turquoise scarf takes the keeper’s hand between Velis and a glowing gate](art/environments/velis-mural/map.png)
 
-The [Velis mural record](art/environments/velis-mural/README.md) shows how the same character designs carry into a different scale and palette. First-time recognition is still an [open playtest question](../../milestones/98-return-journey.md#player-feedback).
+The [Velis mural record](art/environments/velis-mural/README.md) shows how the same character designs carry into a different scale and palette. In the [follow-up playtest](../../milestones/98-return-journey.md#player-feedback), players recognized both the traveler and the keeper.

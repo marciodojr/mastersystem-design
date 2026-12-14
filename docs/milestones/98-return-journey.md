@@ -8,7 +8,13 @@ Players found the [original chamber](97-hidden-chamber.md) on their own. Feedbac
 
 The revised game requires reading the tablet. A light above the carving marks the change. The [new mural](../games/grimoires/art-direction.md#the-mural-in-tiles) repeats the traveler’s scarf and silver hair and the keeper’s beard and pale robe.
 
-**Still open.** The reports did not cover individual attempts, the return trip or any help after discovery. Have first-time players try the revised build without pointing out the carving. Record what they do before and after reading the tablet, whether they get back, who they think the figures are and what they think happened. Record any hints separately.
+In the follow-up playtest, players read the tablet, opened the passage and found their way back. They recognized both the traveler and the keeper in the revised mural. This resolves the reported resemblance problem. The group report did not describe individual detours or further interpretations of the story.
+
+**Help received.** Players opened the passage and returned without hints. No other assistance was reported. Keep the visual cue and the revised figures.
+
+## Running a first-time session
+
+Start the game directly with `go run ./cmd/smsengine play "$work/game.sms"` after the build step in [Reproduce the captures](#reproduce-the-captures). Show only the game. Give the player the arrow keys, Z and X and let them explore. Afterward ask what changed, where they went next and what they thought happened in the painting. Record any hints separately from unaided actions.
 
 ## Route checks
 
@@ -28,6 +34,8 @@ SMS Engine at this revision (default machine, direct ROM boot) and Genesis Plus 
 - Across 55 captures, differences after reducing channels to two bits were confined to patrol positions and the blinking traveler. Each room change produced one uniform frame, four per direct route and eight per detour. Transition timing sometimes differed by one frame.
 - The defeat run showed two lives at 778, one at 1,238 and YOU LOSE at 1,698. Releasing and pressing Z restarted the game with 13 blank frames during initialization. The village was visible at 1,812. Each run ended with the same image as frame 100 in its respective emulator.
 - Both machines produced nonzero audio in each measured frame after frame 100 and before reset. The [audio test](../../internal/romkit/rombuild/tracks_test.go) compared PSG writes against waiting beside the open door. Four extra map transfers left the sequence unchanged.
+
+At `0ebb933`, two fresh builds matched the hash below. Replaying all five routes in Genesis Plus GX reproduced all 55 captured frames and five WAV files byte for byte. SMS Engine reproduced its own 55 captured frames byte for byte and matched the previous audio sample counts. Direct playback opened in the village.
 
 ## Limits
 

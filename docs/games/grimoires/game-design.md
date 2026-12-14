@@ -40,7 +40,7 @@ In [v1.13.0](../../releases/v1.13.0.md) the traveler can open the forest trail w
 | Load rooms from switched banks | Complete | [v1.16.0 · 95](../../milestones/95-switched-room-reads.md) |
 | Verify sizes through 1 MiB | Complete | [v1.16.0 · 96](../../milestones/96-cartridge-sizes.md) |
 | Reveal a hidden chamber with Light and discover a mural of Velis | Complete | [v1.16.0 · 97](../../milestones/97-hidden-chamber.md) |
-| Playtest the return journey | In progress | [v1.16.0 · 98](../../milestones/98-return-journey.md) |
+| Playtest the return journey | Complete | [v1.16.0 · 98](../../milestones/98-return-journey.md) |
 | Explore a dungeon and finish the 20–30 minute adventure | Planned | [Larger adventure](../../roadmaps/v1.12.0.md#beyond-the-village) · Unscheduled |
 | Expand to five NPCs, a main quest, two optional quests and one consequential choice | Planned | Unscheduled |
 | Use three spells in exploration and combat against three enemy types and a boss | Planned | Unscheduled |
@@ -94,7 +94,7 @@ After player feedback, one moth now flies vertically across the hidden bridge at
 
 Players [said they prefer to learn by exploring](../../milestones/92-encounter-playtest.md#player-feedback). Keep the adventure free of in-game tutorials. Let players watch a patrol from safety, try Light and see the moth stop. If a mechanic is hard to discover, adjust the surroundings or make the result of the action clearer.
 
-The [hidden chamber](../../milestones/97-hidden-chamber.md) offers another way to piece together the keeper’s story. Reading the tablet lights the top of a carving between two torches in the ruins. Only then can Light open the door. The mural beyond it shows a child leaving Velis with the keeper. The [mural](art-direction.md#the-mural-in-tiles) repeats the traveler’s silver hair and turquoise scarf and the keeper’s white beard and gold trim. The room is safe, the stairs lead back and the discovery survives a lost life. Neither clue depends on seeing it.
+The [hidden chamber](../../milestones/97-hidden-chamber.md) offers another way to piece together the keeper’s story. Reading the tablet lights the top of a carving between two torches in the ruins. Only then can Light open the door. The mural beyond it shows a child leaving Velis with the keeper. The [mural](art-direction.md#the-mural-in-tiles) repeats the traveler’s silver hair and turquoise scarf and the keeper’s white beard and gold trim. The room is safe, the stairs lead back and the discovery survives a lost life. Neither clue depends on seeing it. In the [follow-up playtest](../../milestones/98-return-journey.md#player-feedback), players recognized both figures and returned unaided.
 
 ### Dungeon and campaign
 

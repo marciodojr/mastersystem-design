@@ -6,7 +6,7 @@
 
 **Existing artwork** · `environments/velis-mural` · [M98 record](../../../../../milestones/98-return-journey.md#player-feedback)
 
-Read the scene from Velis on the left toward the gate on the right. The child looks up at the keeper. Earlier figures were hard to recognize. Carry the spiky hair and turquoise scarf from the [traveler study](../../characters/traveler/README.md) into the child’s silhouette. Give the [keeper](../../characters/keeper/README.md) a white beard and pale robe with a gold stripe. Keep their hands connected and the arch clear.
+Read the scene from Velis on the left toward the gate on the right. The child looks up at the keeper. Players recognized both characters after the redraw. Carry the spiky hair and turquoise scarf from the [traveler study](../../characters/traveler/README.md) into the child’s silhouette. Give the [keeper](../../characters/keeper/README.md) a white beard and pale robe with a gold stripe. Keep their hands connected and the arch clear.
 
 | Reference | Use |
 |---|---|
