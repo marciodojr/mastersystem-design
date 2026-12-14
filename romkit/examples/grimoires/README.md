@@ -40,6 +40,16 @@ The loose page floats above the pedestal in playback. The Map editor shows a fix
 
 ![The page floating above its pedestal](../../../docs/images/grimoires-page.gif)
 
+## Play the three-room journey
+
+Use the **D-pad** or **arrow keys** to walk. Tap a direction to face an object, **Z** (Button 1) to interact or advance dialogue and **X** (Button 2) to cast Light. Release the crossing direction when you enter a room.
+
+1. **Village.** [Meet the keeper](#meet-the-keeper) north of the fountain. Visit the western pedestal to [learn Light](#learn-light). For the tablet-first route, walk east along the road below the arch without casting there.
+2. **Forest.** [Clear the roots](#open-the-forest-trail) with Light. Continue east to the blue arch. Turn north at the single step and hold Up to [enter the ruins](#enter-the-ruins).
+3. **Ruins.** Walk east to the star and [cast Light](#cross-the-broken-floor). Cross the stones and walk north between the torches to [read the tablet](#read-the-tablet). Press Z again to close it.
+4. **Return.** Retrace the stones, leave through the west opening, then walk south and west to the village. Speak to the keeper. If the gate is still dark, cast Light just below it and speak to the keeper again.
+5. **Restart** in the emulator toolbar to begin with an empty inventory, the roots in place and the floor broken again.
+
 ## Walk to the forest
 
 From the starting position, walk up four cells to the road just south of the fountain. Hold Right past the arch and off the east edge. You can cross on any of the three road tiles at the edge. The traveler stops on the same row at the west end of the forest road. Release Right, then press it again to walk into the clearing. The trees block the way north after two steps from the entrance.

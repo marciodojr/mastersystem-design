@@ -26,6 +26,7 @@ In [v1.13.0](../../releases/v1.13.0.md) the traveler can open the forest trail w
 | Enter the ruins and return to the village | Implemented | [v1.14.0 · 83](../../milestones/83-forest-ruins.md) |
 | Reveal stepping stones with Light | Implemented | [v1.14.0 · 84](../../milestones/84-stepping-stones.md) |
 | Bring the tablet’s clue to the keeper | Implemented | [v1.14.0 · 85](../../milestones/85-tablet.md) |
+| Playtest the three-room journey without hints | Complete | [v1.14.0 · 86](../../milestones/86-three-room-journey.md) |
 | Explore a dungeon and finish the 20–30 minute adventure | Planned | [Larger adventure](../../roadmaps/v1.12.0.md#beyond-the-village) · Unscheduled |
 | Expand to five NPCs, a main quest, two optional quests and one consequential choice | Planned | Unscheduled |
 | Use three spells in exploration and combat against three enemy types and a boss | Planned | Unscheduled |
@@ -68,6 +69,10 @@ The village road exits east at column 31 on rows 15–17. Each row connects to t
 A line of trees divides the forest. Roots block the road beneath a faded star. Casting Light from the west approach illuminates the star and clears two road cells. The gate inscription and the forest trail can be revealed in either order. A traveler without Light can return to the village. The trail stays open on later visits during the session.
 
 Keep the keeper, pedestal, inscription and fountain in the village. On return, restore the book, page, inscription and dialogue to the state the player earned. Reset starts a fresh journey.
+
+### Feedback from the first dungeon
+
+Players asked about collectibles, player health, enemies and hazards during the [three-room playtest](../../milestones/86-three-room-journey.md). The loose page already teaches Light. A useful next experiment would be a single encounter where the player can see health change, recognize a danger and decide whether to collect an item. The reward, damage rules and recovery behavior remain open design questions.
 
 ### Dungeon and campaign
 
