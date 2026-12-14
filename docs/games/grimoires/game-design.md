@@ -10,6 +10,8 @@ This top-down action RPG for the Sega Master System has one guiding rule. **Ever
 
 ## Progress across releases
 
+In [v1.15.0](../../releases/v1.15.0.md) the traveler can heal with forest fruit, stun moths with Light and restart after losing three lives.
+
 In [v1.14.0](../../releases/v1.14.0.md) the traveler can enter the ruins, cross the broken floor and bring the tablet’s clue to the keeper.
 
 In [v1.13.0](../../releases/v1.13.0.md) the traveler can open the forest trail with Light and return to the village. Playtest feedback led to widening the crossing to cover the whole road.
@@ -29,10 +31,10 @@ In [v1.13.0](../../releases/v1.13.0.md) the traveler can open the forest trail w
 | Reveal stepping stones with Light | Released | [v1.14.0 · 84](../../milestones/84-stepping-stones.md) |
 | Bring the tablet’s clue to the keeper | Released | [v1.14.0 · 85](../../milestones/85-tablet.md) |
 | Playtest the three-room journey without hints | Complete | [v1.14.0 · 86](../../milestones/86-three-room-journey.md) |
-| Lose hearts on thorns and recover at the forest entrance | Implemented | [v1.15.0 · 89](../../milestones/89-forest-health.md) |
-| Restore one heart with the forest fruit | Implemented | [v1.15.0 · 90](../../milestones/90-healing-fruit.md) |
-| Evade the patrols or stun them with Light | Implemented | [v1.15.0 · 91](../../milestones/91-forest-patrol.md) |
-| Cross the vertical patrol and restart after three lives | Implemented | [v1.15.0 · 92](../../milestones/92-encounter-playtest.md) |
+| Lose hearts on thorns and recover at the forest entrance | Released | [v1.15.0 · 89](../../milestones/89-forest-health.md) |
+| Restore one heart with the forest fruit | Released | [v1.15.0 · 90](../../milestones/90-healing-fruit.md) |
+| Evade the patrols or stun them with Light | Released | [v1.15.0 · 91](../../milestones/91-forest-patrol.md) |
+| Cross the vertical patrol and restart after three lives | Released | [v1.15.0 · 92](../../milestones/92-encounter-playtest.md) |
 | Explore a dungeon and finish the 20–30 minute adventure | Planned | [Larger adventure](../../roadmaps/v1.12.0.md#beyond-the-village) · Unscheduled |
 | Expand to five NPCs, a main quest, two optional quests and one consequential choice | Planned | Unscheduled |
 | Use three spells in exploration and combat against three enemy types and a boss | Planned | Unscheduled |
