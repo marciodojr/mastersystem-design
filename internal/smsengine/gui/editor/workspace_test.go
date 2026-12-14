@@ -14,20 +14,27 @@ import (
 	"testing"
 
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
-	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/sound"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
+	mapeditor "github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/maps"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/project"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
 	soundeditor "github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/sound"
 	tileeditor "github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/tiles"
 )
 
 func TestGeneratedShellActionsDispatch(t *testing.T) {
-	project, err := createProject(t.TempDir())
+	project, err := project.Create(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}
-	w := &workspace{project: project, size: image.Pt(initialWidth, initialHeight), tab: logTab, room: roomEditor{dirty: true}}
+	w := &workspace{}
+	w.project = project
+	w.Size = image.Pt(initialWidth, initialHeight)
+	w.Tab = shell.LogTab
+	w.Map.Room = mapeditor.Room{Dirty: true}
+	w.bindEditors()
 	w.tiles, err = tileeditor.NewEmbedded(tile.NewProject(), nil, "", nil)
 	if err != nil {
 		t.Fatal(err)
@@ -36,29 +43,31 @@ func TestGeneratedShellActionsDispatch(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !w.click(actionRects(initialWidth)[0].Min) || w.latest.kind != ui.StatusError {
+	if !w.click(shell.ActionRects(initialWidth)[0].Min) || w.Logs.Latest.Kind != ui.StatusError {
 		t.Fatal("Save action did not route through the workspace save handler")
 	}
-	w.selectTab(playTab)
-	previous := w.latest.text
-	if !w.click(w.emulatorActionBounds(3).Min) {
+	w.selectTab(shell.PlayTab)
+	previous := w.Logs.Latest.Text
+	if !w.click(w.EmulatorActionBounds(3).Min) {
 		t.Fatal("Restart action was not handled")
 	}
-	if w.latest.text != previous {
+	if w.Logs.Latest.Text != previous {
 		t.Fatal("disabled Restart changed the status")
 	}
-	w.selectTab(logTab)
-	if !w.click(actionRects(initialWidth)[1].Min) || w.dialog != folderDialog {
+	w.selectTab(shell.LogTab)
+	if !w.click(shell.ActionRects(initialWidth)[1].Min) || w.Dialog != shell.FolderDialog {
 		t.Fatal("Open folder action did not open the folder dialog")
 	}
 }
 
 func TestWorkspaceBuildFailureKeepsPlayingROM(t *testing.T) {
-	p, err := createProject(t.TempDir())
+	p, err := project.Create(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}
-	w := &workspace{project: p}
+	w := &workspace{}
+	w.project = p
+	w.bindEditors()
 	if err := w.build(true); err != nil {
 		t.Fatal(err)
 	}
@@ -69,14 +78,14 @@ func TestWorkspaceBuildFailureKeepsPlayingROM(t *testing.T) {
 	})
 	first := w.play
 	image := bytes.Clone(w.playingROM)
-	path := filepath.Join(p.root, "cmd", "main.go")
+	path := filepath.Join(p.Root, "cmd", "main.go")
 	if err := os.WriteFile(path, []byte("invalid Go"), 0644); err != nil {
 		t.Fatal(err)
 	}
 	if err := w.build(true); err == nil {
 		t.Fatal("invalid source built")
 	}
-	saved, err := os.ReadFile(p.output)
+	saved, err := os.ReadFile(p.Output)
 	if err != nil || !bytes.Equal(saved, image) || w.play != first || !bytes.Equal(w.playingROM, image) {
 		t.Fatalf("failed build replaced the last working session or output: %v", err)
 	}
@@ -103,56 +112,6 @@ func TestWorkspaceBuildFailureKeepsPlayingROM(t *testing.T) {
 	}
 }
 
-func TestProjectCreationPreservesExistingSource(t *testing.T) {
-	dir := t.TempDir()
-	path := filepath.Join(dir, "main.go")
-	const original = "existing source"
-	if err := os.WriteFile(path, []byte(original), 0644); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := createProject(dir); err == nil {
-		t.Fatal("created a project over existing source")
-	}
-	data, err := os.ReadFile(path)
-	if err != nil || string(data) != original {
-		t.Fatalf("existing source changed: %q, %v", data, err)
-	}
-	if _, err := os.Stat(filepath.Join(dir, projectManifest)); !os.IsNotExist(err) {
-		t.Fatalf("creation left an incomplete manifest: %v", err)
-	}
-}
-
-func TestOpenWorkspaceCreatesAndReopensInCurrentDirectory(t *testing.T) {
-	dir := t.TempDir()
-	t.Chdir(dir)
-	first, err := openProject(".")
-	if err != nil {
-		t.Fatal(err)
-	}
-	second, err := openProject(dir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if first != second || filepath.Base(first.manifest) != projectManifest {
-		t.Fatalf("created workspace %v, reopened %v", first, second)
-	}
-}
-
-func TestOpenWorkspaceCreatesInNamedFolder(t *testing.T) {
-	dir := t.TempDir()
-	t.Chdir(dir)
-	const folder = "named folder"
-	if _, err := openProject(folder); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := os.Stat(filepath.Join(dir, folder, projectManifest)); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := os.Stat(filepath.Join(dir, projectManifest)); !os.IsNotExist(err) {
-		t.Fatalf("unexpected manifest in caller's directory: %v", err)
-	}
-}
-
 func TestWorkspaceBuildUsesSavedEmbeddedAssets(t *testing.T) {
 	dir := t.TempDir()
 	w, err := newWorkspace()
@@ -165,12 +124,12 @@ func TestWorkspaceBuildUsesSavedEmbeddedAssets(t *testing.T) {
 	if w.tiles == nil || w.sound == nil {
 		t.Fatal("workspace did not load both editors")
 	}
-	cfg, err := w.project.readConfig()
+	cfg, err := w.project.ReadConfig()
 	if err != nil {
 		t.Fatal(err)
 	}
 	cfg.Palettes.Assets[0].Colors[1] = 0x3f
-	if err := w.project.saveConfig(cfg); err != nil {
+	if err := w.project.SaveConfig(cfg); err != nil {
 		t.Fatal(err)
 	}
 	if err := w.build(false); err != nil {
@@ -184,26 +143,27 @@ func TestWorkspaceBuildUsesSavedEmbeddedAssets(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(names) != 3 || names[0].Name() != "build" || names[1].Name() != "cmd" || names[2].Name() != projectManifest {
+	if len(names) != 3 || names[0].Name() != "build" || names[1].Name() != "cmd" || names[2].Name() != project.ManifestName {
 		t.Fatalf("unexpected workspace layout: %v", names)
 	}
 }
 
-func entityPoint(t *testing.T, w *workspace, l mapLayout, kind string) image.Point {
+func entityPoint(t *testing.T, w *workspace, l mapeditor.Layout, kind string) image.Point {
 	t.Helper()
-	for i, d := range w.entityChoices() {
+	for i, d := range w.Map.EntityChoices() {
 		if d.Kind == kind {
-			return l.entityOption(i).Min
+			return l.EntityOption(i).Min
 		}
 	}
 	t.Fatalf("no %s definition", kind)
 	return image.Point{}
 }
-func mapBrushPoint(t *testing.T, layout mapLayout, attribute mapBrushAttribute, value int) image.Point {
+
+func mapBrushPoint(t *testing.T, layout mapeditor.Layout, attribute mapeditor.MapBrushAttribute, value int) image.Point {
 	t.Helper()
-	for row, control := range generatedMapInspector.BrushAttributes {
+	for row, control := range mapeditor.Inspector.BrushAttributes {
 		if control.Attribute == attribute {
-			return layout.brushField(row, value).Min
+			return layout.BrushField(row, value).Min
 		}
 	}
 	t.Fatalf("Brush attribute %v is missing", attribute)
@@ -233,27 +193,27 @@ func TestWorkspaceRoomPaintSaveAndBuild(t *testing.T) {
 	})
 	initial := bytes.Clone(w.playingROM)
 
-	w.selectTab(mapTab)
-	layout := w.mapLayout()
+	w.selectTab(shell.MapTab)
+	layout := w.Map.Layout()
 	at := func(row, column int) image.Point {
-		return w.room.ContentOrigin().Add(image.Pt(column*w.room.CellSize()+1, row*w.room.CellSize()+1))
+		return w.Map.Room.ContentOrigin().Add(image.Pt(column*w.Map.Room.CellSize()+1, row*w.Map.Room.CellSize()+1))
 	}
-	click := func(point image.Point) { w.updateRoom(point, true, true) }
-	click(generatedMapToolbar.controlBounds(layout.toolbar, "grid").Min)
-	if !w.room.hideGrid || w.room.dirty {
+	click := func(point image.Point) { w.Map.UpdateRoom(point, true, true) }
+	click(mapeditor.Toolbar.ControlBounds(layout.Toolbar, "grid").Min)
+	if !w.Map.Room.HideGrid || w.Map.Room.Dirty {
 		t.Fatal("hiding the map grid must only change viewport presentation")
 	}
-	click(generatedMapToolbar.controlBounds(layout.toolbar, "grid").Min)
-	if w.room.hideGrid {
+	click(mapeditor.Toolbar.ControlBounds(layout.Toolbar, "grid").Min)
+	if w.Map.Room.HideGrid {
 		t.Fatal("the grid should be visible after toggling it back on")
 	}
-	click(inspectorHeader(layout.visibility).Min)
-	layout = w.mapLayout()
-	for index := range panelCheckboxChildren(generatedMapInspector.Children) {
-		click(layout.overlayOption(index).Min)
+	click(mapeditor.InspectorHeader(layout.Visibility).Min)
+	layout = w.Map.Layout()
+	for index := range mapeditor.PanelCheckboxChildren(mapeditor.Inspector.Children) {
+		click(layout.OverlayOption(index).Min)
 	}
 	click(mapPriorityBounds(t, layout, false, false).Min)
-	if w.room.dirty || w.room.tool != paintTiles {
+	if w.Map.Room.Dirty || w.Map.Room.Tool != mapeditor.PaintTiles {
 		t.Fatal("visibility changed the active tool or workspace data")
 	}
 	if err := w.save(); err != nil {
@@ -266,63 +226,63 @@ func TestWorkspaceRoomPaintSaveAndBuild(t *testing.T) {
 		t.Fatal("visibility settings changed the ROM")
 	}
 
-	w.selectTab(mapTab)
-	click(layout.picker.Min.Add(image.Pt(layout.pickerCell, 0)))
-	click(layout.transformButton(3).Min)
-	click(layout.transformButton(2).Min)
-	click(layout.transformButton(0).Min)
-	click(mapBrushPoint(t, layout, brushPriority, 1))
-	click(mapBrushPoint(t, layout, brushPalette, 1))
+	w.selectTab(shell.MapTab)
+	click(layout.Picker.Min.Add(image.Pt(layout.PickerCell, 0)))
+	click(layout.TransformButton(3).Min)
+	click(layout.TransformButton(2).Min)
+	click(layout.TransformButton(0).Min)
+	click(mapBrushPoint(t, layout, mapeditor.BrushPriority, 1))
+	click(mapBrushPoint(t, layout, mapeditor.BrushPalette, 1))
 	click(at(1, 1))
 	painted := tilemap.Cell{Tile: 1, Transform: tilemap.FlipHorizontal, Palette: 1, Priority: true}
 
-	click(mapToolPoint(t, layout, paintSolid))
-	layout = w.mapLayout()
+	click(mapToolPoint(t, layout, mapeditor.PaintSolid))
+	layout = w.Map.Layout()
 	click(at(1, 2))
-	w.updateRoom(at(1, 3), false, true)
-	w.updateRoom(at(1, 2), false, true)
-	if w.room.Environment[1][2].Properties != tilemap.Solid || w.room.Environment[1][3].Properties != tilemap.Solid {
+	w.Map.UpdateRoom(at(1, 3), false, true)
+	w.Map.UpdateRoom(at(1, 2), false, true)
+	if w.Map.Room.Environment[1][2].Properties != tilemap.Solid || w.Map.Room.Environment[1][3].Properties != tilemap.Solid {
 		t.Fatal("solid stroke did not toggle once per cell")
 	}
-	click(layout.toolButton("environment_brush", "inspect").Min)
+	click(layout.ToolButton("environment_brush", "inspect").Min)
 	click(at(1, 3))
-	click(layout.toolButton("cell_inspector", "clear").Min)
-	if w.room.Environment[1][3].Properties != 0 {
+	click(layout.ToolButton("cell_inspector", "clear").Min)
+	if w.Map.Room.Environment[1][3].Properties != 0 {
 		t.Fatal("inspect and clear did not remove the properties")
 	}
 
-	click(mapToolPoint(t, layout, placeSpawn))
-	layout = w.mapLayout()
+	click(mapToolPoint(t, layout, mapeditor.PlaceSpawn))
+	layout = w.Map.Layout()
 	click(entityPoint(t, w, layout, "pickup"))
-	count := len(w.room.Placements)
+	count := len(w.Map.Room.Placements)
 	click(at(1, 2))
-	if len(w.room.Placements) != count || w.room.Environment[1][2].Properties != tilemap.Solid {
+	if len(w.Map.Room.Placements) != count || w.Map.Room.Environment[1][2].Properties != tilemap.Solid {
 		t.Fatal("attempting to place on a solid cell changed the map")
 	}
 	click(at(1, 1))
 	graphics, _ := w.tiles.Snapshot()
-	w.room.rightClick(at(1, 1), graphics)
-	selected := w.room.selectedEntity
-	w.room.moveEntity = true
+	w.Map.Room.RightClick(at(1, 1), graphics)
+	selected := w.Map.Room.SelectedEntity
+	w.Map.Room.MoveEntity = true
 	click(at(1, 2))
-	if w.room.Placements[len(w.room.Placements)-1].Column != 1 || !w.room.moveEntity {
+	if w.Map.Room.Placements[len(w.Map.Room.Placements)-1].Column != 1 || !w.Map.Room.MoveEntity {
 		t.Fatal("attempting to move to a solid cell changed the placement")
 	}
 	click(at(1, 3))
-	moved := w.room.Placements[len(w.room.Placements)-1]
+	moved := w.Map.Room.Placements[len(w.Map.Room.Placements)-1]
 	if moved.ID != selected || moved.Column != 3 || moved.Row != 1 || moved.DefinitionID != "default-gem" {
 		t.Fatalf("move should preserve instance and definition IDs: %+v", moved)
 	}
-	w.room.removeSelectedEntity()
-	if len(w.room.Placements) != count || w.room.Visual[1][1] != painted {
+	w.Map.Room.RemoveSelectedEntity()
+	if len(w.Map.Room.Placements) != count || w.Map.Room.Visual[1][1] != painted {
 		t.Fatal("removal changed the tile or an unrelated entity")
 	}
 	click(at(1, 1))
 	click(entityPoint(t, w, layout, "player"))
 	click(at(1, 1))
-	w.selectTab(soundTab)
-	w.selectTab(mapTab)
-	if !w.room.dirty || w.room.Visual[1][1] != painted {
+	w.selectTab(shell.SoundTab)
+	w.selectTab(shell.MapTab)
+	if !w.Map.Room.Dirty || w.Map.Room.Visual[1][1] != painted {
 		t.Fatal("tab switching lost unsaved edits")
 	}
 	if err := w.save(); err != nil {
@@ -331,11 +291,11 @@ func TestWorkspaceRoomPaintSaveAndBuild(t *testing.T) {
 	if err := w.open(root); err != nil {
 		t.Fatal(err)
 	}
-	if w.room.Visual[1][1] != painted || w.room.Environment[1][2].Properties != tilemap.Solid {
+	if w.Map.Room.Visual[1][1] != painted || w.Map.Room.Environment[1][2].Properties != tilemap.Solid {
 		t.Fatal("reopening lost visual or collision data")
 	}
 	var spawn, pickup bool
-	for _, entity := range w.room.Placements {
+	for _, entity := range w.Map.Room.Placements {
 		if entity.Row == 1 && entity.Column == 1 {
 			spawn = spawn || entity.Type == tilemap.Spawn
 			pickup = pickup || entity.Type == tilemap.Pickup
@@ -363,37 +323,9 @@ func TestWorkspaceRoomPaintSaveAndBuild(t *testing.T) {
 	if err := w.build(true); err == nil {
 		t.Fatal("invalid source built")
 	}
-	saved, err := os.ReadFile(w.project.output)
+	saved, err := os.ReadFile(w.project.Output)
 	if err != nil || w.play != playback || !bytes.Equal(w.playingROM, playing) || !bytes.Equal(saved, playing) {
 		t.Fatalf("failed mapped build changed the active ROM, session or cartridge: %v", err)
-	}
-}
-
-func TestRoomSwapRemapsUsedTiles(t *testing.T) {
-	room := roomEditor{Layers: tilemap.NewLayers()}
-	copy(room.Visual[0], []tilemap.Cell{{Tile: 1, Transform: tilemap.Rotate90}, {}, {Tile: 1}, {Tile: 2}})
-	room.Scenery[0][1] = &tilemap.Cell{Tile: 2}
-	want := []tilemap.Cell{{Tile: 2, Transform: tilemap.Rotate90}, {}, {Tile: 2}, {Tile: 1}}
-	if !room.swap(1, 2) || !slices.Equal(room.Visual[0][:len(want)], want) || room.Scenery[0][1].Tile != 1 || !room.dirty {
-		t.Fatalf("swap failed to preserve the artwork: %+v", room)
-	}
-	if room.swap(2, tilemap.PatternLimit) || !slices.Equal(room.Visual[0][:len(want)], want) {
-		t.Fatal("swap moved a used tile beyond the supported background patterns")
-	}
-}
-
-func TestProjectRejectsMissingActorDefinitions(t *testing.T) {
-	cfg, err := rombuild.ReadProject(filepath.Join("..", "..", "..", "..", "romkit", "examples", "gopickuproom", "smsengine.json"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	cfg.Placements[0].DefinitionID = ""
-	if err := cfg.ValidateWorkspace(); err == nil || !strings.Contains(err.Error(), "explicit definition") {
-		t.Fatalf("missing definition: %v", err)
-	}
-	cfg.ActorLibrary = nil
-	if err := cfg.ValidateWorkspace(); err == nil || !strings.Contains(err.Error(), "actorLibrary") {
-		t.Fatalf("missing actor library: %v", err)
 	}
 }
 
@@ -412,28 +344,28 @@ func TestWorkspaceBuildDiagnosticsAndRecovery(t *testing.T) {
 	}
 	defer w.finish(nil)
 	build := func() {
-		w.selectTab(playTab)
+		w.selectTab(shell.PlayTab)
 		if w.play != nil && !w.play.Paused() {
-			w.click(w.emulatorActionBounds(1).Min)
+			w.click(w.EmulatorActionBounds(1).Min)
 		}
-		w.click(w.emulatorActionBounds(2).Min)
-		if w.queuedBuild != buildAndPlayROM {
+		w.click(w.EmulatorActionBounds(2).Min)
+		if w.QueuedBuild != shell.BuildAndPlayROM {
 			t.Fatal("Build & Play unavailable while idle or paused")
 		}
-		w.buildStatusDrawn = true
+		w.BuildStatusDrawn = true
 		w.runQueuedBuild()
 	}
 
 	build()
 	playing := w.play
 	published := bytes.Clone(w.playingROM)
-	if w.latest.level >= slog.LevelError || playing == nil {
-		t.Fatalf("initial build failed: %s", w.latest.text)
+	if w.Logs.Latest.Level >= slog.LevelError || playing == nil {
+		t.Fatalf("initial build failed: %s", w.Logs.Latest.Text)
 	}
 	var logText strings.Builder
-	for _, line := range w.log {
+	for _, line := range w.Logs.Lines {
 		logText.WriteByte('\n')
-		logText.WriteString(line.text)
+		logText.WriteString(line.Text)
 	}
 	_, measurement, found := strings.Cut(logText.String(), "Cartridge payload measured ")
 	var code, assets, free, limit int
@@ -442,8 +374,8 @@ func TestWorkspaceBuildDiagnosticsAndRecovery(t *testing.T) {
 	if !found || err != nil || n != 4 || code <= 0 || assets <= 0 || free <= 0 || code+assets+free != limit || limit != 0x7ff0 {
 		t.Fatalf("invalid workspace usage %q: %v", measurement, err)
 	}
-	if !strings.Contains(w.latest.text, "[EMU] Emulator started region=NTSC") {
-		t.Fatalf("missing playback status: %s", w.latest.text)
+	if !strings.Contains(w.Logs.Latest.Text, "[EMU] Emulator started region=NTSC") {
+		t.Fatalf("missing playback status: %s", w.Logs.Latest.Text)
 	}
 	if padding := published[code+assets : limit]; !bytes.Equal(padding, bytes.Repeat([]byte{0xff}, free)) {
 		t.Fatal("reported free space does not match the cartridge padding")
@@ -452,21 +384,21 @@ func TestWorkspaceBuildDiagnosticsAndRecovery(t *testing.T) {
 	assertFailure := func(terms ...string) {
 		t.Helper()
 		build()
-		if w.latest.level < slog.LevelError {
+		if w.Logs.Latest.Level < slog.LevelError {
 			t.Fatal("invalid build succeeded")
 		}
 		for _, term := range terms {
-			if !strings.Contains(w.latest.text, term) {
-				t.Fatalf("build diagnostic %q is missing %q", w.latest.text, term)
+			if !strings.Contains(w.Logs.Latest.Text, term) {
+				t.Fatalf("build diagnostic %q is missing %q", w.Logs.Latest.Text, term)
 			}
 		}
-		saved, err := os.ReadFile(w.project.output)
+		saved, err := os.ReadFile(w.project.Output)
 		if err != nil || !bytes.Equal(saved, published) || w.play != playing || !bytes.Equal(w.playingROM, published) {
 			t.Fatalf("failed build replaced the published ROM or play session: %v", err)
 		}
 	}
 
-	config, err := w.project.readConfig()
+	config, err := w.project.ReadConfig()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -477,7 +409,7 @@ func TestWorkspaceBuildDiagnosticsAndRecovery(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(w.project.manifest, data, 0o644); err != nil {
+		if err := os.WriteFile(w.project.Manifest, data, 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -509,9 +441,9 @@ func TestWorkspaceBuildDiagnosticsAndRecovery(t *testing.T) {
 
 	writeSource("sms.FillScreen(21)\n")
 	build()
-	if w.latest.level >= slog.LevelError || w.play == playing || bytes.Equal(w.playingROM, published) ||
-		!strings.Contains(w.latest.text, "[EMU] Emulator started") {
-		t.Fatalf("Build & Play did not recover with the corrected project: %s", w.latest.text)
+	if w.Logs.Latest.Level >= slog.LevelError || w.play == playing || bytes.Equal(w.playingROM, published) ||
+		!strings.Contains(w.Logs.Latest.Text, "[EMU] Emulator started") {
+		t.Fatalf("Build & Play did not recover with the corrected project: %s", w.Logs.Latest.Text)
 	}
 }
 
@@ -531,31 +463,31 @@ func TestWorkspaceBuildThenPlayUsesPublishedROM(t *testing.T) {
 	})
 	index := func(action string) int {
 		t.Helper()
-		i := slices.IndexFunc(emulatorToolbar.Items, func(item toolbarItemConfig) bool { return item.Action == action })
+		i := slices.IndexFunc(shell.EmulatorToolbar.Items, func(item shell.ToolbarItem) bool { return item.Action == action })
 		if i < 0 {
 			t.Fatalf("missing %s", action)
 		}
 		return i
 	}
 	click := func(action string) {
-		w.selectTab(playTab)
-		w.click(w.emulatorBounds()[index(action)].Min)
+		w.selectTab(shell.PlayTab)
+		w.click(w.EmulatorBounds()[index(action)].Min)
 	}
-	playItem := &emulatorToolbar.Items[index("emulator.play")]
+	playItem := &shell.EmulatorToolbar.Items[index("emulator.play")]
 	original := playItem.Reset
 	defer func() { playItem.Reset = original }()
 	playItem.Reset = false
 	build := func() {
 		click("project.build")
-		w.buildStatusDrawn = true
+		w.BuildStatusDrawn = true
 		w.runQueuedBuild()
 	}
 	toggle := func() { click("emulator.play") }
 	checkControls := func(playing bool) {
 		t.Helper()
-		control, _ := w.emulatorControl(*playItem)
-		buildPlay, buildEnabled := w.emulatorControl(emulatorToolbar.Items[index("project.build_and_play")])
-		_, restartEnabled := w.emulatorControl(emulatorToolbar.Items[index("emulator.restart")])
+		control, _ := w.EmulatorControl(*playItem)
+		buildPlay, buildEnabled := w.EmulatorControl(shell.EmulatorToolbar.Items[index("project.build_and_play")])
+		_, restartEnabled := w.EmulatorControl(shell.EmulatorToolbar.Items[index("emulator.restart")])
 		if buildPlay.Variant != "secondary" || buildEnabled == playing || restartEnabled != playing {
 			t.Fatalf("playing=%t: Build & Play %s enabled=%t, Restart enabled=%t", playing, buildPlay.Variant, buildEnabled, restartEnabled)
 		}
@@ -565,34 +497,34 @@ func TestWorkspaceBuildThenPlayUsesPublishedROM(t *testing.T) {
 	}
 	checkControls(false)
 	click("emulator.restart")
-	if w.latest.level >= slog.LevelError {
+	if w.Logs.Latest.Level >= slog.LevelError {
 		t.Fatal("disabled Restart dispatched before Play")
 	}
 
 	toggle()
-	if w.play != nil || !strings.Contains(w.latest.text, "build a ROM first") {
-		t.Fatalf("Play before Build should explain how to start: %s", w.latest.text)
+	if w.play != nil || !strings.Contains(w.Logs.Latest.Text, "build a ROM first") {
+		t.Fatalf("Play before Build should explain how to start: %s", w.Logs.Latest.Text)
 	}
 	build()
-	if w.play != nil || w.latest.level >= slog.LevelError {
-		t.Fatalf("Build should succeed without opening playback: %s", w.latest.text)
+	if w.play != nil || w.Logs.Latest.Level >= slog.LevelError {
+		t.Fatalf("Build should succeed without opening playback: %s", w.Logs.Latest.Text)
 	}
 	toggle()
-	if w.tab != playTab || w.play == nil {
-		t.Fatalf("Play did not boot the published ROM: %s", w.latest.text)
+	if w.Tab != shell.PlayTab || w.play == nil {
+		t.Fatalf("Play did not boot the published ROM: %s", w.Logs.Latest.Text)
 	}
 	first := w.play
 	firstROM := bytes.Clone(w.playingROM)
 	checkControls(true)
 	click("project.build_and_play")
-	if w.queuedBuild != noBuild {
+	if w.QueuedBuild != shell.NoBuild {
 		t.Fatal("disabled Build & Play queued a build")
 	}
 	toggle()
 	checkControls(false)
 	click("emulator.restart")
-	w.selectTab(tilesTab)
-	w.selectTab(playTab)
+	w.selectTab(shell.TilesTab)
+	w.selectTab(shell.PlayTab)
 	if w.play != first || !w.play.Paused() {
 		t.Fatal("manual pause lost on Restart or tab switch")
 	}
@@ -601,7 +533,7 @@ func TestWorkspaceBuildThenPlayUsesPublishedROM(t *testing.T) {
 	}
 	checkControls(false)
 	toggle()
-	if w.tab != playTab || w.play != first || w.play.Paused() {
+	if w.Tab != shell.PlayTab || w.play != first || w.play.Paused() {
 		t.Fatal("Play reset the unchanged ROM instead of resuming")
 	}
 
@@ -615,7 +547,7 @@ func TestWorkspaceBuildThenPlayUsesPublishedROM(t *testing.T) {
 	}
 	toggle() // Pause the old image.
 	toggle() // Load the new build.
-	published, err := os.ReadFile(w.project.output)
+	published, err := os.ReadFile(w.project.Output)
 	if err != nil || w.play == first || bytes.Equal(firstROM, w.playingROM) || !bytes.Equal(published, w.playingROM) {
 		t.Fatalf("Play did not load the most recently built ROM: %v", err)
 	}
@@ -628,9 +560,9 @@ func TestWorkspaceBuildThenPlayUsesPublishedROM(t *testing.T) {
 	second = w.play
 	toggle()
 	click("project.build_and_play")
-	w.buildStatusDrawn = true
+	w.BuildStatusDrawn = true
 	w.runQueuedBuild()
-	if w.play == second || w.play == nil || w.tab != playTab {
+	if w.play == second || w.play == nil || w.Tab != shell.PlayTab {
 		t.Fatal("Build & Play did not launch a new session")
 	}
 
@@ -645,22 +577,24 @@ func TestWorkspaceBuildThenPlayUsesPublishedROM(t *testing.T) {
 }
 
 func TestWorkspaceBankedBuild(t *testing.T) {
-	p, err := createProject(t.TempDir())
+	p, err := project.Create(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}
-	cfg, err := p.readConfig()
+	cfg, err := p.ReadConfig()
 	if err != nil {
 		t.Fatal(err)
 	}
 	cfg.Cartridge = "sega-64k"
-	if err := p.saveConfig(cfg); err != nil {
+	if err := p.SaveConfig(cfg); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(p.root, "cmd", "main.go"), []byte("package main\nfunc main() {}\n"), 0644); err != nil {
+	if err := os.WriteFile(filepath.Join(p.Root, "cmd", "main.go"), []byte("package main\nfunc main() {}\n"), 0644); err != nil {
 		t.Fatal(err)
 	}
-	w := &workspace{project: p}
+	w := &workspace{}
+	w.project = p
+	w.bindEditors()
 	t.Cleanup(func() {
 		if err := w.finish(nil); err != nil {
 			t.Error(err)

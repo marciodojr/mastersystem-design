@@ -4,7 +4,7 @@
 
 ## Map Editor redesign
 
-The [workspace](../../internal/smsengine/gui/editor/ui/workspaces/map.yaml) composes a mode rail, a flexible [shared canvas](../../internal/frontend/ui/canvas.yaml) and a resizable [right inspector](../../internal/smsengine/gui/editor/ui/panels/map-inspector.yaml). The [toolbar](../../internal/smsengine/gui/editor/ui/toolbars/map.yaml) groups Undo, Redo and Grid. Map rendering, placement, history and project changes stay in Go.
+The [workspace](../../internal/smsengine/gui/editor/maps/ui/workspaces/map.yaml) composes a mode rail, a flexible [shared canvas](../../internal/frontend/ui/canvas.yaml) and a resizable [right inspector](../../internal/smsengine/gui/editor/maps/ui/panels/map-inspector.yaml). The [toolbar](../../internal/smsengine/gui/editor/maps/ui/toolbars/map.yaml) groups Undo, Redo and Grid. Map rendering, placement, history and project changes stay in Go.
 
 ### Visual mode and tile selection
 
@@ -43,7 +43,7 @@ The final suite passed with `EGL_PLATFORM=x11 xvfb-run -a go test ./...` and `go
 
 ## Contextual inspector redesign
 
-The four stages below extend M50. They supersede the earlier Environment shortcuts, entity list and Selection attribute toggles. See the [editing guide](../guides/smsengine-workspace.md#work-with-map-layers) for keyboard and pointer workflows. All stages use the build-time [Map panel](../../internal/smsengine/gui/editor/ui/panels/map-inspector.yaml) and generated `panel_config_gen.go`. Go paths below are relative to `internal/smsengine/gui/editor` unless marked otherwise.
+The four stages below extend M50. They supersede the earlier Environment shortcuts, entity list and Selection attribute toggles. See the [editing guide](../guides/smsengine-workspace.md#work-with-map-layers) for keyboard and pointer workflows. All stages use the build-time [Map panel](../../internal/smsengine/gui/editor/maps/ui/panels/map-inspector.yaml) and generated `panel_config_gen.go`. Go paths below are relative to `internal/smsengine/gui/editor` unless marked otherwise.
 
 ### 1. Environment
 

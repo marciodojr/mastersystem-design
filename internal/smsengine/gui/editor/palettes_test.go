@@ -7,18 +7,20 @@ import (
 
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/assetlibrary"
+	mapeditor "github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/maps"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
 )
 
 func TestPaletteTransactions(t *testing.T) {
 	w := openGraphicsFixture(t, "gotiles")
-	w.selectTab(palettesTab)
+	w.selectTab(shell.PalettesTab)
 	p := &w.palettes
 	p.Library = assetlibrary.Library{Dir: t.TempDir()}
 	do := func(action string, n int) {
 		t.Helper()
-		w.beginEditorHistory(true)
+		w.History.Begin(true)
 		w.palettes.Apply(action, n)
-		w.finishEditorHistory(false)
+		w.History.Finish(false)
 		if p.Problem != "" {
 			t.Fatal(p.Problem)
 		}
@@ -27,22 +29,22 @@ func TestPaletteTransactions(t *testing.T) {
 	p.Index = 3
 	do("color", 42)
 	g, _ := w.tiles.Snapshot()
-	if g.Palette[3] != 42 || w.room.alternatePalette != nil || !w.room.redraw || !w.hasUnsavedChanges() {
+	if g.Palette[3] != 42 || w.Map.Room.AlternatePalette != nil || !w.Map.Room.Redraw || !w.hasUnsavedChanges() {
 		t.Fatal("missing shared edit")
 	}
-	w.restoreEditorHistory(false)
+	w.History.Restore(false)
 	if !reflect.DeepEqual(p.Catalog, before) || w.hasUnsavedChanges() {
 		t.Fatal("undo did not restore saved catalog")
 	}
-	w.restoreEditorHistory(true)
+	w.History.Restore(true)
 	if p.Catalog.Assets[0].Colors[3] != 42 {
 		t.Fatal("redo")
 	}
 	p.Begin("Duplicate")
 	do("Duplicate", 0)
 	do("color", 11)
-	w.assignMapPalette(1, p.Selected)
-	if w.room.alternatePalette == nil || w.room.alternatePalette[3] != 11 || p.Catalog.Assets[0].Colors[3] != 42 {
+	w.Map.AssignMapPalette(1, p.Selected)
+	if w.Map.Room.AlternatePalette == nil || w.Map.Room.AlternatePalette[3] != 11 || p.Catalog.Assets[0].Colors[3] != 42 {
 		t.Fatal("alternate not independent")
 	}
 	p.Begin("Publish")
@@ -61,43 +63,43 @@ func TestPaletteTransactions(t *testing.T) {
 	p.Begin("Delete")
 	p.Replacement = p.Catalog.Assets[1].ID
 	do("Delete", 0)
-	if w.room.alternatePalette != nil || len(p.Catalog.Assets) != 1 {
+	if w.Map.Room.AlternatePalette != nil || len(p.Catalog.Assets) != 1 {
 		t.Fatal("replacement")
 	}
-	w.restoreEditorHistory(false)
+	w.History.Restore(false)
 	if !reflect.DeepEqual(p.Catalog, both) {
 		t.Fatal("undo failed to restore references")
 	}
-	root := w.project.root
-	w.project.root = w.project.manifest
+	root := w.project.Root
+	w.project.Root = w.project.Manifest
 	if err := w.save(); err == nil || !w.hasUnsavedChanges() {
 		t.Fatal("failed save lost dirty state")
 	}
-	w.project.root = root
+	w.project.Root = root
 	if err := w.save(); err != nil || w.hasUnsavedChanges() {
 		t.Fatal("retry", err)
 	}
 	if err := w.open(root); err != nil || !reflect.DeepEqual(w.palettes.Catalog, both) {
 		t.Fatal("reopen", err)
 	}
-	if _, err := w.project.build(); err != nil {
+	if _, err := w.project.Build(); err != nil {
 		t.Fatal(err)
 	}
 }
 
 func TestTileUndoPreservesPaletteEdits(t *testing.T) {
 	w := openGraphicsFixture(t, "gotiles")
-	w.beginEditorHistory(true)
+	w.History.Begin(true)
 	state := w.tiles.CaptureHistory()
 	state.Project.Tiles[0][1] ^= 1
 	w.tiles.RestoreHistory(state)
-	w.finishEditorHistory(false)
-	w.selectTab(palettesTab)
-	w.beginEditorHistory(true)
+	w.History.Finish(false)
+	w.selectTab(shell.PalettesTab)
+	w.History.Begin(true)
 	w.palettes.Apply("color", 19)
-	w.finishEditorHistory(false)
-	w.selectTab(tilesTab)
-	w.restoreEditorHistory(false)
+	w.History.Finish(false)
+	w.selectTab(shell.TilesTab)
+	w.History.Restore(false)
 	g, _ := w.tiles.Snapshot()
 	if g.Palette[0] != 19 || g.Tiles[0] == state.Project.Tiles[0] {
 		t.Fatal("tile undo overwrote palette or failed")
@@ -106,7 +108,7 @@ func TestTileUndoPreservesPaletteEdits(t *testing.T) {
 
 func TestPublishedPaletteSurvivesLocalEdits(t *testing.T) {
 	w := openGraphicsFixture(t, "gotiles")
-	w.selectTab(palettesTab)
+	w.selectTab(shell.PalettesTab)
 	p := &w.palettes
 	p.Library = assetlibrary.Library{Dir: t.TempDir()}
 	p.Begin("New")
@@ -133,7 +135,7 @@ func TestPublishedPaletteSurvivesLocalEdits(t *testing.T) {
 	if err := w.save(); err != nil {
 		t.Fatal(err)
 	}
-	if err := w.open(w.project.root); err != nil {
+	if err := w.open(w.project.Root); err != nil {
 		t.Fatal(err)
 	}
 	if got := w.palettes.Catalog.Assets; len(got) != 3 || got[2].Name != "Winter" || got[1].Name != "Summer" {
@@ -145,62 +147,62 @@ func TestMapPaletteHistoryPreservesColors(t *testing.T) {
 	w := openGraphicsFixture(t, "gopickuproom")
 	p := &w.palettes
 	old := p.Catalog.Clone()
-	w.selectTab(mapTab)
-	w.assignMapPalette(0, 1)
-	if !w.room.dirty || w.room.alternatePalette != nil || w.editorHistory[palettesTab].Dirty() {
+	w.selectTab(shell.MapTab)
+	w.Map.AssignMapPalette(0, 1)
+	if !w.Map.Room.Dirty || w.Map.Room.AlternatePalette != nil || w.History.Stacks[shell.PalettesTab].Dirty() {
 		t.Fatal("map assignment history ownership")
 	}
-	w.selectTab(palettesTab)
+	w.selectTab(shell.PalettesTab)
 	p.Selected = 1
-	w.beginEditorHistory(true)
+	w.History.Begin(true)
 	w.palettes.Apply("color", int(old.Assets[1].Colors[0]^1))
-	w.finishEditorHistory(false)
+	w.History.Finish(false)
 	edited := p.Catalog.Assets[1].Colors
-	w.selectTab(mapTab)
-	w.restoreMapHistory(false)
-	if w.room.dirty || !reflect.DeepEqual(p.Catalog.Slots, old.Slots) || p.Catalog.Assets[1].Colors != edited || *w.room.alternatePalette != edited {
+	w.selectTab(shell.MapTab)
+	w.Map.RestoreMapHistory(false)
+	if w.Map.Room.Dirty || !reflect.DeepEqual(p.Catalog.Slots, old.Slots) || p.Catalog.Assets[1].Colors != edited || *w.Map.Room.AlternatePalette != edited {
 		t.Fatal("undo overwrote later colors")
 	}
-	w.selectTab(palettesTab)
-	w.restoreEditorHistory(false)
+	w.selectTab(shell.PalettesTab)
+	w.History.Restore(false)
 	if !reflect.DeepEqual(p.Catalog, old) {
 		t.Fatal("palette undo changed slots")
 	}
-	w.selectTab(mapTab)
-	w.restoreMapHistory(true)
+	w.selectTab(shell.MapTab)
+	w.Map.RestoreMapHistory(true)
 	if err := w.save(); err != nil {
 		t.Fatal(err)
 	}
-	root := w.project.root
+	root := w.project.Root
 	if err := w.open(root); err != nil {
 		t.Fatal(err)
 	}
-	if w.room.alternatePalette != nil || w.palettes.Catalog.Slots[0] != old.Slots[1] {
+	if w.Map.Room.AlternatePalette != nil || w.palettes.Catalog.Slots[0] != old.Slots[1] {
 		t.Fatal("lost slot assignment")
 	}
 }
 
 func TestPaletteWorkspaceLayout(t *testing.T) {
 	w := openGraphicsFixture(t, "gopickuproom")
-	w.selectTab(palettesTab)
+	w.selectTab(shell.PalettesTab)
 	for _, size := range []image.Point{{minWidth, minHeight}, {initialWidth, initialHeight}} {
 		w.Layout(size.X, size.Y)
-		l := w.palettes.Layout(w.contentBounds())
+		l := w.palettes.Layout(w.ContentBounds())
 		for _, r := range []image.Rectangle{l.Rail, l.Canvas, l.Inspector, l.Browser} {
-			if !r.In(w.contentBounds()) || r.Empty() {
+			if !r.In(w.ContentBounds()) || r.Empty() {
 				t.Fatalf("outside workspace: %v", r)
 			}
 		}
 		if l.Rail.Overlaps(l.Canvas) || l.Canvas.Overlaps(l.Inspector) || l.Browser.Overlaps(l.Canvas) {
 			t.Fatal("overlapping panels")
 		}
-		for i := range paletteModes {
+		for i := range shell.PaletteModes {
 			if !ui.ToolButtonBounds(l.Rail, i).In(l.Rail) {
 				t.Fatal("mode outside rail")
 			}
 		}
-		bar := w.mapLayout().toolbar.Bounds
-		if mapPaletteMenu(bar, 0).Trigger().Overlaps(generatedMapToolbar.controlBounds(w.mapLayout().toolbar, "grid")) || !mapPaletteMenu(bar, 1).Trigger().In(bar) {
+		bar := w.Map.Layout().Toolbar.Bounds
+		if mapeditor.MapPaletteMenu(bar, 0).Trigger().Overlaps(mapeditor.Toolbar.ControlBounds(w.Map.Layout().Toolbar, "grid")) || !mapeditor.MapPaletteMenu(bar, 1).Trigger().In(bar) {
 			t.Fatal("palette selector overlaps Map tools")
 		}
 	}
@@ -208,7 +210,7 @@ func TestPaletteWorkspaceLayout(t *testing.T) {
 
 func TestSpritePalettePreviewIsIsolated(t *testing.T) {
 	w := openGraphicsFixture(t, "gopickuproom")
-	w.selectTab(spritesTab)
+	w.selectTab(shell.SpritesTab)
 	g, _ := w.tiles.Snapshot()
 	runtime := w.spritePalette(g)
 	other := runtime
@@ -222,7 +224,7 @@ func TestSpritePalettePreviewIsIsolated(t *testing.T) {
 	}
 	w.installPalettes(catalog, 0)
 	layout := w.actorLayout()
-	menu := toolbarDropdown(layout.Toolbar.Bounds, 204, 0)
+	menu := shell.ToolbarDropdown(layout.Toolbar.Bounds, 204, 0)
 	choose := func(row int) {
 		t.Helper()
 		for _, r := range []image.Rectangle{menu.Trigger(), menu.Row(row)} {
@@ -241,7 +243,7 @@ func TestSpritePalettePreviewIsIsolated(t *testing.T) {
 	if err := w.save(); err != nil {
 		t.Fatal(err)
 	}
-	saved, err := w.project.readConfig()
+	saved, err := w.project.ReadConfig()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -252,11 +254,11 @@ func TestSpritePalettePreviewIsIsolated(t *testing.T) {
 	if reflect.DeepEqual(original, w.actors.SpritePattern(g, slot, w.spritePreviewColors(g))) {
 		t.Fatal("preview reused runtime colors")
 	}
-	w.selectTab(entitiesTab)
+	w.selectTab(shell.EntitiesTab)
 	if !reflect.DeepEqual(original, w.actors.SpritePattern(g, slot, w.spritePalette(g))) {
 		t.Fatal("sprite preview leaked into entities")
 	}
-	w.selectTab(spritesTab)
+	w.selectTab(shell.SpritesTab)
 	choose(0)
 	if w.spritePreviewColors(g) != runtime || w.actors.PreviewPalette != 0 {
 		t.Fatal("failed to resume following Map slot 1")

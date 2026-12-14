@@ -2,7 +2,7 @@
 
 [Roadmap and exit criteria](../roadmaps/v1.11.0.md#66-assign-map-palettes-and-preserve-imports) · [Prerequisite 65](../roadmaps/v1.11.0.md#65-preview-indexed-tiles) · [User guide](../guides/use-asset-library.md#import-and-publish-tile-sets)
 
-[Map](../../internal/smsengine/gui/editor/map_palettes.go) owns the two project palette assignments. [Tile Set publication](../../internal/romkit/assetlibrary/tile_sets.go) stores the selected preview IDs in slot order. All seven bundled sets keep the original preview in slot 0 with slot 1 unset. The old single-ID field is rejected.
+[Map](../../internal/smsengine/gui/editor/maps/palettes.go) owns the two project palette assignments. [Tile Set publication](../../internal/romkit/assetlibrary/tile_sets.go) stores the selected preview IDs in slot order. All seven bundled sets keep the original preview in slot 0 with slot 1 unset. The old single-ID field is rejected.
 
 [Browse](../../internal/smsengine/gui/editor/tiles/tile_set_library.go) compares each available preview's ordered colors with its map slot. [Import](../../internal/romkit/tile/library.go) allocates local identities, preserves the indices and carries both optional references. Missing previews use map colors and remain available for repair. Publishing a new snapshot requires resolving or clearing any missing selection.
 

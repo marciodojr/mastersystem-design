@@ -17,6 +17,7 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
+	mapeditor "github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/maps"
 )
 
 const treeSource = `package main
@@ -118,9 +119,9 @@ func checkIndexedMap(t *testing.T, second bool) {
 		return data
 	}
 	checkTreeExport(t, read, g, summer, autumn, second)
-	r := roomEditor{Layers: layers, alternatePalette: &autumn}
-	r.overlays[normalArtwork], r.overlays[highArtwork] = true, true
-	background, sprites := r.rasterScene(g, actor.Defaults(len(g.Tiles)))
+	r := mapeditor.Room{Layers: layers, AlternatePalette: &autumn}
+	r.Overlays[mapeditor.NormalArtwork], r.Overlays[mapeditor.HighArtwork] = true, true
+	background, sprites := r.RasterScene(g, actor.Defaults(len(g.Tiles)))
 	// A priority pixel hides the sprite, background index zero admits it,
 	// and sprite index zero leaves the background visible.
 	if sprites.RGBAAt(16, 40).A != 0 || sprites.RGBAAt(17, 40).R != 255 || sprites.RGBAAt(19, 40).A != 0 {
@@ -161,6 +162,7 @@ func checkTreeExport(t *testing.T, read func(string) []byte, g tile.Project, sum
 		}
 	}
 }
+
 func checkTreeFrame(t *testing.T, rom []byte, background *image.RGBA) {
 	t.Helper()
 	t.Logf("ROM SHA-256 %x", sha256.Sum256(rom))

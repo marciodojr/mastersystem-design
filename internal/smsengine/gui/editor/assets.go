@@ -1,0 +1,210 @@
+package editor
+
+import (
+	"log/slog"
+	"maps"
+	"path/filepath"
+	"slices"
+
+	"github.com/marciodojr/mastersystem-design/internal/romkit/actor"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/assetlibrary"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/projectassets"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/sound"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/actorview"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/history"
+	mapeditor "github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/maps"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/palettes"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/project"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
+	soundeditor "github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/sound"
+)
+
+func (w *workspace) open(dir string) error {
+	p, err := project.Open(dir)
+	if err != nil {
+		return err
+	}
+	cfg, err := p.ReadConfig()
+	if err != nil {
+		return err
+	}
+	tiles, pair, err := cfg.Graphics()
+	if err != nil {
+		return err
+	}
+	if cfg.Tiles == nil {
+		tiles = tile.NewProject()
+	}
+	approvedDir, sharedDir := p.CatalogPath(), assetlibrary.DefaultDir
+	if w.libraryDir != "" {
+		approvedDir, sharedDir = w.libraryDir, w.libraryDir
+	}
+	tileView, err := w.tileModule.PrepareEmbedded(tiles, cfg.TileLayout, sharedDir, w.Logs.Notifier("TILES"))
+	if err != nil {
+		return err
+	}
+	// The current project owns its views until replacement can commit.
+	defer func() {
+		if w.tiles != tileView {
+			tileView.Dispose()
+		}
+	}()
+	rooms, err := mapeditor.PrepareRooms(cfg, tiles, pair)
+	if err != nil {
+		return err
+	}
+	effects := sound.NewLibrary()
+	if cfg.Sound != nil {
+		effects = *cfg.Sound
+	}
+	soundView, err := soundeditor.NewEmbedded(effects, filepath.Join(p.Root, "build", "sound-batches"), approvedDir, w.Logs.Notifier("SOUND"))
+	if err != nil {
+		return err
+	}
+	if err := w.closePlayback(); err != nil {
+		return err
+	}
+	w.deactivateEditor()
+	if w.tiles != nil {
+		w.tiles.Dispose()
+	}
+	w.project, w.name = p, cfg.Name
+	w.tiles, w.sound = tileView, soundView
+	w.bindEditors()
+	size := w.ContentBounds().Size()
+	w.tiles.Layout(size.X, size.Y)
+	var library actor.Library
+	if cfg.ActorLibrary != nil {
+		library = *cfg.ActorLibrary
+	}
+	w.actors = actorview.State{Library: library, Zoom: 4, Part: -1, Snap: true}
+	w.Map.OpenRooms(rooms, tiles)
+	if w.Map.Room.AlternatePalette != nil {
+		w.tiles.SetAlternatePalette(*w.Map.Room.AlternatePalette)
+	}
+	if cfg.Palettes == nil {
+		cfg.Palettes = projectassets.NewPalettes(tiles.Palette)
+	}
+	w.palettes = palettes.Editor{
+		Face: w.Face, Modes: shell.PaletteModes, BrowserHeight: shell.PaletteBrowserHeight,
+		Install: w.installPalettes, Graphics: w.tiles.Snapshot,
+		Sprites: func() []actor.Sprite { return w.actors.Library.Sprites },
+		Notify:  w.Logs.Notifier("PALETTES"), Catalog: *cfg.Palettes,
+		Library: assetlibrary.Library{Dir: sharedDir},
+	}
+	for i, pattern := range tiles.Tiles {
+		if slices.ContainsFunc(pattern[:], func(c byte) bool { return c != pattern[0] }) {
+			w.palettes.Sample = i
+			break
+		}
+	}
+	w.tiles.OnTilesChanged(func(change projectassets.TileChange) {
+		if change.Palette {
+			g, _ := w.tiles.Snapshot()
+			p := &w.palettes.Catalog
+			p.Assets[p.Index(p.Slots[0])].Colors = g.Palette
+		}
+	})
+	w.tiles.OnTilesChanged(w.Map.TilesChanged)
+	w.tiles.OnTilesChanged(w.spriteTilesChanged)
+	w.tiles.SetTileChangeHandlers(func(from, to int) bool {
+		for i := range w.Map.RoomCount() {
+			if !w.Map.RoomAt(i).CanSwap(from, to) {
+				return false
+			}
+		}
+		for i := range w.Map.RoomCount() {
+			w.Map.RoomAt(i).Swap(from, to)
+		}
+		w.actors.Swap(from, to)
+		w.History.ClearActorHistory()
+		return true
+	}, func() int {
+		if w.Map.Room.Visual != nil {
+			return tilemap.PatternLimit
+		}
+		return tile.MaxTiles
+	}, w.remapRemovedTiles)
+	w.History.Reset(cfg.Effects)
+	w.sound.SetEffectHandlers(func(old, new string) {
+		for asset, name := range w.History.Bindings {
+			if name == old {
+				w.History.Bindings[asset] = new
+			}
+		}
+	}, w.canRemoveEffect)
+	w.playingROM = nil
+	w.Tab, w.Dialog = shell.TilesTab, shell.NoDialog
+	w.activeEditor().Activate()
+	w.Logs.Event(slog.LevelInfo, "PROJECT", "Project opened", slog.String("name", w.name))
+	openedStatus := w.Logs.Latest
+	w.Logs.Event(slog.LevelInfo, "ASSETS", "Assets loaded", slog.Int("tiles", len(tiles.Tiles)),
+		slog.Int("sprites", len(library.Sprites)), slog.Int("animations", len(library.Animations)),
+		slog.Int("entities", len(library.Entities)), slog.Int("effects", len(effects.Effects)))
+	if w.Map.Room.Visual != nil {
+		w.Logs.Event(slog.LevelInfo, "MAP", "Map loaded", slog.Int("width", tilemap.Columns),
+			slog.Int("height", tilemap.Rows), slog.Int("placements", len(w.Map.Room.Placements)))
+	}
+	w.Logs.Latest = openedStatus
+	return nil
+}
+
+func (w *workspace) save() error {
+	w.Map.Room.Placement.Release()
+	w.tiles.CommitGesture()
+	w.sound.CommitGesture()
+	w.History.Finish(false)
+	cfg, err := w.project.ReadConfig()
+	if err != nil {
+		return err
+	}
+	tiles, layout := w.tiles.Snapshot()
+	var pending *history.Checkpoint
+	if w.sound.HasTextFocus() {
+		pending = w.History.CheckpointSoundEdit()
+	}
+	effects, err := w.sound.Snapshot()
+	if pending != nil && pending.Revision != w.sound.EditRevision() {
+		w.History.Record(shell.SoundTab, *pending)
+	}
+	if err != nil {
+		return err
+	}
+	cfg.Palettes = &w.palettes.Catalog
+	if err := cfg.SetGraphics(tiles); err != nil {
+		return err
+	}
+	cfg.TileLayout, cfg.Sound = layout, &effects
+	cfg.ActorLibrary = &w.actors.Library
+	if w.Map.Room.Visual != nil {
+		if err := w.Map.SaveRooms(&cfg, tiles); err != nil {
+			return err
+		}
+	} else {
+		cfg.Tilemap, cfg.Environment, cfg.Scenery, cfg.Placements = nil, nil, nil, nil
+	}
+	cfg.Effects = maps.Clone(w.History.Bindings)
+	if err := w.project.SaveConfig(cfg); err != nil {
+		return err
+	}
+	w.tiles.MarkSaved()
+	w.actors.Dirty = false
+	w.actors.Versions.MarkSaved()
+	w.History.MarkSaved()
+	w.Map.MarkSaved()
+
+	w.sound.MarkSaved()
+	w.name = cfg.Name
+	return nil
+}
+
+func (w *workspace) canRemoveEffect(effect string) bool {
+	for _, name := range w.History.Bindings {
+		if name == effect {
+			return false
+		}
+	}
+	return true
+}

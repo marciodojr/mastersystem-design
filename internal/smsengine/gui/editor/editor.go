@@ -1,65 +1,44 @@
 package editor
 
+//go:generate go run ../../../uigen -all -root ../../../..
+
 import (
 	"log/slog"
 
 	playview "github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/emulator"
-	mapeditor "github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/maps"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/view"
 )
 
 // Resolve against the current project and player, including after a rebuild.
 func (w *workspace) activeEditor() view.Editor {
-	switch w.tab {
-	case tilesTab:
+	switch w.Tab {
+	case shell.TilesTab:
 		if w.tiles != nil {
 			return w.tiles
 		}
-	case soundTab:
+	case shell.SoundTab:
 		if w.sound != nil {
 			return w.sound
 		}
-	case palettesTab:
+	case shell.PalettesTab:
 		return &w.palettes
-	case mapTab:
-		return mapeditor.Editor{
-			Viewport: &w.room.Viewport, RevealPicker: &w.room.revealPicker,
-			CancelTools: w.cancelMapTools, Handle: w.updateMap, Render: w.drawRoom,
-		}
-	case spritesTab, entitiesTab:
+	case shell.MapTab:
+		return &w.Map
+	case shell.SpritesTab, shell.EntitiesTab:
 		return actorTab{w}
-	case playTab:
-		body := w.playbackBounds()
+	case shell.PlayTab:
+		body := w.PlaybackBounds()
 		return playview.Editor{Player: w.play, Bounds: body, Empty: func(f view.Frame) {
-			w.label(f.Screen, playbackMessage, body.Min.X+playbackMessageInset, body.Min.Y+playbackMessageInset, theme.Text)
+			w.Label(f.Screen, shell.PlaybackMessage, body.Min.X+shell.PlaybackMessageInset, body.Min.Y+shell.PlaybackMessageInset, theme.Text)
 		}, PauseError: func(err error) {
-			w.event(slog.LevelError, "EMU", "Playback could not pause", slog.String("error", err.Error()))
+			w.Logs.Event(slog.LevelError, "EMU", "Playback could not pause", slog.String("error", err.Error()))
 		}}
-	case logTab:
-		return logView{w}
+	case shell.LogTab:
+		return &w.Logs
 	}
 	return nil
 }
-
-type logView struct{ *workspace }
-
-func (l logView) Activate() {}
-func (l logView) Deactivate() {
-	l.logDragging = false
-	l.logScrollDragging = false
-	l.logFilterOpen = false
-}
-
-func (l logView) Update(in view.Input) error {
-	if l.updateLogFilter(in.Cursor, in.Clicked) {
-		l.pointerClaimed = in.Pressed
-	} else {
-		l.updateLogText()
-	}
-	return nil
-}
-
-func (l logView) Draw(f view.Frame) { l.drawLogText(f.Screen); l.drawLogFilter(f.Screen) }
 
 type actorTab struct{ *workspace }
 

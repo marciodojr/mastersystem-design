@@ -141,7 +141,7 @@ For the [64 KiB cartridge fixture](docs/milestones/94-banked-cartridge.md), use 
 
 For changes to the Go-to-Z80 compiler, run `go test -count=1 ./internal/romkit/rombuild/...`. This includes Go ROM tests for video, controller input, and asset playback with an isolated `PATH`. See the [Go-only kit examples](docs/guides/first-go-rom.md).
 
-Keep both ROM kit trees free of direct and transitive Ebitengine dependencies. Run `go test -count=1 ./internal/romkit` to check the dependency graph, including test imports. Place desktop views under `internal/smsengine/gui/editor`. See the [frontend guide](docs/frontend-guide.md) for the editor lifecycle and ownership rules.
+Keep both ROM kit trees free of direct and transitive Ebitengine dependencies. Run `go test -count=1 ./internal/romkit` to check the dependency graph, including test imports. Place desktop views under `internal/smsengine/gui/editor`. Keep YAML and generated Go in the package that owns the controls. Run `go test -count=1 ./internal/smsengine/gui/editor/project` for project storage checks without a display. See the [frontend guide](docs/frontend-guide.md) for the editor lifecycle and ownership rules.
 
 When changing the ROM kit build or asset pipeline, run `go test -count=1 -v ./internal/romkit/rombuild`. The tests build original sample ROMs and check Mode 4 graphics and PSG playback headlessly with isolated tool search paths. The sound project's record encoding and preview can also be checked with `go test ./internal/romkit/sound`. See the [kit setup and build guide](docs/guides/mode4-starter.md).
 

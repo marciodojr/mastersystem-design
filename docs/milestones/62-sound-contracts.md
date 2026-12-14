@@ -13,7 +13,7 @@ The [Duplicate example](../frontend-guide.md#contribute-an-editor-operation) fol
 | Editor | Shared contracts in use | Editor-specific responsibilities |
 |---|---|---|
 | [Tiles](../../internal/smsengine/gui/editor/tiles/module.go) | Panel factories, commands, gesture capture and history | Tile IDs, art selection, catalog remapping and notifications to dependent views |
-| [Map](../../internal/smsengine/gui/editor/map_module.go) | Panel factories, commands, placement gestures and history | Workspace-owned layers, brush coordinates, selections, clipboard and entity references |
+| [Map](../../internal/smsengine/gui/editor/maps/bindings.go) | Panel factories, commands, placement gestures and history | Workspace-owned layers, brush coordinates, selections, clipboard and entity references |
 | [Sound](../../internal/smsengine/gui/editor/sound/module.go) | Panel factories, commands, numeric and timeline gestures and history | PSG holds and updates, frame scaling, monitoring, audition ranges, preview player and waveform cancellation |
 
 Sound keeps its mode-specific layout, text inputs, scrollbars and read-only candidate timeline. The workspace owns project Save and cross-editor history. The preview player borrows the compatible audio context and stops on navigation. No shared contract needs a tile index, pixel grid or PSG channel.

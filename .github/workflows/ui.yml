@@ -18,7 +18,7 @@ jobs:
         run: |
           unset DISPLAY WAYLAND_DISPLAY
           go run ./internal/uigen -all -check
-          go test -count=1 ./internal/romkit ./internal/uigen ./internal/romkit/tileui ./internal/romkit/mapui ./internal/romkit/projectassets ./internal/romkit/sound ./internal/edit ./internal/command ./internal/smsengine/cli ./cmd/smsengine-cli
+          go test -count=1 ./internal/romkit ./internal/uigen ./internal/romkit/tileui ./internal/romkit/mapui ./internal/romkit/projectassets ./internal/romkit/sound ./internal/edit ./internal/command ./internal/smsengine/cli ./internal/smsengine/gui/editor/project ./cmd/smsengine-cli
           go list -deps ./internal/uigen ./internal/romkit/tileui ./internal/romkit/mapui ./internal/romkit/projectassets ./internal/romkit/sound ./internal/edit ./cmd/smsengine-cli > "$RUNNER_TEMP/ui-deps"
           if grep -Ei 'ebiten|glfw|internal/frontend|internal/smsengine/gui|internal/smsengine$' "$RUNNER_TEMP/ui-deps"; then
             echo "Unexpected desktop dependency"

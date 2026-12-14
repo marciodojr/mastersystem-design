@@ -10,13 +10,13 @@ import (
 )
 
 func (w *workspace) remapRemovedTiles(plan projectassets.Removal) error {
-	pending := make([]tilemap.Layers, w.roomCount())
+	pending := make([]tilemap.Layers, w.Map.RoomCount())
 	var conflicts []string
 	for i := range pending {
-		layers := w.roomAt(i).snapshot().layers
+		layers := w.Map.RoomAt(i).Snapshot().Layers
 		change, err := plan.ApplyReferences(layers, actor.Library{})
 		if err != nil {
-			conflicts = append(conflicts, fmt.Sprintf("%s: %v", w.roomID(i), err))
+			conflicts = append(conflicts, fmt.Sprintf("%s: %v", w.Map.RoomID(i), err))
 		}
 		if change.Map {
 			pending[i] = layers
@@ -30,26 +30,26 @@ func (w *workspace) remapRemovedTiles(plan projectassets.Removal) error {
 		return err
 	}
 	count := len(plan.Project.Tiles)
-	w.clearActorHistory()
+	w.History.ClearActorHistory()
 	for i, l := range pending {
-		r := w.roomAt(i)
-		r.clearHistory()
-		r.cancelSelectionMove()
-		r.redraw = true
+		r := w.Map.RoomAt(i)
+		r.ClearHistory()
+		r.CancelSelectionMove()
+		r.Redraw = true
 		if l.Visual != nil {
 			r.Layers = l
-			r.newRevision()
+			r.NewRevision()
 		}
 	}
 	if changes.Sprites {
 		w.actors.Changed()
 	}
-	if selected, survives := plan.Slot(w.room.selected); survives {
-		w.room.selected = selected
+	if selected, survives := plan.Slot(w.Map.Room.Selected); survives {
+		w.Map.Room.Selected = selected
 	} else {
-		w.room.selected = 0
+		w.Map.Room.Selected = 0
 	}
-	w.room.tileCount = count
+	w.Map.Room.TileCount = count
 	if pattern, survives := plan.Slot(w.actors.Pattern); survives {
 		w.actors.Pattern = pattern
 	} else {

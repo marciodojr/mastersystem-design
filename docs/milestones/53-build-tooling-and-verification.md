@@ -47,7 +47,7 @@ Display-free generation and verification, focused generator and CLI checks, `go 
 
 ## Toolbar orientation
 
-The [Emulator configuration](../../internal/smsengine/gui/editor/ui/emulator-toolbar.yaml) defaults to a horizontal toolbar. A YAML-only variant placed the controls in a vertical left rail. The generator checked its length against the current theme and rejected an oversized rail in the [generation tests](../../internal/uigen/catalog_test.go). [Geometry tests](../../internal/smsengine/gui/editor/ui_config_test.go) checked playback bounds, history clearance and Build routing.
+The [Emulator configuration](../../internal/smsengine/gui/editor/shell/ui/emulator-toolbar.yaml) defaults to a horizontal toolbar. A YAML-only variant placed the controls in a vertical left rail. The generator checked its length against the current theme and rejected an oversized rail in the [generation tests](../../internal/uigen/catalog_test.go). [Geometry tests](../../internal/smsengine/gui/editor/ui_config_test.go) checked playback bounds, history clearance and Build routing.
 
 The automated probe passed all seven cases at 1160×820 and 848×620 under Xvfb. For the vertical rail it sampled Play before and during hover, confirmed the tooltip appeared beside the rail and clicked the new target to trigger the missing-ROM diagnostic.
 

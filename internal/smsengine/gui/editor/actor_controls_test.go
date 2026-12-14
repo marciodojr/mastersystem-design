@@ -7,18 +7,21 @@ import (
 
 	"github.com/marciodojr/mastersystem-design/internal/romkit/actor"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/actorview"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
 )
 
 func TestActorControlOrder(t *testing.T) {
-	w := workspace{tab: spritesTab}
+	w := workspace{}
+	w.Tab = shell.SpritesTab
+	w.bindEditors()
 	w.Layout(minWidth, minHeight)
-	original := generatedActorLibrary
-	generatedActorLibrary = slices.Clone(original)
-	slices.Reverse(generatedActorLibrary)
-	t.Cleanup(func() { generatedActorLibrary = original })
+	original := actorview.ActorLibrary
+	actorview.ActorLibrary = slices.Clone(original)
+	slices.Reverse(actorview.ActorLibrary)
+	t.Cleanup(func() { actorview.ActorLibrary = original })
 	clickLibrary := func(action string) {
 		l := w.actorLayout()
-		for i, c := range generatedActorLibrary {
+		for i, c := range actorview.ActorLibrary {
 			if c.Action == action {
 				w.clickActorLibrary(actorListAction(l, i).Min, l)
 				return
@@ -26,10 +29,10 @@ func TestActorControlOrder(t *testing.T) {
 		}
 		t.Fatalf("missing %s", action)
 	}
-	for _, view := range []*actorview.Definition{&generatedSpriteView, &generatedAnimationView, &generatedEntityView} {
-		w.actors.AnimationMode = view == &generatedAnimationView
-		if view == &generatedEntityView {
-			w.tab = entitiesTab
+	for _, view := range []*actorview.Definition{&actorview.SpriteView, &actorview.AnimationView, &actorview.EntityView} {
+		w.actors.AnimationMode = view == &actorview.AnimationView
+		if view == &actorview.EntityView {
+			w.Tab = shell.EntitiesTab
 		}
 		clickLibrary("create")
 		controls := view.Controls
@@ -70,11 +73,13 @@ func TestActorControlOrder(t *testing.T) {
 }
 
 func TestActorCanvasPan(t *testing.T) {
-	w := workspace{tab: spritesTab}
+	w := workspace{}
+	w.Tab = shell.SpritesTab
+	w.bindEditors()
 	w.Layout(1160, 820)
 	for _, enabled := range []bool{false, true} {
 		w.actors.SpritePan = image.Point{}
-		panel := generatedSpriteView.Canvas.WithScrollbars(enabled).Layout(w.actorLayout().Canvas.Bounds)
+		panel := actorview.SpriteView.Canvas.WithScrollbars(enabled).Layout(w.actorLayout().Canvas.Bounds)
 		center, content := w.actorViewport(panel, 4)
 		if center != panel.Viewport.Min.Add(panel.Viewport.Size().Div(2)) || !panel.Viewport.In(panel.Bounds) {
 			t.Fatal("misaligned actor canvas")

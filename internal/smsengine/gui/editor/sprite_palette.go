@@ -6,6 +6,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/actorview"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
 )
 
 func (w *workspace) spritePreviewColors(graphics tile.Project) [tile.Colors]byte {
@@ -21,7 +22,7 @@ func (w *workspace) spritePaletteMenu(screen *ebiten.Image, layout actorview.Lay
 	if len(p.Catalog.Assets) == 0 {
 		return false
 	}
-	menu := toolbarDropdown(layout.Toolbar.Bounds, 204, 0).WithRowLimit(8)
+	menu := shell.ToolbarDropdown(layout.Toolbar.Bounds, 204, 0).WithRowLimit(8)
 	selected := p.Catalog.Index(w.actors.PreviewPalette) + 1
 	follow := "Map 1 · " + p.Catalog.Assets[p.Catalog.Index(p.Catalog.Slots[1])].Name
 	if screen != nil {
@@ -29,7 +30,7 @@ func (w *workspace) spritePaletteMenu(screen *ebiten.Image, layout actorview.Lay
 		if selected > 0 {
 			label = p.Catalog.Assets[selected-1].Name
 		}
-		theme.DrawDropdown(screen, w.face.Source, menu, "Preview · "+label, p.Menu != 0)
+		theme.DrawDropdown(screen, w.Face.Source, menu, "Preview · "+label, p.Menu != 0)
 	} else if click && cursor.In(menu.Trigger()) {
 		if p.Menu == 0 {
 			p.Menu = 1
@@ -42,7 +43,7 @@ func (w *workspace) spritePaletteMenu(screen *ebiten.Image, layout actorview.Lay
 	if p.Menu == 0 {
 		return false
 	}
-	row := w.paletteRows(screen, cursor, click, menu, selected, follow)
+	row := w.Map.PaletteRows(screen, cursor, click, menu, selected, follow)
 	if row == 0 {
 		w.actors.PreviewPalette = 0
 	} else if row > 0 {

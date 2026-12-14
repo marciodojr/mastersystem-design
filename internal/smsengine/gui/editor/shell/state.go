@@ -1,0 +1,45 @@
+// Package shell owns window geometry, navigation and dialogs shared by the editors.
+package shell
+
+import (
+	"image"
+	"log/slog"
+
+	"github.com/hajimehoshi/ebiten/v2/text/v2"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
+)
+
+type Tab int
+
+const (
+	TilesTab Tab = iota
+	PalettesTab
+	SpritesTab
+	EntitiesTab
+	SoundTab
+	MapTab
+	PlayTab
+	LogTab
+)
+
+type State struct {
+	HasUnsavedChanges func() bool
+	Open              func(string) error
+	Playing           func() bool
+	Event             func(slog.Level, string, string, ...slog.Attr)
+
+	FolderField         ui.TextInput
+	Face                *text.GoTextFace
+	Tab                 Tab
+	Size                image.Point
+	QueuedBuild         BuildRequest
+	BuildStatusDrawn    bool
+	Folder, FolderError string
+	Dialog              Dialog
+	PointerClaimed      bool
+}
+
+var theme = ui.DefaultTheme()
+
+const ToolbarHeight = ui.ApplicationToolbarHeight
+const StatusHeight = ui.StatusBarHeight

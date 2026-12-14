@@ -11,9 +11,9 @@ import (
 )
 
 // Panel receives the layout computed from the current project and window.
-type Panel[L any] func(*ebiten.Image, L, tile.Project)
-type Module[L any] struct {
-	Panels   map[string]Panel[L]
+type Panel func(*ebiten.Image, Layout, tile.Project)
+type Module struct {
+	Panels   map[string]Panel
 	Commands command.Registry[struct{}]
 }
 
@@ -31,16 +31,16 @@ type Actions struct {
 	Toolbar                      []string
 }
 
-// NewModule validates every panel and command before installing the Map view.
-func NewModule[L, H any](host H, factories []edit.PanelFactory[string, H, Panel[L]], required []string, actions Actions) (Module[L], error) {
+// newModule validates every panel and command before installing the Map view.
+func newModule(host *Editor, factories []mapPanelFactory, required []string, actions Actions) (Module, error) {
 	if err := edit.ValidatePanels(factories, required); err != nil {
-		return Module[L]{}, fmt.Errorf("Map: %w", err)
+		return Module{}, fmt.Errorf("Map: %w", err)
 	}
-	m := Module[L]{Panels: make(map[string]Panel[L])}
+	m := Module{Panels: make(map[string]Panel)}
 	for _, f := range factories {
 		panel := f.Create(host)
 		if panel == nil {
-			return Module[L]{}, fmt.Errorf("missing Map renderer %q", f.ID)
+			return Module{}, fmt.Errorf("missing Map renderer %q", f.ID)
 		}
 		m.Panels[f.ID] = panel
 	}
@@ -58,11 +58,11 @@ func NewModule[L, H any](host H, factories []edit.PanelFactory[string, H, Panel[
 	}
 	commands, err := command.New(definitions...)
 	if err != nil {
-		return Module[L]{}, err
+		return Module{}, err
 	}
 	for _, id := range actions.Toolbar {
 		if !commands.Has(id) {
-			return Module[L]{}, fmt.Errorf("missing Map command %q", id)
+			return Module{}, fmt.Errorf("missing Map command %q", id)
 		}
 	}
 	m.Commands = commands

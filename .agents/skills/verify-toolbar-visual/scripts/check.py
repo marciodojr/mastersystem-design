@@ -12,7 +12,7 @@ import tempfile
 import time
 
 SIZES = ((1160, 820), (848, 620))
-CONFIG = Path("internal/smsengine/gui/editor/ui/emulator-toolbar.yaml")
+CONFIG = Path("internal/smsengine/gui/editor/shell/ui/emulator-toolbar.yaml")
 THEME = Path(__file__).resolve().parents[4] / "internal/frontend/ui/theme.yaml"
 WORKSPACE = Path("internal/smsengine/gui/editor/workspace.go")
 # Logical viewport geometry from the workspace and shared toolbar.

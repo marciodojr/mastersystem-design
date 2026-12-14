@@ -9,7 +9,7 @@ import (
 )
 
 func TestSessionViews(t *testing.T) {
-	data, err := os.ReadFile("../smsengine/gui/editor/ui/workspaces/session.yaml")
+	data, err := os.ReadFile("../smsengine/gui/editor/shell/ui/workspaces/session.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -43,7 +43,7 @@ func TestSessionViews(t *testing.T) {
 }
 
 func TestSessionLogSelectionModes(t *testing.T) {
-	data, err := os.ReadFile("../smsengine/gui/editor/ui/workspaces/session.yaml")
+	data, err := os.ReadFile("../smsengine/gui/editor/shell/ui/workspaces/session.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -63,7 +63,7 @@ func TestSessionLogSelectionModes(t *testing.T) {
 			t.Fatal(err)
 		}
 		compact := bytes.Join(bytes.Fields(got), nil)
-		if bytes.Contains(compact, []byte("logMultiSelect=true")) != mode || !bytes.Contains(compact, []byte("defaultLogFilter=logSelection{false,true,false,false,false}")) {
+		if bytes.Contains(compact, []byte("LogMultiSelect=true")) != mode || !bytes.Contains(compact, []byte("DefaultLogFilter=[...]bool{false,true,false,false,false}")) {
 			t.Fatalf("incorrect generated selection: %s", got)
 		}
 	}

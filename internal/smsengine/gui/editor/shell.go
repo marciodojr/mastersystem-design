@@ -5,119 +5,44 @@ import (
 	"log/slog"
 	"strings"
 
-	"github.com/hajimehoshi/ebiten/v2"
-
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
 )
-
-type buildRequest uint8
-
-const (
-	noBuild buildRequest = iota
-	buildROM
-	buildAndPlayROM
-)
-
-func (w *workspace) frame() ui.Frame {
-	return ui.LayoutFrame(w.size, toolbarHeight, statusHeight)
-}
-
-func (w *workspace) contentBounds() image.Rectangle {
-	return w.frame().Content
-}
-
-func (w *workspace) secondaryToolbar() ui.EditorToolbar {
-	content := w.contentBounds()
-	toolbar, _ := ui.LayoutWorkspaceToolbar(content.Size())
-	if w.tab == playTab && emulatorToolbar.Orientation == ui.ToolbarVertical {
-		toolbar.Orientation = ui.ToolbarVertical
-		toolbar.Bounds = image.Rect(0, 0, toolbar.Bounds.Dy(), content.Dy())
-	}
-	toolbar.Bounds = toolbar.Bounds.Add(content.Min)
-	return toolbar
-}
-
-// workspaceColumns returns editor-local regions inside the shared outer margin.
-func (w *workspace) workspaceColumns(leftWidth, rightWidth int) (ui.EditorToolbar, ui.Columns) {
-	return w.workspaceColumnsWithGap(leftWidth, rightWidth, ui.WorkspacePanelGap)
-}
-
-func (w *workspace) workspaceColumnsWithGap(leftWidth, rightWidth, gap int) (ui.EditorToolbar, ui.Columns) {
-	toolbar, body := ui.LayoutWorkspaceToolbar(w.contentBounds().Size())
-	content := ui.WorkspaceBody(body)
-	return toolbar, ui.LayoutColumns(content, leftWidth, rightWidth, gap)
-}
 
 func (w *workspace) hasTextFocus() bool {
-	return w.palettes.Search.Focused() || w.palettes.Field.Focused() || (w.tab == mapTab && (w.room.searchField.Focused() || w.room.entities.field.Focused() || w.room.position.focused())) ||
-		(w.tab == entitiesTab && w.actors.GraphicPicker.Open) ||
-		((w.tab == spritesTab || w.tab == entitiesTab) && w.actors.Field != "") ||
-		(w.tab == soundTab && w.sound != nil && w.sound.HasTextFocus()) ||
-		(w.tab == tilesTab && w.tiles != nil && w.tiles.HasTextFocus())
-}
-
-func (w *workspace) drawShell(screen *ebiten.Image) {
-	frame := w.frame()
-	ui.FillRect(screen, frame.Top, theme.Panel)
-	for i, item := range generatedNavigation {
-		w.toolbarButton(screen, navRect(w.size.X, i), item.Label, w.tab == item.Tab)
-	}
-	for i, bounds := range actionRects(w.size.X) {
-		item := generatedActions[i]
-		highlighted := item.Action == "project.open_folder" && w.dialog == folderDialog
-		w.toolbarButtonWithIcon(screen, bounds, item.Label, item.Icon, highlighted)
-	}
-
-	theme.DrawStatusBar(screen, w.face.Source, frame.Bottom, w.statusBar())
-	w.buildStatusDrawn = w.queuedBuild != noBuild
+	return w.palettes.Search.Focused() || w.palettes.Field.Focused() || (w.Tab == shell.MapTab && w.Map.HasTextFocus()) ||
+		(w.Tab == shell.EntitiesTab && w.actors.GraphicPicker.Open) ||
+		((w.Tab == shell.SpritesTab || w.Tab == shell.EntitiesTab) && w.actors.Field != "") ||
+		(w.Tab == shell.SoundTab && w.sound != nil && w.sound.HasTextFocus()) ||
+		(w.Tab == shell.TilesTab && w.tiles != nil && w.tiles.HasTextFocus())
 }
 
 func (w *workspace) statusBar() ui.StatusBar {
-	_, message, _ := strings.Cut(w.latest.text, "] ")
+	_, message, _ := strings.Cut(w.Logs.Latest.Text, "] ")
 	status := ui.StatusBar{
-		Context: w.name, Message: message, Kind: w.latest.kind,
+		Context: w.name, Message: message, Kind: w.Logs.Latest.Kind,
 		Unsaved: w.hasUnsavedChanges(), ROMLoaded: w.play != nil,
 	}
-	if w.queuedBuild != noBuild {
+	if w.QueuedBuild != shell.NoBuild {
 		status.Kind, status.Message = ui.StatusProgress, "Compiling ROM"
 	}
 	return status
 }
 
-func (w *workspace) click(point image.Point) bool {
-	for i := range generatedNavigation {
-		if point.In(navRect(w.size.X, i)) {
-			w.selectTab(generatedNavigation[i].Tab)
-			return true
-		}
-	}
-	buttons := actionRects(w.size.X)
-	switch {
-	case w.tab == playTab && point.In(w.secondaryToolbar().Bounds):
-		w.clickEmulatorToolbar(point)
-	default:
-		for index, bounds := range buttons {
-			if !point.In(bounds) {
-				continue
-			}
-			w.runShellAction(generatedActions[index])
-			return true
-		}
-		return !point.In(w.contentBounds())
-	}
-	return true
-}
-
-func (w *workspace) runShellAction(item applicationAction) {
+func (w *workspace) runShellAction(item shell.Action) {
 	switch item.Action {
 	case "project.save":
 		w.reportSave()
 	case "project.open_folder":
-		w.folder, w.folderError = w.project.root, ""
-		w.showDialog(folderDialog)
+		w.Folder, w.FolderError = w.project.Root, ""
+		w.showDialog(shell.FolderDialog)
 	case "emulator.restart":
 		if err := w.restart(); err != nil {
-			w.event(slog.LevelError, "EMU", "Restart failed", slog.String("error", err.Error()))
+			w.Logs.Event(slog.LevelError, "EMU", "Restart failed", slog.String("error", err.Error()))
 		}
 	}
+}
+
+func (w *workspace) click(point image.Point) bool {
+	return w.Click(point, w.selectTab, w.runShellAction, w.clickEmulatorToolbar)
 }

@@ -54,7 +54,7 @@ func generateShell(data []byte) ([]byte, error) {
 		return nil, errors.New("shell requires version 1, eight navigation items, and two actions")
 	}
 	var source bytes.Buffer
-	fmt.Fprintf(&source, "%spackage editor\n\nvar generatedNavigation = []navigationItem{\n", header)
+	fmt.Fprintf(&source, "%spackage shell\n\nvar Navigation = []navigationItem{\n", header)
 	validTabs := map[string]bool{"tilesTab": true, "palettesTab": true, "spritesTab": true, "entitiesTab": true, "soundTab": true, "mapTab": true, "playTab": true, "logTab": true}
 	ids := make(map[string]bool)
 	for _, item := range config.Navigation {
@@ -66,12 +66,12 @@ func generateShell(data []byte) ([]byte, error) {
 			return nil, fmt.Errorf("invalid shell navigation item %q or duplicate/unknown tab %q", item.ID, item.Tab)
 		}
 		delete(validTabs, item.Tab)
-		fmt.Fprintf(&source, "{Label:%q, Tab:%s},\n", item.Label, item.Tab)
+		fmt.Fprintf(&source, "{Label:%q, Tab:%s},\n", item.Label, strings.ToUpper(item.Tab[:1])+item.Tab[1:])
 	}
 	if config.Palette.Height < 100 || len(config.Palette.Modes) != 2 {
 		return nil, errors.New("palette editor requires a browser and two modes")
 	}
-	fmt.Fprintf(&source, "}\nconst paletteBrowserHeight=%d\nvar paletteModes=[]struct{ID,Label string}{\n", config.Palette.Height)
+	fmt.Fprintf(&source, "}\nconst PaletteBrowserHeight=%d\nvar PaletteModes=[]struct{ID,Label string}{\n", config.Palette.Height)
 	for i, id := range []string{"editor", "library"} {
 		m := config.Palette.Modes[i]
 		if m.ID != id || strings.TrimSpace(m.Label) == "" {
@@ -79,7 +79,7 @@ func generateShell(data []byte) ([]byte, error) {
 		}
 		fmt.Fprintf(&source, "{%q,%q},\n", m.ID, m.Label)
 	}
-	fmt.Fprint(&source, "}\nvar generatedActions = []applicationAction{\n")
+	fmt.Fprint(&source, "}\nvar Actions = []Action{\n")
 	clear(ids)
 	actions := make(map[string]bool)
 	// Global shortcuts are active alongside each workspace. Text fields and
@@ -179,7 +179,7 @@ func generateWorkspace(data []byte) ([]byte, error) {
 	}
 	seen := make(map[string]bool)
 	var source bytes.Buffer
-	fmt.Fprintf(&source, "%spackage editor\n\nimport (\n\"image/color\"\n\n\"github.com/marciodojr/mastersystem-design/internal/frontend/ui\"\n)\n\nvar generatedMapWorkspace = workspaceDefinition{ID:%q, GridColor: color.NRGBA{R:%d,G:%d,B:%d,A:%d}, DefaultZoom:%d, TilePickerZoom:%d, EmptyMap:mapEmptyState{Message:%q,ButtonLabel:%q}, Regions: []workspaceRegion{\n", header, config.ID, gridChannels[0], gridChannels[1], gridChannels[2], gridChannels[3], config.DefaultZoom, config.TilePickerZoom, config.EmptyMap.Message, config.EmptyMap.ButtonLabel)
+	fmt.Fprintf(&source, "%spackage maps\n\nimport (\n\"image/color\"\n\n\"github.com/marciodojr/mastersystem-design/internal/frontend/ui\"\n)\n\nvar Workspace = workspaceDefinition{ID:%q, GridColor: color.NRGBA{R:%d,G:%d,B:%d,A:%d}, DefaultZoom:%d, TilePickerZoom:%d, EmptyMap:mapEmptyState{Message:%q,ButtonLabel:%q}, Regions: []workspaceRegion{\n", header, config.ID, gridChannels[0], gridChannels[1], gridChannels[2], gridChannels[3], config.DefaultZoom, config.TilePickerZoom, config.EmptyMap.Message, config.EmptyMap.ButtonLabel)
 	var canvas string
 	for _, region := range config.Regions {
 		if strings.TrimSpace(region.ID) == "" || seen[region.ID] {
@@ -223,8 +223,8 @@ func generateWorkspace(data []byte) ([]byte, error) {
 	}
 	fmt.Fprintf(&source, "}, Canvas:%s, ToolRail: []mapRailControl{\n", canvas)
 	tools := map[string]string{
-		"visual": "paintTiles", "environment": "paintSolid",
-		"entities": "placeSpawn", "selection": "selectCells",
+		"visual": "PaintTiles", "environment": "PaintSolid",
+		"entities": "PlaceSpawn", "selection": "SelectCells",
 	}
 	if len(config.ToolRail) != len(tools) {
 		return nil, errors.New("workspace tool_rail requires visual, environment, entities, and selection")
@@ -284,7 +284,7 @@ func generateMapToolbar(data []byte) ([]byte, error) {
 		return nil, errors.New("Map toolbar requires undo, redo, and grid controls")
 	}
 	var source bytes.Buffer
-	fmt.Fprintf(&source, "%spackage editor\n\nimport \"image\"\n\nvar generatedMapToolbar = mapToolbarDefinition{Title:%q, TitleInset:image.Pt(%d,%d), Controls: []mapToolbarControl{", header, config.Title, config.TitleInset.Left, config.TitleInset.Top)
+	fmt.Fprintf(&source, "%spackage maps\n\nimport \"image\"\n\nvar Toolbar = mapToolbarDefinition{Title:%q, TitleInset:image.Pt(%d,%d), Controls: []mapToolbarControl{", header, config.Title, config.TitleInset.Left, config.TitleInset.Top)
 	for _, control := range config.Controls {
 		fmt.Fprintf(&source, "{ID:%q, Action:%q},", control.ID, control.Action)
 	}
@@ -313,7 +313,7 @@ type panelYAMLBinding struct {
 	Options                string `yaml:"options"`
 }
 
-// Match the Map adapters in smsengine/gui/editor/ui_config.go. The selected tile has
+// Match the Map adapters in smsengine/gui/editor/maps/config.go. The selected tile has
 // separate read-only label and editable selection bindings.
 func registeredMapBinding(b panelYAMLBinding) bool {
 	switch b.Path {
@@ -363,9 +363,9 @@ func writePanelChildren(source *bytes.Buffer, children []panelYAMLChild, binding
 				}
 			}
 			if child.Type == "checkbox_group" {
-				fmt.Fprintf(source, "{ID:%q, Type:%q, Label:%q, TitleFontSize:ui.%s, TitleBottomMargin:%d, Children: []panelChild{\n", child.ID, child.Type, child.Label, titleFont, child.TitleBottomMargin)
+				fmt.Fprintf(source, "{ID:%q, Type:%q, Label:%q, TitleFontSize:ui.%s, TitleBottomMargin:%d, Children: []PanelChild{\n", child.ID, child.Type, child.Label, titleFont, child.TitleBottomMargin)
 			} else {
-				fmt.Fprintf(source, "{ID:%q, Type:%q, Children: []panelChild{\n", child.ID, child.Type)
+				fmt.Fprintf(source, "{ID:%q, Type:%q, Children: []PanelChild{\n", child.ID, child.Type)
 			}
 			if err := writePanelChildren(source, child.Children, bindings, typographyNames); err != nil {
 				return err
@@ -509,7 +509,7 @@ func generatePanel(data []byte) ([]byte, error) {
 		typographyNames[token.key] = token.name
 	}
 	var source bytes.Buffer
-	fmt.Fprintf(&source, "%spackage editor\n\nimport \"github.com/marciodojr/mastersystem-design/internal/frontend/ui\"\n\nvar generatedMapInspector = panelDefinition{ID:%q, MinWidth:ui.%s, MaxWidth:ui.%s, Padding:ui.%s, Spacing:%d, Background:%q, Border:%q, Scrollable:%t, Resizable:%t, Collapsible:%t, Visible:%t, Bindings: []panelBinding{\n",
+	fmt.Fprintf(&source, "%spackage maps\n\nimport \"github.com/marciodojr/mastersystem-design/internal/frontend/ui\"\n\nvar Inspector = PanelDefinition{ID:%q, MinWidth:ui.%s, MaxWidth:ui.%s, Padding:ui.%s, Spacing:%d, Background:%q, Border:%q, Scrollable:%t, Resizable:%t, Collapsible:%t, Visible:%t, Bindings: []panelBinding{\n",
 		header, config.ID, minimum, maximum, padding, config.Spacing, config.Background, config.Border,
 		config.Scrollable, config.Resizable, config.Collapsible, config.Visible)
 	for _, binding := range config.Bindings {
@@ -553,7 +553,7 @@ func generatePanel(data []byte) ([]byte, error) {
 		return nil, errors.New("Map inspector requires five brush controls")
 	}
 	fmt.Fprint(&source, "}, BrushAttributes: []mapBrushAttributeRow{\n")
-	attributes := map[string]string{"palette": "brushPalette", "priority": "brushPriority"}
+	attributes := map[string]string{"palette": "BrushPalette", "priority": "BrushPriority"}
 	if len(config.BrushAttributes) != len(attributes) {
 		return nil, errors.New("Map inspector brush_attributes requires palette and priority")
 	}
@@ -593,7 +593,7 @@ func generatePanel(data []byte) ([]byte, error) {
 		fmt.Fprintf(&source, "{Option:%s, Label:%q},\n", option, choice.Label)
 	}
 	fmt.Fprint(&source, "}, PaintTargets: []mapPaintTarget{\n")
-	targets := map[string]string{"base": "paintTiles", "scenery": "paintScenery"}
+	targets := map[string]string{"base": "PaintTiles", "scenery": "PaintScenery"}
 	if len(config.PaintTargets) != len(targets) {
 		return nil, errors.New("Map inspector paint_targets requires base and scenery")
 	}
@@ -618,7 +618,7 @@ func generatePanel(data []byte) ([]byte, error) {
 		delete(filters, choice.ID)
 		fmt.Fprintf(&source, "{Normal:%t, High:%t, Label:%q},\n", layers[0], layers[1], choice.Label)
 	}
-	fmt.Fprint(&source, "}, Children: []panelChild{\n")
+	fmt.Fprint(&source, "}, Children: []PanelChild{\n")
 	if err := writePanelChildren(&source, config.Children, bindings, typographyNames); err != nil {
 		return nil, err
 	}
@@ -690,7 +690,7 @@ func generateLayout(data []byte) ([]byte, error) {
 	seen := make(map[string]bool)
 	flexible := 0
 	var source bytes.Buffer
-	name := "generatedMapBodyLayout"
+	name := "BodyLayout"
 	if config.ID == "map_workspace_body" {
 		if config.ScrollbarGutter != (scrollbarGutter{}) {
 			return nil, errors.New("configure Map scrollbars on the editor_canvas component instead of the body layout")
@@ -716,7 +716,7 @@ func generateLayout(data []byte) ([]byte, error) {
 	} else {
 		name = "generatedLayout_" + strings.ReplaceAll(config.ID, "-", "_")
 	}
-	fmt.Fprintf(&source, "%spackage editor\n\n", header)
+	fmt.Fprintf(&source, "%spackage maps\n\n", header)
 	if config.ScrollbarGutter != (scrollbarGutter{}) {
 		fmt.Fprint(&source, "import \"image\"\n\n")
 	}
@@ -1058,7 +1058,7 @@ func (theme *themeYAML) generateToolbar(data []byte) ([]byte, error) {
 		available = 620 - chrome
 	}
 	var source bytes.Buffer
-	fmt.Fprintf(&source, "%spackage editor\n\nimport \"github.com/marciodojr/mastersystem-design/internal/frontend/ui\"\nvar emulatorToolbar = toolbarConfig{Orientation:%s, Alignment:%q, Spacing:%d, Padding:%d, ButtonWidth:ui.IconOnlyButtonSize, ButtonHeight:ui.IconOnlyButtonSize, Items: []toolbarItemConfig{\n",
+	fmt.Fprintf(&source, "%spackage shell\n\nimport \"github.com/marciodojr/mastersystem-design/internal/frontend/ui\"\nvar EmulatorToolbar = toolbarConfig{Orientation:%s, Alignment:%q, Spacing:%d, Padding:%d, ButtonWidth:ui.IconOnlyButtonSize, ButtonHeight:ui.IconOnlyButtonSize, Items: []ToolbarItem{\n",
 		header, orientation, config.Alignment, config.Spacing, config.Padding)
 	seen := make(map[string]bool)
 	actions := make(map[string]bool)

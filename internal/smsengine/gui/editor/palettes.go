@@ -17,11 +17,11 @@ func (w *workspace) installPalettes(next projectassets.Palettes, selected int) {
 	}
 	p.Revision++
 	p.Cancel()
-	w.room.alternatePalette = nil
+	w.Map.Room.AlternatePalette = nil
 	if next.Slots[0] != next.Slots[1] {
-		w.room.alternatePalette = &pair[1]
+		w.Map.Room.AlternatePalette = &pair[1]
 	}
-	w.tiles.SetMapPalettes(pair[0], w.room.alternatePalette)
-	w.room.redraw, w.room.pickerInvalid = true, true
+	w.tiles.SetMapPalettes(pair[0], w.Map.Room.AlternatePalette)
+	w.Map.Room.Redraw, w.Map.Room.PickerInvalid = true, true
 	clear(w.actors.Patterns)
 }

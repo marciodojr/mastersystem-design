@@ -4,23 +4,24 @@ import (
 	"testing"
 
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/actorview"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
 )
 
 func TestEditorNavigation(t *testing.T) {
 	w := openGraphicsFixture(t, "gopickuproom")
-	for _, item := range generatedNavigation {
+	for _, item := range shell.Navigation {
 		w.selectTab(item.Tab)
-		if w.activeEditor() == nil || w.tab != item.Tab {
+		if w.activeEditor() == nil || w.Tab != item.Tab {
 			t.Fatalf("missing editor for %s", item.Label)
 		}
-		if w.tiles.Active() != (item.Tab == tilesTab) {
+		if w.tiles.Active() != (item.Tab == shell.TilesTab) {
 			t.Fatalf("incorrect tile focus on %s", item.Label)
 		}
 	}
-	w.selectTab(palettesTab)
+	w.selectTab(shell.PalettesTab)
 	w.palettes.Search.Focus("test")
 	w.palettes.Resizing = true
-	w.selectTab(spritesTab)
+	w.selectTab(shell.SpritesTab)
 	if w.hasTextFocus() || w.palettes.Resizing {
 		t.Fatal("Palettes retained input")
 	}
@@ -30,26 +31,26 @@ func TestEditorNavigation(t *testing.T) {
 	}
 	w.actors.Field = "animation name"
 	w.actors.Dragging = true
-	w.selectTab(entitiesTab)
+	w.selectTab(shell.EntitiesTab)
 	if w.actorView().Kind != actorview.Entity || w.actors.Dragging || w.hasTextFocus() {
 		t.Fatal("shared actor state retained input")
 	}
 	w.actors.GraphicPicker.Open = true
-	w.selectTab(mapTab)
-	if w.actors.GraphicPicker.Open || !w.room.revealPicker {
+	w.selectTab(shell.MapTab)
+	if w.actors.GraphicPicker.Open || !w.Map.Room.RevealPicker {
 		t.Fatal("picker focus did not transfer")
 	}
-	w.rooms.open = true
-	w.room.searchField.Focus("wall")
-	w.selectTab(logTab)
-	if w.rooms.open || w.room.searchField.Focused() {
+	w.Map.Rooms.Open = true
+	w.Map.Room.SearchField.Focus("wall")
+	w.selectTab(shell.LogTab)
+	if w.Map.Rooms.Open || w.Map.Room.SearchField.Focused() {
 		t.Fatal("Map retained input")
 	}
-	w.logFilterOpen = true
+	w.Logs.LogFilterOpen = true
 	if err := w.open(t.TempDir()); err != nil {
 		t.Fatal(err)
 	}
-	if w.tab != tilesTab || !w.tiles.Active() || w.logFilterOpen {
+	if w.Tab != shell.TilesTab || !w.tiles.Active() || w.Logs.LogFilterOpen {
 		t.Fatal("replacement inherited previous editor state")
 	}
 }

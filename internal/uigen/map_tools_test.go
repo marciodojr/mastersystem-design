@@ -9,7 +9,7 @@ import (
 )
 
 func TestMapToolInspectorBindings(t *testing.T) {
-	data, err := os.ReadFile("../smsengine/gui/editor/ui/panels/map-inspector.yaml")
+	data, err := os.ReadFile("../smsengine/gui/editor/maps/ui/panels/map-inspector.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -34,7 +34,7 @@ func TestMapToolInspectorBindings(t *testing.T) {
 }
 
 func TestBrushAllowsCollapsedDefault(t *testing.T) {
-	data, err := os.ReadFile("../smsengine/gui/editor/ui/panels/map-inspector.yaml")
+	data, err := os.ReadFile("../smsengine/gui/editor/maps/ui/panels/map-inspector.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -46,7 +46,7 @@ func TestBrushAllowsCollapsedDefault(t *testing.T) {
 }
 
 func TestMapInspectorRequiresSections(t *testing.T) {
-	data, err := os.ReadFile("../smsengine/gui/editor/ui/panels/map-inspector.yaml")
+	data, err := os.ReadFile("../smsengine/gui/editor/maps/ui/panels/map-inspector.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}

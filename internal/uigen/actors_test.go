@@ -7,7 +7,7 @@ import (
 )
 
 func TestActorWorkspaceConfig(t *testing.T) {
-	data, err := os.ReadFile("../smsengine/gui/editor/ui/workspaces/actors.yaml")
+	data, err := os.ReadFile("../smsengine/gui/editor/actorview/ui/workspaces/actors.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}

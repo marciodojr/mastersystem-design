@@ -69,47 +69,47 @@ func generateSession(data []byte) ([]byte, error) {
 		}
 	}
 	var out strings.Builder
-	fmt.Fprintf(&out, `%spackage editor
+	fmt.Fprintf(&out, `%spackage shell
 
 import (
  "log/slog"
  "github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 )
 const (
- playbackPadding=%d
- playbackMessage=%q
- playbackMessageInset=%d
- logFilterWidth=%d
- logMultiSelect=%t
- logAllLabel=%q
- logLineHeight=ui.LogFontSize+%d
- logWheelRows=%d
- logScrollbarWidth=%d
- logScrollbarGap=%d
+ PlaybackPadding=%d
+ PlaybackMessage=%q
+ PlaybackMessageInset=%d
+ LogFilterWidth=%d
+ LogMultiSelect=%t
+ LogAllLabel=%q
+ LogLineHeight=ui.LogFontSize+%d
+ LogWheelRows=%d
+ LogScrollbarWidth=%d
+ LogScrollbarGap=%d
  workspaceDialogWidth=%d
  workspaceDialogBodyHeight=%d
  folderPlaceholder=%q
 )
 var dialogPrompts = [...]ui.DialogPrompt{
- folderDialog:{Title:%q,Confirm:%q},
- replaceDialog:{Title:%q,Message:%q,Confirm:%q},
- closeDialog:{Title:%q,Message:%q,Confirm:%q},
+ FolderDialog:{Title:%q,Confirm:%q},
+ ReplaceDialog:{Title:%q,Message:%q,Confirm:%q},
+ CloseDialog:{Title:%q,Message:%q,Confirm:%q},
 }
-var logFilters = [...]logFilterOption{
+var LogFilters = [...]logFilterOption{
 `, header, e.Padding, e.EmptyMessage, e.MessageInset, f.Width, f.MultiSelect, f.AllLabel, l.LineGap, l.WheelRows, l.ScrollbarWidth, l.ScrollbarGap, d.Width, d.BodyHeight, field.Placeholder, d.Folder.Title, d.Folder.Confirm, d.Replace.Title, d.Replace.Message, d.Replace.Confirm, d.Close.Title, d.Close.Message, d.Close.Confirm)
-	levels := map[string]string{"trace": "logTrace", "debug": "slog.LevelDebug", "info": "slog.LevelInfo", "warning": "slog.LevelWarn", "error": "slog.LevelError"}
+	levels := map[string]string{"trace": "LogTrace", "debug": "slog.LevelDebug", "info": "slog.LevelInfo", "warning": "slog.LevelWarn", "error": "slog.LevelError"}
 	for _, o := range f.Options {
 		level, ok := levels[o.ID]
 		if !ok || strings.TrimSpace(o.Label) == "" {
 			return nil, fmt.Errorf("unknown or duplicate severity %q or empty label", o.ID)
 		}
 		delete(levels, o.ID)
-		fmt.Fprintf(&out, "{id:%q,label:%q,level:%s},\n", o.ID, o.Label, level)
+		fmt.Fprintf(&out, "{ID:%q,Label:%q,Level:%s},\n", o.ID, o.Label, level)
 	}
 	if len(levels) != 0 {
 		return nil, fmt.Errorf("Log requires trace, debug, info, warning and error levels")
 	}
-	out.WriteString("}\nvar defaultLogFilter=logSelection{")
+	out.WriteString("}\nvar DefaultLogFilter=[...]bool{")
 	found := false
 	for _, o := range f.Options {
 		selected := f.Default == "all" || f.Default == o.ID

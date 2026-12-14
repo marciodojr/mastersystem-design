@@ -2,7 +2,7 @@
 
 [Roadmap and exit criteria](../roadmaps/v1.11.0.md#67-align-previews-and-rom-export) · [Prerequisite 66](66-map-palette-imports.md) · [Asset contract](../rom-development/14-kit-tooling-and-asset-contracts.md#mode-4-export)
 
-[Map](../../internal/smsengine/gui/editor/room.go), [layer composition](../../internal/romkit/tilemap/layers.go) and the [builder](../../internal/romkit/rombuild/workspace.go) use the same resolved bank order. Map rasterizes the background and sprite layers before uploading them to the desktop surfaces. The frame test compares those software buffers with the emulated output.
+[Map](../../internal/smsengine/gui/editor/maps/room.go), [layer composition](../../internal/romkit/tilemap/layers.go) and the [builder](../../internal/romkit/rombuild/workspace.go) use the same resolved bank order. Map rasterizes the background and sprite layers before uploading them to the desktop surfaces. The frame test compares those software buffers with the emulated output.
 
 Scenery composition prefers a bank preserving every visible source index, including repeated colors. When necessary, only the generated composite can use an equivalent nonzero index. Unrepresentable combinations report the cell. A failed allocation returns no partial pattern list.
 

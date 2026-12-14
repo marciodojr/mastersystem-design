@@ -4,10 +4,11 @@ import (
 	"image"
 
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
 )
 
 func (w *workspace) actorPan() *image.Point {
-	if w.tab == entitiesTab {
+	if w.Tab == shell.EntitiesTab {
 		return &w.actors.EntityPan
 	}
 	return &w.actors.SpritePan
@@ -17,10 +18,10 @@ func (w *workspace) actorPanRadius(canvas image.Rectangle, zoom int) image.Point
 	// Sprites author signed 8-bit offsets. Animated previews can also subtract
 	// a signed sprite origin, extending the range around the viewport anchor.
 	span := image.Pt(272, 272)
-	if w.tab == entitiesTab || w.actors.AnimationMode {
+	if w.Tab == shell.EntitiesTab || w.actors.AnimationMode {
 		span = image.Pt(528, 528)
 	}
-	if w.tab == entitiesTab {
+	if w.Tab == shell.EntitiesTab {
 		if entity := w.actors.SelectedDefinition(); entity != nil {
 			box := entity.Hitbox
 			span.X = max(span.X, 2*(box.X+box.Width))

@@ -13,7 +13,7 @@ func TestGeneratedUIIsCurrent(t *testing.T) {
 }
 
 func TestWorkspaceValidatesMapRegionRoles(t *testing.T) {
-	data, err := os.ReadFile("../smsengine/gui/editor/ui/workspaces/map.yaml")
+	data, err := os.ReadFile("../smsengine/gui/editor/maps/ui/workspaces/map.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -32,7 +32,7 @@ func TestWorkspaceValidatesMapRegionRoles(t *testing.T) {
 }
 
 func TestWorkspaceGeneratesMapProperties(t *testing.T) {
-	data, err := os.ReadFile("../smsengine/gui/editor/ui/workspaces/map.yaml")
+	data, err := os.ReadFile("../smsengine/gui/editor/maps/ui/workspaces/map.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -64,7 +64,7 @@ func TestWorkspaceGeneratesMapProperties(t *testing.T) {
 }
 
 func TestMapBrushDefinitionsRejectInvalidChoices(t *testing.T) {
-	data, err := os.ReadFile("../smsengine/gui/editor/ui/panels/map-inspector.yaml")
+	data, err := os.ReadFile("../smsengine/gui/editor/maps/ui/panels/map-inspector.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -80,7 +80,7 @@ func TestMapBrushDefinitionsRejectInvalidChoices(t *testing.T) {
 }
 
 func TestWorkspaceRejectsDuplicateMapRailMode(t *testing.T) {
-	data, err := os.ReadFile("../smsengine/gui/editor/ui/workspaces/map.yaml")
+	data, err := os.ReadFile("../smsengine/gui/editor/maps/ui/workspaces/map.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -91,7 +91,7 @@ func TestWorkspaceRejectsDuplicateMapRailMode(t *testing.T) {
 }
 
 func TestMapToolbarGeneratorValidatesAndPreservesControlOrder(t *testing.T) {
-	data, err := os.ReadFile("../smsengine/gui/editor/ui/toolbars/map.yaml")
+	data, err := os.ReadFile("../smsengine/gui/editor/maps/ui/toolbars/map.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -124,7 +124,7 @@ func TestMapToolbarGeneratorValidatesAndPreservesControlOrder(t *testing.T) {
 }
 
 func TestToolbarAcceptsSeparatorsAndFlexibleSpacers(t *testing.T) {
-	data, err := os.ReadFile("../smsengine/gui/editor/ui/emulator-toolbar.yaml")
+	data, err := os.ReadFile("../smsengine/gui/editor/shell/ui/emulator-toolbar.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -140,7 +140,7 @@ func TestToolbarAcceptsSeparatorsAndFlexibleSpacers(t *testing.T) {
 }
 
 func TestToolbarResolvesInlineGroupsAndRejectsBrokenReferences(t *testing.T) {
-	data, err := os.ReadFile("../smsengine/gui/editor/ui/emulator-toolbar.yaml")
+	data, err := os.ReadFile("../smsengine/gui/editor/shell/ui/emulator-toolbar.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -160,7 +160,7 @@ func TestToolbarResolvesInlineGroupsAndRejectsBrokenReferences(t *testing.T) {
 }
 
 func TestPanelGeneratorSupportsNestedChildren(t *testing.T) {
-	data, err := os.ReadFile("../smsengine/gui/editor/ui/panels/map-inspector.yaml")
+	data, err := os.ReadFile("../smsengine/gui/editor/maps/ui/panels/map-inspector.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -196,7 +196,7 @@ func TestPanelGeneratorSupportsNestedChildren(t *testing.T) {
 }
 
 func TestPanelGeneratorKeepsCheckboxGroupTitleWithChildren(t *testing.T) {
-	data, err := os.ReadFile("../smsengine/gui/editor/ui/panels/map-inspector.yaml")
+	data, err := os.ReadFile("../smsengine/gui/editor/maps/ui/panels/map-inspector.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -224,7 +224,7 @@ func TestPanelGeneratorKeepsCheckboxGroupTitleWithChildren(t *testing.T) {
 }
 
 func TestPanelBindingsRejectExpressionsAndMissingReferences(t *testing.T) {
-	data, err := os.ReadFile("../smsengine/gui/editor/ui/panels/map-inspector.yaml")
+	data, err := os.ReadFile("../smsengine/gui/editor/maps/ui/panels/map-inspector.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -283,7 +283,7 @@ func TestLayoutGeneratorRejectsInvalidGridAndSplitConstraints(t *testing.T) {
 }
 
 func TestPanelGeneratorValidatesPredicateConditionsAndReadOnlyLabels(t *testing.T) {
-	data, err := os.ReadFile("../smsengine/gui/editor/ui/panels/map-inspector.yaml")
+	data, err := os.ReadFile("../smsengine/gui/editor/maps/ui/panels/map-inspector.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -314,7 +314,7 @@ func TestPanelGeneratorValidatesPredicateConditionsAndReadOnlyLabels(t *testing.
 }
 
 func TestPanelGeneratorValidatesCollectionAndSelectionBindings(t *testing.T) {
-	data, err := os.ReadFile("../smsengine/gui/editor/ui/panels/map-inspector.yaml")
+	data, err := os.ReadFile("../smsengine/gui/editor/maps/ui/panels/map-inspector.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -1,32 +1,50 @@
-// Package maps coordinates the active room's canvas and editing gestures.
+// Package maps implements the Map tab and keeps editing state for each room.
 package maps
 
 import (
-	"image"
-
-	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/projectassets"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/actorview"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/palettes"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/project"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/view"
 )
 
 type Editor struct {
-	Viewport     *Viewport
-	RevealPicker *bool
-	CancelTools  func()
-	Handle       func(image.Point, bool, bool)
-	Render       func(*ebiten.Image)
+	*shell.State
+	SelectedTile    func() int
+	Actors          *actorview.State
+	Palettes        *palettes.Editor
+	Graphics        func() (tile.Project, [][]int)
+	ReadConfig      func() (project.Config, error)
+	Warn            func(error)
+	InstallPalettes func(projectassets.Palettes, int)
+
+	Module                   Module
+	Room                     Room
+	Rooms                    RoomList
+	panelStates              map[string]*ui.PanelState
+	visibilityPreferencePath string
 }
 
-func (e Editor) Activate() { *e.RevealPicker = true }
-func (e Editor) Deactivate() {
-	e.Viewport.Scroll = ui.CanvasScroll{}
-	e.Viewport.Pan = ui.CanvasPan{}
-	e.CancelTools()
+var theme = ui.DefaultTheme()
+
+func (w *Editor) Activate() { w.Room.RevealPicker = true }
+func (w *Editor) Deactivate() {
+	w.Room.Scroll = ui.CanvasScroll{}
+	w.Room.Pan = ui.CanvasPan{}
+	w.CancelMapTools()
 }
 
-func (e Editor) Update(in view.Input) error {
-	e.Handle(in.Cursor.Sub(in.Content.Min), in.Clicked, in.Pressed)
+func (w *Editor) Update(in view.Input) error {
+	w.UpdateMap(in.Cursor.Sub(in.Content.Min), in.Clicked, in.Pressed)
 	return nil
 }
 
-func (e Editor) Draw(f view.Frame) { f.Canvas(e.Render) }
+func (w *Editor) Draw(f view.Frame) { f.Canvas(w.DrawRoom) }
+
+func (w *Editor) HasTextFocus() bool {
+	return w.Room.SearchField.Focused() || w.Room.Entities.Field.Focused() || w.Room.Position.Focused()
+}

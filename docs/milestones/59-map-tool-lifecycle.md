@@ -4,7 +4,7 @@
 
 ## Registration and focus
 
-The [Map module](../../internal/smsengine/gui/editor/map_module.go) binds the workspace toolbar, canvas, tool rail and inspector through the same [panel factory contract](../../internal/edit/panels.go) as Tiles. Callbacks read the host's current room after project replacement. Layout, inspector bindings and hit testing remain in the existing Map code.
+The [Map module](../../internal/smsengine/gui/editor/maps/bindings.go) binds the workspace toolbar, canvas, tool rail and inspector through the same [panel factory contract](../../internal/edit/panels.go) as Tiles. Callbacks read the host's current room after project replacement. Layout, inspector bindings and hit testing remain in the existing Map code.
 
 The [Map capabilities](../../internal/romkit/mapui/capabilities.go) keep the existing toolbar action names. The generator derives each rail command from its YAML ID, so changing labels or ordering leaves the action stable. Buttons and history shortcuts share the [command registry](../../internal/command/registry.go). The active tab, dialog, text input, dropdown and ongoing placement determine availability.
 
@@ -13,7 +13,7 @@ The [Map capabilities](../../internal/romkit/mapui/capabilities.go) keep the exi
 The [shared gesture](../../internal/edit/gesture.go) receives coordinates from the editor that accepted the press. Release ends the edit even outside the canvas. Escape, a tool switch, a workspace dialog or tab deactivation cancels the unfinished stroke. A held button cannot start another stroke without a new press. Save finishes the current stroke before taking the snapshot.
 
 - [Tile pencil](../../internal/smsengine/gui/editor/tiles/pixels.go) keeps its pixel mapping and line interpolation. Cancellation restores the original pixels, selection, revision and dirty state.
-- [Map placement](../../internal/smsengine/gui/editor/map_placement.go) captures the base or scenery brush and uses Map cell coordinates. It snapshots on the first change and records one undo entry on release. Cancellation restores the layers and leaves undo, redo and saved revisions intact. Environment, entity and region tools retain their own editing behavior.
+- [Map placement](../../internal/smsengine/gui/editor/maps/placement.go) captures the base or scenery brush and uses Map cell coordinates. It snapshots on the first change and records one undo entry on release. Cancellation restores the layers and leaves undo, redo and saved revisions intact. Environment, entity and region tools retain their own editing behavior.
 
 ## Verification
 

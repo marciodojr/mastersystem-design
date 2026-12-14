@@ -13,15 +13,17 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/actorview"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/animations"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/entities"
+	mapeditor "github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/maps"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/sprites"
 )
 
 func (w *workspace) actorLayout() actorview.Layout {
-	toolbar, columns := w.workspaceColumns(ui.AssetListWidth, workspaceInspectorWidth(w.contentBounds().Dx()))
-	switch w.tab {
-	case spritesTab:
+	toolbar, columns := w.Columns(ui.AssetListWidth, mapeditor.InspectorWidth(w.ContentBounds().Dx()))
+	switch w.Tab {
+	case shell.SpritesTab:
 		toolbar = toolbar.WithZoomActions().WithoutZoom()
-	case entitiesTab:
+	case shell.EntitiesTab:
 		toolbar = toolbar.WithZoomGrid().WithoutZoom()
 	}
 	view := w.actorView()
@@ -48,22 +50,22 @@ func animationSwitch(layout actorview.Layout) image.Rectangle {
 
 func (w *workspace) updateActors(cursor image.Point) {
 	editor, layout := &w.actors, w.actorLayout()
-	if editor.Playing && w.tab == spritesTab && editor.AnimationMode ||
-		w.tab == entitiesTab {
+	if editor.Playing && w.Tab == shell.SpritesTab && editor.AnimationMode ||
+		w.Tab == shell.EntitiesTab {
 		editor.PreviewTicks++
 	}
 	clicked := inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft)
 	pressed := ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft)
 	_, wheel := ebiten.Wheel()
-	if w.tab == spritesTab && !editor.AnimationMode && editor.Field == "" && w.spritePaletteMenu(nil, layout, cursor, clicked) {
+	if w.Tab == shell.SpritesTab && !editor.AnimationMode && editor.Field == "" && w.spritePaletteMenu(nil, layout, cursor, clicked) {
 		return
 	}
-	if w.tab == entitiesTab && w.entityEditor().UpdatePicker(cursor, layout, clicked, wheel) {
+	if w.Tab == shell.EntitiesTab && w.entityEditor().UpdatePicker(cursor, layout, clicked, wheel) {
 		return
 	}
 	if editor.Field == "" {
 		zoom, hidden := &editor.Zoom, &editor.HideGrid
-		if w.tab == entitiesTab {
+		if w.Tab == shell.EntitiesTab {
 			zoom, hidden = &editor.EntityZoom, &editor.EntityGridHidden
 		}
 		if *zoom == 0 {
@@ -84,7 +86,7 @@ func (w *workspace) updateActors(cursor image.Point) {
 			return
 		}
 	}
-	if w.tab == spritesTab && inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) && cursor.In(animationSwitch(layout)) {
+	if w.Tab == shell.SpritesTab && inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) && cursor.In(animationSwitch(layout)) {
 		editor.AnimationMode = !editor.AnimationMode
 		editor.ListOffset = 0
 		editor.Field = ""
@@ -109,10 +111,10 @@ func (w *workspace) updateActors(cursor image.Point) {
 	}
 	if cursor.In(layout.List) {
 		count := len(editor.Library.Sprites)
-		if w.tab == spritesTab && editor.AnimationMode {
+		if w.Tab == shell.SpritesTab && editor.AnimationMode {
 			count = len(editor.Library.Animations)
 		}
-		if w.tab == entitiesTab {
+		if w.Tab == shell.EntitiesTab {
 			count = len(editor.Library.Entities)
 		}
 		editor.ListOffset = min(max(0, editor.ListOffset-int(wheel)), max(0, count-actorListHeight(layout)))
@@ -136,14 +138,14 @@ func (w *workspace) clickActorLibrary(point image.Point, layout actorview.Layout
 	editor := &w.actors
 	index := (point.Y-actorListRow(layout, 0).Min.Y)/(ui.PanelButtonHeight+ui.PanelButtonGap) + editor.ListOffset
 	count := len(editor.Library.Sprites)
-	if w.tab == spritesTab && editor.AnimationMode {
+	if w.Tab == shell.SpritesTab && editor.AnimationMode {
 		count = len(editor.Library.Animations)
 	}
-	if w.tab == entitiesTab {
+	if w.Tab == shell.EntitiesTab {
 		count = len(editor.Library.Entities)
 	}
 	if index >= editor.ListOffset && index < count && index < editor.ListOffset+actorListHeight(layout) && point.In(actorListRow(layout, index-editor.ListOffset)) {
-		if w.tab == entitiesTab {
+		if w.Tab == shell.EntitiesTab {
 			editor.Entity = index
 		} else if editor.AnimationMode {
 			editor.Animation = index
@@ -156,7 +158,7 @@ func (w *workspace) clickActorLibrary(point image.Point, layout actorview.Layout
 		return
 	}
 	action := ""
-	for i, button := range generatedActorLibrary {
+	for i, button := range actorview.ActorLibrary {
 		if point.In(actorListAction(layout, i)) {
 			action = button.Action
 		}
@@ -179,7 +181,7 @@ func (w *workspace) finishActorField() {
 	if w.actorTool().FinishField(field, value) {
 		return
 	}
-	w.warn(fmt.Errorf("invalid value for %s", field))
+	w.Logs.Warn(fmt.Errorf("invalid value for %s", field))
 }
 
 func (w *workspace) drawActors(screen *ebiten.Image) {
@@ -187,19 +189,19 @@ func (w *workspace) drawActors(screen *ebiten.Image) {
 	ui.FillRect(screen, layout.Toolbar.Bounds, theme.Panel)
 	ui.FillRect(screen, layout.List, theme.Panel)
 	ui.FillRect(screen, layout.Right, theme.Panel)
-	view := theme.DrawCanvas(screen, w.face.Source, layout.Canvas, layout.View.Title, layout.View.Status)
-	if w.tab != spritesTab || !e.AnimationMode {
+	view := theme.DrawCanvas(screen, w.Face.Source, layout.Canvas, layout.View.Title, layout.View.Status)
+	if w.Tab != shell.SpritesTab || !e.AnimationMode {
 		e.CanvasPan.Cursor(screen, layout.Canvas.Viewport)
-		if e.Dragging && w.tab == spritesTab {
+		if e.Dragging && w.Tab == shell.SpritesTab {
 			ui.CaptureCursor(ebiten.CursorShapePointer)
 		}
 	}
-	w.label(screen, layout.View.Title, layout.List.Min.X+ui.PanelPadding, layout.List.Min.Y+ui.PanelPadding, theme.Text)
+	w.Label(screen, layout.View.Title, layout.List.Min.X+ui.PanelPadding, layout.List.Min.Y+ui.PanelPadding, theme.Text)
 	count, selected := len(e.Library.Sprites), e.Sprite
-	if w.tab == spritesTab {
-		label := generatedAnimationView.Title
+	if w.Tab == shell.SpritesTab {
+		label := actorview.AnimationView.Title
 		if e.AnimationMode {
-			label = generatedSpriteView.Title
+			label = actorview.SpriteView.Title
 			count, selected = len(e.Library.Animations), e.Animation
 		}
 		state := ui.ButtonDefault
@@ -207,32 +209,32 @@ func (w *workspace) drawActors(screen *ebiten.Image) {
 			state = ui.ButtonSelected
 		}
 		grid := spriteGridButton(layout)
-		theme.DrawGridFormat(screen, w.face.Source, grid, ui.IconOnly, !e.HideGrid, w.drawCursor(screen).In(grid))
+		theme.DrawGridFormat(screen, w.Face.Source, grid, ui.IconOnly, !e.HideGrid, w.DrawCursor(screen).In(grid))
 		icon := "Animations"
 		if e.AnimationMode {
 			icon = "Sprites"
 		}
 		bounds := animationSwitch(layout)
-		theme.DrawActionFormat(screen, w.face.Source, bounds, ui.IconOnly, label, icon, ui.SelectionState(state == ui.ButtonSelected, w.drawCursor(screen).In(bounds)))
+		theme.DrawActionFormat(screen, w.Face.Source, bounds, ui.IconOnly, label, icon, ui.SelectionState(state == ui.ButtonSelected, w.DrawCursor(screen).In(bounds)))
 	}
-	if w.tab == entitiesTab {
+	if w.Tab == shell.EntitiesTab {
 		count, selected = len(e.Library.Entities), e.Entity
 		grid := layout.Toolbar.GridButton()
-		theme.DrawGridFormat(screen, w.face.Source, grid, ui.IconOnly, !e.EntityGridHidden, w.drawCursor(screen).In(grid))
+		theme.DrawGridFormat(screen, w.Face.Source, grid, ui.IconOnly, !e.EntityGridHidden, w.DrawCursor(screen).In(grid))
 	}
 	for i := e.ListOffset; i < min(count, e.ListOffset+actorListHeight(layout)); i++ {
 		name := ""
-		if w.tab == entitiesTab {
+		if w.Tab == shell.EntitiesTab {
 			name = e.Library.Entities[i].Name
 		} else if e.AnimationMode {
 			name = e.Library.Animations[i].Name
 		} else {
 			name = e.Library.Sprites[i].Name
 		}
-		w.button(screen, actorListRow(layout, i-e.ListOffset), w.short(name, 140), i == selected)
+		w.Button(screen, actorListRow(layout, i-e.ListOffset), w.Short(name, 140), i == selected)
 	}
-	for i, button := range generatedActorLibrary {
-		w.button(screen, actorListAction(layout, i), button.Label, false)
+	for i, button := range actorview.ActorLibrary {
+		w.Button(screen, actorListAction(layout, i), button.Label, false)
 	}
 	w.actorTool().Render(screen, view, layout)
 	if layout.View.Kind == actorview.Sprite {
@@ -241,22 +243,22 @@ func (w *workspace) drawActors(screen *ebiten.Image) {
 	fieldArea := layout.Canvas.Viewport.Inset(ui.PanelPadding)
 	if e.Field != "" {
 		field := image.Rect(fieldArea.Min.X, fieldArea.Min.Y, min(fieldArea.Min.X+360, fieldArea.Max.X), fieldArea.Min.Y+36)
-		w.textBox(screen, field, e.Input)
+		w.TextBox(screen, field, e.Input)
 	}
 }
 
 func (w *workspace) spritePalette(graphics tile.Project) [tile.Colors]byte {
-	return w.room.mapPalettes(graphics)[1]
+	return w.Map.Room.MapPalettes(graphics)[1]
 }
 
 func (w *workspace) actorView() *actorview.Definition {
-	if w.tab == entitiesTab {
-		return &generatedEntityView
+	if w.Tab == shell.EntitiesTab {
+		return &actorview.EntityView
 	}
 	if w.actors.AnimationMode {
-		return &generatedAnimationView
+		return &actorview.AnimationView
 	}
-	return &generatedSpriteView
+	return &actorview.SpriteView
 }
 
 // Each actor tool uses the same list, history, viewport and text input.
@@ -280,8 +282,8 @@ func (w *workspace) actorTool() actorTool {
 
 func (w *workspace) actorHost() actorview.Host {
 	return actorview.Host{
-		State: &w.actors, Face: w.face, ListHeight: actorListHeight(w.actorLayout()),
-		Warn: w.warn, Label: w.label, Button: w.button, Short: w.short,
+		State: &w.actors, Face: w.Face, ListHeight: actorListHeight(w.actorLayout()),
+		Warn: w.Logs.Warn, Label: w.Label, Button: w.Button, Short: w.Short,
 		Viewport: w.actorViewport, Palette: w.spritePalette,
 		Graphics: w.tiles.Snapshot,
 	}
@@ -304,15 +306,15 @@ func (w *workspace) entityEditor() entities.Editor {
 // A definition in use cannot change kind or be deleted. Discard obsolete
 // history only after checking every room.
 func (w *workspace) prepareEntityChange(id string) (string, bool) {
-	for i := range w.roomCount() {
-		for _, p := range w.roomAt(i).Placements {
+	for i := range w.Map.RoomCount() {
+		for _, p := range w.Map.RoomAt(i).Placements {
 			if p.DefinitionID == id {
 				return p.ID, true
 			}
 		}
 	}
-	for i := range w.roomCount() {
-		w.roomAt(i).forgetDefinitionHistory(id)
+	for i := range w.Map.RoomCount() {
+		w.Map.RoomAt(i).ForgetDefinitionHistory(id)
 	}
 	return "", false
 }

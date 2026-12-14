@@ -2,7 +2,7 @@
 
 [Roadmap and exit criteria](../roadmaps/v1.11.0.md#64-manage-palettes-in-the-library) · [Prerequisite 63](63-named-palettes.md) · [User guide](../guides/use-asset-library.md#edit-and-share-palettes)
 
-The [Palettes tab](../../internal/smsengine/gui/editor/palettes.go) shares workspace save and history. Tiles and Palettes share the [workspace layout](../../internal/frontend/ui/panels.go) with a mode rail, center canvas, right inspector and resizable project browser. [Map](../../internal/smsengine/gui/editor/map_palettes.go) owns slot assignments and their undo history.
+The [Palettes tab](../../internal/smsengine/gui/editor/palettes.go) shares workspace save and history. Tiles and Palettes share the [workspace layout](../../internal/frontend/ui/panels.go) with a mode rail, center canvas, right inspector and resizable project browser. [Map](../../internal/smsengine/gui/editor/maps/palettes.go) owns slot assignments and their undo history.
 
 Project assets use local IDs. Each map slot resolves one ID and sprites share slot 1. Swatch changes refresh Tiles, Map and sprite caches. Removing an active palette requires a valid replacement and changes all references in one transaction.
 

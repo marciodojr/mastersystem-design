@@ -4,7 +4,7 @@
 
 ## Sprites, Animations and Entities
 
-The first increment uses [actor workspace YAML](../../internal/smsengine/gui/editor/ui/workspaces/actors.yaml) for the Sprites, Animations, and Entities canvases, shared asset actions, inspector titles and ordered buttons. These views use the same canvas as Map and Tiles. The Gallery samples their production controls. [Generator tests](../../internal/uigen/actors_test.go) cover invalid actions and component references. [Workspace tests](../../internal/smsengine/gui/editor/actor_controls_test.go) reverse button order, create linked assets, exercise editing and preview actions, and check signed panning with and without scrollbars.
+The first increment uses [actor workspace YAML](../../internal/smsengine/gui/editor/actorview/ui/workspaces/actors.yaml) for the Sprites, Animations, and Entities canvases, shared asset actions, inspector titles and ordered buttons. These views use the same canvas as Map and Tiles. The Gallery samples their production controls. [Generator tests](../../internal/uigen/actors_test.go) cover invalid actions and component references. [Workspace tests](../../internal/smsengine/gui/editor/actor_controls_test.go) reverse button order, create linked assets, exercise editing and preview actions, and check signed panning with and without scrollbars.
 
 On MARCIO-DIAS under Xvfb with `EGL_PLATFORM=x11`, the Pickup Room workspace at 1160×820 displayed all three views. A variant moved Play to the second slot, renamed it Run and disabled only the animation scrollbars. Clicking Run displayed Pause, which persisted after visiting Entities and returning. Sprites and Entities retained both scrollbars. The Gallery rendered at 1000×680. The full Go suite passed under Xvfb (26 packages with tests), along with `validate-ui`, `go vet ./...` and `go build ./cmd/...`.
 
@@ -62,7 +62,7 @@ On MARCIO-DIAS under Xvfb with `EGL_PLATFORM=x11` and VSync disabled, a temporar
 
 ## Emulator, Log and dialogs
 
-[Session YAML](../../internal/smsengine/gui/editor/ui/workspaces/session.yaml) configures Emulator, Log and workspace dialogs. Tiles and Sound share prompt generation and confirmation behavior. The former Gallery sampled the [production dialogs](../../internal/smsengine/gui/editor/workspace_dialog.go). [Session validation](../../internal/uigen/session_test.go) rejects invalid bindings, references, options and geometry.
+[Session YAML](../../internal/smsengine/gui/editor/shell/ui/workspaces/session.yaml) configures Emulator, Log and workspace dialogs. Tiles and Sound share prompt generation and confirmation behavior. The former Gallery sampled the [production dialogs](../../internal/smsengine/gui/editor/workspace_dialog.go). [Session validation](../../internal/uigen/session_test.go) rejects invalid bindings, references, options and geometry.
 
 On MARCIO-DIAS under Xvfb, two 1160×820 Pickup Room builds exercised a missing ROM, severity filtering, folder focus, Build & Play and Restart. The variant changed playback padding, captions, filter width, order and default. Errors only isolated the missing-ROM diagnostic in both builds. Both produced identical ROMs (SHA-256 `4db02cd2181550a59e48ae5a8f84d38d85ab408d0c26049d19c903247e4b1845`). The standalone emulator responded to Right and the score reached 0200. Audio checks covered focus and queue behavior with a null device for desktop runs.
 

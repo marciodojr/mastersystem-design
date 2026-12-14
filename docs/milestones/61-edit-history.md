@@ -6,7 +6,7 @@
 
 The display-free [history package](../../internal/edit/history.go) keeps up to 64 entries per history. A gesture retains its first checkpoint until release. Canceling drops it without touching redo. Every committed edit gets a new position, including the first edit on a branch. Only a successful save marks a position saved. Undo and redo can revisit that position while preview revisions continue to advance.
 
-[Tiles](../../internal/smsengine/gui/editor/tiles/history.go) owns artwork and layout snapshots. [Map](../../internal/smsengine/gui/editor/room_history.go) owns layers and selection. [Map placement](../../internal/smsengine/gui/editor/map_placement.go) restores live cells and dirty state on cancellation. The [workspace](../../internal/smsengine/gui/editor/editor_history.go) records before and after checkpoints for each project transaction. Sprites and Entities share one actor library and saved position.
+[Tiles](../../internal/smsengine/gui/editor/tiles/history.go) owns artwork and layout snapshots. [Map](../../internal/smsengine/gui/editor/maps/history.go) owns layers and selection. [Map placement](../../internal/smsengine/gui/editor/maps/placement.go) restores live cells and dirty state on cancellation. The [workspace](../../internal/smsengine/gui/editor/history/history.go) records before and after checkpoints for each project transaction. Sprites and Entities share one actor library and saved position.
 
 ## Project transactions
 

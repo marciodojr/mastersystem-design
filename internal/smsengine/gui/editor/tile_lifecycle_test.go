@@ -5,6 +5,9 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/project"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
 )
 
 func TestWorkspaceTileSessionLifetime(t *testing.T) {
@@ -22,34 +25,34 @@ func TestWorkspaceTileSessionLifetime(t *testing.T) {
 	edit := first.CaptureHistory()
 	edit.Project.Tiles[0][0] = 3
 	first.RestoreHistory(edit)
-	w.selectTab(logTab)
+	w.selectTab(shell.LogTab)
 	if first.Active() {
 		t.Fatal("hidden editor still accepts input")
 	}
-	w.selectTab(tilesTab)
+	w.selectTab(shell.TilesTab)
 	if first != w.tiles || !first.Active() || !first.HasUnsavedChanges() {
 		t.Fatal("return did not resume the edited session")
 	}
 
 	bad := t.TempDir()
-	if err := os.WriteFile(filepath.Join(bad, projectManifest), []byte("{"), 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(bad, project.ManifestName), []byte("{"), 0600); err != nil {
 		t.Fatal(err)
 	}
 	if err := w.open(bad); err == nil || first != w.tiles || !first.Active() {
 		t.Fatal("failed replacement detached current view")
 	}
 
-	w.folder = t.TempDir()
-	w.showDialog(folderDialog)
-	dialog := w.dialogLayout()
+	w.Folder = t.TempDir()
+	w.showDialog(shell.FolderDialog)
+	dialog := w.DialogLayout()
 	click := func(r image.Rectangle) {
 		t.Helper()
-		if err := w.updateDialog(r.Min, true); err != nil {
+		if err := w.UpdateDialog(r.Min, true); err != nil {
 			t.Fatal(err)
 		}
 	}
 	click(dialog.Confirm)
-	if w.dialog != replaceDialog {
+	if w.Dialog != shell.ReplaceDialog {
 		t.Fatal("did not request discard confirmation")
 	}
 	click(dialog.Cancel)
@@ -58,7 +61,7 @@ func TestWorkspaceTileSessionLifetime(t *testing.T) {
 	if w.tiles != first || !first.Active() || project.Tiles[0][0] != 3 {
 		t.Fatal("cancel lost the active edit")
 	}
-	w.showDialog(folderDialog)
+	w.showDialog(shell.FolderDialog)
 	click(dialog.Confirm)
 	click(dialog.Confirm)
 	second := w.tiles
