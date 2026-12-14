@@ -70,6 +70,12 @@ Use Light to [clear the roots](#open-the-forest-trail). Follow the road toward t
 
 Walk onto the fruit with an empty heart to refill one heart and hear a rising chime. At full health the fruit stays where it is. Once collected, it stays gone even if you leave the forest or lose your last heart. Restart the game to bring it back.
 
+## Pass the moth
+
+A moth flies back and forth below the fruit. Touching it costs one heart and starts the same two seconds of protection as the thorns. To avoid it, walk along the road until you’re directly below the fruit, then head straight north.
+
+To cross its path, stand three steps below the moth and press **X** when it flies near you. A star appears over the moth and it stops for about two seconds. Walk past while it’s still. When its wings start flashing, you have about half a second to get clear. Release X before casting again.
+
 ## Open the forest trail
 
 The road ends at tangled roots under a faded star. If you arrive with an empty book, return west and [learn Light](#learn-light). Walk east along the forest road until the roots stop you. Release Right and press **X** (Button 2). The star lights up and the roots give way to a road. Walk through to explore the eastern clearing. You can do this before or after reading the inscription at the village gate.

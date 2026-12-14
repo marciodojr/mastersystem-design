@@ -287,9 +287,21 @@ func checkPageAudio(t *testing.T, rom []byte, project rombuild.Manifest) {
 		b := &trackBus{controls: buttons}
 		copy(b.memory[:], rom)
 		cpu := z80.NewCPU(b, b)
-		for i := 0; i < 4000000; i++ {
-			cpu.Step()
+		var start, worst uint64
+		for i := 0; i < len(buttons)*5000; i++ {
+			n := len(b.writes)
+			ticks := cpu.Step().TotalTStates
+			if len(b.writes) != n {
+				if n > 60 {
+					worst = max(worst, ticks-start)
+				}
+				start = ticks
+			}
 			if len(b.writes) == len(buttons) {
+				if worst >= 59736 {
+					t.Fatalf("quest update too long: %d", worst)
+				}
+				t.Logf("longest quest update: %d T-states", worst)
 				transfers = b.transfers
 				return b.writes[60 : len(buttons)-1]
 			}
@@ -308,6 +320,12 @@ func checkPageAudio(t *testing.T, rom []byte, project rombuild.Manifest) {
 	hold(right, 11*8)
 	hold(cast, 32)
 	cleared := bytes.Clone(buttons)
+	// Cast on the patrol row with both side sparks, cape and moth active.
+	hold(right, 9*8)
+	hold(up, 8*8)
+	hold(cast, 36)
+	trace()
+	buttons = bytes.Clone(cleared)
 	hold(right, 17*8)
 	hold(up, 16)
 	atArch := len(buttons)
@@ -349,7 +367,22 @@ func checkPageAudio(t *testing.T, rom []byte, project rombuild.Manifest) {
 	}
 	hold(down, 10*8)
 	hold(left, 18*8)
-	hold(down, 16)
+	hold(down, 8)
+	// Step onto thorns during Light. Damage must replace the unfinished cue.
+	overlap := len(buttons)
+	hold(cast, 1)
+	hold(down, 8)
+	interrupted := trace()
+	buttons[overlap] = idle
+	silent := trace()
+	for i, w := range silent {
+		if i >= overlap+5+8-1-60 && !bytes.Equal(w, interrupted[i]) {
+			t.Fatalf("damage did not replace Light at update %d", i+60)
+		}
+	}
+	if bytes.Equal(interrupted[overlap-60], silent[overlap-60]) {
+		t.Fatal("missing cue change on damage")
+	}
 	hold(idle, 130)
 	hold(up, 16)
 	hold(right, 18*8)

@@ -392,6 +392,31 @@ var fruitTaken bool
 var grace uint8
 var healthChanged bool
 
+// The moth flies two updates per pixel between columns 18 and 22.
+const mothY = 8 * 8
+
+var mothX uint8
+var flight uint8
+var stunned uint8
+
+func patrol(x, y uint8) {
+	// Only a newly accepted Light cast can stop the moth.
+	if flash == 24 && y >= mothY-24 && y <= mothY+24 && x+24 >= mothX && x <= mothX+24 {
+		stunned = 120
+	} else if stunned > 0 {
+		stunned--
+	} else {
+		flight = (flight + 1) & 127
+		if flight&1 == 0 {
+			if flight > 0 && flight <= 64 {
+				mothX++
+			} else {
+				mothX--
+			}
+		}
+	}
+}
+
 func drawHealth() {
 	for i := uint8(0); i < 3; i++ {
 		pattern := uint16(emptyHeart)
@@ -484,6 +509,9 @@ func walk(position uint16) {
 					facing = south
 				}
 				sms.StageTilemap(Woods)
+				mothX = 18 * 8
+				flight = 0
+				stunned = 0
 				if trailOpen {
 					revealTrail()
 				}
@@ -521,7 +549,17 @@ func walk(position uint16) {
 			sms.HideSprite(0)
 		}
 		sms.SetSprite(1, x, y, bodies[frame])
-		if currentRoom != villageRoom || hasLight {
+		if currentRoom == forestRoom {
+			wing := uint8(198)
+			if flight&8 != 0 {
+				wing = 199
+			}
+			// Alternate with the flying pose during the last half second.
+			if stunned > 32 || stunned&4 != 0 {
+				wing = 200
+			}
+			sms.SetSprite(2, mothX, mothY, wing)
+		} else if currentRoom != villageRoom || hasLight {
 			sms.HideSprite(2)
 		} else {
 			sms.SetSprite(2, pageColumn*8, pageRow*8-lift, pagePattern)
@@ -557,6 +595,9 @@ func walk(position uint16) {
 			continue
 		}
 
+		if currentRoom == forestRoom {
+			patrol(x, y)
+		}
 		if grace > 0 {
 			grace--
 		}
@@ -656,11 +697,14 @@ func walk(position uint16) {
 				pose = 0
 			}
 		}
-		// Position points to the destination during a step. Check it only
-		// at rest, including the update when protection expires.
-		if remaining == 0 && currentRoom == forestRoom && grace == 0 &&
-			sms.EnvironmentFlags(Trees, position)&hazard != 0 && takeDamage() {
+		// Only sample the destination terrain at rest. Check the moving
+		// moth against the traveler's feet on every update.
+		if currentRoom == forestRoom && grace == 0 &&
+			(remaining == 0 && sms.EnvironmentFlags(Trees, position)&hazard != 0 ||
+				stunned == 0 && y >= mothY-6 && y <= mothY+6 && x+6 >= mothX && x <= mothX+6) && takeDamage() {
 			// The western road is clear on either side of the root puzzle.
+			remaining = 0
+			pose = 0
 			position = trailRow * columns
 			x = 0
 			y = trailRow * 8

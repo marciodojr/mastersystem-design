@@ -137,6 +137,8 @@ func TestGrimoiresVillage(t *testing.T) {
 		dungeon
 	)
 	room := village
+	var forestStart uint64
+	var frozen bool
 	hearts := 3
 	fruitTaken := false
 	if project.Rooms[0].Tilemap[5][24].Tile != 197 {
@@ -148,6 +150,15 @@ func TestGrimoiresVillage(t *testing.T) {
 		top := -8
 		if !collected && room == village {
 			top = pageTop()
+		}
+		flight := (machine.FrameNumber() - forestStart) % 128
+		moth := 144 + int(flight/2)
+		if flight >= 64 {
+			moth = 176 - int((flight-64)/2)
+		}
+		wing := 198 + flight/8%2
+		if frozen {
+			wing = 200
 		}
 		phase := (machine.FrameNumber() - peak) % 32 / 8
 		water := [4]int{85, 87, 27, 83}[phase]
@@ -236,6 +247,14 @@ func TestGrimoiresVillage(t *testing.T) {
 							return colors[0][project.Tiles.Tiles[0][pixel]]
 						}
 					}
+					if room == forest && row == 8 {
+						offset := 8*col + pixel%8 - moth
+						if offset >= 0 && offset < 8 {
+							if ink := project.Tiles.Tiles[wing][pixel/8*8+offset]; ink != 0 {
+								return colors[1][ink]
+							}
+						}
+					}
 					dx, dy := 8*col+pixel%8-capeX, 8*row+pixel/8-y
 					if dx >= 0 && dx < 8 && dy >= 0 && dy < 8 {
 						if ink := project.Tiles.Tiles[cape][8*dy+dx]; ink != 0 {
@@ -267,6 +286,9 @@ func TestGrimoiresVillage(t *testing.T) {
 					t.Fatalf("crossing blank for %d frames", blanks)
 				}
 				room = destination
+				if room == forest {
+					forestStart = machine.FrameNumber()
+				}
 				t.Logf("destination room=%d visible on frame %d of press", room, i+1)
 				check(col*8, row*8, pose)
 				advanceRoom(t, machine, key, 24)
@@ -586,7 +608,38 @@ func TestGrimoiresVillage(t *testing.T) {
 			move(input.ButtonLeft, 24, 16, 0, "west0")
 			cross(16)
 			cross(16)
-			move(input.ButtonRight, 6, 16, 6, "east0")
+			// Four rows away is outside Light's range. At three rows,
+			// an accepted spell freezes the moth even while walking past.
+			move(input.ButtonRight, 20, 16, 20, "east0")
+			move(input.ButtonUp, 4, 12, 20, "north0")
+			cast()
+			check(160, 96, "north0")
+			move(input.ButtonUp, 1, 11, 20, "north0")
+			// Align the moth over the crossing at column 20.
+			advanceRoom(t, machine, 0, int((31-(machine.FrameNumber()-forestStart))&127))
+			advanceRoom(t, machine, input.Button2, 2)
+			advanceRoom(t, machine, 0, 2)
+			advanceRoom(t, machine, input.Button2, 30) // early press held past cooldown
+			advanceRoom(t, machine, input.Button2|input.ButtonUp, 32)
+			advanceRoom(t, machine, input.Button2, 4)
+			frozen = true
+			forestStart += 69
+			check(160, 56, "north0")
+			advanceRoom(t, machine, input.Button2, 24)
+			forestStart += 24
+			check(160, 56, "north0")
+			advanceRoom(t, machine, input.Button2, 4)
+			forestStart += 4
+			frozen = false
+			check(160, 56, "north0")
+			advanceRoom(t, machine, input.Button2|input.ButtonDown, 8)
+			advanceRoom(t, machine, input.Button2, 24)
+			forestStart += 24
+			hearts = 1
+			check(160, 64, "south0")
+			advanceRoom(t, machine, input.ButtonDown, 64)
+			advanceRoom(t, machine, 0, 120)
+			move(input.ButtonLeft, 14, 16, 6, "west0")
 			advanceRoom(t, machine, input.ButtonDown, 16)
 			advanceRoom(t, machine, 0, 270)
 			hearts = 3
