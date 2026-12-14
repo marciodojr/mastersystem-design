@@ -9,7 +9,14 @@ func (c *compiler) startup(entry int) {
 	copy(c.code, []byte{0xf3, 0x31, byte(stackTop & 0xff), byte(stackTop >> 8), jump, byte(codeStart & 0xff), byte(codeStart >> 8)})
 	copy(c.code[0x38:], []byte{0xed, 0x4d}) // RETI
 	copy(c.code[0x66:], []byte{0xed, 0x45}) // RETN
-	c.emit(0xed, 0x56)                      // IM 1
+	if c.bankShadow != 0 {
+		// codeStart is in the mapper's permanently visible first KiB.
+		for i, bank := range []byte{0, 0, 1, 2} {
+			c.emit(0x3e, bank)
+			c.word(0x32, 0xfffc+i)
+		}
+	}
+	c.emit(0xed, 0x56) // IM 1
 	if c.static > staticStart {
 		c.word(loadHL, staticStart)
 		c.clearMemory(c.static - staticStart)
@@ -19,6 +26,10 @@ func (c *compiler) startup(entry int) {
 			c.word(loadHL, item.value)
 			c.word(0x22, item.address) // LD (nn), HL
 		}
+	}
+	if c.bankShadow != 0 {
+		c.emit(0x3e, 2)
+		c.word(0x32, c.bankShadow)
 	}
 	c.branch(call, entry)
 	c.bind(c.trap)

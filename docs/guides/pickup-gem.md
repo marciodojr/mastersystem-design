@@ -2,7 +2,7 @@
 
 ## Draw a tile
 
-1. Copy the [tile workspace](../../romkit/examples/gotiles/) to a writable directory and open it with `smsengine workspace <folder>`. Open **Tiles**. [Copy and open an example](smsengine-workspace.md#open-a-working-copy-of-an-example)
+1. Copy the [tile project](../../romkit/examples/gotiles/) to a writable directory and open it with `smsengine open <folder>`. Open **Tiles**. [Copy and open an example](smsengine-workspace.md#open-a-working-copy-of-an-example)
 
 2. Select a swatch and paint on the 8 × 8 grid with the left mouse button. Right-click to pick the color under the cursor. Use the R, G, and B buttons to adjust a swatch. Both previews update as you paint. **Add tile** extends the set and **Move left** or **Move right** controls export order. [Tile editor guide](smstile.md) · [Tiles and palettes](../concepts/16-tiles-palettes.md)
 

@@ -10,7 +10,7 @@ All six lessons start from [revision 0dfab67](https://github.com/marciodojr/mast
 mkdir -p romkit/build
 lesson=$(mktemp -d romkit/build/lesson.XXXXXX)
 git archive 0dfab677c17f51271dc4c328aa50c98e630d6f3a4614f46471b6ce1e91660682:romkit/examples/grimoires | tar -x -C "$lesson"
-go run ./cmd/smsengine workspace "$lesson"
+go run ./cmd/smsengine open "$lesson"
 ```
 
 The editor saves graphics, map layers and Sound data in [smsengine.json](../../romkit/examples/grimoires/smsengine.json). The [Go program](../../romkit/examples/grimoires/cmd/main.go) owns the quest rules. For lessons 69–71, **Save**, reopen the same folder and choose **Emulator → Build & Play**. For 72–74, build immediately. If playback is running, pause it before building and playing again.
@@ -47,7 +47,7 @@ Reproduce a silent keeper with this route. Numbers count cells. Stop between dir
 | Pedestal | Down 2, Right 19, Up 2, X, then Z | The arch names the fourth kingdom. Z closes the message. |
 | Gate | Up 3, Left 11, Up 2, Z | The keeper explains why the name was erased. The second Up step only turns the traveler. |
 
-To isolate the first missed cue, follow Z through [keyboard input](../../internal/frontend/ebiten.go), then `sms.Button1Pressed`, `dialogue` and `interact` in [main.go](../../romkit/examples/grimoires/cmd/main.go). The coordinates already match. The missing condition is `facing == north`. The [controller test](../../internal/romkit/rombuild/grimoires_test.go) checks both directions, including the unchanged frame after the rejected press.
+To isolate the first missed cue, follow Z through [keyboard input](../../internal/frontend/ebiten/controller.go), then `sms.Button1Pressed`, `dialogue` and `interact` in [main.go](../../romkit/examples/grimoires/cmd/main.go). The coordinates already match. The missing condition is `facing == north`. The [controller test](../../internal/romkit/rombuild/grimoires_test.go) checks both directions, including the unchanged frame after the rejected press.
 
 ## Repeat the checks
 

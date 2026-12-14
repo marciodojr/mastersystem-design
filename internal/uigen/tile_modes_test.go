@@ -1,7 +1,6 @@
 package main
 
 import (
-	"os"
 	"strings"
 	"testing"
 )
@@ -43,12 +42,12 @@ modes:
 }
 
 func TestTileModeActionValidation(t *testing.T) {
-	data, err := os.ReadFile("../romkit/tileeditor/ui/modes.yaml")
+	data, err := compilerInput("tile-modes")
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, bad := range []string{"id: unknown, icon: Pencil", "id: erase, icon: Pencil", "id: pencil, icon: Pencil, key: E"} {
-		input := strings.Replace(string(data), "id: pencil, icon: Pencil, label: Pencil, key: B", bad+", label: Tool", 1)
+		input := strings.Replace(string(data), "id: pencil, icon: Pencil, label: Pencil", bad+", label: Tool", 1)
 		if _, err := generateTileModes([]byte(input)); err == nil {
 			t.Errorf("accepted %s", bad)
 		}

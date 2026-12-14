@@ -10,9 +10,6 @@ type Palette uint16
 // Tilemap names an immutable single-screen background map.
 type Tilemap uint16
 
-// RoomData names immutable collision and object data for a room.
-type RoomData uint16
-
 // Environment names immutable environmental properties for a room.
 type Environment uint16
 
@@ -25,7 +22,7 @@ type Actors uint16
 // ActorByte reads a byte from a compiled actor library.
 func ActorByte(library Actors, offset uint16) uint8 { targetOnly(); return 0 }
 
-// EntityDefinition returns the definition index of a placement. Zero means legacy.
+// EntityDefinition returns the definition index of a placement. Zero means no actor definition.
 func EntityDefinition(entities Entities, index uint16) uint8 { targetOnly(); return 0 }
 
 // EnvironmentFlags reads the ROM-backed property bits for one row-major cell.
@@ -86,12 +83,6 @@ func HideSprite(slot uint8) { targetOnly() }
 
 // SetSpriteCount ends the active list after count sprites, from 0 through 64.
 func SetSpriteCount(count uint8) { targetOnly() }
-
-// RoomSpawn returns the row-major player spawn index.
-func RoomSpawn(room RoomData) uint16 { targetOnly(); return 0 }
-
-// RoomFlags reads the flag byte from a legacy combined room asset.
-func RoomFlags(room RoomData, index uint16) uint8 { targetOnly(); return 0 }
 
 // SetBackgroundColor writes a six-bit SMS color to a background palette index (0–15).
 func SetBackgroundColor(index, color uint8) { targetOnly() }

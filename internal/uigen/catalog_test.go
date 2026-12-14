@@ -29,9 +29,7 @@ func TestGenerateAllPreflightsBeforeWriting(t *testing.T) {
 		}
 		return data
 	}
-	for _, d := range definitions() {
-		write(filepath.Join(root, d.input), read(filepath.Join("../..", d.input)))
-	}
+	copyUI(t, root)
 	if err := generateAll(root, false); err != nil {
 		t.Fatal(err)
 	}
@@ -56,7 +54,7 @@ func TestGenerateAllPreflightsBeforeWriting(t *testing.T) {
 		}
 	}
 	checkOutputs()
-	tileDir := filepath.Join(root, "internal/romkit/tileeditor")
+	tileDir := filepath.Join(root, "internal/smsengine/gui/editor/tiles")
 	modes := read(filepath.Join(tileDir, "modes_gen.go"))
 	for _, id := range []string{"tile.editor.fit", "tile.generator.fit", "tile_palette", "candidate_browser", "tileset_library"} {
 		if !bytes.Contains(modes, []byte(id)) {
@@ -86,11 +84,11 @@ func TestGenerateAllPreflightsBeforeWriting(t *testing.T) {
 
 	// Leave the theme stale so a write before Tile validation would be visible.
 	for _, tc := range []struct{ file, before, after, id string }{
-		{"modes", "id: pencil,", "id: absent,", "absent"},
-		{"modes", "id: pencil,", "id: tile_palette,", "tile_palette"},
-		{"modes", "id: pencil,", "id: sort,", "sort"},
-		{"modes", "id: pencil,", "id: erase,", "erase"},
-		{"modes", "key: B", "key: E", "pencil"},
+		{"toolbar", "id: pencil,", "id: absent,", "absent"},
+		{"toolbar", "id: pencil,", "id: tile_palette,", "tile_palette"},
+		{"toolbar", "id: pencil,", "id: sort,", "sort"},
+		{"toolbar", "id: pencil,", "id: erase,", "erase"},
+		{"toolbar", "label: Pencil", "label: Pencil, key: E", "key"},
 		{"modes", "inspector: tile_palette", "inspector: fit", "fit"},
 		{"modes", "component: tile_browser", "component: candidate_browser", "candidate_browser"},
 		{"controls", "id: undo,", "id: pencil,", "pencil"},
@@ -105,10 +103,10 @@ func TestGenerateAllPreflightsBeforeWriting(t *testing.T) {
 		write(path, valid)
 	}
 
-	sound := filepath.Join(root, "internal/romkit/soundeditor/ui/sound.yaml")
+	sound := filepath.Join(root, "internal/smsengine/gui/editor/sound/ui/browser.yaml")
 	valid := read(sound)
 	write(sound, bytes.Replace(valid, []byte("sound.search"), []byte("sound.unknown"), 1))
-	extra := filepath.Join(root, "internal/smsengine/ui/panels/unregistered.yml")
+	extra := filepath.Join(root, "internal/smsengine/gui/editor/maps/ui/panels/unregistered.yml")
 	write(extra, []byte("version: 1"))
 	if err := generateAll(root, false); err == nil || !strings.Contains(err.Error(), sound) || !strings.Contains(err.Error(), extra) {
 		t.Fatalf("expected both file diagnostics, got %v", err)
@@ -132,7 +130,7 @@ func TestGenerateAllPreflightsBeforeWriting(t *testing.T) {
 
 	// The rail fits the standard theme but must account for changes in
 	// status bar height from the same (as yet uncommitted) generation pass.
-	bar := filepath.Join(root, "internal/smsengine/ui/emulator-toolbar.yaml")
+	bar := filepath.Join(root, "internal/smsengine/gui/editor/emulator/ui/toolbar.yaml")
 	write(bar, bytes.Replace(read(bar), []byte("orientation: horizontal"), []byte("orientation: vertical"), 1))
 	if err := generateAll(root, false); err != nil {
 		t.Fatal(err)

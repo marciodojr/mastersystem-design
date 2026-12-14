@@ -1,0 +1,2 @@
+dialogs:
+  remove: {title: "Remove effect?", message: "Remove {effect}?", confirm: Remove}

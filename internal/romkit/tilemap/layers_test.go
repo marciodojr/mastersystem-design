@@ -48,12 +48,21 @@ func TestLayersComposeSceneryAndKeepGameplaySeparate(t *testing.T) {
 		t.Fatalf("co-located entities encoded as %v", entities)
 	}
 
-	data, err := json.Marshal(layers)
+	g := tile.Project{Tiles: tiles}
+	g.EnsureCatalog()
+	saved, err := layers.WithTileIDs(g)
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := json.Marshal(saved)
 	if err != nil {
 		t.Fatal(err)
 	}
 	var reopened Layers
 	if err := json.Unmarshal(data, &reopened); err != nil {
+		t.Fatal(err)
+	}
+	if err := reopened.ResolveTileIDs(g); err != nil {
 		t.Fatal(err)
 	}
 	if !bytes.Equal(env, reopened.EncodeEnvironment()) || !bytes.Equal(entities, reopened.EncodeEntities()) {
@@ -79,27 +88,6 @@ func TestLayersRejectColorsThatCannotSharePalette(t *testing.T) {
 	pattern, bank, err := Composite(Cell{}, layers.Scenery[2][3], tiles, palettes)
 	if err != nil || bank != 1 || pattern[0] != 1 || pattern[1] != 2 {
 		t.Fatalf("matching a base color in the scenery bank gave %v, %v, %v", pattern, bank, err)
-	}
-}
-
-func TestLayersMigrateLegacyMapProperties(t *testing.T) {
-	legacy := NewLayers()
-	legacy.Visual[0][0] = Cell{Tile: 1, Solid: true}
-	legacy.Visual[0][1] = Cell{Tile: 1, Object: Pickup, PickupFront: true}
-	legacy.Visual[0][2] = Cell{Object: Spawn}
-	legacy.Environment[0][1].Tile = &Cell{Tile: 1, Palette: 1, Priority: true}
-	layers, err := LoadLayers(legacy.Visual, nil, legacy.Environment, nil, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if layers.Visual[0][0] != (Cell{Tile: 1}) || layers.Environment[0][0].Properties != Solid ||
-		layers.Scenery[0][1] == nil || !layers.Scenery[0][1].Priority || layers.Scenery[0][1].Palette != 1 ||
-		len(layers.Placements) != 2 || layers.Placements[0].Type != Pickup ||
-		layers.Placements[1].Type != Spawn {
-		t.Fatal("migration lost artwork, scenery, collision, or placements")
-	}
-	if !legacy.Visual[0][0].Solid || legacy.Visual[0][1].Object != Pickup {
-		t.Fatal("loading layers changed the original manifest")
 	}
 }
 

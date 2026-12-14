@@ -1,13 +1,12 @@
 package main
 
 import (
-	"os"
 	"strings"
 	"testing"
 )
 
 func TestActorWorkspaceConfig(t *testing.T) {
-	data, err := os.ReadFile("../smsengine/ui/workspaces/actors.yaml")
+	data, err := compilerInput("actors")
 	if err != nil {
 		t.Fatal(err)
 	}

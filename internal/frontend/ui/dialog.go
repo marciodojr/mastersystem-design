@@ -4,8 +4,8 @@ import (
 	"image"
 
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 )
 
 // Dialog lays out a modal with a body and two actions.
@@ -45,11 +45,11 @@ const (
 )
 
 // Action reads keyboard and pointer input while the caller owns modal focus.
-func (dialog Dialog) Action(cursor image.Point, clicked bool) DialogAction {
+func (dialog Dialog) Action(in interaction.Input, cursor image.Point, clicked bool) DialogAction {
 	switch {
-	case inpututil.IsKeyJustPressed(ebiten.KeyEscape), clicked && cursor.In(dialog.Cancel):
+	case in.Pressed("cancel"), clicked && cursor.In(dialog.Cancel):
 		return DialogCancel
-	case inpututil.IsKeyJustPressed(ebiten.KeyEnter), inpututil.IsKeyJustPressed(ebiten.KeyNumpadEnter), clicked && cursor.In(dialog.Confirm):
+	case in.Pressed("confirm"), clicked && cursor.In(dialog.Confirm):
 		return DialogConfirm
 	default:
 		return DialogPending
@@ -76,12 +76,12 @@ func (dialog *ConfirmDialog) Request(title, message, confirm string) {
 	dialog.Title, dialog.Message, dialog.Confirm = title, message, confirm
 }
 
-func (dialog *ConfirmDialog) Update(window image.Point, cursor image.Point, clicked bool) DialogAction {
+func (dialog *ConfirmDialog) Update(in interaction.Input, window image.Point, cursor image.Point, clicked bool) DialogAction {
 	if !dialog.Open {
 		return DialogPending
 	}
 	dialog.Dialog = LayoutDialog(window, 560, 68)
-	action := dialog.Dialog.Action(cursor, clicked)
+	action := dialog.Dialog.Action(in, cursor, clicked)
 	if action != DialogPending {
 		dialog.Open = false
 	}

@@ -1,0 +1,15 @@
+# Objects and hazards
+
+[Art direction](../../art-direction.md) · [Drawing workflow](../README.md)
+
+## Forest
+
+| [Thorns](thorns/README.md) | [Roots](roots/README.md) |
+|---|---|
+| ![Orange thorns](thorns/concept.webp) | ![Tangled roots](roots/concept.webp) |
+
+## Ruins
+
+| [Tablet](tablet/README.md) | [Torch](torch/README.md) | [Bridge](bridge/README.md) | [Passage](passage/README.md) |
+|---|---|---|---|
+| ![Stone tablet](tablet/concept.webp) | ![Blue torch](torch/concept.webp) | ![Four stepping stones](bridge/concept.webp) | ![Glowing arch](passage/concept.webp) |

@@ -4,13 +4,13 @@ A minimal first cartridge. The Go source calls `sms.FillScreen(0x0c)` to display
 
 ## Run the example
 
-From the repository root, copy the example to a writable workspace.
+From the repository root, copy the example to a writable project folder.
 
 ```sh
 mkdir -p romkit/build
 example=$(mktemp -d romkit/build/gofill.XXXXXX)
 cp -R romkit/examples/gofill/. "$example/"
-go run ./cmd/smsengine workspace "$example"
+go run ./cmd/smsengine open "$example"
 ```
 
 Open **Emulator** in the workspace and choose **Build & Play**.

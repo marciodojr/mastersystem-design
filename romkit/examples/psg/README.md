@@ -4,13 +4,13 @@ This sound-only ROM demonstrates a one-shot Master System PSG effect. The pickup
 
 ## Run the example
 
-From the repository root, copy the example to a writable workspace.
+From the repository root, copy the example to a writable project folder.
 
 ```sh
 mkdir -p romkit/build
 example=$(mktemp -d romkit/build/psg.XXXXXX)
 cp -R romkit/examples/psg/. "$example/"
-go run ./cmd/smsengine workspace "$example"
+go run ./cmd/smsengine open "$example"
 ```
 
 Open **Emulator** in the workspace and choose **Build & Play**.

@@ -1,0 +1,20 @@
+editor:
+  title: Sound
+  toolbar:
+    - {action: preview, label: Preview, icon: Preview}
+    - {action: restart, label: Restart preview, icon: Restart}
+    - {action: loop, label: Loop preview, icon: Loop}
+    - {action: step, label: Play selected step, icon: Step}
+    - {action: from, label: Play from step, icon: From}
+    - {action: channel, label: Play selected channel, icon: Channel}
+    - {action: zoom_out, label: Zoom out, icon: "-"}
+    - {action: fit, label: Fit timeline, icon: Fit}
+    - {action: zoom_in, label: Zoom in, icon: "+"}
+generator:
+  title: Generate audio
+  toolbar:
+    - {action: preview, label: Preview, icon: Preview}
+    - {action: zoom_out, label: Zoom out, icon: "-"}
+    - {action: fit, label: Fit timeline, icon: Fit}
+    - {action: zoom_in, label: Zoom in, icon: "+"}
+    - {action: back, label: Back, icon: Back}

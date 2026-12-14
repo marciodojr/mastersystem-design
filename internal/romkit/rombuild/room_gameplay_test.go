@@ -49,10 +49,14 @@ func TestPickupRoomUsesAuthoredGameplay(t *testing.T) {
 		}
 		return machine
 	}
+	layers, err := project.RoomLayers()
+	if err != nil {
+		t.Fatal(err)
+	}
 	check := func(t *testing.T, machine *emulator.Machine, row, column, sprite int) {
 		t.Helper()
-		cell := (*project.Tilemap)[row][column]
-		scenery := project.Scenery[row][column]
+		cell := layers.Visual[row][column]
+		scenery := layers.Scenery[row][column]
 		palettes := pair
 		bg, bank, err := tilemap.Composite(cell, scenery, project.Tiles.Tiles, palettes)
 		if err != nil {
@@ -359,6 +363,7 @@ func TestPickupRoomUsesAuthoredGameplay(t *testing.T) {
 			t.Fatal("the solid trunk must start with scenery priority")
 		}
 		cell.Priority = false
+		layers.Scenery[19][6].Priority = false
 		defer func() { cell.Priority = true }()
 		encoded, err := json.Marshal(project)
 		if err != nil {
@@ -369,6 +374,7 @@ func TestPickupRoomUsesAuthoredGameplay(t *testing.T) {
 		}
 		checkBlocked(buildTestROM(t, manifest))
 		cell.Priority = true
+		layers.Scenery[19][6].Priority = true
 		terrain := &project.Environment[19][6]
 		originalProperties := terrain.Properties
 		terrain.Properties &^= tilemap.Solid
@@ -388,8 +394,8 @@ func TestPickupRoomUsesAuthoredGameplay(t *testing.T) {
 	})
 	t.Run("D mixed-priority tree and color zero", func(t *testing.T) {
 		machine := newGame(image)
-		base := (*project.Tilemap)[19][22]
-		scenery := project.Scenery[19][22]
+		base := layers.Visual[19][22]
+		scenery := layers.Scenery[19][22]
 		background, _, err := tilemap.Composite(base, scenery, project.Tiles.Tiles,
 			pair)
 		if err != nil {

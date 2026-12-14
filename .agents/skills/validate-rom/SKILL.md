@@ -20,7 +20,7 @@ python3 "$check" --kit "$work/game.sms"
 go test -count=1 -v ./internal/romkit/rombuild -run '^TestGoFillROM$'
 ```
 
-- For an existing raw ROM, use `python3 "$check" "$rom"` to check size and SHA-256. Compare against the approved digest. For patches, check the intended byte ranges, mapper and applicable checksum. Use `--kit` only for the fixed 32 KiB kit format.
+- For an existing raw ROM, use `python3 "$check" "$rom"` to check size and SHA-256. Compare against the approved digest. For patches, check the intended byte ranges, mapper and applicable checksum. Use `--kit` only for the fixed 32 KiB kit format. For banked builds use `--banked --expect-kib 1024` with the selected KiB count (64, 128, 256, 512 or 1024). Compare full hashes and [check bank markers](../../../docs/milestones/96-cartridge-sizes.md#reproduce-the-marker-test) for mapper changes.
 - Follow the [contributor checks](../../../CONTRIBUTING.md#roms-and-licenses) for compiler and asset changes. Verify generated declarations and library snapshots where relevant. Measure free bytes with the linker.
 - Confirm the intended tests ran and compare image hashes. For [desktop checks](../verify-frontend/SKILL.md), run `go run ./cmd/smsengine play "$work/game.sms"`. For editor changes, save, reopen and compare Build & Play with the CLI build.
 
@@ -37,7 +37,7 @@ Inspect `100.ppm`, `200.ppm`, `audio.wav` and `report.json`. Go Fill should show
 For Grimoires, build its manifest and run `go test -count=1 -v ./internal/romkit/rombuild -run '^TestGrimoires'`. Replay the [forest crossing](../../../docs/milestones/78-forest-crossing.md) with the same ROM.
 
 ```sh
-python3 "$check" --kit "$work/game.sms" --out "$work/cross" \
+python3 "$check" --banked --expect-kib 64 "$work/game.sms" --out "$work/cross" \
   --route 'wait:100 up:32 wait:6 right:128 wait:6 right:24 wait:28 left:24 wait:28 reset:100' \
   --capture 100 272 273 274 275 276 324 376 476
 ```

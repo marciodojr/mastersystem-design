@@ -14,15 +14,18 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
 )
 
-// ValidateWorkspace checks the single-file workspace format and editable assets.
+// ValidateWorkspace checks the project manifest and editable assets.
 func (m Manifest) ValidateWorkspace() error {
+	if err := m.validateCartridge(); err != nil {
+		return err
+	}
 	if strings.TrimSpace(m.Name) == "" {
-		return errors.New("workspace manifest requires a name")
+		return errors.New("project manifest requires a name")
 	}
 	for _, source := range m.Sources {
 		path := filepath.ToSlash(filepath.Clean(source))
 		if !strings.HasPrefix(path, "cmd/") && !strings.HasPrefix(path, "internal/") {
-			return fmt.Errorf("workspace source %q must be under cmd/ or internal/", source)
+			return fmt.Errorf("project source %q must be under cmd/ or internal/", source)
 		}
 	}
 	if m.Version != ProjectVersion {
@@ -30,14 +33,14 @@ func (m Manifest) ValidateWorkspace() error {
 	}
 	if m.Sound != nil {
 		if err := m.Sound.Validate(); err != nil {
-			return fmt.Errorf("workspace sound: %w", err)
+			return fmt.Errorf("project sound: %w", err)
 		}
 	}
 	_, err := m.buildAssets("")
 	return err
 }
 
-// RoomLayers loads workspace artwork for both the editor and ROM builds.
+// RoomLayers loads project artwork for both the editor and ROM builds.
 func (m Manifest) RoomLayers() (tilemap.Layers, error) {
 	if m.Tilemap == nil {
 		return tilemap.Layers{}, nil
@@ -46,12 +49,13 @@ func (m Manifest) RoomLayers() (tilemap.Layers, error) {
 	if m.Tiles != nil {
 		graphics = tile.Project{Tiles: m.Tiles.Tiles, Catalog: m.Tiles.Catalog}
 	}
-	return m.primaryRoom().layers(graphics, m.Entities)
+	return m.primaryRoom().Layers(graphics)
 }
 
 // SetGraphics stores the editor snapshot. The current Tile editor edits slot 0,
 // so a shared slot follows that edit while an independent slot stays unchanged.
 func (m *Manifest) SetGraphics(g tile.Project) error {
+	g.EnsureCatalog()
 	if err := g.Validate(); err != nil {
 		return err
 	}
@@ -72,14 +76,17 @@ func (m *Manifest) SetGraphics(g tile.Project) error {
 	return nil
 }
 
-// Graphics resolves the workspace's only palette source for editing and export.
+// Graphics resolves the project's only palette source for editing and export.
 func (m Manifest) Graphics() (tile.Project, tile.PalettePair, error) {
 	var pair tile.PalettePair
 	if m.Tiles == nil && m.Palettes == nil {
 		return tile.Project{}, pair, nil
 	}
 	if m.Name == "" || m.Tiles == nil || m.Palettes == nil {
-		return tile.Project{}, pair, errors.New("workspace graphics require both tiles and palettes")
+		return tile.Project{}, pair, errors.New("project graphics require both tiles and palettes")
+	}
+	if m.Tiles.Catalog == nil {
+		return tile.Project{}, pair, errors.New("project tiles require a catalog")
 	}
 	pair, err := m.Palettes.Resolve()
 	if err != nil {
@@ -97,8 +104,12 @@ func (m Manifest) buildAssets(root string) ([]gocompile.Asset, error) {
 	if err := m.validateRoomBindings(); err != nil {
 		return nil, err
 	}
+	capacity := headerOffset
+	if kib := bankedKiB[m.Cartridge]; kib != 0 {
+		capacity += kib*1024 - CartridgeSize
+	}
 	if m.Name == "" {
-		return loadAssets(root, m.Assets)
+		return loadAssets(root, m.Assets, capacity)
 	}
 	var tiles []byte
 	cram := pair.CRAM()
@@ -111,8 +122,7 @@ func (m Manifest) buildAssets(root string) ([]gocompile.Asset, error) {
 			continue
 		}
 		if m.ActorLibrary == nil {
-			defaults := actor.Defaults(len(graphics.Tiles))
-			m.ActorLibrary = &defaults
+			return nil, fmt.Errorf("asset %q requires an actorLibrary", asset.Name)
 		}
 		definitionIDs = make(map[string]byte)
 		break
@@ -128,7 +138,7 @@ func (m Manifest) buildAssets(root string) ([]gocompile.Asset, error) {
 			}
 		}
 	}
-	rooms, err := m.encodeRooms(&graphics, pair, definitionIDs != nil)
+	rooms, err := m.encodeRooms(&graphics, pair)
 	if err != nil {
 		return nil, err
 	}
@@ -140,7 +150,7 @@ func (m Manifest) buildAssets(root string) ([]gocompile.Asset, error) {
 		}
 	}
 	paths := make(map[string]bool)
-	assets, err := collectAssets(m.Assets, func(asset Asset, _ int) ([]byte, error) {
+	assets, err := collectAssets(m.Assets, capacity, func(asset Asset, _ int) ([]byte, error) {
 		path := filepath.Clean(asset.Path)
 		if filepath.Dir(path) != filepath.Join("build", "assets") || paths[path] {
 			return nil, fmt.Errorf("requires a unique file under build/assets")
@@ -154,7 +164,7 @@ func (m Manifest) buildAssets(root string) ([]gocompile.Asset, error) {
 			return cram[:tile.Colors:tile.Colors], nil
 		case "palette1":
 			if m.Tiles == nil {
-				return nil, fmt.Errorf("requires workspace tiles")
+				return nil, fmt.Errorf("requires project tiles")
 			}
 			return cram[tile.Colors:], nil
 		case "tilemap":
@@ -164,11 +174,6 @@ func (m Manifest) buildAssets(root string) ([]gocompile.Asset, error) {
 			return room.background, nil
 		case "actorlib":
 			return actorData, nil
-		case "roomdata":
-			if m.Tilemap == nil {
-				return nil, fmt.Errorf("requires a tilemap")
-			}
-			return room.layers.EncodeRoomData()
 		case "environment", "entities":
 			if m.Tilemap == nil {
 				return nil, fmt.Errorf("requires a tilemap")
@@ -217,7 +222,7 @@ func writeWorkspaceAssets(root string, exports []Asset, assets []gocompile.Asset
 			return err
 		}
 		if !info.IsDir() {
-			return fmt.Errorf("workspace output path %q must be a directory", dir)
+			return fmt.Errorf("project output path %q must be a directory", dir)
 		}
 	}
 	// Catch blocked destinations before replacing any part of the previous export.
@@ -231,7 +236,7 @@ func writeWorkspaceAssets(root string, exports []Asset, assets []gocompile.Asset
 			return err
 		}
 		if !info.Mode().IsRegular() {
-			return fmt.Errorf("workspace asset %q must be a regular file", path)
+			return fmt.Errorf("project asset %q must be a regular file", path)
 		}
 	}
 	staging, err := os.MkdirTemp(dir, ".smsengine-")
@@ -253,25 +258,18 @@ func writeWorkspaceAssets(root string, exports []Asset, assets []gocompile.Asset
 	return nil
 }
 
-func resolveDefinitions(layers *tilemap.Layers, library *actor.Library, required bool) error {
-	for i, placement := range layers.Placements {
+func validateDefinitions(placements []tilemap.Placement, library *actor.Library) error {
+	for _, placement := range placements {
 		id := placement.DefinitionID
 		kind := actor.Pickup
 		if placement.Type == tilemap.Spawn {
 			kind = actor.Player
 		}
-		if id == "" && required {
-			id = "default-gem"
-			if kind == actor.Player {
-				id = "default-player"
-			}
-		}
 		if id == "" {
-			continue
+			return fmt.Errorf("placement %q at (%d, %d) requires an explicit definition", placement.ID, placement.Row, placement.Column)
 		}
 		if library != nil {
 			if definition, ok := library.Entity(id); ok && definition.Kind == kind {
-				layers.Placements[i].DefinitionID = id
 				continue
 			}
 		}

@@ -18,7 +18,7 @@ var soundExport = flag.String("sound-export", "", "matching sound editor export 
 
 func TestPSGEffectROM(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
-	project := sound.Project{Version: 1, Steps: []sound.Step{
+	project := sound.Project{Steps: []sound.Step{
 		{Frames: 3},
 		{Frames: 5, Updates: []sound.Update{{Channel: 0, Value: 254, Attenuation: 4}}},
 		{Frames: 2},

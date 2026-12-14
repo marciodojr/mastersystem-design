@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=./actions.schema.json
+actions:
+  - id: save
+    label: Save
+    icon: Save
+    action: project.save
+    placement: right
+  - id: open_folder
+    label: Open folder
+    icon: Open folder
+    action: project.open_folder
+    placement: right

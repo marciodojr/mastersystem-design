@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=../../workspace.schema.json
+version: 1
+id: entities
+canvas: {component: editor_canvas, content: entity_canvas}
+library: "@actorview/library.yaml"
+shortcuts: shortcuts.yaml
+panels:
+  inspector: inspector.yaml

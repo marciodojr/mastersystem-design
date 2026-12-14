@@ -16,7 +16,7 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
 )
 
-func TestGrimoiresVillage(t *testing.T) {
+func TestGrimoiresBanked(t *testing.T) {
 	example := filepath.Join(filepath.Dir(mode4Example), "grimoires")
 	build := func() ([]byte, string) {
 		t.Helper()
@@ -39,7 +39,7 @@ func TestGrimoiresVillage(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		t.Logf("code %d, assets %d, free %d", usage.CodeBytes, usage.AssetBytes, usage.RemainingBytes())
+		t.Logf("%s, RAM %d, stack %d", usage, usage.StaticRAMBytes, usage.StackBudgetBytes)
 		rom, err := os.ReadFile(output)
 		if err != nil {
 			t.Fatal(err)
@@ -48,8 +48,8 @@ func TestGrimoiresVillage(t *testing.T) {
 	}
 	rom, manifest := build()
 	again, _ := build()
-	if len(rom) != 32*1024 || !bytes.Equal(rom, again) {
-		t.Fatal("expected identical 32 KiB village cartridges")
+	if len(rom) != 65536 || !bytes.Equal(rom, again) {
+		t.Fatal("expected identical village cartridges of the selected size")
 	}
 	checkFountainAudio(t, rom)
 	checkCrossingAudio(t, rom)
@@ -63,6 +63,22 @@ func TestGrimoiresVillage(t *testing.T) {
 		t.Fatal(err)
 	}
 	checkPageAudio(t, rom, project)
+	graphics, _, err := project.Graphics()
+	if err != nil {
+		t.Fatal(err)
+	}
+	primary, err := project.RoomLayers()
+	if err != nil {
+		t.Fatal(err)
+	}
+	maps := []tilemap.Layers{primary}
+	for _, other := range project.Rooms {
+		layers, err := other.Layers(graphics)
+		if err != nil {
+			t.Fatal(err)
+		}
+		maps = append(maps, layers)
+	}
 	// The two blocked columns must span the whole screen. A gap off
 	// the road would let the traveler walk around the spell puzzle.
 	for y, row := range project.Rooms[0].Environment {
@@ -79,7 +95,7 @@ func TestGrimoiresVillage(t *testing.T) {
 	// Priority only hides sprites behind nonzero background pixels.
 	for row := 3; row <= 4; row++ {
 		for col := 15; col <= 16; col++ {
-			cell := (*project.Tilemap)[row][col]
+			cell := primary.Visual[row][col]
 			pattern := project.Tiles.Tiles[cell.Tile]
 			if !cell.Priority || slices.Contains(pattern[:], 0) {
 				t.Fatalf("tower cell (%d, %d) must fully cover the traveler", col, row)
@@ -88,10 +104,10 @@ func TestGrimoiresVillage(t *testing.T) {
 	}
 	// The doorway and road must show through the keeper’s silhouette.
 	for row, base := range map[int]int{9: 17, 10: 36} {
-		if project.Scenery == nil || project.Scenery[row][16] == nil || (*project.Tilemap)[row][16].Tile != base {
+		if primary.Scenery == nil || primary.Scenery[row][16] == nil || primary.Visual[row][16].Tile != base {
 			t.Fatalf("missing keeper overlay or background on row %d", row)
 		}
-		ink := project.Tiles.Tiles[project.Scenery[row][16].Tile]
+		ink := project.Tiles.Tiles[primary.Scenery[row][16].Tile]
 		if ink[0] != 0 || ink[7] != 0 || ink[3] == 0 {
 			t.Fatalf("keeper silhouette on row %d", row)
 		}
@@ -135,6 +151,7 @@ func TestGrimoiresVillage(t *testing.T) {
 		village = iota
 		forest
 		dungeon
+		chamber
 	)
 	room := village
 	var patrolStart, bridgeStart uint64
@@ -143,7 +160,8 @@ func TestGrimoiresVillage(t *testing.T) {
 	hearts := 3
 	lives := 3
 	fruitTaken := false
-	if project.Rooms[0].Tilemap[5][24].Tile != 197 {
+	tabletRead, passage := false, false
+	if maps[1].Visual[5][24].Tile != 197 {
 		t.Fatal("missing fruit in the northern clearing")
 	}
 	// Verify each horizontal patrol covers its entire connected strip of floor.
@@ -195,10 +213,7 @@ func TestGrimoiresVillage(t *testing.T) {
 		if index < 0 {
 			t.Fatalf("missing pose %s", pose)
 		}
-		background, scenery := *project.Tilemap, project.Scenery
-		if room != village {
-			background, scenery = project.Rooms[room-1].Tilemap, project.Rooms[room-1].Scenery
-		}
+		background, scenery := maps[room].Visual, maps[room].Scenery
 		for row, cells := range background {
 			for col, cell := range cells {
 				if room != village {
@@ -221,6 +236,9 @@ func TestGrimoiresVillage(t *testing.T) {
 					if col > hearts {
 						cell.Tile++
 					}
+				}
+				if room == dungeon && col == 7 && (tabletRead && row == 2 || passage && row >= 3 && row <= 4) {
+					cell.Tile, cell.Palette = 203+row-2, 0
 				}
 				if room == dungeon && stones && row == 16 && col >= 14 && col <= 17 {
 					cell.Tile, cell.Palette = 179, 0
@@ -609,6 +627,29 @@ func TestGrimoiresVillage(t *testing.T) {
 		elapsed := machine.FrameNumber() - patrolStart
 		advanceRoom(t, machine, 0, int((period+target-elapsed%period)%period))
 	}
+	visitChamber := func() {
+		t.Helper()
+		move(input.ButtonRight, 7, 16, 7, "east0")
+		move(input.ButtonUp, 10, 6, 7, "north0")
+		if !passage {
+			move(input.ButtonDown, 1, 7, 7, "south0")
+			cast() // Two rows away. The carving and both patrols are unchanged.
+			move(input.ButtonUp, 3, 5, 7, "north0")
+			cast()
+			passage = true
+			check(56, 40, "north0")
+		} else {
+			move(input.ButtonUp, 1, 5, 7, "north0")
+		}
+		transfer(input.ButtonUp, chamber, 15, 20, "north0")
+		move(input.ButtonUp, 9, 13, 15, "north0") // Stop at the foot of the mural.
+		cast()
+		check(120, 104, "north0")
+		move(input.ButtonDown, 7, 20, 15, "south0")
+		transfer(input.ButtonDown, dungeon, 7, 5, "south0")
+		move(input.ButtonDown, 11, 16, 7, "south0")
+		move(input.ButtonLeft, 7, 16, 0, "west0")
+	}
 	visitTablet := func() {
 		// Cast one cell outside the trigger, step into range and press
 		// again during cooldown. Holding the rejected press must not queue it.
@@ -650,7 +691,19 @@ func TestGrimoiresVillage(t *testing.T) {
 			waitFlight(480, 240)
 			check(192, 40, "north0")
 			move(input.ButtonDown, 11, 16, 24, "south0")
-			move(input.ButtonLeft, 24, 16, 0, "west0")
+			// Even with Light and the village inscription, the wall stays sealed before the tablet.
+			move(input.ButtonRight, 4, 16, 28, "east0")
+			move(input.ButtonUp, 2, 14, 28, "north0")
+			transfer(input.ButtonUp, dungeon, 0, 16, "east0")
+			move(input.ButtonRight, 7, 16, 7, "east0")
+			move(input.ButtonUp, 11, 5, 7, "north0")
+			cast()
+			move(input.ButtonUp, 1, 5, 7, "north0")
+			move(input.ButtonDown, 11, 16, 7, "south0")
+			move(input.ButtonLeft, 7, 16, 0, "west0")
+			transfer(input.ButtonLeft, forest, 28, 14, "south0")
+			move(input.ButtonDown, 2, 16, 28, "south0")
+			move(input.ButtonLeft, 28, 16, 0, "west0")
 			cross(16)
 			cross(16)
 			// Four rows away is outside Light's range. At three rows,
@@ -741,6 +794,7 @@ func TestGrimoiresVillage(t *testing.T) {
 		for range 2 {
 			press()
 			readPanel("VELIS SENT ONE CHILD AWAY")
+			tabletRead = true
 			closePanel()
 			patrolStart += 42 // Both sentries pause through the panel restore.
 			bridgeStart += 42
@@ -753,6 +807,15 @@ func TestGrimoiresVillage(t *testing.T) {
 		move(input.ButtonLeft, 13, 16, 0, "west0")
 		transfer(input.ButtonLeft, forest, 28, 14, "south0")
 		transfer(input.ButtonUp, dungeon, 0, 16, "east0")
+		if lit {
+			// The tablet enables the carving. Re-enter without casting again.
+			visitChamber()
+			transfer(input.ButtonLeft, forest, 28, 14, "south0")
+			transfer(input.ButtonUp, dungeon, 0, 16, "east0")
+			visitChamber()
+			transfer(input.ButtonLeft, forest, 28, 14, "south0")
+			transfer(input.ButtonUp, dungeon, 0, 16, "east0")
+		}
 		// Stun the bridge moth at the west lip. The tablet guard
 		// must keep moving and animating throughout the stun.
 		move(input.ButtonRight, 13, 16, 13, "east0")
@@ -832,6 +895,7 @@ func TestGrimoiresVillage(t *testing.T) {
 	room, trail, stones = village, false, false
 	hearts, lives = 3, 3
 	fruitTaken = false
+	tabletRead, passage = false, false
 	collected, lit = false, false
 	advanceRoom(t, machine, 0, 50)
 	seekPeak()

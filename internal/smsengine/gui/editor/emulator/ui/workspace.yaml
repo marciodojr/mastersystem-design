@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=../../workspace.schema.json
+version: 1
+id: emulator
+view: view.yaml
+toolbar: toolbar.yaml
+shortcuts: shortcuts.yaml

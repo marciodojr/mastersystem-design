@@ -1,13 +1,12 @@
 package main
 
 import (
-	"os"
 	"strings"
 	"testing"
 )
 
 func TestSoundConfiguration(t *testing.T) {
-	data, err := os.ReadFile("../romkit/soundeditor/ui/sound.yaml")
+	data, err := compilerInput("sound")
 	if err != nil {
 		t.Fatal(err)
 	}

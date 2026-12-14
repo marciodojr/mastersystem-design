@@ -1,0 +1,31 @@
+effects:
+  - {action: add, label: Add effect}
+  - {action: remove, label: Remove effect}
+  - {action: left, label: Move left}
+  - {action: right, label: Move right}
+labels:
+  search: Search library
+  publication: Publication name
+  local: Local effects
+  shared: Shared sounds
+  mute: M
+  solo: S
+  rename: Rename
+  stop: Stop
+  preview_loop: Preview loop
+  hold: Hold
+  update: Update
+  periodic: Periodic
+  white: White
+  frames: Frames
+  period: Period
+  attenuation: Attenuation
+  group: Group
+  role: Audio role
+  style: Style
+  library: Library
+  batches: Saved batches
+  candidates: Candidates
+  seed: Seed
+  previous: "<"
+  next: ">"

@@ -1,0 +1,13 @@
+# Characters
+
+[Art direction](../../art-direction.md) · [Drawing workflow](../README.md) · [Velis mural](../environments/velis-mural/README.md)
+
+| [Traveler](traveler/README.md) | [Traveler in profile](traveler/README.md) | [Keeper](keeper/README.md) | [Keeper in profile](keeper/README.md) |
+|---|---|---|---|
+| ![Traveler facing forward](traveler/front.webp) | ![Traveler facing right](traveler/side.webp) | ![Keeper facing forward](keeper/front.webp) | ![Keeper facing left](keeper/side.webp) |
+
+| [Traveler colors](traveler/README.md) | [Keeper colors](keeper/README.md) |
+|---|---|
+| ![Traveler swatches](traveler/palette.webp) | ![Keeper swatches](keeper/palette.webp) |
+
+The swatches guide the illustrations. Match the actual pixel indices to the [project palettes](../../../../../romkit/examples/grimoires/smsengine.json) when drawing game art.

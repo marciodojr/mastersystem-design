@@ -25,11 +25,11 @@ The forest replay and chamber test cartridge share the same flame routine. Every
 
 ## Checks
 
-On MARCIO-DIAS under Xvfb with `EGL_PLATFORM=x11`, the [workspace test](../../internal/smsengine/map_rooms_test.go) selected the third room, edited a collision cell in a temporary copy, saved, reopened, compared all rooms and built the ROM at 1160 × 820 and 848 × 620. The Map preview and emulator frames were also inspected. The [controller replay](../../internal/romkit/rombuild/grimoires_test.go) walks up to the doorway, checks the single threshold and both solid pillars, then returns to the village.
+On MARCIO-DIAS under Xvfb with `EGL_PLATFORM=x11`, the [workspace test](../../internal/smsengine/gui/editor/map_rooms_test.go) selected the third room, edited a collision cell in a temporary copy, saved, reopened, compared all rooms and built the ROM at 1160 × 820 and 848 × 620. The Map preview and emulator frames were also inspected. The [controller replay](../../internal/romkit/rombuild/grimoires_test.go) walks up to the doorway, checks the single threshold and both solid pillars, then returns to the village.
 
 ```sh
 go test -count=1 -v ./internal/romkit/rombuild -run '^TestGrimoires'
-env EGL_PLATFORM=x11 xvfb-run -a go test -count=1 ./internal/smsengine -run '^TestMapRooms$'
+env EGL_PLATFORM=x11 xvfb-run -a go test -count=1 ./internal/smsengine/gui/editor -run '^TestMapRooms$'
 ```
 
 The [budget test](../../internal/romkit/rombuild/room_transition_test.go) now uses the authored room. It places the traveler beside the gap and changes one cell at (14, 16) in the test cartridge. To reproduce the original synthetic probe, use revision `53d76cc`.

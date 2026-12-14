@@ -2,7 +2,7 @@
 
 [Roadmap](../roadmaps/v1.5.0.md#33-consolidate-rom-authoring-tools) · [Engine design](../rom-development/30-smsengine-design.md) · [Shared playback](32-shared-emulator-playback.md)
 
-As of v1.10.0, both editors run inside `smsengine workspace <folder>`. The workspace loads the manifest, prepares the views and owns the window, input routing, history and project saves. The active view receives pointer and keyboard updates. Switching or closing a project uses the workspace discard prompt. The original direct-entry commands and their separate file dialogs have been retired.
+Both editors run in the workspace. Open a project with `smsengine open <folder>`. The workspace loads the manifest, prepares the views and owns the window, input routing, history and project saves. The active view receives pointer and keyboard updates. Switching or closing a project uses the workspace discard prompt. The original direct-entry commands and their separate file dialogs have been retired.
 
 The sound editor borrows an existing Ebitengine audio context when its sample rate matches the PSG preview. It creates a context on the first preview when none exists, reports an incompatible rate, and closes its player when leaving Sound or closing the workspace. The shared context remains available to the next view.
 

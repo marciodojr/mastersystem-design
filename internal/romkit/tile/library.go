@@ -31,7 +31,7 @@ func (project *Project) ImportSet(name, libraryID string, source Project) error 
 	if err := source.Validate(); err != nil {
 		return err
 	}
-	// A rejected import must leave a legacy project without a catalog intact.
+	// Initialize the destination catalog only if the import succeeds.
 	next := *project
 	if err := next.appendSet(TileSet{Name: name, LibraryID: libraryID, PreviewPaletteIDs: source.SetForSlot(0).PreviewPaletteIDs}, source.Tiles); err != nil {
 		return err

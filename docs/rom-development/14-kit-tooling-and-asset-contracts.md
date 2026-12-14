@@ -6,8 +6,8 @@ Use the root Go module. Put executables at `cmd/smsbuild`, `cmd/smstile`, and `c
 
 - `internal/romkit/rombuild` owns project loading, asset embedding, SDCC invocation, and cartridge packaging. Its external Go tests build sample ROMs and render them through the emulator.
 - `internal/romkit/tile` owns the headless tile project format and asset exports.
-- `internal/romkit/tileeditor` owns the Ebitengine tile editor and uses the headless tile package.
-- `internal/romkit/sound` owns the headless PSG project format, export, and PCM preview. `internal/romkit/soundeditor` connects them to the Ebitengine editor.
+- `internal/smsengine/gui/editor/tiles` owns the Ebitengine tile editor and uses the headless tile package.
+- `internal/romkit/sound` owns the headless PSG project format, export, and PCM preview. `internal/smsengine/gui/editor/sound` connects them to the Ebitengine editor.
 
 The build command takes a versioned JSON project manifest containing ordered source paths and named asset exports relative to the project directory. It generates C byte arrays with stable identifiers and lengths, compiles C for Z80, assembles startup and other assembly sources, links to Intel HEX, and writes a deterministic 32 KiB ROM. Keep generated files in an explicitly ignored build directory. Validate paths, duplicate asset identifiers, input lengths, and image capacity. Use linear asset placement for the first cartridge profile and report overflow. Add bank packing when a banked profile has its own decisions and tests.
 
@@ -22,14 +22,14 @@ The [devkitSMS inventory](https://github.com/sverx/devkitSMS/blob/master/LICENSE
 
 ## Asset interfaces
 
-- **Tile project.** Versioned JSON with a 16-entry palette of packed CRAM values and an ordered tile list. Each tile is 64 indices in row-major order. Export an ordered concatenation of 32-byte planar tiles and a separate 16-byte palette. The builder accepts these files under distinct asset types and embeds them unchanged.
-- **Workspace Map references.** Base and scenery cells saved by smsengine use a positive `tileId` from `tiles.catalog.slots`. A cell may also carry its transform, palette, and priority. Legacy integer cells and objects with a zero-based `tile` field still load. The ROM builder resolves IDs to current slots before encoding Mode 4 artwork and reports the cell coordinates when an ID is missing or beyond the background pattern range.
-- **Sound project.** Versioned JSON with an ordered list of steps. Each step has a positive integer duration in NTSC frames and a list of complete semantic channel updates. Tone periods use 1–1023, noise uses the PSG's three-bit control value, and attenuation uses 0–15. Unspecified channels hold their current state. Start playback with all channels muted and mute them again at end.
+- **Tile project.** Versioned JSON with a 16-entry palette of packed CRAM values, an ordered tile list and a catalog. Each tile is 64 indices in row-major order. Export an ordered concatenation of 32-byte planar tiles and a separate 16-byte palette. The builder accepts these files under distinct asset types and embeds them unchanged.
+- **Workspace Map references.** Base and scenery cells saved by smsengine use a positive `tileId` from `tiles.catalog.slots`. A cell may also carry its transform, palette, and priority. Convert [older slot references](project-format-migration.md#tile-catalogs-and-map-cells) before loading. The ROM builder resolves IDs to current slots before encoding Mode 4 artwork and reports the cell coordinates when an ID is missing or beyond the background pattern range.
+- **Sound library.** Version 2 JSON with named effects. Each effect contains an ordered list of steps. Each step has a positive integer duration in NTSC frames and a list of complete semantic channel updates. Tone periods use 1–1023, noise uses the PSG's three-bit control value, and attenuation uses 0–15. Unspecified channels hold their current state. Start playback with all channels muted and mute them again at end.
 - **Sound export.** Sequence of records, each containing one byte of duration (1–255 frames), one byte of PSG write count, and that many raw PSG bytes. Split longer durations into a first record with writes and continuation records with no writes. A single zero duration byte terminates playback. Apply writes at the start of each record in channel order, using complete latch/data pairs for tone periods. Initialize and mute at termination in the player. Validate record lengths and the terminator before embedding. The preview and target runtime use the same step timing and write order.
 
 ## Named rooms
 
-For a single-room workspace, continue to use the top-level map and assets as before. To opt into multiple rooms, keep the primary map in place and set its top-level `roomId`, for example `"village"`. Add a `rooms` array. Each additional entry has a unique `id`, a 24-row by 32-column `tilemap`, and optional `scenery`, `environment` and `placements` using the primary map’s formats. Each additional room can have its own spawn. IDs are case-sensitive, cannot be blank and must have no leading or trailing whitespace.
+For a single-room project, continue to use the top-level map and assets as before. To opt into multiple rooms, keep the primary map in place and set its top-level `roomId`, for example `"village"`. Add a `rooms` array. Each additional entry has a unique `id`, a 24-row by 32-column `tilemap`, and optional `scenery`, `environment` and `placements` using the primary map’s formats. Each additional room can have its own spawn. IDs are case-sensitive, cannot be blank and must have no leading or trailing whitespace.
 
 Give **each** named room, including the primary one, exactly one asset of each type below in the top-level `assets` array. The `room` field matches the ID. For example, the forest’s three entries could be
 
@@ -41,15 +41,15 @@ Give **each** named room, including the primary one, exactly one asset of each t
 ]
 ```
 
-Use distinct asset names and output paths across the project. Omit `room` on shared graphics, palettes, actor libraries and sound assets. Use separate environment and entity assets in place of legacy `roomdata`. Regenerate [Go declarations](../guides/smsengine-workspace.md#resolve-manifest-assets-in-your-editor) after changing the asset list.
+Use distinct asset names and output paths across the project. Omit `room` on shared graphics, palettes, actor libraries and sound assets. For older projects, [split combined room assets](room-asset-migration.md). Regenerate [Go declarations](../guides/smsengine-workspace.md#resolve-manifest-assets-in-your-editor) after changing the asset list.
 
 The exporter processes the primary room first, then additional rooms in array order. It reuses generated patterns across rooms. Only the original library slots and tile IDs can appear in authored cells. The palette 1 prefix is emitted separately for each map that needs it. The [Grimoires project](../../romkit/examples/grimoires/smsengine.json) binds both the village and the forest. [Map’s room selector](../guides/smsengine-workspace.md#switch-or-create-rooms) creates additional bindings and preserves existing export names.
 
-## Named workspace palettes
+## Named project palettes
 
-The CLI and desktop accept only version 3 project manifests. A workspace with graphics requires both `tiles` and `palettes`. A project without editable graphics can omit both. The [workspace loader](../../internal/romkit/rombuild/workspace.go) resolves the selected assets for editing and export.
+The CLI and desktop accept only version 3 project manifests. A project with graphics requires both `tiles` and `palettes`. A project without editable graphics can omit both. The [project loader](../../internal/romkit/rombuild/workspace.go) resolves the selected assets for editing and export.
 
-- `tiles` contains the ordered `tiles` array and optional `catalog`. Each pattern stores 64 indices from 0 through 15.
+- `tiles` contains the ordered `tiles` array and a required `catalog`. Each pattern stores 64 indices from 0 through 15.
 - `palettes.assets` contains objects with a unique positive project-local `id`, a nonblank `name` and exactly 16 ordered integer `colors` in 0–63. Preserve IDs on reorder. Repeated colors and unused assets are valid.
 - `palettes.slots` holds exactly two asset IDs. The Tile editor edits slot 0. Sharing an ID makes both slots follow edits. Each Map cell selects a slot by number.
 
@@ -69,7 +69,7 @@ Work on a copy. Set the top-level `version` to 3. Keep the existing sources, pat
 
 1. Move `tiles.palette` to the colors of a named asset with ID 1. Remove the nested `tiles.version`. Preserve all pattern indices and catalog entries.
 2. If `tilemapPalette` was present, move its colors to a second named asset with ID 2 and use `"slots": [1, 2]`, even if both arrays match. Otherwise use `"slots": [1, 1]`.
-3. Build the copy and compare the ROM and exported artwork with the original outputs. The tools reject old manifests and never convert files on open.
+3. [Update older project assets](project-format-migration.md) if necessary. Build the copy and compare the ROM and exported artwork with the original outputs. The tools reject old manifests and never convert files on open.
 
 Published Tile Sets use version 3 artwork with indexed `tiles` and an optional `previewPaletteIds` pair in slot order. Omit the field when both slots are unset. Each nonempty ID refers to an immutable library palette and hashes the 16 ordered color bytes with SHA-256. The [library guide](../guides/use-asset-library.md) covers installation and import. Standalone generator files and sound libraries have independent version numbers.
 

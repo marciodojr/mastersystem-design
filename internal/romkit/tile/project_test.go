@@ -2,9 +2,11 @@ package tile
 
 import (
 	"bytes"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -14,6 +16,7 @@ func TestProjectRoundTripAndExport(t *testing.T) {
 	copy(project.Tiles[0][:], []byte{1, 2, 4, 8, 15})
 	project.Tiles[0][63] = 2
 	project.Palette[15] = 0x25
+	project.EnsureCatalog()
 
 	dir := t.TempDir()
 	file := filepath.Join(dir, "tiles.json")
@@ -55,5 +58,31 @@ func TestProjectRoundTripAndExport(t *testing.T) {
 	}
 	if _, err := Load(file); err == nil {
 		t.Fatal("project with short arrays was accepted")
+	}
+}
+
+func TestSavedTilesRequireCatalog(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "tiles.json")
+	if err := NewProject().Save(path); err != nil {
+		t.Fatal(err)
+	}
+	if loaded, err := Load(path); err != nil || loaded.Catalog == nil {
+		t.Fatalf("new project missing catalog: %v", err)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(data, &fields); err != nil {
+		t.Fatal(err)
+	}
+	delete(fields, "catalog")
+	data, err = json.Marshal(fields)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := decodeProject(bytes.NewReader(data)); err == nil || !strings.Contains(err.Error(), "catalog") {
+		t.Fatalf("missing catalog: %v", err)
 	}
 }

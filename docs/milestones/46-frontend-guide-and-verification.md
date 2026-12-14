@@ -25,7 +25,7 @@ The following checks were run before the command-line and GUI entry points were 
 
 With `DISPLAY` and `WAYLAND_DISPLAY` unset, the following passed on `MARCIO-DIAS`:
 
-- Focused frontend and command tests: `./scripts/go-desktop test -count=1 ./internal/frontend/... ./internal/romkit/tileeditor ./internal/romkit/soundeditor ./internal/smsengine ./cmd/smsengine ./cmd/mastersystem`.
+- Focused frontend and command tests: `./scripts/go-desktop test -count=1 ./internal/frontend/... ./internal/smsengine/gui/editor/tiles ./internal/smsengine/gui/editor/sound ./internal/smsengine ./cmd/smsengine ./cmd/mastersystem`.
 - Full ROM-free suite: `./scripts/go-desktop test -count=1 ./...`.
 - Static analysis: `./scripts/go-desktop vet ./...`.
 - Both executable builds: `./scripts/go-desktop build -o /tmp/m46-build/ ./cmd/mastersystem ./cmd/smsengine`.

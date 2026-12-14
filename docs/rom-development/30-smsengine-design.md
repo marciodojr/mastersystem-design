@@ -10,15 +10,15 @@ The project provides two executables. `smsengine` imports both the CLI and GUI a
 |---|---|---|
 | `smsbuild` | Build and Build & Play | `smsengine build [-o output.sms] project.json` |
 | `smsbuild -asset-declarations` | Generate IDE declarations on request | `smsengine asset-declarations project.json` writes Go source to stdout |
-| `smstile` | Tiles view with room preview, generation and library | `smsengine workspace <folder>` → **Tiles** |
-| `smssound` | Sound view with preview, generation, saved batches and library | `smsengine workspace <folder>` → **Sound** |
+| `smstile` | Tiles view with room preview, generation and library | `smsengine open <folder>` → **Tiles** |
+| `smssound` | Sound view with preview, generation, saved batches and library | `smsengine open <folder>` → **Sound** |
 | `smsasset` | Library installation and candidate generation | `smsengine assets generate` accepts theme, seed, count and output options. `smsengine assets install-library <directory>` copies the catalog |
 
 Scriptable operations dispatch directly to shared tooling functions and preserve their success and failure exit statuses. Build and library commands print their output path on success and errors to stderr. An explicit output path keeps existing scripted destinations stable. Commands for opening an individual editor enter the corresponding view within the engine's desktop application. The project workspace and library remain available to developers working outside this repository.
 
 ## Project and playback lifecycle
 
-Open the existing `project.json` and use its directory as the workspace root. Resolve sources and assets relative to that file. Store editor-to-export bindings separately from the strict version 2 manifest. Keep saved editable assets and build inputs distinct. An explicit export or publish action selects the tile project or named effect to use as a ROM input. Keep snapshot exports available. Publish selected exports to stable manifest paths, and use the selected effect's name when resolving its export. Report a renamed or removed effect before replacing its previous export. Treat the tile and its palette as one publish operation. Serialize publishing with workspace builds so a build cannot observe a half-published pair, and retain the previous files if publishing fails. Prompt before discarding unsaved editor changes when switching projects or closing.
+Open the existing `project.json` and use its directory as the project root. Resolve sources and assets relative to that file. Store editor-to-export bindings separately from the strict version 2 manifest. Keep saved editable assets and build inputs distinct. An explicit export or publish action selects the tile project or named effect to use as a ROM input. Keep snapshot exports available. Publish selected exports to stable manifest paths, and use the selected effect's name when resolving its export. Report a renamed or removed effect before replacing its previous export. Treat the tile and its palette as one publish operation. Serialize publishing with workspace builds so a build cannot observe a half-published pair, and retain the previous files if publishing fails. Prompt before discarding unsaved editor changes when switching projects or closing.
 
 **Build** compiles the saved inputs, updates the local ROM output on success, and presents diagnostics. It leaves a running play session alone. **Build & Play** compiles first, then starts a fresh machine from the successful build. **Restart** boots the current play session's ROM from reset. A failed build leaves the last successful output and running session available. Changing source or assets while playing takes effect at the next explicit Build & Play. Save-triggered watch and restart are outside the initial release scope.
 
@@ -28,7 +28,7 @@ Stage a new cartridge and playback session before replacing the current session.
 
 - `internal/emulator` owns machine construction, device wiring and emulated timing. Existing device packages continue to implement the CPU, video, input and PSG. ROM compilation and asset packages retain their own headless APIs.
 - Extract shared ROM loading and playback session setup from the standalone entry point and Ebitengine frontend. Reuse the frontend coordinator, controller mapping, frame presentation, PCM buffering and player lifecycle. Give application shells a playback surface with update, draw and close operations and let the shell supply its active-input state. The standalone command remains a thin shell for the same surface.
-- The `smsengine` shell owns project state, build and publish coordination, and switching workspaces. The workspace owns the desktop loop and creates the Tiles and Sound views from the active manifest. The shell arbitrates sound preview and playback through one desktop audio context, with explicit cleanup when switching views.
+- The `smsengine` shell owns project state, build and publish coordination, and switching projects. The workspace owns the desktop loop and creates the Tiles and Sound views from the active manifest. The shell arbitrates sound preview and playback through one desktop audio context, with explicit cleanup when switching views.
 - The combined `smsengine` app imports the CLI and GUI application packages. The separate `smsengine-cli` executable has no frontend dependency. Host graphics, sound and controller adapters stay outside the hardware and build packages.
 
 ## Compatibility and verification

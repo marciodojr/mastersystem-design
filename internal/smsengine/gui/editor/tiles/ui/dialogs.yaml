@@ -1,0 +1,2 @@
+dialogs:
+  remove: {title: "Remove tiles?", message: "Remove {selection}? Numeric ROM references may change.", confirm: Remove}

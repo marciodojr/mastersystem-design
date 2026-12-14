@@ -13,8 +13,8 @@ import (
 
 var identifier = regexp.MustCompile(`^[a-zA-Z][a-zA-Z0-9_]*$`)
 
-func loadAssets(root string, assets []Asset) ([]gocompile.Asset, error) {
-	return collectAssets(assets, func(export Asset, remaining int) ([]byte, error) {
+func loadAssets(root string, assets []Asset, capacity int) ([]gocompile.Asset, error) {
+	return collectAssets(assets, capacity, func(export Asset, remaining int) ([]byte, error) {
 		path, err := projectFile(root, export.Path)
 		if err != nil {
 			return nil, err
@@ -23,7 +23,7 @@ func loadAssets(root string, assets []Asset) ([]gocompile.Asset, error) {
 	})
 }
 
-func collectAssets(assets []Asset, dataFor func(Asset, int) ([]byte, error)) ([]gocompile.Asset, error) {
+func collectAssets(assets []Asset, capacity int, dataFor func(Asset, int) ([]byte, error)) ([]gocompile.Asset, error) {
 	seen := make(map[string]bool)
 	rawSize, savings := 0, 0
 	var loaded []gocompile.Asset
@@ -38,7 +38,7 @@ func collectAssets(assets []Asset, dataFor func(Asset, int) ([]byte, error)) ([]
 		seen[export.Name] = true
 		// Environment exports are words even when the linker can store bytes.
 		// Bound raw reads here and let the linker check the final image size.
-		limit := headerOffset - (rawSize - savings)
+		limit := capacity - (rawSize - savings)
 		if export.Type == "environment" {
 			limit = min(tilemap.EnvironmentSize, 2*limit)
 		}
@@ -58,7 +58,7 @@ func collectAssets(assets []Asset, dataFor func(Asset, int) ([]byte, error)) ([]
 		}
 		loaded = append(loaded, gocompile.Asset{Name: export.Name, Kind: export.Type, Data: data})
 	}
-	if rawSize > headerOffset && !gocompile.CanPackEnvironments(loaded) {
+	if rawSize > capacity && !gocompile.CanPackEnvironments(loaded) {
 		return nil, fmt.Errorf("asset data exceeds remaining cartridge capacity with 16-bit environment flags")
 	}
 	return loaded, nil
@@ -84,8 +84,6 @@ func validateAsset(kind string, data []byte) error {
 	switch kind {
 	case "tilemap":
 		return tilemap.Validate(data)
-	case "roomdata":
-		return tilemap.ValidateRoomData(data)
 	case "environment":
 		return tilemap.ValidateEnvironment(data)
 	case "actorlib":

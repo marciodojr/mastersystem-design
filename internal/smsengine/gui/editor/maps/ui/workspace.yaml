@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=../../workspace.schema.json
+version: 1
+id: maps
+canvas: {component: editor_canvas, content: map_canvas}
+view: view.yaml
+layout: layout.yaml
+toolbar: toolbar.yaml
+shortcuts: shortcuts.yaml
+panels:
+  inspector: inspector.yaml

@@ -1,0 +1,18 @@
+shortcuts:
+  project.save: [Ctrl+S]
+  project.open_folder: []
+  undo: [Ctrl+Z]
+  redo: [Ctrl+Shift+Z, Ctrl+Y]
+  cancel: [Escape]
+  confirm: [Enter, NumpadEnter]
+  text.select_all: [Ctrl+A]
+  text.backspace: [Backspace]
+  text.delete: [Delete]
+  text.left: [Left]
+  text.right: [Right]
+  text.home: [Home]
+  text.end: [End]
+gestures:
+  canvas.pan: Space
+  canvas.zoom: Ctrl
+  canvas.horizontal_scroll: Shift

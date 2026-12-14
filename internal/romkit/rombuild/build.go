@@ -41,11 +41,16 @@ func BuildWithUsage(manifestPath, output string) (Usage, error) {
 	if err != nil {
 		return usage, err
 	}
-	payload, usage, err := gocompile.CompileWithUsage(sources, assets...)
+	var payload, switched []byte
+	if kib := bankedKiB[manifest.Cartridge]; kib != 0 {
+		payload, switched, usage, err = gocompile.CompileBanked(sources, kib, assets...)
+	} else {
+		payload, usage, err = gocompile.CompileWithUsage(sources, assets...)
+	}
 	if err != nil {
 		return usage, err
 	}
-	image, err := cartridge(payload)
+	image, err := cartridgeWithBanks(payload, switched)
 	if err != nil {
 		return usage, err
 	}

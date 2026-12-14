@@ -12,9 +12,10 @@ import tempfile
 import time
 
 SIZES = ((1160, 820), (848, 620))
-CONFIG = Path("internal/smsengine/ui/emulator-toolbar.yaml")
+VARIANTS = ("label", "icon", "variant", "order", "spacing", "vertical")
+CONFIG = Path("internal/smsengine/gui/editor/emulator/ui/toolbar.yaml")
 THEME = Path(__file__).resolve().parents[4] / "internal/frontend/ui/theme.yaml"
-WORKSPACE = Path("internal/smsengine/workspace.go")
+WORKSPACE = Path("internal/smsengine/gui/editor/workspace.go")
 # Logical viewport geometry from the workspace and shared toolbar.
 BUTTON_WIDTH = int(re.search(r"(?m)^  icon_only_button_size: (\d+)", THEME.read_text())[1])
 HISTORY_COUNT = 2
@@ -97,7 +98,7 @@ def check_hover(folder, width, vertical_height=None):
             raise RuntimeError(f"Play {token} pixel was #{observed.hex()}, expected #{expected.hex()}")
 
 
-def variant_sources(source):
+def variant_sources(source, selected):
     if "id: core_actions\n    type: group" not in source or "ref: core_actions" not in source:
         raise ValueError("Expected the generated reusable core_actions group")
     start = source.index("    items:\n", source.index("components:\n")) + len("    items:\n")
@@ -115,28 +116,38 @@ def variant_sources(source):
         ("icon", "        icon: Play\n", "        icon: Build\n"),
         ("variant", "        variant: secondary\n", "        variant: primary\n"),
     ):
+        if name not in selected:
+            continue
         if before not in play:
             raise ValueError(f"Expected default Play {name} in the fixture")
         variants[name] = prefix + blocks[0] + play.replace(before, after, 1) + blocks[2] + blocks[3] + suffix
-    variants["order"] = prefix + blocks[0] + blocks[2] + play + blocks[3] + suffix
-    if not re.search(r"(?m)^spacing: 4$", source):
-        raise ValueError("Expected default toolbar spacing of 4 in the fixture")
-    variants["spacing"] = source.replace("spacing: 4\n", "spacing: 16\n", 1)
-    variants["vertical"] = source.replace("orientation: horizontal", "orientation: vertical", 1)
+    if "order" in selected:
+        variants["order"] = prefix + blocks[0] + blocks[2] + play + blocks[3] + suffix
+    if "spacing" in selected:
+        variants["spacing"] = source.replace("spacing: 4\n", "spacing: 16\n", 1)
+    if "vertical" in selected:
+        variants["vertical"] = source.replace("orientation: horizontal", "orientation: vertical", 1)
+    for name in selected:
+        if variants[name] == source:
+            raise ValueError(f"Could not apply {name} to the toolbar fixture")
     return variants
 
 
-def build(folder, source, width, height):
+def toolbar_overlay(folder, source):
+    if source is None:
+        return {}
+    replacement = folder / CONFIG.name
+    replacement.write_text(source)
+    generated = folder / "ui_config_gen.go"
+    subprocess.run(["go", "run", "./internal/uigen", "toolbar", str(replacement),
+                    str(generated)], check=True, timeout=60)
+    target = CONFIG.parents[2] / "shell" / generated.name
+    return {str(target.resolve()): str(generated)}
+
+
+def build(folder, toolbar, width, height):
     binary = folder / f"smsengine-{width}"
-    replacements = {}
-    if source is not None:
-        replacement = folder / CONFIG.name
-        replacement.write_text(source)
-        generated = folder / "ui_config_gen.go"
-        command("go", "run", "./internal/uigen", "toolbar", str(replacement),
-                str(generated), timeout=60)
-        target = CONFIG.parent.parent / generated.name
-        replacements[str(target.resolve())] = str(generated)
+    replacements = toolbar.copy()
     if (width, height) != SIZES[0]:
         # Launch directly at the minimum. Some Xvfb/EGL combinations resize
         # the X11 window but leave its framebuffer at the old dimensions.
@@ -180,7 +191,7 @@ def run_case(binary, folder, name, width, height):
         env["EGL_PLATFORM"] = "x11"
     with log.open("wb") as output:
         process = subprocess.Popen(
-            [str(binary), "workspace", "--library-dir", str(folder / "library"), str(project)],
+            [str(binary), "open", "--library-dir", str(folder / "library"), str(project)],
             env=env, stdout=output, stderr=subprocess.STDOUT,
         )
         try:
@@ -230,13 +241,17 @@ def run_case(binary, folder, name, width, height):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--artifacts", type=Path)
-    parser.add_argument("--hover-only", action="store_true", help="check Play hover and click without building YAML variants")
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--hover-only", action="store_true", help="check Play hover and click without building YAML variants")
+    selection.add_argument("--case", choices=VARIANTS, action="append",
+                           help="run the baseline and only the named variant (repeatable)")
     args = parser.parse_args()
     for program in ("go", "xdotool", "magick"):
         if shutil.which(program) is None:
             parser.error(f"missing command: {program}")
     if not os.environ.get("DISPLAY"):
         parser.error("run with xvfb-run as described in SKILL.md")
+    subprocess.run(["go", "run", "./internal/uigen", "-all", "-check"], check=True, timeout=60)
     artifacts = args.artifacts or Path(tempfile.mkdtemp(prefix="sms-toolbar-visual-"))
     if args.artifacts:
         artifacts.mkdir()
@@ -245,12 +260,13 @@ def main():
     failures = 0
     cases = {"baseline": None}
     if not args.hover_only:
-        cases.update(variant_sources(CONFIG.read_text()))
+        cases.update(variant_sources(CONFIG.read_text(), args.case or VARIANTS))
     for name, source in cases.items():
         folder = artifacts / name
         folder.mkdir()
+        overlay = toolbar_overlay(folder, source)
         for width, height in SIZES:
-            binary = build(folder, source, width, height)
+            binary = build(folder, overlay, width, height)
             try:
                 run_case(binary, folder, name, width, height)
                 if name == "baseline":

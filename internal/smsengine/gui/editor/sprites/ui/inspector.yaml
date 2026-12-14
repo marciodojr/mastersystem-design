@@ -1,0 +1,10 @@
+title: Sprites
+status: Click to add · drag to move · {remove} to remove
+inspector: Sprite patterns
+controls:
+  - {action: snap, label: Snap}
+  - {action: set_origin, label: Set origin}
+  - {action: previous, label: Previous}
+  - {action: next, label: Next}
+  - {action: offset, label: Part offset}
+  - {action: origin, label: Sprite origin}

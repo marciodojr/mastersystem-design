@@ -1,10 +1,12 @@
 ---
 name: contribute-editor
-description: Add or change an SMS Engine editor command, panel or gesture across domain code, YAML, desktop assembly and history. Use for editor behavior and integration work.
+description: Edit SMS Engine workspace YAML, controls, shortcuts, commands or gestures.
 ---
 
-1. Read the applicable nested guidance, [frontend catalog](../../../docs/frontend-catalog.md) and [contribution example](../../../docs/frontend-guide.md#contribute-an-editor-operation). Trace one similar action from the [generator inventory](../../../internal/uigen/catalog.go) through the host. Identify who owns the editable asset, history, persistence and preview. Tiles and Sound run only inside a project. The workspace owns the window, saves and history.
-2. Start with an observable domain result and a rejection case. Keep encoding and reference checks display-free. For multi-asset changes validate all affected assets before mutation. Capture a baseline export if output could change.
-3. Bind the operation to its owning module and instance. Reuse existing panels and controls. Resolve local YAML actions within their group. Derive availability, clicks and shortcuts from the registered command. For a drag, capture the initial state once, route until release and restore it on cancellation. Verify undo, redo, saved state and conflicts where applicable.
-4. Follow [generation and assembly checks](../../../CONTRIBUTING.md#generate-and-check-the-ui). Exercise the production registration and an invalid binding. Run display-free tests separately from graphical packages. Check that the CLI stays free of desktop imports.
-5. Use the [desktop procedure](../verify-frontend/SKILL.md) with a disposable project. Check the affected entry points, navigation, preview cleanup and exported data. If build/play changes, check failure with an active ROM. Report observed results and unverified platforms. Update the user manual for changed procedures.
+Start at `internal/smsengine/gui/editor/<owner>/ui/workspace.yaml`. Follow the relevant role and [catalog row](../../../docs/frontend-catalog.md). Find an unknown owner by ID with `rg -n -F 'project.save' internal/smsengine/gui/editor -g '*.yaml'`. Shared styles and canvas defaults live in `internal/frontend/ui`. Skip generated Go during discovery.
+
+- **Presentation or bindings** — Reuse [existing controls](../../../docs/frontend-guide.md#common-changes). Keep shared shortcuts in Shell and local bindings in the owning manifest’s shortcuts file. Keep IDs and bindings together when moving controls.
+- **New capability** — Trace one [registration](../../../docs/frontend-guide.md#register-a-go-capability) through [uigen](../../../internal/uigen/catalog.go) and its owner. Test production wiring and a rejected binding.
+- **Behavior** — Route clicks, keys and availability through [one command](../../../docs/frontend-guide.md#contribute-an-editor-operation) in the owning group. Consume `view.Input.Events` and test gestures with `interaction.Input`. Test success and rejection in ROMKit. Validate all affected assets before mutation. Capture drags once, restore on cancel and check undo, redo and saved state. Compare exports if affected.
+
+After YAML or generator edits, run `go run ./internal/uigen -all` and `go run ./internal/uigen -all -check`. Review source and generated diffs together. Run focused tests first. Use [frontend verification](../verify-frontend/SKILL.md) for import changes and observable desktop behavior.

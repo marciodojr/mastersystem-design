@@ -1,6 +1,6 @@
 # Use the SMS Tile Editor
 
-Open a workspace and select **Tiles** to edit Mode 4 graphics and palettes. [Prerequisites](../user-manual.md#prerequisites) · [Tiles, palettes, and video memory](../concepts/16-tiles-palettes.md)
+Open a project and select **Tiles** to edit Mode 4 graphics and palettes. [Prerequisites](../user-manual.md#prerequisites) · [Tiles, palettes, and video memory](../concepts/16-tiles-palettes.md)
 
 ## Work with a tile project
 
@@ -9,14 +9,14 @@ Open or create a project folder from the repository root. To edit the bundled ge
 ```sh
 mkdir -p romkit/build
 # export EGL_PLATFORM=x11
-go run ./cmd/smsengine workspace romkit/build/tile-study
+go run ./cmd/smsengine open romkit/build/tile-study
 ```
 
 ### Paint and select
 
 Choose a primary index with a left click on the palette and a secondary index with a right click. Paint with the corresponding button. **X** swaps the colors. **I** picks an index from the canvas. **E** writes index zero, whose appearance depends on the rendering context.
 
-Use **B** for Pencil, **G** for flood fill, **L** for Line, **R** for Rectangle, **U** for Filled rectangle and **M** for a pixel selection. **Esc** cancels a stroke or clears a selection. Copy and paste pixels with **Ctrl+C** and **Ctrl+V**. Paste starts at the selection origin and must fit. **Delete** clears the selection or the whole editing area. Undo and redo with **Ctrl+Z** and **Ctrl+Y**.
+Use **B** for Pencil, **G** for flood fill, **L** for Line, **R** for Rectangle, **U** for Filled rectangle and **M** for a pixel selection. **Esc** cancels a stroke or clears a selection. Copy and paste pixels with **Ctrl+C** and **Ctrl+V**. Paste starts at the selection origin and must fit. **Delete** clears the selection or the whole editing area. Press **Ctrl+Z** to undo. To redo, press **Ctrl+Shift+Z** or **Ctrl+Y**. On macOS, use **Command** in place of **Ctrl**.
 
 Flip, rotate or shift the pixels with the top toolbar. A shift wraps the right edge around to the left. Rotation requires a square selection. These commands edit the stored patterns. Map placement flips remain independent. Hover for tool names and open **…** for commands that do not fit.
 
@@ -43,7 +43,7 @@ Choose **Save** to write the tiles, palette, per-set preview references and prev
 
 ## Try changing the tile a ROM displays
 
-Make a working copy of the [pickup gem workspace](pickup-gem.md#draw-a-tile), add a second tile, and draw a checker using two swatches. The sample initializes the name table with references to pattern slot 0, uploads your palette, and copies the first generated pattern into that slot.
+Make a working copy of the [pickup gem project](pickup-gem.md#draw-a-tile), add a second tile, and draw a checker using two swatches. The sample initializes the name table with references to pattern slot 0, uploads your palette, and copies the first generated pattern into that slot.
 
 ```go
 sms.UploadPalette(Colors)

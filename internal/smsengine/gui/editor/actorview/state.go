@@ -1,0 +1,231 @@
+package actorview
+
+import (
+	"fmt"
+	"image"
+	"image/color"
+
+	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/text/v2"
+	"github.com/hajimehoshi/ebiten/v2/vector"
+	"github.com/marciodojr/mastersystem-design/internal/edit"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/actor"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/projectassets"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
+)
+
+// Host supplies shared project services to sprite, animation and entity tools.
+type Host struct {
+	Events     interaction.Input
+	State      *State
+	Face       *text.GoTextFace
+	ListHeight int
+	Warn       func(error)
+	Label      func(*ebiten.Image, string, int, int, color.Color)
+	Button     func(*ebiten.Image, image.Rectangle, string, bool)
+	Short      func(string, int) string
+	Viewport   func(ui.CanvasPanel, int) (image.Point, ui.CanvasContent)
+	Graphics   func() (tile.Project, [][]int)
+	Palette    func(tile.Project) [tile.Colors]byte
+}
+
+var theme = ui.DefaultTheme()
+
+const DefaultZoom = 4
+
+type State struct {
+	PreviewPalette                      projectassets.PaletteID
+	PatternColors                       [tile.Colors]byte
+	Versions                            edit.SavePoint
+	Patterns                            map[tile.TileID]tilepreview.SpritePattern
+	SpritePan, EntityPan                image.Point
+	CanvasScroll                        ui.CanvasScroll
+	CanvasPan                           ui.CanvasPan
+	GraphicPicker                       Picker
+	EditRevision                        uint64
+	AnimationMode, Playing              bool
+	Animation, Frame                    int
+	PreviewTicks                        uint32
+	Library                             actor.Library
+	Sprite, Entity, Pattern, Page, Part int
+	ListOffset                          int
+	Zoom, EntityZoom                    int
+
+	Snap, Origin, Dragging, HideGrid, EntityGridHidden bool
+	Grab                                               image.Point
+	Field                                              string
+	Input                                              string
+	Dirty                                              bool
+}
+
+func (editor *State) Changed() {
+	editor.Versions.Advance()
+	editor.EditRevision++
+	editor.Dirty = true
+}
+
+func (editor *State) Swap(from, to int) {
+	for i := range editor.Library.Sprites {
+		for j := range editor.Library.Sprites[i].Parts {
+			part := &editor.Library.Sprites[i].Parts[j]
+			switch part.Tile {
+			case from:
+				part.Tile = to
+				editor.Changed()
+			case to:
+				part.Tile = from
+				editor.Changed()
+			}
+		}
+	}
+}
+
+func NextID(prefix string, exists func(string) bool) string {
+	for i := 1; ; i++ {
+		id := fmt.Sprintf("%s-%d", prefix, i)
+		if !exists(id) {
+			return id
+		}
+	}
+}
+
+func (editor *State) SelectedSprite() *actor.Sprite {
+	if editor.Sprite >= len(editor.Library.Sprites) {
+		return nil
+	}
+	return &editor.Library.Sprites[editor.Sprite]
+}
+
+func (editor *State) SelectedDefinition() *actor.Definition {
+	if editor.Entity >= len(editor.Library.Entities) {
+		return nil
+	}
+	return &editor.Library.Entities[editor.Entity]
+}
+
+func (editor *State) EntityPreviewZoom() int {
+	if editor.EntityZoom == 0 {
+		return DefaultZoom
+	}
+	return editor.EntityZoom
+}
+
+func DrawGrid(canvas *ebiten.Image, bounds image.Rectangle, center image.Point, zoom int) {
+	for y := center.Y - (center.Y-bounds.Min.Y)/(8*zoom)*(8*zoom); y < bounds.Max.Y; y += 8 * zoom {
+		vector.StrokeLine(canvas, float32(bounds.Min.X), float32(y), float32(bounds.Max.X), float32(y), 1, theme.Panel, false)
+	}
+	for x := center.X - (center.X-bounds.Min.X)/(8*zoom)*(8*zoom); x < bounds.Max.X; x += 8 * zoom {
+		vector.StrokeLine(canvas, float32(x), float32(bounds.Min.Y), float32(x), float32(bounds.Max.Y), 1, theme.Panel, false)
+	}
+}
+
+func (e *State) SpritePattern(graphics tile.Project, slot int, palette [tile.Colors]byte) tilepreview.SpritePattern {
+	if graphics.Catalog == nil {
+		return tilepreview.DecodeSprite(graphics.Tiles[slot], palette)
+	}
+	// The same pattern can appear in Sprites and Entities with different colors.
+	if e.PatternColors != palette {
+		clear(e.Patterns)
+		e.PatternColors = palette
+	}
+	id := graphics.Catalog.Slots[slot].ID
+	if pattern, ok := e.Patterns[id]; ok {
+		return pattern
+	}
+	if e.Patterns == nil {
+		e.Patterns = make(map[tile.TileID]tilepreview.SpritePattern)
+	}
+	pattern := tilepreview.DecodeSprite(graphics.Tiles[slot], palette)
+	e.Patterns[id] = pattern
+	return pattern
+}
+
+func (e *State) DrawSpriteComposition(screen *ebiten.Image, origin image.Point, zoom int, sprite actor.Sprite, graphics tile.Project, palette [tile.Colors]byte, selected int) {
+	for i, part := range sprite.Parts {
+		at := origin.Add(image.Pt(part.X*zoom, part.Y*zoom))
+		if part.Tile >= 0 && part.Tile < len(graphics.Tiles) {
+			e.SpritePattern(graphics, part.Tile, palette).Draw(screen, at, zoom)
+		}
+		if i == selected {
+			vector.StrokeRect(screen, float32(at.X), float32(at.Y), float32(8*zoom), float32(8*zoom), 2, theme.Text, false)
+		}
+	}
+	anchor := origin.Add(image.Pt(sprite.OriginX*zoom, sprite.OriginY*zoom))
+	bounds := sprite.Bounds()
+	top := anchor.Add(bounds.Min.Mul(zoom))
+	if !bounds.Empty() {
+		vector.StrokeRect(screen, float32(top.X), float32(top.Y), float32(bounds.Dx()*zoom), float32(bounds.Dy()*zoom), 1, theme.SecondaryText, false)
+	}
+	x, y := float32(anchor.X), float32(anchor.Y)
+	vector.StrokeLine(screen, x-6, y, x+6, y, 2, theme.Warning, true)
+	vector.StrokeLine(screen, x, y-6, x, y+6, 2, theme.Warning, true)
+}
+
+func (e *State) SelectedAnimation() *actor.Animation {
+	if e.Animation >= len(e.Library.Animations) {
+		return nil
+	}
+	return &e.Library.Animations[e.Animation]
+}
+
+type Picker struct {
+	Open          bool
+	First, Active int
+}
+
+type Choice struct {
+	ID, Label string
+	Animation bool
+}
+
+const (
+	GraphicTop = 78
+	FieldsTop  = GraphicTop + ui.DropdownTriggerHeight + 8
+)
+
+func (e *State) GraphicChoice(index int) Choice {
+	if index == 0 {
+		return Choice{Label: "No graphic"}
+	}
+	index--
+	if index < len(e.Library.Sprites) {
+		sprite := e.Library.Sprites[index]
+		return Choice{ID: sprite.ID, Label: "Sprite · " + sprite.Name}
+	}
+	animation := e.Library.Animations[index-len(e.Library.Sprites)]
+	return Choice{ID: animation.ID, Label: "Animation · " + animation.Name, Animation: true}
+}
+
+func (e *State) GraphicChoiceCount() int {
+	return 1 + len(e.Library.Sprites) + len(e.Library.Animations)
+}
+
+func (e *State) SelectedGraphicChoice(entity actor.Definition) int {
+	if entity.Animation != "" {
+		for i, animation := range e.Library.Animations {
+			if animation.ID == entity.Animation {
+				return 1 + len(e.Library.Sprites) + i
+			}
+		}
+	}
+	for i, sprite := range e.Library.Sprites {
+		if sprite.ID == entity.Sprite {
+			return 1 + i
+		}
+	}
+	return 0
+}
+
+func (e *State) SetEntityGraphic(entity *actor.Definition, choice Choice) {
+	entity.Sprite, entity.Animation = "", ""
+	if choice.Animation {
+		entity.Animation = choice.ID
+	} else {
+		entity.Sprite = choice.ID
+	}
+	e.PreviewTicks = 0
+	e.Changed()
+}

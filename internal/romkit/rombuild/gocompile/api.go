@@ -30,10 +30,10 @@ type operation struct {
 	tracks bool
 }
 
-func (c *compiler) registerSMS() (*types.Package, []operation) {
+func (c *compiler) registerSMS(banked bool) (*types.Package, []operation) {
 	pkg := types.NewPackage(smsPath, "sms")
 	named := make(map[string]types.Type)
-	for _, name := range []string{"Tiles", "Palette", "Effect", "Tilemap", "RoomData", "Environment", "Entities", "Actors"} {
+	for _, name := range []string{"Tiles", "Palette", "Effect", "Tilemap", "Environment", "Entities", "Actors"} {
 		object := types.NewTypeName(token.NoPos, pkg, name, nil)
 		named[name] = types.NewNamed(object, types.Typ[types.Uint16], nil)
 		pkg.Scope().Insert(object)
@@ -44,6 +44,10 @@ func (c *compiler) registerSMS() (*types.Package, []operation) {
 		parameters := make([]*types.Var, len(params))
 		for index, param := range params {
 			parameters[index] = types.NewParam(token.NoPos, pkg, "", param)
+			// Switched readers push AF to save the caller's bank.
+			if banked && (param == named["Tiles"] || param == named["Tilemap"]) {
+				temps += 2
+			}
 		}
 		var results *types.Tuple
 		if result != nil {
@@ -77,17 +81,15 @@ func (c *compiler) registerSMS() (*types.Package, []operation) {
 	add("Restart", func() { c.word(jump, 0) }, 0, false, nil)
 	add("ShowDisplay", func() { c.videoRegister(1, 0x40); c.emit(0xc9) }, 0, false, nil)
 	add("UploadTilemap", func() { c.uploadTilemap(false) }, 0, false, nil, named["Tilemap"])
-	add("TileCount", c.assetWord, 0, false, u16, named["Tiles"])
-	add("RoomSpawn", c.assetWord, 0, false, u16, named["RoomData"])
-	add("RoomFlags", c.roomFlags, 0, false, u8, named["RoomData"], u16)
-	add("RestoreMapTile", c.restoreMapTile, 0, false, nil, u8, u8, named["Tilemap"])
-	add("LowerMapTile", c.lowerMapTile, 0, false, nil, u8, u8, named["Tilemap"])
+	add("TileCount", func() { c.assetWord(true) }, 0, false, u16, named["Tiles"])
+	add("RestoreMapTile", c.restoreMapTile, 2, false, nil, u8, u8, named["Tilemap"])
+	add("LowerMapTile", c.lowerMapTile, 2, false, nil, u8, u8, named["Tilemap"])
 	add("UploadSpritePalette", c.uploadSpritePalette, 0, false, nil, named["Palette"])
 	add("SetSprite", c.setSprite, 0, false, nil, u8, u8, u8, u8)
 	add("HideSprite", c.hideSprite, 0, false, nil, u8)
 	add("SetSpriteCount", c.setSpriteCount, 0, false, nil, u8)
 	add("EnvironmentFlags", c.environmentFlags, 0, false, u16, named["Environment"], u16)
-	add("EntityCount", c.assetWord, 0, false, u16, named["Entities"])
+	add("EntityCount", func() { c.assetWord(false) }, 0, false, u16, named["Entities"])
 	add("EntityPosition", c.entityPosition, 0, false, u16, named["Entities"], u16)
 	add("EntityType", c.entityType, 0, false, u8, named["Entities"], u16)
 	add("EntityDefinition", c.entityDefinition, 0, false, u8, named["Entities"], u16)
@@ -129,8 +131,6 @@ func AssetDeclarations(assets []Asset) ([]byte, error) {
 			typename = "Palette"
 		case "tilemap":
 			typename = "Tilemap"
-		case "roomdata":
-			typename = "RoomData"
 		case "environment":
 			typename = "Environment"
 		case "entities":
@@ -180,9 +180,8 @@ func CanPackEnvironments(assets []Asset) bool {
 	return true
 }
 
-func (c *compiler) emitAsset(asset linkedAsset) {
-	c.bind(asset.label)
-	if asset.Kind == "environment" && c.byteEnvironments {
+func (c *emitter) emitAsset(asset linkedAsset, compact bool) {
+	if asset.Kind == "environment" && compact {
 		for i := 0; i < len(asset.Data); i += 2 {
 			c.emit(asset.Data[i])
 		}

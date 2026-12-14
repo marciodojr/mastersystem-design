@@ -80,6 +80,9 @@ const (
 	villageRoom  = 0
 	forestRoom   = 1
 	dungeonRoom  = 2
+	chamberRoom  = 3
+	carving      = 5*columns + 7
+	stairs       = 20*columns + 15
 	arch         = 14*columns + 28
 	landing      = 16 * columns
 	floorStar    = landing + 12
@@ -89,9 +92,17 @@ const (
 
 var currentRoom uint8
 var trailOpen bool
-var lightingTrail bool
 var stonesOpen bool
-var lightingStones bool
+var passageOpen bool
+
+// A cast can reveal one landmark when the star blooms.
+const (
+	revealRoots  = 1
+	revealBridge = 2
+	revealDoor   = 3
+)
+
+var pendingReveal uint8
 
 // A short fade keeps crossing the fountain boundary from clicking.
 // Fifteen is the fully released state, including on arrival in the village.
@@ -226,7 +237,11 @@ func interact(position uint16, facing uint8) bool {
 		if position != tablet+columns || facing != north {
 			return false
 		}
-		readTablet = true
+		if !readTablet {
+			// The lintel glows, but only Light can open the passage.
+			sms.SetBackgroundTile(2, 7, 203)
+			readTablet = true
+		}
 		panel = tabletLine
 		return true
 	}
@@ -281,6 +296,12 @@ func nearFloorStar(position uint16) bool {
 	return position-(floorStar-1) <= 2 || position == floorStar-columns || position == floorStar+columns
 }
 
+func revealPassage() {
+	sms.SetBackgroundTile(2, 7, 203)
+	sms.SetBackgroundTile(3, 7, 204)
+	sms.SetBackgroundTile(4, 7, 205)
+}
+
 func revealStones() {
 	for col := uint8(14); col < 18; col++ {
 		sms.SetBackgroundTile(16, col, stonePattern)
@@ -311,14 +332,20 @@ func dialogue(position uint16, facing, remaining uint8) bool {
 			flash = 24
 			lightStep = 0
 			if currentRoom == forestRoom {
-				lightingTrail = !trailOpen && nearTrail(position)
+				if !trailOpen && nearTrail(position) {
+					pendingReveal = revealRoots
+				}
 				return false
 			}
 			if currentRoom == dungeonRoom {
-				lightingStones = !stonesOpen && nearFloorStar(position)
+				if !stonesOpen && nearFloorStar(position) {
+					pendingReveal = revealBridge
+				} else if readTablet && !passageOpen && (position-(carving-1) <= 2 || position == carving+columns) {
+					pendingReveal = revealDoor
+				}
 				return false
 			}
-			if revealed || !nearGate(position) {
+			if currentRoom != villageRoom || revealed || !nearGate(position) {
 				return false
 			}
 			revealed = true
@@ -366,6 +393,9 @@ func onForestRoad(y uint8) bool {
 }
 
 func passable(cell uint16) bool {
+	if currentRoom == chamberRoom {
+		return sms.EnvironmentFlags(ChamberTerrain, cell)&solid == 0
+	}
 	if currentRoom == dungeonRoom {
 		if stonesOpen && cell-firstStone < 4 {
 			return true
@@ -556,6 +586,7 @@ func walk(position uint16) {
 		} else if x >= 4 {
 			capeX = x - 4
 		}
+		patrolled := currentRoom == forestRoom || currentRoom == dungeonRoom
 		sms.WaitVBlank()
 		// Preserve the crossing key even when the destination faces a different way.
 		if transfer {
@@ -565,18 +596,28 @@ func walk(position uint16) {
 			arriving = true
 			if currentRoom == dungeonRoom {
 				// Claim all four channels while the outdoor theme keeps time.
-				sms.StartAmbience(Ruins)
+				if arrivalKey == north {
+					facing = east
+					sms.StartAmbience(Ruins)
+				}
 				sms.StageTilemap(DungeonMap)
 				if stonesOpen {
 					revealStones()
 				}
-				facing = east
+				if passageOpen {
+					revealPassage()
+				} else if readTablet {
+					sms.SetBackgroundTile(2, 7, 203)
+				}
 				leftEdge = 18 * 8
 				rightEdge = 29 * 8
 				mothY = 12 * 8
 				bridgeY = 8 * 8
 				bridgeFlight = 0
 				bridgeStun = 0
+			} else if currentRoom == chamberRoom {
+				sms.HideSprite(2)
+				sms.StageTilemap(ChamberMap)
 			} else if currentRoom == forestRoom {
 				if facing == west {
 					sms.StopAmbience()
@@ -610,15 +651,18 @@ func walk(position uint16) {
 			drawHealth()
 		}
 		// Commit the artwork and collision together as the star blooms.
-		if lightingStones && flash == 16 {
-			revealStones()
-			stonesOpen = true
-			lightingStones = false
-		}
-		if lightingTrail && flash == 16 {
-			revealTrail()
-			trailOpen = true
-			lightingTrail = false
+		if flash == 16 {
+			if pendingReveal == revealDoor {
+				revealPassage()
+				passageOpen = true
+			} else if pendingReveal == revealBridge {
+				revealStones()
+				stonesOpen = true
+			} else if pendingReveal == revealRoots {
+				revealTrail()
+				trailOpen = true
+			}
+			pendingReveal = 0
 		}
 		if y >= 8 {
 			sms.SetSprite(0, x, y-8, heads[frame])
@@ -626,7 +670,7 @@ func walk(position uint16) {
 			sms.HideSprite(0)
 		}
 		sms.SetSprite(1, x, y, bodies[frame])
-		if currentRoom != villageRoom {
+		if patrolled {
 			sms.SetSprite(2, mothX, mothY, wing(flight, stunned))
 			if currentRoom == dungeonRoom {
 				sms.SetSprite(4, 16*8, bridgeY, wing(bridgeFlight, bridgeStun))
@@ -668,7 +712,7 @@ func walk(position uint16) {
 			continue
 		}
 
-		if currentRoom != villageRoom {
+		if patrolled {
 			patrol(x, y)
 		}
 		if grace > 0 {
@@ -697,11 +741,27 @@ func walk(position uint16) {
 					y = 16 * 8
 					continue
 				}
+				if currentRoom == dungeonRoom && position == carving && passageOpen && sms.EnvironmentFlags(ChamberTerrain, stairs)&solid == 0 {
+					transfer = true
+					currentRoom = chamberRoom
+					position = stairs
+					x = 15 * 8
+					y = 20 * 8
+					continue
+				}
 				if position >= columns {
 					next = position - columns
 				}
 			} else if sms.DownPressed() {
 				facing = south
+				if currentRoom == chamberRoom && position == stairs && sms.EnvironmentFlags(DungeonTerrain, carving)&solid == 0 {
+					transfer = true
+					currentRoom = dungeonRoom
+					position = carving
+					x = 7 * 8
+					y = 5 * 8
+					continue
+				}
 				if position < (rows-1)*columns {
 					next = position + columns
 				}
@@ -772,7 +832,7 @@ func walk(position uint16) {
 		}
 		// Only sample the destination terrain at rest. Check the moving
 		// moth against the traveler's feet on every update.
-		if currentRoom != villageRoom && grace == 0 &&
+		if patrolled && grace == 0 &&
 			(currentRoom == forestRoom && remaining == 0 && sms.EnvironmentFlags(Trees, position)&hazard != 0 ||
 				stunned == 0 && y-mothY+6 <= 12 && x+6 >= mothX && x <= mothX+6 ||
 				currentRoom == dungeonRoom && bridgeStun == 0 && x-16*8+6 <= 12 && y-bridgeY+6 <= 12) && takeDamage() {
@@ -786,7 +846,7 @@ func walk(position uint16) {
 			arrivalKey = facing
 			facing = east
 			flash = 0
-			lightingTrail = false
+			pendingReveal = 0
 		}
 	}
 }

@@ -19,43 +19,50 @@ The ROM-backed machine constructs the cartridge, system bus, CPU, VDP, input por
 - `internal/vdp`: video registers, VRAM, scanline/frame timing, and rendering state.
 - `internal/psg` and `internal/audio`: sound-chip behavior and host audio output boundary.
 - `internal/input`: controller state and emulated input ports.
-- `internal/frontend`: host windowing, presentation, input collection, and audio-device integration.
+- [`internal/playback`](../internal/playback/session.go) coordinates controller state, frame pacing, video conversion, audio buffering, focus and pause without a graphical dependency.
+- [`internal/frontend/ebiten`](../internal/frontend/ebiten) connects the playback session to the host window, graphics, keyboard, gamepads and audio device.
 
 Keep the hardware packages independent from the frontend so they can be tested without a window or audio device. Prefer explicit device interfaces at the bus and frontend boundaries. Coordinate timing from the machine rather than letting host rendering determine emulated hardware progress.
 
 Frontend boundaries use logical controller state, native-size caller-owned completed video frames, and deterministic audio batches. Host key codes, windowing, scaling, audio-device negotiation, and playback pacing remain outside emulated hardware packages. See the [contributor learning path](concepts/README.md) for the corresponding Go and Ebitengine concepts.
 
-`smsengine play` uses the playback handler in `internal/smsenginegui`. It loads the ROM and opens the desktop window through `internal/frontend`, which provides frame presentation, input mapping and audio buffering.
+The bundled executable delegates command routing to [internal/smsengine](../internal/smsengine/app.go). The [CLI](../internal/smsengine/cli/cli.go) handles builds and assets. The standalone `smsengine-cli` imports this package directly so it can run without a display. The [GUI](../internal/smsengine/gui/gui.go) parses desktop options and starts the [editor](../internal/smsengine/gui/editor/workspace.go) for `open` or the player for `play`.
+
+`smsengine play` uses the playback handler in [gui/play.go](../internal/smsengine/gui/play.go). It loads the ROM and opens a [standalone window](../internal/frontend/ebiten/window.go). The [Emulator tab](../internal/smsengine/gui/editor/emulator/editor.go) embeds the same [playback adapter](../internal/frontend/ebiten/playback.go) in the editor window. Both use the same session lifecycle. The audio callback can flag a focus loss and return silence. Only the update loop steps the machine.
 
 ## SMS Engine editor architecture
 
-The [frontend guide](frontend-guide.md) describes how build-time YAML becomes typed Go definitions. The desktop workspace is the only host for Tiles and Sound. It constructs both views from the current project, owns the window and history, and saves both snapshots together in `smsengine.json`. The [display-free CLI](frontend-decisions/31-smsengine-startup.md) uses ROM development services independently of those views.
+The [workspace](../internal/smsengine/gui/editor/workspace.go) owns the window and active session. It connects the [shell](../internal/smsengine/gui/editor/shell) and [log](../internal/smsengine/gui/editor/logs) to the editors, delegates file operations to [project](../internal/smsengine/gui/editor/project) and coordinates cross-asset undo through [history](../internal/smsengine/history). Each tab follows the [editor lifecycle](../internal/smsengine/gui/editor/view/editor.go). The [adapter](../internal/smsengine/gui/editor/history.go) translates input into transaction boundaries and applies validated changes to the views. Switching tabs cancels any unfinished gesture, deactivates the outgoing view and activates the incoming one. Only the active view receives input and draws its content. Deactivation releases gestures and previews while preserving edits. A replacement project prepares its assets and views before the old session is detached.
+
+Both `internal/romkit` and `romkit` must remain independent of Ebitengine, including indirect imports and test dependencies. The [dependency test](../internal/romkit/dependencies_test.go) checks both trees. Asset models, validation, encoding and compilation belong in the kit. Desktop interaction belongs under [gui/editor](../internal/smsengine/gui/editor) or the shared frontend. The [display-free CLI](frontend-decisions/31-smsengine-startup.md) uses the kit directly.
+
+At build time, the [UI generator](../internal/uigen/catalog.go) resolves [workspace manifests](frontend-guide.md#workspace-manifests) into typed Go definitions. Each editor owns its YAML. Shared actor controls compile into `actorview`, session controls into `shell`, and shortcut modules into a single validated registry in `frontend/ui`.
 
 The [shared UI](../internal/frontend/ui) owns the visual system, layout, controls and input primitives. [Tile previews](../internal/frontend/tilepreview) adapt artwork for display. Neither package imports the workspace or editor modules. The workspace and editors bind [commands](../internal/command) and [editing contracts](../internal/edit) to the controls. The [component catalog](frontend-catalog.md) points to live examples in those hosts.
 
-Each [Tile view](../internal/romkit/tileeditor/run.go) owns a [tileSession](../internal/romkit/tileeditor/editor.go) for interaction state, including mode panels, selections and canvas navigation. Layout consumes a copy of the active mode definition. The editor retains the project, history and host callbacks. See [Tile session verification](milestones/54-tile-session.md).
+Each [Tile view](../internal/smsengine/gui/editor/tiles/run.go) owns a [tileSession](../internal/smsengine/gui/editor/tiles/editor.go) for interaction state, including mode panels, selections and canvas navigation. Layout consumes a copy of the active mode definition. The editor retains the project, history and host callbacks. See [Tile session verification](milestones/54-tile-session.md).
 
 Each Tile view binds [qualified commands](milestones/55-tile-commands.md) to its own [registry](../internal/command/registry.go). Clicks and shortcuts use the same availability checks and handlers. The workspace owns embedded project operations and history.
 
 The [Tile capability descriptions](../internal/romkit/tileui/capabilities.go) are shared by the YAML generator and desktop registration. Generation resolves toolbar commands by mode and checks panel placement without a display. Desktop assembly verifies the corresponding factories and handlers before activation. See [workspace validation](milestones/57-workspace-validation.md).
 
-The [Tile module](../internal/romkit/tileeditor/module.go) binds panel factories and tool descriptions to each view. The host prepares the replacement before switching projects, deactivates Tiles on navigation and disposes the session on replacement or shutdown. Playback cleanup is independent. See [Tile lifecycle and verification](milestones/56-tile-module.md).
+The [Tile module](../internal/smsengine/gui/editor/tiles/module.go) binds panel factories and tool descriptions to each view. The host prepares the replacement before switching projects, deactivates Tiles on navigation and disposes the session on replacement or shutdown. Playback cleanup is independent. See [Tile lifecycle and verification](milestones/56-tile-module.md).
 
-The [Map module](../internal/smsengine/map_module.go) and Tiles share panel factories, command registration and [pointer capture](../internal/edit/gesture.go). Each editor converts pointer positions into its own coordinates and owns rollback. [Tool lifecycle and verification](milestones/59-map-tool-lifecycle.md) covers focus, cancellation and release.
+The [Map module](../internal/smsengine/gui/editor/maps/module.go) and Tiles share panel factories, command registration and [pointer capture](../internal/edit/gesture.go). Each editor converts pointer positions into its own coordinates and owns rollback. [Tool lifecycle and verification](milestones/59-map-tool-lifecycle.md) covers focus, cancellation and release.
 
 Each Tile session publishes [committed artwork changes](../internal/romkit/projectassets/changes.go) synchronously. The workspace and local Publish gallery invalidate dependent previews using project-local identities. Subscription lifetime, rollback and palette dependencies are documented in [Refresh dependent views](milestones/60-dependent-views.md).
 
 Tiles and Map share [edit history](../internal/edit/history.go) for gesture grouping, branching and save points. The workspace checks cross-editor dependencies before restoring project transactions. [History ownership and verification](milestones/61-edit-history.md) covers slot changes and notification order.
 
-The [Sound module](../internal/romkit/soundeditor/module.go) binds Editor, Generator and Library panels in the workspace. Its commands, gesture capture and history use the same contracts as Tiles and Map. PSG steps, waveform preparation, audition ranges and audio players stay with Sound. The [integration record](milestones/62-sound-contracts.md) compares ownership across editors.
+The [Sound module](../internal/smsengine/gui/editor/sound/module.go) binds Editor, Generator and Library panels in the workspace. Its commands, gesture capture and history use the same contracts as Tiles and Map. PSG steps, waveform preparation, audition ranges and audio players stay with Sound. The [integration record](milestones/62-sound-contracts.md) compares ownership across editors.
 
 The [v1.10.0 proposal](roadmaps/v1.10.0.md#proposed-ownership) describes how to introduce editor modules and share command routing, tool lifecycle and history incrementally.
 
 ## Sound authoring and playback
 
-The [Sound Editor](guides/smssound.md) is a project view. Build-time [Sound YAML](../internal/romkit/soundeditor/ui/sound.yaml) defines controls and layout settings. The [timeline](../internal/romkit/soundeditor/timeline.go) derives all four tracks from a single sequence of frame durations and channel updates. A channel without a write inherits its previous state. Generator and Library previews use the same timeline read-only. Import and Add to project create local copies. Only the [Publish tab](guides/use-asset-library.md#publish-a-sound) stores a named effect in the shared library. Browse and Publish use the same `sound-effects/` directory. The bundled sounds are snapshots of the example projects.
+The [Sound Editor](guides/smssound.md) is a project view. Build-time [Sound YAML](../internal/smsengine/gui/editor/sound/ui/workspace.yaml) defines controls and layout settings. The [timeline](../internal/smsengine/gui/editor/sound/timeline.go) derives all four tracks from a single sequence of frame durations and channel updates. A channel without a write inherits its previous state. Generator and Library previews use the same timeline read-only. Import and Add to project create local copies. Only the [Publish tab](guides/use-asset-library.md#publish-a-sound) stores a named effect in the shared library. Browse and Publish use the same `sound-effects/` directory. The bundled sounds are snapshots of the example projects.
 
-[Preview](../internal/romkit/sound/preview.go) snapshots encoded PSG writes. Mute and solo affect the preview mix while oscillator and noise state continue advancing. The [waveform cache](../internal/romkit/soundeditor/waveform.go) renders bounded peak data from independent step copies, prioritizing the selection over visible thumbnails. Player position drives the display cursor. Neither cursor position nor the preview mix enters the saved effect or cartridge. Gameplay uses the project's named effect binding and the machine's PSG clock.
+[Preview](../internal/romkit/sound/preview.go) snapshots encoded PSG writes. Mute and solo affect the preview mix while oscillator and noise state continue advancing. The [waveform cache](../internal/smsengine/gui/editor/sound/waveform.go) renders bounded peak data from independent step copies, prioritizing the selection over visible thumbnails. Player position drives the display cursor. Neither cursor position nor the preview mix enters the saved effect or cartridge. Gameplay uses the project's named effect binding and the machine's PSG clock.
 
 ## Room authoring and runtime data
 
@@ -63,7 +70,7 @@ The [Sound Editor](guides/smssound.md) is a project view. Build-time [Sound YAML
 - The **Environment** layer owns a ROM-backed `uint16` property word per cell. The pickup game's movement checks Solid in that word. Compatible flags can coexist, and other properties have no gameplay effect until the game implements them.
 - The **Entity** layer owns stable authored IDs, types, and positions. The ROM contains compact placement records. Game code instantiates those records and keeps mutable state in work RAM. Pickup Room tracks which coins remain and assigns their hardware sprite slots. Collection checks the player's cell, independently of sprite visibility.
 
-The editor's visibility controls are session state. The compiler consumes the authored layers. Older workspace data migrates when saved. [Map controls and coin-tree scenarios](guides/smsengine-workspace.md#work-with-map-layers)
+The editor's visibility controls are session state. The compiler consumes the authored layers. Older map fields require [manual conversion](rom-development/project-format-migration.md) before loading. Projects with a combined binary export require [manual migration](rom-development/room-asset-migration.md) before opening. [Map controls and coin-tree scenarios](guides/smsengine-workspace.md#work-with-map-layers)
 
 ## Validation
 

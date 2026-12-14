@@ -1,7 +1,6 @@
 package main
 
 import (
-	"os"
 	"strings"
 	"testing"
 )
@@ -41,10 +40,10 @@ func TestEditorsReferenceSharedCanvas(t *testing.T) {
 		path, content string
 		generate      func([]byte) ([]byte, error)
 	}{
-		{"../smsengine/ui/workspaces/map.yaml", "map_canvas", generateWorkspace},
-		{"../romkit/tileeditor/ui/modes.yaml", "tile_canvas", generateTileModes},
+		{"workspace", "map_canvas", generateWorkspace},
+		{"tile-modes", "tile_canvas", generateTileModes},
 	} {
-		data, err := os.ReadFile(tc.path)
+		data, err := compilerInput(tc.path)
 		if err != nil {
 			t.Fatal(err)
 		}

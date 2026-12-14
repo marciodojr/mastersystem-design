@@ -7,23 +7,17 @@ import (
 )
 
 // ResolveTileIDs replaces saved identities with slots for painting and encoding.
-// Legacy numeric slots remain unchanged.
 func (layers Layers) ResolveTileIDs(project tile.Project) error {
 	if project.Catalog == nil {
-		return layers.visitPatterns(func(cell *Cell) error {
-			if cell.TileID != 0 {
-				return fmt.Errorf("tile ID %d requires a tile catalog", cell.TileID)
-			}
-			return nil
-		})
+		return fmt.Errorf("tilemap requires a tile catalog")
 	}
 	slots := make(map[tile.TileID]int, len(project.Catalog.Slots))
 	for slot, entry := range project.Catalog.Slots {
 		slots[entry.ID] = slot
 	}
 	return layers.visitPatterns(func(cell *Cell) error {
-		if cell.TileID == 0 {
-			return nil
+		if cell.TileID == 0 || cell.Tile != 0 {
+			return fmt.Errorf("expected a saved tileId")
 		}
 		slot, found := slots[cell.TileID]
 		if !found {
@@ -40,7 +34,9 @@ func (layers Layers) ResolveTileIDs(project tile.Project) error {
 // WithTileIDs copies the artwork layers for saving while retaining the
 // in-memory slots used by editor selection and painting.
 func (layers Layers) WithTileIDs(project tile.Project) (Layers, error) {
-	project.EnsureCatalog()
+	if project.Catalog == nil {
+		return Layers{}, fmt.Errorf("saving a map requires a tile catalog")
+	}
 	saved := layers
 	saved.Visual = newGrid[Cell]()
 	saved.Scenery = newGrid[*Cell]()

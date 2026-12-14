@@ -124,7 +124,14 @@
         0,
         0
       ]
-    ]
+    ],
+    "catalog": {
+      "sets": [{"id": 1, "name": "Default Tile Set"}],
+      "slots": [
+        {"id": 1, "set": 1}
+      ],
+      "nextTileId": 2
+    }
   },
   "sound": {
     "version": 2,

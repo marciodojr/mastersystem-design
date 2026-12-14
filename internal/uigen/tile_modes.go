@@ -18,8 +18,8 @@ func generateTileModes(data []byte) ([]byte, error) {
 			Collapsed bool
 		}
 		Toolbars map[string][]struct {
-			ID, Icon, Label, Key, Name string
-			Separator, Hidden          bool
+			ID, Icon, Label, Name string
+			Separator, Hidden     bool
 		}
 		Version     int
 		ID          string
@@ -55,7 +55,7 @@ func generateTileModes(data []byte) ([]byte, error) {
 		return nil, errors.New("Tile Editor requires Editor, Generator, and Library mode definitions")
 	}
 	var source bytes.Buffer
-	fmt.Fprintf(&source, "%spackage tileeditor\n\n", header)
+	fmt.Fprintf(&source, "%spackage tiles\n\n", header)
 	fmt.Fprint(&source, "import (\n\"github.com/marciodojr/mastersystem-design/internal/frontend/ui\"\n")
 	if config.Transforms != nil {
 		fmt.Fprint(&source, "\"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap\"\n")
@@ -114,7 +114,7 @@ func generateTileModes(data []byte) ([]byte, error) {
 	fmt.Fprintln(&source, "var tileActions = [3][]tileAction{")
 	for _, name := range []string{"editor", "generator", "library"} {
 		fmt.Fprintf(&source, "%s:{", modes[name])
-		keys := map[string]string{}
+
 		ids := map[string]bool{}
 		for _, a := range config.Toolbars[name] {
 			command, err := tileui.Scope(name).ResolveCommand(a.ID)
@@ -125,22 +125,11 @@ func generateTileModes(data []byte) ([]byte, error) {
 				return nil, fmt.Errorf("invalid %s action %q", name, a.ID)
 			}
 			ids[a.ID] = true
-			if a.Key != "" {
-				if a.Key != "Delete" && (len(a.Key) != 1 || a.Key < "A" || a.Key > "Z") {
-					return nil, fmt.Errorf("invalid %s shortcut %q for %q", name, a.Key, a.ID)
-				}
-				if !a.Hidden {
-					if owner, used := keys[a.Key]; used {
-						return nil, fmt.Errorf("%s shortcut %q conflicts between %q and %q", name, a.Key, owner, a.ID)
-					}
-					keys[a.Key] = a.ID
-				}
-			}
 			if !a.Hidden {
 				if a.Name == "" {
 					a.Name = a.Label
 				}
-				fmt.Fprintf(&source, "{%q,%q,%q,%q,%q,%q,%t},", a.ID, command, a.Icon, a.Label, a.Key, a.Name, a.Separator)
+				fmt.Fprintf(&source, "{%q,%q,%q,%q,%q,%t},", a.ID, command, a.Icon, a.Label, a.Name, a.Separator)
 			}
 		}
 		fmt.Fprintln(&source, "},")

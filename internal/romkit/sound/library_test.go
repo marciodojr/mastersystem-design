@@ -8,20 +8,17 @@ import (
 	"testing"
 )
 
-func TestLibraryOpensLegacyAndExportsNamedEffects(t *testing.T) {
+func TestLibraryRejectsSingleEffectAndExportsNamedEffects(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "sound.json")
-	legacy := NewProject()
-	if err := legacy.Save(path); err != nil {
+	single := `{"version":1,"steps":[{"frames":30,"updates":[{"channel":0,"value":254,"attenuation":4}]}]}`
+	if err := os.WriteFile(path, []byte(single), 0644); err != nil {
 		t.Fatal(err)
 	}
-	library, err := LoadLibrary(path)
-	if err != nil {
-		t.Fatal(err)
+	if _, err := LoadLibrary(path); err == nil {
+		t.Fatal("accepted a version 1 effect as a library")
 	}
-	if len(library.Effects) != 1 || !reflect.DeepEqual(library.Effects[0].Project(), legacy) {
-		t.Fatal("loading version 1 changed the effect")
-	}
+	library := NewLibrary()
 	library.Effects[0].Name = "Pickup"
 	library.Effects = append(library.Effects, Effect{
 		Name:  "Restore",

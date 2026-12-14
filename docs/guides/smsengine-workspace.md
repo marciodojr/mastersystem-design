@@ -4,32 +4,32 @@ Use the workspace to edit graphics and sound, build the cartridge, and play it i
 
 ## Open a working copy of an example
 
-From the kit checkout, copy any folder from `romkit/examples/` and open the copy. The pickup demo is a complete workspace with graphics, sound, and Go code.
+From the kit checkout, copy any folder from `romkit/examples/` and open the copy. The pickup demo is a complete project with graphics, sound, and Go code.
 
 ```sh
 mkdir -p romkit/build
 demo=$(mktemp -d romkit/build/workspace-demo.XXXXXX)
 cp -R romkit/examples/gopickup/. "$demo/"
 # EGL_PLATFORM=x11
-romkit/build/bin/smsengine workspace "$demo"
+romkit/build/bin/smsengine open "$demo"
 ```
 
 Run the full example in the same shell so `$demo` contains the folder created by `mktemp`. Relative paths resolve from the directory where you launch the built executable. If the documented Wayland startup crash occurs, prefix the launch command with `EGL_PLATFORM=x11`. [Linux runtime guidance](../user-manual.md#linux-runtime-guidance)
 
-To start fresh, run `smsengine workspace path/to/new-folder`. Pass `.` explicitly to use the current directory. The workspace opens its `smsengine.json` or creates a starter configuration and Go source. Each example stores its editable assets and ROM asset bindings in that file. The editors load the saved assets when you open it.
+To start fresh, run `smsengine open path/to/new-folder`. Pass `.` explicitly to use the current directory. SMS Engine reads the project manifest (`smsengine.json`) or creates a starter manifest and Go source file. Each example stores its editable assets and ROM asset bindings in that file. The editors load the saved assets when you open it.
 
-If you have an older workspace with separate editor files, use a migrated example as the configuration template and move your sources under `cmd/` or `internal/`. Copy the editable tile and sound data into the matching fields of `smsengine.json`. The engine leaves legacy files in place. [Configuration format](smsengine-workspace.md#workspace-configuration)
+If you have an older project with separate editor files, use a migrated example as the configuration template and move your sources under `cmd/` or `internal/`. Copy the editable tile and sound data into the matching fields of `smsengine.json`. The engine leaves legacy files in place. [Configuration format](smsengine-workspace.md#project-configuration)
 
 ## Paint one tree in two seasons
 
-Use the [two starter projects](../../internal/romkit/rombuild/testdata/trees/) to share a tree through a private library. The source tree uses index 1 for the trunk and 2 for leaves. The scene starts with a blank map and two named palettes. Both workspaces use version 3. For older projects, [convert a copy first](../rom-development/14-kit-tooling-and-asset-contracts.md#convert-a-version-2-project).
+Use the [two starter projects](../../internal/romkit/rombuild/testdata/trees/) to share a tree through a private library. The source tree uses index 1 for the trunk and 2 for leaves. The scene starts with a blank map and two named palettes. Both projects use version 3. For older projects, [convert a copy first](../rom-development/14-kit-tooling-and-asset-contracts.md#convert-a-version-2-project).
 
 From the repository root, run these commands in one shell after building the tools.
 
 ```sh
 trees=$(mktemp -d)
 cp -R internal/romkit/rombuild/testdata/trees/. "$trees/"
-romkit/build/bin/smsengine workspace -library-dir "$trees/library" "$trees/source"
+romkit/build/bin/smsengine open -library-dir "$trees/library" "$trees/source"
 ```
 
 1. In **Palettes → Library → Publish**, select **Forest**, then choose **Publish** under **Palette information** and confirm.
@@ -39,7 +39,7 @@ romkit/build/bin/smsengine workspace -library-dir "$trees/library" "$trees/sourc
 Open the destination from the same shell.
 
 ```sh
-romkit/build/bin/smsengine workspace -library-dir "$trees/library" "$trees/scene"
+romkit/build/bin/smsengine open -library-dir "$trees/library" "$trees/scene"
 ```
 
 4. In **Tiles → Library → Browse**, select **Tree**. The warning identifies slot 0 because Forest differs from Summer. Slot 1 has no assigned preview. Choose **Import set and open in Editor**. The Tile editor keeps Forest for preview. Map still uses Summer and Autumn.
@@ -58,7 +58,7 @@ cmp "$trees/scene/build/game.sms" "$trees/cli.sms"
 Resize or maximize the workspace using your desktop's window controls. Tiles, Map, and Play use the available window space. Use **Grid** to show or hide the grid over the map canvas.
 
 1. The workspace opens on **Tiles**. Choose **Editor** in the left rail to paint in the center, adjust the palette on the right, or select and reorder tiles in the bottom strip. Use **Grid** in the toolbar below the main navigation to toggle the pixel guides. Use **Ctrl+wheel** (**Command+wheel** on macOS) over the Tiles canvas to zoom. In an overflowing preview, the wheel scrolls vertically and **Shift+wheel** scrolls horizontally. Choose **Set → New tile set** in the bottom browser to create a named collection with a blank tile. Select a tile and choose **Set → Rename tile set** to rename its collection or **Set → Duplicate tile set** to make an editable copy of every tile in that collection. Press **Enter** to confirm the name or **Esc** to cancel. Open **Sound** to select, edit, and preview a named effect.
-2. Select **Save** or press **Ctrl+S** to write workspace edits to `smsengine.json`. Finish editing an active field before using the shortcut. Save any Go changes separately in your code editor.
+2. Select **Save** or press **Ctrl+S** to write project edits to `smsengine.json`. Finish editing an active field before using the shortcut. Save any Go changes separately in your code editor.
 3. Open **Emulator**, choose **Build & Play**, and press **Z** in the pickup demo to recolor the gem and trigger the chime.
 
 The secondary toolbar follows the active workspace panel. Use **Undo** and **Redo** for edits in Tiles, Palettes, Map, Sprites, Entities, and Sound. Log and Emulator show disabled history buttons. If restoring an edit would overwrite changes in another panel or remove a dependency it now uses, the workspace reports the conflict.
@@ -67,7 +67,7 @@ One paint drag in Tiles or Map counts as one edit. In Sound, the same applies to
 
 Swapping or removing tile slots clears Map, Sprites and Entities history and the Map clipboard. Undoing or redoing a change to the slot sequence also clears them. Use **Undo** in Tiles to restore the artwork and its affected references together.
 
-The status bar shows the workspace name, build progress, and the latest result or diagnostic. **Unsaved** stays visible until you save or discard changes. **ROM loaded** indicates that an emulator session is available, including when a later build fails.
+The status bar shows the project name, build progress, and the latest result or diagnostic. **Unsaved** stays visible until you save or discard changes. **ROM loaded** indicates that an emulator session is available, including when a later build fails.
 
 Open **Log** for timestamped messages and structured fields. **TRACE** identifies detailed execution events. **DEBUG** shows measurements and internal details without replacing the status. **INFO** records operations and lifecycle events, **WARN** identifies recoverable problems, and **ERROR** reports failed operations.
 
@@ -76,11 +76,11 @@ Use the dropdown on the right of the secondary toolbar to toggle individual leve
 Scroll using the wheel, the scrollbar, **Page Up**, or **Page Down**. **Home** jumps to the start and **End** jumps to the latest message. Drag over log text to select it. Press **Ctrl+C** or **Command+C** to copy, and **Ctrl+A** or **Command+A** to select all entries visible under the current filter. Long entries wrap to the available width.
 
 
-Choose **Open folder**, enter the project path, and select **Open** or press **Enter**. Use **Left**, **Right**, **Home** and **End** to move the caret. **Backspace** deletes before the caret and **Delete** removes the next character. **Ctrl+A** or **Command+A** clears the path. If the workspace has unsaved edits, choose **Discard changes** to continue or **Cancel** to return to the path field. Press **Esc** or choose **Cancel** again to return to the current editor. Closing the window with unsaved edits also asks you to confirm.
+Choose **Open folder**, enter the project path, and select **Open** or press **Enter**. Use **Left**, **Right**, **Home** and **End** to move the caret. **Backspace** deletes before the caret and **Delete** removes the next character. **Ctrl+A** or **Command+A** clears the path. If the project has unsaved edits, choose **Discard changes** to continue or **Cancel** to return to the path field. Press **Esc** or choose **Cancel** again to return to the current editor. Closing the window with unsaved edits also asks you to confirm.
 
 ## Build, restart, and recover
 
-**Build** reads the saved workspace, generates the cartridge assets under `build/assets/`, and writes `build/game.sms`. It leaves the current session intact.
+**Build** reads the saved project, generates the cartridge assets under `build/assets/`, and writes `build/game.sms`. It leaves the current session intact.
 
 | Emulator state | Play / Pause | Build & Play | Restart |
 |---|---|---|---|
@@ -104,13 +104,13 @@ If a build reports that a generated asset must be a regular file, check the name
 
 ## Play and edit Pickup Room
 
-Build the commands using the [shared playback setup](../../CONTRIBUTING.md#build-and-test-shared-playback). From the checkout, copy the starter game into its own workspace.
+Build the commands using the [shared playback setup](../../CONTRIBUTING.md#build-and-test-shared-playback). From the checkout, copy the starter game into its own project folder.
 
 ```sh
 mkdir -p romkit/build
 room=$(mktemp -d romkit/build/pickup-room.XXXXXX)
 cp -R romkit/examples/gopickuproom/. "$room/"
-romkit/build/bin/smsengine workspace "$room"
+romkit/build/bin/smsengine open "$room"
 ```
 
 Use the arrow keys to move. Clear the room by collecting all seven pickups. The score counter is at the bottom left and the coin counter is at the bottom right. Each pickup plays a short chime. **ROOM CLEAR** appears between the counters after the last pickup. Use **Restart** to start again.
@@ -133,25 +133,25 @@ Open a working copy of Grimoires and select **Map → Room → forest**. The roo
 
 Choose **+ New room** for a blank 32 × 24 map using the project’s tiles, palettes and entity definitions. The first unnamed map becomes `main` and additional maps receive IDs such as `room2`. Room creation stays pending until **Save** even if you undo every stroke. Saving writes all rooms. Reopening starts on the primary map. If a tile is still in use, the removal warning names the rooms to edit first.
 
-Map adds the [export bindings](../rom-development/14-kit-tooling-and-asset-contracts.md#named-rooms) when you create a room. Projects using a combined `roomdata` asset must split it into separate environment and entity bindings first. After saving, [refresh the Go declarations](#resolve-manifest-assets-in-your-editor) and connect the exits in game code. Choosing a room in Map leaves the game’s starting location unchanged.
+Map adds the [export bindings](../rom-development/14-kit-tooling-and-asset-contracts.md#named-rooms) when you create a room. For older projects, [split combined room assets](../rom-development/room-asset-migration.md) before opening the project. After saving, [refresh the Go declarations](#resolve-manifest-assets-in-your-editor) and connect the exits in game code. Choosing a room in Map leaves the game’s starting location unchanged.
 
 ## Paint a room
 
-Copy the [Pickup Room workspace](../../romkit/examples/gopickuproom) to a writable directory and open the copy with `smsengine workspace`.
+Copy the [Pickup Room project](../../romkit/examples/gopickuproom) to a writable directory and open the copy with `smsengine open`.
 
 1. Open **Map** and click a tile in the **Brush** grid on the right. Use the set selector or enter a decimal or hexadecimal tile number in **Find tile ID**. Scroll over the grid to browse. Use **Ctrl+wheel** (**Command+wheel** on macOS) over the tile grid to zoom from **1× to 8×**. Tile boundaries are shown by default. Use the **Grid** button in **Brush** to toggle them independently of the map canvas grid. Use **IDs** to show tile numbers. The **Brush** preview sits above the grid. Click or drag on the room to paint. Release to finish a stroke, or press **Esc** while dragging to cancel it. Tile 0 is the blank tile in this example.
 2. Select **Save**. Reopen the folder and select **Map** to check the saved room.
 3. Open **Emulator** and choose **Build & Play** to see the room in the cartridge. Move with the arrow keys to collect coins and hear the pickup chime. [How the room defines gameplay](#place-obstacles-and-pickups)
 
-Tile and palette edits also affect the map. Reordering tiles preserves the artwork in painted cells. For another workspace, use **Create map** in the Map tab and save it. To draw that map in your own ROM, add a `tilemap` asset such as `{"name":"Room","type":"tilemap","path":"build/assets/room.bin"}` to the manifest. Initialize Mode 4, upload the palette and patterns to their matching slots, and call `sms.UploadTilemap(Room)`. See the [sample source](../../romkit/examples/gopickuproom/cmd/main.go).
+Tile and palette edits also affect the map. Reordering tiles preserves the artwork in painted cells. For another project, use **Create map** in the Map tab and save it. To draw that map in your own ROM, add a `tilemap` asset such as `{"name":"Room","type":"tilemap","path":"build/assets/room.bin"}` to the manifest. Initialize Mode 4, upload the palette and patterns to their matching slots, and call `sms.UploadTilemap(Room)`. See the [sample source](../../romkit/examples/gopickuproom/cmd/main.go).
 
-To get more tiles, open **Tiles**, select **Generator** in the left rail, choose a candidate in the bottom strip, then select **Add selected** in the inspector. This appends patterns and preserves the colors in artwork already in use. If the shared palette runs out of slots, the editor uses the nearest available colors for the new tiles. Switch directly to **Map** to paint with the selected new tile, or switch to **Sound** to work on effects. Changes stay in memory as you switch tabs. **Save** writes the workspace changes so the next build can use them.
+To get more tiles, open **Tiles**, select **Generator** in the left rail, choose a candidate in the bottom strip, then select **Add selected** in the inspector. This appends patterns and preserves the colors in artwork already in use. If the shared palette runs out of slots, the editor uses the nearest available colors for the new tiles. Switch directly to **Map** to paint with the selected new tile, or switch to **Sound** to work on effects. Changes stay in memory as you switch tabs. **Save** writes the project changes so the next build can use them.
 
 ### Transform a map cell
 
 Select **Visual** and choose a tile to see its enlarged preview. The line below **Brush** shows the tile ID in decimal and hexadecimal. Click the **Brush** heading to hide or reopen the preview, tile picker and controls together without changing the selected tile. Use the arrows beside the preview, or the Left and Right keys while pointing at the grid, to browse the current set. Hover over a transform icon to see its description in the tile ID line. Use **Reset** to restore the original orientation. Horizontal and vertical flips use native tile placement attributes. Rotation uses the existing exporter to generate a transformed pattern when needed. Right-click a painted cell to pick up its tile and orientation.
 
-Use **Undo** and **Redo** on the Map toolbar to step through map edits. Press **Ctrl+Z** to undo or **Ctrl+Shift+Z** or **Ctrl+Y** to redo. On macOS, use **Command** in place of **Ctrl**. A paint drag or selection move counts as one edit. History is kept for the open workspace and resets when tile slots are reordered.
+Use **Undo** and **Redo** on the Map toolbar to step through map edits. Press **Ctrl+Z** to undo or **Ctrl+Shift+Z** or **Ctrl+Y** to redo. On macOS, use **Command** in place of **Ctrl**. A paint drag or selection move counts as one edit. History is kept for the open project and resets when tile slots are reordered.
 
 The map opens at **4×**. Use **Ctrl+wheel** (**Command+wheel** on macOS) to zoom toward or away from the pointer from **1× to 8×**. The wheel alone scrolls vertically. Drag the scrollbars, drag with the middle mouse button or hold **Space** and drag with the left button to pan. The canvas header shows map dimensions and zoom. The status line shows the active tool and hovered cell. For artwork, **P0** or **P1** identifies the palette bank. Hold **Shift** while scrolling to move horizontally.
 
@@ -211,7 +211,7 @@ Placing a spawn moves the previous spawn. A spawn and a pickup can share a cell.
 
 On the SMS, the builder flattens the Visual layer's base tiles and optional scenery into one Mode 4 background. Scenery color index zero reveals the base tile. The result has one palette bank and one priority bit. If one palette cannot represent both artwork components, choose compatible colors and rebuild.
 
-Earlier maps open with their artwork, tile attributes, collision, spawn, and pickups preserved. Saving moves the old fields into separate Visual, Environment, and Entity data. Legacy **Pickup front** settings are discarded. Use ordinary background priority to choose where a pickup appears. [Go ROM asset formats](../rom-development/20-go-rom-contract.md#sms-operations-and-assets)
+For earlier maps, [separate the layers and assign actor definitions](../rom-development/project-format-migration.md#separate-map-layers) before opening the project. Use ordinary background priority to choose where a pickup appears. [Go ROM asset formats](../rom-development/20-go-rom-contract.md#sms-operations-and-assets)
 
 ### Place obstacles and pickups
 
@@ -247,19 +247,19 @@ The player starts at row 11, column 10. Move right to collect the two blue gems 
 
 Pickup Room uses hardware sprites with up to 64 slots and eight sprites per scanline. Excess pickups remain collectible if no slot fits their composition. Map placement uses tile cells, and sprite parts and hitboxes use pixel offsets. [Pickup Room source](../../romkit/examples/gopickuproom/cmd/main.go)
 
-## Workspace configuration
+## Project configuration
 
 Copy the [screen-fill sample](../../romkit/examples/gofill) to a new directory and edit `cmd/main.go`. A version 3 manifest lists project-relative `.go` files in one `package main` with one parameterless `func main()`. Import `github.com/marciodojr/mastersystem-design/romkit/sms` for the kit's hardware operations. The builder generates the reset entry, initializes work RAM, and halts when `main` returns. See the [Go source subset](../rom-development/20-go-rom-contract.md#accepted-language) for supported types, statements, and operations.
 
-A workspace stores the editable `tiles`, `palettes`, `sound`, and effect-name bindings in `smsengine.json`. Its `assets` array names generated outputs such as `{"name":"LevelTiles","type":"tiles","path":"build/assets/tiles.bin"}`. Use unique Go identifiers for the names. **Save** updates the configuration and **Build** encodes the saved assets. The types `tiles`, `palette`, and `psg` match the [editor export formats](../rom-development/14-kit-tooling-and-asset-contracts.md#asset-interfaces). Each name becomes a typed constant that you pass to the matching SMS operation. [Editor support for asset names](#resolve-manifest-assets-in-your-editor)
+A project stores the editable `tiles`, `palettes`, `sound`, and effect-name bindings in `smsengine.json`. Its `assets` array names generated outputs such as `{"name":"LevelTiles","type":"tiles","path":"build/assets/tiles.bin"}`. Use unique Go identifiers for the names. **Save** updates the configuration and **Build** encodes the saved assets. The types `tiles`, `palette`, and `psg` match the [editor export formats](../rom-development/14-kit-tooling-and-asset-contracts.md#asset-interfaces). Each name becomes a typed constant that you pass to the matching SMS operation. [Editor support for asset names](#resolve-manifest-assets-in-your-editor)
 
-When you open a flat tile project, the editor assigns its existing patterns to **Default Tile Set**. The next save writes a `tiles.catalog` object with set names, set IDs, and a tile ID and set ID for each pattern slot. The shared palette and pattern array still determine the encoded ROM assets. Saving also upgrades legacy Map base and scenery cells to stable tile IDs. The workspace and ROM builder resolve those IDs against the current catalog, so reordering patterns preserves existing artwork.
+New projects start with **Default Tile Set**. Saved projects require a `tiles.catalog` object with set names, set IDs, and a tile ID and set ID for each pattern slot. The shared palette and pattern array still determine the encoded ROM assets. Map base and scenery cells store stable tile IDs. The workspace and ROM builder resolve those IDs against the current catalog, so reordering patterns preserves existing artwork.
 
 Use **All tiles** in the secondary toolbar of Tiles or Map to show the tiles in a named set. Select **All tiles** again to restore the full browser. Map keeps the tile assignments of existing cells when you change the filter.
 
 In Tiles, choose **Set → Remove tile set** to remove the selected tile’s collection, or **Del** above the thumbnails to remove only the selected tile. Press **Enter** to confirm or **Esc** to cancel. If Map, a sprite, or the room preview uses a tile you are removing, the editor identifies a blocking reference. Removing the last tile in a set also removes that set. The project keeps at least one tile. Removal that changes the tile slots clears Map undo history. Review numeric pattern references in your Go source or external assets before confirming.
 
-For a PSG entry named `Chime`, add `"effects": {"Chime": "Pickup"}` to bind it to the editable effect named `Pickup` in `sound`. The [pickup workspace configuration](../../romkit/examples/gopickup/smsengine.json) shows the tile, palette, and two effect bindings together.
+For a PSG entry named `Chime`, add `"effects": {"Chime": "Pickup"}` to bind it to the editable effect named `Pickup` in `sound`. The [pickup project configuration](../../romkit/examples/gopickup/smsengine.json) shows the tile, palette, and two effect bindings together.
 
 The builder fills unused bytes with `$FF` and writes the export SMS header and checksum. The program and its assets must fit before the reserved header at `$7FF0`.
 

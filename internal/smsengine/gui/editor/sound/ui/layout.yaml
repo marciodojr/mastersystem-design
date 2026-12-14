@@ -1,0 +1,6 @@
+inspector_width: 340
+browser_height: 110
+modes:
+  - {action: editor, label: Editor}
+  - {action: generator, label: Generator}
+  - {action: library, label: Library}

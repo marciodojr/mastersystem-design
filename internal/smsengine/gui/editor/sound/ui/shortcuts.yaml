@@ -1,0 +1,7 @@
+shortcuts:
+  sound.previous_step: [Left]
+  sound.next_step: [Right]
+  sound.zoom_in: [Equal, Shift+Equal, NumpadAdd]
+  sound.zoom_out: [Minus, NumpadSubtract]
+  sound.fit: [F]
+  sound.preview: [Space]

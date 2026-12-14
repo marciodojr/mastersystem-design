@@ -38,8 +38,8 @@ func TestSavedTileIDsResolveAfterReorderingPatterns(t *testing.T) {
 	}
 }
 
-func TestCellJSONAcceptsLegacySlotsAndStableIDs(t *testing.T) {
-	for _, input := range []string{`0`, `{"tile":0,"priority":true}`, `{"tileId":2,"palette":1}`} {
+func TestCellJSONRequiresStableIDs(t *testing.T) {
+	for _, input := range []string{`{"tileId":1}`, `{"tileId":2,"palette":1}`} {
 		var cell Cell
 		if err := json.Unmarshal([]byte(input), &cell); err != nil {
 			t.Fatal(err)
@@ -49,7 +49,7 @@ func TestCellJSONAcceptsLegacySlotsAndStableIDs(t *testing.T) {
 			t.Fatalf("round trip for %s returned %s, %v", input, encoded, err)
 		}
 	}
-	for _, input := range []string{`{"tileId":0}`, `{"tile":0,"tileId":2}`, `{"priority":true}`} {
+	for _, input := range []string{`0`, `{"tile":0,"priority":true}`, `{"tileId":1,"solid":true}`, `{"tileId":1,"object":"spawn"}`, `{"tileId":1,"pickupFront":true}`, `{"tileId":0}`, `{"tile":0,"tileId":2}`, `{"priority":true}`} {
 		var cell Cell
 		if err := json.Unmarshal([]byte(input), &cell); err == nil {
 			t.Fatalf("accepted invalid reference %s", input)
@@ -61,6 +61,7 @@ func TestResolveRejectsIDsOutsideBackgroundSlots(t *testing.T) {
 	project := tile.Project{Tiles: make([]tile.Tile, PatternLimit+1)}
 	project.EnsureCatalog()
 	layers := NewLayers()
+	layers.Visual[0][0].TileID = 1
 	layers.Scenery[0][0] = &Cell{TileID: project.Catalog.Slots[PatternLimit].ID}
 	if err := layers.ResolveTileIDs(project); err == nil || !strings.Contains(err.Error(), "scenery cell (0, 0)") {
 		t.Fatalf("expected a scenery error for a sprite-only slot, got %v", err)

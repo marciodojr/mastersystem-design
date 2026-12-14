@@ -25,7 +25,7 @@ The Linux package command above is for Debian-like systems; other distributions 
 Run these commands from the repository root:
 
 ```sh
-go test -count=1 ./internal/smsenginecli ./internal/smsenginecmd ./cmd/smsengine-cli
+go test -count=1 ./internal/smsengine/cli ./cmd/smsengine-cli
 go vet ./...
 mkdir -p romkit/build/bin
 go build -o romkit/build/bin/ ./cmd/smsengine-cli ./cmd/smsengine
@@ -129,9 +129,19 @@ This is not a general Ubuntu or Linux fix. Do not copy the override to another m
 
 ## Build your own SMS ROM
 
-The workspace and CLI require version 3 project manifests. Earlier projects must be converted before opening. See the [palette format and migration steps](rom-development/14-kit-tooling-and-asset-contracts.md#named-workspace-palettes).
+A **project** is the game you are making. Its **project folder** contains Go sources and the **project manifest** (`smsengine.json`), which lists the sources and stores editable assets and build settings. The **workspace** is the SMS Engine window where you work on one project at a time. Each **editor**, such as Map or Sound, handles part of the project. Building produces a **ROM** (`build/game.sms`) that you can play separately.
 
-Run `smsengine workspace path/to/folder` to open or create a workspace. Pass `.` to use the current directory. All editable assets load from `smsengine.json`. Use **Save** to persist changes, then open **Emulator** and choose **Build & Play** to build from the saved assets and boot the ROM. The status bar shows the workspace name and latest message. **Unsaved** indicates pending workspace edits, and **ROM loaded** indicates an available emulator session. Open **Log** and scroll to read earlier messages. [Workspace walkthrough](guides/smsengine-workspace.md)
+The desktop app and CLI require version 3 project manifests. Earlier projects must be converted before opening. See the [palette format and migration steps](rom-development/14-kit-tooling-and-asset-contracts.md#named-project-palettes).
+
+Projects build a fixed 32 KiB ROM by default. For more tile and map storage, add `"cartridge": "sega-64k"` at the top level of `smsengine.json` before opening the project. The CLI and **Build & Play** also accept `sega-128k`, `sega-256k`, `sega-512k` and `sega-1024k` (1 MiB).
+
+Choose the smallest size that fits. If the build reports switched bank gaps, reorder assets or try the next size. Each tileset or map must fit in one 16 KiB bank including its prefix. Split an oversized asset. For fixed ROM overflow, reduce code or resident data such as audio and collision.
+
+These [experimental sizes](milestones/96-cartridge-sizes.md) use a boot header declaring 32 KiB. A loader that relies on the header can discard the remaining banks. Check the actual file size and full SHA-256 before use. Physical console startup remains unverified.
+
+Run `smsengine open path/to/folder` to open or create a project. Pass `.` to use the current directory. All editable assets load from `smsengine.json`. Use **Save** to persist changes, then open **Emulator** and choose **Build & Play** to build from the saved assets and boot the ROM. The status bar shows the project name and latest message. **Unsaved** indicates pending project edits, and **ROM loaded** indicates an available emulator session. Open **Log** and scroll to read earlier messages. [Workspace walkthrough](guides/smsengine-workspace.md)
+
+Press **Ctrl+Z** to undo. To redo, press **Ctrl+Shift+Z** or **Ctrl+Y**. On macOS, use **Command** in place of **Ctrl**. These are the default bindings. If you build the editor from source, you can [customize shortcuts and mouse gestures](frontend-guide.md#keyboard-shortcuts-and-mouse-gestures).
 
 In Tiles, Palettes, Map and Sound, **Undo** or **Redo** back to the last saved state clears **Unsaved** if no other edits are pending. Saving keeps the undo history.
 
@@ -168,12 +178,27 @@ Use `smsengine` to build, edit, and test a Go ROM. The [build instructions](#bui
 | Tool | What it does | When to use it |
 |---|---|---|
 | `smsengine build` | Builds a `.sms` ROM from Go source and the asset configuration. | For command-line builds |
-| [Tiles](guides/smstile.md) in `smsengine workspace <folder>` | Edits project tiles and palettes. | To create or edit graphics |
-| [Sound](guides/smssound.md) in `smsengine workspace <folder>` | Edits and previews project PSG effects. | To create or edit audio |
+| [Tiles](guides/smstile.md) in `smsengine open <folder>` | Edits project tiles and palettes. | To create or edit graphics |
+| [Sound](guides/smssound.md) in `smsengine open <folder>` | Edits and previews project PSG effects. | To create or edit audio |
 | `smsengine assets` | Generates candidate batches and copies the curated library. | To start from reusable assets |
 | `smsengine play` | Runs the built ROM. | To play and test it |
 
 The editors and emulator require desktop graphics, and sound playback requires configured audio. On Linux, use the separately built `smsengine-cli` to build ROMs, generate asset declarations, and manage batches and libraries without a display. The combined `smsengine` includes the GUI dependency and is used from a desktop session. The examples write local output to `romkit/build/`. [Prerequisites](#prerequisites) · [ROM kit setup and manifests](../romkit/README.md) · [Build from your own Go project](guides/developing-roms-in-your-own-project.md)
+
+### Migrate project assets for v1.16.0
+
+[Update older project files](rom-development/project-format-migration.md) before opening them. Saved tiles require catalogs, map cells use stable IDs, and each placement needs an explicit actor definition. Sound libraries require version 2.
+
+Before opening a project with a `roomdata` binding in v1.16.0, [replace it with environment and entity assets and update the Go source](rom-development/room-asset-migration.md). Projects already using separate assets need no changes.
+
+### Migrate to smsengine open
+
+Starting with v1.16.0, `smsengine workspace` is removed. Replace it with `smsengine open` in scripts, shortcuts and editor launch settings. Keep the same folder and options. This command change requires no edits to `smsengine.json`.
+
+| Before v1.16.0 | From v1.16.0 |
+|---|---|
+| `smsengine workspace .` | `smsengine open .` |
+| `smsengine workspace -library-dir ./library ./game` | `smsengine open -library-dir ./library ./game` |
 
 ### Illustrated ROM examples
 
@@ -187,10 +212,10 @@ The editors and emulator require desktop graphics, and sound playback requires c
 | Interactive pickup demo | A movable gem with two forms and two cues. | [Build and play the pickup demo](guides/interactive-pickup-demo.md) |
 | Pickup Room starter game | A single room with solid trees, hidden pickups, and a win condition. | [Play and edit Pickup Room](guides/smsengine-workspace.md#play-and-edit-pickup-room) |
 | Asset pilot review room | An assembled room and four bundled cues. | [Build the pilot room](guides/asset-pilot-room.md) |
-| Grimoires | Press Z to talk and collect the page, then X to cast Light. | [Walk to the forest](../romkit/examples/grimoires/README.md#walk-to-the-forest) · [Avoid the thorns](../romkit/examples/grimoires/README.md#avoid-the-thorns) · [Lives and restart](../romkit/examples/grimoires/README.md#lives-and-restart) · [Collect the healing fruit](../romkit/examples/grimoires/README.md#collect-the-healing-fruit) · [Pass the moth](../romkit/examples/grimoires/README.md#pass-the-moth) · [Meet the keeper](../romkit/examples/grimoires/README.md#meet-the-keeper) · [Learn Light](../romkit/examples/grimoires/README.md#learn-light) · [Open the forest trail](../romkit/examples/grimoires/README.md#open-the-forest-trail) · [Enter the ruins](../romkit/examples/grimoires/README.md#enter-the-ruins) · [Cross the broken floor](../romkit/examples/grimoires/README.md#cross-the-broken-floor) · [Pass the dungeon patrols](../romkit/examples/grimoires/README.md#pass-the-dungeon-patrols) · [Read the tablet](../romkit/examples/grimoires/README.md#read-the-tablet) |
+| Grimoires | Press Z to talk and collect the page, then X to cast Light. | [Walk to the forest](../romkit/examples/grimoires/README.md#walk-to-the-forest) · [Avoid the thorns](../romkit/examples/grimoires/README.md#avoid-the-thorns) · [Lives and restart](../romkit/examples/grimoires/README.md#lives-and-restart) · [Collect the healing fruit](../romkit/examples/grimoires/README.md#collect-the-healing-fruit) · [Pass the moth](../romkit/examples/grimoires/README.md#pass-the-moth) · [Meet the keeper](../romkit/examples/grimoires/README.md#meet-the-keeper) · [Learn Light](../romkit/examples/grimoires/README.md#learn-light) · [Open the forest trail](../romkit/examples/grimoires/README.md#open-the-forest-trail) · [Enter the ruins](../romkit/examples/grimoires/README.md#enter-the-ruins) · [Cross the broken floor](../romkit/examples/grimoires/README.md#cross-the-broken-floor) · [Pass the dungeon patrols](../romkit/examples/grimoires/README.md#pass-the-dungeon-patrols) · [Read the tablet](../romkit/examples/grimoires/README.md#read-the-tablet) · [Find the hidden chamber](../romkit/examples/grimoires/README.md#find-the-hidden-chamber) |
 | Library Room | A playable room with bundled Stone tiles, a gem, music, and event cues. | [Build and play Library Room](../romkit/examples/golibraryroom/README.md) |
 
-## Switch workspaces
+## Switch projects
 
 Choose **Open folder**, enter the project path, and press **Enter**. If prompted about unsaved changes, choose **Discard changes** to switch projects or **Cancel** to keep editing the current project. The window also asks before discarding unsaved edits on close. [Workspace guide](guides/smsengine-workspace.md#edit-and-save)
 

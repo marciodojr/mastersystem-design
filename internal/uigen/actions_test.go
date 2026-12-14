@@ -5,21 +5,6 @@ import (
 	"testing"
 )
 
-func TestShellShortcutScope(t *testing.T) {
-	base := strings.Replace(shellFixture, "action: project.save", "action: project.save, shortcut: Ctrl+S", 1)
-	withFolder := strings.Replace(base, "action: project.open_folder", "action: project.open_folder, shortcut: Ctrl+O", 1)
-	source, err := generateShell([]byte(withFolder))
-	if err != nil || !strings.Contains(string(source), "Shortcut: 'O'") {
-		t.Fatalf("folder shortcut: %s %v", source, err)
-	}
-	for _, key := range []string{"Ctrl+S", "Ctrl+Z", "Ctrl+C", "Ctrl+D", "Ctrl+Shift+O", "O", "Ctrl+o"} {
-		_, err := generateShell([]byte(strings.Replace(withFolder, "Ctrl+O", key, 1)))
-		if err == nil || !strings.Contains(err.Error(), "open_folder") || !strings.Contains(err.Error(), key) {
-			t.Errorf("shortcut %q: %v", key, err)
-		}
-	}
-}
-
 func generateToolbar(data []byte) ([]byte, error) {
 	return new(themeYAML).generateToolbar(data)
 }

@@ -18,7 +18,15 @@ import (
 
 const ProjectVersion = 3
 
+// Only explicit targets can opt into the Sega mapper. An omitted setting
+// leaves the fixed compiler and its 32 KiB image unchanged.
+var bankedKiB = map[string]int{
+	"sega-64k": 64, "sega-128k": 128, "sega-256k": 256,
+	"sega-512k": 512, "sega-1024k": 1024,
+}
+
 type Manifest struct {
+	Cartridge    string                      `json:"cartridge,omitempty"`
 	RoomID       string                      `json:"roomId,omitempty"`
 	Rooms        []Room                      `json:"rooms,omitempty"`
 	Palettes     *projectassets.Palettes     `json:"palettes,omitempty"`
@@ -31,7 +39,6 @@ type Manifest struct {
 	TileLayout   [][]int                     `json:"tileLayout,omitempty"`
 	Tilemap      *[][]tilemap.Cell           `json:"tilemap,omitempty"`
 	Environment  [][]tilemap.EnvironmentCell `json:"environment,omitempty"`
-	Entities     [][]tilemap.EntityCell      `json:"entities,omitempty"`
 	Scenery      [][]*tilemap.Cell           `json:"scenery,omitempty"`
 	Placements   []tilemap.Placement         `json:"placements,omitempty"`
 	Sound        *sound.Library              `json:"sound,omitempty"`
@@ -79,10 +86,20 @@ func ReadProject(path string) (Manifest, error) {
 	if manifest.Version != ProjectVersion || len(manifest.Sources) == 0 {
 		return manifest, fmt.Errorf("project must use version %d and list at least one Go source", ProjectVersion)
 	}
+	if err := manifest.validateCartridge(); err != nil {
+		return manifest, err
+	}
 	if _, _, err := manifest.Graphics(); err != nil {
 		return manifest, err
 	}
 	return manifest, nil
+}
+
+func (manifest Manifest) validateCartridge() error {
+	if manifest.Cartridge != "" && bankedKiB[manifest.Cartridge] == 0 {
+		return fmt.Errorf("unsupported cartridge %q (omit for fixed 32 KiB or use sega-64k, sega-128k, sega-256k, sega-512k or sega-1024k)", manifest.Cartridge)
+	}
+	return nil
 }
 
 func resolveSources(root string, names []string) ([]string, error) {

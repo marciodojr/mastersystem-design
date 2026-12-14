@@ -112,9 +112,10 @@ func TestRoomExports(t *testing.T) {
 			}
 		}
 	}
-	m.Rooms[0].Tilemap[2][3].Tile = 999
+	original := m.Rooms[0].Tilemap[2][3]
+	m.Rooms[0].Tilemap[2][3].TileID = 999
 	assertFailure("room \"forest\"")
-	m.Rooms[0].Tilemap[2][3].Tile = 0
+	m.Rooms[0].Tilemap[2][3] = original
 	write(filepath.Join(root, "cmd", "main.go"), []byte("package main\nimport \"github.com/marciodojr/mastersystem-design/romkit/sms\"\nfunc main(){\n"+strings.Repeat("sms.FillScreen(0)\n", 5000)+"}"))
 	assertFailure("ROM payload exceeds cartridge capacity")
 }
@@ -134,6 +135,7 @@ func TestRoomBindings(t *testing.T) {
 			m.Assets = append(m.Assets, Asset{Name: "Other", Room: "forest", Type: "tilemap", Path: "build/assets/other.bin"})
 		}},
 		{"shared tiles", "shared tiles", func(m *Manifest) { m.Assets[0].Room = "forest" }},
+		{"missing placement definition", "explicit definition", func(m *Manifest) { m.Rooms[0].Placements[0].DefinitionID = "" }},
 		{"bad spawn", "forest\": entity", func(m *Manifest) { m.Rooms[0].Placements[0].Column = 3 }},
 		{"unknown tile", "forest\": tilemap cell", func(m *Manifest) { m.Rooms[0].Tilemap[3][4].TileID = 999 }},
 		{"asset budget", "exceeds remaining cartridge capacity", func(m *Manifest) {
@@ -168,10 +170,10 @@ func TestSharedRoomPatterns(t *testing.T) {
 		base    [][]tilemap.Cell
 		scenery [][]*tilemap.Cell
 	}{{*m.Tilemap, m.Scenery}, {m.Rooms[0].Tilemap, m.Rooms[0].Scenery}} {
-		pos.base[0][0] = tilemap.Cell{Tile: 3}
-		pos.scenery[0][0] = &tilemap.Cell{Tile: 129}
+		pos.base[0][0] = tilemap.Cell{TileID: m.Tiles.Catalog.Slots[3].ID}
+		pos.scenery[0][0] = &tilemap.Cell{TileID: m.Tiles.Catalog.Slots[129].ID}
 	}
-	m.Rooms[0].Scenery[0][1] = &tilemap.Cell{Tile: 130}
+	m.Rooms[0].Scenery[0][1] = &tilemap.Cell{TileID: m.Tiles.Catalog.Slots[130].ID}
 	assets, err := m.buildAssets("")
 	if err != nil {
 		t.Fatal(err)
@@ -196,13 +198,44 @@ func TestSharedRoomPatterns(t *testing.T) {
 	if indexes["Village"] != n || indexes["Woods"] != n {
 		t.Fatal(indexes)
 	}
-	m.Rooms[0].Tilemap[0][2].Tile = n
+	original := m.Rooms[0].Tilemap[0][2]
+	m.Rooms[0].Tilemap[0][2].TileID = m.Tiles.Catalog.NextID
 	if err := m.ValidateWorkspace(); err == nil || !strings.Contains(err.Error(), "forest") {
 		t.Fatalf("accepted reference to generated pattern: %v", err)
 	}
-	m.Rooms[0].Tilemap[0][2].Tile = 0
-	m.Tiles.Tiles = append(m.Tiles.Tiles, make([]tile.Tile, tilemap.PatternLimit-1-n)...)
+	m.Rooms[0].Tilemap[0][2] = original
+	graphics, _, err := m.Graphics()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := graphics.AddTiles(1, make([]tile.Tile, tilemap.PatternLimit-1-n)); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.SetGraphics(graphics); err != nil {
+		t.Fatal(err)
+	}
 	if err := m.ValidateWorkspace(); err == nil || !strings.Contains(err.Error(), "forest") || !strings.Contains(err.Error(), "448") {
 		t.Fatalf("missing pattern limit diagnostic: %v", err)
+	}
+}
+
+func TestRemovedMapFields(t *testing.T) {
+	for _, tc := range []struct{ field, body string }{
+		{"solid", `"environment":[[{"solid":true}]]`},
+		{"tile", `"environment":[[{"tile":{"tileId":1}}]]`},
+		{"entities", `"entities":[[{"object":"spawn"}]]`},
+		{"object", `"tilemap":[[{"tileId":1,"object":"pickup"}]]`},
+		{"pickupFront", `"scenery":[[{"tileId":1,"pickupFront":true}]]`},
+	} {
+		t.Run(tc.field, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "smsengine.json")
+			data := `{"version":3,"sources":["cmd/main.go"],` + tc.body + `}`
+			if err := os.WriteFile(path, []byte(data), 0644); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := ReadProject(path); err == nil || !strings.Contains(err.Error(), `unknown field "`+tc.field+`"`) {
+				t.Fatalf("accepted retired map field or wrong diagnostic: %v", err)
+			}
+		})
 	}
 }

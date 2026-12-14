@@ -1,0 +1,29 @@
+default_mode: editor
+modes:
+  - id: editor
+    label: Editor
+    icon: editor
+    canvas:
+      component: editor_canvas
+      content: tile_canvas
+    inspector: tile_palette
+    bottom:
+      component: tile_browser
+      height: 108
+  - id: generator
+    label: Generator
+    icon: generator
+    canvas:
+      component: editor_canvas
+      content: room_preview
+    inspector: generation_controls
+    bottom:
+      component: candidate_browser
+      height: 152
+  - id: library
+    label: Library
+    icon: library
+    canvas:
+      component: tileset_preview
+    inspector: tileset_library
+    bottom: {component: tile_browser, height: 108}

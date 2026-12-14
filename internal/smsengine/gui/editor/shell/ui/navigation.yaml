@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=./navigation.schema.json
+navigation:
+  - id: tiles
+    label: Tiles
+    tab: tilesTab
+  - id: palettes
+    label: Palettes
+    tab: palettesTab
+  - id: sprites
+    label: Sprites
+    tab: spritesTab
+  - id: entities
+    label: Entities
+    tab: entitiesTab
+  - id: sound
+    label: Sound
+    tab: soundTab
+  - id: map
+    label: Map
+    tab: mapTab
+  - id: emulator
+    label: Emulator
+    tab: playTab
+  - id: log
+    label: Log
+    tab: logTab

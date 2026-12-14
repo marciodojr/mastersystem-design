@@ -38,7 +38,7 @@ From that directory, run the focused example and full checks:
 
 ```sh
 go test -count=1 ./internal/cartridge -run '^TestLoadAcceptsSupportedSizesAndDoesNotRequireHeader$' -v
-go test -count=1 ./internal/smsenginecli ./internal/smsenginecmd ./cmd/smsengine-cli
+go test -count=1 ./internal/smsengine/cli ./cmd/smsengine-cli
 go vet ./...
 mkdir -p romkit/build/bin
 go build -o romkit/build/bin/ ./cmd/smsengine-cli ./cmd/smsengine
@@ -96,7 +96,7 @@ From the repository directory, try the same ROM-free checks. Single quotes keep 
 
 ```powershell
 go test -count=1 ./internal/cartridge -run '^TestLoadAcceptsSupportedSizesAndDoesNotRequireHeader$' -v
-go test -count=1 ./internal/smsenginecli ./internal/smsenginecmd ./cmd/smsengine-cli
+go test -count=1 ./internal/smsengine/cli ./cmd/smsengine-cli
 go vet ./...
 New-Item -ItemType Directory -Force romkit/build/bin
 go build -o romkit/build/bin/ ./cmd/smsengine-cli ./cmd/smsengine

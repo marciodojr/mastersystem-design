@@ -10,6 +10,7 @@ import (
 )
 
 func generateTileControls(data []byte) ([]byte, error) {
+	type control struct{ ID, Label, Hint string }
 	var c struct {
 		Version int
 		ID      string
@@ -18,7 +19,8 @@ func generateTileControls(data []byte) ([]byte, error) {
 			Gap, Separator int
 			MenuWidth      int `yaml:"menu_width"`
 		}
-		Groups  map[string][]struct{ ID, Label, Hint string }
+		Groups  map[string][]control
+		Browser []control
 		Labels  map[string]string
 		Dialogs map[string]dialogPrompt
 	}
@@ -38,7 +40,7 @@ func generateTileControls(data []byte) ([]byte, error) {
 		return nil, fmt.Errorf("unknown toolbar format %q", t.Format)
 	}
 	var out strings.Builder
-	fmt.Fprintf(&out, "%spackage tileeditor\n\nimport \"github.com/marciodojr/mastersystem-design/internal/frontend/ui\"\nvar tileToolbar=ui.CompactToolbar{Format:%s,Gap:%d,Separator:%d,MenuWidth:%d}\n", header, buttonFormat, t.Gap, t.Separator, t.MenuWidth)
+	fmt.Fprintf(&out, "%spackage tiles\n\nimport \"github.com/marciodojr/mastersystem-design/internal/frontend/ui\"\nvar tileToolbar=ui.CompactToolbar{Format:%s,Gap:%d,Separator:%d,MenuWidth:%d}\n", header, buttonFormat, t.Gap, t.Separator, t.MenuWidth)
 	type group struct {
 		name    string
 		actions []string
@@ -59,12 +61,15 @@ func generateTileControls(data []byte) ([]byte, error) {
 		{"browser", tileui.Browser.Commands()},
 	}
 	for name := range c.Groups {
-		if !slices.ContainsFunc(groups, func(g group) bool { return g.name == name }) {
+		if name == "browser" || !slices.ContainsFunc(groups, func(g group) bool { return g.name == name }) {
 			return nil, fmt.Errorf("unknown Tile control group %q", name)
 		}
 	}
 	for _, g := range groups {
 		items := c.Groups[g.name]
+		if g.name == "browser" {
+			items = c.Browser
+		}
 		ids := g.actions
 		fmt.Fprintf(&out, "var %sOps=tileControls{\n", g.name)
 		for _, b := range items {

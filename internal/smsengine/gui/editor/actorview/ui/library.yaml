@@ -1,0 +1,5 @@
+library:
+  - {action: create, label: Create}
+  - {action: copy, label: Copy}
+  - {action: rename, label: Rename}
+  - {action: delete, label: Delete}

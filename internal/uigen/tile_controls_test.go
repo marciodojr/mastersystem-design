@@ -1,14 +1,13 @@
 package main
 
 import (
-	"os"
 	"testing"
 
 	"gopkg.in/yaml.v3"
 )
 
 func TestTileControlSchema(t *testing.T) {
-	data, err := os.ReadFile("../romkit/tileeditor/ui/controls.yaml")
+	data, err := compilerInput("tile-controls")
 	if err != nil {
 		t.Fatal(err)
 	}

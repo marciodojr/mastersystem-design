@@ -4,7 +4,7 @@
 
 ## Map Editor redesign
 
-The [workspace](../../internal/smsengine/ui/workspaces/map.yaml) composes a mode rail, a flexible [shared canvas](../../internal/frontend/ui/canvas.yaml) and a resizable [right inspector](../../internal/smsengine/ui/panels/map-inspector.yaml). The [toolbar](../../internal/smsengine/ui/toolbars/map.yaml) groups Undo, Redo and Grid. Map rendering, placement, history and project changes stay in Go.
+The [workspace](../../internal/smsengine/gui/editor/maps/ui/workspace.yaml) composes a mode rail, a flexible [shared canvas](../../internal/frontend/ui/canvas.yaml) and a resizable [right inspector](../../internal/smsengine/gui/editor/maps/ui/inspector.yaml). The [toolbar](../../internal/smsengine/gui/editor/maps/ui/toolbar.yaml) groups Undo, Redo and Grid. Map rendering, placement, history and project changes stay in Go.
 
 ### Visual mode and tile selection
 
@@ -43,12 +43,12 @@ The final suite passed with `EGL_PLATFORM=x11 xvfb-run -a go test ./...` and `go
 
 ## Contextual inspector redesign
 
-The four stages below extend M50. They supersede the earlier Environment shortcuts, entity list and Selection attribute toggles. See the [editing guide](../guides/smsengine-workspace.md#work-with-map-layers) for keyboard and pointer workflows. All stages use the build-time [Map panel](../../internal/smsengine/ui/panels/map-inspector.yaml) and generated `panel_config_gen.go`. Go paths below are relative to `internal/smsengine` unless marked otherwise.
+The four stages below extend M50. They supersede the earlier Environment shortcuts, entity list and Selection attribute toggles. See the [editing guide](../guides/smsengine-workspace.md#work-with-map-layers) for keyboard and pointer workflows. All stages use the build-time [Map panel](../../internal/smsengine/gui/editor/maps/ui/inspector.yaml) and generated `panel_config_gen.go`. Go paths below are relative to `internal/smsengine/gui/editor` unless marked otherwise.
 
 ### 1. Environment
 
 - Added a Solid brush and graphical property row, Paint, Erase, Inspect, cell details, explicit clear, stroke shapes and three overlay strengths. The hatch, border and footprint are editor drawing only.
-- Reused the inspector scroll area, Visibility, icon buttons and stroke history. Extracted `GridLine` in `internal/romkit/tileeditor/pixels.go` for the tile and environment brushes. Shared section bounds in `room_tools.go` replace separate control positioning for drawing and clicks.
+- Reused the inspector scroll area, Visibility, icon buttons and stroke history. Extracted `GridLine` in `internal/edit/grid.go` for the tile and environment brushes. Shared section bounds in `room_tools.go` replace separate control positioning for drawing and clicks.
 - Changed `room_environment.go`, `room.go`, `room_view.go`, `room_inspector.go`, `workspace.go`, `ui_config.go` and `workspace_test.go`. The generator uses `internal/uigen/main.go` and `internal/uigen/map_tools.go`.
 - `TestEnvironmentStroke` checks one-step history, protected placements, unchanged artwork and preservation of other flags during flood erase. `TestPickupRoomUsesAuthoredGameplay` exercises collision at both priorities. Solid is the only paintable runtime property. Clear removes all stored flags.
 

@@ -1,0 +1,360 @@
+package palettes
+
+import (
+	"fmt"
+	"image"
+	"image/color"
+	"strings"
+
+	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/projectassets"
+)
+
+type Layout struct{ Rail, Canvas, Inspector, Browser image.Rectangle }
+
+func (w *Editor) Layout(body image.Rectangle) Layout {
+
+	h := w.Height
+	if h == 0 {
+		h = w.BrowserHeight
+	}
+	_, cols, browser := ui.LayoutArtworkEditor(body.Size(), h)
+	return Layout{cols.Left.Add(body.Min), cols.Center.Add(body.Min), cols.Right.Add(body.Min), browser.Add(body.Min)}
+}
+
+type palettePass struct {
+	*Editor
+	bar    ui.EditorToolbar
+	s      *ebiten.Image
+	cursor image.Point
+	click  bool
+}
+
+func paletteBox(x, y, width, height int) image.Rectangle { return image.Rect(x, y, x+width, y+height) }
+func (v palettePass) hit(r image.Rectangle) bool {
+	if v.s != nil {
+		ui.Pointer(v.s, r)
+	}
+	return v.click && v.cursor.In(r)
+}
+func (v palettePass) label(r image.Rectangle, label string) {
+	if v.s != nil {
+		theme.DrawCaption(v.s, v.Face.Source, r, label)
+	}
+}
+func (v palettePass) button(r image.Rectangle, label string, on bool) bool {
+	if v.s != nil {
+		theme.DrawCenteredButton(v.s, v.Face.Source, r, label, ui.SelectionState(on, v.cursor.In(r)), 1)
+	}
+	return v.hit(r)
+}
+func (v palettePass) fill(r image.Rectangle, c color.Color) {
+	if v.s != nil {
+		ui.FillRect(v.s, r, c)
+	}
+}
+
+func (w *Editor) panel(s *ebiten.Image, cursor image.Point, click bool, body image.Rectangle, bar ui.EditorToolbar) {
+	p := w
+	if len(p.Catalog.Assets) == 0 {
+		return
+	}
+	v := palettePass{w, bar, s, cursor, click}
+	l := w.Layout(body)
+	b := l.Browser
+	grip := paletteBox(b.Min.X, b.Min.Y, b.Dx(), 8)
+	if s != nil {
+		ui.CursorTarget(s, grip, ebiten.CursorShapeNSResize)
+		if p.Resizing {
+			ui.CaptureCursor(ebiten.CursorShapeNSResize)
+		}
+	}
+	if s == nil {
+		if w.Events.Pressed("cancel") {
+			p.Cancel()
+			p.Search.Blur()
+			p.Resizing = false
+			return
+		}
+		if p.Resizing {
+			p.Resizing = w.Events.Left.Down
+			p.Height = max(100, min(b.Max.Y-cursor.Y+p.Grab, b.Dy()+l.Canvas.Dy()-300))
+			return
+		}
+		if v.hit(grip) {
+			p.Resizing = true
+			p.Grab = cursor.Y - b.Min.Y
+			return
+		}
+	}
+	for _, r := range []image.Rectangle{l.Rail, l.Canvas, l.Inspector, b} {
+		v.fill(r, theme.Panel)
+	}
+	v.fill(paletteBox(b.Min.X+b.Dx()/2-25, b.Min.Y+2, 50, 3), theme.Border)
+	for i, m := range w.Modes {
+		r := ui.ToolButtonBounds(l.Rail, i)
+		if s != nil {
+			theme.DrawIconButton(s, w.Face.Source, r, m.Label, ui.SelectionState(p.Browse == (i == 1), cursor.In(r)), func(x, y float32, c color.Color) { ui.DrawModeIcon(s, m.ID, x, y, c) })
+		}
+		if v.hit(r) {
+			p.Cancel()
+			p.Search.Blur()
+			p.Query = ""
+			p.Browse = i == 1
+			p.Publish = false
+			p.GalleryOffset = 0
+			p.Refresh()
+			return
+		}
+	}
+	if v.toolbar() {
+		return
+	}
+	if v.browser(b) {
+		return
+	}
+	art := p.Catalog.Assets[p.Selected]
+	if p.Browse {
+		if v.gallery(l.Canvas.Inset(10)) {
+			return
+		}
+		if !p.Publish && len(p.Entries) > 0 {
+			entry := p.Entries[p.LibraryIndex]
+			art = projectassets.Palette{Name: entry.Name, Colors: p.Previews[entry.ID]}
+		}
+	} else if v.grid(l.Canvas.Inset(10), art) {
+		return
+	}
+	v.inspector(l.Inspector.Inset(10), art)
+}
+
+var Tools = []string{"New", "Duplicate", "Delete"}
+
+func (v palettePass) toolbar() bool {
+	if v.Browse {
+		return false
+	}
+	for i, name := range Tools {
+		b := v.bar.CenteredButton(i+2, len(Tools)+2)
+		if v.s != nil {
+			theme.DrawActionFormat(v.s, v.Face.Source, b, ui.IconOnly, name, name, ui.SelectionState(false, v.cursor.In(b)))
+		}
+		if v.hit(b) {
+			v.Search.Blur()
+			v.Begin(name)
+			return true
+		}
+	}
+	return false
+}
+
+func (v palettePass) card(b image.Rectangle, a projectassets.Palette, selected bool) bool {
+	hit := v.hit(b)
+	c := theme.Background
+	if selected {
+		c = theme.Accent
+	} else if v.cursor.In(b) {
+		c = theme.Control
+	}
+	v.fill(b, c)
+	b = b.Inset(6)
+	v.label(paletteBox(b.Min.X, b.Min.Y, b.Dx(), 20), a.Name)
+	b.Min.Y += 22
+	for i, col := range a.Colors {
+		x, y := i%8, i/8
+		v.fill(image.Rect(b.Min.X+x*b.Dx()/8, b.Min.Y+y*b.Dy()/2, b.Min.X+(x+1)*b.Dx()/8, b.Min.Y+(y+1)*b.Dy()/2), tilepreview.Color(col))
+	}
+	return hit
+}
+
+func (v palettePass) browser(b image.Rectangle) bool {
+	p := v.Editor
+	x, y := b.Min.X+10, b.Min.Y+10
+	v.label(paletteBox(x, y, 146, 28), "Project palettes")
+	field := paletteBox(x+148, y, 170, 28)
+	if !p.Browse {
+		if v.s != nil {
+			theme.DrawTextInput(v.s, v.Face.Source, field, p.Search, p.Query, "Find palette", true)
+		} else {
+			q, captured := p.Search.Update(v.Events, field, v.cursor, v.click, p.Query, 48, nil)
+			if q != p.Query {
+				p.Query = q
+				p.Offset = 0
+			}
+			if captured {
+				p.Cancel()
+				return true
+			}
+		}
+		for i, name := range []string{"New", "Rename", "Duplicate", "Delete"} {
+			if v.button(paletteBox(b.Max.X-10-(4-i)*94, y, 90, 28), name, false) {
+				p.Begin(name)
+				return true
+			}
+		}
+	} else {
+		v.label(paletteBox(x+150, y, 400, 28), "Select a project palette to publish")
+	}
+	var matches []int
+	for i, a := range p.Catalog.Assets {
+		if p.Browse || strings.Contains(strings.ToLower(a.Name), strings.ToLower(p.Query)) {
+			matches = append(matches, i)
+		}
+	}
+	cols := max(1, (b.Dx()-16)/152)
+	rows := max(1, (b.Dy()-42)/65)
+	n := cols * rows
+	if v.s == nil && v.cursor.In(b) {
+		wheel := v.Events.WheelY
+		p.Offset -= int(wheel)
+	}
+	p.Offset = max(0, min(p.Offset, len(matches)-n))
+	if len(matches) == 0 {
+		v.label(paletteBox(x, y+34, 300, 28), "No matching palettes")
+	}
+	for j := 0; j < min(n, len(matches)-p.Offset); j++ {
+		i := matches[j+p.Offset]
+		width, height := (b.Dx()-16)/cols, (b.Dy()-42)/rows
+		r := paletteBox(x+j%cols*width, y+32+j/cols*height, width-7, height-6)
+		a := p.Catalog.Assets[i]
+		if v.card(r, a, i == p.Selected || a.ID == p.Replacement) {
+			if p.Action == "Delete" {
+				if i != p.Selected {
+					p.Replacement = a.ID
+					p.Problem = ""
+				}
+			} else {
+				p.Cancel()
+				p.Selected = i
+				p.Publish = p.Browse
+				p.Query = ""
+				p.GalleryOffset = 0
+			}
+			return true
+		}
+	}
+	return false
+}
+
+func (v palettePass) gallery(r image.Rectangle) bool {
+	p := v.Editor
+	x, y := r.Min.X, r.Min.Y
+	for i, label := range []string{"Browse", "Publish"} {
+		if v.button(paletteBox(x+i*r.Dx()/2, y, r.Dx()/2-3, 30), label, p.Publish == (i == 1)) {
+			p.Cancel()
+			p.Publish = i == 1
+			p.Query = ""
+			p.GalleryOffset = 0
+			p.Search.Blur()
+			return true
+		}
+	}
+	field := paletteBox(x, y+38, r.Dx(), 30)
+	if v.s != nil {
+		theme.DrawTextInput(v.s, v.Face.Source, field, p.Search, p.Query, "Search palettes", true)
+	} else {
+		q, captured := p.Search.Update(v.Events, field, v.cursor, v.click, p.Query, 48, nil)
+		if q != p.Query {
+			p.Query = q
+			p.GalleryOffset = 0
+			if !p.Publish {
+				for i, entry := range p.Entries {
+					if strings.Contains(strings.ToLower(entry.Name), strings.ToLower(q)) {
+						p.LibraryIndex = i
+						break
+					}
+				}
+			}
+		}
+		if captured {
+			p.Cancel()
+			return true
+		}
+	}
+	items := p.Catalog.Assets
+	if !p.Publish {
+		items = make([]projectassets.Palette, len(p.Entries))
+		for i, a := range p.Entries {
+			items[i] = projectassets.Palette{Name: a.Name, Colors: p.Previews[a.ID]}
+		}
+	}
+	var filtered []int
+	for i, a := range items {
+		if strings.Contains(strings.ToLower(a.Name), strings.ToLower(p.Query)) {
+			filtered = append(filtered, i)
+		}
+	}
+	cols := max(1, r.Dx()/170)
+	rows := max(1, (r.Dy()-78)/102)
+	if v.s == nil && v.cursor.In(r) {
+		wheel := v.Events.WheelY
+		p.GalleryOffset -= int(wheel) * cols
+	}
+	p.GalleryOffset = max(0, min(p.GalleryOffset, ((len(filtered)+cols-1)/cols-rows)*cols))
+	if len(filtered) == 0 {
+		v.label(paletteBox(x, y+84, r.Dx(), 30), "No matching palettes")
+		if p.Problem == "" {
+			return true
+		}
+	}
+	for j := 0; j < min(rows*cols, len(filtered)-p.GalleryOffset); j++ {
+		i := filtered[p.GalleryOffset+j]
+		b := paletteBox(x+j%cols*(r.Dx()/cols), y+78+j/cols*102, r.Dx()/cols-6, 96)
+		if v.card(b, items[i], p.Publish && p.Selected == i || !p.Publish && p.LibraryIndex == i) {
+			p.Cancel()
+			if p.Publish {
+				p.Selected = i
+			} else {
+				p.LibraryIndex = i
+			}
+			return true
+		}
+	}
+	return false
+}
+
+func (v palettePass) grid(r image.Rectangle, a projectassets.Palette) bool {
+	p := v.Editor
+	step := min(r.Dx()/8, (r.Dy()-52)/10)
+	x := r.Min.X + (r.Dx()-8*step)/2
+	y := r.Min.Y + (r.Dy()-10*step-52)/2
+	v.label(paletteBox(x, y, step*8, 24), "SMS master colors")
+	swatch := func(b image.Rectangle, c byte, active bool) {
+		if active {
+			v.fill(b, theme.Text)
+			v.fill(b.Inset(2), theme.Canvas)
+		} else if v.cursor.In(b) {
+			v.fill(b, theme.SecondaryText)
+		}
+		v.fill(b.Inset(3), tilepreview.Color(c))
+	}
+	for i := range 64 {
+		c := byte(i%4 + (i/8%4)*4 + (i/4%2+i/32*2)*16)
+		b := paletteBox(x+i%8*step, y+24+i/8*step, step, step)
+		swatch(b, c, c == a.Colors[p.Index])
+		if p.Action == "" && v.hit(b) {
+			v.Apply("color", int(c))
+			return true
+		}
+	}
+	y += 24 + 8*step
+	width := min(r.Dx()/8, max(step, 48))
+	x = r.Min.X + (r.Dx()-8*width)/2
+	v.label(paletteBox(x, y, width*8, 28), "Active palette  ·  "+a.Name)
+	for i, c := range a.Colors {
+		b := paletteBox(x+i%8*width, y+28+i/8*step, width, step)
+		swatch(b, c, i == p.Index)
+		tag := paletteBox(b.Min.X+3, b.Min.Y+3, 14, 16)
+		v.fill(tag, theme.Canvas)
+		v.label(tag, fmt.Sprintf("%X", i))
+		if p.Action == "" && v.hit(b) {
+			p.Index = i
+			return true
+		}
+	}
+	return false
+}
+
+var theme = ui.DefaultTheme()

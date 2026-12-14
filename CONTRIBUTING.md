@@ -41,7 +41,7 @@ Your commit email can be visible in public history; use a privacy-preserving add
 - [Architecture](docs/architecture.md) and the [contributor learning path](docs/concepts/README.md): the emulator's components, Go and Ebitengine basics, and the console they model.
 - [From source code to an SMS ROM](docs/concepts/13-from-source-to-sms-rom.md) explains Z80, SDCC, devkitSMS, and the Go-to-Z80 compiler.
 - [`cmd/smsengine`](cmd/smsengine/) combines the CLI and GUI packages; [`cmd/smsengine-cli`](cmd/smsengine-cli/) provides the display-free CLI. [`internal/emulator`](internal/emulator/) connects the emulated hardware.
-- [`internal/cartridge`](internal/cartridge/), [`internal/cpu/z80`](internal/cpu/z80/), [`internal/vdp`](internal/vdp/), [`internal/input`](internal/input/), and [`internal/psg`](internal/psg/): cartridge, CPU, video, input, and sound behavior. [`internal/frontend`](internal/frontend/) handles the host window and audio.
+- [`internal/cartridge`](internal/cartridge/), [`internal/cpu/z80`](internal/cpu/z80/), [`internal/vdp`](internal/vdp/), [`internal/input`](internal/input/), and [`internal/psg`](internal/psg/): cartridge, CPU, video, input, and sound behavior. [`internal/playback`](internal/playback/) coordinates frames, controls and audio. [`internal/frontend/ebiten`](internal/frontend/ebiten/) handles the host window and devices.
 - Tests are usually beside the code they exercise, in files ending in `_test.go`. Core and CLI tests use synthetic data; tests for packages that import Ebitengine may require a graphical session. Do not run `smsengine` tests headlessly.
 
 The CPU, VDP, and PSG are respectively the console's processor, video hardware, and sound generator. The [compatibility record](docs/compatibility/known-issues.md) distinguishes supported behavior from known limits. Keep emulated timing and hardware independent of host frontend APIs; consult the architecture and relevant hardware decision before changing that boundary.
@@ -101,7 +101,7 @@ In Go, a package is a group of related source files. A function named `Test...` 
 3. Run the broader checks and inspect your changes:
 
    ```sh
-   go test -count=1 ./internal/smsenginecli ./internal/smsenginecmd ./cmd/smsengine-cli
+   go test -count=1 ./internal/smsengine/cli ./cmd/smsengine-cli
    go vet ./...
    mkdir -p romkit/build/bin
    go build -o romkit/build/bin/ ./cmd/smsengine-cli ./cmd/smsengine
@@ -133,42 +133,62 @@ Track dependencies and verification in the owning roadmap. A prior milestone com
 
 Before an authorized publication, review the full candidate, confirm the intended remote and version, and run the full test, vet, and build checks above. Stage only intended files and exclude local fixtures, private data, and generated outputs. Verify the reviewed PR's merge onto upstream `main` and recheck any source differences from the validated candidate. Confirm the version tag and release are unused, create an annotated tag on the verified merge result, and verify the published tag and release remotely. Release notes and any version references must reflect the actual release and its tested scope. Follow the [project license](LICENSE) and verify rights for any attachments.
 
+## Draw Grimoires artwork
+
+For a new drawing or visual edit, start with the [art collections](docs/games/grimoires/art-direction.md). Follow the [proposal and review process](docs/games/grimoires/art/README.md) or invoke [`$draw-grimoires-art`](.agents/skills/draw-grimoires-art/SKILL.md). Keep each drawing, view or pose in a separate file under its subject. Assemble galleries with Markdown links. Show the concept first and wait for approval of the specific revision before editing the game. The skill includes a read-only lookup for shared tiles and poses.
+
+After implementation, compare the result at game scale, check other uses of shared patterns and follow the ROM checks below. Use the [return journey](docs/milestones/98-return-journey.md#reproduce-the-captures) for current dungeon and chamber routes.
+
 ## ROMs and Licenses
 
 For ROM changes, follow the [ROM validation skill](.agents/skills/validate-rom/SKILL.md). Record the exact image hash and test the affected behavior in SMS Engine. The [independent validation walkthrough](docs/concepts/20-independent-rom-validation.md) shows how to replay the same image in Genesis Plus GX with a local core. See [Ubuntu installation and a quick replay](docs/contributor-setup.md#install-genesis-plus-gx-for-rom-validation). This optional check adds no dependency to the engine or the Go test suite. Report physical console tests separately.
 
+For [banked projects](docs/rom-development/20-go-rom-contract.md#cartridge-selection), set `cartridge` to `sega-64k`, `sega-128k`, `sega-256k`, `sega-512k` or `sega-1024k`. Each switched record must fit a 16 KiB bank. Check the reported gaps for placement failures. Fixed overflow still requires reducing the 32,752-byte resident payload.
+
+Run `python3 .agents/skills/validate-rom/scripts/check.py --banked --expect-kib 1024 "$rom"` for 1 MiB, substituting the selected KiB count for smaller builds. Compare the entire SHA-256 digest. The boot checksum skips switched data and loaders may truncate the file to the declared 32 KiB. Repeat the [bank marker checks](docs/milestones/96-cartridge-sizes.md#reproduce-the-marker-test) after layout changes. Keep using `--kit` for fixed images.
+
+When changing [switched readers](docs/milestones/95-switched-room-reads.md), run `go test -count=1 ./internal/romkit/rombuild/gocompile -run 'SwitchedReaders|NestedSwitch'` first. Run `go test -count=1 -v ./internal/romkit/rombuild -run '^TestGrimoires'` to check the four-room banked game, audio and timing. The [chamber replay](docs/milestones/97-hidden-chamber.md#replay-the-detour) includes the Map edit check.
+
 For changes to the Go-to-Z80 compiler, run `go test -count=1 ./internal/romkit/rombuild/...`. This includes Go ROM tests for video, controller input, and asset playback with an isolated `PATH`. See the [Go-only kit examples](docs/guides/first-go-rom.md).
+
+Keep playback, editor interaction, both ROM kit trees and project history free of direct and transitive Ebitengine dependencies. Run `go test -count=1 ./internal/playback ./internal/frontend/interaction ./internal/romkit ./internal/smsengine/history` to check the dependency graph, including test imports. Place desktop views under `internal/smsengine/gui/editor`. Keep YAML and generated Go in the package that owns the controls. Run `go test -count=1 ./internal/smsengine/gui/editor/project` for project storage checks without a display. See the [frontend guide](docs/frontend-guide.md) for the editor lifecycle and ownership rules.
 
 When changing the ROM kit build or asset pipeline, run `go test -count=1 -v ./internal/romkit/rombuild`. The tests build original sample ROMs and check Mode 4 graphics and PSG playback headlessly with isolated tool search paths. The sound project's record encoding and preview can also be checked with `go test ./internal/romkit/sound`. See the [kit setup and build guide](docs/guides/mode4-starter.md).
 
 To check the combined editor-to-ROM workflow, run `go test -count=1 -v ./internal/romkit/rombuild -run '^TestGoPickupDemoROM$'`. It compares builds from the bundled assets and fresh exports with an empty tool search path and verifies all four directions, screen bounds, both gem colors, and both one-shot effects. To substitute actual editor exports, use the [pickup export test flags](docs/guides/interactive-pickup-demo.md#verify-rom-behavior-and-editor-exports). See the [pickup demo walkthrough](docs/guides/interactive-pickup-demo.md).
 
-For changes to the library room, run `go test -count=1 -v ./internal/romkit/rombuild -run '^TestLibraryRoom'`. It checks catalog provenance, reproducible exports, movement, music looping, cue interruption, and completion silence. [Library Room verification](romkit/examples/golibraryroom/README.md#verify-the-saved-workspace)
+For changes to the library room, run `go test -count=1 -v ./internal/romkit/rombuild -run '^TestLibraryRoom'`. It checks catalog provenance, reproducible exports, movement, music looping, cue interruption, and completion silence. [Library Room verification](romkit/examples/golibraryroom/README.md#verify-the-saved-project)
 
-When changing the batch generator, run `go test -count=1 ./internal/smsenginecli ./internal/romkit/assetgen ./internal/romkit/rombuild ./romkit/library`. The batch tests check same-seed output and editable project round trips. [Pilot batch commands](docs/guides/generate-assets.md#generate-batches-from-the-command-line)
+When changing the batch generator, run `go test -count=1 ./internal/smsengine/cli ./internal/romkit/assetgen ./internal/romkit/rombuild ./romkit/library`. The batch tests check same-seed output and editable project round trips. [Pilot batch commands](docs/guides/generate-assets.md#generate-batches-from-the-command-line)
 
 When changing asset names, types, or order in a maintained Go example, regenerate its `manifest_assets.go`. The ROM kit tests check that the generated files match their manifests. [Editor setup and generation command](docs/guides/smsengine-workspace.md#resolve-manifest-assets-in-your-editor)
 
 Ordinary tests and the example above do not need ROM files. Use only ROMs you have permission to use; never commit ROM binaries, including files in the ignored `testdata/roms/` directory. The [ROM provenance policy](testdata/roms/README.md) explains project test-fixture requirements. The project's [MIT license](LICENSE) covers this project; verify separate permissions for third-party code, ROMs, and screenshots before including or distributing them.
 
+## Check Ebitengine dependencies
+
+Run `python3 .agents/skills/verify-frontend/scripts/deps.py` from the repository root. Add `--list` for the package inventory. The [UI workflow](.github/workflows/ui.yml) runs the same check. It uses `go list -deps -test` for the active platform and build settings and prints import paths on failure. Keep the package-specific checks above for stricter boundaries such as ROMKit’s ban on all frontend imports.
+
+Only the Ebitengine adapter, shared UI, tile preview and editor views may use Ebitengine directly. Project storage stays display-free. The bundled command, application router and GUI launcher may depend on it indirectly. Use `view.Input.Events` in editors and keep `inpututil` polling in `ui.ReadInput`.
+
 ## Generate and check the UI
 
-Start with the [frontend guide](docs/frontend-guide.md) and [component catalog](docs/frontend-catalog.md). See [common YAML changes](docs/frontend-guide.md#common-changes) and [registering a capability](docs/frontend-guide.md#register-a-go-capability). Edit the YAML, then run these commands from the repository root. Both commands work without a display.
+Find the owner by searching the action or label in YAML. For example, run `rg -n -F 'project.save' internal/smsengine/gui/editor -g '*.yaml'`. Follow the relevant manifest reference and [catalog row](docs/frontend-catalog.md). See [common YAML changes](docs/frontend-guide.md#common-changes) and [registering a capability](docs/frontend-guide.md#register-a-go-capability). Edit the YAML, then run these commands from the repository root. Both commands work without a display.
 
 ```sh
 go run ./internal/uigen -all
 go run ./internal/uigen -all -check
 ```
 
-The [generator inventory](internal/uigen/catalog.go) maps input paths to Go outputs. The generator validates the whole set before writing and skips unchanged files. Check mode only reports problems. If a check fails, correct the reported YAML or regenerate stale files. Run `go test ./internal/uigen` for regression coverage.
+Each [workspace manifest](docs/frontend-guide.md#workspace-manifests) selects an editor’s source files. The [generator inventory](internal/uigen/catalog.go) maps module roles to Go outputs. The generator validates the whole set before writing and skips unchanged files. Check mode only reports problems. If a check fails, correct the reported YAML or regenerate stale files. Run `go test ./internal/uigen` for regression coverage.
 
-For Tile, Map and Sound behavior, follow the [editor contribution example](docs/frontend-guide.md#contribute-an-editor-operation). Run `go test -count=1 ./internal/uigen ./internal/romkit/tileui ./internal/romkit/mapui ./internal/romkit/projectassets ./internal/romkit/sound ./internal/edit ./internal/command` without a display and `go test -count=1 ./internal/romkit/tileeditor ./internal/romkit/soundeditor ./internal/smsengine` in a graphical session. The [UI assembly workflow](.github/workflows/ui.yml) checks generated files, runs the display-free tests with CGO disabled, checks dependencies and verifies desktop registrations under Xvfb.
+Test the affected package first. For broader Tile, Map and Sound changes, follow the [editor contribution example](docs/frontend-guide.md#contribute-an-editor-operation). Run `go test -count=1 ./internal/playback ./internal/frontend/interaction ./internal/romkit ./internal/uigen ./internal/romkit/tileui ./internal/romkit/mapui ./internal/romkit/projectassets ./internal/romkit/sound ./internal/edit ./internal/command ./internal/smsengine/history` without a display and `go test -count=1 ./internal/smsengine/...` in a graphical session. The [UI assembly workflow](.github/workflows/ui.yml) checks generated files, runs the display-free tests with CGO disabled, checks dependencies and verifies desktop registrations under Xvfb.
 
-Commit UI YAML and its checked-in generated Go together. Rebuild the affected command to see changes. Plain `go build` uses the checked-in definitions.
+Define editor commands and mouse gesture keys in the owning editor’s `ui/shortcuts.yaml`. Keep shared commands in [shell shortcuts](internal/smsengine/gui/editor/shell/ui/shortcuts.yaml). See [keyboard shortcuts and mouse gestures](docs/frontend-guide.md#keyboard-shortcuts-and-mouse-gestures) for scopes and migration. Commit UI YAML and its checked-in generated Go together. Rebuild the affected command to see changes. Plain `go build` uses the checked-in definitions.
 
 ## Verify shared controls
 
-For automated Emulator toolbar checks, use the [toolbar visual verification skill](.agents/skills/verify-toolbar-visual/SKILL.md). It uses Xvfb and xdotool to check rendering and click routing in an isolated X11 display and saves toolbar crops for investigating failures. Use `--hover-only` to check Play at both window sizes without building the YAML variants.
+For automated Emulator toolbar checks, use the [toolbar visual verification skill](.agents/skills/verify-toolbar-visual/SKILL.md). It uses Xvfb and xdotool to check rendering and click routing in an isolated X11 display and saves toolbar crops for investigating failures. Use `--hover-only` for the baseline, repeat `--case` to select variants such as `--case order --case vertical`, or omit both for the full suite. The probe checks generated files before building.
 
 For package boundaries, shared component APIs, composition patterns, and verification, see the [frontend guide](docs/frontend-guide.md) and the [frontend component catalog](docs/frontend-catalog.md).
 
@@ -188,16 +208,16 @@ In VS Code, start at the repository root. Codex discovers `AGENTS.md` along the 
 
 Copilot discovers the Markdown roles in `.github/agents/`. VS Code's Codex integration also documents that directory for selectable roles. Native Codex custom subagent registration uses `.codex/agents/*.toml`, which this repository does not ship. Use the Markdown role as guidance or pass its relevant instructions to an available delegate. [VS Code customization guide](https://code.visualstudio.com/docs/agents/guides/customize-copilot-guide) · [Codex subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents)
 
-Use the [editor contribution skill](.agents/skills/contribute-editor/SKILL.md) for editor commands, panels and gestures. Repository skills live in `.agents/skills/`, supported by Codex and the VS Code Copilot harness. Use the [frontend verification skill](.agents/skills/verify-frontend/SKILL.md) for checks that open an Ebitengine window. If a client does not list a skill, open its linked `SKILL.md` directly. [Codex skills](https://learn.chatgpt.com/docs/build-skills) · [VS Code skill discovery](https://code.visualstudio.com/docs/agent-customization/migrate-customizations)
+Use the [editor contribution skill](.agents/skills/contribute-editor/SKILL.md) for workspace YAML, editor commands, panels and gestures. Repository skills live in `.agents/skills/`, supported by Codex and the VS Code Copilot harness. Use the [frontend verification skill](.agents/skills/verify-frontend/SKILL.md) for dependency, headless and desktop checks. If a client does not list a skill, open its linked `SKILL.md` directly. [Codex skills](https://learn.chatgpt.com/docs/build-skills) · [VS Code skill discovery](https://code.visualstudio.com/docs/agent-customization/migrate-customizations)
 
 ## Build and test shared playback
 
-Build both executables. Run CLI and routing tests without a display. Use a graphical session for `smsengine` tests.
+Build both executables. Run playback and CLI tests without a display. Use a graphical session for `smsengine` tests.
 
 ```sh
 mkdir -p romkit/build/bin
 go build -o romkit/build/bin/ ./cmd/smsengine-cli ./cmd/smsengine
-go test ./internal/smsenginecli ./internal/smsenginecmd ./cmd/smsengine-cli
+go test ./internal/playback ./internal/smsengine/cli ./cmd/smsengine-cli
 ```
 
 For broader headless checks, select packages whose test binaries do not import Ebitengine. Use `smsengine-cli` for display-free CLI operations. Run `smsengine` workspace, editor and playback checks in a graphical session. [Startup decision](docs/frontend-decisions/31-smsengine-startup.md)

@@ -1,0 +1,243 @@
+package editor
+
+import (
+	"reflect"
+	"testing"
+
+	"github.com/marciodojr/mastersystem-design/internal/romkit/projectassets"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/history"
+)
+
+func TestWorkspaceSavePoints(t *testing.T) {
+	w := openGraphicsFixture(t, "gopickuproom")
+	paint := func(pixel int) {
+		w.History.Begin(w.historyKind())
+		state := w.tiles.CaptureHistory()
+		state.Project.Tiles[0][pixel] ^= 1
+		w.tiles.RestoreHistory(state)
+	}
+	paint(0)
+	w.History.Finish(w.historyKind())
+	w.restore(false)
+	if w.hasUnsavedChanges() {
+		t.Fatal("undo to opened project stayed dirty")
+	}
+	w.restore(true)
+	if !w.hasUnsavedChanges() {
+		t.Fatal("redo lost dirty state")
+	}
+	w.Map.Room.RecordEdit()
+	w.Map.Room.Visual[0][0].Priority = true
+	paint(1)
+	if err := w.save(); err != nil {
+		t.Fatal(err)
+	}
+	if w.hasUnsavedChanges() {
+		t.Fatal("save did not commit pending gesture")
+	}
+	w.restore(false)
+	w.Map.Room.RestoreHistory(false)
+	if !w.tiles.HasUnsavedChanges() || !w.Map.Room.Dirty {
+		t.Fatal("undo away from save point stayed clean")
+	}
+	w.Map.Room.RestoreHistory(true)
+	w.restore(true)
+	if w.hasUnsavedChanges() {
+		t.Fatal("redo missed saved position")
+	}
+	w.restore(false)
+	paint(2)
+	w.History.Finish(w.historyKind())
+	if !w.hasUnsavedChanges() || w.canRestore(true) {
+		t.Fatal("branch kept redo or reused saved position")
+	}
+	w.restore(false)
+	if err := w.save(); err != nil {
+		t.Fatal(err)
+	}
+	w.restore(true)
+	root := w.project.Root
+	w.project.Root = w.project.Manifest
+	if err := w.save(); err == nil || !w.hasUnsavedChanges() {
+		t.Fatal("failed save moved save point")
+	}
+	w.project.Root = root
+	w.restore(false)
+	if w.hasUnsavedChanges() {
+		t.Fatal("failed save lost previous save point")
+	}
+}
+
+func TestProjectTransactionRestoresReferencesAndPositions(t *testing.T) {
+	w := openGraphicsFixture(t, "gopickuproom")
+	w.Map.Room.Visual[0][0].Tile = 3
+	if err := w.Map.CreateRoom(); err != nil {
+		t.Fatal(err)
+	}
+	w.Map.Room.Visual[1][1].Tile = 3
+	w.Map.SelectRoom(0)
+	if err := w.save(); err != nil {
+		t.Fatal(err)
+	}
+	before := w.History.Checkpoint(history.Tiles)
+	w.History.Record(history.Sprites, *w.History.Checkpoint(history.Sprites))
+	w.History.Record(history.Entities, *w.History.Checkpoint(history.Entities))
+	plan, err := projectassets.PlanRemoval(before.Tiles.Project, []int{2}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := w.remapRemovedTiles(plan); err != nil {
+		t.Fatal(err)
+	}
+	state := w.tiles.CaptureHistory()
+	state.Project = plan.Project
+	w.tiles.RestoreHistory(state)
+	w.History.Record(history.Tiles, *before)
+	after := w.History.Checkpoint(history.Tiles)
+	if !w.actors.Dirty || !w.Map.Room.Dirty || w.Map.Room.Visual[0][0].Tile != 2 {
+		t.Fatal("fixture did not remap Map and sprite references")
+	}
+	if w.History.CanRestore(history.Sprites, false) || w.History.CanRestore(history.Entities, false) {
+		t.Fatal("obsolete slot references survived removal")
+	}
+	w.Map.SelectRoom(1)
+	if w.Map.Room.Visual[1][1].Tile != 2 || !w.Map.Room.Dirty {
+		t.Fatal("inactive room was not remapped")
+	}
+	calls := 0
+	w.tiles.OnTilesChanged(func(projectassets.TileChange) {
+		calls++
+		want := before
+		if calls%2 == 0 {
+			want = after
+		}
+		if !reflect.DeepEqual(w.actors.Library, want.Actors) || !history.MatchesRooms(w.History.Source.RoomSnapshots(), want.Rooms) {
+			t.Error("observer saw partial transaction")
+		}
+	})
+	w.restore(false)
+	if calls != 1 || w.hasUnsavedChanges() {
+		t.Fatal("undo did not restore original project")
+	}
+	w.actors.Library.Sprites[0].Name += " changed"
+	w.restore(true)
+	if calls != 1 || !w.canRestore(true) || w.tiles.HasUnsavedChanges() || !reflect.DeepEqual(w.tiles.CaptureHistory(), before.Tiles) {
+		t.Fatal("conflict partially committed redo")
+	}
+	w.actors.Library = history.CloneActors(before.Actors)
+	w.restore(true)
+	if calls != 2 || !w.actors.Dirty {
+		t.Fatal("retry failed")
+	}
+	if err := w.save(); err != nil {
+		t.Fatal(err)
+	}
+	w.restore(false)
+	if !w.Map.Room.Dirty || !w.actors.Dirty || !w.tiles.HasUnsavedChanges() {
+		t.Fatal("undo forgot saved remap")
+	}
+	w.restore(true)
+	if w.hasUnsavedChanges() {
+		t.Fatal("redo did not restore saved project")
+	}
+}
+
+func TestInvalidHistoryTargetPreservesProject(t *testing.T) {
+	w := openGraphicsFixture(t, "gopickuproom")
+	before := w.History.Checkpoint(history.Tiles)
+	before.Tiles.Project.Tiles[0][0] = 255
+	w.History.Record(history.Tiles, *before)
+	current := w.History.Checkpoint(history.Tiles)
+	calls := 0
+	w.tiles.OnTilesChanged(func(projectassets.TileChange) { calls++ })
+	w.restore(false)
+	if calls != 0 || w.hasUnsavedChanges() || !w.canRestore(false) || w.canRestore(true) || !reflect.DeepEqual(current, w.History.Checkpoint(history.Tiles)) {
+		t.Fatal("invalid undo changed data, notifications, dirty state or cursor")
+	}
+}
+
+func TestSoundWorkspaceTransaction(t *testing.T) {
+	w := openGraphicsFixture(t, "gopickuproom")
+	w.selectTab(shell.SoundTab)
+	before := w.History.Checkpoint(history.Sound)
+	library, err := w.sound.Snapshot()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := library.Effects[0].InsertStepAfter(0, true); err != nil {
+		t.Fatal(err)
+	}
+	w.sound.RestoreHistory(w.sound.CaptureHistory())
+	w.History.Record(history.Sound, *before)
+	after := w.sound.CaptureHistory()
+	if err := w.save(); err != nil {
+		t.Fatal(err)
+	}
+	w.History.Bindings["Other"] = "Changed"
+	w.restore(false)
+	if !reflect.DeepEqual(after, w.sound.CaptureHistory()) || !w.canRestore(false) || w.canRestore(true) || w.sound.HasUnsavedChanges() {
+		t.Fatal("binding conflict moved Sound history")
+	}
+	delete(w.History.Bindings, "Other")
+	w.restore(false)
+	if !w.sound.HasUnsavedChanges() || !reflect.DeepEqual(before.Sound, w.sound.CaptureHistory()) {
+		t.Fatal("undo missed initial steps")
+	}
+	w.restore(true)
+	if w.hasUnsavedChanges() || !reflect.DeepEqual(after, w.sound.CaptureHistory()) {
+		t.Fatal("redo missed saved steps")
+	}
+}
+
+func TestProjectSaveReopensBothEditors(t *testing.T) {
+	w := openGraphicsFixture(t, "gopickuproom")
+	artwork := w.tiles.CaptureHistory()
+	artwork.Project.Tiles[0][0] ^= 1
+	w.tiles.RestoreHistory(artwork)
+	w.selectTab(shell.SoundTab)
+	effects, err := w.sound.Snapshot()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := effects.Effects[0].InsertStepAfter(0, true); err != nil {
+		t.Fatal(err)
+	}
+	steps := w.sound.CaptureHistory()
+	w.sound.RestoreHistory(steps)
+	if err := w.save(); err != nil {
+		t.Fatal(err)
+	}
+	if w.hasUnsavedChanges() {
+		t.Fatal("save left project edits pending")
+	}
+	if err := w.open(w.project.Root); err != nil {
+		t.Fatal(err)
+	}
+	if w.hasUnsavedChanges() || !reflect.DeepEqual(w.tiles.CaptureHistory(), artwork) || !reflect.DeepEqual(w.sound.CaptureHistory(), steps) {
+		t.Fatal("workspace did not reopen saved artwork and sound together")
+	}
+}
+
+func TestLogHasNoHistory(t *testing.T) {
+	var w workspace
+	w.Tab = shell.LogTab
+	if w.historyKind() != history.None || w.canRestore(false) || w.canRestore(true) {
+		t.Fatal("Log history must be disabled")
+	}
+}
+
+func TestTextFocusBlocksProjectHistory(t *testing.T) {
+	w := openGraphicsFixture(t, "gopickuproom")
+	w.selectTab(shell.SpritesTab)
+	w.History.Record(history.Sprites, *w.History.Checkpoint(history.Sprites))
+	w.actors.Field = "name"
+	if w.canRestore(false) {
+		t.Fatal("undo enabled while editing a name")
+	}
+	w.restore(false)
+	w.actors.Field = ""
+	if !w.canRestore(false) || w.canRestore(true) {
+		t.Fatal("text editing moved the project cursor")
+	}
+}

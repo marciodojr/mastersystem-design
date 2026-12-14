@@ -1,8 +1,8 @@
 # Build the interactive pickup demo
 
-The [Go pickup workspace](../../romkit/examples/gopickup/) contains the editable gem, palette, and both chimes.
+The [Go pickup project](../../romkit/examples/gopickup/) contains the editable gem, palette, and both chimes.
 
-1. Copy the workspace to a writable directory and open it with `smsengine workspace <folder>`. [Copy and open an example](smsengine-workspace.md#open-a-working-copy-of-an-example)
+1. Copy the project to a writable directory and open it with `smsengine open <folder>`. [Copy and open an example](smsengine-workspace.md#open-a-working-copy-of-an-example)
 2. Open **Emulator** and choose **Build & Play**.
 3. Move the cyan gem with the **arrow keys** or the D-pad. Hold a direction to continue moving.
 4. Press **Z / Button 1** to turn the gem green and play the rising chime. Press **X / Button 2** to restore cyan and play the descending chime.
@@ -41,4 +41,4 @@ By default, this test builds the bundled example directly and checks that its RO
 | Rising chime | `-sound-project` | `-sound-export` (PSG file) |
 | Descending chime | `-restore-project` | `-restore-export` (PSG file) |
 
-For a project with multiple effects, also pass `-sound-effect` and/or `-restore-effect` with the exact effect names. The [pickup workspace](../../romkit/examples/gopickup/smsengine.json) contains `Pickup` and `Restore`.
+For a project with multiple effects, also pass `-sound-effect` and/or `-restore-effect` with the exact effect names. The [pickup project](../../romkit/examples/gopickup/smsengine.json) contains `Pickup` and `Restore`.
