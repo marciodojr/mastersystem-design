@@ -197,16 +197,16 @@ func TestGrimoiresVillage(t *testing.T) {
 					cell.Tile = water + col - 15
 				}
 				checkRoomPixels(t, machine, row, col, func(pixel int) byte {
-					bg := project.Tiles.Tiles[cell.Tile][pixel]
+					bg, bank := project.Tiles.Tiles[cell.Tile][pixel], cell.Palette
 					if scenery != nil {
 						if overlay := scenery[row][col]; overlay != nil {
 							if ink := project.Tiles.Tiles[overlay.Tile][pixel]; ink != 0 {
-								bg = ink
+								bg, bank = ink, overlay.Palette
 							}
 						}
 					}
 					if cell.Priority && bg != 0 {
-						return colors[cell.Palette][bg]
+						return colors[bank][bg]
 					}
 					for _, part := range sprites[index].Parts {
 						dx := 8*col + pixel%8 - x - part.X
@@ -235,7 +235,7 @@ func TestGrimoiresVillage(t *testing.T) {
 							return colors[1][ink]
 						}
 					}
-					return colors[cell.Palette][bg]
+					return colors[bank][bg]
 				})
 			}
 		}
