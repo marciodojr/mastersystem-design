@@ -63,6 +63,8 @@ An optional `tiles.catalog.sheets` array stores at most one [sheet](../../intern
 
 A sheet survives reordering and can exist without a room. Duplicating the set assigns new IDs to the copy. Remove a whole set to remove its sheet. Removing individual patterns still referenced by a sheet fails validation. The [artwork converter](../milestones/100-artwork-conversion.md) keeps recipes separate. ROM exports and library snapshots omit sheets. Existing projects omit the field, and older strict project readers can reject files that contain it.
 
+The optional sheet flag `optimize` defaults to false. When enabled, [artwork conversion](../milestones/101-pattern-reuse.md) groups all eight orientations and saves the transform for each occurrence. For cells using that set, the room exporter can also reuse quarter-turns and diagonal reflections through either native flip. Existing projects keep the previous allocation order when the flag is absent.
+
 ### Mode 4 export
 
 The [resolved palette pair](../../internal/romkit/tile/project.go) contains 32 CRAM bytes in `00BBGGRR` order. The `palette` and `palette1` assets each expose 16 bytes. Ordinary background pixels use `16 × slot + index`. Sprites use slot 1 and skip index zero. A priority background masks sprites only at nonzero indices.

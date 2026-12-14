@@ -54,13 +54,14 @@ func checkReplay(t *testing.T, src, mask []byte, r Recipe, prior []byte) Result 
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !reflect.DeepEqual(a.Patterns, b.Patterns) || !reflect.DeepEqual(a.Cells, b.Cells) || !reflect.DeepEqual(a.Recipe, b.Recipe) {
+	if a.Usage != b.Usage || !reflect.DeepEqual(a.Patterns, b.Patterns) || !reflect.DeepEqual(a.Cells, b.Cells) || !reflect.DeepEqual(a.Recipe, b.Recipe) {
 		t.Fatal("recipe changed indexed output or layout")
 	}
 	return a
 }
 
-func TestOrientationSheet(t *testing.T) {
+func orientationSheet(t *testing.T) ([]byte, Recipe, string) {
+	t.Helper()
 	pixels := strings.ReplaceAll(string(read(t, "../tilemap/testdata/orientations.txt")), "\n", "")
 	img := image.NewRGBA(image.Rect(0, 0, 66, 50))
 	colors := []color.RGBA{{0, 0, 0, 255}, {255, 0, 0, 255}, {0, 255, 0, 255}, {0, 0, 255, 255}}
@@ -70,7 +71,12 @@ func TestOrientationSheet(t *testing.T) {
 	}
 	r := Recipe{Name: "Orientation", Columns: 4, Rows: 3, ExactGrid: true, Crop: image.Rect(1, 1, 65, 49), Palette: tile.NewProject().Palette}
 	copy(r.Palette[:], []byte{0, 3, 12, 48})
-	a := checkReplay(t, encode(t, img), nil, r, nil)
+	return encode(t, img), r, pixels
+}
+
+func TestOrientationSheet(t *testing.T) {
+	src, r, pixels := orientationSheet(t)
+	a := checkReplay(t, src, nil, r, nil)
 	if len(a.Patterns) != 10 || len(a.Cells) != 12 {
 		t.Fatal("expected 10 patterns in 12 cells")
 	}
@@ -97,6 +103,10 @@ func TestPillar(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	usage, err := m.BackgroundUsage()
+	if err != nil || usage != (rombuild.BackgroundUsage{Editable: 309, Generated: 9, Slots: 318, PatternBytes: 10176, Remaining: 130}) {
+		t.Fatal(usage, err)
+	}
 	const subject = "../../../docs/games/grimoires/art/objects/pillar-fragment/"
 	data := read(t, subject+"concept.webp")
 	a := checkReplay(t, data, nil, Recipe{Name: "Broken pillar", Columns: 2, Rows: 2, Palette: pair[1], Slot: 1}, nil)
@@ -106,6 +116,11 @@ func TestPillar(t *testing.T) {
 	}
 	if !reflect.DeepEqual(a.Recipe, recorded) {
 		t.Fatal("approved source or recorded conversion settings changed")
+	}
+	recorded.Optimize = true
+	optimized, err := Convert(data, nil, recorded, nil)
+	if err != nil || optimized.Usage != a.Usage || optimized.Usage.SavedBytes != 0 || optimized.Usage.Slots != 4 {
+		t.Fatal(optimized.Usage, err)
 	}
 	if len(a.Patterns) != 4 || len(a.Cells) != 4 {
 		t.Fatal("expected four patterns")

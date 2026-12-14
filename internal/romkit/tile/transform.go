@@ -69,3 +69,14 @@ func (transform Transform) Apply(pattern Tile) Tile {
 
 // Orientations returns the eight square symmetries in composition order.
 func Orientations() [8]Transform { return orientations }
+
+// MatchFlips finds a stored pattern that the VDP can display as target.
+// Each hardware flip is its own inverse.
+func MatchFlips(slots map[Tile]int, target Tile) (int, Transform, bool) {
+	for _, t := range [...]Transform{Identity, FlipHorizontal, FlipVertical, Rotate180} {
+		if slot, ok := slots[t.Apply(target)]; ok {
+			return slot, t, true
+		}
+	}
+	return 0, Identity, false
+}

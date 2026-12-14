@@ -76,6 +76,36 @@ func (cell *Cell) UnmarshalJSON(data []byte) error {
 
 // Encode returns the name table and any new patterns to append to the tile export.
 func Encode(rows [][]Cell, tiles []tile.Tile) ([]byte, []tile.Tile, error) {
+	return encode(rows, tiles, nil)
+}
+
+// rotationMatch preserves the original exact/180° lookup for existing
+// projects. Optimized sheets can also share quarter-turns with diagonals.
+func rotationMatch(patterns map[tile.Tile]int, target tile.Tile, optimize bool) (int, uint16, bool) {
+	if optimize {
+		index, flip, found := tile.MatchFlips(patterns, target)
+		return index, hardwareFlags(flip), found
+	}
+	if index, ok := patterns[target]; ok {
+		return index, 0, true
+	}
+	index, ok := patterns[Rotate180.Apply(target)]
+	return index, horizontalFlag | verticalFlag, ok
+}
+
+func hardwareFlags(t Transform) uint16 {
+	switch t {
+	case FlipHorizontal:
+		return horizontalFlag
+	case FlipVertical:
+		return verticalFlag
+	case Rotate180:
+		return horizontalFlag | verticalFlag
+	}
+	return 0
+}
+
+func encode(rows [][]Cell, tiles []tile.Tile, optimized map[int]bool) ([]byte, []tile.Tile, error) {
 	if len(rows) != Rows {
 		return nil, nil, fmt.Errorf("tilemap must have %d rows", Rows)
 	}
@@ -102,13 +132,8 @@ func Encode(rows [][]Cell, tiles []tile.Tile) ([]byte, []tile.Tile, error) {
 			}
 			var flags uint16
 			switch cell.Transform {
-			case Identity:
-			case FlipHorizontal:
-				flags = horizontalFlag
-			case FlipVertical:
-				flags = verticalFlag
-			case Rotate180:
-				flags = horizontalFlag | verticalFlag
+			case Identity, FlipHorizontal, FlipVertical, Rotate180:
+				flags = hardwareFlags(cell.Transform)
 			case Rotate90, Rotate270, FlipDiagonal, FlipAntidiagonal:
 				base := Rotate90
 				if cell.Transform == FlipDiagonal || cell.Transform == FlipAntidiagonal {
@@ -118,11 +143,9 @@ func Encode(rows [][]Cell, tiles []tile.Tile) ([]byte, []tile.Tile, error) {
 				if cell.Transform != base {
 					flags = horizontalFlag | verticalFlag
 				}
-				if existing, ok := patterns[pattern]; ok {
+				if existing, extra, ok := rotationMatch(patterns, pattern, optimized[index]); ok {
 					index = existing
-				} else if existing, ok := patterns[Rotate180.Apply(pattern)]; ok {
-					index = existing
-					flags ^= horizontalFlag | verticalFlag
+					flags ^= extra
 				} else {
 					index = len(tiles) + len(generated)
 					if index >= PatternLimit {

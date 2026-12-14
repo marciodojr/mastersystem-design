@@ -8,7 +8,7 @@ func TestSheetReferences(t *testing.T) {
 	if err := p.AddTiles(1, []Tile{{1}}); err != nil {
 		t.Fatal(err)
 	}
-	p.Catalog.Sheets = []Sheet{{1, 2, 1, []SheetCell{{1, Identity, 0}, {2, Rotate90, 1}}}}
+	p.Catalog.Sheets = []Sheet{{Set: 1, Columns: 2, Rows: 1, Cells: []SheetCell{{1, Identity, 0}, {2, Rotate90, 1}}}}
 	p.SwapTiles(0, 1)
 	if err := p.DuplicateSet(1, "Copy"); err != nil {
 		t.Fatal(err)

@@ -23,6 +23,7 @@ type Recipe struct {
 	Crop             image.Rectangle   `json:"crop"`
 	Columns          int               `json:"columns"`
 	Rows             int               `json:"rows"`
+	Optimize         bool              `json:"optimize,omitempty"`
 	ExactGrid        bool              `json:"exactGrid"`
 	Palette          [tile.Colors]byte `json:"palette"`
 	Slot             byte              `json:"slot"`
@@ -49,6 +50,7 @@ type Cell struct {
 }
 
 type Result struct {
+	Usage       Usage
 	Recipe      Recipe
 	Patterns    []tile.Tile
 	Cells       []Cell
@@ -66,7 +68,7 @@ func (r Result) Project() (tile.Project, error) {
 		return tile.Project{}, fmt.Errorf("invalid palette slot")
 	}
 	set.PreviewPaletteIDs[r.Recipe.Slot] = r.Recipe.PreviewPaletteID
-	sheet := tile.Sheet{Set: set.ID, Columns: r.Recipe.Columns, Rows: r.Recipe.Rows}
+	sheet := tile.Sheet{Optimize: r.Recipe.Optimize, Set: set.ID, Columns: r.Recipe.Columns, Rows: r.Recipe.Rows}
 	for _, c := range r.Cells {
 		if c.Pattern < 0 || c.Pattern >= len(p.Tiles) {
 			return tile.Project{}, fmt.Errorf("invalid sheet pattern %d", c.Pattern)
@@ -90,7 +92,7 @@ func Convert(source, mask []byte, recipe Recipe, original []byte) (Result, error
 	}
 	w := in.width
 	result := Result{Recipe: recipe}
-	slots := make(map[tile.Tile]int)
+	index := newPatternIndex(recipe.Optimize)
 	for row := range recipe.Rows {
 		for col := range recipe.Columns {
 			var pattern tile.Tile
@@ -117,18 +119,18 @@ func Convert(source, mask []byte, recipe Recipe, original []byte) (Result, error
 				}
 				pattern[i] = chosen
 			}
-			slot, ok := slots[pattern]
-			if !ok {
-				slot = len(result.Patterns)
-				if slot >= tile.MaxTiles {
-					return Result{}, fmt.Errorf("more than %d distinct patterns at cell (%d,%d)", tile.MaxTiles, col, row)
+			cell, added := index.lookup(pattern, len(result.Patterns))
+			if added {
+				if len(result.Patterns) >= tile.MaxTiles {
+					return Result{}, fmt.Errorf("more than %d editable patterns at cell (%d,%d)", tile.MaxTiles, col, row)
 				}
-				slots[pattern] = slot
 				result.Patterns = append(result.Patterns, pattern)
 			}
-			result.Cells = append(result.Cells, Cell{Pattern: slot, Palette: recipe.Slot})
+			cell.Palette = recipe.Slot
+			result.Cells = append(result.Cells, cell)
 		}
 	}
+	result.Usage = index.usage(len(result.Cells), len(result.Patterns))
 	return result, nil
 }
 

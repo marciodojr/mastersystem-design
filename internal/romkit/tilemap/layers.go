@@ -218,6 +218,32 @@ func (layers Layers) EncodeBackground(tiles []tile.Tile, palettes tile.PalettePa
 // EncodeSharedBackground reuses patterns generated for earlier rooms, while
 // restricting authored cell references to the original tile library.
 func (layers Layers) EncodeSharedBackground(tiles []tile.Tile, authored int, palettes tile.PalettePair) ([]byte, []tile.Tile, error) {
+	return layers.encodeBackground(tiles, authored, palettes, nil)
+}
+
+// EncodeProjectBackground enables additional flip reuse only for patterns
+// owned by sets that explicitly opted in. Extra slots may belong to prior rooms.
+func (layers Layers) EncodeProjectBackground(project tile.Project, palettes tile.PalettePair) ([]byte, []tile.Tile, error) {
+	if project.Catalog == nil {
+		return layers.EncodeBackground(project.Tiles, palettes)
+	}
+	sets := make(map[tile.SetID]bool)
+	for _, sheet := range project.Catalog.Sheets {
+		sets[sheet.Set] = sheet.Optimize
+	}
+	var optimized map[int]bool
+	if len(sets) > 0 {
+		optimized = make(map[int]bool)
+		for slot, entry := range project.Catalog.Slots {
+			if sets[entry.Set] {
+				optimized[slot] = true
+			}
+		}
+	}
+	return layers.encodeBackground(project.Tiles, len(project.Catalog.Slots), palettes, optimized)
+}
+
+func (layers Layers) encodeBackground(tiles []tile.Tile, authored int, palettes tile.PalettePair, optimized map[int]bool) ([]byte, []tile.Tile, error) {
 	if authored < 0 || authored > len(tiles) {
 		return nil, nil, fmt.Errorf("invalid authored pattern count %d", authored)
 	}
@@ -243,17 +269,7 @@ func (layers Layers) EncodeSharedBackground(tiles []tile.Tile, authored int, pal
 			if err != nil {
 				return nil, nil, fmt.Errorf("tilemap cell (%d, %d): %w", row, column, err)
 			}
-			index, ok := patterns[pattern]
-			transform := Identity
-			if !ok {
-				for _, flip := range [...]Transform{FlipHorizontal, FlipVertical, Rotate180} {
-					index, ok = patterns[flip.Apply(pattern)]
-					if ok {
-						transform = flip
-						break
-					}
-				}
-			}
+			index, transform, ok := tile.MatchFlips(patterns, pattern)
 			if !ok {
 				index = len(tiles) + len(generated)
 				if index >= PatternLimit {
@@ -269,7 +285,7 @@ func (layers Layers) EncodeSharedBackground(tiles []tile.Tile, authored int, pal
 	if len(generated) != 0 {
 		allTiles = append(append([]tile.Tile(nil), tiles...), generated...)
 	}
-	data, rotated, err := Encode(rows, allTiles)
+	data, rotated, err := encode(rows, allTiles, optimized)
 	if err != nil {
 		return nil, nil, err
 	}

@@ -45,3 +45,34 @@ func TestTransformCompositionMatchesSequentialDrawing(t *testing.T) {
 		}
 	}
 }
+
+func TestOptimizedRotationAtCapacity(t *testing.T) {
+	p := tile.Project{Tiles: make([]tile.Tile, PatternLimit)}
+	p.EnsureCatalog()
+	p.Tiles[0] = tile.Tile{1, 2, 3, 4}
+	p.Catalog.Sheets = []tile.Sheet{{Set: 1, Columns: 1, Rows: 1, Cells: []tile.SheetCell{{TileID: 1}}}}
+	layers := NewLayers()
+	layers.Visual[0][0] = Cell{Transform: Rotate90, Palette: 1, Priority: true}
+	target := Rotate90.Apply(p.Tiles[0])
+	p.Tiles[447] = FlipHorizontal.Apply(target)
+	if _, _, err := layers.EncodeProjectBackground(p, tile.PalettePair{}); err == nil {
+		t.Fatal("legacy allocation unexpectedly changed")
+	}
+	p.Catalog.Sheets[0].Optimize = true
+	for _, tc := range []struct {
+		flip  Transform
+		flags uint16
+	}{
+		{Identity, 0}, {FlipHorizontal, horizontalFlag}, {FlipVertical, verticalFlag}, {Rotate180, horizontalFlag | verticalFlag},
+	} {
+		p.Tiles[447] = tc.flip.Apply(target)
+		data, extra, err := layers.EncodeProjectBackground(p, tile.PalettePair{})
+		if err != nil || len(extra) != 0 || binary.LittleEndian.Uint16(data) != 447|tc.flags|priorityFlag|paletteFlag {
+			t.Fatalf("%s: unexpected allocation or flags: %v", tc.flip, err)
+		}
+	}
+	p.Tiles[447] = tile.Tile{}
+	if _, _, err := layers.EncodeProjectBackground(p, tile.PalettePair{}); err == nil {
+		t.Fatal("accepted rotation beyond 448 slots")
+	}
+}

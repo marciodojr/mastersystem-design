@@ -8,10 +8,11 @@ import (
 // Sheet preserves the original artwork independently of hardware slot order.
 // Cells are in row-major order and refer only to patterns in this set.
 type Sheet struct {
-	Set     SetID       `json:"set"`
-	Columns int         `json:"columns"`
-	Rows    int         `json:"rows"`
-	Cells   []SheetCell `json:"cells"`
+	Optimize bool        `json:"optimize,omitempty"`
+	Set      SetID       `json:"set"`
+	Columns  int         `json:"columns"`
+	Rows     int         `json:"rows"`
+	Cells    []SheetCell `json:"cells"`
 }
 
 type SheetCell struct {
