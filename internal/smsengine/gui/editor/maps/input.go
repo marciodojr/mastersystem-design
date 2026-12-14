@@ -3,9 +3,6 @@ package maps
 import (
 	"image"
 
-	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/inpututil"
-	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
 )
 
@@ -16,7 +13,7 @@ func (w *Editor) UpdateMap(cursor image.Point, clicked, pressed bool) {
 	if !w.Room.Placement.Active() && (w.roomMenu(nil, cursor, clicked) || w.mapPaletteMenus(nil, cursor, clicked)) {
 		return
 	}
-	if w.Room.Placement.Active() && ui.Shortcut("cancel").Pressed() {
+	if w.Room.Placement.Active() && w.Events.Pressed("cancel") {
 		w.Room.Placement.Cancel()
 		return
 	}
@@ -39,7 +36,7 @@ func (w *Editor) UpdateMap(cursor image.Point, clicked, pressed bool) {
 	if w.updateHistoryShortcut() {
 		return
 	}
-	if ui.Shortcut("cancel").Pressed() {
+	if w.Events.Pressed("cancel") {
 
 		w.Room.PickerFilter.Open = false
 		w.Room.CancelSelectionMove()
@@ -49,14 +46,14 @@ func (w *Editor) UpdateMap(cursor image.Point, clicked, pressed bool) {
 	}
 	if w.Room.Tool.Layer() == 2 {
 		switch {
-		case ui.Shortcut("map.move_entity").Pressed():
+		case w.Events.Pressed("map.move_entity"):
 			w.Room.Entities.mode = ""
 			w.Room.MoveEntity = w.Room.SelectedEntity != "" && !w.Room.MoveEntity
-		case ui.Shortcut("map.remove_entity").Pressed():
+		case w.Events.Pressed("map.remove_entity"):
 			w.Room.RemoveSelectedEntity()
 		}
 	}
-	_, wheelY := ebiten.Wheel()
+	wheelY := w.Events.WheelY
 	if w.Room.PickerFilter.Open {
 		graphics, _ := w.Graphics()
 		w.Room.PickerFilter.ScrollMenu(layout.filterMenu(), cursor, graphics, wheelY)
@@ -67,7 +64,7 @@ func (w *Editor) UpdateMap(cursor image.Point, clicked, pressed bool) {
 		return
 	}
 	if w.Room.Visual != nil {
-		if delta, captured := w.Room.Pan.Update(layout.Canvas.Viewport, cursor); captured {
+		if delta, captured := w.Room.Pan.Update(w.Events, layout.Canvas.Viewport, cursor); captured {
 			w.Room.SetOffset(w.Room.Offset.Sub(delta))
 			w.PointerClaimed = pressed
 			return
@@ -80,25 +77,25 @@ func (w *Editor) UpdateMap(cursor image.Point, clicked, pressed bool) {
 	if w.Room.Visual != nil {
 		switch {
 		case cursor.In(w.Room.Panel.Viewport):
-			x, y, zoom := ui.CanvasWheel()
+			x, y, zoom := w.Events.CanvasWheel()
 			w.Room.ZoomByWheel(cursor, zoom)
 			w.Room.ScrollBy(x, y)
 		case cursor.In(layout.PickerPanel.Intersect(layout.Clip)):
 			w.updatePickerWheel(cursor, layout)
-		case cursor.In(layout.Sidebar) && (w.Room.Tool.Layer() != 2 || !cursor.In(layout.entityBrowser()) || len(w.EntityChoices()) <= layout.entityRows() || ui.Gesture("map.scroll_inspector").Held()):
+		case cursor.In(layout.Sidebar) && (w.Room.Tool.Layer() != 2 || !cursor.In(layout.entityBrowser()) || len(w.EntityChoices()) <= layout.entityRows() || w.Events.Held("map.scroll_inspector")):
 			offset := &w.Room.InspectorScroll[w.Room.Tool.Layer()]
 			*offset = min(max(0, *offset-int(wheelY*32)), layout.ScrollLimit)
 		}
 		if !pressed && cursor.In(layout.PickerPanel) {
-			if ui.Shortcut("map.previous_brush").Pressed() {
+			if w.Events.Pressed("map.previous_brush") {
 				w.StepBrush(-1, layout)
 			}
-			if ui.Shortcut("map.next_brush").Pressed() {
+			if w.Events.Pressed("map.next_brush") {
 				w.StepBrush(1, layout)
 			}
 		}
 	}
-	if inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonRight) {
+	if w.Events.Right.Clicked {
 		graphics, _ := w.Graphics()
 		w.Room.RightClick(cursor, graphics)
 	}

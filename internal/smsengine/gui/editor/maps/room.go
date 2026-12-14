@@ -413,8 +413,8 @@ func (w *Editor) UpdateRoom(cursor image.Point, clicked, pressed bool) {
 	if room.UpdateViewport(cursor, clicked, pressed) {
 		return
 	}
-	if room.Tool.Layer() == 2 && cursor.In(layout.entityBrowser()) && !ui.Gesture("map.scroll_inspector").Held() {
-		_, wheel := ebiten.Wheel()
+	if room.Tool.Layer() == 2 && cursor.In(layout.entityBrowser()) && !w.Events.Held("map.scroll_inspector") {
+		wheel := w.Events.WheelY
 		if wheel != 0 {
 			room.definitionOffset = min(max(room.definitionOffset-int(math.Copysign(1, wheel)), 0), max(0, len(w.EntityChoices())-layout.entityRows()))
 		}

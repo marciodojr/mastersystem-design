@@ -55,7 +55,7 @@ The [navigation schema](../internal/smsengine/gui/editor/shell/ui/navigation.sch
 
 #### Keyboard shortcuts and mouse gestures
 
-Edit the owning editor’s `shortcuts.yaml` and run `go run ./internal/uigen -all` before rebuilding. The [generated bindings](../internal/frontend/ui/shortcuts_gen.go) supply both input handling and shortcut labels. Changes take effect in a new build. The emulated controllers have their own [input mapping](../internal/frontend/ebiten.go).
+Edit the owning editor’s `shortcuts.yaml` and run `go run ./internal/uigen -all` before rebuilding. The [generated bindings](../internal/frontend/interaction/shortcuts_gen.go) supply both input handling and shortcut labels. Changes take effect in a new build. The emulated controllers have their own [input mapping](../internal/frontend/ebiten.go).
 
 The [shell](../internal/smsengine/gui/editor/shell/ui/shortcuts.yaml) owns Save, Undo, Redo, confirmation, text editing and shared canvas gestures. Each local file owns its editor’s actions, such as [Tile tools](../internal/smsengine/gui/editor/tiles/ui/shortcuts.yaml) and [Map selection](../internal/smsengine/gui/editor/maps/ui/shortcuts.yaml). Generation merges the files and checks conflicts across all active scopes.
 
@@ -102,7 +102,8 @@ Sprites, Animations and Entities reference the same [library actions](../interna
 
 ## Package boundaries
 
-- `internal/frontend/ui` owns shared visual tokens, layout helpers, controls, drawing, and input primitives. It depends on Ebitengine and Go image/text types; it does not own SMS hardware, project data, or editor workflows.
+- [`internal/frontend/interaction`](../internal/frontend/interaction/input.go) handles shortcut matching, text editing, wheel gestures and pan capture without Ebitengine. Test behavior by supplying an `interaction.Input` value. Use window coordinates for the cursor and convert to local coordinates in each view.
+- `internal/frontend/ui` owns shared visual tokens, layout helpers, controls, drawing and [desktop input sampling](../internal/frontend/ui/input.go). The workspace calls `ui.ReadInput()` once per focused update and passes the snapshot to the active editor. Use the snapshot for input handling and the generated bindings for labels. It depends on Ebitengine and Go image/text types; it does not own SMS hardware, project data, or editor workflows.
 - `internal/frontend` owns host-facing window, video, audio, controller, and playback integration. Emulated hardware stays independent of these APIs; the machine owns emulated time.
 - `internal/frontend/tilepreview` draws tile and sprite artwork for Tiles, Map and actor views. It reads ROM kit graphics data and leaves edit decisions to the requesting editor.
 - `internal/command` and `internal/edit` supply display-free command registration, panel factories, gestures and history. Each editor binds these contracts to its own session.
@@ -146,13 +147,13 @@ For an embedded editor with a fixed logical canvas, use `ui.FitSurface` to calcu
 
 Use `ui.Dropdown` for shared selection menus. The editor owns its option values and selection state; use `Trigger`, `Row`, and `RowAt` for geometry and `Theme.DrawDropdown`, `DrawDropdownOption`, or `DrawDropdownCheckbox` for rendering. Use `ui.NewDropdown` to center the trigger in its slot. Reserve `ui.DropdownTriggerHeight` for the trigger, which matches the square toolbar buttons. Options use `ui.DropdownRowHeight`.
 
-Use `Theme.DrawCheckbox` and `Theme.DrawStepSlider` for standard controls. Sliders map pointer positions with `StepSlider.StepAt`. `ui.CanvasWheel` separates vertical and horizontal scrolling from Ctrl/Command zoom, while `CanvasPanel.Content` and `CanvasScroll` provide scrollbar geometry and drag capture. Use the shared `Scrollbar` for panels and text views.
+Use `Theme.DrawCheckbox` and `Theme.DrawStepSlider` for standard controls. Sliders map pointer positions with `StepSlider.StepAt`. `interaction.Input.CanvasWheel` separates vertical and horizontal scrolling from Ctrl/Command zoom, while `CanvasPanel.Content` and `CanvasScroll` provide scrollbar geometry and drag capture. Use the shared `Scrollbar` for panels and text views.
 
 Use one `ui.PanelState` per configured panel instance. `Layout` supplies header, body, resize, and scrollbar bounds; `Update` captures collapse, resize, scrollbar drag, and wheel scrolling before child controls. `Theme.DrawPanelSurface` draws the shared header and body using configured colors. Keep the panel state in its owning workspace so reused definitions remain independent.
 
 Declarative panel children refer to typed binding IDs. Binding field paths are validated identifiers, never expressions; the workspace registers explicit Go adapters for values that can be read or edited. A checkbox requires an editable boolean value binding; a dynamic label can use a read-only string or numeric value. `visible_when`, `enabled_when`, and `selected_when` reference read-only boolean predicate bindings. Integer collection bindings expose available Map tiles, and an editable integer selection references such a collection with `options`. Clicking a tile in the Map picker writes the selection through its typed adapter. The Map adapters expose selected tile/transform values and whether tile data is available.
 
-Use `type: text_input` for a single-line editable field. Give it a `label`, an editable string value `binding`, and a `max_length` in characters. Set `placeholder` for the hint displayed when the field is empty and unfocused. Define visibility and enabled conditions with `visible_when` and `enabled_when`. The shared `ui.TextInput` handles focus, typing, navigation, and the blinking caret. The owning workspace supplies the value and any domain-specific character validation.
+Use `type: text_input` for a single-line editable field. Give it a `label`, an editable string value `binding`, and a `max_length` in characters. Set `placeholder` for the hint displayed when the field is empty and unfocused. Define visibility and enabled conditions with `visible_when` and `enabled_when`. The shared `interaction.TextInput` handles focus, typing, navigation, and the blinking caret. The owning workspace supplies the value and any domain-specific character validation.
 
 Use `checkbox_group` when several checkboxes share a section title. Put the title in the group’s `label`, choose a generated typography token with `title_font_size`, and set `title_bottom_margin` in logical pixels. Define the checkboxes in its ordered `children`; the group owns both the heading and its controls.
 

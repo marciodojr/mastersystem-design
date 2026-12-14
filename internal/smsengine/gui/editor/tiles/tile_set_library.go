@@ -8,6 +8,7 @@ import (
 	editorview "github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/view"
 
 	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/assetlibrary"
@@ -26,7 +27,7 @@ const (
 type tileSetLibraryPanel struct {
 	list, reverse, review  bool
 	scale, tile            int
-	searchInput, nameInput ui.TextInput
+	searchInput, nameInput interaction.TextInput
 	cache                  map[string]tile.Project
 	problem                string
 	next                   int
@@ -270,7 +271,7 @@ func (e *editor) gallery(s *ebiten.Image, l editorLayout, click bool) {
 	width := area.Dx() / cols
 	visible := max(1, area.Dy()/height)
 	if s == nil && e.cursor.In(area) {
-		_, wheel := ebiten.Wheel()
+		wheel := e.Events.WheelY
 		p.listStart -= wheelStep(wheel)
 	}
 	p.listStart = min(max(0, p.listStart), max(0, (count+cols-1)/cols-visible))
@@ -355,8 +356,8 @@ func (e *editor) updateTileSetLibrary(l editorLayout, click bool) {
 	}
 	e.gallery(nil, l, click)
 	if !l.browser.Empty() && e.cursor.In(l.browser) {
-		_, wheel := ebiten.Wheel()
-		if ui.Gesture("canvas.zoom").Held() && wheel != 0 {
+		wheel := e.Events.WheelY
+		if e.Events.Held("canvas.zoom") && wheel != 0 {
 			p.previewZoom = ui.ZoomByWheel(p.zoomStep(), wheel)
 		} else {
 			e.docks[tileModeLibrary].offset -= wheelStep(wheel)
@@ -398,17 +399,17 @@ func (e *editor) libraryPanel(s *ebiten.Image, l editorLayout, click bool) {
 		}
 	}
 	y += 34
-	field := func(b image.Rectangle, f *ui.TextInput, value *string, placeholder string, id libraryField) {
+	field := func(b image.Rectangle, f *interaction.TextInput, value *string, placeholder string, id libraryField) {
 		if s != nil {
 			theme.DrawTextInput(s, e.face, b, *f, *value, placeholder, true)
 			return
 		}
 		before := *value
 		var captured bool
-		*value, captured = f.Update(b, e.cursor, click, *value, 96, nil)
+		*value, captured = f.Update(e.Events, b, e.cursor, click, *value, 96, nil)
 		if captured {
 			p.focus = id
-			if ui.Shortcut("cancel").Pressed() || ui.Shortcut("confirm").Pressed() {
+			if e.Events.Pressed("cancel") || e.Events.Pressed("confirm") {
 				p.focus = noLibraryField
 			}
 		}

@@ -6,7 +6,6 @@ import (
 	"slices"
 
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/assetgen"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/sound"
@@ -193,7 +192,7 @@ func (e *editor) updateGeneration(cursor image.Point, l soundLayout) {
 	g := &e.generation
 	g.first = min(g.first, max(0, len(g.candidates)-l.capacity()))
 	e.updateWaves(l)
-	if ui.Shortcut("cancel").Pressed() {
+	if e.Events.Pressed("cancel") {
 		if g.menu != "" {
 			g.menu = ""
 		} else {
@@ -206,12 +205,12 @@ func (e *editor) updateGeneration(cursor image.Point, l soundLayout) {
 			return
 		}
 		if cursor.In(l.browser) {
-			dx, dy := ebiten.Wheel()
+			dx, dy := e.Events.WheelX, e.Events.WheelY
 			e.scrollCandidates(l, -int(dx+dy))
 		}
 		e.timelineKeys()
 	}
-	if inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) {
+	if e.Events.Left.Clicked {
 		e.clickGeneration(cursor, l)
 	}
 }

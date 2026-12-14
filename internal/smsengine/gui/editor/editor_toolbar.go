@@ -5,6 +5,7 @@ import (
 	"log/slog"
 
 	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/actorview"
 	mapeditor "github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/maps"
@@ -107,7 +108,7 @@ func (w *workspace) drawToolbarHint(screen *ebiten.Image) {
 		for i, bounds := range shell.ActionRects(w.Size.X) {
 			if cursor.In(bounds) {
 				item := shell.Actions[i]
-				hint := ui.Shortcut(item.Action).Hint(item.Label)
+				hint := interaction.Shortcut(item.Action).Hint(item.Label)
 				if hint != item.Label {
 					theme.DrawToolbarHint(screen, w.Face.Source, ui.EditorToolbar{Toolbar: ui.Toolbar{Bounds: w.Frame().Top}}, cursor, hint)
 				}

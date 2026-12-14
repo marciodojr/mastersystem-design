@@ -11,10 +11,10 @@ import (
 	"time"
 
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/marciodojr/mastersystem-design/internal/emulator"
 	"github.com/marciodojr/mastersystem-design/internal/frontend"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/actorview"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/logs"
@@ -128,10 +128,14 @@ func (w *workspace) Update() error {
 		}
 		return nil
 	}
+	return w.dispatch(ui.ReadInput())
+}
+
+func (w *workspace) dispatch(events interaction.Input) error {
+	w.Events = events
 	if w.Dialog != shell.NoDialog {
-		x, y := ebiten.CursorPosition()
-		w.PointerClaimed = ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft)
-		return w.UpdateDialog(image.Pt(x, y), inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft))
+		w.PointerClaimed = w.Events.Left.Down
+		return w.UpdateDialog(w.Events.Cursor, w.Events.Left.Clicked)
 	}
 	if w.QueuedBuild != shell.NoBuild {
 		w.runQueuedBuild()
@@ -139,21 +143,20 @@ func (w *workspace) Update() error {
 	}
 	if !w.hasTextFocus() {
 		for _, action := range shell.Actions {
-			if ui.Shortcut(action.Action).Pressed() {
+			if w.Events.Pressed(interaction.Shortcut(action.Action)) {
 				w.runShellAction(action)
 				return nil
 			}
 		}
 	}
-	x, y := ebiten.CursorPosition()
-	cursor := image.Pt(x, y)
-	clicked := inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft)
-	pressed := ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft)
+	cursor := w.Events.Cursor
+	clicked := w.Events.Left.Clicked
+	pressed := w.Events.Left.Down
 	if w.Tab == shell.TilesTab {
-		pressed = pressed || ebiten.IsMouseButtonPressed(ebiten.MouseButtonRight)
+		pressed = pressed || w.Events.Right.Down
 	}
 	if !w.hasTextFocus() && !pressed && w.Tab != shell.MapTab {
-		if redo, ok := ui.HistoryShortcut(); ok {
+		if redo, ok := w.Events.HistoryShortcut(); ok {
 			w.restore(redo)
 			return nil
 		}
@@ -175,7 +178,7 @@ func (w *workspace) Update() error {
 		return nil
 	}
 	if w.Tab == shell.TilesTab {
-		clicked = clicked || tileeditor.StartsEdit()
+		clicked = clicked || w.Events.Right.Clicked || len(w.Events.Keys) > 0
 	}
 	kind := w.historyKind()
 	if w.startsEdit(clicked) {
@@ -185,7 +188,7 @@ func (w *workspace) Update() error {
 		defer w.History.Finish(kind)
 	}
 	if active := w.activeEditor(); active != nil {
-		return active.Update(view.Input{Cursor: cursor, Clicked: clicked, Pressed: pressed, Claimed: w.PointerClaimed, Content: w.ContentBounds(), Toolbar: w.SecondaryToolbar()})
+		return active.Update(view.Input{Events: w.Events, Claimed: w.PointerClaimed, Content: w.ContentBounds(), Toolbar: w.SecondaryToolbar()})
 	}
 	return nil
 }

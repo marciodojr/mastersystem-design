@@ -4,6 +4,7 @@ import (
 	"image"
 	"testing"
 
+	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/sound"
 )
@@ -17,12 +18,12 @@ func TestEffectRemovalUsesSharedDialogActions(t *testing.T) {
 	}
 	window := image.Pt(900, 700)
 	dialog := ui.LayoutDialog(window, 560, 68)
-	if editor.confirmDialog.Update(window, dialog.Cancel.Min, true) != ui.DialogCancel {
+	if editor.confirmDialog.Update(interaction.Input{}, window, dialog.Cancel.Min, true) != ui.DialogCancel {
 		t.Fatal("Cancel button did not cancel effect removal")
 	}
 	editor.confirmRemove = false
 	editor.removeEffect()
-	if editor.confirmDialog.Update(window, dialog.Confirm.Min, true) != ui.DialogConfirm {
+	if editor.confirmDialog.Update(interaction.Input{}, window, dialog.Confirm.Min, true) != ui.DialogConfirm {
 		t.Fatal("Confirm button did not confirm effect removal")
 	}
 	editor.confirmRemove = true

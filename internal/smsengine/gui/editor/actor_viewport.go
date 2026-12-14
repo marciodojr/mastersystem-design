@@ -45,7 +45,7 @@ func (w *workspace) updateActorPan(panel ui.CanvasPanel, zoom int, cursor image.
 	offset := ui.ScrollCanvas(content.Offset, content.Limit, x, y)
 	captured := w.actors.CanvasScroll.Update(content.Bars, &offset, cursor, clicked, pressed)
 	if !captured {
-		if delta, dragging := w.actors.CanvasPan.Update(panel.Viewport, cursor); dragging {
+		if delta, dragging := w.actors.CanvasPan.Update(w.Events, panel.Viewport, cursor); dragging {
 			offset = ui.ScrollCanvas(content.Offset.Sub(delta), content.Limit, 0, 0)
 			captured = true
 		}

@@ -5,7 +5,6 @@ import (
 	"image"
 
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/marciodojr/mastersystem-design/internal/edit"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/projectassets"
@@ -114,7 +113,7 @@ func (w *Editor) PaletteRows(screen *ebiten.Image, cursor image.Point, click boo
 		return -1
 	}
 	choice := -1
-	_, wheel := ebiten.Wheel()
+	wheel := w.Events.WheelY
 	p.MenuFirst = max(0, min(count-n, p.MenuFirst-int(wheel)))
 	if click {
 		if row := menu.RowAt(cursor, n); row >= 0 {
@@ -122,7 +121,7 @@ func (w *Editor) PaletteRows(screen *ebiten.Image, cursor image.Point, click boo
 		}
 		p.Menu = 0
 		w.PointerClaimed = true
-	} else if ui.Shortcut("cancel").Pressed() || inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonRight) {
+	} else if w.Events.Pressed("cancel") || w.Events.Right.Clicked {
 		p.Menu = 0
 	}
 	return choice

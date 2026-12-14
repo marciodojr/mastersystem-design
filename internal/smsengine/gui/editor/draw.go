@@ -1,8 +1,6 @@
 package editor
 
 import (
-	"image"
-
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	mapeditor "github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/maps"
@@ -15,7 +13,7 @@ var theme = ui.DefaultTheme()
 func (w *workspace) Draw(screen *ebiten.Image) {
 	// Let active playback paint its pause badge once before sleeping.
 	ebiten.SetRunnableOnUnfocused(w.Tab == shell.PlayTab && w.play != nil && w.Dialog == shell.NoDialog && ebiten.IsFocused())
-	defer ui.TrackCursor(image.Pt(ebiten.CursorPosition()))()
+	defer ui.TrackCursor(w.Events.Cursor)()
 	screen.Fill(theme.Background)
 	w.DrawShell(screen, w.statusBar())
 	w.DrawWorkspaceToolbar(screen)
@@ -24,7 +22,7 @@ func (w *workspace) Draw(screen *ebiten.Image) {
 	defer w.drawWorkspaceHistory(screen)
 
 	if active := w.activeEditor(); active != nil {
-		active.Draw(view.Frame{Screen: screen, Cursor: image.Pt(ebiten.CursorPosition()), Content: w.ContentBounds(), Toolbar: w.SecondaryToolbar(), DrawSurface: w.drawSurface})
+		active.Draw(view.Frame{Screen: screen, Cursor: w.Events.Cursor, Content: w.ContentBounds(), Toolbar: w.SecondaryToolbar(), DrawSurface: w.drawSurface})
 	}
 }
 

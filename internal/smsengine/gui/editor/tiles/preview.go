@@ -5,6 +5,7 @@ import (
 	"image"
 
 	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
@@ -74,7 +75,7 @@ func drawRoom(screen *ebiten.Image, panel ui.CanvasPanel, layout [][]int, projec
 	}
 }
 
-func updateRoomScroll(panel ui.CanvasPanel, layout [][]int, zoom *int, offset *image.Point, drag *ui.CanvasScroll, cursor image.Point, clicked, pressed bool) bool {
+func updateRoomScroll(in interaction.Input, panel ui.CanvasPanel, layout [][]int, zoom *int, offset *image.Point, drag *ui.CanvasScroll, cursor image.Point, clicked, pressed bool) bool {
 	area := panel.Viewport
 	scale := *zoom
 	if scale == 0 {
@@ -86,7 +87,7 @@ func updateRoomScroll(panel ui.CanvasPanel, layout [][]int, zoom *int, offset *i
 		return true
 	}
 	if cursor.In(area) && !pressed {
-		x, y, wheel := ui.CanvasWheel()
+		x, y, wheel := in.CanvasWheel()
 		if wheel != 0 {
 			next := max(1, min(128, scale+wheelStep(wheel)))
 			current := roomGeometryAtZoom(area, layout, *offset, scale)

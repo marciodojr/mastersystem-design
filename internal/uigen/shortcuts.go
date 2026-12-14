@@ -100,7 +100,7 @@ func generateShortcuts(data []byte) ([]byte, error) {
 	scopes := shortcutScopes()
 	used := map[string][]string{}
 	var source bytes.Buffer
-	fmt.Fprintf(&source, "%spackage ui\n\nimport \"github.com/hajimehoshi/ebiten/v2\"\n\nvar shortcuts = map[Shortcut][]chord{\n", header)
+	fmt.Fprintf(&source, "%spackage interaction\n\nvar shortcuts = map[Shortcut][]chord{\n", header)
 	for _, id := range slices.Sorted(maps.Keys(config.Shortcuts)) {
 		scope, ok := scopes[id]
 		if !ok {
@@ -120,7 +120,7 @@ func generateShortcuts(data []byte) ([]byte, error) {
 				}
 			}
 			used[label] = append(used[label], id)
-			fmt.Fprintf(&source, "{key:ebiten.Key%s, ctrl:%t, shift:%t, label:%q},", key, ctrl, shift, label)
+			fmt.Fprintf(&source, "{key:%q, ctrl:%t, shift:%t, label:%q},", key, ctrl, shift, label)
 		}
 		fmt.Fprintln(&source, "},")
 	}
@@ -144,7 +144,7 @@ func generateGestures(source *bytes.Buffer, gestures map[string]string) error {
 		"map.add_selection": "map click", "map.scroll_inspector": "inspector wheel",
 	}
 	used := map[string]string{}
-	fmt.Fprintln(source, "var gestureKeys = map[Gesture]ebiten.Key{")
+	fmt.Fprintln(source, "var gestureKeys = map[Gesture]string{")
 	for _, id := range slices.Sorted(maps.Keys(gestures)) {
 		group, ok := groups[id]
 		if !ok {
@@ -159,7 +159,7 @@ func generateGestures(source *bytes.Buffer, gestures map[string]string) error {
 			return fmt.Errorf("gesture key %q conflicts between %s and %s", name, other, id)
 		}
 		used[group+key] = id
-		fmt.Fprintf(source, "%q:ebiten.Key%s,\n", id, key)
+		fmt.Fprintf(source, "%q:%q,\n", id, key)
 	}
 	for _, id := range slices.Sorted(maps.Keys(groups)) {
 		if _, ok := gestures[id]; !ok {

@@ -3,10 +3,7 @@ package editor
 import (
 	"reflect"
 
-	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/marciodojr/mastersystem-design/internal/edit"
-	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	mapeditor "github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/maps"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/history"
@@ -30,9 +27,9 @@ func (w *workspace) historyKind() history.Kind {
 }
 
 func (w *workspace) startsEdit(clicked bool) bool {
-	actorDelete := w.Tab == shell.SpritesTab && (ui.Shortcut("sprite.delete_part").Pressed() ||
-		inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonRight))
-	return clicked || actorDelete || ui.Shortcut("confirm").Pressed()
+	actorDelete := w.Tab == shell.SpritesTab && (w.Events.Pressed("sprite.delete_part") ||
+		w.Events.Right.Clicked)
+	return clicked || actorDelete || w.Events.Pressed("confirm")
 }
 
 func (w *workspace) canRestore(redo bool) bool {

@@ -130,10 +130,10 @@ func MapHistoryCommand(redo bool) string {
 }
 
 func (w *Editor) updateHistoryShortcut() bool {
-	if ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft) {
+	if w.Events.Left.Down {
 		return false
 	}
-	redo, ok := ui.HistoryShortcut()
+	redo, ok := w.Events.HistoryShortcut()
 	if ok {
 		w.ExecuteMap(MapHistoryCommand(redo))
 	}

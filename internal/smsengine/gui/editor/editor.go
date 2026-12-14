@@ -45,7 +45,7 @@ type actorTab struct{ *workspace }
 func (a actorTab) Activate()   {}
 func (a actorTab) Deactivate() { a.deactivateActors() }
 func (a actorTab) Update(in view.Input) error {
-	a.updateActors(in.Cursor.Sub(in.Content.Min))
+	a.updateActors(in.Events.Cursor.Sub(in.Content.Min))
 	return nil
 }
 

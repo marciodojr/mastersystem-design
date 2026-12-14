@@ -7,7 +7,7 @@ import (
 	"strconv"
 
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/inpututil"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 )
@@ -19,7 +19,7 @@ type dock struct {
 type browserState struct {
 	cache                          thumbnailCache
 	menu, query                    string
-	search                         ui.TextInput
+	search                         interaction.TextInput
 	zoom, anchor                   int
 	focus, ids, grid, drag, reveal bool
 	extra                          []int
@@ -50,7 +50,7 @@ func (e *editor) dockInput(l editorLayout, clicked bool) bool {
 	}
 	d.height = max(100, min(e.size.Y-400, l.browser.Max.Y-e.cursor.Y+d.grab))
 	e.browser.reveal = true
-	d.resizing = mouseHeld()
+	d.resizing = e.Events.MouseHeld()
 	return true
 }
 
@@ -95,7 +95,7 @@ func (e *editor) drawMenus(s *ebiten.Image, l editorLayout) {
 		r := box(l.browser.Min.X+6, l.browser.Min.Y+6, l.browser.Dx()-12, 36)
 		rect(s, r, theme.Canvas)
 		theme.DrawTextInput(s, e.face, box(r.Min.X, r.Min.Y, r.Dx()-240, 36), e.setName.field, e.setName.name, tileLabels["set_name"], true)
-		e.caption(s, box(r.Max.X-230, r.Min.Y, 230, 36), ui.ConfirmationHelp(tileLabels["set_help"]))
+		e.caption(s, box(r.Max.X-230, r.Min.Y, 230, 36), interaction.ConfirmationHelp(tileLabels["set_help"]))
 	}
 }
 
@@ -203,7 +203,7 @@ func (e *editor) drawTileList(s *ebiten.Image, l editorLayout) {
 		for i := range slots {
 			slots[i] = i
 		}
-		e.caption(s, box(l.browser.Min.X+10, l.browser.Min.Y+8, l.browser.Dx()-18, 30), fmt.Sprintf("Set contents    %d / %d     •     Wheel to scroll    "+ui.Gesture("canvas.zoom").Label()+" + wheel to zoom", min(active+1, len(slots)), len(slots)))
+		e.caption(s, box(l.browser.Min.X+10, l.browser.Min.Y+8, l.browser.Dx()-18, 30), fmt.Sprintf("Set contents    %d / %d     •     Wheel to scroll    "+interaction.Gesture("canvas.zoom").Label()+" + wheel to zoom", min(active+1, len(slots)), len(slots)))
 	} else {
 		theme.DrawTextInput(s, e.face, l.find(), b.search, b.query, tileLabels["find"], true)
 		e.caption(s, box(l.find().Max.X+6, l.find().Min.Y, l.op(0).Min.X-l.find().Max.X-8, 30), fmt.Sprintf("%d tiles · %d×", len(slots), min(b.zoom, (l.browser.Dy()-54)/8)))
@@ -211,7 +211,7 @@ func (e *editor) drawTileList(s *ebiten.Image, l editorLayout) {
 			r := l.op(i)
 			e.button(s, r, op.label, op.id == "ids" && b.ids || op.id == "grid" && b.grid || op.id == "expand" && l.browser.Dy() > 110)
 			if e.cursor.In(r) {
-				e.tip = ui.Shortcut("tile.browser." + op.id).Hint(op.hint)
+				e.tip = interaction.Shortcut("tile.browser." + op.id).Hint(op.hint)
 			}
 		}
 	}
@@ -273,7 +273,7 @@ func (e *editor) browserInput(l editorLayout, clicked bool) bool {
 	b := &e.browser
 	c := e.cursor
 
-	if ui.Shortcut("cancel").Pressed() && !b.focus && !e.overflow {
+	if e.Events.Pressed("cancel") && !b.focus && !e.overflow {
 		if b.menu != "" || e.tileFilter.Open {
 			b.menu = ""
 			e.tileFilter.Open = false
@@ -287,7 +287,7 @@ func (e *editor) browserInput(l editorLayout, clicked bool) bool {
 	if l.browser.Empty() || e.overflow {
 		return false
 	}
-	_, wheel := ebiten.Wheel()
+	wheel := e.Events.WheelY
 	if b.menu != "" {
 		if clicked {
 			i := e.menuBounds(l).RowAt(c, len(e.menuControls()))
@@ -340,10 +340,10 @@ func (e *editor) browserInput(l editorLayout, clicked bool) bool {
 	}
 	slots := e.browserSlots()
 	var captured bool
-	b.query, captured = b.search.Update(l.find(), c, clicked, b.query, 20, func(r rune) bool { return r >= '0' && r <= '9' })
-	b.focus = captured && !ui.Shortcut("cancel").Pressed() && !ui.Shortcut("confirm").Pressed()
+	b.query, captured = b.search.Update(e.Events, l.find(), c, clicked, b.query, 20, func(r rune) bool { return r >= '0' && r <= '9' })
+	b.focus = captured && !e.Events.Pressed("cancel") && !e.Events.Pressed("confirm")
 	if captured {
-		if ui.Shortcut("confirm").Pressed() {
+		if e.Events.Pressed("confirm") {
 			id, _ := strconv.ParseUint(b.query, 10, 64)
 			for _, slot := range slots {
 				if uint64(e.tileID(slot)) == id {
@@ -366,14 +366,14 @@ func (e *editor) browserInput(l editorLayout, clicked bool) bool {
 		}
 	}
 	g := e.thumbs(l, len(slots))
-	for i, k := range []ui.Shortcut{"tile.navigate.left", "tile.navigate.right", "tile.navigate.up", "tile.navigate.down"} {
-		if k.Pressed() {
+	for i, k := range []interaction.Shortcut{"tile.navigate.left", "tile.navigate.right", "tile.navigate.up", "tile.navigate.down"} {
+		if e.Events.Pressed(k) {
 			e.resetArt()
 			e.navigateTiles([]int{-1, 1, -g.cols, g.cols}[i], false)
 			return true
 		}
 	}
-	if c.In(l.browser) && wheel != 0 && ui.Gesture("canvas.zoom").Held() {
+	if c.In(l.browser) && wheel != 0 && e.Events.Held("canvas.zoom") {
 		if wheel > 0 {
 			e.execute("tile.browser.in", l)
 		} else {
@@ -387,7 +387,7 @@ func (e *editor) browserInput(l editorLayout, clicked bool) bool {
 	}
 	index := g.at(c)
 	if b.drag {
-		if !mouseHeld() {
+		if !e.Events.MouseHeld() {
 			b.drag = false
 		} else if index >= 0 && slots[index] != e.selectedTile {
 			e.selectRectangle(slots, g.cols, b.anchor, index)
@@ -397,7 +397,7 @@ func (e *editor) browserInput(l editorLayout, clicked bool) bool {
 	if index < 0 {
 		return false
 	}
-	right := inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonRight)
+	right := e.Events.Right.Clicked
 	if !clicked && !right {
 		return false
 	}
@@ -409,7 +409,7 @@ func (e *editor) browserInput(l editorLayout, clicked bool) bool {
 	switch {
 	case right:
 		b.menu = "tiles"
-	case ui.Gesture("tile.toggle_selection").Held():
+	case e.Events.Held("tile.toggle_selection"):
 		if len(extra) == 0 {
 			extra = []int{active}
 		}
@@ -420,7 +420,7 @@ func (e *editor) browserInput(l editorLayout, clicked bool) bool {
 			extra = append(extra, e.selectedTile)
 		}
 		b.extra = extra
-	case ui.Gesture("tile.range_selection").Held():
+	case e.Events.Held("tile.range_selection"):
 		start := max(0, slices.Index(slots, active))
 		b.extra = slices.Clone(slots[min(start, index) : max(start, index)+1])
 	default:

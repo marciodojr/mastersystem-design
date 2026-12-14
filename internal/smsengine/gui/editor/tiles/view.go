@@ -7,7 +7,8 @@ import (
 )
 
 func (v *View) Update(in view.Input) error {
-	point := in.Cursor.Sub(in.Content.Min)
+	v.Events = in.Events
+	point := in.Events.Cursor.Sub(in.Content.Min)
 	if in.Claimed {
 		point = image.Pt(-1, -1)
 	}

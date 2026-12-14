@@ -4,7 +4,6 @@ import (
 	"image"
 	"maps"
 
-	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
 )
 
@@ -53,7 +52,7 @@ func (w *Editor) updateRoomSelection(cursor image.Point, layout Layout, clicked,
 		return true
 	}
 	if clicked {
-		add := ui.Gesture("map.add_selection").Held()
+		add := w.Events.Held("map.add_selection")
 		if !add && room.Selection[cell] && room.included(cell) {
 			room.selectionAnchor = &cell
 			room.dragLeftAnchor = false

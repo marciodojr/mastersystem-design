@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
@@ -226,7 +225,7 @@ func (w *Editor) roomMenu(screen *ebiten.Image, cursor image.Point, click bool) 
 	if !list.Open {
 		return false
 	}
-	_, wheel := ebiten.Wheel()
+	wheel := w.Events.WheelY
 	list.first = max(0, min(count-rows, list.first-int(wheel)))
 	if click {
 		list.Open = false
@@ -240,7 +239,7 @@ func (w *Editor) roomMenu(screen *ebiten.Image, cursor image.Point, click bool) 
 				w.SelectRoom(index)
 			}
 		}
-	} else if ui.Shortcut("cancel").Pressed() || inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonRight) {
+	} else if w.Events.Pressed("cancel") || w.Events.Right.Clicked {
 		list.Open = false
 	}
 	return true

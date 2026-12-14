@@ -7,7 +7,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/inpututil"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/actorview"
@@ -54,9 +54,9 @@ func (w *workspace) updateActors(cursor image.Point) {
 		w.Tab == shell.EntitiesTab {
 		editor.PreviewTicks++
 	}
-	clicked := inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft)
-	pressed := ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft)
-	_, wheel := ebiten.Wheel()
+	clicked := w.Events.Left.Clicked
+	pressed := w.Events.Left.Down
+	wheel := w.Events.WheelY
 	if w.Tab == shell.SpritesTab && !editor.AnimationMode && editor.Field == "" && w.spritePaletteMenu(nil, layout, cursor, clicked) {
 		return
 	}
@@ -78,7 +78,7 @@ func (w *workspace) updateActors(cursor image.Point) {
 		var scrollX, scrollY float64
 		if cursor.In(layout.Canvas.Viewport) && !pressed {
 			var zoomWheel float64
-			scrollX, scrollY, zoomWheel = ui.CanvasWheel()
+			scrollX, scrollY, zoomWheel = w.Events.CanvasWheel()
 			*zoom = ui.ZoomByWheel(*zoom, zoomWheel)
 		}
 		if w.updateActorPan(layout.Canvas, *zoom, cursor, clicked, pressed, scrollX, scrollY) {
@@ -86,7 +86,7 @@ func (w *workspace) updateActors(cursor image.Point) {
 			return
 		}
 	}
-	if w.Tab == shell.SpritesTab && inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) && cursor.In(animationSwitch(layout)) {
+	if w.Tab == shell.SpritesTab && w.Events.Left.Clicked && cursor.In(animationSwitch(layout)) {
 		editor.AnimationMode = !editor.AnimationMode
 		editor.ListOffset = 0
 		editor.Field = ""
@@ -94,17 +94,17 @@ func (w *workspace) updateActors(cursor image.Point) {
 	}
 	if editor.Field != "" {
 		switch {
-		case ui.Shortcut("cancel").Pressed():
+		case w.Events.Pressed("cancel"):
 			editor.Field = ""
-		case ui.Shortcut("confirm").Pressed():
+		case w.Events.Pressed("confirm"):
 			w.finishActorField()
 		default:
-			if ui.Shortcut("text.backspace").Pressed() && len(editor.Input) > 0 {
+			if w.Events.Pressed("text.backspace") && len(editor.Input) > 0 {
 				_, size := utf8.DecodeLastRuneInString(editor.Input)
 				editor.Input = editor.Input[:len(editor.Input)-size]
 			}
 			if len(editor.Input) < 96 {
-				editor.Input += string(ebiten.AppendInputChars(nil))
+				editor.Input += string(w.Events.Text)
 			}
 		}
 		return
@@ -189,7 +189,7 @@ func (w *workspace) drawActors(screen *ebiten.Image) {
 	ui.FillRect(screen, layout.Toolbar.Bounds, theme.Panel)
 	ui.FillRect(screen, layout.List, theme.Panel)
 	ui.FillRect(screen, layout.Right, theme.Panel)
-	view := theme.DrawCanvas(screen, w.Face.Source, layout.Canvas, layout.View.Title, strings.ReplaceAll(layout.View.Status, "{remove}", ui.Shortcut("sprite.delete_part").Primary()))
+	view := theme.DrawCanvas(screen, w.Face.Source, layout.Canvas, layout.View.Title, strings.ReplaceAll(layout.View.Status, "{remove}", interaction.Shortcut("sprite.delete_part").Primary()))
 	if w.Tab != shell.SpritesTab || !e.AnimationMode {
 		e.CanvasPan.Cursor(screen, layout.Canvas.Viewport)
 		if e.Dragging && w.Tab == shell.SpritesTab {
@@ -282,7 +282,8 @@ func (w *workspace) actorTool() actorTool {
 
 func (w *workspace) actorHost() actorview.Host {
 	return actorview.Host{
-		State: &w.actors, Face: w.Face, ListHeight: actorListHeight(w.actorLayout()),
+		Events: w.Events,
+		State:  &w.actors, Face: w.Face, ListHeight: actorListHeight(w.actorLayout()),
 		Warn: w.Logs.Warn, Label: w.Label, Button: w.Button, Short: w.Short,
 		Viewport: w.actorViewport, Palette: w.spritePalette,
 		Graphics: w.tiles.Snapshot,

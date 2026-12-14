@@ -16,9 +16,10 @@ func (v *View) surface(content image.Rectangle) ui.Surface {
 }
 
 func (v *View) Update(in view.Input) error {
-	point := v.surface(in.Content).Local(in.Cursor)
-	if in.Clicked && in.Cursor.In(in.Toolbar.Bounds) {
-		v.ClickToolbar(in.Cursor, in.Toolbar)
+	v.Events = in.Events
+	point := v.surface(in.Content).Local(in.Events.Cursor)
+	if in.Events.Left.Clicked && in.Events.Cursor.In(in.Toolbar.Bounds) {
+		v.ClickToolbar(in.Events.Cursor, in.Toolbar)
 		return nil
 	}
 	return v.UpdateAt(point.X, point.Y)

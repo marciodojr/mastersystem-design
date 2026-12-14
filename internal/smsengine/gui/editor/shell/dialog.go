@@ -24,7 +24,7 @@ func (w *State) DialogLayout() ui.Dialog {
 }
 
 func (w *State) UpdateDialog(cursor image.Point, clicked bool) error {
-	switch w.DialogLayout().Action(cursor, clicked) {
+	switch w.DialogLayout().Action(w.Events, cursor, clicked) {
 	case ui.DialogCancel:
 		if w.Dialog == ReplaceDialog {
 			w.Dialog = FolderDialog
@@ -62,12 +62,12 @@ func (w *State) FolderBounds() image.Rectangle {
 }
 
 func (w *State) editFolderPath(cursor image.Point, clicked bool) {
-	if ui.Shortcut("text.select_all").Pressed() {
+	if w.Events.Pressed("text.select_all") {
 		w.Folder, w.FolderError = "", ""
 		w.FolderField.Focus("")
 		return
 	}
-	value, _ := w.FolderField.Update(w.FolderBounds(), cursor, clicked, w.Folder, math.MaxInt, nil)
+	value, _ := w.FolderField.Update(w.Events, w.FolderBounds(), cursor, clicked, w.Folder, math.MaxInt, nil)
 	if value != w.Folder {
 		w.Folder, w.FolderError = value, ""
 	}

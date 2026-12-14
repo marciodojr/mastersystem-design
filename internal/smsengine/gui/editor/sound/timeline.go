@@ -7,7 +7,6 @@ import (
 	"math"
 	"sort"
 
-	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/sound"
 )
@@ -204,7 +203,7 @@ func (e *editor) dragBoundary(x int) {
 func (e *editor) updateTimeline(p image.Point, l soundLayout) bool {
 	t := e.activeTimeline()
 	if t.scrolling {
-		if ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft) {
+		if e.Events.Left.Down {
 			t.scroll = e.axis(l).bar.OffsetAt(p, t.grab)
 		} else {
 			t.scrolling = false
@@ -212,7 +211,7 @@ func (e *editor) updateTimeline(p image.Point, l soundLayout) bool {
 		return true
 	}
 	if p.In(l.panel.Viewport) {
-		dx, dy := ebiten.Wheel()
+		dx, dy := e.Events.WheelX, e.Events.WheelY
 		if dx != 0 || dy != 0 {
 			a := e.axis(l)
 			t.scroll = max(0, min(a.extent-a.area.Dx(), a.offset-int((dx+dy)*64)))
@@ -223,17 +222,17 @@ func (e *editor) updateTimeline(p image.Point, l soundLayout) bool {
 
 func (e *editor) timelineKeys() {
 	switch {
-	case ui.Shortcut("sound.previous_step").Pressed():
+	case e.Events.Pressed("sound.previous_step"):
 		e.selectStep(e.stepIndex() - 1)
-	case ui.Shortcut("sound.next_step").Pressed():
+	case e.Events.Pressed("sound.next_step"):
 		e.selectStep(e.stepIndex() + 1)
-	case ui.Shortcut("sound.zoom_in").Pressed():
+	case e.Events.Pressed("sound.zoom_in"):
 		e.runToolbarAction("zoom_in")
-	case ui.Shortcut("sound.zoom_out").Pressed():
+	case e.Events.Pressed("sound.zoom_out"):
 		e.runToolbarAction("zoom_out")
-	case ui.Shortcut("sound.fit").Pressed():
+	case e.Events.Pressed("sound.fit"):
 		e.runToolbarAction("fit")
-	case ui.Shortcut("sound.preview").Pressed():
+	case e.Events.Pressed("sound.preview"):
 		e.runToolbarAction("preview")
 	}
 }

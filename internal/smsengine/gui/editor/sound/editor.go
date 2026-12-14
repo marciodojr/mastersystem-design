@@ -7,11 +7,10 @@ import (
 	"slices"
 	"time"
 
-	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/audio"
-	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/marciodojr/mastersystem-design/internal/edit"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/assetlibrary"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/sound"
@@ -24,6 +23,7 @@ const (
 )
 
 type editor struct {
+	Events          interaction.Input
 	monitor         monitorState
 	waves           waveformCache
 	timeline        timelineState
@@ -131,7 +131,7 @@ func (e *editor) UpdateAt(x, y int) error {
 	e.cursor = cursor
 	if e.confirmDialog.Open {
 		e.stop()
-		action := e.confirmDialog.Update(e.dimensions(), cursor, inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft))
+		action := e.confirmDialog.Update(e.Events, e.dimensions(), cursor, e.Events.Left.Clicked)
 		switch action {
 		case ui.DialogCancel:
 			e.confirmRemove = false
@@ -145,11 +145,11 @@ func (e *editor) UpdateAt(x, y int) error {
 		return nil
 	}
 	if e.gesture.Active() {
-		e.gesture.Route(!ui.Shortcut("cancel").Pressed(), ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft), cursor, true)
+		e.gesture.Route(!e.Events.Pressed("cancel"), e.Events.Left.Down, cursor, true)
 		return nil
 	}
 	l := e.layout()
-	if inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) && cursor.In(l.rail) {
+	if e.Events.Left.Clicked && cursor.In(l.rail) {
 		if e.commitEdits() {
 			e.execute("mode", soundModes.actionAt(cursor, l.mode))
 		}
@@ -165,10 +165,10 @@ func (e *editor) updateEditor(cursor image.Point, l soundLayout) {
 		return
 	}
 	if cursor.In(l.browser) {
-		dx, dy := ebiten.Wheel()
+		dx, dy := e.Events.WheelX, e.Events.WheelY
 		e.scrollEffects(-int(dx + dy))
 	}
-	if inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) {
+	if e.Events.Left.Clicked {
 		if e.commitEdits() && !e.clickNumber(cursor) {
 			e.click(cursor)
 		}

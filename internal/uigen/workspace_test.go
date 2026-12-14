@@ -28,6 +28,12 @@ func copyUI(t *testing.T, root string) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// Some generated packages own no YAML inputs.
+	for _, def := range definitions() {
+		if err := os.MkdirAll(filepath.Dir(filepath.Join(root, def.output)), 0755); err != nil {
+			t.Fatal(err)
+		}
+	}
 	for path := range m.inputs {
 		rel, err := filepath.Rel("../..", path)
 		if err != nil {

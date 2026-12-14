@@ -3,12 +3,12 @@ package tiles
 import (
 	"image"
 
-	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 )
 
 type setNameEdit struct {
-	field    ui.TextInput
+	field    interaction.TextInput
 	id       tile.SetID
 	copyFrom tile.SetID
 	name     string
@@ -22,9 +22,9 @@ func (editor *editor) HasTextFocus() bool {
 func (editor *editor) updateSetName() {
 	edit := editor.setName
 	switch {
-	case ui.Shortcut("cancel").Pressed():
+	case editor.Events.Pressed("cancel"):
 		editor.setName = nil
-	case ui.Shortcut("confirm").Pressed():
+	case editor.Events.Pressed("confirm"):
 		firstNewSlot := len(editor.project.Tiles)
 		var err error
 		var action string
@@ -53,9 +53,9 @@ func (editor *editor) updateSetName() {
 		editor.markDirty()
 		editor.setName = nil
 	default:
-		if ui.Shortcut("text.select_all").Pressed() {
+		if editor.Events.Pressed("text.select_all") {
 			edit.name = ""
 		}
-		edit.name, _ = edit.field.Update(image.Rectangle{}, editor.cursor, false, edit.name, 96, nil)
+		edit.name, _ = edit.field.Update(editor.Events, image.Rectangle{}, editor.cursor, false, edit.name, 96, nil)
 	}
 }

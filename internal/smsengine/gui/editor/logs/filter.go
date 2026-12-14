@@ -98,7 +98,7 @@ func (w *Editor) UpdateLogFilter(cursor image.Point, clicked bool) bool {
 			w.SetLogFilter(w.LogFilter.Choose(row, menu.MultiSelect))
 		}
 		w.LogFilterOpen = row >= 0 && menu.MultiSelect
-	} else if ui.Shortcut("cancel").Pressed() {
+	} else if w.Events.Pressed("cancel") {
 		w.LogFilterOpen = false
 	}
 	return true

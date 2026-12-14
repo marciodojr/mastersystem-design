@@ -3,82 +3,14 @@ package ui
 import (
 	"image"
 	"math"
-	"time"
-	"unicode"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 )
 
-// TextInput holds interaction state for a single-line field. The caller owns its value.
-type TextInput struct {
-	focused  bool
-	caret    int
-	activity time.Time
-}
-
-// Focus places the caret at the end when opening an inline editor.
-func (field *TextInput) Focus(value string) {
-	field.focused = true
-	field.caret = len([]rune(value))
-	field.activity = time.Now()
-}
-
-func (field *TextInput) Focused() bool { return field.focused }
-
-func (field *TextInput) Blur() { field.focused = false }
-
-// Update handles keyboard input for a focused field and reports whether it captured input.
-// An optional accept function limits input to characters allowed by the caller.
-func (field *TextInput) Update(bounds image.Rectangle, cursor image.Point, clicked bool, value string, maxLength int, accept func(rune) bool) (string, bool) {
-	if clicked {
-		field.Blur()
-		if cursor.In(bounds) {
-			field.Focus(value)
-		}
-	}
-	if !field.focused {
-		return value, false
-	}
-	if Shortcut("cancel").Pressed() || Shortcut("confirm").Pressed() {
-		field.Blur()
-		return value, true
-	}
-	characters := []rune(value)
-	field.caret = min(field.caret, len(characters))
-	previous := field.caret
-	switch {
-	case Shortcut("text.left").Pressed():
-		field.caret = max(0, field.caret-1)
-	case Shortcut("text.right").Pressed():
-		field.caret = min(len(characters), field.caret+1)
-	case Shortcut("text.home").Pressed():
-		field.caret = 0
-	case Shortcut("text.end").Pressed():
-		field.caret = len(characters)
-	case Shortcut("text.backspace").Pressed() && field.caret > 0:
-		field.caret--
-		characters = append(characters[:field.caret], characters[field.caret+1:]...)
-	case Shortcut("text.delete").Pressed() && field.caret < len(characters):
-		characters = append(characters[:field.caret], characters[field.caret+1:]...)
-	}
-	for _, char := range ebiten.AppendInputChars(nil) {
-		if len(characters) < maxLength && !unicode.IsControl(char) && (accept == nil || accept(char)) {
-			characters = append(characters, 0)
-			copy(characters[field.caret+1:], characters[field.caret:])
-			characters[field.caret] = char
-			field.caret++
-		}
-	}
-	updated := string(characters)
-	if updated != value || field.caret != previous {
-		field.activity = time.Now()
-	}
-	return updated, true
-}
-
-// DrawTextInput draws a shared text field and a solid blinking caret.
-func (theme Theme) DrawTextInput(screen *ebiten.Image, source *text.GoTextFaceSource, bounds image.Rectangle, field TextInput, value, placeholder string, enabled bool) {
+// DrawTextInput draws a shared text field and a blinking caret.
+func (theme Theme) DrawTextInput(screen *ebiten.Image, source *text.GoTextFaceSource, bounds image.Rectangle, field interaction.TextInput, value, placeholder string, enabled bool) {
 	if bounds.Empty() || !bounds.Overlaps(screen.Bounds()) {
 		return
 	}
@@ -94,25 +26,25 @@ func (theme Theme) DrawTextInput(screen *ebiten.Image, source *text.GoTextFaceSo
 	face := &text.GoTextFace{Source: source, Size: ButtonFontSize}
 	foreground := theme.Text
 	caption := value
-	if !enabled || value == "" && !field.focused {
+	if !enabled || value == "" && !field.Focused() {
 		foreground = theme.SecondaryText
 	}
-	if value == "" && !field.focused {
+	if value == "" && !field.Focused() {
 		caption = placeholder
 	}
 	x := textBounds.Min.X
 	y := bounds.Min.Y + (bounds.Dy()-buttonLineHeight)/2
 	caretX := x
-	if field.focused && enabled {
+	if field.Focused() && enabled {
 		FillRect(screen, image.Rect(bounds.Min.X, bounds.Max.Y-2, bounds.Max.X, bounds.Max.Y), theme.Accent)
 		characters := []rune(value)
-		width, _ := text.Measure(string(characters[:min(field.caret, len(characters))]), face, 0)
+		width, _ := text.Measure(string(characters[:min(field.Caret(), len(characters))]), face, 0)
 		advance := int(math.Round(width))
 		x -= max(0, advance+3-textBounds.Dx())
 		caretX = x + advance
 	}
 	DrawLabel(clipped, face, caption, image.Pt(x, y), foreground)
-	if field.focused && enabled && time.Since(field.activity)/(500*time.Millisecond)%2 == 0 {
+	if enabled && field.CaretVisible() {
 		FillRect(clipped, image.Rect(caretX, y, caretX+2, y+buttonLineHeight), theme.Text)
 	}
 }

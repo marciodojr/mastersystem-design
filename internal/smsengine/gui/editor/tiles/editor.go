@@ -7,11 +7,10 @@ import (
 
 	editorview "github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/view"
 
-	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/marciodojr/mastersystem-design/internal/command"
 	"github.com/marciodojr/mastersystem-design/internal/edit"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/assetlibrary"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/projectassets"
@@ -50,6 +49,7 @@ type tileSession struct {
 }
 
 type editor struct {
+	Events interaction.Input
 	tileSession
 	module        *Module
 	panels        map[tileComponent]tilePanel
@@ -94,7 +94,7 @@ func (editor *editor) UpdateAt(x, y int) error {
 	cursor := image.Pt(x, y)
 	editor.cursor = cursor
 	if editor.confirmDialog.Open {
-		action := editor.confirmDialog.Update(editor.size, cursor, inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft))
+		action := editor.confirmDialog.Update(editor.Events, editor.size, cursor, editor.Events.Left.Clicked)
 		switch action {
 		case ui.DialogCancel:
 			editor.CancelRemoval()
@@ -113,21 +113,21 @@ func (editor *editor) UpdateAt(x, y int) error {
 		return nil
 	}
 	layout := editor.layout()
-	clicked := inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft)
+	clicked := editor.Events.Left.Clicked
 	if editor.colors.previews.open {
 		editor.previewInput(clicked)
 		return nil
 	}
 	if editor.gesture.Active() {
-		if ui.Shortcut("cancel").Pressed() {
+		if editor.Events.Pressed("cancel") {
 			editor.cancelStroke()
 			return nil
 		}
-		held := ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft)
+		held := editor.Events.Left.Down
 		if editor.stroke.right {
-			held = ebiten.IsMouseButtonPressed(ebiten.MouseButtonRight)
+			held = editor.Events.Right.Down
 		}
-		if held && editor.actionShortcut(layout, ui.Shortcut.Pressed) {
+		if held && editor.actionShortcut(layout, editor.Events.Pressed) {
 			return nil
 		}
 		p, inside := layout.cell(cursor)

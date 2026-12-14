@@ -1,17 +1,15 @@
-package ui
+package interaction
 
 import (
 	"runtime"
 	"testing"
-
-	"github.com/hajimehoshi/ebiten/v2"
 )
 
 func TestShortcutAlternatives(t *testing.T) {
 	const test Shortcut = "test.action"
 	shortcuts[test] = []chord{
-		{key: ebiten.KeyZ, ctrl: true, shift: true, label: "Ctrl+Shift+Z"},
-		{key: ebiten.KeyY, ctrl: true, label: "Ctrl+Y"},
+		{key: "Z", ctrl: true, shift: true, label: "Ctrl+Shift+Z"},
+		{key: "Y", ctrl: true, label: "Ctrl+Y"},
 	}
 	defer delete(shortcuts, test)
 	z, y := shortcuts[test][0], shortcuts[test][1]

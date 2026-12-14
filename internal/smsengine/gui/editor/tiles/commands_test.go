@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/marciodojr/mastersystem-design/internal/command"
-	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 )
 
@@ -22,8 +22,8 @@ func commandView(t *testing.T) *editor {
 	return v.editor
 }
 
-func pressed(want ui.Shortcut) func(ui.Shortcut) bool {
-	return func(action ui.Shortcut) bool { return action == want }
+func pressed(want interaction.Shortcut) func(interaction.Shortcut) bool {
+	return func(action interaction.Shortcut) bool { return action == want }
 }
 
 func TestFitButtonAndShortcut(t *testing.T) {
@@ -48,7 +48,7 @@ func TestFitButtonAndShortcut(t *testing.T) {
 				e.pixelOffset, e.previewOffset, e.generation.previewOffset = offset, offset, offset
 				if input == "click" {
 					clickFit(t, e)
-				} else if !e.toolbarShortcut(e.layout(), pressed(ui.Shortcut(e.mode().commandID("fit")))) {
+				} else if !e.toolbarShortcut(e.layout(), pressed(interaction.Shortcut(e.mode().commandID("fit")))) {
 					t.Fatal("F was not handled")
 				}
 				if got := [3]int{e.zoomStep, e.roomZoom, e.generation.previewZoom}; got != tc.want {
@@ -86,18 +86,18 @@ func TestModeCommandsAndFocus(t *testing.T) {
 			t.Fatalf("inactive %q: %v", id, err)
 		}
 	}
-	if e.toolbarShortcut(l, pressed(ui.Shortcut(e.mode().commandID("fit")))) || e.generation.previewZoom != 12 || e.zoomStep != 42 {
+	if e.toolbarShortcut(l, pressed(interaction.Shortcut(e.mode().commandID("fit")))) || e.generation.previewZoom != 12 || e.zoomStep != 42 {
 		t.Fatal("Library received Fit")
 	}
 	e.selectMode(tileModeEditor)
 	l = e.layout()
 	e.browser.focus = true
-	if e.toolbarShortcut(l, pressed(ui.Shortcut(e.mode().commandID("fit")))) {
+	if e.toolbarShortcut(l, pressed(interaction.Shortcut(e.mode().commandID("fit")))) {
 		t.Fatal("shortcut took text input")
 	}
 	e.browser.focus = false
 	e.confirmDialog.Open = true
-	if e.toolbarShortcut(l, pressed(ui.Shortcut(e.mode().commandID("fit")))) || e.commands.Enabled("tile.editor.fit") {
+	if e.toolbarShortcut(l, pressed(interaction.Shortcut(e.mode().commandID("fit")))) || e.commands.Enabled("tile.editor.fit") {
 		t.Fatal("modal allowed Fit")
 	}
 	clickFit(t, e)

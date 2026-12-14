@@ -6,7 +6,7 @@ import (
 	"slices"
 
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
 )
 
@@ -266,11 +266,11 @@ func (w *Editor) RegionAction(section, id string) {
 }
 
 func (w *Editor) regionShortcut() bool {
-	if ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft) {
+	if w.Events.Left.Down {
 		return false
 	}
 	for _, action := range []string{"copy", "paste", "cut", "duplicate", "all", "delete"} {
-		if ui.Shortcut("map." + action).Pressed() {
+		if w.Events.Pressed(interaction.Shortcut("map." + action)) {
 			if action == "all" {
 				w.RegionAction("region", "all")
 			} else {
@@ -279,8 +279,8 @@ func (w *Editor) regionShortcut() bool {
 			return true
 		}
 	}
-	for i, key := range []ui.Shortcut{"map.left", "map.right", "map.up", "map.down"} {
-		if key.Pressed() {
+	for i, key := range []interaction.Shortcut{"map.left", "map.right", "map.up", "map.down"} {
+		if w.Events.Pressed(key) {
 			if err := w.Room.MoveSelectedTiles([]image.Point{{-1, 0}, {1, 0}, {0, -1}, {0, 1}}[i]); err != nil {
 				w.Warn(err)
 			}

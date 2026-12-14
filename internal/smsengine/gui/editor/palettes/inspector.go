@@ -6,8 +6,8 @@ import (
 	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
-	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/projectassets"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 )
@@ -37,7 +37,7 @@ func (v palettePass) inspector(r image.Rectangle, a projectassets.Palette) {
 		}
 	}
 	if v.s == nil && v.cursor.In(r) {
-		_, wheel := ebiten.Wheel()
+		wheel := v.Events.WheelY
 		p.Scroll -= int(wheel * 38)
 	}
 	p.Scroll = max(0, min(p.Scroll, total-r.Dy()))
@@ -203,13 +203,13 @@ func (v palettePass) form(r image.Rectangle) {
 		if v.s != nil {
 			theme.DrawTextInput(v.s, v.Face.Source, field, p.Field, p.Name, "Palette name", true)
 		} else {
-			p.Name, _ = p.Field.Update(field, v.cursor, v.click, p.Name, 64, nil)
-			if ui.Shortcut("confirm").Pressed() {
+			p.Name, _ = p.Field.Update(v.Events, field, v.cursor, v.click, p.Name, 64, nil)
+			if v.Events.Pressed("confirm") {
 				v.Apply(p.Action, 0)
 				return
 			}
 		}
-		v.label(paletteBox(x, y+80, width, 26), ui.ConfirmationHelp("{confirm} to confirm · {cancel} to cancel"))
+		v.label(paletteBox(x, y+80, width, 26), interaction.ConfirmationHelp("{confirm} to confirm · {cancel} to cancel"))
 	}
 	if v.button(paletteBox(x, y+126, width/2-3, 32), p.Action, true) {
 		v.Apply(p.Action, 0)

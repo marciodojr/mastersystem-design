@@ -4,6 +4,7 @@ import (
 	"image"
 	"testing"
 
+	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 )
@@ -17,7 +18,7 @@ func TestRemovalConfirmationUsesSharedDialogActions(t *testing.T) {
 	dialog := ui.LayoutDialog(editor.size, 560, 68)
 	editor.cursor = dialog.Cancel.Min
 	editor.confirmDialog.Open = true
-	action := editor.confirmDialog.Update(editor.size, editor.cursor, true)
+	action := editor.confirmDialog.Update(interaction.Input{}, editor.size, editor.cursor, true)
 	if action != ui.DialogCancel {
 		t.Fatal("Cancel button did not cancel removal")
 	}
@@ -27,7 +28,7 @@ func TestRemovalConfirmationUsesSharedDialogActions(t *testing.T) {
 	}
 	editor.confirmRemoval(false)
 	editor.cursor = dialog.Confirm.Min
-	if editor.confirmDialog.Update(editor.size, editor.cursor, true) != ui.DialogConfirm {
+	if editor.confirmDialog.Update(interaction.Input{}, editor.size, editor.cursor, true) != ui.DialogConfirm {
 		t.Fatal("Confirm button did not confirm removal")
 	}
 	editor.confirmRemovalAccepted()

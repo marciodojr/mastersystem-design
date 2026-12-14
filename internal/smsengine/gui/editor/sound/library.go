@@ -4,14 +4,14 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/assetlibrary"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/sound"
 )
 
 type soundCuration struct {
 	open, publish    bool
-	input            ui.TextInput
+	input            interaction.TextInput
 	query, name      string
 	entries, matches []assetlibrary.Entry
 	page, index      int

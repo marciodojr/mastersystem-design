@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
@@ -100,34 +99,34 @@ func (w *Editor) SelectedLogText() string {
 func (w *Editor) updateLogText() {
 	w.WrapLog()
 	_, _, visible := w.logWindow()
-	_, wheel := ebiten.Wheel()
+	wheel := w.Events.WheelY
 	w.LogOffset += int(wheel * shell.LogWheelRows)
 
 	switch {
-	case ui.Shortcut("log.page_up").Pressed():
+	case w.Events.Pressed("log.page_up"):
 		w.LogOffset += visible
-	case ui.Shortcut("log.page_down").Pressed():
+	case w.Events.Pressed("log.page_down"):
 		w.LogOffset -= visible
-	case ui.Shortcut("log.home").Pressed():
+	case w.Events.Pressed("log.home"):
 		w.LogOffset = len(w.logRows)
-	case ui.Shortcut("log.end").Pressed():
+	case w.Events.Pressed("log.end"):
 		w.LogOffset = 0
-	case ui.Shortcut("log.select_all").Pressed() && len(w.logRows) > 0:
+	case w.Events.Pressed("log.select_all") && len(w.logRows) > 0:
 		first, last := w.logRows[0], w.logRows[len(w.logRows)-1]
 		w.logAnchor, w.logCaret = logPosition{first.Line, first.first}, logPosition{last.Line, last.first + len(last.text)}
-	case ui.Shortcut("log.copy").Pressed():
+	case w.Events.Pressed("log.copy"):
 		if selection := w.SelectedLogText(); selection != "" {
 			if err := w.Clipboard.copy(selection); err != nil {
 				w.Warn(err)
 			}
 		}
 	}
-	x, y := ebiten.CursorPosition()
+	cursor := w.Events.Cursor
 	bounds := w.LogTextBounds()
-	clicked := inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft)
-	pressed := ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft) && !w.PointerClaimed
+	clicked := w.Events.Left.Clicked
+	pressed := w.Events.Left.Down && !w.PointerClaimed
 	bar := w.LogScrollbar()
-	cursor := image.Pt(x, y)
+
 	if !pressed {
 		w.LogScrollDragging = false
 	}
@@ -143,20 +142,20 @@ func (w *Editor) updateLogText() {
 	if !pressed {
 		w.LogDragging = false
 	}
-	start := clicked && pressed && image.Pt(x, y).In(bounds)
+	start := clicked && pressed && cursor.In(bounds)
 	if w.LogDragging && !start {
-		if y < bounds.Min.Y {
+		if cursor.Y < bounds.Min.Y {
 			w.LogOffset++
 		}
-		if y >= bounds.Max.Y {
+		if cursor.Y >= bounds.Max.Y {
 			w.LogOffset--
 		}
 	}
 	w.LogOffset = min(max(0, w.LogOffset), max(0, len(w.logRows)-visible))
 	first, end, _ := w.logWindow()
 	if (start || w.LogDragging) && first < end {
-		row := w.logRows[min(end-1, first+max(0, (y-bounds.Min.Y)/shell.LogLineHeight))]
-		column := min(len(row.text), max(0, int(math.Round(float64(x-bounds.Min.X)/w.logCharWidth()))))
+		row := w.logRows[min(end-1, first+max(0, (cursor.Y-bounds.Min.Y)/shell.LogLineHeight))]
+		column := min(len(row.text), max(0, int(math.Round(float64(cursor.X-bounds.Min.X)/w.logCharWidth()))))
 		w.logCaret = logPosition{row.Line, row.first + column}
 		if start {
 			w.logAnchor, w.LogDragging = w.logCaret, true

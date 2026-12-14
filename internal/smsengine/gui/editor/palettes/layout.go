@@ -72,14 +72,14 @@ func (w *Editor) panel(s *ebiten.Image, cursor image.Point, click bool, body ima
 		}
 	}
 	if s == nil {
-		if ui.Shortcut("cancel").Pressed() {
+		if w.Events.Pressed("cancel") {
 			p.Cancel()
 			p.Search.Blur()
 			p.Resizing = false
 			return
 		}
 		if p.Resizing {
-			p.Resizing = ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft)
+			p.Resizing = w.Events.Left.Down
 			p.Height = max(100, min(b.Max.Y-cursor.Y+p.Grab, b.Dy()+l.Canvas.Dy()-300))
 			return
 		}
@@ -178,7 +178,7 @@ func (v palettePass) browser(b image.Rectangle) bool {
 		if v.s != nil {
 			theme.DrawTextInput(v.s, v.Face.Source, field, p.Search, p.Query, "Find palette", true)
 		} else {
-			q, captured := p.Search.Update(field, v.cursor, v.click, p.Query, 48, nil)
+			q, captured := p.Search.Update(v.Events, field, v.cursor, v.click, p.Query, 48, nil)
 			if q != p.Query {
 				p.Query = q
 				p.Offset = 0
@@ -207,7 +207,7 @@ func (v palettePass) browser(b image.Rectangle) bool {
 	rows := max(1, (b.Dy()-42)/65)
 	n := cols * rows
 	if v.s == nil && v.cursor.In(b) {
-		_, wheel := ebiten.Wheel()
+		wheel := v.Events.WheelY
 		p.Offset -= int(wheel)
 	}
 	p.Offset = max(0, min(p.Offset, len(matches)-n))
@@ -255,7 +255,7 @@ func (v palettePass) gallery(r image.Rectangle) bool {
 	if v.s != nil {
 		theme.DrawTextInput(v.s, v.Face.Source, field, p.Search, p.Query, "Search palettes", true)
 	} else {
-		q, captured := p.Search.Update(field, v.cursor, v.click, p.Query, 48, nil)
+		q, captured := p.Search.Update(v.Events, field, v.cursor, v.click, p.Query, 48, nil)
 		if q != p.Query {
 			p.Query = q
 			p.GalleryOffset = 0
@@ -289,7 +289,7 @@ func (v palettePass) gallery(r image.Rectangle) bool {
 	cols := max(1, r.Dx()/170)
 	rows := max(1, (r.Dy()-78)/102)
 	if v.s == nil && v.cursor.In(r) {
-		_, wheel := ebiten.Wheel()
+		wheel := v.Events.WheelY
 		p.GalleryOffset -= int(wheel) * cols
 	}
 	p.GalleryOffset = max(0, min(p.GalleryOffset, ((len(filtered)+cols-1)/cols-rows)*cols))

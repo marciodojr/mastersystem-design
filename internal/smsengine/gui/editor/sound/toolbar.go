@@ -7,6 +7,7 @@ import (
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 )
 
@@ -75,7 +76,7 @@ func (e *editor) DrawToolbar(screen *ebiten.Image, toolbar ui.EditorToolbar, cur
 		}
 		buttonTheme.DrawActionFormat(screen, e.face, bounds, toolbar.Format, action.label, action.icon, state)
 		if cursor.In(bounds) {
-			buttonTheme.DrawToolbarHint(screen, e.face, toolbar, cursor, ui.Shortcut("sound."+action.action).Hint(action.label))
+			buttonTheme.DrawToolbarHint(screen, e.face, toolbar, cursor, interaction.Shortcut("sound."+action.action).Hint(action.label))
 		}
 	}
 }

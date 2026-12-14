@@ -27,7 +27,7 @@ func definitions() []definition {
 		{"canvas", "canvas", "internal/frontend/ui/canvas_gen.go", nil, generateCanvas},
 		{"toolbar", "emulator.toolbar", "internal/smsengine/gui/editor/shell/ui_config_gen.go", nil, theme.generateToolbar},
 		{"map-toolbar", "maps.toolbar", "internal/smsengine/gui/editor/maps/map_toolbar_config_gen.go", nil, generateMapToolbar},
-		{"shortcuts", "", "internal/frontend/ui/shortcuts_gen.go", []part{
+		{"shortcuts", "", "internal/frontend/interaction/shortcuts_gen.go", []part{
 			{"shell.shortcuts", ""},
 			{"maps.shortcuts", ""},
 			{"tiles.shortcuts", ""},

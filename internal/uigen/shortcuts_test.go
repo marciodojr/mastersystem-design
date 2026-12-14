@@ -31,7 +31,7 @@ func TestShortcutGeneration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{`key: ebiten.KeyK, ctrl: true, shift: false, label: "Ctrl+K"`, `key: ebiten.KeyR, ctrl: true, shift: true, label: "Ctrl+Shift+R"`, `label: "Ctrl+J"`, `label: "P"`, "ebiten.KeyAlt"} {
+	for _, want := range []string{`key: "K", ctrl: true, shift: false, label: "Ctrl+K"`, `key: "R", ctrl: true, shift: true, label: "Ctrl+Shift+R"`, `label: "Ctrl+J"`, `label: "P"`, `"Alt"`} {
 		if !strings.Contains(string(source), want) {
 			t.Errorf("missing %s", want)
 		}

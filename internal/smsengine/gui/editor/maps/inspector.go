@@ -10,6 +10,7 @@ import (
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
@@ -33,7 +34,7 @@ type inspectorState struct {
 	thumbnailZoom                   int
 	hideThumbnailGrid, thumbnailIDs bool
 	Search                          string
-	SearchField                     ui.TextInput
+	SearchField                     interaction.TextInput
 	filteredSlots                   []int
 	RevealPicker, PickerInvalid     bool
 	pickerKey                       [4]int
@@ -250,7 +251,7 @@ func (room *Room) pickerZoom() int {
 }
 
 func (w *Editor) updatePickerWheel(cursor image.Point, layout Layout) {
-	_, scroll, zoom := ui.CanvasWheel()
+	_, scroll, zoom := w.Events.CanvasWheel()
 	if zoom != 0 {
 		w.zoomTilePicker(cursor, layout, zoom)
 	} else if scroll != 0 {
@@ -466,14 +467,14 @@ func (w *Editor) updatePickerSearch(cursor image.Point, clicked bool, l Layout) 
 	return w.updateAssetSearch("tile_search", &r.SearchField, l.Search.Intersect(l.Clip), cursor, clicked, func(char rune) bool { return strings.ContainsRune("0123456789abcdefABCDEFxX", char) }, func() { r.FilterPicker(); r.PickerRow = 0 })
 }
 
-func (w *Editor) updateAssetSearch(id string, field *ui.TextInput, bounds image.Rectangle, cursor image.Point, clicked bool, accept func(rune) bool, changed func()) bool {
+func (w *Editor) updateAssetSearch(id string, field *interaction.TextInput, bounds image.Rectangle, cursor image.Point, clicked bool, accept func(rune) bool, changed func()) bool {
 	child, ok := mapTextInput(id)
 	value := w.panelTextInputValue(child.Binding)
 	if !ok || value == nil || bounds.Empty() || !w.PanelChildVisible(child) || !w.PanelChildEnabled(child) {
 		field.Blur()
 		return false
 	}
-	next, captured := field.Update(bounds, cursor, clicked, *value, child.MaxLength, accept)
+	next, captured := field.Update(w.Events, bounds, cursor, clicked, *value, child.MaxLength, accept)
 	if next != *value {
 		*value = next
 		changed()
@@ -481,7 +482,7 @@ func (w *Editor) updateAssetSearch(id string, field *ui.TextInput, bounds image.
 	return captured
 }
 
-func (w *Editor) drawAssetSearch(screen *ebiten.Image, id string, bounds image.Rectangle, field ui.TextInput) {
+func (w *Editor) drawAssetSearch(screen *ebiten.Image, id string, bounds image.Rectangle, field interaction.TextInput) {
 	if child, ok := mapTextInput(id); ok && w.PanelChildVisible(child) {
 		if value := w.panelTextInputValue(child.Binding); value != nil {
 			theme.DrawTextInput(screen, w.Face.Source, bounds, field, *value, child.Placeholder, w.PanelChildEnabled(child))
@@ -496,8 +497,7 @@ func assetWindow(row, columns, rows, count int) (int, int) {
 }
 
 func (w *Editor) inspectorCursor() image.Point {
-	x, y := ebiten.CursorPosition()
-	return image.Pt(x, y).Sub(w.ContentBounds().Min)
+	return w.Events.Cursor.Sub(w.ContentBounds().Min)
 }
 
 func (w *Editor) inspectorButton(screen *ebiten.Image, box image.Rectangle, label string, selected, enabled bool) {

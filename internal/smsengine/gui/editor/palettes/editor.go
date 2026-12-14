@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
-	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/actor"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/assetlibrary"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/projectassets"
@@ -15,6 +15,7 @@ import (
 
 // Editor owns palette interaction and delegates cross-asset changes to the project.
 type Editor struct {
+	Events        interaction.Input
 	Face          *text.GoTextFace
 	Modes         []struct{ ID, Label string }
 	BrowserHeight int
@@ -34,7 +35,7 @@ type Editor struct {
 	Publish                     bool
 	LibraryIndex, GalleryOffset int
 	Query                       string
-	Search                      ui.TextInput
+	Search                      interaction.TextInput
 	Height, Grab                int
 	Resizing                    bool
 	Sprite                      bool
@@ -43,7 +44,7 @@ type Editor struct {
 	Scroll                      int
 	Menu, MenuFirst             int
 	Action, Name, Problem       string
-	Field                       ui.TextInput
+	Field                       interaction.TextInput
 	Replacement                 projectassets.PaletteID
 	Imported                    [tile.Colors]byte
 }
@@ -168,7 +169,8 @@ func (p *Editor) Deactivate() {
 }
 
 func (p *Editor) Update(in view.Input) error {
-	p.panel(nil, in.Cursor, in.Clicked, in.Content, in.Toolbar)
+	p.Events = in.Events
+	p.panel(nil, in.Events.Cursor, in.Events.Left.Clicked, in.Content, in.Toolbar)
 	return nil
 }
 

@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/projectassets"
 )
 
@@ -27,7 +27,7 @@ func (editor *editor) confirmRemoval(set bool) {
 	prompt := removePrompt
 	prompt.Message = strings.Replace(prompt.Message, "{selection}", removal.label, 1)
 	editor.confirmDialog.Show(prompt)
-	editor.report(ui.ConfirmationHelp("{confirm} removes. {cancel} cancels. Check numeric ROM references for ")+removal.label+".", false)
+	editor.report(interaction.ConfirmationHelp("{confirm} removes. {cancel} cancels. Check numeric ROM references for ")+removal.label+".", false)
 }
 
 // CancelRemoval dismisses a pending deletion when leaving Tiles.

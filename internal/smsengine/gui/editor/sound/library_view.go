@@ -5,7 +5,6 @@ import (
 	"image"
 
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 )
 
@@ -115,12 +114,12 @@ func (e *editor) drawSoundLibrary(screen *ebiten.Image, l soundLayout) {
 
 func (e *editor) updateSoundLibrary(cursor image.Point, l soundLayout) {
 	p := &e.generation.curation
-	clicked := inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft)
+	clicked := e.Events.Left.Clicked
 	value, limit := &p.query, 96
 	if p.publish {
 		value, limit = &p.name, 24
 	}
-	next, captured := p.input.Update(l.libraryInput(), cursor, clicked, *value, limit, nil)
+	next, captured := p.input.Update(e.Events, l.libraryInput(), cursor, clicked, *value, limit, nil)
 	if next != *value {
 		*value = next
 		if !p.publish {
@@ -133,12 +132,12 @@ func (e *editor) updateSoundLibrary(cursor image.Point, l soundLayout) {
 	if captured {
 		return
 	}
-	if ui.Shortcut("cancel").Pressed() {
+	if e.Events.Pressed("cancel") {
 		e.runToolbarAction("back")
 		return
 	}
 	if cursor.In(l.inspector) {
-		_, dy := ebiten.Wheel()
+		dy := e.Events.WheelY
 		if dy != 0 {
 			e.pageSounds(-int(dy))
 		}

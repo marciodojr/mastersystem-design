@@ -1,0 +1,106 @@
+package interaction
+
+import (
+	"image"
+	"testing"
+)
+
+// Use fixed test bindings so workspace customization cannot change these cases.
+func bindTestInput(t *testing.T) {
+	oldKeys, oldGestures := shortcuts, gestureKeys
+	t.Cleanup(func() { shortcuts, gestureKeys = oldKeys, oldGestures })
+	shortcuts = map[Shortcut][]chord{
+		"undo":           {{key: "Z", ctrl: true}},
+		"redo":           {{key: "Z", ctrl: true, shift: true}, {key: "Y", ctrl: true}},
+		"text.left":      {{key: "ArrowLeft"}},
+		"text.backspace": {{key: "Backspace"}},
+		"confirm":        {{key: "Enter"}},
+	}
+	gestureKeys = map[Gesture]string{"canvas.pan": "Space", "canvas.zoom": "Control", "canvas.horizontal_scroll": "Shift"}
+}
+
+func TestHistoryKeys(t *testing.T) {
+	bindTestInput(t)
+	for _, tc := range []struct {
+		key                      string
+		primary, shift, redo, ok bool
+	}{
+		{"Z", true, false, false, true}, {"Z", true, true, true, true}, {"Y", true, false, true, true},
+		{"Z", false, true, false, false}, {"Y", true, true, false, false}, {"", true, false, false, false},
+	} {
+		in := Input{Keys: []string{tc.key}, Primary: tc.primary, Shift: tc.shift}
+		if redo, ok := in.HistoryShortcut(); ok != tc.ok || ok && redo != tc.redo {
+			t.Errorf("%+v: redo=%v pressed=%v", tc, redo, ok)
+		}
+	}
+}
+
+func TestTextFocusAndEditing(t *testing.T) {
+	bindTestInput(t)
+	var f TextInput
+	box := image.Rect(0, 0, 40, 20)
+	input := func(in Input, value string) (string, bool) {
+		return f.Update(in, box, in.Cursor, in.Left.Clicked, value, 3, func(r rune) bool { return r != '!' })
+	}
+	if v, used := input(Input{Text: []rune("x")}, ""); used || v != "" {
+		t.Fatal("unfocused field consumed typing")
+	}
+	v, used := input(Input{Left: Button{Clicked: true}, Text: []rune("é!\nABC")}, "")
+	if !used || v != "éAB" || f.Caret() != 3 {
+		t.Fatalf("typed %q at %d", v, f.Caret())
+	}
+	v, _ = input(Input{Keys: []string{"ArrowLeft"}}, v)
+	v, _ = input(Input{Keys: []string{"Backspace"}}, v)
+	if v != "éB" || f.Caret() != 1 {
+		t.Fatalf("deleted %q at %d", v, f.Caret())
+	}
+	v, used = input(Input{Keys: []string{"Enter"}, Text: []rune("x")}, v)
+	if !used || v != "éB" || f.Focused() {
+		t.Fatal("confirmation must capture input and blur")
+	}
+}
+
+func TestPanCapture(t *testing.T) {
+	bindTestInput(t)
+	var p CanvasPan
+	box := image.Rect(0, 0, 20, 20)
+	start := image.Pt(5, 5)
+	down := Button{Clicked: true, Down: true}
+	if _, ok := p.Update(Input{Left: down}, box, start); ok {
+		t.Fatal("plain click began pan")
+	}
+	for _, middle := range []bool{false, true} {
+		in := Input{Left: down, Space: true}
+		if middle {
+			in = Input{Middle: down}
+		}
+		if _, ok := p.Update(in, box, start); !ok || !p.Active() {
+			t.Fatal("pan did not capture")
+		}
+		in.Space = false
+		in.Middle.Clicked = false
+		in.Left.Clicked = false
+		if d, ok := p.Update(in, box, image.Pt(25, 2)); !ok || d != image.Pt(20, -3) {
+			t.Fatalf("drag outside viewport: %v, %v", d, ok)
+		}
+		if _, ok := p.Update(Input{Left: Button{Down: middle}, Middle: Button{Down: !middle}}, box, start); !ok || p.Active() {
+			t.Fatal("pan did not consume release of initiating button")
+		}
+	}
+}
+
+func TestWheelGestures(t *testing.T) {
+	bindTestInput(t)
+	in := Input{WheelX: 1, WheelY: -3}
+	if x, y, z := in.CanvasWheel(); x != 1 || y != -3 || z != 0 {
+		t.Fatal("ordinary scroll")
+	}
+	in.Shift = true
+	if x, y, z := in.CanvasWheel(); x != -2 || y != 0 || z != 0 {
+		t.Fatal("horizontal scroll")
+	}
+	in.Primary = true
+	if x, y, z := in.CanvasWheel(); x != 0 || y != 0 || z != -3 {
+		t.Fatal("zoom precedence")
+	}
+}

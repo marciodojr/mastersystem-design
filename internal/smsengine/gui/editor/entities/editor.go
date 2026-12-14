@@ -209,7 +209,7 @@ func (w Editor) UpdatePicker(cursor image.Point, layout actorview.Layout, clicke
 		picker.First = max(0, picker.Active-rows+1)
 		return true
 	}
-	if entity == nil || ui.Shortcut("cancel").Pressed() {
+	if entity == nil || w.Events.Pressed("cancel") {
 		picker.Open = false
 		return true
 	}
@@ -224,13 +224,13 @@ func (w Editor) UpdatePicker(cursor image.Point, layout actorview.Layout, clicke
 			choice = picker.First + row
 		}
 		picker.Open = false
-	case ui.Shortcut("confirm").Pressed():
+	case w.Events.Pressed("confirm"):
 		choice = picker.Active
 		picker.Open = false
-	case ui.Shortcut("entity.previous").Pressed():
+	case w.Events.Pressed("entity.previous"):
 		picker.Active = max(0, picker.Active-1)
 		picker.First = min(picker.First, picker.Active)
-	case ui.Shortcut("entity.next").Pressed():
+	case w.Events.Pressed("entity.next"):
 		picker.Active = min(count-1, picker.Active+1)
 		picker.First = max(picker.First, picker.Active-rows+1)
 	case menu.RowAt(cursor, rows) >= 0:

@@ -8,6 +8,7 @@ import (
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/actor"
@@ -17,7 +18,7 @@ import (
 
 type entityBrush struct {
 	mode, Query, Filter                            string
-	Field                                          ui.TextInput
+	Field                                          interaction.TextInput
 	visibilityChosen, hidePreview, names, hitboxes bool
 	ghost                                          *ebiten.Image
 }

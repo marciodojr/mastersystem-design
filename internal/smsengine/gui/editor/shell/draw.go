@@ -71,8 +71,7 @@ func (w *State) Button(screen *ebiten.Image, rect image.Rectangle, label string,
 }
 
 func (w *State) DrawCursor(screen *ebiten.Image) image.Point {
-	x, y := ebiten.CursorPosition()
-	cursor := image.Pt(x, y)
+	cursor := w.Events.Cursor
 	content := w.ContentBounds()
 	if screen.Bounds().Size() == content.Size() {
 		return cursor.Sub(content.Min)

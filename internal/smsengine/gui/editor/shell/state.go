@@ -6,6 +6,7 @@ import (
 	"log/slog"
 
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 )
 
@@ -23,12 +24,13 @@ const (
 )
 
 type State struct {
+	Events            interaction.Input
 	HasUnsavedChanges func() bool
 	Open              func(string) error
 	Playing           func() bool
 	Event             func(slog.Level, string, string, ...slog.Attr)
 
-	FolderField         ui.TextInput
+	FolderField         interaction.TextInput
 	Face                *text.GoTextFace
 	Tab                 Tab
 	Size                image.Point

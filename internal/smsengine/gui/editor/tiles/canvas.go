@@ -5,7 +5,6 @@ import (
 	"image"
 
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 )
@@ -42,13 +41,13 @@ func clampZoomShift(shift, space image.Point) image.Point {
 
 func (e *editor) pixelInput(l editorLayout, clicked bool) {
 	c := e.cursor
-	right := inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonRight)
+	right := e.Events.Right.Clicked
 	if !e.showRoom {
 		e.pixelOffset = l.content.Offset
-		if e.pixelScroll.Update(l.content.Bars, &e.pixelOffset, c, clicked, ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft)) {
+		if e.pixelScroll.Update(l.content.Bars, &e.pixelOffset, c, clicked, e.Events.Left.Down) {
 			return
 		}
-		if delta, captured := e.canvasPan.Update(l.panel.Viewport, c); captured {
+		if delta, captured := e.canvasPan.Update(e.Events, l.panel.Viewport, c); captured {
 			e.pixelOffset = l.panel.Content(l.content.Bounds.Size(), e.pixelOffset.Sub(delta)).Offset
 			return
 		}
@@ -65,13 +64,13 @@ func (e *editor) pixelInput(l editorLayout, clicked bool) {
 			}
 		}
 		if e.showRoom {
-			if !updateRoomScroll(l.panel, e.previewLayout, &e.roomZoom, &e.previewOffset, &e.roomScroll, c, clicked, mouseHeld()) && clicked {
+			if !updateRoomScroll(e.Events, l.panel, e.previewLayout, &e.roomZoom, &e.previewOffset, &e.roomScroll, c, clicked, e.Events.MouseHeld()) && clicked {
 				e.clickRoomPreview(c)
 			}
 			return
 		}
 	}
-	_, wheel := ebiten.Wheel()
+	wheel := e.Events.WheelY
 	if c.In(l.panel.Viewport) && wheel != 0 {
 		e.zoomAt(l, c, wheelStep(wheel))
 	}

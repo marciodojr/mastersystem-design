@@ -34,8 +34,8 @@ func (l *Editor) Deactivate() {
 }
 
 func (l *Editor) Update(in view.Input) error {
-	if l.UpdateLogFilter(in.Cursor, in.Clicked) {
-		l.PointerClaimed = in.Pressed
+	if l.UpdateLogFilter(in.Events.Cursor, in.Events.Left.Clicked) {
+		l.PointerClaimed = in.Events.Left.Down
 	} else {
 		l.updateLogText()
 	}

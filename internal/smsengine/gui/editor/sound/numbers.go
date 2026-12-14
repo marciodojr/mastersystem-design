@@ -6,7 +6,7 @@ import (
 	"math"
 	"strconv"
 
-	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 )
 
@@ -136,18 +136,18 @@ func (e *editor) dragNumber(control numberControl, x int) {
 func (e *editor) editNumber() {
 	edit := e.numberEdit
 	switch {
-	case ui.Shortcut("cancel").Pressed():
+	case e.Events.Pressed("cancel"):
 		e.numberEdit = nil
 		if edit.invalid {
 			e.report("", false)
 		}
 		return
-	case ui.Shortcut("confirm").Pressed():
+	case e.Events.Pressed("confirm"):
 		e.commitNumber()
 		return
-	case ui.Shortcut("text.select_all").Pressed():
+	case e.Events.Pressed("text.select_all"):
 		edit.replace = true
-	case ui.Shortcut("text.backspace").Pressed():
+	case e.Events.Pressed("text.backspace"):
 		if edit.replace {
 			edit.text = ""
 		} else if len(edit.text) != 0 {
@@ -157,7 +157,7 @@ func (e *editor) editNumber() {
 	}
 	_, high := edit.control.limits()
 	maxDigits := len(strconv.Itoa(high)) + 1
-	for _, char := range ebiten.AppendInputChars(nil) {
+	for _, char := range e.Events.Text {
 		if char < '0' || char > '9' {
 			continue
 		}
@@ -180,7 +180,7 @@ func (e *editor) commitNumber() bool {
 	value, err := strconv.Atoi(edit.text)
 	if err != nil || value < low || value > high {
 		edit.invalid = true
-		e.report(fmt.Sprintf("Enter a number from %d to %d, or press %s to cancel.", low, high, ui.Shortcut("cancel").Primary()), true)
+		e.report(fmt.Sprintf("Enter a number from %d to %d, or press %s to cancel.", low, high, interaction.Shortcut("cancel").Primary()), true)
 		return false
 	}
 	e.setNumber(edit.control, value)

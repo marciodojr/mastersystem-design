@@ -8,6 +8,7 @@ import (
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/sound"
 )
@@ -72,7 +73,7 @@ func (e *editor) clickEffect(cursor image.Point) bool {
 		name := e.effect().Name
 		e.nameEdit = &name
 		e.replaceName = true
-		e.report(ui.ConfirmationHelp("Type a name and press {confirm}, or press {cancel} to cancel."), false)
+		e.report(interaction.ConfirmationHelp("Type a name and press {confirm}, or press {cancel} to cancel."), false)
 	case action != "":
 		e.execute("effect", action)
 	default:
@@ -139,16 +140,16 @@ func (e *editor) deleteEffect() {
 
 func (e *editor) editName() {
 	switch {
-	case ui.Shortcut("cancel").Pressed():
+	case e.Events.Pressed("cancel"):
 		e.nameEdit = nil
 		e.report("", false)
 		return
-	case ui.Shortcut("confirm").Pressed():
+	case e.Events.Pressed("confirm"):
 		e.commitName()
 		return
-	case ui.Shortcut("text.select_all").Pressed():
+	case e.Events.Pressed("text.select_all"):
 		e.replaceName = true
-	case ui.Shortcut("text.backspace").Pressed():
+	case e.Events.Pressed("text.backspace"):
 		length := len([]rune(*e.nameEdit))
 		if e.replaceName {
 			*e.nameEdit = ""
@@ -157,7 +158,7 @@ func (e *editor) editName() {
 		}
 		e.replaceName = false
 	}
-	for _, char := range ebiten.AppendInputChars(nil) {
+	for _, char := range e.Events.Text {
 		if e.replaceName {
 			*e.nameEdit = ""
 			e.replaceName = false

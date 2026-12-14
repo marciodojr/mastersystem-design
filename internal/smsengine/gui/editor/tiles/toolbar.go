@@ -5,8 +5,8 @@ import (
 	"image/color"
 
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/hajimehoshi/ebiten/v2/vector"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/view"
@@ -15,15 +15,6 @@ import (
 type tileAction struct {
 	id, command, icon, label, name string
 	separator                      bool
-}
-
-func mouseHeld() bool {
-	return ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft) || ebiten.IsMouseButtonPressed(ebiten.MouseButtonRight)
-}
-
-// StartsEdit tells the workspace when to checkpoint before dispatch.
-func StartsEdit() bool {
-	return inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) || inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonRight) || len(inpututil.AppendJustPressedKeys(nil)) > 0
 }
 
 func (e *editor) visitTools(toolbar ui.EditorToolbar, open bool, visit func(int, image.Rectangle, bool)) {
@@ -45,11 +36,11 @@ func (e *editor) actions(l editorLayout, visit func(tileAction, image.Rectangle,
 func (a tileAction) hint() string {
 	switch a.id {
 	case "minus":
-		return ui.Shortcut("tile.zoom_out").Hint(a.label)
+		return interaction.Shortcut("tile.zoom_out").Hint(a.label)
 	case "plus":
-		return ui.Shortcut("tile.zoom_in").Hint(a.label)
+		return interaction.Shortcut("tile.zoom_in").Hint(a.label)
 	}
-	return ui.Shortcut(a.command).Hint(a.label)
+	return interaction.Shortcut(a.command).Hint(a.label)
 }
 
 func (e *editor) drawToolbar(s *ebiten.Image, l editorLayout) {
@@ -237,25 +228,25 @@ func (e *editor) toolbarInput(l editorLayout, clicked bool) bool {
 		}
 	}
 	if e.overflow {
-		if ui.Shortcut("cancel").Pressed() {
+		if e.Events.Pressed("cancel") {
 			e.overflow = false
 		}
 		return true
 	}
-	if mouseHeld() {
+	if e.Events.MouseHeld() {
 		return false
 	}
-	return e.toolbarShortcut(l, ui.Shortcut.Pressed)
+	return e.toolbarShortcut(l, e.Events.Pressed)
 }
 
-func (e *editor) toolbarShortcut(l editorLayout, pressed func(ui.Shortcut) bool) bool {
+func (e *editor) toolbarShortcut(l editorLayout, pressed func(interaction.Shortcut) bool) bool {
 	if e.HasTextFocus() || e.confirmDialog.Open || e.overflow {
 		return false
 	}
 	if e.mode() == tileModeEditor {
 		for _, op := range browserOps {
 			cmd := "tile.browser." + op.id
-			if pressed(ui.Shortcut(cmd)) {
+			if pressed(interaction.Shortcut(cmd)) {
 				e.execute(cmd, l)
 				return true
 			}
@@ -272,9 +263,9 @@ func (e *editor) toolbarShortcut(l editorLayout, pressed func(ui.Shortcut) bool)
 	return e.actionShortcut(l, pressed)
 }
 
-func (e *editor) actionShortcut(l editorLayout, pressed func(ui.Shortcut) bool) bool {
+func (e *editor) actionShortcut(l editorLayout, pressed func(interaction.Shortcut) bool) bool {
 	for _, a := range tileActions[e.mode()] {
-		if pressed(ui.Shortcut(a.command)) && e.commands.Enabled(a.command) {
+		if pressed(interaction.Shortcut(a.command)) && e.commands.Enabled(a.command) {
 			e.execute(a.command, l)
 			return true
 		}

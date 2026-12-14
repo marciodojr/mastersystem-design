@@ -39,7 +39,7 @@ func (w *Editor) Deactivate() {
 }
 
 func (w *Editor) Update(in view.Input) error {
-	w.UpdateMap(in.Cursor.Sub(in.Content.Min), in.Clicked, in.Pressed)
+	w.UpdateMap(in.Events.Cursor.Sub(in.Content.Min), in.Events.Left.Clicked, in.Events.Left.Down)
 	return nil
 }
 

@@ -5,6 +5,7 @@ import (
 	"image"
 
 	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 )
 
@@ -19,10 +20,10 @@ type Editor interface {
 
 // Input uses window coordinates. Each view owns the transform to its canvas.
 type Input struct {
-	Cursor                    image.Point
-	Clicked, Pressed, Claimed bool
-	Content                   image.Rectangle
-	Toolbar                   ui.EditorToolbar
+	Events  interaction.Input
+	Claimed bool
+	Content image.Rectangle
+	Toolbar ui.EditorToolbar
 }
 
 type Frame struct {

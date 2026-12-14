@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
@@ -91,7 +92,7 @@ func (e *editor) inspect(s *ebiten.Image, l editorLayout, left, right bool) {
 		total += 58
 	}
 	if s == nil {
-		_, wheel := ebiten.Wheel()
+		wheel := e.Events.WheelY
 		p.scroll -= int(wheel * 38)
 	}
 	p.scroll = min(max(0, p.scroll), max(0, total-r.Dy()))
@@ -216,7 +217,7 @@ func (e *editor) inspect(s *ebiten.Image, l editorLayout, left, right bool) {
 					e.caption(s, box(xx+40, y, 68, 36), fmt.Sprintf("%s %X", []string{"L", "R"}[j], index))
 				}
 			}
-			if button(box(x+w-60, y, 60, 36), strings.ReplaceAll(tileLabels["swap"], "{swap}", ui.Shortcut("tile.editor.swap").Primary()), false) {
+			if button(box(x+w-60, y, 60, 36), strings.ReplaceAll(tileLabels["swap"], "{swap}", interaction.Shortcut("tile.editor.swap").Primary()), false) {
 				e.dispatch("swap", l)
 			}
 		case "palette":

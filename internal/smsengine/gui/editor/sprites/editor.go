@@ -8,7 +8,6 @@ import (
 	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/hajimehoshi/ebiten/v2/vector"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
@@ -62,7 +61,7 @@ func (w Editor) Handle(cursor image.Point, layout actorview.Layout, clicked bool
 			editor.Changed()
 		}
 	}
-	if editor.Part >= 0 && len(sprite.Parts) > 1 && (ui.Shortcut("sprite.delete_part").Pressed() || inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonRight)) {
+	if editor.Part >= 0 && len(sprite.Parts) > 1 && (w.Events.Pressed("sprite.delete_part") || w.Events.Right.Clicked) {
 		sprite.Parts = slices.Delete(sprite.Parts, editor.Part, editor.Part+1)
 		editor.Part = -1
 		editor.Changed()

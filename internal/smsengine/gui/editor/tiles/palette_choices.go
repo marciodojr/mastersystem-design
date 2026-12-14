@@ -4,7 +4,6 @@ import (
 	"image"
 
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 )
@@ -105,12 +104,12 @@ func (e *editor) previewTrigger(s *ebiten.Image, clip, b image.Rectangle, slot i
 
 func (e *editor) previewInput(clicked bool) {
 	p := &e.colors.previews
-	if ui.Shortcut("cancel").Pressed() || inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonRight) {
+	if e.Events.Pressed("cancel") || e.Events.Right.Clicked {
 		p.open = false
 		return
 	}
 	n := p.menu.VisibleRows(len(p.ids))
-	_, wheel := ebiten.Wheel()
+	wheel := e.Events.WheelY
 	p.first = min(max(0, p.first-int(wheel)), len(p.ids)-n)
 	if clicked {
 		if row := p.menu.RowAt(e.cursor, n); row >= 0 {

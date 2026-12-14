@@ -4,6 +4,7 @@ import (
 	"image"
 	"testing"
 
+	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
 	mapeditor "github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/maps"
@@ -209,5 +210,28 @@ func TestVerticalEmulatorToolbar(t *testing.T) {
 			}
 			previous = rect
 		}
+	}
+}
+
+func TestDispatchDialogInput(t *testing.T) {
+	w := workspace{}
+	w.Size = image.Pt(initialWidth, initialHeight)
+	w.Dialog = shell.FolderDialog
+	w.FolderField.Focus("")
+	if err := w.dispatch(interaction.Input{Text: []rune("forest")}); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.dispatch(interaction.Input{}); err != nil {
+		t.Fatal(err)
+	}
+	if w.Folder != "forest" {
+		t.Fatalf("text should be delivered once, got %q", w.Folder)
+	}
+	click := interaction.Input{Cursor: w.DialogLayout().Cancel.Min, Left: interaction.Button{Clicked: true, Down: true}}
+	if err := w.dispatch(click); err != nil {
+		t.Fatal(err)
+	}
+	if w.Dialog != shell.NoDialog || !w.PointerClaimed {
+		t.Fatal("dialog did not consume the cancel click")
 	}
 }

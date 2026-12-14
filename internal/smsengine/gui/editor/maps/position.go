@@ -6,7 +6,7 @@ import (
 	"strconv"
 
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
 )
 
@@ -16,7 +16,7 @@ func positionField(i int) PanelChild {
 }
 
 type positionInput struct {
-	fields [2]ui.TextInput
+	fields [2]interaction.TextInput
 	values [2]string
 }
 
@@ -71,10 +71,10 @@ func (w *Editor) updateToolInputs(cursor image.Point, clicked bool, l Layout) bo
 		if draft == nil {
 			continue
 		}
-		value, used := f.Update(box, cursor, clicked, *draft, child.MaxLength, func(c rune) bool { return c >= '0' && c <= '9' })
+		value, used := f.Update(w.Events, box, cursor, clicked, *draft, child.MaxLength, func(c rune) bool { return c >= '0' && c <= '9' })
 		*draft = value
 		captured = captured || used
-		if used && ui.Shortcut("confirm").Pressed() {
+		if used && w.Events.Pressed("confirm") {
 			number, err := strconv.Atoi(value)
 			if i == 0 {
 				at.X = number

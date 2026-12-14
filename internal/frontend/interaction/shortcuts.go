@@ -1,18 +1,16 @@
-package ui
+package interaction
 
 import (
 	"runtime"
+	"slices"
 	"strings"
-
-	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/inpututil"
 )
 
 // Shortcut identifies an action in the combined workspace bindings.
 type Shortcut string
 
 type chord struct {
-	key         ebiten.Key
+	key         string
 	ctrl, shift bool
 	label       string
 }
@@ -20,13 +18,12 @@ type chord struct {
 // Exact matching keeps undo and redo distinct when they share a key.
 func (c chord) matches(ctrl, shift bool) bool { return c.ctrl == ctrl && c.shift == shift }
 
-func primaryModifier() bool {
-	return ebiten.IsKeyPressed(ebiten.KeyControl) || ebiten.IsKeyPressed(ebiten.KeyMeta)
-}
-
-func (s Shortcut) Pressed() bool {
+func (in Input) Pressed(s Shortcut) bool {
+	if len(in.Keys) == 0 {
+		return false
+	}
 	for _, c := range shortcuts[s] {
-		if inpututil.IsKeyJustPressed(c.key) && c.matches(primaryModifier(), ebiten.IsKeyPressed(ebiten.KeyShift)) {
+		if c.matches(in.Primary, in.Shift) && slices.Contains(in.Keys, c.key) {
 			return true
 		}
 	}
@@ -46,25 +43,28 @@ func (s Shortcut) Hint(label string) string {
 }
 
 // HistoryShortcut is shared by the project and Map history handlers.
-func HistoryShortcut() (redo, pressed bool) {
-	if Shortcut("undo").Pressed() {
+func (in Input) HistoryShortcut() (redo, pressed bool) {
+	if in.Pressed("undo") {
 		return false, true
 	}
-	return true, Shortcut("redo").Pressed()
+	return true, in.Pressed("redo")
 }
 
 // Gesture is a key held during a pointer action.
 type Gesture string
 
-func (g Gesture) Held() bool {
-	key, ok := gestureKeys[g]
-	if !ok {
-		return false
+func (in Input) Held(g Gesture) bool {
+	switch gestureKeys[g] {
+	case "Control":
+		return in.Primary
+	case "Shift":
+		return in.Shift
+	case "Alt":
+		return in.Alt
+	case "Space":
+		return in.Space
 	}
-	if key == ebiten.KeyControl {
-		return primaryModifier()
-	}
-	return ebiten.IsKeyPressed(key)
+	return false
 }
 
 func keyLabel(label string) string {
@@ -84,10 +84,10 @@ func (s Shortcut) Primary() string {
 
 func (g Gesture) Label() string {
 	key := gestureKeys[g]
-	if key == ebiten.KeyControl {
+	if key == "Control" {
 		return keyLabel("Ctrl")
 	}
-	return key.String()
+	return key
 }
 
 // ConfirmationHelp substitutes the configured keys in a short prompt.
