@@ -10,6 +10,8 @@ This top-down action RPG for the Sega Master System has one guiding rule. **Ever
 
 ## Progress across releases
 
+In [v1.14.0](../../releases/v1.14.0.md) the traveler can enter the ruins, cross the broken floor and bring the tablet’s clue to the keeper.
+
 In [v1.13.0](../../releases/v1.13.0.md) the traveler can open the forest trail with Light and return to the village. Playtest feedback led to widening the crossing to cover the whole road.
 
 | Player experience or capability | Status | Roadmap and evidence |
@@ -22,6 +24,11 @@ In [v1.13.0](../../releases/v1.13.0.md) the traveler can open the forest trail w
 | Reveal a passable forest trail with Light | Released | [v1.13.0 · 79](../../milestones/79-forest-trail.md) |
 | Measure the round trip and test space for a third screen | Released | [v1.13.0 · 80](../../milestones/80-round-trip.md#cartridge-and-dungeon-budget) |
 | Observe a first-time player finding the trail and returning | Complete | [v1.13.0 · 80](../../milestones/80-round-trip.md#first-time-playtest) |
+| Inspect the forest entrance and ruined chamber in Map | Released | [v1.14.0 · 82](../../milestones/82-ruined-chamber.md) |
+| Enter the ruins and return to the village | Released | [v1.14.0 · 83](../../milestones/83-forest-ruins.md) |
+| Reveal stepping stones with Light | Released | [v1.14.0 · 84](../../milestones/84-stepping-stones.md) |
+| Bring the tablet’s clue to the keeper | Released | [v1.14.0 · 85](../../milestones/85-tablet.md) |
+| Playtest the three-room journey without hints | Complete | [v1.14.0 · 86](../../milestones/86-three-room-journey.md) |
 | Explore a dungeon and finish the 20–30 minute adventure | Planned | [Larger adventure](../../roadmaps/v1.12.0.md#beyond-the-village) · Unscheduled |
 | Expand to five NPCs, a main quest, two optional quests and one consequential choice | Planned | Unscheduled |
 | Use three spells in exploration and combat against three enemy types and a boss | Planned | Unscheduled |
@@ -65,7 +72,13 @@ A line of trees divides the forest. Roots block the road beneath a faded star. C
 
 Keep the keeper, pedestal, inscription and fountain in the village. On return, restore the book, page, inscription and dialogue to the state the player earned. Reset starts a fresh journey.
 
+### Feedback from the first dungeon
+
+Players asked about collectibles, player health, enemies and hazards during the [three-room playtest](../../milestones/86-three-room-journey.md). The loose page already teaches Light. A useful next experiment would be a single encounter where the player can see health change, recognize a danger and decide whether to collect an item. The reward, damage rules and recovery behavior remain open design questions.
+
 ### Dungeon and campaign
+
+The tablet records that Velis sent one child away. The keeper carried the traveler out of Velis and erased its name to hide them. The gate identifies Velis as the fourth kingdom. Both clues remain available in either order. The identity of the pursuer and the fate of the kingdom remain unknown.
 
 The first complete adventure should take **20–30 minutes** across the village, forest and dungeon. Its scope comes from [Beyond the village](../../roadmaps/v1.12.0.md#beyond-the-village). The full chapter campaign remains a later decision.
 
@@ -75,11 +88,11 @@ The first complete adventure should take **20–30 minutes** across the village,
 | Player choice | One choice with a consequence the player can observe. | What does the player know when choosing? Where will they see the outcome? |
 | Grimoire | Three spells including Light, each useful in combat and exploration. | Define Light’s combat effect. For each new page, pair an ability with a discovery about a kingdom. Decide how to select spells with two buttons. |
 | Combat | Three enemy types and one boss. | Choose attack patterns, damage, recovery and retry rules. Decide how the boss tests the spells the player learned. |
-| Dungeon | Complete the main quest and give the player a satisfying stopping point. | Decide what the dungeon reveals about Velis and which mystery should carry into a longer campaign. |
+| Dungeon | Complete the main quest and give the player a satisfying stopping point. | Decide which mystery about Velis should carry into a longer campaign. |
 
 ### Original campaign proposal
 
-The [original concept](concept.md#campaign) sketches a 6–10 hour campaign in ten chapters. The opening combines the first two, *The Forgotten Village* and *The Ceremony*. The proposal introduces a combat trial and magical orders next. The current roadmap brings forest exploration forward to test room changes and Light before combat.
+The [original concept](concept.md#campaign) sketches a 6–10 hour campaign in ten chapters. The opening combines the first two, *The Forgotten Village* and *The Ceremony*. The proposal introduces a combat trial and magical orders next. The village and forest established room changes and Light. The proposed dungeon gives Light a new use before combat.
 
 The [nine proposed magic attributes](concept.md#magic-attributes) include Light as a fast projectile and a way to illuminate caves. The opening uses it to read the gate. Its combat role remains undecided. The proposal leaves the original kingdoms’ names, the traveler’s connection to Velis and the details of the multiple endings open.
 
@@ -95,7 +108,7 @@ The village theme keeps time while the fountain fades with distance. Pickup and 
 
 ## Cartridge and verification
 
-- Start with the fixed 32 KiB cartridge. The [released opening](../../releases/v1.12.0.md) left 13,245 bytes free. The [playable crossing](../../milestones/78-forest-crossing.md) left 9,060 bytes free. The [forest puzzle](../../milestones/79-forest-trail.md) left 8,203 bytes free. Widening the crossing leaves 7,997 bytes free. A [third screen with shared art](../../milestones/80-round-trip.md#cartridge-and-dungeon-budget) leaves 4,918 bytes for dungeon code and new assets. Prototype one room before deciding on compression or ROM banking.
+- Start with the fixed 32 KiB cartridge. The [released opening](../../releases/v1.12.0.md) left 13,245 bytes free. The [playable crossing](../../milestones/78-forest-crossing.md) left 9,060 bytes free. The [forest puzzle](../../milestones/79-forest-trail.md) left 8,203 bytes free. Widening the crossing leaves 7,997 bytes free. A [third screen with shared art](../../milestones/80-round-trip.md#cartridge-and-dungeon-budget) leaves 4,918 bytes for dungeon code and new assets. The [authored third room](../../milestones/82-ruined-chamber.md) leaves 3,410 bytes before adding the crossing. The [connected rooms](../../milestones/83-forest-ruins.md) leave 2,512 bytes. The [stepping stones](../../milestones/84-stepping-stones.md) leave 1,920 bytes. The ruins ambience and [tablet dialogue](../../milestones/85-tablet.md) leave 1,128 bytes.
 - Use 32 × 24 tile rooms, shared patterns and two palette slots. Keep story flags and interactions in [game code](../../../romkit/examples/grimoires/cmd/main.go). Author artwork, collision and placements in [Map](../../guides/smsengine-workspace.md#switch-or-create-rooms).
 - Progress currently lasts until reset. Prove a save, power cycle and restore on the intended cartridge before relying on battery-backed SRAM.
 - Replay important routes in SMS Engine and an independent emulator. Track physical console results separately. The opening has emulator evidence. A physical cartridge test and uncoached feedback on the opening remain outstanding.

@@ -17,6 +17,8 @@ go run ./cmd/smsengine workspace "$village"
 
 Choose **Map → Room → forest** to inspect the second map. The western road opens at column 0, rows 15–17. Use the [east road](#walk-to-the-forest) to visit it in the game.
 
+Choose **Map → Room → dungeon** to inspect the ruined chamber. The star marks the near edge of the broken floor. Toggle **Collision** to see the four blocked columns between the traveler and the tablet. [Enter the ruins](#enter-the-ruins) to try the route in play.
+
 Choose **Emulator → Build & Play**. See the [workspace guide](../../../docs/guides/smsengine-workspace.md) for desktop setup. For a display-free build from the original sources, run the following from the repository root.
 
 ```sh
@@ -24,7 +26,7 @@ mkdir -p romkit/build
 go run ./cmd/smsengine-cli build -o romkit/build/grimoires.sms romkit/examples/grimoires/smsengine.json
 ```
 
-The Go source and all 142 tile patterns, map cells and palettes are original contributions under the [repository license](../../../LICENSE). The manifest holds the editable art. The build regenerates binary exports locally.
+The Go source and all 180 tile patterns, map cells and palettes are original contributions under the [repository license](../../../LICENSE). The manifest holds the editable art. The build regenerates binary exports locally.
 
 The traveler’s cape flutters while standing and walking. It trails to the right when facing west.
 
@@ -38,6 +40,16 @@ The loose page floats above the pedestal in playback. The Map editor shows a fix
 
 ![The page floating above its pedestal](../../../docs/images/grimoires-page.gif)
 
+## Play the three-room journey
+
+Use the **D-pad** or **arrow keys** to walk. Tap a direction to face an object, **Z** (Button 1) to interact or advance dialogue and **X** (Button 2) to cast Light. Release the crossing direction when you enter a room.
+
+1. **Village.** [Meet the keeper](#meet-the-keeper) north of the fountain. Visit the western pedestal to [learn Light](#learn-light). For the tablet-first route, walk east along the road below the arch without casting there.
+2. **Forest.** [Clear the roots](#open-the-forest-trail) with Light. Continue east to the blue arch. Turn north at the single step and hold Up to [enter the ruins](#enter-the-ruins).
+3. **Ruins.** Walk east to the star and [cast Light](#cross-the-broken-floor). Cross the stones and walk north between the torches to [read the tablet](#read-the-tablet). Press Z again to close it.
+4. **Return.** Retrace the stones, leave through the west opening, then walk south and west to the village. Speak to the keeper. If the gate is still dark, cast Light just below it and speak to the keeper again.
+5. **Restart** in the emulator toolbar to begin with an empty inventory, the roots in place and the floor broken again.
+
 ## Walk to the forest
 
 From the starting position, walk up four cells to the road just south of the fountain. Hold Right past the arch and off the east edge. You can cross on any of the three road tiles at the edge. The traveler stops on the same row at the west end of the forest road. Release Right, then press it again to walk into the clearing. The trees block the way north after two steps from the entrance.
@@ -50,9 +62,31 @@ The road ends at tangled roots under a faded star. If you arrive with an empty b
 
 The passage stays open when you leave and come back. Restart restores the barrier. In **Map → Room → forest**, the **Collision** overlay shows the starting state. The two root cells at columns 12 and 13 on row 16 are Solid. The game changes them only for the current session.
 
+## Enter the ruins
+
+After clearing the roots, follow the road east and turn north at the blue arch. Hold **Up** through the single step at (28, 14). Release Up when you arrive facing east in the chamber.
+
+Inside, listen for a low drone, wind and echoing drops. Cast Light to hear the spell take the place of a drop while the drone continues. You can preview the loop in **Sound → Ruins**.
+
+To leave before or after solving the puzzle, walk back to the west opening at (0, 16) and hold **Left**. Release Left, then walk south to the forest road. The outdoor theme resumes in time and the roots stay clear on the way home.
+
+## Cross the broken floor
+
+Walk east to the glowing star at (12, 16). Press **X** (Button 2) on the star or one step north, south, east or west of it. Four blue stones appear across the gap as Light blooms. Walk right along the stones, then head north to the tablet between the torches.
+
+You can walk back across the stones. Casting again leaves them in place, even if you leave the chamber and return. Restart restores the gap.
+
+## Read the tablet
+
+Stand directly below the tablet at (24, 10), face north and press **Z** (Button 1). Release and press again to close the message. You can read it as often as you like.
+
+Walk south to the stones and return west through the forest. In the village, go north through the arch and turn west toward the hall. Face the keeper and press **Z**. Release and press again for the second line, then once more to close it.
+
+You can read the tablet and reveal the gate inscription in either order. If the keeper sends you to the east gate, cast Light there and come back for the rest of the story. Restart clears both discoveries.
+
 ## Meet the keeper
 
-Walk around the fountain to the red-roofed hall. Stand below the white-haired keeper on the right side of the doorway (column 16, row 10). Tap Up to face north, then press **Z** (Button 1). Release and press again to receive the grimoire. A third press closes the message. Talk again for a clue about the loose page. Reset starts a new session.
+Walk around the fountain to the red-roofed hall. Stand below the white-haired keeper in front of the doorway. Your feet should be at column 16, row 11. Tap Up to face north, then press **Z** (Button 1). Release and press again to receive the grimoire. A third press closes the message. Talk again for a clue about the loose page. Reset starts a new session.
 
 ## Learn Light
 

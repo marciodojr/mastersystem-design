@@ -63,19 +63,41 @@ func pixels(cell uint8) uint8 {
 // Each pair animates the spray and ripples above the fixed lower basin.
 var fountainFrames = [4]uint16{27, 83, 85, 87}
 
+// Opposite phases keep paired torches from flickering in unison.
+// Replace the two shared patterns without changing map attributes.
+var flameFrames = [4]uint16{163, 176, 177, 178}
+
+func animateTorches(frame uint8) {
+	sms.UploadTile(163, VillageTiles, flameFrames[frame])
+	sms.UploadTile(177, VillageTiles, flameFrames[(frame+2)&3])
+}
+
 // The hem rises and falls behind the body, independently of the stride.
 var capeFrames = [4]uint8{89, 90, 91, 90}
 
-var inForest bool
+const (
+	villageRoom  = 0
+	forestRoom   = 1
+	dungeonRoom  = 2
+	arch         = 14*columns + 28
+	landing      = 16 * columns
+	floorStar    = landing + 12
+	firstStone   = landing + 14
+	stonePattern = 179
+)
+
+var currentRoom uint8
 var trailOpen bool
 var lightingTrail bool
+var stonesOpen bool
+var lightingStones bool
 
 // A short fade keeps crossing the fountain boundary from clicking.
 // Fifteen is the fully released state, including on arrival in the village.
 var waterFade uint8 = 15
 
-func villageAudio(x, y uint8) {
-	if !inForest && x >= 96 && x <= 152 && y >= 96 && y <= 136 {
+func roomAudio(x, y uint8) {
+	if currentRoom == villageRoom && x >= 96 && x <= 152 && y >= 96 && y <= 136 {
 		if waterFade == 15 {
 			sms.StartAmbience(Fountain)
 		}
@@ -94,9 +116,9 @@ func villageAudio(x, y uint8) {
 	sms.StepAudio()
 }
 
-// The keeper stands in the east half of the hall doorway.
+// The keeper stands one step south of the east half of the hall doorway.
 const (
-	keeper      = 9*columns + 16
+	keeper      = 10*columns + 16
 	glyphBase   = 97 // space followed by A–Z
 	lineWidth   = 28
 	hint        = 2 * lineWidth
@@ -105,7 +127,10 @@ const (
 	gateHint    = 5 * lineWidth
 	inscription = 6 * lineWidth
 	answer      = 7 * lineWidth
-	restore     = 8 * lineWidth
+	tabletLine  = 8 * lineWidth
+	rescue      = 9 * lineWidth
+	restore     = 10 * lineWidth
+	tablet      = 9*columns + 24
 
 	pedestal    = (pageRow+1)*columns + pageColumn
 	gatePattern = 64
@@ -117,7 +142,7 @@ const (
 	embers      = 133
 )
 
-var lines = [224]uint8{
+var lines = [280]uint8{
 	// TAKE THIS GRIMOIRE
 	0, 0, 0, 0, 0, 20, 1, 11, 5, 0, 20, 8, 9, 19, 0, 7, 18, 9, 13, 15, 9, 18, 5, 0, 0, 0, 0, 0,
 	// EVERY PAGE IS BLANK
@@ -134,10 +159,14 @@ var lines = [224]uint8{
 	0, 22, 5, 12, 9, 19, 0, 0, 20, 8, 5, 0, 6, 15, 21, 18, 20, 8, 0, 11, 9, 14, 7, 4, 15, 13, 0, 0,
 	// I ERASED VELIS TO HIDE YOU
 	0, 9, 0, 5, 18, 1, 19, 5, 4, 0, 22, 5, 12, 9, 19, 0, 20, 15, 0, 8, 9, 4, 5, 0, 25, 15, 21, 0,
+	// VELIS SENT ONE CHILD AWAY
+	0, 22, 5, 12, 9, 19, 0, 19, 5, 14, 20, 0, 15, 14, 5, 0, 3, 8, 9, 12, 4, 0, 1, 23, 1, 25, 0, 0,
+	// I CARRIED YOU OUT OF VELIS
+	0, 9, 0, 3, 1, 18, 18, 9, 5, 4, 0, 25, 15, 21, 0, 15, 21, 20, 0, 15, 6, 0, 22, 5, 12, 9, 19, 0,
 }
 
 // Update a few cells per frame so the score and ambient animations keep going.
-var panel uint8
+var panel uint16
 var cursor uint8
 var talking bool
 var hasBook bool
@@ -145,6 +174,7 @@ var held bool
 var castHeld bool
 var hasLight bool
 var revealed bool
+var readTablet bool
 var flash uint8
 var litLetters uint16
 
@@ -191,9 +221,22 @@ func advanceLight() {
 }
 
 func interact(position uint16, facing uint8) bool {
+	if currentRoom == dungeonRoom {
+		if position != tablet+columns || facing != north {
+			return false
+		}
+		readTablet = true
+		panel = tabletLine
+		return true
+	}
+	if currentRoom != villageRoom {
+		return false
+	}
 	if position == keeper+columns && facing == north {
 		panel = 0
-		if revealed {
+		if readTablet {
+			panel = rescue
+		} else if revealed {
 			panel = answer
 		} else if hasLight {
 			panel = gateHint
@@ -231,6 +274,17 @@ func nearTrail(position uint16) bool {
 	return col >= trailColumn-2 && col < trailColumn && position >= (trailRow-1)*columns && position < (trailRow+2)*columns
 }
 
+func nearFloorStar(position uint16) bool {
+	return position >= floorStar-1 && position <= floorStar+1 || position == floorStar-columns || position == floorStar+columns
+}
+
+func revealStones() {
+	sms.SetBackgroundTile(16, 14, stonePattern)
+	sms.SetBackgroundTile(16, 15, stonePattern)
+	sms.SetBackgroundTile(16, 16, stonePattern)
+	sms.SetBackgroundTile(16, 17, stonePattern)
+}
+
 func revealTrail() {
 	sms.SetBackgroundTile(trailRow-1, trailColumn, litMarker)
 	sms.SetBackgroundTile(trailRow-1, trailColumn+1, litMarker+1)
@@ -254,8 +308,12 @@ func dialogue(position uint16, facing, remaining uint8) bool {
 			sms.PlayCue(LightCast)
 			flash = 24
 			lightStep = 0
-			if inForest {
+			if currentRoom == forestRoom {
 				lightingTrail = !trailOpen && nearTrail(position)
+				return false
+			}
+			if currentRoom == dungeonRoom {
+				lightingStones = !stonesOpen && nearFloorStar(position)
 				return false
 			}
 			if revealed || !nearGate(position) {
@@ -263,7 +321,7 @@ func dialogue(position uint16, facing, remaining uint8) bool {
 			}
 			revealed = true
 			panel = inscription
-		} else if inForest || !pressed || !interact(position, facing) {
+		} else if !pressed || !interact(position, facing) {
 			return false
 		}
 		talking = true
@@ -272,7 +330,9 @@ func dialogue(position uint16, facing, remaining uint8) bool {
 		if panel == 0 {
 			panel = lineWidth
 			hasBook = true
-		} else if panel == learned {
+		} else if panel == rescue && revealed {
+			panel = answer
+		} else if panel == learned || panel == rescue {
 			panel = gateHint
 		} else {
 			panel = restore
@@ -282,9 +342,13 @@ func dialogue(position uint16, facing, remaining uint8) bool {
 	if cursor < lineWidth {
 		for i := uint8(0); i < 2; i++ {
 			if panel == restore {
-				sms.RestoreMapTile(21, 2+cursor, Village)
+				if currentRoom == dungeonRoom {
+					sms.RestoreMapTile(21, 2+cursor, DungeonMap)
+				} else {
+					sms.RestoreMapTile(21, 2+cursor, Village)
+				}
 			} else {
-				sms.SetBackgroundTile(21, 2+cursor, glyphBase+uint16(lines[panel+cursor]))
+				sms.SetBackgroundTile(21, 2+cursor, glyphBase+uint16(lines[panel+uint16(cursor)]))
 			}
 			cursor++
 		}
@@ -300,7 +364,13 @@ func onForestRoad(y uint8) bool {
 }
 
 func passable(cell uint16) bool {
-	if inForest {
+	if currentRoom == dungeonRoom {
+		if stonesOpen && cell >= firstStone && cell < firstStone+4 {
+			return true
+		}
+		return sms.EnvironmentFlags(DungeonTerrain, cell)&solid == 0
+	}
+	if currentRoom == forestRoom {
 		if trailOpen && (cell == trailStart || cell == trailStart+1) {
 			return true
 		}
@@ -321,6 +391,7 @@ func walk(position uint16) {
 	var pose uint8
 	var leftFoot bool
 	var arriving bool
+	var arrivalKey uint8
 	var transfer bool
 	var show bool
 	// Replace the map preview with grass and draw the page independently.
@@ -352,11 +423,24 @@ func walk(position uint16) {
 			capeX = x - 4
 		}
 		sms.WaitVBlank()
-		// Both entrances share a row. Keep patterns (including revealed
-		// letters), quest flags and the score intact through one blank frame.
+		// Preserve the crossing key even when the destination faces a different way.
 		if transfer {
 			sms.StepAudio()
-			if inForest {
+			arrivalKey = facing
+			arriving = true
+			if currentRoom == dungeonRoom {
+				// Claim all four channels while the outdoor theme keeps time.
+				sms.StartAmbience(Ruins)
+				sms.StageTilemap(DungeonMap)
+				if stonesOpen {
+					revealStones()
+				}
+				facing = east
+			} else if currentRoom == forestRoom {
+				if facing == west {
+					sms.StopAmbience()
+					facing = south
+				}
 				sms.StageTilemap(Woods)
 				if trailOpen {
 					revealTrail()
@@ -375,6 +459,11 @@ func walk(position uint16) {
 			continue
 		}
 		// Commit the artwork and collision together as the star blooms.
+		if lightingStones && flash == 16 {
+			revealStones()
+			stonesOpen = true
+			lightingStones = false
+		}
 		if lightingTrail && flash == 16 {
 			revealTrail()
 			trailOpen = true
@@ -386,7 +475,7 @@ func walk(position uint16) {
 			sms.HideSprite(0)
 		}
 		sms.SetSprite(1, x, y, bodies[frame])
-		if inForest || hasLight {
+		if currentRoom != villageRoom || hasLight {
 			sms.HideSprite(2)
 		} else {
 			sms.SetSprite(2, pageColumn*8, pageRow*8-lift, pagePattern)
@@ -398,24 +487,28 @@ func walk(position uint16) {
 			sms.UploadTile(gatePattern+litLetters, VillageTiles, letters+litLetters)
 			litLetters++
 		}
-		if !inForest && (show || phase&7 == 0) {
-			pattern := fountainFrames[ambientFrame]
-			sms.SetBackgroundTile(14, 15, pattern)
-			sms.SetBackgroundTile(14, 16, pattern+1)
+		if show || phase&7 == 0 {
+			if currentRoom != villageRoom {
+				animateTorches(ambientFrame)
+			} else {
+				pattern := fountainFrames[ambientFrame]
+				sms.SetBackgroundTile(14, 15, pattern)
+				sms.SetBackgroundTile(14, 16, pattern+1)
+			}
 		}
 
 		if show {
 			sms.ShowDisplay()
 			show = false
 		}
-		villageAudio(x, y)
+		roomAudio(x, y)
 		if dialogue(position, facing, remaining) {
 			continue
 		}
 
 		// Wait for the crossing direction to be released at the landing cell.
 		if arriving {
-			if inForest && sms.RightPressed() || !inForest && sms.LeftPressed() {
+			if arrivalKey == east && sms.RightPressed() || arrivalKey == west && sms.LeftPressed() || arrivalKey == north && sms.UpPressed() {
 				continue
 			}
 			arriving = false
@@ -428,6 +521,14 @@ func walk(position uint16) {
 			next := position
 			if sms.UpPressed() {
 				facing = north
+				if currentRoom == forestRoom && position == arch && trailOpen && sms.EnvironmentFlags(DungeonTerrain, landing)&solid == 0 {
+					transfer = true
+					currentRoom = dungeonRoom
+					position = landing
+					x = 0
+					y = 16 * 8
+					continue
+				}
 				if position >= columns {
 					next = position - columns
 				}
@@ -438,12 +539,19 @@ func walk(position uint16) {
 				}
 			} else if sms.LeftPressed() {
 				facing = west
-				if inForest && x == 0 && onForestRoad(y) && sms.EnvironmentFlags(Terrain, position+(columns-1))&solid == 0 {
+				if currentRoom == dungeonRoom && position == landing && sms.EnvironmentFlags(Trees, arch)&solid == 0 {
 					transfer = true
-					inForest = false
+					currentRoom = forestRoom
+					position = arch
+					x = 28 * 8
+					y = 14 * 8
+					continue
+				}
+				if currentRoom == forestRoom && x == 0 && onForestRoad(y) && sms.EnvironmentFlags(Terrain, position+(columns-1))&solid == 0 {
+					transfer = true
+					currentRoom = villageRoom
 					position = position + (columns - 1)
 					x = (columns - 1) * 8
-					arriving = true
 					continue
 				}
 				if x > 0 {
@@ -451,12 +559,11 @@ func walk(position uint16) {
 				}
 			} else if sms.RightPressed() {
 				facing = east
-				if !inForest && x == (columns-1)*8 && onForestRoad(y) && sms.EnvironmentFlags(Trees, position-(columns-1))&solid == 0 {
+				if currentRoom == villageRoom && x == (columns-1)*8 && onForestRoad(y) && sms.EnvironmentFlags(Trees, position-(columns-1))&solid == 0 {
 					transfer = true
-					inForest = true
+					currentRoom = forestRoom
 					position = position - (columns - 1)
 					x = 0
-					arriving = true
 					continue
 				}
 				if x < (columns-1)*8 {

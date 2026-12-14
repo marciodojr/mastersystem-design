@@ -13,9 +13,10 @@ import (
 )
 
 type trackBus struct {
-	memory   [65536]byte
-	writes   [][]byte
-	controls []byte
+	memory                 [65536]byte
+	writes                 [][]byte
+	controls               []byte
+	videoWrites, transfers int
 }
 
 func (b *trackBus) Read(a uint16) byte     { return b.memory[a] }
@@ -36,11 +37,18 @@ func (b *trackBus) ReadPort(port byte) byte {
 		}
 	}
 	if port == 0xbf {
+		b.videoWrites = 0
 		b.writes = append(b.writes, nil)
 	}
 	return 0x80
 }
 func (b *trackBus) WritePort(port, v byte) {
+	if port == 0xbe {
+		b.videoWrites++
+		if b.videoWrites == 32*24*2 {
+			b.transfers++
+		}
+	}
 	if port == 0x7f && len(b.writes) > 0 {
 		i := len(b.writes) - 1
 		b.writes[i] = append(b.writes[i], v)
@@ -229,7 +237,7 @@ func checkFountainAudio(t *testing.T, rom []byte) {
 
 // Compare the pickup and spell cues against an uninterrupted score. Use active-low
 // controller bytes on port DC and one ready VBlank per game loop.
-func checkPageAudio(t *testing.T, rom []byte) {
+func checkPageAudio(t *testing.T, rom []byte, project rombuild.Manifest) {
 	t.Helper()
 	const (
 		up    = 0xfe
@@ -247,14 +255,14 @@ func checkPageAudio(t *testing.T, rom []byte) {
 	}
 	hold(up, 32)
 	hold(left, 8)
-	hold(up, 48)
+	hold(up, 40)
 	hold(right, 16)
 	hold(up, 8)
 	for range 3 {
 		hold(talk, 20)
 	}
 	hold(left, 16)
-	hold(down, 32)
+	hold(down, 24)
 	hold(left, 48)
 	hold(up, 8)
 	beforePickup := len(buttons)
@@ -274,6 +282,7 @@ func checkPageAudio(t *testing.T, rom []byte) {
 	for i := firstCast + 47; i < len(buttons); i++ {
 		buttons[i] = cast
 	}
+	var transfers int
 	trace := func() [][]byte {
 		b := &trackBus{controls: buttons}
 		copy(b.memory[:], rom)
@@ -281,6 +290,7 @@ func checkPageAudio(t *testing.T, rom []byte) {
 		for i := 0; i < 4000000; i++ {
 			cpu.Step()
 			if len(b.writes) == len(buttons) {
+				transfers = b.transfers
 				return b.writes[60 : len(buttons)-1]
 			}
 		}
@@ -288,6 +298,38 @@ func checkPageAudio(t *testing.T, rom []byte) {
 		return nil
 	}
 	actual := trace()
+	// Compare the round trip with waiting at the arch for the same duration.
+	pageButtons := buttons
+	buttons = bytes.Clone(buttons)
+	hold(idle, 8)
+	hold(down, 16)
+	hold(right, 23*8)
+	hold(right, 24)
+	hold(right, 11*8)
+	hold(cast, 32)
+	hold(right, 17*8)
+	hold(up, 16)
+	atArch := len(buttons)
+	hold(up, 24)
+	hold(right, 12*8)
+	stoneCast := len(buttons)
+	hold(cast, 1)
+	hold(cast, 28) // A premature press held through cooldown must stay silent.
+	hold(idle, 60) // Stay long enough to hear the loop repeat.
+	hold(left, 12*8)
+	atExit := len(buttons)
+	hold(left, 24)
+	hold(idle, 8)
+	trip := trace()
+	tripTransfers := transfers
+	for i := atArch; i < len(buttons); i++ {
+		buttons[i] = idle
+	}
+	waiting := trace()
+	if tripTransfers != transfers+2 {
+		t.Fatalf("expected two extra name table uploads, got %d vs %d", tripTransfers, transfers)
+	}
+	buttons = pageButtons
 	// Stay by the pedestal without interacting for the music-only reference.
 	for i := beforePickup; i < len(buttons); i++ {
 		buttons[i] = idle
@@ -297,7 +339,7 @@ func checkPageAudio(t *testing.T, rom []byte) {
 		frames         int
 		period, volume byte
 	}
-	overlay := func(start int, notes []note) {
+	overlay := func(reference [][]byte, start int, notes []note) {
 		// StepAudio runs before input, so each accepted press is heard on
 		// the following update. The trace omits the startup frames.
 		frame := start - 60
@@ -308,14 +350,44 @@ func checkPageAudio(t *testing.T, rom []byte) {
 			}
 		}
 	}
-	overlay(pickup, []note{
+	overlay(reference, pickup, []note{
 		{4, 170, 4}, {4, 143, 4}, {4, 113, 4}, {6, 85, 5}, {6, 85, 8}, {6, 85, 11}, {6, 85, 14},
 	})
 	light := []note{
 		{2, 214, 7}, {2, 170, 6}, {2, 143, 5}, {2, 107, 5}, {4, 85, 4}, {3, 107, 7}, {3, 71, 8}, {3, 85, 10}, {3, 71, 13},
 	}
-	overlay(firstCast, light)
-	overlay(firstCast+24, light)
+	// The first visible room update follows the transfer blank. The
+	// ambience owns all channels until the exit, except for the Light cue.
+	var ruins [][]byte
+	for _, effect := range project.Sound.Effects {
+		if effect.Name != project.Effects["Ruins"] {
+			continue
+		}
+		data, err := effect.Project().Encode()
+		if err != nil {
+			t.Fatal(err)
+		}
+		ruins = traceTracks(t, `sms.StartAmbience(Ruins)
+ for n:=uint16(0);n<360;n++{sms.WaitVBlank();sms.StepAudio()}`, gocompile.Asset{Name: "Ruins", Kind: "psg", Data: data})
+	}
+	if len(ruins) < atExit-atArch {
+		t.Fatal("missing ruins ambience")
+	}
+	for i, w := range ruins[:atExit-atArch] {
+		// The fountain already selected the same noise mode. Avoid reseeding it.
+		if i == 0 && len(w) == 11 && w[9] == 0xe6 {
+			w = append(w[:9], w[10])
+		}
+		waiting[atArch+1-60+i] = w
+	}
+	overlay(waiting, stoneCast, light)
+	for i, writes := range trip {
+		if !bytes.Equal(writes, waiting[i]) {
+			t.Fatalf("ruins crossing changed PSG writes on update %d", i+60)
+		}
+	}
+	overlay(reference, firstCast, light)
+	overlay(reference, firstCast+24, light)
 	for i, w := range actual {
 		if !bytes.Equal(w, reference[i]) {
 			t.Fatalf("quest PSG frame %d: got %x, want %x", i+60, w, reference[i])

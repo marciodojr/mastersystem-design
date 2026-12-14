@@ -32,8 +32,8 @@ func TestMapRooms(t *testing.T) {
 			if trigger.Min.Y != grid.Min.Y || trigger.Max.Y != grid.Max.Y {
 				t.Fatalf("room selector %v is misaligned with grid button %v", trigger, grid)
 			}
-			if w.roomCount() != 2 || w.roomID(0) != "village" {
-				t.Fatal("missing village")
+			if w.roomCount() != 3 || w.roomID(0) != "village" || w.roomID(2) != "dungeon" {
+				t.Fatal("missing village or dungeon")
 			}
 			w.room.recordEdit()
 			w.room.Visual[5][2].Tile = 1
@@ -59,6 +59,12 @@ func TestMapRooms(t *testing.T) {
 				t.Fatal("lost forest undo")
 			}
 			w.restoreMapHistory(true)
+			chooseRoom(t, w, 3)
+			if w.rooms.active != 2 || w.room.Placements[0].Row != 16 || w.room.Placements[0].Column != 0 {
+				t.Fatal("missing chamber landing")
+			}
+			w.room.recordEdit()
+			w.room.Environment[16][14].Properties = 0
 			if err := w.save(); err != nil {
 				t.Fatal(err)
 			}
@@ -71,6 +77,9 @@ func TestMapRooms(t *testing.T) {
 			}
 			if !w.matchesRooms(want) {
 				t.Fatal("reopened layers differ")
+			}
+			if err := w.build(false); err != nil {
+				t.Fatal(err)
 			}
 			w.selectTab(mapTab)
 			chooseRoom(t, w, 2)

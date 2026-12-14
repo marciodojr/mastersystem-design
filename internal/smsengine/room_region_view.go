@@ -186,7 +186,7 @@ func (r *roomEditor) drawSelection(v *ebiten.Image, origin, cell image.Point, ho
 		offset = cell.Sub(r.region.clipboard.bounds.Min)
 		selected = func(p image.Point) bool { _, ok := r.region.clipboard.cells[p]; return ok }
 	}
-	if pending || offset != (image.Point{}) || r.region.hoverTransform != tilemap.Identity {
+	if pending || offset != (image.Point{}) {
 		data := r.region.clipboard
 		if !pending {
 			data = r.captureRegion()
@@ -240,24 +240,15 @@ func (r *roomEditor) drawRegionGhost(v *ebiten.Image, g tile.Project, data regio
 	if data.bounds.Empty() {
 		return
 	}
-	turn := r.region.hoverTransform
-	geometry := tilemap.Identity
-	if r.region.geometry {
-		geometry = turn
-	}
-	size := data.bounds.Size()
-	if geometry == tilemap.Rotate90 || geometry == tilemap.Rotate270 {
-		size = image.Pt(size.Y, size.X)
-	}
 	dest := func(p image.Point) image.Point {
-		return regionDestination(data.bounds, p, geometry).Sub(data.bounds.Min).Mul(tile.Side)
+		return p.Sub(data.bounds.Min).Mul(tile.Side)
 	}
-	pixels := image.NewRGBA(image.Rectangle{Max: size.Mul(tile.Side)})
+	pixels := image.NewRGBA(image.Rectangle{Max: data.bounds.Size().Mul(tile.Side)})
 	colors := previewColors(r.mapPalettes(g))
 	for point, cell := range data.cells {
 		at := dest(point)
 		if art := cell.artwork; art != nil && art.Tile >= 0 && art.Tile < len(g.Tiles) && art.Palette < 2 {
-			tilepreview.Raster(pixels, at, art.Transform.Then(turn).Apply(g.Tiles[art.Tile]), colors[art.Palette], data.scenery)
+			tilepreview.Raster(pixels, at, art.Transform.Apply(g.Tiles[art.Tile]), colors[art.Palette], data.scenery)
 		}
 		if cell.environment != 0 {
 			for i := 0; i < tile.Side; i++ {

@@ -254,6 +254,7 @@ type roomEditor struct {
 	selectionDragging  bool
 	selectionScenery   bool
 	selectionAnchor    *image.Point
+	dragLeftAnchor     bool
 	selectionDelta     image.Point
 	selectionDropValid bool
 	history            roomHistory
@@ -707,17 +708,6 @@ func (w *workspace) drawRoom(screen *ebiten.Image) {
 		room.render(graphics, w.actors.library)
 		room.renderedActors = w.actors.editRevision
 		room.redraw = false
-	}
-	if room.tool == selectCells {
-		room.region.hoverTransform = tilemap.Identity
-		s := layout.section("tile_transforms")
-		if !s.body.Empty() {
-			for i, c := range generatedMapInspector.BrushControls {
-				if c.Action < len(roomTransforms) && w.inspectorCursor().In(s.transform(i).Intersect(layout.clip)) {
-					room.region.hoverTransform = roomTransforms[c.Action]
-				}
-			}
-		}
 	}
 	w.mapModule.panels[mapui.Canvas](screen, layout, graphics)
 	if !layout.rail.Empty() {

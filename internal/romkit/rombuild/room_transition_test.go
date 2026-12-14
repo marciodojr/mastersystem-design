@@ -22,7 +22,7 @@ func TestGrimoiresRoomTransition(t *testing.T) {
 	}
 	baseProject := m
 	baseProject.Rooms = nil
-	baseProject.Assets = slices.DeleteFunc(slices.Clone(m.Assets), func(a Asset) bool { return a.Room == "forest" })
+	baseProject.Assets = slices.DeleteFunc(slices.Clone(m.Assets), func(a Asset) bool { return a.Room != "" && a.Room != m.RoomID })
 	assets, err := baseProject.buildAssets(root)
 	if err != nil {
 		t.Fatal(err)
@@ -62,16 +62,7 @@ func TestGrimoiresRoomTransition(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	run := func(key input.Button, n int) {
-		machine.SetState(input.Port1, input.ControllerState{Buttons: input.Buttons(key)})
-		end := machine.FrameNumber() + uint64(n)
-		for machine.FrameNumber() < end {
-			if _, err := machine.Step(); err != nil {
-				t.Fatal(err)
-			}
-		}
-		machine.DrainAudio()
-	}
+	run := roomController(t, machine)
 	snapshot := func() []byte { return bytes.Clone(machine.CompletedFrame().Pixels) }
 	press := func(key input.Button) []byte { run(key, 8); run(0, 4); return snapshot() }
 	run(0, 60)
@@ -97,6 +88,7 @@ func TestGrimoiresRoomTransition(t *testing.T) {
 }
 
 func installTestWall(m *Manifest) {
+	m.Assets = slices.DeleteFunc(slices.Clone(m.Assets), func(a Asset) bool { return a.Room == "dungeon" })
 	woods := tilemap.NewLayers()
 	for r, row := range woods.Visual {
 		for c := range row {
@@ -112,8 +104,7 @@ func installTestWall(m *Manifest) {
 	m.Rooms = []Room{{ID: "forest", Tilemap: woods.Visual, Environment: woods.Environment, Placements: []tilemap.Placement{{ID: "arrival", Type: tilemap.Spawn, Row: 16, Column: 0, DefinitionID: "traveler"}}}}
 }
 
-// Link a third screen against the playable game without adding gameplay code.
-// Reusing the forest data isolates the cost of another pair of grids and spawn.
+// Measure the playable game including the four stepping stones.
 func TestGrimoiresDungeonBudget(t *testing.T) {
 	root := filepath.Join("..", "..", "..", "romkit", "examples", "grimoires")
 	m, err := ReadProject(filepath.Join(root, "smsengine.json"))
@@ -124,29 +115,86 @@ func TestGrimoiresDungeonBudget(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	measure := func() gocompile.Usage {
+	assets, err := m.buildAssets(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, game, err := gocompile.CompileWithUsage(sources, assets...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("game: %s, static RAM %d B, stack budget %d B", game, game.StaticRAMBytes, game.StackBudgetBytes)
+	for _, a := range assets {
+		if a.Name == "VillageTiles" {
+			count := len(a.Data) / 32
+			t.Logf("%d patterns, %d background slots left", count, tilemap.PatternLimit-count)
+		}
+	}
+}
+
+func roomController(t *testing.T, machine *emulator.Machine) func(input.Button, int) {
+	return func(key input.Button, n int) {
 		t.Helper()
-		assets, err := m.buildAssets(root)
-		if err != nil {
-			t.Fatal(err)
+		machine.SetState(input.Port1, input.ControllerState{Buttons: input.Buttons(key)})
+		end := machine.FrameNumber() + uint64(n)
+		for machine.FrameNumber() < end {
+			if _, err := machine.Step(); err != nil {
+				t.Fatal(err)
+			}
 		}
-		_, usage, err := gocompile.CompileWithUsage(sources, assets...)
-		if err != nil {
-			t.Fatal(err)
+		machine.DrainAudio()
+	}
+}
+
+func TestGrimoiresRuinsLayout(t *testing.T) {
+	m, err := ReadProject(filepath.Join("..", "..", "..", "romkit", "examples", "grimoires", "smsengine.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	forest, ruins := m.Rooms[0], m.Rooms[1]
+	if len(ruins.Placements) != 1 || ruins.Placements[0].Type != tilemap.Spawn || ruins.Placements[0].Column != 0 || ruins.Placements[0].Row != 16 {
+		t.Fatal("expected a landing at the west doorway")
+	}
+	check := func(r Room, x, y int, blocked bool) {
+		t.Helper()
+		if (r.Environment[y][x].Properties&tilemap.Solid != 0) != blocked {
+			t.Fatalf("%s (%d,%d): want solid=%v", r.ID, x, y, blocked)
 		}
-		t.Logf("%d rooms: %s, static RAM %d B, stack budget %d B", 1+len(m.Rooms), usage, usage.StaticRAMBytes, usage.StackBudgetBytes)
-		return usage
+		if !blocked && (r.Tilemap[y][x].Priority || r.Tilemap[y-1][x].Priority) {
+			t.Fatalf("priority hides traveler at %s (%d,%d)", r.ID, x, y)
+		}
 	}
-	base := measure()
-	extra := m.Rooms[0]
-	extra.ID = "dungeon"
-	m.Rooms = append(m.Rooms, extra)
-	m.Assets = append(m.Assets,
-		Asset{Name: "DungeonMap", Type: "tilemap", Room: extra.ID, Path: "build/assets/dungeon.bin"},
-		Asset{Name: "DungeonTerrain", Type: "environment", Room: extra.ID, Path: "build/assets/dungeon-terrain.bin"},
-		Asset{Name: "DungeonObjects", Type: "entities", Room: extra.ID, Path: "build/assets/dungeon-objects.bin"})
-	expanded := measure()
-	if expanded.CodeBytes != base.CodeBytes || expanded.StaticRAMBytes != base.StaticRAMBytes || expanded.StackBudgetBytes != base.StackBudgetBytes || expanded.AssetBytes-base.AssetBytes != 2*tilemap.Size+1+6 {
-		t.Fatal("expected only two grids, one palette marker and one spawn table")
+	// The stepped stone surround narrows to three tiles at the crown.
+	for y, halfWidth := range []int{1, 2, 2, 3, 3} {
+		for x := 25; x <= 31; x++ {
+			check(forest, x, 9+y, x >= 28-halfWidth && x <= 28+halfWidth)
+		}
 	}
+	for x := 25; x <= 31; x++ {
+		check(forest, x, 14, x != 28)
+	}
+	for y := 15; y <= 17; y++ {
+		for x := 14; x <= 29; x++ {
+			check(forest, x, y, false)
+		}
+		for x := 0; x < 14; x++ {
+			check(ruins, x, y, x < 2 && y != 16)
+		}
+	}
+	for _, y := range []int{14, 18} {
+		check(ruins, 0, y, true)
+	}
+	for y := range ruins.Environment {
+		for x := 14; x <= 17; x++ {
+			check(ruins, x, y, true)
+		}
+	}
+	for x := 18; x <= 24; x++ {
+		check(ruins, x, 16, false)
+	}
+	for y := 10; y <= 16; y++ {
+		check(ruins, 24, y, false)
+	}
+	check(ruins, 24, 9, true)
+	check(ruins, 24, 8, true)
 }

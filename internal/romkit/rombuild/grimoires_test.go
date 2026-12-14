@@ -52,7 +52,6 @@ func TestGrimoiresVillage(t *testing.T) {
 		t.Fatal("expected identical 32 KiB village cartridges")
 	}
 	checkFountainAudio(t, rom)
-	checkPageAudio(t, rom)
 	checkCrossingAudio(t, rom)
 	machine, err := emulator.NewROMMachine(emulator.DefaultConfig(), rom)
 	if err != nil {
@@ -63,6 +62,7 @@ func TestGrimoiresVillage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	checkPageAudio(t, rom, project)
 	// The two blocked columns must span the whole screen. A gap off
 	// the road would let the traveler walk around the spell puzzle.
 	for y, row := range project.Rooms[0].Environment {
@@ -84,6 +84,16 @@ func TestGrimoiresVillage(t *testing.T) {
 			if !cell.Priority || slices.Contains(pattern[:], 0) {
 				t.Fatalf("tower cell (%d, %d) must fully cover the traveler", col, row)
 			}
+		}
+	}
+	// The doorway and road must show through the keeper’s silhouette.
+	for row, base := range map[int]int{9: 17, 10: 36} {
+		if project.Scenery == nil || project.Scenery[row][16] == nil || (*project.Tilemap)[row][16].Tile != base {
+			t.Fatalf("missing keeper overlay or background on row %d", row)
+		}
+		ink := project.Tiles.Tiles[project.Scenery[row][16].Tile]
+		if ink[0] != 0 || ink[7] != 0 || ink[3] == 0 {
+			t.Fatalf("keeper silhouette on row %d", row)
 		}
 	}
 	// Locate the white glint above the parchment in the rendered frame.
@@ -121,11 +131,17 @@ func TestGrimoiresVillage(t *testing.T) {
 	peak := machine.FrameNumber()
 	// Compare the whole screen, including the background left behind by
 	// each step. Coordinates refer to the traveler's feet in pixels.
-	collected, lit, forest, trail := false, false, false, false
+	const (
+		village = iota
+		forest
+		dungeon
+	)
+	room := village
+	collected, lit, trail, stones := false, false, false, false
 	check := func(x, y int, pose string) {
 		t.Helper()
 		top := -8
-		if !collected && !forest {
+		if !collected && room == village {
 			top = pageTop()
 		}
 		phase := (machine.FrameNumber() - peak) % 32 / 8
@@ -142,12 +158,23 @@ func TestGrimoiresVillage(t *testing.T) {
 			t.Fatalf("missing pose %s", pose)
 		}
 		background := *project.Tilemap
-		if forest {
-			background = project.Rooms[0].Tilemap
+		if room != village {
+			background = project.Rooms[room-1].Tilemap
 		}
 		for row, cells := range background {
 			for col, cell := range cells {
-				if forest && trail && (col == 12 || col == 13) {
+				if room != village {
+					switch cell.Tile {
+					case 163:
+						cell.Tile = [4]int{177, 178, 163, 176}[phase]
+					case 177:
+						cell.Tile = [4]int{163, 176, 177, 178}[phase]
+					}
+				}
+				if room == dungeon && stones && row == 16 && col >= 14 && col <= 17 {
+					cell.Tile, cell.Palette = 179, 0
+				}
+				if room == forest && trail && (col == 12 || col == 13) {
 					switch row {
 					case 15:
 						cell.Tile = 138 + col - 12
@@ -155,14 +182,21 @@ func TestGrimoiresVillage(t *testing.T) {
 						cell.Tile = 3 + col - 12
 					}
 				}
-				if !forest && lit && row == 12 && col >= 25 && col <= 29 {
+				if room == village && lit && row == 12 && col >= 25 && col <= 29 {
 					cell.Tile = 124 + col - 25
 				}
-				if !forest && row == 14 && (col == 15 || col == 16) {
+				if room == village && row == 14 && (col == 15 || col == 16) {
 					cell.Tile = water + col - 15
 				}
 				checkRoomPixels(t, machine, row, col, func(pixel int) byte {
 					bg := project.Tiles.Tiles[cell.Tile][pixel]
+					if room == village {
+						if overlay := project.Scenery[row][col]; overlay != nil {
+							if ink := project.Tiles.Tiles[overlay.Tile][pixel]; ink != 0 {
+								bg = ink
+							}
+						}
+					}
 					if cell.Priority && bg != 0 {
 						return colors[cell.Palette][bg]
 					}
@@ -176,7 +210,7 @@ func TestGrimoiresVillage(t *testing.T) {
 							return colors[1][ink]
 						}
 					}
-					if !forest && col == 8 {
+					if room == village && col == 8 {
 						dy := row*8 + pixel/8 - top
 						if dy >= 0 && dy < 8 {
 							if ink := project.Tiles.Tiles[82][dy*8+pixel%8]; ink != 0 {
@@ -205,12 +239,8 @@ func TestGrimoiresVillage(t *testing.T) {
 		check(col*8, row*8, pose)
 	}
 	// Compare the first complete destination frame and the held landing.
-	cross := func(row int) {
+	transfer := func(key input.Button, destination, col, row int, pose string) {
 		t.Helper()
-		key, x, pose := input.ButtonRight, 0, "east0"
-		if forest {
-			key, x, pose = input.ButtonLeft, 248, "west0"
-		}
 		blanks := 0
 		for i := range 6 {
 			advanceRoom(t, machine, key, 1)
@@ -221,16 +251,24 @@ func TestGrimoiresVillage(t *testing.T) {
 				if blanks != 1 {
 					t.Fatalf("crossing blank for %d frames", blanks)
 				}
-				forest = !forest
-				t.Logf("destination forest=%v visible on frame %d of press", forest, i+1)
-				check(x, row*8, pose)
+				room = destination
+				t.Logf("destination room=%d visible on frame %d of press", room, i+1)
+				check(col*8, row*8, pose)
 				advanceRoom(t, machine, key, 24)
-				check(x, row*8, pose)
+				check(col*8, row*8, pose)
 				advanceRoom(t, machine, 0, 4)
 				return
 			}
 		}
 		t.Fatal("missing room transition")
+	}
+	cross := func(row int) {
+		t.Helper()
+		if room == forest {
+			transfer(input.ButtonLeft, village, 31, row, "west0")
+		} else {
+			transfer(input.ButtonRight, forest, 0, row, "east0")
+		}
 	}
 	var cycle [64]int
 	var holds [3]int
@@ -265,12 +303,14 @@ func TestGrimoiresVillage(t *testing.T) {
 	move(input.ButtonRight, 1, 10, 15, "east0")
 	move(input.ButtonUp, 1, 10, 15, "north0") // ceremony hall
 	move(input.ButtonLeft, 1, 10, 14, "west0")
+	move(input.ButtonRight, 2, 10, 15, "east0") // The keeper blocks the step out of the doorway.
+	move(input.ButtonDown, 1, 11, 15, "south0")
 	// Approach the keeper from the west. Adjacency alone is insufficient.
-	move(input.ButtonRight, 2, 10, 16, "east0")
+	move(input.ButtonRight, 1, 11, 16, "east0")
 	advanceRoom(t, machine, input.Button1, 20)
 	advanceRoom(t, machine, 0, 4)
-	check(128, 80, "east0")
-	move(input.ButtonUp, 1, 10, 16, "north0")
+	check(128, 88, "east0")
+	move(input.ButtonUp, 1, 11, 16, "north0")
 	readPanel := func(line string) {
 		t.Helper()
 		for col := 0; col < 28; col++ {
@@ -293,16 +333,17 @@ func TestGrimoiresVillage(t *testing.T) {
 	readPanel("EVERY PAGE IS BLANK")
 	press()
 	advanceRoom(t, machine, 0, 4)
-	check(128, 80, "north0")
-	move(input.ButtonLeft, 1, 10, 15, "west0")
-	move(input.ButtonRight, 1, 10, 16, "east0")
-	move(input.ButtonUp, 1, 10, 16, "north0")
+	check(128, 88, "north0")
+	move(input.ButtonLeft, 1, 11, 15, "west0")
+	move(input.ButtonRight, 1, 11, 16, "east0")
+	move(input.ButtonUp, 1, 11, 16, "north0")
 	press()
 	readPanel("FIND THE PAGE TO THE WEST")
 	press()
 	advanceRoom(t, machine, 0, 4)
-	check(128, 80, "north0")
-	move(input.ButtonLeft, 2, 10, 14, "west0")
+	check(128, 88, "north0")
+	move(input.ButtonLeft, 2, 11, 14, "west0")
+	move(input.ButtonUp, 1, 10, 14, "north0")
 	// Walk behind each roof. The next row toward the front stays solid.
 	move(input.ButtonLeft, 4, 10, 10, "west0")
 	move(input.ButtonUp, 5, 5, 10, "north0")
@@ -319,9 +360,9 @@ func TestGrimoiresVillage(t *testing.T) {
 	move(input.ButtonDown, 1, 5, 26, "south0")
 	move(input.ButtonRight, 3, 5, 29, "east0")
 	move(input.ButtonLeft, 7, 5, 22, "west0")
-	move(input.ButtonDown, 5, 10, 22, "south0")
-	move(input.ButtonLeft, 8, 10, 14, "west0")
-	move(input.ButtonDown, 4, 14, 14, "south0")
+	move(input.ButtonDown, 6, 11, 22, "south0")
+	move(input.ButtonLeft, 8, 11, 14, "west0")
+	move(input.ButtonDown, 3, 14, 14, "south0")
 	move(input.ButtonLeft, 6, 14, 8, "west0")
 	move(input.ButtonUp, 1, 14, 8, "north0") // page pedestal
 	move(input.ButtonLeft, 9, 14, 0, "west0")
@@ -393,16 +434,16 @@ func TestGrimoiresVillage(t *testing.T) {
 	closePanel()
 	check(64, 112, "north0")
 	move(input.ButtonRight, 6, 14, 14, "east0")
-	move(input.ButtonUp, 4, 10, 14, "north0")
-	move(input.ButtonRight, 2, 10, 16, "east0")
-	move(input.ButtonUp, 1, 10, 16, "north0")
+	move(input.ButtonUp, 3, 11, 14, "north0")
+	move(input.ButtonRight, 2, 11, 16, "east0")
+	move(input.ButtonUp, 1, 11, 16, "north0")
 	press()
 	readPanel("TAKE THIS GRIMOIRE")
 	press()
 	readPanel("EVERY PAGE IS BLANK")
 	closePanel()
-	move(input.ButtonLeft, 2, 10, 14, "west0")
-	move(input.ButtonDown, 6, 16, 14, "south0")
+	move(input.ButtonLeft, 2, 11, 14, "west0")
+	move(input.ButtonDown, 5, 16, 14, "south0")
 	move(input.ButtonRight, 17, 16, 31, "east0")
 	cross(16)
 	cross(16)
@@ -463,39 +504,95 @@ func TestGrimoiresVillage(t *testing.T) {
 	move(input.ButtonDown, 2, 16, 27, "south0")
 	move(input.ButtonRight, 4, 16, 31, "east0")
 	cross(16)
-	// Cast one cell outside the trigger, step into range and press
-	// again during cooldown. Holding the rejected press must not queue it.
-	move(input.ButtonRight, 9, 16, 9, "east0")
-	advanceRoom(t, machine, input.Button2, 2)
-	advanceRoom(t, machine, input.ButtonRight, 8)
-	advanceRoom(t, machine, input.Button2, 30)
-	check(80, 128, "east0")
-	move(input.ButtonRight, 4, 16, 11, "east0") // Learning Light alone leaves the trail blocked.
-	cast()
-	trail = true
-	check(88, 128, "east0")
-	cast() // A second cast cannot close the trail.
-	check(88, 128, "east0")
-	move(input.ButtonRight, 7, 16, 15, "east0")
-	move(input.ButtonLeft, 15, 16, 0, "west0")
-	cross(16)
-	move(input.ButtonLeft, 4, 16, 27, "west0")
-	move(input.ButtonUp, 2, 14, 27, "north0")
-	move(input.ButtonUp, 1, 13, 27, "north0")
-	move(input.ButtonUp, 2, 11, 27, "north0")
-	move(input.ButtonLeft, 11, 11, 16, "west0")
-	move(input.ButtonUp, 2, 10, 16, "north0")
-	press()
-	readPanel("I ERASED VELIS TO HIDE YOU")
-	closePanel()
-	check(128, 80, "north0")
-	move(input.ButtonDown, 1, 11, 16, "south0")
+	visitTablet := func() {
+		// Cast one cell outside the trigger, step into range and press
+		// again during cooldown. Holding the rejected press must not queue it.
+		move(input.ButtonRight, 9, 16, 9, "east0")
+		advanceRoom(t, machine, input.Button2, 2)
+		advanceRoom(t, machine, input.ButtonRight, 8)
+		advanceRoom(t, machine, input.Button2, 30)
+		check(80, 128, "east0")
+		move(input.ButtonRight, 4, 16, 11, "east0") // Learning Light alone leaves the trail blocked.
+		cast()
+		trail = true
+		check(88, 128, "east0")
+		cast() // A second cast cannot close the trail.
+		check(88, 128, "east0")
+		move(input.ButtonRight, 18, 16, 29, "east0")
+		// Approach the arch from the road and check both flanking pillars.
+		move(input.ButtonUp, 2, 15, 29, "north0")
+		move(input.ButtonLeft, 1, 15, 28, "west0")
+		move(input.ButtonUp, 1, 14, 28, "north0")
+		move(input.ButtonRight, 1, 14, 28, "east0")
+		move(input.ButtonLeft, 1, 14, 28, "west0")
+		// Return immediately, then revisit and walk as far as the broken floor.
+		transfer(input.ButtonUp, dungeon, 0, 16, "east0")
+		transfer(input.ButtonLeft, forest, 28, 14, "south0")
+		transfer(input.ButtonUp, dungeon, 0, 16, "east0")
+		move(input.ButtonUp, 1, 16, 0, "north0")
+		move(input.ButtonDown, 1, 16, 0, "south0")
+		move(input.ButtonRight, 10, 16, 10, "east0")
+		cast() // Two cells short of the star.
+		move(input.ButtonRight, 5, 16, 13, "east0")
+		cast()
+		stones = true
+		check(104, 128, "east0")
+		cast()
+		check(104, 128, "east0")
+		for x := 14; x <= 17; x++ {
+			move(input.ButtonRight, 1, 16, x, "east0")
+			move(input.ButtonUp, 1, 16, x, "north0")
+			move(input.ButtonDown, 1, 16, x, "south0")
+		}
+		move(input.ButtonRight, 2, 16, 19, "east0")
+		move(input.ButtonRight, 5, 16, 24, "east0")
+		move(input.ButtonUp, 7, 10, 24, "north0")
+		for range 2 {
+			press()
+			readPanel("VELIS SENT ONE CHILD AWAY")
+			closePanel()
+			check(192, 80, "north0")
+		}
+		move(input.ButtonDown, 6, 16, 24, "south0")
+		move(input.ButtonLeft, 11, 16, 13, "west0")
+		move(input.ButtonLeft, 13, 16, 0, "west0")
+		transfer(input.ButtonLeft, forest, 28, 14, "south0")
+		transfer(input.ButtonUp, dungeon, 0, 16, "east0")
+		move(input.ButtonRight, 18, 16, 18, "east0")
+		move(input.ButtonLeft, 18, 16, 0, "west0")
+		transfer(input.ButtonLeft, forest, 28, 14, "south0")
+		move(input.ButtonDown, 1, 15, 28, "south0")
+		move(input.ButtonLeft, 1, 15, 27, "west0")
+		move(input.ButtonUp, 1, 15, 27, "north0")
+		move(input.ButtonDown, 1, 16, 27, "south0")
+		move(input.ButtonLeft, 27, 16, 0, "west0")
+		cross(16)
+		move(input.ButtonLeft, 4, 16, 27, "west0")
+		move(input.ButtonUp, 2, 14, 27, "north0")
+		move(input.ButtonUp, 1, 13, 27, "north0")
+		move(input.ButtonUp, 2, 11, 27, "north0")
+		move(input.ButtonLeft, 11, 11, 16, "west0")
+		move(input.ButtonUp, 2, 11, 16, "north0")
+		press()
+		readPanel("I CARRIED YOU OUT OF VELIS")
+		press()
+		if lit {
+			readPanel("I ERASED VELIS TO HIDE YOU")
+		} else {
+			readPanel("CAST LIGHT AT THE EAST GATE")
+		}
+		closePanel()
+		check(128, 88, "north0")
+
+	}
+	visitTablet()
+
 	move(input.ButtonRight, 11, 11, 27, "east0")
 	move(input.ButtonDown, 5, 16, 27, "south0")
 	move(input.ButtonRight, 4, 16, 31, "east0")
 	cross(16)
 	move(input.ButtonRight, 15, 16, 15, "east0") // Re-enter without another cast.
-	forest, trail = false, false
+	room, trail, stones = village, false, false
 	machine.Reset()
 	collected, lit = false, false
 	advanceRoom(t, machine, 0, 50)
@@ -512,6 +609,45 @@ func TestGrimoiresVillage(t *testing.T) {
 	move(input.ButtonUp, 3, 14, 8, "north0")
 	press()
 	readPanel("BRING A BOOK FROM THE HALL")
+
+	// Reset cleared both discoveries. Take the tablet-first route this time.
+	closePanel()
+	move(input.ButtonRight, 6, 14, 14, "east0")
+	move(input.ButtonUp, 3, 11, 14, "north0")
+	move(input.ButtonRight, 2, 11, 16, "east0")
+	move(input.ButtonUp, 1, 11, 16, "north0")
+	press()
+	readPanel("TAKE THIS GRIMOIRE")
+	press()
+	closePanel()
+	move(input.ButtonLeft, 2, 11, 14, "west0")
+	move(input.ButtonDown, 3, 14, 14, "south0")
+	move(input.ButtonLeft, 6, 14, 8, "west0")
+	move(input.ButtonUp, 1, 14, 8, "north0")
+	press()
+	collected = true
+	press()
+	closePanel()
+	move(input.ButtonDown, 2, 16, 8, "south0")
+	move(input.ButtonRight, 23, 16, 31, "east0")
+	cross(16)
+	visitTablet()
+	move(input.ButtonRight, 11, 11, 27, "east0")
+	move(input.ButtonDown, 3, 14, 27, "south0")
+	cast()
+	readPanel("VELIS  THE FOURTH KINGDOM")
+	lit = true
+	closePanel()
+	move(input.ButtonUp, 3, 11, 27, "north0")
+	move(input.ButtonLeft, 11, 11, 16, "west0")
+	move(input.ButtonUp, 1, 11, 16, "north0")
+	press()
+	readPanel("I CARRIED YOU OUT OF VELIS")
+	press()
+	readPanel("I ERASED VELIS TO HIDE YOU")
+	closePanel()
+	check(128, 88, "north0")
+	room, trail, stones, collected, lit = village, false, false, false, false
 
 	// Move the spawn east and close a previously walkable road cell.
 	project.Placements[0].Column = 17

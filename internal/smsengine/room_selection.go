@@ -15,11 +15,21 @@ func (w *workspace) updateRoomSelection(cursor image.Point, layout mapLayout, cl
 	if anchor := room.selectionAnchor; anchor != nil {
 		cell, valid := room.cellAt(cursor)
 		room.selectionDropValid = valid
+		if !valid || cell != *anchor {
+			room.dragLeftAnchor = true
+		}
 		if valid {
 			room.selectionDelta = cell.Sub(*anchor)
 		}
 		if !pressed {
-			if valid {
+			// A click inside a copied block picks a paste destination.
+			// Wait for release so a drag still moves the entire selection.
+			clip := &room.region.clipboard
+			if valid && !room.dragLeftAnchor && len(room.selection) > 1 && clip.replaceArtwork && clip.scenery == room.selectionScenery {
+				room.selectionStart = cell
+				room.selectionBefore = nil
+				room.selectRectangle(cell)
+			} else if valid {
 				if err := room.moveSelectedTiles(room.selectionDelta); err != nil {
 					w.warn(err)
 				}
@@ -48,6 +58,7 @@ func (w *workspace) updateRoomSelection(cursor image.Point, layout mapLayout, cl
 		add := ebiten.IsKeyPressed(ebiten.KeyShift)
 		if !add && room.selection[cell] && room.included(cell) {
 			room.selectionAnchor = &cell
+			room.dragLeftAnchor = false
 			room.selectionDropValid = true
 			return true
 		}

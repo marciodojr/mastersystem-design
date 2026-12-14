@@ -29,7 +29,7 @@ In **Sound → Editor**, select **Village**, then the first step. On Tone 1, cli
 
 ## 72 · Stage the ceremony
 
-Take the left side of the fountain to the red-roofed hall. Stand at column 16, row 10 below the keeper and tap Up. Hold Z (Button 1). The offer stays on screen. Release and press again to receive the blank book. Press once more to close the panel. Talk again for a hint about the western page. In the [dialogue code](../../romkit/examples/grimoires/cmd/main.go), compare `held`, which tracks the button, with `hasBook`, which tracks the reward. Restart clears the reward.
+Take the left side of the fountain to the red-roofed hall. Stand at column 16, row 11 below the keeper and tap Up. Hold Z (Button 1). The offer stays on screen. Release and press again to receive the blank book. Press once more to close the panel. Talk again for a hint about the western page. In the [dialogue code](../../romkit/examples/grimoires/cmd/main.go), compare `held`, which tracks the button, with `hasBook`, which tracks the reward. Restart clears the reward.
 
 ## 73 · Give Light a purpose
 
