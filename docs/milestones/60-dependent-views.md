@@ -12,13 +12,13 @@ Callbacks run synchronously on the update thread. During delivery the editor blo
 
 ## Preview dependencies
 
-- [Map](../../internal/smsengine/tile_changes.go) checks the current brush, base cells, scenery and first-frame graphics of placed entities. The filtered picker can refresh independently. Returning to Map no longer forces a full rebuild. The renderer also tracks actor revisions.
-- [Sprite compositions](../../internal/smsengine/actors.go), including animation and entity previews, reuse decoded visible pixels by tile ID. A pixel edit evicts only changed patterns. A primary palette edit leaves sprites using an explicit alternate bank intact.
+- [Map](../../internal/smsengine/gui/editor/tile_changes.go) checks the current brush, base cells, scenery and first-frame graphics of placed entities. The filtered picker can refresh independently. Returning to Map no longer forces a full rebuild. The renderer also tracks actor revisions.
+- [Sprite compositions](../../internal/smsengine/gui/editor/actors.go), including animation and entity previews, reuse decoded visible pixels by tile ID. A pixel edit evicts only changed patterns. A primary palette edit leaves sprites using an explicit alternate bank intact.
 - [Tile Library](../../internal/romkit/tileeditor/tile_set_library.go) refreshes affected local Publish cards once per edit. A change to the selected snapshot cancels its pending review. Browse continues to show independent published copies.
 
 ## Verification
 
 - [Publisher tests](../../internal/romkit/projectassets/changes_test.go) exercised multi-tile identity, stale revisions, repeated data, nested delivery and closing during a callback. [Editor tests](../../internal/romkit/tileeditor/changes_test.go) covered stroke cancellation and release, nested edits, failed removal, disposal, draft retention and published snapshots.
-- [Workspace tests](../../internal/smsengine/tile_changes_test.go) covered scenery, sprite cache eviction, gameplay overlays, alternate palettes, unrelated artwork, tab navigation, project replacement, history conflicts and successful undo and redo.
+- [Workspace tests](../../internal/smsengine/gui/editor/tile_changes_test.go) covered scenery, sprite cache eviction, gameplay overlays, alternate palettes, unrelated artwork, tab navigation, project replacement, history conflicts and successful undo and redo.
 - Compared the milestone 59 and 60 builds using a temporary Pickup Room copy on MARCIO-DIAS under Xvfb with `EGL_PLATFORM=x11`. All eight screenshot pairs matched pixel for pixel. The sprite, Map and local Publish previews changed after editing. Undo restored the initial sprite and Map artwork. Both builds retained the Unsaved label after undoing both strokes. [Milestone 61](../roadmaps/v1.10.0.md#61-consolidate-edit-history) covers save points. Mesa reported unavailable DRI3 acceleration.
 - Vet, all four builds and the uncached suite passed with 30 tested packages. UI check mode, display-free tests, dependency checks, CLI help and the gofill build passed with CGO disabled and display variables unset. The ROM matched the earlier baseline. The [workflow](../../.github/workflows/ui.yml) passed actionlint and both local test stages. GitHub-hosted execution remains unverified.

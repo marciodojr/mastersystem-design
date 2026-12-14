@@ -13,15 +13,15 @@ Run `go run ./internal/uigen -all -check` for display-free verification. It chec
 | Goal | Source | Change |
 |---|---|---|
 | Adjust a shared font | [Theme](../internal/frontend/ui/theme.yaml) | Edit `typography.button` and check the smallest window for clipping. |
-| Change the Save shortcut | [Shell](../internal/smsengine/ui/shell.yaml) | Replace `shortcut: Ctrl+S` with `shortcut: Ctrl+K` on the Save action. |
-| Dock playback controls on the left | [Emulator toolbar](../internal/smsengine/ui/emulator-toolbar.yaml) | Set `orientation: vertical`. Restore `horizontal` to place the controls above playback. |
-| Reorder Play | [Emulator toolbar](../internal/smsengine/ui/emulator-toolbar.yaml) | Move the entire `play` entry within `core_actions.items`. |
-| Change the inspector's starting width | [Map body](../internal/smsengine/ui/layouts/map-body.yaml) | Edit the inspector region's `fixed` width within its panel limits. |
-| Change a default overlay control | [Map inspector](../internal/smsengine/ui/panels/map-inspector.yaml) | Reorder a complete checkbox entry and keep its binding with it. |
+| Change the Save shortcut | [Shell](../internal/smsengine/gui/editor/ui/shell.yaml) | Replace `shortcut: Ctrl+S` with `shortcut: Ctrl+K` on the Save action. |
+| Dock playback controls on the left | [Emulator toolbar](../internal/smsengine/gui/editor/ui/emulator-toolbar.yaml) | Set `orientation: vertical`. Restore `horizontal` to place the controls above playback. |
+| Reorder Play | [Emulator toolbar](../internal/smsengine/gui/editor/ui/emulator-toolbar.yaml) | Move the entire `play` entry within `core_actions.items`. |
+| Change the inspector's starting width | [Map body](../internal/smsengine/gui/editor/ui/layouts/map-body.yaml) | Edit the inspector region's `fixed` width within its panel limits. |
+| Change a default overlay control | [Map inspector](../internal/smsengine/gui/editor/ui/panels/map-inspector.yaml) | Reorder a complete checkbox entry and keep its binding with it. |
 
 ### Schemas and action dispatch
 
-The [shell schema](../internal/smsengine/ui/shell.schema.json) and [Emulator toolbar schema](../internal/smsengine/ui/emulator-toolbar.schema.json) provide completion and structural checks in editors supporting YAML language server schema comments. The other eleven inputs use typed Go definitions. Run the complete generator check for every edit. It resolves references, checks registered names and validates conflicts before the application is built.
+The [shell schema](../internal/smsengine/gui/editor/ui/shell.schema.json) and [Emulator toolbar schema](../internal/smsengine/gui/editor/ui/emulator-toolbar.schema.json) provide completion and structural checks in editors supporting YAML language server schema comments. The other eleven inputs use typed Go definitions. Run the complete generator check for every edit. It resolves references, checks registered names and validates conflicts before the application is built.
 
 Shell shortcuts accept `Ctrl+` followed by one uppercase letter. Control and Command invoke the same action. Omit the field to leave the action pointer-only. The [shell generator](../internal/uigen/main.go) rejects duplicate assignments and keys reserved by workspace tools. Active text fields and modal dialogs take priority. Tile toolbars use unmodified letters or `Delete` in `key`. Editor and Generator can both use `F` because only one mode is active.
 
@@ -32,8 +32,8 @@ The Emulator toolbar has four distinct actions. Only `emulator.play` accepts `pa
 ### Register a Go capability
 
 1. Check the [catalog](frontend-catalog.md) for an existing control and the [inventory](../internal/uigen/catalog.go) for its generator. Add a new inventory entry only for a new input file.
-2. Declare the typed field and validate its allowed component, action or binding in the owning generator. Keep the relevant editor schema in sync. For a Map binding, match the path, kind, value type and access in `registeredMapBinding` with a [workspace adapter](../internal/smsengine/ui_config.go).
-3. Generate a typed record and route clicks and shortcuts to the same Update handler, as in [shell actions](../internal/smsengine/shell.go). Share geometry between rendering and hit testing. Keep project mutation and emulation in the owning Go packages.
+2. Declare the typed field and validate its allowed component, action or binding in the owning generator. Keep the relevant editor schema in sync. For a Map binding, match the path, kind, value type and access in `registeredMapBinding` with a [workspace adapter](../internal/smsengine/gui/editor/ui_config.go).
+3. Generate a typed record and route clicks and shortcuts to the same Update handler, as in [shell actions](../internal/smsengine/gui/editor/shell.go). Share geometry between rendering and hit testing. Keep project mutation and emulation in the owning Go packages.
 4. Add acceptance and rejection cases to the [generator tests](../internal/uigen/actions_test.go), exercise the production handler and link the production example in the component catalog. Follow the [generation workflow](../CONTRIBUTING.md#generate-and-check-the-ui).
 
 Declare Tile panels, tools and scoped commands in the [display-free capability package](../internal/romkit/tileui/capabilities.go). Keep desktop callbacks in the editor. For Tile actions, keep the local YAML ID and register its handler in [Tile commands](../internal/romkit/tileeditor/commands.go). Use the [scope of the owning toolbar](milestones/55-tile-commands.md#scope-and-ownership) so repeated IDs such as `fit` and `grid` resolve correctly. Extend the [command tests](../internal/romkit/tileeditor/commands_test.go) for clicks, shortcuts and unavailable states.
@@ -50,13 +50,13 @@ Follow **Duplicate** in Sound for a complete example. For a new control, start w
 2. **Bind the operation to a view.** The [Sound module](../internal/romkit/soundeditor/module.go) binds update and draw callbacks for each mode with a panel factory. `NewEmbedded` assembles the module for each project. Register the step handler with its availability predicate. The qualified ID is `sound.step.duplicate`. The separate `sound.effect.add` and `sound.step.add` commands illustrate why the group matters.
 3. **Connect the control.** Keep the local action in the [steps list](../internal/romkit/soundeditor/ui/sound.yaml). For a new action extend the [generator’s expected group](../internal/uigen/sound.go) and [rejection tests](../internal/uigen/sound_test.go). Run the [generation checks](../CONTRIBUTING.md#generate-and-check-the-ui). Rendering and hit testing use the same step bounds. The module checks that every compiled control has a handler before returning the view.
 4. **Keep edits reversible.** The domain handler marks the view changed. The workspace checkpoints an owned library snapshot together with its named effect bindings. A continuous adjustment uses [gesture capture](../internal/romkit/soundeditor/numbers.go) and records a single edit on release. Preview work belongs to the session and ends on navigation.
-5. **Check the project workflow.** Run the [module tests](../internal/romkit/soundeditor/module_test.go) and [workspace transactions](../internal/smsengine/project_history_test.go). On a temporary project, duplicate the first step, undo, verify that the original sequence returns, redo, save and reopen the project. Leave Sound during loop preview and check that playback stops. See the [desktop evidence and exceptions](milestones/62-sound-contracts.md).
+5. **Check the project workflow.** Run the [module tests](../internal/romkit/soundeditor/module_test.go) and [workspace transactions](../internal/smsengine/gui/editor/project_history_test.go). On a temporary project, duplicate the first step, undo, verify that the original sequence returns, redo, save and reopen the project. Leave Sound during loop preview and check that playback stops. See the [desktop evidence and exceptions](milestones/62-sound-contracts.md).
 
 ### Workspace configuration
 
-The Map toolbar owns its title, title inset, ordered Undo/Redo/Grid controls, and allow-listed actions (`map.undo`, `map.redo`, and `map.toggle_grid`). The [Map module](../internal/smsengine/map_module.go) registers these actions and the generated tool rail commands. Add panel factories with the [shared contract](../internal/edit/panels.go). Route each pointer stroke through the [gesture lifecycle](milestones/59-map-tool-lifecycle.md) after converting the cursor to editor coordinates. The Map workspace sets the shared canvas and tile-picker grid color with an `#RRGGBBAA` value, configures canvas and tile-picker initial zooms from 1× to 8×, and declares workspace regions. Edit its ordered `tool_rail` entries to change Map mode labels or placement. The Emulator toolbar supports ordered buttons, separators, flexible spacers, reusable groups, inline groups, local references, alignment, spacing, padding, and the shared icon-only format. References resolve during generation, so runtime layout consumes a flat ordered item list. [Theme source](../internal/frontend/ui/theme.yaml) · [Toolbar sources](../internal/smsengine/ui/emulator-toolbar.yaml) · [Map toolbar](../internal/smsengine/ui/toolbars/map.yaml) · [Shell source](../internal/smsengine/ui/shell.yaml) · [Map workspace source](../internal/smsengine/ui/workspaces/map.yaml) · [Map inspector source](../internal/smsengine/ui/panels/map-inspector.yaml) · [Visual verification skill](../.agents/skills/verify-toolbar-visual/SKILL.md)
+The Map toolbar owns its title, title inset, ordered Undo/Redo/Grid controls, and allow-listed actions (`map.undo`, `map.redo`, and `map.toggle_grid`). The [Map module](../internal/smsengine/gui/editor/map_module.go) registers these actions and the generated tool rail commands. Add panel factories with the [shared contract](../internal/edit/panels.go). Route each pointer stroke through the [gesture lifecycle](milestones/59-map-tool-lifecycle.md) after converting the cursor to editor coordinates. The Map workspace sets the shared canvas and tile-picker grid color with an `#RRGGBBAA` value, configures canvas and tile-picker initial zooms from 1× to 8×, and declares workspace regions. Edit its ordered `tool_rail` entries to change Map mode labels or placement. The Emulator toolbar supports ordered buttons, separators, flexible spacers, reusable groups, inline groups, local references, alignment, spacing, padding, and the shared icon-only format. References resolve during generation, so runtime layout consumes a flat ordered item list. [Theme source](../internal/frontend/ui/theme.yaml) · [Toolbar sources](../internal/smsengine/gui/editor/ui/emulator-toolbar.yaml) · [Map toolbar](../internal/smsengine/gui/editor/ui/toolbars/map.yaml) · [Shell source](../internal/smsengine/gui/editor/ui/shell.yaml) · [Map workspace source](../internal/smsengine/gui/editor/ui/workspaces/map.yaml) · [Map inspector source](../internal/smsengine/gui/editor/ui/panels/map-inspector.yaml) · [Visual verification skill](../.agents/skills/verify-toolbar-visual/SKILL.md)
 
-The [actor workspace YAML](../internal/smsengine/ui/workspaces/actors.yaml) configures Sprites, Animations, and Entities. Reorder whole entries in `library` for the common asset actions or in a view’s `controls` for its inspector. Each action must occur exactly once in its group. The animation `play` action uses `active_label` during playback. Set `scrollbars: false` inside a view’s `canvas` to override the shared default for that view. The signed coordinate system, frame timing, graphic choices, and reference checks remain in Go.
+The [actor workspace YAML](../internal/smsengine/gui/editor/ui/workspaces/actors.yaml) configures Sprites, Animations, and Entities. Reorder whole entries in `library` for the common asset actions or in a view’s `controls` for its inspector. Each action must occur exactly once in its group. The animation `play` action uses `active_label` during playback. Set `scrollbars: false` inside a view’s `canvas` to override the shared default for that view. The signed coordinate system, frame timing, graphic choices, and reference checks remain in Go.
 
 ## Package boundaries
 
@@ -64,7 +64,7 @@ The [actor workspace YAML](../internal/smsengine/ui/workspaces/actors.yaml) conf
 - `internal/frontend` owns host-facing window, video, audio, controller, and playback integration. Emulated hardware stays independent of these APIs; the machine owns emulated time.
 - `internal/frontend/tilepreview` draws tile and sprite artwork for Tiles, Map and actor views. It reads ROM kit graphics data and leaves edit decisions to the requesting editor.
 - `internal/command` and `internal/edit` supply display-free command registration, panel factories, gestures and history. Each editor binds these contracts to its own session.
-- `internal/smsengine` owns the multi-panel workspace, shell routing, editor-specific controls, and its use of the shared components.
+- `internal/smsengine/gui/editor` owns the multi-panel workspace, shell routing, editor-specific controls, and its use of the shared components.
 - `internal/romkit/tileeditor` and `internal/romkit/soundeditor` own their asset workflows and expose views to the project workspace. Their content model and edits stay in their packages.
 
 Read [Architecture](architecture.md) before changing the boundary between host frontend services and emulated hardware. Follow [ROM provenance](../testdata/roms/README.md) when a verification task uses ROM data.
@@ -81,7 +81,7 @@ Build a workspace from `ui.LayoutFrame`, `ui.WorkspaceBody`, and shared layout h
 
 ### Shared editor canvas
 
-The [canvas component](../internal/frontend/ui/canvas.yaml) defines the frame, padding, header, status line and optional scrollbars. [Tiles](../internal/romkit/tileeditor/ui/modes.yaml) and [Map](../internal/smsengine/ui/workspaces/map.yaml) reference `editor_canvas` and supply their own content. Both compile to `ui.EditorCanvas`. The Generator also uses this frame for its room preview.
+The [canvas component](../internal/frontend/ui/canvas.yaml) defines the frame, padding, header, status line and optional scrollbars. [Tiles](../internal/romkit/tileeditor/ui/modes.yaml) and [Map](../internal/smsengine/gui/editor/ui/workspaces/map.yaml) reference `editor_canvas` and supply their own content. Both compile to `ui.EditorCanvas`. The Generator also uses this frame for its room preview.
 
 ```yaml
 canvas:
@@ -125,24 +125,24 @@ The workspace shell owns navigation, global actions, the secondary toolbar, stat
 
 When adding a workspace panel, use this sequence:
 
-1. Add its tab value and visible label to the workspace navigation in `internal/smsengine/workspace.go`.
+1. Add its tab value and visible label to the workspace navigation in `internal/smsengine/gui/editor/workspace.go`.
 2. Create and initialize the editor in the workspace open path. Keep project loading, saving, and edit state in the owning editor package.
-3. For fitted surfaces such as Sound, implement the `embeddedView` contract in `internal/smsengine/shell.go`: logical layout, scaled drawing, secondary-toolbar drawing and clicks, and pointer updates. Otherwise route its editor-specific draw and input functions in `internal/smsengine/draw.go` and `workspace.go`.
-4. Add its toolbar and history layout in `internal/smsengine/editor_toolbar.go`. Use the shared history buttons and connect them to the editor's own undo/redo state when supported.
+3. For fitted surfaces such as Sound, implement the `embeddedView` contract in `internal/smsengine/gui/editor/shell.go`: logical layout, scaled drawing, secondary-toolbar drawing and clicks, and pointer updates. Otherwise route its editor-specific draw and input functions in `internal/smsengine/gui/editor/draw.go` and `workspace.go`.
+4. Add its toolbar and history layout in `internal/smsengine/gui/editor/editor_toolbar.go`. Use the shared history buttons and connect them to the editor's own undo/redo state when supported.
 5. Route text focus, modal state, transient drag cleanup, and status through the workspace shell. Check that a modal or focused field captures shortcuts and pointer input before the canvas.
 6. Link the panel in the [component catalog](frontend-catalog.md) when it introduces a shared pattern. Verify it in the workspace.
 
-Use `internal/smsengine/shell.go`, `draw.go`, and `editor_toolbar.go` together as the shell integration example. The Sound panel is a canonical `embeddedView`; Map and Sprites demonstrate workspace-owned canvases.
+Use `internal/smsengine/gui/editor/shell.go`, `draw.go`, and `editor_toolbar.go` together as the shell integration example. The Sound panel is a canonical `embeddedView`; Map and Sprites demonstrate workspace-owned canvases.
 
 The [panel tests](../internal/frontend/ui/panels_test.go) demonstrate independent collapse, resize and scroll state. Use the [workspace checks](../CONTRIBUTING.md#verify-shared-controls) to test the production layout.
 
 ## Map configuration example
 
-Use Map as the reference for a workspace that combines a specialized Go canvas with declarative controls. Edit the workspace definition to change the tool rail order and labels or enable the optional rail, secondary toolbar, and inspector. Use `empty_map` to set the message and creation button label for projects without a map. The application toolbar and status bar come from the shared shell. [Map workspace](../internal/smsengine/ui/workspaces/map.yaml)
+Use Map as the reference for a workspace that combines a specialized Go canvas with declarative controls. Edit the workspace definition to change the tool rail order and labels or enable the optional rail, secondary toolbar, and inspector. Use `empty_map` to set the message and creation button label for projects without a map. The application toolbar and status bar come from the shared shell. [Map workspace](../internal/smsengine/gui/editor/ui/workspaces/map.yaml)
 
-The horizontal body stack defines the rail width, canvas constraints, and initial inspector width in logical pixels. The trailing inspector starts within the panel's configured width limits and can be resized during editing. The shared canvas component handles scrollbar spacing. [Map body layout](../internal/smsengine/ui/layouts/map-body.yaml)
+The horizontal body stack defines the rail width, canvas constraints, and initial inspector width in logical pixels. The trailing inspector starts within the panel's configured width limits and can be resized during editing. The shared canvas component handles scrollbar spacing. [Map body layout](../internal/smsengine/gui/editor/ui/layouts/map-body.yaml)
 
-The toolbar definition supplies the title and history and Grid controls. The inspector definition supplies section order, controls, and typed bindings. Regenerate and rebuild after editing any of these files. [Map toolbar](../internal/smsengine/ui/toolbars/map.yaml) · [Map inspector](../internal/smsengine/ui/panels/map-inspector.yaml)
+The toolbar definition supplies the title and history and Grid controls. The inspector definition supplies section order, controls, and typed bindings. Regenerate and rebuild after editing any of these files. [Map toolbar](../internal/smsengine/gui/editor/ui/toolbars/map.yaml) · [Map inspector](../internal/smsengine/gui/editor/ui/panels/map-inspector.yaml)
 
 ## Toolbar button formats
 
@@ -160,7 +160,7 @@ Set `default_mode` to `editor`, `generator`, or `library`. The ordered `modes` l
 
 ## Emulator, Log and dialogs
 
-Edit [session.yaml](../internal/smsengine/ui/workspaces/session.yaml) and run `go generate ./internal/smsengine` before rebuilding. The Emulator uses the existing `emulator_actions` toolbar and `playback` view. Its padding and empty message are configurable. The Log view binds a dropdown to `log.severity`. Set `log.filter.multi_select` to `true` for independent checkboxes or `false` for a single choice that closes the menu. Keep one option for each of `trace`, `debug`, `info`, `warning` and `error`. The options can be reordered and relabeled. Set `default` to one of those IDs or `all`. The separate `all_label` controls the first row, which toggles all levels in multiple-selection mode and restores all levels in single-selection mode. Each selected ID matches exactly one severity.
+Edit [session.yaml](../internal/smsengine/gui/editor/ui/workspaces/session.yaml) and run `go generate ./internal/smsengine/gui/editor` before rebuilding. The Emulator uses the existing `emulator_actions` toolbar and `playback` view. Its padding and empty message are configurable. The Log view binds a dropdown to `log.severity`. Set `log.filter.multi_select` to `true` for independent checkboxes or `false` for a single choice that closes the menu. Keep one option for each of `trace`, `debug`, `info`, `warning` and `error`. The options can be reordered and relabeled. Set `default` to one of those IDs or `all`. The separate `all_label` controls the first row, which toggles all levels in multiple-selection mode and restores all levels in single-selection mode. Each selected ID matches exactly one severity.
 
 For other dropdowns, set `ui.Dropdown.MultiSelect` to render checkbox rows with `DrawDropdownOption`. The owning view manages selection state and when to close the menu.
 

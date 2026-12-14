@@ -24,14 +24,14 @@ func definitions() []definition {
 	return []definition{
 		{"theme", "internal/frontend/ui/theme.yaml", "internal/frontend/ui/theme_gen.go", theme.generate},
 		{"canvas", "internal/frontend/ui/canvas.yaml", "internal/frontend/ui/canvas_gen.go", generateCanvas},
-		{"toolbar", "internal/smsengine/ui/emulator-toolbar.yaml", "internal/smsengine/ui_config_gen.go", theme.generateToolbar},
-		{"map-toolbar", "internal/smsengine/ui/toolbars/map.yaml", "internal/smsengine/map_toolbar_config_gen.go", generateMapToolbar},
-		{"shell", "internal/smsengine/ui/shell.yaml", "internal/smsengine/shell_config_gen.go", generateShell},
-		{"workspace", "internal/smsengine/ui/workspaces/map.yaml", "internal/smsengine/workspace_config_gen.go", generateWorkspace},
-		{"actors", "internal/smsengine/ui/workspaces/actors.yaml", "internal/smsengine/actors_config_gen.go", generateActors},
-		{"session", "internal/smsengine/ui/workspaces/session.yaml", "internal/smsengine/session_config_gen.go", generateSession},
-		{"panel", "internal/smsengine/ui/panels/map-inspector.yaml", "internal/smsengine/panel_config_gen.go", generatePanel},
-		{"layout", "internal/smsengine/ui/layouts/map-body.yaml", "internal/smsengine/layout_config_gen.go", generateLayout},
+		{"toolbar", "internal/smsengine/gui/editor/ui/emulator-toolbar.yaml", "internal/smsengine/gui/editor/ui_config_gen.go", theme.generateToolbar},
+		{"map-toolbar", "internal/smsengine/gui/editor/ui/toolbars/map.yaml", "internal/smsengine/gui/editor/map_toolbar_config_gen.go", generateMapToolbar},
+		{"shell", "internal/smsengine/gui/editor/ui/shell.yaml", "internal/smsengine/gui/editor/shell_config_gen.go", generateShell},
+		{"workspace", "internal/smsengine/gui/editor/ui/workspaces/map.yaml", "internal/smsengine/gui/editor/workspace_config_gen.go", generateWorkspace},
+		{"actors", "internal/smsengine/gui/editor/ui/workspaces/actors.yaml", "internal/smsengine/gui/editor/actors_config_gen.go", generateActors},
+		{"session", "internal/smsengine/gui/editor/ui/workspaces/session.yaml", "internal/smsengine/gui/editor/session_config_gen.go", generateSession},
+		{"panel", "internal/smsengine/gui/editor/ui/panels/map-inspector.yaml", "internal/smsengine/gui/editor/panel_config_gen.go", generatePanel},
+		{"layout", "internal/smsengine/gui/editor/ui/layouts/map-body.yaml", "internal/smsengine/gui/editor/layout_config_gen.go", generateLayout},
 		{"tile-modes", "internal/romkit/tileeditor/ui/modes.yaml", "internal/romkit/tileeditor/modes_gen.go", generateTileModes},
 		{"tile-controls", "internal/romkit/tileeditor/ui/controls.yaml", "internal/romkit/tileeditor/controls_gen.go", generateTileControls},
 		{"sound", "internal/romkit/soundeditor/ui/sound.yaml", "internal/romkit/soundeditor/sound_gen.go", generateSound},
@@ -58,7 +58,7 @@ func generateAll(root string, check bool) error {
 		outputs[output] = data
 	}
 	// A new YAML file must not silently escape validation.
-	for _, dir := range []string{"internal/frontend/ui", "internal/smsengine/ui", "internal/romkit/tileeditor/ui", "internal/romkit/soundeditor/ui"} {
+	for _, dir := range []string{"internal/frontend/ui", "internal/smsengine/gui/editor/ui", "internal/romkit/tileeditor/ui", "internal/romkit/soundeditor/ui"} {
 		err := filepath.WalkDir(filepath.Join(root, dir), func(path string, entry fs.DirEntry, err error) error {
 			if err != nil {
 				return err

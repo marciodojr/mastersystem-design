@@ -101,7 +101,7 @@ In Go, a package is a group of related source files. A function named `Test...` 
 3. Run the broader checks and inspect your changes:
 
    ```sh
-   go test -count=1 ./internal/smsenginecli ./internal/smsenginecmd ./cmd/smsengine-cli
+   go test -count=1 ./internal/smsengine/cli ./cmd/smsengine-cli
    go vet ./...
    mkdir -p romkit/build/bin
    go build -o romkit/build/bin/ ./cmd/smsengine-cli ./cmd/smsengine
@@ -147,7 +147,7 @@ To check the combined editor-to-ROM workflow, run `go test -count=1 -v ./interna
 
 For changes to the library room, run `go test -count=1 -v ./internal/romkit/rombuild -run '^TestLibraryRoom'`. It checks catalog provenance, reproducible exports, movement, music looping, cue interruption, and completion silence. [Library Room verification](romkit/examples/golibraryroom/README.md#verify-the-saved-project)
 
-When changing the batch generator, run `go test -count=1 ./internal/smsenginecli ./internal/romkit/assetgen ./internal/romkit/rombuild ./romkit/library`. The batch tests check same-seed output and editable project round trips. [Pilot batch commands](docs/guides/generate-assets.md#generate-batches-from-the-command-line)
+When changing the batch generator, run `go test -count=1 ./internal/smsengine/cli ./internal/romkit/assetgen ./internal/romkit/rombuild ./romkit/library`. The batch tests check same-seed output and editable project round trips. [Pilot batch commands](docs/guides/generate-assets.md#generate-batches-from-the-command-line)
 
 When changing asset names, types, or order in a maintained Go example, regenerate its `manifest_assets.go`. The ROM kit tests check that the generated files match their manifests. [Editor setup and generation command](docs/guides/smsengine-workspace.md#resolve-manifest-assets-in-your-editor)
 
@@ -164,7 +164,7 @@ go run ./internal/uigen -all -check
 
 The [generator inventory](internal/uigen/catalog.go) maps input paths to Go outputs. The generator validates the whole set before writing and skips unchanged files. Check mode only reports problems. If a check fails, correct the reported YAML or regenerate stale files. Run `go test ./internal/uigen` for regression coverage.
 
-For Tile, Map and Sound behavior, follow the [editor contribution example](docs/frontend-guide.md#contribute-an-editor-operation). Run `go test -count=1 ./internal/uigen ./internal/romkit/tileui ./internal/romkit/mapui ./internal/romkit/projectassets ./internal/romkit/sound ./internal/edit ./internal/command` without a display and `go test -count=1 ./internal/romkit/tileeditor ./internal/romkit/soundeditor ./internal/smsengine` in a graphical session. The [UI assembly workflow](.github/workflows/ui.yml) checks generated files, runs the display-free tests with CGO disabled, checks dependencies and verifies desktop registrations under Xvfb.
+For Tile, Map and Sound behavior, follow the [editor contribution example](docs/frontend-guide.md#contribute-an-editor-operation). Run `go test -count=1 ./internal/uigen ./internal/romkit/tileui ./internal/romkit/mapui ./internal/romkit/projectassets ./internal/romkit/sound ./internal/edit ./internal/command` without a display and `go test -count=1 ./internal/romkit/tileeditor ./internal/romkit/soundeditor ./internal/smsengine/...` in a graphical session. The [UI assembly workflow](.github/workflows/ui.yml) checks generated files, runs the display-free tests with CGO disabled, checks dependencies and verifies desktop registrations under Xvfb.
 
 Commit UI YAML and its checked-in generated Go together. Rebuild the affected command to see changes. Plain `go build` uses the checked-in definitions.
 
@@ -199,7 +199,7 @@ Build both executables. Run CLI and routing tests without a display. Use a graph
 ```sh
 mkdir -p romkit/build/bin
 go build -o romkit/build/bin/ ./cmd/smsengine-cli ./cmd/smsengine
-go test ./internal/smsenginecli ./internal/smsenginecmd ./cmd/smsengine-cli
+go test ./internal/smsengine/cli ./cmd/smsengine-cli
 ```
 
 For broader headless checks, select packages whose test binaries do not import Ebitengine. Use `smsengine-cli` for display-free CLI operations. Run `smsengine` workspace, editor and playback checks in a graphical session. [Startup decision](docs/frontend-decisions/31-smsengine-startup.md)

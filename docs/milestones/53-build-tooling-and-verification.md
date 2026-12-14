@@ -8,7 +8,7 @@ M53 builds on the completed [workspace migrations](52-workspaces-and-dialogs.md)
 
 The [inventory](../../internal/uigen/catalog.go) lists all 13 inputs and the functions that compile them. Package generation, the GUI validation command and repository tests use the same inventory. The generator compiles every definition in memory and checks the four UI directories for unregistered YAML before updating changed outputs. Validation errors preserve the previous files. Filesystem failures during writing are outside this guarantee.
 
-The [contribution guide](../../CONTRIBUTING.md#generate-and-check-the-ui) and scoped guidance for [frontend](../../internal/frontend/AGENTS.md), [workspace](../../internal/smsengine/AGENTS.md) and [editor](../../internal/romkit/AGENTS.md) changes describe the workflow. The single-file generator remains available for isolated toolbar variants.
+The [contribution guide](../../CONTRIBUTING.md#generate-and-check-the-ui) and scoped guidance for [frontend](../../internal/frontend/AGENTS.md), [workspace](../../internal/smsengine/gui/editor/AGENTS.md) and [editor](../../internal/romkit/AGENTS.md) changes describe the workflow. The single-file generator remains available for isolated toolbar variants.
 
 ## Recorded checks
 
@@ -23,7 +23,7 @@ The [contribution guide](../../CONTRIBUTING.md#generate-and-check-the-ui) and sc
 
 The [frontend guide](../frontend-guide.md#schemas-and-action-dispatch) describes the supported shortcuts, Play reset parameter and registration workflow. The shell and Emulator toolbar include draft-07 JSON schemas. Ajv 8.17.1 accepted both YAML sources and rejected an unsupported shortcut and a reset parameter attached to Build. The Go validator covers all 13 files and checks references and scope. The other eleven inputs have no separate editor schema.
 
-On MARCIO-DIAS under Xvfb and xdotool, Ctrl+S updated a temporary project's manifest. A rebuild with Ctrl+K assigned to Save left the modification time unchanged on Ctrl+S and updated it on Ctrl+K. The [toolbar probe](../../.agents/skills/verify-toolbar-visual/SKILL.md) passed baseline, label, icon, variant, order and spacing checks at 1160×820 and 848×620. The [playback test](../../internal/smsengine/workspace_test.go) verified both resuming an unchanged ROM and starting a new session with `reset: true`.
+On MARCIO-DIAS under Xvfb and xdotool, Ctrl+S updated a temporary project's manifest. A rebuild with Ctrl+K assigned to Save left the modification time unchanged on Ctrl+S and updated it on Ctrl+K. The [toolbar probe](../../.agents/skills/verify-toolbar-visual/SKILL.md) passed baseline, label, icon, variant, order and spacing checks at 1160×820 and 848×620. The [playback test](../../internal/smsengine/gui/editor/workspace_test.go) verified both resuming an unchanged ROM and starting a new session with `reset: true`.
 
 ## Same-host workspace measurements
 
@@ -47,7 +47,7 @@ Display-free generation and verification, focused generator and CLI checks, `go 
 
 ## Toolbar orientation
 
-The [Emulator configuration](../../internal/smsengine/ui/emulator-toolbar.yaml) defaults to a horizontal toolbar. A YAML-only variant placed the controls in a vertical left rail. The generator checked its length against the current theme and rejected an oversized rail in the [generation tests](../../internal/uigen/catalog_test.go). [Geometry tests](../../internal/smsengine/ui_config_test.go) checked playback bounds, history clearance and Build routing.
+The [Emulator configuration](../../internal/smsengine/gui/editor/ui/emulator-toolbar.yaml) defaults to a horizontal toolbar. A YAML-only variant placed the controls in a vertical left rail. The generator checked its length against the current theme and rejected an oversized rail in the [generation tests](../../internal/uigen/catalog_test.go). [Geometry tests](../../internal/smsengine/gui/editor/ui_config_test.go) checked playback bounds, history clearance and Build routing.
 
 The automated probe passed all seven cases at 1160×820 and 848×620 under Xvfb. For the vertical rail it sampled Play before and during hover, confirmed the tooltip appeared beside the rail and clicked the new target to trigger the missing-ROM diagnostic.
 

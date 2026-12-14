@@ -108,7 +108,7 @@ func TestGenerateAllPreflightsBeforeWriting(t *testing.T) {
 	sound := filepath.Join(root, "internal/romkit/soundeditor/ui/sound.yaml")
 	valid := read(sound)
 	write(sound, bytes.Replace(valid, []byte("sound.search"), []byte("sound.unknown"), 1))
-	extra := filepath.Join(root, "internal/smsengine/ui/panels/unregistered.yml")
+	extra := filepath.Join(root, "internal/smsengine/gui/editor/ui/panels/unregistered.yml")
 	write(extra, []byte("version: 1"))
 	if err := generateAll(root, false); err == nil || !strings.Contains(err.Error(), sound) || !strings.Contains(err.Error(), extra) {
 		t.Fatalf("expected both file diagnostics, got %v", err)
@@ -132,7 +132,7 @@ func TestGenerateAllPreflightsBeforeWriting(t *testing.T) {
 
 	// The rail fits the standard theme but must account for changes in
 	// status bar height from the same (as yet uncommitted) generation pass.
-	bar := filepath.Join(root, "internal/smsengine/ui/emulator-toolbar.yaml")
+	bar := filepath.Join(root, "internal/smsengine/gui/editor/ui/emulator-toolbar.yaml")
 	write(bar, bytes.Replace(read(bar), []byte("orientation: horizontal"), []byte("orientation: vertical"), 1))
 	if err := generateAll(root, false); err != nil {
 		t.Fatal(err)

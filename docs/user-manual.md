@@ -25,7 +25,7 @@ The Linux package command above is for Debian-like systems; other distributions 
 Run these commands from the repository root:
 
 ```sh
-go test -count=1 ./internal/smsenginecli ./internal/smsenginecmd ./cmd/smsengine-cli
+go test -count=1 ./internal/smsengine/cli ./cmd/smsengine-cli
 go vet ./...
 mkdir -p romkit/build/bin
 go build -o romkit/build/bin/ ./cmd/smsengine-cli ./cmd/smsengine

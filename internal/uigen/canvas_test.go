@@ -41,7 +41,7 @@ func TestEditorsReferenceSharedCanvas(t *testing.T) {
 		path, content string
 		generate      func([]byte) ([]byte, error)
 	}{
-		{"../smsengine/ui/workspaces/map.yaml", "map_canvas", generateWorkspace},
+		{"../smsengine/gui/editor/ui/workspaces/map.yaml", "map_canvas", generateWorkspace},
 		{"../romkit/tileeditor/ui/modes.yaml", "tile_canvas", generateTileModes},
 	} {
 		data, err := os.ReadFile(tc.path)

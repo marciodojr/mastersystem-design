@@ -1,0 +1,54 @@
+package editor
+
+import (
+	"image"
+
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
+)
+
+func (w *workspace) actorPan() *image.Point {
+	if w.tab == entitiesTab {
+		return &w.actors.entityPan
+	}
+	return &w.actors.spritePan
+}
+
+func (w *workspace) actorPanRadius(canvas image.Rectangle, zoom int) image.Point {
+	// Sprites author signed 8-bit offsets. Animated previews can also subtract
+	// a signed sprite origin, extending the range around the viewport anchor.
+	span := image.Pt(272, 272)
+	if w.tab == entitiesTab || w.actors.animationMode {
+		span = image.Pt(528, 528)
+	}
+	if w.tab == entitiesTab {
+		if entity := w.actors.selectedDefinition(); entity != nil {
+			box := entity.Hitbox
+			span.X = max(span.X, 2*(box.X+box.Width))
+			span.Y = max(span.Y, 2*(box.Y+box.Height))
+		}
+	}
+	overflow := span.Mul(zoom).Sub(canvas.Size())
+	return image.Pt(max(0, overflow.X/2), max(0, overflow.Y/2))
+}
+
+// The actor origin is the midpoint of a signed coordinate space.
+func (w *workspace) actorViewport(panel ui.CanvasPanel, zoom int) (image.Point, ui.CanvasContent) {
+	radius := w.actorPanRadius(panel.Viewport, zoom)
+	size := panel.Viewport.Size().Add(radius.Mul(2))
+	content := panel.Content(size, w.actorPan().Add(radius))
+	return content.Bounds.Min.Add(size.Div(2)), content
+}
+
+func (w *workspace) updateActorPan(panel ui.CanvasPanel, zoom int, cursor image.Point, clicked, pressed bool, x, y float64) bool {
+	_, content := w.actorViewport(panel, zoom)
+	offset := ui.ScrollCanvas(content.Offset, content.Limit, x, y)
+	captured := w.actors.canvasScroll.Update(content.Bars, &offset, cursor, clicked, pressed)
+	if !captured {
+		if delta, dragging := w.actors.canvasPan.Update(panel.Viewport, cursor); dragging {
+			offset = ui.ScrollCanvas(content.Offset.Sub(delta), content.Limit, 0, 0)
+			captured = true
+		}
+	}
+	*w.actorPan() = offset.Sub(content.Limit.Div(2))
+	return captured
+}

@@ -52,7 +52,7 @@ func generateActors(data []byte) ([]byte, error) {
 		return nil, fmt.Errorf("expected version 1 and ID actor_workspaces")
 	}
 	var out strings.Builder
-	out.WriteString(header + "package smsengine\n\nimport \"github.com/marciodojr/mastersystem-design/internal/frontend/ui\"\n\nvar generatedActorLibrary = ")
+	out.WriteString(header + "package editor\n\nimport \"github.com/marciodojr/mastersystem-design/internal/frontend/ui\"\n\nvar generatedActorLibrary = ")
 	if err := writeActorButtons(&out, config.Library, "create", "copy", "rename", "delete"); err != nil {
 		return nil, fmt.Errorf("library: %w", err)
 	}

@@ -27,7 +27,7 @@ The provisional export header at `$7FF0` retains `$4C` at `$7FFF`. The checksum 
 Run from the repository root with the temporary project in `$work`.
 
 ```sh
-go test -count=1 ./internal/romkit/rombuild/... ./internal/smsengine -run 'Test(Bank|WorkspaceBanked|WorkspaceBuildFailure)'
+go test -count=1 ./internal/romkit/rombuild/... ./internal/smsengine/gui/editor -run 'Test(Bank|WorkspaceBanked|WorkspaceBuildFailure)'
 go run ./cmd/smsengine-cli build -o "$work/game.sms" "$work/project.json"
 python3 .agents/skills/validate-rom/scripts/check.py --banked "$work/game.sms" --out "$work/gx"
 ```

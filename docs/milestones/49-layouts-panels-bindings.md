@@ -18,4 +18,4 @@ The shared panel API supplies per-instance visibility/collapse/width/scroll stat
 
 Focused tests cover inspector collapse and resize integration. On `MARCIO-DIAS`, isolated Xvfb with `EGL_PLATFORM=x11` rendered Map at 1160×820 and 848×620. Clicking a tile in the picker updated the brush preview selection. These captures do not validate physical display hardware or input devices.
 
-[Map body layout](../../internal/smsengine/ui/layouts/map-body.yaml) · [Inspector bindings](../../internal/smsengine/ui/panels/map-inspector.yaml) · [Panel tests](../../internal/frontend/ui/panels_test.go) · [Toolbar tests](../../internal/frontend/ui/toolbar_test.go)
+[Map body layout](../../internal/smsengine/gui/editor/ui/layouts/map-body.yaml) · [Inspector bindings](../../internal/smsengine/gui/editor/ui/panels/map-inspector.yaml) · [Panel tests](../../internal/frontend/ui/panels_test.go) · [Toolbar tests](../../internal/frontend/ui/toolbar_test.go)

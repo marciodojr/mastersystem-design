@@ -69,7 +69,7 @@ func generateSession(data []byte) ([]byte, error) {
 		}
 	}
 	var out strings.Builder
-	fmt.Fprintf(&out, `%spackage smsengine
+	fmt.Fprintf(&out, `%spackage editor
 
 import (
  "log/slog"

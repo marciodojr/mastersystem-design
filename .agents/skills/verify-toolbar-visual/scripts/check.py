@@ -12,9 +12,9 @@ import tempfile
 import time
 
 SIZES = ((1160, 820), (848, 620))
-CONFIG = Path("internal/smsengine/ui/emulator-toolbar.yaml")
+CONFIG = Path("internal/smsengine/gui/editor/ui/emulator-toolbar.yaml")
 THEME = Path(__file__).resolve().parents[4] / "internal/frontend/ui/theme.yaml"
-WORKSPACE = Path("internal/smsengine/workspace.go")
+WORKSPACE = Path("internal/smsengine/gui/editor/workspace.go")
 # Logical viewport geometry from the workspace and shared toolbar.
 BUTTON_WIDTH = int(re.search(r"(?m)^  icon_only_button_size: (\d+)", THEME.read_text())[1])
 HISTORY_COUNT = 2
@@ -180,7 +180,7 @@ def run_case(binary, folder, name, width, height):
         env["EGL_PLATFORM"] = "x11"
     with log.open("wb") as output:
         process = subprocess.Popen(
-            [str(binary), "workspace", "--library-dir", str(folder / "library"), str(project)],
+            [str(binary), "open", "--library-dir", str(folder / "library"), str(project)],
             env=env, stdout=output, stderr=subprocess.STDOUT,
         )
         try:

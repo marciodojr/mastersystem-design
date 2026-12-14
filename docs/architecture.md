@@ -25,7 +25,9 @@ Keep the hardware packages independent from the frontend so they can be tested w
 
 Frontend boundaries use logical controller state, native-size caller-owned completed video frames, and deterministic audio batches. Host key codes, windowing, scaling, audio-device negotiation, and playback pacing remain outside emulated hardware packages. See the [contributor learning path](concepts/README.md) for the corresponding Go and Ebitengine concepts.
 
-`smsengine play` uses the playback handler in `internal/smsenginegui`. It loads the ROM and opens the desktop window through `internal/frontend`, which provides frame presentation, input mapping and audio buffering.
+The bundled executable delegates command routing to [internal/smsengine](../internal/smsengine/app.go). The [CLI](../internal/smsengine/cli/cli.go) handles builds and assets. The standalone `smsengine-cli` imports this package directly so it can run without a display. The [GUI](../internal/smsengine/gui/gui.go) parses desktop options and starts the [editor](../internal/smsengine/gui/editor/workspace.go) for `open` or the player for `play`.
+
+`smsengine play` uses the playback handler in [gui/playback](../internal/smsengine/gui/playback/play.go). It loads the ROM and opens the desktop window through `internal/frontend`, which provides frame presentation, input mapping and audio buffering.
 
 ## SMS Engine editor architecture
 
@@ -41,7 +43,7 @@ The [Tile capability descriptions](../internal/romkit/tileui/capabilities.go) ar
 
 The [Tile module](../internal/romkit/tileeditor/module.go) binds panel factories and tool descriptions to each view. The host prepares the replacement before switching projects, deactivates Tiles on navigation and disposes the session on replacement or shutdown. Playback cleanup is independent. See [Tile lifecycle and verification](milestones/56-tile-module.md).
 
-The [Map module](../internal/smsengine/map_module.go) and Tiles share panel factories, command registration and [pointer capture](../internal/edit/gesture.go). Each editor converts pointer positions into its own coordinates and owns rollback. [Tool lifecycle and verification](milestones/59-map-tool-lifecycle.md) covers focus, cancellation and release.
+The [Map module](../internal/smsengine/gui/editor/map_module.go) and Tiles share panel factories, command registration and [pointer capture](../internal/edit/gesture.go). Each editor converts pointer positions into its own coordinates and owns rollback. [Tool lifecycle and verification](milestones/59-map-tool-lifecycle.md) covers focus, cancellation and release.
 
 Each Tile session publishes [committed artwork changes](../internal/romkit/projectassets/changes.go) synchronously. The workspace and local Publish gallery invalidate dependent previews using project-local identities. Subscription lifetime, rollback and palette dependencies are documented in [Refresh dependent views](milestones/60-dependent-views.md).
 

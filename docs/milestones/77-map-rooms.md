@@ -6,10 +6,10 @@ Map uses the named room bindings from milestone 76. Each room owns its layers, h
 
 ## Verification
 
-Run the [room tests](../../internal/smsengine/map_rooms_test.go) and the shared tile transaction test from the repository root on Linux with Xvfb.
+Run the [room tests](../../internal/smsengine/gui/editor/map_rooms_test.go) and the shared tile transaction test from the repository root on Linux with Xvfb.
 
 ```sh
-env EGL_PLATFORM=x11 xvfb-run -a go test -count=1 ./internal/smsengine -run 'Test(MapRooms|NewMapRoom|CreateNamedRoomsFromEmptyProject|SharedRoomTileRemoval|RoomCapacityFailureKeepsEdits|ProjectTransactionRestoresReferencesAndPositions)$'
+env EGL_PLATFORM=x11 xvfb-run -a go test -count=1 ./internal/smsengine/gui/editor -run 'Test(MapRooms|NewMapRoom|CreateNamedRoomsFromEmptyProject|SharedRoomTileRemoval|RoomCapacityFailureKeepsEdits|ProjectTransactionRestoresReferencesAndPositions)$'
 ```
 
 - At 1160 × 820 and 848 × 620, changed village artwork, forest collision and the forest spawn. Switched rooms, undid and redid edits independently, saved from the forest and compared both sets of layers after reopening.

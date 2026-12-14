@@ -2,15 +2,15 @@
 
 [Roadmap and exit criteria](../roadmaps/v1.11.0.md#67-align-previews-and-rom-export) · [Prerequisite 66](66-map-palette-imports.md) · [Asset contract](../rom-development/14-kit-tooling-and-asset-contracts.md#mode-4-export)
 
-[Map](../../internal/smsengine/room.go), [layer composition](../../internal/romkit/tilemap/layers.go) and the [builder](../../internal/romkit/rombuild/workspace.go) use the same resolved bank order. Map rasterizes the background and sprite layers before uploading them to the desktop surfaces. The frame test compares those software buffers with the emulated output.
+[Map](../../internal/smsengine/gui/editor/room.go), [layer composition](../../internal/romkit/tilemap/layers.go) and the [builder](../../internal/romkit/rombuild/workspace.go) use the same resolved bank order. Map rasterizes the background and sprite layers before uploading them to the desktop surfaces. The frame test compares those software buffers with the emulated output.
 
 Scenery composition prefers a bank preserving every visible source index, including repeated colors. When necessary, only the generated composite can use an equivalent nonzero index. Unrepresentable combinations report the cell. A failed allocation returns no partial pattern list.
 
-The [Sprites preview selector](../../internal/smsengine/sprite_palette.go) follows Map slot 1 by default. A session can preview a named project palette while composing a sprite. [TestSpritePalettePreviewIsIsolated](../../internal/smsengine/palettes_test.go) checks the saved bank assignments, cached pattern colors across tab changes, and fallback after removing the selected palette.
+The [Sprites preview selector](../../internal/smsengine/gui/editor/sprite_palette.go) follows Map slot 1 by default. A session can preview a named project palette while composing a sprite. [TestSpritePalettePreviewIsIsolated](../../internal/smsengine/gui/editor/palettes_test.go) checks the saved bank assignments, cached pattern colors across tab changes, and fallback after removing the selected palette.
 
 ## Checks
 
-Run `go test -count=1 -v ./internal/smsengine -run TestIndexedMapMatchesROM` in a [graphical session](../../CONTRIBUTING.md). The [test](../../internal/smsengine/indexed_frame_test.go) builds two original ROMs in temporary directories from a version 3 manifest and Go source. The results below use working tree base `1a5cc31`.
+Run `go test -count=1 -v ./internal/smsengine/gui/editor -run TestIndexedMapMatchesROM` in a [graphical session](../../CONTRIBUTING.md). The [test](../../internal/smsengine/gui/editor/indexed_frame_test.go) builds two original ROMs in temporary directories from a version 3 manifest and Go source. The results below use working tree base `1a5cc31`.
 
 | Case | Frame 6 | ROM SHA-256 |
 |---|---|---|

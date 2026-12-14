@@ -9,7 +9,7 @@ import (
 )
 
 func TestSessionViews(t *testing.T) {
-	data, err := os.ReadFile("../smsengine/ui/workspaces/session.yaml")
+	data, err := os.ReadFile("../smsengine/gui/editor/ui/workspaces/session.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -43,7 +43,7 @@ func TestSessionViews(t *testing.T) {
 }
 
 func TestSessionLogSelectionModes(t *testing.T) {
-	data, err := os.ReadFile("../smsengine/ui/workspaces/session.yaml")
+	data, err := os.ReadFile("../smsengine/gui/editor/ui/workspaces/session.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -54,7 +54,7 @@ func generateShell(data []byte) ([]byte, error) {
 		return nil, errors.New("shell requires version 1, eight navigation items, and two actions")
 	}
 	var source bytes.Buffer
-	fmt.Fprintf(&source, "%spackage smsengine\n\nvar generatedNavigation = []navigationItem{\n", header)
+	fmt.Fprintf(&source, "%spackage editor\n\nvar generatedNavigation = []navigationItem{\n", header)
 	validTabs := map[string]bool{"tilesTab": true, "palettesTab": true, "spritesTab": true, "entitiesTab": true, "soundTab": true, "mapTab": true, "playTab": true, "logTab": true}
 	ids := make(map[string]bool)
 	for _, item := range config.Navigation {
@@ -179,7 +179,7 @@ func generateWorkspace(data []byte) ([]byte, error) {
 	}
 	seen := make(map[string]bool)
 	var source bytes.Buffer
-	fmt.Fprintf(&source, "%spackage smsengine\n\nimport (\n\"image/color\"\n\n\"github.com/marciodojr/mastersystem-design/internal/frontend/ui\"\n)\n\nvar generatedMapWorkspace = workspaceDefinition{ID:%q, GridColor: color.NRGBA{R:%d,G:%d,B:%d,A:%d}, DefaultZoom:%d, TilePickerZoom:%d, EmptyMap:mapEmptyState{Message:%q,ButtonLabel:%q}, Regions: []workspaceRegion{\n", header, config.ID, gridChannels[0], gridChannels[1], gridChannels[2], gridChannels[3], config.DefaultZoom, config.TilePickerZoom, config.EmptyMap.Message, config.EmptyMap.ButtonLabel)
+	fmt.Fprintf(&source, "%spackage editor\n\nimport (\n\"image/color\"\n\n\"github.com/marciodojr/mastersystem-design/internal/frontend/ui\"\n)\n\nvar generatedMapWorkspace = workspaceDefinition{ID:%q, GridColor: color.NRGBA{R:%d,G:%d,B:%d,A:%d}, DefaultZoom:%d, TilePickerZoom:%d, EmptyMap:mapEmptyState{Message:%q,ButtonLabel:%q}, Regions: []workspaceRegion{\n", header, config.ID, gridChannels[0], gridChannels[1], gridChannels[2], gridChannels[3], config.DefaultZoom, config.TilePickerZoom, config.EmptyMap.Message, config.EmptyMap.ButtonLabel)
 	var canvas string
 	for _, region := range config.Regions {
 		if strings.TrimSpace(region.ID) == "" || seen[region.ID] {
@@ -284,7 +284,7 @@ func generateMapToolbar(data []byte) ([]byte, error) {
 		return nil, errors.New("Map toolbar requires undo, redo, and grid controls")
 	}
 	var source bytes.Buffer
-	fmt.Fprintf(&source, "%spackage smsengine\n\nimport \"image\"\n\nvar generatedMapToolbar = mapToolbarDefinition{Title:%q, TitleInset:image.Pt(%d,%d), Controls: []mapToolbarControl{", header, config.Title, config.TitleInset.Left, config.TitleInset.Top)
+	fmt.Fprintf(&source, "%spackage editor\n\nimport \"image\"\n\nvar generatedMapToolbar = mapToolbarDefinition{Title:%q, TitleInset:image.Pt(%d,%d), Controls: []mapToolbarControl{", header, config.Title, config.TitleInset.Left, config.TitleInset.Top)
 	for _, control := range config.Controls {
 		fmt.Fprintf(&source, "{ID:%q, Action:%q},", control.ID, control.Action)
 	}
@@ -313,7 +313,7 @@ type panelYAMLBinding struct {
 	Options                string `yaml:"options"`
 }
 
-// Match the Map adapters in smsengine/ui_config.go. The selected tile has
+// Match the Map adapters in smsengine/gui/editor/ui_config.go. The selected tile has
 // separate read-only label and editable selection bindings.
 func registeredMapBinding(b panelYAMLBinding) bool {
 	switch b.Path {
@@ -509,7 +509,7 @@ func generatePanel(data []byte) ([]byte, error) {
 		typographyNames[token.key] = token.name
 	}
 	var source bytes.Buffer
-	fmt.Fprintf(&source, "%spackage smsengine\n\nimport \"github.com/marciodojr/mastersystem-design/internal/frontend/ui\"\n\nvar generatedMapInspector = panelDefinition{ID:%q, MinWidth:ui.%s, MaxWidth:ui.%s, Padding:ui.%s, Spacing:%d, Background:%q, Border:%q, Scrollable:%t, Resizable:%t, Collapsible:%t, Visible:%t, Bindings: []panelBinding{\n",
+	fmt.Fprintf(&source, "%spackage editor\n\nimport \"github.com/marciodojr/mastersystem-design/internal/frontend/ui\"\n\nvar generatedMapInspector = panelDefinition{ID:%q, MinWidth:ui.%s, MaxWidth:ui.%s, Padding:ui.%s, Spacing:%d, Background:%q, Border:%q, Scrollable:%t, Resizable:%t, Collapsible:%t, Visible:%t, Bindings: []panelBinding{\n",
 		header, config.ID, minimum, maximum, padding, config.Spacing, config.Background, config.Border,
 		config.Scrollable, config.Resizable, config.Collapsible, config.Visible)
 	for _, binding := range config.Bindings {
@@ -716,7 +716,7 @@ func generateLayout(data []byte) ([]byte, error) {
 	} else {
 		name = "generatedLayout_" + strings.ReplaceAll(config.ID, "-", "_")
 	}
-	fmt.Fprintf(&source, "%spackage smsengine\n\n", header)
+	fmt.Fprintf(&source, "%spackage editor\n\n", header)
 	if config.ScrollbarGutter != (scrollbarGutter{}) {
 		fmt.Fprint(&source, "import \"image\"\n\n")
 	}
@@ -1058,7 +1058,7 @@ func (theme *themeYAML) generateToolbar(data []byte) ([]byte, error) {
 		available = 620 - chrome
 	}
 	var source bytes.Buffer
-	fmt.Fprintf(&source, "%spackage smsengine\n\nimport \"github.com/marciodojr/mastersystem-design/internal/frontend/ui\"\nvar emulatorToolbar = toolbarConfig{Orientation:%s, Alignment:%q, Spacing:%d, Padding:%d, ButtonWidth:ui.IconOnlyButtonSize, ButtonHeight:ui.IconOnlyButtonSize, Items: []toolbarItemConfig{\n",
+	fmt.Fprintf(&source, "%spackage editor\n\nimport \"github.com/marciodojr/mastersystem-design/internal/frontend/ui\"\nvar emulatorToolbar = toolbarConfig{Orientation:%s, Alignment:%q, Spacing:%d, Padding:%d, ButtonWidth:ui.IconOnlyButtonSize, ButtonHeight:ui.IconOnlyButtonSize, Items: []toolbarItemConfig{\n",
 		header, orientation, config.Alignment, config.Spacing, config.Padding)
 	seen := make(map[string]bool)
 	actions := make(map[string]bool)
