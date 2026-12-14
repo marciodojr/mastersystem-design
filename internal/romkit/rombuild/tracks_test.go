@@ -237,7 +237,7 @@ func checkFountainAudio(t *testing.T, rom []byte) {
 
 // Compare the pickup and spell cues against an uninterrupted score. Use active-low
 // controller bytes on port DC and one ready VBlank per game loop.
-func checkPageAudio(t *testing.T, rom []byte) {
+func checkPageAudio(t *testing.T, rom []byte, project rombuild.Manifest) {
 	t.Helper()
 	const (
 		up    = 0xfe
@@ -315,7 +315,9 @@ func checkPageAudio(t *testing.T, rom []byte) {
 	stoneCast := len(buttons)
 	hold(cast, 1)
 	hold(cast, 28) // A premature press held through cooldown must stay silent.
+	hold(idle, 60) // Stay long enough to hear the loop repeat.
 	hold(left, 12*8)
+	atExit := len(buttons)
 	hold(left, 24)
 	hold(idle, 8)
 	trip := trace()
@@ -353,6 +355,30 @@ func checkPageAudio(t *testing.T, rom []byte) {
 	})
 	light := []note{
 		{2, 214, 7}, {2, 170, 6}, {2, 143, 5}, {2, 107, 5}, {4, 85, 4}, {3, 107, 7}, {3, 71, 8}, {3, 85, 10}, {3, 71, 13},
+	}
+	// The first visible room update follows the transfer blank. The
+	// ambience owns all channels until the exit, except for the Light cue.
+	var ruins [][]byte
+	for _, effect := range project.Sound.Effects {
+		if effect.Name != project.Effects["Ruins"] {
+			continue
+		}
+		data, err := effect.Project().Encode()
+		if err != nil {
+			t.Fatal(err)
+		}
+		ruins = traceTracks(t, `sms.StartAmbience(Ruins)
+ for n:=uint16(0);n<360;n++{sms.WaitVBlank();sms.StepAudio()}`, gocompile.Asset{Name: "Ruins", Kind: "psg", Data: data})
+	}
+	if len(ruins) < atExit-atArch {
+		t.Fatal("missing ruins ambience")
+	}
+	for i, w := range ruins[:atExit-atArch] {
+		// The fountain already selected the same noise mode. Avoid reseeding it.
+		if i == 0 && len(w) == 11 && w[9] == 0xe6 {
+			w = append(w[:9], w[10])
+		}
+		waiting[atArch+1-60+i] = w
 	}
 	overlay(waiting, stoneCast, light)
 	for i, writes := range trip {

@@ -24,18 +24,20 @@ const VillageTheme = _smsAssetTypes.Effect(7)
 
 const Fountain = _smsAssetTypes.Effect(8)
 
-const PageChime = _smsAssetTypes.Effect(9)
+const Ruins = _smsAssetTypes.Effect(9)
 
-const LightCast = _smsAssetTypes.Effect(10)
+const PageChime = _smsAssetTypes.Effect(10)
 
-const Woods = _smsAssetTypes.Tilemap(11)
+const LightCast = _smsAssetTypes.Effect(11)
 
-const Trees = _smsAssetTypes.Environment(12)
+const Woods = _smsAssetTypes.Tilemap(12)
 
-const ForestObjects = _smsAssetTypes.Entities(13)
+const Trees = _smsAssetTypes.Environment(13)
 
-const DungeonMap = _smsAssetTypes.Tilemap(14)
+const ForestObjects = _smsAssetTypes.Entities(14)
 
-const DungeonTerrain = _smsAssetTypes.Environment(15)
+const DungeonMap = _smsAssetTypes.Tilemap(15)
 
-const DungeonObjects = _smsAssetTypes.Entities(16)
+const DungeonTerrain = _smsAssetTypes.Environment(16)
+
+const DungeonObjects = _smsAssetTypes.Entities(17)

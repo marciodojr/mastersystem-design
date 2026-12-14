@@ -52,7 +52,6 @@ func TestGrimoiresVillage(t *testing.T) {
 		t.Fatal("expected identical 32 KiB village cartridges")
 	}
 	checkFountainAudio(t, rom)
-	checkPageAudio(t, rom)
 	checkCrossingAudio(t, rom)
 	machine, err := emulator.NewROMMachine(emulator.DefaultConfig(), rom)
 	if err != nil {
@@ -63,6 +62,7 @@ func TestGrimoiresVillage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	checkPageAudio(t, rom, project)
 	// The two blocked columns must span the whole screen. A gap off
 	// the road would let the traveler walk around the spell puzzle.
 	for y, row := range project.Rooms[0].Environment {

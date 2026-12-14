@@ -96,7 +96,7 @@ var lightingStones bool
 // Fifteen is the fully released state, including on arrival in the village.
 var waterFade uint8 = 15
 
-func villageAudio(x, y uint8) {
+func roomAudio(x, y uint8) {
 	if currentRoom == villageRoom && x >= 96 && x <= 152 && y >= 96 && y <= 136 {
 		if waterFade == 15 {
 			sms.StartAmbience(Fountain)
@@ -402,6 +402,8 @@ func walk(position uint16) {
 			arrivalKey = facing
 			arriving = true
 			if currentRoom == dungeonRoom {
+				// Claim all four channels while the outdoor theme keeps time.
+				sms.StartAmbience(Ruins)
 				sms.StageTilemap(DungeonMap)
 				if stonesOpen {
 					revealStones()
@@ -409,6 +411,7 @@ func walk(position uint16) {
 				facing = east
 			} else if currentRoom == forestRoom {
 				if facing == west {
+					sms.StopAmbience()
 					facing = south
 				}
 				sms.StageTilemap(Woods)
@@ -471,7 +474,7 @@ func walk(position uint16) {
 			sms.ShowDisplay()
 			show = false
 		}
-		villageAudio(x, y)
+		roomAudio(x, y)
 		if dialogue(position, facing, remaining) {
 			continue
 		}

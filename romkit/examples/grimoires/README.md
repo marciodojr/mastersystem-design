@@ -56,7 +56,9 @@ The passage stays open when you leave and come back. Restart restores the barrie
 
 After clearing the roots, follow the road east and turn north at the blue arch. Hold **Up** through the single step at (28, 14). Release Up when you arrive facing east in the chamber.
 
-To leave before or after solving the puzzle, walk back to the west opening at (0, 16) and hold **Left**. Release Left, then walk south to the forest road. The roots stay clear on the way home.
+Inside, listen for a low drone, wind and echoing drops. Cast Light to hear the spell take the place of a drop while the drone continues. You can preview the loop in **Sound → Ruins**.
+
+To leave before or after solving the puzzle, walk back to the west opening at (0, 16) and hold **Left**. Release Left, then walk south to the forest road. The outdoor theme resumes in time and the roots stay clear on the way home.
 
 ## Cross the broken floor
 
