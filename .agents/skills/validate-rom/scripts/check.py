@@ -17,13 +17,14 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def inspect(data, kit):
+def inspect(data, kit, banked=False):
     if len(data) not in {n * 1024 for n in (8, 16, 32, 48, 64, 128, 256, 512, 1024)}:
         raise ValueError(f"unsupported SMS Engine raw size: {len(data)} bytes")
     report = {"bytes": len(data), "sha256": digest(data)}
-    if kit:
-        if len(data) != 32768 or data[0x7ff0:0x7ff8] != b"TMR SEGA" or data[-1] != 0x4c:
-            raise ValueError("expected the kit's 32 KiB export SMS header at 0x7ff0")
+    if kit or banked:
+        size = 65536 if banked else 32768
+        if len(data) != size or data[0x7ff0:0x7ff8] != b"TMR SEGA" or data[0x7fff] != 0x4c:
+            raise ValueError(f"expected a {size // 1024} KiB kit image with export SMS header at 0x7ff0")
         checksum = sum(data[:0x7ff0]) & 0xffff
         if int.from_bytes(data[0x7ffa:0x7ffc], "little") != checksum:
             raise ValueError("kit checksum mismatch")
@@ -200,7 +201,9 @@ def replay(args, data, report, scratch):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("rom", type=Path)
-    parser.add_argument("--kit", action="store_true", help="verify the fixed 32 KiB kit header and checksum")
+    profile = parser.add_mutually_exclusive_group()
+    profile.add_argument("--banked", action="store_true", help="verify the experimental 64 KiB kit image and fixed boot checksum")
+    profile.add_argument("--kit", action="store_true", help="verify the fixed 32 KiB kit header and checksum")
     parser.add_argument("--core", type=Path, help="override the system Genesis Plus GX core with a trusted library")
     parser.add_argument("--out", type=Path, help="replay into a new directory (default: capture startup and reset)")
     parser.add_argument("--route", help="override wait:100 reset:100 with space-separated button:frames steps")
@@ -214,7 +217,7 @@ def main():
     try:
         with args.rom.open("rb") as rom:
             data = rom.read(1024 * 1024 + 1)
-        report = inspect(data, args.kit)
+        report = inspect(data, args.kit, args.banked)
         if args.out:
             with tempfile.TemporaryDirectory() as scratch:
                 replay(args, data, report, scratch)

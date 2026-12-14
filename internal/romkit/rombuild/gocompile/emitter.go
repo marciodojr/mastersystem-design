@@ -33,17 +33,25 @@ const (
 // Code includes vectors and runtime. Assets include their cartridge prefixes.
 type Usage struct {
 	CodeBytes        int
-	AssetBytes       int
+	AssetBytes       int // Resident records only.
+	DirectoryBytes   int
+	BankFreeBytes    []int // Gaps in switched banks, starting at bank 2.
 	CapacityBytes    int
 	StaticRAMBytes   int // Globals and any PSG runtime state.
 	StackBudgetBytes int // Largest checked call path including NMI headroom.
 }
 
+// RemainingBytes counts fixed space only. Switched gaps cannot hold code.
 func (usage Usage) RemainingBytes() int {
-	return usage.CapacityBytes - usage.CodeBytes - usage.AssetBytes
+	return usage.CapacityBytes - usage.CodeBytes - usage.AssetBytes - usage.DirectoryBytes
 }
 
+func (usage Usage) ImageBytes() int { return 2*bankSize + len(usage.BankFreeBytes)*bankSize }
+
 func (usage Usage) String() string {
+	if len(usage.BankFreeBytes) > 0 {
+		return fmt.Sprintf("%d B code + %d B resident assets + %d B directory · %d B fixed free · bank gaps (B) %v", usage.CodeBytes, usage.AssetBytes, usage.DirectoryBytes, usage.RemainingBytes(), usage.BankFreeBytes)
+	}
 	return fmt.Sprintf("%d B code + %d B assets · %d B free of %d B",
 		usage.CodeBytes, usage.AssetBytes, usage.RemainingBytes(), usage.CapacityBytes)
 }

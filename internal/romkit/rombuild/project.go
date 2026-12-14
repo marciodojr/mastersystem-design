@@ -18,7 +18,10 @@ import (
 
 const ProjectVersion = 3
 
+const sega64K = "sega-64k"
+
 type Manifest struct {
+	Cartridge    string                      `json:"cartridge,omitempty"`
 	RoomID       string                      `json:"roomId,omitempty"`
 	Rooms        []Room                      `json:"rooms,omitempty"`
 	Palettes     *projectassets.Palettes     `json:"palettes,omitempty"`
@@ -79,10 +82,20 @@ func ReadProject(path string) (Manifest, error) {
 	if manifest.Version != ProjectVersion || len(manifest.Sources) == 0 {
 		return manifest, fmt.Errorf("project must use version %d and list at least one Go source", ProjectVersion)
 	}
+	if err := manifest.validateCartridge(); err != nil {
+		return manifest, err
+	}
 	if _, _, err := manifest.Graphics(); err != nil {
 		return manifest, err
 	}
 	return manifest, nil
+}
+
+func (manifest Manifest) validateCartridge() error {
+	if manifest.Cartridge != "" && manifest.Cartridge != sega64K {
+		return fmt.Errorf("unsupported cartridge %q (omit for fixed 32 KiB or use sega-64k)", manifest.Cartridge)
+	}
+	return nil
 }
 
 func resolveSources(root string, names []string) ([]string, error) {

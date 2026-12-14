@@ -137,6 +137,8 @@ Before an authorized publication, review the full candidate, confirm the intende
 
 For ROM changes, follow the [ROM validation skill](.agents/skills/validate-rom/SKILL.md). Record the exact image hash and test the affected behavior in SMS Engine. The [independent validation walkthrough](docs/concepts/20-independent-rom-validation.md) shows how to replay the same image in Genesis Plus GX with a local core. See [Ubuntu installation and a quick replay](docs/contributor-setup.md#install-genesis-plus-gx-for-rom-validation). This optional check adds no dependency to the engine or the Go test suite. Report physical console tests separately.
 
+For the [64 KiB cartridge fixture](docs/milestones/94-banked-cartridge.md), use `python3 .agents/skills/validate-rom/scripts/check.py --banked "$rom"`. Compare the entire SHA-256 digest because the boot checksum omits the switched banks. Keep using `--kit` for fixed images.
+
 For changes to the Go-to-Z80 compiler, run `go test -count=1 ./internal/romkit/rombuild/...`. This includes Go ROM tests for video, controller input, and asset playback with an isolated `PATH`. See the [Go-only kit examples](docs/guides/first-go-rom.md).
 
 When changing the ROM kit build or asset pipeline, run `go test -count=1 -v ./internal/romkit/rombuild`. The tests build original sample ROMs and check Mode 4 graphics and PSG playback headlessly with isolated tool search paths. The sound project's record encoding and preview can also be checked with `go test ./internal/romkit/sound`. See the [kit setup and build guide](docs/guides/mode4-starter.md).

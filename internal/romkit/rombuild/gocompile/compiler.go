@@ -1,4 +1,4 @@
-// Package gocompile compiles the SMS Go subset to a fixed cartridge payload.
+// Package gocompile compiles the SMS Go subset to cartridge payloads.
 package gocompile
 
 import (
@@ -64,17 +64,17 @@ type functionCall struct {
 
 // Compile compiles the supplied Go files in manifest order.
 func Compile(paths []string, assets ...Asset) ([]byte, error) {
-	return compile(paths, assets, new(Usage))
+	return compile(paths, assets, new(Usage), nil)
 }
 
 // CompileWithUsage compiles a payload and reports its emitted code and asset sizes.
 func CompileWithUsage(paths []string, assets ...Asset) ([]byte, Usage, error) {
 	var usage Usage
-	payload, err := compile(paths, assets, &usage)
+	payload, err := compile(paths, assets, &usage, nil)
 	return payload, usage, err
 }
 
-func compile(paths []string, assets []Asset, usage *Usage) ([]byte, error) {
+func compile(paths []string, assets []Asset, usage *Usage, banks *bankLayout) ([]byte, error) {
 	c := &compiler{
 		files:     token.NewFileSet(),
 		storage:   make(map[*types.Var]storage),
@@ -130,6 +130,15 @@ func compile(paths []string, assets []Asset, usage *Usage) ([]byte, error) {
 	for _, object := range c.info.Uses {
 		used[object] = true
 	}
+	// Until the runtime can consume directory entries, never pass one
+	// to an operation expecting a pointer into fixed ROM.
+	if banks != nil {
+		for _, a := range linked {
+			if switched(a) && used[pkg.Scope().Lookup(a.Name)] {
+				return nil, fmt.Errorf("asset %q requires switched-bank runtime access, which is not yet supported", a.Name)
+			}
+		}
+	}
 	var legacy, tracks bool
 	for _, op := range operations {
 		if used[op.symbol] {
@@ -178,12 +187,14 @@ func compile(paths []string, assets []Asset, usage *Usage) ([]byte, error) {
 		}
 	}
 	usage.CodeBytes = len(c.code)
-	for _, asset := range linked {
-		c.emitAsset(asset)
+	if err := c.linkAssets(linked, banks, usage); err != nil {
+		return nil, err
 	}
-	usage.AssetBytes = len(c.code) - usage.CodeBytes
 	usage.CapacityBytes = romLimit
 	if usage.RemainingBytes() < 0 {
+		if banks != nil {
+			return nil, fmt.Errorf("fixed ROM exceeds capacity by %d bytes (%d code + %d resident assets + %d directory)", -usage.RemainingBytes(), usage.CodeBytes, usage.AssetBytes, usage.DirectoryBytes)
+		}
 		return nil, fmt.Errorf("ROM payload exceeds cartridge capacity by %d bytes (%d code + %d assets, %d bytes available before the header)",
 			-usage.RemainingBytes(), usage.CodeBytes, usage.AssetBytes, usage.CapacityBytes)
 	}

@@ -22,7 +22,6 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/romkit/actor"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/assetlibrary"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/projectassets"
-	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/sound"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/soundeditor"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
@@ -711,9 +710,10 @@ func (w *workspace) build(play bool) error {
 	}
 	w.event(slog.LevelDebug, "BUILD", "Cartridge payload measured",
 		slog.Int("code_bytes", usage.CodeBytes), slog.Int("asset_bytes", usage.AssetBytes),
-		slog.Int("free_bytes", usage.RemainingBytes()), slog.Int("capacity_bytes", usage.CapacityBytes))
+		slog.Int("free_bytes", usage.RemainingBytes()), slog.Int("capacity_bytes", usage.CapacityBytes),
+		slog.Int("directory_bytes", usage.DirectoryBytes), slog.Any("bank_free_bytes", usage.BankFreeBytes))
 	w.success("BUILD", "ROM generated",
-		slog.Int("size", rombuild.CartridgeSize), duration, slog.Int("free_bytes", usage.RemainingBytes()))
+		slog.Int("size", usage.ImageBytes()), duration, slog.Int("free_bytes", usage.RemainingBytes()))
 	if !play {
 		return nil
 	}

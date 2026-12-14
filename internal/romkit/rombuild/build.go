@@ -41,11 +41,16 @@ func BuildWithUsage(manifestPath, output string) (Usage, error) {
 	if err != nil {
 		return usage, err
 	}
-	payload, usage, err := gocompile.CompileWithUsage(sources, assets...)
+	var payload, switched []byte
+	if manifest.Cartridge == sega64K {
+		payload, switched, usage, err = gocompile.CompileBanked64(sources, assets...)
+	} else {
+		payload, usage, err = gocompile.CompileWithUsage(sources, assets...)
+	}
 	if err != nil {
 		return usage, err
 	}
-	image, err := cartridge(payload)
+	image, err := cartridgeWithBanks(payload, switched)
 	if err != nil {
 		return usage, err
 	}

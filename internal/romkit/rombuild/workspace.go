@@ -16,6 +16,9 @@ import (
 
 // ValidateWorkspace checks the single-file workspace format and editable assets.
 func (m Manifest) ValidateWorkspace() error {
+	if err := m.validateCartridge(); err != nil {
+		return err
+	}
 	if strings.TrimSpace(m.Name) == "" {
 		return errors.New("workspace manifest requires a name")
 	}
@@ -97,8 +100,12 @@ func (m Manifest) buildAssets(root string) ([]gocompile.Asset, error) {
 	if err := m.validateRoomBindings(); err != nil {
 		return nil, err
 	}
+	capacity := headerOffset
+	if m.Cartridge == sega64K {
+		capacity += CartridgeSize
+	}
 	if m.Name == "" {
-		return loadAssets(root, m.Assets)
+		return loadAssets(root, m.Assets, capacity)
 	}
 	var tiles []byte
 	cram := pair.CRAM()
@@ -140,7 +147,7 @@ func (m Manifest) buildAssets(root string) ([]gocompile.Asset, error) {
 		}
 	}
 	paths := make(map[string]bool)
-	assets, err := collectAssets(m.Assets, func(asset Asset, _ int) ([]byte, error) {
+	assets, err := collectAssets(m.Assets, capacity, func(asset Asset, _ int) ([]byte, error) {
 		path := filepath.Clean(asset.Path)
 		if filepath.Dir(path) != filepath.Join("build", "assets") || paths[path] {
 			return nil, fmt.Errorf("requires a unique file under build/assets")

@@ -22,7 +22,7 @@ This index links to the versioned roadmaps. Each versioned file is the authorita
 - [v1.13.0: Beyond the village](roadmaps/v1.13.0.md): milestones 75–80 complete. Read the [release notes](releases/v1.13.0.md) or see the [round-trip playtest and cartridge budget](milestones/80-round-trip.md).
 - [v1.14.0: The first dungeon](roadmaps/v1.14.0.md) covers milestones 81–86. All six are complete. Read the [release notes](releases/v1.14.0.md) or see the [three-room playtest and combat budget](milestones/86-three-room-journey.md).
 - [v1.15.0: The first encounter](roadmaps/v1.15.0.md) covers milestones 87–92. Milestones 87–91 are complete. Players can [evade or stun moths](milestones/91-forest-patrol.md) on the way to the [healing fruit](milestones/90-healing-fruit.md) and the tablet. The [encounter replay](milestones/92-encounter-playtest.md) passed. First-time player observations remain open after [release](releases/v1.15.0.md) as part of milestone 92.
-- [v1.16.0: A hidden chamber](roadmaps/v1.16.0.md) covers milestones 93–98 for optional ROM banking through 1 MiB and a fourth room in Grimoires. [Milestone 93](milestones/93-fourth-room-budget.md) is complete.
+- [v1.16.0: A hidden chamber](roadmaps/v1.16.0.md) covers milestones 93–98 for optional ROM banking through 1 MiB and a fourth room in Grimoires. [Milestone 93](milestones/93-fourth-room-budget.md) and [milestone 94](milestones/94-banked-cartridge.md) are complete.
 
 ## Status key
 

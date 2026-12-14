@@ -687,3 +687,33 @@ func TestWorkspaceBuildThenPlayUsesPublishedROM(t *testing.T) {
 		t.Fatal("Play ignored parameters.reset")
 	}
 }
+
+func TestWorkspaceBankedBuild(t *testing.T) {
+	p, err := createProject(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := p.readConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg.Cartridge = "sega-64k"
+	if err := p.saveConfig(cfg); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(p.root, "cmd", "main.go"), []byte("package main\nfunc main() {}\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	w := &workspace{project: p}
+	t.Cleanup(func() {
+		if err := w.finish(nil); err != nil {
+			t.Error(err)
+		}
+	})
+	if err := w.build(true); err != nil {
+		t.Fatal(err)
+	}
+	if len(w.playingROM) != 65536 {
+		t.Fatalf("loaded %d bytes", len(w.playingROM))
+	}
+}

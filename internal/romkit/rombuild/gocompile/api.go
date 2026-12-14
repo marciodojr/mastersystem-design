@@ -180,9 +180,8 @@ func CanPackEnvironments(assets []Asset) bool {
 	return true
 }
 
-func (c *compiler) emitAsset(asset linkedAsset) {
-	c.bind(asset.label)
-	if asset.Kind == "environment" && c.byteEnvironments {
+func (c *emitter) emitAsset(asset linkedAsset, compact bool) {
+	if asset.Kind == "environment" && compact {
 		for i := 0; i < len(asset.Data); i += 2 {
 			c.emit(asset.Data[i])
 		}
