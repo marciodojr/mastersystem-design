@@ -1,6 +1,6 @@
 # 63. Persist named palettes
 
-[Roadmap and exit criteria](../roadmaps/v1.11.0.md#63-persist-named-palettes) · [Prerequisite 62](../roadmaps/v1.10.0.md#62-prove-the-contracts-in-sound) · [Version 3 format](../rom-development/14-kit-tooling-and-asset-contracts.md#named-workspace-palettes)
+[Roadmap and exit criteria](../roadmaps/v1.11.0.md#63-persist-named-palettes) · [Prerequisite 62](../roadmaps/v1.10.0.md#62-prove-the-contracts-in-sound) · [Version 3 format](../rom-development/14-kit-tooling-and-asset-contracts.md#named-project-palettes)
 
 ## Ownership
 

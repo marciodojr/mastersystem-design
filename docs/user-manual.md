@@ -135,7 +135,7 @@ The desktop app and CLI require version 3 project manifests. Earlier projects mu
 
 Keep the default 32 KiB format for games that read tiles or maps. The [experimental 64 KiB target](milestones/94-banked-cartridge.md) currently supports cartridge layout tests only.
 
-Run `smsengine open path/to/folder` to open or create a project. Pass `.` to use the current directory. The older `smsengine workspace <folder>` command remains an alias for `smsengine open <folder>`. All editable assets load from `smsengine.json`. Use **Save** to persist changes, then open **Emulator** and choose **Build & Play** to build from the saved assets and boot the ROM. The status bar shows the project name and latest message. **Unsaved** indicates pending project edits, and **ROM loaded** indicates an available emulator session. Open **Log** and scroll to read earlier messages. [Workspace walkthrough](guides/smsengine-workspace.md)
+Run `smsengine open path/to/folder` to open or create a project. Pass `.` to use the current directory. All editable assets load from `smsengine.json`. Use **Save** to persist changes, then open **Emulator** and choose **Build & Play** to build from the saved assets and boot the ROM. The status bar shows the project name and latest message. **Unsaved** indicates pending project edits, and **ROM loaded** indicates an available emulator session. Open **Log** and scroll to read earlier messages. [Workspace walkthrough](guides/smsengine-workspace.md)
 
 In Tiles, Palettes, Map and Sound, **Undo** or **Redo** back to the last saved state clears **Unsaved** if no other edits are pending. Saving keeps the undo history.
 
@@ -179,6 +179,15 @@ Use `smsengine` to build, edit, and test a Go ROM. The [build instructions](#bui
 
 The editors and emulator require desktop graphics, and sound playback requires configured audio. On Linux, use the separately built `smsengine-cli` to build ROMs, generate asset declarations, and manage batches and libraries without a display. The combined `smsengine` includes the GUI dependency and is used from a desktop session. The examples write local output to `romkit/build/`. [Prerequisites](#prerequisites) · [ROM kit setup and manifests](../romkit/README.md) · [Build from your own Go project](guides/developing-roms-in-your-own-project.md)
 
+### Migrate to smsengine open
+
+Starting with v1.16.0, `smsengine workspace` is removed. Replace it with `smsengine open` in scripts, shortcuts and editor launch settings. Keep the same folder and options. This command change requires no edits to `smsengine.json`.
+
+| Before v1.16.0 | From v1.16.0 |
+|---|---|
+| `smsengine workspace .` | `smsengine open .` |
+| `smsengine workspace -library-dir ./library ./game` | `smsengine open -library-dir ./library ./game` |
+
 ### Illustrated ROM examples
 
 | Example | What you build | Step-by-step guide |
@@ -193,8 +202,6 @@ The editors and emulator require desktop graphics, and sound playback requires c
 | Asset pilot review room | An assembled room and four bundled cues. | [Build the pilot room](guides/asset-pilot-room.md) |
 | Grimoires | Press Z to talk and collect the page, then X to cast Light. | [Walk to the forest](../romkit/examples/grimoires/README.md#walk-to-the-forest) · [Avoid the thorns](../romkit/examples/grimoires/README.md#avoid-the-thorns) · [Lives and restart](../romkit/examples/grimoires/README.md#lives-and-restart) · [Collect the healing fruit](../romkit/examples/grimoires/README.md#collect-the-healing-fruit) · [Pass the moth](../romkit/examples/grimoires/README.md#pass-the-moth) · [Meet the keeper](../romkit/examples/grimoires/README.md#meet-the-keeper) · [Learn Light](../romkit/examples/grimoires/README.md#learn-light) · [Open the forest trail](../romkit/examples/grimoires/README.md#open-the-forest-trail) · [Enter the ruins](../romkit/examples/grimoires/README.md#enter-the-ruins) · [Cross the broken floor](../romkit/examples/grimoires/README.md#cross-the-broken-floor) · [Pass the dungeon patrols](../romkit/examples/grimoires/README.md#pass-the-dungeon-patrols) · [Read the tablet](../romkit/examples/grimoires/README.md#read-the-tablet) |
 | Library Room | A playable room with bundled Stone tiles, a gem, music, and event cues. | [Build and play Library Room](../romkit/examples/golibraryroom/README.md) |
-
-<a id="switch-workspaces"></a>
 
 ## Switch projects
 

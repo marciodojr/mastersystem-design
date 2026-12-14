@@ -8,7 +8,7 @@ func TestIsGUICommand(t *testing.T) {
 		want    bool
 	}{
 		{"open", true},
-		{"workspace", true},
+		{"workspace", false},
 		{"gallery", false},
 		{"play", true},
 		{"tiles", false},

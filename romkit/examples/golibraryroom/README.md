@@ -24,8 +24,6 @@ The [Library Room Tile Set](../../library/tile-sets/218ba39ce97a4484042ad927d1d6
 
 The sample uses one PSG stream at a time. Cues interrupt music, use the tone and noise channels in their own export, and then restart the appropriate loop from the beginning. Completion plays its cue once and leaves the room silent until restart. The fixed NTSC cartridge is 32 KiB, including 1,022 bytes of embedded tile, palette, and PSG assets. [Audio asset terms](../../../docs/concepts/19-the-asset-library.md#audio-asset-terms)
 
-<a id="verify-the-saved-workspace"></a>
-
 ## Verify the saved project
 
 The integration test compares a clean workspace build with an independent build using exports from the saved assets. It then drives the room and checks the expected video and audio.

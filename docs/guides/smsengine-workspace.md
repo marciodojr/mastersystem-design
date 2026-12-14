@@ -247,8 +247,6 @@ The player starts at row 11, column 10. Move right to collect the two blue gems 
 
 Pickup Room uses hardware sprites with up to 64 slots and eight sprites per scanline. Excess pickups remain collectible if no slot fits their composition. Map placement uses tile cells, and sprite parts and hitboxes use pixel offsets. [Pickup Room source](../../romkit/examples/gopickuproom/cmd/main.go)
 
-<a id="workspace-configuration"></a>
-
 ## Project configuration
 
 Copy the [screen-fill sample](../../romkit/examples/gofill) to a new directory and edit `cmd/main.go`. A version 3 manifest lists project-relative `.go` files in one `package main` with one parameterless `func main()`. Import `github.com/marciodojr/mastersystem-design/romkit/sms` for the kit's hardware operations. The builder generates the reset entry, initializes work RAM, and halts when `main` returns. See the [Go source subset](../rom-development/20-go-rom-contract.md#accepted-language) for supported types, statements, and operations.

@@ -45,8 +45,6 @@ Use distinct asset names and output paths across the project. Omit `room` on sha
 
 The exporter processes the primary room first, then additional rooms in array order. It reuses generated patterns across rooms. Only the original library slots and tile IDs can appear in authored cells. The palette 1 prefix is emitted separately for each map that needs it. The [Grimoires project](../../romkit/examples/grimoires/smsengine.json) binds both the village and the forest. [Map’s room selector](../guides/smsengine-workspace.md#switch-or-create-rooms) creates additional bindings and preserves existing export names.
 
-<a id="named-workspace-palettes"></a>
-
 ## Named project palettes
 
 The CLI and desktop accept only version 3 project manifests. A project with graphics requires both `tiles` and `palettes`. A project without editable graphics can omit both. The [project loader](../../internal/romkit/rombuild/workspace.go) resolves the selected assets for editing and export.

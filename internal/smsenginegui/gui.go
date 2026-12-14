@@ -16,8 +16,8 @@ import (
 func Run(args []string, stdout, stderr io.Writer) int {
 	if len(args) > 0 {
 		switch args[0] {
-		case "open", "workspace":
-			return runWorkspace(args[0], args[1:], stdout, stderr)
+		case "open":
+			return runOpen(args[1:], stdout, stderr)
 		case "play":
 			return runPlay(args[1:], stdout, stderr, frontend.Run)
 		}
@@ -48,13 +48,13 @@ func runPlay(args []string, stdout, stderr io.Writer, start func(*emulator.Machi
 	return 0
 }
 
-func runWorkspace(command string, args []string, stdout, stderr io.Writer) int {
-	flags := flag.NewFlagSet(command, flag.ContinueOnError)
+func runOpen(args []string, stdout, stderr io.Writer) int {
+	flags := flag.NewFlagSet("open", flag.ContinueOnError)
 	libraryDir := flags.String("library-dir", "", "shared asset library directory")
 	flags.SetOutput(stderr)
 	flags.Usage = func() {}
 	printUsage := func(output io.Writer) {
-		fmt.Fprintf(output, "Usage: smsengine %s [options] <folder>\n", command)
+		fmt.Fprintln(output, "Usage: smsengine open [options] <folder>")
 		flags.SetOutput(output)
 		flags.PrintDefaults()
 	}
