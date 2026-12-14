@@ -135,7 +135,7 @@ Before an authorized publication, review the full candidate, confirm the intende
 
 ## Draw Grimoires artwork
 
-For a new drawing or visual edit, start with the [art collections](docs/games/grimoires/art-direction.md). Follow the [proposal and review process](docs/games/grimoires/art/README.md) or invoke [`$draw-grimoires-art`](.agents/skills/draw-grimoires-art/SKILL.md). Show the concept first and wait for approval of the specific revision before editing the game. The skill includes a read-only lookup for shared tiles and poses.
+For a new drawing or visual edit, start with the [art collections](docs/games/grimoires/art-direction.md). Follow the [proposal and review process](docs/games/grimoires/art/README.md) or invoke [`$draw-grimoires-art`](.agents/skills/draw-grimoires-art/SKILL.md). Keep each drawing, view or pose in a separate file under its subject. Assemble galleries with Markdown links. Show the concept first and wait for approval of the specific revision before editing the game. The skill includes a read-only lookup for shared tiles and poses.
 
 After implementation, compare the result at game scale, check other uses of shared patterns and follow the ROM checks below. Use the [return journey](docs/milestones/98-return-journey.md#reproduce-the-captures) for current dungeon and chamber routes.
 

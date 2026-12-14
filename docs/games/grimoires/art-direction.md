@@ -2,12 +2,15 @@
 
 [Game design](game-design.md#art-and-sound) · [Propose or edit artwork](art/README.md) · [Editable project](../../../romkit/examples/grimoires/smsengine.json) · [Play the game](../../../romkit/examples/grimoires/README.md)
 
-Start with the subject you are drawing. Each collection pairs a concept sheet with the shapes to preserve, examples at game scale and pointers to the editable pixels.
+Choose a collection to see individual drawings. Each subject links its concept to the details to preserve at game size and the places it appears.
 
-| [Characters](art/characters/README.md) | [Objects and effects](art/objects/README.md) | [Places](art/places/README.md) |
-|---|---|---|
-| [![Traveler and keeper](art/characters/overview.webp)](art/characters/README.md) | [![Twelve gameplay elements](art/objects/overview.webp)](art/objects/README.md) | [![Four environments](art/places/overview.webp)](art/places/README.md) |
-| [Traveler](art/characters/README.md#traveler) · [Keeper](art/characters/README.md#keeper) | [Items](art/objects/README.md#items-and-magic) · [Moth and hazards](art/objects/README.md#moth-and-hazards) · [Ruins](art/objects/README.md#ruins) · [Interface](art/objects/README.md#interface) | [Village](art/places/README.md#village) · [Forest](art/places/README.md#forest) · [Ruins](art/places/README.md#ruins) · [Chamber](art/places/README.md#chamber) |
+| [Characters](art/characters/README.md) | [Creatures](art/creatures/README.md) | [Items](art/items/README.md) | [Effects](art/effects/README.md) |
+|:---:|:---:|:---:|:---:|
+| [<img src="art/characters/traveler/front.webp" alt="Traveler" width="102">](art/characters/README.md) | [![Moth](art/creatures/moth/concept.webp)](art/creatures/README.md) | [![Healing fruit](art/items/fruit/concept.webp)](art/items/README.md) | [![Light](art/effects/light/concept.webp)](art/effects/README.md) |
+
+| [Environments](art/environments/README.md) | [Objects and hazards](art/objects/README.md) | [Interface](art/interface/README.md) |
+|:---:|:---:|:---:|
+| [![Village](art/environments/village/concept.webp)](art/environments/README.md) | [![Stepping stones](art/objects/bridge/concept.webp)](art/objects/README.md) | [![Hearts](art/interface/hearts/concept.webp)](art/interface/README.md)<br>[![Lives](art/interface/lives/concept.webp)](art/interface/README.md) |
 
 ## Visual rules
 
@@ -17,6 +20,6 @@ Start with the subject you are drawing. Each collection pairs a concept sheet wi
 
 ## The mural in tiles
 
-![The child in a turquoise scarf takes the keeper’s hand between Velis and a glowing gate](art/places/velis-mural/map.png)
+![The child in a turquoise scarf takes the keeper’s hand between Velis and a glowing gate](art/environments/velis-mural/map.png)
 
-The [Velis mural record](art/places/velis-mural/README.md) shows how the same character designs carry into a different scale and palette. First-time recognition is still an [open playtest question](../../milestones/98-return-journey.md#player-feedback).
+The [Velis mural record](art/environments/velis-mural/README.md) shows how the same character designs carry into a different scale and palette. First-time recognition is still an [open playtest question](../../milestones/98-return-journey.md#player-feedback).
