@@ -26,7 +26,7 @@ mkdir -p romkit/build
 go run ./cmd/smsengine-cli build -o romkit/build/grimoires.sms romkit/examples/grimoires/smsengine.json
 ```
 
-The Go source and all 142 tile patterns, map cells and palettes are original contributions under the [repository license](../../../LICENSE). The manifest holds the editable art. The build regenerates binary exports locally.
+The Go source and all 180 tile patterns, map cells and palettes are original contributions under the [repository license](../../../LICENSE). The manifest holds the editable art. The build regenerates binary exports locally.
 
 The traveler’s cape flutters while standing and walking. It trails to the right when facing west.
 
@@ -56,7 +56,13 @@ The passage stays open when you leave and come back. Restart restores the barrie
 
 After clearing the roots, follow the road east and turn north at the blue arch. Hold **Up** through the single step at (28, 14). Release Up when you arrive facing east in the chamber.
 
-The star marks the last safe tile before the gap. Light still casts here, but the floor stays broken. To leave, walk back to the west opening at (0, 16) and hold **Left**. Release Left, then walk south to the forest road. The roots stay clear on the way home.
+To leave before or after solving the puzzle, walk back to the west opening at (0, 16) and hold **Left**. Release Left, then walk south to the forest road. The roots stay clear on the way home.
+
+## Cross the broken floor
+
+Walk east to the glowing star at (12, 16). Press **X** (Button 2) on the star or one step north, south, east or west of it. Four blue stones appear across the gap as Light blooms. Walk right along the stones, then head north to the tablet between the torches. Reading it comes in milestone 85.
+
+You can walk back across the stones. Casting again leaves them in place, even if you leave the chamber and return. Restart restores the gap.
 
 ## Meet the keeper
 

@@ -76,16 +76,21 @@ func animateTorches(frame uint8) {
 var capeFrames = [4]uint8{89, 90, 91, 90}
 
 const (
-	villageRoom = 0
-	forestRoom  = 1
-	dungeonRoom = 2
-	arch        = 14*columns + 28
-	landing     = 16 * columns
+	villageRoom  = 0
+	forestRoom   = 1
+	dungeonRoom  = 2
+	arch         = 14*columns + 28
+	landing      = 16 * columns
+	floorStar    = landing + 12
+	firstStone   = landing + 14
+	stonePattern = 179
 )
 
 var currentRoom uint8
 var trailOpen bool
 var lightingTrail bool
+var stonesOpen bool
+var lightingStones bool
 
 // A short fade keeps crossing the fountain boundary from clicking.
 // Fifteen is the fully released state, including on arrival in the village.
@@ -248,6 +253,17 @@ func nearTrail(position uint16) bool {
 	return col >= trailColumn-2 && col < trailColumn && position >= (trailRow-1)*columns && position < (trailRow+2)*columns
 }
 
+func nearFloorStar(position uint16) bool {
+	return position >= floorStar-1 && position <= floorStar+1 || position == floorStar-columns || position == floorStar+columns
+}
+
+func revealStones() {
+	sms.SetBackgroundTile(16, 14, stonePattern)
+	sms.SetBackgroundTile(16, 15, stonePattern)
+	sms.SetBackgroundTile(16, 16, stonePattern)
+	sms.SetBackgroundTile(16, 17, stonePattern)
+}
+
 func revealTrail() {
 	sms.SetBackgroundTile(trailRow-1, trailColumn, litMarker)
 	sms.SetBackgroundTile(trailRow-1, trailColumn+1, litMarker+1)
@@ -275,7 +291,11 @@ func dialogue(position uint16, facing, remaining uint8) bool {
 				lightingTrail = !trailOpen && nearTrail(position)
 				return false
 			}
-			if currentRoom != villageRoom || revealed || !nearGate(position) {
+			if currentRoom == dungeonRoom {
+				lightingStones = !stonesOpen && nearFloorStar(position)
+				return false
+			}
+			if revealed || !nearGate(position) {
 				return false
 			}
 			revealed = true
@@ -318,6 +338,9 @@ func onForestRoad(y uint8) bool {
 
 func passable(cell uint16) bool {
 	if currentRoom == dungeonRoom {
+		if stonesOpen && cell >= firstStone && cell < firstStone+4 {
+			return true
+		}
 		return sms.EnvironmentFlags(DungeonTerrain, cell)&solid == 0
 	}
 	if currentRoom == forestRoom {
@@ -380,6 +403,9 @@ func walk(position uint16) {
 			arriving = true
 			if currentRoom == dungeonRoom {
 				sms.StageTilemap(DungeonMap)
+				if stonesOpen {
+					revealStones()
+				}
 				facing = east
 			} else if currentRoom == forestRoom {
 				if facing == west {
@@ -403,6 +429,11 @@ func walk(position uint16) {
 			continue
 		}
 		// Commit the artwork and collision together as the star blooms.
+		if lightingStones && flash == 16 {
+			revealStones()
+			stonesOpen = true
+			lightingStones = false
+		}
 		if lightingTrail && flash == 16 {
 			revealTrail()
 			trailOpen = true

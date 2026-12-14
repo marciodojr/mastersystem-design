@@ -2,7 +2,6 @@ package rombuild
 
 import (
 	"bytes"
-	"os"
 	"path/filepath"
 	"slices"
 	"testing"
@@ -105,7 +104,7 @@ func installTestWall(m *Manifest) {
 	m.Rooms = []Room{{ID: "forest", Tilemap: woods.Visual, Environment: woods.Environment, Placements: []tilemap.Placement{{ID: "arrival", Type: tilemap.Spawn, Row: 16, Column: 0, DefinitionID: "traveler"}}}}
 }
 
-// Measure the integrated ROM before adding the test-only floor change.
+// Measure the playable game including the four stepping stones.
 func TestGrimoiresDungeonBudget(t *testing.T) {
 	root := filepath.Join("..", "..", "..", "romkit", "examples", "grimoires")
 	m, err := ReadProject(filepath.Join(root, "smsengine.json"))
@@ -131,32 +130,6 @@ func TestGrimoiresDungeonBudget(t *testing.T) {
 			t.Logf("%d patterns, %d background slots left", count, tilemap.PatternLimit-count)
 		}
 	}
-	// Keep the entire game linked, including the normal walk loop. Only the
-	// temporary build enters the probe after loading the traveler.
-	src, err := os.ReadFile(sources[0])
-	if err != nil {
-		t.Fatal(err)
-	}
-	hook := []byte("walk(sms.EntityPosition(Objects, entry))")
-	if bytes.Count(src, hook) != 1 {
-		t.Fatal("expected one traveler startup call")
-	}
-	temp := filepath.Join(t.TempDir(), "main.go")
-	if err := os.WriteFile(temp, bytes.Replace(src, hook, append([]byte("probeDungeon()\n"), hook...), 1), 0600); err != nil {
-		t.Fatal(err)
-	}
-	sources[0] = temp
-	sources = append(sources, filepath.Join("testdata", "dungeon", "main.go"))
-	code, usage, err := gocompile.CompileWithUsage(sources, assets...)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Logf("playable probe: %s, static RAM %d B, stack budget %d B", usage, usage.StaticRAMBytes, usage.StackBudgetBytes)
-	rom, err := cartridge(code)
-	if err != nil {
-		t.Fatal(err)
-	}
-	checkDungeon(t, rom)
 }
 
 func roomController(t *testing.T, machine *emulator.Machine) func(input.Button, int) {
@@ -170,75 +143,6 @@ func roomController(t *testing.T, machine *emulator.Machine) func(input.Button, 
 			}
 		}
 		machine.DrainAudio()
-	}
-}
-
-func checkDungeon(t *testing.T, rom []byte) {
-	machine, err := emulator.NewROMMachine(emulator.DefaultConfig(), rom)
-	if err != nil {
-		t.Fatal(err)
-	}
-	run := roomController(t, machine)
-	frame := func() []byte { return bytes.Clone(machine.CompletedFrame().Pixels) }
-	press := func(key input.Button, blank int) []byte {
-		t.Helper()
-		n := 0
-		for range 12 {
-			run(key, 1)
-			p := machine.CompletedFrame().Pixels
-			if bytes.Equal(p[3:], p[:len(p)-3]) {
-				n++
-			}
-		}
-		if n != blank {
-			t.Fatalf("got %d blank frames, want %d", n, blank)
-		}
-		// Compare complete rooms at the same flame phase. A transfer
-		// spends one extra VBlank staging the destination.
-		run(0, 20+blank)
-		return frame()
-	}
-	run(0, 70)
-	forest := frame()
-	closed := press(input.ButtonRight, 1)
-	// All six flames must flicker while the torch holders stay fixed.
-	for step := 1; step <= 4; step++ {
-		run(0, 8)
-		current := frame()
-		for _, pos := range [][2]int{{4, 2}, {10, 2}, {21, 2}, {27, 2}, {22, 9}, {26, 9}} {
-			changed := false
-			for y := 0; y < 8; y++ {
-				start := ((pos[1]*8+y)*256 + pos[0]*8) * 3
-				if !bytes.Equal(current[start:start+24], closed[start:start+24]) {
-					if y >= 6 {
-						t.Fatalf("torch base changed at %v", pos)
-					}
-					changed = true
-				}
-			}
-			if changed != (step != 4) {
-				t.Fatalf("unexpected torch phase at %v after %d frames", pos, step*8)
-			}
-		}
-	}
-	if bytes.Equal(forest, closed) || !bytes.Equal(closed, press(input.ButtonRight, 0)) {
-		t.Fatal("expected closed chamber floor")
-	}
-	opened := press(input.Button2, 0)
-	if bytes.Equal(closed, opened) {
-		t.Fatal("floor did not change")
-	}
-	for i, v := range closed {
-		x, y := (i/3)%256, i/(3*256)
-		if opened[i] != v && (x/8 != 14 || y/8 != 16) {
-			t.Fatalf("unexpected pixel change at %d,%d", x, y)
-		}
-	}
-	if bytes.Equal(opened, press(input.ButtonRight, 0)) || !bytes.Equal(opened, press(input.ButtonLeft, 0)) {
-		t.Fatal("could not walk across changed floor and back")
-	}
-	if !bytes.Equal(forest, press(input.ButtonLeft, 1)) || !bytes.Equal(opened, press(input.ButtonRight, 1)) {
-		t.Fatal("forest or opened chamber changed on revisit")
 	}
 }
 

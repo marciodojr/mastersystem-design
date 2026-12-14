@@ -137,7 +137,7 @@ func TestGrimoiresVillage(t *testing.T) {
 		dungeon
 	)
 	room := village
-	collected, lit, trail := false, false, false
+	collected, lit, trail, stones := false, false, false, false
 	check := func(x, y int, pose string) {
 		t.Helper()
 		top := -8
@@ -170,6 +170,9 @@ func TestGrimoiresVillage(t *testing.T) {
 					case 177:
 						cell.Tile = [4]int{163, 176, 177, 178}[phase]
 					}
+				}
+				if room == dungeon && stones && row == 16 && col >= 14 && col <= 17 {
+					cell.Tile, cell.Palette = 179, 0
 				}
 				if room == forest && trail && (col == 12 || col == 13) {
 					switch row {
@@ -527,10 +530,26 @@ func TestGrimoiresVillage(t *testing.T) {
 	transfer(input.ButtonUp, dungeon, 0, 16, "east0")
 	move(input.ButtonUp, 1, 16, 0, "north0")
 	move(input.ButtonDown, 1, 16, 0, "south0")
-	move(input.ButtonRight, 15, 16, 13, "east0")
+	move(input.ButtonRight, 10, 16, 10, "east0")
+	cast() // Two cells short of the star.
+	move(input.ButtonRight, 5, 16, 13, "east0")
+	cast()
+	stones = true
+	check(104, 128, "east0")
 	cast()
 	check(104, 128, "east0")
+	for x := 14; x <= 17; x++ {
+		move(input.ButtonRight, 1, 16, x, "east0")
+		move(input.ButtonUp, 1, 16, x, "north0")
+		move(input.ButtonDown, 1, 16, x, "south0")
+	}
+	move(input.ButtonRight, 2, 16, 19, "east0")
+	move(input.ButtonLeft, 6, 16, 13, "west0")
 	move(input.ButtonLeft, 13, 16, 0, "west0")
+	transfer(input.ButtonLeft, forest, 28, 14, "south0")
+	transfer(input.ButtonUp, dungeon, 0, 16, "east0")
+	move(input.ButtonRight, 18, 16, 18, "east0")
+	move(input.ButtonLeft, 18, 16, 0, "west0")
 	transfer(input.ButtonLeft, forest, 28, 14, "south0")
 	move(input.ButtonDown, 1, 15, 28, "south0")
 	move(input.ButtonLeft, 1, 15, 27, "west0")
@@ -554,7 +573,7 @@ func TestGrimoiresVillage(t *testing.T) {
 	move(input.ButtonRight, 4, 16, 31, "east0")
 	cross(16)
 	move(input.ButtonRight, 15, 16, 15, "east0") // Re-enter without another cast.
-	room, trail = village, false
+	room, trail, stones = village, false, false
 	machine.Reset()
 	collected, lit = false, false
 	advanceRoom(t, machine, 0, 50)

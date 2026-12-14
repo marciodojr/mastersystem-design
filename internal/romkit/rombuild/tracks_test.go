@@ -311,6 +311,11 @@ func checkPageAudio(t *testing.T, rom []byte) {
 	hold(up, 16)
 	atArch := len(buttons)
 	hold(up, 24)
+	hold(right, 12*8)
+	stoneCast := len(buttons)
+	hold(cast, 1)
+	hold(cast, 28) // A premature press held through cooldown must stay silent.
+	hold(left, 12*8)
 	hold(left, 24)
 	hold(idle, 8)
 	trip := trace()
@@ -322,11 +327,6 @@ func checkPageAudio(t *testing.T, rom []byte) {
 	if tripTransfers != transfers+2 {
 		t.Fatalf("expected two extra name table uploads, got %d vs %d", tripTransfers, transfers)
 	}
-	for i, writes := range trip {
-		if !bytes.Equal(writes, waiting[i]) {
-			t.Fatalf("ruins crossing changed PSG writes on update %d", i+60)
-		}
-	}
 	buttons = pageButtons
 	// Stay by the pedestal without interacting for the music-only reference.
 	for i := beforePickup; i < len(buttons); i++ {
@@ -337,7 +337,7 @@ func checkPageAudio(t *testing.T, rom []byte) {
 		frames         int
 		period, volume byte
 	}
-	overlay := func(start int, notes []note) {
+	overlay := func(reference [][]byte, start int, notes []note) {
 		// StepAudio runs before input, so each accepted press is heard on
 		// the following update. The trace omits the startup frames.
 		frame := start - 60
@@ -348,14 +348,20 @@ func checkPageAudio(t *testing.T, rom []byte) {
 			}
 		}
 	}
-	overlay(pickup, []note{
+	overlay(reference, pickup, []note{
 		{4, 170, 4}, {4, 143, 4}, {4, 113, 4}, {6, 85, 5}, {6, 85, 8}, {6, 85, 11}, {6, 85, 14},
 	})
 	light := []note{
 		{2, 214, 7}, {2, 170, 6}, {2, 143, 5}, {2, 107, 5}, {4, 85, 4}, {3, 107, 7}, {3, 71, 8}, {3, 85, 10}, {3, 71, 13},
 	}
-	overlay(firstCast, light)
-	overlay(firstCast+24, light)
+	overlay(waiting, stoneCast, light)
+	for i, writes := range trip {
+		if !bytes.Equal(writes, waiting[i]) {
+			t.Fatalf("ruins crossing changed PSG writes on update %d", i+60)
+		}
+	}
+	overlay(reference, firstCast, light)
+	overlay(reference, firstCast+24, light)
 	for i, w := range actual {
 		if !bytes.Equal(w, reference[i]) {
 			t.Fatalf("quest PSG frame %d: got %x, want %x", i+60, w, reference[i])
