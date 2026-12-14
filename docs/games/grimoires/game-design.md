@@ -10,6 +10,8 @@ This top-down action RPG for the Sega Master System has one guiding rule. **Ever
 
 ## Progress across releases
 
+In [v1.16.0](../../releases/v1.16.0.md) the traveler can uncover a hidden room after reading the tablet and discover a mural of Velis.
+
 In [v1.15.0](../../releases/v1.15.0.md) the traveler can heal with forest fruit, stun moths with Light and restart after losing three lives.
 
 In [v1.14.0](../../releases/v1.14.0.md) the traveler can enter the ruins, cross the broken floor and bring the tablet’s clue to the keeper.
@@ -35,12 +37,12 @@ In [v1.13.0](../../releases/v1.13.0.md) the traveler can open the forest trail w
 | Restore one heart with the forest fruit | Released | [v1.15.0 · 90](../../milestones/90-healing-fruit.md) |
 | Evade the patrols or stun them with Light | Released | [v1.15.0 · 91](../../milestones/91-forest-patrol.md) |
 | Cross the vertical patrol and restart after three lives | Released | [v1.15.0 · 92](../../milestones/92-encounter-playtest.md) |
-| Measure the fourth room | Complete | [v1.16.0 · 93](../../milestones/93-fourth-room-budget.md) |
-| Link a synthetic 64 KiB cartridge | Complete | [v1.16.0 · 94](../../milestones/94-banked-cartridge.md) |
-| Load rooms from switched banks | Complete | [v1.16.0 · 95](../../milestones/95-switched-room-reads.md) |
-| Verify sizes through 1 MiB | Complete | [v1.16.0 · 96](../../milestones/96-cartridge-sizes.md) |
-| Reveal a hidden chamber with Light and discover a mural of Velis | Complete | [v1.16.0 · 97](../../milestones/97-hidden-chamber.md) |
-| Playtest the return journey | Complete | [v1.16.0 · 98](../../milestones/98-return-journey.md) |
+| Measure the fourth room | Released | [v1.16.0 · 93](../../milestones/93-fourth-room-budget.md) |
+| Link a synthetic 64 KiB cartridge | Released | [v1.16.0 · 94](../../milestones/94-banked-cartridge.md) |
+| Load rooms from switched banks | Released | [v1.16.0 · 95](../../milestones/95-switched-room-reads.md) |
+| Verify sizes through 1 MiB | Released | [v1.16.0 · 96](../../milestones/96-cartridge-sizes.md) |
+| Reveal a hidden chamber with Light and discover a mural of Velis | Released | [v1.16.0 · 97](../../milestones/97-hidden-chamber.md) |
+| Playtest the return journey | Released | [v1.16.0 · 98](../../milestones/98-return-journey.md) |
 | Explore a dungeon and finish the 20–30 minute adventure | Planned | [Larger adventure](../../roadmaps/v1.12.0.md#beyond-the-village) · Unscheduled |
 | Expand to five NPCs, a main quest, two optional quests and one consequential choice | Planned | Unscheduled |
 | Use three spells in exploration and combat against three enemy types and a boss | Planned | Unscheduled |
