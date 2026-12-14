@@ -43,10 +43,10 @@ Work from the repository root. Install the editor prerequisites first. For the m
 From the repository root, generate one batch of Grass terrain and one of Error sound cues.
 
 ```sh
-grass=$(go run ./cmd/smsengine-cli assets generate -theme grass -seed 42 -count 8)
-errors=$(go run ./cmd/smsengine-cli assets generate -theme error -seed 42 -count 8)
+grass=$(go run ./cmd/smsengine-cli assets generate --theme grass --seed 42 --count 8)
+errors=$(go run ./cmd/smsengine-cli assets generate --theme error --seed 42 --count 8)
 ```
 
-Each command prints a fresh directory under `romkit/build/assets`. Use `-out` to change the parent directory. The batch manifest records the recipe version, seed, candidate count, and project references. The same inputs reproduce the candidate files in a new directory.
+Each command prints a fresh directory under `romkit/build/assets`. Use `--out` to change the parent directory. The batch manifest records the recipe version, seed, candidate count, and project references. The same inputs reproduce the candidate files in a new directory.
 
 Open the Grass PNG previews to compare floor repeats and wall caps in an assembled strip. The generated JSON files are batch outputs. To edit candidates interactively, open the project workspace and use **Tiles → Generator** or **Sound → Generator** with the corresponding settings. Add candidates to the project and choose **Save**. [M27 pilot plan](../milestones/27-seeded-asset-batches.md)

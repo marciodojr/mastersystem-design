@@ -29,7 +29,7 @@ From the repository root, run these commands in one shell after building the too
 ```sh
 trees=$(mktemp -d)
 cp -R internal/romkit/rombuild/testdata/trees/. "$trees/"
-romkit/build/bin/smsengine open -library-dir "$trees/library" "$trees/source"
+romkit/build/bin/smsengine open --library-dir "$trees/library" "$trees/source"
 ```
 
 1. In **Palettes → Library → Publish**, select **Forest**, then choose **Publish** under **Palette information** and confirm.
@@ -39,7 +39,7 @@ romkit/build/bin/smsengine open -library-dir "$trees/library" "$trees/source"
 Open the destination from the same shell.
 
 ```sh
-romkit/build/bin/smsengine open -library-dir "$trees/library" "$trees/scene"
+romkit/build/bin/smsengine open --library-dir "$trees/library" "$trees/scene"
 ```
 
 4. In **Tiles → Library → Browse**, select **Tree**. The warning identifies slot 0 because Forest differs from Summer. Slot 1 has no assigned preview. Choose **Import set and open in Editor**. The Tile editor keeps Forest for preview. Map still uses Summer and Autumn.

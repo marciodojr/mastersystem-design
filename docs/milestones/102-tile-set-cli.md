@@ -17,7 +17,7 @@ A preview creates a new directory and returns a JSON report. Apply recomputes th
 
 ## Disposable ROM check
 
-Two builds of the walkthrough project on base `e52d241` with the M102 changes produced 65,536 bytes, boot checksum `670b` and SHA-256 `94c3b268413c5212d3ea977c294c1ce0f087db329cd8dd9dda2d157a73ca1a2f`. The checked-in game remains unchanged. This trial checks conversion and placement. Final art review and the full return routes remain in milestone 106.
+Two builds of the walkthrough project on base `e52d241` with the M102 changes produced 65,536 bytes, boot checksum `670b` and SHA-256 `94c3b268413c5212d3ea977c294c1ce0f087db329cd8dd9dda2d157a73ca1a2f`. The checked-in game remains unchanged. This trial checks conversion and placement. Final art review and the full return routes remain in milestone 107.
 
 At frame 1234, a temporary SMS Engine machine probe compared the 16 × 16 area starting at pixel (40, 80) with `review/preview.png`. All 256 pixels matched exactly. Genesis Plus GX v1.7.4 20221128 matched all 256 at two bits per channel. Its RGB565 capture returned 82 or 172 for some channels where the PNG uses 85 or 170. The opening captures at frames 100 and 1334 matched byte for byte across reset. The core used NTSC-U Master System II with BIOS and overscan disabled. Physical hardware was not tested.
 

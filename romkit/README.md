@@ -11,7 +11,7 @@ Use `smsengine` to create fixed 32 KiB cartridges for the North American NTSC Se
 
 ## Convert artwork into Tile Sets
 
-Run `smsengine-cli assets tileset -help` to inspect the options. The [command-line walkthrough](../docs/guides/import-tile-sets.md) converts a WebP into four editable tiles, reviews and places them in a disposable dungeon, then shares the set through a local library. Preview is the default. Applying a change requires its review token.
+Run `smsengine-cli assets tileset --help` to inspect the options. The [command-line walkthrough](../docs/guides/import-tile-sets.md) converts a WebP into four editable tiles, reviews and places them in a disposable dungeon, then shares the set through a local library. Preview is the default. Applying a change requires its review token.
 
 ## Develop the kit
 

@@ -194,14 +194,20 @@ The editors and emulator require desktop graphics, and sound playback requires c
 
 Before opening a project with a `roomdata` binding in v1.16.0, [replace it with environment and entity assets and update the Go source](rom-development/room-asset-migration.md). Projects already using separate assets need no changes.
 
+### Command flags in v1.17.0
+
+Both executables now use Cobra and pflag. Update scripts to use two dashes for named options, including single-letter coordinates. For example, change `-source art.png -x 5 -y 10` to `--source art.png --x 5 --y 10`. You can put flags before or after the project file. Use `--optimize=false` to disable optimization.
+
+Run `smsengine-cli assets tileset --help` for the [artwork import options](guides/import-tile-sets.md). Use `-h` for help or `-o` for the build command’s `--output`. The asset commands use `--out` for directories. Run `smsengine-cli completion --help` for shell setup.
+
 ### Migrate to smsengine open
 
 Starting with v1.16.0, `smsengine workspace` is removed. Replace it with `smsengine open` in scripts, shortcuts and editor launch settings. Keep the same folder and options. This command change requires no edits to `smsengine.json`.
 
-| Before v1.16.0 | From v1.16.0 |
+| Before v1.16.0 | Current command |
 |---|---|
 | `smsengine workspace .` | `smsengine open .` |
-| `smsengine workspace -library-dir ./library ./game` | `smsengine open -library-dir ./library ./game` |
+| `smsengine workspace -library-dir ./library ./game` | `smsengine open --library-dir ./library ./game` |
 
 ### Illustrated ROM examples
 

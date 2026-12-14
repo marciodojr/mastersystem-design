@@ -72,7 +72,7 @@ Use `smsengine asset-declarations` to generate a companion Go file so the editor
 
 ## Install the editors and copy the asset library
 
-Install an editable copy of the bundled catalog into a new `asset-library` directory. Pass the copied directory with `smsengine open -library-dir ./asset-library <folder>` to use it for Tiles and Sound. The command works even before you initialize a Go module, and it preserves any existing destination. [Catalog contents and license](../../romkit/library/README.md)
+Install an editable copy of the bundled catalog into a new `asset-library` directory. Pass the copied directory with `smsengine open --library-dir ./asset-library <folder>` to use it for Tiles and Sound. The command works even before you initialize a Go module, and it preserves any existing destination. [Catalog contents and license](../../romkit/library/README.md)
 
 ```sh
 ./bin/smsengine assets install-library ./asset-library
@@ -89,7 +89,7 @@ Keep the installed catalog together. Use **Sound → Library → Publish** to sh
    demo=$(mktemp -d build/library-demo.XXXXXX)
    cp -R "$kit_checkout/romkit/examples/goassets/." "$demo/"
    ./bin/smsengine assets install-library "$demo/asset-library"
-   ./bin/smsengine open -library-dir "$demo/asset-library" "$demo"
+   ./bin/smsengine open --library-dir "$demo/asset-library" "$demo"
    ```
 
 2. Open the library in **Tiles** or **Sound** and choose an asset to edit. Keep the effect name bound to the ROM or update that binding under `effects` in `smsengine.json` before reopening the project.
@@ -111,7 +111,7 @@ Run these subcommands with the installed engine. For a display-free checkout com
 | `smsbuild -asset-declarations project.json` | `smsengine asset-declarations project.json` |
 | `smstile` | `smsengine open <folder>` → **Tiles** |
 | `smssound` | `smsengine open <folder>` → **Sound** |
-| `smsasset -theme grass -seed 42` | `smsengine assets generate -theme grass -seed 42` |
+| `smsasset -theme grass -seed 42` | `smsengine assets generate --theme grass --seed 42` |
 | `smsasset -install-library asset-library` | `smsengine assets install-library asset-library` |
 
 These equivalents support the direct authoring workflow. The [workspace guide](smsengine-workspace.md) covers the single-file project workflow.

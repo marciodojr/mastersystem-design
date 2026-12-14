@@ -4,7 +4,7 @@
 
 ## Conversion contract
 
-The [Go converter](../../internal/romkit/artwork/convert.go) takes static PNG or WebP bytes, an optional grayscale mask at the same size, a recipe and optional original pixel indices in display order. It needs no window or project writes. The CLI and workspace commands are scheduled for milestones 102 and 104.
+The [Go converter](../../internal/romkit/artwork/convert.go) takes static PNG or WebP bytes, an optional grayscale mask at the same size, a recipe and optional original pixel indices in display order. It needs no window or project writes. The CLI and workspace commands are scheduled for milestones 102 and 105.
 
 - Start with version zero and empty digests. The returned recipe records version 1 and SHA-256 digests of the supplied files. Replaying it checks the files, including whether a mask was present. A zero crop selects the entire source. Otherwise the upper bounds are exclusive. Columns and rows count 8 × 8 tiles.
 - [Exact grid sampling](../../internal/romkit/artwork/sample.go) reads the center of each integral source block. Painted input uses area-weighted averages of the source RGB channels, including fractional edge coverage. Multiply source alpha by mask brightness and opacity. Uncovered areas need an explicit background palette index. Zero is a valid background color.
@@ -33,4 +33,4 @@ go vet ./internal/romkit/...
 go test -count=1 ./internal/smsengine/gui/editor/tiles ./internal/smsengine/gui/editor/maps ./internal/smsengine/gui/editor
 ```
 
-The ROM Kit suite, dependency check, vet and affected editor tests passed. The [conversion tests](../../internal/romkit/artwork/convert_test.go) compare recipe replay, reject malformed inputs and check standalone and workspace saves. A disposable gotiles build with sheet metadata matched the same build without it byte for byte. [Catalog tests](../../internal/romkit/tile/sheet_test.go) cover reordering, duplication, removal and invalid references. Repeating the [M99 builds](99-pillar-fragment.md#clean-builds) from the M100 working tree on base `666e04f` reproduced both recorded hashes. These checks cover data and builds. Playable placement and independent replay are scheduled for milestone 106.
+The ROM Kit suite, dependency check, vet and affected editor tests passed. The [conversion tests](../../internal/romkit/artwork/convert_test.go) compare recipe replay, reject malformed inputs and check standalone and workspace saves. A disposable gotiles build with sheet metadata matched the same build without it byte for byte. [Catalog tests](../../internal/romkit/tile/sheet_test.go) cover reordering, duplication, removal and invalid references. Repeating the [M99 builds](99-pillar-fragment.md#clean-builds) from the M100 working tree on base `666e04f` reproduced both recorded hashes. These checks cover data and builds. Playable placement and independent replay are scheduled for milestone 107.

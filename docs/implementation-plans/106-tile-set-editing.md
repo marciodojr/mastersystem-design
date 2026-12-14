@@ -1,6 +1,6 @@
 # Edit a Tile Set as a drawing
 
-**Proposal for [v1.17.0, milestone 105](../roadmaps/v1.17.0.md#105-edit-the-assembled-artwork)** · [Current Tile Editor](../guides/smstile.md#arrange-tiles) · [Artwork import](concept-art-import.md)
+**Proposal for [v1.17.0, milestone 106](../roadmaps/v1.17.0.md#106-edit-the-assembled-artwork)** · [Current Tile Editor](../guides/smstile.md#arrange-tiles) · [Artwork import](concept-art-import.md)
 
 An artist opens the pillar fragment in **Tiles**, draws a crack across the join between two stones and checks it at game size. They can do this before placing the fragment in a room. Reopening the project should bring back the same drawing, even when the importer stored a single pattern for several orientations.
 
@@ -36,7 +36,7 @@ If a shared stroke assigns two indices to the same stored pixel, show the confli
 
 - Carry the [import layout](../roadmaps/v1.17.0.md#100-convert-artwork-into-a-tile-set) into the saved project using stable tile IDs, transforms and palette slots. Resolve portable set-relative references on import. Validate deletion, duplication, reordering and missing references. Keep existing projects without sheets usable. Sheet metadata stays out of the ROM.
 - Extend the [Tile Editor](../../internal/smsengine/gui/editor/tiles/ui/modes.yaml) and its [pixel tools](../../internal/smsengine/gui/editor/tiles/pixels.go). The current rectangle addresses filtered slots directly. A sheet also needs the transform and palette of each occurrence. Use the [Map editor](../../internal/smsengine/gui/editor/maps/ui/workspace.yaml) for placement and the workspace for history. Keep sheet selection, zoom and scrolling out of project edits.
-- Share layout resolution, pixel edits, optimization and capacity checks in display-free ROM Kit code. Record corrections in sheet coordinates so the [CLI skills](../roadmaps/v1.17.0.md#103-create-tile-set-skills) can reproduce the reviewed result. Detect edits since the last import before regenerating. Never silently overwrite a correction.
+- Share layout resolution, pixel edits, optimization and capacity checks in display-free ROM Kit code. Record corrections in sheet coordinates so the [CLI skills](../roadmaps/v1.17.0.md#104-create-tile-set-skills) can reproduce the reviewed result. Detect edits since the last import before regenerating. Never silently overwrite a correction.
 
 ## How to verify usability
 

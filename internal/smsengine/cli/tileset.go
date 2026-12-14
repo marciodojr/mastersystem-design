@@ -5,13 +5,15 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"errors"
-	"flag"
 	"fmt"
 	"image/png"
 	"io"
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
 
 	"github.com/marciodojr/mastersystem-design/internal/romkit/artwork"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/assetlibrary"
@@ -36,9 +38,14 @@ type sheetReport struct {
 	Output      string         `json:"output,omitempty"`
 }
 
-func runTileSet(app string, args []string, stdout, stderr io.Writer) int {
+func tileSetCommand() *cobra.Command {
 	var o sheetOptions
-	f := flag.NewFlagSet("assets tileset", flag.ContinueOnError)
+	cmd := &cobra.Command{
+		Use:   "tileset <smsengine.json>",
+		Short: "Preview, import or place a Tile Set",
+		Long:  "Preview, import or place a Tile Set. Review the PNG and JSON report before repeating the operation with --apply and the review token.",
+	}
+	f := cmd.Flags()
 	f.StringVar(&o.source, "source", "", "PNG or WebP artwork")
 	f.StringVar(&o.mask, "mask", "", "optional source-sized grayscale mask")
 	f.StringVar(&o.recipe, "recipe", "", "replay a JSON recipe instead of specifying conversion flags")
@@ -50,8 +57,8 @@ func runTileSet(app string, args []string, stdout, stderr io.Writer) int {
 	f.BoolVar(&o.fresh.Optimize, "optimize", true, "reuse flipped and rotated patterns")
 	f.BoolVar(&o.fresh.ExactGrid, "exact", false, "sample centers of whole pixel blocks")
 	f.StringVar(&o.set, "set", "", "inspect or place an existing set by name")
-	f.StringVar(&o.library, "library", "", "read -set from this asset library with -layout")
-	f.StringVar(&o.publish, "publish", "", "publish an existing -set to a local library directory")
+	f.StringVar(&o.library, "library", "", "read --set from this asset library with --layout")
+	f.StringVar(&o.publish, "publish", "", "publish an existing --set to a local library directory")
 	f.StringVar(&o.layout, "layout", "", "portable layout JSON for a library set")
 	f.StringVar(&o.place.Room, "room", "", "room ID, omit for an unnamed map")
 	f.StringVar(&o.place.Layer, "layer", "", "base or scenery, omit for set only")
@@ -59,7 +66,10 @@ func runTileSet(app string, args []string, stdout, stderr io.Writer) int {
 	f.IntVar(&o.place.Y, "y", -1, "zero-based row")
 	f.StringVar(&o.out, "out", "", "new preview directory (default: temporary directory)")
 	f.StringVar(&o.apply, "apply", "", "review token from a dry run, repeat all input flags")
-	return runCommand(app, f, args, "[options] <smsengine.json>", 1, 1, stdout, stderr, func() error {
+	cmd.Args = func(cmd *cobra.Command, args []string) error {
+		if err := cobra.ExactArgs(1)(cmd, args); err != nil {
+			return err
+		}
 		if *slot < 0 || *slot > 1 {
 			return fmt.Errorf("invalid palette slot")
 		}
@@ -69,7 +79,7 @@ func runTileSet(app string, args []string, stdout, stderr io.Writer) int {
 			o.fresh.Background = &v
 		}
 		var invalid string
-		f.Visit(func(v *flag.Flag) {
+		f.Visit(func(v *pflag.Flag) {
 			switch v.Name {
 			case "name", "columns", "rows", "slot", "optimize", "exact", "background":
 				if o.source == "" || o.recipe != "" || v.Name == "background" && o.fresh.Background == nil {
@@ -86,20 +96,20 @@ func runTileSet(app string, args []string, stdout, stderr io.Writer) int {
 			}
 		})
 		if invalid != "" {
-			return fmt.Errorf("invalid or conflicting option -%s", invalid)
+			return fmt.Errorf("invalid or conflicting option --%s", invalid)
 		}
 		if (o.source == "") == (o.set == "") {
-			return fmt.Errorf("choose either -source or -set")
+			return fmt.Errorf("choose either --source or --set")
 		}
 		if o.source == "" && (o.mask != "" || o.recipe != "") {
-			return fmt.Errorf("-mask and -recipe require -source")
+			return fmt.Errorf("--mask and --recipe require --source")
 		}
 		if (o.library == "") != (o.layout == "") || o.library != "" && o.set == "" {
-			return fmt.Errorf("library imports require -set, -library and -layout")
+			return fmt.Errorf("library imports require --set, --library and --layout")
 		}
 		if o.publish != "" {
 			if o.set == "" || o.library != "" || o.place.Layer != "" {
-				return fmt.Errorf("publish an existing project -set separately from placement")
+				return fmt.Errorf("publish an existing project --set separately from placement")
 			}
 			var err error
 			o.publish, err = filepath.Abs(o.publish)
@@ -108,10 +118,12 @@ func runTileSet(app string, args []string, stdout, stderr io.Writer) int {
 			}
 		}
 		if o.apply != "" && o.out != "" {
-			return fmt.Errorf("use -out only for a dry run")
+			return fmt.Errorf("use --out only for a dry run")
 		}
-		return o.run(f.Arg(0), stdout)
-	})
+		return nil
+	}
+	cmd.RunE = func(cmd *cobra.Command, args []string) error { return o.run(args[0], cmd.OutOrStdout()) }
+	return cmd
 }
 
 func readSheetJSON(path string, v any) error {

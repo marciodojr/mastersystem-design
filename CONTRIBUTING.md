@@ -222,4 +222,6 @@ go build -o romkit/build/bin/ ./cmd/smsengine-cli ./cmd/smsengine
 go test ./internal/playback ./internal/smsengine/cli ./cmd/smsengine-cli
 ```
 
+Register shared Cobra commands in [the CLI package](internal/smsengine/cli/) and desktop commands in [the GUI package](internal/smsengine/gui/). Use [standard pflag spelling](docs/user-manual.md#command-flags-in-v1170) in examples. Check `romkit/build/bin/smsengine-cli assets tileset --help` and run the [Tile Set walkthrough](docs/guides/import-tile-sets.md) when changing import flags. Keep reports on stdout and diagnostics on stderr.
+
 For broader headless checks, select packages whose test binaries do not import Ebitengine. Use `smsengine-cli` for display-free CLI operations. Run `smsengine` workspace, editor and playback checks in a graphical session. [Startup decision](docs/frontend-decisions/31-smsengine-startup.md)

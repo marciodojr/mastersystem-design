@@ -2,30 +2,22 @@ package gui
 
 import (
 	"fmt"
-	"io"
 	"os"
-	"strings"
+
+	"github.com/spf13/cobra"
 
 	"github.com/marciodojr/mastersystem-design/internal/emulator"
 	desktop "github.com/marciodojr/mastersystem-design/internal/frontend/ebiten"
 )
 
-// Play launches standalone cartridge playback.
-func Play(args []string, stdout, stderr io.Writer) int {
-	const playUsage = "Usage: smsengine play <rom-file>"
-	if len(args) == 1 && (args[0] == "-h" || args[0] == "--help") {
-		fmt.Fprintln(stdout, playUsage)
-		return 0
+// PlayCommand launches standalone cartridge playback.
+func PlayCommand() *cobra.Command {
+	return &cobra.Command{
+		Use:   "play <rom-file>",
+		Short: "Play a cartridge",
+		Args:  cobra.ExactArgs(1),
+		RunE:  func(cmd *cobra.Command, args []string) error { return runPlayer(args[0], desktop.Run) },
 	}
-	if len(args) != 1 || strings.HasPrefix(args[0], "-") {
-		fmt.Fprintln(stderr, playUsage)
-		return 2
-	}
-	if err := runPlayer(args[0], desktop.Run); err != nil {
-		fmt.Fprintf(stderr, "smsengine: %v\n", err)
-		return 1
-	}
-	return 0
 }
 
 func runPlayer(path string, start func(*emulator.Machine, string) error) error {

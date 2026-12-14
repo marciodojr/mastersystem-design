@@ -2,7 +2,7 @@
 
 The library contains editable Tile Sets, sound effects, and music for reuse in ROM projects. Each entry contains `project.json` and its `entry.json` metadata. The bundled assets are covered by the repository’s [MIT license](../../LICENSE).
 
-Open **Tiles → Library** to browse, import, or publish a Tile Set. Open **Sound → Library → Browse** to browse and audition sound. To share a local effect, choose **Sound → Library → Publish**, select the effect and choose **Publish copy**. Use `-library-dir` to select a different catalog. [Library guide](../../docs/guides/use-asset-library.md)
+Open **Tiles → Library** to browse, import, or publish a Tile Set. Open **Sound → Library → Browse** to browse and audition sound. To share a local effect, choose **Sound → Library → Publish**, select the effect and choose **Publish copy**. Use `--library-dir` to select a different catalog. [Library guide](../../docs/guides/use-asset-library.md)
 
 ## Go example Tile Sets
 

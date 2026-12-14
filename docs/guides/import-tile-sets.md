@@ -13,8 +13,8 @@ project="$work/smsengine.json"
 art=docs/games/grimoires/art/objects/pillar-fragment
 go build -o "$work/smsengine-cli" ./cmd/smsengine-cli
 cli="$work/smsengine-cli"
-"$cli" assets tileset -source "$art/concept.webp" -name "Broken pillar" \
-  -columns 2 -rows 2 -slot 1 -out "$work/review" "$project"
+"$cli" assets tileset --source "$art/concept.webp" --name "Broken pillar" \
+  --columns 2 --rows 2 --slot 1 --out "$work/review" "$project"
 ```
 
 Open `preview.png` in the review directory at 1×. This shows the sheet using the selected palette, before compositing with a room. The JSON printed to stdout also appears in `report.json`. Expect four added patterns, 322 occupied slots and 126 free. No project files have changed. To cancel, stop here.
@@ -22,7 +22,7 @@ Open `preview.png` in the review directory at 1×. This shows the sheet using th
 - `addedPatterns` counts new editable patterns. `reusedPatterns` counts sheet cells that need no new pattern. `sheetUsage` compares storage with exact matching in isolation. `budget` includes all rooms, generated rotations and scenery.
 - `colorRMSE` measures the root mean square difference per RGB channel between sampled colors and final pixels on a 0–255 scale. Lower is closer. `ambiguousPixels` counts palette ties before corrections.
 - `recipe.json` records conversion inputs and file digests. `layout.json` stores the arrangement, transforms, palette and a digest of the ordered patterns. Keep the layout if you plan to share the set.
-- Omit `-out` for a new temporary directory printed in `output`. An explicit directory must be new and its parent must exist.
+- Omit `--out` for a new temporary directory printed in `output`. An explicit directory must be new and its parent must exist.
 
 ## Apply only the reviewed changes
 
@@ -32,28 +32,28 @@ The following command replays the recipe against the same image and creates a se
 review_token() {
   python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["token"])' "$1/report.json"
 }
-"$cli" assets tileset -source "$art/concept.webp" -recipe "$work/review/recipe.json" \
-  -apply "$(review_token "$work/review")" "$project"
-"$cli" assets tileset -set "Broken pillar" -out "$work/inspect" "$project"
+"$cli" assets tileset --source "$art/concept.webp" --recipe "$work/review/recipe.json" \
+  --apply "$(review_token "$work/review")" "$project"
+"$cli" assets tileset --set "Broken pillar" --out "$work/inspect" "$project"
 cmp "$work/review/preview.png" "$work/inspect/preview.png"
 ```
 
-An identical set can be reused after another dry run. A changed drawing with an existing name is rejected. Pick a new name to preserve the old patterns. Inspecting a saved sheet with `-set` needs no source image. Older sets without a sheet have no saved arrangement to inspect.
+An identical set can be reused after another dry run. A changed drawing with an existing name is rejected. Pick a new name to preserve the old patterns. Inspecting a saved sheet with `--set` needs no source image. Older sets without a sheet have no saved arrangement to inspect.
 
 ## Place a block
 
-Use `-layer base` or `-layer scenery` with a zero-based top-left column and row. Supply `-room` for named rooms. The same flags work during initial conversion. Review the before and after cells in `changes`. Existing priority flags are kept. Scenery index zero reveals the base layer.
+Use `--layer base` or `--layer scenery` with a zero-based top-left column and row. Supply `--room` for named rooms. The same flags work during initial conversion. Review the before and after cells in `changes`. Existing priority flags are kept. Scenery index zero reveals the base layer.
 
 ```sh
-"$cli" assets tileset -set "Broken pillar" -room dungeon -layer base \
-  -x 5 -y 10 -out "$work/place" "$project"
+"$cli" assets tileset --set "Broken pillar" --room dungeon --layer base \
+  --x 5 --y 10 --out "$work/place" "$project"
 ```
 
 If the four cells and remaining capacity look right, apply and build the copy.
 
 ```sh
-"$cli" assets tileset -set "Broken pillar" -room dungeon -layer base \
-  -x 5 -y 10 -apply "$(review_token "$work/place")" "$project"
+"$cli" assets tileset --set "Broken pillar" --room dungeon --layer base \
+  --x 5 --y 10 --apply "$(review_token "$work/place")" "$project"
 "$cli" build -o "$work/game.sms" "$project"
 ```
 
@@ -61,7 +61,7 @@ The command rejects placements that extend outside the room, palette conflicts a
 
 ## Refine a recipe
 
-Use `-exact` for an enlarged pixel grid. The default averages covered areas in a painting. Supply a source-sized grayscale `-mask` and `-background 0` through `-background 15` for uncovered pixels. Repeat the mask flag when replaying. Use `-optimize=false` for exact matches only. When using `-recipe`, edit the conversion settings in the file instead of passing them as flags.
+Use `--exact` for an enlarged pixel grid. The default averages covered areas in a painting. Supply a source-sized grayscale `--mask` and `--background 0` through `--background 15` for uncovered pixels. Repeat the mask flag when replaying. Use `--optimize=false` for exact matches only. When using `--recipe`, edit the conversion settings in the file instead of passing them as flags.
 
 The crop uses source pixels with exclusive upper bounds. Corrections use pixels in the assembled target sheet. For example, the following array shows two independent edits for a hypothetical sheet. Add the array as the `corrections` field of a recipe, then run a new preview.
 
@@ -79,26 +79,26 @@ Shared corrections update every occurrence of the same imported pattern in its d
 Use a fresh directory for this example. Keep the publication preview's `layout.json` alongside the library. The library itself retains the existing [Tile Set format](use-asset-library.md#import-and-publish-tile-sets).
 
 ```sh
-"$cli" assets tileset -set "Broken pillar" -publish "$work/library" \
-  -out "$work/share" "$project"
+"$cli" assets tileset --set "Broken pillar" --publish "$work/library" \
+  --out "$work/share" "$project"
 ```
 
 After reviewing, publish the local snapshot and preview it in a second copy with matching palette colors.
 
 ```sh
-"$cli" assets tileset -set "Broken pillar" -publish "$work/library" \
-  -apply "$(review_token "$work/share")" "$project"
+"$cli" assets tileset --set "Broken pillar" --publish "$work/library" \
+  --apply "$(review_token "$work/share")" "$project"
 mkdir "$work/second"
 cp -R romkit/examples/grimoires/cmd romkit/examples/grimoires/smsengine.json "$work/second/"
 second="$work/second/smsengine.json"
-"$cli" assets tileset -set "Broken pillar" -library "$work/library" \
-  -layout "$work/share/layout.json" -out "$work/reuse" "$second"
+"$cli" assets tileset --set "Broken pillar" --library "$work/library" \
+  --layout "$work/share/layout.json" --out "$work/reuse" "$second"
 cmp "$work/review/preview.png" "$work/reuse/preview.png"
 ```
 
 Apply the reviewed import to allocate IDs in the second project.
 
 ```sh
-"$cli" assets tileset -set "Broken pillar" -library "$work/library" \
-  -layout "$work/share/layout.json" -apply "$(review_token "$work/reuse")" "$second"
+"$cli" assets tileset --set "Broken pillar" --library "$work/library" \
+  --layout "$work/share/layout.json" --apply "$(review_token "$work/reuse")" "$second"
 ```
