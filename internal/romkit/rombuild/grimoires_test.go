@@ -158,9 +158,9 @@ func TestGrimoiresVillage(t *testing.T) {
 		if index < 0 {
 			t.Fatalf("missing pose %s", pose)
 		}
-		background := *project.Tilemap
+		background, scenery := *project.Tilemap, project.Scenery
 		if room != village {
-			background = project.Rooms[room-1].Tilemap
+			background, scenery = project.Rooms[room-1].Tilemap, project.Rooms[room-1].Scenery
 		}
 		for row, cells := range background {
 			for col, cell := range cells {
@@ -198,8 +198,8 @@ func TestGrimoiresVillage(t *testing.T) {
 				}
 				checkRoomPixels(t, machine, row, col, func(pixel int) byte {
 					bg := project.Tiles.Tiles[cell.Tile][pixel]
-					if room == village {
-						if overlay := project.Scenery[row][col]; overlay != nil {
+					if scenery != nil {
+						if overlay := scenery[row][col]; overlay != nil {
 							if ink := project.Tiles.Tiles[overlay.Tile][pixel]; ink != 0 {
 								bg = ink
 							}
