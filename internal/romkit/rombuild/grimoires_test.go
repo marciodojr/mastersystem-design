@@ -504,69 +504,88 @@ func TestGrimoiresVillage(t *testing.T) {
 	move(input.ButtonDown, 2, 16, 27, "south0")
 	move(input.ButtonRight, 4, 16, 31, "east0")
 	cross(16)
-	// Cast one cell outside the trigger, step into range and press
-	// again during cooldown. Holding the rejected press must not queue it.
-	move(input.ButtonRight, 9, 16, 9, "east0")
-	advanceRoom(t, machine, input.Button2, 2)
-	advanceRoom(t, machine, input.ButtonRight, 8)
-	advanceRoom(t, machine, input.Button2, 30)
-	check(80, 128, "east0")
-	move(input.ButtonRight, 4, 16, 11, "east0") // Learning Light alone leaves the trail blocked.
-	cast()
-	trail = true
-	check(88, 128, "east0")
-	cast() // A second cast cannot close the trail.
-	check(88, 128, "east0")
-	move(input.ButtonRight, 18, 16, 29, "east0")
-	// Approach the arch from the road and check both flanking pillars.
-	move(input.ButtonUp, 2, 15, 29, "north0")
-	move(input.ButtonLeft, 1, 15, 28, "west0")
-	move(input.ButtonUp, 1, 14, 28, "north0")
-	move(input.ButtonRight, 1, 14, 28, "east0")
-	move(input.ButtonLeft, 1, 14, 28, "west0")
-	// Return immediately, then revisit and walk as far as the broken floor.
-	transfer(input.ButtonUp, dungeon, 0, 16, "east0")
-	transfer(input.ButtonLeft, forest, 28, 14, "south0")
-	transfer(input.ButtonUp, dungeon, 0, 16, "east0")
-	move(input.ButtonUp, 1, 16, 0, "north0")
-	move(input.ButtonDown, 1, 16, 0, "south0")
-	move(input.ButtonRight, 10, 16, 10, "east0")
-	cast() // Two cells short of the star.
-	move(input.ButtonRight, 5, 16, 13, "east0")
-	cast()
-	stones = true
-	check(104, 128, "east0")
-	cast()
-	check(104, 128, "east0")
-	for x := 14; x <= 17; x++ {
-		move(input.ButtonRight, 1, 16, x, "east0")
-		move(input.ButtonUp, 1, 16, x, "north0")
-		move(input.ButtonDown, 1, 16, x, "south0")
+	visitTablet := func() {
+		// Cast one cell outside the trigger, step into range and press
+		// again during cooldown. Holding the rejected press must not queue it.
+		move(input.ButtonRight, 9, 16, 9, "east0")
+		advanceRoom(t, machine, input.Button2, 2)
+		advanceRoom(t, machine, input.ButtonRight, 8)
+		advanceRoom(t, machine, input.Button2, 30)
+		check(80, 128, "east0")
+		move(input.ButtonRight, 4, 16, 11, "east0") // Learning Light alone leaves the trail blocked.
+		cast()
+		trail = true
+		check(88, 128, "east0")
+		cast() // A second cast cannot close the trail.
+		check(88, 128, "east0")
+		move(input.ButtonRight, 18, 16, 29, "east0")
+		// Approach the arch from the road and check both flanking pillars.
+		move(input.ButtonUp, 2, 15, 29, "north0")
+		move(input.ButtonLeft, 1, 15, 28, "west0")
+		move(input.ButtonUp, 1, 14, 28, "north0")
+		move(input.ButtonRight, 1, 14, 28, "east0")
+		move(input.ButtonLeft, 1, 14, 28, "west0")
+		// Return immediately, then revisit and walk as far as the broken floor.
+		transfer(input.ButtonUp, dungeon, 0, 16, "east0")
+		transfer(input.ButtonLeft, forest, 28, 14, "south0")
+		transfer(input.ButtonUp, dungeon, 0, 16, "east0")
+		move(input.ButtonUp, 1, 16, 0, "north0")
+		move(input.ButtonDown, 1, 16, 0, "south0")
+		move(input.ButtonRight, 10, 16, 10, "east0")
+		cast() // Two cells short of the star.
+		move(input.ButtonRight, 5, 16, 13, "east0")
+		cast()
+		stones = true
+		check(104, 128, "east0")
+		cast()
+		check(104, 128, "east0")
+		for x := 14; x <= 17; x++ {
+			move(input.ButtonRight, 1, 16, x, "east0")
+			move(input.ButtonUp, 1, 16, x, "north0")
+			move(input.ButtonDown, 1, 16, x, "south0")
+		}
+		move(input.ButtonRight, 2, 16, 19, "east0")
+		move(input.ButtonRight, 5, 16, 24, "east0")
+		move(input.ButtonUp, 7, 10, 24, "north0")
+		for range 2 {
+			press()
+			readPanel("VELIS SENT ONE CHILD AWAY")
+			closePanel()
+			check(192, 80, "north0")
+		}
+		move(input.ButtonDown, 6, 16, 24, "south0")
+		move(input.ButtonLeft, 11, 16, 13, "west0")
+		move(input.ButtonLeft, 13, 16, 0, "west0")
+		transfer(input.ButtonLeft, forest, 28, 14, "south0")
+		transfer(input.ButtonUp, dungeon, 0, 16, "east0")
+		move(input.ButtonRight, 18, 16, 18, "east0")
+		move(input.ButtonLeft, 18, 16, 0, "west0")
+		transfer(input.ButtonLeft, forest, 28, 14, "south0")
+		move(input.ButtonDown, 1, 15, 28, "south0")
+		move(input.ButtonLeft, 1, 15, 27, "west0")
+		move(input.ButtonUp, 1, 15, 27, "north0")
+		move(input.ButtonDown, 1, 16, 27, "south0")
+		move(input.ButtonLeft, 27, 16, 0, "west0")
+		cross(16)
+		move(input.ButtonLeft, 4, 16, 27, "west0")
+		move(input.ButtonUp, 2, 14, 27, "north0")
+		move(input.ButtonUp, 1, 13, 27, "north0")
+		move(input.ButtonUp, 2, 11, 27, "north0")
+		move(input.ButtonLeft, 11, 11, 16, "west0")
+		move(input.ButtonUp, 2, 11, 16, "north0")
+		press()
+		readPanel("I CARRIED YOU OUT OF VELIS")
+		press()
+		if lit {
+			readPanel("I ERASED VELIS TO HIDE YOU")
+		} else {
+			readPanel("CAST LIGHT AT THE EAST GATE")
+		}
+		closePanel()
+		check(128, 88, "north0")
+
 	}
-	move(input.ButtonRight, 2, 16, 19, "east0")
-	move(input.ButtonLeft, 6, 16, 13, "west0")
-	move(input.ButtonLeft, 13, 16, 0, "west0")
-	transfer(input.ButtonLeft, forest, 28, 14, "south0")
-	transfer(input.ButtonUp, dungeon, 0, 16, "east0")
-	move(input.ButtonRight, 18, 16, 18, "east0")
-	move(input.ButtonLeft, 18, 16, 0, "west0")
-	transfer(input.ButtonLeft, forest, 28, 14, "south0")
-	move(input.ButtonDown, 1, 15, 28, "south0")
-	move(input.ButtonLeft, 1, 15, 27, "west0")
-	move(input.ButtonUp, 1, 15, 27, "north0")
-	move(input.ButtonDown, 1, 16, 27, "south0")
-	move(input.ButtonLeft, 27, 16, 0, "west0")
-	cross(16)
-	move(input.ButtonLeft, 4, 16, 27, "west0")
-	move(input.ButtonUp, 2, 14, 27, "north0")
-	move(input.ButtonUp, 1, 13, 27, "north0")
-	move(input.ButtonUp, 2, 11, 27, "north0")
-	move(input.ButtonLeft, 11, 11, 16, "west0")
-	move(input.ButtonUp, 2, 11, 16, "north0")
-	press()
-	readPanel("I ERASED VELIS TO HIDE YOU")
-	closePanel()
-	check(128, 88, "north0")
+	visitTablet()
 
 	move(input.ButtonRight, 11, 11, 27, "east0")
 	move(input.ButtonDown, 5, 16, 27, "south0")
@@ -590,6 +609,45 @@ func TestGrimoiresVillage(t *testing.T) {
 	move(input.ButtonUp, 3, 14, 8, "north0")
 	press()
 	readPanel("BRING A BOOK FROM THE HALL")
+
+	// Reset cleared both discoveries. Take the tablet-first route this time.
+	closePanel()
+	move(input.ButtonRight, 6, 14, 14, "east0")
+	move(input.ButtonUp, 3, 11, 14, "north0")
+	move(input.ButtonRight, 2, 11, 16, "east0")
+	move(input.ButtonUp, 1, 11, 16, "north0")
+	press()
+	readPanel("TAKE THIS GRIMOIRE")
+	press()
+	closePanel()
+	move(input.ButtonLeft, 2, 11, 14, "west0")
+	move(input.ButtonDown, 3, 14, 14, "south0")
+	move(input.ButtonLeft, 6, 14, 8, "west0")
+	move(input.ButtonUp, 1, 14, 8, "north0")
+	press()
+	collected = true
+	press()
+	closePanel()
+	move(input.ButtonDown, 2, 16, 8, "south0")
+	move(input.ButtonRight, 23, 16, 31, "east0")
+	cross(16)
+	visitTablet()
+	move(input.ButtonRight, 11, 11, 27, "east0")
+	move(input.ButtonDown, 3, 14, 27, "south0")
+	cast()
+	readPanel("VELIS  THE FOURTH KINGDOM")
+	lit = true
+	closePanel()
+	move(input.ButtonUp, 3, 11, 27, "north0")
+	move(input.ButtonLeft, 11, 11, 16, "west0")
+	move(input.ButtonUp, 1, 11, 16, "north0")
+	press()
+	readPanel("I CARRIED YOU OUT OF VELIS")
+	press()
+	readPanel("I ERASED VELIS TO HIDE YOU")
+	closePanel()
+	check(128, 88, "north0")
+	room, trail, stones, collected, lit = village, false, false, false, false
 
 	// Move the spawn east and close a previously walkable road cell.
 	project.Placements[0].Column = 17

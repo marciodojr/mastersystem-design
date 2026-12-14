@@ -127,7 +127,10 @@ const (
 	gateHint    = 5 * lineWidth
 	inscription = 6 * lineWidth
 	answer      = 7 * lineWidth
-	restore     = 8 * lineWidth
+	tabletLine  = 8 * lineWidth
+	rescue      = 9 * lineWidth
+	restore     = 10 * lineWidth
+	tablet      = 9*columns + 24
 
 	pedestal    = (pageRow+1)*columns + pageColumn
 	gatePattern = 64
@@ -139,7 +142,7 @@ const (
 	embers      = 133
 )
 
-var lines = [224]uint8{
+var lines = [280]uint8{
 	// TAKE THIS GRIMOIRE
 	0, 0, 0, 0, 0, 20, 1, 11, 5, 0, 20, 8, 9, 19, 0, 7, 18, 9, 13, 15, 9, 18, 5, 0, 0, 0, 0, 0,
 	// EVERY PAGE IS BLANK
@@ -156,10 +159,14 @@ var lines = [224]uint8{
 	0, 22, 5, 12, 9, 19, 0, 0, 20, 8, 5, 0, 6, 15, 21, 18, 20, 8, 0, 11, 9, 14, 7, 4, 15, 13, 0, 0,
 	// I ERASED VELIS TO HIDE YOU
 	0, 9, 0, 5, 18, 1, 19, 5, 4, 0, 22, 5, 12, 9, 19, 0, 20, 15, 0, 8, 9, 4, 5, 0, 25, 15, 21, 0,
+	// VELIS SENT ONE CHILD AWAY
+	0, 22, 5, 12, 9, 19, 0, 19, 5, 14, 20, 0, 15, 14, 5, 0, 3, 8, 9, 12, 4, 0, 1, 23, 1, 25, 0, 0,
+	// I CARRIED YOU OUT OF VELIS
+	0, 9, 0, 3, 1, 18, 18, 9, 5, 4, 0, 25, 15, 21, 0, 15, 21, 20, 0, 15, 6, 0, 22, 5, 12, 9, 19, 0,
 }
 
 // Update a few cells per frame so the score and ambient animations keep going.
-var panel uint8
+var panel uint16
 var cursor uint8
 var talking bool
 var hasBook bool
@@ -167,6 +174,7 @@ var held bool
 var castHeld bool
 var hasLight bool
 var revealed bool
+var readTablet bool
 var flash uint8
 var litLetters uint16
 
@@ -213,9 +221,22 @@ func advanceLight() {
 }
 
 func interact(position uint16, facing uint8) bool {
+	if currentRoom == dungeonRoom {
+		if position != tablet+columns || facing != north {
+			return false
+		}
+		readTablet = true
+		panel = tabletLine
+		return true
+	}
+	if currentRoom != villageRoom {
+		return false
+	}
 	if position == keeper+columns && facing == north {
 		panel = 0
-		if revealed {
+		if readTablet {
+			panel = rescue
+		} else if revealed {
 			panel = answer
 		} else if hasLight {
 			panel = gateHint
@@ -300,7 +321,7 @@ func dialogue(position uint16, facing, remaining uint8) bool {
 			}
 			revealed = true
 			panel = inscription
-		} else if currentRoom != villageRoom || !pressed || !interact(position, facing) {
+		} else if !pressed || !interact(position, facing) {
 			return false
 		}
 		talking = true
@@ -309,7 +330,9 @@ func dialogue(position uint16, facing, remaining uint8) bool {
 		if panel == 0 {
 			panel = lineWidth
 			hasBook = true
-		} else if panel == learned {
+		} else if panel == rescue && revealed {
+			panel = answer
+		} else if panel == learned || panel == rescue {
 			panel = gateHint
 		} else {
 			panel = restore
@@ -319,9 +342,13 @@ func dialogue(position uint16, facing, remaining uint8) bool {
 	if cursor < lineWidth {
 		for i := uint8(0); i < 2; i++ {
 			if panel == restore {
-				sms.RestoreMapTile(21, 2+cursor, Village)
+				if currentRoom == dungeonRoom {
+					sms.RestoreMapTile(21, 2+cursor, DungeonMap)
+				} else {
+					sms.RestoreMapTile(21, 2+cursor, Village)
+				}
 			} else {
-				sms.SetBackgroundTile(21, 2+cursor, glyphBase+uint16(lines[panel+cursor]))
+				sms.SetBackgroundTile(21, 2+cursor, glyphBase+uint16(lines[panel+uint16(cursor)]))
 			}
 			cursor++
 		}

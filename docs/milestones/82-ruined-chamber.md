@@ -15,7 +15,7 @@ Choose **Map → Room → forest**. Follow the road east beyond the roots, then 
 | West landing | (0, 16) | One traveler spawn. The opening is one tile wide. Rows 15 and 17 are solid at the doorway. |
 | Star | (12, 16) | Walkable clue on the near side. |
 | Broken floor | Columns 14–17 | Solid across all rows. The later puzzle can open a path on row 16. |
-| Tablet | (24, 8) and (24, 9) | Solid between two torches. The approach at (24, 10) is clear. Dialogue comes in milestone 85. |
+| Tablet | (24, 8) and (24, 9) | Solid between two torches. The approach at (24, 10) is clear. [Milestone 85](85-tablet.md) adds dialogue. |
 
 ## Torch animation
 

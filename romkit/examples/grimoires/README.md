@@ -62,9 +62,17 @@ To leave before or after solving the puzzle, walk back to the west opening at (0
 
 ## Cross the broken floor
 
-Walk east to the glowing star at (12, 16). Press **X** (Button 2) on the star or one step north, south, east or west of it. Four blue stones appear across the gap as Light blooms. Walk right along the stones, then head north to the tablet between the torches. Reading it comes in milestone 85.
+Walk east to the glowing star at (12, 16). Press **X** (Button 2) on the star or one step north, south, east or west of it. Four blue stones appear across the gap as Light blooms. Walk right along the stones, then head north to the tablet between the torches.
 
 You can walk back across the stones. Casting again leaves them in place, even if you leave the chamber and return. Restart restores the gap.
+
+## Read the tablet
+
+Stand directly below the tablet at (24, 10), face north and press **Z** (Button 1). Release and press again to close the message. You can read it as often as you like.
+
+Walk south to the stones and return west through the forest. In the village, go north through the arch and turn west toward the hall. Face the keeper and press **Z**. Release and press again for the second line, then once more to close it.
+
+You can read the tablet and reveal the gate inscription in either order. If the keeper sends you to the east gate, cast Light there and come back for the rest of the story. Restart clears both discoveries.
 
 ## Meet the keeper
 
