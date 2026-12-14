@@ -77,7 +77,7 @@ Keep the keeper, pedestal, inscription and fountain in the village. On return, r
 
 ### Feedback from the first dungeon
 
-Players asked about collectibles, player health, enemies and hazards during the [three-room playtest](../../milestones/86-three-room-journey.md). The loose page already teaches Light. The [forest detour](../../../romkit/examples/grimoires/README.md#avoid-the-thorns) now has three hearts and a patch of thorns south of the road. Losing the last heart returns the traveler to the forest entrance without undoing the quest. A fruit east of the thorns restores one missing heart once per game. A healthy traveler can leave it for the return trip. The [planned patrol](../../roadmaps/v1.15.0.md#91-evade-or-stun-a-patrol) will guard the fruit. Playtesting will inform damage and recovery rules.
+Players asked about collectibles, player health, enemies and hazards during the [three-room playtest](../../milestones/86-three-room-journey.md). The loose page already teaches Light. The [forest detour](../../../romkit/examples/grimoires/README.md#avoid-the-thorns) now has three hearts and a patch of thorns south of the road. Losing the last heart returns the traveler to the forest entrance without undoing the quest. A fruit in the clearing north of the road restores one missing heart once per game. A healthy traveler can leave it for the return trip. The [planned patrol](../../roadmaps/v1.15.0.md#91-evade-or-stun-a-patrol) will guard the fruit. Playtesting will inform damage and recovery rules.
 
 ### Dungeon and campaign
 

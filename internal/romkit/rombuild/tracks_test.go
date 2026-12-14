@@ -451,7 +451,8 @@ func checkCrossingAudio(t *testing.T, rom []byte) {
 	// A full-health visit must leave the music untouched.
 	hold(270, len(controls)-270, 0xff)
 	hold(270, 72, 0xf7)
-	hold(350, 16, 0xfd)
+	hold(350, 88, 0xfe)
+	hold(440, 16, 0xf7)
 	compare("full health", reference)
 
 	type tone struct{ frames, period, volume int }
@@ -477,9 +478,11 @@ func checkCrossingAudio(t *testing.T, rom []byte) {
 
 	// Take the fruit and revisit while still hurt. Expect just one cue.
 	hold(480, 24, 0xf7)
-	hold(520, 8, 0xfb)
-	hold(540, 8, 0xf7)
-	healed := overlay(twice, 480+24-1, []tone{{3, 170, 4}, {3, 113, 4}, {5, 85, 5}, {4, 85, 10}})
+	hold(504, 104, 0xfe)
+	hold(608, 16, 0xf7)
+	hold(640, 8, 0xfb)
+	hold(660, 8, 0xf7)
+	healed := overlay(twice, 608+16-1, []tone{{3, 170, 4}, {3, 113, 4}, {5, 85, 5}, {4, 85, 10}})
 	compare("fruit", healed)
 
 	// Stay on the thorns until the third hit triggers respawn.

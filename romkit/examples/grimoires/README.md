@@ -66,7 +66,7 @@ Lose the last heart and you return to the forest entrance with three full hearts
 
 ## Collect the healing fruit
 
-Look for the red fruit just east of the spikes. From the middle of the west entrance, walk nine steps right along the road and two steps down. You can also walk three steps right from the first spike while blinking.
+Look for a narrow path between the trees north of the road, before the tangled roots. Follow it into the clearing and turn right to find the red fruit.
 
 Walk onto the fruit with an empty heart to refill one heart and hear a rising chime. At full health the fruit stays where it is. Once collected, it stays gone even if you leave the forest or lose your last heart. Restart the game to bring it back.
 

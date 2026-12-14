@@ -381,8 +381,8 @@ func passable(cell uint16) bool {
 }
 
 const (
-	fruitRow    = 18
-	fruitColumn = 9
+	fruitRow    = 5
+	fruitColumn = 11
 	fullHeart   = 180
 	emptyHeart  = 181
 )

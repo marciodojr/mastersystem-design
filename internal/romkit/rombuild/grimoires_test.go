@@ -139,8 +139,8 @@ func TestGrimoiresVillage(t *testing.T) {
 	room := village
 	hearts := 3
 	fruitTaken := false
-	if project.Rooms[0].Tilemap[18][9].Tile != 197 {
-		t.Fatal("missing fruit beyond the thorns")
+	if project.Rooms[0].Tilemap[5][11].Tile != 197 {
+		t.Fatal("missing fruit in the northern clearing")
 	}
 	collected, lit, trail, stones := false, false, false, false
 	check := func(x, y int, pose string) {
@@ -176,7 +176,7 @@ func TestGrimoiresVillage(t *testing.T) {
 						cell.Tile = [4]int{163, 176, 177, 178}[phase]
 					}
 				}
-				if room == forest && fruitTaken && row == 18 && col == 9 {
+				if room == forest && fruitTaken && row == 5 && col == 11 {
 					cell.Tile = 0
 				}
 				if row < 2 && col >= 1 && col <= 3 {
@@ -460,22 +460,27 @@ func TestGrimoiresVillage(t *testing.T) {
 	cross(16)
 	// Approach from the road at full health, then return with one heart.
 	move(input.ButtonRight, 9, 16, 9, "east0")
-	move(input.ButtonDown, 2, 18, 9, "south0")
-	move(input.ButtonUp, 2, 16, 9, "north0")
+	move(input.ButtonUp, 11, 5, 9, "north0")
+	move(input.ButtonRight, 2, 5, 11, "east0")
+	move(input.ButtonLeft, 2, 5, 9, "west0")
+	move(input.ButtonDown, 11, 16, 9, "south0")
 	move(input.ButtonLeft, 3, 16, 6, "west0")
 	advanceRoom(t, machine, input.ButtonDown, 16)
 	advanceRoom(t, machine, 0, 130)
 	hearts = 1
 	check(48, 144, "south0")
 	advanceRoom(t, machine, input.ButtonRight, 24)
-	advanceRoom(t, machine, input.ButtonUp, 16)
-	advanceRoom(t, machine, 0, 132)
+	advanceRoom(t, machine, input.ButtonUp, 104)
+	advanceRoom(t, machine, 0, 4)
+	check(72, 40, "north0")
 	fruitTaken = true
 	hearts = 2
-	check(72, 128, "north0")
+	move(input.ButtonRight, 2, 5, 11, "east0")
 	// Revisit while still hurt, cross rooms and respawn before the quest.
-	move(input.ButtonDown, 2, 18, 9, "south0")
-	move(input.ButtonUp, 2, 16, 9, "north0")
+	move(input.ButtonLeft, 2, 5, 9, "west0")
+	move(input.ButtonRight, 2, 5, 11, "east0")
+	move(input.ButtonLeft, 2, 5, 9, "west0")
+	move(input.ButtonDown, 11, 16, 9, "south0")
 	move(input.ButtonLeft, 9, 16, 0, "west0")
 	cross(16)
 	cross(16)
