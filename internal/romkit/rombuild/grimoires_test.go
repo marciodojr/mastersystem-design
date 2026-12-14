@@ -137,12 +137,23 @@ func TestGrimoiresVillage(t *testing.T) {
 		dungeon
 	)
 	room := village
-	var forestStart uint64
+	var patrolStart uint64
 	var frozen bool
 	hearts := 3
 	fruitTaken := false
 	if project.Rooms[0].Tilemap[5][24].Tile != 197 {
 		t.Fatal("missing fruit in the northern clearing")
+	}
+	// Verify each patrol covers its entire connected strip of floor.
+	for _, lane := range []struct{ room, row, left, right int }{
+		{forest, 8, 16, 31}, {dungeon, 12, 18, 29}, {dungeon, 14, 18, 29},
+	} {
+		row := project.Rooms[lane.room-1].Environment[lane.row]
+		for x := lane.left - 1; x <= lane.right+1 && x < len(row); x++ {
+			if (row[x].Properties&tilemap.Solid != 0) != (x < lane.left || x > lane.right) {
+				t.Fatalf("patrol boundary mismatch in room %d at (%d,%d)", lane.room, x, lane.row)
+			}
+		}
 	}
 	collected, lit, trail, stones := false, false, false, false
 	check := func(x, y int, pose string) {
@@ -151,11 +162,13 @@ func TestGrimoiresVillage(t *testing.T) {
 		if !collected && room == village {
 			top = pageTop()
 		}
-		flight := (machine.FrameNumber() - forestStart) % 128
-		moth := 144 + int(flight/2)
-		if flight >= 64 {
-			moth = 176 - int((flight-64)/2)
+		flight := machine.FrameNumber() - patrolStart
+		left, width := 128, 120
+		if room == dungeon {
+			left, width = 144, 88
 		}
+		offset := int(flight/2) % (2 * width)
+		moth := left + min(offset, 2*width-offset)
 		wing := 198 + flight/8%2
 		if frozen {
 			wing = 200
@@ -247,7 +260,7 @@ func TestGrimoiresVillage(t *testing.T) {
 							return colors[0][project.Tiles.Tiles[0][pixel]]
 						}
 					}
-					if room == forest && row == 8 {
+					if room == forest && row == 8 || room == dungeon && (row == 12 || row == 14) {
 						offset := 8*col + pixel%8 - moth
 						if offset >= 0 && offset < 8 {
 							if ink := project.Tiles.Tiles[wing][pixel/8*8+offset]; ink != 0 {
@@ -286,8 +299,8 @@ func TestGrimoiresVillage(t *testing.T) {
 					t.Fatalf("crossing blank for %d frames", blanks)
 				}
 				room = destination
-				if room == forest {
-					forestStart = machine.FrameNumber()
+				if room != village {
+					patrolStart = machine.FrameNumber()
 				}
 				t.Logf("destination room=%d visible on frame %d of press", room, i+1)
 				check(col*8, row*8, pose)
@@ -570,6 +583,10 @@ func TestGrimoiresVillage(t *testing.T) {
 	move(input.ButtonDown, 2, 16, 27, "south0")
 	move(input.ButtonRight, 4, 16, 31, "east0")
 	cross(16)
+	waitFlight := func(period, target uint64) {
+		elapsed := machine.FrameNumber() - patrolStart
+		advanceRoom(t, machine, 0, int((period+target-elapsed%period)%period))
+	}
 	visitTablet := func() {
 		// Cast one cell outside the trigger, step into range and press
 		// again during cooldown. Holding the rejected press must not queue it.
@@ -587,7 +604,10 @@ func TestGrimoiresVillage(t *testing.T) {
 		if lit {
 			// Reach the clearing beyond the roots at full health.
 			move(input.ButtonRight, 13, 16, 24, "east0")
+			waitFlight(480, 0)
 			move(input.ButtonUp, 11, 5, 24, "north0")
+			waitFlight(480, 240)
+			check(192, 40, "north0")
 			move(input.ButtonDown, 11, 16, 24, "south0")
 			move(input.ButtonLeft, 18, 16, 6, "west0")
 			advanceRoom(t, machine, input.ButtonDown, 16)
@@ -597,6 +617,7 @@ func TestGrimoiresVillage(t *testing.T) {
 			advanceRoom(t, machine, input.ButtonUp, 16)
 			advanceRoom(t, machine, 0, 120)
 			move(input.ButtonRight, 18, 16, 24, "east0")
+			waitFlight(480, 0)
 			move(input.ButtonUp, 10, 6, 24, "north0")
 			fruitTaken = true
 			hearts = 2
@@ -604,6 +625,8 @@ func TestGrimoiresVillage(t *testing.T) {
 			// Revisit while still hurt, cross rooms and respawn.
 			move(input.ButtonDown, 1, 6, 24, "south0")
 			move(input.ButtonUp, 1, 5, 24, "north0")
+			waitFlight(480, 240)
+			check(192, 40, "north0")
 			move(input.ButtonDown, 11, 16, 24, "south0")
 			move(input.ButtonLeft, 24, 16, 0, "west0")
 			cross(16)
@@ -616,25 +639,25 @@ func TestGrimoiresVillage(t *testing.T) {
 			check(160, 96, "north0")
 			move(input.ButtonUp, 1, 11, 20, "north0")
 			// Align the moth over the crossing at column 20.
-			advanceRoom(t, machine, 0, int((31-(machine.FrameNumber()-forestStart))&127))
+			waitFlight(480, 63)
 			advanceRoom(t, machine, input.Button2, 2)
 			advanceRoom(t, machine, 0, 2)
 			advanceRoom(t, machine, input.Button2, 30) // early press held past cooldown
 			advanceRoom(t, machine, input.Button2|input.ButtonUp, 32)
 			advanceRoom(t, machine, input.Button2, 4)
 			frozen = true
-			forestStart += 69
+			patrolStart += 69
 			check(160, 56, "north0")
 			advanceRoom(t, machine, input.Button2, 24)
-			forestStart += 24
+			patrolStart += 24
 			check(160, 56, "north0")
 			advanceRoom(t, machine, input.Button2, 4)
-			forestStart += 4
+			patrolStart += 4
 			frozen = false
 			check(160, 56, "north0")
 			advanceRoom(t, machine, input.Button2|input.ButtonDown, 8)
 			advanceRoom(t, machine, input.Button2, 24)
-			forestStart += 24
+			patrolStart += 24
 			hearts = 1
 			check(160, 64, "south0")
 			advanceRoom(t, machine, input.ButtonDown, 64)
@@ -674,20 +697,42 @@ func TestGrimoiresVillage(t *testing.T) {
 		}
 		move(input.ButtonRight, 2, 16, 19, "east0")
 		move(input.ButtonRight, 5, 16, 24, "east0")
-		move(input.ButtonUp, 7, 10, 24, "north0")
+		if lit {
+			// Cross both sentries with Light as they reach the tablet column.
+			waitFlight(352, 95)
+			cast()
+			advanceRoom(t, machine, input.ButtonUp, 48)
+			advanceRoom(t, machine, 0, 48)
+			patrolStart += 121
+			check(192, 80, "north0")
+		} else {
+			waitFlight(352, 0)
+			move(input.ButtonUp, 7, 10, 24, "north0")
+		}
 		for range 2 {
 			press()
 			readPanel("VELIS SENT ONE CHILD AWAY")
 			closePanel()
+			patrolStart += 42 // Both sentries pause through the panel restore.
 			check(192, 80, "north0")
 		}
+		waitFlight(352, 176)
+		check(192, 80, "north0")
 		move(input.ButtonDown, 6, 16, 24, "south0")
 		move(input.ButtonLeft, 11, 16, 13, "west0")
 		move(input.ButtonLeft, 13, 16, 0, "west0")
 		transfer(input.ButtonLeft, forest, 28, 14, "south0")
 		transfer(input.ButtonUp, dungeon, 0, 16, "east0")
 		move(input.ButtonRight, 18, 16, 18, "east0")
-		move(input.ButtonLeft, 18, 16, 0, "west0")
+		if lit {
+			// Hold the lower patrol lane until three contacts return us to safety.
+			move(input.ButtonRight, 6, 16, 24, "east0")
+			advanceRoom(t, machine, input.ButtonUp, 16)
+			advanceRoom(t, machine, 0, 720)
+			check(0, 128, "east0")
+		} else {
+			move(input.ButtonLeft, 18, 16, 0, "west0")
+		}
 		transfer(input.ButtonLeft, forest, 28, 14, "south0")
 		move(input.ButtonDown, 1, 15, 28, "south0")
 		move(input.ButtonLeft, 1, 15, 27, "west0")

@@ -62,7 +62,7 @@ The hearts in the gold frame at the upper left show your health in the village, 
 
 You lose one heart, hear a falling tone and blink for about two seconds. Step off the spikes while you blink. If you’re still on them when blinking ends, you lose another heart and start blinking again. Lost hearts stay empty across room changes.
 
-Lose the last heart and you return to the forest entrance with three full hearts and your quest progress intact. Release the direction you were holding to move again. The village and ruins are safe.
+Lose the last heart and you return to the forest entrance with three full hearts and your quest progress intact. Release the direction you were holding to move again. The village is safe. The ruins have their own patrols and a safe landing at the west entrance.
 
 ## Collect the healing fruit
 
@@ -72,7 +72,7 @@ Walk onto the fruit with an empty heart to refill one heart and hear a rising ch
 
 ## Pass the moth
 
-A moth flies back and forth below the fruit. Touching it costs one heart and starts the same two seconds of protection as the thorns. To avoid it, walk along the road until you’re directly below the fruit, then head straight north.
+A moth flies the full width of the clearing below the fruit. Touching it costs one heart and starts the same two seconds of protection as the thorns. Line up below the fruit, wait a step south of the flight path and cross just after the moth passes. Watch for it again on the way back.
 
 To cross its path, stand three steps below the moth and press **X** when it flies near you. A star appears over the moth and it stops for about two seconds. Walk past while it’s still. When its wings start flashing, you have about half a second to get clear. Release X before casting again.
 
@@ -95,6 +95,12 @@ To leave before or after solving the puzzle, walk back to the west opening at (0
 Walk east to the glowing star at (12, 16). Press **X** (Button 2) on the star or one step north, south, east or west of it. Four blue stones appear across the gap as Light blooms. Walk right along the stones, then head north to the tablet between the torches.
 
 You can walk back across the stones. Casting again leaves them in place, even if you leave the chamber and return. Restart restores the gap.
+
+## Pass the dungeon patrols
+
+Two moths fly together across the approach to the tablet. Wait on the far side of the bridge, directly below the tablet. When the pair passes, walk north through both rows. You can also press **X** as they approach. Light near either moth stuns both for two seconds.
+
+Both patrols pause while you read. Watch them again before walking south. Losing the last heart returns you to the west entrance of the ruins with full health. The stones stay in place and you keep your discoveries.
 
 ## Read the tablet
 
