@@ -26,7 +26,7 @@ mkdir -p romkit/build
 go run ./cmd/smsengine-cli build -o romkit/build/grimoires.sms romkit/examples/grimoires/smsengine.json
 ```
 
-The Go source and all 180 tile patterns, map cells and palettes are original contributions under the [repository license](../../../LICENSE). The manifest holds the editable art. The build regenerates binary exports locally.
+The Go source and all 197 tile patterns, map cells and palettes are original contributions under the [repository license](../../../LICENSE). The manifest holds the editable art. The build regenerates binary exports locally.
 
 The traveler’s cape flutters while standing and walking. It trails to the right when facing west.
 
@@ -56,6 +56,30 @@ From the starting position, walk up four cells to the road just south of the fou
 
 To return, follow the same road west and walk off the left edge on rows 15–17. Release Left when you arrive. You can make the trip before the ceremony or after learning Light. The book, collected page and revealed letters survive the trip. Restart clears your progress.
 
+## Avoid the thorns
+
+The hearts in the gold frame at the upper left show your health in the village, forest and ruins. You start with three full hearts. Stay on the forest road to pass safely. To try the detour, start at the west entrance on the middle row of the road. Walk six steps right and two down onto the orange spikes.
+
+You lose one heart, hear a falling tone and blink for about two seconds. Step off the spikes while you blink. If you’re still on them when blinking ends, you lose another heart and start blinking again. Lost hearts stay empty across room changes.
+
+## Lives and restart
+
+The three gold diamonds below the hearts count your lives, including your current one. When the last heart empties, one diamond disappears. If any remain, you return to the west entrance of the forest or ruins with three full hearts. Release the direction you were holding to move again. Your quest progress stays intact.
+
+After the third defeat, **YOU LOSE** appears. Release **Z** if you were holding it, then press **Z** (Button 1) to start again in the village. The new game restores all three lives, refills the hearts and resets the quest.
+
+## Collect the healing fruit
+
+Use Light to [clear the roots](#open-the-forest-trail). Follow the road toward the ruins, then head north through the grass just west of the stone arch. Look for the red fruit near the trees in the northeast clearing.
+
+Walk onto the fruit with an empty heart to refill one heart and hear a rising chime. At full health the fruit stays where it is. Once collected, it stays gone even if you leave the forest or lose your last heart. Restart the game to bring it back.
+
+## Pass the moth
+
+A moth flies the full width of the clearing below the fruit. Touching it costs one heart and starts the same two seconds of protection as the thorns. Line up below the fruit, wait a step south of the flight path and cross just after the moth passes. Watch for it again on the way back.
+
+To cross its path, stand three steps below the moth and press **X** when it flies near you. A star appears over the moth and it stops for about two seconds. Walk past while it’s still. When its wings start flashing, you have about half a second to get clear. Release X before casting again.
+
 ## Open the forest trail
 
 The road ends at tangled roots under a faded star. If you arrive with an empty book, return west and [learn Light](#learn-light). Walk east along the forest road until the roots stop you. Release Right and press **X** (Button 2). The star lights up and the roots give way to a road. Walk through to explore the eastern clearing. You can do this before or after reading the inscription at the village gate.
@@ -75,6 +99,12 @@ To leave before or after solving the puzzle, walk back to the west opening at (0
 Walk east to the glowing star at (12, 16). Press **X** (Button 2) on the star or one step north, south, east or west of it. Four blue stones appear across the gap as Light blooms. Walk right along the stones, then head north to the tablet between the torches.
 
 You can walk back across the stones. Casting again leaves them in place, even if you leave the chamber and return. Restart restores the gap.
+
+## Pass the dungeon patrols
+
+Watch the moth flying up and down over the gap. It crosses the hidden bridge at (16, 16). After revealing the stones, wait for it to pass and walk east. A second moth flies across the approach to the tablet. Press **X** near a moth to stun it for two seconds. Each cast stops one moth. The other keeps flying and can still hurt you. If both are in range, Light targets the tablet guard.
+
+Both patrols pause while you read. Watch them again before walking south. If you lose a life and still have one left, the stones stay in place and you keep your discoveries.
 
 ## Read the tablet
 

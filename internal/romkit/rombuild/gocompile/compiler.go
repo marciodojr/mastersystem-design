@@ -26,16 +26,17 @@ func (importer smsImporter) Import(path string) (*types.Package, error) {
 
 type compiler struct {
 	emitter
-	files     *token.FileSet
-	info      types.Info
-	storage   map[*types.Var]storage
-	functions map[*types.Func]*function
-	order     []*function
-	trap      int
-	assets    map[types.Object]int
-	psgState  int
-	static    int
-	data      []initializer
+	files            *token.FileSet
+	info             types.Info
+	storage          map[*types.Var]storage
+	functions        map[*types.Func]*function
+	order            []*function
+	trap             int
+	assets           map[types.Object]int
+	byteEnvironments bool
+	psgState         int
+	static           int
+	data             []initializer
 }
 
 type storage struct {

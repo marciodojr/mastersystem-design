@@ -8,6 +8,7 @@ const (
 	columns     = 32
 	rows        = 24
 	solid       = 1
+	hazard      = 4
 	trailRow    = 16
 	trailColumn = 12
 	trailStart  = trailRow*columns + trailColumn
@@ -188,28 +189,28 @@ var lightRise = [6]uint8{2, 4, 6, 8, 10, 12}
 
 func drawLight(x, y uint8) {
 	if flash == 0 {
-		sms.SetSpriteCount(4)
+		sms.SetSpriteCount(5)
 		return
 	}
 	spread := lightSpread[lightStep]
 	rise := lightRise[lightStep]
 	side := lightSides[lightStep]
 	if y >= 16 {
-		sms.SetSprite(4, x, y-16, lightCore[lightStep])
-	} else {
-		sms.HideSprite(4)
-	}
-	if x >= spread && y >= rise {
-		sms.SetSprite(5, x-spread, y-rise, side)
+		sms.SetSprite(5, x, y-16, lightCore[lightStep])
 	} else {
 		sms.HideSprite(5)
 	}
-	if x <= 248-spread && y >= rise {
-		sms.SetSprite(6, x+spread, y-rise, side)
+	if x >= spread && y >= rise {
+		sms.SetSprite(6, x-spread, y-rise, side)
 	} else {
 		sms.HideSprite(6)
 	}
-	sms.SetSpriteCount(7)
+	if x <= 248-spread && y >= rise {
+		sms.SetSprite(7, x+spread, y-rise, side)
+	} else {
+		sms.HideSprite(7)
+	}
+	sms.SetSpriteCount(8)
 	advanceLight()
 }
 
@@ -263,26 +264,27 @@ func interact(position uint16, facing uint8) bool {
 	return false
 }
 
+// Unsigned offsets below the start wrap past the span. A single comparison
+// checks both ends of each range on the Z80.
 func nearGate(position uint16) bool {
 	col := position & (columns - 1)
-	return col >= 26 && col <= 28 && position >= 13*columns && position < 17*columns
+	return col-26 <= 2 && position-13*columns < 4*columns
 }
 
 // Only the west approach can reach the faded marker before the reveal.
 func nearTrail(position uint16) bool {
 	col := position & (columns - 1)
-	return col >= trailColumn-2 && col < trailColumn && position >= (trailRow-1)*columns && position < (trailRow+2)*columns
+	return col-(trailColumn-2) < 2 && position-(trailRow-1)*columns < 3*columns
 }
 
 func nearFloorStar(position uint16) bool {
-	return position >= floorStar-1 && position <= floorStar+1 || position == floorStar-columns || position == floorStar+columns
+	return position-(floorStar-1) <= 2 || position == floorStar-columns || position == floorStar+columns
 }
 
 func revealStones() {
-	sms.SetBackgroundTile(16, 14, stonePattern)
-	sms.SetBackgroundTile(16, 15, stonePattern)
-	sms.SetBackgroundTile(16, 16, stonePattern)
-	sms.SetBackgroundTile(16, 17, stonePattern)
+	for col := uint8(14); col < 18; col++ {
+		sms.SetBackgroundTile(16, col, stonePattern)
+	}
 }
 
 func revealTrail() {
@@ -360,12 +362,12 @@ func dialogue(position uint16, facing, remaining uint8) bool {
 }
 
 func onForestRoad(y uint8) bool {
-	return y >= 15*8 && y <= 17*8
+	return y-15*8 <= 2*8
 }
 
 func passable(cell uint16) bool {
 	if currentRoom == dungeonRoom {
-		if stonesOpen && cell >= firstStone && cell < firstStone+4 {
+		if stonesOpen && cell-firstStone < 4 {
 			return true
 		}
 		return sms.EnvironmentFlags(DungeonTerrain, cell)&solid == 0
@@ -377,6 +379,137 @@ func passable(cell uint16) bool {
 		return sms.EnvironmentFlags(Trees, cell)&solid == 0
 	}
 	return sms.EnvironmentFlags(Terrain, cell)&solid == 0
+}
+
+const (
+	fruitRow    = 5
+	fruitColumn = 24
+	fullHeart   = 180
+	emptyHeart  = 181
+)
+
+var lives uint8 = 3
+var hearts uint8 = 3
+var fruitTaken bool
+var grace uint8
+var healthChanged bool
+
+// The bridge moth flies over the gap. Both paths take 176 updates each way.
+var mothX, mothY, leftEdge, rightEdge, velocity, flight, stunned uint8
+var bridgeY, bridgeVelocity, bridgeFlight, bridgeStun uint8
+
+func patrol(x, y uint8) {
+	// Widen horizontal spell distance so the far edge cannot wrap to column zero.
+	// One cast targets one moth. On the east side, prefer the tablet
+	// guard if both are in range.
+	hit := flash == 24 && y-mothY+24 <= 48 && uint16(x)-uint16(mothX)+24 <= 48
+	if hit {
+		stunned = 120
+	} else if stunned > 0 {
+		stunned--
+	} else {
+		flight++
+		if flight&1 == 0 {
+			if mothX == leftEdge {
+				velocity = 1
+			}
+			if mothX == rightEdge {
+				velocity = 255 // Move left by one pixel with uint8 wraparound.
+			}
+			mothX = mothX + velocity
+		}
+	}
+	if currentRoom != dungeonRoom {
+		return
+	}
+	if flash == 24 && !hit && x-16*8+24 <= 48 && y-bridgeY+24 <= 48 {
+		bridgeStun = 120
+	} else if bridgeStun > 0 {
+		bridgeStun--
+	} else {
+		bridgeFlight++
+		if bridgeFlight&1 == 0 {
+			if bridgeY == 8*8 {
+				bridgeVelocity = 1
+			}
+			if bridgeY == 19*8 {
+				bridgeVelocity = 255
+			}
+			bridgeY = bridgeY + bridgeVelocity
+		}
+	}
+}
+
+func wing(frame, timer uint8) uint8 {
+	// Alternate with the flying pose during the last half second.
+	if timer > 32 || timer&4 != 0 {
+		return 200
+	}
+	if frame&8 != 0 {
+		return 199
+	}
+	return 198
+}
+
+func drawHealth() {
+	for i := uint8(0); i < 3; i++ {
+		pattern := uint16(emptyHeart)
+		if i < hearts {
+			pattern = fullHeart
+		}
+		// The lower halves follow the two upper halves and the thorn tile.
+		sms.SetBackgroundTile(0, 1+i, pattern)
+		// Gold diamonds in the lower trim count remaining lives.
+		if i < lives {
+			pattern = pattern + 18
+		}
+		sms.SetBackgroundTile(1, 1+i, pattern+3)
+	}
+	if currentRoom == forestRoom && fruitTaken {
+		sms.SetBackgroundTile(fruitRow, fruitColumn, 0)
+	}
+	healthChanged = false
+}
+
+// YOU LOSE    Z TO RESTART
+var loss = [24]uint8{25, 15, 21, 0, 12, 15, 19, 5, 0, 0, 0, 0, 26, 0, 20, 15, 0, 18, 5, 19, 20, 1, 18, 20}
+
+func gameOver() {
+	sms.WaitVBlank()
+	sms.SetSpriteCount(0)
+	drawHealth()
+	for i := uint8(0); i < 24; i++ {
+		sms.WaitVBlank()
+		sms.StepAudio()
+		sms.SetBackgroundTile(12, 4+i, glyphBase+uint16(loss[i]))
+	}
+	down := sms.Button1Pressed()
+	for {
+		sms.WaitVBlank()
+		sms.StepAudio()
+		pressed := sms.Button1Pressed()
+		if pressed && !down {
+			sms.Restart()
+		}
+		down = pressed
+	}
+}
+
+// A hit starts a new protection interval. Return true on defeat.
+func takeDamage() bool {
+	sms.PlayCue(Hurt)
+	healthChanged = true
+	grace = 120 // About two seconds at the NTSC frame rate.
+	hearts--
+	if hearts != 0 {
+		return false
+	}
+	lives--
+	if lives == 0 {
+		gameOver()
+	}
+	hearts = 3
+	return true
 }
 
 func walk(position uint16) {
@@ -397,6 +530,7 @@ func walk(position uint16) {
 	// Replace the map preview with grass and draw the page independently.
 	sms.WaitVBlank()
 	sms.SetBackgroundTile(pageRow, pageColumn, 0)
+	sms.HideSprite(4)
 	sms.StartMusic(VillageTheme)
 	var phase uint8
 	var ambientFrame uint8
@@ -425,6 +559,7 @@ func walk(position uint16) {
 		sms.WaitVBlank()
 		// Preserve the crossing key even when the destination faces a different way.
 		if transfer {
+			sms.HideSprite(4)
 			sms.StepAudio()
 			arrivalKey = facing
 			arriving = true
@@ -436,12 +571,21 @@ func walk(position uint16) {
 					revealStones()
 				}
 				facing = east
+				leftEdge = 18 * 8
+				rightEdge = 29 * 8
+				mothY = 12 * 8
+				bridgeY = 8 * 8
+				bridgeFlight = 0
+				bridgeStun = 0
 			} else if currentRoom == forestRoom {
 				if facing == west {
 					sms.StopAmbience()
 					facing = south
 				}
 				sms.StageTilemap(Woods)
+				leftEdge = 16 * 8
+				rightEdge = 31 * 8
+				mothY = 8 * 8
 				if trailOpen {
 					revealTrail()
 				}
@@ -449,6 +593,10 @@ func walk(position uint16) {
 				sms.StageTilemap(Village)
 				sms.SetBackgroundTile(pageRow, pageColumn, 0)
 			}
+			mothX = leftEdge
+			flight = 0
+			stunned = 0
+			drawHealth()
 			transfer = false
 			show = true
 			if flash > 0 {
@@ -457,6 +605,9 @@ func walk(position uint16) {
 			held = sms.Button1Pressed()
 			castHeld = sms.Button2Pressed()
 			continue
+		}
+		if healthChanged {
+			drawHealth()
 		}
 		// Commit the artwork and collision together as the star blooms.
 		if lightingStones && flash == 16 {
@@ -475,12 +626,23 @@ func walk(position uint16) {
 			sms.HideSprite(0)
 		}
 		sms.SetSprite(1, x, y, bodies[frame])
-		if currentRoom != villageRoom || hasLight {
+		if currentRoom != villageRoom {
+			sms.SetSprite(2, mothX, mothY, wing(flight, stunned))
+			if currentRoom == dungeonRoom {
+				sms.SetSprite(4, 16*8, bridgeY, wing(bridgeFlight, bridgeStun))
+			}
+		} else if hasLight {
 			sms.HideSprite(2)
 		} else {
 			sms.SetSprite(2, pageColumn*8, pageRow*8-lift, pagePattern)
 		}
+
 		sms.SetSprite(3, capeX, y, cape)
+		if currentRoom != villageRoom && grace&4 != 0 {
+			sms.HideSprite(0)
+			sms.HideSprite(1)
+			sms.HideSprite(3)
+		}
 		drawLight(x, y)
 		// Start the inscription as the star blooms. Retain arch palette and priority.
 		if revealed && flash < 16 && litLetters < 5 {
@@ -506,9 +668,15 @@ func walk(position uint16) {
 			continue
 		}
 
+		if currentRoom != villageRoom {
+			patrol(x, y)
+		}
+		if grace > 0 {
+			grace--
+		}
 		// Wait for the crossing direction to be released at the landing cell.
 		if arriving {
-			if arrivalKey == east && sms.RightPressed() || arrivalKey == west && sms.LeftPressed() || arrivalKey == north && sms.UpPressed() {
+			if arrivalKey == east && sms.RightPressed() || arrivalKey == west && sms.LeftPressed() || arrivalKey == north && sms.UpPressed() || arrivalKey == south && sms.DownPressed() {
 				continue
 			}
 			arriving = false
@@ -587,6 +755,12 @@ func walk(position uint16) {
 				x++
 			}
 			remaining--
+			if remaining == 0 && currentRoom == forestRoom && position == fruitRow*columns+fruitColumn && !fruitTaken && hearts < 3 {
+				fruitTaken = true
+				hearts++
+				healthChanged = true
+				sms.PlayCue(Heal)
+			}
 			if remaining == 6 {
 				pose = 1
 				if leftFoot {
@@ -595,6 +769,24 @@ func walk(position uint16) {
 			} else if remaining == 1 {
 				pose = 0
 			}
+		}
+		// Only sample the destination terrain at rest. Check the moving
+		// moth against the traveler's feet on every update.
+		if currentRoom != villageRoom && grace == 0 &&
+			(currentRoom == forestRoom && remaining == 0 && sms.EnvironmentFlags(Trees, position)&hazard != 0 ||
+				stunned == 0 && y-mothY+6 <= 12 && x+6 >= mothX && x <= mothX+6 ||
+				currentRoom == dungeonRoom && bridgeStun == 0 && x-16*8+6 <= 12 && y-bridgeY+6 <= 12) && takeDamage() {
+			// Both rooms have a safe western landing.
+			remaining = 0
+			pose = 0
+			position = trailRow * columns
+			x = 0
+			y = trailRow * 8
+			arriving = true
+			arrivalKey = facing
+			facing = east
+			flash = 0
+			lightingTrail = false
 		}
 	}
 }
@@ -608,7 +800,9 @@ func main() {
 	for pattern := uint16(0); pattern < count; pattern++ {
 		sms.UploadTile(pattern, VillageTiles, pattern)
 	}
-	sms.UploadTilemap(Village)
+	sms.StageTilemap(Village)
+	drawHealth()
+	sms.ShowDisplay()
 	if !loadTraveler() {
 		return
 	}

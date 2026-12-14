@@ -74,6 +74,7 @@ func (c *compiler) registerSMS() (*types.Package, []operation) {
 	add("StartEffect", c.startEffect, 0, true, nil, named["Effect"])
 	add("StepEffect", c.stepEffect, 0, true, nil)
 	add("StageTilemap", func() { c.uploadTilemap(true) }, 0, false, nil, named["Tilemap"])
+	add("Restart", func() { c.word(jump, 0) }, 0, false, nil)
 	add("ShowDisplay", func() { c.videoRegister(1, 0x40); c.emit(0xc9) }, 0, false, nil)
 	add("UploadTilemap", func() { c.uploadTilemap(false) }, 0, false, nil, named["Tilemap"])
 	add("TileCount", c.assetWord, 0, false, u16, named["Tiles"])
@@ -154,6 +155,7 @@ func (c *compiler) assetDeclarations(assets []Asset) (*ast.File, []linkedAsset, 
 	if err != nil {
 		return nil, nil, err
 	}
+	c.byteEnvironments = CanPackEnvironments(assets)
 	var linked []linkedAsset
 	for _, asset := range assets {
 		linked = append(linked, linkedAsset{Asset: asset, label: c.label()})
@@ -162,8 +164,30 @@ func (c *compiler) assetDeclarations(assets []Asset) (*ast.File, []linkedAsset, 
 	return file, linked, err
 }
 
+// CanPackEnvironments reports whether the shared EnvironmentFlags reader
+// can use byte indexing. One wide flag requires words in every room.
+func CanPackEnvironments(assets []Asset) bool {
+	for _, a := range assets {
+		if a.Kind != "environment" {
+			continue
+		}
+		for i := 1; i < len(a.Data); i += 2 {
+			if a.Data[i] != 0 {
+				return false
+			}
+		}
+	}
+	return true
+}
+
 func (c *compiler) emitAsset(asset linkedAsset) {
 	c.bind(asset.label)
+	if asset.Kind == "environment" && c.byteEnvironments {
+		for i := 0; i < len(asset.Data); i += 2 {
+			c.emit(asset.Data[i])
+		}
+		return
+	}
 	if asset.Kind == "tiles" {
 		count := len(asset.Data) / 32
 		c.emit(byte(count), byte(count>>8))

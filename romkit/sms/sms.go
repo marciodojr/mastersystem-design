@@ -151,6 +151,10 @@ func SetAmbienceAttenuation(amount uint8) { targetOnly() }
 // separately from StartEffect and StepEffect.
 func StepAudio() { targetOnly() }
 
+// Restart jumps to cartridge startup, reinitializing the stack and globals.
+// It does not reset hardware registers or VRAM and never returns.
+func Restart() { targetOnly() }
+
 func targetOnly() {
 	panic("sms hardware operations can only run in an SMS ROM built by smsengine")
 }

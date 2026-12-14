@@ -10,6 +10,8 @@ This top-down action RPG for the Sega Master System has one guiding rule. **Ever
 
 ## Progress across releases
 
+In [v1.15.0](../../releases/v1.15.0.md) the traveler can heal with forest fruit, stun moths with Light and restart after losing three lives.
+
 In [v1.14.0](../../releases/v1.14.0.md) the traveler can enter the ruins, cross the broken floor and bring the tablet’s clue to the keeper.
 
 In [v1.13.0](../../releases/v1.13.0.md) the traveler can open the forest trail with Light and return to the village. Playtest feedback led to widening the crossing to cover the whole road.
@@ -29,6 +31,10 @@ In [v1.13.0](../../releases/v1.13.0.md) the traveler can open the forest trail w
 | Reveal stepping stones with Light | Released | [v1.14.0 · 84](../../milestones/84-stepping-stones.md) |
 | Bring the tablet’s clue to the keeper | Released | [v1.14.0 · 85](../../milestones/85-tablet.md) |
 | Playtest the three-room journey without hints | Complete | [v1.14.0 · 86](../../milestones/86-three-room-journey.md) |
+| Lose hearts on thorns and recover at the forest entrance | Released | [v1.15.0 · 89](../../milestones/89-forest-health.md) |
+| Restore one heart with the forest fruit | Released | [v1.15.0 · 90](../../milestones/90-healing-fruit.md) |
+| Evade the patrols or stun them with Light | Released | [v1.15.0 · 91](../../milestones/91-forest-patrol.md) |
+| Cross the vertical patrol and restart after three lives | Released | [v1.15.0 · 92](../../milestones/92-encounter-playtest.md) |
 | Explore a dungeon and finish the 20–30 minute adventure | Planned | [Larger adventure](../../roadmaps/v1.12.0.md#beyond-the-village) · Unscheduled |
 | Expand to five NPCs, a main quest, two optional quests and one consequential choice | Planned | Unscheduled |
 | Use three spells in exploration and combat against three enemy types and a boss | Planned | Unscheduled |
@@ -74,7 +80,9 @@ Keep the keeper, pedestal, inscription and fountain in the village. On return, r
 
 ### Feedback from the first dungeon
 
-Players asked about collectibles, player health, enemies and hazards during the [three-room playtest](../../milestones/86-three-room-journey.md). The loose page already teaches Light. A useful next experiment would be a single encounter where the player can see health change, recognize a danger and decide whether to collect an item. The reward, damage rules and recovery behavior remain open design questions.
+Players asked about collectibles, player health, enemies and hazards during the [three-room playtest](../../milestones/86-three-room-journey.md). The loose page already teaches Light. The [forest detour](../../../romkit/examples/grimoires/README.md#avoid-the-thorns) now has three hearts and a patch of thorns south of the road. Losing the last heart costs one life. The first two defeats return the traveler to the west entrance of the current room without undoing the quest. A fruit in the northeast clearing beyond the roots restores one missing heart once per game. A healthy traveler can leave it for the return trip. A [moth](../../milestones/91-forest-patrol.md) crosses the entire clearing below the fruit. Two more guard the approach to the tablet. Cross after they pass or use Light to stop one for two seconds. The other keeps moving. Both routes through the [encounter playtest](../../milestones/92-encounter-playtest.md) reached the keeper in SMS Engine and Genesis Plus GX.
+
+After player feedback, one moth now flies vertically across the hidden bridge at (16, 16). The other flies horizontally below the tablet. Three gold diamonds count lives. After the third defeat, the game displays **YOU LOSE** and waits for a fresh Z press to restart the quest. The playtest still needs observations of how players respond to damage and discover healing, stunning and recovery.
 
 ### Dungeon and campaign
 
@@ -108,7 +116,7 @@ The village theme keeps time while the fountain fades with distance. Pickup and 
 
 ## Cartridge and verification
 
-- Start with the fixed 32 KiB cartridge. The [released opening](../../releases/v1.12.0.md) left 13,245 bytes free. The [playable crossing](../../milestones/78-forest-crossing.md) left 9,060 bytes free. The [forest puzzle](../../milestones/79-forest-trail.md) left 8,203 bytes free. Widening the crossing leaves 7,997 bytes free. A [third screen with shared art](../../milestones/80-round-trip.md#cartridge-and-dungeon-budget) leaves 4,918 bytes for dungeon code and new assets. The [authored third room](../../milestones/82-ruined-chamber.md) leaves 3,410 bytes before adding the crossing. The [connected rooms](../../milestones/83-forest-ruins.md) leave 2,512 bytes. The [stepping stones](../../milestones/84-stepping-stones.md) leave 1,920 bytes. The ruins ambience and [tablet dialogue](../../milestones/85-tablet.md) leave 1,128 bytes.
+- Start with the fixed 32 KiB cartridge. The [released opening](../../releases/v1.12.0.md) left 13,245 bytes free. The [playable crossing](../../milestones/78-forest-crossing.md) left 9,060 bytes free. The [forest puzzle](../../milestones/79-forest-trail.md) left 8,203 bytes free. Widening the crossing leaves 7,997 bytes free. A [third screen with shared art](../../milestones/80-round-trip.md#cartridge-and-dungeon-budget) leaves 4,918 bytes for dungeon code and new assets. The [authored third room](../../milestones/82-ruined-chamber.md) leaves 3,410 bytes before adding the crossing. The [connected rooms](../../milestones/83-forest-ruins.md) leave 2,512 bytes. The [stepping stones](../../milestones/84-stepping-stones.md) leave 1,920 bytes. The ruins ambience and [tablet dialogue](../../milestones/85-tablet.md) leave 1,128 bytes. [Compact environment grids](../../milestones/88-cartridge-layout.md) bring the available space to 3,430 bytes before the first encounter.
 - Use 32 × 24 tile rooms, shared patterns and two palette slots. Keep story flags and interactions in [game code](../../../romkit/examples/grimoires/cmd/main.go). Author artwork, collision and placements in [Map](../../guides/smsengine-workspace.md#switch-or-create-rooms).
 - Progress currently lasts until reset. Prove a save, power cycle and restore on the intended cartridge before relying on battery-backed SRAM.
 - Replay important routes in SMS Engine and an independent emulator. Track physical console results separately. The opening has emulator evidence. A physical cartridge test and uncoached feedback on the opening remain outstanding.

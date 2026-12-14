@@ -287,9 +287,21 @@ func checkPageAudio(t *testing.T, rom []byte, project rombuild.Manifest) {
 		b := &trackBus{controls: buttons}
 		copy(b.memory[:], rom)
 		cpu := z80.NewCPU(b, b)
-		for i := 0; i < 4000000; i++ {
-			cpu.Step()
+		var start, worst uint64
+		for i := 0; i < len(buttons)*5000; i++ {
+			n := len(b.writes)
+			ticks := cpu.Step().TotalTStates
+			if len(b.writes) != n {
+				if n > 60 {
+					worst = max(worst, ticks-start)
+				}
+				start = ticks
+			}
 			if len(b.writes) == len(buttons) {
+				if worst >= 59736 {
+					t.Fatalf("quest update too long: %d", worst)
+				}
+				t.Logf("longest quest update: %d T-states", worst)
 				transfers = b.transfers
 				return b.writes[60 : len(buttons)-1]
 			}
@@ -307,6 +319,13 @@ func checkPageAudio(t *testing.T, rom []byte, project rombuild.Manifest) {
 	hold(right, 24)
 	hold(right, 11*8)
 	hold(cast, 32)
+	cleared := bytes.Clone(buttons)
+	// Cast on the patrol row with both side sparks, cape and moth active.
+	hold(right, 9*8)
+	hold(up, 8*8)
+	hold(cast, 36)
+	trace()
+	buttons = bytes.Clone(cleared)
 	hold(right, 17*8)
 	hold(up, 16)
 	atArch := len(buttons)
@@ -329,6 +348,56 @@ func checkPageAudio(t *testing.T, rom []byte, project rombuild.Manifest) {
 	if tripTransfers != transfers+2 {
 		t.Fatalf("expected two extra name table uploads, got %d vs %d", tripTransfers, transfers)
 	}
+	// The fruit is east of the roots. Compare each visit with waiting
+	// one step short, after the same spell and damage cues.
+	buttons = cleared
+	hold(right, 13*8)
+	hold(up, 10*8)
+	full := len(buttons)
+	hold(up, 8)
+	hold(idle, 24)
+	fullVisit := trace()
+	for i := full; i < len(buttons); i++ {
+		buttons[i] = idle
+	}
+	for i, writes := range trace() {
+		if !bytes.Equal(writes, fullVisit[i]) {
+			t.Fatalf("full-health fruit changed PSG at update %d", i+60)
+		}
+	}
+	hold(down, 10*8)
+	hold(left, 18*8)
+	hold(down, 8)
+	// Step onto thorns during Light. Damage must replace the unfinished cue.
+	overlap := len(buttons)
+	hold(cast, 1)
+	hold(down, 8)
+	interrupted := trace()
+	buttons[overlap] = idle
+	silent := trace()
+	for i, w := range silent {
+		if i >= overlap+5+8-1-60 && !bytes.Equal(w, interrupted[i]) {
+			t.Fatalf("damage did not replace Light at update %d", i+60)
+		}
+	}
+	if bytes.Equal(interrupted[overlap-60], silent[overlap-60]) {
+		t.Fatal("missing cue change on damage")
+	}
+	hold(idle, 130)
+	hold(up, 16)
+	hold(right, 18*8)
+	hold(up, 10*8)
+	approach := len(buttons)
+	hold(up, 8)
+	hold(idle, 20)
+	hold(down, 8)
+	hold(up, 8)
+	hold(idle, 24)
+	fruitVisit := trace()
+	for i := approach; i < len(buttons); i++ {
+		buttons[i] = idle
+	}
+	fruitScore := trace()
 	buttons = pageButtons
 	// Stay by the pedestal without interacting for the music-only reference.
 	for i := beforePickup; i < len(buttons); i++ {
@@ -348,6 +417,12 @@ func checkPageAudio(t *testing.T, rom []byte, project rombuild.Manifest) {
 				copy(reference[frame][6:9], []byte{0xc0 | step.period&15, step.period >> 4, 0xd0 | step.volume})
 				frame++
 			}
+		}
+	}
+	overlay(fruitScore, approach+8-1, []note{{3, 170, 4}, {3, 113, 4}, {5, 85, 5}, {4, 85, 10}})
+	for i, writes := range fruitVisit {
+		if !bytes.Equal(writes, fruitScore[i]) {
+			t.Fatalf("fruit PSG update %d: got %x, want %x", i+60, writes, fruitScore[i])
 		}
 	}
 	overlay(reference, pickup, []note{
@@ -441,6 +516,28 @@ func checkCrossingAudio(t *testing.T, rom []byte) {
 	for i, writes := range trace() {
 		if !bytes.Equal(writes, reference[i]) {
 			t.Fatalf("PSG diverged at update %d: %x vs %x", i, writes, reference[i])
+		}
+	}
+
+	// Stop on the thorns. Expect one cue on entry and another every
+	// 120 updates until the third hit returns the traveler to safety.
+	hold(270, 300, 0xff)
+	hold(270, 48, 0xf7)
+	hold(330, 16, 0xfd)
+	for hit := range 3 {
+		frame := 330 + 16 - 1 + hit*120
+		for _, note := range []struct{ frames, period, volume int }{
+			{3, 213, 3}, {3, 338, 4}, {4, 507, 6}, {4, 676, 10},
+		} {
+			for range note.frames {
+				copy(reference[frame][6:9], []byte{0xc0 | byte(note.period&15), byte(note.period >> 4), 0xd0 | byte(note.volume)})
+				frame++
+			}
+		}
+	}
+	for i, writes := range trace() {
+		if !bytes.Equal(writes, reference[i]) {
+			t.Fatalf("thorn cue update %d: got %x, want %x", i, writes, reference[i])
 		}
 	}
 }

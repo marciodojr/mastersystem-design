@@ -137,12 +137,50 @@ func TestGrimoiresVillage(t *testing.T) {
 		dungeon
 	)
 	room := village
+	var patrolStart, bridgeStart uint64
+	var bridgeFrozen bool
+	var frozen bool
+	hearts := 3
+	lives := 3
+	fruitTaken := false
+	if project.Rooms[0].Tilemap[5][24].Tile != 197 {
+		t.Fatal("missing fruit in the northern clearing")
+	}
+	// Verify each horizontal patrol covers its entire connected strip of floor.
+	for _, lane := range []struct{ room, row, left, right int }{
+		{forest, 8, 16, 31}, {dungeon, 12, 18, 29},
+	} {
+		row := project.Rooms[lane.room-1].Environment[lane.row]
+		for x := lane.left - 1; x <= lane.right+1 && x < len(row); x++ {
+			if (row[x].Properties&tilemap.Solid != 0) != (x < lane.left || x > lane.right) {
+				t.Fatalf("patrol boundary mismatch in room %d at (%d,%d)", lane.room, x, lane.row)
+			}
+		}
+	}
 	collected, lit, trail, stones := false, false, false, false
 	check := func(x, y int, pose string) {
 		t.Helper()
 		top := -8
 		if !collected && room == village {
 			top = pageTop()
+		}
+		flight := machine.FrameNumber() - patrolStart
+		left, width := 128, 120
+		if room == dungeon {
+			left, width = 144, 88
+		}
+		offset := int(flight/2) % (2 * width)
+		moth := left + min(offset, 2*width-offset)
+		bridgeFlight := machine.FrameNumber() - bridgeStart
+		bridgeOffset := int(bridgeFlight/2) % 176
+		bridgeY := 64 + min(bridgeOffset, 176-bridgeOffset)
+		bridgeWing := 198 + bridgeFlight/8%2
+		if bridgeFrozen {
+			bridgeWing = 200
+		}
+		wing := 198 + flight/8%2
+		if frozen {
+			wing = 200
 		}
 		phase := (machine.FrameNumber() - peak) % 32 / 8
 		water := [4]int{85, 87, 27, 83}[phase]
@@ -157,9 +195,9 @@ func TestGrimoiresVillage(t *testing.T) {
 		if index < 0 {
 			t.Fatalf("missing pose %s", pose)
 		}
-		background := *project.Tilemap
+		background, scenery := *project.Tilemap, project.Scenery
 		if room != village {
-			background = project.Rooms[room-1].Tilemap
+			background, scenery = project.Rooms[room-1].Tilemap, project.Rooms[room-1].Scenery
 		}
 		for row, cells := range background {
 			for col, cell := range cells {
@@ -169,6 +207,19 @@ func TestGrimoiresVillage(t *testing.T) {
 						cell.Tile = [4]int{177, 178, 163, 176}[phase]
 					case 177:
 						cell.Tile = [4]int{163, 176, 177, 178}[phase]
+					}
+				}
+				if room == forest && fruitTaken && row == 5 && col == 24 {
+					cell.Tile = 0
+				}
+				if row < 2 && col >= 1 && col <= 3 {
+					cell.Palette = 0
+					cell.Tile = 180 + 3*row
+					if row == 1 && col <= lives {
+						cell.Tile += 18
+					}
+					if col > hearts {
+						cell.Tile++
 					}
 				}
 				if room == dungeon && stones && row == 16 && col >= 14 && col <= 17 {
@@ -189,16 +240,16 @@ func TestGrimoiresVillage(t *testing.T) {
 					cell.Tile = water + col - 15
 				}
 				checkRoomPixels(t, machine, row, col, func(pixel int) byte {
-					bg := project.Tiles.Tiles[cell.Tile][pixel]
-					if room == village {
-						if overlay := project.Scenery[row][col]; overlay != nil {
+					bg, bank := project.Tiles.Tiles[cell.Tile][pixel], cell.Palette
+					if scenery != nil {
+						if overlay := scenery[row][col]; overlay != nil {
 							if ink := project.Tiles.Tiles[overlay.Tile][pixel]; ink != 0 {
-								bg = ink
+								bg, bank = ink, overlay.Palette
 							}
 						}
 					}
 					if cell.Priority && bg != 0 {
-						return colors[cell.Palette][bg]
+						return colors[bank][bg]
 					}
 					for _, part := range sprites[index].Parts {
 						dx := 8*col + pixel%8 - x - part.X
@@ -221,13 +272,29 @@ func TestGrimoiresVillage(t *testing.T) {
 							return colors[0][project.Tiles.Tiles[0][pixel]]
 						}
 					}
+					if room == forest && row == 8 || room == dungeon && row == 12 {
+						offset := 8*col + pixel%8 - moth
+						if offset >= 0 && offset < 8 {
+							if ink := project.Tiles.Tiles[wing][pixel/8*8+offset]; ink != 0 {
+								return colors[1][ink]
+							}
+						}
+					}
 					dx, dy := 8*col+pixel%8-capeX, 8*row+pixel/8-y
 					if dx >= 0 && dx < 8 && dy >= 0 && dy < 8 {
 						if ink := project.Tiles.Tiles[cape][8*dy+dx]; ink != 0 {
 							return colors[1][ink]
 						}
 					}
-					return colors[cell.Palette][bg]
+					if room == dungeon && col == 16 {
+						dy := row*8 + pixel/8 - bridgeY
+						if dy >= 0 && dy < 8 {
+							if ink := project.Tiles.Tiles[bridgeWing][8*dy+pixel%8]; ink != 0 {
+								return colors[1][ink]
+							}
+						}
+					}
+					return colors[bank][bg]
 				})
 			}
 		}
@@ -252,6 +319,10 @@ func TestGrimoiresVillage(t *testing.T) {
 					t.Fatalf("crossing blank for %d frames", blanks)
 				}
 				room = destination
+				if room != village {
+					patrolStart = machine.FrameNumber()
+					bridgeStart = patrolStart
+				}
 				t.Logf("destination room=%d visible on frame %d of press", room, i+1)
 				check(col*8, row*8, pose)
 				advanceRoom(t, machine, key, 24)
@@ -269,6 +340,35 @@ func TestGrimoiresVillage(t *testing.T) {
 		} else {
 			transfer(input.ButtonRight, forest, 0, row, "east0")
 		}
+	}
+	// Damage during the return trip must preserve the quest. Hold Down
+	// through the last hit so the landing cannot start a new step.
+	thorns := func() {
+		t.Helper()
+		move(input.ButtonRight, 6, 16, 6, "east0")
+		advanceRoom(t, machine, input.ButtonDown, 16)
+		advanceRoom(t, machine, 0, 6)
+		// The traveler blinks off, revealing the thorn pattern underfoot.
+		checkRoomPixels(t, machine, 18, 6, func(pixel int) byte { return colors[0][project.Tiles.Tiles[182][pixel]] })
+		advanceRoom(t, machine, input.ButtonUp, 8)
+		advanceRoom(t, machine, input.ButtonDown, 8) // re-enter during grace
+		advanceRoom(t, machine, 0, 4)
+		hearts = 2
+		check(48, 144, "south0")
+		advanceRoom(t, machine, input.ButtonRight, 8) // still on the same patch
+		advanceRoom(t, machine, 0, 80)                // still protected after 114 updates
+		check(56, 144, "east0")
+		advanceRoom(t, machine, 0, 16) // second hit after 120 updates
+		hearts = 1
+		check(56, 144, "east0")
+		advanceRoom(t, machine, input.ButtonUp, 8)
+		advanceRoom(t, machine, 0, 132) // off the patch when protection expires
+		check(56, 136, "north0")
+		advanceRoom(t, machine, input.ButtonDown, 144)
+		hearts = 3
+		lives--
+		check(0, 128, "east0")
+		advanceRoom(t, machine, 0, 4)
 	}
 	var cycle [64]int
 	var holds [3]int
@@ -446,6 +546,7 @@ func TestGrimoiresVillage(t *testing.T) {
 	move(input.ButtonDown, 5, 16, 14, "south0")
 	move(input.ButtonRight, 17, 16, 31, "east0")
 	cross(16)
+	thorns() // The book must still unlock the loose page after respawn.
 	cross(16)
 	move(input.ButtonLeft, 17, 16, 14, "west0")
 	move(input.ButtonUp, 2, 14, 14, "north0")
@@ -504,6 +605,10 @@ func TestGrimoiresVillage(t *testing.T) {
 	move(input.ButtonDown, 2, 16, 27, "south0")
 	move(input.ButtonRight, 4, 16, 31, "east0")
 	cross(16)
+	waitFlight := func(period, target uint64) {
+		elapsed := machine.FrameNumber() - patrolStart
+		advanceRoom(t, machine, 0, int((period+target-elapsed%period)%period))
+	}
 	visitTablet := func() {
 		// Cast one cell outside the trigger, step into range and press
 		// again during cooldown. Holding the rejected press must not queue it.
@@ -518,6 +623,75 @@ func TestGrimoiresVillage(t *testing.T) {
 		check(88, 128, "east0")
 		cast() // A second cast cannot close the trail.
 		check(88, 128, "east0")
+		if lit {
+			// Reach the clearing beyond the roots at full health.
+			move(input.ButtonRight, 13, 16, 24, "east0")
+			waitFlight(480, 0)
+			move(input.ButtonUp, 11, 5, 24, "north0")
+			waitFlight(480, 240)
+			check(192, 40, "north0")
+			move(input.ButtonDown, 11, 16, 24, "south0")
+			move(input.ButtonLeft, 18, 16, 6, "west0")
+			advanceRoom(t, machine, input.ButtonDown, 16)
+			advanceRoom(t, machine, 0, 130)
+			hearts = 1
+			check(48, 144, "south0")
+			advanceRoom(t, machine, input.ButtonUp, 16)
+			advanceRoom(t, machine, 0, 120)
+			move(input.ButtonRight, 18, 16, 24, "east0")
+			waitFlight(480, 0)
+			move(input.ButtonUp, 10, 6, 24, "north0")
+			fruitTaken = true
+			hearts = 2
+			move(input.ButtonUp, 1, 5, 24, "north0")
+			// Revisit while still hurt, cross rooms and respawn.
+			move(input.ButtonDown, 1, 6, 24, "south0")
+			move(input.ButtonUp, 1, 5, 24, "north0")
+			waitFlight(480, 240)
+			check(192, 40, "north0")
+			move(input.ButtonDown, 11, 16, 24, "south0")
+			move(input.ButtonLeft, 24, 16, 0, "west0")
+			cross(16)
+			cross(16)
+			// Four rows away is outside Light's range. At three rows,
+			// an accepted spell freezes the moth even while walking past.
+			move(input.ButtonRight, 20, 16, 20, "east0")
+			move(input.ButtonUp, 4, 12, 20, "north0")
+			cast()
+			check(160, 96, "north0")
+			move(input.ButtonUp, 1, 11, 20, "north0")
+			// Align the moth over the crossing at column 20.
+			waitFlight(480, 63)
+			advanceRoom(t, machine, input.Button2, 2)
+			advanceRoom(t, machine, 0, 2)
+			advanceRoom(t, machine, input.Button2, 30) // early press held past cooldown
+			advanceRoom(t, machine, input.Button2|input.ButtonUp, 32)
+			advanceRoom(t, machine, input.Button2, 4)
+			frozen = true
+			patrolStart += 69
+			check(160, 56, "north0")
+			advanceRoom(t, machine, input.Button2, 24)
+			patrolStart += 24
+			check(160, 56, "north0")
+			advanceRoom(t, machine, input.Button2, 4)
+			patrolStart += 4
+			frozen = false
+			check(160, 56, "north0")
+			advanceRoom(t, machine, input.Button2|input.ButtonDown, 8)
+			advanceRoom(t, machine, input.Button2, 24)
+			patrolStart += 24
+			hearts = 1
+			check(160, 64, "south0")
+			advanceRoom(t, machine, input.ButtonDown, 64)
+			advanceRoom(t, machine, 0, 120)
+			move(input.ButtonLeft, 14, 16, 6, "west0")
+			advanceRoom(t, machine, input.ButtonDown, 16)
+			advanceRoom(t, machine, 0, 270)
+			hearts = 3
+			lives--
+			check(0, 128, "east0")
+			move(input.ButtonRight, 11, 16, 11, "east0")
+		}
 		move(input.ButtonRight, 18, 16, 29, "east0")
 		// Approach the arch from the road and check both flanking pillars.
 		move(input.ButtonUp, 2, 15, 29, "north0")
@@ -534,6 +708,7 @@ func TestGrimoiresVillage(t *testing.T) {
 		move(input.ButtonRight, 10, 16, 10, "east0")
 		cast() // Two cells short of the star.
 		move(input.ButtonRight, 5, 16, 13, "east0")
+		waitFlight(352, 0)
 		cast()
 		stones = true
 		check(104, 128, "east0")
@@ -546,19 +721,54 @@ func TestGrimoiresVillage(t *testing.T) {
 		}
 		move(input.ButtonRight, 2, 16, 19, "east0")
 		move(input.ButtonRight, 5, 16, 24, "east0")
-		move(input.ButtonUp, 7, 10, 24, "north0")
+		if lit {
+			// Cast from three rows below the tablet guard.
+			move(input.ButtonUp, 1, 15, 24, "north0")
+			waitFlight(352, 95)
+			cast()
+			frozen = true
+			patrolStart += 35
+			check(192, 120, "north0") // The bridge moth kept moving.
+			frozen = false
+			advanceRoom(t, machine, input.ButtonUp, 40)
+			advanceRoom(t, machine, 0, 56)
+			patrolStart += 86
+			check(192, 80, "north0")
+		} else {
+			waitFlight(352, 0)
+			move(input.ButtonUp, 7, 10, 24, "north0")
+		}
 		for range 2 {
 			press()
 			readPanel("VELIS SENT ONE CHILD AWAY")
 			closePanel()
+			patrolStart += 42 // Both sentries pause through the panel restore.
+			bridgeStart += 42
 			check(192, 80, "north0")
 		}
+		waitFlight(352, 176)
+		check(192, 80, "north0")
 		move(input.ButtonDown, 6, 16, 24, "south0")
 		move(input.ButtonLeft, 11, 16, 13, "west0")
 		move(input.ButtonLeft, 13, 16, 0, "west0")
 		transfer(input.ButtonLeft, forest, 28, 14, "south0")
 		transfer(input.ButtonUp, dungeon, 0, 16, "east0")
-		move(input.ButtonRight, 18, 16, 18, "east0")
+		// Stun the bridge moth at the west lip. The tablet guard
+		// must keep moving and animating throughout the stun.
+		move(input.ButtonRight, 13, 16, 13, "east0")
+		waitFlight(352, 143) // Cast between pixel steps, as in the tablet test.
+		cast()
+		bridgeFrozen = true
+		bridgeStart += 35
+		check(104, 128, "east0")
+		advanceRoom(t, machine, input.ButtonRight, 40)
+		advanceRoom(t, machine, 0, 4)
+		bridgeStart += 44
+		check(144, 128, "east0")
+		bridgeFrozen = false
+		advanceRoom(t, machine, 0, 170)
+		bridgeStart += 42
+		check(144, 128, "east0")
 		move(input.ButtonLeft, 18, 16, 0, "west0")
 		transfer(input.ButtonLeft, forest, 28, 14, "south0")
 		move(input.ButtonDown, 1, 15, 28, "south0")
@@ -566,6 +776,7 @@ func TestGrimoiresVillage(t *testing.T) {
 		move(input.ButtonUp, 1, 15, 27, "north0")
 		move(input.ButtonDown, 1, 16, 27, "south0")
 		move(input.ButtonLeft, 27, 16, 0, "west0")
+
 		cross(16)
 		move(input.ButtonLeft, 4, 16, 27, "west0")
 		move(input.ButtonUp, 2, 14, 27, "north0")
@@ -592,8 +803,35 @@ func TestGrimoiresVillage(t *testing.T) {
 	move(input.ButtonRight, 4, 16, 31, "east0")
 	cross(16)
 	move(input.ButtonRight, 15, 16, 15, "east0") // Re-enter without another cast.
+	// Carry two hearts through all three rooms, then verify reset refills health.
+	move(input.ButtonLeft, 9, 16, 6, "west0")
+	advanceRoom(t, machine, input.ButtonDown, 16)
+	advanceRoom(t, machine, input.ButtonUp, 16)
+	advanceRoom(t, machine, 0, 132)
+	hearts = 2
+	check(48, 128, "north0")
+	move(input.ButtonLeft, 6, 16, 0, "west0")
+	cross(16)
+	cross(16)
+	move(input.ButtonRight, 28, 16, 28, "east0")
+	move(input.ButtonUp, 2, 14, 28, "north0")
+	transfer(input.ButtonUp, dungeon, 0, 16, "east0")
+	// The third defeat comes on the hidden bridge. Held Z must not
+	// dismiss the loss screen or carry quest state into a new game.
+	move(input.ButtonRight, 16, 16, 16, "east0")
+	advanceRoom(t, machine, input.Button1, 640)
+	for col, c := range "YOU LOSE    Z TO RESTART" {
+		glyph := 0
+		if c != ' ' {
+			glyph = int(c-'A') + 1
+		}
+		checkRoomPixels(t, machine, 12, 4+col, func(pixel int) byte { return colors[0][project.Tiles.Tiles[97+glyph][pixel]] })
+	}
+	advanceRoom(t, machine, 0, 4)
+	advanceRoom(t, machine, input.Button1, 4)
 	room, trail, stones = village, false, false
-	machine.Reset()
+	hearts, lives = 3, 3
+	fruitTaken = false
 	collected, lit = false, false
 	advanceRoom(t, machine, 0, 50)
 	seekPeak()

@@ -44,8 +44,8 @@ func TestGrimoiresRoomTransition(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Logf("second room adds %d asset bytes", expanded.AssetBytes-base.AssetBytes)
-	if expanded.AssetBytes-base.AssetBytes != 2*tilemap.Size+1+6 {
-		t.Fatal("unexpected cost for two grids and palette marker plus spawn record")
+	if expanded.AssetBytes-base.AssetBytes != tilemap.Size+tilemap.EnvironmentSize/2+1+6 {
+		t.Fatal("unexpected cost for visual grid, compact environment and palette marker plus spawn record")
 	}
 	// Use a separate small driver to test both crossings and collision. A
 	// held direction advances once, so it cannot skip the arrival cell.

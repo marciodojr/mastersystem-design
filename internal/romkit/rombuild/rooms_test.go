@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -81,6 +82,9 @@ func TestRoomExports(t *testing.T) {
 			t.Fatalf("rooms alias %v", names)
 		}
 	}
+	if len(first["Trees"]) != tilemap.EnvironmentSize || binary.LittleEndian.Uint16(first["Trees"][2*(16*32+3):]) != uint16(tilemap.Solid) {
+		t.Fatal("environment export must retain 16-bit cells")
+	}
 	if got := binary.LittleEndian.Uint16(first["ForestObjects"][2:]); got != 16*32 {
 		t.Fatalf("forest spawn at %d", got)
 	}
@@ -123,7 +127,9 @@ func TestRoomBindings(t *testing.T) {
 		{"empty primary", "roomId", func(m *Manifest) { m.RoomID = "" }},
 		{"duplicate ID", "duplicate room", func(m *Manifest) { m.Rooms[0].ID = "village" }},
 		{"unknown room", "bogus", func(m *Manifest) { m.Assets[len(m.Assets)-1].Room = "bogus" }},
-		{"missing entities", "forest\": missing entities", func(m *Manifest) { m.Assets = m.Assets[:len(m.Assets)-1] }},
+		{"missing entities", "forest\": missing entities", func(m *Manifest) {
+			m.Assets = slices.DeleteFunc(m.Assets, func(a Asset) bool { return a.Room == "forest" && a.Type == "entities" })
+		}},
 		{"duplicate binding", "forest\": duplicate tilemap", func(m *Manifest) {
 			m.Assets = append(m.Assets, Asset{Name: "Other", Room: "forest", Type: "tilemap", Path: "build/assets/other.bin"})
 		}},

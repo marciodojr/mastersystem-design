@@ -25,7 +25,7 @@ func loadAssets(root string, assets []Asset) ([]gocompile.Asset, error) {
 
 func collectAssets(assets []Asset, dataFor func(Asset, int) ([]byte, error)) ([]gocompile.Asset, error) {
 	seen := make(map[string]bool)
-	totalSize := 0
+	rawSize, savings := 0, 0
 	var loaded []gocompile.Asset
 	for _, export := range assets {
 		label := fmt.Sprintf("asset %q", export.Name)
@@ -36,18 +36,30 @@ func collectAssets(assets []Asset, dataFor func(Asset, int) ([]byte, error)) ([]
 			return nil, fmt.Errorf("invalid or duplicate asset name %q", export.Name)
 		}
 		seen[export.Name] = true
-		data, err := dataFor(export, headerOffset-totalSize)
+		// Environment exports are words even when the linker can store bytes.
+		// Bound raw reads here and let the linker check the final image size.
+		limit := headerOffset - (rawSize - savings)
+		if export.Type == "environment" {
+			limit = min(tilemap.EnvironmentSize, 2*limit)
+		}
+		data, err := dataFor(export, limit)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", label, err)
 		}
-		if len(data) > headerOffset-totalSize {
+		if len(data) > limit {
 			return nil, fmt.Errorf("%s exceeds remaining cartridge capacity", label)
 		}
 		if err := validateAsset(export.Type, data); err != nil {
 			return nil, fmt.Errorf("%s: %w", label, err)
 		}
-		totalSize += len(data)
+		rawSize += len(data)
+		if export.Type == "environment" {
+			savings += len(data) / 2
+		}
 		loaded = append(loaded, gocompile.Asset{Name: export.Name, Kind: export.Type, Data: data})
+	}
+	if rawSize > headerOffset && !gocompile.CanPackEnvironments(loaded) {
+		return nil, fmt.Errorf("asset data exceeds remaining cartridge capacity with 16-bit environment flags")
 	}
 	return loaded, nil
 }

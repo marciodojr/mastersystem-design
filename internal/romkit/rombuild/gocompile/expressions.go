@@ -34,6 +34,22 @@ func (b *body) expression(expr ast.Expr) error {
 	case *ast.ParenExpr:
 		return b.expression(node.X)
 	case *ast.Ident, *ast.IndexExpr:
+		// Scalar slots are little-endian words, including bool and uint8.
+		// Both bytes of a local must fit the signed IX displacement.
+		if id, ok := node.(*ast.Ident); ok {
+			v, _ := b.info.ObjectOf(id).(*types.Var)
+			if slot, found := b.storage[v]; found {
+				if !slot.local {
+					b.word(0x2a, slot.address) // LD HL,(nn)
+					return nil
+				}
+				if slot.address >= -128 && slot.address <= 126 {
+					b.emit(0xdd, 0x6e, byte(slot.address), 0xdd, 0x66, byte(slot.address+1))
+					return nil
+				}
+			}
+		}
+
 		if err := b.address(node); err != nil {
 			return err
 		}
