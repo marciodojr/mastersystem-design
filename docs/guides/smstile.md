@@ -16,7 +16,7 @@ go run ./cmd/smsengine open romkit/build/tile-study
 
 Choose a primary index with a left click on the palette and a secondary index with a right click. Paint with the corresponding button. **X** swaps the colors. **I** picks an index from the canvas. **E** writes index zero, whose appearance depends on the rendering context.
 
-Use **B** for Pencil, **G** for flood fill, **L** for Line, **R** for Rectangle, **U** for Filled rectangle and **M** for a pixel selection. **Esc** cancels a stroke or clears a selection. Copy and paste pixels with **Ctrl+C** and **Ctrl+V**. Paste starts at the selection origin and must fit. **Delete** clears the selection or the whole editing area. Undo and redo with **Ctrl+Z** and **Ctrl+Y**.
+Use **B** for Pencil, **G** for flood fill, **L** for Line, **R** for Rectangle, **U** for Filled rectangle and **M** for a pixel selection. **Esc** cancels a stroke or clears a selection. Copy and paste pixels with **Ctrl+C** and **Ctrl+V**. Paste starts at the selection origin and must fit. **Delete** clears the selection or the whole editing area. Press **Ctrl+Z** to undo. To redo, press **Ctrl+Shift+Z** or **Ctrl+Y**. On macOS, use **Command** in place of **Ctrl**.
 
 Flip, rotate or shift the pixels with the top toolbar. A shift wraps the right edge around to the left. Rotation requires a square selection. These commands edit the stored patterns. Map placement flips remain independent. Hover for tool names and open **…** for commands that do not fit.
 

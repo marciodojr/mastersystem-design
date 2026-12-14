@@ -137,6 +137,8 @@ Keep the default 32 KiB format for games that read tiles or maps. The [experimen
 
 Run `smsengine open path/to/folder` to open or create a project. Pass `.` to use the current directory. All editable assets load from `smsengine.json`. Use **Save** to persist changes, then open **Emulator** and choose **Build & Play** to build from the saved assets and boot the ROM. The status bar shows the project name and latest message. **Unsaved** indicates pending project edits, and **ROM loaded** indicates an available emulator session. Open **Log** and scroll to read earlier messages. [Workspace walkthrough](guides/smsengine-workspace.md)
 
+Press **Ctrl+Z** to undo. To redo, press **Ctrl+Shift+Z** or **Ctrl+Y**. On macOS, use **Command** in place of **Ctrl**.
+
 In Tiles, Palettes, Map and Sound, **Undo** or **Redo** back to the last saved state clears **Unsaved** if no other edits are pending. Saving keeps the undo history.
 
 Hover over an icon in the toolbar below workspace navigation to see its action name. Open **Tiles**, **Palettes** or **Sound** inside the workspace. These editors use the same project folder and **Save** button. If you close the workspace or switch projects with unsaved changes, choose **Cancel** to keep editing.

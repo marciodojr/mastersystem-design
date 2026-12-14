@@ -9,6 +9,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/vector"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/view"
 )
 
 type tileAction struct {
@@ -64,7 +65,7 @@ func (e *editor) drawToolbar(s *ebiten.Image, l editorLayout) {
 		label := v.HistoryLabel(i == 1)
 		r := v.HistoryButton(i)
 		if e.cursor.In(r) {
-			e.tip = label + [...]string{"  [Ctrl+Z]", "  [Ctrl+Y]"}[i]
+			e.tip = view.HistoryHint(label, i == 1)
 		}
 	}
 	e.actions(l, func(a tileAction, r image.Rectangle, menu bool) {

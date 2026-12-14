@@ -9,6 +9,7 @@ import (
 	mapeditor "github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/maps"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/palettes"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/view"
 )
 
 func (w *workspace) clickEmulatorToolbar(point image.Point) {
@@ -104,9 +105,9 @@ func (w *workspace) drawToolbarHint(screen *ebiten.Image) {
 	hint := ""
 	switch {
 	case cursor.In(w.historyBounds(false)):
-		hint = "Undo"
+		hint = w.historyHint(false)
 	case cursor.In(w.historyBounds(true)):
-		hint = "Redo"
+		hint = w.historyHint(true)
 	default:
 		switch w.Tab {
 		case shell.PalettesTab:
@@ -144,4 +145,15 @@ func (w *workspace) drawToolbarHint(screen *ebiten.Image) {
 		}
 	}
 	theme.DrawToolbarHint(screen, w.Face.Source, toolbar, cursor, hint)
+}
+
+func (w *workspace) historyHint(redo bool) string {
+	label := "Undo"
+	if redo {
+		label = "Redo"
+	}
+	if w.Tab == shell.PlayTab || w.Tab == shell.LogTab {
+		return label
+	}
+	return view.HistoryHint(label, redo)
 }
