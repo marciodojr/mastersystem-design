@@ -4,10 +4,11 @@ import (
 	"log/slog"
 
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/history"
 )
 
 func (w *workspace) hasUnsavedChanges() bool {
-	return w.History.Stacks[shell.PalettesTab].Dirty() || w.Map.RoomsDirty() || w.actors.Dirty || w.actors.Field != "" ||
+	return w.History.Dirty(history.Palettes) || w.Map.RoomsDirty() || w.actors.Dirty || w.actors.Field != "" ||
 		w.tiles != nil && w.tiles.HasUnsavedChanges() ||
 		w.sound != nil && w.sound.HasUnsavedChanges()
 }
@@ -17,7 +18,7 @@ func (w *workspace) showDialog(kind shell.Dialog) {
 	w.Map.Room.Placement.Cancel()
 	if w.Tab == shell.TilesTab && w.tiles != nil {
 		w.tiles.CancelGesture()
-		w.History.Stacks[w.Tab].Finish(false)
+		w.History.Cancel(w.historyKind())
 	}
 	w.Dialog = kind
 	if kind == shell.FolderDialog {

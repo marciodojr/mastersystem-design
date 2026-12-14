@@ -6,6 +6,7 @@ import (
 
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/logs"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/history"
 )
 
 func TestWorkspaceTileHistoryKeepsIndependentSnapshots(t *testing.T) {
@@ -16,12 +17,12 @@ func TestWorkspaceTileHistoryKeepsIndependentSnapshots(t *testing.T) {
 	if err := w.open(t.TempDir()); err != nil {
 		t.Fatal(err)
 	}
-	before := w.History.Checkpoint(shell.TilesTab)
+	before := w.History.Checkpoint(history.Tiles)
 	project, _ := w.tiles.Snapshot()
 	project.Tiles[0][0] = 4
-	w.History.Record(shell.TilesTab, *before)
+	w.History.Record(history.Tiles, *before)
 	for _, redo := range []bool{false, true, false, true} {
-		w.History.Restore(redo)
+		w.restore(redo)
 		project, _ = w.tiles.Snapshot()
 		want := byte(0)
 		if redo {
@@ -32,8 +33,8 @@ func TestWorkspaceTileHistoryKeepsIndependentSnapshots(t *testing.T) {
 		}
 	}
 	project.Tiles[0][0] = 3
-	w.History.Restore(false)
-	w.History.Restore(true)
+	w.restore(false)
+	w.restore(true)
 	project, _ = w.tiles.Snapshot()
 	if project.Tiles[0][0] != 4 {
 		t.Fatal("editing restored data mutated a history snapshot")

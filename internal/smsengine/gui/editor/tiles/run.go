@@ -49,7 +49,7 @@ func (m *Module) PrepareEmbedded(project tile.Project, layout [][]int, sharedDir
 func (view *View) Snapshot() (tile.Project, [][]int) {
 	if view.changes.Delivering() {
 		state := view.CaptureHistory()
-		return state.Project, state.layout
+		return state.Project, state.Layout
 	}
 	return view.project, view.previewLayout
 }

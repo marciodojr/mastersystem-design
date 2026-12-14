@@ -15,6 +15,7 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/assetlibrary"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/sound"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/history"
 )
 
 const (
@@ -74,7 +75,7 @@ func NewEmbedded(project sound.Library, batchDir, libraryDir string, report func
 	if err != nil {
 		return nil, err
 	}
-	return newView(&editor{project: cloneLibrary(project), face: face, library: assetlibrary.Library{Dir: libraryDir}, batchDir: batchDir, notify: report})
+	return newView(&editor{project: history.CloneLibrary(project), face: face, library: assetlibrary.Library{Dir: libraryDir}, batchDir: batchDir, notify: report})
 }
 
 // Snapshot applies pending edits and returns the current workspace sound data.

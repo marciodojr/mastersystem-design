@@ -11,6 +11,7 @@ import (
 	mapeditor "github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/maps"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/project"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/history"
 )
 
 func chooseRoom(t *testing.T, w *workspace, row int) {
@@ -75,11 +76,11 @@ func TestMapRooms(t *testing.T) {
 			if w.Map.RoomsDirty() {
 				t.Fatal("dirty after save")
 			}
-			want := w.History.RoomSnapshots()
+			want := w.History.Source.RoomSnapshots()
 			if err := w.open(w.project.Root); err != nil {
 				t.Fatal(err)
 			}
-			if !w.History.MatchesRooms(want) {
+			if !history.MatchesRooms(w.History.Source.RoomSnapshots(), want) {
 				t.Fatal("reopened layers differ")
 			}
 			if err := w.build(false); err != nil {
@@ -127,9 +128,9 @@ func TestSharedRoomTileRemoval(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	before := w.History.RoomSnapshots()
+	before := w.History.Source.RoomSnapshots()
 	err = w.remapRemovedTiles(removal)
-	if err == nil || !strings.Contains(err.Error(), "village") || !strings.Contains(err.Error(), "forest") || !w.History.MatchesRooms(before) {
+	if err == nil || !strings.Contains(err.Error(), "village") || !strings.Contains(err.Error(), "forest") || !history.MatchesRooms(w.History.Source.RoomSnapshots(), before) {
 		t.Fatalf("shared tile error: %v", err)
 	}
 }

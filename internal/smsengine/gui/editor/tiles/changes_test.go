@@ -6,6 +6,7 @@ import (
 
 	"github.com/marciodojr/mastersystem-design/internal/romkit/projectassets"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/history"
 )
 
 func TestStrokeNotifiesLocalCardsOnlyOnCommit(t *testing.T) {
@@ -35,7 +36,7 @@ func TestStrokeNotifiesLocalCardsOnlyOnCommit(t *testing.T) {
 		// Public reads during delivery cannot leak a writable handle.
 		snapshot, _ := v.Snapshot()
 		snapshot.Tiles[0][0] = 8
-		v.RestoreHistory(HistoryState{Project: snapshot})
+		v.RestoreHistory(history.TileState{Project: snapshot})
 		v.dispatch("clear", v.layout())
 		v.MarkSaved()
 	})
@@ -60,7 +61,7 @@ func TestStrokeNotifiesLocalCardsOnlyOnCommit(t *testing.T) {
 		t.Fatal("no-op or rejected removal notified observers")
 	}
 	v.Dispose()
-	v.RestoreHistory(HistoryState{Project: project})
+	v.RestoreHistory(history.TileState{Project: project})
 	if calls != 1 {
 		t.Fatal("disposed editor delivered a change")
 	}

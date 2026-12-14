@@ -12,7 +12,7 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/romkit/projectassets"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
-	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/history"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/history"
 )
 
 func TestRemapRemovedTilesChecksAllReferencesBeforeApplying(t *testing.T) {

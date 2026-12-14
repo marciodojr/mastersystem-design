@@ -74,7 +74,7 @@ func TestPublishImportAcrossProjects(t *testing.T) {
 	}
 	p.query = "pICk"
 	dest.filterSounds()
-	if p.pick == nil || !p.pick.Loop || !sameSteps(p.pick.Steps, original.library.Effects[0].Steps) {
+	if p.pick == nil || !p.pick.Loop || !sameSteps(p.pick.Steps, original.Library.Effects[0].Steps) {
 		t.Fatal("snapshot mismatch")
 	}
 	click(dest, "import")
@@ -96,7 +96,7 @@ func TestPublishImportAcrossProjects(t *testing.T) {
 		t.Fatal("referenced sound removal allowed")
 	}
 	dest.switchMode("library")
-	if !sameSteps(dest.currentCue().Steps, original.library.Effects[0].Steps) {
+	if !sameSteps(dest.currentCue().Steps, original.Library.Effects[0].Steps) {
 		t.Fatal("import changed library")
 	}
 }

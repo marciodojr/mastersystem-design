@@ -91,7 +91,7 @@ func (w *workspace) drawWorkspaceHistory(screen *ebiten.Image) {
 		if w.Tab == shell.TilesTab && w.tiles != nil {
 			label = w.tiles.HistoryLabel(redo)
 		}
-		w.DrawHistoryButton(screen, w.historyBounds(redo), redo, w.History.CanRestore(redo), label)
+		w.DrawHistoryButton(screen, w.historyBounds(redo), redo, w.canRestore(redo), label)
 	}
 }
 

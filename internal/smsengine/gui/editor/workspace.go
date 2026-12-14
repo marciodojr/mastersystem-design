@@ -17,7 +17,6 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/frontend"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/actorview"
-	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/history"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/logs"
 	mapeditor "github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/maps"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/palettes"
@@ -26,6 +25,7 @@ import (
 	soundeditor "github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/sound"
 	tileeditor "github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/tiles"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/view"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/history"
 )
 
 type workspace struct {
@@ -155,18 +155,18 @@ func (w *workspace) Update() error {
 	if !w.hasTextFocus() && !pressed && w.Tab != shell.MapTab &&
 		(ebiten.IsKeyPressed(ebiten.KeyControl) || ebiten.IsKeyPressed(ebiten.KeyMeta)) {
 		if inpututil.IsKeyJustPressed(ebiten.KeyZ) {
-			w.History.Restore(ebiten.IsKeyPressed(ebiten.KeyShift))
+			w.restore(ebiten.IsKeyPressed(ebiten.KeyShift))
 			return nil
 		}
 		if inpututil.IsKeyJustPressed(ebiten.KeyY) {
-			w.History.Restore(true)
+			w.restore(true)
 			return nil
 		}
 	}
 	if clicked && w.Tab != shell.MapTab {
 		for _, redo := range []bool{false, true} {
 			if cursor.In(w.historyBounds(redo)) {
-				w.History.Restore(redo)
+				w.restore(redo)
 				w.PointerClaimed = true
 				return nil
 			}
@@ -182,8 +182,13 @@ func (w *workspace) Update() error {
 	if w.Tab == shell.TilesTab {
 		clicked = clicked || tileeditor.StartsEdit()
 	}
-	w.History.Begin(clicked)
-	defer w.History.Finish(pressed)
+	kind := w.historyKind()
+	if w.startsEdit(clicked) {
+		w.History.Begin(kind)
+	}
+	if !pressed {
+		defer w.History.Finish(kind)
+	}
 	if active := w.activeEditor(); active != nil {
 		return active.Update(view.Input{Cursor: cursor, Clicked: clicked, Pressed: pressed, Claimed: w.PointerClaimed, Content: w.ContentBounds(), Toolbar: w.SecondaryToolbar()})
 	}
@@ -202,7 +207,7 @@ func (w *workspace) selectTab(next shell.Tab) {
 }
 
 func (w *workspace) deactivateEditor() {
-	w.History.Stacks[w.Tab].Finish(false)
+	w.History.Cancel(w.historyKind())
 	if current := w.activeEditor(); current != nil {
 		current.Deactivate()
 	}
@@ -342,13 +347,5 @@ func (w *workspace) bindEditors() {
 	w.Map.Warn = w.Logs.Warn
 
 	w.Map.InstallPalettes = w.installPalettes
-	w.History.State = &w.State
-	w.History.Map = &w.Map
-	w.History.Actors = &w.actors
-	w.History.Tiles = w.tiles
-	w.History.Sound = w.sound
-	w.History.Palettes = &w.palettes
-	w.History.HasTextFocus = w.hasTextFocus
-	w.History.Warn = w.Logs.Warn
-	w.History.InstallPalettes = w.installPalettes
+	w.History.Source = projectState{w}
 }

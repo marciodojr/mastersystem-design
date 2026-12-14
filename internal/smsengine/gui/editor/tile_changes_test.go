@@ -6,6 +6,7 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/romkit/projectassets"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/history"
 )
 
 func TestWorkspacePreviewSubscriptions(t *testing.T) {
@@ -64,19 +65,19 @@ func TestHistoryDeliversAfterSuccessfulRestoration(t *testing.T) {
 	w := openGraphicsFixture(t, "gopickuproom")
 	calls := 0
 	w.tiles.OnTilesChanged(func(projectassets.TileChange) { calls++ })
-	before := w.History.Checkpoint(shell.TilesTab)
+	before := w.History.Checkpoint(history.Tiles)
 	edit := w.tiles.CaptureHistory()
 	edit.Project.SwapTiles(1, 2)
 	w.tiles.RestoreHistory(edit)
-	w.History.Record(shell.TilesTab, *before)
+	w.History.Record(history.Tiles, *before)
 	w.Map.Room.Visual[0][0].Priority = true
-	w.History.Restore(false)
+	w.restore(false)
 	if calls != 1 {
 		t.Fatal("conflicted undo published a change")
 	}
 	w.Map.Room.Visual[0][0].Priority = false
-	w.History.Restore(false)
-	w.History.Restore(true)
+	w.restore(false)
+	w.restore(true)
 	if calls != 3 {
 		t.Fatalf("apply, undo and redo produced %d changes", calls)
 	}

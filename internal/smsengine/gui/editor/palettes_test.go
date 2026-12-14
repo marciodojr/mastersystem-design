@@ -9,6 +9,7 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/romkit/assetlibrary"
 	mapeditor "github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/maps"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/history"
 )
 
 func TestPaletteTransactions(t *testing.T) {
@@ -18,9 +19,9 @@ func TestPaletteTransactions(t *testing.T) {
 	p.Library = assetlibrary.Library{Dir: t.TempDir()}
 	do := func(action string, n int) {
 		t.Helper()
-		w.History.Begin(true)
+		w.History.Begin(w.historyKind())
 		w.palettes.Apply(action, n)
-		w.History.Finish(false)
+		w.History.Finish(w.historyKind())
 		if p.Problem != "" {
 			t.Fatal(p.Problem)
 		}
@@ -32,11 +33,11 @@ func TestPaletteTransactions(t *testing.T) {
 	if g.Palette[3] != 42 || w.Map.Room.AlternatePalette != nil || !w.Map.Room.Redraw || !w.hasUnsavedChanges() {
 		t.Fatal("missing shared edit")
 	}
-	w.History.Restore(false)
+	w.restore(false)
 	if !reflect.DeepEqual(p.Catalog, before) || w.hasUnsavedChanges() {
 		t.Fatal("undo did not restore saved catalog")
 	}
-	w.History.Restore(true)
+	w.restore(true)
 	if p.Catalog.Assets[0].Colors[3] != 42 {
 		t.Fatal("redo")
 	}
@@ -66,7 +67,7 @@ func TestPaletteTransactions(t *testing.T) {
 	if w.Map.Room.AlternatePalette != nil || len(p.Catalog.Assets) != 1 {
 		t.Fatal("replacement")
 	}
-	w.History.Restore(false)
+	w.restore(false)
 	if !reflect.DeepEqual(p.Catalog, both) {
 		t.Fatal("undo failed to restore references")
 	}
@@ -89,17 +90,17 @@ func TestPaletteTransactions(t *testing.T) {
 
 func TestTileUndoPreservesPaletteEdits(t *testing.T) {
 	w := openGraphicsFixture(t, "gotiles")
-	w.History.Begin(true)
+	w.History.Begin(w.historyKind())
 	state := w.tiles.CaptureHistory()
 	state.Project.Tiles[0][1] ^= 1
 	w.tiles.RestoreHistory(state)
-	w.History.Finish(false)
+	w.History.Finish(w.historyKind())
 	w.selectTab(shell.PalettesTab)
-	w.History.Begin(true)
+	w.History.Begin(w.historyKind())
 	w.palettes.Apply("color", 19)
-	w.History.Finish(false)
+	w.History.Finish(w.historyKind())
 	w.selectTab(shell.TilesTab)
-	w.History.Restore(false)
+	w.restore(false)
 	g, _ := w.tiles.Snapshot()
 	if g.Palette[0] != 19 || g.Tiles[0] == state.Project.Tiles[0] {
 		t.Fatal("tile undo overwrote palette or failed")
@@ -149,14 +150,14 @@ func TestMapPaletteHistoryPreservesColors(t *testing.T) {
 	old := p.Catalog.Clone()
 	w.selectTab(shell.MapTab)
 	w.Map.AssignMapPalette(0, 1)
-	if !w.Map.Room.Dirty || w.Map.Room.AlternatePalette != nil || w.History.Stacks[shell.PalettesTab].Dirty() {
+	if !w.Map.Room.Dirty || w.Map.Room.AlternatePalette != nil || w.History.Dirty(history.Palettes) {
 		t.Fatal("map assignment history ownership")
 	}
 	w.selectTab(shell.PalettesTab)
 	p.Selected = 1
-	w.History.Begin(true)
+	w.History.Begin(w.historyKind())
 	w.palettes.Apply("color", int(old.Assets[1].Colors[0]^1))
-	w.History.Finish(false)
+	w.History.Finish(w.historyKind())
 	edited := p.Catalog.Assets[1].Colors
 	w.selectTab(shell.MapTab)
 	w.Map.RestoreMapHistory(false)
@@ -164,7 +165,7 @@ func TestMapPaletteHistoryPreservesColors(t *testing.T) {
 		t.Fatal("undo overwrote later colors")
 	}
 	w.selectTab(shell.PalettesTab)
-	w.History.Restore(false)
+	w.restore(false)
 	if !reflect.DeepEqual(p.Catalog, old) {
 		t.Fatal("palette undo changed slots")
 	}

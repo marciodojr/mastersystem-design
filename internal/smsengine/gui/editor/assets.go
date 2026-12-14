@@ -13,12 +13,12 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/actorview"
-	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/history"
 	mapeditor "github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/maps"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/palettes"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/project"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
 	soundeditor "github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/sound"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/history"
 )
 
 func (w *workspace) open(dir string) error {
@@ -155,7 +155,7 @@ func (w *workspace) save() error {
 	w.Map.Room.Placement.Release()
 	w.tiles.CommitGesture()
 	w.sound.CommitGesture()
-	w.History.Finish(false)
+	w.History.Finish(w.historyKind())
 	cfg, err := w.project.ReadConfig()
 	if err != nil {
 		return err
@@ -163,11 +163,11 @@ func (w *workspace) save() error {
 	tiles, layout := w.tiles.Snapshot()
 	var pending *history.Checkpoint
 	if w.sound.HasTextFocus() {
-		pending = w.History.CheckpointSoundEdit()
+		pending = w.History.Checkpoint(history.Sound)
 	}
 	effects, err := w.sound.Snapshot()
 	if pending != nil && pending.Revision != w.sound.EditRevision() {
-		w.History.Record(shell.SoundTab, *pending)
+		w.History.Record(history.Sound, *pending)
 	}
 	if err != nil {
 		return err
