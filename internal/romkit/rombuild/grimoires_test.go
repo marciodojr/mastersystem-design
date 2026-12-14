@@ -172,11 +172,11 @@ func TestGrimoiresVillage(t *testing.T) {
 						cell.Tile = [4]int{163, 176, 177, 178}[phase]
 					}
 				}
-				if row == 1 && col >= 1 && col <= 3 {
+				if row < 2 && col >= 1 && col <= 3 {
 					cell.Palette = 0
-					cell.Tile = 180
+					cell.Tile = 180 + 3*row
 					if col > hearts {
-						cell.Tile = 181
+						cell.Tile++
 					}
 				}
 				if room == dungeon && stones && row == 16 && col >= 14 && col <= 17 {

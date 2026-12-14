@@ -396,7 +396,9 @@ func drawHealth() {
 		if i < hearts {
 			pattern = fullHeart
 		}
-		sms.SetBackgroundTile(1, 1+i, pattern)
+		// The lower halves follow the two upper halves and the thorn tile.
+		sms.SetBackgroundTile(0, 1+i, pattern)
+		sms.SetBackgroundTile(1, 1+i, pattern+3)
 	}
 	healthChanged = false
 }
