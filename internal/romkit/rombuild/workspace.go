@@ -105,8 +105,8 @@ func (m Manifest) buildAssets(root string) ([]gocompile.Asset, error) {
 		return nil, err
 	}
 	capacity := headerOffset
-	if m.Cartridge == sega64K {
-		capacity += CartridgeSize
+	if kib := bankedKiB[m.Cartridge]; kib != 0 {
+		capacity += kib*1024 - CartridgeSize
 	}
 	if m.Name == "" {
 		return loadAssets(root, m.Assets, capacity)

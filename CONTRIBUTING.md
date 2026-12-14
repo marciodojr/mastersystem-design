@@ -137,7 +137,9 @@ Before an authorized publication, review the full candidate, confirm the intende
 
 For ROM changes, follow the [ROM validation skill](.agents/skills/validate-rom/SKILL.md). Record the exact image hash and test the affected behavior in SMS Engine. The [independent validation walkthrough](docs/concepts/20-independent-rom-validation.md) shows how to replay the same image in Genesis Plus GX with a local core. See [Ubuntu installation and a quick replay](docs/contributor-setup.md#install-genesis-plus-gx-for-rom-validation). This optional check adds no dependency to the engine or the Go test suite. Report physical console tests separately.
 
-For the [64 KiB cartridge fixture](docs/milestones/94-banked-cartridge.md), use `python3 .agents/skills/validate-rom/scripts/check.py --banked "$rom"`. Compare the entire SHA-256 digest because the boot checksum omits the switched banks. Keep using `--kit` for fixed images.
+For [banked projects](docs/rom-development/20-go-rom-contract.md#cartridge-selection), set `cartridge` to `sega-64k`, `sega-128k`, `sega-256k`, `sega-512k` or `sega-1024k`. Each switched record must fit a 16 KiB bank. Check the reported gaps for placement failures. Fixed overflow still requires reducing the 32,752-byte resident payload.
+
+Run `python3 .agents/skills/validate-rom/scripts/check.py --banked --expect-kib 1024 "$rom"` for 1 MiB, substituting the selected KiB count for smaller builds. Compare the entire SHA-256 digest. The boot checksum skips switched data and loaders may truncate the file to the declared 32 KiB. Repeat the [bank marker checks](docs/milestones/96-cartridge-sizes.md#reproduce-the-marker-test) after layout changes. Keep using `--kit` for fixed images.
 
 When changing [switched readers](docs/milestones/95-switched-room-reads.md), run `go test -count=1 ./internal/romkit/rombuild/gocompile -run 'SwitchedReaders|NestedSwitch'` first. Run `go test -count=1 -v ./internal/romkit/rombuild -run '^TestGrimoires'` to compare the fixed and banked game routes, audio and timing.
 

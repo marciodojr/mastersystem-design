@@ -42,8 +42,8 @@ func BuildWithUsage(manifestPath, output string) (Usage, error) {
 		return usage, err
 	}
 	var payload, switched []byte
-	if manifest.Cartridge == sega64K {
-		payload, switched, usage, err = gocompile.CompileBanked64(sources, assets...)
+	if kib := bankedKiB[manifest.Cartridge]; kib != 0 {
+		payload, switched, usage, err = gocompile.CompileBanked(sources, kib, assets...)
 	} else {
 		payload, usage, err = gocompile.CompileWithUsage(sources, assets...)
 	}

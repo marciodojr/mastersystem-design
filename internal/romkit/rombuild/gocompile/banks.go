@@ -42,10 +42,13 @@ func (b *bankLayout) place(name string, record []byte) ([]byte, error) {
 
 func switched(a linkedAsset) bool { return a.Kind == "tiles" || a.Kind == "tilemap" }
 
-// CompileBanked64 returns the fixed payload and banks 2–3 separately so
+// CompileBanked returns the fixed payload and switched banks separately so
 // the cartridge writer can reserve the boot header between them.
-func CompileBanked64(paths []string, assets ...Asset) (fixed, switchedData []byte, usage Usage, err error) {
-	banks := newBankLayout(2)
+func CompileBanked(paths []string, kib int, assets ...Asset) (fixed, switchedData []byte, usage Usage, err error) {
+	if kib < 64 || kib > 1024 || kib&(kib-1) != 0 {
+		return nil, nil, usage, fmt.Errorf("unsupported banked cartridge size %d KiB", kib)
+	}
+	banks := newBankLayout(kib*1024/bankSize - 2)
 	fixed, err = compile(paths, assets, &usage, banks)
 	if err != nil {
 		return nil, nil, usage, err

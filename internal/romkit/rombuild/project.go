@@ -18,7 +18,12 @@ import (
 
 const ProjectVersion = 3
 
-const sega64K = "sega-64k"
+// Only explicit targets can opt into the Sega mapper. An omitted setting
+// leaves the fixed compiler and its 32 KiB image unchanged.
+var bankedKiB = map[string]int{
+	"sega-64k": 64, "sega-128k": 128, "sega-256k": 256,
+	"sega-512k": 512, "sega-1024k": 1024,
+}
 
 type Manifest struct {
 	Cartridge    string                      `json:"cartridge,omitempty"`
@@ -91,8 +96,8 @@ func ReadProject(path string) (Manifest, error) {
 }
 
 func (manifest Manifest) validateCartridge() error {
-	if manifest.Cartridge != "" && manifest.Cartridge != sega64K {
-		return fmt.Errorf("unsupported cartridge %q (omit for fixed 32 KiB or use sega-64k)", manifest.Cartridge)
+	if manifest.Cartridge != "" && bankedKiB[manifest.Cartridge] == 0 {
+		return fmt.Errorf("unsupported cartridge %q (omit for fixed 32 KiB or use sega-64k, sega-128k, sega-256k, sega-512k or sega-1024k)", manifest.Cartridge)
 	}
 	return nil
 }

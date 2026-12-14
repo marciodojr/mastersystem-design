@@ -20,7 +20,7 @@ python3 "$check" --kit "$work/game.sms"
 go test -count=1 -v ./internal/romkit/rombuild -run '^TestGoFillROM$'
 ```
 
-- For an existing raw ROM, use `python3 "$check" "$rom"` to check size and SHA-256. Compare against the approved digest. For patches, check the intended byte ranges, mapper and applicable checksum. Use `--kit` only for the fixed 32 KiB kit format.
+- For an existing raw ROM, use `python3 "$check" "$rom"` to check size and SHA-256. Compare against the approved digest. For patches, check the intended byte ranges, mapper and applicable checksum. Use `--kit` only for the fixed 32 KiB kit format. For banked builds use `--banked --expect-kib 1024` with the selected KiB count (64, 128, 256, 512 or 1024). Compare full hashes and [check bank markers](../../../docs/milestones/96-cartridge-sizes.md#reproduce-the-marker-test) for mapper changes.
 - Follow the [contributor checks](../../../CONTRIBUTING.md#roms-and-licenses) for compiler and asset changes. Verify generated declarations and library snapshots where relevant. Measure free bytes with the linker.
 - Confirm the intended tests ran and compare image hashes. For [desktop checks](../verify-frontend/SKILL.md), run `go run ./cmd/smsengine play "$work/game.sms"`. For editor changes, save, reopen and compare Build & Play with the CLI build.
 

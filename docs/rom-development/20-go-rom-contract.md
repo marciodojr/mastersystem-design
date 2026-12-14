@@ -8,7 +8,23 @@ Use Go's parser and type checker, with the language version pinned to the reposi
 
 The Go builder’s `BuildWithUsage` reports ROM and RAM separately. `RemainingBytes()` counts free ROM before the cartridge header. `StaticRAMBytes` includes globals and PSG runtime storage. `StackBudgetBytes` is the largest compiler-checked call path including NMI headroom. See the [RAM layout](../hardware-decisions/20-go-rom-target.md#cartridge-and-startup) and [Grimoires budget example](../milestones/80-round-trip.md#cartridge-and-dungeon-budget).
 
-The experimental [64 KiB layout](../milestones/94-banked-cartridge.md) uses `"cartridge": "sega-64k"`. Omit this field for the default fixed 32 KiB image. On a banked build, `AssetBytes` counts resident records, `DirectoryBytes` counts the fixed directory, and `BankFreeBytes` lists unused bytes starting at bank 2. `ImageBytes()` includes the header and all padding. The [generated readers](../milestones/95-switched-room-reads.md) resolve tiles and tilemaps through resident directory entries. Keep using named assets in the same SMS calls. Each read restores slot 2 before returning. The runtime reserves one static RAM byte for the current bank and two temporary stack bytes per active switched reader.
+## Cartridge selection
+
+Omit `cartridge` for a fixed 32 KiB image. The CLI and workspace accept the same experimental version 3 settings. For example, `"cartridge": "sega-1024k"` selects 1 MiB.
+
+| Setting | Image bytes | Switched banks |
+|---|---:|---|
+| `sega-64k` | 65,536 | 2–3 |
+| `sega-128k` | 131,072 | 2–7 |
+| `sega-256k` | 262,144 | 2–15 |
+| `sega-512k` | 524,288 | 2–31 |
+| `sega-1024k` | 1,048,576 | 2–63 |
+
+Code, resident assets and five directory bytes per switched record share 32,752 bytes. For fixed overflow reduce those costs. The linker places whole tile and map records in manifest order using first fit. Split records over 16,384 bytes including prefixes. If no gap is large enough, reorder records or increase the target. Invalid targets and failed placement preserve the previous ROM.
+
+The [boot policy](../hardware-decisions/88-banked-rom.md#boot-header-and-integrity) retains the 32 KiB size declaration and fixed checksum. A loader using that declaration can truncate the image. Verify the exact file length and full SHA-256. The [size tests](../milestones/96-cartridge-sizes.md) cover two emulators.
+
+On a banked build, `AssetBytes` counts resident records, `DirectoryBytes` counts the fixed directory, and `BankFreeBytes` lists unused bytes starting at bank 2. `ImageBytes()` includes the header and all padding. The [generated readers](../milestones/95-switched-room-reads.md) resolve tiles and tilemaps through resident directory entries. Keep using named assets in the same SMS calls. Each read restores slot 2 before returning. The runtime reserves one static RAM byte for the current bank and two temporary stack bytes per active switched reader.
 
 ## Accepted language
 

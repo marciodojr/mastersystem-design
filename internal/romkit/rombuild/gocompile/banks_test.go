@@ -10,6 +10,14 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/cpu/z80"
 )
 
+func TestUnsupportedBankSizes(t *testing.T) {
+	for _, kib := range []int{-1, 0, 32, 48, 96, 768, 2048} {
+		if _, _, _, err := CompileBanked(nil, kib); err == nil || !strings.Contains(err.Error(), "unsupported banked cartridge size") {
+			t.Errorf("%d KiB: %v", kib, err)
+		}
+	}
+}
+
 func TestBankPlacement(t *testing.T) {
 	b := newBankLayout(2)
 	for _, tc := range []struct {
@@ -36,17 +44,17 @@ func TestBankPlacement(t *testing.T) {
 func TestBankedFixedCapacityIncludesDirectory(t *testing.T) {
 	paths := []string{sourceFile(t, "func main() {}")}
 	art := Asset{Name: "Art", Kind: "tiles", Data: make([]byte, 32)}
-	_, _, base, err := CompileBanked64(paths, art)
+	_, _, base, err := CompileBanked(paths, 64, art)
 	if err != nil {
 		t.Fatal(err)
 	}
 	resident := Asset{Name: "Resident", Kind: "psg", Data: make([]byte, base.RemainingBytes())}
-	fixed, _, usage, err := CompileBanked64(paths, art, resident)
+	fixed, _, usage, err := CompileBanked(paths, 64, art, resident)
 	if err != nil || len(fixed) != romLimit || usage.RemainingBytes() != 0 {
 		t.Fatalf("exact fit: %v %v", usage, err)
 	}
 	resident.Data = append(resident.Data, 0)
-	if _, _, _, err := CompileBanked64(paths, art, resident); err == nil || !strings.Contains(err.Error(), "fixed ROM exceeds capacity by 1 byte") {
+	if _, _, _, err := CompileBanked(paths, 64, art, resident); err == nil || !strings.Contains(err.Error(), "fixed ROM exceeds capacity by 1 byte") {
 		t.Fatalf("one over: %v", err)
 	}
 }
@@ -77,7 +85,7 @@ func draw() {
 func main(){draw()}`)
 	art := bytes.Repeat([]byte{0x42}, 511*32)
 	room := bytes.Repeat([]byte{0x15, 0x11}, 1536/2)
-	fixed, banks, usage, err := CompileBanked64([]string{path}, Asset{Name: "Art", Kind: "tiles", Data: art}, Asset{Name: "Room", Kind: "tilemap", Data: room})
+	fixed, banks, usage, err := CompileBanked([]string{path}, 64, Asset{Name: "Art", Kind: "tiles", Data: art}, Asset{Name: "Room", Kind: "tilemap", Data: room})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -585,25 +585,29 @@ func TestWorkspaceBankedBuild(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cfg.Cartridge = "sega-64k"
-	if err := p.SaveConfig(cfg); err != nil {
-		t.Fatal(err)
-	}
 	if err := os.WriteFile(filepath.Join(p.Root, "cmd", "main.go"), []byte("package main\nfunc main() {}\n"), 0644); err != nil {
 		t.Fatal(err)
 	}
-	w := &workspace{}
-	w.project = p
-	w.bindEditors()
-	t.Cleanup(func() {
-		if err := w.finish(nil); err != nil {
-			t.Error(err)
-		}
-	})
-	if err := w.build(true); err != nil {
-		t.Fatal(err)
-	}
-	if len(w.playingROM) != 65536 {
-		t.Fatalf("loaded %d bytes", len(w.playingROM))
+	for _, kib := range []int{64, 128, 256, 512, 1024} {
+		t.Run(fmt.Sprintf("%dKiB", kib), func(t *testing.T) {
+			cfg.Cartridge = fmt.Sprintf("sega-%dk", kib)
+			if err := p.SaveConfig(cfg); err != nil {
+				t.Fatal(err)
+			}
+			w := &workspace{}
+			w.project = p
+			w.bindEditors()
+			t.Cleanup(func() {
+				if err := w.finish(nil); err != nil {
+					t.Error(err)
+				}
+			})
+			if err := w.build(true); err != nil {
+				t.Fatal(err)
+			}
+			if len(w.playingROM) != kib*1024 {
+				t.Fatalf("loaded %d bytes", len(w.playingROM))
+			}
+		})
 	}
 }

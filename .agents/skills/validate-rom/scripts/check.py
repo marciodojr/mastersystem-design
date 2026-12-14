@@ -22,9 +22,10 @@ def inspect(data, kit, banked=False):
         raise ValueError(f"unsupported SMS Engine raw size: {len(data)} bytes")
     report = {"bytes": len(data), "sha256": digest(data)}
     if kit or banked:
-        size = 65536 if banked else 32768
-        if len(data) != size or data[0x7ff0:0x7ff8] != b"TMR SEGA" or data[0x7fff] != 0x4c:
-            raise ValueError(f"expected a {size // 1024} KiB kit image with export SMS header at 0x7ff0")
+        sizes = (64, 128, 256, 512, 1024) if banked else (32,)
+        if len(data) // 1024 not in sizes or data[0x7ff0:0x7ff8] != b"TMR SEGA" or data[0x7fff] != 0x4c:
+            allowed = ", ".join(map(str, sizes))
+            raise ValueError(f"expected a kit image ({allowed} KiB) with export SMS header at 0x7ff0")
         checksum = sum(data[:0x7ff0]) & 0xffff
         if int.from_bytes(data[0x7ffa:0x7ffc], "little") != checksum:
             raise ValueError("kit checksum mismatch")
@@ -202,8 +203,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("rom", type=Path)
     profile = parser.add_mutually_exclusive_group()
-    profile.add_argument("--banked", action="store_true", help="verify the experimental 64 KiB kit image and fixed boot checksum")
+    profile.add_argument("--banked", action="store_true", help="verify the experimental 64–1024 KiB banked kit image and fixed boot checksum")
     profile.add_argument("--kit", action="store_true", help="verify the fixed 32 KiB kit header and checksum")
+    parser.add_argument("--expect-kib", type=int, help="reject images whose file length differs from this KiB target")
     parser.add_argument("--core", type=Path, help="override the system Genesis Plus GX core with a trusted library")
     parser.add_argument("--out", type=Path, help="replay into a new directory (default: capture startup and reset)")
     parser.add_argument("--route", help="override wait:100 reset:100 with space-separated button:frames steps")
@@ -218,6 +220,8 @@ def main():
         with args.rom.open("rb") as rom:
             data = rom.read(1024 * 1024 + 1)
         report = inspect(data, args.kit, args.banked)
+        if args.expect_kib is not None and len(data) != args.expect_kib * 1024:
+            raise ValueError(f"expected {args.expect_kib} KiB, got {len(data)} bytes")
         if args.out:
             with tempfile.TemporaryDirectory() as scratch:
                 replay(args, data, report, scratch)
