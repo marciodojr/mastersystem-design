@@ -39,7 +39,8 @@ In [v1.13.0](../../releases/v1.13.0.md) the traveler can open the forest trail w
 | Link a synthetic 64 KiB cartridge | Complete | [v1.16.0 · 94](../../milestones/94-banked-cartridge.md) |
 | Load rooms from switched banks | Complete | [v1.16.0 · 95](../../milestones/95-switched-room-reads.md) |
 | Verify sizes through 1 MiB | Complete | [v1.16.0 · 96](../../milestones/96-cartridge-sizes.md) |
-| Reveal a hidden chamber with Light and discover a mural of Velis | Planned | [v1.16.0 · 97–98](../../roadmaps/v1.16.0.md#97-discover-the-hidden-chamber) |
+| Reveal a hidden chamber with Light and discover a mural of Velis | Complete | [v1.16.0 · 97](../../milestones/97-hidden-chamber.md) |
+| Playtest the return journey | Planned | [v1.16.0 · 98](../../roadmaps/v1.16.0.md#98-playtest-the-return-journey) |
 | Explore a dungeon and finish the 20–30 minute adventure | Planned | [Larger adventure](../../roadmaps/v1.12.0.md#beyond-the-village) · Unscheduled |
 | Expand to five NPCs, a main quest, two optional quests and one consequential choice | Planned | Unscheduled |
 | Use three spells in exploration and combat against three enemy types and a boss | Planned | Unscheduled |
@@ -93,6 +94,8 @@ After player feedback, one moth now flies vertically across the hidden bridge at
 
 Players [said they prefer to learn by exploring](../../milestones/92-encounter-playtest.md#player-feedback). Keep the adventure free of in-game tutorials. Let players watch a patrol from safety, try Light and see the moth stop. If a mechanic is hard to discover, adjust the surroundings or make the result of the action clearer.
 
+The [hidden chamber](../../milestones/97-hidden-chamber.md) offers another way to piece together the keeper’s story. Between two torches in the ruins, a carved star catches Light. The mural beyond it shows a child leaving Velis with the keeper. The room is safe, the stairs lead back and the discovery survives a lost life. Neither clue depends on seeing it.
+
 ### Dungeon and campaign
 
 The tablet records that Velis sent one child away. The keeper carried the traveler out of Velis and erased its name to hide them. The gate identifies Velis as the fourth kingdom. Both clues remain available in either order. The identity of the pursuer and the fate of the kingdom remain unknown.
@@ -124,6 +127,8 @@ Carry the village’s trees and road edges into the forest. Make the open trail 
 The village theme keeps time while the fountain fades with distance. Pickup and spell cues share the four PSG channels with music and ambience. On crossing, listen for a stray fountain sound, a restarted melody or a cut-off cue. The forest’s musical identity remains open.
 
 ## Cartridge and verification
+
+Grimoires now selects [64 KiB](../../rom-development/20-go-rom-contract.md#cartridge-selection). The [four-room build](../../milestones/97-hidden-chamber.md) has 10,501 bytes free below the boot header. The following figures track earlier releases.
 
 - Start with the fixed 32 KiB cartridge. The [released opening](../../releases/v1.12.0.md) left 13,245 bytes free. The [playable crossing](../../milestones/78-forest-crossing.md) left 9,060 bytes free. The [forest puzzle](../../milestones/79-forest-trail.md) left 8,203 bytes free. Widening the crossing leaves 7,997 bytes free. A [third screen with shared art](../../milestones/80-round-trip.md#cartridge-and-dungeon-budget) leaves 4,918 bytes for dungeon code and new assets. The [authored third room](../../milestones/82-ruined-chamber.md) leaves 3,410 bytes before adding the crossing. The [connected rooms](../../milestones/83-forest-ruins.md) leave 2,512 bytes. The [stepping stones](../../milestones/84-stepping-stones.md) leave 1,920 bytes. The ruins ambience and [tablet dialogue](../../milestones/85-tablet.md) leave 1,128 bytes. [Compact environment grids](../../milestones/88-cartridge-layout.md) bring the available space to 3,430 bytes before the first encounter.
 - Use 32 × 24 tile rooms, shared patterns and two palette slots. Keep story flags and interactions in [game code](../../../romkit/examples/grimoires/cmd/main.go). Author artwork, collision and placements in [Map](../../guides/smsengine-workspace.md#switch-or-create-rooms).

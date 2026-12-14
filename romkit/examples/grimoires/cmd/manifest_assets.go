@@ -45,3 +45,9 @@ const DungeonObjects = _smsAssetTypes.Entities(17)
 const Hurt = _smsAssetTypes.Effect(18)
 
 const Heal = _smsAssetTypes.Effect(19)
+
+const ChamberMap = _smsAssetTypes.Tilemap(20)
+
+const ChamberTerrain = _smsAssetTypes.Environment(21)
+
+const ChamberObjects = _smsAssetTypes.Entities(22)

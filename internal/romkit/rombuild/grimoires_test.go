@@ -16,10 +16,7 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
 )
 
-func TestGrimoiresVillage(t *testing.T) { checkGrimoires(t, false) }
-func TestGrimoiresBanked(t *testing.T)  { checkGrimoires(t, true) }
-
-func checkGrimoires(t *testing.T, banked bool) {
+func TestGrimoiresBanked(t *testing.T) {
 	example := filepath.Join(filepath.Dir(mode4Example), "grimoires")
 	build := func() ([]byte, string) {
 		t.Helper()
@@ -28,9 +25,6 @@ func checkGrimoires(t *testing.T, banked bool) {
 			data, err := os.ReadFile(filepath.Join(example, name))
 			if err != nil {
 				t.Fatal(err)
-			}
-			if banked && name == workspaceFilename {
-				data = bytes.Replace(data, []byte("{"), []byte(`{"cartridge":"sega-64k",`), 1)
 			}
 			path := filepath.Join(root, name)
 			if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
@@ -54,11 +48,7 @@ func checkGrimoires(t *testing.T, banked bool) {
 	}
 	rom, manifest := build()
 	again, _ := build()
-	size := 32768
-	if banked {
-		size *= 2
-	}
-	if len(rom) != size || !bytes.Equal(rom, again) {
+	if len(rom) != 65536 || !bytes.Equal(rom, again) {
 		t.Fatal("expected identical village cartridges of the selected size")
 	}
 	checkFountainAudio(t, rom)
@@ -161,6 +151,7 @@ func checkGrimoires(t *testing.T, banked bool) {
 		village = iota
 		forest
 		dungeon
+		chamber
 	)
 	room := village
 	var patrolStart, bridgeStart uint64
@@ -169,6 +160,7 @@ func checkGrimoires(t *testing.T, banked bool) {
 	hearts := 3
 	lives := 3
 	fruitTaken := false
+	passage := false
 	if maps[1].Visual[5][24].Tile != 197 {
 		t.Fatal("missing fruit in the northern clearing")
 	}
@@ -244,6 +236,9 @@ func checkGrimoires(t *testing.T, banked bool) {
 					if col > hearts {
 						cell.Tile++
 					}
+				}
+				if room == dungeon && passage && col == 7 && row >= 2 && row <= 4 {
+					cell.Tile, cell.Palette = 203+row-2, 0
 				}
 				if room == dungeon && stones && row == 16 && col >= 14 && col <= 17 {
 					cell.Tile, cell.Palette = 179, 0
@@ -632,6 +627,29 @@ func checkGrimoires(t *testing.T, banked bool) {
 		elapsed := machine.FrameNumber() - patrolStart
 		advanceRoom(t, machine, 0, int((period+target-elapsed%period)%period))
 	}
+	visitChamber := func() {
+		t.Helper()
+		move(input.ButtonRight, 7, 16, 7, "east0")
+		move(input.ButtonUp, 10, 6, 7, "north0")
+		if !passage {
+			move(input.ButtonDown, 1, 7, 7, "south0")
+			cast() // Two rows away. The carving and both patrols are unchanged.
+			move(input.ButtonUp, 3, 5, 7, "north0")
+			cast()
+			passage = true
+			check(56, 40, "north0")
+		} else {
+			move(input.ButtonUp, 1, 5, 7, "north0")
+		}
+		transfer(input.ButtonUp, chamber, 15, 20, "north0")
+		move(input.ButtonUp, 9, 13, 15, "north0") // Stop at the foot of the mural.
+		cast()
+		check(120, 104, "north0")
+		move(input.ButtonDown, 7, 20, 15, "south0")
+		transfer(input.ButtonDown, dungeon, 7, 5, "south0")
+		move(input.ButtonDown, 11, 16, 7, "south0")
+		move(input.ButtonLeft, 7, 16, 0, "west0")
+	}
 	visitTablet := func() {
 		// Cast one cell outside the trigger, step into range and press
 		// again during cooldown. Holding the rejected press must not queue it.
@@ -673,7 +691,14 @@ func checkGrimoires(t *testing.T, banked bool) {
 			waitFlight(480, 240)
 			check(192, 40, "north0")
 			move(input.ButtonDown, 11, 16, 24, "south0")
-			move(input.ButtonLeft, 24, 16, 0, "west0")
+			// Open the passage with two hearts, two lives and the fruit taken.
+			move(input.ButtonRight, 4, 16, 28, "east0")
+			move(input.ButtonUp, 2, 14, 28, "north0")
+			transfer(input.ButtonUp, dungeon, 0, 16, "east0")
+			visitChamber()
+			transfer(input.ButtonLeft, forest, 28, 14, "south0")
+			move(input.ButtonDown, 2, 16, 28, "south0")
+			move(input.ButtonLeft, 28, 16, 0, "west0")
 			cross(16)
 			cross(16)
 			// Four rows away is outside Light's range. At three rows,
@@ -776,6 +801,12 @@ func checkGrimoires(t *testing.T, banked bool) {
 		move(input.ButtonLeft, 13, 16, 0, "west0")
 		transfer(input.ButtonLeft, forest, 28, 14, "south0")
 		transfer(input.ButtonUp, dungeon, 0, 16, "east0")
+		if lit {
+			// After another lost life and the tablet, the passage is still open.
+			visitChamber()
+			transfer(input.ButtonLeft, forest, 28, 14, "south0")
+			transfer(input.ButtonUp, dungeon, 0, 16, "east0")
+		}
 		// Stun the bridge moth at the west lip. The tablet guard
 		// must keep moving and animating throughout the stun.
 		move(input.ButtonRight, 13, 16, 13, "east0")
@@ -855,6 +886,7 @@ func checkGrimoires(t *testing.T, banked bool) {
 	room, trail, stones = village, false, false
 	hearts, lives = 3, 3
 	fruitTaken = false
+	passage = false
 	collected, lit = false, false
 	advanceRoom(t, machine, 0, 50)
 	seekPeak()

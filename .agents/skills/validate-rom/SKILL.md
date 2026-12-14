@@ -37,7 +37,7 @@ Inspect `100.ppm`, `200.ppm`, `audio.wav` and `report.json`. Go Fill should show
 For Grimoires, build its manifest and run `go test -count=1 -v ./internal/romkit/rombuild -run '^TestGrimoires'`. Replay the [forest crossing](../../../docs/milestones/78-forest-crossing.md) with the same ROM.
 
 ```sh
-python3 "$check" --kit "$work/game.sms" --out "$work/cross" \
+python3 "$check" --banked --expect-kib 64 "$work/game.sms" --out "$work/cross" \
   --route 'wait:100 up:32 wait:6 right:128 wait:6 right:24 wait:28 left:24 wait:28 reset:100' \
   --capture 100 272 273 274 275 276 324 376 476
 ```

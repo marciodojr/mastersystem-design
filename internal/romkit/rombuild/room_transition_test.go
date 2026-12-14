@@ -88,7 +88,8 @@ func TestGrimoiresRoomTransition(t *testing.T) {
 }
 
 func installTestWall(m *Manifest) {
-	m.Assets = slices.DeleteFunc(slices.Clone(m.Assets), func(a Asset) bool { return a.Room == "dungeon" })
+	m.Cartridge = "" // Keep this synthetic two-room fixture on the fixed 32 KiB target.
+	m.Assets = slices.DeleteFunc(slices.Clone(m.Assets), func(a Asset) bool { return a.Room == "dungeon" || a.Room == "chamber" })
 	woods := tilemap.NewLayers()
 	for r, row := range woods.Visual {
 		for c := range row {
@@ -119,7 +120,7 @@ func TestGrimoiresDungeonBudget(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, game, err := gocompile.CompileWithUsage(sources, assets...)
+	_, _, game, err := gocompile.CompileBanked(sources, bankedKiB[m.Cartridge], assets...)
 	if err != nil {
 		t.Fatal(err)
 	}

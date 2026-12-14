@@ -19,6 +19,8 @@ Choose **Map → Room → forest** to inspect the second map. The western road o
 
 Choose **Map → Room → dungeon** to inspect the ruined chamber. The star marks the near edge of the broken floor. Toggle **Collision** to see the four blocked columns between the traveler and the tablet. [Enter the ruins](#enter-the-ruins) to try the route in play.
 
+Choose **Map → Room → chamber** to inspect the mural, aisle and stairs. The [64 KiB cartridge](../../../docs/milestones/97-hidden-chamber.md) stores all four rooms in the same project.
+
 Choose **Emulator → Build & Play**. See the [workspace guide](../../../docs/guides/smsengine-workspace.md) for desktop setup. For a display-free build from the original sources, run the following from the repository root.
 
 ```sh
@@ -26,7 +28,7 @@ mkdir -p romkit/build
 go run ./cmd/smsengine-cli build -o romkit/build/grimoires.sms romkit/examples/grimoires/smsengine.json
 ```
 
-The Go source and all 197 tile patterns, map cells and palettes are original contributions under the [repository license](../../../LICENSE). The manifest holds the editable art. The build regenerates binary exports locally.
+The Go source and all 307 editable tile patterns, map cells and palettes are original contributions under the [repository license](../../../LICENSE). The manifest holds the editable art. The build regenerates binary exports locally.
 
 The traveler’s cape flutters while standing and walking. It trails to the right when facing west.
 
@@ -46,7 +48,7 @@ Use the **D-pad** or **arrow keys** to walk. Tap a direction to face an object, 
 
 1. **Village.** [Meet the keeper](#meet-the-keeper) north of the fountain. Visit the western pedestal to [learn Light](#learn-light). For the tablet-first route, walk east along the road below the arch without casting there.
 2. **Forest.** [Clear the roots](#open-the-forest-trail) with Light. Continue east to the blue arch. Turn north at the single step and hold Up to [enter the ruins](#enter-the-ruins).
-3. **Ruins.** Walk east to the star and [cast Light](#cross-the-broken-floor). Cross the stones and walk north between the torches to [read the tablet](#read-the-tablet). Press Z again to close it.
+3. **Ruins.** Optionally [look for the hidden chamber](#find-the-hidden-chamber). Walk east to the star and [cast Light](#cross-the-broken-floor). Cross the stones and walk north between the torches to [read the tablet](#read-the-tablet). Press Z again to close it.
 4. **Return.** Retrace the stones, leave through the west opening, then walk south and west to the village. Speak to the keeper. If the gate is still dark, cast Light just below it and speak to the keeper again.
 5. **Restart** in the emulator toolbar to begin with an empty inventory, the roots in place and the floor broken again.
 
@@ -58,7 +60,7 @@ To return, follow the same road west and walk off the left edge on rows 15–17.
 
 ## Avoid the thorns
 
-The hearts in the gold frame at the upper left show your health in the village, forest and ruins. You start with three full hearts. Stay on the forest road to pass safely. To try the detour, start at the west entrance on the middle row of the road. Walk six steps right and two down onto the orange spikes.
+The hearts in the gold frame at the upper left show your health in all four rooms. You start with three full hearts. Stay on the forest road to pass safely. To try the detour, start at the west entrance on the middle row of the road. Walk six steps right and two down onto the orange spikes.
 
 You lose one heart, hear a falling tone and blink for about two seconds. Step off the spikes while you blink. If you’re still on them when blinking ends, you lose another heart and start blinking again. Lost hearts stay empty across room changes.
 
@@ -93,6 +95,19 @@ After clearing the roots, follow the road east and turn north at the blue arch. 
 Inside, listen for a low drone, wind and echoing drops. Cast Light to hear the spell take the place of a drop while the drone continues. You can preview the loop in **Sound → Ruins**.
 
 To leave before or after solving the puzzle, walk back to the west opening at (0, 16) and hold **Left**. Release Left, then walk south to the forest road. The outdoor theme resumes in time and the roots stay clear on the way home.
+
+## Find the hidden chamber
+
+The north wall on the west side of the ruins has a faint carving between two torches. This detour is optional. The tablet and the gate can still be discovered in either order.
+
+<details>
+<summary>Reveal the route and return path</summary>
+
+From the west doorway, walk seven steps right and eleven up. At (7, 5), cast **Light** with **X**. Once the doorway lights up, press **Up** to enter and release it at the stair. Follow the patterned aisle north to the mural. Return to the bottom of the aisle at (15, 20) and press **Down** to leave.
+
+The doorway stays open across room changes and lost lives. Starting a new game seals it again.
+
+</details>
 
 ## Cross the broken floor
 
