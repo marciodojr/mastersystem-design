@@ -10,6 +10,8 @@ This top-down action RPG for the Sega Master System has one guiding rule. **Ever
 
 ## Progress across releases
 
+In [v1.14.0](../../releases/v1.14.0.md) the traveler can enter the ruins, cross the broken floor and bring the tablet’s clue to the keeper.
+
 In [v1.13.0](../../releases/v1.13.0.md) the traveler can open the forest trail with Light and return to the village. Playtest feedback led to widening the crossing to cover the whole road.
 
 | Player experience or capability | Status | Roadmap and evidence |
@@ -22,10 +24,10 @@ In [v1.13.0](../../releases/v1.13.0.md) the traveler can open the forest trail w
 | Reveal a passable forest trail with Light | Released | [v1.13.0 · 79](../../milestones/79-forest-trail.md) |
 | Measure the round trip and test space for a third screen | Released | [v1.13.0 · 80](../../milestones/80-round-trip.md#cartridge-and-dungeon-budget) |
 | Observe a first-time player finding the trail and returning | Complete | [v1.13.0 · 80](../../milestones/80-round-trip.md#first-time-playtest) |
-| Inspect the forest entrance and ruined chamber in Map | Implemented | [v1.14.0 · 82](../../milestones/82-ruined-chamber.md) |
-| Enter the ruins and return to the village | Implemented | [v1.14.0 · 83](../../milestones/83-forest-ruins.md) |
-| Reveal stepping stones with Light | Implemented | [v1.14.0 · 84](../../milestones/84-stepping-stones.md) |
-| Bring the tablet’s clue to the keeper | Implemented | [v1.14.0 · 85](../../milestones/85-tablet.md) |
+| Inspect the forest entrance and ruined chamber in Map | Released | [v1.14.0 · 82](../../milestones/82-ruined-chamber.md) |
+| Enter the ruins and return to the village | Released | [v1.14.0 · 83](../../milestones/83-forest-ruins.md) |
+| Reveal stepping stones with Light | Released | [v1.14.0 · 84](../../milestones/84-stepping-stones.md) |
+| Bring the tablet’s clue to the keeper | Released | [v1.14.0 · 85](../../milestones/85-tablet.md) |
 | Playtest the three-room journey without hints | Complete | [v1.14.0 · 86](../../milestones/86-three-room-journey.md) |
 | Explore a dungeon and finish the 20–30 minute adventure | Planned | [Larger adventure](../../roadmaps/v1.12.0.md#beyond-the-village) · Unscheduled |
 | Expand to five NPCs, a main quest, two optional quests and one consequential choice | Planned | Unscheduled |
