@@ -139,7 +139,7 @@ func TestGrimoiresVillage(t *testing.T) {
 	room := village
 	hearts := 3
 	fruitTaken := false
-	if project.Rooms[0].Tilemap[5][11].Tile != 197 {
+	if project.Rooms[0].Tilemap[5][24].Tile != 197 {
 		t.Fatal("missing fruit in the northern clearing")
 	}
 	collected, lit, trail, stones := false, false, false, false
@@ -176,7 +176,7 @@ func TestGrimoiresVillage(t *testing.T) {
 						cell.Tile = [4]int{163, 176, 177, 178}[phase]
 					}
 				}
-				if room == forest && fruitTaken && row == 5 && col == 11 {
+				if room == forest && fruitTaken && row == 5 && col == 24 {
 					cell.Tile = 0
 				}
 				if row < 2 && col >= 1 && col <= 3 {
@@ -458,37 +458,6 @@ func TestGrimoiresVillage(t *testing.T) {
 	cross(17)
 	move(input.ButtonUp, 1, 16, 31, "north0")
 	cross(16)
-	// Approach from the road at full health, then return with one heart.
-	move(input.ButtonRight, 9, 16, 9, "east0")
-	move(input.ButtonUp, 11, 5, 9, "north0")
-	move(input.ButtonRight, 2, 5, 11, "east0")
-	move(input.ButtonLeft, 2, 5, 9, "west0")
-	move(input.ButtonDown, 11, 16, 9, "south0")
-	move(input.ButtonLeft, 3, 16, 6, "west0")
-	advanceRoom(t, machine, input.ButtonDown, 16)
-	advanceRoom(t, machine, 0, 130)
-	hearts = 1
-	check(48, 144, "south0")
-	advanceRoom(t, machine, input.ButtonRight, 24)
-	advanceRoom(t, machine, input.ButtonUp, 104)
-	advanceRoom(t, machine, 0, 4)
-	check(72, 40, "north0")
-	fruitTaken = true
-	hearts = 2
-	move(input.ButtonRight, 2, 5, 11, "east0")
-	// Revisit while still hurt, cross rooms and respawn before the quest.
-	move(input.ButtonLeft, 2, 5, 9, "west0")
-	move(input.ButtonRight, 2, 5, 11, "east0")
-	move(input.ButtonLeft, 2, 5, 9, "west0")
-	move(input.ButtonDown, 11, 16, 9, "south0")
-	move(input.ButtonLeft, 9, 16, 0, "west0")
-	cross(16)
-	cross(16)
-	move(input.ButtonRight, 6, 16, 6, "east0")
-	advanceRoom(t, machine, input.ButtonDown, 16)
-	advanceRoom(t, machine, 0, 270)
-	hearts = 3
-	check(0, 128, "east0")
 	move(input.ButtonUp, 4, 14, 0, "north0") // tree at row 13
 	move(input.ButtonDown, 2, 16, 0, "south0")
 	move(input.ButtonRight, 8, 16, 8, "east0")
@@ -593,6 +562,37 @@ func TestGrimoiresVillage(t *testing.T) {
 		check(88, 128, "east0")
 		cast() // A second cast cannot close the trail.
 		check(88, 128, "east0")
+		if lit {
+			// Reach the clearing beyond the roots at full health.
+			move(input.ButtonRight, 13, 16, 24, "east0")
+			move(input.ButtonUp, 11, 5, 24, "north0")
+			move(input.ButtonDown, 11, 16, 24, "south0")
+			move(input.ButtonLeft, 18, 16, 6, "west0")
+			advanceRoom(t, machine, input.ButtonDown, 16)
+			advanceRoom(t, machine, 0, 130)
+			hearts = 1
+			check(48, 144, "south0")
+			advanceRoom(t, machine, input.ButtonUp, 16)
+			advanceRoom(t, machine, 0, 120)
+			move(input.ButtonRight, 18, 16, 24, "east0")
+			move(input.ButtonUp, 10, 6, 24, "north0")
+			fruitTaken = true
+			hearts = 2
+			move(input.ButtonUp, 1, 5, 24, "north0")
+			// Revisit while still hurt, cross rooms and respawn.
+			move(input.ButtonDown, 1, 6, 24, "south0")
+			move(input.ButtonUp, 1, 5, 24, "north0")
+			move(input.ButtonDown, 11, 16, 24, "south0")
+			move(input.ButtonLeft, 24, 16, 0, "west0")
+			cross(16)
+			cross(16)
+			move(input.ButtonRight, 6, 16, 6, "east0")
+			advanceRoom(t, machine, input.ButtonDown, 16)
+			advanceRoom(t, machine, 0, 270)
+			hearts = 3
+			check(0, 128, "east0")
+			move(input.ButtonRight, 11, 16, 11, "east0")
+		}
 		move(input.ButtonRight, 18, 16, 29, "east0")
 		// Approach the arch from the road and check both flanking pillars.
 		move(input.ButtonUp, 2, 15, 29, "north0")

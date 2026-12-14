@@ -307,6 +307,7 @@ func checkPageAudio(t *testing.T, rom []byte, project rombuild.Manifest) {
 	hold(right, 24)
 	hold(right, 11*8)
 	hold(cast, 32)
+	cleared := bytes.Clone(buttons)
 	hold(right, 17*8)
 	hold(up, 16)
 	atArch := len(buttons)
@@ -329,6 +330,41 @@ func checkPageAudio(t *testing.T, rom []byte, project rombuild.Manifest) {
 	if tripTransfers != transfers+2 {
 		t.Fatalf("expected two extra name table uploads, got %d vs %d", tripTransfers, transfers)
 	}
+	// The fruit is east of the roots. Compare each visit with waiting
+	// one step short, after the same spell and damage cues.
+	buttons = cleared
+	hold(right, 13*8)
+	hold(up, 10*8)
+	full := len(buttons)
+	hold(up, 8)
+	hold(idle, 24)
+	fullVisit := trace()
+	for i := full; i < len(buttons); i++ {
+		buttons[i] = idle
+	}
+	for i, writes := range trace() {
+		if !bytes.Equal(writes, fullVisit[i]) {
+			t.Fatalf("full-health fruit changed PSG at update %d", i+60)
+		}
+	}
+	hold(down, 10*8)
+	hold(left, 18*8)
+	hold(down, 16)
+	hold(idle, 130)
+	hold(up, 16)
+	hold(right, 18*8)
+	hold(up, 10*8)
+	approach := len(buttons)
+	hold(up, 8)
+	hold(idle, 20)
+	hold(down, 8)
+	hold(up, 8)
+	hold(idle, 24)
+	fruitVisit := trace()
+	for i := approach; i < len(buttons); i++ {
+		buttons[i] = idle
+	}
+	fruitScore := trace()
 	buttons = pageButtons
 	// Stay by the pedestal without interacting for the music-only reference.
 	for i := beforePickup; i < len(buttons); i++ {
@@ -348,6 +384,12 @@ func checkPageAudio(t *testing.T, rom []byte, project rombuild.Manifest) {
 				copy(reference[frame][6:9], []byte{0xc0 | step.period&15, step.period >> 4, 0xd0 | step.volume})
 				frame++
 			}
+		}
+	}
+	overlay(fruitScore, approach+8-1, []note{{3, 170, 4}, {3, 113, 4}, {5, 85, 5}, {4, 85, 10}})
+	for i, writes := range fruitVisit {
+		if !bytes.Equal(writes, fruitScore[i]) {
+			t.Fatalf("fruit PSG update %d: got %x, want %x", i+60, writes, fruitScore[i])
 		}
 	}
 	overlay(reference, pickup, []note{
@@ -434,58 +476,35 @@ func checkCrossingAudio(t *testing.T, rom []byte) {
 		return nil
 	}
 	reference := trace()
-	compare := func(route string, expected [][]byte) {
-		t.Helper()
-		for i, writes := range trace() {
-			if !bytes.Equal(writes, expected[i]) {
-				t.Fatalf("%s PSG update %d: got %x, want %x", route, i, writes, expected[i])
-			}
-		}
-	}
 	hold(238, 24, 0xf7)
 	hold(270, 120, 0xf7)
 	hold(410, 88, 0xfb)
 	hold(540, 24, 0xfb)
-	compare("crossing", reference)
+	for i, writes := range trace() {
+		if !bytes.Equal(writes, reference[i]) {
+			t.Fatalf("PSG diverged at update %d: %x vs %x", i, writes, reference[i])
+		}
+	}
 
-	// A full-health visit must leave the music untouched.
-	hold(270, len(controls)-270, 0xff)
-	hold(270, 72, 0xf7)
-	hold(350, 88, 0xfe)
-	hold(440, 16, 0xf7)
-	compare("full health", reference)
-
-	type tone struct{ frames, period, volume int }
-	overlay := func(base [][]byte, frame int, notes []tone) [][]byte {
-		expected := append([][]byte(nil), base...)
-		for _, note := range notes {
+	// Stop on the thorns. Expect one cue on entry and another every
+	// 120 updates until the third hit returns the traveler to safety.
+	hold(270, 300, 0xff)
+	hold(270, 48, 0xf7)
+	hold(330, 16, 0xfd)
+	for hit := range 3 {
+		frame := 330 + 16 - 1 + hit*120
+		for _, note := range []struct{ frames, period, volume int }{
+			{3, 213, 3}, {3, 338, 4}, {4, 507, 6}, {4, 676, 10},
+		} {
 			for range note.frames {
-				expected[frame] = bytes.Clone(base[frame])
-				copy(expected[frame][6:9], []byte{0xc0 | byte(note.period&15), byte(note.period >> 4), 0xd0 | byte(note.volume)})
+				copy(reference[frame][6:9], []byte{0xc0 | byte(note.period&15), byte(note.period >> 4), 0xd0 | byte(note.volume)})
 				frame++
 			}
 		}
-		return expected
 	}
-	// Both routes start with two hits on the same patch.
-	hold(270, len(controls)-270, 0xff)
-	hold(270, 48, 0xf7)
-	hold(330, 16, 0xfd)
-	hurt := []tone{{3, 213, 3}, {3, 338, 4}, {4, 507, 6}, {4, 676, 10}}
-	first := 330 + 16 - 1
-	twice := overlay(reference, first, hurt)
-	twice = overlay(twice, first+120, hurt)
-
-	// Take the fruit and revisit while still hurt. Expect just one cue.
-	hold(480, 24, 0xf7)
-	hold(504, 104, 0xfe)
-	hold(608, 16, 0xf7)
-	hold(640, 8, 0xfb)
-	hold(660, 8, 0xf7)
-	healed := overlay(twice, 608+16-1, []tone{{3, 170, 4}, {3, 113, 4}, {5, 85, 5}, {4, 85, 10}})
-	compare("fruit", healed)
-
-	// Stay on the thorns until the third hit triggers respawn.
-	hold(480, len(controls)-480, 0xff)
-	compare("thorns", overlay(twice, first+240, hurt))
+	for i, writes := range trace() {
+		if !bytes.Equal(writes, reference[i]) {
+			t.Fatalf("thorn cue update %d: got %x, want %x", i, writes, reference[i])
+		}
+	}
 }
