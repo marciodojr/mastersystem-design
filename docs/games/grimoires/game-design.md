@@ -29,6 +29,7 @@ In [v1.13.0](../../releases/v1.13.0.md) the traveler can open the forest trail w
 | Reveal stepping stones with Light | Released | [v1.14.0 · 84](../../milestones/84-stepping-stones.md) |
 | Bring the tablet’s clue to the keeper | Released | [v1.14.0 · 85](../../milestones/85-tablet.md) |
 | Playtest the three-room journey without hints | Complete | [v1.14.0 · 86](../../milestones/86-three-room-journey.md) |
+| Lose hearts on thorns and recover at the forest entrance | Implemented | [v1.15.0 · 89](../../milestones/89-forest-health.md) |
 | Track health, avoid thorns, collect fruit and stun a patrol | Planned | [v1.15.0 · 87–92](../../roadmaps/v1.15.0.md) |
 | Explore a dungeon and finish the 20–30 minute adventure | Planned | [Larger adventure](../../roadmaps/v1.12.0.md#beyond-the-village) · Unscheduled |
 | Expand to five NPCs, a main quest, two optional quests and one consequential choice | Planned | Unscheduled |
@@ -75,7 +76,7 @@ Keep the keeper, pedestal, inscription and fountain in the village. On return, r
 
 ### Feedback from the first dungeon
 
-Players asked about collectibles, player health, enemies and hazards during the [three-room playtest](../../milestones/86-three-room-journey.md). The loose page already teaches Light. The [v1.15.0 plan](../../roadmaps/v1.15.0.md) proposes an optional forest detour with three hearts, thorns, a healing fruit and one patrolling creature. Light can stun the creature. Playtesting will inform damage and recovery rules.
+Players asked about collectibles, player health, enemies and hazards during the [three-room playtest](../../milestones/86-three-room-journey.md). The loose page already teaches Light. The [forest detour](../../../romkit/examples/grimoires/README.md#avoid-the-thorns) now has three hearts and a patch of thorns south of the road. Losing the last heart returns the traveler to the forest entrance without undoing the quest. The [v1.15.0 plan](../../roadmaps/v1.15.0.md) adds a healing fruit and a patrol that Light can stun. Playtesting will inform damage and recovery rules.
 
 ### Dungeon and campaign
 

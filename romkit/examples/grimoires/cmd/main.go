@@ -8,6 +8,7 @@ const (
 	columns     = 32
 	rows        = 24
 	solid       = 1
+	hazard      = 4
 	trailRow    = 16
 	trailColumn = 12
 	trailStart  = trailRow*columns + trailColumn
@@ -379,6 +380,48 @@ func passable(cell uint16) bool {
 	return sms.EnvironmentFlags(Terrain, cell)&solid == 0
 }
 
+const (
+	fullHeart  = 180
+	emptyHeart = 181
+)
+
+var hearts uint8 = 3
+var grace uint8
+var onThorns bool
+var healthChanged bool
+
+func drawHealth() {
+	for i := uint8(0); i < 3; i++ {
+		pattern := uint16(emptyHeart)
+		if i < hearts {
+			pattern = fullHeart
+		}
+		sms.SetBackgroundTile(1, 1+i, pattern)
+	}
+	healthChanged = false
+}
+
+// Check the traveler's feet only after a complete step. Moving between
+// adjacent thorns or waiting out the grace period cannot cause a second hit.
+func stepOnThorns(position uint16) bool {
+	hit := sms.EnvironmentFlags(Trees, position)&hazard != 0
+	entered := hit && !onThorns
+	onThorns = hit
+	if !entered || grace != 0 {
+		return false
+	}
+	sms.PlayCue(Hurt)
+	healthChanged = true
+	grace = 48
+	hearts--
+	if hearts != 0 {
+		return false
+	}
+	hearts = 3
+	onThorns = false
+	return true
+}
+
 func walk(position uint16) {
 	x := pixels(uint8(position) & (columns - 1))
 	var row uint8
@@ -442,6 +485,7 @@ func walk(position uint16) {
 					facing = south
 				}
 				sms.StageTilemap(Woods)
+				drawHealth()
 				if trailOpen {
 					revealTrail()
 				}
@@ -457,6 +501,9 @@ func walk(position uint16) {
 			held = sms.Button1Pressed()
 			castHeld = sms.Button2Pressed()
 			continue
+		}
+		if healthChanged {
+			drawHealth()
 		}
 		// Commit the artwork and collision together as the star blooms.
 		if lightingStones && flash == 16 {
@@ -481,6 +528,11 @@ func walk(position uint16) {
 			sms.SetSprite(2, pageColumn*8, pageRow*8-lift, pagePattern)
 		}
 		sms.SetSprite(3, capeX, y, cape)
+		if currentRoom == forestRoom && grace&4 != 0 {
+			sms.HideSprite(0)
+			sms.HideSprite(1)
+			sms.HideSprite(3)
+		}
 		drawLight(x, y)
 		// Start the inscription as the star blooms. Retain arch palette and priority.
 		if revealed && flash < 16 && litLetters < 5 {
@@ -506,9 +558,12 @@ func walk(position uint16) {
 			continue
 		}
 
+		if grace > 0 {
+			grace--
+		}
 		// Wait for the crossing direction to be released at the landing cell.
 		if arriving {
-			if arrivalKey == east && sms.RightPressed() || arrivalKey == west && sms.LeftPressed() || arrivalKey == north && sms.UpPressed() {
+			if arrivalKey == east && sms.RightPressed() || arrivalKey == west && sms.LeftPressed() || arrivalKey == north && sms.UpPressed() || arrivalKey == south && sms.DownPressed() {
 				continue
 			}
 			arriving = false
@@ -587,6 +642,17 @@ func walk(position uint16) {
 				x++
 			}
 			remaining--
+			if remaining == 0 && currentRoom == forestRoom && stepOnThorns(position) {
+				// The western road is clear on either side of the root puzzle.
+				position = trailRow * columns
+				x = 0
+				y = trailRow * 8
+				arriving = true
+				arrivalKey = facing
+				facing = east
+				flash = 0
+				lightingTrail = false
+			}
 			if remaining == 6 {
 				pose = 1
 				if leftFoot {

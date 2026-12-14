@@ -443,4 +443,24 @@ func checkCrossingAudio(t *testing.T, rom []byte) {
 			t.Fatalf("PSG diverged at update %d: %x vs %x", i, writes, reference[i])
 		}
 	}
+
+	// Hold Down across both the thorns and the end of grace. Only one
+	// 14-update descending cue should replace the harmony channel.
+	hold(270, 300, 0xff)
+	hold(270, 48, 0xf7)
+	hold(330, 96, 0xfd)
+	frame := 330 + 16 - 1
+	for _, note := range []struct{ frames, period, volume int }{
+		{3, 213, 3}, {3, 338, 4}, {4, 507, 6}, {4, 676, 10},
+	} {
+		for range note.frames {
+			copy(reference[frame][6:9], []byte{0xc0 | byte(note.period&15), byte(note.period >> 4), 0xd0 | byte(note.volume)})
+			frame++
+		}
+	}
+	for i, writes := range trace() {
+		if !bytes.Equal(writes, reference[i]) {
+			t.Fatalf("thorn cue update %d: got %x, want %x", i, writes, reference[i])
+		}
+	}
 }

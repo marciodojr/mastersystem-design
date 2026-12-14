@@ -1,0 +1,50 @@
+{
+  "version": 2,
+  "effects": [
+    {
+      "name": "Grimoires Thorns",
+      "steps": [
+        {
+          "frames": 3,
+          "updates": [
+            {
+              "channel": 2,
+              "value": 213,
+              "attenuation": 3
+            }
+          ]
+        },
+        {
+          "frames": 3,
+          "updates": [
+            {
+              "channel": 2,
+              "value": 338,
+              "attenuation": 4
+            }
+          ]
+        },
+        {
+          "frames": 4,
+          "updates": [
+            {
+              "channel": 2,
+              "value": 507,
+              "attenuation": 6
+            }
+          ]
+        },
+        {
+          "frames": 4,
+          "updates": [
+            {
+              "channel": 2,
+              "value": 676,
+              "attenuation": 10
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

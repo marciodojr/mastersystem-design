@@ -137,6 +137,7 @@ func TestGrimoiresVillage(t *testing.T) {
 		dungeon
 	)
 	room := village
+	hearts := 3
 	collected, lit, trail, stones := false, false, false, false
 	check := func(x, y int, pose string) {
 		t.Helper()
@@ -169,6 +170,12 @@ func TestGrimoiresVillage(t *testing.T) {
 						cell.Tile = [4]int{177, 178, 163, 176}[phase]
 					case 177:
 						cell.Tile = [4]int{163, 176, 177, 178}[phase]
+					}
+				}
+				if room == forest && row == 1 && col >= 1 && col <= 3 {
+					cell.Tile = 180
+					if col > hearts {
+						cell.Tile = 181
 					}
 				}
 				if room == dungeon && stones && row == 16 && col >= 14 && col <= 17 {
@@ -269,6 +276,32 @@ func TestGrimoiresVillage(t *testing.T) {
 		} else {
 			transfer(input.ButtonRight, forest, 0, row, "east0")
 		}
+	}
+	// Damage during the return trip must preserve the quest. Hold Down
+	// through the last hit so the landing cannot start a new step.
+	thorns := func() {
+		t.Helper()
+		move(input.ButtonRight, 6, 16, 6, "east0")
+		advanceRoom(t, machine, input.ButtonDown, 16)
+		advanceRoom(t, machine, 0, 6)
+		// The traveler blinks off, revealing the thorn pattern underfoot.
+		checkRoomPixels(t, machine, 18, 6, func(pixel int) byte { return colors[0][project.Tiles.Tiles[182][pixel]] })
+		advanceRoom(t, machine, input.ButtonUp, 8)
+		advanceRoom(t, machine, input.ButtonDown, 8) // re-enter during grace
+		advanceRoom(t, machine, 0, 60)
+		hearts = 2
+		check(48, 144, "south0")
+		move(input.ButtonRight, 1, 18, 7, "east0") // still on the same patch
+		move(input.ButtonUp, 1, 17, 7, "north0")
+		advanceRoom(t, machine, input.ButtonDown, 8)
+		advanceRoom(t, machine, 0, 60)
+		hearts = 1
+		check(56, 144, "south0")
+		move(input.ButtonUp, 1, 17, 7, "north0")
+		advanceRoom(t, machine, input.ButtonDown, 72)
+		hearts = 3
+		check(0, 128, "east0")
+		advanceRoom(t, machine, 0, 4)
 	}
 	var cycle [64]int
 	var holds [3]int
@@ -446,6 +479,7 @@ func TestGrimoiresVillage(t *testing.T) {
 	move(input.ButtonDown, 5, 16, 14, "south0")
 	move(input.ButtonRight, 17, 16, 31, "east0")
 	cross(16)
+	thorns() // The book must still unlock the loose page after respawn.
 	cross(16)
 	move(input.ButtonLeft, 17, 16, 14, "west0")
 	move(input.ButtonUp, 2, 14, 14, "north0")
@@ -566,6 +600,9 @@ func TestGrimoiresVillage(t *testing.T) {
 		move(input.ButtonUp, 1, 15, 27, "north0")
 		move(input.ButtonDown, 1, 16, 27, "south0")
 		move(input.ButtonLeft, 27, 16, 0, "west0")
+		if lit {
+			thorns()
+		}
 		cross(16)
 		move(input.ButtonLeft, 4, 16, 27, "west0")
 		move(input.ButtonUp, 2, 14, 27, "north0")
@@ -592,7 +629,18 @@ func TestGrimoiresVillage(t *testing.T) {
 	move(input.ButtonRight, 4, 16, 31, "east0")
 	cross(16)
 	move(input.ButtonRight, 15, 16, 15, "east0") // Re-enter without another cast.
+	// Leave the forest hurt, then re-enter and verify reset refills health.
+	move(input.ButtonLeft, 9, 16, 6, "west0")
+	advanceRoom(t, machine, input.ButtonDown, 16)
+	advanceRoom(t, machine, 0, 60)
+	hearts = 2
+	check(48, 144, "south0")
+	move(input.ButtonUp, 2, 16, 6, "north0")
+	move(input.ButtonLeft, 6, 16, 0, "west0")
+	cross(16)
+	cross(16)
 	room, trail, stones = village, false, false
+	hearts = 3
 	machine.Reset()
 	collected, lit = false, false
 	advanceRoom(t, machine, 0, 50)

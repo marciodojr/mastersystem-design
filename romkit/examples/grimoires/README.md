@@ -26,7 +26,7 @@ mkdir -p romkit/build
 go run ./cmd/smsengine-cli build -o romkit/build/grimoires.sms romkit/examples/grimoires/smsengine.json
 ```
 
-The Go source and all 180 tile patterns, map cells and palettes are original contributions under the [repository license](../../../LICENSE). The manifest holds the editable art. The build regenerates binary exports locally.
+The Go source and all 183 tile patterns, map cells and palettes are original contributions under the [repository license](../../../LICENSE). The manifest holds the editable art. The build regenerates binary exports locally.
 
 The traveler’s cape flutters while standing and walking. It trails to the right when facing west.
 
@@ -55,6 +55,14 @@ Use the **D-pad** or **arrow keys** to walk. Tap a direction to face an object, 
 From the starting position, walk up four cells to the road just south of the fountain. Hold Right past the arch and off the east edge. You can cross on any of the three road tiles at the edge. The traveler stops on the same row at the west end of the forest road. Release Right, then press it again to walk into the clearing. The trees block the way north after two steps from the entrance.
 
 To return, follow the same road west and walk off the left edge on rows 15–17. Release Left when you arrive. You can make the trip before the ceremony or after learning Light. The book, collected page and revealed letters survive the trip. Restart clears your progress.
+
+## Avoid the thorns
+
+Three hearts appear in the upper left when you enter the forest. Stay on the road to pass safely. To try the detour, start at the west entrance on the middle row of the road. Walk six steps right and two down onto the orange spikes.
+
+You lose one heart, hear a falling tone and blink for about 0.8 seconds. Standing still or walking along the patch costs no more health. To take another hit, step off and return after the blinking stops. Lost hearts stay empty across room changes.
+
+Lose the last heart and you return to the forest entrance with three full hearts and your quest progress intact. Release the direction you were holding to move again. The village and ruins are safe.
 
 ## Open the forest trail
 

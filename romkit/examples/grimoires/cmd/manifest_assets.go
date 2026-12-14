@@ -41,3 +41,5 @@ const DungeonMap = _smsAssetTypes.Tilemap(15)
 const DungeonTerrain = _smsAssetTypes.Environment(16)
 
 const DungeonObjects = _smsAssetTypes.Entities(17)
+
+const Hurt = _smsAssetTypes.Effect(18)
