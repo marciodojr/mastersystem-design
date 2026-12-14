@@ -137,6 +137,8 @@ Before an authorized publication, review the full candidate, confirm the intende
 
 For a new drawing or visual edit, start with the [art collections](docs/games/grimoires/art-direction.md). Follow the [proposal and review process](docs/games/grimoires/art/README.md) or invoke [`$draw-grimoires-art`](.agents/skills/draw-grimoires-art/SKILL.md). Keep each drawing, view or pose in a separate file under its subject. Assemble galleries with Markdown links. Show the concept first and wait for approval of the specific revision before editing the game. The skill includes a read-only lookup for shared tiles and poses.
 
+Use [`$convert-tile-set`](.agents/skills/convert-tile-set/SKILL.md) to preview and import approved artwork with `smsengine-cli`. Keep the recipe, preview, layout and savings report. Use [`$place-tile-set`](.agents/skills/place-tile-set/SKILL.md) to inspect a saved sheet, review map changes, apply the matching token and verify the ROM. To practice both skills without changing a game, run the orientation exercise in the first skill and continue in the same shell with the second. The [CLI walkthrough](docs/guides/import-tile-sets.md) covers a disposable Grimoires copy.
+
 After implementation, compare the result at game scale, check other uses of shared patterns and follow the ROM checks below. Use the [return journey](docs/milestones/98-return-journey.md#reproduce-the-captures) for current dungeon and chamber routes.
 
 ## ROMs and Licenses

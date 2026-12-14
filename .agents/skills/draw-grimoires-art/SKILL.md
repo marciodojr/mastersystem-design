@@ -30,6 +30,7 @@ The helper also accepts `--tile-id` or `--animation`. It sees manifest reference
 
 ## Implement the approved drawing
 
+- For an approved background sheet, use [convert-tile-set](../convert-tile-set/SKILL.md) to review the recipe, pattern savings and palette. Use [place-tile-set](../place-tile-set/SKILL.md) for a reviewed map change and ROM check. Keep the approved source and recipe with the subject. Use the engine for Tile Set imports and placement.
 - Edit [project sources](../../../romkit/examples/grimoires/smsengine.json). Map cells use persistent `tileId` values resolved through the catalog. Sprite parts and Go code use zero-based slots. Avoid renumbering. For a local edit to a shared pattern, isolate the intended use before painting.
 - Follow [Mode 4 export](../../../docs/rom-development/14-kit-tooling-and-asset-contracts.md#mode-4-export). Work in 8 × 8 patterns. Backgrounds select one palette per cell. Sprites use palette 1 with index zero transparent and must resolve to slots 0–255. Check generated patterns against the 448 background slots.
 - For [sprites and animation](../../../docs/guides/smsengine-workspace.md#create-sprites-and-entities), preserve origins, part order, hitboxes and timing unless included in scope. Check 64 sprites total and eight per scanline in the busiest pose. Respect the [traveler’s ordering](../../../docs/milestones/70-village-exploration.md#movement-and-artwork) and game-driven effects.

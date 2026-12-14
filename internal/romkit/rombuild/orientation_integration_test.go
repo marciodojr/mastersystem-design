@@ -62,6 +62,9 @@ func TestOrientationROM(t *testing.T) {
 		{Name: "Colors", Type: "palette", Path: "build/assets/colors.bin"},
 		{Name: "Room", Type: "tilemap", Path: "build/assets/room.bin"},
 	}}
+	if out := os.Getenv("SMS_TILESET_FIXTURE"); out != "" {
+		writeTileSetFixture(t, out, m, recipe.Palette, src.Bytes())
+	}
 	if err := m.SetGraphics(p); err != nil {
 		t.Fatal(err)
 	}
