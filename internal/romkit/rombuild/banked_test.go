@@ -21,7 +21,7 @@ func main(){sms.FillScreen(0x0c)}
 `
 	path := writeGoProject(t, dir, source)
 	output := filepath.Join(dir, "game.sms")
-	fixed := buildTestROM(t, path)
+	buildTestROM(t, path)
 	write := func(name string, data []byte) {
 		t.Helper()
 		if err := os.WriteFile(filepath.Join(dir, name), data, 0644); err != nil {
@@ -39,8 +39,9 @@ func main(){sms.FillScreen(0x0c)}
 	}
 	save()
 	empty := buildTestROM(t, path)
-	if len(empty) != 65536 || !bytes.Equal(empty[:32768], fixed) || !bytes.Equal(empty[32768:], bytes.Repeat([]byte{255}, 32768)) {
-		t.Fatal("empty banks changed fixed payload or padding")
+	prefix := []byte{0x3e, 0, 0x32, 0xfc, 0xff, 0x3e, 0, 0x32, 0xfd, 0xff, 0x3e, 1, 0x32, 0xfe, 0xff, 0x3e, 2, 0x32, 0xff, 0xff}
+	if len(empty) != 65536 || !bytes.HasPrefix(empty[0x100:], prefix) || !bytes.Equal(empty[32768:], bytes.Repeat([]byte{255}, 32768)) {
+		t.Fatal("banked startup or padding missing")
 	}
 	// Two large records force bank 3. A later map fits back in bank 2.
 	art := bytes.Repeat([]byte{0xab}, 14080)
@@ -90,9 +91,6 @@ func main(){sms.FillScreen(0x0c)}
 	m.Cartridge = "sega-48k"
 	fail("unsupported cartridge")
 	m.Cartridge = "sega-64k"
-	write("main.go", []byte(source+"func draw(){sms.StageTilemap(Room)}"))
-	fail("switched-bank runtime")
-	write("main.go", []byte(source))
 	write("tiles.bin", make([]byte, 16384))
 	fail("16386")
 	write("tiles.bin", art)

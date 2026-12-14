@@ -139,6 +139,8 @@ For ROM changes, follow the [ROM validation skill](.agents/skills/validate-rom/S
 
 For the [64 KiB cartridge fixture](docs/milestones/94-banked-cartridge.md), use `python3 .agents/skills/validate-rom/scripts/check.py --banked "$rom"`. Compare the entire SHA-256 digest because the boot checksum omits the switched banks. Keep using `--kit` for fixed images.
 
+When changing [switched readers](docs/milestones/95-switched-room-reads.md), run `go test -count=1 ./internal/romkit/rombuild/gocompile -run 'SwitchedReaders|NestedSwitch'` first. Run `go test -count=1 -v ./internal/romkit/rombuild -run '^TestGrimoires'` to compare the fixed and banked game routes, audio and timing.
+
 For changes to the Go-to-Z80 compiler, run `go test -count=1 ./internal/romkit/rombuild/...`. This includes Go ROM tests for video, controller input, and asset playback with an isolated `PATH`. See the [Go-only kit examples](docs/guides/first-go-rom.md).
 
 Keep playback, editor interaction, both ROM kit trees and project history free of direct and transitive Ebitengine dependencies. Run `go test -count=1 ./internal/playback ./internal/frontend/interaction ./internal/romkit ./internal/smsengine/history` to check the dependency graph, including test imports. Place desktop views under `internal/smsengine/gui/editor`. Keep YAML and generated Go in the package that owns the controls. Run `go test -count=1 ./internal/smsengine/gui/editor/project` for project storage checks without a display. See the [frontend guide](docs/frontend-guide.md) for the editor lifecycle and ownership rules.

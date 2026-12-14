@@ -4,7 +4,7 @@
 
 ## What works
 
-Both builders read the optional version 3 manifest field `"cartridge": "sega-64k"`. Omitting it preserves the fixed 32 KiB target. Use the experimental target for layout tests. The compiler currently rejects references to switched tiles or maps because the runtime still expects resident pointers. Grimoires stays on its fixed target until the readers and mapper initialization are ready.
+Both builders read the optional version 3 manifest field `"cartridge": "sega-64k"`. Omitting it preserves the fixed 32 KiB target. At milestone 94 the compiler rejected references to switched tiles or maps. [Milestone 95](95-switched-room-reads.md) added mapper initialization and readers. The measurements below describe the original layout fixture.
 
 The [linker](../../internal/romkit/rombuild/gocompile/banks.go) keeps code and resident assets below the 16-byte header. In manifest order it places each entire tiles or tilemap record, including prefixes, in the first switched bank with sufficient space. The resident directory has one five-byte entry per switched record in that same order. Each entry holds a bank number, a little-endian 16-bit offset within that bank and a little-endian 16-bit length. Z80 relocations point to directory entries. The file location is bank × 16,384 + offset.
 

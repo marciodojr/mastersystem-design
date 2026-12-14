@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/marciodojr/mastersystem-design/internal/bus"
+	"github.com/marciodojr/mastersystem-design/internal/cartridge"
 	"github.com/marciodojr/mastersystem-design/internal/cpu/z80"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild/gocompile"
@@ -199,12 +201,25 @@ func TestVillageAudioLoop(t *testing.T) {
 	}
 }
 
+// Use the cartridge mapper for complete ROMs, including banked builds.
+func (b *trackBus) machine(t *testing.T, rom []byte) *z80.CPU {
+	t.Helper()
+	cart, err := cartridge.Load(rom)
+	if err != nil {
+		t.Fatal(err)
+	}
+	system, err := bus.NewSystem(cart, b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return z80.NewCPU(system, system)
+}
+
 // Walk north from spawn, wait at the fountain, then retrace the route.
 func checkFountainAudio(t *testing.T, rom []byte) {
 	t.Helper()
 	b := new(trackBus)
-	copy(b.memory[:], rom)
-	cpu := z80.NewCPU(b, b)
+	cpu := b.machine(t, rom)
 	var start, worst uint64
 	for i := 0; i < 3000000; i++ {
 		n := len(b.writes)
@@ -285,13 +300,21 @@ func checkPageAudio(t *testing.T, rom []byte, project rombuild.Manifest) {
 	var transfers int
 	trace := func() [][]byte {
 		b := &trackBus{controls: buttons}
-		copy(b.memory[:], rom)
-		cpu := z80.NewCPU(b, b)
-		var start, worst uint64
+		cpu := b.machine(t, rom)
+		var start, worst, lastWrite, latest uint64
 		for i := 0; i < len(buttons)*5000; i++ {
 			n := len(b.writes)
+			before := b.videoWrites
 			ticks := cpu.Step().TotalTStates
+			if b.videoWrites > before {
+				lastWrite = ticks - start
+			}
 			if len(b.writes) != n {
+				// Exclude full name-table transfers with the display disabled.
+				if n > 60 && before < 32*24*2 {
+					latest = max(latest, lastWrite)
+				}
+				lastWrite = 0
 				if n > 60 {
 					worst = max(worst, ticks-start)
 				}
@@ -301,7 +324,12 @@ func checkPageAudio(t *testing.T, rom []byte, project rombuild.Manifest) {
 				if worst >= 59736 {
 					t.Fatalf("quest update too long: %d", worst)
 				}
-				t.Logf("longest quest update: %d T-states", worst)
+				// The fixed game already writes beyond nominal VBlank on some
+				// updates. Guard its measured worst case (milestone 95).
+				if latest > 20381 {
+					t.Fatalf("non-transfer VDP data write regressed to %d T-states", latest)
+				}
+				t.Logf("longest quest update: %d T-states, latest non-transfer VDP data write: %d", worst, latest)
 				transfers = b.transfers
 				return b.writes[60 : len(buttons)-1]
 			}
@@ -484,8 +512,7 @@ func checkCrossingAudio(t *testing.T, rom []byte) {
 	hold(100, 128, 0xf7)
 	trace := func() [][]byte {
 		b := &trackBus{controls: controls}
-		copy(b.memory[:], rom)
-		cpu := z80.NewCPU(b, b)
+		cpu := b.machine(t, rom)
 		var start, worst uint64
 		for range 4000000 {
 			n := len(b.writes)

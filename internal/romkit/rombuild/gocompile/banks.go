@@ -83,3 +83,30 @@ func (c *compiler) linkAssets(linked []linkedAsset, banks *bankLayout, usage *Us
 	}
 	return nil
 }
+
+// selectAsset runs just after the prologue. Only the private argument copy
+// becomes a slot-2 pointer. The caller retains the fixed directory address.
+func (c *compiler) selectAsset(offset byte) {
+	if c.bankShadow == 0 {
+		return
+	}
+	c.word(0x3a, c.bankShadow)
+	c.emit(0xf5) // PUSH AF, one saved mapping per call
+	c.loadArgument(offset)
+	c.emit(0x7e) // bank
+	c.setBank()
+	c.emit(0x23, 0x5e, 0x23, 0x7e, 0xf6, 0x80) // E = low offset, A = high | $80
+	c.emit(0xdd, 0x73, offset, 0xdd, 0x77, offset+1)
+}
+
+func (c *compiler) setBank() {
+	c.word(0x32, 0xffff)
+	c.word(0x32, c.bankShadow)
+}
+
+func (c *compiler) restoreBank() {
+	if c.bankShadow != 0 {
+		c.emit(0xf1) // POP AF preserves the result in HL.
+		c.setBank()
+	}
+}

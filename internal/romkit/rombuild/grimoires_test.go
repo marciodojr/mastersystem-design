@@ -16,7 +16,10 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
 )
 
-func TestGrimoiresVillage(t *testing.T) {
+func TestGrimoiresVillage(t *testing.T) { checkGrimoires(t, false) }
+func TestGrimoiresBanked(t *testing.T)  { checkGrimoires(t, true) }
+
+func checkGrimoires(t *testing.T, banked bool) {
 	example := filepath.Join(filepath.Dir(mode4Example), "grimoires")
 	build := func() ([]byte, string) {
 		t.Helper()
@@ -25,6 +28,9 @@ func TestGrimoiresVillage(t *testing.T) {
 			data, err := os.ReadFile(filepath.Join(example, name))
 			if err != nil {
 				t.Fatal(err)
+			}
+			if banked && name == workspaceFilename {
+				data = bytes.Replace(data, []byte("{"), []byte(`{"cartridge":"sega-64k",`), 1)
 			}
 			path := filepath.Join(root, name)
 			if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
@@ -39,7 +45,7 @@ func TestGrimoiresVillage(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		t.Logf("code %d, assets %d, free %d", usage.CodeBytes, usage.AssetBytes, usage.RemainingBytes())
+		t.Logf("%s, RAM %d, stack %d", usage, usage.StaticRAMBytes, usage.StackBudgetBytes)
 		rom, err := os.ReadFile(output)
 		if err != nil {
 			t.Fatal(err)
@@ -48,8 +54,12 @@ func TestGrimoiresVillage(t *testing.T) {
 	}
 	rom, manifest := build()
 	again, _ := build()
-	if len(rom) != 32*1024 || !bytes.Equal(rom, again) {
-		t.Fatal("expected identical 32 KiB village cartridges")
+	size := 32768
+	if banked {
+		size *= 2
+	}
+	if len(rom) != size || !bytes.Equal(rom, again) {
+		t.Fatal("expected identical village cartridges of the selected size")
 	}
 	checkFountainAudio(t, rom)
 	checkCrossingAudio(t, rom)

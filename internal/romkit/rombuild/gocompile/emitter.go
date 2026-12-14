@@ -37,7 +37,7 @@ type Usage struct {
 	DirectoryBytes   int
 	BankFreeBytes    []int // Gaps in switched banks, starting at bank 2.
 	CapacityBytes    int
-	StaticRAMBytes   int // Globals and any PSG runtime state.
+	StaticRAMBytes   int // Globals, mapper shadow and PSG runtime state.
 	StackBudgetBytes int // Largest checked call path including NMI headroom.
 }
 

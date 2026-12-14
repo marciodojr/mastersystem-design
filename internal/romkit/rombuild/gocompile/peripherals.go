@@ -47,6 +47,7 @@ func (c *compiler) buttonPressed(port, mask byte) {
 
 func (c *compiler) uploadTile() {
 	c.prologue(0)
+	c.selectAsset(6)
 	c.loadArgument(6)
 	c.emit(0x5e, 0x23, 0x56) // Source tile count into DE.
 	c.loadArgument(8)
@@ -66,6 +67,7 @@ func (c *compiler) uploadTile() {
 	c.vramWriteAddress()
 	c.emit(popHL)
 	c.sendVDPBytes(32)
+	c.restoreBank()
 	c.epilogue()
 }
 
@@ -85,15 +87,22 @@ func (c *compiler) uploadColorBank(address int) {
 	c.epilogue()
 }
 
-func (c *compiler) assetWord() {
+func (c *compiler) assetWord(switched bool) {
 	c.prologue(0)
+	if switched {
+		c.selectAsset(4)
+	}
 	c.loadArgument(4)
 	c.emit(0x5e, 0x23, 0x66, 0x6b) // Read the first little-endian word into HL.
+	if switched {
+		c.restoreBank()
+	}
 	c.epilogue()
 }
 
 func (c *compiler) uploadTilemap(staged bool) {
 	c.prologue(0)
+	c.selectAsset(4)
 	c.videoRegister(1, 0) // Blank the display for the full name-table transfer.
 	c.loadArgument(4)
 	c.emit(0x7e, 0x23, 0xb7) // LD A,(HL); INC HL; OR A
@@ -119,6 +128,7 @@ func (c *compiler) uploadTilemap(staged bool) {
 		c.branch(jumpNZ, loop)
 		c.videoRegister(1, 0x40)
 	}
+	c.restoreBank()
 	c.epilogue()
 }
 
@@ -172,6 +182,7 @@ func (c *compiler) lowerMapTile() {
 
 func (c *compiler) writeMapTile(lower bool) {
 	c.prologue(0)
+	c.selectAsset(8)
 	c.nameTableOffset()
 	c.emit(pushHL)
 	c.word(loadDE, 0x3800)
@@ -190,6 +201,7 @@ func (c *compiler) writeMapTile(lower bool) {
 	} else {
 		c.sendVDPBytes(2)
 	}
+	c.restoreBank()
 	c.epilogue()
 }
 

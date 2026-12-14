@@ -133,7 +133,7 @@ A **project** is the game you are making. Its **project folder** contains Go sou
 
 The desktop app and CLI require version 3 project manifests. Earlier projects must be converted before opening. See the [palette format and migration steps](rom-development/14-kit-tooling-and-asset-contracts.md#named-project-palettes).
 
-Keep the default 32 KiB format for games that read tiles or maps. The [experimental 64 KiB target](milestones/94-banked-cartridge.md) currently supports cartridge layout tests only.
+Projects build a 32 KiB ROM by default. To move tiles and maps into switched banks, add `"cartridge": "sega-64k"` at the top level of `smsengine.json` before opening the project. The CLI and **Build & Play** use the same [experimental 64 KiB target](milestones/95-switched-room-reads.md). Each tileset or map must fit in one 16 KiB bank including its prefix. Code, audio and collision data still share the fixed region.
 
 Run `smsengine open path/to/folder` to open or create a project. Pass `.` to use the current directory. All editable assets load from `smsengine.json`. Use **Save** to persist changes, then open **Emulator** and choose **Build & Play** to build from the saved assets and boot the ROM. The status bar shows the project name and latest message. **Unsaved** indicates pending project edits, and **ROM loaded** indicates an available emulator session. Open **Log** and scroll to read earlier messages. [Workspace walkthrough](guides/smsengine-workspace.md)
 

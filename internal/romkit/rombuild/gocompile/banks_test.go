@@ -4,6 +4,10 @@ import (
 	"bytes"
 	"strings"
 	"testing"
+
+	"github.com/marciodojr/mastersystem-design/internal/bus"
+	"github.com/marciodojr/mastersystem-design/internal/cartridge"
+	"github.com/marciodojr/mastersystem-design/internal/cpu/z80"
 )
 
 func TestBankPlacement(t *testing.T) {
@@ -44,5 +48,149 @@ func TestBankedFixedCapacityIncludesDirectory(t *testing.T) {
 	resident.Data = append(resident.Data, 0)
 	if _, _, _, err := CompileBanked64(paths, art, resident); err == nil || !strings.Contains(err.Error(), "fixed ROM exceeds capacity by 1 byte") {
 		t.Fatalf("one over: %v", err)
+	}
+}
+
+type bankPorts struct{ data []byte }
+
+func (*bankPorts) ReadPort(byte) byte { return 0xff }
+func (p *bankPorts) WritePort(port, value byte) {
+	if port == vdpData {
+		p.data = append(p.data, value)
+	}
+}
+
+func TestSwitchedReaders(t *testing.T) {
+	path := sourceFile(t, `import "github.com/marciodojr/mastersystem-design/romkit/sms"
+func early() {
+ sms.RestoreMapTile(0,0,Room)
+ if sms.TileCount(Art)==511 {return}
+ sms.UploadTile(0,Art,0)
+}
+func draw() {
+ if sms.TileCount(Art) != 511 { return }
+ sms.UploadTile(0, Art, 510)
+ sms.UploadTilemap(Room)
+ early()
+ sms.LowerMapTile(0,0,Room)
+}
+func main(){draw()}`)
+	art := bytes.Repeat([]byte{0x42}, 511*32)
+	room := bytes.Repeat([]byte{0x15, 0x11}, 1536/2)
+	fixed, banks, usage, err := CompileBanked64([]string{path}, Asset{Name: "Art", Kind: "tiles", Data: art}, Asset{Name: "Room", Kind: "tilemap", Data: room})
+	if err != nil {
+		t.Fatal(err)
+	}
+	image := make([]byte, 4*bankSize)
+	copy(image, fixed)
+	copy(image[2*bankSize:], banks)
+	cart, err := cartridge.Load(image)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ports := &bankPorts{}
+	mem, err := bus.NewSystem(cart, ports)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cpu := z80.NewCPU(mem, mem)
+	want := append(bytes.Clone(art[:32]), room...)
+	want = append(want, 0x15, 0x11, 0x15, 0x01)
+	for _, boot := range []string{"cold", "scrambled", "reset"} {
+		mem.Reset()
+		cpu.Reset()
+		ports.data = nil
+		if boot == "scrambled" {
+			for i := range 4 {
+				mem.Write(uint16(0xfffc+i), 3)
+			}
+		}
+		interrupted := false
+		for steps := 0; steps < 30000 && !cpu.Halted; steps++ {
+			cpu.Step()
+			if cpu.SP < stackTop-uint16(usage.StackBudgetBytes) && steps > 0 {
+				t.Fatalf("unexpected SP %04x", cpu.SP)
+			}
+			if !interrupted && mem.Read(staticStart) == 3 {
+				// Model the pause edge's pushed PC and vector entry. Execute the ROM's RETN.
+				pc, sp := cpu.PC, cpu.SP
+				cpu.SP -= 2
+				mem.Write(cpu.SP, byte(pc))
+				mem.Write(cpu.SP+1, byte(pc>>8))
+				cpu.PC = 0x66
+				cpu.Step()
+				if cpu.PC != pc || cpu.SP != sp || mem.Read(0x8001) != room[0] {
+					t.Fatal("pause interrupted switched read")
+				}
+				interrupted = true
+			}
+		}
+		if !interrupted || !cpu.Halted || cpu.SP != stackTop || mem.Read(staticStart) != 2 || mem.Read(0x8002) != art[0] || !bytes.Equal(ports.data, want) {
+			t.Fatalf("%s: PC %04x SP %04x shadow %d, %d VDP bytes", boot, cpu.PC, cpu.SP, mem.Read(staticStart), len(ports.data))
+		}
+		for i, v := range []byte{0, 0, 1, 2} {
+			if mem.Read(uint16(0xfffc+i)) != v {
+				t.Fatalf("mapper write %d", i)
+			}
+		}
+	}
+}
+
+// The public readers are synchronous leaves. Compose two real reader frames
+// here to exercise the stack discipline with a non-default caller bank.
+func TestNestedSwitch(t *testing.T) {
+	c := compiler{bankShadow: staticStart, static: staticStart + 1}
+	c.code = make([]byte, codeStart)
+	c.trap = c.label()
+	main, outer, inner := c.label(), c.label(), c.label()
+	c.startup(main)
+	c.bind(main)
+	c.word(loadHL, 0x4000)
+	c.emit(pushHL)
+	c.branch(call, outer)
+	c.emit(popHL, 0xc9)
+	c.bind(outer)
+	c.prologue(0)
+	c.selectAsset(4)
+	c.word(loadHL, 0x4005)
+	c.emit(pushHL)
+	c.branch(call, inner)
+	c.emit(0x7d) // LD A,L
+	c.word(0x32, staticStart+3)
+	c.emit(popHL)
+	c.emit(0x3a, 0, 0x80)
+	c.word(0x32, staticStart+1)
+	c.word(0x3a, staticStart)
+	c.word(0x32, staticStart+2)
+	c.restoreBank()
+	c.epilogue()
+	c.bind(inner)
+	c.assetWord(true)
+	code, err := c.resolve()
+	if err != nil {
+		t.Fatal(err)
+	}
+	image := make([]byte, 4*bankSize)
+	copy(image, code)
+	copy(image[bankSize:], []byte{3, 0, 0, 2, 0, 2, 0, 0, 2, 0})
+	image[2*bankSize] = 22
+	image[3*bankSize] = 33
+	cart, err := cartridge.Load(image)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mem, err := bus.NewSystem(cart, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cpu := z80.NewCPU(mem, mem)
+	for n := 0; n < 500 && !cpu.Halted; n++ {
+		cpu.Step()
+	}
+	if mem.Read(staticStart+3) != 22 {
+		t.Fatal("inner reader missed bank 2")
+	}
+	if !cpu.Halted || cpu.SP != stackTop || mem.Read(staticStart+1) != 33 || mem.Read(staticStart+2) != 3 || mem.Read(0x8000) != 22 || mem.Read(staticStart) != 2 {
+		t.Fatal("nested reader failed to restore both mappings")
 	}
 }

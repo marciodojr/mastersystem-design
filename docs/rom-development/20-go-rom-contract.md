@@ -8,7 +8,7 @@ Use Go's parser and type checker, with the language version pinned to the reposi
 
 The Go builder’s `BuildWithUsage` reports ROM and RAM separately. `RemainingBytes()` counts free ROM before the cartridge header. `StaticRAMBytes` includes globals and PSG runtime storage. `StackBudgetBytes` is the largest compiler-checked call path including NMI headroom. See the [RAM layout](../hardware-decisions/20-go-rom-target.md#cartridge-and-startup) and [Grimoires budget example](../milestones/80-round-trip.md#cartridge-and-dungeon-budget).
 
-The experimental [64 KiB layout](../milestones/94-banked-cartridge.md) uses `"cartridge": "sega-64k"`. Omit this field for the default fixed 32 KiB image. On a banked build, `AssetBytes` counts resident records, `DirectoryBytes` counts the fixed directory, and `BankFreeBytes` lists unused bytes starting at bank 2. `ImageBytes()` includes the header and all padding. Switched asset reads are currently rejected.
+The experimental [64 KiB layout](../milestones/94-banked-cartridge.md) uses `"cartridge": "sega-64k"`. Omit this field for the default fixed 32 KiB image. On a banked build, `AssetBytes` counts resident records, `DirectoryBytes` counts the fixed directory, and `BankFreeBytes` lists unused bytes starting at bank 2. `ImageBytes()` includes the header and all padding. The [generated readers](../milestones/95-switched-room-reads.md) resolve tiles and tilemaps through resident directory entries. Keep using named assets in the same SMS calls. Each read restores slot 2 before returning. The runtime reserves one static RAM byte for the current bank and two temporary stack bytes per active switched reader.
 
 ## Accepted language
 

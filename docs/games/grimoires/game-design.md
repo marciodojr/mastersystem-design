@@ -37,7 +37,8 @@ In [v1.13.0](../../releases/v1.13.0.md) the traveler can open the forest trail w
 | Cross the vertical patrol and restart after three lives | Released | [v1.15.0 · 92](../../milestones/92-encounter-playtest.md) |
 | Measure the fourth room | Complete | [v1.16.0 · 93](../../milestones/93-fourth-room-budget.md) |
 | Link a synthetic 64 KiB cartridge | Complete | [v1.16.0 · 94](../../milestones/94-banked-cartridge.md) |
-| Load rooms from switched banks and verify sizes through 1 MiB | Planned | [v1.16.0 · 95–96](../../roadmaps/v1.16.0.md#95-load-rooms-across-banks) |
+| Load rooms from switched banks | Complete | [v1.16.0 · 95](../../milestones/95-switched-room-reads.md) |
+| Verify sizes through 1 MiB | Planned | [v1.16.0 · 96](../../roadmaps/v1.16.0.md#96-verify-sizes-through-1-mib) |
 | Reveal a hidden chamber with Light and discover a mural of Velis | Planned | [v1.16.0 · 97–98](../../roadmaps/v1.16.0.md#97-discover-the-hidden-chamber) |
 | Explore a dungeon and finish the 20–30 minute adventure | Planned | [Larger adventure](../../roadmaps/v1.12.0.md#beyond-the-village) · Unscheduled |
 | Expand to five NPCs, a main quest, two optional quests and one consequential choice | Planned | Unscheduled |

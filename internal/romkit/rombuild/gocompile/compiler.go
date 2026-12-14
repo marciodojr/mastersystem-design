@@ -34,6 +34,7 @@ type compiler struct {
 	trap             int
 	assets           map[types.Object]int
 	byteEnvironments bool
+	bankShadow       int
 	psgState         int
 	static           int
 	data             []initializer
@@ -92,7 +93,7 @@ func compile(paths []string, assets []Asset, usage *Usage, banks *bankLayout) ([
 	if err != nil {
 		return nil, err
 	}
-	sms, operations := c.registerSMS()
+	sms, operations := c.registerSMS(banks != nil)
 	generated, linked, err := c.assetDeclarations(assets)
 	if err != nil {
 		return nil, err
@@ -130,14 +131,12 @@ func compile(paths []string, assets []Asset, usage *Usage, banks *bankLayout) ([
 	for _, object := range c.info.Uses {
 		used[object] = true
 	}
-	// Until the runtime can consume directory entries, never pass one
-	// to an operation expecting a pointer into fixed ROM.
 	if banks != nil {
-		for _, a := range linked {
-			if switched(a) && used[pkg.Scope().Lookup(a.Name)] {
-				return nil, fmt.Errorf("asset %q requires switched-bank runtime access, which is not yet supported", a.Name)
-			}
+		if c.static >= staticLimit {
+			return nil, fmt.Errorf("static RAM has no room for mapper shadow")
 		}
+		c.bankShadow = c.static
+		c.static++
 	}
 	var singleEffect, tracks bool
 	for _, op := range operations {
