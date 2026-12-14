@@ -159,6 +159,8 @@ To check the combined editor-to-ROM workflow, run `go test -count=1 -v ./interna
 
 For changes to the library room, run `go test -count=1 -v ./internal/romkit/rombuild -run '^TestLibraryRoom'`. It checks catalog provenance, reproducible exports, movement, music looping, cue interruption, and completion silence. [Library Room verification](romkit/examples/golibraryroom/README.md#verify-the-saved-project)
 
+For [Tile Set imports](docs/guides/import-tile-sets.md), run `go test -count=1 ./internal/romkit/artwork ./internal/smsengine/cli ./internal/romkit`. Exercise preview and apply on a disposable project. Compare the saved sheet and exported pattern budget after reopening.
+
 When changing the batch generator, run `go test -count=1 ./internal/smsengine/cli ./internal/romkit/assetgen ./internal/romkit/rombuild ./romkit/library`. The batch tests check same-seed output and editable project round trips. [Pilot batch commands](docs/guides/generate-assets.md#generate-batches-from-the-command-line)
 
 When changing asset names, types, or order in a maintained Go example, regenerate its `manifest_assets.go`. The ROM kit tests check that the generated files match their manifests. [Editor setup and generation command](docs/guides/smsengine-workspace.md#resolve-manifest-assets-in-your-editor)

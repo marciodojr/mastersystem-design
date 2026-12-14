@@ -182,6 +182,7 @@ Use `smsengine` to build, edit, and test a Go ROM. The [build instructions](#bui
 | `smsengine build` | Builds a `.sms` ROM from Go source and the asset configuration. | For command-line builds |
 | [Tiles](guides/smstile.md) in `smsengine open <folder>` | Edits project tiles and palettes. | To create or edit graphics |
 | [Sound](guides/smssound.md) in `smsengine open <folder>` | Edits and previews project PSG effects. | To create or edit audio |
+| [`smsengine-cli assets tileset`](guides/import-tile-sets.md) | Previews PNG or WebP artwork, creates editable Tile Sets and places blocks in Map. | To review and apply artwork from the command line |
 | `smsengine assets` | Generates candidate batches and copies the curated library. | To start from reusable assets |
 | `smsengine play` | Runs the built ROM. | To play and test it |
 

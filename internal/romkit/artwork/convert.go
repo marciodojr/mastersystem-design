@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"fmt"
 	"image"
+	"math"
 	"slices"
 	"strings"
 
@@ -29,6 +30,7 @@ type Recipe struct {
 	Slot             byte              `json:"slot"`
 	PreviewPaletteID string            `json:"previewPaletteId,omitempty"`
 	Background       *byte             `json:"background,omitempty"`
+	Corrections      []Correction      `json:"corrections,omitempty"`
 	Overrides        []Pixel           `json:"overrides,omitempty"`
 }
 
@@ -44,12 +46,13 @@ type Ambiguity struct {
 }
 
 type Cell struct {
-	Pattern   int // zero-based within this set
-	Transform tile.Transform
-	Palette   byte
+	Pattern   int            `json:"pattern"` // zero-based within this set
+	Transform tile.Transform `json:"transform,omitempty"`
+	Palette   byte           `json:"palette"`
 }
 
 type Result struct {
+	ColorRMSE   float64
 	Usage       Usage
 	Recipe      Recipe
 	Patterns    []tile.Tile
@@ -92,6 +95,7 @@ func Convert(source, mask []byte, recipe Recipe, original []byte) (Result, error
 	}
 	w := in.width
 	result := Result{Recipe: recipe}
+	samples := make([][3]byte, w*in.height)
 	index := newPatternIndex(recipe.Optimize)
 	for row := range recipe.Rows {
 		for col := range recipe.Columns {
@@ -102,6 +106,7 @@ func Convert(source, mask []byte, recipe Recipe, original []byte) (Result, error
 				if err != nil {
 					return Result{}, err
 				}
+				samples[y*w+x] = [3]byte{byte(rgb[0]), byte(rgb[1]), byte(rgb[2])}
 				if v, ok := edits[image.Pt(x, y)]; ok {
 					pattern[i] = v
 					continue
@@ -131,6 +136,21 @@ func Convert(source, mask []byte, recipe Recipe, original []byte) (Result, error
 		}
 	}
 	result.Usage = index.usage(len(result.Cells), len(result.Patterns))
+	if err := result.correct(); err != nil {
+		return Result{}, err
+	}
+	var squared int64
+	for i, c := range result.Cells {
+		pattern := c.Transform.Apply(result.Patterns[c.Pattern])
+		for j, id := range pattern {
+			x, y := i%recipe.Columns*8+j%8, i/recipe.Columns*8+j/8
+			for k, v := range channels(recipe.Palette[id]) {
+				delta := v - int(samples[y*w+x][k])
+				squared += int64(delta * delta)
+			}
+		}
+	}
+	result.ColorRMSE = math.Sqrt(float64(squared) / float64(3*len(samples)))
 	return result, nil
 }
 

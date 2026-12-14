@@ -17,6 +17,7 @@ Commands:
   build [-o output.sms] <project> Build a Go ROM project
   asset-declarations <project>    Write Go asset declarations
   assets generate [options]       Generate an asset batch
+  assets tileset [options]        Preview, import or place a Tile Set
   assets install-library <dir>    Install the curated library`
 
 // Run dispatches one command and returns its process exit code.

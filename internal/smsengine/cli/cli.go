@@ -20,6 +20,7 @@ Commands:
   build [-o output.sms] <project> Build a Go ROM project
   asset-declarations <project>    Write Go asset declarations
   assets generate [options]       Generate an asset batch
+  assets tileset [options]        Preview, import or place a Tile Set
   assets install-library <dir>    Install the curated library`, appName)
 }
 
@@ -63,7 +64,7 @@ func Run(appName string, args []string, stdout, stderr io.Writer) int {
 }
 
 func runAssets(appName string, args []string, stdout, stderr io.Writer) int {
-	assetUsage := fmt.Sprintf("Usage: %s assets {generate|install-library} [options]", appName)
+	assetUsage := fmt.Sprintf("Usage: %s assets {generate|tileset|install-library} [options]", appName)
 	if len(args) == 1 && isHelp(args[0]) {
 		fmt.Fprintln(stdout, assetUsage)
 		return 0
@@ -73,6 +74,8 @@ func runAssets(appName string, args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	switch args[0] {
+	case "tileset":
+		return runTileSet(appName, args[1:], stdout, stderr)
 	case "generate":
 		flags := flag.NewFlagSet("assets generate", flag.ContinueOnError)
 		theme := flags.String("theme", "grass", "candidate theme: grass or error")
