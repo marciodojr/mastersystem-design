@@ -12,6 +12,8 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
+      - name: Audit Ebitengine imports including tests
+        run: python3 .agents/skills/verify-frontend/scripts/deps.py
       - name: Check generated files and assemble Tile, Map and Sound UI without a display
         env:
           CGO_ENABLED: '0'

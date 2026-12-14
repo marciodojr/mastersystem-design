@@ -155,24 +155,30 @@ When changing asset names, types, or order in a maintained Go example, regenerat
 
 Ordinary tests and the example above do not need ROM files. Use only ROMs you have permission to use; never commit ROM binaries, including files in the ignored `testdata/roms/` directory. The [ROM provenance policy](testdata/roms/README.md) explains project test-fixture requirements. The project's [MIT license](LICENSE) covers this project; verify separate permissions for third-party code, ROMs, and screenshots before including or distributing them.
 
+## Check Ebitengine dependencies
+
+Run `python3 .agents/skills/verify-frontend/scripts/deps.py` from the repository root. Add `--list` for the package inventory. The [UI workflow](.github/workflows/ui.yml) runs the same check. It uses `go list -deps -test` for the active platform and build settings and prints import paths on failure. Keep the package-specific checks above for stricter boundaries such as ROMKit’s ban on all frontend imports.
+
+Only the Ebitengine adapter, shared UI, tile preview and editor views may use Ebitengine directly. Project storage stays display-free. The bundled command, application router and GUI launcher may depend on it indirectly. Use `view.Input.Events` in editors and keep `inpututil` polling in `ui.ReadInput`.
+
 ## Generate and check the UI
 
-Start with the [frontend guide](docs/frontend-guide.md) and [component catalog](docs/frontend-catalog.md). See [common YAML changes](docs/frontend-guide.md#common-changes) and [registering a capability](docs/frontend-guide.md#register-a-go-capability). Edit the YAML, then run these commands from the repository root. Both commands work without a display.
+Find the owner by searching the action or label in YAML. For example, run `rg -n -F 'project.save' internal/smsengine/gui/editor -g '*.yaml'`. Follow the relevant manifest reference and [catalog row](docs/frontend-catalog.md). See [common YAML changes](docs/frontend-guide.md#common-changes) and [registering a capability](docs/frontend-guide.md#register-a-go-capability). Edit the YAML, then run these commands from the repository root. Both commands work without a display.
 
 ```sh
 go run ./internal/uigen -all
 go run ./internal/uigen -all -check
 ```
 
-Start with the owning editor’s [workspace manifest](docs/frontend-guide.md#workspace-manifests). The [generator inventory](internal/uigen/catalog.go) maps module roles to Go outputs. The generator validates the whole set before writing and skips unchanged files. Check mode only reports problems. If a check fails, correct the reported YAML or regenerate stale files. Run `go test ./internal/uigen` for regression coverage.
+Each [workspace manifest](docs/frontend-guide.md#workspace-manifests) selects an editor’s source files. The [generator inventory](internal/uigen/catalog.go) maps module roles to Go outputs. The generator validates the whole set before writing and skips unchanged files. Check mode only reports problems. If a check fails, correct the reported YAML or regenerate stale files. Run `go test ./internal/uigen` for regression coverage.
 
-For Tile, Map and Sound behavior, follow the [editor contribution example](docs/frontend-guide.md#contribute-an-editor-operation). Run `go test -count=1 ./internal/playback ./internal/frontend/interaction ./internal/romkit ./internal/uigen ./internal/romkit/tileui ./internal/romkit/mapui ./internal/romkit/projectassets ./internal/romkit/sound ./internal/edit ./internal/command ./internal/smsengine/history` without a display and `go test -count=1 ./internal/smsengine/...` in a graphical session. The [UI assembly workflow](.github/workflows/ui.yml) checks generated files, runs the display-free tests with CGO disabled, checks dependencies and verifies desktop registrations under Xvfb.
+Test the affected package first. For broader Tile, Map and Sound changes, follow the [editor contribution example](docs/frontend-guide.md#contribute-an-editor-operation). Run `go test -count=1 ./internal/playback ./internal/frontend/interaction ./internal/romkit ./internal/uigen ./internal/romkit/tileui ./internal/romkit/mapui ./internal/romkit/projectassets ./internal/romkit/sound ./internal/edit ./internal/command ./internal/smsengine/history` without a display and `go test -count=1 ./internal/smsengine/...` in a graphical session. The [UI assembly workflow](.github/workflows/ui.yml) checks generated files, runs the display-free tests with CGO disabled, checks dependencies and verifies desktop registrations under Xvfb.
 
 Define editor commands and mouse gesture keys in the owning editor’s `ui/shortcuts.yaml`. Keep shared commands in [shell shortcuts](internal/smsengine/gui/editor/shell/ui/shortcuts.yaml). See [keyboard shortcuts and mouse gestures](docs/frontend-guide.md#keyboard-shortcuts-and-mouse-gestures) for scopes and migration. Commit UI YAML and its checked-in generated Go together. Rebuild the affected command to see changes. Plain `go build` uses the checked-in definitions.
 
 ## Verify shared controls
 
-For automated Emulator toolbar checks, use the [toolbar visual verification skill](.agents/skills/verify-toolbar-visual/SKILL.md). It uses Xvfb and xdotool to check rendering and click routing in an isolated X11 display and saves toolbar crops for investigating failures. Use `--hover-only` to check Play at both window sizes without building the YAML variants.
+For automated Emulator toolbar checks, use the [toolbar visual verification skill](.agents/skills/verify-toolbar-visual/SKILL.md). It uses Xvfb and xdotool to check rendering and click routing in an isolated X11 display and saves toolbar crops for investigating failures. Use `--hover-only` for the baseline, repeat `--case` to select variants such as `--case order --case vertical`, or omit both for the full suite. The probe checks generated files before building.
 
 For package boundaries, shared component APIs, composition patterns, and verification, see the [frontend guide](docs/frontend-guide.md) and the [frontend component catalog](docs/frontend-catalog.md).
 
@@ -192,7 +198,7 @@ In VS Code, start at the repository root. Codex discovers `AGENTS.md` along the 
 
 Copilot discovers the Markdown roles in `.github/agents/`. VS Code's Codex integration also documents that directory for selectable roles. Native Codex custom subagent registration uses `.codex/agents/*.toml`, which this repository does not ship. Use the Markdown role as guidance or pass its relevant instructions to an available delegate. [VS Code customization guide](https://code.visualstudio.com/docs/agents/guides/customize-copilot-guide) · [Codex subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents)
 
-Use the [editor contribution skill](.agents/skills/contribute-editor/SKILL.md) for editor commands, panels and gestures. Repository skills live in `.agents/skills/`, supported by Codex and the VS Code Copilot harness. Use the [frontend verification skill](.agents/skills/verify-frontend/SKILL.md) for checks that open an Ebitengine window. If a client does not list a skill, open its linked `SKILL.md` directly. [Codex skills](https://learn.chatgpt.com/docs/build-skills) · [VS Code skill discovery](https://code.visualstudio.com/docs/agent-customization/migrate-customizations)
+Use the [editor contribution skill](.agents/skills/contribute-editor/SKILL.md) for workspace YAML, editor commands, panels and gestures. Repository skills live in `.agents/skills/`, supported by Codex and the VS Code Copilot harness. Use the [frontend verification skill](.agents/skills/verify-frontend/SKILL.md) for dependency, headless and desktop checks. If a client does not list a skill, open its linked `SKILL.md` directly. [Codex skills](https://learn.chatgpt.com/docs/build-skills) · [VS Code skill discovery](https://code.visualstudio.com/docs/agent-customization/migrate-customizations)
 
 ## Build and test shared playback
 

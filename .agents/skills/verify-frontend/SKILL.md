@@ -1,26 +1,26 @@
 ---
 name: verify-frontend
-description: Verify Master System desktop frontend behavior when a check opens an Ebitengine window, including workspace, editor, and playback interaction checks.
+description: Check Ebitengine dependencies, display-free playback and editor input, or verify SMS Engine desktop behavior.
 ---
 
-# Verify the desktop frontend
+Choose by impact from the repository root.
 
-For the YAML Emulator toolbar, start with the [automated visual probe](../verify-toolbar-visual/SKILL.md).
+- **Imports** — Run `python3 .agents/skills/verify-frontend/scripts/deps.py` for direct, transitive and test imports. Add `--list` for the inventory. For startup or import changes check [both commands](../../../docs/frontend-decisions/31-smsengine-startup.md#verification).
+- **Headless** — Use `CGO_ENABLED=0 go test -count=1` on affected packages like `./internal/frontend/interaction`, `./internal/playback`, `./internal/uigen` or `./internal/smsengine/gui/editor/project`. Check audio concurrency separately with `go test -race ./internal/playback`.
+- **Emulator toolbar** — Use the [visual probe](../verify-toolbar-visual/SKILL.md) for layout, hover and clicks.
 
-Build GUI commands with ordinary Go commands. `smsengine` includes both application packages and requires a graphical session even for CLI subcommands. In a checkout, exercise the bundled app with `go run ./cmd/smsengine <command>` and check the affected behavior.
+## Desktop
 
-Apply the host workaround when `git config --local --get smsengine.eglX11Host` matches the current `hostname`. For any check that opens a window on that host, start with a command-scoped override:
+Use a graphical session for `smsengine` and GUI tests. Build once and reuse a disposable project.
 
-```sh
-env EGL_PLATFORM=x11 go run ./cmd/smsengine open /path/to/project
-```
-
-If window startup or rendering fails, retry the same command once with the variable unset:
+When `git config --local --get smsengine.eglX11Host` matches `hostname`, prefix window launches with `env EGL_PLATFORM=x11` and retry startup or rendering failures once with `env -u EGL_PLATFORM`. Elsewhere launch normally.
 
 ```sh
-env -u EGL_PLATFORM go run ./cmd/smsengine open /path/to/project
+tmp=$(mktemp -d) &&
+go build -o "$tmp/smsengine" ./cmd/smsengine &&
+"$tmp/smsengine" open --library-dir "$tmp/library" "$tmp/project"
 ```
 
-On other hosts, use the normal launch environment. Keep the override scoped to window-opening commands. Run headless tests only for CLI packages that do not import the frontend. Run `smsengine` tests in a graphical session.
+Check affected controls at default and minimum sizes, focus, tab transitions and preview cleanup. For Build & Play, exercise failure with an active ROM and recovery. For shared playback, also run `play` with an authorized ROM and check input, focus, audio and shutdown.
 
-Record the host, launch variant, behavior checked, and any limits. When both launches fail, record both outcomes and retain the desktop check as unverified. [Platform records](../../../docs/platform-decisions/README.md)
+Report [host](../../../docs/platform-decisions/README.md), launch variants, observed behavior and gaps. Distinguish Xvfb and audio counters from physical checks.
