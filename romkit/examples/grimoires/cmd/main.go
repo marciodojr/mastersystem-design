@@ -485,7 +485,6 @@ func walk(position uint16) {
 					facing = south
 				}
 				sms.StageTilemap(Woods)
-				drawHealth()
 				if trailOpen {
 					revealTrail()
 				}
@@ -493,6 +492,7 @@ func walk(position uint16) {
 				sms.StageTilemap(Village)
 				sms.SetBackgroundTile(pageRow, pageColumn, 0)
 			}
+			drawHealth()
 			transfer = false
 			show = true
 			if flash > 0 {
@@ -674,7 +674,9 @@ func main() {
 	for pattern := uint16(0); pattern < count; pattern++ {
 		sms.UploadTile(pattern, VillageTiles, pattern)
 	}
-	sms.UploadTilemap(Village)
+	sms.StageTilemap(Village)
+	drawHealth()
+	sms.ShowDisplay()
 	if !loadTraveler() {
 		return
 	}

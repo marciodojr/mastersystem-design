@@ -172,7 +172,8 @@ func TestGrimoiresVillage(t *testing.T) {
 						cell.Tile = [4]int{163, 176, 177, 178}[phase]
 					}
 				}
-				if room == forest && row == 1 && col >= 1 && col <= 3 {
+				if row == 1 && col >= 1 && col <= 3 {
+					cell.Palette = 0
 					cell.Tile = 180
 					if col > hearts {
 						cell.Tile = 181
@@ -629,7 +630,7 @@ func TestGrimoiresVillage(t *testing.T) {
 	move(input.ButtonRight, 4, 16, 31, "east0")
 	cross(16)
 	move(input.ButtonRight, 15, 16, 15, "east0") // Re-enter without another cast.
-	// Leave the forest hurt, then re-enter and verify reset refills health.
+	// Carry two hearts through all three rooms, then verify reset refills health.
 	move(input.ButtonLeft, 9, 16, 6, "west0")
 	advanceRoom(t, machine, input.ButtonDown, 16)
 	advanceRoom(t, machine, 0, 60)
@@ -639,6 +640,9 @@ func TestGrimoiresVillage(t *testing.T) {
 	move(input.ButtonLeft, 6, 16, 0, "west0")
 	cross(16)
 	cross(16)
+	move(input.ButtonRight, 28, 16, 28, "east0")
+	move(input.ButtonUp, 2, 14, 28, "north0")
+	transfer(input.ButtonUp, dungeon, 0, 16, "east0")
 	room, trail, stones = village, false, false
 	hearts = 3
 	machine.Reset()
