@@ -381,11 +381,14 @@ func passable(cell uint16) bool {
 }
 
 const (
-	fullHeart  = 180
-	emptyHeart = 181
+	fruitRow    = 18
+	fruitColumn = 9
+	fullHeart   = 180
+	emptyHeart  = 181
 )
 
 var hearts uint8 = 3
+var fruitTaken bool
 var grace uint8
 var healthChanged bool
 
@@ -398,6 +401,9 @@ func drawHealth() {
 		// The lower halves follow the two upper halves and the thorn tile.
 		sms.SetBackgroundTile(0, 1+i, pattern)
 		sms.SetBackgroundTile(1, 1+i, pattern+3)
+	}
+	if currentRoom == forestRoom && fruitTaken {
+		sms.SetBackgroundTile(fruitRow, fruitColumn, 0)
 	}
 	healthChanged = false
 }
@@ -635,6 +641,12 @@ func walk(position uint16) {
 				x++
 			}
 			remaining--
+			if remaining == 0 && currentRoom == forestRoom && position == fruitRow*columns+fruitColumn && !fruitTaken && hearts < 3 {
+				fruitTaken = true
+				hearts++
+				healthChanged = true
+				sms.PlayCue(Heal)
+			}
 			if remaining == 6 {
 				pose = 1
 				if leftFoot {

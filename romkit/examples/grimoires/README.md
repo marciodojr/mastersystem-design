@@ -64,6 +64,12 @@ You lose one heart, hear a falling tone and blink for about two seconds. Step of
 
 Lose the last heart and you return to the forest entrance with three full hearts and your quest progress intact. Release the direction you were holding to move again. The village and ruins are safe.
 
+## Collect the healing fruit
+
+Look for the red fruit just east of the spikes. From the middle of the west entrance, walk nine steps right along the road and two steps down. You can also walk three steps right from the first spike while blinking.
+
+Walk onto the fruit with an empty heart to refill one heart and hear a rising chime. At full health the fruit stays where it is. Once collected, it stays gone even if you leave the forest or lose your last heart. Restart the game to bring it back.
+
 ## Open the forest trail
 
 The road ends at tangled roots under a faded star. If you arrive with an empty book, return west and [learn Light](#learn-light). Walk east along the forest road until the roots stop you. Release Right and press **X** (Button 2). The star lights up and the roots give way to a road. Walk through to explore the eastern clearing. You can do this before or after reading the inscription at the village gate.

@@ -14,7 +14,7 @@ The bundled `tile-sets/` folder contains the eight Tile Sets published from exam
 |---|---|---:|
 | [Asset pilot room](../examples/goassetpilot/README.md) | [Asset pilot room](tile-sets/8fd14581325e0ee288c9f7907ba85a12a74e2f429b74477924c6d8b43960b566/project.json) | 5 |
 | [Go Pickup Room Tile Set](../examples/gopickuproom/README.md) | [Go Pickup Room Tile Set](tile-sets/2b6b06e65dd817e96f5e19457bcd357146d286be26caf64ecc8e6faf2564ca7c/project.json) | 198 |
-| [Grimoires of the Fallen Kingdom](../examples/grimoires/README.md) | [Grimoires of the Fallen Kingdom](tile-sets/80f7c7dd75109b27b4b0010b98a1d95151d3030bec1fe71d776ca60d8b6244d2/project.json) | 197 |
+| [Grimoires of the Fallen Kingdom](../examples/grimoires/README.md) | [Grimoires of the Fallen Kingdom](tile-sets/80f7c7dd75109b27b4b0010b98a1d95151d3030bec1fe71d776ca60d8b6244d2/project.json) | 198 |
 | [Interactive pickup](../examples/gopickup/README.md) | [Interactive pickup](tile-sets/b153181ec3a58ac0b95f5eaba67d6754fe9348c5d845b68194e4ce3af1da693b/project.json) | 1 |
 | [Library room](../examples/golibraryroom/README.md) | [Library room](tile-sets/218ba39ce97a4484042ad927d1d617587455dd83e6b6c8843d31b5f2f5e393d7/project.json) | 11 |
 | [Mode 4 starter](../examples/mode4/README.md) | [Mode 4 starter](tile-sets/9eb447221aba5df419aa3c3c29b040d30eafb62552314457d0f4c18f8168e2d7/project.json) | 1 |
@@ -23,7 +23,7 @@ The bundled `tile-sets/` folder contains the eight Tile Sets published from exam
 
 ## Go example sounds
 
-The bundled `sound-effects/` folder contains only the 22 sounds published from the Go examples. Search for an example name in **Sound → Library → Browse**. Each publication is an independent snapshot of one effect. Examples with several effects use short cue labels to keep names within 24 characters. Green screen, Mode 4 starter and Pickup gem tiles have no sound assets.
+The bundled `sound-effects/` folder contains only the 23 sounds published from the Go examples. Search for an example name in **Sound → Library → Browse**. Each publication is an independent snapshot of one effect. Examples with several effects use short cue labels to keep names within 24 characters. Green screen, Mode 4 starter and Pickup gem tiles have no sound assets.
 
 | Example | Source effect | Published sound | Preview |
 |---|---|---|---|
@@ -36,6 +36,7 @@ The bundled `sound-effects/` folder contains only the 22 sounds published from t
 | [Grimoires](../examples/grimoires/README.md) | Page | [Grimoires Page](sound-effects/71b1e69d88cf02e356e4044b104712479beef445cb81e68b622b81e3dd201580/project.json) | One shot |
 | [Grimoires](../examples/grimoires/README.md) | Ruins | [Grimoires Ruins](sound-effects/05b681fcb2e7e842d4c085e6e9d01935ba4d2e9572bbd7e0944b05cedf7bd380/project.json) | Loop |
 | [Grimoires](../examples/grimoires/README.md) | Thorns | [Grimoires Thorns](sound-effects/db644c3dec15a9245021743719756e247721155991dd3dca5350ea63ea91c9b4/project.json) | One shot |
+| [Grimoires](../examples/grimoires/README.md) | Fruit | [Grimoires Fruit](sound-effects/0686fb6ba19603337832e81ecf80dfce41db323abf18e9d33162c56336747c42/project.json) | One shot |
 | [Grimoires](../examples/grimoires/README.md) | Village | [Grimoires Village](sound-effects/2817ce3b0616132d9e03b64ebeb4eb1552af1b8e9ef18f8e3cd49f37f14c6858/project.json) | Loop |
 | [Interactive pickup](../examples/gopickup/README.md) | Pickup | [Interactive pickup Rise](sound-effects/a17a3933d5dc42a88fa330137198281bee40833d6c1d48c92b02a6338a982b35/project.json) | One shot |
 | [Interactive pickup](../examples/gopickup/README.md) | Restore | [Interactive pickup Fall](sound-effects/cdd042ddb5614567c32e9a7e55ed62ba0e2c85c8ae2d770084810ac4abb0ab32/project.json) | One shot |

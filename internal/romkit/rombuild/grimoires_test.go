@@ -138,6 +138,10 @@ func TestGrimoiresVillage(t *testing.T) {
 	)
 	room := village
 	hearts := 3
+	fruitTaken := false
+	if project.Rooms[0].Tilemap[18][9].Tile != 197 {
+		t.Fatal("missing fruit beyond the thorns")
+	}
 	collected, lit, trail, stones := false, false, false, false
 	check := func(x, y int, pose string) {
 		t.Helper()
@@ -171,6 +175,9 @@ func TestGrimoiresVillage(t *testing.T) {
 					case 177:
 						cell.Tile = [4]int{163, 176, 177, 178}[phase]
 					}
+				}
+				if room == forest && fruitTaken && row == 18 && col == 9 {
+					cell.Tile = 0
 				}
 				if row < 2 && col >= 1 && col <= 3 {
 					cell.Palette = 0
@@ -451,6 +458,32 @@ func TestGrimoiresVillage(t *testing.T) {
 	cross(17)
 	move(input.ButtonUp, 1, 16, 31, "north0")
 	cross(16)
+	// Approach from the road at full health, then return with one heart.
+	move(input.ButtonRight, 9, 16, 9, "east0")
+	move(input.ButtonDown, 2, 18, 9, "south0")
+	move(input.ButtonUp, 2, 16, 9, "north0")
+	move(input.ButtonLeft, 3, 16, 6, "west0")
+	advanceRoom(t, machine, input.ButtonDown, 16)
+	advanceRoom(t, machine, 0, 130)
+	hearts = 1
+	check(48, 144, "south0")
+	advanceRoom(t, machine, input.ButtonRight, 24)
+	advanceRoom(t, machine, input.ButtonUp, 16)
+	advanceRoom(t, machine, 0, 132)
+	fruitTaken = true
+	hearts = 2
+	check(72, 128, "north0")
+	// Revisit while still hurt, cross rooms and respawn before the quest.
+	move(input.ButtonDown, 2, 18, 9, "south0")
+	move(input.ButtonUp, 2, 16, 9, "north0")
+	move(input.ButtonLeft, 9, 16, 0, "west0")
+	cross(16)
+	cross(16)
+	move(input.ButtonRight, 6, 16, 6, "east0")
+	advanceRoom(t, machine, input.ButtonDown, 16)
+	advanceRoom(t, machine, 0, 270)
+	hearts = 3
+	check(0, 128, "east0")
 	move(input.ButtonUp, 4, 14, 0, "north0") // tree at row 13
 	move(input.ButtonDown, 2, 16, 0, "south0")
 	move(input.ButtonRight, 8, 16, 8, "east0")
@@ -647,6 +680,7 @@ func TestGrimoiresVillage(t *testing.T) {
 	transfer(input.ButtonUp, dungeon, 0, 16, "east0")
 	room, trail, stones = village, false, false
 	hearts = 3
+	fruitTaken = false
 	machine.Reset()
 	collected, lit = false, false
 	advanceRoom(t, machine, 0, 50)
