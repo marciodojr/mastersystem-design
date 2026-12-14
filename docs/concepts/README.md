@@ -19,6 +19,7 @@ Start here if you are new to Go, the Master System, the emulator, or the ROM kit
 13. [Master System video modes and Mode 4](18-master-system-video-modes.md) explains the legacy modes and the graphics format used by the kit.
 14. [The asset library](19-the-asset-library.md) explains tile and audio roles, generated candidates, published entries, and ROM exports.
 15. [Checking a Master System ROM with Genesis Plus GX](20-independent-rom-validation.md) explains how to compare the same cartridge in two emulators and separate those results from console testing. The optional independent replay uses a local core.
+16. [How a Master System game can use 1 MiB of ROM](21-rom-banking.md) follows a forest tile from bank 63 into video memory.
 
 ## Scope and Evidence
 

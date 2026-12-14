@@ -81,6 +81,9 @@ func TestRoomExports(t *testing.T) {
 			t.Fatalf("rooms alias %v", names)
 		}
 	}
+	if len(first["Trees"]) != tilemap.EnvironmentSize || binary.LittleEndian.Uint16(first["Trees"][2*(16*32+3):]) != uint16(tilemap.Solid) {
+		t.Fatal("environment export must retain 16-bit cells")
+	}
 	if got := binary.LittleEndian.Uint16(first["ForestObjects"][2:]); got != 16*32 {
 		t.Fatalf("forest spawn at %d", got)
 	}

@@ -21,7 +21,7 @@ This index links to the versioned roadmaps. Each versioned file is the authorita
 - [v1.12.0: Grimoires of the Fallen Kingdom](roadmaps/v1.12.0.md): milestones 69-74, milestones 69–73 complete. [Milestone 74](milestones/74-opening-playtest.md) awaits first-time player feedback.
 - [v1.13.0: Beyond the village](roadmaps/v1.13.0.md): milestones 75–80 complete. Read the [release notes](releases/v1.13.0.md) or see the [round-trip playtest and cartridge budget](milestones/80-round-trip.md).
 - [v1.14.0: The first dungeon](roadmaps/v1.14.0.md) covers milestones 81–86. All six are complete. Read the [release notes](releases/v1.14.0.md) or see the [three-room playtest and combat budget](milestones/86-three-room-journey.md).
-- [v1.15.0: The first encounter](roadmaps/v1.15.0.md) covers milestones 87–92. Milestone 87 is complete. Next, implement the [measured 32 KiB layout](milestones/87-encounter-budget.md).
+- [v1.15.0: The first encounter](roadmaps/v1.15.0.md) covers milestones 87–92. Milestones 87 and 88 are complete. The [32 KiB cartridge](milestones/88-cartridge-layout.md) has 3,430 bytes free for the encounter. Health and hazards come next.
 
 ## Status key
 

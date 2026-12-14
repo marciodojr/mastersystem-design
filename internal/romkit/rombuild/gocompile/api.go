@@ -154,6 +154,7 @@ func (c *compiler) assetDeclarations(assets []Asset) (*ast.File, []linkedAsset, 
 	if err != nil {
 		return nil, nil, err
 	}
+	c.byteEnvironments = CanPackEnvironments(assets)
 	var linked []linkedAsset
 	for _, asset := range assets {
 		linked = append(linked, linkedAsset{Asset: asset, label: c.label()})
@@ -162,8 +163,30 @@ func (c *compiler) assetDeclarations(assets []Asset) (*ast.File, []linkedAsset, 
 	return file, linked, err
 }
 
+// CanPackEnvironments reports whether the shared EnvironmentFlags reader
+// can use byte indexing. One wide flag requires words in every room.
+func CanPackEnvironments(assets []Asset) bool {
+	for _, a := range assets {
+		if a.Kind != "environment" {
+			continue
+		}
+		for i := 1; i < len(a.Data); i += 2 {
+			if a.Data[i] != 0 {
+				return false
+			}
+		}
+	}
+	return true
+}
+
 func (c *compiler) emitAsset(asset linkedAsset) {
 	c.bind(asset.label)
+	if asset.Kind == "environment" && c.byteEnvironments {
+		for i := 0; i < len(asset.Data); i += 2 {
+			c.emit(asset.Data[i])
+		}
+		return
+	}
 	if asset.Kind == "tiles" {
 		count := len(asset.Data) / 32
 		c.emit(byte(count), byte(count>>8))

@@ -262,9 +262,20 @@ func (c *compiler) environmentFlags() {
 	c.loadArgument(6)
 	c.word(loadDE, tilemap.Rows*tilemap.Columns)
 	c.checkBelow()
-	c.emit(0x29, 0xeb) // Double the cell index and keep the offset in DE.
+	if !c.byteEnvironments {
+		c.emit(0x29) // ADD HL,HL for two-byte cells.
+	}
+	c.emit(0xeb) // EX DE,HL
 	c.loadArgument(4)
-	c.emit(0x19, 0x5e, 0x23, 0x66, 0x6b)
+	c.emit(0x19) // ADD HL,DE
+	if c.byteEnvironments {
+		c.emit(0x6e, 0x26, 0) // LD L,(HL); LD H,0
+		// Match the word reader's timing so later PSG writes stay aligned.
+		c.word(loadDE, 0)
+		c.emit(0x19) // LD DE,0 + ADD HL,DE take 21 T-states.
+	} else {
+		c.emit(0x5e, 0x23, 0x66, 0x6b)
+	}
 	c.epilogue()
 }
 
