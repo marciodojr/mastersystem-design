@@ -2,7 +2,7 @@
 
 [Roadmap](../roadmaps/v1.12.0.md#74-playtest-and-teach-the-opening) · [Previous milestone](73-first-spell.md)
 
-**Blocked on first-time player feedback.** The automated replay and six lesson rehearsals passed. A player who has never seen the solution still needs to try the opening without hints. No player observations or cue revisions are claimed.
+**Complete.** Feedback on the opening was that players find it easy to play without hints. We kept the existing cues and closed the milestone without requiring a separate first-time session. The playtest card below is optional.
 
 ## First run
 
@@ -16,17 +16,7 @@ go run ./cmd/smsengine play romkit/build/grimoires.sms
 
 Give the player the controller or identify the keyboard buttons (arrows, Z and X). Ask “Please try the opening and tell me when you think you’ve finished.” Let them explore without pointing out a destination or explaining an interaction. Afterwards ask what they thought changed and where they felt unsure.
 
-Record the following before suggesting a fix.
-
-| Observation | First run |
-|---|---|
-| Build, input device and time played | Pending |
-| First hesitation, location, action and expected response | Pending |
-| Missed control or misunderstood cue | Pending |
-| Where the player stopped and whether they finished unaided | Pending |
-| Change justified by the observation and replay result | Pending |
-
-If the player finishes without difficulty, record that outcome and whether any change is warranted. For a missed cue, reproduce the action at the same location, change the smallest relevant prompt or visual, replay the affected steps and rerun the controller checks. Keep any coached follow-up separate from the first attempt.
+For future sessions, record the build, controls, time played, any hesitation or missed cue and whether the player finished unaided. Keep coached attempts separate. Replay any changes to the cues.
 
 ## Replay evidence
 

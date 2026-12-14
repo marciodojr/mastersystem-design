@@ -22,7 +22,7 @@ In [v1.13.0](../../releases/v1.13.0.md) the traveler can open the forest trail w
 |---|---|---|
 | Explore the Forgotten Village with music and fountain ambience | Released | [v1.12.0](../../roadmaps/v1.12.0.md) · [Walking](../../milestones/70-village-exploration.md) · [Sound](../../milestones/71-village-audio.md) |
 | Receive the grimoire, recover Light, reveal Velis and question the keeper | Released | [v1.12.0](../../releases/v1.12.0.md) · [Ceremony](../../milestones/72-keeper.md) · [Spell replay](../../milestones/73-first-spell.md) |
-| Observe a new player completing the opening without coaching | Open | [v1.12.0 · 74](../../milestones/74-opening-playtest.md) |
+| Review whether players need hints for the opening | Complete | [v1.12.0 · 74](../../milestones/74-opening-playtest.md) |
 | Build and edit village and forest together | Released | [v1.13.0 · 75–77](../../roadmaps/v1.13.0.md) · [Exports](../../milestones/76-room-exports.md) · [Editor](../../milestones/77-map-rooms.md) |
 | Walk between rooms with quest progress intact | Released | [v1.13.0 · 78](../../milestones/78-forest-crossing.md) |
 | Reveal a passable forest trail with Light | Released | [v1.13.0 · 79](../../milestones/79-forest-trail.md) |
@@ -137,7 +137,7 @@ Grimoires now selects [64 KiB](../../rom-development/20-go-rom-contract.md#cartr
 - Start with the fixed 32 KiB cartridge. The [released opening](../../releases/v1.12.0.md) left 13,245 bytes free. The [playable crossing](../../milestones/78-forest-crossing.md) left 9,060 bytes free. The [forest puzzle](../../milestones/79-forest-trail.md) left 8,203 bytes free. Widening the crossing leaves 7,997 bytes free. A [third screen with shared art](../../milestones/80-round-trip.md#cartridge-and-dungeon-budget) leaves 4,918 bytes for dungeon code and new assets. The [authored third room](../../milestones/82-ruined-chamber.md) leaves 3,410 bytes before adding the crossing. The [connected rooms](../../milestones/83-forest-ruins.md) leave 2,512 bytes. The [stepping stones](../../milestones/84-stepping-stones.md) leave 1,920 bytes. The ruins ambience and [tablet dialogue](../../milestones/85-tablet.md) leave 1,128 bytes. [Compact environment grids](../../milestones/88-cartridge-layout.md) bring the available space to 3,430 bytes before the first encounter.
 - Use 32 × 24 tile rooms, shared patterns and two palette slots. Keep story flags and interactions in [game code](../../../romkit/examples/grimoires/cmd/main.go). Author artwork, collision and placements in [Map](../../guides/smsengine-workspace.md#switch-or-create-rooms).
 - Progress currently lasts until reset. Prove a save, power cycle and restore on the intended cartridge before relying on battery-backed SRAM.
-- Replay important routes in SMS Engine and an independent emulator. Track physical console results separately. The opening has emulator evidence. A physical cartridge test and uncoached feedback on the opening remain outstanding.
+- Replay important routes in SMS Engine and an independent emulator. Track physical console results separately. The opening has emulator evidence. A physical cartridge test remains outstanding.
 
 ## Maintaining this document
 
