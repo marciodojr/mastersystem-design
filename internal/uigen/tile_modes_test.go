@@ -1,7 +1,6 @@
 package main
 
 import (
-	"os"
 	"strings"
 	"testing"
 )
@@ -43,7 +42,7 @@ modes:
 }
 
 func TestTileModeActionValidation(t *testing.T) {
-	data, err := os.ReadFile("../smsengine/gui/editor/tiles/ui/modes.yaml")
+	data, err := compilerInput("tile-modes")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -1,15 +1,10 @@
-version: 1
-# Ctrl also accepts Command. Each list contains alternatives for one action.
 shortcuts:
   project.save: [Ctrl+S]
   project.open_folder: []
-  emulator.restart: []
   undo: [Ctrl+Z]
   redo: [Ctrl+Shift+Z, Ctrl+Y]
   cancel: [Escape]
   confirm: [Enter, NumpadEnter]
-
-  # Text entry and dialogs
   text.select_all: [Ctrl+A]
   text.backspace: [Backspace]
   text.delete: [Delete]
@@ -17,97 +12,7 @@ shortcuts:
   text.right: [Right]
   text.home: [Home]
   text.end: [End]
-
-  # Tiles
-  tile.editor.pencil: [B]
-  tile.editor.erase: [E]
-  tile.editor.pick: [I]
-  tile.editor.fill: [G]
-  tile.editor.line: [L]
-  tile.editor.rect: [R]
-  tile.editor.solid: [U]
-  tile.editor.select: [M]
-  tile.editor.clear: [Delete]
-  tile.editor.swap: [X]
-  tile.editor.fit: [F]
-  tile.editor.grid: []
-  tile.editor.edges: []
-  tile.editor.flip_horizontal: []
-  tile.editor.flip_vertical: []
-  tile.editor.rotate_left: []
-  tile.editor.rotate_right: []
-  tile.editor.shift: []
-  tile.generator.room: []
-  tile.generator.single: []
-  tile.generator.repeat: []
-  tile.generator.collection: []
-  tile.generator.grid: []
-  tile.library.sort: []
-  tile.library.list: []
-  tile.generator.fit: [F]
-  tile.zoom_in: [Equal, Shift+Equal, NumpadAdd]
-  tile.zoom_out: [Minus, NumpadSubtract]
-  tile.browser.duplicate: [Ctrl+D]
-  tile.browser.sets: []
-  tile.browser.add: []
-  tile.browser.remove: []
-  tile.browser.left: []
-  tile.browser.right: []
-  tile.browser.out: []
-  tile.browser.in: []
-  tile.browser.ids: []
-  tile.browser.grid: []
-  tile.browser.expand: []
-  tile.browser.arrange: []
-  tile.browser.copy: [Ctrl+C]
-  tile.browser.paste: [Ctrl+V]
-  tile.navigate.left: [Left]
-  tile.navigate.right: [Right]
-  tile.navigate.up: [Up]
-  tile.navigate.down: [Down]
-
-  sprite.delete_part: [Delete]
-  entity.previous: [Up]
-  entity.next: [Down]
-
-  # Map
-  map.copy: [Ctrl+C]
-  map.paste: [Ctrl+V]
-  map.cut: [Ctrl+X]
-  map.duplicate: [Ctrl+D]
-  map.all: [Ctrl+A]
-  map.delete: [Delete]
-  map.left: [Left]
-  map.right: [Right]
-  map.up: [Up]
-  map.down: [Down]
-  map.move_entity: [M]
-  map.remove_entity: [Delete, Backspace]
-  map.previous_brush: [Left]
-  map.next_brush: [Right]
-
-  # Sound
-  sound.previous_step: [Left]
-  sound.next_step: [Right]
-  sound.zoom_in: [Equal, Shift+Equal, NumpadAdd]
-  sound.zoom_out: [Minus, NumpadSubtract]
-  sound.fit: [F]
-  sound.preview: [Space]
-
-  # Log
-  log.page_up: [PageUp]
-  log.page_down: [PageDown]
-  log.home: [Home]
-  log.end: [End]
-  log.select_all: [Ctrl+A]
-  log.copy: [Ctrl+C]
-
-# Hold one key while using the mouse. Ctrl also accepts Command.
 gestures:
   canvas.pan: Space
   canvas.zoom: Ctrl
   canvas.horizontal_scroll: Shift
-  tile.toggle_selection: Ctrl
-  tile.range_selection: Shift
-  map.add_selection: Shift
-  map.scroll_inspector: Shift

@@ -1,0 +1,54 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "SMS Engine actions",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "actions"
+  ],
+  "properties": {
+    "actions": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "label",
+          "icon",
+          "action",
+          "placement"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "label": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "icon": {
+            "enum": [
+              "Save",
+              "Open folder",
+              "Restart"
+            ]
+          },
+          "action": {
+            "enum": [
+              "project.save",
+              "project.open_folder",
+              "emulator.restart"
+            ]
+          },
+          "placement": {
+            "const": "right"
+          }
+        }
+      }
+    }
+  }
+}

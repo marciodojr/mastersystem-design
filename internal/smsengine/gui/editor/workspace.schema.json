@@ -1,0 +1,78 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "SMS Engine editor workspace",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "id"],
+  "definitions": {
+    "module": {
+      "type": "string",
+      "description": "A YAML file beside this workspace manifest.",
+      "pattern": "^(?!@)[^/:\\\\]+\\.yaml$"
+    }
+  },
+  "properties": {
+    "version": {"const": 1},
+    "id": {"enum": ["shell", "tiles", "palettes", "sprites", "animations", "entities", "sound", "maps", "emulator", "logs"]},
+    "navigation": {"$ref": "#/definitions/module"},
+    "actions": {"$ref": "#/definitions/module"},
+    "dialogs": {"$ref": "#/definitions/module"},
+    "shortcuts": {"$ref": "#/definitions/module"},
+    "view": {"$ref": "#/definitions/module"},
+    "layout": {"$ref": "#/definitions/module"},
+    "modes": {"$ref": "#/definitions/module"},
+    "toolbar": {"$ref": "#/definitions/module"},
+    "timeline": {"$ref": "#/definitions/module"},
+    "controls": {"$ref": "#/definitions/module"},
+    "library": {"const": "@actorview/library.yaml"},
+    "panels": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["inspector"],
+      "properties": {
+        "inspector": {"$ref": "#/definitions/module"},
+        "browser": {"$ref": "#/definitions/module"}
+      }
+    },
+    "canvas": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["component", "content"],
+      "properties": {
+        "component": {"const": "editor_canvas"},
+        "content": {"enum": ["map_canvas", "sprite_canvas", "animation_canvas", "entity_canvas"]},
+        "scrollbars": {"type": "boolean"}
+      }
+    }
+  },
+  "oneOf": [
+    {"properties": {"id": {"const": "shell"}}, "required": ["navigation", "actions", "dialogs", "shortcuts"], "maxProperties": 6},
+    {"properties": {"id": {"const": "palettes"}}, "required": ["view"], "maxProperties": 3},
+    {"properties": {"id": {"const": "logs"}}, "required": ["view", "shortcuts"], "maxProperties": 4},
+    {"properties": {"id": {"const": "emulator"}}, "required": ["view", "toolbar", "shortcuts"], "maxProperties": 5},
+    {
+      "properties": {"id": {"const": "maps"}, "canvas": {"properties": {"content": {"const": "map_canvas"}}}, "panels": {"maxProperties": 1}},
+      "required": ["canvas", "view", "layout", "toolbar", "panels", "shortcuts"], "maxProperties": 8
+    },
+    {
+      "properties": {"id": {"const": "tiles"}, "panels": {"required": ["browser"]}},
+      "required": ["modes", "controls", "toolbar", "panels", "dialogs", "shortcuts"], "maxProperties": 8
+    },
+    {
+      "properties": {"id": {"const": "sound"}, "panels": {"required": ["browser"]}},
+      "required": ["layout", "timeline", "toolbar", "panels", "dialogs", "shortcuts"], "maxProperties": 8
+    },
+    {
+      "properties": {"id": {"const": "sprites"}, "canvas": {"properties": {"content": {"const": "sprite_canvas"}}}, "panels": {"maxProperties": 1}},
+      "required": ["canvas", "library", "panels", "shortcuts"], "maxProperties": 6
+    },
+    {
+      "properties": {"id": {"const": "animations"}, "canvas": {"properties": {"content": {"const": "animation_canvas"}}}, "panels": {"maxProperties": 1}},
+      "required": ["canvas", "library", "panels"], "maxProperties": 5
+    },
+    {
+      "properties": {"id": {"const": "entities"}, "canvas": {"properties": {"content": {"const": "entity_canvas"}}}, "panels": {"maxProperties": 1}},
+      "required": ["canvas", "library", "panels", "shortcuts"], "maxProperties": 6
+    }
+  ]
+}

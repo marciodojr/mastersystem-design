@@ -164,11 +164,11 @@ go run ./internal/uigen -all
 go run ./internal/uigen -all -check
 ```
 
-The [generator inventory](internal/uigen/catalog.go) maps input paths to Go outputs. The generator validates the whole set before writing and skips unchanged files. Check mode only reports problems. If a check fails, correct the reported YAML or regenerate stale files. Run `go test ./internal/uigen` for regression coverage.
+Start with the owning editor’s [workspace manifest](docs/frontend-guide.md#workspace-manifests). The [generator inventory](internal/uigen/catalog.go) maps module roles to Go outputs. The generator validates the whole set before writing and skips unchanged files. Check mode only reports problems. If a check fails, correct the reported YAML or regenerate stale files. Run `go test ./internal/uigen` for regression coverage.
 
 For Tile, Map and Sound behavior, follow the [editor contribution example](docs/frontend-guide.md#contribute-an-editor-operation). Run `go test -count=1 ./internal/romkit ./internal/uigen ./internal/romkit/tileui ./internal/romkit/mapui ./internal/romkit/projectassets ./internal/romkit/sound ./internal/edit ./internal/command ./internal/smsengine/history` without a display and `go test -count=1 ./internal/smsengine/...` in a graphical session. The [UI assembly workflow](.github/workflows/ui.yml) checks generated files, runs the display-free tests with CGO disabled, checks dependencies and verifies desktop registrations under Xvfb.
 
-Define editor keyboard commands and mouse gesture keys in [shortcuts.yaml](internal/smsengine/gui/editor/shell/ui/shortcuts.yaml). See [keyboard shortcuts and mouse gestures](docs/frontend-guide.md#keyboard-shortcuts-and-mouse-gestures) for scopes and migration. Commit UI YAML and its checked-in generated Go together. Rebuild the affected command to see changes. Plain `go build` uses the checked-in definitions.
+Define editor commands and mouse gesture keys in the owning editor’s `ui/shortcuts.yaml`. Keep shared commands in [shell shortcuts](internal/smsengine/gui/editor/shell/ui/shortcuts.yaml). See [keyboard shortcuts and mouse gestures](docs/frontend-guide.md#keyboard-shortcuts-and-mouse-gestures) for scopes and migration. Commit UI YAML and its checked-in generated Go together. Rebuild the affected command to see changes. Plain `go build` uses the checked-in definitions.
 
 ## Verify shared controls
 

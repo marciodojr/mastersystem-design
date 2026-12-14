@@ -1,5 +1,3 @@
-version: 1
-id: tile_controls
 toolbar:
   format: icon_only
   gap: 4
@@ -57,21 +55,6 @@ groups:
     - {id: tall, label: "1 × 2"}
     - {id: square, label: "2 × 2"}
     - {id: large, label: "4 × 4"}
-  browser:
-    - {id: sets, label: "Set", hint: "Manage tile sets"}
-    - {id: add, label: "+", hint: "Add tile"}
-    - {id: duplicate, label: "Dup", hint: "Duplicate tile"}
-    - {id: remove, label: "Del", hint: "Remove tile"}
-    - {id: left, label: "<", hint: "Move tile left"}
-    - {id: right, label: ">", hint: "Move tile right"}
-    - {id: copy, label: "C", hint: "Copy"}
-    - {id: paste, label: "V", hint: "Paste"}
-    - {id: out, label: "-", hint: "Smaller thumbnails"}
-    - {id: in, label: "+", hint: "Larger thumbnails"}
-    - {id: ids, label: "ID", hint: "Tile IDs"}
-    - {id: grid, label: "#", hint: "Separators"}
-    - {id: expand, label: "Rows", hint: "Compact or expanded grid"}
-    - {id: arrange, label: "Size", hint: "Choose canvas arrangement"}
 labels:
   set_name: Tile set name
   set_help: "{confirm} to save · {cancel} to cancel"
@@ -92,5 +75,3 @@ labels:
   import_set: "Import set and open in Editor"
   review: "Review publication"
   confirm: "Confirm publication"
-dialogs:
-  remove: {title: "Remove tiles?", message: "Remove {selection}? Numeric ROM references may change.", confirm: Remove}

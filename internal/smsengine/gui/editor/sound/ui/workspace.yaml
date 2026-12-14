@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=../../workspace.schema.json
+version: 1
+id: sound
+layout: layout.yaml
+toolbar: toolbar.yaml
+timeline: timeline.yaml
+dialogs: dialogs.yaml
+shortcuts: shortcuts.yaml
+panels:
+  inspector: inspector.yaml
+  browser: browser.yaml

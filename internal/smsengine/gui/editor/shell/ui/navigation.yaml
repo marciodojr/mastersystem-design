@@ -1,10 +1,4 @@
-# yaml-language-server: $schema=./shell.schema.json
-version: 1
-palette_editor:
-  browser_height: 108
-  modes:
-    - {id: editor, label: Editor}
-    - {id: library, label: Library}
+# yaml-language-server: $schema=./navigation.schema.json
 navigation:
   - id: tiles
     label: Tiles
@@ -30,14 +24,3 @@ navigation:
   - id: log
     label: Log
     tab: logTab
-actions:
-  - id: save
-    label: Save
-    icon: Save
-    action: project.save
-    placement: right
-  - id: open_folder
-    label: Open folder
-    icon: Open folder
-    action: project.open_folder
-    placement: right

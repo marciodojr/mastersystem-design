@@ -12,7 +12,7 @@ import tempfile
 import time
 
 SIZES = ((1160, 820), (848, 620))
-CONFIG = Path("internal/smsengine/gui/editor/shell/ui/emulator-toolbar.yaml")
+CONFIG = Path("internal/smsengine/gui/editor/emulator/ui/toolbar.yaml")
 THEME = Path(__file__).resolve().parents[4] / "internal/frontend/ui/theme.yaml"
 WORKSPACE = Path("internal/smsengine/gui/editor/workspace.go")
 # Logical viewport geometry from the workspace and shared toolbar.
@@ -135,7 +135,7 @@ def build(folder, source, width, height):
         generated = folder / "ui_config_gen.go"
         command("go", "run", "./internal/uigen", "toolbar", str(replacement),
                 str(generated), timeout=60)
-        target = CONFIG.parent.parent / generated.name
+        target = CONFIG.parents[2] / "shell" / generated.name
         replacements[str(target.resolve())] = str(generated)
     if (width, height) != SIZES[0]:
         # Launch directly at the minimum. Some Xvfb/EGL combinations resize

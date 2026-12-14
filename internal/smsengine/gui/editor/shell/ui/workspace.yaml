@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../workspace.schema.json
+version: 1
+id: shell
+navigation: navigation.yaml
+actions: actions.yaml
+dialogs: dialogs.yaml
+shortcuts: shortcuts.yaml

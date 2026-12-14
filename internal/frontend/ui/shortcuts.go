@@ -8,7 +8,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 )
 
-// Shortcut identifies one action in shell/ui/shortcuts.yaml.
+// Shortcut identifies an action in the combined workspace bindings.
 type Shortcut string
 
 type chord struct {

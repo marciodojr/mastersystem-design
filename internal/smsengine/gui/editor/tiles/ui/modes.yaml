@@ -1,14 +1,4 @@
-version: 1
-id: tile_editor_modes
 default_mode: editor
-transform_panel:
-  visible: false
-  label: Transform
-  controls:
-    - {id: flip_horizontal, label: H}
-    - {id: flip_vertical, label: V}
-    - {id: rotate_left, label: "↶"}
-    - {id: rotate_right, label: "↷"}
 modes:
   - id: editor
     label: Editor
@@ -37,46 +27,3 @@ modes:
       component: tileset_preview
     inspector: tileset_library
     bottom: {component: tile_browser, height: 108}
-sections:
-  - {id: preview, label: Preview}
-  - {id: colors, label: Active colors}
-  - {id: palette, label: Palette}
-  - {id: inspector, label: Shared project color}
-  - {id: master, label: SMS master colors, collapsed: true}
-  - {id: info, label: Tile information, collapsed: true}
-toolbars:
-  editor:
-    - {id: pencil, icon: Pencil, label: Pencil}
-    - {id: erase, icon: Erase, label: Eraser}
-    - {id: pick, icon: Pick, name: Pick, label: Pick color}
-    - {id: fill, icon: Fill, name: Fill, label: Flood fill}
-    - {id: line, icon: Line, label: Line}
-    - {id: rect, icon: Box, name: Box, label: Rectangle}
-    - {id: solid, icon: Solid, name: Solid, label: Filled rectangle}
-    - {id: select, icon: Sel, name: Select, label: Select pixels}
-    - {id: flip_horizontal, icon: flip_horizontal, name: Flip H, label: Flip horizontally, separator: true}
-    - {id: flip_vertical, icon: flip_vertical, name: Flip V, label: Flip vertically}
-    - {id: rotate_left, icon: rotate_left, name: Left, label: Rotate left}
-    - {id: rotate_right, icon: rotate_right, name: Right, label: Rotate right}
-    - {id: shift, icon: Shift, name: Shift, label: Shift pixels right with wrap}
-    - {id: clear, icon: Clear, name: Clear, label: Clear pixels}
-    - {id: minus, icon: "-", label: Zoom out, separator: true}
-    - {id: fit, icon: Fit, name: Fit, label: Fit canvas}
-    - {id: plus, icon: "+", label: Zoom in}
-    - {id: grid, icon: Grid, name: Grid, label: Pixel grid}
-    - {id: edges, icon: Tiles, name: Edges, label: Tile boundaries}
-    - {id: swap, icon: Swap, name: Swap, label: Swap colors}
-  generator:
-    - {id: room, icon: Room, name: Room, label: Preview room}
-    - {id: single, icon: Tile, name: Tile, label: Individual tile}
-    - {id: repeat, icon: Tiled, name: Repeat, label: Seamless texture}
-    - {id: collection, icon: Set, name: Set, label: Generated collection}
-    - {id: minus, icon: "-", label: Zoom out, separator: true}
-    - {id: fit, icon: Fit, name: Fit, label: Fit preview}
-    - {id: plus, icon: "+", label: Zoom in}
-    - {id: grid, icon: Grid, name: Grid, label: Tile grid}
-  library:
-    - {id: sort, icon: Sort, name: Sort, label: Reverse name order}
-    - {id: list, icon: View, name: View, label: Toggle grid or list}
-    - {id: minus, icon: "-", name: Smaller, label: Smaller cards}
-    - {id: plus, icon: "+", name: Larger, label: Larger cards}

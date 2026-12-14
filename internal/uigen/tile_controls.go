@@ -10,6 +10,7 @@ import (
 )
 
 func generateTileControls(data []byte) ([]byte, error) {
+	type control struct{ ID, Label, Hint string }
 	var c struct {
 		Version int
 		ID      string
@@ -18,7 +19,8 @@ func generateTileControls(data []byte) ([]byte, error) {
 			Gap, Separator int
 			MenuWidth      int `yaml:"menu_width"`
 		}
-		Groups  map[string][]struct{ ID, Label, Hint string }
+		Groups  map[string][]control
+		Browser []control
 		Labels  map[string]string
 		Dialogs map[string]dialogPrompt
 	}
@@ -59,12 +61,15 @@ func generateTileControls(data []byte) ([]byte, error) {
 		{"browser", tileui.Browser.Commands()},
 	}
 	for name := range c.Groups {
-		if !slices.ContainsFunc(groups, func(g group) bool { return g.name == name }) {
+		if name == "browser" || !slices.ContainsFunc(groups, func(g group) bool { return g.name == name }) {
 			return nil, fmt.Errorf("unknown Tile control group %q", name)
 		}
 	}
 	for _, g := range groups {
 		items := c.Groups[g.name]
+		if g.name == "browser" {
+			items = c.Browser
+		}
 		ids := g.actions
 		fmt.Fprintf(&out, "var %sOps=tileControls{\n", g.name)
 		for _, b := range items {

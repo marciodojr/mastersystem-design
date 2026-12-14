@@ -1,0 +1,18 @@
+shortcuts:
+  map.copy: [Ctrl+C]
+  map.paste: [Ctrl+V]
+  map.cut: [Ctrl+X]
+  map.duplicate: [Ctrl+D]
+  map.all: [Ctrl+A]
+  map.delete: [Delete]
+  map.left: [Left]
+  map.right: [Right]
+  map.up: [Up]
+  map.down: [Down]
+  map.move_entity: [M]
+  map.remove_entity: [Delete, Backspace]
+  map.previous_brush: [Left]
+  map.next_brush: [Right]
+gestures:
+  map.add_selection: Shift
+  map.scroll_inspector: Shift

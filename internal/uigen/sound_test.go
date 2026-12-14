@@ -1,13 +1,12 @@
 package main
 
 import (
-	"os"
 	"strings"
 	"testing"
 )
 
 func TestSoundConfiguration(t *testing.T) {
-	data, err := os.ReadFile("../smsengine/gui/editor/sound/ui/sound.yaml")
+	data, err := compilerInput("sound")
 	if err != nil {
 		t.Fatal(err)
 	}

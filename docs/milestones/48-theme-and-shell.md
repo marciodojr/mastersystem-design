@@ -8,7 +8,7 @@ The [theme](../../internal/frontend/ui/theme.yaml) supplies semantic colors, int
 
 ## Application shell
 
-The [shell](../../internal/smsengine/gui/editor/shell/ui/shell.yaml) orders workspace navigation and global actions. Go owns window lifetime, active workspace state, status reporting and the transition into playback. The original migration included Restart in the shell. Its current home is the [Emulator toolbar](../../internal/smsengine/gui/editor/shell/ui/emulator-toolbar.yaml).
+The [shell](../../internal/smsengine/gui/editor/shell/ui/workspace.yaml) orders workspace navigation and global actions. Go owns window lifetime, active workspace state, status reporting and the transition into playback. The original migration included Restart in the shell. Its current home is the [Emulator toolbar](../../internal/smsengine/gui/editor/emulator/ui/toolbar.yaml).
 
 For the full set of packages to regenerate, follow the [frontend guide](../frontend-guide.md). The display-free validator checks the generated source against its inputs.
 

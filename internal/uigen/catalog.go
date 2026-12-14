@@ -11,62 +11,112 @@ import (
 )
 
 type definition struct {
-	kind, input, output string
+	kind, input, output string // input is a module role or the ID of a composed definition
+	parts               []part
 	compile             func([]byte) ([]byte, error)
 }
 
-// All paths are relative to the repository root. The CLI, go generate and
-// repository checks share this inventory.
+// Module roles resolve through each editor's workspace.yaml. The output paths
+// are relative to the repository root. The CLI and go generate share this inventory.
 func definitions() []definition {
 	// Compile the theme first so toolbar fit checks use the dimensions
 	// from this generation pass, even when the checked-in Go is stale.
 	var theme themeYAML
 	return []definition{
-		{"theme", "internal/frontend/ui/theme.yaml", "internal/frontend/ui/theme_gen.go", theme.generate},
-		{"canvas", "internal/frontend/ui/canvas.yaml", "internal/frontend/ui/canvas_gen.go", generateCanvas},
-		{"toolbar", "internal/smsengine/gui/editor/shell/ui/emulator-toolbar.yaml", "internal/smsengine/gui/editor/shell/ui_config_gen.go", theme.generateToolbar},
-		{"map-toolbar", "internal/smsengine/gui/editor/maps/ui/toolbars/map.yaml", "internal/smsengine/gui/editor/maps/map_toolbar_config_gen.go", generateMapToolbar},
-		{"shortcuts", "internal/smsengine/gui/editor/shell/ui/shortcuts.yaml", "internal/frontend/ui/shortcuts_gen.go", generateShortcuts},
-		{"shell", "internal/smsengine/gui/editor/shell/ui/shell.yaml", "internal/smsengine/gui/editor/shell/shell_config_gen.go", generateShell},
-		{"workspace", "internal/smsengine/gui/editor/maps/ui/workspaces/map.yaml", "internal/smsengine/gui/editor/maps/workspace_config_gen.go", generateWorkspace},
-		{"actors", "internal/smsengine/gui/editor/actorview/ui/workspaces/actors.yaml", "internal/smsengine/gui/editor/actorview/actors_config_gen.go", generateActors},
-		{"session", "internal/smsengine/gui/editor/shell/ui/workspaces/session.yaml", "internal/smsengine/gui/editor/shell/session_config_gen.go", generateSession},
-		{"panel", "internal/smsengine/gui/editor/maps/ui/panels/map-inspector.yaml", "internal/smsengine/gui/editor/maps/panel_config_gen.go", generatePanel},
-		{"layout", "internal/smsengine/gui/editor/maps/ui/layouts/map-body.yaml", "internal/smsengine/gui/editor/maps/layout_config_gen.go", generateLayout},
-		{"tile-modes", "internal/smsengine/gui/editor/tiles/ui/modes.yaml", "internal/smsengine/gui/editor/tiles/modes_gen.go", generateTileModes},
-		{"tile-controls", "internal/smsengine/gui/editor/tiles/ui/controls.yaml", "internal/smsengine/gui/editor/tiles/controls_gen.go", generateTileControls},
-		{"sound", "internal/smsengine/gui/editor/sound/ui/sound.yaml", "internal/smsengine/gui/editor/sound/sound_gen.go", generateSound},
+		{"theme", "theme", "internal/frontend/ui/theme_gen.go", nil, theme.generate},
+		{"canvas", "canvas", "internal/frontend/ui/canvas_gen.go", nil, generateCanvas},
+		{"toolbar", "emulator.toolbar", "internal/smsengine/gui/editor/shell/ui_config_gen.go", nil, theme.generateToolbar},
+		{"map-toolbar", "maps.toolbar", "internal/smsengine/gui/editor/maps/map_toolbar_config_gen.go", nil, generateMapToolbar},
+		{"shortcuts", "", "internal/frontend/ui/shortcuts_gen.go", []part{
+			{"shell.shortcuts", ""},
+			{"maps.shortcuts", ""},
+			{"tiles.shortcuts", ""},
+			{"sound.shortcuts", ""},
+			{"emulator.shortcuts", ""},
+			{"logs.shortcuts", ""},
+			{"entities.shortcuts", ""},
+			{"sprites.shortcuts", ""},
+		}, generateShortcuts},
+		{"shell", "", "internal/smsengine/gui/editor/shell/shell_config_gen.go", []part{
+			{"shell.navigation", "navigation"},
+			{"shell.actions", "actions"},
+			{"palettes.view", "palette_editor"},
+		}, generateShell},
+		{"workspace", "map_workspace", "internal/smsengine/gui/editor/maps/workspace_config_gen.go", []part{
+			{"maps.view", "grid_color default_zoom tile_picker_zoom empty_map tool_rail regions"},
+		}, generateWorkspace},
+		{"actors", "actor_workspaces", "internal/smsengine/gui/editor/actorview/actors_config_gen.go", []part{
+			{"sprites.library", "library"},
+			{"sprites.panels.inspector", "title status inspector controls"},
+			{"animations.panels.inspector", "title status inspector controls"},
+			{"entities.panels.inspector", "title status inspector controls"},
+		}, generateActors},
+		{"session", "session_views", "internal/smsengine/gui/editor/shell/session_config_gen.go", []part{
+			{"emulator.view", "emulator"},
+			{"logs.view", "log"},
+			{"shell.dialogs", "dialogs"},
+		}, generateSession},
+		{"panel", "maps.panels.inspector", "internal/smsengine/gui/editor/maps/panel_config_gen.go", nil, generatePanel},
+		{"layout", "maps.layout", "internal/smsengine/gui/editor/maps/layout_config_gen.go", nil, generateLayout},
+		{"tile-modes", "tile_editor_modes", "internal/smsengine/gui/editor/tiles/modes_gen.go", []part{
+			{"tiles.modes", "default_mode modes"},
+			{"tiles.panels.inspector", "transform_panel sections"},
+			{"tiles.toolbar", "toolbars"},
+		}, generateTileModes},
+		{"tile-controls", "tile_controls", "internal/smsengine/gui/editor/tiles/controls_gen.go", []part{
+			{"tiles.controls", "toolbar groups labels"},
+			{"tiles.panels.browser", "browser"},
+			{"tiles.dialogs", "dialogs"},
+		}, generateTileControls},
+		{"sound", "sound_editor", "internal/smsengine/gui/editor/sound/sound_gen.go", []part{
+			{"sound.layout", "inspector_width browser_height modes"},
+			{"sound.toolbar", "editor generator"},
+			{"sound.panels.browser", "library candidates"},
+			{"sound.panels.inspector", "effects labels"},
+			{"sound.timeline", "steps"},
+			{"sound.dialogs", "dialogs"},
+		}, generateSound},
 	}
 }
 
 func generateAll(root string, check bool) error {
 	catalog := definitions()
-	inputs := make(map[string]bool)
+	m, err := loadModules(root)
+	if err != nil {
+		return err
+	}
 	outputs := make(map[string][]byte)
 	var problems []error
 	for _, d := range catalog {
-		input := filepath.Join(root, d.input)
-		output := filepath.Join(root, d.output)
-		if inputs[input] || outputs[output] != nil {
-			return fmt.Errorf("duplicate UI mapping for %s -> %s", input, output)
+		path := filepath.Join(root, d.output)
+		if outputs[path] != nil {
+			return fmt.Errorf("duplicate UI output %s", path)
 		}
-		inputs[input] = true
-		data, err := d.read(input)
+		data, err := m.compose(d)
+		if err == nil {
+			data, err = d.compile(data)
+		}
 		if err != nil {
-			problems = append(problems, err)
+			inputs := []string{m.paths[d.input]}
+			if len(d.parts) > 0 {
+				inputs = nil
+				for _, p := range d.parts {
+					inputs = append(inputs, m.paths[p.role])
+				}
+			}
+			problems = append(problems, fmt.Errorf("%s (%s): %w", d.kind, strings.Join(inputs, ", "), err))
 			continue
 		}
-		outputs[output] = data
+		outputs[path] = data
 	}
-	// A new YAML file must not silently escape validation.
-	for _, dir := range []string{"internal/frontend/ui", "internal/smsengine/gui/editor/shell/ui", "internal/smsengine/gui/editor/maps/ui", "internal/smsengine/gui/editor/actorview/ui", "internal/smsengine/gui/editor/tiles/ui", "internal/smsengine/gui/editor/sound/ui"} {
+	for _, dir := range []string{"internal/frontend/ui", editorDir} {
 		err := filepath.WalkDir(filepath.Join(root, dir), func(path string, entry fs.DirEntry, err error) error {
 			if err != nil {
 				return err
 			}
 			switch strings.ToLower(filepath.Ext(path)) {
 			case ".yaml", ".yml":
-				if !entry.IsDir() && !inputs[path] {
+				if !entry.IsDir() && !m.inputs[path] {
 					problems = append(problems, fmt.Errorf("%s: unregistered UI definition", path))
 				}
 			}
@@ -93,7 +143,13 @@ func generateAll(root string, check bool) error {
 func generateOne(kind, input, output string, check bool) error {
 	for _, d := range definitions() {
 		if d.kind == kind {
-			data, err := d.read(input)
+			if len(d.parts) > 0 {
+				return fmt.Errorf("%s uses workspace modules, run uigen -all", kind)
+			}
+			data, err := os.ReadFile(input)
+			if err == nil {
+				data, err = d.compile(data)
+			}
 			if err != nil {
 				return err
 			}
@@ -101,18 +157,6 @@ func generateOne(kind, input, output string, check bool) error {
 		}
 	}
 	return fmt.Errorf("unknown configuration kind %q", kind)
-}
-
-func (d definition) read(path string) ([]byte, error) {
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return nil, err
-	}
-	source, err := d.compile(data)
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", path, err)
-	}
-	return source, nil
 }
 
 func update(path string, source []byte, check bool) error {

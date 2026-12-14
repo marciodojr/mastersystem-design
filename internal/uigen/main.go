@@ -115,6 +115,7 @@ func generateWorkspace(data []byte) ([]byte, error) {
 		Version        int
 		ID             string
 		Type           string
+		Canvas         canvasUse
 		GridColor      string `yaml:"grid_color"`
 		DefaultZoom    int    `yaml:"default_zoom"`
 		TilePickerZoom int    `yaml:"tile_picker_zoom"`
@@ -129,7 +130,6 @@ func generateWorkspace(data []byte) ([]byte, error) {
 			Placement string
 			Enabled   bool
 			Required  bool
-			Canvas    *canvasUse
 		}
 	}
 	if err := decode(data, &config); err != nil {
@@ -175,15 +175,10 @@ func generateWorkspace(data []byte) ([]byte, error) {
 			if !region.Required || !region.Enabled {
 				return nil, errors.New("workspace center must be an enabled, required canvas")
 			}
-			if region.Canvas == nil {
-				return nil, errors.New("Map workspace center requires a canvas component")
-			}
-			canvas, err = region.Canvas.expression("map_canvas")
+			canvas, err = config.Canvas.expression("map_canvas")
 			if err != nil {
 				return nil, fmt.Errorf("Map center: %w", err)
 			}
-		} else if region.Canvas != nil {
-			return nil, fmt.Errorf("workspace region %q cannot use a canvas", region.ID)
 		} else if region.Required {
 			return nil, fmt.Errorf("workspace region %q must be optional", region.ID)
 		}

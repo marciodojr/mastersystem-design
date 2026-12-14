@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=./emulator-toolbar.schema.json
+# yaml-language-server: $schema=./toolbar.schema.json
 version: 1
 id: emulator_actions
 type: toolbar

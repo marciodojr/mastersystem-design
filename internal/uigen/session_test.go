@@ -2,14 +2,13 @@ package main
 
 import (
 	"bytes"
-	"os"
 	"testing"
 
 	"gopkg.in/yaml.v3"
 )
 
 func TestSessionViews(t *testing.T) {
-	data, err := os.ReadFile("../smsengine/gui/editor/shell/ui/workspaces/session.yaml")
+	data, err := compilerInput("session")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -43,7 +42,7 @@ func TestSessionViews(t *testing.T) {
 }
 
 func TestSessionLogSelectionModes(t *testing.T) {
-	data, err := os.ReadFile("../smsengine/gui/editor/shell/ui/workspaces/session.yaml")
+	data, err := compilerInput("session")
 	if err != nil {
 		t.Fatal(err)
 	}

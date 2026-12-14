@@ -6,7 +6,7 @@ Standalone and embedded views each own a [session](../../internal/smsengine/gui/
 
 ## Fit behavior
 
-[Editor and Generator](../../internal/smsengine/gui/editor/tiles/ui/modes.yaml) both bind F to the local action `fit`. The [toolbar](../../internal/smsengine/gui/editor/tiles/toolbar.go) uses the same action geometry for drawing and hit testing. Pointer hits and shortcuts dispatch through the active mode. The next [layout](../../internal/smsengine/gui/editor/tiles/layout.go) computes the fitted size from the viewport.
+[Editor and Generator](../../internal/smsengine/gui/editor/tiles/ui/shortcuts.yaml) both bind F to the local action `fit`. The [toolbar](../../internal/smsengine/gui/editor/tiles/toolbar.go) uses the same action geometry for drawing and hit testing. Pointer hits and shortcuts dispatch through the active mode. The next [layout](../../internal/smsengine/gui/editor/tiles/layout.go) computes the fitted size from the viewport.
 
 | Active view | Fit resets | Fit preserves |
 |---|---|---|

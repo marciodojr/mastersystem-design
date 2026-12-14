@@ -2,7 +2,7 @@
 
 [v1.9.0 roadmap and exit criteria](../roadmaps/v1.9.0.md#47-establish-the-declarative-foundation) · [Component catalog](../frontend-catalog.md)
 
-The [Emulator toolbar](../../internal/smsengine/gui/editor/shell/ui/emulator-toolbar.yaml) was the first end-to-end test of declarative controls. Build, Play and Build & Play exercise the existing queue and playback handlers without moving project or emulator state into the configuration.
+The [Emulator toolbar](../../internal/smsengine/gui/editor/emulator/ui/toolbar.yaml) was the first end-to-end test of declarative controls. Build, Play and Build & Play exercise the existing queue and playback handlers without moving project or emulator state into the configuration.
 
 ## Configuration boundary
 

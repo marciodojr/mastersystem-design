@@ -83,12 +83,14 @@ func shortcutKey(name string) (string, bool) {
 	return "", false
 }
 
+type shortcutConfig struct {
+	Version   int
+	Shortcuts map[string][]string
+	Gestures  map[string]string
+}
+
 func generateShortcuts(data []byte) ([]byte, error) {
-	var config struct {
-		Version   int
-		Shortcuts map[string][]string
-		Gestures  map[string]string
-	}
+	var config shortcutConfig
 	if err := decode(data, &config); err != nil {
 		return nil, err
 	}

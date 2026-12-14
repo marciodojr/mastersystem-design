@@ -1,6 +1,3 @@
-version: 1
-id: map_workspace
-type: workspace
 grid_color: "#7D91A555"
 default_zoom: 4
 tile_picker_zoom: 3
@@ -31,9 +28,6 @@ regions:
     enabled: true
   - id: center
     type: canvas
-    canvas:
-      component: editor_canvas
-      content: map_canvas
     placement: center
     enabled: true
     required: true

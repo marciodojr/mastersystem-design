@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=./view.schema.json
+palette_editor:
+  browser_height: 108
+  modes:
+    - {id: editor, label: Editor}
+    - {id: library, label: Library}

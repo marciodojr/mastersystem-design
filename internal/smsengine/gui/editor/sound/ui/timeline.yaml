@@ -1,0 +1,6 @@
+steps:
+  - {action: add, label: Add step}
+  - {action: duplicate, label: Duplicate}
+  - {action: remove, label: Remove}
+  - {action: up, label: Move left}
+  - {action: down, label: Move right}

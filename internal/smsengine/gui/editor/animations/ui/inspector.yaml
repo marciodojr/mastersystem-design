@@ -1,0 +1,13 @@
+title: Animations
+status: Frame preview
+inspector: Frame animation
+controls:
+  - {action: play, label: Play, active_label: Pause}
+  - {action: restart, label: Restart}
+  - {action: loop, label: Loop}
+  - {action: add, label: Add frame}
+  - {action: remove, label: Remove}
+  - {action: duration, label: Duration}
+  - {action: earlier, label: Earlier}
+  - {action: later, label: Later}
+  - {action: cycle_sprite, label: Next frame sprite}

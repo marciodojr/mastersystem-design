@@ -1,0 +1,4 @@
+# yaml-language-server: $schema=../../workspace.schema.json
+version: 1
+id: palettes
+view: view.yaml

@@ -1,0 +1,14 @@
+library:
+  tabs:
+    - {action: browse, label: Browse}
+    - {action: publish, label: Publish}
+  search: {type: text_input, binding: sound.search, placeholder: "Sound name"}
+  name: {type: text_input, binding: sound.publication, placeholder: Publication name}
+  actions:
+    - {action: preview, label: Preview}
+    - {action: import, label: Import and edit}
+    - {action: publish, label: Publish copy}
+candidates:
+  - {action: batch, label: New batch}
+  - {action: save_batch, label: Save batch}
+  - {action: insert, label: Add to project}

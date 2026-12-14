@@ -1,0 +1,15 @@
+dialogs:
+  width: 560
+  body_height: 68
+  folder:
+    title: Open folder
+    confirm: Open
+    field: {type: text_input, binding: workspace.folder, placeholder: Project folder}
+  replace:
+    title: "Open folder and discard changes?"
+    message: The current project has unsaved edits.
+    confirm: Discard changes
+  close:
+    title: "Close and discard changes?"
+    message: The current project has unsaved edits.
+    confirm: Discard changes

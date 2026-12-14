@@ -1,0 +1,15 @@
+transform_panel:
+  visible: false
+  label: Transform
+  controls:
+    - {id: flip_horizontal, label: H}
+    - {id: flip_vertical, label: V}
+    - {id: rotate_left, label: "↶"}
+    - {id: rotate_right, label: "↷"}
+sections:
+  - {id: preview, label: Preview}
+  - {id: colors, label: Active colors}
+  - {id: palette, label: Palette}
+  - {id: inspector, label: Shared project color}
+  - {id: master, label: SMS master colors, collapsed: true}
+  - {id: info, label: Tile information, collapsed: true}

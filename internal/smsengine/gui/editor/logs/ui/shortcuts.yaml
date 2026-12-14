@@ -1,0 +1,7 @@
+shortcuts:
+  log.page_up: [PageUp]
+  log.page_down: [PageDown]
+  log.home: [Home]
+  log.end: [End]
+  log.select_all: [Ctrl+A]
+  log.copy: [Ctrl+C]
