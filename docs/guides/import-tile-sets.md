@@ -1,6 +1,6 @@
 # Convert artwork and place a Tile Set
 
-Use `smsengine-cli assets tileset` for a display-free workflow. The same command works with `smsengine` in a graphical session. Start from a version 3 project with editable graphics and named palettes. Save and close the workspace before applying command-line changes, then reopen it to see the result.
+Use `smsengine-cli tilesets convert` for a display-free workflow. The same command works with `smsengine` in a graphical session. Start from a version 3 project with editable graphics and named palettes. Save and close the workspace before applying command-line changes, then reopen it to see the result.
 
 ## Preview a drawing
 
@@ -13,7 +13,7 @@ project="$work/smsengine.json"
 art=docs/games/grimoires/art/objects/pillar-fragment
 go build -o "$work/smsengine-cli" ./cmd/smsengine-cli
 cli="$work/smsengine-cli"
-"$cli" assets tileset --source "$art/concept.webp" --name "Broken pillar" \
+"$cli" tilesets convert --source "$art/concept.webp" --name "Broken pillar" \
   --columns 2 --rows 2 --slot 1 --out "$work/review" "$project"
 ```
 
@@ -32,9 +32,9 @@ The following command replays the recipe against the same image and creates a se
 review_token() {
   python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["token"])' "$1/report.json"
 }
-"$cli" assets tileset --source "$art/concept.webp" --recipe "$work/review/recipe.json" \
+"$cli" tilesets convert --source "$art/concept.webp" --recipe "$work/review/recipe.json" \
   --apply "$(review_token "$work/review")" "$project"
-"$cli" assets tileset --set "Broken pillar" --out "$work/inspect" "$project"
+"$cli" tilesets inspect --set "Broken pillar" --out "$work/inspect" "$project"
 cmp "$work/review/preview.png" "$work/inspect/preview.png"
 ```
 
@@ -45,16 +45,16 @@ An identical set can be reused after another dry run. A changed drawing with an 
 Use `--layer base` or `--layer scenery` with a zero-based top-left column and row. Supply `--room` for named rooms. The same flags work during initial conversion. Review the before and after cells in `changes`. Existing priority flags are kept. Scenery index zero reveals the base layer.
 
 ```sh
-"$cli" assets tileset --set "Broken pillar" --room dungeon --layer base \
+"$cli" tilesets place --set "Broken pillar" --room dungeon --layer base \
   --x 5 --y 10 --out "$work/place" "$project"
 ```
 
 If the four cells and remaining capacity look right, apply and build the copy.
 
 ```sh
-"$cli" assets tileset --set "Broken pillar" --room dungeon --layer base \
+"$cli" tilesets place --set "Broken pillar" --room dungeon --layer base \
   --x 5 --y 10 --apply "$(review_token "$work/place")" "$project"
-"$cli" build -o "$work/game.sms" "$project"
+"$cli" rom build -o "$work/game.sms" "$project"
 ```
 
 The command rejects placements that extend outside the room, palette conflicts and exports exceeding 448 background slots. Inspect the diagnostic, adjust the recipe or location and preview again. The budget measures patterns. Use a ROM build to check cartridge capacity.
@@ -79,19 +79,19 @@ Shared corrections update every occurrence of the same imported pattern in its d
 Use a fresh directory for this example. Keep the publication preview's `layout.json` alongside the library. The library itself retains the existing [Tile Set format](use-asset-library.md#import-and-publish-tile-sets).
 
 ```sh
-"$cli" assets tileset --set "Broken pillar" --publish "$work/library" \
+"$cli" library tilesets publish --set "Broken pillar" --library "$work/library" \
   --out "$work/share" "$project"
 ```
 
 After reviewing, publish the local snapshot and preview it in a second copy with matching palette colors.
 
 ```sh
-"$cli" assets tileset --set "Broken pillar" --publish "$work/library" \
+"$cli" library tilesets publish --set "Broken pillar" --library "$work/library" \
   --apply "$(review_token "$work/share")" "$project"
 mkdir "$work/second"
 cp -R romkit/examples/grimoires/cmd romkit/examples/grimoires/smsengine.json "$work/second/"
 second="$work/second/smsengine.json"
-"$cli" assets tileset --set "Broken pillar" --library "$work/library" \
+"$cli" library tilesets import --set "Broken pillar" --library "$work/library" \
   --layout "$work/share/layout.json" --out "$work/reuse" "$second"
 cmp "$work/review/preview.png" "$work/reuse/preview.png"
 ```
@@ -99,6 +99,6 @@ cmp "$work/review/preview.png" "$work/reuse/preview.png"
 Apply the reviewed import to allocate IDs in the second project.
 
 ```sh
-"$cli" assets tileset --set "Broken pillar" --library "$work/library" \
+"$cli" library tilesets import --set "Broken pillar" --library "$work/library" \
   --layout "$work/share/layout.json" --apply "$(review_token "$work/reuse")" "$second"
 ```

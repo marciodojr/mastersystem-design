@@ -53,8 +53,7 @@ func runSheet(t *testing.T, path, wantError string, args ...string) sheetReport 
 	t.Helper()
 	var out, stderr bytes.Buffer
 	before := readFile(t, path)
-	cmd := append([]string{"assets", "tileset"}, args...)
-	code := Run("smsengine-cli", append(cmd, path), &out, &stderr)
+	code := Run("smsengine-cli", append(args, path), &out, &stderr)
 	if wantError != "" {
 		if code == 0 || !strings.Contains(stderr.String(), wantError) || !bytes.Equal(before, readFile(t, path)) {
 			t.Fatalf("wanted %q and unchanged project, got %d %s", wantError, code, &stderr)
@@ -102,17 +101,17 @@ func TestTileSetRoundTrip(t *testing.T) {
 	t.Setenv("DISPLAY", "")
 	path := example(t, "gotiles")
 	src := testSheet(t)
-	first := reviewed(t, path, "--source", src, "--name", "Mirrors", "--columns", "2", "--rows", "1")
+	first := reviewed(t, path, "tilesets", "convert", "--source", src, "--name", "Mirrors", "--columns", "2", "--rows", "1")
 	if first.Added != 1 || first.Reused != 1 || first.Usage.SavedBytes != 32 || *first.ColorRMSE != 0 || len(first.Changes) != 0 {
 		t.Fatal(first)
 	}
 	before := readFile(t, path)
-	repeat := reviewed(t, path, "--source", src, "--recipe", filepath.Join(first.Output, "recipe.json"))
+	repeat := reviewed(t, path, "tilesets", "convert", "--source", src, "--recipe", filepath.Join(first.Output, "recipe.json"))
 	if repeat.Added != 0 || !bytes.Equal(before, readFile(t, path)) {
 		t.Fatal("duplicate import")
 	}
 	lib := t.TempDir()
-	published := reviewed(t, path, "--set", "Mirrors", "--publish", lib)
+	published := reviewed(t, path, "library", "tilesets", "publish", "--set", "Mirrors", "--library", lib)
 	if !bytes.Equal(before, readFile(t, path)) {
 		t.Fatal("publication changed project")
 	}
@@ -124,11 +123,11 @@ func TestTileSetRoundTrip(t *testing.T) {
 		t.Fatal(err)
 	}
 	saveFile(t, second, data)
-	imported := reviewed(t, second, "--set", "Mirrors", "--library", lib, "--layout", filepath.Join(published.Output, "layout.json"))
+	imported := reviewed(t, second, "library", "tilesets", "import", "--set", "Mirrors", "--library", lib, "--layout", filepath.Join(published.Output, "layout.json"))
 	if imported.Added != 1 || project(t, second).Tiles.Catalog.Sheets[0].Cells[1].TileID != 100 {
 		t.Fatal(imported)
 	}
-	inspect := runSheet(t, second, "", "--set", "Mirrors", "--out", filepath.Join(t.TempDir(), "check"))
+	inspect := runSheet(t, second, "", "tilesets", "inspect", "--set", "Mirrors", "--out", filepath.Join(t.TempDir(), "check"))
 	for _, f := range []string{"preview.png", "layout.json"} {
 		if !bytes.Equal(readFile(t, filepath.Join(first.Output, f)), readFile(t, filepath.Join(inspect.Output, f))) {
 			t.Fatal(f)
@@ -140,7 +139,7 @@ func TestPlacementAndStaleReview(t *testing.T) {
 	path := example(t, "grimoires")
 	m := project(t, path)
 	art := "../../../docs/games/grimoires/art/objects/pillar-fragment/"
-	args := []string{"--source", art + "concept.webp", "--recipe", art + "import.json"}
+	args := []string{"tilesets", "convert", "--source", art + "concept.webp", "--recipe", art + "import.json"}
 	review := runSheet(t, path, "", append(args, "--out", filepath.Join(t.TempDir(), "cancel"))...)
 	before := readFile(t, path)
 	saveFile(t, path, append(before, '\n'))
@@ -153,7 +152,7 @@ func TestPlacementAndStaleReview(t *testing.T) {
 	if applied.Added != 4 || !reflect.DeepEqual(m.Rooms, saved.Rooms) || !reflect.DeepEqual(m.Tilemap, saved.Tilemap) {
 		t.Fatal("set-only import changed map")
 	}
-	set := []string{"--set", "Broken pillar"}
+	set := []string{"tilesets", "place", "--set", "Broken pillar"}
 	runSheet(t, path, "outside", append(set, "--room", "dungeon", "--layer", "base", "--x", "31", "--y", "0")...)
 	r := reviewed(t, path, append(set, placement...)...)
 	if len(r.Changes) != 4 || r.Budget.Slots != 322 || r.Added != 0 {
@@ -166,7 +165,7 @@ func TestPlacementAndStaleReview(t *testing.T) {
 	if !reflect.DeepEqual(saved, placed) {
 		t.Fatal("unrelated data changed")
 	}
-	r = reviewed(t, path, "--set", "Broken pillar", "--room", "dungeon", "--layer", "scenery", "--x", "5", "--y", "10")
+	r = reviewed(t, path, "tilesets", "place", "--set", "Broken pillar", "--room", "dungeon", "--layer", "scenery", "--x", "5", "--y", "10")
 	if len(r.Changes) != 4 || !reflect.DeepEqual(placed.Rooms[1].Tilemap, project(t, path).Rooms[1].Tilemap) {
 		t.Fatal("scenery changed base")
 	}
@@ -174,7 +173,7 @@ func TestPlacementAndStaleReview(t *testing.T) {
 
 func TestTileSetLimitsAndConflicts(t *testing.T) {
 	src := testSheet(t)
-	args := []string{"--source", src, "--name", "Mirrors", "--columns", "2", "--rows", "1"}
+	args := []string{"tilesets", "convert", "--source", src, "--name", "Mirrors", "--columns", "2", "--rows", "1"}
 	for _, count := range []int{447, 448} {
 		path := example(t, "gotiles")
 		m := project(t, path)
@@ -205,7 +204,7 @@ func TestTileSetLimitsAndConflicts(t *testing.T) {
 		recipe := filepath.Join(r.Output, "recipe.json")
 		modified := bytes.Replace(readFile(t, recipe), []byte("\"slot\": 0"), []byte("\"slot\": 1"), 1)
 		saveFile(t, recipe, modified)
-		runSheet(t, example(t, "grimoires"), "palette conflict", "--source", src, "--recipe", recipe)
+		runSheet(t, example(t, "grimoires"), "palette conflict", "tilesets", "convert", "--source", src, "--recipe", recipe)
 	}
 }
 
@@ -229,7 +228,7 @@ func TestFailedSave(t *testing.T) {
 func TestChangedInputAndScopedReplay(t *testing.T) {
 	path := example(t, "gotiles")
 	src := testSheet(t)
-	args := []string{"--source", src, "--name", "Mirrors", "--columns", "2", "--rows", "1"}
+	args := []string{"tilesets", "convert", "--source", src, "--name", "Mirrors", "--columns", "2", "--rows", "1"}
 	preview := runSheet(t, path, "", append(args, "--out", filepath.Join(t.TempDir(), "first"))...)
 	raw := readFile(t, src)
 	saveFile(t, src, append(raw, 0))
@@ -239,8 +238,8 @@ func TestChangedInputAndScopedReplay(t *testing.T) {
 	data := readFile(t, recipe)
 	data = bytes.Replace(data, []byte("{"), []byte(`{"corrections":[{"scope":"shared","x":14,"y":0,"index":2},{"scope":"local","x":2,"y":0,"index":3}],`), 1)
 	saveFile(t, recipe, data)
-	runSheet(t, path, "token mismatch", "--source", src, "--recipe", recipe, "--apply", preview.Token)
-	r := reviewed(t, path, "--source", src, "--recipe", recipe)
+	runSheet(t, path, "token mismatch", "tilesets", "convert", "--source", src, "--recipe", recipe, "--apply", preview.Token)
+	r := reviewed(t, path, "tilesets", "convert", "--source", src, "--recipe", recipe)
 	if r.Added != 2 {
 		t.Fatal(r)
 	}

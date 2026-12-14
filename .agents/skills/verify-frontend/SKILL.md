@@ -18,9 +18,9 @@ When `git config --local --get smsengine.eglX11Host` matches `hostname`, prefix 
 ```sh
 tmp=$(mktemp -d) &&
 go build -o "$tmp/smsengine" ./cmd/smsengine &&
-"$tmp/smsengine" open --library-dir "$tmp/library" "$tmp/project"
+"$tmp/smsengine" project open --library-dir "$tmp/library" "$tmp/project"
 ```
 
-Check affected controls at default and minimum sizes, focus, tab transitions and preview cleanup. For Build & Play, exercise failure with an active ROM and recovery. For shared playback, also run `play` with an authorized ROM and check input, focus, audio and shutdown.
+Check affected controls at default and minimum sizes, focus, tab transitions and preview cleanup. For Build & Play, exercise failure with an active ROM and recovery. For shared playback, also run `rom play` with an authorized ROM and check input, focus, audio and shutdown.
 
 Report [host](../../../docs/platform-decisions/README.md), launch variants, observed behavior and gaps. Distinguish Xvfb and audio counters from physical checks.

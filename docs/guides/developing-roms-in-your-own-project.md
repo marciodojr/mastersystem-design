@@ -1,6 +1,6 @@
 # Developing SMS ROMs in your own Go project
 
-Your ROM project can live in its own repository. It imports the public `romkit/sms` package for the console API and uses `smsengine build` to produce a cartridge image. The combined `smsengine` app requires a desktop session; use `smsengine-cli build` for a display-free build. [From source code to an SMS ROM](../concepts/13-from-source-to-sms-rom.md)
+Your ROM project can live in its own repository. It imports the public `romkit/sms` package for the console API and uses `smsengine rom build` to produce a cartridge image. The combined `smsengine` app requires a desktop session; use `smsengine-cli rom build` for a display-free build. [From source code to an SMS ROM](../concepts/13-from-source-to-sms-rom.md)
 
 ## Create a project and build the tools
 
@@ -47,35 +47,35 @@ Tidy the module and build the cartridge.
 
 ```sh
 go mod tidy
-./bin/smsengine build -o build/green-screen.sms smsengine.json
+./bin/smsengine rom build -o build/green-screen.sms smsengine.json
 ```
 
-The builder reads the Go files listed in the manifest. It translates the supported Go code and SMS API calls into Z80 instructions and packages them into `build/green-screen.sms`. Use `go mod tidy` for host tooling and `smsengine build` for the cartridge build. Each ROM project has its own manifest and can reuse the same `romkit/sms` import. [Supported Go subset](../rom-development/20-go-rom-contract.md#accepted-language)
+The builder reads the Go files listed in the manifest. It translates the supported Go code and SMS API calls into Z80 instructions and packages them into `build/green-screen.sms`. Use `go mod tidy` for host tooling and `smsengine rom build` for the cartridge build. Each ROM project has its own manifest and can reuse the same `romkit/sms` import. [Supported Go subset](../rom-development/20-go-rom-contract.md#accepted-language)
 
 Keep `go.mod`, `go.sum` if one was generated, your Go source, and `smsengine.json` in your repository. To keep the installed tools and generated ROMs local, add `/bin/` and `/build/` to your project's `.gitignore`.
 
 ## Run it in an emulator
 
-Open `build/green-screen.sms` with `smsengine play`. [Desktop prerequisites](../user-manual.md#prerequisites)
+Open `build/green-screen.sms` with `smsengine rom play`. [Desktop prerequisites](../user-manual.md#prerequisites)
 
 ```sh
-./bin/smsengine play build/green-screen.sms
+./bin/smsengine rom play build/green-screen.sms
 ```
 
 The screen should be solid green. The emulator needs a graphical session. On the documented Linux hybrid graphics host, use the X11 workaround if the default launch crashes. [Linux runtime guidance](../user-manual.md#linux-runtime-guidance)
 
 ## Add graphics and sound
 
-Run `./bin/smsengine open .` to edit graphics and sound. Save edits to `smsengine.json` with the workspace **Save** button. Declare the asset name, type, and generated path under `build/assets/` in the configuration. The compiler makes the name available as a typed constant. For example, a tile asset named `GemTiles` can be passed to `sms.UploadTile`. [Workspace configuration](smsengine-workspace.md#project-configuration)
+Run `./bin/smsengine project open .` to edit graphics and sound. Save edits to `smsengine.json` with the workspace **Save** button. Declare the asset name, type, and generated path under `build/assets/` in the configuration. The compiler makes the name available as a typed constant. For example, a tile asset named `GemTiles` can be passed to `sms.UploadTile`. [Workspace configuration](smsengine-workspace.md#project-configuration)
 
-Use `smsengine asset-declarations` to generate a companion Go file so the editor can resolve the manifest's names. Use the same build tag on your source and the generated file when enabling those tagged files in your IDE. The screen-fill example above has no manifest assets, so it needs no companion file or build tag. [IDE asset declarations](smsengine-workspace.md#resolve-manifest-assets-in-your-editor)
+Use `smsengine project declarations` to generate a companion Go file so the editor can resolve the manifest's names. Use the same build tag on your source and the generated file when enabling those tagged files in your IDE. The screen-fill example above has no manifest assets, so it needs no companion file or build tag. [IDE asset declarations](smsengine-workspace.md#resolve-manifest-assets-in-your-editor)
 
 ## Install the editors and copy the asset library
 
-Install an editable copy of the bundled catalog into a new `asset-library` directory. Pass the copied directory with `smsengine open --library-dir ./asset-library <folder>` to use it for Tiles and Sound. The command works even before you initialize a Go module, and it preserves any existing destination. [Catalog contents and license](../../romkit/library/README.md)
+Install an editable copy of the bundled catalog into a new `asset-library` directory. Pass the copied directory with `smsengine project open --library-dir ./asset-library <folder>` to use it for Tiles and Sound. The command works even before you initialize a Go module, and it preserves any existing destination. [Catalog contents and license](../../romkit/library/README.md)
 
 ```sh
-./bin/smsengine assets install-library ./asset-library
+./bin/smsengine library install ./asset-library
 ```
 
 Keep the installed catalog together. Use **Sound → Library → Publish** to share a local effect. You can keep the catalog with your project. The workspace saves the tile and sound data it uses in its configuration. [Library entry structure](../concepts/19-the-asset-library.md)
@@ -88,8 +88,8 @@ Keep the installed catalog together. Use **Sound → Library → Publish** to sh
    mkdir -p build
    demo=$(mktemp -d build/library-demo.XXXXXX)
    cp -R "$kit_checkout/romkit/examples/goassets/." "$demo/"
-   ./bin/smsengine assets install-library "$demo/asset-library"
-   ./bin/smsengine open --library-dir "$demo/asset-library" "$demo"
+   ./bin/smsengine library install "$demo/asset-library"
+   ./bin/smsengine project open --library-dir "$demo/asset-library" "$demo"
    ```
 
 2. Open the library in **Tiles** or **Sound** and choose an asset to edit. Keep the effect name bound to the ROM or update that binding under `effects` in `smsengine.json` before reopening the project.
@@ -105,13 +105,13 @@ Both v1.3.0 editors installed in a separate Go repository. For the v1.4.0 candid
 
 Run these subcommands with the installed engine. For a display-free checkout command, use `go run ./cmd/smsengine-cli`. For the combined command surface, use `go run ./cmd/smsengine` from a graphical session.
 
-| Previous command | Engine command |
+| Task | Engine command |
 |---|---|
-| `smsbuild -o game.sms project.json` | `smsengine build -o game.sms project.json` |
-| `smsbuild -asset-declarations project.json` | `smsengine asset-declarations project.json` |
-| `smstile` | `smsengine open <folder>` → **Tiles** |
-| `smssound` | `smsengine open <folder>` → **Sound** |
-| `smsasset -theme grass -seed 42` | `smsengine assets generate --theme grass --seed 42` |
-| `smsasset -install-library asset-library` | `smsengine assets install-library asset-library` |
+| Build a cartridge | `smsengine rom build -o game.sms smsengine.json` |
+| Print Go declarations | `smsengine project declarations smsengine.json` |
+| Edit tiles or sound | `smsengine project open <folder>` → **Tiles** or **Sound** |
+| Generate terrain | `smsengine tilesets generate --seed 42` |
+| Generate sound effects | `smsengine sounds generate --seed 42` |
+| Install the catalog | `smsengine library install asset-library` |
 
-These equivalents support the direct authoring workflow. The [workspace guide](smsengine-workspace.md) covers the single-file project workflow.
+See [all command scopes](../user-manual.md#command-scopes) for palette generation and library publication. The [workspace guide](smsengine-workspace.md) covers the single-file project workflow.

@@ -64,7 +64,7 @@ The Go ROM examples use the `smsrom` build tag. Enable it in this workspace so V
 
 4. Save the settings and open [the Go pickup demo](romkit/examples/gopickup/cmd/main.go). Run **Go to Definition** on `GemTiles`. It should open [manifest_assets.go](romkit/examples/gopickup/cmd/manifest_assets.go). If VS Code still reports the name as undefined, run **Go: Restart Language Server** from the Command Palette.
 
-If you changed the manifest, regenerate `manifest_assets.go` using the [kit guide](docs/guides/smsengine-workspace.md#resolve-manifest-assets-in-your-editor). Build the ROM with `smsengine build` as described in the [pickup demo walkthrough](docs/guides/interactive-pickup-demo.md).
+If you changed the manifest, regenerate `manifest_assets.go` using the [kit guide](docs/guides/smsengine-workspace.md#resolve-manifest-assets-in-your-editor). Build the ROM with `smsengine rom build` as described in the [pickup demo walkthrough](docs/guides/interactive-pickup-demo.md).
 
 ## Try a Small Change
 
@@ -222,6 +222,6 @@ go build -o romkit/build/bin/ ./cmd/smsengine-cli ./cmd/smsengine
 go test ./internal/playback ./internal/smsengine/cli ./cmd/smsengine-cli
 ```
 
-Register shared Cobra commands in [the CLI package](internal/smsengine/cli/) and desktop commands in [the GUI package](internal/smsengine/gui/). Use [standard pflag spelling](docs/user-manual.md#command-flags-in-v1170) in examples. Check `romkit/build/bin/smsengine-cli assets tileset --help` and run the [Tile Set walkthrough](docs/guides/import-tile-sets.md) when changing import flags. Keep reports on stdout and diagnostics on stderr.
+Register shared Cobra commands in [the CLI package](internal/smsengine/cli/) and desktop commands in [the GUI package](internal/smsengine/gui/). Group actions by [resource](docs/user-manual.md#command-scopes), with shared catalog operations under `library`. Give each action a long description covering its inputs, outputs and side effects. Supply example arguments so the command tree can prefix the correct executable and path. Use [standard pflag spelling](docs/user-manual.md#command-flags-in-v1170) in examples. Check `romkit/build/bin/smsengine-cli tilesets convert --help` and run the [Tile Set walkthrough](docs/guides/import-tile-sets.md) when changing import flags. Keep reports on stdout and diagnostics on stderr.
 
 For broader headless checks, select packages whose test binaries do not import Ebitengine. Use `smsengine-cli` for display-free CLI operations. Run `smsengine` workspace, editor and playback checks in a graphical session. [Startup decision](docs/frontend-decisions/31-smsengine-startup.md)

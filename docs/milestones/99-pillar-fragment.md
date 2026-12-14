@@ -45,7 +45,7 @@ for name in gotiles grimoires; do
     dir="$work/$name$pass"
     mkdir "$dir"
     cp -R "romkit/examples/$name/cmd" "romkit/examples/$name/smsengine.json" "$dir/"
-    go run ./cmd/smsengine-cli build -o "$dir/game.sms" "$dir/smsengine.json"
+    go run ./cmd/smsengine-cli rom build -o "$dir/game.sms" "$dir/smsengine.json"
   done
   cmp "$work/${name}1/game.sms" "$dir/game.sms"
   diff -qr "$work/${name}1/build/assets" "$dir/build/assets"

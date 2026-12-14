@@ -2,7 +2,7 @@
 
 The [Go pickup project](../../romkit/examples/gopickup/) contains the editable gem, palette, and both chimes.
 
-1. Copy the project to a writable directory and open it with `smsengine open <folder>`. [Copy and open an example](smsengine-workspace.md#open-a-working-copy-of-an-example)
+1. Copy the project to a writable directory and open it with `smsengine project open <folder>`. [Copy and open an example](smsengine-workspace.md#open-a-working-copy-of-an-example)
 2. Open **Emulator** and choose **Build & Play**.
 3. Move the cyan gem with the **arrow keys** or the D-pad. Hold a direction to continue moving.
 4. Press **Z / Button 1** to turn the gem green and play the rising chime. Press **X / Button 2** to restore cyan and play the descending chime.

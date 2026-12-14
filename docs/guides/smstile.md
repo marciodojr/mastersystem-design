@@ -9,7 +9,7 @@ Open or create a project folder from the repository root. To edit the bundled ge
 ```sh
 mkdir -p romkit/build
 # export EGL_PLATFORM=x11
-go run ./cmd/smsengine open romkit/build/tile-study
+go run ./cmd/smsengine project open romkit/build/tile-study
 ```
 
 ### Paint and select

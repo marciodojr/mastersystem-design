@@ -5,7 +5,7 @@ The project builds two executables. Use `smsengine-cli` for display-free work an
 ## Decision
 
 - `cmd/smsengine-cli` imports `internal/smsengine/cli` for ROM builds and asset operations. It has no frontend or Ebitengine dependency.
-- `cmd/smsengine` calls `internal/smsengine.Run`, which adds `open` and `play` from `internal/smsengine/gui` to the shared Cobra tree. Tiles and Sound open within the workspace.
+- `cmd/smsengine` calls `internal/smsengine.Run`, which adds `project open` and `rom play` from `internal/smsengine/gui` to the shared Cobra tree. Tiles and Sound open within the workspace.
 - Ebitengine initializes before command dispatch, so the bundled app requires a graphical session even for help and CLI operations.
 
 ## Verification

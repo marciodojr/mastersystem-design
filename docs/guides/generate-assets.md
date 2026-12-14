@@ -8,7 +8,7 @@ Work from the repository root. Install the editor prerequisites first. For the m
 
    ```sh
    # export EGL_PLATFORM=x11
-   go run ./cmd/smsengine open romkit/build/generated-assets
+   go run ./cmd/smsengine project open romkit/build/generated-assets
    ```
 
 2. Click **Generator** in the left rail. Choose **Hazard** as the **Tile role**, **Deep Water** as the **Asset type**, and **Grass** as the **Room material**.
@@ -23,7 +23,7 @@ Work from the repository root. Install the editor prerequisites first. For the m
 1. Select **Sound** in the same workspace. To open the project again, run this command.
 
    ```sh
-   go run ./cmd/smsengine open romkit/build/generated-assets
+   go run ./cmd/smsengine project open romkit/build/generated-assets
    ```
 
 2. Choose **Generator** in the left rail. Set **Group** to **Gameplay**, **Audio role** to **Error** and **Style** to **Falling Beep** in the right inspector. Click a candidate in the bottom strip to inspect its waveform and read-only PSG tracks. Use the wheel or end arrows to see all eight candidates. Click a card’s play icon to select and audition it, or press **Space** to play or stop the selection. Switch to **Double Reject** to compare styles.
@@ -43,8 +43,8 @@ Work from the repository root. Install the editor prerequisites first. For the m
 From the repository root, generate one batch of Grass terrain and one of Error sound cues.
 
 ```sh
-grass=$(go run ./cmd/smsengine-cli assets generate --theme grass --seed 42 --count 8)
-errors=$(go run ./cmd/smsengine-cli assets generate --theme error --seed 42 --count 8)
+grass=$(go run ./cmd/smsengine-cli tilesets generate --seed 42 --count 8)
+errors=$(go run ./cmd/smsengine-cli sounds generate --seed 42 --count 8)
 ```
 
 Each command prints a fresh directory under `romkit/build/assets`. Use `--out` to change the parent directory. The batch manifest records the recipe version, seed, candidate count, and project references. The same inputs reproduce the candidate files in a new directory.

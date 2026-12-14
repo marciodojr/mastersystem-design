@@ -24,7 +24,7 @@ Use the original **Go Fill** example. It turns every visible pixel green and pro
 ```sh
 work=$(mktemp -d)
 go test -count=1 -v ./internal/romkit/rombuild -run '^TestGoFillROM$'
-go run ./cmd/smsengine-cli build -o "$work/fill.sms" romkit/examples/gofill/smsengine.json
+go run ./cmd/smsengine-cli rom build -o "$work/fill.sms" romkit/examples/gofill/smsengine.json
 python3 .agents/skills/validate-rom/scripts/check.py --kit "$work/fill.sms"
 ```
 

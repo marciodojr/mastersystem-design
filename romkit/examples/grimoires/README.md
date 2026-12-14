@@ -12,7 +12,7 @@ From the repository root, work on a copy so edits leave the reference scene inta
 mkdir -p romkit/build
 village=$(mktemp -d romkit/build/grimoires.XXXXXX)
 cp -R romkit/examples/grimoires/cmd romkit/examples/grimoires/smsengine.json "$village/"
-go run ./cmd/smsengine open "$village"
+go run ./cmd/smsengine project open "$village"
 ```
 
 Choose **Map → Room → forest** to inspect the second map. The western road opens at column 0, rows 15–17. Use the [east road](#walk-to-the-forest) to visit it in the game.
@@ -25,7 +25,7 @@ Choose **Emulator → Build & Play**. See the [workspace guide](../../../docs/gu
 
 ```sh
 mkdir -p romkit/build
-go run ./cmd/smsengine-cli build -o romkit/build/grimoires.sms romkit/examples/grimoires/smsengine.json
+go run ./cmd/smsengine-cli rom build -o romkit/build/grimoires.sms romkit/examples/grimoires/smsengine.json
 ```
 
 The Go source and all 309 editable tile patterns, map cells and palettes are original contributions under the [repository license](../../../LICENSE). The manifest holds the editable art. See the [individual concept drawings and tile references](../../../docs/games/grimoires/art-direction.md) for character, object and room designs. The build regenerates binary exports locally.

@@ -4,15 +4,15 @@
 
 ## Scope and entry points
 
-The project provides two executables. `smsengine` imports both the CLI and GUI app packages and runs either command family in one process. `smsengine-cli` contains only build and asset operations and has no Ebitengine dependency. `smsengine play <rom-file>` starts a ROM from reset. Go source stays in an external editor. The workspace lists the manifest's sources and shows source paths and locations from compiler diagnostics. A starter project supplies a version 2 manifest and minimal Go source. Creation in a nonempty directory must preserve existing files.
+The project provides two executables. `smsengine` imports both the CLI and GUI app packages and runs either command family in one process. `smsengine-cli` contains only build and asset operations and has no Ebitengine dependency. `smsengine rom play <rom-file>` starts a ROM from reset. Go source stays in an external editor. The workspace lists the manifest's sources and shows source paths and locations from compiler diagnostics. A starter project supplies a version 2 manifest and minimal Go source. Creation in a nonempty directory must preserve existing files.
 
 | Previous entry point | Workspace access | Command-line access |
 |---|---|---|
-| `smsbuild` | Build and Build & Play | `smsengine build [-o output.sms] project.json` |
-| `smsbuild -asset-declarations` | Generate IDE declarations on request | `smsengine asset-declarations project.json` writes Go source to stdout |
-| `smstile` | Tiles view with room preview, generation and library | `smsengine open <folder>` → **Tiles** |
-| `smssound` | Sound view with preview, generation, saved batches and library | `smsengine open <folder>` → **Sound** |
-| `smsasset` | Library installation and candidate generation | `smsengine assets generate` accepts theme, seed, count and output options. `smsengine assets install-library <directory>` copies the catalog |
+| `smsbuild` | Build and Build & Play | `smsengine rom build [-o output.sms] project.json` |
+| `smsbuild -asset-declarations` | Generate IDE declarations on request | `smsengine project declarations project.json` writes Go source to stdout |
+| `smstile` | Tiles view with room preview, generation and library | `smsengine project open <folder>` → **Tiles** |
+| `smssound` | Sound view with preview, generation, saved batches and library | `smsengine project open <folder>` → **Sound** |
+| `smsasset` | Library installation and candidate generation | `smsengine tilesets generate` and `smsengine sounds generate` accept seed, count and output options. `smsengine library install <directory>` copies the catalog |
 
 Scriptable operations dispatch directly to shared tooling functions and preserve their success and failure exit statuses. Build and library commands print their output path on success and errors to stderr. An explicit output path keeps existing scripted destinations stable. Commands for opening an individual editor enter the corresponding view within the engine's desktop application. The project workspace and library remain available to developers working outside this repository.
 

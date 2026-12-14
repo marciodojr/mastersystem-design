@@ -38,44 +38,108 @@ type sheetReport struct {
 	Output      string         `json:"output,omitempty"`
 }
 
-func tileSetCommand() *cobra.Command {
+type sheetAction string
+
+const (
+	convert   sheetAction = "convert"
+	inspect   sheetAction = "inspect"
+	place     sheetAction = "place"
+	publish   sheetAction = "publish"
+	importSet sheetAction = "import"
+)
+
+func sheetCommand(action sheetAction) *cobra.Command {
 	var o sheetOptions
-	cmd := &cobra.Command{
-		Use:   "tileset <smsengine.json>",
-		Short: "Preview, import or place a Tile Set",
-		Long:  "Preview, import or place a Tile Set. Review the PNG and JSON report before repeating the operation with --apply and the review token.",
-	}
+	var slot, background int
+	cmd := &cobra.Command{Use: string(action) + " <smsengine.json>"}
 	f := cmd.Flags()
-	f.StringVar(&o.source, "source", "", "PNG or WebP artwork")
-	f.StringVar(&o.mask, "mask", "", "optional source-sized grayscale mask")
-	f.StringVar(&o.recipe, "recipe", "", "replay a JSON recipe instead of specifying conversion flags")
-	f.StringVar(&o.fresh.Name, "name", "", "new Tile Set name")
-	f.IntVar(&o.fresh.Columns, "columns", 0, "target width in tiles")
-	f.IntVar(&o.fresh.Rows, "rows", 0, "target height in tiles")
-	slot := f.Int("slot", 0, "project palette slot (0 or 1)")
-	background := f.Int("background", -1, "backdrop index for uncovered pixels (0–15)")
-	f.BoolVar(&o.fresh.Optimize, "optimize", true, "reuse flipped and rotated patterns")
-	f.BoolVar(&o.fresh.ExactGrid, "exact", false, "sample centers of whole pixel blocks")
-	f.StringVar(&o.set, "set", "", "inspect or place an existing set by name")
-	f.StringVar(&o.library, "library", "", "read --set from this asset library with --layout")
-	f.StringVar(&o.publish, "publish", "", "publish an existing --set to a local library directory")
-	f.StringVar(&o.layout, "layout", "", "portable layout JSON for a library set")
-	f.StringVar(&o.place.Room, "room", "", "room ID, omit for an unnamed map")
-	f.StringVar(&o.place.Layer, "layer", "", "base or scenery, omit for set only")
-	f.IntVar(&o.place.X, "x", -1, "zero-based column")
-	f.IntVar(&o.place.Y, "y", -1, "zero-based row")
+	switch action {
+	case convert:
+		cmd.Example = "smsengine.json --source stone.png --name Stone --columns 2 --rows 2 --out review-convert"
+		cmd.Short = "Convert PNG or WebP artwork to a Tile Set"
+		cmd.Long = "Supply --source with --name, --columns and --rows for a new sheet, or use --source and --recipe to reproduce a conversion. The project supplies the palette. The preview includes recipe.json and layout.json. Add --layer, --x and --y to place the sheet during import."
+		f.StringVar(&o.source, "source", "", "PNG or WebP artwork")
+		f.StringVar(&o.mask, "mask", "", "optional source-sized grayscale mask")
+		f.StringVar(&o.recipe, "recipe", "", "replay a JSON recipe instead of specifying conversion flags")
+		f.StringVar(&o.fresh.Name, "name", "", "new Tile Set name")
+		f.IntVar(&o.fresh.Columns, "columns", 0, "target width in tiles")
+		f.IntVar(&o.fresh.Rows, "rows", 0, "target height in tiles")
+		f.IntVar(&slot, "slot", 0, "project palette slot (0 or 1)")
+		f.IntVar(&background, "background", -1, "backdrop index for uncovered pixels (0–15)")
+		f.BoolVar(&o.fresh.Optimize, "optimize", true, "reuse flipped and rotated patterns")
+		f.BoolVar(&o.fresh.ExactGrid, "exact", false, "sample centers of whole pixel blocks")
+
+	case inspect:
+		cmd.Example = "smsengine.json --set Stone --out review-inspect"
+		cmd.Short = "Inspect a saved Tile Set"
+		cmd.Long = "Select a project sheet with --set. Reconstruct its preview and layout from saved patterns without the original artwork. This operation never modifies the project."
+	case place:
+		cmd.Example = "smsengine.json --set Stone --room dungeon --layer base --x 5 --y 10 --out review-place"
+		cmd.Short = "Place a saved Tile Set on a map"
+		cmd.Long = "Select --set and a destination --layer with zero-based --x and --y. Use --room for a named room. Review the affected cells and remaining pattern budget before applying the map change."
+	case publish:
+		cmd.Example = "smsengine.json --set Stone --library ./library --out review-publish"
+		cmd.Short = "Publish a project Tile Set"
+		cmd.Long = "Select --set and a destination --library. Applying writes an immutable snapshot to the library and leaves the project unchanged. Keep layout.json from the preview for future imports."
+		f.StringVar(&o.publish, "library", "", "destination library directory (required)")
+	case importSet:
+		cmd.Example = "smsengine.json --set Stone --library ./library --layout review-publish/layout.json --out review-import"
+		cmd.Short = "Import a library Tile Set into a project"
+		cmd.Long = "Select --set from --library and supply its matching --layout JSON. Applying creates or reuses project patterns. Include --layer, --x and --y to place them on the map in the same operation."
+		f.StringVar(&o.library, "library", "", "source library directory (required)")
+		f.StringVar(&o.layout, "layout", "", "portable layout JSON (required)")
+	}
+	if action != convert {
+		f.StringVar(&o.set, "set", "", "Tile Set name (required)")
+	}
+	if action == place || action == convert || action == importSet {
+		f.StringVar(&o.place.Room, "room", "", "room ID, omit for an unnamed map")
+		f.StringVar(&o.place.Layer, "layer", "", "base or scenery, omit for set only")
+		f.IntVar(&o.place.X, "x", -1, "zero-based column")
+		f.IntVar(&o.place.Y, "y", -1, "zero-based row")
+	}
 	f.StringVar(&o.out, "out", "", "new preview directory (default: temporary directory)")
-	f.StringVar(&o.apply, "apply", "", "review token from a dry run, repeat all input flags")
+	cmd.Long += "\n\nThe preview writes preview.png, layout.json and report.json to a new directory and prints the JSON report to stdout."
+	if action != inspect {
+		cmd.Long += " Review the report, then repeat the same inputs with --apply TOKEN instead of --out to commit the change."
+		f.StringVar(&o.apply, "apply", "", "review token from a dry run, repeat all input flags")
+	}
 	cmd.Args = func(cmd *cobra.Command, args []string) error {
 		if err := cobra.ExactArgs(1)(cmd, args); err != nil {
 			return err
 		}
-		if *slot < 0 || *slot > 1 {
+		if action == convert {
+			if o.source == "" {
+				return fmt.Errorf("--source is required")
+			}
+			if o.recipe == "" && (o.fresh.Name == "" || o.fresh.Columns <= 0 || o.fresh.Rows <= 0) {
+				return fmt.Errorf("provide --name, --columns and --rows or --recipe")
+			}
+		} else if o.set == "" {
+			return fmt.Errorf("--set is required")
+		}
+		if action == publish {
+			if o.publish == "" {
+				return fmt.Errorf("--library is required")
+			}
+			dir, err := filepath.Abs(o.publish)
+			if err != nil {
+				return err
+			}
+			o.publish = dir
+		}
+		if action == importSet && (o.library == "" || o.layout == "") {
+			return fmt.Errorf("--library and --layout are required")
+		}
+		if (action == place || o.place.Layer != "") && (o.place.Layer == "" || !f.Changed("x") || !f.Changed("y")) {
+			return fmt.Errorf("placement requires --layer, --x and --y")
+		}
+		if slot < 0 || slot > 1 {
 			return fmt.Errorf("invalid palette slot")
 		}
-		o.fresh.Slot = byte(*slot)
-		if *background >= 0 && *background < 16 {
-			v := byte(*background)
+		o.fresh.Slot = byte(slot)
+		if f.Changed("background") && background >= 0 && background < 16 {
+			v := byte(background)
 			o.fresh.Background = &v
 		}
 		var invalid string
@@ -97,25 +161,6 @@ func tileSetCommand() *cobra.Command {
 		})
 		if invalid != "" {
 			return fmt.Errorf("invalid or conflicting option --%s", invalid)
-		}
-		if (o.source == "") == (o.set == "") {
-			return fmt.Errorf("choose either --source or --set")
-		}
-		if o.source == "" && (o.mask != "" || o.recipe != "") {
-			return fmt.Errorf("--mask and --recipe require --source")
-		}
-		if (o.library == "") != (o.layout == "") || o.library != "" && o.set == "" {
-			return fmt.Errorf("library imports require --set, --library and --layout")
-		}
-		if o.publish != "" {
-			if o.set == "" || o.library != "" || o.place.Layer != "" {
-				return fmt.Errorf("publish an existing project --set separately from placement")
-			}
-			var err error
-			o.publish, err = filepath.Abs(o.publish)
-			if err != nil {
-				return err
-			}
 		}
 		if o.apply != "" && o.out != "" {
 			return fmt.Errorf("use --out only for a dry run")

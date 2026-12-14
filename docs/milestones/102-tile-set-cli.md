@@ -4,7 +4,7 @@
 
 ## What changed
 
-Both executables route `assets tileset` to the [same handler](../../internal/smsengine/cli/tileset.go). The [import planner](../../internal/romkit/tileset/plan.go) prepares a separate graphics catalog and copies the destination layer. It validates the workspace and computes the full shared room budget. The [portable layout](../../internal/romkit/tileset/layout.go) ties sheet positions to the ordered library patterns by SHA-256. The destination assigns its own local IDs.
+Both executables route `tilesets convert`, `tilesets inspect`, `tilesets place` and the `library tilesets` actions to the [same handler](../../internal/smsengine/cli/tileset.go). The [import planner](../../internal/romkit/tileset/plan.go) prepares a separate graphics catalog and copies the destination layer. It validates the workspace and computes the full shared room budget. The [portable layout](../../internal/romkit/tileset/layout.go) ties sheet positions to the ordered library patterns by SHA-256. The destination assigns its own local IDs.
 
 A preview creates a new directory and returns a JSON report. Apply recomputes the plan and checks the token against the absolute project path, original project bytes, set contents, conversion settings, proposed edits and publication destination. The CLI rechecks the manifest before replacing it with a temporary file in the same directory. Reusing an identical set without changes skips the write. A different drawing under the same name is rejected. Local library publication uses the existing immutable snapshot workflow.
 

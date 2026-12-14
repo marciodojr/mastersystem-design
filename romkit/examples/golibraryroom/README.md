@@ -9,7 +9,7 @@ Collect the cyan gem, avoid the red floor spikes, defeat the red boss from an ad
    room=$(mktemp -d romkit/build/library-room.XXXXXX)
    cp -R romkit/examples/golibraryroom/. "$room/"
    # export EGL_PLATFORM=x11
-   go run ./cmd/smsengine open "$room"
+   go run ./cmd/smsengine project open "$room"
    ```
 
 2. Open **Emulator** and choose **Build & Play**. Enable the commented setting if the emulator hits the documented Wayland startup crash. [Linux runtime guidance](../../../docs/user-manual.md#linux-runtime-guidance)

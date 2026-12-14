@@ -10,7 +10,7 @@ From the repository root, copy the example to a writable project folder.
 mkdir -p romkit/build
 example=$(mktemp -d romkit/build/mode4.XXXXXX)
 cp -R romkit/examples/mode4/. "$example/"
-go run ./cmd/smsengine open "$example"
+go run ./cmd/smsengine project open "$example"
 ```
 
 Open **Emulator** in the workspace and choose **Build & Play**.

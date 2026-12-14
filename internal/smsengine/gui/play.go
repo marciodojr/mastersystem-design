@@ -13,10 +13,12 @@ import (
 // PlayCommand launches standalone cartridge playback.
 func PlayCommand() *cobra.Command {
 	return &cobra.Command{
-		Use:   "play <rom-file>",
-		Short: "Play a cartridge",
-		Args:  cobra.ExactArgs(1),
-		RunE:  func(cmd *cobra.Command, args []string) error { return runPlayer(args[0], desktop.Run) },
+		Example: "game.sms",
+		Use:     "play <rom-file>",
+		Short:   "Play a cartridge",
+		Long:    "Read a .sms cartridge and start it in a standalone graphical player. This command runs until the window closes. Build a project with rom build first if you only have the manifest.",
+		Args:    cobra.ExactArgs(1),
+		RunE:    func(cmd *cobra.Command, args []string) error { return runPlayer(args[0], desktop.Run) },
 	}
 }
 
