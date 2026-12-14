@@ -137,7 +137,8 @@ func TestGrimoiresVillage(t *testing.T) {
 		dungeon
 	)
 	room := village
-	var patrolStart uint64
+	var patrolStart, bridgeStart uint64
+	var bridgeFrozen bool
 	var frozen bool
 	hearts := 3
 	lives := 3
@@ -170,6 +171,13 @@ func TestGrimoiresVillage(t *testing.T) {
 		}
 		offset := int(flight/2) % (2 * width)
 		moth := left + min(offset, 2*width-offset)
+		bridgeFlight := machine.FrameNumber() - bridgeStart
+		bridgeOffset := int(bridgeFlight/2) % 176
+		bridgeY := 64 + min(bridgeOffset, 176-bridgeOffset)
+		bridgeWing := 198 + bridgeFlight/8%2
+		if bridgeFrozen {
+			bridgeWing = 200
+		}
 		wing := 198 + flight/8%2
 		if frozen {
 			wing = 200
@@ -279,9 +287,9 @@ func TestGrimoiresVillage(t *testing.T) {
 						}
 					}
 					if room == dungeon && col == 16 {
-						dy := row*8 + pixel/8 - (moth - 80)
+						dy := row*8 + pixel/8 - bridgeY
 						if dy >= 0 && dy < 8 {
-							if ink := project.Tiles.Tiles[wing][8*dy+pixel%8]; ink != 0 {
+							if ink := project.Tiles.Tiles[bridgeWing][8*dy+pixel%8]; ink != 0 {
 								return colors[1][ink]
 							}
 						}
@@ -313,6 +321,7 @@ func TestGrimoiresVillage(t *testing.T) {
 				room = destination
 				if room != village {
 					patrolStart = machine.FrameNumber()
+					bridgeStart = patrolStart
 				}
 				t.Logf("destination room=%d visible on frame %d of press", room, i+1)
 				check(col*8, row*8, pose)
@@ -717,9 +726,13 @@ func TestGrimoiresVillage(t *testing.T) {
 			move(input.ButtonUp, 1, 15, 24, "north0")
 			waitFlight(352, 95)
 			cast()
+			frozen = true
+			patrolStart += 35
+			check(192, 120, "north0") // The bridge moth kept moving.
+			frozen = false
 			advanceRoom(t, machine, input.ButtonUp, 40)
 			advanceRoom(t, machine, 0, 56)
-			patrolStart += 121
+			patrolStart += 86
 			check(192, 80, "north0")
 		} else {
 			waitFlight(352, 0)
@@ -730,6 +743,7 @@ func TestGrimoiresVillage(t *testing.T) {
 			readPanel("VELIS SENT ONE CHILD AWAY")
 			closePanel()
 			patrolStart += 42 // Both sentries pause through the panel restore.
+			bridgeStart += 42
 			check(192, 80, "north0")
 		}
 		waitFlight(352, 176)
@@ -739,7 +753,22 @@ func TestGrimoiresVillage(t *testing.T) {
 		move(input.ButtonLeft, 13, 16, 0, "west0")
 		transfer(input.ButtonLeft, forest, 28, 14, "south0")
 		transfer(input.ButtonUp, dungeon, 0, 16, "east0")
-		move(input.ButtonRight, 18, 16, 18, "east0")
+		// Stun the bridge moth at the west lip. The tablet guard
+		// must keep moving and animating throughout the stun.
+		move(input.ButtonRight, 13, 16, 13, "east0")
+		waitFlight(352, 143) // Cast between pixel steps, as in the tablet test.
+		cast()
+		bridgeFrozen = true
+		bridgeStart += 35
+		check(104, 128, "east0")
+		advanceRoom(t, machine, input.ButtonRight, 40)
+		advanceRoom(t, machine, 0, 4)
+		bridgeStart += 44
+		check(144, 128, "east0")
+		bridgeFrozen = false
+		advanceRoom(t, machine, 0, 170)
+		bridgeStart += 42
+		check(144, 128, "east0")
 		move(input.ButtonLeft, 18, 16, 0, "west0")
 		transfer(input.ButtonLeft, forest, 28, 14, "south0")
 		move(input.ButtonDown, 1, 15, 28, "south0")

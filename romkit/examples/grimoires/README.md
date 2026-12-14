@@ -102,7 +102,7 @@ You can walk back across the stones. Casting again leaves them in place, even if
 
 ## Pass the dungeon patrols
 
-Watch the moth flying up and down over the gap. It crosses the hidden bridge at (16, 16). After revealing the stones, wait for it to pass and walk east. A second moth flies across the approach to the tablet. Time your turn north or press **X** near either moth to stun both for two seconds.
+Watch the moth flying up and down over the gap. It crosses the hidden bridge at (16, 16). After revealing the stones, wait for it to pass and walk east. A second moth flies across the approach to the tablet. Press **X** near a moth to stun it for two seconds. Each cast stops one moth. The other keeps flying and can still hurt you. If both are in range, Light targets the tablet guard.
 
 Both patrols pause while you read. Watch them again before walking south. If you lose a life and still have one left, the stones stay in place and you keep your discoveries.
 

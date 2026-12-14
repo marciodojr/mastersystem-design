@@ -395,12 +395,15 @@ var grace uint8
 var healthChanged bool
 
 // The bridge moth flies over the gap. Both paths take 176 updates each way.
-var mothX, mothY, bridgeY, leftEdge, rightEdge, velocity, flight, stunned uint8
+var mothX, mothY, leftEdge, rightEdge, velocity, flight, stunned uint8
+var bridgeY, bridgeVelocity, bridgeFlight, bridgeStun uint8
 
 func patrol(x, y uint8) {
 	// Widen horizontal spell distance so the far edge cannot wrap to column zero.
-	if flash == 24 && (y-mothY+24 <= 48 && uint16(x)-uint16(mothX)+24 <= 48 ||
-		currentRoom == dungeonRoom && x-16*8+24 <= 48 && y-bridgeY+24 <= 48) {
+	// One cast targets one moth. On the east side, prefer the tablet
+	// guard if both are in range.
+	hit := flash == 24 && y-mothY+24 <= 48 && uint16(x)-uint16(mothX)+24 <= 48
+	if hit {
 		stunned = 120
 	} else if stunned > 0 {
 		stunned--
@@ -414,11 +417,38 @@ func patrol(x, y uint8) {
 				velocity = 255 // Move left by one pixel with uint8 wraparound.
 			}
 			mothX = mothX + velocity
-			if currentRoom == dungeonRoom {
-				bridgeY = bridgeY + velocity
-			}
 		}
 	}
+	if currentRoom != dungeonRoom {
+		return
+	}
+	if flash == 24 && !hit && x-16*8+24 <= 48 && y-bridgeY+24 <= 48 {
+		bridgeStun = 120
+	} else if bridgeStun > 0 {
+		bridgeStun--
+	} else {
+		bridgeFlight++
+		if bridgeFlight&1 == 0 {
+			if bridgeY == 8*8 {
+				bridgeVelocity = 1
+			}
+			if bridgeY == 19*8 {
+				bridgeVelocity = 255
+			}
+			bridgeY = bridgeY + bridgeVelocity
+		}
+	}
+}
+
+func wing(frame, timer uint8) uint8 {
+	// Alternate with the flying pose during the last half second.
+	if timer > 32 || timer&4 != 0 {
+		return 200
+	}
+	if frame&8 != 0 {
+		return 199
+	}
+	return 198
 }
 
 func drawHealth() {
@@ -545,6 +575,8 @@ func walk(position uint16) {
 				rightEdge = 29 * 8
 				mothY = 12 * 8
 				bridgeY = 8 * 8
+				bridgeFlight = 0
+				bridgeStun = 0
 			} else if currentRoom == forestRoom {
 				if facing == west {
 					sms.StopAmbience()
@@ -554,7 +586,6 @@ func walk(position uint16) {
 				leftEdge = 16 * 8
 				rightEdge = 31 * 8
 				mothY = 8 * 8
-				bridgeY = 0
 				if trailOpen {
 					revealTrail()
 				}
@@ -596,17 +627,9 @@ func walk(position uint16) {
 		}
 		sms.SetSprite(1, x, y, bodies[frame])
 		if currentRoom != villageRoom {
-			wing := uint8(198)
-			if flight&8 != 0 {
-				wing = 199
-			}
-			// Alternate with the flying pose during the last half second.
-			if stunned > 32 || stunned&4 != 0 {
-				wing = 200
-			}
-			sms.SetSprite(2, mothX, mothY, wing)
+			sms.SetSprite(2, mothX, mothY, wing(flight, stunned))
 			if currentRoom == dungeonRoom {
-				sms.SetSprite(4, 16*8, bridgeY, wing)
+				sms.SetSprite(4, 16*8, bridgeY, wing(bridgeFlight, bridgeStun))
 			}
 		} else if hasLight {
 			sms.HideSprite(2)
@@ -751,8 +774,8 @@ func walk(position uint16) {
 		// moth against the traveler's feet on every update.
 		if currentRoom != villageRoom && grace == 0 &&
 			(currentRoom == forestRoom && remaining == 0 && sms.EnvironmentFlags(Trees, position)&hazard != 0 ||
-				stunned == 0 && (y-mothY+6 <= 12 && x+6 >= mothX && x <= mothX+6 ||
-					currentRoom == dungeonRoom && x-16*8+6 <= 12 && y-bridgeY+6 <= 12)) && takeDamage() {
+				stunned == 0 && y-mothY+6 <= 12 && x+6 >= mothX && x <= mothX+6 ||
+				currentRoom == dungeonRoom && bridgeStun == 0 && x-16*8+6 <= 12 && y-bridgeY+6 <= 12) && takeDamage() {
 			// Both rooms have a safe western landing.
 			remaining = 0
 			pose = 0
