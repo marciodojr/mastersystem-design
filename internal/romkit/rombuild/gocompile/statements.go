@@ -229,6 +229,18 @@ func (b *body) assign(target, value ast.Expr) error {
 	if !scalar(typ) {
 		return b.errorf(target.Pos(), "assignment requires a supported scalar destination")
 	}
+	// A named global has a fixed address, so evaluating the RHS first
+	// needs no temporary address on the stack.
+	if id, ok := target.(*ast.Ident); ok {
+		v, _ := b.info.ObjectOf(id).(*types.Var)
+		if slot, found := b.storage[v]; found && !slot.local {
+			if err := b.expression(value); err != nil {
+				return err
+			}
+			b.word(0x22, slot.address) // LD (nn),HL
+			return nil
+		}
+	}
 	if err := b.address(target); err != nil {
 		return err
 	}

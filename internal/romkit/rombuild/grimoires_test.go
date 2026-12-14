@@ -140,13 +140,14 @@ func TestGrimoiresVillage(t *testing.T) {
 	var patrolStart uint64
 	var frozen bool
 	hearts := 3
+	lives := 3
 	fruitTaken := false
 	if project.Rooms[0].Tilemap[5][24].Tile != 197 {
 		t.Fatal("missing fruit in the northern clearing")
 	}
-	// Verify each patrol covers its entire connected strip of floor.
+	// Verify each horizontal patrol covers its entire connected strip of floor.
 	for _, lane := range []struct{ room, row, left, right int }{
-		{forest, 8, 16, 31}, {dungeon, 12, 18, 29}, {dungeon, 14, 18, 29},
+		{forest, 8, 16, 31}, {dungeon, 12, 18, 29},
 	} {
 		row := project.Rooms[lane.room-1].Environment[lane.row]
 		for x := lane.left - 1; x <= lane.right+1 && x < len(row); x++ {
@@ -206,6 +207,9 @@ func TestGrimoiresVillage(t *testing.T) {
 				if row < 2 && col >= 1 && col <= 3 {
 					cell.Palette = 0
 					cell.Tile = 180 + 3*row
+					if row == 1 && col <= lives {
+						cell.Tile += 18
+					}
 					if col > hearts {
 						cell.Tile++
 					}
@@ -260,7 +264,7 @@ func TestGrimoiresVillage(t *testing.T) {
 							return colors[0][project.Tiles.Tiles[0][pixel]]
 						}
 					}
-					if room == forest && row == 8 || room == dungeon && (row == 12 || row == 14) {
+					if room == forest && row == 8 || room == dungeon && row == 12 {
 						offset := 8*col + pixel%8 - moth
 						if offset >= 0 && offset < 8 {
 							if ink := project.Tiles.Tiles[wing][pixel/8*8+offset]; ink != 0 {
@@ -272,6 +276,14 @@ func TestGrimoiresVillage(t *testing.T) {
 					if dx >= 0 && dx < 8 && dy >= 0 && dy < 8 {
 						if ink := project.Tiles.Tiles[cape][8*dy+dx]; ink != 0 {
 							return colors[1][ink]
+						}
+					}
+					if room == dungeon && col == 16 {
+						dy := row*8 + pixel/8 - (moth - 80)
+						if dy >= 0 && dy < 8 {
+							if ink := project.Tiles.Tiles[wing][8*dy+pixel%8]; ink != 0 {
+								return colors[1][ink]
+							}
 						}
 					}
 					return colors[bank][bg]
@@ -345,6 +357,7 @@ func TestGrimoiresVillage(t *testing.T) {
 		check(56, 136, "north0")
 		advanceRoom(t, machine, input.ButtonDown, 144)
 		hearts = 3
+		lives--
 		check(0, 128, "east0")
 		advanceRoom(t, machine, 0, 4)
 	}
@@ -666,6 +679,7 @@ func TestGrimoiresVillage(t *testing.T) {
 			advanceRoom(t, machine, input.ButtonDown, 16)
 			advanceRoom(t, machine, 0, 270)
 			hearts = 3
+			lives--
 			check(0, 128, "east0")
 			move(input.ButtonRight, 11, 16, 11, "east0")
 		}
@@ -685,6 +699,7 @@ func TestGrimoiresVillage(t *testing.T) {
 		move(input.ButtonRight, 10, 16, 10, "east0")
 		cast() // Two cells short of the star.
 		move(input.ButtonRight, 5, 16, 13, "east0")
+		waitFlight(352, 0)
 		cast()
 		stones = true
 		check(104, 128, "east0")
@@ -698,11 +713,12 @@ func TestGrimoiresVillage(t *testing.T) {
 		move(input.ButtonRight, 2, 16, 19, "east0")
 		move(input.ButtonRight, 5, 16, 24, "east0")
 		if lit {
-			// Cross both sentries with Light as they reach the tablet column.
+			// Cast from three rows below the tablet guard.
+			move(input.ButtonUp, 1, 15, 24, "north0")
 			waitFlight(352, 95)
 			cast()
-			advanceRoom(t, machine, input.ButtonUp, 48)
-			advanceRoom(t, machine, 0, 48)
+			advanceRoom(t, machine, input.ButtonUp, 40)
+			advanceRoom(t, machine, 0, 56)
 			patrolStart += 121
 			check(192, 80, "north0")
 		} else {
@@ -724,24 +740,14 @@ func TestGrimoiresVillage(t *testing.T) {
 		transfer(input.ButtonLeft, forest, 28, 14, "south0")
 		transfer(input.ButtonUp, dungeon, 0, 16, "east0")
 		move(input.ButtonRight, 18, 16, 18, "east0")
-		if lit {
-			// Hold the lower patrol lane until three contacts return us to safety.
-			move(input.ButtonRight, 6, 16, 24, "east0")
-			advanceRoom(t, machine, input.ButtonUp, 16)
-			advanceRoom(t, machine, 0, 720)
-			check(0, 128, "east0")
-		} else {
-			move(input.ButtonLeft, 18, 16, 0, "west0")
-		}
+		move(input.ButtonLeft, 18, 16, 0, "west0")
 		transfer(input.ButtonLeft, forest, 28, 14, "south0")
 		move(input.ButtonDown, 1, 15, 28, "south0")
 		move(input.ButtonLeft, 1, 15, 27, "west0")
 		move(input.ButtonUp, 1, 15, 27, "north0")
 		move(input.ButtonDown, 1, 16, 27, "south0")
 		move(input.ButtonLeft, 27, 16, 0, "west0")
-		if lit {
-			thorns()
-		}
+
 		cross(16)
 		move(input.ButtonLeft, 4, 16, 27, "west0")
 		move(input.ButtonUp, 2, 14, 27, "north0")
@@ -781,10 +787,22 @@ func TestGrimoiresVillage(t *testing.T) {
 	move(input.ButtonRight, 28, 16, 28, "east0")
 	move(input.ButtonUp, 2, 14, 28, "north0")
 	transfer(input.ButtonUp, dungeon, 0, 16, "east0")
+	// The third defeat comes on the hidden bridge. Held Z must not
+	// dismiss the loss screen or carry quest state into a new game.
+	move(input.ButtonRight, 16, 16, 16, "east0")
+	advanceRoom(t, machine, input.Button1, 640)
+	for col, c := range "YOU LOSE    Z TO RESTART" {
+		glyph := 0
+		if c != ' ' {
+			glyph = int(c-'A') + 1
+		}
+		checkRoomPixels(t, machine, 12, 4+col, func(pixel int) byte { return colors[0][project.Tiles.Tiles[97+glyph][pixel]] })
+	}
+	advanceRoom(t, machine, 0, 4)
+	advanceRoom(t, machine, input.Button1, 4)
 	room, trail, stones = village, false, false
-	hearts = 3
+	hearts, lives = 3, 3
 	fruitTaken = false
-	machine.Reset()
 	collected, lit = false, false
 	advanceRoom(t, machine, 0, 50)
 	seekPeak()

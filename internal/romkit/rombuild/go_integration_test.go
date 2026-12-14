@@ -173,3 +173,25 @@ func writeGoProject(t *testing.T, dir, source string) string {
 	}
 	return path
 }
+
+// Check both the last directly addressable IX slot and the first wider offset.
+func TestGoROMScalarSlots(t *testing.T) {
+	manifest := writeGoProject(t, t.TempDir(), `package main
+import "github.com/marciodojr/mastersystem-design/romkit/sms"
+var word uint16 = 0x1234
+func change() uint16 {
+    word = 0xffff
+    return 0x101
+}
+func main() {
+    var padding [63]uint8
+    edge := word
+    beyond := edge + 0x100
+    word = change()
+    if edge == 0x1234 && beyond == 0x1334 && word == 0x101 && padding[62] == 0 {
+        sms.FillScreen(12)
+    }
+}
+`)
+	checkMode4Frame(t, buildTestROM(t, manifest), func(_, _ int) [3]byte { return [3]byte{0, 255, 0} })
+}

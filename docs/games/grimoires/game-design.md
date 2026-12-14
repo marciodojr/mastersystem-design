@@ -32,6 +32,7 @@ In [v1.13.0](../../releases/v1.13.0.md) the traveler can open the forest trail w
 | Lose hearts on thorns and recover at the forest entrance | Implemented | [v1.15.0 · 89](../../milestones/89-forest-health.md) |
 | Restore one heart with the forest fruit | Implemented | [v1.15.0 · 90](../../milestones/90-healing-fruit.md) |
 | Evade the patrols or stun them with Light | Implemented | [v1.15.0 · 91](../../milestones/91-forest-patrol.md) |
+| Cross the vertical patrol and restart after three lives | Implemented | [v1.15.0 · 92](../../milestones/92-encounter-playtest.md) |
 | Explore a dungeon and finish the 20–30 minute adventure | Planned | [Larger adventure](../../roadmaps/v1.12.0.md#beyond-the-village) · Unscheduled |
 | Expand to five NPCs, a main quest, two optional quests and one consequential choice | Planned | Unscheduled |
 | Use three spells in exploration and combat against three enemy types and a boss | Planned | Unscheduled |
@@ -77,9 +78,9 @@ Keep the keeper, pedestal, inscription and fountain in the village. On return, r
 
 ### Feedback from the first dungeon
 
-Players asked about collectibles, player health, enemies and hazards during the [three-room playtest](../../milestones/86-three-room-journey.md). The loose page already teaches Light. The [forest detour](../../../romkit/examples/grimoires/README.md#avoid-the-thorns) now has three hearts and a patch of thorns south of the road. Losing the last heart returns the traveler to the west entrance of the current room without undoing the quest. A fruit in the northeast clearing beyond the roots restores one missing heart once per game. A healthy traveler can leave it for the return trip. A [moth](../../milestones/91-forest-patrol.md) crosses the entire clearing below the fruit. Two more guard the approach to the tablet. Cross after they pass or use Light to stop the pair for two seconds. Both routes through the [encounter playtest](../../milestones/92-encounter-playtest.md) reached the keeper in SMS Engine and Genesis Plus GX.
+Players asked about collectibles, player health, enemies and hazards during the [three-room playtest](../../milestones/86-three-room-journey.md). The loose page already teaches Light. The [forest detour](../../../romkit/examples/grimoires/README.md#avoid-the-thorns) now has three hearts and a patch of thorns south of the road. Losing the last heart costs one life. The first two defeats return the traveler to the west entrance of the current room without undoing the quest. A fruit in the northeast clearing beyond the roots restores one missing heart once per game. A healthy traveler can leave it for the return trip. A [moth](../../milestones/91-forest-patrol.md) crosses the entire clearing below the fruit. Two more guard the approach to the tablet. Cross after they pass or use Light to stop the pair for two seconds. Both routes through the [encounter playtest](../../milestones/92-encounter-playtest.md) reached the keeper in SMS Engine and Genesis Plus GX.
 
-One player suggested a vertical patrol on the hidden path in the ruins. The current pair travels horizontally. The playtest still needs observations of how players respond to damage and discover healing, stunning and recovery.
+After player feedback, one moth now flies vertically across the hidden bridge at (16, 16). The other flies horizontally below the tablet. Three gold diamonds count lives. After the third defeat, the game displays **YOU LOSE** and waits for a fresh Z press to restart the quest. The playtest still needs observations of how players respond to damage and discover healing, stunning and recovery.
 
 ### Dungeon and campaign
 

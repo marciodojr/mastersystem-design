@@ -62,7 +62,11 @@ The hearts in the gold frame at the upper left show your health in the village, 
 
 You lose one heart, hear a falling tone and blink for about two seconds. Step off the spikes while you blink. If you’re still on them when blinking ends, you lose another heart and start blinking again. Lost hearts stay empty across room changes.
 
-Lose the last heart and you return to the forest entrance with three full hearts and your quest progress intact. Release the direction you were holding to move again. The village is safe. The ruins have their own patrols and a safe landing at the west entrance.
+## Lives and restart
+
+The three gold diamonds below the hearts count your lives, including your current one. When the last heart empties, one diamond disappears. If any remain, you return to the west entrance of the forest or ruins with three full hearts. Release the direction you were holding to move again. Your quest progress stays intact.
+
+After the third defeat, **YOU LOSE** appears. Release **Z** if you were holding it, then press **Z** (Button 1) to start again in the village. The new game restores all three lives, refills the hearts and resets the quest.
 
 ## Collect the healing fruit
 
@@ -98,9 +102,9 @@ You can walk back across the stones. Casting again leaves them in place, even if
 
 ## Pass the dungeon patrols
 
-Two moths fly together across the approach to the tablet. Wait on the far side of the bridge, directly below the tablet. When the pair passes, walk north through both rows. You can also press **X** as they approach. Light near either moth stuns both for two seconds.
+Watch the moth flying up and down over the gap. It crosses the hidden bridge at (16, 16). After revealing the stones, wait for it to pass and walk east. A second moth flies across the approach to the tablet. Time your turn north or press **X** near either moth to stun both for two seconds.
 
-Both patrols pause while you read. Watch them again before walking south. Losing the last heart returns you to the west entrance of the ruins with full health. The stones stay in place and you keep your discoveries.
+Both patrols pause while you read. Watch them again before walking south. If you lose a life and still have one left, the stones stay in place and you keep your discoveries.
 
 ## Read the tablet
 

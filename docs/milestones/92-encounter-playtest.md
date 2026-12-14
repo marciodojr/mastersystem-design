@@ -4,11 +4,13 @@
 
 ## Player feedback
 
-The organizer reported that one player suggested moving one dungeon patrol vertically along the hidden path. The tested build has two horizontal patrols. The suggestion concerns the route they take.
+The organizer reported two suggestions. One player wanted a vertical patrol on the hidden path. A player also proposed three lives, losing one when the three hearts run out, followed by a loss message and a Z restart. Both changes are in the revised build.
+
+One moth now flies along column 16 from row 8 to row 19, crossing the bridge at (16, 16). The other stays on row 12 from columns 18 to 29. The two still share a stun timer. The [earlier patrol measurements](91-forest-patrol.md) describe the previous routes.
 
 Still needed for the [first-time playtest](../roadmaps/v1.15.0.md#92-playtest-the-encounter-and-journey) are observations of how players recognize damage, use the fruit, understand the stun and recover from defeat. Record what each player tried before receiving help and what hints they received. Give only the controls and the goal of returning to the keeper with the tablet's clue. Leave the detour for the player to discover.
 
-## Scripted journeys at `d18580b`
+## Scripted journeys after the player feedback
 
 Use the arrows or D-pad to walk, **Z** (Button 1) to interact and **X** (Button 2) to cast Light. Release the direction after entering a room. The following checks used input scripts in SMS Engine and Genesis Plus GX, independently of the player feedback.
 
@@ -49,20 +51,37 @@ python3 .agents/skills/validate-rom/scripts/check.py --kit "$work/game.sms" \
             2847 2848 2849 3151 3152 3153 3466 3602
 ```
 
+## Three lives and restart
+
+The [controller replay](../../internal/romkit/rombuild/grimoires_test.go) spends two lives in the forest, then takes the last hits on the bridge. It checks the message while Z is held through defeat, releases Z and presses it again. The next playthrough begins with all three diamonds, full hearts, an unclaimed fruit, closed roots and a fresh quest.
+
+For the independent loss check, use the same build as above.
+
+```sh
+hit='right:48 wait:6 down:16 wait:390'
+route="wait:100 up:32 wait:6 right:128 wait:6 right:24 wait:28 $hit $hit right:48 wait:6 down:16 1:390 wait:6 1:8 wait:100"
+python3 .agents/skills/validate-rom/scripts/check.py --kit "$work/game.sms" \
+  --out "$work/loss" --route "$route" --capture 100 324 778 1238 1698 1812
+```
+
+Genesis Plus GX showed two diamonds at frame 778 and one at 1238. Holding Button 1 through the last defeat left **YOU LOSE** and **Z TO RESTART** visible at 1698. After release and another press, frame 1812 showed the village with full hearts and three diamonds.
+
+For bridge contact, stop the direct route after the first dungeon cast and its `wait:28`. Replace the remaining inputs with `right:24 wait:810`. At 1283 the vertical moth was over the hidden bridge. Waiting on the revealed stones left two hearts at 1610 and one at 1800. By 1980 the traveler was back at the entrance with the bridge open.
+
 ## Saved obstacle
 
-In a disposable workspace, a temporary test selected the dungeon in the Map model, copied stone tile 152 from (21, 9) to (20, 16), set Solid and saved. Reopening preserved both layers. Build & Play produced the edited ROM. This exercised the workspace model without a brush gesture. Follow the [obstacle instructions](86-three-room-journey.md#workspace-and-obstacle-check) to repeat with the direct route. At frame 1440 both engines reached (24, 16) on the original and stopped at (19, 16) on the edited map. The edited SHA-256 was `022bec1d6d24097d9098b9710e7818a6182025fc7c3ecd3fa3fc8d0a80e8c169`. The bundled map is unchanged.
+In a disposable workspace, a temporary test selected the dungeon in the Map model, copied stone tile 152 from (21, 9) to (20, 16), set Solid and saved. Reopening preserved both layers. Build & Play produced the edited ROM. This exercised the workspace model without a brush gesture. Follow the [obstacle instructions](86-three-room-journey.md#workspace-and-obstacle-check) to repeat with the direct route. At frame 1440 both engines reached (24, 16) on the original and stopped at (19, 16) on the edited map. The revised obstacle ROM had SHA-256 `085b89316af3413882495b5cdb5f407d644d877d5bf993564a56d1d72e2b6141`. The bundled map is unchanged.
 
 ## Cartridge and timing
 
-The unedited workspace and [two clean CLI builds](91-forest-patrol.md#independent-replay-of-the-expanded-patrols) produced the same 32 KiB image. SHA-256 was `9eb4803220b8099763af33b1309fcbc3861c3c61f230698f41f284a52a80eee1` and the kit checksum was `e600`.
+Two clean CLI builds and the unedited workspace at `92dc772` with the lives, patrol and compiler changes produced the same 32 KiB image. SHA-256 was `aae5f832fad6996fba127635ee810a3c3ae7a0f86dcfb20bd0f86e61b0f51b65` and the kit checksum was `58c9`.
 
 | Resource | Result |
 |---|---|
-| ROM | 17,391 bytes code, 15,267 assets, 16 header, 94 free |
-| RAM | 759 bytes static, 94 bytes stack bound |
-| Background | 210 of 448 patterns |
-| Sprites | Eight slots with Light active. At most five overlap one scanline because the two patrol lanes are 16 pixels apart. |
-| Timing | Longest measured quest update 51,961 of 59,736 NTSC T-states |
+| ROM | 16,186 bytes code, 15,331 assets, 16 header, 1,235 free |
+| RAM | 809 bytes static, 94 bytes stack bound |
+| Background | 212 of 448 patterns |
+| Sprites | Eight slots with Light active. At most six overlap one scanline with both moths, body, cape and two side sparks. The head and center star are above the body. |
+| Timing | Longest measured quest update 51,088 of 59,736 NTSC T-states |
 
 Physical cartridge and console playback remain unverified.

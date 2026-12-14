@@ -74,6 +74,7 @@ func (c *compiler) registerSMS() (*types.Package, []operation) {
 	add("StartEffect", c.startEffect, 0, true, nil, named["Effect"])
 	add("StepEffect", c.stepEffect, 0, true, nil)
 	add("StageTilemap", func() { c.uploadTilemap(true) }, 0, false, nil, named["Tilemap"])
+	add("Restart", func() { c.word(jump, 0) }, 0, false, nil)
 	add("ShowDisplay", func() { c.videoRegister(1, 0x40); c.emit(0xc9) }, 0, false, nil)
 	add("UploadTilemap", func() { c.uploadTilemap(false) }, 0, false, nil, named["Tilemap"])
 	add("TileCount", c.assetWord, 0, false, u16, named["Tiles"])

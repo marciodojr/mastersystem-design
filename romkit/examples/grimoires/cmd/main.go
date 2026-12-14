@@ -388,17 +388,19 @@ const (
 	emptyHeart  = 181
 )
 
+var lives uint8 = 3
 var hearts uint8 = 3
 var fruitTaken bool
 var grace uint8
 var healthChanged bool
 
-// The two ruins sentries sweep the same columns as a pair.
-var mothX, mothY, lowerY, leftEdge, rightEdge, velocity, flight, stunned uint8
+// The bridge moth flies over the gap. Both paths take 176 updates each way.
+var mothX, mothY, bridgeY, leftEdge, rightEdge, velocity, flight, stunned uint8
 
 func patrol(x, y uint8) {
 	// Widen horizontal spell distance so the far edge cannot wrap to column zero.
-	if flash == 24 && y >= mothY-24 && y <= lowerY+24 && uint16(x)-uint16(mothX)+24 <= 48 {
+	if flash == 24 && (y-mothY+24 <= 48 && uint16(x)-uint16(mothX)+24 <= 48 ||
+		currentRoom == dungeonRoom && x-16*8+24 <= 48 && y-bridgeY+24 <= 48) {
 		stunned = 120
 	} else if stunned > 0 {
 		stunned--
@@ -412,6 +414,9 @@ func patrol(x, y uint8) {
 				velocity = 255 // Move left by one pixel with uint8 wraparound.
 			}
 			mothX = mothX + velocity
+			if currentRoom == dungeonRoom {
+				bridgeY = bridgeY + velocity
+			}
 		}
 	}
 }
@@ -424,12 +429,40 @@ func drawHealth() {
 		}
 		// The lower halves follow the two upper halves and the thorn tile.
 		sms.SetBackgroundTile(0, 1+i, pattern)
+		// Gold diamonds in the lower trim count remaining lives.
+		if i < lives {
+			pattern = pattern + 18
+		}
 		sms.SetBackgroundTile(1, 1+i, pattern+3)
 	}
 	if currentRoom == forestRoom && fruitTaken {
 		sms.SetBackgroundTile(fruitRow, fruitColumn, 0)
 	}
 	healthChanged = false
+}
+
+// YOU LOSE    Z TO RESTART
+var loss = [24]uint8{25, 15, 21, 0, 12, 15, 19, 5, 0, 0, 0, 0, 26, 0, 20, 15, 0, 18, 5, 19, 20, 1, 18, 20}
+
+func gameOver() {
+	sms.WaitVBlank()
+	sms.SetSpriteCount(0)
+	drawHealth()
+	for i := uint8(0); i < 24; i++ {
+		sms.WaitVBlank()
+		sms.StepAudio()
+		sms.SetBackgroundTile(12, 4+i, glyphBase+uint16(loss[i]))
+	}
+	down := sms.Button1Pressed()
+	for {
+		sms.WaitVBlank()
+		sms.StepAudio()
+		pressed := sms.Button1Pressed()
+		if pressed && !down {
+			sms.Restart()
+		}
+		down = pressed
+	}
 }
 
 // A hit starts a new protection interval. Return true on defeat.
@@ -440,6 +473,10 @@ func takeDamage() bool {
 	hearts--
 	if hearts != 0 {
 		return false
+	}
+	lives--
+	if lives == 0 {
+		gameOver()
 	}
 	hearts = 3
 	return true
@@ -507,7 +544,7 @@ func walk(position uint16) {
 				leftEdge = 18 * 8
 				rightEdge = 29 * 8
 				mothY = 12 * 8
-				lowerY = 14 * 8
+				bridgeY = 8 * 8
 			} else if currentRoom == forestRoom {
 				if facing == west {
 					sms.StopAmbience()
@@ -517,7 +554,7 @@ func walk(position uint16) {
 				leftEdge = 16 * 8
 				rightEdge = 31 * 8
 				mothY = 8 * 8
-				lowerY = mothY
+				bridgeY = 0
 				if trailOpen {
 					revealTrail()
 				}
@@ -569,7 +606,7 @@ func walk(position uint16) {
 			}
 			sms.SetSprite(2, mothX, mothY, wing)
 			if currentRoom == dungeonRoom {
-				sms.SetSprite(4, mothX, lowerY, wing)
+				sms.SetSprite(4, 16*8, bridgeY, wing)
 			}
 		} else if hasLight {
 			sms.HideSprite(2)
@@ -714,7 +751,8 @@ func walk(position uint16) {
 		// moth against the traveler's feet on every update.
 		if currentRoom != villageRoom && grace == 0 &&
 			(currentRoom == forestRoom && remaining == 0 && sms.EnvironmentFlags(Trees, position)&hazard != 0 ||
-				stunned == 0 && (y-mothY+6 <= 12 || y-lowerY+6 <= 12) && x+6 >= mothX && x <= mothX+6) && takeDamage() {
+				stunned == 0 && (y-mothY+6 <= 12 && x+6 >= mothX && x <= mothX+6 ||
+					currentRoom == dungeonRoom && x-16*8+6 <= 12 && y-bridgeY+6 <= 12)) && takeDamage() {
 			// Both rooms have a safe western landing.
 			remaining = 0
 			pose = 0
