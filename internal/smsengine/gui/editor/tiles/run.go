@@ -98,3 +98,15 @@ func historyIndex(redo bool) int {
 func (view *View) HistoryLabel(redo bool) string {
 	return historyOps[historyIndex(redo)].label
 }
+
+// OnImportArtwork routes the Set menu to the workspace's import review.
+func (v *View) OnImportArtwork(open func()) { v.importArtwork = open }
+
+func ImportLabel(id string) string { return importerOps[importerOps.index(id)].label }
+
+func (v *View) RevealImportedSet(id tile.SetID) {
+	v.showRoom = false
+	v.tileFilter.Set = id
+	v.browser.query = ""
+	v.resetArt()
+}

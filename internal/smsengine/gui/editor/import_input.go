@@ -1,0 +1,252 @@
+package editor
+
+import (
+	"fmt"
+	"image"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+
+	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/artwork"
+)
+
+type importLayout struct {
+	controls                   map[string]image.Rectangle
+	grid, source, scene, files image.Rectangle
+	swatches                   [16]image.Rectangle
+}
+
+func importLayoutFor(size image.Point) importLayout {
+	W, H := size.X, size.Y
+	box := func(x, y, width int) image.Rectangle { return image.Rect(x, y, x+width, y+34) }
+	l := importLayout{controls: map[string]image.Rectangle{
+		"path": box(168, 16, W-406), "browse": box(W-228, 16, 96), "preview": box(W-122, 16, 104),
+		"name": box(20, 104, 220), "columns": box(20, 172, 105), "rows": box(135, 172, 105),
+		"palette0": box(20, 218, 105), "palette1": box(135, 218, 105),
+		"optimize": box(20, 262, 220), "exact": box(20, 296, 220),
+		"none": box(20, 374, 80), "base": box(105, 374, 56), "scenery": box(166, 374, 74),
+		"background": box(20, 500, 220), "x": box(20, 440, 105), "y": box(135, 440, 105),
+		"reset": box(W-414, 70, 110), "cancel": box(W-240, H-59, 100), "apply": box(W-130, H-59, 110),
+		"up": box(20, 16, 80), "back": box(W-122, 16, 104),
+	}, grid: image.Rect(260, 114, W-304, H-192),
+		source: image.Rect(W-282, 106, W-26, H-338),
+		scene:  image.Rect(W-282, H-290, W-26, H-98),
+		files:  image.Rect(20, 74, W-20, H-80)}
+	for i := range l.swatches {
+		width := l.grid.Dx() / 8
+		l.swatches[i] = box(l.grid.Min.X+i%8*width, H-182+i/8*39, width-4)
+	}
+	return l
+}
+
+func (a *artImport) browse(folder string) {
+	entries, err := os.ReadDir(folder)
+	if err != nil {
+		if a.folder == "" {
+			a.folder = folder
+			a.files = nil
+			a.first = 0
+		}
+		a.browseError = err.Error()
+		return
+	}
+	a.browseError = ""
+	a.folder = folder
+	a.first = 0
+	a.files = nil
+	for _, entry := range entries {
+		ext := strings.ToLower(filepath.Ext(entry.Name()))
+		if entry.IsDir() || ext == ".png" || ext == ".webp" {
+			a.files = append(a.files, entry)
+		}
+	}
+}
+
+func (w *workspace) fileInput(in interaction.Input, l importLayout) {
+	a := w.importer
+	c := in.Cursor
+	n := l.files.Dy() / 36
+	a.first = max(0, min(len(a.files)-n, a.first-int(in.WheelY)*3))
+	if in.Pressed("cancel") || in.Left.Clicked && c.In(l.controls["back"]) {
+		a.folder = ""
+		return
+	}
+	if !in.Left.Clicked {
+		return
+	}
+	if c.In(l.controls["up"]) {
+		a.browse(filepath.Dir(a.folder))
+		return
+	}
+	row := (c.Y - l.files.Min.Y) / 36
+	if !c.In(l.files) || row >= n || row+a.first >= len(a.files) {
+		return
+	}
+	file := a.files[row+a.first]
+	path := filepath.Join(a.folder, file.Name())
+	if file.IsDir() {
+		a.browse(path)
+		return
+	}
+	a.folder = ""
+	if path != a.fields["path"].value {
+		a.resetGrid()
+	}
+	a.fields["path"].value = path
+	w.previewImport()
+}
+
+func (a *artImport) resetGrid() {
+	a.edits = nil
+	a.zoom = 0
+	a.pan = image.Point{}
+	a.panning = false
+}
+
+// Center a fitting sheet. For larger sheets clamp the pan to keep the edges reachable.
+func (a *artImport) gridBounds(view image.Rectangle) (image.Rectangle, int) {
+	size := a.review.grid.Bounds().Size()
+	z := a.zoom
+	if z == 0 {
+		z = max(2, min(32, view.Dx()/size.X, view.Dy()/size.Y))
+	}
+	size = size.Mul(z)
+	center := func(d, p int) int {
+		if d >= 0 {
+			return d / 2
+		}
+		return max(d, min(0, p))
+	}
+	origin := view.Min.Add(image.Pt(center(view.Dx()-size.X, a.pan.X), center(view.Dy()-size.Y, a.pan.Y)))
+	return image.Rectangle{Min: origin, Max: origin.Add(size)}, z
+}
+
+func (w *workspace) editGrid(in interaction.Input, l importLayout) {
+	a := w.importer
+	if a.review == nil {
+		return
+	}
+	c := in.Cursor
+	bounds, z := a.gridBounds(l.grid)
+	if !in.Right.Down {
+		a.panning = false
+	}
+	if a.panning {
+		a.pan = c.Sub(a.drag)
+		return
+	}
+	if !c.In(l.grid) {
+		return
+	}
+	if in.Right.Clicked {
+		a.panning = true
+		a.drag = c.Sub(bounds.Min.Sub(l.grid.Min))
+		return
+	}
+	if in.WheelY != 0 {
+		step := 2
+		if in.WheelY < 0 {
+			step = -2
+		}
+		a.zoom = max(2, min(48, z+step))
+		a.pan = c.Sub(l.grid.Min).Sub(c.Sub(bounds.Min).Mul(a.zoom).Div(z))
+		return
+	}
+	if !in.Left.Clicked || !c.In(bounds) {
+		return
+	}
+	p := c.Sub(bounds.Min).Div(z)
+	a.edits = slices.DeleteFunc(a.edits, func(e artwork.Correction) bool { return e.X == p.X && e.Y == p.Y })
+	a.edits = append(a.edits, artwork.Correction{Pixel: artwork.Pixel{X: p.X, Y: p.Y, Index: a.ink}, Scope: "local"})
+	w.previewImport()
+}
+
+func (w *workspace) updateImport(in interaction.Input) {
+	a := w.importer
+	l := importLayoutFor(w.Size)
+	if a.folder != "" {
+		w.fileInput(in, l)
+		return
+	}
+	c := in.Cursor
+	clicked := in.Left.Clicked
+	hit := func(id string) bool { return clicked && c.In(l.controls[id]) }
+	if hit("cancel") || in.Pressed("cancel") {
+		w.closeImport()
+		return
+	}
+	for id, f := range a.fields {
+		numeric := id != "name" && id != "path"
+		if a.layer == "" && (id == "x" || id == "y") {
+			f.Blur()
+			continue
+		}
+		old := f.value
+		if f.Focused() && in.Pressed("text.select_all") {
+			f.value = ""
+			f.Focus("")
+		} else {
+			f.value, _ = f.Update(in, l.controls[id], c, clicked, f.value, 4096, func(r rune) bool { return !numeric || r >= '0' && r <= '9' })
+		}
+		if old != f.value {
+			a.invalidate()
+			if id == "path" || id == "columns" || id == "rows" {
+				a.resetGrid()
+			}
+		}
+	}
+	switch {
+	case hit("browse"):
+		dir := w.importPath()
+		if info, err := os.Stat(dir); err != nil || !info.IsDir() {
+			dir = filepath.Dir(dir)
+		}
+		a.browse(dir)
+		return
+	case hit("apply") && a.canApply():
+		if err := w.applyImport(); err != nil {
+			a.invalidate()
+			a.message = err.Error()
+		}
+		return
+	case hit("preview") || in.Pressed("confirm"):
+		w.previewImport()
+		return
+	case hit("palette0"):
+		a.slot = 0
+	case hit("palette1"):
+		a.slot = 1
+	case hit("background"):
+		a.background = a.ink
+	case hit("exact"):
+		a.exact = !a.exact
+	case hit("optimize"):
+		a.optimize = !a.optimize
+	case hit("base"):
+		a.layer = "base"
+	case hit("scenery"):
+		a.layer = "scenery"
+	case hit("none"):
+		a.layer = ""
+	case hit("reset"):
+		a.edits = nil
+	case a.review != nil && c.In(l.scene) && clicked && a.layer != "":
+		p := c.Sub(l.scene.Min).Div(8)
+		a.fields["x"].value = fmt.Sprint(p.X)
+		a.fields["y"].value = fmt.Sprint(p.Y)
+	default:
+		for i, r := range l.swatches {
+			if clicked && c.In(r) {
+				a.ink = byte(i)
+				return
+			}
+		}
+		w.editGrid(in, l)
+		return
+	}
+	if a.fields["path"].value != "" {
+		w.previewImport()
+	}
+}

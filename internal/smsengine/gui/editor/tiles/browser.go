@@ -309,6 +309,10 @@ func (e *editor) browserInput(l editorLayout, clicked bool) bool {
 				} else if menu == "sets" {
 					set := e.project.SetForSlot(e.selectedTile)
 					switch items[i].id {
+					case "artwork":
+						if e.importArtwork != nil {
+							e.importArtwork()
+						}
 					case "new":
 						e.setName = &setNameEdit{}
 					case "rename":

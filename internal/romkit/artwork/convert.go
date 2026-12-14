@@ -89,9 +89,15 @@ func (r Result) Project() (tile.Project, error) {
 // indices are in displayed pixel order, including repeated cells. Preserved
 // tie choices become explicit overrides so replay needs no previous project.
 func Convert(source, mask []byte, recipe Recipe, original []byte) (Result, error) {
+	result, _, err := ConvertWithSource(source, mask, recipe, original)
+	return result, err
+}
+
+// ConvertWithSource also returns the bounded, decoded input for a side-by-side review.
+func ConvertWithSource(source, mask []byte, recipe Recipe, original []byte) (Result, image.Image, error) {
 	in, edits, err := recipe.prepare(source, mask, original)
 	if err != nil {
-		return Result{}, err
+		return Result{}, nil, err
 	}
 	w := in.width
 	result := Result{Recipe: recipe}
@@ -104,7 +110,7 @@ func Convert(source, mask []byte, recipe Recipe, original []byte) (Result, error
 				x, y := col*tile.Side+i%tile.Side, row*tile.Side+i/tile.Side
 				rgb, err := in.sample(x, y)
 				if err != nil {
-					return Result{}, err
+					return Result{}, nil, err
 				}
 				samples[y*w+x] = [3]byte{byte(rgb[0]), byte(rgb[1]), byte(rgb[2])}
 				if v, ok := edits[image.Pt(x, y)]; ok {
@@ -127,7 +133,7 @@ func Convert(source, mask []byte, recipe Recipe, original []byte) (Result, error
 			cell, added := index.lookup(pattern, len(result.Patterns))
 			if added {
 				if len(result.Patterns) >= tile.MaxTiles {
-					return Result{}, fmt.Errorf("more than %d editable patterns at cell (%d,%d)", tile.MaxTiles, col, row)
+					return Result{}, nil, fmt.Errorf("more than %d editable patterns at cell (%d,%d)", tile.MaxTiles, col, row)
 				}
 				result.Patterns = append(result.Patterns, pattern)
 			}
@@ -137,7 +143,7 @@ func Convert(source, mask []byte, recipe Recipe, original []byte) (Result, error
 	}
 	result.Usage = index.usage(len(result.Cells), len(result.Patterns))
 	if err := result.correct(); err != nil {
-		return Result{}, err
+		return Result{}, nil, err
 	}
 	var squared int64
 	for i, c := range result.Cells {
@@ -151,7 +157,7 @@ func Convert(source, mask []byte, recipe Recipe, original []byte) (Result, error
 		}
 	}
 	result.ColorRMSE = math.Sqrt(float64(squared) / float64(3*len(samples)))
-	return result, nil
+	return result, in.src, nil
 }
 
 func (recipe *Recipe) prepare(source, mask, original []byte) (sampler, map[image.Point]byte, error) {

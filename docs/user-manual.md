@@ -256,6 +256,12 @@ Open **Emulator** and choose **Build & Play** to start a new session. During pla
 
 In **Log**, open the dropdown on the right of the secondary toolbar and check any combination of **Trace**, **Debug**, **Info**, **Warning** and **Error**. Use **All levels** to clear or restore all five. Press **Esc** or click outside to close the menu. Drag over text and use your system’s copy shortcut. Use **Ctrl+A** or **Command+A** to select every visible entry. [Workspace guide](guides/smsengine-workspace.md)
 
+## Import artwork into Tiles
+
+Choose a room in **Map** if you want to place the artwork. Open **Tiles → Editor → Set → Import artwork**. Browse for a PNG or WebP, set the target size in tiles and choose a palette. Preview the indexed pixels, correct individual colors and check the pattern budget. Choose **Set only**, **Base** or **Scenery**. For placement, click the destination in **Scene 1×**.
+
+**Apply** creates one undoable edit in Tiles. Edit the stored patterns in **Tiles**, inspect or change room cells in **Map**, then choose **Save**. [Illustrated import guide](guides/smstile.md#import-artwork)
+
 ## Organize Tile Sets
 
 [Paint across tiles, preview palette banks and use keyboard shortcuts](guides/smstile.md#paint-and-select).

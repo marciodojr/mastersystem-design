@@ -119,7 +119,7 @@ func (w projectState) PrepareRestore(k history.Kind, target, expected history.Ch
 			return nil, err
 		}
 		return func(saved bool) {
-			if target.StructuralChange(expected) {
+			if target.ChangesReferences(expected) {
 				w.restoreReferences(target, expected)
 			}
 			restore(saved)
@@ -146,10 +146,14 @@ func (w projectState) PrepareRestore(k history.Kind, target, expected history.Ch
 }
 
 func (w projectState) restoreReferences(target, expected history.Checkpoint) {
+	structural := target.StructuralChange(expected)
 	for i, snap := range target.Rooms {
 		r := w.Map.RoomAt(i)
-		r.ClearHistory()
-		if !reflect.DeepEqual(snap.Layers, expected.Rooms[i].Layers) {
+		changed := !reflect.DeepEqual(snap.Layers, expected.Rooms[i].Layers)
+		if structural || changed {
+			r.ClearHistory()
+		}
+		if changed {
 			snapshot := mapeditor.Room{Layers: snap.Layers}
 			r.Layers = snapshot.Snapshot().Layers
 			r.History.SetPosition(snap.Revision)

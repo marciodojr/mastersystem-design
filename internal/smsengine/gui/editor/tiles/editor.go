@@ -49,7 +49,8 @@ type tileSession struct {
 }
 
 type editor struct {
-	Events interaction.Input
+	importArtwork func()
+	Events        interaction.Input
 	tileSession
 	module        *Module
 	panels        map[tileComponent]tilePanel

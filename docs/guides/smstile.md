@@ -12,6 +12,20 @@ mkdir -p romkit/build
 go run ./cmd/smsengine project open romkit/build/tile-study
 ```
 
+### Import artwork
+
+1. For placement, choose the destination room in **Map** first. In **Tiles → Editor**, click **Set** above the thumbnails and choose **Import artwork**.
+2. Choose **Browse** to start in the project folder. Open a directory, use **Up** to leave it, or scroll to a PNG or WebP file and click it. You can also type an absolute path or a path relative to the project. Leave the name blank to use the filename stem.
+3. Enter **Columns** and **Rows** in tiles. For example, a 32 × 24 pixel sheet uses 4 columns and 3 rows. Select the project palette slot. Choose **Exact pixel grid** for whole pixel blocks or leave it off for averaged sampling. Uncovered pixels use index 0 by default. To change it, choose a swatch and click **Set backdrop to ink**.
+4. Click **Preview** or press **Enter** after typing. Compare the source with the enlarged grid. Pick a swatch and click a pixel to correct that occurrence before optimization. Scroll to zoom, right-drag to pan and choose **Reset pixels** to remove corrections. Changing the source path or grid dimensions clears corrections.
+5. Choose **Set only** to leave the map unchanged. To place the sheet in the current room, choose **Base** or **Scenery**, then click the top-left destination in **Scene 1×** or enter a zero-based column and row. Index 0 on scenery reveals the base. The scene includes the current room's initial sprite placements.
+6. Check the map change count, colors and remaining slots. Sheet bytes compare isolated patterns before and after optimization. The 448-slot budget includes all rooms and generated patterns. If placement fails, the scene shows the unchanged room. Adjust the destination, enable **Reuse flips and rotations** or revise the artwork, then preview again.
+7. Choose **Apply** to make one workspace edit or **Cancel** to discard the review. Use **Undo** and **Redo** in **Tiles** for the entire import, including placement. Choose **Save** to persist the set and layout. Changing a room through import clears its separate Map undo stack.
+
+![Artwork import with a four-column sheet, indexed colors, pattern savings and the room at native scale](../images/tiles-import.png)
+
+The browser selects the imported set. Painting one stored pattern in **Tiles** affects every use, including transformed copies. Use **Map** to change individual cells or inspect the room. To place a set created earlier from the same source, repeat the import with identical settings, corrections and name, then choose a destination. For placement from a saved sheet without the source, use [the CLI](import-tile-sets.md#place-a-block). The CLI also supports masks, crop recipes and shared corrections.
+
 ### Paint and select
 
 Choose a primary index with a left click on the palette and a secondary index with a right click. Paint with the corresponding button. **X** swaps the colors. **I** picks an index from the canvas. **E** writes index zero, whose appearance depends on the rendering context.

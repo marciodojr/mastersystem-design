@@ -12,8 +12,11 @@ func TestTileControlSchema(t *testing.T) {
 		t.Fatal(err)
 	}
 	for name, mutate := range map[string]func(map[string]any){
-		"duplicate":           func(c map[string]any) { items := c["groups"].(map[string]any)["history"].([]any); items[0] = items[1] },
-		"missing":             func(c map[string]any) { delete(c["groups"].(map[string]any), "views") },
+		"duplicate": func(c map[string]any) { items := c["groups"].(map[string]any)["history"].([]any); items[0] = items[1] },
+		"missing":   func(c map[string]any) { delete(c["groups"].(map[string]any), "views") },
+		"unregistered import action": func(c map[string]any) {
+			c["groups"].(map[string]any)["importer"].([]any)[0].(map[string]any)["id"] = "unknown"
+		},
 		"invalid format":      func(c map[string]any) { c["toolbar"].(map[string]any)["format"] = "unknown" },
 		"unknown key":         func(c map[string]any) { c["extra"] = true },
 		"blank label":         func(c map[string]any) { c["labels"].(map[string]any)["swap"] = " " },

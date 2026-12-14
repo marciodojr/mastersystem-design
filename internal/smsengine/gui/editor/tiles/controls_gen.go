@@ -47,10 +47,37 @@ var libraryOps = tileControls{
 	{id: "publish", label: "Publish", hint: ""},
 }
 var setsOps = tileControls{
+	{id: "artwork", label: "Import artwork", hint: ""},
 	{id: "new", label: "New tile set", hint: ""},
 	{id: "rename", label: "Rename tile set", hint: ""},
 	{id: "duplicate", label: "Duplicate tile set", hint: ""},
 	{id: "remove", label: "Remove tile set", hint: ""},
+}
+var importerOps = tileControls{
+	{id: "title", label: "Import artwork", hint: ""},
+	{id: "path", label: "PNG or WebP path", hint: ""},
+	{id: "browse", label: "Browse", hint: ""},
+	{id: "preview", label: "Preview", hint: ""},
+	{id: "name", label: "Tile Set name", hint: ""},
+	{id: "columns", label: "Columns", hint: ""},
+	{id: "rows", label: "Rows", hint: ""},
+	{id: "optimize", label: "Reuse flips and rotations", hint: ""},
+	{id: "exact", label: "Exact pixel grid", hint: ""},
+	{id: "background", label: "Set backdrop to ink ·", hint: ""},
+	{id: "destination", label: "Destination", hint: ""},
+	{id: "none", label: "Set only", hint: ""},
+	{id: "base", label: "Base", hint: ""},
+	{id: "scenery", label: "Scenery", hint: ""},
+	{id: "x", label: "Column", hint: ""},
+	{id: "y", label: "Row", hint: ""},
+	{id: "source", label: "Source", hint: ""},
+	{id: "scene", label: "Scene 1×", hint: ""},
+	{id: "pixels", label: "Indexed pixels", hint: ""},
+	{id: "reset", label: "Reset pixels", hint: ""},
+	{id: "apply", label: "Apply", hint: ""},
+	{id: "cancel", label: "Cancel", hint: ""},
+	{id: "up", label: "Up", hint: ""},
+	{id: "back", label: "Back", hint: ""},
 }
 var tilesOps = tileControls{
 	{id: "add", label: "Add tile", hint: ""},

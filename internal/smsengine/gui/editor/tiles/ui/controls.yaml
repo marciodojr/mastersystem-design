@@ -37,10 +37,36 @@ groups:
     - {id: browse, label: "Browse"}
     - {id: publish, label: "Publish"}
   sets:
+    - {id: artwork, label: "Import artwork"}
     - {id: new, label: "New tile set"}
     - {id: rename, label: "Rename tile set"}
     - {id: duplicate, label: "Duplicate tile set"}
     - {id: remove, label: "Remove tile set"}
+  importer:
+    - {id: title, label: "Import artwork"}
+    - {id: path, label: "PNG or WebP path"}
+    - {id: browse, label: "Browse"}
+    - {id: preview, label: "Preview"}
+    - {id: name, label: "Tile Set name"}
+    - {id: columns, label: "Columns"}
+    - {id: rows, label: "Rows"}
+    - {id: optimize, label: "Reuse flips and rotations"}
+    - {id: exact, label: "Exact pixel grid"}
+    - {id: background, label: "Set backdrop to ink ·"}
+    - {id: destination, label: "Destination"}
+    - {id: none, label: "Set only"}
+    - {id: base, label: "Base"}
+    - {id: scenery, label: "Scenery"}
+    - {id: x, label: "Column"}
+    - {id: y, label: "Row"}
+    - {id: source, label: "Source"}
+    - {id: scene, label: "Scene 1×"}
+    - {id: pixels, label: "Indexed pixels"}
+    - {id: reset, label: "Reset pixels"}
+    - {id: apply, label: "Apply"}
+    - {id: cancel, label: "Cancel"}
+    - {id: up, label: "Up"}
+    - {id: back, label: "Back"}
   tiles:
     - {id: add, label: "Add tile"}
     - {id: duplicate, label: "Duplicate tile"}

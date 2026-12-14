@@ -34,6 +34,7 @@ type workspace struct {
 	Map     mapeditor.Editor
 	History history.Session
 
+	importer   *artImport
 	libraryDir string
 	project    project.Project
 	name       string
@@ -115,6 +116,7 @@ func (w *workspace) Layout(width, height int) (int, int) {
 func (w *workspace) Update() error {
 	if ebiten.IsWindowBeingClosed() && w.Dialog != shell.CloseDialog {
 		w.QueuedBuild, w.BuildStatusDrawn = shell.NoBuild, false
+		w.closeImport()
 		if !w.hasUnsavedChanges() {
 			return ebiten.Termination
 		}
@@ -133,6 +135,10 @@ func (w *workspace) Update() error {
 
 func (w *workspace) dispatch(events interaction.Input) error {
 	w.Events = events
+	if w.importer != nil {
+		w.updateImport(events)
+		return nil
+	}
 	if w.Dialog != shell.NoDialog {
 		w.PointerClaimed = w.Events.Left.Down
 		return w.UpdateDialog(w.Events.Cursor, w.Events.Left.Clicked)
@@ -227,6 +233,7 @@ func (w *workspace) stopSound() {
 }
 
 func (w *workspace) finish(err error) error {
+	w.closeImport()
 	w.deactivateEditor()
 	if w.tiles != nil {
 		w.tiles.Dispose()

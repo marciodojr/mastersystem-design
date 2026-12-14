@@ -2,6 +2,10 @@
 
 The gameplay screenshots are native 256x192 frames produced by the emulator. The ROMs remain local. See the [M12 process record](../process/milestones/12-user-manual-screenshots.md) for the homebrew capture procedures, image hashes, and verification limits.
 
+## Tile Set import
+
+`tiles-import.png` shows the repository's [orientation fixture](../milestones/105-workspace-import.md) in the SMS Engine desktop application. The screenshot was captured under Xvfb at 1160 × 820.
+
 ## Master System II motherboard
 
 `sms-ii-motherboard-top.jpg` and `sms-ii-motherboard-bottom.jpg` use photographs by **Evan-Amos**, who dedicated them to the public domain. This repository added numbered callouts and legends. Component identification follows the PAL board schematic and parts list. [Component-side original](https://commons.wikimedia.org/wiki/File:Sega-Master-System-MkII-Black-Motherboard-1.jpg) · [Solder-side original](https://commons.wikimedia.org/wiki/File:Sega-Master-System-MkII-Black-Motherboard-3.jpg) · [Sega service manual](https://www.smspower.org/Development/SegaMasterSystemIIServiceManual)

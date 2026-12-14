@@ -178,3 +178,18 @@ func TestPencilGestureSwitchAndModal(t *testing.T) {
 		t.Fatal("released edit lost on modal capture")
 	}
 }
+
+func TestSetMenuOpensWorkspaceImport(t *testing.T) {
+	e := commandView(t)
+	opened := false
+	v := &View{e}
+	v.OnImportArtwork(func() { opened = true })
+	l := e.layout()
+	e.cursor = l.op(browserOps.index("sets")).Min.Add(image.Pt(2, 2))
+	e.browserInput(l, true)
+	e.cursor = e.menuBounds(l).Row(setsOps.index("artwork")).Min.Add(image.Pt(2, 2))
+	e.browserInput(l, true)
+	if !opened || e.browser.menu != "" || e.dirty {
+		t.Fatal("Set menu did not hand off to workspace cleanly")
+	}
+}
