@@ -77,7 +77,9 @@ Keep the keeper, pedestal, inscription and fountain in the village. On return, r
 
 ### Feedback from the first dungeon
 
-Players asked about collectibles, player health, enemies and hazards during the [three-room playtest](../../milestones/86-three-room-journey.md). The loose page already teaches Light. The [forest detour](../../../romkit/examples/grimoires/README.md#avoid-the-thorns) now has three hearts and a patch of thorns south of the road. Losing the last heart returns the traveler to the west entrance of the current room without undoing the quest. A fruit in the northeast clearing beyond the roots restores one missing heart once per game. A healthy traveler can leave it for the return trip. A [moth](../../milestones/91-forest-patrol.md) crosses the entire clearing below the fruit. Two more guard the approach to the tablet. Cross after they pass or use Light to stop the pair for two seconds. Playtesting will inform damage and recovery rules.
+Players asked about collectibles, player health, enemies and hazards during the [three-room playtest](../../milestones/86-three-room-journey.md). The loose page already teaches Light. The [forest detour](../../../romkit/examples/grimoires/README.md#avoid-the-thorns) now has three hearts and a patch of thorns south of the road. Losing the last heart returns the traveler to the west entrance of the current room without undoing the quest. A fruit in the northeast clearing beyond the roots restores one missing heart once per game. A healthy traveler can leave it for the return trip. A [moth](../../milestones/91-forest-patrol.md) crosses the entire clearing below the fruit. Two more guard the approach to the tablet. Cross after they pass or use Light to stop the pair for two seconds. Both routes through the [encounter playtest](../../milestones/92-encounter-playtest.md) reached the keeper in SMS Engine and Genesis Plus GX.
+
+One player suggested a vertical patrol on the hidden path in the ruins. The current pair travels horizontally. The playtest still needs observations of how players respond to damage and discover healing, stunning and recovery.
 
 ### Dungeon and campaign
 
