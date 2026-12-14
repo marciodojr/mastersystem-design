@@ -1,4 +1,4 @@
-package playback
+package gui
 
 import (
 	"errors"
@@ -29,7 +29,7 @@ func TestPlayReportsROMReadAndConstructionErrorsBeforeFrontend(t *testing.T) {
 			}
 
 			started := false
-			err := run(test.path, func(*emulator.Machine, string) error {
+			err := runPlayer(test.path, func(*emulator.Machine, string) error {
 				started = true
 				return nil
 			})
@@ -47,7 +47,10 @@ func TestPlayConstructsMachineBeforeFrontendAndPropagatesStartupError(t *testing
 	}
 
 	wantErr := errors.New("window startup failed")
-	err := run(romPath, func(machine *emulator.Machine, _ string) error {
+	err := runPlayer(romPath, func(machine *emulator.Machine, title string) error {
+		if title != "SMS Engine — Play" {
+			t.Errorf("unexpected window title %q", title)
+		}
 		if machine.FrameNumber() != 0 {
 			t.Fatalf("machine frame number = %d, want constructed machine", machine.FrameNumber())
 		}

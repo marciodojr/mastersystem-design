@@ -27,7 +27,7 @@ Frontend boundaries use logical controller state, native-size caller-owned compl
 
 The bundled executable delegates command routing to [internal/smsengine](../internal/smsengine/app.go). The [CLI](../internal/smsengine/cli/cli.go) handles builds and assets. The standalone `smsengine-cli` imports this package directly so it can run without a display. The [GUI](../internal/smsengine/gui/gui.go) parses desktop options and starts the [editor](../internal/smsengine/gui/editor/workspace.go) for `open` or the player for `play`.
 
-`smsengine play` uses the playback handler in [gui/playback](../internal/smsengine/gui/playback/play.go). It loads the ROM and opens the desktop window through `internal/frontend`, which provides frame presentation, input mapping and audio buffering.
+`smsengine play` uses the playback handler in [gui/play.go](../internal/smsengine/gui/play.go). It loads the ROM and opens the desktop window through `internal/frontend`, which provides frame presentation, input mapping and audio buffering.
 
 ## SMS Engine editor architecture
 
