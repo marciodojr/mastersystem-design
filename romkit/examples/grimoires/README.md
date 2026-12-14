@@ -60,7 +60,7 @@ To return, follow the same road west and walk off the left edge on rows 15–17.
 
 The hearts in the gold frame at the upper left show your health in the village, forest and ruins. You start with three full hearts. Stay on the forest road to pass safely. To try the detour, start at the west entrance on the middle row of the road. Walk six steps right and two down onto the orange spikes.
 
-You lose one heart, hear a falling tone and blink for about 0.8 seconds. Step off the spikes while you blink. If you’re still on them when blinking ends, you lose another heart and start blinking again. Lost hearts stay empty across room changes.
+You lose one heart, hear a falling tone and blink for about two seconds. Step off the spikes while you blink. If you’re still on them when blinking ends, you lose another heart and start blinking again. Lost hearts stay empty across room changes.
 
 Lose the last heart and you return to the forest entrance with three full hearts and your quest progress intact. Release the direction you were holding to move again. The village and ruins are safe.
 

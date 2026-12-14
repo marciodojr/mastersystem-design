@@ -293,13 +293,15 @@ func TestGrimoiresVillage(t *testing.T) {
 		hearts = 2
 		check(48, 144, "south0")
 		advanceRoom(t, machine, input.ButtonRight, 8) // still on the same patch
-		advanceRoom(t, machine, 0, 24)                // wait on the patch past the first 48 updates
+		advanceRoom(t, machine, 0, 80)                // still protected after 114 updates
+		check(56, 144, "east0")
+		advanceRoom(t, machine, 0, 16) // second hit after 120 updates
 		hearts = 1
 		check(56, 144, "east0")
 		advanceRoom(t, machine, input.ButtonUp, 8)
-		advanceRoom(t, machine, 0, 60) // off the patch when protection expires
+		advanceRoom(t, machine, 0, 132) // off the patch when protection expires
 		check(56, 136, "north0")
-		advanceRoom(t, machine, input.ButtonDown, 72)
+		advanceRoom(t, machine, input.ButtonDown, 144)
 		hearts = 3
 		check(0, 128, "east0")
 		advanceRoom(t, machine, 0, 4)
@@ -634,7 +636,7 @@ func TestGrimoiresVillage(t *testing.T) {
 	move(input.ButtonLeft, 9, 16, 6, "west0")
 	advanceRoom(t, machine, input.ButtonDown, 16)
 	advanceRoom(t, machine, input.ButtonUp, 16)
-	advanceRoom(t, machine, 0, 60)
+	advanceRoom(t, machine, 0, 132)
 	hearts = 2
 	check(48, 128, "north0")
 	move(input.ButtonLeft, 6, 16, 0, "west0")

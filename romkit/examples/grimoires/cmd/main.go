@@ -406,7 +406,7 @@ func drawHealth() {
 func takeDamage() bool {
 	sms.PlayCue(Hurt)
 	healthChanged = true
-	grace = 48
+	grace = 120 // About two seconds at the NTSC frame rate.
 	hearts--
 	if hearts != 0 {
 		return false
