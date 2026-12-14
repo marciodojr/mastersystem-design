@@ -12,7 +12,7 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 )
 
-const workspaceManifest = "smsengine.json"
+const projectManifest = "smsengine.json"
 
 type config = rombuild.Manifest
 
@@ -22,15 +22,15 @@ type project struct {
 	output   string
 }
 
-func openWorkspace(dir string) (project, error) {
+func openProject(dir string) (project, error) {
 	if dir == "" {
-		return project{}, errors.New("workspace folder is empty; pass a folder or use . for the current directory")
+		return project{}, errors.New("project folder is empty. Pass a folder or use . for the current directory")
 	}
 	root, err := filepath.Abs(dir)
 	if err != nil {
 		return project{}, err
 	}
-	p := project{root: root, manifest: filepath.Join(root, workspaceManifest), output: filepath.Join(root, "build", "game.sms")}
+	p := project{root: root, manifest: filepath.Join(root, projectManifest), output: filepath.Join(root, "build", "game.sms")}
 	info, err := os.Lstat(p.manifest)
 	if errors.Is(err, os.ErrNotExist) {
 		return createProject(root)
@@ -51,13 +51,13 @@ func createProject(dir string) (project, error) {
 	if err := os.MkdirAll(dir, 0755); err != nil {
 		return project{}, err
 	}
-	for _, name := range []string{workspaceManifest, "project.json", "main.go"} {
+	for _, name := range []string{projectManifest, "project.json", "main.go"} {
 		path := filepath.Join(dir, name)
 		if _, err := os.Lstat(path); !errors.Is(err, os.ErrNotExist) {
 			if err != nil {
 				return project{}, err
 			}
-			return project{}, fmt.Errorf("workspace creation would conflict with %s", path)
+			return project{}, fmt.Errorf("project creation would conflict with %s", path)
 		}
 	}
 	command := filepath.Join(dir, "cmd")
@@ -98,12 +98,12 @@ func main() {
 	}
 	data, err := configJSON(cfg)
 	if err == nil {
-		err = writeNew(filepath.Join(dir, workspaceManifest), data)
+		err = writeNew(filepath.Join(dir, projectManifest), data)
 	}
 	if err != nil {
 		return project{}, errors.Join(err, os.Remove(source))
 	}
-	return openWorkspace(dir)
+	return openProject(dir)
 }
 
 func (p project) readConfig() (config, error) {
@@ -112,7 +112,7 @@ func (p project) readConfig() (config, error) {
 		return cfg, err
 	}
 	if err := cfg.ValidateWorkspace(); err != nil {
-		return cfg, fmt.Errorf("%s: %w", workspaceManifest, err)
+		return cfg, fmt.Errorf("%s: %w", projectManifest, err)
 	}
 	return cfg, nil
 }

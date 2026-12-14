@@ -40,7 +40,7 @@ func (r Room) layers(graphics tile.Project, legacy [][]tilemap.EntityCell) (tile
 func (m Manifest) validateRoomBindings() error {
 	named := m.RoomID != "" || len(m.Rooms) > 0
 	if named && (m.Name == "" || m.Tilemap == nil) {
-		return fmt.Errorf("named rooms require a workspace with a primary tilemap")
+		return fmt.Errorf("named rooms require a project with a primary tilemap")
 	}
 	var rooms []Room
 	bound := map[string]map[string]bool{}

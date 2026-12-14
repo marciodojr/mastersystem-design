@@ -4,7 +4,7 @@ package smsenginecmd
 // IsGUICommand reports whether command starts a windowed smsengine operation.
 func IsGUICommand(command string) bool {
 	switch command {
-	case "workspace", "play":
+	case "open", "workspace", "play":
 		return true
 	default:
 		return false

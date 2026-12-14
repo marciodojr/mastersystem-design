@@ -1,16 +1,16 @@
 # Tile and sound
 
-This sample loads a gem tile, a palette, and a PSG chime from the workspace. It demonstrates how a Go ROM uses typed asset bindings from the manifest.
+This sample loads a gem tile, a palette, and a PSG chime from the project. It demonstrates how a Go ROM uses typed asset bindings from the manifest.
 
 ## Run the example
 
-From the repository root, copy the example to a writable workspace.
+From the repository root, copy the example to a writable project folder.
 
 ```sh
 mkdir -p romkit/build
 example=$(mktemp -d romkit/build/goassets.XXXXXX)
 cp -R romkit/examples/goassets/. "$example/"
-go run ./cmd/smsengine workspace "$example"
+go run ./cmd/smsengine open "$example"
 ```
 
 Open **Emulator** in the workspace and choose **Build & Play**.

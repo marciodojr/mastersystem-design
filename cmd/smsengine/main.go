@@ -14,7 +14,8 @@ import (
 const usage = `Usage: smsengine <command> [options]
 
 Commands:
-  workspace <folder>              Open or create a ROM development workspace
+  open <folder>                   Open or create a project in the workspace
+  workspace <folder>              Alias for open
   play <rom-file>                 Play a cartridge
   build [-o output.sms] <project> Build a Go ROM project
   asset-declarations <project>    Write Go asset declarations

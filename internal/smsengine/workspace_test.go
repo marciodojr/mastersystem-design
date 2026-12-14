@@ -116,7 +116,7 @@ func TestProjectCreationPreservesExistingSource(t *testing.T) {
 	if err != nil || string(data) != original {
 		t.Fatalf("existing source changed: %q, %v", data, err)
 	}
-	if _, err := os.Stat(filepath.Join(dir, workspaceManifest)); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(dir, projectManifest)); !os.IsNotExist(err) {
 		t.Fatalf("creation left an incomplete manifest: %v", err)
 	}
 }
@@ -124,15 +124,15 @@ func TestProjectCreationPreservesExistingSource(t *testing.T) {
 func TestOpenWorkspaceCreatesAndReopensInCurrentDirectory(t *testing.T) {
 	dir := t.TempDir()
 	t.Chdir(dir)
-	first, err := openWorkspace(".")
+	first, err := openProject(".")
 	if err != nil {
 		t.Fatal(err)
 	}
-	second, err := openWorkspace(dir)
+	second, err := openProject(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if first != second || filepath.Base(first.manifest) != workspaceManifest {
+	if first != second || filepath.Base(first.manifest) != projectManifest {
 		t.Fatalf("created workspace %v, reopened %v", first, second)
 	}
 }
@@ -141,13 +141,13 @@ func TestOpenWorkspaceCreatesInNamedFolder(t *testing.T) {
 	dir := t.TempDir()
 	t.Chdir(dir)
 	const folder = "named folder"
-	if _, err := openWorkspace(folder); err != nil {
+	if _, err := openProject(folder); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := os.Stat(filepath.Join(dir, folder, workspaceManifest)); err != nil {
+	if _, err := os.Stat(filepath.Join(dir, folder, projectManifest)); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := os.Stat(filepath.Join(dir, workspaceManifest)); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(dir, projectManifest)); !os.IsNotExist(err) {
 		t.Fatalf("unexpected manifest in caller's directory: %v", err)
 	}
 }
@@ -183,7 +183,7 @@ func TestWorkspaceBuildUsesSavedEmbeddedAssets(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(names) != 3 || names[0].Name() != "build" || names[1].Name() != "cmd" || names[2].Name() != workspaceManifest {
+	if len(names) != 3 || names[0].Name() != "build" || names[1].Name() != "cmd" || names[2].Name() != projectManifest {
 		t.Fatalf("unexpected workspace layout: %v", names)
 	}
 }

@@ -4,13 +4,13 @@ Collect all seven pickups in a single-screen room. Some tree tiles hide overlapp
 
 ## Run the example
 
-From the repository root, copy the example to a writable workspace.
+From the repository root, copy the example to a writable project folder.
 
 ```sh
 mkdir -p romkit/build
 example=$(mktemp -d romkit/build/gopickuproom.XXXXXX)
 cp -R romkit/examples/gopickuproom/. "$example/"
-go run ./cmd/smsengine workspace "$example"
+go run ./cmd/smsengine open "$example"
 ```
 
 Open **Emulator** in the workspace and choose **Build & Play**.

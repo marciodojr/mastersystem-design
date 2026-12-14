@@ -14,18 +14,18 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
 )
 
-// ValidateWorkspace checks the single-file workspace format and editable assets.
+// ValidateWorkspace checks the project manifest and editable assets.
 func (m Manifest) ValidateWorkspace() error {
 	if err := m.validateCartridge(); err != nil {
 		return err
 	}
 	if strings.TrimSpace(m.Name) == "" {
-		return errors.New("workspace manifest requires a name")
+		return errors.New("project manifest requires a name")
 	}
 	for _, source := range m.Sources {
 		path := filepath.ToSlash(filepath.Clean(source))
 		if !strings.HasPrefix(path, "cmd/") && !strings.HasPrefix(path, "internal/") {
-			return fmt.Errorf("workspace source %q must be under cmd/ or internal/", source)
+			return fmt.Errorf("project source %q must be under cmd/ or internal/", source)
 		}
 	}
 	if m.Version != ProjectVersion {
@@ -33,14 +33,14 @@ func (m Manifest) ValidateWorkspace() error {
 	}
 	if m.Sound != nil {
 		if err := m.Sound.Validate(); err != nil {
-			return fmt.Errorf("workspace sound: %w", err)
+			return fmt.Errorf("project sound: %w", err)
 		}
 	}
 	_, err := m.buildAssets("")
 	return err
 }
 
-// RoomLayers loads workspace artwork for both the editor and ROM builds.
+// RoomLayers loads project artwork for both the editor and ROM builds.
 func (m Manifest) RoomLayers() (tilemap.Layers, error) {
 	if m.Tilemap == nil {
 		return tilemap.Layers{}, nil
@@ -75,14 +75,14 @@ func (m *Manifest) SetGraphics(g tile.Project) error {
 	return nil
 }
 
-// Graphics resolves the workspace's only palette source for editing and export.
+// Graphics resolves the project's only palette source for editing and export.
 func (m Manifest) Graphics() (tile.Project, tile.PalettePair, error) {
 	var pair tile.PalettePair
 	if m.Tiles == nil && m.Palettes == nil {
 		return tile.Project{}, pair, nil
 	}
 	if m.Name == "" || m.Tiles == nil || m.Palettes == nil {
-		return tile.Project{}, pair, errors.New("workspace graphics require both tiles and palettes")
+		return tile.Project{}, pair, errors.New("project graphics require both tiles and palettes")
 	}
 	pair, err := m.Palettes.Resolve()
 	if err != nil {
@@ -161,7 +161,7 @@ func (m Manifest) buildAssets(root string) ([]gocompile.Asset, error) {
 			return cram[:tile.Colors:tile.Colors], nil
 		case "palette1":
 			if m.Tiles == nil {
-				return nil, fmt.Errorf("requires workspace tiles")
+				return nil, fmt.Errorf("requires project tiles")
 			}
 			return cram[tile.Colors:], nil
 		case "tilemap":
@@ -224,7 +224,7 @@ func writeWorkspaceAssets(root string, exports []Asset, assets []gocompile.Asset
 			return err
 		}
 		if !info.IsDir() {
-			return fmt.Errorf("workspace output path %q must be a directory", dir)
+			return fmt.Errorf("project output path %q must be a directory", dir)
 		}
 	}
 	// Catch blocked destinations before replacing any part of the previous export.
@@ -238,7 +238,7 @@ func writeWorkspaceAssets(root string, exports []Asset, assets []gocompile.Asset
 			return err
 		}
 		if !info.Mode().IsRegular() {
-			return fmt.Errorf("workspace asset %q must be a regular file", path)
+			return fmt.Errorf("project asset %q must be a regular file", path)
 		}
 	}
 	staging, err := os.MkdirTemp(dir, ".smsengine-")

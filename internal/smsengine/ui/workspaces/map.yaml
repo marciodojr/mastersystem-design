@@ -5,7 +5,7 @@ grid_color: "#7D91A555"
 default_zoom: 4
 tile_picker_zoom: 3
 empty_map:
-  message: Create a 32 × 24 background using the workspace tiles.
+  message: Create a 32 × 24 background using the project tiles.
   button_label: Create map
 tool_rail:
   - id: visual

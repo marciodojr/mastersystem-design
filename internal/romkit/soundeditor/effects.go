@@ -113,7 +113,7 @@ func (e *editor) addEffect() {
 
 func (e *editor) removeEffect() {
 	if e.canRemoveEffect != nil && !e.canRemoveEffect(e.effect().Name) {
-		e.report("This effect is used by the workspace manifest.", true)
+		e.report("This effect is used by the project manifest.", true)
 		return
 	}
 	if len(e.project.Effects) == 1 {

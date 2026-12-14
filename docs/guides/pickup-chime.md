@@ -2,7 +2,7 @@
 
 ## Make and use a PSG sound effect
 
-1. Copy the [PSG workspace](../../romkit/examples/psg/) to a writable directory and open it with `smsengine workspace <folder>`. Open **Sound** and select the pickup chime. The editor uses the configured audio output. [Copy and open an example](smsengine-workspace.md#open-a-working-copy-of-an-example)
+1. Copy the [PSG project](../../romkit/examples/psg/) to a writable directory and open it with `smsengine open <folder>`. Open **Sound** and select the pickup chime. The editor uses the configured audio output. [Copy and open an example](smsengine-workspace.md#open-a-working-copy-of-an-example)
 
 ## Try a pickup chime
 

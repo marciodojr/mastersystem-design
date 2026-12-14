@@ -4,7 +4,7 @@ emulator:
   toolbar: emulator_actions
   content: playback
   padding: 0
-  empty_message: Choose Build & Play to boot the workspace.
+  empty_message: Choose Build & Play to run the project ROM.
   message_inset: 24
 log:
   content: log_text

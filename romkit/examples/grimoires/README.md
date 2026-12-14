@@ -12,7 +12,7 @@ From the repository root, work on a copy so edits leave the reference scene inta
 mkdir -p romkit/build
 village=$(mktemp -d romkit/build/grimoires.XXXXXX)
 cp -R romkit/examples/grimoires/cmd romkit/examples/grimoires/smsengine.json "$village/"
-go run ./cmd/smsengine workspace "$village"
+go run ./cmd/smsengine open "$village"
 ```
 
 Choose **Map → Room → forest** to inspect the second map. The western road opens at column 0, rows 15–17. Use the [east road](#walk-to-the-forest) to visit it in the game.

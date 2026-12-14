@@ -9,7 +9,7 @@ import (
 
 const (
 	playbackPadding           = 0
-	playbackMessage           = "Choose Build & Play to boot the workspace."
+	playbackMessage           = "Choose Build & Play to run the project ROM."
 	playbackMessageInset      = 24
 	logFilterWidth            = 180
 	logMultiSelect            = true

@@ -38,7 +38,7 @@ Go has two roles in the new workflow. The regular Go toolchain builds the `smsen
 
 For example, `sms.FillScreen(0x0c)` is written as a Go function call. The ROM compiler recognizes it and emits Z80 code that configures the SMS video chip and writes a green color to its palette. The current subset uses fixed-size data and predictable RAM and stack usage. It supports values such as `bool`, `uint8`, and `uint16`. Features such as goroutines, maps, and heap allocation are outside this target contract. [Screen-fill source](../../romkit/examples/gofill/cmd/main.go) · [Target memory layout](../hardware-decisions/20-go-rom-target.md) · [Go numeric types](https://go.dev/ref/spec#Numeric_types)
 
-The current kit uses version 3 Go projects. The hardware target and tile, palette, and PSG formats carry forward from v1.2. See the [workspace palette format](../rom-development/14-kit-tooling-and-asset-contracts.md#named-workspace-palettes).
+The current kit uses version 3 Go projects. The hardware target and tile, palette, and PSG formats carry forward from v1.2. See the [project palette format](../rom-development/14-kit-tooling-and-asset-contracts.md#named-project-palettes).
 
 ## Try a Go ROM build test
 

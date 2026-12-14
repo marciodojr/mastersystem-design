@@ -145,7 +145,7 @@ When changing the ROM kit build or asset pipeline, run `go test -count=1 -v ./in
 
 To check the combined editor-to-ROM workflow, run `go test -count=1 -v ./internal/romkit/rombuild -run '^TestGoPickupDemoROM$'`. It compares builds from the bundled assets and fresh exports with an empty tool search path and verifies all four directions, screen bounds, both gem colors, and both one-shot effects. To substitute actual editor exports, use the [pickup export test flags](docs/guides/interactive-pickup-demo.md#verify-rom-behavior-and-editor-exports). See the [pickup demo walkthrough](docs/guides/interactive-pickup-demo.md).
 
-For changes to the library room, run `go test -count=1 -v ./internal/romkit/rombuild -run '^TestLibraryRoom'`. It checks catalog provenance, reproducible exports, movement, music looping, cue interruption, and completion silence. [Library Room verification](romkit/examples/golibraryroom/README.md#verify-the-saved-workspace)
+For changes to the library room, run `go test -count=1 -v ./internal/romkit/rombuild -run '^TestLibraryRoom'`. It checks catalog provenance, reproducible exports, movement, music looping, cue interruption, and completion silence. [Library Room verification](romkit/examples/golibraryroom/README.md#verify-the-saved-project)
 
 When changing the batch generator, run `go test -count=1 ./internal/smsenginecli ./internal/romkit/assetgen ./internal/romkit/rombuild ./romkit/library`. The batch tests check same-seed output and editable project round trips. [Pilot batch commands](docs/guides/generate-assets.md#generate-batches-from-the-command-line)
 

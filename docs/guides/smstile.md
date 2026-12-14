@@ -1,6 +1,6 @@
 # Use the SMS Tile Editor
 
-Open a workspace and select **Tiles** to edit Mode 4 graphics and palettes. [Prerequisites](../user-manual.md#prerequisites) · [Tiles, palettes, and video memory](../concepts/16-tiles-palettes.md)
+Open a project and select **Tiles** to edit Mode 4 graphics and palettes. [Prerequisites](../user-manual.md#prerequisites) · [Tiles, palettes, and video memory](../concepts/16-tiles-palettes.md)
 
 ## Work with a tile project
 
@@ -9,7 +9,7 @@ Open or create a project folder from the repository root. To edit the bundled ge
 ```sh
 mkdir -p romkit/build
 # export EGL_PLATFORM=x11
-go run ./cmd/smsengine workspace romkit/build/tile-study
+go run ./cmd/smsengine open romkit/build/tile-study
 ```
 
 ### Paint and select
@@ -43,7 +43,7 @@ Choose **Save** to write the tiles, palette, per-set preview references and prev
 
 ## Try changing the tile a ROM displays
 
-Make a working copy of the [pickup gem workspace](pickup-gem.md#draw-a-tile), add a second tile, and draw a checker using two swatches. The sample initializes the name table with references to pattern slot 0, uploads your palette, and copies the first generated pattern into that slot.
+Make a working copy of the [pickup gem project](pickup-gem.md#draw-a-tile), add a second tile, and draw a checker using two swatches. The sample initializes the name table with references to pattern slot 0, uploads your palette, and copies the first generated pattern into that slot.
 
 ```go
 sms.UploadPalette(Colors)

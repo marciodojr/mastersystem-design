@@ -66,13 +66,13 @@ The screen should be solid green. The emulator needs a graphical session. On the
 
 ## Add graphics and sound
 
-Run `./bin/smsengine workspace .` to edit graphics and sound. Save edits to `smsengine.json` with the workspace **Save** button. Declare the asset name, type, and generated path under `build/assets/` in the configuration. The compiler makes the name available as a typed constant. For example, a tile asset named `GemTiles` can be passed to `sms.UploadTile`. [Workspace configuration](smsengine-workspace.md#workspace-configuration)
+Run `./bin/smsengine open .` to edit graphics and sound. Save edits to `smsengine.json` with the workspace **Save** button. Declare the asset name, type, and generated path under `build/assets/` in the configuration. The compiler makes the name available as a typed constant. For example, a tile asset named `GemTiles` can be passed to `sms.UploadTile`. [Workspace configuration](smsengine-workspace.md#project-configuration)
 
 Use `smsengine asset-declarations` to generate a companion Go file so the editor can resolve the manifest's names. Use the same build tag on your source and the generated file when enabling those tagged files in your IDE. The screen-fill example above has no manifest assets, so it needs no companion file or build tag. [IDE asset declarations](smsengine-workspace.md#resolve-manifest-assets-in-your-editor)
 
 ## Install the editors and copy the asset library
 
-Install an editable copy of the bundled catalog into a new `asset-library` directory. Pass the copied directory with `workspace -library-dir ./asset-library <folder>` to use it for Tiles and Sound. The command works even before you initialize a Go module, and it preserves any existing destination. [Catalog contents and license](../../romkit/library/README.md)
+Install an editable copy of the bundled catalog into a new `asset-library` directory. Pass the copied directory with `smsengine open -library-dir ./asset-library <folder>` to use it for Tiles and Sound. The command works even before you initialize a Go module, and it preserves any existing destination. [Catalog contents and license](../../romkit/library/README.md)
 
 ```sh
 ./bin/smsengine assets install-library ./asset-library
@@ -89,11 +89,11 @@ Keep the installed catalog together. Use **Sound → Library → Publish** to sh
    demo=$(mktemp -d build/library-demo.XXXXXX)
    cp -R "$kit_checkout/romkit/examples/goassets/." "$demo/"
    ./bin/smsengine assets install-library "$demo/asset-library"
-   ./bin/smsengine workspace -library-dir "$demo/asset-library" "$demo"
+   ./bin/smsengine open -library-dir "$demo/asset-library" "$demo"
    ```
 
-2. Open the library in **Tiles** or **Sound** and choose an asset to edit. Keep the effect name bound to the ROM or update that binding under `effects` in `smsengine.json` before reopening the workspace.
-3. Choose **Save**, then open **Emulator** and choose **Build & Play**. Press **Z** or Player 1 **Button 1** to display the tile and play the selected cue once. [Tile and sound workspace](tile-and-sound-rom.md)
+2. Open the library in **Tiles** or **Sound** and choose an asset to edit. Keep the effect name bound to the ROM or update that binding under `effects` in `smsengine.json` before reopening the project.
+3. Choose **Save**, then open **Emulator** and choose **Build & Play**. Press **Z** or Player 1 **Button 1** to display the tile and play the selected cue once. [Tile and sound project](tile-and-sound-rom.md)
 
 ## Prior release verification
 
@@ -109,8 +109,8 @@ Run these subcommands with the installed engine. For a display-free checkout com
 |---|---|
 | `smsbuild -o game.sms project.json` | `smsengine build -o game.sms project.json` |
 | `smsbuild -asset-declarations project.json` | `smsengine asset-declarations project.json` |
-| `smstile` | `smsengine workspace <folder>` → **Tiles** |
-| `smssound` | `smsengine workspace <folder>` → **Sound** |
+| `smstile` | `smsengine open <folder>` → **Tiles** |
+| `smssound` | `smsengine open <folder>` → **Sound** |
 | `smsasset -theme grass -seed 42` | `smsengine assets generate -theme grass -seed 42` |
 | `smsasset -install-library asset-library` | `smsengine assets install-library asset-library` |
 

@@ -1,16 +1,16 @@
 # Interactive pickup demo
 
-Move a gem around the screen and change its color using the background palette. The workspace includes the gem artwork and separate PSG cues for each color change.
+Move a gem around the screen and change its color using the background palette. The project includes the gem artwork and separate PSG cues for each color change.
 
 ## Run the example
 
-From the repository root, copy the example to a writable workspace.
+From the repository root, copy the example to a writable project folder.
 
 ```sh
 mkdir -p romkit/build
 example=$(mktemp -d romkit/build/gopickup.XXXXXX)
 cp -R romkit/examples/gopickup/. "$example/"
-go run ./cmd/smsengine workspace "$example"
+go run ./cmd/smsengine open "$example"
 ```
 
 Open **Emulator** in the workspace and choose **Build & Play**.

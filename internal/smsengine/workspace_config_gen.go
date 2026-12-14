@@ -8,7 +8,7 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 )
 
-var generatedMapWorkspace = workspaceDefinition{ID: "map_workspace", GridColor: color.NRGBA{R: 125, G: 145, B: 165, A: 85}, DefaultZoom: 4, TilePickerZoom: 3, EmptyMap: mapEmptyState{Message: "Create a 32 × 24 background using the workspace tiles.", ButtonLabel: "Create map"}, Regions: []workspaceRegion{
+var generatedMapWorkspace = workspaceDefinition{ID: "map_workspace", GridColor: color.NRGBA{R: 125, G: 145, B: 165, A: 85}, DefaultZoom: 4, TilePickerZoom: 3, EmptyMap: mapEmptyState{Message: "Create a 32 × 24 background using the project tiles.", ButtonLabel: "Create map"}, Regions: []workspaceRegion{
 	{ID: "application_toolbar", Type: "toolbar", Placement: "top", Enabled: true, Required: false},
 	{ID: "workspace_toolbar", Type: "toolbar", Placement: "top", Enabled: true, Required: false},
 	{ID: "left_rail", Type: "panel", Placement: "left", Enabled: true, Required: false},

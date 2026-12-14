@@ -7,6 +7,7 @@ func TestIsGUICommand(t *testing.T) {
 		command string
 		want    bool
 	}{
+		{"open", true},
 		{"workspace", true},
 		{"gallery", false},
 		{"play", true},
@@ -31,6 +32,7 @@ func TestIsCLICommand(t *testing.T) {
 		{"build", true},
 		{"asset-declarations", true},
 		{"assets", true},
+		{"open", false},
 		{"workspace", false},
 		{"gallery", false},
 		{"play", false},

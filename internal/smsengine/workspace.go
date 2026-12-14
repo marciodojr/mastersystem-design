@@ -367,7 +367,7 @@ func (w *workspace) updateMap(cursor image.Point, clicked, pressed bool) {
 }
 
 func (w *workspace) open(dir string) error {
-	p, err := openWorkspace(dir)
+	p, err := openProject(dir)
 	if err != nil {
 		return err
 	}

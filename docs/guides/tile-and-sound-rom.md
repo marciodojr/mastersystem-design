@@ -1,6 +1,6 @@
 # Build a Go ROM with a tile and a sound effect
 
-1. Copy the [tile-and-sound workspace](../../romkit/examples/goassets/) to a writable directory and open it with `smsengine workspace <folder>`. The gem and chime load from `smsengine.json`. [Copy and open an example](smsengine-workspace.md#open-a-working-copy-of-an-example)
+1. Copy the [tile-and-sound project](../../romkit/examples/goassets/) to a writable directory and open it with `smsengine open <folder>`. The gem and chime load from `smsengine.json`. [Copy and open an example](smsengine-workspace.md#open-a-working-copy-of-an-example)
 2. Edit either asset if you like, then choose **Save**, then open **Emulator** and choose **Build & Play**.
 3. Focus the emulator and press **Z** or Player 1 **Button 1**. The gem appears and the chime plays once.
 

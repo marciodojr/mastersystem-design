@@ -29,7 +29,7 @@ The [devkitSMS inventory](https://github.com/sverx/devkitSMS/blob/master/LICENSE
 
 ## Named rooms
 
-For a single-room workspace, continue to use the top-level map and assets as before. To opt into multiple rooms, keep the primary map in place and set its top-level `roomId`, for example `"village"`. Add a `rooms` array. Each additional entry has a unique `id`, a 24-row by 32-column `tilemap`, and optional `scenery`, `environment` and `placements` using the primary map’s formats. Each additional room can have its own spawn. IDs are case-sensitive, cannot be blank and must have no leading or trailing whitespace.
+For a single-room project, continue to use the top-level map and assets as before. To opt into multiple rooms, keep the primary map in place and set its top-level `roomId`, for example `"village"`. Add a `rooms` array. Each additional entry has a unique `id`, a 24-row by 32-column `tilemap`, and optional `scenery`, `environment` and `placements` using the primary map’s formats. Each additional room can have its own spawn. IDs are case-sensitive, cannot be blank and must have no leading or trailing whitespace.
 
 Give **each** named room, including the primary one, exactly one asset of each type below in the top-level `assets` array. The `room` field matches the ID. For example, the forest’s three entries could be
 
@@ -45,9 +45,11 @@ Use distinct asset names and output paths across the project. Omit `room` on sha
 
 The exporter processes the primary room first, then additional rooms in array order. It reuses generated patterns across rooms. Only the original library slots and tile IDs can appear in authored cells. The palette 1 prefix is emitted separately for each map that needs it. The [Grimoires project](../../romkit/examples/grimoires/smsengine.json) binds both the village and the forest. [Map’s room selector](../guides/smsengine-workspace.md#switch-or-create-rooms) creates additional bindings and preserves existing export names.
 
-## Named workspace palettes
+<a id="named-workspace-palettes"></a>
 
-The CLI and desktop accept only version 3 project manifests. A workspace with graphics requires both `tiles` and `palettes`. A project without editable graphics can omit both. The [workspace loader](../../internal/romkit/rombuild/workspace.go) resolves the selected assets for editing and export.
+## Named project palettes
+
+The CLI and desktop accept only version 3 project manifests. A project with graphics requires both `tiles` and `palettes`. A project without editable graphics can omit both. The [project loader](../../internal/romkit/rombuild/workspace.go) resolves the selected assets for editing and export.
 
 - `tiles` contains the ordered `tiles` array and optional `catalog`. Each pattern stores 64 indices from 0 through 15.
 - `palettes.assets` contains objects with a unique positive project-local `id`, a nonblank `name` and exactly 16 ordered integer `colors` in 0–63. Preserve IDs on reorder. Repeated colors and unused assets are valid.
