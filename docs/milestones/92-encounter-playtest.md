@@ -8,6 +8,8 @@ The organizer reported two suggestions. One player wanted a vertical patrol on t
 
 One moth now flies along column 16 from row 8 to row 19, crossing the bridge at (16, 16). The other stays on row 12 from columns 18 to 29. Each has its own movement, wing animation, stun timer and contact check. Each Light cast targets one moth, with priority given to the tablet guard if both are in range. The [earlier patrol measurements](91-forest-patrol.md) describe the previous routes.
 
+Players said they prefer to learn by exploring the game and see no need for an in-game tutorial. Keep the forest detour and the effect of Light on moths for players to discover.
+
 Still needed for the [first-time playtest](../roadmaps/v1.15.0.md#92-playtest-the-encounter-and-journey) are observations of how players recognize damage, use the fruit, understand the stun and recover from defeat. Record what each player tried before receiving help and what hints they received. Give only the controls and the goal of returning to the keeper with the tablet's clue. Leave the detour for the player to discover.
 
 ## Scripted journeys after the player feedback

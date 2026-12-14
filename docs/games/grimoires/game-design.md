@@ -84,6 +84,10 @@ Players asked about collectibles, player health, enemies and hazards during the 
 
 After player feedback, one moth now flies vertically across the hidden bridge at (16, 16). The other flies horizontally below the tablet. Three gold diamonds count lives. After the third defeat, the game displays **YOU LOSE** and waits for a fresh Z press to restart the quest. The playtest still needs observations of how players respond to damage and discover healing, stunning and recovery.
 
+### Learning through exploration
+
+Players [said they prefer to learn by exploring](../../milestones/92-encounter-playtest.md#player-feedback). Keep the adventure free of in-game tutorials. Let players watch a patrol from safety, try Light and see the moth stop. If a mechanic is hard to discover, adjust the surroundings or make the result of the action clearer.
+
 ### Dungeon and campaign
 
 The tablet records that Velis sent one child away. The keeper carried the traveler out of Velis and erased its name to hide them. The gate identifies Velis as the fourth kingdom. Both clues remain available in either order. The identity of the pursuer and the fate of the kingdom remain unknown.
