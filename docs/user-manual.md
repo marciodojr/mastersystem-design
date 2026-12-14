@@ -165,6 +165,8 @@ In **Map → Select**, click a cell. Under **Transforms → Tiles in place**, cl
 
 In **Sprites**, open **Preview** at the upper right to try a project palette on the sprite, pattern picker, and swatches. Choose **Map 1** to follow the current slot 1 assignment again. The choice lasts until you close the project or remove the chosen palette. Animations, Entities, Map, and the built ROM keep using Map slot 1.
 
+To [edit several tiles together](guides/smstile.md#arrange-tiles), open **Tiles → Editor** and drag a rectangle over the thumbnails in the bottom browser. For four consecutive tiles, select the first and choose **Size → 2 × 2**. Paint across the join in one stroke. One **Undo** reverses the whole stroke. Changes to a shared pattern appear everywhere it is used.
+
 In **Tiles**, use the [two preview selectors](guides/smstile.md#inspect-colors-and-save) to try different colors on a tile set without changing the map. Save to keep the assignments.
 
 Try [Paint one tree in two seasons](guides/smsengine-workspace.md#paint-one-tree-in-two-seasons) to publish a tree, import it into a blank scene and recolor just one copy in the next build.

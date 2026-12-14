@@ -43,6 +43,7 @@ In [v1.13.0](../../releases/v1.13.0.md) the traveler can open the forest trail w
 | Verify sizes through 1 MiB | Released | [v1.16.0 · 96](../../milestones/96-cartridge-sizes.md) |
 | Reveal a hidden chamber with Light and discover a mural of Velis | Released | [v1.16.0 · 97](../../milestones/97-hidden-chamber.md) |
 | Playtest the return journey | Released | [v1.16.0 · 98](../../milestones/98-return-journey.md) |
+| Create and place a broken dungeon pillar fragment with SMS Engine | Planned | [Approved concept and baseline](../../milestones/99-pillar-fragment.md) · [v1.17.0 · 99–106](../../roadmaps/v1.17.0.md) |
 | Explore a dungeon and finish the 20–30 minute adventure | Planned | [Larger adventure](../../roadmaps/v1.12.0.md#beyond-the-village) · Unscheduled |
 | Expand to five NPCs, a main quest, two optional quests and one consequential choice | Planned | Unscheduled |
 | Use three spells in exploration and combat against three enemy types and a boss | Planned | Unscheduled |

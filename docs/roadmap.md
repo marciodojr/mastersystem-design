@@ -23,10 +23,11 @@ This index links to the versioned roadmaps. Each versioned file is the authorita
 - [v1.14.0: The first dungeon](roadmaps/v1.14.0.md) covers milestones 81–86. All six are complete. Read the [release notes](releases/v1.14.0.md) or see the [three-room playtest and combat budget](milestones/86-three-room-journey.md).
 - [v1.15.0: The first encounter](roadmaps/v1.15.0.md) covers milestones 87–92. Milestones 87–91 are complete. Players can [evade or stun moths](milestones/91-forest-patrol.md) on the way to the [healing fruit](milestones/90-healing-fruit.md) and the tablet. The [encounter replay](milestones/92-encounter-playtest.md) passed. First-time player observations remain open after [release](releases/v1.15.0.md) as part of milestone 92.
 - [v1.16.0: A hidden chamber](roadmaps/v1.16.0.md) covers milestones 93–98 for optional ROM banking through 1 MiB and a fourth room in Grimoires. [Milestone 93](milestones/93-fourth-room-budget.md), [milestone 94](milestones/94-banked-cartridge.md), [milestone 95](milestones/95-switched-room-reads.md), [milestone 96](milestones/96-cartridge-sizes.md), [milestone 97](milestones/97-hidden-chamber.md) and [milestone 98](milestones/98-return-journey.md) are complete. Read the [release notes](releases/v1.16.0.md).
+- [v1.17.0: From artwork to optimized Tile Sets](roadmaps/v1.17.0.md) covers milestones 99–106. Use SMS Engine and CLI skills to convert whole sheets, reuse flipped and rotated tiles, [edit the assembled artwork](implementation-plans/105-tile-set-editing.md) and place a broken pillar fragment in the Grimoires dungeon. [Milestone 99](milestones/99-pillar-fragment.md) is complete.
 
 ## Future release proposals
 
-- [Import approved artwork](implementation-plans/concept-art-import.md) as editable tiles, sprites and timed animations. Start with a palette-constrained tile preview and test it on Grimoires. Release and milestone numbers remain open.
+- [Extend artwork import](implementation-plans/concept-art-import.md) to sprites and timed animations after the static tile workflow. Release and milestone numbers remain open.
 
 ## Status key
 
