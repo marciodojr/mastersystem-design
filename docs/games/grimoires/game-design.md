@@ -35,6 +35,9 @@ In [v1.13.0](../../releases/v1.13.0.md) the traveler can open the forest trail w
 | Restore one heart with the forest fruit | Released | [v1.15.0 · 90](../../milestones/90-healing-fruit.md) |
 | Evade the patrols or stun them with Light | Released | [v1.15.0 · 91](../../milestones/91-forest-patrol.md) |
 | Cross the vertical patrol and restart after three lives | Released | [v1.15.0 · 92](../../milestones/92-encounter-playtest.md) |
+| Measure the fourth room | Complete | [v1.16.0 · 93](../../milestones/93-fourth-room-budget.md) |
+| Build banked cartridges for additional rooms and artwork | Planned | [v1.16.0 · 94–96](../../roadmaps/v1.16.0.md#94-build-a-banked-cartridge) |
+| Reveal a hidden chamber with Light and discover a mural of Velis | Planned | [v1.16.0 · 97–98](../../roadmaps/v1.16.0.md#97-discover-the-hidden-chamber) |
 | Explore a dungeon and finish the 20–30 minute adventure | Planned | [Larger adventure](../../roadmaps/v1.12.0.md#beyond-the-village) · Unscheduled |
 | Expand to five NPCs, a main quest, two optional quests and one consequential choice | Planned | Unscheduled |
 | Use three spells in exploration and combat against three enemy types and a boss | Planned | Unscheduled |
