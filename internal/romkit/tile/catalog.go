@@ -25,6 +25,7 @@ type TileSlot struct {
 
 // Catalog stores editable metadata alongside the existing ROM slot order.
 type Catalog struct {
+	Sheets    []Sheet    `json:"sheets,omitempty"`
 	Sets      []TileSet  `json:"sets"`
 	Slots     []TileSlot `json:"slots"`
 	NextID    TileID     `json:"nextTileId"`
@@ -108,14 +109,14 @@ func (catalog *Catalog) validate(tileCount int) error {
 		}
 		sets[set.ID], names[name] = true, true
 	}
-	ids := make(map[TileID]bool, len(catalog.Slots))
+	ids := make(map[TileID]SetID, len(catalog.Slots))
 	for index, slot := range catalog.Slots {
-		if slot.ID == 0 || slot.ID >= catalog.NextID || ids[slot.ID] || !sets[slot.Set] {
+		if slot.ID == 0 || slot.ID >= catalog.NextID || ids[slot.ID] != 0 || !sets[slot.Set] {
 			return fmt.Errorf("invalid tile identity or set at slot %d", index)
 		}
-		ids[slot.ID] = true
+		ids[slot.ID] = slot.Set
 	}
-	return nil
+	return catalog.validateSheets(ids)
 }
 
 // CreateSet appends a named local set with its first blank tile.
@@ -140,7 +141,28 @@ func (project *Project) DuplicateSet(source SetID, name string) error {
 			break
 		}
 	}
-	return project.appendSet(duplicate, patterns)
+	slots := project.AppendSetSlots(nil, source, len(project.Tiles))
+	first := len(project.Tiles)
+	if err := project.appendSet(duplicate, patterns); err != nil {
+		return err
+	}
+	for _, sheet := range project.Catalog.Sheets {
+		if sheet.Set != source {
+			continue
+		}
+		ids := make(map[TileID]TileID, len(slots))
+		for i, slot := range slots {
+			ids[project.Catalog.Slots[slot].ID] = project.Catalog.Slots[first+i].ID
+		}
+		sheet = sheet.clone()
+		sheet.Set = project.Catalog.Slots[first].Set
+		for i := range sheet.Cells {
+			sheet.Cells[i].TileID = ids[sheet.Cells[i].TileID]
+		}
+		project.Catalog.Sheets = append(project.Catalog.Sheets, sheet)
+		break
+	}
+	return nil
 }
 
 func (project *Project) appendSet(set TileSet, patterns []Tile) error {
@@ -264,6 +286,14 @@ func (project Project) WithoutSlots(slots []int) (Project, SlotRemap, error) {
 			continue
 		}
 		catalog.Sets = append(catalog.Sets, set)
+	}
+	for _, sheet := range original.Sheets {
+		if remainingSets[sheet.Set] {
+			catalog.Sheets = append(catalog.Sheets, sheet.clone())
+		}
+	}
+	if err := catalog.validate(len(patterns)); err != nil {
+		return Project{}, nil, err
 	}
 	project.Tiles, project.Catalog = patterns, catalog
 	return project, remap, nil

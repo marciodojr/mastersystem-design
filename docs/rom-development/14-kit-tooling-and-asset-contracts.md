@@ -57,6 +57,12 @@ Each entry in `tiles.catalog.sets` can save a pair of library IDs in `previewPal
 
 The [two-season walkthrough](../guides/smsengine-workspace.md#paint-one-tree-in-two-seasons) demonstrates the import contract. Each available preview is compared with the 16 ordered colors in the corresponding map slot. Differences generate an advisory warning. Import allocates local identities and copies the indices and preview IDs. The map retains both slot assignments. Unavailable previews fall back to map colors, and the saved project builds independently of the library.
 
+### Tile Set sheets
+
+An optional `tiles.catalog.sheets` array stores at most one [sheet](../../internal/romkit/tile/sheet.go) per set. Each record has a positive `set` ID, positive `columns` and `rows`, and exactly one entry in `cells` per position, in row-major order. A cell stores a stable `tileId` from that set, a `palette` slot (0 or 1) and an optional [transform](../../internal/romkit/tile/transform.go). Omission means identity. Repeated IDs are valid.
+
+A sheet survives reordering and can exist without a room. Duplicating the set assigns new IDs to the copy. Remove a whole set to remove its sheet. Removing individual patterns still referenced by a sheet fails validation. The [artwork converter](../milestones/100-artwork-conversion.md) keeps recipes separate. ROM exports and library snapshots omit sheets. Existing projects omit the field, and older strict project readers can reject files that contain it.
+
 ### Mode 4 export
 
 The [resolved palette pair](../../internal/romkit/tile/project.go) contains 32 CRAM bytes in `00BBGGRR` order. The `palette` and `palette1` assets each expose 16 bytes. Ordinary background pixels use `16 × slot + index`. Sprites use slot 1 and skip index zero. A priority background masks sprites only at nonzero indices.

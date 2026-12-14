@@ -11,3 +11,5 @@ Place a 16 × 16 decorative fragment southeast of the upper-left pillar on the [
 At game size, keep the jagged lower-left break and dark groove leading to a pale rim. Check that the fragment reads as fallen stone beside the upright pillar and stays distinct from the bridge star and glowing carving with Light off and on. Preserve existing pillars and shared floor patterns. The concept and placement are approved for conversion in SMS Engine. The game still shows the original floor.
 
 The lossless WebP matches the approved PNG pixel for pixel. WebP SHA-256 is `15c3654e2870c1027a1c364e6b0988246dd97adde9382e1e75f09730f2f77dd4`.
+
+[Milestone 100](../../../../../milestones/100-artwork-conversion.md) tested the [automatic reduction](import.json) using the dungeon palette. The approved study remains the visual reference for checking the broken edge and groove in the editor.

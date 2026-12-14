@@ -6,7 +6,6 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"fmt"
-	"slices"
 
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 )
@@ -23,38 +22,20 @@ const (
 	priorityFlag   = 1 << 12
 )
 
-type Transform string
+type Transform = tile.Transform
 
 const (
-	Identity         Transform = ""
-	FlipHorizontal   Transform = "flip-horizontal"
-	FlipVertical     Transform = "flip-vertical"
-	Rotate90         Transform = "rotate-90"
-	Rotate180        Transform = "rotate-180"
-	Rotate270        Transform = "rotate-270"
-	FlipDiagonal     Transform = "flip-diagonal"
-	FlipAntidiagonal Transform = "flip-antidiagonal"
+	Identity         = tile.Identity
+	FlipHorizontal   = tile.FlipHorizontal
+	FlipVertical     = tile.FlipVertical
+	Rotate90         = tile.Rotate90
+	Rotate180        = tile.Rotate180
+	Rotate270        = tile.Rotate270
+	FlipDiagonal     = tile.FlipDiagonal
+	FlipAntidiagonal = tile.FlipAntidiagonal
 )
 
-// Orientations are ordered by clockwise quarter turns, first without a
-// reflection and then with a horizontal reflection applied before rotation.
-var orientations = []Transform{
-	Identity, Rotate90, Rotate180, Rotate270,
-	FlipHorizontal, FlipAntidiagonal, FlipVertical, FlipDiagonal,
-}
-
-// Then applies next to the already transformed tile.
-func (transform Transform) Then(next Transform) Transform {
-	current := slices.Index(orientations, transform)
-	operation := slices.Index(orientations, next)
-	turns := current % 4
-	if operation >= 4 {
-		turns = -turns
-	}
-	reflection := (current ^ operation) & 4
-	rotation := (operation%4 + turns + 4) % 4
-	return orientations[reflection+rotation]
-}
+var orientations = tile.Orientations()
 
 // Cell references a pattern by slot in memory or by ID in a saved project.
 type Cell struct {
@@ -91,38 +72,6 @@ func (cell *Cell) UnmarshalJSON(data []byte) error {
 	}
 	*cell = Cell{TileID: fields.TileID, Transform: fields.Transform, Palette: fields.Palette, Priority: fields.Priority}
 	return nil
-}
-
-// Apply returns the pattern as drawn with the transform.
-func (transform Transform) Apply(pattern tile.Tile) tile.Tile {
-	if transform == Identity {
-		return pattern
-	}
-	const edge = tile.Side - 1
-	var result tile.Tile
-	for y := range tile.Side {
-		for x := range tile.Side {
-			sx, sy := x, y
-			switch transform {
-			case FlipHorizontal:
-				sx = edge - x
-			case FlipVertical:
-				sy = edge - y
-			case Rotate90:
-				sx, sy = y, edge-x
-			case Rotate180:
-				sx, sy = edge-x, edge-y
-			case Rotate270:
-				sx, sy = edge-y, x
-			case FlipDiagonal:
-				sx, sy = y, x
-			case FlipAntidiagonal:
-				sx, sy = edge-y, edge-x
-			}
-			result[y*tile.Side+x] = pattern[sy*tile.Side+sx]
-		}
-	}
-	return result
 }
 
 // Encode returns the name table and any new patterns to append to the tile export.

@@ -1,0 +1,193 @@
+// Package artwork converts static images to editable Mode 4 background sheets.
+package artwork
+
+import (
+	"crypto/sha256"
+	"fmt"
+	"image"
+	"slices"
+	"strings"
+
+	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
+)
+
+const Version = 1
+
+// Recipe is also the replay record. Zero digests and version are filled on
+// first conversion. Crop uses exclusive upper bounds, in source pixels.
+type Recipe struct {
+	Version          int               `json:"version"`
+	Name             string            `json:"name"`
+	SourceSHA256     string            `json:"sourceSHA256"`
+	MaskSHA256       string            `json:"maskSHA256,omitempty"`
+	Crop             image.Rectangle   `json:"crop"`
+	Columns          int               `json:"columns"`
+	Rows             int               `json:"rows"`
+	ExactGrid        bool              `json:"exactGrid"`
+	Palette          [tile.Colors]byte `json:"palette"`
+	Slot             byte              `json:"slot"`
+	PreviewPaletteID string            `json:"previewPaletteId,omitempty"`
+	Background       *byte             `json:"background,omitempty"`
+	Overrides        []Pixel           `json:"overrides,omitempty"`
+}
+
+type Pixel struct {
+	X     int  `json:"x"`
+	Y     int  `json:"y"`
+	Index byte `json:"index"`
+}
+
+type Ambiguity struct {
+	Pixel
+	Candidates []byte
+}
+
+type Cell struct {
+	Pattern   int // zero-based within this set
+	Transform tile.Transform
+	Palette   byte
+}
+
+type Result struct {
+	Recipe      Recipe
+	Patterns    []tile.Tile
+	Cells       []Cell
+	Ambiguities []Ambiguity
+}
+
+// Project resolves portable pattern numbers to local IDs for a standalone
+// editable set. Its sheet lives in the project catalog, outside CopySet.
+func (r Result) Project() (tile.Project, error) {
+	p := tile.Project{Palette: r.Recipe.Palette, Tiles: slices.Clone(r.Patterns)}
+	p.EnsureCatalog()
+	set := &p.Catalog.Sets[0]
+	set.Name = r.Recipe.Name
+	if r.Recipe.Slot > 1 {
+		return tile.Project{}, fmt.Errorf("invalid palette slot")
+	}
+	set.PreviewPaletteIDs[r.Recipe.Slot] = r.Recipe.PreviewPaletteID
+	sheet := tile.Sheet{Set: set.ID, Columns: r.Recipe.Columns, Rows: r.Recipe.Rows}
+	for _, c := range r.Cells {
+		if c.Pattern < 0 || c.Pattern >= len(p.Tiles) {
+			return tile.Project{}, fmt.Errorf("invalid sheet pattern %d", c.Pattern)
+		}
+		sheet.Cells = append(sheet.Cells, tile.SheetCell{TileID: p.Catalog.Slots[c.Pattern].ID, Transform: c.Transform, Palette: c.Palette})
+	}
+	p.Catalog.Sheets = []tile.Sheet{sheet}
+	if err := p.Validate(); err != nil {
+		return tile.Project{}, err
+	}
+	return p, nil
+}
+
+// Convert accepts a source-sized grayscale coverage mask. Optional original
+// indices are in displayed pixel order, including repeated cells. Preserved
+// tie choices become explicit overrides so replay needs no previous project.
+func Convert(source, mask []byte, recipe Recipe, original []byte) (Result, error) {
+	in, edits, err := recipe.prepare(source, mask, original)
+	if err != nil {
+		return Result{}, err
+	}
+	w := in.width
+	result := Result{Recipe: recipe}
+	slots := make(map[tile.Tile]int)
+	for row := range recipe.Rows {
+		for col := range recipe.Columns {
+			var pattern tile.Tile
+			for i := range pattern {
+				x, y := col*tile.Side+i%tile.Side, row*tile.Side+i/tile.Side
+				rgb, err := in.sample(x, y)
+				if err != nil {
+					return Result{}, err
+				}
+				if v, ok := edits[image.Pt(x, y)]; ok {
+					pattern[i] = v
+					continue
+				}
+				candidates := nearest(rgb, recipe.Palette)
+				chosen := candidates[0]
+				if len(candidates) > 1 {
+					if original != nil && slices.Contains(candidates, original[y*w+x]) {
+						chosen = original[y*w+x]
+						if chosen != candidates[0] {
+							result.Recipe.Overrides = append(result.Recipe.Overrides, Pixel{x, y, chosen})
+						}
+					}
+					result.Ambiguities = append(result.Ambiguities, Ambiguity{Pixel{x, y, chosen}, candidates})
+				}
+				pattern[i] = chosen
+			}
+			slot, ok := slots[pattern]
+			if !ok {
+				slot = len(result.Patterns)
+				if slot >= tile.MaxTiles {
+					return Result{}, fmt.Errorf("more than %d distinct patterns at cell (%d,%d)", tile.MaxTiles, col, row)
+				}
+				slots[pattern] = slot
+				result.Patterns = append(result.Patterns, pattern)
+			}
+			result.Cells = append(result.Cells, Cell{Pattern: slot, Palette: recipe.Slot})
+		}
+	}
+	return result, nil
+}
+
+func (recipe *Recipe) prepare(source, mask, original []byte) (sampler, map[image.Point]byte, error) {
+	if recipe.Version != 0 && recipe.Version != Version {
+		return sampler{}, nil, fmt.Errorf("unknown recipe version %d", recipe.Version)
+	}
+	replay := recipe.Version != 0
+	recipe.Version = Version
+	recipe.Name = strings.TrimSpace(recipe.Name)
+	if recipe.Name == "" || recipe.Slot > 1 || recipe.Background != nil && *recipe.Background >= tile.Colors {
+		return sampler{}, nil, fmt.Errorf("invalid set name, palette slot or background index")
+	}
+	for i, c := range recipe.Palette {
+		if c > 63 {
+			return sampler{}, nil, fmt.Errorf("palette index %d exceeds six bits", i)
+		}
+	}
+	if recipe.Columns <= 0 || recipe.Rows <= 0 || recipe.Columns > 65536/recipe.Rows {
+		return sampler{}, nil, fmt.Errorf("target must contain 1–65536 cells")
+	}
+	w, h := recipe.Columns*tile.Side, recipe.Rows*tile.Side
+	if original != nil && len(original) != w*h {
+		return sampler{}, nil, fmt.Errorf("original indices must cover %d × %d pixels", w, h)
+	}
+	for _, v := range original {
+		if v >= tile.Colors {
+			return sampler{}, nil, fmt.Errorf("invalid original index %d", v)
+		}
+	}
+	edits := make(map[image.Point]byte, len(recipe.Overrides))
+	for _, p := range recipe.Overrides {
+		at := image.Pt(p.X, p.Y)
+		if _, exists := edits[at]; exists || !at.In(image.Rect(0, 0, w, h)) || p.Index >= tile.Colors {
+			return sampler{}, nil, fmt.Errorf("invalid or duplicate override at %v", at)
+		}
+		edits[at] = p.Index
+	}
+	digest := fmt.Sprintf("%x", sha256.Sum256(source))
+	var maskDigest string
+	if mask != nil {
+		maskDigest = fmt.Sprintf("%x", sha256.Sum256(mask))
+	}
+	if (replay || recipe.SourceSHA256 != "") && recipe.SourceSHA256 != digest {
+		return sampler{}, nil, fmt.Errorf("source digest mismatch")
+	}
+	if (replay || recipe.MaskSHA256 != "") && recipe.MaskSHA256 != maskDigest {
+		return sampler{}, nil, fmt.Errorf("mask digest mismatch")
+	}
+	recipe.SourceSHA256, recipe.MaskSHA256 = digest, maskDigest
+	in, err := load(source, mask, *recipe, w, h)
+	if err != nil {
+		return sampler{}, nil, err
+	}
+	recipe.Crop = in.crop
+	recipe.Overrides = slices.Clone(recipe.Overrides)
+	if recipe.Background != nil {
+		v := *recipe.Background
+		recipe.Background = &v
+	}
+	return in, edits, nil
+}

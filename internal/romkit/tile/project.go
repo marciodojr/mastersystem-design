@@ -74,6 +74,10 @@ func (project Project) Clone() Project {
 	project.Tiles = slices.Clone(project.Tiles)
 	if project.Catalog != nil {
 		catalog := *project.Catalog
+		catalog.Sheets = slices.Clone(catalog.Sheets)
+		for i, s := range catalog.Sheets {
+			catalog.Sheets[i] = s.clone()
+		}
 		catalog.Sets = slices.Clone(catalog.Sets)
 		catalog.Slots = slices.Clone(catalog.Slots)
 		project.Catalog = &catalog

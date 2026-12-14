@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "name": "Broken pillar",
+  "sourceSHA256": "15c3654e2870c1027a1c364e6b0988246dd97adde9382e1e75f09730f2f77dd4",
+  "crop": {"Min": {"X": 0, "Y": 0}, "Max": {"X": 1254, "Y": 1254}},
+  "columns": 2,
+  "rows": 2,
+  "exactGrid": false,
+  "palette": [16, 0, 42, 40, 11, 1, 6, 27, 47, 32, 37, 62, 29, 53, 62, 63],
+  "slot": 1
+}
