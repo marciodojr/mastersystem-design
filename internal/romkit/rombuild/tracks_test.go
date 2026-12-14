@@ -444,18 +444,20 @@ func checkCrossingAudio(t *testing.T, rom []byte) {
 		}
 	}
 
-	// Hold Down across both the thorns and the end of grace. Only one
-	// 14-update descending cue should replace the harmony channel.
+	// Stop on the thorns. Expect one cue on entry and another every
+	// 48 updates until the third hit returns the traveler to safety.
 	hold(270, 300, 0xff)
 	hold(270, 48, 0xf7)
-	hold(330, 96, 0xfd)
-	frame := 330 + 16 - 1
-	for _, note := range []struct{ frames, period, volume int }{
-		{3, 213, 3}, {3, 338, 4}, {4, 507, 6}, {4, 676, 10},
-	} {
-		for range note.frames {
-			copy(reference[frame][6:9], []byte{0xc0 | byte(note.period&15), byte(note.period >> 4), 0xd0 | byte(note.volume)})
-			frame++
+	hold(330, 16, 0xfd)
+	for hit := range 3 {
+		frame := 330 + 16 - 1 + hit*48
+		for _, note := range []struct{ frames, period, volume int }{
+			{3, 213, 3}, {3, 338, 4}, {4, 507, 6}, {4, 676, 10},
+		} {
+			for range note.frames {
+				copy(reference[frame][6:9], []byte{0xc0 | byte(note.period&15), byte(note.period >> 4), 0xd0 | byte(note.volume)})
+				frame++
+			}
 		}
 	}
 	for i, writes := range trace() {

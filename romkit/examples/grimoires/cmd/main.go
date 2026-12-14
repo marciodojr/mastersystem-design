@@ -387,7 +387,6 @@ const (
 
 var hearts uint8 = 3
 var grace uint8
-var onThorns bool
 var healthChanged bool
 
 func drawHealth() {
@@ -403,15 +402,8 @@ func drawHealth() {
 	healthChanged = false
 }
 
-// Check the traveler's feet only after a complete step. Moving between
-// adjacent thorns or waiting out the grace period cannot cause a second hit.
-func stepOnThorns(position uint16) bool {
-	hit := sms.EnvironmentFlags(Trees, position)&hazard != 0
-	entered := hit && !onThorns
-	onThorns = hit
-	if !entered || grace != 0 {
-		return false
-	}
+// A hit starts a new protection interval. Return true on defeat.
+func takeDamage() bool {
 	sms.PlayCue(Hurt)
 	healthChanged = true
 	grace = 48
@@ -420,7 +412,6 @@ func stepOnThorns(position uint16) bool {
 		return false
 	}
 	hearts = 3
-	onThorns = false
 	return true
 }
 
@@ -644,17 +635,6 @@ func walk(position uint16) {
 				x++
 			}
 			remaining--
-			if remaining == 0 && currentRoom == forestRoom && stepOnThorns(position) {
-				// The western road is clear on either side of the root puzzle.
-				position = trailRow * columns
-				x = 0
-				y = trailRow * 8
-				arriving = true
-				arrivalKey = facing
-				facing = east
-				flash = 0
-				lightingTrail = false
-			}
 			if remaining == 6 {
 				pose = 1
 				if leftFoot {
@@ -663,6 +643,20 @@ func walk(position uint16) {
 			} else if remaining == 1 {
 				pose = 0
 			}
+		}
+		// Position points to the destination during a step. Check it only
+		// at rest, including the update when protection expires.
+		if remaining == 0 && currentRoom == forestRoom && grace == 0 &&
+			sms.EnvironmentFlags(Trees, position)&hazard != 0 && takeDamage() {
+			// The western road is clear on either side of the root puzzle.
+			position = trailRow * columns
+			x = 0
+			y = trailRow * 8
+			arriving = true
+			arrivalKey = facing
+			facing = east
+			flash = 0
+			lightingTrail = false
 		}
 	}
 }

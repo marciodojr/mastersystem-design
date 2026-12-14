@@ -289,16 +289,16 @@ func TestGrimoiresVillage(t *testing.T) {
 		checkRoomPixels(t, machine, 18, 6, func(pixel int) byte { return colors[0][project.Tiles.Tiles[182][pixel]] })
 		advanceRoom(t, machine, input.ButtonUp, 8)
 		advanceRoom(t, machine, input.ButtonDown, 8) // re-enter during grace
-		advanceRoom(t, machine, 0, 60)
+		advanceRoom(t, machine, 0, 4)
 		hearts = 2
 		check(48, 144, "south0")
-		move(input.ButtonRight, 1, 18, 7, "east0") // still on the same patch
-		move(input.ButtonUp, 1, 17, 7, "north0")
-		advanceRoom(t, machine, input.ButtonDown, 8)
-		advanceRoom(t, machine, 0, 60)
+		advanceRoom(t, machine, input.ButtonRight, 8) // still on the same patch
+		advanceRoom(t, machine, 0, 24)                // wait on the patch past the first 48 updates
 		hearts = 1
-		check(56, 144, "south0")
-		move(input.ButtonUp, 1, 17, 7, "north0")
+		check(56, 144, "east0")
+		advanceRoom(t, machine, input.ButtonUp, 8)
+		advanceRoom(t, machine, 0, 60) // off the patch when protection expires
+		check(56, 136, "north0")
 		advanceRoom(t, machine, input.ButtonDown, 72)
 		hearts = 3
 		check(0, 128, "east0")
@@ -633,10 +633,10 @@ func TestGrimoiresVillage(t *testing.T) {
 	// Carry two hearts through all three rooms, then verify reset refills health.
 	move(input.ButtonLeft, 9, 16, 6, "west0")
 	advanceRoom(t, machine, input.ButtonDown, 16)
+	advanceRoom(t, machine, input.ButtonUp, 16)
 	advanceRoom(t, machine, 0, 60)
 	hearts = 2
-	check(48, 144, "south0")
-	move(input.ButtonUp, 2, 16, 6, "north0")
+	check(48, 128, "north0")
 	move(input.ButtonLeft, 6, 16, 0, "west0")
 	cross(16)
 	cross(16)
