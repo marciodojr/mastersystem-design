@@ -139,7 +139,10 @@ func TestPlacementAndStaleReview(t *testing.T) {
 	path := example(t, "grimoires")
 	m := project(t, path)
 	art := "../../../docs/games/grimoires/art/objects/pillar-fragment/"
-	args := []string{"tilesets", "convert", "--source", art + "concept.webp", "--recipe", art + "import.json"}
+	// Import the original reduction as a separate study alongside the shipped set.
+	recipe := filepath.Join(t.TempDir(), "study.json")
+	saveFile(t, recipe, bytes.Replace(readFile(t, art+"import.json"), []byte("Broken pillar"), []byte("Pillar study"), 1))
+	args := []string{"tilesets", "convert", "--source", art + "concept.webp", "--recipe", recipe}
 	review := runSheet(t, path, "", append(args, "--out", filepath.Join(t.TempDir(), "cancel"))...)
 	before := readFile(t, path)
 	saveFile(t, path, append(before, '\n'))
@@ -152,10 +155,10 @@ func TestPlacementAndStaleReview(t *testing.T) {
 	if applied.Added != 4 || !reflect.DeepEqual(m.Rooms, saved.Rooms) || !reflect.DeepEqual(m.Tilemap, saved.Tilemap) {
 		t.Fatal("set-only import changed map")
 	}
-	set := []string{"tilesets", "place", "--set", "Broken pillar"}
+	set := []string{"tilesets", "place", "--set", "Pillar study"}
 	runSheet(t, path, "outside", append(set, "--room", "dungeon", "--layer", "base", "--x", "31", "--y", "0")...)
 	r := reviewed(t, path, append(set, placement...)...)
-	if len(r.Changes) != 4 || r.Budget.Slots != 322 || r.Added != 0 {
+	if len(r.Changes) != 4 || r.Budget.Slots != 326 || r.Added != 0 {
 		t.Fatal(r)
 	}
 	placed := project(t, path)
@@ -165,7 +168,7 @@ func TestPlacementAndStaleReview(t *testing.T) {
 	if !reflect.DeepEqual(saved, placed) {
 		t.Fatal("unrelated data changed")
 	}
-	r = reviewed(t, path, "tilesets", "place", "--set", "Broken pillar", "--room", "dungeon", "--layer", "scenery", "--x", "5", "--y", "10")
+	r = reviewed(t, path, "tilesets", "place", "--set", "Pillar study", "--room", "dungeon", "--layer", "scenery", "--x", "5", "--y", "10")
 	if len(r.Changes) != 4 || !reflect.DeepEqual(placed.Rooms[1].Tilemap, project(t, path).Rooms[1].Tilemap) {
 		t.Fatal("scenery changed base")
 	}

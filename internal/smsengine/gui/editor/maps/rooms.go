@@ -169,12 +169,30 @@ func (w *Editor) SaveRooms(cfg *project.Config, graphics tile.Project) error {
 		}
 		if i == 0 {
 			cfg.Tilemap = &l.Visual
-			cfg.Environment, cfg.Scenery, cfg.Placements = l.Environment, l.Scenery, l.Placements
+			if cfg.Environment != nil || hasLayerData(l.Environment) {
+				cfg.Environment = l.Environment
+			}
+			if cfg.Scenery != nil || hasLayerData(l.Scenery) {
+				cfg.Scenery = l.Scenery
+			}
+			cfg.Placements = l.Placements
 		} else {
 			cfg.Rooms = append(cfg.Rooms, rombuild.Room{ID: w.RoomID(i), Tilemap: l.Visual, Scenery: l.Scenery, Environment: l.Environment, Placements: l.Placements})
 		}
 	}
 	return nil
+}
+
+func hasLayerData[T comparable](rows [][]T) bool {
+	var zero T
+	for _, row := range rows {
+		for _, cell := range row {
+			if cell != zero {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func (w *Editor) RoomDropdown() ui.Dropdown {

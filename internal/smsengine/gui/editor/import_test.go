@@ -12,6 +12,7 @@ import (
 
 	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tileset"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/history"
@@ -233,7 +234,7 @@ func TestImportBrowseWebP(t *testing.T) {
 	a.layer = "base"
 	a.slot = 1
 	w.previewImport()
-	if !a.canApply() || a.review.plan.Added != 4 || a.review.plan.Budget.Slots != 322 || a.review.plan.Name != "Fragment" {
+	if !a.canApply() || a.review.plan.Added != 4 || a.review.plan.Budget.Slots != 326 || a.review.plan.Name != "Fragment" {
 		t.Fatal("expected pillar preview", a.message)
 	}
 	importClick(t, w, l.controls["cancel"].Min)
@@ -749,5 +750,50 @@ func TestImportDungeonReplacement(t *testing.T) {
 	}
 	if !strings.Contains(w.Logs.Lines[len(w.Logs.Lines)-1].Text, "Imported concept") || w.Logs.Latest.Kind != ui.StatusSuccess {
 		t.Fatal(w.Logs.Latest)
+	}
+}
+
+func TestImportBasePreservesMissingAssets(t *testing.T) {
+	w := openGraphicsFixture(t, "gotiles")
+	cfg, err := w.project.ReadConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows := tilemap.NewLayers().Visual
+	for _, row := range rows {
+		for x := range row {
+			row[x].TileID = 1
+		}
+	}
+	cfg.Tilemap = &rows
+	if err = w.project.SaveConfig(cfg); err != nil {
+		t.Fatal(err)
+	}
+	if err = w.open(w.project.Root); err != nil {
+		t.Fatal(err)
+	}
+	w.selectArtwork(importFixture(t, w))
+	w.importer.setSize(image.Pt(2, 2))
+	w.importer.layer = "base"
+	w.previewImport()
+	if !w.importer.canApply() {
+		t.Fatal(w.importer.message)
+	}
+	planned := w.importer.review.plan.Manifest
+	if err = w.applyImport(); err != nil {
+		t.Fatal(err)
+	}
+	if err = w.save(); err != nil {
+		t.Fatal(err)
+	}
+	saved, err := w.project.ReadConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if saved.Sound != nil || saved.ActorLibrary != nil || saved.Environment != nil || saved.Scenery != nil {
+		t.Fatal("unrelated assets added")
+	}
+	if !reflect.DeepEqual(saved.Tiles, planned.Tiles) || !reflect.DeepEqual(saved.Tilemap, planned.Tilemap) {
+		t.Fatal("sheet or map differs from preview")
 	}
 }

@@ -28,7 +28,7 @@ mkdir -p romkit/build
 go run ./cmd/smsengine-cli rom build -o romkit/build/grimoires.sms romkit/examples/grimoires/smsengine.json
 ```
 
-The Go source and all 309 editable tile patterns, map cells and palettes are original contributions under the [repository license](../../../LICENSE). The manifest holds the editable art. See the [individual concept drawings and tile references](../../../docs/games/grimoires/art-direction.md) for character, object and room designs. The build regenerates binary exports locally.
+The Go source and all 313 editable tile patterns, map cells and palettes are original contributions under the [repository license](../../../LICENSE). The manifest holds the editable art. See the [individual concept drawings and tile references](../../../docs/games/grimoires/art-direction.md) for character, object and room designs. The build regenerates binary exports locally.
 
 The traveler’s cape flutters while standing and walking. It trails to the right when facing west.
 

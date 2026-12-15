@@ -28,7 +28,7 @@ art="$work/scene/orientations.png"
 name=Orientations
 cp "$project" "$work/original.json"
 if "$cli" tilesets convert "$project" --source "$art" --name "$name" \
-  --columns 4 --rows 3 --exact --optimize=false --out "$work/over" 2>"$work/error"; then
+  --columns 4 --rows 3 --exact --optimize=false --layer base --x 14 --y 10 --out "$work/over" 2>"$work/error"; then
   echo "Unexpected success above capacity" >&2
   exit 1
 fi
@@ -36,7 +36,7 @@ grep -F '454 editable patterns exceed the 448 background slots' "$work/error"
 cmp "$project" "$work/original.json"
 ```
 
-Exact matching needs ten patterns here. Retry with the default flip and rotation matching. For other overflows, check the whole project budget, reduce the requested area or revise the sheet with the artist. Never delete unrelated tiles to make space.
+Exact matching needs ten patterns here. A set-only import stores them outside the slot budget. The placement above requires all ten. Retry with the default flip and rotation matching. For other overflows, check the whole project budget, reduce the requested area or revise the sheet with the artist. Never delete unrelated tiles to make space.
 
 ## Preview and refine
 

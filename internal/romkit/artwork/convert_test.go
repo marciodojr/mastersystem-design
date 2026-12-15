@@ -159,7 +159,7 @@ func TestPillar(t *testing.T) {
 		t.Fatal(err)
 	}
 	usage, err := m.BackgroundUsage()
-	if err != nil || usage != (rombuild.BackgroundUsage{Editable: 309, Generated: 9, Slots: 318, PatternBytes: 10176, Remaining: 130}) {
+	if err != nil || usage != (rombuild.BackgroundUsage{Editable: 313, Generated: 9, Slots: 322, PatternBytes: 10304, Remaining: 126}) {
 		t.Fatal(usage, err)
 	}
 	const subject = "../../../docs/games/grimoires/art/objects/pillar-fragment/"
@@ -168,7 +168,15 @@ func TestPillar(t *testing.T) {
 	if err := json.Unmarshal(read(t, subject+"import.json"), &recorded); err != nil {
 		t.Fatal(err)
 	}
-	// The approved artwork uses the original version 1 sampling contract.
+	var production Recipe
+	if err := json.Unmarshal(read(t, subject+"recipe.json"), &production); err != nil {
+		t.Fatal(err)
+	}
+	final := checkReplay(t, data, nil, production, nil)
+	if final.Recipe.Palette != pair[1] || final.Recipe.Slot != 1 || !reflect.DeepEqual(final.Patterns, m.Tiles.Tiles[309:]) {
+		t.Fatal("game differs from production recipe")
+	}
+	// Keep the original version 1 sampling study reproducible.
 	a := checkReplay(t, data, nil, recorded, nil)
 	want := Recipe{Version: 1, Name: "Broken pillar", Columns: 2, Rows: 2, Palette: pair[1], Slot: 1,
 		Crop: image.Rect(0, 0, 1254, 1254), SourceSHA256: fmt.Sprintf("%x", sha256.Sum256(data))}

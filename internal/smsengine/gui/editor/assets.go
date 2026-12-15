@@ -182,8 +182,16 @@ func (w *workspace) save() error {
 	if err := cfg.SetGraphics(tiles); err != nil {
 		return err
 	}
-	cfg.TileLayout, cfg.Sound = layout, &effects
-	cfg.ActorLibrary = &w.actors.Library
+	cfg.TileLayout = layout
+	// A minimal project can open with placeholder editors. Preserve omitted
+	// assets on a Tiles-only save, including a base-layer placement.
+	if cfg.Sound != nil || w.sound.HasUnsavedChanges() || len(w.History.Bindings) > 0 {
+		cfg.Sound = &effects
+	}
+	lib := &w.actors.Library
+	if cfg.ActorLibrary != nil || len(lib.Sprites)+len(lib.Entities)+len(lib.Animations) > 0 {
+		cfg.ActorLibrary = lib
+	}
 	if w.Map.Room.Visual != nil {
 		if err := w.Map.SaveRooms(&cfg, tiles); err != nil {
 			return err
