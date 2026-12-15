@@ -37,17 +37,17 @@ func (a *artImport) enabled(id string) bool {
 	case "x", "y":
 		return a.layer != ""
 	case "uncrop":
-		return a.original != nil && a.crop != a.original.Bounds()
+		return a.sampledSource != nil && a.crop != a.sampledSource.Bounds()
 	case "crop":
-		return a.original != nil
-	case "smaller", "larger", "fit", "pick", "erase", "pencil", "lines":
+		return a.sampledSource != nil
+	case "smaller", "larger", "fit", "original", "indexed":
 		return a.review != nil
 	case "reset":
-		return len(a.edits) > 0
+		return !a.showOriginal && len(a.edits) > 0
 	case "apply":
 		return a.canApply()
-	case "grid":
-		return a.review != nil
+	case "grid", "pick", "erase", "pencil", "lines":
+		return !a.showOriginal && a.review != nil
 	case "scene":
 		return a.layer != "" && a.review != nil && a.review.scene != nil
 	}
@@ -65,7 +65,9 @@ var swatchIDs = func() [16]string {
 var importOrder = func() []string {
 	ids := []string{"info", "settings", "name", "columns", "rows", "columnsSlider", "rowsSlider", "native", "ratio", "optimize", "exact", "colors", "palette0", "palette1"}
 	ids = append(ids, swatchIDs[:]...)
-	ids = append(ids, "background", "destination", "none", "base", "scenery", "x", "y", "scene", "grid", "preview", "cancel", "apply")
+	ids = append(ids, "background", "destination", "none", "base", "scenery", "x", "y", "scene")
+	ids = append(ids, importViews...)
+	ids = append(ids, "grid", "preview", "cancel", "apply")
 	return append(ids, importTools...)
 }()
 
@@ -118,7 +120,7 @@ func (a *artImport) moveCursor(delta image.Point, l importLayout) {
 	case "scene":
 		a.placement = clamp(a.placement, l.scene.Size().Div(8))
 	case "grid":
-		a.pixel = clamp(a.pixel, a.review.grid.Bounds().Size())
+		a.pixel = clamp(a.pixel, a.review.Grid.Bounds().Size())
 		b, z := a.gridBounds(l.grid)
 		p := b.Min.Add(a.pixel.Mul(z))
 		// Keep the entire keyboard cursor in view on zoomed sheets.

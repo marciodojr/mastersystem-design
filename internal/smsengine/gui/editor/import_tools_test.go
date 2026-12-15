@@ -8,6 +8,7 @@ import (
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 )
 
 func TestImportCropSource(t *testing.T) {
@@ -56,7 +57,7 @@ func TestImportCropSource(t *testing.T) {
 			t.Fatal("new selection", got)
 		}
 		click("useCrop")
-		if !a.canApply() || a.review.result.Recipe.Crop != image.Rect(8, 8, 16, 16) || a.number("columns") != 12 || a.number("rows") != 12 || len(a.edits) != 0 {
+		if !a.canApply() || a.review.Result.Recipe.Crop != image.Rect(8, 8, 16, 16) || a.number("columns") != 12 || a.number("rows") != 12 || len(a.edits) != 0 {
 			t.Fatal("crop did not reach conversion", a.crop, a.message)
 		}
 		if a.pixelIndex(image.Point{}) != a.pixelIndex(image.Pt(95, 95)) {
@@ -91,6 +92,62 @@ func TestImportCropSource(t *testing.T) {
 	}
 }
 
+func TestImportToolbarAndSectionGeometry(t *testing.T) {
+	for _, size := range []image.Point{{initialWidth, initialHeight}, {minWidth, minHeight}} {
+		a := artImport{collapsed: make(map[string]bool)}
+		checkTools := func(l importLayout, tools []string) {
+			t.Helper()
+			for i, id := range tools {
+				r := l.controls[id]
+				if l.toolbar.Format != ui.IconOnly || r.Size() != ui.IconOnly.Size() ||
+					!r.In(l.toolbar.Bounds) || r != l.toolbar.CenteredButton(i, len(tools)) {
+					t.Fatalf("%v: %s has incorrect toolbar bounds %v", size, id, r)
+				}
+			}
+		}
+		l := a.layout(size)
+		checkTools(l, importTools)
+		for _, id := range importViews {
+			r := l.controls[id]
+			if r.Empty() || !r.In(l.panel.Bounds) || r.Overlaps(l.grid) || r.Overlaps(l.panel.Header) ||
+				l.controls["original"].Overlaps(l.controls["indexed"]) {
+				t.Fatalf("%v: %s overlaps the canvas or another control", size, id)
+			}
+		}
+		// The usual first view collapses Import info. Leave the first destination row
+		// visible at default size and the complete Palette heading at minimum size.
+		a.collapsed["info"] = true
+		initial := a.layout(size)
+		if !initial.controls["colors"].In(initial.body) || size.X == initialWidth && !initial.controls["base"].In(initial.body) {
+			t.Fatalf("%v: initial inspector clips a control at the footer", size)
+		}
+		a.collapsed["info"] = false
+		first := [...]image.Rectangle{l.summary, l.controls["name"].Sub(image.Pt(0, 23)), l.controls["palette0"], l.controls["none"]}
+		last := [...]image.Rectangle{l.source, l.controls["exact"], l.controls["background"], l.scene}
+		for i, s := range importSections {
+			header, body := l.controls[s.id], l.sectionBodies[i]
+			if body.Min.Y != header.Max.Y || first[i].Min.Y-body.Min.Y < ui.PanelButtonGap ||
+				!first[i].In(body) || !last[i].In(body) || last[i].Max.Y >= body.Max.Y {
+				t.Fatalf("%v: %s header %v and body %v do not frame %v through %v", size, s.id, header, body, first[i], last[i])
+			}
+			if i+1 < len(importSections) && body.Max.Y >= l.controls[importSections[i+1].id].Min.Y {
+				t.Fatalf("%v: %s reaches next section", size, s.id)
+			}
+			a.collapsed[s.id] = true
+			if !a.layout(size).sectionBodies[i].Empty() {
+				t.Fatalf("%v: collapsed %s still has a body", size, s.id)
+			}
+			a.collapsed[s.id] = false
+		}
+		a.panel.Scroll = l.options.ContentExtent
+		if end := a.layout(size); !end.scene.In(end.body) || end.scene.Overlaps(end.controls["apply"]) {
+			t.Fatalf("%v: scene inaccessible above footer", size)
+		}
+		a.cropping = &cropSelection{}
+		checkTools(a.layout(size), cropTools)
+	}
+}
+
 func TestImportInspectorAndTools(t *testing.T) {
 	w := openGraphicsFixture(t, "gotiles")
 	w.Layout(minWidth, minHeight)
@@ -105,14 +162,8 @@ func TestImportInspectorAndTools(t *testing.T) {
 		}
 		importClick(t, w, r.Min.Add(image.Pt(5, 5)))
 	}
-	l := a.layout(w.Size)
-	for _, id := range importTools {
-		if !l.controls[id].In(l.toolbar) {
-			t.Fatal("toolbar overflow", id)
-		}
-	}
 	click("settings")
-	l = a.layout(w.Size)
+	l := a.layout(w.Size)
 	if !l.controls["name"].Empty() {
 		t.Fatal("field still visible")
 	}
@@ -166,7 +217,7 @@ func TestImportInspectorAndTools(t *testing.T) {
 func TestImportCropHandles(t *testing.T) {
 	full := image.Rect(0, 0, 100, 100)
 	l := importLayout{grid: image.Rect(0, 0, 200, 200)}
-	w := &workspace{importer: &artImport{original: image.NewGray(full)}}
+	w := &workspace{importer: &artImport{sampledSource: image.NewGray(full)}}
 	for _, tt := range []struct {
 		point  image.Point
 		cursor ebiten.CursorShapeType
@@ -204,5 +255,99 @@ func TestImportCropHandles(t *testing.T) {
 	w.updateCrop(interaction.Input{Cursor: image.Pt(-50, -50)}, l)
 	if c.rect != image.Rect(0, 0, 80, 80) {
 		t.Fatal("outside image", c.rect)
+	}
+}
+
+func TestImportComparison(t *testing.T) {
+	w := openGraphicsFixture(t, "gotiles")
+	w.Layout(minWidth, minHeight)
+	path := importFixture(t, w)
+	w.selectArtwork(path)
+	defer w.closeImport()
+	a := w.importer
+	l := a.layout(w.Size)
+	click := func(id string) { importClick(t, w, l.controls[id].Min) }
+	key := func(k string) { w.updateImport(interaction.Input{Keys: []string{k}}) }
+	if a.showOriginal || !a.canApply() {
+		t.Fatal("should start in Indexed", a.message)
+	}
+	grid, _ := a.gridBounds(l.grid)
+	importClick(t, w, grid.Min)
+	click("lines")
+	center := l.grid.Min.Add(l.grid.Size().Div(2))
+	w.updateImport(interaction.Input{Cursor: center, WheelY: 1})
+	grid, zoom := a.gridBounds(l.grid)
+	pan := a.pan
+	review := a.review
+	pixels := bytes.Clone(review.Grid.Pix)
+	if len(a.edits) != 1 || !a.hideGrid || pan == (image.Point{}) {
+		t.Fatal("expected a corrected, zoomed sheet")
+	}
+	// Navigation must still work with the reviewed bytes after the file disappears.
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	click("original")
+	if !a.showOriginal || a.originalBounds(l.grid) != grid {
+		t.Fatal("source does not align with the reviewed grid")
+	}
+	for _, id := range []string{"pencil", "pick", "erase", "reset", "lines", "grid"} {
+		if a.enabled(id) {
+			t.Fatal("Original enabled", id)
+		}
+		click(id)
+	}
+	click("original")
+	key("Tab")
+	key("Space")
+	if a.showOriginal || a.focus != "indexed" || !a.enabled("grid") {
+		t.Fatal("keyboard did not restore Indexed")
+	}
+	if a.review != review || !bytes.Equal(pixels, a.review.Grid.Pix) || len(a.edits) != 1 ||
+		a.zoom != zoom || a.pan != pan || !a.hideGrid || w.hasUnsavedChanges() || w.canRestore(false) {
+		t.Fatal("comparison changed the draft, review, viewport or project")
+	}
+	w.updateImport(interaction.Input{Keys: []string{"Tab"}, Shift: true})
+	key("Enter")
+	w.updateImport(interaction.Input{Cursor: center, WheelY: 1})
+	if !a.showOriginal || a.zoom != zoom+2 {
+		t.Fatal("zoom unavailable on Original")
+	}
+	w.updateImport(interaction.Input{Cursor: center, Right: interaction.Button{Clicked: true, Down: true}})
+	w.updateImport(interaction.Input{Cursor: center.Add(image.Pt(8, 8)), Right: interaction.Button{Down: true}})
+	w.updateImport(interaction.Input{})
+	moved := a.originalBounds(l.grid)
+	click("indexed")
+	if b, _ := a.gridBounds(l.grid); b != moved || b == grid {
+		t.Fatal("pan and zoom must follow the view")
+	}
+	click("cancel")
+	if w.importer != nil || w.canRestore(false) || w.hasUnsavedChanges() {
+		t.Fatal("cancel changed history")
+	}
+}
+
+func TestImportOriginalCropAndPadding(t *testing.T) {
+	w := openGraphicsFixture(t, "gotiles")
+	w.selectArtwork(importFixture(t, w))
+	defer w.closeImport()
+	a := w.importer
+	l := a.layout(w.Size)
+	importClick(t, w, l.controls["original"].Min)
+	importClick(t, w, l.controls["native"].Min)
+	w.commitCrop(image.Rect(0, 0, 9, 10))
+	b, z := a.gridBounds(l.grid)
+	src := a.originalBounds(l.grid)
+	if src.Min != b.Min || src.Size() != image.Pt(9, 10).Mul(z) || b.Size() != image.Pt(16, 16).Mul(z) {
+		t.Fatal("source stretched into padding", src, b)
+	}
+	clip := image.Rectangle{Min: src.Min, Max: src.Min.Add(image.Pt(z+1, 1))}
+	pixels := a.originalPixels(src, clip)
+	if pixels.RGBAAt(src.Min.X+z-1, src.Min.Y).R != 255 || pixels.RGBAAt(src.Min.X+z, src.Min.Y).R != 0 {
+		t.Fatal("magnification blurred original pixels")
+	}
+	w.commitCrop(image.Rect(1, 1, 10, 11))
+	if a.focus != "original" || a.originalPixels(src, clip).RGBAAt(src.Min.X, src.Min.Y).R != 0 {
+		t.Fatal("source outside the crop is visible")
 	}
 }

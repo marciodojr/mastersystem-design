@@ -173,9 +173,13 @@ Ordinary tests and the example above do not need ROM files. Use only ROMs you ha
 
 Run `python3 .agents/skills/verify-frontend/scripts/deps.py` from the repository root. Add `--list` for the package inventory. The [UI workflow](.github/workflows/ui.yml) runs the same check. It uses `go list -deps -test` for the active platform and build settings and prints import paths on failure. Keep the package-specific checks above for stricter boundaries such as ROMKit’s ban on all frontend imports.
 
+Shared controls in `internal/frontend/ui` can depend on interaction primitives. Keep application packages under `internal/smsengine` and both ROMKit trees out of their dependency graph, including test helpers. Test the audit with `python3 -B -m unittest discover -s .agents/skills/verify-frontend/scripts`.
+
 Only the Ebitengine adapter, shared UI, tile preview and editor views may use Ebitengine directly. Project storage stays display-free. The bundled command, application router and GUI launcher may depend on it indirectly. Use `view.Input.Events` in editors and keep `inpututil` polling in `ui.ReadInput`.
 
 ## Generate and check the UI
+
+Start with the [editor contribution skill](.agents/skills/contribute-editor/SKILL.md). Identify the [closest screen](docs/frontend-catalog.md#workspace-references), the [operation and its owner](docs/milestones/110-editor-operations.md), what state can change and how to verify it. Use the existing reference directly for routine fixes. For a new panel, layout or interaction convention, follow the [design step](.agents/skills/design-frontend/SKILL.md). Show both window sizes in context and agree on the visual direction before full implementation. Flag changes in package ownership or dependency direction in the plan. [Worked examples](docs/milestones/111-frontend-planning.md)
 
 Find the owner by searching the action or label in YAML. For example, run `rg -n -F 'project.save' internal/smsengine/gui/editor -g '*.yaml'`. Follow the relevant manifest reference and [catalog row](docs/frontend-catalog.md). See [common YAML changes](docs/frontend-guide.md#common-changes) and [registering a capability](docs/frontend-guide.md#register-a-go-capability). Edit the YAML, then run these commands from the repository root. Both commands work without a display.
 
@@ -191,6 +195,8 @@ Test the affected package first. For broader Tile, Map and Sound changes, follow
 Define editor commands and mouse gesture keys in the owning editor’s `ui/shortcuts.yaml`. Keep shared commands in [shell shortcuts](internal/smsengine/gui/editor/shell/ui/shortcuts.yaml). See [keyboard shortcuts and mouse gestures](docs/frontend-guide.md#keyboard-shortcuts-and-mouse-gestures) for scopes and migration. Commit UI YAML and its checked-in generated Go together. Rebuild the affected command to see changes. Plain `go build` uses the checked-in definitions.
 
 ## Verify shared controls
+
+For Tiles and Import, run the [workspace probe](.agents/skills/verify-frontend/SKILL.md#tiles-and-import-references) under Linux Xvfb with xauth, xdotool and ImageMagick. It compares both window sizes, switches between Original and Indexed, clicks Crop and Cancel, checks focus and verifies the disabled preview. Inspect the saved differences and [explain intentional reference changes](docs/milestones/112-frontend-checks.md#review-a-difference). Review the operation and its tests separately for duplicated rules.
 
 For automated Emulator toolbar checks, use the [toolbar visual verification skill](.agents/skills/verify-toolbar-visual/SKILL.md). It uses Xvfb and xdotool to check rendering and click routing in an isolated X11 display and saves toolbar crops for investigating failures. Use `--hover-only` for the baseline, repeat `--case` to select variants such as `--case order --case vertical`, or omit both for the full suite. The probe checks generated files before building.
 

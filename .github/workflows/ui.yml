@@ -12,15 +12,17 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-      - name: Audit Ebitengine imports including tests
-        run: python3 .agents/skills/verify-frontend/scripts/deps.py
+      - name: Audit Ebitengine and shared UI imports including tests
+        run: |
+          python3 -B -m unittest discover -s .agents/skills/verify-frontend/scripts
+          python3 .agents/skills/verify-frontend/scripts/deps.py
       - name: Check generated files and assemble Tile, Map and Sound UI without a display
         env:
           CGO_ENABLED: '0'
         run: |
           unset DISPLAY WAYLAND_DISPLAY
           go run ./internal/uigen -all -check
-          go test -count=1 ./internal/playback ./internal/frontend/interaction ./internal/romkit ./internal/uigen ./internal/romkit/tileui ./internal/romkit/mapui ./internal/romkit/projectassets ./internal/romkit/sound ./internal/edit ./internal/command ./internal/smsengine/cli ./internal/smsengine/history ./internal/smsengine/gui/editor/project ./cmd/smsengine-cli
+          go test -count=1 ./internal/playback ./internal/frontend/interaction ./internal/romkit ./internal/uigen ./internal/romkit/tileui ./internal/romkit/mapui ./internal/romkit/projectassets ./internal/romkit/sound ./internal/romkit/artwork ./internal/edit ./internal/command ./internal/smsengine/cli ./internal/smsengine/history ./internal/smsengine/gui/editor/project ./cmd/smsengine-cli
           go list -deps ./internal/playback ./internal/uigen ./internal/romkit/tileui ./internal/romkit/mapui ./internal/romkit/projectassets ./internal/romkit/sound ./internal/edit ./internal/smsengine/history ./cmd/smsengine-cli > "$RUNNER_TEMP/ui-deps"
           if grep -Ei 'ebiten|glfw|internal/frontend|internal/smsengine/gui|internal/smsengine$' "$RUNNER_TEMP/ui-deps"; then
             echo "Unexpected desktop dependency"
@@ -29,5 +31,18 @@ jobs:
       - name: Verify desktop Tile, Map and Sound factories and handlers
         run: |
           sudo apt-get update
-          sudo apt-get install -y xvfb xauth libx11-dev libxcursor-dev libxrandr-dev libxinerama-dev libxi-dev libxrender-dev libxext-dev libxxf86vm-dev libgl-dev libasound2-dev
+          sudo apt-get install -y xvfb xauth xdotool imagemagick libx11-dev libxcursor-dev libxrandr-dev libxinerama-dev libxi-dev libxrender-dev libxext-dev libxxf86vm-dev libgl-dev libasound2-dev
           xvfb-run -a go test -count=1 ./internal/romkit ./internal/frontend/ui ./internal/smsengine/...
+      - name: Compare Tiles and Import with workspace references
+        env:
+          EGL_PLATFORM: x11
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          xvfb-run -a -s '-screen 0 1280x960x24' python3 .agents/skills/verify-frontend/scripts/workspace.py --out "$RUNNER_TEMP/workspace-check"
+      - name: Keep workspace differences on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: workspace-check
+          path: ${{ runner.temp }}/workspace-check
+          if-no-files-found: ignore

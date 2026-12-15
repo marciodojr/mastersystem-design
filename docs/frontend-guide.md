@@ -86,13 +86,15 @@ For a preview derived from local Tiles, subscribe with `View.OnTilesChanged` onc
 
 ### Contribute an editor operation
 
-Follow **Duplicate** in Sound for a complete example. For a new control, start with the existing editor and host responsibilities.
+Start with the smallest change. [Move an existing control](milestones/110-editor-operations.md#move-a-control) or [add a shortcut](milestones/110-editor-operations.md#bind-an-existing-command) in the owning YAML. Preserve the command ID and regenerate. For a new operation in one editor, follow **Duplicate** in Sound.
 
 1. **Test the domain operation.** [InsertStepAfter](../internal/romkit/sound/library.go) copies the duration and clones channel updates for a duplicate. A blank step holds the preceding settings. [Domain tests](../internal/romkit/sound/library_test.go) check independent storage and rejection of an invalid index.
 2. **Bind the operation to a view.** The [Sound module](../internal/smsengine/gui/editor/sound/module.go) binds update and draw callbacks for each mode with a panel factory. `NewEmbedded` assembles the module for each project. Register the step handler with its availability predicate. The qualified ID is `sound.step.duplicate`. The separate `sound.effect.add` and `sound.step.add` commands illustrate why the group matters.
 3. **Connect the control.** Keep the local action in the [steps list](../internal/smsengine/gui/editor/sound/ui/timeline.yaml). For a new action extend the [generator’s expected group](../internal/uigen/sound.go) and [rejection tests](../internal/uigen/sound_test.go). Run the [generation checks](../CONTRIBUTING.md#generate-and-check-the-ui). Rendering and hit testing use the same step bounds. The module checks that every compiled control has a handler before returning the view.
 4. **Keep edits reversible.** The domain handler marks the view changed. The workspace checkpoints an owned library snapshot together with its named effect bindings. A continuous adjustment uses [gesture capture](../internal/smsengine/gui/editor/sound/numbers.go) and records a single edit on release. Preview work belongs to the session and ends on navigation.
 5. **Check the project workflow.** Run the [module tests](../internal/smsengine/gui/editor/sound/module_test.go) and [workspace transactions](../internal/smsengine/gui/editor/project_history_test.go). On a temporary project, duplicate the first step, undo, verify that the original sequence returns, redo, save and reopen the project. Leave Sound during loop preview and check that playback stops. See the [desktop evidence and exceptions](milestones/62-sound-contracts.md).
+
+When an operation spans editors, follow [Tiles → Import](milestones/110-editor-operations.md#coordinate-multiple-editors). The workspace supplies unsaved assets and typed inputs to [ReviewArtwork](../internal/smsengine/gui/editor/project/import.go). It draws the returned preview, revalidates before committing and owns the combined undo entry. Keep reusable conversion and placement rules in ROMKit. Test the plan without a window and the transaction in the workspace.
 
 ### Workspace configuration
 
@@ -142,6 +144,8 @@ Use `map_canvas` for Map content. Set `scrollbars: false` in the component defin
 
 Use `CanvasDefinition.Layout` for panel geometry, `CanvasPanel.Viewport` for hit testing and the clipped surface from `Theme.DrawCanvas` for artwork. Use `CanvasPanel.Content` to calculate the artwork position, limits and bars. Pass the bars to `CanvasScroll.Update` before painting and draw them with `Theme.DrawCanvasScrollbars`. Keep separate `ui.CanvasPan` and `ui.CanvasScroll` state per editor.
 
+When two views show the same crop, follow [Original and Indexed](milestones/113-artwork-comparison.md#one-canvas-at-both-sizes). Reserve space in `CanvasPanel.Header` for the view buttons and leave the viewport intact. Share pan and zoom. Draw from the reviewed images and keep view selection out of the recipe. Disable editing in the read-only view for clicks and keyboard input alike.
+
 For an embedded editor with a fixed logical canvas, use `ui.FitSurface` to calculate its destination and `Surface.Local` to map pointer input back to editor coordinates. Draw and input should use the same surface transform. Clip content to its viewport before drawing scrollable content.
 
 ## Controls and input
@@ -151,6 +155,8 @@ Use `ui.Dropdown` for shared selection menus. The editor owns its option values 
 Use `Theme.DrawCheckbox` and `Theme.DrawStepSlider` for standard controls. Sliders map pointer positions with `StepSlider.StepAt`. `interaction.Input.CanvasWheel` separates vertical and horizontal scrolling from Ctrl/Command zoom, while `CanvasPanel.Content` and `CanvasScroll` provide scrollbar geometry and drag capture. Use the shared `Scrollbar` for panels and text views.
 
 Use one `ui.PanelState` per configured panel instance. `Layout` supplies header, body, resize, and scrollbar bounds; `Update` captures collapse, resize, scrollbar drag, and wheel scrolling before child controls. `Theme.DrawPanelSurface` draws the shared header and body using configured colors. Keep the panel state in its owning workspace so reused definitions remain independent.
+
+For expandable inspector sections, follow [Tiles → Import](images/frontend/import-1160.png). Give the header a `theme.Control` fill and the expanded body a darker `theme.Background` fill against the surrounding `theme.Panel`. Leave `ui.PanelPadding` above the first control or label and `ui.PanelButtonGap` between sections. Collapse removes the body and its padding from both drawing and scroll extent. Keep the footer outside the scrollable area. Check the [narrow view](images/frontend/import-848.png) and [section geometry](../internal/smsengine/gui/editor/import_layout.go).
 
 Declarative panel children refer to typed binding IDs. Binding field paths are validated identifiers, never expressions; the workspace registers explicit Go adapters for values that can be read or edited. A checkbox requires an editable boolean value binding; a dynamic label can use a read-only string or numeric value. `visible_when`, `enabled_when`, and `selected_when` reference read-only boolean predicate bindings. Integer collection bindings expose available Map tiles, and an editable integer selection references such a collection with `options`. Clicking a tile in the Map picker writes the selection through its typed adapter. The Map adapters expose selected tile/transform values and whether tile data is available.
 
@@ -197,6 +203,8 @@ The toolbar definition supplies the title and history and Grid controls. The ins
 
 Use `ui.LayoutWorkspaceToolbar` for the secondary bar below application navigation. Every workspace button in this bar uses `icon_only`, including Undo and Redo. Use the same bounds for clicks and drawing. Provide the action name on hover. Application navigation, global actions and labeled side rails retain `icon_name`. Titles, dropdowns and overflow menu rows retain their text.
 
+Keep the same format when entering a temporary tool such as [Import](images/frontend/import-1160.png) or [Crop](images/tiles-import-crop.png). Pass the toolbar's format to [the renderer](../internal/smsengine/gui/editor/tiles/toolbar.go) so the drawn icon and hit target agree.
+
 Use `icon_name` for the default icon above a visible name (76 × 50 logical pixels). Use `icon_only` for a centered icon in a square (36 × 36). Both formats use the same 18-pixel icon area, button states and tooltip descriptions. The [theme](../internal/frontend/ui/theme.yaml) sets `button_width`, `button_height` and `icon_only_button_size`. Use `ButtonFormat.Size` for layout and `Theme.DrawToolbarButton` for drawing. The existing `Theme.DrawIconButton` uses `icon_name`.
 
 ## Tile Editor mode configuration
@@ -230,3 +238,5 @@ The removal prompt uses one literal `{effect}` placeholder for the selected name
 ## Verification
 
 Use the [frontend verification skill](../.agents/skills/verify-frontend/SKILL.md) to select focused headless tests, [import checks](../CONTRIBUTING.md#check-ebitengine-dependencies) and desktop probes. Exercise the affected interaction at default and minimum supported sizes, including focus, modal routing, scrolling, drag capture, shortcuts, and clipping where relevant. Record the host, launch environment, behavior, and limits. Follow [Contributing](../CONTRIBUTING.md) for focused and integration checks.
+
+The [workspace probe](../.agents/skills/verify-frontend/SKILL.md#tiles-and-import-references) compares Tiles and Import with the catalog. For an intentional change, explain which region changed and why, inspect the differences at both sizes and replace only the affected frames. See [reviewing a difference](milestones/112-frontend-checks.md#review-a-difference).

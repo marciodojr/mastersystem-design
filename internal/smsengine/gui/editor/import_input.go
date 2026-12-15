@@ -108,7 +108,7 @@ func (a *artImport) resetGrid() {
 
 // Center a fitting sheet. For larger sheets clamp the pan to keep the edges reachable.
 func (a *artImport) gridBounds(view image.Rectangle) (image.Rectangle, int) {
-	size := a.review.grid.Bounds().Size()
+	size := a.review.Grid.Bounds().Size()
 	z := a.zoom
 	if z == 0 {
 		z = max(1, min(32, view.Dx()/size.X, view.Dy()/size.Y))
@@ -155,14 +155,14 @@ func (w *workspace) editGrid(in interaction.Input, l importLayout) {
 		a.pan = c.Sub(l.grid.Min).Sub(c.Sub(bounds.Min).Mul(a.zoom).Div(z))
 		return
 	}
-	if !in.Left.Clicked || !c.In(bounds) {
+	if !a.enabled("grid") || !in.Left.Clicked || !c.In(bounds) {
 		return
 	}
 	w.usePixelTool(c.Sub(bounds.Min).Div(z))
 }
 
 func (a *artImport) pixelIndex(p image.Point) byte {
-	r := a.review.result
+	r := a.review.Result
 	cell := r.Cells[p.Y/8*r.Recipe.Columns+p.X/8]
 	return cell.Transform.Apply(r.Patterns[cell.Pattern])[p.Y%8*8+p.X%8]
 }
@@ -300,6 +300,9 @@ func (w *workspace) updateImport(in interaction.Input) {
 		}
 	}
 	switch action {
+	case "original", "indexed":
+		a.showOriginal = action == "original"
+		return
 	case "settings", "info", "colors", "destination":
 		a.collapsed[action] = !a.collapsed[action]
 		return
@@ -310,7 +313,7 @@ func (w *workspace) updateImport(in interaction.Input) {
 		a.cropping = &cropSelection{rect: a.crop, focus: 2}
 		return
 	case "uncrop":
-		w.commitCrop(a.original.Bounds())
+		w.commitCrop(a.sampledSource.Bounds())
 		return
 	case "lines":
 		a.hideGrid = !a.hideGrid

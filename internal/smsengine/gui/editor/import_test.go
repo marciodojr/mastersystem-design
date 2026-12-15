@@ -64,21 +64,25 @@ func TestImportReviewAndPlacement(t *testing.T) {
 	if a.review == nil {
 		t.Fatal(a.message)
 	}
-	if a.review.plan.Placement.X != 5 || a.review.plan.Placement.Y != 10 || a.review.plan.Placement.Room != "dungeon" || len(a.review.plan.Changes) != 4 || a.review.scene.Bounds().Size() != image.Pt(256, 192) {
-		t.Fatal("unexpected placement", a.review.plan.Placement, len(a.review.plan.Changes), a.review.scene.Bounds())
+	if a.review.Plan.Placement == nil || a.review.Plan.Placement.X != 5 || a.review.Plan.Placement.Y != 10 || a.review.Plan.Placement.Room != "dungeon" || len(a.review.Plan.Changes) != 4 || a.review.scene.Bounds().Size() != image.Pt(256, 192) {
+		t.Fatal("unexpected placement", a.review.Plan.Placement, len(a.review.Plan.Changes), a.review.scene.Bounds())
 	}
 	w.updateImport(interaction.Input{Cursor: l.body.Min.Add(image.Pt(20, 20)), WheelY: 20})
 	l = a.layout(w.Size)
 	grid, _ := a.gridBounds(l.grid)
 	importClick(t, w, l.swatches[2].Min)
 	importClick(t, w, grid.Min)
-	if a.review == nil || len(a.edits) != 1 || a.review.result.Patterns[0][0] != 2 {
+	if a.review == nil || len(a.edits) != 1 || a.review.Result.Patterns[0][0] != 2 {
 		t.Fatal("pixel correction", a.message)
 	}
 	if w.hasUnsavedChanges() || !reflect.DeepEqual(before, w.History.Checkpoint(history.Tiles)) {
 		t.Fatal("preview mutated project")
 	}
-	expected := tileset.Converted(a.review.result)
+	expected := tileset.Converted(a.review.Result)
+	click("original")
+	if !a.showOriginal || !a.canApply() {
+		t.Fatal("Original must still allow applying the indexed edit")
+	}
 	click("apply")
 	if w.importer != nil || !w.hasUnsavedChanges() || !w.Map.Room.Dirty || !w.tiles.HasUnsavedChanges() {
 		t.Fatal("apply", a.message)
@@ -120,6 +124,28 @@ func TestImportReviewAndPlacement(t *testing.T) {
 	w.Map.SelectRoom(2)
 	if w.hasUnsavedChanges() || !history.MatchesRooms(projectState{w}.RoomSnapshots(), after.Rooms) {
 		t.Fatal("map changed on reload")
+	}
+}
+
+func TestImportRechecksUnsavedPalette(t *testing.T) {
+	w := openGraphicsFixture(t, "gotiles")
+	w.selectArtwork(importFixture(t, w))
+	a := w.importer
+	if !a.canApply() {
+		t.Fatal(a.message)
+	}
+	color := a.review.Result.Recipe.Palette[0] ^ 1
+	w.palettes.Apply("color", int(color))
+	before := w.History.Checkpoint(history.Tiles)
+	if err := w.applyImport(); err == nil || !strings.Contains(err.Error(), "Inputs changed") {
+		t.Fatal("accepted stale palette", err)
+	}
+	if w.importer != a || !reflect.DeepEqual(before, w.History.Checkpoint(history.Tiles)) {
+		t.Fatal("stale review changed the project or discarded the draft")
+	}
+	w.previewImport()
+	if !a.canApply() || a.review.Result.Recipe.Palette[0] != color {
+		t.Fatal("preview missed unsaved palette", a.message)
 	}
 }
 
@@ -165,7 +191,7 @@ func TestImportSetThenPlaceSamePatterns(t *testing.T) {
 		if a.review == nil {
 			t.Fatal(a.message)
 		}
-		if layer != "" && a.review.plan.Added != 0 {
+		if layer != "" && a.review.Plan.Added != 0 {
 			t.Fatal("duplicated set")
 		}
 		if err := w.applyImport(); err != nil {
@@ -234,7 +260,7 @@ func TestImportBrowseWebP(t *testing.T) {
 	a.layer = "base"
 	a.slot = 1
 	w.previewImport()
-	if !a.canApply() || a.review.plan.Added != 4 || a.review.plan.Budget.Slots != 326 || a.review.plan.Name != "Fragment" {
+	if !a.canApply() || a.review.Plan.Added != 4 || a.review.Plan.Budget.Slots != 326 || a.review.Plan.Name != "Fragment" {
 		t.Fatal("expected pillar preview", a.message)
 	}
 	importClick(t, w, l.controls["cancel"].Min)
@@ -316,7 +342,7 @@ func TestImportTabNavigation(t *testing.T) {
 	for i := range 16 {
 		tab(false, swatchIDs[i])
 	}
-	for _, id := range []string{"background", "destination", "none", "base", "scenery", "grid", "preview"} {
+	for _, id := range []string{"background", "destination", "none", "base", "scenery", "original", "indexed", "grid", "preview"} {
 		tab(false, id)
 	}
 	tab(false, "cancel")
@@ -382,7 +408,9 @@ func TestImportKeyboardCanvas(t *testing.T) {
 	if a.focus != "scene" || a.number("y") != 1 || !a.layout(w.Size).scene.In(l.body) {
 		t.Fatal("scene placement", a.focus, a.message)
 	}
-	key("Tab")
+	key("Tab") // Original
+	key("Tab") // Indexed
+	key("Tab") // Pixel grid
 	key("ArrowRight")
 	key("Space")
 	if len(a.edits) != 1 || a.edits[0].X != 1 {
@@ -455,12 +483,12 @@ func TestImportFilenameAsEditableName(t *testing.T) {
 	name.SelectAll(name.value)
 	w.updateImport(interaction.Input{Text: []rune("Custom")})
 	w.previewImport()
-	if name.value != "Custom" || a.review == nil || a.review.plan.Name != name.value {
+	if name.value != "Custom" || a.review == nil || a.review.Plan.Name != name.value {
 		t.Fatal("custom name", name.value, a.message)
 	}
 	name.value = ""
 	w.previewImport()
-	if name.value != "Floor detail.v2" || a.review == nil || a.review.plan.Name != name.value {
+	if name.value != "Floor detail.v2" || a.review == nil || a.review.Plan.Name != name.value {
 		t.Fatal("restored name", name.value, a.message)
 	}
 }
@@ -497,7 +525,7 @@ func TestImportSizeSliders(t *testing.T) {
 	l := w.importer.layout(w.Size)
 	check := func(cols, rows int) {
 		t.Helper()
-		if a.number("columns") != cols || a.number("rows") != rows || a.review == nil || a.review.result.Recipe.Columns != cols || a.review.result.Recipe.Rows != rows {
+		if a.number("columns") != cols || a.number("rows") != rows || a.review == nil || a.review.Result.Recipe.Columns != cols || a.review.Result.Recipe.Rows != rows {
 			t.Fatalf("wanted %d × %d, got %d × %d, %s", cols, rows, a.number("columns"), a.number("rows"), a.message)
 		}
 	}
@@ -563,7 +591,7 @@ func TestImportRailAndWorkspaceNavigation(t *testing.T) {
 			t.Fatal("could not leave Import", i)
 		}
 		clickRail(3)
-		if !w.importVisible() || w.importer != a || a.review == nil || a.review.plan.Name != "Custom" {
+		if !w.importVisible() || w.importer != a || a.review == nil || a.review.Plan.Name != "Custom" {
 			t.Fatal("lost import draft", i, a.message)
 		}
 	}
@@ -613,6 +641,7 @@ func TestImportReplaceDraft(t *testing.T) {
 	grid, _ := a.gridBounds(l.grid)
 	importClick(t, w, l.swatches[2].Min)
 	importClick(t, w, grid.Min)
+	importClick(t, w, l.controls["original"].Min)
 	review := a.review
 	if review == nil || len(a.edits) != 1 {
 		t.Fatal("fixture missing pixel edit", a.message)
@@ -626,7 +655,7 @@ func TestImportReplaceDraft(t *testing.T) {
 	}
 	checkDraft := func() {
 		t.Helper()
-		if w.importer != a || a.review != review || len(a.edits) != 1 || a.ink != 2 || a.picking() || a.replace.Open || w.hasUnsavedChanges() {
+		if w.importer != a || a.review != review || !a.showOriginal || len(a.edits) != 1 || a.ink != 2 || a.picking() || a.replace.Open || w.hasUnsavedChanges() {
 			t.Fatal("lost original draft")
 		}
 	}
@@ -668,7 +697,7 @@ func TestImportReplaceDraft(t *testing.T) {
 	checkDraft()
 	pick("Next.png")
 	next := w.importer
-	if next == nil || next == a || next.review == nil || next.fields["name"].value != "Next" || len(next.edits) != 0 || a.review != nil || w.hasUnsavedChanges() || w.canRestore(false) {
+	if next == nil || next == a || next.review == nil || next.showOriginal || next.fields["name"].value != "Next" || len(next.edits) != 0 || a.review != nil || w.hasUnsavedChanges() || w.canRestore(false) {
 		t.Fatal("replacement must start a fresh review without applying")
 	}
 }
@@ -727,13 +756,13 @@ func TestImportDungeonReplacement(t *testing.T) {
 	path := "../../../../docs/games/grimoires/art/environments/dungeon/concept.webp"
 	w.selectArtwork(path)
 	a := w.importer
-	if a.path != path || !a.canApply() || a.original == nil {
+	if a.path != path || !a.canApply() || a.sampledSource == nil {
 		t.Fatal(a.path, a.message, w.Logs.Latest.Text)
 	}
 	if len(w.Logs.Lines) != before+1 || !strings.Contains(w.Logs.Latest.Text, "Opened concept.webp") || strings.Contains(w.Logs.Latest.Text, "reduced") {
 		t.Fatal(w.Logs.Latest.Text)
 	}
-	if a.number("columns") != 32 || a.number("rows") != 24 || a.review.plan.Stored <= 512 {
+	if a.number("columns") != 32 || a.number("rows") != 24 || a.review.Plan.Stored <= 512 {
 		t.Fatal("unexpected reduction")
 	}
 	l := a.layout(w.Size)
@@ -779,7 +808,7 @@ func TestImportBasePreservesMissingAssets(t *testing.T) {
 	if !w.importer.canApply() {
 		t.Fatal(w.importer.message)
 	}
-	planned := w.importer.review.plan.Manifest
+	planned := w.importer.review.Plan.Manifest
 	if err = w.applyImport(); err != nil {
 		t.Fatal(err)
 	}

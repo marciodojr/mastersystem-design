@@ -26,7 +26,7 @@ Keep the hardware packages independent from the frontend so they can be tested w
 
 Frontend boundaries use logical controller state, native-size caller-owned completed video frames, and deterministic audio batches. Host key codes, windowing, scaling, audio-device negotiation, and playback pacing remain outside emulated hardware packages. See the [contributor learning path](concepts/README.md) for the corresponding Go and Ebitengine concepts.
 
-The bundled executable delegates command routing to [internal/smsengine](../internal/smsengine/app.go). The [CLI](../internal/smsengine/cli/cli.go) handles builds and assets. The standalone `smsengine-cli` imports this package directly so it can run without a display. The [GUI](../internal/smsengine/gui/gui.go) parses desktop options and starts the [editor](../internal/smsengine/gui/editor/workspace.go) for `open` or the player for `play`.
+The bundled executable delegates command routing to [internal/smsengine](../internal/smsengine/app.go). The [CLI](../internal/smsengine/cli/cli.go) handles builds and assets. The standalone `smsengine-cli` imports this package directly so it can run without a display. The [GUI](../internal/smsengine/gui/gui.go) parses desktop options and starts the [editor](../internal/smsengine/gui/editor/workspace.go) for `project open` or the player for `rom play`.
 
 `smsengine rom play` uses the playback handler in [gui/play.go](../internal/smsengine/gui/play.go). It loads the ROM and opens a [standalone window](../internal/frontend/ebiten/window.go). The [Emulator tab](../internal/smsengine/gui/editor/emulator/editor.go) embeds the same [playback adapter](../internal/frontend/ebiten/playback.go) in the editor window. Both use the same session lifecycle. The audio callback can flag a focus loss and return silence. Only the update loop steps the machine.
 
@@ -36,7 +36,7 @@ The [workspace](../internal/smsengine/gui/editor/workspace.go) owns the window a
 
 Both `internal/romkit` and `romkit` must remain independent of Ebitengine, including indirect imports and test dependencies. The [dependency test](../internal/romkit/dependencies_test.go) checks both trees. Asset models, validation, encoding and compilation belong in the kit. Desktop interaction belongs under [gui/editor](../internal/smsengine/gui/editor) or the shared frontend. The [display-free CLI](frontend-decisions/31-smsengine-startup.md) uses the kit directly.
 
-At build time, the [UI generator](../internal/uigen/catalog.go) resolves [workspace manifests](frontend-guide.md#workspace-manifests) into typed Go definitions. Each editor owns its YAML. Shared actor controls compile into `actorview`, session controls into `shell`, and shortcut modules into a single validated registry in `frontend/ui`.
+At build time, the [UI generator](../internal/uigen/catalog.go) resolves [workspace manifests](frontend-guide.md#workspace-manifests) into typed Go definitions. Each editor owns its YAML. Shared actor controls compile into `actorview`, session controls into `shell`, and shortcut modules into a single [validated registry](../internal/frontend/interaction/shortcuts_gen.go) in `frontend/interaction`.
 
 The [shared UI](../internal/frontend/ui) owns the visual system, layout, controls and input primitives. [Tile previews](../internal/frontend/tilepreview) adapt artwork for display. Neither package imports the workspace or editor modules. The workspace and editors bind [commands](../internal/command) and [editing contracts](../internal/edit) to the controls. The [component catalog](frontend-catalog.md) points to live examples in those hosts.
 
@@ -49,6 +49,8 @@ The [Tile capability descriptions](../internal/romkit/tileui/capabilities.go) ar
 The [Tile module](../internal/smsengine/gui/editor/tiles/module.go) binds panel factories and tool descriptions to each view. The host prepares the replacement before switching projects, deactivates Tiles on navigation and disposes the session on replacement or shutdown. Playback cleanup is independent. See [Tile lifecycle and verification](milestones/56-tile-module.md).
 
 The [Map module](../internal/smsengine/gui/editor/maps/module.go) and Tiles share panel factories, command registration and [pointer capture](../internal/edit/gesture.go). Each editor converts pointer positions into its own coordinates and owns rollback. [Tool lifecycle and verification](milestones/59-map-tool-lifecycle.md) covers focus, cancellation and release.
+
+For [artwork import](milestones/110-editor-operations.md#coordinate-multiple-editors), the workspace provides a snapshot of unsaved assets and the source bytes. The display-free [project review](../internal/smsengine/gui/editor/project/import.go) runs ROMKit conversion and placement for both Preview and Apply. Only the workspace renders the room or commits the combined Tiles and Map edit.
 
 Each Tile session publishes [committed artwork changes](../internal/romkit/projectassets/changes.go) synchronously. The workspace and local Publish gallery invalidate dependent previews using project-local identities. Subscription lifetime, rollback and palette dependencies are documented in [Refresh dependent views](milestones/60-dependent-views.md).
 

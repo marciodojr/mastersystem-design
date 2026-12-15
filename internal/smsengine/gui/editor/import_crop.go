@@ -104,7 +104,7 @@ func (c *cropSelection) dragTo(end image.Point, view, full image.Rectangle) {
 func (w *workspace) updateCrop(in interaction.Input, l importLayout) {
 	a := w.importer
 	c := a.cropping
-	full := a.original.Bounds()
+	full := a.sampledSource.Bounds()
 	view := sourceBounds(l.grid, full.Size())
 	edge := cropEdge(c.bounds(full, view), in.Cursor)
 	if step := importStep(in); !c.dragging && step != 0 {
@@ -162,7 +162,7 @@ func (w *workspace) commitCrop(rect image.Rectangle) {
 	if a.crop == rect {
 		return
 	}
-	full := a.original.Bounds()
+	full := a.sampledSource.Bounds()
 	if a.native {
 		a.setSize(a.resized)
 	}
@@ -188,28 +188,20 @@ func (w *workspace) commitCrop(rect image.Rectangle) {
 	a.resetGrid()
 	a.tool = "pencil"
 	a.focus = "grid"
+	if a.showOriginal {
+		a.focus = "original"
+	}
 	w.previewImport()
 }
 
 func (w *workspace) drawCrop(screen *ebiten.Image, l importLayout) {
 	a := w.importer
 	c := a.cropping
-	for i, id := range cropTools {
-		r := l.controls[id]
-		label := id
-		if id == "cancelCrop" {
-			label = "cancel"
-		}
-		w.tiles.DrawImportTool(screen, r, label, ui.SelectionState(id == "useCrop", w.Events.Cursor.In(r)))
-		if i == c.focus {
-			importBorder(screen, r)
-		}
-	}
 	title := fmt.Sprintf("Crop   ·   %d × %d px   ·   X %d   Y %d", c.rect.Dx(), c.rect.Dy(), c.rect.Min.X, c.rect.Min.Y)
 	view := theme.DrawCanvas(screen, w.Face.Source, l.panel, title, "Drag to select   ·   Enter to crop   ·   Esc to cancel")
-	full := a.original.Bounds()
+	full := a.sampledSource.Bounds()
 	b := sourceBounds(l.grid, full.Size())
-	a.drawSource(view, l.grid, a.original)
+	a.drawSource(view, l.grid, a.sampledSource)
 	r := c.bounds(full, b)
 	edge := cropEdge(r, w.Events.Cursor)
 	if c.dragging {
