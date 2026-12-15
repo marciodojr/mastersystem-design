@@ -259,9 +259,9 @@ A project stores the editable `tiles`, `palettes`, `sound`, and effect-name bind
 
 New projects start with **Default Tile Set**. Saved projects require a `tiles.catalog` object with set names, set IDs, and a tile ID and set ID for each pattern slot. The shared palette and pattern array still determine the encoded ROM assets. Map base and scenery cells store stable tile IDs. The workspace and ROM builder resolve those IDs against the current catalog, so reordering patterns preserves existing artwork.
 
-Use **All tiles** in the secondary toolbar of Tiles or Map to show the tiles in a named set. Select **All tiles** again to restore the full browser. Map keeps the tile assignments of existing cells when you change the filter.
+In **Tiles**, search **Project tile sets** by name and open a sheet. In **Map**, use **All tiles** to filter by set. Changing the filter preserves existing map cells.
 
-In Tiles, choose **Set → Remove tile set** to remove the selected tile’s collection, or **Del** above the thumbnails to remove only the selected tile. Press **Enter** to confirm or **Esc** to cancel. If Map, a sprite, or the room preview uses a tile you are removing, the editor identifies a blocking reference. Removing the last tile in a set also removes that set. The project keeps at least one tile. Removal that changes the tile slots clears Map undo history. Review numeric pattern references in your Go source or external assets before confirming.
+In Tiles, choose **Set → Remove tile set**. Confirm with **Enter** or cancel with **Esc**. Check dependencies before removing the collection. To clear part of a drawing, select it on the sheet and press **Delete**. For allocation and cleanup, [review hardware patterns](smstile.md#review-hardware-patterns).
 
 For a PSG entry named `Chime`, add `"effects": {"Chime": "Pickup"}` to bind it to the editable effect named `Pickup` in `sound`. The [pickup project configuration](../../romkit/examples/gopickup/smsengine.json) shows the tile, palette, and two effect bindings together.
 

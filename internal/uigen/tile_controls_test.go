@@ -13,7 +13,7 @@ func TestTileControlSchema(t *testing.T) {
 	}
 	for name, mutate := range map[string]func(map[string]any){
 		"duplicate": func(c map[string]any) { items := c["groups"].(map[string]any)["history"].([]any); items[0] = items[1] },
-		"missing":   func(c map[string]any) { delete(c["groups"].(map[string]any), "views") },
+		"missing":   func(c map[string]any) { delete(c["groups"].(map[string]any), "sheet") },
 		"unregistered import action": func(c map[string]any) {
 			c["groups"].(map[string]any)["importer"].([]any)[0].(map[string]any)["id"] = "unknown"
 		},

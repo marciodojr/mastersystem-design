@@ -90,6 +90,16 @@ func (v *View) DrawImportTool(screen *ebiten.Image, r image.Rectangle, format ui
 		theme.DrawHistoryButton(screen, v.face, r, format, ImportLabel(id), id == "redo", state)
 		return
 	}
+	if ui.Hovered(screen, r) {
+		hint := ImportLabel(id)
+		if id == "selectPixels" {
+			hint = interaction.Shortcut("tile.import.select").Hint(hint)
+		}
+		if id == "selectTiles" {
+			hint = interaction.Shortcut("tile.import.select_tiles").Hint(hint)
+		}
+		ui.Hint(screen, r, hint)
+	}
 	icon := importIcons[id]
 	theme.DrawToolbarButton(screen, v.face, r, format, ImportLabel(id), state, func(x, y float32, tint color.Color) { drawToolIcon(screen, icon, x, y, tint) })
 }

@@ -1,11 +1,7 @@
 package tiles
 
 import (
-	"fmt"
 	"image"
-	"slices"
-
-	editorview "github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/view"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
@@ -39,7 +35,6 @@ type tileSession struct {
 	previewOffset         image.Point
 	showRoom              bool
 	selectedTile          int
-	tileFilter            editorview.TileSetFilter
 	selectedColor         byte
 	gesture               edit.Gesture
 	gridHidden            bool
@@ -52,7 +47,6 @@ type tileSession struct {
 type editor struct {
 	arrangementImage *ebiten.Image
 	arrangement      *tile.Sheet
-	sizing           bool
 	sheetName        string
 	placeSheet       func(tile.SetID, image.Rectangle, map[image.Point]bool)
 	importArtwork    func()
@@ -75,8 +69,6 @@ type editor struct {
 	tileSets      assetlibrary.Library
 	face          *text.GoTextFaceSource
 	previewLayout [][]int
-	browserBuffer [tile.MaxTiles]int
-	allowTileSwap func(from, to int) bool
 	tileLimit     func() int
 	remapTiles    func(projectassets.Removal) error
 	dirty         bool
@@ -152,7 +144,12 @@ func (editor *editor) UpdateAt(x, y int) error {
 			return nil
 		}
 		p, inside := layout.cell(cursor)
-		editor.gesture.Route(editor.state == active, held, p, inside && (editor.region().occupied(p) || editor.canGrow()) && p != editor.lastCell && editor.module.tools[editor.tool].Drag)
+		drag := inside && (editor.region().occupied(p) || editor.canGrow()) && p != editor.lastCell && editor.module.tools[editor.tool].Drag
+		// A quick drag can reach the opposite corner on the release frame.
+		if !held && drag && (editor.tool == "select" || editor.tool == "select_tiles") {
+			editor.dragStroke(p)
+		}
+		editor.gesture.Route(editor.state == active, held, p, drag)
 		return nil
 	}
 	if editor.docks[editor.mode()].resizing {
@@ -176,33 +173,6 @@ func (editor *editor) UpdateAt(x, y int) error {
 	return nil
 }
 
-func (editor *editor) moveTile(destination int) {
-	tiles := editor.project.Tiles
-	if destination < 0 || destination >= len(tiles) {
-		return
-	}
-	from := editor.selectedTile
-	if editor.allowTileSwap != nil && !editor.allowTileSwap(from, destination) {
-		editor.report("A room tile must stay within the first 448 patterns.", true)
-		return
-	}
-	editor.project.SwapTiles(from, destination)
-	for _, row := range editor.previewLayout {
-		for column, slot := range row {
-			switch slot {
-			case from:
-				row[column] = destination
-			case destination:
-				row[column] = from
-			}
-		}
-	}
-	editor.selectedTile = destination
-	editor.resetArt()
-	editor.markDirty()
-	editor.report(fmt.Sprintf("Moved tile %d to position %d", from+1, destination+1), false)
-}
-
 func (editor *editor) markDirty() { editor.setModified(true) }
 
 func (editor *editor) setModified(dirty bool) {
@@ -222,13 +192,13 @@ func (editor *editor) confirmRemovalAccepted() {
 	removal := editor.removal
 	editor.removal = nil
 	editor.confirmDialog.Open = false
-	if removal.set && len(removal.slots) == 0 {
+	if len(removal.slots) == 0 {
 		if err := editor.project.RemoveStoredSet(editor.activeSet().ID); err != nil {
 			editor.report(err.Error(), true)
 			return
 		}
 		editor.resetArt()
-		editor.tileFilter.Set = 0
+		editor.chooseSet(editor.project.Catalog.Sets[0].ID)
 		editor.markDirty()
 	} else if err := editor.removeTiles(removal.slots); err != nil {
 		editor.report(err.Error(), true)
@@ -242,33 +212,5 @@ func (editor *editor) report(message string, failed bool) {
 	editor.failed = failed
 	if editor.notify != nil && message != "" {
 		editor.notify(message, failed)
-	}
-}
-
-func (editor *editor) browserSlots() []int {
-	return editor.project.AppendSetSlots(editor.browserBuffer[:0], editor.tileFilter.Set, tile.MaxTiles)
-}
-
-func (editor *editor) selectFilteredTile() {
-	slots := editor.browserSlots()
-	if len(slots) == 0 {
-		editor.tileFilter.Set = 0
-		return
-	}
-	if !slices.Contains(slots, editor.selectedTile) {
-		editor.selectedTile = slots[0]
-	}
-}
-
-func (editor *editor) navigateTiles(delta int, move bool) {
-	slots := editor.browserSlots()
-	index := slices.Index(slots, editor.selectedTile)
-	next := index + delta
-	if move {
-		if index >= 0 && next >= 0 && next < len(slots) {
-			editor.moveTile(slots[next])
-		}
-	} else if len(slots) > 0 {
-		editor.selectedTile = slots[min(max(0, next), len(slots)-1)]
 	}
 }

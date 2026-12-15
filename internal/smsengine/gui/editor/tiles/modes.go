@@ -120,7 +120,6 @@ func (editor *editor) releaseInput() {
 	editor.setLibrary.searchInput.Blur()
 	editor.generation.typing = false
 	editor.generation.field.Blur()
-	editor.tileFilter.Open = false
 	editor.colors.previews.open = false
 	editor.setLibrary.review = false
 	for i := range editor.docks {
@@ -128,11 +127,10 @@ func (editor *editor) releaseInput() {
 	}
 	editor.overflow = false
 	editor.browser.menu = ""
-	editor.browser.search.Blur()
+	editor.browser.sheets.search.Blur()
 	editor.browser.focus = false
 	editor.canvasPan = ui.CanvasPan{}
 	editor.pixelScroll = ui.CanvasScroll{}
-	editor.browser.drag = false
 	editor.roomScroll = ui.CanvasScroll{}
 	editor.generation.previewScroll = ui.CanvasScroll{}
 }

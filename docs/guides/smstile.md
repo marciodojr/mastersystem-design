@@ -25,7 +25,7 @@ The importer first rounds each source pixel to the nearest of the 64 SMS colors.
    - Drag a slider and release to refresh the preview, or focus a slider and use the arrow keys for single steps. Turn off **Keep aspect ratio** to adjust each axis independently. Turning it back on fits the current crop’s proportions inside the current dimensions.
    - Double-click a value or press **Ctrl+A** to replace it. You can type larger dimensions for standalone sheets. Placement must fit the room, and the project still has a 448-pattern budget.
    - Select a palette slot. Choose **Exact pixel grid** for whole source pixel blocks or leave it off for averaged sampling. Transparent pixels and tile padding use index 0 by default. Choosing a swatch changes the drawing ink. Click **Set backdrop** to assign that ink to the backdrop. The button shows the assigned index and color even after you pick another ink. Hover over it to see which ink the next click will assign.
-   - In Indexed, use the checkerboard to inspect transparency and padding. Drag from corner to corner to select a rectangular region of pixels or whole tiles. Release to keep it. Click the bucket to fill them with the assigned backdrop, including opaque artwork. Esc clears the selection. Undo reverses a fill in one step. [Draft history and project history](../user-manual.md#import-artwork-into-tiles)
+   - In Indexed, use the checkerboard to inspect transparency and padding. Choose **Select pixels** (**M**) or **Select tiles** (**Shift+M**). Drag from corner to corner to replace the selection. **Ctrl+drag** toggles a rectangle. Release to keep it. Click the bucket to fill them with the assigned backdrop, including opaque artwork. Esc clears the selection. Undo reverses a fill in one step. [Draft history and project history](../user-manual.md#import-artwork-into-tiles)
 
 4. Click **Preview** or press **Enter** after typing. Click **Original** above the canvas to see the source crop before SMS color rounding. Click **Indexed** to return to the editable grid. Both views keep the same pan and zoom. With **Original size** enabled, the padded edges appear only in Indexed. Switching views preserves pixel corrections. **Apply** always imports the indexed result. [Comparison at both window sizes](../milestones/113-artwork-comparison.md#one-canvas-at-both-sizes)
 
@@ -56,12 +56,12 @@ To draw from scratch, choose **Set → New sheet** in the bottom browser. Type a
 
 Use **Set → Resize sheet** to preview a new size. Shrinking cuts cells from the right and bottom. Growing adds blank tiles. **Resize** keeps the top-left corner fixed. Tiles undo restores the previous sheet. Patterns already allocated to slots remain available to existing rooms.
 
-After reopening the project, choose the set by name in the bottom dropdown. This also works for sheets with no allocated patterns. If you are viewing a pattern, click **Sheet** above the canvas. The saved layout keeps its rows, columns and orientations when you resize the window. Click **Patterns** or a thumbnail to return to stored patterns. Painting a stored pattern affects all its uses.
+**Project tile sets** shows each set in its saved arrangement, including orientation and palette choices. The first set opens automatically. Search by name, click a card or use the arrow keys. Drag the divider up to reveal more rows. Sheets with no allocated patterns work the same way.
 
-If a set has no layout, choose **Set → Arrange as sheet** in the browser. Use the slider or arrow keys to preview the column count. **Create sheet** records the current set order and palette slot without moving patterns. Drawing in the empty end of a partial row with Pencil fills out the rectangle. Choose **Save** to keep the layout.
+When a set has no saved layout, the editor lays it out in slot order with up to eight columns. Drawing in the empty end of a partial row with Pencil fills out the rectangle. Choose **Save** to keep the layout.
 
 1. Check the active tile ID, transform, palette slot and use count above the 1× preview. Use the wheel for zoom and **F** to fit.
-2. Choose **M** for Select. Hold **Shift** when starting a drag to select whole cells, or drag normally for pixels. Use **Ctrl+click** or **Ctrl+drag** to toggle separate tiles. Blue shading and dashed edges mark selected tiles. You can paint or clear them without changing the gaps. Select a rectangle for copy, paste or transforms. **Esc** clears the selection. With no selection the entire sheet is editable.
+2. Choose **Select pixels** (**M**) or **Select tiles** (**Shift+M**). As in Import, a drag replaces the selection. **Ctrl+click** or **Ctrl+drag** toggles part of it. Blue shading and dashed edges mark selected tiles. You can paint or clear them without changing the gaps. Select a rectangle for copy, paste or transforms. **Esc** clears the selection. With no selection the entire sheet is editable.
 3. Choose **B** for Pencil and draw across a join. **Edit in place** keeps the same tile IDs. Changes appear wherever the pattern is used, including existing maps and sprites. The editor outlines linked cells. When a pattern repeats in the sheet, review the affected cell, map and sprite counts before confirming. Check numeric references in game code separately.
 4. To change just one copy, click the cell with Select, press **Esc** to clear the selection, then choose **Detach** before painting. The active cell gets a private copy in its displayed orientation. Other cells, maps and sprites keep the original. Use **Detach** if a stroke would assign conflicting colors to one linked pixel.
 5. Clear the selection and use Pencil with a nonzero color in the surrounding grid to grow the saved sheet. The editor fills any gaps with independent blank cells. Growing left or up moves named groups with the artwork. An untouched margin takes no space in the saved sheet.
@@ -85,15 +85,28 @@ Use **B** for Pencil, **G** for flood fill, **L** for Line, **R** for Rectangle,
 
 Flip, rotate or shift the pixels with the top toolbar. A shift wraps the right edge around to the left. Rotation requires a square selection. These commands edit the stored patterns. Map placement flips remain independent. Hover for tool names and open **…** for commands that do not fit.
 
-Scroll over the canvas or use **+** and **-** to zoom. When zoomed in, drag the scrollbars below and to the right of the artwork. You can also pan with the middle button or **Space** and drag. Press **F** to fit and recenter. Toggle the pixel grid and tile boundaries separately. If a room layout is available, **Room** lets you pick a pattern from the scene. **Pixels** returns to painting.
+Scroll over the canvas or use **+** and **-** to zoom. When zoomed in, drag the scrollbars below and to the right of the artwork. You can also pan with the middle button or **Space** and drag. Press **F** to fit and recenter. Toggle the pixel grid and tile boundaries separately. If a room layout is available, **Room** lets you pick a pattern from the scene. **Sheet** returns to painting.
 
 ### Arrange tiles
 
-Use the bottom selector to filter by set. Enter a stable tile ID in **Find ID** and press **Enter**. The ID in the header is independent of the zero-based ROM slot. Navigate with arrows. Drag the dock edge or click **Rows** to show more tiles. Scroll there to browse and use **Ctrl+wheel** to resize thumbnails. Turn off IDs and separators for continuous artwork.
+Edit individual tiles directly on the sheet. Use **Shift+M** to select whole tiles or **M** for pixels. Drag to replace the selection. **Ctrl+drag** toggles a rectangle. A stroke across tiles is one undo step. Use **Detach** first to change just one occurrence of a shared tile.
 
-Drag a rectangle in the browser to edit the exact tiles shown, even in a filtered set. **Size** arranges tiles starting at the active tile in filtered order. Choose 1×1, 2×1, 1×2, 2×2 or 4×4. A stroke across tiles is one undo step. Shift-click highlights a range and Ctrl-click toggles individual tiles. These highlights leave the active tile as the sole editing target. Right-click a thumbnail for tile actions. **Ctrl+D** duplicates the active tile. The left and right move buttons change export order.
+Right-click a rectangle for **Cut**, **Copy** or **Paste**. The shortcuts are **Ctrl+X**, **Ctrl+C** and **Ctrl+V**. Select a destination large enough to fit the copied pixels. Paste starts at the upper left. Use one solid rectangle for clipboard actions. **Delete** clears pixels and keeps the sheet dimensions.
 
 Use **Set** for creating, renaming, duplicating or removing collections. Confirm names with **Enter**. Removal checks known dependencies. Review numeric references in ROM source and external data before confirming.
+
+### Review hardware patterns
+
+Save and close the editor before applying a plan. Preview the saved project with the CLI.
+
+```sh
+smsengine-cli tilesets patterns smsengine.json
+smsengine-cli tilesets patterns smsengine.json --allocate "Furniture" --order --cleanup
+```
+
+The first command shows how many missing sheets would be added. The second also allocates stored patterns for Furniture, orders movable slots by first appearance in the sheets and removes unused movable patterns. Each flag works independently. Compare the stable IDs in `before` and `after`. The first `fixedPrefix` slots stay in place. Layers and sheets protect referenced IDs. Numeric references in game code and external files need manual review.
+
+`exportSlots` lists the ROM slot for each resulting pattern. Export can reuse identical or flipped patterns without merging editable IDs. To write the reviewed project, repeat the command with the same flags and append `--apply TOKEN` using the returned token. Changing the options or file requires a fresh preview.
 
 ### Inspect colors and save
 
@@ -108,13 +121,13 @@ Choose **Save** to write the tiles, palette, per-set preview references and prev
 
 ## Try changing the tile a ROM displays
 
-Make a working copy of the [pickup gem project](pickup-gem.md#draw-a-tile), add a second tile, and draw a checker using two swatches. The sample initializes the name table with references to pattern slot 0, uploads your palette, and copies the first generated pattern into that slot.
+Make a working copy of the [pickup gem project](pickup-gem.md#draw-a-tile), resize its sheet to 2 × 1 and draw a checker in the second tile using two swatches. Save and close the editor. Use the [pattern planner](#review-hardware-patterns) with `--allocate "Default Tile Set"` and apply the reviewed plan. Verify that the checker exports to slot 1. The sample initializes the name table with references to pattern slot 0, uploads your palette, and copies the first generated pattern into that slot.
 
 ```go
 sms.UploadPalette(Colors)
 sms.UploadTile(0, Patterns, 0)
 ```
 
-The first argument to `UploadTile` is the **destination slot in VRAM**. The last argument is the **source index in the export**. Change the last argument to `1` in your local sample and rebuild. The screen now repeats your second tile. You can also move the second tile into the first position in the editor, save and build again, and use source index `0` to see how the export order affects the ROM. [Go tile export sample](../../romkit/examples/gotiles/cmd/main.go)
+The first argument to `UploadTile` is the **destination slot in VRAM**. The last argument is the **source index in the export**. Change the last argument to `1` in your local sample and rebuild. The screen now repeats your second tile. [Go tile export sample](../../romkit/examples/gotiles/cmd/main.go)
 
 For a complete drawing and build walkthrough, start with the [pickup gem](pickup-gem.md).

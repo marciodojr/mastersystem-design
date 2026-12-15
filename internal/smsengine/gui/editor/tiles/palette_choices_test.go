@@ -62,7 +62,7 @@ func TestSetPreviewPair(t *testing.T) {
 		v.startStroke(image.Pt(i, 0), false)
 		v.gesture.Release()
 	}
-	v.selectedTile = 1
+	v.chooseSet(v.project.SetForSlot(1).ID)
 	v.assignPreview(1, choices[1])
 	saved, layout := v.Snapshot()
 	data, err := json.Marshal(saved.Catalog)
@@ -84,12 +84,12 @@ func TestSetPreviewPair(t *testing.T) {
 	if reopened.colors.bank || reopened.palette() != a.Palette || reopened.bank(true) != b.Palette {
 		t.Fatal("did not restore preview pair independently of session")
 	}
-	reopened.selectedTile = 1
+	reopened.chooseSet(reopened.project.SetForSlot(1).ID)
 
 	if reopened.bank(false) != project.Palette || reopened.bank(true) != a.Palette {
 		t.Fatal("partial assignment")
 	}
-	reopened.selectedTile = 0
+	reopened.chooseSet(reopened.project.SetForSlot(0).ID)
 	reopened.tileSets.Dir = t.TempDir()
 	reopened.refreshPreviews()
 	if reopened.palette() != project.Palette || reopened.colors.previews.label(reopened.previewIDs()[0]) != "Missing" {

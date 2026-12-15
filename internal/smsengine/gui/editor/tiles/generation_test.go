@@ -47,6 +47,9 @@ func TestEmbeddedCandidateAddsTilesWhileDirty(t *testing.T) {
 	layout := panel.layout
 	savedPattern := original.Tiles[0]
 	editor.useTerrainCandidate()
+	if editor.sheet == nil || editor.activeSet().Name != "Generated" || len(editor.sheet.layout.Cells) != len(candidate.Tiles) || len(editor.project.Catalog.Sheets) != 2 {
+		t.Fatal("generated patterns must have their own sheet")
+	}
 
 	if editor.generation.open || !editor.dirty || editor.selectedTile != 1 {
 		t.Fatal("adding the candidate did not leave the new tile selected in the unsaved workspace")

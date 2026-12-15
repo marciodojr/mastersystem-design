@@ -8,7 +8,6 @@ import (
 )
 
 type setNameEdit struct {
-	blank    bool
 	field    interaction.TextInput
 	id       tile.SetID
 	copyFrom tile.SetID
@@ -26,45 +25,34 @@ func (editor *editor) updateSetName() {
 	case editor.Events.Pressed("cancel"):
 		editor.setName = nil
 	case editor.Events.Pressed("confirm"):
-		if edit.blank {
+		if edit.id == 0 && edit.copyFrom == 0 {
 			p := editor.project.Clone()
 			if _, err := p.SizeSheet(0, edit.name, 1, 1, 0); err != nil {
 				editor.report(err.Error(), true)
 				return
 			}
-			editor.sizing = true
 			editor.sheetName = edit.name
 			editor.arrangement = &tile.Sheet{Columns: 8, Rows: 8}
 			editor.setName = nil
 			return
 		}
-		firstNewSlot := len(editor.project.Tiles)
 		var err error
 		var action string
 		switch {
 		case edit.copyFrom != 0:
 			err = editor.project.DuplicateSet(edit.copyFrom, edit.name)
 			action = "duplicated"
-		case edit.id != 0:
+		default:
 			err = editor.project.RenameSet(edit.id, edit.name)
 			action = "renamed"
-		default:
-			err = editor.project.CreateSet(edit.name)
-			action = "created"
 		}
 		if err != nil {
 			editor.report(err.Error(), true)
 			return
 		}
-		if edit.copyFrom != 0 && firstNewSlot == len(editor.project.Tiles) {
+		if edit.copyFrom != 0 {
 			sets := editor.project.Catalog.Sets
-			editor.tileFilter.Set = sets[len(sets)-1].ID
-			editor.openSheet(editor.tileFilter.Set)
-		} else if firstNewSlot < len(editor.project.Tiles) {
-			editor.selectedTile = firstNewSlot
-			editor.resetArt()
-			editor.tileFilter.Set = editor.project.SetForSlot(firstNewSlot).ID
-			editor.showRoom = false
+			editor.chooseSet(sets[len(sets)-1].ID)
 		}
 		editor.report("Tile set "+action+": "+edit.name, false)
 		editor.markDirty()

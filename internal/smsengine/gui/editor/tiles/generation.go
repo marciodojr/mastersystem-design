@@ -6,6 +6,7 @@ import (
 	"math/rand/v2"
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
@@ -148,12 +149,28 @@ func (editor *editor) addVisualProject(panel *terrainPanel, project tile.Project
 		}
 		patterns[slot] = pattern
 	}
-	set := editor.project.SetForSlot(editor.selectedTile)
-	if err := editor.project.AddTiles(set.ID, patterns); err != nil {
+	next := editor.project.Clone()
+	next.EnsureCatalog()
+	name := "Generated"
+	for n := 2; slices.ContainsFunc(next.Catalog.Sets, func(s tile.TileSet) bool { return strings.EqualFold(name, s.Name) }); n++ {
+		name = fmt.Sprintf("Generated %d", n)
+	}
+	if err := next.CreateSet(name); err != nil {
 		editor.report(err.Error(), true)
 		return
 	}
-	editor.resetArt()
+	id := next.SetForSlot(start).ID
+	next.Tiles[start] = patterns[0]
+	if err := next.AddTiles(id, patterns[1:]); err != nil {
+		editor.report(err.Error(), true)
+		return
+	}
+	if err := next.EnsureSheets(); err != nil {
+		editor.report(err.Error(), true)
+		return
+	}
+	editor.project = next
+	editor.chooseSet(id)
 	editor.project.Palette = palette
 	editor.previewLayout = nil
 	editor.previewOffset = image.Point{}
@@ -167,7 +184,7 @@ func (editor *editor) addVisualProject(panel *terrainPanel, project tile.Project
 	editor.showRoom = len(editor.previewLayout) > 0
 	editor.selectedTile = start
 	if panel.role != 0 {
-		editor.selectedTile = len(editor.project.Tiles) - 1
+		editor.locateCell(len(patterns) - 1)
 	}
 	editor.closeGeneration()
 	editor.markDirty()

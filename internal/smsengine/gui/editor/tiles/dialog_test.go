@@ -11,7 +11,14 @@ import (
 
 func TestRemovalConfirmationUsesSharedDialogActions(t *testing.T) {
 	editor := editor{project: tile.NewProject(), size: image.Pt(900, 700)}
-	editor.confirmRemoval(false)
+	if err := editor.project.CreateSet("Other"); err != nil {
+		t.Fatal(err)
+	}
+	if err := editor.project.EnsureSheets(); err != nil {
+		t.Fatal(err)
+	}
+	editor.chooseSet(2)
+	editor.confirmRemoval()
 	if !editor.confirmDialog.Open || editor.removal == nil {
 		t.Fatal("tile removal did not open the shared dialog")
 	}
@@ -26,7 +33,7 @@ func TestRemovalConfirmationUsesSharedDialogActions(t *testing.T) {
 	if editor.removal != nil {
 		t.Fatal("canceled removal remains pending")
 	}
-	editor.confirmRemoval(false)
+	editor.confirmRemoval()
 	editor.cursor = dialog.Confirm.Min
 	if editor.confirmDialog.Update(interaction.Input{}, editor.size, editor.cursor, true) != ui.DialogConfirm {
 		t.Fatal("Confirm button did not confirm removal")

@@ -77,6 +77,11 @@ func (w *workspace) editGrid(in interaction.Input, l importLayout) {
 	}
 	a.pixel = c.Sub(bounds.Min).Div(z)
 	if a.selecting() {
+		if a.tool == "selectPixels" && in.Held("tile.range_selection") {
+			a.clearSelection()
+			a.tool = "selectTiles"
+		}
+		a.selectionToggle = in.Held("tile.toggle_selection")
 		a.selectionAnchor = a.pixel
 		a.previewSelection(a.pixel)
 		return
@@ -99,6 +104,7 @@ func (w *workspace) usePixelTool(p image.Point) {
 		return
 	}
 	if a.selecting() {
+		a.selectionToggle = false
 		a.selectionAnchor = p
 		a.previewSelection(p)
 		a.commitSelection()
@@ -151,7 +157,11 @@ func (w *workspace) updateImport(in interaction.Input) {
 		return
 	}
 	if in.Pressed("cancel") && (!a.selectionPreview.Empty() || len(a.selection) > 0) {
-		a.clearSelection()
+		if !a.selectionPreview.Empty() {
+			a.selectionPreview = image.Rectangle{}
+		} else {
+			a.clearSelection()
+		}
 		return
 	}
 	if !a.selectionPreview.Empty() {
@@ -219,6 +229,10 @@ func (w *workspace) updateImport(in interaction.Input) {
 			}
 		}
 		action = a.focus
+	} else if a.fields[a.focus] == nil && in.Pressed("tile.import.select") && a.enabled("selectPixels") {
+		action = "selectPixels"
+	} else if a.fields[a.focus] == nil && in.Pressed("tile.import.select_tiles") && a.enabled("selectTiles") {
+		action = "selectTiles"
 	} else if a.fields[a.focus] != nil {
 		if in.Pressed("confirm") {
 			w.previewImport()

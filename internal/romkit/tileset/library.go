@@ -5,11 +5,10 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 )
 
-// LibrarySheet resolves a layout against the previewed patterns. Pattern-only
-// entries have no sheet and continue to use their existing pattern browser.
+// LibrarySheet resolves a layout against the previewed patterns.
 func LibrarySheet(lib assetlibrary.Library, entry assetlibrary.Entry, preview tile.Project) (*Set, error) {
-	layout, err := lib.ReadTileSetLayout(entry, preview.Tiles)
-	if err != nil || layout == nil {
+	layout, err := lib.PreviewLayout(entry, preview)
+	if err != nil {
 		return nil, err
 	}
 	return &Set{Layout: *layout, Patterns: preview.Tiles, Previews: preview.SetForSlot(0).PreviewPaletteIDs, LibraryID: entry.ID}, nil

@@ -30,7 +30,9 @@ func NewModule() (*Module, error) {
 	return registerModule(tileui.Tools(), []panelFactory{
 		{ID: tileui.TileCanvas, Create: func(e *editor) tilePanel { return tilePanel{draw: e.drawTileCanvas} }},
 		{ID: tileui.TilePalette, Create: func(e *editor) tilePanel { return tilePanel{draw: e.drawTileInspector, update: e.pixelInput} }},
-		{ID: tileui.TileBrowser, Create: func(e *editor) tilePanel { return tilePanel{draw: e.drawTileList, dispose: e.browser.cache.dispose} }},
+		{ID: tileui.TileBrowser, Create: func(e *editor) tilePanel {
+			return tilePanel{draw: e.drawTileList, dispose: func() { e.browser.cache.dispose(); e.browser.sheets.dispose() }}
+		}},
 		{ID: tileui.RoomPreview, Create: func(e *editor) tilePanel { return tilePanel{draw: e.drawGenerationPreview} }},
 		{ID: tileui.GenerationControls, Create: func(e *editor) tilePanel {
 			return tilePanel{draw: e.drawGenerationInspector, update: e.updateGeneration}
@@ -96,9 +98,7 @@ func (m *Module) prepare(e *editor) (*View, error) {
 	e.changes = projectassets.NewTileChanges(e.project)
 	e.changes.Subscribe(e.localTilesChanged)
 	e.selectedColor = 1
-	e.showRoom = len(e.previewLayout) > 0
 	e.tool = "pencil"
-	e.browser.reveal = true
-	e.browser.zoom = 5
+	e.chooseSet(e.project.Catalog.Sets[0].ID)
 	return view, nil
 }

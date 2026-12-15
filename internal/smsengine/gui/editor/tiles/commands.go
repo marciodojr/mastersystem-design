@@ -36,6 +36,11 @@ func (e *editor) registerCommands() error {
 				if e.tool != id {
 					e.cancelStroke()
 				}
+				if (id == "select" && e.art.step == 8) || (id == "select_tiles" && e.art.step == 1) {
+					e.art.selection = image.Rectangle{}
+					e.art.mask = nil
+					e.art.step = 0
+				}
 				e.tool = id
 				e.showRoom = false
 				return nil
@@ -45,12 +50,26 @@ func (e *editor) registerCommands() error {
 	for _, id := range []string{"flip_horizontal", "flip_vertical", "rotate_left", "rotate_right", "shift", "clear"} {
 		add(tileModeEditor, id, func(*editorLayout) { e.showRoom = false; e.applyPixels(id) })
 	}
-	// The browser grid and the canvas grid are separate operations.
+	// Only the sheet canvas owns clipboard operations.
 	for _, id := range tileui.Browser.Commands() {
 		definitions = append(definitions, tileCommand{
-			ID:      tileui.Browser.CommandID(id),
-			Enabled: func() bool { return e.mode() == tileModeEditor && ready() },
-			Run:     func(*editorLayout) error { e.tileOp(id); return nil },
+			ID: tileui.Browser.CommandID(id),
+			Enabled: func() bool {
+				if e.mode() != tileModeEditor || !ready() || e.HasTextFocus() {
+					return false
+				}
+				if id == "sets" {
+					return true
+				}
+				if e.showRoom || e.art.mask != nil {
+					return false
+				}
+				if id == "paste" {
+					return !e.art.selection.Empty() && len(e.clip.data) > 0
+				}
+				return !e.art.selection.Empty()
+			},
+			Run: func(*editorLayout) error { e.tileOp(id); return nil },
 		})
 	}
 	add(tileModeEditor, "grid", func(*editorLayout) { e.showRoom = false; e.gridHidden = !e.gridHidden })

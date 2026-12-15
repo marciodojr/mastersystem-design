@@ -954,6 +954,7 @@ func TestCleanWorkspaceSaveIgnored(t *testing.T) {
 
 func TestImportRedoRevealsSheetOnlyForImport(t *testing.T) {
 	w := openGraphicsFixture(t, "gopickuproom")
+	original := w.tiles.ActiveSheet()
 	w.selectArtwork(importFixture(t, w))
 	a := w.importer
 	importClick(t, w, a.layout(w.Size).controls["native"].Min)
@@ -966,7 +967,7 @@ func TestImportRedoRevealsSheetOnlyForImport(t *testing.T) {
 		t.Fatal("Apply should open the 2 × 2 sheet")
 	}
 	w.restore(false)
-	if w.tiles.ActiveSheet() != 0 || w.hasUnsavedChanges() {
+	if w.tiles.ActiveSheet() != original || w.hasUnsavedChanges() {
 		t.Fatal("Undo retained the imported sheet")
 	}
 	w.restore(true)
@@ -981,7 +982,50 @@ func TestImportRedoRevealsSheetOnlyForImport(t *testing.T) {
 	w.History.Finish(history.Tiles)
 	w.restore(false)
 	w.restore(true)
-	if w.tiles.ActiveSheet() != 0 || !reflect.DeepEqual(pattern, w.tiles.CaptureHistory()) {
+	if w.tiles.ActiveSheet() != original || !reflect.DeepEqual(pattern, w.tiles.CaptureHistory()) {
 		t.Fatal("ordinary pattern Redo changed the view or contents")
+	}
+}
+
+func TestImportSelectionScope(t *testing.T) {
+	w := openGraphicsFixture(t, "gopickuproom")
+	w.selectArtwork(importFixture(t, w))
+	a := w.importer
+	l := a.layout(w.Size)
+	importClick(t, w, l.controls["native"].Min.Add(image.Pt(4, 4)))
+	b, z := a.gridBounds(l.grid)
+	press := func(x int, ctrl bool) {
+		w.updateImport(interaction.Input{Cursor: b.Min.Add(image.Pt(x, 2).Mul(z)), Primary: ctrl, Left: interaction.Button{Clicked: true, Down: true}})
+	}
+	before := w.tiles.CaptureHistory()
+	w.updateImport(interaction.Input{Keys: []string{"M"}, Shift: true})
+	if a.tool != "selectTiles" {
+		t.Fatal("tile shortcut", a.tool)
+	}
+	press(1, false)
+	w.updateImport(interaction.Input{})
+	press(10, false)
+	w.updateImport(interaction.Input{})
+	if len(a.selection) != 1 || !a.selection[image.Pt(1, 0)] {
+		t.Fatal("replacement", a.selection)
+	}
+	press(1, true)
+	w.updateImport(interaction.Input{})
+	if len(a.selection) != 2 {
+		t.Fatal("toggle", a.selection)
+	}
+	press(1, false)
+	w.updateImport(interaction.Input{Keys: []string{"Escape"}})
+	if len(a.selection) != 2 {
+		t.Fatal("cancel lost selection")
+	}
+	w.updateImport(interaction.Input{Keys: []string{"M"}})
+	if a.tool != "selectPixels" || len(a.selection) != 0 {
+		t.Fatal("pixel shortcut")
+	}
+	press(2, false)
+	w.updateImport(interaction.Input{})
+	if !a.selection[image.Pt(2, 2)] || len(a.selection) != 1 || len(a.edits) > 0 || w.hasUnsavedChanges() || !reflect.DeepEqual(before, w.tiles.CaptureHistory()) {
+		t.Fatal("selection escaped the draft")
 	}
 }

@@ -165,13 +165,13 @@ In **Map → Select**, click a cell. Under **Transforms → Tiles in place**, cl
 
 In **Sprites**, open **Preview** at the upper right to try a project palette on the sprite, pattern picker, and swatches. Choose **Map 1** to follow the current slot 1 assignment again. The choice lasts until you close the project or remove the chosen palette. Animations, Entities, Map, and the built ROM keep using Map slot 1.
 
-To [edit several tiles together](guides/smstile.md#arrange-tiles), open **Tiles → Editor** and drag a rectangle over the thumbnails in the bottom browser. For four consecutive tiles, select the first and choose **Size → 2 × 2**. Paint across the join in one stroke. One **Undo** reverses the whole stroke. Changes to a shared pattern appear everywhere it is used.
+Open **Tiles → Editor** to [edit several tiles together](guides/smstile.md#arrange-tiles). Choose a sheet preview in **Project tile sets** and paint across the join. Drag the top edge of the browser to reveal more sets. Right-click a rectangular selection to cut, copy or paste pixels. One **Undo** reverses the whole stroke. Changes to a shared pattern appear everywhere it is used.
 
 In **Tiles**, use the [two preview selectors](guides/smstile.md#inspect-colors-and-save) to try different colors on a tile set without changing the map. Save to keep the assignments.
 
 Try [Paint one tree in two seasons](guides/smsengine-workspace.md#paint-one-tree-in-two-seasons) to publish a tree, import it into a blank scene and recolor just one copy in the next build.
 
-Every bundled example with graphics has a saved sheet. Choose **Sheet** to see the complete drawing and **Patterns** to edit its individual tiles. A one-tile set opens as a 1 × 1 sheet. [Try the Pickup Room sheet](guides/use-asset-library.md#open-an-example-sheet).
+Every bundled example with graphics has a saved sheet. Edit individual tiles directly in the drawing. A one-tile set opens as a 1 × 1 sheet. [Try the Pickup Room sheet](guides/use-asset-library.md#open-an-example-sheet).
 
 In **Tiles → Library**, importing a set keeps the project colors. The browser flags each map slot whose colors differ from the assigned preview. Import keeps both preview selections and all tile indices. [Import and publish Tile Sets](guides/use-asset-library.md#import-and-publish-tile-sets)
 
@@ -278,7 +278,7 @@ To paint several areas with the backdrop, assign the color first. In **Indexed**
 
 Use the import toolbar’s **Undo** and **Redo** or **Ctrl+Z** and **Ctrl+Y** outside text fields to reverse or restore a backdrop assignment, fill, pencil correction, erase or reset. A fill counts as one edit. Changing the crop or grid dimensions clears this draft history. **Cancel** drops the draft. **Apply** records one project edit. **Save** is disabled when the project is clean. Saving keeps project history available.
 
-**Apply** opens the assembled **Sheet**. Redoing the import reopens that sheet. Redoing a pixel edit in **Patterns** keeps the pattern open. For a blank canvas, choose **Set → New sheet**. Use **Set → Resize sheet** to grow or trim the right and bottom edges. Painting updates the existing pattern and its uses in place. Review the confirmation for repeated cells. Choose **Detach** before painting to isolate the active cell. With no selection, draw in the outer grid with a nonzero Pencil color to expand the saved rectangle. Hold **Shift** while dragging with Select to choose whole tiles. Use **Ctrl+click** to toggle separate tiles. **To Map** previews placement in the current room and preserves the gaps. Choose **Apply** in Map, then **Save**. [Edit and place a saved sheet](guides/smstile.md#edit-a-saved-sheet). [Illustrated import guide](guides/smstile.md#import-artwork)
+**Apply** opens the assembled **Sheet**. Redoing the import reopens that sheet. For a blank canvas, choose **Set → New sheet**. Use **Set → Resize sheet** to grow or trim the right and bottom edges. Painting updates the existing pattern and its uses in place. Review the confirmation for repeated cells. Choose **Detach** before painting to isolate the active cell. With no selection, draw in the outer grid with a nonzero Pencil color to expand the saved rectangle. In Editor and Import, use **M** for pixels or **Shift+M** for whole tiles. Drag to replace a rectangle or **Ctrl+drag** to toggle an area. **To Map** previews placement in the current room and preserves the gaps. Choose **Apply** in Map, then **Save**. [Edit and place a saved sheet](guides/smstile.md#edit-a-saved-sheet). [Illustrated import guide](guides/smstile.md#import-artwork)
 
 ## Organize Tile Sets
 

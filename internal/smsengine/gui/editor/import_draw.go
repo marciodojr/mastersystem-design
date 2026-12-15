@@ -13,6 +13,7 @@ import (
 	"golang.org/x/image/draw"
 	"golang.org/x/image/math/f64"
 
+	"github.com/marciodojr/mastersystem-design/internal/edit"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
@@ -442,20 +443,12 @@ func (a *artImport) drawGrid(screen *ebiten.Image, r image.Rectangle, cursor ima
 
 func (a *artImport) drawSelection(target *ebiten.Image, b image.Rectangle, z int) {
 	size := a.selectionStep() * z
-	for p := range a.selection {
-		start := b.Min.Add(p.Mul(size))
-		r := image.Rectangle{Min: start, Max: start.Add(image.Pt(size, size))}
-		if !r.Overlaps(target.Bounds()) {
-			continue
-		}
-		ui.FillRect(target, r, color.NRGBA{60, 176, 255, 95})
-		if size >= 4 {
-			importBorder(target, r.Inset(1))
-		}
+	cells := a.selection
+	if !a.selectionPreview.Empty() {
+		cells = edit.GridSelection(cells, a.selectionPreview, a.selectionToggle)
 	}
-	if r := a.selectionPreview; !r.Empty() {
-		preview := image.Rectangle{Min: r.Min.Mul(size), Max: r.Max.Mul(size)}.Add(b.Min)
-		ui.FillRect(target, preview, color.NRGBA{60, 176, 255, 95})
-		importBorder(target, preview.Inset(1))
+	selected := func(p image.Point) bool { return cells[p] }
+	for p := range cells {
+		ui.DrawSelectedCell(target, b.Min, size, p, selected)
 	}
 }

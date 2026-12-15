@@ -121,7 +121,7 @@ func generateTileModes(data []byte) ([]byte, error) {
 			if err != nil {
 				return nil, err
 			}
-			if ids[a.ID] || !slices.Contains(strings.Fields("Pencil Erase Pick Fill Line Box Solid Sel Grid Tiles Clear Swap Shift flip_horizontal flip_vertical rotate_left rotate_right - Fit + Room Tile Tiled Set Sort View"), a.Icon) || strings.TrimSpace(a.Label) == "" {
+			if ids[a.ID] || !slices.Contains(strings.Fields("Pencil Erase Pick Fill Line Box Solid Sel PixelSelection TileSelection Grid Tiles Clear Swap Shift flip_horizontal flip_vertical rotate_left rotate_right - Fit + Room Tile Tiled Set Sort View"), a.Icon) || strings.TrimSpace(a.Label) == "" {
 				return nil, fmt.Errorf("invalid %s action %q", name, a.ID)
 			}
 			ids[a.ID] = true

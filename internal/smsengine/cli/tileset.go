@@ -91,7 +91,7 @@ func sheetCommand(action sheetAction) *cobra.Command {
 		cmd.Short = "Import a library Tile Set into a project"
 		cmd.Long = "Select --set from --library. Import reads the published layout and groups. Supply --layout for a snapshot without its own layout. Include --layer, --x and --y to place the artwork on the map in the same operation."
 		f.StringVar(&o.library, "library", "", "source library directory (required)")
-		f.StringVar(&o.layout, "layout", "", "portable layout JSON for a pattern-only snapshot")
+		f.StringVar(&o.layout, "layout", "", "override sheet geometry with a matching portable layout JSON")
 	}
 	if action != convert {
 		f.StringVar(&o.set, "set", "", "Tile Set name (required)")
@@ -232,16 +232,13 @@ func (o sheetOptions) load(m rombuild.Manifest) (tileset.Set, *artwork.Result, e
 				return tileset.Set{}, nil, err
 			}
 			if o.layout == "" {
-				if saved == nil {
-					return tileset.Set{}, nil, fmt.Errorf("library set %q has no sheet, supply --layout", e.Name)
-				}
 				return *saved, nil, nil
 			}
 			s := tileset.Set{Patterns: snapshot.Tiles, Previews: snapshot.SetForSlot(0).PreviewPaletteIDs, LibraryID: e.ID}
 			if err := readSheetJSON(o.layout, &s.Layout); err != nil {
 				return tileset.Set{}, nil, err
 			}
-			if saved != nil && len(saved.Groups) != 0 && !slices.Equal(s.Groups, saved.Groups) {
+			if len(saved.Groups) != 0 && !slices.Equal(s.Groups, saved.Groups) {
 				return tileset.Set{}, nil, fmt.Errorf("layout groups differ from the publication, omit --layout to use the published sheet")
 			}
 			s.Name = e.Name

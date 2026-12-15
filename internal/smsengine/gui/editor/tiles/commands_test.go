@@ -123,31 +123,40 @@ func TestWorkspaceOwnsProjectAndHistoryCommands(t *testing.T) {
 	}
 }
 
-func TestBrowserCommandScope(t *testing.T) {
+func TestSheetClipboard(t *testing.T) {
 	e := commandView(t)
 	l := e.layout()
-	for _, controls := range []tileControls{browserOps, tilesOps} {
-		for _, op := range controls {
-			if !e.commands.Enabled("tile.browser." + op.id) {
-				t.Fatalf("missing browser command %s", op.id)
-			}
+	for _, id := range []string{"add", "duplicate", "remove", "left", "right", "cut", "paste", "copy"} {
+		if e.commands.Enabled("tile.browser." + id) {
+			t.Fatal("unexpected action", id)
 		}
 	}
-	grid := e.browser.grid
-	e.execute("tile.browser.grid", l)
-	if e.browser.grid == grid || e.gridHidden {
-		t.Fatal("browser grid changed the wrong view")
+	e.startStroke(image.Pt(0, 0), false)
+	e.gesture.Release()
+	e.art.selection = image.Rect(0, 0, 1, 1)
+	before := e.editRevision
+	e.cursor = l.content.Bounds.Min.Add(l.inset.Mul(l.pixelSize)).Add(image.Pt(1, 1))
+	e.Events.Right.Clicked = true
+	e.pixelInput(l, false)
+	if e.browser.menu != "clipboard" {
+		t.Fatal("missing context menu")
 	}
-	e.dispatch("grid", l)
-	if !e.gridHidden || e.browser.grid == grid {
-		t.Fatal("canvas grid changed the wrong view")
+	e.Events.Right.Clicked = false
+	e.cursor = e.browser.popup.Min.Add(image.Pt(3, 35))
+	e.browserInput(l, true)
+	if e.browser.menu != "" || len(e.clip.data) != 1 || e.editRevision != before {
+		t.Fatal("context copy")
 	}
-	e.cursor = l.op(browserOps.index("duplicate")).Min.Add(image.Pt(2, 2))
-	if !e.browserInput(l, true) || len(e.project.Tiles) != 2 {
-		t.Fatal("duplicate button failed")
+	if !e.toolbarShortcut(l, pressed("tile.browser.copy")) || e.editRevision != before || len(e.clip.data) != 1 {
+		t.Fatal("copy changed artwork")
 	}
-	if !e.toolbarShortcut(e.layout(), pressed("tile.browser.duplicate")) || len(e.project.Tiles) != 3 {
-		t.Fatal("duplicate shortcut failed")
+	if !e.toolbarShortcut(l, pressed("tile.browser.cut")) || e.editRevision != before+1 || e.project.Tiles[0][0] != 0 {
+		t.Fatal("cut")
+	}
+	e.art.selection = image.Rect(1, 0, 2, 1)
+	e.execute("tile.browser.paste", l)
+	if e.project.Tiles[0][1] != 1 || e.editRevision != before+2 || len(e.project.Tiles) != 1 {
+		t.Fatal("paste")
 	}
 }
 
@@ -158,7 +167,7 @@ func TestPencilGestureSwitchAndModal(t *testing.T) {
 	e.selectedColor = 3
 	e.startStroke(image.Point{}, false)
 	e.gesture.Route(true, true, image.Pt(3, 0), true)
-	if e.project.Tiles[0][2] != 3 {
+	if e.paintTiles()[0][2] != 3 {
 		t.Fatal("pencil skipped intermediate pixels")
 	}
 	if !e.actionShortcut(e.layout(), pressed("tile.editor.erase")) || e.tool != "erase" || e.gesture.Active() || e.dirty || e.project.Tiles[0][2] != 0 {
@@ -185,7 +194,7 @@ func TestSetMenuOpensWorkspaceImport(t *testing.T) {
 	v := &View{e}
 	v.OnImportArtwork(func() { opened = true })
 	l := e.layout()
-	e.cursor = l.op(browserOps.index("sets")).Min.Add(image.Pt(2, 2))
+	e.cursor = l.setMenu().Min.Add(image.Pt(2, 2))
 	e.browserInput(l, true)
 	e.cursor = e.menuBounds(l).Row(setsOps.index("artwork")).Min.Add(image.Pt(2, 2))
 	e.browserInput(l, true)

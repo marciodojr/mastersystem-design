@@ -22,27 +22,27 @@ Choose **Browse** to search the gallery. Select a published palette, check its T
 
 Open **Tiles → Library**. Choose **Browse** and search for `Mode 4 starter` or another of the [published example Tile Sets](../../romkit/library/README.md#go-example-tile-sets). Select a Tile Set to preview all its tiles. Enter a local name if needed and choose **Import set and open in Editor**. Save from the workspace toolbar to keep the copy. Use the Tile Set selector in Map to paint with it. Import keeps every pixel index and both project palettes. The browser compares each assigned preview with the corresponding map slot and lists any slots with different colors. You can still import the set. The local copy keeps both preview selections. An unset or missing preview uses the corresponding map colors. To repair a missing reference, choose a replacement or **Map colors** in the Tile editor.
 
-To share a local set, choose **Publish**, select the set, and choose **Review publication**. Inspect the complete set in the bottom browser, then choose **Confirm publication**. The publication name starts with the local set name. Enter a different name if one already exists. The library keeps a snapshot of the patterns and the two optional preview IDs. For a fully allocated sheet, publication writes its layout and named groups into the same entry. A slot set to **Map colors** stays unset. Publish custom colors in **Palettes → Library** and select them in Tiles before publishing the set.
+To share a local set, choose **Publish**, select the set, and choose **Review publication**. Inspect the sheet on its card and the individual patterns in the bottom browser, then choose **Confirm publication**. The publication name starts with the local set name. Enter a different name if one already exists. The library keeps a snapshot of the patterns and the two optional preview IDs. For a fully allocated sheet, publication writes its layout and named groups into the same entry. A slot set to **Map colors** stays unset. Publish custom colors in **Palettes → Library** and select them in Tiles before publishing the set.
 
 Published sets use `romkit/library/tile-sets/` and reference preview colors in `romkit/library/palettes/` by default. Identical ordered colors share a preview asset. Copy both folders when moving a library. The current reader requires version 3 artwork. To update an older installation, install the current bundle in a new directory and open the project with `--library-dir` pointing there. Existing libraries and copies already in projects stay independent. Import the updated set under a new local name to keep your previous copy.
 
 ### Open an example sheet
 
-Try **Go Pickup Room Tile Set**. After import, the first 24 rows show the room and the last row holds the sprite parts and lettering. Hover over **Sheet** to check group names. Select **Patterns** to inspect the 198 original patterns. Switch back to **Sheet**, save and reopen the project. The two preview palettes follow the artwork. To place just the room, select its 32 × 24 rectangle before choosing **To Map**.
+Try **Go Pickup Room Tile Set**. After import, the first 24 rows show the room and the last row holds the sprite parts and lettering. Save and reopen the project. The two preview palettes follow the artwork. To place just the room, select its 32 × 24 rectangle before choosing **To Map**.
 
-In a bundled example project, select **Sheet** above the canvas to see the same arrangement. Examples use their editable map colors. Removing an individual pattern that still belongs to a sheet is blocked.
+Bundled examples open directly on their sheets and use their editable map colors.
 
 ### Open a design review sheet
 
-Search for `Review` in **Tiles → Library → Browse**. Select **Review · Furniture** and choose **Import set and open in Editor**. The card lists six groups. The six drawings open together on a 24 × 16 sheet. Choose **Patterns** to see the 173 distinct patterns, or **Sheet** to return to the complete drawing. Choose **Save** to keep your copy.
+Search for `Review` in **Tiles → Library → Browse**. Select **Review · Furniture** and choose **Import set and open in Editor**. The card lists six groups. The six drawings open together on a 24 × 16 sheet. Choose **Save** to keep your copy.
 
 ![Five review sheets in the Tiles library](../images/review-tile-sets.png)
 
-Hover over **Sheet** to see up to six names and a count of any others. Renaming the local set or publishing it under a new name keeps the groups. A resize that would cut through a group is rejected. Existing project copies stay independent. To bring groups into a project that already has an older copy, import the updated entry under a different local name.
+Hover over the canvas title to see up to six names and a count of any others. Renaming the local set or publishing it under a new name keeps the groups. A resize that would cut through a group is rejected. Existing project copies stay independent. To bring groups into a project that already has an older copy, import the updated entry under a different local name.
 
-![Furniture group names in the Sheet tooltip](../images/review-sheet-groups.png)
+![Furniture group names in the canvas title tooltip](../images/review-sheet-groups.png)
 
-The [five review sets](../../romkit/library/README.md#design-review-tile-sets) each include a companion `layout.json`. The gallery uses it to display the sheet. Import checks that the layout belongs to the selected patterns before changing the project. Entries without a layout still import as patterns. The review sets use **Design review** as the slot 0 preview. To use the same colors in Map, [import the palette](#edit-and-share-palettes) and assign it to slot 0. This affects other artwork using that slot.
+The [five review sets](../../romkit/library/README.md#design-review-tile-sets) each include a companion `layout.json`. The gallery uses it to display the sheet. Import checks that the layout belongs to the selected patterns before changing the project. Entries without a layout open in slot order with up to eight columns. Missing group names and transforms cannot be inferred. The review sets use **Design review** as the slot 0 preview. To use the same colors in Map, [import the palette](#edit-and-share-palettes) and assign it to slot 0. This affects other artwork using that slot.
 
 ## Reuse a sound
 

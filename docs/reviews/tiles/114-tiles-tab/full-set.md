@@ -62,3 +62,20 @@ Follow the [editor operation model](../../../milestones/110-editor-operations.md
 Does the saved boundary make it easy to predict what will reopen? When placing furniture, should blank cells preserve the room by default? Which addition would help most with your first sheet?
 
 **Reviewer notes**
+
+## Running editor
+
+[Previous controls with callouts](design/controls.png)
+
+| Grimoires | 1160 × 820 | 848 × 620 |
+|---|---|---|
+| Sheet and project tile sets | [4 × 4 tile selection](design/browser-1160.png) | [5 × 4 tile selection](design/browser-848.png) |
+| Right-click selection | [Clipboard menu](design/clipboard-1160.png) | [Clipboard menu](design/clipboard-848.png) |
+
+Grimoires opens with separate previews for Default Tile Set and Broken pillar. Filter by name or select a card to open a sheet. Drag the grip to reveal more rows. **Set → Resize sheet** changes saved dimensions. Right-click a rectangle for Cut, Copy or Paste. [Hardware pattern review](../../../guides/smstile.md#review-hardware-patterns) is a separate CLI operation.
+
+Both workspaces use **M** for pixels, **Shift+M** for whole tiles and **Ctrl+drag** to toggle a rectangle. Drag either way, move the corner back, then release. **Esc** cancels the drag and restores the previous selection. A second press clears the selection. In Import, use the bucket to fill the selection with the assigned backdrop. In Editor, paint or clear the selected area. Only edits enter the corresponding history.
+
+The [project browser](../../../../internal/smsengine/gui/editor/tiles/sheet_browser.go) reads the project's oriented sheet pixels and both palette slots. [Editor](../../../../internal/smsengine/gui/editor/tiles/pixels.go) and [Import](../../../../internal/smsengine/gui/editor/import_draft.go) use the same [grid calculation](../../../../internal/edit/grid.go) and [selection drawing](../../../../internal/frontend/ui/selected_cell.go). Each owner keeps its own selection, input bindings and history. Navigation does not create a project edit.
+
+Screenshots were captured with the desktop build on Linux under Xvfb using temporary copies of Grimoires. The saved manifests stayed identical. [Editor tests](../../../../internal/smsengine/gui/editor/tiles/sheet_test.go) cover set order, search, stored sheets, switching sets, reverse selection, toggling and the release corner. [Import tests](../../../../internal/smsengine/gui/editor/import_test.go) cover shortcut scope, cancellation, fill and draft history. The interactive HTML above remains a separate design exploration.

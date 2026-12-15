@@ -89,26 +89,29 @@ func (library Library) publishTileSet(name string, project tile.Project, pair *t
 			colors[slot] = preview
 		}
 	}
-	var layout *artwork.Layout
-	if sheet, ok := project.SheetFor(project.SetForSlot(0).ID); ok {
-		if len(sheet.Stored) > 0 {
-			return fmt.Errorf("cannot publish a sheet with unallocated patterns")
-		}
-		l, _ := artwork.SheetLayout(project, sheet, name, colors)
-		if l.OtherPalette != nil && pair == nil && ids[1] == "" {
-			return fmt.Errorf("publishing a mixed sheet requires both palettes")
-		}
-		if err := l.Validate(snapshot.Tiles); err != nil {
-			return err
-		}
-		layout = &l
+	project = project.Clone()
+	if err := project.EnsureSheets(); err != nil {
+		return err
 	}
+	sheet, ok := project.SheetFor(project.SetForSlot(0).ID)
+	if !ok {
+		return fmt.Errorf("missing sheet")
+	}
+	if len(sheet.Stored) > 0 {
+		return fmt.Errorf("cannot publish a sheet with unallocated patterns")
+	}
+	l, _ := artwork.SheetLayout(project, sheet, name, colors)
+	if l.OtherPalette != nil && pair == nil && ids[1] == "" {
+		return fmt.Errorf("publishing a mixed sheet requires both palettes")
+	}
+	if err := l.Validate(snapshot.Tiles); err != nil {
+		return err
+	}
+
 	entry := Entry{Kind: tileSets, Name: name}
 	return library.publishNamed(entry, func(path string) error {
-		if layout != nil {
-			if err := writeArtwork(filepath.Join(filepath.Dir(path), "layout.json"), layout); err != nil {
-				return err
-			}
+		if err := writeArtwork(filepath.Join(filepath.Dir(path), "layout.json"), &l); err != nil {
+			return err
 		}
 		return writeArtwork(path, snapshot)
 	})
@@ -123,16 +126,32 @@ func (library Library) LoadTileSet(entry Entry) (tile.Project, error) {
 	return library.ResolveTileSet(entry, preview)
 }
 
+// PreviewLayout gives every consumer a sheet, including snapshots without saved geometry.
+func (library Library) PreviewLayout(entry Entry, preview tile.Project) (*artwork.Layout, error) {
+	layout, err := library.ReadTileSetLayout(entry, preview.Tiles)
+	if err != nil || layout != nil {
+		return layout, err
+	}
+	p := preview.Clone()
+	if err := p.EnsureSheets(); err != nil {
+		return nil, err
+	}
+	s, ok := p.SheetFor(p.SetForSlot(0).ID)
+	if !ok {
+		return nil, fmt.Errorf("missing sheet")
+	}
+	l, _ := artwork.SheetLayout(p, s, entry.Name, tile.PalettePair{p.Palette, p.Palette})
+	return &l, l.Validate(p.Tiles)
+}
+
 // ResolveTileSet restores the sheet before importing the previewed patterns.
 // Always check the current layout against those patterns before allocating IDs.
 func (library Library) ResolveTileSet(entry Entry, preview tile.Project) (tile.Project, error) {
-	layout, err := library.ReadTileSetLayout(entry, preview.Tiles)
+	layout, err := library.PreviewLayout(entry, preview)
 	if err != nil {
 		return tile.Project{}, err
 	}
-	if layout == nil {
-		return preview, nil
-	}
+
 	p := preview.Clone()
 	p.EnsureCatalog()
 	p.Catalog.Sets[0].Name = entry.Name

@@ -18,20 +18,7 @@ func (m Manifest) compactSheetPatterns(g *tile.Project) []exportedPattern {
 		return nil
 	}
 	slots := g.Catalog.Slots
-	fixed := len(slots)
-	for fixed > 1 && slots[fixed-1].SheetOnly {
-		fixed--
-	}
-	if fixed == len(slots) {
-		return nil
-	}
-	if m.ActorLibrary != nil {
-		for _, sprite := range m.ActorLibrary.Sprites {
-			for _, part := range sprite.Parts {
-				fixed = max(fixed, part.Tile+1)
-			}
-		}
-	}
+	fixed := m.fixedSlots(slots)
 	if fixed >= len(slots) {
 		return nil
 	}
@@ -73,4 +60,22 @@ func remapSheetLayers(l tilemap.Layers, mapping []exportedPattern) {
 			apply(l.Scenery[y][x])
 		}
 	}
+}
+
+func (m Manifest) fixedSlots(slots []tile.TileSlot) int {
+	fixed := len(slots)
+	for fixed > 1 && slots[fixed-1].SheetOnly {
+		fixed--
+	}
+	if fixed == len(slots) {
+		return fixed
+	}
+	if m.ActorLibrary != nil {
+		for _, sprite := range m.ActorLibrary.Sprites {
+			for _, part := range sprite.Parts {
+				fixed = max(fixed, part.Tile+1)
+			}
+		}
+	}
+	return fixed
 }

@@ -4,6 +4,8 @@ Use the [frontend guide](frontend-guide.md) for package boundaries and compositi
 
 ## Workspace references
 
+The [Tiles editor at 1160 × 820](images/frontend/tiles-1160.png) and [848 × 620](images/frontend/tiles-848.png) opens a saved sheet with a searchable [project browser](../internal/smsengine/gui/editor/tiles/sheet_browser.go). The revised references show the set previews and both selection tools. Drag the divider to reveal more sets. Right-click a rectangle for clipboard actions.
+
 Start with the closest screen. Follow its YAML to the owning editor, check the layout and input path together, then use the [component APIs](#component-apis) below. The [approved review](milestones/108-editor-references.md) compares all five workspaces at default and minimum sizes.
 
 | Tiles → Import at 1160 × 820 | Tiles → Import at 848 × 620 |

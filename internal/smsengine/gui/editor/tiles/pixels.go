@@ -16,13 +16,18 @@ type artwork struct {
 	slots     []int
 	columns   int
 	selection image.Rectangle
+	mask      map[image.Point]bool
+	step      int
 }
 
 func (e *editor) region() artwork {
 	if len(e.art.slots) > 0 {
 		return e.art
 	}
-	return artwork{[]int{e.selectedTile}, 1, e.art.selection}
+	a := e.art
+	a.slots = []int{e.selectedTile}
+	a.columns = 1
+	return a
 }
 
 func (a artwork) bounds() image.Rectangle {
@@ -51,11 +56,9 @@ func (e *editor) resetArt() {
 	}
 	e.sheet = nil
 	e.art = artwork{}
-	e.browser.extra = nil
 	e.pixelOffset = image.Point{}
 	e.zoomShift = image.Point{}
 	e.gesture.Release()
-	e.browser.reveal = true
 }
 
 type patch struct {
@@ -78,7 +81,7 @@ func (e *editor) capture(area image.Rectangle) patch {
 func (e *editor) applyPixels(action string) {
 	a := e.region()
 	r := a.area()
-	if e.sheet != nil && e.sheet.mask != nil && action != "clear" {
+	if e.art.mask != nil && action != "clear" {
 		e.report("Use a rectangle for copy, paste and transforms.", true)
 		return
 	}
@@ -97,9 +100,12 @@ func (e *editor) applyPixels(action string) {
 		e.report("Select a rectangle without empty cells.", true)
 		return
 	}
-	if action == "copy" {
+	if action == "copy" || action == "cut" {
 		e.clip = e.capture(r)
-		return
+		if action == "copy" {
+			return
+		}
+		action = "clear"
 	}
 	if action == "paste" {
 		if len(e.clip.data) == 0 {
@@ -160,20 +166,20 @@ func (e *editor) transformTile(t tilemap.Transform) {
 }
 
 type stroke struct {
-	outside      map[image.Point]byte
-	toggle       bool
-	priorMask    map[image.Point]bool
-	right, dirty bool
-	cells        bool
-	origin       image.Point
-	ink          byte
-	before       []tile.Tile
-	revision     uint64
-	prior        image.Rectangle
+	outside         map[image.Point]byte
+	toggle          bool
+	priorMask       map[image.Point]bool
+	right, dirty    bool
+	step, priorStep int
+	origin          image.Point
+	ink             byte
+	before          []tile.Tile
+	revision        uint64
+	prior           image.Rectangle
 }
 
 func (e *editor) canGrow() bool {
-	return e.sheet != nil && e.tool == "pencil" && e.art.selection.Empty() && e.sheet.mask == nil
+	return e.sheet != nil && e.tool == "pencil" && e.art.selection.Empty() && e.art.mask == nil
 }
 
 func (e *editor) startStroke(p image.Point, right bool) {
@@ -188,16 +194,20 @@ func (e *editor) startStroke(p image.Point, right bool) {
 		}
 		return
 	}
-	toggle := e.sheet != nil && e.Events.Held("tile.toggle_selection")
-	s := stroke{toggle: toggle, cells: e.sheet != nil && (e.Events.Shift || toggle), right: right, dirty: e.dirty, origin: p, ink: e.selectedColor, before: slices.Clone(e.paintTiles()), revision: e.editRevision, prior: e.art.selection}
+	step := 1
+	if e.tool == "select" && e.Events.Held("tile.range_selection") {
+		e.tool = "select_tiles"
+	}
+	if e.tool == "select_tiles" {
+		step = 8
+	}
+	toggle := e.Events.Held("tile.toggle_selection") && e.art.step == step
+	s := stroke{toggle: toggle, step: step, priorStep: e.art.step, priorMask: e.art.mask, right: right, dirty: e.dirty, origin: p, ink: e.selectedColor, before: slices.Clone(e.paintTiles()), revision: e.editRevision, prior: e.art.selection}
 	if right {
 		s.ink = e.secondary
 	}
 	if e.tool == "erase" {
 		s.ink = 0
-	}
-	if e.sheet != nil {
-		s.priorMask = e.sheet.mask
 	}
 	e.stroke = s
 	e.lastCell = p
@@ -207,9 +217,7 @@ func (e *editor) startStroke(p image.Point, right bool) {
 			e.dirty = e.stroke.dirty
 			e.editRevision = e.stroke.revision
 			e.art.selection = e.stroke.prior
-			if e.sheet != nil {
-				e.sheet.mask = e.stroke.priorMask
-			}
+			e.art.mask, e.art.step = e.stroke.priorMask, e.stroke.priorStep
 		} else if e.sheet != nil && (!slices.Equal(e.paintTiles(), e.stroke.before) || len(e.stroke.outside) > 0) {
 			e.finishPixels()
 		} else if e.editRevision != e.stroke.revision {
@@ -226,18 +234,30 @@ func (e *editor) dragStroke(p image.Point) {
 	s := &e.stroke
 	r := image.Rect(s.origin.X, s.origin.Y, p.X, p.Y)
 	r.Max = r.Max.Add(image.Pt(1, 1))
-	if e.tool == "select" {
-		if s.cells {
-			r.Min = r.Min.Div(8).Mul(8)
-			r.Max = r.Max.Add(image.Pt(7, 7)).Div(8).Mul(8)
-		}
-		if e.sheet != nil {
-			e.sheet.mask = nil
-			if s.toggle {
-				r, e.sheet.mask = s.toggleCells(a, r)
+	if e.tool == "select" || e.tool == "select_tiles" {
+		region := edit.GridRectangle(s.origin, p, s.step)
+		e.art.step = s.step
+		e.art.mask = nil
+		if s.toggle {
+			prior := s.priorMask
+			if prior == nil && !s.prior.Empty() {
+				prior = edit.GridSelection(nil, image.Rectangle{Min: s.prior.Min.Div(s.step), Max: s.prior.Max.Div(s.step)}, false)
+			}
+			cells := edit.GridSelection(prior, region, true)
+			region = image.Rectangle{}
+			for pt := range cells {
+				if !a.occupied(pt.Mul(s.step)) {
+					delete(cells, pt)
+					continue
+				}
+				region = region.Union(box(pt.X, pt.Y, 1, 1))
+			}
+			if region.Dx()*region.Dy() != len(cells) {
+				e.art.mask = cells
 			}
 		}
-		e.art.selection = r
+		e.art.selection = image.Rectangle{Min: region.Min.Mul(s.step), Max: region.Max.Mul(s.step)}
+		e.lastCell = p
 		return
 	}
 	area := a.area()
@@ -305,36 +325,16 @@ func (e *editor) dragStroke(p image.Point) {
 }
 
 func (e *editor) selectedPixel(p image.Point) bool {
-	return e.sheet == nil || e.sheet.mask == nil || e.sheet.mask[p.Div(8)]
+	return e.art.mask == nil || e.art.mask[p.Div(e.art.step)]
 }
 
-func (s stroke) toggleCells(a artwork, r image.Rectangle) (image.Rectangle, map[image.Point]bool) {
-	selected := map[image.Point]bool{}
-	for p := range s.priorMask {
-		selected[p] = true
+func (a artwork) placementMask() map[image.Point]bool {
+	if a.mask == nil || a.step == 8 {
+		return a.mask
 	}
-	visit := func(area image.Rectangle, toggle bool) {
-		for y := area.Min.Y / 8; y < (area.Max.Y+7)/8; y++ {
-			for x := area.Min.X / 8; x < (area.Max.X+7)/8; x++ {
-				p := image.Pt(x, y)
-				if toggle && selected[p] {
-					delete(selected, p)
-				} else if a.occupied(p.Mul(8)) {
-					selected[p] = true
-				}
-			}
-		}
+	cells := map[image.Point]bool{}
+	for p := range a.mask {
+		cells[p.Div(8)] = true
 	}
-	if s.priorMask == nil {
-		visit(s.prior, false)
-	}
-	visit(r, true)
-	var bounds image.Rectangle
-	for p := range selected {
-		bounds = bounds.Union(box(p.X*8, p.Y*8, 8, 8))
-	}
-	if bounds.Dx()*bounds.Dy() == len(selected)*64 {
-		return bounds, nil
-	}
-	return bounds, selected
+	return cells
 }

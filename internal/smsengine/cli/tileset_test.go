@@ -368,7 +368,12 @@ func TestGroupedLibraryRoundTrip(t *testing.T) {
 		t.Fatal(err)
 	}
 	legacy := example(t, "gotiles")
-	runSheet(t, legacy, "supply --layout", args...)
+	automatic := example(t, "gotiles")
+	auto := reviewed(t, automatic, args...)
+	sheet := savedSheet(t, project(t, automatic), auto.SetID)
+	if sheet.Columns != len(sheet.Cells) || sheet.Rows != 1 || len(sheet.Groups) != 0 {
+		t.Fatal("expected a single row of published patterns without invented groups")
+	}
 	external := reviewed(t, legacy, append(args, "--layout", filepath.Join(published.Output, "layout.json"))...)
 	if !reflect.DeepEqual(savedSheet(t, project(t, legacy), external.SetID).Groups, groups) {
 		t.Fatal("external layout lost groups")

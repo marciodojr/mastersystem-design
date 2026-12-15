@@ -47,8 +47,7 @@ func generateTileControls(data []byte) ([]byte, error) {
 	}
 	groups := []group{
 		{"history", []string{"undo", "redo"}},
-		{"sheet", strings.Fields("open patterns inPlace detach confirm apply hint place applySize create")},
-		{"views", strings.Fields("pixels room")},
+		{"sheet", strings.Fields("open room inPlace detach confirm apply hint place applySize create")},
 		{"preview", strings.Fields("region repeat compare")},
 		{"palettes", strings.Fields("primary alternate")},
 		{"channels", strings.Fields("red green blue")},
@@ -56,10 +55,8 @@ func generateTileControls(data []byte) ([]byte, error) {
 		{"counts", strings.Fields("two four eight")},
 		{"batch", strings.Fields("batch open selected all")},
 		{"library", strings.Fields("browse publish")},
-		{"sets", strings.Fields("artwork new_sheet resize_sheet arrange_sheet new rename duplicate remove")},
+		{"sets", strings.Fields("artwork new_sheet resize_sheet rename duplicate remove")},
 		{"importer", strings.Fields("info settings colors undo redo selectPixels selectTiles fillSelection pencil pick erase crop cropDrag cropArea cropMove cropResize cropReset cropFile uncrop lines origins smaller fit larger useCrop full tool title preview name columns rows ratio native optimize exact background destination none base scenery x y source scene original indexed readOnly reset apply cancel up")},
-		{"tiles", strings.Fields("add duplicate remove left right copy paste")},
-		{"arrange", strings.Fields("one wide tall square large")},
 		{"browser", tileui.Browser.Commands()},
 	}
 	for name := range c.Groups {
@@ -75,16 +72,11 @@ func generateTileControls(data []byte) ([]byte, error) {
 		ids := g.actions
 		fmt.Fprintf(&out, "var %sOps=tileControls{\n", g.name)
 		for _, b := range items {
-			if g.name == "tiles" {
-				if _, err := tileui.Browser.ResolveCommand(b.ID); err != nil {
-					return nil, err
-				}
-			}
 			i := slices.Index(ids, b.ID)
 			if i < 0 || strings.TrimSpace(b.Label) == "" || g.name == "browser" && strings.TrimSpace(b.Hint) == "" {
 				return nil, fmt.Errorf("invalid or duplicate %s control %q", g.name, b.ID)
 			}
-			if b.Hint != "" && !slices.Contains(strings.Fields("browser importer preview sheet views batch seed library"), g.name) {
+			if b.Hint != "" && !slices.Contains(strings.Fields("browser importer preview sheet batch seed library"), g.name) {
 				return nil, fmt.Errorf("unsupported hint for %s", g.name)
 			}
 			ids = slices.Delete(ids, i, i+1)
@@ -95,7 +87,7 @@ func generateTileControls(data []byte) ([]byte, error) {
 		}
 		out.WriteString("}\n")
 	}
-	labels := strings.Fields("set_name set_help more more_name swap mirror find role terrain asset material seed placeholder candidates search name import_set review confirm")
+	labels := strings.Fields("project_sets set_name set_help more more_name swap mirror role terrain asset material seed placeholder candidates search name import_set review confirm")
 	if len(c.Labels) != len(labels) {
 		return nil, fmt.Errorf("unexpected tile labels")
 	}

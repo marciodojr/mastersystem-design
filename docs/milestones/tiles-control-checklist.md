@@ -39,41 +39,22 @@ Start with an asymmetric tile and two distinguishable strokes. Use separate disp
 
 ## M115
 
-Use a multi-set project with more tiles than fit in the dock. Edit the located tile and check its stable ID.
+Use a multi-set project with more sets than fit in the dock. Edit the located tile and check its stable ID.
 
 | Control | Task and observable result | Use | Undo | Redo | Save | Discard | Calls | Imports |
 |---|---|---|---|---|---|---|---|---|
-| Tile set list (planned) | Select a set from the bottom list and return from Map. | — | — | — | — | — | — | — |
+| Project tile sets | Select a set from the bottom list and return from Map. | — | — | — | — | — | — | — |
 | Editor rail | Return from another mode and edit the intended tile. | — | — | — | — | — | — | — |
 | More actions | At compact width activate a hidden tool. Compare with the full toolbar. | — | — | — | — | — | — | — |
-| Set filter | Choose each set and clear the filter. Verify which IDs can be edited. | — | — | — | — | — | — | — |
-| Find ID | Jump to an existing ID and try an invalid ID. Check text focus. | — | — | — | — | — | — | — |
-| Tile thumbnail | Select a visible tile, then edit it and confirm its identity. | — | — | — | — | — | — | — |
-| Range selection | Shift-select a range and edit across its boundary. | — | — | — | — | — | — | — |
+| Search tile sets | Filter by name and clear the search. Check focus and empty results. | — | — | — | — | — | — | — |
+| Sheet preview | Open a set and compare the artwork with the card. | — | — | — | — | — | — | — |
+| Rectangle selection | Drag across a tile boundary in both directions. | — | — | — | — | — | — | — |
 | Toggle selection | Ctrl-select disconnected tiles and check which cells receive an edit. | — | — | — | — | — | — | — |
 | Arrow navigation | Exercise all four directions near row and page edges. | — | — | — | — | — | — | — |
 | Browser resize grip | Resize the dock and edit the final visible item. | — | — | — | — | — | — | — |
 | Browser wheel | Scroll to the last row without changing pixels. | — | — | — | — | — | — | — |
-| Thumbnail zoom gesture | Use Ctrl+wheel and select the same stable ID. | — | — | — | — | — | — | — |
 | Dock · Set (`sets`) | Open the set menu and rename a collection. | — | — | — | — | — | — | — |
-| Dock · + (`add`) | Add a tile and check its identity and position. | — | — | — | — | — | — | — |
-| Dock · Dup (`duplicate`) | Duplicate a tile and edit the copy independently. | — | — | — | — | — | — | — |
-| Dock · Del (`remove`) | Remove a tile, cancel once and test a referenced tile. | — | — | — | — | — | — | — |
-| Dock · < (`left`) | Move a tile earlier and verify references. | — | — | — | — | — | — | — |
-| Dock · > (`right`) | Move a tile later and verify references. | — | — | — | — | — | — | — |
-| Dock · C (`copy`) | Copy a tile, select a different target and paste. | — | — | — | — | — | — | — |
-| Dock · V (`paste`) | Paste a copied tile and inspect the destination. | — | — | — | — | — | — | — |
-| Dock · - (`out`) | Shrink thumbnails and select the same ID. | — | — | — | — | — | — | — |
-| Dock · + (`in`) | Enlarge thumbnails and reach the last row. | — | — | — | — | — | — | — |
-| Dock · ID (`ids`) | Toggle IDs and locate a known tile. | — | — | — | — | — | — | — |
-| Dock · # (`grid`) | Toggle separators and edit continuous artwork. | — | — | — | — | — | — | — |
-| Dock · Rows (`expand`) | Expand and collapse the dock while preserving the target. | — | — | — | — | — | — | — |
-| Dock · Size (`arrange`) | Choose an arrangement and draw across cells. | — | — | — | — | — | — | — |
-| Menu · Add tile (`add`) | Add a tile via the menu and verify its new ID. | — | — | — | — | — | — | — |
-| Menu · Duplicate tile (`duplicate`) | Duplicate via the menu and compare the original. | — | — | — | — | — | — | — |
-| Menu · Remove tile (`remove`) | Remove via the menu and check the confirmation. | — | — | — | — | — | — | — |
-| Menu · Move left (`left`) | Move earlier through the menu and compare references. | — | — | — | — | — | — | — |
-| Menu · Move right (`right`) | Move later through the menu and compare references. | — | — | — | — | — | — | — |
+| Menu · Cut (`cut`) | Cut a selected rectangle, check linked cells and paste elsewhere. | — | — | — | — | — | — | — |
 | Menu · Copy (`copy`) | Copy via the menu and paste elsewhere. | — | — | — | — | — | — | — |
 | Menu · Paste (`paste`) | Paste via the menu and verify the target. | — | — | — | — | — | — | — |
 
@@ -94,6 +75,7 @@ Use an asymmetric multi-tile area with a bounded region and two ink colors. Veri
 | Line (`line`) | Draw between two known endpoints and cancel a second line. | — | — | — | — | — | — | — |
 | Rectangle (`rect`) | Outline a rectangle and check the interior. | — | — | — | — | — | — | — |
 | Filled rectangle (`solid`) | Fill a rectangle and check its outer bounds. | — | — | — | — | — | — | — |
+| Select tiles (`select_tiles`) | Compare the rectangle and Ctrl toggle with Import. | — | — | — | — | — | — | — |
 | Select pixels (`select`) | Select a region and move its contents through copy and paste. | — | — | — | — | — | — | — |
 | Flip horizontally (`flip_horizontal`) | Mirror left and right twice and compare the original. | — | — | — | — | — | — | — |
 | Flip vertically (`flip_vertical`) | Mirror top and bottom twice and compare the original. | — | — | — | — | — | — | — |
@@ -163,16 +145,9 @@ Use repeated transformed patterns, an allocated set and a stored sheet. Inspect 
 | Set · Import artwork (`artwork`) | Invoke import from the Set menu and compare the rail route. | — | — | — | — | — | — | — |
 | Set · New sheet (`new_sheet`) | Create a blank sheet and verify storage. | — | — | — | — | — | — | — |
 | Set · Resize sheet (`resize_sheet`) | Resize a sheet and inspect retained cells. | — | — | — | — | — | — | — |
-| Set · Arrange as sheet (`arrange_sheet`) | Arrange a set into a sheet and verify order. | — | — | — | — | — | — | — |
-| Set · New tile set (`new`) | Create an independently named collection. | — | — | — | — | — | — | — |
 | Set · Rename tile set (`rename`) | Rename a collection and verify references. | — | — | — | — | — | — | — |
 | Set · Duplicate tile set (`duplicate`) | Duplicate a collection and edit the copy. | — | — | — | — | — | — | — |
 | Set · Remove tile set (`remove`) | Try removal with dependencies and a removable copy. | — | — | — | — | — | — | — |
-| Size · 1 × 1 (`one`) | Retire with the Size menu. Verify the full-set canvas covers this extent. | — | — | — | — | — | — | — |
-| Size · 2 × 1 (`wide`) | Retire with the Size menu. Verify the full-set canvas covers this extent. | — | — | — | — | — | — | — |
-| Size · 1 × 2 (`tall`) | Retire with the Size menu. Verify the full-set canvas covers this extent. | — | — | — | — | — | — | — |
-| Size · 2 × 2 (`square`) | Retire with the Size menu. Verify the full-set canvas covers this extent. | — | — | — | — | — | — | — |
-| Size · 4 × 4 (`large`) | Retire with the Size menu. Verify the full-set canvas covers this extent. | — | — | — | — | — | — | — |
 | Set name | Enter and confirm a name. Retry an invalid name and Escape. | — | — | — | — | — | — | — |
 | Columns slider | Resize the sheet width and check retained cells. | — | — | — | — | — | — | — |
 | Rows slider | Resize the height independently. | — | — | — | — | — | — | — |
@@ -180,7 +155,6 @@ Use repeated transformed patterns, an allocated set and a stored sheet. Inspect 
 | Resize confirmation | Check the result against the preview. | — | — | — | — | — | — | — |
 | Sheet dialog Cancel | Return with dimensions and links unchanged. | — | — | — | — | — | — | — |
 | Sheet | Open the assembled artwork and paint a known occurrence. | — | — | — | — | — | — | — |
-| Patterns | Edit the underlying pattern and inspect linked cells. | — | — | — | — | — | — | — |
 | Detach | Isolate the active cell, paint and check other copies and placements. | — | — | — | — | — | — | — |
 | Edit in place | Paint twice without adding patterns. Check transformed copies, then grow the sheet with Pencil. | — | — | — | — | — | — | — |
 | Update shared | Confirm the edit and test a conflicting stroke. | — | — | — | — | — | — | — |

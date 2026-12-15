@@ -9,18 +9,15 @@ groups:
     - {id: redo, label: "Redo"}
   sheet:
     - {id: open, label: Sheet, hint: "View the complete tile sheet"}
-    - {id: patterns, label: Patterns, hint: "Edit the individual tile patterns"}
     - {id: inPlace, label: Edit in place, hint: "Painting updates linked cells. Draw beyond the sheet with Pencil to expand it."}
     - {id: detach, label: Detach, hint: "Give the active cell its own copy before painting. Existing map and sprite references keep the original."}
     - {id: confirm, label: "Update linked patterns?"}
     - {id: apply, label: "Update shared"}
-    - {id: hint, label: "Shift range · Ctrl toggle"}
+    - {id: hint, label: "Ctrl toggles · Esc clears"}
     - {id: place, label: "To Map", hint: "Place the selected region on the map"}
     - {id: applySize, label: "Resize"}
     - {id: create, label: "Create sheet"}
-  views:
-    - {id: pixels, label: "Pixels", hint: "Edit individual tile pixels"}
-    - {id: room, label: "Room", hint: "Preview the tiles in the room"}
+    - {id: room, label: Room, hint: "Preview the room layout"}
   preview:
     - {id: region, label: "Region", hint: "Switch between the selected tile and the whole region"}
     - {id: repeat, label: "Repeat", hint: "Change the number of pattern repeats"}
@@ -51,8 +48,6 @@ groups:
     - {id: artwork, label: "Import artwork"}
     - {id: new_sheet, label: "New sheet"}
     - {id: resize_sheet, label: "Resize sheet"}
-    - {id: arrange_sheet, label: "Arrange as sheet"}
-    - {id: new, label: "New tile set"}
     - {id: rename, label: "Rename tile set"}
     - {id: duplicate, label: "Duplicate tile set"}
     - {id: remove, label: "Remove tile set"}
@@ -109,28 +104,14 @@ groups:
     - {id: apply, label: "Apply", hint: "Add the reviewed tile set to the project"}
     - {id: cancel, label: "Cancel", hint: "Close the import without applying changes"}
     - {id: up, label: "Up", hint: "Go to the parent folder"}
-  tiles:
-    - {id: add, label: "Add tile"}
-    - {id: duplicate, label: "Duplicate tile"}
-    - {id: remove, label: "Remove tile"}
-    - {id: left, label: "Move left"}
-    - {id: right, label: "Move right"}
-    - {id: copy, label: "Copy"}
-    - {id: paste, label: "Paste"}
-  arrange:
-    - {id: one, label: "1 × 1"}
-    - {id: wide, label: "2 × 1"}
-    - {id: tall, label: "1 × 2"}
-    - {id: square, label: "2 × 2"}
-    - {id: large, label: "4 × 4"}
 labels:
+  project_sets: Project tile sets
   set_name: Tile set name
   set_help: "{confirm} to save · {cancel} to cancel"
   more: "More actions"
   more_name: More
   swap: "Swap {swap}"
   mirror: "(mirror)"
-  find: "Find ID"
   role: "Tile role"
   terrain: "Terrain material"
   asset: "Asset type"

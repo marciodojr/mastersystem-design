@@ -7,7 +7,8 @@ toolbars:
     - {id: line, icon: Line, label: Line}
     - {id: rect, icon: Box, name: Box, label: Rectangle}
     - {id: solid, icon: Solid, name: Solid, label: Filled rectangle}
-    - {id: select, icon: Sel, name: Select, label: Select pixels}
+    - {id: select, icon: PixelSelection, name: Pixels, label: Drag to select pixels}
+    - {id: select_tiles, icon: TileSelection, name: Tiles, label: Drag to select whole tiles}
     - {id: flip_horizontal, icon: flip_horizontal, name: Flip H, label: Flip horizontally, separator: true}
     - {id: flip_vertical, icon: flip_vertical, name: Flip V, label: Flip vertically}
     - {id: rotate_left, icon: rotate_left, name: Left, label: Rotate left}

@@ -26,6 +26,7 @@ func TestFitIsLocalToTileSessionAndMode(t *testing.T) {
 	first.Layout(1280, 720)
 	second.Layout(1280, 720)
 	offset := image.Pt(10, 15)
+	second.showRoom = true
 	second.selectedColor = 4
 	second.roomZoom, second.previewOffset = 90, offset
 	first.zoomStep, first.pixelOffset, first.zoomShift = 100, offset, offset

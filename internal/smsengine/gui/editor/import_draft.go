@@ -13,6 +13,7 @@ import (
 type importDraft struct {
 	draftHistory     edit.History[draftPixels]
 	selection        map[image.Point]bool
+	selectionToggle  bool
 	selectionAnchor  image.Point
 	selectionPreview image.Rectangle
 }
@@ -58,28 +59,14 @@ func (a *artImport) clearSelection() {
 	a.selectionPreview = image.Rectangle{}
 }
 
-// The anchor stays fixed while the opposite corner moves. Only release
-// adds the rectangle to earlier selections, so shrinking leaves no trail.
 func (a *artImport) previewSelection(p image.Point) {
-	a.pixel = p
-	step := a.selectionStep()
-	start, end := a.selectionAnchor.Div(step), p.Div(step)
-	r := image.Rect(start.X, start.Y, end.X, end.Y)
-	r.Max = r.Max.Add(image.Pt(1, 1))
-	a.selectionPreview = r
+	a.selectionPreview = edit.GridRectangle(a.selectionAnchor, p, a.selectionStep())
 }
 
 func (a *artImport) commitSelection() {
-	if a.selection == nil {
-		a.selection = make(map[image.Point]bool)
-	}
-	r := a.selectionPreview
-	for y := r.Min.Y; y < r.Max.Y; y++ {
-		for x := r.Min.X; x < r.Max.X; x++ {
-			a.selection[image.Pt(x, y)] = true
-		}
-	}
+	a.selection = edit.GridSelection(a.selection, a.selectionPreview, a.selectionToggle)
 	a.selectionPreview = image.Rectangle{}
+	a.selectionToggle = false
 }
 
 func (a *artImport) fillSelection() {

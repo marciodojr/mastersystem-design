@@ -14,7 +14,6 @@ import (
 // The pixel tools address one scratch pattern per occurrence. Project slots
 // stay untouched until the entire gesture has passed workspace validation.
 type sheetView struct {
-	mask    map[image.Point]bool
 	layout  tile.Sheet
 	pixels  []tile.Tile
 	active  int
@@ -58,6 +57,7 @@ func (e *editor) openSheet(id tile.SetID) bool {
 	e.resetArt()
 	e.showRoom = false
 	e.zoomStep = 0
+	e.browser.sheets.reveal = true
 	e.sheet = &sheetView{layout: s, pixels: pixels}
 	e.art = artwork{columns: s.Columns, slots: make([]int, len(s.Cells))}
 	for i := range e.art.slots {
@@ -76,7 +76,6 @@ func (e *editor) locateCell(i int) {
 	if slot := e.slotFor(c.TileID); slot >= 0 {
 		e.selectedTile = slot
 	}
-	e.browser.reveal = true
 }
 
 func (e *editor) reloadSheet() {
@@ -197,7 +196,7 @@ func (e *editor) drawSheetInfo(s *ebiten.Image, r image.Rectangle, click func(im
 	place := box(r.Max.X-90, r.Min.Y+46, 90, 26)
 	if e.placeSheet != nil && click(place, sheetLabel("place"), false) {
 		a := e.art.area()
-		e.placeSheet(d.layout.Set, image.Rectangle{Min: a.Min.Div(8), Max: a.Max.Add(image.Pt(7, 7)).Div(8)}, d.mask)
+		e.placeSheet(d.layout.Set, image.Rectangle{Min: a.Min.Div(8), Max: a.Max.Add(image.Pt(7, 7)).Div(8)}, e.art.placementMask())
 	}
 	if s == nil {
 		return

@@ -59,7 +59,7 @@ func (v *View) Dispose() {
 	v.Deactivate()
 	v.sheet = nil
 	v.state = disposed
-	v.allowTileSwap, v.tileLimit, v.remapTiles = nil, nil, nil
+	v.tileLimit, v.remapTiles = nil, nil
 	v.commands = command.Registry[*editorLayout]{}
 	for i := len(v.module.factories) - 1; i >= 0; i-- {
 		if release := v.panels[v.module.factories[i].ID].dispose; release != nil {

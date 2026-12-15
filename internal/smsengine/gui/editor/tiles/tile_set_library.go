@@ -206,10 +206,7 @@ func (editor *editor) importLibraryTileSet(name string, entry assetlibrary.Entry
 		return err
 	}
 	editor.selectedTile = first
-	editor.tileFilter = editorview.TileSetFilter{Set: editor.project.SetForSlot(first).ID}
-	if !editor.openSheet(editor.tileFilter.Set) {
-		editor.resetArt()
-	}
+	editor.chooseSet(editor.project.SetForSlot(first).ID)
 	editor.showRoom = false
 	editor.setLibrary.open = false
 	editor.markDirty()
@@ -256,7 +253,8 @@ func (e *editor) card(i int) (string, libraryCard, bool) {
 	p := &e.setLibrary
 	if p.publish {
 		set := editorview.TileSetChoices(e.project)[i]
-		return set.Name, libraryCard{project: p.locals[i]}, set.ID == p.local
+		sheet, _ := e.project.SheetFor(set.ID)
+		return set.Name, libraryCard{project: p.locals[i], sheet: e.sheetThumbnail(set), groups: len(sheet.Groups)}, set.ID == p.local
 	}
 	entry := p.matches[i]
 	return entry.Name, p.cache[entry.ID], entry.ID == p.entry.ID
@@ -295,7 +293,16 @@ func (e *editor) gallery(s *ebiten.Image, l editorLayout, click bool) {
 		p.listStart -= wheelStep(wheel)
 	}
 	p.listStart = min(max(0, p.listStart), max(0, (count+cols-1)/cols-visible))
-	for j := 0; j < cols*visible && p.listStart*cols+j < count; j++ {
+	first := p.listStart * cols
+	last := min(count, first+cols*visible)
+	if s != nil && p.publish {
+		start, end := first, last
+		if p.reverse {
+			start, end = count-last, count-first
+		}
+		e.browser.sheets.keepVisible(editorview.TileSetChoices(e.project)[start:end])
+	}
+	for j := 0; j < last-first; j++ {
 		i := p.listStart*cols + j
 		if p.reverse {
 			i = count - i - 1
@@ -334,17 +341,6 @@ func (e *editor) gallery(s *ebiten.Image, l editorLayout, click bool) {
 		rect(s, mosaic, theme.Canvas)
 		if card.sheet != nil {
 			drawFittedSheet(s, mosaic, card.sheet)
-		} else {
-			z := max(1, min(mosaic.Dy()/8, mosaic.Dx()/(8*min(4, max(1, len(project.Tiles))))))
-			across := max(1, mosaic.Dx()/(8*z))
-			palette := e.libraryPalette(project)
-			for k, t := range project.Tiles {
-				pos := mosaic.Min.Add(image.Pt(k%across, k/across).Mul(z * 8))
-				if pos.Y+z*8 > mosaic.Max.Y {
-					break
-				}
-				tilepreview.Draw(s, pos, z, t, palette, false)
-			}
 		}
 		e.caption(s, label, name)
 		detail := fmt.Sprintf("%d tiles", len(project.Tiles))
@@ -381,8 +377,8 @@ func (e *editor) loadLibraryCard(entry assetlibrary.Entry) (libraryCard, error) 
 		return libraryCard{}, err
 	}
 	set, err := tileset.LibrarySheet(e.tileSets, entry, project)
-	if err != nil || set == nil {
-		return libraryCard{project: project}, err
+	if err != nil {
+		return libraryCard{}, err
 	}
 	img, err := set.Preview()
 	if err != nil {

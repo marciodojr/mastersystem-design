@@ -9,23 +9,14 @@ import (
 )
 
 type tileRemoval struct {
-	set   bool
 	slots []int
 	label string
 }
 
-func (editor *editor) confirmRemoval(set bool) {
-	slot := editor.selectedTile
-	if editor.sheet != nil && len(editor.sheet.layout.Stored) > 0 && !set {
-		editor.report("Use Resize sheet to trim stored artwork.", true)
-		return
-	}
-	removal := tileRemoval{set: set, slots: []int{slot}, label: fmt.Sprintf("tile %d", slot+1)}
-	if set {
-		selected := editor.activeSet()
-		removal.slots = editor.project.AppendSetSlots(nil, selected.ID, len(editor.project.Tiles))
-		removal.label = fmt.Sprintf("set %q (%d tiles)", selected.Name, len(removal.slots))
-	}
+func (editor *editor) confirmRemoval() {
+	selected := editor.activeSet()
+	slots := editor.project.AppendSetSlots(nil, selected.ID, len(editor.project.Tiles))
+	removal := tileRemoval{slots: slots, label: fmt.Sprintf("set %q (%d tiles)", selected.Name, len(slots))}
 	editor.cancelStroke()
 	editor.removal = &removal
 	prompt := removePrompt
@@ -39,7 +30,7 @@ func (editor *editor) CancelRemoval() {
 	if editor.removal != nil {
 		editor.removal = nil
 		editor.confirmDialog.Open = false
-		editor.report("Tile removal canceled.", false)
+		editor.report("Set removal canceled.", false)
 	}
 }
 
@@ -60,7 +51,7 @@ func (editor *editor) removeTiles(slots []int) error {
 		editor.selectedTile = min(editor.selectedTile, len(plan.Project.Tiles)-1)
 	}
 	editor.resetArt()
-	editor.selectFilteredTile()
+	editor.chooseSet(editor.project.SetForSlot(editor.selectedTile).ID)
 	editor.markDirty()
 	return nil
 }

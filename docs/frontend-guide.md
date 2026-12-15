@@ -40,6 +40,8 @@ Use sibling YAML filenames. To rename a module, rename the file and update the r
 
 ### Common changes
 
+For Tiles, the editor and Import use the same pixel and tile selection icons, [grid math](../internal/edit/grid.go) and [selection overlay](../internal/frontend/ui/selected_cell.go). Keep their command bindings and state local. Import fills a draft with the backdrop. Editor constrains edits to the selected pixels. Selection and browser navigation stay outside asset history. The editor opens sheets exclusively. Use the same registered clipboard commands for keyboard and context menu actions. Keep hardware allocation and ordering in the [pattern planner](../internal/romkit/rombuild/patterns.go).
+
 | Goal | Source | Change |
 |---|---|---|
 | Adjust a shared font | [Theme](../internal/frontend/ui/theme.yaml) | Edit `typography.button` and check the smallest window for clipping. |

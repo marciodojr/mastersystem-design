@@ -95,7 +95,7 @@ Shared corrections update every occurrence of the same imported pattern in its d
 
 ## Share through a local library
 
-Use a fresh directory for this example. Publication stores `layout.json` beside the [Tile Set snapshot](use-asset-library.md#import-and-publish-tile-sets). Import reads this file automatically, including group IDs, names and bounds. For an older pattern-only entry, supply the matching file with `--layout path/to/layout.json` during both preview and apply.
+Use a fresh directory for this example. Publication stores `layout.json` beside the [Tile Set snapshot](use-asset-library.md#import-and-publish-tile-sets). Import reads this file automatically, including group IDs, names and bounds. Without a layout, import uses slot order with up to eight columns. To restore the original arrangement and groups, supply the matching file with `--layout path/to/layout.json` during both preview and apply.
 
 ```sh
 "$cli" library tilesets publish --set "Broken pillar" --library "$work/library" \

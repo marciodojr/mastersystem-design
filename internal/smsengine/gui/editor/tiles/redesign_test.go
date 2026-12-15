@@ -8,8 +8,6 @@ import (
 	"slices"
 	"testing"
 
-	editorview "github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/view"
-
 	"github.com/marciodojr/mastersystem-design/internal/romkit/assetlibrary"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 )
@@ -23,8 +21,9 @@ func testArtwork(t *testing.T) *editor {
 	if err := project.AddTiles(1, make([]tile.Tile, 3)); err != nil {
 		t.Fatal(err)
 	}
-	e := &editor{project: project, tileSession: tileSession{selectedColor: 3, secondary: 7, tool: "pencil", tileFilter: editorview.TileSetFilter{Set: 1}}}
-	if !e.selectRectangle(e.browserSlots(), 2, 3, 0) || !slices.Equal(e.art.slots, []int{0, 2, 3, 4}) {
+	e := &editor{project: project, tileSession: tileSession{selectedColor: 3, secondary: 7, tool: "pencil"}}
+	e.art = artwork{columns: 2, slots: project.AppendSetSlots(nil, 1, tile.MaxTiles)}
+	if !slices.Equal(e.art.slots, []int{0, 2, 3, 4}) {
 		t.Fatal(e.art)
 	}
 	return e
@@ -32,6 +31,12 @@ func testArtwork(t *testing.T) *editor {
 
 func TestFilteredStrokeAndHistory(t *testing.T) {
 	e := testArtwork(t)
+	if err := e.project.EnsureSheets(); err != nil {
+		t.Fatal(err)
+	}
+	e.project.Catalog.Sheets[0].Columns = 2
+	e.project.Catalog.Sheets[0].Rows = 2
+	e.openSheet(1)
 	before := (&View{e}).CaptureHistory()
 	e.startStroke(image.Pt(6, 7), true)
 	e.dragStroke(image.Pt(9, 7))
@@ -148,23 +153,6 @@ func TestPreviewBanksAndSerialization(t *testing.T) {
 	}
 }
 
-func TestBrowserIdentitiesAndPreviewReferences(t *testing.T) {
-	e := testArtwork(t)
-	e.previewLayout = [][]int{{0, 1, 2}}
-	id := e.tileID(0)
-	e.tileOp("right")
-	if e.tileID(2) != id || !slices.Equal(e.previewLayout[0], []int{2, 1, 0}) || len(e.art.slots) != 0 {
-		t.Fatal("slot remap")
-	}
-	e.tileOp("duplicate")
-	if e.tileID(e.selectedTile) == id {
-		t.Fatal("duplicate reused ID")
-	}
-	if e.selectRectangle([]int{0, 1, 2}, 2, 1, 2) {
-		t.Fatal("incomplete rectangle")
-	}
-}
-
 func TestCandidateStagingAndLibrary(t *testing.T) {
 	e := testArtwork(t)
 	e.tileSets = assetlibrary.Library{Dir: t.TempDir()}
@@ -195,7 +183,7 @@ func TestCandidateStagingAndLibrary(t *testing.T) {
 	if err := e.importLibraryTileSet("Imported", e.setLibrary.entry, e.setLibrary.preview); err != nil {
 		t.Fatal(err)
 	}
-	if e.selectedTile != before || e.mode() != tileModeEditor || len(e.art.slots) > 0 || e.project.SetForSlot(before).LibraryID == "" {
+	if e.selectedTile != before || e.mode() != tileModeEditor || e.sheet == nil || len(e.art.slots) == 0 || e.project.SetForSlot(before).LibraryID == "" {
 		t.Fatal("import")
 	}
 }
@@ -211,7 +199,7 @@ func TestToolbarAndBrowserBounds(t *testing.T) {
 			if !l.browser.In(image.Rectangle{Max: e.size}) || l.browser.Overlaps(l.canvas) || l.inspector.Overlaps(l.browser) {
 				t.Fatalf("dock at %v", size)
 			}
-			if l.find().Overlaps(l.op(0)) || !l.op(len(browserOps)-1).In(l.browser) {
+			if l.setSearch().Overlaps(l.setMenu()) || !l.setMenu().In(l.browser) {
 				t.Fatalf("browser controls at %v", size)
 			}
 			e.overflow = true
@@ -296,7 +284,7 @@ func TestConfiguredTileControlOrder(t *testing.T) {
 	e.Layout(980, 716)
 	l := e.layout()
 	v := &View{e}
-	for _, group := range []*tileControls{&historyOps, &browserOps, &viewsOps, &tilesOps} {
+	for _, group := range []*tileControls{&historyOps, &browserOps} {
 		original := *group
 		*group = slices.Clone(original)
 		slices.Reverse(*group)
@@ -308,15 +296,9 @@ func TestConfiguredTileControlOrder(t *testing.T) {
 			t.Fatalf("wrong history control %s", id)
 		}
 	}
-	e.browser.menu = "tiles"
-	if !slices.Equal(e.menuControls(), tilesOps) {
-		t.Fatal("context menu follows browser toolbar")
-	}
-	e.browser.menu = ""
-	e.cursor = l.op(browserOps.index("grid")).Min
-	before := e.browser.grid
-	if !e.browserInput(l, true) || before == e.browser.grid {
-		t.Fatal("reordered grid click did not toggle browser grid")
+	e.cursor = l.setMenu().Min.Add(image.Pt(5, 5))
+	if !e.browserInput(l, true) || e.browser.menu != "sets" {
+		t.Fatal("missing set menu")
 	}
 }
 

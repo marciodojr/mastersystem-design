@@ -67,7 +67,7 @@ type Tool struct {
 func Tools() []Tool {
 	return []Tool{
 		{ID: "pencil", Drag: true}, {ID: "erase", Drag: true}, {ID: "pick"}, {ID: "fill"},
-		{ID: "line", Drag: true}, {ID: "rect", Drag: true}, {ID: "solid", Drag: true}, {ID: "select", Drag: true},
+		{ID: "line", Drag: true}, {ID: "rect", Drag: true}, {ID: "solid", Drag: true}, {ID: "select", Drag: true}, {ID: "select_tiles", Drag: true},
 	}
 }
 
@@ -85,7 +85,7 @@ func (scope Scope) Commands() []string {
 	case Library:
 		return []string{"sort", "list", "minus", "plus"}
 	case Browser:
-		return []string{"sets", "add", "duplicate", "remove", "left", "right", "copy", "paste", "out", "in", "ids", "grid", "expand", "arrange"}
+		return []string{"sets", "cut", "copy", "paste"}
 	}
 	return nil
 }

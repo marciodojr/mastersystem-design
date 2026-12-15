@@ -41,7 +41,10 @@ func (m *Module) PrepareEmbedded(project tile.Project, layout [][]int, sharedDir
 	if err != nil {
 		return nil, err
 	}
-	project.EnsureCatalog()
+	project = project.Clone()
+	if err := project.EnsureSheets(); err != nil {
+		return nil, err
+	}
 	return m.prepare(&editor{project: project, face: face, tileSets: assetlibrary.Library{Dir: sharedDir}, notify: report, previewLayout: layout})
 }
 
@@ -58,8 +61,7 @@ func (view *View) Snapshot() (tile.Project, [][]int) {
 func (view *View) OnTilesChanged(f func(projectassets.TileChange)) { view.changes.Subscribe(f) }
 
 // SetTileChangeHandlers coordinates edits with an embedded workspace.
-func (view *View) SetTileChangeHandlers(swap func(int, int) bool, limit func() int, remap func(projectassets.Removal) error) {
-	view.allowTileSwap = swap
+func (view *View) SetTileChangeHandlers(limit func() int, remap func(projectassets.Removal) error) {
 	view.tileLimit = limit
 	view.remapTiles = remap
 }
@@ -106,7 +108,7 @@ func ImportLabel(id string) string { return importerOps[importerOps.index(id)].l
 
 func ImportHint(id string) string { return importerOps[importerOps.index(id)].hint }
 
-// ActiveSheet returns the visible set or zero in the pattern editor.
+// ActiveSheet returns the visible sheet ID.
 func (v *View) ActiveSheet() tile.SetID {
 	if v.sheet == nil {
 		return 0
@@ -117,9 +119,6 @@ func (v *View) ActiveSheet() tile.SetID {
 func (v *View) RevealImportedSet(id tile.SetID) {
 	v.selectMode(tileModeEditor)
 	v.showRoom = false
-	v.tileFilter.Set = id
-	v.browser.query = ""
-	if !v.openSheet(id) {
-		v.resetArt()
-	}
+	v.browser.sheets.query = ""
+	v.chooseSet(id)
 }

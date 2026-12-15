@@ -115,19 +115,7 @@ func (w *workspace) open(dir string) error {
 	})
 	w.tiles.OnTilesChanged(w.Map.TilesChanged)
 	w.tiles.OnTilesChanged(w.spriteTilesChanged)
-	w.tiles.SetTileChangeHandlers(func(from, to int) bool {
-		for i := range w.Map.RoomCount() {
-			if !w.Map.RoomAt(i).CanSwap(from, to) {
-				return false
-			}
-		}
-		for i := range w.Map.RoomCount() {
-			w.Map.RoomAt(i).Swap(from, to)
-		}
-		w.actors.Swap(from, to)
-		w.History.ClearActorHistory()
-		return true
-	}, func() int {
+	w.tiles.SetTileChangeHandlers(func() int {
 		if w.Map.Room.Visual != nil {
 			return tilemap.PatternLimit
 		}
