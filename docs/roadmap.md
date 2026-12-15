@@ -27,6 +27,7 @@ This index links to the versioned roadmaps. Each versioned file is the authorita
 
 ## Future release proposals
 
+- [Study artwork filters and palette generation](concepts/22-artwork-import-filters.md) using the Grimoires dungeon to compare visual detail and tile usage.
 - [Extend artwork import](implementation-plans/concept-art-import.md) to sprites and timed animations after the static tile workflow. Release and milestone numbers remain open.
 
 ## Status key
