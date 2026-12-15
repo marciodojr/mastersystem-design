@@ -69,8 +69,14 @@ func (editor *editor) selectMode(mode tileMode) {
 	}
 }
 
+func ImportButton(rail image.Rectangle) image.Rectangle {
+	return ui.ToolButtonBounds(rail, len(generatedTileModes))
+}
+
+func ReplaceImportPrompt() ui.DialogPrompt { return replaceImportPrompt }
+
 func (editor *editor) clickMode(cursor image.Point, layout editorLayout) bool {
-	if editor.importArtwork != nil && cursor.In(layout.mode(len(generatedTileModes))) {
+	if editor.importArtwork != nil && cursor.In(ImportButton(layout.rail)) {
 		editor.openImport()
 		return true
 	}

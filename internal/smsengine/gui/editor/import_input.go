@@ -11,6 +11,7 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/artwork"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/tiles"
 )
 
 func (a *artImport) browse(folder string) {
@@ -85,7 +86,7 @@ func (w *workspace) fileInput(in interaction.Input, l importLayout) {
 		a.browse(filepath.Dir(a.folder))
 		return
 	case 1:
-		w.closeImport()
+		w.cancelArtworkPicker()
 		return
 	}
 	file := a.files[index-2]
@@ -172,7 +173,7 @@ func (w *workspace) updateImport(in interaction.Input) {
 	l := a.layout(w.Size)
 	if a.picker != nil {
 		if in.Pressed("cancel") || importActivate(in) || in.Left.Clicked && in.Cursor.In(l.controls["cancel"]) {
-			w.closeImport()
+			w.cancelArtworkPicker()
 		} else {
 			w.pollArtworkPicker()
 		}
@@ -180,6 +181,30 @@ func (w *workspace) updateImport(in interaction.Input) {
 	}
 	if a.folder != "" {
 		w.fileInput(in, l)
+		return
+	}
+	if a.replace.Open {
+		if importStep(in) != 0 {
+			a.cancelFocused = !a.cancelFocused
+			return
+		}
+		action := a.replace.Update(in, w.Size, in.Cursor, in.Left.Clicked)
+		if importActivate(in) && action != ui.DialogCancel {
+			a.replace.Open = false
+			if a.cancelFocused {
+				return
+			}
+			action = ui.DialogConfirm
+		}
+		if action == ui.DialogConfirm {
+			a.chooseArtwork(filepath.Dir(a.path))
+		}
+		return
+	}
+	if in.Left.Clicked && in.Cursor.In(tiles.ImportButton(l.rail)) {
+		a.replace.Show(tiles.ReplaceImportPrompt())
+		a.cancelFocused = false
+		a.replace.Update(interaction.Input{}, w.Size, image.Point{}, false)
 		return
 	}
 	if in.Left.Clicked && w.tiles.SelectRailMode(in.Cursor, l.rail) {

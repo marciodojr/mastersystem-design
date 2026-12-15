@@ -41,7 +41,7 @@ func (w *workspace) drawImport(screen *ebiten.Image) {
 		}
 		theme.DrawCenteredButton(target, w.Face.Source, r, caption, state, 1)
 	}
-	if a.path == "" {
+	if a.picking() {
 		ui.FillRect(screen, image.Rect(0, 0, W, 66), theme.Panel)
 		ui.FillRect(screen, image.Rect(0, H-80, W, H), theme.Panel)
 	}

@@ -93,7 +93,7 @@ func (editor *editor) drawRail(screen *ebiten.Image, rail image.Rectangle, curso
 	}
 
 	if editor.importArtwork != nil {
-		bounds := ui.ToolButtonBounds(rail, len(generatedTileModes))
+		bounds := ImportButton(rail)
 		theme.DrawActionButtonWithIcon(screen, editor.face, bounds, ImportLabel("tool"), "Import", ui.SelectionState(importing, cursor.In(bounds)))
 		if !importing && cursor.In(bounds) {
 			editor.tip = ImportLabel("title")

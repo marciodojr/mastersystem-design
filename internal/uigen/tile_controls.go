@@ -56,7 +56,7 @@ func generateTileControls(data []byte) ([]byte, error) {
 		{"batch", strings.Fields("batch open selected all")},
 		{"library", strings.Fields("browse publish")},
 		{"sets", strings.Fields("artwork new rename duplicate remove")},
- {"importer", strings.Fields("tool title preview name columns rows ratio optimize exact background destination none base scenery x y source scene pixels reset apply cancel up")},
+		{"importer", strings.Fields("tool title preview name columns rows ratio optimize exact background destination none base scenery x y source scene pixels reset apply cancel up")},
 		{"tiles", strings.Fields("add duplicate remove left right copy paste")},
 		{"arrange", strings.Fields("one wide tall square large")},
 		{"browser", tileui.Browser.Commands()},
@@ -106,6 +106,12 @@ func generateTileControls(data []byte) ([]byte, error) {
 		fmt.Fprintf(&out, "%q:%q,\n", key, c.Labels[key])
 	}
 	out.WriteString("}\n")
+	replace := c.Dialogs["replace_import"]
+	if strings.TrimSpace(replace.Title) == "" || strings.TrimSpace(replace.Message) == "" || strings.TrimSpace(replace.Confirm) == "" {
+		return nil, fmt.Errorf("replace_import dialog requires a title, message and confirmation")
+	}
+	fmt.Fprintf(&out, "var replaceImportPrompt=ui.DialogPrompt{Title:%q,Message:%q,Confirm:%q}\n", replace.Title, replace.Message, replace.Confirm)
+	delete(c.Dialogs, "replace_import")
 	if err := writeEditorDialogs(&out, c.Dialogs, "{selection}"); err != nil {
 		return nil, err
 	}

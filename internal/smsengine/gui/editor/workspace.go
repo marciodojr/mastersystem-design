@@ -144,7 +144,7 @@ func (w *workspace) dispatch(events interaction.Input) error {
 		return nil
 	}
 	if w.importVisible() {
-		if w.importer.path != "" && events.Left.Clicked && events.Cursor.In(w.Frame().Top) {
+		if !w.importer.picking() && !w.importer.replace.Open && events.Left.Clicked && events.Cursor.In(w.Frame().Top) {
 			w.click(events.Cursor)
 			w.PointerClaimed = true
 			return nil

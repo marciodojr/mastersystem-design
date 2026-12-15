@@ -16,10 +16,18 @@ func (w *workspace) Draw(screen *ebiten.Image) {
 	defer ui.TrackCursor(w.Events.Cursor)()
 	screen.Fill(theme.Background)
 	if w.importVisible() {
-		if w.importer.path != "" {
+		if !w.importer.picking() {
 			w.DrawShell(screen, w.statusBar())
 		}
 		w.drawImport(screen)
+		if a := w.importer; a.replace.Open {
+			theme.DrawConfirmDialog(screen, w.Face.Source, a.replace)
+			focus := a.replace.Dialog.Confirm
+			if a.cancelFocused {
+				focus = a.replace.Dialog.Cancel
+			}
+			importBorder(screen, focus)
+		}
 		w.DrawDialog(screen)
 		return
 	}

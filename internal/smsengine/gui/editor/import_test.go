@@ -583,3 +583,83 @@ func TestImportRailAndWorkspaceNavigation(t *testing.T) {
 		t.Fatal("cancel changed project")
 	}
 }
+
+func TestImportReplaceDraft(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	w := openGraphicsFixture(t, "gotiles")
+	path := importFixture(t, w)
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, content := range map[string][]byte{"Next.png": data, "Broken.png": []byte("bad")} {
+		if err := os.WriteFile(filepath.Join(w.project.Root, name), content, 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	w.selectArtwork(path)
+	defer w.closeImport()
+	a := w.importer
+	l := a.layout(w.Size)
+	grid, _ := a.gridBounds(l.grid)
+	importClick(t, w, l.swatches[2].Min)
+	importClick(t, w, grid.Min)
+	review := a.review
+	if review == nil || len(a.edits) != 1 {
+		t.Fatal("fixture missing pixel edit", a.message)
+	}
+	prompt := func() {
+		t.Helper()
+		importClick(t, w, ui.ToolButtonBounds(l.rail, 3).Min)
+		if !a.replace.Open || a.picking() {
+			t.Fatal("expected confirmation before opening chooser")
+		}
+	}
+	checkDraft := func() {
+		t.Helper()
+		if w.importer != a || a.review != review || len(a.edits) != 1 || a.ink != 2 || a.picking() || a.replace.Open || w.hasUnsavedChanges() {
+			t.Fatal("lost original draft")
+		}
+	}
+	pick := func(name string) {
+		t.Helper()
+		prompt()
+		importClick(t, w, a.replace.Dialog.Confirm.Min)
+		if a.folder != w.project.Root {
+			t.Fatal("missing replacement chooser", a.folder)
+		}
+		for i, file := range a.files {
+			if file.Name() == name {
+				importClick(t, w, l.files.Min.Add(image.Pt(4, 36*i+4)))
+				return
+			}
+		}
+		t.Fatal("missing file", name)
+	}
+	prompt()
+	importClick(t, w, l.controls["apply"].Min)
+	importClick(t, w, shell.NavRect(w.Size.X, 1).Min)
+	if !a.replace.Open || !w.importVisible() {
+		t.Fatal("modal allowed background input")
+	}
+	importClick(t, w, a.replace.Dialog.Cancel.Min)
+	checkDraft()
+	prompt()
+	w.updateImport(interaction.Input{Keys: []string{"Tab"}})
+	w.updateImport(interaction.Input{Keys: []string{"Enter"}})
+	checkDraft()
+	prompt()
+	w.updateImport(interaction.Input{Keys: []string{"Enter"}})
+	if !a.picking() {
+		t.Fatal("Enter did not open the picker")
+	}
+	w.updateImport(interaction.Input{Keys: []string{"Escape"}})
+	checkDraft()
+	pick("Broken.png")
+	checkDraft()
+	pick("Next.png")
+	next := w.importer
+	if next == nil || next == a || next.review == nil || next.fields["name"].value != "Next" || len(next.edits) != 0 || a.review != nil || w.hasUnsavedChanges() || w.canRestore(false) {
+		t.Fatal("replacement must start a fresh review without applying")
+	}
+}

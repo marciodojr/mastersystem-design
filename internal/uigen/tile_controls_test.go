@@ -17,10 +17,11 @@ func TestTileControlSchema(t *testing.T) {
 		"unregistered import action": func(c map[string]any) {
 			c["groups"].(map[string]any)["importer"].([]any)[0].(map[string]any)["id"] = "unknown"
 		},
-		"invalid format":      func(c map[string]any) { c["toolbar"].(map[string]any)["format"] = "unknown" },
-		"unknown key":         func(c map[string]any) { c["extra"] = true },
-		"blank label":         func(c map[string]any) { c["labels"].(map[string]any)["swap"] = " " },
-		"standalone controls": func(c map[string]any) { c["groups"].(map[string]any)["project"] = []any{} },
+		"missing replacement prompt": func(c map[string]any) { delete(c["dialogs"].(map[string]any), "replace_import") },
+		"invalid format":             func(c map[string]any) { c["toolbar"].(map[string]any)["format"] = "unknown" },
+		"unknown key":                func(c map[string]any) { c["extra"] = true },
+		"blank label":                func(c map[string]any) { c["labels"].(map[string]any)["swap"] = " " },
+		"standalone controls":        func(c map[string]any) { c["groups"].(map[string]any)["project"] = []any{} },
 		"unknown icon": func(c map[string]any) {
 			c["groups"].(map[string]any)["history"].([]any)[0].(map[string]any)["icon"] = "invalid"
 		},

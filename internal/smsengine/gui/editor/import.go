@@ -29,6 +29,8 @@ type importField struct {
 }
 
 type artImport struct {
+	replace               ui.ConfirmDialog
+	cancelFocused         bool
 	panel                 ui.PanelState
 	hidden                bool
 	picker                *artworkPicker
@@ -80,8 +82,18 @@ func (w *workspace) selectArtwork(path string) {
 	a := &artImport{path: path, lockRatio: true, focus: "name", optimize: true, ink: 1, fields: map[string]*importField{
 		"name": {}, "columns": {}, "rows": {}, "x": {value: "0"}, "y": {value: "0"},
 	}}
+	previous := w.importer
 	w.importer = a
 	w.previewImport()
+	if previous != nil && previous.path != "" {
+		if a.review == nil {
+			w.importer = previous
+			w.cancelArtworkPicker()
+			w.Logs.Notifier("TILES")("Kept current import. "+a.message, true)
+			return
+		}
+		previous.invalidate()
+	}
 	a.fields["name"].Focus(a.fields["name"].value)
 }
 

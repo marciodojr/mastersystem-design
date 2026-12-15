@@ -131,4 +131,5 @@ var tileLabels = map[string]string{
 	"review":      "Review publication",
 	"confirm":     "Confirm publication",
 }
+var replaceImportPrompt = ui.DialogPrompt{Title: "Replace current import?", Message: "Choosing another image will discard your current import edits.", Confirm: "Choose image"}
 var removePrompt = ui.DialogPrompt{Title: "Remove tiles?", Message: "Remove {selection}? Numeric ROM references may change.", Confirm: "Remove"}
