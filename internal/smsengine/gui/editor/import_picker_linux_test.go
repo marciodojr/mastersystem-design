@@ -54,7 +54,7 @@ exit "$PICKER_STATUS"
 	if a.path != path || a.review == nil || a.fields["name"].value != "Image study" {
 		t.Fatal("selection", a.path, a.message)
 	}
-	importClick(t, w, importLayoutFor(w.Size).controls["cancel"].Min)
+	importClick(t, w, w.importer.layout(w.Size).controls["cancel"].Min)
 	choose("2")
 	if w.importer.folder != w.project.Root || w.importer.review != nil {
 		t.Fatal("expected fallback in project folder")

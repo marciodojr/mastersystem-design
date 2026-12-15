@@ -2,9 +2,11 @@
 
 [Roadmap](../roadmaps/v1.17.0.md#105-import-in-the-workspace) · [Illustrated guide](../guides/smstile.md#import-artwork) · [Reference scene](104-tile-set-skills.md)
 
-**Tiles → Editor → Set → Import artwork** opens the file chooser. Selecting one PNG or WebP opens its workspace preview automatically. The [workspace](../../internal/smsengine/gui/editor/import.go) takes live graphics, palettes, actors and room layers into the [converter](../../internal/romkit/artwork/convert.go) and [placement planner](../../internal/romkit/tileset/plan.go) shared with the CLI. Apply rereads the source and checks the recipe and plan before committing. Placement of an identical existing set has its own Tiles history entry even when the pattern slots stay fixed.
+**Tiles → Import** on the left toolbar and **Editor → Set → Import artwork** both open the file chooser. Selecting one PNG or WebP opens its workspace preview automatically. The [workspace](../../internal/smsengine/gui/editor/import.go) takes live graphics, palettes, actors and room layers into the [converter](../../internal/romkit/artwork/convert.go) and [placement planner](../../internal/romkit/tileset/plan.go) shared with the CLI. Apply rereads the source and checks the recipe and plan before committing. Placement of an identical existing set has its own Tiles history entry even when the pattern slots stay fixed.
 
 ## Desktop evidence
+
+Verified the integrated layout on Linux under Xvfb at 1160 × 820 and 848 × 620. The full 32 × 24 sheet fit at 1× in the smaller window. Scrolled the inspector, placed the 4 × 3 orientation sheet at (14, 10), switched to Editor and back to Import, and applied the resumed draft. Editor selected the new set with three stored patterns.
 
 With the picker opening first, verified on Linux under Xvfb that cancelling the desktop chooser or the WebP review returned to Tiles. Selected the orientation PNG, set the dimensions to 4 × 3 and reproduced the [illustrated preview](../images/tiles-import.png) with 448 occupied slots. The earlier path field and Browse button have been removed.
 

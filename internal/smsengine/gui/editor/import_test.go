@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tileset"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/history"
@@ -47,18 +48,25 @@ func TestImportReviewAndPlacement(t *testing.T) {
 	before := w.History.Checkpoint(history.Tiles)
 	w.selectArtwork(path)
 	a := w.importer
-	l := importLayoutFor(w.Size)
+	l := w.importer.layout(w.Size)
 	click := func(id string) { importClick(t, w, l.controls[id].Min.Add(image.Pt(8, 8))) }
 	a.setSize(image.Pt(2, 2))
 	click("palette1")
 	click("base")
+	w.updateImport(interaction.Input{Cursor: l.body.Min.Add(image.Pt(20, 20)), WheelY: -10})
+	l = a.layout(w.Size)
+	if !l.scene.In(l.body) {
+		t.Fatal("scene should be visible after scrolling")
+	}
 	importClick(t, w, l.scene.Min.Add(image.Pt(5*8, 10*8)))
 	if a.review == nil {
 		t.Fatal(a.message)
 	}
-	if a.review.plan.Placement.Room != "dungeon" || len(a.review.plan.Changes) != 4 || a.review.scene.Bounds().Size() != image.Pt(256, 192) {
+	if a.review.plan.Placement.X != 5 || a.review.plan.Placement.Y != 10 || a.review.plan.Placement.Room != "dungeon" || len(a.review.plan.Changes) != 4 || a.review.scene.Bounds().Size() != image.Pt(256, 192) {
 		t.Fatal("unexpected placement", a.review.plan.Placement, len(a.review.plan.Changes), a.review.scene.Bounds())
 	}
+	w.updateImport(interaction.Input{Cursor: l.body.Min.Add(image.Pt(20, 20)), WheelY: 10})
+	l = a.layout(w.Size)
 	grid, _ := a.gridBounds(l.grid)
 	importClick(t, w, l.swatches[2].Min)
 	importClick(t, w, grid.Min)
@@ -132,7 +140,7 @@ func TestImportCancelFailureAndSourceChange(t *testing.T) {
 	if err := os.WriteFile(path, []byte("bad"), 0644); err != nil {
 		t.Fatal(err)
 	}
-	l := importLayoutFor(w.Size)
+	l := w.importer.layout(w.Size)
 	importClick(t, w, l.controls["apply"].Min)
 	if a.review != nil || a.message == "" {
 		t.Fatal("missing source error")
@@ -200,7 +208,7 @@ func TestImportBrowseWebP(t *testing.T) {
 	}
 	w.startImport()
 	a := w.importer
-	l := importLayoutFor(w.Size)
+	l := w.importer.layout(w.Size)
 	if a.folder != w.project.Root {
 		t.Fatal("expected project chooser")
 	}
@@ -242,7 +250,7 @@ func TestImportDimensionSelection(t *testing.T) {
 	if review == nil {
 		t.Fatal(a.message)
 	}
-	l := importLayoutFor(w.Size)
+	l := w.importer.layout(w.Size)
 	grid, _ := a.gridBounds(l.grid)
 	importClick(t, w, l.swatches[2].Min)
 	importClick(t, w, grid.Min)
@@ -300,13 +308,15 @@ func TestImportTabNavigation(t *testing.T) {
 			}
 		}
 	}
-	for _, id := range []string{"columns", "rows", "columnsSlider", "rowsSlider", "ratio", "palette0", "palette1", "optimize", "exact", "none", "base", "scenery", "background", "grid"} {
+	for _, id := range []string{"columns", "rows", "columnsSlider", "rowsSlider", "ratio", "optimize", "exact", "palette0", "palette1"} {
 		tab(false, id)
 	}
 	for i := range 16 {
 		tab(false, swatchIDs[i])
 	}
-	tab(false, "preview")
+	for _, id := range []string{"background", "none", "base", "scenery", "grid", "preview"} {
+		tab(false, id)
+	}
 	tab(false, "cancel")
 	tab(false, "apply")
 	tab(false, "name")
@@ -315,7 +325,7 @@ func TestImportTabNavigation(t *testing.T) {
 		t.Fatal("focus changed preview or applied it")
 	}
 	key := func(k string) { w.updateImport(interaction.Input{Keys: []string{k}}) }
-	l := importLayoutFor(w.Size)
+	l := w.importer.layout(w.Size)
 	importClick(t, w, l.controls["base"].Min)
 	tab(false, "scenery")
 	tab(false, "x")
@@ -326,7 +336,7 @@ func TestImportTabNavigation(t *testing.T) {
 	if a.layer != "scenery" {
 		t.Fatal("space did not activate scenery")
 	}
-	importClick(t, w, l.controls["none"].Min)
+	importClick(t, w, l.controls["palette0"].Min)
 	tab(true, "exact")
 	key("Enter")
 	if !a.exact {
@@ -353,16 +363,24 @@ func TestImportKeyboardCanvas(t *testing.T) {
 	defer w.closeImport()
 	a := w.importer
 	a.setSize(image.Pt(2, 2))
-	l := importLayoutFor(w.Size)
+	l := w.importer.layout(w.Size)
 	importClick(t, w, l.controls["base"].Min)
 	key := func(k string) { w.updateImport(interaction.Input{Keys: []string{k}}) }
-	importClick(t, w, l.controls["background"].Min)
+	importClick(t, w, l.controls["y"].Min)
+	key("Tab")
+	key("ArrowDown")
+	key("Enter")
+	if a.focus != "scene" || a.number("y") != 1 || !a.layout(w.Size).scene.In(l.body) {
+		t.Fatal("scene placement", a.focus, a.message)
+	}
 	key("Tab")
 	key("ArrowRight")
 	key("Space")
 	if len(a.edits) != 1 || a.edits[0].X != 1 {
 		t.Fatal("grid edit", a.focus, a.edits, a.message)
 	}
+	l = a.layout(w.Size)
+	importClick(t, w, l.controls["none"].Min)
 	w.updateImport(interaction.Input{Keys: []string{"Tab"}, Shift: true})
 	if a.focus != "reset" {
 		t.Fatal("reset skipped")
@@ -371,6 +389,7 @@ func TestImportKeyboardCanvas(t *testing.T) {
 	if len(a.edits) != 0 {
 		t.Fatal("reset failed")
 	}
+	importClick(t, w, l.controls["palette1"].Min)
 	key("Tab")
 	key("Space")
 	if a.ink != 0 {
@@ -380,13 +399,7 @@ func TestImportKeyboardCanvas(t *testing.T) {
 	if a.focus != "ink8" || a.ink != 0 {
 		t.Fatal("swatch focus changed ink", a.focus, a.ink)
 	}
-	importClick(t, w, l.swatches[15].Min)
-	key("Tab")
-	key("ArrowDown")
-	key("Enter")
-	if a.focus != "scene" || a.number("y") != 1 {
-		t.Fatal("scene placement", a.focus, a.message)
-	}
+
 }
 
 func TestImportKeyboardFileBrowser(t *testing.T) {
@@ -472,7 +485,7 @@ func TestImportSizeSliders(t *testing.T) {
 	w.selectArtwork(path)
 	defer w.closeImport()
 	a := w.importer
-	l := importLayoutFor(w.Size)
+	l := w.importer.layout(w.Size)
 	check := func(cols, rows int) {
 		t.Helper()
 		if a.number("columns") != cols || a.number("rows") != rows || a.review == nil || a.review.result.Recipe.Columns != cols || a.review.result.Recipe.Rows != rows {
@@ -509,5 +522,64 @@ func TestImportSizeSliders(t *testing.T) {
 	check(16, 9)
 	if w.hasUnsavedChanges() {
 		t.Fatal("sizing modified the project")
+	}
+}
+
+func TestImportRailAndWorkspaceNavigation(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	w := openGraphicsFixture(t, "gotiles")
+	w.Layout(minWidth, minHeight)
+	path := importFixture(t, w)
+	_, cols, _ := ui.LayoutArtworkEditor(w.ContentBounds().Size(), 0)
+	rail := cols.Left.Add(w.ContentBounds().Min)
+	clickRail := func(i int) { importClick(t, w, ui.ToolButtonBounds(rail, i).Min.Add(image.Pt(10, 10))) }
+	clickRail(3)
+	if !w.importVisible() || w.importer.folder != w.project.Root {
+		t.Fatal("Import did not open the file picker")
+	}
+	defer w.closeImport()
+	w.selectArtwork(path)
+	a := w.importer
+	l := a.layout(w.Size)
+	if l.rail != rail || l.panel.Bounds.Overlaps(l.inspector) || l.grid.Overlaps(l.rail) {
+		t.Fatal("review does not share workspace columns")
+	}
+	if b, _ := a.gridBounds(l.grid); !b.In(l.grid) {
+		t.Fatal("cropped initial grid", b, l.grid)
+	}
+	a.fields["name"].value = "Custom"
+	for _, i := range []int{0, 1, 2} {
+		clickRail(i)
+		if w.importVisible() {
+			t.Fatal("could not leave Import", i)
+		}
+		clickRail(3)
+		if !w.importVisible() || w.importer != a || a.review == nil || a.review.plan.Name != "Custom" {
+			t.Fatal("lost import draft", i, a.message)
+		}
+	}
+	w.selectTab(shell.MapTab)
+	if w.importVisible() {
+		t.Fatal("import blocked Map")
+	}
+	w.selectTab(shell.TilesTab)
+	if !w.importVisible() || w.importer != a {
+		t.Fatal("lost review switching tabs")
+	}
+	for range len(importOrder) {
+		w.updateImport(interaction.Input{Keys: []string{"Tab"}})
+		l = a.layout(w.Size)
+		if inInspector(a.focus) && !l.controls[a.focus].In(l.body) {
+			t.Fatalf("%s focus outside inspector", a.focus)
+		}
+		for _, id := range []string{"preview", "cancel", "apply"} {
+			if !l.controls[id].In(l.inspector) || l.controls[id].Overlaps(l.body) {
+				t.Fatal("footer moved", id)
+			}
+		}
+	}
+	importClick(t, w, l.controls["cancel"].Min)
+	if w.importer != nil || w.hasUnsavedChanges() {
+		t.Fatal("cancel changed project")
 	}
 }

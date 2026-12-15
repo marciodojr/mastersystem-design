@@ -13,39 +13,6 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/romkit/artwork"
 )
 
-type importLayout struct {
-	controls                   map[string]image.Rectangle
-	grid, source, scene, files image.Rectangle
-	swatches                   [16]image.Rectangle
-}
-
-func importLayoutFor(size image.Point) importLayout {
-	W, H := size.X, size.Y
-	box := func(x, y, width int) image.Rectangle { return image.Rect(x, y, x+width, y+34) }
-	l := importLayout{controls: map[string]image.Rectangle{
-		"preview": box(W-122, 16, 104),
-		"name":    box(20, 98, 220), "columns": box(20, 160, 105), "rows": box(135, 160, 105),
-		"columnsSlider": image.Rect(20, 198, 125, 222), "rowsSlider": image.Rect(135, 198, 240, 222),
-		"ratio":    image.Rect(20, 226, 240, 250),
-		"palette0": box(20, 254, 105), "palette1": box(135, 254, 105),
-		"optimize": image.Rect(20, 292, 240, 316), "exact": image.Rect(20, 320, 240, 344),
-		"none": box(20, 374, 80), "base": box(105, 374, 56), "scenery": box(166, 374, 74),
-		"background": box(20, 500, 220), "x": box(20, 440, 105), "y": box(135, 440, 105),
-		"reset": box(W-414, 70, 110), "cancel": box(W-240, H-59, 100), "apply": box(W-130, H-59, 110),
-		"up": box(20, 16, 80), "pickerCancel": box(W-122, 16, 104),
-	}, grid: image.Rect(260, 114, W-304, H-192),
-		source: image.Rect(W-282, 106, W-26, H-338),
-		scene:  image.Rect(W-282, H-290, W-26, H-98),
-		files:  image.Rect(20, 74, W-20, H-80)}
-	l.controls["grid"], l.controls["scene"] = l.grid, l.scene
-	for i := range l.swatches {
-		width := l.grid.Dx() / 8
-		l.swatches[i] = box(l.grid.Min.X+i%8*width, H-182+i/8*39, width-4)
-		l.controls[swatchIDs[i]] = l.swatches[i]
-	}
-	return l
-}
-
 func (a *artImport) browse(folder string) {
 	entries, err := os.ReadDir(folder)
 	if err != nil {
@@ -143,7 +110,7 @@ func (a *artImport) gridBounds(view image.Rectangle) (image.Rectangle, int) {
 	size := a.review.grid.Bounds().Size()
 	z := a.zoom
 	if z == 0 {
-		z = max(2, min(32, view.Dx()/size.X, view.Dy()/size.Y))
+		z = max(1, min(32, view.Dx()/size.X, view.Dy()/size.Y))
 	}
 	size = size.Mul(z)
 	center := func(d, p int) int {
@@ -183,7 +150,7 @@ func (w *workspace) editGrid(in interaction.Input, l importLayout) {
 		if in.WheelY < 0 {
 			step = -2
 		}
-		a.zoom = max(2, min(48, z+step))
+		a.zoom = max(1, min(48, z+step))
 		a.pan = c.Sub(l.grid.Min).Sub(c.Sub(bounds.Min).Mul(a.zoom).Div(z))
 		return
 	}
@@ -202,7 +169,7 @@ func (a *artImport) paintPixel(p image.Point) {
 
 func (w *workspace) updateImport(in interaction.Input) {
 	a := w.importer
-	l := importLayoutFor(w.Size)
+	l := a.layout(w.Size)
 	if a.picker != nil {
 		if in.Pressed("cancel") || importActivate(in) || in.Left.Clicked && in.Cursor.In(l.controls["cancel"]) {
 			w.closeImport()
@@ -213,6 +180,15 @@ func (w *workspace) updateImport(in interaction.Input) {
 	}
 	if a.folder != "" {
 		w.fileInput(in, l)
+		return
+	}
+	if in.Left.Clicked && w.tiles.SelectRailMode(in.Cursor, l.rail) {
+		a.hidden = true
+		a.sliding = ""
+		a.panning = false
+		return
+	}
+	if a.sliding == "" && !a.panning && a.panel.Update(l.body, l.options, in.Cursor, in.Left.Clicked, in.Left.Down, in.WheelY) {
 		return
 	}
 	if a.sliding != "" && !in.Pressed("cancel") {
@@ -231,11 +207,15 @@ func (w *workspace) updateImport(in interaction.Input) {
 		a.moveFocus(step, l)
 		return
 	}
+	// A wheel scroll can leave the focused control outside the viewport.
+	if a.focus != "" && !in.Left.Clicked && (len(in.Keys) > 0 || len(in.Text) > 0) {
+		a.revealControl(l, a.focus)
+	}
 	action := ""
 	if in.Left.Clicked {
 		a.focus = ""
 		for _, id := range importOrder {
-			if a.enabled(id) && in.Cursor.In(l.controls[id]) {
+			if a.enabled(id) && (!inInspector(id) || in.Cursor.In(l.body)) && in.Cursor.In(l.controls[id]) {
 				a.focus = id
 				break
 			}
@@ -271,7 +251,7 @@ func (w *workspace) updateImport(in interaction.Input) {
 			continue
 		}
 		old := f.value
-		ui.TextInputPointer(w.Face.Source, &f.TextInput, in, l.controls[id], f.value)
+		ui.TextInputPointer(w.Face.Source, &f.TextInput, in, l.controls[id].Intersect(l.body), f.value)
 		f.value, _ = f.Edit(in, f.value, 4096, func(r rune) bool { return !numeric || r >= '0' && r <= '9' })
 		if old != f.value {
 			a.invalidate()

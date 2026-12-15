@@ -66,6 +66,9 @@ func (w *workspace) open(dir string) error {
 	if err := w.closePlayback(); err != nil {
 		return err
 	}
+	if w.importer != nil {
+		w.closeImport()
+	}
 	w.deactivateEditor()
 	if w.tiles != nil {
 		w.tiles.Dispose()

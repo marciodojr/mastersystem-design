@@ -51,9 +51,9 @@ var swatchIDs = func() [16]string {
 }()
 
 var importOrder = func() []string {
-	ids := []string{"name", "columns", "rows", "columnsSlider", "rowsSlider", "ratio", "palette0", "palette1", "optimize", "exact", "none", "base", "scenery", "x", "y", "background", "reset", "grid"}
+	ids := []string{"name", "columns", "rows", "columnsSlider", "rowsSlider", "ratio", "optimize", "exact", "palette0", "palette1"}
 	ids = append(ids, swatchIDs[:]...)
-	return append(ids, "scene", "preview", "cancel", "apply")
+	return append(ids, "background", "reset", "none", "base", "scenery", "x", "y", "scene", "grid", "preview", "cancel", "apply")
 }()
 
 func (a *artImport) moveFocus(step int, l importLayout) {
@@ -71,6 +71,7 @@ func (a *artImport) moveFocus(step int, l importLayout) {
 			continue
 		}
 		a.focus = id
+		a.revealControl(l, id)
 		if f := a.fields[id]; f != nil {
 			f.Focus(f.value)
 		}

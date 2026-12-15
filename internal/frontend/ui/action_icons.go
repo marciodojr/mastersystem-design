@@ -35,6 +35,13 @@ func drawToolbarIcon(screen *ebiten.Image, label string, x, y float32, tint colo
 		vector.StrokeRect(screen, x+left*scale, y+top*scale, width*scale, height*scale, ButtonIconStroke, tint, true)
 	}
 	switch label {
+	case "Import":
+		line(6, 0, 6, 8)
+		line(2.5, 4.5, 6, 8)
+		line(9.5, 4.5, 6, 8)
+		line(0, 8, 0, 12)
+		line(0, 12, 12, 12)
+		line(12, 12, 12, 8)
 	case "New":
 		line(0, 6, 12, 6)
 		line(6, 0, 6, 12)

@@ -15,8 +15,12 @@ func (w *workspace) Draw(screen *ebiten.Image) {
 	ebiten.SetRunnableOnUnfocused(w.Tab == shell.PlayTab && w.play != nil && w.Dialog == shell.NoDialog && ebiten.IsFocused())
 	defer ui.TrackCursor(w.Events.Cursor)()
 	screen.Fill(theme.Background)
-	if w.importer != nil {
+	if w.importVisible() {
+		if w.importer.path != "" {
+			w.DrawShell(screen, w.statusBar())
+		}
 		w.drawImport(screen)
+		w.DrawDialog(screen)
 		return
 	}
 	w.DrawShell(screen, w.statusBar())

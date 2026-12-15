@@ -43,6 +43,7 @@ groups:
     - {id: duplicate, label: "Duplicate tile set"}
     - {id: remove, label: "Remove tile set"}
   importer:
+    - {id: tool, label: "Import"}
     - {id: title, label: "Import artwork"}
     - {id: preview, label: "Preview"}
     - {id: name, label: "Tile Set name"}
@@ -51,7 +52,7 @@ groups:
     - {id: ratio, label: "Keep aspect ratio"}
     - {id: optimize, label: "Reuse flips and rotations"}
     - {id: exact, label: "Exact pixel grid"}
-    - {id: background, label: "Set backdrop to ink ·"}
+    - {id: background, label: "Set backdrop ·"}
     - {id: destination, label: "Destination"}
     - {id: none, label: "Set only"}
     - {id: base, label: "Base"}

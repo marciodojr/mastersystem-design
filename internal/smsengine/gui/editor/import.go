@@ -14,6 +14,7 @@ import (
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/artwork"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
@@ -28,6 +29,8 @@ type importField struct {
 }
 
 type artImport struct {
+	panel                 ui.PanelState
+	hidden                bool
 	picker                *artworkPicker
 	fields                map[string]*importField
 	focus                 string
@@ -63,6 +66,11 @@ type artReview struct {
 
 func (w *workspace) startImport() {
 	w.History.Finish(history.Tiles)
+	if w.importer != nil {
+		w.importer.hidden = false
+		w.previewImport()
+		return
+	}
 	w.importer = &artImport{}
 	w.importer.chooseArtwork(w.project.Root)
 }

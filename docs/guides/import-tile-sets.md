@@ -2,7 +2,7 @@
 
 Use `smsengine-cli tilesets convert` for a display-free workflow. The same command works with `smsengine` in a graphical session. Start from a version 3 project with editable graphics and named palettes. Save and close the workspace before applying command-line changes, then reopen it to see the result.
 
-For a visual review inside the desktop workspace, use [Tiles → Set → Import artwork](smstile.md#import-artwork).
+For a visual review inside the desktop workspace, use [Tiles → Import](smstile.md#import-artwork).
 
 ## Preview a drawing
 

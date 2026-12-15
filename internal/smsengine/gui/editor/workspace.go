@@ -135,16 +135,21 @@ func (w *workspace) Update() error {
 
 func (w *workspace) dispatch(events interaction.Input) error {
 	w.Events = events
-	if w.importer != nil {
-		w.updateImport(events)
-		return nil
-	}
 	if w.Dialog != shell.NoDialog {
 		w.PointerClaimed = w.Events.Left.Down
 		return w.UpdateDialog(w.Events.Cursor, w.Events.Left.Clicked)
 	}
 	if w.QueuedBuild != shell.NoBuild {
 		w.runQueuedBuild()
+		return nil
+	}
+	if w.importVisible() {
+		if w.importer.path != "" && events.Left.Clicked && events.Cursor.In(w.Frame().Top) {
+			w.click(events.Cursor)
+			w.PointerClaimed = true
+			return nil
+		}
+		w.updateImport(events)
 		return nil
 	}
 	if !w.hasTextFocus() {
@@ -199,12 +204,19 @@ func (w *workspace) dispatch(events interaction.Input) error {
 	return nil
 }
 
+func (w *workspace) importVisible() bool {
+	return w.Tab == shell.TilesTab && w.importer != nil && !w.importer.hidden
+}
+
 func (w *workspace) selectTab(next shell.Tab) {
 	if w.Tab == next {
 		return
 	}
 	w.deactivateEditor()
 	w.Tab = next
+	if w.importVisible() {
+		w.previewImport()
+	}
 	if nextView := w.activeEditor(); nextView != nil {
 		nextView.Activate()
 	}

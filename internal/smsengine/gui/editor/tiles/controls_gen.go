@@ -54,6 +54,7 @@ var setsOps = tileControls{
 	{id: "remove", label: "Remove tile set", hint: ""},
 }
 var importerOps = tileControls{
+	{id: "tool", label: "Import", hint: ""},
 	{id: "title", label: "Import artwork", hint: ""},
 	{id: "preview", label: "Preview", hint: ""},
 	{id: "name", label: "Tile Set name", hint: ""},
@@ -62,7 +63,7 @@ var importerOps = tileControls{
 	{id: "ratio", label: "Keep aspect ratio", hint: ""},
 	{id: "optimize", label: "Reuse flips and rotations", hint: ""},
 	{id: "exact", label: "Exact pixel grid", hint: ""},
-	{id: "background", label: "Set backdrop to ink ·", hint: ""},
+	{id: "background", label: "Set backdrop ·", hint: ""},
 	{id: "destination", label: "Destination", hint: ""},
 	{id: "none", label: "Set only", hint: ""},
 	{id: "base", label: "Base", hint: ""},
