@@ -4,7 +4,7 @@ The gameplay screenshots are native 256x192 frames produced by the emulator. The
 
 ## SMS Engine workspace references
 
-The workspace captures in [frontend](frontend/) show [Pickup Room](../../romkit/examples/gopickuproom/) under Linux Xvfb at 1160 × 820 and 848 × 620. The import captures use the project's [orientation test image](../../internal/romkit/rombuild/orientation_integration_test.go) with Pickup Room's palette. See the [capture conditions and review](../milestones/108-editor-references.md). The images use the [repository license](../../LICENSE).
+The workspace captures in [frontend](frontend/) show [Pickup Room](../../romkit/examples/gopickuproom/) under Linux Xvfb at 1160 × 820 and 848 × 620. The import captures use the project's [orientation test image](../../internal/romkit/rombuild/orientation_integration_test.go) with Pickup Room's palette. The [interaction examples](../milestones/109-workspace-catalog.md) also show overflow, disabled actions and draft replacement. See the [capture conditions and review](../milestones/108-editor-references.md). The images use the [repository license](../../LICENSE).
 
 ## Tile Set import
 

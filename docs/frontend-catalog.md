@@ -2,6 +2,35 @@
 
 Use the [frontend guide](frontend-guide.md) for package boundaries and composition rules. This catalog points to shared APIs and examples.
 
+## Workspace references
+
+Start with the closest screen. Follow its YAML to the owning editor, check the layout and input path together, then use the [component APIs](#component-apis) below. The [approved review](milestones/108-editor-references.md) compares all five workspaces at default and minimum sizes.
+
+| Tiles → Import at 1160 × 820 | Tiles → Import at 848 × 620 |
+|---|---|
+| ![All ten tools, a 2× canvas and the destination choices above the footer](images/frontend/import-1160.png) | ![The same tools, a 1× canvas, stacked checkboxes and visible footer](images/frontend/import-848.png) |
+
+The shell keeps its tabs and status bar. Import reuses [the artwork columns](../internal/frontend/ui/panels.go) without a bottom browser. The [layout](../internal/smsengine/gui/editor/import_layout.go) reserves the footer before it measures the scrollable sections. At minimum width the size options stack. The artist can scroll or tab to the destination without losing Apply or Cancel. Use the same [icon-only toolbar](frontend-guide.md#toolbar-button-formats) in [Crop](images/tiles-import-crop.png).
+
+| Start from this screen | Change here | Verify here |
+|---|---|---|
+| [Tiles](images/frontend/tiles-1160.png) · [narrow](images/frontend/tiles-848.png) | [Modes](../internal/smsengine/gui/editor/tiles/ui/modes.yaml) select the rail, canvas, inspector and optional browser. [Layout](../internal/smsengine/gui/editor/tiles/layout.go) supplies bounds. [Toolbar](../internal/smsengine/gui/editor/tiles/toolbar.go) and [browser](../internal/smsengine/gui/editor/tiles/browser.go) route actions. | [Tool fit and clipping](../internal/smsengine/gui/editor/tiles/redesign_test.go), [mode state](../internal/smsengine/gui/editor/tiles/modes_test.go) |
+| [Import](images/tiles-import.png) | [Control labels](../internal/smsengine/gui/editor/tiles/ui/controls.yaml) and [dialogs](../internal/smsengine/gui/editor/tiles/ui/dialogs.yaml) belong to Tiles. The workspace owns [drawing](../internal/smsengine/gui/editor/import_draw.go), [input](../internal/smsengine/gui/editor/import_input.go) and [focus](../internal/smsengine/gui/editor/import_focus.go). | [Section bounds and crop tools](../internal/smsengine/gui/editor/import_tools_test.go), [draft and transaction tests](../internal/smsengine/gui/editor/import_test.go) |
+| [Map](images/frontend/map-1160.png) · [narrow](images/frontend/map-848.png) | Use the [workspace](../internal/smsengine/gui/editor/maps/ui/workspace.yaml) for regions and [inspector](../internal/smsengine/gui/editor/maps/ui/inspector.yaml) for tools. Preserve the viewport and zoom in [room.go](../internal/smsengine/gui/editor/maps/room.go). Register actions in [bindings.go](../internal/smsengine/gui/editor/maps/bindings.go). | [Bounds and control order](../internal/smsengine/gui/editor/maps/ui_config_test.go), [focus and capture](../internal/smsengine/gui/editor/map_module_test.go) |
+| [Palettes](images/frontend/palettes-1160.png) · [narrow](images/frontend/palettes-848.png) | [Modes and browser height](../internal/smsengine/gui/editor/palettes/ui/view.yaml) use the [artwork layout](../internal/smsengine/gui/editor/palettes/layout.go). Keep the preview and channel controls in the [inspector](../internal/smsengine/gui/editor/palettes/inspector.go). | [Layout, preview isolation and undo](../internal/smsengine/gui/editor/palettes_test.go) |
+| [Sound](images/frontend/sound-1160.png) · [narrow](images/frontend/sound-848.png) | [Timeline](../internal/smsengine/gui/editor/sound/ui/timeline.yaml) and [browser](../internal/smsengine/gui/editor/sound/ui/browser.yaml) separate step and effect actions. [Layout](../internal/smsengine/gui/editor/sound/layout.go) and [module](../internal/smsengine/gui/editor/sound/module.go) share that distinction. The fitted timeline is a scaling exception. | [Scaled geometry](../internal/smsengine/gui/editor/sound/toolbar_test.go), [command scope](../internal/smsengine/gui/editor/sound/module_test.go) |
+
+### Focus, overflow and confirmation
+
+| [Overflow](images/frontend/tools-848.png) | [Focused field and disabled actions](images/frontend/disabled-848.png) | [Confirmation](images/frontend/confirm-848.png) |
+|---|---|---|
+| ![More shows three hidden commands](images/frontend/tools-848.png) | ![Name field has focus while Apply is unavailable](images/frontend/disabled-848.png) | ![Choose image has focus inside the modal](images/frontend/confirm-848.png) |
+| Keep square tools at full size. Use [CompactToolbar.Visit](../internal/frontend/ui/toolbar.go) to place remaining actions in a menu. | Editing a field invalidates the preview. Keep the draft, show the recovery action and disable Apply until validation succeeds. | Use [ConfirmDialog](../internal/frontend/ui/dialog.go) for input capture. Escape returns to the unchanged draft. |
+
+[Reproduce the captures](milestones/109-workspace-catalog.md#reproduce-the-captures) · [Check a shared control](../CONTRIBUTING.md#verify-shared-controls)
+
+## Component APIs
+
 | Component | Responsibility and package | Minimal API | Canonical example |
 |---|---|---|---|
 | Theme and typography | Semantic chrome colors and shared font roles in `internal/frontend/ui` | `ui.DefaultTheme`, `ui.DefaultFont`, `ui.LogFont`; sizes in `ui/typography.go` | `internal/smsengine/gui/editor/draw.go`, [Sound controls](../internal/smsengine/gui/editor/sound/draw.go) |
