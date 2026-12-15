@@ -32,3 +32,57 @@ func (w *workspace) showDialog(kind shell.Dialog) {
 	}
 	w.Logs.Deactivate()
 }
+
+func (w *workspace) chooseProjectFolder() {
+	w.Folder, w.FolderError = w.project.Root, ""
+	w.folderPicker = startDesktopPicker(w.Folder, "Open folder", "--directory")
+	if w.folderPicker == nil {
+		w.startFolderBrowser()
+		return
+	}
+	// Suspend gestures and playback while the desktop owns the input.
+	w.showDialog(shell.NoDialog)
+}
+
+func (w *workspace) cancelFolderPicker() {
+	if w.folderPicker != nil {
+		w.folderPicker.cancel()
+		w.folderPicker = nil
+	}
+}
+
+func (w *workspace) pollFolderPicker() {
+	select {
+	case result := <-w.folderPicker.done:
+		w.cancelFolderPicker()
+		w.PointerClaimed = true
+		if result.err != nil {
+			w.startFolderBrowser()
+		} else if result.path != "" {
+			w.ConfirmFolder(result.path)
+		}
+	default:
+	}
+}
+
+func (w *workspace) startFolderBrowser() {
+	w.showDialog(shell.NoDialog)
+	w.folderBrowser = &fileBrowser{directoriesOnly: true}
+	w.folderBrowser.browse(w.Folder)
+}
+
+func (w *workspace) updateFolderBrowser() {
+	action, path := w.folderBrowser.update(w.Events, layoutBrowser(w.Size))
+	if action == browserStay {
+		return
+	}
+	w.folderBrowser = nil
+	w.PointerClaimed = true
+	switch action {
+	case browserTypePath:
+		w.Folder = path
+		w.showDialog(shell.FolderDialog)
+	case browserSelect:
+		w.ConfirmFolder(path)
+	}
+}

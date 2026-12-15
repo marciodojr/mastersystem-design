@@ -242,14 +242,14 @@ func TestImportBrowseWebP(t *testing.T) {
 	}
 	for i, file := range a.files {
 		if file.Name() == "images" {
-			importClick(t, w, l.files.Min.Add(image.Pt(4, 4+36*i)))
+			importClick(t, w, layoutBrowser(w.Size).row(i).Min)
 			break
 		}
 	}
 	if a.folder != folder || len(a.files) != 1 {
 		t.Fatal(a.folder, a.files)
 	}
-	importClick(t, w, l.files.Min.Add(image.Pt(4, 4)))
+	importClick(t, w, layoutBrowser(w.Size).row(0).Min)
 	a = w.importer
 	if a.review == nil || a.path != filepath.Join(folder, "Fragment.webp") {
 		t.Fatal("no automatic preview", a.message)
@@ -668,7 +668,7 @@ func TestImportReplaceDraft(t *testing.T) {
 		}
 		for i, file := range a.files {
 			if file.Name() == name {
-				importClick(t, w, l.files.Min.Add(image.Pt(4, 36*i+4)))
+				importClick(t, w, layoutBrowser(w.Size).row(i).Min)
 				return
 			}
 		}
@@ -705,8 +705,8 @@ func TestImportReplaceDraft(t *testing.T) {
 func TestNativePickerKeepsCurrentTilesView(t *testing.T) {
 	w := openGraphicsFixture(t, "gotiles")
 	defer w.closeImport()
-	done := make(chan artworkChoice, 1)
-	picker := &artworkPicker{cancel: func() {}, done: done}
+	done := make(chan desktopChoice, 1)
+	picker := &desktopPicker{cancel: func() {}, done: done}
 	w.importer = &artImport{picker: picker}
 	if w.importVisible() {
 		t.Fatal("empty import covered Tiles behind the picker")
@@ -715,7 +715,7 @@ func TestNativePickerKeepsCurrentTilesView(t *testing.T) {
 	if w.Tab != shell.TilesTab {
 		t.Fatal("picker passed input to workspace")
 	}
-	done <- artworkChoice{path: importFixture(t, w)}
+	done <- desktopChoice{path: importFixture(t, w)}
 	if err := w.dispatch(interaction.Input{}); err != nil {
 		t.Fatal(err)
 	}
@@ -732,7 +732,7 @@ func TestNativePickerKeepsCurrentTilesView(t *testing.T) {
 	if w.importer != a || a.picker == nil {
 		t.Fatal("background click cancelled chooser or draft")
 	}
-	done <- artworkChoice{}
+	done <- desktopChoice{}
 	if err := w.dispatch(interaction.Input{}); err != nil {
 		t.Fatal(err)
 	}

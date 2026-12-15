@@ -37,6 +37,7 @@ type State struct {
 	QueuedBuild         BuildRequest
 	BuildStatusDrawn    bool
 	Folder, FolderError string
+	returnToField       bool
 	Dialog              Dialog
 	PointerClaimed      bool
 }

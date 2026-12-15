@@ -20,7 +20,7 @@ Start with an asymmetric tile and two distinguishable strokes. Use separate disp
 | Undo | Reverse only the last stroke. Try again with no undo history. | — | — | — | — | — | — | — |
 | Redo | Reapply that stroke. Undo and branch to check the obsolete redo disappears. | — | — | — | — | — | — | — |
 | Save | Persist a stroke and revisit the save point through undo and redo. Keep history after saving. Verify Save is disabled while clean and enabled after a failed write. See [F01–F02][backdrop-feedback]. | — | — | — | — | — | — | — |
-| Open folder | Use a folder picker like Import. Cancel once, then switch from edited A to B. Verify discard and invalid paths. | — | — | — | — | — | — | — |
+| Open folder | Use a folder picker like Import. Cancel once, then switch from edited A to B. Verify discard and invalid paths. | [Partial](../reviews/tiles/114-open-folder/review.md) | [Pass](../reviews/tiles/114-open-folder/review.md) | [Pass](../reviews/tiles/114-open-folder/review.md) | [Partial](../reviews/tiles/114-open-folder/review.md) | [Pass](../reviews/tiles/114-open-folder/review.md) | [Pass](../reviews/tiles/114-open-folder/review.md) | [Pass](../reviews/tiles/114-open-folder/review.md) |
 | Project folder field | Enter the destination with text focus. Check editing keys do not affect tile history. | — | — | — | — | — | — | — |
 | Open confirmation | Submit a valid destination and an empty path. Inspect the prompt or validation. | — | — | — | — | — | — | — |
 | Folder Cancel | Return to A with its previous unsaved stroke. | — | — | — | — | — | — | — |

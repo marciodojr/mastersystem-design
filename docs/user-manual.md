@@ -248,7 +248,7 @@ To publish a project palette by name, use `smsengine-cli library palettes publis
 
 ## Switch projects
 
-Choose **Open folder**, enter the project path, and press **Enter**. If prompted about unsaved changes, choose **Discard changes** to switch projects or **Cancel** to keep editing the current project. The window also asks before discarding unsaved edits on close. [Workspace guide](guides/smsengine-workspace.md#edit-and-save)
+Choose **Open folder** and select the directory containing `smsengine.json`. On Linux this uses the same desktop chooser as Import when Zenity is available. Without Zenity, choose a subfolder to browse it, use **Up** for its parent and select **Open folder** to confirm the displayed directory. **Enter path** lets you type a location. An empty folder starts a new project. If prompted about unsaved changes, choose **Discard changes** to switch projects or **Cancel** to keep editing the current project. The window also asks before discarding unsaved edits on close. [Workspace guide](guides/smsengine-workspace.md#edit-and-save)
 
 ## Switch or create rooms
 

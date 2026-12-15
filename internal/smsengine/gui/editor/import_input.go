@@ -3,7 +3,7 @@ package editor
 import (
 	"fmt"
 	"image"
-	"os"
+
 	"path/filepath"
 	"slices"
 	"strings"
@@ -13,90 +13,6 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/romkit/artwork"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/tiles"
 )
-
-func (a *artImport) browse(folder string) {
-	entries, err := os.ReadDir(folder)
-	if err != nil {
-		if a.folder == "" {
-			a.folder = folder
-			a.files = nil
-			a.first = 0
-		}
-		a.browseMessage = err.Error()
-		return
-	}
-	a.browseMessage = "No PNG or WebP files here. Open another folder or choose Up."
-	a.folder = folder
-	a.fileFocus = 0
-	a.first = 0
-	a.files = nil
-	for _, entry := range entries {
-		ext := strings.ToLower(filepath.Ext(entry.Name()))
-		if !entry.IsDir() {
-			if ext != ".png" && ext != ".webp" {
-				continue
-			}
-			a.browseMessage = "Scroll to browse PNG and WebP files"
-		}
-		a.files = append(a.files, entry)
-	}
-}
-
-func (w *workspace) fileInput(in interaction.Input, l importLayout) {
-	a := w.importer
-	c := in.Cursor
-	n := l.files.Dy() / 36
-	a.first = max(0, min(len(a.files)-n, a.first-int(in.WheelY)*3))
-	// Up and Cancel precede the file rows in the built-in browser.
-	count := len(a.files) + 2
-	step := importStep(in)
-	if step == 0 {
-		step = importDirection(in).Y
-	}
-	if step != 0 {
-		a.fileFocus = (a.fileFocus + step + count) % count
-		if row := a.fileFocus - 2; row >= 0 {
-			a.first = max(0, min(row, max(a.first, row-n+1)))
-		}
-		return
-	}
-	index := -1
-	if in.Pressed("cancel") {
-		index = 1
-	} else if in.Left.Clicked {
-		switch {
-		case c.In(l.controls["up"]):
-			index = 0
-		case c.In(l.controls["pickerCancel"]):
-			index = 1
-		case c.In(l.files):
-			row := (c.Y - l.files.Min.Y) / 36
-			if row < n {
-				index = a.first + row + 2
-			}
-		}
-	} else if importActivate(in) {
-		index = a.fileFocus
-	}
-	if index < 0 || index >= count {
-		return
-	}
-	switch index {
-	case 0:
-		a.browse(filepath.Dir(a.folder))
-		return
-	case 1:
-		w.cancelArtworkPicker()
-		return
-	}
-	file := a.files[index-2]
-	path := filepath.Join(a.folder, file.Name())
-	if file.IsDir() {
-		a.browse(path)
-		return
-	}
-	w.selectArtwork(path)
-}
 
 func (a *artImport) resetGrid() {
 	a.importDraft = importDraft{}
@@ -202,11 +118,16 @@ func (w *workspace) usePixelTool(p image.Point) {
 
 func (w *workspace) updateImport(in interaction.Input) {
 	a := w.importer
-	l := a.layout(w.Size)
 	if a.folder != "" {
-		w.fileInput(in, l)
+		switch action, path := a.fileBrowser.update(in, layoutBrowser(w.Size)); action {
+		case browserCancel:
+			w.cancelArtworkPicker()
+		case browserSelect:
+			w.selectArtwork(path)
+		}
 		return
 	}
+	l := a.layout(w.Size)
 	if a.replace.Open {
 		if importStep(in) != 0 {
 			a.cancelFocused = !a.cancelFocused

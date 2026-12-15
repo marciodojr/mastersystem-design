@@ -36,8 +36,7 @@ func (w *workspace) runShellAction(item shell.Action) {
 			w.reportSave()
 		}
 	case "project.open_folder":
-		w.Folder, w.FolderError = w.project.Root, ""
-		w.showDialog(shell.FolderDialog)
+		w.chooseProjectFolder()
 	case "emulator.restart":
 		if err := w.restart(); err != nil {
 			w.Logs.Event(slog.LevelError, "EMU", "Restart failed", slog.String("error", err.Error()))

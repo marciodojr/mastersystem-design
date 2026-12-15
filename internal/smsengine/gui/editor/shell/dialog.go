@@ -26,7 +26,7 @@ func (w *State) DialogLayout() ui.Dialog {
 func (w *State) UpdateDialog(cursor image.Point, clicked bool) error {
 	switch w.DialogLayout().Action(w.Events, cursor, clicked) {
 	case ui.DialogCancel:
-		if w.Dialog == ReplaceDialog {
+		if w.Dialog == ReplaceDialog && w.returnToField {
 			w.Dialog = FolderDialog
 			w.FolderField.Focus(w.Folder)
 		} else {
@@ -39,13 +39,7 @@ func (w *State) UpdateDialog(cursor image.Point, clicked bool) error {
 		case ReplaceDialog:
 			w.openDialogFolder()
 		case FolderDialog:
-			if strings.TrimSpace(w.Folder) == "" {
-				w.FolderError = "Enter a project folder."
-			} else if w.HasUnsavedChanges() {
-				w.Dialog = ReplaceDialog
-			} else {
-				w.openDialogFolder()
-			}
+			w.ConfirmFolder(w.Folder)
 		}
 	default:
 		if w.Dialog == FolderDialog {
@@ -53,6 +47,19 @@ func (w *State) UpdateDialog(cursor image.Point, clicked bool) error {
 		}
 	}
 	return nil
+}
+
+// ConfirmFolder uses the same replacement guard for typed and picked paths.
+func (w *State) ConfirmFolder(path string) {
+	w.returnToField = w.Dialog == FolderDialog
+	w.Folder = path
+	if strings.TrimSpace(path) == "" {
+		w.Dialog, w.FolderError = FolderDialog, "Enter a project folder."
+	} else if w.HasUnsavedChanges() {
+		w.Dialog = ReplaceDialog
+	} else {
+		w.openDialogFolder()
+	}
 }
 
 func (w *State) FolderBounds() image.Rectangle {

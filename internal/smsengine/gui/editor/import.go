@@ -35,6 +35,7 @@ const (
 )
 
 type artImport struct {
+	fileBrowser
 	importDraft
 	collapsed       map[string]bool
 	tool            string
@@ -51,11 +52,10 @@ type artImport struct {
 	cancelFocused            bool
 	panel                    ui.PanelState
 	hidden                   bool
-	picker                   *artworkPicker
+	picker                   *desktopPicker
 	fields                   map[string]*importField
 	focus                    string
 	pixel, placement         image.Point
-	fileFocus                int
 	path                     string
 	sourceSize               image.Point
 	lockRatio                bool
@@ -65,9 +65,6 @@ type artImport struct {
 	native, exact, optimize  bool
 	resized                  image.Point
 	edits                    []artwork.Correction
-	folder, browseMessage    string
-	files                    []os.DirEntry
-	first                    int
 	message                  string
 	zoom                     int
 	pan, drag                image.Point

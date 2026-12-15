@@ -34,19 +34,21 @@ type workspace struct {
 	Map     mapeditor.Editor
 	History history.Session
 
-	placing    *sheetPlacement
-	importer   *artImport
-	libraryDir string
-	project    project.Project
-	name       string
-	tileModule *tileeditor.Module
-	tiles      *tileeditor.View
-	sound      *soundeditor.View
-	play       *desktop.Playback
-	playingROM []byte
-	canvas     *ebiten.Image
-	palettes   palettes.Editor
-	actors     actorview.State
+	placing       *sheetPlacement
+	importer      *artImport
+	folderPicker  *desktopPicker
+	folderBrowser *fileBrowser
+	libraryDir    string
+	project       project.Project
+	name          string
+	tileModule    *tileeditor.Module
+	tiles         *tileeditor.View
+	sound         *soundeditor.View
+	play          *desktop.Playback
+	playingROM    []byte
+	canvas        *ebiten.Image
+	palettes      palettes.Editor
+	actors        actorview.State
 }
 
 const (
@@ -117,6 +119,8 @@ func (w *workspace) Layout(width, height int) (int, int) {
 func (w *workspace) Update() error {
 	if ebiten.IsWindowBeingClosed() && w.Dialog != shell.CloseDialog {
 		w.QueuedBuild, w.BuildStatusDrawn = shell.NoBuild, false
+		w.cancelFolderPicker()
+		w.folderBrowser = nil
 		w.closeImport()
 		if !w.hasUnsavedChanges() {
 			return ebiten.Termination
@@ -136,9 +140,17 @@ func (w *workspace) Update() error {
 
 func (w *workspace) dispatch(events interaction.Input) error {
 	w.Events = events
+	if w.folderPicker != nil {
+		w.pollFolderPicker()
+		return nil
+	}
 	if w.Dialog != shell.NoDialog {
 		w.PointerClaimed = w.Events.Left.Down
 		return w.UpdateDialog(w.Events.Cursor, w.Events.Left.Clicked)
+	}
+	if w.folderBrowser != nil {
+		w.updateFolderBrowser()
+		return nil
 	}
 	if w.QueuedBuild != shell.NoBuild {
 		w.runQueuedBuild()
@@ -256,6 +268,7 @@ func (w *workspace) stopSound() {
 }
 
 func (w *workspace) finish(err error) error {
+	w.cancelFolderPicker()
 	w.closeImport()
 	w.deactivateEditor()
 	if w.tiles != nil {

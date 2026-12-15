@@ -28,17 +28,17 @@ var importSections = [...]struct {
 }
 
 type importLayout struct {
-	summary                    image.Rectangle
-	controls                   map[string]image.Rectangle
-	grid, source, scene, files image.Rectangle
-	swatches                   [16]image.Rectangle
-	rail, inspector, body      image.Rectangle
-	toolbar                    ui.EditorToolbar
-	tools                      []string
-	sectionBodies              [len(importSections)]image.Rectangle
-	panel                      ui.CanvasPanel
-	options                    ui.PanelOptions
-	bar                        ui.Scrollbar
+	summary               image.Rectangle
+	controls              map[string]image.Rectangle
+	grid, source, scene   image.Rectangle
+	swatches              [16]image.Rectangle
+	rail, inspector, body image.Rectangle
+	toolbar               ui.EditorToolbar
+	tools                 []string
+	sectionBodies         [len(importSections)]image.Rectangle
+	panel                 ui.CanvasPanel
+	options               ui.PanelOptions
+	bar                   ui.Scrollbar
 }
 
 func (a *artImport) layout(size image.Point) importLayout {
@@ -46,12 +46,11 @@ func (a *artImport) layout(size image.Point) importLayout {
 	toolbar, cols, _ := ui.LayoutArtworkEditor(content.Size(), 0)
 	toolbar.Bounds = toolbar.Bounds.Add(content.Min)
 	l := importLayout{rail: cols.Left.Add(content.Min), toolbar: toolbar, tools: importTools,
-		inspector: cols.Right.Add(content.Min), panel: ui.EditorCanvas.WithScrollbars(false).Layout(cols.Center.Add(content.Min)),
-		files: image.Rect(20, 74, size.X-20, size.Y-80)}
+		inspector: cols.Right.Add(content.Min), panel: ui.EditorCanvas.WithScrollbars(false).Layout(cols.Center.Add(content.Min))}
 	l.body = l.inspector
 	a.panel.Visible = true
 	l.grid = l.panel.Viewport
-	l.controls = map[string]image.Rectangle{"grid": l.grid, "up": image.Rect(20, 16, 100, 50), "pickerCancel": image.Rect(size.X-122, 16, size.X-18, 50)}
+	l.controls = map[string]image.Rectangle{"grid": l.grid}
 	if a.cropping != nil {
 		l.tools = cropTools
 	} else {

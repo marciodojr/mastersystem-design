@@ -76,7 +76,11 @@ Use the dropdown on the right of the secondary toolbar to toggle individual leve
 Scroll using the wheel, the scrollbar, **Page Up**, or **Page Down**. **Home** jumps to the start and **End** jumps to the latest message. Drag over log text to select it. Press **Ctrl+C** or **Command+C** to copy, and **Ctrl+A** or **Command+A** to select all entries visible under the current filter. Long entries wrap to the available width.
 
 
-Choose **Open folder**, enter the project path, and select **Open** or press **Enter**. Use **Left**, **Right**, **Home** and **End** to move the caret. **Backspace** deletes before the caret and **Delete** removes the next character. **Ctrl+A** or **Command+A** clears the path. If the project has unsaved edits, choose **Discard changes** to continue or **Cancel** to return to the path field. Press **Esc** or choose **Cancel** again to return to the current editor. Closing the window with unsaved edits also asks you to confirm.
+Choose **Open folder**. On Linux, the Zenity directory picker starts in the current project folder. Select the folder containing `smsengine.json`. Choosing an empty directory creates a new project. Cancel the picker to resume editing. If prompted to discard edits after choosing a folder, **Cancel** returns directly to the editor. **Discard changes** opens the selected project.
+
+If the desktop picker is unavailable, the built-in browser opens in your current project. Click a folder to browse inside it. Choose **Up** for its parent or **Cancel** to resume editing. Use the mouse wheel to scroll or move focus with **Tab** and the arrow keys. Press **Enter** to activate the focused control. Choose **Open folder** at the bottom to open the displayed directory. Browsing alone leaves your project unchanged.
+
+Choose **Enter path** to type a location. The path field also appears if the selected project cannot open. Enter the directory and select **Open** or press **Enter**. Use **Left**, **Right**, **Home** and **End** to move the caret. **Backspace** deletes before the caret and **Delete** removes the next character. **Ctrl+A** or **Command+A** clears the path. If the project has unsaved edits, choose **Discard changes** to continue or **Cancel** to return to the path field. Press **Esc** or choose **Cancel** again to return to the current editor. Closing the window with unsaved edits also asks you to confirm.
 
 ## Build, restart, and recover
 

@@ -55,8 +55,9 @@ func TestGeneratedShellActionsDispatch(t *testing.T) {
 		t.Fatal("disabled Restart changed the status")
 	}
 	w.selectTab(shell.LogTab)
-	if !w.click(shell.ActionRects(initialWidth)[1].Min) || w.Dialog != shell.FolderDialog {
-		t.Fatal("Open folder action did not open the folder dialog")
+	t.Setenv("PATH", t.TempDir()) // Exercise the built-in folder browser on every host.
+	if !w.click(shell.ActionRects(initialWidth)[1].Min) || w.folderBrowser == nil {
+		t.Fatal("Open folder action did not open the folder browser")
 	}
 }
 

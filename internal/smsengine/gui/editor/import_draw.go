@@ -25,7 +25,10 @@ func (w *workspace) importText(screen *ebiten.Image, p image.Point, s string, c 
 
 func (w *workspace) drawImport(screen *ebiten.Image) {
 	a := w.importer
-	W, H := w.Size.X, w.Size.Y
+	if a.folder != "" {
+		w.drawBrowser(screen, &a.fileBrowser)
+		return
+	}
 	l := a.layout(w.Size)
 	label := tiles.ImportLabel
 	target := screen
@@ -42,42 +45,12 @@ func (w *workspace) drawImport(screen *ebiten.Image) {
 		}
 		theme.DrawCenteredButton(target, w.Face.Source, r, caption, state, 1)
 		switch id {
-		case "pickerCancel":
-			ui.Hint(target, r, "Close the file picker")
+
 		case "palette0", "palette1":
 			ui.Hint(target, r, "Convert the artwork using "+caption)
 		default:
 			ui.Hint(target, r, tiles.ImportHint(id))
 		}
-	}
-	if a.folder != "" {
-		ui.FillRect(screen, image.Rect(0, 0, W, 66), theme.Panel)
-		ui.FillRect(screen, image.Rect(0, H-80, W, H), theme.Panel)
-		button("up", label("up"), false, true)
-		button("pickerCancel", label("cancel"), false, true)
-		if a.fileFocus < 2 {
-			id := "up"
-			if a.fileFocus == 1 {
-				id = "pickerCancel"
-			}
-			importBorder(screen, l.controls[id])
-		}
-		w.importText(screen.SubImage(image.Rect(110, 12, W-132, 60)).(*ebiten.Image), image.Pt(114, 23), a.folder, theme.Text)
-		for i := range min(l.files.Dy()/36, len(a.files)-a.first) {
-			file := a.files[i+a.first]
-			y := l.files.Min.Y + i*36
-			row := image.Rect(20, y, W-20, y+33)
-			name := file.Name()
-			if file.IsDir() {
-				name += "/"
-			}
-			theme.DrawButton(screen, w.Face.Source, row, name, w.Events.Cursor.In(row))
-			if a.fileFocus == 2+i+a.first {
-				importBorder(screen, row)
-			}
-		}
-		w.importText(screen, image.Pt(20, H-51), a.browseMessage, theme.Text)
-		return
 	}
 	for _, r := range []image.Rectangle{l.toolbar.Bounds, l.rail, l.inspector} {
 		ui.FillRect(screen, r, theme.Panel)

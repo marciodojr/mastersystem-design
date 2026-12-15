@@ -16,6 +16,10 @@ func (w *workspace) Draw(screen *ebiten.Image) {
 	defer ui.TrackCursor(w.Events.Cursor)()
 	defer theme.DrawHint(screen, w.Face.Source, w.SecondaryToolbar())
 	screen.Fill(theme.Background)
+	if w.folderBrowser != nil {
+		w.drawBrowser(screen, w.folderBrowser)
+		return
+	}
 	if w.placing != nil {
 		w.DrawShell(screen, w.statusBar())
 		w.drawSheetPlacement(screen)

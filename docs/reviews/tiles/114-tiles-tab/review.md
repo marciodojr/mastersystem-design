@@ -170,7 +170,7 @@ python3 .agents/skills/verify-frontend/scripts/deps.py
 | R01 | Code | Keep navigation in the workspace and painting in Tiles. Test selection and history across tab changes. | Workspace | Implemented | [TestTilesTabPreservesSelectionAndHistory](../../../../internal/smsengine/gui/editor/project_history_test.go) passed. |
 | R02 | Workflow | Keep the current tile number, thumbnail outline and preview visible on return. | Tiles | Open | F02 replaces the individual thumbnail strip. Recheck the active set and canvas location on return from Map at both widths. |
 | R03 | Workflow | Confirm the folder dialog has closed before sending canvas inputs. | Review procedure | Implemented | S03 exposed the issue. S05–S06 repeated the checks. The [skill](../../../../.agents/skills/validate-tiles-control/SKILL.md#run-and-record) now calls for a visible state check. |
-| R04 | Workflow | Choose a project directory using the Import picker interaction. | Shell | Open | F01 · [M114](../../../milestones/tiles-control-checklist.md#m114) · Cancel preserves A. Selecting B still requires discard confirmation when dirty. |
+| R04 | Workflow | Choose a project directory using the Import picker interaction. | Shell | Implemented | [Open folder S01–S07](../114-open-folder/review.md) cover native and built-in pickers, typed paths and discard protection. |
 | R05 | Workflow | Replace the individual thumbnail strip with a tile set list like the Palettes list. | Tiles browser | Open | F02 · [M115](../../../milestones/tiles-control-checklist.md#m115) · Switch sets and return from Map. Verify the active set and canvas position. |
 | R06 | Workflow | Remove Size and its 4 × 4 limit. Show the full set with zoom and drag to pan. | Tiles canvas | Open | F02 · [M116](../../../milestones/tiles-control-checklist.md#m116) · Reach and paint a distant tile without changing layout or creating navigation history. |
 | R07 | Workflow | Select a rectangle of pixels or whole tiles and paint it in one action. | Tiles tools | Open | F03 · [M116](../../../milestones/tiles-control-checklist.md#m116) · Verify Escape, one Undo, Redo and unchanged cells outside the rectangle. |
@@ -200,7 +200,7 @@ In S01 and S05, could you tell which tile was active when you returned from Map?
 
 **Feedback log**
 
-**F01 · Reviewer notes 1 · Open · R04**
+**F01 · Reviewer notes 1 · Implemented · R04**
 
 > The Open Folder button must open be like the file picker in import artwork.
 
