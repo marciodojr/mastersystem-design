@@ -181,6 +181,8 @@ Only the Ebitengine adapter, shared UI, tile preview and editor views may use Eb
 
 Start with the [editor contribution skill](.agents/skills/contribute-editor/SKILL.md). Identify the [closest screen](docs/frontend-catalog.md#workspace-references), the [operation and its owner](docs/milestones/110-editor-operations.md), what state can change and how to verify it. Use the existing reference directly for routine fixes. For a new panel, layout or interaction convention, follow the [design step](.agents/skills/design-frontend/SKILL.md). Show both window sizes in context and agree on the visual direction before full implementation. Flag changes in package ownership or dependency direction in the plan. [Worked examples](docs/milestones/111-frontend-planning.md)
 
+Apply the [interaction standard](docs/frontend-guide.md#interaction-standard) when changing a control. Identify immediate feedback, repeated work, the undo unit, duplicate activation and cancellation before implementation. Test timing boundaries without sleeps.
+
 Find the owner by searching the action or label in YAML. For example, run `rg -n -F 'project.save' internal/smsengine/gui/editor -g '*.yaml'`. Follow the relevant manifest reference and [catalog row](docs/frontend-catalog.md). See [common YAML changes](docs/frontend-guide.md#common-changes) and [registering a capability](docs/frontend-guide.md#register-a-go-capability). Edit the YAML, then run these commands from the repository root. Both commands work without a display.
 
 ```sh

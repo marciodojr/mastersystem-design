@@ -50,6 +50,8 @@ type editor struct {
 	sheetName        string
 	placeSheet       func(tile.SetID, image.Rectangle, map[image.Point]bool)
 	importArtwork    func()
+	recordSearch     func(func(bool))
+	typing           interaction.TextRun
 	sheet            *sheetView
 	checkSheet       func(tile.Project) (string, error)
 	Events           interaction.Input
@@ -145,8 +147,8 @@ func (editor *editor) UpdateAt(x, y int) error {
 		}
 		p, inside := layout.cell(cursor)
 		drag := inside && (editor.region().occupied(p) || editor.canGrow()) && p != editor.lastCell && editor.module.tools[editor.tool].Drag
-		// A quick drag can reach the opposite corner on the release frame.
-		if !held && drag && (editor.tool == "select" || editor.tool == "select_tiles") {
+		// The release frame may be the first sample at the final cell.
+		if !held && drag {
 			editor.dragStroke(p)
 		}
 		editor.gesture.Route(editor.state == active, held, p, drag)
@@ -182,6 +184,7 @@ func (editor *editor) setModified(dirty bool) {
 }
 
 func (e *editor) advanceRevision() {
+	e.typing.End()
 	e.editRevision++
 	if !e.gesture.Active() {
 		e.changes.Commit(e.project, e.editRevision)

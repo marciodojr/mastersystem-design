@@ -92,6 +92,11 @@ func (field *TextInput) Edit(in Input, value string, maxLength int, accept func(
 	if !field.focused {
 		return value, false
 	}
+	// A platform can report the printable key together with a history chord.
+	// Fields without their own history must still consume that key.
+	if _, ok := in.HistoryShortcut(); ok {
+		return value, true
+	}
 	if in.Pressed("cancel") || in.Pressed("confirm") {
 		field.Blur()
 		return value, true

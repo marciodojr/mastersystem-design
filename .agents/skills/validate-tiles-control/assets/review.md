@@ -37,6 +37,16 @@
 | Runtime calls | Unreviewed | {{Trace and supporting checks}} |
 | Package imports | Unreviewed | {{Edges checked and boundary results}} |
 
+### Interaction checks
+
+| Check | Observation and evidence |
+|---|---|
+| Immediate feedback | {{First visible response at both sizes}} |
+| Repeated work | {{Burst, pause, work count where relevant and final value}} |
+| Undo unit | {{Logical change, grouping boundary and history owner}} |
+| Repeated activation | {{Rapid clicks and shortcuts, overlap and retry}} |
+| Cancellation and focus | {{Rollback, pending work and shortcut ownership}} |
+
 ## Scenarios
 
 ### S01 — {{Goal and window size}}

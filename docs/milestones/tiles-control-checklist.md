@@ -17,8 +17,8 @@ Start with an asymmetric tile and two distinguishable strokes. Use separate disp
 | Control | Task and observable result | Use | Undo | Redo | Save | Discard | Calls | Imports |
 |---|---|---|---|---|---|---|---|---|
 | Tiles tab | Return from Map, identify the active set and tile and paint one pixel. See [feedback](../reviews/tiles/114-tiles-tab/review.md#suggestions). | [Partial][tab-review] | [Pass][tab-review] | [Pass][tab-review] | [Pass][tab-review] | [Pass][tab-review] | [Pass][tab-review] | [Pass][tab-review] |
-| Undo | Reverse only the last stroke. Try again with no undo history. | — | — | — | — | — | — | — |
-| Redo | Reapply that stroke. Undo and branch to check the obsolete redo disappears. | — | — | — | — | — | — | — |
+| Undo | Reverse only the last stroke. Try again with no undo history. | [Partial][undo-recordings] | [Pass][undo-checks] | [Pass][undo-checks] | [Pass][undo-checks] | [Pass][undo-checks] | [Pass][undo-trace] | [Pass][undo-trace] |
+| Redo | Reapply that stroke. Undo and branch to check the obsolete redo disappears. | [Pass][redo-recordings] | [Pass][redo-checks] | [Pass][redo-checks] | [Pass][redo-checks] | [Pass][redo-checks] | [Pass][redo-trace] | [Pass][redo-trace] |
 | Save | Persist a stroke and revisit the save point through undo and redo. Keep history after saving. Verify Save is disabled while clean and enabled after a failed write. See [F01–F02][backdrop-feedback]. | — | — | — | — | — | — | — |
 | Open folder | Use a folder picker like Import. Cancel once, then switch from edited A to B. Verify discard and invalid paths. | [Partial](../reviews/tiles/114-open-folder/review.md) | [Pass](../reviews/tiles/114-open-folder/review.md) | [Pass](../reviews/tiles/114-open-folder/review.md) | [Partial](../reviews/tiles/114-open-folder/review.md) | [Pass](../reviews/tiles/114-open-folder/review.md) | [Pass](../reviews/tiles/114-open-folder/review.md) | [Pass](../reviews/tiles/114-open-folder/review.md) |
 | Project folder field | Enter the destination with text focus. Check editing keys do not affect tile history. | — | — | — | — | — | — | — |
@@ -32,6 +32,12 @@ Start with an asymmetric tile and two distinguishable strokes. Use separate disp
 | Floating labels | Hover each target before using it. Move away, drag and open a modal. Check no mutation and no stale label. | — | — | — | — | — | — | — |
 | Set backdrop pilot | Assign ink 04, pick 11, apply and verify pixels using the worked example. See [F01–F05][backdrop-feedback]. | [Partial][backdrop] | [Pass][backdrop] | [Pass][backdrop] | [Pass][backdrop] | [Pass][backdrop] | [Partial][backdrop-code] | [Pass][backdrop-code] |
 
+[undo-recordings]: ../reviews/tiles/114-undo/review.md#scenarios
+[undo-checks]: ../reviews/tiles/114-undo/review.md#validation-method
+[undo-trace]: ../reviews/tiles/114-undo/review.md#code-and-packages
+[redo-recordings]: ../reviews/tiles/114-redo/review.md#scenarios
+[redo-checks]: ../reviews/tiles/114-redo/review.md#validation-method
+[redo-trace]: ../reviews/tiles/114-redo/review.md#code-and-packages
 [tab-review]: ../reviews/tiles/114-tiles-tab/review.md#validation-method
 [backdrop-feedback]: ../reviews/tiles/114-set-backdrop/review.md#file-review
 [backdrop]: ../reviews/tiles/114-set-backdrop/review.md#validation-method
@@ -46,7 +52,7 @@ Use a multi-set project with more sets than fit in the dock. Edit the located ti
 | Project tile sets | Select a set from the bottom list and return from Map. | — | — | — | — | — | — | — |
 | Editor rail | Return from another mode and edit the intended tile. | — | — | — | — | — | — | — |
 | More actions | At compact width activate a hidden tool. Compare with the full toolbar. | — | — | — | — | — | — | — |
-| Search tile sets | Filter by name and clear the search. Check focus and empty results. | — | — | — | — | — | — | — |
+| Search tile sets | Filter by name and clear the search. Check focus and empty results. Interleave painting and search, then undo and redo in chronological order. | — | — | — | — | — | — | — |
 | Sheet preview | Open a set and compare the artwork with the card. | — | — | — | — | — | — | — |
 | Rectangle selection | Drag across a tile boundary in both directions. | — | — | — | — | — | — | — |
 | Toggle selection | Ctrl-select disconnected tiles and check which cells receive an edit. | — | — | — | — | — | — | — |
@@ -294,7 +300,7 @@ Use an isolated library and two project copies. Inspect project and library file
 | Library rail | Open the library and return with a copied set. | — | — | — | — | — | — | — |
 | Browse | Find an existing shared set for import. | — | — | — | — | — | — | — |
 | Publish | Choose a local set and inspect publication readiness. | — | — | — | — | — | — | — |
-| Search tile sets | Try matching, empty and missing results. | — | — | — | — | — | — | — |
+| Search tile sets | Try matching, empty and missing results. Check the shared Tiles timeline across Library and Editor. | — | — | — | — | — | — | — |
 | Gallery card | Select by identity and compare the preview to the imported set. | — | — | — | — | — | — | — |
 | Gallery scroll | Reach the last set and import it. | — | — | — | — | — | — | — |
 | Set contents thumbnail | Inspect individual tiles before copying. | — | — | — | — | — | — | — |

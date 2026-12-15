@@ -1,7 +1,9 @@
 package editor
 
 import (
+	"os"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/marciodojr/mastersystem-design/internal/romkit/projectassets"
@@ -152,6 +154,9 @@ func TestInvalidHistoryTargetPreservesProject(t *testing.T) {
 	calls := 0
 	w.tiles.OnTilesChanged(func(projectassets.TileChange) { calls++ })
 	w.restore(false)
+	if !strings.Contains(w.Logs.Latest.Text, "Action unavailable") {
+		t.Fatal("lost rejection warning", w.Logs.Latest.Text)
+	}
 	if calls != 0 || w.hasUnsavedChanges() || !w.canRestore(false) || w.canRestore(true) || !reflect.DeepEqual(current, w.History.Checkpoint(history.Tiles)) {
 		t.Fatal("invalid undo changed data, notifications, dirty state or cursor")
 	}
@@ -288,5 +293,44 @@ func TestTilesTabPreservesSelectionAndHistory(t *testing.T) {
 	w.restore(false)
 	if w.canRestore(false) || w.hasUnsavedChanges() {
 		t.Fatal("tab switch added a history entry")
+	}
+}
+
+func TestTilesHistoryStatusAtSavePoint(t *testing.T) {
+	w := openGraphicsFixture(t, "gotiles")
+	opened := w.Logs.Latest
+	w.restore(false)
+	if w.Logs.Latest != opened {
+		t.Fatal("empty Undo replaced the current status")
+	}
+	w.History.Begin(history.Tiles)
+	state := w.tiles.CaptureHistory()
+	state.Project.Tiles[0][0] ^= 1
+	w.tiles.RestoreHistory(state)
+	w.History.Finish(history.Tiles)
+	w.reportSave()
+	if w.hasUnsavedChanges() || !strings.Contains(w.Logs.Latest.Text, "Project saved") {
+		t.Fatal(w.Logs.Latest)
+	}
+	saved, err := os.ReadFile(w.project.Manifest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	index := len(w.Logs.Lines) - 1
+	for _, step := range []struct {
+		redo  bool
+		want  string
+		dirty bool
+	}{{false, "Undid tile edit", true}, {true, "Redid tile edit", false}} {
+		w.restore(step.redo)
+		if !strings.Contains(w.Logs.Latest.Text, step.want) || w.hasUnsavedChanges() != step.dirty {
+			t.Fatalf("want %q dirty=%t, got %q dirty=%t", step.want, step.dirty, w.Logs.Latest.Text, w.hasUnsavedChanges())
+		}
+		if !strings.Contains(w.Logs.Lines[index].Text, "Project saved") {
+			t.Fatal("lost save log entry")
+		}
+		if data, err := os.ReadFile(w.project.Manifest); err != nil || !reflect.DeepEqual(saved, data) {
+			t.Fatal("history move changed saved file", err)
+		}
 	}
 }

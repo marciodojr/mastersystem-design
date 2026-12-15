@@ -83,13 +83,14 @@ func (w *workspace) drawWorkspaceHistory(screen *ebiten.Image) {
 		return // Map draws its history alongside its viewport controls.
 	}
 	for _, redo := range []bool{false, true} {
+		enabled := w.canRestore(redo)
 		label := "Undo"
 		if redo {
 			label = "Redo"
 		}
 		if w.Tab == shell.TilesTab && w.tiles != nil {
-			label = w.tiles.HistoryLabel(redo)
+			label = w.tiles.HistoryLabel(redo, enabled, w.History.NextIsSearch(redo))
 		}
-		w.DrawHistoryButton(screen, w.historyBounds(redo), redo, w.canRestore(redo), label)
+		w.DrawHistoryButton(screen, w.historyBounds(redo), redo, enabled, label)
 	}
 }

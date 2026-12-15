@@ -19,7 +19,6 @@ type browserState struct {
 	sheets sheetBrowser
 	menu   string
 	popup  image.Rectangle
-	focus  bool
 }
 
 func (e *editor) tileID(slot int) tile.TileID {
@@ -173,7 +172,7 @@ func (e *editor) browserInput(l editorLayout, clicked bool) bool {
 	b := &e.browser
 	c := e.cursor
 
-	if e.Events.Pressed("cancel") && !b.focus && !e.overflow {
+	if e.Events.Pressed("cancel") && !b.sheets.search.Focused() && !e.overflow {
 		if b.menu != "" {
 			b.menu = ""
 		} else if !e.art.selection.Empty() {

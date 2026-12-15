@@ -188,7 +188,7 @@ func (w *workspace) dispatch(events interaction.Input) error {
 	if w.Tab == shell.TilesTab {
 		pressed = pressed || w.Events.Right.Down
 	}
-	if !w.hasTextFocus() && !pressed && w.Tab != shell.MapTab {
+	if w.historyInputAllowed() && !pressed && w.Tab != shell.MapTab {
 		if redo, ok := w.Events.HistoryShortcut(); ok {
 			w.restore(redo)
 			return nil
@@ -214,7 +214,8 @@ func (w *workspace) dispatch(events interaction.Input) error {
 		clicked = clicked || w.Events.Right.Clicked || len(w.Events.Keys) > 0
 	}
 	kind := w.historyKind()
-	if w.startsEdit(clicked) {
+	typingSearch := kind == history.Tiles && w.tiles != nil && w.tiles.SearchFocused() && !pressed
+	if !typingSearch && w.startsEdit(clicked) {
 		w.History.Begin(kind)
 	}
 	if !pressed {

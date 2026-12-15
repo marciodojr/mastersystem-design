@@ -41,6 +41,7 @@ For two representations of one crop, compare [Original](images/frontend/original
 
 | Component | Responsibility and package | Minimal API | Canonical example |
 |---|---|---|---|
+| [Interaction timing](frontend-guide.md#interaction-standard) | Typing groups, deferred work, preview rate and duplicate activation | `interaction.TextRun`, `Debounce`, `Throttle`, `ExecutionGuard`, `edit.Gesture` | [Tiles search](../internal/smsengine/gui/editor/tiles/search.go), [timing tests](../internal/frontend/interaction/timing_test.go), [drawing](../internal/smsengine/gui/editor/tiles/pixels.go) |
 | Theme and typography | Semantic chrome colors and shared font roles in `internal/frontend/ui` | `ui.DefaultTheme`, `ui.DefaultFont`, `ui.LogFont`; sizes in `ui/typography.go` | `internal/smsengine/gui/editor/draw.go`, [Sound controls](../internal/smsengine/gui/editor/sound/draw.go) |
 | Frame and panels | Window bars, margins, columns, inspector and rail geometry in `internal/frontend/ui` | `ui.LayoutFrame`, `ui.WorkspaceBody`, `ui.LayoutColumns`, `ui.PanelButtonBounds` | `internal/smsengine/gui/editor/shell/shell.go`, `internal/smsengine/gui/editor/maps/room.go` |
 | [Keyboard and pointer shortcuts](../internal/frontend/interaction/shortcuts.go) | Match commands and display platform-specific shortcuts | `interaction.Input.Pressed`, `interaction.Shortcut.Hint`, `interaction.Input.Held` | [Workspace modules](frontend-guide.md#workspace-manifests), [shared shortcuts](../internal/smsengine/gui/editor/shell/ui/shortcuts.yaml) |

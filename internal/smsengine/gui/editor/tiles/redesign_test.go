@@ -292,7 +292,7 @@ func TestConfiguredTileControlOrder(t *testing.T) {
 	}
 	for i, id := range []string{"undo", "redo"} {
 		first := v.HistoryButton(i).Min.X < v.HistoryButton(1-i).Min.X
-		if first != (historyOps.index(id) == 0) || v.HistoryLabel(i == 1) != historyOps[historyOps.index(id)].label {
+		if first != (historyOps.index(id) == 0) || v.HistoryLabel(i == 1, true, false) != historyOps[historyOps.index(id)].label {
 			t.Fatalf("wrong history control %s", id)
 		}
 	}

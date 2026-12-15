@@ -203,3 +203,116 @@ func (w *workspace) updateSheetPlacementWithKeyForTest(t *testing.T, key string)
 		t.Fatal(err)
 	}
 }
+
+// No held frame between the press and release, as with a quick mouse flick.
+func TestQuickPencilReleaseHistory(t *testing.T) {
+	for _, size := range []image.Point{{848, 620}, {1160, 820}} {
+		t.Run(size.String(), func(t *testing.T) {
+			w := openGraphicsFixture(t, "gotiles")
+			w.Layout(size.X, size.Y)
+			if err := w.dispatch(interaction.Input{}); err != nil {
+				t.Fatal(err)
+			}
+			before := w.tiles.CaptureHistory().Project
+			_, cols, _ := ui.LayoutArtworkEditor(w.ContentBounds().Size(), 108)
+			view := ui.EditorCanvas.Layout(cols.Center).Viewport.Add(w.ContentBounds().Min)
+			// A single tile is centered on a 33 by 25 tile working area.
+			z := max(1, min(view.Dx()/(33*8), view.Dy()/(25*8)))
+			origin := view.Min.Add(view.Size().Div(2)).Sub(image.Pt(4, 4).Mul(z))
+			at := func(x int, down bool) {
+				cursor := origin.Add(image.Pt(x, 7).Mul(z)).Add(image.Pt(z/2, z/2))
+				if err := w.dispatch(interaction.Input{Cursor: cursor, Left: interaction.Button{Clicked: down, Down: down}}); err != nil {
+					t.Fatal(err)
+				}
+			}
+			at(1, true)
+			at(4, false)
+			want := before.Clone()
+			for i := 57; i <= 60; i++ {
+				want.Tiles[0][i] = 1
+			}
+			if got := w.tiles.CaptureHistory().Project; !reflect.DeepEqual(got, want) {
+				t.Fatalf("expected only columns 1–4 painted in last row, got %v", got.Tiles[0][56:])
+			}
+			w.restore(false)
+			if w.canRestore(false) || w.hasUnsavedChanges() || !reflect.DeepEqual(w.tiles.CaptureHistory().Project, before) {
+				t.Fatal("one Undo must restore the complete original sheet")
+			}
+			w.restore(true)
+			if !reflect.DeepEqual(w.tiles.CaptureHistory().Project, want) {
+				t.Fatal("Redo lost the release endpoint")
+			}
+		})
+	}
+}
+
+func TestSheetSearchAndPaintShareHistory(t *testing.T) {
+	w := openGraphicsFixture(t, "gotiles")
+	w.Layout(848, 620)
+	dispatch := func(in interaction.Input) {
+		t.Helper()
+		if err := w.dispatch(in); err != nil {
+			t.Fatal(err)
+		}
+	}
+	click := func(p image.Point) {
+		dispatch(interaction.Input{Cursor: p, Left: interaction.Button{Clicked: true, Down: true}})
+		dispatch(interaction.Input{Cursor: p})
+	}
+	undo := func() { dispatch(interaction.Input{Primary: true, Keys: []string{"Z"}, Text: []rune("z")}) }
+	redo := func() { dispatch(interaction.Input{Primary: true, Keys: []string{"Y"}, Text: []rune("y")}) }
+	search := image.Pt(210, 492)
+	canvas := image.Pt(315, 305)
+	click(canvas)
+	edited := w.tiles.CaptureHistory()
+	click(search)
+	if !w.tiles.SearchFocused() || !w.canRestore(false) {
+		t.Fatal("focus hid drawing history")
+	}
+	for _, r := range "Def" {
+		dispatch(interaction.Input{Text: []rune{r}})
+	}
+	dispatch(interaction.Input{Keys: []string{"Enter"}})
+	if w.hasTextFocus() || !w.History.NextIsSearch(false) {
+		t.Fatal("blur changed history order")
+	}
+	click(w.historyBounds(false).Min.Add(image.Pt(4, 4)))
+	if w.tiles.SearchFocused() || !w.History.NextIsSearch(true) || !w.hasUnsavedChanges() || !reflect.DeepEqual(edited.Project, w.tiles.CaptureHistory().Project) {
+		t.Fatal("toolbar did not undo only the query")
+	}
+	click(search)
+	undo()
+	if w.canRestore(false) || w.hasUnsavedChanges() || !w.tiles.SearchFocused() {
+		t.Fatal("drawing inaccessible while focused")
+	}
+	redo()
+	if !w.History.NextIsSearch(true) || !reflect.DeepEqual(edited.Project, w.tiles.CaptureHistory().Project) {
+		t.Fatal("redo drawing")
+	}
+	dispatch(interaction.Input{Primary: true, Shift: true, Keys: []string{"Z"}, Text: []rune("Z")})
+	if w.canRestore(true) || !w.History.NextIsSearch(false) {
+		t.Fatal("redo query")
+	}
+	undo()
+	undo()
+	dispatch(interaction.Input{Text: []rune("new")})
+	if w.canRestore(true) || w.hasUnsavedChanges() {
+		t.Fatal("new query must drop drawing redo without dirtying assets")
+	}
+	click(canvas)
+	if w.History.NextIsSearch(false) || !w.hasUnsavedChanges() {
+		t.Fatal("drawing after query")
+	}
+	undo()
+	if !w.History.NextIsSearch(false) || w.hasUnsavedChanges() {
+		t.Fatal("drawing undo must expose query")
+	}
+	undo()
+	if w.canRestore(false) || !w.History.NextIsSearch(true) {
+		t.Fatal("query undo after drawing")
+	}
+	click(canvas)
+	if w.canRestore(true) {
+		t.Fatal("drawing must drop query redo")
+	}
+}

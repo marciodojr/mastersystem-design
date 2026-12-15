@@ -54,6 +54,7 @@ func (v *View) Dispose() {
 		v.changes.Close()
 	}
 	v.notify = nil
+	v.recordSearch = nil
 	v.checkSheet = nil
 	v.placeSheet = nil
 	v.Deactivate()

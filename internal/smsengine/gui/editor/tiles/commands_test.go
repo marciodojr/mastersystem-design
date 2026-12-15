@@ -91,11 +91,11 @@ func TestModeCommandsAndFocus(t *testing.T) {
 	}
 	e.selectMode(tileModeEditor)
 	l = e.layout()
-	e.browser.focus = true
+	e.browser.sheets.search.Focus("")
 	if e.toolbarShortcut(l, pressed(interaction.Shortcut(e.mode().commandID("fit")))) {
 		t.Fatal("shortcut took text input")
 	}
-	e.browser.focus = false
+	e.browser.sheets.search.Blur()
 	e.confirmDialog.Open = true
 	if e.toolbarShortcut(l, pressed(interaction.Shortcut(e.mode().commandID("fit")))) || e.commands.Enabled("tile.editor.fit") {
 		t.Fatal("modal allowed Fit")

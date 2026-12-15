@@ -165,7 +165,7 @@ In **Map → Select**, click a cell. Under **Transforms → Tiles in place**, cl
 
 In **Sprites**, open **Preview** at the upper right to try a project palette on the sprite, pattern picker, and swatches. Choose **Map 1** to follow the current slot 1 assignment again. The choice lasts until you close the project or remove the chosen palette. Animations, Entities, Map, and the built ROM keep using Map slot 1.
 
-Open **Tiles → Editor** to [edit several tiles together](guides/smstile.md#arrange-tiles). Choose a sheet preview in **Project tile sets** and paint across the join. Drag the top edge of the browser to reveal more sets. Right-click a rectangular selection to cut, copy or paste pixels. One **Undo** reverses the whole stroke. Changes to a shared pattern appear everywhere it is used.
+Open **Tiles → Editor** to [edit several tiles together](guides/smstile.md#arrange-tiles). Drawing and [tile search](guides/smstile.md#edit-a-saved-sheet) share one Undo and Redo timeline. Changing focus leaves the order intact. Choose a sheet preview in **Project tile sets** and paint across the join. Drag the top edge of the browser to reveal more sets. Right-click a rectangular selection to cut, copy or paste pixels. One **Undo** reverses the whole stroke. Changes to a shared pattern appear everywhere it is used.
 
 In **Tiles**, use the [two preview selectors](guides/smstile.md#inspect-colors-and-save) to try different colors on a tile set without changing the map. Save to keep the assignments.
 

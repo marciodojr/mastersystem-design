@@ -87,7 +87,7 @@ func generateTileControls(data []byte) ([]byte, error) {
 		}
 		out.WriteString("}\n")
 	}
-	labels := strings.Fields("project_sets set_name set_help more more_name swap mirror role terrain asset material seed placeholder candidates search name import_set review confirm")
+	labels := strings.Fields("project_sets set_name set_help more more_name swap mirror role terrain asset material seed placeholder candidates search search_undo search_redo empty_undo empty_redo name import_set review confirm")
 	if len(c.Labels) != len(labels) {
 		return nil, fmt.Errorf("unexpected tile labels")
 	}

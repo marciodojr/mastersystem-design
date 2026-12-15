@@ -61,14 +61,33 @@ func (h *History[T]) Finish(commit bool) {
 	}
 }
 
+// Next returns the next entry without moving either cursor.
+func (h *History[T]) Next(redo bool) (T, bool) {
+	stack := h.undo
+	if redo {
+		stack = h.redo
+	}
+	if len(stack) == 0 {
+		var zero T
+		return zero, false
+	}
+	return stack[len(stack)-1].value, true
+}
+
 func (h *History[T]) Record(before T) {
+	h.RecordView(before)
+	h.Advance()
+}
+
+// RecordView participates in ordering, eviction and branching while keeping
+// the current document version, including its relationship to the save point.
+func (h *History[T]) RecordView(before T) {
 	if len(h.undo) == 64 {
 		copy(h.undo, h.undo[1:])
 		h.undo = h.undo[:63]
 	}
 	h.undo = append(h.undo, entry[T]{before, h.Position()})
 	h.redo = nil
-	h.Advance()
 }
 
 // Move prepares the inverse and an infallible commit without modifying live

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"image"
 	"strings"
+	"time"
 
 	editorview "github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/view"
 
@@ -36,20 +37,22 @@ type tileSetLibraryPanel struct {
 	list, reverse, review  bool
 	scale, tile            int
 	searchInput, nameInput interaction.TextInput
-	cache                  map[string]libraryCard
-	problem                string
-	next                   int
-	locals                 []tile.Project
-	open, publish          bool
-	focus                  libraryField
-	query, name            string
-	entries                []assetlibrary.Entry
-	matches                []assetlibrary.Entry
-	entry                  assetlibrary.Entry
-	local                  tile.SetID
-	preview                tile.Project
-	listStart              int
-	previewZoom            int
+
+	delay         searchDelay
+	cache         map[string]libraryCard
+	problem       string
+	next          int
+	locals        []tile.Project
+	open, publish bool
+	focus         libraryField
+	query, name   string
+	entries       []assetlibrary.Entry
+	matches       []assetlibrary.Entry
+	entry         assetlibrary.Entry
+	local         tile.SetID
+	preview       tile.Project
+	listStart     int
+	previewZoom   int
 }
 
 func (e *editor) libraryPalette(project tile.Project) [tile.Colors]byte {
@@ -101,6 +104,7 @@ func (p *tileSetLibraryPanel) clearCards() {
 }
 
 func (editor *editor) refreshTileSets() {
+	editor.setLibrary.delay.Cancel()
 	entries, err := editor.tileSets.TileSets()
 	editor.setLibrary.clearCards()
 	editor.setLibrary.cache = make(map[string]libraryCard)
@@ -144,6 +148,7 @@ func (panel *tileSetLibraryPanel) zoomStep() int {
 }
 
 func (panel *tileSetLibraryPanel) search() {
+	panel.delay.Cancel()
 	query := strings.ToLower(strings.TrimSpace(panel.query))
 	panel.matches = panel.matches[:0]
 	panel.listStart = 0
@@ -440,6 +445,7 @@ func (e *editor) libraryPanel(s *ebiten.Image, l editorLayout, click bool) {
 		if click && e.cursor.In(b) && p.publish != publish {
 			p.focus = noLibraryField
 			p.searchInput.Blur()
+			p.delay.Cancel()
 			p.nameInput.Blur()
 			p.publish = publish
 			p.review = false
@@ -463,7 +469,11 @@ func (e *editor) libraryPanel(s *ebiten.Image, l editorLayout, click bool) {
 		}
 		before := *value
 		var captured bool
-		*value, captured = f.Update(e.Events, b, e.cursor, click, *value, 96, nil)
+		if id == librarySearch {
+			*value, captured = e.editSearch(f, b, click, *value)
+		} else {
+			*value, captured = f.Update(e.Events, b, e.cursor, click, *value, 96, nil)
+		}
 		if captured {
 			p.focus = id
 			if e.Events.Pressed("cancel") || e.Events.Pressed("confirm") {
@@ -472,9 +482,9 @@ func (e *editor) libraryPanel(s *ebiten.Image, l editorLayout, click bool) {
 		}
 		if before != *value {
 			p.review = false
-			if id == librarySearch {
-				p.search()
-			}
+		}
+		if id == librarySearch && p.delay.ready(time.Now(), before, *value, e.Events, captured) {
+			p.search()
 		}
 	}
 	if click {

@@ -97,8 +97,15 @@ func historyIndex(redo bool) int {
 	return historyOps.index("undo")
 }
 
-func (view *View) HistoryLabel(redo bool) string {
-	return historyOps[historyIndex(redo)].label
+func (view *View) HistoryLabel(redo, enabled, search bool) string {
+	op := historyOps[historyIndex(redo)]
+	if enabled && search {
+		return tileLabels["search_"+op.id]
+	}
+	if !enabled && (!view.HasTextFocus() || view.SearchFocused()) {
+		return tileLabels["empty_"+op.id]
+	}
+	return op.label
 }
 
 // OnImportArtwork routes the left rail and Set menu to the workspace's import review.
@@ -119,6 +126,6 @@ func (v *View) ActiveSheet() tile.SetID {
 func (v *View) RevealImportedSet(id tile.SetID) {
 	v.selectMode(tileModeEditor)
 	v.showRoom = false
-	v.browser.sheets.query = ""
+	v.RestoreSheetQuery("")
 	v.chooseSet(id)
 }

@@ -1,6 +1,7 @@
 package editor
 
 import (
+	"log/slog"
 	"reflect"
 
 	"github.com/marciodojr/mastersystem-design/internal/edit"
@@ -32,16 +33,30 @@ func (w *workspace) startsEdit(clicked bool) bool {
 	return clicked || actorDelete || w.Events.Pressed("confirm")
 }
 
+func (w *workspace) historyInputAllowed() bool {
+	return !w.hasTextFocus() || (w.Tab == shell.TilesTab && w.tiles != nil && w.tiles.SearchFocused())
+}
+
 func (w *workspace) canRestore(redo bool) bool {
-	return !w.hasTextFocus() && w.History.CanRestore(w.historyKind(), redo)
+	return w.historyInputAllowed() && w.History.CanRestore(w.historyKind(), redo)
 }
 
 func (w *workspace) restore(redo bool) {
 	if !w.canRestore(redo) {
 		return
 	}
-	if err := w.History.Restore(w.historyKind(), redo); err != nil {
+	kind := w.historyKind()
+	search := kind == history.Tiles && w.History.NextIsSearch(redo)
+	if err := w.History.Restore(kind, redo); err != nil {
 		w.Logs.Warn(err)
+		return
+	}
+	if kind == history.Tiles && !search {
+		message := "Undid tile edit"
+		if redo {
+			message = "Redid tile edit"
+		}
+		w.Logs.Event(slog.LevelInfo, "TILES", message)
 	}
 }
 
@@ -125,6 +140,8 @@ func (w projectState) PrepareRestore(k history.Kind, target, expected history.Ch
 			restore(saved)
 			if target.ImportedSet != 0 {
 				w.tiles.RevealImportedSet(target.ImportedSet)
+			} else if expected.ImportedSet != 0 {
+				w.tiles.RestoreSheetQuery(target.ImportQuery)
 			}
 		}, nil
 	case history.Sound:

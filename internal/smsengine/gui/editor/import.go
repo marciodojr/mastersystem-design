@@ -241,6 +241,7 @@ func (w *workspace) applyImport() error {
 		return err
 	}
 	before := w.History.Checkpoint(history.Tiles)
+	before.ImportQuery = w.tiles.SheetQuery()
 	if len(plan.Changes) > 0 {
 		room := &w.Map.Room
 		room.ClearHistory()

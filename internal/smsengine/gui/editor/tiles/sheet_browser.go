@@ -5,6 +5,7 @@ import (
 	"image"
 	"image/color"
 	"strings"
+	"time"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
@@ -14,8 +15,13 @@ import (
 )
 
 type sheetBrowser struct {
-	query    string
-	search   interaction.TextInput
+	query         string
+	delay         searchDelay
+	applied       string
+	matches       []tile.TileSet
+	matchRevision uint64
+	search        interaction.TextInput
+
 	offset   int
 	reveal   bool
 	previews map[tile.SetID]sheetPreview
@@ -100,6 +106,29 @@ func (e *editor) chooseSet(id tile.SetID) {
 	}
 }
 
+func (b *sheetBrowser) applySearch() {
+	b.delay.Cancel()
+	b.applied = strings.ToLower(strings.TrimSpace(b.query))
+	b.offset = 0
+	b.matches = nil
+}
+
+func (b *sheetBrowser) results(sets []tile.TileSet, revision uint64) []tile.TileSet {
+	if b.applied == "" {
+		return sets
+	}
+	if b.matches == nil || b.matchRevision != revision {
+		b.matches = make([]tile.TileSet, 0, len(sets))
+		for _, set := range sets {
+			if strings.Contains(strings.ToLower(set.Name), b.applied) {
+				b.matches = append(b.matches, set)
+			}
+		}
+		b.matchRevision = revision
+	}
+	return b.matches
+}
+
 // Drawing, pointer hit tests and keyboard navigation share the card grid.
 func (e *editor) sheetList(screen *ebiten.Image, l editorLayout, clicked bool) bool {
 	b := &e.browser.sheets
@@ -108,31 +137,23 @@ func (e *editor) sheetList(screen *ebiten.Image, l editorLayout, clicked bool) b
 	captured := false
 	if screen == nil {
 		old := b.query
-		b.query, captured = b.search.Update(e.Events, search, c, clicked, b.query, 96, nil)
-		e.browser.focus = captured && !e.Events.Pressed("cancel") && !e.Events.Pressed("confirm")
-		if captured && e.Events.Pressed("cancel") {
-			b.query = ""
-		}
-		if old != b.query {
-			b.offset = 0
+		b.query, captured = e.editSearch(&b.search, search, clicked, b.query)
+		if b.delay.ready(time.Now(), old, b.query, e.Events, captured) {
+			b.applySearch()
 		}
 		if clicked && c.In(menu) {
 			e.execute("tile.browser.sets", l)
 			return true
 		}
 	}
-	var sets []tile.TileSet
+	sets := b.results(e.project.Catalog.Sets, e.editRevision)
 	active := -1
-	q := strings.ToLower(strings.TrimSpace(b.query))
 	id := e.activeSet().ID
-	for _, set := range e.project.Catalog.Sets {
-		if !strings.Contains(strings.ToLower(set.Name), q) {
-			continue
-		}
+	for i, set := range sets {
 		if set.ID == id {
-			active = len(sets)
+			active = i
+			break
 		}
-		sets = append(sets, set)
 	}
 	area := l.browser.Inset(9)
 	area.Min.Y += 34

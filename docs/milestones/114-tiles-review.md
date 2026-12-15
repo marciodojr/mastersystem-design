@@ -12,6 +12,7 @@ Use one record for each [checklist row](tiles-control-checklist.md). Expand repe
 
 | Check | Expected and observed result, evidence link, finding |
 |---|---|
+| Interaction | Apply the [interaction standard](../frontend-guide.md#interaction-standard). Record immediate feedback, repeated work, undo unit, duplicate activation and cancellation or focus loss. Link evidence or explain why a check does not apply. Carry gaps into the relevant lifecycle result. |
 | Identity | Milestone, control ID, visible label, mode, variant, entry point, starting fixture and revision |
 | Use | User goal, exact steps, visible feedback, state before and after, commit boundary and unaffected data |
 | Usability | At both sizes, first action, hint, focus, wrong turns, recovery and the user's explanation of what will be saved |

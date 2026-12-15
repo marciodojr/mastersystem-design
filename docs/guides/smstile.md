@@ -58,14 +58,18 @@ Use **Set → Resize sheet** to preview a new size. Shrinking cuts cells from th
 
 **Project tile sets** shows each set in its saved arrangement, including orientation and palette choices. The first set opens automatically. Search by name, click a card or use the arrow keys. Drag the divider up to reveal more rows. Sheets with no allocated patterns work the same way.
 
+**Undo and Redo** follow one timeline for Tiles edits and searches in Editor and Library. Paint a pixel, type a query and click outside the field. The first **Ctrl+Z** undoes the query and the second undoes the pixel. **Ctrl+Y** or **Ctrl+Shift+Z** reapplies them in order. The toolbar arrows do the same. A new query or drawing edit clears Redo. Searches never mark the project unsaved or change its file.
+
+**Search tile sets** shows text immediately and updates results after a quarter of a second without typing. Characters typed less than half a second apart form one step. Moving the caret, changing focus or replacing selected text ends a typing group. Undo restores the text, caret and selection. Editor and Library keep their own query values. In Editor, **Enter** opens the first match and **Esc** clears the field. You can undo that clear. Clearing, Undo and Redo refresh matches immediately.
+
 When a set has no saved layout, the editor lays it out in slot order with up to eight columns. Drawing in the empty end of a partial row with Pencil fills out the rectangle. Choose **Save** to keep the layout.
 
 1. Check the active tile ID, transform, palette slot and use count above the 1× preview. Use the wheel for zoom and **F** to fit.
 2. Choose **Select pixels** (**M**) or **Select tiles** (**Shift+M**). As in Import, a drag replaces the selection. **Ctrl+click** or **Ctrl+drag** toggles part of it. Blue shading and dashed edges mark selected tiles. You can paint or clear them without changing the gaps. Select a rectangle for copy, paste or transforms. **Esc** clears the selection. With no selection the entire sheet is editable.
-3. Choose **B** for Pencil and draw across a join. **Edit in place** keeps the same tile IDs. Changes appear wherever the pattern is used, including existing maps and sprites. The editor outlines linked cells. When a pattern repeats in the sheet, review the affected cell, map and sprite counts before confirming. Check numeric references in game code separately.
+3. Choose **B** for Pencil and draw across a join. A quick drag paints through the release pixel in a single stroke. **Edit in place** keeps the same tile IDs. Changes appear wherever the pattern is used, including existing maps and sprites. The editor outlines linked cells. When a pattern repeats in the sheet, review the affected cell, map and sprite counts before confirming. Check numeric references in game code separately.
 4. To change just one copy, click the cell with Select, press **Esc** to clear the selection, then choose **Detach** before painting. The active cell gets a private copy in its displayed orientation. Other cells, maps and sprites keep the original. Use **Detach** if a stroke would assign conflicting colors to one linked pixel.
 5. Clear the selection and use Pencil with a nonzero color in the surrounding grid to grow the saved sheet. The editor fills any gaps with independent blank cells. Growing left or up moves named groups with the artwork. An untouched margin takes no space in the saved sheet.
-6. **Esc** cancels a stroke. Release to finish. Undo and Redo restore the pixels, dimensions and references for the entire stroke. Detach has its own undo step.
+6. **Esc** cancels a stroke. Release to finish. Undo and Redo restore the pixels, dimensions and references for the entire stroke. The footer shows **Undid tile edit** or **Redid tile edit**. **Unsaved** indicates whether the project differs from the last save point. Detach has its own undo step.
 
 ![Four white pixels across a join in a 4 × 3 sheet, with a 1× preview in the inspector](../images/tiles-sheet.png)
 

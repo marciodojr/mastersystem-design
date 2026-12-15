@@ -18,6 +18,16 @@ python3 -B "$skill/scripts/review.py" start M116 'Pencil (`pencil`)' "$out"
 
 3. Fill `review.md` with the user's task, reproducible starting point, exact element, expected behavior and validation method **before running the task**. Record the revision, relevant local changes, initial selection, saved and dirty state, supported inputs, commit boundary, expected data delta and invariants. Name each planned scenario and the assertion that distinguishes success from failure. See the [Set backdrop pilot](../../../docs/reviews/tiles/114-set-backdrop/review.md) for a worked example.
 
+## Check interaction behavior
+
+Apply the [interaction standard](../../../docs/frontend-guide.md#interaction-standard) to new and resumed reviews. Include the five rows from the template under Validation method. Plan a rapid sequence and a pause, then answer each question with a scenario or test reference. Give a reason for any inapplicable check. Keep missing evidence visible in the corresponding lifecycle result.
+
+1. What changes immediately on screen?
+2. Does repeated input cause avoidable work? Count expensive calls when relevant. Check the final value after the delay or release.
+3. Does one logical edit undo in one step? Check grouping and branching. Interleave search and painting in both orders and verify focus never changes the next Tiles step. Check uncommitted drafts separately.
+4. Can rapid activation through the button and shortcut duplicate an operation? Verify intentional repeats and retry after failure.
+5. What happens to previews, pending work and shortcuts on cancellation or focus loss?
+
 ## Run and record
 
 Use the [lifecycle procedure](../../../docs/milestones/114-tiles-review.md#lifecycle-procedure) and [desktop setup](../verify-frontend/SKILL.md#desktop). After a dialog or project switch, verify that the expected editor is visible and accepts input before continuing the recording. Use disposable project copies, a private library and isolated display. Preserve user data. Test 1160 × 820 and 848 × 620. Include hover, focus, direct activation, alternate routes, unavailable states and cancellation. Exercise Undo, Redo, branching, Save, failure and retry, reopen, and both discard routes. For a view control make a real edit using it. For drafts check cancellation before committing. Compare project data, history and unrelated assets at each boundary.

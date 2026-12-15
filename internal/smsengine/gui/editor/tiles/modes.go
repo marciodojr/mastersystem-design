@@ -115,6 +115,7 @@ func (items tileControls) index(id string) int {
 }
 
 func (editor *editor) releaseInput() {
+	editor.typing.End()
 	editor.setLibrary.focus = noLibraryField
 	editor.setLibrary.nameInput.Blur()
 	editor.setLibrary.searchInput.Blur()
@@ -128,7 +129,6 @@ func (editor *editor) releaseInput() {
 	editor.overflow = false
 	editor.browser.menu = ""
 	editor.browser.sheets.search.Blur()
-	editor.browser.focus = false
 	editor.canvasPan = ui.CanvasPan{}
 	editor.pixelScroll = ui.CanvasScroll{}
 	editor.roomScroll = ui.CanvasScroll{}

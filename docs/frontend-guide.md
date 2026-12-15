@@ -2,6 +2,29 @@
 
 This guide describes how to compose the desktop frontend from the shared UI package and how to keep editor-specific behavior within its owning package. The [frontend catalog](frontend-catalog.md) lists the components, APIs, and canonical examples.
 
+## Interaction standard
+
+Give feedback on the next update. Decide separately when to perform expensive work and when to record an edit. The workspace owns the operation, cancellation and project data. The [interaction package](../internal/frontend/interaction/) handles input and timing without importing the workspace or a renderer. Host input timing never advances emulation.
+
+| Interaction | Feedback and work | Commit and recovery |
+|---|---|---|
+| Text entry | Render each change immediately. Use `interaction.TextRun` to group typing and send each new entry to the owning workspace. | Group adjacent single-character insertions less than 500 ms apart. At 500 ms start a new step. Navigation, selection, replacement, deletion, multi-character input, focus changes and history actions separate runs. Restore text, caret and selection together. |
+| Search | Show typed text immediately. Keep the previous results until 250 ms after the last edit. Clearing the field, Undo and Redo refresh results immediately. | Route search and asset edits through the same timeline regardless of focus. Search steps preserve the asset save point. On Enter resolve the latest query before acting. Clear pending work when clearing the field or switching data sources. |
+| Artwork adjustments | Update the control immediately. If conversion is expensive, try 150–250 ms debounce for the preview. | Apply uses current settings even during the delay. Cancel drops pending work and rejects stale results. Keep draft edits separate from the final project edit. |
+| Color sliders, drawing and region selection | Preview as the pointer moves. Capture the gesture once. Preserve intermediate stroke samples. | Release commits one changed gesture. Cancel rolls back the preview. A view-only selection adds no project step. |
+| Panel resize, scroll and zoom | Track the pointer immediately. Combine deltas per update. Defer expensive layout work until release where possible. | Keep the final position even when skipping intermediate previews. View changes leave project history intact. |
+| Save, import and export | Show progress for long operations. Ignore duplicate starts while the same operation is busy. | Release the guard on success, cancellation and error. Allow immediate retry. |
+| Buttons, Undo and Redo | Handle each explicit activation immediately. Share availability between shortcut and button. | Each valid activation runs once. Unavailable commands leave data and history intact. |
+
+### Choosing a mechanism
+
+- **Debounce** when only the most recent result matters. **Throttle** when intermediate previews are useful. First check repeated work with a representative fixture. Count expensive calls during a burst and record the final result. For Tiles search, reuse the previous matches while typing and invalidate cached results when the catalog changes.
+- Use the [timing helpers](../internal/frontend/interaction/timing.go) in the update loop. Call `Debounce.Schedule` on a change and poll `Due` on every update, including idle ones. Keep the latest value in the owner. For immediate Apply, cancel the deadline and process that value once. For asynchronous work, check the request and owner are still current before installing results.
+- Use `Throttle.Allow` for preview samples only. Reset the throttle for a new gesture. Use [edit.Gesture](../internal/edit/gesture.go) for pointer capture, release and cancellation. For overlapping entry routes, use one `ExecutionGuard` per operation on the UI loop. A synchronous command that already serializes activation needs no extra timer.
+- [TextRun](../internal/frontend/interaction/text_history.go) groups edits without owning a stack. [Tiles search](../internal/smsengine/gui/editor/tiles/search.go) sends a restore callback to [Session.RecordSearch](../internal/smsengine/history/history.go). The Tiles stack orders query and asset edits together. A new step clears the forward branch. Query restores preserve focus and leave the asset version unchanged. Test both orders with and without focus, including Save between steps. See the [two-size review](reviews/tiles/114-redo/review.md#scenarios).
+
+Test timing with supplied timestamps just before and at the boundary. Check an idle update, rapid input, cancellation, retry and the final value. Record the interaction checks within the existing seven [Tiles checks](milestones/114-tiles-review.md#control-record). A delay is a starting point to verify with evidence, never a requirement for every control.
+
 ## Build-time configuration
 
 Start with the editor’s `ui/workspace.yaml`. The [generator inventory](../internal/uigen/catalog.go) maps module roles to generated Go files. Edit the YAML and run `go run ./internal/uigen -all` from the repository root. Rebuild the application to apply the change. The package-level `go generate` directives also validate and regenerate the complete set. Typography and dimensions compile to Go constants. Colors, navigation, actions, regions and panels compile to typed Go values. The application does not read these YAML files at startup.

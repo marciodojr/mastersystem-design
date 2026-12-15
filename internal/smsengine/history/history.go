@@ -36,7 +36,21 @@ type Session struct {
 	stacks   [kindCount]edit.History[transaction]
 }
 
-type transaction struct{ before, after Checkpoint }
+type transaction struct {
+	before, after Checkpoint
+	search        func(redo bool)
+}
+
+// RecordSearch puts a reversible query edit on the Tiles timeline. It needs
+// neither asset snapshots nor a new document version.
+func (s *Session) RecordSearch(restore func(bool)) {
+	s.stacks[Tiles].RecordView(transaction{search: restore})
+}
+
+func (s *Session) NextIsSearch(redo bool) bool {
+	tx, ok := s.stacks[Tiles].Next(redo)
+	return ok && tx.search != nil
+}
 
 func (s *Session) Reset(bindings map[string]string) {
 	s.stacks = [kindCount]edit.History[transaction]{}
@@ -92,7 +106,7 @@ func (s *Session) Cancel(k Kind) { s.stacks[k].Finish(false) }
 func (s *Session) Dirty(k Kind) bool { return s.stacks[k].Dirty() }
 
 func (s *Session) Record(k Kind, before Checkpoint) {
-	s.stacks[k].Record(transaction{before, *s.Checkpoint(k)})
+	s.stacks[k].Record(transaction{before: before, after: *s.Checkpoint(k)})
 }
 
 // RecordImport keeps the set identity specific to this transaction, even
@@ -100,7 +114,7 @@ func (s *Session) Record(k Kind, before Checkpoint) {
 func (s *Session) RecordImport(before Checkpoint, set tile.SetID) {
 	after := s.Checkpoint(Tiles)
 	after.ImportedSet = set
-	s.stacks[Tiles].Record(transaction{before, *after})
+	s.stacks[Tiles].Record(transaction{before: before, after: *after})
 }
 
 func (s *Session) CanRestore(k Kind, redo bool) bool {
@@ -110,6 +124,9 @@ func (s *Session) CanRestore(k Kind, redo bool) bool {
 func (s *Session) Restore(k Kind, redo bool) error {
 	h := &s.stacks[k]
 	return h.Move(redo, func(tx transaction) (transaction, func(), error) {
+		if tx.search != nil {
+			return tx, func() { tx.search(redo) }, nil
+		}
 		target, expected := tx.before, tx.after
 		if redo {
 			target, expected = expected, target

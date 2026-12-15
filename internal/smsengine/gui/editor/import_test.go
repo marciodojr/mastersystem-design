@@ -955,6 +955,7 @@ func TestCleanWorkspaceSaveIgnored(t *testing.T) {
 func TestImportRedoRevealsSheetOnlyForImport(t *testing.T) {
 	w := openGraphicsFixture(t, "gopickuproom")
 	original := w.tiles.ActiveSheet()
+	w.tiles.RestoreSheetQuery("before import")
 	w.selectArtwork(importFixture(t, w))
 	a := w.importer
 	importClick(t, w, a.layout(w.Size).controls["native"].Min)
@@ -967,11 +968,11 @@ func TestImportRedoRevealsSheetOnlyForImport(t *testing.T) {
 		t.Fatal("Apply should open the 2 × 2 sheet")
 	}
 	w.restore(false)
-	if w.tiles.ActiveSheet() != original || w.hasUnsavedChanges() {
+	if w.tiles.SheetQuery() != "before import" || w.tiles.ActiveSheet() != original || w.hasUnsavedChanges() {
 		t.Fatal("Undo retained the imported sheet")
 	}
 	w.restore(true)
-	if w.tiles.ActiveSheet() != id || !w.hasUnsavedChanges() || !reflect.DeepEqual(state, w.tiles.CaptureHistory()) {
+	if w.tiles.SheetQuery() != "" || w.tiles.ActiveSheet() != id || !w.hasUnsavedChanges() || !reflect.DeepEqual(state, w.tiles.CaptureHistory()) {
 		t.Fatal("Redo did not restore the sheet and its contents")
 	}
 	w.restore(false)
