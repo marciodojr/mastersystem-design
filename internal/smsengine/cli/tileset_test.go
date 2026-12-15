@@ -248,3 +248,41 @@ func TestChangedInputAndScopedReplay(t *testing.T) {
 		t.Fatal("incorrect local or shared correction")
 	}
 }
+
+func TestInspectCorrections(t *testing.T) {
+	path := example(t, "gotiles")
+	src := testSheet(t)
+	args := []string{"tilesets", "convert", "--source", src, "--name", "Mirrors", "--columns", "2", "--rows", "1"}
+	before := runSheet(t, path, "", append(args, "--out", filepath.Join(t.TempDir(), "before"))...)
+	runSheet(t, path, "", append(args, "--apply", before.Token)...)
+	m := project(t, path)
+	g, _, err := m.Graphics()
+	if err != nil {
+		t.Fatal(err)
+	}
+	set := m.Tiles.Catalog.Sheets[0].Set
+	pixels, err := g.SheetPixels(set)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pixels[1][2] = 3
+	g, err = g.EditSheet(set, pixels, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = m.SetGraphics(g); err != nil {
+		t.Fatal(err)
+	}
+	data, err := json.Marshal(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	saveFile(t, path, data)
+	inspectArgs := []string{"tilesets", "inspect", "--set", "Mirrors", "--source", src}
+	runSheet(t, path, "together", inspectArgs...)
+	review := runSheet(t, path, "", append(inspectArgs, "--recipe", filepath.Join(before.Output, "recipe.json"))...)
+	replay := runSheet(t, example(t, "gotiles"), "", "tilesets", "convert", "--source", src, "--recipe", filepath.Join(review.Output, "recipe.json"))
+	if !bytes.Equal(readFile(t, filepath.Join(review.Output, "preview.png")), readFile(t, filepath.Join(replay.Output, "preview.png"))) {
+		t.Fatal("replay pixels")
+	}
+}

@@ -35,7 +35,7 @@ The importer first rounds each source pixel to the nearest of the 64 SMS colors.
 
 You can switch to another Tiles tool and return to **Import** to resume your draft. The draft stays in memory until you apply or cancel it, open another project or close the workspace. Saving the project excludes unapplied imports.
 
-After **Apply**, the editor selects the imported set. Painting one stored pattern in **Tiles** affects every use, including transformed copies. Use **Map** to change individual cells or inspect the room. To place a set created earlier from the same source, repeat the import with identical settings, corrections and name, then choose a destination. For placement from a saved sheet without the source, use [the CLI](import-tile-sets.md#place-a-block). The CLI also supports masks, crop recipes and shared corrections.
+After **Apply**, the editor opens the assembled [Sheet](#edit-a-saved-sheet). You can place it later without the source image. The [CLI](import-tile-sets.md#place-a-block) also supports whole-sheet placement, masks and crop recipes.
 
 #### Crop the source
 
@@ -46,6 +46,26 @@ Choose **Use crop** or press **Enter** after dragging. **Cancel** or **Escape** 
 The grid shrinks in proportion to the selection, rounded to whole tiles with at least one tile per axis. **Uncrop** restores the full image and its previous grid dimensions. Changing the crop clears pixel corrections. If **Exact pixel grid** reports an error, adjust the crop or grid so each output pixel covers a whole block of source pixels.
 
 ![Crop mode with a 16 × 12 pixel selection and the excluded margins shaded](../images/tiles-import-crop.png)
+
+### Edit a saved sheet
+
+After reopening the project, select a pattern from the set in the bottom browser and click **Sheet** above the canvas. The saved layout keeps its rows, columns and orientations when you resize the window. Click **Patterns** or a thumbnail to return to stored patterns. Painting a stored pattern affects all its uses.
+
+If a set has no layout, choose **Set → Arrange as sheet** in the browser. Use the slider or arrow keys to preview the column count. **Create sheet** records the current set order and palette slot without moving patterns. Empty positions at the end of the last row cannot be painted. Choose **Save** to keep the layout.
+
+1. Check the active tile ID, transform, palette slot and use count above the 1× preview. Use the wheel for zoom and **F** to fit.
+2. Choose **M** for Select. Hold **Shift** when starting a drag to select whole cells, or drag normally for pixels. **Esc** clears the selection. With no selection the entire sheet is editable.
+3. Choose **B** and draw across a join. **This occurrence** keeps other copies and existing placements unchanged. The editor reuses equivalent patterns when possible and appends new patterns when needed. The status shows the estimated addition while dragging. Repeated local edits can consume slots because previous patterns remain available to the project.
+4. For an intentional change to every copy, choose **Shared pattern**. Check the outlined copies and review the counts of affected sheet cells, room cells and sprite parts before confirming. Check numeric references in game code separately. If a stroke assigns conflicting colors to one stored pixel, retry with **This occurrence**.
+5. **Esc** during a stroke restores the previous pixels. Release to finish. Use Tiles undo and redo for the whole stroke, including newly allocated patterns.
+
+![Four white pixels across a join in a 4 × 3 sheet, with a 1× preview in the inspector](../images/tiles-sheet.png)
+
+#### Place the selection in Map
+
+Select a destination room in **Map** first. Return to **Tiles**, select the block and choose **To Map** in the inspector. A pixel selection includes each tile it touches. With no selection the whole sheet goes to Map. Choose **Base** or **Scenery**, then click the top-left destination. Check the outline, changed cell count and free slots. **Cancel** returns to the selection. **Apply** records one Map edit. Use Map undo to revert placement. Save to keep the changes.
+
+![Map placement preview showing a 4 × 3 block at column 14 and row 10](../images/tiles-sheet-preview.png)
 
 ### Paint and select
 

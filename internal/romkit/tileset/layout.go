@@ -21,6 +21,7 @@ type Layout struct {
 	Rows     int               `json:"rows"`
 	Optimize bool              `json:"optimize"`
 	Palette  [tile.Colors]byte `json:"palette"`
+	Padding  int               `json:"padding,omitempty"`
 	Cells    []artwork.Cell    `json:"cells"`
 	Digest   string            `json:"patternSHA256"`
 }
@@ -47,7 +48,7 @@ func Converted(r artwork.Result) Set {
 }
 
 func (s Set) validate() error {
-	if s.Columns < 1 || s.Rows < 1 || s.Columns > 65536/s.Rows || len(s.Cells) != s.Columns*s.Rows || len(s.Patterns) == 0 || s.Digest != digest(s.Patterns) {
+	if s.Columns < 1 || s.Rows < 1 || s.Columns > 65536/s.Rows || s.Padding < 0 || s.Padding >= s.Columns || len(s.Cells) != s.Columns*s.Rows-s.Padding || len(s.Patterns) == 0 || s.Digest != digest(s.Patterns) {
 		return fmt.Errorf("invalid layout dimensions or pattern digest mismatch")
 	}
 	if err := (tile.Project{Tiles: s.Patterns, Palette: s.Palette}).Validate(); err != nil {
@@ -80,7 +81,7 @@ func Inspect(p tile.Project, pair tile.PalettePair, name string) (Set, error) {
 			}
 			slots := p.AppendSetSlots(nil, set.ID, len(p.Tiles))
 			ids := make(map[tile.TileID]int)
-			s := Set{Layout: Layout{Name: set.Name, Columns: sheet.Columns, Rows: sheet.Rows, Optimize: sheet.Optimize, Palette: pair[sheet.Cells[0].Palette]}, Previews: set.PreviewPaletteIDs, LibraryID: set.LibraryID}
+			s := Set{Layout: Layout{Name: set.Name, Columns: sheet.Columns, Rows: sheet.Rows, Padding: sheet.Padding, Optimize: sheet.Optimize, Palette: pair[sheet.Cells[0].Palette]}, Previews: set.PreviewPaletteIDs, LibraryID: set.LibraryID}
 			for i, slot := range slots {
 				ids[p.Catalog.Slots[slot].ID] = i
 				s.Patterns = append(s.Patterns, p.Tiles[slot])

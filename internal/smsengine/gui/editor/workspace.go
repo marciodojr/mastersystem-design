@@ -34,6 +34,7 @@ type workspace struct {
 	Map     mapeditor.Editor
 	History history.Session
 
+	placing    *sheetPlacement
 	importer   *artImport
 	libraryDir string
 	project    project.Project
@@ -141,6 +142,10 @@ func (w *workspace) dispatch(events interaction.Input) error {
 	}
 	if w.QueuedBuild != shell.NoBuild {
 		w.runQueuedBuild()
+		return nil
+	}
+	if w.placing != nil {
+		w.updateSheetPlacement()
 		return nil
 	}
 	// The desktop chooser owns input while the current Tiles view stays visible.

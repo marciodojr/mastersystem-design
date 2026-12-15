@@ -239,7 +239,7 @@ func (e *editor) drawTileList(s *ebiten.Image, l editorLayout) {
 		switch {
 		case slot == active:
 			border(s, r, 2, theme.Caution)
-		case !e.setLibrary.open && (slices.Contains(e.art.slots, slot) || slices.Contains(b.extra, slot)):
+		case !e.setLibrary.open && ((e.sheet == nil && slices.Contains(e.art.slots, slot)) || slices.Contains(b.extra, slot)):
 			border(s, r, 2, theme.Focus)
 		case e.cursor.In(r):
 			border(s, r, 1, theme.Text)
@@ -309,6 +309,8 @@ func (e *editor) browserInput(l editorLayout, clicked bool) bool {
 				} else if menu == "sets" {
 					set := e.project.SetForSlot(e.selectedTile)
 					switch items[i].id {
+					case "arrange_sheet":
+						e.beginArrangement(set.ID)
 					case "artwork":
 						e.openImport()
 					case "new":
@@ -334,8 +336,10 @@ func (e *editor) browserInput(l editorLayout, clicked bool) bool {
 		b.focus = false
 		b.search.Blur()
 		if clicked && e.tileFilter.ClickMenu(c, l.trigger(), e.project) {
-			e.resetArt()
-			e.selectFilteredTile()
+			if e.sheet == nil {
+				e.resetArt()
+				e.selectFilteredTile()
+			}
 		}
 		e.tileFilter.ScrollMenu(l.trigger(), c, e.project, wheel)
 		return true

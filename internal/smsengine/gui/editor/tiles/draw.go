@@ -40,6 +40,9 @@ func (editor *editor) Draw(screen *ebiten.Image) {
 		editor.drawMenus(screen, layout)
 	}
 	editor.drawTip(screen)
+	if editor.arrangement != nil {
+		editor.drawArrangement(screen)
+	}
 	if editor.confirmDialog.Open {
 		theme.DrawConfirmDialog(screen, editor.face, editor.confirmDialog)
 	}

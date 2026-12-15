@@ -72,7 +72,10 @@ func sheetCommand(action sheetAction) *cobra.Command {
 	case inspect:
 		cmd.Example = "smsengine.json --set Stone --out review-inspect"
 		cmd.Short = "Inspect a saved Tile Set"
-		cmd.Long = "Select a project sheet with --set. Reconstruct its preview and layout from saved patterns without the original artwork. This operation never modifies the project."
+		cmd.Long = "Select a project sheet with --set. Reconstruct its preview and layout from saved patterns without the original artwork. Supply --source and --recipe together to export the saved pixel edits as a replayable recipe. Repeat --mask if used originally. This operation never modifies the project."
+		f.StringVar(&o.source, "source", "", "original PNG or WebP artwork")
+		f.StringVar(&o.recipe, "recipe", "", "original conversion recipe to compare with the saved sheet")
+		f.StringVar(&o.mask, "mask", "", "original grayscale coverage mask")
 	case place:
 		cmd.Example = "smsengine.json --set Stone --room dungeon --layer base --x 5 --y 10 --out review-place"
 		cmd.Short = "Place a saved Tile Set on a map"
@@ -117,6 +120,9 @@ func sheetCommand(action sheetAction) *cobra.Command {
 			}
 		} else if o.set == "" {
 			return fmt.Errorf("--set is required")
+		}
+		if action == inspect && ((o.source == "") != (o.recipe == "") || o.mask != "" && o.source == "") {
+			return fmt.Errorf("provide --source and --recipe together to export corrections")
 		}
 		if action == publish {
 			if o.publish == "" {
@@ -229,9 +235,12 @@ func (o sheetOptions) load(m rombuild.Manifest) (tileset.Set, *artwork.Result, e
 		}
 		return tileset.Set{}, nil, fmt.Errorf("unknown library set %q", o.set)
 	}
+	var saved tileset.Set
 	if o.set != "" {
-		s, err := tileset.Inspect(p, pair, o.set)
-		return s, nil, err
+		saved, err = tileset.Inspect(p, pair, o.set)
+		if err != nil || o.source == "" {
+			return saved, nil, err
+		}
 	}
 	r := o.fresh
 	r.Palette = pair[r.Slot]
@@ -251,6 +260,13 @@ func (o sheetOptions) load(m rombuild.Manifest) (tileset.Set, *artwork.Result, e
 		if err != nil {
 			return tileset.Set{}, nil, err
 		}
+	}
+	if o.set != "" {
+		recipe, err := saved.CorrectedRecipe(source, mask, r)
+		if err != nil {
+			return tileset.Set{}, nil, err
+		}
+		return saved, &artwork.Result{Recipe: recipe}, nil
 	}
 	result, err := artwork.Convert(source, mask, r, nil)
 	if err != nil {
@@ -299,9 +315,11 @@ func (o sheetOptions) run(path string, stdout io.Writer) error {
 	var recipe *artwork.Recipe
 	if result != nil {
 		recipe = &result.Recipe
-		report.ColorRMSE = &result.ColorRMSE
-		report.Usage = &result.Usage
-		report.Ambiguities = len(result.Ambiguities)
+		if o.set == "" {
+			report.ColorRMSE = &result.ColorRMSE
+			report.Usage = &result.Usage
+			report.Ambiguities = len(result.Ambiguities)
+		}
 	}
 	h := sha256.New()
 	if err = json.NewEncoder(h).Encode([]any{path, sha256.Sum256(original), s, recipe, plan, plan.Manifest, o.publish}); err != nil {

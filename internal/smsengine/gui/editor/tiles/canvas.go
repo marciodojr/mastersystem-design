@@ -56,9 +56,25 @@ func (e *editor) pixelInput(l editorLayout, clicked bool) {
 		e.inspect(nil, l, clicked, right)
 		return
 	}
-	if len(e.previewLayout) > 0 {
+	if clicked && c.In(l.viewButton(-1)) {
+		if e.sheet != nil {
+			e.showRoom = false
+			return
+		}
+		if e.openSheet(e.project.SetForSlot(e.selectedTile).ID) {
+			return
+		}
+	}
+	if len(e.previewLayout) > 0 || e.sheet != nil {
 		for i := range 2 {
 			if clicked && c.In(l.viewButton(i)) {
+				if i == 1 && len(e.previewLayout) == 0 {
+					return
+				}
+				if i == 0 && e.sheet != nil {
+					e.resetArt()
+					e.zoomStep = 0
+				}
 				e.showRoom = viewsOps[i].id == "room"
 				return
 			}
@@ -74,7 +90,10 @@ func (e *editor) pixelInput(l editorLayout, clicked bool) {
 	if c.In(l.panel.Viewport) && wheel != 0 {
 		e.zoomAt(l, c, wheelStep(wheel))
 	}
-	if cell, ok := l.cell(c); ok && (clicked || right) {
+	if cell, ok := l.cell(c); ok && (clicked || right) && e.region().occupied(cell) {
+		if e.sheet != nil {
+			e.locateCell(cell.Y/8*e.art.columns + cell.X/8)
+		}
 		e.startStroke(cell, right)
 	}
 }
@@ -96,20 +115,32 @@ func (e *editor) caption(s *ebiten.Image, r image.Rectangle, label string) {
 func (e *editor) drawTileCanvas(s *ebiten.Image, l editorLayout) {
 	a := e.region()
 	panel := l.panel
-	if len(e.previewLayout) > 0 {
+	_, hasSheet := e.project.SheetFor(e.project.SetForSlot(e.selectedTile).ID)
+	if hasSheet {
+		panel.Header.Max.X = l.viewButton(-1).Min.X - 4
+	} else if len(e.previewLayout) > 0 {
 		panel.Header.Max.X = l.viewButton(0).Min.X - 4
 	}
 	project := e.project
 	project.Palette = e.palette()
 	title := fmt.Sprintf("#%d  $%03X    %d × %d px    %d×    %s", e.tileID(e.selectedTile), e.tileID(e.selectedTile), a.bounds().Dx(), a.bounds().Dy(), l.pixelSize, e.project.SetForSlot(e.selectedTile).Name)
+	if e.sheet != nil {
+		title = fmt.Sprintf("%d × %d tiles · %d×", a.columns, a.bounds().Dy()/8, l.pixelSize)
+	}
 	status := e.tool
+	if e.sheet != nil && e.sheet.cost != "" {
+		status += " · " + e.sheet.cost
+	}
 	if !a.selection.Empty() {
-		status += fmt.Sprintf("   %d × %d", a.selection.Dx(), a.selection.Dy())
+		status += fmt.Sprintf("   %d × %d px", a.selection.Dx(), a.selection.Dy())
+		if e.sheet != nil && a.selection.Min.Mod(image.Rect(0, 0, 8, 8)) == (image.Point{}) && a.selection.Max.Mod(image.Rect(0, 0, 8, 8)) == (image.Point{}) {
+			status += fmt.Sprintf(" · %d × %d cells", a.selection.Dx()/8, a.selection.Dy()/8)
+		}
 	}
 	cell, hover := l.cell(e.cursor)
-	hover = hover && !e.pixelScroll.Dragging()
+	hover = hover && a.occupied(cell) && !e.pixelScroll.Dragging()
 	if hover {
-		status += fmt.Sprintf("     Pixel %d,%d    Tile %d,%d    Index %X", cell.X, cell.Y, cell.X/8, cell.Y/8, *a.pixel(project.Tiles, cell))
+		status += fmt.Sprintf("     Pixel %d,%d    Tile %d,%d    Index %X", cell.X, cell.Y, cell.X/8, cell.Y/8, *a.pixel(e.paintTiles(), cell))
 	}
 	if e.showRoom && len(e.previewLayout) > 0 {
 		title = fmt.Sprintf("Room   %d×    Slot %d", e.roomPreviewZoom(l.panel.Viewport), e.selectedTile+1)
@@ -120,8 +151,18 @@ func (e *editor) drawTileCanvas(s *ebiten.Image, l editorLayout) {
 	if e.gesture.Active() {
 		ui.CaptureCursor(ebiten.CursorShapePointer)
 	}
-	if len(e.previewLayout) > 0 {
+	if hasSheet {
+		e.button(s, l.viewButton(-1), sheetLabel("open"), e.sheet != nil && !e.showRoom)
+	}
+	if len(e.previewLayout) > 0 || hasSheet {
 		for i, c := range viewsOps {
+			if i == 0 && hasSheet {
+				e.button(s, l.viewButton(i), sheetLabel("patterns"), e.sheet == nil && !e.showRoom)
+				continue
+			}
+			if i == 1 && len(e.previewLayout) == 0 {
+				continue
+			}
 			e.button(s, l.viewButton(i), c.label, e.showRoom == (c.id == "room"))
 		}
 		if e.showRoom {
@@ -134,14 +175,31 @@ func (e *editor) drawTileCanvas(s *ebiten.Image, l editorLayout) {
 	for i, slot := range a.slots {
 		p := l.content.Bounds.Min.Add(image.Pt(i%a.columns, i/a.columns).Mul(z * 8))
 		if box(p.X, p.Y, z*8, z*8).Overlaps(l.panel.Viewport) {
-			tilepreview.Draw(v, p, z, project.Tiles[slot], project.Palette, false)
+			pal := project.Palette
+			if e.sheet != nil {
+				pal = e.bank(e.sheet.layout.Cells[i].Palette == 1)
+			}
+			tilepreview.Draw(v, p, z, e.paintTiles()[slot], pal, false)
 		}
+	}
+	if d := e.sheet; d != nil && d.layout.Padding > 0 {
+		pos := l.content.Bounds.Max.Sub(image.Pt(d.layout.Padding*8*z, 8*z))
+		rect(v, image.Rectangle{Min: pos, Max: l.content.Bounds.Max}, theme.Panel)
 	}
 	if !e.gridHidden && z >= 5 {
 		tilepreview.Grid(v, l.content.Bounds.Min, z, a.bounds().Dx(), a.bounds().Dy(), false, theme.Border)
 	}
 	if !e.edgesHidden {
-		tilepreview.Grid(v, l.content.Bounds.Min, z*8, a.columns, len(a.slots)/a.columns, true, theme.Focus)
+		tilepreview.Grid(v, l.content.Bounds.Min, z*8, a.columns, a.bounds().Dy()/8, true, theme.Focus)
+	}
+	if d := e.sheet; d != nil {
+		for i, c := range d.layout.Cells {
+			if c.TileID != d.layout.Cells[d.active].TileID || (i != d.active && !d.shared) {
+				continue
+			}
+			pos := l.content.Bounds.Min.Add(image.Pt(i%a.columns, i/a.columns).Mul(8 * z))
+			border(v, box(pos.X, pos.Y, z*8, z*8), 2, theme.Caution)
+		}
 	}
 	if r := a.selection; !r.Empty() {
 		border(v, image.Rectangle{Min: r.Min.Mul(z), Max: r.Max.Mul(z)}.Add(l.content.Bounds.Min), 2, theme.Caution)

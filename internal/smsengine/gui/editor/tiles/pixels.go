@@ -1,6 +1,7 @@
 package tiles
 
 import (
+	"fmt"
 	"image"
 	"slices"
 
@@ -10,7 +11,7 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
 )
 
-// A rectangle stores the actual filtered project slots in visual row order.
+// Slots index filtered project patterns or displayed sheet occurrences.
 // Disjoint browser selections never participate in pixel addressing.
 type artwork struct {
 	slots     []int
@@ -25,7 +26,9 @@ func (e *editor) region() artwork {
 	return artwork{[]int{e.selectedTile}, 1, e.art.selection}
 }
 
-func (a artwork) bounds() image.Rectangle { return box(0, 0, a.columns*8, len(a.slots)/a.columns*8) }
+func (a artwork) bounds() image.Rectangle {
+	return box(0, 0, a.columns*8, (len(a.slots)+a.columns-1)/a.columns*8)
+}
 
 func (a artwork) area() image.Rectangle {
 	if !a.selection.Empty() {
@@ -34,12 +37,20 @@ func (a artwork) area() image.Rectangle {
 	return a.bounds()
 }
 
+func (a artwork) occupied(p image.Point) bool {
+	return p.In(a.bounds()) && p.Y/8*a.columns+p.X/8 < len(a.slots)
+}
+
 func (a artwork) pixel(tiles []tile.Tile, p image.Point) *byte {
 	slot := a.slots[p.Y/8*a.columns+p.X/8]
 	return &tiles[slot][p.Y%8*8+p.X%8]
 }
 
 func (e *editor) resetArt() {
+	if e.sheet != nil {
+		e.zoomStep = 0
+	}
+	e.sheet = nil
 	e.art = artwork{}
 	e.browser.extra = nil
 	e.pixelOffset = image.Point{}
@@ -57,7 +68,10 @@ func (e *editor) capture(area image.Rectangle) patch {
 	a := e.region()
 	result := patch{area.Size(), make([]byte, area.Dx()*area.Dy())}
 	for i := range result.data {
-		result.data[i] = *a.pixel(e.project.Tiles, area.Min.Add(image.Pt(i%area.Dx(), i/area.Dx())))
+		p := area.Min.Add(image.Pt(i%area.Dx(), i/area.Dx()))
+		if a.occupied(p) {
+			result.data[i] = *a.pixel(e.paintTiles(), p)
+		}
 	}
 	return result
 }
@@ -68,13 +82,17 @@ func (e *editor) applyPixels(action string) {
 	if len(a.slots) == 1 && r == a.bounds() {
 		transform := tileTransforms[action]
 		if transform != tilemap.Identity {
-			pattern := &e.project.Tiles[a.slots[0]]
+			pattern := &e.paintTiles()[a.slots[0]]
 			if result := transform.Apply(*pattern); result != *pattern {
 				*pattern = result
-				e.markDirty()
+				e.finishPixels()
 			}
 			return
 		}
+	}
+	if !a.occupied(r.Max.Sub(image.Pt(1, 1))) && action != "clear" {
+		e.report("Select a rectangle without empty cells.", true)
+		return
 	}
 	if action == "copy" {
 		e.clip = e.capture(r)
@@ -115,13 +133,13 @@ func (e *editor) applyPixels(action string) {
 		case "shift":
 			v = src.data[y*w+(x+w-1)%w]
 		}
-		if v != src.data[i] {
-			*a.pixel(e.project.Tiles, r.Min.Add(image.Pt(x, y))) = v
+		if v != src.data[i] && a.occupied(r.Min.Add(image.Pt(x, y))) {
+			*a.pixel(e.paintTiles(), r.Min.Add(image.Pt(x, y))) = v
 			changed = true
 		}
 	}
 	if changed {
-		e.markDirty()
+		e.finishPixels()
 	}
 }
 
@@ -140,6 +158,7 @@ func (e *editor) transformTile(t tilemap.Transform) {
 
 type stroke struct {
 	right, dirty bool
+	cells        bool
 	origin       image.Point
 	ink          byte
 	before       []tile.Tile
@@ -151,7 +170,7 @@ func (e *editor) startStroke(p image.Point, right bool) {
 	e.cancelStroke()
 	a := e.region()
 	if e.tool == "pick" {
-		v := *a.pixel(e.project.Tiles, p)
+		v := *a.pixel(e.paintTiles(), p)
 		if right {
 			e.secondary = v
 		} else {
@@ -159,7 +178,7 @@ func (e *editor) startStroke(p image.Point, right bool) {
 		}
 		return
 	}
-	s := stroke{right: right, dirty: e.dirty, origin: p, ink: e.selectedColor, before: slices.Clone(e.project.Tiles), revision: e.editRevision, prior: e.art.selection}
+	s := stroke{cells: e.sheet != nil && e.Events.Shift, right: right, dirty: e.dirty, origin: p, ink: e.selectedColor, before: slices.Clone(e.paintTiles()), revision: e.editRevision, prior: e.art.selection}
 	if right {
 		s.ink = e.secondary
 	}
@@ -170,12 +189,17 @@ func (e *editor) startStroke(p image.Point, right bool) {
 	e.lastCell = p
 	e.gesture.Begin(p, e.dragStroke, func(committed bool) {
 		if !committed {
-			copy(e.project.Tiles, e.stroke.before)
+			copy(e.paintTiles(), e.stroke.before)
 			e.dirty = e.stroke.dirty
 			e.editRevision = e.stroke.revision
 			e.art.selection = e.stroke.prior
+		} else if e.sheet != nil && !slices.Equal(e.paintTiles(), e.stroke.before) {
+			e.finishPixels()
 		} else if e.editRevision != e.stroke.revision {
 			e.changes.Commit(e.project, e.editRevision)
+		}
+		if e.sheet != nil {
+			e.sheet.cost = ""
 		}
 		e.stroke = stroke{}
 	})
@@ -189,14 +213,18 @@ func (e *editor) dragStroke(p image.Point) {
 	r := image.Rect(s.origin.X, s.origin.Y, p.X, p.Y)
 	r.Max = r.Max.Add(image.Pt(1, 1))
 	if e.tool == "select" {
+		if s.cells {
+			r.Min = r.Min.Div(8).Mul(8)
+			r.Max = r.Max.Add(image.Pt(7, 7)).Div(8).Mul(8)
+		}
 		e.art.selection = r
 		return
 	}
 	area := a.area()
 	changed := false
 	put := func(q image.Point) {
-		if q.In(area) {
-			v := a.pixel(e.project.Tiles, q)
+		if q.In(area) && a.occupied(q) {
+			v := a.pixel(e.paintTiles(), q)
 			if *v != s.ink {
 				*v = s.ink
 				changed = true
@@ -205,10 +233,10 @@ func (e *editor) dragStroke(p image.Point) {
 	}
 	switch e.tool {
 	case "fill":
-		if !p.In(area) {
+		if !p.In(area) || !a.occupied(p) {
 			return
 		}
-		old := *a.pixel(e.project.Tiles, p)
+		old := *a.pixel(e.paintTiles(), p)
 		if old == s.ink {
 			return
 		}
@@ -219,14 +247,14 @@ func (e *editor) dragStroke(p image.Point) {
 			queue = queue[1:]
 			for _, d := range [...]image.Point{{1, 0}, {-1, 0}, {0, 1}, {0, -1}} {
 				n := q.Add(d)
-				if n.In(area) && *a.pixel(e.project.Tiles, n) == old {
+				if n.In(area) && a.occupied(n) && *a.pixel(e.paintTiles(), n) == old {
 					put(n)
 					queue = append(queue, n)
 				}
 			}
 		}
 	case "line", "rect", "solid":
-		copy(e.project.Tiles, s.before)
+		copy(e.paintTiles(), s.before)
 		e.dirty = s.dirty
 		e.editRevision = s.revision
 		if e.tool == "line" {
@@ -243,7 +271,15 @@ func (e *editor) dragStroke(p image.Point) {
 	default:
 		edit.GridLine(e.lastCell, p, put)
 	}
-	if changed && e.editRevision == s.revision {
+	if d := e.sheet; d != nil && !d.shared {
+		next, err := e.project.EditSheet(d.layout.Set, d.pixels, false)
+		if err != nil {
+			d.cost = err.Error()
+		} else {
+			d.cost = fmt.Sprintf("+%d patterns", len(next.Tiles)-len(e.project.Tiles))
+		}
+	}
+	if changed && e.sheet == nil && e.editRevision == s.revision {
 		e.markDirty()
 	}
 	e.lastCell = p

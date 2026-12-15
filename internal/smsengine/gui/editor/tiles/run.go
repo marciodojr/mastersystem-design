@@ -109,5 +109,7 @@ func (v *View) RevealImportedSet(id tile.SetID) {
 	v.showRoom = false
 	v.tileFilter.Set = id
 	v.browser.query = ""
-	v.resetArt()
+	if !v.openSheet(id) {
+		v.resetArt()
+	}
 }

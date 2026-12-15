@@ -76,6 +76,8 @@ func (w *workspace) open(dir string) error {
 	w.project, w.name = p, cfg.Name
 	w.tiles, w.sound = tileView, soundView
 	w.tiles.OnImportArtwork(w.startImport)
+	w.tiles.OnSheetEdit(w.checkSheet)
+	w.tiles.OnSheetPlacement(w.beginSheetPlacement)
 	w.bindEditors()
 	size := w.ContentBounds().Size()
 	w.tiles.Layout(size.X, size.Y)

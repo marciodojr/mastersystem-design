@@ -41,7 +41,12 @@ func (view *View) PrepareRestore(state history.TileState) (func(saved bool), err
 
 		view.project, view.previewLayout, view.selectedTile = state.Project, state.Layout, state.Selected
 		view.selectedTile = min(view.selectedTile, len(view.project.Tiles)-1)
-		if !sameRegion {
+		if view.sheet != nil {
+			view.reloadSheet()
+			if view.sheet == nil {
+				view.tileFilter = editorview.TileSetFilter{}
+			}
+		} else if !sameRegion {
 			view.tileFilter = editorview.TileSetFilter{}
 			view.resetArt()
 		}

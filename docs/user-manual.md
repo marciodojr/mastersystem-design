@@ -268,7 +268,7 @@ To trim margins, click **Crop** in the top toolbar, drag over the area to keep, 
 
 The preview starts at the largest size that fits 32 columns × 24 rows, rounded to whole tiles. If that exceeds 512 editable patterns, the importer suggests a smaller proportional grid. **Log** records opening the image and applying the import separately. Drag either slider to resize. Clear **Keep aspect ratio** to set the dimensions independently. Choose a palette. Preview the indexed pixels, correct individual colors and check the pattern budget. Choose **Set only**, **Base** or **Scenery**. For placement, click the destination in **Scene 1×**.
 
-**Apply** creates one undoable edit in Tiles. Edit the stored patterns in **Tiles**, inspect or change room cells in **Map**, then choose **Save**. [Illustrated import guide](guides/smstile.md#import-artwork)
+**Apply** opens the assembled **Sheet**. Paint across joins with **This occurrence** to keep other copies unchanged, or choose **Shared pattern** to review changes to every use. Hold **Shift** while dragging with Select to choose whole tiles. **To Map** previews placement in the current room. Choose **Apply** in Map, then **Save**. [Edit and place a saved sheet](guides/smstile.md#edit-a-saved-sheet). [Illustrated import guide](guides/smstile.md#import-artwork)
 
 ## Organize Tile Sets
 

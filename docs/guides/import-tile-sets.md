@@ -63,6 +63,17 @@ If the four cells and remaining capacity look right, apply and build the copy.
 
 The command rejects placements that extend outside the room, palette conflicts and exports exceeding 448 background slots. Inspect the diagnostic, adjust the recipe or location and preview again. The budget measures patterns. Use a ROM build to check cartridge capacity.
 
+## Export sheet corrections
+
+After editing a saved sheet in Tiles, run `tilesets inspect --set "Broken pillar"` with the project path to reconstruct the saved preview without the source. If you kept the original conversion recipe, include it and the matching source to export your changes as local pixel corrections. Repeat the original `--mask` if applicable.
+
+```sh
+"$cli" tilesets inspect --set "Broken pillar" --source "$art/concept.webp" \
+  --recipe "$work/review/recipe.json" --out "$work/edited" "$project"
+```
+
+Use `$work/edited/recipe.json` with `tilesets convert` on a clean copy of the original project. Compare the previews. The recipe reproduces displayed indices, including corrections to mirrored cells. Pattern numbers can differ because the editor keeps earlier patterns for existing references. Keep the saved project and inspected layout for the current arrangement. An existing set with different artwork blocks replacement.
+
 ## Refine a recipe
 
 Use `--exact` for an enlarged pixel grid. The default averages covered areas in a painting. Supply a source-sized grayscale `--mask` and `--background 0` through `--background 15` for uncovered pixels. Repeat the mask flag when replaying. Use `--optimize=false` for exact matches only. When using `--recipe`, edit the conversion settings in the file instead of passing them as flags.

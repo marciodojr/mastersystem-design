@@ -9,6 +9,17 @@ var historyOps = tileControls{
 	{id: "undo", label: "Undo", hint: ""},
 	{id: "redo", label: "Redo", hint: ""},
 }
+var sheetOps = tileControls{
+	{id: "open", label: "Sheet", hint: ""},
+	{id: "patterns", label: "Patterns", hint: ""},
+	{id: "local", label: "This occurrence", hint: ""},
+	{id: "shared", label: "Shared pattern", hint: ""},
+	{id: "confirm", label: "Update linked patterns?", hint: ""},
+	{id: "apply", label: "Update shared", hint: ""},
+	{id: "hint", label: "1× · Shift + Select for cells", hint: ""},
+	{id: "place", label: "To Map", hint: ""},
+	{id: "create", label: "Create sheet", hint: ""},
+}
 var viewsOps = tileControls{
 	{id: "pixels", label: "Pixels", hint: ""},
 	{id: "room", label: "Room", hint: ""},
@@ -48,6 +59,7 @@ var libraryOps = tileControls{
 }
 var setsOps = tileControls{
 	{id: "artwork", label: "Import artwork", hint: ""},
+	{id: "arrange_sheet", label: "Arrange as sheet", hint: ""},
 	{id: "new", label: "New tile set", hint: ""},
 	{id: "rename", label: "Rename tile set", hint: ""},
 	{id: "duplicate", label: "Duplicate tile set", hint: ""},

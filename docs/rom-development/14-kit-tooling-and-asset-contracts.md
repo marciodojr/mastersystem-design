@@ -59,7 +59,7 @@ The [two-season walkthrough](../guides/smsengine-workspace.md#paint-one-tree-in-
 
 ### Tile Set sheets
 
-An optional `tiles.catalog.sheets` array stores at most one [sheet](../../internal/romkit/tile/sheet.go) per set. Each record has a positive `set` ID, positive `columns` and `rows`, and exactly one entry in `cells` per position, in row-major order. A cell stores a stable `tileId` from that set, a `palette` slot (0 or 1) and an optional [transform](../../internal/romkit/tile/transform.go). Omission means identity. Repeated IDs are valid.
+An optional `tiles.catalog.sheets` array stores at most one [sheet](../../internal/romkit/tile/sheet.go) per set. Each record has a positive `set` ID, positive `columns` and `rows`, and one entry in `cells` per occupied position, in row-major order. Optional `padding` counts unoccupied positions at the end of the last row. It defaults to zero and must be smaller than `columns`. The cell count plus padding must equal the rectangular area. The portable layout uses the same convention. A cell stores a stable `tileId` from that set, a `palette` slot (0 or 1) and an optional [transform](../../internal/romkit/tile/transform.go). Omission means identity. Repeated IDs are valid.
 
 A sheet survives reordering and can exist without a room. Duplicating the set assigns new IDs to the copy. Remove a whole set to remove its sheet. Removing individual patterns still referenced by a sheet fails validation. The [artwork converter](../milestones/100-artwork-conversion.md) keeps recipes separate. ROM exports and library snapshots omit sheets. Existing projects omit the field, and older strict project readers can reject files that contain it.
 

@@ -7,6 +7,16 @@ groups:
   history:
     - {id: undo, label: "Undo"}
     - {id: redo, label: "Redo"}
+  sheet:
+    - {id: open, label: Sheet}
+    - {id: patterns, label: Patterns}
+    - {id: local, label: This occurrence}
+    - {id: shared, label: Shared pattern}
+    - {id: confirm, label: "Update linked patterns?"}
+    - {id: apply, label: "Update shared"}
+    - {id: hint, label: "1× · Shift + Select for cells"}
+    - {id: place, label: "To Map"}
+    - {id: create, label: "Create sheet"}
   views:
     - {id: pixels, label: "Pixels"}
     - {id: room, label: "Room"}
@@ -38,6 +48,7 @@ groups:
     - {id: publish, label: "Publish"}
   sets:
     - {id: artwork, label: "Import artwork"}
+    - {id: arrange_sheet, label: "Arrange as sheet"}
     - {id: new, label: "New tile set"}
     - {id: rename, label: "Rename tile set"}
     - {id: duplicate, label: "Duplicate tile set"}

@@ -188,24 +188,12 @@ func (w *workspace) planImport() (*artReview, error) {
 		a.crop = image.Rectangle{Max: a.sourceSize}
 		a.setSize(fitArtwork(a.sourceSize, roomSize))
 	}
-	cfg, err := w.project.ReadConfig()
+	g, layout := w.tiles.Snapshot()
+	cfg, err := w.sheetConfig(g, layout)
 	if err != nil {
 		return nil, err
 	}
-	g, layout := w.tiles.Snapshot()
-	palettes := w.palettes.Catalog.Clone()
-	cfg.Palettes = &palettes
-	cfg.TileLayout = layout
-	cfg.ActorLibrary = &w.actors.Library
-	if err = cfg.SetGraphics(g); err != nil {
-		return nil, err
-	}
-	if w.Map.Room.Visual != nil {
-		if err = w.Map.SaveRooms(&cfg, g); err != nil {
-			return nil, err
-		}
-	}
-	pair, err := palettes.Resolve()
+	pair, err := cfg.Palettes.Resolve()
 	if err != nil {
 		return nil, err
 	}

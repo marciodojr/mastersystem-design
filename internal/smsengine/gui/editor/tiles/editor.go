@@ -7,6 +7,7 @@ import (
 
 	editorview "github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/view"
 
+	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/marciodojr/mastersystem-design/internal/command"
 	"github.com/marciodojr/mastersystem-design/internal/edit"
@@ -49,8 +50,13 @@ type tileSession struct {
 }
 
 type editor struct {
-	importArtwork func()
-	Events        interaction.Input
+	arrangementImage *ebiten.Image
+	arrangement      *tile.Sheet
+	placeSheet       func(tile.SetID, image.Rectangle)
+	importArtwork    func()
+	sheet            *sheetView
+	checkSheet       func(tile.Project) (string, error)
+	Events           interaction.Input
 	tileSession
 	module        *Module
 	panels        map[tileComponent]tilePanel
@@ -94,8 +100,20 @@ func (editor *editor) UpdateAt(x, y int) error {
 	}
 	cursor := image.Pt(x, y)
 	editor.cursor = cursor
+	if editor.arrangement != nil {
+		editor.arrangeInput()
+		return nil
+	}
 	if editor.confirmDialog.Open {
 		action := editor.confirmDialog.Update(editor.Events, editor.size, cursor, editor.Events.Left.Clicked)
+		if d := editor.sheet; d != nil && d.pending != nil {
+			if action == ui.DialogConfirm {
+				editor.commitSheet(*d.pending)
+			} else if action == ui.DialogCancel {
+				editor.reloadSheet()
+			}
+			return nil
+		}
 		switch action {
 		case ui.DialogCancel:
 			editor.CancelRemoval()

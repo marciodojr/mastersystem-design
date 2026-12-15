@@ -36,7 +36,8 @@ func (v *View) Deactivate() {
 		return
 	}
 	v.state = inactive
-	v.cancelStroke()
+	v.endArrangement()
+	v.CancelGesture()
 	v.releaseInput()
 	v.CancelRemoval()
 	if v.setName != nil {
@@ -53,7 +54,10 @@ func (v *View) Dispose() {
 		v.changes.Close()
 	}
 	v.notify = nil
+	v.checkSheet = nil
+	v.placeSheet = nil
 	v.Deactivate()
+	v.sheet = nil
 	v.state = disposed
 	v.allowTileSwap, v.tileLimit, v.remapTiles = nil, nil, nil
 	v.commands = command.Registry[*editorLayout]{}
@@ -67,7 +71,13 @@ func (v *View) Dispose() {
 }
 
 // CancelGesture releases an unfinished canvas edit when a host modal takes input.
-func (v *View) CancelGesture() { v.cancelStroke() }
+func (v *View) CancelGesture() {
+	v.cancelStroke()
+	if v.sheet != nil && v.sheet.pending != nil {
+		v.confirmDialog.Open = false
+		v.reloadSheet()
+	}
+}
 
 // CommitGesture finishes a stroke before the host snapshots the project for Save.
 func (v *View) CommitGesture() { v.gesture.Release() }

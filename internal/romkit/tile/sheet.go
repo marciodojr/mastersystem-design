@@ -12,6 +12,7 @@ type Sheet struct {
 	Set      SetID       `json:"set"`
 	Columns  int         `json:"columns"`
 	Rows     int         `json:"rows"`
+	Padding  int         `json:"padding,omitempty"` // Empty trailing cells, never pattern references.
 	Cells    []SheetCell `json:"cells"`
 }
 
@@ -26,7 +27,7 @@ func (s Sheet) clone() Sheet { s.Cells = slices.Clone(s.Cells); return s }
 func (catalog *Catalog) validateSheets(ids map[TileID]SetID) error {
 	seen := make(map[SetID]bool)
 	for _, s := range catalog.Sheets {
-		if s.Set == 0 || seen[s.Set] || s.Columns <= 0 || s.Rows <= 0 || len(s.Cells)%s.Columns != 0 || len(s.Cells)/s.Columns != s.Rows {
+		if s.Set == 0 || seen[s.Set] || s.Columns <= 0 || s.Rows <= 0 || s.Columns > 65536/s.Rows || s.Padding < 0 || s.Padding >= s.Columns || len(s.Cells) != s.Rows*s.Columns-s.Padding {
 			return fmt.Errorf("invalid or duplicate sheet for set %d", s.Set)
 		}
 		seen[s.Set] = true

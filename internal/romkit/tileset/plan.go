@@ -2,6 +2,7 @@ package tileset
 
 import (
 	"fmt"
+	"image"
 	"slices"
 	"strings"
 
@@ -74,14 +75,45 @@ func PlanImport(m rombuild.Manifest, s Set, where *Placement) (Plan, error) {
 		}
 	}
 	m.Tiles = &tile.Patterns{Tiles: p.Tiles, Catalog: p.Catalog}
-	if where != nil {
-		plan.Changes, err = place(&m, sheet, *where)
+	return plan.validate(m, sheet)
+}
+
+// PlanRegion previews a rectangular part of a saved sheet without reinstalling
+// its patterns or treating the selection as a new set.
+func PlanRegion(m rombuild.Manifest, id tile.SetID, region image.Rectangle, where Placement) (Plan, error) {
+	p, _, err := m.Graphics()
+	if err != nil {
+		return Plan{}, err
+	}
+	s, ok := p.SheetFor(id)
+	if !ok || region.Empty() || !region.In(image.Rect(0, 0, s.Columns, s.Rows)) {
+		return Plan{}, fmt.Errorf("invalid sheet selection")
+	}
+	block := tile.Sheet{Set: id, Columns: region.Dx(), Rows: region.Dy()}
+	for y := region.Min.Y; y < region.Max.Y; y++ {
+		start := y*s.Columns + region.Min.X
+		end := start + region.Dx()
+		if start < len(s.Cells) {
+			block.Cells = append(block.Cells, s.Cells[start:min(end, len(s.Cells))]...)
+		}
+	}
+	if len(block.Cells) == 0 {
+		return Plan{}, fmt.Errorf("selection has no tiles")
+	}
+	plan := Plan{SetID: id, Placement: &where, Reused: len(block.Cells)}
+	return plan.validate(m, block)
+}
+
+func (plan Plan) validate(m rombuild.Manifest, sheet tile.Sheet) (Plan, error) {
+	var err error
+	if plan.Placement != nil {
+		plan.Changes, err = place(&m, sheet, *plan.Placement)
 		if err != nil {
 			return Plan{}, err
 		}
 	}
-	if len(p.Tiles) > tilemap.PatternLimit {
-		return Plan{}, fmt.Errorf("%d editable patterns exceed the %d background slots", len(p.Tiles), tilemap.PatternLimit)
+	if len(m.Tiles.Tiles) > tilemap.PatternLimit {
+		return Plan{}, fmt.Errorf("%d editable patterns exceed the %d background slots", len(m.Tiles.Tiles), tilemap.PatternLimit)
 	}
 	if err = m.ValidateWorkspace(); err != nil {
 		return Plan{}, err
@@ -100,7 +132,7 @@ func (s Set) install(p *tile.Project) (tile.Sheet, bool, error) {
 			continue
 		}
 		for _, sheet := range p.Catalog.Sheets {
-			if sheet.Set != set.ID || sheet.Rows != s.Rows || sheet.Columns != s.Columns || sheet.Optimize != s.Optimize || set.PreviewPaletteIDs != s.Previews {
+			if sheet.Set != set.ID || sheet.Rows != s.Rows || sheet.Padding != s.Padding || sheet.Columns != s.Columns || sheet.Optimize != s.Optimize || set.PreviewPaletteIDs != s.Previews {
 				continue
 			}
 			ids := map[tile.TileID]tile.Tile{}
@@ -134,7 +166,7 @@ func (s Set) install(p *tile.Project) (tile.Sheet, bool, error) {
 	if err := p.AddTiles(set.ID, s.Patterns[1:]); err != nil {
 		return tile.Sheet{}, false, err
 	}
-	sheet := tile.Sheet{Set: set.ID, Columns: s.Columns, Rows: s.Rows, Optimize: s.Optimize}
+	sheet := tile.Sheet{Set: set.ID, Columns: s.Columns, Rows: s.Rows, Padding: s.Padding, Optimize: s.Optimize}
 	for _, c := range s.Cells {
 		sheet.Cells = append(sheet.Cells, tile.SheetCell{TileID: p.Catalog.Slots[first+c.Pattern].ID, Transform: c.Transform, Palette: c.Palette})
 	}

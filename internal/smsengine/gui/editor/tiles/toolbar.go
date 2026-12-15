@@ -86,6 +86,7 @@ func (e *editor) drawToolbar(s *ebiten.Image, l editorLayout) {
 }
 
 var importIcons = map[string]string{
+	"base": "Room", "scenery": "Set", "apply": "Check",
 	"full": "Sel", "cancel": "Clear", "useCrop": "Check",
 	"pencil": "Pencil", "pick": "Pick", "erase": "Erase", "reset": "Clear",
 	"crop": "Crop", "uncrop": "Sel", "lines": "Grid", "smaller": "-", "fit": "Fit", "larger": "+",
