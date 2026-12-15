@@ -29,6 +29,7 @@ type Plan struct {
 	Manifest  rombuild.Manifest        `json:"-"`
 	Name      string                   `json:"name"`
 	SetID     tile.SetID               `json:"setId"`
+	Stored    int                      `json:"storedPatterns,omitempty"`
 	Added     int                      `json:"addedPatterns"`
 	Reused    int                      `json:"reusedPatterns"`
 	Placement *Placement               `json:"placement,omitempty"`
@@ -55,11 +56,16 @@ func PlanImport(m rombuild.Manifest, s Set, where *Placement) (Plan, error) {
 		return Plan{}, fmt.Errorf("palette conflict in slot %d: project %v, sheet %v", slot, pair[slot], s.Palette)
 	}
 	p = p.Clone()
-	sheet, created, err := s.install(&p)
+	budget, err := m.BackgroundUsage()
+	if err != nil {
+		return Plan{}, err
+	}
+	sheet, created, err := s.install(&p, len(s.Patterns) > budget.Remaining)
 	if err != nil {
 		return Plan{}, err
 	}
 	plan.SetID = sheet.Set
+	plan.Stored = len(sheet.Stored)
 	if created {
 		plan.Added = len(s.Patterns)
 	}
@@ -81,6 +87,11 @@ func PlanImport(m rombuild.Manifest, s Set, where *Placement) (Plan, error) {
 // PlanRegion previews a rectangular part of a saved sheet without reinstalling
 // its patterns or treating the selection as a new set.
 func PlanRegion(m rombuild.Manifest, id tile.SetID, region image.Rectangle, where Placement) (Plan, error) {
+	return PlanSelection(m, id, region, nil, where)
+}
+
+// PlanSelection preserves source offsets and skips gaps in a sparse selection.
+func PlanSelection(m rombuild.Manifest, id tile.SetID, region image.Rectangle, mask map[image.Point]bool, where Placement) (Plan, error) {
 	p, _, err := m.Graphics()
 	if err != nil {
 		return Plan{}, err
@@ -90,23 +101,44 @@ func PlanRegion(m rombuild.Manifest, id tile.SetID, region image.Rectangle, wher
 		return Plan{}, fmt.Errorf("invalid sheet selection")
 	}
 	block := tile.Sheet{Set: id, Columns: region.Dx(), Rows: region.Dy()}
+	count := 0
 	for y := region.Min.Y; y < region.Max.Y; y++ {
 		start := y*s.Columns + region.Min.X
 		end := start + region.Dx()
 		if start < len(s.Cells) {
-			block.Cells = append(block.Cells, s.Cells[start:min(end, len(s.Cells))]...)
+			for i := start; i < min(end, len(s.Cells)); i++ {
+				var c tile.SheetCell
+				if mask == nil || mask[image.Pt(i%s.Columns, y)] {
+					c = s.Cells[i]
+					count++
+				}
+				block.Cells = append(block.Cells, c)
+			}
 		}
 	}
-	if len(block.Cells) == 0 {
+	if count == 0 {
 		return Plan{}, fmt.Errorf("selection has no tiles")
 	}
-	plan := Plan{SetID: id, Placement: &where, Reused: len(block.Cells)}
+	plan := Plan{SetID: id, Placement: &where, Reused: count, Stored: len(s.Stored)}
 	return plan.validate(m, block)
 }
 
 func (plan Plan) validate(m rombuild.Manifest, sheet tile.Sheet) (Plan, error) {
 	var err error
 	if plan.Placement != nil {
+		if plan.Stored > 0 {
+			p, _, err := m.Graphics()
+			if err != nil {
+				return Plan{}, err
+			}
+			p = p.Clone()
+			if err = p.AllocateSheet(sheet.Set, sheet.Cells); err != nil {
+				return Plan{}, err
+			}
+			m.Tiles = &tile.Patterns{Tiles: p.Tiles, Catalog: p.Catalog}
+			updated, _ := p.SheetFor(sheet.Set)
+			plan.Stored = len(updated.Stored)
+		}
 		plan.Changes, err = place(&m, sheet, *plan.Placement)
 		if err != nil {
 			return Plan{}, err
@@ -126,7 +158,7 @@ func (plan Plan) validate(m rombuild.Manifest, sheet tile.Sheet) (Plan, error) {
 	return plan, nil
 }
 
-func (s Set) install(p *tile.Project) (tile.Sheet, bool, error) {
+func (s Set) install(p *tile.Project, deferred bool) (tile.Sheet, bool, error) {
 	for _, set := range p.Catalog.Sets {
 		if !strings.EqualFold(set.Name, s.Name) {
 			continue
@@ -141,6 +173,9 @@ func (s Set) install(p *tile.Project) (tile.Sheet, bool, error) {
 					ids[entry.ID] = p.Tiles[i]
 				}
 			}
+			for _, item := range sheet.Stored {
+				ids[item.ID] = item.Pixels
+			}
 			same := len(ids) == len(s.Patterns)
 			for i, c := range sheet.Cells {
 				other := s.Cells[i]
@@ -154,6 +189,18 @@ func (s Set) install(p *tile.Project) (tile.Sheet, bool, error) {
 			}
 		}
 		return tile.Sheet{}, false, fmt.Errorf("set %q already exists with different artwork or layout; use a new name", s.Name)
+	}
+	if deferred {
+		sheet, err := p.StoreSet(tile.TileSet{Name: s.Name, PreviewPaletteIDs: s.Previews, LibraryID: s.LibraryID}, s.Patterns)
+		if err != nil {
+			return tile.Sheet{}, false, err
+		}
+		sheet.Columns, sheet.Rows, sheet.Padding, sheet.Optimize = s.Columns, s.Rows, s.Padding, s.Optimize
+		for _, c := range s.Cells {
+			sheet.Cells = append(sheet.Cells, tile.SheetCell{TileID: sheet.Stored[c.Pattern].ID, Transform: c.Transform, Palette: c.Palette})
+		}
+		p.Catalog.Sheets = append(p.Catalog.Sheets, sheet)
+		return sheet, true, nil
 	}
 	first := len(p.Tiles)
 	if err := p.CreateSet(s.Name); err != nil {
@@ -199,6 +246,9 @@ func place(m *rombuild.Manifest, sheet tile.Sheet, w Placement) ([]Change, error
 	}
 	changes := []Change{}
 	for i, c := range sheet.Cells {
+		if c.TileID == 0 {
+			continue
+		}
 		x, y := w.X+i%sheet.Columns, w.Y+i/sheet.Columns
 		old := layers.Scenery[y][x]
 		if w.Layer == "base" {

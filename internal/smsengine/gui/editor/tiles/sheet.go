@@ -13,6 +13,7 @@ import (
 // The pixel tools address one scratch pattern per occurrence. Project slots
 // stay untouched until the entire gesture has passed workspace validation.
 type sheetView struct {
+	mask    map[image.Point]bool
 	layout  tile.Sheet
 	pixels  []tile.Tile
 	active  int
@@ -21,9 +22,22 @@ type sheetView struct {
 	pending *tile.Project
 }
 
-func (v *View) OnSheetPlacement(open func(tile.SetID, image.Rectangle)) { v.placeSheet = open }
+func (v *View) OnSheetPlacement(open func(tile.SetID, image.Rectangle, map[image.Point]bool)) {
+	v.placeSheet = open
+}
 
 func (v *View) OnSheetEdit(check func(tile.Project) (string, error)) { v.checkSheet = check }
+
+func (e *editor) activeSet() tile.TileSet {
+	if e.sheet != nil {
+		for _, s := range e.project.Catalog.Sets {
+			if s.ID == e.sheet.layout.Set {
+				return s
+			}
+		}
+	}
+	return e.project.SetForSlot(e.selectedTile)
+}
 
 func (e *editor) paintTiles() []tile.Tile {
 	if e.sheet != nil {
@@ -60,7 +74,9 @@ func (e *editor) locateCell(i int) {
 	d.active = i
 	c := d.layout.Cells[i]
 	e.colors.bank = c.Palette == 1
-	e.selectedTile = e.slotFor(c.TileID)
+	if slot := e.slotFor(c.TileID); slot >= 0 {
+		e.selectedTile = slot
+	}
 	e.browser.reveal = true
 }
 
@@ -102,8 +118,9 @@ func (e *editor) finishPixels() {
 	if d.shared {
 		d.pixels, _ = next.SheetPixels(d.layout.Set)
 		count := 0
-		for _, c := range d.layout.Cells {
-			if slot := e.slotFor(c.TileID); next.Tiles[slot] != e.project.Tiles[slot] {
+		before, _ := e.project.SheetPixels(d.layout.Set)
+		for i := range before {
+			if before[i] != d.pixels[i] {
 				count++
 			}
 		}
@@ -137,7 +154,7 @@ func (e *editor) drawSheetInfo(s *ebiten.Image, r image.Rectangle, click func(im
 	}
 	if e.placeSheet != nil && click(box(r.Max.X-90, r.Min.Y+46, 90, 26), sheetLabel("place"), false) {
 		a := e.art.area()
-		e.placeSheet(d.layout.Set, image.Rectangle{Min: a.Min.Div(8), Max: a.Max.Add(image.Pt(7, 7)).Div(8)})
+		e.placeSheet(d.layout.Set, image.Rectangle{Min: a.Min.Div(8), Max: a.Max.Add(image.Pt(7, 7)).Div(8)}, d.mask)
 	}
 	if s == nil {
 		return

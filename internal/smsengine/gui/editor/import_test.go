@@ -309,7 +309,7 @@ func TestImportTabNavigation(t *testing.T) {
 			}
 		}
 	}
-	for _, id := range []string{"columns", "rows", "columnsSlider", "rowsSlider", "ratio", "optimize", "exact", "colors", "palette0", "palette1"} {
+	for _, id := range []string{"columns", "rows", "columnsSlider", "rowsSlider", "native", "ratio", "optimize", "exact", "colors", "palette0", "palette1"} {
 		tab(false, id)
 	}
 	for i := range 16 {
@@ -729,16 +729,17 @@ func TestImportDungeonReplacement(t *testing.T) {
 	if a.path != path || !a.canApply() || a.original == nil {
 		t.Fatal(a.path, a.message, w.Logs.Latest.Text)
 	}
-	if len(w.Logs.Lines) != before+1 || !strings.Contains(w.Logs.Latest.Text, "Opened concept.webp") || !strings.Contains(w.Logs.Latest.Text, "reduced") {
+	if len(w.Logs.Lines) != before+1 || !strings.Contains(w.Logs.Latest.Text, "Opened concept.webp") || strings.Contains(w.Logs.Latest.Text, "reduced") {
 		t.Fatal(w.Logs.Latest.Text)
 	}
-	size := image.Pt(a.number("columns"), a.number("rows"))
-	a.setSize(roomSize)
-	w.previewImport()
-	if a.review != nil || !strings.Contains(a.message, "512") || a.number("columns") != roomSize.X || !a.enabled("crop") {
-		t.Fatal("manual dimensions", a.message)
+	if a.number("columns") != 32 || a.number("rows") != 24 || a.review.plan.Stored <= 512 {
+		t.Fatal("unexpected reduction")
 	}
-	a.setSize(size)
+	l := a.layout(w.Size)
+	importClick(t, w, l.controls["native"].Min.Add(image.Pt(5, 5)))
+	if !a.native || a.number("columns") != 91 || a.number("rows") != 68 || a.enabled("ratio") || !a.canApply() {
+		t.Fatal("original size", a.message)
+	}
 	w.previewImport()
 	if len(w.Logs.Lines) != before+1 {
 		t.Fatal("repeat preview logged")

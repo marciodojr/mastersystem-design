@@ -16,8 +16,9 @@ var sheetOps = tileControls{
 	{id: "shared", label: "Shared pattern", hint: ""},
 	{id: "confirm", label: "Update linked patterns?", hint: ""},
 	{id: "apply", label: "Update shared", hint: ""},
-	{id: "hint", label: "1× · Shift + Select for cells", hint: ""},
+	{id: "hint", label: "Shift range · Ctrl toggle", hint: ""},
 	{id: "place", label: "To Map", hint: ""},
+	{id: "applySize", label: "Resize", hint: ""},
 	{id: "create", label: "Create sheet", hint: ""},
 }
 var viewsOps = tileControls{
@@ -59,6 +60,8 @@ var libraryOps = tileControls{
 }
 var setsOps = tileControls{
 	{id: "artwork", label: "Import artwork", hint: ""},
+	{id: "new_sheet", label: "New sheet", hint: ""},
+	{id: "resize_sheet", label: "Resize sheet", hint: ""},
 	{id: "arrange_sheet", label: "Arrange as sheet", hint: ""},
 	{id: "new", label: "New tile set", hint: ""},
 	{id: "rename", label: "Rename tile set", hint: ""},
@@ -92,6 +95,7 @@ var importerOps = tileControls{
 	{id: "name", label: "Tile Set name", hint: ""},
 	{id: "columns", label: "Columns", hint: ""},
 	{id: "rows", label: "Rows", hint: ""},
+	{id: "native", label: "Original size", hint: ""},
 	{id: "ratio", label: "Keep aspect ratio", hint: ""},
 	{id: "optimize", label: "Reuse flips and rotations", hint: ""},
 	{id: "exact", label: "Exact pixel grid", hint: ""},

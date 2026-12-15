@@ -193,7 +193,11 @@ func TestTileSetLimitsAndConflicts(t *testing.T) {
 		}
 		saveFile(t, path, data)
 		if count == 448 {
-			runSheet(t, path, "448", args...)
+			r := reviewed(t, path, args...)
+			if r.Stored != 1 || r.Budget.Slots != 448 {
+				t.Fatal(r)
+			}
+			runSheet(t, path, "", "tilesets", "inspect", "--set", "Mirrors")
 			continue
 		}
 		r := reviewed(t, path, args...)

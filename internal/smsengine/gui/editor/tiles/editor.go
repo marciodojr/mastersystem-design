@@ -52,7 +52,9 @@ type tileSession struct {
 type editor struct {
 	arrangementImage *ebiten.Image
 	arrangement      *tile.Sheet
-	placeSheet       func(tile.SetID, image.Rectangle)
+	sizing           bool
+	sheetName        string
+	placeSheet       func(tile.SetID, image.Rectangle, map[image.Point]bool)
 	importArtwork    func()
 	sheet            *sheetView
 	checkSheet       func(tile.Project) (string, error)
@@ -220,7 +222,15 @@ func (editor *editor) confirmRemovalAccepted() {
 	removal := editor.removal
 	editor.removal = nil
 	editor.confirmDialog.Open = false
-	if err := editor.removeTiles(removal.slots); err != nil {
+	if removal.set && len(removal.slots) == 0 {
+		if err := editor.project.RemoveStoredSet(editor.activeSet().ID); err != nil {
+			editor.report(err.Error(), true)
+			return
+		}
+		editor.resetArt()
+		editor.tileFilter.Set = 0
+		editor.markDirty()
+	} else if err := editor.removeTiles(removal.slots); err != nil {
 		editor.report(err.Error(), true)
 		return
 	}

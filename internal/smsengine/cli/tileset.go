@@ -300,6 +300,9 @@ func (o sheetOptions) run(path string, stdout io.Writer) error {
 	if err != nil {
 		return err
 	}
+	if o.publish != "" && plan.Stored > 0 {
+		return fmt.Errorf("cannot publish a sheet with unallocated patterns")
+	}
 	report := sheetReport{Plan: plan, Publish: o.publish}
 	if o.publish != "" {
 		entries, err := (assetlibrary.Library{Dir: o.publish}).TileSets()

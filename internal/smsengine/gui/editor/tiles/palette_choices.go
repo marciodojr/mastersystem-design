@@ -43,13 +43,13 @@ func (e *editor) refreshPreviews() {
 }
 
 func (e *editor) previewIDs() [2]string {
-	return e.project.SetForSlot(e.selectedTile).PreviewPaletteIDs
+	return e.activeSet().PreviewPaletteIDs
 }
 
 func (e *editor) previewReadOnly() bool { return e.colors.bank || e.previewIDs()[0] != "" }
 
 func (e *editor) assignPreview(slot int, id string) {
-	current := e.project.SetForSlot(e.selectedTile)
+	current := e.activeSet()
 	if current.PreviewPaletteIDs[slot] == id {
 		return
 	}

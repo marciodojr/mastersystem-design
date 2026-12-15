@@ -101,7 +101,7 @@ func (e *editor) drawMenus(s *ebiten.Image, l editorLayout) {
 
 func (e *editor) tileOp(id string) {
 	b := &e.browser
-	set := e.project.SetForSlot(e.selectedTile)
+	set := e.activeSet()
 	switch id {
 	case "sets", "arrange":
 		b.menu = id
@@ -112,7 +112,11 @@ func (e *editor) tileOp(id string) {
 		}
 		var t tile.Tile
 		if id == "duplicate" {
-			t = e.project.Tiles[e.selectedTile]
+			if e.sheet != nil {
+				t = e.sheet.pixels[e.sheet.active]
+			} else {
+				t = e.project.Tiles[e.selectedTile]
+			}
 		}
 		if err := e.project.AddTiles(set.ID, []tile.Tile{t}); err != nil {
 			e.report(err.Error(), true)
@@ -206,7 +210,11 @@ func (e *editor) drawTileList(s *ebiten.Image, l editorLayout) {
 		e.caption(s, box(l.browser.Min.X+10, l.browser.Min.Y+8, l.browser.Dx()-18, 30), fmt.Sprintf("Set contents    %d / %d     •     Wheel to scroll    "+interaction.Gesture("canvas.zoom").Label()+" + wheel to zoom", min(active+1, len(slots)), len(slots)))
 	} else {
 		theme.DrawTextInput(s, e.face, l.find(), b.search, b.query, tileLabels["find"], true)
-		e.caption(s, box(l.find().Max.X+6, l.find().Min.Y, l.op(0).Min.X-l.find().Max.X-8, 30), fmt.Sprintf("%d tiles · %d×", len(slots), min(b.zoom, (l.browser.Dy()-54)/8)))
+		summary := fmt.Sprintf("%d tiles · %d×", len(slots), min(b.zoom, (l.browser.Dy()-54)/8))
+		if e.sheet != nil && len(e.sheet.layout.Stored) > 0 {
+			summary = fmt.Sprintf("%d in slots · %d stored", len(slots), len(e.sheet.layout.Stored))
+		}
+		e.caption(s, box(l.find().Max.X+6, l.find().Min.Y, l.op(0).Min.X-l.find().Max.X-8, 30), summary)
 		for i, op := range browserOps {
 			r := l.op(i)
 			e.button(s, r, op.label, op.id == "ids" && b.ids || op.id == "grid" && b.grid || op.id == "expand" && l.browser.Dy() > 110)
@@ -237,10 +245,10 @@ func (e *editor) drawTileList(s *ebiten.Image, l editorLayout) {
 			e.caption(s, tag, fmt.Sprint(id))
 		}
 		switch {
+		case !e.setLibrary.open && ((e.sheet == nil && slices.Contains(e.art.slots, slot)) || slices.Contains(b.extra, slot)):
+			ui.DrawSelectedCell(s, r.Min, r.Dx(), image.Point{}, func(p image.Point) bool { return p == (image.Point{}) })
 		case slot == active:
 			border(s, r, 2, theme.Caution)
-		case !e.setLibrary.open && ((e.sheet == nil && slices.Contains(e.art.slots, slot)) || slices.Contains(b.extra, slot)):
-			border(s, r, 2, theme.Focus)
 		case e.cursor.In(r):
 			border(s, r, 1, theme.Text)
 		}
@@ -279,6 +287,9 @@ func (e *editor) browserInput(l editorLayout, clicked bool) bool {
 			e.tileFilter.Open = false
 		} else if !e.art.selection.Empty() {
 			e.art.selection = image.Rectangle{}
+			if e.sheet != nil {
+				e.sheet.mask = nil
+			}
 		} else {
 			e.resetArt()
 		}
@@ -307,8 +318,17 @@ func (e *editor) browserInput(l editorLayout, clicked bool) bool {
 					e.selectRectangle(slots[start:start+count], size.X, count-1, 0)
 					e.showRoom = false
 				} else if menu == "sets" {
-					set := e.project.SetForSlot(e.selectedTile)
+					set := e.activeSet()
 					switch items[i].id {
+					case "new_sheet":
+						e.setName = &setNameEdit{blank: true}
+					case "resize_sheet":
+						if sheet, ok := e.project.SheetFor(set.ID); ok {
+							e.sizing = true
+							e.arrangement = &sheet
+						} else {
+							e.report("Arrange this set as a sheet first.", true)
+						}
 					case "arrange_sheet":
 						e.beginArrangement(set.ID)
 					case "artwork":
@@ -336,7 +356,7 @@ func (e *editor) browserInput(l editorLayout, clicked bool) bool {
 		b.focus = false
 		b.search.Blur()
 		if clicked && e.tileFilter.ClickMenu(c, l.trigger(), e.project) {
-			if e.sheet == nil {
+			if !e.openSheet(e.tileFilter.Set) {
 				e.resetArt()
 				e.selectFilteredTile()
 			}
@@ -373,7 +393,7 @@ func (e *editor) browserInput(l editorLayout, clicked bool) bool {
 	}
 	g := e.thumbs(l, len(slots))
 	for i, k := range []interaction.Shortcut{"tile.navigate.left", "tile.navigate.right", "tile.navigate.up", "tile.navigate.down"} {
-		if e.Events.Pressed(k) {
+		if e.Events.Pressed(k) && len(slots) > 0 {
 			e.resetArt()
 			e.navigateTiles([]int{-1, 1, -g.cols, g.cols}[i], false)
 			return true

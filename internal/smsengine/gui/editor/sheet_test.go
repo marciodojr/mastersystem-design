@@ -139,3 +139,64 @@ func TestWorkspaceSheetSeamHistory(t *testing.T) {
 		t.Fatal("sheet changed on reopen")
 	}
 }
+
+func TestStoredSheetSparsePlacement(t *testing.T) {
+	w := openGraphicsFixture(t, "gopickuproom")
+	original, _ := w.tiles.Snapshot()
+	w.selectArtwork("../../../../docs/games/grimoires/art/environments/dungeon/concept.webp")
+	if err := w.applyImport(); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.save(); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.open(w.project.Root); err != nil {
+		t.Fatal(err)
+	}
+	g, _ := w.tiles.Snapshot()
+	s := g.Catalog.Sheets[0]
+	if len(s.Stored) <= 512 || len(g.Tiles) != len(original.Tiles) {
+		t.Fatal("lost sheet or allocated too early", len(s.Stored))
+	}
+	before := w.Map.Room.Snapshot().Layers
+	w.beginSheetPlacement(s.Set, image.Rect(0, 0, 32, 24))
+	if w.placing.valid {
+		t.Fatal("whole room should exceed capacity")
+	}
+	w.updateSheetPlacementWithKeyForTest(t, "Escape")
+	mask := map[image.Point]bool{{0, 0}: true, {2, 0}: true}
+	w.beginSelectionPlacement(s.Set, image.Rect(0, 0, 3, 1), mask)
+	if !w.placing.valid {
+		t.Fatal(w.placing.message)
+	}
+	w.updateSheetPlacementWithKeyForTest(t, "Enter")
+	placed, _ := w.tiles.Snapshot()
+	if len(placed.Tiles) <= len(g.Tiles) || len(placed.Tiles) > len(g.Tiles)+2 {
+		t.Fatal("wrong allocation")
+	}
+	for _, i := range []int{0, 2} {
+		if placed.Catalog.Slots[w.Map.Room.Layers.Visual[0][i].Tile].ID != s.Cells[i].TileID {
+			t.Fatal("wrong tile", i)
+		}
+	}
+	if before.Visual[0][1] != w.Map.Room.Layers.Visual[0][1] {
+		t.Fatal("gap overwritten")
+	}
+	if err := w.save(); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.open(w.project.Root); err != nil {
+		t.Fatal(err)
+	}
+	actual, _ := w.tiles.Snapshot()
+	if !reflect.DeepEqual(actual.Catalog, placed.Catalog) {
+		t.Fatal("catalog changed")
+	}
+}
+
+func (w *workspace) updateSheetPlacementWithKeyForTest(t *testing.T, key string) {
+	t.Helper()
+	if err := w.dispatch(interaction.Input{Keys: []string{key}}); err != nil {
+		t.Fatal(err)
+	}
+}

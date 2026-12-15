@@ -51,8 +51,13 @@ func (s Set) validate() error {
 	if s.Columns < 1 || s.Rows < 1 || s.Columns > 65536/s.Rows || s.Padding < 0 || s.Padding >= s.Columns || len(s.Cells) != s.Columns*s.Rows-s.Padding || len(s.Patterns) == 0 || s.Digest != digest(s.Patterns) {
 		return fmt.Errorf("invalid layout dimensions or pattern digest mismatch")
 	}
-	if err := (tile.Project{Tiles: s.Patterns, Palette: s.Palette}).Validate(); err != nil {
-		return err
+	if len(s.Patterns) > 65536 || slices.Max(s.Palette[:]) > 63 {
+		return fmt.Errorf("invalid sheet patterns or palette")
+	}
+	for _, p := range s.Patterns {
+		if slices.Max(p[:]) >= tile.Colors {
+			return fmt.Errorf("invalid sheet pixel index")
+		}
 	}
 	transforms := tile.Orientations()
 	for i, c := range s.Cells {
@@ -85,6 +90,10 @@ func Inspect(p tile.Project, pair tile.PalettePair, name string) (Set, error) {
 			for i, slot := range slots {
 				ids[p.Catalog.Slots[slot].ID] = i
 				s.Patterns = append(s.Patterns, p.Tiles[slot])
+			}
+			for _, p := range sheet.Stored {
+				ids[p.ID] = len(s.Patterns)
+				s.Patterns = append(s.Patterns, p.Pixels)
 			}
 			for _, c := range sheet.Cells {
 				s.Cells = append(s.Cells, artwork.Cell{Pattern: ids[c.TileID], Transform: c.Transform, Palette: c.Palette})

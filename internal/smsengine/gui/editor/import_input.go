@@ -336,6 +336,18 @@ func (w *workspace) updateImport(in interaction.Input) {
 			a.slide(l, id, a.sizeSlider(l, id).StepAt(in.Cursor.X)+1)
 		}
 		return
+	case "native":
+		a.native = !a.native
+		if a.native {
+			a.resized = image.Pt(a.number("columns"), a.number("rows"))
+			a.setSize(a.crop.Size().Add(image.Pt(7, 7)).Div(8))
+		} else {
+			if a.resized.X < 1 || a.resized.Y < 1 {
+				a.resized = fitArtwork(a.crop.Size(), roomSize)
+			}
+			a.setSize(a.resized)
+		}
+		a.resetGrid()
 	case "ratio":
 		a.lockRatio = !a.lockRatio
 		if !a.lockRatio {

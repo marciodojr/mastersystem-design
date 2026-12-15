@@ -131,7 +131,11 @@ func (project *Project) DuplicateSet(source SetID, name string) error {
 	}
 	project.EnsureCatalog()
 	patterns := project.CopySet(source).Tiles
-	if len(patterns) == 0 {
+	sheet, _ := project.SheetFor(source)
+	if TileID(len(sheet.Stored)+len(patterns)) > ^TileID(0)-project.Catalog.NextID {
+		return fmt.Errorf("tile identity range exhausted")
+	}
+	if len(patterns) == 0 && len(sheet.Stored) == 0 {
 		return fmt.Errorf("the selected tile set has no tiles to duplicate")
 	}
 	duplicate := TileSet{Name: name}
@@ -155,7 +159,12 @@ func (project *Project) DuplicateSet(source SetID, name string) error {
 			ids[project.Catalog.Slots[slot].ID] = project.Catalog.Slots[first+i].ID
 		}
 		sheet = sheet.clone()
-		sheet.Set = project.Catalog.Slots[first].Set
+		sheet.Set = project.Catalog.Sets[len(project.Catalog.Sets)-1].ID
+		for i, item := range sheet.Stored {
+			ids[item.ID] = project.Catalog.NextID
+			sheet.Stored[i].ID = project.Catalog.NextID
+			project.Catalog.NextID++
+		}
 		for i := range sheet.Cells {
 			sheet.Cells[i].TileID = ids[sheet.Cells[i].TileID]
 		}
@@ -288,7 +297,7 @@ func (project Project) WithoutSlots(slots []int) (Project, SlotRemap, error) {
 		catalog.Sets = append(catalog.Sets, set)
 	}
 	for _, sheet := range original.Sheets {
-		if remainingSets[sheet.Set] {
+		if remainingSets[sheet.Set] || !removedSets[sheet.Set] {
 			catalog.Sheets = append(catalog.Sheets, sheet.clone())
 		}
 	}

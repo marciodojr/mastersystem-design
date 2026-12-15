@@ -71,3 +71,41 @@ func TestSheetPadding(t *testing.T) {
 		}
 	}
 }
+
+func TestStoredPatterns(t *testing.T) {
+	p := NewProject()
+	id, err := p.SizeSheet(0, "Blank", 2, 1, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pixels, _ := p.SheetPixels(id)
+	pixels[0][0] = 3
+	next, err := p.EditSheet(id, pixels, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = next.DuplicateSet(id, "Copy"); err != nil {
+		t.Fatal(err)
+	}
+	if err = next.RemoveStoredSet(id); err != nil {
+		t.Fatal(err)
+	}
+	if err = next.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	copy := next.Catalog.Sheets[0]
+	if copy.Set == id || copy.Cells[0].TileID == copy.Cells[1].TileID || len(copy.Stored) != 2 || len(next.Tiles) != 1 {
+		t.Fatal(copy)
+	}
+	invalid := next.Clone()
+	invalid.Catalog.Sheets[0].Stored[0].ID = next.Catalog.Slots[0].ID
+	if invalid.Validate() == nil || next.Validate() != nil {
+		t.Fatal("alias or duplicate ID")
+	}
+	if _, err = next.SizeSheet(copy.Set, "", 1, 1, 0); err != nil {
+		t.Fatal(err)
+	}
+	if len(next.Catalog.Sheets[0].Stored) != 1 {
+		t.Fatal("unused stored pattern retained")
+	}
+}

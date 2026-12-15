@@ -58,9 +58,7 @@ func (r *Result) correct() error {
 		}
 		cell, added := index.lookup(pattern, len(patterns))
 		if added {
-			if len(patterns) >= tile.MaxTiles {
-				return fmt.Errorf("corrections exceed %d editable patterns", tile.MaxTiles)
-			}
+
 			patterns = append(patterns, pattern)
 		}
 		cell.Palette = c.Palette

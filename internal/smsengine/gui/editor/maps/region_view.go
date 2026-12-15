@@ -6,7 +6,7 @@ import (
 	"image/color"
 
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/vector"
+
 	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
@@ -193,37 +193,7 @@ func (r *Room) drawSelection(v *ebiten.Image, origin, cell image.Point, hover bo
 		}
 		r.drawRegionGhost(v, g, data, origin.Add(offset.Mul(size)))
 	}
-	draw := func(p image.Point) {
-		if !selected(p) {
-			return
-		}
-		at := origin.Add(p.Add(offset).Mul(size))
-		box := image.Rectangle{Min: at, Max: at.Add(image.Pt(size, size))}
-		if !box.Overlaps(v.Bounds()) {
-			return
-		}
-		ui.FillRect(v, box, color.NRGBA{82, 199, 247, 75})
-		for _, dir := range [...]image.Point{{1, 0}, {-1, 0}, {0, 1}, {0, -1}} {
-			if selected(p.Add(dir)) {
-				continue
-			}
-			a := at
-			if dir.X > 0 {
-				a.X += size - 1
-			}
-			if dir.Y > 0 {
-				a.Y += size - 1
-			}
-			step := image.Pt(1, 0)
-			if dir.X != 0 {
-				step = image.Pt(0, 1)
-			}
-			for i := 0; i < size; i += 8 {
-				start, end := a.Add(step.Mul(i)), a.Add(step.Mul(min(i+5, size)))
-				vector.StrokeLine(v, float32(start.X), float32(start.Y), float32(end.X), float32(end.Y), 2, color.RGBA{114, 222, 255, 255}, false)
-			}
-		}
-	}
+	draw := func(p image.Point) { ui.DrawSelectedCell(v, origin.Add(offset.Mul(size)), size, p, selected) }
 	if pending {
 		for p := range r.Region.Clipboard.cells {
 			draw(p)

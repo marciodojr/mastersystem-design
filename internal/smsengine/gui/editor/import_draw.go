@@ -120,9 +120,14 @@ func (w *workspace) drawImport(screen *ebiten.Image) {
 				theme.DrawStepSlider(target, a.sizeSlider(l, id), a.number(id)-1)
 			}
 			theme.DrawCheckbox(target, w.Face.Source, l.controls["ratio"], label("ratio"), a.lockRatio)
+		} else {
+			w.importText(target, l.controls["columnsSlider"].Min.Add(image.Pt(2, 5)), "Pad edges to 8 × 8 with backdrop", theme.SecondaryText)
 		}
 		theme.DrawCheckbox(target, w.Face.Source, l.controls["optimize"], label("optimize"), a.optimize)
-		theme.DrawCheckbox(target, w.Face.Source, l.controls["exact"], label("exact"), a.exact)
+		theme.DrawCheckbox(target, w.Face.Source, l.controls["native"], label("native"), a.native)
+		if !a.native {
+			theme.DrawCheckbox(target, w.Face.Source, l.controls["exact"], label("exact"), a.exact)
+		}
 	}
 	if !a.collapsed["destination"] {
 		button("none", label("none"), a.layer == "", true)
@@ -257,7 +262,7 @@ func (w *workspace) drawImportSummary(screen *ebiten.Image, l importLayout) {
 	if a.canApply() {
 		p := a.review.plan
 		w.importText(box, image.Pt(x, y+84), fmt.Sprintf("%d new   ·   %d reused   ·   %d map changes", p.Added, p.Reused, len(p.Changes)), theme.Text)
-		w.importText(box, image.Pt(x, y+105), fmt.Sprintf("%d / 448 slots   ·   %d free", p.Budget.Slots, p.Budget.Remaining), theme.Text)
+		w.importText(box, image.Pt(x, y+105), fmt.Sprintf("%d / 448 slots · %d free · %d stored", p.Budget.Slots, p.Budget.Remaining, p.Stored), theme.Text)
 	} else {
 		msg := a.message
 		if msg == "" {

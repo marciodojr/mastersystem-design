@@ -1,6 +1,6 @@
 # 106. Edit the assembled artwork
 
-**In progress** · [Roadmap](../roadmaps/v1.17.0.md#106-edit-the-assembled-artwork) · [Design and usability exercise](../implementation-plans/106-tile-set-editing.md) · [Illustrated guide](../guides/smstile.md#edit-a-saved-sheet)
+**Complete** · [Roadmap](../roadmaps/v1.17.0.md#106-edit-the-assembled-artwork) · [Design and usability exercise](../implementation-plans/106-tile-set-editing.md) · [Illustrated guide](../guides/smstile.md#edit-a-saved-sheet)
 
 Milestone 105 supplies the import review and saved layout. This milestone extends Tiles to edit those layouts and send a selected block to Map. It also lets an artist arrange an existing set without needing a source image.
 
@@ -22,6 +22,10 @@ The CLI inspected the saved sheet, exported four corrections and replayed them a
 
 [ROMKit tests](../../internal/romkit/tile/sheet_edit_test.go) exercise all eight orientations, both palette slots, reordering, reuse and conflicting writes. [Tile tests](../../internal/smsengine/gui/editor/tiles/sheet_test.go) cover cancellation, capacity rejection, selection, copy and paste, shared confirmation and incomplete rows. [Workspace tests](../../internal/smsengine/gui/editor/sheet_test.go) cover seam and placement undo, redo, invalid destinations and reopening after deleting the temporary source.
 
-## Remaining evidence
+## Guided user trial
 
-Run the design exercise with a first-time user. Record whether they discover Sheet, predict which copies change, correct one mirrored corner, place their selection and reopen it without help. The desktop walkthrough above was performed during development. Milestone 107 remains pending.
+Participants followed the step-by-step exercise. They found drawing tile by tile difficult, wanted to trim a sheet, select disconnected tiles and see the same highlight as in Map. They also wanted to import detailed artwork without forced resizing and check capacity at placement. The report did not establish whether participants could discover each step unaided.
+
+The [updated workflow](../guides/smstile.md#edit-a-saved-sheet) adds blank sheets, top-left anchored resizing, Ctrl selection with dashed edges and an original-size import option. [Project storage](../../internal/romkit/tile/sheet_storage.go) keeps oversized artwork editable outside the slot budget.
+
+In a disposable workspace under Xvfb, the dungeon concept at 32 × 24 retained 708 patterns with one existing slot occupied. Original size produced 91 × 68 tiles from 724 × 544 pixels. Drew across a new 8 × 8 sheet and checked the tint and dashed outlines on separate cells. Automated checks cover edge padding, resize, save and reopen, rejecting over-budget placement and placing two cells while preserving the gap.

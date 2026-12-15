@@ -19,7 +19,7 @@ type sampler struct {
 	mask          *image.Gray
 	crop          image.Rectangle
 	width, height int
-	exact         bool
+	exact, native bool
 	background    *[3]int
 }
 
@@ -48,10 +48,13 @@ func load(source, mask []byte, r Recipe, w, h int) (sampler, error) {
 	if crop.Empty() || !crop.In(bounds) {
 		return sampler{}, fmt.Errorf("crop %v outside %v", crop, bounds)
 	}
-	if r.ExactGrid && (crop.Dx()%w != 0 || crop.Dy()%h != 0) {
+	if r.Native && ((crop.Dx()+7)/8 != r.Columns || (crop.Dy()+7)/8 != r.Rows) {
+		return sampler{}, fmt.Errorf("original size requires %d columns and %d rows", (crop.Dx()+7)/8, (crop.Dy()+7)/8)
+	}
+	if !r.Native && r.ExactGrid && (crop.Dx()%w != 0 || crop.Dy()%h != 0) {
 		return sampler{}, fmt.Errorf("exact grid needs whole source blocks")
 	}
-	in := sampler{crop: crop, width: w, height: h, exact: r.ExactGrid}
+	in := sampler{crop: crop, width: w, height: h, exact: r.ExactGrid, native: r.Native}
 	if r.Background != nil {
 		bg := channels(r.Palette[*r.Background])
 		in.background = &bg
@@ -143,6 +146,11 @@ func (s sampler) sample(x, y int) ([3]int, error) {
 	w, h := int64(s.width), int64(s.height)
 	left, right := interval(x, s.crop.Dx(), s.exact)
 	top, bottom := interval(y, s.crop.Dy(), s.exact)
+	if s.native {
+		w, h = 1, 1
+		left, right = int64(x), int64(x+1)
+		top, bottom = int64(y), int64(y+1)
+	}
 	var sum [3]int64
 	for sy := top / h; sy*h < bottom; sy++ {
 		wy := min(bottom, (sy+1)*h) - max(top, sy*h)

@@ -16,9 +16,13 @@ type tileRemoval struct {
 
 func (editor *editor) confirmRemoval(set bool) {
 	slot := editor.selectedTile
+	if editor.sheet != nil && len(editor.sheet.layout.Stored) > 0 && !set {
+		editor.report("Use Resize sheet to trim stored artwork.", true)
+		return
+	}
 	removal := tileRemoval{set: set, slots: []int{slot}, label: fmt.Sprintf("tile %d", slot+1)}
 	if set {
-		selected := editor.project.SetForSlot(slot)
+		selected := editor.activeSet()
 		removal.slots = editor.project.AppendSetSlots(nil, selected.ID, len(editor.project.Tiles))
 		removal.label = fmt.Sprintf("set %q (%d tiles)", selected.Name, len(removal.slots))
 	}

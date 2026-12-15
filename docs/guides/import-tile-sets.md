@@ -61,6 +61,10 @@ If the four cells and remaining capacity look right, apply and build the copy.
 "$cli" rom build -o "$work/game.sms" "$project"
 ```
 
+For an unscaled conversion, set `"native": true` in the recipe. Use the cropped width and height divided by eight, each rounded up, for columns and rows. Partial edge tiles use the backdrop index or zero if omitted.
+
+When a set exceeds the remaining slots, convert without placement. The report gives the number of unallocated patterns in `storedPatterns`. Use [Sheet in Tiles](smstile.md#edit-a-saved-sheet) to place a subset. The CLI places the whole sheet. Publishing requires all patterns in slots.
+
 The command rejects placements that extend outside the room, palette conflicts and exports exceeding 448 background slots. Inspect the diagnostic, adjust the recipe or location and preview again. The budget measures patterns. Use a ROM build to check cartridge capacity.
 
 ## Export sheet corrections

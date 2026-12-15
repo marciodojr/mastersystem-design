@@ -15,9 +15,6 @@ import (
 // Version 2 reduces source RGB to the SMS gamut before sampling.
 const Version = 2
 
-// ErrPatternLimit indicates that the converted sheet exceeds the editable catalog.
-var ErrPatternLimit = fmt.Errorf("more than %d editable patterns", tile.MaxTiles)
-
 // Recipe is also the replay record. Zero digests and version are filled on
 // first conversion. Crop uses exclusive upper bounds, in source pixels.
 type Recipe struct {
@@ -29,6 +26,7 @@ type Recipe struct {
 	Columns          int               `json:"columns"`
 	Rows             int               `json:"rows"`
 	Optimize         bool              `json:"optimize,omitempty"`
+	Native           bool              `json:"native,omitempty"`
 	ExactGrid        bool              `json:"exactGrid"`
 	Palette          [tile.Colors]byte `json:"palette"`
 	Slot             byte              `json:"slot"`
@@ -112,6 +110,20 @@ func ConvertWithSource(source, mask []byte, recipe Recipe, original []byte) (Res
 			var pattern tile.Tile
 			for i := range pattern {
 				x, y := col*tile.Side+i%tile.Side, row*tile.Side+i/tile.Side
+				if recipe.Native && (x >= in.crop.Dx() || y >= in.crop.Dy()) {
+					var bg byte
+					if recipe.Background != nil {
+						bg = *recipe.Background
+					}
+					if v, ok := edits[image.Pt(x, y)]; ok {
+						bg = v
+					}
+					pattern[i] = bg
+					for k, v := range channels(recipe.Palette[bg]) {
+						samples[y*w+x][k] = byte(v)
+					}
+					continue
+				}
 				rgb, err := in.sample(x, y)
 				if err != nil {
 					return Result{}, nil, err
@@ -136,9 +148,7 @@ func ConvertWithSource(source, mask []byte, recipe Recipe, original []byte) (Res
 			}
 			cell, added := index.lookup(pattern, len(result.Patterns))
 			if added {
-				if len(result.Patterns) >= tile.MaxTiles {
-					return Result{}, nil, fmt.Errorf("%w at cell (%d,%d)", ErrPatternLimit, col, row)
-				}
+
 				result.Patterns = append(result.Patterns, pattern)
 			}
 			cell.Palette = recipe.Slot

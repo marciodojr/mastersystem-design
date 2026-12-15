@@ -47,7 +47,7 @@ func generateTileControls(data []byte) ([]byte, error) {
 	}
 	groups := []group{
 		{"history", []string{"undo", "redo"}},
-		{"sheet", strings.Fields("open patterns local shared confirm apply hint place create")},
+		{"sheet", strings.Fields("open patterns local shared confirm apply hint place applySize create")},
 		{"views", strings.Fields("pixels room")},
 		{"preview", strings.Fields("region repeat compare")},
 		{"palettes", strings.Fields("primary alternate")},
@@ -56,8 +56,8 @@ func generateTileControls(data []byte) ([]byte, error) {
 		{"counts", strings.Fields("two four eight")},
 		{"batch", strings.Fields("batch open selected all")},
 		{"library", strings.Fields("browse publish")},
-		{"sets", strings.Fields("artwork arrange_sheet new rename duplicate remove")},
-		{"importer", strings.Fields("info settings colors pencil pick erase crop cropDrag cropArea cropMove cropResize cropReset cropFile uncrop lines smaller fit larger useCrop full tool title preview name columns rows ratio optimize exact background destination none base scenery x y source scene pixels reset apply cancel up")},
+		{"sets", strings.Fields("artwork new_sheet resize_sheet arrange_sheet new rename duplicate remove")},
+		{"importer", strings.Fields("info settings colors pencil pick erase crop cropDrag cropArea cropMove cropResize cropReset cropFile uncrop lines smaller fit larger useCrop full tool title preview name columns rows ratio native optimize exact background destination none base scenery x y source scene pixels reset apply cancel up")},
 		{"tiles", strings.Fields("add duplicate remove left right copy paste")},
 		{"arrange", strings.Fields("one wide tall square large")},
 		{"browser", tileui.Browser.Commands()},

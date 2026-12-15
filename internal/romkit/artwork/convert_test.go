@@ -344,3 +344,20 @@ func TestSheetBuild(t *testing.T) {
 		t.Fatal("sheet changed cartridge")
 	}
 }
+
+func TestNativeCropPadding(t *testing.T) {
+	img := image.NewGray(image.Rect(0, 0, 16, 8))
+	img.SetGray(9, 2, color.Gray{Y: 255})
+	img.SetGray(10, 2, color.Gray{Y: 255})
+	bg := byte(2)
+	recipe := Recipe{Name: "Partial", Native: true, Columns: 2, Rows: 1, Crop: image.Rect(1, 2, 10, 6), Palette: [tile.Colors]byte{0, 63, 3}, Background: &bg}
+	r := checkReplay(t, encode(t, img), nil, recipe, nil)
+	last := r.Patterns[r.Cells[1].Pattern]
+	if last[0] != 1 || last[1] != bg || last[8] != 0 || last[32] != bg {
+		t.Fatal(last)
+	}
+	recipe.Columns = 1
+	if _, err := Convert(encode(t, img), nil, recipe, nil); err == nil {
+		t.Fatal("accepted clipped grid")
+	}
+}

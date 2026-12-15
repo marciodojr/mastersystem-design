@@ -20,19 +20,14 @@ func (p Project) SheetPixels(set SetID) ([]Tile, error) {
 	if !ok {
 		return nil, fmt.Errorf("no sheet for set %d", set)
 	}
-	slots := make(map[TileID]int)
-	for i, slot := range p.Catalog.Slots {
-		if slot.Set == set {
-			slots[slot.ID] = i
-		}
-	}
+	slots := p.patterns(s)
 	pixels := make([]Tile, len(s.Cells))
 	for i, c := range s.Cells {
 		slot, ok := slots[c.TileID]
 		if !ok {
 			return nil, fmt.Errorf("missing sheet tile %d", c.TileID)
 		}
-		pixels[i] = c.Transform.Apply(p.Tiles[slot])
+		pixels[i] = c.Transform.Apply(*slot)
 	}
 	return pixels, nil
 }
@@ -50,12 +45,8 @@ func (p Project) EditSheet(set SetID, pixels []Tile, shared bool) (Project, erro
 	}
 	next := p.Clone()
 	s, _ := next.SheetFor(set)
-	slots := make(map[TileID]int)
-	for i, slot := range next.Catalog.Slots {
-		if slot.Set == set {
-			slots[slot.ID] = i
-		}
-	}
+	slots := next.patterns(s)
+	original := p.patterns(s)
 	if shared {
 		// Transform a numbered tile to map visible positions back to stored pixels.
 		var addresses Tile
@@ -73,8 +64,8 @@ func (p Project) EditSheet(set SetID, pixels []Tile, shared bool) (Project, erro
 					continue
 				}
 				k := indices[j]
-				stored := &next.Tiles[slot][k]
-				if *stored != p.Tiles[slot][k] && *stored != v {
+				stored := &slot[k]
+				if *stored != original[c.TileID][k] && *stored != v {
 					return Project{}, fmt.Errorf("conflicting colors on tile %d, pixel %d. Retry locally", c.TileID, k)
 				}
 				*stored = v
@@ -82,37 +73,49 @@ func (p Project) EditSheet(set SetID, pixels []Tile, shared bool) (Project, erro
 		}
 	} else {
 		matches := make(map[Tile]SheetCell)
-		index := func(slot int) {
+		index := func(id TileID, pixels Tile) {
 			for _, t := range Orientations() {
 				if t != Identity && !s.Optimize {
 					break
 				}
-				pattern := t.Apply(next.Tiles[slot])
+				pattern := t.Apply(pixels)
 				if _, ok := matches[pattern]; !ok {
-					matches[pattern] = SheetCell{TileID: next.Catalog.Slots[slot].ID, Transform: t}
+					matches[pattern] = SheetCell{TileID: id, Transform: t}
 				}
 			}
 		}
 		for i, slot := range next.Catalog.Slots {
 			if slot.Set == set {
-				index(i)
+				index(slot.ID, next.Tiles[i])
 			}
 		}
+		for _, entry := range s.Stored {
+			index(entry.ID, entry.Pixels)
+		}
+		deferred := len(s.Stored) > 0
 		for i, pattern := range pixels {
 			if pattern == before[i] {
 				continue
 			}
 			match, ok := matches[pattern]
 			if !ok {
-				if err := next.AddTiles(set, []Tile{pattern}); err != nil {
+				if deferred {
+					id, err := next.store(&s, pattern)
+					if err != nil {
+						return Project{}, err
+					}
+					index(id, pattern)
+				} else if err := next.AddTiles(set, []Tile{pattern}); err != nil {
 					return Project{}, err
+				} else {
+					index(next.Catalog.Slots[len(next.Tiles)-1].ID, pattern)
 				}
-				index(len(next.Tiles) - 1)
 				match = matches[pattern]
 			}
 			s.Cells[i].TileID, s.Cells[i].Transform = match.TileID, match.Transform
 		}
 	}
+	next.replaceSheet(s)
 	if err := next.Validate(); err != nil {
 		return Project{}, err
 	}

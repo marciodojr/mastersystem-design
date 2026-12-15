@@ -486,6 +486,10 @@ func (e *editor) libraryPanel(s *ebiten.Image, l editorLayout, click bool) {
 			p.review = true
 			return
 		}
+		if sheet, ok := e.project.SheetFor(p.local); ok && len(sheet.Stored) > 0 {
+			e.report("Cannot publish a sheet with unallocated patterns.", true)
+			return
+		}
 		if err := e.tileSets.PublishTileSet(name, p.preview); err != nil {
 			e.report("Publish failed: "+err.Error(), true)
 			return

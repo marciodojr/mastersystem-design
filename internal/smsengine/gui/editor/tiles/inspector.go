@@ -28,7 +28,10 @@ type colorPanel struct {
 func (v *View) SetAlternatePalette(bank [tile.Colors]byte) { v.colors.alternate = &bank }
 
 func (e *editor) bank(second bool) [tile.Colors]byte {
-	return e.previewBank(e.selectedTile, second)
+	if second {
+		return e.setPalette(e.activeSet(), 1)
+	}
+	return e.setPalette(e.activeSet(), 0)
 }
 
 func (e *editor) previewBank(index int, second bool) [tile.Colors]byte {

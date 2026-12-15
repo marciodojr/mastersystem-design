@@ -163,6 +163,9 @@ func (w *workspace) commitCrop(rect image.Rectangle) {
 		return
 	}
 	full := a.original.Bounds()
+	if a.native {
+		a.setSize(a.resized)
+	}
 	if a.crop == full {
 		a.uncroppedSize = image.Pt(a.number("columns"), a.number("rows"))
 		if a.uncroppedSize.X < 1 || a.uncroppedSize.Y < 1 || a.uncroppedSize.X > 65536 || a.uncroppedSize.Y > 65536 {
@@ -177,6 +180,10 @@ func (w *workspace) commitCrop(rect image.Rectangle) {
 		}
 	}
 	a.crop = rect
+	if a.native {
+		a.resized = size
+		size = rect.Size().Add(image.Pt(7, 7)).Div(8)
+	}
 	a.setSize(size)
 	a.resetGrid()
 	a.tool = "pencil"

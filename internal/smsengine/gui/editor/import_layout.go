@@ -49,8 +49,17 @@ func (a *artImport) layout(size image.Point) importLayout {
 	for i, id := range []string{"preview", "cancel", "apply"} {
 		l.controls[id] = ui.PanelButtonBounds(l.inspector, l.inspector.Dy()-44, i, 3, 32)
 	}
+	sections := slices.Clone(importSections)
+	stacked := l.body.Dx() < 352
+	if stacked {
+		for i := range sections {
+			if sections[i].id == "settings" {
+				sections[i].height += 30
+			}
+		}
+	}
 	extent := 8
-	for _, s := range importSections {
+	for _, s := range sections {
 		extent += 36
 		if !a.collapsed[s.id] {
 			extent += s.height
@@ -62,7 +71,7 @@ func (a *artImport) layout(size image.Point) importLayout {
 	area.Max.X -= 8
 	row := func(y, i, n int) image.Rectangle { return ui.PanelButtonBounds(area, y, i, n, 30) }
 	y := 8
-	for _, s := range importSections {
+	for _, s := range sections {
 		l.controls[s.id] = row(y, 0, 1)
 		y += 36
 		if a.collapsed[s.id] {
@@ -79,9 +88,17 @@ func (a *artImport) layout(size image.Point) importLayout {
 				l.controls[id] = row(y+78, i, 2)
 				l.controls[id+"Slider"] = row(y+111, i, 2)
 			}
-			for i, id := range []string{"ratio", "optimize", "exact"} {
-				l.controls[id] = row(y+142+i*30, 0, 1)
+			top := y + 142
+			if stacked {
+				l.controls["native"] = row(top, 0, 1)
+				top += 30
+				l.controls["ratio"] = row(top, 0, 1)
+			} else {
+				l.controls["native"] = row(top, 0, 2)
+				l.controls["ratio"] = row(top, 1, 2)
 			}
+			l.controls["optimize"] = row(top+30, 0, 1)
+			l.controls["exact"] = row(top+60, 0, 1)
 		case "colors":
 			l.controls["palette0"] = row(y, 0, 2)
 			l.controls["palette1"] = row(y, 1, 2)

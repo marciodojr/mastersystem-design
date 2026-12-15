@@ -13,23 +13,30 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/maps"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/project"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/history"
 )
 
 type sheetPlacement struct {
 	maps.Viewport
-	cfg     project.Config
-	set     tile.SetID
-	region  image.Rectangle
-	where   tileset.Placement
-	layers  tilemap.Layers
-	message string
-	valid   bool
-	scene   *ebiten.Image
+	graphics tile.Project
+	mask     map[image.Point]bool
+	cfg      project.Config
+	set      tile.SetID
+	region   image.Rectangle
+	where    tileset.Placement
+	layers   tilemap.Layers
+	message  string
+	valid    bool
+	scene    *ebiten.Image
 }
 
 var placementActions = []string{"base", "scenery", "cancel", "apply"}
 
 func (w *workspace) beginSheetPlacement(id tile.SetID, r image.Rectangle) {
+	w.beginSelectionPlacement(id, r, nil)
+}
+
+func (w *workspace) beginSelectionPlacement(id tile.SetID, r image.Rectangle, mask map[image.Point]bool) {
 	if w.Map.Room.Visual == nil {
 		w.Logs.Notifier("MAP")("Create a room in Map before placing a sheet.", true)
 		return
@@ -45,7 +52,7 @@ func (w *workspace) beginSheetPlacement(id tile.SetID, r image.Rectangle) {
 		name = cfg.Rooms[i-1].ID
 	}
 	w.selectTab(shell.MapTab)
-	w.placing = &sheetPlacement{cfg: cfg, set: id, region: r, where: tileset.Placement{Room: name, Layer: "base"}}
+	w.placing = &sheetPlacement{mask: mask, cfg: cfg, set: id, region: r, where: tileset.Placement{Room: name, Layer: "base"}}
 	w.placementToolbar()
 	w.previewPlacement()
 }
@@ -66,17 +73,23 @@ func (w *workspace) placementToolbar() ui.EditorToolbar {
 func (w *workspace) previewPlacement() {
 	p := w.placing
 	p.valid = false
+	p.graphics, _ = w.tiles.Snapshot()
 	p.layers = w.Map.Room.Layers
 	if p.scene != nil {
 		p.scene.Dispose()
 		p.scene = nil
 	}
-	plan, err := tileset.PlanRegion(p.cfg, p.set, p.region, p.where)
+	plan, err := tileset.PlanSelection(p.cfg, p.set, p.region, p.mask, p.where)
 	if err != nil {
 		p.message = err.Error()
 		return
 	}
-	g, _ := w.tiles.Snapshot()
+	g, _, err := plan.Manifest.Graphics()
+	if err != nil {
+		p.message = err.Error()
+		return
+	}
+	p.graphics = g
 	var layers tilemap.Layers
 	if i := w.Map.Rooms.Active; i == 0 {
 		layers, err = plan.Manifest.RoomLayers()
@@ -115,6 +128,17 @@ func (w *workspace) updateSheetPlacement() {
 		if action == "apply" {
 			if !p.valid {
 				return
+			}
+			old, layout := w.tiles.Snapshot()
+			if len(old.Tiles) != len(p.graphics.Tiles) {
+				commit, err := w.tiles.PrepareRestore(history.TileState{Project: p.graphics, Layout: layout, Selected: w.tiles.SelectedTile()})
+				if err != nil {
+					p.message = err.Error()
+					return
+				}
+				before := w.History.Checkpoint(history.Tiles)
+				commit(false)
+				w.History.Record(history.Tiles, *before)
 			}
 			w.Map.Room.RecordEdit()
 			w.Map.Room.Layers = p.layers
@@ -159,7 +183,7 @@ func (w *workspace) drawSheetPlacement(screen *ebiten.Image) {
 	title := fmt.Sprintf("%s · %s · %d × %d tiles at %d,%d · %d×", w.Map.RoomID(w.Map.Rooms.Active), p.where.Layer, p.region.Dx(), p.region.Dy(), p.where.X, p.where.Y, p.Zoom)
 	view := theme.DrawCanvas(screen, w.Face.Source, p.Panel, title, p.message)
 	if p.scene == nil {
-		g, _ := w.tiles.Snapshot()
+		g := p.graphics
 		var preview maps.Preview
 		scene, sprites := preview.Raster(p.layers, g, w.actors.Library, w.Map.Room.MapPalettes(g), func(bool) bool { return true })
 		draw.Draw(scene, scene.Bounds(), sprites, image.Point{}, draw.Over)
@@ -167,7 +191,12 @@ func (w *workspace) drawSheetPlacement(screen *ebiten.Image) {
 	}
 	maps.DrawScaled(view, p.scene, p.ContentOrigin(), float64(p.Zoom))
 	origin := p.ContentOrigin().Add(image.Pt(p.where.X, p.where.Y).Mul(p.CellSize()))
-	importBorder(view, image.Rectangle{Min: origin, Max: origin.Add(p.region.Size().Mul(p.CellSize()))})
+	selected := func(pt image.Point) bool { return pt.In(p.region) && (p.mask == nil || p.mask[pt]) }
+	for y := p.region.Min.Y; y < p.region.Max.Y; y++ {
+		for x := p.region.Min.X; x < p.region.Max.X; x++ {
+			ui.DrawSelectedCell(view, origin.Sub(p.region.Min.Mul(p.CellSize())), p.CellSize(), image.Pt(x, y), selected)
+		}
+	}
 	theme.DrawCanvasScrollbars(screen, p.Content())
 	ui.CursorTarget(view, p.Content().Bounds, ebiten.CursorShapeCrosshair)
 	p.Pan.Cursor(screen, p.Panel.Viewport)

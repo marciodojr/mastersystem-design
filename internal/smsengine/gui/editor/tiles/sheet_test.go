@@ -117,3 +117,41 @@ func TestArrangeSheetPartialRow(t *testing.T) {
 		t.Fatal("fill failed")
 	}
 }
+
+func TestBlankResizeAndSparseSelection(t *testing.T) {
+	e := testArtwork(t)
+	enter := interaction.Input{Keys: []string{"Enter"}}
+	e.Events = enter
+	e.setName = &setNameEdit{blank: true, name: "Sketch"}
+	e.updateSetName()
+	e.arrangeInput()
+	if e.sheet == nil || e.art.bounds().Dx() != 64 {
+		t.Fatal("blank sheet")
+	}
+	e.startStroke(image.Pt(0, 0), false)
+	e.dragStroke(image.Pt(23, 0))
+	e.gesture.Release()
+	e.tool = "select"
+	e.Events = interaction.Input{Primary: true}
+	for _, x := range []int{1, 17} {
+		e.startStroke(image.Pt(x, 1), false)
+		e.gesture.Release()
+	}
+	if len(e.sheet.mask) != 2 || e.sheet.mask[image.Pt(1, 0)] {
+		t.Fatal("selection", e.sheet.mask)
+	}
+	e.applyPixels("clear")
+	if e.sheet.pixels[0][0] != 0 || e.sheet.pixels[1][0] != 3 || e.sheet.pixels[2][0] != 0 {
+		t.Fatal("gap changed")
+	}
+	s := e.sheet.layout
+	e.sizing = true
+	e.arrangement = &s
+	s.Columns = 2
+	s.Rows = 1
+	e.Events = enter
+	e.arrangeInput()
+	if len(e.sheet.pixels) != 2 || e.sheet.pixels[1][0] != 3 || e.art.bounds().Size() != image.Pt(16, 8) {
+		t.Fatal("trim")
+	}
+}

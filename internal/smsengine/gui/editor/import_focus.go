@@ -25,6 +25,12 @@ func importActivate(in interaction.Input) bool {
 }
 
 func (a *artImport) enabled(id string) bool {
+	if a.native {
+		switch id {
+		case "columns", "rows", "columnsSlider", "rowsSlider", "ratio", "exact":
+			return false
+		}
+	}
 	switch id {
 	case "columnsSlider", "rowsSlider", "ratio":
 		return a.sourceSize != (image.Point{})
@@ -57,7 +63,7 @@ var swatchIDs = func() [16]string {
 }()
 
 var importOrder = func() []string {
-	ids := []string{"info", "settings", "name", "columns", "rows", "columnsSlider", "rowsSlider", "ratio", "optimize", "exact", "colors", "palette0", "palette1"}
+	ids := []string{"info", "settings", "name", "columns", "rows", "columnsSlider", "rowsSlider", "native", "ratio", "optimize", "exact", "colors", "palette0", "palette1"}
 	ids = append(ids, swatchIDs[:]...)
 	ids = append(ids, "background", "destination", "none", "base", "scenery", "x", "y", "scene", "grid", "preview", "cancel", "apply")
 	return append(ids, importTools...)

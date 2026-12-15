@@ -14,8 +14,9 @@ groups:
     - {id: shared, label: Shared pattern}
     - {id: confirm, label: "Update linked patterns?"}
     - {id: apply, label: "Update shared"}
-    - {id: hint, label: "1× · Shift + Select for cells"}
+    - {id: hint, label: "Shift range · Ctrl toggle"}
     - {id: place, label: "To Map"}
+    - {id: applySize, label: "Resize"}
     - {id: create, label: "Create sheet"}
   views:
     - {id: pixels, label: "Pixels"}
@@ -48,6 +49,8 @@ groups:
     - {id: publish, label: "Publish"}
   sets:
     - {id: artwork, label: "Import artwork"}
+    - {id: new_sheet, label: "New sheet"}
+    - {id: resize_sheet, label: "Resize sheet"}
     - {id: arrange_sheet, label: "Arrange as sheet"}
     - {id: new, label: "New tile set"}
     - {id: rename, label: "Rename tile set"}
@@ -80,6 +83,7 @@ groups:
     - {id: name, label: "Tile Set name"}
     - {id: columns, label: "Columns"}
     - {id: rows, label: "Rows"}
+    - {id: native, label: "Original size"}
     - {id: ratio, label: "Keep aspect ratio"}
     - {id: optimize, label: "Reuse flips and rotations"}
     - {id: exact, label: "Exact pixel grid"}

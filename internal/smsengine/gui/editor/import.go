@@ -2,7 +2,7 @@ package editor
 
 import (
 	"bytes"
-	"errors"
+
 	"fmt"
 	"image"
 	"image/draw"
@@ -38,33 +38,34 @@ type artImport struct {
 	cropping      *cropSelection
 	uncroppedSize image.Point
 
-	replace               ui.ConfirmDialog
-	cancelFocused         bool
-	panel                 ui.PanelState
-	hidden                bool
-	picker                *artworkPicker
-	fields                map[string]*importField
-	focus                 string
-	pixel, placement      image.Point
-	fileFocus             int
-	path                  string
-	sourceSize            image.Point
-	lockRatio             bool
-	sliding               string
-	layer                 string
-	slot, ink, background byte
-	exact, optimize       bool
-	edits                 []artwork.Correction
-	folder, browseMessage string
-	files                 []os.DirEntry
-	first                 int
-	message               string
-	zoom                  int
-	pan, drag             image.Point
-	panning               bool
-	review                *artReview
-	images                [3]*ebiten.Image
-	gridRegion            image.Rectangle
+	replace                 ui.ConfirmDialog
+	cancelFocused           bool
+	panel                   ui.PanelState
+	hidden                  bool
+	picker                  *artworkPicker
+	fields                  map[string]*importField
+	focus                   string
+	pixel, placement        image.Point
+	fileFocus               int
+	path                    string
+	sourceSize              image.Point
+	lockRatio               bool
+	sliding                 string
+	layer                   string
+	slot, ink, background   byte
+	native, exact, optimize bool
+	resized                 image.Point
+	edits                   []artwork.Correction
+	folder, browseMessage   string
+	files                   []os.DirEntry
+	first                   int
+	message                 string
+	zoom                    int
+	pan, drag               image.Point
+	panning                 bool
+	review                  *artReview
+	images                  [3]*ebiten.Image
+	gridRegion              image.Rectangle
 }
 
 type artReview struct {
@@ -106,9 +107,6 @@ func (w *workspace) selectArtwork(path string) {
 	if a.review != nil {
 		size := image.Pt(a.number("columns"), a.number("rows"))
 		message := fmt.Sprintf("Opened %s for import · %d × %d tiles", filepath.Base(path), size.X, size.Y)
-		if size != fitArtwork(a.sourceSize, roomSize) {
-			message += fmt.Sprintf(" · reduced for %d-pattern limit", tile.MaxTiles)
-		}
 		w.Logs.Success("TILES", message)
 	}
 	a.fields["name"].Focus(a.fields["name"].value)
@@ -202,23 +200,9 @@ func (w *workspace) planImport() (*artReview, error) {
 	recipe := artwork.Recipe{Crop: a.crop,
 		Name: name, Columns: a.number("columns"), Rows: a.number("rows"),
 		Slot: a.slot, Palette: pair[a.slot], Background: &background,
-		ExactGrid: a.exact, Optimize: a.optimize, Corrections: slices.Clone(a.edits),
+		Native: a.native, ExactGrid: !a.native && a.exact, Optimize: a.optimize, Corrections: slices.Clone(a.edits),
 	}
 	result, source, err := artwork.ConvertWithSource(data, nil, recipe, nil)
-	// Try the full room first so sheets with repeated cells keep their resolution.
-	// Only adjust the initial suggestion, never a user edit or an Apply replay.
-	if initial && errors.Is(err, artwork.ErrPatternLimit) {
-		size := image.Pt(recipe.Columns, recipe.Rows)
-		for size.X*size.Y > tilemap.PatternLimit {
-			size = fitArtwork(a.sourceSize, image.Pt(size.X-1, size.Y))
-		}
-		a.setSize(size)
-		recipe.Columns, recipe.Rows = size.X, size.Y
-		result, source, err = artwork.ConvertWithSource(data, nil, recipe, nil)
-	}
-	if errors.Is(err, artwork.ErrPatternLimit) {
-		return nil, fmt.Errorf("Over %d patterns. Crop or reduce columns or rows.", tile.MaxTiles)
-	}
 	if err != nil {
 		return nil, err
 	}
@@ -295,7 +279,7 @@ func (w *workspace) applyImport() error {
 	}
 	selected := slices.IndexFunc(project.Catalog.Slots, func(s tile.TileSlot) bool { return s.Set == plan.SetID })
 	if selected < 0 {
-		return fmt.Errorf("Imported set has no tiles")
+		selected = w.tiles.SelectedTile()
 	}
 	_, layout := w.tiles.Snapshot()
 	commit, err := w.tiles.PrepareRestore(history.TileState{Project: project, Layout: layout, Selected: selected})
