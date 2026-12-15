@@ -8,21 +8,67 @@ import (
 
 // TextInput holds interaction state for a single-line field. The caller owns its value.
 type TextInput struct {
-	focused  bool
-	caret    int
-	activity time.Time
+	focused       bool
+	caret, anchor int
+	dragging      bool
+	lastClick     time.Time
+	clickPoint    image.Point
+	activity      time.Time
 }
 
 // Focus places the caret at the end when opening an inline editor.
 func (field *TextInput) Focus(value string) {
 	field.focused = true
 	field.caret = len([]rune(value))
+	field.anchor = field.caret
 	field.activity = time.Now()
 }
 
 func (field *TextInput) Focused() bool { return field.focused }
 
-func (field *TextInput) Blur() { field.focused = false }
+func (field *TextInput) Blur() {
+	field.focused, field.dragging = false, false
+	field.anchor = field.caret
+	field.lastClick = time.Time{}
+}
+
+// Selection returns the half-open range of selected rune indices.
+func (field TextInput) Selection() (int, int) {
+	return min(field.anchor, field.caret), max(field.anchor, field.caret)
+}
+
+// Pointer positions the caret using the renderer's hit test. Call Edit afterwards.
+func (field *TextInput) Pointer(in Input, bounds image.Rectangle, value string, indexAt func(int) int) {
+	if in.Left.Clicked {
+		if !in.Cursor.In(bounds) {
+			field.Blur()
+			return
+		}
+		now := time.Now()
+		delta := in.Cursor.Sub(field.clickPoint)
+		if now.Sub(field.lastClick) < 400*time.Millisecond && delta.X*delta.X+delta.Y*delta.Y <= 16 {
+			field.Focus(value)
+			field.anchor = 0
+			field.dragging = false
+			field.lastClick = time.Time{}
+			return
+		}
+		field.lastClick, field.clickPoint = now, in.Cursor
+		field.caret = indexAt(in.Cursor.X)
+		if !field.focused || !in.Shift {
+			field.anchor = field.caret
+		}
+		field.focused, field.dragging = true, true
+		field.activity = now
+	} else if field.dragging && in.Left.Down {
+		field.caret = indexAt(in.Cursor.X)
+		if field.anchor != field.caret {
+			field.lastClick = time.Time{}
+		}
+	} else {
+		field.dragging = false
+	}
+}
 
 // Update handles keyboard input for a focused field and reports whether it captured input.
 // An optional accept function limits input to characters allowed by the caller.
@@ -33,6 +79,11 @@ func (field *TextInput) Update(in Input, bounds image.Rectangle, cursor image.Po
 			field.Focus(value)
 		}
 	}
+	return field.Edit(in, value, maxLength, accept)
+}
+
+// Edit handles keyboard input after pointer focus has been resolved.
+func (field *TextInput) Edit(in Input, value string, maxLength int, accept func(rune) bool) (string, bool) {
 	if !field.focused {
 		return value, false
 	}
@@ -42,32 +93,72 @@ func (field *TextInput) Update(in Input, bounds image.Rectangle, cursor image.Po
 	}
 	characters := []rune(value)
 	field.caret = min(field.caret, len(characters))
-	previous := field.caret
-	switch {
-	case in.Pressed("text.left"):
-		field.caret = max(0, field.caret-1)
-	case in.Pressed("text.right"):
-		field.caret = min(len(characters), field.caret+1)
-	case in.Pressed("text.home"):
-		field.caret = 0
-	case in.Pressed("text.end"):
-		field.caret = len(characters)
-	case in.Pressed("text.backspace") && field.caret > 0:
-		field.caret--
-		characters = append(characters[:field.caret], characters[field.caret+1:]...)
-	case in.Pressed("text.delete") && field.caret < len(characters):
-		characters = append(characters[:field.caret], characters[field.caret+1:]...)
+	field.anchor = min(field.anchor, len(characters))
+	previous, anchor := field.caret, field.anchor
+	start, end := field.Selection()
+	remove := func(start, end int) {
+		characters = append(characters[:start], characters[end:]...)
+		field.anchor, field.caret = start, start
 	}
-	for _, char := range in.Text {
-		if len(characters) < maxLength && !unicode.IsControl(char) && (accept == nil || accept(char)) {
-			characters = append(characters, 0)
-			copy(characters[field.caret+1:], characters[field.caret:])
-			characters[field.caret] = char
-			field.caret++
+	nav := in
+	nav.Shift = false // Shift extends the selection for the configured movement keys.
+	move := func(to int) {
+		field.caret = to
+		if !in.Shift {
+			field.anchor = to
 		}
 	}
+	switch {
+	case in.Pressed("text.select_all"):
+		field.anchor, field.caret = 0, len(characters)
+		field.activity = time.Now()
+		return value, true
+	case nav.Pressed("text.left"):
+		if start != end && !in.Shift {
+			move(start)
+		} else {
+			move(max(0, field.caret-1))
+		}
+	case nav.Pressed("text.right"):
+		if start != end && !in.Shift {
+			move(end)
+		} else {
+			move(min(len(characters), field.caret+1))
+		}
+	case nav.Pressed("text.home"):
+		move(0)
+	case nav.Pressed("text.end"):
+		move(len(characters))
+	case in.Pressed("text.backspace"):
+		if start == end {
+			start = max(0, start-1)
+		}
+		remove(start, end)
+	case in.Pressed("text.delete"):
+		if start == end {
+			end = min(len(characters), end+1)
+		}
+		remove(start, end)
+	}
+	for _, char := range in.Text {
+		if unicode.IsControl(char) || accept != nil && !accept(char) {
+			continue
+		}
+		if field.anchor != field.caret {
+			remove(field.Selection())
+		}
+		if len(characters) >= maxLength {
+			break
+		}
+		characters = append(characters, 0)
+		copy(characters[field.caret+1:], characters[field.caret:])
+		characters[field.caret] = char
+		field.caret++
+		field.anchor = field.caret
+	}
 	updated := string(characters)
-	if updated != value || field.caret != previous {
+	if updated != value || field.caret != previous || field.anchor != anchor {
+		field.lastClick = time.Time{}
 		field.activity = time.Now()
 	}
 	return updated, true

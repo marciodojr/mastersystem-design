@@ -226,3 +226,44 @@ func TestImportBrowseWebP(t *testing.T) {
 		t.Fatal("review was committed")
 	}
 }
+
+func TestImportDimensionSelection(t *testing.T) {
+	w := openGraphicsFixture(t, "gotiles")
+	w.startImport()
+	defer w.closeImport()
+	a := w.importer
+	a.fields["path"].value = importFixture(t, w)
+	w.previewImport()
+	review := a.review
+	if review == nil {
+		t.Fatal(a.message)
+	}
+	l := importLayoutFor(w.Size)
+	grid, _ := a.gridBounds(l.grid)
+	importClick(t, w, l.swatches[2].Min)
+	importClick(t, w, grid.Min)
+	review = a.review
+	columns := l.controls["columns"]
+	importClick(t, w, columns.Max.Sub(image.Pt(5, 5)))
+	w.updateImport(interaction.Input{Primary: true, Keys: []string{"A"}})
+	if lo, hi := a.fields["columns"].Selection(); lo != 0 || hi != 1 || a.fields["columns"].value != "2" || a.review != review || len(a.edits) != 1 {
+		t.Fatal("select all disturbed preview", lo, hi, a.message)
+	}
+	w.updateImport(interaction.Input{Text: []rune("128")})
+	if a.fields["columns"].value != "128" || a.review != nil || len(a.edits) != 0 {
+		t.Fatal("replacement did not reset grid")
+	}
+	w.updateImport(interaction.Input{Cursor: columns.Min.Add(image.Pt(40, 15)), Left: interaction.Button{Clicked: true, Down: true}})
+	w.updateImport(interaction.Input{Cursor: columns.Min.Add(image.Pt(14, 15)), Left: interaction.Button{Down: true}})
+	w.updateImport(interaction.Input{Text: []rune("6")})
+	if got := a.fields["columns"].value; got != "16" {
+		t.Fatal("partial replacement", got)
+	}
+	rows := l.controls["rows"]
+	importClick(t, w, rows.Min)
+	importClick(t, w, rows.Min)
+	w.updateImport(interaction.Input{Text: []rune("4")})
+	if got := a.fields["rows"].value; got != "4" {
+		t.Fatal("double-click replacement", got)
+	}
+}

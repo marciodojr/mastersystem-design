@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/artwork"
 )
 
@@ -188,12 +189,8 @@ func (w *workspace) updateImport(in interaction.Input) {
 			continue
 		}
 		old := f.value
-		if f.Focused() && in.Pressed("text.select_all") {
-			f.value = ""
-			f.Focus("")
-		} else {
-			f.value, _ = f.Update(in, l.controls[id], c, clicked, f.value, 4096, func(r rune) bool { return !numeric || r >= '0' && r <= '9' })
-		}
+		ui.TextInputPointer(w.Face.Source, &f.TextInput, in, l.controls[id], f.value)
+		f.value, _ = f.Edit(in, f.value, 4096, func(r rune) bool { return !numeric || r >= '0' && r <= '9' })
 		if old != f.value {
 			a.invalidate()
 			if id == "path" || id == "columns" || id == "rows" {
