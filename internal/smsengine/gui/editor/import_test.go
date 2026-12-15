@@ -49,6 +49,7 @@ func TestImportReviewAndPlacement(t *testing.T) {
 	a := w.importer
 	l := importLayoutFor(w.Size)
 	click := func(id string) { importClick(t, w, l.controls[id].Min.Add(image.Pt(8, 8))) }
+	a.setSize(image.Pt(2, 2))
 	click("palette1")
 	click("base")
 	importClick(t, w, l.scene.Min.Add(image.Pt(5*8, 10*8)))
@@ -217,6 +218,7 @@ func TestImportBrowseWebP(t *testing.T) {
 	if a.review == nil || a.path != filepath.Join(folder, "Fragment.webp") {
 		t.Fatal("no automatic preview", a.message)
 	}
+	a.setSize(image.Pt(2, 2))
 	a.fields["x"].value = "5"
 	a.fields["y"].value = "10"
 	a.layer = "base"
@@ -248,7 +250,7 @@ func TestImportDimensionSelection(t *testing.T) {
 	columns := l.controls["columns"]
 	importClick(t, w, columns.Max.Sub(image.Pt(5, 5)))
 	w.updateImport(interaction.Input{Primary: true, Keys: []string{"A"}})
-	if lo, hi := a.fields["columns"].Selection(); lo != 0 || hi != 1 || a.fields["columns"].value != "2" || a.review != review || len(a.edits) != 1 {
+	if lo, hi := a.fields["columns"].Selection(); lo != 0 || hi != 2 || a.fields["columns"].value != "24" || a.review != review || len(a.edits) != 1 {
 		t.Fatal("select all disturbed preview", lo, hi, a.message)
 	}
 	w.updateImport(interaction.Input{Text: []rune("128")})
@@ -298,7 +300,7 @@ func TestImportTabNavigation(t *testing.T) {
 			}
 		}
 	}
-	for _, id := range []string{"columns", "rows", "palette0", "palette1", "optimize", "exact", "none", "base", "scenery", "background", "grid"} {
+	for _, id := range []string{"columns", "rows", "columnsSlider", "rowsSlider", "ratio", "palette0", "palette1", "optimize", "exact", "none", "base", "scenery", "background", "grid"} {
 		tab(false, id)
 	}
 	for i := range 16 {
@@ -333,7 +335,7 @@ func TestImportTabNavigation(t *testing.T) {
 	importClick(t, w, l.controls["columns"].Min)
 	tab(false, "rows")
 	w.updateImport(interaction.Input{Text: []rune("7")})
-	if got := a.fields["rows"].value; got != "27" {
+	if got := a.fields["rows"].value; got != "247" {
 		t.Fatal("expected typing at end after tab", got)
 	}
 	importClick(t, w, l.controls["name"].Min)
@@ -350,6 +352,7 @@ func TestImportKeyboardCanvas(t *testing.T) {
 	w.selectArtwork(importFixture(t, w))
 	defer w.closeImport()
 	a := w.importer
+	a.setSize(image.Pt(2, 2))
 	l := importLayoutFor(w.Size)
 	importClick(t, w, l.controls["base"].Min)
 	key := func(k string) { w.updateImport(interaction.Input{Keys: []string{k}}) }
@@ -437,5 +440,74 @@ func TestImportFilenameAsEditableName(t *testing.T) {
 	w.previewImport()
 	if name.value != "Floor detail.v2" || a.review == nil || a.review.plan.Name != name.value {
 		t.Fatal("restored name", name.value, a.message)
+	}
+}
+
+func TestImportFitArtwork(t *testing.T) {
+	for _, tc := range []struct{ source, want image.Point }{
+		{image.Pt(256, 192), image.Pt(32, 24)},
+		{image.Pt(16, 16), image.Pt(24, 24)},
+		{image.Pt(1600, 900), image.Pt(32, 18)},
+		{image.Pt(600, 900), image.Pt(16, 24)},
+		{image.Pt(900, 600), image.Pt(32, 21)},
+		{image.Pt(1, 500), image.Pt(1, 24)},
+		{image.Pt(500, 1), image.Pt(32, 1)},
+	} {
+		if got := fitArtwork(tc.source, roomSize); got != tc.want {
+			t.Errorf("fit %v got %v want %v", tc.source, got, tc.want)
+		}
+	}
+}
+
+func TestImportSizeSliders(t *testing.T) {
+	w := openGraphicsFixture(t, "gotiles")
+	path := filepath.Join(w.project.Root, "Wide.png")
+	var b bytes.Buffer
+	if err := png.Encode(&b, image.NewGray(image.Rect(0, 0, 160, 90))); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, b.Bytes(), 0644); err != nil {
+		t.Fatal(err)
+	}
+	w.selectArtwork(path)
+	defer w.closeImport()
+	a := w.importer
+	l := importLayoutFor(w.Size)
+	check := func(cols, rows int) {
+		t.Helper()
+		if a.number("columns") != cols || a.number("rows") != rows || a.review == nil || a.review.result.Recipe.Columns != cols || a.review.result.Recipe.Rows != rows {
+			t.Fatalf("wanted %d × %d, got %d × %d, %s", cols, rows, a.number("columns"), a.number("rows"), a.message)
+		}
+	}
+	check(32, 18)
+	if !a.lockRatio {
+		t.Fatal("expected linked dimensions")
+	}
+	slider := a.sizeSlider(l, "columns")
+	point := slider.Bounds.Min
+	w.updateImport(interaction.Input{Cursor: point, Left: interaction.Button{Clicked: true, Down: true}})
+	point.X += (slider.Bounds.Dx() - 1) * 15 / 31
+	w.updateImport(interaction.Input{Cursor: point, Left: interaction.Button{Down: true}})
+	if a.number("columns") != 16 || a.number("rows") != 9 || a.canApply() {
+		t.Fatal("drag should update both dimensions and invalidate the old plan")
+	}
+	w.updateImport(interaction.Input{Cursor: point})
+	check(16, 9)
+	w.updateImport(interaction.Input{Keys: []string{"ArrowRight"}})
+	check(17, 10)
+	importClick(t, w, l.controls["ratio"].Min)
+	importClick(t, w, l.controls["rowsSlider"].Max.Sub(image.Pt(1, 1)))
+	check(17, 24)
+	w.updateImport(interaction.Input{Keys: []string{"ArrowLeft"}})
+	check(17, 23)
+	importClick(t, w, l.controls["ratio"].Min)
+	check(17, 10)
+	importClick(t, w, l.controls["rows"].Min)
+	w.updateImport(interaction.Input{Primary: true, Keys: []string{"A"}})
+	w.updateImport(interaction.Input{Text: []rune("9")})
+	w.updateImport(interaction.Input{Keys: []string{"Enter"}})
+	check(16, 9)
+	if w.hasUnsavedChanges() {
+		t.Fatal("sizing modified the project")
 	}
 }

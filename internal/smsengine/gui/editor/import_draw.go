@@ -103,6 +103,12 @@ func (w *workspace) drawImport(screen *ebiten.Image) {
 		w.importText(screen, r.Min.Sub(image.Pt(0, 23)), label(id), theme.SecondaryText)
 		theme.DrawTextInput(screen, w.Face.Source, r, f.TextInput, f.value, "", enabled)
 	}
+	if a.enabled("ratio") {
+		for _, id := range []string{"columns", "rows"} {
+			theme.DrawStepSlider(screen, a.sizeSlider(l, id), a.number(id)-1)
+		}
+		theme.DrawCheckbox(screen, w.Face.Source, l.controls["ratio"], label("ratio"), a.lockRatio)
+	}
 	button("palette0", "Palette 0", a.slot == 0, true)
 	button("palette1", "Palette 1", a.slot == 1, true)
 	theme.DrawCheckbox(screen, w.Face.Source, l.controls["optimize"], label("optimize"), a.optimize)

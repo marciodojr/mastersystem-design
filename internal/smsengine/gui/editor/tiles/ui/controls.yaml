@@ -48,6 +48,7 @@ groups:
     - {id: name, label: "Tile Set name"}
     - {id: columns, label: "Columns"}
     - {id: rows, label: "Rows"}
+    - {id: ratio, label: "Keep aspect ratio"}
     - {id: optimize, label: "Reuse flips and rotations"}
     - {id: exact, label: "Exact pixel grid"}
     - {id: background, label: "Set backdrop to ink ·"}

@@ -24,9 +24,11 @@ func importLayoutFor(size image.Point) importLayout {
 	box := func(x, y, width int) image.Rectangle { return image.Rect(x, y, x+width, y+34) }
 	l := importLayout{controls: map[string]image.Rectangle{
 		"preview": box(W-122, 16, 104),
-		"name":    box(20, 104, 220), "columns": box(20, 172, 105), "rows": box(135, 172, 105),
-		"palette0": box(20, 218, 105), "palette1": box(135, 218, 105),
-		"optimize": box(20, 262, 220), "exact": box(20, 296, 220),
+		"name":    box(20, 98, 220), "columns": box(20, 160, 105), "rows": box(135, 160, 105),
+		"columnsSlider": image.Rect(20, 198, 125, 222), "rowsSlider": image.Rect(135, 198, 240, 222),
+		"ratio":    image.Rect(20, 226, 240, 250),
+		"palette0": box(20, 254, 105), "palette1": box(135, 254, 105),
+		"optimize": image.Rect(20, 292, 240, 316), "exact": image.Rect(20, 320, 240, 344),
 		"none": box(20, 374, 80), "base": box(105, 374, 56), "scenery": box(166, 374, 74),
 		"background": box(20, 500, 220), "x": box(20, 440, 105), "y": box(135, 440, 105),
 		"reset": box(W-414, 70, 110), "cancel": box(W-240, H-59, 100), "apply": box(W-130, H-59, 110),
@@ -213,6 +215,18 @@ func (w *workspace) updateImport(in interaction.Input) {
 		w.fileInput(in, l)
 		return
 	}
+	if a.sliding != "" && !in.Pressed("cancel") {
+		if in.Left.Down {
+			id := a.sliding
+			a.slide(l, id, a.sizeSlider(l, id).StepAt(in.Cursor.X)+1)
+		} else {
+			a.sliding = ""
+			if a.review == nil {
+				w.previewImport()
+			}
+		}
+		return
+	}
 	if step := importStep(in); step != 0 {
 		a.moveFocus(step, l)
 		return
@@ -234,6 +248,12 @@ func (w *workspace) updateImport(in interaction.Input) {
 		}
 	} else if a.enabled(a.focus) {
 		if delta := importDirection(in); delta != (image.Point{}) {
+			if id, slider := strings.CutSuffix(a.focus, "Slider"); slider {
+				if a.slide(l, id, a.number(id)+delta.X-delta.Y) {
+					w.previewImport()
+				}
+				return
+			}
 			a.moveCursor(delta, l)
 		}
 		if importActivate(in) {
@@ -256,11 +276,35 @@ func (w *workspace) updateImport(in interaction.Input) {
 		if old != f.value {
 			a.invalidate()
 			if id == "columns" || id == "rows" {
+				a.linkDimension(id)
 				a.resetGrid()
 			}
 		}
 	}
 	switch action {
+	case "columnsSlider", "rowsSlider":
+		if in.Left.Clicked {
+			id := strings.TrimSuffix(action, "Slider")
+			a.sliding = id
+			a.slide(l, id, a.sizeSlider(l, id).StepAt(in.Cursor.X)+1)
+		}
+		return
+	case "ratio":
+		a.lockRatio = !a.lockRatio
+		if !a.lockRatio {
+			return
+		}
+		size := image.Pt(a.number("columns"), a.number("rows"))
+		limit := size
+		if limit.X < 1 || limit.Y < 1 || limit.X > 65536 || limit.Y > 65536 {
+			limit = roomSize
+		}
+		fit := fitArtwork(a.sourceSize, limit)
+		if size == fit {
+			return
+		}
+		a.setSize(fit)
+		a.resetGrid()
 	case "apply":
 		if err := w.applyImport(); err != nil {
 			a.invalidate()

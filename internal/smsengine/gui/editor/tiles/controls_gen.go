@@ -59,6 +59,7 @@ var importerOps = tileControls{
 	{id: "name", label: "Tile Set name", hint: ""},
 	{id: "columns", label: "Columns", hint: ""},
 	{id: "rows", label: "Rows", hint: ""},
+	{id: "ratio", label: "Keep aspect ratio", hint: ""},
 	{id: "optimize", label: "Reuse flips and rotations", hint: ""},
 	{id: "exact", label: "Exact pixel grid", hint: ""},
 	{id: "background", label: "Set backdrop to ink ·", hint: ""},

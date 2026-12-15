@@ -1,6 +1,7 @@
 package editor
 
 import (
+	"bytes"
 	"fmt"
 	"image"
 	"image/draw"
@@ -33,6 +34,9 @@ type artImport struct {
 	pixel, placement      image.Point
 	fileFocus             int
 	path                  string
+	sourceSize            image.Point
+	lockRatio             bool
+	sliding               string
 	layer                 string
 	slot, ink, background byte
 	exact, optimize       bool
@@ -65,8 +69,8 @@ func (w *workspace) startImport() {
 
 // A review has one fixed source. Start with fresh settings and no picker state.
 func (w *workspace) selectArtwork(path string) {
-	a := &artImport{path: path, focus: "name", optimize: true, ink: 1, fields: map[string]*importField{
-		"name": {}, "columns": {value: "2"}, "rows": {value: "2"}, "x": {value: "0"}, "y": {value: "0"},
+	a := &artImport{path: path, lockRatio: true, focus: "name", optimize: true, ink: 1, fields: map[string]*importField{
+		"name": {}, "columns": {}, "rows": {}, "x": {value: "0"}, "y": {value: "0"},
 	}}
 	w.importer = a
 	w.previewImport()
@@ -130,6 +134,17 @@ func (w *workspace) planImport() (*artReview, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return nil, err
+	}
+	if a.sourceSize == (image.Point{}) {
+		config, _, err := image.DecodeConfig(bytes.NewReader(data))
+		if err != nil {
+			return nil, fmt.Errorf("source: %w", err)
+		}
+		if config.Width <= 0 || config.Height <= 0 {
+			return nil, fmt.Errorf("invalid artwork dimensions")
+		}
+		a.sourceSize = image.Pt(config.Width, config.Height)
+		a.setSize(fitArtwork(a.sourceSize, roomSize))
 	}
 	cfg, err := w.project.ReadConfig()
 	if err != nil {

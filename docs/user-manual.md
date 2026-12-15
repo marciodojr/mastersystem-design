@@ -262,7 +262,7 @@ In the importer, **Tab** and **Shift+Tab** move the blue border between enabled 
 
 Opening an empty folder with `smsengine project open` creates `smsengine.json` and `cmd/main.go`. If the file chooser shows only `cmd/`, the project has no PNG or WebP files at its root. You can select an image anywhere on your computer without copying it into the project.
 
-Choose a room in **Map** if you want to place the artwork. Open **Tiles → Editor → Set → Import artwork**. Select a PNG or WebP to open its preview automatically. To choose another file, click **Cancel** and start **Import artwork** again. Set the target size in tiles and choose a palette. Preview the indexed pixels, correct individual colors and check the pattern budget. Choose **Set only**, **Base** or **Scenery**. For placement, click the destination in **Scene 1×**.
+Choose a room in **Map** if you want to place the artwork. Open **Tiles → Editor → Set → Import artwork**. Select a PNG or WebP to open its preview automatically. To choose another file, click **Cancel** and start **Import artwork** again. The preview starts at the largest size that fits 32 columns × 24 rows, rounded to whole tiles. Drag either slider to resize. Clear **Keep aspect ratio** to set the dimensions independently. Choose a palette. Preview the indexed pixels, correct individual colors and check the pattern budget. Choose **Set only**, **Base** or **Scenery**. For placement, click the destination in **Scene 1×**.
 
 **Apply** creates one undoable edit in Tiles. Edit the stored patterns in **Tiles**, inspect or change room cells in **Map**, then choose **Save**. [Illustrated import guide](guides/smstile.md#import-artwork)
 
