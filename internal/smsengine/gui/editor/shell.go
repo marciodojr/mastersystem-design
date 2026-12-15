@@ -19,8 +19,12 @@ func (w *workspace) hasTextFocus() bool {
 
 func (w *workspace) statusBar() ui.StatusBar {
 	_, message, _ := strings.Cut(w.Logs.Latest.Text, "] ")
+	if w.Logs.Latest.Footer != "" {
+		message = w.Logs.Latest.Footer
+	}
 	status := ui.StatusBar{
-		Context: w.name, Message: message, Kind: w.Logs.Latest.Kind,
+		CompactMiddle: w.Logs.Latest.Footer != "" && w.Logs.Latest.Kind == ui.StatusSuccess,
+		Context:       w.name, Message: message, Kind: w.Logs.Latest.Kind,
 		Unsaved: w.hasUnsavedChanges(), ROMLoaded: w.play != nil,
 	}
 	if w.QueuedBuild != shell.NoBuild {

@@ -3,6 +3,7 @@ package ui
 import (
 	"image"
 	"image/color"
+	"sort"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
@@ -23,6 +24,7 @@ type StatusBar struct {
 	Context, Message   string
 	Kind               StatusKind
 	Unsaved, ROMLoaded bool
+	CompactMiddle      bool
 }
 
 func (theme Theme) DrawStatusBar(screen *ebiten.Image, source *text.GoTextFaceSource, bounds image.Rectangle, status StatusBar) {
@@ -49,7 +51,26 @@ func (theme Theme) DrawStatusBar(screen *ebiten.Image, source *text.GoTextFaceSo
 	}
 	label, tint := theme.statusAppearance(status.Kind)
 	clip := screen.SubImage(image.Rect(left, bounds.Min.Y, right, bounds.Max.Y)).(*ebiten.Image)
-	DrawLabel(clip, face, label+" · "+status.Message, image.Pt(left, y), tint)
+	message := label + " · " + status.Message
+	if status.CompactMiddle {
+		message = fitStatusMessage(face, message, right-left)
+	}
+	DrawLabel(clip, face, message, image.Pt(left, y), tint)
+}
+
+// Preserve the action at the start and the destination at the end.
+func fitStatusMessage(face *text.GoTextFace, message string, width int) string {
+	fits := func(s string) bool { w, _ := text.Measure(s, face, 0); return w <= float64(width) }
+	if fits(message) {
+		return message
+	}
+	if !fits("...") {
+		return ""
+	}
+	r := []rune(message)
+	shortened := func(n int) string { return string(r[:(n+1)/2]) + "..." + string(r[len(r)-n/2:]) }
+	n := sort.Search(len(r), func(i int) bool { return !fits(shortened(i)) })
+	return shortened(n - 1)
 }
 
 func drawStatusIndicator(screen *ebiten.Image, face *text.GoTextFace, right, y int, label string, tint color.Color) int {

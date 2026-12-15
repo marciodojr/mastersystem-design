@@ -15,9 +15,10 @@ import (
 )
 
 type Line struct {
-	Text  string
-	Level slog.Level
-	Kind  ui.StatusKind
+	Text   string
+	Footer string
+	Level  slog.Level
+	Kind   ui.StatusKind
 }
 
 func workspaceLevelName(level slog.Level) string {

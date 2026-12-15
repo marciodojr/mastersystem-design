@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/projectassets"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/history"
@@ -332,5 +333,64 @@ func TestTilesHistoryStatusAtSavePoint(t *testing.T) {
 		if data, err := os.ReadFile(w.project.Manifest); err != nil || !reflect.DeepEqual(saved, data) {
 			t.Fatal("history move changed saved file", err)
 		}
+	}
+}
+
+func TestTilesSaveFailureRetryAndCleanRepeat(t *testing.T) {
+	w := openGraphicsFixture(t, "gotiles")
+	read := func() []byte {
+		t.Helper()
+		data, err := os.ReadFile(w.project.Manifest)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return data
+	}
+	original := read()
+	w.History.Begin(history.Tiles)
+	state := w.tiles.CaptureHistory()
+	state.Project.Tiles[0][0] ^= 1
+	w.tiles.RestoreHistory(state)
+	w.History.Finish(history.Tiles)
+
+	// Keep the manifest readable but make temporary file creation fail
+	// even when the test process can bypass directory permissions.
+	root := w.project.Root
+	w.project.Root = w.project.Manifest
+	click := func() { w.click(shell.ActionRects(w.Size.X)[0].Min) }
+	shortcut := func() {
+		t.Helper()
+		if err := w.dispatch(interaction.Input{Primary: true, Keys: []string{"S"}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	click()
+	if !strings.Contains(w.Logs.Latest.Text, "Project save failed") || !w.hasUnsavedChanges() || !reflect.DeepEqual(read(), original) || !reflect.DeepEqual(w.tiles.CaptureHistory(), state) {
+		t.Fatal("failed Save lost the edit or changed disk", w.Logs.Latest)
+	}
+	w.project.Root = root
+	shortcut()
+	if !strings.Contains(w.statusBar().Message, w.project.Manifest) || !strings.Contains(w.Logs.Lines[len(w.Logs.Lines)-1].Text, w.project.Manifest) {
+		t.Fatal("missing full save destination")
+	}
+	saved := read()
+	if w.hasUnsavedChanges() || reflect.DeepEqual(original, saved) || !strings.Contains(w.Logs.Latest.Text, "Project saved") {
+		t.Fatal("shortcut retry", w.Logs.Latest)
+	}
+	count := len(w.Logs.Lines)
+	w.project.Root = w.project.Manifest
+	click()
+	shortcut()
+	w.project.Root = root
+	if len(w.Logs.Lines) != count || !reflect.DeepEqual(read(), saved) {
+		t.Fatal("clean Save attempted another write")
+	}
+	w.restore(false)
+	if !w.hasUnsavedChanges() || w.canRestore(false) {
+		t.Fatal("Save added a step or lost Undo")
+	}
+	w.restore(true)
+	if w.hasUnsavedChanges() || !reflect.DeepEqual(read(), saved) {
+		t.Fatal("Redo missed saved position")
 	}
 }

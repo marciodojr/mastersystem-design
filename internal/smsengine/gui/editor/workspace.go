@@ -290,9 +290,13 @@ func (w *workspace) closePlayback() error {
 func (w *workspace) reportSave() {
 	if err := w.save(); err != nil {
 		w.Logs.Event(slog.LevelError, "PROJECT", "Project save failed", slog.String("error", err.Error()))
+		if errors.Is(err, os.ErrPermission) {
+			w.Logs.Latest.Footer = "Save failed — permission denied. Check folder access."
+		}
 		return
 	}
-	w.Logs.Success("PROJECT", "Project saved", slog.String("name", w.name))
+	w.Logs.Success("PROJECT", "Project saved", slog.String("name", w.name), slog.String("path", w.project.Manifest))
+	w.Logs.Latest.Footer = "Project saved · " + w.project.Manifest
 }
 
 // runQueuedBuild waits for Draw to present progress before compiling.
