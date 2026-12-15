@@ -27,12 +27,13 @@ type importField struct {
 }
 
 type artImport struct {
+	picker                *artworkPicker
 	fields                map[string]*importField
 	layer                 string
 	slot, ink, background byte
 	exact, optimize       bool
 	edits                 []artwork.Correction
-	folder, browseError   string
+	folder, browseMessage string
 	files                 []os.DirEntry
 	first                 int
 	message               string
@@ -63,6 +64,9 @@ func (w *workspace) startImport() {
 
 func (w *workspace) closeImport() {
 	if w.importer != nil {
+		if w.importer.picker != nil {
+			w.pollArtworkPicker(true)
+		}
 		w.importer.invalidate()
 	}
 	w.importer = nil

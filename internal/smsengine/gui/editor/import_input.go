@@ -49,18 +49,22 @@ func (a *artImport) browse(folder string) {
 			a.files = nil
 			a.first = 0
 		}
-		a.browseError = err.Error()
+		a.browseMessage = err.Error()
 		return
 	}
-	a.browseError = ""
+	a.browseMessage = "No PNG or WebP files here. Open another folder or choose Up."
 	a.folder = folder
 	a.first = 0
 	a.files = nil
 	for _, entry := range entries {
 		ext := strings.ToLower(filepath.Ext(entry.Name()))
-		if entry.IsDir() || ext == ".png" || ext == ".webp" {
-			a.files = append(a.files, entry)
+		if !entry.IsDir() {
+			if ext != ".png" && ext != ".webp" {
+				continue
+			}
+			a.browseMessage = "Scroll to browse PNG and WebP files"
 		}
+		a.files = append(a.files, entry)
 	}
 }
 
@@ -91,11 +95,7 @@ func (w *workspace) fileInput(in interaction.Input, l importLayout) {
 		return
 	}
 	a.folder = ""
-	if path != a.fields["path"].value {
-		a.resetGrid()
-	}
-	a.fields["path"].value = path
-	w.previewImport()
+	w.selectArtwork(path)
 }
 
 func (a *artImport) resetGrid() {
@@ -166,6 +166,10 @@ func (w *workspace) editGrid(in interaction.Input, l importLayout) {
 func (w *workspace) updateImport(in interaction.Input) {
 	a := w.importer
 	l := importLayoutFor(w.Size)
+	if a.picker != nil {
+		w.pollArtworkPicker(in.Pressed("cancel") || in.Left.Clicked && in.Cursor.In(l.controls["cancel"]))
+		return
+	}
 	if a.folder != "" {
 		w.fileInput(in, l)
 		return
@@ -203,7 +207,7 @@ func (w *workspace) updateImport(in interaction.Input) {
 		if info, err := os.Stat(dir); err != nil || !info.IsDir() {
 			dir = filepath.Dir(dir)
 		}
-		a.browse(dir)
+		a.chooseArtwork(dir)
 		return
 	case hit("apply") && a.canApply():
 		if err := w.applyImport(); err != nil {

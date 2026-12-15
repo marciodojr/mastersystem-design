@@ -40,6 +40,12 @@ func (w *workspace) drawImport(screen *ebiten.Image) {
 	}
 	ui.FillRect(screen, image.Rect(0, 0, W, 66), theme.Panel)
 	ui.FillRect(screen, image.Rect(0, H-80, W, H), theme.Panel)
+	if a.picker != nil {
+		w.Label(screen, label("title"), 18, 21, theme.Text)
+		w.importText(screen, image.Pt(20, 90), "Select a PNG or WebP in the Open artwork window.", theme.Text)
+		button("cancel", label("cancel"), false, true)
+		return
+	}
 	if a.folder != "" {
 		button("up", label("up"), false, true)
 		button("back", label("back"), false, true)
@@ -54,11 +60,7 @@ func (w *workspace) drawImport(screen *ebiten.Image) {
 			}
 			theme.DrawButton(screen, w.Face.Source, row, name, w.Events.Cursor.In(row))
 		}
-		msg := fmt.Sprintf("%d items    ·    Scroll to browse PNG and WebP files", len(a.files))
-		if a.browseError != "" {
-			msg = a.browseError
-		}
-		w.importText(screen, image.Pt(20, H-51), msg, theme.Text)
+		w.importText(screen, image.Pt(20, H-51), a.browseMessage, theme.Text)
 		return
 	}
 	w.Label(screen, label("title"), 18, 21, theme.Text)

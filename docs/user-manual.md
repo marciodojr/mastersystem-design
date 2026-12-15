@@ -258,6 +258,8 @@ In **Log**, open the dropdown on the right of the secondary toolbar and check an
 
 ## Import artwork into Tiles
 
+Opening an empty folder with `smsengine project open` creates `smsengine.json` and `cmd/main.go`. If **Browse** shows only `cmd/`, the project has no PNG or WebP files at its root. You can select an image anywhere on your computer without copying it into the project.
+
 Choose a room in **Map** if you want to place the artwork. Open **Tiles → Editor → Set → Import artwork**. Browse for a PNG or WebP, set the target size in tiles and choose a palette. Preview the indexed pixels, correct individual colors and check the pattern budget. Choose **Set only**, **Base** or **Scenery**. For placement, click the destination in **Scene 1×**.
 
 **Apply** creates one undoable edit in Tiles. Edit the stored patterns in **Tiles**, inspect or change room cells in **Map**, then choose **Save**. [Illustrated import guide](guides/smstile.md#import-artwork)

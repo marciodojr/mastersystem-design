@@ -186,6 +186,7 @@ func TestImportSetThenPlaceSamePatterns(t *testing.T) {
 }
 
 func TestImportBrowseWebP(t *testing.T) {
+	t.Setenv("PATH", t.TempDir()) // Exercise the built-in browser even on desktops with Zenity.
 	w := openGraphicsFixture(t, "grimoires")
 	w.Map.SelectRoom(2)
 	source, err := os.ReadFile("../../../../docs/games/grimoires/art/objects/pillar-fragment/concept.webp")
