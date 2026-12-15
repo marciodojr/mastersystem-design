@@ -1,8 +1,8 @@
 # Browse and reuse library assets
 
-From the repository root, run `smsengine open <folder>`. To use the same custom catalog in both tabs, run `smsengine open -library-dir /path/to/shared-library <folder>`. [Catalog contents](../../romkit/library/README.md) · [Asset library concepts](../concepts/19-the-asset-library.md)
+From the repository root, run `smsengine project open <folder>`. To use the same custom catalog in both tabs, run `smsengine project open --library-dir /path/to/shared-library <folder>`. [Catalog contents](../../romkit/library/README.md) · [Asset library concepts](../concepts/19-the-asset-library.md)
 
-To install an editable copy in another project with the engine on your `PATH`, run `smsengine assets install-library ./asset-library`. From a Linux kit checkout, run `go run ./cmd/smsengine-cli assets install-library /path/to/project/asset-library`. Choose a new destination to preserve existing publications.
+To install an editable copy in another project with the engine on your `PATH`, run `smsengine library install ./asset-library`. From a Linux kit checkout, run `go run ./cmd/smsengine-cli library install /path/to/project/asset-library`. Choose a new destination to preserve existing publications.
 
 ## Edit and share palettes
 
@@ -31,7 +31,7 @@ Published sets use `romkit/library/tile-sets/` and reference preview colors in `
 1. Open a project and select **Sound**.
 
    ```sh
-   go run ./cmd/smsengine open romkit/build/library-study
+   go run ./cmd/smsengine project open romkit/build/library-study
    ```
 
 2. Choose **Library → Browse**. Search by publication name. Type `Library room` to find all seven sounds from that example, or `boss battle` to narrow the list to one loop. See the [Go example sounds](../../romkit/library/README.md#go-example-sounds) for the full list. Use the wheel over the inspector or the arrow buttons to page through results.
@@ -49,7 +49,7 @@ Use the Sound Editor to publish a local effect. For a generated cue, first selec
 3. Choose **Publish copy**. The library saves the current steps and loop setting. Later edits in either project leave this snapshot unchanged. Publish a revision under a new name.
 4. Select **Browse** to refresh the list. Open another project with the same library directory to import the copy.
 
-For a shared directory, pass `-library-dir /path/to/shared-library` to `smsengine open` before the project folder. By default, the Sound editor uses the project's `asset-library` directory when present and otherwise uses `romkit/library`. Browse and Publish both use `sound-effects/`. Older `sound/` folders in external catalogs are left untouched and no longer appear in Browse.
+For a shared directory, pass `--library-dir /path/to/shared-library` to `smsengine project open` before the project folder. By default, the Sound editor uses the project's `asset-library` directory when present and otherwise uses `romkit/library`. Browse and Publish both use `sound-effects/`. Older `sound/` folders in external catalogs are left untouched and no longer appear in Browse.
 
 [Tile editor controls](smstile.md) · [Sound editor controls](smssound.md) · [Install the editors and library in another repository](developing-roms-in-your-own-project.md#install-the-editors-and-copy-the-asset-library)
 

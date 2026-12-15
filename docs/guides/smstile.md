@@ -9,8 +9,69 @@ Open or create a project folder from the repository root. To edit the bundled ge
 ```sh
 mkdir -p romkit/build
 # export EGL_PLATFORM=x11
-go run ./cmd/smsengine open romkit/build/tile-study
+go run ./cmd/smsengine project open romkit/build/tile-study
 ```
+
+### Import artwork
+
+The importer first rounds each source pixel to the nearest of the 64 SMS colors. **Import info** and **Crop** show this version at the source dimensions. The center canvas shows the result after sampling and matching to the selected 16-color palette. Switching palettes uses the same 64-color source. The original file stays unchanged.
+
+**Tab** and **Shift+Tab** move the blue focus border through enabled controls in either direction. Text fields place the caret at the end. **Enter** previews the artwork from a text field. On buttons, checkboxes and swatches, press **Enter** or **Space** to activate the focused control. Use the arrows to move between swatches or within **Indexed pixels** and **Scene 1×**, then press **Enter** or **Space** to choose a color, paint a pixel or set the placement.
+
+1. For placement, choose the destination room in **Map** first. In **Tiles**, choose **Import** on the left toolbar. **Editor → Set → Import artwork** opens the same tool.
+2. Select a PNG or WebP in the file chooser. It starts in the project folder. On Linux with Zenity, the desktop chooser opens over your current Tiles view. In the built-in browser, click a folder to enter it or **Up** to leave it. Selecting a file opens the converted tiles on the center canvas. Use **+** and **−** in the right inspector to expand or collapse **Import info**, **Tile set**, **Palette** and **Destination**. **Preview**, **Cancel** and **Apply** stay at the bottom. To replace an unapplied draft, click the active **Import** tool again and confirm with **Choose image**. Cancelling either dialog or selecting an unreadable file keeps the draft and its pixel corrections. A new preview starts with fresh settings. **Tile Set name** fills in with the filename without its extension. Edit it to keep a custom name, or clear it and choose **Preview** to restore the filename.
+3. To remove margins, [crop the source](#crop-the-source) first. In **Tile set**, adjust **Columns** and **Rows** in tiles. The initial preview fits the image inside 32 columns × 24 rows, rounding to whole tiles. A square starts at 24 × 24 and a 16∶9 image at 32 × 18. Even small images scale up. Choose **Original size** to keep one output pixel per source pixel after cropping. The importer fills partial tiles on the right and bottom with the backdrop index. For example, 724 × 544 pixels become 91 × 68 tiles. Clear the checkbox to resume resizing. The maximum sheet area is 65,536 tiles.
+
+   - Drag a slider and release to refresh the preview, or focus a slider and use the arrow keys for single steps. Turn off **Keep aspect ratio** to adjust each axis independently. Turning it back on fits the current crop’s proportions inside the current dimensions.
+   - Double-click a value or press **Ctrl+A** to replace it. You can type larger dimensions for standalone sheets. Placement must fit the room, and the project still has a 448-pattern budget.
+   - Select a palette slot. Choose **Exact pixel grid** for whole source pixel blocks or leave it off for averaged sampling. Uncovered pixels use index 0 by default. To change it, choose a swatch and click **Set backdrop**.
+
+4. Click **Preview** or press **Enter** after typing. Compare the source with the enlarged grid. Use **Pick** to sample a pixel or select a swatch in **Palette**. Click with **Pencil** to correct one pixel before optimization. **Erase** restores the sampled value at one pixel and **Reset edits** removes all corrections. Toggle **Grid** to hide the lines. Scroll to zoom, right-drag to pan or click **Fit** to see the whole sheet. Changing the grid dimensions clears corrections.
+5. In **Destination**, choose **Set only** to leave the map unchanged. To place the sheet in the current room, choose **Base** or **Scenery**, then click the top-left destination in **Scene 1×** or enter a zero-based column and row. Index 0 on scenery reveals the base. The scene includes the current room's initial sprite placements.
+6. Expand **Import info** to compare the SMS source thumbnail with the converted tiles. Check color error, new and reused patterns, map changes and remaining slots. Sheet bytes compare isolated patterns before and after optimization. The 448-slot budget includes all rooms and generated patterns. If placement fails, the scene shows the unchanged room. Adjust the destination, enable **Reuse flips and rotations** or revise the artwork, then preview again.
+7. Choose **Apply** to log the imported set and make one workspace edit or **Cancel** to discard the review. Use **Undo** and **Redo** in **Tiles** for the entire import, including placement. Choose **Save** to persist the set and layout. Changing a room through import clears its separate Map undo stack.
+
+![Tiles workspace showing Import on the left, the four-column sheet in the center and Import info expanded on the right](../images/tiles-import.png)
+
+You can switch to another Tiles tool and return to **Import** to resume your draft. The draft stays in memory until you apply or cancel it, open another project or close the workspace. Saving the project excludes unapplied imports.
+
+After **Apply**, the editor opens the assembled [Sheet](#edit-a-saved-sheet). You can place it later without the source image. The [CLI](import-tile-sets.md#place-a-block) also supports whole-sheet placement, masks and crop recipes.
+
+#### Crop the source
+
+Click **Crop** in the top toolbar. Drag across the full SMS image to keep the area inside the blue border. Drag anywhere along an edge to change the width or height. Drag a corner to adjust both dimensions while the opposite corner stays fixed. The cursor indicates the resize direction. The canvas shows the selection’s pixel dimensions and top-left coordinates. Use the arrow keys to move one source pixel at a time, or **Shift** with the arrows to adjust the right or bottom edge. **Full image** selects the whole source.
+
+Choose **Use crop** or press **Enter** after dragging. **Cancel** or **Escape** returns to the previous preview with your edits intact. The source file stays unchanged.
+
+The grid shrinks in proportion to the selection, rounded to whole tiles with at least one tile per axis. **Uncrop** restores the full image and its previous grid dimensions. Changing the crop clears pixel corrections. If **Exact pixel grid** reports an error, adjust the crop or grid so each output pixel covers a whole block of source pixels.
+
+![Crop mode with a 16 × 12 pixel selection and the excluded margins shaded](../images/tiles-import-crop.png)
+
+### Edit a saved sheet
+
+To draw from scratch, choose **Set → New sheet** in the bottom browser. Type a name, press **Enter**, adjust columns and rows with the sliders or arrow keys, then choose **Create sheet**. The starting size is 8 × 8 tiles. Draw anywhere on the canvas.
+
+Use **Set → Resize sheet** to preview a new size. Shrinking cuts cells from the right and bottom. Growing adds blank tiles. **Resize** keeps the top-left corner fixed. Tiles undo restores the previous sheet. Patterns already allocated to slots remain available to existing rooms.
+
+After reopening the project, choose the set by name in the bottom dropdown. This also works for sheets with no allocated patterns. If you are viewing a pattern, click **Sheet** above the canvas. The saved layout keeps its rows, columns and orientations when you resize the window. Click **Patterns** or a thumbnail to return to stored patterns. Painting a stored pattern affects all its uses.
+
+If a set has no layout, choose **Set → Arrange as sheet** in the browser. Use the slider or arrow keys to preview the column count. **Create sheet** records the current set order and palette slot without moving patterns. Empty positions at the end of the last row cannot be painted. Choose **Save** to keep the layout.
+
+1. Check the active tile ID, transform, palette slot and use count above the 1× preview. Use the wheel for zoom and **F** to fit.
+2. Choose **M** for Select. Hold **Shift** when starting a drag to select whole cells, or drag normally for pixels. Use **Ctrl+click** or **Ctrl+drag** to toggle separate tiles. Blue shading and dashed edges mark selected tiles. You can paint or clear them without changing the gaps. Select a rectangle for copy, paste or transforms. **Esc** clears the selection. With no selection the entire sheet is editable.
+3. Choose **B** and draw across a join. **This occurrence** keeps other copies and existing placements unchanged. The editor reuses equivalent patterns when possible and appends new patterns when needed. The status shows the estimated addition while dragging. Repeated local edits can consume slots because previous patterns remain available to the project.
+4. For an intentional change to every copy, choose **Shared pattern**. Check the outlined copies and review the counts of affected sheet cells, room cells and sprite parts before confirming. Check numeric references in game code separately. If a stroke assigns conflicting colors to one stored pixel, retry with **This occurrence**.
+5. **Esc** during a stroke restores the previous pixels. Release to finish. Use Tiles undo and redo for the whole stroke, including newly allocated patterns.
+
+![Four white pixels across a join in a 4 × 3 sheet, with a 1× preview in the inspector](../images/tiles-sheet.png)
+
+#### Place the selection in Map
+
+**Set only** keeps a large sheet editable even when its patterns exceed the available background slots. The import review shows these as **stored**. New blank sheets also start in project storage. The browser lists allocated patterns. Placement allocates the selected stored patterns once and checks the 448-slot total across rooms, including generated patterns. If a selection exceeds capacity, choose fewer tiles. Library publishing requires a fully allocated set.
+
+Select a destination room in **Map** first. Return to **Tiles**, select the block and choose **To Map** in the inspector. Separate tiles keep their spacing, and Map leaves the gaps untouched. The bounding rectangle must fit the room. A pixel selection includes each tile it touches. With no selection the whole sheet goes to Map. Choose **Base** or **Scenery**, then click the top-left destination. Check the outline, changed cell count and free slots. **Cancel** returns to the selection. **Apply** records one Map edit. Use Map undo to revert placement. Newly allocated patterns stay in Tiles until you undo the allocation there. Save to keep the changes.
+
+![Map placement preview showing a 4 × 3 block at column 14 and row 10](../images/tiles-sheet-preview.png)
 
 ### Paint and select
 

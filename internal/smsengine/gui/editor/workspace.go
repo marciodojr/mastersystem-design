@@ -34,6 +34,8 @@ type workspace struct {
 	Map     mapeditor.Editor
 	History history.Session
 
+	placing    *sheetPlacement
+	importer   *artImport
 	libraryDir string
 	project    project.Project
 	name       string
@@ -115,6 +117,7 @@ func (w *workspace) Layout(width, height int) (int, int) {
 func (w *workspace) Update() error {
 	if ebiten.IsWindowBeingClosed() && w.Dialog != shell.CloseDialog {
 		w.QueuedBuild, w.BuildStatusDrawn = shell.NoBuild, false
+		w.closeImport()
 		if !w.hasUnsavedChanges() {
 			return ebiten.Termination
 		}
@@ -139,6 +142,24 @@ func (w *workspace) dispatch(events interaction.Input) error {
 	}
 	if w.QueuedBuild != shell.NoBuild {
 		w.runQueuedBuild()
+		return nil
+	}
+	if w.placing != nil {
+		w.updateSheetPlacement()
+		return nil
+	}
+	// The desktop chooser owns input while the current Tiles view stays visible.
+	if a := w.importer; a != nil && a.picker != nil {
+		w.pollArtworkPicker()
+		return nil
+	}
+	if w.importVisible() {
+		if !w.importer.picking() && !w.importer.replace.Open && events.Left.Clicked && events.Cursor.In(w.Frame().Top) {
+			w.click(events.Cursor)
+			w.PointerClaimed = true
+			return nil
+		}
+		w.updateImport(events)
 		return nil
 	}
 	if !w.hasTextFocus() {
@@ -193,12 +214,20 @@ func (w *workspace) dispatch(events interaction.Input) error {
 	return nil
 }
 
+func (w *workspace) importVisible() bool {
+	a := w.importer
+	return w.Tab == shell.TilesTab && a != nil && !a.hidden && (a.path != "" || a.folder != "")
+}
+
 func (w *workspace) selectTab(next shell.Tab) {
 	if w.Tab == next {
 		return
 	}
 	w.deactivateEditor()
 	w.Tab = next
+	if w.importVisible() {
+		w.previewImport()
+	}
 	if nextView := w.activeEditor(); nextView != nil {
 		nextView.Activate()
 	}
@@ -227,6 +256,7 @@ func (w *workspace) stopSound() {
 }
 
 func (w *workspace) finish(err error) error {
+	w.closeImport()
 	w.deactivateEditor()
 	if w.tiles != nil {
 		w.tiles.Dispose()

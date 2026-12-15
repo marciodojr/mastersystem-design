@@ -15,6 +15,11 @@ func (c Checkpoint) StructuralChange(other Checkpoint) bool {
 	return !slices.Equal(c.Tiles.Project.Catalog.Slots, other.Tiles.Project.Catalog.Slots)
 }
 
+// ChangesReferences includes placement of a previously imported sheet whose slots stay fixed.
+func (c Checkpoint) ChangesReferences(other Checkpoint) bool {
+	return c.StructuralChange(other) || !MatchesRooms(c.Rooms, other.Rooms)
+}
+
 func MatchesRooms(current, expected []RoomState) bool {
 	return slices.EqualFunc(current, expected, func(a, b RoomState) bool { return reflect.DeepEqual(a.Layers, b.Layers) })
 }
@@ -54,7 +59,7 @@ func (s *Session) checkRestore(k Kind, target *Checkpoint, expected Checkpoint) 
 		if expected.StructuralChange(*current) {
 			return edit.ErrHistoryConflict
 		}
-		if target.StructuralChange(expected) && (len(target.Rooms) != len(expected.Rooms) ||
+		if target.ChangesReferences(expected) && (len(target.Rooms) != len(expected.Rooms) ||
 			!MatchesRooms(current.Rooms, expected.Rooms) || !reflect.DeepEqual(current.Actors, expected.Actors)) {
 			return edit.ErrHistoryConflict
 		}

@@ -104,3 +104,35 @@ func TestWheelGestures(t *testing.T) {
 		t.Fatal("zoom precedence")
 	}
 }
+
+func TestTextSelection(t *testing.T) {
+	bindTestInput(t)
+	shortcuts["text.select_all"] = []chord{{key: "A", ctrl: true}}
+	shortcuts["text.delete"] = []chord{{key: "Delete"}}
+	var field TextInput
+	value := "1é3"
+	field.Focus(value)
+	edit := func(in Input) {
+		value, _ = field.Update(in, image.Rectangle{}, image.Point{}, false, value, 3, func(r rune) bool { return r >= '0' && r <= '9' })
+	}
+	edit(Input{Keys: []string{"A"}, Primary: true})
+	edit(Input{Text: []rune("x")})
+	if a, b := field.Selection(); a != 0 || b != 3 || value != "1é3" {
+		t.Fatal("invalid input disturbed selection", a, b, value)
+	}
+	edit(Input{Text: []rune("123")})
+	if value != "123" {
+		t.Fatal("replacement at length limit", value)
+	}
+	edit(Input{Keys: []string{"ArrowLeft"}, Shift: true})
+	edit(Input{Keys: []string{"ArrowLeft"}, Shift: true})
+	edit(Input{Keys: []string{"Delete"}})
+	if value != "1" || field.Caret() != 1 {
+		t.Fatal("delete range", value)
+	}
+	edit(Input{Keys: []string{"A"}, Primary: true})
+	edit(Input{Keys: []string{"Backspace"}})
+	if value != "" || field.Caret() != 0 {
+		t.Fatal("backspace range", value)
+	}
+}

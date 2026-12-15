@@ -110,7 +110,7 @@ func (m Manifest) encodeRooms(graphics *tile.Project, pair tile.PalettePair) (ma
 		var data []byte
 		var extra []tile.Tile
 		if err == nil {
-			data, extra, err = layers.EncodeSharedBackground(graphics.Tiles, len(authored.Tiles), pair)
+			data, extra, err = layers.EncodeProjectBackground(*graphics, pair)
 		}
 		if err != nil {
 			if r.ID != "" {
@@ -122,4 +122,27 @@ func (m Manifest) encodeRooms(graphics *tile.Project, pair tile.PalettePair) (ma
 		rooms[r.ID] = builtRoom{layers: layers, background: data}
 	}
 	return rooms, nil
+}
+
+// BackgroundUsage counts all authored slots and the additional patterns
+// actually allocated by the shared room encoder, including scenery.
+type BackgroundUsage struct {
+	Editable     int `json:"editable"`
+	Generated    int `json:"generated"`
+	Slots        int `json:"slots"`
+	PatternBytes int `json:"patternBytes"`
+	Remaining    int `json:"remaining"`
+}
+
+func (m Manifest) BackgroundUsage() (BackgroundUsage, error) {
+	graphics, pair, err := m.Graphics()
+	if err != nil {
+		return BackgroundUsage{}, err
+	}
+	editable := len(graphics.Tiles)
+	if _, err := m.encodeRooms(&graphics, pair); err != nil {
+		return BackgroundUsage{}, err
+	}
+	slots := len(graphics.Tiles)
+	return BackgroundUsage{Editable: editable, Generated: slots - editable, Slots: slots, PatternBytes: slots * 32, Remaining: max(0, tilemap.PatternLimit-slots)}, nil
 }

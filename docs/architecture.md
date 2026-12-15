@@ -28,7 +28,7 @@ Frontend boundaries use logical controller state, native-size caller-owned compl
 
 The bundled executable delegates command routing to [internal/smsengine](../internal/smsengine/app.go). The [CLI](../internal/smsengine/cli/cli.go) handles builds and assets. The standalone `smsengine-cli` imports this package directly so it can run without a display. The [GUI](../internal/smsengine/gui/gui.go) parses desktop options and starts the [editor](../internal/smsengine/gui/editor/workspace.go) for `open` or the player for `play`.
 
-`smsengine play` uses the playback handler in [gui/play.go](../internal/smsengine/gui/play.go). It loads the ROM and opens a [standalone window](../internal/frontend/ebiten/window.go). The [Emulator tab](../internal/smsengine/gui/editor/emulator/editor.go) embeds the same [playback adapter](../internal/frontend/ebiten/playback.go) in the editor window. Both use the same session lifecycle. The audio callback can flag a focus loss and return silence. Only the update loop steps the machine.
+`smsengine rom play` uses the playback handler in [gui/play.go](../internal/smsengine/gui/play.go). It loads the ROM and opens a [standalone window](../internal/frontend/ebiten/window.go). The [Emulator tab](../internal/smsengine/gui/editor/emulator/editor.go) embeds the same [playback adapter](../internal/frontend/ebiten/playback.go) in the editor window. Both use the same session lifecycle. The audio callback can flag a focus loss and return silence. Only the update loop steps the machine.
 
 ## SMS Engine editor architecture
 

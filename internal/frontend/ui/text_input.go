@@ -3,11 +3,34 @@ package ui
 import (
 	"image"
 	"math"
+	"sort"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 )
+
+// inputPositions shares the horizontal scroll offset between drawing and hit testing.
+func inputPositions(face *text.GoTextFace, bounds image.Rectangle, field interaction.TextInput, value string) func(int) int {
+	chars := []rune(value)
+	width := func(i int) int {
+		w, _ := text.Measure(string(chars[:min(i, len(chars))]), face, 0)
+		return int(math.Round(w))
+	}
+	x := bounds.Min.X
+	if field.Focused() {
+		x -= max(0, width(field.Caret())+3-bounds.Dx())
+	}
+	return func(i int) int { return x + width(i) }
+}
+
+// TextInputPointer maps a mouse position to the nearest character boundary.
+func TextInputPointer(source *text.GoTextFaceSource, field *interaction.TextInput, in interaction.Input, bounds image.Rectangle, value string) {
+	field.Pointer(in, bounds, value, func(x int) int {
+		pos := inputPositions(&text.GoTextFace{Source: source, Size: ButtonFontSize}, bounds.Inset(6), *field, value)
+		return sort.Search(len([]rune(value)), func(i int) bool { return 2*x < pos(i)+pos(i+1) })
+	})
+}
 
 // DrawTextInput draws a shared text field and a blinking caret.
 func (theme Theme) DrawTextInput(screen *ebiten.Image, source *text.GoTextFaceSource, bounds image.Rectangle, field interaction.TextInput, value, placeholder string, enabled bool) {
@@ -37,11 +60,11 @@ func (theme Theme) DrawTextInput(screen *ebiten.Image, source *text.GoTextFaceSo
 	caretX := x
 	if field.Focused() && enabled {
 		FillRect(screen, image.Rect(bounds.Min.X, bounds.Max.Y-2, bounds.Max.X, bounds.Max.Y), theme.Accent)
-		characters := []rune(value)
-		width, _ := text.Measure(string(characters[:min(field.Caret(), len(characters))]), face, 0)
-		advance := int(math.Round(width))
-		x -= max(0, advance+3-textBounds.Dx())
-		caretX = x + advance
+		pos := inputPositions(face, textBounds, field, value)
+		x, caretX = pos(0), pos(field.Caret())
+		if first, last := field.Selection(); first != last {
+			FillRect(clipped, image.Rect(pos(first), y, pos(last), y+buttonLineHeight), theme.Accent)
+		}
 	}
 	DrawLabel(clipped, face, caption, image.Pt(x, y), foreground)
 	if enabled && field.CaretVisible() {

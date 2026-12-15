@@ -1,0 +1,4 @@
+interface:
+  display_name: "Convert Artwork to a Tile Set"
+  short_description: "Preview, optimize and import artwork with SMS Engine"
+  default_prompt: "Use $convert-tile-set to preview my artwork as an optimized Tile Set and report the pattern savings before import."

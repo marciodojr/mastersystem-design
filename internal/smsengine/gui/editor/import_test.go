@@ -1,0 +1,799 @@
+package editor
+
+import (
+	"bytes"
+	"image"
+	"image/png"
+	"os"
+	"path/filepath"
+	"reflect"
+	"strings"
+	"testing"
+
+	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/tileset"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/history"
+)
+
+func importFixture(t *testing.T, w *workspace) string {
+	t.Helper()
+	path := filepath.Join(w.project.Root, "Study.png")
+	src := image.NewGray(image.Rect(0, 0, 16, 16))
+	src.Pix[0] = 255
+	var b bytes.Buffer
+	if err := png.Encode(&b, src); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, b.Bytes(), 0644); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
+func importClick(t *testing.T, w *workspace, p image.Point) {
+	t.Helper()
+	if err := w.dispatch(interaction.Input{Cursor: p, Left: interaction.Button{Clicked: true, Down: true}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.dispatch(interaction.Input{Cursor: p}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestImportReviewAndPlacement(t *testing.T) {
+	w := openGraphicsFixture(t, "grimoires")
+	w.Map.SelectRoom(2)
+	path := importFixture(t, w)
+	before := w.History.Checkpoint(history.Tiles)
+	w.selectArtwork(path)
+	a := w.importer
+	l := w.importer.layout(w.Size)
+	click := func(id string) { importClick(t, w, l.controls[id].Min.Add(image.Pt(8, 8))) }
+	a.setSize(image.Pt(2, 2))
+	click("palette1")
+	click("base")
+	w.updateImport(interaction.Input{Cursor: l.body.Min.Add(image.Pt(20, 20)), WheelY: -20})
+	l = a.layout(w.Size)
+	if !l.scene.In(l.body) {
+		t.Fatal("scene should be visible after scrolling")
+	}
+	importClick(t, w, l.scene.Min.Add(image.Pt(5*8, 10*8)))
+	if a.review == nil {
+		t.Fatal(a.message)
+	}
+	if a.review.plan.Placement.X != 5 || a.review.plan.Placement.Y != 10 || a.review.plan.Placement.Room != "dungeon" || len(a.review.plan.Changes) != 4 || a.review.scene.Bounds().Size() != image.Pt(256, 192) {
+		t.Fatal("unexpected placement", a.review.plan.Placement, len(a.review.plan.Changes), a.review.scene.Bounds())
+	}
+	w.updateImport(interaction.Input{Cursor: l.body.Min.Add(image.Pt(20, 20)), WheelY: 20})
+	l = a.layout(w.Size)
+	grid, _ := a.gridBounds(l.grid)
+	importClick(t, w, l.swatches[2].Min)
+	importClick(t, w, grid.Min)
+	if a.review == nil || len(a.edits) != 1 || a.review.result.Patterns[0][0] != 2 {
+		t.Fatal("pixel correction", a.message)
+	}
+	if w.hasUnsavedChanges() || !reflect.DeepEqual(before, w.History.Checkpoint(history.Tiles)) {
+		t.Fatal("preview mutated project")
+	}
+	expected := tileset.Converted(a.review.result)
+	click("apply")
+	if w.importer != nil || !w.hasUnsavedChanges() || !w.Map.Room.Dirty || !w.tiles.HasUnsavedChanges() {
+		t.Fatal("apply", a.message)
+	}
+	after := w.History.Checkpoint(history.Tiles)
+	if reflect.DeepEqual(before.Rooms[2], after.Rooms[2]) || !reflect.DeepEqual(before.Rooms[:2], after.Rooms[:2]) || !reflect.DeepEqual(before.Rooms[3:], after.Rooms[3:]) {
+		t.Fatal("incorrect room edit")
+	}
+	w.restore(false)
+	if w.hasUnsavedChanges() || !reflect.DeepEqual(w.tiles.CaptureHistory(), before.Tiles) || !history.MatchesRooms(projectState{w}.RoomSnapshots(), before.Rooms) {
+		t.Fatal("incomplete undo")
+	}
+	w.restore(true)
+	if !w.hasUnsavedChanges() || !reflect.DeepEqual(w.tiles.CaptureHistory(), after.Tiles) || !history.MatchesRooms(projectState{w}.RoomSnapshots(), after.Rooms) {
+		t.Fatal("incomplete redo")
+	}
+	if err := w.save(); err != nil {
+		t.Fatal(err)
+	}
+	if w.hasUnsavedChanges() {
+		t.Fatal("save left dirty editors")
+	}
+	if err := w.open(w.project.Root); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := w.project.ReadConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	g, pair, err := cfg.Graphics()
+	if err != nil {
+		t.Fatal(err)
+	}
+	saved, err := tileset.Inspect(g, pair, "Study")
+	if err != nil || !reflect.DeepEqual(saved.Layout, expected.Layout) {
+		t.Fatal("layout mismatch", err)
+	}
+	w.selectTab(shell.MapTab)
+	w.Map.SelectRoom(2)
+	if w.hasUnsavedChanges() || !history.MatchesRooms(projectState{w}.RoomSnapshots(), after.Rooms) {
+		t.Fatal("map changed on reload")
+	}
+}
+
+func TestImportCancelFailureAndSourceChange(t *testing.T) {
+	w := openGraphicsFixture(t, "gotiles")
+	path := importFixture(t, w)
+	before := w.History.Checkpoint(history.Tiles)
+	w.selectArtwork(path)
+	a := w.importer
+	a.layer = "base"
+	w.previewImport()
+	if a.canApply() || a.review == nil || a.message == "" {
+		t.Fatal("accepted placement without map")
+	}
+	a.layer = ""
+	w.previewImport()
+	if a.review == nil {
+		t.Fatal(a.message)
+	}
+	if err := os.WriteFile(path, []byte("bad"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	l := w.importer.layout(w.Size)
+	importClick(t, w, l.controls["apply"].Min)
+	if a.review != nil || a.message == "" {
+		t.Fatal("missing source error")
+	}
+	importClick(t, w, l.controls["cancel"].Min)
+	if w.importer != nil || w.hasUnsavedChanges() || w.canRestore(false) || !reflect.DeepEqual(before, w.History.Checkpoint(history.Tiles)) {
+		t.Fatal("cancel mutated project")
+	}
+}
+
+func TestImportSetThenPlaceSamePatterns(t *testing.T) {
+	w := openGraphicsFixture(t, "grimoires")
+	path := importFixture(t, w)
+	initial := projectState{w}.RoomSnapshots()
+	for _, layer := range []string{"", "scenery"} {
+		w.selectArtwork(path)
+		a := w.importer
+		a.layer = layer
+		w.previewImport()
+		if a.review == nil {
+			t.Fatal(a.message)
+		}
+		if layer != "" && a.review.plan.Added != 0 {
+			t.Fatal("duplicated set")
+		}
+		if err := w.applyImport(); err != nil {
+			t.Fatal(err)
+		}
+		if layer == "" {
+			if !history.MatchesRooms(initial, projectState{w}.RoomSnapshots()) || w.Map.RoomsDirty() {
+				t.Fatal("set-only import changed map")
+			}
+			if err := w.save(); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	if w.Map.Room.Scenery[0][0] == nil {
+		t.Fatal("missing overlay")
+	}
+	w.restore(false)
+	if w.hasUnsavedChanges() || !history.MatchesRooms(initial, projectState{w}.RoomSnapshots()) {
+		t.Fatal("undo of reused sheet failed")
+	}
+	w.restore(true)
+	if !w.hasUnsavedChanges() || w.Map.Room.Scenery[0][0] == nil {
+		t.Fatal("redo of reused sheet failed")
+	}
+}
+
+func TestImportBrowseWebP(t *testing.T) {
+	t.Setenv("PATH", t.TempDir()) // Exercise the built-in browser even on desktops with Zenity.
+	w := openGraphicsFixture(t, "grimoires")
+	w.Map.SelectRoom(2)
+	source, err := os.ReadFile("../../../../docs/games/grimoires/art/objects/pillar-fragment/concept.webp")
+	if err != nil {
+		t.Fatal(err)
+	}
+	folder := filepath.Join(w.project.Root, "images")
+	if err := os.Mkdir(folder, 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(folder, "Fragment.webp"), source, 0644); err != nil {
+		t.Fatal(err)
+	}
+	w.startImport()
+	a := w.importer
+	l := w.importer.layout(w.Size)
+	if a.folder != w.project.Root {
+		t.Fatal("expected project chooser")
+	}
+	for i, file := range a.files {
+		if file.Name() == "images" {
+			importClick(t, w, l.files.Min.Add(image.Pt(4, 4+36*i)))
+			break
+		}
+	}
+	if a.folder != folder || len(a.files) != 1 {
+		t.Fatal(a.folder, a.files)
+	}
+	importClick(t, w, l.files.Min.Add(image.Pt(4, 4)))
+	a = w.importer
+	if a.review == nil || a.path != filepath.Join(folder, "Fragment.webp") {
+		t.Fatal("no automatic preview", a.message)
+	}
+	a.setSize(image.Pt(2, 2))
+	a.fields["x"].value = "5"
+	a.fields["y"].value = "10"
+	a.layer = "base"
+	a.slot = 1
+	w.previewImport()
+	if !a.canApply() || a.review.plan.Added != 4 || a.review.plan.Budget.Slots != 326 || a.review.plan.Name != "Fragment" {
+		t.Fatal("expected pillar preview", a.message)
+	}
+	importClick(t, w, l.controls["cancel"].Min)
+	if w.hasUnsavedChanges() || w.canRestore(false) {
+		t.Fatal("review was committed")
+	}
+}
+
+func TestImportDimensionSelection(t *testing.T) {
+	w := openGraphicsFixture(t, "gotiles")
+	w.selectArtwork(importFixture(t, w))
+	defer w.closeImport()
+	a := w.importer
+	review := a.review
+	if review == nil {
+		t.Fatal(a.message)
+	}
+	l := w.importer.layout(w.Size)
+	grid, _ := a.gridBounds(l.grid)
+	importClick(t, w, l.swatches[2].Min)
+	importClick(t, w, grid.Min)
+	review = a.review
+	columns := l.controls["columns"]
+	importClick(t, w, columns.Max.Sub(image.Pt(5, 5)))
+	w.updateImport(interaction.Input{Primary: true, Keys: []string{"A"}})
+	if lo, hi := a.fields["columns"].Selection(); lo != 0 || hi != 2 || a.fields["columns"].value != "24" || a.review != review || len(a.edits) != 1 {
+		t.Fatal("select all disturbed preview", lo, hi, a.message)
+	}
+	w.updateImport(interaction.Input{Text: []rune("128")})
+	if a.fields["columns"].value != "128" || a.review != nil || len(a.edits) != 0 {
+		t.Fatal("replacement did not reset grid")
+	}
+	w.updateImport(interaction.Input{Cursor: columns.Min.Add(image.Pt(40, 15)), Left: interaction.Button{Clicked: true, Down: true}})
+	w.updateImport(interaction.Input{Cursor: columns.Min.Add(image.Pt(14, 15)), Left: interaction.Button{Down: true}})
+	w.updateImport(interaction.Input{Text: []rune("6")})
+	if got := a.fields["columns"].value; got != "16" {
+		t.Fatal("partial replacement", got)
+	}
+	rows := l.controls["rows"]
+	importClick(t, w, rows.Min)
+	importClick(t, w, rows.Min)
+	w.updateImport(interaction.Input{Text: []rune("4")})
+	if got := a.fields["rows"].value; got != "4" {
+		t.Fatal("double-click replacement", got)
+	}
+}
+
+func TestImportTabNavigation(t *testing.T) {
+	w := openGraphicsFixture(t, "gotiles")
+	w.selectArtwork(importFixture(t, w))
+	defer w.closeImport()
+	a := w.importer
+	review := a.review
+	if review == nil {
+		t.Fatal(a.message)
+	}
+	tab := func(reverse bool, want string) {
+		t.Helper()
+		if err := w.dispatch(interaction.Input{Keys: []string{"Tab"}, Shift: reverse, Text: []rune{'\t'}}); err != nil {
+			t.Fatal(err)
+		}
+		for id, f := range a.fields {
+			if f.Focused() != (id == want) {
+				t.Fatalf("expected focus on %s, %s focused=%v", want, id, f.Focused())
+			}
+		}
+		if a.focus != want {
+			t.Fatalf("focus %q, want %q", a.focus, want)
+		}
+		if f := a.fields[want]; f != nil {
+			if start, end := f.Selection(); start != end || end != len([]rune(f.value)) {
+				t.Fatalf("%s selection %d..%d", want, start, end)
+			}
+		}
+	}
+	for _, id := range []string{"columns", "rows", "columnsSlider", "rowsSlider", "native", "ratio", "optimize", "exact", "colors", "palette0", "palette1"} {
+		tab(false, id)
+	}
+	for i := range 16 {
+		tab(false, swatchIDs[i])
+	}
+	for _, id := range []string{"background", "destination", "none", "base", "scenery", "grid", "preview"} {
+		tab(false, id)
+	}
+	tab(false, "cancel")
+	tab(false, "apply")
+	for _, id := range []string{"pencil", "pick", "erase", "crop", "lines", "smaller", "fit", "larger", "info", "settings", "name"} {
+		tab(false, id)
+	}
+	tab(true, "settings")
+	if a.review != review || w.hasUnsavedChanges() {
+		t.Fatal("focus changed preview or applied it")
+	}
+	key := func(k string) { w.updateImport(interaction.Input{Keys: []string{k}}) }
+	l := w.importer.layout(w.Size)
+	importClick(t, w, l.controls["base"].Min)
+	tab(false, "scenery")
+	tab(false, "x")
+	tab(false, "y")
+	tab(true, "x")
+	tab(true, "scenery")
+	key("Space")
+	if a.layer != "scenery" {
+		t.Fatal("space did not activate scenery")
+	}
+	l = a.layout(w.Size)
+	importClick(t, w, l.controls["palette0"].Min)
+	tab(true, "colors")
+	tab(true, "exact")
+	key("Enter")
+	if !a.exact {
+		t.Fatal("enter did not toggle checkbox")
+	}
+	l = a.layout(w.Size)
+	importClick(t, w, l.controls["columns"].Min)
+	tab(false, "rows")
+	w.updateImport(interaction.Input{Text: []rune("7")})
+	if got := a.fields["rows"].value; got != "247" {
+		t.Fatal("expected typing at end after tab", got)
+	}
+	importClick(t, w, l.controls["preview"].Min)
+	tab(false, "cancel")
+	key("Enter")
+	if w.importer != nil {
+		t.Fatal("cancel did not close importer")
+	}
+}
+
+func TestImportKeyboardCanvas(t *testing.T) {
+	w := openGraphicsFixture(t, "grimoires")
+	w.Map.SelectRoom(2)
+	w.selectArtwork(importFixture(t, w))
+	defer w.closeImport()
+	a := w.importer
+	a.setSize(image.Pt(2, 2))
+	l := w.importer.layout(w.Size)
+	importClick(t, w, l.controls["base"].Min)
+	key := func(k string) { w.updateImport(interaction.Input{Keys: []string{k}}) }
+	key("Tab")
+	key("Tab")
+	key("Tab")
+	key("Tab")
+	key("ArrowDown")
+	key("Enter")
+	if a.focus != "scene" || a.number("y") != 1 || !a.layout(w.Size).scene.In(l.body) {
+		t.Fatal("scene placement", a.focus, a.message)
+	}
+	key("Tab")
+	key("ArrowRight")
+	key("Space")
+	if len(a.edits) != 1 || a.edits[0].X != 1 {
+		t.Fatal("grid edit", a.focus, a.edits, a.message)
+	}
+	l = a.layout(w.Size)
+	importClick(t, w, l.controls["erase"].Min)
+	key("Tab")
+	if a.focus != "reset" {
+		t.Fatal("reset skipped")
+	}
+	key("Enter")
+	if len(a.edits) != 0 {
+		t.Fatal("reset failed")
+	}
+	importClick(t, w, l.controls["palette1"].Min)
+	key("Tab")
+	key("Space")
+	if a.ink != 0 {
+		t.Fatal("swatch activation failed", a.focus)
+	}
+	key("ArrowDown")
+	if a.focus != "ink8" || a.ink != 0 {
+		t.Fatal("swatch focus changed ink", a.focus, a.ink)
+	}
+
+}
+
+func TestImportKeyboardFileBrowser(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	w := openGraphicsFixture(t, "gotiles")
+	path := importFixture(t, w)
+	w.startImport()
+	defer w.closeImport()
+	key := func(k string) { w.updateImport(interaction.Input{Keys: []string{k}}) }
+	key("Tab")
+	key("Enter")
+	if w.importer != nil || w.hasUnsavedChanges() {
+		t.Fatal("picker cancel did not return to Tiles")
+	}
+	w.startImport()
+	for i, file := range w.importer.files {
+		if file.Name() == filepath.Base(path) {
+			for range i + 2 {
+				key("Tab")
+			}
+			key("Space")
+			break
+		}
+	}
+	a := w.importer
+	if a.folder != "" || a.review == nil || a.focus != "name" || a.path != path {
+		t.Fatal(a.folder, a.focus, a.message)
+	}
+}
+
+func TestImportFilenameAsEditableName(t *testing.T) {
+	w := openGraphicsFixture(t, "gotiles")
+	defer w.closeImport()
+	path := filepath.Join(w.project.Root, "Floor detail.v2.PNG")
+	if err := os.Rename(importFixture(t, w), path); err != nil {
+		t.Fatal(err)
+	}
+	w.selectArtwork(path)
+	a := w.importer
+	name := a.fields["name"]
+	if name.value != "Floor detail.v2" || !name.Focused() || name.Caret() != len(name.value) {
+		t.Fatal("initial name", name.value)
+	}
+	name.SelectAll(name.value)
+	w.updateImport(interaction.Input{Text: []rune("Custom")})
+	w.previewImport()
+	if name.value != "Custom" || a.review == nil || a.review.plan.Name != name.value {
+		t.Fatal("custom name", name.value, a.message)
+	}
+	name.value = ""
+	w.previewImport()
+	if name.value != "Floor detail.v2" || a.review == nil || a.review.plan.Name != name.value {
+		t.Fatal("restored name", name.value, a.message)
+	}
+}
+
+func TestImportFitArtwork(t *testing.T) {
+	for _, tc := range []struct{ source, want image.Point }{
+		{image.Pt(256, 192), image.Pt(32, 24)},
+		{image.Pt(16, 16), image.Pt(24, 24)},
+		{image.Pt(1600, 900), image.Pt(32, 18)},
+		{image.Pt(600, 900), image.Pt(16, 24)},
+		{image.Pt(900, 600), image.Pt(32, 21)},
+		{image.Pt(1, 500), image.Pt(1, 24)},
+		{image.Pt(500, 1), image.Pt(32, 1)},
+	} {
+		if got := fitArtwork(tc.source, roomSize); got != tc.want {
+			t.Errorf("fit %v got %v want %v", tc.source, got, tc.want)
+		}
+	}
+}
+
+func TestImportSizeSliders(t *testing.T) {
+	w := openGraphicsFixture(t, "gotiles")
+	path := filepath.Join(w.project.Root, "Wide.png")
+	var b bytes.Buffer
+	if err := png.Encode(&b, image.NewGray(image.Rect(0, 0, 160, 90))); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, b.Bytes(), 0644); err != nil {
+		t.Fatal(err)
+	}
+	w.selectArtwork(path)
+	defer w.closeImport()
+	a := w.importer
+	l := w.importer.layout(w.Size)
+	check := func(cols, rows int) {
+		t.Helper()
+		if a.number("columns") != cols || a.number("rows") != rows || a.review == nil || a.review.result.Recipe.Columns != cols || a.review.result.Recipe.Rows != rows {
+			t.Fatalf("wanted %d × %d, got %d × %d, %s", cols, rows, a.number("columns"), a.number("rows"), a.message)
+		}
+	}
+	check(32, 18)
+	if !a.lockRatio {
+		t.Fatal("expected linked dimensions")
+	}
+	slider := a.sizeSlider(l, "columns")
+	point := slider.Bounds.Min
+	w.updateImport(interaction.Input{Cursor: point, Left: interaction.Button{Clicked: true, Down: true}})
+	point.X += (slider.Bounds.Dx() - 1) * 15 / 31
+	w.updateImport(interaction.Input{Cursor: point, Left: interaction.Button{Down: true}})
+	if a.number("columns") != 16 || a.number("rows") != 9 || a.canApply() {
+		t.Fatal("drag should update both dimensions and invalidate the old plan")
+	}
+	w.updateImport(interaction.Input{Cursor: point})
+	check(16, 9)
+	w.updateImport(interaction.Input{Keys: []string{"ArrowRight"}})
+	check(17, 10)
+	importClick(t, w, l.controls["ratio"].Min)
+	importClick(t, w, l.controls["rowsSlider"].Max.Sub(image.Pt(1, 1)))
+	check(17, 24)
+	w.updateImport(interaction.Input{Keys: []string{"ArrowLeft"}})
+	check(17, 23)
+	importClick(t, w, l.controls["ratio"].Min)
+	check(17, 10)
+	importClick(t, w, l.controls["rows"].Min)
+	w.updateImport(interaction.Input{Primary: true, Keys: []string{"A"}})
+	w.updateImport(interaction.Input{Text: []rune("9")})
+	w.updateImport(interaction.Input{Keys: []string{"Enter"}})
+	check(16, 9)
+	if w.hasUnsavedChanges() {
+		t.Fatal("sizing modified the project")
+	}
+}
+
+func TestImportRailAndWorkspaceNavigation(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	w := openGraphicsFixture(t, "gotiles")
+	w.Layout(minWidth, minHeight)
+	path := importFixture(t, w)
+	_, cols, _ := ui.LayoutArtworkEditor(w.ContentBounds().Size(), 0)
+	rail := cols.Left.Add(w.ContentBounds().Min)
+	clickRail := func(i int) { importClick(t, w, ui.ToolButtonBounds(rail, i).Min.Add(image.Pt(10, 10))) }
+	clickRail(3)
+	if !w.importVisible() || w.importer.folder != w.project.Root {
+		t.Fatal("Import did not open the file picker")
+	}
+	defer w.closeImport()
+	w.selectArtwork(path)
+	a := w.importer
+	l := a.layout(w.Size)
+	if l.rail != rail || l.panel.Bounds.Overlaps(l.inspector) || l.grid.Overlaps(l.rail) {
+		t.Fatal("review does not share workspace columns")
+	}
+	if b, _ := a.gridBounds(l.grid); !b.In(l.grid) {
+		t.Fatal("cropped initial grid", b, l.grid)
+	}
+	a.fields["name"].value = "Custom"
+	for _, i := range []int{0, 1, 2} {
+		clickRail(i)
+		if w.importVisible() {
+			t.Fatal("could not leave Import", i)
+		}
+		clickRail(3)
+		if !w.importVisible() || w.importer != a || a.review == nil || a.review.plan.Name != "Custom" {
+			t.Fatal("lost import draft", i, a.message)
+		}
+	}
+	w.selectTab(shell.MapTab)
+	if w.importVisible() {
+		t.Fatal("import blocked Map")
+	}
+	w.selectTab(shell.TilesTab)
+	if !w.importVisible() || w.importer != a {
+		t.Fatal("lost review switching tabs")
+	}
+	for range len(importOrder) {
+		w.updateImport(interaction.Input{Keys: []string{"Tab"}})
+		l = a.layout(w.Size)
+		if inInspector(a.focus) && !l.controls[a.focus].In(l.body) {
+			t.Fatalf("%s focus outside inspector", a.focus)
+		}
+		for _, id := range []string{"preview", "cancel", "apply"} {
+			if !l.controls[id].In(l.inspector) || l.controls[id].Overlaps(l.body) {
+				t.Fatal("footer moved", id)
+			}
+		}
+	}
+	importClick(t, w, l.controls["cancel"].Min)
+	if w.importer != nil || w.hasUnsavedChanges() {
+		t.Fatal("cancel changed project")
+	}
+}
+
+func TestImportReplaceDraft(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	w := openGraphicsFixture(t, "gotiles")
+	path := importFixture(t, w)
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, content := range map[string][]byte{"Next.png": data, "Broken.png": []byte("bad")} {
+		if err := os.WriteFile(filepath.Join(w.project.Root, name), content, 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	w.selectArtwork(path)
+	defer w.closeImport()
+	a := w.importer
+	l := a.layout(w.Size)
+	grid, _ := a.gridBounds(l.grid)
+	importClick(t, w, l.swatches[2].Min)
+	importClick(t, w, grid.Min)
+	review := a.review
+	if review == nil || len(a.edits) != 1 {
+		t.Fatal("fixture missing pixel edit", a.message)
+	}
+	prompt := func() {
+		t.Helper()
+		importClick(t, w, ui.ToolButtonBounds(l.rail, 3).Min)
+		if !a.replace.Open || a.picking() {
+			t.Fatal("expected confirmation before opening chooser")
+		}
+	}
+	checkDraft := func() {
+		t.Helper()
+		if w.importer != a || a.review != review || len(a.edits) != 1 || a.ink != 2 || a.picking() || a.replace.Open || w.hasUnsavedChanges() {
+			t.Fatal("lost original draft")
+		}
+	}
+	pick := func(name string) {
+		t.Helper()
+		prompt()
+		importClick(t, w, a.replace.Dialog.Confirm.Min)
+		if a.folder != w.project.Root {
+			t.Fatal("missing replacement chooser", a.folder)
+		}
+		for i, file := range a.files {
+			if file.Name() == name {
+				importClick(t, w, l.files.Min.Add(image.Pt(4, 36*i+4)))
+				return
+			}
+		}
+		t.Fatal("missing file", name)
+	}
+	prompt()
+	importClick(t, w, l.controls["apply"].Min)
+	importClick(t, w, shell.NavRect(w.Size.X, 1).Min)
+	if !a.replace.Open || !w.importVisible() {
+		t.Fatal("modal allowed background input")
+	}
+	importClick(t, w, a.replace.Dialog.Cancel.Min)
+	checkDraft()
+	prompt()
+	w.updateImport(interaction.Input{Keys: []string{"Tab"}})
+	w.updateImport(interaction.Input{Keys: []string{"Enter"}})
+	checkDraft()
+	prompt()
+	w.updateImport(interaction.Input{Keys: []string{"Enter"}})
+	if !a.picking() {
+		t.Fatal("Enter did not open the picker")
+	}
+	w.updateImport(interaction.Input{Keys: []string{"Escape"}})
+	checkDraft()
+	pick("Broken.png")
+	checkDraft()
+	pick("Next.png")
+	next := w.importer
+	if next == nil || next == a || next.review == nil || next.fields["name"].value != "Next" || len(next.edits) != 0 || a.review != nil || w.hasUnsavedChanges() || w.canRestore(false) {
+		t.Fatal("replacement must start a fresh review without applying")
+	}
+}
+
+func TestNativePickerKeepsCurrentTilesView(t *testing.T) {
+	w := openGraphicsFixture(t, "gotiles")
+	defer w.closeImport()
+	done := make(chan artworkChoice, 1)
+	picker := &artworkPicker{cancel: func() {}, done: done}
+	w.importer = &artImport{picker: picker}
+	if w.importVisible() {
+		t.Fatal("empty import covered Tiles behind the picker")
+	}
+	importClick(t, w, shell.NavRect(w.Size.X, 1).Min)
+	if w.Tab != shell.TilesTab {
+		t.Fatal("picker passed input to workspace")
+	}
+	done <- artworkChoice{path: importFixture(t, w)}
+	if err := w.dispatch(interaction.Input{}); err != nil {
+		t.Fatal(err)
+	}
+	a := w.importer
+	if !w.importVisible() || a.review == nil {
+		t.Fatal("missing preview after file selection")
+	}
+	review := a.review
+	a.picker = picker
+	if !w.importVisible() {
+		t.Fatal("replacement picker hid the draft")
+	}
+	importClick(t, w, a.layout(w.Size).controls["cancel"].Min)
+	if w.importer != a || a.picker == nil {
+		t.Fatal("background click cancelled chooser or draft")
+	}
+	done <- artworkChoice{}
+	if err := w.dispatch(interaction.Input{}); err != nil {
+		t.Fatal(err)
+	}
+	if w.importer != a || a.review != review || a.picking() {
+		t.Fatal("cancel lost the draft")
+	}
+}
+
+func TestImportDungeonReplacement(t *testing.T) {
+	w, err := newWorkspace()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := w.open(t.TempDir()); err != nil {
+		t.Fatal(err)
+	}
+	defer w.tiles.Dispose()
+	defer w.closeImport()
+	w.selectArtwork(importFixture(t, w))
+	before := len(w.Logs.Lines)
+	path := "../../../../docs/games/grimoires/art/environments/dungeon/concept.webp"
+	w.selectArtwork(path)
+	a := w.importer
+	if a.path != path || !a.canApply() || a.original == nil {
+		t.Fatal(a.path, a.message, w.Logs.Latest.Text)
+	}
+	if len(w.Logs.Lines) != before+1 || !strings.Contains(w.Logs.Latest.Text, "Opened concept.webp") || strings.Contains(w.Logs.Latest.Text, "reduced") {
+		t.Fatal(w.Logs.Latest.Text)
+	}
+	if a.number("columns") != 32 || a.number("rows") != 24 || a.review.plan.Stored <= 512 {
+		t.Fatal("unexpected reduction")
+	}
+	l := a.layout(w.Size)
+	importClick(t, w, l.controls["native"].Min.Add(image.Pt(5, 5)))
+	if !a.native || a.number("columns") != 91 || a.number("rows") != 68 || a.enabled("ratio") || !a.canApply() {
+		t.Fatal("original size", a.message)
+	}
+	w.previewImport()
+	if len(w.Logs.Lines) != before+1 {
+		t.Fatal("repeat preview logged")
+	}
+	if err := w.applyImport(); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(w.Logs.Lines[len(w.Logs.Lines)-1].Text, "Imported concept") || w.Logs.Latest.Kind != ui.StatusSuccess {
+		t.Fatal(w.Logs.Latest)
+	}
+}
+
+func TestImportBasePreservesMissingAssets(t *testing.T) {
+	w := openGraphicsFixture(t, "gotiles")
+	cfg, err := w.project.ReadConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows := tilemap.NewLayers().Visual
+	for _, row := range rows {
+		for x := range row {
+			row[x].TileID = 1
+		}
+	}
+	cfg.Tilemap = &rows
+	if err = w.project.SaveConfig(cfg); err != nil {
+		t.Fatal(err)
+	}
+	if err = w.open(w.project.Root); err != nil {
+		t.Fatal(err)
+	}
+	w.selectArtwork(importFixture(t, w))
+	w.importer.setSize(image.Pt(2, 2))
+	w.importer.layer = "base"
+	w.previewImport()
+	if !w.importer.canApply() {
+		t.Fatal(w.importer.message)
+	}
+	planned := w.importer.review.plan.Manifest
+	if err = w.applyImport(); err != nil {
+		t.Fatal(err)
+	}
+	if err = w.save(); err != nil {
+		t.Fatal(err)
+	}
+	saved, err := w.project.ReadConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if saved.Sound != nil || saved.ActorLibrary != nil || saved.Environment != nil || saved.Scenery != nil {
+		t.Fatal("unrelated assets added")
+	}
+	if !reflect.DeepEqual(saved.Tiles, planned.Tiles) || !reflect.DeepEqual(saved.Tilemap, planned.Tilemap) {
+		t.Fatal("sheet or map differs from preview")
+	}
+}

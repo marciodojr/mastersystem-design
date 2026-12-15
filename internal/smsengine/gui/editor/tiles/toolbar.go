@@ -85,6 +85,19 @@ func (e *editor) drawToolbar(s *ebiten.Image, l editorLayout) {
 	})
 }
 
+var importIcons = map[string]string{
+	"base": "Room", "scenery": "Set", "apply": "Check",
+	"full": "Sel", "cancel": "Clear", "useCrop": "Check",
+	"pencil": "Pencil", "pick": "Pick", "erase": "Erase", "reset": "Clear",
+	"crop": "Crop", "uncrop": "Sel", "lines": "Grid", "smaller": "-", "fit": "Fit", "larger": "+",
+}
+
+// DrawImportTool uses the same glyphs and button size as the Tiles editor.
+func (v *View) DrawImportTool(screen *ebiten.Image, r image.Rectangle, id string, state ui.ButtonState) {
+	icon := importIcons[id]
+	theme.DrawIconButton(screen, v.face, r, ImportLabel(id), state, func(x, y float32, tint color.Color) { drawToolIcon(screen, icon, x, y, tint) })
+}
+
 func drawToolIcon(s *ebiten.Image, icon string, cx, cy float32, tint color.Color) {
 	if transform, ok := tileTransforms[icon]; ok {
 		tilepreview.DrawTransformIcon(s, cx, cy, transform, tint)
@@ -109,6 +122,11 @@ func drawToolIcon(s *ebiten.Image, icon string, cx, cy float32, tint color.Color
 				stroke(i, j, i, j+(9-j)*.6)
 			}
 		}
+	case "Crop":
+		stroke(4, 0, 4, 14)
+		stroke(4, 14, 18, 14)
+		stroke(0, 4, 14, 4)
+		stroke(14, 4, 14, 18)
 	case "Room":
 		stroke(0, 9, 9, 1)
 		stroke(9, 1, 18, 9)
@@ -160,6 +178,9 @@ func drawToolIcon(s *ebiten.Image, icon string, cx, cy float32, tint color.Color
 		stroke(18, 13, 18, 18)
 	case "Line":
 		stroke(0, 18, 18, 0)
+	case "Check":
+		stroke(1, 9, 7, 15)
+		stroke(6, 15, 17, 3)
 	case "Clear":
 		stroke(2, 2, 16, 16)
 		stroke(2, 16, 16, 2)

@@ -54,4 +54,4 @@ The runtime calls `sms.StartEffect` and `sms.StepEffect` still play individual e
 
 ## Verify the copy
 
-Run `smsengine-cli build -o migrated.sms smsengine.json` in the project folder. Compare the ROM with the original. Open the copy with `smsengine open .`, check artwork, collision and entity positions in each room, then preview the effects in Sound. Save, reopen and rebuild. If you renamed or reordered asset bindings, [regenerate the Go declarations](../guides/smsengine-workspace.md#resolve-manifest-assets-in-your-editor).
+Run `smsengine-cli rom build -o migrated.sms smsengine.json` in the project folder. Compare the ROM with the original. Open the copy with `smsengine project open .`, check artwork, collision and entity positions in each room, then preview the effects in Sound. Save, reopen and rebuild. If you renamed or reordered asset bindings, [regenerate the Go declarations](../guides/smsengine-workspace.md#resolve-manifest-assets-in-your-editor).

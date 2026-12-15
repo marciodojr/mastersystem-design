@@ -1,6 +1,6 @@
 # Master System Emulator and ROM Development Kit
 
-A Go emulator and development kit for the North American NTSC Sega Master System II. Run a ROM with `smsengine play <rom-file>`. `smsengine` combines ROM build and asset commands with the project workspace and playback in one app and requires a graphical session at startup. `smsengine-cli` is the separate display-free CLI. Run `smsengine open <folder>` to open or create a game project in the workspace. [Migrating from an earlier version](docs/user-manual.md#migrate-to-smsengine-open)
+A Go emulator and development kit for the North American NTSC Sega Master System II. Run a ROM with `smsengine rom play <rom-file>`. `smsengine` combines ROM build and asset commands with the project workspace and playback in one app and requires a graphical session at startup. `smsengine-cli` is the separate display-free CLI. Run `smsengine project open <folder>` to open or create a game project in the workspace. [Command reference](docs/user-manual.md#command-scopes)
 
 ![The player walks past the village fountain, through the east gate into the forest, and back again.](docs/images/grimoires-walk.gif)
 

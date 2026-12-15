@@ -7,6 +7,17 @@ groups:
   history:
     - {id: undo, label: "Undo"}
     - {id: redo, label: "Redo"}
+  sheet:
+    - {id: open, label: Sheet}
+    - {id: patterns, label: Patterns}
+    - {id: local, label: This occurrence}
+    - {id: shared, label: Shared pattern}
+    - {id: confirm, label: "Update linked patterns?"}
+    - {id: apply, label: "Update shared"}
+    - {id: hint, label: "Shift range · Ctrl toggle"}
+    - {id: place, label: "To Map"}
+    - {id: applySize, label: "Resize"}
+    - {id: create, label: "Create sheet"}
   views:
     - {id: pixels, label: "Pixels"}
     - {id: room, label: "Room"}
@@ -37,10 +48,59 @@ groups:
     - {id: browse, label: "Browse"}
     - {id: publish, label: "Publish"}
   sets:
+    - {id: artwork, label: "Import artwork"}
+    - {id: new_sheet, label: "New sheet"}
+    - {id: resize_sheet, label: "Resize sheet"}
+    - {id: arrange_sheet, label: "Arrange as sheet"}
     - {id: new, label: "New tile set"}
     - {id: rename, label: "Rename tile set"}
     - {id: duplicate, label: "Duplicate tile set"}
     - {id: remove, label: "Remove tile set"}
+  importer:
+    - {id: info, label: "Import info"}
+    - {id: settings, label: "Tile set"}
+    - {id: colors, label: "Palette"}
+    - {id: pencil, label: "Pencil"}
+    - {id: pick, label: "Pick"}
+    - {id: erase, label: "Erase"}
+    - {id: crop, label: "Crop"}
+    - {id: cropDrag, label: "Drag to select an area to keep."}
+    - {id: cropArea, label: "Drag edges or corners to resize."}
+    - {id: cropMove, label: "Arrows move the selection."}
+    - {id: cropResize, label: "Shift + arrows resize it."}
+    - {id: cropReset, label: "Cropping resets pixel corrections."}
+    - {id: cropFile, label: "The source file stays unchanged."}
+    - {id: uncrop, label: "Uncrop"}
+    - {id: lines, label: "Grid"}
+    - {id: smaller, label: "Zoom out"}
+    - {id: fit, label: "Fit"}
+    - {id: larger, label: "Zoom in"}
+    - {id: useCrop, label: "Use crop"}
+    - {id: full, label: "Full image"}
+    - {id: tool, label: "Import"}
+    - {id: title, label: "Import artwork"}
+    - {id: preview, label: "Preview"}
+    - {id: name, label: "Tile Set name"}
+    - {id: columns, label: "Columns"}
+    - {id: rows, label: "Rows"}
+    - {id: native, label: "Original size"}
+    - {id: ratio, label: "Keep aspect ratio"}
+    - {id: optimize, label: "Reuse flips and rotations"}
+    - {id: exact, label: "Exact pixel grid"}
+    - {id: background, label: "Set backdrop ·"}
+    - {id: destination, label: "Destination"}
+    - {id: none, label: "Set only"}
+    - {id: base, label: "Base"}
+    - {id: scenery, label: "Scenery"}
+    - {id: x, label: "Column"}
+    - {id: y, label: "Row"}
+    - {id: source, label: "Source"}
+    - {id: scene, label: "Scene 1×"}
+    - {id: pixels, label: "Indexed pixels"}
+    - {id: reset, label: "Reset edits"}
+    - {id: apply, label: "Apply"}
+    - {id: cancel, label: "Cancel"}
+    - {id: up, label: "Up"}
   tiles:
     - {id: add, label: "Add tile"}
     - {id: duplicate, label: "Duplicate tile"}

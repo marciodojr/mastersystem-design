@@ -69,9 +69,33 @@ func (editor *editor) selectMode(mode tileMode) {
 	}
 }
 
+func ImportButton(rail image.Rectangle) image.Rectangle {
+	return ui.ToolButtonBounds(rail, len(generatedTileModes))
+}
+
+func ReplaceImportPrompt() ui.DialogPrompt { return replaceImportPrompt }
+
 func (editor *editor) clickMode(cursor image.Point, layout editorLayout) bool {
+	if editor.importArtwork != nil && cursor.In(ImportButton(layout.rail)) {
+		editor.openImport()
+		return true
+	}
+	return editor.SelectRailMode(cursor, layout.rail)
+}
+
+func (editor *editor) openImport() {
+	if editor.importArtwork != nil {
+		editor.cancelStroke()
+		editor.releaseInput()
+		editor.cursor = image.Pt(-1, -1)
+		editor.importArtwork()
+	}
+}
+
+// SelectRailMode routes clicks on the three persistent Tiles modes.
+func (editor *editor) SelectRailMode(cursor image.Point, rail image.Rectangle) bool {
 	for index, control := range generatedTileModes {
-		if cursor.In(layout.mode(index)) {
+		if cursor.In(ui.ToolButtonBounds(rail, index)) {
 			editor.selectMode(control.Mode)
 			return true
 		}

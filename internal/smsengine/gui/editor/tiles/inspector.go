@@ -28,7 +28,10 @@ type colorPanel struct {
 func (v *View) SetAlternatePalette(bank [tile.Colors]byte) { v.colors.alternate = &bank }
 
 func (e *editor) bank(second bool) [tile.Colors]byte {
-	return e.previewBank(e.selectedTile, second)
+	if second {
+		return e.setPalette(e.activeSet(), 1)
+	}
+	return e.setPalette(e.activeSet(), 0)
 }
 
 func (e *editor) previewBank(index int, second bool) [tile.Colors]byte {
@@ -81,8 +84,15 @@ func sectionHeight(id string) int {
 func (e *editor) inspect(s *ebiten.Image, l editorLayout, left, right bool) {
 	p := &e.colors
 	r := l.inspector.Inset(8)
-	total := 0
+	sheetHeight := 0
+	if e.sheet != nil {
+		sheetHeight = 80 + min(256, e.art.bounds().Dy())
+	}
+	total := sheetHeight
 	for i, sec := range tileSections {
+		if sec.id == "preview" && e.sheet != nil {
+			continue
+		}
 		total += 28
 		if sec.collapsed == p.toggled[i] {
 			total += sectionHeight(sec.id)
@@ -110,7 +120,14 @@ func (e *editor) inspect(s *ebiten.Image, l editorLayout, left, right bool) {
 		}
 		return left && hit(b)
 	}
+	if e.sheet != nil {
+		e.drawSheetInfo(s, box(x, y, w, sheetHeight), button)
+		y += sheetHeight
+	}
 	for i, sec := range tileSections {
+		if sec.id == "preview" && e.sheet != nil {
+			continue
+		}
 		closed := sec.collapsed != p.toggled[i]
 		head := box(x, y, w, 26)
 		if left && hit(head) {

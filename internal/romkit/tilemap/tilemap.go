@@ -6,7 +6,6 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"fmt"
-	"slices"
 
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 )
@@ -23,38 +22,20 @@ const (
 	priorityFlag   = 1 << 12
 )
 
-type Transform string
+type Transform = tile.Transform
 
 const (
-	Identity         Transform = ""
-	FlipHorizontal   Transform = "flip-horizontal"
-	FlipVertical     Transform = "flip-vertical"
-	Rotate90         Transform = "rotate-90"
-	Rotate180        Transform = "rotate-180"
-	Rotate270        Transform = "rotate-270"
-	FlipDiagonal     Transform = "flip-diagonal"
-	FlipAntidiagonal Transform = "flip-antidiagonal"
+	Identity         = tile.Identity
+	FlipHorizontal   = tile.FlipHorizontal
+	FlipVertical     = tile.FlipVertical
+	Rotate90         = tile.Rotate90
+	Rotate180        = tile.Rotate180
+	Rotate270        = tile.Rotate270
+	FlipDiagonal     = tile.FlipDiagonal
+	FlipAntidiagonal = tile.FlipAntidiagonal
 )
 
-// Orientations are ordered by clockwise quarter turns, first without a
-// reflection and then with a horizontal reflection applied before rotation.
-var orientations = []Transform{
-	Identity, Rotate90, Rotate180, Rotate270,
-	FlipHorizontal, FlipAntidiagonal, FlipVertical, FlipDiagonal,
-}
-
-// Then applies next to the already transformed tile.
-func (transform Transform) Then(next Transform) Transform {
-	current := slices.Index(orientations, transform)
-	operation := slices.Index(orientations, next)
-	turns := current % 4
-	if operation >= 4 {
-		turns = -turns
-	}
-	reflection := (current ^ operation) & 4
-	rotation := (operation%4 + turns + 4) % 4
-	return orientations[reflection+rotation]
-}
+var orientations = tile.Orientations()
 
 // Cell references a pattern by slot in memory or by ID in a saved project.
 type Cell struct {
@@ -93,40 +74,38 @@ func (cell *Cell) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// Apply returns the pattern as drawn with the transform.
-func (transform Transform) Apply(pattern tile.Tile) tile.Tile {
-	if transform == Identity {
-		return pattern
-	}
-	const edge = tile.Side - 1
-	var result tile.Tile
-	for y := range tile.Side {
-		for x := range tile.Side {
-			sx, sy := x, y
-			switch transform {
-			case FlipHorizontal:
-				sx = edge - x
-			case FlipVertical:
-				sy = edge - y
-			case Rotate90:
-				sx, sy = y, edge-x
-			case Rotate180:
-				sx, sy = edge-x, edge-y
-			case Rotate270:
-				sx, sy = edge-y, x
-			case FlipDiagonal:
-				sx, sy = y, x
-			case FlipAntidiagonal:
-				sx, sy = edge-y, edge-x
-			}
-			result[y*tile.Side+x] = pattern[sy*tile.Side+sx]
-		}
-	}
-	return result
-}
-
 // Encode returns the name table and any new patterns to append to the tile export.
 func Encode(rows [][]Cell, tiles []tile.Tile) ([]byte, []tile.Tile, error) {
+	return encode(rows, tiles, nil)
+}
+
+// rotationMatch preserves the original exact/180° lookup for existing
+// projects. Optimized sheets can also share quarter-turns with diagonals.
+func rotationMatch(patterns map[tile.Tile]int, target tile.Tile, optimize bool) (int, uint16, bool) {
+	if optimize {
+		index, flip, found := tile.MatchFlips(patterns, target)
+		return index, hardwareFlags(flip), found
+	}
+	if index, ok := patterns[target]; ok {
+		return index, 0, true
+	}
+	index, ok := patterns[Rotate180.Apply(target)]
+	return index, horizontalFlag | verticalFlag, ok
+}
+
+func hardwareFlags(t Transform) uint16 {
+	switch t {
+	case FlipHorizontal:
+		return horizontalFlag
+	case FlipVertical:
+		return verticalFlag
+	case Rotate180:
+		return horizontalFlag | verticalFlag
+	}
+	return 0
+}
+
+func encode(rows [][]Cell, tiles []tile.Tile, optimized map[int]bool) ([]byte, []tile.Tile, error) {
 	if len(rows) != Rows {
 		return nil, nil, fmt.Errorf("tilemap must have %d rows", Rows)
 	}
@@ -153,13 +132,8 @@ func Encode(rows [][]Cell, tiles []tile.Tile) ([]byte, []tile.Tile, error) {
 			}
 			var flags uint16
 			switch cell.Transform {
-			case Identity:
-			case FlipHorizontal:
-				flags = horizontalFlag
-			case FlipVertical:
-				flags = verticalFlag
-			case Rotate180:
-				flags = horizontalFlag | verticalFlag
+			case Identity, FlipHorizontal, FlipVertical, Rotate180:
+				flags = hardwareFlags(cell.Transform)
 			case Rotate90, Rotate270, FlipDiagonal, FlipAntidiagonal:
 				base := Rotate90
 				if cell.Transform == FlipDiagonal || cell.Transform == FlipAntidiagonal {
@@ -169,11 +143,9 @@ func Encode(rows [][]Cell, tiles []tile.Tile) ([]byte, []tile.Tile, error) {
 				if cell.Transform != base {
 					flags = horizontalFlag | verticalFlag
 				}
-				if existing, ok := patterns[pattern]; ok {
+				if existing, extra, ok := rotationMatch(patterns, pattern, optimized[index]); ok {
 					index = existing
-				} else if existing, ok := patterns[Rotate180.Apply(pattern)]; ok {
-					index = existing
-					flags ^= horizontalFlag | verticalFlag
+					flags ^= extra
 				} else {
 					index = len(tiles) + len(generated)
 					if index >= PatternLimit {

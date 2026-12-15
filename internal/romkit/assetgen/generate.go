@@ -26,12 +26,8 @@ func Grass(seed uint64, count int) ([]tile.Project, error) {
 	return Terrain("Grass", seed, count)
 }
 
-// Terrain generates compatible floor and wall variants for the selected material.
-func Terrain(material string, seed uint64, count int) ([]tile.Project, error) {
-	if err := checkCount(count); err != nil {
-		return nil, err
-	}
-	random := rand.New(rand.NewPCG(seed, 1))
+// TerrainPalette returns the ordered colors used by a terrain recipe.
+func TerrainPalette(material string) ([tile.Colors]byte, error) {
 	var palette [tile.Colors]byte
 	switch material {
 	case "Grass":
@@ -45,7 +41,20 @@ func Terrain(material string, seed uint64, count int) ([]tile.Project, error) {
 	case "Stone":
 		palette = [tile.Colors]byte{0x00, 0x15, 0x29, 0x3a, 0x15, 0x2a, 0x3a}
 	default:
-		return nil, fmt.Errorf("unknown terrain material %q", material)
+		return palette, fmt.Errorf("unknown terrain material %q", material)
+	}
+	return palette, nil
+}
+
+// Terrain generates compatible floor and wall variants for the selected material.
+func Terrain(material string, seed uint64, count int) ([]tile.Project, error) {
+	if err := checkCount(count); err != nil {
+		return nil, err
+	}
+	random := rand.New(rand.NewPCG(seed, 1))
+	palette, err := TerrainPalette(material)
+	if err != nil {
+		return nil, err
 	}
 	wall, left, right := terrainWall(material)
 	seen := make(map[[2]tile.Tile]bool)

@@ -64,7 +64,7 @@ The Go ROM examples use the `smsrom` build tag. Enable it in this workspace so V
 
 4. Save the settings and open [the Go pickup demo](romkit/examples/gopickup/cmd/main.go). Run **Go to Definition** on `GemTiles`. It should open [manifest_assets.go](romkit/examples/gopickup/cmd/manifest_assets.go). If VS Code still reports the name as undefined, run **Go: Restart Language Server** from the Command Palette.
 
-If you changed the manifest, regenerate `manifest_assets.go` using the [kit guide](docs/guides/smsengine-workspace.md#resolve-manifest-assets-in-your-editor). Build the ROM with `smsengine build` as described in the [pickup demo walkthrough](docs/guides/interactive-pickup-demo.md).
+If you changed the manifest, regenerate `manifest_assets.go` using the [kit guide](docs/guides/smsengine-workspace.md#resolve-manifest-assets-in-your-editor). Build the ROM with `smsengine rom build` as described in the [pickup demo walkthrough](docs/guides/interactive-pickup-demo.md).
 
 ## Try a Small Change
 
@@ -137,6 +137,8 @@ Before an authorized publication, review the full candidate, confirm the intende
 
 For a new drawing or visual edit, start with the [art collections](docs/games/grimoires/art-direction.md). Follow the [proposal and review process](docs/games/grimoires/art/README.md) or invoke [`$draw-grimoires-art`](.agents/skills/draw-grimoires-art/SKILL.md). Keep each drawing, view or pose in a separate file under its subject. Assemble galleries with Markdown links. Show the concept first and wait for approval of the specific revision before editing the game. The skill includes a read-only lookup for shared tiles and poses.
 
+Use [`$convert-tile-set`](.agents/skills/convert-tile-set/SKILL.md) to preview and import approved artwork with `smsengine-cli`. Keep the recipe, preview, layout and savings report. Use [`$place-tile-set`](.agents/skills/place-tile-set/SKILL.md) to inspect a saved sheet, review map changes, apply the matching token and verify the ROM. To practice both skills without changing a game, run the orientation exercise in the first skill and continue in the same shell with the second. The [CLI walkthrough](docs/guides/import-tile-sets.md) covers a disposable Grimoires copy.
+
 After implementation, compare the result at game scale, check other uses of shared patterns and follow the ROM checks below. Use the [return journey](docs/milestones/98-return-journey.md#reproduce-the-captures) for current dungeon and chamber routes.
 
 ## ROMs and Licenses
@@ -158,6 +160,8 @@ When changing the ROM kit build or asset pipeline, run `go test -count=1 -v ./in
 To check the combined editor-to-ROM workflow, run `go test -count=1 -v ./internal/romkit/rombuild -run '^TestGoPickupDemoROM$'`. It compares builds from the bundled assets and fresh exports with an empty tool search path and verifies all four directions, screen bounds, both gem colors, and both one-shot effects. To substitute actual editor exports, use the [pickup export test flags](docs/guides/interactive-pickup-demo.md#verify-rom-behavior-and-editor-exports). See the [pickup demo walkthrough](docs/guides/interactive-pickup-demo.md).
 
 For changes to the library room, run `go test -count=1 -v ./internal/romkit/rombuild -run '^TestLibraryRoom'`. It checks catalog provenance, reproducible exports, movement, music looping, cue interruption, and completion silence. [Library Room verification](romkit/examples/golibraryroom/README.md#verify-the-saved-project)
+
+For [Tile Set imports](docs/guides/import-tile-sets.md), run `go test -count=1 ./internal/romkit/artwork ./internal/smsengine/cli ./internal/romkit`. Exercise preview and apply on a disposable project. Compare the saved sheet and exported pattern budget after reopening.
 
 When changing the batch generator, run `go test -count=1 ./internal/smsengine/cli ./internal/romkit/assetgen ./internal/romkit/rombuild ./romkit/library`. The batch tests check same-seed output and editable project round trips. [Pilot batch commands](docs/guides/generate-assets.md#generate-batches-from-the-command-line)
 
@@ -219,5 +223,7 @@ mkdir -p romkit/build/bin
 go build -o romkit/build/bin/ ./cmd/smsengine-cli ./cmd/smsengine
 go test ./internal/playback ./internal/smsengine/cli ./cmd/smsengine-cli
 ```
+
+Register shared Cobra commands in [the CLI package](internal/smsengine/cli/) and desktop commands in [the GUI package](internal/smsengine/gui/). Group actions by [resource](docs/user-manual.md#command-scopes), with shared catalog operations under `library`. Give each action a long description covering its inputs, outputs and side effects. Supply example arguments so the command tree can prefix the correct executable and path. Use [standard pflag spelling](docs/user-manual.md#command-flags-in-v1170) in examples. Check `romkit/build/bin/smsengine-cli tilesets convert --help` and run the [Tile Set walkthrough](docs/guides/import-tile-sets.md) when changing import flags. Keep reports on stdout and diagnostics on stderr.
 
 For broader headless checks, select packages whose test binaries do not import Ebitengine. Use `smsengine-cli` for display-free CLI operations. Run `smsengine` workspace, editor and playback checks in a graphical session. [Startup decision](docs/frontend-decisions/31-smsengine-startup.md)

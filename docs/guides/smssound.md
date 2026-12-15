@@ -4,7 +4,7 @@ Open or create a project folder from the repository root, then choose **Sound** 
 
 ```sh
 # export EGL_PLATFORM=x11
-go run ./cmd/smsengine open romkit/build/sound-study
+go run ./cmd/smsengine project open romkit/build/sound-study
 ```
 
 Uncomment the setting if the editor hits the documented Wayland startup crash. [Linux runtime guidance](../user-manual.md#linux-runtime-guidance)
@@ -60,7 +60,7 @@ For a generated cue, choose **Add to project** first. Open **Library → Publish
 Create a named effect for each exercise with **Add effect**. Switch between them with the bottom effect cards and press **Space** to preview the selected effect from the start. Drag the sliders to explore settings, or click a number to type the exact frame count, tone period, or attenuation. Press **Enter** to apply it or **Escape** to cancel. The frame slider gives smaller values more room, which makes short effects easier to adjust. A duplicated step starts with the previous step’s settings. Set any channel omitted from the new step to **Hold**.
 
 ```sh
-go run ./cmd/smsengine open romkit/build/sound-exercises
+go run ./cmd/smsengine project open romkit/build/sound-exercises
 ```
 
 ### Menu confirmation

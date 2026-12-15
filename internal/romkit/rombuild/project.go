@@ -70,11 +70,16 @@ func GoAssetDeclarations(manifestPath string) ([]byte, error) {
 
 // ReadProject parses a version 3 manifest without reading sources or assets.
 func ReadProject(path string) (Manifest, error) {
-	var manifest Manifest
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return manifest, err
+		return Manifest{}, err
 	}
+	return ParseProject(data)
+}
+
+// ParseProject validates the exact bytes reviewed by an asset operation.
+func ParseProject(data []byte) (Manifest, error) {
+	var manifest Manifest
 	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&manifest); err != nil {

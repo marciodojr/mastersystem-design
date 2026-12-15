@@ -11,12 +11,12 @@ mkdir -p romkit/build
 demo=$(mktemp -d romkit/build/workspace-demo.XXXXXX)
 cp -R romkit/examples/gopickup/. "$demo/"
 # EGL_PLATFORM=x11
-romkit/build/bin/smsengine open "$demo"
+romkit/build/bin/smsengine project open "$demo"
 ```
 
 Run the full example in the same shell so `$demo` contains the folder created by `mktemp`. Relative paths resolve from the directory where you launch the built executable. If the documented Wayland startup crash occurs, prefix the launch command with `EGL_PLATFORM=x11`. [Linux runtime guidance](../user-manual.md#linux-runtime-guidance)
 
-To start fresh, run `smsengine open path/to/new-folder`. Pass `.` explicitly to use the current directory. SMS Engine reads the project manifest (`smsengine.json`) or creates a starter manifest and Go source file. Each example stores its editable assets and ROM asset bindings in that file. The editors load the saved assets when you open it.
+To start fresh, run `smsengine project open path/to/new-folder`. Pass `.` explicitly to use the current directory. SMS Engine reads the project manifest (`smsengine.json`) or creates a starter manifest and Go source file. Each example stores its editable assets and ROM asset bindings in that file. The editors load the saved assets when you open it.
 
 If you have an older project with separate editor files, use a migrated example as the configuration template and move your sources under `cmd/` or `internal/`. Copy the editable tile and sound data into the matching fields of `smsengine.json`. The engine leaves legacy files in place. [Configuration format](smsengine-workspace.md#project-configuration)
 
@@ -29,7 +29,7 @@ From the repository root, run these commands in one shell after building the too
 ```sh
 trees=$(mktemp -d)
 cp -R internal/romkit/rombuild/testdata/trees/. "$trees/"
-romkit/build/bin/smsengine open -library-dir "$trees/library" "$trees/source"
+romkit/build/bin/smsengine project open --library-dir "$trees/library" "$trees/source"
 ```
 
 1. In **Palettes → Library → Publish**, select **Forest**, then choose **Publish** under **Palette information** and confirm.
@@ -39,7 +39,7 @@ romkit/build/bin/smsengine open -library-dir "$trees/library" "$trees/source"
 Open the destination from the same shell.
 
 ```sh
-romkit/build/bin/smsengine open -library-dir "$trees/library" "$trees/scene"
+romkit/build/bin/smsengine project open --library-dir "$trees/library" "$trees/scene"
 ```
 
 4. In **Tiles → Library → Browse**, select **Tree**. The warning identifies slot 0 because Forest differs from Summer. Slot 1 has no assigned preview. Choose **Import set and open in Editor**. The Tile editor keeps Forest for preview. Map still uses Summer and Autumn.
@@ -49,7 +49,7 @@ romkit/build/bin/smsengine open -library-dir "$trees/library" "$trees/scene"
 To compare the desktop ROM with a display-free build, close the window and run the following commands. A successful `cmp` prints nothing.
 
 ```sh
-romkit/build/bin/smsengine-cli build -o "$trees/cli.sms" "$trees/scene/smsengine.json"
+romkit/build/bin/smsengine-cli rom build -o "$trees/cli.sms" "$trees/scene/smsengine.json"
 cmp "$trees/scene/build/game.sms" "$trees/cli.sms"
 ```
 
@@ -97,7 +97,7 @@ If a build fails, open **Log** for the diagnostic. Map errors identify the zero-
 Play the saved ROM outside the workspace with the following command.
 
 ```sh
-romkit/build/bin/smsengine play "$demo/build/game.sms"
+romkit/build/bin/smsengine rom play "$demo/build/game.sms"
 ```
 
 If a build reports that a generated asset must be a regular file, check the named path under `build/assets/`. Move any folder or symbolic link occupying that filename to a safe location, then rebuild.
@@ -110,7 +110,7 @@ Build the commands using the [shared playback setup](../../CONTRIBUTING.md#build
 mkdir -p romkit/build
 room=$(mktemp -d romkit/build/pickup-room.XXXXXX)
 cp -R romkit/examples/gopickuproom/. "$room/"
-romkit/build/bin/smsengine open "$room"
+romkit/build/bin/smsengine project open "$room"
 ```
 
 Use the arrow keys to move. Clear the room by collecting all seven pickups. The score counter is at the bottom left and the coin counter is at the bottom right. Each pickup plays a short chime. **ROOM CLEAR** appears between the counters after the last pickup. Use **Restart** to start again.
@@ -119,10 +119,10 @@ Use the arrow keys to move. Clear the room by collecting all seven pickups. The 
 2. Right-click the spinning coin at row 10, column 13 to select it. Press **M**, then click row 10, column 14 to move it. Press **Delete** to remove a selected placement. Coordinates are zero-based. Save the change.
 3. Open **Emulator** and choose **Build & Play**, or choose **Build** and then **Play**. Move right along row 11 to collect both gems, then up at column 14 to collect the relocated coin.
 4. Collect the other four coins at row 8, columns 6 and 22, and row 19, columns 22 and 23. Row 11 is an open east–west route. Approach the lower-right coins by moving south along column 22. To check collision, approach the lower-left trunk at row 19, column 6, from row 20 and press Up.
-5. Open the same saved cartridge with `smsengine play` from the same shell.
+5. Open the same saved cartridge with `smsengine rom play` from the same shell.
 
 ```sh
-romkit/build/bin/smsengine play "$room/build/game.sms"
+romkit/build/bin/smsengine rom play "$room/build/game.sms"
 ```
 
 [Linux window startup guidance](../user-manual.md#linux-runtime-guidance)
@@ -137,7 +137,7 @@ Map adds the [export bindings](../rom-development/14-kit-tooling-and-asset-contr
 
 ## Paint a room
 
-Copy the [Pickup Room project](../../romkit/examples/gopickuproom) to a writable directory and open the copy with `smsengine open`.
+Copy the [Pickup Room project](../../romkit/examples/gopickuproom) to a writable directory and open the copy with `smsengine project open`.
 
 1. Open **Map** and click a tile in the **Brush** grid on the right. Use the set selector or enter a decimal or hexadecimal tile number in **Find tile ID**. Scroll over the grid to browse. Use **Ctrl+wheel** (**Command+wheel** on macOS) over the tile grid to zoom from **1× to 8×**. Tile boundaries are shown by default. Use the **Grid** button in **Brush** to toggle them independently of the map canvas grid. Use **IDs** to show tile numbers. The **Brush** preview sits above the grid. Click or drag on the room to paint. Release to finish a stroke, or press **Esc** while dragging to cancel it. Tile 0 is the blank tile in this example.
 2. Select **Save**. Reopen the folder and select **Map** to check the saved room.
@@ -278,7 +278,7 @@ The Go examples with assets include `manifest_assets.go`. It declares the names 
 For a new version 3 project, or when changing asset names, types, or order, regenerate the file beside your Go source. For example, from the repository root, run:
 
 ```sh
-go run ./cmd/smsengine-cli asset-declarations romkit/examples/gopickup/smsengine.json > romkit/examples/gopickup/cmd/manifest_assets.go
+go run ./cmd/smsengine-cli project declarations romkit/examples/gopickup/smsengine.json > romkit/examples/gopickup/cmd/manifest_assets.go
 ```
 
 Keep the generated file out of the manifest's `sources` list. The ROM compiler already declares the asset names internally and binds them to the ROM data. The declaration command reads only the manifest, so it works before you export the assets.

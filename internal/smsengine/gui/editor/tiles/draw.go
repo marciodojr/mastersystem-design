@@ -22,20 +22,7 @@ func (editor *editor) Draw(screen *ebiten.Image) {
 		rect(screen, region, theme.Panel)
 	}
 	editor.tip = ""
-	for index, control := range generatedTileModes {
-		bounds := layout.mode(index)
-		state := ui.ButtonDefault
-		switch {
-		case editor.mode() == control.Mode:
-			state = ui.ButtonSelected
-		case editor.cursor.In(bounds):
-			state = ui.ButtonHovered
-		}
-		theme.DrawIconButton(screen, editor.face, bounds, control.Label, state,
-			func(x, y float32, tint color.Color) {
-				ui.DrawModeIcon(screen, [...]string{"editor", "generator", "library"}[control.Icon], x, y, tint)
-			})
-	}
+	editor.drawRail(screen, layout.rail, editor.cursor, false)
 	if !layout.browser.Empty() {
 		ui.CursorTarget(screen, layout.browserGrip(), ebiten.CursorShapeNSResize)
 		if editor.docks[editor.mode()].resizing {
@@ -53,6 +40,9 @@ func (editor *editor) Draw(screen *ebiten.Image) {
 		editor.drawMenus(screen, layout)
 	}
 	editor.drawTip(screen)
+	if editor.arrangement != nil {
+		editor.drawArrangement(screen)
+	}
 	if editor.confirmDialog.Open {
 		theme.DrawConfirmDialog(screen, editor.face, editor.confirmDialog)
 	}
@@ -82,4 +72,34 @@ func border(screen *ebiten.Image, bounds image.Rectangle, width int, fill color.
 	rect(screen, image.Rect(bounds.Min.X, bounds.Max.Y-width, bounds.Max.X, bounds.Max.Y), fill)
 	rect(screen, image.Rect(bounds.Min.X, bounds.Min.Y+width, bounds.Min.X+width, bounds.Max.Y-width), fill)
 	rect(screen, image.Rect(bounds.Max.X-width, bounds.Min.Y+width, bounds.Max.X, bounds.Max.Y-width), fill)
+}
+
+// DrawImportRail keeps the workspace review aligned with the other Tiles tools.
+func (v *View) DrawImportRail(screen *ebiten.Image, rail image.Rectangle, cursor image.Point) {
+	v.drawRail(screen, rail, cursor, true)
+}
+
+func (editor *editor) drawRail(screen *ebiten.Image, rail image.Rectangle, cursor image.Point, importing bool) {
+	for index, control := range generatedTileModes {
+		bounds := ui.ToolButtonBounds(rail, index)
+		state := ui.ButtonDefault
+		switch {
+		case !importing && editor.mode() == control.Mode:
+			state = ui.ButtonSelected
+		case cursor.In(bounds):
+			state = ui.ButtonHovered
+		}
+		theme.DrawIconButton(screen, editor.face, bounds, control.Label, state,
+			func(x, y float32, tint color.Color) {
+				ui.DrawModeIcon(screen, [...]string{"editor", "generator", "library"}[control.Icon], x, y, tint)
+			})
+	}
+
+	if editor.importArtwork != nil {
+		bounds := ImportButton(rail)
+		theme.DrawActionButtonWithIcon(screen, editor.face, bounds, ImportLabel("tool"), "Import", ui.SelectionState(importing, cursor.In(bounds)))
+		if !importing && cursor.In(bounds) {
+			editor.tip = ImportLabel("title")
+		}
+	}
 }

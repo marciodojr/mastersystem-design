@@ -58,12 +58,12 @@ These terms support personal, noncommercial use; they do not make the games publ
 
 ## Run One ROM
 
-Use `smsengine play` to run a ROM without opening a workspace.
+Use `smsengine rom play` to run a ROM without opening a workspace.
 
 Follow the [build instructions](../CONTRIBUTING.md#build-and-test-shared-playback), then provide exactly one ROM path from a graphical session.
 
 ```sh
-romkit/build/bin/smsengine play /path/to/your-game.sms
+romkit/build/bin/smsengine rom play /path/to/your-game.sms
 ```
 
 The engine accepts absolute or relative paths and starts the ROM from reset. Close the play window to end the session.
@@ -108,7 +108,7 @@ The CPU is instruction-stepped, not bus-cycle accurate. Support for PAL, other V
 Diagnostics are off by default. To enable them for one launch, set `MASTERSYSTEM_DIAGNOSTICS=1`:
 
 ```sh
-MASTERSYSTEM_DIAGNOSTICS=1 romkit/build/bin/smsengine play /path/to/your-game.sms
+MASTERSYSTEM_DIAGNOSTICS=1 romkit/build/bin/smsengine rom play /path/to/your-game.sms
 ```
 
 The program writes one startup event and then bounded frontend/machine snapshots about once per second to standard error. Snapshots include focus and frame state, CPU/VDP values, input changes, and audio sample/queue counters. Set the variable to `0` or unset it to disable diagnostics.
@@ -122,7 +122,7 @@ Use the ordinary launch command first and leave graphics environment variables u
 **One-host workaround only:** On the inspected Ubuntu 26.04.1 GNOME Wayland/XWayland host with Intel HD Graphics 620 and NVIDIA GeForce 940MX (driver 580.196.07), the shell's inherited `EGL_PLATFORM=wayland` reproducibly crashes during window creation. On that exact host, `EGL_PLATFORM=x11` allowed the window to start through XWayland:
 
 ```sh
-EGL_PLATFORM=x11 romkit/build/bin/smsengine play /path/to/your-game.sms
+EGL_PLATFORM=x11 romkit/build/bin/smsengine rom play /path/to/your-game.sms
 ```
 
 This is not a general Ubuntu or Linux fix. Do not copy the override to another machine unless that system has independently reproduced the same startup failure. The detailed [Ubuntu desktop decision](platform-decisions/ubuntu-desktop.md) records the host and limits of its validation.
@@ -139,7 +139,7 @@ Choose the smallest size that fits. If the build reports switched bank gaps, reo
 
 These [experimental sizes](milestones/96-cartridge-sizes.md) use a boot header declaring 32 KiB. A loader that relies on the header can discard the remaining banks. Check the actual file size and full SHA-256 before use. Physical console startup remains unverified.
 
-Run `smsengine open path/to/folder` to open or create a project. Pass `.` to use the current directory. All editable assets load from `smsengine.json`. Use **Save** to persist changes, then open **Emulator** and choose **Build & Play** to build from the saved assets and boot the ROM. The status bar shows the project name and latest message. **Unsaved** indicates pending project edits, and **ROM loaded** indicates an available emulator session. Open **Log** and scroll to read earlier messages. [Workspace walkthrough](guides/smsengine-workspace.md)
+Run `smsengine project open path/to/folder` to open or create a project. Pass `.` to use the current directory. All editable assets load from `smsengine.json`. Use **Save** to persist changes, then open **Emulator** and choose **Build & Play** to build from the saved assets and boot the ROM. The status bar shows the project name and latest message. **Unsaved** indicates pending project edits, and **ROM loaded** indicates an available emulator session. Open **Log** and scroll to read earlier messages. [Workspace walkthrough](guides/smsengine-workspace.md)
 
 Press **Ctrl+Z** to undo. To redo, press **Ctrl+Shift+Z** or **Ctrl+Y**. On macOS, use **Command** in place of **Ctrl**. These are the default bindings. If you build the editor from source, you can [customize shortcuts and mouse gestures](frontend-guide.md#keyboard-shortcuts-and-mouse-gestures).
 
@@ -165,6 +165,8 @@ In **Map → Select**, click a cell. Under **Transforms → Tiles in place**, cl
 
 In **Sprites**, open **Preview** at the upper right to try a project palette on the sprite, pattern picker, and swatches. Choose **Map 1** to follow the current slot 1 assignment again. The choice lasts until you close the project or remove the chosen palette. Animations, Entities, Map, and the built ROM keep using Map slot 1.
 
+To [edit several tiles together](guides/smstile.md#arrange-tiles), open **Tiles → Editor** and drag a rectangle over the thumbnails in the bottom browser. For four consecutive tiles, select the first and choose **Size → 2 × 2**. Paint across the join in one stroke. One **Undo** reverses the whole stroke. Changes to a shared pattern appear everywhere it is used.
+
 In **Tiles**, use the [two preview selectors](guides/smstile.md#inspect-colors-and-save) to try different colors on a tile set without changing the map. Save to keep the assignments.
 
 Try [Paint one tree in two seasons](guides/smsengine-workspace.md#paint-one-tree-in-two-seasons) to publish a tree, import it into a blank scene and recolor just one copy in the next build.
@@ -177,11 +179,14 @@ Use `smsengine` to build, edit, and test a Go ROM. The [build instructions](#bui
 
 | Tool | What it does | When to use it |
 |---|---|---|
-| `smsengine build` | Builds a `.sms` ROM from Go source and the asset configuration. | For command-line builds |
-| [Tiles](guides/smstile.md) in `smsengine open <folder>` | Edits project tiles and palettes. | To create or edit graphics |
-| [Sound](guides/smssound.md) in `smsengine open <folder>` | Edits and previews project PSG effects. | To create or edit audio |
-| `smsengine assets` | Generates candidate batches and copies the curated library. | To start from reusable assets |
-| `smsengine play` | Runs the built ROM. | To play and test it |
+| `smsengine rom build` | Builds a `.sms` ROM from Go source and the asset configuration. | For command-line builds |
+| [Tiles](guides/smstile.md) in `smsengine project open <folder>` | Edits project tiles and palettes. | To create or edit graphics |
+| [Sound](guides/smssound.md) in `smsengine project open <folder>` | Edits and previews project PSG effects. | To create or edit audio |
+| [`smsengine-cli tilesets`](guides/import-tile-sets.md) | Previews PNG or WebP artwork, creates editable Tile Sets and places blocks in Map. | To review and apply artwork from the command line |
+| `smsengine-cli tilesets generate` and `smsengine-cli sounds generate` | Generate terrain and audio batches. | To review candidates |
+| `smsengine-cli palettes generate` | Prints a terrain palette as JSON. | To review 16 ordered colors |
+| `smsengine-cli library install` | Copies the bundled catalog. | To start a shared library |
+| `smsengine rom play` | Runs the built ROM. | To play and test it |
 
 The editors and emulator require desktop graphics, and sound playback requires configured audio. On Linux, use the separately built `smsengine-cli` to build ROMs, generate asset declarations, and manage batches and libraries without a display. The combined `smsengine` includes the GUI dependency and is used from a desktop session. The examples write local output to `romkit/build/`. [Prerequisites](#prerequisites) · [ROM kit setup and manifests](../romkit/README.md) · [Build from your own Go project](guides/developing-roms-in-your-own-project.md)
 
@@ -191,14 +196,36 @@ The editors and emulator require desktop graphics, and sound playback requires c
 
 Before opening a project with a `roomdata` binding in v1.16.0, [replace it with environment and entity assets and update the Go source](rom-development/room-asset-migration.md). Projects already using separate assets need no changes.
 
-### Migrate to smsengine open
+### Command flags in v1.17.0
 
-Starting with v1.16.0, `smsengine workspace` is removed. Replace it with `smsengine open` in scripts, shortcuts and editor launch settings. Keep the same folder and options. This command change requires no edits to `smsengine.json`.
+Both executables now use Cobra and pflag. Update scripts to use two dashes for named options, including single-letter coordinates. For example, change `-source art.png -x 5 -y 10` to `--source art.png --x 5 --y 10`. You can put flags before or after the project file. Use `--optimize=false` to disable optimization.
 
-| Before v1.16.0 | From v1.16.0 |
+Run `smsengine-cli tilesets convert --help` for the [artwork import options](guides/import-tile-sets.md). Use `-h` for help or `-o` for the build command’s `--output`. The asset commands use `--out` for directories. Run `smsengine-cli completion --help` for shell setup.
+
+### Command scopes
+
+Choose a resource and an action. The old top-level commands and generic asset commands have no aliases. Use `smsengine-cli --help` to list scopes and append `--help` to any path for inputs, outputs and side effects. Both executables support the same headless operations. Only the desktop executable provides `project open` and `rom play`.
+
+| Scope | Actions |
 |---|---|
-| `smsengine workspace .` | `smsengine open .` |
-| `smsengine workspace -library-dir ./library ./game` | `smsengine open -library-dir ./library ./game` |
+| `project` | `open` a folder or print Go `declarations` from a manifest |
+| `rom` | `build` from a manifest or `play` a cartridge |
+| `tilesets` | `generate` terrain, `convert` artwork, `inspect` a saved sheet or `place` it on a map |
+| `sounds` | `generate` a batch of error cues |
+| `palettes` | `generate` a terrain palette |
+| `library` | `install` the curated catalog |
+| `library tilesets` | `publish` a set or `import` it with its layout |
+| `library palettes` | `publish` a reviewed palette file or named project palette |
+
+For example, generate a palette and inspect the JSON before publishing it. Publication writes immediately. Repeating the same ordered colors reuses the original library entry.
+
+```sh
+smsengine-cli palettes generate --material stone --name Dungeon > stone.json
+cat stone.json
+smsengine-cli library palettes publish stone.json --library ./library
+```
+
+To publish a project palette by name, use `smsengine-cli library palettes publish smsengine.json --name Primary --library ./library`. Replace `Primary` with a name from your project.
 
 ### Illustrated ROM examples
 
@@ -228,6 +255,20 @@ In **Map**, open **Room** on the left of the toolbar. Select a room or choose **
 Open **Emulator** and choose **Build & Play** to start a new session. During playback, **Play** becomes **Pause**, **Build & Play** is disabled and **Restart** resets the loaded game. Choose **Pause** to freeze the game and silence audio. Choose **Play** to resume or load a newer build. **Restart** is available only during playback.
 
 In **Log**, open the dropdown on the right of the secondary toolbar and check any combination of **Trace**, **Debug**, **Info**, **Warning** and **Error**. Use **All levels** to clear or restore all five. Press **Esc** or click outside to close the menu. Drag over text and use your system’s copy shortcut. Use **Ctrl+A** or **Command+A** to select every visible entry. [Workspace guide](guides/smsengine-workspace.md)
+
+## Import artwork into Tiles
+
+In the importer, **Tab** and **Shift+Tab** move the blue border between enabled controls. Text fields put the caret at the end. Press **Enter** or **Space** to activate a focused button.
+
+Opening an empty folder with `smsengine project open` creates `smsengine.json` and `cmd/main.go`. If the file chooser shows only `cmd/`, the project has no PNG or WebP files at its root. You can select an image anywhere on your computer without copying it into the project.
+
+Choose a room in **Map** if you want to place the artwork. In **Tiles**, click **Import** on the left toolbar and select a PNG or WebP. The importer converts unsupported colors to the nearest of the 64 SMS colors and preserves transparency. **Crop** shows this image. The center canvas shows the tiles in the selected 16-color palette. Use **+** and **−** to expand or collapse the right inspector panels. **Import info** shows the source image, conversion statistics and remaining slots. Switching tools keeps the draft in memory. To replace the current draft, click the active **Import** tool again and confirm with **Choose image**. Cancelling either dialog keeps your work.
+
+To trim margins, click **Crop** in the top toolbar, drag over the area to keep, adjust the edges or corners and choose **Use crop**. **Uncrop** restores the full image. Changing the crop clears pixel corrections and leaves the source file untouched. Use **Pencil**, **Pick** and **Erase** to adjust individual pixels after sizing.
+
+The preview starts at the largest size that fits 32 columns × 24 rows, rounded to whole tiles. Choose **Original size** to skip scaling and pad incomplete tiles with the backdrop. **Set only** stores oversized sheets in the project. Select a smaller area for placement to stay within the 448 background slots. **Log** records opening the image and applying the import separately. Drag either slider to resize. Clear **Keep aspect ratio** to set the dimensions independently. Choose a palette. Preview the indexed pixels, correct individual colors and check the pattern budget. Choose **Set only**, **Base** or **Scenery**. For placement, click the destination in **Scene 1×**.
+
+**Apply** opens the assembled **Sheet**. For a blank canvas, choose **Set → New sheet**. Use **Set → Resize sheet** to grow or trim the right and bottom edges. Paint across joins with **This occurrence** to keep other copies unchanged, or choose **Shared pattern** to review changes to every use. Hold **Shift** while dragging with Select to choose whole tiles. Use **Ctrl+click** to toggle separate tiles. **To Map** previews placement in the current room and preserves the gaps. Choose **Apply** in Map, then **Save**. [Edit and place a saved sheet](guides/smstile.md#edit-a-saved-sheet). [Illustrated import guide](guides/smstile.md#import-artwork)
 
 ## Organize Tile Sets
 

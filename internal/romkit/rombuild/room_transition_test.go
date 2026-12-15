@@ -165,6 +165,22 @@ func TestGrimoiresRuinsLayout(t *testing.T) {
 			t.Fatalf("priority hides traveler at %s (%d,%d)", r.ID, x, y)
 		}
 	}
+	graphics, _, err := m.Graphics()
+	if err != nil {
+		t.Fatal(err)
+	}
+	sheet, ok := graphics.SheetFor(2)
+	if !ok || sheet.Columns != 2 || sheet.Rows != 2 || len(sheet.Cells) != 4 {
+		t.Fatal("missing broken pillar sheet")
+	}
+	for i, c := range sheet.Cells {
+		x, y := 5+i%2, 10+i/2
+		check(ruins, x, y, false)
+		cell := ruins.Tilemap[y][x]
+		if cell.TileID != c.TileID || cell.Palette != 1 || cell.Transform != c.Transform || ruins.Scenery[y][x] != nil || ruins.Environment[y][x].Properties != 0 {
+			t.Fatalf("broken pillar at (%d,%d)", x, y)
+		}
+	}
 	// The stepped stone surround narrows to three tiles at the crown.
 	for y, halfWidth := range []int{1, 2, 2, 3, 3} {
 		for x := 25; x <= 31; x++ {

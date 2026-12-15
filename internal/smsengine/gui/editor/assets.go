@@ -66,12 +66,18 @@ func (w *workspace) open(dir string) error {
 	if err := w.closePlayback(); err != nil {
 		return err
 	}
+	if w.importer != nil {
+		w.closeImport()
+	}
 	w.deactivateEditor()
 	if w.tiles != nil {
 		w.tiles.Dispose()
 	}
 	w.project, w.name = p, cfg.Name
 	w.tiles, w.sound = tileView, soundView
+	w.tiles.OnImportArtwork(w.startImport)
+	w.tiles.OnSheetEdit(w.checkSheet)
+	w.tiles.OnSheetPlacement(w.beginSelectionPlacement)
 	w.bindEditors()
 	size := w.ContentBounds().Size()
 	w.tiles.Layout(size.X, size.Y)
@@ -176,8 +182,16 @@ func (w *workspace) save() error {
 	if err := cfg.SetGraphics(tiles); err != nil {
 		return err
 	}
-	cfg.TileLayout, cfg.Sound = layout, &effects
-	cfg.ActorLibrary = &w.actors.Library
+	cfg.TileLayout = layout
+	// A minimal project can open with placeholder editors. Preserve omitted
+	// assets on a Tiles-only save, including a base-layer placement.
+	if cfg.Sound != nil || w.sound.HasUnsavedChanges() || len(w.History.Bindings) > 0 {
+		cfg.Sound = &effects
+	}
+	lib := &w.actors.Library
+	if cfg.ActorLibrary != nil || len(lib.Sprites)+len(lib.Entities)+len(lib.Animations) > 0 {
+		cfg.ActorLibrary = lib
+	}
 	if w.Map.Room.Visual != nil {
 		if err := w.Map.SaveRooms(&cfg, tiles); err != nil {
 			return err

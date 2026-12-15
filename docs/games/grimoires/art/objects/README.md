@@ -10,6 +10,6 @@
 
 ## Ruins
 
-| [Tablet](tablet/README.md) | [Torch](torch/README.md) | [Bridge](bridge/README.md) | [Passage](passage/README.md) |
-|---|---|---|---|
-| ![Stone tablet](tablet/concept.webp) | ![Blue torch](torch/concept.webp) | ![Four stepping stones](bridge/concept.webp) | ![Glowing arch](passage/concept.webp) |
+| [Tablet](tablet/README.md) | [Torch](torch/README.md) | [Bridge](bridge/README.md) | [Passage](passage/README.md) | [Pillar fragment](pillar-fragment/README.md) |
+|---|---|---|---|---|
+| ![Stone tablet](tablet/concept.webp) | ![Blue torch](torch/concept.webp) | ![Four stepping stones](bridge/concept.webp) | ![Glowing arch](passage/concept.webp) | ![Broken stone shaft](pillar-fragment/concept.webp) |

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Place a Tile Set"
+  short_description: "Review map changes, place a sheet and verify the ROM"
+  default_prompt: "Use $place-tile-set to inspect a saved Tile Set, preview its placement and verify the resulting ROM."
