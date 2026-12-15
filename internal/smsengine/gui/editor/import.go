@@ -32,7 +32,7 @@ type artImport struct {
 	focus                 string
 	pixel, placement      image.Point
 	fileFocus             int
-	suggestedName         string
+	path                  string
 	layer                 string
 	slot, ink, background byte
 	exact, optimize       bool
@@ -59,18 +59,24 @@ type artReview struct {
 
 func (w *workspace) startImport() {
 	w.History.Finish(history.Tiles)
-	a := &artImport{optimize: true, ink: 1, fields: map[string]*importField{
-		"path": {}, "name": {}, "columns": {value: "2"}, "rows": {value: "2"}, "x": {value: "0"}, "y": {value: "0"},
+	w.importer = &artImport{}
+	w.importer.chooseArtwork(w.project.Root)
+}
+
+// A review has one fixed source. Start with fresh settings and no picker state.
+func (w *workspace) selectArtwork(path string) {
+	a := &artImport{path: path, focus: "name", optimize: true, ink: 1, fields: map[string]*importField{
+		"name": {}, "columns": {value: "2"}, "rows": {value: "2"}, "x": {value: "0"}, "y": {value: "0"},
 	}}
-	a.focus = "path"
-	a.fields["path"].Focus("")
 	w.importer = a
+	w.previewImport()
+	a.fields["name"].Focus(a.fields["name"].value)
 }
 
 func (w *workspace) closeImport() {
 	if w.importer != nil {
 		if w.importer.picker != nil {
-			w.pollArtworkPicker(true)
+			w.importer.picker.cancel()
 		}
 		w.importer.invalidate()
 	}
@@ -97,33 +103,12 @@ func (a *artImport) number(id string) int {
 	return n
 }
 
-func (w *workspace) importPath() string {
-	path := w.importer.fields["path"].value
-	if !filepath.IsAbs(path) {
-		path = filepath.Join(w.project.Root, path)
-	}
-	return filepath.Clean(path)
-}
-
-// Follow the source filename until the user supplies a custom Tile Set name.
-func (a *artImport) suggestName() {
-	field := a.fields["name"]
-	path := a.fields["path"].value
-	ext := filepath.Ext(path)
-	name := ""
-	if strings.EqualFold(ext, ".png") || strings.EqualFold(ext, ".webp") {
-		name = strings.TrimSuffix(filepath.Base(path), ext)
-	}
-	if strings.TrimSpace(field.value) == "" || field.value == a.suggestedName {
-		field.value = name
-	}
-	a.suggestedName = name
-}
-
 func (w *workspace) previewImport() {
 	a := w.importer
 	a.invalidate()
-	a.suggestName()
+	if name := a.fields["name"]; strings.TrimSpace(name.value) == "" {
+		name.value = strings.TrimSuffix(filepath.Base(a.path), filepath.Ext(a.path))
+	}
 	r, err := w.planImport()
 	a.review = r
 	if err != nil {
@@ -134,7 +119,7 @@ func (w *workspace) previewImport() {
 // Plan against unsaved assets just as Save would, without committing any editor.
 func (w *workspace) planImport() (*artReview, error) {
 	a := w.importer
-	path := w.importPath()
+	path := a.path
 	info, err := os.Stat(path)
 	if err != nil {
 		return nil, err

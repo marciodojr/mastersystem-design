@@ -49,9 +49,9 @@ var swatchIDs = func() [16]string {
 }()
 
 var importOrder = func() []string {
-	ids := []string{"path", "browse", "preview", "name", "columns", "rows", "palette0", "palette1", "optimize", "exact", "none", "base", "scenery", "x", "y", "background", "reset", "grid"}
+	ids := []string{"name", "columns", "rows", "palette0", "palette1", "optimize", "exact", "none", "base", "scenery", "x", "y", "background", "reset", "grid"}
 	ids = append(ids, swatchIDs[:]...)
-	return append(ids, "scene", "cancel", "apply")
+	return append(ids, "scene", "preview", "cancel", "apply")
 }()
 
 func (a *artImport) moveFocus(step int, l importLayout) {

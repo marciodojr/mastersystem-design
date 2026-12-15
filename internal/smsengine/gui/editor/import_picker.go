@@ -53,30 +53,21 @@ func (a *artImport) chooseArtwork(folder string) {
 	}()
 }
 
-func (w *workspace) pollArtworkPicker(cancel bool) {
+func (w *workspace) pollArtworkPicker() {
 	a := w.importer
 	picker := a.picker
-	if !cancel {
-		select {
-		case choice := <-picker.done:
-			if choice.err != nil {
-				a.browse(picker.folder)
-			} else if choice.path != "" {
-				w.selectArtwork(choice.path)
-			}
+	select {
+	case choice := <-picker.done:
+		picker.cancel()
+		a.picker = nil
+		switch {
+		case choice.err != nil:
+			a.browse(picker.folder)
+		case choice.path == "":
+			w.closeImport()
 		default:
-			return
+			w.selectArtwork(choice.path)
 		}
+	default:
 	}
-	picker.cancel()
-	a.picker = nil
-}
-
-func (w *workspace) selectArtwork(path string) {
-	a := w.importer
-	if path != w.importPath() {
-		a.resetGrid()
-	}
-	a.fields["path"].value = path
-	w.previewImport()
 }

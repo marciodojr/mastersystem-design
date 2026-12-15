@@ -56,7 +56,7 @@ func generateTileControls(data []byte) ([]byte, error) {
 		{"batch", strings.Fields("batch open selected all")},
 		{"library", strings.Fields("browse publish")},
 		{"sets", strings.Fields("artwork new rename duplicate remove")},
- {"importer", strings.Fields("title path browse preview name columns rows optimize exact background destination none base scenery x y source scene pixels reset apply cancel up back")},
+ {"importer", strings.Fields("title preview name columns rows optimize exact background destination none base scenery x y source scene pixels reset apply cancel up")},
 		{"tiles", strings.Fields("add duplicate remove left right copy paste")},
 		{"arrange", strings.Fields("one wide tall square large")},
 		{"browser", tileui.Browser.Commands()},

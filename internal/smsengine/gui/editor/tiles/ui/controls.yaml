@@ -44,8 +44,6 @@ groups:
     - {id: remove, label: "Remove tile set"}
   importer:
     - {id: title, label: "Import artwork"}
-    - {id: path, label: "PNG or WebP path"}
-    - {id: browse, label: "Browse"}
     - {id: preview, label: "Preview"}
     - {id: name, label: "Tile Set name"}
     - {id: columns, label: "Columns"}
@@ -66,7 +64,6 @@ groups:
     - {id: apply, label: "Apply"}
     - {id: cancel, label: "Cancel"}
     - {id: up, label: "Up"}
-    - {id: back, label: "Back"}
   tiles:
     - {id: add, label: "Add tile"}
     - {id: duplicate, label: "Duplicate tile"}

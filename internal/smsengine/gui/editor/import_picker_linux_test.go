@@ -27,42 +27,36 @@ exit "$PICKER_STATUS"
 	t.Setenv("PATH", bin)
 	t.Setenv("PICKER_ARGS", args)
 	t.Setenv("PICKER_PATH", path)
-	w.startImport()
 	defer w.closeImport()
-	a := w.importer
-	l := importLayoutFor(w.Size)
-	browse := func(status, folder string) {
+	choose := func(status string) {
 		t.Helper()
 		t.Setenv("PICKER_STATUS", status)
-		importClick(t, w, l.controls["browse"].Min)
+		w.startImport()
 		deadline := time.Now().Add(3 * time.Second)
-		for a.picker != nil {
+		for w.importer != nil && w.importer.picker != nil {
 			if time.Now().After(deadline) {
 				t.Fatal("chooser timed out")
 			}
 			time.Sleep(time.Millisecond)
-			w.pollArtworkPicker(false)
+			w.pollArtworkPicker()
 		}
 		got, err := os.ReadFile(args)
-		if err != nil || !strings.Contains(string(got), "--filename="+folder+"/\n") || !strings.Contains(string(got), "*.png") || !strings.Contains(string(got), "*.webp") {
+		if err != nil || !strings.Contains(string(got), "--filename="+w.project.Root+"/\n") || !strings.Contains(string(got), "*.png") || !strings.Contains(string(got), "*.webp") {
 			t.Fatalf("chooser arguments %q, error %v", got, err)
 		}
 	}
-	browse("0", w.project.Root)
-	if w.importPath() != path || a.review == nil {
-		t.Fatal("selection", w.importPath(), a.message)
+	choose("1")
+	if w.importer != nil || w.hasUnsavedChanges() {
+		t.Fatal("cancel left importer open or edited project")
 	}
-	grid, _ := a.gridBounds(l.grid)
-	importClick(t, w, l.swatches[2].Min)
-	importClick(t, w, grid.Min)
-	review := a.review
-	t.Setenv("PICKER_PATH", "ignored.png")
-	browse("1", bin)
-	if a.folder != "" || w.importPath() != path || review == nil || a.review != review || len(a.edits) != 1 {
-		t.Fatal("cancel changed the review", a.message)
+	choose("0")
+	a := w.importer
+	if a.path != path || a.review == nil || a.fields["name"].value != "Image study" {
+		t.Fatal("selection", a.path, a.message)
 	}
-	browse("2", bin)
-	if a.folder != bin || a.review != review {
-		t.Fatal("expected fallback in selected image directory")
+	importClick(t, w, importLayoutFor(w.Size).controls["cancel"].Min)
+	choose("2")
+	if w.importer.folder != w.project.Root || w.importer.review != nil {
+		t.Fatal("expected fallback in project folder")
 	}
 }

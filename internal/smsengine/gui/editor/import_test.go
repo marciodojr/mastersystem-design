@@ -45,9 +45,8 @@ func TestImportReviewAndPlacement(t *testing.T) {
 	w.Map.SelectRoom(2)
 	path := importFixture(t, w)
 	before := w.History.Checkpoint(history.Tiles)
-	w.startImport()
+	w.selectArtwork(path)
 	a := w.importer
-	a.fields["path"].value = path
 	l := importLayoutFor(w.Size)
 	click := func(id string) { importClick(t, w, l.controls[id].Min.Add(image.Pt(8, 8))) }
 	click("palette1")
@@ -117,9 +116,8 @@ func TestImportCancelFailureAndSourceChange(t *testing.T) {
 	w := openGraphicsFixture(t, "gotiles")
 	path := importFixture(t, w)
 	before := w.History.Checkpoint(history.Tiles)
-	w.startImport()
+	w.selectArtwork(path)
 	a := w.importer
-	a.fields["path"].value = path
 	a.layer = "base"
 	w.previewImport()
 	if a.canApply() || a.review == nil || a.message == "" {
@@ -149,9 +147,8 @@ func TestImportSetThenPlaceSamePatterns(t *testing.T) {
 	path := importFixture(t, w)
 	initial := projectState{w}.RoomSnapshots()
 	for _, layer := range []string{"", "scenery"} {
-		w.startImport()
+		w.selectArtwork(path)
 		a := w.importer
-		a.fields["path"].value = path
 		a.layer = layer
 		w.previewImport()
 		if a.review == nil {
@@ -202,24 +199,31 @@ func TestImportBrowseWebP(t *testing.T) {
 	}
 	w.startImport()
 	a := w.importer
-	a.fields["path"].value = "images"
+	l := importLayoutFor(w.Size)
+	if a.folder != w.project.Root {
+		t.Fatal("expected project chooser")
+	}
+	for i, file := range a.files {
+		if file.Name() == "images" {
+			importClick(t, w, l.files.Min.Add(image.Pt(4, 4+36*i)))
+			break
+		}
+	}
+	if a.folder != folder || len(a.files) != 1 {
+		t.Fatal(a.folder, a.files)
+	}
+	importClick(t, w, l.files.Min.Add(image.Pt(4, 4)))
+	a = w.importer
+	if a.review == nil || a.path != filepath.Join(folder, "Fragment.webp") {
+		t.Fatal("no automatic preview", a.message)
+	}
 	a.fields["x"].value = "5"
 	a.fields["y"].value = "10"
 	a.layer = "base"
 	a.slot = 1
-	l := importLayoutFor(w.Size)
-	importClick(t, w, l.controls["browse"].Min)
-	if len(a.files) != 1 {
-		t.Fatal(a.files)
-	}
-	importClick(t, w, l.files.Min.Add(image.Pt(4, 4)))
+	w.previewImport()
 	if !a.canApply() || a.review.plan.Added != 4 || a.review.plan.Budget.Slots != 322 || a.review.plan.Name != "Fragment" {
 		t.Fatal("expected pillar preview", a.message)
-	}
-	importClick(t, w, l.controls["browse"].Min)
-	importClick(t, w, l.controls["back"].Min)
-	if !a.canApply() {
-		t.Fatal("lost review while browsing")
 	}
 	importClick(t, w, l.controls["cancel"].Min)
 	if w.hasUnsavedChanges() || w.canRestore(false) {
@@ -229,11 +233,9 @@ func TestImportBrowseWebP(t *testing.T) {
 
 func TestImportDimensionSelection(t *testing.T) {
 	w := openGraphicsFixture(t, "gotiles")
-	w.startImport()
+	w.selectArtwork(importFixture(t, w))
 	defer w.closeImport()
 	a := w.importer
-	a.fields["path"].value = importFixture(t, w)
-	w.previewImport()
 	review := a.review
 	if review == nil {
 		t.Fatal(a.message)
@@ -270,11 +272,9 @@ func TestImportDimensionSelection(t *testing.T) {
 
 func TestImportTabNavigation(t *testing.T) {
 	w := openGraphicsFixture(t, "gotiles")
-	w.startImport()
+	w.selectArtwork(importFixture(t, w))
 	defer w.closeImport()
 	a := w.importer
-	a.fields["path"].value = importFixture(t, w)
-	w.previewImport()
 	review := a.review
 	if review == nil {
 		t.Fatal(a.message)
@@ -298,15 +298,16 @@ func TestImportTabNavigation(t *testing.T) {
 			}
 		}
 	}
-	for _, id := range []string{"browse", "preview", "name", "columns", "rows", "palette0", "palette1", "optimize", "exact", "none", "base", "scenery", "background", "grid"} {
+	for _, id := range []string{"columns", "rows", "palette0", "palette1", "optimize", "exact", "none", "base", "scenery", "background", "grid"} {
 		tab(false, id)
 	}
 	for i := range 16 {
 		tab(false, swatchIDs[i])
 	}
+	tab(false, "preview")
 	tab(false, "cancel")
 	tab(false, "apply")
-	tab(false, "path")
+	tab(false, "name")
 	tab(true, "apply")
 	if a.review != review || w.hasUnsavedChanges() {
 		t.Fatal("focus changed preview or applied it")
@@ -335,7 +336,7 @@ func TestImportTabNavigation(t *testing.T) {
 	if got := a.fields["rows"].value; got != "27" {
 		t.Fatal("expected typing at end after tab", got)
 	}
-	importClick(t, w, l.controls["path"].Min)
+	importClick(t, w, l.controls["name"].Min)
 	tab(true, "cancel")
 	key("Enter")
 	if w.importer != nil {
@@ -346,10 +347,9 @@ func TestImportTabNavigation(t *testing.T) {
 func TestImportKeyboardCanvas(t *testing.T) {
 	w := openGraphicsFixture(t, "grimoires")
 	w.Map.SelectRoom(2)
-	w.startImport()
+	w.selectArtwork(importFixture(t, w))
 	defer w.closeImport()
 	a := w.importer
-	w.selectArtwork(importFixture(t, w))
 	l := importLayoutFor(w.Size)
 	importClick(t, w, l.controls["base"].Min)
 	key := func(k string) { w.updateImport(interaction.Input{Keys: []string{k}}) }
@@ -389,44 +389,47 @@ func TestImportKeyboardCanvas(t *testing.T) {
 func TestImportKeyboardFileBrowser(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
 	w := openGraphicsFixture(t, "gotiles")
+	path := importFixture(t, w)
 	w.startImport()
 	defer w.closeImport()
+	key := func(k string) { w.updateImport(interaction.Input{Keys: []string{k}}) }
+	key("Tab")
+	key("Enter")
+	if w.importer != nil || w.hasUnsavedChanges() {
+		t.Fatal("picker cancel did not return to Tiles")
+	}
+	w.startImport()
+	for i, file := range w.importer.files {
+		if file.Name() == filepath.Base(path) {
+			for range i + 2 {
+				key("Tab")
+			}
+			key("Space")
+			break
+		}
+	}
 	a := w.importer
-	folder := t.TempDir()
-	if err := os.Rename(importFixture(t, w), filepath.Join(folder, "Study.png")); err != nil {
-		t.Fatal(err)
-	}
-	a.fields["path"].value = folder
-	for _, k := range []string{"Tab", "Enter", "Tab", "Tab", "Space"} {
-		w.updateImport(interaction.Input{Keys: []string{k}})
-	}
-	if a.folder != "" || a.review == nil || a.focus != "browse" {
+	if a.folder != "" || a.review == nil || a.focus != "name" || a.path != path {
 		t.Fatal(a.folder, a.focus, a.message)
 	}
 }
 
 func TestImportFilenameAsEditableName(t *testing.T) {
 	w := openGraphicsFixture(t, "gotiles")
-	w.startImport()
 	defer w.closeImport()
-	a := w.importer
-	path := importFixture(t, w)
-	other := filepath.Join(w.project.Root, "Floor detail.v2.PNG")
-	if err := os.Rename(path, other); err != nil {
+	path := filepath.Join(w.project.Root, "Floor detail.v2.PNG")
+	if err := os.Rename(importFixture(t, w), path); err != nil {
 		t.Fatal(err)
 	}
-	w.updateImport(interaction.Input{Text: []rune(filepath.Base(other))})
+	w.selectArtwork(path)
+	a := w.importer
 	name := a.fields["name"]
-	if name.value != "Floor detail.v2" {
-		t.Fatal("typed path", name.value)
-	}
-	w.selectArtwork(importFixture(t, w))
-	if name.value != "Study" || a.review == nil || a.review.plan.Name != name.value {
-		t.Fatal("selected file", name.value, a.message)
+	if name.value != "Floor detail.v2" || !name.Focused() || name.Caret() != len(name.value) {
+		t.Fatal("initial name", name.value)
 	}
 	name.SelectAll(name.value)
 	w.updateImport(interaction.Input{Text: []rune("Custom")})
-	w.selectArtwork(other)
+	w.previewImport()
 	if name.value != "Custom" || a.review == nil || a.review.plan.Name != name.value {
 		t.Fatal("custom name", name.value, a.message)
 	}

@@ -50,7 +50,7 @@ If `go` or `git` is not found, check installation and `PATH` in the current term
 
 For interactive use, Linux also needs a working desktop graphics session and configured audio output. On the inspected Ubuntu 26.04.1 hybrid Intel/NVIDIA host only, an inherited `EGL_PLATFORM=wayland` crashed during window creation; `EGL_PLATFORM=x11` was the documented workaround. Do not apply it as a universal Ubuntu setting. See the [Ubuntu platform decision](platform-decisions/ubuntu-desktop.md) and [user manual](user-manual.md#linux-runtime-guidance) for its exact scope.
 
-The [Tiles artwork importer](guides/smstile.md#import-artwork) uses the desktop file chooser when `zenity` is on your Linux `PATH`. The Ubuntu package is optional. Without it, **Browse** uses the built-in file browser.
+The [Tiles artwork importer](guides/smstile.md#import-artwork) uses the desktop file chooser when `zenity` is on your Linux `PATH`. The Ubuntu package is optional. Without it, **Import artwork** uses the built-in file browser.
 
 ### Install Genesis Plus GX for ROM validation
 

@@ -23,14 +23,14 @@ func importLayoutFor(size image.Point) importLayout {
 	W, H := size.X, size.Y
 	box := func(x, y, width int) image.Rectangle { return image.Rect(x, y, x+width, y+34) }
 	l := importLayout{controls: map[string]image.Rectangle{
-		"path": box(168, 16, W-406), "browse": box(W-228, 16, 96), "preview": box(W-122, 16, 104),
-		"name": box(20, 104, 220), "columns": box(20, 172, 105), "rows": box(135, 172, 105),
+		"preview": box(W-122, 16, 104),
+		"name":    box(20, 104, 220), "columns": box(20, 172, 105), "rows": box(135, 172, 105),
 		"palette0": box(20, 218, 105), "palette1": box(135, 218, 105),
 		"optimize": box(20, 262, 220), "exact": box(20, 296, 220),
 		"none": box(20, 374, 80), "base": box(105, 374, 56), "scenery": box(166, 374, 74),
 		"background": box(20, 500, 220), "x": box(20, 440, 105), "y": box(135, 440, 105),
 		"reset": box(W-414, 70, 110), "cancel": box(W-240, H-59, 100), "apply": box(W-130, H-59, 110),
-		"up": box(20, 16, 80), "back": box(W-122, 16, 104),
+		"up": box(20, 16, 80), "pickerCancel": box(W-122, 16, 104),
 	}, grid: image.Rect(260, 114, W-304, H-192),
 		source: image.Rect(W-282, 106, W-26, H-338),
 		scene:  image.Rect(W-282, H-290, W-26, H-98),
@@ -77,7 +77,7 @@ func (w *workspace) fileInput(in interaction.Input, l importLayout) {
 	c := in.Cursor
 	n := l.files.Dy() / 36
 	a.first = max(0, min(len(a.files)-n, a.first-int(in.WheelY)*3))
-	// Up and Back precede the file rows in the built-in browser.
+	// Up and Cancel precede the file rows in the built-in browser.
 	count := len(a.files) + 2
 	step := importStep(in)
 	if step == 0 {
@@ -97,7 +97,7 @@ func (w *workspace) fileInput(in interaction.Input, l importLayout) {
 		switch {
 		case c.In(l.controls["up"]):
 			index = 0
-		case c.In(l.controls["back"]):
+		case c.In(l.controls["pickerCancel"]):
 			index = 1
 		case c.In(l.files):
 			row := (c.Y - l.files.Min.Y) / 36
@@ -116,7 +116,7 @@ func (w *workspace) fileInput(in interaction.Input, l importLayout) {
 		a.browse(filepath.Dir(a.folder))
 		return
 	case 1:
-		a.folder = ""
+		w.closeImport()
 		return
 	}
 	file := a.files[index-2]
@@ -125,7 +125,6 @@ func (w *workspace) fileInput(in interaction.Input, l importLayout) {
 		a.browse(path)
 		return
 	}
-	a.folder = ""
 	w.selectArtwork(path)
 }
 
@@ -203,7 +202,11 @@ func (w *workspace) updateImport(in interaction.Input) {
 	a := w.importer
 	l := importLayoutFor(w.Size)
 	if a.picker != nil {
-		w.pollArtworkPicker(in.Pressed("cancel") || importActivate(in) || in.Left.Clicked && in.Cursor.In(l.controls["cancel"]))
+		if in.Pressed("cancel") || importActivate(in) || in.Left.Clicked && in.Cursor.In(l.controls["cancel"]) {
+			w.closeImport()
+		} else {
+			w.pollArtworkPicker()
+		}
 		return
 	}
 	if a.folder != "" {
@@ -242,7 +245,7 @@ func (w *workspace) updateImport(in interaction.Input) {
 		return
 	}
 	for id, f := range a.fields {
-		numeric := id != "name" && id != "path"
+		numeric := id != "name"
 		if !a.enabled(id) {
 			f.Blur()
 			continue
@@ -252,22 +255,12 @@ func (w *workspace) updateImport(in interaction.Input) {
 		f.value, _ = f.Edit(in, f.value, 4096, func(r rune) bool { return !numeric || r >= '0' && r <= '9' })
 		if old != f.value {
 			a.invalidate()
-			if id == "path" {
-				a.suggestName()
-			}
-			if id == "path" || id == "columns" || id == "rows" {
+			if id == "columns" || id == "rows" {
 				a.resetGrid()
 			}
 		}
 	}
 	switch action {
-	case "browse":
-		dir := w.importPath()
-		if info, err := os.Stat(dir); err != nil || !info.IsDir() {
-			dir = filepath.Dir(dir)
-		}
-		a.chooseArtwork(dir)
-		return
 	case "apply":
 		if err := w.applyImport(); err != nil {
 			a.invalidate()
@@ -317,7 +310,5 @@ func (w *workspace) updateImport(in interaction.Input) {
 		w.editGrid(in, l)
 		return
 	}
-	if a.fields["path"].value != "" {
-		w.previewImport()
-	}
+	w.previewImport()
 }

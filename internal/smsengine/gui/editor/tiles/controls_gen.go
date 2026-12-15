@@ -55,8 +55,6 @@ var setsOps = tileControls{
 }
 var importerOps = tileControls{
 	{id: "title", label: "Import artwork", hint: ""},
-	{id: "path", label: "PNG or WebP path", hint: ""},
-	{id: "browse", label: "Browse", hint: ""},
 	{id: "preview", label: "Preview", hint: ""},
 	{id: "name", label: "Tile Set name", hint: ""},
 	{id: "columns", label: "Columns", hint: ""},
@@ -77,7 +75,6 @@ var importerOps = tileControls{
 	{id: "apply", label: "Apply", hint: ""},
 	{id: "cancel", label: "Cancel", hint: ""},
 	{id: "up", label: "Up", hint: ""},
-	{id: "back", label: "Back", hint: ""},
 }
 var tilesOps = tileControls{
 	{id: "add", label: "Add tile", hint: ""},

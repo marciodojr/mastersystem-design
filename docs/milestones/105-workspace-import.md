@@ -2,9 +2,11 @@
 
 [Roadmap](../roadmaps/v1.17.0.md#105-import-in-the-workspace) · [Illustrated guide](../guides/smstile.md#import-artwork) · [Reference scene](104-tile-set-skills.md)
 
-**Tiles → Editor → Set → Import artwork** opens a workspace review. The [workspace](../../internal/smsengine/gui/editor/import.go) takes live graphics, palettes, actors and room layers into the [converter](../../internal/romkit/artwork/convert.go) and [placement planner](../../internal/romkit/tileset/plan.go) shared with the CLI. Apply rereads the source and checks the recipe and plan before committing. Placement of an identical existing set has its own Tiles history entry even when the pattern slots stay fixed.
+**Tiles → Editor → Set → Import artwork** opens the file chooser. Selecting one PNG or WebP opens its workspace preview automatically. The [workspace](../../internal/smsengine/gui/editor/import.go) takes live graphics, palettes, actors and room layers into the [converter](../../internal/romkit/artwork/convert.go) and [placement planner](../../internal/romkit/tileset/plan.go) shared with the CLI. Apply rereads the source and checks the recipe and plan before committing. Placement of an identical existing set has its own Tiles history entry even when the pattern slots stay fixed.
 
 ## Desktop evidence
+
+With the picker opening first, verified on Linux under Xvfb that cancelling the desktop chooser or the WebP review returned to Tiles. Selected the orientation PNG, set the dimensions to 4 × 3 and reproduced the [illustrated preview](../images/tiles-import.png) with 448 occupied slots. The earlier path field and Browse button have been removed.
 
 On base `0f80392` with M105 changes, ran the desktop app on Linux under Xvfb with EGL on X11. Used the [orientation exercise](../../.agents/skills/convert-tile-set/SKILL.md#optional-orientation-exercise) to prepare disposable projects, then used the normal workspace controls. The review was checked at 1160 × 820 and 848 × 620.
 

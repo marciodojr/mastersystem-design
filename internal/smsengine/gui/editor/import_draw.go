@@ -5,6 +5,7 @@ import (
 	"image"
 	"image/color"
 	"math"
+	"path/filepath"
 	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -50,11 +51,11 @@ func (w *workspace) drawImport(screen *ebiten.Image) {
 	}
 	if a.folder != "" {
 		button("up", label("up"), false, true)
-		button("back", label("back"), false, true)
+		button("pickerCancel", label("cancel"), false, true)
 		if a.fileFocus < 2 {
 			id := "up"
 			if a.fileFocus == 1 {
-				id = "back"
+				id = "pickerCancel"
 			}
 			importBorder(screen, l.controls[id])
 		}
@@ -76,7 +77,8 @@ func (w *workspace) drawImport(screen *ebiten.Image) {
 		return
 	}
 	w.Label(screen, label("title"), 18, 21, theme.Text)
-	button("browse", label("browse"), false, true)
+	header := screen.SubImage(image.Rect(168, 16, W-132, 50)).(*ebiten.Image)
+	w.importText(header, image.Pt(168, 23), filepath.Base(a.path), theme.SecondaryText)
 	button("preview", label("preview"), true, true)
 	button("apply", label("apply"), true, a.enabled("apply"))
 	button("cancel", label("cancel"), false, true)
@@ -98,13 +100,8 @@ func (w *workspace) drawImport(screen *ebiten.Image) {
 	for id, f := range a.fields {
 		r := l.controls[id]
 		enabled := a.enabled(id)
-		placeholder := ""
-		if id == "path" {
-			placeholder = label(id)
-		} else {
-			w.importText(screen, r.Min.Sub(image.Pt(0, 23)), label(id), theme.SecondaryText)
-		}
-		theme.DrawTextInput(screen, w.Face.Source, r, f.TextInput, f.value, placeholder, enabled)
+		w.importText(screen, r.Min.Sub(image.Pt(0, 23)), label(id), theme.SecondaryText)
+		theme.DrawTextInput(screen, w.Face.Source, r, f.TextInput, f.value, "", enabled)
 	}
 	button("palette0", "Palette 0", a.slot == 0, true)
 	button("palette1", "Palette 1", a.slot == 1, true)
@@ -148,7 +145,7 @@ func (w *workspace) drawImport(screen *ebiten.Image) {
 			w.importText(screen, l.scene.Min.Add(image.Pt(14, 12)), "No map in this project", theme.SecondaryText)
 		}
 	} else {
-		w.importText(screen, l.grid.Min.Add(image.Pt(14, 16)), "Choose artwork, then preview.", theme.SecondaryText)
+		w.importText(screen, l.grid.Min.Add(image.Pt(14, 16)), "Preview unavailable.", theme.SecondaryText)
 	}
 	if r := a.review; a.canApply() {
 		p := r.plan
@@ -156,7 +153,7 @@ func (w *workspace) drawImport(screen *ebiten.Image) {
 		w.importText(screen, image.Pt(20, H-69), fmt.Sprintf("%d new   ·   %d reused   ·   %d map changes   ·   %d / 448 slots   ·   %d free", p.Added, p.Reused, len(p.Changes), p.Budget.Slots, p.Budget.Remaining), theme.Text)
 		w.importText(screen, image.Pt(20, H-39), fmt.Sprintf("Sheet   %d → %d bytes    ·    Color error %.2f    ·    %d ties    ·    %d edits", u.ExactBytes, u.PatternBytes, r.result.ColorRMSE, len(r.result.Ambiguities), len(a.edits)), theme.SecondaryText)
 	} else {
-		msg, c := "Enter a file path or browse the project folder. Enter previews your changes.", theme.SecondaryText
+		msg, c := "Choose Preview or press Enter in a field to refresh the preview.", theme.SecondaryText
 		if a.message != "" {
 			msg, c = a.message, theme.Warning
 		}
