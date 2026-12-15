@@ -92,10 +92,10 @@ var importIcons = map[string]string{
 	"crop": "Crop", "uncrop": "Sel", "lines": "Grid", "smaller": "-", "fit": "Fit", "larger": "+",
 }
 
-// DrawImportTool uses the same glyphs and button size as the Tiles editor.
-func (v *View) DrawImportTool(screen *ebiten.Image, r image.Rectangle, id string, state ui.ButtonState) {
+// DrawImportTool shares Tiles glyphs across the import and placement toolbars.
+func (v *View) DrawImportTool(screen *ebiten.Image, r image.Rectangle, format ui.ButtonFormat, id string, state ui.ButtonState) {
 	icon := importIcons[id]
-	theme.DrawIconButton(screen, v.face, r, ImportLabel(id), state, func(x, y float32, tint color.Color) { drawToolIcon(screen, icon, x, y, tint) })
+	theme.DrawToolbarButton(screen, v.face, r, format, ImportLabel(id), state, func(x, y float32, tint color.Color) { drawToolIcon(screen, icon, x, y, tint) })
 }
 
 func drawToolIcon(s *ebiten.Image, icon string, cx, cy float32, tint color.Color) {

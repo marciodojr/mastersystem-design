@@ -2,9 +2,13 @@
 
 The gameplay screenshots are native 256x192 frames produced by the emulator. The ROMs remain local. See the [M12 process record](../process/milestones/12-user-manual-screenshots.md) for the homebrew capture procedures, image hashes, and verification limits.
 
+## SMS Engine workspace references
+
+The workspace captures in [frontend](frontend/) show [Pickup Room](../../romkit/examples/gopickuproom/) under Linux Xvfb at 1160 × 820 and 848 × 620. The import captures use the project's [orientation test image](../../internal/romkit/rombuild/orientation_integration_test.go) with Pickup Room's palette. See the [capture conditions and review](../milestones/108-editor-references.md). The images use the [repository license](../../LICENSE).
+
 ## Tile Set import
 
-`tiles-import.png` shows the repository's [orientation fixture](../milestones/105-workspace-import.md) in the SMS Engine desktop application. The screenshot was captured under Xvfb at 1160 × 820.
+`tiles-import.png` and `tiles-import-crop.png` show the repository's [orientation fixture](../milestones/105-workspace-import.md) in the SMS Engine desktop application. Both were captured under Xvfb at 1160 × 820 after the [Import toolbar and inspector review](../milestones/108-editor-references.md#visual-review).
 
 ## Master System II motherboard
 

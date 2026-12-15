@@ -10,76 +10,96 @@ import (
 
 var importTools = []string{"pencil", "pick", "erase", "reset", "crop", "uncrop", "lines", "smaller", "fit", "larger"}
 var cropTools = []string{"full", "cancelCrop", "useCrop"}
-var importSections = []struct {
+
+const (
+	importOptionsTop   = 142
+	importOptionHeight = ui.CheckboxRowHeight + ui.ButtonMargin
+)
+
+var importSections = [...]struct {
 	id     string
 	height int
-}{{"info", 298}, {"settings", 236}, {"colors", 146}, {"destination", 318}}
+}{
+	{"info", 298},
+	{"settings", importOptionsTop + 3*importOptionHeight + ui.PanelButtonGap},
+	{"colors", 4 * (ui.PanelButtonHeight + ui.PanelButtonGap)},
+	{"destination", 318},
+}
 
 type importLayout struct {
-	summary                        image.Rectangle
-	controls                       map[string]image.Rectangle
-	grid, source, scene, files     image.Rectangle
-	swatches                       [16]image.Rectangle
-	rail, toolbar, inspector, body image.Rectangle
-	panel                          ui.CanvasPanel
-	options                        ui.PanelOptions
-	bar                            ui.Scrollbar
+	summary                    image.Rectangle
+	controls                   map[string]image.Rectangle
+	grid, source, scene, files image.Rectangle
+	swatches                   [16]image.Rectangle
+	rail, inspector, body      image.Rectangle
+	toolbar                    ui.EditorToolbar
+	tools                      []string
+	sectionBodies              [len(importSections)]image.Rectangle
+	panel                      ui.CanvasPanel
+	options                    ui.PanelOptions
+	bar                        ui.Scrollbar
 }
 
 func (a *artImport) layout(size image.Point) importLayout {
 	content := ui.LayoutFrame(size, shell.ToolbarHeight, shell.StatusHeight).Content
 	toolbar, cols, _ := ui.LayoutArtworkEditor(content.Size(), 0)
-	l := importLayout{rail: cols.Left.Add(content.Min), toolbar: toolbar.Bounds.Add(content.Min),
+	toolbar.Bounds = toolbar.Bounds.Add(content.Min)
+	l := importLayout{rail: cols.Left.Add(content.Min), toolbar: toolbar, tools: importTools,
 		inspector: cols.Right.Add(content.Min), panel: ui.EditorCanvas.WithScrollbars(false).Layout(cols.Center.Add(content.Min)),
 		files: image.Rect(20, 74, size.X-20, size.Y-80)}
 	l.body = l.inspector
-	l.body.Max.Y -= 56
 	a.panel.Visible = true
 	l.grid = l.panel.Viewport
 	l.controls = map[string]image.Rectangle{"grid": l.grid, "up": image.Rect(20, 16, 100, 50), "pickerCancel": image.Rect(size.X-122, 16, size.X-18, 50)}
-	toolbar.Format = ui.IconName
-	toolbar.Bounds = l.toolbar
-	tools := importTools
 	if a.cropping != nil {
-		tools = cropTools
+		l.tools = cropTools
 	}
-	for i, id := range tools {
-		l.controls[id] = toolbar.CenteredButton(i, len(tools))
+	for i, id := range l.tools {
+		l.controls[id] = toolbar.CenteredButton(i, len(l.tools))
 	}
 	for i, id := range []string{"preview", "cancel", "apply"} {
 		l.controls[id] = ui.PanelButtonBounds(l.inspector, l.inspector.Dy()-44, i, 3, 32)
 	}
-	sections := slices.Clone(importSections)
+	l.body.Max.Y = l.controls["preview"].Min.Y - ui.PanelButtonGap
+	sections := importSections
 	stacked := l.body.Dx() < 352
 	if stacked {
 		for i := range sections {
 			if sections[i].id == "settings" {
-				sections[i].height += 30
+				sections[i].height += importOptionHeight
 			}
 		}
 	}
-	extent := 8
+	const headerRow = ui.PanelHeaderHeight + ui.PanelButtonGap
+	extent := ui.PanelButtonGap
 	for _, s := range sections {
-		extent += 36
+		extent += headerRow
 		if !a.collapsed[s.id] {
-			extent += s.height
+			extent += ui.PanelPadding + s.height
 		}
 	}
 	l.options = ui.PanelOptions{Scrollable: true, ViewportExtent: l.body.Dy(), ContentExtent: extent}
 	l.bar = a.panel.Layout(l.body, l.options).Scrollbar
 	area := l.body.Sub(image.Pt(0, a.panel.Scroll))
 	area.Max.X -= 8
-	row := func(y, i, n int) image.Rectangle { return ui.PanelButtonBounds(area, y, i, n, 30) }
-	y := 8
-	for _, s := range sections {
-		l.controls[s.id] = row(y, 0, 1)
-		y += 36
+	row := func(y, i, n int) image.Rectangle { return ui.PanelButtonBounds(area, y, i, n, ui.PanelButtonHeight) }
+	option := func(y, i, n int) image.Rectangle { return ui.PanelButtonBounds(area, y, i, n, importOptionHeight) }
+	y := ui.PanelButtonGap
+	for i, s := range sections {
+		header := ui.PanelButtonBounds(area, y, 0, 1, ui.PanelHeaderHeight)
+		header.Min.X -= ui.PanelButtonGap
+		header.Max.X += ui.PanelButtonGap
+		l.controls[s.id] = header
 		if a.collapsed[s.id] {
+			y += headerRow
 			continue
 		}
+		// The body begins at the title, with padding inside and a gap before the next title.
+		y += ui.PanelHeaderHeight + ui.PanelPadding
+		l.sectionBodies[i] = image.Rect(header.Min.X, header.Max.Y, header.Max.X, area.Min.Y+y+s.height)
 		switch s.id {
 		case "info":
-			l.summary = image.Rect(area.Min.X+12, area.Min.Y+y, area.Max.X-12, area.Min.Y+y+s.height-8)
+			l.summary = image.Rect(area.Min.X+ui.PanelPadding, area.Min.Y+y, area.Max.X-ui.PanelPadding, area.Min.Y+y+s.height-8)
 			l.source = l.summary
 			l.source.Min.Y += 144
 		case "settings":
@@ -88,25 +108,26 @@ func (a *artImport) layout(size image.Point) importLayout {
 				l.controls[id] = row(y+78, i, 2)
 				l.controls[id+"Slider"] = row(y+111, i, 2)
 			}
-			top := y + 142
+			top := y + importOptionsTop
 			if stacked {
-				l.controls["native"] = row(top, 0, 1)
-				top += 30
-				l.controls["ratio"] = row(top, 0, 1)
+				l.controls["native"] = option(top, 0, 1)
+				top += importOptionHeight
+				l.controls["ratio"] = option(top, 0, 1)
 			} else {
-				l.controls["native"] = row(top, 0, 2)
-				l.controls["ratio"] = row(top, 1, 2)
+				l.controls["native"] = option(top, 0, 2)
+				l.controls["ratio"] = option(top, 1, 2)
 			}
-			l.controls["optimize"] = row(top+30, 0, 1)
-			l.controls["exact"] = row(top+60, 0, 1)
+			l.controls["optimize"] = option(top+importOptionHeight, 0, 1)
+			l.controls["exact"] = option(top+2*importOptionHeight, 0, 1)
 		case "colors":
+			const stride = ui.PanelButtonHeight + ui.PanelButtonGap
 			l.controls["palette0"] = row(y, 0, 2)
 			l.controls["palette1"] = row(y, 1, 2)
 			for i, id := range swatchIDs {
-				l.swatches[i] = row(y+36+i/8*36, i%8, 8)
+				l.swatches[i] = row(y+(1+i/8)*stride, i%8, 8)
 				l.controls[id] = l.swatches[i]
 			}
-			l.controls["background"] = row(y+108, 0, 1)
+			l.controls["background"] = row(y+3*stride, 0, 1)
 		case "destination":
 			for i, id := range []string{"none", "base", "scenery"} {
 				l.controls[id] = row(y, i, 3)
@@ -118,7 +139,7 @@ func (a *artImport) layout(size image.Point) importLayout {
 			l.scene = image.Rect(x, top, x+256, top+192)
 			l.controls["scene"] = l.scene
 		}
-		y += s.height
+		y += s.height + ui.PanelButtonGap
 	}
 	return l
 }

@@ -41,7 +41,7 @@ After **Apply**, the editor opens the assembled [Sheet](#edit-a-saved-sheet). Yo
 
 Click **Crop** in the top toolbar. Drag across the full SMS image to keep the area inside the blue border. Drag anywhere along an edge to change the width or height. Drag a corner to adjust both dimensions while the opposite corner stays fixed. The cursor indicates the resize direction. The canvas shows the selection’s pixel dimensions and top-left coordinates. Use the arrow keys to move one source pixel at a time, or **Shift** with the arrows to adjust the right or bottom edge. **Full image** selects the whole source.
 
-Choose **Use crop** or press **Enter** after dragging. **Cancel** or **Escape** returns to the previous preview with your edits intact. The source file stays unchanged.
+Hover over a toolbar icon to see its name. Choose the **Use crop** check mark or press **Enter** after dragging. The **Cancel** cross or **Escape** returns to the previous preview with your edits intact. The source file stays unchanged.
 
 The grid shrinks in proportion to the selection, rounded to whole tiles with at least one tile per axis. **Uncrop** restores the full image and its previous grid dimensions. Changing the crop clears pixel corrections. If **Exact pixel grid** reports an error, adjust the crop or grid so each output pixel covers a whole block of source pixels.
 

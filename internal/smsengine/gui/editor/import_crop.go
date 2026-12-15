@@ -194,17 +194,6 @@ func (w *workspace) commitCrop(rect image.Rectangle) {
 func (w *workspace) drawCrop(screen *ebiten.Image, l importLayout) {
 	a := w.importer
 	c := a.cropping
-	for i, id := range cropTools {
-		r := l.controls[id]
-		label := id
-		if id == "cancelCrop" {
-			label = "cancel"
-		}
-		w.tiles.DrawImportTool(screen, r, label, ui.SelectionState(id == "useCrop", w.Events.Cursor.In(r)))
-		if i == c.focus {
-			importBorder(screen, r)
-		}
-	}
 	title := fmt.Sprintf("Crop   ·   %d × %d px   ·   X %d   Y %d", c.rect.Dx(), c.rect.Dy(), c.rect.Min.X, c.rect.Min.Y)
 	view := theme.DrawCanvas(screen, w.Face.Source, l.panel, title, "Drag to select   ·   Enter to crop   ·   Esc to cancel")
 	full := a.original.Bounds()

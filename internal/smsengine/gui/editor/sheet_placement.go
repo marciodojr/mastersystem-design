@@ -178,7 +178,7 @@ func (w *workspace) drawSheetPlacement(screen *ebiten.Image) {
 		if id == "apply" && !p.valid {
 			state = ui.ButtonDisabled
 		}
-		w.tiles.DrawImportTool(screen, r, id, state)
+		w.tiles.DrawImportTool(screen, r, bar.Format, id, state)
 	}
 	title := fmt.Sprintf("%s · %s · %d × %d tiles at %d,%d · %d×", w.Map.RoomID(w.Map.Rooms.Active), p.where.Layer, p.region.Dx(), p.region.Dy(), p.where.X, p.where.Y, p.Zoom)
 	view := theme.DrawCanvas(screen, w.Face.Source, p.Panel, title, p.message)

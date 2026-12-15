@@ -162,6 +162,8 @@ The Map inspector declares section order and default collapse state in `sections
 
 Process interaction in the editor's Update path and render the resulting state in Draw. Route input in a clear order: modal first, focused text entry next, toolbar and panel controls before the canvas. While a dropdown, scrollbar thumb, slider, or drag operation owns the pointer, prevent the same event from editing content underneath it. Workspace shortcuts must yield to text fields and modal dialogs.
 
+For expandable inspector sections, follow [Tiles → Import](images/frontend/import-1160.png). Give the header a `theme.Control` fill and the expanded body a darker `theme.Background` fill against the surrounding `theme.Panel`. Leave `ui.PanelPadding` above the first control or label and `ui.PanelButtonGap` between sections. Collapse removes the body and its padding from both drawing and scroll extent. Keep the footer outside the scrollable area. Check the [narrow view](images/frontend/import-848.png) and [section geometry](../internal/smsengine/gui/editor/import_layout.go).
+
 ## Dialogs and status
 
 Use `ui.ConfirmDialog` for confirmation flows. The owner supplies the title, message, and confirmation label, then handles `DialogCancel` and `DialogConfirm`. While open, the modal owns pointer and keyboard input; Escape cancels and Enter confirms. Do not duplicate dialog geometry or action handling in an editor.
@@ -198,6 +200,8 @@ The toolbar definition supplies the title and history and Grid controls. The ins
 Use `ui.LayoutWorkspaceToolbar` for the secondary bar below application navigation. Every workspace button in this bar uses `icon_only`, including Undo and Redo. Use the same bounds for clicks and drawing. Provide the action name on hover. Application navigation, global actions and labeled side rails retain `icon_name`. Titles, dropdowns and overflow menu rows retain their text.
 
 Use `icon_name` for the default icon above a visible name (76 × 50 logical pixels). Use `icon_only` for a centered icon in a square (36 × 36). Both formats use the same 18-pixel icon area, button states and tooltip descriptions. The [theme](../internal/frontend/ui/theme.yaml) sets `button_width`, `button_height` and `icon_only_button_size`. Use `ButtonFormat.Size` for layout and `Theme.DrawToolbarButton` for drawing. The existing `Theme.DrawIconButton` uses `icon_name`.
+
+Keep the same format when entering a temporary tool such as [Import](images/frontend/import-1160.png) or [Crop](images/tiles-import-crop.png). Pass the toolbar's format to [the renderer](../internal/smsengine/gui/editor/tiles/toolbar.go) so the drawn icon and hit target agree.
 
 ## Tile Editor mode configuration
 

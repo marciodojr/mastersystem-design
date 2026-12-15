@@ -8,6 +8,7 @@ import (
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 )
 
 func TestImportCropSource(t *testing.T) {
@@ -91,6 +92,55 @@ func TestImportCropSource(t *testing.T) {
 	}
 }
 
+func TestImportToolbarAndSectionGeometry(t *testing.T) {
+	for _, size := range []image.Point{{initialWidth, initialHeight}, {minWidth, minHeight}} {
+		a := artImport{collapsed: make(map[string]bool)}
+		checkTools := func(l importLayout, tools []string) {
+			t.Helper()
+			for i, id := range tools {
+				r := l.controls[id]
+				if l.toolbar.Format != ui.IconOnly || r.Size() != ui.IconOnly.Size() ||
+					!r.In(l.toolbar.Bounds) || r != l.toolbar.CenteredButton(i, len(tools)) {
+					t.Fatalf("%v: %s has incorrect toolbar bounds %v", size, id, r)
+				}
+			}
+		}
+		l := a.layout(size)
+		checkTools(l, importTools)
+		// The usual first view collapses Import info. Leave the first destination row
+		// visible at default size and the complete Palette heading at minimum size.
+		a.collapsed["info"] = true
+		initial := a.layout(size)
+		if !initial.controls["colors"].In(initial.body) || size.X == initialWidth && !initial.controls["base"].In(initial.body) {
+			t.Fatalf("%v: initial inspector clips a control at the footer", size)
+		}
+		a.collapsed["info"] = false
+		first := [...]image.Rectangle{l.summary, l.controls["name"].Sub(image.Pt(0, 23)), l.controls["palette0"], l.controls["none"]}
+		last := [...]image.Rectangle{l.source, l.controls["exact"], l.controls["background"], l.scene}
+		for i, s := range importSections {
+			header, body := l.controls[s.id], l.sectionBodies[i]
+			if body.Min.Y != header.Max.Y || first[i].Min.Y-body.Min.Y < ui.PanelButtonGap ||
+				!first[i].In(body) || !last[i].In(body) || last[i].Max.Y >= body.Max.Y {
+				t.Fatalf("%v: %s header %v and body %v do not frame %v through %v", size, s.id, header, body, first[i], last[i])
+			}
+			if i+1 < len(importSections) && body.Max.Y >= l.controls[importSections[i+1].id].Min.Y {
+				t.Fatalf("%v: %s reaches next section", size, s.id)
+			}
+			a.collapsed[s.id] = true
+			if !a.layout(size).sectionBodies[i].Empty() {
+				t.Fatalf("%v: collapsed %s still has a body", size, s.id)
+			}
+			a.collapsed[s.id] = false
+		}
+		a.panel.Scroll = l.options.ContentExtent
+		if end := a.layout(size); !end.scene.In(end.body) || end.scene.Overlaps(end.controls["apply"]) {
+			t.Fatalf("%v: scene inaccessible above footer", size)
+		}
+		a.cropping = &cropSelection{}
+		checkTools(a.layout(size), cropTools)
+	}
+}
+
 func TestImportInspectorAndTools(t *testing.T) {
 	w := openGraphicsFixture(t, "gotiles")
 	w.Layout(minWidth, minHeight)
@@ -105,14 +155,8 @@ func TestImportInspectorAndTools(t *testing.T) {
 		}
 		importClick(t, w, r.Min.Add(image.Pt(5, 5)))
 	}
-	l := a.layout(w.Size)
-	for _, id := range importTools {
-		if !l.controls[id].In(l.toolbar) {
-			t.Fatal("toolbar overflow", id)
-		}
-	}
 	click("settings")
-	l = a.layout(w.Size)
+	l := a.layout(w.Size)
 	if !l.controls["name"].Empty() {
 		t.Fatal("field still visible")
 	}

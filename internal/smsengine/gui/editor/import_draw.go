@@ -14,6 +14,7 @@ import (
 
 	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/tiles"
 )
 
@@ -69,22 +70,32 @@ func (w *workspace) drawImport(screen *ebiten.Image) {
 		w.importText(screen, image.Pt(20, H-51), a.browseMessage, theme.Text)
 		return
 	}
-	for _, r := range []image.Rectangle{l.toolbar, l.rail, l.inspector} {
+	for _, r := range []image.Rectangle{l.toolbar.Bounds, l.rail, l.inspector} {
 		ui.FillRect(screen, r, theme.Panel)
 	}
 	w.tiles.DrawImportRail(screen, l.rail, w.Events.Cursor)
-	if a.cropping != nil {
-		w.drawCrop(screen, l)
-		return
-	}
-	for _, id := range importTools {
+	for i, id := range l.tools {
 		r := l.controls[id]
-		selected := id == a.tool || id == "lines" && !a.hideGrid
-		state := ui.SelectionState(selected, w.Events.Cursor.In(r))
+		selected := id == a.tool || id == "lines" && !a.hideGrid || id == "useCrop"
+		hovered := w.Events.Cursor.In(r) && !a.replace.Open && w.Dialog == shell.NoDialog
+		state := ui.SelectionState(selected, hovered)
 		if !a.enabled(id) {
 			state = ui.ButtonDisabled
 		}
-		w.tiles.DrawImportTool(screen, r, id, state)
+		if id == "cancelCrop" {
+			id = "cancel"
+		}
+		w.tiles.DrawImportTool(screen, r, l.toolbar.Format, id, state)
+		if a.cropping != nil && i == a.cropping.focus {
+			importBorder(screen, r)
+		}
+		if hovered {
+			defer theme.DrawToolbarHint(screen, w.Face.Source, l.toolbar, w.Events.Cursor, label(id))
+		}
+	}
+	if a.cropping != nil {
+		w.drawCrop(screen, l)
+		return
 	}
 	w.drawImportCanvas(screen, l)
 	button("preview", label("preview"), false, true)
@@ -92,15 +103,17 @@ func (w *workspace) drawImport(screen *ebiten.Image) {
 	button("apply", label("apply"), true, a.canApply())
 	theme.DrawScrollbar(screen, l.bar)
 	target = screen.SubImage(l.body).(*ebiten.Image)
-	for _, section := range importSections {
+	for i, section := range importSections {
 		r := l.controls[section.id]
 		marker := "−  "
 		if a.collapsed[section.id] {
 			marker = "+  "
+		} else {
+			ui.FillRect(target, l.sectionBodies[i], theme.Background)
 		}
 		ui.FillRect(target, r, theme.Control)
 		ui.Pointer(target, r)
-		w.Label(target, marker+label(section.id), r.Min.X+6, r.Min.Y+4, theme.Text)
+		w.Label(target, marker+label(section.id), r.Min.X+ui.PanelButtonGap, r.Min.Y+4, theme.Text)
 	}
 	if !a.collapsed["info"] {
 		w.drawImportSummary(target, l)
