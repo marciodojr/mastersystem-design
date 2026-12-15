@@ -87,6 +87,7 @@ func (editor *editor) openImport() {
 	if editor.importArtwork != nil {
 		editor.cancelStroke()
 		editor.releaseInput()
+		editor.cursor = image.Pt(-1, -1)
 		editor.importArtwork()
 	}
 }

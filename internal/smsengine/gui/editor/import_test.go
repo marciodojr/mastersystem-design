@@ -663,3 +663,42 @@ func TestImportReplaceDraft(t *testing.T) {
 		t.Fatal("replacement must start a fresh review without applying")
 	}
 }
+
+func TestNativePickerKeepsCurrentTilesView(t *testing.T) {
+	w := openGraphicsFixture(t, "gotiles")
+	defer w.closeImport()
+	done := make(chan artworkChoice, 1)
+	picker := &artworkPicker{cancel: func() {}, done: done}
+	w.importer = &artImport{picker: picker}
+	if w.importVisible() {
+		t.Fatal("empty import covered Tiles behind the picker")
+	}
+	importClick(t, w, shell.NavRect(w.Size.X, 1).Min)
+	if w.Tab != shell.TilesTab {
+		t.Fatal("picker passed input to workspace")
+	}
+	done <- artworkChoice{path: importFixture(t, w)}
+	if err := w.dispatch(interaction.Input{}); err != nil {
+		t.Fatal(err)
+	}
+	a := w.importer
+	if !w.importVisible() || a.review == nil {
+		t.Fatal("missing preview after file selection")
+	}
+	review := a.review
+	a.picker = picker
+	if !w.importVisible() {
+		t.Fatal("replacement picker hid the draft")
+	}
+	importClick(t, w, a.layout(w.Size).controls["cancel"].Min)
+	if w.importer != a || a.picker == nil {
+		t.Fatal("background click cancelled chooser or draft")
+	}
+	done <- artworkChoice{}
+	if err := w.dispatch(interaction.Input{}); err != nil {
+		t.Fatal(err)
+	}
+	if w.importer != a || a.review != review || a.picking() {
+		t.Fatal("cancel lost the draft")
+	}
+}

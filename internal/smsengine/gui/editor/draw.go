@@ -16,7 +16,7 @@ func (w *workspace) Draw(screen *ebiten.Image) {
 	defer ui.TrackCursor(w.Events.Cursor)()
 	screen.Fill(theme.Background)
 	if w.importVisible() {
-		if !w.importer.picking() {
+		if w.importer.folder == "" {
 			w.DrawShell(screen, w.statusBar())
 		}
 		w.drawImport(screen)

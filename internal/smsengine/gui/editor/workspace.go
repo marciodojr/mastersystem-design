@@ -143,6 +143,11 @@ func (w *workspace) dispatch(events interaction.Input) error {
 		w.runQueuedBuild()
 		return nil
 	}
+	// The desktop chooser owns input while the current Tiles view stays visible.
+	if a := w.importer; a != nil && a.picker != nil {
+		w.pollArtworkPicker()
+		return nil
+	}
 	if w.importVisible() {
 		if !w.importer.picking() && !w.importer.replace.Open && events.Left.Clicked && events.Cursor.In(w.Frame().Top) {
 			w.click(events.Cursor)
@@ -205,7 +210,8 @@ func (w *workspace) dispatch(events interaction.Input) error {
 }
 
 func (w *workspace) importVisible() bool {
-	return w.Tab == shell.TilesTab && w.importer != nil && !w.importer.hidden
+	a := w.importer
+	return w.Tab == shell.TilesTab && a != nil && !a.hidden && (a.path != "" || a.folder != "")
 }
 
 func (w *workspace) selectTab(next shell.Tab) {

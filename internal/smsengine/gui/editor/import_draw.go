@@ -41,18 +41,9 @@ func (w *workspace) drawImport(screen *ebiten.Image) {
 		}
 		theme.DrawCenteredButton(target, w.Face.Source, r, caption, state, 1)
 	}
-	if a.picking() {
+	if a.folder != "" {
 		ui.FillRect(screen, image.Rect(0, 0, W, 66), theme.Panel)
 		ui.FillRect(screen, image.Rect(0, H-80, W, H), theme.Panel)
-	}
-	if a.picker != nil {
-		w.Label(screen, label("title"), 18, 21, theme.Text)
-		w.importText(screen, image.Pt(20, 90), "Select a PNG or WebP in the Open artwork window.", theme.Text)
-		button("cancel", label("cancel"), false, true)
-		importBorder(screen, l.controls["cancel"])
-		return
-	}
-	if a.folder != "" {
 		button("up", label("up"), false, true)
 		button("pickerCancel", label("cancel"), false, true)
 		if a.fileFocus < 2 {

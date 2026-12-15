@@ -63,10 +63,6 @@ func (w *workspace) cancelArtworkPicker() {
 		w.closeImport()
 		return
 	}
-	if a.picker != nil {
-		a.picker.cancel()
-		a.picker = nil
-	}
 	a.folder = ""
 	a.files = nil
 	w.PointerClaimed = true

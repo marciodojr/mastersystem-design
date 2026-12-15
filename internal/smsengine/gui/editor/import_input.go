@@ -171,14 +171,6 @@ func (a *artImport) paintPixel(p image.Point) {
 func (w *workspace) updateImport(in interaction.Input) {
 	a := w.importer
 	l := a.layout(w.Size)
-	if a.picker != nil {
-		if in.Pressed("cancel") || importActivate(in) || in.Left.Clicked && in.Cursor.In(l.controls["cancel"]) {
-			w.cancelArtworkPicker()
-		} else {
-			w.pollArtworkPicker()
-		}
-		return
-	}
 	if a.folder != "" {
 		w.fileInput(in, l)
 		return
