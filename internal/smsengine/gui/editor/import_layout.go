@@ -2,12 +2,21 @@ package editor
 
 import (
 	"image"
+	"slices"
 
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
 )
 
+var importTools = []string{"pencil", "pick", "erase", "reset", "crop", "uncrop", "lines", "smaller", "fit", "larger"}
+var cropTools = []string{"full", "cancelCrop", "useCrop"}
+var importSections = []struct {
+	id     string
+	height int
+}{{"info", 298}, {"settings", 236}, {"colors", 146}, {"destination", 318}}
+
 type importLayout struct {
+	summary                        image.Rectangle
 	controls                       map[string]image.Rectangle
 	grid, source, scene, files     image.Rectangle
 	swatches                       [16]image.Rectangle
@@ -26,38 +35,81 @@ func (a *artImport) layout(size image.Point) importLayout {
 	l.body = l.inspector
 	l.body.Max.Y -= 56
 	a.panel.Visible = true
-	l.options = ui.PanelOptions{Scrollable: true, ViewportExtent: l.body.Dy(), ContentExtent: 964}
-	l.bar = a.panel.Layout(l.body, l.options).Scrollbar
 	l.grid = l.panel.Viewport
-	area := l.body.Sub(image.Pt(0, a.panel.Scroll))
-	area.Max.X -= 8
-	row := func(y, i, n int) image.Rectangle { return ui.PanelButtonBounds(area, y, i, n, 30) }
-	l.controls = map[string]image.Rectangle{
-		"name": row(30, 0, 1), "columns": row(88, 0, 2), "rows": row(88, 1, 2),
-		"columnsSlider": row(122, 0, 2), "rowsSlider": row(122, 1, 2),
-		"ratio": row(156, 0, 1), "optimize": row(188, 0, 1), "exact": row(220, 0, 1),
-		"palette0": row(257, 0, 2), "palette1": row(257, 1, 2),
-		"background": row(368, 0, 2), "reset": row(368, 1, 2),
-		"none": row(431, 0, 3), "base": row(431, 1, 3), "scenery": row(431, 2, 3),
-		"x": row(489, 0, 2), "y": row(489, 1, 2),
-		"grid": l.grid, "up": image.Rect(20, 16, 100, 50), "pickerCancel": image.Rect(size.X-122, 16, size.X-18, 50),
+	l.controls = map[string]image.Rectangle{"grid": l.grid, "up": image.Rect(20, 16, 100, 50), "pickerCancel": image.Rect(size.X-122, 16, size.X-18, 50)}
+	toolbar.Format = ui.IconName
+	toolbar.Bounds = l.toolbar
+	tools := importTools
+	if a.cropping != nil {
+		tools = cropTools
+	}
+	for i, id := range tools {
+		l.controls[id] = toolbar.CenteredButton(i, len(tools))
 	}
 	for i, id := range []string{"preview", "cancel", "apply"} {
 		l.controls[id] = ui.PanelButtonBounds(l.inspector, l.inspector.Dy()-44, i, 3, 32)
 	}
-	for i, id := range swatchIDs {
-		l.swatches[i] = row(294+i/8*36, i%8, 8)
-		l.controls[id] = l.swatches[i]
+	extent := 8
+	for _, s := range importSections {
+		extent += 36
+		if !a.collapsed[s.id] {
+			extent += s.height
+		}
 	}
-	x := area.Min.X + (area.Dx()-256)/2
-	y := area.Min.Y + 554
-	l.scene = image.Rect(x, y, x+256, y+192)
-	l.controls["scene"] = l.scene
-	l.source = image.Rect(area.Min.X+12, y+228, area.Max.X-12, y+398)
+	l.options = ui.PanelOptions{Scrollable: true, ViewportExtent: l.body.Dy(), ContentExtent: extent}
+	l.bar = a.panel.Layout(l.body, l.options).Scrollbar
+	area := l.body.Sub(image.Pt(0, a.panel.Scroll))
+	area.Max.X -= 8
+	row := func(y, i, n int) image.Rectangle { return ui.PanelButtonBounds(area, y, i, n, 30) }
+	y := 8
+	for _, s := range importSections {
+		l.controls[s.id] = row(y, 0, 1)
+		y += 36
+		if a.collapsed[s.id] {
+			continue
+		}
+		switch s.id {
+		case "info":
+			l.summary = image.Rect(area.Min.X+12, area.Min.Y+y, area.Max.X-12, area.Min.Y+y+s.height-8)
+			l.source = l.summary
+			l.source.Min.Y += 144
+		case "settings":
+			l.controls["name"] = row(y+22, 0, 1)
+			for i, id := range []string{"columns", "rows"} {
+				l.controls[id] = row(y+78, i, 2)
+				l.controls[id+"Slider"] = row(y+111, i, 2)
+			}
+			for i, id := range []string{"ratio", "optimize", "exact"} {
+				l.controls[id] = row(y+142+i*30, 0, 1)
+			}
+		case "colors":
+			l.controls["palette0"] = row(y, 0, 2)
+			l.controls["palette1"] = row(y, 1, 2)
+			for i, id := range swatchIDs {
+				l.swatches[i] = row(y+36+i/8*36, i%8, 8)
+				l.controls[id] = l.swatches[i]
+			}
+			l.controls["background"] = row(y+108, 0, 1)
+		case "destination":
+			for i, id := range []string{"none", "base", "scenery"} {
+				l.controls[id] = row(y, i, 3)
+			}
+			l.controls["x"] = row(y+56, 0, 2)
+			l.controls["y"] = row(y+56, 1, 2)
+			x := (area.Min.X + area.Max.X - 256) / 2
+			top := area.Min.Y + y + 116
+			l.scene = image.Rect(x, top, x+256, top+192)
+			l.controls["scene"] = l.scene
+		}
+		y += s.height
+	}
 	return l
 }
 
 func inInspector(id string) bool {
+	if slices.Contains(importTools, id) {
+		return false
+	}
 	switch id {
 	case "grid", "preview", "apply", "cancel":
 		return false

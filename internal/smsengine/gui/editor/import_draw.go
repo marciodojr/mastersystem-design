@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"image"
 	"image/color"
-	"math"
 	"path/filepath"
 	"strings"
 
@@ -74,50 +73,82 @@ func (w *workspace) drawImport(screen *ebiten.Image) {
 		ui.FillRect(screen, r, theme.Panel)
 	}
 	w.tiles.DrawImportRail(screen, l.rail, w.Events.Cursor)
-	w.drawImportSummary(screen, l)
+	if a.cropping != nil {
+		w.drawCrop(screen, l)
+		return
+	}
+	for _, id := range importTools {
+		r := l.controls[id]
+		selected := id == a.tool || id == "lines" && !a.hideGrid
+		state := ui.SelectionState(selected, w.Events.Cursor.In(r))
+		if !a.enabled(id) {
+			state = ui.ButtonDisabled
+		}
+		w.tiles.DrawImportTool(screen, r, id, state)
+	}
 	w.drawImportCanvas(screen, l)
 	button("preview", label("preview"), false, true)
 	button("cancel", label("cancel"), false, true)
 	button("apply", label("apply"), true, a.canApply())
 	theme.DrawScrollbar(screen, l.bar)
 	target = screen.SubImage(l.body).(*ebiten.Image)
-	button("reset", label("reset"), false, a.enabled("reset"))
+	for _, section := range importSections {
+		r := l.controls[section.id]
+		marker := "−  "
+		if a.collapsed[section.id] {
+			marker = "+  "
+		}
+		ui.FillRect(target, r, theme.Control)
+		ui.Pointer(target, r)
+		w.Label(target, marker+label(section.id), r.Min.X+6, r.Min.Y+4, theme.Text)
+	}
+	if !a.collapsed["info"] {
+		w.drawImportSummary(target, l)
+	}
 	for id, f := range a.fields {
 		r := l.controls[id]
+		if r.Empty() {
+			continue
+		}
 		enabled := a.enabled(id)
 		w.importText(target, r.Min.Sub(image.Pt(0, 23)), label(id), theme.SecondaryText)
 		theme.DrawTextInput(target, w.Face.Source, r, f.TextInput, f.value, "", enabled)
 	}
-	if a.enabled("ratio") {
-		for _, id := range []string{"columns", "rows"} {
-			theme.DrawStepSlider(target, a.sizeSlider(l, id), a.number(id)-1)
+	if !a.collapsed["settings"] {
+		if a.enabled("ratio") {
+			for _, id := range []string{"columns", "rows"} {
+				theme.DrawStepSlider(target, a.sizeSlider(l, id), a.number(id)-1)
+			}
+			theme.DrawCheckbox(target, w.Face.Source, l.controls["ratio"], label("ratio"), a.lockRatio)
 		}
-		theme.DrawCheckbox(target, w.Face.Source, l.controls["ratio"], label("ratio"), a.lockRatio)
+		theme.DrawCheckbox(target, w.Face.Source, l.controls["optimize"], label("optimize"), a.optimize)
+		theme.DrawCheckbox(target, w.Face.Source, l.controls["exact"], label("exact"), a.exact)
 	}
-	button("palette0", "Palette 0", a.slot == 0, true)
-	button("palette1", "Palette 1", a.slot == 1, true)
-	theme.DrawCheckbox(target, w.Face.Source, l.controls["optimize"], label("optimize"), a.optimize)
-	theme.DrawCheckbox(target, w.Face.Source, l.controls["exact"], label("exact"), a.exact)
-	w.importText(target, l.controls["none"].Min.Sub(image.Pt(0, 23)), label("destination"), theme.SecondaryText)
-	button("none", label("none"), a.layer == "", true)
-	button("base", label("base"), a.layer == "base", true)
-	button("scenery", label("scenery"), a.layer == "scenery", true)
-	button("background", fmt.Sprintf("%s %02d", label("background"), a.ink), false, true)
-	w.drawImportPreviews(target, l)
-	pair, _ := w.palettes.Catalog.Resolve()
-	for i, box := range l.swatches {
-		c := tilepreview.Color(pair[a.slot][i])
-		if i == int(a.ink) {
-			ui.FillRect(target, box, theme.Text)
-			box = box.Inset(3)
+	if !a.collapsed["destination"] {
+		button("none", label("none"), a.layer == "", true)
+		button("base", label("base"), a.layer == "base", true)
+		button("scenery", label("scenery"), a.layer == "scenery", true)
+		w.drawImportPreviews(target, l)
+	}
+	if !a.collapsed["colors"] {
+		button("palette0", "Palette 0", a.slot == 0, true)
+		button("palette1", "Palette 1", a.slot == 1, true)
+		button("background", fmt.Sprintf("%s %02d", label("background"), a.ink), false, true)
+		pair, _ := w.palettes.Catalog.Resolve()
+		for i, box := range l.swatches {
+			c := tilepreview.Color(pair[a.slot][i])
+			if i == int(a.ink) {
+				ui.FillRect(target, box, theme.Text)
+				box = box.Inset(3)
+			}
+			ui.FillRect(target, box, c)
+			ui.Pointer(target, box)
+			fg := color.White
+			if int(c.R)*3+int(c.G)*6+int(c.B) > 1300 {
+				fg = color.Black
+			}
+			w.importText(target, box.Min.Add(image.Pt((box.Dx()-16)/2, (box.Dy()-18)/2)), fmt.Sprintf("%02d", i), fg)
 		}
-		ui.FillRect(target, box, c)
-		ui.Pointer(target, box)
-		fg := color.White
-		if int(c.R)*3+int(c.G)*6+int(c.B) > 1300 {
-			fg = color.Black
-		}
-		w.importText(target, box.Min.Add(image.Pt((box.Dx()-16)/2, (box.Dy()-18)/2)), fmt.Sprintf("%02d", i), fg)
 	}
 	if r, ok := l.controls[a.focus]; ok && a.enabled(a.focus) {
 		if !inInspector(a.focus) {
@@ -146,11 +177,15 @@ func (w *workspace) drawImportCanvas(screen *ebiten.Image, l importLayout) {
 		cursor := w.Events.Cursor
 		if cursor.In(b.Intersect(l.grid)) {
 			p := cursor.Sub(b.Min).Div(z)
-			r := a.review.result
-			cell := r.Cells[p.Y/8*r.Recipe.Columns+p.X/8]
-			id := cell.Transform.Apply(r.Patterns[cell.Pattern])[p.Y%8*8+p.X%8]
+			id := a.pixelIndex(p)
 			status = fmt.Sprintf("Pixel %d, %d    ·    Index %d    ·    Ink %d", p.X, p.Y, id, a.ink)
 		}
+	}
+	if a.message != "" {
+		status = a.message
+	}
+	if a.review == nil && a.message == "" {
+		status = "Choose Preview to refresh the sheet."
 	}
 	view := theme.DrawCanvas(screen, w.Face.Source, l.panel, title, status)
 	if a.review != nil {
@@ -167,13 +202,8 @@ func (w *workspace) drawImportPreviews(target *ebiten.Image, l importLayout) {
 		sceneLabel += " · unchanged"
 	}
 	w.importText(target, l.scene.Min.Sub(image.Pt(0, 23)), sceneLabel, theme.SecondaryText)
-	w.importText(target, l.source.Min.Sub(image.Pt(0, 23)), tiles.ImportLabel("source"), theme.SecondaryText)
 	ui.FillRect(target, l.scene, theme.Canvas)
-	ui.FillRect(target, l.source, theme.Canvas)
 	if r := a.review; r != nil {
-		if l.source.Overlaps(l.body) {
-			a.drawSource(target, l.source, r.source)
-		}
 		if r.scene != nil {
 			if a.images[2] == nil {
 				a.images[2] = ebiten.NewImageFromImage(r.scene)
@@ -192,33 +222,37 @@ func (w *workspace) drawImportPreviews(target *ebiten.Image, l importLayout) {
 
 func (w *workspace) drawImportSummary(screen *ebiten.Image, l importLayout) {
 	a := w.importer
-	top := l.toolbar.Min.Y
-	split := min(390, w.Size.X/3)
-	thumb := image.Rect(14, top+7, 70, top+63)
-	ui.FillRect(screen, thumb, theme.Canvas)
-	if a.review != nil {
-		a.drawSource(screen, thumb, a.review.source)
-	}
-	w.Label(screen, tiles.ImportLabel("title"), 84, top+10, theme.Text)
-	theme.DrawCaption(screen, w.Face.Source, image.Rect(84, top+33, split-8, top+62), filepath.Base(a.path))
-	ui.FillRect(screen, image.Rect(split, top+12, split+1, top+58), theme.Border)
-	x := split + 16
-	if a.canApply() {
-		r := a.review
-		p, u := r.plan, r.result.Usage
-		w.importText(screen, image.Pt(x, top+11), fmt.Sprintf("%d new   ·   %d reused   ·   %d map changes   ·   %d / 448 slots   ·   %d free", p.Added, p.Reused, len(p.Changes), p.Budget.Slots, p.Budget.Remaining), theme.Text)
-		w.importText(screen, image.Pt(x, top+39), fmt.Sprintf("Sheet   %d → %d bytes   ·   Color error %.2f   ·   %d ties   ·   %d edits", u.ExactBytes, u.PatternBytes, r.result.ColorRMSE, len(r.result.Ambiguities), len(a.edits)), theme.SecondaryText)
+	if !l.summary.Overlaps(l.body) {
 		return
 	}
-	msg, c := "Choose Preview or press Enter in a field to refresh the preview.", theme.SecondaryText
-	if a.message != "" {
-		msg, c = a.message, theme.Warning
+	box := screen.SubImage(l.summary).(*ebiten.Image)
+	x, y := l.summary.Min.X, l.summary.Min.Y
+	w.importText(box, image.Pt(x, y), filepath.Base(a.path), theme.Text)
+	w.importText(box, image.Pt(x, y+21), fmt.Sprintf("Source %d × %d   ·   Crop %d × %d", a.sourceSize.X, a.sourceSize.Y, a.crop.Dx(), a.crop.Dy()), theme.SecondaryText)
+	if r := a.review; r != nil {
+		u := r.result.Usage
+		w.importText(box, image.Pt(x, y+42), fmt.Sprintf("Sheet %d → %d bytes", u.ExactBytes, u.PatternBytes), theme.Text)
+		w.importText(box, image.Pt(x, y+63), fmt.Sprintf("Color error %.2f   ·   %d ties   ·   %d edits", r.result.ColorRMSE, len(r.result.Ambiguities), len(a.edits)), theme.SecondaryText)
 	}
-	chars := []rune(msg)
-	for y := top + 6; len(chars) > 0 && y < top+58; y += 19 {
-		n := min(len(chars), max(1, (w.Size.X-x-14)/9))
-		w.importText(screen, image.Pt(x, y), string(chars[:n]), c)
-		chars = []rune(strings.TrimSpace(string(chars[n:])))
+	if a.canApply() {
+		p := a.review.plan
+		w.importText(box, image.Pt(x, y+84), fmt.Sprintf("%d new   ·   %d reused   ·   %d map changes", p.Added, p.Reused, len(p.Changes)), theme.Text)
+		w.importText(box, image.Pt(x, y+105), fmt.Sprintf("%d / 448 slots   ·   %d free", p.Budget.Slots, p.Budget.Remaining), theme.Text)
+	} else {
+		msg := a.message
+		if msg == "" {
+			msg = "Choose Preview to refresh."
+		}
+		chars := []rune(msg)
+		for line := 0; line < 3 && len(chars) > 0; line++ {
+			n := min(len(chars), l.summary.Dx()/9)
+			w.importText(box, image.Pt(x, y+84+line*19), string(chars[:n]), theme.Warning)
+			chars = []rune(strings.TrimSpace(string(chars[n:])))
+		}
+	}
+	ui.FillRect(box, l.source, theme.Canvas)
+	if a.original != nil {
+		a.drawSource(box, l.source, a.original)
 	}
 }
 
@@ -227,6 +261,7 @@ func importBorder(screen *ebiten.Image, r image.Rectangle) {
 }
 
 func (a *artImport) drawSource(screen *ebiten.Image, r image.Rectangle, src image.Image) {
+	bounds := sourceBounds(r, src.Bounds().Size())
 	if a.images[0] == nil {
 		size := src.Bounds().Size()
 		if max(size.X, size.Y) > 1024 {
@@ -238,10 +273,9 @@ func (a *artImport) drawSource(screen *ebiten.Image, r image.Rectangle, src imag
 	}
 	img := a.images[0]
 	size := img.Bounds().Size()
-	scale := math.Min(float64(r.Dx())/float64(size.X), float64(r.Dy())/float64(size.Y))
 	var op ebiten.DrawImageOptions
-	op.GeoM.Scale(scale, scale)
-	op.GeoM.Translate(float64(r.Min.X)+(float64(r.Dx())-float64(size.X)*scale)/2, float64(r.Min.Y)+(float64(r.Dy())-float64(size.Y)*scale)/2)
+	op.GeoM.Scale(float64(bounds.Dx())/float64(size.X), float64(bounds.Dy())/float64(size.Y))
+	op.GeoM.Translate(float64(bounds.Min.X), float64(bounds.Min.Y))
 	screen.DrawImage(img, &op)
 }
 
@@ -266,20 +300,22 @@ func (a *artImport) drawGrid(screen *ebiten.Image, r image.Rectangle, cursor ima
 	origin := b.Min.Add(start.Mul(z))
 	op.GeoM.Translate(float64(origin.X), float64(origin.Y))
 	target.DrawImage(a.images[1], &op)
-	for axis := range 2 {
-		for i := range []int{end.X - start.X, end.Y - start.Y}[axis] {
-			n := i + []int{start.X, start.Y}[axis]
-			col := color.RGBA{R: 22, G: 22, B: 22, A: 54}
-			if n%8 == 0 {
-				col = theme.Border
-			} else if z < 6 {
-				continue
-			}
-			x, y := b.Min.X+n*z, b.Min.Y+n*z
-			if axis == 0 {
-				ui.FillRect(target, image.Rect(x, clip.Min.Y, x+1, clip.Max.Y), col)
-			} else {
-				ui.FillRect(target, image.Rect(clip.Min.X, y, clip.Max.X, y+1), col)
+	if !a.hideGrid {
+		for axis := range 2 {
+			for i := range []int{end.X - start.X, end.Y - start.Y}[axis] {
+				n := i + []int{start.X, start.Y}[axis]
+				col := color.RGBA{R: 22, G: 22, B: 22, A: 54}
+				if n%8 == 0 {
+					col = theme.Border
+				} else if z < 6 {
+					continue
+				}
+				x, y := b.Min.X+n*z, b.Min.Y+n*z
+				if axis == 0 {
+					ui.FillRect(target, image.Rect(x, clip.Min.Y, x+1, clip.Max.Y), col)
+				} else {
+					ui.FillRect(target, image.Rect(clip.Min.X, y, clip.Max.X, y+1), col)
+				}
 			}
 		}
 	}

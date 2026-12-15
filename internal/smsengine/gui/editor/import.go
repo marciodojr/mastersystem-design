@@ -29,6 +29,14 @@ type importField struct {
 }
 
 type artImport struct {
+	collapsed     map[string]bool
+	tool          string
+	hideGrid      bool
+	original      image.Image
+	crop          image.Rectangle
+	cropping      *cropSelection
+	uncroppedSize image.Point
+
 	replace               ui.ConfirmDialog
 	cancelFocused         bool
 	panel                 ui.PanelState
@@ -79,7 +87,7 @@ func (w *workspace) startImport() {
 
 // A review has one fixed source. Start with fresh settings and no picker state.
 func (w *workspace) selectArtwork(path string) {
-	a := &artImport{path: path, lockRatio: true, focus: "name", optimize: true, ink: 1, fields: map[string]*importField{
+	a := &artImport{tool: "pencil", collapsed: map[string]bool{"info": true}, path: path, lockRatio: true, focus: "name", optimize: true, ink: 1, fields: map[string]*importField{
 		"name": {}, "columns": {}, "rows": {}, "x": {value: "0"}, "y": {value: "0"},
 	}}
 	previous := w.importer
@@ -135,6 +143,9 @@ func (w *workspace) previewImport() {
 	}
 	r, err := w.planImport()
 	a.review = r
+	if r != nil {
+		a.original = r.source
+	}
 	if err != nil {
 		a.message = err.Error()
 	}
@@ -164,6 +175,7 @@ func (w *workspace) planImport() (*artReview, error) {
 			return nil, fmt.Errorf("invalid artwork dimensions")
 		}
 		a.sourceSize = image.Pt(config.Width, config.Height)
+		a.crop = image.Rectangle{Max: a.sourceSize}
 		a.setSize(fitArtwork(a.sourceSize, roomSize))
 	}
 	cfg, err := w.project.ReadConfig()
@@ -189,7 +201,7 @@ func (w *workspace) planImport() (*artReview, error) {
 	}
 	name := strings.TrimSpace(a.fields["name"].value)
 	background := a.background
-	recipe := artwork.Recipe{
+	recipe := artwork.Recipe{Crop: a.crop,
 		Name: name, Columns: a.number("columns"), Rows: a.number("rows"),
 		Slot: a.slot, Palette: pair[a.slot], Background: &background,
 		ExactGrid: a.exact, Optimize: a.optimize, Corrections: slices.Clone(a.edits),

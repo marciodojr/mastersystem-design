@@ -43,6 +43,26 @@ groups:
     - {id: duplicate, label: "Duplicate tile set"}
     - {id: remove, label: "Remove tile set"}
   importer:
+    - {id: info, label: "Import info"}
+    - {id: settings, label: "Tile set"}
+    - {id: colors, label: "Palette"}
+    - {id: pencil, label: "Pencil"}
+    - {id: pick, label: "Pick"}
+    - {id: erase, label: "Erase"}
+    - {id: crop, label: "Crop"}
+    - {id: cropDrag, label: "Drag across the original image"}
+    - {id: cropArea, label: "to select the area to keep."}
+    - {id: cropMove, label: "Arrows move the selection."}
+    - {id: cropResize, label: "Shift + arrows resize it."}
+    - {id: cropReset, label: "Cropping resets pixel corrections."}
+    - {id: cropFile, label: "The source file stays unchanged."}
+    - {id: uncrop, label: "Uncrop"}
+    - {id: lines, label: "Grid"}
+    - {id: smaller, label: "Zoom out"}
+    - {id: fit, label: "Fit"}
+    - {id: larger, label: "Zoom in"}
+    - {id: useCrop, label: "Use crop"}
+    - {id: full, label: "Full image"}
     - {id: tool, label: "Import"}
     - {id: title, label: "Import artwork"}
     - {id: preview, label: "Preview"}
@@ -62,7 +82,7 @@ groups:
     - {id: source, label: "Source"}
     - {id: scene, label: "Scene 1×"}
     - {id: pixels, label: "Indexed pixels"}
-    - {id: reset, label: "Reset pixels"}
+    - {id: reset, label: "Reset edits"}
     - {id: apply, label: "Apply"}
     - {id: cancel, label: "Cancel"}
     - {id: up, label: "Up"}

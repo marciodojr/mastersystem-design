@@ -53,7 +53,7 @@ func TestImportReviewAndPlacement(t *testing.T) {
 	a.setSize(image.Pt(2, 2))
 	click("palette1")
 	click("base")
-	w.updateImport(interaction.Input{Cursor: l.body.Min.Add(image.Pt(20, 20)), WheelY: -10})
+	w.updateImport(interaction.Input{Cursor: l.body.Min.Add(image.Pt(20, 20)), WheelY: -20})
 	l = a.layout(w.Size)
 	if !l.scene.In(l.body) {
 		t.Fatal("scene should be visible after scrolling")
@@ -65,7 +65,7 @@ func TestImportReviewAndPlacement(t *testing.T) {
 	if a.review.plan.Placement.X != 5 || a.review.plan.Placement.Y != 10 || a.review.plan.Placement.Room != "dungeon" || len(a.review.plan.Changes) != 4 || a.review.scene.Bounds().Size() != image.Pt(256, 192) {
 		t.Fatal("unexpected placement", a.review.plan.Placement, len(a.review.plan.Changes), a.review.scene.Bounds())
 	}
-	w.updateImport(interaction.Input{Cursor: l.body.Min.Add(image.Pt(20, 20)), WheelY: 10})
+	w.updateImport(interaction.Input{Cursor: l.body.Min.Add(image.Pt(20, 20)), WheelY: 20})
 	l = a.layout(w.Size)
 	grid, _ := a.gridBounds(l.grid)
 	importClick(t, w, l.swatches[2].Min)
@@ -308,19 +308,21 @@ func TestImportTabNavigation(t *testing.T) {
 			}
 		}
 	}
-	for _, id := range []string{"columns", "rows", "columnsSlider", "rowsSlider", "ratio", "optimize", "exact", "palette0", "palette1"} {
+	for _, id := range []string{"columns", "rows", "columnsSlider", "rowsSlider", "ratio", "optimize", "exact", "colors", "palette0", "palette1"} {
 		tab(false, id)
 	}
 	for i := range 16 {
 		tab(false, swatchIDs[i])
 	}
-	for _, id := range []string{"background", "none", "base", "scenery", "grid", "preview"} {
+	for _, id := range []string{"background", "destination", "none", "base", "scenery", "grid", "preview"} {
 		tab(false, id)
 	}
 	tab(false, "cancel")
 	tab(false, "apply")
-	tab(false, "name")
-	tab(true, "apply")
+	for _, id := range []string{"pencil", "pick", "erase", "crop", "lines", "smaller", "fit", "larger", "info", "settings", "name"} {
+		tab(false, id)
+	}
+	tab(true, "settings")
 	if a.review != review || w.hasUnsavedChanges() {
 		t.Fatal("focus changed preview or applied it")
 	}
@@ -336,20 +338,23 @@ func TestImportTabNavigation(t *testing.T) {
 	if a.layer != "scenery" {
 		t.Fatal("space did not activate scenery")
 	}
+	l = a.layout(w.Size)
 	importClick(t, w, l.controls["palette0"].Min)
+	tab(true, "colors")
 	tab(true, "exact")
 	key("Enter")
 	if !a.exact {
 		t.Fatal("enter did not toggle checkbox")
 	}
+	l = a.layout(w.Size)
 	importClick(t, w, l.controls["columns"].Min)
 	tab(false, "rows")
 	w.updateImport(interaction.Input{Text: []rune("7")})
 	if got := a.fields["rows"].value; got != "247" {
 		t.Fatal("expected typing at end after tab", got)
 	}
-	importClick(t, w, l.controls["name"].Min)
-	tab(true, "cancel")
+	importClick(t, w, l.controls["preview"].Min)
+	tab(false, "cancel")
 	key("Enter")
 	if w.importer != nil {
 		t.Fatal("cancel did not close importer")
@@ -366,7 +371,9 @@ func TestImportKeyboardCanvas(t *testing.T) {
 	l := w.importer.layout(w.Size)
 	importClick(t, w, l.controls["base"].Min)
 	key := func(k string) { w.updateImport(interaction.Input{Keys: []string{k}}) }
-	importClick(t, w, l.controls["y"].Min)
+	key("Tab")
+	key("Tab")
+	key("Tab")
 	key("Tab")
 	key("ArrowDown")
 	key("Enter")
@@ -380,8 +387,8 @@ func TestImportKeyboardCanvas(t *testing.T) {
 		t.Fatal("grid edit", a.focus, a.edits, a.message)
 	}
 	l = a.layout(w.Size)
-	importClick(t, w, l.controls["none"].Min)
-	w.updateImport(interaction.Input{Keys: []string{"Tab"}, Shift: true})
+	importClick(t, w, l.controls["erase"].Min)
+	key("Tab")
 	if a.focus != "reset" {
 		t.Fatal("reset skipped")
 	}

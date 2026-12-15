@@ -30,6 +30,12 @@ func (a *artImport) enabled(id string) bool {
 		return a.sourceSize != (image.Point{})
 	case "x", "y":
 		return a.layer != ""
+	case "uncrop":
+		return a.original != nil && a.crop != a.original.Bounds()
+	case "crop":
+		return a.original != nil
+	case "smaller", "larger", "fit", "pick", "erase", "pencil", "lines":
+		return a.review != nil
 	case "reset":
 		return len(a.edits) > 0
 	case "apply":
@@ -51,9 +57,10 @@ var swatchIDs = func() [16]string {
 }()
 
 var importOrder = func() []string {
-	ids := []string{"name", "columns", "rows", "columnsSlider", "rowsSlider", "ratio", "optimize", "exact", "palette0", "palette1"}
+	ids := []string{"info", "settings", "name", "columns", "rows", "columnsSlider", "rowsSlider", "ratio", "optimize", "exact", "colors", "palette0", "palette1"}
 	ids = append(ids, swatchIDs[:]...)
-	return append(ids, "background", "reset", "none", "base", "scenery", "x", "y", "scene", "grid", "preview", "cancel", "apply")
+	ids = append(ids, "background", "destination", "none", "base", "scenery", "x", "y", "scene", "grid", "preview", "cancel", "apply")
+	return append(ids, importTools...)
 }()
 
 func (a *artImport) moveFocus(step int, l importLayout) {
@@ -67,7 +74,7 @@ func (a *artImport) moveFocus(step int, l importLayout) {
 	for {
 		i = (i + step + len(importOrder)) % len(importOrder)
 		id := importOrder[i]
-		if !a.enabled(id) {
+		if !a.enabled(id) || l.controls[id].Empty() {
 			continue
 		}
 		a.focus = id

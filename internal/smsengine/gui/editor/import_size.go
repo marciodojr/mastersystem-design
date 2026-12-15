@@ -31,20 +31,20 @@ func (a *artImport) setSize(size image.Point) {
 // Always scale from the original pixels so rounding never accumulates.
 func (a *artImport) linkDimension(id string) {
 	n := a.number(id)
-	if !a.lockRatio || a.sourceSize == (image.Point{}) || n < 1 || n > 65536 {
+	if !a.lockRatio || a.crop.Size() == (image.Point{}) || n < 1 || n > 65536 {
 		return
 	}
 	if id == "columns" {
-		a.fields["rows"].value = strconv.Itoa(scaledTiles(n, a.sourceSize.X, a.sourceSize.Y))
+		a.fields["rows"].value = strconv.Itoa(scaledTiles(n, a.crop.Size().X, a.crop.Size().Y))
 	} else {
-		a.fields["columns"].value = strconv.Itoa(scaledTiles(n, a.sourceSize.Y, a.sourceSize.X))
+		a.fields["columns"].value = strconv.Itoa(scaledTiles(n, a.crop.Size().Y, a.crop.Size().X))
 	}
 }
 
 func (a *artImport) sizeSlider(l importLayout, id string) ui.StepSlider {
 	limit := roomSize
 	if a.lockRatio {
-		limit = fitArtwork(a.sourceSize, roomSize)
+		limit = fitArtwork(a.crop.Size(), roomSize)
 	}
 	steps := limit.X
 	if id == "rows" {
@@ -64,7 +64,7 @@ func (a *artImport) slide(l importLayout, id string, value int) bool {
 	}
 	a.fields[id].value = strconv.Itoa(value)
 	if a.lockRatio && value == steps {
-		a.setSize(fitArtwork(a.sourceSize, roomSize))
+		a.setSize(fitArtwork(a.crop.Size(), roomSize))
 	} else {
 		a.linkDimension(id)
 	}

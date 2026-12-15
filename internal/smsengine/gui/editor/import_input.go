@@ -158,14 +158,31 @@ func (w *workspace) editGrid(in interaction.Input, l importLayout) {
 	if !in.Left.Clicked || !c.In(bounds) {
 		return
 	}
-	a.paintPixel(c.Sub(bounds.Min).Div(z))
-	w.previewImport()
+	w.usePixelTool(c.Sub(bounds.Min).Div(z))
 }
 
-func (a *artImport) paintPixel(p image.Point) {
+func (a *artImport) pixelIndex(p image.Point) byte {
+	r := a.review.result
+	cell := r.Cells[p.Y/8*r.Recipe.Columns+p.X/8]
+	return cell.Transform.Apply(r.Patterns[cell.Pattern])[p.Y%8*8+p.X%8]
+}
+
+func (w *workspace) usePixelTool(p image.Point) {
+	a := w.importer
 	a.pixel = p
+	if a.tool == "pick" {
+		a.ink = a.pixelIndex(p)
+		a.tool = "pencil"
+		return
+	}
+	count := len(a.edits)
 	a.edits = slices.DeleteFunc(a.edits, func(e artwork.Correction) bool { return e.X == p.X && e.Y == p.Y })
-	a.edits = append(a.edits, artwork.Correction{Pixel: artwork.Pixel{X: p.X, Y: p.Y, Index: a.ink}, Scope: "local"})
+	if a.tool != "erase" {
+		a.edits = append(a.edits, artwork.Correction{Pixel: artwork.Pixel{X: p.X, Y: p.Y, Index: a.ink}, Scope: "local"})
+	} else if count == len(a.edits) {
+		return
+	}
+	w.previewImport()
 }
 
 func (w *workspace) updateImport(in interaction.Input) {
@@ -191,6 +208,10 @@ func (w *workspace) updateImport(in interaction.Input) {
 		if action == ui.DialogConfirm {
 			a.chooseArtwork(filepath.Dir(a.path))
 		}
+		return
+	}
+	if a.cropping != nil {
+		w.updateCrop(in, l)
 		return
 	}
 	if in.Left.Clicked && in.Cursor.In(tiles.ImportButton(l.rail)) {
@@ -263,7 +284,7 @@ func (w *workspace) updateImport(in interaction.Input) {
 	}
 	for id, f := range a.fields {
 		numeric := id != "name"
-		if !a.enabled(id) {
+		if !a.enabled(id) || l.controls[id].Empty() {
 			f.Blur()
 			continue
 		}
@@ -279,6 +300,35 @@ func (w *workspace) updateImport(in interaction.Input) {
 		}
 	}
 	switch action {
+	case "settings", "info", "colors", "destination":
+		a.collapsed[action] = !a.collapsed[action]
+		return
+	case "pencil", "erase", "pick":
+		a.tool = action
+		return
+	case "crop":
+		a.cropping = &cropSelection{rect: a.crop, focus: 2}
+		return
+	case "uncrop":
+		w.commitCrop(a.original.Bounds())
+		return
+	case "lines":
+		a.hideGrid = !a.hideGrid
+		return
+	case "fit":
+		a.zoom = 0
+		a.pan = image.Point{}
+		return
+	case "larger", "smaller":
+		delta := 1
+		if action == "smaller" {
+			delta = -1
+		}
+		b, z := a.gridBounds(l.grid)
+		center := l.grid.Size().Div(2)
+		a.zoom = max(1, min(48, z+delta))
+		a.pan = center.Sub(l.grid.Min.Add(center).Sub(b.Min).Mul(a.zoom).Div(z))
+		return
 	case "columnsSlider", "rowsSlider":
 		if in.Left.Clicked {
 			id := strings.TrimSuffix(action, "Slider")
@@ -296,7 +346,7 @@ func (w *workspace) updateImport(in interaction.Input) {
 		if limit.X < 1 || limit.Y < 1 || limit.X > 65536 || limit.Y > 65536 {
 			limit = roomSize
 		}
-		fit := fitArtwork(a.sourceSize, limit)
+		fit := fitArtwork(a.crop.Size(), limit)
 		if size == fit {
 			return
 		}
@@ -342,7 +392,8 @@ func (w *workspace) updateImport(in interaction.Input) {
 			w.editGrid(in, l)
 			return
 		}
-		a.paintPixel(a.pixel)
+		w.usePixelTool(a.pixel)
+		return
 	default:
 		if i := slices.Index(swatchIDs[:], action); i >= 0 {
 			a.ink = byte(i)
