@@ -9,6 +9,7 @@ import (
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
+	"github.com/hajimehoshi/ebiten/v2/vector"
 	"golang.org/x/image/draw"
 
 	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
@@ -44,11 +45,19 @@ func (w *workspace) drawImport(screen *ebiten.Image) {
 		w.Label(screen, label("title"), 18, 21, theme.Text)
 		w.importText(screen, image.Pt(20, 90), "Select a PNG or WebP in the Open artwork window.", theme.Text)
 		button("cancel", label("cancel"), false, true)
+		importBorder(screen, l.controls["cancel"])
 		return
 	}
 	if a.folder != "" {
 		button("up", label("up"), false, true)
 		button("back", label("back"), false, true)
+		if a.fileFocus < 2 {
+			id := "up"
+			if a.fileFocus == 1 {
+				id = "back"
+			}
+			importBorder(screen, l.controls[id])
+		}
 		w.importText(screen.SubImage(image.Rect(110, 12, W-132, 60)).(*ebiten.Image), image.Pt(114, 23), a.folder, theme.Text)
 		for i := range min(l.files.Dy()/36, len(a.files)-a.first) {
 			file := a.files[i+a.first]
@@ -59,6 +68,9 @@ func (w *workspace) drawImport(screen *ebiten.Image) {
 				name += "/"
 			}
 			theme.DrawButton(screen, w.Face.Source, row, name, w.Events.Cursor.In(row))
+			if a.fileFocus == 2+i+a.first {
+				importBorder(screen, row)
+			}
 		}
 		w.importText(screen, image.Pt(20, H-51), a.browseMessage, theme.Text)
 		return
@@ -66,9 +78,9 @@ func (w *workspace) drawImport(screen *ebiten.Image) {
 	w.Label(screen, label("title"), 18, 21, theme.Text)
 	button("browse", label("browse"), false, true)
 	button("preview", label("preview"), true, true)
-	button("apply", label("apply"), true, a.canApply())
+	button("apply", label("apply"), true, a.enabled("apply"))
 	button("cancel", label("cancel"), false, true)
-	button("reset", label("reset"), false, len(a.edits) > 0)
+	button("reset", label("reset"), false, a.enabled("reset"))
 	if a.review != nil && W >= 1060 {
 		b, z := a.gridBounds(l.grid)
 		cursor := w.Events.Cursor
@@ -85,7 +97,7 @@ func (w *workspace) drawImport(screen *ebiten.Image) {
 	ui.FillRect(screen, image.Rect(0, 68, 250, H-82), theme.Panel)
 	for id, f := range a.fields {
 		r := l.controls[id]
-		enabled := a.fieldEnabled(id)
+		enabled := a.enabled(id)
 		placeholder := ""
 		if id == "path" {
 			placeholder = label(id)
@@ -160,7 +172,7 @@ func (w *workspace) drawImport(screen *ebiten.Image) {
 	for i, box := range l.swatches {
 		c := tilepreview.Color(pair[a.slot][i])
 		if i == int(a.ink) {
-			ui.FillRect(screen, box, theme.Focus)
+			ui.FillRect(screen, box, theme.Text)
 			box = box.Inset(3)
 		}
 		ui.FillRect(screen, box, c)
@@ -171,6 +183,23 @@ func (w *workspace) drawImport(screen *ebiten.Image) {
 		}
 		w.importText(screen, box.Min.Add(image.Pt((box.Dx()-14)/2, (box.Dy()-18)/2)), fmt.Sprintf("%02d", i), fg)
 	}
+	if r, ok := l.controls[a.focus]; ok && a.enabled(a.focus) {
+		importBorder(screen, r)
+		switch a.focus {
+		case "grid":
+			b, z := a.gridBounds(l.grid)
+			p := b.Min.Add(a.pixel.Mul(z))
+			importBorder(screen.SubImage(l.grid).(*ebiten.Image), image.Rectangle{Min: p, Max: p.Add(image.Pt(z, z))})
+		case "scene":
+			p := l.scene.Min.Add(a.placement.Mul(8))
+			importBorder(screen, image.Rectangle{Min: p, Max: p.Add(image.Pt(8, 8))})
+		}
+	}
+}
+
+func importBorder(screen *ebiten.Image, r image.Rectangle) {
+	vector.StrokeRect(screen, float32(r.Min.X-1), float32(r.Min.Y-1), float32(r.Dx()+2), float32(r.Dy()+2), 2, theme.Focus, false)
+
 }
 
 func (a *artImport) drawSource(screen *ebiten.Image, r image.Rectangle, src image.Image) {

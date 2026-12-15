@@ -35,9 +35,11 @@ func importLayoutFor(size image.Point) importLayout {
 		source: image.Rect(W-282, 106, W-26, H-338),
 		scene:  image.Rect(W-282, H-290, W-26, H-98),
 		files:  image.Rect(20, 74, W-20, H-80)}
+	l.controls["grid"], l.controls["scene"] = l.grid, l.scene
 	for i := range l.swatches {
 		width := l.grid.Dx() / 8
 		l.swatches[i] = box(l.grid.Min.X+i%8*width, H-182+i/8*39, width-4)
+		l.controls[swatchIDs[i]] = l.swatches[i]
 	}
 	return l
 }
@@ -55,6 +57,7 @@ func (a *artImport) browse(folder string) {
 	}
 	a.browseMessage = "No PNG or WebP files here. Open another folder or choose Up."
 	a.folder = folder
+	a.fileFocus = 0
 	a.first = 0
 	a.files = nil
 	for _, entry := range entries {
@@ -74,22 +77,49 @@ func (w *workspace) fileInput(in interaction.Input, l importLayout) {
 	c := in.Cursor
 	n := l.files.Dy() / 36
 	a.first = max(0, min(len(a.files)-n, a.first-int(in.WheelY)*3))
-	if in.Pressed("cancel") || in.Left.Clicked && c.In(l.controls["back"]) {
+	// Up and Back precede the file rows in the built-in browser.
+	count := len(a.files) + 2
+	step := importStep(in)
+	if step == 0 {
+		step = importDirection(in).Y
+	}
+	if step != 0 {
+		a.fileFocus = (a.fileFocus + step + count) % count
+		if row := a.fileFocus - 2; row >= 0 {
+			a.first = max(0, min(row, max(a.first, row-n+1)))
+		}
+		return
+	}
+	index := -1
+	if in.Pressed("cancel") {
+		index = 1
+	} else if in.Left.Clicked {
+		switch {
+		case c.In(l.controls["up"]):
+			index = 0
+		case c.In(l.controls["back"]):
+			index = 1
+		case c.In(l.files):
+			row := (c.Y - l.files.Min.Y) / 36
+			if row < n {
+				index = a.first + row + 2
+			}
+		}
+	} else if importActivate(in) {
+		index = a.fileFocus
+	}
+	if index < 0 || index >= count {
+		return
+	}
+	switch index {
+	case 0:
+		a.browse(filepath.Dir(a.folder))
+		return
+	case 1:
 		a.folder = ""
 		return
 	}
-	if !in.Left.Clicked {
-		return
-	}
-	if c.In(l.controls["up"]) {
-		a.browse(filepath.Dir(a.folder))
-		return
-	}
-	row := (c.Y - l.files.Min.Y) / 36
-	if !c.In(l.files) || row >= n || row+a.first >= len(a.files) {
-		return
-	}
-	file := a.files[row+a.first]
+	file := a.files[index-2]
 	path := filepath.Join(a.folder, file.Name())
 	if file.IsDir() {
 		a.browse(path)
@@ -101,6 +131,7 @@ func (w *workspace) fileInput(in interaction.Input, l importLayout) {
 
 func (a *artImport) resetGrid() {
 	a.edits = nil
+	a.pixel = image.Point{}
 	a.zoom = 0
 	a.pan = image.Point{}
 	a.panning = false
@@ -158,67 +189,61 @@ func (w *workspace) editGrid(in interaction.Input, l importLayout) {
 	if !in.Left.Clicked || !c.In(bounds) {
 		return
 	}
-	p := c.Sub(bounds.Min).Div(z)
-	a.edits = slices.DeleteFunc(a.edits, func(e artwork.Correction) bool { return e.X == p.X && e.Y == p.Y })
-	a.edits = append(a.edits, artwork.Correction{Pixel: artwork.Pixel{X: p.X, Y: p.Y, Index: a.ink}, Scope: "local"})
+	a.paintPixel(c.Sub(bounds.Min).Div(z))
 	w.previewImport()
 }
 
-func (a *artImport) fieldEnabled(id string) bool {
-	return a.layer != "" || id != "x" && id != "y"
-}
-
-func (a *artImport) moveFocus(reverse bool) {
-	order := []string{"path", "name", "columns", "rows", "x", "y"}
-	if reverse {
-		slices.Reverse(order)
-	}
-	var enabled []*importField
-	next := 0
-	for _, id := range order {
-		if !a.fieldEnabled(id) {
-			continue
-		}
-		f := a.fields[id]
-		enabled = append(enabled, f)
-		if f.Focused() {
-			f.Blur()
-			next = len(enabled)
-		}
-	}
-	target := enabled[next%len(enabled)]
-	target.SelectAll(target.value)
+func (a *artImport) paintPixel(p image.Point) {
+	a.pixel = p
+	a.edits = slices.DeleteFunc(a.edits, func(e artwork.Correction) bool { return e.X == p.X && e.Y == p.Y })
+	a.edits = append(a.edits, artwork.Correction{Pixel: artwork.Pixel{X: p.X, Y: p.Y, Index: a.ink}, Scope: "local"})
 }
 
 func (w *workspace) updateImport(in interaction.Input) {
 	a := w.importer
 	l := importLayoutFor(w.Size)
 	if a.picker != nil {
-		w.pollArtworkPicker(in.Pressed("cancel") || in.Left.Clicked && in.Cursor.In(l.controls["cancel"]))
+		w.pollArtworkPicker(in.Pressed("cancel") || importActivate(in) || in.Left.Clicked && in.Cursor.In(l.controls["cancel"]))
 		return
 	}
 	if a.folder != "" {
 		w.fileInput(in, l)
 		return
 	}
-	c := in.Cursor
-	clicked := in.Left.Clicked
-	hit := func(id string) bool { return clicked && c.In(l.controls[id]) }
-	if hit("cancel") || in.Pressed("cancel") {
+	if step := importStep(in); step != 0 {
+		a.moveFocus(step, l)
+		return
+	}
+	action := ""
+	if in.Left.Clicked {
+		a.focus = ""
+		for _, id := range importOrder {
+			if a.enabled(id) && in.Cursor.In(l.controls[id]) {
+				a.focus = id
+				break
+			}
+		}
+		action = a.focus
+	} else if a.fields[a.focus] != nil {
+		if in.Pressed("confirm") {
+			w.previewImport()
+			return
+		}
+	} else if a.enabled(a.focus) {
+		if delta := importDirection(in); delta != (image.Point{}) {
+			a.moveCursor(delta, l)
+		}
+		if importActivate(in) {
+			action = a.focus
+		}
+	}
+	if action == "cancel" || in.Pressed("cancel") {
 		w.closeImport()
-		return
-	}
-	if !in.Alt && in.Pressed("tile.import.next_field") {
-		a.moveFocus(false)
-		return
-	}
-	if !in.Alt && in.Pressed("tile.import.previous_field") {
-		a.moveFocus(true)
 		return
 	}
 	for id, f := range a.fields {
 		numeric := id != "name" && id != "path"
-		if !a.fieldEnabled(id) {
+		if !a.enabled(id) {
 			f.Blur()
 			continue
 		}
@@ -235,51 +260,59 @@ func (w *workspace) updateImport(in interaction.Input) {
 			}
 		}
 	}
-	switch {
-	case hit("browse"):
+	switch action {
+	case "browse":
 		dir := w.importPath()
 		if info, err := os.Stat(dir); err != nil || !info.IsDir() {
 			dir = filepath.Dir(dir)
 		}
 		a.chooseArtwork(dir)
 		return
-	case hit("apply") && a.canApply():
+	case "apply":
 		if err := w.applyImport(); err != nil {
 			a.invalidate()
+			a.focus = "preview"
 			a.message = err.Error()
 		}
 		return
-	case hit("preview") || in.Pressed("confirm"):
+	case "preview":
 		w.previewImport()
 		return
-	case hit("palette0"):
+	case "palette0":
 		a.slot = 0
-	case hit("palette1"):
+	case "palette1":
 		a.slot = 1
-	case hit("background"):
+	case "background":
 		a.background = a.ink
-	case hit("exact"):
+	case "exact":
 		a.exact = !a.exact
-	case hit("optimize"):
+	case "optimize":
 		a.optimize = !a.optimize
-	case hit("base"):
+	case "base":
 		a.layer = "base"
-	case hit("scenery"):
+	case "scenery":
 		a.layer = "scenery"
-	case hit("none"):
+	case "none":
 		a.layer = ""
-	case hit("reset"):
+	case "reset":
 		a.edits = nil
-	case a.review != nil && c.In(l.scene) && clicked && a.layer != "":
-		p := c.Sub(l.scene.Min).Div(8)
-		a.fields["x"].value = fmt.Sprint(p.X)
-		a.fields["y"].value = fmt.Sprint(p.Y)
+		a.focus = "grid"
+	case "scene":
+		if in.Left.Clicked {
+			a.placement = in.Cursor.Sub(l.scene.Min).Div(8)
+		}
+		a.fields["x"].value = fmt.Sprint(a.placement.X)
+		a.fields["y"].value = fmt.Sprint(a.placement.Y)
+	case "grid":
+		if in.Left.Clicked {
+			w.editGrid(in, l)
+			return
+		}
+		a.paintPixel(a.pixel)
 	default:
-		for i, r := range l.swatches {
-			if clicked && c.In(r) {
-				a.ink = byte(i)
-				return
-			}
+		if i := slices.Index(swatchIDs[:], action); i >= 0 {
+			a.ink = byte(i)
+			return
 		}
 		w.editGrid(in, l)
 		return

@@ -289,33 +289,119 @@ func TestImportTabNavigation(t *testing.T) {
 				t.Fatalf("expected focus on %s, %s focused=%v", want, id, f.Focused())
 			}
 		}
-		f := a.fields[want]
-		if start, end := f.Selection(); start != 0 || end != len([]rune(f.value)) {
-			t.Fatalf("%s selection %d..%d", want, start, end)
+		if a.focus != want {
+			t.Fatalf("focus %q, want %q", a.focus, want)
+		}
+		if f := a.fields[want]; f != nil {
+			if start, end := f.Selection(); start != end || end != len([]rune(f.value)) {
+				t.Fatalf("%s selection %d..%d", want, start, end)
+			}
 		}
 	}
-	for _, id := range []string{"name", "columns", "rows", "path"} {
+	for _, id := range []string{"browse", "preview", "name", "columns", "rows", "palette0", "palette1", "optimize", "exact", "none", "base", "scenery", "background", "grid"} {
 		tab(false, id)
 	}
-	tab(true, "rows")
-	tab(true, "columns")
-	if a.review != review {
-		t.Fatal("navigation invalidated preview")
+	for i := range 16 {
+		tab(false, swatchIDs[i])
 	}
+	tab(false, "cancel")
+	tab(false, "apply")
+	tab(false, "path")
+	tab(true, "apply")
+	if a.review != review || w.hasUnsavedChanges() {
+		t.Fatal("focus changed preview or applied it")
+	}
+	key := func(k string) { w.updateImport(interaction.Input{Keys: []string{k}}) }
 	l := importLayoutFor(w.Size)
 	importClick(t, w, l.controls["base"].Min)
-	tab(true, "y")
-	tab(true, "x")
-	tab(true, "rows")
+	tab(false, "scenery")
 	tab(false, "x")
 	tab(false, "y")
-	tab(false, "path")
+	tab(true, "x")
+	tab(true, "scenery")
+	key("Space")
+	if a.layer != "scenery" {
+		t.Fatal("space did not activate scenery")
+	}
 	importClick(t, w, l.controls["none"].Min)
-	tab(false, "path")
-	tab(true, "rows")
+	tab(true, "exact")
+	key("Enter")
+	if !a.exact {
+		t.Fatal("enter did not toggle checkbox")
+	}
+	importClick(t, w, l.controls["columns"].Min)
+	tab(false, "rows")
 	w.updateImport(interaction.Input{Text: []rune("7")})
-	if got := a.fields["rows"].value; got != "7" {
-		t.Fatal("expected replacement after tab", got)
+	if got := a.fields["rows"].value; got != "27" {
+		t.Fatal("expected typing at end after tab", got)
+	}
+	importClick(t, w, l.controls["path"].Min)
+	tab(true, "cancel")
+	key("Enter")
+	if w.importer != nil {
+		t.Fatal("cancel did not close importer")
+	}
+}
+
+func TestImportKeyboardCanvas(t *testing.T) {
+	w := openGraphicsFixture(t, "grimoires")
+	w.Map.SelectRoom(2)
+	w.startImport()
+	defer w.closeImport()
+	a := w.importer
+	w.selectArtwork(importFixture(t, w))
+	l := importLayoutFor(w.Size)
+	importClick(t, w, l.controls["base"].Min)
+	key := func(k string) { w.updateImport(interaction.Input{Keys: []string{k}}) }
+	importClick(t, w, l.controls["background"].Min)
+	key("Tab")
+	key("ArrowRight")
+	key("Space")
+	if len(a.edits) != 1 || a.edits[0].X != 1 {
+		t.Fatal("grid edit", a.focus, a.edits, a.message)
+	}
+	w.updateImport(interaction.Input{Keys: []string{"Tab"}, Shift: true})
+	if a.focus != "reset" {
+		t.Fatal("reset skipped")
+	}
+	key("Enter")
+	if len(a.edits) != 0 {
+		t.Fatal("reset failed")
+	}
+	key("Tab")
+	key("Space")
+	if a.ink != 0 {
+		t.Fatal("swatch activation failed", a.focus)
+	}
+	key("ArrowDown")
+	if a.focus != "ink8" || a.ink != 0 {
+		t.Fatal("swatch focus changed ink", a.focus, a.ink)
+	}
+	importClick(t, w, l.swatches[15].Min)
+	key("Tab")
+	key("ArrowDown")
+	key("Enter")
+	if a.focus != "scene" || a.number("y") != 1 {
+		t.Fatal("scene placement", a.focus, a.message)
+	}
+}
+
+func TestImportKeyboardFileBrowser(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	w := openGraphicsFixture(t, "gotiles")
+	w.startImport()
+	defer w.closeImport()
+	a := w.importer
+	folder := t.TempDir()
+	if err := os.Rename(importFixture(t, w), filepath.Join(folder, "Study.png")); err != nil {
+		t.Fatal(err)
+	}
+	a.fields["path"].value = folder
+	for _, k := range []string{"Tab", "Enter", "Tab", "Tab", "Space"} {
+		w.updateImport(interaction.Input{Keys: []string{k}})
+	}
+	if a.folder != "" || a.review == nil || a.focus != "browse" {
+		t.Fatal(a.folder, a.focus, a.message)
 	}
 }
 

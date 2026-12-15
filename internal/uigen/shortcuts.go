@@ -47,7 +47,7 @@ func shortcutScopes() map[string]shortcutScope {
 	add(documents, "undo redo")
 	add(desktop|textScope, "cancel confirm")
 	add(textScope, "text.select_all text.backspace text.delete text.left text.right text.home text.end")
-	add(textScope, "tile.import.next_field tile.import.previous_field")
+	add(textScope, "tile.import.next tile.import.previous tile.import.activate")
 	add(tileModes, "tile.zoom_in tile.zoom_out")
 	add(tileEdit, "tile.navigate.left tile.navigate.right tile.navigate.up tile.navigate.down")
 	for mode, scope := range map[tileui.Scope]shortcutScope{tileui.Editor: tileEdit, tileui.Generator: tileGenerate, tileui.Library: tileLibrary, tileui.Browser: tileEdit} {

@@ -1,6 +1,7 @@
 shortcuts:
-  tile.import.next_field: [Tab]
-  tile.import.previous_field: [Shift+Tab]
+  tile.import.next: [Tab]
+  tile.import.previous: [Shift+Tab]
+  tile.import.activate: [Space]
   tile.editor.pencil: [B]
   tile.editor.erase: [E]
   tile.editor.pick: [I]

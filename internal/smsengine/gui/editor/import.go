@@ -29,6 +29,9 @@ type importField struct {
 type artImport struct {
 	picker                *artworkPicker
 	fields                map[string]*importField
+	focus                 string
+	pixel, placement      image.Point
+	fileFocus             int
 	suggestedName         string
 	layer                 string
 	slot, ink, background byte
@@ -59,6 +62,7 @@ func (w *workspace) startImport() {
 	a := &artImport{optimize: true, ink: 1, fields: map[string]*importField{
 		"path": {}, "name": {}, "columns": {value: "2"}, "rows": {value: "2"}, "x": {value: "0"}, "y": {value: "0"},
 	}}
+	a.focus = "path"
 	a.fields["path"].Focus("")
 	w.importer = a
 }
