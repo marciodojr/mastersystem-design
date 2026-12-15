@@ -25,7 +25,7 @@ type ArtworkImport struct {
 // Only a successful review has a plan that the workspace may commit.
 type ArtworkReview struct {
 	Result   artwork.Result
-	Source   image.Image
+	Source   artwork.SourceImages
 	Grid     *image.RGBA
 	Plan     tileset.Plan
 	Graphics tile.Project

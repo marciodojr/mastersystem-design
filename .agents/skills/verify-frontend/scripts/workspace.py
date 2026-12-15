@@ -78,6 +78,10 @@ def exercise(window, folder):
         compare(window, folder, "tiles", width, height)
         click(window, 49, 349)  # Import rail
         compare(window, folder, "import", width, height)
+        click(window, 160, 171)  # Original
+        compare(window, folder, "original", width, height)
+        click(window, 244, 171)  # Indexed
+        check_focus(window, folder / f"indexed-{width}.png", 244, 156)
         center = width // 2
         click(window, center - 20, 105)  # Crop
         check_focus(window, folder / f"crop-{width}.png", center + 40, 85)  # Use crop

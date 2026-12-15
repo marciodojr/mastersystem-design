@@ -155,7 +155,7 @@ func (w *workspace) editGrid(in interaction.Input, l importLayout) {
 		a.pan = c.Sub(l.grid.Min).Sub(c.Sub(bounds.Min).Mul(a.zoom).Div(z))
 		return
 	}
-	if !in.Left.Clicked || !c.In(bounds) {
+	if !a.enabled("grid") || !in.Left.Clicked || !c.In(bounds) {
 		return
 	}
 	w.usePixelTool(c.Sub(bounds.Min).Div(z))
@@ -300,6 +300,9 @@ func (w *workspace) updateImport(in interaction.Input) {
 		}
 	}
 	switch action {
+	case "original", "indexed":
+		a.showOriginal = action == "original"
+		return
 	case "settings", "info", "colors", "destination":
 		a.collapsed[action] = !a.collapsed[action]
 		return
@@ -310,7 +313,7 @@ func (w *workspace) updateImport(in interaction.Input) {
 		a.cropping = &cropSelection{rect: a.crop, focus: 2}
 		return
 	case "uncrop":
-		w.commitCrop(a.original.Bounds())
+		w.commitCrop(a.sampledSource.Bounds())
 		return
 	case "lines":
 		a.hideGrid = !a.hideGrid

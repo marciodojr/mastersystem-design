@@ -26,43 +26,53 @@ type importField struct {
 	value string
 }
 
+const (
+	importSampledImage = iota
+	importGridImage
+	importSceneImage
+	importOriginalImage
+	importImageCount
+)
+
 type artImport struct {
 	collapsed     map[string]bool
 	tool          string
 	hideGrid      bool
-	original      image.Image
+	showOriginal  bool
+	sampledSource image.Image
 	crop          image.Rectangle
 	cropping      *cropSelection
 	uncroppedSize image.Point
 
-	replace                 ui.ConfirmDialog
-	cancelFocused           bool
-	panel                   ui.PanelState
-	hidden                  bool
-	picker                  *artworkPicker
-	fields                  map[string]*importField
-	focus                   string
-	pixel, placement        image.Point
-	fileFocus               int
-	path                    string
-	sourceSize              image.Point
-	lockRatio               bool
-	sliding                 string
-	layer                   string
-	slot, ink, background   byte
-	native, exact, optimize bool
-	resized                 image.Point
-	edits                   []artwork.Correction
-	folder, browseMessage   string
-	files                   []os.DirEntry
-	first                   int
-	message                 string
-	zoom                    int
-	pan, drag               image.Point
-	panning                 bool
-	review                  *artReview
-	images                  [3]*ebiten.Image
-	gridRegion              image.Rectangle
+	replace                  ui.ConfirmDialog
+	cancelFocused            bool
+	panel                    ui.PanelState
+	hidden                   bool
+	picker                   *artworkPicker
+	fields                   map[string]*importField
+	focus                    string
+	pixel, placement         image.Point
+	fileFocus                int
+	path                     string
+	sourceSize               image.Point
+	lockRatio                bool
+	sliding                  string
+	layer                    string
+	slot, ink, background    byte
+	native, exact, optimize  bool
+	resized                  image.Point
+	edits                    []artwork.Correction
+	folder, browseMessage    string
+	files                    []os.DirEntry
+	first                    int
+	message                  string
+	zoom                     int
+	pan, drag                image.Point
+	panning                  bool
+	review                   *artReview
+	images                   [importImageCount]*ebiten.Image
+	gridRegion               image.Rectangle
+	sourceBounds, sourceClip image.Rectangle
 }
 
 type artReview struct {
@@ -149,7 +159,7 @@ func (w *workspace) previewImport() {
 	if review == nil {
 		return
 	}
-	a.original = review.Source
+	a.sampledSource = review.Source.Sampled
 	a.review = &artReview{ArtworkReview: review}
 	if review.Layers.Visual != nil {
 		var preview maps.Preview

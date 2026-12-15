@@ -96,7 +96,9 @@ groups:
     - {id: y, label: "Row"}
     - {id: source, label: "Source"}
     - {id: scene, label: "Scene 1×"}
-    - {id: pixels, label: "Indexed pixels"}
+    - {id: original, label: "Original"}
+    - {id: indexed, label: "Indexed"}
+    - {id: readOnly, label: "Read only"}
     - {id: reset, label: "Reset edits"}
     - {id: apply, label: "Apply"}
     - {id: cancel, label: "Cancel"}

@@ -144,6 +144,8 @@ Use `map_canvas` for Map content. Set `scrollbars: false` in the component defin
 
 Use `CanvasDefinition.Layout` for panel geometry, `CanvasPanel.Viewport` for hit testing and the clipped surface from `Theme.DrawCanvas` for artwork. Use `CanvasPanel.Content` to calculate the artwork position, limits and bars. Pass the bars to `CanvasScroll.Update` before painting and draw them with `Theme.DrawCanvasScrollbars`. Keep separate `ui.CanvasPan` and `ui.CanvasScroll` state per editor.
 
+When two views show the same crop, follow [Original and Indexed](milestones/113-artwork-comparison.md#one-canvas-at-both-sizes). Reserve space in `CanvasPanel.Header` for the view buttons and leave the viewport intact. Share pan and zoom. Draw from the reviewed images and keep view selection out of the recipe. Disable editing in the read-only view for clicks and keyboard input alike.
+
 For an embedded editor with a fixed logical canvas, use `ui.FitSurface` to calculate its destination and `Surface.Local` to map pointer input back to editor coordinates. Draw and input should use the same surface transform. Clip content to its viewport before drawing scrollable content.
 
 ## Controls and input

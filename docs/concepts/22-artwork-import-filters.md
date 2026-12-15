@@ -15,7 +15,7 @@ A blue shadow can survive the 64-color conversion and disappear when two blues s
 
 ## First experiment — compare the stages
 
-Propose **Original**, **Adjusted**, **SMS 64** and **Indexed** views on the import toolbar. **Compare** would put two views side by side with linked zoom, pan and crop coordinates. Include a 1× view of the final sheet. Keep pixel corrections on the indexed result and label the stage and dimensions of each view.
+[Milestone 113](../milestones/113-artwork-comparison.md) implements **Original** and **Indexed** in one canvas with shared zoom, pan and crop coordinates. Additional **Adjusted** and **SMS 64** views and simultaneous side-by-side comparison remain proposals. Include a 1× view of the final sheet. Keep pixel corrections on the indexed result and label the stage and dimensions of each view.
 
 | Where detail disappears | What to try first | What to inspect |
 |---|---|---|

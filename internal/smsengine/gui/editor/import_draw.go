@@ -11,6 +11,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
 	"golang.org/x/image/draw"
+	"golang.org/x/image/math/f64"
 
 	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
@@ -98,6 +99,8 @@ func (w *workspace) drawImport(screen *ebiten.Image) {
 		return
 	}
 	w.drawImportCanvas(screen, l)
+	button("original", label("original"), a.showOriginal, a.enabled("original"))
+	button("indexed", label("indexed"), !a.showOriginal, a.enabled("indexed"))
 	button("preview", label("preview"), false, true)
 	button("cancel", label("cancel"), false, true)
 	button("apply", label("apply"), true, a.canApply())
@@ -187,11 +190,15 @@ func (w *workspace) drawImport(screen *ebiten.Image) {
 
 func (w *workspace) drawImportCanvas(screen *ebiten.Image, l importLayout) {
 	a := w.importer
-	title := tiles.ImportLabel("pixels")
+	var title string
 	status := "Wheel to zoom   ·   Right-drag to pan"
-	if a.review != nil {
+	if a.review != nil && a.showOriginal {
+		crop := a.review.Result.Recipe.Crop
+		title = fmt.Sprintf("%d × %d px    ·    %s", crop.Dx(), crop.Dy(), tiles.ImportLabel("readOnly"))
+	} else if a.review != nil {
 		b, z := a.gridBounds(l.grid)
-		title += fmt.Sprintf("    %d × %d tiles    ·    %d× zoom", a.number("columns"), a.number("rows"), z)
+		size := a.review.Grid.Bounds().Size()
+		title = fmt.Sprintf("%d × %d px    ·    %d× zoom", size.X, size.Y, z)
 		cursor := w.Events.Cursor
 		if cursor.In(b.Intersect(l.grid)) {
 			p := cursor.Sub(b.Min).Div(z)
@@ -206,11 +213,62 @@ func (w *workspace) drawImportCanvas(screen *ebiten.Image, l importLayout) {
 		status = "Choose Preview to refresh the sheet."
 	}
 	view := theme.DrawCanvas(screen, w.Face.Source, l.panel, title, status)
-	if a.review != nil {
-		a.drawGrid(view, l.grid, w.Events.Cursor)
-	} else {
+	switch {
+	case a.review == nil:
 		w.drawUnavailablePreview(view, l.grid)
+	case a.showOriginal:
+		a.drawOriginal(view, l.grid)
+	default:
+		a.drawGrid(view, l.grid, w.Events.Cursor)
 	}
+}
+
+// The source covers the same area as the indexed sheet, excluding native
+// padding, which has no corresponding source pixels.
+func (a *artImport) originalBounds(view image.Rectangle) image.Rectangle {
+	bounds, zoom := a.gridBounds(view)
+	recipe := a.review.Result.Recipe
+	if recipe.Native {
+		bounds.Max = bounds.Min.Add(recipe.Crop.Size().Mul(zoom))
+	}
+	return bounds
+}
+
+// Rasterize only the visible part so a large source never needs a full-size
+// GPU texture. Reuse the frame until pan, zoom, resize or a fresh review.
+func (a *artImport) drawOriginal(view *ebiten.Image, viewport image.Rectangle) {
+	bounds := a.originalBounds(viewport)
+	clip := bounds.Intersect(viewport)
+	if clip.Empty() {
+		return
+	}
+	img := a.images[importOriginalImage]
+	if img == nil || bounds != a.sourceBounds || clip != a.sourceClip {
+		if img != nil {
+			img.Dispose()
+		}
+		img = ebiten.NewImageFromImage(a.originalPixels(bounds, clip))
+		a.images[importOriginalImage] = img
+		a.sourceBounds, a.sourceClip = bounds, clip
+	}
+	var op ebiten.DrawImageOptions
+	op.GeoM.Translate(float64(clip.Min.X), float64(clip.Min.Y))
+	view.DrawImage(img, &op)
+}
+
+// Keep enlarged source pixels sharp. Scaling for display never feeds the recipe.
+func (a *artImport) originalPixels(bounds, clip image.Rectangle) *image.RGBA {
+	pixels := image.NewRGBA(clip)
+	crop := a.review.Result.Recipe.Crop
+	sx, sy := float64(bounds.Dx())/float64(crop.Dx()), float64(bounds.Dy())/float64(crop.Dy())
+	transform := f64.Aff3{sx, 0, float64(bounds.Min.X) - float64(crop.Min.X)*sx,
+		0, sy, float64(bounds.Min.Y) - float64(crop.Min.Y)*sy}
+	var filter draw.Transformer = draw.BiLinear
+	if sx >= 1 && sy >= 1 {
+		filter = draw.NearestNeighbor
+	}
+	filter.Transform(pixels, transform, a.review.Source.Original, crop, draw.Src, nil)
+	return pixels
 }
 
 func (w *workspace) drawUnavailablePreview(view *ebiten.Image, bounds image.Rectangle) {
@@ -243,12 +301,12 @@ func (w *workspace) drawImportPreviews(target *ebiten.Image, l importLayout) {
 	ui.FillRect(target, l.scene, theme.Canvas)
 	if r := a.review; r != nil {
 		if r.scene != nil {
-			if a.images[2] == nil {
-				a.images[2] = ebiten.NewImageFromImage(r.scene)
+			if a.images[importSceneImage] == nil {
+				a.images[importSceneImage] = ebiten.NewImageFromImage(r.scene)
 			}
 			var opts ebiten.DrawImageOptions
 			opts.GeoM.Translate(float64(l.scene.Min.X), float64(l.scene.Min.Y))
-			target.DrawImage(a.images[2], &opts)
+			target.DrawImage(a.images[importSceneImage], &opts)
 			if a.layer != "" {
 				ui.CursorTarget(target, l.scene, ebiten.CursorShapeCrosshair)
 			}
@@ -289,8 +347,8 @@ func (w *workspace) drawImportSummary(screen *ebiten.Image, l importLayout) {
 		}
 	}
 	ui.FillRect(box, l.source, theme.Canvas)
-	if a.original != nil {
-		a.drawSource(box, l.source, a.original)
+	if a.sampledSource != nil {
+		a.drawSource(box, l.source, a.sampledSource)
 	}
 }
 
@@ -300,16 +358,16 @@ func importBorder(screen *ebiten.Image, r image.Rectangle) {
 
 func (a *artImport) drawSource(screen *ebiten.Image, r image.Rectangle, src image.Image) {
 	bounds := sourceBounds(r, src.Bounds().Size())
-	if a.images[0] == nil {
+	if a.images[importSampledImage] == nil {
 		size := src.Bounds().Size()
 		if max(size.X, size.Y) > 1024 {
 			thumb := image.NewRGBA(image.Rect(0, 0, max(1, 1024*size.X/max(size.X, size.Y)), max(1, 1024*size.Y/max(size.X, size.Y))))
 			draw.NearestNeighbor.Scale(thumb, thumb.Bounds(), src, src.Bounds(), draw.Src, nil)
 			src = thumb
 		}
-		a.images[0] = ebiten.NewImageFromImage(src)
+		a.images[importSampledImage] = ebiten.NewImageFromImage(src)
 	}
-	img := a.images[0]
+	img := a.images[importSampledImage]
 	size := img.Bounds().Size()
 	var op ebiten.DrawImageOptions
 	op.GeoM.Scale(float64(bounds.Dx())/float64(size.X), float64(bounds.Dy())/float64(size.Y))
@@ -326,18 +384,18 @@ func (a *artImport) drawGrid(screen *ebiten.Image, r image.Rectangle, cursor ima
 	start := clip.Min.Sub(b.Min).Div(z)
 	end := clip.Max.Sub(b.Min).Add(image.Pt(z-1, z-1)).Div(z)
 	region := image.Rectangle{Min: start, Max: end}
-	if a.images[1] == nil || region != a.gridRegion {
-		if a.images[1] != nil {
-			a.images[1].Dispose()
+	if a.images[importGridImage] == nil || region != a.gridRegion {
+		if a.images[importGridImage] != nil {
+			a.images[importGridImage].Dispose()
 		}
-		a.images[1] = ebiten.NewImageFromImage(a.review.Grid.SubImage(region))
+		a.images[importGridImage] = ebiten.NewImageFromImage(a.review.Grid.SubImage(region))
 		a.gridRegion = region
 	}
 	var op ebiten.DrawImageOptions
 	op.GeoM.Scale(float64(z), float64(z))
 	origin := b.Min.Add(start.Mul(z))
 	op.GeoM.Translate(float64(origin.X), float64(origin.Y))
-	target.DrawImage(a.images[1], &op)
+	target.DrawImage(a.images[importGridImage], &op)
 	if !a.hideGrid {
 		for axis := range 2 {
 			for i := range []int{end.X - start.X, end.Y - start.Y}[axis] {

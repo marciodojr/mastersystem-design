@@ -9,6 +9,7 @@ import (
 )
 
 var importTools = []string{"pencil", "pick", "erase", "reset", "crop", "uncrop", "lines", "smaller", "fit", "larger"}
+var importViews = []string{"original", "indexed"}
 var cropTools = []string{"full", "cancelCrop", "useCrop"}
 
 const (
@@ -53,6 +54,12 @@ func (a *artImport) layout(size image.Point) importLayout {
 	l.controls = map[string]image.Rectangle{"grid": l.grid, "up": image.Rect(20, 16, 100, 50), "pickerCancel": image.Rect(size.X-122, 16, size.X-18, 50)}
 	if a.cropping != nil {
 		l.tools = cropTools
+	} else {
+		for i, id := range importViews {
+			p := l.panel.Header.Min.Add(image.Pt(i*ui.ToolbarButtonStride, ui.PanelButtonGap))
+			l.controls[id] = image.Rectangle{Min: p, Max: p.Add(image.Pt(ui.ButtonWidth, ui.PanelButtonHeight))}
+		}
+		l.panel.Header.Min.X += len(importViews)*ui.ToolbarButtonStride + ui.PanelPadding
 	}
 	for i, id := range l.tools {
 		l.controls[id] = toolbar.CenteredButton(i, len(l.tools))
@@ -145,7 +152,7 @@ func (a *artImport) layout(size image.Point) importLayout {
 }
 
 func inInspector(id string) bool {
-	if slices.Contains(importTools, id) {
+	if slices.Contains(importTools, id) || slices.Contains(importViews, id) {
 		return false
 	}
 	switch id {

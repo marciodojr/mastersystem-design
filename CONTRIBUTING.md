@@ -196,7 +196,7 @@ Define editor commands and mouse gesture keys in the owning editor’s `ui/short
 
 ## Verify shared controls
 
-For Tiles and Import, run the [workspace probe](.agents/skills/verify-frontend/SKILL.md#tiles-and-import-references) under Linux Xvfb with xauth, xdotool and ImageMagick. It compares both window sizes, clicks Crop and Cancel, checks focus and verifies the disabled preview. Inspect the saved differences and [explain intentional reference changes](docs/milestones/112-frontend-checks.md#review-a-difference). Review the operation and its tests separately for duplicated rules.
+For Tiles and Import, run the [workspace probe](.agents/skills/verify-frontend/SKILL.md#tiles-and-import-references) under Linux Xvfb with xauth, xdotool and ImageMagick. It compares both window sizes, switches between Original and Indexed, clicks Crop and Cancel, checks focus and verifies the disabled preview. Inspect the saved differences and [explain intentional reference changes](docs/milestones/112-frontend-checks.md#review-a-difference). Review the operation and its tests separately for duplicated rules.
 
 For automated Emulator toolbar checks, use the [toolbar visual verification skill](.agents/skills/verify-toolbar-visual/SKILL.md). It uses Xvfb and xdotool to check rendering and click routing in an isolated X11 display and saves toolbar crops for investigating failures. Use `--hover-only` for the baseline, repeat `--case` to select variants such as `--case order --case vertical`, or omit both for the full suite. The probe checks generated files before building.
 

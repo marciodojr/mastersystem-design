@@ -86,7 +86,7 @@ func TestSMSColorSource(t *testing.T) {
 		t.Fatal(err)
 	}
 	for i := range 64 {
-		if src.At(i%8, i/8) != img.At(i%8, i/8) {
+		if src.Sampled.At(i%8, i/8) != img.At(i%8, i/8) {
 			t.Fatal("changed SMS color", i)
 		}
 	}
@@ -96,12 +96,20 @@ func TestSMSColorSource(t *testing.T) {
 	img.SetNRGBA(1, 0, color.NRGBA{43, 128, 213, 255})
 	bg := byte(0)
 	r.Background = &bg
-	_, src, err = ConvertWithSource(encode(t, img), nil, r, nil)
+	data := encode(t, img)
+	review, src, err := ConvertWithSource(data, nil, r, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if src.At(0, 0) != (color.NRGBA{0, 85, 170, 73}) || src.At(1, 0) != (color.NRGBA{85, 170, 255, 255}) {
-		t.Fatal(src.At(0, 0), src.At(1, 0))
+	if src.Sampled.At(0, 0) != (color.NRGBA{0, 85, 170, 73}) || src.Sampled.At(1, 0) != (color.NRGBA{85, 170, 255, 255}) {
+		t.Fatal(src.Sampled.At(0, 0), src.Sampled.At(1, 0))
+	}
+	if src.Original.At(0, 0) != img.At(0, 0) || src.Original.At(1, 0) != img.At(1, 0) {
+		t.Fatal("review lost the original colors or alpha")
+	}
+	plain, err := Convert(data, nil, r, nil)
+	if err != nil || !reflect.DeepEqual(plain, review) {
+		t.Fatal("keeping the source changed the conversion", err)
 	}
 }
 

@@ -79,6 +79,10 @@ func TestImportReviewAndPlacement(t *testing.T) {
 		t.Fatal("preview mutated project")
 	}
 	expected := tileset.Converted(a.review.Result)
+	click("original")
+	if !a.showOriginal || !a.canApply() {
+		t.Fatal("Original must still allow applying the indexed edit")
+	}
 	click("apply")
 	if w.importer != nil || !w.hasUnsavedChanges() || !w.Map.Room.Dirty || !w.tiles.HasUnsavedChanges() {
 		t.Fatal("apply", a.message)
@@ -338,7 +342,7 @@ func TestImportTabNavigation(t *testing.T) {
 	for i := range 16 {
 		tab(false, swatchIDs[i])
 	}
-	for _, id := range []string{"background", "destination", "none", "base", "scenery", "grid", "preview"} {
+	for _, id := range []string{"background", "destination", "none", "base", "scenery", "original", "indexed", "grid", "preview"} {
 		tab(false, id)
 	}
 	tab(false, "cancel")
@@ -404,7 +408,9 @@ func TestImportKeyboardCanvas(t *testing.T) {
 	if a.focus != "scene" || a.number("y") != 1 || !a.layout(w.Size).scene.In(l.body) {
 		t.Fatal("scene placement", a.focus, a.message)
 	}
-	key("Tab")
+	key("Tab") // Original
+	key("Tab") // Indexed
+	key("Tab") // Pixel grid
 	key("ArrowRight")
 	key("Space")
 	if len(a.edits) != 1 || a.edits[0].X != 1 {
@@ -635,6 +641,7 @@ func TestImportReplaceDraft(t *testing.T) {
 	grid, _ := a.gridBounds(l.grid)
 	importClick(t, w, l.swatches[2].Min)
 	importClick(t, w, grid.Min)
+	importClick(t, w, l.controls["original"].Min)
 	review := a.review
 	if review == nil || len(a.edits) != 1 {
 		t.Fatal("fixture missing pixel edit", a.message)
@@ -648,7 +655,7 @@ func TestImportReplaceDraft(t *testing.T) {
 	}
 	checkDraft := func() {
 		t.Helper()
-		if w.importer != a || a.review != review || len(a.edits) != 1 || a.ink != 2 || a.picking() || a.replace.Open || w.hasUnsavedChanges() {
+		if w.importer != a || a.review != review || !a.showOriginal || len(a.edits) != 1 || a.ink != 2 || a.picking() || a.replace.Open || w.hasUnsavedChanges() {
 			t.Fatal("lost original draft")
 		}
 	}
@@ -690,7 +697,7 @@ func TestImportReplaceDraft(t *testing.T) {
 	checkDraft()
 	pick("Next.png")
 	next := w.importer
-	if next == nil || next == a || next.review == nil || next.fields["name"].value != "Next" || len(next.edits) != 0 || a.review != nil || w.hasUnsavedChanges() || w.canRestore(false) {
+	if next == nil || next == a || next.review == nil || next.showOriginal || next.fields["name"].value != "Next" || len(next.edits) != 0 || a.review != nil || w.hasUnsavedChanges() || w.canRestore(false) {
 		t.Fatal("replacement must start a fresh review without applying")
 	}
 }
@@ -749,7 +756,7 @@ func TestImportDungeonReplacement(t *testing.T) {
 	path := "../../../../docs/games/grimoires/art/environments/dungeon/concept.webp"
 	w.selectArtwork(path)
 	a := w.importer
-	if a.path != path || !a.canApply() || a.original == nil {
+	if a.path != path || !a.canApply() || a.sampledSource == nil {
 		t.Fatal(a.path, a.message, w.Logs.Latest.Text)
 	}
 	if len(w.Logs.Lines) != before+1 || !strings.Contains(w.Logs.Latest.Text, "Opened concept.webp") || strings.Contains(w.Logs.Latest.Text, "reduced") {

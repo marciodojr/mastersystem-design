@@ -12,6 +12,8 @@ Start with the closest screen. Follow its YAML to the owning editor, check the l
 
 The shell keeps its tabs and status bar. Import reuses [the artwork columns](../internal/frontend/ui/panels.go) without a bottom browser. The [layout](../internal/smsengine/gui/editor/import_layout.go) reserves the footer before it measures the scrollable sections. At minimum width the size options stack. The artist can scroll or tab to the destination without losing Apply or Cancel. Use the same [icon-only toolbar](frontend-guide.md#toolbar-button-formats) in [Crop](images/tiles-import-crop.png).
 
+For two representations of one crop, compare [Original](images/frontend/original-848.png) and [Indexed](images/frontend/import-848.png). The [canvas header](../internal/smsengine/gui/editor/import_layout.go) holds the switch. [Rendering](../internal/smsengine/gui/editor/import_draw.go) uses the reviewed source and grid with the same pan and zoom. See the [artwork example at both sizes](milestones/113-artwork-comparison.md#one-canvas-at-both-sizes).
+
 | Start from this screen | Change here | Verify here |
 |---|---|---|
 | [Tiles](images/frontend/tiles-1160.png) · [narrow](images/frontend/tiles-848.png) | [Modes](../internal/smsengine/gui/editor/tiles/ui/modes.yaml) select the rail, canvas, inspector and optional browser. [Layout](../internal/smsengine/gui/editor/tiles/layout.go) supplies bounds. [Toolbar](../internal/smsengine/gui/editor/tiles/toolbar.go) and [browser](../internal/smsengine/gui/editor/tiles/browser.go) route actions. | [Tool fit and clipping](../internal/smsengine/gui/editor/tiles/redesign_test.go), [mode state](../internal/smsengine/gui/editor/tiles/modes_test.go) |
