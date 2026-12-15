@@ -86,6 +86,7 @@ func (e *editor) drawToolbar(s *ebiten.Image, l editorLayout) {
 }
 
 var importIcons = map[string]string{
+	"full": "Sel", "cancel": "Clear", "useCrop": "Check",
 	"pencil": "Pencil", "pick": "Pick", "erase": "Erase", "reset": "Clear",
 	"crop": "Crop", "uncrop": "Sel", "lines": "Grid", "smaller": "-", "fit": "Fit", "larger": "+",
 }
@@ -176,6 +177,9 @@ func drawToolIcon(s *ebiten.Image, icon string, cx, cy float32, tint color.Color
 		stroke(18, 13, 18, 18)
 	case "Line":
 		stroke(0, 18, 18, 0)
+	case "Check":
+		stroke(1, 9, 7, 15)
+		stroke(6, 15, 17, 3)
 	case "Clear":
 		stroke(2, 2, 16, 16)
 		stroke(2, 16, 16, 2)

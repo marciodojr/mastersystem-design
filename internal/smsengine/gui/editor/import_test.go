@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
@@ -707,5 +708,45 @@ func TestNativePickerKeepsCurrentTilesView(t *testing.T) {
 	}
 	if w.importer != a || a.review != review || a.picking() {
 		t.Fatal("cancel lost the draft")
+	}
+}
+
+func TestImportDungeonReplacement(t *testing.T) {
+	w, err := newWorkspace()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := w.open(t.TempDir()); err != nil {
+		t.Fatal(err)
+	}
+	defer w.tiles.Dispose()
+	defer w.closeImport()
+	w.selectArtwork(importFixture(t, w))
+	before := len(w.Logs.Lines)
+	path := "../../../../docs/games/grimoires/art/environments/dungeon/concept.webp"
+	w.selectArtwork(path)
+	a := w.importer
+	if a.path != path || !a.canApply() || a.original == nil {
+		t.Fatal(a.path, a.message, w.Logs.Latest.Text)
+	}
+	if len(w.Logs.Lines) != before+1 || !strings.Contains(w.Logs.Latest.Text, "Opened concept.webp") || !strings.Contains(w.Logs.Latest.Text, "reduced") {
+		t.Fatal(w.Logs.Latest.Text)
+	}
+	size := image.Pt(a.number("columns"), a.number("rows"))
+	a.setSize(roomSize)
+	w.previewImport()
+	if a.review != nil || !strings.Contains(a.message, "512") || a.number("columns") != roomSize.X || !a.enabled("crop") {
+		t.Fatal("manual dimensions", a.message)
+	}
+	a.setSize(size)
+	w.previewImport()
+	if len(w.Logs.Lines) != before+1 {
+		t.Fatal("repeat preview logged")
+	}
+	if err := w.applyImport(); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(w.Logs.Lines[len(w.Logs.Lines)-1].Text, "Imported concept") || w.Logs.Latest.Kind != ui.StatusSuccess {
+		t.Fatal(w.Logs.Latest)
 	}
 }

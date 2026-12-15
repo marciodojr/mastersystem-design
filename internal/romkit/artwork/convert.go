@@ -14,6 +14,9 @@ import (
 
 const Version = 1
 
+// ErrPatternLimit indicates that the converted sheet exceeds the editable catalog.
+var ErrPatternLimit = fmt.Errorf("more than %d editable patterns", tile.MaxTiles)
+
 // Recipe is also the replay record. Zero digests and version are filled on
 // first conversion. Crop uses exclusive upper bounds, in source pixels.
 type Recipe struct {
@@ -133,7 +136,7 @@ func ConvertWithSource(source, mask []byte, recipe Recipe, original []byte) (Res
 			cell, added := index.lookup(pattern, len(result.Patterns))
 			if added {
 				if len(result.Patterns) >= tile.MaxTiles {
-					return Result{}, nil, fmt.Errorf("more than %d editable patterns at cell (%d,%d)", tile.MaxTiles, col, row)
+					return Result{}, nil, fmt.Errorf("%w at cell (%d,%d)", ErrPatternLimit, col, row)
 				}
 				result.Patterns = append(result.Patterns, pattern)
 			}

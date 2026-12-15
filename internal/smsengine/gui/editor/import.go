@@ -2,6 +2,7 @@ package editor
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"image"
 	"image/draw"
@@ -102,6 +103,14 @@ func (w *workspace) selectArtwork(path string) {
 		}
 		previous.invalidate()
 	}
+	if a.review != nil {
+		size := image.Pt(a.number("columns"), a.number("rows"))
+		message := fmt.Sprintf("Opened %s for import · %d × %d tiles", filepath.Base(path), size.X, size.Y)
+		if size != fitArtwork(a.sourceSize, roomSize) {
+			message += fmt.Sprintf(" · reduced for %d-pattern limit", tile.MaxTiles)
+		}
+		w.Logs.Success("TILES", message)
+	}
 	a.fields["name"].Focus(a.fields["name"].value)
 }
 
@@ -166,7 +175,8 @@ func (w *workspace) planImport() (*artReview, error) {
 	if err != nil {
 		return nil, err
 	}
-	if a.sourceSize == (image.Point{}) {
+	initial := a.sourceSize == (image.Point{})
+	if initial {
 		config, _, err := image.DecodeConfig(bytes.NewReader(data))
 		if err != nil {
 			return nil, fmt.Errorf("source: %w", err)
@@ -207,6 +217,20 @@ func (w *workspace) planImport() (*artReview, error) {
 		ExactGrid: a.exact, Optimize: a.optimize, Corrections: slices.Clone(a.edits),
 	}
 	result, source, err := artwork.ConvertWithSource(data, nil, recipe, nil)
+	// Try the full room first so sheets with repeated cells keep their resolution.
+	// Only adjust the initial suggestion, never a user edit or an Apply replay.
+	if initial && errors.Is(err, artwork.ErrPatternLimit) {
+		size := image.Pt(recipe.Columns, recipe.Rows)
+		for size.X*size.Y > tilemap.PatternLimit {
+			size = fitArtwork(a.sourceSize, image.Pt(size.X-1, size.Y))
+		}
+		a.setSize(size)
+		recipe.Columns, recipe.Rows = size.X, size.Y
+		result, source, err = artwork.ConvertWithSource(data, nil, recipe, nil)
+	}
+	if errors.Is(err, artwork.ErrPatternLimit) {
+		return nil, fmt.Errorf("Over %d patterns. Crop or reduce columns or rows.", tile.MaxTiles)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -301,6 +325,6 @@ func (w *workspace) applyImport() error {
 	w.tiles.RevealImportedSet(plan.SetID)
 	w.History.Record(history.Tiles, *before)
 	w.closeImport()
-	w.Logs.Notifier("TILES")(fmt.Sprintf("Imported %s · %d cells changed · %d slots free", plan.Name, len(plan.Changes), plan.Budget.Remaining), false)
+	w.Logs.Success("TILES", fmt.Sprintf("Imported %s · %d cells changed · %d slots free", plan.Name, len(plan.Changes), plan.Budget.Remaining))
 	return nil
 }

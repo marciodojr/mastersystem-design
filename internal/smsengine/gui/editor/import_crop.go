@@ -127,7 +127,7 @@ func (w *workspace) drawCrop(screen *ebiten.Image, l importLayout) {
 		if id == "cancelCrop" {
 			label = "cancel"
 		}
-		theme.DrawCenteredButton(screen, w.Face.Source, r, tiles.ImportLabel(label), ui.SelectionState(id == "useCrop", w.Events.Cursor.In(r)), 1)
+		w.tiles.DrawImportTool(screen, r, label, ui.SelectionState(id == "useCrop", w.Events.Cursor.In(r)))
 		if i == c.focus {
 			importBorder(screen, r)
 		}

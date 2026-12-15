@@ -266,7 +266,7 @@ Choose a room in **Map** if you want to place the artwork. In **Tiles**, click *
 
 To trim margins, click **Crop** in the top toolbar, drag over the area to keep and choose **Use crop**. **Uncrop** restores the full image. Changing the crop clears pixel corrections and leaves the source file untouched. Use **Pencil**, **Pick** and **Erase** to adjust individual pixels after sizing.
 
-The preview starts at the largest size that fits 32 columns × 24 rows, rounded to whole tiles. Drag either slider to resize. Clear **Keep aspect ratio** to set the dimensions independently. Choose a palette. Preview the indexed pixels, correct individual colors and check the pattern budget. Choose **Set only**, **Base** or **Scenery**. For placement, click the destination in **Scene 1×**.
+The preview starts at the largest size that fits 32 columns × 24 rows, rounded to whole tiles. If that exceeds 512 editable patterns, the importer suggests a smaller proportional grid. **Log** records opening the image and applying the import separately. Drag either slider to resize. Clear **Keep aspect ratio** to set the dimensions independently. Choose a palette. Preview the indexed pixels, correct individual colors and check the pattern budget. Choose **Set only**, **Base** or **Scenery**. For placement, click the destination in **Scene 1×**.
 
 **Apply** creates one undoable edit in Tiles. Edit the stored patterns in **Tiles**, inspect or change room cells in **Map**, then choose **Save**. [Illustrated import guide](guides/smstile.md#import-artwork)
 
