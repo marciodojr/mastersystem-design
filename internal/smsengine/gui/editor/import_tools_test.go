@@ -57,7 +57,7 @@ func TestImportCropSource(t *testing.T) {
 			t.Fatal("new selection", got)
 		}
 		click("useCrop")
-		if !a.canApply() || a.review.result.Recipe.Crop != image.Rect(8, 8, 16, 16) || a.number("columns") != 12 || a.number("rows") != 12 || len(a.edits) != 0 {
+		if !a.canApply() || a.review.Result.Recipe.Crop != image.Rect(8, 8, 16, 16) || a.number("columns") != 12 || a.number("rows") != 12 || len(a.edits) != 0 {
 			t.Fatal("crop did not reach conversion", a.crop, a.message)
 		}
 		if a.pixelIndex(image.Point{}) != a.pixelIndex(image.Pt(95, 95)) {

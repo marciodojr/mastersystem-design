@@ -108,7 +108,7 @@ func (a *artImport) resetGrid() {
 
 // Center a fitting sheet. For larger sheets clamp the pan to keep the edges reachable.
 func (a *artImport) gridBounds(view image.Rectangle) (image.Rectangle, int) {
-	size := a.review.grid.Bounds().Size()
+	size := a.review.Grid.Bounds().Size()
 	z := a.zoom
 	if z == 0 {
 		z = max(1, min(32, view.Dx()/size.X, view.Dy()/size.Y))
@@ -162,7 +162,7 @@ func (w *workspace) editGrid(in interaction.Input, l importLayout) {
 }
 
 func (a *artImport) pixelIndex(p image.Point) byte {
-	r := a.review.result
+	r := a.review.Result
 	cell := r.Cells[p.Y/8*r.Recipe.Columns+p.X/8]
 	return cell.Transform.Apply(r.Patterns[cell.Pattern])[p.Y%8*8+p.X%8]
 }

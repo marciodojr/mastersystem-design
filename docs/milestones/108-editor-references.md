@@ -4,7 +4,7 @@
 
 ## Visual review
 
-These are captures of the same Pickup Room project at two window sizes. Open a capture at full size to judge text and control size. The maintainer accepted these references after reviewing the Import toolbar and expandable sections. Use the [illustrated catalog](../frontend-catalog.md) to find the implementation for each pattern.
+These are captures of the same Pickup Room project at two window sizes. Open a capture at full size to judge text and control size. The maintainer accepted these references after reviewing the Import toolbar and expandable sections. Use the [illustrated catalog](../frontend-catalog.md#workspace-references) to find the implementation for each pattern.
 
 | 1160 × 820 | 848 × 620 |
 |---|---|
@@ -65,6 +65,8 @@ The [import view](../../internal/smsengine/gui/editor/import_layout.go) owns fie
 Apply reads the source again and checks the new recipe and plan against the preview. The workspace prepares the Tiles restore before changing the room and records one Tiles history entry for both changes. A preview alone must leave the project and history unchanged.
 
 **Evidence.** [Import tests](../../internal/smsengine/gui/editor/import_test.go) cover rejected placement, a changed source, cancellation, combined undo and redo, save and reopen. [CLI tests](../../internal/smsengine/cli/tileset_test.go) cover stale review and replay. These tests exercise both entry points separately. The earlier [M105 comparison](105-workspace-import.md) records export parity.
+
+[Milestone 110](110-editor-operations.md#coordinate-multiple-editors) separated project review from form fields and scene rendering, then compared the saved result with the CLI.
 
 ## Capture and verification
 

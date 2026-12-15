@@ -268,12 +268,12 @@ func (w *workspace) drawImportSummary(screen *ebiten.Image, l importLayout) {
 	w.importText(box, image.Pt(x, y), filepath.Base(a.path), theme.Text)
 	w.importText(box, image.Pt(x, y+21), fmt.Sprintf("SMS 64   ·   %d × %d   ·   Crop %d × %d", a.sourceSize.X, a.sourceSize.Y, a.crop.Dx(), a.crop.Dy()), theme.SecondaryText)
 	if r := a.review; r != nil {
-		u := r.result.Usage
+		u := r.Result.Usage
 		w.importText(box, image.Pt(x, y+42), fmt.Sprintf("Sheet %d → %d bytes", u.ExactBytes, u.PatternBytes), theme.Text)
-		w.importText(box, image.Pt(x, y+63), fmt.Sprintf("Color error %.2f   ·   %d ties   ·   %d edits", r.result.ColorRMSE, len(r.result.Ambiguities), len(a.edits)), theme.SecondaryText)
+		w.importText(box, image.Pt(x, y+63), fmt.Sprintf("Color error %.2f   ·   %d ties   ·   %d edits", r.Result.ColorRMSE, len(r.Result.Ambiguities), len(a.edits)), theme.SecondaryText)
 	}
 	if a.canApply() {
-		p := a.review.plan
+		p := a.review.Plan
 		w.importText(box, image.Pt(x, y+84), fmt.Sprintf("%d new   ·   %d reused   ·   %d map changes", p.Added, p.Reused, len(p.Changes)), theme.Text)
 		w.importText(box, image.Pt(x, y+105), fmt.Sprintf("%d / 448 slots · %d free · %d stored", p.Budget.Slots, p.Budget.Remaining, p.Stored), theme.Text)
 	} else {
@@ -330,7 +330,7 @@ func (a *artImport) drawGrid(screen *ebiten.Image, r image.Rectangle, cursor ima
 		if a.images[1] != nil {
 			a.images[1].Dispose()
 		}
-		a.images[1] = ebiten.NewImageFromImage(a.review.grid.SubImage(region))
+		a.images[1] = ebiten.NewImageFromImage(a.review.Grid.SubImage(region))
 		a.gridRegion = region
 	}
 	var op ebiten.DrawImageOptions

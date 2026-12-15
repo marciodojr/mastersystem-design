@@ -2,13 +2,11 @@ package editor
 
 import (
 	"bytes"
-
 	"fmt"
 	"image"
 	"image/draw"
 	"os"
 	"path/filepath"
-	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -18,9 +16,8 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/artwork"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
-	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
-	"github.com/marciodojr/mastersystem-design/internal/romkit/tileset"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/maps"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/project"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/history"
 )
 
@@ -69,11 +66,8 @@ type artImport struct {
 }
 
 type artReview struct {
-	source      image.Image
-	grid, scene *image.RGBA
-	result      artwork.Result
-	plan        tileset.Plan
-	layers      tilemap.Layers
+	*project.ArtworkReview
+	scene *image.RGBA
 }
 
 func (w *workspace) startImport() {
@@ -148,18 +142,25 @@ func (w *workspace) previewImport() {
 	if name := a.fields["name"]; strings.TrimSpace(name.value) == "" {
 		name.value = strings.TrimSuffix(filepath.Base(a.path), filepath.Ext(a.path))
 	}
-	r, err := w.planImport()
-	a.review = r
-	if r != nil {
-		a.original = r.source
-	}
+	review, err := w.planImport()
 	if err != nil {
 		a.message = err.Error()
+	}
+	if review == nil {
+		return
+	}
+	a.original = review.Source
+	a.review = &artReview{ArtworkReview: review}
+	if review.Layers.Visual != nil {
+		var preview maps.Preview
+		scene, sprites := preview.Raster(review.Layers, review.Graphics, w.actors.Library, review.Palettes, func(bool) bool { return true })
+		draw.Draw(scene, scene.Bounds(), sprites, image.Point{}, draw.Over)
+		a.review.scene = scene
 	}
 }
 
 // Plan against unsaved assets just as Save would, without committing any editor.
-func (w *workspace) planImport() (*artReview, error) {
+func (w *workspace) planImport() (*project.ArtworkReview, error) {
 	a := w.importer
 	path := a.path
 	info, err := os.Stat(path)
@@ -191,72 +192,18 @@ func (w *workspace) planImport() (*artReview, error) {
 	if err != nil {
 		return nil, err
 	}
-	pair, err := cfg.Palettes.Resolve()
-	if err != nil {
-		return nil, err
-	}
-	name := strings.TrimSpace(a.fields["name"].value)
-	background := a.background
-	recipe := artwork.Recipe{Crop: a.crop,
-		Name: name, Columns: a.number("columns"), Rows: a.number("rows"),
-		Slot: a.slot, Palette: pair[a.slot], Background: &background,
-		Native: a.native, ExactGrid: !a.native && a.exact, Optimize: a.optimize, Corrections: slices.Clone(a.edits),
-	}
-	result, source, err := artwork.ConvertWithSource(data, nil, recipe, nil)
-	if err != nil {
-		return nil, err
-	}
-	var where *tileset.Placement
-	i := w.Map.Rooms.Active
-	if a.layer != "" {
-		id := cfg.RoomID
-		if i > 0 {
-			id = cfg.Rooms[i-1].ID
-		}
-		where = &tileset.Placement{Room: id, Layer: a.layer, X: a.number("x"), Y: a.number("y")}
-	}
-	set := tileset.Converted(result)
-	r := &artReview{result: result, source: source}
-	r.grid, err = set.Preview()
-	if err != nil {
-		return nil, err
-	}
-
-	// Retain the editable pixels and original room when placement is invalid.
-	// The artist can still correct the sheet or click another destination.
-	plan, validation := tileset.PlanImport(cfg, set, where)
-	if validation == nil && plan.Added == 0 && len(plan.Changes) == 0 {
-		validation = fmt.Errorf("This sheet already exists. Choose a placement or a new name.")
-	}
-	graphics := g
-	if validation != nil {
-		r.layers = w.Map.Room.Snapshot().Layers
-	} else {
-		r.plan = plan
-		graphics, pair, err = plan.Manifest.Graphics()
-		if err != nil {
-			return nil, err
-		}
-		if i == 0 {
-			r.layers, err = plan.Manifest.RoomLayers()
-		} else {
-			r.layers, err = plan.Manifest.Rooms[i-1].Layers(graphics)
-		}
-		if err != nil {
-			return nil, err
-		}
-	}
-	if r.layers.Visual != nil {
-		var preview maps.Preview
-		scene, sprites := preview.Raster(r.layers, graphics, w.actors.Library, pair, func(bool) bool { return true })
-		draw.Draw(scene, scene.Bounds(), sprites, image.Point{}, draw.Over)
-		r.scene = scene
-	}
-	return r, validation
+	return project.ReviewArtwork(cfg, data, project.ArtworkImport{
+		Recipe: artwork.Recipe{
+			Crop: a.crop, Name: a.fields["name"].value, Columns: a.number("columns"), Rows: a.number("rows"),
+			Slot: a.slot, Background: &a.background, Native: a.native, ExactGrid: !a.native && a.exact,
+			Optimize: a.optimize, Corrections: a.edits,
+		},
+		Room: w.Map.Rooms.Active, Layer: a.layer, X: a.number("x"), Y: a.number("y"),
+	})
 }
 
 func (a *artImport) canApply() bool {
-	return a.review != nil && a.review.plan.SetID != 0 && a.message == ""
+	return a.review != nil && a.review.Plan.SetID != 0 && a.message == ""
 }
 
 func (w *workspace) applyImport() error {
@@ -269,20 +216,17 @@ func (w *workspace) applyImport() error {
 	if err != nil {
 		return err
 	}
-	if !reflect.DeepEqual(fresh.result.Recipe, a.review.result.Recipe) || !reflect.DeepEqual(fresh.plan, a.review.plan) {
+	if !a.review.Matches(fresh) {
 		return fmt.Errorf("Inputs changed. Preview again before applying.")
 	}
-	plan := fresh.plan
-	project, _, err := plan.Manifest.Graphics()
-	if err != nil {
-		return err
-	}
-	selected := slices.IndexFunc(project.Catalog.Slots, func(s tile.TileSlot) bool { return s.Set == plan.SetID })
+	plan := fresh.Plan
+	graphics := fresh.Graphics
+	selected := slices.IndexFunc(graphics.Catalog.Slots, func(s tile.TileSlot) bool { return s.Set == plan.SetID })
 	if selected < 0 {
 		selected = w.tiles.SelectedTile()
 	}
 	_, layout := w.tiles.Snapshot()
-	commit, err := w.tiles.PrepareRestore(history.TileState{Project: project, Layout: layout, Selected: selected})
+	commit, err := w.tiles.PrepareRestore(history.TileState{Project: graphics, Layout: layout, Selected: selected})
 	if err != nil {
 		return err
 	}
@@ -290,7 +234,7 @@ func (w *workspace) applyImport() error {
 	if len(plan.Changes) > 0 {
 		room := &w.Map.Room
 		room.ClearHistory()
-		room.Layers = fresh.layers
+		room.Layers = fresh.Layers
 		room.NewRevision()
 	}
 	commit(false)

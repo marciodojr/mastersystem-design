@@ -118,7 +118,7 @@ func (a *artImport) moveCursor(delta image.Point, l importLayout) {
 	case "scene":
 		a.placement = clamp(a.placement, l.scene.Size().Div(8))
 	case "grid":
-		a.pixel = clamp(a.pixel, a.review.grid.Bounds().Size())
+		a.pixel = clamp(a.pixel, a.review.Grid.Bounds().Size())
 		b, z := a.gridBounds(l.grid)
 		p := b.Min.Add(a.pixel.Mul(z))
 		// Keep the entire keyboard cursor in view on zoomed sheets.
