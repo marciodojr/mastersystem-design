@@ -191,8 +191,28 @@ func (w *workspace) drawImportCanvas(screen *ebiten.Image, l importLayout) {
 	if a.review != nil {
 		a.drawGrid(view, l.grid, w.Events.Cursor)
 	} else {
-		theme.DrawCaption(view, w.Face.Source, l.grid.Inset(12), "Preview unavailable.")
+		w.drawUnavailablePreview(view, l.grid)
 	}
+}
+
+func (w *workspace) drawUnavailablePreview(view *ebiten.Image, bounds image.Rectangle) {
+	const label = "Preview unavailable."
+	face := &text.GoTextFace{Source: w.Face.Source, Size: ui.DropdownFontSize}
+	width, height := text.Measure(label, face, 0)
+	const iconSize, gap = 36, 12
+	center := bounds.Min.Add(bounds.Size().Div(2))
+	top := center.Y - (iconSize+gap+int(height))/2
+	x, y := float32(center.X), float32(top+iconSize/2)
+	tint := theme.SecondaryText
+
+	// A crossed-out picture distinguishes a missing preview from a blank sheet.
+	vector.StrokeRect(view, x-18, y-14, 36, 28, 2, tint, true)
+	vector.FillCircle(view, x+8, y-6, 3, tint, true)
+	vector.StrokeLine(view, x-18, y+8, x-6, y-4, 2, tint, true)
+	vector.StrokeLine(view, x-18, y-18, x+18, y+18, 6, theme.Canvas, true)
+	vector.StrokeLine(view, x-18, y-18, x+18, y+18, 2, tint, true)
+
+	ui.DrawLabel(view, face, label, image.Pt(center.X-int(width/2), top+iconSize+gap), theme.Text)
 }
 
 func (w *workspace) drawImportPreviews(target *ebiten.Image, l importLayout) {
