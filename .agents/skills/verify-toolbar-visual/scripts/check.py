@@ -191,7 +191,7 @@ def run_case(binary, folder, name, width, height):
         env["EGL_PLATFORM"] = "x11"
     with log.open("wb") as output:
         process = subprocess.Popen(
-            [str(binary), "open", "--library-dir", str(folder / "library"), str(project)],
+            [str(binary), "project", "open", "--library-dir", str(folder / "library"), str(project)],
             env=env, stdout=output, stderr=subprocess.STDOUT,
         )
         try:

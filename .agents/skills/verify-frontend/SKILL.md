@@ -24,3 +24,13 @@ go build -o "$tmp/smsengine" ./cmd/smsengine &&
 Check affected controls at default and minimum sizes, focus, tab transitions and preview cleanup. For Build & Play, exercise failure with an active ROM and recovery. For shared playback, also run `rom play` with an authorized ROM and check input, focus, audio and shutdown.
 
 Report [host](../../../docs/platform-decisions/README.md), launch variants, observed behavior and gaps. Distinguish Xvfb and audio counters from physical checks.
+
+## Tiles and Import references
+
+With Linux Xvfb, xauth, xdotool and ImageMagick installed, run the [workspace probe](scripts/workspace.py) in an isolated display. Use the host's EGL setting above.
+
+```sh
+xvfb-run -a -s '-screen 0 1280x960x24' python3 .agents/skills/verify-frontend/scripts/workspace.py
+```
+
+Inspect actual frames, differences and the log in the printed directory. Investigate failures before changing a baseline. Explain the intended visual change and update only the [affected references](../../../docs/milestones/112-frontend-checks.md#review-a-difference). For changes to the audit, run `python3 -B -m unittest discover -s .agents/skills/verify-frontend/scripts`. Review the operation separately for duplicated asset rules.

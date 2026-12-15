@@ -236,3 +236,5 @@ The removal prompt uses one literal `{effect}` placeholder for the selected name
 ## Verification
 
 Use the [frontend verification skill](../.agents/skills/verify-frontend/SKILL.md) to select focused headless tests, [import checks](../CONTRIBUTING.md#check-ebitengine-dependencies) and desktop probes. Exercise the affected interaction at default and minimum supported sizes, including focus, modal routing, scrolling, drag capture, shortcuts, and clipping where relevant. Record the host, launch environment, behavior, and limits. Follow [Contributing](../CONTRIBUTING.md) for focused and integration checks.
+
+The [workspace probe](../.agents/skills/verify-frontend/SKILL.md#tiles-and-import-references) compares Tiles and Import with the catalog. For an intentional change, explain which region changed and why, inspect the differences at both sizes and replace only the affected frames. See [reviewing a difference](milestones/112-frontend-checks.md#review-a-difference).

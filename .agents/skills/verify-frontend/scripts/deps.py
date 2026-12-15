@@ -1,4 +1,4 @@
-"""Audit the current Go build's Ebitengine imports, including test variants."""
+"""Audit Ebitengine and shared UI dependencies, including test variants."""
 
 import argparse
 from collections import deque
@@ -10,7 +10,8 @@ import sys
 ROOT = Path(__file__).resolve().parents[4]
 ENGINE = "github.com/hajimehoshi/ebiten"
 EDITOR = "internal/smsengine/gui/editor"
-ADAPTERS = {"internal/frontend/ebiten", "internal/frontend/ui", "internal/frontend/tilepreview"}
+UI = "internal/frontend/ui"
+ADAPTERS = {"internal/frontend/ebiten", UI, "internal/frontend/tilepreview"}
 LAUNCHERS = {"cmd/smsengine", "internal/smsengine", "internal/smsengine/gui"}
 
 
@@ -18,14 +19,15 @@ def within(path, root):
     return path == root or path.startswith(root + "/")
 
 
-def engine_path(graph, root):
+def import_path(graph, root, targets):
     """Find a shortest import chain. Preserve go list's distinct test nodes."""
     pending = deque([[root]])
     seen = {root}
     while pending:
         path = pending.popleft()
         for dep in graph.get(path[-1], ()):
-            if within(dep, ENGINE):
+            # A test variant is spelled "package [owner.test]" by go list.
+            if any(within(dep.partition(" ")[0], target) for target in targets):
                 return path + [dep]
             if dep not in seen:
                 seen.add(dep)
@@ -36,11 +38,17 @@ def engine_path(graph, root):
 def audit(graph, owners, module):
     problems = set()
     direct, indirect, tests = set(), set(), set()
+    application = tuple(module + "/" + p for p in ("internal/smsengine", "internal/romkit", "romkit"))
     for node, owner in owners.items():
         if not owner.startswith(module + "/") or owner.endswith(".test"):
             continue
         package = owner[len(module) + 1:]
-        path = engine_path(graph, node)
+        if within(package, UI):
+            path = import_path(graph, node, application)
+            if path:
+                problems.add("shared UI depends on application code: " +
+                             " -> ".join(path).replace(module + "/", ""))
+        path = import_path(graph, node, (ENGINE,))
         if not path:
             continue
         editor = within(package, EDITOR) and not within(package, EDITOR + "/project")
