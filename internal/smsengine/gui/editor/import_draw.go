@@ -85,7 +85,7 @@ func (w *workspace) drawImport(screen *ebiten.Image) {
 	ui.FillRect(screen, image.Rect(0, 68, 250, H-82), theme.Panel)
 	for id, f := range a.fields {
 		r := l.controls[id]
-		enabled := a.layer != "" || id != "x" && id != "y"
+		enabled := a.fieldEnabled(id)
 		placeholder := ""
 		if id == "path" {
 			placeholder = label(id)

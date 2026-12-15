@@ -267,3 +267,54 @@ func TestImportDimensionSelection(t *testing.T) {
 		t.Fatal("double-click replacement", got)
 	}
 }
+
+func TestImportTabNavigation(t *testing.T) {
+	w := openGraphicsFixture(t, "gotiles")
+	w.startImport()
+	defer w.closeImport()
+	a := w.importer
+	a.fields["path"].value = importFixture(t, w)
+	w.previewImport()
+	review := a.review
+	if review == nil {
+		t.Fatal(a.message)
+	}
+	tab := func(reverse bool, want string) {
+		t.Helper()
+		if err := w.dispatch(interaction.Input{Keys: []string{"Tab"}, Shift: reverse, Text: []rune{'\t'}}); err != nil {
+			t.Fatal(err)
+		}
+		for id, f := range a.fields {
+			if f.Focused() != (id == want) {
+				t.Fatalf("expected focus on %s, %s focused=%v", want, id, f.Focused())
+			}
+		}
+		f := a.fields[want]
+		if start, end := f.Selection(); start != 0 || end != len([]rune(f.value)) {
+			t.Fatalf("%s selection %d..%d", want, start, end)
+		}
+	}
+	for _, id := range []string{"name", "columns", "rows", "path"} {
+		tab(false, id)
+	}
+	tab(true, "rows")
+	tab(true, "columns")
+	if a.review != review {
+		t.Fatal("navigation invalidated preview")
+	}
+	l := importLayoutFor(w.Size)
+	importClick(t, w, l.controls["base"].Min)
+	tab(true, "y")
+	tab(true, "x")
+	tab(true, "rows")
+	tab(false, "x")
+	tab(false, "y")
+	tab(false, "path")
+	importClick(t, w, l.controls["none"].Min)
+	tab(false, "path")
+	tab(true, "rows")
+	w.updateImport(interaction.Input{Text: []rune("7")})
+	if got := a.fields["rows"].value; got != "7" {
+		t.Fatal("expected replacement after tab", got)
+	}
+}

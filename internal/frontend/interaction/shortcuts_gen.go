@@ -83,6 +83,8 @@ var shortcuts = map[Shortcut][]chord{
 	"tile.generator.repeat":       {},
 	"tile.generator.room":         {},
 	"tile.generator.single":       {},
+	"tile.import.next_field":      {{key: "Tab", ctrl: false, shift: false, label: "Tab"}},
+	"tile.import.previous_field":  {{key: "Tab", ctrl: false, shift: true, label: "Shift+Tab"}},
 	"tile.library.list":           {},
 	"tile.library.sort":           {},
 	"tile.navigate.down":          {{key: "ArrowDown", ctrl: false, shift: false, label: "Down"}},

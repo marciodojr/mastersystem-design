@@ -164,6 +164,32 @@ func (w *workspace) editGrid(in interaction.Input, l importLayout) {
 	w.previewImport()
 }
 
+func (a *artImport) fieldEnabled(id string) bool {
+	return a.layer != "" || id != "x" && id != "y"
+}
+
+func (a *artImport) moveFocus(reverse bool) {
+	order := []string{"path", "name", "columns", "rows", "x", "y"}
+	if reverse {
+		slices.Reverse(order)
+	}
+	var enabled []*importField
+	next := 0
+	for _, id := range order {
+		if !a.fieldEnabled(id) {
+			continue
+		}
+		f := a.fields[id]
+		enabled = append(enabled, f)
+		if f.Focused() {
+			f.Blur()
+			next = len(enabled)
+		}
+	}
+	target := enabled[next%len(enabled)]
+	target.SelectAll(target.value)
+}
+
 func (w *workspace) updateImport(in interaction.Input) {
 	a := w.importer
 	l := importLayoutFor(w.Size)
@@ -182,9 +208,17 @@ func (w *workspace) updateImport(in interaction.Input) {
 		w.closeImport()
 		return
 	}
+	if !in.Alt && in.Pressed("tile.import.next_field") {
+		a.moveFocus(false)
+		return
+	}
+	if !in.Alt && in.Pressed("tile.import.previous_field") {
+		a.moveFocus(true)
+		return
+	}
 	for id, f := range a.fields {
 		numeric := id != "name" && id != "path"
-		if a.layer == "" && (id == "x" || id == "y") {
+		if !a.fieldEnabled(id) {
 			f.Blur()
 			continue
 		}

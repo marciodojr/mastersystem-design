@@ -24,6 +24,14 @@ func (field *TextInput) Focus(value string) {
 	field.activity = time.Now()
 }
 
+// SelectAll focuses the field with its entire value ready for replacement.
+func (field *TextInput) SelectAll(value string) {
+	field.Focus(value)
+	field.anchor = 0
+	field.dragging = false
+	field.lastClick = time.Time{}
+}
+
 func (field *TextInput) Focused() bool { return field.focused }
 
 func (field *TextInput) Blur() {
@@ -47,10 +55,7 @@ func (field *TextInput) Pointer(in Input, bounds image.Rectangle, value string, 
 		now := time.Now()
 		delta := in.Cursor.Sub(field.clickPoint)
 		if now.Sub(field.lastClick) < 400*time.Millisecond && delta.X*delta.X+delta.Y*delta.Y <= 16 {
-			field.Focus(value)
-			field.anchor = 0
-			field.dragging = false
-			field.lastClick = time.Time{}
+			field.SelectAll(value)
 			return
 		}
 		field.lastClick, field.clickPoint = now, in.Cursor
@@ -110,8 +115,7 @@ func (field *TextInput) Edit(in Input, value string, maxLength int, accept func(
 	}
 	switch {
 	case in.Pressed("text.select_all"):
-		field.anchor, field.caret = 0, len(characters)
-		field.activity = time.Now()
+		field.SelectAll(value)
 		return value, true
 	case nav.Pressed("text.left"):
 		if start != end && !in.Shift {
