@@ -248,7 +248,7 @@ func (w *workspace) drawImportSummary(screen *ebiten.Image, l importLayout) {
 	box := screen.SubImage(l.summary).(*ebiten.Image)
 	x, y := l.summary.Min.X, l.summary.Min.Y
 	w.importText(box, image.Pt(x, y), filepath.Base(a.path), theme.Text)
-	w.importText(box, image.Pt(x, y+21), fmt.Sprintf("Source %d × %d   ·   Crop %d × %d", a.sourceSize.X, a.sourceSize.Y, a.crop.Dx(), a.crop.Dy()), theme.SecondaryText)
+	w.importText(box, image.Pt(x, y+21), fmt.Sprintf("SMS 64   ·   %d × %d   ·   Crop %d × %d", a.sourceSize.X, a.sourceSize.Y, a.crop.Dx(), a.crop.Dy()), theme.SecondaryText)
 	if r := a.review; r != nil {
 		u := r.result.Usage
 		w.importText(box, image.Pt(x, y+42), fmt.Sprintf("Sheet %d → %d bytes", u.ExactBytes, u.PatternBytes), theme.Text)
@@ -286,7 +286,7 @@ func (a *artImport) drawSource(screen *ebiten.Image, r image.Rectangle, src imag
 		size := src.Bounds().Size()
 		if max(size.X, size.Y) > 1024 {
 			thumb := image.NewRGBA(image.Rect(0, 0, max(1, 1024*size.X/max(size.X, size.Y)), max(1, 1024*size.Y/max(size.X, size.Y))))
-			draw.ApproxBiLinear.Scale(thumb, thumb.Bounds(), src, src.Bounds(), draw.Src, nil)
+			draw.NearestNeighbor.Scale(thumb, thumb.Bounds(), src, src.Bounds(), draw.Src, nil)
 			src = thumb
 		}
 		a.images[0] = ebiten.NewImageFromImage(src)

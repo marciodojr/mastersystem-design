@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"image"
 	"image/color"
+	"image/draw"
 	"image/png"
 	"io"
 
@@ -82,7 +83,27 @@ func load(source, mask []byte, r Recipe, w, h int) (sampler, error) {
 	if err != nil {
 		return sampler{}, fmt.Errorf("source: %w", err)
 	}
+	if r.Version >= 2 {
+		in.src = smsSource(in.src)
+	}
 	return in, nil
+}
+
+// smsSource rounds each straight RGB channel to its nearest two-bit level.
+// Alpha and grayscale masks are coverage data, independent of SMS color depth.
+func smsSource(decoded image.Image) *image.NRGBA {
+	src, ok := decoded.(*image.NRGBA)
+	if !ok {
+		src = image.NewNRGBA(decoded.Bounds())
+		draw.Draw(src, src.Bounds(), decoded, decoded.Bounds().Min, draw.Src)
+	}
+	level := func(v byte) byte { return byte((int(v) + 42) / 85 * 85) }
+	for i := 0; i < len(src.Pix); i += 4 {
+		src.Pix[i] = level(src.Pix[i])
+		src.Pix[i+1] = level(src.Pix[i+1])
+		src.Pix[i+2] = level(src.Pix[i+2])
+	}
+	return src
 }
 
 func channels(c byte) [3]int { return [3]int{int(c&3) * 85, int(c>>2&3) * 85, int(c>>4&3) * 85} }

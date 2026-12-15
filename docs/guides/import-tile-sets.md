@@ -4,6 +4,8 @@ Use `smsengine-cli tilesets convert` for a display-free workflow. The same comma
 
 For a visual review inside the desktop workspace, use [Tiles → Import](smstile.md#import-artwork).
 
+New conversions use recipe version 2. Before sampling, the converter rounds each red, green and blue channel to the nearest of 0, 85, 170 and 255. This preserves all 64 SMS colors. Alpha and mask values retain their original coverage. The sampled pixels are then matched to the selected 16-color palette. Replaying a version 1 recipe keeps the original direct RGB sampling so existing artwork remains reproducible.
+
 ## Preview a drawing
 
 Run from the repository root. This example uses the [approved pillar study](../games/grimoires/art/objects/pillar-fragment/README.md) and a temporary copy of Grimoires. It needs Go and a POSIX shell. The examples use Python 3 only to read a JSON field.

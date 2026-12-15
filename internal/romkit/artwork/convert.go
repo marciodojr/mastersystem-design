@@ -12,7 +12,8 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 )
 
-const Version = 1
+// Version 2 reduces source RGB to the SMS gamut before sampling.
+const Version = 2
 
 // ErrPatternLimit indicates that the converted sheet exceeds the editable catalog.
 var ErrPatternLimit = fmt.Errorf("more than %d editable patterns", tile.MaxTiles)
@@ -96,7 +97,7 @@ func Convert(source, mask []byte, recipe Recipe, original []byte) (Result, error
 	return result, err
 }
 
-// ConvertWithSource also returns the bounded, decoded input for a side-by-side review.
+// ConvertWithSource also returns the source image used for sampling.
 func ConvertWithSource(source, mask []byte, recipe Recipe, original []byte) (Result, image.Image, error) {
 	in, edits, err := recipe.prepare(source, mask, original)
 	if err != nil {
@@ -164,11 +165,13 @@ func ConvertWithSource(source, mask []byte, recipe Recipe, original []byte) (Res
 }
 
 func (recipe *Recipe) prepare(source, mask, original []byte) (sampler, map[image.Point]byte, error) {
-	if recipe.Version != 0 && recipe.Version != Version {
+	if recipe.Version < 0 || recipe.Version > Version {
 		return sampler{}, nil, fmt.Errorf("unknown recipe version %d", recipe.Version)
 	}
 	replay := recipe.Version != 0
-	recipe.Version = Version
+	if !replay {
+		recipe.Version = Version
+	}
 	recipe.Name = strings.TrimSpace(recipe.Name)
 	if recipe.Name == "" || recipe.Slot > 1 || recipe.Background != nil && *recipe.Background >= tile.Colors {
 		return sampler{}, nil, fmt.Errorf("invalid set name, palette slot or background index")

@@ -14,6 +14,8 @@ go run ./cmd/smsengine project open romkit/build/tile-study
 
 ### Import artwork
 
+The importer first rounds each source pixel to the nearest of the 64 SMS colors. **Import info** and **Crop** show this version at the source dimensions. The center canvas shows the result after sampling and matching to the selected 16-color palette. Switching palettes uses the same 64-color source. The original file stays unchanged.
+
 **Tab** and **Shift+Tab** move the blue focus border through enabled controls in either direction. Text fields place the caret at the end. **Enter** previews the artwork from a text field. On buttons, checkboxes and swatches, press **Enter** or **Space** to activate the focused control. Use the arrows to move between swatches or within **Indexed pixels** and **Scene 1×**, then press **Enter** or **Space** to choose a color, paint a pixel or set the placement.
 
 1. For placement, choose the destination room in **Map** first. In **Tiles**, choose **Import** on the left toolbar. **Editor → Set → Import artwork** opens the same tool.
@@ -26,7 +28,7 @@ go run ./cmd/smsengine project open romkit/build/tile-study
 
 4. Click **Preview** or press **Enter** after typing. Compare the source with the enlarged grid. Use **Pick** to sample a pixel or select a swatch in **Palette**. Click with **Pencil** to correct one pixel before optimization. **Erase** restores the sampled value at one pixel and **Reset edits** removes all corrections. Toggle **Grid** to hide the lines. Scroll to zoom, right-drag to pan or click **Fit** to see the whole sheet. Changing the grid dimensions clears corrections.
 5. In **Destination**, choose **Set only** to leave the map unchanged. To place the sheet in the current room, choose **Base** or **Scenery**, then click the top-left destination in **Scene 1×** or enter a zero-based column and row. Index 0 on scenery reveals the base. The scene includes the current room's initial sprite placements.
-6. Expand **Import info** to compare the original thumbnail with the converted tiles. Check color error, new and reused patterns, map changes and remaining slots. Sheet bytes compare isolated patterns before and after optimization. The 448-slot budget includes all rooms and generated patterns. If placement fails, the scene shows the unchanged room. Adjust the destination, enable **Reuse flips and rotations** or revise the artwork, then preview again.
+6. Expand **Import info** to compare the SMS source thumbnail with the converted tiles. Check color error, new and reused patterns, map changes and remaining slots. Sheet bytes compare isolated patterns before and after optimization. The 448-slot budget includes all rooms and generated patterns. If placement fails, the scene shows the unchanged room. Adjust the destination, enable **Reuse flips and rotations** or revise the artwork, then preview again.
 7. Choose **Apply** to log the imported set and make one workspace edit or **Cancel** to discard the review. Use **Undo** and **Redo** in **Tiles** for the entire import, including placement. Choose **Save** to persist the set and layout. Changing a room through import clears its separate Map undo stack.
 
 ![Tiles workspace showing Import on the left, the four-column sheet in the center and Import info expanded on the right](../images/tiles-import.png)
@@ -37,7 +39,7 @@ After **Apply**, the editor selects the imported set. Painting one stored patter
 
 #### Crop the source
 
-Click **Crop** in the top toolbar. Drag across the original image to keep the area inside the blue border. Drag anywhere along an edge to change the width or height. Drag a corner to adjust both dimensions while the opposite corner stays fixed. The cursor indicates the resize direction. The canvas shows the selection’s pixel dimensions and top-left coordinates. Use the arrow keys to move one source pixel at a time, or **Shift** with the arrows to adjust the right or bottom edge. **Full image** selects the whole source.
+Click **Crop** in the top toolbar. Drag across the full SMS image to keep the area inside the blue border. Drag anywhere along an edge to change the width or height. Drag a corner to adjust both dimensions while the opposite corner stays fixed. The cursor indicates the resize direction. The canvas shows the selection’s pixel dimensions and top-left coordinates. Use the arrow keys to move one source pixel at a time, or **Shift** with the arrows to adjust the right or bottom edge. **Full image** selects the whole source.
 
 Choose **Use crop** or press **Enter** after dragging. **Cancel** or **Escape** returns to the previous preview with your edits intact. The source file stays unchanged.
 

@@ -74,6 +74,61 @@ func orientationSheet(t *testing.T) ([]byte, Recipe, string) {
 	return encode(t, img), r, pixels
 }
 
+func TestSMSColorSource(t *testing.T) {
+	img := image.NewNRGBA(image.Rect(0, 0, 8, 8))
+	for i := range 64 {
+		rgb := channels(byte(i))
+		img.SetNRGBA(i%8, i/8, color.NRGBA{byte(rgb[0]), byte(rgb[1]), byte(rgb[2]), 255})
+	}
+	r := Recipe{Name: "SMS colors", Columns: 1, Rows: 1, Palette: tile.NewProject().Palette}
+	_, src, err := ConvertWithSource(encode(t, img), nil, r, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := range 64 {
+		if src.At(i%8, i/8) != img.At(i%8, i/8) {
+			t.Fatal("changed SMS color", i)
+		}
+	}
+
+	// Test both sides of each rounding boundary, including partial coverage.
+	img.SetNRGBA(0, 0, color.NRGBA{42, 127, 212, 73})
+	img.SetNRGBA(1, 0, color.NRGBA{43, 128, 213, 255})
+	bg := byte(0)
+	r.Background = &bg
+	_, src, err = ConvertWithSource(encode(t, img), nil, r, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if src.At(0, 0) != (color.NRGBA{0, 85, 170, 73}) || src.At(1, 0) != (color.NRGBA{85, 170, 255, 255}) {
+		t.Fatal(src.At(0, 0), src.At(1, 0))
+	}
+}
+
+func TestSMSBeforeSampling(t *testing.T) {
+	img := image.NewNRGBA(image.Rect(0, 0, 16, 8))
+	for y := range 8 {
+		for x := range 16 {
+			// 42 and 130 average to 86, closer to 170 than black.
+			// Rounding first gives 0 and 170, whose average ties at 85.
+			img.SetNRGBA(x, y, color.NRGBA{R: 42 + 88*byte(x%2), A: 255})
+		}
+	}
+	src := encode(t, img)
+	r := Recipe{Name: "Before sampling", Columns: 1, Rows: 1}
+	r.Palette[1] = 2
+	got := checkReplay(t, src, nil, r, nil)
+	if got.Recipe.Version != 2 || got.Patterns[0][0] != 0 || len(got.Ambiguities) != 64 {
+		t.Fatal(got.Recipe.Version, got.Patterns[0], len(got.Ambiguities))
+	}
+	old := got.Recipe
+	old.Version = 1
+	prior := checkReplay(t, src, nil, old, nil)
+	if prior.Patterns[0][0] != 1 || prior.Recipe.Version != 1 {
+		t.Fatal("version 1 replay changed")
+	}
+}
+
 func TestOrientationSheet(t *testing.T) {
 	src, r, pixels := orientationSheet(t)
 	a := checkReplay(t, src, nil, r, nil)
@@ -109,12 +164,15 @@ func TestPillar(t *testing.T) {
 	}
 	const subject = "../../../docs/games/grimoires/art/objects/pillar-fragment/"
 	data := read(t, subject+"concept.webp")
-	a := checkReplay(t, data, nil, Recipe{Name: "Broken pillar", Columns: 2, Rows: 2, Palette: pair[1], Slot: 1}, nil)
 	var recorded Recipe
 	if err := json.Unmarshal(read(t, subject+"import.json"), &recorded); err != nil {
 		t.Fatal(err)
 	}
-	if !reflect.DeepEqual(a.Recipe, recorded) {
+	// The approved artwork uses the original version 1 sampling contract.
+	a := checkReplay(t, data, nil, recorded, nil)
+	want := Recipe{Version: 1, Name: "Broken pillar", Columns: 2, Rows: 2, Palette: pair[1], Slot: 1,
+		Crop: image.Rect(0, 0, 1254, 1254), SourceSHA256: fmt.Sprintf("%x", sha256.Sum256(data))}
+	if !reflect.DeepEqual(a.Recipe, want) {
 		t.Fatal("approved source or recorded conversion settings changed")
 	}
 	recorded.Optimize = true
