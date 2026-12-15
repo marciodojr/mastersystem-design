@@ -19,7 +19,7 @@ func TestSheetStroke(t *testing.T) {
 	}
 	defer v.Dispose()
 	v.RevealImportedSet(1)
-	if v.sheet == nil || v.sheet.shared || v.art.bounds().Size() != image.Pt(16, 16) {
+	if v.sheet == nil || v.art.bounds().Size() != image.Pt(16, 16) {
 		t.Fatal("sheet not opened")
 	}
 	before := v.CaptureHistory()
@@ -30,15 +30,20 @@ func TestSheetStroke(t *testing.T) {
 		t.Fatal("cancel changed project")
 	}
 	stroke := func() { v.startStroke(image.Pt(6, 5), false); v.dragStroke(image.Pt(9, 5)); v.gesture.Release() }
-	v.tileLimit = func() int { return 1 }
-	stroke()
+	v.tileLimit = func() int { return 0 }
+	v.detachCell()
 	if !v.failed || !reflect.DeepEqual(before, v.CaptureHistory()) || v.EditRevision() != 0 {
 		t.Fatal("capacity rollback")
 	}
 	v.tileLimit = nil
 	stroke()
+	if v.sheet.pending == nil {
+		t.Fatal("linked seam needs confirmation")
+	}
+	v.Events = interaction.Input{Keys: []string{"Enter"}}
+	v.UpdateAt(-1, -1)
 	after := v.CaptureHistory()
-	if len(after.Project.Tiles) != 2 || v.EditRevision() != 1 || v.sheet.pixels[0][47] != 1 || v.sheet.pixels[1][40] != 1 || v.sheet.pixels[2] != (tile.Tile{}) {
+	if len(after.Project.Tiles) != 1 || v.EditRevision() != 1 || v.sheet.pixels[0][47] != 1 || v.sheet.pixels[1][40] != 1 || v.sheet.pixels[2][23] != 1 {
 		t.Fatal("seam stroke")
 	}
 	v.RestoreHistory(before)
@@ -57,15 +62,20 @@ func TestSheetStroke(t *testing.T) {
 	if v.art.selection != image.Rect(0, 0, 16, 8) {
 		t.Fatal("cell selection", v.art.selection)
 	}
+	v.locateCell(2)
+	v.detachCell()
+	v.locateCell(3)
+	v.detachCell()
 	v.applyPixels("copy")
 	v.art.selection = image.Rect(0, 8, 16, 16)
 	v.applyPixels("paste")
 	if v.sheet.pixels[2] != v.sheet.pixels[0] || v.sheet.pixels[3] != v.sheet.pixels[1] {
 		t.Fatal("oriented paste")
 	}
+	v.RestoreHistory(after)
 	v.art.selection = image.Rectangle{}
 	v.tool = "pencil"
-	v.sheet.shared = true
+
 	v.startStroke(image.Pt(0, 0), false)
 	v.gesture.Release()
 	if !v.confirmDialog.Open || v.sheet.pending == nil {
@@ -80,8 +90,24 @@ func TestSheetStroke(t *testing.T) {
 	v.gesture.Release()
 	v.Events = interaction.Input{Keys: []string{"Enter"}}
 	v.UpdateAt(-1, -1)
-	if v.confirmDialog.Open || v.sheet.pixels[0][0] != 1 || v.sheet.pixels[2][0] != 1 || len(v.project.Tiles) != 2 {
+	if v.confirmDialog.Open || v.sheet.pixels[0][0] != 1 || v.sheet.pixels[2][56] != 1 || len(v.project.Tiles) != 1 {
 		t.Fatal("shared commit")
+	}
+	v.locateCell(1)
+	v.detachCell()
+	v.startStroke(image.Pt(8, 0), false)
+	v.gesture.Release()
+	if v.confirmDialog.Open || len(v.project.Tiles) != 2 || v.sheet.pixels[1][0] != 1 || v.sheet.pixels[0][7] != 0 {
+		t.Fatal("detach and paint")
+	}
+	v.startStroke(image.Pt(-1, 0), false)
+	v.gesture.Release()
+	if v.sheet.layout.Columns != 3 || v.sheet.pixels[0][7] != 1 {
+		t.Fatal("growth")
+	}
+	v.RestoreHistory(after)
+	if v.sheet == nil || v.sheet.layout.Columns != 2 {
+		t.Fatal("restore sheet bounds")
 	}
 }
 
@@ -107,7 +133,7 @@ func TestArrangeSheetPartialRow(t *testing.T) {
 	e.startStroke(image.Pt(0, 8), false)
 	e.dragStroke(image.Pt(23, 8))
 	e.gesture.Release()
-	if e.sheet.pixels[3][7] != 3 || len(e.sheet.pixels) != 4 || e.sheet.layout.Padding != 2 {
+	if e.sheet.pixels[3][7] != 3 || len(e.sheet.pixels) != 6 || e.sheet.layout.Padding != 0 || e.sheet.pixels[5][7] != 3 {
 		t.Fatal("stroke into padding")
 	}
 	e.tool = "fill"

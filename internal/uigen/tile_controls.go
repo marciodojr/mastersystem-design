@@ -47,7 +47,7 @@ func generateTileControls(data []byte) ([]byte, error) {
 	}
 	groups := []group{
 		{"history", []string{"undo", "redo"}},
-		{"sheet", strings.Fields("open patterns local shared confirm apply hint place applySize create")},
+		{"sheet", strings.Fields("open patterns inPlace detach confirm apply hint place applySize create")},
 		{"views", strings.Fields("pixels room")},
 		{"preview", strings.Fields("region repeat compare")},
 		{"palettes", strings.Fields("primary alternate")},

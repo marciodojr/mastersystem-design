@@ -14,6 +14,7 @@ const (
 )
 
 type editorLayout struct {
+	inset                            image.Point
 	modeDefinition                   tileModeControl
 	toolbar                          ui.EditorToolbar
 	rail, canvas, inspector, browser image.Rectangle
@@ -42,6 +43,11 @@ func (editor *editor) layoutForMode(mode tileModeControl) editorLayout {
 	panel := mode.Canvas.Layout(columns.Center)
 	area := panel.Viewport
 	dims := editor.region().bounds().Size()
+	var inset image.Point
+	if editor.sheet != nil {
+		inset = image.Pt(max(1, (33-dims.X/8)/2), max(1, (25-dims.Y/8)/2)).Mul(8)
+		dims = dims.Add(inset.Mul(2))
+	}
 	pixel := editor.zoomStep
 	if pixel == 0 {
 		pixel = max(1, min(area.Dx()/dims.X, area.Dy()/dims.Y))
@@ -51,7 +57,7 @@ func (editor *editor) layoutForMode(mode tileModeControl) editorLayout {
 	return editorLayout{
 		modeDefinition: mode, toolbar: toolbar, rail: columns.Left, canvas: columns.Center,
 		inspector: columns.Right, browser: browser,
-		content: content, pixelSize: pixel, panel: panel,
+		inset: inset, content: content, pixelSize: pixel, panel: panel,
 	}
 }
 

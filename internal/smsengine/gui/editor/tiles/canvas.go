@@ -12,7 +12,7 @@ import (
 )
 
 func (l editorLayout) cell(c image.Point) (image.Point, bool) {
-	return c.Sub(l.content.Bounds.Min).Div(l.pixelSize), c.In(l.content.Bounds) && c.In(l.panel.Viewport)
+	return c.Sub(l.content.Bounds.Min).Div(l.pixelSize).Sub(l.inset), c.In(l.content.Bounds) && c.In(l.panel.Viewport)
 }
 
 func (e *editor) zoomAt(l editorLayout, anchor image.Point, delta int) {
@@ -24,7 +24,7 @@ func (e *editor) zoomAt(l editorLayout, anchor image.Point, delta int) {
 	}
 	e.zoomStep = min(160, max(1, l.pixelSize+delta*max(1, l.pixelSize/8)))
 	pos := anchor.Sub(l.content.Bounds.Min).Mul(e.zoomStep).Div(l.pixelSize)
-	size := e.region().bounds().Size().Mul(e.zoomStep)
+	size := e.region().bounds().Size().Add(l.inset.Mul(2)).Mul(e.zoomStep)
 	desired := anchor.Sub(pos)
 	next := l.panel.Content(size, l.panel.Viewport.Min.Sub(desired))
 	e.pixelOffset = next.Offset
@@ -97,8 +97,8 @@ func (e *editor) pixelInput(l editorLayout, clicked bool) {
 	if c.In(l.panel.Viewport) && wheel != 0 {
 		e.zoomAt(l, c, wheelStep(wheel))
 	}
-	if cell, ok := l.cell(c); ok && (clicked || right) && e.region().occupied(cell) {
-		if e.sheet != nil {
+	if cell, ok := l.cell(c); ok && (clicked || right) && (e.region().occupied(cell) || e.canGrow()) {
+		if e.sheet != nil && e.region().occupied(cell) {
 			e.locateCell(cell.Y/8*e.art.columns + cell.X/8)
 		}
 		e.startStroke(cell, right)
@@ -143,9 +143,7 @@ func (e *editor) drawTileCanvas(s *ebiten.Image, l editorLayout) {
 		}
 	}
 	status := e.tool
-	if e.sheet != nil && e.sheet.cost != "" {
-		status += " · " + e.sheet.cost
-	}
+
 	if !a.selection.Empty() {
 		status += fmt.Sprintf("   %d × %d px", a.selection.Dx(), a.selection.Dy())
 		if e.sheet != nil && e.sheet.mask != nil {
@@ -155,8 +153,10 @@ func (e *editor) drawTileCanvas(s *ebiten.Image, l editorLayout) {
 		}
 	}
 	cell, hover := l.cell(e.cursor)
-	hover = hover && a.occupied(cell) && !e.pixelScroll.Dragging()
-	if hover {
+	hover = hover && (a.occupied(cell) || e.canGrow()) && !e.pixelScroll.Dragging()
+	if hover && !a.occupied(cell) {
+		status += fmt.Sprintf("     Grow sheet · Tile %d,%d", cell.X>>3, cell.Y>>3)
+	} else if hover {
 		status += fmt.Sprintf("     Pixel %d,%d    Tile %d,%d    Index %X", cell.X, cell.Y, cell.X/8, cell.Y/8, *a.pixel(e.paintTiles(), cell))
 	}
 	if e.showRoom && len(e.previewLayout) > 0 {
@@ -205,8 +205,13 @@ func (e *editor) drawTileCanvas(s *ebiten.Image, l editorLayout) {
 	}
 	theme.DrawCanvasScrollbars(s, l.content)
 	z := l.pixelSize
+	origin := l.content.Bounds.Min.Add(l.inset.Mul(z))
+	end := origin.Add(a.bounds().Size().Mul(z))
+	if e.sheet != nil {
+		tilepreview.Grid(v, l.content.Bounds.Min, z*8, l.content.Bounds.Dx()/(8*z), l.content.Bounds.Dy()/(8*z), false, theme.Border)
+	}
 	for i, slot := range a.slots {
-		p := l.content.Bounds.Min.Add(image.Pt(i%a.columns, i/a.columns).Mul(z * 8))
+		p := origin.Add(image.Pt(i%a.columns, i/a.columns).Mul(z * 8))
 		if box(p.X, p.Y, z*8, z*8).Overlaps(l.panel.Viewport) {
 			pal := project.Palette
 			if e.sheet != nil {
@@ -216,21 +221,25 @@ func (e *editor) drawTileCanvas(s *ebiten.Image, l editorLayout) {
 		}
 	}
 	if d := e.sheet; d != nil && d.layout.Padding > 0 {
-		pos := l.content.Bounds.Max.Sub(image.Pt(d.layout.Padding*8*z, 8*z))
-		rect(v, image.Rectangle{Min: pos, Max: l.content.Bounds.Max}, theme.Panel)
+		pos := end.Sub(image.Pt(d.layout.Padding*8*z, 8*z))
+		rect(v, image.Rectangle{Min: pos, Max: end}, theme.Panel)
+	}
+	for pt, ink := range e.stroke.outside {
+		pos := origin.Add(pt.Mul(z))
+		rect(v, box(pos.X, pos.Y, z, z), tilepreview.Color(e.palette()[ink]))
 	}
 	if !e.gridHidden && z >= 5 {
-		tilepreview.Grid(v, l.content.Bounds.Min, z, a.bounds().Dx(), a.bounds().Dy(), false, theme.Border)
+		tilepreview.Grid(v, origin, z, a.bounds().Dx(), a.bounds().Dy(), false, theme.Border)
 	}
 	if !e.edgesHidden {
-		tilepreview.Grid(v, l.content.Bounds.Min, z*8, a.columns, a.bounds().Dy()/8, true, theme.Focus)
+		tilepreview.Grid(v, origin, z*8, a.columns, a.bounds().Dy()/8, true, theme.Focus)
 	}
 	if d := e.sheet; d != nil && a.selection.Empty() {
 		for i, c := range d.layout.Cells {
-			if c.TileID != d.layout.Cells[d.active].TileID || (i != d.active && !d.shared) {
+			if c.TileID != d.layout.Cells[d.active].TileID {
 				continue
 			}
-			pos := l.content.Bounds.Min.Add(image.Pt(i%a.columns, i/a.columns).Mul(8 * z))
+			pos := origin.Add(image.Pt(i%a.columns, i/a.columns).Mul(8 * z))
 			border(v, box(pos.X, pos.Y, z*8, z*8), 2, theme.Caution)
 		}
 	}
@@ -239,14 +248,14 @@ func (e *editor) drawTileCanvas(s *ebiten.Image, l editorLayout) {
 			selected := func(p image.Point) bool { q := p.Mul(8); return q.In(r) && a.occupied(q) && e.selectedPixel(q) }
 			for y := r.Min.Y / 8; y < r.Max.Y/8; y++ {
 				for x := r.Min.X / 8; x < r.Max.X/8; x++ {
-					ui.DrawSelectedCell(v, l.content.Bounds.Min, z*8, image.Pt(x, y), selected)
+					ui.DrawSelectedCell(v, origin, z*8, image.Pt(x, y), selected)
 				}
 			}
 		} else {
-			border(v, image.Rectangle{Min: r.Min.Mul(z), Max: r.Max.Mul(z)}.Add(l.content.Bounds.Min), 2, theme.Caution)
+			border(v, image.Rectangle{Min: r.Min.Mul(z), Max: r.Max.Mul(z)}.Add(origin), 2, theme.Caution)
 		}
 	}
 	if hover {
-		theme.DrawCanvasHover(v, l.content.Bounds.Min.Add(cell.Mul(z)), z)
+		theme.DrawCanvasHover(v, origin.Add(cell.Mul(z)), z)
 	}
 }

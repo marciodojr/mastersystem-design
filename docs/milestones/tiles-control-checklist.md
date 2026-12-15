@@ -181,8 +181,8 @@ Use repeated transformed patterns, an allocated set and a stored sheet. Inspect 
 | Sheet dialog Cancel | Return with dimensions and links unchanged. | — | — | — | — | — | — | — |
 | Sheet | Open the assembled artwork and paint a known occurrence. | — | — | — | — | — | — | — |
 | Patterns | Edit the underlying pattern and inspect linked cells. | — | — | — | — | — | — | — |
-| This occurrence | Edit one repeated cell and verify other copies. | — | — | — | — | — | — | — |
-| Shared pattern | Edit a transformed occurrence and inspect every linked cell. | — | — | — | — | — | — | — |
+| Detach | Isolate the active cell, paint and check other copies and placements. | — | — | — | — | — | — | — |
+| Edit in place | Paint twice without adding patterns. Check transformed copies, then grow the sheet with Pencil. | — | — | — | — | — | — | — |
 | Update shared | Confirm the edit and test a conflicting stroke. | — | — | — | — | — | — | — |
 | Shared edit Cancel | Decline the update and inspect every linked cell. | — | — | — | — | — | — | — |
 | Remove confirmation | Accept deletion and check allocation and references. | — | — | — | — | — | — | — |

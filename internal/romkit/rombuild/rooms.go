@@ -93,13 +93,14 @@ type builtRoom struct {
 
 func (m Manifest) encodeRooms(graphics *tile.Project, pair tile.PalettePair) (map[string]builtRoom, error) {
 	rooms := map[string]builtRoom{}
+	authored := *graphics
+	mapping := m.compactSheetPatterns(graphics)
 	if m.Tilemap == nil {
 		if m.Scenery != nil || m.Environment != nil || m.Placements != nil {
 			return nil, fmt.Errorf("environment and entities require a tilemap")
 		}
 		return rooms, nil
 	}
-	authored := *graphics
 	// Never append generated patterns into the workspace's backing array.
 	graphics.Tiles = graphics.Tiles[:len(graphics.Tiles):len(graphics.Tiles)]
 	for _, r := range append([]Room{m.primaryRoom()}, m.Rooms...) {
@@ -110,6 +111,9 @@ func (m Manifest) encodeRooms(graphics *tile.Project, pair tile.PalettePair) (ma
 		var data []byte
 		var extra []tile.Tile
 		if err == nil {
+			if mapping != nil {
+				remapSheetLayers(layers, mapping)
+			}
 			data, extra, err = layers.EncodeProjectBackground(*graphics, pair)
 		}
 		if err != nil {
@@ -124,7 +128,7 @@ func (m Manifest) encodeRooms(graphics *tile.Project, pair tile.PalettePair) (ma
 	return rooms, nil
 }
 
-// BackgroundUsage counts all authored slots and the additional patterns
+// BackgroundUsage counts exported authored slots and the additional patterns
 // actually allocated by the shared room encoder, including scenery.
 type BackgroundUsage struct {
 	Editable     int `json:"editable"`
@@ -139,9 +143,13 @@ func (m Manifest) BackgroundUsage() (BackgroundUsage, error) {
 	if err != nil {
 		return BackgroundUsage{}, err
 	}
-	editable := len(graphics.Tiles)
+
 	if _, err := m.encodeRooms(&graphics, pair); err != nil {
 		return BackgroundUsage{}, err
+	}
+	editable := 0
+	if graphics.Catalog != nil {
+		editable = len(graphics.Catalog.Slots)
 	}
 	slots := len(graphics.Tiles)
 	return BackgroundUsage{Editable: editable, Generated: slots - editable, Slots: slots, PatternBytes: slots * 32, Remaining: max(0, tilemap.PatternLimit-slots)}, nil

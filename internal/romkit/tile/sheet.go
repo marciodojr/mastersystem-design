@@ -53,8 +53,9 @@ func ValidateGroups(groups []SheetGroup, columns, rows, padding int) error {
 
 // StoredPattern has a project identity but occupies no hardware slot.
 type StoredPattern struct {
-	ID     TileID `json:"id"`
-	Pixels Tile   `json:"pixels"`
+	SheetOnly bool   `json:"sheetOnly,omitempty"`
+	ID        TileID `json:"id"`
+	Pixels    Tile   `json:"pixels"`
 }
 
 type SheetCell struct {

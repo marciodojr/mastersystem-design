@@ -12,8 +12,8 @@ var historyOps = tileControls{
 var sheetOps = tileControls{
 	{id: "open", label: "Sheet", hint: "View the complete tile sheet"},
 	{id: "patterns", label: "Patterns", hint: "Edit the individual tile patterns"},
-	{id: "local", label: "This occurrence", hint: "Edit only this cell without changing other copies"},
-	{id: "shared", label: "Shared pattern", hint: "Edit the pattern used by all linked cells"},
+	{id: "inPlace", label: "Edit in place", hint: "Painting updates linked cells. Draw beyond the sheet with Pencil to expand it."},
+	{id: "detach", label: "Detach", hint: "Give the active cell its own copy before painting. Existing map and sprite references keep the original."},
 	{id: "confirm", label: "Update linked patterns?", hint: ""},
 	{id: "apply", label: "Update shared", hint: ""},
 	{id: "hint", label: "Shift range · Ctrl toggle", hint: ""},

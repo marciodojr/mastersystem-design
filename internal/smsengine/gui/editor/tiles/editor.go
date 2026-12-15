@@ -152,7 +152,7 @@ func (editor *editor) UpdateAt(x, y int) error {
 			return nil
 		}
 		p, inside := layout.cell(cursor)
-		editor.gesture.Route(editor.state == active, held, p, inside && p != editor.lastCell && editor.module.tools[editor.tool].Drag)
+		editor.gesture.Route(editor.state == active, held, p, inside && (editor.region().occupied(p) || editor.canGrow()) && p != editor.lastCell && editor.module.tools[editor.tool].Drag)
 		return nil
 	}
 	if editor.docks[editor.mode()].resizing {

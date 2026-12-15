@@ -1,7 +1,6 @@
 package tiles
 
 import (
-	"fmt"
 	"image"
 	"slices"
 
@@ -161,6 +160,7 @@ func (e *editor) transformTile(t tilemap.Transform) {
 }
 
 type stroke struct {
+	outside      map[image.Point]byte
 	toggle       bool
 	priorMask    map[image.Point]bool
 	right, dirty bool
@@ -170,6 +170,10 @@ type stroke struct {
 	before       []tile.Tile
 	revision     uint64
 	prior        image.Rectangle
+}
+
+func (e *editor) canGrow() bool {
+	return e.sheet != nil && e.tool == "pencil" && e.art.selection.Empty() && e.sheet.mask == nil
 }
 
 func (e *editor) startStroke(p image.Point, right bool) {
@@ -206,16 +210,10 @@ func (e *editor) startStroke(p image.Point, right bool) {
 			if e.sheet != nil {
 				e.sheet.mask = e.stroke.priorMask
 			}
-		} else if e.sheet != nil && !slices.Equal(e.paintTiles(), e.stroke.before) {
+		} else if e.sheet != nil && (!slices.Equal(e.paintTiles(), e.stroke.before) || len(e.stroke.outside) > 0) {
 			e.finishPixels()
 		} else if e.editRevision != e.stroke.revision {
 			e.changes.Commit(e.project, e.editRevision)
-		}
-		if e.sheet != nil {
-			e.sheet.cost = ""
-		}
-		if e.sheet != nil {
-			s.priorMask = e.sheet.mask
 		}
 		e.stroke = stroke{}
 	})
@@ -245,6 +243,13 @@ func (e *editor) dragStroke(p image.Point) {
 	area := a.area()
 	changed := false
 	put := func(q image.Point) {
+		if e.canGrow() && !a.occupied(q) && s.ink != 0 {
+			if s.outside == nil {
+				s.outside = map[image.Point]byte{}
+			}
+			s.outside[q] = s.ink
+			return
+		}
 		if e.selectedPixel(q) && q.In(area) && a.occupied(q) {
 			v := a.pixel(e.paintTiles(), q)
 			if *v != s.ink {
@@ -292,14 +297,6 @@ func (e *editor) dragStroke(p image.Point) {
 		}
 	default:
 		edit.GridLine(e.lastCell, p, put)
-	}
-	if d := e.sheet; d != nil && !d.shared {
-		next, err := e.project.EditSheet(d.layout.Set, d.pixels, false)
-		if err != nil {
-			d.cost = err.Error()
-		} else {
-			d.cost = fmt.Sprintf("+%d patterns", len(next.Tiles)-len(e.project.Tiles))
-		}
 	}
 	if changed && e.sheet == nil && e.editRevision == s.revision {
 		e.markDirty()

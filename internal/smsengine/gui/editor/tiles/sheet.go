@@ -18,8 +18,6 @@ type sheetView struct {
 	layout  tile.Sheet
 	pixels  []tile.Tile
 	active  int
-	shared  bool
-	cost    string
 	pending *tile.Project
 }
 
@@ -87,8 +85,12 @@ func (e *editor) reloadSheet() {
 		return
 	}
 	s, ok := e.project.SheetFor(d.layout.Set)
-	if !ok || s.Columns != d.layout.Columns || len(s.Cells) != len(d.layout.Cells) {
+	if !ok {
 		e.resetArt()
+		return
+	}
+	if s.Columns != d.layout.Columns || len(s.Cells) != len(d.layout.Cells) {
+		e.openSheet(s.Set)
 		return
 	}
 	d.layout = s
@@ -103,7 +105,29 @@ func (e *editor) finishPixels() {
 		e.markDirty()
 		return
 	}
-	next, err := e.project.EditSheet(d.layout.Set, d.pixels, d.shared)
+	var bank byte
+	if e.colors.bank {
+		bank = 1
+	}
+	next, err := e.project.PaintSheet(d.layout.Set, d.pixels, e.stroke.outside, bank, e.sheetLimit())
+	e.reviewSheet(next, err, true)
+}
+
+func (e *editor) sheetLimit() int {
+	if e.tileLimit != nil {
+		return e.tileLimit()
+	}
+	return tile.MaxTiles
+}
+
+func (e *editor) detachCell() {
+	d := e.sheet
+	next, err := e.project.DetachCell(d.layout.Set, d.active, e.sheetLimit())
+	e.reviewSheet(next, err, false)
+}
+
+func (e *editor) reviewSheet(next tile.Project, err error, painting bool) {
+	d := e.sheet
 	var uses string
 	if err == nil && e.tileLimit != nil && len(next.Tiles) > e.tileLimit() {
 		err = fmt.Errorf("Sheet edit needs %d more pattern slots", len(next.Tiles)-e.tileLimit())
@@ -116,18 +140,28 @@ func (e *editor) finishPixels() {
 		e.report(err.Error(), true)
 		return
 	}
-	if d.shared {
-		d.pixels, _ = next.SheetPixels(d.layout.Set)
-		count := 0
+	if painting {
 		before, _ := e.project.SheetPixels(d.layout.Set)
-		for i := range before {
-			if before[i] != d.pixels[i] {
+		changed := map[tile.TileID]bool{}
+		for i, p := range before {
+			if p != d.pixels[i] {
+				changed[d.layout.Cells[i].TileID] = true
+			}
+		}
+		count := 0
+		for _, c := range d.layout.Cells {
+			if changed[c.TileID] {
 				count++
 			}
 		}
-		d.pending = &next
-		e.confirmDialog.Request(sheetLabel("confirm"), fmt.Sprintf("%d cells%s. Check game code.", count, uses), sheetLabel("apply"))
-		return
+		if count > len(changed) {
+			if preview, _ := next.SheetPixels(d.layout.Set); len(preview) == len(before) {
+				d.pixels = preview
+			}
+			d.pending = &next
+			e.confirmDialog.Request(sheetLabel("confirm"), fmt.Sprintf("%d cells%s. Check game code.", count, uses), sheetLabel("apply"))
+			return
+		}
 	}
 	e.commitSheet(next)
 }
@@ -149,12 +183,16 @@ func sheetHint(id string) string  { return sheetOps[sheetOps.index(id)].hint }
 
 func (e *editor) drawSheetInfo(s *ebiten.Image, r image.Rectangle, click func(image.Rectangle, string, bool) bool) {
 	d := e.sheet
-	for i, id := range []string{"local", "shared"} {
-		b := box(r.Min.X+i*r.Dx()/2, r.Min.Y, r.Dx()/2-3, 26)
-		if click(b, sheetLabel(id), d.shared == (i == 1)) {
-			d.shared = i == 1
-		}
-		ui.Hint(s, b, sheetHint(id))
+	label := box(r.Min.X, r.Min.Y, r.Dx()/2-3, 26)
+	detach := label.Add(image.Pt(r.Dx()/2, 0))
+	if click(detach, sheetLabel("detach"), false) {
+		e.detachCell()
+		return
+	}
+	if s != nil {
+		e.caption(s, label, sheetLabel("inPlace"))
+		ui.Hint(s, label, sheetHint("inPlace"))
+		ui.Hint(s, detach, sheetHint("detach"))
 	}
 	place := box(r.Max.X-90, r.Min.Y+46, 90, 26)
 	if e.placeSheet != nil && click(place, sheetLabel("place"), false) {

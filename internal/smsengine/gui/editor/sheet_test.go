@@ -104,7 +104,7 @@ func TestWorkspaceSheetSeamHistory(t *testing.T) {
 	_, cols, _ := ui.LayoutArtworkEditor(w.ContentBounds().Size(), 108)
 	view := ui.EditorCanvas.Layout(cols.Center).Viewport.Add(w.ContentBounds().Min)
 	center := view.Min.Add(view.Size().Div(2))
-	z := min(view.Dx(), view.Dy()) / 16
+	z := max(1, min(view.Dx()/256, view.Dy()/192))
 	stroke := func(x int, first bool) {
 		if err := w.dispatch(interaction.Input{Cursor: center.Add(image.Pt(x*z+z/2, z/2)), Left: interaction.Button{Down: true, Clicked: first}}); err != nil {
 			t.Fatal(err)
@@ -115,9 +115,12 @@ func TestWorkspaceSheetSeamHistory(t *testing.T) {
 	if err := w.dispatch(interaction.Input{}); err != nil {
 		t.Fatal(err)
 	}
+	if err := w.dispatch(interaction.Input{Keys: []string{"Enter"}}); err != nil {
+		t.Fatal(err)
+	}
 	edited := w.tiles.CaptureHistory()
 	pixels, err := edited.Project.SheetPixels(s.Set)
-	if err != nil || pixels[2][7] != 1 || pixels[3][0] != 1 || pixels[1][0] != 2 {
+	if err != nil || pixels[2][7] != 1 || pixels[3][0] != 1 || pixels[1][0] != 1 || len(edited.Project.Tiles) != len(before.Project.Tiles) {
 		t.Fatal("seam or linked tile", pixels, err, w.Logs.Latest)
 	}
 	w.restore(false)

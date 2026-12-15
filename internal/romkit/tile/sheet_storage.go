@@ -24,7 +24,7 @@ func (p *Project) store(s *Sheet, t Tile) (TileID, error) {
 		return 0, fmt.Errorf("tile identity range exhausted")
 	}
 	p.Catalog.NextID++
-	s.Stored = append(s.Stored, StoredPattern{id, t})
+	s.Stored = append(s.Stored, StoredPattern{ID: id, Pixels: t})
 	return id, nil
 }
 
@@ -83,7 +83,7 @@ func (p *Project) AllocateSheet(id SetID, cells []SheetCell) error {
 			return false
 		}
 		p.Tiles = append(p.Tiles, t.Pixels)
-		p.Catalog.Slots = append(p.Catalog.Slots, TileSlot{ID: t.ID, Set: id})
+		p.Catalog.Slots = append(p.Catalog.Slots, TileSlot{ID: t.ID, Set: id, SheetOnly: t.SheetOnly})
 		return true
 	})
 	p.replaceSheet(s)
@@ -109,12 +109,6 @@ func (p *Project) SizeSheet(id SetID, name string, cols, rows int, bank byte) (S
 	if err := ValidateGroups(s.Groups, cols, rows, 0); err != nil {
 		return 0, err
 	}
-	var blank TileID
-	for k, v := range p.patterns(s) {
-		if *v == (Tile{}) && (blank == 0 || k < blank) {
-			blank = k
-		}
-	}
 	cells := make([]SheetCell, cols*rows)
 	for i := range cells {
 		x, y := i%cols, i/cols
@@ -123,14 +117,11 @@ func (p *Project) SizeSheet(id SetID, name string, cols, rows int, bank byte) (S
 			cells[i] = s.Cells[j]
 			continue
 		}
-		if blank == 0 {
-			var err error
-			blank, err = p.store(&s, Tile{})
-			if err != nil {
-				return 0, err
-			}
+		blank, err := p.addCell(&s, Tile{}, bank, 0)
+		if err != nil {
+			return 0, err
 		}
-		cells[i] = SheetCell{TileID: blank, Palette: bank}
+		cells[i] = blank
 	}
 	s.Cells, s.Columns, s.Rows, s.Padding = cells, cols, rows, 0
 	p.replaceSheet(s)

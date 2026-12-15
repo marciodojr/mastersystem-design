@@ -21,6 +21,8 @@ type TileSet struct {
 type TileSlot struct {
 	ID  TileID `json:"id"`
 	Set SetID  `json:"set"`
+	// SheetOnly permits build-time reuse in the unpinned suffix of the catalog.
+	SheetOnly bool `json:"sheetOnly,omitempty"`
 }
 
 // Catalog stores editable metadata alongside the existing ROM slot order.

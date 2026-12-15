@@ -66,7 +66,7 @@ func (p Project) EditSheet(set SetID, pixels []Tile, shared bool) (Project, erro
 				k := indices[j]
 				stored := &slot[k]
 				if *stored != original[c.TileID][k] && *stored != v {
-					return Project{}, fmt.Errorf("conflicting colors on tile %d, pixel %d. Retry locally", c.TileID, k)
+					return Project{}, fmt.Errorf("conflicting colors on tile %d, pixel %d. Detach a cell first", c.TileID, k)
 				}
 				*stored = v
 			}
