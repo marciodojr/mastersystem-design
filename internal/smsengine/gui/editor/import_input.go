@@ -227,6 +227,9 @@ func (w *workspace) updateImport(in interaction.Input) {
 		f.value, _ = f.Edit(in, f.value, 4096, func(r rune) bool { return !numeric || r >= '0' && r <= '9' })
 		if old != f.value {
 			a.invalidate()
+			if id == "path" {
+				a.suggestName()
+			}
 			if id == "path" || id == "columns" || id == "rows" {
 				a.resetGrid()
 			}

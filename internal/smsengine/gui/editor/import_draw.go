@@ -91,9 +91,6 @@ func (w *workspace) drawImport(screen *ebiten.Image) {
 			placeholder = label(id)
 		} else {
 			w.importText(screen, r.Min.Sub(image.Pt(0, 23)), label(id), theme.SecondaryText)
-			if id == "name" {
-				placeholder = "Use filename"
-			}
 		}
 		theme.DrawTextInput(screen, w.Face.Source, r, f.TextInput, f.value, placeholder, enabled)
 	}

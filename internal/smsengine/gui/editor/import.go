@@ -29,6 +29,7 @@ type importField struct {
 type artImport struct {
 	picker                *artworkPicker
 	fields                map[string]*importField
+	suggestedName         string
 	layer                 string
 	slot, ink, background byte
 	exact, optimize       bool
@@ -100,9 +101,25 @@ func (w *workspace) importPath() string {
 	return filepath.Clean(path)
 }
 
+// Follow the source filename until the user supplies a custom Tile Set name.
+func (a *artImport) suggestName() {
+	field := a.fields["name"]
+	path := a.fields["path"].value
+	ext := filepath.Ext(path)
+	name := ""
+	if strings.EqualFold(ext, ".png") || strings.EqualFold(ext, ".webp") {
+		name = strings.TrimSuffix(filepath.Base(path), ext)
+	}
+	if strings.TrimSpace(field.value) == "" || field.value == a.suggestedName {
+		field.value = name
+	}
+	a.suggestedName = name
+}
+
 func (w *workspace) previewImport() {
 	a := w.importer
 	a.invalidate()
+	a.suggestName()
 	r, err := w.planImport()
 	a.review = r
 	if err != nil {
@@ -147,9 +164,6 @@ func (w *workspace) planImport() (*artReview, error) {
 		return nil, err
 	}
 	name := strings.TrimSpace(a.fields["name"].value)
-	if name == "" {
-		name = strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))
-	}
 	background := a.background
 	recipe := artwork.Recipe{
 		Name: name, Columns: a.number("columns"), Rows: a.number("rows"),

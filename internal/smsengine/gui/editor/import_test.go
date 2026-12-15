@@ -318,3 +318,35 @@ func TestImportTabNavigation(t *testing.T) {
 		t.Fatal("expected replacement after tab", got)
 	}
 }
+
+func TestImportFilenameAsEditableName(t *testing.T) {
+	w := openGraphicsFixture(t, "gotiles")
+	w.startImport()
+	defer w.closeImport()
+	a := w.importer
+	path := importFixture(t, w)
+	other := filepath.Join(w.project.Root, "Floor detail.v2.PNG")
+	if err := os.Rename(path, other); err != nil {
+		t.Fatal(err)
+	}
+	w.updateImport(interaction.Input{Text: []rune(filepath.Base(other))})
+	name := a.fields["name"]
+	if name.value != "Floor detail.v2" {
+		t.Fatal("typed path", name.value)
+	}
+	w.selectArtwork(importFixture(t, w))
+	if name.value != "Study" || a.review == nil || a.review.plan.Name != name.value {
+		t.Fatal("selected file", name.value, a.message)
+	}
+	name.SelectAll(name.value)
+	w.updateImport(interaction.Input{Text: []rune("Custom")})
+	w.selectArtwork(other)
+	if name.value != "Custom" || a.review == nil || a.review.plan.Name != name.value {
+		t.Fatal("custom name", name.value, a.message)
+	}
+	name.value = ""
+	w.previewImport()
+	if name.value != "Floor detail.v2" || a.review == nil || a.review.plan.Name != name.value {
+		t.Fatal("restored name", name.value, a.message)
+	}
+}
