@@ -37,7 +37,7 @@ After **Apply**, the editor selects the imported set. Painting one stored patter
 
 #### Crop the source
 
-Click **Crop** in the top toolbar. Drag across the original image to keep the area inside the blue border. The canvas shows the selection’s pixel dimensions and top-left coordinates. Use the arrow keys to move one source pixel at a time, or **Shift** with the arrows to adjust the right or bottom edge. **Full image** selects the whole source.
+Click **Crop** in the top toolbar. Drag across the original image to keep the area inside the blue border. Drag anywhere along an edge to change the width or height. Drag a corner to adjust both dimensions while the opposite corner stays fixed. The cursor indicates the resize direction. The canvas shows the selection’s pixel dimensions and top-left coordinates. Use the arrow keys to move one source pixel at a time, or **Shift** with the arrows to adjust the right or bottom edge. **Full image** selects the whole source.
 
 Choose **Use crop** or press **Enter** after dragging. **Cancel** or **Escape** returns to the previous preview with your edits intact. The source file stays unchanged.
 

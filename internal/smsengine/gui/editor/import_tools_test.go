@@ -6,6 +6,7 @@ import (
 	"os"
 	"testing"
 
+	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 )
 
@@ -46,13 +47,13 @@ func TestImportCropSource(t *testing.T) {
 		t.Helper()
 		click("crop")
 		b := sourceBounds(l.grid, a.sourceSize)
-		start := b.Max.Sub(image.Pt(1, 1))
-		end := b.Min.Add(b.Size().Div(2))
+		start := b.Min.Add(b.Size().Div(2))
+		end := b.Max
 		w.updateImport(interaction.Input{Cursor: start, Left: interaction.Button{Clicked: true, Down: true}})
 		w.updateImport(interaction.Input{Cursor: end, Left: interaction.Button{Down: true}})
 		w.updateImport(interaction.Input{Cursor: end})
 		if got := a.cropping.rect; got != image.Rect(8, 8, 16, 16) {
-			t.Fatal("reverse drag", got)
+			t.Fatal("new selection", got)
 		}
 		click("useCrop")
 		if !a.canApply() || a.review.result.Recipe.Crop != image.Rect(8, 8, 16, 16) || a.number("columns") != 12 || a.number("rows") != 12 || len(a.edits) != 0 {
@@ -159,5 +160,49 @@ func TestImportInspectorAndTools(t *testing.T) {
 	click("fit")
 	if a.zoom != 0 || w.hasUnsavedChanges() {
 		t.Fatal("fit changed the project")
+	}
+}
+
+func TestImportCropHandles(t *testing.T) {
+	full := image.Rect(0, 0, 100, 100)
+	l := importLayout{grid: image.Rect(0, 0, 200, 200)}
+	w := &workspace{importer: &artImport{original: image.NewGray(full)}}
+	for _, tt := range []struct {
+		point  image.Point
+		cursor ebiten.CursorShapeType
+		want   image.Rectangle
+	}{
+		{image.Pt(40, 100), ebiten.CursorShapeEWResize, image.Rect(30, 20, 80, 80)},
+		{image.Pt(160, 100), ebiten.CursorShapeEWResize, image.Rect(20, 20, 90, 80)},
+		{image.Pt(100, 40), ebiten.CursorShapeNSResize, image.Rect(20, 25, 80, 80)},
+		{image.Pt(100, 160), ebiten.CursorShapeNSResize, image.Rect(20, 20, 80, 85)},
+		{image.Pt(40, 40), ebiten.CursorShapeNWSEResize, image.Rect(30, 25, 80, 80)},
+		{image.Pt(160, 160), ebiten.CursorShapeNWSEResize, image.Rect(20, 20, 90, 85)},
+		{image.Pt(40, 160), ebiten.CursorShapeNESWResize, image.Rect(30, 20, 80, 85)},
+		{image.Pt(160, 40), ebiten.CursorShapeNESWResize, image.Rect(20, 25, 90, 80)},
+		{image.Pt(100, 100), ebiten.CursorShapeCrosshair, image.Rect(50, 50, 60, 55)},
+	} {
+		c := &cropSelection{rect: image.Rect(20, 20, 80, 80)}
+		w.importer.cropping = c
+		p := tt.point
+		w.updateCrop(interaction.Input{Cursor: p, Left: interaction.Button{Clicked: true, Down: true}}, l)
+		if !c.dragging || cropCursor(c.edge) != tt.cursor {
+			t.Errorf("cursor at %v: %v", p, c.edge)
+		}
+		w.updateCrop(interaction.Input{Cursor: p.Add(image.Pt(20, 10))}, l)
+		if c.dragging || c.rect != tt.want {
+			t.Errorf("drag from %v got %v want %v", p, c.rect, tt.want)
+		}
+	}
+	c := &cropSelection{rect: image.Rect(20, 20, 80, 80)}
+	w.importer.cropping = c
+	w.updateCrop(interaction.Input{Cursor: image.Pt(43, 38), Left: interaction.Button{Clicked: true, Down: true}}, l)
+	w.updateCrop(interaction.Input{Cursor: image.Pt(243, 238), Left: interaction.Button{Down: true}}, l)
+	if c.rect != image.Rect(79, 79, 80, 80) {
+		t.Fatal("crossed opposite corner", c.rect)
+	}
+	w.updateCrop(interaction.Input{Cursor: image.Pt(-50, -50)}, l)
+	if c.rect != image.Rect(0, 0, 80, 80) {
+		t.Fatal("outside image", c.rect)
 	}
 }

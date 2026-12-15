@@ -50,8 +50,8 @@ groups:
     - {id: pick, label: "Pick"}
     - {id: erase, label: "Erase"}
     - {id: crop, label: "Crop"}
-    - {id: cropDrag, label: "Drag across the original image"}
-    - {id: cropArea, label: "to select the area to keep."}
+    - {id: cropDrag, label: "Drag to select an area to keep."}
+    - {id: cropArea, label: "Drag edges or corners to resize."}
     - {id: cropMove, label: "Arrows move the selection."}
     - {id: cropResize, label: "Shift + arrows resize it."}
     - {id: cropReset, label: "Cropping resets pixel corrections."}
