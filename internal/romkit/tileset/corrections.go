@@ -15,7 +15,7 @@ func (s Set) CorrectedRecipe(source, mask []byte, r artwork.Recipe) (artwork.Rec
 	if err := s.validate(); err != nil {
 		return artwork.Recipe{}, err
 	}
-	if r.Version == 0 || !strings.EqualFold(s.Name, r.Name) || s.Columns != r.Columns || s.Rows != r.Rows || s.Padding != 0 || s.Palette != r.Palette || s.Cells[0].Palette != r.Slot || s.Optimize != r.Optimize {
+	if r.Version == 0 || !strings.EqualFold(s.Name, r.Name) || s.Columns != r.Columns || s.Rows != r.Rows || s.Padding != 0 || s.OtherPalette != nil || s.Palette != r.Palette || s.Cells[0].Palette != r.Slot || s.Optimize != r.Optimize {
 		return artwork.Recipe{}, fmt.Errorf("the recipe must match the saved sheet name, dimensions, palette and optimization")
 	}
 	r.Corrections = nil

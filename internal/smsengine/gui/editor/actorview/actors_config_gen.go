@@ -5,22 +5,22 @@ package actorview
 import "github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 
 var ActorLibrary = []Control{
-	{Action: "create", Label: "Create", ActiveLabel: ""},
-	{Action: "copy", Label: "Copy", ActiveLabel: ""},
-	{Action: "rename", Label: "Rename", ActiveLabel: ""},
-	{Action: "delete", Label: "Delete", ActiveLabel: ""},
+	{Action: "create", Label: "Create", ActiveLabel: "", Hint: "Create a new entry in this list"},
+	{Action: "copy", Label: "Copy", ActiveLabel: "", Hint: "Create a copy of the selected entry"},
+	{Action: "rename", Label: "Rename", ActiveLabel: "", Hint: "Change the name of the selected entry"},
+	{Action: "delete", Label: "Delete", ActiveLabel: "", Hint: "Delete the selected entry from the project"},
 }
 
 var SpriteView = Definition{Kind: Sprite,
 	Title: "Sprites", Status: "Click to add · drag to move · {remove} to remove", Inspector: "Sprite patterns",
 	Canvas: ui.EditorCanvas,
 	Controls: []Control{
-		{Action: "snap", Label: "Snap", ActiveLabel: ""},
-		{Action: "set_origin", Label: "Set origin", ActiveLabel: ""},
-		{Action: "previous", Label: "Previous", ActiveLabel: ""},
-		{Action: "next", Label: "Next", ActiveLabel: ""},
-		{Action: "offset", Label: "Part offset", ActiveLabel: ""},
-		{Action: "origin", Label: "Sprite origin", ActiveLabel: ""},
+		{Action: "snap", Label: "Snap", ActiveLabel: "", Hint: "Snap sprite parts to the tile grid"},
+		{Action: "set_origin", Label: "Set origin", ActiveLabel: "", Hint: "Choose a new sprite origin on the canvas"},
+		{Action: "previous", Label: "Previous", ActiveLabel: "", Hint: "Show the previous page of patterns"},
+		{Action: "next", Label: "Next", ActiveLabel: "", Hint: "Show the next page of patterns"},
+		{Action: "offset", Label: "Part offset", ActiveLabel: "", Hint: "Edit the selected part’s horizontal and vertical offsets"},
+		{Action: "origin", Label: "Sprite origin", ActiveLabel: "", Hint: "Enter the coordinates of the sprite origin"},
 	},
 }
 
@@ -28,15 +28,15 @@ var AnimationView = Definition{Kind: Animation,
 	Title: "Animations", Status: "Frame preview", Inspector: "Frame animation",
 	Canvas: ui.EditorCanvas,
 	Controls: []Control{
-		{Action: "play", Label: "Play", ActiveLabel: "Pause"},
-		{Action: "restart", Label: "Restart", ActiveLabel: ""},
-		{Action: "loop", Label: "Loop", ActiveLabel: ""},
-		{Action: "add", Label: "Add frame", ActiveLabel: ""},
-		{Action: "remove", Label: "Remove", ActiveLabel: ""},
-		{Action: "duration", Label: "Duration", ActiveLabel: ""},
-		{Action: "earlier", Label: "Earlier", ActiveLabel: ""},
-		{Action: "later", Label: "Later", ActiveLabel: ""},
-		{Action: "cycle_sprite", Label: "Next frame sprite", ActiveLabel: ""},
+		{Action: "play", Label: "Play", ActiveLabel: "Pause", Hint: "Toggle playback of the animation preview"},
+		{Action: "restart", Label: "Restart", ActiveLabel: "", Hint: "Restart the animation from its first frame"},
+		{Action: "loop", Label: "Loop", ActiveLabel: "", Hint: "Toggle repeating playback"},
+		{Action: "add", Label: "Add frame", ActiveLabel: "", Hint: "Insert a frame into the animation"},
+		{Action: "remove", Label: "Remove", ActiveLabel: "", Hint: "Remove the selected frame"},
+		{Action: "duration", Label: "Duration", ActiveLabel: "", Hint: "Edit how long the selected frame lasts"},
+		{Action: "earlier", Label: "Earlier", ActiveLabel: "", Hint: "Move the selected frame one position earlier"},
+		{Action: "later", Label: "Later", ActiveLabel: "", Hint: "Move the selected frame one position later"},
+		{Action: "cycle_sprite", Label: "Next frame sprite", ActiveLabel: "", Hint: "Cycle through sprites for the selected frame"},
 	},
 }
 
@@ -44,9 +44,9 @@ var EntityView = Definition{Kind: Entity,
 	Title: "Entities", Status: "Collision outline", Inspector: "Entity properties",
 	Canvas: ui.EditorCanvas,
 	Controls: []Control{
-		{Action: "kind", Label: "Kind", ActiveLabel: ""},
-		{Action: "hitbox", Label: "Hitbox", ActiveLabel: ""},
-		{Action: "effect", Label: "Effect", ActiveLabel: ""},
-		{Action: "value", Label: "Value", ActiveLabel: ""},
+		{Action: "kind", Label: "Kind", ActiveLabel: "", Hint: "Switch between player and pickup"},
+		{Action: "hitbox", Label: "Hitbox", ActiveLabel: "", Hint: "Edit the position and size of the collision box"},
+		{Action: "effect", Label: "Effect", ActiveLabel: "", Hint: "Switch the pickup reward between coins and score"},
+		{Action: "value", Label: "Value", ActiveLabel: "", Hint: "Set the amount awarded by this pickup"},
 	},
 }

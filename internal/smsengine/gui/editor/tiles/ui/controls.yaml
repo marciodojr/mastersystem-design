@@ -8,23 +8,23 @@ groups:
     - {id: undo, label: "Undo"}
     - {id: redo, label: "Redo"}
   sheet:
-    - {id: open, label: Sheet}
-    - {id: patterns, label: Patterns}
-    - {id: local, label: This occurrence}
-    - {id: shared, label: Shared pattern}
+    - {id: open, label: Sheet, hint: "View the complete tile sheet"}
+    - {id: patterns, label: Patterns, hint: "Edit the individual tile patterns"}
+    - {id: local, label: This occurrence, hint: "Edit only this cell without changing other copies"}
+    - {id: shared, label: Shared pattern, hint: "Edit the pattern used by all linked cells"}
     - {id: confirm, label: "Update linked patterns?"}
     - {id: apply, label: "Update shared"}
     - {id: hint, label: "Shift range · Ctrl toggle"}
-    - {id: place, label: "To Map"}
+    - {id: place, label: "To Map", hint: "Place the selected region on the map"}
     - {id: applySize, label: "Resize"}
     - {id: create, label: "Create sheet"}
   views:
-    - {id: pixels, label: "Pixels"}
-    - {id: room, label: "Room"}
+    - {id: pixels, label: "Pixels", hint: "Edit individual tile pixels"}
+    - {id: room, label: "Room", hint: "Preview the tiles in the room"}
   preview:
-    - {id: region, label: "Region"}
-    - {id: repeat, label: "Repeat"}
-    - {id: compare, label: "Compare"}
+    - {id: region, label: "Region", hint: "Switch between the selected tile and the whole region"}
+    - {id: repeat, label: "Repeat", hint: "Change the number of pattern repeats"}
+    - {id: compare, label: "Compare", hint: "Preview the pattern with the other palette"}
   palettes:
     - {id: primary, label: "Palette 0"}
     - {id: alternate, label: "Palette 1"}
@@ -33,20 +33,20 @@ groups:
     - {id: green, label: "Green"}
     - {id: blue, label: "Blue"}
   seed:
-    - {id: random, label: Random}
-    - {id: lock, label: Lock}
+    - {id: random, label: Random, hint: "Generate variations from a random seed"}
+    - {id: lock, label: Lock, hint: "Toggle the seed lock for new batches"}
   counts:
     - {id: two, label: "2"}
     - {id: four, label: "4"}
     - {id: eight, label: "8"}
   batch:
-    - {id: batch, label: "New batch"}
-    - {id: open, label: "Open in Editor"}
-    - {id: selected, label: "Add selected"}
-    - {id: all, label: "Add all"}
+    - {id: batch, label: "New batch", hint: "Generate another set of variations"}
+    - {id: open, label: "Open in Editor", hint: "Edit the selected variation"}
+    - {id: selected, label: "Add selected", hint: "Add the selected variations to the project"}
+    - {id: all, label: "Add all", hint: "Add every variation in this batch"}
   library:
-    - {id: browse, label: "Browse"}
-    - {id: publish, label: "Publish"}
+    - {id: browse, label: "Browse", hint: "Explore shared tile sets"}
+    - {id: publish, label: "Publish", hint: "Choose a project tile set to share"}
   sets:
     - {id: artwork, label: "Import artwork"}
     - {id: new_sheet, label: "New sheet"}
@@ -60,6 +60,11 @@ groups:
     - {id: info, label: "Import info"}
     - {id: settings, label: "Tile set"}
     - {id: colors, label: "Palette"}
+    - {id: undo, label: "Undo draft edit"}
+    - {id: redo, label: "Redo draft edit"}
+    - {id: selectPixels, label: "Drag to select pixels"}
+    - {id: selectTiles, label: "Drag to select whole tiles"}
+    - {id: fillSelection, label: "Fill selection with backdrop"}
     - {id: pencil, label: "Pencil"}
     - {id: pick, label: "Pick"}
     - {id: erase, label: "Erase"}
@@ -72,37 +77,38 @@ groups:
     - {id: cropFile, label: "The source file stays unchanged."}
     - {id: uncrop, label: "Uncrop"}
     - {id: lines, label: "Grid"}
+    - {id: origins, label: "Show transparency and padding"}
     - {id: smaller, label: "Zoom out"}
     - {id: fit, label: "Fit"}
     - {id: larger, label: "Zoom in"}
     - {id: useCrop, label: "Use crop"}
     - {id: full, label: "Full image"}
-    - {id: tool, label: "Import"}
+    - {id: tool, label: "Import", hint: "Choose an image to convert to tiles"}
     - {id: title, label: "Import artwork"}
-    - {id: preview, label: "Preview"}
-    - {id: name, label: "Tile Set name"}
-    - {id: columns, label: "Columns"}
-    - {id: rows, label: "Rows"}
-    - {id: native, label: "Original size"}
-    - {id: ratio, label: "Keep aspect ratio"}
-    - {id: optimize, label: "Reuse flips and rotations"}
-    - {id: exact, label: "Exact pixel grid"}
+    - {id: preview, label: "Preview", hint: "Regenerate the preview with the current settings"}
+    - {id: name, label: "Tile Set name", hint: "Name the imported tile set"}
+    - {id: columns, label: "Columns", hint: "Set the output width in tiles"}
+    - {id: rows, label: "Rows", hint: "Set the output height in tiles"}
+    - {id: native, label: "Original size", hint: "Keep the source resolution and pad partial tiles"}
+    - {id: ratio, label: "Keep aspect ratio", hint: "Link the width and height when resizing"}
+    - {id: optimize, label: "Reuse flips and rotations", hint: "Share tile patterns across flipped and rotated copies"}
+    - {id: exact, label: "Exact pixel grid", hint: "Sample whole source pixels instead of averaging colors"}
     - {id: background, label: "Set backdrop ·"}
     - {id: destination, label: "Destination"}
-    - {id: none, label: "Set only"}
-    - {id: base, label: "Base"}
-    - {id: scenery, label: "Scenery"}
-    - {id: x, label: "Column"}
-    - {id: y, label: "Row"}
+    - {id: none, label: "Set only", hint: "Save the tile set without placing it on the map"}
+    - {id: base, label: "Base", hint: "Place the imported tiles on the base layer"}
+    - {id: scenery, label: "Scenery", hint: "Place the imported tiles on the scenery layer"}
+    - {id: x, label: "Column", hint: "Set the starting map column"}
+    - {id: y, label: "Row", hint: "Set the starting map row"}
     - {id: source, label: "Source"}
-    - {id: scene, label: "Scene 1×"}
-    - {id: original, label: "Original"}
-    - {id: indexed, label: "Indexed"}
+    - {id: scene, label: "Scene 1×", hint: "Choose where to place the sheet in the scene"}
+    - {id: original, label: "Original", hint: "Show the cropped source without palette conversion"}
+    - {id: indexed, label: "Indexed", hint: "Show the converted pixels in the selected palette"}
     - {id: readOnly, label: "Read only"}
     - {id: reset, label: "Reset edits"}
-    - {id: apply, label: "Apply"}
-    - {id: cancel, label: "Cancel"}
-    - {id: up, label: "Up"}
+    - {id: apply, label: "Apply", hint: "Add the reviewed tile set to the project"}
+    - {id: cancel, label: "Cancel", hint: "Close the import without applying changes"}
+    - {id: up, label: "Up", hint: "Go to the parent folder"}
   tiles:
     - {id: add, label: "Add tile"}
     - {id: duplicate, label: "Duplicate tile"}

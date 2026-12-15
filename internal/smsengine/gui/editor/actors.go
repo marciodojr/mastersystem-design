@@ -232,9 +232,11 @@ func (w *workspace) drawActors(screen *ebiten.Image) {
 			name = e.Library.Sprites[i].Name
 		}
 		w.Button(screen, actorListRow(layout, i-e.ListOffset), w.Short(name, 140), i == selected)
+		ui.Hint(screen, actorListRow(layout, i-e.ListOffset), "Select "+name)
 	}
 	for i, button := range actorview.ActorLibrary {
 		w.Button(screen, actorListAction(layout, i), button.Label, false)
+		ui.Hint(screen, actorListAction(layout, i), button.Hint)
 	}
 	w.actorTool().Render(screen, view, layout)
 	if layout.View.Kind == actorview.Sprite {
@@ -244,6 +246,7 @@ func (w *workspace) drawActors(screen *ebiten.Image) {
 	if e.Field != "" {
 		field := image.Rect(fieldArea.Min.X, fieldArea.Min.Y, min(fieldArea.Min.X+360, fieldArea.Max.X), fieldArea.Min.Y+36)
 		w.TextBox(screen, field, e.Input)
+		ui.Hint(screen, field, "Edit "+e.Field)
 	}
 }
 

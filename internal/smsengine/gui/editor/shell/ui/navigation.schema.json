@@ -24,6 +24,10 @@
             "type": "string",
             "pattern": "\\S"
           },
+          "hint": {
+            "type": "string",
+            "pattern": "\\S"
+          },
           "label": {
             "type": "string",
             "pattern": "\\S"

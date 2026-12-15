@@ -638,6 +638,7 @@ func (w *Editor) drawRoomTools(screen *ebiten.Image, layout Layout) {
 		}
 		theme.DrawIconButton(screen, w.Face.Source, bounds, control.Label, state,
 			func(x, y float32, tint color.Color) { drawRoomToolIcon(screen, tool, x, y, tint) })
+		ui.Hint(screen, bounds, [...]string{"Paint room artwork and scenery", "Edit collision and environment properties", "Place and edit entities in this room", "Select map cells to move, copy or transform"}[tool.Layer()])
 	}
 }
 
@@ -696,6 +697,7 @@ func (w *Editor) DrawRoom(screen *ebiten.Image) {
 		empty := Workspace.EmptyMap
 		w.Label(screen, empty.Message, ui.PanelPadding, layout.Toolbar.Bounds.Max.Y+6, theme.Text)
 		w.Button(screen, layout.CreateButton(), empty.ButtonLabel, true)
+		ui.Hint(screen, layout.CreateButton(), "Create a map for this room")
 		return
 	}
 	graphics, _ := w.Graphics()

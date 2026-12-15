@@ -106,6 +106,9 @@ func (p *Project) SizeSheet(id SetID, name string, cols, rows int, bank byte) (S
 	} else if !ok {
 		return 0, fmt.Errorf("unknown sheet")
 	}
+	if err := ValidateGroups(s.Groups, cols, rows, 0); err != nil {
+		return 0, err
+	}
 	var blank TileID
 	for k, v := range p.patterns(s) {
 		if *v == (Tile{}) && (blank == 0 || k < blank) {

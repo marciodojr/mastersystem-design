@@ -70,7 +70,7 @@ func TestWorkspaceSavePoints(t *testing.T) {
 }
 
 func TestProjectTransactionRestoresReferencesAndPositions(t *testing.T) {
-	w := openGraphicsFixture(t, "gopickuproom")
+	w := pickupRoomWithUnusedSlot(t)
 	w.Map.Room.Visual[0][0].Tile = 3
 	if err := w.Map.CreateRoom(); err != nil {
 		t.Fatal(err)
@@ -239,5 +239,54 @@ func TestTextFocusBlocksProjectHistory(t *testing.T) {
 	w.actors.Field = ""
 	if !w.canRestore(false) || w.canRestore(true) {
 		t.Fatal("text editing moved the project cursor")
+	}
+}
+
+func TestTilesTabPreservesSelectionAndHistory(t *testing.T) {
+	w := openGraphicsFixture(t, "gopickuproom")
+	visit := func(tab shell.Tab) {
+		t.Helper()
+		for i, item := range shell.Navigation {
+			if item.Tab == tab {
+				if !w.click(shell.NavRect(w.Size.X, i).Min) || w.Tab != tab || w.tiles.Active() != (tab == shell.TilesTab) {
+					t.Fatalf("failed to activate %v", tab)
+				}
+				return
+			}
+		}
+		t.Fatalf("missing tab %v", tab)
+	}
+	paint := func(pixel int) {
+		w.History.Begin(w.historyKind())
+		state := w.tiles.CaptureHistory()
+		state.Selected = 1
+		state.Project.Tiles[1][pixel] = 1
+		w.tiles.RestoreHistory(state)
+		w.History.Finish(w.historyKind())
+	}
+	paint(0)
+	first := w.tiles.CaptureHistory()
+	visit(shell.MapTab)
+	visit(shell.TilesTab)
+	visit(shell.TilesTab)
+	if !reflect.DeepEqual(first, w.tiles.CaptureHistory()) || !w.hasUnsavedChanges() {
+		t.Fatal("tab changed the selection, pixels or dirty state")
+	}
+	paint(7)
+	second := w.tiles.CaptureHistory()
+	w.restore(false)
+	if !reflect.DeepEqual(first, w.tiles.CaptureHistory()) {
+		t.Fatal("undo did not recover the first stroke")
+	}
+	visit(shell.MapTab)
+	visit(shell.TilesTab)
+	w.restore(true)
+	if !reflect.DeepEqual(second, w.tiles.CaptureHistory()) {
+		t.Fatal("tab switch lost redo")
+	}
+	w.restore(false)
+	w.restore(false)
+	if w.canRestore(false) || w.hasUnsavedChanges() {
+		t.Fatal("tab switch added a history entry")
 	}
 }

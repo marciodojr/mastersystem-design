@@ -51,9 +51,11 @@ func PlanImport(m rombuild.Manifest, s Set, where *Placement) (Plan, error) {
 	if p.Catalog == nil {
 		return Plan{}, fmt.Errorf("project needs editable tiles and palettes")
 	}
-	slot := s.Cells[0].Palette
-	if pair[slot] != s.Palette {
-		return Plan{}, fmt.Errorf("palette conflict in slot %d: project %v, sheet %v", slot, pair[slot], s.Palette)
+	colors, used := s.Palettes()
+	for slot, required := range used {
+		if required && pair[slot] != colors[slot] {
+			return Plan{}, fmt.Errorf("palette conflict in slot %d: project %v, sheet %v", slot, pair[slot], colors[slot])
+		}
 	}
 	p = p.Clone()
 	budget, err := m.BackgroundUsage()
@@ -176,7 +178,7 @@ func (s Set) install(p *tile.Project, deferred bool) (tile.Sheet, bool, error) {
 			for _, item := range sheet.Stored {
 				ids[item.ID] = item.Pixels
 			}
-			same := len(ids) == len(s.Patterns)
+			same := len(ids) == len(s.Patterns) && slices.Equal(sheet.Groups, s.Groups)
 			for i, c := range sheet.Cells {
 				other := s.Cells[i]
 				if c.Palette != other.Palette || c.Transform != other.Transform || ids[c.TileID] != s.Patterns[other.Pattern] {
@@ -196,6 +198,7 @@ func (s Set) install(p *tile.Project, deferred bool) (tile.Sheet, bool, error) {
 			return tile.Sheet{}, false, err
 		}
 		sheet.Columns, sheet.Rows, sheet.Padding, sheet.Optimize = s.Columns, s.Rows, s.Padding, s.Optimize
+		sheet.Groups = slices.Clone(s.Groups)
 		for _, c := range s.Cells {
 			sheet.Cells = append(sheet.Cells, tile.SheetCell{TileID: sheet.Stored[c.Pattern].ID, Transform: c.Transform, Palette: c.Palette})
 		}
@@ -213,12 +216,13 @@ func (s Set) install(p *tile.Project, deferred bool) (tile.Sheet, bool, error) {
 	if err := p.AddTiles(set.ID, s.Patterns[1:]); err != nil {
 		return tile.Sheet{}, false, err
 	}
-	sheet := tile.Sheet{Set: set.ID, Columns: s.Columns, Rows: s.Rows, Padding: s.Padding, Optimize: s.Optimize}
-	for _, c := range s.Cells {
-		sheet.Cells = append(sheet.Cells, tile.SheetCell{TileID: p.Catalog.Slots[first+c.Pattern].ID, Transform: c.Transform, Palette: c.Palette})
-	}
+	return s.attachSheet(p, first), true, nil
+}
+
+func (s Set) attachSheet(p *tile.Project, first int) tile.Sheet {
+	sheet := s.Layout.Sheet(p.Catalog.Slots[first:])
 	p.Catalog.Sheets = append(p.Catalog.Sheets, sheet)
-	return sheet, true, nil
+	return sheet
 }
 
 func place(m *rombuild.Manifest, sheet tile.Sheet, w Placement) ([]Change, error) {

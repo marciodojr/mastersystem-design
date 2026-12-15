@@ -73,7 +73,7 @@ func openGraphicsFixture(t *testing.T, example string) *workspace {
 }
 
 func TestSaveRetainsExampleGraphicsExports(t *testing.T) {
-	for _, example := range []string{"goassetpilot", "goassets", "golibraryroom", "gopickup", "gopickuproom", "gotiles", "mode4"} {
+	for _, example := range []string{"goassetpilot", "goassets", "golibraryroom", "gopickup", "gopickuproom", "gotiles", "grimoires", "mode4"} {
 		t.Run(example, func(t *testing.T) {
 			w := openGraphicsFixture(t, example)
 			cfg, err := w.project.ReadConfig()
@@ -118,8 +118,32 @@ func TestSaveRetainsExampleGraphicsExports(t *testing.T) {
 	}
 }
 
-func TestPickupRoomRemovalSaveAndReopen(t *testing.T) {
+// Slot 2 has no room or actor references, but it now appears in the
+// example sheet. Release it there before testing slot compaction.
+func pickupRoomWithUnusedSlot(t *testing.T) *workspace {
+	t.Helper()
 	w := openGraphicsFixture(t, "gopickuproom")
+	state := w.tiles.CaptureHistory()
+	p := state.Project
+	if _, err := projectassets.PlanRemoval(p, []int{2}, nil); err == nil || !strings.Contains(err.Error(), "sheet") {
+		t.Fatalf("expected sheet to protect the pattern, got %v", err)
+	}
+	for _, sheet := range p.Catalog.Sheets {
+		for i, c := range sheet.Cells {
+			if c.TileID == p.Catalog.Slots[2].ID {
+				sheet.Cells[i].TileID = p.Catalog.Slots[0].ID
+			}
+		}
+	}
+	w.tiles.RestoreHistory(state)
+	if err := w.save(); err != nil {
+		t.Fatal(err)
+	}
+	return w
+}
+
+func TestPickupRoomRemovalSaveAndReopen(t *testing.T) {
+	w := pickupRoomWithUnusedSlot(t)
 	root := w.project.Root
 	// Slot 2 is unused. The next slot is the player marker.
 	state := w.tiles.CaptureHistory()

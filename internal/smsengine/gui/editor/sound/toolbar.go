@@ -11,7 +11,7 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 )
 
-type soundControl struct{ action, label, icon string }
+type soundControl struct{ action, label, icon, hint string }
 type soundControls []soundControl
 
 func (controls soundControls) actionAt(cursor image.Point, bounds func(int) image.Rectangle) string {
@@ -76,7 +76,11 @@ func (e *editor) DrawToolbar(screen *ebiten.Image, toolbar ui.EditorToolbar, cur
 		}
 		buttonTheme.DrawActionFormat(screen, e.face, bounds, toolbar.Format, action.label, action.icon, state)
 		if cursor.In(bounds) {
-			buttonTheme.DrawToolbarHint(screen, e.face, toolbar, cursor, interaction.Shortcut("sound."+action.action).Hint(action.label))
+			description := action.hint
+			if description == "" || action.icon == "Stop" {
+				description = action.label
+			}
+			ui.Hint(screen, bounds, interaction.Shortcut("sound."+action.action).Hint(description))
 		}
 	}
 }

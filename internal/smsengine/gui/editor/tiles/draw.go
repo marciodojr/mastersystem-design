@@ -21,7 +21,7 @@ func (editor *editor) Draw(screen *ebiten.Image) {
 	for _, region := range [...]image.Rectangle{layout.toolbar.Bounds, layout.rail, layout.canvas, layout.inspector, layout.browser} {
 		rect(screen, region, theme.Panel)
 	}
-	editor.tip = ""
+
 	editor.drawRail(screen, layout.rail, editor.cursor, false)
 	if !layout.browser.Empty() {
 		ui.CursorTarget(screen, layout.browserGrip(), ebiten.CursorShapeNSResize)
@@ -39,7 +39,7 @@ func (editor *editor) Draw(screen *ebiten.Image) {
 	if editor.mode() == tileModeEditor {
 		editor.drawMenus(screen, layout)
 	}
-	editor.drawTip(screen)
+
 	if editor.arrangement != nil {
 		editor.drawArrangement(screen)
 	}
@@ -93,13 +93,12 @@ func (editor *editor) drawRail(screen *ebiten.Image, rail image.Rectangle, curso
 			func(x, y float32, tint color.Color) {
 				ui.DrawModeIcon(screen, [...]string{"editor", "generator", "library"}[control.Icon], x, y, tint)
 			})
+		ui.Hint(screen, bounds, control.Hint)
 	}
 
 	if editor.importArtwork != nil {
 		bounds := ImportButton(rail)
 		theme.DrawActionButtonWithIcon(screen, editor.face, bounds, ImportLabel("tool"), "Import", ui.SelectionState(importing, cursor.In(bounds)))
-		if !importing && cursor.In(bounds) {
-			editor.tip = ImportLabel("title")
-		}
+		ui.Hint(screen, bounds, ImportHint("tool"))
 	}
 }

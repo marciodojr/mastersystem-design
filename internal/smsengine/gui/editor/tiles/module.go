@@ -36,7 +36,9 @@ func NewModule() (*Module, error) {
 			return tilePanel{draw: e.drawGenerationInspector, update: e.updateGeneration}
 		}},
 		{ID: tileui.CandidateBrowser, Create: func(e *editor) tilePanel { return tilePanel{draw: e.drawCandidateBrowser} }},
-		{ID: tileui.TilesetPreview, Create: func(e *editor) tilePanel { return tilePanel{draw: e.drawLibraryPreview} }},
+		{ID: tileui.TilesetPreview, Create: func(e *editor) tilePanel {
+			return tilePanel{draw: e.drawLibraryPreview, dispose: e.setLibrary.clearCards}
+		}},
 		{ID: tileui.TilesetLibrary, Create: func(e *editor) tilePanel {
 			return tilePanel{draw: e.drawLibraryInspector, update: e.updateTileSetLibrary}
 		}},

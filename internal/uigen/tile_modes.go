@@ -30,9 +30,9 @@ func generateTileModes(data []byte) ([]byte, error) {
 			Controls []struct{ ID, Label string }
 		} `yaml:"transform_panel"`
 		Modes []struct {
-			ID, Label, Icon, Inspector string
-			Canvas                     canvasUse
-			Bottom                     *struct {
+			ID, Label, Icon, Inspector, Hint string
+			Canvas                           canvasUse
+			Bottom                           *struct {
 				Component string
 				Height    int
 			}
@@ -102,8 +102,8 @@ func generateTileModes(data []byte) ([]byte, error) {
 			}
 			canvas = "Canvas:" + expression + ","
 		}
-		fmt.Fprintf(&source, "{Mode:%s, Icon:%s, Label:%q, %s Content:%q, Inspector:%q, Bottom:%q, BottomHeight:%d},\n",
-			mode, icon, control.Label, canvas, parts.Canvas, parts.Inspector, parts.Bottom, height)
+		fmt.Fprintf(&source, "{Mode:%s, Icon:%s, Label:%q, Hint:%q, %s Content:%q, Inspector:%q, Bottom:%q, BottomHeight:%d},\n",
+			mode, icon, control.Label, control.Hint, canvas, parts.Canvas, parts.Inspector, parts.Bottom, height)
 	}
 	fmt.Fprint(&source, "}\n")
 	for name := range config.Toolbars {

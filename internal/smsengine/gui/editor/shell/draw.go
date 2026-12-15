@@ -87,8 +87,3 @@ func (w *State) toolbarButton(screen *ebiten.Image, rect image.Rectangle, label 
 	state := ui.SelectionState(active, w.DrawCursor(screen).In(rect))
 	theme.DrawActionButton(screen, w.Face.Source, rect, label, state)
 }
-
-func (w *State) toolbarButtonWithIcon(screen *ebiten.Image, rect image.Rectangle, label, icon string, active bool) {
-	state := ui.SelectionState(active, w.DrawCursor(screen).In(rect))
-	theme.DrawActionButtonWithIcon(screen, w.Face.Source, rect, label, icon, state)
-}

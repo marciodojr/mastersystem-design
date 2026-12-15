@@ -57,7 +57,7 @@ func generateTileControls(data []byte) ([]byte, error) {
 		{"batch", strings.Fields("batch open selected all")},
 		{"library", strings.Fields("browse publish")},
 		{"sets", strings.Fields("artwork new_sheet resize_sheet arrange_sheet new rename duplicate remove")},
-		{"importer", strings.Fields("info settings colors pencil pick erase crop cropDrag cropArea cropMove cropResize cropReset cropFile uncrop lines smaller fit larger useCrop full tool title preview name columns rows ratio native optimize exact background destination none base scenery x y source scene original indexed readOnly reset apply cancel up")},
+		{"importer", strings.Fields("info settings colors undo redo selectPixels selectTiles fillSelection pencil pick erase crop cropDrag cropArea cropMove cropResize cropReset cropFile uncrop lines origins smaller fit larger useCrop full tool title preview name columns rows ratio native optimize exact background destination none base scenery x y source scene original indexed readOnly reset apply cancel up")},
 		{"tiles", strings.Fields("add duplicate remove left right copy paste")},
 		{"arrange", strings.Fields("one wide tall square large")},
 		{"browser", tileui.Browser.Commands()},
@@ -84,7 +84,7 @@ func generateTileControls(data []byte) ([]byte, error) {
 			if i < 0 || strings.TrimSpace(b.Label) == "" || g.name == "browser" && strings.TrimSpace(b.Hint) == "" {
 				return nil, fmt.Errorf("invalid or duplicate %s control %q", g.name, b.ID)
 			}
-			if g.name != "browser" && b.Hint != "" {
+			if b.Hint != "" && !slices.Contains(strings.Fields("browser importer preview sheet views batch seed library"), g.name) {
 				return nil, fmt.Errorf("unsupported hint for %s", g.name)
 			}
 			ids = slices.Delete(ids, i, i+1)

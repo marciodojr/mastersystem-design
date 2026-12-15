@@ -532,6 +532,7 @@ func (w *Editor) drawInspector(screen *ebiten.Image, l Layout, graphics tile.Pro
 		}
 		header := InspectorHeader(box)
 		ui.Pointer(clipped, header)
+		ui.SectionHint(clipped, header, section.Label, !room.sectionOpen(section))
 		ui.FillRect(clipped, header, theme.Control)
 		marker := "+  "
 		if room.sectionOpen(section) {
@@ -584,6 +585,7 @@ func (w *Editor) drawVisibility(screen *ebiten.Image, l Layout) {
 	p0, p1 := room.Overlays[NormalArtwork], room.Overlays[HighArtwork]
 	for i, filter := range Inspector.PriorityFilters {
 		w.inspectorButton(screen, l.PriorityFilter(i), filter.Label, p0 == filter.Normal && p1 == filter.High, true)
+		ui.Hint(screen, l.PriorityFilter(i), "Filter artwork by priority · "+filter.Label)
 	}
 }
 
@@ -625,6 +627,7 @@ func (w *Editor) drawBrushInspector(screen *ebiten.Image, l Layout, graphics til
 		}
 		for value, label := range control.Choices {
 			w.inspectorButton(screen, l.BrushField(row, value), label, selected == value, enabled)
+			ui.Hint(screen, l.BrushField(row, value), "Set brush "+control.Label+" to "+label)
 		}
 	}
 	for i, control := range Inspector.BrushControls {
@@ -635,6 +638,7 @@ func (w *Editor) drawBrushInspector(screen *ebiten.Image, l Layout, graphics til
 
 func (w *Editor) transformControl(screen *ebiten.Image, box image.Rectangle, control mapBrushControl, active, enabled bool) {
 	w.inspectorButton(screen, box, control.Label, active, enabled)
+	ui.Hint(screen, box, control.Tooltip)
 	if control.Icon >= 0 {
 		tint := theme.Text
 		if !enabled {
@@ -690,6 +694,7 @@ func (w *Editor) drawTileBrowser(screen *ebiten.Image, l Layout, graphics tile.P
 		active := control.Option == tilesetGrid && !room.hideThumbnailGrid ||
 			control.Option == tilesetIDs && room.thumbnailIDs
 		w.inspectorButton(screen, l.PickerOption(i), control.Label, active, true)
+		ui.Hint(screen, l.PickerOption(i), "Toggle "+control.Label+" in the tile browser")
 	}
 
 	slots := room.VisibleSlots()
@@ -725,6 +730,9 @@ func (w *Editor) drawTileBrowser(screen *ebiten.Image, l Layout, graphics tile.P
 		origin := l.Picker.Min.Add(image.Pt(i%l.PickerColumns, i/l.PickerColumns).Mul(l.PickerCell))
 		box := image.Rectangle{Min: origin, Max: origin.Add(image.Pt(l.PickerCell, l.PickerCell))}
 		ui.Pointer(screen, box)
+		if ui.Hovered(screen, box) {
+			ui.Hint(screen, box, fmt.Sprintf("Use tile #%d for the brush", slot))
+		}
 		if slot == room.Selected {
 			outlineTile(screen, box, color.Black, 3)
 			outlineTile(screen, box.Inset(1), theme.Text, 1)

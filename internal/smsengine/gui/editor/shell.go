@@ -32,7 +32,9 @@ func (w *workspace) statusBar() ui.StatusBar {
 func (w *workspace) runShellAction(item shell.Action) {
 	switch item.Action {
 	case "project.save":
-		w.reportSave()
+		if w.hasUnsavedChanges() {
+			w.reportSave()
+		}
 	case "project.open_folder":
 		w.Folder, w.FolderError = w.project.Root, ""
 		w.showDialog(shell.FolderDialog)

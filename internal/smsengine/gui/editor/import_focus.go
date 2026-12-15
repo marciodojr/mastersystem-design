@@ -42,11 +42,17 @@ func (a *artImport) enabled(id string) bool {
 		return a.sampledSource != nil
 	case "smaller", "larger", "fit", "original", "indexed":
 		return a.review != nil
+	case "undo":
+		return !a.showOriginal && a.draftHistory.Len(false) > 0
+	case "redo":
+		return !a.showOriginal && a.draftHistory.Len(true) > 0
+	case "fillSelection":
+		return !a.showOriginal && a.review != nil && len(a.selection) > 0
 	case "reset":
 		return !a.showOriginal && len(a.edits) > 0
 	case "apply":
 		return a.canApply()
-	case "grid", "pick", "erase", "pencil", "lines":
+	case "grid", "pick", "erase", "pencil", "selectPixels", "selectTiles", "lines", "origins":
 		return !a.showOriginal && a.review != nil
 	case "scene":
 		return a.layer != "" && a.review != nil && a.review.scene != nil

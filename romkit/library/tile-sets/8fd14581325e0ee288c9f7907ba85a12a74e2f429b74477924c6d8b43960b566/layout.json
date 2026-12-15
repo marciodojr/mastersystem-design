@@ -1,0 +1,43 @@
+{
+  "name": "Asset pilot room",
+  "columns": 18,
+  "rows": 10,
+  "optimize": false,
+  "palette": [
+    0,
+    21,
+    41,
+    58,
+    21,
+    42,
+    58,
+    0,
+    60,
+    63,
+    3,
+    15,
+    12,
+    48,
+    5,
+    0
+  ],
+  "cells": [
+    {"pattern": 3, "palette": 0}, {"pattern": 2, "palette": 0}, {"pattern": 2, "palette": 0}, {"pattern": 2, "palette": 0}, {"pattern": 2, "palette": 0}, {"pattern": 2, "palette": 0}, {"pattern": 2, "palette": 0}, {"pattern": 2, "palette": 0}, {"pattern": 2, "palette": 0}, {"pattern": 2, "palette": 0}, {"pattern": 2, "palette": 0}, {"pattern": 2, "palette": 0}, {"pattern": 2, "palette": 0}, {"pattern": 2, "palette": 0}, {"pattern": 2, "palette": 0}, {"pattern": 2, "palette": 0}, {"pattern": 2, "palette": 0}, {"pattern": 3, "palette": 0},
+    {"pattern": 3, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 3, "palette": 0},
+    {"pattern": 3, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 3, "palette": 0},
+    {"pattern": 3, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 3, "palette": 0},
+    {"pattern": 3, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 4, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 3, "palette": 0},
+    {"pattern": 3, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 3, "palette": 0},
+    {"pattern": 3, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 3, "palette": 0},
+    {"pattern": 3, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 3, "palette": 0},
+    {"pattern": 3, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 1, "palette": 0}, {"pattern": 0, "palette": 0}, {"pattern": 3, "palette": 0},
+    {"pattern": 3, "palette": 0}, {"pattern": 2, "palette": 0}, {"pattern": 2, "palette": 0}, {"pattern": 2, "palette": 0}, {"pattern": 2, "palette": 0}, {"pattern": 2, "palette": 0}, {"pattern": 2, "palette": 0}, {"pattern": 2, "palette": 0}, {"pattern": 2, "palette": 0}, {"pattern": 2, "palette": 0}, {"pattern": 2, "palette": 0}, {"pattern": 2, "palette": 0}, {"pattern": 2, "palette": 0}, {"pattern": 2, "palette": 0}, {"pattern": 2, "palette": 0}, {"pattern": 2, "palette": 0}, {"pattern": 2, "palette": 0}, {"pattern": 3, "palette": 0}
+  ],
+  "groups": [
+    {"id": 1, "name": "Floor", "x": 1, "y": 1, "width": 2, "height": 2},
+    {"id": 2, "name": "Wall", "x": 1, "y": 0, "width": 1, "height": 1},
+    {"id": 3, "name": "Post", "x": 0, "y": 1, "width": 1, "height": 1},
+    {"id": 4, "name": "Pickup", "x": 8, "y": 4, "width": 1, "height": 1}
+  ],
+  "patternSHA256": "b4b72773b871319df3cfd66ff4e25a74e3f73531a099395740b2de31ac31a4d9"
+}

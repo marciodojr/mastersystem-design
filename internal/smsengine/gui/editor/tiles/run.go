@@ -104,6 +104,16 @@ func (v *View) OnImportArtwork(open func()) { v.importArtwork = open }
 
 func ImportLabel(id string) string { return importerOps[importerOps.index(id)].label }
 
+func ImportHint(id string) string { return importerOps[importerOps.index(id)].hint }
+
+// ActiveSheet returns the visible set or zero in the pattern editor.
+func (v *View) ActiveSheet() tile.SetID {
+	if v.sheet == nil {
+		return 0
+	}
+	return v.sheet.layout.Set
+}
+
 func (v *View) RevealImportedSet(id tile.SetID) {
 	v.selectMode(tileModeEditor)
 	v.showRoom = false

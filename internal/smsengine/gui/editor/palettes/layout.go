@@ -34,9 +34,6 @@ type palettePass struct {
 
 func paletteBox(x, y, width, height int) image.Rectangle { return image.Rect(x, y, x+width, y+height) }
 func (v palettePass) hit(r image.Rectangle) bool {
-	if v.s != nil {
-		ui.Pointer(v.s, r)
-	}
 	return v.click && v.cursor.In(r)
 }
 func (v palettePass) label(r image.Rectangle, label string) {
@@ -47,6 +44,32 @@ func (v palettePass) label(r image.Rectangle, label string) {
 func (v palettePass) button(r image.Rectangle, label string, on bool) bool {
 	if v.s != nil {
 		theme.DrawCenteredButton(v.s, v.Face.Source, r, label, ui.SelectionState(on, v.cursor.In(r)), 1)
+		if ui.Hovered(v.s, r) {
+			switch label {
+			case "New":
+				ui.Hint(v.s, r, "Create a project palette")
+			case "Rename":
+				ui.Hint(v.s, r, "Change the selected palette’s name")
+			case "Duplicate":
+				ui.Hint(v.s, r, "Copy the selected palette")
+			case "Delete":
+				ui.Hint(v.s, r, "Delete the selected palette from the project")
+			case "Cancel":
+				ui.Hint(v.s, r, "Cancel the palette changes")
+			case "Import":
+				ui.Hint(v.s, r, "Copy the library palette to this project")
+			case "Browse":
+				ui.Hint(v.s, r, "Browse shared palettes")
+			case "Publish":
+				ui.Hint(v.s, r, "Share a project palette in the library")
+			case "Tile", "Sprite":
+				ui.Hint(v.s, r, "Preview these colors on a "+strings.ToLower(label))
+			case "<":
+				ui.Hint(v.s, r, "Show the previous preview sample")
+			case ">":
+				ui.Hint(v.s, r, "Show the next preview sample")
+			}
+		}
 	}
 	return v.hit(r)
 }
@@ -97,6 +120,7 @@ func (w *Editor) panel(s *ebiten.Image, cursor image.Point, click bool, body ima
 		r := ui.ToolButtonBounds(l.Rail, i)
 		if s != nil {
 			theme.DrawIconButton(s, w.Face.Source, r, m.Label, ui.SelectionState(p.Browse == (i == 1), cursor.In(r)), func(x, y float32, c color.Color) { ui.DrawModeIcon(s, m.ID, x, y, c) })
+			ui.Hint(s, r, [...]string{"Edit the project palettes", "Browse and publish palettes"}[i])
 		}
 		if v.hit(r) {
 			p.Cancel()
@@ -152,6 +176,8 @@ func (v palettePass) toolbar() bool {
 
 func (v palettePass) card(b image.Rectangle, a projectassets.Palette, selected bool) bool {
 	hit := v.hit(b)
+	ui.Pointer(v.s, b)
+	ui.Hint(v.s, b, "Select palette · "+a.Name)
 	c := theme.Background
 	if selected {
 		c = theme.Accent
@@ -334,6 +360,10 @@ func (v palettePass) grid(r image.Rectangle, a projectassets.Palette) bool {
 		c := byte(i%4 + (i/8%4)*4 + (i/4%2+i/32*2)*16)
 		b := paletteBox(x+i%8*step, y+24+i/8*step, step, step)
 		swatch(b, c, c == a.Colors[p.Index])
+		ui.Pointer(v.s, b)
+		if ui.Hovered(v.s, b) {
+			ui.Hint(v.s, b, fmt.Sprintf("Assign SMS color %02X to slot %X", c, p.Index))
+		}
 		if p.Action == "" && v.hit(b) {
 			v.Apply("color", int(c))
 			return true
@@ -346,6 +376,10 @@ func (v palettePass) grid(r image.Rectangle, a projectassets.Palette) bool {
 	for i, c := range a.Colors {
 		b := paletteBox(x+i%8*width, y+28+i/8*step, width, step)
 		swatch(b, c, i == p.Index)
+		ui.Pointer(v.s, b)
+		if ui.Hovered(v.s, b) {
+			ui.Hint(v.s, b, fmt.Sprintf("Edit palette slot %X", i))
+		}
 		tag := paletteBox(b.Min.X+3, b.Min.Y+3, 14, 16)
 		v.fill(tag, theme.Canvas)
 		v.label(tag, fmt.Sprintf("%X", i))

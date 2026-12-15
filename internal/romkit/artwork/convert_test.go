@@ -377,3 +377,34 @@ func TestNativeCropPadding(t *testing.T) {
 		t.Fatal("accepted clipped grid")
 	}
 }
+
+func TestReviewPixelOrigins(t *testing.T) {
+	img := image.NewNRGBA(image.Rect(0, 0, 16, 8))
+	img.SetNRGBA(1, 0, color.NRGBA{A: 255})
+	img.SetNRGBA(2, 0, color.NRGBA{A: 128})
+	bg := byte(0)
+	recipe := Recipe{Name: "Origins", Columns: 1, Rows: 1, Native: true, Crop: image.Rect(1, 0, 4, 1), Background: &bg}
+	data := encode(t, img)
+	result, src, err := ConvertWithSource(data, nil, recipe, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	plain, err := Convert(data, nil, recipe, nil)
+	if err != nil || !reflect.DeepEqual(result, plain) {
+		t.Fatal("review changed conversion", err)
+	}
+	if len(src.Origins) != 64 || !reflect.DeepEqual(src.Origins[:4], []PixelOrigin{Opaque, PartialAlpha, Transparent, Padding}) || src.Origins[8] != Padding {
+		t.Fatal(src.Origins)
+	}
+	recipe.Native = false
+	recipe.Crop = img.Bounds()
+	_, src, err = ConvertWithSource(data, nil, recipe, nil)
+	if err != nil || src.Origins[0] != PartialAlpha || src.Origins[2] != Transparent {
+		t.Fatal(src.Origins, err)
+	}
+	recipe.ExactGrid = true
+	_, src, err = ConvertWithSource(data, nil, recipe, nil)
+	if err != nil || src.Origins[0] != Opaque {
+		t.Fatal(src.Origins, err)
+	}
+}

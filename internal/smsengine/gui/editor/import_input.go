@@ -99,6 +99,7 @@ func (w *workspace) fileInput(in interaction.Input, l importLayout) {
 }
 
 func (a *artImport) resetGrid() {
+	a.importDraft = importDraft{}
 	a.edits = nil
 	a.pixel = image.Point{}
 	a.zoom = 0
@@ -158,7 +159,13 @@ func (w *workspace) editGrid(in interaction.Input, l importLayout) {
 	if !a.enabled("grid") || !in.Left.Clicked || !c.In(bounds) {
 		return
 	}
-	w.usePixelTool(c.Sub(bounds.Min).Div(z))
+	a.pixel = c.Sub(bounds.Min).Div(z)
+	if a.selecting() {
+		a.selectionAnchor = a.pixel
+		a.previewSelection(a.pixel)
+		return
+	}
+	w.usePixelTool(a.pixel)
 }
 
 func (a *artImport) pixelIndex(p image.Point) byte {
@@ -175,6 +182,13 @@ func (w *workspace) usePixelTool(p image.Point) {
 		a.tool = "pencil"
 		return
 	}
+	if a.selecting() {
+		a.selectionAnchor = p
+		a.previewSelection(p)
+		a.commitSelection()
+		return
+	}
+	before := a.snapshot()
 	count := len(a.edits)
 	a.edits = slices.DeleteFunc(a.edits, func(e artwork.Correction) bool { return e.X == p.X && e.Y == p.Y })
 	if a.tool != "erase" {
@@ -182,6 +196,7 @@ func (w *workspace) usePixelTool(p image.Point) {
 	} else if count == len(a.edits) {
 		return
 	}
+	a.record(before)
 	w.previewImport()
 }
 
@@ -213,6 +228,30 @@ func (w *workspace) updateImport(in interaction.Input) {
 	if a.cropping != nil {
 		w.updateCrop(in, l)
 		return
+	}
+	if in.Pressed("cancel") && (!a.selectionPreview.Empty() || len(a.selection) > 0) {
+		a.clearSelection()
+		return
+	}
+	if !a.selectionPreview.Empty() {
+		b, z := a.gridBounds(l.grid)
+		if in.Cursor.In(b.Intersect(l.grid)) {
+			a.previewSelection(in.Cursor.Sub(b.Min).Div(z))
+		}
+		if !in.Left.Down {
+			a.commitSelection()
+		}
+		return
+	}
+	if a.fields[a.focus] == nil {
+		for _, id := range []string{"undo", "redo"} {
+			if in.Pressed(interaction.Shortcut(id)) {
+				if a.enabled(id) {
+					w.restoreDraft(id == "redo")
+				}
+				return
+			}
+		}
 	}
 	if in.Left.Clicked && in.Cursor.In(tiles.ImportButton(l.rail)) {
 		a.replace.Show(tiles.ReplaceImportPrompt())
@@ -300,13 +339,23 @@ func (w *workspace) updateImport(in interaction.Input) {
 		}
 	}
 	switch action {
+	case "undo", "redo":
+		w.restoreDraft(action == "redo")
+		return
+	case "fillSelection":
+		a.fillSelection()
+		w.previewImport()
+		return
 	case "original", "indexed":
 		a.showOriginal = action == "original"
 		return
 	case "settings", "info", "colors", "destination":
 		a.collapsed[action] = !a.collapsed[action]
 		return
-	case "pencil", "erase", "pick":
+	case "pencil", "erase", "pick", "selectPixels", "selectTiles":
+		if action != a.tool {
+			a.clearSelection()
+		}
 		a.tool = action
 		return
 	case "crop":
@@ -314,6 +363,9 @@ func (w *workspace) updateImport(in interaction.Input) {
 		return
 	case "uncrop":
 		w.commitCrop(a.sampledSource.Bounds())
+		return
+	case "origins":
+		a.showOrigins = !a.showOrigins
 		return
 	case "lines":
 		a.hideGrid = !a.hideGrid
@@ -382,7 +434,9 @@ func (w *workspace) updateImport(in interaction.Input) {
 	case "palette1":
 		a.slot = 1
 	case "background":
+		before := a.snapshot()
 		a.background = a.ink
+		a.record(before)
 	case "exact":
 		a.exact = !a.exact
 	case "optimize":
@@ -394,7 +448,9 @@ func (w *workspace) updateImport(in interaction.Input) {
 	case "none":
 		a.layer = ""
 	case "reset":
+		before := a.snapshot()
 		a.edits = nil
+		a.record(before)
 		a.focus = "grid"
 	case "scene":
 		if in.Left.Clicked {

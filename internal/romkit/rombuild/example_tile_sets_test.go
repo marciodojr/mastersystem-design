@@ -1,12 +1,17 @@
 package rombuild_test
 
 import (
+	"crypto/sha256"
+	"fmt"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"testing"
 
 	"github.com/marciodojr/mastersystem-design/internal/romkit/assetlibrary"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/tileset"
 	"github.com/marciodojr/mastersystem-design/romkit/library"
 )
 
@@ -27,6 +32,9 @@ func TestExampleTileSetsMatchBundledLibrary(t *testing.T) {
 			t.Fatalf("duplicate Tile Set publication %q", entry.Name)
 		}
 		published[entry.Name] = entry
+		t.Run("import/"+entry.Name, func(t *testing.T) {
+			checkPublishedSheet(t, catalog, entry)
+		})
 	}
 	manifests, err := filepath.Glob(filepath.Join(examplesDir, "*", workspaceFilename))
 	if err != nil || len(manifests) == 0 {
@@ -38,7 +46,7 @@ func TestExampleTileSetsMatchBundledLibrary(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		project, _, err := manifest.Graphics()
+		project, pair, err := manifest.Graphics()
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -62,9 +70,182 @@ func TestExampleTileSetsMatchBundledLibrary(t *testing.T) {
 			if !slices.Equal(loaded.Tiles, project.Tiles) || loaded.Palette != project.Palette {
 				t.Fatalf("published patterns or palette differ for %q", name)
 			}
+			checkSheetCoverage(t, project)
+			layout, err := catalog.ReadTileSetLayout(entry, loaded.Tiles)
+			if err != nil || layout == nil {
+				t.Fatalf("missing example layout: %v", err)
+			}
+			colors, used := layout.Palettes()
+			for slot, required := range used {
+				if required && colors[slot] != pair[slot] {
+					t.Fatalf("different example colors in slot %d", slot)
+				}
+			}
+			// Library patterns use the original project slot order. Resolve them
+			// against those IDs so the comparison includes repeats and flips.
+			published := layout.Sheet(project.Catalog.Slots)
+			main, _ := project.SheetFor(project.SetForSlot(0).ID)
+			if slug == "grimoires" {
+				// The existing publication combines the two local sets. Its last
+				// group occupies the space reserved for the separate pillar sheet.
+				pillar, ok := project.SheetFor(project.SetForSlot(len(project.Tiles) - 1).ID)
+				if !ok || len(published.Groups) != len(main.Groups)+1 {
+					t.Fatal("missing Broken pillar")
+				}
+				group := published.Groups[len(main.Groups)]
+				if group.Name != "Broken pillar" || group.Width != pillar.Columns || group.Height != pillar.Rows {
+					t.Fatal("wrong pillar bounds")
+				}
+				for i, c := range pillar.Cells {
+					at := (group.Y+i/group.Width)*published.Columns + group.X + i%group.Width
+					if published.Cells[at] != c {
+						t.Fatalf("wrong pillar cell %d", i)
+					}
+					published.Cells[at] = main.Cells[at]
+				}
+				published.Groups = published.Groups[:len(main.Groups)]
+			}
+			if !reflect.DeepEqual(main, published) {
+				t.Fatal("example and library sheets or groups differ")
+			}
 		})
 	}
+	checkReviewSheets(t, catalog, published)
 	for name := range published {
-		t.Errorf("bundled Tile Set %q has no matching example graphics", name)
+		t.Errorf("unexpected bundled Tile Set %q", name)
+	}
+}
+
+// Maintain complete sheets in the kit while accepting older pattern-only
+// projects and user libraries in the general-purpose readers.
+func checkSheetCoverage(t *testing.T, p tile.Project) {
+	t.Helper()
+	seen := map[tile.TileID]bool{}
+	for _, set := range p.Catalog.Sets {
+		sheet, ok := p.SheetFor(set.ID)
+		if !ok || sheet.Padding != 0 || len(sheet.Stored) != 0 {
+			t.Fatalf("expected a complete, allocated sheet for %q", set.Name)
+		}
+		for _, c := range sheet.Cells {
+			seen[c.TileID] = true
+		}
+	}
+	for i, slot := range p.Catalog.Slots {
+		if !seen[slot.ID] {
+			t.Fatalf("pattern %d missing from sheet", i)
+		}
+	}
+}
+
+func checkPublishedSheet(t *testing.T, lib assetlibrary.Library, entry assetlibrary.Entry) {
+	t.Helper()
+	src, err := lib.LoadTileSet(entry)
+	if err != nil {
+		t.Fatal(err)
+	}
+	layout, err := lib.ReadTileSetLayout(entry, src.Tiles)
+	if err != nil || layout == nil {
+		t.Fatalf("missing bundled layout: %v", err)
+	}
+	if len(src.Tiles) > 1 && len(layout.Groups) == 0 {
+		t.Fatal("missing named groups")
+	}
+	checkSheetCoverage(t, src)
+	pair, used := layout.Palettes()
+	ids := src.SetForSlot(0).PreviewPaletteIDs
+	for slot, required := range used {
+		if required {
+			colors, err := lib.LoadPalette(assetlibrary.Entry{Kind: "palettes", ID: ids[slot]})
+			if err != nil || pair[slot] != colors {
+				t.Fatalf("preview %d differs from layout: %v", slot, err)
+			}
+		}
+	}
+	dst := tile.NewProject()
+	before := dst.Palette
+	if err := tileset.ImportLibrarySet(&dst, entry.Name, lib, entry, src); err != nil {
+		t.Fatal(err)
+	}
+	local, err := tileset.Inspect(dst, pair, entry.Name)
+	if err != nil || local.Previews != ids || local.LibraryID != entry.ID || before != dst.Palette || !reflect.DeepEqual(local.Layout, *layout) {
+		t.Fatalf("import changed the sheet, groups, palette or provenance: %v", err)
+	}
+}
+
+// Digests cover the prototype's saved cells in row-major order, including
+// blank tiles. Pattern allocation and hardware flips can differ.
+func checkReviewSheets(t *testing.T, catalog assetlibrary.Library, published map[string]assetlibrary.Entry) {
+	palette := [16]byte{0, 16, 1, 6, 27, 47, 20, 24, 45, 36, 57, 18, 23, 43, 58, 63}
+	groups := map[string][]tile.SheetGroup{
+		"Furniture": {
+			{ID: 1, Name: "Bookcase", X: 0, Y: 0, Width: 6, Height: 7},
+			{ID: 2, Name: "Clock", X: 9, Y: 0, Width: 4, Height: 7},
+			{ID: 3, Name: "Wardrobe", X: 17, Y: 0, Width: 7, Height: 7},
+			{ID: 4, Name: "Chest", X: 0, Y: 11, Width: 6, Height: 5},
+			{ID: 5, Name: "Fern", X: 9, Y: 10, Width: 4, Height: 6},
+			{ID: 6, Name: "Writing desk", X: 15, Y: 11, Width: 9, Height: 5},
+		},
+		"Study": {
+			{ID: 1, Name: "Window", X: 9, Y: 1, Width: 6, Height: 7},
+			{ID: 2, Name: "Rug", X: 8, Y: 11, Width: 16, Height: 10},
+		},
+		"Player": {
+			{ID: 1, Name: "Idle", X: 0, Y: 0, Width: 3, Height: 4},
+			{ID: 2, Name: "Step L", X: 3, Y: 0, Width: 3, Height: 4},
+			{ID: 3, Name: "Stride", X: 6, Y: 0, Width: 3, Height: 4},
+			{ID: 4, Name: "Step R", X: 9, Y: 0, Width: 3, Height: 4},
+		},
+		"Great hall": {
+			{ID: 1, Name: "Window", X: 9, Y: 1, Width: 6, Height: 7},
+			{ID: 2, Name: "Rug", X: 12, Y: 11, Width: 16, Height: 10},
+		},
+	}
+	for _, want := range []struct {
+		name       string
+		cols, rows int
+		digest     string
+	}{
+		{"Furniture", 24, 16, "ef675559465ee9ae3c7ee65b61ff6f1068b98e04e1cfbe10ea3c492f54e94735"},
+		{"Study", 32, 24, "134ad610c84b146261e95a85e1852785aeed00c9cdf3a418a024fa727f718fb9"},
+		{"Player", 12, 4, "9b8f963a62a273af9c4b46c6c3eb1a28b2bc4e30d3c5990472aecdc6a9adf973"},
+		{"Coin", 1, 1, "34abb58e603d2d4073a883d2ef29db764ab92b4d88e87ce346ec8c841bd80d68"},
+		{"Great hall", 40, 28, "3acbc8451b0e424ed7afa4685510ee56e48771479a0e549907838e5a9760fe8b"},
+	} {
+		name := "Review · " + want.name
+		entry := published[name]
+		delete(published, name)
+		t.Run(name, func(t *testing.T) {
+			art, err := catalog.LoadTileSet(entry)
+			if err != nil || art.Palette != palette {
+				t.Fatalf("load review art and preview palette: %v", err)
+			}
+			dst := tile.NewProject()
+			original := dst.Palette
+			if err := tileset.ImportLibrarySet(&dst, want.name, catalog, entry, art); err != nil {
+				t.Fatal(err)
+			}
+			if err := dst.Validate(); err != nil {
+				t.Fatal(err)
+			}
+			set := dst.SetForSlot(1)
+			sheet, ok := dst.SheetFor(set.ID)
+			if !ok || sheet.Columns != want.cols || sheet.Rows != want.rows || set.Name != want.name || set.LibraryID != entry.ID || dst.Palette != original {
+				t.Fatal("import lost the layout, local name, provenance or destination palette")
+			}
+			if !slices.Equal(sheet.Groups, groups[want.name]) {
+				t.Fatalf("changed prototype groups: %+v", sheet.Groups)
+			}
+			cells, err := dst.SheetPixels(set.ID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			h := sha256.New()
+			for _, cell := range cells {
+				h.Write(cell[:])
+			}
+			if got := fmt.Sprintf("%x", h.Sum(nil)); got != want.digest {
+				t.Fatalf("reopened pixels differ from the prototype: %s", got)
+			}
+		})
 	}
 }

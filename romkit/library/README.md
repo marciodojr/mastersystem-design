@@ -6,20 +6,38 @@ Open **Tiles → Library** to browse, import, or publish a Tile Set. Open **Soun
 
 ## Go example Tile Sets
 
-The six shared previews in `palettes/` preserve the original swatch order. Version 3 Tile Sets store two optional preview IDs in slot order. The bundled sets put the original preview in slot 0. Grimoires also supplies Slate roofs in slot 1 for its traveler, gate and ruined chamber. Each ID is the SHA-256 digest of the 16 ordered color bytes. Import keeps the destination palettes and copies all indices unchanged.
+All eight examples with graphics have a saved sheet. Open **Tiles → Library → Browse**, select an example and import a local copy. Use **Sheet** for the assembled artwork and **Patterns** for its original slot order. A single tile uses the implicit **Whole set** group.
 
-The bundled `tile-sets/` folder contains the eight Tile Sets published from examples with graphics. Search for an example name in **Tiles → Library → Browse** to inspect its patterns and palette.
+The examples share seven preview palettes. Grimoires uses Village daylight and Slate roofs. Pickup Room uses Pickup Room and Pickup Room sprites. Each preview ID is the SHA-256 digest of the 16 ordered color bytes. Import keeps the destination palettes and all pixel indices.
 
-| Example | Published Tile Set | Patterns |
-|---|---|---:|
-| [Asset pilot room](../examples/goassetpilot/README.md) | [Asset pilot room](tile-sets/8fd14581325e0ee288c9f7907ba85a12a74e2f429b74477924c6d8b43960b566/project.json) | 5 |
-| [Go Pickup Room Tile Set](../examples/gopickuproom/README.md) | [Go Pickup Room Tile Set](tile-sets/2b6b06e65dd817e96f5e19457bcd357146d286be26caf64ecc8e6faf2564ca7c/project.json) | 198 |
-| [Grimoires of the Fallen Kingdom](../examples/grimoires/README.md) | [Grimoires of the Fallen Kingdom](tile-sets/80f7c7dd75109b27b4b0010b98a1d95151d3030bec1fe71d776ca60d8b6244d2/project.json) | 313 |
-| [Interactive pickup](../examples/gopickup/README.md) | [Interactive pickup](tile-sets/b153181ec3a58ac0b95f5eaba67d6754fe9348c5d845b68194e4ce3af1da693b/project.json) | 1 |
-| [Library room](../examples/golibraryroom/README.md) | [Library room](tile-sets/218ba39ce97a4484042ad927d1d617587455dd83e6b6c8843d31b5f2f5e393d7/project.json) | 11 |
-| [Mode 4 starter](../examples/mode4/README.md) | [Mode 4 starter](tile-sets/9eb447221aba5df419aa3c3c29b040d30eafb62552314457d0f4c18f8168e2d7/project.json) | 1 |
-| [Pickup gem tiles](../examples/gotiles/README.md) | [Pickup gem tiles](tile-sets/8295299518cb755425550dc283179c72162c210ebbd8d2f4bc2c3c996d131a9a/project.json) | 1 |
-| [Tile and sound](../examples/goassets/README.md) | [Tile and sound](tile-sets/ffc63368cf16573cde32574add0ac7fbade43c59678df71ed2e5b528772e2c8e/project.json) | 1 |
+| Example | Published Tile Set | Layout in tiles | Patterns | Named groups |
+|---|---|---:|---:|---:|
+| [Asset pilot room](../examples/goassetpilot/README.md) | [Asset pilot room](tile-sets/8fd14581325e0ee288c9f7907ba85a12a74e2f429b74477924c6d8b43960b566/project.json) | [18 × 10](tile-sets/8fd14581325e0ee288c9f7907ba85a12a74e2f429b74477924c6d8b43960b566/layout.json) | 5 | 4 |
+| [Go Pickup Room Tile Set](../examples/gopickuproom/README.md) | [Go Pickup Room Tile Set](tile-sets/2b6b06e65dd817e96f5e19457bcd357146d286be26caf64ecc8e6faf2564ca7c/project.json) | [32 × 25](tile-sets/2b6b06e65dd817e96f5e19457bcd357146d286be26caf64ecc8e6faf2564ca7c/layout.json) | 198 | 14 |
+| [Grimoires of the Fallen Kingdom](../examples/grimoires/README.md) | [Grimoires of the Fallen Kingdom](tile-sets/80f7c7dd75109b27b4b0010b98a1d95151d3030bec1fe71d776ca60d8b6244d2/project.json) | [32 × 24](tile-sets/80f7c7dd75109b27b4b0010b98a1d95151d3030bec1fe71d776ca60d8b6244d2/layout.json) | 313 | 55 |
+| [Interactive pickup](../examples/gopickup/README.md) | [Interactive pickup](tile-sets/b153181ec3a58ac0b95f5eaba67d6754fe9348c5d845b68194e4ce3af1da693b/project.json) | [1 × 1](tile-sets/b153181ec3a58ac0b95f5eaba67d6754fe9348c5d845b68194e4ce3af1da693b/layout.json) | 1 | 0 |
+| [Library room](../examples/golibraryroom/README.md) | [Library room](tile-sets/218ba39ce97a4484042ad927d1d617587455dd83e6b6c8843d31b5f2f5e393d7/project.json) | [20 × 24](tile-sets/218ba39ce97a4484042ad927d1d617587455dd83e6b6c8843d31b5f2f5e393d7/layout.json) | 11 | 10 |
+| [Mode 4 starter](../examples/mode4/README.md) | [Mode 4 starter](tile-sets/9eb447221aba5df419aa3c3c29b040d30eafb62552314457d0f4c18f8168e2d7/project.json) | [1 × 1](tile-sets/9eb447221aba5df419aa3c3c29b040d30eafb62552314457d0f4c18f8168e2d7/layout.json) | 1 | 0 |
+| [Pickup gem tiles](../examples/gotiles/README.md) | [Pickup gem tiles](tile-sets/8295299518cb755425550dc283179c72162c210ebbd8d2f4bc2c3c996d131a9a/project.json) | [1 × 1](tile-sets/8295299518cb755425550dc283179c72162c210ebbd8d2f4bc2c3c996d131a9a/layout.json) | 1 | 0 |
+| [Tile and sound](../examples/goassets/README.md) | [Tile and sound](tile-sets/ffc63368cf16573cde32574add0ac7fbade43c59678df71ed2e5b528772e2c8e/project.json) | [1 × 1](tile-sets/ffc63368cf16573cde32574add0ac7fbade43c59678df71ed2e5b528772e2c8e/layout.json) | 1 | 0 |
+
+The Grimoires project keeps **Broken pillar** as a separate 2 × 2 sheet. Its original library entry contains all 313 patterns together, so the published sheet includes that same rectangle as a named group. [See the example and library review](../../docs/reviews/tiles/example-library.md).
+
+## Design review Tile Sets
+
+Search for `Review` in **Tiles → Library → Browse**. These five original sheets come from the [full-set canvas design](../../docs/reviews/tiles/114-tiles-tab/full-set.md). They share the [Design review palette](palettes/ef496079f66709218ef7cc24e65c95935dba70cb20a4e0e4d55e488749d4417d/project.json) in slot 0. The 15 drawing colors match the source. Index 0 uses SMS black for the prototype's empty background.
+
+| Tile Set | Layout in tiles | Patterns | Named groups |
+|---|---:|---:|---:|
+| [Review · Coin](tile-sets/3bc071e1402fbde050bdb4319567e5be9caedf8b476ce5cd74529da945dade01/project.json) | [1 × 1](tile-sets/3bc071e1402fbde050bdb4319567e5be9caedf8b476ce5cd74529da945dade01/layout.json) | 1 | 0 |
+| [Review · Furniture](tile-sets/663ac7e85125b8e6e7ce9cb0227361dc5197f04d2f8d7492c52b49c8c8156f97/project.json) | [24 × 16](tile-sets/663ac7e85125b8e6e7ce9cb0227361dc5197f04d2f8d7492c52b49c8c8156f97/layout.json) | 173 | 6 |
+| [Review · Great hall](tile-sets/702b1f7dd21ee06c169b6b712979807fa3615d82a1db08f79144a2538bffe798/project.json) | [40 × 28](tile-sets/702b1f7dd21ee06c169b6b712979807fa3615d82a1db08f79144a2538bffe798/layout.json) | 264 | 2 |
+| [Review · Player](tile-sets/624390fccb67e02169c677763727c8678feed7fbae404dc93be023ffebaa1c64/project.json) | [12 × 4](tile-sets/624390fccb67e02169c677763727c8678feed7fbae404dc93be023ffebaa1c64/layout.json) | 29 | 4 |
+| [Review · Study](tile-sets/8aefbf3313530c2cbd02d476a16388117a8a77283557d3dbc3bad1f58181c73d/project.json) | [32 × 24](tile-sets/8aefbf3313530c2cbd02d476a16388117a8a77283557d3dbc3bad1f58181c73d/layout.json) | 265 | 2 |
+
+Each `layout.json` preserves the arrangement of every cell, including repeats, flips and blanks. Keep it beside the corresponding `project.json`. The sheets also preserve 14 named rectangles. Furniture includes Bookcase, Clock, Wardrobe, Chest, Fern and Writing desk. Player includes Idle, Step L, Stride and Step R. Each room includes Window and Rug. Coin is a single tile with no named groups. Hover over **Sheet** in the editor to check the names.
+
+[Browse the review sheets](../../docs/guides/use-asset-library.md#open-a-design-review-sheet) · [Import with the CLI](../../docs/guides/import-tile-sets.md#share-through-a-local-library)
 
 ## Go example sounds
 

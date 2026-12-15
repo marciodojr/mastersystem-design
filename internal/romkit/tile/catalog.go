@@ -130,48 +130,47 @@ func (project *Project) DuplicateSet(source SetID, name string) error {
 		return fmt.Errorf("select a tile set to duplicate")
 	}
 	project.EnsureCatalog()
-	patterns := project.CopySet(source).Tiles
-	sheet, _ := project.SheetFor(source)
-	if TileID(len(sheet.Stored)+len(patterns)) > ^TileID(0)-project.Catalog.NextID {
+	snapshot := project.CopySetWithSheet(source)
+	sheet, _ := snapshot.SheetFor(source)
+	if TileID(len(sheet.Stored)+len(snapshot.Tiles)) > ^TileID(0)-project.Catalog.NextID {
 		return fmt.Errorf("tile identity range exhausted")
 	}
-	if len(patterns) == 0 && len(sheet.Stored) == 0 {
+	if len(snapshot.Tiles) == 0 && len(sheet.Stored) == 0 {
 		return fmt.Errorf("the selected tile set has no tiles to duplicate")
 	}
 	duplicate := TileSet{Name: name}
-	for _, set := range project.Catalog.Sets {
-		if set.ID == source {
-			duplicate.PreviewPaletteIDs = set.PreviewPaletteIDs
-			break
-		}
+	if snapshot.Catalog != nil {
+		duplicate.PreviewPaletteIDs = snapshot.Catalog.Sets[0].PreviewPaletteIDs
 	}
-	slots := project.AppendSetSlots(nil, source, len(project.Tiles))
 	first := len(project.Tiles)
-	if err := project.appendSet(duplicate, patterns); err != nil {
+	if err := project.appendSet(duplicate, snapshot.Tiles); err != nil {
 		return err
 	}
-	for _, sheet := range project.Catalog.Sheets {
-		if sheet.Set != source {
-			continue
-		}
-		ids := make(map[TileID]TileID, len(slots))
-		for i, slot := range slots {
-			ids[project.Catalog.Slots[slot].ID] = project.Catalog.Slots[first+i].ID
-		}
-		sheet = sheet.clone()
-		sheet.Set = project.Catalog.Sets[len(project.Catalog.Sets)-1].ID
-		for i, item := range sheet.Stored {
-			ids[item.ID] = project.Catalog.NextID
-			sheet.Stored[i].ID = project.Catalog.NextID
-			project.Catalog.NextID++
-		}
-		for i := range sheet.Cells {
-			sheet.Cells[i].TileID = ids[sheet.Cells[i].TileID]
-		}
-		project.Catalog.Sheets = append(project.Catalog.Sheets, sheet)
-		break
-	}
+	project.copySheet(snapshot, first)
 	return nil
+}
+
+// copySheet remaps a single set's pattern references to the newly appended
+// slots. Its group IDs and rectangles are already relative to that sheet.
+func (project *Project) copySheet(source Project, first int) {
+	if source.Catalog == nil || len(source.Catalog.Sheets) == 0 {
+		return
+	}
+	sheet := source.Catalog.Sheets[0].clone()
+	ids := make(map[TileID]TileID, len(source.Catalog.Slots))
+	for i, slot := range source.Catalog.Slots {
+		ids[slot.ID] = project.Catalog.Slots[first+i].ID
+	}
+	sheet.Set = project.Catalog.Sets[len(project.Catalog.Sets)-1].ID
+	for i, item := range sheet.Stored {
+		ids[item.ID] = project.Catalog.NextID
+		sheet.Stored[i].ID = project.Catalog.NextID
+		project.Catalog.NextID++
+	}
+	for i := range sheet.Cells {
+		sheet.Cells[i].TileID = ids[sheet.Cells[i].TileID]
+	}
+	project.Catalog.Sheets = append(project.Catalog.Sheets, sheet)
 }
 
 func (project *Project) appendSet(set TileSet, patterns []Tile) error {

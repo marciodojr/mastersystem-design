@@ -19,7 +19,7 @@ const (
 
 type tileModeControl struct {
 	Mode, Icon                 tileMode
-	Label                      string
+	Label, Hint                string
 	Content, Inspector, Bottom tileComponent
 	BottomHeight               int
 	Canvas                     ui.CanvasDefinition

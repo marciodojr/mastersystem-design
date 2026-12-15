@@ -22,6 +22,7 @@ func (e *editor) drawTimeline(screen *ebiten.Image, l soundLayout) {
 	selectable := a.area
 	selectable.Min.Y -= 29
 	ui.Pointer(v, selectable)
+	ui.Hint(v, selectable, "Select a timeline step and channel")
 	if e.activeTimeline().drag != nil {
 		ui.CaptureCursor(ebiten.CursorShapeEWResize)
 	}
@@ -47,6 +48,8 @@ func (e *editor) drawTimeline(screen *ebiten.Image, l soundLayout) {
 		e.label(v, name, r.Min.X+9, r.Min.Y+r.Dy()/2-22, ui.CompactFontSize, trackColors[i])
 		e.button(v, a.mixButton(i, false), soundLabels["mute"], e.monitor.muted&(1<<i) != 0)
 		e.button(v, a.mixButton(i, true), soundLabels["solo"], e.monitor.solo&(1<<i) != 0)
+		ui.Hint(v, a.mixButton(i, false), "Toggle mute for "+name)
+		ui.Hint(v, a.mixButton(i, true), "Listen to "+name+" in isolation")
 	}
 	region := a.area
 	region.Min.Y = p.Viewport.Min.Y

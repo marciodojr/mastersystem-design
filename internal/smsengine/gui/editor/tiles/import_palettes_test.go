@@ -9,7 +9,43 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/romkit/assetlibrary"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
+	"github.com/marciodojr/mastersystem-design/romkit/library"
 )
+
+func TestReviewLibraryCardOpensSavedSheet(t *testing.T) {
+	dir := t.TempDir() + "/library"
+	if err := library.Install(dir); err != nil {
+		t.Fatal(err)
+	}
+	v, err := NewEmbedded(tile.NewProject(), nil, dir, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer v.Dispose()
+	v.selectMode(tileModeLibrary)
+	p := &v.setLibrary
+	p.query = "Review · Furniture"
+	p.search()
+	if len(p.matches) != 1 {
+		t.Fatalf("expected one Furniture publication, got %d", len(p.matches))
+	}
+	entry := p.matches[0]
+	card, err := v.loadLibraryCard(entry)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p.cache[entry.ID] = card
+	if card.groups != 6 || card.sheet == nil || card.sheet.Bounds().Size() != image.Pt(192, 128) {
+		t.Fatal("gallery lost the 24 × 16 layout")
+	}
+	v.selectLibraryTileSet(entry)
+	if err := v.importLibraryTileSet("Furniture", p.entry, p.preview); err != nil {
+		t.Fatal(err)
+	}
+	if v.mode() != tileModeEditor || v.sheet == nil || v.sheet.layout.Columns != 24 || len(v.sheet.pixels) != 384 || len(v.sheet.layout.Groups) != 6 || v.sheet.layout.Groups[3].Name != "Chest" {
+		t.Fatal("expected the complete Furniture sheet in the editor")
+	}
+}
 
 func TestImportPreviewSlots(t *testing.T) {
 	lib := assetlibrary.Library{Dir: t.TempDir()}

@@ -29,6 +29,7 @@ func (e *editor) selectEffect(index int) {
 func (e *editor) drawEffectName(screen *ebiten.Image) {
 	effectNameField := e.layout().name()
 	ui.CursorTarget(screen, effectNameField, ebiten.CursorShapeText)
+	ui.Hint(screen, effectNameField, "Rename this sound effect")
 	name := e.effect().Name
 	textRight := effectNameField.Max.X - 68
 	foreground, background := buttonTheme.Text, buttonTheme.Control

@@ -219,7 +219,7 @@ func (e *editor) drawTileList(s *ebiten.Image, l editorLayout) {
 			r := l.op(i)
 			e.button(s, r, op.label, op.id == "ids" && b.ids || op.id == "grid" && b.grid || op.id == "expand" && l.browser.Dy() > 110)
 			if e.cursor.In(r) {
-				e.tip = interaction.Shortcut("tile.browser." + op.id).Hint(op.hint)
+				ui.Hint(s, r, interaction.Shortcut("tile.browser."+op.id).Hint(op.hint))
 			}
 		}
 	}
@@ -253,7 +253,7 @@ func (e *editor) drawTileList(s *ebiten.Image, l editorLayout) {
 			border(s, r, 1, theme.Text)
 		}
 		if e.cursor.In(r) {
-			e.tip = fmt.Sprintf("Tile #%d", id)
+			ui.Hint(s, r, fmt.Sprintf("Select tile #%d", id))
 		}
 	}
 }

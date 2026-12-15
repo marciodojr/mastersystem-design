@@ -24,7 +24,7 @@ func TestSheetPlacementReview(t *testing.T) {
 		t.Fatal(err)
 	}
 	g, _ := w.tiles.Snapshot()
-	s := g.Catalog.Sheets[0]
+	s := g.Catalog.Sheets[len(g.Catalog.Sheets)-1]
 	before := w.Map.Room.Snapshot().Layers
 	start := func() { w.beginSheetPlacement(s.Set, image.Rect(0, 0, 2, 1)) }
 	key := func(k string) {
@@ -100,7 +100,7 @@ func TestWorkspaceSheetSeamHistory(t *testing.T) {
 	w.selectTab(shell.TilesTab)
 	w.dispatch(interaction.Input{})
 	before := w.tiles.CaptureHistory()
-	s := before.Project.Catalog.Sheets[0]
+	s := before.Project.Catalog.Sheets[len(before.Project.Catalog.Sheets)-1]
 	_, cols, _ := ui.LayoutArtworkEditor(w.ContentBounds().Size(), 108)
 	view := ui.EditorCanvas.Layout(cols.Center).Viewport.Add(w.ContentBounds().Min)
 	center := view.Min.Add(view.Size().Div(2))
@@ -154,7 +154,7 @@ func TestStoredSheetSparsePlacement(t *testing.T) {
 		t.Fatal(err)
 	}
 	g, _ := w.tiles.Snapshot()
-	s := g.Catalog.Sheets[0]
+	s := g.Catalog.Sheets[len(g.Catalog.Sheets)-1]
 	if len(s.Stored) <= 512 || len(g.Tiles) != len(original.Tiles) {
 		t.Fatal("lost sheet or allocated too early", len(s.Stored))
 	}

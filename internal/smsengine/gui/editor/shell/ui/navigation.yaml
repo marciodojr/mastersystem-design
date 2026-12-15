@@ -2,25 +2,33 @@
 navigation:
   - id: tiles
     label: Tiles
+    hint: Edit tile sets and import artwork
     tab: tilesTab
   - id: palettes
     label: Palettes
+    hint: Edit project colors and browse palettes
     tab: palettesTab
   - id: sprites
     label: Sprites
+    hint: Assemble sprites and edit animations
     tab: spritesTab
   - id: entities
     label: Entities
+    hint: Edit entity definitions and properties
     tab: entitiesTab
   - id: sound
     label: Sound
+    hint: Edit and audition sound effects
     tab: soundTab
   - id: map
     label: Map
+    hint: Edit rooms, layers and entity placement
     tab: mapTab
   - id: emulator
     label: Emulator
+    hint: Build and run the project ROM
     tab: playTab
   - id: log
     label: Log
+    hint: Review project events and errors
     tab: logTab

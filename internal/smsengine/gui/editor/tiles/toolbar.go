@@ -9,7 +9,6 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
-	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/view"
 )
 
 type tileAction struct {
@@ -44,14 +43,6 @@ func (a tileAction) hint() string {
 }
 
 func (e *editor) drawToolbar(s *ebiten.Image, l editorLayout) {
-	v := &View{e}
-	for i := range 2 {
-		label := v.HistoryLabel(i == 1)
-		r := v.HistoryButton(i)
-		if e.cursor.In(r) {
-			e.tip = view.HistoryHint(label, i == 1)
-		}
-	}
 	e.actions(l, func(a tileAction, r image.Rectangle, menu bool) {
 		if a.separator && !menu {
 			rect(s, box(r.Min.X-(tileToolbar.Separator+tileToolbar.Gap)/2, r.Min.Y+3, 1, r.Dy()-6), theme.Border)
@@ -79,21 +70,26 @@ func (e *editor) drawToolbar(s *ebiten.Image, l editorLayout) {
 		theme.DrawToolbarButton(s, e.face, r, format, a.name, state, func(x, y float32, tint color.Color) {
 			drawToolIcon(s, a.icon, x, y, tint)
 		})
-		if e.cursor.In(r) && !menu {
-			e.tip = a.hint()
+		if ui.Hovered(s, r) {
+			ui.Hint(s, r, a.hint())
 		}
 	})
 }
 
 var importIcons = map[string]string{
+	"selectPixels": "PixelSelection", "selectTiles": "TileSelection", "fillSelection": "FillSelection",
 	"base": "Room", "scenery": "Set", "apply": "Check",
 	"full": "Sel", "cancel": "Clear", "useCrop": "Check",
 	"pencil": "Pencil", "pick": "Pick", "erase": "Erase", "reset": "Clear",
-	"crop": "Crop", "uncrop": "Sel", "lines": "Grid", "smaller": "-", "fit": "Fit", "larger": "+",
+	"crop": "Crop", "uncrop": "Sel", "lines": "Grid", "origins": "Transparency", "smaller": "-", "fit": "Fit", "larger": "+",
 }
 
 // DrawImportTool shares Tiles glyphs across the import and placement toolbars.
 func (v *View) DrawImportTool(screen *ebiten.Image, r image.Rectangle, format ui.ButtonFormat, id string, state ui.ButtonState) {
+	if id == "undo" || id == "redo" {
+		theme.DrawHistoryButton(screen, v.face, r, format, ImportLabel(id), id == "redo", state)
+		return
+	}
 	icon := importIcons[id]
 	theme.DrawToolbarButton(screen, v.face, r, format, ImportLabel(id), state, func(x, y float32, tint color.Color) { drawToolIcon(screen, icon, x, y, tint) })
 }
@@ -122,6 +118,10 @@ func drawToolIcon(s *ebiten.Image, icon string, cx, cy float32, tint color.Color
 				stroke(i, j, i, j+(9-j)*.6)
 			}
 		}
+	case "Transparency":
+		vector.StrokeRect(s, x+1, y+1, 16, 16, 1.5, tint, true)
+		vector.FillRect(s, x+1, y+1, 8, 8, tint, false)
+		vector.FillRect(s, x+9, y+9, 8, 8, tint, false)
 	case "Crop":
 		stroke(4, 0, 4, 14)
 		stroke(4, 14, 18, 14)
@@ -186,7 +186,24 @@ func drawToolIcon(s *ebiten.Image, icon string, cx, cy float32, tint color.Color
 		stroke(2, 16, 16, 2)
 	case "Solid":
 		vector.FillRect(s, x, y, 18, 18, tint, false)
-	case "Sel":
+	case "FillSelection":
+		stroke(8, 1, 16, 9)
+		stroke(16, 9, 9, 16)
+		stroke(9, 16, 1, 8)
+		stroke(1, 8, 8, 1)
+		stroke(4, 1, 10, 7)
+		stroke(2, 9, 15, 9)
+		stroke(5, 11, 13, 11)
+		stroke(7, 13, 11, 13)
+		vector.FillCircle(s, x+16, y+15, 2, tint, true)
+	case "Sel", "PixelSelection", "TileSelection":
+		if icon == "PixelSelection" {
+			vector.FillRect(s, x+6, y+6, 6, 6, tint, false)
+		}
+		if icon == "TileSelection" {
+			stroke(9, 2, 9, 16)
+			stroke(2, 9, 16, 9)
+		}
 		for i := float32(0); i < 18; i += 7 {
 			stroke(i, 0, i+4, 0)
 			stroke(i, 18, i+4, 18)
@@ -215,21 +232,6 @@ func drawToolIcon(s *ebiten.Image, icon string, cx, cy float32, tint color.Color
 			}
 		}
 	}
-}
-
-func (e *editor) drawTip(s *ebiten.Image) {
-	if e.tip == "" || e.overflow || e.browser.menu != "" || e.tileFilter.Open {
-		return
-	}
-	w := min(e.size.X, 18+len(e.tip)*9)
-	y := e.cursor.Y + 24
-	if y+30 > e.size.Y {
-		y = e.cursor.Y - 36
-	}
-	r := box(min(e.cursor.X, e.size.X-w), y, w, 28)
-	rect(s, r, theme.Canvas)
-	border(s, r, 1, theme.Border)
-	e.caption(s, r.Inset(4), e.tip)
 }
 
 func (e *editor) toolbarInput(l editorLayout, clicked bool) bool {

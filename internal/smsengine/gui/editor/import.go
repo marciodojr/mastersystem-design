@@ -35,14 +35,17 @@ const (
 )
 
 type artImport struct {
-	collapsed     map[string]bool
-	tool          string
-	hideGrid      bool
-	showOriginal  bool
-	sampledSource image.Image
-	crop          image.Rectangle
-	cropping      *cropSelection
-	uncroppedSize image.Point
+	importDraft
+	collapsed       map[string]bool
+	tool            string
+	hideGrid        bool
+	showOrigins     bool
+	gridOverlayZoom int
+	showOriginal    bool
+	sampledSource   image.Image
+	crop            image.Rectangle
+	cropping        *cropSelection
+	uncroppedSize   image.Point
 
 	replace                  ui.ConfirmDialog
 	cancelFocused            bool
@@ -249,7 +252,7 @@ func (w *workspace) applyImport() error {
 	}
 	commit(false)
 	w.tiles.RevealImportedSet(plan.SetID)
-	w.History.Record(history.Tiles, *before)
+	w.History.RecordImport(*before, plan.SetID)
 	w.closeImport()
 	w.Logs.Success("TILES", fmt.Sprintf("Imported %s · %d cells changed · %d slots free", plan.Name, len(plan.Changes), plan.Budget.Remaining))
 	return nil

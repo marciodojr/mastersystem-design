@@ -3,10 +3,12 @@ package assetlibrary
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/marciodojr/mastersystem-design/internal/romkit/artwork"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 )
 
@@ -23,8 +25,41 @@ func (library Library) TileSets() ([]Entry, error) {
 	return library.entries(tileSets)
 }
 
+// ReadTileSetLayout decodes the optional layout next to a published snapshot.
+// A missing layout is normal for pattern-only publications.
+func (library Library) ReadTileSetLayout(entry Entry, patterns []tile.Tile) (*artwork.Layout, error) {
+	if entry.Kind != tileSets || validateID(entry.ID) != nil {
+		return nil, fmt.Errorf("invalid Tile Set library entry")
+	}
+	var layout artwork.Layout
+	err := readArtwork(filepath.Join(library.Dir, tileSets, entry.ID, "layout.json"), &layout)
+	if os.IsNotExist(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("read Tile Set layout: %w", err)
+	}
+	if layout.Name != entry.Name {
+		return nil, fmt.Errorf("layout belongs to %q, expected %q", layout.Name, entry.Name)
+	}
+	if err := layout.Validate(patterns); err != nil {
+		return nil, err
+	}
+	return &layout, nil
+}
+
 // PublishTileSet stores a new immutable snapshot under a unique library name.
 func (library Library) PublishTileSet(name string, project tile.Project) error {
+	return library.publishTileSet(name, project, nil)
+}
+
+// PublishTileSetWithPalettes uses the supplied map colors for slots without
+// a linked library preview. The project alone only carries one palette.
+func (library Library) PublishTileSetWithPalettes(name string, project tile.Project, pair tile.PalettePair) error {
+	return library.publishTileSet(name, project, &pair)
+}
+
+func (library Library) publishTileSet(name string, project tile.Project, pair *tile.PalettePair) error {
 	name = strings.TrimSpace(name)
 	if name == "" || utf8.RuneCountInString(name) > 96 || strings.ContainsFunc(name, unicode.IsControl) {
 		return fmt.Errorf("enter a Tile Set name of 1 to 96 characters")
@@ -36,6 +71,10 @@ func (library Library) PublishTileSet(name string, project tile.Project) error {
 		return fmt.Errorf("select a single Tile Set to publish")
 	}
 	snapshot := publishedSet{Version: artworkVersion, Tiles: project.Tiles}
+	colors := tile.PalettePair{project.Palette, project.Palette}
+	if pair != nil {
+		colors = *pair
+	}
 	ids := project.SetForSlot(0).PreviewPaletteIDs
 	if ids != [2]string{} {
 		snapshot.Previews = ids[:]
@@ -43,20 +82,62 @@ func (library Library) PublishTileSet(name string, project tile.Project) error {
 			if id == "" {
 				continue
 			}
-			if _, err := library.LoadPalette(Entry{Kind: palettes, ID: id}); err != nil {
+			preview, err := library.LoadPalette(Entry{Kind: palettes, ID: id})
+			if err != nil {
 				return fmt.Errorf("preview slot %d: %w", slot, err)
 			}
+			colors[slot] = preview
 		}
+	}
+	var layout *artwork.Layout
+	if sheet, ok := project.SheetFor(project.SetForSlot(0).ID); ok {
+		if len(sheet.Stored) > 0 {
+			return fmt.Errorf("cannot publish a sheet with unallocated patterns")
+		}
+		l, _ := artwork.SheetLayout(project, sheet, name, colors)
+		if l.OtherPalette != nil && pair == nil && ids[1] == "" {
+			return fmt.Errorf("publishing a mixed sheet requires both palettes")
+		}
+		if err := l.Validate(snapshot.Tiles); err != nil {
+			return err
+		}
+		layout = &l
 	}
 	entry := Entry{Kind: tileSets, Name: name}
 	return library.publishNamed(entry, func(path string) error {
+		if layout != nil {
+			if err := writeArtwork(filepath.Join(filepath.Dir(path), "layout.json"), layout); err != nil {
+				return err
+			}
+		}
 		return writeArtwork(path, snapshot)
 	})
 }
 
 // LoadTileSet reads a published copy. Its identities belong to the library.
 func (library Library) LoadTileSet(entry Entry) (tile.Project, error) {
-	return library.PreviewTileSet(entry, tile.NewProject().Palette)
+	preview, err := library.PreviewTileSet(entry, tile.NewProject().Palette)
+	if err != nil {
+		return tile.Project{}, err
+	}
+	return library.ResolveTileSet(entry, preview)
+}
+
+// ResolveTileSet restores the sheet before importing the previewed patterns.
+// Always check the current layout against those patterns before allocating IDs.
+func (library Library) ResolveTileSet(entry Entry, preview tile.Project) (tile.Project, error) {
+	layout, err := library.ReadTileSetLayout(entry, preview.Tiles)
+	if err != nil {
+		return tile.Project{}, err
+	}
+	if layout == nil {
+		return preview, nil
+	}
+	p := preview.Clone()
+	p.EnsureCatalog()
+	p.Catalog.Sets[0].Name = entry.Name
+	p.Catalog.Sheets = []tile.Sheet{layout.Sheet(p.Catalog.Slots)}
+	return p, p.Validate()
 }
 
 // PreviewTileSet uses the destination colors when a preview is unset or missing.

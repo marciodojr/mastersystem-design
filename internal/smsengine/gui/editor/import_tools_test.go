@@ -280,6 +280,15 @@ func TestImportComparison(t *testing.T) {
 	pan := a.pan
 	review := a.review
 	pixels := bytes.Clone(review.Grid.Pix)
+	click("origins")
+	if !a.showOrigins || a.review != review {
+		t.Fatal("overlay must reuse the active review")
+	}
+	key("Space")
+	if a.showOrigins {
+		t.Fatal("keyboard toggle failed")
+	}
+	click("origins")
 	if len(a.edits) != 1 || !a.hideGrid || pan == (image.Point{}) {
 		t.Fatal("expected a corrected, zoomed sheet")
 	}
@@ -291,7 +300,7 @@ func TestImportComparison(t *testing.T) {
 	if !a.showOriginal || a.originalBounds(l.grid) != grid {
 		t.Fatal("source does not align with the reviewed grid")
 	}
-	for _, id := range []string{"pencil", "pick", "erase", "reset", "lines", "grid"} {
+	for _, id := range []string{"pencil", "pick", "erase", "reset", "lines", "origins", "grid"} {
 		if a.enabled(id) {
 			t.Fatal("Original enabled", id)
 		}
@@ -304,7 +313,7 @@ func TestImportComparison(t *testing.T) {
 		t.Fatal("keyboard did not restore Indexed")
 	}
 	if a.review != review || !bytes.Equal(pixels, a.review.Grid.Pix) || len(a.edits) != 1 ||
-		a.zoom != zoom || a.pan != pan || !a.hideGrid || w.hasUnsavedChanges() || w.canRestore(false) {
+		a.zoom != zoom || a.pan != pan || !a.showOrigins || !a.hideGrid || w.hasUnsavedChanges() || w.canRestore(false) {
 		t.Fatal("comparison changed the draft, review, viewport or project")
 	}
 	w.updateImport(interaction.Input{Keys: []string{"Tab"}, Shift: true})

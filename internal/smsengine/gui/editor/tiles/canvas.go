@@ -3,8 +3,10 @@ package tiles
 import (
 	"fmt"
 	"image"
+	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 )
@@ -120,7 +122,7 @@ func (e *editor) caption(s *ebiten.Image, r image.Rectangle, label string) {
 func (e *editor) drawTileCanvas(s *ebiten.Image, l editorLayout) {
 	a := e.region()
 	panel := l.panel
-	_, hasSheet := e.project.SheetFor(e.activeSet().ID)
+	sheet, hasSheet := e.project.SheetFor(e.activeSet().ID)
 	if hasSheet {
 		panel.Header.Max.X = l.viewButton(-1).Min.X - 4
 	} else if len(e.previewLayout) > 0 {
@@ -128,9 +130,17 @@ func (e *editor) drawTileCanvas(s *ebiten.Image, l editorLayout) {
 	}
 	project := e.project
 	project.Palette = e.palette()
-	title := fmt.Sprintf("#%d  $%03X    %d × %d px    %d×    %s", e.tileID(e.selectedTile), e.tileID(e.selectedTile), a.bounds().Dx(), a.bounds().Dy(), l.pixelSize, e.activeSet().Name)
+	title := fmt.Sprintf("#%d  $%03X    %d × %d px    %d×", e.tileID(e.selectedTile), e.tileID(e.selectedTile), a.bounds().Dx(), a.bounds().Dy(), l.pixelSize)
 	if e.sheet != nil {
 		title = fmt.Sprintf("%d × %d tiles · %d×", a.columns, a.bounds().Dy()/8, l.pixelSize)
+	} else if !e.showRoom {
+		// Keep the zoom and tile ID legible when the sheet controls take up the header.
+		full := title + "    " + e.activeSet().Name
+		if text.Advance(full, &text.GoTextFace{Source: e.face, Size: ui.DropdownFontSize}) <= float64(panel.Header.Dx()) {
+			title = full
+		} else {
+			ui.Hint(s, panel.Header, full)
+		}
 	}
 	status := e.tool
 	if e.sheet != nil && e.sheet.cost != "" {
@@ -160,17 +170,33 @@ func (e *editor) drawTileCanvas(s *ebiten.Image, l editorLayout) {
 	}
 	if hasSheet {
 		e.button(s, l.viewButton(-1), sheetLabel("open"), e.sheet != nil && !e.showRoom)
+		if ui.Hovered(s, l.viewButton(-1)) {
+			hint := sheetHint("open")
+			if len(sheet.Groups) > 0 {
+				var names []string
+				for _, g := range sheet.Groups[:min(6, len(sheet.Groups))] {
+					names = append(names, g.Name)
+				}
+				hint += " · " + strings.Join(names, ", ")
+				if more := len(sheet.Groups) - len(names); more > 0 {
+					hint += fmt.Sprintf(" and %d more", more)
+				}
+			}
+			ui.Hint(s, l.viewButton(-1), hint)
+		}
 	}
 	if len(e.previewLayout) > 0 || hasSheet {
 		for i, c := range viewsOps {
 			if i == 0 && hasSheet {
 				e.button(s, l.viewButton(i), sheetLabel("patterns"), e.sheet == nil && !e.showRoom)
+				ui.Hint(s, l.viewButton(i), sheetHint("patterns"))
 				continue
 			}
 			if i == 1 && len(e.previewLayout) == 0 {
 				continue
 			}
 			e.button(s, l.viewButton(i), c.label, e.showRoom == (c.id == "room"))
+			ui.Hint(s, l.viewButton(i), c.hint)
 		}
 		if e.showRoom {
 			drawRoom(s, l.panel, e.previewLayout, project, e.previewOffset, e.roomPreviewZoom(l.panel.Viewport))

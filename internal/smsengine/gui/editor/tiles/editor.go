@@ -24,7 +24,7 @@ type tileSession struct {
 	art                   artwork
 	clip                  patch
 	stroke                stroke
-	tool, tip             string
+	tool                  string
 	overflow, edgesHidden bool
 	canvasPan             ui.CanvasPan
 	pixelOffset           image.Point

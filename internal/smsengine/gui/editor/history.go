@@ -123,6 +123,9 @@ func (w projectState) PrepareRestore(k history.Kind, target, expected history.Ch
 				w.restoreReferences(target, expected)
 			}
 			restore(saved)
+			if target.ImportedSet != 0 {
+				w.tiles.RevealImportedSet(target.ImportedSet)
+			}
 		}, nil
 	case history.Sound:
 		return func(saved bool) {

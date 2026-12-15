@@ -10,54 +10,54 @@ const soundInspectorWidth = 340
 const soundBrowserHeight = 110
 
 var libraryTabs = soundControls{
-	{action: "browse", label: "Browse", icon: ""},
-	{action: "publish", label: "Publish", icon: ""},
+	{action: "browse", label: "Browse", icon: "", hint: "Browse shared sounds"},
+	{action: "publish", label: "Publish", icon: "", hint: "Choose a local sound to share"},
 }
 var libraryActions = soundControls{
-	{action: "preview", label: "Preview", icon: ""},
-	{action: "import", label: "Import and edit", icon: ""},
-	{action: "publish", label: "Publish copy", icon: ""},
+	{action: "preview", label: "Preview", icon: "", hint: "Audition the selected sound"},
+	{action: "import", label: "Import and edit", icon: "", hint: "Copy the selected sound into the project and edit it"},
+	{action: "publish", label: "Publish copy", icon: "", hint: "Save a copy of the selected sound in the library"},
 }
 var soundModes = soundControls{
-	{action: "editor", label: "Editor", icon: ""},
-	{action: "generator", label: "Generator", icon: ""},
-	{action: "library", label: "Library", icon: ""},
+	{action: "editor", label: "Editor", icon: "", hint: "Edit sound effects and their timelines"},
+	{action: "generator", label: "Generator", icon: "", hint: "Generate and audition new sounds"},
+	{action: "library", label: "Library", icon: "", hint: "Browse and publish sound effects"},
 }
 var editorTools = soundControls{
-	{action: "preview", label: "Preview", icon: "Preview"},
-	{action: "restart", label: "Restart preview", icon: "Restart"},
-	{action: "loop", label: "Loop preview", icon: "Loop"},
-	{action: "step", label: "Play selected step", icon: "Step"},
-	{action: "from", label: "Play from step", icon: "From"},
-	{action: "channel", label: "Play selected channel", icon: "Channel"},
-	{action: "zoom_out", label: "Zoom out", icon: "-"},
-	{action: "fit", label: "Fit timeline", icon: "Fit"},
-	{action: "zoom_in", label: "Zoom in", icon: "+"},
+	{action: "preview", label: "Preview", icon: "Preview", hint: ""},
+	{action: "restart", label: "Restart preview", icon: "Restart", hint: ""},
+	{action: "loop", label: "Loop preview", icon: "Loop", hint: ""},
+	{action: "step", label: "Play selected step", icon: "Step", hint: ""},
+	{action: "from", label: "Play from step", icon: "From", hint: ""},
+	{action: "channel", label: "Play selected channel", icon: "Channel", hint: ""},
+	{action: "zoom_out", label: "Zoom out", icon: "-", hint: ""},
+	{action: "fit", label: "Fit timeline", icon: "Fit", hint: ""},
+	{action: "zoom_in", label: "Zoom in", icon: "+", hint: ""},
 }
 var generatorTools = soundControls{
-	{action: "preview", label: "Preview", icon: "Preview"},
-	{action: "zoom_out", label: "Zoom out", icon: "-"},
-	{action: "fit", label: "Fit timeline", icon: "Fit"},
-	{action: "zoom_in", label: "Zoom in", icon: "+"},
-	{action: "back", label: "Back", icon: "Back"},
+	{action: "preview", label: "Preview", icon: "Preview", hint: ""},
+	{action: "zoom_out", label: "Zoom out", icon: "-", hint: ""},
+	{action: "fit", label: "Fit timeline", icon: "Fit", hint: ""},
+	{action: "zoom_in", label: "Zoom in", icon: "+", hint: ""},
+	{action: "back", label: "Back", icon: "Back", hint: ""},
 }
 var effectControls = soundControls{
-	{action: "add", label: "Add effect", icon: ""},
-	{action: "remove", label: "Remove effect", icon: ""},
-	{action: "left", label: "Move left", icon: ""},
-	{action: "right", label: "Move right", icon: ""},
+	{action: "add", label: "Add effect", icon: "", hint: "Create a new sound effect"},
+	{action: "remove", label: "Remove effect", icon: "", hint: "Delete the selected sound effect"},
+	{action: "left", label: "Move left", icon: "", hint: "Move this effect one position left"},
+	{action: "right", label: "Move right", icon: "", hint: "Move this effect one position right"},
 }
 var stepControls = soundControls{
-	{action: "add", label: "Add step", icon: ""},
-	{action: "duplicate", label: "Duplicate", icon: ""},
-	{action: "remove", label: "Remove", icon: ""},
-	{action: "up", label: "Move left", icon: ""},
-	{action: "down", label: "Move right", icon: ""},
+	{action: "add", label: "Add step", icon: "", hint: "Insert a step in the timeline"},
+	{action: "duplicate", label: "Duplicate", icon: "", hint: "Copy the selected step"},
+	{action: "remove", label: "Remove", icon: "", hint: "Delete the selected step"},
+	{action: "up", label: "Move left", icon: "", hint: "Move the selected step earlier"},
+	{action: "down", label: "Move right", icon: "", hint: "Move the selected step later"},
 }
 var candidateControls = soundControls{
-	{action: "batch", label: "New batch", icon: ""},
-	{action: "save_batch", label: "Save batch", icon: ""},
-	{action: "insert", label: "Add to project", icon: ""},
+	{action: "batch", label: "New batch", icon: "", hint: "Generate another batch of sounds"},
+	{action: "save_batch", label: "Save batch", icon: "", hint: "Keep this batch for later"},
+	{action: "insert", label: "Add to project", icon: "", hint: "Add the selected sound to this project"},
 }
 
 const searchPlaceholder = "Sound name"

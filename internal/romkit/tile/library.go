@@ -22,6 +22,28 @@ func (project Project) CopySet(set SetID) Project {
 	return copy
 }
 
+// CopySetWithSheet also retains a private copy of the source sheet and its
+// referenced IDs. Publication translates those IDs into pattern numbers.
+func (project Project) CopySetWithSheet(set SetID) Project {
+	out := project.CopySet(set)
+	sheet, ok := project.SheetFor(set)
+	if !ok {
+		return out
+	}
+	for _, item := range project.Catalog.Sets {
+		if item.ID == set {
+			out.Catalog = &Catalog{NextID: project.Catalog.NextID, Sets: []TileSet{item}, Sheets: []Sheet{sheet.clone()}}
+			for _, slot := range project.Catalog.Slots {
+				if slot.Set == set {
+					out.Catalog.Slots = append(out.Catalog.Slots, slot)
+				}
+			}
+			break
+		}
+	}
+	return out
+}
+
 // ImportSet copies a library snapshot into a newly identified local set.
 // Preview colors never change the imported indices or destination palette.
 func (project *Project) ImportSet(name, libraryID string, source Project) error {
@@ -31,11 +53,15 @@ func (project *Project) ImportSet(name, libraryID string, source Project) error 
 	if err := source.Validate(); err != nil {
 		return err
 	}
+	if source.Catalog != nil && len(source.Catalog.Sheets) > 0 && (len(source.Catalog.Sets) != 1 || len(source.Catalog.Sheets[0].Stored) > 0) {
+		return fmt.Errorf("import requires a single fully allocated sheet")
+	}
 	// Initialize the destination catalog only if the import succeeds.
 	next := *project
 	if err := next.appendSet(TileSet{Name: name, LibraryID: libraryID, PreviewPaletteIDs: source.SetForSlot(0).PreviewPaletteIDs}, source.Tiles); err != nil {
 		return err
 	}
+	next.copySheet(source, len(project.Tiles))
 	*project = next
 	return nil
 }

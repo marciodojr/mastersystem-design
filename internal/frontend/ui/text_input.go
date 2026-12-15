@@ -40,6 +40,15 @@ func (theme Theme) DrawTextInput(screen *ebiten.Image, source *text.GoTextFaceSo
 	FillRect(screen, bounds, theme.Control)
 	if enabled {
 		CursorTarget(screen, bounds, ebiten.CursorShapeText)
+	} else {
+		CursorTarget(screen, bounds, ebiten.CursorShapeDefault)
+		if Hovered(screen, bounds) {
+			cursor.disabled = true
+		}
+	}
+	Hint(screen, bounds, "Edit text")
+	if placeholder != "" {
+		Hint(screen, bounds, "Edit field · "+placeholder)
 	}
 	textBounds := bounds.Inset(6)
 	if textBounds.Empty() {

@@ -1,0 +1,254 @@
+{
+  "name": "Review · Player",
+  "columns": 12,
+  "rows": 4,
+  "optimize": true,
+  "palette": [
+    0,
+    16,
+    1,
+    6,
+    27,
+    47,
+    20,
+    24,
+    45,
+    36,
+    57,
+    18,
+    23,
+    43,
+    58,
+    63
+  ],
+  "cells": [
+    {
+      "pattern": 0,
+      "palette": 0
+    },
+    {
+      "pattern": 1,
+      "palette": 0
+    },
+    {
+      "pattern": 2,
+      "palette": 0
+    },
+    {
+      "pattern": 3,
+      "palette": 0
+    },
+    {
+      "pattern": 4,
+      "palette": 0
+    },
+    {
+      "pattern": 5,
+      "palette": 0
+    },
+    {
+      "pattern": 0,
+      "palette": 0
+    },
+    {
+      "pattern": 1,
+      "palette": 0
+    },
+    {
+      "pattern": 2,
+      "palette": 0
+    },
+    {
+      "pattern": 3,
+      "palette": 0
+    },
+    {
+      "pattern": 4,
+      "palette": 0
+    },
+    {
+      "pattern": 5,
+      "palette": 0
+    },
+    {
+      "pattern": 6,
+      "palette": 0
+    },
+    {
+      "pattern": 7,
+      "palette": 0
+    },
+    {
+      "pattern": 8,
+      "palette": 0
+    },
+    {
+      "pattern": 9,
+      "palette": 0
+    },
+    {
+      "pattern": 10,
+      "palette": 0
+    },
+    {
+      "pattern": 11,
+      "palette": 0
+    },
+    {
+      "pattern": 6,
+      "palette": 0
+    },
+    {
+      "pattern": 7,
+      "palette": 0
+    },
+    {
+      "pattern": 8,
+      "palette": 0
+    },
+    {
+      "pattern": 9,
+      "palette": 0
+    },
+    {
+      "pattern": 10,
+      "palette": 0
+    },
+    {
+      "pattern": 11,
+      "palette": 0
+    },
+    {
+      "pattern": 12,
+      "palette": 0
+    },
+    {
+      "pattern": 13,
+      "palette": 0
+    },
+    {
+      "pattern": 14,
+      "palette": 0
+    },
+    {
+      "pattern": 15,
+      "palette": 0
+    },
+    {
+      "pattern": 16,
+      "palette": 0
+    },
+    {
+      "pattern": 17,
+      "palette": 0
+    },
+    {
+      "pattern": 12,
+      "palette": 0
+    },
+    {
+      "pattern": 13,
+      "palette": 0
+    },
+    {
+      "pattern": 14,
+      "palette": 0
+    },
+    {
+      "pattern": 15,
+      "palette": 0
+    },
+    {
+      "pattern": 16,
+      "palette": 0
+    },
+    {
+      "pattern": 17,
+      "palette": 0
+    },
+    {
+      "pattern": 18,
+      "palette": 0
+    },
+    {
+      "pattern": 19,
+      "palette": 0
+    },
+    {
+      "pattern": 20,
+      "palette": 0
+    },
+    {
+      "pattern": 21,
+      "palette": 0
+    },
+    {
+      "pattern": 22,
+      "palette": 0
+    },
+    {
+      "pattern": 23,
+      "palette": 0
+    },
+    {
+      "pattern": 24,
+      "palette": 0
+    },
+    {
+      "pattern": 25,
+      "palette": 0
+    },
+    {
+      "pattern": 18,
+      "transform": "flip-horizontal",
+      "palette": 0
+    },
+    {
+      "pattern": 26,
+      "palette": 0
+    },
+    {
+      "pattern": 27,
+      "palette": 0
+    },
+    {
+      "pattern": 28,
+      "palette": 0
+    }
+  ],
+  "groups": [
+    {
+      "id": 1,
+      "name": "Idle",
+      "x": 0,
+      "y": 0,
+      "width": 3,
+      "height": 4
+    },
+    {
+      "id": 2,
+      "name": "Step L",
+      "x": 3,
+      "y": 0,
+      "width": 3,
+      "height": 4
+    },
+    {
+      "id": 3,
+      "name": "Stride",
+      "x": 6,
+      "y": 0,
+      "width": 3,
+      "height": 4
+    },
+    {
+      "id": 4,
+      "name": "Step R",
+      "x": 9,
+      "y": 0,
+      "width": 3,
+      "height": 4
+    }
+  ],
+  "patternSHA256": "ee3cd53f35a057c7eae97b21658d93dc39cd5d8b389932f5ad70abc55a13000d"
+}

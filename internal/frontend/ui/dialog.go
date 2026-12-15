@@ -66,6 +66,8 @@ func (theme Theme) DrawDialog(screen *ebiten.Image, source *text.GoTextFaceSourc
 	DrawLabel(screen, face, title, dialog.Bounds.Min.Add(image.Pt(PanelPadding, PanelPadding)), theme.Text)
 	theme.DrawCenteredButton(screen, source, dialog.Cancel, "Cancel", ButtonDefault, 1)
 	theme.DrawCenteredButton(screen, source, dialog.Confirm, confirm, ButtonSelected, 1)
+	Hint(screen, dialog.Cancel, "Close without applying changes")
+	Hint(screen, dialog.Confirm, "Confirm · "+confirm)
 }
 
 func (dialog *ConfirmDialog) Request(title, message, confirm string) {

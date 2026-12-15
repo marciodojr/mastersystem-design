@@ -166,6 +166,7 @@ func (w Editor) Render(screen, canvas *ebiten.Image, layout actorview.Layout) {
 			label += fmt.Sprintf(": %d", entity.Pickup.Value)
 		}
 		w.Button(screen, layout.ControlBounds(i), label, false)
+		ui.Hint(screen, layout.ControlBounds(i), button.Hint)
 	}
 	w.Label(screen, w.Short(entity.ID, 192), r.Min.X+ui.PanelPadding, r.Min.Y+actorview.FieldsTop+114, theme.SecondaryText)
 

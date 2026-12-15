@@ -136,6 +136,7 @@ func (e *editor) inspect(s *ebiten.Image, l editorLayout, left, right bool) {
 		}
 		if s != nil && head.Overlaps(r) {
 			ui.Pointer(s, head)
+			ui.SectionHint(s, head, sec.label, closed)
 			prefix := "–  "
 			if closed {
 				prefix = "+  "
@@ -176,10 +177,9 @@ func (e *editor) inspect(s *ebiten.Image, l editorLayout, left, right bool) {
 					label = fmt.Sprintf("%d × %d", n, n)
 				}
 				bounds := box(x+j*w/3, y, w/3-ui.ButtonMargin, 24)
-				if s != nil && hit(bounds) {
-					e.tip = item.label
-				}
-				if button(bounds, label, selected) {
+				clicked := button(bounds, label, selected)
+				ui.Hint(s, bounds, item.hint)
+				if clicked {
 					switch item.id {
 					case "region":
 						p.whole = !p.whole
@@ -234,8 +234,12 @@ func (e *editor) inspect(s *ebiten.Image, l editorLayout, left, right bool) {
 					e.caption(s, box(xx+40, y, 68, 36), fmt.Sprintf("%s %X", []string{"L", "R"}[j], index))
 				}
 			}
-			if button(box(x+w-60, y, 60, 36), strings.ReplaceAll(tileLabels["swap"], "{swap}", interaction.Shortcut("tile.editor.swap").Primary()), false) {
+			swap := box(x+w-60, y, 60, 36)
+			if button(swap, strings.ReplaceAll(tileLabels["swap"], "{swap}", interaction.Shortcut("tile.editor.swap").Primary()), false) {
 				e.dispatch("swap", l)
+			}
+			if ui.Hovered(s, swap) {
+				ui.Hint(s, swap, interaction.Shortcut("tile.editor.swap").Hint("Swap primary and secondary inks"))
 			}
 		case "palette":
 			for j, item := range palettesOps {
@@ -264,6 +268,9 @@ func (e *editor) inspect(s *ebiten.Image, l editorLayout, left, right bool) {
 				}
 				rect(s, b, tilepreview.Color(v))
 				ui.Pointer(s, b)
+				if ui.Hovered(s, b) {
+					ui.Hint(s, b, fmt.Sprintf("Ink %X · Left click for primary, right click for secondary", j))
+				}
 				if hit(b) {
 					border(s, b, 2, theme.Text)
 				}
@@ -304,6 +311,9 @@ func (e *editor) inspect(s *ebiten.Image, l editorLayout, left, right bool) {
 					if button(b, fmt.Sprint(k), int(value>>(2*j)&3) == k) {
 						e.setColor(value&^(3<<(2*j)) | byte(k<<(2*j)))
 					}
+					if ui.Hovered(s, b) {
+						ui.Hint(s, b, fmt.Sprintf("Set %s intensity to %d", name, k))
+					}
 				}
 			}
 		case "master":
@@ -315,6 +325,11 @@ func (e *editor) inspect(s *ebiten.Image, l editorLayout, left, right bool) {
 				}
 				if !e.previewReadOnly() {
 					ui.Pointer(s, b)
+					if ui.Hovered(s, b) {
+						ui.Hint(s, b, fmt.Sprintf("Assign SMS color %02X to the selected ink", v))
+					}
+				} else if ui.Hovered(s, b) {
+					ui.Hint(s, b, fmt.Sprintf("SMS color %02X · Read only", v))
 				}
 				if s != nil {
 					rect(s, b, tilepreview.Color(v))
@@ -349,9 +364,7 @@ func (e *editor) inspect(s *ebiten.Image, l editorLayout, left, right bool) {
 			bounds := box(x+i*w/4, y, w/4-3, 28)
 			if s != nil && bounds.Overlaps(r) {
 				e.drawTransformButton(s, bounds, c.Transform)
-				if hit(bounds) {
-					e.tip = c.Label
-				}
+				ui.Hint(s, bounds, c.Label)
 			}
 			if left && hit(bounds) {
 				e.transformTile(c.Transform)

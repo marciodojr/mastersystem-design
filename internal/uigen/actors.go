@@ -8,8 +8,8 @@ import (
 )
 
 type actorButton struct {
-	Action, Label string
-	ActiveLabel   string `yaml:"active_label"`
+	Action, Label, Hint string
+	ActiveLabel         string `yaml:"active_label"`
 }
 
 type actorView struct {
@@ -32,7 +32,7 @@ func writeActorButtons(out *strings.Builder, buttons []actorButton, actions ...s
 			return fmt.Errorf("only play requires an active_label")
 		}
 		seen[b.Action] = true
-		fmt.Fprintf(out, "{Action:%q,Label:%q,ActiveLabel:%q},\n", b.Action, b.Label, b.ActiveLabel)
+		fmt.Fprintf(out, "{Action:%q,Label:%q,ActiveLabel:%q,Hint:%q},\n", b.Action, b.Label, b.ActiveLabel, b.Hint)
 	}
 	out.WriteString("}")
 	return nil

@@ -5,6 +5,7 @@ import (
 	"maps"
 
 	"github.com/marciodojr/mastersystem-design/internal/edit"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 )
 
 // Kind identifies a document with its own undo stack.
@@ -92,6 +93,14 @@ func (s *Session) Dirty(k Kind) bool { return s.stacks[k].Dirty() }
 
 func (s *Session) Record(k Kind, before Checkpoint) {
 	s.stacks[k].Record(transaction{before, *s.Checkpoint(k)})
+}
+
+// RecordImport keeps the set identity specific to this transaction, even
+// when an import reuses an existing set without allocating new slots.
+func (s *Session) RecordImport(before Checkpoint, set tile.SetID) {
+	after := s.Checkpoint(Tiles)
+	after.ImportedSet = set
+	s.stacks[Tiles].Record(transaction{before, *after})
 }
 
 func (s *Session) CanRestore(k Kind, redo bool) bool {

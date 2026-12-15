@@ -7,6 +7,7 @@ import (
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
 )
 
@@ -40,6 +41,7 @@ func (w *Editor) drawPosition(v *ebiten.Image, b image.Rectangle, at image.Point
 			val = p.values[i]
 		}
 		theme.DrawTextInput(v, w.Face.Source, box, p.fields[i], val, "", true)
+		ui.Hint(v, box, "Edit the "+positionField(i).Label+" coordinate")
 	}
 }
 

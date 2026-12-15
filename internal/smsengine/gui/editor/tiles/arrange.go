@@ -168,10 +168,12 @@ func (e *editor) drawArrangement(screen *ebiten.Image) {
 		e.caption(screen, box(d.Body.Min.X, d.Body.Min.Y, 170, 28), fmt.Sprintf("%d columns", s.Columns))
 		e.caption(screen, box(d.Body.Min.X, d.Body.Min.Y+32, 170, 28), fmt.Sprintf("%d rows", s.Rows))
 		theme.DrawStepSlider(screen, e.rowSlider(slider), s.Rows-1)
+		ui.Hint(screen, e.rowSlider(slider).Bounds, "Adjust the number of tile rows")
 	} else {
 		e.caption(screen, box(d.Body.Min.X, d.Body.Min.Y, 170, 28), fmt.Sprintf("%d columns × %d rows", s.Columns, s.Rows))
 	}
 	theme.DrawStepSlider(screen, slider, s.Columns-1)
+	ui.Hint(screen, slider.Bounds, "Adjust the number of tile columns")
 	b := d.Body
 	b.Min.Y += 36
 	if e.sizing {
@@ -179,10 +181,6 @@ func (e *editor) drawArrangement(screen *ebiten.Image) {
 	}
 	rect(screen, b, theme.Canvas)
 	size := image.Pt(s.Columns, s.Rows).Mul(8)
-	scale := min(float64(b.Dx())/float64(size.X), float64(b.Dy())/float64(size.Y))
-	if scale >= 1 {
-		scale = float64(int(scale))
-	}
 	if e.arrangementImage == nil {
 		img := image.NewRGBA(image.Rectangle{Max: size})
 		slots := e.project.AppendSetSlots(nil, s.Set, len(e.project.Tiles))
@@ -208,8 +206,17 @@ func (e *editor) drawArrangement(screen *ebiten.Image) {
 		}
 		e.arrangementImage = ebiten.NewImageFromImage(img)
 	}
+	drawFittedSheet(screen, b, e.arrangementImage)
+}
+
+func drawFittedSheet(screen *ebiten.Image, b image.Rectangle, sheet *ebiten.Image) {
+	size := sheet.Bounds().Size()
+	scale := min(float64(b.Dx())/float64(size.X), float64(b.Dy())/float64(size.Y))
+	if scale >= 1 {
+		scale = float64(int(scale))
+	}
 	op := ebiten.DrawImageOptions{}
 	op.GeoM.Scale(scale, scale)
 	op.GeoM.Translate(float64(b.Min.X)+(float64(b.Dx())-float64(size.X)*scale)/2, float64(b.Min.Y)+(float64(b.Dy())-float64(size.Y)*scale)/2)
-	screen.DrawImage(e.arrangementImage, &op)
+	screen.DrawImage(sheet, &op)
 }

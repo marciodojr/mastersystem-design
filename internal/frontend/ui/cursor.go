@@ -12,6 +12,8 @@ type cursorFrame struct {
 	point    image.Point
 	shape    ebiten.CursorShapeType
 	captured bool
+	hint     string
+	disabled bool
 }
 
 var cursor *cursorFrame
@@ -19,6 +21,7 @@ var cursor *cursorFrame
 func resetModalCursor(screen *ebiten.Image) {
 	if cursor != nil && cursor.point.In(screen.Bounds()) {
 		cursor.captured = false
+		cursor.hint, cursor.disabled = "", false
 		cursor.shape = ebiten.CursorShapeDefault
 	}
 }
@@ -47,8 +50,16 @@ func CursorSurface(surface Surface) func() {
 
 // CursorTarget uses the same clip rectangle as the corresponding draw call.
 func CursorTarget(screen *ebiten.Image, bounds image.Rectangle, shape ebiten.CursorShapeType) {
-	if cursor != nil && !cursor.captured && screen != nil && cursor.point.In(bounds) && cursor.point.In(screen.Bounds()) {
+	if Hovered(screen, bounds) {
 		cursor.shape = shape
+		cursor.disabled = false
+		cursor.hint = ""
+		switch shape {
+		case ebiten.CursorShapeEWResize, ebiten.CursorShapeNSResize:
+			cursor.hint = "Drag to resize"
+		case ebiten.CursorShapeText:
+			cursor.hint = "Edit text"
+		}
 	}
 }
 

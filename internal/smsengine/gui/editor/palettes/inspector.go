@@ -8,6 +8,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/projectassets"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 )
@@ -51,6 +52,8 @@ func (v palettePass) inspector(r image.Rectangle, a projectassets.Palette) {
 	x, y, width := r.Min.X, r.Min.Y-p.Scroll, r.Dx()
 	for i, title := range []string{"Preview", "Selected color", "Palette information"} {
 		head := paletteBox(x, y, width, 26)
+		ui.Pointer(v.s, head)
+		ui.SectionHint(v.s, head, title, p.Folded[i])
 		if v.hit(head) {
 			p.Folded[i] = !p.Folded[i]
 			return
@@ -81,9 +84,13 @@ func (v palettePass) inspector(r image.Rectangle, a projectassets.Palette) {
 					shift := channel * 2
 					for n := range 4 {
 						step := (width - 60) / 4
-						if v.button(paletteBox(x+60+n*step, yy, step-4, 24), fmt.Sprint(n), int(c>>shift)&3 == n) {
+						b := paletteBox(x+60+n*step, yy, step-4, 24)
+						if v.button(b, fmt.Sprint(n), int(c>>shift)&3 == n) {
 							v.Apply("color", int(c)&^(3<<shift)|n<<shift)
 							return
+						}
+						if ui.Hovered(v.s, b) {
+							ui.Hint(v.s, b, fmt.Sprintf("Set %s intensity to %d", name, n))
 						}
 					}
 				}

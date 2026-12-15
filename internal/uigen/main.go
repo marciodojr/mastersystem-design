@@ -44,8 +44,8 @@ func generateShell(data []byte) ([]byte, error) {
 			Height int `yaml:"browser_height"`
 			Modes  []struct{ ID, Label string }
 		} `yaml:"palette_editor"`
-		Navigation []struct{ ID, Label, Tab string }
-		Actions    []struct{ ID, Label, Icon, Action, Placement string }
+		Navigation []struct{ ID, Label, Tab, Hint string }
+		Actions    []struct{ ID, Label, Icon, Action, Placement, Hint string }
 	}
 	if err := decode(data, &config); err != nil {
 		return nil, err
@@ -66,7 +66,7 @@ func generateShell(data []byte) ([]byte, error) {
 			return nil, fmt.Errorf("invalid shell navigation item %q or duplicate/unknown tab %q", item.ID, item.Tab)
 		}
 		delete(validTabs, item.Tab)
-		fmt.Fprintf(&source, "{Label:%q, Tab:%s},\n", item.Label, strings.ToUpper(item.Tab[:1])+item.Tab[1:])
+		fmt.Fprintf(&source, "{Label:%q, Hint:%q, Tab:%s},\n", item.Label, item.Hint, strings.ToUpper(item.Tab[:1])+item.Tab[1:])
 	}
 	if config.Palette.Height < 100 || len(config.Palette.Modes) != 2 {
 		return nil, errors.New("palette editor requires a browser and two modes")
@@ -104,7 +104,7 @@ func generateShell(data []byte) ([]byte, error) {
 		default:
 			return nil, fmt.Errorf("unknown shell action %q", item.Action)
 		}
-		fmt.Fprintf(&source, "{Label:%q, Icon:%q, Action:%q},\n", item.Label, item.Icon, item.Action)
+		fmt.Fprintf(&source, "{Label:%q, Hint:%q, Icon:%q, Action:%q},\n", item.Label, item.Hint, item.Icon, item.Action)
 	}
 	fmt.Fprint(&source, "}\n")
 	return format.Source(source.Bytes())

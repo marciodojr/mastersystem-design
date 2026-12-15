@@ -7,6 +7,7 @@ import (
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 )
 
@@ -144,15 +145,19 @@ func (e *editor) commitSheet(next tile.Project) {
 }
 
 func sheetLabel(id string) string { return sheetOps[sheetOps.index(id)].label }
+func sheetHint(id string) string  { return sheetOps[sheetOps.index(id)].hint }
 
 func (e *editor) drawSheetInfo(s *ebiten.Image, r image.Rectangle, click func(image.Rectangle, string, bool) bool) {
 	d := e.sheet
 	for i, id := range []string{"local", "shared"} {
-		if click(box(r.Min.X+i*r.Dx()/2, r.Min.Y, r.Dx()/2-3, 26), sheetLabel(id), d.shared == (i == 1)) {
+		b := box(r.Min.X+i*r.Dx()/2, r.Min.Y, r.Dx()/2-3, 26)
+		if click(b, sheetLabel(id), d.shared == (i == 1)) {
 			d.shared = i == 1
 		}
+		ui.Hint(s, b, sheetHint(id))
 	}
-	if e.placeSheet != nil && click(box(r.Max.X-90, r.Min.Y+46, 90, 26), sheetLabel("place"), false) {
+	place := box(r.Max.X-90, r.Min.Y+46, 90, 26)
+	if e.placeSheet != nil && click(place, sheetLabel("place"), false) {
 		a := e.art.area()
 		e.placeSheet(d.layout.Set, image.Rectangle{Min: a.Min.Div(8), Max: a.Max.Add(image.Pt(7, 7)).Div(8)}, d.mask)
 	}
@@ -160,6 +165,9 @@ func (e *editor) drawSheetInfo(s *ebiten.Image, r image.Rectangle, click func(im
 		return
 	}
 	c := d.layout.Cells[d.active]
+	if e.placeSheet != nil {
+		ui.Hint(s, place, sheetHint("place"))
+	}
 	uses := 0
 	for _, other := range d.layout.Cells {
 		if c.TileID == other.TileID {

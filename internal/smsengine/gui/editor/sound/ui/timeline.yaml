@@ -1,6 +1,6 @@
 steps:
-  - {action: add, label: Add step}
-  - {action: duplicate, label: Duplicate}
-  - {action: remove, label: Remove}
-  - {action: up, label: Move left}
-  - {action: down, label: Move right}
+  - {action: add, label: Add step, hint: "Insert a step in the timeline"}
+  - {action: duplicate, label: Duplicate, hint: "Copy the selected step"}
+  - {action: remove, label: Remove, hint: "Delete the selected step"}
+  - {action: up, label: Move left, hint: "Move the selected step earlier"}
+  - {action: down, label: Move right, hint: "Move the selected step later"}

@@ -1,0 +1,28 @@
+{
+  "name": "Mode 4 starter",
+  "columns": 1,
+  "rows": 1,
+  "optimize": false,
+  "palette": [
+    0,
+    3,
+    12,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "cells": [
+    {"pattern": 0, "palette": 0}
+  ],
+  "patternSHA256": "e6fb46cc21e55bd2ef622789a7e32d0e6da7341189c27c75443a4155e5be701e"
+}

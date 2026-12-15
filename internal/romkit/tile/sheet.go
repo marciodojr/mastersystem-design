@@ -3,6 +3,8 @@ package tile
 import (
 	"fmt"
 	"slices"
+	"strings"
+	"unicode"
 )
 
 // Sheet preserves the original artwork independently of hardware slot order.
@@ -15,6 +17,38 @@ type Sheet struct {
 	Rows     int             `json:"rows"`
 	Padding  int             `json:"padding,omitempty"` // Empty trailing cells, never pattern references.
 	Cells    []SheetCell     `json:"cells"`
+	Groups   []SheetGroup    `json:"groups,omitempty"`
+}
+
+// SheetGroup names a rectangle in tile coordinates, relative to the saved
+// sheet. IDs are local to the sheet and independent of pattern or slot IDs.
+type SheetGroup struct {
+	ID     uint64 `json:"id"`
+	Name   string `json:"name"`
+	X      int    `json:"x"`
+	Y      int    `json:"y"`
+	Width  int    `json:"width"`
+	Height int    `json:"height"`
+}
+
+// ValidateGroups allows overlapping rectangles and blank tiles. Trailing
+// padding is outside the artwork. Whole set is always implicit.
+func ValidateGroups(groups []SheetGroup, columns, rows, padding int) error {
+	ids := make(map[uint64]bool)
+	names := map[string]bool{"whole set": true}
+	for _, g := range groups {
+		name := strings.ToLower(strings.TrimSpace(g.Name))
+		if g.ID == 0 || ids[g.ID] || name == "" || names[name] || strings.ContainsFunc(g.Name, unicode.IsControl) {
+			return fmt.Errorf("invalid or duplicate sheet group %d (%q)", g.ID, g.Name)
+		}
+		if g.X < 0 || g.Y < 0 || g.Width <= 0 || g.Height <= 0 ||
+			g.Width > columns-g.X || g.Height > rows-g.Y ||
+			(g.Y+g.Height == rows && g.X+g.Width > columns-padding) {
+			return fmt.Errorf("group %q must fit inside the sheet without padding", g.Name)
+		}
+		ids[g.ID], names[name] = true, true
+	}
+	return nil
 }
 
 // StoredPattern has a project identity but occupies no hardware slot.
@@ -32,6 +66,7 @@ type SheetCell struct {
 func (s Sheet) clone() Sheet {
 	s.Stored = slices.Clone(s.Stored)
 	s.Cells = slices.Clone(s.Cells)
+	s.Groups = slices.Clone(s.Groups)
 	return s
 }
 
@@ -42,6 +77,9 @@ func (catalog *Catalog) validateSheets(ids map[TileID]SetID) error {
 			return fmt.Errorf("invalid or duplicate sheet for set %d", s.Set)
 		}
 		seen[s.Set] = true
+		if err := ValidateGroups(s.Groups, s.Columns, s.Rows, s.Padding); err != nil {
+			return err
+		}
 		if !slices.ContainsFunc(catalog.Sets, func(set TileSet) bool { return set.ID == s.Set }) || len(s.Stored) > 65536 {
 			return fmt.Errorf("invalid sheet set %d", s.Set)
 		}

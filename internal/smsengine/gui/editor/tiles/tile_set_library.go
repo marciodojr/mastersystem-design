@@ -14,6 +14,8 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/romkit/assetlibrary"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/projectassets"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/tileset"
+	"golang.org/x/image/draw"
 )
 
 type libraryField uint8
@@ -24,11 +26,17 @@ const (
 	libraryName
 )
 
+type libraryCard struct {
+	project tile.Project
+	sheet   *ebiten.Image
+	groups  int
+}
+
 type tileSetLibraryPanel struct {
 	list, reverse, review  bool
 	scale, tile            int
 	searchInput, nameInput interaction.TextInput
-	cache                  map[string]tile.Project
+	cache                  map[string]libraryCard
 	problem                string
 	next                   int
 	locals                 []tile.Project
@@ -83,9 +91,19 @@ func (editor *editor) openTileSetLibrary() {
 	}
 }
 
+func (p *tileSetLibraryPanel) clearCards() {
+	for _, card := range p.cache {
+		if card.sheet != nil {
+			card.sheet.Dispose()
+		}
+	}
+	p.cache = nil
+}
+
 func (editor *editor) refreshTileSets() {
 	entries, err := editor.tileSets.TileSets()
-	editor.setLibrary.cache = make(map[string]tile.Project)
+	editor.setLibrary.clearCards()
+	editor.setLibrary.cache = make(map[string]libraryCard)
 	editor.setLibrary.next = 0
 	editor.setLibrary.problem = ""
 	if err != nil {
@@ -184,12 +202,14 @@ func (editor *editor) importLibraryTileSet(name string, entry assetlibrary.Entry
 	if first+len(project.Tiles) > limit {
 		return fmt.Errorf("import would exceed the workspace's %d tile slots", limit)
 	}
-	if err := editor.project.ImportSet(name, entry.ID, project); err != nil {
+	if err := tileset.ImportLibrarySet(&editor.project, name, editor.tileSets, entry, project); err != nil {
 		return err
 	}
 	editor.selectedTile = first
-	editor.resetArt()
 	editor.tileFilter = editorview.TileSetFilter{Set: editor.project.SetForSlot(first).ID}
+	if !editor.openSheet(editor.tileFilter.Set) {
+		editor.resetArt()
+	}
 	editor.showRoom = false
 	editor.setLibrary.open = false
 	editor.markDirty()
@@ -232,11 +252,11 @@ func (e *editor) cacheLocal() {
 	}
 }
 
-func (e *editor) card(i int) (string, tile.Project, bool) {
+func (e *editor) card(i int) (string, libraryCard, bool) {
 	p := &e.setLibrary
 	if p.publish {
 		set := editorview.TileSetChoices(e.project)[i]
-		return set.Name, p.locals[i], set.ID == p.local
+		return set.Name, libraryCard{project: p.locals[i]}, set.ID == p.local
 	}
 	entry := p.matches[i]
 	return entry.Name, p.cache[entry.ID], entry.ID == p.entry.ID
@@ -291,8 +311,10 @@ func (e *editor) gallery(s *ebiten.Image, l editorLayout, click bool) {
 			}
 			continue
 		}
-		name, project, selected := e.card(i)
+		name, card, selected := e.card(i)
+		project := card.project
 		ui.Pointer(s, r)
+		ui.Hint(s, r, "Select tile set · "+name)
 		fill := theme.Control
 		if e.cursor.In(r) {
 			fill = theme.Hover
@@ -310,20 +332,27 @@ func (e *editor) gallery(s *ebiten.Image, l editorLayout, click bool) {
 			label = box(mosaic.Max.X+8, r.Min.Y+6, r.Dx()-120, 20)
 		}
 		rect(s, mosaic, theme.Canvas)
-		z := max(1, min(mosaic.Dy()/8, mosaic.Dx()/(8*min(4, max(1, len(project.Tiles))))))
-		across := max(1, mosaic.Dx()/(8*z))
-		palette := e.libraryPalette(project)
-		for k, t := range project.Tiles {
-			pos := mosaic.Min.Add(image.Pt(k%across, k/across).Mul(z * 8))
-			if pos.Y+z*8 > mosaic.Max.Y {
-				break
+		if card.sheet != nil {
+			drawFittedSheet(s, mosaic, card.sheet)
+		} else {
+			z := max(1, min(mosaic.Dy()/8, mosaic.Dx()/(8*min(4, max(1, len(project.Tiles))))))
+			across := max(1, mosaic.Dx()/(8*z))
+			palette := e.libraryPalette(project)
+			for k, t := range project.Tiles {
+				pos := mosaic.Min.Add(image.Pt(k%across, k/across).Mul(z * 8))
+				if pos.Y+z*8 > mosaic.Max.Y {
+					break
+				}
+				tilepreview.Draw(s, pos, z, t, palette, false)
 			}
-			tilepreview.Draw(s, pos, z, t, palette, false)
 		}
 		e.caption(s, label, name)
 		detail := fmt.Sprintf("%d tiles", len(project.Tiles))
 		if len(project.Tiles) == 1 {
 			detail = "1 tile"
+		}
+		if card.groups > 0 {
+			detail += " · " + groupCount(card.groups)
 		}
 		if len(project.Tiles) == 0 && !p.publish {
 			detail = "Loading…"
@@ -339,16 +368,47 @@ func (e *editor) drawLibraryPreview(s *ebiten.Image, l editorLayout) { e.gallery
 
 func (e *editor) drawLibraryInspector(s *ebiten.Image, l editorLayout) { e.libraryPanel(s, l, false) }
 
+func groupCount(n int) string {
+	if n == 1 {
+		return "1 group"
+	}
+	return fmt.Sprintf("%d groups", n)
+}
+
+func (e *editor) loadLibraryCard(entry assetlibrary.Entry) (libraryCard, error) {
+	project, err := e.tileSets.PreviewTileSet(entry, e.project.Palette)
+	if err != nil {
+		return libraryCard{}, err
+	}
+	set, err := tileset.LibrarySheet(e.tileSets, entry, project)
+	if err != nil || set == nil {
+		return libraryCard{project: project}, err
+	}
+	img, err := set.Preview()
+	if err != nil {
+		return libraryCard{}, err
+	}
+	// Bound the cached texture even for long strips of animation frames.
+	size := img.Bounds().Size()
+	if longest := max(size.X, size.Y); longest > 512 {
+		size = size.Mul(512).Div(longest)
+		small := image.NewRGBA(box(0, 0, max(1, size.X), max(1, size.Y)))
+		draw.NearestNeighbor.Scale(small, small.Bounds(), img, img.Bounds(), draw.Src, nil)
+		img = small
+	}
+	return libraryCard{project: project, sheet: ebiten.NewImageFromImage(img), groups: len(set.Groups)}, nil
+}
+
 func (e *editor) updateTileSetLibrary(l editorLayout, click bool) {
 	p := &e.setLibrary
 	if !p.publish && p.cache != nil && p.next < len(p.entries) {
 		entry := p.entries[p.next]
 		p.next++
-		project, err := e.tileSets.PreviewTileSet(entry, e.project.Palette)
+		card, err := e.loadLibraryCard(entry)
 		if err != nil {
 			e.report(err.Error(), true)
 		}
-		p.cache[entry.ID] = project
+		p.cache[entry.ID] = card
 	}
 	e.libraryPanel(nil, l, click)
 	if !p.open {
@@ -379,6 +439,7 @@ func (e *editor) libraryPanel(s *ebiten.Image, l editorLayout, click bool) {
 		b := box(x+i*w/2, y, w/2-4, 28)
 		if s != nil {
 			e.button(s, b, label, p.publish == publish)
+			ui.Hint(s, b, item.hint)
 		}
 		if click && e.cursor.In(b) && p.publish != publish {
 			p.focus = noLibraryField
@@ -445,6 +506,14 @@ func (e *editor) libraryPanel(s *ebiten.Image, l editorLayout, click bool) {
 	}
 	if s != nil {
 		e.button(s, apply, action, true)
+		switch {
+		case p.review:
+			ui.Hint(s, apply, "Publish this tile set in the shared library")
+		case p.publish:
+			ui.Hint(s, apply, "Check the tile set before publishing")
+		default:
+			ui.Hint(s, apply, "Copy the selected set into the project for editing")
+		}
 		name := p.entry.Name
 		source := "Library"
 		if p.publish {
@@ -473,6 +542,12 @@ func (e *editor) libraryPanel(s *ebiten.Image, l editorLayout, click bool) {
 			if p.review {
 				info = fmt.Sprintf("Publish %d tiles and previews?", len(p.preview.Tiles))
 			}
+			if sheet, ok := e.project.SheetFor(p.local); ok && len(sheet.Groups) > 0 {
+				info = fmt.Sprintf("Sheet · %d × %d · %s", sheet.Columns, sheet.Rows, groupCount(len(sheet.Groups)))
+				if p.review {
+					info = "Publish this sheet and " + groupCount(len(sheet.Groups)) + "?"
+				}
+			}
 		}
 		e.caption(s, box(x, y+19, w, 26), info)
 		return
@@ -486,11 +561,9 @@ func (e *editor) libraryPanel(s *ebiten.Image, l editorLayout, click bool) {
 			p.review = true
 			return
 		}
-		if sheet, ok := e.project.SheetFor(p.local); ok && len(sheet.Stored) > 0 {
-			e.report("Cannot publish a sheet with unallocated patterns.", true)
-			return
-		}
-		if err := e.tileSets.PublishTileSet(name, p.preview); err != nil {
+		snapshot := e.project.CopySetWithSheet(p.local)
+		pair := tile.PalettePair{e.mapBank(0), e.mapBank(1)}
+		if err := e.tileSets.PublishTileSetWithPalettes(name, snapshot, pair); err != nil {
 			e.report("Publish failed: "+err.Error(), true)
 			return
 		}

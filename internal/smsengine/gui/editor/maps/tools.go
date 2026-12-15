@@ -97,6 +97,7 @@ func (w *Editor) toolButtons(screen *ebiten.Image, s toolBox, active string, ena
 		}
 		if c.Icon == "" {
 			w.inspectorButton(screen, box, c.Label, c.ID == active, available)
+			ui.Hint(screen, box, s.Label+" · "+c.Label)
 			continue
 		}
 		state := ui.SelectionState(c.ID == active, w.inspectorCursor().In(box))
@@ -104,6 +105,7 @@ func (w *Editor) toolButtons(screen *ebiten.Image, s toolBox, active string, ena
 			state = ui.ButtonDisabled
 		}
 		theme.DrawIconButton(screen, w.Face.Source, box, c.Label, state, func(x, y float32, tint color.Color) { drawMapActionIcon(screen, c.Icon, x, y, tint) })
+		ui.Hint(screen, box, s.Label+" · "+c.Label)
 	}
 }
 
@@ -169,6 +171,7 @@ func (w *Editor) drawToolSections(screen *ebiten.Image, l Layout, graphics tile.
 		}
 		ui.FillRect(screen, s.header, theme.Control)
 		ui.Pointer(screen, s.header)
+		ui.SectionHint(screen, s.header, s.Label, s.Body.Empty())
 		w.Label(screen, marker+s.Label, s.header.Min.X+6, s.header.Min.Y+4, theme.Text)
 		if s.Body.Empty() || !s.Body.Overlaps(l.Clip) {
 			continue

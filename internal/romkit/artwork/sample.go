@@ -139,7 +139,7 @@ func interval(pos, size int, exact bool) (int64, int64) {
 	return start, start + int64(size)
 }
 
-func (s sampler) sample(x, y int) ([3]int, error) {
+func (s sampler) sample(x, y int) ([3]int, PixelOrigin, error) {
 	w, h := int64(s.width), int64(s.height)
 	left, right := interval(x, s.crop.Dx(), s.exact)
 	top, bottom := interval(y, s.crop.Dy(), s.exact)
@@ -149,6 +149,7 @@ func (s sampler) sample(x, y int) ([3]int, error) {
 		top, bottom = int64(y), int64(y+1)
 	}
 	var sum [3]int64
+	var covered int64
 	for sy := top / h; sy*h < bottom; sy++ {
 		wy := min(bottom, (sy+1)*h) - max(top, sy*h)
 		for sx := left / w; sx*w < right; sx++ {
@@ -159,9 +160,10 @@ func (s sampler) sample(x, y int) ([3]int, error) {
 			if s.mask != nil {
 				coverage = int64(c.A) * int64(s.mask.GrayAt(px, py).Y)
 			}
+			covered += coverage * wx * wy
 			const full = 255 * 255
 			if coverage < full && s.background == nil {
-				return [3]int{}, fmt.Errorf("pixel (%d,%d) needs a background index", x, y)
+				return [3]int{}, Transparent, fmt.Errorf("pixel (%d,%d) needs a background index", x, y)
 			}
 			for i, v := range [3]byte{c.R, c.G, c.B} {
 				value := int64(v) * coverage
@@ -177,5 +179,11 @@ func (s sampler) sample(x, y int) ([3]int, error) {
 	for i, v := range sum {
 		result[i] = int((v + total/2) / total)
 	}
-	return result, nil
+	origin := Opaque
+	if covered == 0 {
+		origin = Transparent
+	} else if covered < total {
+		origin = PartialAlpha
+	}
+	return result, origin, nil
 }

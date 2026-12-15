@@ -119,6 +119,7 @@ func (w *Editor) drawRegionSection(v *ebiten.Image, s toolBox) {
 		for i, c := range s.Controls {
 			active := c.ID == "visual" && !state.NoVisual || c.ID == "environment" && state.Environment || c.ID == "entities" && state.Entities
 			w.inspectorButton(v, s.Control(i), c.Label, active, true)
+			ui.Hint(v, s.Control(i), "Toggle "+c.Label+" for selection operations")
 		}
 	case "clipboard":
 		w.toolButtons(v, s, "", count > 0)
@@ -160,11 +161,13 @@ func (w *Editor) drawRegionSection(v *ebiten.Image, s toolBox) {
 					name = c.Choices[i]
 				}
 				w.inspectorButton(v, s.Attribute(row, i, len(choices)), name, active == value, visual)
+				ui.Hint(v, s.Attribute(row, i, len(choices)), c.Label+" for selected tiles · "+name)
 			}
 		}
 		for i, c := range s.Controls {
 			if c.ID == "apply" {
 				w.inspectorButton(v, s.Control(i), c.Label, false, visual && state.Attributes != [2]string{})
+				ui.Hint(v, s.Control(i), "Update palette and priority for the selected tiles")
 			}
 		}
 	}

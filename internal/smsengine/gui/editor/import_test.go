@@ -347,7 +347,7 @@ func TestImportTabNavigation(t *testing.T) {
 	}
 	tab(false, "cancel")
 	tab(false, "apply")
-	for _, id := range []string{"pencil", "pick", "erase", "crop", "lines", "smaller", "fit", "larger", "info", "settings", "name"} {
+	for _, id := range []string{"pencil", "pick", "erase", "selectPixels", "selectTiles", "crop", "lines", "origins", "smaller", "fit", "larger", "info", "settings", "name"} {
 		tab(false, id)
 	}
 	tab(true, "settings")
@@ -824,5 +824,164 @@ func TestImportBasePreservesMissingAssets(t *testing.T) {
 	}
 	if !reflect.DeepEqual(saved.Tiles, planned.Tiles) || !reflect.DeepEqual(saved.Tilemap, planned.Tilemap) {
 		t.Fatal("sheet or map differs from preview")
+	}
+}
+
+func TestImportBackdropIndependentOfInk(t *testing.T) {
+	w := openGraphicsFixture(t, "grimoires")
+	w.selectArtwork(importFixture(t, w))
+	a := w.importer
+	l := a.layout(w.Size)
+	pick := func(index int) { importClick(t, w, l.swatches[index].Min.Add(image.Pt(6, 6))) }
+	check := func(ink, backdrop byte) {
+		t.Helper()
+		if a.ink != ink || a.background != backdrop || a.review == nil {
+			t.Fatalf("ink %d, backdrop %d, preview %s", a.ink, a.background, a.message)
+		}
+		if b := a.review.Result.Recipe.Background; b == nil || *b != backdrop {
+			t.Fatalf("expected backdrop %d in conversion", backdrop)
+		}
+	}
+	pick(4)
+	check(4, 0)
+	importClick(t, w, l.controls["background"].Min.Add(image.Pt(6, 6)))
+	check(4, 4)
+	pick(11)
+	check(11, 4)
+}
+
+func TestImportSelectionHistory(t *testing.T) {
+	w := openGraphicsFixture(t, "gopickuproom")
+	w.selectArtwork(importFixture(t, w))
+	a := w.importer
+	l := a.layout(w.Size)
+	click := func(id string) { t.Helper(); importClick(t, w, l.controls[id].Min.Add(image.Pt(4, 4))) }
+	click("native")
+	b, z := a.gridBounds(l.grid)
+	drag := func(path ...image.Point) {
+		for i, p := range path {
+			w.updateImport(interaction.Input{Cursor: b.Min.Add(p.Mul(z)), Left: interaction.Button{Clicked: i == 0, Down: true}})
+		}
+		w.updateImport(interaction.Input{})
+	}
+	key := func(key string) { w.updateImport(interaction.Input{Primary: true, Keys: []string{key}}) }
+	a.ink = 4
+	click("background")
+	a.ink = 11
+	click("undo")
+	if a.background != 0 || a.ink != 11 {
+		t.Fatal("undo changed selected ink or failed to restore backdrop")
+	}
+	click("redo")
+	if a.background != 4 {
+		t.Fatal("redo backdrop")
+	}
+	click("selectTiles")
+	before := a.review
+	drag(image.Pt(0, 0), image.Pt(9, 0), image.Pt(9, 9), image.Pt(9, 0))
+	if len(a.selection) != 2 || a.review != before || a.draftHistory.Len(false) != 1 {
+		t.Fatal("selection changed draft")
+	}
+	click("fillSelection")
+	if len(a.edits) != 128 || a.draftHistory.Len(false) != 2 || w.hasUnsavedChanges() {
+		t.Fatal("batch fill must be one draft edit", len(a.edits), a.message)
+	}
+	for y := range 16 {
+		for x := range 16 {
+			p := image.Pt(x, y)
+			if (a.pixelIndex(p) == 4) != (y < 8) {
+				t.Fatal("incorrect local fill", p)
+			}
+		}
+	}
+	key("Z")
+	if len(a.edits) != 0 || !bytes.Equal(a.review.Grid.Pix, before.Grid.Pix) {
+		t.Fatal("undo batch")
+	}
+	key("Y")
+	if len(a.edits) != 128 {
+		t.Fatal("redo batch")
+	}
+	click("undo")
+	click("selectPixels")
+	drag(image.Pt(10, 3), image.Pt(6, 1))
+	if len(a.selection) != 15 {
+		t.Fatal("reverse drag should select an inclusive 5 × 3 rectangle")
+	}
+	w.updateImport(interaction.Input{Keys: []string{"Escape"}})
+	if len(a.selection) != 0 || w.importer != a || !a.enabled("redo") {
+		t.Fatal("cancel selection")
+	}
+	drag(image.Pt(10, 3), image.Pt(6, 1))
+	for y := 1; y <= 3; y++ {
+		for x := 6; x <= 10; x++ {
+			if !a.selection[image.Pt(x, y)] {
+				t.Fatal("missing rectangle interior", x, y)
+			}
+		}
+	}
+	click("fillSelection")
+	if len(a.edits) != 15 || a.enabled("redo") || w.canRestore(false) {
+		t.Fatal("branch leaked to project history")
+	}
+	click("reset")
+	click("undo")
+	if len(a.edits) != 15 {
+		t.Fatal("undo reset")
+	}
+	click("apply")
+	if w.importer != nil || !w.hasUnsavedChanges() {
+		t.Fatal("apply", a.message)
+	}
+	w.restore(false)
+	if w.hasUnsavedChanges() {
+		t.Fatal("import should undo in one project edit")
+	}
+	w.restore(true)
+	if !w.hasUnsavedChanges() {
+		t.Fatal("project redo")
+	}
+}
+
+func TestCleanWorkspaceSaveIgnored(t *testing.T) {
+	w := openGraphicsFixture(t, "gopickuproom")
+	before := w.Logs.Latest
+	w.click(shell.ActionRects(w.Size.X)[0].Min)
+	if w.Logs.Latest != before {
+		t.Fatal("clean Save produced a new log entry")
+	}
+}
+
+func TestImportRedoRevealsSheetOnlyForImport(t *testing.T) {
+	w := openGraphicsFixture(t, "gopickuproom")
+	w.selectArtwork(importFixture(t, w))
+	a := w.importer
+	importClick(t, w, a.layout(w.Size).controls["native"].Min)
+	id := a.review.Plan.SetID
+	if err := w.applyImport(); err != nil {
+		t.Fatal(err)
+	}
+	state := w.tiles.CaptureHistory()
+	if sheet, ok := state.Project.SheetFor(id); !ok || sheet.Columns != 2 || sheet.Rows != 2 || w.tiles.ActiveSheet() != id {
+		t.Fatal("Apply should open the 2 × 2 sheet")
+	}
+	w.restore(false)
+	if w.tiles.ActiveSheet() != 0 || w.hasUnsavedChanges() {
+		t.Fatal("Undo retained the imported sheet")
+	}
+	w.restore(true)
+	if w.tiles.ActiveSheet() != id || !w.hasUnsavedChanges() || !reflect.DeepEqual(state, w.tiles.CaptureHistory()) {
+		t.Fatal("Redo did not restore the sheet and its contents")
+	}
+	w.restore(false)
+	w.History.Begin(history.Tiles)
+	pattern := w.tiles.CaptureHistory()
+	pattern.Project.Tiles[0][0] ^= 1
+	w.tiles.RestoreHistory(pattern)
+	w.History.Finish(history.Tiles)
+	w.restore(false)
+	w.restore(true)
+	if w.tiles.ActiveSheet() != 0 || !reflect.DeepEqual(pattern, w.tiles.CaptureHistory()) {
+		t.Fatal("ordinary pattern Redo changed the view or contents")
 	}
 }

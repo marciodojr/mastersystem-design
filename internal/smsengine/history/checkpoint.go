@@ -12,6 +12,8 @@ import (
 )
 
 type Checkpoint struct {
+	// ImportedSet identifies the result of an artwork import, only on its after checkpoint.
+	ImportedSet   tile.SetID
 	Revision      uint64
 	Palettes      projectassets.Palettes
 	PaletteIndex  int

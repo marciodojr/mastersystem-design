@@ -401,6 +401,31 @@
     ],
     "catalog": {
       "sets": [{"id": 1, "name": "Default Tile Set"}],
+      "sheets": [
+        {
+          "set": 1,
+          "columns": 18,
+          "rows": 10,
+          "cells": [
+            {"tileId": 4, "palette": 0}, {"tileId": 3, "palette": 0}, {"tileId": 3, "palette": 0}, {"tileId": 3, "palette": 0}, {"tileId": 3, "palette": 0}, {"tileId": 3, "palette": 0}, {"tileId": 3, "palette": 0}, {"tileId": 3, "palette": 0}, {"tileId": 3, "palette": 0}, {"tileId": 3, "palette": 0}, {"tileId": 3, "palette": 0}, {"tileId": 3, "palette": 0}, {"tileId": 3, "palette": 0}, {"tileId": 3, "palette": 0}, {"tileId": 3, "palette": 0}, {"tileId": 3, "palette": 0}, {"tileId": 3, "palette": 0}, {"tileId": 4, "palette": 0},
+            {"tileId": 4, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 4, "palette": 0},
+            {"tileId": 4, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 4, "palette": 0},
+            {"tileId": 4, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 4, "palette": 0},
+            {"tileId": 4, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 5, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 4, "palette": 0},
+            {"tileId": 4, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 4, "palette": 0},
+            {"tileId": 4, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 4, "palette": 0},
+            {"tileId": 4, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 4, "palette": 0},
+            {"tileId": 4, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 2, "palette": 0}, {"tileId": 1, "palette": 0}, {"tileId": 4, "palette": 0},
+            {"tileId": 4, "palette": 0}, {"tileId": 3, "palette": 0}, {"tileId": 3, "palette": 0}, {"tileId": 3, "palette": 0}, {"tileId": 3, "palette": 0}, {"tileId": 3, "palette": 0}, {"tileId": 3, "palette": 0}, {"tileId": 3, "palette": 0}, {"tileId": 3, "palette": 0}, {"tileId": 3, "palette": 0}, {"tileId": 3, "palette": 0}, {"tileId": 3, "palette": 0}, {"tileId": 3, "palette": 0}, {"tileId": 3, "palette": 0}, {"tileId": 3, "palette": 0}, {"tileId": 3, "palette": 0}, {"tileId": 3, "palette": 0}, {"tileId": 4, "palette": 0}
+          ],
+          "groups": [
+            {"id": 1, "name": "Floor", "x": 1, "y": 1, "width": 2, "height": 2},
+            {"id": 2, "name": "Wall", "x": 1, "y": 0, "width": 1, "height": 1},
+            {"id": 3, "name": "Post", "x": 0, "y": 1, "width": 1, "height": 1},
+            {"id": 4, "name": "Pickup", "x": 8, "y": 4, "width": 1, "height": 1}
+          ]
+        }
+      ],
       "slots": [
         {"id": 1, "set": 1},
         {"id": 2, "set": 1},

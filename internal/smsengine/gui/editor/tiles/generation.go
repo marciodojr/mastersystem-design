@@ -255,6 +255,7 @@ func (e *editor) drawCandidateBrowser(s *ebiten.Image, l editorLayout) {
 		r := l.candidate(i, len(p.candidates))
 		fill := theme.Control
 		ui.Pointer(s, r)
+		ui.Hint(s, r, "Select this generated tile set")
 		if e.cursor.In(r) {
 			fill = theme.Hover
 		}
@@ -392,6 +393,7 @@ func (e *editor) generationPanel(s *ebiten.Image, l editorLayout, click bool) bo
 		} else if button(bounds, item.label, false) {
 			return e.generateVisual(role, kind, material, rand.Uint64())
 		}
+		ui.Hint(s, bounds, item.hint)
 	}
 	y += 30 + gap
 	if s != nil {
@@ -414,14 +416,20 @@ func (e *editor) generationPanel(s *ebiten.Image, l editorLayout, click bool) bo
 	}
 	for i, item := range countsOps {
 		n := map[string]int{"two": 2, "four": 4, "eight": 8}[item.id]
-		if button(box(x+100+i*(w-100)/3, y, (w-100)/3-3, 24), item.label, p.count == n) {
+		bounds := box(x+100+i*(w-100)/3, y, (w-100)/3-3, 24)
+		clicked := button(bounds, item.label, p.count == n)
+		ui.Hint(s, bounds, "Generate "+item.label+" variations per batch")
+		if clicked {
 			p.count = n
 			return e.generateVisual(role, kind, material, p.seed)
 		}
 	}
 	y += 28 + gap
 	for i, item := range batchOps {
-		if button(box(x+i%2*w/2, y+i/2*28, w/2-4, 25), item.label, item.id == "selected") {
+		bounds := box(x+i%2*w/2, y+i/2*28, w/2-4, 25)
+		clicked := button(bounds, item.label, item.id == "selected")
+		ui.Hint(s, bounds, item.hint)
+		if clicked {
 			switch item.id {
 			case "batch":
 				seed := p.seed
