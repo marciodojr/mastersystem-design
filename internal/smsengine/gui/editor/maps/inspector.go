@@ -1,12 +1,9 @@
 package maps
 
 import (
-	"fmt"
 	"image"
 	"image/color"
 	"slices"
-	"strconv"
-	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
@@ -18,33 +15,32 @@ import (
 )
 
 const (
-	InspectorControl = 28
-	inspectorGap     = 8
-	brushPixels      = 64
-	brushInfoHeight  = 24
+	InspectorControl   = 28
+	inspectorGap       = 8
+	brushPreviewHeight = 76
 )
 
 type inspectorState struct {
-	SectionToggles                  map[string]bool
-	InspectorScroll                 [4]int
-	inspectorDrag                   bool
-	inspectorGrab                   int
-	entityPickupMode                bool
-	paintSceneryMode                bool
-	thumbnailZoom                   int
-	hideThumbnailGrid, thumbnailIDs bool
-	Search                          string
-	SearchField                     interaction.TextInput
-	filteredSlots                   []int
-	RevealPicker, PickerInvalid     bool
-	pickerKey                       [4]int
+	SectionToggles                map[string]bool
+	InspectorScroll               [4]int
+	inspectorDrag                 bool
+	inspectorGrab                 int
+	entityPickupMode              bool
+	paintSceneryMode              bool
+	thumbnailZoom                 int
+	hideThumbnailGrid, skipBlanks bool
+	Search                        string
+	SearchField                   interaction.TextInput
+	filteredGroups                []int
+	RevealPicker, PickerInvalid   bool
+	pickerKey                     [4]int
 }
 
 type InspectorLayout struct {
-	Tools                              []toolBox
-	BrushSection, Painting, Visibility image.Rectangle
-	Clip, Filter, Search               image.Rectangle
-	ScrollLimit                        int
+	Tools                    []toolBox
+	BrushSection, Visibility image.Rectangle
+	Clip, Filter, Search     image.Rectangle
+	ScrollLimit              int
 }
 
 func (room *Room) sectionOpen(section mapSection) bool {
@@ -63,22 +59,15 @@ func (w *Editor) layoutInspector(l *Layout) {
 	l.Clip = l.Sidebar.Inset(Inspector.Padding)
 	l.Clip.Max.X -= 8 // Reserve the inspector scroll track and resize edge.
 	visual := room.Tool.Layer() == 0
-	var heights [3]int
+	heights := make([]int, len(Inspector.Sections))
 	for i, section := range Inspector.Sections {
 		switch section.ID {
 		case "brush":
 			if visual {
 				heights[i] = InspectorControl
 				if room.sectionOpen(section) {
-					heights[i] += brushInfoHeight + brushPixels + 4 + InspectorControl
-					heights[i] += inspectorGap + ui.DropdownTriggerHeight + InspectorControl + 12 + max(48, tile.Side*room.pickerZoom())
-				}
-			}
-		case "painting":
-			if visual {
-				heights[i] = InspectorControl
-				if room.sectionOpen(section) {
-					heights[i] += InspectorControl + 4
+					heights[i] += brushPreviewHeight + 2*inspectorGap + 2*ui.IconOnlyButtonSize + ui.ToolbarButtonGap
+					heights[i] += inspectorGap + ui.DropdownTriggerHeight + InspectorControl + 12 + max(48, groupCell(room.pickerZoom()))
 				}
 			}
 		case "visibility":
@@ -136,8 +125,6 @@ func (w *Editor) layoutInspector(l *Layout) {
 		switch section.ID {
 		case "brush":
 			l.BrushSection = box
-		case "painting":
-			l.Painting = box
 		case "visibility":
 			l.Visibility = box
 		}
@@ -145,15 +132,19 @@ func (w *Editor) layoutInspector(l *Layout) {
 	if !visual || l.BrushSection.Dy() <= InspectorControl {
 		return
 	}
-	l.brush = l.BrushSection.Min.Add(image.Pt(0, InspectorControl+brushInfoHeight))
-	l.brushScale = brushPixels / tile.Side
+	preview := l.BrushSection
+	preview.Min.Y += InspectorControl + inspectorGap
+	preview.Max.Y = preview.Min.Y + brushPreviewHeight + min(36, max(0, l.BrushSection.Dy()-400))
+	l.BrushPreview, l.BrushInfo = preview, preview
+	l.BrushPreview.Max.X = preview.Min.X + preview.Dx()/2
+	l.BrushInfo.Min.X = l.BrushPreview.Max.X
 	y = l.TransformButton(0).Max.Y + inspectorGap
 	middle := l.BrushSection.Min.X + l.BrushSection.Dx()*3/5
 	l.Filter = image.Rect(l.BrushSection.Min.X, y, middle-4, y+ui.DropdownTriggerHeight)
 	l.Search = image.Rect(middle, y, l.BrushSection.Max.X, y+ui.DropdownTriggerHeight)
 	y += ui.DropdownTriggerHeight + InspectorControl + 12
 	l.PickerPanel = image.Rect(l.BrushSection.Min.X, y, l.BrushSection.Max.X, l.BrushSection.Max.Y)
-	l.PickerCell = tile.Side * room.pickerZoom()
+	l.PickerCell = groupCell(room.pickerZoom())
 	l.PickerColumns = max(1, (l.PickerPanel.Dx()-12)/l.PickerCell)
 	l.PickerRows = max(1, l.PickerPanel.Dy()/l.PickerCell)
 	l.Picker = image.Rectangle{Min: l.PickerPanel.Min, Max: l.PickerPanel.Min.Add(image.Pt(l.PickerColumns*l.PickerCell, l.PickerRows*l.PickerCell))}
@@ -179,36 +170,10 @@ func (l Layout) pickerLimit(count int) int {
 	return max(0, (count+l.PickerColumns-1)/l.PickerColumns-l.PickerRows)
 }
 
-func (room *Room) FilterPicker() {
-	room.filteredSlots = room.filteredSlots[:0]
-	if room.Search != "" {
-		query := strings.ToLower(room.Search)
-		base := 10
-		if strings.HasPrefix(query, "0x") {
-			query, base = query[2:], 16
-		}
-		if id, err := strconv.ParseUint(query, base, 16); err == nil {
-			for _, slot := range room.PickerSlots {
-				if uint64(slot) == id {
-					room.filteredSlots = append(room.filteredSlots, slot)
-				}
-			}
-		}
-	}
-	room.PickerInvalid = true
-}
-
-func (room *Room) VisibleSlots() []int {
-	if room.Search != "" {
-		return room.filteredSlots
-	}
-	return room.PickerSlots
-}
-
 func (room *Room) clampPicker(l Layout) {
-	slots := room.VisibleSlots()
+	slots := room.filteredGroups
 	if room.RevealPicker && l.PickerColumns > 0 {
-		if index := slices.Index(slots, room.Selected); index >= 0 {
+		if index := slices.Index(slots, room.groupIndex()); index >= 0 {
 			row := index / l.PickerColumns
 			room.PickerRow = min(max(room.PickerRow, row-l.PickerRows+1), row)
 		}
@@ -226,21 +191,26 @@ func InspectorHeader(box image.Rectangle) image.Rectangle {
 	return image.Rect(box.Min.X, box.Min.Y, box.Max.X, box.Min.Y+InspectorControl)
 }
 
-func (l Layout) TransformButton(i int) image.Rectangle {
-	if l.BrushSection.Dy() <= InspectorControl {
+func iconRow(bounds image.Rectangle, y, index, count int) image.Rectangle {
+	if bounds.Empty() {
 		return image.Rectangle{}
 	}
-	return inspectorCell(l.BrushSection, l.brush.Y+brushPixels+4, InspectorControl, i, 5)
+	bounds.Min.Y = y
+	bounds.Max.Y = y + ui.IconOnlyButtonSize
+	bar := ui.EditorToolbar{Toolbar: ui.Toolbar{Bounds: bounds}, Format: ui.IconOnly}
+	return bar.CenteredButton(index, count)
+}
+
+func (l Layout) TransformButton(i int) image.Rectangle {
+	return iconRow(l.BrushPreview.Union(l.BrushInfo), l.BrushPreview.Max.Y+inspectorGap+ui.IconOnlyButtonSize+ui.ToolbarButtonGap, i, len(Inspector.BrushControls))
+}
+
+func (l Layout) brushChoice(index int) image.Rectangle {
+	return iconRow(l.BrushPreview.Union(l.BrushInfo), l.BrushPreview.Max.Y+inspectorGap, index, len(Inspector.PaintTargets)+2*len(Inspector.BrushAttributes))
 }
 
 func (l Layout) BrushField(row, index int) image.Rectangle {
-	if l.BrushSection.Dy() <= InspectorControl {
-		return image.Rectangle{}
-	}
-	box := l.BrushSection
-	box.Min.X = l.brush.X + brushPixels + inspectorGap
-	box.Min.X += box.Dx() * 2 / 3
-	return inspectorCell(box, l.brush.Y+row*33, InspectorControl, index, 2)
+	return l.brushChoice(len(Inspector.PaintTargets) + row*2 + index)
 }
 
 func (room *Room) pickerZoom() int {
@@ -270,7 +240,7 @@ func (w *Editor) zoomTilePicker(cursor image.Point, layout Layout, delta float64
 	cell := cursor.Sub(layout.Picker.Min).Div(layout.PickerCell)
 	cell.X = min(max(0, cell.X), layout.PickerColumns-1)
 	cell.Y = min(max(0, cell.Y), layout.PickerRows-1)
-	slot := min(max(0, len(room.VisibleSlots())-1), (room.PickerRow+cell.Y)*layout.PickerColumns+cell.X)
+	slot := min(max(0, len(room.filteredGroups)-1), (room.PickerRow+cell.Y)*layout.PickerColumns+cell.X)
 	room.thumbnailZoom = zoom
 	next := w.Layout()
 	if next.PickerColumns > 0 {
@@ -285,16 +255,14 @@ func (l Layout) PickerOption(i int) image.Rectangle {
 		return image.Rectangle{}
 	}
 	box := l.BrushSection
-	box.Min.X += box.Dx() / 2
 	return inspectorCell(box, l.Filter.Max.Y+4, InspectorControl, i, 2)
 }
 
 func (l Layout) PaintTarget(i int) image.Rectangle {
-	body := l.Painting
-	body.Min.Y += InspectorControl
-	if body.Empty() {
-		body = l.Section("layers").Body
+	if !l.BrushPreview.Empty() {
+		return l.brushChoice(i)
 	}
+	body := l.Section("layers").Body
 	if body.Empty() {
 		return image.Rectangle{}
 	}
@@ -309,15 +277,15 @@ func (l Layout) PriorityFilter(i int) image.Rectangle {
 
 func (w *Editor) StepBrush(direction int, l Layout) {
 	room := &w.Room
-	slots := room.VisibleSlots()
+	slots := room.filteredGroups
 	if len(slots) < 2 {
 		return
 	}
-	index := slices.Index(slots, room.Selected)
+	index := slices.Index(slots, room.groupIndex())
 	if index < 0 && direction < 0 {
 		index = len(slots)
 	}
-	w.SetPanelSelection("active_tile", slots[(index+direction+len(slots))%len(slots)])
+	room.useGroup(slots[(index+direction+len(slots))%len(slots)])
 	room.RevealPicker = true
 	room.clampPicker(l)
 }
@@ -334,7 +302,7 @@ func (w *Editor) updateInspectorControls(cursor image.Point, clicked, pressed bo
 		if clicked && room.PickerFilter.ClickMenu(cursor, dropdown, graphics) {
 			room.PickerRow = 0
 			room.SyncPicker(graphics)
-			room.SelectFilteredTile()
+			room.selectFirstGroup()
 		}
 		return true
 	}
@@ -343,7 +311,7 @@ func (w *Editor) updateInspectorControls(cursor image.Point, clicked, pressed bo
 	}
 	if !l.Picker.Empty() {
 		room.clampPicker(l)
-		if room.updatePickerScroll(cursor, clicked && cursor.In(l.Clip), pressed, room.PickerScrollbar(l, len(room.VisibleSlots()))) {
+		if room.updatePickerScroll(cursor, clicked && cursor.In(l.Clip), pressed, room.PickerScrollbar(l, len(room.filteredGroups))) {
 			return true
 		}
 	}
@@ -394,26 +362,24 @@ func (w *Editor) updateInspectorControls(cursor image.Point, clicked, pressed bo
 	case cursor.In(l.Picker):
 		cell := cursor.Sub(l.Picker.Min).Div(l.PickerCell)
 		index := (room.PickerRow+cell.Y)*l.PickerColumns + cell.X
-		if slots := room.VisibleSlots(); index < len(slots) {
-			w.SetPanelSelection("active_tile", slots[index])
+		if slots := room.filteredGroups; index < len(slots) {
+			room.useGroup(slots[index])
 		}
 	case cursor.In(InspectorHeader(l.BrushSection)):
 		room.ToggleSection("brush")
-	case cursor.In(InspectorHeader(l.Painting)):
-		room.ToggleSection("painting")
 	default:
 		for i, control := range Inspector.TilesetControls {
 			if cursor.In(l.PickerOption(i)) {
 				switch control.Option {
 				case tilesetGrid:
 					room.hideThumbnailGrid = !room.hideThumbnailGrid
-				case tilesetIDs:
-					room.thumbnailIDs = !room.thumbnailIDs
+				case tilesetSkip:
+					room.skipBlanks = !room.skipBlanks
 				}
 				return true
 			}
 		}
-		if len(room.PickerSlots) == 0 {
+		if len(room.groups) == 0 {
 			return true
 		}
 		for row, control := range Inspector.BrushAttributes {
@@ -423,6 +389,7 @@ func (w *Editor) updateInspectorControls(cursor image.Point, clicked, pressed bo
 				}
 				switch control.Attribute {
 				case BrushPalette:
+					room.overridePalette = true
 					room.palette = uint8(value)
 					room.Redraw = true
 				case BrushPriority:
@@ -434,6 +401,7 @@ func (w *Editor) updateInspectorControls(cursor image.Point, clicked, pressed bo
 		for i, control := range Inspector.BrushControls {
 			if cursor.In(l.TransformButton(i)) {
 				if control.Action == len(RoomTransforms) {
+					room.overridePalette = false
 					room.Transform = tilemap.Identity
 				} else {
 					room.Transform = room.Transform.Then(RoomTransforms[control.Action])
@@ -441,22 +409,9 @@ func (w *Editor) updateInspectorControls(cursor image.Point, clicked, pressed bo
 				room.Redraw = true
 			}
 		}
-		for i, step := range Inspector.BrushNavigation {
-			if cursor.In(l.BrushNavigation(i)) {
-				w.StepBrush(step.Direction, l)
-				return true
-			}
-		}
+
 	}
 	return true
-}
-
-func (l Layout) BrushNavigation(i int) image.Rectangle {
-	if l.BrushSection.Dy() <= InspectorControl {
-		return image.Rectangle{}
-	}
-	box := image.Rect(l.brush.X+brushPixels+inspectorGap, 0, l.BrushField(0, 0).Min.X-64, 0)
-	return inspectorCell(box, l.brush.Y+33, InspectorControl, i, 2)
 }
 
 func (w *Editor) updatePickerSearch(cursor image.Point, clicked bool, l Layout) bool {
@@ -464,7 +419,7 @@ func (w *Editor) updatePickerSearch(cursor image.Point, clicked bool, l Layout) 
 	if r.Tool.Layer() == 2 {
 		return w.updateAssetSearch("entity_search", &r.Entities.Field, l.Section("definitions").searchBox().Intersect(l.Clip), cursor, clicked, nil, func() { r.definitionOffset = 0 })
 	}
-	return w.updateAssetSearch("tile_search", &r.SearchField, l.Search.Intersect(l.Clip), cursor, clicked, func(char rune) bool { return strings.ContainsRune("0123456789abcdefABCDEFxX", char) }, func() { r.FilterPicker(); r.PickerRow = 0 })
+	return w.updateAssetSearch("tile_search", &r.SearchField, l.Search.Intersect(l.Clip), cursor, clicked, nil, func() { r.FilterPicker(); r.PickerRow = 0 })
 }
 
 func (w *Editor) updateAssetSearch(id string, field *interaction.TextInput, bounds image.Rectangle, cursor image.Point, clicked bool, accept func(rune) bool, changed func()) bool {
@@ -474,7 +429,7 @@ func (w *Editor) updateAssetSearch(id string, field *interaction.TextInput, boun
 		field.Blur()
 		return false
 	}
-	next, captured := field.Update(w.Events, bounds, cursor, clicked, *value, child.MaxLength, accept)
+	next, captured := ui.EditTextInput(w.Face.Source, field, w.Events, bounds, cursor, clicked, *value, child.MaxLength, accept)
 	if next != *value {
 		*value = next
 		changed()
@@ -524,8 +479,6 @@ func (w *Editor) drawInspector(screen *ebiten.Image, l Layout, graphics tile.Pro
 		switch section.ID {
 		case "brush":
 			box = l.BrushSection
-		case "painting":
-			box = l.Painting
 		}
 		if box.Empty() {
 			continue
@@ -541,17 +494,15 @@ func (w *Editor) drawInspector(screen *ebiten.Image, l Layout, graphics tile.Pro
 		label := marker + section.Label
 		w.Label(clipped, label, header.Min.X+6, header.Min.Y+4, theme.Text)
 	}
-	for i, target := range Inspector.PaintTargets {
-		box := l.PaintTarget(i)
-		if !box.Overlaps(l.Clip) {
-			continue
+	if room.Tool == SelectCells {
+		for i, target := range Inspector.PaintTargets {
+			box := l.PaintTarget(i)
+			if !box.Overlaps(l.Clip) {
+				continue
+			}
+			active := room.SelectionScenery == (target.Tool == PaintScenery)
+			w.inspectorButton(clipped, box, target.SelectionLabel, active, true)
 		}
-		label, active := target.Label, room.Tool == target.Tool
-		if room.Tool == SelectCells {
-			label = target.SelectionLabel
-			active = room.SelectionScenery == (target.Tool == PaintScenery)
-		}
-		w.inspectorButton(clipped, box, label, active, true)
 	}
 	if l.Visibility.Dy() > InspectorControl {
 		w.drawVisibility(clipped, l)
@@ -589,85 +540,29 @@ func (w *Editor) drawVisibility(screen *ebiten.Image, l Layout) {
 	}
 }
 
-func (w *Editor) brushInfo(l Layout) string {
-	cursor := w.inspectorCursor()
-	for i, control := range Inspector.BrushControls {
-		if cursor.In(l.TransformButton(i).Intersect(l.Clip)) {
-			return control.Tooltip
-		}
-	}
-	for _, child := range Inspector.Children {
-		if child.ID == "selected_tile_label" && w.PanelChildVisible(child) {
-			return fmt.Sprintf("%s  ·  0x%03X", w.PanelChildLabel(child), w.Room.Selected)
-		}
-	}
-	return ""
-}
-
 func (w *Editor) drawBrushInspector(screen *ebiten.Image, l Layout, graphics tile.Project) {
 	room := &w.Room
-	enabled := len(room.PickerSlots) > 0
-	if enabled {
-		ui.DrawButtonLabel(screen, w.Face.Source, w.Short(w.brushInfo(l), l.BrushSection.Dx()-8), l.brush.Add(image.Pt(4, 3-brushInfoHeight)), theme.SecondaryText)
-		DrawScaled(screen, room.brush, l.brush, float64(l.brushScale))
-		if summary := brushOrientation(room.Transform); summary != "" {
-			ui.DrawButtonLabel(screen, w.Face.Source, summary, l.brush.Add(image.Pt(brushPixels+8, 6)), theme.SecondaryText)
-		}
-	}
-	for i, step := range Inspector.BrushNavigation {
-		w.inspectorButton(screen, l.BrushNavigation(i), step.Label, false, len(room.VisibleSlots()) > 1)
-	}
-	x := l.BrushField(0, 0).Min.X - 57
-	for row, control := range Inspector.BrushAttributes {
-		labelY := l.BrushField(row, 0).Min.Y + 6
-		ui.DrawButtonLabel(screen, w.Face.Source, control.Label, image.Pt(x, labelY), theme.SecondaryText)
-		selected := int(room.palette)
-		if control.Attribute == BrushPriority {
-			selected = priorityValue(room.Priority)
-		}
-		for value, label := range control.Choices {
-			w.inspectorButton(screen, l.BrushField(row, value), label, selected == value, enabled)
-			ui.Hint(screen, l.BrushField(row, value), "Set brush "+control.Label+" to "+label)
-		}
-	}
+	enabled := room.group.set != 0
+	w.drawActiveGroup(screen, l, graphics)
+	w.drawBrushChoices(screen, l, graphics, enabled)
 	for i, control := range Inspector.BrushControls {
 		w.transformControl(screen, l.TransformButton(i), control, brushTransformActive(room.Transform, control.Action), enabled)
 	}
-	w.drawTileBrowser(screen, l, graphics)
+	w.drawGroupBrowser(screen, l, graphics)
 }
 
 func (w *Editor) transformControl(screen *ebiten.Image, box image.Rectangle, control mapBrushControl, active, enabled bool) {
-	w.inspectorButton(screen, box, control.Label, active, enabled)
-	ui.Hint(screen, box, control.Tooltip)
-	if control.Icon >= 0 {
-		tint := theme.Text
-		if !enabled {
-			tint = theme.SecondaryText
+	hint := control.Tooltip
+	if w.Room.Tool == SelectCells {
+		hint = control.SelectionTooltip
+	}
+	w.brushButton(screen, box, hint, active, enabled, func(x, y float32, ink color.Color) {
+		if control.Action < len(RoomTransforms) {
+			tilepreview.DrawTransformIcon(screen, x, y, RoomTransforms[control.Action], ink)
+		} else {
+			drawResetIcon(screen, x, y, ink)
 		}
-		tilepreview.DrawTransformIcon(screen, float32(box.Min.X+box.Dx()/2), float32(box.Min.Y+box.Dy()/2), RoomTransforms[control.Icon], tint)
-	}
-}
-
-func brushOrientation(transform tilemap.Transform) string {
-	switch transform {
-	case tilemap.Identity:
-		return ""
-	case tilemap.FlipHorizontal:
-		return "Flip H"
-	case tilemap.FlipVertical:
-		return "Flip V"
-	case tilemap.Rotate90:
-		return "90°"
-	case tilemap.Rotate180:
-		return "180°"
-	case tilemap.Rotate270:
-		return "270°"
-	case tilemap.FlipDiagonal:
-		return "90° + flip V"
-	case tilemap.FlipAntidiagonal:
-		return "90° + flip H"
-	}
-	return ""
+	})
 }
 
 func brushTransformActive(transform tilemap.Transform, i int) bool {
@@ -683,71 +578,6 @@ func brushTransformActive(transform tilemap.Transform, i int) bool {
 	default:
 		return false
 	}
-}
-
-func (w *Editor) drawTileBrowser(screen *ebiten.Image, l Layout, graphics tile.Project) {
-	room := &w.Room
-	room.clampPicker(l)
-	w.drawAssetSearch(screen, "tile_search", l.Search, room.SearchField)
-	ui.DrawButtonLabel(screen, w.Face.Source, fmt.Sprintf("%d× thumbnails", room.pickerZoom()), image.Pt(l.Filter.Min.X, l.Filter.Max.Y+10), theme.SecondaryText)
-	for i, control := range Inspector.TilesetControls {
-		active := control.Option == tilesetGrid && !room.hideThumbnailGrid ||
-			control.Option == tilesetIDs && room.thumbnailIDs
-		w.inspectorButton(screen, l.PickerOption(i), control.Label, active, true)
-		ui.Hint(screen, l.PickerOption(i), "Toggle "+control.Label+" in the tile browser")
-	}
-
-	slots := room.VisibleSlots()
-	if len(slots) == 0 {
-		w.Label(screen, "No matching tiles", l.Picker.Min.X, l.Picker.Min.Y, theme.SecondaryText)
-		return
-	}
-	ui.FillRect(screen, l.PickerPanel, theme.Background)
-	start, end := assetWindow(room.PickerRow, l.PickerColumns, l.PickerRows, len(slots))
-	key := [4]int{start, end, l.PickerColumns, l.PickerRows}
-	size := image.Pt(l.PickerColumns, l.PickerRows).Mul(tile.Side)
-	if room.picker == nil || room.picker.Bounds().Size() != size {
-		if room.picker != nil {
-			room.picker.Deallocate()
-		}
-		room.picker = ebiten.NewImage(size.X, size.Y)
-		room.PickerInvalid = true
-	}
-	if room.PickerInvalid || key != room.pickerKey {
-		colors := Colors(room.MapPalettes(graphics))[room.palette]
-		pixels := image.NewRGBA(room.picker.Bounds())
-		for i, slot := range slots[start:end] {
-			tilepreview.Raster(pixels, image.Pt(i%l.PickerColumns, i/l.PickerColumns).Mul(tile.Side), graphics.Tiles[slot], colors, false)
-		}
-		room.picker.WritePixels(pixels.Pix)
-		room.pickerKey, room.PickerInvalid = key, false
-	}
-	DrawScaled(screen, room.picker, l.Picker.Min, float64(l.PickerCell/tile.Side))
-	if !room.hideThumbnailGrid {
-		tilepreview.Grid(screen, l.Picker.Min, l.PickerCell, l.PickerColumns, l.PickerRows, true, Workspace.GridColor)
-	}
-	for i, slot := range slots[start:end] {
-		origin := l.Picker.Min.Add(image.Pt(i%l.PickerColumns, i/l.PickerColumns).Mul(l.PickerCell))
-		box := image.Rectangle{Min: origin, Max: origin.Add(image.Pt(l.PickerCell, l.PickerCell))}
-		ui.Pointer(screen, box)
-		if ui.Hovered(screen, box) {
-			ui.Hint(screen, box, fmt.Sprintf("Use tile #%d for the brush", slot))
-		}
-		if slot == room.Selected {
-			outlineTile(screen, box, color.Black, 3)
-			outlineTile(screen, box.Inset(1), theme.Text, 1)
-			outlineTile(screen, box.Inset(2), theme.Accent, 1)
-		} else if w.inspectorCursor().In(box.Intersect(l.Clip)) {
-			outlineTile(screen, box, theme.Text, 1)
-		}
-		if room.thumbnailIDs {
-			id := box
-			id.Min.Y = id.Max.Y - 14
-			ui.FillRect(screen, id, theme.Background)
-			ui.DrawButtonLabel(screen.SubImage(id).(*ebiten.Image), w.Face.Source, strconv.Itoa(slot), id.Min, theme.Text)
-		}
-	}
-	theme.DrawScrollbar(screen, room.PickerScrollbar(l, len(slots)))
 }
 
 func outlineTile(screen *ebiten.Image, box image.Rectangle, tint color.Color, width float32) {

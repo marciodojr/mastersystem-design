@@ -87,3 +87,23 @@ func TestSheetExportRemapsOnlyNewSlots(t *testing.T) {
 		}
 	}
 }
+
+func TestRoomExportDropsUnusedSheetPatterns(t *testing.T) {
+	g := tile.NewProject()
+	g.EnsureCatalog()
+	a := tile.Tile{1, 2, 3}
+	if err := g.AddTiles(1, []tile.Tile{a, {4}, {5}, tile.FlipHorizontal.Apply(a)}); err != nil {
+		t.Fatal(err)
+	}
+	for i := 2; i < 5; i++ {
+		g.Catalog.Slots[i].SheetOnly = true
+	}
+	before := g.Clone()
+	cells := [][]tilemap.Cell{{{TileID: g.Catalog.Slots[4].ID}}}
+	m := Manifest{Tilemap: &cells, Rooms: []Room{{Scenery: [][]*tilemap.Cell{{{Tile: 3}}}}}}
+	out := g
+	mapping := m.compactSheetPatterns(&out)
+	if len(out.Tiles) != 3 || mapping[2].slot != -1 || mapping[3].slot != 2 || mapping[4].slot != 1 || mapping[4].flip.Apply(out.Tiles[1]) != g.Tiles[4] || !reflect.DeepEqual(g, before) {
+		t.Fatal("wrong export", mapping)
+	}
+}

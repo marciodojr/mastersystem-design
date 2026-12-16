@@ -54,7 +54,7 @@ func (field *TextInput) Pointer(in Input, bounds image.Rectangle, value string, 
 		}
 		now := time.Now()
 		delta := in.Cursor.Sub(field.clickPoint)
-		if now.Sub(field.lastClick) < 400*time.Millisecond && delta.X*delta.X+delta.Y*delta.Y <= 16 {
+		if withinDoubleClick(now.Sub(field.lastClick), delta) {
 			field.SelectAll(value)
 			return
 		}

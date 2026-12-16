@@ -305,3 +305,20 @@ func TestSheetTitleGroups(t *testing.T) {
 		t.Fatal(got)
 	}
 }
+
+func TestSetNameSelectAll(t *testing.T) {
+	v := &View{commandView(t)}
+	defer v.Dispose()
+	v.setName = &setNameEdit{name: "Café"}
+	v.setName.field.Focus(v.setName.name)
+	v.Events = interaction.Input{Primary: true, Keys: []string{"A"}, Text: []rune("a")}
+	v.updateSetName()
+	if a, b := v.setName.field.Selection(); a != 0 || b != 4 || v.setName.name != "Café" {
+		t.Fatal(a, b, v.setName.name)
+	}
+	v.Events = interaction.Input{Text: []rune("Gem")}
+	v.updateSetName()
+	if v.setName.name != "Gem" || v.EditRevision() != 0 {
+		t.Fatal("expected draft replacement")
+	}
+}

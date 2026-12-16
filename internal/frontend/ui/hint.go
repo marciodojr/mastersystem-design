@@ -18,6 +18,15 @@ func Hovered(screen *ebiten.Image, bounds image.Rectangle) bool {
 func Hint(screen *ebiten.Image, bounds image.Rectangle, description string) {
 	if Hovered(screen, bounds) && description != "" {
 		cursor.hint = description
+		cursor.hintAbove = 0
+	}
+}
+
+// PlaceHintAbove keeps a hovered field’s hint clear of the panel containing
+// its validation message. Store a relative offset for embedded surfaces.
+func PlaceHintAbove(screen *ebiten.Image, field, panel image.Rectangle) {
+	if Hovered(screen, field) {
+		cursor.hintAbove = cursor.point.Y - panel.Min.Y + 8
 	}
 }
 
@@ -35,6 +44,7 @@ func buttonHint(screen *ebiten.Image, bounds image.Rectangle, label string, icon
 		return
 	}
 	cursor.disabled = state == ButtonDisabled
+	cursor.hintAbove = 0
 	cursor.hint = label
 	if !iconOnly {
 		switch label {
@@ -60,6 +70,11 @@ func (theme Theme) DrawHint(screen *ebiten.Image, source *text.GoTextFaceSource,
 	face := &text.GoTextFace{Source: source, Size: ButtonFontSize}
 	width, _ := text.Measure(label, face, 0)
 	r := hintBounds(screen.Bounds(), cursor.point, int(width)+2*ButtonPadding, toolbar)
+	if cursor.hintAbove > 0 {
+		if y := cursor.point.Y - cursor.hintAbove - r.Dy(); y >= screen.Bounds().Min.Y {
+			r = r.Add(image.Pt(0, y-r.Min.Y))
+		}
+	}
 	FillRect(screen, r, theme.Canvas)
 	vector.StrokeRect(screen, float32(r.Min.X)+.5, float32(r.Min.Y)+.5, float32(r.Dx()-1), float32(r.Dy()-1), 1, theme.Border, false)
 	DrawButtonLabel(screen.SubImage(r.Inset(2)).(*ebiten.Image), source, label, r.Min.Add(image.Pt(ButtonPadding, (r.Dy()-buttonLineHeight)/2)), theme.Text)

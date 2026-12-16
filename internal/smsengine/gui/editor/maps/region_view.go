@@ -14,7 +14,7 @@ import (
 )
 
 func (s toolBox) Transform(i int) image.Rectangle {
-	return inspectorCell(s.Body, s.Body.Max.Y-28, 28, i, len(Inspector.BrushControls))
+	return iconRow(s.Body, s.Body.Max.Y-ui.IconOnlyButtonSize, i, len(Inspector.BrushControls))
 }
 
 func (r *Room) AttributeChoices() []string {

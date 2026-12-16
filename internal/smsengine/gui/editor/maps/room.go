@@ -10,7 +10,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
 	"github.com/marciodojr/mastersystem-design/internal/edit"
-	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
+
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/actor"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/mapui"
@@ -39,9 +39,9 @@ type Layout struct {
 	Picker         image.Rectangle
 	PickerPanel    image.Rectangle
 
-	PickerCell, PickerColumns, PickerRows, brushScale int
+	PickerCell, PickerColumns, PickerRows int
 	InspectorLayout
-	brush image.Point
+	BrushPreview, BrushInfo image.Rectangle
 }
 
 func (w *Editor) Layout() Layout {
@@ -218,11 +218,11 @@ type Room struct {
 	HideGrid bool
 	tilemap.Layers
 	Preview
-	Selected, PickerRow int
+	PickerRow int
 	inspectorState
+	groupBrowser
 	pickerDrag       bool
 	pickerGrab       int
-	TileCount        int
 	PickerFilter     editorview.TileSetFilter
 	PickerSlots      []int
 	Transform        tilemap.Transform
@@ -296,16 +296,8 @@ func (room *Room) MarkDirty() {
 
 func (room *Room) SyncPicker(project tile.Project) {
 	room.PickerSlots = project.AppendSetSlots(room.PickerSlots[:0], room.PickerFilter.Set, tilemap.PatternLimit)
-	room.FilterPicker()
+	room.syncGroups(project)
 	room.Redraw = true
-}
-
-func (room *Room) SelectFilteredTile() {
-	if len(room.PickerSlots) > 0 && !slices.Contains(room.PickerSlots, room.Selected) {
-		room.Selected = room.PickerSlots[0]
-		room.Transform = tilemap.Identity
-	}
-	room.RevealPicker = true
 }
 
 func (room *Room) PickerScrollbar(layout Layout, count int) ui.Scrollbar {
@@ -439,8 +431,8 @@ func (w *Editor) UpdateRoom(cursor image.Point, clicked, pressed bool) {
 	}
 	switch room.Tool {
 	case PaintTiles, PaintScenery:
-		if clicked && len(room.PickerSlots) > 0 {
-			room.beginPlacement(position)
+		if clicked && room.group.set != 0 {
+			w.beginPlacement(position)
 		}
 	case PaintSolid:
 		w.environmentPointer(cursor, clicked, pressed)
@@ -602,24 +594,6 @@ func (room *Room) RightClick(cursor image.Point, graphics tile.Project) {
 	}
 }
 
-func (room *Room) pickCell(cursor image.Point, graphics tile.Project) {
-	position, ok := room.CellAt(cursor)
-	if room.Visual == nil || !ok {
-		return
-	}
-	cell := room.Visual[position.Y][position.X]
-	room.Selected, room.Transform = cell.Tile, cell.Transform
-	room.palette, room.Priority = cell.Palette, cell.Priority
-	if !slices.Contains(room.PickerSlots, room.Selected) {
-		room.PickerFilter.Set = 0
-		room.SyncPicker(graphics)
-	}
-	room.Search = ""
-	room.FilterPicker()
-	room.RevealPicker = true
-	room.Redraw = true
-}
-
 func (w *Editor) drawRoomTools(screen *ebiten.Image, layout Layout) {
 	if layout.Rail.Empty() {
 		return
@@ -701,10 +675,13 @@ func (w *Editor) DrawRoom(screen *ebiten.Image) {
 		return
 	}
 	graphics, _ := w.Graphics()
+	if room.strokeProject != nil {
+		graphics = *room.strokeProject
+	}
 	if room.Redraw || room.preview == nil || room.renderedActors != w.Actors.EditRevision {
 		if room.preview == nil {
 			room.preview = ebiten.NewImage(tilemap.Columns*tile.Side, tilemap.Rows*tile.Side)
-			room.brush = ebiten.NewImage(tile.Side, tile.Side)
+
 			room.gameplayPreview = ebiten.NewImage(tilemap.Columns*tile.Side, tilemap.Rows*tile.Side)
 		}
 		room.render(graphics, w.Actors.Library)
@@ -763,12 +740,7 @@ func (room *Room) render(graphics tile.Project, library actor.Library) {
 	preview, sprites := room.RasterScene(graphics, library)
 	room.preview.WritePixels(preview.Pix)
 	room.gameplayPreview.WritePixels(sprites.Pix)
-	room.PickerInvalid = true
-	brush := image.NewRGBA(room.brush.Bounds())
-	if room.Selected >= 0 && room.Selected < len(graphics.Tiles) {
-		tilepreview.Raster(brush, image.Point{}, room.Transform.Apply(graphics.Tiles[room.Selected]), Colors(room.MapPalettes(graphics))[room.palette], false)
-	}
-	room.brush.WritePixels(brush.Pix)
+
 }
 
 func (room *Room) RasterScene(graphics tile.Project, library actor.Library) (*image.RGBA, *image.RGBA) {

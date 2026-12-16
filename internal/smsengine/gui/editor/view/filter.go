@@ -88,7 +88,7 @@ func (filter TileSetFilter) Draw(screen *ebiten.Image, face *text.GoTextFaceSour
 // DrawMenu renders the set selector at custom bounds.
 func (filter TileSetFilter) DrawMenu(screen *ebiten.Image, face *text.GoTextFaceSource, dropdown ui.Dropdown, project tile.Project) {
 	sets := TileSetChoices(project)
-	caption := "All tiles"
+	caption := "All tile sets"
 	for _, set := range sets {
 		if set.ID == filter.Set {
 			caption = set.Name
@@ -101,7 +101,7 @@ func (filter TileSetFilter) DrawMenu(screen *ebiten.Image, face *text.GoTextFace
 	}
 	for row := range dropdown.VisibleRows(min(visibleTileSets, len(sets)+1-filter.first)) {
 		index := filter.first + row
-		name, id := "All tiles", tile.SetID(0)
+		name, id := "All tile sets", tile.SetID(0)
 		if index > 0 {
 			name, id = sets[index-1].Name, sets[index-1].ID
 		}

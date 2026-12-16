@@ -1,6 +1,7 @@
 package tile
 
 import (
+	"image"
 	"path/filepath"
 	"reflect"
 	"testing"
@@ -73,5 +74,60 @@ func TestSheetGroupsSurviveEditingDuplicationAndResize(t *testing.T) {
 	q.Catalog.Sheets[0].Groups[0].Width = 10
 	if q.Validate() == nil {
 		t.Fatal("project accepted a group beyond its sheet")
+	}
+}
+
+func TestFrameSheetAndGroups(t *testing.T) {
+	p := NewProject()
+	id, err := p.SizeSheet(0, "Poses", 1, 1, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pixels, _ := p.SheetPixels(id)
+	pixels[0][0] = 1
+	p, err = p.PaintSheet(id, pixels, map[image.Point]byte{{-16, -8}: 2}, 0, MaxTiles)
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "poses.json")
+	if err := p.Save(path); err != nil {
+		t.Fatal(err)
+	}
+	p, err = Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, _ := p.SheetFor(id)
+	keep, err := p.NonblankCells(id, image.Rect(0, 0, 3, 2), nil)
+	if err != nil || s.Columns != 3 || s.Rows != 2 || len(s.Cells) != 6 || len(keep) != 2 || !keep[image.Pt(0, 0)] || !keep[image.Pt(2, 1)] {
+		t.Fatal(s, keep, err)
+	}
+	r := image.Rect(0, 0, 2, 2)
+	frames, err := s.GroupFrames(r, image.Pt(1, 1), "Walk")
+	if err != nil || len(frames) != 4 || frames[2].Name != "Walk 3" || frames[2].Bounds().Min != image.Pt(0, 1) {
+		t.Fatal(frames, err)
+	}
+	frames[0].PoseOnly = true
+	p, err = p.WithGroups(id, frames)
+	if err != nil {
+		t.Fatal(err)
+	}
+	original := p.Clone()
+	if _, err = p.FrameSheet(id, image.Rect(1, 0, 3, 2), 0); err == nil {
+		t.Fatal("lost group")
+	}
+	next, err := p.FrameSheet(id, image.Rect(-1, -1, 3, 2), 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ns, _ := next.SheetFor(id)
+	if !reflect.DeepEqual(p, original) || ns.Groups[0].Bounds().Min != image.Pt(1, 1) || len(ns.Cells) != 12 || !ns.Groups[0].PoseOnly || ns.Cells[5] != s.Cells[0] {
+		t.Fatal("bounds changed identities", ns)
+	}
+	if _, err := ns.GroupFrames(r, image.Pt(1, 1), "Walk"); err == nil {
+		t.Fatal("duplicate batch")
+	}
+	if _, err := ns.GroupFrames(r, image.Pt(3, 1), "Jump"); err == nil {
+		t.Fatal("partial frame")
 	}
 }

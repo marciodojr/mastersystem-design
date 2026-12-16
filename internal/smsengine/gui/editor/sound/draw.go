@@ -172,13 +172,13 @@ func (e *editor) drawChannel(screen *ebiten.Image, channel int, name string) {
 func (e *editor) drawNumber(screen *ebiten.Image, caption string, number numberControl, value int) {
 	position, field, slider := e.layout().number(number)
 	e.label(screen, caption, position.X, position.Y, ui.CompactFontSize, buttonTheme.SecondaryText)
-	label := strconv.Itoa(value)
 	edit := e.numberEdit
 	active := edit != nil && edit.control == number
 	if active {
-		label = edit.text
+		buttonTheme.DrawTextInput(screen, e.face, field, edit.input, edit.text, "", true)
+	} else {
+		e.button(screen, field, strconv.Itoa(value), false)
 	}
-	e.button(screen, field, label, active && edit.replace)
 	ui.CursorTarget(screen, field, ebiten.CursorShapeText)
 	ui.Hint(screen, field, "Enter a value for "+caption)
 	if active {

@@ -210,7 +210,7 @@ func (v palettePass) form(r image.Rectangle) {
 		if v.s != nil {
 			theme.DrawTextInput(v.s, v.Face.Source, field, p.Field, p.Name, "Palette name", true)
 		} else {
-			p.Name, _ = p.Field.Update(v.Events, field, v.cursor, v.click, p.Name, 64, nil)
+			p.Name, _ = ui.EditTextInput(v.Face.Source, &p.Field, v.Events, field, v.cursor, v.click, p.Name, 64, nil)
 			if v.Events.Pressed("confirm") {
 				v.Apply(p.Action, 0)
 				return

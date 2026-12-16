@@ -22,6 +22,7 @@ func (m Manifest) compactSheetPatterns(g *tile.Project) []exportedPattern {
 	if fixed >= len(slots) {
 		return nil
 	}
+	used := m.roomPatterns(slots)
 	lookup := make(map[tile.Tile]int)
 	mapping := make([]exportedPattern, len(slots))
 	catalog := *g.Catalog
@@ -29,6 +30,10 @@ func (m Manifest) compactSheetPatterns(g *tile.Project) []exportedPattern {
 	patterns := make([]tile.Tile, 0, len(slots))
 	for i, pattern := range g.Tiles {
 		if i >= fixed {
+			if used != nil && !used[slots[i].ID] {
+				mapping[i].slot = -1
+				continue
+			}
 			if slot, flip, found := tile.MatchFlips(lookup, pattern); found {
 				mapping[i] = exportedPattern{slot, flip}
 				continue
@@ -78,4 +83,35 @@ func (m Manifest) fixedSlots(slots []tile.TileSlot) int {
 		}
 	}
 	return fixed
+}
+
+// Without rooms a program may load the sheet directly. Only omit unreferenced
+// sheet-only slots when room data supplies an explicit set of references.
+func (m Manifest) roomPatterns(slots []tile.TileSlot) map[tile.TileID]bool {
+	if m.Tilemap == nil {
+		return nil
+	}
+	used := map[tile.TileID]bool{}
+	mark := func(c tilemap.Cell) {
+		if c.TileID != 0 {
+			used[c.TileID] = true
+		} else if c.Tile >= 0 && c.Tile < len(slots) {
+			used[slots[c.Tile].ID] = true
+		}
+	}
+	for _, room := range append([]Room{m.primaryRoom()}, m.Rooms...) {
+		for _, row := range room.Tilemap {
+			for _, c := range row {
+				mark(c)
+			}
+		}
+		for _, row := range room.Scenery {
+			for _, c := range row {
+				if c != nil {
+					mark(*c)
+				}
+			}
+		}
+	}
+	return used
 }

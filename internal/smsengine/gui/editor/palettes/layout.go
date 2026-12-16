@@ -204,7 +204,7 @@ func (v palettePass) browser(b image.Rectangle) bool {
 		if v.s != nil {
 			theme.DrawTextInput(v.s, v.Face.Source, field, p.Search, p.Query, "Find palette", true)
 		} else {
-			q, captured := p.Search.Update(v.Events, field, v.cursor, v.click, p.Query, 48, nil)
+			q, captured := ui.EditTextInput(v.Face.Source, &p.Search, v.Events, field, v.cursor, v.click, p.Query, 48, nil)
 			if q != p.Query {
 				p.Query = q
 				p.Offset = 0
@@ -281,7 +281,7 @@ func (v palettePass) gallery(r image.Rectangle) bool {
 	if v.s != nil {
 		theme.DrawTextInput(v.s, v.Face.Source, field, p.Search, p.Query, "Search palettes", true)
 	} else {
-		q, captured := p.Search.Update(v.Events, field, v.cursor, v.click, p.Query, 48, nil)
+		q, captured := ui.EditTextInput(v.Face.Source, &p.Search, v.Events, field, v.cursor, v.click, p.Query, 48, nil)
 		if q != p.Query {
 			p.Query = q
 			p.GalleryOffset = 0

@@ -2,6 +2,7 @@ package editor
 
 import (
 	"os"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -392,5 +393,126 @@ func TestTilesSaveFailureRetryAndCleanRepeat(t *testing.T) {
 	w.restore(true)
 	if w.hasUnsavedChanges() || !reflect.DeepEqual(read(), saved) {
 		t.Fatal("Redo missed saved position")
+	}
+}
+
+func TestReplacementDiscardCommitsOnlyAfterOpen(t *testing.T) {
+	w := openGraphicsFixture(t, "gotiles")
+	w.Layout(848, 620)
+	a, view := w.project, w.tiles
+	paint := func(index int) {
+		w.History.Begin(history.Tiles)
+		state := w.tiles.CaptureHistory()
+		state.Project.Tiles[0][index] ^= 1
+		w.tiles.RestoreHistory(state)
+		w.History.Finish(history.Tiles)
+	}
+	paint(2)
+	if err := w.save(); err != nil {
+		t.Fatal(err)
+	}
+	saved := view.CaptureHistory().Project
+	disk, err := os.ReadFile(a.Manifest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	paint(63)
+	dirty := view.CaptureHistory().Project
+	bad := t.TempDir()
+	if err := os.WriteFile(filepath.Join(bad, "smsengine.json"), []byte("{"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	send := func(in interaction.Input) {
+		t.Helper()
+		if err := w.dispatch(in); err != nil {
+			t.Fatal(err)
+		}
+	}
+	enter := interaction.Input{Keys: []string{"Enter"}}
+	w.Folder = bad
+	w.showDialog(shell.FolderDialog)
+	send(enter)
+	if w.Dialog != shell.ReplaceDialog {
+		t.Fatal("missing discard prompt")
+	}
+	send(enter)
+	if w.Dialog != shell.FolderDialog || w.FolderError == "" || !w.FolderField.Focused() || w.tiles != view || w.project.Root != a.Root || !w.hasUnsavedChanges() || !reflect.DeepEqual(dirty, view.CaptureHistory().Project) {
+		t.Fatal("failed open lost the drawing or recovery prompt")
+	}
+	send(interaction.Input{Keys: []string{"Escape"}})
+	send(interaction.Input{Primary: true, Keys: []string{"Z"}})
+	if w.hasUnsavedChanges() || !reflect.DeepEqual(saved, view.CaptureHistory().Project) {
+		t.Fatal("undo lost save point")
+	}
+	send(interaction.Input{Primary: true, Keys: []string{"Y"}})
+	if !reflect.DeepEqual(dirty, view.CaptureHistory().Project) {
+		t.Fatal("redo lost pending stroke")
+	}
+	b := t.TempDir()
+	if err := os.CopyFS(b, os.DirFS("../../../../romkit/examples/gopickuproom")); err != nil {
+		t.Fatal(err)
+	}
+	w.ConfirmFolder(b)
+	if w.Dialog != shell.ReplaceDialog {
+		t.Fatal("retry skipped discard prompt")
+	}
+	send(interaction.Input{Cursor: w.DialogLayout().Confirm.Min, Left: interaction.Button{Clicked: true, Down: true}})
+	send(interaction.Input{})
+	if w.project.Root != b || w.Dialog != shell.NoDialog || w.hasUnsavedChanges() || w.canRestore(false) || w.canRestore(true) {
+		t.Fatal("replacement retained history or failed to open B")
+	}
+	if data, err := os.ReadFile(a.Manifest); err != nil || !reflect.DeepEqual(data, disk) {
+		t.Fatal("discard changed A on disk", err)
+	}
+	if err := w.open(a.Root); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(saved, w.tiles.CaptureHistory().Project) {
+		t.Fatal("reopened drawing differs from save point")
+	}
+}
+
+func TestCloseCancelKeepsUndoAndRedo(t *testing.T) {
+	w := openGraphicsFixture(t, "gotiles")
+	w.Layout(848, 620)
+	paint := func(index int) {
+		w.History.Begin(history.Tiles)
+		state := w.tiles.CaptureHistory()
+		state.Project.Tiles[0][index] ^= 1
+		w.tiles.RestoreHistory(state)
+		w.History.Finish(history.Tiles)
+	}
+	send := func(in interaction.Input) {
+		t.Helper()
+		if err := w.dispatch(in); err != nil {
+			t.Fatal(err)
+		}
+	}
+	undo := interaction.Input{Primary: true, Keys: []string{"Z"}}
+	redo := interaction.Input{Primary: true, Keys: []string{"Y"}}
+	paint(2)
+	first := w.tiles.CaptureHistory().Project
+	paint(63)
+	second := w.tiles.CaptureHistory().Project
+	send(undo)
+	for _, cancel := range []interaction.Input{{Keys: []string{"Escape"}}, {Cursor: w.DialogLayout().Cancel.Min, Left: interaction.Button{Clicked: true, Down: true}}} {
+		if err := w.requestClose(); err != nil || w.Dialog != shell.CloseDialog {
+			t.Fatal("missing project close question", err)
+		}
+		send(cancel)
+		send(interaction.Input{Cursor: cancel.Cursor})
+		if w.Dialog != shell.NoDialog || !w.hasUnsavedChanges() || !reflect.DeepEqual(first, w.tiles.CaptureHistory().Project) {
+			t.Fatal("cancellation changed pending stroke")
+		}
+		send(redo)
+		if !reflect.DeepEqual(second, w.tiles.CaptureHistory().Project) {
+			t.Fatal("lost pending redo")
+		}
+		send(undo)
+		send(undo)
+		if w.hasUnsavedChanges() || w.canRestore(false) {
+			t.Fatal("could not reach clean baseline")
+		}
+		send(redo)
 	}
 }

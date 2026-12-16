@@ -331,6 +331,7 @@ func TestImportComparison(t *testing.T) {
 		t.Fatal("pan and zoom must follow the view")
 	}
 	click("cancel")
+	confirmImportDiscard(t, w)
 	if w.importer != nil || w.canRestore(false) || w.hasUnsavedChanges() {
 		t.Fatal("cancel changed history")
 	}

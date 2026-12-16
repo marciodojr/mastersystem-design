@@ -47,7 +47,7 @@ func generateTileControls(data []byte) ([]byte, error) {
 	}
 	groups := []group{
 		{"history", []string{"undo", "redo"}},
-		{"sheet", strings.Fields("open room inPlace detach confirm apply hint place applySize create")},
+		{"sheet", strings.Fields("groups fillRegion colors newGroup slice frame whole pose visible renameGroup removeGroup groupName prefix confirmSlice confirmFrame confirmRemove open room inPlace detach confirm apply hint place applySize create")},
 		{"preview", strings.Fields("region repeat compare")},
 		{"palettes", strings.Fields("primary alternate")},
 		{"channels", strings.Fields("red green blue")},
@@ -56,7 +56,7 @@ func generateTileControls(data []byte) ([]byte, error) {
 		{"batch", strings.Fields("batch open selected all")},
 		{"library", strings.Fields("browse publish")},
 		{"sets", strings.Fields("artwork new_sheet resize_sheet rename duplicate remove")},
-		{"importer", strings.Fields("info settings colors undo redo selectPixels selectTiles fillSelection pencil pick erase crop cropDrag cropArea cropMove cropResize cropReset cropFile uncrop lines origins smaller fit larger useCrop full tool title preview name columns rows ratio native optimize exact background destination none base scenery x y source scene original indexed readOnly reset apply cancel up")},
+		{"importer", strings.Fields("info settings colors undo redo selectPixels selectTiles skipBlank fillSelection pencil pick erase crop cropDrag cropArea cropMove cropResize cropReset cropFile uncrop lines origins smaller fit larger useCrop full tool title preview name columns rows ratio native optimize exact background destination none base scenery x y source scene original indexed readOnly reset apply cancel up")},
 		{"browser", tileui.Browser.Commands()},
 	}
 	for name := range c.Groups {

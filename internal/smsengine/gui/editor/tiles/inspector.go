@@ -101,6 +101,9 @@ func (e *editor) inspect(s *ebiten.Image, l editorLayout, left, right bool) {
 	if generatedTileTransforms.Visible {
 		total += 58
 	}
+	if e.sheet != nil && e.sheet.groupsOpen {
+		total = groupHeader + groupRow*(len(e.sheet.layout.Groups)+1)
+	}
 	if s == nil {
 		wheel := e.Events.WheelY
 		p.scroll -= int(wheel * 38)
@@ -121,6 +124,10 @@ func (e *editor) inspect(s *ebiten.Image, l editorLayout, left, right bool) {
 		return left && hit(b)
 	}
 	if e.sheet != nil {
+		if e.sheet.groupsOpen {
+			e.groupPanel(s, box(x, y, w, total), button)
+			return
+		}
 		e.drawSheetInfo(s, box(x, y, w, sheetHeight), button)
 		y += sheetHeight
 	}

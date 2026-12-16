@@ -316,3 +316,55 @@ func TestSheetSearchAndPaintShareHistory(t *testing.T) {
 		t.Fatal("drawing must drop query redo")
 	}
 }
+
+func TestMapGroupBlankPolicyAndCancel(t *testing.T) {
+	w := openGraphicsFixture(t, "gopickuproom")
+	state := w.tiles.CaptureHistory()
+	id, err := state.Project.SizeSheet(0, "Items", 2, 1, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pixels, err := state.Project.SheetPixels(id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pixels[0][0] = 3
+	state.Project, err = state.Project.PaintSheet(id, pixels, nil, 0, 512)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.tiles.RestoreHistory(state)
+	w.selectTab(shell.MapTab)
+	before := w.Map.Room.Snapshot().Layers
+	r := &w.Map.Room
+	r.Search = "Items"
+	r.FilterPicker()
+	l := w.Map.Layout()
+	click := func(at image.Point) { w.Map.UpdateRoom(at, true, true); w.Map.UpdateRoom(at, false, false) }
+	click(l.Picker.Min.Add(image.Pt(2, 2)))
+	click(l.PickerOption(1).Min)
+	at := r.ContentOrigin().Add(image.Pt(2, 2))
+	w.Map.UpdateRoom(at, true, true)
+	if w.placing != nil || r.Visual[0][0] == before.Visual[0][0] || r.Visual[0][1] != before.Visual[0][1] {
+		t.Fatal("blank policy", r.BrushName(), r.Visual[0][:2])
+	}
+	r.Placement.Cancel()
+	if !reflect.DeepEqual(before, r.Layers) || r.Dirty {
+		t.Fatal("cancel changed workspace")
+	}
+	click(l.PickerOption(1).Min)
+	w.Map.UpdateRoom(at, true, true)
+	w.Map.UpdateRoom(at.Add(image.Pt(2*r.CellSize(), 0)), false, false)
+	if r.Visual[0][1] == before.Visual[0][1] || r.Visual[0][2] != r.Visual[0][0] || r.Visual[0][3] != r.Visual[0][1] {
+		t.Fatal("incomplete group drag", r.Visual[0][:4])
+	}
+	after := w.Map.Room.Snapshot().Layers
+	w.Map.Room.RestoreHistory(false)
+	if !reflect.DeepEqual(w.Map.Room.Layers, before) {
+		t.Fatal("undo placement")
+	}
+	w.Map.Room.RestoreHistory(true)
+	if !reflect.DeepEqual(w.Map.Room.Layers, after) {
+		t.Fatal("redo placement")
+	}
+}

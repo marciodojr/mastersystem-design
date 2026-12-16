@@ -53,6 +53,7 @@ type editor struct {
 	recordSearch     func(func(bool))
 	typing           interaction.TextRun
 	sheet            *sheetView
+	patternUses      func(map[int]bool) (int, int)
 	checkSheet       func(tile.Project) (string, error)
 	Events           interaction.Input
 	tileSession

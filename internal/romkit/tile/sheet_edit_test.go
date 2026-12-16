@@ -1,6 +1,7 @@
 package tile
 
 import (
+	"path/filepath"
 	"reflect"
 	"slices"
 	"testing"
@@ -107,5 +108,37 @@ func TestStoredPatterns(t *testing.T) {
 	}
 	if len(next.Catalog.Sheets[0].Stored) != 1 {
 		t.Fatal("unused stored pattern retained")
+	}
+}
+
+func TestSheetCellRoundTrip(t *testing.T) {
+	p := NewProject()
+	p.EnsureCatalog()
+	if err := p.AddTiles(1, []Tile{{1, 2, 3}}); err != nil {
+		t.Fatal(err)
+	}
+	s := Sheet{Set: 1, Columns: 3, Rows: 2, Cells: []SheetCell{
+		{2, Identity, 0}, {1, Identity, 0}, {2, FlipHorizontal, 1},
+		{2, Rotate90, 0}, {1, Identity, 0}, {2, Identity, 0},
+	}}
+	p.Catalog.Sheets = []Sheet{s}
+	before, err := p.SheetPixels(s.Set)
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "sheet.json")
+	if err := p.Save(path); err != nil {
+		t.Fatal(err)
+	}
+	got, err := Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if sheet, ok := got.SheetFor(s.Set); !ok || !reflect.DeepEqual(sheet, s) {
+		t.Fatalf("sheet changed on reload: %+v", sheet)
+	}
+	after, err := got.SheetPixels(s.Set)
+	if err != nil || !slices.Equal(before, after) {
+		t.Fatalf("rendered sheet changed on reload: %v", err)
 	}
 }

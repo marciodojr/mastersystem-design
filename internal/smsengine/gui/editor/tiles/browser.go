@@ -97,9 +97,20 @@ func (e *editor) drawMenus(s *ebiten.Image, l editorLayout) {
 	if e.setName != nil {
 		r := box(l.browser.Min.X+6, l.browser.Min.Y+6, l.browser.Dx()-12, 36)
 		rect(s, r, theme.Canvas)
-		theme.DrawTextInput(s, e.face, box(r.Min.X, r.Min.Y, r.Dx()-240, 36), e.setName.field, e.setName.name, tileLabels["set_name"], true)
+		prompt := tileLabels["set_name"]
+		if e.setName.groupAction != "" {
+			prompt = sheetLabel("groupName")
+			if e.setName.groupAction == "slice" {
+				prompt = sheetLabel("prefix")
+			}
+		}
+		theme.DrawTextInput(s, e.face, l.nameField(), e.setName.field, e.setName.name, prompt, true)
 		e.caption(s, box(r.Max.X-230, r.Min.Y, 230, 36), interaction.ConfirmationHelp(tileLabels["set_help"]))
 	}
+}
+
+func (l editorLayout) nameField() image.Rectangle {
+	return box(l.browser.Min.X+6, l.browser.Min.Y+6, l.browser.Dx()-252, 36)
 }
 
 func (e *editor) tileOp(id string) {

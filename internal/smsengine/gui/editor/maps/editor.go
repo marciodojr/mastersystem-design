@@ -14,7 +14,7 @@ import (
 
 type Editor struct {
 	*shell.State
-	SelectedTile    func() int
+	CommitBrush     func(tile.Project) error
 	Actors          *actorview.State
 	Palettes        *palettes.Editor
 	Graphics        func() (tile.Project, [][]int)
@@ -31,7 +31,9 @@ type Editor struct {
 
 var theme = ui.DefaultTheme()
 
-func (w *Editor) Activate() { w.Room.RevealPicker = true }
+func (w *Editor) Activate() {
+	w.Room.RevealPicker = true
+}
 func (w *Editor) Deactivate() {
 	w.Room.Scroll = ui.CanvasScroll{}
 	w.Room.Pan = ui.CanvasPan{}

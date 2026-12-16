@@ -25,20 +25,6 @@ func (w *State) LogTop() int {
 	return ToolbarHeight + ui.EditorToolbarHeight + ui.WorkspaceStatusGap
 }
 
-func (w *State) TextBox(screen *ebiten.Image, bounds image.Rectangle, value string) {
-	ui.CursorTarget(screen, bounds, ebiten.CursorShapeText)
-	runes := []rune(value + "▏")
-	for len(runes) > 1 {
-		size, _ := text.Measure(string(runes), w.Face, 0)
-		if size < float64(bounds.Dx()-20) {
-			break
-		}
-		runes = runes[1:]
-	}
-	ui.FillRect(screen, bounds, theme.Accent)
-	w.Label(screen, string(runes), bounds.Min.X+10, bounds.Min.Y+8, theme.Text)
-}
-
 func (w *State) Short(value string, maxWidth int) string {
 	value = strings.SplitN(value, "\n", 2)[0]
 	runes := []rune(value)

@@ -55,17 +55,6 @@ func (room *Room) CanvasStatus(cell image.Point, hover bool) string {
 		return tool
 	}
 	status := fmt.Sprintf("%s    Cell %d,%d", tool, cell.X, cell.Y)
-	if room.Tool.Layer() == 0 || room.Tool == SelectCells {
-		pattern := &room.Visual[cell.Y][cell.X]
-		if room.Tool == PaintScenery {
-			pattern = room.Scenery[cell.Y][cell.X]
-		} else if room.Tool == SelectCells {
-			pattern = room.artworkCell(cell)
-		}
-		if pattern != nil {
-			status += fmt.Sprintf("    Tile %d    P%d", pattern.Tile, pattern.Palette)
-		}
-	}
 	return status
 }
 
@@ -97,6 +86,8 @@ func (w *Editor) drawRoomViewport(screen *ebiten.Image, panel ui.CanvasPanel, gr
 	}
 	if hover && room.Tool == PaintSolid && room.Env.Operation != "inspect" {
 		room.Footprint(cell, func(p image.Point) { theme.DrawCanvasHover(view, origin.Add(p.Mul(room.CellSize())), room.CellSize()) })
+	} else if hover && room.Tool.Layer() == 0 && room.group.set != 0 {
+		room.drawGroupFootprint(view, origin, cell)
 	} else if hover {
 		theme.DrawCanvasHover(view, origin.Add(cell.Mul(room.CellSize())), room.CellSize())
 	}

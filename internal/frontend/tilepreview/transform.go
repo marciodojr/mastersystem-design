@@ -2,7 +2,6 @@ package tilepreview
 
 import (
 	"image/color"
-	"math"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
@@ -35,16 +34,18 @@ func DrawTransformIcon(screen *ebiten.Image, cx, cy float32, transform tilemap.T
 		if transform == tilemap.Rotate270 {
 			direction = -1
 		}
-		var lastX, lastY float32
-		for step := range 25 {
-			angle := math.Pi/12 + float64(step)*(5*math.Pi/3)/24
-			x, y := direction*float32(11*math.Cos(angle)), float32(11*math.Sin(angle))
-			if step > 0 {
-				line(lastX, lastY, x, y)
-			}
-			lastX, lastY = x, y
-		}
-		line(lastX, lastY, lastX-7*direction, lastY)
-		line(lastX, lastY, lastX, lastY-7)
+		// The arrow turns a quarter circle around the corner of a tile.
+		var path vector.Path
+		path.MoveTo(cx-8*direction, cy+4)
+		path.QuadTo(cx-8*direction, cy-6, cx+3*direction, cy-6)
+		path.LineTo(cx+6*direction, cy-6)
+		path.MoveTo(cx+2*direction, cy-10)
+		path.LineTo(cx+6*direction, cy-6)
+		path.LineTo(cx+2*direction, cy-2)
+		var opts vector.DrawPathOptions
+		opts.ColorScale.ScaleWithColor(tint)
+		opts.AntiAlias = true
+		vector.StrokePath(screen, &path, &vector.StrokeOptions{Width: ui.ButtonIconStroke}, &opts)
+		vector.StrokeRect(screen, cx+4*direction-4, cy, 8, 8, ui.ButtonIconStroke, tint, true)
 	}
 }

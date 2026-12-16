@@ -23,12 +23,13 @@ type Sheet struct {
 // SheetGroup names a rectangle in tile coordinates, relative to the saved
 // sheet. IDs are local to the sheet and independent of pattern or slot IDs.
 type SheetGroup struct {
-	ID     uint64 `json:"id"`
-	Name   string `json:"name"`
-	X      int    `json:"x"`
-	Y      int    `json:"y"`
-	Width  int    `json:"width"`
-	Height int    `json:"height"`
+	PoseOnly bool   `json:"poseOnly,omitempty"`
+	ID       uint64 `json:"id"`
+	Name     string `json:"name"`
+	X        int    `json:"x"`
+	Y        int    `json:"y"`
+	Width    int    `json:"width"`
+	Height   int    `json:"height"`
 }
 
 // ValidateGroups allows overlapping rectangles and blank tiles. Trailing

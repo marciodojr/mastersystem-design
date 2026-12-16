@@ -81,7 +81,7 @@ func (e *editor) capture(area image.Rectangle) patch {
 func (e *editor) applyPixels(action string) {
 	a := e.region()
 	r := a.area()
-	if e.art.mask != nil && action != "clear" {
+	if e.art.mask != nil && action != "clear" && action != "fillRegion" {
 		e.report("Use a rectangle for copy, paste and transforms.", true)
 		return
 	}
@@ -127,6 +127,8 @@ func (e *editor) applyPixels(action string) {
 	for i, v := range src.data {
 		x, y := i%w, i/w
 		switch action {
+		case "fillRegion":
+			v = e.selectedColor
 		case "clear":
 			v = 0
 		case "paste":
@@ -147,7 +149,10 @@ func (e *editor) applyPixels(action string) {
 			changed = true
 		}
 	}
-	if changed {
+	if changed && action == "fillRegion" && e.sheet != nil {
+		next, err := e.project.FillSheet(e.sheet.layout.Set, e.sheet.pixels, e.sheetLimit())
+		e.reviewSheet(next, err, false)
+	} else if changed {
 		e.finishPixels()
 	}
 }

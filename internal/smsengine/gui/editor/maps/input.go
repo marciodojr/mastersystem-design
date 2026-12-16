@@ -80,7 +80,7 @@ func (w *Editor) UpdateMap(cursor image.Point, clicked, pressed bool) {
 			x, y, zoom := w.Events.CanvasWheel()
 			w.Room.ZoomByWheel(cursor, zoom)
 			w.Room.ScrollBy(x, y)
-		case cursor.In(layout.PickerPanel.Intersect(layout.Clip)):
+		case cursor.In(layout.PickerPanel.Intersect(layout.Clip)) && !w.Events.Held("map.scroll_inspector"):
 			w.updatePickerWheel(cursor, layout)
 		case cursor.In(layout.Sidebar) && (w.Room.Tool.Layer() != 2 || !cursor.In(layout.entityBrowser()) || len(w.EntityChoices()) <= layout.entityRows() || w.Events.Held("map.scroll_inspector")):
 			offset := &w.Room.InspectorScroll[w.Room.Tool.Layer()]

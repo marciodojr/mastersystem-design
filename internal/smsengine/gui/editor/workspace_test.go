@@ -228,7 +228,9 @@ func TestWorkspaceRoomPaintSaveAndBuild(t *testing.T) {
 	}
 
 	w.selectTab(shell.MapTab)
-	click(layout.Picker.Min.Add(image.Pt(layout.PickerCell, 0)))
+	w.Map.Room.Search = "Gold coin"
+	w.Map.Room.FilterPicker()
+	click(layout.Picker.Min)
 	click(layout.TransformButton(3).Min)
 	click(layout.TransformButton(2).Min)
 	click(layout.TransformButton(0).Min)

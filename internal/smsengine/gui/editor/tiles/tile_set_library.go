@@ -472,7 +472,7 @@ func (e *editor) libraryPanel(s *ebiten.Image, l editorLayout, click bool) {
 		if id == librarySearch {
 			*value, captured = e.editSearch(f, b, click, *value)
 		} else {
-			*value, captured = f.Update(e.Events, b, e.cursor, click, *value, 96, nil)
+			*value, captured = ui.EditTextInput(e.face, f, e.Events, b, e.cursor, click, *value, 96, nil)
 		}
 		if captured {
 			p.focus = id

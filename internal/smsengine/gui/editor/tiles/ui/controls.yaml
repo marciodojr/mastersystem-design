@@ -8,6 +8,22 @@ groups:
     - {id: undo, label: "Undo"}
     - {id: redo, label: "Redo"}
   sheet:
+    - {id: groups, label: "Groups", hint: "Manage named regions and compare poses"}
+    - {id: fillRegion, label: "Fill", hint: "Fill the selection with the primary ink and preserve unselected cells"}
+    - {id: colors, label: "Colors", hint: "Return to the color inspector"}
+    - {id: newGroup, label: "Name region", hint: "Create a group from the selected tile rectangle"}
+    - {id: slice, label: "Slice sheet", hint: "Use the selection size to divide the sheet into frames"}
+    - {id: frame, label: "Set bounds", hint: "Crop to the selection or clear it to resize with blank margins"}
+    - {id: whole, label: "Whole set", hint: "Select the entire saved sheet"}
+    - {id: pose, label: "Pose only", hint: "Hide this group in Map while keeping it in Tiles"}
+    - {id: visible, label: "Show in Map", hint: "Show this group in Map"}
+    - {id: renameGroup, label: "Rename", hint: "Change the selected group name"}
+    - {id: removeGroup, label: "Remove", hint: "Remove the group and keep its artwork"}
+    - {id: groupName, label: "Group name", hint: "Enter a unique group name"}
+    - {id: prefix, label: "Frame prefix", hint: "Enter a prefix for numbered groups"}
+    - {id: confirmSlice, label: "Create frame groups?", hint: ""}
+    - {id: confirmFrame, label: "Change saved bounds?", hint: ""}
+    - {id: confirmRemove, label: "Remove group?", hint: ""}
     - {id: open, label: Sheet, hint: "View the complete tile sheet"}
     - {id: inPlace, label: Edit in place, hint: "Painting updates linked cells. Draw beyond the sheet with Pencil to expand it."}
     - {id: detach, label: Detach, hint: "Give the active cell its own copy before painting. Existing map and sprite references keep the original."}
@@ -59,6 +75,7 @@ groups:
     - {id: redo, label: "Redo draft edit"}
     - {id: selectPixels, label: "Drag to select pixels"}
     - {id: selectTiles, label: "Drag to select whole tiles"}
+    - {id: skipBlank, label: "Skip blanks", hint: "Preserve destination tiles under all-zero source tiles"}
     - {id: fillSelection, label: "Fill selection with backdrop"}
     - {id: pencil, label: "Pencil"}
     - {id: pick, label: "Pick"}

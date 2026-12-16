@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"image"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
@@ -99,13 +98,11 @@ func (w *workspace) updateActors(cursor image.Point) {
 		case w.Events.Pressed("confirm"):
 			w.finishActorField()
 		default:
-			if w.Events.Pressed("text.backspace") && len(editor.Input) > 0 {
-				_, size := utf8.DecodeLastRuneInString(editor.Input)
-				editor.Input = editor.Input[:len(editor.Input)-size]
+			bounds := actorInputBounds(layout)
+			if !editor.InputField.Focused() {
+				editor.InputField.Focus(editor.Input)
 			}
-			if len(editor.Input) < 96 {
-				editor.Input += string(w.Events.Text)
-			}
+			editor.Input, _ = ui.EditTextInput(w.Face.Source, &editor.InputField, w.Events, bounds, cursor, clicked && cursor.In(bounds), editor.Input, 96, nil)
 		}
 		return
 	}
@@ -127,6 +124,9 @@ func (w *workspace) updateActors(cursor image.Point) {
 		return
 	}
 	w.actorTool().Handle(cursor, layout, clicked)
+	if editor.Field != "" {
+		editor.InputField.Focus(editor.Input)
+	}
 }
 
 func actorListHeight(layout actorview.Layout) int {
@@ -242,12 +242,16 @@ func (w *workspace) drawActors(screen *ebiten.Image) {
 	if layout.View.Kind == actorview.Sprite {
 		w.spritePaletteMenu(screen, layout, image.Point{}, false)
 	}
-	fieldArea := layout.Canvas.Viewport.Inset(ui.PanelPadding)
 	if e.Field != "" {
-		field := image.Rect(fieldArea.Min.X, fieldArea.Min.Y, min(fieldArea.Min.X+360, fieldArea.Max.X), fieldArea.Min.Y+36)
-		w.TextBox(screen, field, e.Input)
+		field := actorInputBounds(layout)
+		theme.DrawTextInput(screen, w.Face.Source, field, e.InputField, e.Input, "", true)
 		ui.Hint(screen, field, "Edit "+e.Field)
 	}
+}
+
+func actorInputBounds(layout actorview.Layout) image.Rectangle {
+	area := layout.Canvas.Viewport.Inset(ui.PanelPadding)
+	return image.Rect(area.Min.X, area.Min.Y, min(area.Min.X+360, area.Max.X), area.Min.Y+36)
 }
 
 func (w *workspace) spritePalette(graphics tile.Project) [tile.Colors]byte {

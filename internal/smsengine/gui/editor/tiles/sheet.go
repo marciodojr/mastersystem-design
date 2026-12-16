@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"image"
 	"slices"
+	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
@@ -14,15 +15,19 @@ import (
 // The pixel tools address one scratch pattern per occurrence. Project slots
 // stay untouched until the entire gesture has passed workspace validation.
 type sheetView struct {
-	layout  tile.Sheet
-	pixels  []tile.Tile
-	active  int
-	pending *tile.Project
+	groupsOpen   bool
+	focusedGroup uint64
+	layout       tile.Sheet
+	pixels       []tile.Tile
+	active       int
+	pending      *tile.Project
 }
 
 func (v *View) OnSheetPlacement(open func(tile.SetID, image.Rectangle, map[image.Point]bool)) {
 	v.placeSheet = open
 }
+
+func (v *View) OnPatternUses(count func(map[int]bool) (int, int)) { v.patternUses = count }
 
 func (v *View) OnSheetEdit(check func(tile.Project) (string, error)) { v.checkSheet = check }
 
@@ -158,11 +163,29 @@ func (e *editor) reviewSheet(next tile.Project, err error, painting bool) {
 				d.pixels = preview
 			}
 			d.pending = &next
-			e.confirmDialog.Request(sheetLabel("confirm"), fmt.Sprintf("%d cells%s. Check game code.", count, uses), sheetLabel("apply"))
+			e.confirmDialog.Request(sheetLabel("confirm"), fmt.Sprintf("%d cells in %d groups%s. Check game code.", count, len(linkedGroups(d.layout, changed)), uses), sheetLabel("apply"))
 			return
 		}
 	}
 	e.commitSheet(next)
+}
+
+func linkedGroups(s tile.Sheet, ids map[tile.TileID]bool) []string {
+	var names []string
+	for _, group := range s.Groups {
+		r := group.Bounds()
+		found := false
+		for y := r.Min.Y; y < r.Max.Y && !found; y++ {
+			for x := r.Min.X; x < r.Max.X; x++ {
+				if ids[s.Cells[y*s.Columns+x].TileID] {
+					names = append(names, group.Name)
+					found = true
+					break
+				}
+			}
+		}
+	}
+	return names
 }
 
 func (e *editor) slotFor(id tile.TileID) int {
@@ -182,15 +205,26 @@ func sheetHint(id string) string  { return sheetOps[sheetOps.index(id)].hint }
 
 func (e *editor) drawSheetInfo(s *ebiten.Image, r image.Rectangle, click func(image.Rectangle, string, bool) bool) {
 	d := e.sheet
-	label := box(r.Min.X, r.Min.Y, r.Dx()/2-3, 26)
-	detach := label.Add(image.Pt(r.Dx()/2, 0))
+	width := r.Dx() / 3
+	label := box(r.Min.X, r.Min.Y, width-3, 26)
+	fill := label.Add(image.Pt(width, 0))
+	detach := label.Add(image.Pt(width*2, 0))
+	if click(label, sheetLabel("groups"), false) {
+		d.groupsOpen = true
+		e.colors.scroll = 0
+		return
+	}
+	if click(fill, sheetLabel("fillRegion"), false) {
+		e.fillRegion()
+		return
+	}
 	if click(detach, sheetLabel("detach"), false) {
 		e.detachCell()
 		return
 	}
 	if s != nil {
-		e.caption(s, label, sheetLabel("inPlace"))
-		ui.Hint(s, label, sheetHint("inPlace"))
+		ui.Hint(s, label, sheetHint("groups"))
+		ui.Hint(s, fill, sheetHint("fillRegion"))
 		ui.Hint(s, detach, sheetHint("detach"))
 	}
 	place := box(r.Max.X-90, r.Min.Y+46, 90, 26)
@@ -214,6 +248,19 @@ func (e *editor) drawSheetInfo(s *ebiten.Image, r image.Rectangle, click func(im
 	transform := string(c.Transform)
 	if transform == "" {
 		transform = "identity"
+	}
+	usageBox := box(r.Min.X, r.Min.Y+28, r.Dx(), 22)
+	if ui.Hovered(s, usageBox) {
+		rooms, parts := 0, 0
+		if slot := e.slotFor(c.TileID); slot >= 0 && e.patternUses != nil {
+			rooms, parts = e.patternUses(map[int]bool{slot: true})
+		}
+		names := linkedGroups(d.layout, map[tile.TileID]bool{c.TileID: true})
+		hint := fmt.Sprintf("Shared edit · %d cells · %d map uses · %d sprite parts", uses, rooms, parts)
+		if len(names) > 0 {
+			hint += " · " + strings.Join(names, ", ")
+		}
+		ui.Hint(s, usageBox, hint)
 	}
 	e.caption(s, box(r.Min.X, r.Min.Y+30, r.Dx(), 21), fmt.Sprintf("#%d · %s · P%d · ×%d", c.TileID, transform, c.Palette, uses))
 	e.caption(s, box(r.Min.X, r.Min.Y+52, r.Dx()-94, 20), sheetLabel("hint"))

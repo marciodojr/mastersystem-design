@@ -143,7 +143,7 @@ Map adds the [export bindings](../rom-development/14-kit-tooling-and-asset-contr
 
 Copy the [Pickup Room project](../../romkit/examples/gopickuproom) to a writable directory and open the copy with `smsengine project open`.
 
-1. Open **Map** and click a tile in the **Brush** grid on the right. Use the set selector or enter a decimal or hexadecimal tile number in **Find tile ID**. Scroll over the grid to browse. Use **Ctrl+wheel** (**Command+wheel** on macOS) over the tile grid to zoom from **1× to 8×**. Tile boundaries are shown by default. Use the **Grid** button in **Brush** to toggle them independently of the map canvas grid. Use **IDs** to show tile numbers. The **Brush** preview sits above the grid. Click or drag on the room to paint. Release to finish a stroke, or press **Esc** while dragging to cancel it. Tile 0 is the blank tile in this example.
+1. Open **Map** and choose a picture in **Brush** on the right. Hover for the group name. Filter by tile set or use **Find group**. Scroll to browse and use **Ctrl+wheel** (**Command+wheel** on macOS) to resize the pictures. **Grid** toggles picture borders. Check the enlarged preview, then click in the room to place the complete group at its top-left corner. Drag to repeat it. Release to finish a stroke, or press **Esc** during the drag to cancel.
 2. Select **Save**. Reopen the folder and select **Map** to check the saved room.
 3. Open **Emulator** and choose **Build & Play** to see the room in the cartridge. Move with the arrow keys to collect coins and hear the pickup chime. [How the room defines gameplay](#place-obstacles-and-pickups)
 
@@ -153,15 +153,15 @@ To get more tiles, open **Tiles**, select **Generator** in the left rail, choose
 
 ### Transform a map cell
 
-Select **Visual** and choose a tile to see its enlarged preview. The line below **Brush** shows the tile ID in decimal and hexadecimal. Click the **Brush** heading to hide or reopen the preview, tile picker and controls together without changing the selected tile. Use the arrows beside the preview, or the Left and Right keys while pointing at the grid, to browse the current set. Hover over a transform icon to see its description in the tile ID line. Use **Reset** to restore the original orientation. Horizontal and vertical flips use native tile placement attributes. Rotation uses the existing exporter to generate a transformed pattern when needed. Right-click a painted cell to pick up its tile and orientation.
+Select **Visual** and choose a group. Click a picture or press Left and Right while pointing at the pictures to browse. The preview shows the artwork on the left and the name, source set and dimensions on the right. The first row below it controls layer, palette and priority. The second row flips, rotates or resets the entire group. A quarter turn swaps the displayed width and height. Map opens with **Palette 0** selected for the initial brush. Picking a group loads its source palette. A group that uses both banks shows **P0 + P1** next to its dimensions. Select either palette to apply one bank to the entire group. Returning from another tab keeps your selection. **Reset** restores the source orientation and palettes. **Skip blanks** preserves destination cells beneath all-zero tiles. Right-click the upper-left cell of matching base artwork to pick the largest matching group. An unmatched cell leaves the brush unchanged.
 
 Use **Undo** and **Redo** on the Map toolbar to step through map edits. Press **Ctrl+Z** to undo or **Ctrl+Shift+Z** or **Ctrl+Y** to redo. On macOS, use **Command** in place of **Ctrl**. A paint drag or selection move counts as one edit. History is kept for the open project and resets when tile slots are reordered.
 
-The map opens at **4×**. Use **Ctrl+wheel** (**Command+wheel** on macOS) to zoom toward or away from the pointer from **1× to 8×**. The wheel alone scrolls vertically. Drag the scrollbars, drag with the middle mouse button or hold **Space** and drag with the left button to pan. The canvas header shows map dimensions and zoom. The status line shows the active tool and hovered cell. For artwork, **P0** or **P1** identifies the palette bank. Hold **Shift** while scrolling to move horizontally.
+The map opens at **4×**. Use **Ctrl+wheel** (**Command+wheel** on macOS) to zoom toward or away from the pointer from **1× to 8×**. The wheel alone scrolls vertically. Drag the scrollbars, drag with the middle mouse button or hold **Space** and drag with the left button to pan. The canvas header shows map dimensions and zoom. The status line shows the active tool and hovered cell. Hold **Shift** while scrolling to move horizontally.
 
 Use **Visibility** in the right sidebar to toggle artwork, collision, entity markers, priority, palette, and sprite preview independently of the editing tool.
 
-Set **Priority** to **1** before painting to draw a cell's nonzero pixels in front of sprites. Select **0** or **1** under **Palette** to switch between SMS color banks. Expand **Painting** to switch between base tiles and scenery. The enlarged brush and painted cells show the selected bank. Right-click a cell to pick up its palette and priority along with its orientation.
+Set **Priority** to **1** before painting to draw a cell's nonzero pixels in front of sprites. Select **0** or **1** under **Palette** to switch between SMS color banks. Under **Brush → Layer**, the filled lower plane selects Base and the filled upper plane selects Scenery. Switching groups preserves this target. The palette icons show color samples from each bank. The down and up arrows show priority behind or in front of sprites. Hover for a description. The enlarged brush and painted cells show the selected bank. Right-click a cell to pick up its palette and priority along with its orientation.
 
 | Orientation | Manifest value | Native on SMS | Build output |
 |---|---|---|---|
@@ -188,7 +188,7 @@ Choose an editing tool on the left. Use **Visibility** on the right to inspect o
 
 | Tool | What you edit |
 |---|---|
-| **Visual** | Switch between **Paint base tiles** and **Paint scenery**. Use **Paint scenery** to replace tree tiles in Pickup Room. Right-click in that mode to erase scenery. |
+| **Visual** | Choose **Base** or **Scenery** in the brush. Use **Scenery** to replace tree tiles in Pickup Room. Right-click in that mode to erase scenery. |
 | **Env.** | Choose **Paint**, **Erase** or **Inspect**. Paint adds Solid and Erase removes just Solid. Right-click to inspect. **Clear all properties** removes every stored flag on the inspected cell. |
 | **Entities** | Search the project library by name or filter by kind. Pick a thumbnail and click the map to place it. Use **Move** or **Remove** for existing instances. |
 | **Select** | Click a cell or drag a box. Hold **Shift** to add cells. Use **Affected layers** to include Visual, Environment or Entities in any combination. Use the **Base tiles** and **Scenery** buttons to choose which artwork Select affects. This leaves the Visual brush target unchanged. |

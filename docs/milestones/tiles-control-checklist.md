@@ -8,6 +8,8 @@ Each row starts a separate review. Read the task together with the lifecycle pro
 
 This is the starting inventory. Add missing controls as they are discovered. For repeated values, dynamic lists, alternate routes and conditional controls, list each case in the linked record. Include the visible toolbar and overflow routes separately. A hidden control needs evidence of the condition that exposes it. Never infer a pass from another control with the same caption.
 
+The [full-sheet follow-up](../reviews/tiles/114-tiles-tab/review.md#group-workflow-follow-up) covers the integrated workflow. The later milestones still need individual control reviews.
+
 ## M114
 
 [Initial evidence and open cases](114-tiles-review.md#initial-evidence)
@@ -16,20 +18,20 @@ Start with an asymmetric tile and two distinguishable strokes. Use separate disp
 
 | Control | Task and observable result | Use | Undo | Redo | Save | Discard | Calls | Imports |
 |---|---|---|---|---|---|---|---|---|
-| Tiles tab | Return from Map, identify the active set and tile and paint one pixel. See [feedback](../reviews/tiles/114-tiles-tab/review.md#suggestions). | [Partial][tab-review] | [Pass][tab-review] | [Pass][tab-review] | [Pass][tab-review] | [Pass][tab-review] | [Pass][tab-review] | [Pass][tab-review] |
+| Tiles tab | Return from Map, identify the active set and tile and paint one pixel. See [feedback](../reviews/tiles/114-tiles-tab/review.md#suggestions). | [Pass][tab-review] | [Pass][tab-review] | [Pass][tab-review] | [Pass][tab-review] | [Pass][tab-review] | [Pass][tab-review] | [Pass][tab-review] |
 | Undo | Reverse only the last stroke. Try again with no undo history. | [Partial][undo-recordings] | [Pass][undo-checks] | [Pass][undo-checks] | [Pass][undo-checks] | [Pass][undo-checks] | [Pass][undo-trace] | [Pass][undo-trace] |
 | Redo | Reapply that stroke. Undo and branch to check the obsolete redo disappears. | [Pass][redo-recordings] | [Pass][redo-checks] | [Pass][redo-checks] | [Pass][redo-checks] | [Pass][redo-checks] | [Pass][redo-trace] | [Pass][redo-trace] |
 | Save | Persist a stroke and revisit the save point through undo and redo. Keep history after saving. Verify Save is disabled while clean and enabled after a failed write. See [F01–F02][backdrop-feedback]. | [Partial](../reviews/tiles/114-save/review.md#scenarios) | [Pass](../reviews/tiles/114-save/review.md#validation-method) | [Pass](../reviews/tiles/114-save/review.md#validation-method) | [Pass](../reviews/tiles/114-save/review.md#validation-method) | [Pass](../reviews/tiles/114-save/review.md#validation-method) | [Pass](../reviews/tiles/114-save/review.md#code-and-packages) | [Pass](../reviews/tiles/114-save/review.md#code-and-packages) |
-| Open folder | Use a folder picker like Import. Cancel once, then switch from edited A to B. Verify discard and invalid paths. | [Partial](../reviews/tiles/114-open-folder/review.md) | [Pass](../reviews/tiles/114-open-folder/review.md) | [Pass](../reviews/tiles/114-open-folder/review.md) | [Partial](../reviews/tiles/114-open-folder/review.md) | [Pass](../reviews/tiles/114-open-folder/review.md) | [Pass](../reviews/tiles/114-open-folder/review.md) | [Pass](../reviews/tiles/114-open-folder/review.md) |
-| Project folder field | Enter the destination with text focus. Check editing keys do not affect tile history. | — | — | — | — | — | — | — |
-| Open confirmation | Submit a valid destination and an empty path. Inspect the prompt or validation. | — | — | — | — | — | — | — |
-| Folder Cancel | Return to A with its previous unsaved stroke. | — | — | — | — | — | — | — |
-| Replacement Cancel | Back out of replacing A. Check the folder dialog and then the original edit. | — | — | — | — | — | — | — |
-| Replacement Discard changes | Open B and return to A. Only the last saved version should remain. | — | — | — | — | — | — | — |
-| Window close | Close once with a draft and once with a committed unsaved edit. Compare prompts. | — | — | — | — | — | — | — |
-| Close Cancel | Continue editing and undo the pending stroke. | — | — | — | — | — | — | — |
-| Close Discard changes | Restart A and compare its contents with the last successful save. | — | — | — | — | — | — | — |
-| Floating labels | Hover each target before using it. Move away, drag and open a modal. Check no mutation and no stale label. | — | — | — | — | — | — | — |
+| Open folder | Use a folder picker like Import. Cancel once, then switch from edited A to B. Verify discard and invalid paths. | [Pass](../reviews/tiles/114-open-folder/review.md#file-review) | [Pass](../reviews/tiles/114-open-folder/review.md) | [Pass](../reviews/tiles/114-open-folder/review.md) | [Pass](../reviews/tiles/114-open-folder/review.md#s08--cancel-a-switch-after-save-fails-at-848--620) | [Pass](../reviews/tiles/114-open-folder/review.md) | [Pass](../reviews/tiles/114-open-folder/review.md) | [Pass](../reviews/tiles/114-open-folder/review.md) |
+| Project folder field | Enter the destination with text focus. Check editing keys do not affect tile history. | [Pass](../reviews/tiles/114-project-folder-field/review.md#file-review) | [Pass](../reviews/tiles/114-project-folder-field/review.md#validation-method) | [Pass](../reviews/tiles/114-project-folder-field/review.md#validation-method) | [Pass](../reviews/tiles/114-project-folder-field/review.md#validation-method) | [Pass](../reviews/tiles/114-project-folder-field/review.md#validation-method) | [Pass](../reviews/tiles/114-project-folder-field/review.md#code-and-packages) | [Pass](../reviews/tiles/114-project-folder-field/review.md#code-and-packages) |
+| Open confirmation | Submit a valid destination and an empty path. Inspect the prompt or validation. | [Pass](../reviews/tiles/114-open-confirmation/review.md#file-review) | [Pass](../reviews/tiles/114-open-confirmation/review.md#validation-method) | [Pass](../reviews/tiles/114-open-confirmation/review.md#validation-method) | [Pass](../reviews/tiles/114-open-confirmation/review.md#validation-method) | [Pass](../reviews/tiles/114-open-confirmation/review.md#scenarios) | [Pass](../reviews/tiles/114-open-confirmation/review.md#code-and-packages) | [Pass](../reviews/tiles/114-open-confirmation/review.md#code-and-packages) |
+| Folder Cancel | Return to A with its previous unsaved stroke. | [Pass](../reviews/tiles/114-folder-cancel/review.md#file-review) | [Pass](../reviews/tiles/114-folder-cancel/review.md#validation-method) | [Pass](../reviews/tiles/114-folder-cancel/review.md#validation-method) | [Pass](../reviews/tiles/114-folder-cancel/review.md#validation-method) | [Pass](../reviews/tiles/114-folder-cancel/review.md#validation-method) | [Pass](../reviews/tiles/114-folder-cancel/review.md#code-and-packages) | [Pass](../reviews/tiles/114-folder-cancel/review.md#code-and-packages) |
+| Replacement Cancel | Back out of replacing A. Check the folder dialog and then the original edit. | [Pass](../reviews/tiles/114-replacement-cancel/review.md#file-review) | [Pass](../reviews/tiles/114-replacement-cancel/review.md#validation-method) | [Pass](../reviews/tiles/114-replacement-cancel/review.md#validation-method) | [Pass](../reviews/tiles/114-replacement-cancel/review.md#validation-method) | [Pass](../reviews/tiles/114-replacement-cancel/review.md#validation-method) | [Pass](../reviews/tiles/114-replacement-cancel/review.md#code-and-packages) | [Pass](../reviews/tiles/114-replacement-cancel/review.md#code-and-packages) |
+| Replacement Discard changes | Open B and return to A. Only the last saved version should remain. | [Pass](../reviews/tiles/114-replacement-discard-changes/review.md#file-review) | [Pass](../reviews/tiles/114-replacement-discard-changes/review.md#validation-method) | [Pass](../reviews/tiles/114-replacement-discard-changes/review.md#validation-method) | [Pass](../reviews/tiles/114-replacement-discard-changes/review.md#validation-method) | [Pass](../reviews/tiles/114-replacement-discard-changes/review.md#validation-method) | [Pass](../reviews/tiles/114-replacement-discard-changes/review.md#code-and-packages) | [Pass](../reviews/tiles/114-replacement-discard-changes/review.md#code-and-packages) |
+| Window close | Close once with a draft and once with a committed unsaved edit. Compare prompts. | [Pass](../reviews/tiles/114-window-close/review.md#file-review) | [Pass](../reviews/tiles/114-window-close/review.md#validation-method) | [Pass](../reviews/tiles/114-window-close/review.md#validation-method) | [Pass](../reviews/tiles/114-window-close/review.md#validation-method) | [Pass](../reviews/tiles/114-window-close/review.md#scenarios) | [Pass](../reviews/tiles/114-window-close/review.md#code-and-packages) | [Pass](../reviews/tiles/114-window-close/review.md#code-and-packages) |
+| Close Cancel | Continue editing and undo the pending stroke. | [Pass](../reviews/tiles/114-close-cancel/review.md#file-review) | [Pass](../reviews/tiles/114-close-cancel/review.md#validation-method) | [Pass](../reviews/tiles/114-close-cancel/review.md#validation-method) | [Pass](../reviews/tiles/114-close-cancel/review.md#validation-method) | [Pass](../reviews/tiles/114-close-cancel/review.md#validation-method) | [Pass](../reviews/tiles/114-close-cancel/review.md#code-and-packages) | [Pass](../reviews/tiles/114-close-cancel/review.md#code-and-packages) |
+| Close Discard changes | Restart A and compare its contents with the last successful save. | [Pass](../reviews/tiles/114-close-discard-changes/review.md#file-review) | [Pass](../reviews/tiles/114-close-discard-changes/review.md#validation-method) | [Pass](../reviews/tiles/114-close-discard-changes/review.md#validation-method) | [Pass](../reviews/tiles/114-close-discard-changes/review.md#validation-method) | [Pass](../reviews/tiles/114-close-discard-changes/review.md#validation-method) | [Pass](../reviews/tiles/114-close-discard-changes/review.md#code-and-packages) | [Pass](../reviews/tiles/114-close-discard-changes/review.md#code-and-packages) |
+| Floating labels | Hover each target before using it. Move away, drag and open a modal. Check no mutation and no stale label. | [Pass](../reviews/tiles/114-floating-labels/review.md#file-review) | [Pass](../reviews/tiles/114-floating-labels/review.md#validation-method) | [Pass](../reviews/tiles/114-floating-labels/review.md#validation-method) | [Pass](../reviews/tiles/114-floating-labels/review.md#validation-method) | [Pass](../reviews/tiles/114-floating-labels/review.md#validation-method) | [Pass](../reviews/tiles/114-floating-labels/review.md#code-and-packages) | [Pass](../reviews/tiles/114-floating-labels/review.md#code-and-packages) |
 | Set backdrop pilot | Assign ink 04, pick 11, apply and verify pixels using the worked example. See [F01–F05][backdrop-feedback]. | [Partial][backdrop] | [Pass][backdrop] | [Pass][backdrop] | [Pass][backdrop] | [Pass][backdrop] | [Partial][backdrop-code] | [Pass][backdrop-code] |
 
 [undo-recordings]: ../reviews/tiles/114-undo/review.md#scenarios
@@ -71,9 +73,9 @@ Use an asymmetric multi-tile area with a bounded region and two ink colors. Veri
 | Control | Task and observable result | Use | Undo | Redo | Save | Discard | Calls | Imports |
 |---|---|---|---|---|---|---|---|---|
 | Saved area indicator (planned) | Paint once in an arbitrary tile. Extend up and left, undo and compare the gold boundary and count with the saved cells. | — | — | — | — | — | — | — |
-| Full-set canvas (planned) | Check 32 × 24 minimum, larger dimensions, zoom and pan to the far corner. | — | — | — | — | — | — | — |
-| Paint pixel rectangle (planned) | Fill selected pixels across a tile boundary in one action. | — | — | — | — | — | — | — |
-| Paint tile rectangle (planned) | Fill selected tiles in one action without changing unselected copies. | — | — | — | — | — | — | — |
+| Full-set canvas | Check 32 × 24 minimum, larger dimensions, zoom and pan to the far corner. | — | — | — | — | — | — | — |
+| Paint pixel rectangle | Fill selected pixels across a tile boundary in one action. | — | — | — | — | — | — | — |
+| Paint tile rectangle | Fill selected tiles in one action without changing unselected copies. | — | — | — | — | — | — | — |
 | Pencil (`pencil`) | Drag across two tiles and verify one committed stroke. | — | — | — | — | — | — | — |
 | Eraser (`erase`) | Erase a known line and check the replacement index. | — | — | — | — | — | — | — |
 | Pick color (`pick`) | Sample a known pixel and paint the sampled index elsewhere. | — | — | — | — | — | — | — |
@@ -141,13 +143,18 @@ Use repeated transformed patterns, an allocated set and a stored sheet. Inspect 
 
 | Control | Task and observable result | Use | Undo | Redo | Save | Discard | Calls | Imports |
 |---|---|---|---|---|---|---|---|---|
-| New group (planned) | Name a tile rectangle. Reject a duplicate name and verify blank margins and local coordinates after reopening. | — | — | — | — | — | — | — |
-| Groups · Whole set (planned) | Select the entire saved matrix, including blank cells. Check a single-tile set. | — | — | — | — | — | — | — |
-| Groups · Named group (planned) | Return to the same regional drawing after growing the sheet above it. | — | — | — | — | — | — | — |
+| Groups · Slice sheet | Preview four row-major frames, cancel, retry and undo the entire batch. | — | — | — | — | — | — | — |
+| Groups · Set bounds | Resize to include blank margins. Crop a selection and reject cuts through a group. | — | — | — | — | — | — | — |
+| Groups · Pose only | Hide a pose in Map and restore it using Show in Map. | — | — | — | — | — | — | — |
+| Groups · Colors | Return to colors without changing the selected rectangle. | — | — | — | — | — | — | — |
+| Pattern uses | Hover the pattern number. Compare group names, cell count, room uses and sprite parts with the affected objects. | — | — | — | — | — | — | — |
+| Groups · Name region | Name a tile rectangle. Reject a duplicate name and verify blank margins and local coordinates after reopening. | — | — | — | — | — | — | — |
+| Groups · Whole set | Select the entire saved matrix, including blank cells. Check a single-tile set. | — | — | — | — | — | — | — |
+| Groups · Named group | Return to the same regional drawing after growing the sheet above it. | — | — | — | — | — | — | — |
 | Groups · Zoom to (planned) | Frame the current group and return to the full canvas without changing assets. | — | — | — | — | — | — | — |
-| Groups · Rename (planned) | Rename a group and verify its identity and source cells survive. | — | — | — | — | — | — | — |
-| Groups · Remove (planned) | Remove a named rectangle and verify all artwork remains. | — | — | — | — | — | — | — |
-| Saved set layout (planned) | Round-trip unpainted cells and shared or transformed pattern references. | — | — | — | — | — | — | — |
+| Groups · Rename | Rename a group and verify its identity and source cells survive. | — | — | — | — | — | — | — |
+| Groups · Remove | Remove a named rectangle and verify all artwork remains. | — | — | — | — | — | — | — |
+| Saved set layout | Round-trip unpainted cells and shared or transformed pattern references. | — | — | — | — | — | — | — |
 | Set · Import artwork (`artwork`) | Invoke import from the Set menu and compare the rail route. | — | — | — | — | — | — | — |
 | Set · New sheet (`new_sheet`) | Create a blank sheet and verify storage. | — | — | — | — | — | — | — |
 | Set · Resize sheet (`resize_sheet`) | Resize a sheet and inspect retained cells. | — | — | — | — | — | — | — |
@@ -239,11 +246,11 @@ Use a disconnected sheet selection with a reused pattern. Compare both room laye
 
 | Control | Task and observable result | Use | Undo | Redo | Save | Discard | Calls | Imports |
 |---|---|---|---|---|---|---|---|---|
-| Map · Source tile set (planned) | Switch sources. List Whole set and named groups only. | — | — | — | — | — | — | — |
-| Map · Whole set (planned) | Place a single tile, then a complete room. Compare every destination cell. | — | — | — | — | — | — | — |
-| Map · Named group (planned) | Preview a chest, stamp it once and verify regrouping preserves the arrangement. | — | — | — | — | — | — | — |
-| Map · Skip blanks (planned) | Preserve room cells under fully blank tiles and replace partially painted tiles. | — | — | — | — | — | — | — |
-| Map · Replace all (planned) | Include blank tiles while preserving other layers and cells outside the rectangle. | — | — | — | — | — | — | — |
+| Map · Source tile set | Switch sources. List Whole set and named groups only. | — | — | — | — | — | — | — |
+| Map · Whole set | Place a single tile, then a complete room. Compare every destination cell. | — | — | — | — | — | — | — |
+| Map · Named group | Hover a picture, select it, click or drag in the room and verify regrouping preserves the arrangement. | [Trees](../reviews/tiles/114-tiles-tab/S16.gif) · [Arch](../reviews/tiles/114-tiles-tab/S17.gif) | Pass | Pass | — | — | [Trace](../reviews/tiles/114-tiles-tab/review.md#group-and-export-paths) | — |
+| Map · Skip blanks | Preserve room cells under fully blank tiles and replace partially painted tiles. | — | — | — | — | — | — | — |
+| Map · Skip blanks off | Include blank tiles while preserving other layers and cells outside the rectangle. | — | — | — | — | — | — | — |
 | To Map | Send the sheet selection to the intended room. | — | — | — | — | — | — | — |
 | Base | Choose the base layer and inspect holes in the selection. | — | — | — | — | — | — | — |
 | Scenery | Choose scenery and verify the base is untouched. | — | — | — | — | — | — | — |
@@ -319,7 +326,7 @@ Replay these controls across editor boundaries. Link the contributing rows and i
 |---|---|---|---|---|---|---|---|---|
 | Previous pose (planned) | Step back with a fixed foot position and check the first-to-last wrap. | — | — | — | — | — | — | — |
 | Next pose (planned) | Step through four player groups. Check alignment and identify their corresponding sprite references. | — | — | — | — | — | — | — |
-| Build pattern usage (planned) | Verify unused and duplicate removal, rendered transforms and unchanged saved layout. | — | — | — | — | — | — | — |
+| Build pattern usage | Verify unused and duplicate removal, rendered transforms and unchanged saved layout. | — | — | — | — | — | — | — |
 | Apply imported sheet | Import, correct one occurrence and verify the reopened sheet. | — | — | — | — | — | — | — |
 | Apply placement | Place the selection, inspect Map and restore through the owning history. | — | — | — | — | — | — | — |
 | Confirm publication | Publish edited generated artwork and compare the isolated library. | — | — | — | — | — | — | — |

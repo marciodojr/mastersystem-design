@@ -11,6 +11,7 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/artwork"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/tiles"
 )
 
@@ -253,7 +254,11 @@ func (w *workspace) updateImport(in interaction.Input) {
 		}
 	}
 	if action == "cancel" || in.Pressed("cancel") {
-		w.closeImport()
+		if a.changed() {
+			w.showDialog(shell.CancelImportDialog)
+		} else {
+			w.closeImport()
+		}
 		return
 	}
 	for id, f := range a.fields {

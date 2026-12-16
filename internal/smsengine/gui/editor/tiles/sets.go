@@ -1,17 +1,18 @@
 package tiles
 
 import (
-	"image"
-
 	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 )
 
 type setNameEdit struct {
-	field    interaction.TextInput
-	id       tile.SetID
-	copyFrom tile.SetID
-	name     string
+	groupAction string
+	groupID     uint64
+	field       interaction.TextInput
+	id          tile.SetID
+	copyFrom    tile.SetID
+	name        string
 }
 
 // HasTextFocus reports whether the editor has reserved keyboard input.
@@ -25,6 +26,10 @@ func (editor *editor) updateSetName() {
 	case editor.Events.Pressed("cancel"):
 		editor.setName = nil
 	case editor.Events.Pressed("confirm"):
+		if edit.groupAction != "" {
+			editor.acceptGroupName(edit)
+			return
+		}
 		if edit.id == 0 && edit.copyFrom == 0 {
 			p := editor.project.Clone()
 			if _, err := p.SizeSheet(0, edit.name, 1, 1, 0); err != nil {
@@ -58,9 +63,7 @@ func (editor *editor) updateSetName() {
 		editor.markDirty()
 		editor.setName = nil
 	default:
-		if editor.Events.Pressed("text.select_all") {
-			edit.name = ""
-		}
-		edit.name, _ = edit.field.Update(editor.Events, image.Rectangle{}, editor.cursor, false, edit.name, 96, nil)
+		bounds := editor.layout().nameField()
+		edit.name, _ = ui.EditTextInput(editor.face, &edit.field, editor.Events, bounds, editor.cursor, editor.Events.Left.Clicked && editor.cursor.In(bounds), edit.name, 96, nil)
 	}
 }

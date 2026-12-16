@@ -78,6 +78,7 @@ func (w *workspace) open(dir string) error {
 	w.tiles.OnImportArtwork(w.startImport)
 	w.tiles.OnSearchEdit(w.History.RecordSearch)
 	w.tiles.OnSheetEdit(w.checkSheet)
+	w.tiles.OnPatternUses(w.patternUses)
 	w.tiles.OnSheetPlacement(w.beginSelectionPlacement)
 	w.bindEditors()
 	size := w.ContentBounds().Size()
@@ -87,7 +88,8 @@ func (w *workspace) open(dir string) error {
 		library = *cfg.ActorLibrary
 	}
 	w.actors = actorview.State{Library: library, Zoom: 4, Part: -1, Snap: true}
-	w.Map.OpenRooms(rooms, tiles)
+	initialGraphics, _ := w.tiles.Snapshot()
+	w.Map.OpenRooms(rooms, initialGraphics)
 	if w.Map.Room.AlternatePalette != nil {
 		w.tiles.SetAlternatePalette(*w.Map.Room.AlternatePalette)
 	}

@@ -2,6 +2,8 @@
 
 [Open the interactive prototype](full-set.html) · [Tiles tab review](review.md#suggestions) · [Roadmap](../../../roadmaps/v1.19.0.md#115-navigation-and-tile-browser)
 
+[Running workflow](../../../guides/smstile.md#fill-group-and-frame-a-drawing) · [Desktop evidence](review.md#scenarios)
+
 **Design for review.** Open the HTML file locally in a browser. Save and Reopen preview use temporary memory. Reload resets the examples. New drawings start on a 32 × 24 canvas. Use Great hall to try a larger sheet. Project storage, resizing, hardware allocation and animation export remain separate implementation work.
 
 **Draw on a large canvas, save a rectangle, reuse named parts.** The gold dashed line shows exactly what Save includes. Blue identifies the selected group. The status line reports both sizes in tiles.

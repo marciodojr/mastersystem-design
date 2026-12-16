@@ -184,8 +184,6 @@ func (w projectState) restoreReferences(target, expected history.Checkpoint) {
 	if !reflect.DeepEqual(target.Actors, expected.Actors) {
 		w.restoreActors(target)
 	}
-	w.Map.Room.TileCount = len(target.Tiles.Project.Tiles)
-	w.Map.Room.Selected = min(w.Map.Room.Selected, w.Map.Room.TileCount-1)
-	w.actors.Pattern = min(w.actors.Pattern, w.Map.Room.TileCount-1)
+	w.actors.Pattern = min(w.actors.Pattern, len(target.Tiles.Project.Tiles)-1)
 	w.actors.Page = min(w.actors.Page, w.actors.Pattern/48)
 }

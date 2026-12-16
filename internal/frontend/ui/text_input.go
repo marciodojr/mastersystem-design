@@ -80,3 +80,12 @@ func (theme Theme) DrawTextInput(screen *ebiten.Image, source *text.GoTextFaceSo
 		FillRect(clipped, image.Rect(caretX, y, caretX+2, y+buttonLineHeight), theme.Text)
 	}
 }
+
+// EditTextInput uses the same glyph positions for clicks, drags and rendering.
+// The caller supplies the panel-local cursor and the click after input routing.
+func EditTextInput(source *text.GoTextFaceSource, field *interaction.TextInput, in interaction.Input, bounds image.Rectangle, cursor image.Point, clicked bool, value string, limit int, accept func(rune) bool) (string, bool) {
+	in.Cursor = cursor
+	in.Left.Clicked = clicked
+	TextInputPointer(source, field, in, bounds, value)
+	return field.Edit(in, value, limit, accept)
+}

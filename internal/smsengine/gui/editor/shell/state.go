@@ -27,6 +27,7 @@ type State struct {
 	Events            interaction.Input
 	HasUnsavedChanges func() bool
 	Open              func(string) error
+	DiscardImport     func()
 	Playing           func() bool
 	Event             func(slog.Level, string, string, ...slog.Attr)
 

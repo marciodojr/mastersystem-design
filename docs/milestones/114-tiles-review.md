@@ -43,7 +43,7 @@ Use disposable project A, a separate project B and a private library. Keep a cop
 4. **Discard changes.** Starting from saved S1, use the control again to create a distinct unsaved S2. Choose Open folder and select B. Cancel the discard prompt, return from the folder dialog and verify S2 and its history remain. Repeat, confirm Discard changes, then reopen A. Expect S1, with no S2 data. Repeat the unsaved branch via window close, first cancelling and then confirming discard. Verify B was not modified.
 5. **Cancel or reject before commit.** Repeat with an earlier unrelated unsaved edit. Cancel the gesture, picker, preview or confirmation, or supply invalid input. Verify the earlier edit survives, no partial new edit is saved and the next Undo still targets the earlier edit. If the control has no cancellation state, exercise the surrounding task's cancellation point.
 
-**Draft boundary to investigate.** [Window close handling](../../internal/smsengine/gui/editor/workspace.go) calls `closeImport` before checking [project dirty state](../../internal/smsengine/gui/editor/workspace_dialog.go). Try closing with only a corrected draft and again with a dirty project underneath. Record what survives cancelling close, and ask the reviewer whether the outcome was clear. Keep draft loss separate from discarding committed project edits.
+**Draft protection**. [Window close](../reviews/tiles/114-window-close/review.md) checks artwork and project edits separately. Verify cancellation retains the draft and that Import discard keeps the project edits. Untouched previews should close silently.
 
 ## Validate the diagrams
 
@@ -150,6 +150,8 @@ Use the [control checklist](tiles-control-checklist.md) as the run progresses. E
 
 ## Floating labels
 
+[Desktop review](../reviews/tiles/114-floating-labels/review.md) and [caption inventory](../reviews/tiles/114-floating-labels/inventory.md) show the restored Import shortcut hints and clarified discard prompts. Alternate states remain open.
+
 **Goal for the reviewer** — Find what a tool does and whether it is available without activating it. Explain what a labeled control will change.
 
 **Expected** — An icon reveals its action. A labeled control adds useful context. Available shortcut information is retained. Only the visible target owns the label. Hover leaves selection, project data and history unchanged.
@@ -159,9 +161,9 @@ Use the [control checklist](tiles-control-checklist.md) as the run progresses. E
 **Trace** — [Cursor tracking](../../internal/frontend/ui/cursor.go) handles clipping, surface coordinates, capture and modal reset. [Shared hints](../../internal/frontend/ui/hint.go) place the final label in window coordinates. [Workspace drawing](../../internal/smsengine/gui/editor/draw.go) renders it after the editor. [Cursor tests](../../internal/frontend/ui/cursor_test.go) cover placement, paint order and scaled targets. No asset command is expected.
 
 - [ ] Check each inventoried control at both sizes, including keyboard equivalents, custom swatches, dropdown rows, overflow, clipped panels, disabled states and resize grips.
-- [ ] Verify that drag capture suppresses hints, opening a modal removes background hints and leaving a control clears its label.
+- [x] Verify that drag capture suppresses hints, opening a modal removes background hints and leaving a control clears its label.
 - [ ] Record captions that only repeat the visible text or fail to explain the action. Check whether a tooltip obscures the value needed to make the decision.
-- [ ] Confirm the shared renderer contains no project rules and that editor-specific descriptions stay with the owning UI. Recheck other tabs when changing shared behavior.
+- [x] Confirm the shared renderer contains no project rules and that editor-specific descriptions stay with the owning UI. Recheck other tabs when changing shared behavior.
 
 ## Set backdrop
 

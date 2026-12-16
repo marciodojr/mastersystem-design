@@ -4,9 +4,11 @@ import (
 	"image"
 	"log/slog"
 	"math"
+	"sort"
 	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 )
 
@@ -17,10 +19,26 @@ const (
 	FolderDialog
 	ReplaceDialog
 	CloseDialog
+	CloseImportDialog
+	CloseBothDialog
+	CancelImportDialog
 )
 
+func (d Dialog) Closing() bool {
+	return d == CloseDialog || d == CloseImportDialog || d == CloseBothDialog
+}
+
 func (w *State) DialogLayout() ui.Dialog {
-	return ui.LayoutDialog(w.Size, workspaceDialogWidth, workspaceDialogBodyHeight)
+	dialog := ui.LayoutDialog(w.Size, workspaceDialogWidth, workspaceDialogBodyHeight)
+	if w.Dialog == ReplaceDialog && w.returnToField {
+		// Keep the entire previous Open target inert on a double-click.
+		offset := image.Pt(0, dialog.Confirm.Dy()+ui.PanelPadding)
+		dialog.Bounds = dialog.Bounds.Add(offset)
+		dialog.Body = dialog.Body.Add(offset)
+		dialog.Cancel = dialog.Cancel.Add(offset)
+		dialog.Confirm = dialog.Confirm.Add(offset)
+	}
+	return dialog
 }
 
 func (w *State) UpdateDialog(cursor image.Point, clicked bool) error {
@@ -34,8 +52,11 @@ func (w *State) UpdateDialog(cursor image.Point, clicked bool) error {
 		}
 	case ui.DialogConfirm:
 		switch w.Dialog {
-		case CloseDialog:
+		case CloseDialog, CloseImportDialog, CloseBothDialog:
 			return ebiten.Termination
+		case CancelImportDialog:
+			w.Dialog = NoDialog
+			w.DiscardImport()
 		case ReplaceDialog:
 			w.openDialogFolder()
 		case FolderDialog:
@@ -69,12 +90,7 @@ func (w *State) FolderBounds() image.Rectangle {
 }
 
 func (w *State) editFolderPath(cursor image.Point, clicked bool) {
-	if w.Events.Pressed("text.select_all") {
-		w.Folder, w.FolderError = "", ""
-		w.FolderField.Focus("")
-		return
-	}
-	value, _ := w.FolderField.Update(w.Events, w.FolderBounds(), cursor, clicked, w.Folder, math.MaxInt, nil)
+	value, _ := ui.EditTextInput(w.Face.Source, &w.FolderField, w.Events, w.FolderBounds(), cursor, clicked, w.Folder, math.MaxInt, nil)
 	if value != w.Folder {
 		w.Folder, w.FolderError = value, ""
 	}
@@ -95,13 +111,48 @@ func (w *State) DrawDialog(screen *ebiten.Image) {
 	dialog := w.DialogLayout()
 	prompt := dialogPrompts[w.Dialog]
 	theme.DrawDialog(screen, w.Face.Source, dialog, prompt.Title, prompt.Confirm)
+	if w.Dialog.Closing() {
+		ui.Hint(screen, dialog.Confirm, closeConfirmHint)
+	}
+	if w.Dialog == CancelImportDialog {
+		ui.Hint(screen, dialog.Confirm, discardImportHint)
+	}
+	switch w.Dialog {
+	case CloseImportDialog, CloseBothDialog, CancelImportDialog:
+		ui.Hint(screen, dialog.Cancel, keepDraftHint)
+	case FolderDialog, CloseDialog:
+		ui.Hint(screen, dialog.Cancel, folderCancelHint)
+	}
 	if w.Dialog == FolderDialog {
+		ui.Hint(screen, dialog.Confirm, folderConfirmHint)
 		field := w.FolderBounds()
 		theme.DrawTextInput(screen, w.Face.Source, field, w.FolderField, w.Folder, folderPlaceholder, true)
 		if w.FolderError != "" {
+			ui.PlaceHintAbove(screen, field, dialog.Bounds)
 			w.Label(screen, w.Short(w.FolderError, field.Dx()), field.Min.X, field.Max.Y+6, theme.Warning)
 		}
 		return
 	}
+	if w.Dialog == ReplaceDialog {
+		ui.Hint(screen, dialog.Confirm, replaceConfirmHint)
+		w.Label(screen, w.destinationLabel(dialog.Body.Dx()), dialog.Body.Min.X, dialog.Body.Min.Y+dialog.Body.Dy()/2, theme.Text)
+		hint := folderCancelHint
+		if w.returnToField {
+			hint = folderReturnPathHint
+		}
+		ui.Hint(screen, dialog.Cancel, hint)
+	}
 	w.Label(screen, prompt.Message, dialog.Body.Min.X, dialog.Body.Min.Y, theme.Text)
+}
+
+// destinationLabel keeps the chosen folder visible even under a long parent path.
+func (w *State) destinationLabel(width int) string {
+	path := strings.ReplaceAll(strings.ReplaceAll(w.Folder, "\n", "\\n"), "\r", "\\r")
+	fits := func(label string) bool { size, _ := text.Measure(label, w.Face, 0); return size <= float64(width) }
+	if fits(path) {
+		return path
+	}
+	runes := []rune(path)
+	start := sort.Search(len(runes), func(i int) bool { return fits("…" + string(runes[i:])) })
+	return "…" + string(runes[start:])
 }

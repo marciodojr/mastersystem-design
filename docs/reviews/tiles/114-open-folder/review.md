@@ -2,7 +2,7 @@
 
 [Checklist](../../../milestones/tiles-control-checklist.md#m114) · [Lifecycle](../../../milestones/114-tiles-review.md#lifecycle-procedure)
 
-**Review status** Feedback received. F01 implemented and recorded in S04–S07. Unprompted usability observations remain pending.
+**Review status** Approved · All seven checks passed
 
 ## Process
 
@@ -24,15 +24,27 @@ Cancel a directory selection and keep A. Choosing B after a stroke must prompt f
 
 Use the normal workspace entry point and real Zenity with xdotool at 1160 × 820 and 848 × 620. Record paced frames on a private Xvfb display so a separate chooser is visible. Compare manifest bytes. Test invalid paths, process failure and cancellation separately using a Linux chooser test double.
 
+S08 uses revision `3adb58a` at 848 × 620. Copy gotiles to A and gopickuproom to A/B. Hide Zenity, draw a four-pixel stroke, fail Save, cancel replacement, undo and redo, then retry Save. Add another mark, discard into B and reopen A. Expect only indices 57–60 to persist.
+
 | Check | Result | Evidence or gap |
 |---|---|---|
-| Use and usability | Partial | S01–S02 cover the native chooser. S04–S05 cover the built-in picker at both sizes. S06 checks path entry. Unprompted use awaits review. |
+| Use and usability | Pass | S01–S02 cover the native chooser. S04–S05 cover the built-in picker at both sizes. S06 checks path entry. The reviewer confirmed both actions and cancellation in [F02 and F03](#file-review). |
 | Undo | Pass | After both cancellations Ctrl+Z removed one corner stroke and cleared Unsaved. |
 | Redo | Pass | Ctrl+Y restored the corner and Unsaved before switching. |
-| Save | Partial | Neither project was written. Explicit Save and failure recovery have separate [Tiles tab evidence](../114-tiles-tab/review.md#s02--fail-a-save-and-retry-at-1160--820). |
+| Save | Pass | S08 preserves the stroke through a failed write and cancelled switch. Retry persists only that stroke. [Save S01](../114-save/S01.gif) checks replacement after retry at 1160 × 820. |
 | Discard changes | Pass | S01, S02, S04 and S05 cancel once, then confirm. Both manifests stayed identical. Window close is a separate route. |
 | Runtime calls | Pass | S01–S07 and the chooser tests exercise picker completion, cancellation, failure and replacement. |
 | Package imports | Pass | Checked direct imports with Go list and the frontend dependency probe. |
+
+### Interaction checks
+
+| Check | Observation and evidence |
+|---|---|
+| Immediate feedback | S04 and S05 show the current directory. S08 frame 5 shows the action hint and frame 6 shows the browser. |
+| Repeated work | The [workspace](../../../../internal/smsengine/gui/editor/workspace.go#L141) polls a pending picker before processing other input. Browsing alone never loads another project. |
+| Undo unit | Cancelling preserves the stroke as one edit. Switching to B starts a fresh history. S08 frames 11–12 and 20–21 cover both. |
+| Repeated activation | The [repeat test](../../../../internal/smsengine/gui/editor/file_browser_test.go#L121) holds the result channel open across two clicks. A click on the cancellation update is consumed. A fresh click opens the fallback. |
+| Cancellation and focus | S04 covers cancelling the browser. S08 frame 10 returns from discard confirmation to the edited gem and accepts keyboard Undo. |
 
 ## Scenarios
 
@@ -92,13 +104,21 @@ Use the normal workspace entry point and real Zenity with xdotool at 1160 × 820
 
 **Result** Pass. The browser included the PNG and directories, excluded notes.txt and the manifest, and opened the image preview. Escape returned to the original gem without a disk change.
 
+### S08 — Cancel a switch after Save fails at 848 × 620
+
+**Steps** Launch an isolated A with the built-in browser. Paint (1,7) through (4,7), make A read-only, click Save and restore write access. Hover Open folder, browse to B and cancel the discard prompt. Undo, redo and retry Save. Add (2,0), choose B again and confirm discard. Try Undo in B. Relaunch A and zoom in.
+
+![Failed save, cancelled switch, successful retry and discard of only the later mark](S08.gif)
+
+**Result** Pass. The paced X11 captures show A still dirty at frame 10. Frames 11 and 12 reversed and restored the stroke. The first 12 manifest samples matched the original. Save at frame 13 changed only indices 57–60 to ink 1. The later mark disappeared after discard. Undo in B left Pickup Room intact. Frame 23 shows the saved bottom edge after reopening A. B, both projects’ source files and the isolated library stayed unchanged.
+
 ## Code and packages
 
 The [shared browser](../../../../internal/smsengine/gui/editor/file_browser.go) owns navigation, scrolling, focus, file filtering and hit targets. [Open folder](../../../../internal/smsengine/gui/editor/workspace_dialog.go) and [Import](../../../../internal/smsengine/gui/editor/import_input.go) decide what to do with a selection. [Browser tests](../../../../internal/smsengine/gui/editor/file_browser_test.go) cover keyboard input, stale paths, scrolling, filtering and the dirty-project guard. S04–S07 used the same revision with the fallback changes and isolated window captures.
 
 [Shell actions](../../../../internal/smsengine/gui/editor/shell/ui/actions.yaml) route through [runShellAction](../../../../internal/smsengine/gui/editor/shell.go). The [workspace](../../../../internal/smsengine/gui/editor/workspace.go) polls the [desktop picker](../../../../internal/smsengine/gui/editor/desktop_picker.go) before normal input. The [folder controller](../../../../internal/smsengine/gui/editor/workspace_dialog.go) supplies the result to [ConfirmFolder](../../../../internal/smsengine/gui/editor/shell/dialog.go). Only the [workspace open operation](../../../../internal/smsengine/gui/editor/assets.go) replaces the current views. [History](../../../../internal/smsengine/gui/editor/history.go) remains available after cancellation.
 
-The diagrams trace source code. The [Linux test](../../../../internal/smsengine/gui/editor/folder_picker_linux_test.go) verifies directory flags, exit statuses, the dirty guard and rejection before replacement. Run it with `go test -count=1 ./internal/smsengine/gui/editor -run 'Folder|DesktopChooser'` under Xvfb. The recordings used real Zenity with GTK portals disabled on an isolated display. Other operating systems were not exercised.
+The diagrams trace source code. The [Linux test](../../../../internal/smsengine/gui/editor/folder_picker_linux_test.go) verifies directory flags, exit statuses, the dirty guard and rejection before replacement. Run it with `go test -count=1 ./internal/smsengine/gui/editor -run 'Folder|DesktopChooser|Browser|TilesSaveFailureRetry'` under Xvfb. S01 and S02 used real Zenity with GTK portals disabled on an isolated display. Other operating systems were not exercised.
 
 ```mermaid
 sequenceDiagram
@@ -151,7 +171,7 @@ flowchart LR
 
 ## File review
 
-Does cancelling a switch return you to the expected place? How should the fallback handle navigation when Zenity is unavailable?
+In [S08](S08.gif), do the **Open folder** and **Enter path** actions make it clear how to choose a destination? Does cancelling the discard prompt return you to the expected screen? [S06](S06.gif) shows manual entry.
 
 **Reviewer notes**
 
@@ -163,4 +183,16 @@ Does cancelling a switch return you to the expected place? How should the fallba
 
 > Can we build a similar file picker component to use when Zenity is unavailable?
 
-Requested a built-in picker when Zenity is unavailable. The [shared browser](../../../../internal/smsengine/gui/editor/file_browser.go) now supports folder navigation and artwork selection. S04–S07 cover the change. Follow-up for file review is to assess discoverability of Open folder versus Enter path.
+Requested a built-in picker when Zenity is unavailable. The [shared browser](../../../../internal/smsengine/gui/editor/file_browser.go) now supports folder navigation and artwork selection. S04–S07 cover the change. F02 confirms the distinction is clear.
+
+**F02 · Chat · S06 and S08 · R03 · Confirmed**
+
+> Is the distinction between **Open folder** and **Enter path** clear? Yes
+
+Keep both labels. No further change requested.
+
+**F03 · Chat · S08 · R02 · Confirmed**
+
+> Does cancelling the discard confirmation return you to the expected screen? Yes
+
+Keep the return to the edited project. Open folder is closed with all three suggestions implemented.

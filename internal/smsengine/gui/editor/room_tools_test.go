@@ -5,6 +5,7 @@ import (
 	"os"
 	"testing"
 
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
 	mapeditor "github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/maps"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
@@ -244,7 +245,7 @@ func TestPaintingAndSelectionTargetsAreIndependent(t *testing.T) {
 	w := toolWorkspace(t)
 	r := &w.Map.Room
 	click := func(p image.Point) { w.Map.UpdateRoom(p, true, true); w.Map.UpdateRoom(p, false, false) }
-	click(mapeditor.InspectorHeader(w.Map.Layout().Painting).Min)
+
 	click(mapPaintTargetBounds(t, w.Map.Layout(), mapeditor.PaintScenery).Min)
 	click(mapToolPoint(t, w.Map.Layout(), mapeditor.SelectCells))
 	if r.SelectionScenery || r.Tool != mapeditor.SelectCells {
@@ -278,12 +279,12 @@ func TestVisualBrushCollapse(t *testing.T) {
 		}
 		click(open)
 		closed := w.Map.Layout()
-		if closed.BrushSection.Dy() != mapeditor.InspectorControl || closed.Painting.Min.Y >= open.Painting.Min.Y {
+		if closed.BrushSection.Dy() != mapeditor.InspectorControl || closed.Visibility.Min.Y >= open.Visibility.Min.Y {
 			t.Fatalf("brush did not release its space at %v", size)
 		}
 		for _, box := range []image.Rectangle{
 			closed.PickerPanel, closed.Picker, closed.Filter, closed.Search, closed.PickerOption(0),
-			closed.TransformButton(0), closed.BrushNavigation(0), closed.BrushField(0, 0),
+			closed.TransformButton(0), closed.PaintTarget(0), closed.PaintTarget(1), closed.BrushField(0, 0),
 		} {
 			if !box.Empty() {
 				t.Fatalf("collapsed brush retained a hit area %v at %v", box, size)
@@ -530,5 +531,45 @@ func TestMapDragCopiedBlockWithinSelection(t *testing.T) {
 	drag(27)
 	if r.Dirty || len(r.Selection) != 4 {
 		t.Fatal("dragging back to the anchor collapsed the selection")
+	}
+}
+
+func TestBrushIconsStayWithGroupPreview(t *testing.T) {
+	w := openGraphicsFixture(t, "grimoires")
+	w.selectTab(shell.MapTab)
+	r := &w.Map.Room
+	for _, size := range []image.Point{{848, 620}, {1160, 820}} {
+		w.Layout(size.X, size.Y)
+		l := w.Map.Layout()
+		art, info := l.BrushPreview, l.BrushInfo
+		if art.Empty() || art.Max.X != info.Min.X || art.Min.Y != info.Min.Y || art.Max.Y != info.Max.Y || art.Dx() != l.BrushSection.Dx()/2 || info.Max.X != l.BrushSection.Max.X {
+			t.Fatalf("%v: uneven brush preview %v %v", size, art, info)
+		}
+		choices := []image.Rectangle{l.PaintTarget(0), l.PaintTarget(1), l.BrushField(0, 0), l.BrushField(0, 1), l.BrushField(1, 0), l.BrushField(1, 1)}
+		var transforms []image.Rectangle
+		for i := range mapeditor.Inspector.BrushControls {
+			transforms = append(transforms, l.TransformButton(i))
+		}
+		if choices[0].Min.Y < art.Max.Y || transforms[0].Min.Y-choices[0].Max.Y != ui.ToolbarButtonGap || transforms[0].Max.Y > l.Filter.Min.Y {
+			t.Fatal("brush rows overlap")
+		}
+		for _, row := range [][]image.Rectangle{choices, transforms} {
+			for i, b := range row {
+				if b.Size() != ui.IconOnly.Size() || !b.In(l.BrushSection) || !b.In(l.Clip) || b.Min.Y != row[0].Min.Y || i > 0 && b.Min.X-row[i-1].Max.X != ui.ToolbarButtonGap {
+					t.Fatalf("%v: nonstandard toolbar control %v in %v", size, b, row)
+				}
+			}
+		}
+		click := func(p image.Point) { w.Map.UpdateRoom(p, true, true); w.Map.UpdateRoom(p, false, false) }
+		click(mapPaintTargetBounds(t, l, mapeditor.PaintScenery).Min)
+		previous := r.BrushName()
+		w.Map.StepBrush(1, l)
+		if r.BrushName() == previous || r.Tool != mapeditor.PaintScenery || r.Dirty {
+			t.Fatal("group change lost brush layer or changed artwork")
+		}
+		click(mapPaintTargetBounds(t, l, mapeditor.PaintTiles).Min)
+		if r.Tool != mapeditor.PaintTiles || r.Dirty {
+			t.Fatal("base target")
+		}
 	}
 }

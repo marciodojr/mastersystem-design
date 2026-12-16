@@ -123,7 +123,7 @@ func (e *editor) updateSoundLibrary(cursor image.Point, l soundLayout) {
 	if p.publish {
 		value, limit = &p.name, 24
 	}
-	next, captured := p.input.Update(e.Events, l.libraryInput(), cursor, clicked, *value, limit, nil)
+	next, captured := ui.EditTextInput(e.face, &p.input, e.Events, l.libraryInput(), cursor, clicked, *value, limit, nil)
 	if next != *value {
 		*value = next
 		if !p.publish {

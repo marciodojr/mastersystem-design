@@ -44,12 +44,6 @@ func (w *workspace) remapRemovedTiles(plan projectassets.Removal) error {
 	if changes.Sprites {
 		w.actors.Changed()
 	}
-	if selected, survives := plan.Slot(w.Map.Room.Selected); survives {
-		w.Map.Room.Selected = selected
-	} else {
-		w.Map.Room.Selected = 0
-	}
-	w.Map.Room.TileCount = count
 	if pattern, survives := plan.Slot(w.actors.Pattern); survives {
 		w.actors.Pattern = pattern
 	} else {

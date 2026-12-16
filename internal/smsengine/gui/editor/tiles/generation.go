@@ -379,7 +379,7 @@ func (e *editor) generationPanel(s *ebiten.Image, l editorLayout, click bool) bo
 		theme.DrawTextInput(s, e.face, field, p.field, p.seedText, tileLabels["placeholder"], !p.locked)
 	} else if !p.locked {
 		var captured bool
-		p.seedText, captured = p.field.Update(e.Events, field, e.cursor, click, p.seedText, 20, func(r rune) bool { return r >= '0' && r <= '9' })
+		p.seedText, captured = ui.EditTextInput(e.face, &p.field, e.Events, field, e.cursor, click, p.seedText, 20, func(r rune) bool { return r >= '0' && r <= '9' })
 		p.typing = captured && !e.Events.Pressed("confirm") && !e.Events.Pressed("cancel")
 		if captured && !p.typing {
 			if seed, err := strconv.ParseUint(p.seedText, 10, 64); err == nil && e.Events.Pressed("confirm") {

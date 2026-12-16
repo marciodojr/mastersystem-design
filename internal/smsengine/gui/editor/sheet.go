@@ -32,6 +32,11 @@ func (w *workspace) checkSheet(next tile.Project) (string, error) {
 			changed[i] = true
 		}
 	}
+	cells, parts := w.patternUses(changed)
+	return fmt.Sprintf(", %d map uses, %d parts", cells, parts), nil
+}
+
+func (w *workspace) patternUses(changed map[int]bool) (int, int) {
 	cells, parts := 0, 0
 	for i := range w.Map.RoomCount() {
 		r := w.Map.RoomAt(i)
@@ -57,7 +62,7 @@ func (w *workspace) checkSheet(next tile.Project) (string, error) {
 			}
 		}
 	}
-	return fmt.Sprintf(", %d map uses, %d parts", cells, parts), nil
+	return cells, parts
 }
 
 func (w *workspace) sheetConfig(next tile.Project, layout [][]int) (project.Config, error) {

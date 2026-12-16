@@ -6,6 +6,7 @@ import (
 
 	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
 	mapeditor "github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/maps"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
@@ -56,27 +57,31 @@ func TestMapInspectorUsesConfiguredResizeState(t *testing.T) {
 func TestPanelReadOnlyValuesAndPredicatesUseTypedAdapters(t *testing.T) {
 	w := &workspace{}
 	w.bindEditors()
-	if value, ok := w.Map.PanelReadOnlyValue("selected_tile"); !ok || value != 0 {
-		t.Fatalf("selected tile binding = %v, %v; want 0, true", value, ok)
+	if value, ok := w.Map.PanelReadOnlyValue("selected_group"); !ok || value != -1 {
+		t.Fatalf("selected group binding = %v, %v; want -1, true", value, ok)
 	}
 	if value, ok := w.Map.PanelReadOnlyValue("selected_transform"); !ok || value != "" {
 		t.Fatalf("selected transform binding = %v, %v; want identity string, true", value, ok)
 	}
-	if value, ok := w.Map.PanelPredicate("has_tiles"); !ok || value {
-		t.Fatalf("empty tile collection predicate = %v, %v; want false, true", value, ok)
+	if value, ok := w.Map.PanelPredicate("has_groups"); !ok || value {
+		t.Fatalf("empty group collection predicate = %v, %v; want false, true", value, ok)
 	}
-	w.Map.Room.PickerSlots = []int{0}
-	if value, ok := w.Map.PanelPredicate("has_tiles"); !ok || !value {
-		t.Fatalf("loaded tile collection predicate = %v, %v; want true, true", value, ok)
+	p := tile.NewProject()
+	if _, err := p.SizeSheet(0, "Objects", 1, 1, 0); err != nil {
+		t.Fatal(err)
 	}
-	child := mapeditor.PanelChild{Label: "Selected tile", Binding: "selected_tile", VisibleWhen: "has_tiles", EnabledWhen: "has_tiles", SelectedWhen: "has_tiles"}
-	if label := w.Map.PanelChildLabel(child); label != "Selected tile: 0" {
+	w.Map.Room.SyncPicker(p)
+	if value, ok := w.Map.PanelPredicate("has_groups"); !ok || !value {
+		t.Fatalf("loaded group collection predicate = %v, %v; want true, true", value, ok)
+	}
+	child := mapeditor.PanelChild{Label: "Selected group", Binding: "selected_group", VisibleWhen: "has_groups", EnabledWhen: "has_groups", SelectedWhen: "has_groups"}
+	if label := w.Map.PanelChildLabel(child); label != "Selected group: 0" {
 		t.Fatalf("read-only label = %q", label)
 	}
 	if !w.Map.PanelChildVisible(child) || !w.Map.PanelChildEnabled(child) || !w.Map.PanelChildSelected(child) {
 		t.Fatal("predicate conditions were not evaluated for the active tile state")
 	}
-	w.Map.Room.PickerSlots = nil
+	w.Map.Room.SyncPicker(tile.Project{})
 	if w.Map.PanelChildVisible(child) || w.Map.PanelChildEnabled(child) || w.Map.PanelChildSelected(child) {
 		t.Fatal("predicate conditions remained true after their state changed")
 	}
@@ -85,19 +90,24 @@ func TestPanelReadOnlyValuesAndPredicatesUseTypedAdapters(t *testing.T) {
 func TestPanelCollectionAndSelectionUseTypedAdapters(t *testing.T) {
 	w := &workspace{}
 	w.bindEditors()
-	w.Map.Room.PickerSlots = []int{4, 7, 9}
-	w.Map.Room.Selected = 4
+	p := tile.NewProject()
+	for _, name := range []string{"A", "B", "C"} {
+		if _, err := p.SizeSheet(0, name, 1, 1, 0); err != nil {
+			t.Fatal(err)
+		}
+	}
+	w.Map.Room.SyncPicker(p)
 	w.Map.Room.Transform = tilemap.FlipHorizontal
-	if options, ok := w.Map.PanelCollection("tile_options"); !ok || len(options) != 3 || options[1] != 7 {
-		t.Fatalf("tile collection = %v, %v", options, ok)
+	if options, ok := w.Map.PanelCollection("group_options"); !ok || len(options) != 3 || options[1] != 1 {
+		t.Fatalf("group collection = %v, %v", options, ok)
 	}
-	if selected, ok := w.Map.PanelSelection("active_tile"); !ok || selected != 4 {
-		t.Fatalf("active selection = %d, %v; want 4, true", selected, ok)
+	if selected, ok := w.Map.PanelSelection("active_group"); !ok || selected != 0 {
+		t.Fatalf("active selection = %d, %v; want 0, true", selected, ok)
 	}
-	if !w.Map.SetPanelSelection("active_tile", 7) || w.Map.Room.Selected != 7 || w.Map.Room.Transform != tilemap.Identity || !w.Map.Room.Redraw {
-		t.Fatalf("tile selection did not update/reset transform: room=%+v", w.Map.Room)
+	if !w.Map.SetPanelSelection("active_group", 1) || w.Map.Room.BrushName() != "Whole set · B" || w.Map.Room.Transform != tilemap.Identity || !w.Map.Room.Redraw {
+		t.Fatalf("group selection did not update/reset transform: room=%+v", w.Map.Room)
 	}
-	if w.Map.SetPanelSelection("active_tile", 99) {
+	if w.Map.SetPanelSelection("active_group", 99) {
 		t.Fatal("selection accepted an item outside its declared collection")
 	}
 }
@@ -214,7 +224,10 @@ func TestVerticalEmulatorToolbar(t *testing.T) {
 }
 
 func TestDispatchDialogInput(t *testing.T) {
-	w := workspace{}
+	w, err := newWorkspace()
+	if err != nil {
+		t.Fatal(err)
+	}
 	w.Size = image.Pt(initialWidth, initialHeight)
 	w.Dialog = shell.FolderDialog
 	w.FolderField.Focus("")

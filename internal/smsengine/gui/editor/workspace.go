@@ -38,6 +38,7 @@ type workspace struct {
 	importer      *artImport
 	folderPicker  *desktopPicker
 	folderBrowser *fileBrowser
+	dialogCancel  interaction.DismissClick
 	libraryDir    string
 	project       project.Project
 	name          string
@@ -116,17 +117,31 @@ func (w *workspace) Layout(width, height int) (int, int) {
 	return w.Size.X, w.Size.Y
 }
 
-func (w *workspace) Update() error {
-	if ebiten.IsWindowBeingClosed() && w.Dialog != shell.CloseDialog {
-		w.QueuedBuild, w.BuildStatusDrawn = shell.NoBuild, false
-		w.cancelFolderPicker()
-		w.folderBrowser = nil
-		w.closeImport()
-		if !w.hasUnsavedChanges() {
-			return ebiten.Termination
-		}
-		w.showDialog(shell.CloseDialog)
+func (w *workspace) requestClose() error {
+	if w.Dialog.Closing() {
 		return nil
+	}
+	w.QueuedBuild, w.BuildStatusDrawn = shell.NoBuild, false
+	w.cancelFolderPicker()
+	w.folderBrowser = nil
+	projectDirty := w.hasUnsavedChanges()
+	draftDirty := w.importer.changed()
+	switch {
+	case draftDirty && projectDirty:
+		w.showDialog(shell.CloseBothDialog)
+	case draftDirty:
+		w.showDialog(shell.CloseImportDialog)
+	case projectDirty:
+		w.showDialog(shell.CloseDialog)
+	default:
+		return ebiten.Termination
+	}
+	return nil
+}
+
+func (w *workspace) Update() error {
+	if ebiten.IsWindowBeingClosed() && !w.Dialog.Closing() {
+		return w.requestClose()
 	}
 	// The final frame on focus loss must not dispatch editor input.
 	if !ebiten.IsFocused() {
@@ -139,12 +154,16 @@ func (w *workspace) Update() error {
 }
 
 func (w *workspace) dispatch(events interaction.Input) error {
+	events = w.dialogCancel.Filter(time.Now(), events)
 	w.Events = events
 	if w.folderPicker != nil {
 		w.pollFolderPicker()
 		return nil
 	}
 	if w.Dialog != shell.NoDialog {
+		if events.Left.Clicked && events.Cursor.In(w.DialogLayout().Cancel) {
+			w.dialogCancel.Start(time.Now(), events.Cursor)
+		}
 		w.PointerClaimed = w.Events.Left.Down
 		return w.UpdateDialog(w.Events.Cursor, w.Events.Left.Clicked)
 	}
@@ -380,6 +399,7 @@ func (w *workspace) startPlayback(rom []byte, message string) error {
 func (w *workspace) bindEditors() {
 	w.State.HasUnsavedChanges = w.hasUnsavedChanges
 	w.State.Open = w.open
+	w.State.DiscardImport = w.closeImport
 	w.State.Event = w.Logs.Event
 
 	w.State.Playing = func() bool { return w.play != nil && !w.play.Paused() }
@@ -389,7 +409,7 @@ func (w *workspace) bindEditors() {
 	w.Map.Palettes = &w.palettes
 	w.Map.ReadConfig = w.project.ReadConfig
 	w.Map.Graphics = w.tiles.Snapshot
-	w.Map.SelectedTile = w.tiles.SelectedTile
+	w.Map.CommitBrush = w.commitMapBrush
 	w.Map.Warn = w.Logs.Warn
 
 	w.Map.InstallPalettes = w.installPalettes

@@ -69,7 +69,9 @@ func TestMapBrushDefinitionsRejectInvalidChoices(t *testing.T) {
 	}
 	for _, test := range []struct{ old, replacement, diagnostic string }{
 		{`choices: ["0", "1"]`, `choices: ["0"]`, "brush_attributes"},
-		{"- id: next\n", "- id: previous\n", "brush_navigation"},
+		{"icon: reset", "icon: rotate_left", "invalid Map brush control"},
+		{"- id: scenery\n", "- id: base\n", "paint_targets"},
+		{`hints: ["Use palette 0 for the entire group", "Use palette 1 for the entire group"]`, `hints: ["only one"]`, "brush_attributes"},
 	} {
 		invalid := strings.Replace(string(data), test.old, test.replacement, 1)
 		if _, err := generatePanel([]byte(invalid)); err == nil || !strings.Contains(err.Error(), test.diagnostic) {
@@ -227,7 +229,7 @@ func TestPanelBindingsRejectExpressionsAndMissingReferences(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, path := range []string{"room.overlays.missing", "room.tiles.search", "room.selection.tile"} {
+	for _, path := range []string{"room.overlays.missing", "room.tiles.search", "room.selection.group"} {
 		input := strings.Replace(string(data), "room.overlays.artwork", path, 1)
 		if _, err := generatePanel([]byte(input)); err == nil || !strings.Contains(err.Error(), path) {
 			t.Errorf("unusable checkbox adapter %s: %v", path, err)
@@ -288,25 +290,25 @@ func TestPanelGeneratorValidatesPredicateConditionsAndReadOnlyLabels(t *testing.
 	}
 	definition := string(data)
 	definition = strings.Replace(definition,
-		"    path: room.selection.has_tiles\nchildren:",
-		"    path: room.selection.has_tiles\nchildren:", 1)
+		"    path: room.selection.has_groups\nchildren:",
+		"    path: room.selection.has_groups\nchildren:", 1)
 	definition = strings.Replace(definition,
 		"        binding: show_palette",
-		"        binding: show_palette\n  - id: test_selected_tile_label\n    type: label\n    label: Selected tile\n    binding: selected_tile\n    visible_when: has_tiles\n    enabled_when: has_tiles\n    selected_when: has_tiles", 1)
+		"        binding: show_palette\n  - id: test_selected_group_label\n    type: label\n    label: Selected group\n    binding: selected_group\n    visible_when: has_groups\n    enabled_when: has_groups\n    selected_when: has_groups", 1)
 	generated, err := generatePanel([]byte(definition))
 	if err != nil {
 		t.Fatalf("valid predicate conditions and read-only label were rejected: %v", err)
 	}
-	for _, field := range []string{"VisibleWhen: \"has_tiles\"", "EnabledWhen: \"has_tiles\"", "SelectedWhen: \"has_tiles\""} {
+	for _, field := range []string{"VisibleWhen: \"has_groups\"", "EnabledWhen: \"has_groups\"", "SelectedWhen: \"has_groups\""} {
 		if !strings.Contains(string(generated), field) {
 			t.Fatalf("generated panel omitted %s: %s", field, generated)
 		}
 	}
-	invalid := strings.Replace(definition, "kind: predicate\n    value_type: boolean\n    access: read_only\n    path: room.selection.has_tiles", "kind: value\n    value_type: boolean\n    access: editable\n    path: room.selection.has_tiles", 1)
+	invalid := strings.Replace(definition, "kind: predicate\n    value_type: boolean\n    access: read_only\n    path: room.selection.has_groups", "kind: value\n    value_type: boolean\n    access: editable\n    path: room.selection.has_groups", 1)
 	if _, err := generatePanel([]byte(invalid)); err == nil {
 		t.Fatal("non-predicate condition binding was accepted")
 	}
-	invalidLabel := strings.Replace(definition, "binding: selected_tile", "binding: show_artwork", 1)
+	invalidLabel := strings.Replace(definition, "binding: selected_group", "binding: show_artwork", 1)
 	if _, err := generatePanel([]byte(invalidLabel)); err == nil {
 		t.Fatal("editable boolean label binding was accepted")
 	}
@@ -321,16 +323,16 @@ func TestPanelGeneratorValidatesCollectionAndSelectionBindings(t *testing.T) {
 	if err != nil {
 		t.Fatalf("collection and selection definition was rejected: %v", err)
 	}
-	for _, expected := range []string{`Kind: "collection"`, `Options: "tile_options"`, `Kind: "selection"`} {
+	for _, expected := range []string{`Kind: "collection"`, `Options: "group_options"`, `Kind: "selection"`} {
 		if !strings.Contains(string(generated), expected) {
 			t.Fatalf("generated panel omitted %s: %s", expected, generated)
 		}
 	}
-	invalidOptions := strings.Replace(string(data), "options: tile_options", "options: has_tiles", 1)
+	invalidOptions := strings.Replace(string(data), "options: group_options", "options: has_groups", 1)
 	if _, err := generatePanel([]byte(invalidOptions)); err == nil {
 		t.Fatal("selection binding referencing a predicate was accepted")
 	}
-	invalidAccess := strings.Replace(string(data), "id: active_tile\n    kind: selection\n    value_type: integer\n    access: editable", "id: active_tile\n    kind: selection\n    value_type: integer\n    access: read_only", 1)
+	invalidAccess := strings.Replace(string(data), "id: active_group\n    kind: selection\n    value_type: integer\n    access: editable", "id: active_group\n    kind: selection\n    value_type: integer\n    access: read_only", 1)
 	if _, err := generatePanel([]byte(invalidAccess)); err == nil {
 		t.Fatal("read-only selection binding was accepted")
 	}

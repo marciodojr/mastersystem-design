@@ -111,3 +111,26 @@ func TestHintPlacement(t *testing.T) {
 		t.Fatal(r)
 	}
 }
+
+func TestFieldErrorHintClearsPanel(t *testing.T) {
+	for _, size := range []image.Point{{848, 620}, {1160, 820}} {
+		screen := ebiten.NewImage(size.X, size.Y)
+		dialog := LayoutDialog(size, 560, 68)
+		field := dialog.Body
+		field.Max.Y = field.Min.Y + 36
+		for _, point := range []image.Point{field.Min, field.Max.Sub(image.Pt(1, 1))} {
+			finish := TrackCursor(point)
+			Hint(screen, field, "Edit field")
+			PlaceHintAbove(screen, field, dialog.Bounds)
+			if cursor.hint != "Edit field" || point.Y-cursor.hintAbove != dialog.Bounds.Min.Y-8 {
+				t.Fatal("field hint overlaps dialog", point)
+			}
+			Hint(screen, field, "Other control")
+			if cursor.hintAbove != 0 {
+				t.Fatal("placement leaked to another hint")
+			}
+			finish()
+		}
+		screen.Dispose()
+	}
+}

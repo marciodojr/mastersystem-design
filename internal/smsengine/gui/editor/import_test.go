@@ -384,6 +384,7 @@ func TestImportTabNavigation(t *testing.T) {
 	importClick(t, w, l.controls["preview"].Min)
 	tab(false, "cancel")
 	key("Enter")
+	confirmImportDiscard(t, w)
 	if w.importer != nil {
 		t.Fatal("cancel did not close importer")
 	}
@@ -616,6 +617,7 @@ func TestImportRailAndWorkspaceNavigation(t *testing.T) {
 		}
 	}
 	importClick(t, w, l.controls["cancel"].Min)
+	confirmImportDiscard(t, w)
 	if w.importer != nil || w.hasUnsavedChanges() {
 		t.Fatal("cancel changed project")
 	}

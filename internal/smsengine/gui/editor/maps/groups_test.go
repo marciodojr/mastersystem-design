@@ -1,0 +1,63 @@
+package maps
+
+import (
+	"image"
+	"testing"
+
+	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
+)
+
+func TestMapGroupChoices(t *testing.T) {
+	p := tile.NewProject()
+	id, err := p.SizeSheet(0, "Items", 3, 2, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err = p.WithGroups(id, []tile.SheetGroup{{ID: 1, Name: "Pose", Width: 1, Height: 1, PoseOnly: true}, {ID: 2, Name: "Chest", X: 1, Width: 2, Height: 2}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := groupChoices(p, id, "")
+	if len(got) != 2 || got[0].named || got[0].region != image.Rect(0, 0, 3, 2) || !got[1].named || got[1].region != image.Rect(1, 0, 3, 2) {
+		t.Fatal(got)
+	}
+	if len(groupChoices(p, 0, "cHeSt")) != 1 || len(groupChoices(p, 0, "pose")) != 0 {
+		t.Fatal("visibility or search")
+	}
+}
+
+func TestInitialPaletteAndGroupSourceBanks(t *testing.T) {
+	p := tile.NewProject()
+	id, err := p.SizeSheet(0, "Items", 2, 1, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err = p.WithGroups(id, []tile.SheetGroup{{ID: 1, Name: "Single", Width: 1, Height: 1}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, _ := p.SheetFor(id)
+	s.Cells[1].Palette = 0
+	w := Editor{State: &shell.State{Size: image.Pt(848, 620), Tab: shell.MapTab}}
+	w.OpenRooms(RoomList{Entries: []MapRoom{{}}}, p)
+	r := &w.Room
+	if bank := r.brushPalette(); r.paletteChoice() != 0 || bank == nil || *bank != 0 || r.Dirty {
+		t.Fatal("opening Map must select palette 0 for preview and painting without editing")
+	}
+	r.palette = 1
+	w.Activate()
+	if r.paletteChoice() != 1 {
+		t.Fatal("tab activation reset the palette")
+	}
+	r.PickerFilter.Set = id
+	r.SyncPicker(p)
+	r.useGroup(0)
+	if r.paletteChoice() != mixedPalette || r.brushPalette() != nil {
+		t.Fatal("mixed source incorrectly forced a bank")
+	}
+	r.useGroup(1)
+	if r.paletteChoice() != 1 || r.brushPalette() != nil || r.Dirty {
+		t.Fatal("uniform source did not indicate its bank")
+	}
+}

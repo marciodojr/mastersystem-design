@@ -88,7 +88,6 @@ func TestPreviewPaletteAndGameplayDependencies(t *testing.T) {
 	state := w.tiles.CaptureHistory()
 	// The player marker is a sprite part, absent from the background layers.
 	const player = 3
-	w.Map.Room.Selected = 0
 	w.Map.Room.Redraw = false
 	state.Project.Tiles[player][1] ^= 1
 	w.tiles.RestoreHistory(state)

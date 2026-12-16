@@ -35,6 +35,7 @@ const (
 )
 
 type artImport struct {
+	initial importSettings
 	fileBrowser
 	importDraft
 	collapsed       map[string]bool
@@ -113,6 +114,7 @@ func (w *workspace) selectArtwork(path string) {
 		message := fmt.Sprintf("Opened %s for import · %d × %d tiles", filepath.Base(path), size.X, size.Y)
 		w.Logs.Success("TILES", message)
 	}
+	a.initial = a.settings()
 	a.fields["name"].Focus(a.fields["name"].value)
 }
 

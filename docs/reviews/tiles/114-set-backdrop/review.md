@@ -2,7 +2,7 @@
 
 [Checklist](../../../milestones/tiles-control-checklist.md#m114) · [Lifecycle](../../../milestones/114-tiles-review.md#lifecycle-procedure) · [File review](#file-review)
 
-**Review status** All three [suggestions](#suggestions) implemented. S19 verifies the S03 fix and S20 checks ordinary pattern history. The remaining usability and draft-close checks are listed below.
+**Review status** All three [suggestions](#suggestions) implemented. S19 verifies the S03 fix and S20 checks ordinary pattern history. See the [draft-close recordings](../114-window-close/review.md#scenarios) and the remaining usability checks below.
 
 ## Process
 
@@ -382,4 +382,4 @@ Rectangular drag selection is accepted in both modes. The next review covers the
 3. Apply the backdrop once to the selection. Compare the selected pixels, unselected cell, opaque marker, transparent source and padding. The bucket replaces selected opaque artwork. Set backdrop alone still preserves it. Confirm this distinction in file review.
 4. Undo and Redo the entire application as one draft edit. Repeat at both window sizes. Cancel one import, then commit another and verify project Undo, Redo, Save, reopen and discard. Attach new recordings and update both diagrams before closing F04 and F05.
 
-Keep this row open for the maintainer walkthrough, the compact correction sequence, Palette 1 and closing a draft with and without underlying unsaved changes.
+Keep this row open for the maintainer walkthrough, the compact correction sequence and Palette 1. [Window close](../114-window-close/review.md) covers corrected drafts with and without underlying unsaved changes.

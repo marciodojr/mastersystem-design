@@ -117,3 +117,375 @@ func TestBrowserFilteringAndScrolling(t *testing.T) {
 		t.Fatal("lost current directory on failed navigation")
 	}
 }
+
+func TestOpenFolderIgnoresRepeatWhilePickerOwnsInput(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	w := openGraphicsFixture(t, "gotiles")
+	w.Layout(848, 620)
+	root := w.project.Root
+	done := make(chan desktopChoice, 1)
+	picker := &desktopPicker{done: done, cancel: func() {}}
+	w.folderPicker = picker
+	click := interaction.Input{Cursor: shell.ActionRects(w.Size.X)[1].Min, Left: interaction.Button{Clicked: true, Down: true}}
+	for range 2 {
+		if err := w.dispatch(click); err != nil {
+			t.Fatal(err)
+		}
+		if w.folderPicker != picker || w.folderBrowser != nil {
+			t.Fatal("second picker started while waiting")
+		}
+	}
+	done <- desktopChoice{}
+	if err := w.dispatch(click); err != nil {
+		t.Fatal(err)
+	}
+	if w.folderPicker != nil || w.folderBrowser != nil || w.project.Root != root {
+		t.Fatal("cancel click reached the workspace")
+	}
+	if err := w.dispatch(interaction.Input{}); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.dispatch(click); err != nil {
+		t.Fatal(err)
+	}
+	if w.folderBrowser == nil || w.folderBrowser.folder != root {
+		t.Fatal("fresh click after cancellation did not open browser")
+	}
+}
+
+func TestProjectFolderFieldKeepsTileHistory(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	w := openGraphicsFixture(t, "gotiles")
+	w.Layout(848, 620)
+	root := w.project.Root
+	send := func(in interaction.Input) {
+		t.Helper()
+		if err := w.dispatch(in); err != nil {
+			t.Fatal(err)
+		}
+	}
+	click := func(pt image.Point) {
+		send(interaction.Input{Cursor: pt, Left: interaction.Button{Clicked: true, Down: true}})
+		send(interaction.Input{Cursor: pt})
+	}
+	press := func(key string) { send(interaction.Input{Keys: []string{key}}) }
+	click(image.Pt(315, 305))
+	if !w.hasUnsavedChanges() || !w.canRestore(false) {
+		t.Fatal("missing pencil edit")
+	}
+	w.chooseProjectFolder()
+	click(layoutBrowser(w.Size).enter.Min)
+	if w.Dialog != shell.FolderDialog || !w.FolderField.Focused() || w.Folder != root {
+		t.Fatal("folder not prefilled")
+	}
+	send(interaction.Input{Text: []rune("/GémX")})
+	send(interaction.Input{Keys: []string{"ArrowLeft"}, Shift: true})
+	send(interaction.Input{Text: []rune("s")})
+	want := root + "/Géms"
+	for _, key := range []string{"Z", "Y"} {
+		send(interaction.Input{Keys: []string{key}, Primary: true, Text: []rune(key)})
+		if w.Folder != want || !w.hasUnsavedChanges() || w.canRestore(true) {
+			t.Fatal("history shortcut escaped dialog", w.Folder)
+		}
+	}
+	press("Enter")
+	if w.Dialog != shell.ReplaceDialog {
+		t.Fatal("missing discard prompt")
+	}
+	press("Escape")
+	if w.Dialog != shell.FolderDialog || !w.FolderField.Focused() || w.Folder != want {
+		t.Fatal("lost typed destination")
+	}
+	press("Escape")
+	if w.Dialog != shell.NoDialog || w.project.Root != root {
+		t.Fatal("unexpected project switch")
+	}
+	if _, err := os.Stat(want); !os.IsNotExist(err) {
+		t.Fatal("cancelled path created")
+	}
+	w.restore(false)
+	if w.hasUnsavedChanges() || w.canRestore(false) {
+		t.Fatal("typing added a project step")
+	}
+	w.restore(true)
+	if !w.hasUnsavedChanges() {
+		t.Fatal("lost pencil redo")
+	}
+}
+
+func TestProjectFolderFieldSelectAndDrag(t *testing.T) {
+	w := openGraphicsFixture(t, "gotiles")
+	for _, size := range []image.Point{{1160, 820}, {848, 620}} {
+		w.Layout(size.X, size.Y)
+		const path = "Café/日本/Gems"
+		w.Folder = path
+		w.showDialog(shell.FolderDialog)
+		send := func(in interaction.Input) {
+			t.Helper()
+			if err := w.dispatch(in); err != nil {
+				t.Fatal(err)
+			}
+		}
+		send(interaction.Input{Primary: true, Keys: []string{"A"}, Text: []rune("a")})
+		if a, b := w.FolderField.Selection(); a != 0 || b != len([]rune(path)) || w.Folder != path {
+			t.Fatal("Select All changed path", w.Folder, a, b)
+		}
+		start := w.FolderBounds().Min.Add(image.Pt(6, 15))
+		send(interaction.Input{Cursor: start, Left: interaction.Button{Clicked: true, Down: true}})
+		if w.FolderField.Caret() != 0 {
+			t.Fatal("click missed first character")
+		}
+		send(interaction.Input{Cursor: start.Add(image.Pt(30, 0)), Left: interaction.Button{Down: true}})
+		a, b := w.FolderField.Selection()
+		if a != 0 || b == 0 || b >= len([]rune(path)) {
+			t.Fatal("expected partial selection", a, b)
+		}
+		send(interaction.Input{Text: []rune("X")})
+		if w.Folder != "X"+string([]rune(path)[b:]) {
+			t.Fatal("replacement", w.Folder)
+		}
+		send(interaction.Input{Keys: []string{"Escape"}})
+	}
+}
+
+func TestOpenConfirmationRejectsBlankBeforeDiscard(t *testing.T) {
+	w := openGraphicsFixture(t, "gotiles")
+	root := w.project.Root
+	opens := 0
+	w.State.Open = func(string) error { opens++; return nil }
+	send := func(in interaction.Input) {
+		t.Helper()
+		if err := w.dispatch(in); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, size := range []image.Point{{1160, 820}, {848, 620}} {
+		w.Layout(size.X, size.Y)
+		for _, dirty := range []bool{false, true} {
+			if dirty {
+				w.Map.Room.MarkDirty()
+			} else {
+				w.Map.MarkSaved()
+			}
+			for _, path := range []string{"", "  ", "\t\u2003"} {
+				w.Folder = path
+				w.showDialog(shell.FolderDialog)
+				click := interaction.Input{Cursor: w.DialogLayout().Confirm.Min, Left: interaction.Button{Clicked: true, Down: true}}
+				for _, in := range []interaction.Input{click, {}, {Keys: []string{"Enter"}}} {
+					send(in)
+					if w.Dialog != shell.FolderDialog || !w.FolderField.Focused() || w.FolderError != "Enter a project folder." || w.project.Root != root || opens != 0 || w.hasUnsavedChanges() != dirty {
+						t.Fatalf("blank %q changed workspace or lost the correction prompt", path)
+					}
+				}
+				send(interaction.Input{Primary: true, Keys: []string{"A"}})
+				send(interaction.Input{Text: []rune("B")})
+				if w.FolderError != "" || w.Folder != "B" {
+					t.Fatal("correction did not clear validation")
+				}
+				send(interaction.Input{Keys: []string{"Enter"}})
+				if dirty {
+					if w.Dialog != shell.ReplaceDialog || opens != 0 {
+						t.Fatal("missing discard guard")
+					}
+					send(interaction.Input{Keys: []string{"Escape"}})
+				} else if opens != 1 {
+					t.Fatal("expected one open on clean project")
+				}
+				opens = 0
+				send(interaction.Input{Keys: []string{"Escape"}})
+			}
+		}
+	}
+}
+
+func TestOpenConfirmationDoubleClickKeepsDiscardQuestion(t *testing.T) {
+	w := openGraphicsFixture(t, "gotiles")
+	w.Map.Room.MarkDirty()
+	opens := 0
+	w.State.Open = func(string) error { opens++; return nil }
+	for _, size := range []image.Point{{1160, 820}, {848, 620}} {
+		w.Layout(size.X, size.Y)
+		w.Folder = "B"
+		w.showDialog(shell.FolderDialog)
+		open := w.DialogLayout().Confirm
+		click := interaction.Input{Cursor: open.Min.Add(open.Size().Div(2)), Left: interaction.Button{Clicked: true, Down: true}}
+		for _, in := range []interaction.Input{click, {}, click, {}} {
+			if err := w.dispatch(in); err != nil {
+				t.Fatal(err)
+			}
+			if w.Dialog != shell.ReplaceDialog || opens != 0 || !w.hasUnsavedChanges() {
+				t.Fatalf("%v: repeated click dismissed discard question", size)
+			}
+		}
+		prompt := w.DialogLayout()
+		if open.Overlaps(prompt.Cancel) || open.Overlaps(prompt.Confirm) || !prompt.Bounds.In(image.Rectangle{Max: size}) {
+			t.Fatalf("%v: unsafe action bounds %+v", size, prompt)
+		}
+		if err := w.dispatch(interaction.Input{Keys: []string{"Enter"}}); err != nil || opens != 1 {
+			t.Fatalf("fresh Enter: opens=%d err=%v", opens, err)
+		}
+		opens = 0
+	}
+}
+
+func TestFolderCancelPreservesDrawingHistory(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	for _, size := range []image.Point{{1160, 820}, {848, 620}} {
+		w := openGraphicsFixture(t, "gotiles")
+		w.Layout(size.X, size.Y)
+		tiles, root := w.tiles, w.project.Root
+		w.State.Open = func(string) error { t.Fatal("Cancel called Open"); return nil }
+		send := func(in interaction.Input) {
+			t.Helper()
+			if err := w.dispatch(in); err != nil {
+				t.Fatal(err)
+			}
+		}
+		canvas := image.Pt(428, 405)
+		if size.X == 848 {
+			canvas = image.Pt(315, 305)
+		}
+		down := interaction.Button{Clicked: true, Down: true}
+		send(interaction.Input{Cursor: canvas, Left: down})
+		send(interaction.Input{Cursor: canvas})
+		if !w.hasUnsavedChanges() || !w.canRestore(false) {
+			t.Fatal("missing stroke")
+		}
+		for _, escape := range []bool{false, true} {
+			w.Folder, w.FolderError = "", "Enter a project folder."
+			w.showDialog(shell.FolderDialog)
+			if escape {
+				send(interaction.Input{Keys: []string{"Escape"}})
+			} else {
+				send(interaction.Input{Cursor: w.DialogLayout().Cancel.Min, Left: down})
+				send(interaction.Input{Cursor: canvas, Left: interaction.Button{Down: true}})
+			}
+			send(interaction.Input{Cursor: canvas})
+			if w.Dialog != shell.NoDialog || w.tiles != tiles || w.project.Root != root || !w.hasUnsavedChanges() {
+				t.Fatal("cancel lost active drawing")
+			}
+			send(interaction.Input{Primary: true, Keys: []string{"Z"}})
+			if w.hasUnsavedChanges() || w.canRestore(false) {
+				t.Fatal("cancel added an edit or blocked undo")
+			}
+			send(interaction.Input{Primary: true, Keys: []string{"Y"}})
+			if !w.hasUnsavedChanges() || w.canRestore(true) {
+				t.Fatal("cancel blocked redo")
+			}
+			w.chooseProjectFolder()
+			if w.Folder != root || w.FolderError != "" {
+				t.Fatal("stale draft on next visit")
+			}
+			send(interaction.Input{Keys: []string{"Escape"}})
+		}
+	}
+}
+
+func TestFolderCancelDoubleClickDoesNotReachCanvas(t *testing.T) {
+	for _, size := range []image.Point{{848, 620}, {1160, 820}} {
+		for _, dialog := range []shell.Dialog{shell.FolderDialog, shell.ReplaceDialog, shell.CloseDialog} {
+			t.Run(fmt.Sprintf("%dx%d/dialog%d", size.X, size.Y, dialog), func(t *testing.T) {
+				w := openGraphicsFixture(t, "gotiles")
+				w.Layout(size.X, size.Y)
+				send := func(in interaction.Input) {
+					t.Helper()
+					if err := w.dispatch(in); err != nil {
+						t.Fatal(err)
+					}
+				}
+				w.showDialog(dialog)
+				target := w.DialogLayout().Cancel.Min.Add(image.Pt(20, 10))
+				click := interaction.Input{Cursor: target, Left: interaction.Button{Clicked: true, Down: true}}
+				send(click)
+				send(interaction.Input{Cursor: target})
+				send(click)
+				if w.Dialog != shell.NoDialog || w.Events.Left.Clicked {
+					t.Fatal("second click reached workspace")
+				}
+				canvas := image.Pt(315, 305)
+				if size.X == 1160 {
+					canvas = image.Pt(428, 405)
+				}
+				send(interaction.Input{Cursor: canvas, Left: interaction.Button{Down: true}})
+				send(interaction.Input{Cursor: canvas})
+				if w.canRestore(false) || w.hasUnsavedChanges() {
+					t.Fatal("cancel painted a stroke")
+				}
+				w.showDialog(dialog)
+				send(click)
+				send(interaction.Input{Cursor: target})
+				send(interaction.Input{Cursor: canvas, Left: click.Left})
+				send(interaction.Input{Cursor: canvas})
+				if !w.canRestore(false) || !w.hasUnsavedChanges() {
+					t.Fatal("moving away should allow immediate painting")
+				}
+			})
+		}
+	}
+}
+
+func TestReplacementCancelRestoresOrigin(t *testing.T) {
+	for _, size := range []image.Point{{1160, 820}, {848, 620}} {
+		w := openGraphicsFixture(t, "gotiles")
+		w.Layout(size.X, size.Y)
+		root, tiles := w.project.Root, w.tiles
+		destination := filepath.Join(root, "B")
+		w.State.Open = func(string) error { t.Fatal("Cancel called Open"); return nil }
+		send := func(in interaction.Input) {
+			t.Helper()
+			if err := w.dispatch(in); err != nil {
+				t.Fatal(err)
+			}
+		}
+		canvas := image.Pt(428, 405)
+		if size.X == 848 {
+			canvas = image.Pt(315, 305)
+		}
+		down := interaction.Button{Clicked: true, Down: true}
+		send(interaction.Input{Cursor: canvas, Left: down})
+		send(interaction.Input{Cursor: canvas})
+		escape := interaction.Input{Keys: []string{"Escape"}}
+		for _, typed := range []bool{true, false} {
+			for _, keyboard := range []bool{true, false} {
+				if typed {
+					w.Folder = destination
+					w.showDialog(shell.FolderDialog)
+					send(interaction.Input{Keys: []string{"Enter"}})
+				} else {
+					w.ConfirmFolder(destination)
+				}
+				if w.Dialog != shell.ReplaceDialog {
+					t.Fatal("missing replacement question")
+				}
+				if keyboard {
+					send(escape)
+				} else {
+					p := w.DialogLayout().Cancel.Min
+					send(interaction.Input{Cursor: p, Left: down})
+					send(interaction.Input{Cursor: p})
+				}
+				if typed {
+					if w.Dialog != shell.FolderDialog || w.Folder != destination || !w.FolderField.Focused() {
+						t.Fatal("lost typed destination or focus")
+					}
+					send(interaction.Input{Text: []rune("2")})
+					if w.Folder != destination+"2" {
+						t.Fatal("caret was not at the end")
+					}
+					send(escape)
+				}
+				if w.Dialog != shell.NoDialog || w.project.Root != root || w.tiles != tiles || !w.hasUnsavedChanges() {
+					t.Fatal("lost original drawing")
+				}
+				send(interaction.Input{Primary: true, Keys: []string{"Z"}})
+				if w.hasUnsavedChanges() || w.canRestore(false) {
+					t.Fatal("expected one drawing history entry")
+				}
+				send(interaction.Input{Primary: true, Keys: []string{"Y"}})
+				if !w.hasUnsavedChanges() || w.canRestore(true) {
+					t.Fatal("failed to restore stroke")
+				}
+			}
+		}
+	}
+}

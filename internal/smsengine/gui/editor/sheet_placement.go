@@ -18,19 +18,21 @@ import (
 
 type sheetPlacement struct {
 	maps.Viewport
-	graphics tile.Project
-	mask     map[image.Point]bool
-	cfg      project.Config
-	set      tile.SetID
-	region   image.Rectangle
-	where    tileset.Placement
-	layers   tilemap.Layers
-	message  string
-	valid    bool
-	scene    *ebiten.Image
+	graphics   tile.Project
+	skipBlank  bool
+	sourceMask map[image.Point]bool
+	mask       map[image.Point]bool
+	cfg        project.Config
+	set        tile.SetID
+	region     image.Rectangle
+	where      tileset.Placement
+	layers     tilemap.Layers
+	message    string
+	valid      bool
+	scene      *ebiten.Image
 }
 
-var placementActions = []string{"base", "scenery", "cancel", "apply"}
+var placementActions = []string{"base", "scenery", "skipBlank", "cancel", "apply"}
 
 func (w *workspace) beginSheetPlacement(id tile.SetID, r image.Rectangle) {
 	w.beginSelectionPlacement(id, r, nil)
@@ -52,7 +54,7 @@ func (w *workspace) beginSelectionPlacement(id tile.SetID, r image.Rectangle, ma
 		name = cfg.Rooms[i-1].ID
 	}
 	w.selectTab(shell.MapTab)
-	w.placing = &sheetPlacement{mask: mask, cfg: cfg, set: id, region: r, where: tileset.Placement{Room: name, Layer: "base"}}
+	w.placing = &sheetPlacement{sourceMask: mask, cfg: cfg, set: id, region: r, where: tileset.Placement{Room: name, Layer: "base"}}
 	w.placementToolbar()
 	w.previewPlacement()
 }
@@ -78,6 +80,15 @@ func (w *workspace) previewPlacement() {
 	if p.scene != nil {
 		p.scene.Dispose()
 		p.scene = nil
+	}
+	p.mask = p.sourceMask
+	if p.skipBlank {
+		var err error
+		p.mask, err = p.graphics.NonblankCells(p.set, p.region, p.sourceMask)
+		if err != nil {
+			p.message = err.Error()
+			return
+		}
 	}
 	plan, err := tileset.PlanSelection(p.cfg, p.set, p.region, p.mask, p.where)
 	if err != nil {
@@ -121,6 +132,9 @@ func (w *workspace) updateSheetPlacement() {
 		}
 	}
 	switch action {
+	case "skipBlank":
+		p.skipBlank = !p.skipBlank
+		w.previewPlacement()
 	case "base", "scenery":
 		p.where.Layer = action
 		w.previewPlacement()
@@ -129,16 +143,9 @@ func (w *workspace) updateSheetPlacement() {
 			if !p.valid {
 				return
 			}
-			old, layout := w.tiles.Snapshot()
-			if len(old.Tiles) != len(p.graphics.Tiles) {
-				commit, err := w.tiles.PrepareRestore(history.TileState{Project: p.graphics, Layout: layout, Selected: w.tiles.SelectedTile()})
-				if err != nil {
-					p.message = err.Error()
-					return
-				}
-				before := w.History.Checkpoint(history.Tiles)
-				commit(false)
-				w.History.Record(history.Tiles, *before)
+			if err := w.installPlacementPatterns(p.graphics); err != nil {
+				p.message = err.Error()
+				return
 			}
 			w.Map.Room.RecordEdit()
 			w.Map.Room.Layers = p.layers
@@ -174,7 +181,7 @@ func (w *workspace) drawSheetPlacement(screen *ebiten.Image) {
 	ui.FillRect(screen, bar.Bounds, theme.Panel)
 	for i, id := range placementActions {
 		r := bar.CenteredButton(i, len(placementActions))
-		state := ui.SelectionState(p.where.Layer == id, w.Events.Cursor.In(r))
+		state := ui.SelectionState(p.where.Layer == id || id == "skipBlank" && p.skipBlank, w.Events.Cursor.In(r))
 		if id == "apply" && !p.valid {
 			state = ui.ButtonDisabled
 		}
@@ -200,4 +207,25 @@ func (w *workspace) drawSheetPlacement(screen *ebiten.Image) {
 	theme.DrawCanvasScrollbars(screen, p.Content())
 	ui.CursorTarget(view, p.Content().Bounds, ebiten.CursorShapeCrosshair)
 	p.Pan.Cursor(screen, p.Panel.Viewport)
+}
+
+func (w *workspace) commitMapBrush(g tile.Project) error {
+	if _, err := w.checkSheet(g); err != nil {
+		return err
+	}
+	return w.installPlacementPatterns(g)
+}
+func (w *workspace) installPlacementPatterns(g tile.Project) error {
+	old, layout := w.tiles.Snapshot()
+	if len(old.Tiles) == len(g.Tiles) {
+		return nil
+	}
+	commit, err := w.tiles.PrepareRestore(history.TileState{Project: g, Layout: layout, Selected: w.tiles.SelectedTile()})
+	if err != nil {
+		return err
+	}
+	before := w.History.Checkpoint(history.Tiles)
+	commit(false)
+	w.History.Record(history.Tiles, *before)
+	return nil
 }

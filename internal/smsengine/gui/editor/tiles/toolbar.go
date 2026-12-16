@@ -78,7 +78,7 @@ func (e *editor) drawToolbar(s *ebiten.Image, l editorLayout) {
 
 var importIcons = map[string]string{
 	"selectPixels": "PixelSelection", "selectTiles": "TileSelection", "fillSelection": "FillSelection",
-	"base": "Room", "scenery": "Set", "apply": "Check",
+	"skipBlank": "Sel", "base": "Room", "scenery": "Set", "apply": "Check",
 	"full": "Sel", "cancel": "Clear", "useCrop": "Check",
 	"pencil": "Pencil", "pick": "Pick", "erase": "Erase", "reset": "Clear",
 	"crop": "Crop", "uncrop": "Sel", "lines": "Grid", "origins": "Transparency", "smaller": "-", "fit": "Fit", "larger": "+",
@@ -86,22 +86,26 @@ var importIcons = map[string]string{
 
 // DrawImportTool shares Tiles glyphs across the import and placement toolbars.
 func (v *View) DrawImportTool(screen *ebiten.Image, r image.Rectangle, format ui.ButtonFormat, id string, state ui.ButtonState) {
+	label := ImportLabel(id)
 	if id == "undo" || id == "redo" {
-		theme.DrawHistoryButton(screen, v.face, r, format, ImportLabel(id), id == "redo", state)
+		theme.DrawHistoryButton(screen, v.face, r, format, label, id == "redo", state)
+	} else {
+		icon := importIcons[id]
+		theme.DrawToolbarButton(screen, v.face, r, format, label, state, func(x, y float32, tint color.Color) { drawToolIcon(screen, icon, x, y, tint) })
+	}
+	if !ui.Hovered(screen, r) {
 		return
 	}
-	if ui.Hovered(screen, r) {
-		hint := ImportLabel(id)
-		if id == "selectPixels" {
-			hint = interaction.Shortcut("tile.import.select").Hint(hint)
-		}
-		if id == "selectTiles" {
-			hint = interaction.Shortcut("tile.import.select_tiles").Hint(hint)
-		}
-		ui.Hint(screen, r, hint)
+	switch id {
+	case "skipBlank":
+		ui.Hint(screen, r, ImportHint(id))
+	case "undo", "redo":
+		ui.Hint(screen, r, interaction.Shortcut(id).Hint(label))
+	case "selectPixels":
+		ui.Hint(screen, r, interaction.Shortcut("tile.import.select").Hint(label))
+	case "selectTiles":
+		ui.Hint(screen, r, interaction.Shortcut("tile.import.select_tiles").Hint(label))
 	}
-	icon := importIcons[id]
-	theme.DrawToolbarButton(screen, v.face, r, format, ImportLabel(id), state, func(x, y float32, tint color.Color) { drawToolIcon(screen, icon, x, y, tint) })
 }
 
 func drawToolIcon(s *ebiten.Image, icon string, cx, cy float32, tint color.Color) {

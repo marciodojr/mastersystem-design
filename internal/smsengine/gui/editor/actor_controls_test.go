@@ -5,6 +5,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/actor"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/actorview"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
@@ -93,6 +94,27 @@ func TestActorCanvasPan(t *testing.T) {
 		shifted, _ := w.actorViewport(panel, 4)
 		if shifted.X >= center.X || shifted.Y <= center.Y {
 			t.Fatal("signed pan failed")
+		}
+	}
+}
+
+func TestActorFieldSelection(t *testing.T) {
+	w := openGraphicsFixture(t, "gopickuproom")
+	for _, tab := range []shell.Tab{shell.SpritesTab, shell.EntitiesTab} {
+		w.selectTab(tab)
+		w.actors.Field, w.actors.Input = "name", "Café"
+		w.actors.InputField.Focus(w.actors.Input)
+		if err := w.dispatch(interaction.Input{Primary: true, Keys: []string{"A"}, Text: []rune("a")}); err != nil {
+			t.Fatal(err)
+		}
+		if a, b := w.actors.InputField.Selection(); a != 0 || b != 4 || w.actors.Input != "Café" {
+			t.Fatal(tab, a, b, w.actors.Input)
+		}
+		if err := w.dispatch(interaction.Input{Text: []rune("Gem")}); err != nil || w.actors.Input != "Gem" {
+			t.Fatal(tab, w.actors.Input, err)
+		}
+		if err := w.dispatch(interaction.Input{Keys: []string{"Escape"}}); err != nil || w.actors.Field != "" {
+			t.Fatal("cancel", err)
 		}
 	}
 }

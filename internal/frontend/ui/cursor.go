@@ -9,11 +9,12 @@ import (
 // Ebitengine draws one frame at a time. Controls offer their visible bounds in
 // paint order, so an overlapping menu or dialog wins over the surface below.
 type cursorFrame struct {
-	point    image.Point
-	shape    ebiten.CursorShapeType
-	captured bool
-	hint     string
-	disabled bool
+	point     image.Point
+	shape     ebiten.CursorShapeType
+	captured  bool
+	hint      string
+	hintAbove int
+	disabled  bool
 }
 
 var cursor *cursorFrame
@@ -22,6 +23,7 @@ func resetModalCursor(screen *ebiten.Image) {
 	if cursor != nil && cursor.point.In(screen.Bounds()) {
 		cursor.captured = false
 		cursor.hint, cursor.disabled = "", false
+		cursor.hintAbove = 0
 		cursor.shape = ebiten.CursorShapeDefault
 	}
 }
@@ -54,6 +56,7 @@ func CursorTarget(screen *ebiten.Image, bounds image.Rectangle, shape ebiten.Cur
 		cursor.shape = shape
 		cursor.disabled = false
 		cursor.hint = ""
+		cursor.hintAbove = 0
 		switch shape {
 		case ebiten.CursorShapeEWResize, ebiten.CursorShapeNSResize:
 			cursor.hint = "Drag to resize"

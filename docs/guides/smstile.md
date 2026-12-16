@@ -66,16 +66,31 @@ When a set has no saved layout, the editor lays it out in slot order with up to 
 
 1. Check the active tile ID, transform, palette slot and use count above the 1× preview. Use the wheel for zoom and **F** to fit.
 2. Choose **Select pixels** (**M**) or **Select tiles** (**Shift+M**). As in Import, a drag replaces the selection. **Ctrl+click** or **Ctrl+drag** toggles part of it. Blue shading and dashed edges mark selected tiles. You can paint or clear them without changing the gaps. Select a rectangle for copy, paste or transforms. **Esc** clears the selection. With no selection the entire sheet is editable.
-3. Choose **B** for Pencil and draw across a join. A quick drag paints through the release pixel in a single stroke. **Edit in place** keeps the same tile IDs. Changes appear wherever the pattern is used, including existing maps and sprites. The editor outlines linked cells. When a pattern repeats in the sheet, review the affected cell, map and sprite counts before confirming. Check numeric references in game code separately.
+3. Choose **B** for Pencil and draw across a join. A quick drag paints through the release pixel in a single stroke. In-place painting keeps the same tile IDs. Hover the pattern number above the preview to see linked cells, group names, map uses and sprite parts. Changes appear wherever the pattern is used, including existing maps and sprites. The editor outlines linked cells. When a pattern repeats in the sheet, review the affected cell, map and sprite counts before confirming. Check numeric references in game code separately.
 4. To change just one copy, click the cell with Select, press **Esc** to clear the selection, then choose **Detach** before painting. The active cell gets a private copy in its displayed orientation. Other cells, maps and sprites keep the original. Use **Detach** if a stroke would assign conflicting colors to one linked pixel.
 5. Clear the selection and use Pencil with a nonzero color in the surrounding grid to grow the saved sheet. The editor fills any gaps with independent blank cells. Growing left or up moves named groups with the artwork. An untouched margin takes no space in the saved sheet.
 6. **Esc** cancels a stroke. Release to finish. Undo and Redo restore the pixels, dimensions and references for the entire stroke. The footer shows **Undid tile edit** or **Redid tile edit**. **Unsaved** indicates whether the project differs from the last save point. Detach has its own undo step.
 
 ![Four white pixels across a join in a 4 × 3 sheet, with a 1× preview in the inspector](../images/tiles-sheet.png)
 
+#### Fill, group and frame a drawing
+
+- Select pixels with **M** or whole tiles with **Shift+M**. Drag a rectangle and choose **Fill** above the color controls to apply the primary ink in one edit. This replaces every selected color. If a pattern link would change an unselected cell, Fill gives the changed occurrence a separate pattern. **Esc** clears a selection.
+- Open **Groups** above the color controls. Select a tile rectangle, choose **Name region**, enter a unique name and press **Enter**. Choose a group to select its rectangle again. **Rename** edits the name. **Remove** keeps the artwork. **Colors** brings back the palette.
+- For a regular grid, select one frame to define its width and height. **Slice sheet** divides the entire sheet from the upper left using those dimensions. Type a prefix, press **Enter** and check the row order and count. Confirm to create all groups in one edit or press **Esc** to cancel. Partial frames are rejected.
+- Compare poses using the bottom center of each thumbnail as the common origin. Scroll the inspector to reach more groups. Choose **Pose only** to hide the selected group from Map. **Show in Map** restores it. The whole sheet remains available.
+- To keep a rectangle including its blank margins, select it with **Shift+M** and choose **Set bounds**. Confirm the crop or cancel it. Every group must fit inside the new rectangle. To add blank margins on the right or bottom, clear the selection and choose **Set bounds** to open the resize preview.
+
+Use **Undo** and **Redo** to step through edits, then **Save**. Restarting opens Default Tile Set. Choosing another set and switching tabs keeps your place during the session.
+
 #### Place the selection in Map
 
-**Set only** keeps a large sheet editable even when its patterns exceed the available background slots. The import review shows these as **stored**. New blank sheets also start in project storage. The browser lists allocated patterns. Placement allocates the selected stored patterns once and checks the 448-slot total across rooms, including generated patterns. If a selection exceeds capacity, choose fewer tiles. Library publishing requires a fully allocated set.
+In **Map → Brush**, filter by tile set or use **Find group**. Hover a picture to see its name. Click the picture to load the group into the enlarged preview. **Whole set** uses the entire sheet, including a sheet with just one tile. For a sheet larger than the room, choose a smaller named group.
+
+Click the room at the top-left corner of the desired placement. Drag to repeat the group at intervals of its width and height. Only complete groups fit. Release to finish one stroke, or press **Esc** during the drag to cancel. One **Undo** reverses the entire stroke. The brush includes blank cells by default. Turn on **Skip blanks** to preserve the room under tiles whose pixels all use ink zero. Partially drawn tiles replace their entire destination cells.
+
+
+**Set only** keeps a large sheet editable even when its patterns exceed the available background slots. The import review shows these as **stored**. New blank sheets also start in project storage. The browser includes sheets with stored patterns. Placement allocates the selected stored patterns once and checks the 448-slot total across rooms, including generated patterns. If a selection exceeds capacity, choose fewer tiles. Library publishing requires a fully allocated set.
 
 Select a destination room in **Map** first. Return to **Tiles**, select the block and choose **To Map** in the inspector. Separate tiles keep their spacing, and Map leaves the gaps untouched. The bounding rectangle must fit the room. A pixel selection includes each tile it touches. With no selection the whole sheet goes to Map. Choose **Base** or **Scenery**, then click the top-left destination. Check the outline, changed cell count and free slots. **Cancel** returns to the selection. **Apply** records one Map edit. Use Map undo to revert placement. Newly allocated patterns stay in Tiles until you undo the allocation there. Save to keep the changes.
 
@@ -110,7 +125,7 @@ smsengine-cli tilesets patterns smsengine.json --allocate "Furniture" --order --
 
 The first command shows how many missing sheets would be added. The second also allocates stored patterns for Furniture, orders movable slots by first appearance in the sheets and removes unused movable patterns. Each flag works independently. Compare the stable IDs in `before` and `after`. The first `fixedPrefix` slots stay in place. Layers and sheets protect referenced IDs. Numeric references in game code and external files need manual review.
 
-`exportSlots` lists the ROM slot for each resulting pattern. Export can reuse identical or flipped patterns without merging editable IDs. To write the reviewed project, repeat the command with the same flags and append `--apply TOKEN` using the returned token. Changing the options or file requires a fresh preview.
+`exportSlots` lists the ROM slot for each resulting pattern. Export can reuse identical or flipped patterns without merging editable IDs. With room data, unused sheet-only slots beyond the fixed and sprite range are omitted and shown as `-1`. Without room data the exporter keeps those patterns available to game code. To write the reviewed project, repeat the command with the same flags and append `--apply TOKEN` using the returned token. Changing the options or file requires a fresh preview.
 
 ### Inspect colors and save
 

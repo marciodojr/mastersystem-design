@@ -91,3 +91,24 @@ func (a *artImport) fillSelection() {
 	a.clearSelection()
 	a.record(before)
 }
+
+// Compare the effective import settings, not the history length. Undo can
+// restore the original preview and changing the grid clears local history.
+type importSettings struct {
+	crop                             image.Rectangle
+	name, columns, rows, x, y, layer string
+	slot, background                 byte
+	native, exact, optimize          bool
+}
+
+func (a *artImport) settings() importSettings {
+	return importSettings{
+		crop: a.crop, name: a.fields["name"].value, columns: a.fields["columns"].value, rows: a.fields["rows"].value,
+		x: a.fields["x"].value, y: a.fields["y"].value, layer: a.layer, slot: a.slot, background: a.background,
+		native: a.native, exact: a.exact, optimize: a.optimize,
+	}
+}
+
+func (a *artImport) changed() bool {
+	return a != nil && a.path != "" && (len(a.edits) > 0 || a.settings() != a.initial)
+}
