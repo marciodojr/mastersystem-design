@@ -82,7 +82,7 @@ func (view *View) HistoryButton(index int) image.Rectangle {
 	toolbar, _ := ui.LayoutWorkspaceToolbar(view.editor.size)
 	slot := historyIndex(index == 1)
 	var bounds image.Rectangle
-	view.visitTools(toolbar, false, func(i int, r image.Rectangle, _ bool) {
+	view.visitTools(toolbar.Bounds.Dx(), func(i int, r image.Rectangle, _ bool) {
 		if i == slot {
 			bounds = r
 		}
@@ -109,7 +109,10 @@ func (view *View) HistoryLabel(redo, enabled, search bool) string {
 }
 
 // OnImportArtwork routes the left rail and Set menu to the workspace's import review.
-func (v *View) OnImportArtwork(open func()) { v.importArtwork = open }
+func (v *View) OnImportArtwork(open func(), canResume func() bool) {
+	v.importArtwork = open
+	v.canResumeImport = canResume
+}
 
 func ImportLabel(id string) string { return importerOps[importerOps.index(id)].label }
 

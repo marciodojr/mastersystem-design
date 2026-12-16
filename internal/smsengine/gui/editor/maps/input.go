@@ -10,11 +10,16 @@ func (w *Editor) UpdateMap(cursor image.Point, clicked, pressed bool) {
 	if w.Tab != shell.MapTab || w.Dialog != shell.NoDialog {
 		return
 	}
-	if !w.Room.Placement.Active() && (w.roomMenu(nil, cursor, clicked) || w.mapPaletteMenus(nil, cursor, clicked)) {
+	if w.Room.placementMenu {
+		w.choosePlacementColors(w.Layout(), cursor, clicked)
+		return
+	}
+	if !w.Room.Placement.Active() && w.roomMenu(nil, cursor, clicked) {
 		return
 	}
 	if w.Room.Placement.Active() && w.Events.Pressed("cancel") {
 		w.Room.Placement.Cancel()
+		w.Room.clearBrush()
 		return
 	}
 	if w.routePlacement(cursor, clicked, pressed) {
@@ -37,7 +42,9 @@ func (w *Editor) UpdateMap(cursor image.Point, clicked, pressed bool) {
 		return
 	}
 	if w.Events.Pressed("cancel") {
-
+		if !w.Room.PickerFilter.Open && w.Room.Tool.Layer() == 0 {
+			w.Room.clearBrush()
+		}
 		w.Room.PickerFilter.Open = false
 		w.Room.CancelSelectionMove()
 		w.Room.Env.Dragging = false
@@ -77,9 +84,7 @@ func (w *Editor) UpdateMap(cursor image.Point, clicked, pressed bool) {
 	if w.Room.Visual != nil {
 		switch {
 		case cursor.In(w.Room.Panel.Viewport):
-			x, y, zoom := w.Events.CanvasWheel()
-			w.Room.ZoomByWheel(cursor, zoom)
-			w.Room.ScrollBy(x, y)
+			w.Room.Navigate(w.Events, cursor)
 		case cursor.In(layout.PickerPanel.Intersect(layout.Clip)) && !w.Events.Held("map.scroll_inspector"):
 			w.updatePickerWheel(cursor, layout)
 		case cursor.In(layout.Sidebar) && (w.Room.Tool.Layer() != 2 || !cursor.In(layout.entityBrowser()) || len(w.EntityChoices()) <= layout.entityRows() || w.Events.Held("map.scroll_inspector")):
@@ -106,6 +111,7 @@ func (w *Editor) UpdateMap(cursor image.Point, clicked, pressed bool) {
 }
 
 func (w *Editor) CancelMapTools() {
+	w.Room.placementMenu = false
 	w.Rooms.Open = false
 	w.Room.Placement.Cancel()
 

@@ -39,7 +39,7 @@ brush_controls:
 brush_attributes:
   - id: palette
     label: Palette
-    hints: ["Use palette 0 for the entire group", "Use palette 1 for the entire group"]
+    hints: ["Use slot 0 for selected tiles", "Use slot 1 for selected tiles"]
     choices: ["0", "1"]
   - id: priority
     label: Priority

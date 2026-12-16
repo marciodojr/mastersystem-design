@@ -9,7 +9,7 @@ transform_panel:
 sections:
   - {id: preview, label: Preview}
   - {id: colors, label: Active colors}
-  - {id: palette, label: Palette}
-  - {id: inspector, label: Shared project color}
-  - {id: master, label: SMS master colors, collapsed: true}
+  - {id: palette, label: Inks}
+  - {id: selected_slots, label: Selected tiles}
+  - {id: references, label: Library references, collapsed: true}
   - {id: info, label: Tile information, collapsed: true}

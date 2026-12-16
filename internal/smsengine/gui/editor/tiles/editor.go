@@ -17,39 +17,44 @@ import (
 // tileSession holds one view's interaction state across mode switches.
 // Generated definitions are shared. Project data and undo history belong to the editor.
 type tileSession struct {
-	art                   artwork
-	clip                  patch
-	stroke                stroke
-	tool                  string
-	overflow, edgesHidden bool
-	canvasPan             ui.CanvasPan
-	pixelOffset           image.Point
-	zoomShift             image.Point
-	pixelScroll           ui.CanvasScroll
-	secondary             byte
-	colors                colorPanel
-	browser               browserState
-	docks                 [3]dock
-	setLibrary            tileSetLibraryPanel
-	generation            terrainPanel
-	previewOffset         image.Point
-	showRoom              bool
-	selectedTile          int
-	selectedColor         byte
-	gesture               edit.Gesture
-	gridHidden            bool
-	zoomStep              int
-	roomZoom              int
-	roomScroll            ui.CanvasScroll
-	lastCell              image.Point
+	art           artwork
+	clip          patch
+	stroke        stroke
+	tool          string
+	edgesHidden   bool
+	canvasPan     ui.CanvasPan
+	pixelOffset   image.Point
+	panned        bool
+	zoomShift     image.Point
+	pixelScroll   ui.CanvasScroll
+	secondary     byte
+	colors        colorPanel
+	browser       browserState
+	docks         [3]dock
+	setLibrary    tileSetLibraryPanel
+	generation    terrainPanel
+	previewOffset image.Point
+	showRoom      bool
+	selectedTile  int
+	selectedColor byte
+	gesture       edit.Gesture
+	gridHidden    bool
+	zoomStep      int
+	roomZoom      int
+	roomScroll    ui.CanvasScroll
+	lastCell      image.Point
 }
 
 type editor struct {
 	arrangementImage *ebiten.Image
 	arrangement      *tile.Sheet
 	sheetName        string
+	openPalette      func(slot, ink int)
+	paletteName      func(int) string
+	copyPalette      func(string)
 	placeSheet       func(tile.SetID, image.Rectangle, map[image.Point]bool)
 	importArtwork    func()
+	canResumeImport  func() bool
 	recordSearch     func(func(bool))
 	typing           interaction.TextRun
 	sheet            *sheetView
@@ -160,10 +165,6 @@ func (editor *editor) UpdateAt(x, y int) error {
 		return nil
 	}
 	if editor.mode() == tileModeEditor && editor.browserInput(layout, clicked) {
-		return nil
-	}
-	if editor.overflow {
-		editor.toolbarInput(layout, clicked)
 		return nil
 	}
 	if clicked && editor.clickMode(cursor, layout) {

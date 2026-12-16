@@ -3,7 +3,7 @@ package tiles
 import (
 	"fmt"
 	"image"
-	"strings"
+	"image/color"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
@@ -24,23 +24,17 @@ type colorPanel struct {
 	repeat, scroll       int
 }
 
-// SetAlternatePalette supplies the map-owned bank for read-only previews.
+// SetAlternatePalette supplies the second game palette for rendering.
 func (v *View) SetAlternatePalette(bank [tile.Colors]byte) { v.colors.alternate = &bank }
 
 func (e *editor) bank(second bool) [tile.Colors]byte {
 	if second {
-		return e.setPalette(e.activeSet(), 1)
+		return e.mapBank(1)
 	}
-	return e.setPalette(e.activeSet(), 0)
+	return e.mapBank(0)
 }
 
-func (e *editor) previewBank(index int, second bool) [tile.Colors]byte {
-	slot := 0
-	if second {
-		slot = 1
-	}
-	return e.setPalette(e.project.SetForSlot(index), slot)
-}
+// Reference palettes are used only for library comparisons and publication.
 func (e *editor) setPalette(set tile.TileSet, slot int) [tile.Colors]byte {
 	if choice, ok := e.colors.previews.assets[set.PreviewPaletteIDs[slot]]; ok {
 		return choice.colors
@@ -56,12 +50,7 @@ func (e *editor) mapBank(slot int) [tile.Colors]byte {
 
 func (e *editor) palette() [tile.Colors]byte { return e.bank(e.colors.bank) }
 
-func (e *editor) setColor(value byte) {
-	if !e.previewReadOnly() && value < 64 && e.project.Palette[e.selectedColor] != value {
-		e.project.Palette[e.selectedColor] = value
-		e.markDirty()
-	}
-}
+func (v *View) OnOpenPalette(open func(slot, ink int)) { v.openPalette = open }
 
 func sectionHeight(id string) int {
 	switch id {
@@ -70,11 +59,11 @@ func sectionHeight(id string) int {
 	case "colors":
 		return 42
 	case "palette":
-		return 103 + ui.DropdownTriggerHeight
-	case "inspector":
-		return 128
-	case "master":
-		return 160
+		return 64
+	case "selected_slots":
+		return 34
+	case "references":
+		return 2 * (ui.DropdownTriggerHeight + 42)
 	default:
 		return 52
 	}
@@ -86,11 +75,21 @@ func (e *editor) inspect(s *ebiten.Image, l editorLayout, left, right bool) {
 	r := l.inspector.Inset(8)
 	sheetHeight := 0
 	if e.sheet != nil {
-		sheetHeight = 80 + min(256, e.art.bounds().Dy())
+		// Let ink selection and the two game slots fit before the 1:1 preview.
+		available := r.Dy() - 80 - 2*28 - sectionHeight("colors") - sectionHeight("palette")
+		if e.visibleSection("selected_slots") {
+			available -= 28 + sectionHeight("selected_slots")
+		}
+		sheetHeight = 80 + min(256, e.art.bounds().Dy(), max(0, available))
+		if available < 0 {
+			sheetHeight = 60
+		}
 	}
+	slot := e.inkSlot(l)
+	count, mask := e.selectedSlots(nil)
 	total := sheetHeight
 	for i, sec := range tileSections {
-		if sec.id == "preview" && e.sheet != nil {
+		if !e.visibleSection(sec.id) {
 			continue
 		}
 		total += 28
@@ -132,11 +131,20 @@ func (e *editor) inspect(s *ebiten.Image, l editorLayout, left, right bool) {
 		y += sheetHeight
 	}
 	for i, sec := range tileSections {
-		if sec.id == "preview" && e.sheet != nil {
+		if !e.visibleSection(sec.id) {
 			continue
 		}
 		closed := sec.collapsed != p.toggled[i]
 		head := box(x, y, w, 26)
+		if sec.id == "selected_slots" {
+			all := box(head.Max.X-86, y, 86, 26)
+			head.Max.X = all.Min.X - 4
+			if button(all, tileLabels["select_all"], false) {
+				e.focusGroup(image.Rectangle{Max: e.art.bounds().Max.Div(8)})
+				return
+			}
+			ui.Hint(s, all, "Select every tile in the set")
+		}
 		if left && hit(head) {
 			p.toggled[i] = !p.toggled[i]
 			return
@@ -149,13 +157,21 @@ func (e *editor) inspect(s *ebiten.Image, l editorLayout, left, right bool) {
 				prefix = "+  "
 			}
 			label := sec.label
-			if e.previewReadOnly() && sec.id == "inspector" {
-				label = "Preview color · read only"
+			if sec.id == "palette" {
+				label += " · " + e.slotLabel(slot)
+			}
+			if sec.id == "selected_slots" {
+				label = tileCountLabel(count)
+				if count == 0 {
+					label = sec.label
+				} else if mask == 3 {
+					label += " · Mixed"
+				}
 			}
 			if hit(head) {
 				rect(s, head, theme.Control)
 			}
-			e.label(s, prefix+label, x+2, y+1, ui.CompactFontSize, theme.SecondaryText)
+			e.label(s.SubImage(head).(*ebiten.Image), prefix+label, x+2, y+1, ui.CompactFontSize, theme.SecondaryText)
 		}
 		y += 28
 		if closed {
@@ -166,8 +182,7 @@ func (e *editor) inspect(s *ebiten.Image, l editorLayout, left, right bool) {
 			y += h
 			continue
 		}
-		pal := e.palette()
-		value := pal[e.selectedColor]
+		pal := e.mapBank(slot)
 		switch sec.id {
 		case "preview":
 			n := []int{2, 3, 5}[p.repeat]
@@ -234,34 +249,53 @@ func (e *editor) inspect(s *ebiten.Image, l editorLayout, left, right bool) {
 			}
 		case "colors":
 			for j, index := range []byte{e.selectedColor, e.secondary} {
-				xx := x + j*(w-60)/2
+				xx := x + j*(w-2*ui.IconOnlyButtonSize-ui.ButtonMargin)/2
 				if s != nil {
 					rect(s, box(xx, y, 36, 36), tilepreview.Color(pal[index]))
 					border(s, box(xx, y, 36, 36), 1, theme.Text)
 					e.caption(s, box(xx+40, y, 68, 36), fmt.Sprintf("%s %X", []string{"L", "R"}[j], index))
 				}
 			}
-			swap := box(x+w-60, y, 60, 36)
-			if button(swap, strings.ReplaceAll(tileLabels["swap"], "{swap}", interaction.Shortcut("tile.editor.swap").Primary()), false) {
-				e.dispatch("swap", l)
+			const size = ui.IconOnlyButtonSize
+			swap := box(x+w-size, y, size, size)
+			open := swap.Sub(image.Pt(size+ui.ButtonMargin, 0))
+			editable := e.openPalette != nil
+			if left && hit(open) && editable {
+				e.openPalette(slot, int(e.selectedColor))
+				return
 			}
-			if ui.Hovered(s, swap) {
-				ui.Hint(s, swap, interaction.Shortcut("tile.editor.swap").Hint("Swap primary and secondary inks"))
+			if s != nil && open.Overlaps(r) {
+				state := ui.SelectionState(false, hit(open))
+				hint := tileLabels["open_palette"] + " · " + e.slotLabel(slot)
+				if !editable {
+					state = ui.ButtonDisabled
+				}
+				theme.DrawActionFormat(s, e.face, open, ui.IconOnly, hint, "Palettes", state)
+				if ui.Hovered(s, open) {
+					ui.Hint(s, open, hint)
+				}
+			}
+			const cmd = "tile.editor.swap"
+			if left && hit(swap) {
+				e.execute(cmd, l)
+			}
+			if s != nil && swap.Overlaps(r) {
+				state := ui.ButtonDefault
+				if !e.commands.Enabled(cmd) {
+					state = ui.ButtonDisabled
+				} else if hit(swap) {
+					state = ui.ButtonHovered
+				}
+				theme.DrawToolbarButton(s, e.face, swap, ui.IconOnly, tileLabels["swap"], state, func(x, y float32, tint color.Color) {
+					drawToolIcon(s, "Swap", x, y, tint)
+				})
+				if ui.Hovered(s, swap) {
+					ui.Hint(s, swap, interaction.Shortcut(cmd).Hint(tileLabels["swap"]))
+				}
 			}
 		case "palette":
-			for j, item := range palettesOps {
-				alternate := item.id == "alternate"
-				label := item.label
-				if alternate && p.alternate == nil && e.previewIDs() == [2]string{} {
-					label += " " + tileLabels["mirror"]
-				}
-				if button(box(x+j*w/2, y, w/2-3, 26), label, p.bank == alternate) {
-					p.bank = alternate
-				}
-				e.previewTrigger(s, r, box(x+j*w/2, y+30, w/2-3, ui.DropdownTriggerHeight), j, left)
-			}
 			for j, v := range pal {
-				b := box(x+j%8*(w/8), y+35+ui.DropdownTriggerHeight+j/8*32, w/8-3, 29)
+				b := box(x+j%8*(w/8), y+j/8*32, w/8-3, 29)
 				if hit(b) {
 					if left {
 						e.selectedColor = byte(j)
@@ -293,59 +327,10 @@ func (e *editor) inspect(s *ebiten.Image, l editorLayout, left, right bool) {
 					rect(s, box(b.Max.X-4, b.Min.Y+1, 3, b.Dy()-2), theme.Caution)
 				}
 			}
-		case "inspector":
-			if s != nil {
-				c := tilepreview.Color(value)
-				rect(s, box(x, y, 38, 38), c)
-				e.caption(s, box(x+46, y, w-46, 19), fmt.Sprintf("Index %X    SMS $%02X    #%02X%02X%02X", e.selectedColor, value, c.R, c.G, c.B))
-				e.caption(s, box(x+46, y+19, w-46, 19), fmt.Sprintf("RGB   %d, %d, %d", c.R, c.G, c.B))
-			}
-			for row, item := range channelsOps {
-				name := item.label
-				j := map[string]int{"red": 0, "green": 1, "blue": 2}[item.id]
-				yy := y + 42 + row*28
-				if s != nil {
-					e.caption(s, box(x, yy, 58, 24), name)
-				}
-				for k := range 4 {
-					b := box(x+60+k*((w-60)/4), yy, (w-60)/4-4, 24)
-					if e.previewReadOnly() {
-						if s != nil {
-							theme.DrawCenteredButton(s, e.face, b, fmt.Sprint(k), ui.ButtonDisabled, 1)
-						}
-						continue
-					}
-					if button(b, fmt.Sprint(k), int(value>>(2*j)&3) == k) {
-						e.setColor(value&^(3<<(2*j)) | byte(k<<(2*j)))
-					}
-					if ui.Hovered(s, b) {
-						ui.Hint(s, b, fmt.Sprintf("Set %s intensity to %d", name, k))
-					}
-				}
-			}
-		case "master":
-			for j := range 64 {
-				b := box(x+j%8*(w/8), y+j/8*20, w/8-2, 18)
-				v := byte((j % 4) + ((j/8)%4)*4 + ((j/4)%2+j/32*2)*16)
-				if left && hit(b) {
-					e.setColor(v)
-				}
-				if !e.previewReadOnly() {
-					ui.Pointer(s, b)
-					if ui.Hovered(s, b) {
-						ui.Hint(s, b, fmt.Sprintf("Assign SMS color %02X to the selected ink", v))
-					}
-				} else if ui.Hovered(s, b) {
-					ui.Hint(s, b, fmt.Sprintf("SMS color %02X · Read only", v))
-				}
-				if s != nil {
-					rect(s, b, tilepreview.Color(v))
-					if hit(b) || v == value {
-						border(s, b, 2, theme.Text)
-						border(s, b.Inset(2), 1, theme.Canvas)
-					}
-				}
-			}
+		case "selected_slots":
+			e.slotControls(s, box(x, y, w, h), count, mask, button)
+		case "references":
+			e.referenceControls(s, r, box(x, y, w, h), left, button)
 		case "info":
 			if s != nil {
 				var seen [16]bool

@@ -183,7 +183,7 @@ func (e *editor) browserInput(l editorLayout, clicked bool) bool {
 	b := &e.browser
 	c := e.cursor
 
-	if e.Events.Pressed("cancel") && !b.sheets.search.Focused() && !e.overflow {
+	if e.Events.Pressed("cancel") && !b.sheets.search.Focused() {
 		if b.menu != "" {
 			b.menu = ""
 		} else if !e.art.selection.Empty() {
@@ -195,7 +195,7 @@ func (e *editor) browserInput(l editorLayout, clicked bool) bool {
 		}
 		return true
 	}
-	if l.browser.Empty() || e.overflow {
+	if l.browser.Empty() {
 		return false
 	}
 	if b.menu == "clipboard" {

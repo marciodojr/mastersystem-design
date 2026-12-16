@@ -77,3 +77,24 @@ func (p SpritePattern) Draw(screen *ebiten.Image, origin image.Point, scale int)
 		ui.FillRect(screen, image.Rectangle{Min: at, Max: at.Add(image.Pt(scale, scale))}, pixel.color)
 	}
 }
+
+// DrawStrip shows all sixteen inks using the full available width.
+func DrawStrip(screen *ebiten.Image, b image.Rectangle, colors [tile.Colors]byte) {
+	if screen == nil {
+		return
+	}
+	for i, c := range colors {
+		ui.FillRect(screen, image.Rect(b.Min.X+i*b.Dx()/tile.Colors, b.Min.Y, b.Min.X+(i+1)*b.Dx()/tile.Colors, b.Max.Y), Color(c))
+	}
+}
+
+// Colors expands both game slots for rendering mixed sheets and rooms.
+func Colors(paletteBytes tile.PalettePair) [2][tile.Colors]color.RGBA {
+	var palettes [2][tile.Colors]color.RGBA
+	for bank, colors := range paletteBytes {
+		for i, value := range colors {
+			palettes[bank][i] = Color(value)
+		}
+	}
+	return palettes
+}

@@ -72,6 +72,7 @@ func TestModeCommandsAndFocus(t *testing.T) {
 	e := commandView(t)
 	for _, mode := range generatedTileModes {
 		e.selectMode(mode.Mode)
+		e.zoomStep = pixelGridMinZoom
 		for _, a := range tileActions[mode.Mode] {
 			if id := mode.Mode.commandID(a.id); a.command != id || !e.commands.Enabled(id) {
 				t.Fatalf("unavailable toolbar command %q", id)
@@ -192,7 +193,7 @@ func TestSetMenuOpensWorkspaceImport(t *testing.T) {
 	e := commandView(t)
 	opened := false
 	v := &View{e}
-	v.OnImportArtwork(func() { opened = true })
+	v.OnImportArtwork(func() { opened = true }, nil)
 	l := e.layout()
 	e.cursor = l.setMenu().Min.Add(image.Pt(2, 2))
 	e.browserInput(l, true)
@@ -200,5 +201,100 @@ func TestSetMenuOpensWorkspaceImport(t *testing.T) {
 	e.browserInput(l, true)
 	if !opened || e.browser.menu != "" || e.dirty {
 		t.Fatal("Set menu did not hand off to workspace cleanly")
+	}
+}
+
+func TestPixelGridZoomThreshold(t *testing.T) {
+	e := commandView(t)
+	revision := e.editRevision
+	const id = "tile.editor.grid"
+	for _, size := range []image.Point{{848, 620}, {1160, 820}} {
+		e.Layout(size.X, size.Y)
+		for _, edgesHidden := range []bool{false, true} {
+			e.edgesHidden = edgesHidden
+			e.gridHidden = false
+			for _, tc := range []struct {
+				zoom            int
+				enabled, hidden bool
+			}{
+				{4, false, false}, {5, false, false}, {19, false, false}, {20, true, true}, {18, false, true}, {21, true, false},
+			} {
+				e.zoomStep = tc.zoom
+				l := e.layout()
+				if l.pixelGridAvailable() != tc.enabled || e.commands.Enabled(id) != tc.enabled {
+					t.Fatal("grid availability", size, tc)
+				}
+				if !tc.enabled && !errors.Is(e.commands.Execute(id, &l), command.ErrDisabled) {
+					t.Fatal("accepted unavailable grid")
+				}
+				var button image.Rectangle
+				e.actions(l, func(a tileAction, r image.Rectangle) {
+					if a.command == id {
+						button = r
+						if !strings.Contains(a.hint(), "20×") {
+							t.Fatal(a.hint())
+						}
+					}
+				})
+				if button.Empty() {
+					t.Fatal("missing grid")
+				}
+				e.cursor = button.Min.Add(button.Size().Div(2))
+				if !e.toolbarInput(l, true) || e.gridHidden != tc.hidden || e.edgesHidden != edgesHidden || e.editRevision != revision || e.HasUnsavedChanges() {
+					t.Fatal("grid toggle", size, tc)
+				}
+			}
+		}
+		for _, zoom := range []int{19, 20} {
+			e.zoomStep = zoom
+			l := e.layout()
+			var edges image.Rectangle
+			e.actions(l, func(a tileAction, r image.Rectangle) {
+				if a.command == "tile.editor.edges" {
+					edges = r
+				}
+			})
+			if edges.Empty() {
+				t.Fatal("missing tile boundaries", size, zoom)
+			}
+			e.cursor = edges.Min.Add(edges.Size().Div(2))
+			for _, hidden := range []bool{false, true} {
+				e.gridHidden = hidden
+				before := e.edgesHidden
+				if !e.toolbarInput(l, true) || e.edgesHidden == before || e.gridHidden != hidden || e.editRevision != revision || e.HasUnsavedChanges() {
+					t.Fatal("tile boundaries toggle", size, zoom, "grid hidden", hidden)
+				}
+			}
+		}
+	}
+}
+
+func TestActiveColorsSwapShortcut(t *testing.T) {
+	e := commandView(t)
+	v := &View{e}
+	defer v.Dispose()
+	e.selectedColor, e.secondary = 3, 7
+	l := e.layout()
+	revision := e.editRevision
+	e.actions(l, func(a tileAction, _ image.Rectangle) {
+		if a.id == "swap" {
+			t.Fatal("duplicate Swap in toolbar")
+		}
+	})
+	swap := func() bool { return e.toolbarShortcut(l, pressed("tile.editor.swap")) }
+	if !swap() || e.selectedColor != 7 || e.secondary != 3 {
+		t.Fatal("shortcut did not exchange inks")
+	}
+	if !swap() || e.selectedColor != 3 || e.secondary != 7 || e.editRevision != revision || e.HasUnsavedChanges() {
+		t.Fatal("second swap did not restore clean state")
+	}
+	e.startStroke(image.Point{}, false)
+	if swap() || e.selectedColor != 3 || e.secondary != 7 {
+		t.Fatal("swap during a stroke")
+	}
+	v.CancelGesture()
+	e.browser.sheets.search.Focus("")
+	if swap() {
+		t.Fatal("search lost X")
 	}
 }

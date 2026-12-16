@@ -160,17 +160,6 @@ func entityPoint(t *testing.T, w *workspace, l mapeditor.Layout, kind string) im
 	return image.Point{}
 }
 
-func mapBrushPoint(t *testing.T, layout mapeditor.Layout, attribute mapeditor.MapBrushAttribute, value int) image.Point {
-	t.Helper()
-	for row, control := range mapeditor.Inspector.BrushAttributes {
-		if control.Attribute == attribute {
-			return layout.BrushField(row, value).Min
-		}
-	}
-	t.Fatalf("Brush attribute %v is missing", attribute)
-	return image.Point{}
-}
-
 func TestWorkspaceRoomPaintSaveAndBuild(t *testing.T) {
 	root := t.TempDir()
 	example := filepath.Join("..", "..", "..", "..", "romkit", "examples", "gopickuproom")
@@ -234,8 +223,9 @@ func TestWorkspaceRoomPaintSaveAndBuild(t *testing.T) {
 	click(layout.TransformButton(3).Min)
 	click(layout.TransformButton(2).Min)
 	click(layout.TransformButton(0).Min)
-	click(mapBrushPoint(t, layout, mapeditor.BrushPriority, 1))
-	click(mapBrushPoint(t, layout, mapeditor.BrushPalette, 1))
+	click(layout.PriorityButton(1).Min)
+	click(layout.PlacementColors().Trigger().Min)
+	click(layout.PlacementColors().Row(2).Min)
 	click(at(1, 1))
 	painted := tilemap.Cell{Tile: 1, Transform: tilemap.FlipHorizontal, Palette: 1, Priority: true}
 

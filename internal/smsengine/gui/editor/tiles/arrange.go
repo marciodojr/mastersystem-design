@@ -3,7 +3,6 @@ package tiles
 import (
 	"fmt"
 	"image"
-	"image/color"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
@@ -28,6 +27,14 @@ func (e *editor) arrangeControls() (ui.Dialog, ui.StepSlider) {
 	return d, ui.StepSlider{Bounds: box(r.Min.X+178, r.Min.Y+3, r.Dx()-193, 24), Steps: steps}
 }
 
+// A new sheet has no active tile to inherit from.
+func (e *editor) arrangementSlot() byte {
+	if e.arrangement.Set != 0 && e.colors.bank {
+		return 1
+	}
+	return 0
+}
+
 func (e *editor) arrangeInput() {
 	d, slider := e.arrangeControls()
 	s := e.arrangement
@@ -36,11 +43,7 @@ func (e *editor) arrangeInput() {
 		e.endArrangement()
 	case ui.DialogConfirm:
 		next := e.project.Clone()
-		var bank byte
-		if e.colors.bank {
-			bank = 1
-		}
-		id, err := next.SizeSheet(s.Set, e.sheetName, s.Columns, s.Rows, bank)
+		id, err := next.SizeSheet(s.Set, e.sheetName, s.Columns, s.Rows, e.arrangementSlot())
 		if err != nil {
 			e.report(err.Error(), true)
 			return
@@ -115,19 +118,18 @@ func (e *editor) drawArrangement(screen *ebiten.Image) {
 	size := image.Pt(s.Columns, s.Rows).Mul(8)
 	if e.arrangementImage == nil {
 		img := image.NewRGBA(image.Rectangle{Max: size})
-		var colors [tile.Colors]color.RGBA
-		for i, c := range e.palette() {
-			colors[i] = tilepreview.Color(c)
-		}
+		colors := tilepreview.Colors(tile.PalettePair{e.mapBank(0), e.mapBank(1)})
 		original, _ := e.project.SheetFor(s.Set)
 		pixels, _ := e.project.SheetPixels(s.Set)
 		for i := range s.Columns * s.Rows {
 			x, y := i%s.Columns, i/s.Columns
+			slot := e.arrangementSlot()
 			var pattern tile.Tile
 			if j := y*original.Columns + x; x < original.Columns && j < len(pixels) {
 				pattern = pixels[j]
+				slot = original.Cells[j].Palette
 			}
-			tilepreview.Raster(img, image.Pt(x, y).Mul(8), pattern, colors, false)
+			tilepreview.Raster(img, image.Pt(x, y).Mul(8), pattern, colors[slot], false)
 		}
 		e.arrangementImage = ebiten.NewImageFromImage(img)
 	}

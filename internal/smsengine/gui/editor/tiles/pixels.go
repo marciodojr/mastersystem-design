@@ -57,6 +57,7 @@ func (e *editor) resetArt() {
 	e.sheet = nil
 	e.art = artwork{}
 	e.pixelOffset = image.Point{}
+	e.panned = false
 	e.zoomShift = image.Point{}
 	e.gesture.Release()
 }

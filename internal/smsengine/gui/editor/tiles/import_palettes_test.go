@@ -61,16 +61,16 @@ func TestImportPreviewSlots(t *testing.T) {
 		t.Fatal(entries, err)
 	}
 	pair := [2]string{entries[1].ID, entries[0].ID}
-	const unchanged = "Copies indices · keeps map colors"
+	const unchanged = "Copies indices · keeps game colors"
 	for _, tc := range []struct {
 		name               string
 		ids                [2]string
 		primary, alternate [16]byte
 		notice             string
 	}{
-		{"Both", pair, winter, character, "Map colors differ in slots 0 and 1"},
-		{"Primary", pair, winter, autumn, "Map colors differ in slot 0"},
-		{"Secondary", [2]string{"", pair[1]}, winter, character, "Map colors differ in slot 1"},
+		{"Both", pair, winter, character, "Game colors differ in slots 0 and 1"},
+		{"Primary", pair, winter, autumn, "Game colors differ in slot 0"},
+		{"Secondary", [2]string{"", pair[1]}, winter, character, "Game colors differ in slot 1"},
 		{"Matching", pair, forest, autumn, unchanged},
 		{"Unset", [2]string{}, winter, character, unchanged},
 		{"Shared", [2]string{pair[0], pair[0]}, forest, forest, unchanged},
@@ -111,8 +111,8 @@ func TestImportPreviewSlots(t *testing.T) {
 				t.Fatal("import changed indices, preview references or map colors")
 			}
 			if tc.name == "Both" {
-				if v.bank(false) != forest || v.bank(true) != autumn {
-					t.Fatal("lost editor previews")
+				if v.bank(false) != winter || v.bank(true) != character || v.setPalette(local, 0) != forest || v.setPalette(local, 1) != autumn {
+					t.Fatal("library reference overrode game colors or disappeared")
 				}
 				for _, banks := range [][2][16]byte{{winter, character}, {forest, autumn}} {
 					checkAdjacentSlots(t, v.project, banks)

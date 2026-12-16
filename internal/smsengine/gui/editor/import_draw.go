@@ -14,6 +14,7 @@ import (
 	"golang.org/x/image/math/f64"
 
 	"github.com/marciodojr/mastersystem-design/internal/edit"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
@@ -44,14 +45,15 @@ func (w *workspace) drawImport(screen *ebiten.Image) {
 		case w.Events.Cursor.In(r.Intersect(target.Bounds())):
 			state = ui.ButtonHovered
 		}
-		theme.DrawCenteredButton(target, w.Face.Source, r, caption, state, 1)
-		switch id {
-
-		case "palette0", "palette1":
-			ui.Hint(target, r, "Convert the artwork using "+caption)
-		default:
-			ui.Hint(target, r, tiles.ImportHint(id))
+		var hint string
+		if id == "palette0" || id == "palette1" {
+			hint = "Convert the artwork using " + caption
+			caption = w.Short(caption, r.Dx()-8)
+		} else {
+			hint = tiles.ImportHint(id)
 		}
+		theme.DrawCenteredButton(target, w.Face.Source, r, caption, state, 1)
+		ui.Hint(target, r, hint)
 	}
 	for _, r := range []image.Rectangle{l.toolbar.Bounds, l.rail, l.inspector} {
 		ui.FillRect(screen, r, theme.Panel)
@@ -139,8 +141,8 @@ func (w *workspace) drawImport(screen *ebiten.Image) {
 		w.drawImportPreviews(target, l)
 	}
 	if !a.collapsed["colors"] {
-		button("palette0", "Palette 0", a.slot == 0, true)
-		button("palette1", "Palette 1", a.slot == 1, true)
+		button("palette0", w.palettes.SlotLabel(0), a.slot == 0, true)
+		button("palette1", w.palettes.SlotLabel(1), a.slot == 1, true)
 		pair, _ := w.palettes.Catalog.Resolve()
 		button("background", fmt.Sprintf("%s %02d", label("background"), a.background), false, true)
 		r := l.controls["background"]
@@ -189,7 +191,7 @@ func (w *workspace) drawImport(screen *ebiten.Image) {
 func (w *workspace) drawImportCanvas(screen *ebiten.Image, l importLayout) {
 	a := w.importer
 	var title string
-	status := "Wheel to zoom   ·   Right-drag to pan"
+	status := interaction.Gesture("canvas.zoom").Label() + "+wheel to zoom   ·   Right-drag to pan"
 	if a.review != nil && a.showOriginal {
 		crop := a.review.Result.Recipe.Crop
 		title = fmt.Sprintf("%d × %d px    ·    %s", crop.Dx(), crop.Dy(), tiles.ImportLabel("readOnly"))
@@ -356,7 +358,7 @@ func (w *workspace) drawImportSummary(screen *ebiten.Image, l importLayout) {
 	}
 	ui.FillRect(box, l.source, theme.Canvas)
 	if a.sampledSource != nil {
-		a.drawSource(box, l.source, a.sampledSource)
+		a.drawSource(box, sourceBounds(l.source, a.sampledSource.Bounds().Size()), a.sampledSource)
 	}
 }
 
@@ -364,8 +366,7 @@ func importBorder(screen *ebiten.Image, r image.Rectangle) {
 	vector.StrokeRect(screen, float32(r.Min.X-1), float32(r.Min.Y-1), float32(r.Dx()+2), float32(r.Dy()+2), 2, theme.Focus, false)
 }
 
-func (a *artImport) drawSource(screen *ebiten.Image, r image.Rectangle, src image.Image) {
-	bounds := sourceBounds(r, src.Bounds().Size())
+func (a *artImport) drawSource(screen *ebiten.Image, bounds image.Rectangle, src image.Image) {
 	if a.images[importSampledImage] == nil {
 		size := src.Bounds().Size()
 		if max(size.X, size.Y) > 1024 {

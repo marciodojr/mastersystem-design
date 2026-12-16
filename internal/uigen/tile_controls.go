@@ -17,7 +17,6 @@ func generateTileControls(data []byte) ([]byte, error) {
 		Toolbar struct {
 			Format         string
 			Gap, Separator int
-			MenuWidth      int `yaml:"menu_width"`
 		}
 		Groups  map[string][]control
 		Browser []control
@@ -28,7 +27,7 @@ func generateTileControls(data []byte) ([]byte, error) {
 		return nil, err
 	}
 	t := c.Toolbar
-	if c.Version != 1 || c.ID != "tile_controls" || t.Gap < 1 || t.Gap > 12 || t.Separator < 2 || t.Separator > 24 || t.MenuWidth < 150 || t.MenuWidth > 220 {
+	if c.Version != 1 || c.ID != "tile_controls" || t.Gap < 1 || t.Gap > 12 || t.Separator < 2 || t.Separator > 24 {
 		return nil, fmt.Errorf("invalid tile_controls header or toolbar dimensions")
 	}
 	buttonFormat := "ui.IconName"
@@ -40,7 +39,7 @@ func generateTileControls(data []byte) ([]byte, error) {
 		return nil, fmt.Errorf("unknown toolbar format %q", t.Format)
 	}
 	var out strings.Builder
-	fmt.Fprintf(&out, "%spackage tiles\n\nimport \"github.com/marciodojr/mastersystem-design/internal/frontend/ui\"\nvar tileToolbar=ui.CompactToolbar{Format:%s,Gap:%d,Separator:%d,MenuWidth:%d}\n", header, buttonFormat, t.Gap, t.Separator, t.MenuWidth)
+	fmt.Fprintf(&out, "%spackage tiles\n\nimport \"github.com/marciodojr/mastersystem-design/internal/frontend/ui\"\nvar tileToolbar=ui.CompactToolbar{Format:%s,Gap:%d,Separator:%d}\n", header, buttonFormat, t.Gap, t.Separator)
 	type group struct {
 		name    string
 		actions []string
@@ -49,8 +48,6 @@ func generateTileControls(data []byte) ([]byte, error) {
 		{"history", []string{"undo", "redo"}},
 		{"sheet", strings.Fields("groups fillRegion colors newGroup slice frame whole pose visible renameGroup removeGroup groupName prefix confirmSlice confirmFrame confirmRemove open room inPlace detach confirm apply hint place applySize create")},
 		{"preview", strings.Fields("region repeat compare")},
-		{"palettes", strings.Fields("primary alternate")},
-		{"channels", strings.Fields("red green blue")},
 		{"seed", strings.Fields("random lock")},
 		{"counts", strings.Fields("two four eight")},
 		{"batch", strings.Fields("batch open selected all")},
@@ -87,7 +84,7 @@ func generateTileControls(data []byte) ([]byte, error) {
 		}
 		out.WriteString("}\n")
 	}
-	labels := strings.Fields("project_sets set_name set_help more more_name swap mirror role terrain asset material seed placeholder candidates search search_undo search_redo empty_undo empty_redo name import_set review confirm")
+	labels := strings.Fields("resume_import project_sets set_name set_help swap open_palette copy_palette select_all role terrain asset material seed placeholder candidates search search_undo search_redo empty_undo empty_redo name import_set review confirm")
 	if len(c.Labels) != len(labels) {
 		return nil, fmt.Errorf("unexpected tile labels")
 	}

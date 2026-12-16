@@ -118,3 +118,41 @@ func TestActorFieldSelection(t *testing.T) {
 		}
 	}
 }
+
+func TestActorCanvasWheel(t *testing.T) {
+	w := openGraphicsFixture(t, "gopickuproom")
+	for _, mode := range []struct {
+		tab       shell.Tab
+		animation bool
+	}{{shell.SpritesTab, false}, {shell.SpritesTab, true}, {shell.EntitiesTab, false}} {
+		w.selectTab(mode.tab)
+		w.actors.AnimationMode = mode.animation
+		w.actors.Zoom, w.actors.EntityZoom = 4, 4
+		*w.actorPan() = image.Point{}
+		panel := w.actorLayout().Canvas
+		origin, _ := w.actorViewport(panel, 4)
+		cursor := origin.Add(image.Pt(40, 20))
+		wheel := func(shift, ctrl bool) {
+			w.Events = interaction.Input{Cursor: cursor, WheelY: -1, Shift: shift, Primary: ctrl}
+			w.updateActors(cursor)
+		}
+		wheel(false, false)
+		if *w.actorPan() != image.Pt(0, 24) {
+			t.Fatal(mode, "vertical", *w.actorPan())
+		}
+		wheel(true, false)
+		if *w.actorPan() != image.Pt(24, 24) {
+			t.Fatal(mode, "horizontal", *w.actorPan())
+		}
+		before, _ := w.actorViewport(panel, 4)
+		wheel(false, true)
+		z := w.actors.Zoom
+		if mode.tab == shell.EntitiesTab {
+			z = w.actors.EntityZoom
+		}
+		after, _ := w.actorViewport(panel, z)
+		if z != 3 || cursor.Sub(before).Div(4) != cursor.Sub(after).Div(z) {
+			t.Fatal(mode, "anchor", before, after, z)
+		}
+	}
+}

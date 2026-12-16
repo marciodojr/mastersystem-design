@@ -123,13 +123,14 @@ func TestPreviewBanksAndSerialization(t *testing.T) {
 	alternate[3] = 60
 	v.SetAlternatePalette(alternate)
 	e.colors.bank = true
-	e.setColor(37)
 	if e.palette() != alternate || e.dirty || !reflect.DeepEqual(e.project, before.Project) {
 		t.Fatal("preview modified assets")
 	}
 	e.colors.bank = false
-	e.setColor(37)
-	if !e.dirty || e.project.Palette[3] != 37 {
+	primary := e.project.Palette
+	primary[3] = 37
+	v.SetMapPalettes(primary, &alternate)
+	if e.project.Palette[3] != 37 {
 		t.Fatal("palette edit")
 	}
 	after := v.CaptureHistory()
@@ -202,9 +203,8 @@ func TestToolbarAndBrowserBounds(t *testing.T) {
 			if l.setSearch().Overlaps(l.setMenu()) || !l.setMenu().In(l.browser) {
 				t.Fatalf("browser controls at %v", size)
 			}
-			e.overflow = true
 			used := []image.Rectangle{(&View{e}).HistoryButton(0), (&View{e}).HistoryButton(1)}
-			e.actions(l, func(a tileAction, b image.Rectangle, menu bool) {
+			e.actions(l, func(a tileAction, b image.Rectangle) {
 				if !b.In(image.Rectangle{Max: e.size}) {
 					t.Fatalf("%s out of bounds at %v", a.id, size)
 				}
@@ -316,15 +316,22 @@ func TestWorkspaceTileToolbarCentersHistoryAndVisibleTools(t *testing.T) {
 			if group.Dx() != 2*undo.Dx()+tileToolbar.Gap || undo.Size() != l.toolbar.Format.Size() || redo.Size() != undo.Size() {
 				t.Fatalf("history %v %v", undo, redo)
 			}
-			e.actions(l, func(a tileAction, b image.Rectangle, menu bool) {
-				if menu {
+			e.actions(l, func(a tileAction, b image.Rectangle) {
+				if b.Min.Y != group.Min.Y {
+					if margin := width - group.Max.X - group.Min.X; margin < 0 || margin > 1 {
+						t.Fatal("uncentered first row", group)
+					}
+					if b.Min.Y != group.Max.Y+tileToolbar.Gap || a.id != "fit" || a.separator {
+						t.Fatal("unexpected wrap", a.id, b)
+					}
+					group = b
 					return
 				}
 				gap := tileToolbar.Gap
 				if a.separator {
 					gap += tileToolbar.Separator
 				}
-				if b.Min.X-group.Max.X != gap || b.Size() != undo.Size() || b.Min.Y != undo.Min.Y {
+				if b.Min.X-group.Max.X != gap || b.Size() != undo.Size() {
 					t.Fatalf("%s bounds %v following %v", a.id, b, group)
 				}
 				group = group.Union(b)

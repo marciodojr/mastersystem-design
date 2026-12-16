@@ -236,7 +236,7 @@ func (w *Editor) roomMenu(screen *ebiten.Image, cursor image.Point, click bool) 
 		list.first = max(0, list.Active+2-rows)
 		w.Room.PickerFilter.Open = false
 		w.Room.SearchField.Blur()
-		w.Palettes.Menu = 0
+		w.Room.placementMenu = false
 		w.PointerClaimed = true
 		return true
 	}
@@ -297,8 +297,7 @@ func (w *Editor) OpenRooms(rooms RoomList, tiles tile.Project) {
 	}
 	w.Room.SetPanel(w.Layout().Canvas)
 	w.Room.SyncPicker(tiles)
-	// A newly opened project starts with bank 0. Later group choices use their source palettes.
-	w.Room.overridePalette = true
+	w.Room.overridePalette = false
 	w.Room.palette = 0
 	w.Room.AlternatePalette = rooms.Entries[0].Stored.AlternatePalette
 	w.Room.Layers = rooms.Entries[0].Stored.Layers

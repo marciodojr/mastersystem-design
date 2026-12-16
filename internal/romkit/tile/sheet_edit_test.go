@@ -142,3 +142,28 @@ func TestSheetCellRoundTrip(t *testing.T) {
 		t.Fatalf("rendered sheet changed on reload: %v", err)
 	}
 }
+
+func TestSheetPaletteOnlyChangesSelectedOccurrences(t *testing.T) {
+	p := NewProject()
+	p.EnsureCatalog()
+	p.Catalog.Sheets = []Sheet{{Set: 1, Columns: 3, Rows: 1, Optimize: true, Cells: []SheetCell{{TileID: 1}, {TileID: 1, Transform: FlipHorizontal}, {TileID: 1, Palette: 1}}}}
+	before := p.Clone()
+	want := p.Clone()
+	want.Catalog.Sheets[0].Cells[1].Palette = 1
+	next, err := p.WithSheetPalette(1, []int{1}, 1)
+	if err != nil || !reflect.DeepEqual(next, want) {
+		t.Fatal("slot change must preserve shared patterns and transforms", err)
+	}
+	for _, tc := range []struct {
+		set   SetID
+		cells []int
+		slot  byte
+	}{{1, nil, 1}, {2, []int{0}, 1}, {1, []int{1, -1}, 1}, {1, []int{1, 3}, 1}, {1, []int{0}, 2}} {
+		if _, err := p.WithSheetPalette(tc.set, tc.cells, tc.slot); err == nil {
+			t.Errorf("accepted %+v", tc)
+		}
+	}
+	if !reflect.DeepEqual(before, p) {
+		t.Fatal("input was modified")
+	}
+}

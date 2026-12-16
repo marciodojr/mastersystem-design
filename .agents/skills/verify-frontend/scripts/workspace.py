@@ -20,7 +20,7 @@ def command(*args, **kwargs):
 
 def click(window, x, y):
     command("xdotool", "mousemove", "--window", window, str(x), str(y),
-            "sleep", ".15", "mousedown", "1", "sleep", ".2", "mouseup", "1",
+            "sleep", ".25", "mousedown", "1", "sleep", ".4", "mouseup", "1",
             "mousemove", "--window", window, "1", "1")
 
 
@@ -75,8 +75,10 @@ def exercise(window, folder):
     command("xdotool", "windowfocus", "--sync", window, "mousemove", "--window", window, "1", "1")
     for width, height in ((1160, 820), (848, 620)):
         command("xdotool", "windowsize", window, str(width), str(height))
+        # Allow the desktop to finish the resize before sending the first rail click.
+        time.sleep(1.5)
         compare(window, folder, "tiles", width, height)
-        click(window, 49, 349)  # Import rail
+        click(window, 49, 349)  # Import below the single toolbar row
         compare(window, folder, "import", width, height)
         click(window, 160, 171)  # Original
         compare(window, folder, "original", width, height)

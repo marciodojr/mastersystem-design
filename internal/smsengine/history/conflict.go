@@ -41,11 +41,6 @@ func (s *Session) checkRestore(k Kind, target *Checkpoint, expected Checkpoint) 
 	}
 	switch k {
 	case Palettes:
-		// A color edit must preserve a later Map slot assignment.
-		if slices.Equal(target.Palettes.Slots, expected.Palettes.Slots) {
-			target.Palettes.Slots = current.Palettes.Slots
-			expected.Palettes.Slots = current.Palettes.Slots
-		}
 		if _, err := target.Palettes.Resolve(); err != nil || !reflect.DeepEqual(current.Palettes, expected.Palettes) {
 			return edit.ErrHistoryConflict
 		}

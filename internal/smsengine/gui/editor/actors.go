@@ -74,11 +74,13 @@ func (w *workspace) updateActors(cursor image.Point) {
 			*hidden = !*hidden
 			return
 		}
-		var scrollX, scrollY float64
-		if cursor.In(layout.Canvas.Viewport) && !pressed {
-			var zoomWheel float64
-			scrollX, scrollY, zoomWheel = w.Events.CanvasWheel()
-			*zoom = ui.ZoomByWheel(*zoom, zoomWheel)
+		scrollX, scrollY, zoomWheel := w.Events.CanvasWheelAt(cursor, layout.Canvas.Viewport)
+		if next := ui.ZoomByWheel(*zoom, zoomWheel); next != *zoom {
+			origin, _ := w.actorViewport(layout.Canvas, *zoom)
+			position := cursor.Sub(origin).Mul(next).Div(*zoom)
+			center := layout.Canvas.Viewport.Min.Add(layout.Canvas.Viewport.Size().Div(2))
+			*w.actorPan() = center.Add(position).Sub(cursor)
+			*zoom = next
 		}
 		if w.updateActorPan(layout.Canvas, *zoom, cursor, clicked, pressed, scrollX, scrollY) {
 			editor.Dragging = false

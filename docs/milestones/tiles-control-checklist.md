@@ -6,7 +6,7 @@ Each row starts a separate review. Read the task together with the lifecycle pro
 
 **Use** covers behavior and usability at both sizes. **Calls** and **Imports** cover the runtime sequence and package diagram respectively. Replace each dash with a linked result in the control record. Use Partial or Fail while evidence is incomplete. Only seven passes close a row. Shared test runs may supply multiple rows when each has its own assertion.
 
-The [M114 inventory](../reviews/tiles/114-inventory/inventory.md) maps the manifests, shortcuts and conditional states to these rows. Add missing controls as they are discovered. For repeated values, dynamic lists, alternate routes and conditional controls, list each case in the linked record. Include the visible toolbar and overflow routes separately. A hidden control needs evidence of the condition that exposes it. Never infer a pass from another control with the same caption.
+The [M114 inventory](../reviews/tiles/114-inventory/inventory.md) maps the manifests, shortcuts and conditional states to these rows. Add missing controls as they are discovered. For repeated values, dynamic lists, alternate routes and conditional controls, list each case in the linked record. Check both single-row and wrapped layouts. A hidden control needs evidence of the condition that exposes it. Never infer a pass from another control with the same caption.
 
 The [full-sheet follow-up](../reviews/tiles/114-tiles-tab/review.md#group-workflow-follow-up) covers the integrated workflow. The later milestones still need individual control reviews.
 
@@ -51,13 +51,13 @@ Use a multi-set project with more sets than fit in the dock. Edit the located ti
 
 | Control | Task and observable result | Use | Undo | Redo | Save | Discard | Calls | Imports |
 |---|---|---|---|---|---|---|---|---|
-| Project tile sets | Select a set from the bottom list and return from Map. | — | — | — | — | — | — | — |
-| Editor rail | Return from another mode and edit the intended tile. | — | — | — | — | — | — | — |
-| More actions | At compact width activate a hidden tool. Compare with the full toolbar. | — | — | — | — | — | — | — |
-| More · Zoom in | Zoom through compact overflow and compare the canvas with the direct toolbar action. | — | — | — | — | — | — | — |
-| More · Pixel grid | Toggle the pixel grid without changing tile boundaries. | — | — | — | — | — | — | — |
-| More · Tile boundaries | Toggle tile edges independently of the pixel grid. | — | — | — | — | — | — | — |
-| More · Swap colors | Swap primary and secondary ink, dismiss the menu and paint. | — | — | — | — | — | — | — |
+| Project tile sets | Select a set from the bottom list and return from Map. | [Pass](../reviews/tiles/115-project-tile-sets/review.md#file-review) | [Pass](../reviews/tiles/115-project-tile-sets/review.md#validation-method) | [Pass](../reviews/tiles/115-project-tile-sets/review.md#validation-method) | [Pass](../reviews/tiles/115-project-tile-sets/review.md#validation-method) | [Pass](../reviews/tiles/115-project-tile-sets/review.md#validation-method) | [Pass](../reviews/tiles/115-project-tile-sets/review.md#code-and-packages) | [Pass](../reviews/tiles/115-project-tile-sets/review.md#code-and-packages) |
+| Editor rail | Return from another mode and edit the intended tile. | [Pass](../reviews/tiles/115-editor-rail/review.md#file-review) | [Pass](../reviews/tiles/115-editor-rail/review.md#validation-method) | [Pass](../reviews/tiles/115-editor-rail/review.md#validation-method) | [Pass](../reviews/tiles/115-editor-rail/review.md#validation-method) | [Pass](../reviews/tiles/115-editor-rail/review.md#validation-method) | [Pass](../reviews/tiles/115-editor-rail/review.md#code-and-packages) | [Pass](../reviews/tiles/115-editor-rail/review.md#code-and-packages) |
+| Toolbar wrapping | Use the second row and resize during editing. | [Pass](../reviews/tiles/115-more-actions/review.md#file-review) | [Pass](../reviews/tiles/115-more-actions/review.md#validation-method) | [Pass](../reviews/tiles/115-more-actions/review.md#validation-method) | [Pass](../reviews/tiles/115-more-actions/review.md#validation-method) | [Pass](../reviews/tiles/115-more-actions/review.md#validation-method) | [Pass](../reviews/tiles/115-more-actions/review.md#code-and-packages) | [Pass](../reviews/tiles/115-more-actions/review.md#code-and-packages) |
+| Editor zoom and scrolling | Compare Ctrl+wheel, Shift+wheel, vertical scrolling and Fit at both sizes. | [Pass](../reviews/tiles/115-second-row-zoom-in/review.md#file-review) | [Pass](../reviews/tiles/115-second-row-zoom-in/review.md#validation-method) | [Pass](../reviews/tiles/115-second-row-zoom-in/review.md#validation-method) | [Pass](../reviews/tiles/115-second-row-zoom-in/review.md#validation-method) | [Pass](../reviews/tiles/115-second-row-zoom-in/review.md#validation-method) | [Pass](../reviews/tiles/115-second-row-zoom-in/review.md#code-and-packages) | [Pass](../reviews/tiles/115-second-row-zoom-in/review.md#code-and-packages) |
+| Second row · Pixel grid | Check disabled input below 20× and toggle at 20× without changing tile boundaries. | [Pass](../reviews/tiles/115-second-row-pixel-grid/review.md#file-review) | [Pass](../reviews/tiles/115-second-row-pixel-grid/review.md#validation-method) | [Pass](../reviews/tiles/115-second-row-pixel-grid/review.md#validation-method) | [Pass](../reviews/tiles/115-second-row-pixel-grid/review.md#validation-method) | [Pass](../reviews/tiles/115-second-row-pixel-grid/review.md#validation-method) | [Pass](../reviews/tiles/115-second-row-pixel-grid/review.md#code-and-packages) | [Pass](../reviews/tiles/115-second-row-pixel-grid/review.md#code-and-packages) |
+| Second row · Tile boundaries | Toggle tile edges independently of the pixel grid. Check the yellow outline and blue-gray unused space (S08–S09). | [Pass](../reviews/tiles/115-second-row-tile-boundaries/review.md#file-review) | [Pass](../reviews/tiles/115-second-row-tile-boundaries/review.md#validation-method) | [Pass](../reviews/tiles/115-second-row-tile-boundaries/review.md#validation-method) | [Pass](../reviews/tiles/115-second-row-tile-boundaries/review.md#validation-method) | [Pass](../reviews/tiles/115-second-row-tile-boundaries/review.md#validation-method) | [Pass](../reviews/tiles/115-second-row-tile-boundaries/review.md#code-and-packages) | [Pass](../reviews/tiles/115-second-row-tile-boundaries/review.md#code-and-packages) |
+| Active colors · Swap | Swap inks in the inspector, widen the window and paint. | [Pass](../reviews/tiles/115-second-row-swap-colors/review.md#file-review) | [Pass](../reviews/tiles/115-second-row-swap-colors/review.md#validation-method) | [Pass](../reviews/tiles/115-second-row-swap-colors/review.md#validation-method) | [Pass](../reviews/tiles/115-second-row-swap-colors/review.md#validation-method) | [Pass](../reviews/tiles/115-second-row-swap-colors/review.md#validation-method) | [Pass](../reviews/tiles/115-second-row-swap-colors/review.md#code-and-packages) | [Pass](../reviews/tiles/115-second-row-swap-colors/review.md#code-and-packages) |
 | Search tile sets | Filter by name and clear the search. Check focus and empty results. Interleave painting and search, then undo and redo in chronological order. | — | — | — | — | — | — | — |
 | Search · Enter | With search focused, open the first match. Try zero matches and verify the current set survives. | — | — | — | — | — | — | — |
 | Sheet preview | Open a set and compare the artwork with the card. | — | — | — | — | — | — | — |
@@ -97,18 +97,17 @@ Use an asymmetric multi-tile area with a bounded region and two ink colors. Veri
 | Rotate right (`rotate_right`) | Rotate it right and verify orientation. | — | — | — | — | — | — | — |
 | Shift pixels right with wrap (`shift`) | Shift the last column across the wrapped edge. | — | — | — | — | — | — | — |
 | Clear pixels (`clear`) | Clear a selection and compare with clearing the whole area. | — | — | — | — | — | — | — |
-| Zoom out (`minus`) | Zoom out and paint at a known coordinate. | — | — | — | — | — | — | — |
+| Zoom out shortcut | Use Minus and paint at a known coordinate. | — | — | — | — | — | — | — |
 | Fit canvas (`fit`) | Fit the canvas and reach the corner pixel. | — | — | — | — | — | — | — |
-| Zoom in (`plus`) | Zoom in and paint at the pointer. | — | — | — | — | — | — | — |
+| Zoom in shortcut | Use Equal and paint at the pointer. | — | — | — | — | — | — | — |
 | Pixel grid (`grid`) | Toggle the pixel grid and paint along a grid edge. | — | — | — | — | — | — | — |
 | Tile boundaries (`edges`) | Toggle tile boundaries and paint across a seam. | — | — | — | — | — | — | — |
-| Swap colors (`swap`) | Exchange inks and verify the next stroke uses the other index. | — | — | — | — | — | — | — |
 | Pixel Copy | Copy a selection and paste into a different region. | — | — | — | — | — | — | — |
 | Pixel Paste | Paste at the selection origin and test a destination too small. | — | — | — | — | — | — | — |
 | Canvas pan | Pan to a far corner and paint exactly one pixel. | — | — | — | — | — | — | — |
 | Horizontal scrollbar | Reach the final column and paint it. | — | — | — | — | — | — | — |
 | Vertical scrollbar | Reach the final row and paint it. | — | — | — | — | — | — | — |
-| Wheel zoom | Zoom at a known point and verify the pixel under the cursor. | — | — | — | — | — | — | — |
+| Wheel zoom | Use Ctrl+wheel at a known point and verify the pixel under the cursor. | — | — | — | — | — | — | — |
 | Cancel gesture | Escape during a drag and confirm no partial edit or history step. | — | — | — | — | — | — | — |
 
 ## M117
@@ -119,9 +118,7 @@ Change one known index. Distinguish shared color changes, project preview refere
 |---|---|---|---|---|---|---|---|---|
 | Preview header | Collapse and reopen this section, then inspect the selected tile during an edit. | — | — | — | — | — | — | — |
 | Active colors header | Collapse and reopen this section, then inspect the selected tile during an edit. | — | — | — | — | — | — | — |
-| Palette header | Collapse and reopen this section, then inspect the selected tile during an edit. | — | — | — | — | — | — | — |
-| Shared project color header | Collapse and reopen this section, then inspect the selected tile during an edit. | — | — | — | — | — | — | — |
-| SMS master colors header | Collapse and reopen this section, then inspect the selected tile during an edit. | — | — | — | — | — | — | — |
+| Inks header | Collapse and reopen this section, then inspect the selected tile during an edit. | — | — | — | — | — | — | — |
 | Tile information header | Collapse and reopen this section, then inspect the selected tile during an edit. | — | — | — | — | — | — | — |
 | Region (`region`) | Switch between a tile and the full region while inspecting an edit. | — | — | — | — | — | — | — |
 | Repeat (`repeat`) | Cycle the repeat count and check a seam after painting. | — | — | — | — | — | — | — |
@@ -129,14 +126,11 @@ Change one known index. Distinguish shared color changes, project preview refere
 | Primary swatches | Left-click each index and verify the painted value. | — | — | — | — | — | — | — |
 | Secondary swatches | Right-click each index and verify the secondary stroke. | — | — | — | — | — | — | — |
 | Swap in inspector | Exchange the two inks and verify both mouse buttons. | — | — | — | — | — | — | — |
-| Palette 0 | Switch to the first bank and paint an index. | — | — | — | — | — | — | — |
-| Palette 1 | Switch to the second bank and test the mirrored fallback. | — | — | — | — | — | — | — |
-| Palette 0 selector | Assign a library preview and restore Map colors. Try a missing entry. | — | — | — | — | — | — | — |
-| Palette 1 selector | Repeat independently and verify the first reference is unchanged. | — | — | — | — | — | — | — |
-| Red levels | Exercise 0–3 and check only the red channel changes. | — | — | — | — | — | — | — |
-| Green levels | Exercise 0–3 and check only the green channel changes. | — | — | — | — | — | — | — |
-| Blue levels | Exercise 0–3 and check only the blue channel changes. | — | — | — | — | — | — | — |
-| SMS master swatches | Compare the displayed values and assigned colors. Exercise read-only mode. | — | — | — | — | — | — | — |
+| Open primary ink in Palettes | Check both game slots, shared palettes, library references, pending edits and return to Tiles. | — | — | — | — | — | — | — |
+| Selected tiles · slot 0 | Choose a mixed region, apply slot 0 and compare new and old placements. | — | — | — | — | — | — | — |
+| Selected tiles · slot 1 | Select all, apply slot 1 and check Undo, Redo and shared colors. | — | — | — | — | — | — | — |
+| Library reference 0 | Assign a reference and restore Game colors. Try a missing entry. | — | — | — | — | — | — | — |
+| Library reference 1 | Repeat independently and verify the first reference is unchanged. | — | — | — | — | — | — | — |
 | Inspector scroll | Reach the bottom control, activate it and check clipped targets. | — | — | — | — | — | — | — |
 | Optional transform · `flip_horizontal` | Verify hidden by default. Enable in a disposable configuration and compare with the matching toolbar command. | — | — | — | — | — | — | — |
 | Optional transform · `flip_vertical` | Verify hidden by default. Enable in a disposable configuration and compare with the matching toolbar command. | — | — | — | — | — | — | — |
@@ -259,7 +253,7 @@ Use an image with transparency, repeated tiles and partial edges. Commit draft c
 | Fit | Fit the preview and reach its far corner. | — | — | — | — | — | — | — |
 | Zoom in | Magnify an edge and correct a pixel. | — | — | — | — | — | — | — |
 | Import focus order | Traverse both directions through expanded and collapsed sections. Skip disabled controls and verify keyboard activation after scrolling. | — | — | — | — | — | — | — |
-| Preview pan and wheel | Exercise each gesture and verify coordinates after zoom. | — | — | — | — | — | — | — |
+| Preview pan and wheel | Verify vertical wheel, Shift+wheel and Ctrl+wheel in Original, Indexed and Crop. Check coordinates after zoom. | — | — | — | — | — | — | — |
 | Inspector scrollbar | Reach the bottom destination controls at compact width. | — | — | — | — | — | — | — |
 | Set only | Import without changing any map cells. | — | — | — | — | — | — | — |
 | Base | Place on the base layer without changing scenery. | — | — | — | — | — | — | — |
@@ -287,7 +281,7 @@ Use a disconnected sheet selection with a reused pattern. Compare both room laye
 | Map · Brush preview | Match the selected picture, group name, dimensions and footprint before painting. | — | — | — | — | — | — | — |
 | Map · Paint base | Choose the base layer in Brush and place a group under scenery. | — | — | — | — | — | — | — |
 | Map · Paint scenery | Choose scenery in Brush and verify the base is preserved. | — | — | — | — | — | — | — |
-| Map · Palette | Verify Palette 0 on first entry, switch both ways and verify every placed cell. | — | — | — | — | — | — | — |
+| Map · Placement colors | Verify Use tile colors on entry, override both ways, reset and verify mixed groups. | — | — | — | — | — | — | — |
 | Map · Priority | Place with both priorities and inspect all group cells. | — | — | — | — | — | — | — |
 | Map · Flip horizontally | Mirror an asymmetric group and inspect placement and undo. | — | — | — | — | — | — | — |
 | Map · Flip vertically | Mirror an asymmetric group vertically and check the preview against the room. | — | — | — | — | — | — | — |
@@ -306,7 +300,7 @@ Use a disconnected sheet selection with a reused pattern. Compare both room laye
 | Groups · To Map | From the Groups inspector, send a named region and compare the mask with To Map from Colors. | — | — | — | — | — | — | — |
 | Placement canvas | Pick a valid cell and try an out-of-bounds destination. | — | — | — | — | — | — | — |
 | Placement pan | Pan and select a corner cell accurately. | — | — | — | — | — | — | — |
-| Placement zoom | Zoom and verify the selected origin. | — | — | — | — | — | — | — |
+| Placement zoom | Scroll both axes and Ctrl+wheel to zoom without moving the selected origin. | — | — | — | — | — | — | — |
 | Placement scrollbars | Reach both extremes on each axis. | — | — | — | — | — | — | — |
 | Cancel | Return to Tiles without allocating or placing patterns. | — | — | — | — | — | — | — |
 | Apply | Commit once, exceed capacity and retry a smaller selection. | — | — | — | — | — | — | — |
@@ -362,7 +356,7 @@ Use an isolated library and two project copies. Inspect project and library file
 | Publish | Choose a local set and inspect publication readiness. | — | — | — | — | — | — | — |
 | Search tile sets | Try matching, empty and missing results. Check the shared Tiles timeline across Library and Editor. | — | — | — | — | — | — | — |
 | Gallery card | Select by identity and compare the preview to the imported set. | — | — | — | — | — | — | — |
-| Gallery scroll | Reach the last set and import it. | — | — | — | — | — | — | — |
+| Gallery scroll | Use Ctrl+wheel to resize cards, then scroll to the last set and import it. | — | — | — | — | — | — | — |
 | Set contents thumbnail | Inspect individual tiles before copying. | — | — | — | — | — | — | — |
 | Set contents zoom | Change thumbnail size and select a known pattern. | — | — | — | — | — | — | — |
 | Set contents scroll | Wheel over the thumbnail dock, reach its final row and verify that the gallery does not scroll. | — | — | — | — | — | — | — |

@@ -137,3 +137,24 @@ func TestTextSelection(t *testing.T) {
 		t.Fatal("backspace range", value)
 	}
 }
+
+func TestCanvasWheelOwnership(t *testing.T) {
+	bindTestInput(t)
+	viewport := image.Rect(100, 80, 300, 200)
+	in := Input{WheelY: 1, Primary: true}
+	for _, p := range []image.Point{viewport.Max, viewport.Min.Sub(image.Pt(1, 0))} {
+		if x, y, z := in.CanvasWheelAt(p, viewport); x != 0 || y != 0 || z != 0 {
+			t.Fatal("wheel outside viewport")
+		}
+	}
+	for _, b := range []*Button{&in.Left, &in.Right, &in.Middle} {
+		b.Down = true
+		if x, y, z := in.CanvasWheelAt(viewport.Min, viewport); x != 0 || y != 0 || z != 0 {
+			t.Fatal("wheel during drag")
+		}
+		b.Down = false
+	}
+	if _, _, z := in.CanvasWheelAt(viewport.Min, viewport); z != 1 {
+		t.Fatal("zoom lost after release")
+	}
+}

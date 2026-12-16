@@ -138,7 +138,7 @@ func generateTileModes(data []byte) ([]byte, error) {
 	sections := map[string]bool{}
 	for _, section := range config.Sections {
 		switch section.ID {
-		case "preview", "colors", "palette", "inspector", "master", "info":
+		case "preview", "colors", "palette", "selected_slots", "references", "info":
 		default:
 			return nil, fmt.Errorf("unknown tile section %q", section.ID)
 		}

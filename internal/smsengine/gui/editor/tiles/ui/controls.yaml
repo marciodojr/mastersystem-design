@@ -2,7 +2,6 @@ toolbar:
   format: icon_only
   gap: 4
   separator: 10
-  menu_width: 188
 groups:
   history:
     - {id: undo, label: "Undo"}
@@ -38,13 +37,6 @@ groups:
     - {id: region, label: "Region", hint: "Switch between the selected tile and the whole region"}
     - {id: repeat, label: "Repeat", hint: "Change the number of pattern repeats"}
     - {id: compare, label: "Compare", hint: "Preview the pattern with the other palette"}
-  palettes:
-    - {id: primary, label: "Palette 0"}
-    - {id: alternate, label: "Palette 1"}
-  channels:
-    - {id: red, label: "Red"}
-    - {id: green, label: "Green"}
-    - {id: blue, label: "Blue"}
   seed:
     - {id: random, label: Random, hint: "Generate variations from a random seed"}
     - {id: lock, label: Lock, hint: "Toggle the seed lock for new batches"}
@@ -123,13 +115,14 @@ groups:
     - {id: cancel, label: "Cancel", hint: "Close the import without applying changes"}
     - {id: up, label: "Up", hint: "Go to the parent folder"}
 labels:
+  resume_import: Resume artwork import
   project_sets: Project tile sets
   set_name: Tile set name
   set_help: "{confirm} to save · {cancel} to cancel"
-  more: "More actions"
-  more_name: More
-  swap: "Swap {swap}"
-  mirror: "(mirror)"
+  swap: "Swap primary and secondary inks"
+  open_palette: "Open primary ink in Palettes"
+  copy_palette: "Copy to project"
+  select_all: "Select all"
   role: "Tile role"
   terrain: "Terrain material"
   asset: "Asset type"

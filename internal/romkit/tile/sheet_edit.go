@@ -121,3 +121,23 @@ func (p Project) EditSheet(set SetID, pixels []Tile, shared bool) (Project, erro
 	}
 	return next, nil
 }
+
+// WithSheetPalette changes the color slot of individual sheet occurrences.
+// Other uses of a shared pattern, including existing map cells, are independent.
+func (p Project) WithSheetPalette(set SetID, cells []int, slot byte) (Project, error) {
+	if slot > 1 || len(cells) == 0 {
+		return Project{}, fmt.Errorf("expected selected cells and palette slot 0 or 1")
+	}
+	next := p.Clone()
+	s, ok := next.SheetFor(set)
+	if !ok {
+		return Project{}, fmt.Errorf("unknown sheet %d", set)
+	}
+	for _, i := range cells {
+		if i < 0 || i >= len(s.Cells) {
+			return Project{}, fmt.Errorf("invalid sheet cell %d", i)
+		}
+		s.Cells[i].Palette = slot
+	}
+	return next, next.Validate()
+}

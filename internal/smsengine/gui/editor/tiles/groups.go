@@ -41,6 +41,7 @@ func (e *editor) focusGroup(r image.Rectangle) {
 	e.zoomShift = image.Point{}
 	l := e.layout()
 	center := e.art.selection.Min.Add(e.art.selection.Size().Div(2)).Add(l.inset).Mul(l.pixelSize)
+	e.panned = true
 	e.pixelOffset = l.panel.Content(l.content.Bounds.Size(), center.Sub(l.panel.Viewport.Size().Div(2))).Offset
 }
 

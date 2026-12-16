@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
@@ -111,7 +112,7 @@ func (r *Room) syncGroups(p tile.Project) {
 	if i := r.groupIndex(); i >= 0 {
 		r.group = r.groups[i]
 	} else {
-		r.selectFirstGroup()
+		r.clearBrush()
 	}
 }
 
@@ -142,15 +143,10 @@ func (r *Room) useGroup(i int) {
 	r.RevealPicker = true
 }
 
-func (r *Room) selectFirstGroup() {
+func (r *Room) clearBrush() {
 	r.group = groupChoice{}
-	for _, i := range r.filteredGroups {
-		c := r.groups[i]
-		if c.region.Dx() <= tilemap.Columns && c.region.Dy() <= tilemap.Rows {
-			r.useGroup(i)
-			return
-		}
-	}
+	r.Transform = tilemap.Identity
+	r.overridePalette = false
 }
 
 func groupCell(zoom int) int { return min(112, max(40, zoom*16)) }
@@ -224,7 +220,7 @@ func (w *Editor) drawActiveGroup(screen *ebiten.Image, l Layout, p tile.Project)
 	key := previewKey{c, r.Transform, r.palette, r.overridePalette, r.MapPalettes(p)}
 	if resized || r.PickerInvalid || r.cachedBrush != key {
 		img := image.NewRGBA(r.brush.Bounds())
-		sourceFor(p, c.set).paint(img, img.Bounds().Inset(4), c.region, Colors(key.colors), r.Transform, r.brushPalette())
+		sourceFor(p, c.set).paint(img, img.Bounds().Inset(4), c.region, tilepreview.Colors(key.colors), r.Transform, r.brushPalette())
 		r.brush.WritePixels(img.Pix)
 		r.cachedBrush = key
 	}
@@ -271,7 +267,7 @@ func (w *Editor) drawGroupBrowser(screen *ebiten.Image, l Layout, p tile.Project
 		r.pickerColors = r.MapPalettes(p)
 		img := image.NewRGBA(r.picker.Bounds())
 		sources := map[tile.SetID]groupSource{}
-		colors := Colors(r.MapPalettes(p))
+		colors := tilepreview.Colors(r.MapPalettes(p))
 		for i, index := range visible {
 			c := r.groups[index]
 			if _, ok := sources[c.set]; !ok {

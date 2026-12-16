@@ -284,7 +284,7 @@ func TestVisualBrushCollapse(t *testing.T) {
 		}
 		for _, box := range []image.Rectangle{
 			closed.PickerPanel, closed.Picker, closed.Filter, closed.Search, closed.PickerOption(0),
-			closed.TransformButton(0), closed.PaintTarget(0), closed.PaintTarget(1), closed.BrushField(0, 0),
+			closed.TransformButton(0), closed.PaintTarget(0), closed.PaintTarget(1), closed.PriorityButton(0), closed.PlacementColors().Trigger(), closed.PaletteShortcut(),
 		} {
 			if !box.Empty() {
 				t.Fatalf("collapsed brush retained a hit area %v at %v", box, size)
@@ -545,7 +545,7 @@ func TestBrushIconsStayWithGroupPreview(t *testing.T) {
 		if art.Empty() || art.Max.X != info.Min.X || art.Min.Y != info.Min.Y || art.Max.Y != info.Max.Y || art.Dx() != l.BrushSection.Dx()/2 || info.Max.X != l.BrushSection.Max.X {
 			t.Fatalf("%v: uneven brush preview %v %v", size, art, info)
 		}
-		choices := []image.Rectangle{l.PaintTarget(0), l.PaintTarget(1), l.BrushField(0, 0), l.BrushField(0, 1), l.BrushField(1, 0), l.BrushField(1, 1)}
+		choices := []image.Rectangle{l.PaintTarget(0), l.PaintTarget(1), l.PriorityButton(0), l.PriorityButton(1)}
 		var transforms []image.Rectangle
 		for i := range mapeditor.Inspector.BrushControls {
 			transforms = append(transforms, l.TransformButton(i))

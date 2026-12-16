@@ -86,8 +86,8 @@ func updateRoomScroll(in interaction.Input, panel ui.CanvasPanel, layout [][]int
 	if drag.Update(content.Bars, offset, cursor, clicked, pressed) {
 		return true
 	}
-	if cursor.In(area) && !pressed {
-		x, y, wheel := in.CanvasWheel()
+	if !pressed {
+		x, y, wheel := in.CanvasWheelAt(cursor, area)
 		if wheel != 0 {
 			next := max(1, min(128, scale+wheelStep(wheel)))
 			current := roomGeometryAtZoom(area, layout, *offset, scale)

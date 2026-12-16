@@ -3,7 +3,6 @@ package tiles
 import (
 	"fmt"
 	"image"
-	"image/color"
 	"strings"
 	"time"
 
@@ -43,7 +42,7 @@ func (b *sheetBrowser) dispose() {
 // patterns. Only visible cards hold textures, bounded even for long strips.
 func (e *editor) sheetThumbnail(set tile.TileSet) *ebiten.Image {
 	b := &e.browser.sheets
-	palettes := tile.PalettePair{e.setPalette(set, 0), e.setPalette(set, 1)}
+	palettes := tile.PalettePair{e.mapBank(0), e.mapBank(1)}
 	if item, ok := b.previews[set.ID]; ok {
 		if item.revision == e.editRevision && item.palettes == palettes {
 			return item.image
@@ -51,12 +50,7 @@ func (e *editor) sheetThumbnail(set tile.TileSet) *ebiten.Image {
 		item.image.Dispose()
 		delete(b.previews, set.ID)
 	}
-	var banks [2][tile.Colors]color.RGBA
-	for i, p := range palettes {
-		for j, c := range p {
-			banks[i][j] = tilepreview.Color(c)
-		}
-	}
+	banks := tilepreview.Colors(palettes)
 	s, ok := e.project.SheetFor(set.ID)
 	if !ok {
 		return nil

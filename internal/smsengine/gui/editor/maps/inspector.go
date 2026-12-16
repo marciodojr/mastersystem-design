@@ -67,7 +67,7 @@ func (w *Editor) layoutInspector(l *Layout) {
 				heights[i] = InspectorControl
 				if room.sectionOpen(section) {
 					heights[i] += brushPreviewHeight + 2*inspectorGap + 2*ui.IconOnlyButtonSize + ui.ToolbarButtonGap
-					heights[i] += inspectorGap + ui.DropdownTriggerHeight + InspectorControl + 12 + max(48, groupCell(room.pickerZoom()))
+					heights[i] += 2*(inspectorGap+ui.DropdownTriggerHeight) + InspectorControl + 12 + max(48, groupCell(room.pickerZoom()))
 				}
 			}
 		case "visibility":
@@ -138,7 +138,7 @@ func (w *Editor) layoutInspector(l *Layout) {
 	l.BrushPreview, l.BrushInfo = preview, preview
 	l.BrushPreview.Max.X = preview.Min.X + preview.Dx()/2
 	l.BrushInfo.Min.X = l.BrushPreview.Max.X
-	y = l.TransformButton(0).Max.Y + inspectorGap
+	y = l.PlacementColors().Trigger().Max.Y + inspectorGap
 	middle := l.BrushSection.Min.X + l.BrushSection.Dx()*3/5
 	l.Filter = image.Rect(l.BrushSection.Min.X, y, middle-4, y+ui.DropdownTriggerHeight)
 	l.Search = image.Rect(middle, y, l.BrushSection.Max.X, y+ui.DropdownTriggerHeight)
@@ -205,12 +205,35 @@ func (l Layout) TransformButton(i int) image.Rectangle {
 	return iconRow(l.BrushPreview.Union(l.BrushInfo), l.BrushPreview.Max.Y+inspectorGap+ui.IconOnlyButtonSize+ui.ToolbarButtonGap, i, len(Inspector.BrushControls))
 }
 
-func (l Layout) brushChoice(index int) image.Rectangle {
-	return iconRow(l.BrushPreview.Union(l.BrushInfo), l.BrushPreview.Max.Y+inspectorGap, index, len(Inspector.PaintTargets)+2*len(Inspector.BrushAttributes))
+// Palette shortcuts open the editor. Only PlacementColors overrides the group.
+func (l Layout) PlacementColors() ui.Dropdown {
+	if l.BrushPreview.Empty() {
+		return ui.Dropdown{}
+	}
+	y := l.TransformButton(0).Max.Y + inspectorGap
+	b := image.Rect(l.BrushSection.Min.X, y, l.BrushSection.Max.X-ui.IconOnlyButtonSize-ui.ToolbarButtonGap, y+ui.DropdownTriggerHeight)
+	menu := ui.NewDropdown(b)
+	if l.Clip.Max.Y-b.Max.Y < 3*ui.DropdownRowHeight {
+		return menu.Above()
+	}
+	return menu
 }
 
-func (l Layout) BrushField(row, index int) image.Rectangle {
-	return l.brushChoice(len(Inspector.PaintTargets) + row*2 + index)
+func (l Layout) PaletteShortcut() image.Rectangle {
+	if l.BrushPreview.Empty() {
+		return image.Rectangle{}
+	}
+	b := l.PlacementColors().Trigger()
+	b.Min.X, b.Max.X = l.BrushSection.Max.X-ui.IconOnlyButtonSize, l.BrushSection.Max.X
+	return b
+}
+
+func (l Layout) brushChoice(index int) image.Rectangle {
+	return iconRow(l.BrushPreview.Union(l.BrushInfo), l.BrushPreview.Max.Y+inspectorGap, index, len(Inspector.PaintTargets)+2)
+}
+
+func (l Layout) PriorityButton(index int) image.Rectangle {
+	return l.brushChoice(len(Inspector.PaintTargets) + index)
 }
 
 func (room *Room) pickerZoom() int {
@@ -221,7 +244,7 @@ func (room *Room) pickerZoom() int {
 }
 
 func (w *Editor) updatePickerWheel(cursor image.Point, layout Layout) {
-	_, scroll, zoom := w.Events.CanvasWheel()
+	_, scroll, zoom := w.Events.CanvasWheelAt(cursor, layout.PickerPanel.Intersect(layout.Clip))
 	if zoom != 0 {
 		w.zoomTilePicker(cursor, layout, zoom)
 	} else if scroll != 0 {
@@ -278,7 +301,7 @@ func (l Layout) PriorityFilter(i int) image.Rectangle {
 func (w *Editor) StepBrush(direction int, l Layout) {
 	room := &w.Room
 	slots := room.filteredGroups
-	if len(slots) < 2 {
+	if len(slots) == 0 {
 		return
 	}
 	index := slices.Index(slots, room.groupIndex())
@@ -292,6 +315,10 @@ func (w *Editor) StepBrush(direction int, l Layout) {
 
 func (w *Editor) updateInspectorControls(cursor image.Point, clicked, pressed bool, l Layout) bool {
 	room := &w.Room
+	if room.placementMenu {
+		w.choosePlacementColors(l, cursor, clicked)
+		return true
+	}
 	if room.PickerFilter.Open || (!l.Filter.Empty() && clicked && cursor.In(l.Filter.Intersect(l.Clip))) {
 		graphics, _ := w.Graphics()
 		dropdown := l.filterMenu()
@@ -302,7 +329,7 @@ func (w *Editor) updateInspectorControls(cursor image.Point, clicked, pressed bo
 		if clicked && room.PickerFilter.ClickMenu(cursor, dropdown, graphics) {
 			room.PickerRow = 0
 			room.SyncPicker(graphics)
-			room.selectFirstGroup()
+			room.clearBrush()
 		}
 		return true
 	}
@@ -359,6 +386,15 @@ func (w *Editor) updateInspectorControls(cursor image.Point, clicked, pressed bo
 		return false
 	}
 	switch {
+	case cursor.In(l.PaletteShortcut()):
+		if w.OpenPalette != nil {
+			w.OpenPalette(max(0, room.paletteChoice()), 0)
+		}
+	case cursor.In(l.PlacementColors().Trigger()):
+		if room.group.set != 0 {
+			room.SearchField.Blur()
+			room.placementMenu = true
+		}
 	case cursor.In(l.Picker):
 		cell := cursor.Sub(l.Picker.Min).Div(l.PickerCell)
 		index := (room.PickerRow+cell.Y)*l.PickerColumns + cell.X
@@ -382,19 +418,9 @@ func (w *Editor) updateInspectorControls(cursor image.Point, clicked, pressed bo
 		if len(room.groups) == 0 {
 			return true
 		}
-		for row, control := range Inspector.BrushAttributes {
-			for value := range control.Choices {
-				if !cursor.In(l.BrushField(row, value)) {
-					continue
-				}
-				switch control.Attribute {
-				case BrushPalette:
-					room.overridePalette = true
-					room.palette = uint8(value)
-					room.Redraw = true
-				case BrushPriority:
-					room.Priority = value == 1
-				}
+		for i := range 2 {
+			if cursor.In(l.PriorityButton(i)) {
+				room.Priority = i == 1
 				return true
 			}
 		}
@@ -516,6 +542,7 @@ func (w *Editor) drawInspector(screen *ebiten.Image, l Layout, graphics tile.Pro
 			target = screen.SubImage(l.Sidebar).(*ebiten.Image)
 		}
 		room.PickerFilter.DrawMenu(target, w.Face.Source, l.filterMenu(), graphics)
+		w.drawPlacementColors(clipped, l)
 	}
 }
 
@@ -544,7 +571,7 @@ func (w *Editor) drawBrushInspector(screen *ebiten.Image, l Layout, graphics til
 	room := &w.Room
 	enabled := room.group.set != 0
 	w.drawActiveGroup(screen, l, graphics)
-	w.drawBrushChoices(screen, l, graphics, enabled)
+	w.drawBrushChoices(screen, l, enabled)
 	for i, control := range Inspector.BrushControls {
 		w.transformControl(screen, l.TransformButton(i), control, brushTransformActive(room.Transform, control.Action), enabled)
 	}

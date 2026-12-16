@@ -159,8 +159,12 @@ func (w *Editor) drawRegionSection(v *ebiten.Image, s toolBox) {
 				name := keep
 				if i < 2 {
 					name = c.Choices[i]
+					if c.Attribute == BrushPalette {
+						name = w.Palettes.SlotLabel(i)
+					}
 				}
-				w.inspectorButton(v, s.Attribute(row, i, len(choices)), name, active == value, visual)
+				choice := s.Attribute(row, i, len(choices))
+				w.inspectorButton(v, choice, w.Short(name, choice.Dx()-8), active == value, visual)
 				ui.Hint(v, s.Attribute(row, i, len(choices)), c.Label+" for selected tiles · "+name)
 			}
 		}
@@ -217,7 +221,7 @@ func (r *Room) drawRegionGhost(v *ebiten.Image, g tile.Project, data regionData,
 		return p.Sub(data.Bounds.Min).Mul(tile.Side)
 	}
 	pixels := image.NewRGBA(image.Rectangle{Max: data.Bounds.Size().Mul(tile.Side)})
-	colors := Colors(r.MapPalettes(g))
+	colors := tilepreview.Colors(r.MapPalettes(g))
 	for point, cell := range data.cells {
 		at := dest(point)
 		if art := cell.artwork; art != nil && art.Tile >= 0 && art.Tile < len(g.Tiles) && art.Palette < 2 {

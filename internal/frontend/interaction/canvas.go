@@ -16,6 +16,15 @@ func (in Input) CanvasWheel() (scrollX, scrollY, zoom float64) {
 	}
 }
 
+// CanvasWheelAt routes wheel input only to the hovered canvas, outside drags.
+// The cursor and viewport must be in the same local coordinate space.
+func (in Input) CanvasWheelAt(cursor image.Point, viewport image.Rectangle) (x, y, zoom float64) {
+	if !cursor.In(viewport) || in.MouseHeld() || in.Middle.Down {
+		return 0, 0, 0
+	}
+	return in.CanvasWheel()
+}
+
 // CanvasPan keeps a drag captured until its initiating button is released,
 // even if the pan key is released first or the pointer leaves the viewport.
 type CanvasPan struct {

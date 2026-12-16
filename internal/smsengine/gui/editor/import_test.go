@@ -563,6 +563,16 @@ func TestImportSizeSliders(t *testing.T) {
 	}
 }
 
+func clickTilesRail(t *testing.T, w *workspace, i int) {
+	t.Helper()
+	_, cols, _ := w.tiles.ArtworkLayout(w.ContentBounds().Size(), 0)
+	rail := cols.Left.Add(w.ContentBounds().Min)
+	if w.importVisible() {
+		rail = w.importer.layout(w.Size).rail
+	}
+	importClick(t, w, ui.ToolButtonBounds(rail, i).Min.Add(image.Pt(10, 10)))
+}
+
 func TestImportRailAndWorkspaceNavigation(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
 	w := openGraphicsFixture(t, "gotiles")
@@ -570,7 +580,7 @@ func TestImportRailAndWorkspaceNavigation(t *testing.T) {
 	path := importFixture(t, w)
 	_, cols, _ := ui.LayoutArtworkEditor(w.ContentBounds().Size(), 0)
 	rail := cols.Left.Add(w.ContentBounds().Min)
-	clickRail := func(i int) { importClick(t, w, ui.ToolButtonBounds(rail, i).Min.Add(image.Pt(10, 10))) }
+	clickRail := func(i int) { clickTilesRail(t, w, i) }
 	clickRail(3)
 	if !w.importVisible() || w.importer.folder != w.project.Root {
 		t.Fatal("Import did not open the file picker")
@@ -620,6 +630,53 @@ func TestImportRailAndWorkspaceNavigation(t *testing.T) {
 	confirmImportDiscard(t, w)
 	if w.importer != nil || w.hasUnsavedChanges() {
 		t.Fatal("cancel changed project")
+	}
+}
+
+func TestEditorRailResumesCorrectedImport(t *testing.T) {
+	for _, size := range []image.Point{{848, 620}, {1160, 820}} {
+		t.Run(size.String(), func(t *testing.T) {
+			w := openGraphicsFixture(t, "gotiles")
+			w.Layout(size.X, size.Y)
+			// A non-default sheet makes an accidental reset to the first set visible.
+			state := w.tiles.CaptureHistory()
+			set, err := state.Project.SizeSheet(0, "Second", 1, 1, 0)
+			if err != nil {
+				t.Fatal(err)
+			}
+			commit, err := w.tiles.PrepareRestore(state)
+			if err != nil {
+				t.Fatal(err)
+			}
+			commit(true)
+			w.tiles.RevealImportedSet(set)
+			w.selectArtwork(importFixture(t, w))
+			defer w.closeImport()
+			a := w.importer
+			w.usePixelTool(image.Pt(2, 2))
+			if len(a.edits) != 1 || a.draftHistory.Len(false) != 1 {
+				t.Fatal("missing draft correction")
+			}
+			correction := a.edits[0]
+			revision := w.tiles.EditRevision()
+			for i, mode := range []int{0, 3} {
+				clickTilesRail(t, w, mode)
+				if w.importer != a || w.importVisible() != (i == 1) || a.hidden != (i == 0) {
+					t.Fatalf("rail button %d lost the draft or its visibility", mode)
+				}
+				if w.tiles.ActiveSheet() != set || w.tiles.EditRevision() != revision ||
+					w.History.CanRestore(history.Tiles, false) || w.History.CanRestore(history.Tiles, true) || w.hasUnsavedChanges() {
+					t.Fatalf("rail button %d changed the tileset or project history", mode)
+				}
+				if len(a.edits) != 1 || a.edits[0] != correction || a.draftHistory.Len(false) != 1 {
+					t.Fatalf("rail button %d lost the correction or draft history", mode)
+				}
+			}
+			w.restoreDraft(false)
+			if len(a.edits) != 0 || !a.enabled("redo") {
+				t.Fatal("resumed correction could not be undone")
+			}
+		})
 	}
 }
 

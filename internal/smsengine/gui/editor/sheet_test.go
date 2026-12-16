@@ -36,6 +36,30 @@ func TestSheetPlacementReview(t *testing.T) {
 	if w.Tab != shell.MapTab || !w.placing.valid {
 		t.Fatal(w.placing.message)
 	}
+	pview := w.placing
+	cursor := pview.Panel.Viewport.Min.Add(pview.Panel.Viewport.Size().Div(2))
+	wheel := func(y float64, shift, ctrl bool) {
+		if err := w.dispatch(interaction.Input{Cursor: cursor, WheelY: y, Shift: shift, Primary: ctrl}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// The fitted room must overflow both axes before scrolling can move it.
+	for next := pview.Zoom + 1; next <= 6; next++ {
+		wheel(1, false, true)
+		if pview.Zoom != next {
+			t.Fatal("placement zoom", pview.Zoom, next)
+		}
+	}
+	offset := pview.Offset
+	wheel(-1, false, false)
+	if pview.Offset.X != offset.X || pview.Offset.Y <= offset.Y {
+		t.Fatal("placement vertical", offset, pview.Offset)
+	}
+	offset = pview.Offset
+	wheel(-1, true, false)
+	if pview.Offset.Y != offset.Y || pview.Offset.X <= offset.X || pview.Zoom != 6 {
+		t.Fatal("placement horizontal", offset, pview.Offset)
+	}
 	key("Escape")
 	if w.Tab != shell.TilesTab || !reflect.DeepEqual(before, w.Map.Room.Layers) {
 		t.Fatal("cancelled placement")
@@ -101,7 +125,7 @@ func TestWorkspaceSheetSeamHistory(t *testing.T) {
 	w.dispatch(interaction.Input{})
 	before := w.tiles.CaptureHistory()
 	s := before.Project.Catalog.Sheets[len(before.Project.Catalog.Sheets)-1]
-	_, cols, _ := ui.LayoutArtworkEditor(w.ContentBounds().Size(), 108)
+	_, cols, _ := w.tiles.ArtworkLayout(w.ContentBounds().Size(), 108)
 	view := ui.EditorCanvas.Layout(cols.Center).Viewport.Add(w.ContentBounds().Min)
 	center := view.Min.Add(view.Size().Div(2))
 	z := max(1, min(view.Dx()/256, view.Dy()/192))
@@ -213,12 +237,28 @@ func TestQuickPencilReleaseHistory(t *testing.T) {
 			if err := w.dispatch(interaction.Input{}); err != nil {
 				t.Fatal(err)
 			}
+			if size.X == 1160 {
+				// Swap in Active colors, then restore ink 1 with X after widening.
+				w.Layout(848, 620)
+				_, cols, _ := w.tiles.ArtworkLayout(w.ContentBounds().Size(), 108)
+				// One-row sheet header, Active colors heading and icon center.
+				panel := cols.Right.Inset(8).Add(w.ContentBounds().Min)
+				swap := image.Pt(panel.Max.X-ui.IconOnlyButtonSize/2, panel.Min.Y+88+28+ui.IconOnlyButtonSize/2)
+				importClick(t, w, swap)
+				w.Layout(size.X, size.Y)
+				if err := w.dispatch(interaction.Input{Keys: []string{"X"}}); err != nil {
+					t.Fatal(err)
+				}
+			}
 			before := w.tiles.CaptureHistory().Project
-			_, cols, _ := ui.LayoutArtworkEditor(w.ContentBounds().Size(), 108)
-			view := ui.EditorCanvas.Layout(cols.Center).Viewport.Add(w.ContentBounds().Min)
-			// A single tile is centered on a 33 by 25 tile working area.
+			_, cols, _ := w.tiles.ArtworkLayout(w.ContentBounds().Size(), 108)
+			panel := ui.EditorCanvas.Layout(cols.Center)
+			view := panel.Viewport
+			// The working area can scroll when the toolbar wraps.
 			z := max(1, min(view.Dx()/(33*8), view.Dy()/(25*8)))
-			origin := view.Min.Add(view.Size().Div(2)).Sub(image.Pt(4, 4).Mul(z))
+			extent := image.Pt(33*8, 25*8).Mul(z)
+			area := panel.Content(extent, extent.Sub(view.Size()).Div(2))
+			origin := area.Bounds.Min.Add(image.Pt(16*8, 12*8).Mul(z)).Add(w.ContentBounds().Min)
 			at := func(x int, down bool) {
 				cursor := origin.Add(image.Pt(x, 7).Mul(z)).Add(image.Pt(z/2, z/2))
 				if err := w.dispatch(interaction.Input{Cursor: cursor, Left: interaction.Button{Clicked: down, Down: down}}); err != nil {

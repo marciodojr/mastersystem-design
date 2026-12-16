@@ -26,7 +26,7 @@ func (v palettePass) inspector(r image.Rectangle, a projectassets.Palette) {
 	if p.Browse && !p.Publish && len(p.Entries) == 0 {
 		return
 	}
-	heights := [3]int{174, 126, 76}
+	heights := [3]int{174, 126, 126}
 	if p.Browse {
 		heights[1] = 38
 		heights[2] = 106
@@ -50,7 +50,13 @@ func (v palettePass) inspector(r image.Rectangle, a projectassets.Palette) {
 	}
 	v.click = v.click && v.cursor.In(r)
 	x, y, width := r.Min.X, r.Min.Y-p.Scroll, r.Dx()
-	for i, title := range []string{"Preview", "Selected color", "Palette information"} {
+	order := [3]int{2, 0, 1}
+	titles := [3]string{"Preview", "Selected color", "Game palettes"}
+	if p.Browse {
+		titles[2] = "Palette information"
+	}
+	for _, i := range order {
+		title := titles[i]
 		head := paletteBox(x, y, width, 26)
 		ui.Pointer(v.s, head)
 		ui.SectionHint(v.s, head, title, p.Folded[i])
@@ -96,6 +102,10 @@ func (v palettePass) inspector(r image.Rectangle, a projectassets.Palette) {
 				}
 			}
 		case 2:
+			if !p.Browse {
+				v.slots(paletteBox(x, y, width, heights[i]))
+				break
+			}
 			v.label(paletteBox(x, y, width, 24), a.Name)
 			usage := paletteUsage(p.Catalog, a.ID)
 			if p.Browse && !p.Publish {
@@ -115,18 +125,15 @@ func (v palettePass) inspector(r image.Rectangle, a projectassets.Palette) {
 				}
 			}
 			v.label(paletteBox(x, y+25, width, 24), usage)
-			if p.Browse {
-				action := "Import"
+			action := "Copy to project"
+			if p.Publish {
+				action = "Publish"
+			}
+			if v.button(paletteBox(x, y+54, width, 32), action, true) {
 				if p.Publish {
-					action = "Publish"
-				}
-				if v.button(paletteBox(x, y+54, width, 32), action, true) {
-					p.Begin(action)
-					if !p.Publish {
-						p.Imported = a.Colors
-						p.Name = a.Name
-						p.Field.Focus(a.Name)
-					}
+					p.Begin("Publish")
+				} else {
+					p.BeginImport(a.Name, a.Colors)
 				}
 			}
 		}
@@ -190,7 +197,29 @@ func (v palettePass) form(r image.Rectangle) {
 	p := v.Editor
 	x, y, width := r.Min.X, r.Min.Y, r.Dx()
 	a := p.Catalog.Assets[p.Selected]
-	v.label(paletteBox(x, y, width, 28), p.Action+" palette")
+	if p.Action == "New" || p.Action == "Duplicate" {
+		for i, label := range []string{"Blank", "Copy", "Library"} {
+			b := paletteBox(x+i*width/3, y, width/3-3, 28)
+			if v.button(b, label, i == 0 && p.Action == "New" || i == 1 && p.Action == "Duplicate") {
+				if i == 2 {
+					p.Cancel()
+					p.Browse = true
+					p.Scroll = 0
+					p.Folded[2] = false
+					p.Publish = false
+					p.Query = ""
+					p.Refresh()
+				} else {
+					p.Begin([]string{"New", "Duplicate"}[i])
+				}
+				return
+			}
+			ui.Hint(v.s, b, []string{"Start with sixteen black inks", "Copy the selected project palette", "Choose a library palette to copy"}[i])
+		}
+		v.label(paletteBox(x, y+106, width, 20), "New palettes start unassigned")
+	} else {
+		v.label(paletteBox(x, y, width, 28), p.Action+" palette")
+	}
 	if p.Action == "Delete" {
 		v.label(paletteBox(x, y+34, width, 24), a.Name)
 		v.label(paletteBox(x, y+60, width, 24), paletteUsage(p.Catalog, a.ID))
@@ -218,11 +247,17 @@ func (v palettePass) form(r image.Rectangle) {
 		}
 		v.label(paletteBox(x, y+80, width, 26), interaction.ConfirmationHelp("{confirm} to confirm · {cancel} to cancel"))
 	}
-	if v.button(paletteBox(x, y+126, width/2-3, 32), p.Action, true) {
+	action := p.Action
+	if action == "Duplicate" || action == "New" {
+		action = "Create"
+	} else if action == "Import" {
+		action = "Copy to project"
+	}
+	if v.button(paletteBox(x, y+130, width/2-3, 32), action, true) {
 		v.Apply(p.Action, 0)
 		return
 	}
-	if v.button(paletteBox(x+width/2, y+126, width/2-3, 32), "Cancel", false) {
+	if v.button(paletteBox(x+width/2, y+130, width/2-3, 32), "Cancel", false) {
 		p.Cancel()
 		return
 	}

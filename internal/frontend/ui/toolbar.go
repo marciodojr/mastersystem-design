@@ -244,69 +244,50 @@ func (format ButtonFormat) Size() image.Point {
 	return image.Pt(ButtonWidth, ButtonHeight)
 }
 
-// CompactToolbar centers the visible buttons, including the overflow trigger.
-// Trailing project actions keep their own space on the right.
+// CompactToolbar wraps at separators so related actions stay together.
 type CompactToolbar struct {
-	Format                    ButtonFormat
-	Gap, Separator, MenuWidth int
+	Format         ButtonFormat
+	Gap, Separator int
 }
 
-// Visit reports the overflow trigger with index -1. The first pinned buttons
-// have no separators and always stay in the row.
-func (bar CompactToolbar) Visit(toolbar EditorToolbar, pinned, trailing, height, count int, open bool, separator func(int) bool, visit func(int, image.Rectangle, bool)) {
+// Rows returns the extra toolbar height. A nil visitor measures without drawing.
+// The visitor receives the original index and whether to draw a separator.
+func (bar CompactToolbar) Rows(width, count int, separator func(int) bool, visit func(int, image.Rectangle, bool)) int {
 	size := bar.Format.Size()
-	end := toolbar.Bounds.Dx() - PanelPadding
-	if trailing > 0 {
-		end = toolbar.Right(trailing-1).Min.X - PanelButtonGap - toolbar.Bounds.Min.X
-	}
-	stride := size.X + bar.Gap
-	width := pinned * stride
-	visible := count
-	for i := range count {
-		extra := 0
-		if separator(i) {
-			extra = bar.Separator
+	y := (EditorToolbarHeight - size.Y) / 2
+	extra := 0
+	for start := 0; start < count; {
+		end, used := start, 0
+		for end < count {
+			next := end + 1
+			for next < count && !separator(next) {
+				next++
+			}
+			group := (next-end)*(size.X+bar.Gap) - bar.Gap
+			if end > start {
+				group += bar.Gap + bar.Separator
+				if used+group > width-2*PanelPadding {
+					break
+				}
+			}
+			used += group
+			end = next
 		}
-		// Keep room for More until the last tool fits.
-		needed := width + extra + size.X
-		if i+1 < count {
-			needed += stride
+		if visit != nil {
+			x := (width - used) / 2
+			for i := start; i < end; i++ {
+				sep := i > start && separator(i)
+				if sep {
+					x += bar.Separator
+				}
+				visit(i, image.Rectangle{Max: size}.Add(image.Pt(x, y+extra)), sep)
+				x += size.X + bar.Gap
+			}
 		}
-		if needed > end-PanelPadding {
-			visible = i
-			break
+		start = end
+		if start < count {
+			extra += size.Y + bar.Gap
 		}
-		width += extra + stride
 	}
-	if visible < count {
-		width += stride
-	}
-	width -= bar.Gap
-	x := max(PanelPadding, min((toolbar.Bounds.Dx()-width)/2, end-width))
-	for i := range pinned {
-		visit(i, toolbar.place(x, size), false)
-		x += stride
-	}
-	for i := range visible {
-		if separator(i) {
-			x += bar.Separator
-		}
-		visit(pinned+i, toolbar.place(x, size), false)
-		x += stride
-	}
-	if visible == count {
-		return
-	}
-	more := toolbar.place(x, size)
-	visit(-1, more, false)
-	if !open {
-		return
-	}
-	y := toolbar.Bounds.Max.Y
-	rows := max(1, (height-y-PanelPadding)/PanelButtonHeight)
-	for j := range count - visible {
-		left := more.Max.X - bar.MenuWidth*(1+j/rows)
-		top := y + j%rows*PanelButtonHeight
-		visit(pinned+visible+j, image.Rect(left, top, left+bar.MenuWidth, top+PanelButtonHeight), true)
-	}
+	return extra
 }

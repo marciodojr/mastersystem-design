@@ -424,7 +424,7 @@ Rectangular drag selection is accepted in both modes. The [Tiles tab review](../
 
 **F09 · Chat · S21–S23 · Implemented**
 
-> for the review question, I'm not sure of the difference between pencil and set backdrop in a selection what is the current behaviour?
+> for the review question, I'm not sure of the difference between pencil and set backdrop in a selection what is the current behavior?
 
 > let's do that.
 

@@ -597,6 +597,7 @@ func TestRoomHistoryGroupsStrokesAndTracksSavedRevision(t *testing.T) {
 		t.Fatal(err)
 	}
 	room := &w.Map.Room
+	w.Map.SetPanelSelection("active_group", 0)
 	room.Priority = true
 	at := func(column int) image.Point {
 		return room.ContentOrigin().Add(image.Pt(column*room.CellSize()+2, 2))

@@ -1,9 +1,12 @@
 package palettes
 
 import (
+	"fmt"
+	"image"
 	"reflect"
 	"strings"
 
+	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/actor"
@@ -23,6 +26,9 @@ type Editor struct {
 	Graphics      func() (tile.Project, [][]int)
 	Install       func(projectassets.Palettes, int)
 	Notify        func(string, bool)
+	RoomPreview   func(tile.PalettePair) *image.RGBA
+	assignSlot    int
+	comparison    [2]*ebiten.Image
 
 	Catalog                 projectassets.Palettes
 	Revision                uint64
@@ -50,10 +56,15 @@ type Editor struct {
 }
 
 func (p *Editor) Cancel() {
+	for i, img := range p.comparison {
+		if img != nil {
+			img.Dispose()
+			p.comparison[i] = nil
+		}
+	}
 	p.Action, p.Problem = "", ""
 	p.Field.Blur()
 	p.Replacement = 0
-
 }
 
 func (p *Editor) Refresh() {
@@ -119,6 +130,11 @@ func (p *Editor) Apply(action string, value int) {
 	case "Delete":
 		err = next.Remove(a.ID, p.Replacement)
 		selected = max(0, min(selected, len(next.Assets)-1))
+	case "assign":
+		if value < 0 || value >= len(next.Slots) {
+			return
+		}
+		next.Slots[value] = a.ID
 	case "color":
 		a.Colors[p.Index] = byte(value)
 	case "Publish":
@@ -147,17 +163,37 @@ func (p *Editor) Apply(action string, value int) {
 	}
 }
 
+// SlotLabel keeps the hardware slot visible even when both slots share a palette.
+func (p *Editor) SlotLabel(slot int) string {
+	if p != nil && slot >= 0 && slot < len(p.Catalog.Slots) {
+		if i := p.Catalog.Index(p.Catalog.Slots[slot]); i >= 0 {
+			return fmt.Sprintf("%d · %s", slot, p.Catalog.Assets[i].Name)
+		}
+	}
+	return fmt.Sprintf("Slot %d", slot)
+}
+
 func paletteUsage(p projectassets.Palettes, id projectassets.PaletteID) string {
 	switch {
 	case p.Slots[0] == id && p.Slots[1] == id:
-		return "Map slots 0 and 1 · Sprites"
+		return "Both slots · Includes sprites"
 	case p.Slots[0] == id:
-		return "Map slot 0"
+		return "Game slot 0"
 	case p.Slots[1] == id:
-		return "Map slot 1 · Sprites"
+		return "Game slot 1 · Includes sprites"
 	default:
-		return "Unused in this map"
+		return "Unassigned"
 	}
+}
+
+// FocusInk reveals a project color even after browsing or filtering palettes.
+func (p *Editor) FocusInk(selected, ink int) {
+	p.Browse, p.Publish = false, false
+	p.Query = ""
+	p.Selected, p.Index, p.Offset = selected, ink, selected
+	p.Folded[1] = false
+	p.Folded[2] = false
+	p.Scroll = 0
 }
 
 func (p *Editor) Activate() { p.Refresh() }
@@ -170,10 +206,10 @@ func (p *Editor) Deactivate() {
 
 func (p *Editor) Update(in view.Input) error {
 	p.Events = in.Events
-	p.panel(nil, in.Events.Cursor, in.Events.Left.Clicked, in.Content, in.Toolbar)
+	p.panel(nil, in.Events.Cursor, in.Events.Left.Clicked, in.Content)
 	return nil
 }
 
 func (p *Editor) Draw(f view.Frame) {
-	p.panel(f.Screen, f.Cursor, false, f.Content, f.Toolbar)
+	p.panel(f.Screen, f.Cursor, false, f.Content)
 }

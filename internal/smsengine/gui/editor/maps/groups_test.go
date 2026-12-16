@@ -42,9 +42,10 @@ func TestInitialPaletteAndGroupSourceBanks(t *testing.T) {
 	w := Editor{State: &shell.State{Size: image.Pt(848, 620), Tab: shell.MapTab}}
 	w.OpenRooms(RoomList{Entries: []MapRoom{{}}}, p)
 	r := &w.Room
-	if bank := r.brushPalette(); r.paletteChoice() != 0 || bank == nil || *bank != 0 || r.Dirty {
-		t.Fatal("opening Map must select palette 0 for preview and painting without editing")
+	if bank := r.brushPalette(); r.paletteChoice() != 0 || bank != nil || r.Dirty {
+		t.Fatal("opening Map must follow tile colors without editing")
 	}
+	r.overridePalette = true
 	r.palette = 1
 	w.Activate()
 	if r.paletteChoice() != 1 {
@@ -55,6 +56,18 @@ func TestInitialPaletteAndGroupSourceBanks(t *testing.T) {
 	r.useGroup(0)
 	if r.paletteChoice() != mixedPalette || r.brushPalette() != nil {
 		t.Fatal("mixed source incorrectly forced a bank")
+	}
+	l := w.Layout()
+	menu := l.PlacementColors()
+	r.placementMenu = true
+	w.choosePlacementColors(l, menu.Row(2).Min.Add(image.Pt(4, 4)), true)
+	if r.placementMenu || !w.PointerClaimed || r.brushPalette() == nil || *r.brushPalette() != 1 || r.Dirty {
+		t.Fatal("placement override should only change the brush", menu, l.Clip)
+	}
+	r.placementMenu = true
+	w.choosePlacementColors(l, menu.Row(0).Min.Add(image.Pt(4, 4)), true)
+	if r.paletteChoice() != mixedPalette || r.brushPalette() != nil {
+		t.Fatal("return to per-cell colors")
 	}
 	r.useGroup(1)
 	if r.paletteChoice() != 1 || r.brushPalette() != nil || r.Dirty {

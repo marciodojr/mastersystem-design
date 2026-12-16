@@ -15,12 +15,9 @@ toolbars:
     - {id: rotate_right, icon: rotate_right, name: Right, label: Rotate right}
     - {id: shift, icon: Shift, name: Shift, label: Shift pixels right with wrap}
     - {id: clear, icon: Clear, name: Clear, label: Clear pixels}
-    - {id: minus, icon: "-", label: Zoom out, separator: true}
-    - {id: fit, icon: Fit, name: Fit, label: Fit canvas}
-    - {id: plus, icon: "+", label: Zoom in}
-    - {id: grid, icon: Grid, name: Grid, label: Pixel grid}
-    - {id: edges, icon: Tiles, name: Edges, label: Tile boundaries}
-    - {id: swap, icon: Swap, name: Swap, label: Swap colors}
+    - {id: fit, icon: Fit, name: Fit, label: Fit canvas, separator: true}
+    - {id: grid, icon: Grid, name: Grid, label: "Pixel grid · Visible at {zoom}× and above"}
+    - {id: edges, icon: Tiles, name: Edges, label: Toggle tile boundaries · Active pattern stays outlined}
   generator:
     - {id: room, icon: Room, name: Room, label: Preview room}
     - {id: single, icon: Tile, name: Tile, label: Individual tile}

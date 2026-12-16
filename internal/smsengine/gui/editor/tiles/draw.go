@@ -99,6 +99,10 @@ func (editor *editor) drawRail(screen *ebiten.Image, rail image.Rectangle, curso
 	if editor.importArtwork != nil {
 		bounds := ImportButton(rail)
 		theme.DrawActionButtonWithIcon(screen, editor.face, bounds, ImportLabel("tool"), "Import", ui.SelectionState(importing, cursor.In(bounds)))
-		ui.Hint(screen, bounds, ImportHint("tool"))
+		hint := ImportHint("tool")
+		if editor.canResumeImport != nil && editor.canResumeImport() {
+			hint = tileLabels["resume_import"]
+		}
+		ui.Hint(screen, bounds, hint)
 	}
 }

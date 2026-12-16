@@ -127,8 +127,7 @@ func (e *editor) selectStep(i int) {
 	}
 }
 
-func (e *editor) zoomTimeline(action string) {
-	t := e.activeTimeline()
+func (t *timelineState) changeZoom(action string) {
 	switch action {
 	case "zoom_in":
 		t.zoom = min(16, t.zoom+1)
@@ -137,6 +136,11 @@ func (e *editor) zoomTimeline(action string) {
 	case "fit":
 		t.zoom = 0
 	}
+}
+
+func (e *editor) zoomTimeline(action string) {
+	t := e.activeTimeline()
+	t.changeZoom(action)
 	a := e.axis(e.layout())
 	s := e.sequence()[e.stepIndex()]
 	t.scroll = max(0, min(a.extent-a.area.Dx(), a.offset+a.x(s.start)-a.area.Min.X-max(0, (a.area.Dx()-a.x(s.end)+a.x(s.start))/2)))
@@ -210,12 +214,21 @@ func (e *editor) updateTimeline(p image.Point, l soundLayout) bool {
 		}
 		return true
 	}
-	if p.In(l.panel.Viewport) {
-		dx, dy := e.Events.WheelX, e.Events.WheelY
-		if dx != 0 || dy != 0 {
-			a := e.axis(l)
-			t.scroll = max(0, min(a.extent-a.area.Dx(), a.offset-int((dx+dy)*64)))
+	// Tracks always fit vertically. Only horizontal gestures move time.
+	if dx, _, zoom := e.Events.CanvasWheelAt(p, l.panel.Viewport); zoom != 0 {
+		a := e.axis(l)
+		if zoom > 0 {
+			t.changeZoom("zoom_in")
+		} else {
+			t.changeZoom("zoom_out")
 		}
+		next := e.axis(l)
+		x := min(max(0, p.X-a.area.Min.X), a.area.Dx())
+		anchor := int(math.Round(float64(a.offset+x) * float64(next.extent) / float64(a.extent)))
+		t.scroll = max(0, min(next.extent-next.area.Dx(), anchor-x))
+	} else if dx != 0 {
+		a := e.axis(l)
+		t.scroll = max(0, min(a.extent-a.area.Dx(), a.offset-int(dx*64)))
 	}
 	return false
 }

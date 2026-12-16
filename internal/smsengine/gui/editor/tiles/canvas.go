@@ -19,6 +19,7 @@ func (e *editor) zoomAt(l editorLayout, anchor image.Point, delta int) {
 	if delta == 0 {
 		e.zoomStep = 0
 		e.pixelOffset = image.Point{}
+		e.panned = false
 		e.zoomShift = image.Point{}
 		return
 	}
@@ -47,9 +48,11 @@ func (e *editor) pixelInput(l editorLayout, clicked bool) {
 	if !e.showRoom {
 		e.pixelOffset = l.content.Offset
 		if e.pixelScroll.Update(l.content.Bars, &e.pixelOffset, c, clicked, e.Events.Left.Down) {
+			e.panned = true
 			return
 		}
 		if delta, captured := e.canvasPan.Update(e.Events, l.panel.Viewport, c); captured {
+			e.panned = true
 			e.pixelOffset = l.panel.Content(l.content.Bounds.Size(), e.pixelOffset.Sub(delta)).Offset
 			return
 		}
@@ -74,9 +77,13 @@ func (e *editor) pixelInput(l editorLayout, clicked bool) {
 		}
 		return
 	}
-	wheel := e.Events.WheelY
-	if c.In(l.panel.Viewport) && wheel != 0 {
-		e.zoomAt(l, c, wheelStep(wheel))
+	if x, y, zoom := e.Events.CanvasWheelAt(c, l.panel.Viewport); zoom != 0 {
+		e.zoomAt(l, c, wheelStep(zoom))
+	} else if x != 0 || y != 0 {
+		e.pixelOffset = ui.ScrollCanvas(l.content.Offset, l.content.Limit, x, y)
+		if e.pixelOffset != l.content.Offset {
+			e.panned = true
+		}
 	}
 	if cell, ok := l.cell(c); ok && (clicked || right) && (e.region().occupied(cell) || e.canGrow()) {
 		if right && (e.tool == "select" || e.tool == "select_tiles" || !e.art.selection.Empty()) && e.region().occupied(cell) {
@@ -178,6 +185,7 @@ func (e *editor) drawTileCanvas(s *ebiten.Image, l editorLayout) {
 	origin := l.content.Bounds.Min.Add(l.inset.Mul(z))
 	end := origin.Add(a.bounds().Size().Mul(z))
 	if e.sheet != nil {
+		rect(v, l.content.Bounds, theme.Control)
 		tilepreview.Grid(v, l.content.Bounds.Min, z*8, l.content.Bounds.Dx()/(8*z), l.content.Bounds.Dy()/(8*z), false, theme.Border)
 	}
 	for i, slot := range a.slots {
@@ -198,7 +206,7 @@ func (e *editor) drawTileCanvas(s *ebiten.Image, l editorLayout) {
 		pos := origin.Add(pt.Mul(z))
 		rect(v, box(pos.X, pos.Y, z, z), tilepreview.Color(e.palette()[ink]))
 	}
-	if !e.gridHidden && z >= 5 {
+	if !e.gridHidden && l.pixelGridAvailable() {
 		tilepreview.Grid(v, origin, z, a.bounds().Dx(), a.bounds().Dy(), false, theme.Border)
 	}
 	if !e.edgesHidden {

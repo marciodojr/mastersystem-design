@@ -75,11 +75,15 @@ func (w *workspace) open(dir string) error {
 	}
 	w.project, w.name = p, cfg.Name
 	w.tiles, w.sound = tileView, soundView
-	w.tiles.OnImportArtwork(w.startImport)
+	w.tiles.OnImportArtwork(w.startImport, func() bool {
+		return w.importer != nil && w.importer.hidden
+	})
 	w.tiles.OnSearchEdit(w.History.RecordSearch)
 	w.tiles.OnSheetEdit(w.checkSheet)
 	w.tiles.OnPatternUses(w.patternUses)
 	w.tiles.OnSheetPlacement(w.beginSelectionPlacement)
+	w.tiles.OnOpenPalette(w.openTilePalette)
+	w.tiles.OnPaletteNames(w.palettes.SlotLabel, w.copyReference)
 	w.bindEditors()
 	size := w.ContentBounds().Size()
 	w.tiles.Layout(size.X, size.Y)
@@ -98,7 +102,7 @@ func (w *workspace) open(dir string) error {
 	}
 	w.palettes = palettes.Editor{
 		Face: w.Face, Modes: shell.PaletteModes, BrowserHeight: shell.PaletteBrowserHeight,
-		Install: w.installPalettes, Graphics: w.tiles.Snapshot,
+		Install: w.installPalettes, Graphics: w.tiles.Snapshot, RoomPreview: w.palettePreview,
 		Sprites: func() []actor.Sprite { return w.actors.Library.Sprites },
 		Notify:  w.Logs.Notifier("PALETTES"), Catalog: *cfg.Palettes,
 		Library: assetlibrary.Library{Dir: sharedDir},

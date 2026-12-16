@@ -4,7 +4,7 @@ package tiles
 
 import "github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 
-var tileToolbar = ui.CompactToolbar{Format: ui.IconOnly, Gap: 4, Separator: 10, MenuWidth: 188}
+var tileToolbar = ui.CompactToolbar{Format: ui.IconOnly, Gap: 4, Separator: 10}
 var historyOps = tileControls{
 	{id: "undo", label: "Undo", hint: ""},
 	{id: "redo", label: "Redo", hint: ""},
@@ -41,15 +41,6 @@ var previewOps = tileControls{
 	{id: "region", label: "Region", hint: "Switch between the selected tile and the whole region"},
 	{id: "repeat", label: "Repeat", hint: "Change the number of pattern repeats"},
 	{id: "compare", label: "Compare", hint: "Preview the pattern with the other palette"},
-}
-var palettesOps = tileControls{
-	{id: "primary", label: "Palette 0", hint: ""},
-	{id: "alternate", label: "Palette 1", hint: ""},
-}
-var channelsOps = tileControls{
-	{id: "red", label: "Red", hint: ""},
-	{id: "green", label: "Green", hint: ""},
-	{id: "blue", label: "Blue", hint: ""},
 }
 var seedOps = tileControls{
 	{id: "random", label: "Random", hint: "Generate variations from a random seed"},
@@ -141,29 +132,30 @@ var browserOps = tileControls{
 	{id: "paste", label: "Paste", hint: "Paste from the selected top-left corner"},
 }
 var tileLabels = map[string]string{
-	"project_sets": "Project tile sets",
-	"set_name":     "Tile set name",
-	"set_help":     "{confirm} to save · {cancel} to cancel",
-	"more":         "More actions",
-	"more_name":    "More",
-	"swap":         "Swap {swap}",
-	"mirror":       "(mirror)",
-	"role":         "Tile role",
-	"terrain":      "Terrain material",
-	"asset":        "Asset type",
-	"material":     "Room material",
-	"seed":         "Seed   ·   {confirm} to apply",
-	"placeholder":  "Seed",
-	"candidates":   "Candidates",
-	"search":       "Search tile sets",
-	"search_undo":  "Undo search edit",
-	"search_redo":  "Redo search edit",
-	"empty_undo":   "Nothing to undo",
-	"empty_redo":   "Nothing to redo",
-	"name":         "Set name",
-	"import_set":   "Import set and open in Editor",
-	"review":       "Review publication",
-	"confirm":      "Confirm publication",
+	"resume_import": "Resume artwork import",
+	"project_sets":  "Project tile sets",
+	"set_name":      "Tile set name",
+	"set_help":      "{confirm} to save · {cancel} to cancel",
+	"swap":          "Swap primary and secondary inks",
+	"open_palette":  "Open primary ink in Palettes",
+	"copy_palette":  "Copy to project",
+	"select_all":    "Select all",
+	"role":          "Tile role",
+	"terrain":       "Terrain material",
+	"asset":         "Asset type",
+	"material":      "Room material",
+	"seed":          "Seed   ·   {confirm} to apply",
+	"placeholder":   "Seed",
+	"candidates":    "Candidates",
+	"search":        "Search tile sets",
+	"search_undo":   "Undo search edit",
+	"search_redo":   "Redo search edit",
+	"empty_undo":    "Nothing to undo",
+	"empty_redo":    "Nothing to redo",
+	"name":          "Set name",
+	"import_set":    "Import set and open in Editor",
+	"review":        "Review publication",
+	"confirm":       "Confirm publication",
 }
 var replaceImportPrompt = ui.DialogPrompt{Title: "Replace current import?", Message: "Choosing another image will discard your current import edits.", Confirm: "Choose image"}
 var removePrompt = ui.DialogPrompt{Title: "Remove tiles?", Message: "Remove {selection}? Numeric ROM references may change.", Confirm: "Remove"}

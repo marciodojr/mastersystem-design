@@ -72,7 +72,15 @@ func (e *editor) registerCommands() error {
 			Run: func(*editorLayout) error { e.tileOp(id); return nil },
 		})
 	}
-	add(tileModeEditor, "grid", func(*editorLayout) { e.showRoom = false; e.gridHidden = !e.gridHidden })
+	definitions = append(definitions, tileCommand{
+		ID:      tileModeEditor.commandID("grid"),
+		Enabled: func() bool { return e.mode() == tileModeEditor && ready() && e.layout().pixelGridAvailable() },
+		Run: func(*editorLayout) error {
+			e.showRoom = false
+			e.gridHidden = !e.gridHidden
+			return nil
+		},
+	})
 	add(tileModeEditor, "edges", func(*editorLayout) { e.showRoom = false; e.edgesHidden = !e.edgesHidden })
 	add(tileModeEditor, "swap", func(*editorLayout) { e.selectedColor, e.secondary = e.secondary, e.selectedColor })
 

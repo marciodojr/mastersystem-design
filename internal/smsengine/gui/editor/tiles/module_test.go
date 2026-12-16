@@ -146,11 +146,10 @@ func TestTileSessionRetainsDraftAndMode(t *testing.T) {
 	v.generation.selected = 2
 	v.generation.typing = true
 	v.generation.field.Focus("42")
-	v.overflow = true
 	v.docks[tileModeGenerator].resizing = true
 	v.Deactivate()
 	v.Activate()
-	if v.mode() != tileModeGenerator || v.generation.selected != 2 || v.generation.field.Focused() || v.HasTextFocus() || v.overflow || v.docks[tileModeGenerator].resizing {
+	if v.mode() != tileModeGenerator || v.generation.selected != 2 || v.generation.field.Focused() || v.HasTextFocus() || v.docks[tileModeGenerator].resizing {
 		t.Fatal("Generator did not retain selection or release capture")
 	}
 }

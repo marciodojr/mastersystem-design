@@ -71,7 +71,7 @@ func TestMapBrushDefinitionsRejectInvalidChoices(t *testing.T) {
 		{`choices: ["0", "1"]`, `choices: ["0"]`, "brush_attributes"},
 		{"icon: reset", "icon: rotate_left", "invalid Map brush control"},
 		{"- id: scenery\n", "- id: base\n", "paint_targets"},
-		{`hints: ["Use palette 0 for the entire group", "Use palette 1 for the entire group"]`, `hints: ["only one"]`, "brush_attributes"},
+		{`hints: ["Use slot 0 for selected tiles", "Use slot 1 for selected tiles"]`, `hints: ["only one"]`, "brush_attributes"},
 	} {
 		invalid := strings.Replace(string(data), test.old, test.replacement, 1)
 		if _, err := generatePanel([]byte(invalid)); err == nil || !strings.Contains(err.Error(), test.diagnostic) {

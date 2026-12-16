@@ -33,7 +33,7 @@ romkit/build/bin/smsengine project open --library-dir "$trees/library" "$trees/s
 ```
 
 1. In **Palettes → Library → Publish**, select **Forest**, then choose **Publish** under **Palette information** and confirm.
-2. In **Tiles → Editor**, set the **Palette 0** selector to **Forest**. Leave **Palette 1** on **Map colors**. Choose **Save**.
+2. In **Tiles → Editor → Library references**, select **Forest** for slot 0. Leave slot 1 on **Game colors**. Choose **Save**.
 3. In **Tiles → Library → Publish**, select **Tree**, choose **Review publication**, then **Confirm publication**. Close the window.
 
 Open the destination from the same shell.
@@ -42,8 +42,8 @@ Open the destination from the same shell.
 romkit/build/bin/smsengine project open --library-dir "$trees/library" "$trees/scene"
 ```
 
-4. In **Tiles → Library → Browse**, select **Tree**. The warning identifies slot 0 because Forest differs from Summer. Slot 1 has no assigned preview. Choose **Import set and open in Editor**. The Tile editor keeps Forest for preview. Map still uses Summer and Autumn.
-5. In **Map**, select the tree in **Brush**. Paint one cell with **Palette 0** and its neighbor with **Palette 1**. For the verification scene, use row 8 and columns 9 and 10, counting from zero. **Save**, then choose **Emulator → Build & Play**. The left tree is green and the right tree is orange.
+4. In **Tiles → Library → Browse**, select **Tree**. The warning identifies slot 0 because Forest differs from Summer. Slot 1 has no assigned preview. Choose **Import set and open in Editor**. The Tile editor keeps Forest as a library reference. Tiles and Map both display Summer and Autumn.
+5. In **Map**, select the tree in **Brush**. Open **Use tile colors**. Paint one cell with **0 · Summer** and its neighbor with **1 · Autumn**. For the verification scene, use row 8 and columns 9 and 10, counting from zero. **Save**, then choose **Emulator → Build & Play**. The left tree is green and the right tree is orange.
 6. In **Palettes → Editor**, select **Autumn** in the bottom browser, choose index 2 and click red in the first row of master colors (SMS `$03`). **Save**, close and reopen the scene with the same command. Choose **Build & Play** again. Only the right tree’s leaves turn red. In a game with sprites, any sprite pixel using index 2 also follows Autumn because sprites share slot 1.
 
 To compare the desktop ROM with a display-free build, close the window and run the following commands. A successful `cmp` prints nothing.
@@ -57,7 +57,9 @@ cmp "$trees/scene/build/game.sms" "$trees/cli.sms"
 
 Resize or maximize the workspace using your desktop's window controls. Tiles, Map, and Play use the available window space. Use **Grid** to show or hide the grid over the map canvas.
 
-1. The workspace opens on **Tiles**. Choose **Editor** in the left rail to paint in the center, adjust the palette on the right, or select and reorder tiles in the bottom strip. Use **Grid** in the toolbar below the main navigation to toggle the pixel guides. Use **Ctrl+wheel** (**Command+wheel** on macOS) over the Tiles canvas to zoom. In an overflowing preview, the wheel scrolls vertically and **Shift+wheel** scrolls horizontally. Choose **Set → New tile set** in the bottom browser to create a named collection with a blank tile. Select a tile and choose **Set → Rename tile set** to rename its collection or **Set → Duplicate tile set** to make an editable copy of every tile in that collection. Press **Enter** to confirm the name or **Esc** to cancel. Open **Sound** to select, edit, and preview a named effect.
+Across editor canvases, use the wheel to scroll vertically, **Shift+wheel** to scroll horizontally and **Ctrl+wheel** (**Command+wheel** on macOS) to zoom at the pointer. Scrolling stops at the content edges. An axis that already fits stays still. The Sound timeline keeps all tracks visible, so use **Shift+wheel** to move through time.
+
+1. The workspace opens on **Tiles**. Choose **Editor** in the left rail to paint in the center, adjust the palette on the right, or select and reorder tiles in the bottom strip. **Pixel grid** is available at **20× zoom and above**. Zooming out hides the lines and disables the button. Zoom back in to restore your previous setting. **Tile boundaries** works independently. Use **Ctrl+wheel** (**Command+wheel** on macOS) over the Tiles canvas to zoom. In an overflowing preview, the wheel scrolls vertically and **Shift+wheel** scrolls horizontally. Choose **Set → New tile set** in the bottom browser to create a named collection with a blank tile. Select a tile and choose **Set → Rename tile set** to rename its collection or **Set → Duplicate tile set** to make an editable copy of every tile in that collection. Press **Enter** to confirm the name or **Esc** to cancel. Open **Sound** to select, edit, and preview a named effect.
 2. Select **Save** or press **Ctrl+S** to write project edits to `smsengine.json`. Finish editing an active field before using the shortcut. Save any Go changes separately in your code editor.
 3. Open **Emulator**, choose **Build & Play**, and press **Z** in the pickup demo to recolor the gem and trigger the chime.
 
@@ -153,7 +155,7 @@ To get more tiles, open **Tiles**, select **Generator** in the left rail, choose
 
 ### Transform a map cell
 
-Select **Visual** and choose a group. Click a picture or press Left and Right while pointing at the pictures to browse. The preview shows the artwork on the left and the name, source set and dimensions on the right. The first row below it controls layer, palette and priority. The second row flips, rotates or resets the entire group. A quarter turn swaps the displayed width and height. Map opens with **Palette 0** selected for the initial brush. Picking a group loads its source palette. A group that uses both banks shows **P0 + P1** next to its dimensions. Select either palette to apply one bank to the entire group. Returning from another tab keeps your selection. **Reset** restores the source orientation and palettes. **Skip blanks** preserves destination cells beneath all-zero tiles. Right-click the upper-left cell of matching base artwork to pick the largest matching group. An unmatched cell leaves the brush unchanged.
+Select **Visual** and choose a group. Click a picture or press Left and Right while pointing at the pictures to browse. The preview shows the artwork on the left and the name, source set and dimensions on the right. The first row below it controls layer and priority. The second row flips, rotates or resets the entire group. A quarter turn swaps the displayed width and height. The **Use tile colors** dropdown preserves the slot of each tile in the group. **Mixed** indicates both slots. Choose a named slot to override the entire group for new placements. The preview updates immediately. Existing placements keep their slots. The Palettes icon opens the displayed slot, or slot 0 for a mixed group. Returning from another tab keeps your selection. **Reset** restores the source orientation and palettes. **Skip blanks** preserves destination cells beneath all-zero tiles. Right-click the upper-left cell of matching base artwork to pick the largest matching group. An unmatched cell leaves the brush unchanged.
 
 Use **Undo** and **Redo** on the Map toolbar to step through map edits. Press **Ctrl+Z** to undo or **Ctrl+Shift+Z** or **Ctrl+Y** to redo. On macOS, use **Command** in place of **Ctrl**. A paint drag or selection move counts as one edit. History is kept for the open project and resets when tile slots are reordered.
 
@@ -161,7 +163,7 @@ The map opens at **4×**. Use **Ctrl+wheel** (**Command+wheel** on macOS) to zoo
 
 Use **Visibility** in the right sidebar to toggle artwork, collision, entity markers, priority, palette, and sprite preview independently of the editing tool.
 
-Set **Priority** to **1** before painting to draw a cell's nonzero pixels in front of sprites. Select **0** or **1** under **Palette** to switch between SMS color banks. Under **Brush → Layer**, the filled lower plane selects Base and the filled upper plane selects Scenery. Switching groups preserves this target. The palette icons show color samples from each bank. The down and up arrows show priority behind or in front of sprites. Hover for a description. The enlarged brush and painted cells show the selected bank. Right-click a cell to pick up its palette and priority along with its orientation.
+Set **Priority** to **1** before painting to draw a cell's nonzero pixels in front of sprites. Under **Brush → Layer**, the filled lower plane selects Base and the filled upper plane selects Scenery. Switching groups preserves this target. The down and up arrows show priority behind or in front of sprites. Hover for a description. The enlarged brush and painted cells show the selected bank. Right-click a cell to pick up its palette and priority along with its orientation.
 
 | Orientation | Manifest value | Native on SMS | Build output |
 |---|---|---|---|
@@ -176,7 +178,7 @@ Set **Priority** to **1** before painting to draw a cell's nonzero pixels in fro
 
 A map entry can be an existing zero-based tile index such as `3`, or an object such as `{"tile":3,"transform":"rotate-90"}`. Each cell stores its orientation independently. For quarter turns and diagonal reflections, the builder reuses equivalent patterns where possible and appends any needed patterns to the exported `tiles` asset. Opposite quarter turns can share one generated pattern, as can the two diagonal reflections. Source tiles retain their indices and artwork. A build that needs more than 448 background patterns reports the cell that would exceed the limit.
 
-Cell objects can also include `"palette":1` and `"priority":true`. Both use native name-table flags. The Pickup Room sample defines a distinct Palette 1. To change the map colors, [assign the two slots using the upper-right dropdowns in Map](use-asset-library.md#edit-and-share-palettes). If any exported cell selects Palette 1, `UploadTilemap` loads those colors into the CRAM bank shared with sprites. For a game with sprites, declare a `palette1` asset such as `SpriteColors` and call `sms.UploadSpritePalette(SpriteColors)` during initialization. This also loads the sprite colors when every background cell uses slot 0.
+Cell objects can also include `"palette":1` and `"priority":true`. Both use native name-table flags. The Pickup Room sample defines a distinct Palette 1. To change the map colors, [assign the two slots under Palettes → Game palettes](use-asset-library.md#edit-and-share-palettes). If any exported cell selects Palette 1, `UploadTilemap` loads those colors into the CRAM bank shared with sprites. For a game with sprites, declare a `palette1` asset such as `SpriteColors` and call `sms.UploadSpritePalette(SpriteColors)` during initialization. This also loads the sprite colors when every background cell uses slot 0.
 
 When combining scenery with the base layer, the builder first looks for a bank that preserves the visible indices and colors. If neither bank fits, it can use an identical color at another nonzero index in the generated pattern. It leaves the original tiles intact. If the build reports a palette conflict, assign both layers the same slot or adjust the palette entries at the reported cell.
 

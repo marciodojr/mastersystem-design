@@ -30,7 +30,7 @@ var Inspector = PanelDefinition{ID: "map_inspector", MinWidth: ui.InspectorMinWi
 	{Action: 3, Tooltip: "Rotate right (generated graphics)", SelectionTooltip: "Rotate right (generated graphics)"},
 	{Action: 4, Tooltip: "Reset group orientation and source palettes", SelectionTooltip: "Reset the orientation of selected tiles"},
 }, BrushAttributes: []mapBrushAttributeRow{
-	{Attribute: BrushPalette, Label: "Palette", Choices: [2]string{"0", "1"}, Hints: [2]string{"Use palette 0 for the entire group", "Use palette 1 for the entire group"}},
+	{Attribute: BrushPalette, Label: "Palette", Choices: [2]string{"0", "1"}, Hints: [2]string{"Use slot 0 for selected tiles", "Use slot 1 for selected tiles"}},
 	{Attribute: BrushPriority, Label: "Priority", Choices: [2]string{"0", "1"}, Hints: [2]string{"Priority 0 · Draw behind sprites", "Priority 1 · Draw nonzero pixels in front of sprites"}},
 }, TilesetControls: []mapTilesetControl{
 	{Option: tilesetGrid, Label: "Grid"},

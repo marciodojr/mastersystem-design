@@ -208,9 +208,27 @@ func TestSheetBrowserNavigation(t *testing.T) {
 			v.Events = interaction.Input{}
 			v.UpdateAt(-1, -1)
 		}
-		click(l.browser.Min.Add(image.Pt(245, 64)))
+		card := l.browser.Min.Add(image.Pt(245, 64))
+		click(card)
 		if v.ActiveSheet() != second || v.art.columns != 4 {
 			t.Fatal("stored sheet inaccessible", size)
+		}
+		l = v.layout()
+		center := l.panel.Viewport.Min.Add(l.panel.Viewport.Size().Div(2))
+		v.Events = interaction.Input{Primary: true, WheelY: 1}
+		if err := v.UpdateAt(center.X, center.Y); err != nil {
+			t.Fatal(err)
+		}
+		zoom, revision := v.layout().pixelSize, v.EditRevision()
+		if zoom <= l.pixelSize {
+			t.Fatalf("%v: wheel did not zoom in from %d", size, l.pixelSize)
+		}
+		for i := 1; i <= 2; i++ {
+			click(card)
+			if v.ActiveSheet() != second || v.layout().pixelSize != zoom || v.EditRevision() != revision {
+				t.Fatalf("%v: active card click %d gave sheet %d, zoom %d, revision %d; want %d, %d, %d",
+					size, i, v.ActiveSheet(), v.layout().pixelSize, v.EditRevision(), second, zoom, revision)
+			}
 		}
 		click(l.viewButton(0).Min.Add(image.Pt(5, 5)))
 		if v.ActiveSheet() != second {
@@ -320,5 +338,144 @@ func TestSetNameSelectAll(t *testing.T) {
 	v.updateSetName()
 	if v.setName.name != "Gem" || v.EditRevision() != 0 {
 		t.Fatal("expected draft replacement")
+	}
+}
+
+func TestSheetFitAndMapWheelGestures(t *testing.T) {
+	for _, size := range []image.Point{{848, 620}, {1160, 820}} {
+		t.Run(size.String(), func(t *testing.T) {
+			p := tile.NewProject()
+			id, err := p.SizeSheet(0, "Gem", 1, 1, 0)
+			if err != nil {
+				t.Fatal(err)
+			}
+			v, err := NewEmbedded(p, nil, t.TempDir(), nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer v.Dispose()
+			v.Layout(size.X, size.Y)
+			v.RevealImportedSet(id)
+			revision := v.EditRevision()
+			check := func() int {
+				t.Helper()
+				l := v.layout()
+				view := l.panel.Viewport
+				gem := image.Rect(0, 0, 8*l.pixelSize, 8*l.pixelSize).Add(l.content.Bounds.Min.Add(l.inset.Mul(l.pixelSize)))
+				if !gem.In(view) || gem.Min.Add(gem.Size().Div(2)) != view.Min.Add(view.Size().Div(2)) {
+					t.Fatalf("gem %v not centered in %v at %dx", gem, view, l.pixelSize)
+				}
+				return l.pixelSize
+			}
+			wheel := func(in interaction.Input) {
+				t.Helper()
+				area := v.layout().panel.Viewport
+				center := area.Min.Add(area.Size().Div(2))
+				v.Events = in
+				if err := v.UpdateAt(center.X, center.Y); err != nil {
+					t.Fatal(err)
+				}
+			}
+			fit := check()
+			for scale := fit + 1; scale <= 6; scale++ {
+				wheel(interaction.Input{WheelY: 1, Primary: true})
+				if check() != scale {
+					t.Fatal("Ctrl+wheel scale", scale)
+				}
+			}
+			before := v.layout().content.Offset
+			wheel(interaction.Input{WheelY: -1})
+			if got := v.layout().content.Offset; got != before.Add(image.Pt(0, 24)) {
+				t.Fatal("vertical scroll", got, before)
+			}
+			wheel(interaction.Input{WheelY: -1, Shift: true})
+			if got := v.layout(); got.content.Offset != before.Add(image.Pt(24, 24)) || got.pixelSize != 6 {
+				t.Fatal("horizontal scroll", got.content.Offset)
+			}
+			v.dispatch("fit", v.layout())
+			if check() != fit {
+				t.Fatal("Fit did not reset scale")
+			}
+			if size.X == 848 {
+				wheel(interaction.Input{WheelY: 1})
+				if v.layout().content.Offset.Y != 0 {
+					t.Fatal("Fit prevented manual scrolling")
+				}
+				v.dispatch("fit", v.layout())
+				check()
+			}
+			if v.EditRevision() != revision || v.HasUnsavedChanges() {
+				t.Fatal("navigation changed project")
+			}
+		})
+	}
+}
+
+func TestSelectedTileSlots(t *testing.T) {
+	p := tile.NewProject()
+	id, err := p.SizeSheet(0, "Leaves", 3, 1, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err = p.WithSheetPalette(id, []int{2}, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	v, err := NewEmbedded(p, nil, t.TempDir(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer v.Dispose()
+	v.RevealImportedSet(id)
+	v.tool = "select_tiles"
+	v.Events = interaction.Input{Primary: true}
+	for _, x := range []int{1, 17} {
+		v.startStroke(image.Pt(x, 1), false)
+		v.gesture.Release()
+	}
+	if count, mask := v.selectedSlots(nil); count != 2 || mask != 3 {
+		t.Fatal("expected a mixed selection", count, mask)
+	}
+	before := v.CaptureHistory()
+	v.applySlot(1)
+	after := v.CaptureHistory()
+	s, _ := after.Project.SheetFor(id)
+	if s.Cells[0].Palette != 1 || s.Cells[1].Palette != 0 || s.Cells[2].Palette != 1 || len(p.Tiles) != len(after.Project.Tiles) || v.EditRevision() != 1 {
+		t.Fatal("change across selection gap", s.Cells)
+	}
+	v.applySlot(1)
+	if v.EditRevision() != 1 {
+		t.Fatal("reapplying a slot is not an edit")
+	}
+	v.RestoreHistory(before)
+	if v.sheet.layout.Cells[0].Palette != 0 {
+		t.Fatal("undo")
+	}
+	v.RestoreHistory(after)
+	if v.sheet.layout.Cells[0].Palette != 1 {
+		t.Fatal("redo")
+	}
+}
+
+func TestSheetGrowthAndNewSheetSlots(t *testing.T) {
+	e := testArtwork(t)
+	if err := e.project.EnsureSheets(); err != nil {
+		t.Fatal(err)
+	}
+	s, _ := e.project.SheetFor(1)
+	s.Cells[0].Palette = 1
+	e.openSheet(1)
+	e.sheetName = "Expanded"
+	e.arrangement = &tile.Sheet{Set: 1, Columns: s.Columns + 1, Rows: s.Rows}
+	e.Events = interaction.Input{Keys: []string{"Enter"}}
+	e.arrangeInput()
+	if e.arrangement != nil || e.sheet.layout.Cells[s.Columns].Palette != 1 || e.sheet.layout.Cells[1].Palette != 0 {
+		t.Fatal("growth must use the active slot and preserve existing cells")
+	}
+	e.sheetName = "Fresh"
+	e.arrangement = &tile.Sheet{Columns: 1, Rows: 1}
+	e.arrangeInput()
+	if e.arrangement != nil || e.sheet.layout.Set == 1 || e.sheet.layout.Cells[0].Palette != 0 {
+		t.Fatal("empty sheet inherited the previous set's slot")
 	}
 }

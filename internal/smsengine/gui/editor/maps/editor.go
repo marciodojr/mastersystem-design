@@ -3,7 +3,6 @@ package maps
 
 import (
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
-	"github.com/marciodojr/mastersystem-design/internal/romkit/projectassets"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/actorview"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/palettes"
@@ -14,13 +13,13 @@ import (
 
 type Editor struct {
 	*shell.State
-	CommitBrush     func(tile.Project) error
-	Actors          *actorview.State
-	Palettes        *palettes.Editor
-	Graphics        func() (tile.Project, [][]int)
-	ReadConfig      func() (project.Config, error)
-	Warn            func(error)
-	InstallPalettes func(projectassets.Palettes, int)
+	CommitBrush func(tile.Project) error
+	Actors      *actorview.State
+	Palettes    *palettes.Editor
+	Graphics    func() (tile.Project, [][]int)
+	ReadConfig  func() (project.Config, error)
+	Warn        func(error)
+	OpenPalette func(slot, ink int)
 
 	Module                   Module
 	Room                     Room

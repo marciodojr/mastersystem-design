@@ -226,6 +226,7 @@ type Room struct {
 	PickerFilter     editorview.TileSetFilter
 	PickerSlots      []int
 	Transform        tilemap.Transform
+	placementMenu    bool
 	palette          uint8
 	Priority         bool
 	AlternatePalette *[tile.Colors]byte
@@ -663,7 +664,6 @@ func (w *Editor) DrawRoom(screen *ebiten.Image) {
 	room := &w.Room
 	layout := w.Layout()
 	defer w.roomMenu(screen, image.Point{}, false)
-	defer w.mapPaletteMenus(screen, image.Point{}, false)
 	if !layout.Toolbar.Bounds.Empty() {
 		w.Module.Panels[mapui.Toolbar](screen, layout, tile.Project{})
 	}

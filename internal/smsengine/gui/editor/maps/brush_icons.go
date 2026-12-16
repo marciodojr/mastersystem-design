@@ -8,7 +8,6 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
-	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 )
 
 func drawResetIcon(screen *ebiten.Image, x, y float32, ink color.Color) {
@@ -32,7 +31,7 @@ func (w *Editor) brushButton(screen *ebiten.Image, b image.Rectangle, hint strin
 	theme.DrawToolbarButton(screen, w.Face.Source, b, ui.IconOnly, hint, state, icon)
 }
 
-func (w *Editor) drawBrushChoices(screen *ebiten.Image, l Layout, p tile.Project, enabled bool) {
+func (w *Editor) drawBrushChoices(screen *ebiten.Image, l Layout, enabled bool) {
 	r := &w.Room
 	for i, target := range Inspector.PaintTargets {
 		w.brushButton(screen, l.PaintTarget(i), target.Label, r.Tool == target.Tool, true, func(x, y float32, ink color.Color) {
@@ -55,28 +54,17 @@ func (w *Editor) drawBrushChoices(screen *ebiten.Image, l Layout, p tile.Project
 			}
 		})
 	}
-	colors := Colors(r.MapPalettes(p))
-	palette := r.paletteChoice()
-	for row, attr := range Inspector.BrushAttributes {
+	for _, attr := range Inspector.BrushAttributes {
+		if attr.Attribute != BrushPriority {
+			continue
+		}
 		for i, label := range attr.Choices {
-			b := l.BrushField(row, i)
-			active := palette == i
-			if attr.Attribute == BrushPriority {
-				active = priorityValue(r.Priority) == i
-			}
-			w.brushButton(screen, b, attr.Hints[i], active, enabled, func(x, y float32, ink color.Color) {
-				if attr.Attribute == BrushPalette {
-					for k := 0; k < 4; k++ {
-						vector.FillRect(screen, x-10+float32(k%2)*5, y-5+float32(k/2)*5, 5, 5, colors[i][k+1], false)
-					}
-					vector.StrokeRect(screen, x-10, y-5, 10, 10, 1, ink, false)
-				} else {
-					// Direction is relative to sprites, independent of the target layer.
-					dy := float32(1 - 2*i)
-					vector.StrokeLine(screen, x-5, y-6*dy, x-5, y+5*dy, 2, ink, false)
-					for _, dx := range []float32{-5, 5} {
-						vector.StrokeLine(screen, x-5+dx, y, x-5, y+5*dy, 2, ink, false)
-					}
+			w.brushButton(screen, l.PriorityButton(i), attr.Hints[i], priorityValue(r.Priority) == i, enabled, func(x, y float32, ink color.Color) {
+				// Direction is relative to sprites, independent of the target layer.
+				dy := float32(1 - 2*i)
+				vector.StrokeLine(screen, x-5, y-6*dy, x-5, y+5*dy, 2, ink, false)
+				for _, dx := range []float32{-5, 5} {
+					vector.StrokeLine(screen, x-5+dx, y, x-5, y+5*dy, 2, ink, false)
 				}
 				ui.DrawButtonLabel(screen, w.Face.Source, label, image.Pt(int(x)+3, int(y)-8), ink)
 			})

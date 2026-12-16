@@ -4,6 +4,8 @@ import (
 	"image"
 	"testing"
 
+	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 )
 
@@ -59,5 +61,56 @@ func TestTileRemovalPreservesRoomPreviewReferences(t *testing.T) {
 	}
 	if view.previewLayout[0][0] != 1 || view.project.Tiles[1][0] != 2 || !view.dirty {
 		t.Fatal("embedded preview did not retain its tile")
+	}
+}
+
+func TestRoomAndGeneratorCanvasWheel(t *testing.T) {
+	panel := ui.CanvasPanel{Viewport: image.Rect(30, 40, 158, 168)}
+	layout := make([][]int, 16)
+	for i := range layout {
+		layout[i] = make([]int, 16)
+	}
+	var drag ui.CanvasScroll
+	zoom := 2
+	offset := image.Pt(32, 32)
+	point := image.Pt(94, 104)
+	for _, tc := range []struct {
+		shift, ctrl bool
+		want        image.Point
+		scale       int
+	}{
+		{false, false, image.Pt(32, 56), 2},
+		{true, false, image.Pt(56, 56), 2},
+		{false, true, image.Point{}, 1},
+	} {
+		in := interaction.Input{WheelY: -1, Shift: tc.shift, Primary: tc.ctrl}
+		updateRoomScroll(in, panel, layout, &zoom, &offset, &drag, point, false, false)
+		if offset != tc.want || zoom != tc.scale {
+			t.Fatal(offset, zoom)
+		}
+	}
+}
+
+func TestLibraryCanvasWheel(t *testing.T) {
+	e := testArtwork(t)
+	p := &e.setLibrary
+	p.publish = true
+	p.locals = make([]tile.Project, 30)
+	l := editorLayout{canvas: image.Rect(0, 0, 640, 480)}
+	e.cursor = image.Pt(90, 60)
+	e.Events = interaction.Input{WheelY: -1}
+	e.gallery(nil, l, false)
+	if p.listStart != 1 || p.scale != 0 {
+		t.Fatal("gallery scroll")
+	}
+	e.Events.Shift = true
+	e.gallery(nil, l, false)
+	if p.listStart != 1 || p.scale != 0 {
+		t.Fatal("gallery moved on horizontal input")
+	}
+	e.Events = interaction.Input{WheelY: 1, Primary: true}
+	e.gallery(nil, l, false)
+	if p.scale != 1 || p.listStart != 1 {
+		t.Fatal("gallery zoom lost hovered row", p.scale, p.listStart)
 	}
 }

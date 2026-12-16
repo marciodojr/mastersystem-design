@@ -228,6 +228,9 @@ func (e *editor) drawSheetInfo(s *ebiten.Image, r image.Rectangle, click func(im
 		ui.Hint(s, detach, sheetHint("detach"))
 	}
 	place := box(r.Max.X-90, r.Min.Y+46, 90, 26)
+	if r.Dy() < 80 {
+		place = place.Sub(image.Pt(0, 16))
+	}
 	if e.placeSheet != nil && click(place, sheetLabel("place"), false) {
 		a := e.art.area()
 		e.placeSheet(d.layout.Set, image.Rectangle{Min: a.Min.Div(8), Max: a.Max.Add(image.Pt(7, 7)).Div(8)}, e.art.placementMask())
@@ -262,7 +265,14 @@ func (e *editor) drawSheetInfo(s *ebiten.Image, r image.Rectangle, click func(im
 		}
 		ui.Hint(s, usageBox, hint)
 	}
-	e.caption(s, box(r.Min.X, r.Min.Y+30, r.Dx(), 21), fmt.Sprintf("#%d · %s · P%d · ×%d", c.TileID, transform, c.Palette, uses))
+	widthInfo := r.Dx()
+	if r.Dy() < 80 {
+		widthInfo -= 94
+	}
+	e.caption(s, box(r.Min.X, r.Min.Y+30, widthInfo, 21), fmt.Sprintf("#%d · %s · P%d · ×%d", c.TileID, transform, c.Palette, uses))
+	if r.Dy() < 80 {
+		return
+	}
 	e.caption(s, box(r.Min.X, r.Min.Y+52, r.Dx()-94, 20), sheetLabel("hint"))
 	b := box(r.Min.X, r.Min.Y+76, r.Dx(), r.Dy()-80)
 	if !b.Overlaps(s.Bounds()) {

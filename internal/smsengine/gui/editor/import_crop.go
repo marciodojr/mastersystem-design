@@ -14,6 +14,8 @@ import (
 
 // The pending selection is in original pixels. Only Use crop changes the recipe.
 type cropSelection struct {
+	zoom     int
+	offset   image.Point
 	rect     image.Rectangle
 	origin   image.Point
 	edge     image.Point // -1 for minimum, +1 for maximum on each captured axis
@@ -101,11 +103,31 @@ func (c *cropSelection) dragTo(end image.Point, view, full image.Rectangle) {
 	c.rect = r
 }
 
+func (c *cropSelection) content(panel ui.CanvasPanel, size image.Point) ui.CanvasContent {
+	fit := fitArtwork(size, panel.Viewport.Size())
+	return panel.Content(fit.Mul(max(1, c.zoom)), c.offset)
+}
+
 func (w *workspace) updateCrop(in interaction.Input, l importLayout) {
 	a := w.importer
 	c := a.cropping
 	full := a.sampledSource.Bounds()
-	view := sourceBounds(l.grid, full.Size())
+	content := c.content(l.panel, full.Size())
+	view := content.Bounds
+	if !c.dragging {
+		x, y, zoom := in.CanvasWheelAt(in.Cursor, l.grid)
+		if zoom != 0 {
+			old := max(1, c.zoom)
+			c.zoom = ui.ZoomByWheel(old, zoom)
+			anchor := in.Cursor.Sub(view.Min).Mul(c.zoom).Div(old)
+			c.offset = ui.ScrollCanvas(l.grid.Min.Add(anchor).Sub(in.Cursor), c.content(l.panel, full.Size()).Limit, 0, 0)
+			return
+		}
+		if x != 0 || y != 0 {
+			c.offset = ui.ScrollCanvas(content.Offset, content.Limit, x, y)
+			return
+		}
+	}
 	edge := cropEdge(c.bounds(full, view), in.Cursor)
 	if step := importStep(in); !c.dragging && step != 0 {
 		c.focus = (c.focus + step + len(cropTools)) % len(cropTools)
@@ -148,6 +170,8 @@ func (w *workspace) updateCrop(in interaction.Input, l importLayout) {
 	switch action {
 	case "full":
 		c.rect = full
+		c.zoom = 0
+		c.offset = image.Point{}
 		c.focus = 2
 	case "cancelCrop":
 		a.cropping = nil
@@ -200,8 +224,8 @@ func (w *workspace) drawCrop(screen *ebiten.Image, l importLayout) {
 	title := fmt.Sprintf("Crop   ·   %d × %d px   ·   X %d   Y %d", c.rect.Dx(), c.rect.Dy(), c.rect.Min.X, c.rect.Min.Y)
 	view := theme.DrawCanvas(screen, w.Face.Source, l.panel, title, "Drag to select   ·   Enter to crop   ·   Esc to cancel")
 	full := a.sampledSource.Bounds()
-	b := sourceBounds(l.grid, full.Size())
-	a.drawSource(view, l.grid, a.sampledSource)
+	b := c.content(l.panel, full.Size()).Bounds
+	a.drawSource(view, b, a.sampledSource)
 	r := c.bounds(full, b)
 	edge := cropEdge(r, w.Events.Cursor)
 	if c.dragging {
@@ -214,7 +238,7 @@ func (w *workspace) drawCrop(screen *ebiten.Image, l importLayout) {
 		image.Rect(b.Min.X, r.Min.Y, r.Min.X, r.Max.Y), image.Rect(r.Max.X, r.Min.Y, b.Max.X, r.Max.Y)} {
 		ui.FillRect(view, shade, color.NRGBA{0, 0, 0, 170})
 	}
-	importBorder(screen, r)
+	importBorder(view, r)
 	mid := r.Min.Add(r.Size().Div(2))
 	for _, x := range []int{r.Min.X, mid.X, r.Max.X} {
 		for _, y := range []int{r.Min.Y, mid.Y, r.Max.Y} {

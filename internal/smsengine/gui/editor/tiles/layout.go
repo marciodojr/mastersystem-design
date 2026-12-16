@@ -6,6 +6,12 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 )
 
+const pixelGridMinZoom = 20
+
+func (l editorLayout) pixelGridAvailable() bool {
+	return l.pixelSize >= pixelGridMinZoom
+}
+
 const (
 	canvasWidth  = 980
 	canvasHeight = 716
@@ -27,6 +33,11 @@ func (editor *editor) layout() editorLayout {
 	return editor.layoutForMode(tileModeDefinition(editor.mode()))
 }
 
+// ArtworkLayout returns the current mode's toolbar and work areas in local coordinates.
+func (editor *editor) ArtworkLayout(size image.Point, height int) (ui.EditorToolbar, ui.Columns, image.Rectangle) {
+	return ui.LayoutArtworkRows(size, height, editor.visitTools(size.X, nil))
+}
+
 func (editor *editor) layoutForMode(mode tileModeControl) editorLayout {
 	size := editor.size
 	if size == (image.Point{}) {
@@ -39,7 +50,7 @@ func (editor *editor) layoutForMode(mode tileModeControl) editorLayout {
 			height = mode.BottomHeight
 		}
 	}
-	toolbar, columns, browser := ui.LayoutArtworkEditor(size, height)
+	toolbar, columns, browser := editor.ArtworkLayout(size, height)
 	panel := mode.Canvas.Layout(columns.Center)
 	area := panel.Viewport
 	dims := editor.region().bounds().Size()
@@ -52,7 +63,13 @@ func (editor *editor) layoutForMode(mode tileModeControl) editorLayout {
 	if pixel == 0 {
 		pixel = max(1, min(area.Dx()/dims.X, area.Dy()/dims.Y))
 	}
-	content := panel.Content(dims.Mul(pixel), editor.pixelOffset)
+	extent := dims.Mul(pixel)
+	offset := editor.pixelOffset
+	// Fit may still overflow at 1× because the sheet includes drawing margins.
+	if editor.sheet != nil && editor.zoomStep == 0 && !editor.panned {
+		offset = extent.Sub(area.Size()).Div(2)
+	}
+	content := panel.Content(extent, offset)
 	content.Bounds = content.Bounds.Add(clampZoomShift(editor.zoomShift, area.Size().Sub(content.Bounds.Size())))
 	return editorLayout{
 		modeDefinition: mode, toolbar: toolbar, rail: columns.Left, canvas: columns.Center,

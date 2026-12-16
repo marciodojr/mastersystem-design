@@ -1,6 +1,6 @@
 # Use the SMS Tile Editor
 
-Open a project and select **Tiles** to edit Mode 4 graphics and palettes. [Prerequisites](../user-manual.md#prerequisites) · [Tiles, palettes, and video memory](../concepts/16-tiles-palettes.md)
+Open a project and select **Tiles** to edit Mode 4 graphics and choose game colors. [Prerequisites](../user-manual.md#prerequisites) · [Tiles, palettes, and video memory](../concepts/16-tiles-palettes.md)
 
 ## Work with a tile project
 
@@ -24,7 +24,7 @@ The importer first rounds each source pixel to the nearest of the 64 SMS colors.
 
    - Drag a slider and release to refresh the preview, or focus a slider and use the arrow keys for single steps. Turn off **Keep aspect ratio** to adjust each axis independently. Turning it back on fits the current crop’s proportions inside the current dimensions.
    - Double-click a value or press **Ctrl+A** to replace it. You can type larger dimensions for standalone sheets. Placement must fit the room, and the project still has a 448-pattern budget.
-   - Select a palette slot. Choose **Exact pixel grid** for whole source pixel blocks or leave it off for averaged sampling. Transparent pixels and tile padding use index 0 by default. Choosing a swatch changes the drawing ink. Click **Set backdrop** to assign that ink to the backdrop. The button shows the assigned index and color even after you pick another ink. Hover over it to see which ink the next click will assign.
+   - Choose the named game slot to use when indexing the image. Check the swatches against the colors in Palettes. Choose **Exact pixel grid** for whole source pixel blocks or leave it off for averaged sampling. Transparent pixels and tile padding use index 0 by default. Choosing a swatch changes the drawing ink. Click **Set backdrop** to assign that ink to the backdrop. The button shows the assigned index and color even after you pick another ink. Hover over it to see which ink the next click will assign.
    - In Indexed, use the checkerboard to inspect transparency and padding. Choose **Select pixels** (**M**) or **Select tiles** (**Shift+M**). Drag from corner to corner to replace the selection. **Ctrl+drag** toggles a rectangle. Release to keep it. Use **Fill selection** (bucket) for the current ink or **Erase selection** (dashed X) for the assigned backdrop. Both replace opaque artwork inside the selection and undo in one step. Esc clears the selection. [Draft history and project history](../user-manual.md#import-artwork-into-tiles)
 
 4. Click **Preview** or press **Enter** after typing. Click **Original** above the canvas to see the source crop before SMS color rounding. Click **Indexed** to return to the editable grid. Both views keep the same pan and zoom. With **Original size** enabled, the padded edges appear only in Indexed. Switching views preserves pixel corrections. **Apply** always imports the indexed result. [Comparison at both window sizes](../milestones/113-artwork-comparison.md#one-canvas-at-both-sizes)
@@ -36,11 +36,13 @@ The importer first rounds each source pixel to the nearest of the 64 SMS colors.
 
 ![Tiles workspace showing Import on the left, the four-column sheet in the center and Import info expanded on the right](../images/tiles-import.png)
 
-You can switch to another Tiles tool and return to **Import** to resume your draft. The draft stays in memory until you apply or cancel it, open another project or close the workspace. Saving the project excludes unapplied imports.
+When you switch to another Tiles mode, hover over **Import** to see “Resume artwork import”. Click it to continue your draft. The draft stays in memory until you apply or cancel it, open another project or close the workspace. Saving the project excludes unapplied imports.
 
 After **Apply**, the editor opens the assembled [Sheet](#edit-a-saved-sheet). You can place it later without the source image. The [CLI](import-tile-sets.md#place-a-block) also supports whole-sheet placement, masks and crop recipes.
 
 #### Crop the source
+
+In Original, Indexed, Crop and the Map placement preview, scroll vertically with the wheel, horizontally with **Shift+wheel** and zoom at the pointer with **Ctrl+wheel** (**Command+wheel** on macOS). Original and Indexed share the same view. Navigating in Crop leaves the pending crop rectangle unchanged.
 
 Click **Crop** in the top toolbar. Drag across the full SMS image to keep the area inside the blue border. Drag anywhere along an edge to change the width or height. Drag a corner to adjust both dimensions while the opposite corner stays fixed. The cursor indicates the resize direction. The canvas shows the selection’s pixel dimensions and top-left coordinates. Use the arrow keys to move one source pixel at a time, or **Shift** with the arrows to adjust the right or bottom edge. **Full image** selects the whole source.
 
@@ -56,6 +58,8 @@ To draw from scratch, choose **Set → New sheet** in the bottom browser. Type a
 
 Use **Set → Resize sheet** to preview a new size. Shrinking cuts cells from the right and bottom. Growing adds blank tiles. **Resize** keeps the top-left corner fixed. Tiles undo restores the previous sheet. Patterns already allocated to slots remain available to existing rooms.
 
+In a narrow Tiles Editor window, Fit, Pixel grid, Tile boundaries and Swap colors move together to a second toolbar row. Hover over an icon to see its action and any shortcuts. **Pixel grid** is available at **20× zoom and above**. Zooming out hides the lines and disables the button. Zoom back in to restore your previous setting. **Tile boundaries** works independently. The artwork opens centered. Scroll vertically with the wheel, horizontally with **Shift+wheel**, and zoom at the pointer with **Ctrl+wheel**. Press **F** to fit and recenter the artwork.
+
 **Project tile sets** shows each set in its saved arrangement, including orientation and palette choices. The first set opens automatically. Search by name, click a card or use the arrow keys. Drag the divider up to reveal more rows. Sheets with no allocated patterns work the same way.
 
 **Undo and Redo** follow one timeline for Tiles edits and searches in Editor and Library. Paint a pixel, type a query and click outside the field. The first **Ctrl+Z** undoes the query and the second undoes the pixel. **Ctrl+Y** or **Ctrl+Shift+Z** reapplies them in order. The toolbar arrows do the same. A new query or drawing edit clears Redo. Searches never mark the project unsaved or change its file.
@@ -64,7 +68,7 @@ Use **Set → Resize sheet** to preview a new size. Shrinking cuts cells from th
 
 When a set has no saved layout, the editor lays it out in slot order with up to eight columns. Drawing in the empty end of a partial row with Pencil fills out the rectangle. Choose **Save** to keep the layout.
 
-1. Check the active tile ID, transform, palette slot and use count above the 1× preview. Use the wheel for zoom and **F** to fit.
+1. Check the active tile ID, transform, palette slot and use count above the 1× preview. Use **Ctrl+wheel** for zoom and **F** to fit.
 2. Choose **Select pixels** (**M**) or **Select tiles** (**Shift+M**). As in Import, a drag replaces the selection. **Ctrl+click** or **Ctrl+drag** toggles part of it. Blue shading and dashed edges mark selected tiles. You can paint or clear them without changing the gaps. Select a rectangle for copy, paste or transforms. **Esc** clears the selection. With no selection the entire sheet is editable.
 3. Choose **B** for Pencil and draw across a join. A quick drag paints through the release pixel in a single stroke. In-place painting keeps the same tile IDs. Hover the pattern number above the preview to see linked cells, group names, map uses and sprite parts. Changes appear wherever the pattern is used, including existing maps and sprites. The editor outlines linked cells. When a pattern repeats in the sheet, review the affected cell, map and sprite counts before confirming. Check numeric references in game code separately.
 4. To change just one copy, click the cell with Select, press **Esc** to clear the selection, then choose **Detach** before painting. The active cell gets a private copy in its displayed orientation. Other cells, maps and sprites keep the original. Use **Detach** if a stroke would assign conflicting colors to one linked pixel.
@@ -85,7 +89,7 @@ Use **Undo** and **Redo** to step through edits, then **Save**. Restarting opens
 
 #### Place the selection in Map
 
-In **Map → Brush**, filter by tile set or use **Find group**. Hover a picture to see its name. Click the picture to load the group into the enlarged preview. **Whole set** uses the entire sheet, including a sheet with just one tile. For a sheet larger than the room, choose a smaller named group.
+Map starts with an empty brush. Press **Escape** to clear a group or cancel an unfinished stroke and clear the brush. In **Map → Brush**, filter by tile set or use **Find group**. Hover a picture to see its name. Click the picture to load the group into the enlarged preview. **Whole set** uses the entire sheet, including a sheet with just one tile. For a sheet larger than the room, choose a smaller named group.
 
 Click the room at the top-left corner of the desired placement. Drag to repeat the group at intervals of its width and height. Only complete groups fit. Release to finish one stroke, or press **Esc** during the drag to cancel. One **Undo** reverses the entire stroke. The brush includes blank cells by default. Turn on **Skip blanks** to preserve the room under tiles whose pixels all use ink zero. Partially drawn tiles replace their entire destination cells.
 
@@ -129,12 +133,12 @@ The first command shows how many missing sheets would be added. The second also 
 
 ### Inspect colors and save
 
-Scroll the inspector and click section headers to fold them. **Region** previews the complete editing area. Cycle the repeat count for seamless textures. **Compare** uses the other bank in the repeated preview.
+**Inks** shows the game slot number, palette name and 16 swatches for the tile under the pencil. Move off the canvas to see the active tile’s colors. Scroll the inspector to reach more sections or click a header to fold it.
 
-1. Select a tile in the set you want to preview. Under **Palette 0** and **Palette 1**, choose a library palette for each slot or leave either selector on **Map colors** to follow that map slot.
-2. Click the slot button above a selector to switch the canvas and swatches. Painting stores only the selected index. Each set keeps its own preview choices. Switching slots leaves all indices and the saved project unchanged.
-3. Library colors are read-only. To edit the shared project color, select **Palette 0** and choose **Map colors**. Use channel levels 0–3 or expand **SMS master colors** to assign one of 64 values.
-4. If a selector displays **Missing**, the preview uses the map colors. Choose a replacement or clear the reference with **Map colors**. A missing preview never prevents a build.
+1. Choose primary and secondary inks with left and right click. Painting writes the ink number and preserves each existing cell’s slot. New cells inherit the active tile’s slot, or slot 0 on an empty sheet. Editing a shared pattern affects its other uses.
+2. To change default colors, choose **Select tiles**, drag a rectangle or choose **Select all**, then click a named game slot. **Mixed** means the selected tiles use both slots. For example, select just a tree’s crown to give the leaves a different palette from the trunk. This changes future placements with **Use tile colors**. Existing map cells keep their slots.
+3. To edit the primary ink itself, click the Palettes icon next to Swap in **Active colors**. Check the [palette’s usage](use-asset-library.md#edit-and-share-palettes) before changing it. If both slots use the same palette, both will change.
+4. Expand **Library references** to compare a set’s published colors with game colors. Each selector saves a reference for that slot. Choose **Game colors** to clear it. **Missing** means the reference is unavailable. Drawing and builds still use game colors. **Copy to project** makes an editable copy and leaves both slots alone.
 
 Choose **Save** to write the tiles, palette, per-set preview references and preview layout to `smsengine.json`. Open **Emulator** and choose **Build & Play** to use the saved assets declared by the project. [Build-time controls](../frontend-guide.md#tile-editor-mode-configuration) · [Generate tiles](generate-assets.md#generate-a-hazard-tile) · [Share tile sets](use-asset-library.md#import-and-publish-tile-sets)
 

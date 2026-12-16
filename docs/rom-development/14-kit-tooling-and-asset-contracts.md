@@ -51,9 +51,9 @@ The CLI and desktop accept only version 3 project manifests. A project with grap
 
 - `tiles` contains the ordered `tiles` array and a required `catalog`. Each pattern stores 64 indices from 0 through 15.
 - `palettes.assets` contains objects with a unique positive project-local `id`, a nonblank `name` and exactly 16 ordered integer `colors` in 0–63. Preserve IDs on reorder. Repeated colors and unused assets are valid.
-- `palettes.slots` holds exactly two asset IDs. The Tile editor edits slot 0. Sharing an ID makes both slots follow edits. Each Map cell selects a slot by number.
+- `palettes.slots` holds exactly two asset IDs. Palettes owns both assignments. Sheet cells and map cells select slots independently. Sharing an ID makes both slots follow edits. Each Map cell selects a slot by number.
 
-Each entry in `tiles.catalog.sets` can save a pair of library IDs in `previewPaletteIds`. An empty string leaves its slot unset. Omit the field when both are unset. The editor resolves the pair locally and falls back to map colors when a publication is unavailable. The active slot is session state. ROM builds never resolve these references.
+Each entry in `tiles.catalog.sets` can save a pair of library IDs in `previewPaletteIds`. An empty string leaves its slot unset. Omit the field when both are unset. Library comparisons resolve these IDs locally and fall back to game colors when a publication is unavailable. Drawing always uses the game slots. ROM builds never resolve these references.
 
 The [two-season walkthrough](../guides/smsengine-workspace.md#paint-one-tree-in-two-seasons) demonstrates the import contract. Each available preview is compared with the 16 ordered colors in the corresponding map slot. Differences generate an advisory warning. Import allocates local identities and copies the indices and preview IDs. The map retains both slot assignments. Unavailable previews fall back to map colors, and the saved project builds independently of the library.
 

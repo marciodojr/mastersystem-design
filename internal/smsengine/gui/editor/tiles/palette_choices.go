@@ -46,8 +46,6 @@ func (e *editor) previewIDs() [2]string {
 	return e.activeSet().PreviewPaletteIDs
 }
 
-func (e *editor) previewReadOnly() bool { return e.colors.bank || e.previewIDs()[0] != "" }
-
 func (e *editor) assignPreview(slot int, id string) {
 	current := e.activeSet()
 	if current.PreviewPaletteIDs[slot] == id {
@@ -65,7 +63,7 @@ func (e *editor) assignPreview(slot int, id string) {
 
 func (p *previewChoices) label(id string) string {
 	if id == "" {
-		return "Map colors"
+		return "Game colors"
 	}
 	if a, ok := p.assets[id]; ok {
 		return a.name

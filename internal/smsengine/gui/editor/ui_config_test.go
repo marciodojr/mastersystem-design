@@ -75,7 +75,7 @@ func TestPanelReadOnlyValuesAndPredicatesUseTypedAdapters(t *testing.T) {
 		t.Fatalf("loaded group collection predicate = %v, %v; want true, true", value, ok)
 	}
 	child := mapeditor.PanelChild{Label: "Selected group", Binding: "selected_group", VisibleWhen: "has_groups", EnabledWhen: "has_groups", SelectedWhen: "has_groups"}
-	if label := w.Map.PanelChildLabel(child); label != "Selected group: 0" {
+	if label := w.Map.PanelChildLabel(child); label != "Selected group: -1" {
 		t.Fatalf("read-only label = %q", label)
 	}
 	if !w.Map.PanelChildVisible(child) || !w.Map.PanelChildEnabled(child) || !w.Map.PanelChildSelected(child) {
@@ -101,8 +101,8 @@ func TestPanelCollectionAndSelectionUseTypedAdapters(t *testing.T) {
 	if options, ok := w.Map.PanelCollection("group_options"); !ok || len(options) != 3 || options[1] != 1 {
 		t.Fatalf("group collection = %v, %v", options, ok)
 	}
-	if selected, ok := w.Map.PanelSelection("active_group"); !ok || selected != 0 {
-		t.Fatalf("active selection = %d, %v; want 0, true", selected, ok)
+	if selected, ok := w.Map.PanelSelection("active_group"); !ok || selected != -1 {
+		t.Fatalf("active selection = %d, %v; want -1, true", selected, ok)
 	}
 	if !w.Map.SetPanelSelection("active_group", 1) || w.Map.Room.BrushName() != "Whole set · B" || w.Map.Room.Transform != tilemap.Identity || !w.Map.Room.Redraw {
 		t.Fatalf("group selection did not update/reset transform: room=%+v", w.Map.Room)
@@ -148,9 +148,9 @@ func TestWorkspaceToolbarButtonsAreIconOnly(t *testing.T) {
 				}
 			case shell.LogTab:
 				filter := w.Logs.LogFilterMenu().Trigger()
-				palette := mapeditor.MapPaletteMenu(w.Map.Layout().Toolbar.Bounds, 1).Trigger().Add(w.ContentBounds().Min)
-				if filter.Max != palette.Max || filter.Min.Y != palette.Min.Y || filter.Dy() != ui.DropdownTriggerHeight || !filter.In(toolbar.Bounds) {
-					t.Fatalf("Log filter %v does not align with Map selector %v", filter, palette)
+				anchor := shell.ToolbarDropdown(toolbar.Bounds, ui.ToolbarDropdownWidth, 0).Trigger()
+				if filter.Max != anchor.Max || filter.Min.Y != anchor.Min.Y || filter.Dy() != ui.DropdownTriggerHeight || !filter.In(toolbar.Bounds) {
+					t.Fatalf("Log filter %v does not align with toolbar %v", filter, anchor)
 				}
 				for i, b := range buttons {
 					if b != toolbar.CenteredButton(i, 2) || b.Overlaps(filter) {

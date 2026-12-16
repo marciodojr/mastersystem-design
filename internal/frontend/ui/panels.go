@@ -143,7 +143,14 @@ func PanelButtonBounds(panel image.Rectangle, top, column, columns, height int) 
 // LayoutArtworkEditor shares the rail, inspector and resizable browser geometry
 // between the tile and palette workspaces. Zero height hides the browser.
 func LayoutArtworkEditor(size image.Point, height int) (EditorToolbar, Columns, image.Rectangle) {
+	return LayoutArtworkRows(size, height, 0)
+}
+
+// LayoutArtworkRows reserves the additional height before sizing the browser.
+func LayoutArtworkRows(size image.Point, height, extra int) (EditorToolbar, Columns, image.Rectangle) {
 	toolbar, bounds := LayoutWorkspaceToolbar(size)
+	toolbar.Bounds.Max.Y += extra
+	bounds.Min.Y += extra
 	body := WorkspaceBody(bounds)
 	var browser image.Rectangle
 	if height > 0 {

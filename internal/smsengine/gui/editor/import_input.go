@@ -64,13 +64,17 @@ func (w *workspace) editGrid(in interaction.Input, l importLayout) {
 		a.drag = c.Sub(bounds.Min.Sub(l.grid.Min))
 		return
 	}
-	if in.WheelY != 0 {
+	if x, y, zoom := in.CanvasWheelAt(c, l.grid); zoom != 0 {
 		step := 2
-		if in.WheelY < 0 {
+		if zoom < 0 {
 			step = -2
 		}
 		a.zoom = max(1, min(48, z+step))
 		a.pan = c.Sub(l.grid.Min).Sub(c.Sub(bounds.Min).Mul(a.zoom).Div(z))
+		return
+	} else if x != 0 || y != 0 {
+		offset := ui.ScrollCanvas(l.grid.Min.Sub(bounds.Min), bounds.Size().Sub(l.grid.Size()), x, y)
+		a.pan = image.Point{}.Sub(offset)
 		return
 	}
 	if !a.enabled("grid") || !in.Left.Clicked || !c.In(bounds) {

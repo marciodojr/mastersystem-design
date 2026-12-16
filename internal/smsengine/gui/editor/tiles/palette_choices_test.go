@@ -6,6 +6,7 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/assetlibrary"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 )
@@ -37,7 +38,7 @@ func TestSetPreviewPair(t *testing.T) {
 	v.assignPreview(0, choices[1])
 	v.assignPreview(1, choices[2])
 	assigned := v.CaptureHistory()
-	if !v.dirty || v.palette() != a.Palette || v.bank(true) != b.Palette || v.previewBank(1, false) != project.Palette {
+	if !v.dirty || v.palette() != project.Palette || v.bank(true) != project.Palette || v.setPalette(v.activeSet(), 0) != a.Palette || v.setPalette(v.activeSet(), 1) != b.Palette {
 		t.Fatal("preview selection leaked across sets")
 	}
 	v.RestoreHistory(initial)
@@ -48,9 +49,8 @@ func TestSetPreviewPair(t *testing.T) {
 	v.MarkSaved()
 	rev := v.EditRevision()
 	v.colors.bank = true
-	v.setColor(12)
 	if v.dirty || v.EditRevision() != rev || !reflect.DeepEqual(v.project, assigned.Project) {
-		t.Fatal("switching preview or editing read-only color mutated project")
+		t.Fatal("switching preview mutated project")
 	}
 	for i := range 2 {
 		v.selectedColor = byte(3 + i)
@@ -81,12 +81,12 @@ func TestSetPreviewPair(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer reopened.Dispose()
-	if reopened.colors.bank || reopened.palette() != a.Palette || reopened.bank(true) != b.Palette {
+	if reopened.colors.bank || reopened.palette() != project.Palette || reopened.setPalette(reopened.activeSet(), 0) != a.Palette || reopened.setPalette(reopened.activeSet(), 1) != b.Palette {
 		t.Fatal("did not restore preview pair independently of session")
 	}
 	reopened.chooseSet(reopened.project.SetForSlot(1).ID)
 
-	if reopened.bank(false) != project.Palette || reopened.bank(true) != a.Palette {
+	if reopened.bank(false) != project.Palette || reopened.setPalette(reopened.activeSet(), 1) != a.Palette {
 		t.Fatal("partial assignment")
 	}
 	reopened.chooseSet(reopened.project.SetForSlot(0).ID)
@@ -98,5 +98,25 @@ func TestSetPreviewPair(t *testing.T) {
 	reopened.assignPreview(0, "")
 	if reopened.previewIDs() != [2]string{"", choices[2]} {
 		t.Fatal("clearing preview affected sibling")
+	}
+}
+
+func TestOpenGamePaletteWithSavedReference(t *testing.T) {
+	e := commandView(t)
+	v := &View{e}
+	defer v.Dispose()
+	l := e.layout()
+	panel := l.inspector.Inset(8)
+	e.cursor = image.Pt(panel.Max.X-ui.IconOnlyButtonSize*3/2-ui.ButtonMargin, panel.Min.Y+88+28+ui.IconOnlyButtonSize/2)
+	var opened []int
+	v.OnOpenPalette(func(slot, ink int) { opened = append(opened, slot, ink) })
+	e.selectedColor = 9
+	e.assignPreview(1, "library-preview")
+	e.colors.bank = true
+	e.inspect(nil, l, true, false)
+	e.colors.bank = false
+	e.inspect(nil, l, true, false)
+	if !reflect.DeepEqual(opened, []int{1, 9, 0, 9}) {
+		t.Fatal(opened)
 	}
 }

@@ -167,7 +167,7 @@ func (w *workspace) updateSheetPlacement() {
 			p.SetOffset(p.Offset.Sub(delta))
 			return
 		}
-		p.ZoomByWheel(in.Cursor, in.WheelY)
+		p.Navigate(in, in.Cursor)
 		if at, ok := p.CellAt(in.Cursor); ok && in.Left.Clicked {
 			p.where.X, p.where.Y = at.X, at.Y
 			w.previewPlacement()

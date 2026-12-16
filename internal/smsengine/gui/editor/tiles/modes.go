@@ -126,7 +126,6 @@ func (editor *editor) releaseInput() {
 	for i := range editor.docks {
 		editor.docks[i].resizing = false
 	}
-	editor.overflow = false
 	editor.browser.menu = ""
 	editor.browser.sheets.search.Blur()
 	editor.canvasPan = ui.CanvasPan{}

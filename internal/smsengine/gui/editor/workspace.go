@@ -412,6 +412,6 @@ func (w *workspace) bindEditors() {
 	w.Map.CommitBrush = w.commitMapBrush
 	w.Map.Warn = w.Logs.Warn
 
-	w.Map.InstallPalettes = w.installPalettes
+	w.Map.OpenPalette = w.openTilePalette
 	w.History.Source = projectState{w}
 }

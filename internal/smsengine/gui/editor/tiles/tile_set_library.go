@@ -34,9 +34,9 @@ type libraryCard struct {
 }
 
 type tileSetLibraryPanel struct {
-	list, reverse, review  bool
-	scale, tile            int
-	searchInput, nameInput interaction.TextInput
+	list, reverse, review      bool
+	scale, tile, referenceSlot int
+	searchInput, nameInput     interaction.TextInput
 
 	delay         searchDelay
 	cache         map[string]libraryCard
@@ -55,12 +55,15 @@ type tileSetLibraryPanel struct {
 	previewZoom   int
 }
 
-func (e *editor) libraryPalette(project tile.Project) [tile.Colors]byte {
-	slot := 0
-	if e.colors.bank {
-		slot = 1
+func tileCountLabel(n int) string {
+	if n == 1 {
+		return "1 tile"
 	}
-	return e.setPalette(project.SetForSlot(0), slot)
+	return fmt.Sprintf("%d tiles", n)
+}
+
+func (e *editor) libraryPalette(project tile.Project) [tile.Colors]byte {
+	return e.setPalette(project.SetForSlot(0), e.setLibrary.referenceSlot)
 }
 
 func (e *editor) importNotice(project tile.Project) string {
@@ -72,13 +75,13 @@ func (e *editor) importNotice(project tile.Project) string {
 	}
 	switch different {
 	case [2]bool{true, true}:
-		return "Map colors differ in slots 0 and 1"
+		return "Game colors differ in slots 0 and 1"
 	case [2]bool{true, false}:
-		return "Map colors differ in slot 0"
+		return "Game colors differ in slot 0"
 	case [2]bool{false, true}:
-		return "Map colors differ in slot 1"
+		return "Game colors differ in slot 1"
 	default:
-		return "Copies indices · keeps map colors"
+		return "Copies indices · keeps game colors"
 	}
 }
 
@@ -173,6 +176,10 @@ func (editor *editor) selectLibraryTileSet(entry assetlibrary.Entry) {
 		return
 	}
 	panel.entry, panel.preview, panel.name = entry, project, entry.Name
+	panel.referenceSlot = 0
+	if ids := project.SetForSlot(0).PreviewPaletteIDs; ids[0] == "" && ids[1] != "" {
+		panel.referenceSlot = 1
+	}
 	panel.tile = 0
 	panel.review = false
 	editor.docks[tileModeLibrary].offset = 0
@@ -265,6 +272,13 @@ func (e *editor) card(i int) (string, libraryCard, bool) {
 	return entry.Name, p.cache[entry.ID], entry.ID == p.entry.ID
 }
 
+func (p *tileSetLibraryPanel) gallerySize(width int) (cols, height int) {
+	if p.list {
+		return 1, 68 + p.scale*10
+	}
+	return max(1, width/(184+p.scale*32)), 126 + p.scale*18
+}
+
 func (e *editor) gallery(s *ebiten.Image, l editorLayout, click bool) {
 	p := &e.setLibrary
 	area := l.canvas.Inset(10)
@@ -285,18 +299,22 @@ func (e *editor) gallery(s *ebiten.Image, l editorLayout, click bool) {
 		}
 		return
 	}
-	cols := max(1, area.Dx()/(184+p.scale*32))
-	height := 126 + p.scale*18
-	if p.list {
-		cols = 1
-		height = 68 + p.scale*10
+	cols, height := p.gallerySize(area.Dx())
+	if s == nil {
+		_, vertical, zoom := e.Events.CanvasWheelAt(e.cursor, area)
+		if next := min(3, max(-1, p.scale+wheelStep(zoom))); next != p.scale {
+			// Keep the hovered card's row in view when the grid reflows.
+			pos := e.cursor.Sub(area.Min)
+			index := min(count-1, (p.listStart+pos.Y/height)*cols+min(cols-1, pos.X/(area.Dx()/cols)))
+			p.scale = next
+			cols, height = p.gallerySize(area.Dx())
+			p.listStart = index/cols - min(pos.Y/height, max(0, area.Dy()/height-1))
+		} else {
+			p.listStart -= wheelStep(vertical)
+		}
 	}
 	width := area.Dx() / cols
 	visible := max(1, area.Dy()/height)
-	if s == nil && e.cursor.In(area) {
-		wheel := e.Events.WheelY
-		p.listStart -= wheelStep(wheel)
-	}
 	p.listStart = min(max(0, p.listStart), max(0, (count+cols-1)/cols-visible))
 	first := p.listStart * cols
 	last := min(count, first+cols*visible)
@@ -348,10 +366,7 @@ func (e *editor) gallery(s *ebiten.Image, l editorLayout, click bool) {
 			drawFittedSheet(s, mosaic, card.sheet)
 		}
 		e.caption(s, label, name)
-		detail := fmt.Sprintf("%d tiles", len(project.Tiles))
-		if len(project.Tiles) == 1 {
-			detail = "1 tile"
-		}
+		detail := tileCountLabel(len(project.Tiles))
 		if card.groups > 0 {
 			detail += " · " + groupCount(card.groups)
 		}
@@ -417,9 +432,9 @@ func (e *editor) updateTileSetLibrary(l editorLayout, click bool) {
 	}
 	e.gallery(nil, l, click)
 	if !l.browser.Empty() && e.cursor.In(l.browser) {
-		wheel := e.Events.WheelY
-		if e.Events.Held("canvas.zoom") && wheel != 0 {
-			p.previewZoom = ui.ZoomByWheel(p.zoomStep(), wheel)
+		_, wheel, zoom := e.Events.CanvasWheelAt(e.cursor, l.browser)
+		if zoom != 0 {
+			p.previewZoom = ui.ZoomByWheel(p.zoomStep(), zoom)
 		} else {
 			e.docks[tileModeLibrary].offset -= wheelStep(wheel)
 		}
@@ -510,6 +525,9 @@ func (e *editor) libraryPanel(s *ebiten.Image, l editorLayout, click bool) {
 			action = tileLabels["confirm"]
 		}
 	}
+	if !p.publish && e.libraryComparison(s, box(x, y+24, w, apply.Min.Y-34-y-24), click) {
+		return
+	}
 	if s != nil {
 		e.button(s, apply, action, true)
 		switch {
@@ -530,8 +548,11 @@ func (e *editor) libraryPanel(s *ebiten.Image, l editorLayout, click bool) {
 				}
 			}
 		}
-		e.caption(s, box(x, y, w, 22), fmt.Sprintf("%s  ·  %d tiles  ·  %s", source, len(p.preview.Tiles), name))
+		e.caption(s, box(x, y, w, 22), fmt.Sprintf("%s  ·  %s  ·  %s", source, tileCountLabel(len(p.preview.Tiles)), name))
 		y += 24
+		if !p.publish {
+			return
+		}
 		height := apply.Min.Y - 34 - y - 50
 		preview := box(x, y, w, height)
 		rect(s, preview, theme.Canvas)
@@ -582,4 +603,62 @@ func (e *editor) libraryPanel(s *ebiten.Image, l editorLayout, click bool) {
 		}
 		e.report("Imported "+name+". Save to keep the local set.", false)
 	}
+}
+
+// Keep publication references apart from the two live game slots. A missing
+// reference falls back to game colors and never blocks the tile import.
+func (e *editor) libraryComparison(s *ebiten.Image, r image.Rectangle, click bool) bool {
+	p := &e.setLibrary
+	x, y, w := r.Min.X, r.Min.Y, r.Dx()
+	ids := p.preview.SetForSlot(0).PreviewPaletteIDs
+	for i := range 2 {
+		b := box(x+i*60, y, 56, 26)
+		if click && e.cursor.In(b) {
+			p.referenceSlot = i
+			return true
+		}
+		if s != nil {
+			e.button(s, b, fmt.Sprintf("Slot %d", i), i == p.referenceSlot)
+			ui.Hint(s, b, "Compare library colors with "+e.slotLabel(i))
+		}
+	}
+	id := ids[p.referenceSlot]
+	_, ok := e.colors.previews.assets[id]
+	copyButton := box(x+122, y, w-122, 26)
+	enabled := ok && e.copyPalette != nil
+	if enabled && click && e.cursor.In(copyButton) {
+		e.copyPalette(id)
+		return true
+	}
+	if s == nil {
+		return false
+	}
+	state := ui.SelectionState(false, e.cursor.In(copyButton))
+	if !enabled {
+		state = ui.ButtonDisabled
+	}
+	theme.DrawCenteredButton(s, e.face, copyButton, tileLabels["copy_palette"], state, 1)
+	ui.Hint(s, copyButton, "Copy only the reference palette into the project")
+	original := "Library"
+	if id == "" {
+		original = "Game fallback"
+	} else if !ok {
+		original = "Missing"
+	}
+	for i, label := range []string{original, e.slotLabel(p.referenceSlot)} {
+		col := x + i*w/2
+		e.caption(s, box(col, y+28, w/2-4, 20), label)
+		b := box(col, y+49, w/2-4, max(8, r.Dy()-49-43))
+		colors := e.mapBank(p.referenceSlot)
+		if i == 0 {
+			colors = e.libraryPalette(p.preview)
+		}
+		rect(s, b, theme.Canvas)
+		z := max(1, min(b.Dx(), b.Dy())/8)
+		tilepreview.Draw(s, b.Min.Add(b.Size().Sub(image.Pt(z*8, z*8)).Div(2)), z, p.preview.Tiles[p.tile], colors, false)
+		tilepreview.DrawStrip(s, box(col, b.Max.Y+2, b.Dx(), 12), colors)
+		ui.Hint(s, b, []string{"Original colors · " + e.colors.previews.label(id), "Game colors · " + e.slotLabel(p.referenceSlot)}[i])
+	}
+	e.caption(s, box(x, r.Max.Y-26, w, 23), e.importNotice(p.preview))
+	return false
 }

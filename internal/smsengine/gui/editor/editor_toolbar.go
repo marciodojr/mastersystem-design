@@ -6,7 +6,6 @@ import (
 
 	"github.com/hajimehoshi/ebiten/v2"
 	mapeditor "github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/maps"
-	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/palettes"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
 )
 
@@ -47,10 +46,6 @@ func (w *workspace) historyBounds(redo bool) image.Rectangle {
 		index = 1
 	}
 	switch w.Tab {
-	case shell.PalettesTab:
-		if !w.palettes.Browse {
-			return toolbar.CenteredButton(index, len(palettes.Tools)+2)
-		}
 	case shell.TilesTab:
 		if w.tiles != nil {
 			return w.tiles.HistoryButton(index).Add(w.ContentBounds().Min)
