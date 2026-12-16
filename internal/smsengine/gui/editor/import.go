@@ -43,6 +43,7 @@ type artImport struct {
 	hideGrid        bool
 	showOrigins     bool
 	gridOverlayZoom int
+	gridOrigins     bool
 	showOriginal    bool
 	sampledSource   image.Image
 	crop            image.Rectangle
@@ -62,8 +63,9 @@ type artImport struct {
 	lockRatio                bool
 	sliding                  string
 	layer                    string
-	slot, ink, background    byte
-	native, exact, optimize  bool
+	slot, ink                byte
+	sprite                   bool
+	native, exact            bool
 	resized                  image.Point
 	edits                    []artwork.Correction
 	message                  string
@@ -94,7 +96,7 @@ func (w *workspace) startImport() {
 
 // A review has one fixed source. Start with fresh settings and no picker state.
 func (w *workspace) selectArtwork(path string) {
-	a := &artImport{tool: "pencil", collapsed: map[string]bool{"info": true}, path: path, lockRatio: true, focus: "name", optimize: true, ink: 1, fields: map[string]*importField{
+	a := &artImport{tool: "pencil", collapsed: map[string]bool{"info": true}, path: path, lockRatio: true, focus: "name", ink: 1, fields: map[string]*importField{
 		"name": {}, "columns": {}, "rows": {}, "x": {value: "0"}, "y": {value: "0"},
 	}}
 	previous := w.importer
@@ -207,11 +209,19 @@ func (w *workspace) planImport() (*project.ArtworkReview, error) {
 	return project.ReviewArtwork(cfg, data, project.ArtworkImport{
 		Recipe: artwork.Recipe{
 			Crop: a.crop, Name: a.fields["name"].value, Columns: a.number("columns"), Rows: a.number("rows"),
-			Slot: a.slot, Background: &a.background, Native: a.native, ExactGrid: !a.native && a.exact,
-			Optimize: a.optimize, Corrections: a.edits,
+			Slot: a.paletteSlot(), Sprite: a.sprite, Background: new(byte), Native: a.native, ExactGrid: !a.native && a.exact,
+			Corrections: a.edits,
 		},
 		Room: w.Map.Rooms.Active, Layer: a.layer, X: a.number("x"), Y: a.number("y"),
 	})
+}
+
+// Keep the background palette choice while sprite conversion is active.
+func (a *artImport) paletteSlot() byte {
+	if a.sprite {
+		return 1
+	}
+	return a.slot
 }
 
 func (a *artImport) canApply() bool {
@@ -252,6 +262,7 @@ func (w *workspace) applyImport() error {
 	}
 	commit(false)
 	w.tiles.RevealImportedSet(plan.SetID)
+	w.tiles.SetSpritePreview(a.sprite)
 	w.History.RecordImport(*before, plan.SetID)
 	w.closeImport()
 	w.Logs.Success("TILES", fmt.Sprintf("Imported %s · %d cells changed · %d slots free", plan.Name, len(plan.Changes), plan.Budget.Remaining))

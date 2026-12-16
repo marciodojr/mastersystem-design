@@ -30,17 +30,6 @@ func (editor *editor) updateSetName() {
 			editor.acceptGroupName(edit)
 			return
 		}
-		if edit.id == 0 && edit.copyFrom == 0 {
-			p := editor.project.Clone()
-			if _, err := p.SizeSheet(0, edit.name, 1, 1, 0); err != nil {
-				editor.report(err.Error(), true)
-				return
-			}
-			editor.sheetName = edit.name
-			editor.arrangement = &tile.Sheet{Columns: 8, Rows: 8}
-			editor.setName = nil
-			return
-		}
 		var err error
 		var action string
 		switch {

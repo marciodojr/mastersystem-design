@@ -61,6 +61,14 @@ func (e *editor) pixelInput(l editorLayout, clicked bool) {
 		e.inspect(nil, l, clicked, right)
 		return
 	}
+	if clicked && e.sheet != nil && !e.showRoom {
+		for i, r := range l.previewButtons(len(e.previewLayout) > 0) {
+			if c.In(r) {
+				e.sheet.sprite = i == 1
+				return
+			}
+		}
+	}
 	if clicked && len(e.previewLayout) > 0 {
 		if c.In(l.viewButton(0)) {
 			e.showRoom = false
@@ -86,10 +94,10 @@ func (e *editor) pixelInput(l editorLayout, clicked bool) {
 		}
 	}
 	if cell, ok := l.cell(c); ok && (clicked || right) && (e.region().occupied(cell) || e.canGrow()) {
-		if right && (e.tool == "select" || e.tool == "select_tiles" || !e.art.selection.Empty()) && e.region().occupied(cell) {
+		if right && (e.selecting() || !e.art.selection.Empty()) && e.region().occupied(cell) {
 			if !cell.In(e.art.selection) {
 				step := 1
-				if e.tool == "select_tiles" {
+				if e.tool == "select_tiles" || e.selecting() && e.tileSelection {
 					step = 8
 				}
 				pos := cell.Div(step).Mul(step)
@@ -128,17 +136,31 @@ func (e *editor) drawTileCanvas(s *ebiten.Image, l editorLayout) {
 	if len(e.previewLayout) > 0 {
 		panel.Header.Max.X = l.viewButton(0).Min.X - 4
 	}
+	preview := e.sheet != nil && !e.showRoom
+	buttons := l.previewButtons(len(e.previewLayout) > 0)
+	if preview {
+		panel.Header.Max.X = buttons[0].Min.X - ui.ButtonMargin
+	}
 	project := e.project
 	project.Palette = e.palette()
 	title := fmt.Sprintf("%d × %d tiles · %d×", a.columns, a.bounds().Dy()/8, l.pixelSize)
 	full := e.activeSet().Name + " · " + title
 	if text.Advance(full, &text.GoTextFace{Source: e.face, Size: ui.DropdownFontSize}) <= float64(panel.Header.Dx()) {
 		title = full
+	} else if preview {
+		title = ui.ShortLabel(&text.GoTextFace{Source: e.face, Size: ui.DropdownFontSize}, title, panel.Header.Dx())
 	}
 	if ui.Hovered(s, panel.Header) {
 		ui.Hint(s, panel.Header, e.sheetTitleHint(full))
 	}
 	status := e.tool
+	if e.tool == "line" || e.tool == "wand" {
+		unit := "pixels"
+		if e.tileSelection {
+			unit = "tiles"
+		}
+		status += " · " + unit
+	}
 	if e.tool == "select_tiles" {
 		status = "Select tiles"
 	} else if e.tool == "select" {
@@ -146,11 +168,21 @@ func (e *editor) drawTileCanvas(s *ebiten.Image, l editorLayout) {
 	}
 
 	if !a.selection.Empty() {
-		status += fmt.Sprintf("   %d × %d px", a.selection.Dx(), a.selection.Dy())
+		tool := status
 		if e.art.mask != nil {
-			status += fmt.Sprintf(" · %d cells selected", len(e.art.mask))
-		} else if e.sheet != nil && a.selection.Min.Mod(image.Rect(0, 0, 8, 8)) == (image.Point{}) && a.selection.Max.Mod(image.Rect(0, 0, 8, 8)) == (image.Point{}) {
-			status += fmt.Sprintf(" · %d × %d cells", a.selection.Dx()/8, a.selection.Dy()/8)
+			unit := "px"
+			if a.step == 8 {
+				unit = "tiles"
+			}
+			status += fmt.Sprintf(" · %d %s", len(e.art.mask), unit)
+		} else if a.step == 8 {
+			status += fmt.Sprintf(" · %d × %d tiles", a.selection.Dx()/8, a.selection.Dy()/8)
+		} else {
+			status += fmt.Sprintf(" · %d × %d px", a.selection.Dx(), a.selection.Dy())
+		}
+		status += " · Enter fills · Delete erases · Esc deselects"
+		if text.Advance(status, &text.GoTextFace{Source: e.face, Size: ui.DropdownFontSize}) > float64(panel.Status.Dx()) {
+			status = strings.TrimPrefix(status, tool+" · ")
 		}
 	}
 	cell, hover := l.cell(e.cursor)
@@ -168,6 +200,12 @@ func (e *editor) drawTileCanvas(s *ebiten.Image, l editorLayout) {
 	e.canvasPan.Cursor(s, panel.Viewport)
 	if e.gesture.Active() {
 		ui.CaptureCursor(ebiten.CursorShapePointer)
+	}
+	if preview {
+		for i, id := range []string{"background", "sprite"} {
+			e.button(s, buttons[i], sheetLabel(id), e.sheet.sprite == (i == 1))
+			ui.Hint(s, buttons[i], sheetHint(id))
+		}
 	}
 	if len(e.previewLayout) > 0 {
 		for i, id := range []string{"open", "room"} {
@@ -188,14 +226,18 @@ func (e *editor) drawTileCanvas(s *ebiten.Image, l editorLayout) {
 		rect(v, l.content.Bounds, theme.Control)
 		tilepreview.Grid(v, l.content.Bounds.Min, z*8, l.content.Bounds.Dx()/(8*z), l.content.Bounds.Dy()/(8*z), false, theme.Border)
 	}
+	sprite := e.spritePreview()
+	if sprite {
+		tilepreview.Checkerboard(v, image.Rectangle{Min: origin, Max: end}, max(4, min(8, z*2)))
+	}
 	for i, slot := range a.slots {
 		p := origin.Add(image.Pt(i%a.columns, i/a.columns).Mul(z * 8))
 		if box(p.X, p.Y, z*8, z*8).Overlaps(l.panel.Viewport) {
 			pal := project.Palette
 			if e.sheet != nil {
-				pal = e.bank(e.sheet.layout.Cells[i].Palette == 1)
+				pal = e.sheetPalette(i)
 			}
-			tilepreview.Draw(v, p, z, e.paintTiles()[slot], pal, false)
+			tilepreview.Draw(v, p, z, e.paintTiles()[slot], pal, sprite)
 		}
 	}
 	if d := e.sheet; d != nil && d.layout.Padding > 0 {
@@ -211,15 +253,6 @@ func (e *editor) drawTileCanvas(s *ebiten.Image, l editorLayout) {
 	}
 	if !e.edgesHidden {
 		tilepreview.Grid(v, origin, z*8, a.columns, a.bounds().Dy()/8, true, theme.Focus)
-	}
-	if d := e.sheet; d != nil && a.selection.Empty() {
-		for i, c := range d.layout.Cells {
-			if c.TileID != d.layout.Cells[d.active].TileID {
-				continue
-			}
-			pos := origin.Add(image.Pt(i%a.columns, i/a.columns).Mul(8 * z))
-			border(v, box(pos.X, pos.Y, z*8, z*8), 2, theme.Caution)
-		}
 	}
 	if r := a.selection; !r.Empty() {
 		step := max(1, a.step)

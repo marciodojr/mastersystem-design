@@ -11,7 +11,6 @@ import (
 )
 
 func (e *editor) endArrangement() {
-	e.sheetName = ""
 	e.arrangement = nil
 	if e.arrangementImage != nil {
 		e.arrangementImage.Dispose()
@@ -27,9 +26,8 @@ func (e *editor) arrangeControls() (ui.Dialog, ui.StepSlider) {
 	return d, ui.StepSlider{Bounds: box(r.Min.X+178, r.Min.Y+3, r.Dx()-193, 24), Steps: steps}
 }
 
-// A new sheet has no active tile to inherit from.
 func (e *editor) arrangementSlot() byte {
-	if e.arrangement.Set != 0 && e.colors.bank {
+	if e.colors.bank {
 		return 1
 	}
 	return 0
@@ -43,7 +41,7 @@ func (e *editor) arrangeInput() {
 		e.endArrangement()
 	case ui.DialogConfirm:
 		next := e.project.Clone()
-		id, err := next.SizeSheet(s.Set, e.sheetName, s.Columns, s.Rows, e.arrangementSlot())
+		id, err := next.SizeSheet(s.Set, "", s.Columns, s.Rows, e.arrangementSlot())
 		if err != nil {
 			e.report(err.Error(), true)
 			return
@@ -100,12 +98,7 @@ func (e *editor) rowSlider(slider ui.StepSlider) ui.StepSlider {
 func (e *editor) drawArrangement(screen *ebiten.Image) {
 	d, slider := e.arrangeControls()
 	s := e.arrangement
-	title, button := "new_sheet", sheetLabel("create")
-	if s.Set != 0 {
-		title = "resize_sheet"
-		button = sheetLabel("applySize")
-	}
-	theme.DrawDialog(screen, e.face, d, setsOps[setsOps.index(title)].label, button)
+	theme.DrawDialog(screen, e.face, d, setsOps[setsOps.index("resize_sheet")].label, sheetLabel("applySize"))
 	e.caption(screen, box(d.Body.Min.X, d.Body.Min.Y, 170, 28), fmt.Sprintf("%d columns", s.Columns))
 	e.caption(screen, box(d.Body.Min.X, d.Body.Min.Y+32, 170, 28), fmt.Sprintf("%d rows", s.Rows))
 	theme.DrawStepSlider(screen, e.rowSlider(slider), s.Rows-1)

@@ -37,6 +37,7 @@ func (view *View) PrepareRestore(state history.TileState) (func(saved bool), err
 	}
 	return func(saved bool) {
 		view.project, view.previewLayout, view.selectedTile = state.Project, state.Layout, state.Selected
+		view.tabs.prune(view.project)
 		view.selectedTile = min(view.selectedTile, len(view.project.Tiles)-1)
 		if view.sheet != nil {
 			view.reloadSheet()

@@ -100,6 +100,7 @@ type groupBrowser struct {
 	overridePalette bool
 	strokeProject   *tile.Project
 	strokeAnchor    image.Point
+	brushStatus     string
 }
 
 func (r *Room) syncGroups(p tile.Project) {

@@ -91,7 +91,7 @@ type builtRoom struct {
 	background []byte
 }
 
-func (m Manifest) encodeRooms(graphics *tile.Project, pair tile.PalettePair) (map[string]builtRoom, error) {
+func (m Manifest) encodeRooms(graphics *tile.Project, pair tile.PalettePair, plan bool) (map[string]builtRoom, error) {
 	rooms := map[string]builtRoom{}
 	authored := *graphics
 	mapping := m.compactSheetPatterns(graphics)
@@ -100,6 +100,9 @@ func (m Manifest) encodeRooms(graphics *tile.Project, pair tile.PalettePair) (ma
 			return nil, fmt.Errorf("environment and entities require a tilemap")
 		}
 		return rooms, nil
+	}
+	if !plan && len(graphics.Tiles) > tilemap.PatternLimit {
+		return nil, fmt.Errorf("room artwork needs %d background patterns after reuse, limit %d", len(graphics.Tiles), tilemap.PatternLimit)
 	}
 	// Never append generated patterns into the workspace's backing array.
 	graphics.Tiles = graphics.Tiles[:len(graphics.Tiles):len(graphics.Tiles)]
@@ -114,7 +117,11 @@ func (m Manifest) encodeRooms(graphics *tile.Project, pair tile.PalettePair) (ma
 			if mapping != nil {
 				remapSheetLayers(layers, mapping)
 			}
-			data, extra, err = layers.EncodeProjectBackground(*graphics, pair)
+			if plan {
+				extra, err = layers.PlanBackground(*graphics, pair)
+			} else {
+				data, extra, err = layers.EncodeProjectBackground(*graphics, pair)
+			}
 		}
 		if err != nil {
 			if r.ID != "" {
@@ -126,6 +133,14 @@ func (m Manifest) encodeRooms(graphics *tile.Project, pair tile.PalettePair) (ma
 		rooms[r.ID] = builtRoom{layers: layers, background: data}
 	}
 	return rooms, nil
+}
+
+// PatternLimit reserves name table space when the project has rooms.
+func (m Manifest) PatternLimit() int {
+	if m.Tilemap == nil {
+		return tile.MaxTiles
+	}
+	return tilemap.PatternLimit
 }
 
 // BackgroundUsage counts exported authored slots and the additional patterns
@@ -144,7 +159,7 @@ func (m Manifest) BackgroundUsage() (BackgroundUsage, error) {
 		return BackgroundUsage{}, err
 	}
 
-	if _, err := m.encodeRooms(&graphics, pair); err != nil {
+	if _, err := m.encodeRooms(&graphics, pair, true); err != nil {
 		return BackgroundUsage{}, err
 	}
 	editable := 0
@@ -152,5 +167,5 @@ func (m Manifest) BackgroundUsage() (BackgroundUsage, error) {
 		editable = len(graphics.Catalog.Slots)
 	}
 	slots := len(graphics.Tiles)
-	return BackgroundUsage{Editable: editable, Generated: slots - editable, Slots: slots, PatternBytes: slots * 32, Remaining: max(0, tilemap.PatternLimit-slots)}, nil
+	return BackgroundUsage{Editable: editable, Generated: slots - editable, Slots: slots, PatternBytes: slots * 32, Remaining: max(0, m.PatternLimit()-slots)}, nil
 }

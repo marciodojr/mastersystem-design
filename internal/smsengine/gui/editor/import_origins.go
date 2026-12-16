@@ -5,6 +5,7 @@ import (
 	"image"
 	"image/color"
 
+	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/artwork"
 )
 
@@ -16,9 +17,6 @@ func (a *artImport) pixelStatus(p image.Point, index byte) string {
 	origin := a.origin(p)
 	label := [...]string{"Opaque", "Transparent", "Partial alpha", "Padding"}[origin]
 	kind := "Index"
-	if origin == artwork.Transparent || origin == artwork.Padding {
-		kind = "Backdrop"
-	}
 	for _, edit := range a.edits {
 		if edit.X == p.X && edit.Y == p.Y {
 			kind = "Edited"
@@ -42,8 +40,11 @@ func (a *artImport) originPreview(region image.Rectangle, z int) *image.RGBA {
 			p := image.Pt(x, y)
 			origin := a.origin(p)
 			base := a.review.Grid.RGBAAt(x, y)
-			if edited[p] {
+			if !a.showOrigins || edited[p] {
 				origin = artwork.Opaque
+			}
+			if a.sprite && a.pixelIndex(p) == 0 && origin != artwork.Padding {
+				origin = artwork.Transparent
 			}
 			for j := range z {
 				for i := range z {
@@ -51,10 +52,7 @@ func (a *artImport) originPreview(region image.Rectangle, z int) *image.RGBA {
 					c := base
 					switch origin {
 					case artwork.Transparent:
-						c = color.RGBA{122, 136, 153, 255}
-						if (u/step+v/step)%2 == 0 {
-							c = color.RGBA{189, 201, 214, 255}
-						}
+						c = tilepreview.CheckerColor(u, v, step)
 					case artwork.Padding:
 						c = color.RGBA{46, 48, 70, 255}
 						if (u+v)%8 < 2 {

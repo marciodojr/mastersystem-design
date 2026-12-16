@@ -8,6 +8,7 @@ import (
 
 	"github.com/marciodojr/mastersystem-design/internal/command"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 )
 
@@ -73,6 +74,7 @@ func TestModeCommandsAndFocus(t *testing.T) {
 	for _, mode := range generatedTileModes {
 		e.selectMode(mode.Mode)
 		e.zoomStep = pixelGridMinZoom
+		e.art.selection = image.Rect(0, 0, 1, 1)
 		for _, a := range tileActions[mode.Mode] {
 			if id := mode.Mode.commandID(a.id); a.command != id || !e.commands.Enabled(id) {
 				t.Fatalf("unavailable toolbar command %q", id)
@@ -189,18 +191,16 @@ func TestPencilGestureSwitchAndModal(t *testing.T) {
 	}
 }
 
-func TestSetMenuOpensWorkspaceImport(t *testing.T) {
+func TestSetButtonOpensWorkspaceImport(t *testing.T) {
 	e := commandView(t)
 	opened := false
 	v := &View{e}
 	v.OnImportArtwork(func() { opened = true }, nil)
 	l := e.layout()
-	e.cursor = l.setMenu().Min.Add(image.Pt(2, 2))
-	e.browserInput(l, true)
-	e.cursor = e.menuBounds(l).Row(setsOps.index("artwork")).Min.Add(image.Pt(2, 2))
+	e.cursor = l.setButton(setsOps.index("artwork")).Min.Add(image.Pt(2, 2))
 	e.browserInput(l, true)
 	if !opened || e.browser.menu != "" || e.dirty {
-		t.Fatal("Set menu did not hand off to workspace cleanly")
+		t.Fatal("Set toolbar did not hand off to workspace cleanly")
 	}
 }
 
@@ -288,7 +288,19 @@ func TestActiveColorsSwapShortcut(t *testing.T) {
 	if !swap() || e.selectedColor != 3 || e.secondary != 7 || e.editRevision != revision || e.HasUnsavedChanges() {
 		t.Fatal("second swap did not restore clean state")
 	}
+	// Click the icon in Active colors on the one-tile sheet.
+	panel := l.inspector.Inset(8)
+	e.cursor = image.Pt(panel.Max.X-ui.IconOnlyButtonSize/2, panel.Min.Y+80+tile.Side+28+ui.IconOnlyButtonSize/2)
+	clickSwap := func() { e.inspect(nil, l, true, false) }
+	clickSwap()
+	if e.selectedColor != 7 || e.secondary != 3 || e.editRevision != revision || e.HasUnsavedChanges() {
+		t.Fatal("pointer swap must exchange only the two inks")
+	}
+	if !swap() || e.selectedColor != 3 || e.secondary != 7 || e.editRevision != revision || e.HasUnsavedChanges() {
+		t.Fatal("X must reverse the pointer swap without editing the sheet")
+	}
 	e.startStroke(image.Point{}, false)
+	clickSwap()
 	if swap() || e.selectedColor != 3 || e.secondary != 7 {
 		t.Fatal("swap during a stroke")
 	}
@@ -296,5 +308,57 @@ func TestActiveColorsSwapShortcut(t *testing.T) {
 	e.browser.sheets.search.Focus("")
 	if swap() {
 		t.Fatal("search lost X")
+	}
+}
+
+func TestFillActionPreservesSelection(t *testing.T) {
+	e := commandView(t)
+	l := e.layout()
+	if e.commands.Enabled("tile.editor.fill") {
+		t.Fatal("bucket enabled without selection")
+	}
+	e.execute("tile.editor.select", l)
+	e.startStroke(image.Pt(1, 1), false)
+	e.dragStroke(image.Pt(5, 5))
+	e.gesture.Release()
+	selection := e.art.selection
+	v := &View{e}
+	before := v.CaptureHistory()
+	e.selectedColor = 3
+	e.Events = interaction.Input{Shift: true}
+	e.actions(l, func(a tileAction, r image.Rectangle) {
+		if a.id == "fill" {
+			e.cursor = r.Min.Add(image.Pt(4, 4))
+		}
+	})
+	e.toolbarInput(l, true)
+	if e.sheet.pixels[0][9] != 3 || e.sheet.pixels[0][18] != 0 || e.sheet.pixels[0][0] != 0 || e.art.selection != selection {
+		t.Fatal("outline")
+	}
+	after := v.CaptureHistory()
+	v.RestoreHistory(before)
+	if e.art.selection != selection || e.sheet.pixels[0][9] != 0 {
+		t.Fatal("undo lost selection")
+	}
+	v.RestoreHistory(after)
+	e.selectedColor = 5
+	e.Events = interaction.Input{Keys: []string{"Enter"}}
+	if !e.toolbarInput(l, false) || e.sheet.pixels[0][18] != 5 || e.art.selection != selection || e.tool != "select" {
+		t.Fatal("reuse after redo")
+	}
+}
+
+func TestEmptyFillKeepsWand(t *testing.T) {
+	e := commandView(t)
+	l := e.layout()
+	e.execute("tile.editor.wand", l)
+	e.execute("tile.editor.fill", l)
+	if e.toolbarShortcut(l, pressed("tile.editor.fill")) || e.toolbarShortcut(l, pressed("confirm")) || e.tool != "wand" {
+		t.Fatal("empty fill must not activate a drawing tool")
+	}
+	e.startStroke(image.Point{}, false)
+	e.gesture.Release()
+	if e.dirty || e.art.selection.Empty() || !e.commands.Enabled("tile.editor.fill") {
+		t.Fatal("wand must only select")
 	}
 }

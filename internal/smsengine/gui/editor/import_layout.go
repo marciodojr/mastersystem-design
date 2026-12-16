@@ -8,7 +8,7 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
 )
 
-var importTools = []string{"undo", "redo", "pencil", "pick", "erase", "reset", "selectPixels", "selectTiles", "fillSelection", "eraseSelection", "crop", "uncrop", "lines", "origins", "smaller", "fit", "larger"}
+var importTools = []string{"undo", "redo", "pencil", "pick", "erase", "reset", "selectPixels", "selectTiles", "line", "wand", "fillSelection", "crop", "uncrop", "lines", "origins", "smaller", "fit", "larger"}
 var importViews = []string{"original", "indexed"}
 var cropTools = []string{"full", "cancelCrop", "useCrop"}
 
@@ -22,7 +22,7 @@ var importSections = [...]struct {
 	height int
 }{
 	{"info", 298},
-	{"settings", importOptionsTop + 3*importOptionHeight + ui.PanelButtonGap},
+	{"settings", importOptionsTop + 2*importOptionHeight + ui.PanelButtonGap},
 	{"colors", 4 * (ui.PanelButtonHeight + ui.PanelButtonGap)},
 	{"destination", 318},
 }
@@ -123,8 +123,7 @@ func (a *artImport) layout(size image.Point) importLayout {
 				l.controls["native"] = option(top, 0, 2)
 				l.controls["ratio"] = option(top, 1, 2)
 			}
-			l.controls["optimize"] = option(top+importOptionHeight, 0, 1)
-			l.controls["exact"] = option(top+2*importOptionHeight, 0, 1)
+			l.controls["exact"] = option(top+importOptionHeight, 0, 1)
 		case "colors":
 			const stride = ui.PanelButtonHeight + ui.PanelButtonGap
 			l.controls["palette0"] = row(y, 0, 2)
@@ -133,7 +132,7 @@ func (a *artImport) layout(size image.Point) importLayout {
 				l.swatches[i] = row(y+(1+i/8)*stride, i%8, 8)
 				l.controls[id] = l.swatches[i]
 			}
-			l.controls["background"] = row(y+3*stride, 0, 1)
+			l.controls["sprite"] = row(y+3*stride, 0, 1)
 		case "destination":
 			for i, id := range []string{"none", "base", "scenery"} {
 				l.controls[id] = row(y, i, 3)

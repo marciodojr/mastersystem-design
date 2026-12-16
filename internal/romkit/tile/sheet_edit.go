@@ -1,6 +1,9 @@
 package tile
 
-import "fmt"
+import (
+	"fmt"
+	"slices"
+)
 
 // SheetFor returns the saved drawing independently of browser order.
 func (p Project) SheetFor(set SetID) (Sheet, bool) {
@@ -32,10 +35,10 @@ func (p Project) SheetPixels(set SetID) ([]Tile, error) {
 	return pixels, nil
 }
 
-// EditSheet plans a stroke in display order without mutating the live project.
-// A local change only redirects sheet references. Existing slots may be in use
-// by rooms, sprites or game code even if they occur just once in this sheet.
-func (p Project) EditSheet(set SetID, pixels []Tile, shared bool) (Project, error) {
+// EditSheet commits exactly the displayed pixels. A position that already
+// owns its ID keeps it, including references from Maps and sprites. Older
+// sheets may share IDs. Give only the edited occurrences private storage.
+func (p Project) EditSheet(set SetID, pixels []Tile) (Project, error) {
 	before, err := p.SheetPixels(set)
 	if err != nil {
 		return Project{}, err
@@ -45,81 +48,76 @@ func (p Project) EditSheet(set SetID, pixels []Tile, shared bool) (Project, erro
 	}
 	next := p.Clone()
 	s, _ := next.SheetFor(set)
-	slots := next.patterns(s)
-	original := p.patterns(s)
-	if shared {
-		// Transform a numbered tile to map visible positions back to stored pixels.
-		var addresses Tile
-		for i := range addresses {
-			addresses[i] = byte(i)
+	counts := s.occurrences()
+	// Reserve space before taking pointers into Stored.
+	splits := 0
+	for i, c := range s.Cells {
+		if counts[c.TileID] > 1 && before[i] != pixels[i] {
+			splits++
 		}
-		for i, c := range s.Cells {
-			if before[i] == pixels[i] {
-				continue
-			}
-			indices := c.Transform.Apply(addresses)
-			slot := slots[c.TileID]
-			for j, v := range pixels[i] {
-				if v == before[i][j] {
-					continue
-				}
-				k := indices[j]
-				stored := &slot[k]
-				if *stored != original[c.TileID][k] && *stored != v {
-					return Project{}, fmt.Errorf("conflicting colors on tile %d, pixel %d. Detach a cell first", c.TileID, k)
-				}
-				*stored = v
-			}
+	}
+	s.Stored = slices.Grow(s.Stored, splits)
+	patterns := next.patterns(s)
+	for i, c := range s.Cells {
+		if before[i] == pixels[i] {
+			continue
 		}
-	} else {
-		matches := make(map[Tile]SheetCell)
-		index := func(id TileID, pixels Tile) {
-			for _, t := range Orientations() {
-				if t != Identity && !s.Optimize {
-					break
-				}
-				pattern := t.Apply(pixels)
-				if _, ok := matches[pattern]; !ok {
-					matches[pattern] = SheetCell{TileID: id, Transform: t}
-				}
-			}
+		// Undo the display transform before writing to the pattern. Reflections
+		// and half turns are their own inverse.
+		inverse := c.Transform
+		switch inverse {
+		case Rotate90:
+			inverse = Rotate270
+		case Rotate270:
+			inverse = Rotate90
 		}
-		for i, slot := range next.Catalog.Slots {
-			if slot.Set == set {
-				index(slot.ID, next.Tiles[i])
-			}
+		pattern := inverse.Apply(pixels[i])
+		if counts[c.TileID] == 1 {
+			*patterns[c.TileID] = pattern
+			continue
 		}
-		for _, entry := range s.Stored {
-			index(entry.ID, entry.Pixels)
+		id, err := next.storeArtwork(&s, pattern)
+		if err != nil {
+			return Project{}, err
 		}
-		deferred := len(s.Stored) > 0
-		for i, pattern := range pixels {
-			if pattern == before[i] {
-				continue
-			}
-			match, ok := matches[pattern]
-			if !ok {
-				if deferred {
-					id, err := next.store(&s, pattern)
-					if err != nil {
-						return Project{}, err
-					}
-					index(id, pattern)
-				} else if err := next.AddTiles(set, []Tile{pattern}); err != nil {
-					return Project{}, err
-				} else {
-					index(next.Catalog.Slots[len(next.Tiles)-1].ID, pattern)
-				}
-				match = matches[pattern]
-			}
-			s.Cells[i].TileID, s.Cells[i].Transform = match.TileID, match.Transform
-		}
+		s.Cells[i].TileID = id
 	}
 	next.replaceSheet(s)
-	if err := next.Validate(); err != nil {
-		return Project{}, err
+	return next, next.Validate()
+}
+
+func (s Sheet) occurrences() map[TileID]int {
+	counts := make(map[TileID]int)
+	for _, c := range s.Cells {
+		counts[c.TileID]++
 	}
-	return next, nil
+	return counts
+}
+
+// PatternUsage describes the sheet alone. The ROM builder also accounts for
+// pinned slots, other rooms, sprite references and generated composites.
+type PatternUsage struct {
+	Cells   int `json:"cells"`
+	Unique  int `json:"unique"`
+	Flipped int `json:"flipped"`
+}
+
+func (p Project) SheetUsage(set SetID) (PatternUsage, error) {
+	pixels, err := p.SheetPixels(set)
+	if err != nil {
+		return PatternUsage{}, err
+	}
+	usage := PatternUsage{Cells: len(pixels)}
+	index := make(map[Tile]int)
+	for _, pattern := range pixels {
+		if _, flip, ok := MatchFlips(index, pattern); !ok {
+			index[pattern] = len(index)
+		} else if flip != Identity {
+			usage.Flipped++
+		}
+	}
+	usage.Unique = len(index)
+	return usage, nil
 }
 
 // WithSheetPalette changes the color slot of individual sheet occurrences.

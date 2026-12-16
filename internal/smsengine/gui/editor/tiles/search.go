@@ -27,8 +27,7 @@ func (d *searchDelay) ready(now time.Time, before, query string, in interaction.
 	return !in.Left.Clicked && d.Due(now)
 }
 
-func (e *editor) editSearch(field *interaction.TextInput, bounds image.Rectangle, clicked bool, value string) (string, bool) {
-	in := e.Events
+func (e *editor) editSearch(in interaction.Input, field *interaction.TextInput, bounds image.Rectangle, clicked bool, value string) (string, bool) {
 	in.Cursor = e.cursor
 	in.Left.Clicked = clicked
 	ui.TextInputPointer(e.face, field, in, bounds, value)

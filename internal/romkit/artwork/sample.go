@@ -108,10 +108,13 @@ func smsSource(decoded image.Image, preserve bool) *image.NRGBA {
 
 func channels(c byte) [3]int { return [3]int{int(c&3) * 85, int(c>>2&3) * 85, int(c>>4&3) * 85} }
 
-func nearest(rgb [3]int, palette [tile.Colors]byte) []byte {
+func nearest(rgb [3]int, palette [tile.Colors]byte, reserveZero bool) []byte {
 	best := 3*255*255 + 1
 	var matches []byte
 	for i, c := range palette {
+		if reserveZero && i == 0 {
+			continue
+		}
 		d := 0
 		for j, v := range channels(c) {
 			delta := rgb[j] - v

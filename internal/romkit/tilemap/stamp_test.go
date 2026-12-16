@@ -2,6 +2,7 @@ package tilemap
 
 import (
 	"image"
+	"reflect"
 	"testing"
 
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
@@ -48,5 +49,47 @@ func TestSheetStampRotationAndAtomicBounds(t *testing.T) {
 	l.Visual[at.Y+1][at.X].Tile++
 	if _, _, ok := base.Match(l, at, 0); ok {
 		t.Fatal("picked a partial group")
+	}
+}
+
+func TestGroupPlacementsFollowPosition(t *testing.T) {
+	p := tile.NewProject()
+	p.EnsureCatalog()
+	p.Tiles[0][0] = 4
+	p.Catalog.Sheets = []tile.Sheet{{Set: 1, Columns: 3, Rows: 1, Cells: []tile.SheetCell{{TileID: 1}, {TileID: 1, Transform: tile.FlipHorizontal, Palette: 1}, {TileID: 1}}}}
+	old := p.Clone()
+	region := image.Rect(1, 0, 2, 1)
+	stamp, draft, err := SheetStamp(p, 1, region, tile.Rotate90, nil, true, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(p, old) {
+		t.Fatal("preview changed source")
+	}
+	again, draft2, err := SheetStamp(draft, 1, region, tile.Identity, nil, false, false)
+	if err != nil || !reflect.DeepEqual(draft, draft2) {
+		t.Fatal("repeat allocated", err)
+	}
+	pixels, _ := draft.SheetPixels(1)
+	pixels[1][9] = 3
+	next, err := draft.EditSheet(1, pixels)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, c := range []Cell{stamp.Cells[0].Cell, again.Cells[0].Cell} {
+		want := pixels[1]
+		if i == 0 {
+			want = tile.Rotate90.Apply(want)
+		}
+		if c.Palette != 1 || c.Transform.Apply(next.Tiles[c.Tile]) != want {
+			t.Fatal("placement lost source", c)
+		}
+	}
+	if next.Tiles[0] != old.Tiles[0] {
+		t.Fatal("legacy references changed")
+	}
+	got, _ := next.SheetPixels(1)
+	if !reflect.DeepEqual(got, pixels) {
+		t.Fatal("leaked into neighbor")
 	}
 }

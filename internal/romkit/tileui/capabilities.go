@@ -66,8 +66,8 @@ type Tool struct {
 
 func Tools() []Tool {
 	return []Tool{
-		{ID: "pencil", Drag: true}, {ID: "erase", Drag: true}, {ID: "pick"}, {ID: "fill"},
-		{ID: "line", Drag: true}, {ID: "rect", Drag: true}, {ID: "solid", Drag: true}, {ID: "select", Drag: true}, {ID: "select_tiles", Drag: true},
+		{ID: "pencil", Drag: true}, {ID: "erase", Drag: true}, {ID: "pick"},
+		{ID: "line", Drag: true}, {ID: "wand"}, {ID: "select", Drag: true}, {ID: "select_tiles", Drag: true},
 	}
 }
 
@@ -75,7 +75,7 @@ func Tools() []Tool {
 func (scope Scope) Commands() []string {
 	switch scope {
 	case Editor:
-		ids := []string{"flip_horizontal", "flip_vertical", "rotate_left", "rotate_right", "shift", "clear", "minus", "fit", "plus", "grid", "edges", "swap"}
+		ids := []string{"fill", "flip_horizontal", "flip_vertical", "rotate_left", "rotate_right", "shift", "clear", "select_all", "minus", "fit", "plus", "grid", "edges", "swap"}
 		for _, tool := range Tools() {
 			ids = append(ids, tool.ID)
 		}
@@ -85,7 +85,7 @@ func (scope Scope) Commands() []string {
 	case Library:
 		return []string{"sort", "list", "minus", "plus"}
 	case Browser:
-		return []string{"sets", "cut", "copy", "paste"}
+		return []string{"cut", "copy", "paste"}
 	}
 	return nil
 }

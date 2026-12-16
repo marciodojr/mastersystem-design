@@ -48,7 +48,7 @@ func (e *editor) mapBank(slot int) [tile.Colors]byte {
 	return e.project.Palette
 }
 
-func (e *editor) palette() [tile.Colors]byte { return e.bank(e.colors.bank) }
+func (e *editor) palette() [tile.Colors]byte { return e.bank(e.spritePreview() || e.colors.bank) }
 
 func (v *View) OnOpenPalette(open func(slot, ink int)) { v.openPalette = open }
 
@@ -140,10 +140,10 @@ func (e *editor) inspect(s *ebiten.Image, l editorLayout, left, right bool) {
 			all := box(head.Max.X-86, y, 86, 26)
 			head.Max.X = all.Min.X - 4
 			if button(all, tileLabels["select_all"], false) {
-				e.focusGroup(image.Rectangle{Max: e.art.bounds().Max.Div(8)})
+				e.dispatch("select_all", l)
 				return
 			}
-			ui.Hint(s, all, "Select every tile in the set")
+			ui.Hint(s, all, interaction.Shortcut("tile.editor.select_all").Hint("Select every tile in the set"))
 		}
 		if left && hit(head) {
 			p.toggled[i] = !p.toggled[i]
@@ -251,7 +251,7 @@ func (e *editor) inspect(s *ebiten.Image, l editorLayout, left, right bool) {
 			for j, index := range []byte{e.selectedColor, e.secondary} {
 				xx := x + j*(w-2*ui.IconOnlyButtonSize-ui.ButtonMargin)/2
 				if s != nil {
-					rect(s, box(xx, y, 36, 36), tilepreview.Color(pal[index]))
+					tilepreview.DrawInk(s, box(xx, y, 36, 36), pal[index], e.spritePreview() && index == 0)
 					border(s, box(xx, y, 36, 36), 1, theme.Text)
 					e.caption(s, box(xx+40, y, 68, 36), fmt.Sprintf("%s %X", []string{"L", "R"}[j], index))
 				}
@@ -307,10 +307,14 @@ func (e *editor) inspect(s *ebiten.Image, l editorLayout, left, right bool) {
 				if s == nil {
 					continue
 				}
-				rect(s, b, tilepreview.Color(v))
+				tilepreview.DrawInk(s, b, v, e.spritePreview() && j == 0)
 				ui.Pointer(s, b)
 				if ui.Hovered(s, b) {
-					ui.Hint(s, b, fmt.Sprintf("Ink %X · Left click for primary, right click for secondary", j))
+					name := fmt.Sprintf("Ink %X", j)
+					if e.spritePreview() && j == 0 {
+						name += " · Transparent"
+					}
+					ui.Hint(s, b, name+" · Left click for primary, right click for secondary")
 				}
 				if hit(b) {
 					border(s, b, 2, theme.Text)
@@ -335,14 +339,20 @@ func (e *editor) inspect(s *ebiten.Image, l editorLayout, left, right bool) {
 			if s != nil {
 				var seen [16]bool
 				count := 0
-				for _, v := range e.project.Tiles[e.selectedTile] {
+				pixels := e.project.Tiles[e.selectedTile]
+				name := e.project.SetForSlot(e.selectedTile).Name
+				if d := e.sheet; d != nil {
+					pixels = d.pixels[d.active]
+					name = fmt.Sprintf("Column %d · Row %d", d.active%d.layout.Columns+1, d.active/d.layout.Columns+1)
+				}
+				for _, v := range pixels {
 					if !seen[v] {
 						seen[v] = true
 						count++
 					}
 				}
-				e.caption(s, box(x, y, w, 22), fmt.Sprintf("#%d   %s", e.tileID(e.selectedTile), e.project.SetForSlot(e.selectedTile).Name))
-				e.caption(s, box(x, y+23, w, 22), fmt.Sprintf("8 × 8    %d indexes    32 bytes", count))
+				e.caption(s, box(x, y, w, 22), name)
+				e.caption(s, box(x, y+23, w, 22), fmt.Sprintf("8 × 8    %d inks", count))
 			}
 		}
 		y += h

@@ -63,7 +63,7 @@ Use sibling YAML filenames. To rename a module, rename the file and update the r
 
 ### Common changes
 
-For Tiles, the editor and Import use the same pixel and tile selection icons, [grid math](../internal/edit/grid.go) and [selection overlay](../internal/frontend/ui/selected_cell.go). Keep their command bindings and state local. In Import, Fill uses the selected ink and Erase selection uses the assigned backdrop. Both replace a region in one draft edit. Editor constrains edits to the selected pixels. Selection and browser navigation stay outside asset history. The editor opens sheets exclusively. Use the same registered clipboard commands for keyboard and context menu actions. Keep hardware allocation and ordering in the [pattern planner](../internal/romkit/rombuild/patterns.go).
+For Tiles, the editor and Import use the same pixel and tile selection icons, [grid math](../internal/edit/grid.go) and [selection overlay](../internal/frontend/ui/selected_cell.go). Keep their command bindings and state local. Both canvases use **E** for freehand erasing and **Delete** for a selection. Erasing writes ink 0. Require an explicit selection for Delete, including after **Ctrl+A**. Keep these shortcuts out of text fields and the read-only Original view. In Import, each fill, eraser drag or selection deletion makes one draft edit. Editor constrains edits to the selected pixels. Selection and browser navigation stay outside asset history. The editor opens sheets exclusively. Use the same registered clipboard commands for keyboard and context menu actions. Keep hardware allocation and ordering in the [pattern planner](../internal/romkit/rombuild/patterns.go).
 
 | Goal | Source | Change |
 |---|---|---|
@@ -237,6 +237,20 @@ Use `ui.LayoutWorkspaceToolbar` for the secondary bar below application navigati
 Keep the same format when entering a temporary tool such as [Import](images/frontend/import-1160.png) or [Crop](images/tiles-import-crop.png). Pass the toolbar's format to [the renderer](../internal/smsengine/gui/editor/tiles/toolbar.go) so the drawn icon and hit target agree.
 
 Use `icon_name` for the default icon above a visible name (76 × 50 logical pixels). Use `icon_only` for a centered icon in a square (36 × 36). Both formats use the same 18-pixel icon area, button states and tooltip descriptions. The [theme](../internal/frontend/ui/theme.yaml) sets `button_width`, `button_height` and `icon_only_button_size`. Use `ButtonFormat.Size` for layout and `Theme.DrawToolbarButton` for drawing. The existing `Theme.DrawIconButton` uses `icon_name`.
+
+## Independent drawing in Tiles
+
+Pass the image and drawing settings to ROMKit’s [ImportSheet](../internal/romkit/artwork/convert.go). ROMKit owns pattern matching and reuse. Tiles displays the returned artwork and usage estimates without choosing an optimization strategy.
+
+The **Background** and **Sprite** buttons in the sheet header select a per-tab preview. Use the assigned slot and all 16 inks in Background. In Sprite use palette 1 and show ink 0 as a checkerboard everywhere, including the inspector. Keep assignments intact, including while drawing. A preview change never marks a project dirty or enters Undo history. Only the explicit **Sprite artwork** import option reserves index 0 during conversion. Keep that rule in [ROMKit](../internal/romkit/artwork/convert.go).
+
+**A drawing operation changes only the pixels it targets.** Identical, flipped, rotated or blank cells remain independently editable. Rendering optimizations must never change what the artist can edit. This rule applies to every tool, clipboard operation, import, library round trip and future control.
+
+- Keep one displayed 8 × 8 block per sheet position during a gesture. Commit its final pixels once through [ROMKit](../internal/romkit/tile/sheet_edit.go). A cancelled gesture changes nothing. The user never needs to identify a pattern, detach a cell or approve a shared write.
+- Tiles owns drawing and group definitions. Map owns placement of saved artwork. Use the [Map brush](../internal/smsengine/gui/editor/maps/placement.go) for whole sets and named groups. Import keeps its own destination preview.
+- A named group describes a rectangle. Two groups overlapping the same position see the same artwork. Two positions with matching pixels stay independent. Repeated Map placements follow their source position.
+- Save preserves artwork and references. Report potential reuse separately from project-wide costs. Compute hardware slots in the [export view](../internal/romkit/rombuild/sheet_export.go). Keep capacity warnings out of the gesture path.
+- For each editing control, test a repeated, transformed pattern with an untouched neighbor. Compare the complete displayed pixel matrix against the intended edit, then check one-step Undo, Redo, Save, reopen and discard. Test placement and exported rendering when references change. See the [decision and evidence](milestones/115-independent-drawing.md).
 
 ## Tile Editor mode configuration
 

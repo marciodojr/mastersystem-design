@@ -20,12 +20,6 @@ func (w *workspace) Draw(screen *ebiten.Image) {
 		w.drawBrowser(screen, w.folderBrowser)
 		return
 	}
-	if w.placing != nil {
-		w.DrawShell(screen, w.statusBar())
-		w.drawSheetPlacement(screen)
-		w.DrawDialog(screen)
-		return
-	}
 	if w.importVisible() {
 		if w.importer.folder == "" {
 			w.DrawShell(screen, w.statusBar())

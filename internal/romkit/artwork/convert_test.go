@@ -408,3 +408,34 @@ func TestReviewPixelOrigins(t *testing.T) {
 		t.Fatal(src.Origins, err)
 	}
 }
+
+func TestSpriteConversionReservesZero(t *testing.T) {
+	src := image.NewNRGBA(image.Rect(0, 0, 5, 1))
+	src.Set(0, 0, color.Black)
+	src.Set(1, 0, color.White)
+	src.Set(2, 0, color.NRGBA{A: 128})
+	src.Set(4, 0, color.Black)
+	data := encode(t, src)
+	recipe := Recipe{Name: "Sprite", Sprite: true, Native: true, Columns: 1, Rows: 1, Slot: 1, Palette: [16]byte{0, 1, 63, 0},
+		Corrections: []Correction{{Pixel: Pixel{X: 4, Y: 0, Index: 0}, Scope: "local"}}}
+	got := checkReplay(t, data, nil, recipe, make([]byte, 64))
+	if got.Cells[0].Palette != 1 || got.Patterns[0] != (tile.Tile{3, 2, 3}) {
+		t.Fatal("opaque, partial, transparent, erased and padded pixels", got.Patterns)
+	}
+	recipe.Slot = 0
+	if _, err := Convert(data, nil, recipe, nil); err == nil {
+		t.Fatal("accepted palette 0")
+	}
+	recipe.Slot = 1
+	bg := byte(4)
+	recipe.Background = &bg
+	if _, err := Convert(data, nil, recipe, nil); err == nil {
+		t.Fatal("accepted a nonzero transparent index")
+	}
+	recipe.Sprite = false
+	recipe.Background = new(byte)
+	normal := checkReplay(t, data, nil, recipe, nil)
+	if normal.Patterns[0][0] != 0 || normal.Patterns[0][3] != 0 {
+		t.Fatal("palette 1 backgrounds must still allow index zero")
+	}
+}

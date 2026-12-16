@@ -3,6 +3,7 @@ package tileset
 import (
 	"github.com/marciodojr/mastersystem-design/internal/romkit/assetlibrary"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
 )
 
 // LibrarySheet resolves a layout against the previewed patterns.
@@ -21,5 +22,5 @@ func ImportLibrarySet(dst *tile.Project, name string, lib assetlibrary.Library, 
 	if err != nil {
 		return err
 	}
-	return dst.ImportSet(name, entry.ID, source)
+	return dst.ImportSheet(name, entry.ID, source, tilemap.PatternLimit)
 }

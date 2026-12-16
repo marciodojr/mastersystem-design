@@ -78,6 +78,12 @@ def exercise(window, folder):
         # Allow the desktop to finish the resize before sending the first rail click.
         time.sleep(1.5)
         compare(window, folder, "tiles", width, height)
+        sprite_x = 712 if width == 1160 else 498
+        click(window, sprite_x, 171)
+        compare(window, folder, "tiles-sprite", width, height)
+        command("xdotool", "key", "Delete")  # No selection, no edit
+        click(window, sprite_x - 88, 171)
+        compare(window, folder, "tiles", width, height)
         click(window, 49, 349)  # Import below the single toolbar row
         compare(window, folder, "import", width, height)
         click(window, 160, 171)  # Original
@@ -85,10 +91,10 @@ def exercise(window, folder):
         click(window, 244, 171)  # Indexed
         check_focus(window, folder / f"indexed-{width}.png", 244, 156)
         center = width // 2
-        click(window, center + 80, 105)  # Crop
+        click(window, center + 100, 105)  # Crop
         check_focus(window, folder / f"crop-{width}.png", center + 40, 85)  # Use crop
         click(window, center, 105)  # Cancel crop
-        check_focus(window, folder / f"back-{width}.png", center + 80, 85)
+        check_focus(window, folder / f"back-{width}.png", center + 100, 85)
         if width == 1160:
             click(window, 958, 750)  # Cancel Import
         else:

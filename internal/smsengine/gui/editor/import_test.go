@@ -336,18 +336,18 @@ func TestImportTabNavigation(t *testing.T) {
 			}
 		}
 	}
-	for _, id := range []string{"columns", "rows", "columnsSlider", "rowsSlider", "native", "ratio", "optimize", "exact", "colors", "palette0", "palette1"} {
+	for _, id := range []string{"columns", "rows", "columnsSlider", "rowsSlider", "native", "ratio", "exact", "colors", "palette0", "palette1"} {
 		tab(false, id)
 	}
 	for i := range 16 {
 		tab(false, swatchIDs[i])
 	}
-	for _, id := range []string{"background", "destination", "none", "base", "scenery", "original", "indexed", "grid", "preview"} {
+	for _, id := range []string{"sprite", "destination", "none", "base", "scenery", "original", "indexed", "grid", "preview"} {
 		tab(false, id)
 	}
 	tab(false, "cancel")
 	tab(false, "apply")
-	for _, id := range []string{"pencil", "pick", "erase", "selectPixels", "selectTiles", "crop", "lines", "origins", "smaller", "fit", "larger", "info", "settings", "name"} {
+	for _, id := range []string{"pencil", "pick", "erase", "selectPixels", "selectTiles", "line", "wand", "crop", "lines", "origins", "smaller", "fit", "larger", "info", "settings", "name"} {
 		tab(false, id)
 	}
 	tab(true, "settings")
@@ -886,27 +886,108 @@ func TestImportBasePreservesMissingAssets(t *testing.T) {
 	}
 }
 
-func TestImportBackdropIndependentOfInk(t *testing.T) {
-	w := openGraphicsFixture(t, "grimoires")
+func TestImportSpriteConversion(t *testing.T) {
+	w := openGraphicsFixture(t, "gopickuproom")
 	w.selectArtwork(importFixture(t, w))
 	a := w.importer
 	l := a.layout(w.Size)
-	pick := func(index int) { importClick(t, w, l.swatches[index].Min.Add(image.Pt(6, 6))) }
-	check := func(ink, backdrop byte) {
-		t.Helper()
-		if a.ink != ink || a.background != backdrop || a.review == nil {
-			t.Fatalf("ink %d, backdrop %d, preview %s", a.ink, a.background, a.message)
-		}
-		if b := a.review.Result.Recipe.Background; b == nil || *b != backdrop {
-			t.Fatalf("expected backdrop %d in conversion", backdrop)
+	click := func(id string) { t.Helper(); importClick(t, w, l.controls[id].Min.Add(image.Pt(5, 5))) }
+	click("native")
+	click("ink4")
+	original := a.review.Result
+	click("sprite")
+	if a.review == nil || !a.sprite || a.enabled("palette0") || a.ink != 4 {
+		t.Fatal("sprite conversion", a.message)
+	}
+	recipe := a.review.Result.Recipe
+	if !recipe.Sprite || recipe.Slot != 1 || recipe.Background == nil || *recipe.Background != 0 {
+		t.Fatal("wrong sprite palette")
+	}
+	for y := range 16 {
+		for x := range 16 {
+			if a.pixelIndex(image.Pt(x, y)) == 0 {
+				t.Fatalf("opaque pixel lost at %d,%d", x, y)
+			}
 		}
 	}
-	pick(4)
-	check(4, 0)
-	importClick(t, w, l.controls["background"].Min.Add(image.Pt(6, 6)))
-	check(4, 4)
-	pick(11)
-	check(11, 4)
+	click("sprite")
+	if !reflect.DeepEqual(original, a.review.Result) || a.ink != 4 || w.hasUnsavedChanges() {
+		t.Fatal("background conversion changed")
+	}
+	click("sprite")
+	if err := w.applyImport(); err != nil {
+		t.Fatal(err)
+	}
+	sheet, ok := w.tiles.CaptureHistory().Project.SheetFor(w.tiles.ActiveSheet())
+	if !ok || sheet.Cells[0].Palette != 1 {
+		t.Fatal("sprite palette lost on apply")
+	}
+}
+
+func TestImportEraseGestureAndShortcuts(t *testing.T) {
+	w := openGraphicsFixture(t, "gopickuproom")
+	w.selectArtwork(importFixture(t, w))
+	a := w.importer
+	key := func(k string, primary bool) {
+		t.Helper()
+		if err := w.dispatch(interaction.Input{Primary: primary, Keys: []string{k}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	key("A", true)
+	if len(a.selection) != 0 {
+		t.Fatal("field select-all leaked into sheet")
+	}
+	l := a.layout(w.Size)
+	importClick(t, w, l.controls["native"].Min)
+	importClick(t, w, l.controls["sprite"].Min)
+	key("Delete", false)
+	if len(a.edits) != 0 || a.enabled("clear") {
+		t.Fatal("delete without selection")
+	}
+	key("E", false)
+	b, z := a.gridBounds(l.grid)
+	point := func(x int) image.Point { return b.Min.Add(image.Pt(x, 1).Mul(z)) }
+	start := func() {
+		w.updateImport(interaction.Input{Cursor: point(2), Left: interaction.Button{Clicked: true, Down: true}})
+	}
+	start()
+	key("Escape", false)
+	if len(a.edits) != 0 || a.erasing != nil || w.importer != a {
+		t.Fatal("cancel stroke")
+	}
+	start()
+	w.updateImport(interaction.Input{Cursor: point(9)})
+	if len(a.edits) != 8 || a.draftHistory.Len(false) != 1 || a.ink != 1 {
+		t.Fatal("drag did not form one erasure", len(a.edits))
+	}
+	for x := range 16 {
+		if (a.pixelIndex(image.Pt(x, 1)) == 0) != (x >= 2 && x <= 9) {
+			t.Fatal("stroke", x)
+		}
+	}
+	key("Z", true)
+	if len(a.edits) != 0 {
+		t.Fatal("undo eraser")
+	}
+	key("Y", true)
+	if len(a.edits) != 8 {
+		t.Fatal("redo eraser")
+	}
+	key("A", true)
+	key("Delete", false)
+	if len(a.edits) != 256 || w.hasUnsavedChanges() {
+		t.Fatal("clear draft only")
+	}
+	key("Z", true)
+	if len(a.edits) != 8 {
+		t.Fatal("undo full erase")
+	}
+	importClick(t, w, l.controls["original"].Min)
+	key("Delete", false)
+	if len(a.edits) != 8 {
+		t.Fatal("edited original")
+	}
 }
 
 func TestImportSelectionHistory(t *testing.T) {
@@ -924,31 +1005,21 @@ func TestImportSelectionHistory(t *testing.T) {
 		w.updateImport(interaction.Input{})
 	}
 	key := func(key string) { w.updateImport(interaction.Input{Primary: true, Keys: []string{key}}) }
-	a.ink = 4
-	click("background")
 	a.ink = 11
-	click("undo")
-	if a.background != 0 || a.ink != 11 {
-		t.Fatal("undo changed selected ink or failed to restore backdrop")
-	}
-	click("redo")
-	if a.background != 4 {
-		t.Fatal("redo backdrop")
-	}
 	click("selectTiles")
 	before := a.review
 	drag(image.Pt(0, 0), image.Pt(9, 0), image.Pt(9, 9), image.Pt(9, 0))
-	if len(a.selection) != 2 || a.review != before || a.draftHistory.Len(false) != 1 {
+	if len(a.selection) != 2 || a.review != before || a.draftHistory.Len(false) != 0 {
 		t.Fatal("selection changed draft")
 	}
-	click("eraseSelection")
-	if len(a.edits) != 128 || a.draftHistory.Len(false) != 2 || w.hasUnsavedChanges() {
+	w.updateImport(interaction.Input{Keys: []string{"Delete"}})
+	if len(a.edits) != 128 || a.draftHistory.Len(false) != 1 || w.hasUnsavedChanges() {
 		t.Fatal("batch fill must be one draft edit", len(a.edits), a.message)
 	}
 	for y := range 16 {
 		for x := range 16 {
 			p := image.Pt(x, y)
-			if (a.pixelIndex(p) == 4) != (y < 8) {
+			if y < 8 && a.pixelIndex(p) != 0 || y >= 8 && a.review.Grid.RGBAAt(x, y) != before.Grid.RGBAAt(x, y) {
 				t.Fatal("incorrect local fill", p)
 			}
 		}
@@ -985,8 +1056,8 @@ func TestImportSelectionHistory(t *testing.T) {
 			t.Fatal("fill must use the selected ink", edit)
 		}
 	}
-	if a.background != 4 || a.ink != 11 || a.enabled("eraseSelection") || a.enabled("fillSelection") {
-		t.Fatal("fill changed colors or retained the selection")
+	if a.ink != 11 || !a.enabled("clear") || !a.enabled("fillSelection") {
+		t.Fatal("fill changed colors or lost the selection")
 	}
 	if len(a.edits) != 15 || a.enabled("redo") || w.canRestore(false) {
 		t.Fatal("branch leaked to project history")
@@ -997,13 +1068,13 @@ func TestImportSelectionHistory(t *testing.T) {
 		t.Fatal("undo reset")
 	}
 	drag(image.Pt(6, 1), image.Pt(10, 3))
-	click("eraseSelection")
-	if len(a.edits) != 15 || a.enabled("eraseSelection") || a.enabled("fillSelection") {
-		t.Fatal("erase must replace corrections and clear the selection")
+	w.updateImport(interaction.Input{Keys: []string{"Delete"}})
+	if len(a.edits) != 15 || !a.enabled("clear") || !a.enabled("fillSelection") {
+		t.Fatal("erase must replace corrections and keep the selection")
 	}
 	for _, edit := range a.edits {
-		if edit.Index != 4 {
-			t.Fatal("erase must use the assigned backdrop", edit)
+		if edit.Index != 0 {
+			t.Fatal("erase must use zero", edit)
 		}
 	}
 	click("undo")
@@ -1109,5 +1180,139 @@ func TestImportSelectionScope(t *testing.T) {
 	w.updateImport(interaction.Input{})
 	if !a.selection[image.Pt(2, 2)] || len(a.selection) != 1 || len(a.edits) > 0 || w.hasUnsavedChanges() || !reflect.DeepEqual(before, w.tiles.CaptureHistory()) {
 		t.Fatal("selection escaped the draft")
+	}
+}
+
+func TestImportSelectionShapes(t *testing.T) {
+	w := openGraphicsFixture(t, "gopickuproom")
+	w.selectArtwork(importFixture(t, w))
+	a := w.importer
+	l := a.layout(w.Size)
+	click := func(id string) { importClick(t, w, l.controls[id].Min.Add(image.Pt(4, 4))) }
+	click("native")
+	b, z := a.gridBounds(l.grid)
+	drag := func(p, q image.Point) {
+		w.updateImport(interaction.Input{Cursor: b.Min.Add(p.Mul(z)), Left: interaction.Button{Clicked: true, Down: true}})
+		w.updateImport(interaction.Input{Cursor: b.Min.Add(q.Mul(z))})
+	}
+	key := func(k string) { w.updateImport(interaction.Input{Keys: []string{k}}) }
+	key("L")
+	drag(image.Pt(2, 2), image.Pt(8, 8))
+	if len(a.selection) != 7 || len(a.edits) != 0 {
+		t.Fatal("line", a.tool, a.selection)
+	}
+	a.ink = 11
+	key("Enter")
+	if len(a.edits) != 7 || len(a.selection) != 7 {
+		t.Fatal("enter", a.focus, len(a.edits))
+	}
+	click("undo")
+	if len(a.edits) != 0 || len(a.selection) != 7 {
+		t.Fatal("undo")
+	}
+	click("selectPixels")
+	drag(image.Pt(1, 1), image.Pt(5, 5))
+	w.updateImport(interaction.Input{Shift: true, Cursor: l.controls["fillSelection"].Min.Add(image.Pt(4, 4)), Left: interaction.Button{Clicked: true}})
+	if len(a.edits) != 16 || len(a.selection) != 25 {
+		t.Fatal("outline", len(a.edits), len(a.selection))
+	}
+	key("W")
+	drag(image.Pt(1, 1), image.Pt(2, 2))
+	if !a.selection[image.Pt(5, 5)] || a.selection[image.Pt(2, 2)] {
+		t.Fatal("wand did not isolate outline", a.selection)
+	}
+	key("G")
+	if len(a.selection) != 16 {
+		t.Fatal("reuse wand selection", len(a.selection))
+	}
+}
+
+func TestImportFillRequiresSelection(t *testing.T) {
+	w := openGraphicsFixture(t, "gopickuproom")
+	w.selectArtwork(importFixture(t, w))
+	a := w.importer
+	l := a.layout(w.Size)
+	click := func(id string) { importClick(t, w, l.controls[id].Min.Add(image.Pt(4, 4))) }
+	click("native")
+	click("wand")
+	click("fillSelection")
+	w.updateImport(interaction.Input{Keys: []string{"G"}})
+	if a.enabled("fillSelection") || a.tool != "wand" || len(a.edits) != 0 {
+		t.Fatal("empty fill changed tool or draft")
+	}
+	b, z := a.gridBounds(l.grid)
+	importClick(t, w, b.Min.Add(image.Pt(2*z, 2*z)))
+	if !a.enabled("fillSelection") || len(a.edits) != 0 || !a.selection[image.Pt(15, 15)] || a.selection[image.Point{}] {
+		t.Fatal("wand must select without painting")
+	}
+	click("fillSelection")
+	if len(a.edits) != len(a.selection) || a.draftHistory.Len(false) != 1 {
+		t.Fatal("selection fill")
+	}
+	click("undo")
+	if len(a.edits) != 0 || len(a.selection) == 0 {
+		t.Fatal("undo")
+	}
+	click("redo")
+	if len(a.edits) != len(a.selection) || w.hasUnsavedChanges() {
+		t.Fatal("redo or project isolation")
+	}
+}
+
+func TestImportTransparentAndPaddedPixels(t *testing.T) {
+	w := openGraphicsFixture(t, "gopickuproom")
+	path := filepath.Join(w.project.Root, "mask.png")
+	src := image.NewNRGBA(image.Rect(0, 0, 9, 1))
+	src.Pix[3] = 255 // Fully opaque black, potentially identical to ink 0.
+	src.Pix[8*4+3] = 128
+	var encoded bytes.Buffer
+	if err := png.Encode(&encoded, src); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, encoded.Bytes(), 0644); err != nil {
+		t.Fatal(err)
+	}
+	w.selectArtwork(path)
+	a := w.importer
+	l := a.layout(w.Size)
+	importClick(t, w, l.controls["native"].Min)
+	a.ink = 12
+	transparent, padding := image.Pt(1, 0), image.Pt(9, 0)
+	if a.pixelIndex(transparent) != 0 || a.pixelIndex(padding) != 0 {
+		t.Fatal("background did not map transparent and padded pixels to zero")
+	}
+	importClick(t, w, l.controls["sprite"].Min)
+	if a.pixelIndex(transparent) != 0 || a.pixelIndex(padding) != 0 || a.pixelIndex(image.Point{}) == 0 || a.pixelIndex(image.Pt(8, 0)) == 0 {
+		t.Fatal("sprite mapping lost coverage")
+	}
+	region := a.review.Grid.Bounds()
+	plain := a.originPreview(region, 4)
+	if plain.RGBAAt(4, 0) == plain.RGBAAt(6, 0) || plain.RGBAAt(4, 0) != plain.RGBAAt(36, 0) {
+		t.Fatal("missing transparency")
+	}
+	importClick(t, w, l.controls["origins"].Min)
+	marked := a.originPreview(region, 4)
+	if marked.RGBAAt(4, 0) != plain.RGBAAt(4, 0) || marked.RGBAAt(36, 0) == plain.RGBAAt(36, 0) {
+		t.Fatal("missing padding overlay")
+	}
+	w.usePixelTool(transparent)
+	id := a.review.Plan.SetID
+	if err := w.applyImport(); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.save(); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := w.project.ReadConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	graphics, _, err := cfg.Graphics()
+	if err != nil {
+		t.Fatal(err)
+	}
+	pixels, err := graphics.SheetPixels(id)
+	if err != nil || len(pixels) != 2 || pixels[0][0] == 0 || pixels[0][1] != 12 || pixels[1][1] != 0 {
+		t.Fatal("save and reopen", pixels, err)
 	}
 }

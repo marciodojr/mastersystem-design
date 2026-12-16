@@ -8,7 +8,6 @@ groups:
     - {id: redo, label: "Redo"}
   sheet:
     - {id: groups, label: "Groups", hint: "Manage named regions and compare poses"}
-    - {id: fillRegion, label: "Fill", hint: "Fill the selection with the primary ink and preserve unselected cells"}
     - {id: colors, label: "Colors", hint: "Return to the color inspector"}
     - {id: newGroup, label: "Name region", hint: "Create a group from the selected tile rectangle"}
     - {id: slice, label: "Slice sheet", hint: "Use the selection size to divide the sheet into frames"}
@@ -23,15 +22,11 @@ groups:
     - {id: confirmSlice, label: "Create frame groups?", hint: ""}
     - {id: confirmFrame, label: "Change saved bounds?", hint: ""}
     - {id: confirmRemove, label: "Remove group?", hint: ""}
+    - {id: background, label: Background, hint: "Preview each tile in its assigned palette, including ink 0"}
+    - {id: sprite, label: Sprite, hint: "Preview in palette 1 with transparent ink 0 · Keeps tile assignments"}
     - {id: open, label: Sheet, hint: "View the complete tile sheet"}
-    - {id: inPlace, label: Edit in place, hint: "Painting updates linked cells. Draw beyond the sheet with Pencil to expand it."}
-    - {id: detach, label: Detach, hint: "Give the active cell its own copy before painting. Existing map and sprite references keep the original."}
-    - {id: confirm, label: "Update linked patterns?"}
-    - {id: apply, label: "Update shared"}
-    - {id: hint, label: "Ctrl toggles · Esc clears"}
-    - {id: place, label: "To Map", hint: "Place the selected region on the map"}
+    - {id: hint, label: "Ctrl toggles · Delete erases · Esc clears"}
     - {id: applySize, label: "Resize"}
-    - {id: create, label: "Create sheet"}
     - {id: room, label: Room, hint: "Preview the room layout"}
   preview:
     - {id: region, label: "Region", hint: "Switch between the selected tile and the whole region"}
@@ -54,8 +49,8 @@ groups:
     - {id: publish, label: "Publish", hint: "Choose a project tile set to share"}
   sets:
     - {id: artwork, label: "Import artwork"}
-    - {id: new_sheet, label: "New sheet"}
-    - {id: resize_sheet, label: "Resize sheet"}
+    - {id: new_sheet, label: "New tile set"}
+    - {id: resize_sheet, label: "Resize tile set"}
     - {id: rename, label: "Rename tile set"}
     - {id: duplicate, label: "Duplicate tile set"}
     - {id: remove, label: "Remove tile set"}
@@ -65,14 +60,14 @@ groups:
     - {id: colors, label: "Palette"}
     - {id: undo, label: "Undo draft edit"}
     - {id: redo, label: "Redo draft edit"}
-    - {id: selectPixels, label: "Drag to select pixels"}
-    - {id: selectTiles, label: "Drag to select whole tiles"}
-    - {id: skipBlank, label: "Skip blanks", hint: "Preserve destination tiles under all-zero source tiles"}
-    - {id: fillSelection, label: "Fill selection with selected ink"}
-    - {id: eraseSelection, label: "Erase selection to backdrop"}
+    - {id: selectPixels, label: "Select a pixel rectangle"}
+    - {id: selectTiles, label: "Select a tile rectangle"}
+    - {id: line, label: "Select a line"}
+    - {id: wand, label: "Select connected pixels of the same ink"}
+    - {id: fillSelection, label: "Fill selection · Enter · Shift+click for outline"}
     - {id: pencil, label: "Pencil"}
     - {id: pick, label: "Pick"}
-    - {id: erase, label: "Remove a pixel correction"}
+    - {id: erase, label: "Erase pixels to index 0"}
     - {id: crop, label: "Crop"}
     - {id: cropDrag, label: "Drag to select an area to keep."}
     - {id: cropArea, label: "Drag edges or corners to resize."}
@@ -96,9 +91,8 @@ groups:
     - {id: rows, label: "Rows", hint: "Set the output height in tiles"}
     - {id: native, label: "Original size", hint: "Keep the source resolution and pad partial tiles"}
     - {id: ratio, label: "Keep aspect ratio", hint: "Link the width and height when resizing"}
-    - {id: optimize, label: "Reuse flips and rotations", hint: "Share tile patterns across flipped and rotated copies"}
     - {id: exact, label: "Exact pixel grid", hint: "Sample whole source pixels instead of averaging colors"}
-    - {id: background, label: "Set backdrop ·"}
+    - {id: sprite, label: "Sprite artwork · Palette 1", hint: "Convert with palette 1 and reserve ink 0 for transparency"}
     - {id: destination, label: "Destination"}
     - {id: none, label: "Set only", hint: "Save the tile set without placing it on the map"}
     - {id: base, label: "Base", hint: "Place the imported tiles on the base layer"}
@@ -117,6 +111,8 @@ groups:
 labels:
   resume_import: Resume artwork import
   project_sets: Project tile sets
+  close_tab: Close tab and keep project edits ·
+  scroll_tabs: Scroll open tile sets
   set_name: Tile set name
   set_help: "{confirm} to save · {cancel} to cancel"
   swap: "Swap primary and secondary inks"

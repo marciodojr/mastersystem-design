@@ -4,110 +4,14 @@ import (
 	"image"
 	"os"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
 )
-
-func TestSheetPlacementReview(t *testing.T) {
-	w := openGraphicsFixture(t, "gopickuproom")
-	path := importFixture(t, w)
-	w.selectArtwork(path)
-	w.importer.setSize(image.Pt(2, 2))
-	w.previewImport()
-	if err := w.applyImport(); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Remove(path); err != nil {
-		t.Fatal(err)
-	}
-	g, _ := w.tiles.Snapshot()
-	s := g.Catalog.Sheets[len(g.Catalog.Sheets)-1]
-	before := w.Map.Room.Snapshot().Layers
-	start := func() { w.beginSheetPlacement(s.Set, image.Rect(0, 0, 2, 1)) }
-	key := func(k string) {
-		if err := w.dispatch(interaction.Input{Keys: []string{k}}); err != nil {
-			t.Fatal(err)
-		}
-	}
-	start()
-	if w.Tab != shell.MapTab || !w.placing.valid {
-		t.Fatal(w.placing.message)
-	}
-	pview := w.placing
-	cursor := pview.Panel.Viewport.Min.Add(pview.Panel.Viewport.Size().Div(2))
-	wheel := func(y float64, shift, ctrl bool) {
-		if err := w.dispatch(interaction.Input{Cursor: cursor, WheelY: y, Shift: shift, Primary: ctrl}); err != nil {
-			t.Fatal(err)
-		}
-	}
-	// The fitted room must overflow both axes before scrolling can move it.
-	for next := pview.Zoom + 1; next <= 6; next++ {
-		wheel(1, false, true)
-		if pview.Zoom != next {
-			t.Fatal("placement zoom", pview.Zoom, next)
-		}
-	}
-	offset := pview.Offset
-	wheel(-1, false, false)
-	if pview.Offset.X != offset.X || pview.Offset.Y <= offset.Y {
-		t.Fatal("placement vertical", offset, pview.Offset)
-	}
-	offset = pview.Offset
-	wheel(-1, true, false)
-	if pview.Offset.Y != offset.Y || pview.Offset.X <= offset.X || pview.Zoom != 6 {
-		t.Fatal("placement horizontal", offset, pview.Offset)
-	}
-	key("Escape")
-	if w.Tab != shell.TilesTab || !reflect.DeepEqual(before, w.Map.Room.Layers) {
-		t.Fatal("cancelled placement")
-	}
-	start()
-	p := w.placing
-	p.where.X = 31
-	w.previewPlacement()
-	key("Enter")
-	if p.valid || w.placing == nil || !reflect.DeepEqual(before, w.Map.Room.Layers) {
-		t.Fatal("accepted overflow")
-	}
-	p.where.X = 12
-	p.where.Y = 10
-	w.previewPlacement()
-	if !p.valid {
-		t.Fatal(p.message)
-	}
-	key("Enter")
-	after := w.Map.Room.Snapshot().Layers
-	if w.placing != nil || !reflect.DeepEqual(before.Scenery, after.Scenery) || !reflect.DeepEqual(before.Placements, after.Placements) || !reflect.DeepEqual(before.Environment, after.Environment) {
-		t.Fatal("unrelated layers changed")
-	}
-	for i, c := range s.Cells[:2] {
-		dest := after.Visual[10][12+i]
-		if g.Catalog.Slots[dest.Tile].ID != c.TileID || dest.Transform != c.Transform || dest.Palette != c.Palette {
-			t.Fatal("wrong placement", dest, c)
-		}
-	}
-	w.Map.Room.RestoreHistory(false)
-	if !reflect.DeepEqual(w.Map.Room.Layers, before) {
-		t.Fatal("placement undo")
-	}
-	w.Map.Room.RestoreHistory(true)
-	if !reflect.DeepEqual(w.Map.Room.Layers, after) {
-		t.Fatal("placement redo")
-	}
-	if err := w.save(); err != nil {
-		t.Fatal(err)
-	}
-	if err := w.open(w.project.Root); err != nil {
-		t.Fatal(err)
-	}
-	reopened, _ := w.tiles.Snapshot()
-	if !reflect.DeepEqual(g.Catalog.Sheets, reopened.Catalog.Sheets) || !reflect.DeepEqual(after, w.Map.Room.Layers) {
-		t.Fatal("reopen changed project")
-	}
-}
 
 func TestWorkspaceSheetSeamHistory(t *testing.T) {
 	w := openGraphicsFixture(t, "gopickuproom")
@@ -143,9 +47,13 @@ func TestWorkspaceSheetSeamHistory(t *testing.T) {
 		t.Fatal(err)
 	}
 	edited := w.tiles.CaptureHistory()
+	original, err := before.Project.SheetPixels(s.Set)
+	if err != nil {
+		t.Fatal(err)
+	}
 	pixels, err := edited.Project.SheetPixels(s.Set)
-	if err != nil || pixels[2][7] != 1 || pixels[3][0] != 1 || pixels[1][0] != 1 || len(edited.Project.Tiles) != len(before.Project.Tiles) {
-		t.Fatal("seam or linked tile", pixels, err, w.Logs.Latest)
+	if err != nil || pixels[2][7] != 1 || pixels[3][0] != 1 || !reflect.DeepEqual(pixels[:2], original[:2]) || len(edited.Project.Tiles) != len(before.Project.Tiles) {
+		t.Fatal("seam leaked into untouched tile", pixels, err, w.Logs.Latest)
 	}
 	w.restore(false)
 	if !reflect.DeepEqual(before.Project, w.tiles.CaptureHistory().Project) {
@@ -164,67 +72,6 @@ func TestWorkspaceSheetSeamHistory(t *testing.T) {
 	saved := w.tiles.CaptureHistory()
 	if !reflect.DeepEqual(saved.Project, edited.Project) {
 		t.Fatal("sheet changed on reopen")
-	}
-}
-
-func TestStoredSheetSparsePlacement(t *testing.T) {
-	w := openGraphicsFixture(t, "gopickuproom")
-	original, _ := w.tiles.Snapshot()
-	w.selectArtwork("../../../../docs/games/grimoires/art/environments/dungeon/concept.webp")
-	if err := w.applyImport(); err != nil {
-		t.Fatal(err)
-	}
-	if err := w.save(); err != nil {
-		t.Fatal(err)
-	}
-	if err := w.open(w.project.Root); err != nil {
-		t.Fatal(err)
-	}
-	g, _ := w.tiles.Snapshot()
-	s := g.Catalog.Sheets[len(g.Catalog.Sheets)-1]
-	if len(s.Stored) <= 512 || len(g.Tiles) != len(original.Tiles) {
-		t.Fatal("lost sheet or allocated too early", len(s.Stored))
-	}
-	before := w.Map.Room.Snapshot().Layers
-	w.beginSheetPlacement(s.Set, image.Rect(0, 0, 32, 24))
-	if w.placing.valid {
-		t.Fatal("whole room should exceed capacity")
-	}
-	w.updateSheetPlacementWithKeyForTest(t, "Escape")
-	mask := map[image.Point]bool{{0, 0}: true, {2, 0}: true}
-	w.beginSelectionPlacement(s.Set, image.Rect(0, 0, 3, 1), mask)
-	if !w.placing.valid {
-		t.Fatal(w.placing.message)
-	}
-	w.updateSheetPlacementWithKeyForTest(t, "Enter")
-	placed, _ := w.tiles.Snapshot()
-	if len(placed.Tiles) <= len(g.Tiles) || len(placed.Tiles) > len(g.Tiles)+2 {
-		t.Fatal("wrong allocation")
-	}
-	for _, i := range []int{0, 2} {
-		if placed.Catalog.Slots[w.Map.Room.Layers.Visual[0][i].Tile].ID != s.Cells[i].TileID {
-			t.Fatal("wrong tile", i)
-		}
-	}
-	if before.Visual[0][1] != w.Map.Room.Layers.Visual[0][1] {
-		t.Fatal("gap overwritten")
-	}
-	if err := w.save(); err != nil {
-		t.Fatal(err)
-	}
-	if err := w.open(w.project.Root); err != nil {
-		t.Fatal(err)
-	}
-	actual, _ := w.tiles.Snapshot()
-	if !reflect.DeepEqual(actual.Catalog, placed.Catalog) {
-		t.Fatal("catalog changed")
-	}
-}
-
-func (w *workspace) updateSheetPlacementWithKeyForTest(t *testing.T, key string) {
-	t.Helper()
-	if err := w.dispatch(interaction.Input{Keys: []string{key}}); err != nil {
-		t.Fatal(err)
 	}
 }
 
@@ -313,11 +160,11 @@ func TestSheetSearchAndPaintShareHistory(t *testing.T) {
 		dispatch(interaction.Input{Text: []rune(frame)})
 	}
 	dispatch(interaction.Input{Keys: []string{"Enter"}})
-	if w.hasTextFocus() || !w.History.NextIsSearch(false) {
-		t.Fatal("blur changed history order")
+	if !w.tiles.SearchFocused() || !w.History.NextIsSearch(false) {
+		t.Fatal("Enter changed search focus or history order")
 	}
 	click(w.historyBounds(false).Min.Add(image.Pt(4, 4)))
-	if w.tiles.SearchFocused() || w.History.NextIsSearch(false) || !w.History.NextIsSearch(true) || !w.hasUnsavedChanges() || !reflect.DeepEqual(edited.Project, w.tiles.CaptureHistory().Project) {
+	if !w.tiles.SearchFocused() || w.tiles.SheetQuery() != "" || w.History.NextIsSearch(false) || !w.History.NextIsSearch(true) || !w.hasUnsavedChanges() || !reflect.DeepEqual(edited.Project, w.tiles.CaptureHistory().Project) {
 		t.Fatal("toolbar did not undo only the query")
 	}
 	click(search)
@@ -357,6 +204,42 @@ func TestSheetSearchAndPaintShareHistory(t *testing.T) {
 	}
 }
 
+func TestMapBrushCapacityRollback(t *testing.T) {
+	w := openGraphicsFixture(t, "gopickuproom")
+	state := w.tiles.CaptureHistory()
+	id, err := state.Project.SizeSheet(0, "Overflow", 32, 24, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pixels := make([]tile.Tile, 768)
+	for i := range pixels {
+		pixels[i] = tile.Tile{15, byte(i % 16), byte(i / 16 % 16), byte(i / 256), 1}
+	}
+	state.Project, err = state.Project.EditSheet(id, pixels)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.tiles.RestoreHistory(state)
+	w.selectTab(shell.MapTab)
+	r := &w.Map.Room
+	before := r.Snapshot().Layers
+	r.Search = "Overflow"
+	r.FilterPicker()
+	at := w.Map.Layout().Picker.Min.Add(image.Pt(2, 2))
+	w.Map.UpdateRoom(at, true, true)
+	w.Map.UpdateRoom(at, false, false)
+	at = r.ContentOrigin().Add(image.Pt(1, 1))
+	w.Map.UpdateRoom(at, true, true)
+	if !strings.Contains(r.BrushStatus(), "Over by") {
+		t.Fatal(r.BrushName(), r.BrushStatus())
+	}
+	w.Map.UpdateRoom(at, false, false)
+	g, _ := w.tiles.Snapshot()
+	if r.Dirty || r.BrushStatus() != "" || !reflect.DeepEqual(before, r.Layers) || !reflect.DeepEqual(g.Catalog, state.Project.Catalog) {
+		t.Fatal("rejected stroke changed room or allocated patterns")
+	}
+}
+
 func TestMapGroupBlankPolicyAndCancel(t *testing.T) {
 	w := openGraphicsFixture(t, "gopickuproom")
 	state := w.tiles.CaptureHistory()
@@ -369,7 +252,7 @@ func TestMapGroupBlankPolicyAndCancel(t *testing.T) {
 		t.Fatal(err)
 	}
 	pixels[0][0] = 3
-	state.Project, err = state.Project.PaintSheet(id, pixels, nil, 0, 512)
+	state.Project, err = state.Project.PaintSheet(id, pixels, nil, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -385,10 +268,16 @@ func TestMapGroupBlankPolicyAndCancel(t *testing.T) {
 	click(l.PickerOption(1).Min)
 	at := r.ContentOrigin().Add(image.Pt(2, 2))
 	w.Map.UpdateRoom(at, true, true)
-	if w.placing != nil || r.Visual[0][0] == before.Visual[0][0] || r.Visual[0][1] != before.Visual[0][1] {
+	if r.Visual[0][0] == before.Visual[0][0] || r.Visual[0][1] != before.Visual[0][1] {
 		t.Fatal("blank policy", r.BrushName(), r.Visual[0][:2])
 	}
+	if status := r.CanvasStatus(image.Point{}, true); !strings.Contains(status, "1 changed") || !strings.Contains(status, "/448") {
+		t.Fatal(status)
+	}
 	r.Placement.Cancel()
+	if strings.Contains(r.CanvasStatus(image.Point{}, true), "/448") {
+		t.Fatal("stale preview")
+	}
 	if !reflect.DeepEqual(before, r.Layers) || r.Dirty {
 		t.Fatal("cancel changed workspace")
 	}
@@ -407,4 +296,106 @@ func TestMapGroupBlankPolicyAndCancel(t *testing.T) {
 	if !reflect.DeepEqual(w.Map.Room.Layers, after) {
 		t.Fatal("redo placement")
 	}
+	if err := w.save(); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.open(w.project.Root); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(w.Map.Room.Layers, after) {
+		t.Fatal("placement changed on reopen")
+	}
+}
+
+func TestSearchDoesNotEnableSave(t *testing.T) {
+	w := openGraphicsFixture(t, "gotiles")
+	w.Layout(848, 620)
+	importClick(t, w, image.Pt(210, 492))
+	if err := w.dispatch(interaction.Input{Text: []rune("missing")}); err != nil {
+		t.Fatal(err)
+	}
+	if w.tiles.SheetQuery() != "missing" || w.statusBar().Unsaved || w.hasUnsavedChanges() {
+		t.Fatal("filter alone enabled Save")
+	}
+	w.restore(false)
+	w.restore(true)
+	if w.statusBar().Unsaved {
+		t.Fatal("query history enabled Save")
+	}
+	w.selectTab(shell.SpritesTab)
+	w.actors.Field = "name"
+	if w.statusBar().Unsaved || !w.hasUnsavedChanges() {
+		t.Fatal("draft must only affect discard protection")
+	}
+	w.Map.Room.MarkDirty()
+	if !w.statusBar().Unsaved {
+		t.Fatal("draft hid existing edits")
+	}
+}
+
+func TestSearchSaveOnlyPersistsArtwork(t *testing.T) {
+	w := openGraphicsFixture(t, "gotiles")
+	w.Layout(848, 620)
+	send := func(in interaction.Input) {
+		t.Helper()
+		if err := w.dispatch(in); err != nil {
+			t.Fatal(err)
+		}
+	}
+	save := func() { send(interaction.Input{Primary: true, Keys: []string{"S"}, Text: []rune("s")}) }
+	read := func() string {
+		data, err := os.ReadFile(w.project.Manifest)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(data)
+	}
+	before := read()
+	search := image.Pt(210, 492)
+	importClick(t, w, search)
+	send(interaction.Input{Text: []rune("missing")})
+	save()
+	if read() != before || w.tiles.SheetQuery() != "missing" || w.hasUnsavedChanges() {
+		t.Fatal("search alone must not save or consume text")
+	}
+	importClick(t, w, image.Pt(315, 305))
+	importClick(t, w, search)
+	send(interaction.Input{Primary: true, Keys: []string{"A"}})
+	root := w.project.Root
+	w.project.Root = w.project.Manifest
+	save()
+	w.project.Root = root
+	if !w.hasUnsavedChanges() || read() != before || !w.tiles.SearchFocused() || w.tiles.SheetQuery() != "missing" {
+		t.Fatal("failed save lost edits or changed search")
+	}
+	save()
+	if w.hasUnsavedChanges() || read() == before || !w.tiles.SearchFocused() || w.tiles.SheetQuery() != "missing" {
+		t.Fatal("save must preserve filter and save artwork")
+	}
+	send(interaction.Input{Text: []rune("find")})
+	if w.tiles.SheetQuery() != "find" {
+		t.Fatal("selection lost")
+	}
+	w.restore(false)
+	if w.tiles.SheetQuery() != "missing" || w.hasUnsavedChanges() {
+		t.Fatal("undo query crossed save point")
+	}
+	if err := w.open(root); err != nil || w.tiles.SheetQuery() != "" {
+		t.Fatal("search survived reopen", err)
+	}
+}
+
+func TestTileSaveReportsPatternReuse(t *testing.T) {
+	w := openGraphicsFixture(t, "gotiles")
+	w.Layout(848, 620)
+	importClick(t, w, image.Pt(315, 305))
+	if err := w.save(); err != nil {
+		t.Fatal(err)
+	}
+	for _, line := range w.Logs.Lines {
+		if strings.Contains(line.Text, "Saved artwork") && strings.Contains(line.Text, "unique=1") && strings.Contains(line.Text, "reused=0") && strings.Contains(line.Text, "flipped=0") {
+			return
+		}
+	}
+	t.Fatal("missing pattern summary", w.Logs.Lines)
 }

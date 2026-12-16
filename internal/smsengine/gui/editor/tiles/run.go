@@ -74,6 +74,7 @@ func (view *View) MarkSaved() {
 	if view.changes.Delivering() || view.state == disposed {
 		return
 	}
+	view.tabs.markSaved(view.project)
 	view.dirty = false
 }
 
@@ -108,7 +109,7 @@ func (view *View) HistoryLabel(redo, enabled, search bool) string {
 	return op.label
 }
 
-// OnImportArtwork routes the left rail and Set menu to the workspace's import review.
+// OnImportArtwork routes the left rail and Set toolbar to the workspace's import review.
 func (v *View) OnImportArtwork(open func(), canResume func() bool) {
 	v.importArtwork = open
 	v.canResumeImport = canResume

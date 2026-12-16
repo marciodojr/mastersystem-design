@@ -22,6 +22,7 @@ func (editor *editor) Draw(screen *ebiten.Image) {
 		rect(screen, region, theme.Panel)
 	}
 
+	editor.sheetTabBar(screen, layout, false)
 	editor.drawRail(screen, layout.rail, editor.cursor, false)
 	if !layout.browser.Empty() {
 		ui.CursorTarget(screen, layout.browserGrip(), ebiten.CursorShapeNSResize)

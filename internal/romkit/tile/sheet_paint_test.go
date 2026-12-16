@@ -16,7 +16,7 @@ func TestPaintSheetGrowth(t *testing.T) {
 	old := p.Clone()
 	pixels, _ := p.SheetPixels(id)
 	pixels[0][0] = 3
-	next, err := p.PaintSheet(id, pixels, map[image.Point]byte{{-1, -1}: 2, {16, 0}: 0}, 1, MaxTiles)
+	next, err := p.PaintSheet(id, pixels, map[image.Point]byte{{-1, -1}: 2, {16, 0}: 0}, 1)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -28,7 +28,7 @@ func TestPaintSheetGrowth(t *testing.T) {
 	if !reflect.DeepEqual(p, old) {
 		t.Fatal("paint mutated source")
 	}
-	if _, err := p.PaintSheet(id, pixels, map[image.Point]byte{{65536 * 8, 0}: 2}, 0, MaxTiles); err == nil {
+	if _, err := p.PaintSheet(id, pixels, map[image.Point]byte{{65536 * 8, 0}: 2}, 0); err == nil {
 		t.Fatal("oversize sheet")
 	}
 }

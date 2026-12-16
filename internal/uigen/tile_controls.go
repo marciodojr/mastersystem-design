@@ -46,14 +46,14 @@ func generateTileControls(data []byte) ([]byte, error) {
 	}
 	groups := []group{
 		{"history", []string{"undo", "redo"}},
-		{"sheet", strings.Fields("groups fillRegion colors newGroup slice frame whole pose visible renameGroup removeGroup groupName prefix confirmSlice confirmFrame confirmRemove open room inPlace detach confirm apply hint place applySize create")},
+		{"sheet", strings.Fields("groups colors newGroup slice frame whole pose visible renameGroup removeGroup groupName prefix confirmSlice confirmFrame confirmRemove background sprite open room hint applySize")},
 		{"preview", strings.Fields("region repeat compare")},
 		{"seed", strings.Fields("random lock")},
 		{"counts", strings.Fields("two four eight")},
 		{"batch", strings.Fields("batch open selected all")},
 		{"library", strings.Fields("browse publish")},
 		{"sets", strings.Fields("artwork new_sheet resize_sheet rename duplicate remove")},
-		{"importer", strings.Fields("info settings colors undo redo selectPixels selectTiles skipBlank fillSelection eraseSelection pencil pick erase crop cropDrag cropArea cropMove cropResize cropReset cropFile uncrop lines origins smaller fit larger useCrop full tool title preview name columns rows ratio native optimize exact background destination none base scenery x y source scene original indexed readOnly reset apply cancel up")},
+		{"importer", strings.Fields("info settings colors undo redo selectPixels selectTiles line wand fillSelection pencil pick erase crop cropDrag cropArea cropMove cropResize cropReset cropFile uncrop lines origins smaller fit larger useCrop full tool title preview name columns rows ratio native exact sprite destination none base scenery x y source scene original indexed readOnly reset apply cancel up")},
 		{"browser", tileui.Browser.Commands()},
 	}
 	for name := range c.Groups {
@@ -84,7 +84,7 @@ func generateTileControls(data []byte) ([]byte, error) {
 		}
 		out.WriteString("}\n")
 	}
-	labels := strings.Fields("resume_import project_sets set_name set_help swap open_palette copy_palette select_all role terrain asset material seed placeholder candidates search search_undo search_redo empty_undo empty_redo name import_set review confirm")
+	labels := strings.Fields("resume_import project_sets close_tab scroll_tabs set_name set_help swap open_palette copy_palette select_all role terrain asset material seed placeholder candidates search search_undo search_redo empty_undo empty_redo name import_set review confirm")
 	if len(c.Labels) != len(labels) {
 		return nil, fmt.Errorf("unexpected tile labels")
 	}

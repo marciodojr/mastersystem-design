@@ -1,6 +1,7 @@
 package editor
 
 import (
+	"fmt"
 	"log/slog"
 	"maps"
 	"path/filepath"
@@ -79,9 +80,6 @@ func (w *workspace) open(dir string) error {
 		return w.importer != nil && w.importer.hidden
 	})
 	w.tiles.OnSearchEdit(w.History.RecordSearch)
-	w.tiles.OnSheetEdit(w.checkSheet)
-	w.tiles.OnPatternUses(w.patternUses)
-	w.tiles.OnSheetPlacement(w.beginSelectionPlacement)
 	w.tiles.OnOpenPalette(w.openTilePalette)
 	w.tiles.OnPaletteNames(w.palettes.SlotLabel, w.copyReference)
 	w.bindEditors()
@@ -197,6 +195,19 @@ func (w *workspace) save() error {
 	cfg.Effects = maps.Clone(w.History.Bindings)
 	if err := w.project.SaveConfig(cfg); err != nil {
 		return err
+	}
+	if w.tiles.HasUnsavedChanges() {
+		for _, set := range tiles.Catalog.Sets {
+			if _, ok := tiles.SheetFor(set.ID); !ok || !w.tiles.SheetChanged(set.ID) {
+				continue
+			}
+			if u, err := tiles.SheetUsage(set.ID); err == nil {
+				w.Logs.Event(slog.LevelInfo, "TILES", "Saved artwork", slog.String("set", set.Name), slog.Int("cells", u.Cells), slog.Int("unique", u.Unique), slog.Int("reused", u.Cells-u.Unique), slog.Int("flipped", u.Flipped))
+			}
+		}
+	}
+	if usage, err := cfg.BackgroundUsage(); err == nil && usage.Slots > cfg.PatternLimit() {
+		w.Logs.Warn(fmt.Errorf("Artwork saved. ROM needs %d pattern slots, limit %d", usage.Slots, cfg.PatternLimit()))
 	}
 	w.tiles.MarkSaved()
 	w.actors.Dirty = false

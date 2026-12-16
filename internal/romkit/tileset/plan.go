@@ -62,7 +62,7 @@ func PlanImport(m rombuild.Manifest, s Set, where *Placement) (Plan, error) {
 	if err != nil {
 		return Plan{}, err
 	}
-	sheet, created, err := s.install(&p, len(s.Patterns) > budget.Remaining)
+	sheet, created, err := s.install(&p, p.HasMovableTail() || len(s.Patterns) > budget.Remaining || len(p.Tiles)+len(s.Patterns) > tilemap.PatternLimit)
 	if err != nil {
 		return Plan{}, err
 	}
@@ -83,7 +83,13 @@ func PlanImport(m rombuild.Manifest, s Set, where *Placement) (Plan, error) {
 		}
 	}
 	m.Tiles = &tile.Patterns{Tiles: p.Tiles, Catalog: p.Catalog}
-	return plan.validate(m, sheet)
+	var positions []int
+	if where != nil {
+		for i := range sheet.Cells {
+			positions = append(positions, i)
+		}
+	}
+	return plan.validate(m, sheet, positions)
 }
 
 // PlanRegion previews a rectangular part of a saved sheet without reinstalling
@@ -103,7 +109,7 @@ func PlanSelection(m rombuild.Manifest, id tile.SetID, region image.Rectangle, m
 		return Plan{}, fmt.Errorf("invalid sheet selection")
 	}
 	block := tile.Sheet{Set: id, Columns: region.Dx(), Rows: region.Dy()}
-	count := 0
+	var positions []int
 	for y := region.Min.Y; y < region.Max.Y; y++ {
 		start := y*s.Columns + region.Min.X
 		end := start + region.Dx()
@@ -112,50 +118,55 @@ func PlanSelection(m rombuild.Manifest, id tile.SetID, region image.Rectangle, m
 				var c tile.SheetCell
 				if mask == nil || mask[image.Pt(i%s.Columns, y)] {
 					c = s.Cells[i]
-					count++
+					positions = append(positions, i)
 				}
 				block.Cells = append(block.Cells, c)
 			}
 		}
 	}
-	if count == 0 {
+	if len(positions) == 0 {
 		return Plan{}, fmt.Errorf("selection has no tiles")
 	}
-	plan := Plan{SetID: id, Placement: &where, Reused: count, Stored: len(s.Stored)}
-	return plan.validate(m, block)
+	plan := Plan{SetID: id, Placement: &where, Reused: len(positions), Stored: len(s.Stored)}
+	return plan.validate(m, block, positions)
 }
 
-func (plan Plan) validate(m rombuild.Manifest, sheet tile.Sheet) (Plan, error) {
-	var err error
+func (plan Plan) validate(m rombuild.Manifest, sheet tile.Sheet, positions []int) (Plan, error) {
 	if plan.Placement != nil {
-		if plan.Stored > 0 {
-			p, _, err := m.Graphics()
-			if err != nil {
-				return Plan{}, err
+		p, _, err := m.Graphics()
+		if err != nil {
+			return Plan{}, err
+		}
+		p, err = p.PlacementDraft(sheet.Set, positions)
+		if err != nil {
+			return Plan{}, err
+		}
+		m.Tiles = &tile.Patterns{Tiles: p.Tiles, Catalog: p.Catalog}
+		updated, _ := p.SheetFor(sheet.Set)
+		plan.Stored = len(updated.Stored)
+		sheet.Cells = slices.Clone(sheet.Cells)
+		j := 0
+		for i, c := range sheet.Cells {
+			if c.TileID != 0 {
+				sheet.Cells[i] = updated.Cells[positions[j]]
+				j++
 			}
-			p = p.Clone()
-			if err = p.AllocateSheet(sheet.Set, sheet.Cells); err != nil {
-				return Plan{}, err
-			}
-			m.Tiles = &tile.Patterns{Tiles: p.Tiles, Catalog: p.Catalog}
-			updated, _ := p.SheetFor(sheet.Set)
-			plan.Stored = len(updated.Stored)
 		}
 		plan.Changes, err = place(&m, sheet, *plan.Placement)
 		if err != nil {
 			return Plan{}, err
 		}
-	}
-	if len(m.Tiles.Tiles) > tilemap.PatternLimit {
-		return Plan{}, fmt.Errorf("%d editable patterns exceed the %d background slots", len(m.Tiles.Tiles), tilemap.PatternLimit)
-	}
-	if err = m.ValidateWorkspace(); err != nil {
+		if err := m.ValidateWorkspace(); err != nil {
+			return Plan{}, err
+		}
+	} else if err := m.ValidateArtwork(); err != nil {
 		return Plan{}, err
 	}
-	plan.Budget, err = m.BackgroundUsage()
+	budget, err := m.BackgroundUsage()
 	if err != nil {
 		return Plan{}, err
 	}
+	plan.Budget = budget
 	plan.Manifest = m
 	return plan, nil
 }
@@ -169,19 +180,16 @@ func (s Set) install(p *tile.Project, deferred bool) (tile.Sheet, bool, error) {
 			if sheet.Set != set.ID || sheet.Rows != s.Rows || sheet.Padding != s.Padding || sheet.Columns != s.Columns || sheet.Optimize != s.Optimize || set.PreviewPaletteIDs != s.Previews {
 				continue
 			}
-			ids := map[tile.TileID]tile.Tile{}
-			for i, entry := range p.Catalog.Slots {
-				if entry.Set == set.ID {
-					ids[entry.ID] = p.Tiles[i]
-				}
+			// Publication may replace a private pattern with a flipped match.
+			// Compare the displayed ink indices in each position.
+			displayed, err := p.SheetPixels(set.ID)
+			if err != nil {
+				return tile.Sheet{}, false, err
 			}
-			for _, item := range sheet.Stored {
-				ids[item.ID] = item.Pixels
-			}
-			same := len(ids) == len(s.Patterns) && slices.Equal(sheet.Groups, s.Groups)
+			same := slices.Equal(sheet.Groups, s.Groups)
 			for i, c := range sheet.Cells {
 				other := s.Cells[i]
-				if c.Palette != other.Palette || c.Transform != other.Transform || ids[c.TileID] != s.Patterns[other.Pattern] {
+				if c.Palette != other.Palette || displayed[i] != other.Transform.Apply(s.Patterns[other.Pattern]) {
 					same = false
 					break
 				}

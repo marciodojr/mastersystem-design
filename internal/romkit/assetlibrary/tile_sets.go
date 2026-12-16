@@ -64,13 +64,22 @@ func (library Library) publishTileSet(name string, project tile.Project, pair *t
 	if name == "" || utf8.RuneCountInString(name) > 96 || strings.ContainsFunc(name, unicode.IsControl) {
 		return fmt.Errorf("enter a Tile Set name of 1 to 96 characters")
 	}
+	// An isolated copy of an unplaced set has no allocated slots. Resolve
+	// the stored IDs privately, never by allocating in the artist's project.
+	if len(project.Tiles) == 0 && project.Catalog != nil && len(project.Catalog.Sheets) == 1 {
+		project = project.Clone()
+		sheet := project.Catalog.Sheets[0]
+		if err := project.AllocateSheet(sheet.Set, sheet.Cells); err != nil {
+			return err
+		}
+	}
 	if err := project.Validate(); err != nil {
 		return err
 	}
 	if project.Catalog != nil && len(project.Catalog.Sets) != 1 {
 		return fmt.Errorf("select a single Tile Set to publish")
 	}
-	snapshot := publishedSet{Version: artworkVersion, Tiles: project.Tiles}
+	snapshot := publishedSet{Version: artworkVersion}
 	colors := tile.PalettePair{project.Palette, project.Palette}
 	if pair != nil {
 		colors = *pair
@@ -97,10 +106,8 @@ func (library Library) publishTileSet(name string, project tile.Project, pair *t
 	if !ok {
 		return fmt.Errorf("missing sheet")
 	}
-	if len(sheet.Stored) > 0 {
-		return fmt.Errorf("cannot publish a sheet with unallocated patterns")
-	}
-	l, _ := artwork.SheetLayout(project, sheet, name, colors)
+	l, patterns := artwork.SheetLayout(project, sheet, name, colors)
+	snapshot.Tiles = patterns
 	if l.OtherPalette != nil && pair == nil && ids[1] == "" {
 		return fmt.Errorf("publishing a mixed sheet requires both palettes")
 	}
@@ -175,6 +182,12 @@ func (library Library) PreviewTileSet(entry Entry, fallback [tile.Colors]byte) (
 		return tile.Project{}, fmt.Errorf("expected Tile Set version %d", artworkVersion)
 	}
 	project := tile.Project{Tiles: set.Tiles, Palette: fallback}
+	if len(set.Tiles) > tile.MaxTiles {
+		project.EnsureCatalog()
+		for i := range project.Catalog.Slots {
+			project.Catalog.Slots[i].SheetOnly = true
+		}
+	}
 	if set.Previews != nil {
 		if len(set.Previews) != 2 {
 			return tile.Project{}, fmt.Errorf("expected two preview slots")

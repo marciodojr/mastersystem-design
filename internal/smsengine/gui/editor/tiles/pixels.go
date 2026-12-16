@@ -80,9 +80,12 @@ func (e *editor) capture(area image.Rectangle) patch {
 }
 
 func (e *editor) applyPixels(action string) {
+	if (action == "fill" || action == "clear") && e.art.selection.Empty() {
+		return
+	}
 	a := e.region()
 	r := a.area()
-	if e.art.mask != nil && action != "clear" && action != "fillRegion" {
+	if e.art.mask != nil && action != "clear" && action != "fill" {
 		e.report("Use a rectangle for copy, paste and transforms.", true)
 		return
 	}
@@ -97,7 +100,7 @@ func (e *editor) applyPixels(action string) {
 			return
 		}
 	}
-	if !a.occupied(r.Max.Sub(image.Pt(1, 1))) && action != "clear" {
+	if !a.occupied(r.Max.Sub(image.Pt(1, 1))) && action != "clear" && action != "fill" {
 		e.report("Select a rectangle without empty cells.", true)
 		return
 	}
@@ -122,13 +125,18 @@ func (e *editor) applyPixels(action string) {
 		e.report("Select a square to rotate without overwriting adjacent pixels.", true)
 		return
 	}
+	outline := action == "fill" && e.Events.Shift
+	contains := func(p image.Point) bool { return p.In(r) && a.occupied(p) && e.selectedPixel(p) }
 	src := e.capture(r)
 	w, h := r.Dx(), r.Dy()
 	changed := false
 	for i, v := range src.data {
 		x, y := i%w, i/w
 		switch action {
-		case "fillRegion":
+		case "fill":
+			if outline && !edit.SelectionEdge(r.Min.Add(image.Pt(x, y)), contains) {
+				continue
+			}
 			v = e.selectedColor
 		case "clear":
 			v = 0
@@ -150,10 +158,7 @@ func (e *editor) applyPixels(action string) {
 			changed = true
 		}
 	}
-	if changed && action == "fillRegion" && e.sheet != nil {
-		next, err := e.project.FillSheet(e.sheet.layout.Set, e.sheet.pixels, e.sheetLimit())
-		e.reviewSheet(next, err, false)
-	} else if changed {
+	if changed {
 		e.finishPixels()
 	}
 }
@@ -203,8 +208,9 @@ func (e *editor) startStroke(p image.Point, right bool) {
 	step := 1
 	if e.tool == "select" && e.Events.Held("tile.range_selection") {
 		e.tool = "select_tiles"
+		e.tileSelection = true
 	}
-	if e.tool == "select_tiles" {
+	if e.tool == "select_tiles" || (e.tool == "line" || e.tool == "wand") && e.tileSelection {
 		step = 8
 	}
 	toggle := e.Events.Held("tile.toggle_selection") && e.art.step == step
@@ -238,31 +244,8 @@ func (e *editor) cancelStroke() { e.gesture.Cancel() }
 func (e *editor) dragStroke(p image.Point) {
 	a := e.region()
 	s := &e.stroke
-	r := image.Rect(s.origin.X, s.origin.Y, p.X, p.Y)
-	r.Max = r.Max.Add(image.Pt(1, 1))
-	if e.tool == "select" || e.tool == "select_tiles" {
-		region := edit.GridRectangle(s.origin, p, s.step)
-		e.art.step = s.step
-		e.art.mask = nil
-		if s.toggle {
-			prior := s.priorMask
-			if prior == nil && !s.prior.Empty() {
-				prior = edit.GridSelection(nil, image.Rectangle{Min: s.prior.Min.Div(s.step), Max: s.prior.Max.Div(s.step)}, false)
-			}
-			cells := edit.GridSelection(prior, region, true)
-			region = image.Rectangle{}
-			for pt := range cells {
-				if !a.occupied(pt.Mul(s.step)) {
-					delete(cells, pt)
-					continue
-				}
-				region = region.Union(box(pt.X, pt.Y, 1, 1))
-			}
-			if region.Dx()*region.Dy() != len(cells) {
-				e.art.mask = cells
-			}
-		}
-		e.art.selection = image.Rectangle{Min: region.Min.Mul(s.step), Max: region.Max.Mul(s.step)}
+	if e.selecting() {
+		e.selectShape(p, a, s)
 		e.lastCell = p
 		return
 	}
@@ -284,63 +267,47 @@ func (e *editor) dragStroke(p image.Point) {
 			}
 		}
 	}
-	switch e.tool {
-	case "fill":
-		if !e.selectedPixel(p) || !p.In(area) || !a.occupied(p) {
-			return
-		}
-		old := *a.pixel(e.paintTiles(), p)
-		if old == s.ink {
-			return
-		}
-		queue := []image.Point{p}
-		put(p)
-		for len(queue) > 0 {
-			q := queue[0]
-			queue = queue[1:]
-			for _, d := range [...]image.Point{{1, 0}, {-1, 0}, {0, 1}, {0, -1}} {
-				n := q.Add(d)
-				if e.selectedPixel(n) && n.In(area) && a.occupied(n) && *a.pixel(e.paintTiles(), n) == old {
-					put(n)
-					queue = append(queue, n)
-				}
-			}
-		}
-	case "line", "rect", "solid":
-		copy(e.paintTiles(), s.before)
-		e.dirty = s.dirty
-		e.editRevision = s.revision
-		if e.tool == "line" {
-			edit.GridLine(s.origin, p, put)
-		} else {
-			for y := r.Min.Y; y < r.Max.Y; y++ {
-				for x := r.Min.X; x < r.Max.X; x++ {
-					if e.tool == "solid" || x == r.Min.X || x == r.Max.X-1 || y == r.Min.Y || y == r.Max.Y-1 {
-						put(image.Pt(x, y))
-					}
-				}
-			}
-		}
-	default:
-		edit.GridLine(e.lastCell, p, put)
-	}
+	edit.GridLine(e.lastCell, p, put)
 	if changed && e.sheet == nil && e.editRevision == s.revision {
 		e.markDirty()
 	}
 	e.lastCell = p
 }
 
-func (e *editor) selectedPixel(p image.Point) bool {
-	return e.art.mask == nil || e.art.mask[p.Div(e.art.step)]
+func (e *editor) selecting() bool {
+	return e.tool == "select" || e.tool == "select_tiles" || e.tool == "line" || e.tool == "wand"
 }
 
-func (a artwork) placementMask() map[image.Point]bool {
-	if a.mask == nil || a.step == 8 {
-		return a.mask
+func (e *editor) selectShape(p image.Point, a artwork, s *stroke) {
+	region := edit.GridRectangle(s.origin, p, s.step)
+	e.art.step = s.step
+	e.art.mask = nil
+	if s.toggle || e.tool == "line" || e.tool == "wand" || !a.occupied(region.Max.Mul(s.step).Sub(image.Pt(1, 1))) {
+		tiles := e.paintTiles()
+		ink := *a.pixel(tiles, s.origin)
+		cells := edit.SelectionShape(e.tool, s.origin, p, s.step, func(q image.Point) bool { return a.occupied(q) && *a.pixel(tiles, q) == ink })
+		if s.toggle {
+			prior := s.priorMask
+			if prior == nil && !s.prior.Empty() {
+				prior = edit.GridSelection(nil, image.Rectangle{Min: s.prior.Min.Div(s.step), Max: s.prior.Max.Div(s.step)}, false)
+			}
+			edit.ToggleCells(cells, prior)
+		}
+		region = image.Rectangle{}
+		for pt := range cells {
+			if !a.occupied(pt.Mul(s.step)) {
+				delete(cells, pt)
+				continue
+			}
+			region = region.Union(box(pt.X, pt.Y, 1, 1))
+		}
+		if region.Dx()*region.Dy() != len(cells) {
+			e.art.mask = cells
+		}
 	}
-	cells := map[image.Point]bool{}
-	for p := range a.mask {
-		cells[p.Div(8)] = true
-	}
-	return cells
+	e.art.selection = image.Rectangle{Min: region.Min.Mul(s.step), Max: region.Max.Mul(s.step)}
+}
+
+func (e *editor) selectedPixel(p image.Point) bool {
+	return e.art.mask == nil || e.art.mask[p.Div(e.art.step)]
 }

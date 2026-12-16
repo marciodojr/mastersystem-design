@@ -2,7 +2,7 @@
 
 [Checklist](../../../milestones/tiles-control-checklist.md#m115) · [Lifecycle](../../../milestones/114-tiles-review.md#lifecycle-procedure)
 
-**Review status** Awaiting file review
+**Review status** Approved · All seven checks passed. Both suggestions implemented.
 
 ## Process
 
@@ -126,7 +126,7 @@ Use paced X11 captures, snapshot A after each step and check the decoded save, B
 
 ## Code and packages
 
-Source trace, cross-checked against the desktop captures. Calls were not instrumented. [Keyboard shortcut](../../../../internal/smsengine/gui/editor/tiles/toolbar.go#L255) and the [inspector](../../../../internal/smsengine/gui/editor/tiles/inspector.go#L236) share the [swap command](../../../../internal/smsengine/gui/editor/tiles/commands.go#L85). The [availability check](../../../../internal/smsengine/gui/editor/tiles/commands.go#L20) excludes other modes, active gestures, dialogs and resizing. [Stroke creation](../../../../internal/smsengine/gui/editor/tiles/pixels.go#L211) reads the current ink.
+Source trace, cross-checked against the desktop captures. Calls were not instrumented. [Keyboard shortcut](../../../../internal/smsengine/gui/editor/tiles/toolbar.go#L279) and the [inspector](../../../../internal/smsengine/gui/editor/tiles/inspector.go#L278) share the [swap command](../../../../internal/smsengine/gui/editor/tiles/commands.go#L85). The [availability check](../../../../internal/smsengine/gui/editor/tiles/commands.go#L20) excludes other modes, active gestures, dialogs and resizing. [Stroke creation](../../../../internal/smsengine/gui/editor/tiles/pixels.go#L191) reads the current ink.
 
 ```mermaid
 sequenceDiagram
@@ -152,7 +152,7 @@ sequenceDiagram
   end
 ```
 
-[Sheet commit](../../../../internal/smsengine/gui/editor/tiles/sheet.go#L195), [workspace history](../../../../internal/smsengine/gui/editor/workspace.go#L235), [save](../../../../internal/smsengine/gui/editor/assets.go#L153) and [close](../../../../internal/smsengine/gui/editor/workspace.go#L120) handle the edit lifecycle. Focused Go tests under Xvfb passed for [mode and focus](../../../../internal/smsengine/gui/editor/tiles/commands_test.go#L71), Pencil gestures, [save points, retry, replacement and cancellation](../../../../internal/smsengine/gui/editor/project_history_test.go).
+[Sheet commit](../../../../internal/smsengine/gui/editor/tiles/sheet.go#L195), [workspace history](../../../../internal/smsengine/gui/editor/workspace.go#L238), [save](../../../../internal/smsengine/gui/editor/assets.go#L155) and [close](../../../../internal/smsengine/gui/editor/workspace.go#L120) handle the edit lifecycle. Focused Go tests under Xvfb passed for [mode and focus](../../../../internal/smsengine/gui/editor/tiles/commands_test.go#L72), Pencil gestures, [save points, retry, replacement and cancellation](../../../../internal/smsengine/gui/editor/project_history_test.go).
 
 Selected direct imports from go list. Arrows point to dependencies.
 
@@ -175,8 +175,8 @@ All 84 original manifest snapshots matched the expected state. B, both source tr
 
 | ID | Area | Suggestion | Owner | Status | Evidence or decision |
 |---|---|---|---|---|---|
-| R01 | Code | Add a Swap test with distinct inks. Check X and pointer parity, unchanged revision, blocked activation during a stroke and two swaps restoring both inks. | editor/tiles | Implemented | [Shortcut test](../../../../internal/smsengine/gui/editor/tiles/commands_test.go#L272) and [pointer and resize test](../../../../internal/smsengine/gui/editor/sheet_test.go#L232) passed. |
-| R02 | Workflow | Use “Swap primary and secondary inks” for both hover labels and retain the generated X shortcut. | editor/tiles | Implemented | F01 replaces the duplicate button. The [single label](../../../../internal/smsengine/gui/editor/tiles/ui/controls.yaml#L129) fits at both widths in S07 and S09. |
+| R01 | Code | Add a Swap test with distinct inks. Check X and pointer parity, unchanged revision, blocked activation during a stroke and two swaps restoring both inks. | editor/tiles | Implemented | [Pointer and shortcut parity test](../../../../internal/smsengine/gui/editor/tiles/commands_test.go#L273) and [pointer and resize test](../../../../internal/smsengine/gui/editor/sheet_test.go#L232) passed. |
+| R02 | Workflow | Use “Swap primary and secondary inks” for both hover labels and retain the generated X shortcut. | editor/tiles | Implemented | F01 replaces the duplicate button. The [single label](../../../../internal/smsengine/gui/editor/tiles/ui/controls.yaml#L122) fits at both widths in S07 and S09. |
 
 ## File review
 
@@ -184,6 +184,10 @@ In S07 and S09, is the icon beside the swatches easy to find and use?
 
 **Reviewer notes**
 
+1. Swap now is easy to find and use, the icon is good.
+
 **Feedback log**
 
-- F01 · Chat review of S01–S05 · “Instead of having the swap button at top toolbar can we keep only the Swap inside the panel active colors? (and there use a icon_only button)” Implemented in the [inspector](../../../../internal/smsengine/gui/editor/tiles/inspector.go#L244). X still works. See S07 and S09.
+- F01 · Chat review of S01–S05 · “Instead of having the swap button at top toolbar can we keep only the Swap inside the panel active colors? (and there use a icon_only button)” Implemented in the [inspector](../../../../internal/smsengine/gui/editor/tiles/inspector.go#L289). X still works. See S07 and S09.
+
+- F02 · File review of S07 and S09 · “Swap now is easy to find and use, the icon is good.” Approved. Keep the single icon in Active colors. The regression test checks both inks immediately after a click, reverses the swap with X and checks that a stroke blocks both inputs.

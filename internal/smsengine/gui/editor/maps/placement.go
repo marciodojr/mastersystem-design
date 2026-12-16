@@ -5,7 +5,9 @@ import (
 	"image"
 
 	"github.com/marciodojr/mastersystem-design/internal/edit"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/project"
 )
 
 // Capture the brush on press. Defer the undo entry until release so canceling
@@ -13,7 +15,7 @@ import (
 func (w *Editor) beginPlacement(at image.Point) {
 	r := &w.Room
 	r.Placement.Cancel()
-	p, _ := w.Graphics()
+	p, layout := w.Graphics()
 	c := r.group
 	stamp, draft, err := tilemap.SheetStamp(p, c.set, c.region, r.Transform, r.brushPalette(), r.Priority, r.skipBlanks)
 	if err == nil && !stamp.Fits(at) {
@@ -25,9 +27,20 @@ func (w *Editor) beginPlacement(at image.Point) {
 		}
 		return
 	}
+	var cfg project.Config
+	if w.BrushConfig != nil {
+		cfg, err = w.BrushConfig(draft, layout)
+		if err != nil {
+			if w.Warn != nil {
+				w.Warn(err)
+			}
+			return
+		}
+	}
 	if len(draft.Tiles) > len(p.Tiles) {
 		r.strokeProject = &draft
 	}
+	changed := false
 	scenery := r.Tool == PaintScenery
 	dirty := r.Dirty
 	paint := func(offset image.Point) {
@@ -40,6 +53,7 @@ func (w *Editor) beginPlacement(at image.Point) {
 				r.History.Begin(r.Snapshot())
 			}
 		}) {
+			changed = true
 			r.MarkDirty()
 		}
 	}
@@ -55,6 +69,10 @@ func (w *Editor) beginPlacement(at image.Point) {
 			edit.GridLine(last, next, paint)
 			last = next
 		}
+		if changed && w.BrushConfig != nil {
+			r.brushStatus = w.previewBrush(&cfg, draft)
+			changed = false
+		}
 	}, func(commit bool) {
 		r.strokeProject = nil
 		if before := r.History.Pending(); before != nil {
@@ -69,9 +87,40 @@ func (w *Editor) beginPlacement(at image.Point) {
 				r.Dirty, r.Redraw = dirty, true
 			}
 		}
+		r.brushStatus = ""
 		r.History.Finish(commit)
 	})
 }
+
+// Reuse the stroke's project snapshot. Recount only when a pointer sample
+// changed the room, after all intermediate group stamps have been applied.
+func (w *Editor) previewBrush(cfg *project.Config, draft tile.Project) string {
+	if err := w.SaveRooms(cfg, draft); err != nil {
+		return err.Error()
+	}
+	usage, err := cfg.BackgroundUsage()
+	if err != nil {
+		return err.Error()
+	}
+	if excess := usage.Slots - cfg.PatternLimit(); excess > 0 {
+		return fmt.Sprintf("Over by %d patterns · release cancels", excess)
+	}
+	r := &w.Room
+	before := r.History.Pending().Layers
+	changed := 0
+	for y, row := range r.Visual {
+		for x, c := range row {
+			if c != before.Visual[y][x] || !sameScenery(r.Scenery[y][x], before.Scenery[y][x]) {
+				changed++
+			}
+		}
+	}
+	return fmt.Sprintf("%d changed · %d/%d patterns", changed, usage.Slots, cfg.PatternLimit())
+}
+
+func sameScenery(a, b *tilemap.Cell) bool { return a == b || a != nil && b != nil && *a == *b }
+
+func (r *Room) BrushStatus() string { return r.brushStatus }
 
 func (w *Editor) routePlacement(cursor image.Point, clicked, pressed bool) bool {
 	g := &w.Room.Placement

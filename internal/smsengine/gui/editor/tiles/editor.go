@@ -17,6 +17,7 @@ import (
 // tileSession holds one view's interaction state across mode switches.
 // Generated definitions are shared. Project data and undo history belong to the editor.
 type tileSession struct {
+	tileSelection bool
 	art           artwork
 	clip          patch
 	stroke        stroke
@@ -30,6 +31,7 @@ type tileSession struct {
 	secondary     byte
 	colors        colorPanel
 	browser       browserState
+	tabs          sheetTabs
 	docks         [3]dock
 	setLibrary    tileSetLibraryPanel
 	generation    terrainPanel
@@ -48,18 +50,14 @@ type tileSession struct {
 type editor struct {
 	arrangementImage *ebiten.Image
 	arrangement      *tile.Sheet
-	sheetName        string
 	openPalette      func(slot, ink int)
 	paletteName      func(int) string
 	copyPalette      func(string)
-	placeSheet       func(tile.SetID, image.Rectangle, map[image.Point]bool)
 	importArtwork    func()
 	canResumeImport  func() bool
 	recordSearch     func(func(bool))
 	typing           interaction.TextRun
 	sheet            *sheetView
-	patternUses      func(map[int]bool) (int, int)
-	checkSheet       func(tile.Project) (string, error)
 	Events           interaction.Input
 	tileSession
 	module        *Module
@@ -89,6 +87,9 @@ func (editor *editor) Layout(width, height int) (int, int) {
 	editor.size = image.Pt(max(minWidth, width), max(minHeight, height))
 	return editor.size.X, editor.size.Y
 }
+
+// HasProjectEdits excludes uncommitted text drafts from Save eligibility.
+func (e *editor) HasProjectEdits() bool { return e.dirty }
 
 // HasUnsavedChanges reports whether replacing the view could discard edits.
 func (editor *editor) HasUnsavedChanges() bool {

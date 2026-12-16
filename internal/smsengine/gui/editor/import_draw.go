@@ -13,7 +13,6 @@ import (
 	"golang.org/x/image/draw"
 	"golang.org/x/image/math/f64"
 
-	"github.com/marciodojr/mastersystem-design/internal/edit"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
@@ -48,6 +47,9 @@ func (w *workspace) drawImport(screen *ebiten.Image) {
 		var hint string
 		if id == "palette0" || id == "palette1" {
 			hint = "Convert the artwork using " + caption
+			if a.sprite {
+				hint = "Clear Sprite artwork to choose a background palette"
+			}
 			caption = w.Short(caption, r.Dx()-8)
 		} else {
 			hint = tiles.ImportHint(id)
@@ -62,6 +64,9 @@ func (w *workspace) drawImport(screen *ebiten.Image) {
 	for i, id := range l.tools {
 		r := l.controls[id]
 		selected := id == a.tool || id == "lines" && !a.hideGrid || id == "origins" && a.showOrigins || id == "useCrop"
+		if a.tool == "line" || a.tool == "wand" {
+			selected = selected || (id == "selectTiles" && a.tileSelection) || (id == "selectPixels" && !a.tileSelection)
+		}
 		hovered := w.Events.Cursor.In(r) && !a.replace.Open && w.Dialog == shell.NoDialog
 		state := ui.SelectionState(selected, hovered)
 		if !a.enabled(id) {
@@ -123,10 +128,8 @@ func (w *workspace) drawImport(screen *ebiten.Image) {
 			theme.DrawCheckbox(target, w.Face.Source, l.controls["ratio"], label("ratio"), a.lockRatio)
 			ui.Hint(target, l.controls["ratio"], tiles.ImportHint("ratio"))
 		} else {
-			w.importText(target, l.controls["columnsSlider"].Min.Add(image.Pt(2, 5)), "Pad edges to 8 × 8 with backdrop", theme.SecondaryText)
+			w.importText(target, l.controls["columnsSlider"].Min.Add(image.Pt(2, 5)), "Pad edges to 8 × 8 with ink 0", theme.SecondaryText)
 		}
-		theme.DrawCheckbox(target, w.Face.Source, l.controls["optimize"], label("optimize"), a.optimize)
-		ui.Hint(target, l.controls["optimize"], tiles.ImportHint("optimize"))
 		theme.DrawCheckbox(target, w.Face.Source, l.controls["native"], label("native"), a.native)
 		ui.Hint(target, l.controls["native"], tiles.ImportHint("native"))
 		if !a.native {
@@ -141,31 +144,29 @@ func (w *workspace) drawImport(screen *ebiten.Image) {
 		w.drawImportPreviews(target, l)
 	}
 	if !a.collapsed["colors"] {
-		button("palette0", w.palettes.SlotLabel(0), a.slot == 0, true)
-		button("palette1", w.palettes.SlotLabel(1), a.slot == 1, true)
+		button("palette0", w.palettes.SlotLabel(0), a.paletteSlot() == 0, a.enabled("palette0"))
+		button("palette1", w.palettes.SlotLabel(1), a.paletteSlot() == 1, a.enabled("palette1"))
 		pair, _ := w.palettes.Catalog.Resolve()
-		button("background", fmt.Sprintf("%s %02d", label("background"), a.background), false, true)
-		r := l.controls["background"]
-		chip := r.Inset(6)
-		chip.Min.X = chip.Max.X - chip.Dy()
-		ui.FillRect(target, chip, theme.Text)
-		ui.FillRect(target, chip.Inset(1), tilepreview.Color(pair[a.slot][a.background]))
-		if ui.Hovered(target, r) {
-			ui.Hint(target, r, fmt.Sprintf("Use ink %02d for transparent pixels and tile padding", a.ink))
-		}
+		theme.DrawCheckbox(target, w.Face.Source, l.controls["sprite"], label("sprite"), a.sprite)
+		ui.Hint(target, l.controls["sprite"], tiles.ImportHint("sprite"))
 		for i, box := range l.swatches {
 			ui.Pointer(target, box)
 			if ui.Hovered(target, box) {
-				ui.Hint(target, box, fmt.Sprintf("Select ink %02d for painting", i))
+				hint := fmt.Sprintf("Select ink %02d for painting", i)
+				if a.sprite && i == 0 {
+					hint = "Select transparent ink 00"
+				}
+				ui.Hint(target, box, hint)
 			}
-			c := tilepreview.Color(pair[a.slot][i])
+			ink := pair[a.paletteSlot()][i]
+			c := tilepreview.Color(ink)
 			if i == int(a.ink) {
 				ui.FillRect(target, box, theme.Text)
 				box = box.Inset(3)
 			}
-			ui.FillRect(target, box, c)
+			tilepreview.DrawInk(target, box, ink, a.sprite && i == 0)
 			fg := color.White
-			if int(c.R)*3+int(c.G)*6+int(c.B) > 1300 {
+			if a.sprite && i == 0 || int(c.R)*3+int(c.G)*6+int(c.B) > 1300 {
 				fg = color.Black
 			}
 			w.importText(target, box.Min.Add(image.Pt((box.Dx()-16)/2, (box.Dy()-18)/2)), fmt.Sprintf("%02d", i), fg)
@@ -206,14 +207,10 @@ func (w *workspace) drawImportCanvas(screen *ebiten.Image, l importLayout) {
 			status = a.pixelStatus(p, id)
 		}
 	}
-	if r := a.selectionPreview; !a.showOriginal && !r.Empty() {
-		unit := "pixels"
-		if a.tool == "selectTiles" {
-			unit = "tiles"
-		}
-		status = fmt.Sprintf("%d × %d %s · Release to select", r.Dx(), r.Dy(), unit)
+	if !a.showOriginal && !a.selectionPreview.Empty() {
+		status = fmt.Sprintf("%d selected · Release to select", len(a.previewCells))
 	} else if !a.showOriginal && len(a.selection) > 0 {
-		status = fmt.Sprintf("%d selected · Fill with %02d · Esc clears", len(a.selection), a.background)
+		status = fmt.Sprintf("%d selected · Enter fills %02d · Delete erases · Esc clears", len(a.selection), a.ink)
 	}
 	if a.message != "" {
 		status = a.message
@@ -394,28 +391,33 @@ func (a *artImport) drawGrid(screen *ebiten.Image, r image.Rectangle, cursor ima
 	end := clip.Max.Sub(b.Min).Add(image.Pt(z-1, z-1)).Div(z)
 	region := image.Rectangle{Min: start, Max: end}
 	overlayZoom := 0
-	if a.showOrigins {
+	if a.showOrigins || a.sprite {
 		overlayZoom = z
 	}
-	if a.images[importGridImage] == nil || region != a.gridRegion || overlayZoom != a.gridOverlayZoom {
+	if a.images[importGridImage] == nil || region != a.gridRegion || overlayZoom != a.gridOverlayZoom || a.gridOrigins != a.showOrigins {
 		if a.images[importGridImage] != nil {
 			a.images[importGridImage].Dispose()
 		}
 		pixels := a.review.Grid.SubImage(region)
-		if a.showOrigins {
+		if overlayZoom != 0 {
 			pixels = a.originPreview(region, z)
 		}
 		a.images[importGridImage] = ebiten.NewImageFromImage(pixels)
 		a.gridOverlayZoom = overlayZoom
+		a.gridOrigins = a.showOrigins
 		a.gridRegion = region
 	}
 	var op ebiten.DrawImageOptions
-	if !a.showOrigins {
+	if overlayZoom == 0 {
 		op.GeoM.Scale(float64(z), float64(z))
 	}
 	origin := b.Min.Add(start.Mul(z))
 	op.GeoM.Translate(float64(origin.X), float64(origin.Y))
 	target.DrawImage(a.images[importGridImage], &op)
+	for p := range a.erasing {
+		at := b.Min.Add(p.Mul(z))
+		tilepreview.DrawInk(target, image.Rectangle{Min: at, Max: at.Add(image.Pt(z, z))}, a.review.Result.Recipe.Palette[0], a.sprite)
+	}
 	if !a.hideGrid {
 		for axis := range 2 {
 			for i := range []int{end.X - start.X, end.Y - start.Y}[axis] {
@@ -446,7 +448,7 @@ func (a *artImport) drawSelection(target *ebiten.Image, b image.Rectangle, z int
 	size := a.selectionStep() * z
 	cells := a.selection
 	if !a.selectionPreview.Empty() {
-		cells = edit.GridSelection(cells, a.selectionPreview, a.selectionToggle)
+		cells = a.previewCells
 	}
 	selected := func(p image.Point) bool { return cells[p] }
 	for p := range cells {

@@ -2,6 +2,7 @@ package rombuild
 
 import (
 	"reflect"
+	"slices"
 	"testing"
 
 	"github.com/marciodojr/mastersystem-design/internal/romkit/actor"
@@ -26,32 +27,25 @@ func TestGrimoiresSheetPaint(t *testing.T) {
 			t.Fatal(err)
 		}
 		pixels[0][i] ^= 1
-		g, err = g.PaintSheet(set, pixels, nil, 0, tile.MaxTiles)
+		g, err = g.PaintSheet(set, pixels, nil, 0)
 		if err != nil {
 			t.Fatal(err)
 		}
 		got, _ := g.SheetPixels(set)
-		if got[0] != pixels[0] || len(g.Tiles) != len(original.Tiles) || !reflect.DeepEqual(g.Catalog, original.Catalog) {
-			t.Fatal("paint changed pattern count or references")
+		if !slices.Equal(got, pixels) || !slices.Equal(g.Catalog.Slots, original.Catalog.Slots) {
+			t.Fatal("paint changed other cells or allocated slots")
 		}
-	}
-	if err := m.SetGraphics(g); err != nil {
-		t.Fatal(err)
 	}
 	before, err := m.BackgroundUsage()
 	if err != nil {
 		t.Fatal(err)
 	}
-	detached, err := g.DetachCell(set, 0, tile.MaxTiles)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err = m.SetGraphics(detached); err != nil {
+	if err = m.SetGraphics(g); err != nil {
 		t.Fatal(err)
 	}
 	after, err := m.BackgroundUsage()
-	if err != nil || after != before || len(m.Tiles.Tiles) != len(original.Tiles)+1 {
-		t.Fatal("detached duplicate should only consume an editor slot", before, after, err)
+	if err != nil || before != after {
+		t.Fatal("unplaced change affected ROM", before, after, err)
 	}
 	if err := m.ValidateWorkspace(); err != nil {
 		t.Fatal(err)

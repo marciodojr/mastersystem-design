@@ -115,6 +115,9 @@ func (e *editor) Layout(w, h int) (int, int) {
 	return e.size.X, e.size.Y
 }
 
+// HasProjectEdits excludes uncommitted text drafts from Save eligibility.
+func (e *editor) HasProjectEdits() bool { return e.dirty }
+
 // HasUnsavedChanges reports whether replacing the view could discard edits.
 func (e *editor) HasUnsavedChanges() bool {
 	return e.dirty || e.nameEdit != nil || e.numberEdit != nil

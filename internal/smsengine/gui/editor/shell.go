@@ -25,7 +25,7 @@ func (w *workspace) statusBar() ui.StatusBar {
 	status := ui.StatusBar{
 		CompactMiddle: w.Logs.Latest.Footer != "" && w.Logs.Latest.Kind == ui.StatusSuccess,
 		Context:       w.name, Message: message, Kind: w.Logs.Latest.Kind,
-		Unsaved: w.hasUnsavedChanges(), ROMLoaded: w.play != nil,
+		Unsaved: w.hasProjectEdits(), ROMLoaded: w.play != nil,
 	}
 	if w.QueuedBuild != shell.NoBuild {
 		status.Kind, status.Message = ui.StatusProgress, "Compiling ROM"
@@ -36,7 +36,7 @@ func (w *workspace) statusBar() ui.StatusBar {
 func (w *workspace) runShellAction(item shell.Action) {
 	switch item.Action {
 	case "project.save":
-		if w.hasUnsavedChanges() {
+		if w.hasProjectEdits() {
 			w.reportSave()
 		}
 	case "project.open_folder":

@@ -8,6 +8,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/assetlibrary"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 )
@@ -63,32 +64,24 @@ func TestFilteredStrokeAndHistory(t *testing.T) {
 }
 
 func TestPixelToolsAndSelection(t *testing.T) {
-	for _, tool := range []string{"fill", "line", "rect", "solid", "select"} {
-		t.Run(tool, func(t *testing.T) {
-			e := testArtwork(t)
-			e.tool = tool
-			e.startStroke(image.Pt(6, 6), false)
-			if tool != "fill" {
-				e.dragStroke(image.Pt(9, 9))
-			}
-			e.gesture.Release()
-			if tool == "select" {
-				if e.art.selection != image.Rect(6, 6, 10, 10) || e.dirty {
-					t.Fatal("selection changed data")
-				}
-				e.tool = "fill"
-				e.startStroke(image.Pt(7, 7), false)
-				if e.project.Tiles[0][0] != 0 {
-					t.Fatal("fill escaped selection")
-				}
-			}
-			if e.project.Tiles[0][54] != 3 || e.project.Tiles[4][9] != 3 || e.project.Tiles[1] != (tile.Tile{}) {
-				t.Fatal("incorrect cross-tile drawing")
-			}
-			if tool == "rect" && e.project.Tiles[0][63] != 0 {
-				t.Fatal("outline was filled")
-			}
-		})
+	for _, tool := range []string{"select", "line", "wand"} {
+		e := testArtwork(t)
+		e.tool = tool
+		e.startStroke(image.Pt(6, 6), false)
+		if tool != "wand" {
+			e.dragStroke(image.Pt(9, 9))
+		}
+		e.gesture.Release()
+		if e.dirty || e.art.selection.Empty() {
+			t.Fatal(tool, "selection changed data")
+		}
+		e.applyPixels("fill")
+		if e.project.Tiles[0][54] != 3 || e.project.Tiles[4][9] != 3 || e.project.Tiles[1] != (tile.Tile{}) {
+			t.Fatal(tool, "cross-tile fill")
+		}
+		if (e.project.Tiles[0][55] == 3) != (tool != "line") {
+			t.Fatal(tool, "incorrect mask")
+		}
 	}
 	e := testArtwork(t)
 	e.project.Tiles[0][0] = 4
@@ -97,8 +90,12 @@ func TestPixelToolsAndSelection(t *testing.T) {
 		t.Fatal("rotation")
 	}
 	e.applyPixels("rotate_left")
+	e.art.selection = e.art.bounds()
 	e.applyPixels("copy")
 	e.applyPixels("clear")
+	if e.project.Tiles[0][0] != 0 {
+		t.Fatal("clear before paste")
+	}
 	e.applyPixels("paste")
 	if e.project.Tiles[0][0] != 4 {
 		t.Fatal("copy/paste")
@@ -200,7 +197,17 @@ func TestToolbarAndBrowserBounds(t *testing.T) {
 			if !l.browser.In(image.Rectangle{Max: e.size}) || l.browser.Overlaps(l.canvas) || l.inspector.Overlaps(l.browser) {
 				t.Fatalf("dock at %v", size)
 			}
-			if l.setSearch().Overlaps(l.setMenu()) || !l.setMenu().In(l.browser) {
+			if mode == tileModeEditor {
+				right := l.browser.Max.X - 10
+				for i := len(setsOps) - 1; i >= 0; i-- {
+					r := l.setButton(i)
+					if r.Max.X != right || r.Size() != image.Pt(ui.IconOnlyButtonSize, ui.IconOnlyButtonSize) || !r.In(l.setActions()) || r.Overlaps(l.browserGrip()) || setIcons[setsOps[i].id] == "" {
+						t.Fatalf("invalid %s button at %v: %v", setsOps[i].id, size, r)
+					}
+					right = r.Min.X - tileToolbar.Gap
+				}
+			}
+			if l.setSearch().Overlaps(l.setActions()) || !l.setActions().In(l.browser) {
 				t.Fatalf("browser controls at %v", size)
 			}
 			used := []image.Rectangle{(&View{e}).HistoryButton(0), (&View{e}).HistoryButton(1)}
@@ -296,9 +303,9 @@ func TestConfiguredTileControlOrder(t *testing.T) {
 			t.Fatalf("wrong history control %s", id)
 		}
 	}
-	e.cursor = l.setMenu().Min.Add(image.Pt(5, 5))
-	if !e.browserInput(l, true) || e.browser.menu != "sets" {
-		t.Fatal("missing set menu")
+	e.cursor = l.setButton(setsOps.index("rename")).Min.Add(image.Pt(5, 5))
+	if !e.browserInput(l, true) || e.setName == nil {
+		t.Fatal("rename action")
 	}
 }
 

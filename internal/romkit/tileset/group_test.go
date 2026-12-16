@@ -3,10 +3,12 @@ package tileset_test
 import (
 	"image"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/marciodojr/mastersystem-design/internal/romkit/assetlibrary"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tileset"
 	"github.com/marciodojr/mastersystem-design/romkit/library"
@@ -87,9 +89,19 @@ func TestReviewSheetPlacement(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			placed, _, err := plan.Manifest.Graphics()
+			if err != nil {
+				t.Fatal(err)
+			}
+			current, _ := placed.SheetFor(s.Set)
+			before, _ := g.SheetPixels(s.Set)
+			after, _ := placed.SheetPixels(s.Set)
+			if !slices.Equal(before, after) {
+				t.Fatal("placement changed artwork")
+			}
 			for y := range r.Dy() {
 				for x := range r.Dx() {
-					src := s.Cells[(r.Min.Y+y)*s.Columns+r.Min.X+x]
+					src := current.Cells[(r.Min.Y+y)*s.Columns+r.Min.X+x]
 					got := (*plan.Manifest.Tilemap)[y][x]
 					if src.TileID != got.TileID || src.Transform != got.Transform || src.Palette != got.Palette {
 						t.Fatalf("cell %d,%d changed", x, y)
@@ -100,5 +112,70 @@ func TestReviewSheetPlacement(t *testing.T) {
 	}
 	if tested != 4 {
 		t.Fatal("missing review fixtures", tested)
+	}
+}
+
+func TestPublishUnplacedDrawing(t *testing.T) {
+	p := tile.NewProject()
+	id, err := p.SizeSheet(0, "Pair", 2, 1, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pair := []tile.Tile{{1, 3, 4}, {}}
+	pair[1] = tile.FlipHorizontal.Apply(pair[0])
+	p, err = p.EditSheet(id, pair)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err = p.WithGroups(id, []tile.SheetGroup{{ID: 1, Name: "Mirror", Width: 2, Height: 1}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	usage, err := p.SheetUsage(id)
+	if err != nil || usage.Unique != 1 || usage.Flipped != 1 {
+		t.Fatal(usage, err)
+	}
+	lib := assetlibrary.Library{Dir: t.TempDir()}
+	if err = lib.PublishTileSet("Pair", p.CopySetWithSheet(id)); err != nil {
+		t.Fatal(err)
+	}
+	entries, err := lib.TileSets()
+	if err != nil || len(entries) != 1 {
+		t.Fatal(err)
+	}
+	imported, err := lib.LoadTileSet(entries[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := imported.SheetPixels(1)
+	if err != nil || !slices.Equal(got, pair) || len(imported.Tiles) != 1 || len(imported.Catalog.Sheets[0].Groups) != 1 {
+		t.Fatal("published layout", err)
+	}
+	// Publishing can turn a pair of private drawings into one pattern with
+	// a flip. Importing that publication into its source must be idempotent.
+	portable, err := tileset.LibrarySheet(lib, entries[0], imported)
+	if err != nil || portable == nil {
+		t.Fatal("missing published layout", err)
+	}
+	m := rombuild.Manifest{Name: "Drawing", Version: rombuild.ProjectVersion}
+	if err := m.SetGraphics(p); err != nil {
+		t.Fatal(err)
+	}
+	plan, err := tileset.PlanImport(m, *portable, nil)
+	if err != nil || plan.SetID != id || plan.Added != 0 {
+		t.Fatal("equivalent drawing was treated as different artwork", err)
+	}
+	portable.Cells[1].Transform = tile.Identity
+	if _, err := tileset.PlanImport(m, *portable, nil); err == nil {
+		t.Fatal("different displayed pixels must still conflict")
+	}
+	got[0][3] = 7
+	edited, err := imported.EditSheet(1, got)
+	if err != nil {
+		t.Fatal(err)
+	}
+	actual, _ := edited.SheetPixels(1)
+	if !slices.Equal(got, actual) || len(edited.Tiles) != 1 {
+		t.Fatal("library copy lost independent editing")
 	}
 }

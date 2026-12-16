@@ -21,6 +21,7 @@ const (
 
 type editorLayout struct {
 	inset                            image.Point
+	tabs                             image.Rectangle
 	modeDefinition                   tileModeControl
 	toolbar                          ui.EditorToolbar
 	rail, canvas, inspector, browser image.Rectangle
@@ -35,7 +36,21 @@ func (editor *editor) layout() editorLayout {
 
 // ArtworkLayout returns the current mode's toolbar and work areas in local coordinates.
 func (editor *editor) ArtworkLayout(size image.Point, height int) (ui.EditorToolbar, ui.Columns, image.Rectangle) {
-	return ui.LayoutArtworkRows(size, height, editor.visitTools(size.X, nil))
+	toolbar, columns, browser, _ := editor.artworkRegions(size, height, editor.mode())
+	return toolbar, columns, browser
+}
+
+func (editor *editor) artworkRegions(size image.Point, height int, mode tileMode) (ui.EditorToolbar, ui.Columns, image.Rectangle, image.Rectangle) {
+	if mode == tileModeEditor && height > 0 {
+		height = max(height, 47+editor.browser.sheets.cardHeight())
+	}
+	toolbar, columns, browser := ui.LayoutArtworkRows(size, height, editor.visitTools(size.X, nil))
+	var tabs image.Rectangle
+	if mode == tileModeEditor && height > 0 && len(editor.tabs.ids) > 1 {
+		tabs = box(columns.Center.Min.X, columns.Center.Min.Y, columns.Center.Dx(), 34)
+		columns.Center.Min.Y += tabs.Dy()
+	}
+	return toolbar, columns, browser, tabs
 }
 
 func (editor *editor) layoutForMode(mode tileModeControl) editorLayout {
@@ -50,7 +65,7 @@ func (editor *editor) layoutForMode(mode tileModeControl) editorLayout {
 			height = mode.BottomHeight
 		}
 	}
-	toolbar, columns, browser := editor.ArtworkLayout(size, height)
+	toolbar, columns, browser, tabs := editor.artworkRegions(size, height, mode.Mode)
 	panel := mode.Canvas.Layout(columns.Center)
 	area := panel.Viewport
 	dims := editor.region().bounds().Size()
@@ -72,7 +87,7 @@ func (editor *editor) layoutForMode(mode tileModeControl) editorLayout {
 	content := panel.Content(extent, offset)
 	content.Bounds = content.Bounds.Add(clampZoomShift(editor.zoomShift, area.Size().Sub(content.Bounds.Size())))
 	return editorLayout{
-		modeDefinition: mode, toolbar: toolbar, rail: columns.Left, canvas: columns.Center,
+		tabs: tabs, modeDefinition: mode, toolbar: toolbar, rail: columns.Left, canvas: columns.Center,
 		inspector: columns.Right, browser: browser,
 		inset: inset, content: content, pixelSize: pixel, panel: panel,
 	}
@@ -82,6 +97,19 @@ func box(x, y, width, height int) image.Rectangle { return image.Rect(x, y, x+wi
 
 func (layout editorLayout) mode(index int) image.Rectangle {
 	return ui.ToolButtonBounds(layout.rail, index)
+}
+
+// Use the same canvas header as the Sheet/Room controls. Keep the
+// controls fully visible even when the title needs to be shortened.
+func (l editorLayout) previewButtons(room bool) [2]image.Rectangle {
+	right := l.panel.Header.Max.X
+	if room {
+		right = l.viewButton(0).Min.X - ui.ButtonMargin*2
+	}
+	y := l.viewButton(0).Min.Y
+	sprite := box(right-64, y, 64, ui.PanelButtonHeight)
+	background := box(sprite.Min.X-ui.ButtonMargin-104, y, 104, ui.PanelButtonHeight)
+	return [2]image.Rectangle{background, sprite}
 }
 
 func (layout editorLayout) viewButton(index int) image.Rectangle {

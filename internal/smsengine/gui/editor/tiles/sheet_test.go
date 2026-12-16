@@ -4,8 +4,10 @@ import (
 	"image"
 	"reflect"
 	"testing"
+	"time"
 
 	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 )
 
@@ -31,19 +33,12 @@ func TestSheetStroke(t *testing.T) {
 	}
 	stroke := func() { v.startStroke(image.Pt(6, 5), false); v.dragStroke(image.Pt(9, 5)); v.gesture.Release() }
 	v.tileLimit = func() int { return 0 }
-	v.detachCell()
-	if !v.failed || !reflect.DeepEqual(before, v.CaptureHistory()) || v.EditRevision() != 0 {
-		t.Fatal("capacity rollback")
-	}
-	v.tileLimit = nil
 	stroke()
-	if v.sheet.pending == nil {
-		t.Fatal("linked seam needs confirmation")
+	if v.confirmDialog.Open || v.sheet.pending != nil {
+		t.Fatal("painting must not prompt")
 	}
-	v.Events = interaction.Input{Keys: []string{"Enter"}}
-	v.UpdateAt(-1, -1)
 	after := v.CaptureHistory()
-	if len(after.Project.Tiles) != 1 || v.EditRevision() != 1 || v.sheet.pixels[0][47] != 1 || v.sheet.pixels[1][40] != 1 || v.sheet.pixels[2][23] != 1 {
+	if len(after.Project.Tiles) != 1 || v.EditRevision() != 1 || v.sheet.pixels[0][47] != 1 || v.sheet.pixels[1][40] != 1 || v.sheet.pixels[2][23] != 0 || len(v.sheet.layout.Stored) != 2 {
 		t.Fatal("seam stroke")
 	}
 	v.RestoreHistory(before)
@@ -62,10 +57,6 @@ func TestSheetStroke(t *testing.T) {
 	if v.art.selection != image.Rect(0, 0, 16, 8) {
 		t.Fatal("cell selection", v.art.selection)
 	}
-	v.locateCell(2)
-	v.detachCell()
-	v.locateCell(3)
-	v.detachCell()
 	v.applyPixels("copy")
 	v.art.selection = image.Rect(0, 8, 16, 16)
 	v.applyPixels("paste")
@@ -78,27 +69,8 @@ func TestSheetStroke(t *testing.T) {
 
 	v.startStroke(image.Pt(0, 0), false)
 	v.gesture.Release()
-	if !v.confirmDialog.Open || v.sheet.pending == nil {
-		t.Fatal("missing impact review")
-	}
-	v.Events = interaction.Input{Keys: []string{"Escape"}}
-	v.UpdateAt(-1, -1)
-	if v.confirmDialog.Open || v.sheet.pixels[0][0] != 0 {
-		t.Fatal("cancel shared")
-	}
-	v.startStroke(image.Pt(0, 0), false)
-	v.gesture.Release()
-	v.Events = interaction.Input{Keys: []string{"Enter"}}
-	v.UpdateAt(-1, -1)
-	if v.confirmDialog.Open || v.sheet.pixels[0][0] != 1 || v.sheet.pixels[2][56] != 1 || len(v.project.Tiles) != 1 {
-		t.Fatal("shared commit")
-	}
-	v.locateCell(1)
-	v.detachCell()
-	v.startStroke(image.Pt(8, 0), false)
-	v.gesture.Release()
-	if v.confirmDialog.Open || len(v.project.Tiles) != 2 || v.sheet.pixels[1][0] != 1 || v.sheet.pixels[0][7] != 0 {
-		t.Fatal("detach and paint")
+	if v.confirmDialog.Open || v.sheet.pixels[0][0] != 1 || v.sheet.pixels[2][56] != 0 || len(v.project.Tiles) != 1 || len(v.sheet.layout.Stored) != 2 {
+		t.Fatal("subsequent stroke changed another occurrence or allocated another pattern")
 	}
 	v.startStroke(image.Pt(-1, 0), false)
 	v.gesture.Release()
@@ -135,23 +107,44 @@ func TestArrangeSheetPartialRow(t *testing.T) {
 	if e.sheet.pixels[3][7] != 3 || len(e.sheet.pixels) != 6 || e.sheet.layout.Padding != 0 || e.sheet.pixels[5][7] != 3 {
 		t.Fatal("stroke into padding")
 	}
-	e.tool = "fill"
+	e.tool = "wand"
 	e.startStroke(image.Pt(7, 9), false)
+	e.gesture.Release()
+	e.applyPixels("fill")
 	e.gesture.Release()
 	if e.sheet.pixels[3][63] != 3 {
 		t.Fatal("fill failed")
 	}
 }
 
+func TestNewTileSetOneClick(t *testing.T) {
+	e := testArtwork(t)
+	e.Layout(848, 520)
+	l := e.layout()
+	click := func(name string) {
+		t.Helper()
+		e.cursor = l.setButton(setsOps.index("new_sheet")).Min.Add(image.Pt(8, 8))
+		rev := e.editRevision
+		if !e.browserInput(l, true) || e.setName != nil || e.arrangement != nil || e.activeSet().Name != name || e.editRevision != rev+1 || len(e.sheet.pixels) != 768 {
+			t.Fatalf("expected one-click creation of %s", name)
+		}
+	}
+	click("Tile set 01")
+	click("Tile set 02")
+	if err := e.project.RenameSet(e.activeSet().ID, "TILE SET 03"); err != nil {
+		t.Fatal(err)
+	}
+	click("Tile set 02")
+	click("Tile set 04")
+}
+
 func TestBlankResizeAndSparseSelection(t *testing.T) {
 	e := testArtwork(t)
 	enter := interaction.Input{Keys: []string{"Enter"}}
 	e.Events = enter
-	e.setName = &setNameEdit{name: "Sketch"}
-	e.updateSetName()
-	e.arrangeInput()
-	if e.sheet == nil || e.art.bounds().Dx() != 64 {
-		t.Fatal("blank sheet")
+	e.setAction("new_sheet")
+	if e.sheet == nil || e.art.bounds().Size() != image.Pt(256, 192) || len(e.sheet.pixels) != 32*24 {
+		t.Fatal("expected a blank 32 × 24 tile set")
 	}
 	e.startStroke(image.Pt(0, 0), false)
 	e.dragStroke(image.Pt(23, 0))
@@ -237,10 +230,39 @@ func TestSheetBrowserNavigation(t *testing.T) {
 		click(l.setSearch().Min.Add(image.Pt(6, 8)))
 		v.Events = interaction.Input{Text: []rune("def")}
 		v.UpdateAt(-1, -1)
-		v.Events = interaction.Input{Keys: []string{"Enter"}}
+		b := &v.browser.sheets
+		checkEnter := func(query string) {
+			t.Helper()
+			for _, key := range []string{"Enter", "NumpadEnter"} {
+				v.Events = interaction.Input{Keys: []string{key}}
+				if err := v.UpdateAt(-1, -1); err != nil {
+					t.Fatal(err)
+				}
+				if v.ActiveSheet() != second || !v.SearchFocused() || b.query != query || v.EditRevision() != revision {
+					t.Fatalf("%s changed search or sheet for %q", key, query)
+				}
+			}
+		}
+		checkEnter("def")
+		b.delay.Schedule(time.Now(), 0)
+		checkEnter("def")
+		if len(b.results(v.project.Catalog.Sets, revision)) != 1 {
+			t.Fatal("expected one match")
+		}
+		v.Events = interaction.Input{Text: []rune("z")}
 		v.UpdateAt(-1, -1)
-		if v.ActiveSheet() != 1 || v.HasTextFocus() {
-			t.Fatal("search did not open first match", v.browser.sheets.query)
+		b.delay.Schedule(time.Now(), 0)
+		checkEnter("defz")
+		if len(b.results(v.project.Catalog.Sets, revision)) != 0 {
+			t.Fatal("expected no matches")
+		}
+		v.Events = interaction.Input{Keys: []string{"Backspace"}}
+		v.UpdateAt(-1, -1)
+		b.delay.Schedule(time.Now(), 0)
+		checkEnter("def")
+		click(l.browser.Min.Add(image.Pt(60, 64)))
+		if v.ActiveSheet() != 1 {
+			t.Fatal("explicit card pick did not open sheet")
 		}
 		click(l.setSearch().Min.Add(image.Pt(6, 8)))
 		v.Events = interaction.Input{Keys: []string{"Escape"}}
@@ -465,17 +487,162 @@ func TestSheetGrowthAndNewSheetSlots(t *testing.T) {
 	s, _ := e.project.SheetFor(1)
 	s.Cells[0].Palette = 1
 	e.openSheet(1)
-	e.sheetName = "Expanded"
 	e.arrangement = &tile.Sheet{Set: 1, Columns: s.Columns + 1, Rows: s.Rows}
 	e.Events = interaction.Input{Keys: []string{"Enter"}}
 	e.arrangeInput()
 	if e.arrangement != nil || e.sheet.layout.Cells[s.Columns].Palette != 1 || e.sheet.layout.Cells[1].Palette != 0 {
 		t.Fatal("growth must use the active slot and preserve existing cells")
 	}
-	e.sheetName = "Fresh"
-	e.arrangement = &tile.Sheet{Columns: 1, Rows: 1}
-	e.arrangeInput()
+	e.setAction("new_sheet")
 	if e.arrangement != nil || e.sheet.layout.Set == 1 || e.sheet.layout.Cells[0].Palette != 0 {
 		t.Fatal("empty sheet inherited the previous set's slot")
+	}
+}
+
+func TestSetNameDraftDoesNotEnableSave(t *testing.T) {
+	e := testArtwork(t)
+	e.setName = &setNameEdit{name: "Draft"}
+	if e.HasProjectEdits() || !e.HasUnsavedChanges() {
+		t.Fatal("draft must only affect discard protection")
+	}
+}
+
+func TestSheetBrowserThumbnail(t *testing.T) {
+	p := tile.NewProject()
+	p.Tiles = append(p.Tiles, tile.Tile{})
+	p.EnsureCatalog()
+	p.Palette[0], p.Palette[1] = 0, 3
+	p.Catalog.Sheets = []tile.Sheet{{Set: 1, Columns: 2, Rows: 1, Cells: []tile.SheetCell{{TileID: 1}, {TileID: 2, Transform: tile.FlipHorizontal, Palette: 1}}}}
+	p.Tiles[0][0] = 1
+	p.Tiles[1][0] = 1
+	v, err := NewEmbedded(p, nil, t.TempDir(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer v.Dispose()
+	v.RevealImportedSet(1)
+	alt := p.Palette
+	alt[1] = 12
+	v.colors.alternate = &alt
+	set := v.activeSet()
+	check := func(painted bool) {
+		t.Helper()
+		img := v.sheetThumbnail(set)
+		if img == nil || img != v.sheetThumbnail(set) {
+			t.Fatal("unchanged card should reuse texture")
+		}
+		entry := v.browser.sheets.previews[set.ID]
+		if entry.palettes != (tile.PalettePair{p.Palette, alt}) {
+			t.Fatal("stale palettes")
+		}
+		pixels := v.sheetRaster(set, entry.palettes)
+		colors := tilepreview.Colors(entry.palettes)
+		for y := range 8 {
+			for x := range 16 {
+				ink := 0
+				if y == 0 && (x == 0 || x == 15 || painted && x == 2) {
+					ink = 1
+				}
+				if got, want := pixels.RGBAAt(x, y), colors[x/8][ink]; got != want {
+					t.Fatalf("(%d,%d) got %v want %v", x, y, got, want)
+				}
+			}
+		}
+	}
+	check(false)
+	first, rev := v.sheetThumbnail(set), v.EditRevision()
+	alt[1] = 48
+	check(false)
+	if v.EditRevision() != rev || first == v.sheetThumbnail(set) {
+		t.Fatal("palette-only change should replace texture without editing sheet")
+	}
+	before := v.CaptureHistory()
+	original := v.sheetThumbnail(set)
+	v.startStroke(image.Pt(2, 0), false)
+	v.gesture.Release()
+	check(true)
+	edited := v.sheetThumbnail(set)
+	if edited == original {
+		t.Fatal("paint reused stale texture")
+	}
+	v.RestoreHistory(before)
+	check(false)
+	if v.sheetThumbnail(set) == edited {
+		t.Fatal("undo reused stale texture")
+	}
+}
+
+func TestSheetInspectorActions(t *testing.T) {
+	e := testArtwork(t)
+	if err := e.project.EnsureSheets(); err != nil {
+		t.Fatal(err)
+	}
+	e.openSheet(1)
+	for _, width := range []int{221, 320} {
+		panel := image.Rect(10, 20, 10+width, 100)
+		var buttons []image.Rectangle
+		var labels []string
+		e.drawSheetInfo(nil, panel, func(r image.Rectangle, label string, _ bool) bool {
+			buttons = append(buttons, r)
+			labels = append(labels, label)
+			return false
+		})
+		if !reflect.DeepEqual(labels, []string{"Groups"}) || buttons[0].Dx() != panel.Dx() {
+			t.Fatalf("unexpected inspector actions: %v %v", labels, buttons)
+		}
+	}
+}
+
+func TestPixelRectangleAcrossSheetSeam(t *testing.T) {
+	for _, reverse := range []bool{false, true} {
+		p := tile.NewProject()
+		p.Tiles[0] = tile.Tile{3, 4, 5}
+		p.EnsureCatalog()
+		p.Catalog.Sheets = []tile.Sheet{{Set: 1, Columns: 3, Rows: 1, Cells: []tile.SheetCell{{TileID: 1}, {TileID: 1, Transform: tile.FlipHorizontal}, {TileID: 1}}}}
+		v, err := NewEmbedded(p, nil, t.TempDir(), nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer v.Dispose()
+		v.RevealImportedSet(1)
+		v.Layout(848, 620)
+		v.dispatch("select", v.layout())
+		before := v.CaptureHistory()
+		original := [3]tile.Tile(v.sheet.pixels)
+		from, to := image.Pt(6, 2), image.Pt(9, 5)
+		if reverse {
+			from, to = to, from
+		}
+		l := v.layout()
+		for i, pt := range []image.Point{from, to} {
+			pos := l.content.Bounds.Min.Add(l.inset.Add(pt).Mul(l.pixelSize))
+			v.Events = interaction.Input{Left: interaction.Button{Clicked: i == 0, Down: i == 0}}
+			if err := v.UpdateAt(pos.X, pos.Y); err != nil {
+				t.Fatal(err)
+			}
+		}
+		v.Events = interaction.Input{}
+		area := image.Rect(6, 2, 10, 6)
+		check := func(stage string, want [3]tile.Tile) {
+			t.Helper()
+			if v.art.selection != area || !reflect.DeepEqual(v.sheet.pixels, want[:]) {
+				t.Fatalf("%s reverse=%t: selection %v pixels %v", stage, reverse, v.art.selection, v.sheet.pixels)
+			}
+		}
+		check("release", original)
+		want := original
+		for y := 2; y <= 5; y++ {
+			for x := 6; x <= 9; x++ {
+				want[x/8][8*y+x%8] = 1
+			}
+		}
+		v.selectedColor = 1
+		v.dispatch("fill", l)
+		check("fill", want)
+		after := v.CaptureHistory()
+		v.RestoreHistory(before)
+		check("undo", original)
+		v.RestoreHistory(after)
+		check("redo", want)
 	}
 }

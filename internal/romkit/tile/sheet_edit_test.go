@@ -23,34 +23,34 @@ func TestSheetEditOrientations(t *testing.T) {
 			t.Fatal(tr, err)
 		}
 		pixels[i][10] = 13
-		local, err := p.EditSheet(1, pixels, false)
+		local, err := p.EditSheet(1, pixels)
 		if err != nil {
 			t.Fatal(err)
 		}
 		got, _ := local.SheetPixels(1)
-		if !slices.Equal(got, pixels) || len(local.Tiles) != 2 || local.Catalog.Sheets[0].Cells[i].Palette != byte(i%2) {
-			t.Fatal("split", tr)
+		if !slices.Equal(got, pixels) || len(local.Tiles) != 1 || len(local.Catalog.Sheets[0].Stored) != 1 || local.Catalog.Sheets[0].Cells[i].Palette != byte(i%2) {
+			t.Fatal("independent edit", tr)
 		}
-		local.SwapTiles(0, 1)
-		got, _ = local.SheetPixels(1)
-		if !slices.Equal(got, pixels) {
-			t.Fatal("reorder", tr)
+		pixels[i][11] = 14
+		next, err := local.EditSheet(1, pixels)
+		if err != nil {
+			t.Fatal(err)
 		}
-		shared, err := p.EditSheet(1, pixels, true)
-		if err != nil || len(shared.Tiles) != 1 || tr.Apply(shared.Tiles[0]) != pixels[i] {
-			t.Fatal("shared", tr, err)
+		got, _ = next.SheetPixels(1)
+		if !slices.Equal(got, pixels) || next.Catalog.NextID != local.Catalog.NextID {
+			t.Fatal("second edit", tr)
 		}
 	}
 	pixels, _ := p.SheetPixels(1)
-	pixels[0][9] = 7
-	pixels[1] = Rotate90.Apply(pixels[0])
-	local, err := p.EditSheet(1, pixels, false)
-	if err != nil || len(local.Tiles) != 2 {
-		t.Fatal("rotated reuse", err)
-	}
 	pixels[0][9] = 6
-	if _, err := p.EditSheet(1, pixels, true); err == nil {
-		t.Fatal("shared conflict accepted")
+	pixels[1] = Rotate90.Apply(Tile{9: 7})
+	local, err := p.EditSheet(1, pixels)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, _ := local.SheetPixels(1)
+	if !slices.Equal(got, pixels) {
+		t.Fatal("different colors on formerly shared pixels")
 	}
 	if !reflect.DeepEqual(p, before) {
 		t.Fatal("source mutated")
@@ -81,7 +81,7 @@ func TestStoredPatterns(t *testing.T) {
 	}
 	pixels, _ := p.SheetPixels(id)
 	pixels[0][0] = 3
-	next, err := p.EditSheet(id, pixels, false)
+	next, err := p.EditSheet(id, pixels)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -94,12 +94,16 @@ func TestSharedSearchHistoryAcrossModes(t *testing.T) {
 	if v.browser.sheets.query != "" || v.HasUnsavedChanges() || v.EditRevision() != 0 {
 		t.Fatal("editor undo changed project")
 	}
-	typeText("missing")
-	input(image.Point{}, interaction.Input{Keys: []string{"Enter"}})
-	if b.applied != "missing" || len(b.results(v.project.Catalog.Sets, v.editRevision)) != 0 || b.delay.Due(time.Now().Add(time.Hour)) {
-		t.Fatal("Enter used stale matches")
+	typeText("missin")
+	input(image.Point{}, interaction.Input{Keys: []string{"Enter"}, Text: []rune("g")})
+	if b.query != "missing" || b.applied != "" || !v.SearchFocused() {
+		t.Fatal("Enter interrupted typing or flushed the filter")
 	}
-	focus(search)
+	b.delay.Schedule(time.Now(), 0)
+	input(image.Point{}, interaction.Input{})
+	if b.applied != "missing" || len(b.results(v.project.Catalog.Sets, v.editRevision)) != 0 {
+		t.Fatal("idle filter lost the query")
+	}
 	typeText("pending")
 	beforeClear := b.query
 	input(image.Point{}, interaction.Input{Keys: []string{"Escape"}})

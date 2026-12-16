@@ -49,7 +49,7 @@ func TestSheetGroupsSurviveEditingDuplicationAndResize(t *testing.T) {
 		t.Fatal(err)
 	}
 	pixels[3][5] = 3
-	p, err = p.EditSheet(set, pixels, false)
+	p, err = p.EditSheet(set, pixels)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -85,7 +85,7 @@ func TestFrameSheetAndGroups(t *testing.T) {
 	}
 	pixels, _ := p.SheetPixels(id)
 	pixels[0][0] = 1
-	p, err = p.PaintSheet(id, pixels, map[image.Point]byte{{-16, -8}: 2}, 0, MaxTiles)
+	p, err = p.PaintSheet(id, pixels, map[image.Point]byte{{-16, -8}: 2}, 0)
 	if err != nil {
 		t.Fatal(err)
 	}

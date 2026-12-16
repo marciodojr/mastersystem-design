@@ -50,17 +50,10 @@ func (e *editor) dockInput(l editorLayout, clicked bool) bool {
 	return true
 }
 
-func (e *editor) menuBounds(l editorLayout) ui.Dropdown {
-	return ui.NewDropdown(box(l.setMenu().Max.X-186, l.browser.Min.Y, 186, 48)).Above()
-}
-
 // The contextual commands share shortcut bindings and availability checks.
 func (e *editor) clipboardMenu(screen *ebiten.Image, clicked bool, l editorLayout) {
 	i := 0
 	for _, op := range browserOps {
-		if op.id == "sets" {
-			continue
-		}
 		r := e.browser.popup.Add(image.Pt(0, i*32))
 		i++
 		cmd := "tile.browser." + op.id
@@ -88,12 +81,6 @@ func (e *editor) drawMenus(s *ebiten.Image, l editorLayout) {
 		e.clipboardMenu(s, false, l)
 		return
 	}
-	if e.browser.menu == "sets" {
-		menu := e.menuBounds(l)
-		for i, item := range setsOps {
-			theme.DrawDropdownOption(s, e.face, menu, i, item.label, e.cursor.In(menu.Row(i)))
-		}
-	}
 	if e.setName != nil {
 		r := box(l.browser.Min.X+6, l.browser.Min.Y+6, l.browser.Dx()-12, 36)
 		rect(s, r, theme.Canvas)
@@ -111,14 +98,6 @@ func (e *editor) drawMenus(s *ebiten.Image, l editorLayout) {
 
 func (l editorLayout) nameField() image.Rectangle {
 	return box(l.browser.Min.X+6, l.browser.Min.Y+6, l.browser.Dx()-252, 36)
-}
-
-func (e *editor) tileOp(id string) {
-	if id == "sets" {
-		e.browser.menu = id
-		return
-	}
-	e.applyPixels(id)
 }
 
 type thumbGrid struct {
@@ -181,7 +160,6 @@ func (e *editor) drawTileList(s *ebiten.Image, l editorLayout) {
 
 func (e *editor) browserInput(l editorLayout, clicked bool) bool {
 	b := &e.browser
-	c := e.cursor
 
 	if e.Events.Pressed("cancel") && !b.sheets.search.Focused() {
 		if b.menu != "" {
@@ -202,35 +180,36 @@ func (e *editor) browserInput(l editorLayout, clicked bool) bool {
 		e.clipboardMenu(nil, clicked || e.Events.Right.Clicked, l)
 		return true
 	}
-	if b.menu == "sets" {
-		if clicked {
-			i := e.menuBounds(l).RowAt(c, len(setsOps))
-			b.menu = ""
-			if i >= 0 {
-				items := setsOps
-				set := e.activeSet()
-				switch items[i].id {
-				case "new_sheet":
-					e.setName = &setNameEdit{}
-				case "resize_sheet":
-					if sheet, ok := e.project.SheetFor(set.ID); ok {
-						e.arrangement = &sheet
-					}
-				case "artwork":
-					e.openImport()
-				case "rename":
-					e.setName = &setNameEdit{id: set.ID, name: set.Name}
-				case "duplicate":
-					e.setName = &setNameEdit{copyFrom: set.ID, name: set.Name + " Copy"}
-				case "remove":
-					e.confirmRemoval()
-				}
-				if e.setName != nil {
-					e.setName.field.Focus(e.setName.name)
-				}
-			}
+	return e.sheetList(nil, l, clicked) || e.sheetTabBar(nil, l, clicked)
+}
+
+func (e *editor) setAction(id string) {
+	set := e.activeSet()
+	switch id {
+	case "new_sheet":
+		next := e.project.Clone()
+		id, err := next.NewSheet()
+		if err != nil {
+			e.report(err.Error(), true)
+			return
 		}
-		return true
+		e.project = next
+		e.openSheet(id)
+		e.markDirty()
+	case "resize_sheet":
+		if sheet, ok := e.project.SheetFor(set.ID); ok {
+			e.arrangement = &sheet
+		}
+	case "artwork":
+		e.openImport()
+	case "rename":
+		e.setName = &setNameEdit{id: set.ID, name: set.Name}
+	case "duplicate":
+		e.setName = &setNameEdit{copyFrom: set.ID, name: set.Name + " Copy"}
+	case "remove":
+		e.confirmRemoval()
 	}
-	return e.sheetList(nil, l, clicked)
+	if e.setName != nil {
+		e.setName.field.Focus(e.setName.name)
+	}
 }

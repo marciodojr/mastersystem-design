@@ -1,23 +1,21 @@
 toolbars:
   editor:
     - {id: pencil, icon: Pencil, label: Pencil}
-    - {id: erase, icon: Erase, label: Eraser}
+    - {id: erase, icon: Erase, name: Eraser, label: Erase pixels to index 0}
     - {id: pick, icon: Pick, name: Pick, label: Pick color}
-    - {id: fill, icon: Fill, name: Fill, label: Flood fill}
-    - {id: line, icon: Line, label: Line}
-    - {id: rect, icon: Box, name: Box, label: Rectangle}
-    - {id: solid, icon: Solid, name: Solid, label: Filled rectangle}
-    - {id: select, icon: PixelSelection, name: Pixels, label: Drag to select pixels}
-    - {id: select_tiles, icon: TileSelection, name: Tiles, label: Drag to select whole tiles}
+    - {id: fill, icon: FillSelection, name: Fill, label: "Fill selection · Enter · Shift+click for outline"}
+    - {id: select, icon: PixelSelection, name: Pixels, label: Select a pixel rectangle, separator: true}
+    - {id: select_tiles, icon: TileSelection, name: Tiles, label: Select a tile rectangle}
+    - {id: line, icon: Line, name: Line, label: Select a line}
+    - {id: wand, icon: Wand, name: Wand, label: Select connected pixels of the same ink}
     - {id: flip_horizontal, icon: flip_horizontal, name: Flip H, label: Flip horizontally, separator: true}
     - {id: flip_vertical, icon: flip_vertical, name: Flip V, label: Flip vertically}
     - {id: rotate_left, icon: rotate_left, name: Left, label: Rotate left}
     - {id: rotate_right, icon: rotate_right, name: Right, label: Rotate right}
     - {id: shift, icon: Shift, name: Shift, label: Shift pixels right with wrap}
-    - {id: clear, icon: Clear, name: Clear, label: Clear pixels}
     - {id: fit, icon: Fit, name: Fit, label: Fit canvas, separator: true}
     - {id: grid, icon: Grid, name: Grid, label: "Pixel grid · Visible at {zoom}× and above"}
-    - {id: edges, icon: Tiles, name: Edges, label: Toggle tile boundaries · Active pattern stays outlined}
+    - {id: edges, icon: Tiles, name: Edges, label: Toggle tile boundaries}
   generator:
     - {id: room, icon: Room, name: Room, label: Preview room}
     - {id: single, icon: Tile, name: Tile, label: Individual tile}

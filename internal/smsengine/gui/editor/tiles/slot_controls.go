@@ -26,7 +26,7 @@ func (e *editor) visibleSection(id string) bool {
 	case "preview":
 		return e.sheet == nil
 	case "selected_slots":
-		return e.sheet != nil && (e.tool == "select_tiles" || e.art.step == 8 && !e.art.selection.Empty())
+		return e.sheet != nil && !e.spritePreview() && (e.tool == "select_tiles" || e.art.step == 8 && !e.art.selection.Empty())
 	}
 	return true
 }
@@ -34,6 +34,9 @@ func (e *editor) visibleSection(id string) bool {
 // Hover follows the occurrence under the pencil without changing the active
 // cell or the slot inherited by new cells outside the sheet.
 func (e *editor) inkSlot(l editorLayout) int {
+	if e.spritePreview() {
+		return 1
+	}
 	if e.sheet != nil && !e.showRoom && e.cursor.In(l.panel.Viewport) {
 		if pt, ok := l.cell(e.cursor); ok && e.art.occupied(pt) {
 			return int(e.sheet.layout.Cells[pt.Y/8*e.art.columns+pt.X/8].Palette)
@@ -68,13 +71,16 @@ func (e *editor) selectedSlots(visit func(int)) (count, mask int) {
 }
 
 func (e *editor) applySlot(slot int) {
+	if e.spritePreview() {
+		return
+	}
 	var cells []int
 	_, mask := e.selectedSlots(func(i int) { cells = append(cells, i) })
 	if mask == 0 || mask == 1<<slot {
 		return
 	}
 	next, err := e.project.WithSheetPalette(e.sheet.layout.Set, cells, byte(slot))
-	e.reviewSheet(next, err, false)
+	e.reviewSheet(next, err)
 }
 
 type panelButton func(image.Rectangle, string, bool) bool

@@ -28,6 +28,9 @@ const (
 )
 
 func (room *Room) CanvasStatus(cell image.Point, hover bool) string {
+	if room.brushStatus != "" {
+		return room.brushStatus
+	}
 	tool := [...]string{"Base", "Scenery", "Solid", "Spawn", "Pickup", "Select"}[room.Tool]
 	if room.Tool == PaintSolid && room.Env.Operation == "inspect" {
 		tool = "Inspect"

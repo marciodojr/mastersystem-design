@@ -11,14 +11,15 @@ import (
 // PatternPlan describes a project-only change. The exported order is computed
 // independently, so compaction never merges editable identities.
 type PatternPlan struct {
-	Project     Manifest        `json:"-"`
-	AddedSheets int             `json:"addedSheets"`
-	Before      []tile.TileID   `json:"before"`
-	After       []tile.TileID   `json:"after"`
-	Fixed       int             `json:"fixedPrefix"`
-	Unused      []tile.TileID   `json:"cleanupCandidates"`
-	Exported    []int           `json:"exportSlots"`
-	Usage       BackgroundUsage `json:"usage"`
+	Project     Manifest                     `json:"-"`
+	AddedSheets int                          `json:"addedSheets"`
+	Before      []tile.TileID                `json:"before"`
+	After       []tile.TileID                `json:"after"`
+	Fixed       int                          `json:"fixedPrefix"`
+	Unused      []tile.TileID                `json:"cleanupCandidates"`
+	Exported    []int                        `json:"exportSlots"`
+	Usage       BackgroundUsage              `json:"usage"`
+	Sheets      map[string]tile.PatternUsage `json:"sheets"`
 }
 
 func (m Manifest) PlanPatterns(allocate string, order, cleanup bool) (PatternPlan, error) {
@@ -30,7 +31,7 @@ func (m Manifest) PlanPatterns(allocate string, order, cleanup bool) (PatternPla
 	if g.Catalog == nil {
 		return plan, fmt.Errorf("project needs graphics")
 	}
-	if err = m.ValidateWorkspace(); err != nil {
+	if err = m.ValidateArtwork(); err != nil {
 		return plan, err
 	}
 	g = g.Clone()
@@ -39,6 +40,17 @@ func (m Manifest) PlanPatterns(allocate string, order, cleanup bool) (PatternPla
 		return plan, err
 	}
 	plan.AddedSheets = len(g.Catalog.Sheets) - previous
+	plan.Sheets = make(map[string]tile.PatternUsage)
+	for _, set := range g.Catalog.Sets {
+		if _, ok := g.SheetFor(set.ID); !ok {
+			continue
+		}
+		u, err := g.SheetUsage(set.ID)
+		if err != nil {
+			return plan, err
+		}
+		plan.Sheets[set.Name] = u
+	}
 	for _, slot := range g.Catalog.Slots {
 		plan.Before = append(plan.Before, slot.ID)
 	}
@@ -121,7 +133,12 @@ func (m Manifest) PlanPatterns(allocate string, order, cleanup bool) (PatternPla
 	if err = m.SetGraphics(g); err != nil {
 		return plan, err
 	}
-	if err = m.ValidateWorkspace(); err != nil {
+	// A report must remain available when a drawing exceeds the budget.
+	validate := m.ValidateArtwork
+	if allocate != "" || order || cleanup {
+		validate = m.ValidateWorkspace
+	}
+	if err = validate(); err != nil {
 		return plan, err
 	}
 	plan.Usage, err = m.BackgroundUsage()

@@ -65,7 +65,7 @@ func (project Project) SetForSlot(index int) TileSet {
 
 // AddTiles appends patterns without moving existing hardware slots.
 func (project *Project) AddTiles(set SetID, patterns []Tile) error {
-	if len(patterns) > MaxTiles-len(project.Tiles) {
+	if len(patterns) > 0 && len(patterns) > MaxTiles-len(project.Tiles) {
 		return fmt.Errorf("adding these tiles would exceed %d pattern slots", MaxTiles)
 	}
 	project.EnsureCatalog()
@@ -143,6 +143,9 @@ func (project *Project) DuplicateSet(source SetID, name string) error {
 	duplicate := TileSet{Name: name}
 	if snapshot.Catalog != nil {
 		duplicate.PreviewPaletteIDs = snapshot.Catalog.Sets[0].PreviewPaletteIDs
+	}
+	if sheet.Set != 0 && (len(project.Tiles)+len(snapshot.Tiles) > MaxTiles || project.HasMovableTail()) {
+		return project.copyToStorage(duplicate, snapshot)
 	}
 	first := len(project.Tiles)
 	if err := project.appendSet(duplicate, snapshot.Tiles); err != nil {
@@ -307,4 +310,42 @@ func (project Project) WithoutSlots(slots []int) (Project, SlotRemap, error) {
 	}
 	project.Tiles, project.Catalog = patterns, catalog
 	return project, remap, nil
+}
+
+// HasMovableTail reports whether appending fixed slots would pin artwork
+// currently eligible for reuse by the ROM builder.
+func (p Project) HasMovableTail() bool {
+	return p.Catalog != nil && len(p.Catalog.Slots) > 0 && p.Catalog.Slots[len(p.Catalog.Slots)-1].SheetOnly
+}
+
+// copyToStorage gives the copy private identities without pinning the
+// previous sheets or requiring room in the hardware pattern table.
+func (p *Project) copyToStorage(set TileSet, source Project) error {
+	next := p.Clone()
+	if err := next.appendSet(set, nil); err != nil {
+		return err
+	}
+	sheet := source.Catalog.Sheets[0].clone()
+	sheet.Set = next.Catalog.Sets[len(next.Catalog.Sets)-1].ID
+	sheet.Stored = nil
+	patterns := source.patterns(source.Catalog.Sheets[0])
+	ids := map[TileID]TileID{}
+	for i, c := range sheet.Cells {
+		id, found := ids[c.TileID]
+		if !found {
+			var err error
+			id, err = next.storeArtwork(&sheet, *patterns[c.TileID])
+			if err != nil {
+				return err
+			}
+			ids[c.TileID] = id
+		}
+		sheet.Cells[i].TileID = id
+	}
+	next.replaceSheet(sheet)
+	if err := next.Validate(); err != nil {
+		return err
+	}
+	*p = next
+	return nil
 }

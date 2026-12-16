@@ -72,7 +72,7 @@ func (p Project) FrameSheet(id SetID, r image.Rectangle, bank byte) (Project, er
 			cells[i] = s.Cells[j]
 			continue
 		}
-		c, err := next.addCell(&s, Tile{}, bank, 0)
+		c, err := next.addCell(&s, Tile{}, bank)
 		if err != nil {
 			return Project{}, err
 		}

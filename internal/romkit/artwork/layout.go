@@ -94,21 +94,41 @@ func SheetLayout(p tile.Project, sheet tile.Sheet, name string, pair tile.Palett
 	l := Layout{Name: name, Columns: sheet.Columns, Rows: sheet.Rows, Padding: sheet.Padding, Optimize: sheet.Optimize, Palette: pair[sheet.Cells[0].Palette], Groups: slices.Clone(sheet.Groups)}
 	slots := p.AppendSetSlots(nil, sheet.Set, len(p.Tiles))
 	patterns := make([]tile.Tile, 0, len(slots)+len(sheet.Stored))
-	ids := make(map[tile.TileID]int, cap(patterns))
-	for i, slot := range slots {
-		ids[p.Catalog.Slots[slot].ID] = i
-		patterns = append(patterns, p.Tiles[slot])
+	// Keep the original portable pattern order. Additional editor identities
+	// can share artwork in a published snapshot without merging live cells.
+	type ref struct {
+		index int
+		flip  tile.Transform
+	}
+	ids := make(map[tile.TileID]ref, cap(patterns))
+	seen := make(map[tile.Tile]int)
+	add := func(id tile.TileID, pattern tile.Tile, movable bool) {
+		if movable {
+			if index, flip, ok := tile.MatchFlips(seen, pattern); ok {
+				ids[id] = ref{index, flip}
+				return
+			}
+		}
+		ids[id] = ref{len(patterns), tile.Identity}
+		if _, exists := seen[pattern]; !exists {
+			seen[pattern] = len(patterns)
+		}
+		patterns = append(patterns, pattern)
+	}
+	for _, slot := range slots {
+		entry := p.Catalog.Slots[slot]
+		add(entry.ID, p.Tiles[slot], entry.SheetOnly)
 	}
 	for _, stored := range sheet.Stored {
-		ids[stored.ID] = len(patterns)
-		patterns = append(patterns, stored.Pixels)
+		add(stored.ID, stored.Pixels, stored.SheetOnly)
 	}
 	for _, c := range sheet.Cells {
 		if c.Palette != sheet.Cells[0].Palette && l.OtherPalette == nil {
 			other := LayoutPalette(pair[c.Palette])
 			l.OtherPalette = &other
 		}
-		l.Cells = append(l.Cells, Cell{Pattern: ids[c.TileID], Transform: c.Transform, Palette: c.Palette})
+		source := ids[c.TileID]
+		l.Cells = append(l.Cells, Cell{Pattern: source.index, Transform: source.flip.Then(c.Transform), Palette: c.Palette})
 	}
 	l.Digest = PatternDigest(patterns)
 	return l, patterns

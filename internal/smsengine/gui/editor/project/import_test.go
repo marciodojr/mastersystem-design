@@ -119,7 +119,7 @@ func TestBackdropSheetRoundTrip(t *testing.T) {
 		t.Run([]string{"primary", "alternate"}[slot], func(t *testing.T) {
 			bg := byte(4)
 			req := ArtworkImport{Recipe: artwork.Recipe{
-				Name: "mark", Native: true, Columns: 2, Rows: 2, Slot: slot, Background: &bg, Optimize: true,
+				Name: "mark", Native: true, Columns: 2, Rows: 2, Slot: slot, Background: &bg,
 				Corrections: []artwork.Correction{{Pixel: artwork.Pixel{X: 2, Y: 2, Index: 11}, Scope: "local"}},
 			}}
 			r, err := ReviewArtwork(cfg, source.Bytes(), req)

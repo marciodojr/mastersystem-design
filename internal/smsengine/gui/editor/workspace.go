@@ -34,7 +34,6 @@ type workspace struct {
 	Map     mapeditor.Editor
 	History history.Session
 
-	placing       *sheetPlacement
 	importer      *artImport
 	folderPicker  *desktopPicker
 	folderBrowser *fileBrowser
@@ -145,6 +144,10 @@ func (w *workspace) Update() error {
 	}
 	// The final frame on focus loss must not dispatch editor input.
 	if !ebiten.IsFocused() {
+		if a := w.importer; a != nil {
+			a.erasing = nil
+		}
+
 		if w.Tab == shell.PlayTab && w.play != nil {
 			return w.play.Update(false)
 		}
@@ -175,10 +178,6 @@ func (w *workspace) dispatch(events interaction.Input) error {
 		w.runQueuedBuild()
 		return nil
 	}
-	if w.placing != nil {
-		w.updateSheetPlacement()
-		return nil
-	}
 	// The desktop chooser owns input while the current Tiles view stays visible.
 	if a := w.importer; a != nil && a.picker != nil {
 		w.pollArtworkPicker()
@@ -193,12 +192,16 @@ func (w *workspace) dispatch(events interaction.Input) error {
 		w.updateImport(events)
 		return nil
 	}
-	if !w.hasTextFocus() {
-		for _, action := range shell.Actions {
-			if w.Events.Pressed(interaction.Shortcut(action.Action)) {
-				w.runShellAction(action)
-				return nil
-			}
+	// Search is transient. Route Save before the key can reach the query.
+	textFocused := w.hasTextFocus()
+	searchFocused := w.Tab == shell.TilesTab && w.tiles != nil && w.tiles.SearchFocused()
+	for _, action := range shell.Actions {
+		if textFocused && !(searchFocused && action.Action == "project.save") {
+			continue
+		}
+		if events.Pressed(interaction.Shortcut(action.Action)) {
+			w.runShellAction(action)
+			return nil
 		}
 	}
 	cursor := w.Events.Cursor
@@ -409,6 +412,7 @@ func (w *workspace) bindEditors() {
 	w.Map.Palettes = &w.palettes
 	w.Map.ReadConfig = w.project.ReadConfig
 	w.Map.Graphics = w.tiles.Snapshot
+	w.Map.BrushConfig = w.sheetConfig
 	w.Map.CommitBrush = w.commitMapBrush
 	w.Map.Warn = w.Logs.Warn
 

@@ -54,6 +54,9 @@ func (e *editor) drawToolbar(s *ebiten.Image, l editorLayout) {
 			rect(s, box(r.Min.X-(tileToolbar.Separator+tileToolbar.Gap)/2, r.Min.Y+3, 1, r.Dy()-6), theme.Border)
 		}
 		selected := a.id == e.tool
+		if e.mode() == tileModeEditor && (e.tool == "line" || e.tool == "wand") {
+			selected = selected || (a.id == "select_tiles" && e.tileSelection) || (a.id == "select" && !e.tileSelection)
+		}
 		switch e.mode() {
 		case tileModeEditor:
 			selected = selected || a.id == "grid" && !e.gridHidden || a.id == "edges" && !e.edgesHidden
@@ -63,7 +66,7 @@ func (e *editor) drawToolbar(s *ebiten.Image, l editorLayout) {
 			selected = selected || a.id == "list" && e.setLibrary.list || a.id == "sort" && e.setLibrary.reverse
 		}
 		state := ui.ButtonDefault
-		if e.mode() == tileModeEditor && a.id == "grid" && !l.pixelGridAvailable() {
+		if e.mode() == tileModeEditor && (a.id == "grid" && !l.pixelGridAvailable() || a.id == "fill" && !e.commands.Enabled(a.command)) {
 			state = ui.ButtonDisabled
 		} else if selected {
 			state = ui.ButtonSelected
@@ -81,14 +84,14 @@ func (e *editor) drawToolbar(s *ebiten.Image, l editorLayout) {
 }
 
 var importIcons = map[string]string{
-	"selectPixels": "PixelSelection", "selectTiles": "TileSelection", "fillSelection": "FillSelection", "eraseSelection": "EraseSelection",
-	"skipBlank": "Sel", "base": "Room", "scenery": "Set", "apply": "Check",
+	"line": "Line", "wand": "Wand", "selectPixels": "PixelSelection", "selectTiles": "TileSelection", "fillSelection": "FillSelection",
+	"base": "Room", "scenery": "Set", "apply": "Check",
 	"full": "Sel", "cancel": "Clear", "useCrop": "Check",
 	"pencil": "Pencil", "pick": "Pick", "erase": "Erase", "reset": "Clear",
 	"crop": "Crop", "uncrop": "Sel", "lines": "Grid", "origins": "Transparency", "smaller": "-", "fit": "Fit", "larger": "+",
 }
 
-// DrawImportTool shares Tiles glyphs across the import and placement toolbars.
+// DrawImportTool renders the import toolbar using Tiles glyphs.
 func (v *View) DrawImportTool(screen *ebiten.Image, r image.Rectangle, format ui.ButtonFormat, id string, state ui.ButtonState) {
 	label := ImportLabel(id)
 	if id == "undo" || id == "redo" {
@@ -101,10 +104,12 @@ func (v *View) DrawImportTool(screen *ebiten.Image, r image.Rectangle, format ui
 		return
 	}
 	switch id {
-	case "skipBlank":
-		ui.Hint(screen, r, ImportHint(id))
 	case "undo", "redo":
 		ui.Hint(screen, r, interaction.Shortcut(id).Hint(label))
+	case "line", "wand", "erase":
+		ui.Hint(screen, r, interaction.Shortcut("tile.import."+id).Hint(label))
+	case "fillSelection":
+		ui.Hint(screen, r, interaction.Shortcut("tile.import.fill").Hint(label))
 	case "selectPixels":
 		ui.Hint(screen, r, interaction.Shortcut("tile.import.select").Hint(label))
 	case "selectTiles":
@@ -182,14 +187,6 @@ func drawToolIcon(s *ebiten.Image, icon string, cx, cy float32, tint color.Color
 		stroke(5, 17, 18, 17)
 		stroke(5, 17, 0, 12)
 		stroke(6, 6, 13, 13)
-	case "Fill":
-		stroke(0, 10, 8, 2)
-		stroke(8, 2, 16, 10)
-		stroke(16, 10, 8, 18)
-		stroke(8, 18, 0, 10)
-		stroke(0, 10, 16, 10)
-		stroke(1, 0, 9, 8)
-		stroke(18, 13, 18, 18)
 	case "Line":
 		stroke(0, 18, 18, 0)
 	case "Check":
@@ -198,8 +195,14 @@ func drawToolIcon(s *ebiten.Image, icon string, cx, cy float32, tint color.Color
 	case "Clear":
 		stroke(2, 2, 16, 16)
 		stroke(2, 16, 16, 2)
-	case "Solid":
-		vector.FillRect(s, x, y, 18, 18, tint, false)
+	case "Wand":
+		stroke(1, 17, 12, 6)
+		stroke(10, 0, 10, 4)
+		stroke(8, 2, 12, 2)
+		stroke(16, 6, 16, 12)
+		stroke(13, 9, 18, 9)
+		stroke(4, 5, 4, 9)
+		stroke(2, 7, 6, 7)
 	case "FillSelection":
 		stroke(8, 1, 16, 9)
 		stroke(16, 9, 9, 16)
@@ -210,11 +213,7 @@ func drawToolIcon(s *ebiten.Image, icon string, cx, cy float32, tint color.Color
 		stroke(5, 11, 13, 11)
 		stroke(7, 13, 11, 13)
 		vector.FillCircle(s, x+16, y+15, 2, tint, true)
-	case "Sel", "PixelSelection", "TileSelection", "EraseSelection":
-		if icon == "EraseSelection" {
-			stroke(5, 5, 13, 13)
-			stroke(5, 13, 13, 5)
-		}
+	case "Sel", "PixelSelection", "TileSelection":
 		if icon == "PixelSelection" {
 			vector.FillRect(s, x+6, y+6, 6, 6, tint, false)
 		}
@@ -276,10 +275,15 @@ func (e *editor) toolbarShortcut(l editorLayout, pressed func(interaction.Shortc
 		return false
 	}
 	if e.mode() == tileModeEditor {
-		const swap = "tile.editor.swap"
-		if pressed(swap) && e.commands.Enabled(swap) {
-			e.execute(swap, l)
+		if pressed("confirm") && e.commands.Enabled("tile.editor.fill") {
+			e.execute("tile.editor.fill", l)
 			return true
+		}
+		for _, cmd := range []string{"tile.editor.swap", "tile.editor.select_all", "tile.editor.clear"} {
+			if pressed(interaction.Shortcut(cmd)) && e.commands.Enabled(cmd) {
+				e.execute(cmd, l)
+				return true
+			}
 		}
 		for _, op := range browserOps {
 			cmd := "tile.browser." + op.id

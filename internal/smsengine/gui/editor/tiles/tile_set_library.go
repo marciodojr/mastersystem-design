@@ -197,7 +197,7 @@ func (editor *editor) selectLocalTileSet(set tile.TileSet) {
 		}
 	}
 	if len(panel.preview.Tiles) == 0 {
-		panel.preview = editor.project.CopySet(set.ID)
+		panel.preview = editor.project.PreviewSet(set.ID)
 	}
 	panel.tile = 0
 	panel.review = false
@@ -206,19 +206,11 @@ func (editor *editor) selectLocalTileSet(set tile.TileSet) {
 }
 
 func (editor *editor) importLibraryTileSet(name string, entry assetlibrary.Entry, project tile.Project) error {
-	limit := tile.MaxTiles
-	if editor.tileLimit != nil {
-		limit = editor.tileLimit()
-	}
-	first := len(editor.project.Tiles)
-	if first+len(project.Tiles) > limit {
-		return fmt.Errorf("import would exceed the workspace's %d tile slots", limit)
-	}
 	if err := tileset.ImportLibrarySet(&editor.project, name, editor.tileSets, entry, project); err != nil {
 		return err
 	}
-	editor.selectedTile = first
-	editor.chooseSet(editor.project.SetForSlot(first).ID)
+	sets := editor.project.Catalog.Sets
+	editor.chooseSet(sets[len(sets)-1].ID)
 	editor.showRoom = false
 	editor.setLibrary.open = false
 	editor.markDirty()
@@ -244,7 +236,7 @@ func (e *editor) localTilesChanged(change projectassets.TileChange) {
 		if !affected[set.ID] {
 			continue
 		}
-		p.locals[i] = e.project.CopySet(set.ID)
+		p.locals[i] = e.project.PreviewSet(set.ID)
 		if p.local == set.ID {
 			p.preview = p.locals[i]
 			p.review = false
@@ -257,7 +249,7 @@ func (e *editor) cacheLocal() {
 	p.locals = nil
 	p.review = false
 	for _, set := range editorview.TileSetChoices(e.project) {
-		p.locals = append(p.locals, e.project.CopySet(set.ID))
+		p.locals = append(p.locals, e.project.PreviewSet(set.ID))
 	}
 }
 
@@ -485,7 +477,7 @@ func (e *editor) libraryPanel(s *ebiten.Image, l editorLayout, click bool) {
 		before := *value
 		var captured bool
 		if id == librarySearch {
-			*value, captured = e.editSearch(f, b, click, *value)
+			*value, captured = e.editSearch(e.Events, f, b, click, *value)
 		} else {
 			*value, captured = ui.EditTextInput(e.face, f, e.Events, b, e.cursor, click, *value, 96, nil)
 		}

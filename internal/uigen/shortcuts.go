@@ -18,6 +18,7 @@ type shortcutScope uint32
 const (
 	textScope shortcutScope = 1 << iota
 	tileEdit
+	tileImport
 	tileGenerate
 	tileLibrary
 	spriteScope
@@ -45,9 +46,9 @@ func shortcutScopes() map[string]shortcutScope {
 	}
 	add(desktop, "project.save project.open_folder emulator.restart")
 	add(documents, "undo redo")
-	add(desktop|textScope, "cancel confirm")
+	add(desktop|textScope|tileImport, "cancel confirm")
 	add(textScope, "text.select_all text.paste text.backspace text.delete text.left text.right text.home text.end")
-	add(textScope, "tile.import.next tile.import.previous tile.import.activate tile.import.select tile.import.select_tiles")
+	add(tileImport, "tile.import.erase tile.import.clear tile.import.select_all tile.import.next tile.import.previous tile.import.activate tile.import.line tile.import.wand tile.import.fill tile.import.select tile.import.select_tiles")
 	add(tileModes, "tile.zoom_in tile.zoom_out")
 	add(tileEdit, "tile.navigate.left tile.navigate.right tile.navigate.up tile.navigate.down")
 	for mode, scope := range map[tileui.Scope]shortcutScope{tileui.Editor: tileEdit, tileui.Generator: tileGenerate, tileui.Library: tileLibrary, tileui.Browser: tileEdit} {

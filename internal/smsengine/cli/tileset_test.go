@@ -285,7 +285,7 @@ func TestInspectCorrections(t *testing.T) {
 		t.Fatal(err)
 	}
 	pixels[1][2] = 3
-	g, err = g.EditSheet(set, pixels, false)
+	g, err = g.EditSheet(set, pixels)
 	if err != nil {
 		t.Fatal(err)
 	}

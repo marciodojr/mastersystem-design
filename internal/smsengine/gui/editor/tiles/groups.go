@@ -17,14 +17,6 @@ const (
 	groupRow    = 54
 )
 
-func (e *editor) fillRegion() {
-	if e.art.selection.Empty() {
-		e.report("Select pixels or tiles to fill.", true)
-		return
-	}
-	e.applyPixels("fillRegion")
-}
-
 func (e *editor) selectedRegion() image.Rectangle {
 	r := e.art.selection
 	if r.Empty() || e.art.mask != nil || r.Min.X%8 != 0 || r.Min.Y%8 != 0 || r.Max.X%8 != 0 || r.Max.Y%8 != 0 {
@@ -88,14 +80,11 @@ func (e *editor) groupAction(action string, index int) {
 		}
 		groups[index].PoseOnly = !groups[index].PoseOnly
 		next, err := e.project.WithGroups(s.Set, groups)
-		e.reviewSheet(next, err, false)
+		e.reviewSheet(next, err)
 	}
 }
 
 func (e *editor) confirmGroup(next tile.Project, err error, title, message, accept string) {
-	if err == nil && e.checkSheet != nil {
-		_, err = e.checkSheet(next)
-	}
 	if err != nil {
 		e.report(err.Error(), true)
 		return
@@ -123,7 +112,7 @@ func (e *editor) acceptGroupName(edit *setNameEdit) {
 		}
 		e.setName = nil
 		if name != s.Groups[i].Name {
-			e.reviewSheet(next, nil, false)
+			e.reviewSheet(next, nil)
 		}
 		return
 	}
@@ -145,7 +134,7 @@ func (e *editor) acceptGroupName(edit *setNameEdit) {
 	if err == nil {
 		e.sheet.focusedGroup = batch[0].ID
 	}
-	e.reviewSheet(next, err, false)
+	e.reviewSheet(next, err)
 }
 
 // Render and hit-test the same scrollable inspector rows. Pose thumbnails share
@@ -182,17 +171,6 @@ func (e *editor) groupPanel(screen *ebiten.Image, r image.Rectangle, click func(
 		}
 		if button(4, "renameGroup", false) || button(5, "removeGroup", false) || button(6, id, pose) {
 			return
-		}
-	}
-	if e.placeSheet != nil {
-		b := box(r.Min.X+r.Dx()/2, r.Min.Y+96, r.Dx()/2-3, 28)
-		if click(b, sheetLabel("place"), false) {
-			a := e.art.area()
-			e.placeSheet(s.Set, image.Rectangle{Min: a.Min.Div(8), Max: a.Max.Add(image.Pt(7, 7)).Div(8)}, e.art.placementMask())
-			return
-		}
-		if screen != nil {
-			ui.Hint(screen, b, sheetHint("place"))
 		}
 	}
 	maxSide := 1
@@ -249,17 +227,22 @@ func (e *editor) groupPreview(screen *ebiten.Image, b, r image.Rectangle, side i
 				continue
 			}
 			pos := image.Pt(x0+x*size, y0+y*size)
-			bank := e.bank(d.layout.Cells[i].Palette == 1)
+			bank := e.sheetPalette(i)
+			if size < 8 && !pos.In(box(b.Min.X, b.Min.Y, 50, b.Dy())) {
+				continue
+			}
+			if e.spritePreview() {
+				tilepreview.Checkerboard(screen, box(pos.X, pos.Y, size, size), 4)
+			}
 			if size >= 8 {
-				tilepreview.Draw(screen, pos, scale, d.pixels[i], bank, false)
+				tilepreview.Draw(screen, pos, scale, d.pixels[i], bank, e.spritePreview())
 			} else {
-				if !pos.In(box(b.Min.X, b.Min.Y, 50, b.Dy())) {
-					continue
-				}
 				for py := range size {
 					for px := range size {
 						ink := d.pixels[i][py*8/size*8+px*8/size]
-						rect(screen, box(pos.X+px, pos.Y+py, 1, 1), tilepreview.Color(bank[ink]))
+						if ink != 0 || !e.spritePreview() {
+							rect(screen, box(pos.X+px, pos.Y+py, 1, 1), tilepreview.Color(bank[ink]))
+						}
 					}
 				}
 			}

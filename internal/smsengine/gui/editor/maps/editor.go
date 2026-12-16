@@ -13,6 +13,7 @@ import (
 
 type Editor struct {
 	*shell.State
+	BrushConfig func(tile.Project, [][]int) (project.Config, error)
 	CommitBrush func(tile.Project) error
 	Actors      *actorview.State
 	Palettes    *palettes.Editor

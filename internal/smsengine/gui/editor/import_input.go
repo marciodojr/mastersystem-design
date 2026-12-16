@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/marciodojr/mastersystem-design/internal/edit"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/artwork"
@@ -85,10 +86,15 @@ func (w *workspace) editGrid(in interaction.Input, l importLayout) {
 		if a.tool == "selectPixels" && in.Held("tile.range_selection") {
 			a.clearSelection()
 			a.tool = "selectTiles"
+			a.tileSelection = true
 		}
 		a.selectionToggle = in.Held("tile.toggle_selection")
 		a.selectionAnchor = a.pixel
 		a.previewSelection(a.pixel)
+		return
+	}
+	if a.tool == "erase" && in.Left.Down {
+		a.erasing = map[image.Point]bool{a.pixel: true}
 		return
 	}
 	w.usePixelTool(a.pixel)
@@ -116,13 +122,12 @@ func (w *workspace) usePixelTool(p image.Point) {
 		return
 	}
 	before := a.snapshot()
-	count := len(a.edits)
-	a.edits = slices.DeleteFunc(a.edits, func(e artwork.Correction) bool { return e.X == p.X && e.Y == p.Y })
-	if a.tool != "erase" {
-		a.edits = append(a.edits, artwork.Correction{Pixel: artwork.Pixel{X: p.X, Y: p.Y, Index: a.ink}, Scope: "local"})
-	} else if count == len(a.edits) {
-		return
+	ink := a.ink
+	if a.tool == "erase" {
+		ink = 0
 	}
+	a.edits = slices.DeleteFunc(a.edits, func(e artwork.Correction) bool { return e.X == p.X && e.Y == p.Y })
+	a.edits = append(a.edits, artwork.Correction{Pixel: artwork.Pixel{X: p.X, Y: p.Y, Index: ink}, Scope: "local"})
 	a.record(before)
 	w.previewImport()
 }
@@ -161,9 +166,28 @@ func (w *workspace) updateImport(in interaction.Input) {
 		w.updateCrop(in, l)
 		return
 	}
+	if a.erasing != nil {
+		if in.Pressed("cancel") || a.review == nil {
+			a.erasing = nil
+			return
+		}
+		b, z := a.gridBounds(l.grid)
+		if in.Cursor.In(b.Intersect(l.grid)) {
+			p := in.Cursor.Sub(b.Min).Div(z)
+			edit.GridLine(a.pixel, p, func(q image.Point) { a.erasing[q] = true })
+			a.pixel = p
+		}
+		if !in.Left.Down {
+			a.fillCells(a.erasing, 1, 0, false)
+			a.erasing = nil
+			w.previewImport()
+		}
+		return
+	}
 	if in.Pressed("cancel") && (!a.selectionPreview.Empty() || len(a.selection) > 0) {
 		if !a.selectionPreview.Empty() {
 			a.selectionPreview = image.Rectangle{}
+			a.previewCells = nil
 		} else {
 			a.clearSelection()
 		}
@@ -234,6 +258,20 @@ func (w *workspace) updateImport(in interaction.Input) {
 			}
 		}
 		action = a.focus
+	} else if a.fields[a.focus] == nil && in.Pressed("tile.import.erase") && a.enabled("erase") {
+		action = "erase"
+	} else if a.fields[a.focus] == nil && in.Pressed("tile.import.select_all") && a.enabled("grid") {
+		step := a.selectionStep()
+		a.selection = edit.GridSelection(nil, image.Rectangle{Max: a.review.Grid.Bounds().Size().Div(step)}, false)
+		return
+	} else if a.fields[a.focus] == nil && in.Pressed("tile.import.clear") && a.enabled("clear") {
+		action = "clear"
+	} else if a.fields[a.focus] == nil && in.Pressed("tile.import.line") && a.enabled("line") {
+		action = "line"
+	} else if a.fields[a.focus] == nil && in.Pressed("tile.import.wand") && a.enabled("wand") {
+		action = "wand"
+	} else if a.fields[a.focus] == nil && a.enabled("fillSelection") && (in.Pressed("tile.import.fill") || (in.Pressed("confirm") && (a.focus == "grid" || a.focus == ""))) {
+		action = "fillSelection"
 	} else if a.fields[a.focus] == nil && in.Pressed("tile.import.select") && a.enabled("selectPixels") {
 		action = "selectPixels"
 	} else if a.fields[a.focus] == nil && in.Pressed("tile.import.select_tiles") && a.enabled("selectTiles") {
@@ -286,12 +324,12 @@ func (w *workspace) updateImport(in interaction.Input) {
 	case "undo", "redo":
 		w.restoreDraft(action == "redo")
 		return
-	case "fillSelection", "eraseSelection":
+	case "fillSelection", "clear":
 		index := a.ink
-		if action == "eraseSelection" {
-			index = a.background
+		if action == "clear" {
+			index = 0
 		}
-		a.fillSelection(index)
+		a.fillCells(a.selection, a.selectionStep(), index, action == "fillSelection" && in.Shift)
 		w.previewImport()
 		return
 	case "original", "indexed":
@@ -300,11 +338,15 @@ func (w *workspace) updateImport(in interaction.Input) {
 	case "settings", "info", "colors", "destination":
 		a.collapsed[action] = !a.collapsed[action]
 		return
-	case "pencil", "erase", "pick", "selectPixels", "selectTiles":
-		if action != a.tool {
-			a.clearSelection()
+	case "pencil", "erase", "pick", "selectPixels", "selectTiles", "line", "wand":
+		oldStep := a.selectionStep()
+		if action == "selectTiles" || action == "selectPixels" {
+			a.tileSelection = action == "selectTiles"
 		}
 		a.tool = action
+		if !a.selecting() || oldStep != a.selectionStep() {
+			a.clearSelection()
+		}
 		return
 	case "crop":
 		a.cropping = &cropSelection{rect: a.crop, focus: 2}
@@ -381,14 +423,10 @@ func (w *workspace) updateImport(in interaction.Input) {
 		a.slot = 0
 	case "palette1":
 		a.slot = 1
-	case "background":
-		before := a.snapshot()
-		a.background = a.ink
-		a.record(before)
+	case "sprite":
+		a.sprite = !a.sprite
 	case "exact":
 		a.exact = !a.exact
-	case "optimize":
-		a.optimize = !a.optimize
 	case "base":
 		a.layer = "base"
 	case "scenery":

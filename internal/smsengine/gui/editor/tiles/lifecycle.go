@@ -55,9 +55,6 @@ func (v *View) Dispose() {
 	}
 	v.notify = nil
 	v.recordSearch = nil
-	v.checkSheet = nil
-	v.patternUses = nil
-	v.placeSheet = nil
 	v.Deactivate()
 	v.sheet = nil
 	v.state = disposed

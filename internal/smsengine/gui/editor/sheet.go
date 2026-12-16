@@ -1,69 +1,10 @@
 package editor
 
 import (
-	"fmt"
-
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
-	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/project"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/history"
 )
-
-// Recount generated rotations and composites against the live rooms, including
-// unsaved changes. Numeric references in game code cannot be enumerated.
-func (w *workspace) checkSheet(next tile.Project) (string, error) {
-	before, layout := w.tiles.Snapshot()
-	cfg, err := w.sheetConfig(next, layout)
-	if err != nil {
-		return "", err
-	}
-	if err := cfg.ValidateWorkspace(); err != nil {
-		return "", err
-	}
-	usage, err := cfg.BackgroundUsage()
-	if err != nil {
-		return "", err
-	}
-	if usage.Slots > tilemap.PatternLimit {
-		return "", fmt.Errorf("sheet needs %d more slots", usage.Slots-tilemap.PatternLimit)
-	}
-	changed := map[int]bool{}
-	for i, pattern := range before.Tiles {
-		if pattern != next.Tiles[i] {
-			changed[i] = true
-		}
-	}
-	cells, parts := w.patternUses(changed)
-	return fmt.Sprintf(", %d map uses, %d parts", cells, parts), nil
-}
-
-func (w *workspace) patternUses(changed map[int]bool) (int, int) {
-	cells, parts := 0, 0
-	for i := range w.Map.RoomCount() {
-		r := w.Map.RoomAt(i)
-		for _, row := range r.Visual {
-			for _, c := range row {
-				if changed[c.Tile] {
-					cells++
-				}
-			}
-		}
-		for _, row := range r.Scenery {
-			for _, c := range row {
-				if c != nil && changed[c.Tile] {
-					cells++
-				}
-			}
-		}
-	}
-	for _, sprite := range w.actors.Library.Sprites {
-		for _, part := range sprite.Parts {
-			if changed[part.Tile] {
-				parts++
-			}
-		}
-	}
-	return cells, parts
-}
 
 func (w *workspace) sheetConfig(next tile.Project, layout [][]int) (project.Config, error) {
 	cfg, err := w.project.ReadConfig()
@@ -83,4 +24,37 @@ func (w *workspace) sheetConfig(next tile.Project, layout [][]int) (project.Conf
 		}
 	}
 	return cfg, nil
+}
+
+func (w *workspace) commitMapBrush(g tile.Project) error {
+	_, layout := w.tiles.Snapshot()
+	cfg, err := w.sheetConfig(g, layout)
+	if err != nil {
+		return err
+	}
+	if err := cfg.ValidateWorkspace(); err != nil {
+		return err
+	}
+	if err := w.installPlacementPatterns(g); err != nil {
+		return err
+	}
+	if status := w.Map.Room.BrushStatus(); status != "" {
+		w.Logs.Notifier("MAP")(status, false)
+	}
+	return nil
+}
+
+func (w *workspace) installPlacementPatterns(g tile.Project) error {
+	old, layout := w.tiles.Snapshot()
+	if len(old.Tiles) == len(g.Tiles) {
+		return nil
+	}
+	commit, err := w.tiles.PrepareRestore(history.TileState{Project: g, Layout: layout, Selected: w.tiles.SelectedTile()})
+	if err != nil {
+		return err
+	}
+	before := w.History.Checkpoint(history.Tiles)
+	commit(false)
+	w.History.Record(history.Tiles, *before)
+	return nil
 }

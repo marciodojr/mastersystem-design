@@ -63,7 +63,7 @@ func SheetStamp(p tile.Project, id tile.SetID, region image.Rectangle, orientati
 			return stamp, p, err
 		}
 	}
-	var source []tile.SheetCell
+	var positions []int
 	for y := region.Min.Y; y < region.Max.Y; y++ {
 		for x := region.Min.X; x < region.Max.X; x++ {
 			i := y*s.Columns + x
@@ -78,23 +78,23 @@ func SheetStamp(p tile.Project, id tile.SetID, region image.Rectangle, orientati
 				cell.Palette = *palette
 			}
 			stamp.Cells = append(stamp.Cells, StampCell{offset, cell})
-			source = append(source, c)
+			positions = append(positions, i)
 		}
 	}
-	if len(s.Stored) > 0 && len(source) > 0 {
-		draft := p.Clone()
-		if err := draft.AllocateSheet(id, source); err != nil {
-			return Stamp{}, p, err
-		}
-		p = draft
+	draft, err := p.PlacementDraft(id, positions)
+	if err != nil {
+		return Stamp{}, p, err
 	}
+	p = draft
+	s, _ = p.SheetFor(id)
 	slots := make(map[tile.TileID]int, len(p.Tiles))
 	for i, c := range p.Catalog.Slots {
 		slots[c.ID] = i
 	}
-	for i, c := range source {
+	for i, pos := range positions {
+		c := s.Cells[pos]
 		slot, ok := slots[c.TileID]
-		if !ok || slot >= PatternLimit {
+		if !ok || slot >= PatternLimit && !p.Catalog.Slots[slot].SheetOnly {
 			return Stamp{}, p, fmt.Errorf("group needs more background pattern slots")
 		}
 		stamp.Cells[i].Cell.Tile = slot

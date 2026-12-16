@@ -52,6 +52,8 @@ The [Map module](../internal/smsengine/gui/editor/maps/module.go) and Tiles shar
 
 For [artwork import](milestones/110-editor-operations.md#coordinate-multiple-editors), the workspace provides a snapshot of unsaved assets and the source bytes. The display-free [project review](../internal/smsengine/gui/editor/project/import.go) runs ROMKit conversion and placement for both Preview and Apply. Only the workspace renders the room or commits the combined Tiles and Map edit.
 
+Tiles follows the [independent drawing rule](frontend-guide.md#independent-drawing-in-tiles). The canvas owns gesture state. ROMKit resolves edits by displayed position and gives new placements stable artwork references. The workspace saves these identities and the ROM builder alone assigns compact hardware slots. [Storage and export contract](rom-development/14-kit-tooling-and-asset-contracts.md#tile-set-sheets)
+
 Each Tile session publishes [committed artwork changes](../internal/romkit/projectassets/changes.go) synchronously. The workspace and local Publish gallery invalidate dependent previews using project-local identities. Subscription lifetime, rollback and palette dependencies are documented in [Refresh dependent views](milestones/60-dependent-views.md).
 
 Tiles and Map share [edit history](../internal/edit/history.go) for gesture grouping, branching and save points. The workspace checks cross-editor dependencies before restoring project transactions. [History ownership and verification](milestones/61-edit-history.md) covers slot changes and notification order.

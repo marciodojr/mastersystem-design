@@ -14,9 +14,6 @@ func TestGroupFillAndBounds(t *testing.T) {
 	p.Tiles[0][1] = 3
 	s := tile.Sheet{Set: 1, Columns: 2, Rows: 1, Cells: []tile.SheetCell{{TileID: 1}, {TileID: 1, Transform: tile.FlipHorizontal}}}
 	s.Groups = []tile.SheetGroup{{ID: 1, Name: "Left", Width: 1, Height: 1}, {ID: 2, Name: "Right", X: 1, Width: 1, Height: 1}}
-	if got := linkedGroups(s, map[tile.TileID]bool{1: true}); !reflect.DeepEqual(got, []string{"Left", "Right"}) {
-		t.Fatal(got)
-	}
 	p.Catalog.Sheets = []tile.Sheet{s}
 	v, err := NewEmbedded(p, nil, t.TempDir(), nil)
 	if err != nil {
@@ -28,7 +25,7 @@ func TestGroupFillAndBounds(t *testing.T) {
 	v.selectedColor = 7
 	for _, size := range []int{2, 8} {
 		v.art.selection = image.Rect(0, 0, size, size)
-		v.fillRegion()
+		v.applyPixels("fill")
 		after := v.CaptureHistory()
 		if v.confirmDialog.Open || v.sheet.pixels[1] != tile.FlipHorizontal.Apply(p.Tiles[0]) {
 			t.Fatal("fill leaked across shared pattern")

@@ -99,6 +99,7 @@ func (m *Module) prepare(e *editor) (*View, error) {
 	e.changes.Subscribe(e.localTilesChanged)
 	e.selectedColor = 1
 	e.tool = "pencil"
+	e.tabs.markSaved(e.project)
 	e.chooseSet(e.project.Catalog.Sets[0].ID)
 	return view, nil
 }

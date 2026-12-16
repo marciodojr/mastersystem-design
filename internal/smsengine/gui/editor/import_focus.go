@@ -46,13 +46,15 @@ func (a *artImport) enabled(id string) bool {
 		return !a.showOriginal && a.draftHistory.Len(false) > 0
 	case "redo":
 		return !a.showOriginal && a.draftHistory.Len(true) > 0
-	case "fillSelection", "eraseSelection":
+	case "palette0", "palette1":
+		return !a.sprite
+	case "fillSelection", "clear":
 		return !a.showOriginal && a.review != nil && len(a.selection) > 0
 	case "reset":
 		return !a.showOriginal && len(a.edits) > 0
 	case "apply":
 		return a.canApply()
-	case "grid", "pick", "erase", "pencil", "selectPixels", "selectTiles", "lines", "origins":
+	case "grid", "pick", "erase", "pencil", "selectPixels", "selectTiles", "line", "wand", "lines", "origins":
 		return !a.showOriginal && a.review != nil
 	case "scene":
 		return a.layer != "" && a.review != nil && a.review.scene != nil
@@ -69,9 +71,9 @@ var swatchIDs = func() [16]string {
 }()
 
 var importOrder = func() []string {
-	ids := []string{"info", "settings", "name", "columns", "rows", "columnsSlider", "rowsSlider", "native", "ratio", "optimize", "exact", "colors", "palette0", "palette1"}
+	ids := []string{"info", "settings", "name", "columns", "rows", "columnsSlider", "rowsSlider", "native", "ratio", "exact", "colors", "palette0", "palette1"}
 	ids = append(ids, swatchIDs[:]...)
-	ids = append(ids, "background", "destination", "none", "base", "scenery", "x", "y", "scene")
+	ids = append(ids, "sprite", "destination", "none", "base", "scenery", "x", "y", "scene")
 	ids = append(ids, importViews...)
 	ids = append(ids, "grid", "preview", "cancel", "apply")
 	return append(ids, importTools...)

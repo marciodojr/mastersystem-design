@@ -26,13 +26,13 @@ Open **Tiles → Library**. Choose **Browse** and search for `Mode 4 starter` or
 
 ![Interactive pickup in the library’s blue and the game’s green, using the same pixel indices](../images/frontend/library-colors-848.png)
 
-To share a local set, choose **Publish**, select the set, and choose **Review publication**. Inspect the sheet on its card and the individual patterns in the bottom browser, then choose **Confirm publication**. The publication name starts with the local set name. Enter a different name if one already exists. The library keeps a snapshot of the patterns and the two optional preview IDs. For a fully allocated sheet, publication writes its layout and named groups into the same entry. A slot set to **Game colors** stays unset. Publish custom colors in **Palettes → Library** and select them under **Library references** in Tiles before publishing the set.
+To share a local set, choose **Publish**, select the set, and choose **Review publication**. Inspect the sheet on its card and the individual patterns in the bottom browser, then choose **Confirm publication**. The publication name starts with the local set name. Enter a different name if one already exists. The library keeps a snapshot of the patterns and the two optional preview IDs. Publication includes the layout, unplaced artwork and named groups. Repeated patterns remain independently editable on import. A slot set to **Game colors** stays unset. Publish custom colors in **Palettes → Library** and select them under **Library references** in Tiles before publishing the set.
 
 Published sets use `romkit/library/tile-sets/` and reference preview colors in `romkit/library/palettes/` by default. Identical ordered colors share a preview asset. Copy both folders when moving a library. The current reader requires version 3 artwork. To update an older installation, install the current bundle in a new directory and open the project with `--library-dir` pointing there. Existing libraries and copies already in projects stay independent. Import the updated set under a new local name to keep your previous copy.
 
 ### Open an example sheet
 
-Try **Go Pickup Room Tile Set**. After import, the first 24 rows show the room and the last row holds the sprite parts and lettering. Save and reopen the project. The two library references stay with the set. The canvas uses your game slots. To place just the room, select its 32 × 24 rectangle before choosing **To Map**.
+Try **Go Pickup Room Tile Set**. After import, the first 24 rows show the room and the last row holds the sprite parts and lettering. Save and reopen the project. The two library references stay with the set. The canvas uses your game slots. To place just the room, name its 32 × 24 rectangle in **Tiles → Groups**, then choose that group in **Map → Brush**.
 
 Bundled examples open directly on their sheets and use their assigned game palettes.
 

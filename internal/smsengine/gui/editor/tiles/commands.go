@@ -41,13 +41,40 @@ func (e *editor) registerCommands() error {
 					e.art.mask = nil
 					e.art.step = 0
 				}
+				if id == "select" || id == "select_tiles" {
+					e.tileSelection = id == "select_tiles"
+				}
 				e.tool = id
 				e.showRoom = false
 				return nil
 			},
 		})
 	}
-	for _, id := range []string{"flip_horizontal", "flip_vertical", "rotate_left", "rotate_right", "shift", "clear"} {
+	canvasReady := func() bool {
+		return e.mode() == tileModeEditor && ready() && !e.HasTextFocus() && !e.showRoom
+	}
+	definitions = append(definitions, tileCommand{
+		ID:      tileModeEditor.commandID("select_all"),
+		Enabled: canvasReady,
+		Run: func(*editorLayout) error {
+			e.art.selection = e.region().bounds()
+			e.art.mask = nil
+			if e.tool == "select_tiles" || e.tileSelection || e.art.step == 8 {
+				e.art.step = 8
+			} else {
+				e.art.step = 1
+			}
+			return nil
+		},
+	})
+	for _, id := range []string{"fill", "clear"} {
+		definitions = append(definitions, tileCommand{
+			ID:      tileModeEditor.commandID(id),
+			Enabled: func() bool { return canvasReady() && !e.art.selection.Empty() },
+			Run:     func(*editorLayout) error { e.applyPixels(id); return nil },
+		})
+	}
+	for _, id := range []string{"flip_horizontal", "flip_vertical", "rotate_left", "rotate_right", "shift"} {
 		add(tileModeEditor, id, func(*editorLayout) { e.showRoom = false; e.applyPixels(id) })
 	}
 	// Only the sheet canvas owns clipboard operations.
@@ -58,9 +85,6 @@ func (e *editor) registerCommands() error {
 				if e.mode() != tileModeEditor || !ready() || e.HasTextFocus() {
 					return false
 				}
-				if id == "sets" {
-					return true
-				}
 				if e.showRoom || e.art.mask != nil {
 					return false
 				}
@@ -69,7 +93,7 @@ func (e *editor) registerCommands() error {
 				}
 				return !e.art.selection.Empty()
 			},
-			Run: func(*editorLayout) error { e.tileOp(id); return nil },
+			Run: func(*editorLayout) error { e.applyPixels(id); return nil },
 		})
 	}
 	definitions = append(definitions, tileCommand{
