@@ -2,7 +2,7 @@
 
 [Roadmap and exit criteria](../roadmaps/v1.19.0.md#114-control-lifecycle-floating-labels-and-backdrop) · [Review steps](../roadmaps/v1.19.0.md#how-to-review-each-control) · [Frontend guide](../frontend-guide.md)
 
-**In progress.** The first two cases cover the unpublished changes on top of the v1.18.0 release baseline (`7647486`). The observations below describe the unpublished working tree. Repeat them against the candidate revision before closing the milestone.
+**Complete.** All 15 [M114 controls](tiles-control-checklist.md#m114) passed the seven checks. The [inventory and two recorded walkthroughs](../reviews/tiles/114-inventory/inventory.md) cover the candidate based on `46dff0b` with local changes. Earlier recordings retain their original revision and findings.
 
 ## Control record
 
@@ -90,8 +90,15 @@ sequenceDiagram
   W->>T: Snapshot current graphics
   W->>P: ReviewArtwork with recipe and live inputs
   P-->>W: Conversion and placement plan
-  alt Cancel draft
-    W->>W: closeImport without a project edit
+  alt Cancel or close with a changed draft
+    W->>S: Ask before discarding affected changes
+    alt Cancel warning
+      S-->>W: Keep draft and project history
+    else Confirm import discard
+      S-->>W: closeImport without a project edit
+    else Confirm window close
+      S-->>W: Exit without saving
+    end
   else Apply
     W->>P: Recompute and compare review
     alt Invalid or stale plan
@@ -137,20 +144,20 @@ go list -deps ./internal/smsengine/gui/editor/project ./internal/romkit/artwork 
 
 ## Initial evidence
 
-A source check against the local candidate confirmed all 16 pictured direct imports using `go list`. The dependency closures of the project, artwork and tileset packages contained neither the frontend nor Ebitengine. The runtime sequence is a source trace to confirm during the walkthrough.
+A source check against the local candidate confirmed all 16 pictured direct imports using `go list`. The dependency closures of the project, artwork and tileset packages contained neither the frontend nor Ebitengine. The [pilot](../reviews/tiles/114-set-backdrop/review.md#code-and-packages) compares the trace with observed results.
 
-Eight focused workspace tests passed under Linux Xvfb. The [history tests](../../internal/smsengine/gui/editor/project_history_test.go) cover save points, restoration of references, invalid history targets, reopening, and text focus. The [import tests](../../internal/smsengine/gui/editor/import_test.go) cover replacement and backdrop assignment. The [folder confirmation test](../../internal/smsengine/gui/editor/editor_toolbar_test.go) exercises a dirty Map. Repeat the discard workflow with a Tiles edit and compare reopened files. These checks leave the individual control rows open.
+Eight focused workspace tests passed under Linux Xvfb. The [history tests](../../internal/smsengine/gui/editor/project_history_test.go) cover save points, restoration of references, invalid history targets, reopening, and text focus. The [import tests](../../internal/smsengine/gui/editor/import_test.go) cover replacement and backdrop assignment. The [folder confirmation test](../../internal/smsengine/gui/editor/editor_toolbar_test.go) exercises a dirty Map. The [replacement](../reviews/tiles/114-replacement-discard-changes/review.md) and [close](../reviews/tiles/114-close-discard-changes/review.md) reviews cover Tiles edits and reopening.
 
 Use the [control checklist](tiles-control-checklist.md) as the run progresses. Expand it from [modes](../../internal/smsengine/gui/editor/tiles/ui/modes.yaml), [toolbar](../../internal/smsengine/gui/editor/tiles/ui/toolbar.yaml), [controls](../../internal/smsengine/gui/editor/tiles/ui/controls.yaml), [browser](../../internal/smsengine/gui/editor/tiles/ui/browser.yaml), [shortcuts](../../internal/smsengine/gui/editor/tiles/ui/shortcuts.yaml) and a walkthrough of each mode. Include actions that appear only after a selection, at compact widths or in a dialog.
 
-| Feature | Behavior | Usability | Code organization | Next evidence |
+| Feature | Behavior | Usability | Code organization | Evidence |
 |---|---|---|---|---|
-| [Floating labels](#floating-labels) | Partial | Unreviewed | Partial | Control inventory, clipped menus and maintainer walkthrough |
-| [Set backdrop](#set-backdrop) | Partial | Unreviewed | Partial | [Pilot review](../reviews/tiles/114-set-backdrop/review.md), maintainer walkthrough and draft-close checks |
+| [Floating labels](#floating-labels) | Pass | Pass | Pass | [Approved review](../reviews/tiles/114-floating-labels/review.md#file-review) and [caption samples](../reviews/tiles/114-floating-labels/inventory.md) |
+| [Set backdrop](#set-backdrop) | Pass | Pass | Pass | [S21–S23 and F10](../reviews/tiles/114-set-backdrop/review.md#file-review) and [draft close](../reviews/tiles/114-window-close/review.md#scenarios) |
 
 ## Floating labels
 
-[Desktop review](../reviews/tiles/114-floating-labels/review.md) and [caption inventory](../reviews/tiles/114-floating-labels/inventory.md) show the restored Import shortcut hints and clarified discard prompts. Alternate states remain open.
+[Desktop review](../reviews/tiles/114-floating-labels/review.md) and [caption inventory](../reviews/tiles/114-floating-labels/inventory.md) show the restored Import shortcut hints and clarified discard prompts. Test alternate states in the individual M115–M123 reviews.
 
 **Goal for the reviewer** — Find what a tool does and whether it is available without activating it. Explain what a labeled control will change.
 
@@ -159,6 +166,8 @@ Use the [control checklist](tiles-control-checklist.md) as the run progresses. E
 **Initial evidence** — The Linux Xvfb run sampled navigation across all eight tabs, Tiles controls, Import fields, disabled Uncrop, the bottom edge and the folder dialog. The compact and standard workspace comparisons passed. Emulator hover and click checks passed at both sizes. These samples do not cover every control.
 
 **Trace** — [Cursor tracking](../../internal/frontend/ui/cursor.go) handles clipping, surface coordinates, capture and modal reset. [Shared hints](../../internal/frontend/ui/hint.go) place the final label in window coordinates. [Workspace drawing](../../internal/smsengine/gui/editor/draw.go) renders it after the editor. [Cursor tests](../../internal/frontend/ui/cursor_test.go) cover placement, paint order and scaled targets. No asset command is expected.
+
+**Shared results and remaining per-control checks**
 
 - [ ] Check each inventoried control at both sizes, including keyboard equivalents, custom swatches, dropdown rows, overflow, clipped panels, disabled states and resize grips.
 - [x] Verify that drag capture suppresses hints, opening a modal removes background hints and leaving a control clears its label.
@@ -181,14 +190,14 @@ Use the [control checklist](tiles-control-checklist.md) as the run progresses. E
 
 **Initial evidence** — A desktop walkthrough observed the button still showing 04 after selecting 11. [TestImportBackdropIndependentOfInk](../../internal/smsengine/gui/editor/import_test.go) checked the ink, backdrop and conversion recipe. The [standard Import reference](../images/frontend/import-1160.png) shows the initial assigned color separately from the outlined ink.
 
-**Pilot walkthrough** — [Recorded scenarios](../reviews/tiles/114-set-backdrop/review.md#scenarios) cover the 9 × 9 fixture, keyboard assignment at compact width, history, save failure and retry, and both discard routes after Apply. All 256 saved indices matched on each of two sheets. S19 and S20 verify that import Redo now returns to Sheet and pattern edits retain Patterns. Usability remains open for [file review](../reviews/tiles/114-set-backdrop/review.md#file-review).
+**Pilot walkthrough** — [Recorded scenarios](../reviews/tiles/114-set-backdrop/review.md#scenarios) cover the 9 × 9 fixture, keyboard assignment at compact width, history, save failure and retry, and both discard routes after Apply. All 256 saved indices matched on each of two sheets. S19 and S20 verify that import Redo now returns to Sheet and pattern edits retain Patterns. The maintainer accepted the revised Fill and Erase selection behavior in [F10](../reviews/tiles/114-set-backdrop/review.md#file-review).
 
-**Trace** — [Import drawing](../../internal/smsengine/gui/editor/import_draw.go) reads the assigned index for the swatch and the selected ink for the hint. [Input handling](../../internal/smsengine/gui/editor/import_input.go) assigns the backdrop. [Preview construction](../../internal/smsengine/gui/editor/import.go) passes it to [artwork conversion](../../internal/romkit/artwork/convert.go). Trace Apply and project history during the remaining checks.
+**Trace** — [Import drawing](../../internal/smsengine/gui/editor/import_draw.go) reads the assigned index for the swatch and the selected ink for the hint. [Input handling](../../internal/smsengine/gui/editor/import_input.go) assigns the backdrop. [Preview construction](../../internal/smsengine/gui/editor/import.go) passes it to [artwork conversion](../../internal/romkit/artwork/convert.go). The [runtime sequence](../reviews/tiles/114-set-backdrop/review.md#code-and-packages) covers Apply, history and draft cancellation.
 
-- [ ] Run the table at both sizes. Reach the palette by scrolling at compact width. Compare pointer activation with Tab and Space.
+- [x] Run the table at both sizes. See [S21 with Palette 1](../reviews/tiles/114-set-backdrop/S21.gif). Reach the palette by scrolling at compact width. Compare pointer activation with Tab and Space.
 - [x] Verify transparent, padded, corrected and opaque pixels for both palette slots after saving and reopening in [TestBackdropSheetRoundTrip](../../internal/smsengine/gui/editor/project/import_test.go).
 - [x] Cancel a separate draft and check the original project and history. Apply another, undo, redo, save and reopen. Make a second backdrop change and exercise both discard routes. Compare the restored pixels with the saved samples.
-- [ ] Record whether the maintainer distinguishes selected ink, assigned backdrop and the next action without coaching.
+- [x] Record how the maintainer distinguishes ink and backdrop. [F09 and F10](../reviews/tiles/114-set-backdrop/review.md#file-review) document the initial confusion and confirmation after the tools changed. This was a guided file review.
 
 ## Repeating the checks
 

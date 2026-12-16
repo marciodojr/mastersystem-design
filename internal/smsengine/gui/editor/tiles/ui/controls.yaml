@@ -76,10 +76,11 @@ groups:
     - {id: selectPixels, label: "Drag to select pixels"}
     - {id: selectTiles, label: "Drag to select whole tiles"}
     - {id: skipBlank, label: "Skip blanks", hint: "Preserve destination tiles under all-zero source tiles"}
-    - {id: fillSelection, label: "Fill selection with backdrop"}
+    - {id: fillSelection, label: "Fill selection with selected ink"}
+    - {id: eraseSelection, label: "Erase selection to backdrop"}
     - {id: pencil, label: "Pencil"}
     - {id: pick, label: "Pick"}
-    - {id: erase, label: "Erase"}
+    - {id: erase, label: "Remove a pixel correction"}
     - {id: crop, label: "Crop"}
     - {id: cropDrag, label: "Drag to select an area to keep."}
     - {id: cropArea, label: "Drag edges or corners to resize."}

@@ -8,7 +8,7 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
 )
 
-var importTools = []string{"undo", "redo", "pencil", "pick", "erase", "reset", "selectPixels", "selectTiles", "fillSelection", "crop", "uncrop", "lines", "origins", "smaller", "fit", "larger"}
+var importTools = []string{"undo", "redo", "pencil", "pick", "erase", "reset", "selectPixels", "selectTiles", "fillSelection", "eraseSelection", "crop", "uncrop", "lines", "origins", "smaller", "fit", "larger"}
 var importViews = []string{"original", "indexed"}
 var cropTools = []string{"full", "cancelCrop", "useCrop"}
 

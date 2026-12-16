@@ -8,7 +8,7 @@ Give feedback on the next update. Decide separately when to perform expensive wo
 
 | Interaction | Feedback and work | Commit and recovery |
 |---|---|---|
-| Text entry | Render each change immediately. Use `interaction.TextRun` to group typing and send each new entry to the owning workspace. | Group adjacent single-character insertions less than 500 ms apart. At 500 ms start a new step. Navigation, selection, replacement, deletion, multi-character input, focus changes and history actions separate runs. Restore text, caret and selection together. |
+| Text entry | Render each change immediately. Use `interaction.TextRun` to group typing and send each new entry to the owning workspace. | Group adjacent typing less than 500 ms apart even when the input adapter delivers multiple characters together. At 500 ms start a new step. Navigation, selection, replacement, deletion, recognized paste shortcuts, focus changes and history actions separate runs. Treat unmarked text as typing because the number of characters does not identify a paste. Restore text, caret and selection together. |
 | Search | Show typed text immediately. Keep the previous results until 250 ms after the last edit. Clearing the field, Undo and Redo refresh results immediately. | Route search and asset edits through the same timeline regardless of focus. Search steps preserve the asset save point. On Enter resolve the latest query before acting. Clear pending work when clearing the field or switching data sources. |
 | Artwork adjustments | Update the control immediately. If conversion is expensive, try 150–250 ms debounce for the preview. | Apply uses current settings even during the delay. Cancel drops pending work and rejects stale results. Keep draft edits separate from the final project edit. |
 | Color sliders, drawing and region selection | Preview as the pointer moves. Capture the gesture once. Preserve intermediate stroke samples. | Release commits one changed gesture. Cancel rolls back the preview. A view-only selection adds no project step. |
@@ -63,7 +63,7 @@ Use sibling YAML filenames. To rename a module, rename the file and update the r
 
 ### Common changes
 
-For Tiles, the editor and Import use the same pixel and tile selection icons, [grid math](../internal/edit/grid.go) and [selection overlay](../internal/frontend/ui/selected_cell.go). Keep their command bindings and state local. Import fills a draft with the backdrop. Editor constrains edits to the selected pixels. Selection and browser navigation stay outside asset history. The editor opens sheets exclusively. Use the same registered clipboard commands for keyboard and context menu actions. Keep hardware allocation and ordering in the [pattern planner](../internal/romkit/rombuild/patterns.go).
+For Tiles, the editor and Import use the same pixel and tile selection icons, [grid math](../internal/edit/grid.go) and [selection overlay](../internal/frontend/ui/selected_cell.go). Keep their command bindings and state local. In Import, Fill uses the selected ink and Erase selection uses the assigned backdrop. Both replace a region in one draft edit. Editor constrains edits to the selected pixels. Selection and browser navigation stay outside asset history. The editor opens sheets exclusively. Use the same registered clipboard commands for keyboard and context menu actions. Keep hardware allocation and ordering in the [pattern planner](../internal/romkit/rombuild/patterns.go).
 
 | Goal | Source | Change |
 |---|---|---|

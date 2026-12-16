@@ -69,7 +69,7 @@ func (a *artImport) commitSelection() {
 	a.selectionToggle = false
 }
 
-func (a *artImport) fillSelection() {
+func (a *artImport) fillSelection(index byte) {
 	before := a.snapshot()
 	step := a.selectionStep()
 	a.edits = slices.DeleteFunc(a.edits, func(e artwork.Correction) bool { return a.selection[image.Pt(e.X, e.Y).Div(step)] })
@@ -83,7 +83,7 @@ func (a *artImport) fillSelection() {
 			}
 			for j := range step {
 				for i := range step {
-					a.edits = append(a.edits, artwork.Correction{Pixel: artwork.Pixel{X: x + i, Y: y + j, Index: a.background}, Scope: "local"})
+					a.edits = append(a.edits, artwork.Correction{Pixel: artwork.Pixel{X: x + i, Y: y + j, Index: index}, Scope: "local"})
 				}
 			}
 		}

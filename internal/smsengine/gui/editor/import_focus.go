@@ -46,7 +46,7 @@ func (a *artImport) enabled(id string) bool {
 		return !a.showOriginal && a.draftHistory.Len(false) > 0
 	case "redo":
 		return !a.showOriginal && a.draftHistory.Len(true) > 0
-	case "fillSelection":
+	case "fillSelection", "eraseSelection":
 		return !a.showOriginal && a.review != nil && len(a.selection) > 0
 	case "reset":
 		return !a.showOriginal && len(a.edits) > 0

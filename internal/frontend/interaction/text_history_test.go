@@ -1,6 +1,7 @@
 package interaction
 
 import (
+	"strings"
 	"testing"
 	"time"
 )
@@ -90,7 +91,7 @@ func TestTypingBoundaries(t *testing.T) {
 				typeIn(Input{Keys: []string{"ArrowRight"}})
 			case "multi":
 				write("bc")
-				want = "aébc"
+				want = ""
 			case "selection":
 				f.SelectAll(value)
 				write("c")
@@ -106,5 +107,53 @@ func TestTypingBoundaries(t *testing.T) {
 				t.Fatalf("undo got %q want %q", got, want)
 			}
 		})
+	}
+}
+
+func TestTypingAcrossFrames(t *testing.T) {
+	bindTestInput(t)
+	for _, frames := range [][]string{{"D", "é", "f"}, {"D", "éf"}, {"Dé", "f"}, {"Déf"}} {
+		t.Run(strings.Join(frames, "+"), func(t *testing.T) {
+			var f TextInput
+			var h TextRun
+			f.Focus("")
+			var step *TextEdit
+			value := ""
+			for _, frame := range frames {
+				next, _, change := h.Edit(&f, Input{Text: []rune(frame)}, value, 96, false)
+				if change != nil {
+					if step != nil {
+						t.Fatal("extra undo step at", frame)
+					}
+					step = change
+				}
+				value = next
+			}
+			if value != "Déf" || step == nil || step.Restore(&f, false) != "" || f.Caret() != 0 {
+				t.Fatal("undo", value, f.Caret())
+			}
+			if step.Restore(&f, true) != "Déf" || f.Caret() != 3 {
+				t.Fatal("redo lost final caret")
+			}
+		})
+	}
+}
+
+func TestPasteSeparatesTyping(t *testing.T) {
+	bindTestInput(t)
+	for _, in := range []Input{{Primary: true, Keys: []string{"V"}}, {Shift: true, Keys: []string{"Insert"}}} {
+		var f TextInput
+		var h TextRun
+		f.Focus("")
+		value, _, first := h.Edit(&f, Input{Text: []rune("D")}, "", 96, false)
+		in.Text = []rune("ef")
+		value, _, paste := h.Edit(&f, in, value, 96, false)
+		value, _, last := h.Edit(&f, Input{Text: []rune("x")}, value, 96, false)
+		if value != "Defx" || first == nil || paste == nil || last == nil {
+			t.Fatal("paste merged with adjacent typing", in.Keys)
+		}
+		if last.Restore(&f, false) != "Def" || paste.Restore(&f, false) != "D" || f.Caret() != 1 || first.Restore(&f, false) != "" {
+			t.Fatal("undo paste", in.Keys)
+		}
 	}
 }

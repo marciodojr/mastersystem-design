@@ -58,9 +58,8 @@ func TestSharedSearchHistoryAcrossModes(t *testing.T) {
 	if !session.NextIsSearch(false) || p.query != "" {
 		t.Fatal("switching modes should retain the timeline and separate field values")
 	}
-	for _, r := range "For" {
-		typeText(string(r))
-	}
+	typeText("F")
+	typeText("or")
 	if p.query != "For" || len(p.matches) != 2 {
 		t.Fatal("typing should update only the field")
 	}
@@ -69,16 +68,16 @@ func TestSharedSearchHistoryAcrossModes(t *testing.T) {
 	if len(p.matches) != 1 || p.matches[0].Name != "Forest" {
 		t.Fatal("library filter")
 	}
-	typeText("xx")
+	input(image.Point{}, interaction.Input{Primary: true, Keys: []string{"V"}, Text: []rune("xx")})
 	restore(false)
 	if p.delay.Due(time.Now().Add(time.Hour)) {
 		t.Fatal("undo left stale library work")
 	}
-	if p.query != "For" || len(p.matches) != 1 {
+	if p.query != "For" || p.searchInput.Caret() != 3 || len(p.matches) != 1 || session.Dirty(history.Tiles) {
 		t.Fatal("library undo did not refresh matches")
 	}
 	restore(true)
-	if p.query != "Forxx" || len(p.matches) != 0 {
+	if p.query != "Forxx" || p.searchInput.Caret() != 5 || len(p.matches) != 0 || session.Dirty(history.Tiles) {
 		t.Fatal("library redo", p.query)
 	}
 	v.selectMode(tileModeEditor)

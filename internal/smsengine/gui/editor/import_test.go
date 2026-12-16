@@ -884,7 +884,7 @@ func TestImportSelectionHistory(t *testing.T) {
 	if len(a.selection) != 2 || a.review != before || a.draftHistory.Len(false) != 1 {
 		t.Fatal("selection changed draft")
 	}
-	click("fillSelection")
+	click("eraseSelection")
 	if len(a.edits) != 128 || a.draftHistory.Len(false) != 2 || w.hasUnsavedChanges() {
 		t.Fatal("batch fill must be one draft edit", len(a.edits), a.message)
 	}
@@ -923,6 +923,14 @@ func TestImportSelectionHistory(t *testing.T) {
 		}
 	}
 	click("fillSelection")
+	for _, edit := range a.edits {
+		if edit.Index != 11 {
+			t.Fatal("fill must use the selected ink", edit)
+		}
+	}
+	if a.background != 4 || a.ink != 11 || a.enabled("eraseSelection") || a.enabled("fillSelection") {
+		t.Fatal("fill changed colors or retained the selection")
+	}
 	if len(a.edits) != 15 || a.enabled("redo") || w.canRestore(false) {
 		t.Fatal("branch leaked to project history")
 	}
@@ -930,6 +938,20 @@ func TestImportSelectionHistory(t *testing.T) {
 	click("undo")
 	if len(a.edits) != 15 {
 		t.Fatal("undo reset")
+	}
+	drag(image.Pt(6, 1), image.Pt(10, 3))
+	click("eraseSelection")
+	if len(a.edits) != 15 || a.enabled("eraseSelection") || a.enabled("fillSelection") {
+		t.Fatal("erase must replace corrections and clear the selection")
+	}
+	for _, edit := range a.edits {
+		if edit.Index != 4 {
+			t.Fatal("erase must use the assigned backdrop", edit)
+		}
+	}
+	click("undo")
+	if a.pixelIndex(image.Pt(7, 2)) != 11 {
+		t.Fatal("undo erase should restore ink")
 	}
 	click("apply")
 	if w.importer != nil || !w.hasUnsavedChanges() {

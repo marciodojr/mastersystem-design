@@ -2,7 +2,7 @@
 
 [Checklist](../../../milestones/tiles-control-checklist.md#m114) · [Lifecycle](../../../milestones/114-tiles-review.md#lifecycle-procedure) · [File review](#file-review)
 
-**Review status** All three [suggestions](#suggestions) implemented. S19 verifies the S03 fix and S20 checks ordinary pattern history. See the [draft-close recordings](../114-window-close/review.md#scenarios) and the remaining usability checks below.
+**Review status** Approved · All seven checks passed. All three [suggestions](#suggestions) are implemented.
 
 ## Process
 
@@ -26,19 +26,33 @@ For the first saved sheet the expected indices at zero-based coordinates are 04 
 
 ## Validation method
 
+**S22–S23 plan** — Repeat S21 on fresh copies with the revised icon-only toolbar. Keep the inspector and canvas fixed. At 848 × 620 select pixels and at 1160 × 820 select whole tiles. With backdrop 04 and ink 11, Fill should paint the region 11 and Erase selection should replace it with 04. Each action must clear the selection and reverse in one draft step. Check the tooltips, Apply, project Undo and Redo and the saved indices. Earlier recordings show the former bucket behavior.
+
+**S21 plan** — At 46dff0b with local typing-history changes, open a fresh copy of A at 848 × 620 with an isolated library. Import mark.png at Original size, choose Palette 1, assign 04 and pick 11. Check the swatch and hover hint, correct (2, 2), undo and redo locally, apply, undo and redo in the project, save and reopen. Expect the same indices as S04 with alternate colors, no write before Save and no room or palette changes.
+
 Run S01–S11 in order. S12 and S13 are separate follow-ups with the new overlay in the working tree. Compare the editor, dirty indicator, history controls and `smsengine.json` against copies taken before editing and after each successful save. Follow each sheet cell's `tileId` to its slot in `tiles.catalog.slots`. Read the corresponding `tiles.tiles` entry at `(y % 8) * 8 + x % 8` for each pixel. These cells have no flips. Compare all 256 indices with the source mask, assigned backdrop and correction. Also compare earlier slots, room layers and palettes.
 
 The GIFs show real application windows driven by xdotool. Each captured state holds for one second and the last for two. A yellow ring marks the measured pointer. These recordings show discrete steps. Timing, discoverability and a maintainer's first attempt still need human review.
 
 | Check | Result | Evidence or gap |
 |---|---|---|
-| Use and usability | Partial | S01 and S05 cover pointer and keyboard. The full correction sequence at compact size and an unprompted walkthrough are open. |
+| Use and usability | Pass | S01 and S05 cover pointer and keyboard. S21 completes the compact correction sequence. S22 and S23 verify the revised tools. F10 confirms the distinction between ink and backdrop is clear. |
 | Undo | Pass | S03, S04, S06 and S11 cover project history. S14 and S15 reverse draft edits. |
 | Redo | Pass | S19 confirms that Redo opens the imported sheet. S20 keeps Patterns active. S10 rejects stale Redo. |
 | Save | Pass | S04 and S08 verify persistence and retry. S14 and S16 show disabled Save on clean projects. |
 | Discard changes | Pass | S06–S09 cover cancellation, replacement and close after Apply. |
-| Runtime calls | Partial | Source trace, six supporting tests and recorded outcomes. The sequence was not instrumented. Closing an active draft is still open. |
+| Runtime calls | Pass | Source trace, focused tests and [Window close S05–S07](../114-window-close/review.md#scenarios) verify draft cancellation, discard and exit. No runtime instrumentation. |
 | Package imports | Pass | All eleven selected direct imports checked with `go list`. The reusable packages passed the dependency checks. |
+
+### Interaction checks
+
+| Check | Observation and evidence |
+|---|---|
+| Immediate feedback | S01 and S05 show the assigned swatch and converted preview. Picking another ink leaves the assignment intact. |
+| Repeated work | [Assignment](../../../../internal/smsengine/gui/editor/import_input.go#L376) takes a snapshot on activation. Dragging a selection previews its bounds without assigning a new backdrop (S17–S18). |
+| Undo unit | S14 and TestImportSelectionHistory separate assignment from fill. S19 covers project history after Apply. |
+| Repeated activation | [record](../../../../internal/smsengine/gui/editor/import_draft.go#L30) skips unchanged assignments regardless of elapsed time. A different assignment records a new step. This is a source check. |
+| Cancellation and focus | S05 uses Tab and Space. Window close S05–S07 distinguish returning to a draft, dropping it and exiting. |
 
 ## Scenarios
 
@@ -204,6 +218,30 @@ The first save also wrote explicit zero coordinates for previously omitted sprit
 
 **Result** Pass. The pixel went green, white, green, white across the four frames. Neither history action switched to Sheet.
 
+### S21 — Correct and reopen a Palette 1 sheet at 848 × 620
+
+**Steps** Open mark.png through the picker double. Select Original size, scroll to Palette 1 and reveal Set backdrop. Pick 04, assign it, pick 11 and hover Set backdrop. Paint (2, 2) with Pencil. Undo and redo with the draft arrows. Hover Fill selection with no selection. Apply to Set only, press Ctrl+Z and Ctrl+Y, save, restart and zoom into mark.
+
+![Palette 1 assignment, separate ink correction, draft and project history, Save and reopened sheet](S21.gif)
+
+**Result** Pass. Frames 8–11 show blue 04 staying assigned after green 11 is picked. The hint names 11 as the next assignment. Frames 12–14 show the green pixel disappear and return without changing the backdrop. Frame 15 shows Fill selection unavailable. Frames 16–18 show the whole sheet removed and restored. The manifest remained byte-identical through frame 18. Save in frame 19 wrote cells 199, 200, 200 and 201, all using Palette 1. Frames 20–24 retained the saved bytes. All 256 indices matched the expected mask, including white at (8, 8), green at (2, 2) and blue at (0, 0) and (15, 15). The original 198 tiles and slots, rooms and palettes were unchanged. As in S04, the only changes outside tiles were explicit zero coordinates in the actor library.
+
+### S22 — Fill and erase pixels at 848 × 620
+
+**Steps** Choose Original size and Palette 1. Assign blue 04 and pick green 11. Select (1, 1) through (4, 4), hover the bucket and fill. Select the same rectangle, hover the dashed X and erase. Undo and redo the erase. Apply, undo and redo the import, then save.
+
+![Compact pixel selection filled green and erased to blue, with both history levels](S22.gif)
+
+**Result** Pass. Frames 13–15 show the ink hint and green square. Frames 18–22 show the backdrop hint, blue square, green on Undo and blue on Redo. The white column at x = 5 and marker at (8, 8) survived. The manifest stayed unchanged through frame 25. All 256 saved indices matched.
+
+### S23 — Fill and erase a tile at 1160 × 820
+
+**Steps** Repeat S22 with the top left whole tile. Include both white artwork and transparent pixels. Leave the other three tiles untouched.
+
+![Whole tile filled with ink and erased to the assigned backdrop](S23.gif)
+
+**Result** Pass. Frames 12–14 show the green tile. Frames 17–21 show erase and recovery in one step. The original manifest survived through frame 24. Save stored three identical blue cells sharing tile 199 and a fourth cell with the white marker in tile 200. All 256 indices matched. Both runs preserved the original 198 tiles and slots, room data and palettes.
+
 ## Code and packages
 
 **S14–S16.** [Input](../../../../internal/smsengine/gui/editor/import_input.go) routes drag and shortcut events to [draft editing](../../../../internal/smsengine/gui/editor/import_draft.go). [Shell rendering](../../../../internal/smsengine/gui/editor/shell/shell.go) reads the unsaved indicator and [dispatch](../../../../internal/smsengine/gui/editor/shell.go) rechecks it before writing. TestImportSelectionHistory and TestCleanWorkspaceSaveIgnored cover these changes.
@@ -226,17 +264,25 @@ sequenceDiagram
   W->>P: previewImport and planImport call ReviewArtwork
   P-->>W: Converted pixels and placement plan
   W-->>User: drawImport shows assigned index and next action
-  opt Local fill before Apply
+  opt Local selection edit before Apply
     User->>W: Drag pixels or tiles
     W->>W: Preview rectangle from anchor and add region on release
-    User->>W: Fill selection with assigned backdrop
+    User->>W: Fill selection or Erase selection
+    W->>W: Choose current ink for Fill or assigned backdrop for Erase
     W->>W: Record local corrections in draft history
     W->>P: Preview corrected sheet
     User->>W: Draft Undo or Redo
     W->>W: Move draft history and refresh preview
   end
-  alt Cancel draft
-    W->>W: closeImport without a history entry
+  alt Cancel or close with a changed draft
+    W->>D: Ask before discarding affected changes
+    alt Cancel warning
+      D-->>W: Keep draft and project history
+    else Confirm import discard
+      D-->>W: closeImport without a project edit
+    else Confirm window close
+      D-->>W: Exit without saving
+    end
   else Apply
     W->>P: Recompute and compare with Matches
     alt Invalid or stale
@@ -270,7 +316,7 @@ sequenceDiagram
 - **S01, S02, S05 and S11.** [Focus order and activation](../../../../internal/smsengine/gui/editor/import_focus.go) feed [updateImport](../../../../internal/smsengine/gui/editor/import_input.go). A swatch changes `ink` and returns. The `background` case assigns `background = ink` and refreshes the preview. [drawImport](../../../../internal/smsengine/gui/editor/import_draw.go) reads the assigned value for the caption and chip, and the selected ink for the hint.
 - **S03 and S04.** [previewImport, planImport and applyImport](../../../../internal/smsengine/gui/editor/import.go) use [ReviewArtwork and Matches](../../../../internal/smsengine/gui/editor/project/import.go). [Sampling](../../../../internal/romkit/artwork/sample.go) handles transparency. [ConvertWithSource](../../../../internal/romkit/artwork/convert.go) fills native padding. The project calls `tileset.PlanImport` before the editor can commit. The stale-source rejection is covered by [TestImportCancelFailureAndSourceChange](../../../../internal/smsengine/gui/editor/import_test.go).
 - **S03, S04 and S10.** Apply calls [RevealImportedSet](../../../../internal/smsengine/gui/editor/tiles/run.go). [Workspace restore](../../../../internal/smsengine/gui/editor/history.go) calls [Session.Restore](../../../../internal/smsengine/history/history.go), which calls back through `projectState` to [Tiles PrepareRestore](../../../../internal/smsengine/gui/editor/tiles/history.go). For S19, [RecordImport](../../../../internal/smsengine/history/history.go) marks only the after checkpoint. The workspace reveals that set after restoring its data. S20 has no import marker.
-- **S04 and S06–S09.** [Workspace save](../../../../internal/smsengine/gui/editor/assets.go) marks history saved after [SaveConfig](../../../../internal/smsengine/gui/editor/project/project.go) succeeds. [UpdateDialog](../../../../internal/smsengine/gui/editor/shell/dialog.go) handles cancellation, replacement and close. S09 exercised a committed edit. [Closing with a draft](../../../../internal/smsengine/gui/editor/workspace.go) still needs a separate check.
+- **S04 and S06–S09.** [Workspace save](../../../../internal/smsengine/gui/editor/assets.go) marks history saved after [SaveConfig](../../../../internal/smsengine/gui/editor/project/project.go) succeeds. [UpdateDialog](../../../../internal/smsengine/gui/editor/shell/dialog.go) handles cancellation, replacement and close. S09 exercised a committed edit. [requestClose](../../../../internal/smsengine/gui/editor/workspace.go#L120) checks project and draft changes independently. [Window close S05–S07](../114-window-close/review.md#scenarios) and the [discard tests](../../../../internal/smsengine/gui/editor/import_discard_test.go) cover both sizes and both warning types.
 
 **Direct package imports.** Arrows run from importer to dependency. The editor's subpackages are abbreviated. The reverse history callback above goes through an interface. The [diagram checks](../../../milestones/114-tiles-review.md#validate-the-diagrams) confirmed each selected edge. No frontend or Ebitengine dependency appeared under project, artwork or tileset.
 
@@ -309,7 +355,7 @@ python3 .agents/skills/verify-frontend/scripts/deps.py
 
 ## File review
 
-Leave an inline comment on a scenario, diagram or suggestion, or add notes below. Which color did you expect the button to show after picking 11 in S01? Was the compact route in S05 clear? S19 and S20 show the revised Redo behavior.
+The maintainer confirmed the color choices in [S22](S22.gif) frames 13–22 and [S23](S23.gif) frames 12–21. See F10.
 
 **Reviewer notes**
 
@@ -318,6 +364,7 @@ Leave an inline comment on a scenario, diagram or suggestion, or add notes below
 3. While using the backdrop there is no option to undo or redo in toolbar.
 4. Backdrop should work when draging.
 5. Backdrop should work on multiple tiles at once to speedup painting.
+6. Yes, now the difference when choosing colors and which tool is using is clear.
 
 **Feedback log**
 
@@ -373,13 +420,24 @@ The [selection tools](../../../../internal/smsengine/gui/editor/import_draft.go)
 
 > ok it good to me let's move forward.
 
-Rectangular drag selection is accepted in both modes. The next review covers the Tiles tab. Keep the separate open items below for milestone follow-up.
+Rectangular drag selection is accepted in both modes. The [Tiles tab review](../114-tiles-tab/review.md) followed this decision.
 
-**Validation follow-up** — S14–S16 cover the first pass. The fill rule awaits reviewer confirmation.
+**F09 · Chat · S21–S23 · Implemented**
 
-1. Choose pixel selection. Drag across an 8 × 8 boundary and back over the same pixels. Highlight the rectangle, including its interior. Shrinking it should leave no trail. Release to keep the selection. Verify no artwork changed. Cancel and check that history is intact.
-2. Choose whole tiles. Drag diagonally across a 2 × 2 sheet. Shrink back to the top row before releasing. Leave the bottom row unselected. Include a selected and an unselected cell sharing a pattern ID.
-3. Apply the backdrop once to the selection. Compare the selected pixels, unselected cell, opaque marker, transparent source and padding. The bucket replaces selected opaque artwork. Set backdrop alone still preserves it. Confirm this distinction in file review.
-4. Undo and Redo the entire application as one draft edit. Repeat at both window sizes. Cancel one import, then commit another and verify project Undo, Redo, Save, reopen and discard. Attach new recordings and update both diagrams before closing F04 and F05.
+> for the review question, I'm not sure of the difference between pencil and set backdrop in a selection what is the current behaviour?
 
-Keep this row open for the maintainer walkthrough, the compact correction sequence and Palette 1. [Window close](../114-window-close/review.md) covers corrected drafts with and without underlying unsaved changes.
+> let's do that.
+
+The approved split keeps Pencil for individual ink corrections and Set backdrop for global transparency and padding. [Input dispatch](../../../../internal/smsengine/gui/editor/import_input.go) sends ink for Fill and the current backdrop index for Erase to the same [draft operation](../../../../internal/smsengine/gui/editor/import_draft.go). Both clear the selection. The single-pixel eraser removes a correction. [TestImportSelectionHistory](../../../../internal/smsengine/gui/editor/import_test.go), S22 and S23 cover the change. Earlier bucket recordings are historical.
+
+**F10 · Reviewer note 6 · S22 and S23 · Accepted**
+
+> Yes, now the difference when choosing colors and which tool is using is clear.
+
+The reviewer confirmed that the tools make their color sources clear. Keep Fill selection using the selected ink and Erase selection using the assigned backdrop. No further changes requested.
+
+**Validation follow-up**
+
+- F04 and F05 share the accepted rectangle behavior in S17 and S18. S14 and S15 show draft Undo and Redo. S16 and S19 cover Save and project history. S14 shows the earlier drag behavior.
+- R02 verifies both palette slots after reopening. S21 covers the full Palette 1 correction at compact size. S05 covers keyboard assignment and S18 covers compact selection.
+- [Window close S05–S07](../114-window-close/review.md#scenarios) cover corrected drafts with and without underlying project edits.

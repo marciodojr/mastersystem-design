@@ -6,22 +6,22 @@ Each row starts a separate review. Read the task together with the lifecycle pro
 
 **Use** covers behavior and usability at both sizes. **Calls** and **Imports** cover the runtime sequence and package diagram respectively. Replace each dash with a linked result in the control record. Use Partial or Fail while evidence is incomplete. Only seven passes close a row. Shared test runs may supply multiple rows when each has its own assertion.
 
-This is the starting inventory. Add missing controls as they are discovered. For repeated values, dynamic lists, alternate routes and conditional controls, list each case in the linked record. Include the visible toolbar and overflow routes separately. A hidden control needs evidence of the condition that exposes it. Never infer a pass from another control with the same caption.
+The [M114 inventory](../reviews/tiles/114-inventory/inventory.md) maps the manifests, shortcuts and conditional states to these rows. Add missing controls as they are discovered. For repeated values, dynamic lists, alternate routes and conditional controls, list each case in the linked record. Include the visible toolbar and overflow routes separately. A hidden control needs evidence of the condition that exposes it. Never infer a pass from another control with the same caption.
 
 The [full-sheet follow-up](../reviews/tiles/114-tiles-tab/review.md#group-workflow-follow-up) covers the integrated workflow. The later milestones still need individual control reviews.
 
 ## M114
 
-[Initial evidence and open cases](114-tiles-review.md#initial-evidence)
+[Evidence and review results](114-tiles-review.md#initial-evidence)
 
 Start with an asymmetric tile and two distinguishable strokes. Use separate disposable projects for replacement and closing.
 
 | Control | Task and observable result | Use | Undo | Redo | Save | Discard | Calls | Imports |
 |---|---|---|---|---|---|---|---|---|
 | Tiles tab | Return from Map, identify the active set and tile and paint one pixel. See [feedback](../reviews/tiles/114-tiles-tab/review.md#suggestions). | [Pass][tab-review] | [Pass][tab-review] | [Pass][tab-review] | [Pass][tab-review] | [Pass][tab-review] | [Pass][tab-review] | [Pass][tab-review] |
-| Undo | Reverse only the last stroke. Try again with no undo history. | [Partial][undo-recordings] | [Pass][undo-checks] | [Pass][undo-checks] | [Pass][undo-checks] | [Pass][undo-checks] | [Pass][undo-trace] | [Pass][undo-trace] |
+| Undo | Reverse the last stroke, try empty history and interleave search. [Rapid typing approved (F04)](../reviews/tiles/114-undo/review.md#file-review). | [Pass][undo-recordings] | [Pass][undo-checks] | [Pass][undo-checks] | [Pass][undo-checks] | [Pass][undo-checks] | [Pass][undo-trace] | [Pass][undo-trace] |
 | Redo | Reapply that stroke. Undo and branch to check the obsolete redo disappears. | [Pass][redo-recordings] | [Pass][redo-checks] | [Pass][redo-checks] | [Pass][redo-checks] | [Pass][redo-checks] | [Pass][redo-trace] | [Pass][redo-trace] |
-| Save | Persist a stroke and revisit the save point through undo and redo. Keep history after saving. Verify Save is disabled while clean and enabled after a failed write. See [F01–F02][backdrop-feedback]. | [Partial](../reviews/tiles/114-save/review.md#scenarios) | [Pass](../reviews/tiles/114-save/review.md#validation-method) | [Pass](../reviews/tiles/114-save/review.md#validation-method) | [Pass](../reviews/tiles/114-save/review.md#validation-method) | [Pass](../reviews/tiles/114-save/review.md#validation-method) | [Pass](../reviews/tiles/114-save/review.md#code-and-packages) | [Pass](../reviews/tiles/114-save/review.md#code-and-packages) |
+| Save | Persist a stroke and revisit the save point through undo and redo. Keep history after saving. Verify Save is disabled while clean and enabled after a failed write. See [F01–F03](../reviews/tiles/114-save/review.md#file-review). | [Pass](../reviews/tiles/114-save/review.md#scenarios) | [Pass](../reviews/tiles/114-save/review.md#validation-method) | [Pass](../reviews/tiles/114-save/review.md#validation-method) | [Pass](../reviews/tiles/114-save/review.md#validation-method) | [Pass](../reviews/tiles/114-save/review.md#validation-method) | [Pass](../reviews/tiles/114-save/review.md#code-and-packages) | [Pass](../reviews/tiles/114-save/review.md#code-and-packages) |
 | Open folder | Use a folder picker like Import. Cancel once, then switch from edited A to B. Verify discard and invalid paths. | [Pass](../reviews/tiles/114-open-folder/review.md#file-review) | [Pass](../reviews/tiles/114-open-folder/review.md) | [Pass](../reviews/tiles/114-open-folder/review.md) | [Pass](../reviews/tiles/114-open-folder/review.md#s08--cancel-a-switch-after-save-fails-at-848--620) | [Pass](../reviews/tiles/114-open-folder/review.md) | [Pass](../reviews/tiles/114-open-folder/review.md) | [Pass](../reviews/tiles/114-open-folder/review.md) |
 | Project folder field | Enter the destination with text focus. Check editing keys do not affect tile history. | [Pass](../reviews/tiles/114-project-folder-field/review.md#file-review) | [Pass](../reviews/tiles/114-project-folder-field/review.md#validation-method) | [Pass](../reviews/tiles/114-project-folder-field/review.md#validation-method) | [Pass](../reviews/tiles/114-project-folder-field/review.md#validation-method) | [Pass](../reviews/tiles/114-project-folder-field/review.md#validation-method) | [Pass](../reviews/tiles/114-project-folder-field/review.md#code-and-packages) | [Pass](../reviews/tiles/114-project-folder-field/review.md#code-and-packages) |
 | Open confirmation | Submit a valid destination and an empty path. Inspect the prompt or validation. | [Pass](../reviews/tiles/114-open-confirmation/review.md#file-review) | [Pass](../reviews/tiles/114-open-confirmation/review.md#validation-method) | [Pass](../reviews/tiles/114-open-confirmation/review.md#validation-method) | [Pass](../reviews/tiles/114-open-confirmation/review.md#validation-method) | [Pass](../reviews/tiles/114-open-confirmation/review.md#scenarios) | [Pass](../reviews/tiles/114-open-confirmation/review.md#code-and-packages) | [Pass](../reviews/tiles/114-open-confirmation/review.md#code-and-packages) |
@@ -32,7 +32,7 @@ Start with an asymmetric tile and two distinguishable strokes. Use separate disp
 | Close Cancel | Continue editing and undo the pending stroke. | [Pass](../reviews/tiles/114-close-cancel/review.md#file-review) | [Pass](../reviews/tiles/114-close-cancel/review.md#validation-method) | [Pass](../reviews/tiles/114-close-cancel/review.md#validation-method) | [Pass](../reviews/tiles/114-close-cancel/review.md#validation-method) | [Pass](../reviews/tiles/114-close-cancel/review.md#validation-method) | [Pass](../reviews/tiles/114-close-cancel/review.md#code-and-packages) | [Pass](../reviews/tiles/114-close-cancel/review.md#code-and-packages) |
 | Close Discard changes | Restart A and compare its contents with the last successful save. | [Pass](../reviews/tiles/114-close-discard-changes/review.md#file-review) | [Pass](../reviews/tiles/114-close-discard-changes/review.md#validation-method) | [Pass](../reviews/tiles/114-close-discard-changes/review.md#validation-method) | [Pass](../reviews/tiles/114-close-discard-changes/review.md#validation-method) | [Pass](../reviews/tiles/114-close-discard-changes/review.md#validation-method) | [Pass](../reviews/tiles/114-close-discard-changes/review.md#code-and-packages) | [Pass](../reviews/tiles/114-close-discard-changes/review.md#code-and-packages) |
 | Floating labels | Hover each target before using it. Move away, drag and open a modal. Check no mutation and no stale label. | [Pass](../reviews/tiles/114-floating-labels/review.md#file-review) | [Pass](../reviews/tiles/114-floating-labels/review.md#validation-method) | [Pass](../reviews/tiles/114-floating-labels/review.md#validation-method) | [Pass](../reviews/tiles/114-floating-labels/review.md#validation-method) | [Pass](../reviews/tiles/114-floating-labels/review.md#validation-method) | [Pass](../reviews/tiles/114-floating-labels/review.md#code-and-packages) | [Pass](../reviews/tiles/114-floating-labels/review.md#code-and-packages) |
-| Set backdrop pilot | Assign ink 04, pick 11, apply and verify pixels using the worked example. See [F01–F05][backdrop-feedback]. | [Partial][backdrop] | [Pass][backdrop] | [Pass][backdrop] | [Pass][backdrop] | [Pass][backdrop] | [Partial][backdrop-code] | [Pass][backdrop-code] |
+| Set backdrop pilot | Assign ink 04, pick 11, apply and verify pixels using the worked example. See [F01–F10][backdrop-feedback]. | [Pass][backdrop] | [Pass][backdrop] | [Pass][backdrop] | [Pass][backdrop] | [Pass][backdrop] | [Pass][backdrop-code] | [Pass][backdrop-code] |
 
 [undo-recordings]: ../reviews/tiles/114-undo/review.md#scenarios
 [undo-checks]: ../reviews/tiles/114-undo/review.md#validation-method
@@ -54,7 +54,12 @@ Use a multi-set project with more sets than fit in the dock. Edit the located ti
 | Project tile sets | Select a set from the bottom list and return from Map. | — | — | — | — | — | — | — |
 | Editor rail | Return from another mode and edit the intended tile. | — | — | — | — | — | — | — |
 | More actions | At compact width activate a hidden tool. Compare with the full toolbar. | — | — | — | — | — | — | — |
+| More · Zoom in | Zoom through compact overflow and compare the canvas with the direct toolbar action. | — | — | — | — | — | — | — |
+| More · Pixel grid | Toggle the pixel grid without changing tile boundaries. | — | — | — | — | — | — | — |
+| More · Tile boundaries | Toggle tile edges independently of the pixel grid. | — | — | — | — | — | — | — |
+| More · Swap colors | Swap primary and secondary ink, dismiss the menu and paint. | — | — | — | — | — | — | — |
 | Search tile sets | Filter by name and clear the search. Check focus and empty results. Interleave painting and search, then undo and redo in chronological order. | — | — | — | — | — | — | — |
+| Search · Enter | With search focused, open the first match. Try zero matches and verify the current set survives. | — | — | — | — | — | — | — |
 | Sheet preview | Open a set and compare the artwork with the card. | — | — | — | — | — | — | — |
 | Rectangle selection | Drag across a tile boundary in both directions. | — | — | — | — | — | — | — |
 | Toggle selection | Ctrl-select disconnected tiles and check which cells receive an edit. | — | — | — | — | — | — | — |
@@ -62,6 +67,7 @@ Use a multi-set project with more sets than fit in the dock. Edit the located ti
 | Browser resize grip | Resize the dock and edit the final visible item. | — | — | — | — | — | — | — |
 | Browser wheel | Scroll to the last row without changing pixels. | — | — | — | — | — | — | — |
 | Dock · Set (`sets`) | Open the set menu and rename a collection. | — | — | — | — | — | — | — |
+| Canvas context menu | Right-click inside and outside a selection. Check the target, unavailable actions and dismissal without a clipboard edit. | — | — | — | — | — | — | — |
 | Menu · Cut (`cut`) | Cut a selected rectangle, check linked cells and paste elsewhere. | — | — | — | — | — | — | — |
 | Menu · Copy (`copy`) | Copy via the menu and paste elsewhere. | — | — | — | — | — | — | — |
 | Menu · Paste (`paste`) | Paste via the menu and verify the target. | — | — | — | — | — | — | — |
@@ -143,6 +149,22 @@ Use repeated transformed patterns, an allocated set and a stored sheet. Inspect 
 
 | Control | Task and observable result | Use | Undo | Redo | Save | Discard | Calls | Imports |
 |---|---|---|---|---|---|---|---|---|
+| Groups | Open the group inspector with a selection. Check its controls and return to Colors. | — | — | — | — | — | — | — |
+| Fill (`fillRegion`) | Apply primary ink to a disconnected selection, check untouched cells and compare with Flood fill. | — | — | — | — | — | — | — |
+| Room | After inserting generated artwork with a preview layout, switch from Sheet to Room. Verify the controls disappear when no layout is available. | — | — | — | — | — | — | — |
+| Room cell | Pick an occurrence in the preview and return to Sheet to check its set and pattern. | — | — | — | — | — | — | — |
+| Room scrollbars | Reach both edges of an oversized preview without editing. | — | — | — | — | — | — | — |
+| Room wheel | Scroll, Shift-scroll and Ctrl-zoom, then locate the same room cell. | — | — | — | — | — | — | — |
+| Groups · Group name | Enter and rename a region. Check blank and duplicate names, Enter and Escape. | — | — | — | — | — | — | — |
+| Groups · Frame prefix | Enter a numbering prefix and inspect the proposed names before committing. | — | — | — | — | — | — | — |
+| Groups · Confirm slice | Confirm the proposed names and frame count. Undo the whole batch. | — | — | — | — | — | — | — |
+| Groups · Cancel slice | Decline a valid batch. Check names, selection and history before retry. | — | — | — | — | — | — | — |
+| Groups · Confirm bounds | Accept a crop and verify retained artwork and group coordinates. | — | — | — | — | — | — | — |
+| Groups · Cancel bounds | Decline a destructive crop and compare every original cell. | — | — | — | — | — | — | — |
+| Groups · Show in Map | Make a pose visible again and verify its identity after saving. | — | — | — | — | — | — | — |
+| Groups · Confirm removal | Delete a group while preserving its pixels and unrelated groups. | — | — | — | — | — | — | — |
+| Groups · Cancel removal | Decline removal and verify the same group remains selectable. | — | — | — | — | — | — | — |
+| Groups · Scroll | Reach and select the last named group at compact width. | — | — | — | — | — | — | — |
 | Groups · Slice sheet | Preview four row-major frames, cancel, retry and undo the entire batch. | — | — | — | — | — | — | — |
 | Groups · Set bounds | Resize to include blank margins. Crop a selection and reject cuts through a group. | — | — | — | — | — | — | — |
 | Groups · Pose only | Hide a pose in Map and restore it using Show in Map. | — | — | — | — | — | — | — |
@@ -185,8 +207,11 @@ Use an image with transparency, repeated tiles and partial edges. Commit draft c
 | Up | Navigate to the parent folder and import a file. | — | — | — | — | — | — | — |
 | Folder row | Open a folder and select an image. | — | — | — | — | — | — | — |
 | File row | Choose a valid image and try an invalid source. | — | — | — | — | — | — | — |
+| Picker navigation | Scroll a long directory. Compare Tab, Shift+Tab and vertical arrows across visible and clipped entries. | — | — | — | — | — | — | — |
 | Picker Cancel | Cancel choosing a file and inspect the prior draft. | — | — | — | — | — | — | — |
 | Choose image | Confirm draft replacement and inspect the new preview. | — | — | — | — | — | — | — |
+| Import rail · Replace | Click Import again with an active correction and verify the existing draft survives until confirmation. | — | — | — | — | — | — | — |
+| Resume hidden draft | Leave via a persistent rail mode and return. Check the original draft, preview and history. | — | — | — | — | — | — | — |
 | Replace Cancel | Keep the previous draft and corrections. | — | — | — | — | — | — | — |
 | Import info header | Inspect dimensions and budget before applying. | — | — | — | — | — | — | — |
 | Tile set header | Expand settings and change dimensions. | — | — | — | — | — | — | — |
@@ -207,17 +232,22 @@ Use an image with transparency, repeated tiles and partial edges. Commit draft c
 | Set backdrop | Repeat the M114 case after changing palette and crop. Check draft Undo and Redo. Follow the [selection workflow][backdrop-feedback]. | — | — | — | — | — | — | — |
 | Pixel selection | Drag a rectangle backwards across a tile boundary. Verify the interior and edges. Release to retain the selection. Cancel without editing. | — | — | — | — | — | — | — |
 | Whole tile selection | Drag a 2 × 2 rectangle and shrink it to one row. Verify only the two remaining tiles are selected. | — | — | — | — | — | — | — |
-| Fill selection with backdrop | Apply once in each selection mode. Undo and redo as one draft edit. Check unselected cells sharing a pattern. | — | — | — | — | — | — | — |
+| Fill selection | Use the current ink in each selection mode. Compare [S22 and S23][backdrop] with the assigned backdrop. | — | — | — | — | — | — | — |
+| Erase selection | Replace selected pixels with the assigned backdrop in each selection mode. Undo and redo as one draft edit. Check unselected cells sharing a pattern. | — | — | — | — | — | — | — |
 | Original | Inspect the cropped source and try to edit the read-only view. | — | — | — | — | — | — | — |
 | Indexed | Return to the same canvas and verify corrections survive switching. | — | — | — | — | — | — | — |
 | Pencil | Correct one indexed pixel, then apply. | — | — | — | — | — | — | — |
 | Pick | Sample a converted index and reuse it. | — | — | — | — | — | — | — |
 | Erase | Erase a correction and compare the underlying pixel. | — | — | — | — | — | — | — |
+| Grid keyboard focus | Tab to the Indexed grid, move with arrows and activate a pixel tool with Space. Check edge limits and Original. | — | — | — | — | — | — | — |
+| Selection cancellation | Press Escape while dragging and after release. Verify preview cancellation, selection clearing and draft dismissal separately. | — | — | — | — | — | — | — |
 | Undo draft edit | Reverse a fill without touching project history. Verify the empty state and Ctrl+Z. | — | — | — | — | — | — | — |
 | Redo draft edit | Restore the fill with Ctrl+Y, then undo and branch to invalidate Redo. | — | — | — | — | — | — | — |
 | Reset edits | Remove corrections and check availability when none remain. | — | — | — | — | — | — | — |
 | Crop | Enter crop mode and inspect focus and visible controls. | — | — | — | — | — | — | — |
 | Crop selection | Draw a new region and verify bounds. | — | — | — | — | — | — | — |
+| Crop keyboard move | Move the rectangle with arrows at each boundary without changing its dimensions. | — | — | — | — | — | — | — |
+| Crop keyboard resize | Resize with Shift+arrows and check the resulting source bounds. | — | — | — | — | — | — | — |
 | Crop handles | Move and resize each edge and corner. Compare keyboard adjustments. | — | — | — | — | — | — | — |
 | Full image | Restore full crop bounds before applying. | — | — | — | — | — | — | — |
 | Crop Cancel | Leave crop mode without changing the accepted region. | — | — | — | — | — | — | — |
@@ -228,6 +258,7 @@ Use an image with transparency, repeated tiles and partial edges. Commit draft c
 | Zoom out | Compare visible bounds and edit a known pixel. | — | — | — | — | — | — | — |
 | Fit | Fit the preview and reach its far corner. | — | — | — | — | — | — | — |
 | Zoom in | Magnify an edge and correct a pixel. | — | — | — | — | — | — | — |
+| Import focus order | Traverse both directions through expanded and collapsed sections. Skip disabled controls and verify keyboard activation after scrolling. | — | — | — | — | — | — | — |
 | Preview pan and wheel | Exercise each gesture and verify coordinates after zoom. | — | — | — | — | — | — | — |
 | Inspector scrollbar | Reach the bottom destination controls at compact width. | — | — | — | — | — | — | — |
 | Set only | Import without changing any map cells. | — | — | — | — | — | — | — |
@@ -237,6 +268,8 @@ Use an image with transparency, repeated tiles and partial edges. Commit draft c
 | Row | Set a destination row and test the lower boundary. | — | — | — | — | — | — | — |
 | Scene 1× | Choose the destination by clicking and compare numeric coordinates. | — | — | — | — | — | — | — |
 | Preview | Refresh a stale draft and compare updated data. | — | — | — | — | — | — | — |
+| Discard import · Cancel | Return from the warning with the correction and draft history intact. | — | — | — | — | — | — | — |
+| Discard import · Confirm | Drop only the draft and retain unsaved project work. Reopen and compare the saved sheet. | — | — | — | — | — | — | — |
 | Cancel | Leave a corrected draft and verify no project edit. | — | — | — | — | — | — | — |
 | Apply | Commit a verified draft and reject changed inputs before mutation. | — | — | — | — | — | — | — |
 
@@ -247,13 +280,30 @@ Use a disconnected sheet selection with a reused pattern. Compare both room laye
 | Control | Task and observable result | Use | Undo | Redo | Save | Discard | Calls | Imports |
 |---|---|---|---|---|---|---|---|---|
 | Map · Source tile set | Switch sources. List Whole set and named groups only. | — | — | — | — | — | — | — |
+| Map · Search groups | Filter by name within a source and across sets. Clear the query and check the current brush. | — | — | — | — | — | — | — |
+| Map · Thumbnail grid | Toggle the borders on group pictures without changing room pixels. | — | — | — | — | — | — | — |
+| Map · Group scrollbar | Reach a clipped picture and verify the hovered name and selected group. | — | — | — | — | — | — | — |
+| Map · Brush header | Collapse and restore the brush inspector with a named group selected. | — | — | — | — | — | — | — |
+| Map · Brush preview | Match the selected picture, group name, dimensions and footprint before painting. | — | — | — | — | — | — | — |
+| Map · Paint base | Choose the base layer in Brush and place a group under scenery. | — | — | — | — | — | — | — |
+| Map · Paint scenery | Choose scenery in Brush and verify the base is preserved. | — | — | — | — | — | — | — |
+| Map · Palette | Verify Palette 0 on first entry, switch both ways and verify every placed cell. | — | — | — | — | — | — | — |
+| Map · Priority | Place with both priorities and inspect all group cells. | — | — | — | — | — | — | — |
+| Map · Flip horizontally | Mirror an asymmetric group and inspect placement and undo. | — | — | — | — | — | — | — |
+| Map · Flip vertically | Mirror an asymmetric group vertically and check the preview against the room. | — | — | — | — | — | — | — |
+| Map · Rotate left | Rotate a non-square group and check its footprint at the room edge. | — | — | — | — | — | — | — |
+| Map · Rotate right | Rotate clockwise and compare the preview with every placed cell. | — | — | — | — | — | — | — |
+| Map · Reset | Clear combined transforms and verify the next placement. | — | — | — | — | — | — | — |
+| Map · Pick group | Pick a complete placed group and try a partial match. Verify which brush is active. | — | — | — | — | — | — | — |
 | Map · Whole set | Place a single tile, then a complete room. Compare every destination cell. | — | — | — | — | — | — | — |
 | Map · Named group | Hover a picture, select it, click or drag in the room and verify regrouping preserves the arrangement. | [Trees](../reviews/tiles/114-tiles-tab/S16.gif) · [Arch](../reviews/tiles/114-tiles-tab/S17.gif) | Pass | Pass | — | — | [Trace](../reviews/tiles/114-tiles-tab/review.md#group-and-export-paths) | — |
 | Map · Skip blanks | Preserve room cells under fully blank tiles and replace partially painted tiles. | — | — | — | — | — | — | — |
 | Map · Skip blanks off | Include blank tiles while preserving other layers and cells outside the rectangle. | — | — | — | — | — | — | — |
-| To Map | Send the sheet selection to the intended room. | — | — | — | — | — | — | — |
+| To Map | From Colors, send the sheet selection to the intended room. | — | — | — | — | — | — | — |
 | Base | Choose the base layer and inspect holes in the selection. | — | — | — | — | — | — | — |
 | Scenery | Choose scenery and verify the base is untouched. | — | — | — | — | — | — | — |
+| Placement · Skip blanks | Toggle the Tiles placement toolbar independently of Map. Check all-zero and partially painted patterns. | — | — | — | — | — | — | — |
+| Groups · To Map | From the Groups inspector, send a named region and compare the mask with To Map from Colors. | — | — | — | — | — | — | — |
 | Placement canvas | Pick a valid cell and try an out-of-bounds destination. | — | — | — | — | — | — | — |
 | Placement pan | Pan and select a corner cell accurately. | — | — | — | — | — | — | — |
 | Placement zoom | Zoom and verify the selected origin. | — | — | — | — | — | — | — |
@@ -275,6 +325,9 @@ Fix a seed and distinguish preview-only choices from insertion. Compare candidat
 | Fit preview (`fit`) | Fit the generated preview before adding a candidate. | — | — | — | — | — | — | — |
 | Zoom in (`plus`) | Zoom in and inspect a candidate before insertion. | — | — | — | — | — | — | — |
 | Tile grid (`grid`) | Show tile boundaries and compare the added tiles. | — | — | — | — | — | — | — |
+| Generator · Preview wheel | Test normal, Shift and Ctrl wheel across room, single, repeat and collection views. | — | — | — | — | — | — | — |
+| Generator · Preview scrollbars | Drag both scrollbars after zooming and check the candidate identity. | — | — | — | — | — | — | — |
+| Generator · Escape | Compare Escape during seed entry with Escape outside the field. Verify no candidate is inserted. | — | — | — | — | — | — | — |
 | Generator rail | Enter with pending edits and insert a variation. | — | — | — | — | — | — | — |
 | Tile role | Exercise each role and check the applicable options. | — | — | — | — | — | — | — |
 | Terrain material | Choose each material and inspect the generated pattern. | — | — | — | — | — | — | — |
@@ -312,6 +365,7 @@ Use an isolated library and two project copies. Inspect project and library file
 | Gallery scroll | Reach the last set and import it. | — | — | — | — | — | — | — |
 | Set contents thumbnail | Inspect individual tiles before copying. | — | — | — | — | — | — | — |
 | Set contents zoom | Change thumbnail size and select a known pattern. | — | — | — | — | — | — | — |
+| Set contents scroll | Wheel over the thumbnail dock, reach its final row and verify that the gallery does not scroll. | — | — | — | — | — | — | — |
 | Library dock grip | Resize the dock and inspect the selected set. | — | — | — | — | — | — | — |
 | Set name | Choose a destination name and try a conflict. | — | — | — | — | — | — | — |
 | Import set and open in Editor | Copy a set and compare both preview palettes and project colors. | — | — | — | — | — | — | — |

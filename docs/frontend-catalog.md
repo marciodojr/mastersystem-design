@@ -10,11 +10,11 @@ Start with the closest screen. Follow its YAML to the owning editor, check the l
 
 | Tiles → Import at 1160 × 820 | Tiles → Import at 848 × 620 |
 |---|---|
-| ![All ten tools, a 2× canvas and the destination choices above the footer](images/frontend/import-1160.png) | ![The same tools, a 1× canvas, stacked checkboxes and visible footer](images/frontend/import-848.png) |
+| ![Fill and Erase selection beside the selection tools, a 2× canvas and the destination choices above the footer](images/frontend/import-1160.png) | ![The same tools, a 1× canvas, stacked checkboxes and visible footer](images/frontend/import-848.png) |
 
 The shell keeps its tabs and status bar. Import reuses [the artwork columns](../internal/frontend/ui/panels.go) without a bottom browser. The [layout](../internal/smsengine/gui/editor/import_layout.go) reserves the footer before it measures the scrollable sections. At minimum width the size options stack. The artist can scroll or tab to the destination without losing Apply or Cancel. Use the same [icon-only toolbar](frontend-guide.md#toolbar-button-formats) in [Crop](images/tiles-import-crop.png).
 
-Import places draft history arrows before Pencil and groups pixel selection, tile selection and Fill before Crop. [Draft editing](../internal/smsengine/gui/editor/import_draft.go) uses the shared grid line and history helpers. The workspace references at both widths show these controls and Save disabled on a clean project.
+Import places draft history arrows before Pencil and groups pixel and tile selection with Fill (current ink) and Erase selection (assigned backdrop) before Crop. [Draft editing](../internal/smsengine/gui/editor/import_draft.go) uses the shared grid line and history helpers. The workspace references at both widths show these controls and Save disabled on a clean project.
 
 The [Indexed overlay](../internal/smsengine/gui/editor/import_origins.go) reads coverage recorded by the [artwork sampler](../internal/romkit/artwork/sample.go). Its checkerboard button sits beside Grid at both widths. The Import, Original and disabled reference captures include this extra toolbar button.
 

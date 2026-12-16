@@ -13,6 +13,7 @@ func bindTestInput(t *testing.T) {
 		"undo":           {{key: "Z", ctrl: true}},
 		"redo":           {{key: "Z", ctrl: true, shift: true}, {key: "Y", ctrl: true}},
 		"text.left":      {{key: "ArrowLeft"}},
+		"text.paste":     {{key: "V", ctrl: true}, {key: "Insert", shift: true}},
 		"text.backspace": {{key: "Backspace"}},
 		"confirm":        {{key: "Enter"}},
 	}

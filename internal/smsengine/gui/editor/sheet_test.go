@@ -269,15 +269,15 @@ func TestSheetSearchAndPaintShareHistory(t *testing.T) {
 	if !w.tiles.SearchFocused() || !w.canRestore(false) {
 		t.Fatal("focus hid drawing history")
 	}
-	for _, r := range "Def" {
-		dispatch(interaction.Input{Text: []rune{r}})
+	for _, frame := range []string{"D", "ef"} {
+		dispatch(interaction.Input{Text: []rune(frame)})
 	}
 	dispatch(interaction.Input{Keys: []string{"Enter"}})
 	if w.hasTextFocus() || !w.History.NextIsSearch(false) {
 		t.Fatal("blur changed history order")
 	}
 	click(w.historyBounds(false).Min.Add(image.Pt(4, 4)))
-	if w.tiles.SearchFocused() || !w.History.NextIsSearch(true) || !w.hasUnsavedChanges() || !reflect.DeepEqual(edited.Project, w.tiles.CaptureHistory().Project) {
+	if w.tiles.SearchFocused() || w.History.NextIsSearch(false) || !w.History.NextIsSearch(true) || !w.hasUnsavedChanges() || !reflect.DeepEqual(edited.Project, w.tiles.CaptureHistory().Project) {
 		t.Fatal("toolbar did not undo only the query")
 	}
 	click(search)

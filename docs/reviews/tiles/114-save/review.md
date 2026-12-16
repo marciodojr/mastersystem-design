@@ -2,7 +2,7 @@
 
 [Checklist](../../../milestones/tiles-control-checklist.md#m114) · [Lifecycle](../../../milestones/114-tiles-review.md#lifecycle-procedure)
 
-**Review status** Feedback applied · Revised footer awaiting review
+**Review status** Approved · All seven checks passed
 
 ## Process
 
@@ -31,7 +31,7 @@ Only a successful write moves the saved position. A failed write keeps Save avai
 
 | Check | Result | Evidence or gap |
 |---|---|---|
-| Use and usability | Partial | F02 confirms availability. S03 and S05 show the revised destination and permission notice for review. |
+| Use and usability | Pass | F02 confirms availability. S03 shows the full destination. S05 verifies the permission notice and the shortened path accepted in F03. |
 | Undo | Pass | S01 frame 11 and S02 frame 9 remove the saved stroke and restore Unsaved. |
 | Redo | Pass | S01 frame 12 and S02 frame 10 return to the saved position. S02 also rejects stale Redo. |
 | Save | Pass | S01 covers failure and retry. S02 uses Ctrl+S. Both saved exactly four pixels and preserved history. |
@@ -44,10 +44,10 @@ Only a successful write moves the saved position. A failed write keeps Save avai
 | Check | Observation and evidence |
 |---|---|
 | Immediate feedback | S01 and S02 show the Save hint with Ctrl+S, the disabled state while clean and the Unsaved indicator after editing. The failure remains visible in S01. |
-| Repeated work | A clean activation leaves the manifest modification time unchanged. The [regression test](../../../../internal/smsengine/gui/editor/project_history_test.go#L339) forces every extra write attempt to fail visibly. |
+| Repeated work | A clean activation leaves the manifest modification time unchanged. The [regression test](../../../../internal/smsengine/gui/editor/project_history_test.go#L340) forces every extra write attempt to fail visibly. |
 | Undo unit | Saving moves the saved position without recording an edit. One Undo removes the entire stroke. |
 | Repeated activation | Save runs synchronously. Both input routes check dirty state. The test clicks Save and dispatches Ctrl+S immediately after retry without producing a new log entry. |
-| Cancellation and focus | S01 and S02 cancel discard with Escape and return to the edited gem. The [shortcut path](../../../../internal/smsengine/gui/editor/workspace.go#L177) checks text focus before running shell commands. |
+| Cancellation and focus | S01 and S02 cancel discard with Escape and return to the edited gem. The [shortcut path](../../../../internal/smsengine/gui/editor/workspace.go#L196) checks text focus before running shell commands. |
 
 ## Scenarios
 
@@ -89,14 +89,14 @@ Only a successful write moves the saved position. A failed write keeps Save avai
 
 ![Compact permission notice and abbreviated project destination](S05.gif)
 
-**Result** Pass. The complete notice and Unsaved fit. Ctrl+S saved only pixel 2. Both ends of the path remain visible. The [workspace test](../../../../internal/smsengine/gui/editor/project_history_test.go#L339) checks the full log destination. The [width test](../../../../internal/frontend/ui/status_test.go) covers Unicode and narrow bounds.
+**Result** Pass. The complete notice and Unsaved fit. Ctrl+S saved only pixel 2. Both ends of the path remain visible. The [workspace test](../../../../internal/smsengine/gui/editor/project_history_test.go#L340) checks the full log destination. The [width test](../../../../internal/frontend/ui/status_test.go) covers Unicode and narrow bounds.
 
 ## Code and packages
 
-[reportSave](../../../../internal/smsengine/gui/editor/workspace.go#L290) records the full destination and supplies a separate footer summary. [statusBar](../../../../internal/smsengine/gui/editor/shell.go#L20) requests middle truncation on success. [DrawStatusBar](../../../../internal/frontend/ui/status.go) measures the available width after allocating indicators.
+[reportSave](../../../../internal/smsengine/gui/editor/workspace.go#L309) records the full destination and supplies a separate footer summary. [statusBar](../../../../internal/smsengine/gui/editor/shell.go#L20) requests middle truncation on success. [DrawStatusBar](../../../../internal/frontend/ui/status.go) measures the available width after allocating indicators.
 
 
-The sequence follows the source. The recordings show the UI and file transitions. The [action](../../../../internal/smsengine/gui/editor/shell/ui/actions.yaml) and [binding](../../../../internal/smsengine/gui/editor/shell/ui/shortcuts.yaml) share a command. [Shell drawing and clicks](../../../../internal/smsengine/gui/editor/shell/shell.go#L61) use the [workspace status and handler](../../../../internal/smsengine/gui/editor/shell.go#L20). [reportSave](../../../../internal/smsengine/gui/editor/workspace.go#L290) logs the result.
+The sequence follows the source. The recordings show the UI and file transitions. The [action](../../../../internal/smsengine/gui/editor/shell/ui/actions.yaml) and [binding](../../../../internal/smsengine/gui/editor/shell/ui/shortcuts.yaml) share a command. [Shell drawing and clicks](../../../../internal/smsengine/gui/editor/shell/shell.go#L49) use the [workspace action handler](../../../../internal/smsengine/gui/editor/shell.go#L36). [reportSave](../../../../internal/smsengine/gui/editor/workspace.go#L309) logs the result.
 
 ```mermaid
 sequenceDiagram
@@ -130,7 +130,7 @@ sequenceDiagram
     W-->>U: Cancel keeps edits, discard keeps disk
 ```
 
-[Workspace save](../../../../internal/smsengine/gui/editor/assets.go#L149) collects the project state. [SaveConfig](../../../../internal/smsengine/gui/editor/project/project.go#L135) writes a temporary file and renames it over the manifest. [History](../../../../internal/smsengine/history/history.go) records the saved position only after success. [Dialog handling](../../../../internal/smsengine/gui/editor/shell/dialog.go#L26) handles discard separately.
+[Workspace save](../../../../internal/smsengine/gui/editor/assets.go#L151) collects the project state. [SaveConfig](../../../../internal/smsengine/gui/editor/project/project.go#L135) writes a temporary file and renames it over the manifest. [History](../../../../internal/smsengine/history/history.go) records the saved position only after success. [Dialog handling](../../../../internal/smsengine/gui/editor/shell/dialog.go#L44) handles discard separately.
 
 ```mermaid
 flowchart LR
@@ -138,6 +138,8 @@ flowchart LR
     S --> I[frontend/interaction]
     W --> I
     W --> L[editor/logs]
+    W --> F[frontend/ui]
+    S --> F
     W --> T[editor/tiles]
     W --> H[smsengine/history]
     T --> H
@@ -147,30 +149,31 @@ flowchart LR
     P --> O[os]
 ```
 
-The [new test](../../../../internal/smsengine/gui/editor/project_history_test.go#L339) points the temporary directory at a regular file so failure is reproducible even for privileged processes. The recordings use actual directory permissions and the [capture helper](../../../../.agents/skills/validate-tiles-control/scripts/capture.py) with X11 events and a window close request. Captures are paced snapshots. Each run compared the manifest at every frame, checked its modification time after repeated saves and verified B, source files and the library.
+The [new test](../../../../internal/smsengine/gui/editor/project_history_test.go#L340) points the temporary directory at a regular file so failure is reproducible even for privileged processes. The recordings use actual directory permissions and the [capture helper](../../../../.agents/skills/validate-tiles-control/scripts/capture.py) with X11 events and a window close request. Captures are paced snapshots. Each run compared the manifest at every frame, checked its modification time after repeated saves and verified B, source files and the library.
 
 ```sh
 e=internal/smsengine/gui/editor
 go list -json ./$e ./$e/shell ./$e/tiles ./$e/project ./internal/smsengine/history
-env EGL_PLATFORM=x11 xvfb-run -a go test -count=1 ./$e ./$e/project ./$e/shell ./$e/tiles ./internal/smsengine/history -run 'Save|Discard|Search|History|FolderDialog'
+env EGL_PLATFORM=x11 xvfb-run -a go test -count=1 ./$e ./$e/project ./$e/shell ./$e/tiles ./internal/smsengine/history ./internal/frontend/ui -run 'Save|Discard|Search|History|FolderDialog|FitStatusMessage'
 ```
 
 ## Suggestions
 
 | ID | Area | Suggestion | Owner | Status | Evidence or decision |
 |---|---|---|---|---|---|
-| R01 | Code | Test failed Save, keyboard retry and duplicate activation without relying on filesystem permissions. | gui/editor | Implemented | [Regression test](../../../../internal/smsengine/gui/editor/project_history_test.go#L339) passed. S01 and S02 cover desktop routes. |
-| R02 | Workflow | Lead with the cause in the footer, for example “Save failed — permission denied. Check folder access and retry.” Keep the full path in Log. | gui/editor | Implemented | [S05](S05.gif) fits the cause and folder advice beside Unsaved. The [log](../../../../internal/smsengine/gui/editor/workspace.go#L290) retains the underlying error. |
+| R01 | Code | Test failed Save, keyboard retry and duplicate activation without relying on filesystem permissions. | gui/editor | Implemented | [Regression test](../../../../internal/smsengine/gui/editor/project_history_test.go#L340) passed. S01 and S02 cover desktop routes. |
+| R02 | Workflow | Lead with the cause in the footer, for example “Save failed — permission denied. Check folder access and retry.” Keep the full path in Log. | gui/editor | Implemented | [S05](S05.gif) fits the cause and folder advice beside Unsaved. The [log](../../../../internal/smsengine/gui/editor/workspace.go#L309) retains the underlying error. |
 | R03 | Workflow | Show the saved project path, abbreviating long destinations. | gui/editor | Implemented | [S03](S03.gif) and [S05](S05.gif) show the [width-aware footer](../../../../internal/frontend/ui/status.go). |
 
 ## File review
 
-Review the final frame of [S03](S03.gif) and [S05](S05.gif) for the full and shortened paths. Save availability is already confirmed.
+The final frames of [S03](S03.gif) and [S05](S05.gif) show the full and shortened paths.
 
 **Reviewer notes**
 
 1. Save should indicate the also the full path for the project saved, we can crop the message if it passes a certain amount of characters with a "...".
 2. About save availability it is clear after Undo and Redo.
+3. The shortened path is ok.
 
 **Feedback log**
 
@@ -185,3 +188,9 @@ Implemented. The footer uses the absolute manifest path and shortens the middle 
 > About save availability it is clear after Undo and Redo.
 
 Confirmed. Save availability after Undo and Redo stays unchanged.
+
+**F03 · Reviewer note 3 · S03 and S05 · R03**
+
+> The shortened path is ok.
+
+Accepted the compact footer. The full destination remains available in Log. No further change requested.

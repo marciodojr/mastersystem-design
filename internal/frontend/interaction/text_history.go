@@ -41,7 +41,10 @@ func (r *TextRun) Edit(f *TextInput, in Input, value string, limit int, clearOnC
 	if !f.Focused() {
 		return value, false, nil
 	}
-	if in.Left.Clicked || f.activity != r.last {
+	// Desktop updates can contain several typed characters. Only a paste
+	// chord identifies pasted text in the input snapshot.
+	paste := in.Pressed("text.paste")
+	if paste || in.Left.Clicked || f.activity != r.last {
 		r.End()
 	}
 	before := f.position(value)
@@ -54,12 +57,13 @@ func (r *TextRun) Edit(f *TextInput, in Input, value string, limit int, clearOnC
 		return next, captured, nil
 	}
 	after := f.position(next)
-	single := len(in.Text) == 1 && !in.Primary && before.anchor == before.caret && after.caret == before.caret+1 && len(next) > len(value)
-	return next, captured, r.record(before, after, single, f.activity)
+	typing := len(in.Text) > 0 && !in.Primary && !paste && before.anchor == before.caret &&
+		after.caret == before.caret+len(in.Text) && len(next) == len(value)+len(string(in.Text))
+	return next, captured, r.record(before, after, typing, f.activity)
 }
 
-func (r *TextRun) record(before, after textPosition, single bool, now time.Time) *TextEdit {
-	extend := single && r.typing != nil && r.typing.after == before && now.Sub(r.last) < 500*time.Millisecond
+func (r *TextRun) record(before, after textPosition, typing bool, now time.Time) *TextEdit {
+	extend := typing && r.typing != nil && r.typing.after == before && now.Sub(r.last) < 500*time.Millisecond
 	r.last = now
 	if extend {
 		r.typing.after = after
@@ -67,7 +71,7 @@ func (r *TextRun) record(before, after textPosition, single bool, now time.Time)
 	}
 	change := &TextEdit{before, after}
 	r.End()
-	if single {
+	if typing {
 		r.typing = change
 	}
 	return change

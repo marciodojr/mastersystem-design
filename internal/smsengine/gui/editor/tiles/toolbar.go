@@ -77,7 +77,7 @@ func (e *editor) drawToolbar(s *ebiten.Image, l editorLayout) {
 }
 
 var importIcons = map[string]string{
-	"selectPixels": "PixelSelection", "selectTiles": "TileSelection", "fillSelection": "FillSelection",
+	"selectPixels": "PixelSelection", "selectTiles": "TileSelection", "fillSelection": "FillSelection", "eraseSelection": "EraseSelection",
 	"skipBlank": "Sel", "base": "Room", "scenery": "Set", "apply": "Check",
 	"full": "Sel", "cancel": "Clear", "useCrop": "Check",
 	"pencil": "Pencil", "pick": "Pick", "erase": "Erase", "reset": "Clear",
@@ -210,7 +210,11 @@ func drawToolIcon(s *ebiten.Image, icon string, cx, cy float32, tint color.Color
 		stroke(5, 11, 13, 11)
 		stroke(7, 13, 11, 13)
 		vector.FillCircle(s, x+16, y+15, 2, tint, true)
-	case "Sel", "PixelSelection", "TileSelection":
+	case "Sel", "PixelSelection", "TileSelection", "EraseSelection":
+		if icon == "EraseSelection" {
+			stroke(5, 5, 13, 13)
+			stroke(5, 13, 13, 5)
+		}
 		if icon == "PixelSelection" {
 			vector.FillRect(s, x+6, y+6, 6, 6, tint, false)
 		}

@@ -83,10 +83,10 @@ def exercise(window, folder):
         click(window, 244, 171)  # Indexed
         check_focus(window, folder / f"indexed-{width}.png", 244, 156)
         center = width // 2
-        click(window, center + 60, 105)  # Crop
+        click(window, center + 80, 105)  # Crop
         check_focus(window, folder / f"crop-{width}.png", center + 40, 85)  # Use crop
         click(window, center, 105)  # Cancel crop
-        check_focus(window, folder / f"back-{width}.png", center + 60, 85)
+        check_focus(window, folder / f"back-{width}.png", center + 80, 85)
         if width == 1160:
             click(window, 958, 750)  # Cancel Import
         else:

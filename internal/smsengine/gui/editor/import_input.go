@@ -282,8 +282,12 @@ func (w *workspace) updateImport(in interaction.Input) {
 	case "undo", "redo":
 		w.restoreDraft(action == "redo")
 		return
-	case "fillSelection":
-		a.fillSelection()
+	case "fillSelection", "eraseSelection":
+		index := a.ink
+		if action == "eraseSelection" {
+			index = a.background
+		}
+		a.fillSelection(index)
 		w.previewImport()
 		return
 	case "original", "indexed":

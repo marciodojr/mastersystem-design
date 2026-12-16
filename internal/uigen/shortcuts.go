@@ -46,7 +46,7 @@ func shortcutScopes() map[string]shortcutScope {
 	add(desktop, "project.save project.open_folder emulator.restart")
 	add(documents, "undo redo")
 	add(desktop|textScope, "cancel confirm")
-	add(textScope, "text.select_all text.backspace text.delete text.left text.right text.home text.end")
+	add(textScope, "text.select_all text.paste text.backspace text.delete text.left text.right text.home text.end")
 	add(textScope, "tile.import.next tile.import.previous tile.import.activate tile.import.select tile.import.select_tiles")
 	add(tileModes, "tile.zoom_in tile.zoom_out")
 	add(tileEdit, "tile.navigate.left tile.navigate.right tile.navigate.up tile.navigate.down")
@@ -78,7 +78,7 @@ func shortcutKey(name string) (string, bool) {
 	switch name {
 	case "Left", "Right", "Up", "Down":
 		return "Arrow" + name, true
-	case "Enter", "NumpadEnter", "Escape", "Space", "Tab", "Delete", "Backspace", "Home", "End", "PageUp", "PageDown", "Equal", "Minus", "NumpadAdd", "NumpadSubtract", "Comma", "Period", "Slash", "Semicolon", "BracketLeft", "BracketRight", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12":
+	case "Enter", "NumpadEnter", "Escape", "Space", "Tab", "Insert", "Delete", "Backspace", "Home", "End", "PageUp", "PageDown", "Equal", "Minus", "NumpadAdd", "NumpadSubtract", "Comma", "Period", "Slash", "Semicolon", "BracketLeft", "BracketRight", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12":
 		return name, true
 	}
 	return "", false

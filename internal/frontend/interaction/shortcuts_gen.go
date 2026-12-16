@@ -43,6 +43,7 @@ var shortcuts = map[Shortcut][]chord{
 	"text.end":                    {{key: "End", ctrl: false, shift: false, label: "End"}},
 	"text.home":                   {{key: "Home", ctrl: false, shift: false, label: "Home"}},
 	"text.left":                   {{key: "ArrowLeft", ctrl: false, shift: false, label: "Left"}},
+	"text.paste":                  {{key: "V", ctrl: true, shift: false, label: "Ctrl+V"}, {key: "Insert", ctrl: false, shift: true, label: "Shift+Insert"}},
 	"text.right":                  {{key: "ArrowRight", ctrl: false, shift: false, label: "Right"}},
 	"text.select_all":             {{key: "A", ctrl: true, shift: false, label: "Ctrl+A"}},
 	"tile.browser.copy":           {{key: "C", ctrl: true, shift: false, label: "Ctrl+C"}},
