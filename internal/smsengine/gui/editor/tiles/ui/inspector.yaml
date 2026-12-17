@@ -7,7 +7,7 @@ transform_panel:
     - {id: rotate_left, label: "↶"}
     - {id: rotate_right, label: "↷"}
 sections:
-  - {id: colors, label: Colors}
+  - {id: colors, label: Painting}
   - {id: selection, label: Selection, collapsed: true}
   - {id: groups, label: Groups, collapsed: true}
   - {id: preview, label: Preview}

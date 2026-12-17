@@ -140,7 +140,7 @@ func (a *artImport) layout(size image.Point) importLayout {
 			l.scene = image.Rect(x, top, x+256, top+192)
 			l.controls["scene"] = l.scene
 		}
-		y += s.height + ui.PanelButtonGap
+		y = bounds.Max.Y - area.Min.Y + ui.PanelButtonGap
 	}
 	return l
 }

@@ -270,6 +270,16 @@ func (e *editor) startStroke(p image.Point, right bool) {
 
 func (e *editor) cancelStroke() { e.gesture.Cancel() }
 
+// Even tips place the pointer on the upper-left of the four center pixels.
+func (e *editor) tipBounds(center image.Point) image.Rectangle {
+	size := 1
+	if e.tool == "pencil" || e.tool == "erase" {
+		size = max(1, e.brushSize)
+	}
+	offset := (size - 1) / 2
+	return box(center.X-offset, center.Y-offset, size, size)
+}
+
 func (e *editor) dragStroke(p image.Point) {
 	a := e.region()
 	s := &e.stroke
@@ -296,7 +306,14 @@ func (e *editor) dragStroke(p image.Point) {
 			}
 		}
 	}
-	edit.GridLine(e.lastCell, p, put)
+	edit.GridLine(e.lastCell, p, func(center image.Point) {
+		tip := e.tipBounds(center)
+		for y := tip.Min.Y; y < tip.Max.Y; y++ {
+			for x := tip.Min.X; x < tip.Max.X; x++ {
+				put(image.Pt(x, y))
+			}
+		}
+	})
 	if changed && e.sheet == nil && e.editRevision == s.revision {
 		e.markDirty()
 	}

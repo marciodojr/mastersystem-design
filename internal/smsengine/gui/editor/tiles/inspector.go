@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"image"
 	"image/color"
+	"strconv"
+	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
@@ -68,6 +70,14 @@ func (l inspectorLayout) section(id string) ui.Expansion {
 	return ui.Expansion{}
 }
 
+// Keep the Preview header visible in short inspectors without shrinking the stepper.
+func inkRowHeight(r image.Rectangle) int {
+	if r.Dy() < 300 {
+		return 28
+	}
+	return 32
+}
+
 // Use one layout for drawing, hit testing and the group browser's text input.
 func (e *editor) inspectorLayout(r image.Rectangle) inspectorLayout {
 	var layout inspectorLayout
@@ -78,7 +88,7 @@ func (e *editor) inspectorLayout(r image.Rectangle) inspectorLayout {
 		height := 0
 		switch sec.id {
 		case "colors":
-			height = activeColorsHeight + 64
+			height = activeColorsHeight + 2*inkRowHeight(r) + ui.PanelButtonGap + brushStepSize
 		case "selection":
 			height = 112
 			if e.showSlotControls() {
@@ -287,8 +297,9 @@ func (e *editor) inspect(s *ebiten.Image, l editorLayout, left, right bool) {
 				}
 			}
 			y += activeColorsHeight
+			stride := inkRowHeight(r)
 			for j, v := range pal {
-				b := box(x+j%8*(w/8), y+j/8*32, w/8-3, 29)
+				b := box(x+j%8*(w/8), y+j/8*stride, w/8-3, stride-3)
 				if hit(b) {
 					if left {
 						e.selectedColor = byte(j)
@@ -324,6 +335,7 @@ func (e *editor) inspect(s *ebiten.Image, l editorLayout, left, right bool) {
 					rect(s, box(b.Max.X-4, b.Min.Y+1, 3, b.Dy()-2), theme.Caution)
 				}
 			}
+			e.brushStepper(s, box(x, y+2*stride+ui.PanelButtonGap, w, brushStepSize), button)
 		case "selection":
 			e.selectionPanel(s, panel.Content, l, button)
 		}
@@ -417,4 +429,30 @@ func (e *editor) selectionLabel(count, mask int) string {
 		return fmt.Sprintf("%d pixels", len(e.art.mask))
 	}
 	return fmt.Sprintf("%d × %d pixels", size.X, size.Y)
+}
+
+const brushStepSize = 32
+
+func (e *editor) brushStepper(s *ebiten.Image, row image.Rectangle, button func(image.Rectangle, string, bool) bool) {
+	size := max(1, e.brushSize)
+	plus := box(row.Max.X-brushStepSize, row.Min.Y, brushStepSize, brushStepSize)
+	minus := plus.Sub(image.Pt(brushStepSize+64, 0))
+	if s != nil {
+		e.caption(s, row, tileLabels["brush_size"])
+		value := box(minus.Max.X+16, row.Min.Y, 48, brushStepSize)
+		e.caption(s, value, strconv.Itoa(size)+" px")
+		ui.Hint(s, row, strings.ReplaceAll(tileLabels["brush_size_hint"], "{size}", strconv.Itoa(size)))
+	}
+	step := func(b image.Rectangle, label, hint string, next int) {
+		if next < 1 || next > tile.Side {
+			if s != nil {
+				theme.DrawCenteredButton(s, e.face, b, label, ui.ButtonDisabled, 1)
+			}
+		} else if button(b, label, false) {
+			e.brushSize = next
+		}
+		ui.Hint(s, b, tileLabels[hint])
+	}
+	step(minus, "−", "brush_smaller", size-1)
+	step(plus, "+", "brush_larger", size+1)
 }

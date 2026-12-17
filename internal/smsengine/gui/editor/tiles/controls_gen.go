@@ -125,6 +125,16 @@ var browserOps = tileControls{
 	{id: "paste", label: "Paste", hint: "Paste the full shape from the upper left and grow the tile set if needed"},
 }
 var tileLabels = map[string]string{
+	"pick_selection":      "Pick color · Left for primary · Right opens the clipboard menu",
+	"brush_size":          "Brush size",
+	"brush_size_hint":     "Pencil and Eraser · {size} × {size} px per click",
+	"brush_smaller":       "Decrease brush size by 1 px · Minimum 1 px",
+	"brush_larger":        "Increase brush size by 1 px · Maximum 8 px",
+	"one_pixel":           "1 pixel",
+	"many_pixels":         "{count} pixels",
+	"fill_count":          "Fill {target} · Enter · Shift+click for outline",
+	"fill_select":         "Select pixels or tiles to fill",
+	"fit_pan":             "Fit at 1× · Pan with {pan}+drag or middle-drag",
 	"save_one_tile":       "Save includes 1 tile, even if blank",
 	"save_all_tiles":      "Save includes all {count} tiles, even blank ones",
 	"paste_unchanged":     "Pixels already match",

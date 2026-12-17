@@ -127,10 +127,10 @@ func TestImportToolbarAndSectionGeometry(t *testing.T) {
 		for i, s := range importSections {
 			header, body := l.controls[s.id], l.sections[i].Body
 			if body.Min.Y != header.Max.Y || first[i].Min.Y-body.Min.Y < ui.PanelButtonGap ||
-				!first[i].In(body) || !last[i].In(body) || last[i].Max.Y >= body.Max.Y {
+				!first[i].In(body) || !last[i].In(body) || body.Max.Y-last[i].Max.Y < ui.PanelPadding {
 				t.Fatalf("%v: %s header %v and body %v do not frame %v through %v", size, s.id, header, body, first[i], last[i])
 			}
-			if i+1 < len(importSections) && body.Max.Y >= l.controls[importSections[i+1].id].Min.Y {
+			if i+1 < len(importSections) && body.Max.Y+ui.PanelButtonGap != l.controls[importSections[i+1].id].Min.Y {
 				t.Fatalf("%v: %s reaches next section", size, s.id)
 			}
 			a.collapsed[s.id] = true

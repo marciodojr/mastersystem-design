@@ -39,11 +39,29 @@ func TestDrawingInspector(t *testing.T) {
 	for _, size := range []image.Point{{1160, 720}, {848, 520}} {
 		v.Layout(size.X, size.Y)
 		clip = v.layout().inspector.Inset(8)
+		colors := section("colors").Content
+		plus := colors.Max.Sub(image.Pt(16, 16))
+		minus := plus.Sub(image.Pt(96, 0))
+		for i := 2; i <= 9; i++ {
+			click(plus)
+			if v.brushSize != min(8, i) {
+				t.Fatal("increase", i, v.brushSize)
+			}
+		}
+		for i := 7; i >= 0; i-- {
+			click(minus)
+			if v.brushSize != max(1, i) {
+				t.Fatal("decrease", i, v.brushSize)
+			}
+		}
+		if v.HasUnsavedChanges() || !reflect.DeepEqual(before, v.CaptureHistory()) {
+			t.Fatal("size changed history")
+		}
 		top := clip.Min.Y
 		for _, name := range []string{"colors", "selection", "groups", "preview"} {
 			panel := section(name)
 			if panel.Header.Min.Y != top || !panel.Header.In(clip) {
-				t.Fatalf("%s out of order or clipped at %v: %v", name, size, panel)
+				t.Fatalf("%s out of order or clipped at %v: %v in %v", name, size, panel, clip)
 			}
 			expanded := name == "colors" || name == "preview" && size.X == 1160
 			if expanded == panel.Body.Empty() {

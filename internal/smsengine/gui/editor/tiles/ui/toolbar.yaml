@@ -1,8 +1,8 @@
 toolbars:
   editor:
-    - {id: pencil, icon: Pencil, label: Pencil}
-    - {id: erase, icon: Erase, name: Eraser, label: Erase pixels to index 0}
-    - {id: pick, icon: Pick, name: Pick, label: Pick color}
+    - {id: pencil, icon: Pencil, label: "Pencil · Drag to draw · Esc cancels the stroke"}
+    - {id: erase, icon: Erase, name: Eraser, label: "Erase to index 0 · Transparent in Sprite preview"}
+    - {id: pick, icon: Pick, name: Pick, label: "Pick color · Left for primary · Right for secondary"}
     - {id: fill, icon: FillSelection, name: Fill, label: "Fill selection · Enter · Shift+click for outline"}
     - {id: select, icon: PixelSelection, name: Pixels, label: Select pixels, separator: true}
     - {id: select_tiles, icon: TileSelection, name: Tiles, label: "Select tiles · {toggle}+click to add or remove tiles"}

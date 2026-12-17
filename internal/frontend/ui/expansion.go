@@ -8,7 +8,7 @@ import (
 )
 
 // Expansion uses the Import Artwork layout. Body touches Header, while Content
-// leaves space above the controls and aligns them with the header text.
+// leaves equal space above and below the controls and aligns them with the header text.
 type Expansion struct {
 	Header, Body, Content image.Rectangle
 }
@@ -17,7 +17,7 @@ func ExpansionHeight(contentHeight int, closed bool) int {
 	if closed {
 		return PanelHeaderHeight
 	}
-	return PanelHeaderHeight + PanelPadding + contentHeight
+	return PanelHeaderHeight + 2*PanelPadding + contentHeight
 }
 
 func LayoutExpansion(bounds image.Rectangle) Expansion {
@@ -32,6 +32,7 @@ func LayoutExpansion(bounds image.Rectangle) Expansion {
 		p.Body.Min.Y = header.Max.Y
 		p.Content = p.Body
 		p.Content.Min.Y += PanelPadding
+		p.Content.Max.Y -= PanelPadding
 		p.Content.Min.X += PanelButtonGap
 		p.Content.Max.X -= PanelButtonGap
 	}

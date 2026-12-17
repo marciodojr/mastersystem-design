@@ -18,6 +18,7 @@ import (
 // Generated definitions are shared. Project data and undo history belong to the editor.
 type tileSession struct {
 	tileSelection bool
+	brushSize     int
 	art           artwork
 	clip          patch
 	stroke        stroke

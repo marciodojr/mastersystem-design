@@ -2,6 +2,7 @@ package tiles
 
 import (
 	"image"
+	"maps"
 	"reflect"
 	"testing"
 	"time"
@@ -39,6 +40,10 @@ func TestSheetStroke(t *testing.T) {
 		t.Fatal("painting must not prompt")
 	}
 	after := v.CaptureHistory()
+	stroke()
+	if v.EditRevision() != 1 || !reflect.DeepEqual(after, v.CaptureHistory()) {
+		t.Fatal("retracing a sheet stroke changed revision or history")
+	}
 	if len(after.Project.Tiles) != 1 || v.EditRevision() != 1 || v.sheet.pixels[0][47] != 1 || v.sheet.pixels[1][40] != 1 || v.sheet.pixels[2][23] != 0 || len(v.sheet.layout.Stored) != 2 {
 		t.Fatal("seam stroke")
 	}
@@ -652,6 +657,21 @@ func TestSheetInspectorActions(t *testing.T) {
 }
 
 func TestPixelRectangleAcrossSheetSeam(t *testing.T) {
+	for _, tc := range []struct {
+		tool       string
+		start, end image.Point
+		area       image.Rectangle
+	}{
+		{"select", image.Pt(6, 2), image.Pt(9, 5), image.Rect(6, 2, 10, 6)},
+		{"select_tiles", image.Pt(2, 2), image.Pt(13, 5), image.Rect(0, 0, 16, 8)},
+	} {
+		t.Run(tc.tool, func(t *testing.T) {
+			checkRectangleAcrossSheetSeam(t, tc.tool, tc.start, tc.end, tc.area)
+		})
+	}
+}
+
+func checkRectangleAcrossSheetSeam(t *testing.T, tool string, start, end image.Point, area image.Rectangle) {
 	for _, reverse := range []bool{false, true} {
 		p := tile.NewProject()
 		p.Tiles[0] = tile.Tile{3, 4, 5}
@@ -664,10 +684,10 @@ func TestPixelRectangleAcrossSheetSeam(t *testing.T) {
 		defer v.Dispose()
 		v.RevealImportedSet(1)
 		v.Layout(848, 620)
-		v.dispatch("select", v.layout())
+		v.dispatch(tool, v.layout())
 		before := v.CaptureHistory()
 		original := [3]tile.Tile(v.sheet.pixels)
-		from, to := image.Pt(6, 2), image.Pt(9, 5)
+		from, to := start, end
 		if reverse {
 			from, to = to, from
 		}
@@ -680,7 +700,7 @@ func TestPixelRectangleAcrossSheetSeam(t *testing.T) {
 			}
 		}
 		v.Events = interaction.Input{}
-		area := image.Rect(6, 2, 10, 6)
+
 		check := func(stage string, want [3]tile.Tile) {
 			t.Helper()
 			if v.art.selection != area || !reflect.DeepEqual(v.sheet.pixels, want[:]) {
@@ -689,15 +709,27 @@ func TestPixelRectangleAcrossSheetSeam(t *testing.T) {
 		}
 		check("release", original)
 		want := original
-		for y := 2; y <= 5; y++ {
-			for x := 6; x <= 9; x++ {
+		for y := area.Min.Y; y < area.Max.Y; y++ {
+			for x := area.Min.X; x < area.Max.X; x++ {
 				want[x/8][8*y+x%8] = 1
 			}
 		}
 		v.selectedColor = 1
-		v.dispatch("fill", l)
+		rev := v.EditRevision()
+		v.Events = interaction.Input{Keys: []string{"Enter"}}
+		if !v.toolbarInput(l, false) {
+			t.Fatal("Enter did not fill")
+		}
 		check("fill", want)
 		after := v.CaptureHistory()
+		v.Events = interaction.Input{Keys: []string{"G"}}
+		if !v.toolbarInput(l, false) {
+			t.Fatal("G was not handled")
+		}
+		v.Events = interaction.Input{}
+		if v.EditRevision() != rev+1 || len(v.sheet.layout.Stored) != 2 || !reflect.DeepEqual(after, v.CaptureHistory()) {
+			t.Fatalf("repeat fill changed history or patterns, reverse=%t", reverse)
+		}
 		v.RestoreHistory(before)
 		check("undo", original)
 		v.RestoreHistory(after)
@@ -919,6 +951,271 @@ func TestPasteTilesUsesOnlyDestinationOrigin(t *testing.T) {
 	for _, pixels := range v.paintTiles() {
 		if pixels != p.Tiles[0] {
 			t.Fatal("overlap, gap or growth changed a tile", pixels)
+		}
+	}
+}
+
+func newMirroredSheetView(t *testing.T) *View {
+	t.Helper()
+	p := tile.NewProject()
+	p.EnsureCatalog()
+	p.Catalog.Sheets = []tile.Sheet{{Set: 1, Columns: 3, Rows: 1, Cells: []tile.SheetCell{{TileID: 1}, {TileID: 1, Transform: tile.FlipHorizontal}, {TileID: 1}}}}
+	v, err := NewEmbedded(p, nil, t.TempDir(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(v.Dispose)
+	v.RevealImportedSet(1)
+	return v
+}
+
+func TestPencilThickness(t *testing.T) {
+	v := newMirroredSheetView(t)
+	v.tool = "pencil"
+	v.selectedColor = 3
+	v.secondary = 4
+	v.brushSize = 3
+	before := v.CaptureHistory()
+	check := func(area image.Rectangle, ink byte) {
+		t.Helper()
+		for y := 0; y < 8; y++ {
+			for x := 0; x < 24; x++ {
+				want := byte(0)
+				if image.Pt(x, y).In(area) {
+					want = ink
+				}
+				if got := v.sheet.pixels[x/8][8*y+x%8]; got != want {
+					t.Fatalf("pixel %d,%d = %d, want %d", x, y, got, want)
+				}
+			}
+		}
+	}
+	v.startStroke(image.Pt(7, 3), false)
+	v.gesture.Release()
+	check(image.Rect(6, 2, 9, 5), 3)
+	after := v.CaptureHistory()
+	if v.EditRevision() != 1 || len(v.sheet.layout.Stored) != 2 {
+		t.Fatal("expected one edit across two cells")
+	}
+	v.RestoreHistory(before)
+	check(image.Rectangle{}, 0)
+	v.RestoreHistory(after)
+	check(image.Rect(6, 2, 9, 5), 3)
+	v.RestoreHistory(before)
+	v.brushSize = 8
+	v.startStroke(image.Pt(23, 3), false)
+	v.gesture.Release()
+	if v.sheet.layout.Columns != 4 || v.sheet.layout.Rows != 1 || v.sheet.pixels[3][59] != 3 || v.sheet.pixels[3][60] != 0 {
+		t.Fatal("8 px tip did not grow into the adjacent tile")
+	}
+	v.tool = "erase"
+	v.startStroke(image.Pt(22, 3), false)
+	v.gesture.Release()
+	if v.sheet.pixels[2] != (tile.Tile{}) || v.sheet.pixels[3][58] != 0 || v.sheet.pixels[3][59] != 3 {
+		t.Fatal("Eraser did not use the same 8 px square as Pencil")
+	}
+	v.RestoreHistory(before)
+	v.tool = "pencil"
+	v.brushSize = 4
+	v.startStroke(image.Pt(4, 3), true)
+	v.dragStroke(image.Pt(10, 3))
+	check(image.Rect(3, 2, 13, 6), 4)
+	v.cancelStroke()
+	check(image.Rectangle{}, 0)
+	v.art.selection = image.Rect(7, 3, 10, 4)
+	v.art.step = 1
+	v.art.mask = map[image.Point]bool{{7, 3}: true, {9, 3}: true}
+	v.startStroke(image.Pt(8, 3), false)
+	v.gesture.Release()
+	var want [3]tile.Tile
+	want[0][31], want[1][25] = 3, 3
+	if !reflect.DeepEqual(v.sheet.pixels, want[:]) {
+		t.Fatal("wide tip did not respect the selection mask")
+	}
+}
+
+func TestEraserRetraceAcrossMirroredSeam(t *testing.T) {
+	p := tile.NewProject()
+	for i := range p.Tiles[0] {
+		p.Tiles[0][i] = 1
+	}
+	p.EnsureCatalog()
+	p.Catalog.Sheets = []tile.Sheet{{Set: 1, Columns: 3, Rows: 1, Cells: []tile.SheetCell{{TileID: 1}, {TileID: 1, Transform: tile.FlipHorizontal}, {TileID: 1}}}}
+	v, err := NewEmbedded(p, nil, t.TempDir(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer v.Dispose()
+	v.RevealImportedSet(1)
+	v.brushSize = 3
+	v.dispatch("erase", v.layout())
+	before := v.CaptureHistory()
+	original := [3]tile.Tile(v.sheet.pixels)
+	stroke := func() {
+		v.startStroke(image.Pt(2, 6), false)
+		v.dragStroke(image.Pt(11, 6))
+	}
+	stroke()
+	v.cancelStroke()
+	if v.HasUnsavedChanges() || !reflect.DeepEqual(original[:], v.sheet.pixels) || !reflect.DeepEqual(before, v.CaptureHistory()) {
+		t.Fatal("cancelled erasure changed the sheet")
+	}
+	stroke()
+	v.gesture.Release()
+	want := original
+	for y := 5; y < 8; y++ {
+		for x := 1; x <= 12; x++ {
+			want[x/8][y*8+x%8] = 0
+		}
+	}
+	if !reflect.DeepEqual(want[:], v.sheet.pixels) || v.EditRevision() != 1 || len(v.sheet.layout.Stored) != 2 {
+		t.Fatal("expected one 3 px erasure across two occurrences")
+	}
+	after := v.CaptureHistory()
+	stroke()
+	v.gesture.Release()
+	if v.EditRevision() != 1 || !reflect.DeepEqual(after, v.CaptureHistory()) {
+		t.Fatal("retracing erased pixels changed history")
+	}
+	v.RestoreHistory(before)
+	if !reflect.DeepEqual(original[:], v.sheet.pixels) {
+		t.Fatal("undo left erased pixels")
+	}
+	v.RestoreHistory(after)
+	if !reflect.DeepEqual(want[:], v.sheet.pixels) {
+		t.Fatal("redo changed the erased footprint")
+	}
+}
+
+func TestPickMirroredInk(t *testing.T) {
+	for _, tc := range []struct {
+		name               string
+		right              bool
+		primary, secondary byte
+	}{
+		{"primary", false, 4, 0},
+		{"secondary", true, 1, 4},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			p := tile.NewProject()
+			// At displayed x=2, the flipped cell reads stored x=5.
+			p.Tiles[0][2*8+2] = 1
+			p.Tiles[0][2*8+5] = 4
+			p.EnsureCatalog()
+			p.Catalog.Sheets = []tile.Sheet{{Set: 1, Columns: 2, Rows: 1, Cells: []tile.SheetCell{{TileID: 1}, {TileID: 1, Transform: tile.FlipHorizontal}}}}
+			v, err := NewEmbedded(p, nil, t.TempDir(), nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer v.Dispose()
+			v.RevealImportedSet(1)
+			v.Layout(848, 620)
+			l := v.layout()
+			click := func(x, y int) {
+				t.Helper()
+				pos := l.content.Bounds.Min.Add(l.inset.Add(image.Pt(x, y)).Mul(l.pixelSize))
+				button := interaction.Button{Clicked: true, Down: true}
+				if tc.right {
+					v.Events.Right = button
+				} else {
+					v.Events.Left = button
+				}
+				if err := v.UpdateAt(pos.X, pos.Y); err != nil {
+					t.Fatal(err)
+				}
+				v.Events = interaction.Input{}
+				if err := v.UpdateAt(pos.X, pos.Y); err != nil {
+					t.Fatal(err)
+				}
+			}
+			v.selectedColor, v.secondary = 1, 0
+			before := v.CaptureHistory()
+			want := [2]tile.Tile(v.sheet.pixels)
+			v.dispatch("pick", l)
+			click(-2, 2)
+			if v.selectedColor != 1 || v.secondary != 0 {
+				t.Fatal("empty margin changed ink")
+			}
+			click(10, 2)
+			click(10, 2)
+			if v.selectedColor != tc.primary || v.secondary != tc.secondary {
+				t.Fatalf("got inks %d and %d", v.selectedColor, v.secondary)
+			}
+			if v.EditRevision() != 0 || v.HasUnsavedChanges() || v.gesture.Active() || !reflect.DeepEqual(before, v.CaptureHistory()) {
+				t.Fatal("sampling started an edit or changed history")
+			}
+			v.dispatch("pencil", l)
+			click(3, 7)
+			want[0][7*8+3] = 4
+			if v.EditRevision() != 1 || !reflect.DeepEqual(v.sheet.pixels, want[:]) {
+				t.Fatal("Pencil did not apply the sampled index to just the destination")
+			}
+		})
+	}
+}
+
+func TestDisconnectedFill(t *testing.T) {
+	for _, selection := range []struct {
+		tool  string
+		inset int
+	}{{"select", 2}, {"select_tiles", 0}} {
+		for _, route := range []struct {
+			name, key string
+			outline   bool
+		}{{"bucket", "", false}, {"G", "G", false}, {"Enter", "Enter", false}, {"Shift+click", "", true}} {
+			t.Run(selection.tool+"/"+route.name, func(t *testing.T) {
+				v := newMirroredSheetView(t)
+				v.Layout(848, 620)
+				l := v.layout()
+				v.dispatch(selection.tool, l)
+				for _, x := range []int{2, 18} {
+					v.Events = interaction.Input{Primary: x == 18}
+					v.startStroke(image.Pt(x, 2), false)
+					v.dragStroke(image.Pt(x+3, 5))
+					v.gesture.Release()
+				}
+				area, step, mask := v.art.selection, v.art.step, maps.Clone(v.art.mask)
+				if mask == nil {
+					t.Fatal("expected disconnected regions")
+				}
+				before := v.CaptureHistory()
+				rev := v.EditRevision()
+				v.selectedColor = 5
+				v.Events = interaction.Input{Shift: route.outline}
+				if route.key != "" {
+					v.Events.Keys = []string{route.key}
+				} else {
+					v.actions(l, func(a tileAction, r image.Rectangle) {
+						if a.id == "fill" {
+							v.cursor = r.Min.Add(image.Pt(4, 4))
+						}
+					})
+				}
+				if !v.toolbarInput(l, route.key == "") {
+					t.Fatal("Fill not handled")
+				}
+				// Both outer cells have the same painted square. The middle stays blank.
+				var want [3]tile.Tile
+				square := image.Rect(0, 0, 8, 8).Inset(selection.inset)
+				for i := range want[0] {
+					pt := image.Pt(i%8, i/8)
+					if pt.In(square) && (!route.outline || !pt.In(square.Inset(1))) {
+						want[0][i], want[2][i] = 5, 5
+					}
+				}
+				if !reflect.DeepEqual(v.sheet.pixels, want[:]) {
+					t.Fatalf("unexpected fill: %v", v.sheet.pixels)
+				}
+				after := v.CaptureHistory()
+				if !v.toolbarInput(l, route.key == "") || v.EditRevision() != rev+1 || !reflect.DeepEqual(after, v.CaptureHistory()) {
+					t.Fatal("repeat changed history")
+				}
+				v.Events = interaction.Input{}
+				v.RestoreHistory(before)
+				if v.art.selection != area || v.art.step != step || !maps.Equal(v.art.mask, mask) {
+					t.Fatal("undo lost selection")
+				}
+			})
 		}
 	}
 }

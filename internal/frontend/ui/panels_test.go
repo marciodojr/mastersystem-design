@@ -81,7 +81,7 @@ func TestExpansionMatchesImportArtwork(t *testing.T) {
 		bounds := image.Rect(12, -8, 12+width, -8+ExpansionHeight(84, false))
 		p := LayoutExpansion(bounds)
 		if p.Header.Dy() != PanelHeaderHeight || p.Body.Min.Y != p.Header.Max.Y || p.Header.Union(p.Body) != bounds ||
-			p.Content.Min != p.Body.Min.Add(image.Pt(PanelButtonGap, PanelPadding)) || p.Content.Max.X != bounds.Max.X-PanelButtonGap || p.Content.Dy() != 84 {
+			p.Content.Min != p.Body.Min.Add(image.Pt(PanelButtonGap, PanelPadding)) || p.Content.Max != p.Body.Max.Sub(image.Pt(PanelButtonGap, PanelPadding)) || p.Content.Dy() != 84 {
 			t.Fatalf("expansion geometry: %+v", p)
 		}
 		bounds.Max.Y = bounds.Min.Y + ExpansionHeight(84, true)

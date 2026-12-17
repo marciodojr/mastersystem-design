@@ -269,7 +269,8 @@ func (e *editor) drawTileCanvas(s *ebiten.Image, l editorLayout) {
 		}
 	}
 	if hover {
-		theme.DrawCanvasHover(v, origin.Add(cell.Mul(z)), z)
+		tip := e.tipBounds(cell)
+		theme.DrawCanvasHover(v, origin.Add(tip.Min.Mul(z)), tip.Dx()*z)
 	}
 }
 

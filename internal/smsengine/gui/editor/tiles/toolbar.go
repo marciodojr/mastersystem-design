@@ -11,6 +11,7 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 )
 
 type tileAction struct {
@@ -50,6 +51,43 @@ func (a tileAction) hint() string {
 	return interaction.Shortcut(a.command).Hint(a.label)
 }
 
+func (a artwork) fillHint() string {
+	if a.selection.Empty() {
+		return tileLabels["fill_select"]
+	}
+	count := len(a.mask)
+	if a.mask == nil {
+		size := a.selection.Size().Div(max(1, a.step))
+		count = size.X * size.Y
+	}
+	var target string
+	switch {
+	case a.step == tile.Side:
+		target = tileCountLabel(count)
+	case count == 1:
+		target = tileLabels["one_pixel"]
+	default:
+		target = strings.ReplaceAll(tileLabels["many_pixels"], "{count}", strconv.Itoa(count))
+	}
+	return strings.ReplaceAll(tileLabels["fill_count"], "{target}", target)
+}
+
+func (e *editor) toolbarHint(a tileAction, l editorLayout) string {
+	if a.command == tileModeEditor.commandID("pick") && !e.art.selection.Empty() {
+		a.label = tileLabels["pick_selection"]
+	}
+	if a.command == tileModeEditor.commandID("fill") {
+		a.label = e.art.fillHint()
+	}
+	if a.command == tileModeEditor.commandID("fit") && !e.showRoom && e.sheet != nil {
+		size, view := e.region().bounds().Size(), l.panel.Viewport.Size()
+		if size.X > view.X || size.Y > view.Y {
+			a.label = strings.ReplaceAll(tileLabels["fit_pan"], "{pan}", interaction.Gesture("canvas.pan").Label())
+		}
+	}
+	return a.hint()
+}
+
 func (e *editor) drawToolbar(s *ebiten.Image, l editorLayout) {
 	e.actions(l, func(a tileAction, r image.Rectangle) {
 		if a.separator {
@@ -80,7 +118,7 @@ func (e *editor) drawToolbar(s *ebiten.Image, l editorLayout) {
 			drawToolIcon(s, a.icon, x, y, tint)
 		})
 		if ui.Hovered(s, r) {
-			ui.Hint(s, r, a.hint())
+			ui.Hint(s, r, e.toolbarHint(a, l))
 		}
 	})
 }

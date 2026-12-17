@@ -62,7 +62,7 @@ Use **Project tile sets → Resize tile set** to preview a new size. Shrinking c
 
 Before confirming **Remove tile set**, check the name and dimensions against the card. If the dialog warns about numeric ROM references, check any code that uses tile numbers.
 
-In a narrow Tiles Editor window, Fit, Pixel grid and Tile boundaries move together to a second toolbar row. Swap colors stays in **Colors**. Hover over an icon to see its action and any shortcuts. **Pixel grid** is available at **20× zoom and above**. Zooming out hides the lines and disables the button. Zoom back in to restore your previous setting. **Tile boundaries** works independently. The artwork opens centered. Scroll vertically with the wheel, horizontally with **Shift+wheel**, and zoom at the pointer with **Ctrl+wheel**. Press **F** to fit and recenter the artwork.
+In a narrow Tiles Editor window, Fit, Pixel grid and Tile boundaries move together to a second toolbar row. Swap colors stays in **Painting**. Hover over an icon to see its action and any shortcuts. **Pixel grid** is available at **20× zoom and above**. Zooming out hides the lines and disables the button. Zoom back in to restore your previous setting. **Tile boundaries** works independently. The artwork opens centered. Scroll vertically with the wheel, horizontally with **Shift+wheel**, and zoom at the pointer with **Ctrl+wheel**. Press **F** to fit and recenter the artwork.
 
 **Project tile sets** shows each set in its saved arrangement, including orientation and palette choices. The first set opens automatically. Search by name, click a card or use the arrow keys outside the search field. Left and Right follow the list across rows. Up and Down move to the nearest column in the adjacent row and stop at the top or bottom. If the current set is filtered out, any arrow opens the first match. Drag the divider above the cards up to reveal more rows, or down to give the canvas more space. Release to keep the height or press **Esc** while dragging to restore it. At 848 × 620, expanding the browser fits two rows at the default card size. Sheets with no allocated patterns work the same way. Scroll over the cards to browse without opening a set, even while typing in search. Small trackpad movements add up to whole rows. Point at a card and use Ctrl+wheel (Command+wheel on macOS) or + and − to resize previews.
 
@@ -74,9 +74,9 @@ The second open tile set reveals tabs. Select a tab to restore its zoom and pan.
 
 When a set has no saved layout, the editor lays it out in slot order with up to eight columns. Drawing in the empty end of a partial row with Pencil fills out the rectangle. Choose **Save** to keep the layout.
 
-1. Expand **Selection** to see the active column and row, ink count and selection dimensions. Use **Ctrl+wheel** for zoom and **F** to fit.
+1. Expand **Selection** to see the active column and row, ink count and selection dimensions. Use **Ctrl+wheel** for zoom and **F** to fit. Fit stops at 1×. If part of the sheet is still outside the window, hold **Space** and drag with the left mouse button, or drag with the middle mouse button.
 2. Choose **Select pixels** (**M**) or **Select tiles** (**Shift+M**). As in Import, a drag replaces the selection. **Ctrl+click** or **Ctrl+drag** toggles part of it. Blue shading and dashed edges mark selected tiles. You can paint or clear them without changing the gaps. Cut, Copy and Paste support disconnected selections. Transforms require a rectangle. During a drag, **Esc** restores the previous selection even while **Ctrl** is held. After release, **Esc** clears the selection. With no selection the entire sheet is editable.
-3. Choose **B** for Pencil and draw across a join. A quick drag paints through the release pixel in a single stroke. Repeated or mirrored drawings stay independent.
+3. Press **B** for Pencil and choose a width under **Painting → Brush size**. Click to paint a square or drag across a join. Press **E** to erase with the same width. The outline shows the tip size. Press **Esc** before releasing to cancel. A quick drag paints through the release pixel in a single stroke. Repeated or mirrored drawings stay independent.
 4. Change one of three identical tiles, save and open **Log**. Look for **Saved artwork** under TILES. The sheet goes from one unique pattern to two. Paint it back to the original to return to one.
 5. Clear the selection and use Pencil with a nonzero color in the surrounding grid to grow the saved sheet. The editor fills any gaps with independent blank cells. Growing left or up moves named groups with the artwork. An untouched margin takes no space in the saved sheet.
 6. **Esc** cancels a stroke. Release to finish. Undo and Redo restore the pixels, dimensions and references for the entire stroke. The footer shows **Undid tile edit** or **Redid tile edit**. **Unsaved** indicates whether the project differs from the last save point.
@@ -85,7 +85,7 @@ When a set has no saved layout, the editor lays it out in slot order with up to 
 
 #### Fill, group and frame a drawing
 
-- Choose a [selection tool](#paint-and-select) and use the bucket on the top toolbar to fill it. Choose another ink and fill again to recolor the same area.
+- Choose a [selection tool](#paint-and-select) and use the bucket on the top toolbar to fill it. In Editor, hover over Fill to see how many pixels or tiles are selected. The count excludes gaps. Choose another ink and fill again to recolor the same area.
 - Expand **Groups** below **Selection**. Select a rectangle of whole tiles, choose **Create group**, enter a unique name and press **Enter**. Hover over a picture to see its name and dimensions. Click it to select its rectangle again. The first picture selects the whole set. Pose-only groups appear here even when hidden in Map. **Rename** edits the name. **Remove** keeps the artwork. Collapse **Groups** to make more room for the palette.
 - The preview shows the selected artwork, group name, tile set and dimensions. A new whole-tile rectangle appears as **Selection** until named. Use **Find group** to filter pictures by name and the **Grid** icon beside it to toggle borders. Scroll over the pictures for more groups or use the canvas zoom shortcut to resize them. The selected picture stays highlighted with borders off.
 - For a regular grid, select one frame to define its width and height. **Slice sheet** divides the entire sheet from the upper left using those dimensions. Type a prefix, press **Enter** and check the row order and count. Confirm to create all groups in one edit or press **Esc** to cancel. Partial frames are rejected.
@@ -111,7 +111,7 @@ Hold the mouse button to preview your stroke. The canvas shows how many room cel
 
 ### Paint and select
 
-Choose a primary index with a left click on the palette and a secondary index with a right click. Paint with the corresponding button. **X** swaps the colors. **I** picks an index from the canvas. Drag with **Eraser** (**E**) to write index 0 without changing either ink.
+Choose a primary index with a left click on the palette and a secondary index with a right click. Paint with the corresponding button. **X** swaps the colors. Press **I** to pick an index from the canvas. Left-click to set the primary ink. Right-click sets the secondary ink when there is no selection. With a selection, right-click opens the clipboard menu. Press **Esc** to clear the selection before sampling the secondary ink. Drag with **Eraser** (**E**) to write index 0 without changing either ink.
 
 Use **Background** and **Sprite** above the sheet to check the same drawing in both contexts. Background uses the assigned palette on each tile and displays all 16 indices. Sprite uses palette 1 everywhere and shows index 0 as a checkerboard. The switch updates the active colors, group thumbnails and actual-size preview without changing any pixels, palette assignments or history. Each open sheet remembers its own view. To change palette assignments, return to **Background**.
 
@@ -167,11 +167,11 @@ The first command reports per-set counts under `sheets` and shows how many missi
 
 ### Inspect colors and save
 
-**Colors** shows the game slot number, palette name and 16 swatches for the tile under the pencil. Move off the canvas to see the active tile’s colors. Scroll the inspector to reach more sections or click a header to fold it.
+**Painting** shows the game slot number, palette name and 16 swatches for the tile under the pencil. Move off the canvas to see the active tile’s colors. Scroll the inspector to reach more sections or click a header to fold it.
 
 1. Choose primary and secondary inks with left and right click. Painting writes the ink number and preserves each existing cell’s slot. New cells inherit the active tile’s slot, or slot 0 on an empty sheet. New placements of the same position follow its edits.
 2. To change default colors, choose **Select tiles** and expand **Selection**. Drag a rectangle or choose **Select all**, then click a named game slot. **Mixed** means the selected tiles use both slots. For example, select just a tree’s crown to give the leaves a different palette from the trunk. This changes future placements with **Use tile colors**. Existing map cells keep their slots.
-3. To edit the primary ink itself, click the Palettes icon next to Swap in **Colors**. Check the [palette’s usage](use-asset-library.md#edit-and-share-palettes) before changing it. If both slots use the same palette, both will change.
+3. To edit the primary ink itself, click the Palettes icon next to Swap in **Painting**. Check the [palette’s usage](use-asset-library.md#edit-and-share-palettes) before changing it. If both slots use the same palette, both will change.
 4. In **Tiles → Library → Publish**, select the local tile set. Under **Library references**, choose a slot and a published palette to compare its colors with the game colors. If a reference is **Missing**, replace it or choose **Game colors** to clear it. Drawing and builds still use game colors. To import an editable palette, use **Palettes → Library → Browse**.
 
 Choose **Save** to write the tiles, palette, per-set preview references and preview layout to `smsengine.json`. Open **Emulator** and choose **Build & Play** to use the saved assets declared by the project. [Build-time controls](../frontend-guide.md#tile-editor-mode-configuration) · [Generate tiles](generate-assets.md#generate-a-hazard-tile) · [Share tile sets](use-asset-library.md#import-and-publish-tile-sets)
