@@ -7,7 +7,7 @@ toolbars:
     - {id: select, icon: PixelSelection, name: Pixels, label: Select pixels, separator: true}
     - {id: select_tiles, icon: TileSelection, name: Tiles, label: "Select tiles · {toggle}+click to add or remove tiles"}
     - {id: line, icon: Line, name: Line, label: "Draw a straight line · {size} px · Drag and release to paint · Esc cancels"}
-    - {id: wand, icon: Wand, name: Wand, label: Select connected pixels of the same ink}
+    - {id: wand, icon: Wand, name: Wand, label: Select connected pixels of the same ink · Ctrl+click to toggle}
     - {id: flip_horizontal, icon: flip_horizontal, name: Flip H, label: Flip horizontally, separator: true}
     - {id: flip_vertical, icon: flip_vertical, name: Flip V, label: Flip vertically}
     - {id: rotate_left, icon: rotate_left, name: Left, label: Rotate left}

@@ -262,7 +262,7 @@ func (e *editor) startStroke(p image.Point, right bool) {
 		e.tool = "select_tiles"
 		e.tileSelection = true
 	}
-	if e.tool == "select_tiles" || e.tool == "wand" && e.tileSelection {
+	if e.tool == "select_tiles" {
 		step = 8
 	}
 	toggle := e.Events.Held("tile.toggle_selection") && e.art.step == step

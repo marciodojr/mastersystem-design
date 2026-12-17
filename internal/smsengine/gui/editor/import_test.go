@@ -1219,7 +1219,15 @@ func TestImportSelectionShapes(t *testing.T) {
 	if len(a.edits) != 16 || len(a.selection) != 25 {
 		t.Fatal("outline", len(a.edits), len(a.selection))
 	}
+	click("selectTiles")
+	drag(image.Pt(1, 1), image.Pt(1, 1))
+	if a.selectionStep() != 8 || len(a.selection) != 1 {
+		t.Fatal("expected one selected tile")
+	}
 	key("W")
+	if a.selectionStep() != 1 || len(a.selection) != 0 || a.enabled("fillSelection") {
+		t.Fatal("wand kept a tile selection")
+	}
 	drag(image.Pt(1, 1), image.Pt(2, 2))
 	if !a.selection[image.Pt(5, 5)] || a.selection[image.Pt(2, 2)] {
 		t.Fatal("wand did not isolate outline", a.selection)
@@ -1227,6 +1235,10 @@ func TestImportSelectionShapes(t *testing.T) {
 	key("G")
 	if len(a.selection) != 16 {
 		t.Fatal("reuse wand selection", len(a.selection))
+	}
+	key("L")
+	if a.selectionStep() != 8 || len(a.selection) != 0 {
+		t.Fatal("wand changed the import line unit")
 	}
 }
 

@@ -109,7 +109,17 @@ func TestFillToolbarHint(t *testing.T) {
 		}
 	}
 	e.art.selection = image.Rectangle{}
+	e.Events.Shift = true
 	check("Select pixels or tiles to fill")
+	e.Events.Shift = false
+	checkOutline := func() {
+		t.Helper()
+		e.Events.Shift = true
+		if got := e.toolbarHint(fill, editorLayout{}); got != "Outline · 1 px inside selection and holes" {
+			t.Fatalf("unexpected Shift hint %q", got)
+		}
+		e.Events.Shift = false
+	}
 	e.art.step = 1
 	e.art.selection = image.Rect(0, 0, 8, 8)
 	check("Fill 64 pixels · Enter · Shift+click for outline")
@@ -118,6 +128,8 @@ func TestFillToolbarHint(t *testing.T) {
 	e.art.selection = image.Rect(2, 2, 22, 6)
 	e.art.mask = map[image.Point]bool{{2, 2}: true, {21, 5}: true}
 	check("Fill 2 pixels · Enter · Shift+click for outline")
+	checkOutline()
+	check("Fill 2 pixels · Enter · Shift+click for outline")
 	e.art.mask = nil
 	e.art.selection = image.Rect(0, 0, 8, 8)
 	e.art.step = tile.Side
@@ -125,6 +137,8 @@ func TestFillToolbarHint(t *testing.T) {
 	e.art.selection = image.Rect(8, 8, 32, 24)
 	check("Fill 6 tiles · Enter · Shift+click for outline")
 	e.art.mask = map[image.Point]bool{{1, 1}: true, {3, 2}: true}
+	check("Fill 2 tiles · Enter · Shift+click for outline")
+	checkOutline()
 	check("Fill 2 tiles · Enter · Shift+click for outline")
 }
 

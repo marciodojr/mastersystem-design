@@ -124,7 +124,7 @@ Use **B** to draw freehand. In Editor and the Indexed view in Import, the bucket
 | A straight line in Editor | Choose the ink and brush size in **Painting**. Press **L**. | Drag between endpoints and release to paint. **Esc** cancels the preview. |
 | A connected area | Press **W** and click an ink index. The wand follows matching pixels up, down, left and right. | Choose an ink and click **Fill**. |
 
-**M** selects by pixel and **Shift+M** by whole tile. Both start in rectangle mode. The wand uses the last unit you chose. In Import, **L** also uses that unit to select a line for Fill. In Editor, Line shares Pencil’s brush size and mouse inks.
+**M** selects by pixel and **Shift+M** by whole tile. Both start in rectangle mode. In Editor and Import, **W** clears a whole-tile selection and always selects individual pixels. **Ctrl+click** toggles a connected region. In Import, **L** still uses the last rectangle unit to select a line for Fill. In Editor, Line shares Pencil’s brush size and mouse inks.
 
 A new gesture replaces the selection. **Ctrl** toggles the affected pixels or tiles, so you can add a separate area or cut a hole. An outline also follows the edges of holes. Fill, Undo and Redo keep the selection available. **Esc** cancels an unfinished drag or clears a finished selection. Selection alone leaves the drawing unchanged.
 

@@ -1160,6 +1160,60 @@ func TestPickMirroredInk(t *testing.T) {
 	}
 }
 
+func TestOutlineAroundHoleAcrossMirroredSeam(t *testing.T) {
+	v := newMirroredSheetView(t)
+	v.Layout(1160, 820)
+	l := v.layout()
+	v.dispatch("select", l)
+	selectArea := func(r image.Rectangle, toggle bool) {
+		v.Events = interaction.Input{Primary: toggle}
+		v.startStroke(r.Min, false)
+		v.dragStroke(r.Max.Sub(image.Pt(1, 1)))
+		v.gesture.Release()
+	}
+	area := image.Rect(1, 0, 15, 8)
+	selectArea(area, false)
+	selectArea(image.Rect(7, 3, 9, 5), true)
+	mask := maps.Clone(v.art.mask)
+	if len(mask) != 108 {
+		t.Fatalf("selected %d pixels, want 108", len(mask))
+	}
+	before := v.CaptureHistory()
+	rev := v.EditRevision()
+	v.selectedColor = 5
+	v.Events = interaction.Input{Shift: true}
+	v.actions(l, func(a tileAction, r image.Rectangle) {
+		if a.id == "fill" {
+			v.cursor = r.Min.Add(image.Pt(4, 4))
+		}
+	})
+	for range 2 {
+		if !v.toolbarInput(l, true) || v.EditRevision() != rev+1 {
+			t.Fatal("expected a single outline edit across both clicks")
+		}
+		// The outer frame has 40 pixels. Only the eight direct neighbors of
+		// the hole belong to the inner frame, even across the flipped seam.
+		for y := 0; y < 8; y++ {
+			for x := 0; x < 24; x++ {
+				outer := (x == 1 || x == 14) || (x > 1 && x < 14 && (y == 0 || y == 7))
+				inner := (x == 6 || x == 9) && (y == 3 || y == 4) || (x == 7 || x == 8) && (y == 2 || y == 5)
+				var want byte
+				if outer || inner {
+					want = 5
+				}
+				if got := v.sheet.pixels[x/8][y*8+x%8]; got != want {
+					t.Fatalf("pixel (%d,%d) = %d, want %d", x, y, got, want)
+				}
+			}
+		}
+	}
+	v.Events = interaction.Input{}
+	v.RestoreHistory(before)
+	if !reflect.DeepEqual(before, v.CaptureHistory()) || v.art.selection != area || v.art.step != 1 || !maps.Equal(v.art.mask, mask) {
+		t.Fatal("undo must restore artwork and retain the perforated selection")
+	}
+}
+
 func TestDisconnectedFill(t *testing.T) {
 	for _, selection := range []struct {
 		tool  string
@@ -1294,5 +1348,45 @@ func TestLineBrush(t *testing.T) {
 				t.Fatal("redo")
 			}
 		})
+	}
+}
+
+func TestWandAfterTileSelection(t *testing.T) {
+	p := tile.NewProject()
+	p.Tiles[0] = tile.Tile{2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 2}
+	v, err := NewEmbedded(p, nil, t.TempDir(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer v.Dispose()
+	v.RevealImportedSet(1)
+	l := v.layout()
+	v.execute("tile.editor.select_tiles", l)
+	v.startStroke(image.Point{}, false)
+	v.gesture.Release()
+	if v.art.step != 8 || v.art.selection.Empty() {
+		t.Fatal("expected a tile")
+	}
+	v.execute("tile.editor.wand", l)
+	if v.tileSelection || !v.art.selection.Empty() || v.commands.Enabled("tile.editor.fill") {
+		t.Fatal("stale tile selection")
+	}
+	v.startStroke(image.Point{}, false)
+	v.gesture.Release()
+	if v.art.step != 1 || v.art.selection != image.Rect(0, 0, 2, 1) {
+		t.Fatal(v.art.selection)
+	}
+	v.Events = interaction.Input{Primary: true}
+	v.startStroke(image.Pt(2, 1), false)
+	v.gesture.Release()
+	if len(v.art.mask) != 3 || v.EditRevision() != 0 {
+		t.Fatal(v.art.mask)
+	}
+	v.startStroke(image.Pt(2, 1), false)
+	v.gesture.Release()
+	v.selectedColor = 5
+	v.applyPixels("fill")
+	if v.sheet.pixels[0] != (tile.Tile{5, 5, 0, 0, 0, 0, 0, 0, 0, 0, 2}) || v.EditRevision() != 1 {
+		t.Fatal(v.sheet.pixels)
 	}
 }

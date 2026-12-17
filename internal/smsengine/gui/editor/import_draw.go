@@ -65,7 +65,8 @@ func (w *workspace) drawImport(screen *ebiten.Image) {
 		r := l.controls[id]
 		selected := id == a.tool || id == "lines" && !a.hideGrid || id == "origins" && a.showOrigins || id == "useCrop"
 		if a.tool == "line" || a.tool == "wand" {
-			selected = selected || (id == "selectTiles" && a.tileSelection) || (id == "selectPixels" && !a.tileSelection)
+			tiles := a.selectionStep() == 8
+			selected = selected || (id == "selectTiles" && tiles) || (id == "selectPixels" && !tiles)
 		}
 		hovered := w.Events.Cursor.In(r) && !a.replace.Open && w.Dialog == shell.NoDialog
 		state := ui.SelectionState(selected, hovered)

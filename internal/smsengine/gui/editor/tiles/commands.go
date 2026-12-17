@@ -36,12 +36,13 @@ func (e *editor) registerCommands() error {
 				if e.tool != id {
 					e.cancelStroke()
 				}
-				if (id == "select" && e.art.step == 8) || (id == "select_tiles" && e.art.step == 1) {
+				pixelTool := id == "select" || id == "wand"
+				if (pixelTool && e.art.step == 8) || (id == "select_tiles" && e.art.step == 1) {
 					e.art.selection = image.Rectangle{}
 					e.art.mask = nil
 					e.art.step = 0
 				}
-				if id == "select" || id == "select_tiles" {
+				if pixelTool || id == "select_tiles" {
 					e.tileSelection = id == "select_tiles"
 				}
 				e.tool = id

@@ -63,7 +63,7 @@ groups:
     - {id: selectPixels, label: "Select pixels"}
     - {id: selectTiles, label: "Select tiles"}
     - {id: line, label: "Select a line"}
-    - {id: wand, label: "Select connected pixels of the same ink"}
+    - {id: wand, label: "Select connected pixels of the same ink · Ctrl+click to toggle"}
     - {id: fillSelection, label: "Fill selection · Enter · Shift+click for outline"}
     - {id: pencil, label: "Pencil"}
     - {id: pick, label: "Pick"}
@@ -116,6 +116,7 @@ labels:
   brush_larger: "Increase brush size by 1 px · Maximum 8 px"
   one_pixel: "1 pixel"
   many_pixels: "{count} pixels"
+  fill_outline: "Outline · 1 px inside selection and holes"
   fill_count: "Fill {target} · Enter · Shift+click for outline"
   fill_select: "Select pixels or tiles to fill"
   fit_pan: "Fit at 1× · Pan with {pan}+drag or middle-drag"

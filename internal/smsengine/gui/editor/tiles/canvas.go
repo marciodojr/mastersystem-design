@@ -98,7 +98,7 @@ func (e *editor) pixelInput(l editorLayout, clicked bool) {
 		if right && (e.selecting() || !e.art.selection.Empty()) && e.region().occupied(cell) {
 			if !cell.In(e.art.selection) {
 				step := 1
-				if e.tool == "select_tiles" || e.selecting() && e.tileSelection {
+				if e.tool == "select_tiles" {
 					step = 8
 				}
 				pos := cell.Div(step).Mul(step)
@@ -156,11 +156,7 @@ func (e *editor) drawTileCanvas(s *ebiten.Image, l editorLayout) {
 	}
 	status := e.tool
 	if e.tool == "wand" {
-		unit := "pixels"
-		if e.tileSelection {
-			unit = "tiles"
-		}
-		status += " · " + unit
+		status += " · pixels"
 	}
 	if e.tool == "select_tiles" {
 		status = "Select tiles"

@@ -42,7 +42,7 @@ func (a *artImport) selecting() bool {
 	return a.tool == "selectPixels" || a.tool == "selectTiles" || a.tool == "line" || a.tool == "wand"
 }
 func (a *artImport) selectionStep() int {
-	if a.tool == "selectTiles" || (a.tool == "line" || a.tool == "wand") && a.tileSelection {
+	if a.tool == "selectTiles" || a.tool == "line" && a.tileSelection {
 		return 8
 	}
 	return 1

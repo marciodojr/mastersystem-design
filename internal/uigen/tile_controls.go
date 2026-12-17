@@ -84,7 +84,7 @@ func generateTileControls(data []byte) ([]byte, error) {
 		}
 		out.WriteString("}\n")
 	}
-	labels := strings.Fields("pick_selection brush_size brush_size_hint brush_smaller brush_larger one_pixel many_pixels fill_count fill_select fit_pan save_one_tile save_all_tiles paste_unchanged copied_pixel copied_pixels transform_rectangle removal_warning resume_import project_sets close_tab scroll_tabs resize_browser set_name set_help swap open_palette select_all role terrain asset material seed placeholder candidates search search_undo search_redo empty_undo empty_redo name import_set original_colors game_zero game_one references review confirm")
+	labels := strings.Fields("pick_selection brush_size brush_size_hint brush_smaller brush_larger one_pixel many_pixels fill_outline fill_count fill_select fit_pan save_one_tile save_all_tiles paste_unchanged copied_pixel copied_pixels transform_rectangle removal_warning resume_import project_sets close_tab scroll_tabs resize_browser set_name set_help swap open_palette select_all role terrain asset material seed placeholder candidates search search_undo search_redo empty_undo empty_redo name import_set original_colors game_zero game_one references review confirm")
 	if len(c.Labels) != len(labels) {
 		return nil, fmt.Errorf("unexpected tile labels")
 	}

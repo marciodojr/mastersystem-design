@@ -2,6 +2,7 @@ package edit
 
 import (
 	"image"
+	"maps"
 	"testing"
 )
 
@@ -11,22 +12,33 @@ func TestSelectionShapeAndEdge(t *testing.T) {
 	if len(cells) != 3 || !cells[image.Pt(2, 0)] || !cells[image.Pt(1, 1)] || !cells[image.Pt(0, 2)] {
 		t.Fatal(cells)
 	}
-	// A connected ink path crosses one tile edge. The diagonal pixel below is isolated.
-	matches := func(p image.Point) bool { return p.In(image.Rect(7, 7, 10, 8)) || p == image.Pt(10, 8) }
-	wand := SelectionShape("wand", image.Pt(7, 7), image.Point{}, 8, matches)
-	if len(wand) != 2 || !wand[image.Point{}] || !wand[image.Pt(1, 0)] {
-		t.Fatal(wand)
-	}
-	ToggleCells(cells, wand)
-	if !cells[image.Pt(1, 1)] || len(cells) != 5 || len(wand) != 2 {
-		t.Fatal(cells, wand)
-	}
-	ToggleCells(cells, wand)
-	if len(cells) != 3 {
-		t.Fatal(cells)
-	}
 	contains := func(p image.Point) bool { return p.In(image.Rect(0, 0, 7, 7)) && p != image.Pt(3, 3) }
 	if !SelectionEdge(image.Pt(2, 3), contains) || !SelectionEdge(image.Pt(0, 3), contains) || SelectionEdge(image.Pt(1, 1), contains) {
 		t.Fatal("expected borders around both outer edge and hole")
+	}
+}
+
+func TestWandOnlySelectsConnectedPixels(t *testing.T) {
+	// Cross the vertical seam. The last dot touches the stripe diagonally in a third tile.
+	stripe := map[image.Point]bool{image.Pt(7, 7): true, image.Pt(8, 7): true, image.Pt(9, 7): true}
+	dot := image.Pt(10, 8)
+	matches := func(p image.Point) bool { return stripe[p] || p == dot }
+	for _, step := range []int{1, 8} {
+		got := SelectionShape("wand", image.Pt(7, 7), dot, step, matches)
+		if !maps.Equal(got, stripe) {
+			t.Fatalf("step %d: %v", step, got)
+		}
+		island := SelectionShape("wand", dot, dot, step, matches)
+		if len(island) != 1 || !island[dot] {
+			t.Fatal(island)
+		}
+		ToggleCells(got, island)
+		if len(got) != 4 || !got[dot] || len(island) != 1 {
+			t.Fatal(got, island)
+		}
+		ToggleCells(got, island)
+		if !maps.Equal(got, stripe) {
+			t.Fatal(got)
+		}
 	}
 }

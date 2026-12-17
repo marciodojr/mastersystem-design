@@ -80,6 +80,10 @@ func (e *editor) toolbarHint(a tileAction, l editorLayout) string {
 		a.label = tileLabels["pick_selection"]
 	}
 	if a.command == tileModeEditor.commandID("fill") {
+		if e.Events.Shift && !e.art.selection.Empty() {
+			// G is the solid-fill shortcut, not the outline gesture.
+			return tileLabels["fill_outline"]
+		}
 		a.label = e.art.fillHint()
 	}
 	if a.command == tileModeEditor.commandID("fit") && !e.showRoom && e.sheet != nil {
@@ -98,7 +102,7 @@ func (e *editor) drawToolbar(s *ebiten.Image, l editorLayout) {
 		}
 		selected := a.id == e.tool
 		if e.mode() == tileModeEditor && e.tool == "wand" {
-			selected = selected || (a.id == "select_tiles" && e.tileSelection) || (a.id == "select" && !e.tileSelection)
+			selected = selected || a.id == "select"
 		}
 		switch e.mode() {
 		case tileModeEditor:

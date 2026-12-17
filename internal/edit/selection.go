@@ -14,8 +14,8 @@ func SelectionEdge(p image.Point, contains func(image.Point) bool) bool {
 	return false
 }
 
-// SelectionShape works in displayed pixels. A tile wand expands each touched
-// pixel to its tile only after tracing the four-connected ink region.
+// SelectionShape follows four-connected pixels for Wand. Only lines and
+// rectangles use the requested grid step.
 func SelectionShape(shape string, start, end image.Point, step int, matches func(image.Point) bool) map[image.Point]bool {
 	cells := map[image.Point]bool{}
 	switch shape {
@@ -27,7 +27,7 @@ func SelectionShape(shape string, start, end image.Point, step int, matches func
 		for len(queue) > 0 {
 			p := queue[0]
 			queue = queue[1:]
-			cells[p.Div(step)] = true
+			cells[p] = true
 			for _, d := range neighbors {
 				n := p.Add(d)
 				if !seen[n] && matches(n) {
