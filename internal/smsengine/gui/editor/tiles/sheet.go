@@ -6,19 +6,19 @@ import (
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
-	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
+
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 )
 
 // The pixel tools address one scratch pattern per occurrence. Project slots
 // stay untouched until the gesture commits its displayed pixels to ROMKit.
 type sheetView struct {
-	groupsOpen, sprite bool
-	focusedGroup       uint64
-	layout             tile.Sheet
-	pixels             []tile.Tile
-	active             int
-	pending            *tile.Project
+	sprite       bool
+	focusedGroup uint64
+	layout       tile.Sheet
+	pixels       []tile.Tile
+	active       int
+	pending      *tile.Project
 }
 
 // The view belongs to the open tab. Painting still addresses the original
@@ -145,23 +145,11 @@ func (e *editor) commitSheet(next tile.Project) {
 func sheetLabel(id string) string { return sheetOps[sheetOps.index(id)].label }
 func sheetHint(id string) string  { return sheetOps[sheetOps.index(id)].hint }
 
-func (e *editor) drawSheetInfo(s *ebiten.Image, r image.Rectangle, click func(image.Rectangle, string, bool) bool) {
+func (e *editor) drawSheetPreview(s *ebiten.Image, b image.Rectangle) {
 	d := e.sheet
-	label := box(r.Min.X, r.Min.Y, r.Dx(), 26)
-	if click(label, sheetLabel("groups"), false) {
-		d.groupsOpen = true
-		e.colors.scroll = 0
-		return
-	}
 	if s == nil {
 		return
 	}
-	ui.Hint(s, label, sheetHint("groups"))
-	e.caption(s, box(r.Min.X, r.Min.Y+30, r.Dx(), 21), sheetLabel("hint"))
-	if r.Dy() < 80 {
-		return
-	}
-	b := box(r.Min.X, r.Min.Y+60, r.Dx(), r.Dy()-64)
 	if !b.Overlaps(s.Bounds()) {
 		return
 	}

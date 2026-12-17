@@ -125,7 +125,7 @@ func TestImportToolbarAndSectionGeometry(t *testing.T) {
 		first := [...]image.Rectangle{l.summary, l.controls["name"].Sub(image.Pt(0, 23)), l.controls["palette0"], l.controls["none"]}
 		last := [...]image.Rectangle{l.source, l.controls["exact"], l.controls["sprite"], l.scene}
 		for i, s := range importSections {
-			header, body := l.controls[s.id], l.sectionBodies[i]
+			header, body := l.controls[s.id], l.sections[i].Body
 			if body.Min.Y != header.Max.Y || first[i].Min.Y-body.Min.Y < ui.PanelButtonGap ||
 				!first[i].In(body) || !last[i].In(body) || last[i].Max.Y >= body.Max.Y {
 				t.Fatalf("%v: %s header %v and body %v do not frame %v through %v", size, s.id, header, body, first[i], last[i])
@@ -134,7 +134,7 @@ func TestImportToolbarAndSectionGeometry(t *testing.T) {
 				t.Fatalf("%v: %s reaches next section", size, s.id)
 			}
 			a.collapsed[s.id] = true
-			if !a.layout(size).sectionBodies[i].Empty() {
+			if !a.layout(size).sections[i].Body.Empty() {
 				t.Fatalf("%v: collapsed %s still has a body", size, s.id)
 			}
 			a.collapsed[s.id] = false

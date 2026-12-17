@@ -75,3 +75,19 @@ func TestResizeWhileAnotherPanelIsCollapsed(t *testing.T) {
 		t.Fatalf("panel instances did not retain independent resize and collapse state: %+v", panels)
 	}
 }
+
+func TestExpansionMatchesImportArtwork(t *testing.T) {
+	for _, width := range []int{262, 364} {
+		bounds := image.Rect(12, -8, 12+width, -8+ExpansionHeight(84, false))
+		p := LayoutExpansion(bounds)
+		if p.Header.Dy() != PanelHeaderHeight || p.Body.Min.Y != p.Header.Max.Y || p.Header.Union(p.Body) != bounds ||
+			p.Content.Min != p.Body.Min.Add(image.Pt(PanelButtonGap, PanelPadding)) || p.Content.Max.X != bounds.Max.X-PanelButtonGap || p.Content.Dy() != 84 {
+			t.Fatalf("expansion geometry: %+v", p)
+		}
+		bounds.Max.Y = bounds.Min.Y + ExpansionHeight(84, true)
+		closed := LayoutExpansion(bounds)
+		if closed.Header != p.Header || !closed.Body.Empty() || !closed.Content.Empty() {
+			t.Fatalf("closed expansion: %+v", closed)
+		}
+	}
+}

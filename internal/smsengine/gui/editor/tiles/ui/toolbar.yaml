@@ -4,8 +4,8 @@ toolbars:
     - {id: erase, icon: Erase, name: Eraser, label: Erase pixels to index 0}
     - {id: pick, icon: Pick, name: Pick, label: Pick color}
     - {id: fill, icon: FillSelection, name: Fill, label: "Fill selection · Enter · Shift+click for outline"}
-    - {id: select, icon: PixelSelection, name: Pixels, label: Select a pixel rectangle, separator: true}
-    - {id: select_tiles, icon: TileSelection, name: Tiles, label: Select a tile rectangle}
+    - {id: select, icon: PixelSelection, name: Pixels, label: Select pixels, separator: true}
+    - {id: select_tiles, icon: TileSelection, name: Tiles, label: Select tiles}
     - {id: line, icon: Line, name: Line, label: Select a line}
     - {id: wand, icon: Wand, name: Wand, label: Select connected pixels of the same ink}
     - {id: flip_horizontal, icon: flip_horizontal, name: Flip H, label: Flip horizontally, separator: true}

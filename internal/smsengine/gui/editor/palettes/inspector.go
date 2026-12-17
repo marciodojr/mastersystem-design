@@ -31,11 +31,9 @@ func (v palettePass) inspector(r image.Rectangle, a projectassets.Palette) {
 		heights[1] = 38
 		heights[2] = 106
 	}
-	total := 3 * 28
+	total := 0
 	for i, h := range heights {
-		if !p.Folded[i] {
-			total += h
-		}
+		total += ui.ExpansionHeight(h, p.Folded[i]) + ui.PanelButtonGap
 	}
 	if v.s == nil && v.cursor.In(r) {
 		wheel := v.Events.WheelY
@@ -49,7 +47,7 @@ func (v palettePass) inspector(r image.Rectangle, a projectassets.Palette) {
 		v.s = v.s.SubImage(r).(*ebiten.Image)
 	}
 	v.click = v.click && v.cursor.In(r)
-	x, y, width := r.Min.X, r.Min.Y-p.Scroll, r.Dx()
+	top := r.Min.Y - p.Scroll
 	order := [3]int{2, 0, 1}
 	titles := [3]string{"Preview", "Selected color", "Game palettes"}
 	if p.Browse {
@@ -57,25 +55,20 @@ func (v palettePass) inspector(r image.Rectangle, a projectassets.Palette) {
 	}
 	for _, i := range order {
 		title := titles[i]
-		head := paletteBox(x, y, width, 26)
-		ui.Pointer(v.s, head)
-		ui.SectionHint(v.s, head, title, p.Folded[i])
-		if v.hit(head) {
+		bounds := paletteBox(r.Min.X, top, r.Dx(), ui.ExpansionHeight(heights[i], p.Folded[i]))
+		panel := ui.LayoutExpansion(bounds)
+		if v.hit(panel.Header) {
 			p.Folded[i] = !p.Folded[i]
 			return
 		}
-		prefix := "−  "
-		if p.Folded[i] {
-			prefix = "+  "
+		if v.s != nil {
+			theme.DrawExpansion(v.s, v.Face.Source, panel, title)
 		}
-		if v.cursor.In(head) {
-			v.fill(head, theme.Control)
-		}
-		v.label(head, prefix+title)
-		y += 28
-		if p.Folded[i] {
+		top = bounds.Max.Y + ui.PanelButtonGap
+		if panel.Body.Empty() {
 			continue
 		}
+		x, y, width := panel.Content.Min.X, panel.Content.Min.Y, panel.Content.Dx()
 		switch i {
 		case 0:
 			v.preview(paletteBox(x, y, width, heights[i]), a)
@@ -137,7 +130,6 @@ func (v palettePass) inspector(r image.Rectangle, a projectassets.Palette) {
 				}
 			}
 		}
-		y += heights[i]
 	}
 }
 

@@ -35,6 +35,7 @@ type libraryCard struct {
 
 type tileSetLibraryPanel struct {
 	list, reverse, review      bool
+	referencesClosed           bool
 	scale, tile, referenceSlot int
 	searchInput, nameInput     interaction.TextInput
 
@@ -67,21 +68,56 @@ func (e *editor) libraryPalette(project tile.Project) [tile.Colors]byte {
 }
 
 func (e *editor) importNotice(project tile.Project) string {
-	var different [2]bool
+	const unchanged = "Copies indices · keeps game colors"
+	selected := e.setLibrary.tile
+	if selected < 0 || selected >= len(project.Tiles) {
+		return unchanged
+	}
+	var reference, game [2][tile.Colors]byte
+	var compared [2]bool
 	for slot, id := range project.SetForSlot(0).PreviewPaletteIDs {
-		if preview, ok := e.colors.previews.assets[id]; ok && preview.colors != e.mapBank(slot) {
-			different[slot] = true
+		if preview, ok := e.colors.previews.assets[id]; ok {
+			reference[slot], game[slot] = preview.colors, e.mapBank(slot)
+			compared[slot] = true
+		}
+	}
+
+	var different [2]bool
+	var seen [tile.Colors]bool
+	for _, index := range project.Tiles[selected] {
+		if seen[index] {
+			continue
+		}
+		seen[index] = true
+		// A map cell can switch banks, but the pixel has only one index.
+		var matches [2]uint16
+		for slot, ok := range compared {
+			if !ok {
+				continue
+			}
+			want := reference[slot][index]
+			if game[slot][index] != want {
+				different[slot] = true
+			}
+			for i, color := range game[slot] {
+				if color == want {
+					matches[slot] |= 1 << i
+				}
+			}
+		}
+		if matches[0] != 0 && matches[1] != 0 && matches[0]&matches[1] == 0 {
+			return "Copy changes colors · no shared index"
 		}
 	}
 	switch different {
 	case [2]bool{true, true}:
-		return "Game colors differ in slots 0 and 1"
+		return "Copy changes colors in slots 0 and 1"
 	case [2]bool{true, false}:
-		return "Game colors differ in slot 0"
+		return "Copy changes colors in slot 0"
 	case [2]bool{false, true}:
-		return "Game colors differ in slot 1"
+		return "Copy changes colors in slot 1"
 	default:
-		return "Copies indices · keeps game colors"
+		return unchanged
 	}
 }
 
@@ -189,6 +225,7 @@ func (editor *editor) selectLibraryTileSet(entry assetlibrary.Entry) {
 func (editor *editor) selectLocalTileSet(set tile.TileSet) {
 	panel := &editor.setLibrary
 	panel.local, panel.name = set.ID, set.Name
+	panel.referenceSlot = 0
 	panel.preview = tile.Project{}
 	for i, choice := range editorview.TileSetChoices(editor.project) {
 		if choice.ID == set.ID && i < len(panel.locals) {
@@ -374,7 +411,10 @@ func (e *editor) gallery(s *ebiten.Image, l editorLayout, click bool) {
 
 func (e *editor) drawLibraryPreview(s *ebiten.Image, l editorLayout) { e.gallery(s, l, false) }
 
-func (e *editor) drawLibraryInspector(s *ebiten.Image, l editorLayout) { e.libraryPanel(s, l, false) }
+func (e *editor) drawLibraryInspector(s *ebiten.Image, l editorLayout) {
+	e.libraryPanel(s, l, false)
+	e.drawPreviewChoices(s)
+}
 
 func groupCount(n int) string {
 	if n == 1 {
@@ -517,7 +557,10 @@ func (e *editor) libraryPanel(s *ebiten.Image, l editorLayout, click bool) {
 			action = tileLabels["confirm"]
 		}
 	}
-	if !p.publish && e.libraryComparison(s, box(x, y+24, w, apply.Min.Y-34-y-24), click) {
+	details := box(x, y+24, w, apply.Min.Y-34-y-24)
+	if p.publish {
+		e.publicationDetails(s, r, details, click)
+	} else if e.libraryComparison(s, details, click) {
 		return
 	}
 	if s != nil {
@@ -541,34 +584,6 @@ func (e *editor) libraryPanel(s *ebiten.Image, l editorLayout, click bool) {
 			}
 		}
 		e.caption(s, box(x, y, w, 22), fmt.Sprintf("%s  ·  %s  ·  %s", source, tileCountLabel(len(p.preview.Tiles)), name))
-		y += 24
-		if !p.publish {
-			return
-		}
-		height := apply.Min.Y - 34 - y - 50
-		preview := box(x, y, w, height)
-		rect(s, preview, theme.Canvas)
-		z := max(1, min(w, height)/8)
-		palette := e.libraryPalette(p.preview)
-		tilepreview.Draw(s, preview.Min.Add(preview.Size().Sub(image.Pt(z*8, z*8)).Div(2)), z, p.preview.Tiles[p.tile], palette, false)
-		y += height + 3
-		for i, v := range palette {
-			rect(s, box(x+i*w/16, y, w/16-2, 16), tilepreview.Color(v))
-		}
-		info := e.importNotice(p.preview)
-		if p.publish {
-			info = "Includes tiles and assigned previews"
-			if p.review {
-				info = fmt.Sprintf("Publish %d tiles and previews?", len(p.preview.Tiles))
-			}
-			if sheet, ok := e.project.SheetFor(p.local); ok && len(sheet.Groups) > 0 {
-				info = fmt.Sprintf("Sheet · %d × %d · %s", sheet.Columns, sheet.Rows, groupCount(len(sheet.Groups)))
-				if p.review {
-					info = "Publish this sheet and " + groupCount(len(sheet.Groups)) + "?"
-				}
-			}
-		}
-		e.caption(s, box(x, y+19, w, 26), info)
 		return
 	}
 	if !click || !e.cursor.In(apply) {
@@ -653,4 +668,78 @@ func (e *editor) libraryComparison(s *ebiten.Image, r image.Rectangle, click boo
 	}
 	e.caption(s, box(x, r.Max.Y-26, w, 23), e.importNotice(p.preview))
 	return false
+}
+
+// Keep the name and review controls fixed while references are expanded.
+// At the minimum height the bottom browser still previews the selected slot.
+func (e *editor) publicationDetails(s *ebiten.Image, clip, area image.Rectangle, click bool) {
+	p := &e.setLibrary
+	h := ui.ExpansionHeight(ui.DropdownTriggerHeight+44, p.referencesClosed)
+	panel := ui.LayoutExpansion(box(area.Min.X, area.Min.Y, area.Dx(), h))
+	if click && e.cursor.In(panel.Header) {
+		p.referencesClosed = !p.referencesClosed
+		return
+	}
+	theme.DrawExpansion(s, e.face, panel, tileLabels["references"])
+	if !p.referencesClosed {
+		e.publicationReferences(s, clip, panel.Content, click)
+	}
+	if s == nil {
+		return
+	}
+	palette := e.libraryPalette(p.preview)
+	top := area.Min.Y + h + ui.PanelButtonGap
+	bottom := area.Max.Y - 26
+	if p.referencesClosed {
+		tilepreview.DrawStrip(s, box(area.Min.X, bottom-18, area.Dx(), 16), palette)
+		bottom -= 21
+	}
+	if bottom-top >= 32 {
+		preview := box(area.Min.X, top, area.Dx(), bottom-top)
+		rect(s, preview, theme.Canvas)
+		z := min(preview.Dx(), preview.Dy()) / tile.Side
+		tilepreview.Draw(s, preview.Min.Add(preview.Size().Sub(image.Pt(z*tile.Side, z*tile.Side)).Div(2)), z, p.preview.Tiles[p.tile], palette, false)
+	}
+	info := "Includes tiles and assigned previews"
+	if p.review {
+		info = fmt.Sprintf("Publish %d tiles and previews?", len(p.preview.Tiles))
+	}
+	if sheet, ok := e.project.SheetFor(p.local); ok && len(sheet.Groups) > 0 {
+		info = fmt.Sprintf("Sheet · %d × %d · %s", sheet.Columns, sheet.Rows, groupCount(len(sheet.Groups)))
+		if p.review {
+			info = "Publish this sheet and " + groupCount(len(sheet.Groups)) + "?"
+		}
+	}
+	e.caption(s, box(area.Min.X, area.Max.Y-26, area.Dx(), 26), info)
+}
+
+func (e *editor) publicationReferences(s *ebiten.Image, clip, body image.Rectangle, click bool) {
+	p := &e.setLibrary
+	x, y := body.Min.X, body.Min.Y
+	for slot := range 2 {
+		b := box(x+slot*60, y, 56, ui.DropdownTriggerHeight)
+		if click && e.cursor.In(b) {
+			p.referenceSlot = slot
+			return
+		}
+		if s != nil {
+			e.button(s, b, fmt.Sprintf("Slot %d", slot), slot == p.referenceSlot)
+			ui.Hint(s, b, "Choose a publication reference for "+e.slotLabel(slot))
+		}
+	}
+	selector := box(x+120, y, body.Dx()-120, ui.DropdownTriggerHeight)
+	e.previewTrigger(s, clip, selector, p.referenceSlot, click)
+	if s == nil {
+		return
+	}
+	ui.Hint(s, selector, "Choose a library reference for this tile set · Game colors stay unchanged")
+	for i, label := range []string{"Reference", "Game"} {
+		yy := selector.Max.Y + 2 + i*19
+		colors := e.mapBank(p.referenceSlot)
+		if i == 0 {
+			colors = e.libraryPalette(p.preview)
+		}
+		e.caption(s, box(x, yy, 78, 18), label)
+		tilepreview.DrawStrip(s, box(x+80, yy+3, body.Dx()-80, 12), colors)
+	}
 }

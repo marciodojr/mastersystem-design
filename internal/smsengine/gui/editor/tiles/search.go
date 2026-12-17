@@ -36,7 +36,10 @@ func (e *editor) editSearch(in interaction.Input, field *interaction.TextInput, 
 	if change != nil && e.recordSearch != nil {
 		e.recordSearch(func(redo bool) {
 			e.typing.End()
-			if library {
+			if field == &e.groups.search {
+				e.groups.query = change.Restore(field, redo)
+				e.groups.applySearch()
+			} else if library {
 				p := &e.setLibrary
 				p.query = change.Restore(&p.searchInput, redo)
 				if p.publish {
@@ -71,7 +74,7 @@ func (v *View) OnSearchEdit(record func(func(bool))) { v.recordSearch = record }
 func (v *View) SearchFocused() bool {
 	switch v.mode() {
 	case tileModeEditor:
-		return v.browser.sheets.search.Focused()
+		return v.groups.search.Focused() || v.browser.sheets.search.Focused()
 	case tileModeLibrary:
 		return v.setLibrary.focus == librarySearch && v.setLibrary.searchInput.Focused()
 	}

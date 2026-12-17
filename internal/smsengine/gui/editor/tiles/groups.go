@@ -7,14 +7,8 @@ import (
 	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
-)
-
-const (
-	groupHeader = 132
-	groupRow    = 54
 )
 
 func (e *editor) selectedRegion() image.Rectangle {
@@ -41,11 +35,6 @@ func (e *editor) groupAction(action string, index int) {
 	d := e.sheet
 	s := d.layout
 	region := e.selectedRegion()
-	if action == "colors" {
-		d.groupsOpen = false
-		e.colors.scroll = 0
-		return
-	}
 	if action == "frame" && e.art.selection.Empty() {
 		// Use the existing size preview when adding blank margins.
 		e.arrangement = &s
@@ -137,8 +126,6 @@ func (e *editor) acceptGroupName(edit *setNameEdit) {
 	e.reviewSheet(next, err)
 }
 
-// Render and hit-test the same scrollable inspector rows. Pose thumbnails share
-// a scale and a bottom-center origin so frame-to-frame movement stays visible.
 func (e *editor) groupPanel(screen *ebiten.Image, r image.Rectangle, click func(image.Rectangle, string, bool) bool) {
 	d := e.sheet
 	s := d.layout
@@ -147,8 +134,15 @@ func (e *editor) groupPanel(screen *ebiten.Image, r image.Rectangle, click func(
 	if active < 0 {
 		active = slices.IndexFunc(s.Groups, func(g tile.SheetGroup) bool { return g.Bounds() == sel })
 	}
-	button := func(i int, id string, on bool) bool {
-		b := box(r.Min.X+(i%2)*(r.Dx()/2), r.Min.Y+(i/2)*32, r.Dx()/2-3, 28)
+	button := func(i int, id string, enabled, on bool) bool {
+		b := box(r.Min.X+(i%2)*(r.Dx()/2), r.Min.Y+groupActionTop+(i/2)*32, r.Dx()/2-3, 28)
+		if !enabled {
+			if screen != nil && b.Overlaps(screen.Bounds()) {
+				theme.DrawCenteredButton(screen, e.face, b, sheetLabel(id), ui.ButtonDisabled, 1)
+				ui.Hint(screen, b, sheetHint(id))
+			}
+			return false
+		}
 		hit := click(b, sheetLabel(id), on)
 		if screen != nil {
 			ui.Hint(screen, b, sheetHint(id))
@@ -158,94 +152,17 @@ func (e *editor) groupPanel(screen *ebiten.Image, r image.Rectangle, click func(
 		}
 		return hit
 	}
-	for i, id := range []string{"colors", "newGroup", "slice", "frame"} {
-		if button(i, id, false) {
-			return
-		}
+	pose := active >= 0 && s.Groups[active].PoseOnly
+	visibility := "pose"
+	if pose {
+		visibility = "visible"
 	}
-	if active >= 0 {
-		pose := s.Groups[active].PoseOnly
-		id := "pose"
-		if pose {
-			id = "visible"
-		}
-		if button(4, "renameGroup", false) || button(5, "removeGroup", false) || button(6, id, pose) {
-			return
-		}
+	if button(0, "newGroup", !sel.Empty(), false) || button(1, visibility, active >= 0, pose) ||
+		button(2, "slice", !sel.Empty(), false) || button(3, "frame", true, false) ||
+		button(4, "renameGroup", active >= 0, false) || button(5, "removeGroup", active >= 0, false) {
+		return
 	}
-	maxSide := 1
-	for _, g := range s.Groups {
-		maxSide = max(maxSide, g.Width, g.Height)
-	}
-	for i := -1; i < len(s.Groups); i++ {
-		b := box(r.Min.X, r.Min.Y+groupHeader+(i+1)*groupRow, r.Dx(), groupRow-4)
-		if screen != nil && !b.Overlaps(screen.Bounds()) {
-			continue
-		}
-		region := image.Rect(0, 0, s.Columns, s.Rows)
-		name := sheetLabel("whole")
-		side := max(s.Columns, s.Rows)
-		if i >= 0 {
-			g := s.Groups[i]
-			region = g.Bounds()
-			name = g.Name
-			side = maxSide
-			if g.PoseOnly {
-				name += " · Pose"
-			}
-		}
-		if click(b, "", i == active && i >= 0 || i < 0 && active < 0 && sel == region) {
-			d.focusedGroup = 0
-			if i >= 0 {
-				d.focusedGroup = s.Groups[i].ID
-			}
-			e.focusGroup(region)
-			return
-		}
-		if screen == nil {
-			continue
-		}
-		e.caption(screen, box(b.Min.X+54, b.Min.Y, b.Dx()-56, b.Dy()), name)
-		ui.Hint(screen, b, fmt.Sprintf("Select %s · %d × %d tiles", name, region.Dx(), region.Dy()))
-		e.groupPreview(screen, b, region, side)
-	}
-}
-
-func (e *editor) groupPreview(screen *ebiten.Image, b, r image.Rectangle, side int) {
-	d := e.sheet
-	size := max(1, 44/side)
-	// Downsample large sheets to the same small preview area.
-	scale := max(1, size/8)
-	if size >= 8 {
-		size = scale * 8
-	}
-	x0, y0 := b.Min.X+25-r.Dx()*size/2, b.Max.Y-3-r.Dy()*size
-	for y := range r.Dy() {
-		for x := range r.Dx() {
-			i := (y+r.Min.Y)*d.layout.Columns + x + r.Min.X
-			if i >= len(d.pixels) {
-				continue
-			}
-			pos := image.Pt(x0+x*size, y0+y*size)
-			bank := e.sheetPalette(i)
-			if size < 8 && !pos.In(box(b.Min.X, b.Min.Y, 50, b.Dy())) {
-				continue
-			}
-			if e.spritePreview() {
-				tilepreview.Checkerboard(screen, box(pos.X, pos.Y, size, size), 4)
-			}
-			if size >= 8 {
-				tilepreview.Draw(screen, pos, scale, d.pixels[i], bank, e.spritePreview())
-			} else {
-				for py := range size {
-					for px := range size {
-						ink := d.pixels[i][py*8/size*8+px*8/size]
-						if ink != 0 || !e.spritePreview() {
-							rect(screen, box(pos.X+px, pos.Y+py, 1, 1), tilepreview.Color(bank[ink]))
-						}
-					}
-				}
-			}
-		}
+	if screen != nil {
+		e.drawGroupGrid(screen, r, active)
 	}
 }

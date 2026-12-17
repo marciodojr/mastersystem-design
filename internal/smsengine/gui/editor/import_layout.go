@@ -35,7 +35,7 @@ type importLayout struct {
 	rail, inspector, body image.Rectangle
 	toolbar               ui.EditorToolbar
 	tools                 []string
-	sectionBodies         [len(importSections)]image.Rectangle
+	sections              [len(importSections)]ui.Expansion
 	panel                 ui.CanvasPanel
 	options               ui.PanelOptions
 	bar                   ui.Scrollbar
@@ -76,13 +76,9 @@ func (a *artImport) layout(size image.Point) importLayout {
 			}
 		}
 	}
-	const headerRow = ui.PanelHeaderHeight + ui.PanelButtonGap
 	extent := ui.PanelButtonGap
 	for _, s := range sections {
-		extent += headerRow
-		if !a.collapsed[s.id] {
-			extent += ui.PanelPadding + s.height
-		}
+		extent += ui.ExpansionHeight(s.height, a.collapsed[s.id]) + ui.PanelButtonGap
 	}
 	l.options = ui.PanelOptions{Scrollable: true, ViewportExtent: l.body.Dy(), ContentExtent: extent}
 	l.bar = a.panel.Layout(l.body, l.options).Scrollbar
@@ -92,17 +88,17 @@ func (a *artImport) layout(size image.Point) importLayout {
 	option := func(y, i, n int) image.Rectangle { return ui.PanelButtonBounds(area, y, i, n, importOptionHeight) }
 	y := ui.PanelButtonGap
 	for i, s := range sections {
-		header := ui.PanelButtonBounds(area, y, 0, 1, ui.PanelHeaderHeight)
-		header.Min.X -= ui.PanelButtonGap
-		header.Max.X += ui.PanelButtonGap
-		l.controls[s.id] = header
-		if a.collapsed[s.id] {
-			y += headerRow
+		bounds := ui.PanelButtonBounds(area, y, 0, 1, ui.ExpansionHeight(s.height, a.collapsed[s.id]))
+		bounds.Min.X -= ui.PanelButtonGap
+		bounds.Max.X += ui.PanelButtonGap
+		panel := ui.LayoutExpansion(bounds)
+		l.controls[s.id] = panel.Header
+		l.sections[i] = panel
+		if panel.Body.Empty() {
+			y += bounds.Dy() + ui.PanelButtonGap
 			continue
 		}
-		// The body begins at the title, with padding inside and a gap before the next title.
-		y += ui.PanelHeaderHeight + ui.PanelPadding
-		l.sectionBodies[i] = image.Rect(header.Min.X, header.Max.Y, header.Max.X, area.Min.Y+y+s.height)
+		y = panel.Content.Min.Y - area.Min.Y
 		switch s.id {
 		case "info":
 			l.summary = image.Rect(area.Min.X+ui.PanelPadding, area.Min.Y+y, area.Max.X-ui.PanelPadding, area.Min.Y+y+s.height-8)

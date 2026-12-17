@@ -7,9 +7,9 @@ groups:
     - {id: undo, label: "Undo"}
     - {id: redo, label: "Redo"}
   sheet:
-    - {id: groups, label: "Groups", hint: "Manage named regions and compare poses"}
-    - {id: colors, label: "Colors", hint: "Return to the color inspector"}
-    - {id: newGroup, label: "Name region", hint: "Create a group from the selected tile rectangle"}
+    - {id: findGroup, label: "Find group", hint: "Filter groups by name"}
+    - {id: groupGrid, label: "Grid", hint: "Show borders around group pictures"}
+    - {id: newGroup, label: "Create group", hint: "Create a group from the selected tile rectangle"}
     - {id: slice, label: "Slice sheet", hint: "Use the selection size to divide the sheet into frames"}
     - {id: frame, label: "Set bounds", hint: "Crop to the selection or clear it to resize with blank margins"}
     - {id: whole, label: "Whole set", hint: "Select the entire saved sheet"}
@@ -60,8 +60,8 @@ groups:
     - {id: colors, label: "Palette"}
     - {id: undo, label: "Undo draft edit"}
     - {id: redo, label: "Redo draft edit"}
-    - {id: selectPixels, label: "Select a pixel rectangle"}
-    - {id: selectTiles, label: "Select a tile rectangle"}
+    - {id: selectPixels, label: "Select pixels"}
+    - {id: selectTiles, label: "Select tiles"}
     - {id: line, label: "Select a line"}
     - {id: wand, label: "Select connected pixels of the same ink"}
     - {id: fillSelection, label: "Fill selection · Enter · Shift+click for outline"}
@@ -133,5 +133,6 @@ labels:
   empty_redo: "Nothing to redo"
   name: "Set name"
   import_set: "Import set and open in Editor"
+  references: "Library references"
   review: "Review publication"
   confirm: "Confirm publication"

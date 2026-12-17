@@ -58,7 +58,7 @@ To draw from scratch, choose **Project tile sets → New tile set** in the botto
 
 Use **Project tile sets → Resize tile set** to preview a new size. Shrinking cuts cells from the right and bottom. Growing adds blank tiles. **Resize** keeps the top-left corner fixed. Tiles undo restores the previous sheet. Patterns already allocated to slots remain available to existing rooms.
 
-In a narrow Tiles Editor window, Fit, Pixel grid and Tile boundaries move together to a second toolbar row. Swap colors stays in **Active colors**. Hover over an icon to see its action and any shortcuts. **Pixel grid** is available at **20× zoom and above**. Zooming out hides the lines and disables the button. Zoom back in to restore your previous setting. **Tile boundaries** works independently. The artwork opens centered. Scroll vertically with the wheel, horizontally with **Shift+wheel**, and zoom at the pointer with **Ctrl+wheel**. Press **F** to fit and recenter the artwork.
+In a narrow Tiles Editor window, Fit, Pixel grid and Tile boundaries move together to a second toolbar row. Swap colors stays in **Colors**. Hover over an icon to see its action and any shortcuts. **Pixel grid** is available at **20× zoom and above**. Zooming out hides the lines and disables the button. Zoom back in to restore your previous setting. **Tile boundaries** works independently. The artwork opens centered. Scroll vertically with the wheel, horizontally with **Shift+wheel**, and zoom at the pointer with **Ctrl+wheel**. Press **F** to fit and recenter the artwork.
 
 **Project tile sets** shows each set in its saved arrangement, including orientation and palette choices. The first set opens automatically. Search by name, click a card or use the arrow keys. Drag the divider up to reveal more rows. Sheets with no allocated patterns work the same way. Point at a card and use Ctrl+wheel (Command+wheel on macOS) or + and − to resize previews.
 
@@ -70,7 +70,7 @@ The second open tile set reveals tabs. Select a tab to restore its zoom and pan.
 
 When a set has no saved layout, the editor lays it out in slot order with up to eight columns. Drawing in the empty end of a partial row with Pencil fills out the rectangle. Choose **Save** to keep the layout.
 
-1. Open **Tile information** to see the active column and row. Use **Ctrl+wheel** for zoom and **F** to fit.
+1. Expand **Selection** to see the active column and row, ink count and selection dimensions. Use **Ctrl+wheel** for zoom and **F** to fit.
 2. Choose **Select pixels** (**M**) or **Select tiles** (**Shift+M**). As in Import, a drag replaces the selection. **Ctrl+click** or **Ctrl+drag** toggles part of it. Blue shading and dashed edges mark selected tiles. You can paint or clear them without changing the gaps. Select a rectangle for copy, paste or transforms. **Esc** clears the selection. With no selection the entire sheet is editable.
 3. Choose **B** for Pencil and draw across a join. A quick drag paints through the release pixel in a single stroke. Repeated or mirrored drawings stay independent.
 4. Change one of three identical tiles, save and open **Log**. Look for **Saved artwork** under TILES. The sheet goes from one unique pattern to two. Paint it back to the original to return to one.
@@ -82,7 +82,8 @@ When a set has no saved layout, the editor lays it out in slot order with up to 
 #### Fill, group and frame a drawing
 
 - Choose a [selection tool](#paint-and-select) and use the bucket on the top toolbar to fill it. Choose another ink and fill again to recolor the same area.
-- Open **Groups** above the color controls. Select a tile rectangle, choose **Name region**, enter a unique name and press **Enter**. Choose a group to select its rectangle again. **Rename** edits the name. **Remove** keeps the artwork. **Colors** brings back the palette.
+- Expand **Groups** below **Selection**. Select a rectangle of whole tiles, choose **Create group**, enter a unique name and press **Enter**. Hover over a picture to see its name and dimensions. Click it to select its rectangle again. The first picture selects the whole set. Pose-only groups appear here even when hidden in Map. **Rename** edits the name. **Remove** keeps the artwork. Collapse **Groups** to make more room for the palette.
+- The preview shows the selected artwork, group name, tile set and dimensions. A new whole-tile rectangle appears as **Selection** until named. Use **Find group** to filter pictures by name and the **Grid** icon beside it to toggle borders. Scroll over the pictures for more groups or use the canvas zoom shortcut to resize them. The selected picture stays highlighted with borders off.
 - For a regular grid, select one frame to define its width and height. **Slice sheet** divides the entire sheet from the upper left using those dimensions. Type a prefix, press **Enter** and check the row order and count. Confirm to create all groups in one edit or press **Esc** to cancel. Partial frames are rejected.
 - Compare poses using the bottom center of each thumbnail as the common origin. Scroll the inspector to reach more groups. Choose **Pose only** to hide the selected group from Map. **Show in Map** restores it. The whole sheet remains available.
 - To keep a rectangle including its blank margins, select it with **Shift+M** and choose **Set bounds**. Confirm the crop or cancel it. Every group must fit inside the new rectangle. To add blank margins on the right or bottom, clear the selection and choose **Set bounds** to open the resize preview.
@@ -98,7 +99,7 @@ Click the room at the top-left corner of the desired placement. Drag to repeat t
 
 **Set only** keeps a large sheet editable even when its patterns exceed the available background slots. The import review shows these as **stored**. New blank sheets also start in project storage. The browser includes sheets with stored patterns. Placement gives each selected position a stable reference and checks the 448-slot total across rooms after reuse, including generated patterns. If a selection exceeds capacity, choose fewer tiles. You can publish a drawing before placing it.
 
-To place part of a drawing, select a rectangle in **Tiles → Groups** and choose **Name region**. Open the destination room in **Map** and select its picture in **Brush**. For separated objects, make a group for each or use **Skip blanks** if the gaps are blank.
+To place part of a drawing, select a rectangle in **Tiles → Groups** and choose **Create group**. Open the destination room in **Map** and select its picture in **Brush**. For separated objects, make a group for each or use **Skip blanks** if the gaps are blank.
 
 Hold the mouse button to preview your stroke. The canvas shows how many room cells changed and how many of the 448 background patterns the project would use after reuse. Press **Esc** to cancel. Release to place the group and see the count in the status bar. If the stroke exceeds capacity, release restores the original room. Choose a smaller group or reduce the number of distinct patterns, then try again.
 
@@ -158,12 +159,12 @@ The first command reports per-set counts under `sheets` and shows how many missi
 
 ### Inspect colors and save
 
-**Inks** shows the game slot number, palette name and 16 swatches for the tile under the pencil. Move off the canvas to see the active tile’s colors. Scroll the inspector to reach more sections or click a header to fold it.
+**Colors** shows the game slot number, palette name and 16 swatches for the tile under the pencil. Move off the canvas to see the active tile’s colors. Scroll the inspector to reach more sections or click a header to fold it.
 
 1. Choose primary and secondary inks with left and right click. Painting writes the ink number and preserves each existing cell’s slot. New cells inherit the active tile’s slot, or slot 0 on an empty sheet. New placements of the same position follow its edits.
-2. To change default colors, choose **Select tiles**, drag a rectangle or choose **Select all**, then click a named game slot. **Mixed** means the selected tiles use both slots. For example, select just a tree’s crown to give the leaves a different palette from the trunk. This changes future placements with **Use tile colors**. Existing map cells keep their slots.
-3. To edit the primary ink itself, click the Palettes icon next to Swap in **Active colors**. Check the [palette’s usage](use-asset-library.md#edit-and-share-palettes) before changing it. If both slots use the same palette, both will change.
-4. Expand **Library references** to compare a set’s published colors with game colors. Each selector saves a reference for that slot. Choose **Game colors** to clear it. **Missing** means the reference is unavailable. Drawing and builds still use game colors. **Copy to project** makes an editable copy and leaves both slots alone.
+2. To change default colors, choose **Select tiles** and expand **Selection**. Drag a rectangle or choose **Select all**, then click a named game slot. **Mixed** means the selected tiles use both slots. For example, select just a tree’s crown to give the leaves a different palette from the trunk. This changes future placements with **Use tile colors**. Existing map cells keep their slots.
+3. To edit the primary ink itself, click the Palettes icon next to Swap in **Colors**. Check the [palette’s usage](use-asset-library.md#edit-and-share-palettes) before changing it. If both slots use the same palette, both will change.
+4. In **Tiles → Library → Publish**, select the local tile set. Under **Library references**, choose a slot and a published palette to compare its colors with the game colors. If a reference is **Missing**, replace it or choose **Game colors** to clear it. Drawing and builds still use game colors. To import an editable palette, use **Palettes → Library → Browse**.
 
 Choose **Save** to write the tiles, palette, per-set preview references and preview layout to `smsengine.json`. Open **Emulator** and choose **Build & Play** to use the saved assets declared by the project. [Build-time controls](../frontend-guide.md#tile-editor-mode-configuration) · [Generate tiles](generate-assets.md#generate-a-hazard-tile) · [Share tile sets](use-asset-library.md#import-and-publish-tile-sets)
 

@@ -134,11 +134,11 @@ func generateTileModes(data []byte) ([]byte, error) {
 		}
 		fmt.Fprintln(&source, "},")
 	}
-	fmt.Fprintln(&source, "}\nvar tileSections = []tileSection{")
+	fmt.Fprintln(&source, "}\nvar tileSections = [...]tileSection{")
 	sections := map[string]bool{}
 	for _, section := range config.Sections {
 		switch section.ID {
-		case "preview", "colors", "palette", "selected_slots", "references", "info":
+		case "colors", "selection", "groups", "preview":
 		default:
 			return nil, fmt.Errorf("unknown tile section %q", section.ID)
 		}

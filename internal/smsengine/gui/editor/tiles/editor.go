@@ -57,6 +57,7 @@ type editor struct {
 	canResumeImport  func() bool
 	recordSearch     func(func(bool))
 	typing           interaction.TextRun
+	groups           groupBrowser
 	sheet            *sheetView
 	Events           interaction.Input
 	tileSession
@@ -163,6 +164,9 @@ func (editor *editor) UpdateAt(x, y int) error {
 	}
 	if editor.docks[editor.mode()].resizing {
 		editor.dockInput(layout, false)
+		return nil
+	}
+	if editor.mode() == tileModeEditor && editor.browser.menu == "" && editor.groupInput(layout, clicked) {
 		return nil
 	}
 	if editor.mode() == tileModeEditor && editor.browserInput(layout, clicked) {

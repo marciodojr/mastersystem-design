@@ -20,19 +20,16 @@ type toolSection struct {
 
 type toolBox struct {
 	*toolSection
-	header, Body image.Rectangle
+	panel ui.Expansion
+	Body  image.Rectangle
 }
 
 func (r *Room) toolHeight(s *toolSection) int {
-	h := InspectorControl + inspectorGap
-	if r.SectionToggles[s.ID] == s.Collapsed {
-		if s.ID == "instance" && r.SelectedEntity == "" {
-			h += 32
-		} else {
-			h += s.Height
-		}
+	height := s.Height
+	if s.ID == "instance" && r.SelectedEntity == "" {
+		height = 32
 	}
-	return h
+	return ui.ExpansionHeight(height, r.SectionToggles[s.ID] != s.Collapsed)
 }
 
 func (l Layout) Section(id string) toolBox {
@@ -165,14 +162,7 @@ func (w *Editor) toolLabel(screen *ebiten.Image, box image.Rectangle, y int, lab
 
 func (w *Editor) drawToolSections(screen *ebiten.Image, l Layout, graphics tile.Project) {
 	for _, s := range l.Tools {
-		marker := "−  "
-		if s.Body.Empty() {
-			marker = "+  "
-		}
-		ui.FillRect(screen, s.header, theme.Control)
-		ui.Pointer(screen, s.header)
-		ui.SectionHint(screen, s.header, s.Label, s.Body.Empty())
-		w.Label(screen, marker+s.Label, s.header.Min.X+6, s.header.Min.Y+4, theme.Text)
+		theme.DrawExpansion(screen, w.Face.Source, s.panel, s.Label)
 		if s.Body.Empty() || !s.Body.Overlaps(l.Clip) {
 			continue
 		}
@@ -189,7 +179,7 @@ func (w *Editor) drawToolSections(screen *ebiten.Image, l Layout, graphics tile.
 
 func (w *Editor) clickToolSection(cursor image.Point, l Layout) bool {
 	for _, s := range l.Tools {
-		if cursor.In(s.header) {
+		if cursor.In(s.panel.Header) {
 			w.Room.ToggleSection(s.ID)
 			return true
 		}

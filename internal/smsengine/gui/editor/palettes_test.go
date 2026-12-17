@@ -5,9 +5,11 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/assetlibrary"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/view"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/history"
 )
 
@@ -272,7 +274,7 @@ func TestOpenTilePalette(t *testing.T) {
 	p.Library = assetlibrary.Library{Dir: t.TempDir()}
 	_, cols, _ := w.tiles.ArtworkLayout(w.ContentBounds().Size(), 108)
 	panel := cols.Right.Inset(8).Add(w.ContentBounds().Min)
-	open := image.Pt(panel.Max.X-ui.IconOnlyButtonSize*3/2-ui.ButtonMargin, panel.Min.Y+88+28+ui.IconOnlyButtonSize/2)
+	open := image.Pt(panel.Max.X-ui.IconOnlyButtonSize*3/2-ui.ButtonMargin, panel.Min.Y+ui.PanelHeaderHeight+ui.PanelPadding+ui.IconOnlyButtonSize/2)
 	p.Browse, p.Publish, p.Folded[1] = true, true, true
 	p.Query = "hidden"
 	importClick(t, w, open)
@@ -379,6 +381,42 @@ func TestRoomUndoKeepsLaterPaletteAssignment(t *testing.T) {
 		g, _ := w.tiles.Snapshot()
 		if r.Visual[1][1] != want || !reflect.DeepEqual(expected, p.Catalog) || g.Palette != expected.Assets[1].Colors || r.AlternatePalette != nil {
 			t.Fatal("room history must only restore the placed cell", redo)
+		}
+	}
+}
+
+func TestPaletteExpansionHeaders(t *testing.T) {
+	w := openGraphicsFixture(t, "gotiles")
+	w.selectTab(shell.PalettesTab)
+	p := &w.palettes
+	before := p.Catalog.Clone()
+	for _, size := range []image.Point{{848, 620}, {1160, 820}} {
+		w.Layout(size.X, size.Y)
+		content := w.ContentBounds()
+		start := p.Layout(content).Inspector.Inset(10).Min
+		click := func(y int) {
+			t.Helper()
+			in := interaction.Input{Cursor: start.Add(image.Pt(8, y)), Left: interaction.Button{Clicked: true, Down: true}}
+			if err := p.Update(view.Input{Events: in, Content: content}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		step := ui.PanelHeaderHeight + ui.PanelButtonGap
+		for i := range 3 {
+			click(i*step + ui.PanelHeaderHeight - 1)
+		}
+		if p.Folded != [3]bool{true, true, true} {
+			t.Fatal("collapsed headers", size, p.Folded)
+		}
+		click(ui.PanelHeaderHeight + 1)
+		if p.Folded != [3]bool{true, true, true} {
+			t.Fatal("gap toggled a section")
+		}
+		for i := 2; i >= 0; i-- {
+			click(i * step)
+		}
+		if p.Folded != [3]bool{} || !reflect.DeepEqual(before, p.Catalog) || w.hasUnsavedChanges() {
+			t.Fatal("expanding panels changed palettes", size)
 		}
 	}
 }

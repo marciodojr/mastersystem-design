@@ -542,8 +542,15 @@ func TestBrushIconsStayWithGroupPreview(t *testing.T) {
 		w.Layout(size.X, size.Y)
 		l := w.Map.Layout()
 		art, info := l.BrushPreview, l.BrushInfo
-		if art.Empty() || art.Max.X != info.Min.X || art.Min.Y != info.Min.Y || art.Max.Y != info.Max.Y || art.Dx() != l.BrushSection.Dx()/2 || info.Max.X != l.BrushSection.Max.X {
+		body := ui.LayoutExpansion(l.BrushSection).Content
+		if art.Empty() || art.Max.X != info.Min.X || art.Min.Y != info.Min.Y || art.Max.Y != info.Max.Y || art.Min != body.Min || art.Dx() != body.Dx()/2 || info.Max.X != body.Max.X {
 			t.Fatalf("%v: uneven brush preview %v %v", size, art, info)
+		}
+		grid, skip := l.PickerOption(0), l.PickerOption(1)
+		if grid.Size() != ui.IconOnly.Size() || grid.Min.Y != l.Search.Min.Y || grid.Max.Y != l.Search.Max.Y ||
+			grid.Min.X != l.Search.Max.X+ui.ToolbarButtonGap || !grid.In(l.Clip) || grid.Max.Y >= l.PickerPanel.Min.Y ||
+			skip.Overlaps(l.Filter) || skip.Max.Y >= l.Search.Min.Y {
+			t.Fatal("group search or grid button overlap", size, l.Search, grid, l.Filter, skip)
 		}
 		choices := []image.Rectangle{l.PaintTarget(0), l.PaintTarget(1), l.PriorityButton(0), l.PriorityButton(1)}
 		var transforms []image.Rectangle
@@ -562,6 +569,12 @@ func TestBrushIconsStayWithGroupPreview(t *testing.T) {
 		}
 		click := func(p image.Point) { w.Map.UpdateRoom(p, true, true); w.Map.UpdateRoom(p, false, false) }
 		click(mapPaintTargetBounds(t, l, mapeditor.PaintScenery).Min)
+		hidden, canvasHidden := r.Browser.HideGrid, r.HideGrid
+		click(grid.Min.Add(image.Pt(3, 3)))
+		if r.Browser.HideGrid == hidden || r.HideGrid != canvasHidden || r.Dirty {
+			t.Fatal("group grid toggle changed canvas or project")
+		}
+		click(grid.Min.Add(image.Pt(3, 3)))
 		previous := r.BrushName()
 		w.Map.StepBrush(1, l)
 		if r.BrushName() == previous || r.Tool != mapeditor.PaintScenery || r.Dirty {

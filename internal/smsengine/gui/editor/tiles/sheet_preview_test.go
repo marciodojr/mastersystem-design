@@ -31,7 +31,7 @@ func TestSheetPreviewIsPerTabAndReadOnly(t *testing.T) {
 	v.tool = "select_tiles"
 	v.dispatch("select_all", v.layout())
 	selection := v.art.selection
-	if v.sheetPalette(0) != p.Palette || v.sheetPalette(1) != alt || !v.visibleSection("selected_slots") {
+	if v.sheetPalette(0) != p.Palette || v.sheetPalette(1) != alt || !v.showSlotControls() {
 		t.Fatal("background must follow the two stored slots")
 	}
 	for _, size := range []image.Point{{X: 1160, Y: 820}, {X: 848, Y: 620}} {
@@ -52,7 +52,7 @@ func TestSheetPreviewIsPerTabAndReadOnly(t *testing.T) {
 			v.Events = interaction.Input{}
 		}
 		click(1)
-		if !v.spritePreview() || v.sheetPalette(0) != alt || v.sheetPalette(1) != alt || v.inkSlot(l) != 1 || v.palette() != alt || v.visibleSection("selected_slots") {
+		if !v.spritePreview() || v.sheetPalette(0) != alt || v.sheetPalette(1) != alt || v.inkSlot(l) != 1 || v.palette() != alt || v.showSlotControls() {
 			t.Fatal("sprite must show palette 1 throughout")
 		}
 		v.applySlot(1)

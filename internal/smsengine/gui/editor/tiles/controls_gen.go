@@ -10,9 +10,9 @@ var historyOps = tileControls{
 	{id: "redo", label: "Redo", hint: ""},
 }
 var sheetOps = tileControls{
-	{id: "groups", label: "Groups", hint: "Manage named regions and compare poses"},
-	{id: "colors", label: "Colors", hint: "Return to the color inspector"},
-	{id: "newGroup", label: "Name region", hint: "Create a group from the selected tile rectangle"},
+	{id: "findGroup", label: "Find group", hint: "Filter groups by name"},
+	{id: "groupGrid", label: "Grid", hint: "Show borders around group pictures"},
+	{id: "newGroup", label: "Create group", hint: "Create a group from the selected tile rectangle"},
 	{id: "slice", label: "Slice sheet", hint: "Use the selection size to divide the sheet into frames"},
 	{id: "frame", label: "Set bounds", hint: "Crop to the selection or clear it to resize with blank margins"},
 	{id: "whole", label: "Whole set", hint: "Select the entire saved sheet"},
@@ -70,8 +70,8 @@ var importerOps = tileControls{
 	{id: "colors", label: "Palette", hint: ""},
 	{id: "undo", label: "Undo draft edit", hint: ""},
 	{id: "redo", label: "Redo draft edit", hint: ""},
-	{id: "selectPixels", label: "Select a pixel rectangle", hint: ""},
-	{id: "selectTiles", label: "Select a tile rectangle", hint: ""},
+	{id: "selectPixels", label: "Select pixels", hint: ""},
+	{id: "selectTiles", label: "Select tiles", hint: ""},
 	{id: "line", label: "Select a line", hint: ""},
 	{id: "wand", label: "Select connected pixels of the same ink", hint: ""},
 	{id: "fillSelection", label: "Fill selection · Enter · Shift+click for outline", hint: ""},
@@ -149,6 +149,7 @@ var tileLabels = map[string]string{
 	"empty_redo":    "Nothing to redo",
 	"name":          "Set name",
 	"import_set":    "Import set and open in Editor",
+	"references":    "Library references",
 	"review":        "Review publication",
 	"confirm":       "Confirm publication",
 }

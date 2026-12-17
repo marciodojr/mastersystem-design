@@ -93,17 +93,7 @@ func (w *workspace) drawImport(screen *ebiten.Image) {
 	theme.DrawScrollbar(screen, l.bar)
 	target = screen.SubImage(l.body).(*ebiten.Image)
 	for i, section := range importSections {
-		r := l.controls[section.id]
-		marker := "−  "
-		if a.collapsed[section.id] {
-			marker = "+  "
-		} else {
-			ui.FillRect(target, l.sectionBodies[i], theme.Background)
-		}
-		ui.FillRect(target, r, theme.Control)
-		ui.Pointer(target, r)
-		ui.SectionHint(target, r, label(section.id), a.collapsed[section.id])
-		w.Label(target, marker+label(section.id), r.Min.X+ui.PanelButtonGap, r.Min.Y+4, theme.Text)
+		theme.DrawExpansion(target, w.Face.Source, l.sections[i], label(section.id))
 	}
 	if !a.collapsed["info"] {
 		w.drawImportSummary(target, l)

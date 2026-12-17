@@ -42,22 +42,19 @@ func (e *editor) refreshPreviews() {
 	}
 }
 
-func (e *editor) previewIDs() [2]string {
-	return e.activeSet().PreviewPaletteIDs
-}
-
-func (e *editor) assignPreview(slot int, id string) {
-	current := e.activeSet()
-	if current.PreviewPaletteIDs[slot] == id {
-		return
-	}
+// Publish can be showing a different set from the open drawing tab.
+func (e *editor) assignPreview(setID tile.SetID, slot int, id string) {
 	e.project.EnsureCatalog()
-	for i, set := range e.project.Catalog.Sets {
-		if set.ID == current.ID {
-			e.project.Catalog.Sets[i].PreviewPaletteIDs[slot] = id
-			e.markDirty()
-			return
+	for i := range e.project.Catalog.Sets {
+		set := &e.project.Catalog.Sets[i]
+		if set.ID != setID {
+			continue
 		}
+		if set.PreviewPaletteIDs[slot] != id {
+			set.PreviewPaletteIDs[slot] = id
+			e.markDirty()
+		}
+		return
 	}
 }
 
@@ -77,7 +74,7 @@ func (e *editor) previewTrigger(s *ebiten.Image, clip, b image.Rectangle, slot i
 	}
 	p := &e.colors.previews
 	menu := ui.NewDropdown(b)
-	id := e.previewIDs()[slot]
+	id := e.setLibrary.preview.SetForSlot(0).PreviewPaletteIDs[slot]
 	if s != nil {
 		theme.DrawDropdown(s, e.face, menu, p.label(id), p.open && p.slot == slot)
 		return
@@ -111,7 +108,7 @@ func (e *editor) previewInput(clicked bool) {
 	p.first = min(max(0, p.first-int(wheel)), len(p.ids)-n)
 	if clicked {
 		if row := p.menu.RowAt(e.cursor, n); row >= 0 {
-			e.assignPreview(p.slot, p.ids[p.first+row])
+			e.assignPreview(e.setLibrary.local, p.slot, p.ids[p.first+row])
 		}
 		p.open = false
 	}
@@ -122,7 +119,7 @@ func (e *editor) drawPreviewChoices(s *ebiten.Image) {
 	if !p.open {
 		return
 	}
-	current := e.previewIDs()[p.slot]
+	current := e.setLibrary.preview.SetForSlot(0).PreviewPaletteIDs[p.slot]
 	for row := range p.menu.VisibleRows(len(p.ids)) {
 		id := p.ids[p.first+row]
 		theme.DrawDropdownOption(s, e.face, p.menu, row, p.label(id), id == current)

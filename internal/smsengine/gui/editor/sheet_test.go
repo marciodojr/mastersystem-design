@@ -85,12 +85,11 @@ func TestQuickPencilReleaseHistory(t *testing.T) {
 				t.Fatal(err)
 			}
 			if size.X == 1160 {
-				// Swap in Active colors, then restore ink 1 with X after widening.
+				// Swap in Colors, then restore ink 1 with X after widening.
 				w.Layout(848, 620)
 				_, cols, _ := w.tiles.ArtworkLayout(w.ContentBounds().Size(), 108)
-				// One-row sheet header, Active colors heading and icon center.
 				panel := cols.Right.Inset(8).Add(w.ContentBounds().Min)
-				swap := image.Pt(panel.Max.X-ui.IconOnlyButtonSize/2, panel.Min.Y+88+28+ui.IconOnlyButtonSize/2)
+				swap := image.Pt(panel.Max.X-ui.IconOnlyButtonSize/2, panel.Min.Y+ui.PanelHeaderHeight+ui.PanelPadding+ui.IconOnlyButtonSize/2)
 				importClick(t, w, swap)
 				w.Layout(size.X, size.Y)
 				if err := w.dispatch(interaction.Input{Keys: []string{"X"}}); err != nil {

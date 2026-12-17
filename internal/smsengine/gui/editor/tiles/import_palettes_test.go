@@ -3,6 +3,7 @@ package tiles
 import (
 	"image"
 	"image/color"
+	"reflect"
 	"testing"
 
 	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
@@ -49,8 +50,8 @@ func TestReviewLibraryCardOpensSavedSheet(t *testing.T) {
 
 func TestImportPreviewSlots(t *testing.T) {
 	lib := assetlibrary.Library{Dir: t.TempDir()}
-	forest, autumn := [16]byte{2: 12}, [16]byte{2: 7}
-	winter, character := [16]byte{2: 48}, [16]byte{2: 3}
+	forest, autumn := [16]byte{2: 12, 3: 3}, [16]byte{2: 7, 3: 48}
+	winter, character := [16]byte{2: 48, 3: 3}, [16]byte{2: 3, 3: 48}
 	for name, colors := range map[string][16]byte{"Forest": forest, "Autumn": autumn} {
 		if err := lib.PublishPalette(name, colors); err != nil {
 			t.Fatal(err)
@@ -62,26 +63,32 @@ func TestImportPreviewSlots(t *testing.T) {
 	}
 	pair := [2]string{entries[1].ID, entries[0].ID}
 	const unchanged = "Copies indices · keeps game colors"
+	var ramp, solid tile.Tile
+	for i := range ramp {
+		ramp[i], solid[i] = byte(i%16), 3
+	}
 	for _, tc := range []struct {
 		name               string
 		ids                [2]string
 		primary, alternate [16]byte
+		pixels             tile.Tile
 		notice             string
 	}{
-		{"Both", pair, winter, character, "Game colors differ in slots 0 and 1"},
-		{"Primary", pair, winter, autumn, "Game colors differ in slot 0"},
-		{"Secondary", [2]string{"", pair[1]}, winter, character, "Game colors differ in slot 1"},
-		{"Matching", pair, forest, autumn, unchanged},
-		{"Unset", [2]string{}, winter, character, unchanged},
-		{"Shared", [2]string{pair[0], pair[0]}, forest, forest, unchanged},
+		{"Both", pair, winter, character, ramp, "Copy changes colors in slots 0 and 1"},
+		{"Primary", pair, winter, autumn, ramp, "Copy changes colors in slot 0"},
+		{"Secondary", [2]string{"", pair[1]}, winter, character, ramp, "Copy changes colors in slot 1"},
+		{"SeparateIndices", pair, [16]byte{7: 3}, [16]byte{9: 48}, solid, "Copy changes colors · no shared index"},
+		{"SharedIndex", pair, [16]byte{7: 3}, [16]byte{7: 48}, solid, "Copy changes colors in slots 0 and 1"},
+		{"UnusedColors", pair, winter, character, solid, unchanged},
+		{"Matching", pair, forest, autumn, ramp, unchanged},
+		{"Unset", [2]string{}, winter, character, ramp, unchanged},
+		{"Shared", [2]string{pair[0], pair[0]}, forest, forest, ramp, unchanged},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			art := tile.NewProject()
 			art.EnsureCatalog()
 			art.Catalog.Sets[0].PreviewPaletteIDs = tc.ids
-			for i := range art.Tiles[0] {
-				art.Tiles[0][i] = byte(i % 16)
-			}
+			art.Tiles[0] = tc.pixels
 			if err := lib.PublishTileSet(tc.name, art.CopySet(1)); err != nil {
 				t.Fatal(err)
 			}
@@ -100,14 +107,23 @@ func TestImportPreviewSlots(t *testing.T) {
 				}
 			}
 			p := v.setLibrary
+			before, err := lib.LoadTileSet(p.entry)
+			if err != nil {
+				t.Fatal(err)
+			}
 			if got := v.importNotice(p.preview); got != tc.notice {
 				t.Fatalf("notice %q, want %q", got, tc.notice)
 			}
 			if err := v.importLibraryTileSet(tc.name, p.entry, p.preview); err != nil {
 				t.Fatal(err)
 			}
+			after, err := lib.LoadTileSet(p.entry)
+			if err != nil || !reflect.DeepEqual(before, after) {
+				t.Fatalf("library asset changed or failed to reload: %v", err)
+			}
+			checkAdjacentSlots(t, v.project, [2][16]byte{tc.primary, tc.alternate})
 			local := v.project.SetForSlot(1)
-			if local.PreviewPaletteIDs != tc.ids || local.ID == 1 || v.project.Tiles[1] != art.Tiles[0] || v.mapBank(0) != tc.primary || v.mapBank(1) != tc.alternate {
+			if local.PreviewPaletteIDs != tc.ids || local.ID == 1 || v.project.Tiles[1] != tc.pixels || v.mapBank(0) != tc.primary || v.mapBank(1) != tc.alternate {
 				t.Fatal("import changed indices, preview references or map colors")
 			}
 			if tc.name == "Both" {

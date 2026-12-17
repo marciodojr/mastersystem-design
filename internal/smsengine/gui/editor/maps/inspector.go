@@ -12,28 +12,27 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/groupgrid"
 )
 
 const (
-	InspectorControl   = 28
-	inspectorGap       = 8
-	brushPreviewHeight = 76
+	InspectorControl = ui.PanelHeaderHeight
+	inspectorGap     = 8
 )
 
 type inspectorState struct {
-	SectionToggles                map[string]bool
-	InspectorScroll               [4]int
-	inspectorDrag                 bool
-	inspectorGrab                 int
-	entityPickupMode              bool
-	paintSceneryMode              bool
-	thumbnailZoom                 int
-	hideThumbnailGrid, skipBlanks bool
-	Search                        string
-	SearchField                   interaction.TextInput
-	filteredGroups                []int
-	RevealPicker, PickerInvalid   bool
-	pickerKey                     [4]int
+	SectionToggles              map[string]bool
+	InspectorScroll             [4]int
+	inspectorDrag               bool
+	inspectorGrab               int
+	entityPickupMode            bool
+	paintSceneryMode            bool
+	thumbnailZoom               int
+	skipBlanks                  bool
+	Search                      string
+	SearchField                 interaction.TextInput
+	filteredGroups              []int
+	RevealPicker, PickerInvalid bool
 }
 
 type InspectorLayout struct {
@@ -64,34 +63,29 @@ func (w *Editor) layoutInspector(l *Layout) {
 		switch section.ID {
 		case "brush":
 			if visual {
-				heights[i] = InspectorControl
-				if room.sectionOpen(section) {
-					heights[i] += brushPreviewHeight + 2*inspectorGap + 2*ui.IconOnlyButtonSize + ui.ToolbarButtonGap
-					heights[i] += 2*(inspectorGap+ui.DropdownTriggerHeight) + InspectorControl + 12 + max(48, groupCell(room.pickerZoom()))
-				}
+				content := groupgrid.PreviewHeight + 3*inspectorGap + 2*ui.IconOnlyButtonSize + ui.ToolbarButtonGap +
+					2*ui.DropdownTriggerHeight + ui.ToolbarButtonGap + groupgrid.SearchHeight + groupgrid.Gap + groupgrid.MinHeight
+				heights[i] = ui.ExpansionHeight(content, !room.sectionOpen(section))
 			}
 		case "visibility":
-			heights[i] = InspectorControl
-			if room.sectionOpen(section) {
-				margin := 0
-				if group, ok := MapOverlayCheckboxGroup(); ok {
-					margin = group.TitleBottomMargin
-				}
-				heights[i] += 22 + margin + 3*ui.CheckboxRowHeight + InspectorControl + 4
+			margin := 0
+			if group, ok := MapOverlayCheckboxGroup(); ok {
+				margin = group.TitleBottomMargin
 			}
+			heights[i] = ui.ExpansionHeight(22+margin+3*ui.CheckboxRowHeight+InspectorControl+4, !room.sectionOpen(section))
 		}
 	}
 	contextHeight := 0
 	tools := mapInspectors[room.Tool.Layer()]
 	if len(tools) > 0 {
 		for i := range tools {
-			contextHeight += room.toolHeight(&tools[i])
+			contextHeight += room.toolHeight(&tools[i]) + ui.PanelButtonGap
 		}
 	}
 	total := contextHeight
 	for _, h := range heights {
 		if h > 0 {
-			total += h + inspectorGap
+			total += h + ui.PanelButtonGap
 		}
 	}
 	if visual {
@@ -105,16 +99,14 @@ func (w *Editor) layoutInspector(l *Layout) {
 	y := l.Clip.Min.Y - min(room.InspectorScroll[room.Tool.Layer()], l.ScrollLimit)
 	span := func(height int) image.Rectangle {
 		box := image.Rect(l.Clip.Min.X, y, l.Clip.Max.X, y+height)
-		y += height + inspectorGap
+		y += height + ui.PanelButtonGap
 		return box
 	}
 	if len(tools) > 0 {
 		for i := range tools {
 			section := &tools[i]
-			box := span(room.toolHeight(section) - inspectorGap)
-			header := InspectorHeader(box)
-			box.Min.Y = header.Max.Y
-			l.Tools = append(l.Tools, toolBox{section, header, box})
+			panel := ui.LayoutExpansion(span(room.toolHeight(section)))
+			l.Tools = append(l.Tools, toolBox{section, panel, panel.Content})
 		}
 	}
 	for i, section := range Inspector.Sections {
@@ -132,22 +124,22 @@ func (w *Editor) layoutInspector(l *Layout) {
 	if !visual || l.BrushSection.Dy() <= InspectorControl {
 		return
 	}
-	preview := l.BrushSection
-	preview.Min.Y += InspectorControl + inspectorGap
-	preview.Max.Y = preview.Min.Y + brushPreviewHeight + min(36, max(0, l.BrushSection.Dy()-400))
-	l.BrushPreview, l.BrushInfo = preview, preview
-	l.BrushPreview.Max.X = preview.Min.X + preview.Dx()/2
-	l.BrushInfo.Min.X = l.BrushPreview.Max.X
+	body := ui.LayoutExpansion(l.BrushSection).Content
+	l.BrushPreview, l.BrushInfo = groupgrid.PreviewBounds(body, groupgrid.PreviewHeight+min(36, max(0, l.Clip.Dy()-total)))
 	y = l.PlacementColors().Trigger().Max.Y + inspectorGap
-	middle := l.BrushSection.Min.X + l.BrushSection.Dx()*3/5
-	l.Filter = image.Rect(l.BrushSection.Min.X, y, middle-4, y+ui.DropdownTriggerHeight)
-	l.Search = image.Rect(middle, y, l.BrushSection.Max.X, y+ui.DropdownTriggerHeight)
-	y += ui.DropdownTriggerHeight + InspectorControl + 12
-	l.PickerPanel = image.Rect(l.BrushSection.Min.X, y, l.BrushSection.Max.X, l.BrushSection.Max.Y)
-	l.PickerCell = groupCell(room.pickerZoom())
-	l.PickerColumns = max(1, (l.PickerPanel.Dx()-12)/l.PickerCell)
-	l.PickerRows = max(1, l.PickerPanel.Dy()/l.PickerCell)
-	l.Picker = image.Rectangle{Min: l.PickerPanel.Min, Max: l.PickerPanel.Min.Add(image.Pt(l.PickerColumns*l.PickerCell, l.PickerRows*l.PickerCell))}
+	middle := body.Min.X + body.Dx()*3/5
+	l.Filter = image.Rect(body.Min.X, y, middle-ui.ToolbarButtonGap, y+ui.DropdownTriggerHeight)
+	row := groupgrid.SearchBounds(body, l.Filter.Max.Y+ui.ToolbarButtonGap)
+	l.Search = row.Search
+	y = row.Search.Max.Y + groupgrid.Gap
+	l.PickerPanel = image.Rect(body.Min.X, y, body.Max.X, body.Max.Y)
+	g := groupgrid.New(l.PickerPanel, room.pickerZoom())
+	l.PickerPanel = g.Panel
+	l.PickerCell, l.PickerColumns, l.PickerRows, l.Picker = g.Cell, g.Columns, g.Rows, g.Bounds
+}
+
+func (l Layout) groupGrid() groupgrid.Layout {
+	return groupgrid.Layout{Panel: l.PickerPanel, Bounds: l.Picker, Cell: l.PickerCell, Columns: l.PickerColumns, Rows: l.PickerRows}
 }
 
 func (l Layout) entityBrowser() image.Rectangle {
@@ -163,13 +155,6 @@ func (l Layout) inspectorBar(offset int) ui.Scrollbar {
 	return ui.LayoutScrollbar(track, true, l.Clip.Dy(), l.ScrollLimit, min(offset, l.ScrollLimit))
 }
 
-func (l Layout) pickerLimit(count int) int {
-	if l.PickerColumns == 0 {
-		return 0
-	}
-	return max(0, (count+l.PickerColumns-1)/l.PickerColumns-l.PickerRows)
-}
-
 func (room *Room) clampPicker(l Layout) {
 	slots := room.filteredGroups
 	if room.RevealPicker && l.PickerColumns > 0 {
@@ -179,7 +164,7 @@ func (room *Room) clampPicker(l Layout) {
 		}
 		room.RevealPicker = false
 	}
-	room.PickerRow = min(max(0, room.PickerRow), l.pickerLimit(len(slots)))
+	room.Browser.Clamp(l.groupGrid(), len(slots))
 }
 
 func inspectorCell(box image.Rectangle, y, height, index, count int) image.Rectangle {
@@ -188,7 +173,7 @@ func inspectorCell(box image.Rectangle, y, height, index, count int) image.Recta
 }
 
 func InspectorHeader(box image.Rectangle) image.Rectangle {
-	return image.Rect(box.Min.X, box.Min.Y, box.Max.X, box.Min.Y+InspectorControl)
+	return ui.LayoutExpansion(box).Header
 }
 
 func iconRow(bounds image.Rectangle, y, index, count int) image.Rectangle {
@@ -211,7 +196,8 @@ func (l Layout) PlacementColors() ui.Dropdown {
 		return ui.Dropdown{}
 	}
 	y := l.TransformButton(0).Max.Y + inspectorGap
-	b := image.Rect(l.BrushSection.Min.X, y, l.BrushSection.Max.X-ui.IconOnlyButtonSize-ui.ToolbarButtonGap, y+ui.DropdownTriggerHeight)
+	body := ui.LayoutExpansion(l.BrushSection).Content
+	b := image.Rect(body.Min.X, y, body.Max.X-ui.IconOnlyButtonSize-ui.ToolbarButtonGap, y+ui.DropdownTriggerHeight)
 	menu := ui.NewDropdown(b)
 	if l.Clip.Max.Y-b.Max.Y < 3*ui.DropdownRowHeight {
 		return menu.Above()
@@ -224,7 +210,8 @@ func (l Layout) PaletteShortcut() image.Rectangle {
 		return image.Rectangle{}
 	}
 	b := l.PlacementColors().Trigger()
-	b.Min.X, b.Max.X = l.BrushSection.Max.X-ui.IconOnlyButtonSize, l.BrushSection.Max.X
+	right := ui.LayoutExpansion(l.BrushSection).Content.Max.X
+	b.Min.X, b.Max.X = right-ui.IconOnlyButtonSize, right
 	return b
 }
 
@@ -243,42 +230,24 @@ func (room *Room) pickerZoom() int {
 	return room.thumbnailZoom
 }
 
-func (w *Editor) updatePickerWheel(cursor image.Point, layout Layout) {
-	_, scroll, zoom := w.Events.CanvasWheelAt(cursor, layout.PickerPanel.Intersect(layout.Clip))
-	if zoom != 0 {
-		w.zoomTilePicker(cursor, layout, zoom)
-	} else if scroll != 0 {
-		w.Room.PickerRow -= int(scroll)
-		w.Room.clampPicker(layout)
-	}
-}
-
-func (w *Editor) zoomTilePicker(cursor image.Point, layout Layout, delta float64) {
+func (w *Editor) updatePickerWheel(cursor image.Point, layout Layout) bool {
 	room := &w.Room
-	zoom := ui.ZoomByWheel(room.pickerZoom(), delta)
-	if zoom == room.pickerZoom() || layout.PickerColumns == 0 {
-		return
-	}
 	room.clampPicker(layout)
-	cell := cursor.Sub(layout.Picker.Min).Div(layout.PickerCell)
-	cell.X = min(max(0, cell.X), layout.PickerColumns-1)
-	cell.Y = min(max(0, cell.Y), layout.PickerRows-1)
-	slot := min(max(0, len(room.filteredGroups)-1), (room.PickerRow+cell.Y)*layout.PickerColumns+cell.X)
-	room.thumbnailZoom = zoom
-	next := w.Layout()
-	if next.PickerColumns > 0 {
-		rowAtPointer := min(max(0, (cursor.Y-next.Picker.Min.Y)/next.PickerCell), next.PickerRows-1)
-		room.PickerRow = slot/next.PickerColumns - rowAtPointer
-		room.clampPicker(next)
-	}
+	return room.Browser.Wheel(w.Events, cursor, layout.Clip, layout.groupGrid(), len(room.filteredGroups), room.pickerZoom(), func(zoom int) groupgrid.Layout {
+		room.thumbnailZoom = zoom
+		return w.Layout().groupGrid()
+	})
 }
 
 func (l Layout) PickerOption(i int) image.Rectangle {
 	if l.Filter.Empty() {
 		return image.Rectangle{}
 	}
-	box := l.BrushSection
-	return inspectorCell(box, l.Filter.Max.Y+4, InspectorControl, i, 2)
+	body := ui.LayoutExpansion(l.BrushSection).Content
+	if Inspector.TilesetControls[i].Option == tilesetGrid {
+		return groupgrid.SearchBounds(body, l.Search.Min.Y).Grid
+	}
+	return image.Rect(l.Filter.Max.X+ui.ToolbarButtonGap, l.Filter.Min.Y, body.Max.X, l.Filter.Max.Y)
 }
 
 func (l Layout) PaintTarget(i int) image.Rectangle {
@@ -293,7 +262,7 @@ func (l Layout) PaintTarget(i int) image.Rectangle {
 }
 
 func (l Layout) PriorityFilter(i int) image.Rectangle {
-	box := l.Visibility
+	box := ui.LayoutExpansion(l.Visibility).Content
 	box.Min.X += 78
 	return inspectorCell(box, box.Max.Y-InspectorControl, InspectorControl, i, 4)
 }
@@ -338,7 +307,7 @@ func (w *Editor) updateInspectorControls(cursor image.Point, clicked, pressed bo
 	}
 	if !l.Picker.Empty() {
 		room.clampPicker(l)
-		if room.updatePickerScroll(cursor, clicked && cursor.In(l.Clip), pressed, room.PickerScrollbar(l, len(room.filteredGroups))) {
+		if room.Browser.Drag(cursor, clicked && cursor.In(l.Clip), pressed, room.PickerScrollbar(l, len(room.filteredGroups))) {
 			return true
 		}
 	}
@@ -396,8 +365,7 @@ func (w *Editor) updateInspectorControls(cursor image.Point, clicked, pressed bo
 			room.placementMenu = true
 		}
 	case cursor.In(l.Picker):
-		cell := cursor.Sub(l.Picker.Min).Div(l.PickerCell)
-		index := (room.PickerRow+cell.Y)*l.PickerColumns + cell.X
+		index := l.groupGrid().Index(cursor, room.PickerRow)
 		if slots := room.filteredGroups; index < len(slots) {
 			room.useGroup(slots[index])
 		}
@@ -408,7 +376,7 @@ func (w *Editor) updateInspectorControls(cursor image.Point, clicked, pressed bo
 			if cursor.In(l.PickerOption(i)) {
 				switch control.Option {
 				case tilesetGrid:
-					room.hideThumbnailGrid = !room.hideThumbnailGrid
+					room.Browser.HideGrid = !room.Browser.HideGrid
 				case tilesetSkip:
 					room.skipBlanks = !room.skipBlanks
 				}
@@ -495,11 +463,6 @@ func (w *Editor) drawInspector(screen *ebiten.Image, l Layout, graphics tile.Pro
 	}
 	room := &w.Room
 	clipped := screen.SubImage(l.Clip).(*ebiten.Image)
-	if len(l.Tools) > 0 {
-		w.drawToolSections(clipped, l, graphics)
-	} else if !l.PickerPanel.Empty() {
-		w.drawBrushInspector(clipped, l, graphics)
-	}
 	for _, section := range Inspector.Sections {
 		box := l.Visibility
 		switch section.ID {
@@ -509,16 +472,12 @@ func (w *Editor) drawInspector(screen *ebiten.Image, l Layout, graphics tile.Pro
 		if box.Empty() {
 			continue
 		}
-		header := InspectorHeader(box)
-		ui.Pointer(clipped, header)
-		ui.SectionHint(clipped, header, section.Label, !room.sectionOpen(section))
-		ui.FillRect(clipped, header, theme.Control)
-		marker := "+  "
-		if room.sectionOpen(section) {
-			marker = "−  "
-		}
-		label := marker + section.Label
-		w.Label(clipped, label, header.Min.X+6, header.Min.Y+4, theme.Text)
+		theme.DrawExpansion(clipped, w.Face.Source, ui.LayoutExpansion(box), section.Label)
+	}
+	if len(l.Tools) > 0 {
+		w.drawToolSections(clipped, l, graphics)
+	} else if !l.PickerPanel.Empty() {
+		w.drawBrushInspector(clipped, l, graphics)
 	}
 	if room.Tool == SelectCells {
 		for i, target := range Inspector.PaintTargets {
@@ -548,9 +507,9 @@ func (w *Editor) drawInspector(screen *ebiten.Image, l Layout, graphics tile.Pro
 
 func (w *Editor) drawVisibility(screen *ebiten.Image, l Layout) {
 	room := &w.Room
-	box := l.Visibility
+	box := ui.LayoutExpansion(l.Visibility).Content
 	for i, label := range [...]string{"Map rendering", "Overlays"} {
-		w.Label(screen, label, box.Min.X+i*box.Dx()/2, box.Min.Y+InspectorControl+3, theme.SecondaryText)
+		w.Label(screen, label, box.Min.X+i*box.Dx()/2, box.Min.Y+3, theme.SecondaryText)
 	}
 	if group, ok := MapOverlayCheckboxGroup(); ok {
 		for i, child := range group.Children {

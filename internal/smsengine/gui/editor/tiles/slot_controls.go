@@ -6,7 +6,6 @@ import (
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
-	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 )
 
@@ -21,14 +20,8 @@ func (e *editor) slotLabel(slot int) string {
 	return fmt.Sprintf("Slot %d", slot)
 }
 
-func (e *editor) visibleSection(id string) bool {
-	switch id {
-	case "preview":
-		return e.sheet == nil
-	case "selected_slots":
-		return e.sheet != nil && !e.spritePreview() && (e.tool == "select_tiles" || e.art.step == 8 && !e.art.selection.Empty())
-	}
-	return true
+func (e *editor) showSlotControls() bool {
+	return e.sheet != nil && !e.spritePreview() && (e.tool == "select_tiles" || e.art.step == 8 && !e.art.selection.Empty())
 }
 
 // Hover follows the occurrence under the pencil without changing the active
@@ -103,39 +96,5 @@ func (e *editor) slotControls(s *ebiten.Image, r image.Rectangle, count, mask in
 			return
 		}
 		ui.Hint(s, b, "Apply "+e.slotLabel(i)+" to selected tiles · Existing map placements keep their slots")
-	}
-}
-
-func (e *editor) referenceControls(s *ebiten.Image, clip, r image.Rectangle, left bool, button panelButton) {
-	for slot, id := range e.previewIDs() {
-		x, y, w := r.Min.X, r.Min.Y+slot*(ui.DropdownTriggerHeight+42), r.Dx()
-		if s != nil {
-			e.caption(s, box(x, y, 22, 28), fmt.Sprint(slot))
-		}
-		menu := box(x+24, y, w-24-120, ui.DropdownTriggerHeight)
-		e.previewTrigger(s, clip, menu, slot, left)
-		ui.Hint(s, menu, "Choose a library reference for publication · Game colors stay unchanged")
-		ref, available := e.colors.previews.assets[id]
-		b := box(r.Max.X-116, y, 116, ui.DropdownTriggerHeight)
-		if available && e.copyPalette != nil {
-			if button(b, tileLabels["copy_palette"], false) {
-				e.copyPalette(id)
-				return
-			}
-		} else if s != nil {
-			theme.DrawCenteredButton(s, e.face, b, tileLabels["copy_palette"], ui.ButtonDisabled, 1)
-		}
-		ui.Hint(s, b, "Create an editable project copy without assigning it")
-		if s != nil {
-			for row, label := range []string{"Reference", "Game"} {
-				yy := y + ui.DropdownTriggerHeight + row*18
-				e.caption(s, box(x, yy, 78, 18), label)
-				colors := e.mapBank(slot)
-				if row == 0 && available {
-					colors = ref.colors
-				}
-				tilepreview.DrawStrip(s, box(x+80, yy+3, w-80, 12), colors)
-			}
-		}
 	}
 }

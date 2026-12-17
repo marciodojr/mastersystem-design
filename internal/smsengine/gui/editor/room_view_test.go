@@ -133,8 +133,8 @@ func TestWorkspaceLayoutUsesWindowDimensions(t *testing.T) {
 			actors.Right.Min.X-actors.Canvas.Bounds.Max.X != ui.WorkspacePanelGap {
 			t.Fatalf("generated workspace sizing should retain the actor asset list at %v: actors %v, Map %v", size, actors.List, layout.Sidebar)
 		}
-		if layout.Canvas.Viewport.Overlaps(layout.Sidebar) || !layout.BrushSection.In(layout.Clip) ||
-			!layout.Picker.In(layout.PickerPanel) || layout.PickerRows < 1 ||
+		if layout.Canvas.Viewport.Overlaps(layout.Sidebar) || layout.BrushSection.Min != layout.Clip.Min || layout.BrushSection.Max.Y > layout.Clip.Max.Y+layout.ScrollLimit ||
+			!layout.Picker.In(layout.PickerPanel) || layout.PickerRows != 7 || layout.PickerColumns != 8 ||
 			!layout.PickerPanel.In(layout.BrushSection) || layout.Filter.Min.Y <= layout.TransformButton(0).Max.Y ||
 			layout.BrushSection.Max.Y > layout.Visibility.Min.Y ||
 			layout.Visibility.Dy() != mapeditor.InspectorControl {
@@ -206,7 +206,7 @@ func TestMapInspectorBindingsReadAndUpdateOverlayState(t *testing.T) {
 		t.Fatal("Visibility should be the title owned by the Map checkbox group")
 	}
 	layout := mapeditor.Layout{InspectorLayout: mapeditor.InspectorLayout{Visibility: image.Rect(300, 100, 594, 300)}}
-	if group.TitleFontSize != ui.HeadingFontSize || group.TitleBottomMargin != 6 || layout.OverlayOption(0).Min.Y != layout.Visibility.Min.Y+mapeditor.InspectorControl+22+group.TitleBottomMargin {
+	if group.TitleFontSize != ui.HeadingFontSize || group.TitleBottomMargin != 6 || layout.OverlayOption(0).Min.Y != layout.Visibility.Min.Y+ui.PanelHeaderHeight+ui.PanelPadding+22+group.TitleBottomMargin {
 		t.Fatalf("checkbox group title styling did not drive its spacing: group=%+v row=%v", group, layout.OverlayOption(0))
 	}
 	for _, child := range mapeditor.PanelCheckboxChildren(mapeditor.Inspector.Children) {

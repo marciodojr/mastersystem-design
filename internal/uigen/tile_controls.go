@@ -46,7 +46,7 @@ func generateTileControls(data []byte) ([]byte, error) {
 	}
 	groups := []group{
 		{"history", []string{"undo", "redo"}},
-		{"sheet", strings.Fields("groups colors newGroup slice frame whole pose visible renameGroup removeGroup groupName prefix confirmSlice confirmFrame confirmRemove background sprite open room hint applySize")},
+		{"sheet", strings.Fields("findGroup groupGrid newGroup slice frame whole pose visible renameGroup removeGroup groupName prefix confirmSlice confirmFrame confirmRemove background sprite open room hint applySize")},
 		{"preview", strings.Fields("region repeat compare")},
 		{"seed", strings.Fields("random lock")},
 		{"counts", strings.Fields("two four eight")},
@@ -84,7 +84,7 @@ func generateTileControls(data []byte) ([]byte, error) {
 		}
 		out.WriteString("}\n")
 	}
-	labels := strings.Fields("resume_import project_sets close_tab scroll_tabs set_name set_help swap open_palette copy_palette select_all role terrain asset material seed placeholder candidates search search_undo search_redo empty_undo empty_redo name import_set review confirm")
+	labels := strings.Fields("resume_import project_sets close_tab scroll_tabs set_name set_help swap open_palette copy_palette select_all role terrain asset material seed placeholder candidates search search_undo search_redo empty_undo empty_redo name import_set references review confirm")
 	if len(c.Labels) != len(labels) {
 		return nil, fmt.Errorf("unexpected tile labels")
 	}

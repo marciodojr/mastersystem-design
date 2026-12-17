@@ -128,6 +128,8 @@ func (editor *editor) releaseInput() {
 	}
 	editor.browser.menu = ""
 	editor.browser.sheets.search.Blur()
+	editor.groups.search.Blur()
+	editor.groups.Dragging = false
 	editor.canvasPan = ui.CanvasPan{}
 	editor.pixelScroll = ui.CanvasScroll{}
 	editor.roomScroll = ui.CanvasScroll{}

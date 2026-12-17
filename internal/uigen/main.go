@@ -759,6 +759,7 @@ var dimensions = []token{
 	{"workspace_panel_gap", "WorkspacePanelGap"}, {"tool_rail_width", "ToolRailWidth"},
 	{"tool_rail_top_padding", "ToolRailTopPadding"}, {"status_bar_height", "StatusBarHeight"},
 	{"application_toolbar_height", "ApplicationToolbarHeight"}, {"editor_toolbar_height", "EditorToolbarHeight"},
+	{"group_grid_columns", "GroupGridColumns"}, {"group_grid_rows", "GroupGridRows"},
 	{"asset_list_width", "AssetListWidth"}, {"inspector_min_width", "InspectorMinWidth"},
 	{"inspector_max_width", "InspectorMaxWidth"}, {"zoom_slider_width", "ToolbarZoomWidth"},
 	{"workspace_status_gap", "WorkspaceStatusGap"},

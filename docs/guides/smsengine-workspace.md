@@ -33,8 +33,8 @@ romkit/build/bin/smsengine project open --library-dir "$trees/library" "$trees/s
 ```
 
 1. In **Palettes → Library → Publish**, select **Forest**, then choose **Publish** under **Palette information** and confirm.
-2. In **Tiles → Editor → Library references**, select **Forest** for slot 0. Leave slot 1 on **Game colors**. Choose **Save**.
-3. In **Tiles → Library → Publish**, select **Tree**, choose **Review publication**, then **Confirm publication**. Close the window.
+2. In **Tiles → Library → Publish**, select **Tree**. Under **Library references**, choose **Forest** for slot 0. Leave slot 1 on **Game colors**. Choose **Save**.
+3. With **Tree** selected, choose **Review publication**, then **Confirm publication**. Close the window.
 
 Open the destination from the same shell.
 

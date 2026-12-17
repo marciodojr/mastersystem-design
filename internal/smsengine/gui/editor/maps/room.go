@@ -16,6 +16,7 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/romkit/mapui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/groupgrid"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
 	editorview "github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/view"
 )
@@ -128,8 +129,8 @@ func (layout Layout) CreateButton() image.Rectangle {
 func (layout Layout) OverlayOption(index int) image.Rectangle {
 	// YAML orders the rendering choices first, then the overlays.
 	column, row := index/3, index%3
-	box := layout.Visibility
-	top := box.Min.Y + InspectorControl + 22
+	box := ui.LayoutExpansion(layout.Visibility).Content
+	top := box.Min.Y + 22
 	if group, ok := MapOverlayCheckboxGroup(); ok {
 		top += group.TitleBottomMargin
 	}
@@ -218,11 +219,9 @@ type Room struct {
 	HideGrid bool
 	tilemap.Layers
 	Preview
-	PickerRow int
+	groupgrid.Browser
 	inspectorState
 	groupBrowser
-	pickerDrag       bool
-	pickerGrab       int
 	PickerFilter     editorview.TileSetFilter
 	PickerSlots      []int
 	Transform        tilemap.Transform
@@ -232,8 +231,6 @@ type Room struct {
 	AlternatePalette *[tile.Colors]byte
 	Dirty, Redraw    bool
 	preview          *ebiten.Image
-	picker           *ebiten.Image
-	brush            *ebiten.Image
 	Tool             RoomTool
 	Overlays         [8]bool
 
@@ -302,25 +299,7 @@ func (room *Room) SyncPicker(project tile.Project) {
 }
 
 func (room *Room) PickerScrollbar(layout Layout, count int) ui.Scrollbar {
-	track := image.Rect(layout.PickerPanel.Max.X-10, layout.Picker.Min.Y, layout.PickerPanel.Max.X, layout.Picker.Max.Y)
-	return ui.LayoutScrollbar(track, true, layout.PickerRows, layout.pickerLimit(count), room.PickerRow)
-}
-
-func (room *Room) updatePickerScroll(cursor image.Point, clicked, pressed bool, bar ui.Scrollbar) bool {
-	if !pressed || bar.Thumb.Empty() {
-		room.pickerDrag = false
-	}
-	if clicked && !bar.Thumb.Empty() && cursor.In(bar.Track) {
-		room.pickerDrag = true
-		room.pickerGrab = bar.Grab(cursor)
-	}
-	if !room.pickerDrag {
-		return false
-	}
-	if row := bar.OffsetAt(cursor, room.pickerGrab); row != room.PickerRow {
-		room.PickerRow = row
-	}
-	return true
+	return room.Browser.Scrollbar(layout.groupGrid(), count)
 }
 
 func (room *Room) CanSwap(from, to int) bool {

@@ -8,6 +8,7 @@ import (
 
 	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 )
 
@@ -573,23 +574,76 @@ func TestSheetBrowserThumbnail(t *testing.T) {
 }
 
 func TestSheetInspectorActions(t *testing.T) {
-	e := testArtwork(t)
-	if err := e.project.EnsureSheets(); err != nil {
+	p := tile.NewProject()
+	id, err := p.SizeSheet(0, "Furniture", 3, 1, 0)
+	if err != nil {
 		t.Fatal(err)
 	}
-	e.openSheet(1)
-	for _, width := range []int{221, 320} {
-		panel := image.Rect(10, 20, 10+width, 100)
-		var buttons []image.Rectangle
-		var labels []string
-		e.drawSheetInfo(nil, panel, func(r image.Rectangle, label string, _ bool) bool {
-			buttons = append(buttons, r)
-			labels = append(labels, label)
-			return false
-		})
-		if !reflect.DeepEqual(labels, []string{"Groups"}) || buttons[0].Dx() != panel.Dx() {
-			t.Fatalf("unexpected inspector actions: %v %v", labels, buttons)
+	p, err = p.WithGroups(id, []tile.SheetGroup{
+		{ID: 1, Name: "Chair", Width: 1, Height: 1},
+		{ID: 2, Name: "Pose", X: 1, Width: 1, Height: 1, PoseOnly: true},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	v, err := NewEmbedded(p, nil, t.TempDir(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer v.Dispose()
+	v.RevealImportedSet(id)
+	before := v.CaptureHistory()
+	for _, size := range []image.Point{{1160, 820}, {848, 620}} {
+		v.Layout(size.X, size.Y)
+		r := v.layout().inspector.Inset(8)
+		click := func(x, y int) {
+			t.Helper()
+			v.Events = interaction.Input{Left: interaction.Button{Clicked: true, Down: true}}
+			if err := v.UpdateAt(r.Min.X+x, r.Min.Y+y); err != nil {
+				t.Fatal(err)
+			}
+			v.Events = interaction.Input{}
 		}
+		groupPanel := func() ui.Expansion { return v.inspectorLayout(r).section("groups") }
+		click(8, groupPanel().Header.Min.Y-r.Min.Y+10)
+		if groupPanel().Content.Empty() {
+			t.Fatal("Groups did not expand", size)
+		}
+		body := groupPanel().Content
+		grid := v.groups.layout(body)
+		for i := range 2 {
+			pt := grid.Picture(i + 1).Min.Add(grid.Bounds.Min).Sub(r.Min)
+			click(pt.X+10, pt.Y+10)
+			if v.selectedRegion() != image.Rect(i, 0, i+1, 1) {
+				t.Fatal("wrong thumbnail", size, i, v.selectedRegion())
+			}
+		}
+		v.art.selection = image.Rect(16, 0, 24, 8)
+		click(10, body.Min.Y-r.Min.Y+groupActionTop+10)
+		if v.setName == nil || v.setName.groupAction != "newGroup" {
+			t.Fatal("missing Create group dialog")
+		}
+		v.setName = nil
+		click(8, groupPanel().Header.Min.Y-r.Min.Y+10)
+		if !groupPanel().Content.Empty() || !reflect.DeepEqual(v.project, before.Project) {
+			t.Fatal("collapse or browse changed the project")
+		}
+	}
+	v.groupAction("newGroup", -1)
+	v.setName.name = "Lamp"
+	v.acceptGroupName(v.setName)
+	groups := v.sheet.layout.Groups
+	if len(groups) != 3 || groups[2].Name != "Lamp" || groups[2].Bounds() != image.Rect(2, 0, 3, 1) {
+		t.Fatal("group did not use the selected tiles", groups)
+	}
+	after := v.CaptureHistory()
+	v.RestoreHistory(before)
+	if len(v.sheet.layout.Groups) != 2 {
+		t.Fatal("undo did not restore the group list")
+	}
+	v.RestoreHistory(after)
+	if !reflect.DeepEqual(v.sheet.layout.Groups, groups) {
+		t.Fatal("redo did not restore the new group")
 	}
 }
 

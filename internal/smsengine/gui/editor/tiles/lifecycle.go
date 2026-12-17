@@ -56,6 +56,8 @@ func (v *View) Dispose() {
 	v.notify = nil
 	v.recordSearch = nil
 	v.Deactivate()
+	v.groups.Dispose()
+	v.groups = groupBrowser{}
 	v.sheet = nil
 	v.state = disposed
 	v.tileLimit, v.remapTiles = nil, nil

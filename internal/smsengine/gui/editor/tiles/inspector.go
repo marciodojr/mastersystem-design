@@ -20,7 +20,7 @@ type colorPanel struct {
 	previews             previewChoices
 	bank, compare, whole bool
 	alternate            *[tile.Colors]byte
-	toggled              [6]bool
+	closed               [len(tileSections)]*bool
 	repeat, scroll       int
 }
 
@@ -52,69 +52,88 @@ func (e *editor) palette() [tile.Colors]byte { return e.bank(e.spritePreview() |
 
 func (v *View) OnOpenPalette(open func(slot, ink int)) { v.openPalette = open }
 
-func sectionHeight(id string) int {
-	switch id {
-	case "preview":
-		return 102
-	case "colors":
-		return 42
-	case "palette":
-		return 64
-	case "selected_slots":
-		return 34
-	case "references":
-		return 2 * (ui.DropdownTriggerHeight + 42)
-	default:
-		return 52
-	}
+const activeColorsHeight = ui.IconOnlyButtonSize + ui.PanelButtonGap
+
+type inspectorLayout struct {
+	panels        [len(tileSections)]ui.Expansion
+	limit, scroll int
 }
 
-// Both passes use the same clipped, scrollable section geometry.
+func (l inspectorLayout) section(id string) ui.Expansion {
+	for i, sec := range tileSections {
+		if sec.id == id {
+			return l.panels[i]
+		}
+	}
+	return ui.Expansion{}
+}
+
+// Use one layout for drawing, hit testing and the group browser's text input.
+func (e *editor) inspectorLayout(r image.Rectangle) inspectorLayout {
+	var layout inspectorLayout
+	var heights [len(tileSections)]int
+	total := 0
+	for i, sec := range tileSections {
+		closed := sec.collapsed
+		height := 0
+		switch sec.id {
+		case "colors":
+			height = activeColorsHeight + 64
+		case "selection":
+			height = 112
+			if e.showSlotControls() {
+				height += 36
+			}
+			if generatedTileTransforms.Visible {
+				height += 58
+			}
+		case "groups":
+			if e.sheet == nil {
+				continue
+			}
+			height = groupHeader + e.groups.layout(ui.LayoutExpansion(r).Content).Panel.Dy() + 4
+		case "preview":
+			height = 102
+			if e.sheet != nil {
+				height = min(256, e.art.bounds().Dy()) + 4
+				closed = closed || r.Dy() < 440
+			}
+		}
+		if choice := e.colors.closed[i]; choice != nil {
+			closed = *choice
+		}
+		heights[i] = ui.ExpansionHeight(height, closed)
+		total += heights[i] + ui.PanelButtonGap
+	}
+	layout.limit = max(0, total-ui.PanelButtonGap-r.Dy())
+	layout.scroll = min(max(0, e.colors.scroll), layout.limit)
+	y := r.Min.Y - layout.scroll
+	for i, height := range heights {
+		if height == 0 {
+			continue
+		}
+		layout.panels[i] = ui.LayoutExpansion(box(r.Min.X, y, r.Dx(), height))
+		y += height + ui.PanelButtonGap
+	}
+	return layout
+}
+
 func (e *editor) inspect(s *ebiten.Image, l editorLayout, left, right bool) {
 	p := &e.colors
 	r := l.inspector.Inset(8)
-	sheetHeight := 0
-	if e.sheet != nil {
-		// Let ink selection and the two game slots fit before the 1:1 preview.
-		available := r.Dy() - 80 - 2*28 - sectionHeight("colors") - sectionHeight("palette")
-		if e.visibleSection("selected_slots") {
-			available -= 28 + sectionHeight("selected_slots")
-		}
-		sheetHeight = 80 + min(256, e.art.bounds().Dy(), max(0, available))
-		if available < 0 {
-			sheetHeight = 60
-		}
-	}
 	slot := e.inkSlot(l)
-	count, mask := e.selectedSlots(nil)
-	total := sheetHeight
-	for i, sec := range tileSections {
-		if !e.visibleSection(sec.id) {
-			continue
-		}
-		total += 28
-		if sec.collapsed == p.toggled[i] {
-			total += sectionHeight(sec.id)
-		}
-	}
-	if generatedTileTransforms.Visible {
-		total += 58
-	}
-	if e.sheet != nil && e.sheet.groupsOpen {
-		total = groupHeader + groupRow*(len(e.sheet.layout.Groups)+1)
-	}
 	if s == nil {
-		wheel := e.Events.WheelY
-		p.scroll -= int(wheel * 38)
+		p.scroll -= int(e.Events.WheelY * 38)
 	}
-	p.scroll = min(max(0, p.scroll), max(0, total-r.Dy()))
+	layout := e.inspectorLayout(r)
+	p.scroll = layout.scroll
 	if s != nil {
-		if total > r.Dy() {
+		if layout.limit > 0 {
+			total := layout.limit + r.Dy()
 			rect(s, box(r.Max.X+3, r.Min.Y+p.scroll*r.Dy()/total, 3, r.Dy()*r.Dy()/total), theme.Accent)
 		}
 		s = s.SubImage(r).(*ebiten.Image)
 	}
-	x, y, w := r.Min.X, r.Min.Y-p.scroll, r.Dx()
 	hit := func(b image.Rectangle) bool { return e.cursor.In(r) && e.cursor.In(b) }
 	button := func(b image.Rectangle, label string, on bool) bool {
 		if s != nil && b.Overlaps(r) {
@@ -122,69 +141,43 @@ func (e *editor) inspect(s *ebiten.Image, l editorLayout, left, right bool) {
 		}
 		return left && hit(b)
 	}
-	if e.sheet != nil {
-		if e.sheet.groupsOpen {
-			e.groupPanel(s, box(x, y, w, total), button)
-			return
-		}
-		e.drawSheetInfo(s, box(x, y, w, sheetHeight), button)
-		y += sheetHeight
-	}
 	for i, sec := range tileSections {
-		if !e.visibleSection(sec.id) {
+		panel := layout.panels[i]
+		if panel.Header.Empty() {
 			continue
 		}
-		closed := sec.collapsed != p.toggled[i]
-		head := box(x, y, w, 26)
-		if sec.id == "selected_slots" {
-			all := box(head.Max.X-86, y, 86, 26)
-			head.Max.X = all.Min.X - 4
-			if button(all, tileLabels["select_all"], false) {
-				e.dispatch("select_all", l)
-				return
+		if left && hit(panel.Header) {
+			closed := !panel.Body.Empty()
+			p.closed[i] = &closed
+			next := e.inspectorLayout(r)
+			p.scroll = next.scroll
+			if !closed {
+				opened := next.panels[i]
+				p.scroll += min(opened.Header.Min.Y-r.Min.Y, max(0, opened.Body.Max.Y-r.Max.Y))
 			}
-			ui.Hint(s, all, interaction.Shortcut("tile.editor.select_all").Hint("Select every tile in the set"))
-		}
-		if left && hit(head) {
-			p.toggled[i] = !p.toggled[i]
 			return
 		}
-		if s != nil && head.Overlaps(r) {
-			ui.Pointer(s, head)
-			ui.SectionHint(s, head, sec.label, closed)
-			prefix := "–  "
-			if closed {
-				prefix = "+  "
-			}
-			label := sec.label
-			if sec.id == "palette" {
-				label += " · " + e.slotLabel(slot)
-			}
-			if sec.id == "selected_slots" {
-				label = tileCountLabel(count)
-				if count == 0 {
-					label = sec.label
-				} else if mask == 3 {
-					label += " · Mixed"
-				}
-			}
-			if hit(head) {
-				rect(s, head, theme.Control)
-			}
-			e.label(s.SubImage(head).(*ebiten.Image), prefix+label, x+2, y+1, ui.CompactFontSize, theme.SecondaryText)
+		label := sec.label
+		if sec.id == "colors" {
+			label += " · " + e.slotLabel(slot)
 		}
-		y += 28
-		if closed {
+		if sec.id == "preview" && e.sheet != nil {
+			label += " · 1:1"
+		}
+		theme.DrawExpansion(s, e.face, panel, label)
+		if !panel.Content.Overlaps(r) {
 			continue
 		}
-		h := sectionHeight(sec.id)
-		if !box(x, y, w, h).Overlaps(r) {
-			y += h
-			continue
-		}
+		x, y, w := panel.Content.Min.X, panel.Content.Min.Y, panel.Content.Dx()
 		pal := e.mapBank(slot)
 		switch sec.id {
+		case "groups":
+			e.groupPanel(s, panel.Content, button)
 		case "preview":
+			if e.sheet != nil {
+				e.drawSheetPreview(s, panel.Content)
+				continue
+			}
 			n := []int{2, 3, 5}[p.repeat]
 			for j, item := range previewOps {
 				label := item.label
@@ -293,7 +286,7 @@ func (e *editor) inspect(s *ebiten.Image, l editorLayout, left, right bool) {
 					ui.Hint(s, swap, interaction.Shortcut(cmd).Hint(tileLabels["swap"]))
 				}
 			}
-		case "palette":
+			y += activeColorsHeight
 			for j, v := range pal {
 				b := box(x+j%8*(w/8), y+j/8*32, w/8-3, 29)
 				if hit(b) {
@@ -331,32 +324,49 @@ func (e *editor) inspect(s *ebiten.Image, l editorLayout, left, right bool) {
 					rect(s, box(b.Max.X-4, b.Min.Y+1, 3, b.Dy()-2), theme.Caution)
 				}
 			}
-		case "selected_slots":
-			e.slotControls(s, box(x, y, w, h), count, mask, button)
-		case "references":
-			e.referenceControls(s, r, box(x, y, w, h), left, button)
-		case "info":
-			if s != nil {
-				var seen [16]bool
-				count := 0
-				pixels := e.project.Tiles[e.selectedTile]
-				name := e.project.SetForSlot(e.selectedTile).Name
-				if d := e.sheet; d != nil {
-					pixels = d.pixels[d.active]
-					name = fmt.Sprintf("Column %d · Row %d", d.active%d.layout.Columns+1, d.active/d.layout.Columns+1)
-				}
-				for _, v := range pixels {
-					if !seen[v] {
-						seen[v] = true
-						count++
-					}
-				}
-				e.caption(s, box(x, y, w, 22), name)
-				e.caption(s, box(x, y+23, w, 22), fmt.Sprintf("8 × 8    %d inks", count))
+		case "selection":
+			e.selectionPanel(s, panel.Content, l, button)
+		}
+	}
+}
+
+func (e *editor) selectionPanel(s *ebiten.Image, body image.Rectangle, l editorLayout, button panelButton) {
+	x, y, w := body.Min.X, body.Min.Y, body.Dx()
+	all := box(body.Max.X-86, y, 86, ui.PanelHeaderHeight)
+	if button(all, tileLabels["select_all"], false) {
+		e.dispatch("select_all", l)
+		return
+	}
+	ui.Hint(s, all, interaction.Shortcut("tile.editor.select_all").Hint("Select every tile in the set"))
+	count, mask := e.selectedSlots(nil)
+	if s != nil {
+		e.caption(s, box(x, y, w-90, 28), e.selectionLabel(count, mask))
+		e.caption(s, box(x, y+30, w, 22), sheetLabel("hint"))
+	}
+	y += 56
+	if e.showSlotControls() {
+		e.slotControls(s, box(x, y, w, 34), count, mask, button)
+		y += 36
+	}
+	if s != nil {
+		var seen [16]bool
+		count := 0
+		pixels := e.project.Tiles[e.selectedTile]
+		name := e.project.SetForSlot(e.selectedTile).Name
+		if d := e.sheet; d != nil {
+			pixels = d.pixels[d.active]
+			name = fmt.Sprintf("Column %d · Row %d", d.active%d.layout.Columns+1, d.active/d.layout.Columns+1)
+		}
+		for _, v := range pixels {
+			if !seen[v] {
+				seen[v] = true
+				count++
 			}
 		}
-		y += h
+		e.caption(s, box(x, y, w, 22), name)
+		e.caption(s, box(x, y+23, w, 22), fmt.Sprintf("8 × 8    %d inks", count))
 	}
+	y += 52
 	if generatedTileTransforms.Visible {
 		if s != nil {
 			e.caption(s, box(x, y, w, 22), generatedTileTransforms.Label)
@@ -364,11 +374,11 @@ func (e *editor) inspect(s *ebiten.Image, l editorLayout, left, right bool) {
 		y += 24
 		for i, c := range generatedTileTransforms.Controls {
 			bounds := box(x+i*w/4, y, w/4-3, 28)
-			if s != nil && bounds.Overlaps(r) {
+			if s != nil && bounds.Overlaps(s.Bounds()) {
 				e.drawTransformButton(s, bounds, c.Transform)
 				ui.Hint(s, bounds, c.Label)
 			}
-			if left && hit(bounds) {
+			if s == nil && e.Events.Left.Clicked && e.cursor.In(bounds.Intersect(l.inspector.Inset(8))) {
 				e.transformTile(c.Transform)
 			}
 		}
@@ -377,7 +387,6 @@ func (e *editor) inspect(s *ebiten.Image, l editorLayout, left, right bool) {
 
 func (e *editor) drawTileInspector(s *ebiten.Image, l editorLayout) {
 	e.inspect(s, l, false, false)
-	e.drawPreviewChoices(s)
 }
 
 // SetMapPalettes refreshes the editor from a workspace-owned palette transaction.
@@ -387,4 +396,25 @@ func (v *View) SetMapPalettes(primary [tile.Colors]byte, alternate *[tile.Colors
 		v.project.Palette = primary
 		v.advanceRevision()
 	}
+}
+
+func (e *editor) selectionLabel(count, mask int) string {
+	if e.art.selection.Empty() {
+		return "No selection"
+	}
+	size := e.art.selection.Size()
+	if e.art.step == tile.Side {
+		label := tileCountLabel(count)
+		if e.art.mask == nil {
+			label = fmt.Sprintf("%d × %d tiles", size.X/tile.Side, size.Y/tile.Side)
+		}
+		if mask == 3 {
+			label += " · Mixed"
+		}
+		return label
+	}
+	if e.art.mask != nil {
+		return fmt.Sprintf("%d pixels", len(e.art.mask))
+	}
+	return fmt.Sprintf("%d × %d pixels", size.X, size.Y)
 }

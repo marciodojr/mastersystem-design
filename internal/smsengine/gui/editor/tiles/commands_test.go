@@ -288,9 +288,9 @@ func TestActiveColorsSwapShortcut(t *testing.T) {
 	if !swap() || e.selectedColor != 3 || e.secondary != 7 || e.editRevision != revision || e.HasUnsavedChanges() {
 		t.Fatal("second swap did not restore clean state")
 	}
-	// Click the icon in Active colors on the one-tile sheet.
+	// Click the icon in Colors on the one-tile sheet.
 	panel := l.inspector.Inset(8)
-	e.cursor = image.Pt(panel.Max.X-ui.IconOnlyButtonSize/2, panel.Min.Y+80+tile.Side+28+ui.IconOnlyButtonSize/2)
+	e.cursor = image.Pt(panel.Max.X-ui.IconOnlyButtonSize/2, panel.Min.Y+ui.PanelHeaderHeight+ui.PanelPadding+ui.IconOnlyButtonSize/2)
 	clickSwap := func() { e.inspect(nil, l, true, false) }
 	clickSwap()
 	if e.selectedColor != 7 || e.secondary != 3 || e.editRevision != revision || e.HasUnsavedChanges() {
