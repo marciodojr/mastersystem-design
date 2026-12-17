@@ -16,13 +16,20 @@ type tileRemoval struct {
 func (editor *editor) confirmRemoval() {
 	selected := editor.activeSet()
 	slots := editor.project.AppendSetSlots(nil, selected.ID, len(editor.project.Tiles))
-	removal := tileRemoval{slots: slots, label: fmt.Sprintf("set %q (%d tiles)", selected.Name, len(slots))}
+	label := fmt.Sprintf("%q", selected.Name)
+	if sheet, ok := editor.project.SheetFor(selected.ID); ok {
+		label += fmt.Sprintf(" (%d × %d tiles)", sheet.Columns, sheet.Rows)
+	}
+	removal := tileRemoval{slots: slots, label: label}
 	editor.cancelStroke()
 	editor.removal = &removal
 	prompt := removePrompt
 	prompt.Message = strings.Replace(prompt.Message, "{selection}", removal.label, 1)
+	if len(slots) > 0 {
+		prompt.Message += " " + tileLabels["removal_warning"]
+	}
 	editor.confirmDialog.Show(prompt)
-	editor.report(interaction.ConfirmationHelp("{confirm} removes. {cancel} cancels. Check numeric ROM references for ")+removal.label+".", false)
+	editor.report(removal.label+interaction.ConfirmationHelp(" · {confirm} removes · {cancel} cancels"), false)
 }
 
 // CancelRemoval dismisses a pending deletion when leaving Tiles.

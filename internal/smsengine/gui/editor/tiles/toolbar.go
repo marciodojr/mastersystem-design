@@ -40,6 +40,8 @@ func (a tileAction) hint() string {
 		a.label = strings.ReplaceAll(a.label, "{zoom}", strconv.Itoa(pixelGridMinZoom))
 	}
 	switch a.id {
+	case "select_tiles":
+		a.label = strings.ReplaceAll(a.label, "{toggle}", interaction.Gesture("tile.toggle_selection").Label())
 	case "minus":
 		return interaction.Shortcut("tile.zoom_out").Hint(a.label)
 	case "plus":

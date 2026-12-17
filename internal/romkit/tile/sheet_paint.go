@@ -23,6 +23,16 @@ func (p *Project) addCell(s *Sheet, pattern Tile, bank byte) (SheetCell, error) 
 // PaintSheet applies a single gesture, including marks outside the saved
 // rectangle. Outside coordinates are pixels relative to its original top left.
 func (p Project) PaintSheet(set SetID, pixels []Tile, outside map[image.Point]byte, bank byte) (Project, error) {
+	return p.writeSheet(set, pixels, outside, bank, false)
+}
+
+// PasteSheet includes selected zero pixels in the extent of pasted artwork.
+// Unselected gaps have no entry in outside.
+func (p Project) PasteSheet(set SetID, pixels []Tile, outside map[image.Point]byte, bank byte) (Project, error) {
+	return p.writeSheet(set, pixels, outside, bank, true)
+}
+
+func (p Project) writeSheet(set SetID, pixels []Tile, outside map[image.Point]byte, bank byte, includeZero bool) (Project, error) {
 	next, err := p.EditSheet(set, pixels)
 	if err != nil || len(outside) == 0 {
 		return next, err
@@ -31,7 +41,7 @@ func (p Project) PaintSheet(set SetID, pixels []Tile, outside map[image.Point]by
 	bounds := image.Rect(0, 0, s.Columns, s.Rows)
 	marks := map[image.Point]Tile{}
 	for pt, ink := range outside {
-		if ink == 0 {
+		if ink == 0 && !includeZero {
 			continue
 		}
 		pos := image.Pt(pt.X>>3, pt.Y>>3)

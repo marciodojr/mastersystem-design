@@ -126,6 +126,32 @@ func TestWorkspaceOwnsProjectAndHistoryCommands(t *testing.T) {
 	}
 }
 
+func TestSheetClipboardRightClickDismisses(t *testing.T) {
+	e := commandView(t)
+	l := e.layout()
+	e.startStroke(image.Point{}, false)
+	e.gesture.Release()
+	selection := image.Rect(0, 0, 1, 1)
+	e.art.selection = selection
+	e.clip = patch{size: image.Pt(1, 1), data: []byte{3}}
+	before := e.editRevision
+	e.Events.Right.Clicked = true
+	for i, op := range browserOps {
+		e.cursor = l.content.Bounds.Min.Add(l.inset.Mul(l.pixelSize)).Add(image.Pt(1, 1))
+		e.pixelInput(l, false)
+		if e.browser.menu != "clipboard" || !e.commands.Enabled("tile.browser."+op.id) {
+			t.Fatalf("%s unavailable", op.id)
+		}
+		e.cursor = e.browser.popup.Min.Add(image.Pt(0, i*32))
+		if !e.browserInput(l, false) || e.browser.menu != "" {
+			t.Fatalf("right click on %s did not dismiss menu", op.id)
+		}
+		if e.editRevision != before || e.project.Tiles[0][0] != 1 || e.art.selection != selection || len(e.clip.data) != 1 || e.clip.data[0] != 3 {
+			t.Fatalf("right click on %s changed editor state", op.id)
+		}
+	}
+}
+
 func TestSheetClipboard(t *testing.T) {
 	e := commandView(t)
 	l := e.layout()
@@ -360,5 +386,79 @@ func TestEmptyFillKeepsWand(t *testing.T) {
 	e.gesture.Release()
 	if e.dirty || e.art.selection.Empty() || !e.commands.Enabled("tile.editor.fill") {
 		t.Fatal("wand must only select")
+	}
+}
+
+func TestClipboardSelectionSnapshot(t *testing.T) {
+	e := commandView(t)
+	l := e.layout()
+	e.paintTiles()[0] = tile.Tile{1, 2, 0, 4, 5, 6, 7, 8, 9, 9, 9, 9, 9, 9, 9, 9}
+	before := e.editRevision
+	e.art.selection = image.Rect(0, 0, 3, 1)
+	e.art.step = 1
+	e.art.mask = map[image.Point]bool{{0, 0}: true, {2, 0}: true}
+	e.execute("tile.browser.copy", l)
+	if e.status != "Copied 2 pixels" || e.editRevision != before {
+		t.Fatalf("copy: %s", e.status)
+	}
+	e.execute("tile.editor.clear", l)
+	e.art.selection = image.Rectangle{}
+	e.art.mask = nil
+	e.toolbarShortcut(l, pressed("tile.browser.copy"))
+	e.art.selection = image.Rect(0, 1, 2, 2)
+	e.execute("tile.browser.paste", l)
+	if e.art.selection != image.Rect(0, 1, 3, 2) || e.failed {
+		t.Fatal("paste did not expand the target")
+	}
+	e.toolbarShortcut(l, pressed("tile.browser.paste"))
+	if e.status != "Pixels already match" {
+		t.Fatal(e.status)
+	}
+	want := tile.Tile{0, 2, 0, 4, 5, 6, 7, 8, 1, 9, 0, 9, 9, 9, 9, 9}
+	if e.paintTiles()[0] != want || e.editRevision != before+2 {
+		t.Fatalf("snapshot lost or gaps overwritten: %v", e.paintTiles()[0])
+	}
+	e.art.selection = image.Rect(3, 0, 7, 1)
+	e.art.step = 1
+	e.art.mask = map[image.Point]bool{{3, 0}: true, {6, 0}: true}
+	e.execute("tile.browser.paste", l)
+	want[3], want[5] = 1, 0
+	if e.paintTiles()[0] != want {
+		t.Fatal("destination clipped the copied shape")
+	}
+	e.art.selection = image.Rect(0, 0, 1, 1)
+	e.art.mask = nil
+	e.toolbarShortcut(l, pressed("tile.browser.copy"))
+	if e.status != "Copied 1 pixel" || e.clip.data[0] != 0 {
+		t.Fatal("single zero copy", e.status)
+	}
+}
+
+func TestClipboardLineAndWand(t *testing.T) {
+	for _, tc := range []struct {
+		tool  string
+		count string
+		want  [4]byte
+	}{
+		{"line", "Copied 2 pixels", [4]byte{4, 9, 9, 0}},
+		{"wand", "Copied 3 pixels", [4]byte{4, 4, 4, 9}},
+	} {
+		t.Run(tc.tool, func(t *testing.T) {
+			e := commandView(t)
+			e.paintTiles()[0] = tile.Tile{0: 4, 1: 4, 8: 4, 4: 9, 5: 9, 12: 9, 13: 9}
+			e.tool = tc.tool
+			e.selectShape(image.Pt(1, 1), e.region(), &stroke{step: 1})
+			e.execute("tile.browser.copy", e.layout())
+			if e.status != tc.count {
+				t.Fatal(e.status)
+			}
+			e.art.selection = image.Rect(4, 0, 6, 2)
+			e.art.mask = nil
+			e.execute("tile.browser.paste", e.layout())
+			tile := e.paintTiles()[0]
+			if got := [4]byte{tile[4], tile[5], tile[12], tile[13]}; got != tc.want {
+				t.Fatalf("got %v want %v", got, tc.want)
+			}
+		})
 	}
 }

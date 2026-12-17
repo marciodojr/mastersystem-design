@@ -1,3 +1,3 @@
 dialogs:
-  remove: {title: "Remove tiles?", message: "Remove {selection}? Numeric ROM references may change.", confirm: Remove}
+  remove: {title: "Remove tile set?", message: "Remove {selection}?", confirm: Remove}
   replace_import: {title: "Replace current import?", message: "Choosing another image will discard your current import edits.", confirm: "Choose image"}

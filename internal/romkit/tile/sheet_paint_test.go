@@ -32,3 +32,32 @@ func TestPaintSheetGrowth(t *testing.T) {
 		t.Fatal("oversize sheet")
 	}
 }
+
+func TestPasteSheetZeroExtent(t *testing.T) {
+	p := NewProject()
+	id, err := p.SizeSheet(0, "Sketch", 1, 1, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	before := p.Clone()
+	pixels, err := p.SheetPixels(id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pixels[0][63] = 4
+	next, err := p.PasteSheet(id, pixels, map[image.Point]byte{{8, 8}: 0}, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, _ := next.SheetFor(id)
+	got, _ := next.SheetPixels(id)
+	if s.Columns != 2 || s.Rows != 2 || len(got) != 4 || got[0][63] != 4 || got[3] != (Tile{}) || s.Cells[3].Palette != 1 {
+		t.Fatal("zero did not extend sheet", s)
+	}
+	if _, err := p.PasteSheet(id, pixels, map[image.Point]byte{{65536 * 8, 0}: 0}, 1); err == nil {
+		t.Fatal("oversize paste")
+	}
+	if !reflect.DeepEqual(p, before) {
+		t.Fatal("source mutated")
+	}
+}

@@ -36,7 +36,7 @@ The importer first rounds each source pixel to the nearest of the 64 SMS colors.
 
 ![Tiles workspace showing Import on the left, the four-column sheet in the center and Import info expanded on the right](../images/tiles-import.png)
 
-When you switch to another Tiles mode, hover over **Import** to see “Resume artwork import”. Click it to continue your draft. The draft stays in memory until you apply or cancel it, open another project or close the workspace. Saving the project excludes unapplied imports.
+When you switch back to the editor, hover over **Import** on the left or **Import artwork** in **Project tile sets**. Both show “Resume artwork import” and reopen the same draft. The draft stays in memory until you apply or cancel it, open another project or close the workspace. Saving the project excludes unapplied imports.
 
 After **Apply**, the editor opens the assembled [Sheet](#edit-a-saved-sheet). You can place it later without the source image. The [CLI](import-tile-sets.md#place-a-block) also supports whole-sheet placement, masks and crop recipes.
 
@@ -58,9 +58,11 @@ To draw from scratch, choose **Project tile sets → New tile set** in the botto
 
 Use **Project tile sets → Resize tile set** to preview a new size. Shrinking cuts cells from the right and bottom. Growing adds blank tiles. **Resize** keeps the top-left corner fixed. Tiles undo restores the previous sheet. Patterns already allocated to slots remain available to existing rooms.
 
+Before confirming **Remove tile set**, check the name and dimensions against the card. If the dialog warns about numeric ROM references, check any code that uses tile numbers.
+
 In a narrow Tiles Editor window, Fit, Pixel grid and Tile boundaries move together to a second toolbar row. Swap colors stays in **Colors**. Hover over an icon to see its action and any shortcuts. **Pixel grid** is available at **20× zoom and above**. Zooming out hides the lines and disables the button. Zoom back in to restore your previous setting. **Tile boundaries** works independently. The artwork opens centered. Scroll vertically with the wheel, horizontally with **Shift+wheel**, and zoom at the pointer with **Ctrl+wheel**. Press **F** to fit and recenter the artwork.
 
-**Project tile sets** shows each set in its saved arrangement, including orientation and palette choices. The first set opens automatically. Search by name, click a card or use the arrow keys. Drag the divider up to reveal more rows. Sheets with no allocated patterns work the same way. Point at a card and use Ctrl+wheel (Command+wheel on macOS) or + and − to resize previews.
+**Project tile sets** shows each set in its saved arrangement, including orientation and palette choices. The first set opens automatically. Search by name, click a card or use the arrow keys outside the search field. Left and Right follow the list across rows. Up and Down move to the nearest column in the adjacent row and stop at the top or bottom. If the current set is filtered out, any arrow opens the first match. Drag the divider above the cards up to reveal more rows, or down to give the canvas more space. Release to keep the height or press **Esc** while dragging to restore it. At 848 × 620, expanding the browser fits two rows at the default card size. Sheets with no allocated patterns work the same way. Scroll over the cards to browse without opening a set, even while typing in search. Small trackpad movements add up to whole rows. Point at a card and use Ctrl+wheel (Command+wheel on macOS) or + and − to resize previews.
 
 The second open tile set reveals tabs. Select a tab to restore its zoom and pan. A dot marks unsaved edits. Hover and click × to close a view without discarding edits. Project Save includes closed sets. When only one set remains, the canvas reclaims the tab row.
 
@@ -71,7 +73,7 @@ The second open tile set reveals tabs. Select a tab to restore its zoom and pan.
 When a set has no saved layout, the editor lays it out in slot order with up to eight columns. Drawing in the empty end of a partial row with Pencil fills out the rectangle. Choose **Save** to keep the layout.
 
 1. Expand **Selection** to see the active column and row, ink count and selection dimensions. Use **Ctrl+wheel** for zoom and **F** to fit.
-2. Choose **Select pixels** (**M**) or **Select tiles** (**Shift+M**). As in Import, a drag replaces the selection. **Ctrl+click** or **Ctrl+drag** toggles part of it. Blue shading and dashed edges mark selected tiles. You can paint or clear them without changing the gaps. Select a rectangle for copy, paste or transforms. **Esc** clears the selection. With no selection the entire sheet is editable.
+2. Choose **Select pixels** (**M**) or **Select tiles** (**Shift+M**). As in Import, a drag replaces the selection. **Ctrl+click** or **Ctrl+drag** toggles part of it. Blue shading and dashed edges mark selected tiles. You can paint or clear them without changing the gaps. Cut, Copy and Paste support disconnected selections. Transforms require a rectangle. During a drag, **Esc** restores the previous selection even while **Ctrl** is held. After release, **Esc** clears the selection. With no selection the entire sheet is editable.
 3. Choose **B** for Pencil and draw across a join. A quick drag paints through the release pixel in a single stroke. Repeated or mirrored drawings stay independent.
 4. Change one of three identical tiles, save and open **Log**. Look for **Saved artwork** under TILES. The sheet goes from one unique pattern to two. Paint it back to the original to return to one.
 5. Clear the selection and use Pencil with a nonzero color in the surrounding grid to grow the saved sheet. The editor fills any gaps with independent blank cells. Growing left or up moves named groups with the artwork. An untouched margin takes no space in the saved sheet.
@@ -124,7 +126,7 @@ Use **B** to draw freehand. In Editor and the Indexed view in Import, the bucket
 
 A new gesture replaces the selection. **Ctrl** toggles the affected pixels or tiles, so you can add a separate area or cut a hole. An outline also follows the edges of holes. Fill, Undo and Redo keep the selection available. **Esc** cancels an unfinished drag or clears a finished selection. Selection alone leaves the drawing unchanged.
 
-In Editor, copy and paste pixels with **Ctrl+C** and **Ctrl+V**. Paste starts at the selection origin and must fit. In both Editor and Import, **Delete** clears only selected pixels to ink 0. This works with rectangles, lines, the wand and whole tiles. Without a selection, Delete leaves the drawing untouched. Press **Ctrl+A**, then **Delete** to clear the entire sheet. Press **Ctrl+Z** to undo. To redo, press **Ctrl+Shift+Z** or **Ctrl+Y**. On macOS, use **Command** in place of **Ctrl**.
+In Editor, copy and paste pixels with **Ctrl+C** and **Ctrl+V**. Select a single pixel or tile to place the entire copied shape. Paste starts at the upper left and grows the sheet if needed. In both Editor and Import, **Delete** clears only selected pixels to ink 0. This works with rectangles, lines, the wand and whole tiles. Without a selection, Delete leaves the drawing untouched. Press **Ctrl+A**, then **Delete** to clear the entire sheet. Press **Ctrl+Z** to undo. To redo, press **Ctrl+Shift+Z** or **Ctrl+Y**. On macOS, use **Command** in place of **Ctrl**.
 
 Flip, rotate or shift the pixels with the top toolbar. A shift wraps the right edge around to the left. Rotation requires a square selection. These commands edit the stored patterns. Map placement flips remain independent. Hover for tool names and open **…** for commands that do not fit.
 
@@ -134,7 +136,11 @@ Scroll over the canvas or use **+** and **-** to zoom. When zoomed in, drag the 
 
 Edit individual tiles directly on the sheet. Use **Shift+M** to select whole tiles or **M** for pixels. Drag to replace the selection. **Ctrl+drag** toggles a rectangle. A stroke across tiles is one undo step. Only targeted pixels change, even on tiles that look alike.
 
-Right-click a rectangle for **Cut**, **Copy** or **Paste**. The shortcuts are **Ctrl+X**, **Ctrl+C** and **Ctrl+V**. Select a destination large enough to fit the copied pixels. Paste starts at the upper left. Use one solid rectangle for clipboard actions. **Delete** clears selected pixels and keeps the sheet dimensions.
+Right-click inside a selection for **Cut**, **Copy** or **Paste**. Left-click a command to run it. Right-click again or press **Escape** to dismiss the menu without changing the selection. The shortcuts are **Ctrl+X**, **Ctrl+C** and **Ctrl+V**. Copy reports the number of selected pixels, counting 64 per whole tile. Cut and Copy preserve the spacing of disconnected pixels or tiles, lines and wand selections.
+
+To paste, select one starting pixel or tile. For a larger or irregular destination, Paste uses the upper-left corner of its bounding box. The full copied shape can extend beyond the destination selection and overlap the source. Gaps in the copied shape preserve the underlying artwork. Selected zeros overwrite the destination. The sheet grows by whole tiles to the right and down as needed, filling new empty cells with zeros. The pasted shape stays selected. One Undo reverses the paste and any growth together.
+
+If every selected pixel is index 0, **Cut** leaves the clipboard unchanged. Use **Copy** to copy those zeros. **Delete** clears selected pixels and keeps the sheet dimensions.
 
 The six icons on the right of **Project tile sets** import artwork, create a sheet, resize it, rename it, duplicate it or remove it. Hover over each icon for its label. Confirm names with **Enter**. Removal checks known dependencies. Review numeric references in ROM source and external data before confirming.
 

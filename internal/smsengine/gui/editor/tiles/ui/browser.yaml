@@ -1,4 +1,4 @@
 browser:
   - {id: cut, label: "Cut", hint: "Copy the selection and clear its pixels"}
-  - {id: copy, label: "Copy", hint: "Copy the selected rectangle"}
-  - {id: paste, label: "Paste", hint: "Paste from the selected top-left corner"}
+  - {id: copy, label: "Copy", hint: "Copy selected pixels and preserve the gaps"}
+  - {id: paste, label: "Paste", hint: "Paste the full shape from the upper left and grow the tile set if needed"}

@@ -700,3 +700,221 @@ func TestPixelRectangleAcrossSheetSeam(t *testing.T) {
 		check("redo", want)
 	}
 }
+
+func TestCancelTileToggleDrag(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		held bool
+	}{{"Ctrl held", true}, {"Ctrl released", false}} {
+		t.Run(tc.name, func(t *testing.T) {
+			p := tile.NewProject()
+			if _, err := p.SizeSheet(0, "Gems", 3, 1, 0); err != nil {
+				t.Fatal(err)
+			}
+			v, err := NewEmbedded(p, nil, t.TempDir(), nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer v.Dispose()
+			v.chooseSet(2)
+			v.Layout(848, 620)
+			l := v.layout()
+			input := func(col int, in interaction.Input) {
+				t.Helper()
+				pt := l.content.Bounds.Min.Add(l.inset.Add(image.Pt(col*8+3, 3)).Mul(l.pixelSize))
+				v.Events = in
+				if err := v.UpdateAt(pt.X, pt.Y); err != nil {
+					t.Fatal(err)
+				}
+			}
+			input(0, interaction.Input{Shift: true, Keys: []string{"M"}})
+			press := interaction.Button{Clicked: true, Down: true}
+			held := interaction.Button{Down: true}
+			input(0, interaction.Input{Left: press})
+			input(0, interaction.Input{})
+			input(2, interaction.Input{Left: press, Primary: true})
+			input(2, interaction.Input{Primary: true})
+			input(1, interaction.Input{Left: press, Primary: true})
+			input(2, interaction.Input{Left: held, Primary: true})
+			if v.art.selection != image.Rect(0, 0, 16, 8) {
+				t.Fatalf("preview %v", v.art.selection)
+			}
+			input(2, interaction.Input{Left: held, Primary: tc.held, Keys: []string{"Escape"}})
+			input(2, interaction.Input{Primary: tc.held})
+			if v.gesture.Active() || v.EditRevision() != 0 || v.HasUnsavedChanges() || len(v.art.mask) != 2 || !v.art.mask[image.Pt(0, 0)] || !v.art.mask[image.Pt(2, 0)] {
+				t.Fatalf("cancel lost original selection %v", v.art.mask)
+			}
+			v.selectedColor = 3
+			input(2, interaction.Input{Keys: []string{"Enter"}})
+			for x := 0; x < 24; x++ {
+				want := byte(3)
+				if x/8 == 1 {
+					want = 0
+				}
+				for y := 0; y < 8; y++ {
+					if got := *v.region().pixel(v.paintTiles(), image.Pt(x, y)); got != want {
+						t.Fatalf("pixel (%d,%d) = %d, want %d", x, y, got, want)
+					}
+				}
+			}
+		})
+	}
+}
+
+func TestSheetClipboardRepeatCutAcrossSeam(t *testing.T) {
+	p := tile.NewProject()
+	p.Tiles[0] = tile.Tile{6: 3, 7: 0}
+	p.EnsureCatalog()
+	p.Catalog.Sheets = []tile.Sheet{{Set: 1, Columns: 3, Rows: 1, Cells: []tile.SheetCell{{TileID: 1}, {TileID: 1, Transform: tile.FlipHorizontal}, {TileID: 1}}}}
+	v, err := NewEmbedded(p, nil, t.TempDir(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer v.Dispose()
+	v.RevealImportedSet(1)
+	v.Layout(848, 620)
+	l := v.layout()
+	before := v.editRevision
+	want := [3]tile.Tile(v.sheet.pixels)
+	source := image.Rect(6, 0, 10, 1)
+	v.art.selection = source
+	v.execute("tile.browser.cut", l)
+	want[0][6], want[1][1] = 0, 0
+	if !reflect.DeepEqual(v.sheet.pixels, want[:]) || v.editRevision != before+1 {
+		t.Fatal("cut did not clear only the selected seam")
+	}
+	v.toolbarShortcut(l, pressed("tile.browser.cut"))
+	if v.editRevision != before+1 || v.clip.size != source.Size() || !reflect.DeepEqual(v.clip.data, []byte{3, 0, 0, 3}) {
+		t.Fatalf("repeat changed clipboard or history: %+v", v.clip)
+	}
+	v.art.selection = image.Rect(1, 1, 5, 2)
+	v.execute("tile.browser.paste", l)
+	want[0][9], want[0][12] = 3, 3
+	if !reflect.DeepEqual(v.sheet.pixels, want[:]) || v.editRevision != before+2 {
+		t.Fatal("paste failed or changed a neighbor")
+	}
+	v.art.selection = source
+	v.execute("tile.browser.copy", l)
+	if v.editRevision != before+2 || !reflect.DeepEqual(v.clip.data, []byte{0, 0, 0, 0}) {
+		t.Fatal("explicit Copy must capture zeros without editing")
+	}
+}
+
+func TestClipboardDisconnectedTiles(t *testing.T) {
+	p := tile.NewProject()
+	p.Tiles[0] = tile.Tile{1, 2, 3}
+	p.EnsureCatalog()
+	p.Catalog.Sheets = []tile.Sheet{{Set: 1, Columns: 3, Rows: 1, Cells: []tile.SheetCell{{TileID: 1}, {TileID: 1}, {TileID: 1, Transform: tile.FlipHorizontal}}}}
+	v, err := NewEmbedded(p, nil, t.TempDir(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer v.Dispose()
+	v.RevealImportedSet(1)
+	v.Layout(848, 620)
+	l := v.layout()
+	before := v.editRevision
+	original := [3]tile.Tile(v.sheet.pixels)
+	v.art.selection = image.Rect(0, 0, 24, 8)
+	v.art.step = 8
+	v.art.mask = map[image.Point]bool{{0, 0}: true, {2, 0}: true}
+	v.execute("tile.browser.copy", l)
+	if v.status != "Copied 128 pixels" || v.editRevision != before {
+		t.Fatal(v.status)
+	}
+	v.execute("tile.browser.cut", l)
+	v.execute("tile.browser.cut", l)
+	if [3]tile.Tile(v.sheet.pixels) != [3]tile.Tile{{}, original[1], {}} || v.editRevision != before+1 {
+		t.Fatal("cut changed unselected tile or extra revision")
+	}
+	v.art.mask = nil
+	v.execute("tile.browser.paste", l)
+	if [3]tile.Tile(v.sheet.pixels) != original || v.editRevision != before+2 {
+		t.Fatal("paste lost gap or flipped pixels")
+	}
+}
+
+func TestPasteShapeGrowth(t *testing.T) {
+	v := &View{commandView(t)}
+	defer v.Dispose()
+	l := v.layout()
+	v.paintTiles()[0] = tile.Tile{0: 1, 1: 2, 2: 3, 3: 4, 8: 5, 9: 6, 10: 7, 11: 8, 63: 9}
+	v.finishPixels()
+	v.art.selection = image.Rect(0, 0, 3, 2)
+	v.art.step = 1
+	v.art.mask = map[image.Point]bool{{0, 0}: true, {1, 0}: true, {2, 1}: true}
+	v.execute("tile.browser.copy", l)
+	before := v.CaptureHistory()
+	// The copied pixels overlap the source. An in-place read would repeat index 1.
+	v.art.selection = image.Rect(1, 0, 2, 1)
+	v.art.mask = nil
+	v.execute("tile.browser.paste", l)
+	if got := v.paintTiles()[0]; got != (tile.Tile{0: 1, 1: 1, 2: 2, 3: 4, 8: 5, 9: 6, 10: 7, 11: 7, 63: 9}) {
+		t.Fatalf("overlap or gap: %v", got)
+	}
+	v.RestoreHistory(before)
+	v.art.selection = image.Rect(7, 7, 8, 8)
+	v.art.mask = nil
+	rev := v.editRevision
+	v.zoomStep = 6
+	v.browser.menu = "clipboard"
+	v.browser.popup = image.Rect(10, 10, 176, 42)
+	v.cursor = image.Pt(21, 85)
+	if !v.browserInput(l, true) || v.browser.menu != "" {
+		t.Fatal("menu paste")
+	}
+	if v.sheet.layout.Columns != 2 || v.sheet.layout.Rows != 2 || v.editRevision != rev+1 {
+		t.Fatal("growth was not one edit")
+	}
+	if v.art.selection != image.Rect(7, 7, 10, 9) || len(v.art.mask) != 3 || !v.selectedPixel(image.Pt(9, 8)) || v.selectedPixel(image.Pt(8, 8)) {
+		t.Fatal("selection lost pasted shape")
+	}
+	got := v.paintTiles()
+	if got[0][63] != 1 || got[1][56] != 2 || got[2] != (tile.Tile{}) || got[3][1] != 7 {
+		t.Fatal("wrong pasted offsets", got)
+	}
+	v.toolbarShortcut(v.layout(), pressed("tile.browser.paste"))
+	if v.editRevision != rev+1 || v.status != "Pixels already match" {
+		t.Fatal("repeat changed artwork")
+	}
+	after := v.CaptureHistory()
+	v.RestoreHistory(before)
+	if len(v.paintTiles()) != 1 || v.paintTiles()[0][63] != 9 {
+		t.Fatal("undo growth")
+	}
+	v.RestoreHistory(after)
+	if v.zoomStep != 6 || len(v.paintTiles()) != 4 || v.paintTiles()[3][1] != 7 {
+		t.Fatal("redo growth")
+	}
+}
+
+func TestPasteTilesUsesOnlyDestinationOrigin(t *testing.T) {
+	p := tile.NewProject()
+	p.Tiles[0] = tile.Tile{1, 2}
+	p.EnsureCatalog()
+	p.Catalog.Sheets = []tile.Sheet{{Set: 1, Columns: 3, Rows: 1, Cells: []tile.SheetCell{{TileID: 1}, {TileID: 1, Transform: tile.FlipHorizontal}, {TileID: 1}}}}
+	v, err := NewEmbedded(p, nil, t.TempDir(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer v.Dispose()
+	v.RevealImportedSet(1)
+	v.Layout(848, 620)
+	v.art.step = 8
+	v.art.selection = image.Rect(0, 0, 24, 8)
+	v.art.mask = map[image.Point]bool{{0, 0}: true, {2, 0}: true}
+	v.execute("tile.browser.copy", v.layout())
+	// A single selected tile supplies the start of a three-tile span.
+	v.art.selection = image.Rect(8, 0, 16, 8)
+	v.art.mask = nil
+	v.execute("tile.browser.paste", v.layout())
+	if v.sheet.layout.Columns != 4 || v.sheet.layout.Rows != 1 || v.art.step != 8 ||
+		!reflect.DeepEqual(v.art.mask, map[image.Point]bool{{1, 0}: true, {3, 0}: true}) {
+		t.Fatal("tile selection did not follow the pasted shape")
+	}
+	for _, pixels := range v.paintTiles() {
+		if pixels != p.Tiles[0] {
+			t.Fatal("overlap, gap or growth changed a tile", pixels)
+		}
+	}
+}

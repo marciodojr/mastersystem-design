@@ -99,7 +99,11 @@ func (e *editor) reloadSheet() {
 		return
 	}
 	if s.Columns != d.layout.Columns || len(s.Cells) != len(d.layout.Cells) {
-		e.openSheet(s.Set)
+		// Resizing the current sheet (including Undo and Redo) is not a tab switch.
+		zoom, offset, shift, panned := e.zoomStep, e.pixelOffset, e.zoomShift, e.panned
+		if e.openSheet(s.Set) {
+			e.zoomStep, e.pixelOffset, e.zoomShift, e.panned = zoom, offset, shift, panned
+		}
 		return
 	}
 	d.layout = s

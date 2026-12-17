@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"image"
 	"image/color"
+	"math"
 	"strings"
 	"time"
 
@@ -22,10 +23,11 @@ type sheetBrowser struct {
 	matchRevision uint64
 	search        interaction.TextInput
 
-	zoom     int
-	offset   int
-	reveal   bool
-	previews map[tile.SetID]sheetPreview
+	wheelRows float64
+	zoom      int
+	offset    int
+	reveal    bool
+	previews  map[tile.SetID]sheetPreview
 }
 type sheetPreview struct {
 	image    *ebiten.Image
@@ -116,6 +118,9 @@ func (e *editor) drawSetActions(screen *ebiten.Image, l editorLayout) {
 	for i, op := range setsOps {
 		r := l.setButton(i)
 		state := ui.SelectionState(false, e.cursor.In(r))
+		if op.id == "artwork" {
+			op.label = e.importArtworkHint(op.label)
+		}
 		icon := setIcons[op.id]
 		if icon == "Pencil" {
 			theme.DrawToolbarButton(screen, e.face, r, ui.IconOnly, op.label, state, func(x, y float32, tint color.Color) { drawToolIcon(screen, icon, x, y, tint) })
@@ -139,6 +144,7 @@ func (b *sheetBrowser) applySearch() {
 	b.delay.Cancel()
 	b.applied = strings.ToLower(strings.TrimSpace(b.query))
 	b.offset = 0
+	b.wheelRows = 0
 	b.matches = nil
 }
 
@@ -156,6 +162,52 @@ func (b *sheetBrowser) results(sets []tile.TileSet, revision uint64) []tile.Tile
 		b.matchRevision = revision
 	}
 	return b.matches
+}
+
+// A filtered-out sheet has no position in the grid. Start at the first
+// match, regardless of direction, and keep an empty list unselected.
+func sheetArrowTarget(active, count, cols int, key interaction.Shortcut) int {
+	if count == 0 {
+		return -1
+	}
+	if active < 0 {
+		return 0
+	}
+	switch key {
+	case "tile.navigate.left":
+		return max(0, active-1)
+	case "tile.navigate.right":
+		return min(count-1, active+1)
+	case "tile.navigate.up":
+		if active >= cols {
+			return active - cols
+		}
+	case "tile.navigate.down":
+		if (active/cols+1)*cols < count {
+			return min(count-1, active+cols)
+		}
+	}
+	return active
+}
+
+// Carry partial rows between wheel samples, but never make a reversal
+// pay back motion in the previous direction.
+func (b *sheetBrowser) scrollRows(delta float64, last int) {
+	if delta*b.wheelRows < 0 {
+		b.wheelRows = 0
+	}
+	b.wheelRows += delta
+	// Repeated decimal fractions can land just short of a whole row.
+	if nearest := math.Round(b.wheelRows); math.Abs(nearest-b.wheelRows) < 1e-9 {
+		b.wheelRows = nearest
+	}
+	whole, fraction := math.Modf(b.wheelRows)
+	b.offset = min(last, max(0, b.offset+int(whole)))
+	b.wheelRows = fraction
+	if (b.offset == 0 && fraction < 0) || (b.offset == last && fraction > 0) {
+		b.wheelRows = 0
+	}
+	b.reveal = false
 }
 
 // Drawing, pointer hit tests and keyboard navigation share the card grid.
@@ -199,11 +251,11 @@ func (e *editor) sheetList(screen *ebiten.Image, l editorLayout, clicked bool) b
 	cols := max(1, area.Dx()/b.cardWidth())
 	rows := max(1, area.Dy()/b.cardHeight())
 	width, height := area.Dx()/cols, area.Dy()/rows
+	last := max(0, (len(sets)+cols-1)/cols-rows)
 	if screen == nil {
-		if captured {
-			return true
-		}
-		if c.In(area) && !e.Events.MouseHeld() {
+		overCards := c.In(area)
+		pointerFree := !e.Events.MouseHeld() && !e.Events.Middle.Down
+		if overCards && pointerFree {
 			delta := 0
 			switch {
 			case e.Events.Primary:
@@ -214,6 +266,7 @@ func (e *editor) sheetList(screen *ebiten.Image, l editorLayout, clicked bool) b
 				delta = -1
 			}
 			if delta != 0 {
+				b.wheelRows = 0
 				next := max(-1, min(3, b.zoom+delta))
 				if next == b.zoom {
 					return true
@@ -229,25 +282,29 @@ func (e *editor) sheetList(screen *ebiten.Image, l editorLayout, clicked bool) b
 				return true
 			}
 		}
-		for i, key := range []interaction.Shortcut{"tile.navigate.left", "tile.navigate.right", "tile.navigate.up", "tile.navigate.down"} {
+		// Search captures keys, but the pointer can still browse its results.
+		if e.Events.WheelY != 0 && !e.Events.Primary && pointerFree && (overCards || (!captured && c.In(l.browser))) {
+			b.scrollRows(-e.Events.WheelY, last)
+		}
+		if captured {
+			return true
+		}
+		for _, key := range []interaction.Shortcut{"tile.navigate.left", "tile.navigate.right", "tile.navigate.up", "tile.navigate.down"} {
 			if e.Events.Pressed(key) && len(sets) > 0 {
-				next := max(0, min(len(sets)-1, active+[]int{-1, 1, -cols, cols}[i]))
+				next := sheetArrowTarget(active, len(sets), cols, key)
 				if active != next {
 					e.chooseSet(sets[next].ID)
 				}
 				return true
 			}
 		}
-		if c.In(l.browser) && e.Events.WheelY != 0 {
-			b.offset -= wheelStep(e.Events.WheelY)
-			b.reveal = false
-		}
 	}
 	if b.reveal && active >= 0 {
+		b.wheelRows = 0
 		b.offset = min(active/cols, max(b.offset, active/cols-rows+1))
 		b.reveal = false
 	}
-	b.offset = max(0, min(b.offset, (len(sets)+cols-1)/cols-rows))
+	b.offset = max(0, min(b.offset, last))
 	first := b.offset * cols
 	end := min(len(sets), first+rows*cols)
 	if screen != nil {

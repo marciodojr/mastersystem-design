@@ -7,6 +7,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 
+	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 )
 
@@ -28,6 +29,8 @@ func (editor *editor) Draw(screen *ebiten.Image) {
 		ui.CursorTarget(screen, layout.browserGrip(), ebiten.CursorShapeNSResize)
 		if editor.docks[editor.mode()].resizing {
 			ui.CaptureCursor(ebiten.CursorShapeNSResize)
+		} else {
+			ui.Hint(screen, layout.browserGrip(), interaction.ConfirmationHelp(tileLabels["resize_browser"]))
 		}
 		rect(screen, box(layout.browser.Min.X+layout.browser.Dx()/2-25, layout.browser.Min.Y+2, 50, 3), theme.Border)
 	}
@@ -100,10 +103,6 @@ func (editor *editor) drawRail(screen *ebiten.Image, rail image.Rectangle, curso
 	if editor.importArtwork != nil {
 		bounds := ImportButton(rail)
 		theme.DrawActionButtonWithIcon(screen, editor.face, bounds, ImportLabel("tool"), "Import", ui.SelectionState(importing, cursor.In(bounds)))
-		hint := ImportHint("tool")
-		if editor.canResumeImport != nil && editor.canResumeImport() {
-			hint = tileLabels["resume_import"]
-		}
-		ui.Hint(screen, bounds, hint)
+		ui.Hint(screen, bounds, editor.importArtworkHint(ImportHint("tool")))
 	}
 }

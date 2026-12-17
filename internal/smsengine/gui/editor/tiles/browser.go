@@ -11,8 +11,9 @@ import (
 )
 
 type dock struct {
-	height, offset, grab int
-	resizing             bool
+	height, offset              int
+	resizing                    bool
+	grab, startHeight, startRow int
 }
 type browserState struct {
 	cache  thumbnailCache
@@ -40,13 +41,34 @@ func (e *editor) dockInput(l editorLayout, clicked bool) bool {
 	if clicked && e.cursor.In(l.browserGrip()) {
 		d.resizing = true
 		d.grab = e.cursor.Y - l.browser.Min.Y
+		d.startHeight = d.height
+		d.startRow = e.browser.sheets.offset
+		return true
 	}
 	if !d.resizing {
 		return false
 	}
-	e.browser.sheets.reveal = true
-	d.height = max(100, min(e.size.Y-400, l.browser.Max.Y-e.cursor.Y+d.grab))
-	d.resizing = e.Events.MouseHeld()
+	if e.Events.Pressed("cancel") {
+		d.height = d.startHeight
+		e.browser.sheets.offset = d.startRow
+		e.browser.sheets.reveal = false
+		d.resizing = false
+		return true
+	}
+	if !e.Events.Left.Down {
+		// The pointer may already have moved away on the release frame.
+		d.resizing = false
+		if d.height != d.startHeight {
+			d.height = l.browser.Dy()
+		}
+		return true
+	}
+	// Layout owns the limits. Zero is reserved for the mode default.
+	height := max(1, l.browser.Max.Y-e.cursor.Y+d.grab)
+	if height != l.browser.Dy() {
+		d.height = height
+		e.browser.sheets.reveal = true
+	}
 	return true
 }
 
@@ -64,6 +86,7 @@ func (e *editor) clipboardMenu(screen *ebiten.Image, clicked bool, l editorLayou
 			}
 			theme.DrawCenteredButton(screen, e.face, r, interaction.Shortcut(cmd).Hint(op.label), state, 1)
 			ui.Hint(screen, r, op.hint)
+			ui.PlaceHintAbove(screen, r, e.browser.popup)
 		} else if clicked && e.cursor.In(r) && e.commands.Enabled(cmd) {
 			e.execute(cmd, l)
 		}
@@ -177,7 +200,11 @@ func (e *editor) browserInput(l editorLayout, clicked bool) bool {
 		return false
 	}
 	if b.menu == "clipboard" {
-		e.clipboardMenu(nil, clicked || e.Events.Right.Clicked, l)
+		if e.Events.Right.Clicked {
+			b.menu = ""
+			return true
+		}
+		e.clipboardMenu(nil, clicked, l)
 		return true
 	}
 	return e.sheetList(nil, l, clicked) || e.sheetTabBar(nil, l, clicked)

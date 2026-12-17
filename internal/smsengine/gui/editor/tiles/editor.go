@@ -142,7 +142,12 @@ func (editor *editor) UpdateAt(x, y int) error {
 		return nil
 	}
 	if editor.gesture.Active() {
-		if editor.Events.Pressed("cancel") {
+		// The toggle modifier belongs to the drag, not the cancel shortcut.
+		cancelInput := editor.Events
+		if editor.selecting() && cancelInput.Held("tile.toggle_selection") {
+			cancelInput.Primary = false
+		}
+		if cancelInput.Pressed("cancel") {
 			editor.cancelStroke()
 			return nil
 		}

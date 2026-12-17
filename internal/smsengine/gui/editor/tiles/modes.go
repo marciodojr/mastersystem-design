@@ -83,6 +83,13 @@ func (editor *editor) clickMode(cursor image.Point, layout editorLayout) bool {
 	return editor.SelectRailMode(cursor, layout.rail)
 }
 
+func (editor *editor) importArtworkHint(initial string) string {
+	if editor.canResumeImport != nil && editor.canResumeImport() {
+		return tileLabels["resume_import"]
+	}
+	return initial
+}
+
 func (editor *editor) openImport() {
 	if editor.importArtwork != nil {
 		editor.cancelStroke()
@@ -128,6 +135,7 @@ func (editor *editor) releaseInput() {
 	}
 	editor.browser.menu = ""
 	editor.browser.sheets.search.Blur()
+	editor.browser.sheets.wheelRows = 0
 	editor.groups.search.Blur()
 	editor.groups.Dragging = false
 	editor.canvasPan = ui.CanvasPan{}

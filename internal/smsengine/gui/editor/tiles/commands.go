@@ -85,7 +85,7 @@ func (e *editor) registerCommands() error {
 				if e.mode() != tileModeEditor || !ready() || e.HasTextFocus() {
 					return false
 				}
-				if e.showRoom || e.art.mask != nil {
+				if e.showRoom {
 					return false
 				}
 				if id == "paste" {

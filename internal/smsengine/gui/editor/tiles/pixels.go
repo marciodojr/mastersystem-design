@@ -3,6 +3,8 @@ package tiles
 import (
 	"image"
 	"slices"
+	"strconv"
+	"strings"
 
 	"github.com/marciodojr/mastersystem-design/internal/edit"
 
@@ -64,14 +66,41 @@ func (e *editor) resetArt() {
 
 type patch struct {
 	size image.Point
+	step int
 	data []byte
+	// A nil mask includes every pixel. A selected zero is distinct from a gap.
+	mask []bool
+}
+
+func (p patch) includes(i int) bool { return p.mask == nil || p.mask[i] }
+
+func (p patch) pixelCount() int {
+	if p.mask == nil {
+		return len(p.data)
+	}
+	n := 0
+	for _, selected := range p.mask {
+		if selected {
+			n++
+		}
+	}
+	return n
 }
 
 func (e *editor) capture(area image.Rectangle) patch {
 	a := e.region()
-	result := patch{area.Size(), make([]byte, area.Dx()*area.Dy())}
+	result := patch{size: area.Size(), step: a.step, data: make([]byte, area.Dx()*area.Dy())}
+	if a.mask != nil {
+		result.mask = make([]bool, len(result.data))
+	}
 	for i := range result.data {
 		p := area.Min.Add(image.Pt(i%area.Dx(), i/area.Dx()))
+		if result.mask != nil {
+			result.mask[i] = e.selectedPixel(p)
+			if !result.mask[i] {
+				continue
+			}
+		}
 		if a.occupied(p) {
 			result.data[i] = *a.pixel(e.paintTiles(), p)
 		}
@@ -80,16 +109,21 @@ func (e *editor) capture(area image.Rectangle) patch {
 }
 
 func (e *editor) applyPixels(action string) {
+	if action == "paste" {
+		e.pastePixels()
+		return
+	}
 	if (action == "fill" || action == "clear") && e.art.selection.Empty() {
 		return
 	}
 	a := e.region()
 	r := a.area()
-	if e.art.mask != nil && action != "clear" && action != "fill" {
-		e.report("Use a rectangle for copy, paste and transforms.", true)
+	supportsMask := action == "clear" || action == "fill" || action == "copy" || action == "cut"
+	if e.art.mask != nil && !supportsMask {
+		e.report(tileLabels["transform_rectangle"], true)
 		return
 	}
-	if len(a.slots) == 1 && r == a.bounds() {
+	if !supportsMask && len(a.slots) == 1 && r == a.bounds() {
 		transform := tileTransforms[action]
 		if transform != tilemap.Identity {
 			pattern := &e.paintTiles()[a.slots[0]]
@@ -100,26 +134,9 @@ func (e *editor) applyPixels(action string) {
 			return
 		}
 	}
-	if !a.occupied(r.Max.Sub(image.Pt(1, 1))) && action != "clear" && action != "fill" {
+	if a.mask == nil && !a.occupied(r.Max.Sub(image.Pt(1, 1))) && action != "clear" && action != "fill" {
 		e.report("Select a rectangle without empty cells.", true)
 		return
-	}
-	if action == "copy" || action == "cut" {
-		e.clip = e.capture(r)
-		if action == "copy" {
-			return
-		}
-		action = "clear"
-	}
-	if action == "paste" {
-		if len(e.clip.data) == 0 {
-			return
-		}
-		if e.clip.size.X > r.Dx() || e.clip.size.Y > r.Dy() {
-			e.report("Paste needs a larger selection.", true)
-			return
-		}
-		r.Max = r.Min.Add(e.clip.size)
 	}
 	if (action == "rotate_left" || action == "rotate_right") && r.Dx() != r.Dy() {
 		e.report("Select a square to rotate without overwriting adjacent pixels.", true)
@@ -128,6 +145,16 @@ func (e *editor) applyPixels(action string) {
 	outline := action == "fill" && e.Events.Shift
 	contains := func(p image.Point) bool { return p.In(r) && a.occupied(p) && e.selectedPixel(p) }
 	src := e.capture(r)
+	if action == "copy" {
+		e.clip = src
+		count := src.pixelCount()
+		label := tileLabels["copied_pixels"]
+		if count == 1 {
+			label = tileLabels["copied_pixel"]
+		}
+		e.report(strings.ReplaceAll(label, "{count}", strconv.Itoa(count)), false)
+		return
+	}
 	w, h := r.Dx(), r.Dy()
 	changed := false
 	for i, v := range src.data {
@@ -138,10 +165,8 @@ func (e *editor) applyPixels(action string) {
 				continue
 			}
 			v = e.selectedColor
-		case "clear":
+		case "cut", "clear":
 			v = 0
-		case "paste":
-			v = e.clip.data[i]
 		case "flip_horizontal":
 			v = src.data[y*w+w-1-x]
 		case "flip_vertical":
@@ -153,12 +178,16 @@ func (e *editor) applyPixels(action string) {
 		case "shift":
 			v = src.data[y*w+(x+w-1)%w]
 		}
-		if e.selectedPixel(r.Min.Add(image.Pt(x, y))) && v != src.data[i] && a.occupied(r.Min.Add(image.Pt(x, y))) {
+		if src.includes(i) && v != src.data[i] && a.occupied(r.Min.Add(image.Pt(x, y))) {
 			*a.pixel(e.paintTiles(), r.Min.Add(image.Pt(x, y))) = v
 			changed = true
 		}
 	}
 	if changed {
+		// A repeated Cut on cleared pixels must keep the original clipboard.
+		if action == "cut" {
+			e.clip = src
+		}
 		e.finishPixels()
 	}
 }

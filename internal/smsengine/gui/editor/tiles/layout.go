@@ -41,10 +41,13 @@ func (editor *editor) ArtworkLayout(size image.Point, height int) (ui.EditorTool
 }
 
 func (editor *editor) artworkRegions(size image.Point, height int, mode tileMode) (ui.EditorToolbar, ui.Columns, image.Rectangle, image.Rectangle) {
+	minBody := 300
 	if mode == tileModeEditor && height > 0 {
+		// Keep the rail usable while making room for two rows at 848 × 620.
+		minBody = 240
 		height = max(height, 47+editor.browser.sheets.cardHeight())
 	}
-	toolbar, columns, browser := ui.LayoutArtworkRows(size, height, editor.visitTools(size.X, nil))
+	toolbar, columns, browser := ui.LayoutArtworkRows(size, height, editor.visitTools(size.X, nil), minBody)
 	var tabs image.Rectangle
 	if mode == tileModeEditor && height > 0 && len(editor.tabs.ids) > 1 {
 		tabs = box(columns.Center.Min.X, columns.Center.Min.Y, columns.Center.Dx(), 34)

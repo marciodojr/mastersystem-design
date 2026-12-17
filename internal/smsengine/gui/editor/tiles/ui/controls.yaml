@@ -109,10 +109,16 @@ groups:
     - {id: cancel, label: "Cancel", hint: "Close the import without applying changes"}
     - {id: up, label: "Up", hint: "Go to the parent folder"}
 labels:
+  paste_unchanged: "Pixels already match"
+  copied_pixel: "Copied 1 pixel"
+  copied_pixels: "Copied {count} pixels"
+  transform_rectangle: "Use a rectangle for transforms."
+  removal_warning: Numeric ROM references may change.
   resume_import: Resume artwork import
   project_sets: Project tile sets
   close_tab: Close tab and keep project edits ·
   scroll_tabs: Scroll open tile sets
+  resize_browser: "Drag to resize the browser · {cancel} cancels"
   set_name: Tile set name
   set_help: "{confirm} to save · {cancel} to cancel"
   swap: "Swap primary and secondary inks"
