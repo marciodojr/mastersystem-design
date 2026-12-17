@@ -17,6 +17,7 @@ import (
 type Browser struct {
 	preview            *ebiten.Image
 	lastPreview        Preview
+	differs            bool
 	PickerRow          int
 	HideGrid, Dragging bool
 	grab               int

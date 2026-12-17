@@ -46,7 +46,7 @@ func (b *sheetBrowser) dispose() {
 // patterns. Only visible cards hold textures, bounded even for long strips.
 func (e *editor) sheetThumbnail(set tile.TileSet) *ebiten.Image {
 	b := &e.browser.sheets
-	palettes := tile.PalettePair{e.mapBank(0), e.mapBank(1)}
+	palettes := e.artworkPair(set)
 	if item, ok := b.previews[set.ID]; ok {
 		if item.revision == e.editRevision && item.palettes == palettes {
 			return item.image

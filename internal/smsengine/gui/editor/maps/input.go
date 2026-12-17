@@ -10,6 +10,10 @@ func (w *Editor) UpdateMap(cursor image.Point, clicked, pressed bool) {
 	if w.Tab != shell.MapTab || w.Dialog != shell.NoDialog {
 		return
 	}
+	if w.comparison != nil {
+		w.compareInput(cursor, clicked)
+		return
+	}
 	if w.Room.placementMenu {
 		w.choosePlacementColors(w.Layout(), cursor, clicked)
 		return

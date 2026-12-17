@@ -13,14 +13,17 @@ import (
 
 type Editor struct {
 	*shell.State
-	BrushConfig func(tile.Project, [][]int) (project.Config, error)
-	CommitBrush func(tile.Project) error
-	Actors      *actorview.State
-	Palettes    *palettes.Editor
-	Graphics    func() (tile.Project, [][]int)
-	ReadConfig  func() (project.Config, error)
-	Warn        func(error)
-	OpenPalette func(slot, ink int)
+	BrushConfig  func(tile.Project, [][]int) (project.Config, error)
+	CommitBrush  func(tile.Project) error
+	Actors       *actorview.State
+	Palettes     *palettes.Editor
+	Graphics     func() (tile.Project, [][]int)
+	ReadConfig   func() (project.Config, error)
+	Warn         func(error)
+	OpenPalette  func(slot, ink int)
+	AdoptArtwork func(tile.TileSet)
+	KeepAdapted  func(tile.Project, tile.SetID) error
+	comparison   *colorComparison
 
 	Module                   Module
 	Room                     Room
@@ -37,6 +40,7 @@ func (w *Editor) Activate() {
 func (w *Editor) Deactivate() {
 	w.Room.Scroll = ui.CanvasScroll{}
 	w.Room.Pan = ui.CanvasPan{}
+	w.closeComparison()
 	w.CancelMapTools()
 }
 

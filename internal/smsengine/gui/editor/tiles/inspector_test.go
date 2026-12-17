@@ -58,9 +58,15 @@ func TestDrawingInspector(t *testing.T) {
 			t.Fatal("size changed history")
 		}
 		top := clip.Min.Y
-		for _, name := range []string{"colors", "selection", "groups", "preview"} {
+		for _, name := range []string{"colors", "tile_colors", "selection", "groups", "preview"} {
 			panel := section(name)
-			if panel.Header.Min.Y != top || !panel.Header.In(clip) {
+			reachable := panel.Header
+			if !reachable.In(clip) {
+				v.colors.scroll = v.inspectorLayout(clip).limit
+				reachable = section(name).Header
+				v.colors.scroll = 0
+			}
+			if panel.Header.Min.Y != top || !reachable.In(clip) {
 				t.Fatalf("%s out of order or clipped at %v: %v in %v", name, size, panel, clip)
 			}
 			expanded := name == "colors" || name == "preview" && size.X == 1160
@@ -89,6 +95,7 @@ func TestDrawingInspector(t *testing.T) {
 		t.Fatal("tool or workspace change reset panels")
 	}
 	click(section("selection").Header.Min.Add(image.Pt(8, 8)))
+	v.colors.scroll = v.inspectorLayout(clip).limit
 	click(section("preview").Header.Min.Add(image.Pt(8, 8)))
 	if section("preview").Body.Empty() {
 		t.Fatal("compact preview did not open")

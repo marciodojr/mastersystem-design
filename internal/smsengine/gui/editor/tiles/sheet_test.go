@@ -469,8 +469,14 @@ func TestSelectedTileSlots(t *testing.T) {
 		t.Fatal("expected a mixed selection", count, mask)
 	}
 	before := v.CaptureHistory()
+	if v.inkRows() != 2 {
+		t.Fatal("mixed assignments need two rows even with identical palettes")
+	}
 	v.applySlot(1)
 	after := v.CaptureHistory()
+	if v.sheet.usage != [2]int{1, 2} {
+		t.Fatal("slot counts", v.sheet.usage)
+	}
 	s, _ := after.Project.SheetFor(id)
 	if s.Cells[0].Palette != 1 || s.Cells[1].Palette != 0 || s.Cells[2].Palette != 1 || len(p.Tiles) != len(after.Project.Tiles) || v.EditRevision() != 1 {
 		t.Fatal("change across selection gap", s.Cells)
@@ -480,7 +486,7 @@ func TestSelectedTileSlots(t *testing.T) {
 		t.Fatal("reapplying a slot is not an edit")
 	}
 	v.RestoreHistory(before)
-	if v.sheet.layout.Cells[0].Palette != 0 {
+	if v.sheet.layout.Cells[0].Palette != 0 || v.sheet.usage != [2]int{2, 1} {
 		t.Fatal("undo")
 	}
 	v.RestoreHistory(after)
@@ -1217,5 +1223,76 @@ func TestDisconnectedFill(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+func TestLineBrush(t *testing.T) {
+	for _, tc := range []struct {
+		name       string
+		size       int
+		right      bool
+		start, end image.Point
+	}{
+		{"straight", 1, false, image.Pt(3, 3), image.Pt(14, 3)},
+		{"reverse diagonal", 3, true, image.Pt(10, 5), image.Pt(7, 2)},
+		{"single click", 2, false, image.Pt(7, 2), image.Pt(7, 2)},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			p := tile.NewProject()
+			p.EnsureCatalog()
+			p.Catalog.Sheets = []tile.Sheet{{Set: 1, Columns: 3, Rows: 1, Cells: []tile.SheetCell{{TileID: 1}, {TileID: 1, Transform: tile.FlipHorizontal}, {TileID: 1}}}}
+			v, err := NewEmbedded(p, nil, t.TempDir(), nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer v.Dispose()
+			v.RevealImportedSet(1)
+			v.tileSelection = true
+			v.brushSize, v.selectedColor, v.secondary = tc.size, 3, 5
+			v.execute("tile.editor.line", v.layout())
+			before := v.CaptureHistory()
+			v.startStroke(tc.start, tc.right)
+			v.dragStroke(image.Pt(28, 3))
+			v.cancelStroke()
+			if !reflect.DeepEqual(before, v.CaptureHistory()) || v.EditRevision() != 0 {
+				t.Fatal("cancel")
+			}
+			v.startStroke(tc.start, tc.right)
+			v.dragStroke(image.Pt(28, 3))
+			v.dragStroke(tc.end)
+			want := make([]tile.Tile, 3)
+			ink := byte(3)
+			if tc.right {
+				ink = 5
+			}
+			for x := min(tc.start.X, tc.end.X); x <= max(tc.start.X, tc.end.X); x++ {
+				y := tc.start.Y
+				if tc.start.Y != tc.end.Y {
+					y = x - 5
+				}
+				for dx := range tc.size {
+					for dy := range tc.size {
+						px, py := x+dx-(tc.size-1)/2, y+dy-(tc.size-1)/2
+						want[px/8][py*8+px%8] = ink
+					}
+				}
+			}
+			if !reflect.DeepEqual(want, v.sheet.pixels) || v.EditRevision() != 0 {
+				t.Fatal("preview")
+			}
+			v.gesture.Release()
+			if !reflect.DeepEqual(want, v.sheet.pixels) || v.EditRevision() != 1 || !v.art.selection.Empty() || v.project.Tiles[0] != (tile.Tile{}) {
+				t.Fatal("commit")
+			}
+			after := v.CaptureHistory()
+			v.RestoreHistory(before)
+			if !reflect.DeepEqual(before, v.CaptureHistory()) {
+				t.Fatal("undo")
+			}
+			v.RestoreHistory(after)
+			if !reflect.DeepEqual(want, v.sheet.pixels) {
+				t.Fatal("redo")
+			}
+		})
 	}
 }

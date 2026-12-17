@@ -47,7 +47,9 @@ func (editor *editor) Draw(screen *ebiten.Image) {
 	if editor.arrangement != nil {
 		editor.drawArrangement(screen)
 	}
-	if editor.confirmDialog.Open {
+	if editor.confirmDialog.Open && editor.sheet != nil && editor.sheet.palettePreview {
+		editor.drawPaletteDialog(screen, layout)
+	} else if editor.confirmDialog.Open {
 		theme.DrawConfirmDialog(screen, editor.face, editor.confirmDialog)
 	}
 }

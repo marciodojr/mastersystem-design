@@ -53,9 +53,9 @@ The CLI and desktop accept only version 3 project manifests. A project with grap
 - `palettes.assets` contains objects with a unique positive project-local `id`, a nonblank `name` and exactly 16 ordered integer `colors` in 0–63. Preserve IDs on reorder. Repeated colors and unused assets are valid.
 - `palettes.slots` holds exactly two asset IDs. Palettes owns both assignments. Sheet cells and map cells select slots independently. Sharing an ID makes both slots follow edits. Each Map cell selects a slot by number.
 
-Each entry in `tiles.catalog.sets` can save a pair of library IDs in `previewPaletteIds`. An empty string leaves its slot unset. Omit the field when both are unset. Library comparisons resolve these IDs locally and fall back to game colors when a publication is unavailable. Drawing always uses the game slots. ROM builds never resolve these references.
+Each entry in `tiles.catalog.sets` stores two local asset IDs in `paletteIds`. The IDs may be equal. The editor captures the current game pair for a new set or on opening an unbound set. Missing assets invalidate an explicit binding. A sheet cell’s slot indexes that set’s pair. Map and ROM use `palettes.slots`. Changing an assignment leaves indexed patterns intact.
 
-The [two-season walkthrough](../guides/smsengine-workspace.md#paint-one-tree-in-two-seasons) demonstrates the import contract. Each available preview is compared with the 16 ordered colors in the corresponding map slot. Differences generate an advisory warning. Import allocates local identities and copies the indices and preview IDs. The map retains both slot assignments. Unavailable previews fall back to map colors, and the saved project builds independently of the library.
+The [two-season walkthrough](../guides/smsengine-workspace.md#paint-one-tree-in-two-seasons) demonstrates import. Compare only the indices used by the pattern. When checking two banks, a shared replacement must match both colors at one index. Import copies the original indices. The library and game slots stay unchanged.
 
 ### Tile Set sheets
 
@@ -63,7 +63,7 @@ An optional `tiles.catalog.sheets` array stores at most one [sheet](../../intern
 
 An optional `groups` array stores named rectangles on the sheet and in the [portable layout](../../internal/romkit/artwork/layout.go). A group has a positive sheet-local `id`, a `name`, a zero-based top-left tile (`x`, `y`) and positive `width` and `height` in tiles. IDs and names are unique within the sheet. Name comparisons ignore surrounding whitespace and case. **Whole set** is reserved for the complete sheet. Groups may overlap and contain blank cells. They cannot cover trailing padding. Resizing must keep every group within the sheet. Copying a sheet preserves group IDs while allocating independent pattern IDs.
 
-In a portable `layout.json`, `palette` supplies the 16 SMS colors for the first cell’s slot. Include `otherPalette` with the other 16 colors exactly when the sheet uses both slots. For example, the Grimoires sheet begins with a slot 1 mural, so `otherPalette` holds slot 0. Each cell selects its own slot. CLI import checks every used slot against the target project. Desktop import keeps the project colors and uses the linked preview IDs. Single-slot layouts keep the same encoding.
+The Grimoires sheet begins with a slot 1 mural. Its portable layout therefore lists slot 1 in `palette` and slot 0 in `otherPalette`. Desktop and CLI library imports preserve both. Combining CLI import with placement checks that the colors at the used indices match the game.
 
 A sheet can have up to 65,536 cells. Optional `stored` entries carry an `id` and 64 palette indices in `pixels`. IDs share the catalog sequence with physical slots. A stored ID belongs to exactly one set and has no slot. A set may have only stored patterns. [Placement](../../internal/romkit/tileset/plan.go) resolves selected positions in a private draft and validates all rooms before committing. A unique cell keeps its ID. Repeated IDs receive independent identities as needed, preserving storage orientation and placement transforms. Resizing discards unreferenced stored patterns and preserves allocated slots.
 
@@ -91,7 +91,7 @@ Work on a copy. Set the top-level `version` to 3. Keep the existing sources, pat
 2. If `tilemapPalette` was present, move its colors to a second named asset with ID 2 and use `"slots": [1, 2]`, even if both arrays match. Otherwise use `"slots": [1, 1]`.
 3. [Update older project assets](project-format-migration.md) if necessary. Build the copy and compare the ROM and exported artwork with the original outputs. The tools reject old manifests and never convert files on open.
 
-Published Tile Sets use version 3 artwork with indexed `tiles` and an optional `previewPaletteIds` pair in slot order. Omit the field when both slots are unset. Each nonempty ID refers to an immutable library palette and hashes the 16 ordered color bytes with SHA-256. The [library guide](../guides/use-asset-library.md) covers installation and import. Standalone generator files and sound libraries have independent version numbers.
+Published Tile Sets use version 3 indexed `tiles`. The portable `layout.json` includes both ordered palettes. `palette` belongs to the first cell’s slot and `otherPalette` belongs to the opposite slot, even if unused. Import resolves both by exact ordered color equality and allocates local assets for missing matches. The [library guide](../guides/use-asset-library.md) covers installation and import.
 
 ## Validation handoff
 

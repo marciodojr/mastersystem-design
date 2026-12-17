@@ -21,7 +21,6 @@ func (v *View) Activate() {
 	}
 	first := v.state == prepared
 	v.state = active
-	v.refreshPreviews()
 	if first && generatedDefaultTileMode != tileModeEditor {
 		v.selectMode(generatedDefaultTileMode)
 	}
@@ -74,6 +73,7 @@ func (v *View) Dispose() {
 // CancelGesture releases an unfinished canvas edit when a host modal takes input.
 func (v *View) CancelGesture() {
 	v.cancelStroke()
+	v.colors.choices.open = false
 	if v.sheet != nil && v.sheet.pending != nil {
 		v.confirmDialog.Open = false
 		v.reloadSheet()

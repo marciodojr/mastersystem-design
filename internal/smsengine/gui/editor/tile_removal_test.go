@@ -197,6 +197,7 @@ func TestNamedPaletteSaveAndReopen(t *testing.T) {
 			p.Slots[1] = 9
 		}
 		cfg.Palettes = &p
+		cfg.Tiles.Catalog.Sets[0].PaletteIDs = [2]tile.PaletteID(p.Slots)
 		if err := w.project.SaveConfig(cfg); err != nil {
 			t.Fatal(err)
 		}

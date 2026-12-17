@@ -127,7 +127,7 @@ var browserOps = tileControls{
 var tileLabels = map[string]string{
 	"pick_selection":      "Pick color · Left for primary · Right opens the clipboard menu",
 	"brush_size":          "Brush size",
-	"brush_size_hint":     "Pencil and Eraser · {size} × {size} px per click",
+	"brush_size_hint":     "Pencil, Line and Eraser · {size} × {size} px brush",
 	"brush_smaller":       "Decrease brush size by 1 px · Minimum 1 px",
 	"brush_larger":        "Increase brush size by 1 px · Maximum 8 px",
 	"one_pixel":           "1 pixel",
@@ -151,7 +151,6 @@ var tileLabels = map[string]string{
 	"set_help":            "{confirm} to save · {cancel} to cancel",
 	"swap":                "Swap primary and secondary inks",
 	"open_palette":        "Open primary ink in Palettes",
-	"copy_palette":        "Copy to project",
 	"select_all":          "Select all",
 	"role":                "Tile role",
 	"terrain":             "Terrain material",
@@ -167,7 +166,10 @@ var tileLabels = map[string]string{
 	"empty_redo":          "Nothing to redo",
 	"name":                "Set name",
 	"import_set":          "Import set and open in Editor",
-	"references":          "Library references",
+	"original_colors":     "Artwork",
+	"game_zero":           "Game 0",
+	"game_one":            "Game 1",
+	"references":          "Artwork palettes",
 	"review":              "Review publication",
 	"confirm":             "Confirm publication",
 }

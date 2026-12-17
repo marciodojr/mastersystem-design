@@ -48,6 +48,17 @@ func (m *Module) PrepareEmbedded(project tile.Project, layout [][]int, sharedDir
 	return m.prepare(&editor{project: project, face: face, tileSets: assetlibrary.Library{Dir: sharedDir}, notify: report, previewLayout: layout})
 }
 
+// SetPalettes attaches the workspace catalog shared with Palettes and Map.
+func (v *View) SetPalettes(p *projectassets.Palettes) {
+	v.palettes = p
+	p.BindSets(&v.project)
+	p.BindSets(&v.tabs.saved)
+}
+
+func (v *View) ArtworkPalette(slot int) tile.PaletteID {
+	return v.activeSet().PaletteIDs[slot]
+}
+
 // Snapshot returns the current editable data for workspace Save.
 func (view *View) Snapshot() (tile.Project, [][]int) {
 	if view.changes.Delivering() {

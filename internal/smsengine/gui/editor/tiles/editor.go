@@ -52,8 +52,7 @@ type editor struct {
 	arrangementImage *ebiten.Image
 	arrangement      *tile.Sheet
 	openPalette      func(slot, ink int)
-	paletteName      func(int) string
-	copyPalette      func(string)
+	palettes         *projectassets.Palettes
 	importArtwork    func()
 	canResumeImport  func() bool
 	recordSearch     func(func(bool))
@@ -110,7 +109,15 @@ func (editor *editor) UpdateAt(x, y int) error {
 		return nil
 	}
 	if editor.confirmDialog.Open {
-		action := editor.confirmDialog.Update(editor.Events, editor.size, cursor, editor.Events.Left.Clicked)
+		var action ui.DialogAction
+		if editor.sheet != nil && editor.sheet.palettePreview {
+			action = editor.paletteDialog(editor.layout()).Action(editor.Events, cursor, editor.Events.Left.Clicked)
+			if action != ui.DialogPending {
+				editor.confirmDialog.Open = false
+			}
+		} else {
+			action = editor.confirmDialog.Update(editor.Events, editor.size, cursor, editor.Events.Left.Clicked)
+		}
 		if d := editor.sheet; d != nil && d.pending != nil {
 			if action == ui.DialogConfirm {
 				editor.commitSheet(*d.pending)
@@ -138,8 +145,8 @@ func (editor *editor) UpdateAt(x, y int) error {
 	}
 	layout := editor.layout()
 	clicked := editor.Events.Left.Clicked
-	if editor.colors.previews.open {
-		editor.previewInput(clicked)
+	if editor.colors.choices.open {
+		editor.updateChoices(clicked)
 		return nil
 	}
 	if editor.gesture.Active() {
@@ -188,7 +195,12 @@ func (editor *editor) UpdateAt(x, y int) error {
 	return nil
 }
 
-func (editor *editor) markDirty() { editor.setModified(true) }
+func (editor *editor) markDirty() {
+	if editor.palettes != nil {
+		editor.palettes.BindSets(&editor.project)
+	}
+	editor.setModified(true)
+}
 
 func (editor *editor) setModified(dirty bool) {
 	editor.dirty = dirty

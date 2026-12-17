@@ -64,7 +64,7 @@ func TestFilteredStrokeAndHistory(t *testing.T) {
 }
 
 func TestPixelToolsAndSelection(t *testing.T) {
-	for _, tool := range []string{"select", "line", "wand"} {
+	for _, tool := range []string{"select", "wand"} {
 		e := testArtwork(t)
 		e.tool = tool
 		e.startStroke(image.Pt(6, 6), false)
@@ -79,7 +79,7 @@ func TestPixelToolsAndSelection(t *testing.T) {
 		if e.project.Tiles[0][54] != 3 || e.project.Tiles[4][9] != 3 || e.project.Tiles[1] != (tile.Tile{}) {
 			t.Fatal(tool, "cross-tile fill")
 		}
-		if (e.project.Tiles[0][55] == 3) != (tool != "line") {
+		if e.project.Tiles[0][55] != 3 {
 			t.Fatal(tool, "incorrect mask")
 		}
 	}

@@ -111,7 +111,7 @@ func (e *editor) drawArrangement(screen *ebiten.Image) {
 	size := image.Pt(s.Columns, s.Rows).Mul(8)
 	if e.arrangementImage == nil {
 		img := image.NewRGBA(image.Rectangle{Max: size})
-		colors := tilepreview.Colors(tile.PalettePair{e.mapBank(0), e.mapBank(1)})
+		colors := tilepreview.Colors(e.artworkPair(e.activeSet()))
 		original, _ := e.project.SheetFor(s.Set)
 		pixels, _ := e.project.SheetPixels(s.Set)
 		for i := range s.Columns * s.Rows {

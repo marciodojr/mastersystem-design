@@ -242,9 +242,11 @@ Use `icon_name` for the default icon above a visible name (76 × 50 logical pixe
 
 ## Independent drawing in Tiles
 
-Keep one shared Brush size for Pencil and Eraser in the editor session. Use the same square bounds for hover and every interpolated point. Apply the selection mask to each covered pixel and commit the complete stroke on release. A size change must leave project history and saved assets untouched.
+Keep one shared Brush size for Pencil, Line and Eraser in the editor session. Use the same square bounds for hover and every interpolated point. Apply the selection mask to each covered pixel and commit the complete stroke on release. A size change must leave project history and saved assets untouched.
 
 Pass the image and drawing settings to ROMKit’s [ImportSheet](../internal/romkit/artwork/convert.go). ROMKit owns pattern matching and reuse. Tiles displays the returned artwork and usage estimates without choosing an optimization strategy.
+
+Resolve artwork by set and cell in Tiles, including group pictures, browser cards and resize previews. Keep both ink banks independent of hover. Show the occupied slots in Painting. Use the same BrushInk decision for hover and drawing. **Tile colors** owns set and selected-cell assignments, usage counts and the optional overlay. **Selection** reports the selection. Keep the Library comparison view-only and count changed cells at their actual pixel indices. Import and publication use the same [portable pair](rom-development/14-kit-tooling-and-asset-contracts.md#tile-set-sheets). Map renders game slots and can preview an explicit copy. Keep conversions in ROMKit and commit the reviewed copy through workspace history.
 
 The **Background** and **Sprite** buttons in the sheet header select a per-tab preview. Use the assigned slot and all 16 inks in Background. In Sprite use palette 1 and show ink 0 as a checkerboard everywhere, including the inspector. Keep assignments intact, including while drawing. A preview change never marks a project dirty or enters Undo history. Only the explicit **Sprite artwork** import option reserves index 0 during conversion. Keep that rule in [ROMKit](../internal/romkit/artwork/convert.go).
 

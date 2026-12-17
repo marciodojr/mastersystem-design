@@ -47,6 +47,8 @@ type Preview struct {
 	Region          image.Rectangle
 	Transform       tile.Transform
 	Colors          tile.PalettePair
+	Artwork         tile.PalettePair
+	Compare         bool
 	Override, Mixed bool
 	Palette         byte
 }
@@ -73,7 +75,9 @@ func (b *Browser) DrawPreview(screen *ebiten.Image, theme ui.Theme, face *text.G
 		if p.Override {
 			palette = &p.Palette
 		}
-		source().Paint(img, img.Bounds().Inset(4), p.Region, tilepreview.Colors(p.Colors), p.Transform, palette)
+		src := source()
+		b.differs = p.Compare && src.differs(p.Region, p.Artwork, p.Colors, palette)
+		src.Paint(img, img.Bounds().Inset(4), p.Region, tilepreview.Colors(p.Colors), p.Transform, palette)
 		b.preview.WritePixels(img.Pix)
 		b.lastPreview = p
 	}
@@ -85,13 +89,30 @@ func (b *Browser) DrawPreview(screen *ebiten.Image, theme ui.Theme, face *text.G
 	if p.Mixed {
 		dimensions += " · P0 + P1"
 	}
+	detail := dimensions
+	if p.Compare {
+		detail = "Compare colors"
+		if b.differs {
+			detail = "Colors differ"
+		}
+		ui.Pointer(screen, picture.Union(info))
+	}
 	font := &text.GoTextFace{Source: face, Size: ui.ButtonFontSize}
-	for i, label := range []string{p.Name, p.SetName, dimensions} {
+	for i, label := range []string{p.Name, p.SetName, detail} {
 		tint := theme.SecondaryText
+		if i == 2 && p.Compare {
+			tint = theme.Focus
+			if b.differs {
+				tint = theme.Caution
+			}
+		}
 		if i == 0 {
 			tint = theme.Text
 		}
 		ui.DrawButtonLabel(screen, face, ui.ShortLabel(font, label, textArea.Dx()), at.Add(image.Pt(0, 21*i)), tint)
+	}
+	if p.Compare {
+		dimensions += " · Click to compare artwork and game colors"
 	}
 	ui.Hint(screen, picture.Union(info), p.Name+" · "+p.SetName+" · "+dimensions)
 }

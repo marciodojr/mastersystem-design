@@ -156,6 +156,7 @@ func (e *editor) applyPixels(action string) {
 		return
 	}
 	w, h := r.Dx(), r.Dy()
+	pass := paintPass{bank: e.inkSlot()}
 	changed := false
 	for i, v := range src.data {
 		x, y := i%w, i/w
@@ -164,7 +165,14 @@ func (e *editor) applyPixels(action string) {
 			if outline && !edit.SelectionEdge(r.Min.Add(image.Pt(x, y)), contains) {
 				continue
 			}
-			v = e.selectedColor
+			if !src.includes(i) || !contains(r.Min.Add(image.Pt(x, y))) {
+				continue
+			}
+			v = e.resolveInk(&pass, r.Min.Add(image.Pt(x, y)), e.selectedColor)
+			if pass.conflict {
+				e.rejectInk()
+				return
+			}
 		case "cut", "clear":
 			v = 0
 		case "flip_horizontal":
@@ -188,7 +196,11 @@ func (e *editor) applyPixels(action string) {
 		if action == "cut" {
 			e.clip = src
 		}
-		e.finishPixels()
+		if action == "fill" {
+			e.finishPaint(pass, nil)
+		} else {
+			e.finishPixels()
+		}
 	}
 }
 
@@ -206,6 +218,7 @@ func (e *editor) transformTile(t tilemap.Transform) {
 }
 
 type stroke struct {
+	paintPass
 	outside         map[image.Point]byte
 	toggle          bool
 	priorMask       map[image.Point]bool
@@ -218,8 +231,10 @@ type stroke struct {
 	prior           image.Rectangle
 }
 
+func (e *editor) usesInkBrush() bool { return e.tool == "pencil" || e.tool == "line" }
+
 func (e *editor) canGrow() bool {
-	return e.sheet != nil && e.tool == "pencil" && e.art.selection.Empty() && e.art.mask == nil
+	return e.sheet != nil && e.usesInkBrush() && e.art.selection.Empty() && e.art.mask == nil
 }
 
 func (e *editor) startStroke(p image.Point, right bool) {
@@ -227,6 +242,14 @@ func (e *editor) startStroke(p image.Point, right bool) {
 	a := e.region()
 	if e.tool == "pick" {
 		v := *a.pixel(e.paintTiles(), p)
+		if e.sheet != nil && !e.spritePreview() {
+			bank := e.sheet.layout.Cells[p.Y/8*a.columns+p.X/8].Palette == 1
+			if right {
+				e.colors.secondaryBank = bank
+			} else {
+				e.colors.bank = bank
+			}
+		}
 		if right {
 			e.secondary = v
 		} else {
@@ -239,13 +262,20 @@ func (e *editor) startStroke(p image.Point, right bool) {
 		e.tool = "select_tiles"
 		e.tileSelection = true
 	}
-	if e.tool == "select_tiles" || (e.tool == "line" || e.tool == "wand") && e.tileSelection {
+	if e.tool == "select_tiles" || e.tool == "wand" && e.tileSelection {
 		step = 8
 	}
 	toggle := e.Events.Held("tile.toggle_selection") && e.art.step == step
 	s := stroke{toggle: toggle, step: step, priorStep: e.art.step, priorMask: e.art.mask, right: right, dirty: e.dirty, origin: p, ink: e.selectedColor, before: slices.Clone(e.paintTiles()), revision: e.editRevision, prior: e.art.selection}
+	s.bank = e.inkSlot()
 	if right {
 		s.ink = e.secondary
+		if !e.spritePreview() {
+			s.bank = 0
+			if e.colors.secondaryBank {
+				s.bank = 1
+			}
+		}
 	}
 	if e.tool == "erase" {
 		s.ink = 0
@@ -259,8 +289,10 @@ func (e *editor) startStroke(p image.Point, right bool) {
 			e.editRevision = e.stroke.revision
 			e.art.selection = e.stroke.prior
 			e.art.mask, e.art.step = e.stroke.priorMask, e.stroke.priorStep
+		} else if e.stroke.conflict {
+			e.rejectInk()
 		} else if e.sheet != nil && (!slices.Equal(e.paintTiles(), e.stroke.before) || len(e.stroke.outside) > 0) {
-			e.finishPixels()
+			e.finishPaint(e.stroke.paintPass, e.stroke.outside)
 		} else if e.editRevision != e.stroke.revision {
 			e.changes.Commit(e.project, e.editRevision)
 		}
@@ -273,7 +305,7 @@ func (e *editor) cancelStroke() { e.gesture.Cancel() }
 // Even tips place the pointer on the upper-left of the four center pixels.
 func (e *editor) tipBounds(center image.Point) image.Rectangle {
 	size := 1
-	if e.tool == "pencil" || e.tool == "erase" {
+	if e.usesInkBrush() || e.tool == "erase" {
 		size = max(1, e.brushSize)
 	}
 	offset := (size - 1) / 2
@@ -288,6 +320,14 @@ func (e *editor) dragStroke(p image.Point) {
 		e.lastCell = p
 		return
 	}
+	from := e.lastCell
+	if e.tool == "line" {
+		// Rebuild from the press snapshot so a moving endpoint never leaves a trail.
+		from = s.origin
+		copy(e.paintTiles(), s.before)
+		s.outside = nil
+		s.paintPass = paintPass{bank: s.bank}
+	}
 	area := a.area()
 	changed := false
 	put := func(q image.Point) {
@@ -300,13 +340,17 @@ func (e *editor) dragStroke(p image.Point) {
 		}
 		if e.selectedPixel(q) && q.In(area) && a.occupied(q) {
 			v := a.pixel(e.paintTiles(), q)
-			if *v != s.ink {
-				*v = s.ink
+			ink := s.ink
+			if e.usesInkBrush() {
+				ink = e.resolveInk(&s.paintPass, q, ink)
+			}
+			if !s.conflict && *v != ink {
+				*v = ink
 				changed = true
 			}
 		}
 	}
-	edit.GridLine(e.lastCell, p, func(center image.Point) {
+	edit.GridLine(from, p, func(center image.Point) {
 		tip := e.tipBounds(center)
 		for y := tip.Min.Y; y < tip.Max.Y; y++ {
 			for x := tip.Min.X; x < tip.Max.X; x++ {
@@ -321,14 +365,14 @@ func (e *editor) dragStroke(p image.Point) {
 }
 
 func (e *editor) selecting() bool {
-	return e.tool == "select" || e.tool == "select_tiles" || e.tool == "line" || e.tool == "wand"
+	return e.tool == "select" || e.tool == "select_tiles" || e.tool == "wand"
 }
 
 func (e *editor) selectShape(p image.Point, a artwork, s *stroke) {
 	region := edit.GridRectangle(s.origin, p, s.step)
 	e.art.step = s.step
 	e.art.mask = nil
-	if s.toggle || e.tool == "line" || e.tool == "wand" || !a.occupied(region.Max.Mul(s.step).Sub(image.Pt(1, 1))) {
+	if s.toggle || e.tool == "wand" || !a.occupied(region.Max.Mul(s.step).Sub(image.Pt(1, 1))) {
 		tiles := e.paintTiles()
 		ink := *a.pixel(tiles, s.origin)
 		cells := edit.SelectionShape(e.tool, s.origin, p, s.step, func(q image.Point) bool { return a.occupied(q) && *a.pixel(tiles, q) == ink })

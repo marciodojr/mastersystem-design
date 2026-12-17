@@ -14,7 +14,7 @@ To install an editable copy in another project with the engine on your `PATH`, r
 
 ![Pickup Room before and after replacing Primary with Classic in game slot 0](../images/frontend/assign-palette-1160.png)
 
-Use **Rename** to give a project palette a distinct name. To **Delete** a palette in use, select a replacement from the bottom browser before confirming. Both slots move together if they used the same palette. Undo in Palettes restores the asset and its references. Confirm forms with **Enter** or cancel with **Esc**.
+Use **Rename** to give a project palette a distinct name. First replace any uses in **Tiles → Tile colors**. To **Delete** a palette assigned to the game, select a replacement from the bottom browser before confirming. Both slots move together if they used the same palette. Undo in Palettes restores the asset and its references. Confirm forms with **Enter** or cancel with **Esc**.
 
 Open **Palettes → Library** and choose **Publish**. Select a project palette and use **Publish** under **Palette information** to store an immutable copy for Tile Set previews and other projects. Identical ordered colors reuse the existing publication and its original name. Project edits and undo leave publications intact.
 
@@ -22,17 +22,33 @@ Choose **Browse** to search the gallery. Select a published palette and choose *
 
 ## Import and publish Tile Sets
 
-Open **Tiles → Library**. Choose **Browse** and search for `Mode 4 starter` or another of the [published example Tile Sets](../../romkit/library/README.md#go-example-tile-sets). Select a Tile Set to preview all its tiles. Enter a local name if needed and choose **Import set and open in Editor**. Save from the workspace toolbar to keep the copy. Use the Tile Set selector in Map to paint with it. Import keeps every pixel index and both project palettes. Choose slot 0 or 1 to compare the original and game colors side by side. Use **Copy to project** to keep an editable copy of the reference. You can still import the set. The local copy keeps both preview selections. An unset or missing preview uses the corresponding game colors. To repair a missing reference, open **Tiles → Library → Publish**, select the local set and choose a replacement or **Game colors** under **Library references**.
+Open **Tiles → Library**. Choose **Browse** and search for `Mode 4 starter` or another of the [published example Tile Sets](../../romkit/library/README.md#go-example-tile-sets). Select a Tile Set to preview all its tiles. Enter a local name if needed and choose **Import set and open in Editor**. Save from the workspace toolbar to keep the copy. Use the Tile Set selector in Map to paint with it.
 
-![Interactive pickup in the library’s blue and the game’s green, using the same pixel indices](../images/frontend/library-colors-848.png)
+**Artwork** uses each tile’s original palette. **Game 0** and **Game 1** preview the entire sheet in one game slot and count changed tiles, including repeated drawings. The warning beside the selected pattern below the sheet compares its indices with the corresponding game slots. A pattern can occur in many tiles. Even if a color exists elsewhere in the palette, a raw copy still reads the original index.
 
-To share a local set, choose **Publish** and select its card. Under **Library references**, choose **Slot 0** or **Slot 1** to compare a published palette with the game colors. Choose **Save** to keep the references in the project even if you skip publication. Choose **Review publication** to proceed. Changing a reference restarts review. Inspect the sheet on its card and the individual patterns in the bottom browser, then choose **Confirm publication**. The publication name starts with the local set name. Enter a different name if one already exists. The library keeps a snapshot of the patterns and the two optional preview IDs. Publication includes the layout, unplaced artwork and named groups. Repeated patterns remain independently editable on import. A slot set to **Game colors** stays unset. Publish custom colors in **Palettes → Library** and select them under **Library references** in Tiles before publishing the set.
+![The Furniture sheet in Game 0 with the changed tile count](../images/frontend/library-colors-848.png)
 
-Published sets use `romkit/library/tile-sets/` and reference preview colors in `romkit/library/palettes/` by default. Identical ordered colors share a preview asset. Copy both folders when moving a library. The current reader requires version 3 artwork. To update an older installation, install the current bundle in a new directory and open the project with `--library-dir` pointing there. Existing libraries and copies already in projects stay independent. Import the updated set under a new local name to keep your previous copy.
+Import copies both artwork palettes into the project and reuses any palette with the same 16 colors in the same order. Editing a shared palette affects every use of that asset. To recolor one set independently, duplicate the palette in **Palettes**, then choose the duplicate under **Tiles → Tile colors**. The game slots, existing map cells and library original stay unchanged during import. Undo and Redo in Tiles include the newly copied palettes. After saving you can reopen the drawing without the library.
+
+To publish, choose **Publish** and select the local card. **Artwork palettes** shows both palettes that will travel with the sheet. Inspect the layout, patterns and groups, choose a unique name and click **Review publication**, then **Confirm publication**. The snapshot includes unplaced artwork. You can also publish a standalone palette through **Palettes → Library**.
+
+### Compare a group in Map
+
+**Map → Brush** shows game colors. When the group preview says **Colors differ**, click it to compare the original, current placement and adapted artwork.
+
+![The Chest group in its artwork palette, game colors and an adapted copy](../images/frontend/group-colors-848.png)
+
+- **Keep game colors and close** returns to the brush with the current settings. Esc and right-click do the same. Paint as usual with the original indices.
+- **Adapt to game colors** opens a separate copy of the entire tile set in Tiles. The comparison reports how many pixels need an approximate color. Check this before creating the copy. Existing map placements still point to the original.
+- **Assign artwork palettes** opens a before and after preview in Palettes. **Use palettes** changes the game slots for every room and sprites. Cancel to keep the current pair.
+
+![Room and sprite preview before and after assigning both artwork palettes](../images/frontend/assign-pair-848.png)
+
+Published sets live in `romkit/library/tile-sets/`. Install an updated bundle in a fresh directory and use `--library-dir` to open it. Existing copies in projects remain independent.
 
 ### Open an example sheet
 
-Try **Go Pickup Room Tile Set**. After import, the first 24 rows show the room and the last row holds the sprite parts and lettering. Save and reopen the project. The two library references stay with the set. The canvas uses your game slots. To place just the room, name its 32 × 24 rectangle in **Tiles → Groups**, then choose that group in **Map → Brush**.
+Try **Go Pickup Room Tile Set**. After import, the first 24 rows show the room and the last row holds the sprite parts and lettering. Save and reopen the project. The canvas keeps both artwork palettes. To place just the room, name its 32 × 24 rectangle in **Tiles → Groups**, then choose that group in **Map → Brush**.
 
 Bundled examples open directly on their sheets and use their assigned game palettes.
 

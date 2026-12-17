@@ -52,7 +52,7 @@ func TestSheetPreviewIsPerTabAndReadOnly(t *testing.T) {
 			v.Events = interaction.Input{}
 		}
 		click(1)
-		if !v.spritePreview() || v.sheetPalette(0) != alt || v.sheetPalette(1) != alt || v.inkSlot(l) != 1 || v.palette() != alt || v.showSlotControls() {
+		if !v.spritePreview() || v.sheetPalette(0) != alt || v.sheetPalette(1) != alt || v.inkSlot() != 1 || v.palette() != alt || v.showSlotControls() {
 			t.Fatal("sprite must show palette 1 throughout")
 		}
 		v.applySlot(1)

@@ -147,7 +147,7 @@ func (e *editor) drawGroupGrid(screen *ebiten.Image, body image.Rectangle, activ
 	}
 	key := groupCache{e.sheet, e.editRevision, b.filter, e.spritePreview(), e.gesture.Active()}
 	src := groupgrid.Source{Sheet: e.sheet.layout, Pixels: e.sheet.pixels, Sprite: key.sprite}
-	colors := tile.PalettePair{e.mapBank(0), e.mapBank(1)}
+	colors := e.artworkPair(e.activeSet())
 	dirty := b.cached != key || key.drawing
 	picture, info := groupgrid.PreviewBounds(body, groupgrid.PreviewHeight)
 	preview := groupgrid.Preview{SetName: e.activeSet().Name, Region: e.selectedRegion(), Colors: colors, Name: "Selection"}

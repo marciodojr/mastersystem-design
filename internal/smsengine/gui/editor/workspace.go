@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 	"image"
 	"log/slog"
 	"os"
@@ -416,6 +417,14 @@ func (w *workspace) bindEditors() {
 	w.Map.CommitBrush = w.commitMapBrush
 	w.Map.Warn = w.Logs.Warn
 
-	w.Map.OpenPalette = w.openTilePalette
+	w.Map.OpenPalette = func(slot, ink int) {
+		w.selectTab(shell.PalettesTab)
+		w.palettes.FocusInk(w.palettes.Catalog.Index(w.palettes.Catalog.Slots[slot]), ink)
+	}
+	w.Map.AdoptArtwork = func(set tile.TileSet) {
+		w.selectTab(shell.PalettesTab)
+		w.palettes.ComparePair(set.PaletteIDs)
+	}
+	w.Map.KeepAdapted = w.keepAdapted
 	w.History.Source = projectState{w}
 }

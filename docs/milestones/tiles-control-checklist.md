@@ -86,7 +86,7 @@ Use an asymmetric multi-tile area with a bounded region and two ink colors. Veri
 | Eraser (`erase`) | Erase a known line and check the replacement index. | [Pass](../reviews/tiles/116-editor-eraser/review.md) | [Pass](../reviews/tiles/116-editor-eraser/review.md) | [Pass](../reviews/tiles/116-editor-eraser/review.md) | [Pass](../reviews/tiles/116-editor-eraser/review.md) | [Pass](../reviews/tiles/116-editor-eraser/review.md) | [Pass](../reviews/tiles/116-editor-eraser/review.md) | [Pass](../reviews/tiles/116-editor-eraser/review.md) |
 | Pick color (`pick`) | Sample a known pixel and paint the sampled index elsewhere. | [Pass](../reviews/tiles/116-editor-pick/review.md) | [Pass](../reviews/tiles/116-editor-pick/review.md) | [Pass](../reviews/tiles/116-editor-pick/review.md) | [Pass](../reviews/tiles/116-editor-pick/review.md) | [Pass](../reviews/tiles/116-editor-pick/review.md) | [Pass](../reviews/tiles/116-editor-pick/review.md) | [Pass](../reviews/tiles/116-editor-pick/review.md) |
 | Fill (`fill`) | Check that Fill requires a selection. Compare the bucket, G and Enter across separated areas. Recolor after Undo without reselecting. | [Pass](../reviews/tiles/116-editor-fill/review.md) | [Pass](../reviews/tiles/116-editor-fill/review.md) | [Pass](../reviews/tiles/116-editor-fill/review.md) | [Pass](../reviews/tiles/116-editor-fill/review.md) | [Pass](../reviews/tiles/116-editor-fill/review.md) | [Pass](../reviews/tiles/116-editor-fill/review.md) | [Pass](../reviews/tiles/116-editor-fill/review.md) |
-| Line selection (`line`) | Select both endpoints across a tile boundary in both units. Cancel and retry. Verify only Fill paints. | — | — | — | — | — | — | — |
+| Line (`line`) | Draw across a tile boundary using both mouse inks and the shared brush size. Cancel and retry. | [Pass](../reviews/tiles/116-editor-line/review.md) | [Pass](../reviews/tiles/116-editor-line/review.md) | [Pass](../reviews/tiles/116-editor-line/review.md) | [Pass](../reviews/tiles/116-editor-line/review.md) | [Pass](../reviews/tiles/116-editor-line/review.md) | [Pass](../reviews/tiles/116-editor-line/review.md) | [Pass](../reviews/tiles/116-editor-line/review.md) |
 | Wand (`wand`) | Select connected ink, excluding diagonals. Check whole tile expansion and Ctrl toggling. | — | — | — | — | — | — | — |
 | Shift+click Fill | Check the one-pixel inner outline around the outer edge and holes. | — | — | — | — | — | — | — |
 | Select tiles (`select_tiles`) | Compare the rectangle and Ctrl toggle with Import. | — | — | — | — | — | — | — |
@@ -114,7 +114,7 @@ Use an asymmetric multi-tile area with a bounded region and two ink colors. Veri
 
 ## M117
 
-Change one known index. Distinguish shared color changes, project preview references and temporary view choices.
+Change one known index. Distinguish shared color changes, artwork palette assignments and temporary view choices.
 
 | Control | Task and observable result | Use | Undo | Redo | Save | Discard | Calls | Imports |
 |---|---|---|---|---|---|---|---|---|
@@ -128,11 +128,12 @@ Change one known index. Distinguish shared color changes, project preview refere
 | Primary swatches | Left-click each index and verify the painted value. | — | — | — | — | — | — | — |
 | Secondary swatches | Right-click each index and verify the secondary stroke. | — | — | — | — | — | — | — |
 | Swap in inspector | Exchange the two inks and verify both mouse buttons. | — | — | — | — | — | — | — |
-| Open primary ink in Palettes | Check both game slots, shared palettes, library references, pending edits and return to Tiles. | — | — | — | — | — | — | — |
+| Open primary ink in Palettes | Check both game slots, shared palettes, imported artwork, pending edits and return to Tiles. | — | — | — | — | — | — | — |
 | Selected tiles · slot 0 | Choose a mixed region, apply slot 0 and compare new and old placements. | — | — | — | — | — | — | — |
 | Selected tiles · slot 1 | Select all, apply slot 1 and check Undo, Redo and shared colors. | — | — | — | — | — | — | — |
-| Library reference 0 | Assign a reference and restore Game colors. Try a missing entry. | — | — | — | — | — | — | — |
-| Library reference 1 | Repeat independently and verify the first reference is unchanged. | — | — | — | — | — | — | — |
+| Tile colors · 0 | Preview a local palette, cancel, then apply and check game slots. | — | — | — | — | — | — | — |
+| Tile colors · 1 | Repeat independently and verify the first palette is unchanged. | — | — | — | — | — | — | — |
+| Show palette slots | Check zoomed labels, compact markers and sprite view. | — | — | — | — | — | — | — |
 | Inspector scroll | Reach the bottom control, activate it and check clipped targets. | — | — | — | — | — | — | — |
 | Optional transform · `flip_horizontal` | Verify hidden by default. Enable in a disposable configuration and compare with the matching toolbar command. | — | — | — | — | — | — | — |
 | Optional transform · `flip_vertical` | Verify hidden by default. Enable in a disposable configuration and compare with the matching toolbar command. | — | — | — | — | — | — | — |
@@ -355,7 +356,7 @@ Use an isolated library and two project copies. Inspect project and library file
 | Set contents scroll | Wheel over the thumbnail dock, reach its final row and verify that the gallery does not scroll. | — | — | — | — | — | — | — |
 | Library dock grip | Resize the dock and inspect the selected set. | — | — | — | — | — | — | — |
 | Set name | Choose a destination name and try a conflict. | — | — | — | — | — | — | — |
-| Import set and open in Editor | Copy a set and compare both preview palettes and project colors. | — | — | — | — | — | — | — |
+| Import set and open in Editor | Copy a set and compare both artwork palettes and game colors. | — | — | — | — | — | — | — |
 | Review publication | Inspect the proposed copy and back out. Try a stored-only set. | — | — | — | — | — | — | — |
 | Confirm publication | Publish an independent copy, then discard a later project edit. | — | — | — | — | — | — | — |
 

@@ -16,6 +16,22 @@ func (p *Editor) BeginImport(name string, colors [tile.Colors]byte) {
 	p.Field.Focus(name)
 }
 
+// ComparePair uses the same room and sprite preview as a single slot change.
+func (p *Editor) ComparePair(ids [2]tile.PaletteID) {
+	next := p.Catalog.Clone()
+	copy(next.Slots, ids[:])
+	pair, err := next.Resolve()
+	if err != nil {
+		p.Problem = err.Error()
+		return
+	}
+	p.Cancel()
+	p.FocusInk(p.Catalog.Index(ids[0]), 0)
+	p.assignPair, p.assignSlot, p.Action = ids, -1, "Assign"
+	current, _ := p.Catalog.Resolve()
+	p.compare(current, pair)
+}
+
 // The two preview frames live only for the duration of this confirmation.
 func (p *Editor) compareSlot(slot int) {
 	if p.Catalog.Slots[slot] == p.Catalog.Assets[p.Selected].ID {
@@ -29,13 +45,16 @@ func (p *Editor) compareSlot(slot int) {
 	p.Cancel()
 	p.Search.Blur()
 	p.assignSlot, p.Action = slot, "Assign"
+	next := pair
+	next[slot] = p.Catalog.Assets[p.Selected].Colors
+	p.compare(pair, next)
+}
+
+func (p *Editor) compare(before, after tile.PalettePair) {
 	if p.RoomPreview == nil {
 		return
 	}
-	for i := range p.comparison {
-		if i == 1 {
-			pair[slot] = p.Catalog.Assets[p.Selected].Colors
-		}
+	for i, pair := range []tile.PalettePair{before, after} {
 		if scene := p.RoomPreview(pair); scene != nil {
 			p.comparison[i] = ebiten.NewImageFromImage(scene)
 		}
@@ -68,17 +87,34 @@ func (v palettePass) slots(r image.Rectangle) {
 func (v palettePass) assignment(l Layout) {
 	p := v.Editor
 	slot := p.assignSlot
-	old := p.Catalog.Index(p.Catalog.Slots[slot])
+	old := p.Catalog.Index(p.Catalog.Slots[max(0, slot)])
+	title := fmt.Sprintf("Change game slot %d in every room?", slot)
+	if slot < 0 {
+		title = "Use the artwork palettes in every room and for sprites?"
+	}
 	area := l.Canvas.Union(l.Inspector).Inset(16)
 	x, y, width := area.Min.X, area.Min.Y, area.Dx()
 	v.fill(area, theme.Background)
-	v.label(paletteBox(x+10, y+4, width-20, 26), fmt.Sprintf("Change game slot %d in every room?", slot))
+	v.label(paletteBox(x+10, y+4, width-20, 26), title)
 	for i, index := range []int{old, p.Selected} {
 		a := p.Catalog.Assets[index]
 		b := paletteBox(x+10+i*width/2, y+34, width/2-20, area.Dy()-122)
-		v.label(paletteBox(b.Min.X, b.Min.Y, b.Dx(), 24), []string{"Before · ", "After · "}[i]+a.Name)
+		label := a.Name
+		if slot < 0 {
+			other := p.Catalog.Slots[1]
+			if i == 1 {
+				other = p.assignPair[1]
+			}
+			second := p.Catalog.Assets[p.Catalog.Index(other)]
+			label += " / " + second.Name
+			tilepreview.DrawStrip(v.s, paletteBox(b.Min.X, b.Min.Y+48, b.Dx(), 18), second.Colors)
+		}
+		v.label(paletteBox(b.Min.X, b.Min.Y, b.Dx(), 24), []string{"Before · ", "After · "}[i]+label)
 		tilepreview.DrawStrip(v.s, paletteBox(b.Min.X, b.Min.Y+26, b.Dx(), 18), a.Colors)
 		b.Min.Y += 50
+		if slot < 0 {
+			b.Min.Y += 22
+		}
 		if v.s == nil || b.Empty() {
 			continue
 		}
@@ -102,7 +138,9 @@ func (v palettePass) assignment(l Layout) {
 	if slot == 1 {
 		msg += " Sprites will change too."
 	}
-	if p.Catalog.Slots[1-slot] == p.Catalog.Assets[p.Selected].ID {
+	if slot < 0 {
+		msg = "Both game slots will change. Existing tiles and placements keep their indices."
+	} else if p.Catalog.Slots[1-slot] == p.Catalog.Assets[p.Selected].ID {
 		msg += " Both slots will share one palette."
 	}
 	v.label(paletteBox(x+10, area.Max.Y-76, width-20, 26), msg)
@@ -111,8 +149,12 @@ func (v palettePass) assignment(l Layout) {
 		return
 	}
 	apply := paletteBox(area.Max.X-148, area.Max.Y-42, 138, 32)
-	if v.button(apply, fmt.Sprintf("Use in slot %d", slot), true) || v.s == nil && p.Events.Pressed("confirm") {
-		p.Apply("assign", slot)
+	label, action := fmt.Sprintf("Use in slot %d", slot), "assign"
+	if slot < 0 {
+		label, action = "Use palettes", "assignPair"
 	}
-	ui.Hint(v.s, apply, "Apply this palette to every use of the slot")
+	if v.button(apply, label, true) || v.s == nil && p.Events.Pressed("confirm") {
+		p.Apply(action, slot)
+	}
+	ui.Hint(v.s, apply, "Apply the previewed game colors to every room")
 }

@@ -49,7 +49,11 @@ func TestMixedPaletteSheet(t *testing.T) {
 	dst := tile.NewProject()
 	dst.EnsureCatalog()
 	m := rombuild.Manifest{Version: rombuild.ProjectVersion, Name: "Target", Tiles: &tile.Patterns{Tiles: dst.Tiles, Catalog: dst.Catalog}, Palettes: projectassets.NewPalettes(pair[1])}
-	if _, err := tileset.PlanImport(m, *s, nil); err == nil || !strings.Contains(err.Error(), "conflict in slot 0") {
+	plan, err := tileset.PlanImport(m, *s, nil)
+	if err != nil || len(plan.Manifest.Palettes.Assets) != 2 || len(m.Palettes.Assets) != 1 {
+		t.Fatal("library import must preserve both pairs", err)
+	}
+	if _, err := tileset.PlanImport(m, *s, &tileset.Placement{}); err == nil || !strings.Contains(err.Error(), "conflict in slot 0") {
 		t.Fatalf("expected conflict in second cell, got %v", err)
 	}
 	s.OtherPalette = nil

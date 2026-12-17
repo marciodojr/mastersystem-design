@@ -28,6 +28,7 @@ type Editor struct {
 	Notify        func(string, bool)
 	RoomPreview   func(tile.PalettePair) *image.RGBA
 	assignSlot    int
+	assignPair    [2]tile.PaletteID
 	comparison    [2]*ebiten.Image
 
 	Catalog                 projectassets.Palettes
@@ -129,7 +130,15 @@ func (p *Editor) Apply(action string, value int) {
 		err = next.Rename(a.ID, p.Name)
 	case "Delete":
 		err = next.Remove(a.ID, p.Replacement)
+		if err == nil && p.Graphics != nil {
+			g, _ := p.Graphics()
+			if cause := next.ValidateSets(g); cause != nil {
+				err = fmt.Errorf("Palette in use by a tile set · %w", cause)
+			}
+		}
 		selected = max(0, min(selected, len(next.Assets)-1))
+	case "assignPair":
+		copy(next.Slots, p.assignPair[:])
 	case "assign":
 		if value < 0 || value >= len(next.Slots) {
 			return
@@ -171,6 +180,33 @@ func (p *Editor) SlotLabel(slot int) string {
 		}
 	}
 	return fmt.Sprintf("Slot %d", slot)
+}
+
+func (e *Editor) usage(id projectassets.PaletteID) string {
+	label := paletteUsage(e.Catalog, id)
+	if e.Graphics == nil {
+		return label
+	}
+	g, _ := e.Graphics()
+	count := 0
+	if g.Catalog != nil {
+		for _, set := range g.Catalog.Sets {
+			if set.PaletteIDs[0] == id || set.PaletteIDs[1] == id {
+				count++
+			}
+		}
+	}
+	if count == 0 {
+		return label
+	}
+	sets := fmt.Sprintf("%d tile sets", count)
+	if count == 1 {
+		sets = "1 tile set"
+	}
+	if e.Catalog.Slots[0] != id && e.Catalog.Slots[1] != id {
+		return sets
+	}
+	return label + " · " + sets
 }
 
 func paletteUsage(p projectassets.Palettes, id projectassets.PaletteID) string {

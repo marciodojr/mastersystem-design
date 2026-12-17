@@ -32,8 +32,8 @@ cp -R internal/romkit/rombuild/testdata/trees/. "$trees/"
 romkit/build/bin/smsengine project open --library-dir "$trees/library" "$trees/source"
 ```
 
-1. In **Palettes → Library → Publish**, select **Forest**, then choose **Publish** under **Palette information** and confirm.
-2. In **Tiles → Library → Publish**, select **Tree**. Under **Library references**, choose **Forest** for slot 0. Leave slot 1 on **Game colors**. Choose **Save**.
+1. In **Tiles → Tile colors**, check that **Tree** uses **Forest** for slot 0.
+2. In **Tiles → Library → Publish**, select **Tree** and check the two strips under **Artwork palettes**.
 3. With **Tree** selected, choose **Review publication**, then **Confirm publication**. Close the window.
 
 Open the destination from the same shell.
@@ -42,7 +42,7 @@ Open the destination from the same shell.
 romkit/build/bin/smsengine project open --library-dir "$trees/library" "$trees/scene"
 ```
 
-4. In **Tiles → Library → Browse**, select **Tree**. The warning identifies slot 0 because Forest differs from Summer. Slot 1 has no assigned preview. Choose **Import set and open in Editor**. The Tile editor keeps Forest as a library reference. Tiles and Map both display Summer and Autumn.
+4. In **Tiles → Library → Browse**, select **Tree**. The warning identifies slot 0 because Forest differs from Summer. Choose **Import set and open in Editor**. Tiles displays Forest. Map still uses Summer and Autumn.
 5. In **Map**, select the tree in **Brush**. Open **Use tile colors**. Paint one cell with **0 · Summer** and its neighbor with **1 · Autumn**. For the verification scene, use row 8 and columns 9 and 10, counting from zero. **Save**, then choose **Emulator → Build & Play**. The left tree is green and the right tree is orange.
 6. In **Palettes → Editor**, select **Autumn** in the bottom browser, choose index 2 and click red in the first row of master colors (SMS `$03`). **Save**, close and reopen the scene with the same command. Choose **Build & Play** again. Only the right tree’s leaves turn red. In a game with sprites, any sprite pixel using index 2 also follows Autumn because sprites share slot 1.
 

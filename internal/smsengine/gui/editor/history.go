@@ -95,6 +95,8 @@ func (w projectState) Capture(k history.Kind) *history.Checkpoint {
 		if len(w.palettes.Catalog.Slots) > 0 {
 			c.PrimaryID = w.palettes.Catalog.Slots[0]
 		}
+		c.Palettes = w.palettes.Catalog.Clone()
+		c.PaletteIndex = w.palettes.Selected
 		c.Tiles = w.tiles.CaptureHistory()
 		c.Rooms = w.RoomSnapshots()
 		fallthrough
@@ -127,13 +129,27 @@ func (w projectState) restoreActors(target history.Checkpoint) {
 func (w projectState) PrepareRestore(k history.Kind, target, expected history.Checkpoint) (func(bool), error) {
 	switch k {
 	case history.Palettes:
+		if w.tiles != nil {
+			g, _ := w.tiles.Snapshot()
+			if err := target.Palettes.ValidateSets(g); err != nil {
+				return nil, edit.ErrHistoryConflict
+			}
+		}
 		return func(bool) { w.palettes.Cancel(); w.installPalettes(target.Palettes.Clone(), target.PaletteIndex) }, nil
 	case history.Tiles:
+		if reflect.DeepEqual(target.Palettes, expected.Palettes) && len(w.palettes.Catalog.Slots) > 0 {
+			if err := w.palettes.Catalog.ValidateSets(target.Tiles.Project); err != nil {
+				return nil, edit.ErrHistoryConflict
+			}
+		}
 		restore, err := w.tiles.PrepareRestore(target.Tiles)
 		if err != nil {
 			return nil, err
 		}
 		return func(saved bool) {
+			if !reflect.DeepEqual(target.Palettes, expected.Palettes) {
+				w.installPalettes(target.Palettes.Clone(), target.PaletteIndex)
+			}
 			if target.ChangesReferences(expected) {
 				w.restoreReferences(target, expected)
 			}

@@ -62,7 +62,7 @@ func TestReviewSheetPlacement(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if err := tileset.ImportLibrarySet(&g, entry.Name, lib, entry, art); err != nil {
+			if err := tileset.ImportLibrarySet(&g, m.Palettes, entry.Name, lib, entry, art); err != nil {
 				t.Fatal(err)
 			}
 			if err := m.SetGraphics(g); err != nil {

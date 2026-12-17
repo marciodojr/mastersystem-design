@@ -8,13 +8,15 @@ import (
 // TileID and SetID identify editable assets within one project.
 type TileID uint64
 type SetID uint64
+type PaletteID uint64
 
 // TileSet names a collection. Its members are ordered by their project slots.
 type TileSet struct {
-	ID                SetID     `json:"id"`
-	Name              string    `json:"name"`
-	LibraryID         string    `json:"libraryId,omitempty"`
-	PreviewPaletteIDs [2]string `json:"previewPaletteIds,omitzero"`
+	ID                SetID        `json:"id"`
+	Name              string       `json:"name"`
+	LibraryID         string       `json:"libraryId,omitempty"`
+	PaletteIDs        [2]PaletteID `json:"paletteIds,omitzero"`
+	PreviewPaletteIDs [2]string    `json:"previewPaletteIds,omitzero"`
 }
 
 // TileSlot links a project pattern slot to its persistent tile and set identities.
@@ -142,6 +144,7 @@ func (project *Project) DuplicateSet(source SetID, name string) error {
 	}
 	duplicate := TileSet{Name: name}
 	if snapshot.Catalog != nil {
+		duplicate.PaletteIDs = snapshot.Catalog.Sets[0].PaletteIDs
 		duplicate.PreviewPaletteIDs = snapshot.Catalog.Sets[0].PreviewPaletteIDs
 	}
 	if sheet.Set != 0 && (len(project.Tiles)+len(snapshot.Tiles) > MaxTiles || project.HasMovableTail()) {

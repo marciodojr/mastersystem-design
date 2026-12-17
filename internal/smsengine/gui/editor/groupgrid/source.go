@@ -53,3 +53,25 @@ func (src Source) Paint(img *image.RGBA, box, region image.Rectangle, colors [2]
 		}
 	}
 }
+
+func (src Source) differs(region image.Rectangle, art, game tile.PalettePair, override *byte) bool {
+	for y := region.Min.Y; y < region.Max.Y; y++ {
+		for x := region.Min.X; x < region.Max.X; x++ {
+			i := y*src.Sheet.Columns + x
+			if i >= len(src.Pixels) {
+				continue
+			}
+			from := src.Sheet.Cells[i].Palette
+			to := from
+			if override != nil {
+				to = *override
+			}
+			for _, index := range src.Pixels[i] {
+				if art[from][index] != game[to][index] {
+					return true
+				}
+			}
+		}
+	}
+	return false
+}

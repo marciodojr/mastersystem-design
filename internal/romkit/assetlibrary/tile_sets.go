@@ -53,8 +53,7 @@ func (library Library) PublishTileSet(name string, project tile.Project) error {
 	return library.publishTileSet(name, project, nil)
 }
 
-// PublishTileSetWithPalettes uses the supplied map colors for slots without
-// a linked library preview. The project alone only carries one palette.
+// PublishTileSetWithPalettes embeds both artwork palettes independently of the game.
 func (library Library) PublishTileSetWithPalettes(name string, project tile.Project, pair tile.PalettePair) error {
 	return library.publishTileSet(name, project, &pair)
 }
@@ -85,7 +84,7 @@ func (library Library) publishTileSet(name string, project tile.Project, pair *t
 		colors = *pair
 	}
 	ids := project.SetForSlot(0).PreviewPaletteIDs
-	if ids != [2]string{} {
+	if pair == nil && ids != [2]string{} {
 		snapshot.Previews = ids[:]
 		for slot, id := range ids {
 			if id == "" {
@@ -108,7 +107,7 @@ func (library Library) publishTileSet(name string, project tile.Project, pair *t
 	}
 	l, patterns := artwork.SheetLayout(project, sheet, name, colors)
 	snapshot.Tiles = patterns
-	if l.OtherPalette != nil && pair == nil && ids[1] == "" {
+	if _, used := l.Palettes(); used[1] && pair == nil && ids[1] == "" {
 		return fmt.Errorf("publishing a mixed sheet requires both palettes")
 	}
 	if err := l.Validate(snapshot.Tiles); err != nil {
@@ -162,6 +161,8 @@ func (library Library) ResolveTileSet(entry Entry, preview tile.Project) (tile.P
 	p := preview.Clone()
 	p.EnsureCatalog()
 	p.Catalog.Sets[0].Name = entry.Name
+	pair, _ := layout.Palettes()
+	p.Palette = pair[0]
 	p.Catalog.Sheets = []tile.Sheet{layout.Sheet(p.Catalog.Slots)}
 	return p, p.Validate()
 }

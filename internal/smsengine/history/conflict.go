@@ -45,6 +45,11 @@ func (s *Session) checkRestore(k Kind, target *Checkpoint, expected Checkpoint) 
 			return edit.ErrHistoryConflict
 		}
 	case Tiles:
+		if !reflect.DeepEqual(target.Palettes, expected.Palettes) {
+			if !reflect.DeepEqual(current.Palettes, expected.Palettes) || target.Palettes.ValidateSets(target.Tiles.Project) != nil {
+				return edit.ErrHistoryConflict
+			}
+		}
 		project := current.Tiles.Project
 		if target.Tiles.Project.Palette == expected.Tiles.Project.Palette {
 			target.Tiles.Project.Palette = project.Palette

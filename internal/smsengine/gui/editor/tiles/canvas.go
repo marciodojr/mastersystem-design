@@ -155,7 +155,7 @@ func (e *editor) drawTileCanvas(s *ebiten.Image, l editorLayout) {
 		ui.Hint(s, panel.Header, e.sheetTitleHint(full))
 	}
 	status := e.tool
-	if e.tool == "line" || e.tool == "wand" {
+	if e.tool == "wand" {
 		unit := "pixels"
 		if e.tileSelection {
 			unit = "tiles"
@@ -186,18 +186,40 @@ func (e *editor) drawTileCanvas(s *ebiten.Image, l editorLayout) {
 			status = strings.TrimPrefix(status, tool+" · ")
 		}
 	}
+	var chip image.Rectangle
+	var inkColor byte
 	cell, hover := l.cell(e.cursor)
 	hover = hover && (a.occupied(cell) || e.canGrow()) && !e.pixelScroll.Dragging()
 	if hover && !a.occupied(cell) {
 		status += fmt.Sprintf("     Grow sheet · Tile %d,%d", cell.X>>3, cell.Y>>3)
 	} else if hover {
-		status += fmt.Sprintf("     Pixel %d,%d    Tile %d,%d    Index %X", cell.X, cell.Y, cell.X/8, cell.Y/8, *a.pixel(e.paintTiles(), cell))
+		if e.sheet != nil && e.usesInkBrush() && !e.spritePreview() && !e.gesture.Active() && cell.In(a.area()) && e.selectedPixel(cell) {
+			i := cell.Y/8*a.columns + cell.X/8
+			result, color, ok := e.brushFeedback(cell)
+			status = fmt.Sprintf("Tile (%d,%d) · Index %X · %s · %s", cell.X/8, cell.Y/8, *a.pixel(e.paintTiles(), cell), result, e.slotLabel(int(e.sheet.layout.Cells[i].Palette)))
+			if ok {
+				inkColor = color
+				chip = box(panel.Status.Min.X, panel.Status.Min.Y+(panel.Status.Dy()-16)/2, 16, 16)
+				panel.Status.Min.X += 22
+			}
+		} else if e.sheet != nil && a.selection.Empty() {
+			slot := int(e.sheet.layout.Cells[cell.Y/8*a.columns+cell.X/8].Palette)
+			if e.spritePreview() {
+				slot = 1
+			}
+			status = fmt.Sprintf("Tile (%d, %d) · %s · Index %X · Pixel %d,%d", cell.X/8, cell.Y/8, e.slotLabel(slot), *a.pixel(e.paintTiles(), cell), cell.X, cell.Y)
+		}
 	}
 	if e.showRoom && len(e.previewLayout) > 0 {
+		chip = image.Rectangle{}
 		title = fmt.Sprintf("Room   %d×    Slot %d", e.roomPreviewZoom(l.panel.Viewport), e.selectedTile+1)
 		status = ""
 	}
 	v := theme.DrawCanvas(s, e.face, panel, title, status)
+	if !chip.Empty() {
+		tilepreview.DrawInk(s, chip, inkColor, false)
+		border(s, chip, 1, theme.Text)
+	}
 	e.canvasPan.Cursor(s, panel.Viewport)
 	if e.gesture.Active() {
 		ui.CaptureCursor(ebiten.CursorShapePointer)
@@ -239,6 +261,20 @@ func (e *editor) drawTileCanvas(s *ebiten.Image, l editorLayout) {
 				pal = e.sheetPalette(i)
 			}
 			tilepreview.Draw(v, p, z, e.paintTiles()[slot], pal, sprite)
+			if e.sheet != nil && e.colors.overlay && !sprite {
+				bank := e.sheet.layout.Cells[i].Palette
+				tint := theme.Focus
+				if bank == 1 {
+					tint = theme.Caution
+				}
+				rect(v, box(p.X+1, p.Y+1, 5, 5), theme.Canvas)
+				rect(v, box(p.X+2, p.Y+2, 3, 3), tint)
+				if z >= 3 {
+					rect(v, box(p.X+1, p.Y+1, 15, 18), theme.Canvas)
+					e.caption(v, box(p.X+2, p.Y+1, 14, 18), fmt.Sprint(bank))
+					rect(v, box(p.X+1, p.Y+17, 15, 2), tint)
+				}
+			}
 		}
 	}
 	if d := e.sheet; d != nil && d.layout.Padding > 0 {
@@ -247,7 +283,7 @@ func (e *editor) drawTileCanvas(s *ebiten.Image, l editorLayout) {
 	}
 	for pt, ink := range e.stroke.outside {
 		pos := origin.Add(pt.Mul(z))
-		rect(v, box(pos.X, pos.Y, z, z), tilepreview.Color(e.palette()[ink]))
+		rect(v, box(pos.X, pos.Y, z, z), tilepreview.Color(e.bank(e.stroke.bank == 1)[ink]))
 	}
 	if !e.gridHidden && l.pixelGridAvailable() {
 		tilepreview.Grid(v, origin, z, a.bounds().Dx(), a.bounds().Dy(), false, theme.Border)
@@ -269,6 +305,9 @@ func (e *editor) drawTileCanvas(s *ebiten.Image, l editorLayout) {
 		}
 	}
 	if hover {
+		if e.sheet != nil && a.occupied(cell) {
+			border(v, box(origin.X+cell.X/8*8*z, origin.Y+cell.Y/8*8*z, 8*z, 8*z), 1, theme.Caution)
+		}
 		tip := e.tipBounds(cell)
 		theme.DrawCanvasHover(v, origin.Add(tip.Min.Mul(z)), tip.Dx()*z)
 	}
@@ -298,4 +337,37 @@ func (e *editor) sheetTitleHint(title string) string {
 		title += fmt.Sprintf(" and %d more", more)
 	}
 	return title
+}
+
+// Describe the primary ink at the pointer, but reject the entire tip if an
+// adjacent selected cell cannot represent it. No stroke or history is created.
+func (e *editor) brushFeedback(pt image.Point) (string, byte, bool) {
+	i := pt.Y/8*e.art.columns + pt.X/8
+	pair := e.artworkPair(e.activeSet())
+	current := e.sheet.layout.Cells[i].Palette
+	ink := e.selectedColor
+	slot, index, ok := pair.BrushInk(e.sheet.pixels[i], current, byte(e.inkSlot()), ink)
+	if !ok {
+		return fmt.Sprintf("Ink %X unavailable", ink), 0, false
+	}
+	tip := e.tipBounds(pt).Intersect(e.art.area())
+	for y := tip.Min.Y; y < tip.Max.Y; y++ {
+		for x := tip.Min.X; x < tip.Max.X; x++ {
+			j := y/8*e.art.columns + x/8
+			q := image.Pt(x, y)
+			if j == i || !e.art.occupied(q) || !e.selectedPixel(q) {
+				continue
+			}
+			if _, _, canPaint := pair.BrushInk(e.sheet.pixels[j], e.sheet.layout.Cells[j].Palette, byte(e.inkSlot()), ink); !canPaint {
+				return fmt.Sprintf("Ink %X unavailable at (%d,%d)", ink, x/8, y/8), 0, false
+			}
+		}
+	}
+	label := fmt.Sprintf("Ink %X matches", ink)
+	if slot != current {
+		label = fmt.Sprintf("Ink %X uses slot %d", ink, slot)
+	} else if index != ink {
+		label = fmt.Sprintf("Ink %X → %X", ink, index)
+	}
+	return label, pair[slot][index], true
 }

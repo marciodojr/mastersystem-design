@@ -73,6 +73,9 @@ func (a artwork) fillHint() string {
 }
 
 func (e *editor) toolbarHint(a tileAction, l editorLayout) string {
+	if a.command == tileModeEditor.commandID("line") {
+		a.label = strings.ReplaceAll(a.label, "{size}", strconv.Itoa(max(1, e.brushSize)))
+	}
 	if a.command == tileModeEditor.commandID("pick") && !e.art.selection.Empty() {
 		a.label = tileLabels["pick_selection"]
 	}
@@ -94,7 +97,7 @@ func (e *editor) drawToolbar(s *ebiten.Image, l editorLayout) {
 			rect(s, box(r.Min.X-(tileToolbar.Separator+tileToolbar.Gap)/2, r.Min.Y+3, 1, r.Dy()-6), theme.Border)
 		}
 		selected := a.id == e.tool
-		if e.mode() == tileModeEditor && (e.tool == "line" || e.tool == "wand") {
+		if e.mode() == tileModeEditor && e.tool == "wand" {
 			selected = selected || (a.id == "select_tiles" && e.tileSelection) || (a.id == "select" && !e.tileSelection)
 		}
 		switch e.mode() {

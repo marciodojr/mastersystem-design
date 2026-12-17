@@ -248,6 +248,15 @@ func (o sheetOptions) load(m rombuild.Manifest) (tileset.Set, *artwork.Result, e
 	}
 	var saved tileset.Set
 	if o.set != "" {
+		for _, set := range p.Catalog.Sets {
+			if strings.EqualFold(set.Name, o.set) {
+				pair, err = m.Palettes.ArtworkPair(set)
+				if err != nil {
+					return saved, nil, err
+				}
+				break
+			}
+		}
 		saved, err = tileset.Inspect(p, pair, o.set)
 		if err != nil || o.source == "" {
 			return saved, nil, err
@@ -283,7 +292,10 @@ func (o sheetOptions) load(m rombuild.Manifest) (tileset.Set, *artwork.Result, e
 	if err != nil {
 		return tileset.Set{}, nil, err
 	}
-	return tileset.Converted(result), &result, nil
+	converted := tileset.Converted(result)
+	other := artwork.LayoutPalette(pair[1-result.Recipe.Slot])
+	converted.OtherPalette = &other
+	return converted, &result, nil
 }
 
 func (o sheetOptions) run(path string, stdout io.Writer) error {
@@ -345,12 +357,13 @@ func (o sheetOptions) run(path string, stdout io.Writer) error {
 			return fmt.Errorf("review token mismatch: preview the current inputs again")
 		}
 		if o.publish != "" {
-			project, pair, err := m.Graphics()
+			project, _, err := m.Graphics()
 			if err != nil {
 				return err
 			}
 			library := assetlibrary.Library{Dir: o.publish}
 			snapshot := project.CopySetWithSheet(plan.SetID)
+			pair, _ := s.Palettes()
 			if err := library.PublishTileSetWithPalettes(s.Name, snapshot, pair); err != nil {
 				return err
 			}

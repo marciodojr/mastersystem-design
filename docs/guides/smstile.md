@@ -121,14 +121,14 @@ Use **B** to draw freehand. In Editor and the Indexed view in Import, the bucket
 | --- | --- | --- |
 | A solid rectangle | Press **M** and drag between opposite corners. | Click **Fill** or press **G**. |
 | A rectangular frame | Drag a rectangle. | Hold **Shift** and click **Fill** for a one-pixel inner outline. |
-| A line | Press **L** and drag between the endpoints. | Press **Enter** on the canvas. |
+| A straight line in Editor | Choose the ink and brush size in **Painting**. Press **L**. | Drag between endpoints and release to paint. **Esc** cancels the preview. |
 | A connected area | Press **W** and click an ink index. The wand follows matching pixels up, down, left and right. | Choose an ink and click **Fill**. |
 
-**M** selects by pixel and **Shift+M** by whole tile. Both start in rectangle mode. Line and wand use the last unit you chose. In tile mode, a line selects whole tiles and the wand expands the connected area to every tile it touches.
+**M** selects by pixel and **Shift+M** by whole tile. Both start in rectangle mode. The wand uses the last unit you chose. In Import, **L** also uses that unit to select a line for Fill. In Editor, Line shares Pencil’s brush size and mouse inks.
 
 A new gesture replaces the selection. **Ctrl** toggles the affected pixels or tiles, so you can add a separate area or cut a hole. An outline also follows the edges of holes. Fill, Undo and Redo keep the selection available. **Esc** cancels an unfinished drag or clears a finished selection. Selection alone leaves the drawing unchanged.
 
-In Editor, copy and paste pixels with **Ctrl+C** and **Ctrl+V**. Select a single pixel or tile to place the entire copied shape. Paste starts at the upper left and grows the sheet if needed. In both Editor and Import, **Delete** clears only selected pixels to ink 0. This works with rectangles, lines, the wand and whole tiles. Without a selection, Delete leaves the drawing untouched. Press **Ctrl+A**, then **Delete** to clear the entire sheet. Press **Ctrl+Z** to undo. To redo, press **Ctrl+Shift+Z** or **Ctrl+Y**. On macOS, use **Command** in place of **Ctrl**.
+In Editor, copy and paste pixels with **Ctrl+C** and **Ctrl+V**. Select a single pixel or tile to place the entire copied shape. Paste starts at the upper left and grows the sheet if needed. In both Editor and Import, **Delete** clears only selected pixels to ink 0. This works with rectangles, the wand and whole tiles. Without a selection, Delete leaves the drawing untouched. Press **Ctrl+A**, then **Delete** to clear the entire sheet. Press **Ctrl+Z** to undo. To redo, press **Ctrl+Shift+Z** or **Ctrl+Y**. On macOS, use **Command** in place of **Ctrl**.
 
 Flip, rotate or shift the pixels with the top toolbar. A shift wraps the right edge around to the left. Rotation requires a square selection. These commands edit the stored patterns. Map placement flips remain independent. Hover for tool names and open **…** for commands that do not fit.
 
@@ -138,7 +138,7 @@ Scroll over the canvas or use **+** and **-** to zoom. When zoomed in, drag the 
 
 Edit individual tiles directly on the sheet. Use **Shift+M** to select whole tiles or **M** for pixels. Drag to replace the selection. **Ctrl+drag** toggles a rectangle. A stroke across tiles is one undo step. Only targeted pixels change, even on tiles that look alike.
 
-Right-click inside a selection for **Cut**, **Copy** or **Paste**. Left-click a command to run it. Right-click again or press **Escape** to dismiss the menu without changing the selection. The shortcuts are **Ctrl+X**, **Ctrl+C** and **Ctrl+V**. Copy reports the number of selected pixels, counting 64 per whole tile. Cut and Copy preserve the spacing of disconnected pixels or tiles, lines and wand selections.
+Right-click inside a selection for **Cut**, **Copy** or **Paste**. Left-click a command to run it. Right-click again or press **Escape** to dismiss the menu without changing the selection. The shortcuts are **Ctrl+X**, **Ctrl+C** and **Ctrl+V**. Copy reports the number of selected pixels, counting 64 per whole tile. Cut and Copy preserve the spacing of disconnected pixels or tiles and wand selections.
 
 To paste, select one starting pixel or tile. For a larger or irregular destination, Paste uses the upper-left corner of its bounding box. The full copied shape can extend beyond the destination selection and overlap the source. Gaps in the copied shape preserve the underlying artwork. Selected zeros overwrite the destination. The sheet grows by whole tiles to the right and down as needed, filling new empty cells with zeros. The pasted shape stays selected. One Undo reverses the paste and any growth together.
 
@@ -167,14 +167,15 @@ The first command reports per-set counts under `sheets` and shows how many missi
 
 ### Inspect colors and save
 
-**Painting** shows the game slot number, palette name and 16 swatches for the tile under the pencil. Move off the canvas to see the active tile’s colors. Scroll the inspector to reach more sections or click a header to fold it.
+A new tile set starts with the game’s current pair. Start drawing immediately. You can use one palette in both slots. Later changes to game slot assignments leave your drawing intact.
 
-1. Choose primary and secondary inks with left and right click. Painting writes the ink number and preserves each existing cell’s slot. New cells inherit the active tile’s slot, or slot 0 on an empty sheet. New placements of the same position follow its edits.
-2. To change default colors, choose **Select tiles** and expand **Selection**. Drag a rectangle or choose **Select all**, then click a named game slot. **Mixed** means the selected tiles use both slots. For example, select just a tree’s crown to give the leaves a different palette from the trunk. This changes future placements with **Use tile colors**. Existing map cells keep their slots.
-3. To edit the primary ink itself, click the Palettes icon next to Swap in **Painting**. Check the [palette’s usage](use-asset-library.md#edit-and-share-palettes) before changing it. If both slots use the same palette, both will change.
-4. In **Tiles → Library → Publish**, select the local tile set. Under **Library references**, choose a slot and a published palette to compare its colors with the game colors. If a reference is **Missing**, replace it or choose **Game colors** to clear it. Drawing and builds still use game colors. To import an editable palette, use **Palettes → Library → Browse**.
+1. **Painting** shows fixed swatches for the artwork palettes. Left-click for the primary ink or right-click for the secondary ink. Hover a swatch to see its palette, index and RGB values. A mixed sheet shows both rows and marks the same primary index in the other row. **L 0·3** means the left button uses slot 0, ink 3. Hover with Pencil or Line to preview the primary ink on the outlined tile. **3 → 7** means ink 7 matches the chosen color. **Unavailable** warns that the stroke would be cancelled. In **Tile colors**, enable **Show palette slots** to mark the background cells. Zoom in to see the slot numbers.
+2. In Background, empty cells take the brush palette. On occupied cells Pencil, Line and Fill use the same color in the cell’s palette when possible. If that color is unavailable, the entire edit is cancelled. Erasing writes index 0. In Sprite view the indices use palette 1 and drawing preserves background assignments.
+3. To change cell assignments, choose **Select tiles**, select whole tiles and choose a slot under **Tile colors**. The counts include every tile on the sheet, including repeated drawings. When the colors differ, check the preview and apply or cancel. **Mixed** means the selected tiles use both slots. Existing map cells keep their assignments.
+4. Use **Tile colors** to choose the two project palettes for the set. To edit a color, click the Palettes icon next to Swap in **Painting**. Edits affect every set and game slot sharing that palette. Duplicate it first to keep a change local.
+5. [Publish or import a tile set](use-asset-library.md#import-and-publish-tile-sets) with both artwork palettes. In Map, click the group preview to compare different colors before placing it.
 
-Choose **Save** to write the tiles, palette, per-set preview references and preview layout to `smsengine.json`. Open **Emulator** and choose **Build & Play** to use the saved assets declared by the project. [Build-time controls](../frontend-guide.md#tile-editor-mode-configuration) · [Generate tiles](generate-assets.md#generate-a-hazard-tile) · [Share tile sets](use-asset-library.md#import-and-publish-tile-sets)
+Choose **Save** to write the tiles, artwork palette IDs, palette assets and layout to `smsengine.json`. Open **Emulator** and choose **Build & Play** to use the saved assets declared by the project. [Build-time controls](../frontend-guide.md#tile-editor-mode-configuration) · [Generate tiles](generate-assets.md#generate-a-hazard-tile) · [Share tile sets](use-asset-library.md#import-and-publish-tile-sets)
 
 ## Try changing the tile a ROM displays
 

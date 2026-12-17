@@ -70,8 +70,8 @@ func (s Layout) Validate(patterns []tile.Tile) error {
 		}
 		mixed = mixed || c.Palette != s.Cells[0].Palette
 	}
-	if mixed != (s.OtherPalette != nil) {
-		return fmt.Errorf("provide otherPalette exactly when both palette slots are used")
+	if mixed && s.OtherPalette == nil {
+		return fmt.Errorf("provide otherPalette when both palette slots are used")
 	}
 	return tile.ValidateGroups(s.Groups, s.Columns, s.Rows, s.Padding)
 }
@@ -81,9 +81,12 @@ func (s Layout) Palettes() (tile.PalettePair, [2]bool) {
 	var pair tile.PalettePair
 	var used [2]bool
 	slot := s.Cells[0].Palette
-	pair[slot], used[slot] = s.Palette, true
+	pair[slot], pair[1-slot] = s.Palette, s.Palette
 	if s.OtherPalette != nil {
-		pair[1-slot], used[1-slot] = *s.OtherPalette, true
+		pair[1-slot] = *s.OtherPalette
+	}
+	for _, c := range s.Cells {
+		used[c.Palette] = true
 	}
 	return pair, used
 }
@@ -122,11 +125,9 @@ func SheetLayout(p tile.Project, sheet tile.Sheet, name string, pair tile.Palett
 	for _, stored := range sheet.Stored {
 		add(stored.ID, stored.Pixels, stored.SheetOnly)
 	}
+	other := LayoutPalette(pair[1-sheet.Cells[0].Palette])
+	l.OtherPalette = &other
 	for _, c := range sheet.Cells {
-		if c.Palette != sheet.Cells[0].Palette && l.OtherPalette == nil {
-			other := LayoutPalette(pair[c.Palette])
-			l.OtherPalette = &other
-		}
 		source := ids[c.TileID]
 		l.Cells = append(l.Cells, Cell{Pattern: source.index, Transform: source.flip.Then(c.Transform), Palette: c.Palette})
 	}

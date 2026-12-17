@@ -8,7 +8,7 @@ Open **Tiles → Library** to browse, import, or publish a Tile Set. Open **Soun
 
 All eight examples with graphics have a saved sheet. Open **Tiles → Library → Browse**, select an example and import a local copy. Use **Sheet** for the assembled artwork and **Patterns** for its original slot order. A single tile uses the implicit **Whole set** group.
 
-The examples share seven preview palettes. Grimoires uses Village daylight and Slate roofs. Pickup Room uses Pickup Room and Pickup Room sprites. Each preview ID is the SHA-256 digest of the 16 ordered color bytes. Import keeps the destination palettes and all pixel indices.
+Each published layout carries its complete palette pair. Grimoires uses Village daylight and Slate roofs. Pickup Room uses Pickup Room and Pickup Room sprites. A single-palette sheet repeats the same colors for both slots. Import keeps the destination game slots and all pixel indices.
 
 | Example | Published Tile Set | Layout in tiles | Patterns | Named groups |
 |---|---|---:|---:|---:|

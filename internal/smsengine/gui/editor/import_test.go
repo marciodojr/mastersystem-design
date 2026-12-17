@@ -2,6 +2,7 @@ package editor
 
 import (
 	"bytes"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/artwork"
 	"image"
 	"image/png"
 	"os"
@@ -79,6 +80,8 @@ func TestImportReviewAndPlacement(t *testing.T) {
 		t.Fatal("preview mutated project")
 	}
 	expected := tileset.Converted(a.review.Result)
+	other := artwork.LayoutPalette(a.review.Palettes[1-a.review.Result.Recipe.Slot])
+	expected.OtherPalette = &other
 	click("original")
 	if !a.showOriginal || !a.canApply() {
 		t.Fatal("Original must still allow applying the indexed edit")

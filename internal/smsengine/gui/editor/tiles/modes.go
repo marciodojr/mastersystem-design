@@ -128,7 +128,6 @@ func (editor *editor) releaseInput() {
 	editor.setLibrary.searchInput.Blur()
 	editor.generation.typing = false
 	editor.generation.field.Blur()
-	editor.colors.previews.open = false
 	editor.setLibrary.review = false
 	for i := range editor.docks {
 		editor.docks[i].resizing = false

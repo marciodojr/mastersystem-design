@@ -34,7 +34,7 @@ func (w *workspace) installPalettes(next projectassets.Palettes, selected int) {
 
 func (w *workspace) openTilePalette(slot, ink int) {
 	p := &w.palettes
-	selected := p.Catalog.Index(p.Catalog.Slots[slot])
+	selected := p.Catalog.Index(w.tiles.ArtworkPalette(slot))
 	if selected < 0 {
 		return
 	}
@@ -52,18 +52,4 @@ func (w *workspace) palettePreview(pair tile.PalettePair) *image.RGBA {
 	scene, sprites := preview.Raster(w.Map.Room.Layers, graphics, w.actors.Library, pair, func(bool) bool { return true })
 	draw.Draw(scene, scene.Bounds(), sprites, image.Point{}, draw.Over)
 	return scene
-}
-
-func (w *workspace) copyReference(id string) {
-	w.selectTab(shell.PalettesTab)
-	p := &w.palettes
-	for i, entry := range p.Entries {
-		if entry.ID == id {
-			p.Browse, p.Publish, p.LibraryIndex = true, false, i
-			p.Query = ""
-			p.BeginImport(entry.Name, p.Previews[id])
-			return
-		}
-	}
-	p.Problem = "Library palette unavailable"
 }

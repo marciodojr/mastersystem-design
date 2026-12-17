@@ -11,7 +11,7 @@ import (
 )
 
 // PaletteID is local to one project. Zero means an unset preview.
-type PaletteID uint64
+type PaletteID = tile.PaletteID
 
 type Palette struct {
 	ID     PaletteID         `json:"id"`

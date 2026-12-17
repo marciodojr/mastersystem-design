@@ -9,13 +9,11 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 )
 
-func (v *View) OnPaletteNames(name func(int) string, copyReference func(string)) {
-	v.paletteName, v.copyPalette = name, copyReference
-}
-
 func (e *editor) slotLabel(slot int) string {
-	if e.paletteName != nil {
-		return e.paletteName(slot)
+	if e.palettes != nil {
+		if i := e.palettes.Index(e.activeSet().PaletteIDs[slot]); i >= 0 {
+			return fmt.Sprintf("%d · %s", slot, e.palettes.Assets[i].Name)
+		}
 	}
 	return fmt.Sprintf("Slot %d", slot)
 }
@@ -24,16 +22,9 @@ func (e *editor) showSlotControls() bool {
 	return e.sheet != nil && !e.spritePreview() && (e.tool == "select_tiles" || e.art.step == 8 && !e.art.selection.Empty())
 }
 
-// Hover follows the occurrence under the pencil without changing the active
-// cell or the slot inherited by new cells outside the sheet.
-func (e *editor) inkSlot(l editorLayout) int {
+func (e *editor) inkSlot() int {
 	if e.spritePreview() {
 		return 1
-	}
-	if e.sheet != nil && !e.showRoom && e.cursor.In(l.panel.Viewport) {
-		if pt, ok := l.cell(e.cursor); ok && e.art.occupied(pt) {
-			return int(e.sheet.layout.Cells[pt.Y/8*e.art.columns+pt.X/8].Palette)
-		}
 	}
 	if e.colors.bank {
 		return 1
@@ -73,6 +64,12 @@ func (e *editor) applySlot(slot int) {
 		return
 	}
 	next, err := e.project.WithSheetPalette(e.sheet.layout.Set, cells, byte(slot))
+	if err == nil && e.bank(false) != e.bank(true) {
+		e.sheet.pending = &next
+		e.sheet.palettePreview = true
+		e.confirmDialog.Request("Change tile palette?", fmt.Sprintf("%s · %s", tileCountLabel(len(cells)), e.slotLabel(slot)), "Apply")
+		return
+	}
 	e.reviewSheet(next, err)
 }
 

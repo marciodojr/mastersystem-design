@@ -81,7 +81,6 @@ func (w *workspace) open(dir string) error {
 	})
 	w.tiles.OnSearchEdit(w.History.RecordSearch)
 	w.tiles.OnOpenPalette(w.openTilePalette)
-	w.tiles.OnPaletteNames(w.palettes.SlotLabel, w.copyReference)
 	w.bindEditors()
 	size := w.ContentBounds().Size()
 	w.tiles.Layout(size.X, size.Y)
@@ -105,6 +104,7 @@ func (w *workspace) open(dir string) error {
 		Notify:  w.Logs.Notifier("PALETTES"), Catalog: *cfg.Palettes,
 		Library: assetlibrary.Library{Dir: sharedDir},
 	}
+	w.tiles.SetPalettes(&w.palettes.Catalog)
 	for i, pattern := range tiles.Tiles {
 		if slices.ContainsFunc(pattern[:], func(c byte) bool { return c != pattern[0] }) {
 			w.palettes.Sample = i

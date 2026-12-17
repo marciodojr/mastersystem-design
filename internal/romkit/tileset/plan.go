@@ -52,9 +52,14 @@ func PlanImport(m rombuild.Manifest, s Set, where *Placement) (Plan, error) {
 		return Plan{}, fmt.Errorf("project needs editable tiles and palettes")
 	}
 	colors, used := s.Palettes()
-	for slot, required := range used {
-		if required && pair[slot] != colors[slot] {
-			return Plan{}, fmt.Errorf("palette conflict in slot %d: project %v, sheet %v", slot, pair[slot], colors[slot])
+	if where != nil {
+		for _, cell := range s.Cells {
+			bank := cell.Palette
+			for _, ink := range s.Patterns[cell.Pattern] {
+				if pair[bank][ink] != colors[bank][ink] {
+					return Plan{}, fmt.Errorf("palette conflict in slot %d at index %X", bank, ink)
+				}
+			}
 		}
 	}
 	p = p.Clone()
@@ -65,6 +70,43 @@ func PlanImport(m rombuild.Manifest, s Set, where *Placement) (Plan, error) {
 	sheet, created, err := s.install(&p, p.HasMovableTail() || len(s.Patterns) > budget.Remaining || len(p.Tiles)+len(s.Patterns) > tilemap.PatternLimit)
 	if err != nil {
 		return Plan{}, err
+	}
+	if !created {
+		for _, set := range p.Catalog.Sets {
+			if set.ID != sheet.Set {
+				continue
+			}
+			saved, err := m.Palettes.ArtworkPair(set)
+			if err != nil {
+				return Plan{}, err
+			}
+			for slot, required := range used {
+				if (required || s.OtherPalette != nil) && saved[slot] != colors[slot] {
+					return Plan{}, fmt.Errorf("palette conflict in slot %d for %s", slot, s.Name)
+				}
+			}
+		}
+	} else {
+		ids := [2]tile.PaletteID(m.Palettes.Slots)
+		if s.LibraryID == "" {
+			for slot, required := range used {
+				if required && pair[slot] != colors[slot] {
+					return Plan{}, fmt.Errorf("palette conflict in slot %d", slot)
+				}
+			}
+		} else {
+			next, local, err := m.Palettes.WithArtwork(s.Name, colors)
+			if err != nil {
+				return Plan{}, err
+			}
+			ids = local
+			m.Palettes = &next
+		}
+		for i, set := range p.Catalog.Sets {
+			if set.ID == sheet.Set {
+				p.Catalog.Sets[i].PaletteIDs = ids
+			}
+		}
 	}
 	plan.SetID = sheet.Set
 	plan.Stored = len(sheet.Stored)

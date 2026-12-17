@@ -434,20 +434,26 @@ func TestClipboardSelectionSnapshot(t *testing.T) {
 	}
 }
 
-func TestClipboardLineAndWand(t *testing.T) {
+func TestClipboardSparsePixelsAndWand(t *testing.T) {
 	for _, tc := range []struct {
 		tool  string
 		count string
 		want  [4]byte
 	}{
-		{"line", "Copied 2 pixels", [4]byte{4, 9, 9, 0}},
+		{"select", "Copied 2 pixels", [4]byte{4, 9, 9, 0}},
 		{"wand", "Copied 3 pixels", [4]byte{4, 4, 4, 9}},
 	} {
 		t.Run(tc.tool, func(t *testing.T) {
 			e := commandView(t)
 			e.paintTiles()[0] = tile.Tile{0: 4, 1: 4, 8: 4, 4: 9, 5: 9, 12: 9, 13: 9}
 			e.tool = tc.tool
-			e.selectShape(image.Pt(1, 1), e.region(), &stroke{step: 1})
+			if tc.tool == "select" {
+				e.art.selection = image.Rect(0, 0, 2, 2)
+				e.art.step = 1
+				e.art.mask = map[image.Point]bool{{}: true, {1, 1}: true}
+			} else {
+				e.selectShape(image.Pt(1, 1), e.region(), &stroke{step: 1})
+			}
 			e.execute("tile.browser.copy", e.layout())
 			if e.status != tc.count {
 				t.Fatal(e.status)

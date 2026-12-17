@@ -642,7 +642,11 @@ func drawRoomToolIcon(screen *ebiten.Image, tool RoomTool, x, y float32, tint co
 func (w *Editor) DrawRoom(screen *ebiten.Image) {
 	room := &w.Room
 	layout := w.Layout()
-	defer w.roomMenu(screen, image.Point{}, false)
+	if w.comparison != nil {
+		defer w.drawComparison(screen)
+	} else {
+		defer w.roomMenu(screen, image.Point{}, false)
+	}
 	if !layout.Toolbar.Bounds.Empty() {
 		w.Module.Panels[mapui.Toolbar](screen, layout, tile.Project{})
 	}

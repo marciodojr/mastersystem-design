@@ -355,6 +355,8 @@ func (w *Editor) updateInspectorControls(cursor image.Point, clicked, pressed bo
 		return false
 	}
 	switch {
+	case cursor.In(l.BrushPreview.Union(l.BrushInfo)):
+		w.compareColors()
 	case cursor.In(l.PaletteShortcut()):
 		if w.OpenPalette != nil {
 			w.OpenPalette(max(0, room.paletteChoice()), 0)

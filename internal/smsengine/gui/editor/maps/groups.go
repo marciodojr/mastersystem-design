@@ -152,6 +152,10 @@ func (w *Editor) drawActiveGroup(screen *ebiten.Image, l Layout, p tile.Project)
 	c := r.group
 	preview := groupgrid.Preview{Name: c.title, SetName: c.setName, Region: c.region, Transform: r.Transform,
 		Colors: r.MapPalettes(p), Palette: r.palette, Override: r.overridePalette, Mixed: r.paletteChoice() == mixedPalette}
+	if set, ok := w.colorSet(p); ok {
+		pair, err := w.Palettes.Catalog.ArtworkPair(set)
+		preview.Artwork, preview.Compare = pair, err == nil && (pair != preview.Colors || r.overridePalette)
+	}
 	r.Browser.DrawPreview(screen, theme, w.Face.Source, l.BrushPreview, l.BrushInfo, preview, r.PickerInvalid, func() groupgrid.Source { return sourceFor(p, c.set) })
 }
 

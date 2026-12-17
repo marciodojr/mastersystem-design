@@ -1,6 +1,7 @@
 package tileset_test
 
 import (
+	"github.com/marciodojr/mastersystem-design/internal/romkit/projectassets"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -29,7 +30,9 @@ func TestMismatchedLibrarySheetLeavesProjectUntouched(t *testing.T) {
 	}
 	dst := tile.NewProject()
 	before := dst.Clone()
-	if err := tileset.ImportLibrarySet(&dst, "Local", lib, entry, art); err == nil || !reflect.DeepEqual(dst, before) {
+	catalog := projectassets.NewPalettes(dst.Palette)
+	old := catalog.Clone()
+	if err := tileset.ImportLibrarySet(&dst, catalog, "Local", lib, entry, art); err == nil || !reflect.DeepEqual(*catalog, old) || !reflect.DeepEqual(dst, before) {
 		t.Fatalf("expected atomic rejection of mismatched art, got %v", err)
 	}
 }

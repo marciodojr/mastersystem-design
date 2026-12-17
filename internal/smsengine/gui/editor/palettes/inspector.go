@@ -3,7 +3,6 @@ package palettes
 import (
 	"fmt"
 	"image"
-	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
@@ -100,22 +99,9 @@ func (v palettePass) inspector(r image.Rectangle, a projectassets.Palette) {
 				break
 			}
 			v.label(paletteBox(x, y, width, 24), a.Name)
-			usage := paletteUsage(p.Catalog, a.ID)
-			if p.Browse && !p.Publish {
-				entry := p.Entries[p.LibraryIndex]
-				g, _ := v.Graphics()
-				var users []string
-				for _, set := range g.Catalog.Sets {
-					for slot, id := range set.PreviewPaletteIDs {
-						if id == entry.ID {
-							users = append(users, fmt.Sprintf("%s (%d)", set.Name, slot))
-						}
-					}
-				}
+			usage := p.usage(a.ID)
+			if !p.Publish {
 				usage = "Library palette"
-				if len(users) > 0 {
-					usage = "Preview: " + strings.Join(users, ", ")
-				}
 			}
 			v.label(paletteBox(x, y+25, width, 24), usage)
 			action := "Copy to project"
@@ -214,7 +200,7 @@ func (v palettePass) form(r image.Rectangle) {
 	}
 	if p.Action == "Delete" {
 		v.label(paletteBox(x, y+34, width, 24), a.Name)
-		v.label(paletteBox(x, y+60, width, 24), paletteUsage(p.Catalog, a.ID))
+		v.label(paletteBox(x, y+60, width, 24), p.usage(a.ID))
 		msg := "Remove unused palette?"
 		if a.ID == p.Catalog.Slots[0] || a.ID == p.Catalog.Slots[1] {
 			msg = "Pick a replacement below."

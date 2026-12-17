@@ -3,6 +3,7 @@ package tiles
 import (
 	"fmt"
 	"image"
+	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
@@ -161,10 +162,16 @@ func (e *editor) drawTileList(s *ebiten.Image, l editorLayout) {
 		return
 	}
 	project := e.setLibrary.preview
-	project.Palette = e.libraryPalette(project)
+	project.Palette = e.libraryPalette()
 	active := e.setLibrary.tile
 	count := len(project.Tiles)
-	e.caption(s, box(l.browser.Min.X+10, l.browser.Min.Y+8, l.browser.Dx()-18, 30), fmt.Sprintf("Set contents    %d / %d     •     Wheel to scroll    "+interaction.Gesture("canvas.zoom").Label()+" + wheel to zoom", min(active+1, count), count))
+	header := box(l.browser.Min.X+10, l.browser.Min.Y+8, l.browser.Dx()-18, 30)
+	title := fmt.Sprintf("Pattern %d / %d", min(active+1, count), count)
+	if count > 0 && !e.setLibrary.publish {
+		title += "   ·   " + strings.Replace(e.importNotice(project), "Copy changes colors", "Map changes colors", 1)
+	}
+	e.caption(s, header, title)
+	e.caption(s, box(header.Max.X-260, header.Min.Y, 260, 30), "Wheel to scroll    "+interaction.Gesture("canvas.zoom").Label()+" + wheel to zoom")
 	g := e.thumbs(l, count)
 	for i := g.first; i < g.end; i++ {
 		r := g.cell(i)

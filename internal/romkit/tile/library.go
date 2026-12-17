@@ -13,10 +13,11 @@ func (project Project) CopySet(set SetID) Project {
 		copy.Tiles = append(copy.Tiles, project.Tiles[slot])
 	}
 	if len(copy.Tiles) > 0 {
-		ids := project.SetForSlot(slots[0]).PreviewPaletteIDs
-		if ids != [2]string{} {
+		source := project.SetForSlot(slots[0])
+		if source.PreviewPaletteIDs != [2]string{} || source.PaletteIDs != [2]PaletteID{} {
 			copy.EnsureCatalog()
-			copy.Catalog.Sets[0].PreviewPaletteIDs = ids
+			copy.Catalog.Sets[0].PreviewPaletteIDs = source.PreviewPaletteIDs
+			copy.Catalog.Sets[0].PaletteIDs = source.PaletteIDs
 		}
 	}
 	return copy

@@ -20588,7 +20588,7 @@
       [13, 9, 10, 9, 0, 10, 10, 10, 9, 10, 10, 0, 10, 10, 10, 10, 10, 10, 0, 10, 10, 10, 10, 10, 0, 0, 10, 10, 10, 10, 10, 10, 0, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10]
     ],
     "catalog": {
-      "sets": [{"id": 1, "name": "Default Tile Set"}, {"id": 2, "name": "Broken pillar"}],
+      "sets": [{"id": 1, "name": "Default Tile Set", "paletteIds": [1, 2]}, {"id": 2, "name": "Broken pillar", "paletteIds": [1, 2]}],
       "sheets": [
         {"optimize": true, "set": 2, "columns": 2, "rows": 2, "cells": [{"tileId": 310, "palette": 1}, {"tileId": 311, "palette": 1}, {"tileId": 312, "palette": 1}, {"tileId": 313, "palette": 1}]},
         {

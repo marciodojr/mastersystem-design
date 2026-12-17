@@ -8,6 +8,7 @@ transform_panel:
     - {id: rotate_right, label: "↷"}
 sections:
   - {id: colors, label: Painting}
+  - {id: tile_colors, label: Tile colors, collapsed: true}
   - {id: selection, label: Selection, collapsed: true}
   - {id: groups, label: Groups, collapsed: true}
   - {id: preview, label: Preview}

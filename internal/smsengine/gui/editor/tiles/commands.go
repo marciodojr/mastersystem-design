@@ -106,7 +106,10 @@ func (e *editor) registerCommands() error {
 		},
 	})
 	add(tileModeEditor, "edges", func(*editorLayout) { e.showRoom = false; e.edgesHidden = !e.edgesHidden })
-	add(tileModeEditor, "swap", func(*editorLayout) { e.selectedColor, e.secondary = e.secondary, e.selectedColor })
+	add(tileModeEditor, "swap", func(*editorLayout) {
+		e.selectedColor, e.secondary = e.secondary, e.selectedColor
+		e.colors.bank, e.colors.secondaryBank = e.colors.secondaryBank, e.colors.bank
+	})
 
 	for _, id := range []string{"room", "single", "repeat", "collection"} {
 		add(tileModeGenerator, id, func(*editorLayout) {

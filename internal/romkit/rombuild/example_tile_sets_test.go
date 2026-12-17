@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/marciodojr/mastersystem-design/internal/romkit/assetlibrary"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/projectassets"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tileset"
@@ -151,23 +152,23 @@ func checkPublishedSheet(t *testing.T, lib assetlibrary.Library, entry assetlibr
 		t.Fatal("missing named groups")
 	}
 	checkSheetCoverage(t, src)
-	pair, used := layout.Palettes()
-	ids := src.SetForSlot(0).PreviewPaletteIDs
-	for slot, required := range used {
-		if required {
-			colors, err := lib.LoadPalette(assetlibrary.Entry{Kind: "palettes", ID: ids[slot]})
-			if err != nil || pair[slot] != colors {
-				t.Fatalf("preview %d differs from layout: %v", slot, err)
-			}
-		}
+	pair, _ := layout.Palettes()
+	if layout.OtherPalette == nil || src.SetForSlot(0).PreviewPaletteIDs != [2]string{} {
+		t.Fatal("expected a self-contained artwork pair")
 	}
 	dst := tile.NewProject()
 	before := dst.Palette
-	if err := tileset.ImportLibrarySet(&dst, entry.Name, lib, entry, src); err != nil {
+	catalog := projectassets.NewPalettes(before)
+	if err := tileset.ImportLibrarySet(&dst, catalog, entry.Name, lib, entry, src); err != nil {
 		t.Fatal(err)
 	}
+	set := dst.Catalog.Sets[len(dst.Catalog.Sets)-1]
+	got, err := catalog.ArtworkPair(set)
+	if err != nil || got != pair {
+		t.Fatal("import changed artwork palettes", err)
+	}
 	local, err := tileset.Inspect(dst, pair, entry.Name)
-	if err != nil || local.Previews != ids || local.LibraryID != entry.ID || before != dst.Palette || !reflect.DeepEqual(local.Layout, *layout) {
+	if err != nil || local.Previews != [2]string{} || local.LibraryID != entry.ID || before != dst.Palette || !reflect.DeepEqual(local.Layout, *layout) {
 		t.Fatalf("import changed the sheet, groups, palette or provenance: %v", err)
 	}
 }
@@ -221,7 +222,7 @@ func checkReviewSheets(t *testing.T, catalog assetlibrary.Library, published map
 			}
 			dst := tile.NewProject()
 			original := dst.Palette
-			if err := tileset.ImportLibrarySet(&dst, want.name, catalog, entry, art); err != nil {
+			if err := tileset.ImportLibrarySet(&dst, projectassets.NewPalettes(original), want.name, catalog, entry, art); err != nil {
 				t.Fatal(err)
 			}
 			if err := dst.Validate(); err != nil {

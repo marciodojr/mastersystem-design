@@ -19,7 +19,9 @@ type tileSection struct {
 	collapsed bool
 }
 type colorPanel struct {
-	previews             previewChoices
+	choices              paletteChoices
+	overlay              bool
+	secondaryBank        bool
 	bank, compare, whole bool
 	alternate            *[tile.Colors]byte
 	closed               [len(tileSections)]*bool
@@ -31,18 +33,24 @@ func (v *View) SetAlternatePalette(bank [tile.Colors]byte) { v.colors.alternate 
 
 func (e *editor) bank(second bool) [tile.Colors]byte {
 	if second {
-		return e.mapBank(1)
+		return e.setPalette(e.activeSet(), 1)
 	}
-	return e.mapBank(0)
+	return e.setPalette(e.activeSet(), 0)
 }
 
-// Reference palettes are used only for library comparisons and publication.
 func (e *editor) setPalette(set tile.TileSet, slot int) [tile.Colors]byte {
-	if choice, ok := e.colors.previews.assets[set.PreviewPaletteIDs[slot]]; ok {
-		return choice.colors
+	if e.palettes != nil {
+		if i := e.palettes.Index(set.PaletteIDs[slot]); i >= 0 {
+			return e.palettes.Assets[i].Colors
+		}
 	}
 	return e.mapBank(slot)
 }
+
+func (e *editor) artworkPair(set tile.TileSet) tile.PalettePair {
+	return tile.PalettePair{e.setPalette(set, 0), e.setPalette(set, 1)}
+}
+
 func (e *editor) mapBank(slot int) [tile.Colors]byte {
 	if slot == 1 && e.colors.alternate != nil {
 		return *e.colors.alternate
@@ -53,6 +61,20 @@ func (e *editor) mapBank(slot int) [tile.Colors]byte {
 func (e *editor) palette() [tile.Colors]byte { return e.bank(e.spritePreview() || e.colors.bank) }
 
 func (v *View) OnOpenPalette(open func(slot, ink int)) { v.openPalette = open }
+
+func (e *editor) inkLabelHeight() int {
+	if e.palettes == nil && e.inkRows() == 1 {
+		return 0
+	}
+	return 22
+}
+
+func (e *editor) inkRows() int {
+	if e.spritePreview() || e.sheet == nil || e.sheet.usage[0] == 0 || e.sheet.usage[1] == 0 {
+		return 1
+	}
+	return 2
+}
 
 const activeColorsHeight = ui.IconOnlyButtonSize + ui.PanelButtonGap
 
@@ -88,12 +110,20 @@ func (e *editor) inspectorLayout(r image.Rectangle) inspectorLayout {
 		height := 0
 		switch sec.id {
 		case "colors":
-			height = activeColorsHeight + 2*inkRowHeight(r) + ui.PanelButtonGap + brushStepSize
-		case "selection":
-			height = 112
+			height = activeColorsHeight + e.inkRows()*(e.inkLabelHeight()+2*inkRowHeight(r)) + ui.PanelButtonGap + brushStepSize
+		case "tile_colors":
+			if e.sheet == nil {
+				continue
+			}
+			height = ui.CheckboxRowHeight + 24
+			if e.palettes != nil {
+				height += 2 * (ui.DropdownTriggerHeight + ui.PanelButtonGap)
+			}
 			if e.showSlotControls() {
 				height += 36
 			}
+		case "selection":
+			height = 112
 			if generatedTileTransforms.Visible {
 				height += 58
 			}
@@ -131,7 +161,7 @@ func (e *editor) inspectorLayout(r image.Rectangle) inspectorLayout {
 func (e *editor) inspect(s *ebiten.Image, l editorLayout, left, right bool) {
 	p := &e.colors
 	r := l.inspector.Inset(8)
-	slot := e.inkSlot(l)
+	slot := e.inkSlot()
 	if s == nil {
 		p.scroll -= int(e.Events.WheelY * 38)
 	}
@@ -168,9 +198,6 @@ func (e *editor) inspect(s *ebiten.Image, l editorLayout, left, right bool) {
 			return
 		}
 		label := sec.label
-		if sec.id == "colors" {
-			label += " · " + e.slotLabel(slot)
-		}
 		if sec.id == "preview" && e.sheet != nil {
 			label += " · 1:1"
 		}
@@ -179,7 +206,7 @@ func (e *editor) inspect(s *ebiten.Image, l editorLayout, left, right bool) {
 			continue
 		}
 		x, y, w := panel.Content.Min.X, panel.Content.Min.Y, panel.Content.Dx()
-		pal := e.mapBank(slot)
+		pal := e.setPalette(e.activeSet(), slot)
 		switch sec.id {
 		case "groups":
 			e.groupPanel(s, panel.Content, button)
@@ -254,9 +281,24 @@ func (e *editor) inspect(s *ebiten.Image, l editorLayout, left, right bool) {
 			for j, index := range []byte{e.selectedColor, e.secondary} {
 				xx := x + j*(w-2*ui.IconOnlyButtonSize-ui.ButtonMargin)/2
 				if s != nil {
-					tilepreview.DrawInk(s, box(xx, y, 36, 36), pal[index], e.spritePreview() && index == 0)
+					inkPalette := pal
+					if j == 1 {
+						inkPalette = e.bank(e.spritePreview() || p.secondaryBank)
+					}
+					tilepreview.DrawInk(s, box(xx, y, 36, 36), inkPalette[index], e.spritePreview() && index == 0)
 					border(s, box(xx, y, 36, 36), 1, theme.Text)
-					e.caption(s, box(xx+40, y, 68, 36), fmt.Sprintf("%s %X", []string{"L", "R"}[j], index))
+					label := fmt.Sprintf("%s %X", []string{"L", "R"}[j], index)
+					if e.inkRows() > 1 {
+						bank := slot
+						if j == 1 {
+							bank = 0
+							if p.secondaryBank {
+								bank = 1
+							}
+						}
+						label = fmt.Sprintf("%s %d·%X", []string{"L", "R"}[j], bank, index)
+					}
+					e.caption(s, box(xx+40, y, 56, 36), label)
 				}
 			}
 			const size = ui.IconOnlyButtonSize
@@ -298,44 +340,77 @@ func (e *editor) inspect(s *ebiten.Image, l editorLayout, left, right bool) {
 			}
 			y += activeColorsHeight
 			stride := inkRowHeight(r)
-			for j, v := range pal {
-				b := box(x+j%8*(w/8), y+j/8*stride, w/8-3, stride-3)
-				if hit(b) {
-					if left {
-						e.selectedColor = byte(j)
+			for row := range e.inkRows() {
+				bank := row
+				if e.inkRows() == 1 {
+					bank = slot
+				}
+				if s != nil && e.inkLabelHeight() > 0 {
+					e.caption(s, box(x, y, w-48, e.inkLabelHeight()), e.slotLabel(bank))
+					if e.inkRows() > 1 {
+						b := box(x+w-42, y+2, 17, 17)
+						tilepreview.DrawInk(s, b, e.setPalette(e.activeSet(), bank)[e.selectedColor], false)
+						e.caption(s, box(x+w-20, y, 20, 22), fmt.Sprintf("%X", e.selectedColor))
+						ui.Hint(s, b, "Same index in "+e.slotLabel(bank))
 					}
-					if right {
-						e.secondary = byte(j)
+				}
+				y += e.inkLabelHeight()
+				for j, v := range e.setPalette(e.activeSet(), bank) {
+					b := box(x+j%8*(w/8), y+j/8*stride, w/8-3, stride-3)
+					if hit(b) {
+						if left {
+							e.selectedColor = byte(j)
+							if !e.spritePreview() {
+								p.bank = bank == 1
+							}
+						}
+						if right {
+							e.secondary = byte(j)
+							if !e.spritePreview() {
+								p.secondaryBank = bank == 1
+							}
+						}
+					}
+					if s == nil {
+						continue
+					}
+					tilepreview.DrawInk(s, b, v, e.spritePreview() && j == 0)
+					ui.Pointer(s, b)
+					if ui.Hovered(s, b) {
+						rgb := tilepreview.Color(v)
+						name := fmt.Sprintf("%s · Ink %X · RGB %d, %d, %d", e.slotLabel(bank), j, rgb.R, rgb.G, rgb.B)
+						if e.spritePreview() && j == 0 {
+							name += " · Transparent"
+						}
+						ui.Hint(s, b, name+" · Left click for primary, right click for secondary")
+					}
+					if hit(b) {
+						border(s, b, 2, theme.Text)
+					}
+					tag := box(b.Min.X, b.Min.Y, 15, 18)
+					rect(s, tag, theme.Canvas)
+					e.caption(s, tag, fmt.Sprintf(" %X", j))
+					if byte(j) == e.selectedColor && bank != slot {
+						border(s, b, 2, theme.Focus)
+					}
+					if byte(j) == e.selectedColor && bank == slot {
+						rect(s, box(b.Min.X, b.Max.Y-5, b.Dx(), 5), theme.Canvas)
+						rect(s, box(b.Min.X+1, b.Max.Y-4, b.Dx()-2, 3), theme.Focus)
+					}
+					if byte(j) == e.secondary && (e.inkRows() == 1 || p.secondaryBank == (bank == 1)) {
+						rect(s, box(b.Max.X-5, b.Min.Y, 5, b.Dy()), theme.Canvas)
+						rect(s, box(b.Max.X-4, b.Min.Y+1, 3, b.Dy()-2), theme.Caution)
 					}
 				}
-				if s == nil {
-					continue
-				}
-				tilepreview.DrawInk(s, b, v, e.spritePreview() && j == 0)
-				ui.Pointer(s, b)
-				if ui.Hovered(s, b) {
-					name := fmt.Sprintf("Ink %X", j)
-					if e.spritePreview() && j == 0 {
-						name += " · Transparent"
-					}
-					ui.Hint(s, b, name+" · Left click for primary, right click for secondary")
-				}
-				if hit(b) {
-					border(s, b, 2, theme.Text)
-				}
-				tag := box(b.Min.X, b.Min.Y, 15, 18)
-				rect(s, tag, theme.Canvas)
-				e.caption(s, tag, fmt.Sprintf(" %X", j))
-				if byte(j) == e.selectedColor {
-					rect(s, box(b.Min.X, b.Max.Y-5, b.Dx(), 5), theme.Canvas)
-					rect(s, box(b.Min.X+1, b.Max.Y-4, b.Dx()-2, 3), theme.Focus)
-				}
-				if byte(j) == e.secondary {
-					rect(s, box(b.Max.X-5, b.Min.Y, 5, b.Dy()), theme.Canvas)
-					rect(s, box(b.Max.X-4, b.Min.Y+1, 3, b.Dy()-2), theme.Caution)
-				}
+				y += 2 * stride
 			}
-			e.brushStepper(s, box(x, y+2*stride+ui.PanelButtonGap, w, brushStepSize), button)
+			e.brushStepper(s, box(x, y+ui.PanelButtonGap, w, brushStepSize), button)
+		case "tile_colors":
+			e.tileColors(s, r, panel.Content, left)
+			if e.showSlotControls() {
+				count, mask := e.selectedSlots(nil)
+				e.slotControls(s, box(x, panel.Content.Max.Y-34, w, 34), count, mask, button)
+			}
 		case "selection":
 			e.selectionPanel(s, panel.Content, l, button)
 		}
@@ -356,10 +431,6 @@ func (e *editor) selectionPanel(s *ebiten.Image, body image.Rectangle, l editorL
 		e.caption(s, box(x, y+30, w, 22), sheetLabel("hint"))
 	}
 	y += 56
-	if e.showSlotControls() {
-		e.slotControls(s, box(x, y, w, 34), count, mask, button)
-		y += 36
-	}
 	if s != nil {
 		var seen [16]bool
 		count := 0
@@ -399,6 +470,7 @@ func (e *editor) selectionPanel(s *ebiten.Image, body image.Rectangle, l editorL
 
 func (e *editor) drawTileInspector(s *ebiten.Image, l editorLayout) {
 	e.inspect(s, l, false, false)
+	e.drawChoices(s)
 }
 
 // SetMapPalettes refreshes the editor from a workspace-owned palette transaction.

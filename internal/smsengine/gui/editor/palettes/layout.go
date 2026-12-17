@@ -368,7 +368,7 @@ func (v palettePass) grid(r image.Rectangle, a projectassets.Palette) bool {
 	y += 24 + 8*step
 	width := min(r.Dx()/8, max(step, 48))
 	x = r.Min.X + (r.Dx()-8*width)/2
-	v.label(paletteBox(x, y, width*8, 28), a.Name+"  ·  "+paletteUsage(p.Catalog, a.ID))
+	v.label(paletteBox(x, y, width*8, 28), a.Name+"  ·  "+p.usage(a.ID))
 	for i, c := range a.Colors {
 		b := paletteBox(x+i%8*width, y+28+i/8*step, width, step)
 		swatch(b, c, i == p.Index)

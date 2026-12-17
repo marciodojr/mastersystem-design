@@ -40,6 +40,32 @@ func TestReviewLibraryCardOpensSavedSheet(t *testing.T) {
 		t.Fatal("gallery lost the 24 × 16 layout")
 	}
 	v.selectLibraryTileSet(entry)
+	before := p.preview.Clone()
+	pair := p.artwork
+	v.project.Palette = pair[0]
+	inverted := pair[0]
+	for i := range inverted {
+		inverted[i] ^= 63
+	}
+	v.SetAlternatePalette(inverted)
+	bounds := image.Rect(0, 0, 270, 140)
+	for _, mode := range []int{1, 2, 0, 2} {
+		v.cursor = image.Pt(mode*90+10, 10)
+		if !v.libraryComparison(nil, bounds, true) || p.comparison.mode != mode || p.comparison.image.Bounds().Size() != image.Pt(192, 128) {
+			t.Fatal("missing full sheet", mode)
+		}
+		if mode != 2 && p.comparison.changed != 0 || mode == 2 && p.comparison.changed != 384 {
+			t.Fatal("changed cells", mode, p.comparison.changed)
+		}
+	}
+	v.selectMode(tileModeEditor)
+	v.selectMode(tileModeLibrary)
+	if p.comparison.mode != 2 || len(p.comparison.set.Cells) != 384 {
+		t.Fatal("returning to Library lost the active comparison")
+	}
+	if p.artwork != pair || !reflect.DeepEqual(before, p.preview) || v.HasUnsavedChanges() {
+		t.Fatal("comparison changed artwork")
+	}
 	if err := v.importLibraryTileSet("Furniture", p.entry, p.preview); err != nil {
 		t.Fatal(err)
 	}
@@ -81,7 +107,7 @@ func TestImportPreviewSlots(t *testing.T) {
 		{"SharedIndex", pair, [16]byte{7: 3}, [16]byte{7: 48}, solid, "Copy changes colors in slots 0 and 1"},
 		{"UnusedColors", pair, winter, character, solid, unchanged},
 		{"Matching", pair, forest, autumn, ramp, unchanged},
-		{"Unset", [2]string{}, winter, character, ramp, unchanged},
+		{"Unset", [2]string{}, winter, character, ramp, "Copy changes colors in slot 0"},
 		{"Shared", [2]string{pair[0], pair[0]}, forest, forest, ramp, unchanged},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -123,11 +149,11 @@ func TestImportPreviewSlots(t *testing.T) {
 			}
 			checkAdjacentSlots(t, v.project, [2][16]byte{tc.primary, tc.alternate})
 			local := v.project.SetForSlot(1)
-			if local.PreviewPaletteIDs != tc.ids || local.ID == 1 || v.project.Tiles[1] != tc.pixels || v.mapBank(0) != tc.primary || v.mapBank(1) != tc.alternate {
+			if local.PreviewPaletteIDs != [2]string{} || local.PaletteIDs[0] == 0 || local.ID == 1 || v.project.Tiles[1] != tc.pixels || v.mapBank(0) != tc.primary || v.mapBank(1) != tc.alternate {
 				t.Fatal("import changed indices, preview references or map colors")
 			}
 			if tc.name == "Both" {
-				if v.bank(false) != winter || v.bank(true) != character || v.setPalette(local, 0) != forest || v.setPalette(local, 1) != autumn {
+				if v.bank(false) != forest || v.bank(true) != autumn || v.setPalette(local, 0) != forest || v.setPalette(local, 1) != autumn {
 					t.Fatal("library reference overrode game colors or disappeared")
 				}
 				for _, banks := range [][2][16]byte{{winter, character}, {forest, autumn}} {

@@ -90,6 +90,10 @@ func (m *Manifest) SetGraphics(g tile.Project) error {
 			}
 		}
 	}
+	m.Palettes.BindSets(&g)
+	if err := m.Palettes.ValidateSets(g); err != nil {
+		return err
+	}
 	m.Tiles = &tile.Patterns{Tiles: g.Tiles, Catalog: g.Catalog}
 	return nil
 }
@@ -111,6 +115,16 @@ func (m Manifest) Graphics() (tile.Project, tile.PalettePair, error) {
 		return tile.Project{}, pair, err
 	}
 	g := tile.Project{Tiles: m.Tiles.Tiles, Catalog: m.Tiles.Catalog, Palette: pair[0]}
+	for _, set := range g.Catalog.Sets {
+		if set.PaletteIDs == [2]tile.PaletteID{} {
+			g = g.Clone()
+			m.Palettes.BindSets(&g)
+			break
+		}
+	}
+	if err := m.Palettes.ValidateSets(g); err != nil {
+		return g, pair, err
+	}
 	return g, pair, g.Validate()
 }
 

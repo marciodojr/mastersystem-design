@@ -126,7 +126,7 @@
       ]
     ],
     "catalog": {
-      "sets": [{"id": 1, "name": "Default Tile Set"}],
+      "sets": [{"id": 1, "name": "Default Tile Set", "paletteIds": [1, 1]}],
       "sheets": [
         {
           "set": 1,

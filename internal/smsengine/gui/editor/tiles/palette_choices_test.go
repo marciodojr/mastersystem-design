@@ -1,108 +1,16 @@
 package tiles
 
 import (
-	"encoding/json"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/projectassets"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 	"image"
 	"reflect"
 	"testing"
 
-	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
-	"github.com/marciodojr/mastersystem-design/internal/romkit/assetlibrary"
-	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 )
 
-func TestSetPreviewPair(t *testing.T) {
-	lib := assetlibrary.Library{Dir: t.TempDir()}
-	project := tile.NewProject()
-	if err := project.CreateSet("Second"); err != nil {
-		t.Fatal(err)
-	}
-	a, b := tile.NewProject(), tile.NewProject()
-	a.Palette[3], b.Palette[3] = 9, 42
-	a.Palette[4], b.Palette[4] = 9, 42
-	for name, art := range map[string]tile.Project{"Autumn": a, "Winter": b} {
-		if err := lib.PublishPalette(name, art.Palette); err != nil {
-			t.Fatal(err)
-		}
-	}
-	v, err := NewEmbedded(project, nil, lib.Dir, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer v.Dispose()
-	choices := v.colors.previews.ids
-	if len(choices) != 3 {
-		t.Fatal(choices)
-	}
-	initial := v.CaptureHistory()
-	v.assignPreview(v.activeSet().ID, 0, choices[1])
-	v.assignPreview(v.activeSet().ID, 1, choices[2])
-	assigned := v.CaptureHistory()
-	if !v.dirty || v.palette() != project.Palette || v.bank(true) != project.Palette || v.setPalette(v.activeSet(), 0) != a.Palette || v.setPalette(v.activeSet(), 1) != b.Palette {
-		t.Fatal("preview selection leaked across sets")
-	}
-	v.RestoreHistory(initial)
-	if v.activeSet().PreviewPaletteIDs != [2]string{} {
-		t.Fatal("undo left assignments")
-	}
-	v.RestoreHistory(assigned)
-	v.MarkSaved()
-	rev := v.EditRevision()
-	v.colors.bank = true
-	if v.dirty || v.EditRevision() != rev || !reflect.DeepEqual(v.project, assigned.Project) {
-		t.Fatal("switching preview mutated project")
-	}
-	for i := range 2 {
-		v.selectedColor = byte(3 + i)
-		before := v.project.Tiles[0]
-		v.colors.bank = i == 1
-		if v.project.Tiles[0] != before {
-			t.Fatal("toggle changed indices")
-		}
-		v.startStroke(image.Pt(i, 0), false)
-		v.gesture.Release()
-	}
-	v.chooseSet(v.project.SetForSlot(1).ID)
-	v.assignPreview(v.activeSet().ID, 1, choices[1])
-	saved, layout := v.Snapshot()
-	data, err := json.Marshal(saved.Catalog)
-	if err != nil {
-		t.Fatal(err)
-	}
-	saved.Catalog = nil
-	if err := json.Unmarshal(data, &saved.Catalog); err != nil {
-		t.Fatal(err)
-	}
-	if saved.Tiles[0] != (tile.Tile{3, 4}) || saved.Palette != project.Palette {
-		t.Fatal("painting stored more than indices")
-	}
-	reopened, err := NewEmbedded(saved, layout, lib.Dir, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer reopened.Dispose()
-	if reopened.colors.bank || reopened.palette() != project.Palette || reopened.setPalette(reopened.activeSet(), 0) != a.Palette || reopened.setPalette(reopened.activeSet(), 1) != b.Palette {
-		t.Fatal("did not restore preview pair independently of session")
-	}
-	reopened.chooseSet(reopened.project.SetForSlot(1).ID)
-
-	if reopened.bank(false) != project.Palette || reopened.setPalette(reopened.activeSet(), 1) != a.Palette {
-		t.Fatal("partial assignment")
-	}
-	reopened.chooseSet(reopened.project.SetForSlot(0).ID)
-	reopened.tileSets.Dir = t.TempDir()
-	reopened.refreshPreviews()
-	if reopened.palette() != project.Palette || reopened.colors.previews.label(reopened.activeSet().PreviewPaletteIDs[0]) != "Missing" {
-		t.Fatal("missing fallback")
-	}
-	reopened.assignPreview(reopened.activeSet().ID, 0, "")
-	if reopened.activeSet().PreviewPaletteIDs != [2]string{"", choices[2]} {
-		t.Fatal("clearing preview affected sibling")
-	}
-}
-
-func TestOpenGamePaletteWithSavedReference(t *testing.T) {
+func TestOpenSelectedArtworkPalette(t *testing.T) {
 	e := commandView(t)
 	v := &View{e}
 	defer v.Dispose()
@@ -112,7 +20,6 @@ func TestOpenGamePaletteWithSavedReference(t *testing.T) {
 	var opened []int
 	v.OnOpenPalette(func(slot, ink int) { opened = append(opened, slot, ink) })
 	e.selectedColor = 9
-	e.assignPreview(e.activeSet().ID, 1, "library-preview")
 	e.colors.bank = true
 	e.inspect(nil, l, true, false)
 	e.colors.bank = false
@@ -122,102 +29,116 @@ func TestOpenGamePaletteWithSavedReference(t *testing.T) {
 	}
 }
 
-func TestPublishReferencesFollowGallerySelection(t *testing.T) {
-	for _, size := range []image.Point{{848, 520}, {1160, 720}} {
-		lib := assetlibrary.Library{Dir: t.TempDir()}
-		for name, colors := range map[string][16]byte{"Autumn": {3: 3}, "Winter": {3: 48}} {
-			if err := lib.PublishPalette(name, colors); err != nil {
-				t.Fatal(err)
-			}
+func TestMixedSheetBrushAndFill(t *testing.T) {
+	p := tile.NewProject()
+	p.Palette = [16]byte{3: 3, 4: 48}
+	id, err := p.SizeSheet(0, "Mixed", 3, 1, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err = p.WithSheetPalette(id, []int{1, 2}, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err = p.EditSheet(id, []tile.Tile{{1}, {1}, {}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	v, err := NewEmbedded(p, nil, t.TempDir(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer v.Dispose()
+	catalog := projectassets.NewPalettes(p.Palette)
+	alt := [16]byte{7: 3}
+	catalog.Slots[1], _ = catalog.Add("Other", alt)
+	v.SetPalettes(catalog)
+	v.RevealImportedSet(id)
+	v.locateCell(1)
+	if v.inkSlot() != 0 || v.inkRows() != 2 {
+		t.Fatal("moving to a different tile switched inks")
+	}
+	before := v.CaptureHistory()
+	if v.sheet.usage != [2]int{1, 2} {
+		t.Fatal(v.sheet.usage)
+	}
+	v.selectedColor = 3
+	for i, want := range []string{"Ink 3 matches", "Ink 3 → 7", "Ink 3 uses slot 0"} {
+		if got, color, ok := v.brushFeedback(image.Pt(i*8, 0)); !ok || got != want || color != 3 {
+			t.Fatal(i, got, color, ok)
 		}
-		project := tile.NewProject()
-		if err := project.CreateSet("Second"); err != nil {
-			t.Fatal(err)
-		}
-		project.Palette[3] = 7
-		other := [16]byte{3: 12}
-		v, err := NewEmbedded(project, nil, lib.Dir, nil)
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer v.Dispose()
-		v.SetAlternatePalette(other)
-		v.Layout(size.X, size.Y)
-		v.RevealImportedSet(1)
-		v.selectMode(tileModeLibrary)
-		p := &v.setLibrary
-		l := v.layout()
-		r := l.inspector.Inset(10)
-		click := func(pt image.Point) {
-			t.Helper()
-			v.Events = interaction.Input{Left: interaction.Button{Clicked: true, Down: true}}
-			if err := v.UpdateAt(pt.X, pt.Y); err != nil {
-				t.Fatal(err)
-			}
-			v.Events = interaction.Input{}
-		}
-		click(image.Pt(r.Max.X-10, r.Min.Y+10))
-		area := l.canvas.Inset(10)
-		cols, height := p.gallerySize(area.Dx())
-		click(area.Min.Add(image.Pt((1%cols)*area.Dx()/cols+8, (1/cols)*height+8)))
-		if !p.publish || p.local == v.activeSet().ID || p.name != "Second" {
-			t.Fatal("expected a different set in Publish", size, p.name)
-		}
-		before := v.CaptureHistory()
-		header := r.Min.Add(image.Pt(10, 34+24+10))
-		click(header)
-		if !p.referencesClosed {
-			t.Fatal("references did not collapse")
-		}
-		click(header)
-		controls := r.Min.Add(image.Pt(ui.PanelButtonGap, 34+24+ui.PanelHeaderHeight+ui.PanelPadding))
-		choose := func(slot, row int) {
-			t.Helper()
-			click(controls.Add(image.Pt(slot*60+10, 12)))
-			click(controls.Add(image.Pt(132, 12)))
-			menu := v.colors.previews
-			if !menu.open || menu.slot != slot || !menu.menu.Row(row).In(r) {
-				t.Fatal("unreachable reference", size, menu.menu, row)
-			}
-			click(menu.menu.Row(row).Min.Add(image.Pt(5, 5)))
-		}
-		ids := v.colors.previews.ids
-		want := [2]string{ids[1], ids[2]}
-		apply := r.Max.Sub(image.Pt(10, 10))
-		choose(0, 1)
-		click(apply)
-		if !p.review {
-			t.Fatal("review did not open")
-		}
-		choose(1, 2)
-		if p.review || p.preview.SetForSlot(0).PreviewPaletteIDs != want || v.activeSet().PreviewPaletteIDs != [2]string{} || !v.dirty {
-			t.Fatal("stale review or wrong publication target", p.preview.SetForSlot(0), v.activeSet())
-		}
-		after := v.CaptureHistory()
-		v.RestoreHistory(before)
-		if p.preview.SetForSlot(0).PreviewPaletteIDs != [2]string{} {
-			t.Fatal("undo left stale publication references")
-		}
-		v.RestoreHistory(after)
-		if p.preview.SetForSlot(0).PreviewPaletteIDs != want {
-			t.Fatal("redo did not restore references")
-		}
-		click(apply)
-		click(apply)
-		entries, err := lib.TileSets()
-		if err != nil || len(entries) != 1 {
-			t.Fatal("publish", entries, err)
-		}
-		saved, err := lib.LoadTileSet(entries[0])
-		if err != nil || saved.SetForSlot(0).PreviewPaletteIDs != want {
-			t.Fatal("published references", saved.SetForSlot(0), err)
-		}
-		if v.mapBank(0) != project.Palette || v.mapBank(1) != other || !reflect.DeepEqual(before.Project.Tiles, v.project.Tiles) {
-			t.Fatal("publication changed game colors or pixels")
-		}
-		choose(0, 0)
-		if p.preview.SetForSlot(0).PreviewPaletteIDs != [2]string{"", want[1]} {
-			t.Fatal("clearing slot 0 changed slot 1")
-		}
+	}
+	v.selectedColor = 4
+	if _, _, ok := v.brushFeedback(image.Pt(8, 0)); ok || !reflect.DeepEqual(before, v.CaptureHistory()) {
+		t.Fatal("hover accepted an unavailable ink or changed artwork")
+	}
+	v.brushSize = 2
+	if _, _, ok := v.brushFeedback(image.Pt(7, 0)); ok {
+		t.Fatal("wide tip crosses into incompatible tile")
+	}
+	v.art.selection = image.Rect(0, 0, 8, 8)
+	if _, _, ok := v.brushFeedback(image.Pt(7, 0)); !ok {
+		t.Fatal("excluded neighbor must not block the tip")
+	}
+	v.art.selection = image.Rectangle{}
+	v.brushSize = 1
+	v.startStroke(image.Pt(7, 0), false)
+	v.dragStroke(image.Pt(10, 0))
+	v.gesture.Release()
+	if !v.failed || !reflect.DeepEqual(before, v.CaptureHistory()) || v.EditRevision() != 0 || v.sheet.pixels[0][7] != 0 {
+		t.Fatal("conflicting stroke left partial changes")
+	}
+	v.selectedColor = 3
+	v.startStroke(image.Pt(7, 0), false)
+	v.dragStroke(image.Pt(16, 0))
+	v.gesture.Release()
+	if v.sheet.pixels[0][7] != 3 || v.sheet.pixels[1][0] != 7 || v.sheet.layout.Cells[1].Palette != 1 || v.sheet.pixels[2][0] != 3 || v.sheet.layout.Cells[2].Palette != 0 || v.EditRevision() != 1 {
+		t.Fatal("wrong mixed-bank stroke", v.sheet.layout.Cells, v.sheet.pixels)
+	}
+	v.RestoreHistory(before)
+	v.art.selection = image.Rect(7, 0, 17, 1)
+	v.selectedColor = 4
+	v.applyPixels("fill")
+	if v.sheet.pixels[0][7] != 0 || v.sheet.pixels[1][0] != 1 {
+		t.Fatal("partial fill after a conflict")
+	}
+	v.selectedColor = 3
+	v.applyPixels("fill")
+	if v.sheet.pixels[1][0] != 7 || v.sheet.layout.Cells[2].Palette != 0 {
+		t.Fatal("fill did not follow brush rules")
+	}
+	v.previewPalette(0, catalog.Slots[1])
+	if v.sheetPalette(0) != alt || v.activeSet().PaletteIDs[0] != 1 {
+		t.Fatal("missing non-destructive preview")
+	}
+	v.CancelGesture()
+	if v.sheetPalette(0) != p.Palette || v.confirmDialog.Open {
+		t.Fatal("cancel")
+	}
+}
+
+func TestSingleBankFollowsAssignmentAndUndo(t *testing.T) {
+	p := tile.NewProject()
+	id, err := p.SizeSheet(0, "Single", 2, 1, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	v, err := NewEmbedded(p, nil, t.TempDir(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer v.Dispose()
+	v.RevealImportedSet(id)
+	v.tool = "select_tiles"
+	v.dispatch("select_all", v.layout())
+	before := v.CaptureHistory()
+	v.applySlot(1)
+	v.SetAlternatePalette([16]byte{1: 42})
+	if v.inkRows() != 1 || v.inkSlot() != 1 || !v.colors.secondaryBank || v.sheet.usage != [2]int{0, 2} {
+		t.Fatal("one occupied slot must drive both mouse inks", v.sheet.usage)
+	}
+	v.RestoreHistory(before)
+	if v.inkRows() != 1 || v.inkSlot() != 0 || v.colors.secondaryBank || v.sheet.usage != [2]int{2, 0} {
+		t.Fatal("undo left the wrong palette visible")
 	}
 }
