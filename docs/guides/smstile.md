@@ -56,6 +56,8 @@ The grid shrinks in proportion to the selection, rounded to whole tiles with at 
 
 To draw from scratch, choose **Project tile sets → New tile set** in the bottom browser. One click opens a blank 32 × 24 drawing. The editor uses the first available name in the sequence **Tile set 01**, **Tile set 02**, and so on. Use **Rename tile set** or **Resize tile set** afterward to change it. Draw anywhere on the canvas.
 
+Hover over the dimensions above the canvas to see how many tiles Save includes. Erasing an outer mark keeps the blank tiles in the sheet. The blue-gray working area outside the sheet is excluded.
+
 Use **Project tile sets → Resize tile set** to preview a new size. Shrinking cuts cells from the right and bottom. Growing adds blank tiles. **Resize** keeps the top-left corner fixed. Tiles undo restores the previous sheet. Patterns already allocated to slots remain available to existing rooms.
 
 Before confirming **Remove tile set**, check the name and dimensions against the card. If the dialog warns about numeric ROM references, check any code that uses tile numbers.

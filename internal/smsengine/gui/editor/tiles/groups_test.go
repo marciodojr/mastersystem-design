@@ -87,6 +87,7 @@ func TestSheetGrowthHistory(t *testing.T) {
 	v.selectedColor = 1
 	v.startStroke(image.Pt(0, 0), false)
 	v.gesture.Release()
+	originalID := v.sheet.layout.Cells[0].TileID
 	before := v.CaptureHistory()
 	v.startStroke(image.Pt(-16, -8), false)
 	v.gesture.Release()
@@ -102,4 +103,26 @@ func TestSheetGrowthHistory(t *testing.T) {
 	if len(v.sheet.pixels) != 6 || v.sheet.pixels[5][0] != 1 || v.sheet.pixels[0][0] != 1 {
 		t.Fatal("redo growth")
 	}
+	checkBorder := func(stage string, ink byte) {
+		t.Helper()
+		sheet := v.sheet.layout
+		if sheet.Columns != 3 || sheet.Rows != 2 || len(sheet.Cells) != 6 || sheet.Cells[5].TileID != originalID || sheet.Padding != 0 {
+			t.Fatalf("%s: changed sheet bounds or original tile ID: %+v", stage, sheet)
+		}
+		if v.sheet.pixels[0] != (tile.Tile{ink}) || v.sheet.pixels[5] != (tile.Tile{1}) {
+			t.Fatalf("%s: unexpected corner pixels", stage)
+		}
+		if got := v.sheetTitleHint("Sketch"); got != "Save includes all 6 tiles, even blank ones · Sketch" {
+			t.Fatalf("%s: %s", stage, got)
+		}
+	}
+	v.tool = "erase"
+	v.startStroke(image.Pt(0, 0), false)
+	v.gesture.Release()
+	checkBorder("erase", 0)
+	erased := v.CaptureHistory()
+	v.RestoreHistory(after)
+	checkBorder("undo erase", 1)
+	v.RestoreHistory(erased)
+	checkBorder("redo erase", 0)
 }

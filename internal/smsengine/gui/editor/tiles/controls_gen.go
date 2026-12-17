@@ -125,6 +125,8 @@ var browserOps = tileControls{
 	{id: "paste", label: "Paste", hint: "Paste the full shape from the upper left and grow the tile set if needed"},
 }
 var tileLabels = map[string]string{
+	"save_one_tile":       "Save includes 1 tile, even if blank",
+	"save_all_tiles":      "Save includes all {count} tiles, even blank ones",
 	"paste_unchanged":     "Pixels already match",
 	"copied_pixel":        "Copied 1 pixel",
 	"copied_pixels":       "Copied {count} pixels",

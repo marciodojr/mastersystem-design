@@ -3,6 +3,7 @@ package tiles
 import (
 	"fmt"
 	"image"
+	"strconv"
 	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -273,7 +274,17 @@ func (e *editor) drawTileCanvas(s *ebiten.Image, l editorLayout) {
 }
 
 func (e *editor) sheetTitleHint(title string) string {
-	if e.sheet == nil || len(e.sheet.layout.Groups) == 0 {
+	if e.sheet == nil {
+		return title
+	}
+	// Blank cells are saved. Trailing padding has no cell in the sheet.
+	count := len(e.sheet.layout.Cells)
+	hint := tileLabels["save_one_tile"]
+	if count != 1 {
+		hint = strings.ReplaceAll(tileLabels["save_all_tiles"], "{count}", strconv.Itoa(count))
+	}
+	title = hint + " · " + title
+	if len(e.sheet.layout.Groups) == 0 {
 		return title
 	}
 	groups := e.sheet.layout.Groups

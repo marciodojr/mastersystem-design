@@ -338,11 +338,15 @@ func TestSheetSelectionReleaseCorner(t *testing.T) {
 }
 
 func TestSheetTitleGroups(t *testing.T) {
-	e := editor{sheet: &sheetView{}}
+	e := editor{sheet: &sheetView{layout: tile.Sheet{Columns: 1, Rows: 1, Cells: make([]tile.SheetCell, 1)}}}
+	if got := e.sheetTitleHint("Furniture"); got != "Save includes 1 tile, even if blank · Furniture" {
+		t.Fatal(got)
+	}
+	e.sheet.layout = tile.Sheet{Columns: 4, Rows: 2, Padding: 2, Cells: make([]tile.SheetCell, 6)}
 	for _, name := range []string{"A", "B", "C", "D", "E", "F", "G"} {
 		e.sheet.layout.Groups = append(e.sheet.layout.Groups, tile.SheetGroup{Name: name})
 	}
-	if got := e.sheetTitleHint("Furniture"); got != "Furniture · A, B, C, D, E, F and 1 more" {
+	if got := e.sheetTitleHint("Furniture"); got != "Save includes all 6 tiles, even blank ones · Furniture · A, B, C, D, E, F and 1 more" {
 		t.Fatal(got)
 	}
 }

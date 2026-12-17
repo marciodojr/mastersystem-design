@@ -78,7 +78,7 @@ Use an asymmetric multi-tile area with a bounded region and two ink colors. Veri
 
 | Control | Task and observable result | Use | Undo | Redo | Save | Discard | Calls | Imports |
 |---|---|---|---|---|---|---|---|---|
-| Saved area indicator (planned) | Paint once in an arbitrary tile. Extend up and left, undo and compare the gold boundary and count with the saved cells. | — | — | — | — | — | — | — |
+| Saved area indicator | Paint once in an arbitrary tile. Extend up and left, undo and compare the shading and header tooltip count with the saved cells. | [Pass](../reviews/tiles/116-saved-area/review.md) | [Pass](../reviews/tiles/116-saved-area/review.md) | [Pass](../reviews/tiles/116-saved-area/review.md) | [Pass](../reviews/tiles/116-saved-area/review.md) | [Pass](../reviews/tiles/116-saved-area/review.md) | [Pass](../reviews/tiles/116-saved-area/review.md) | [Pass](../reviews/tiles/116-saved-area/review.md) |
 | Full-set canvas | Check 32 × 24 minimum, larger dimensions, zoom and pan to the far corner. | — | — | — | — | — | — | — |
 | Paint pixel rectangle | Fill selected pixels across a tile boundary in one action. | — | — | — | — | — | — | — |
 | Paint tile rectangle | Fill selected tiles in one action without changing unselected copies. | — | — | — | — | — | — | — |

@@ -109,6 +109,8 @@ groups:
     - {id: cancel, label: "Cancel", hint: "Close the import without applying changes"}
     - {id: up, label: "Up", hint: "Go to the parent folder"}
 labels:
+  save_one_tile: "Save includes 1 tile, even if blank"
+  save_all_tiles: "Save includes all {count} tiles, even blank ones"
   paste_unchanged: "Pixels already match"
   copied_pixel: "Copied 1 pixel"
   copied_pixels: "Copied {count} pixels"
