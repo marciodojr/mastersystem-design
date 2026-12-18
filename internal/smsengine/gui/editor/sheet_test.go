@@ -398,3 +398,93 @@ func TestTileSaveReportsPatternReuse(t *testing.T) {
 	}
 	t.Fatal("missing pattern summary", w.Logs.Lines)
 }
+
+func TestSheetDeleteAndSearchShareHistory(t *testing.T) {
+	w := openGraphicsFixture(t, "gotiles")
+	w.Layout(848, 620)
+	send := func(in interaction.Input) {
+		t.Helper()
+		if err := w.dispatch(in); err != nil {
+			t.Fatal(err)
+		}
+	}
+	key := func(name string, primary bool) {
+		send(interaction.Input{Keys: []string{name}, Primary: primary})
+	}
+	click := func(p image.Point) {
+		send(interaction.Input{Cursor: p, Left: interaction.Button{Clicked: true, Down: true}})
+		send(interaction.Input{Cursor: p})
+	}
+
+	before := w.tiles.CaptureHistory()
+	key("A", true)
+	key("Delete", false)
+	rev := w.tiles.EditRevision()
+	if !w.hasUnsavedChanges() || reflect.DeepEqual(before.Project, w.tiles.CaptureHistory().Project) {
+		t.Fatal("Delete did not clear the selected drawing")
+	}
+	key("Delete", false)
+	if w.tiles.EditRevision() != rev {
+		t.Fatal("repeated Delete created a second revision")
+	}
+
+	click(image.Pt(210, 492)) // Search tile sets
+	send(interaction.Input{Text: []rune("def")})
+	key("A", true)
+	key("Delete", false)
+	if w.tiles.SheetQuery() != "" || w.tiles.EditRevision() != rev {
+		t.Fatal("focused Delete must affect only the query")
+	}
+	key("Z", true)
+	if w.tiles.SheetQuery() != "def" {
+		t.Fatal("first Undo should restore the deleted query")
+	}
+	key("Z", true)
+	if w.tiles.SheetQuery() != "" || !w.hasUnsavedChanges() || w.History.NextIsSearch(false) {
+		t.Fatal("undoing typing should leave the drawing edit next")
+	}
+	key("Z", true)
+	if !reflect.DeepEqual(before.Project, w.tiles.CaptureHistory().Project) || w.hasUnsavedChanges() || !w.canRestore(true) {
+		t.Fatal("one more Undo should restore the saved drawing and allow Redo")
+	}
+
+	key("Escape", false) // Leave Search.
+	key("Escape", false) // Deselect.
+	key("B", false)
+	click(image.Pt(315, 305))
+	if !w.hasUnsavedChanges() || w.canRestore(true) {
+		t.Fatal("painting after Undo should replace the Delete redo branch")
+	}
+}
+
+func TestSheetFitPreservesHistory(t *testing.T) {
+	w := openGraphicsFixture(t, "gotiles")
+	w.Layout(848, 620)
+	send := func(in interaction.Input) {
+		t.Helper()
+		in.Cursor = image.Pt(315, 305)
+		if err := w.dispatch(in); err != nil {
+			t.Fatal(err)
+		}
+	}
+	zoomAndFit := func() {
+		send(interaction.Input{Primary: true, WheelY: 1})
+		send(interaction.Input{Keys: []string{"F"}})
+	}
+	zoomAndFit()
+	if w.canRestore(false) || w.hasUnsavedChanges() {
+		t.Fatal("Fit added an edit to a clean project")
+	}
+	send(interaction.Input{Left: interaction.Button{Clicked: true, Down: true}})
+	send(interaction.Input{})
+	painted := w.tiles.CaptureHistory()
+	send(interaction.Input{Primary: true, Keys: []string{"Z"}})
+	zoomAndFit()
+	if w.hasUnsavedChanges() || !w.canRestore(true) {
+		t.Fatal("Fit after Undo should preserve the saved state and Redo")
+	}
+	send(interaction.Input{Primary: true, Keys: []string{"Y"}})
+	if !w.hasUnsavedChanges() || !reflect.DeepEqual(painted.Project, w.tiles.CaptureHistory().Project) {
+		t.Fatal("Redo after Fit must restore the painting")
+	}
+}

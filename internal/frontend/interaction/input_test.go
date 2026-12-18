@@ -158,3 +158,19 @@ func TestCanvasWheelOwnership(t *testing.T) {
 		t.Fatal("zoom lost after release")
 	}
 }
+
+func TestCancelGestureIgnoresOnlyItsModifier(t *testing.T) {
+	bindTestInput(t)
+	shortcuts["cancel"] = []chord{{key: "Escape"}}
+	for _, key := range []string{"Control", "Shift"} {
+		gestureKeys["toggle"] = key
+		in := Input{Keys: []string{"Escape"}, Primary: key == "Control", Shift: key == "Shift"}
+		if !in.CancelGesture("toggle") || in.Pressed("cancel") || !in.Held("toggle") {
+			t.Fatal("gesture must leave ordinary shortcuts exact", key)
+		}
+		in.Primary, in.Shift = true, true
+		if in.CancelGesture("toggle") {
+			t.Fatal("ignored an unrelated modifier", key)
+		}
+	}
+}

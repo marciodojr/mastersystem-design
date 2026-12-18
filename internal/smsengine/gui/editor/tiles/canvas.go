@@ -224,6 +224,7 @@ func (e *editor) drawTileCanvas(s *ebiten.Image, l editorLayout) {
 		for i, id := range []string{"background", "sprite"} {
 			e.button(s, buttons[i], sheetLabel(id), e.sheet.sprite == (i == 1))
 			ui.Hint(s, buttons[i], sheetHint(id))
+			ui.PlaceHintAbove(s, buttons[i], buttons[i])
 		}
 	}
 	if len(e.previewLayout) > 0 {
@@ -284,7 +285,7 @@ func (e *editor) drawTileCanvas(s *ebiten.Image, l editorLayout) {
 	if !e.gridHidden && l.pixelGridAvailable() {
 		tilepreview.Grid(v, origin, z, a.bounds().Dx(), a.bounds().Dy(), false, theme.Border)
 	}
-	if !e.edgesHidden {
+	if !e.edgesHidden && l.tileBoundariesAvailable() {
 		tilepreview.Grid(v, origin, z*8, a.columns, a.bounds().Dy()/8, true, theme.Focus)
 	}
 	if r := a.selection; !r.Empty() {
@@ -301,7 +302,7 @@ func (e *editor) drawTileCanvas(s *ebiten.Image, l editorLayout) {
 		}
 	}
 	if hover {
-		if e.sheet != nil && a.occupied(cell) {
+		if e.sheet != nil && l.tileBoundariesAvailable() && a.occupied(cell) {
 			border(v, box(origin.X+cell.X/8*8*z, origin.Y+cell.Y/8*8*z, 8*z, 8*z), 1, theme.Caution)
 		}
 		tip := e.tipBounds(cell)

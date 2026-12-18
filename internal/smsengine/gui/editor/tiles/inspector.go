@@ -424,7 +424,7 @@ func (e *editor) selectionPanel(s *ebiten.Image, body image.Rectangle, l editorL
 		e.dispatch("select_all", l)
 		return
 	}
-	ui.Hint(s, all, interaction.Shortcut("tile.editor.select_all").Hint("Select every tile in the set"))
+	ui.Hint(s, all, e.selectAllHint())
 	count, mask := e.selectedSlots(nil)
 	if s != nil {
 		e.caption(s, box(x, y, w-90, 28), e.selectionLabel(count, mask))
@@ -482,6 +482,18 @@ func (v *View) SetMapPalettes(primary [tile.Colors]byte, alternate *[tile.Colors
 	}
 }
 
+func (e *editor) selectAllHint() string {
+	size := selectionDimensions(e.region().bounds().Size(), e.selectAllStep())
+	return interaction.Shortcut("tile.editor.select_all").Hint(tileLabels["select_all"] + " " + size)
+}
+
+func selectionDimensions(size image.Point, step int) string {
+	if step == tile.Side {
+		return fmt.Sprintf("%d × %d tiles", size.X/tile.Side, size.Y/tile.Side)
+	}
+	return fmt.Sprintf("%d × %d pixels", size.X, size.Y)
+}
+
 func (e *editor) selectionLabel(count, mask int) string {
 	if e.art.selection.Empty() {
 		return "No selection"
@@ -490,7 +502,7 @@ func (e *editor) selectionLabel(count, mask int) string {
 	if e.art.step == tile.Side {
 		label := tileCountLabel(count)
 		if e.art.mask == nil {
-			label = fmt.Sprintf("%d × %d tiles", size.X/tile.Side, size.Y/tile.Side)
+			label = selectionDimensions(size, e.art.step)
 		}
 		if mask == 3 {
 			label += " · Mixed"
@@ -500,7 +512,7 @@ func (e *editor) selectionLabel(count, mask int) string {
 	if e.art.mask != nil {
 		return fmt.Sprintf("%d pixels", len(e.art.mask))
 	}
-	return fmt.Sprintf("%d × %d pixels", size.X, size.Y)
+	return selectionDimensions(size, e.art.step)
 }
 
 const brushStepSize = 32

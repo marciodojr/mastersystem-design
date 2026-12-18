@@ -36,13 +36,27 @@ func (e *editor) actions(l editorLayout, visit func(tileAction, image.Rectangle)
 	})
 }
 
+// Both toolbars describe the same gesture but bind their own shortcut.
+func selectionHint(id string, command interaction.Shortcut) string {
+	for _, a := range tileActions[tileModeEditor] {
+		if a.id == id {
+			label := strings.ReplaceAll(a.label, "{toggle}", interaction.Gesture("tile.toggle_selection").Label())
+			return command.Hint(label)
+		}
+	}
+	return command.Hint(id)
+}
+
 func (a tileAction) hint() string {
-	if a.command == tileModeEditor.commandID("grid") {
+	switch a.command {
+	case tileModeEditor.commandID("edges"):
+		a.label = strings.ReplaceAll(a.label, "{zoom}", strconv.Itoa(tileBoundaryMinZoom))
+	case tileModeEditor.commandID("grid"):
 		a.label = strings.ReplaceAll(a.label, "{zoom}", strconv.Itoa(pixelGridMinZoom))
 	}
 	switch a.id {
-	case "select_tiles":
-		a.label = strings.ReplaceAll(a.label, "{toggle}", interaction.Gesture("tile.toggle_selection").Label())
+	case "select", "select_tiles":
+		return selectionHint(a.id, interaction.Shortcut(a.command))
 	case "minus":
 		return interaction.Shortcut("tile.zoom_out").Hint(a.label)
 	case "plus":
@@ -86,6 +100,26 @@ func (e *editor) toolbarHint(a tileAction, l editorLayout) string {
 		}
 		a.label = e.art.fillHint()
 	}
+	switch a.command {
+	case tileModeEditor.commandID("rotate_left"), tileModeEditor.commandID("rotate_right"):
+		switch {
+		case !e.region().canRotate():
+			a.label = tileLabels["rotate_square"]
+		case !e.art.selection.Empty():
+			a.label = tileLabels[a.id+"_selection"]
+		default:
+			a.label = tileLabels[a.id+"_sheet"]
+		}
+	case tileModeEditor.commandID("flip_horizontal"), tileModeEditor.commandID("flip_vertical"), tileModeEditor.commandID("shift"):
+		switch {
+		case e.art.mask != nil:
+			a.label = tileLabels[a.id+"_gap"]
+		case !e.art.selection.Empty():
+			a.label = tileLabels[a.id+"_selection"]
+		case e.sheet != nil:
+			a.label = tileLabels[a.id+"_sheet"]
+		}
+	}
 	if a.command == tileModeEditor.commandID("fit") && !e.showRoom && e.sheet != nil {
 		size, view := e.region().bounds().Size(), l.panel.Viewport.Size()
 		if size.X > view.X || size.Y > view.Y {
@@ -113,7 +147,9 @@ func (e *editor) drawToolbar(s *ebiten.Image, l editorLayout) {
 			selected = selected || a.id == "list" && e.setLibrary.list || a.id == "sort" && e.setLibrary.reverse
 		}
 		state := ui.ButtonDefault
-		if e.mode() == tileModeEditor && (a.id == "grid" && !l.pixelGridAvailable() || a.id == "fill" && !e.commands.Enabled(a.command)) {
+		if e.mode() == tileModeEditor && (a.id == "grid" && !l.pixelGridAvailable() ||
+			a.id == "edges" && !l.tileBoundariesAvailable() ||
+			a.id == "fill" && !e.commands.Enabled(a.command)) {
 			state = ui.ButtonDisabled
 		} else if selected {
 			state = ui.ButtonSelected
@@ -158,9 +194,9 @@ func (v *View) DrawImportTool(screen *ebiten.Image, r image.Rectangle, format ui
 	case "fillSelection":
 		ui.Hint(screen, r, interaction.Shortcut("tile.import.fill").Hint(label))
 	case "selectPixels":
-		ui.Hint(screen, r, interaction.Shortcut("tile.import.select").Hint(label))
+		ui.Hint(screen, r, selectionHint("select", "tile.import.select"))
 	case "selectTiles":
-		ui.Hint(screen, r, interaction.Shortcut("tile.import.select_tiles").Hint(label))
+		ui.Hint(screen, r, selectionHint("select_tiles", "tile.import.select_tiles"))
 	}
 }
 

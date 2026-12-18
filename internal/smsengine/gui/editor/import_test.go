@@ -1331,3 +1331,52 @@ func TestImportTransparentAndPaddedPixels(t *testing.T) {
 		t.Fatal("save and reopen", pixels, err)
 	}
 }
+
+func TestImportCancelTileToggleDrag(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		held bool
+	}{{"Ctrl held", true}, {"Ctrl released", false}} {
+		t.Run(tc.name, func(t *testing.T) {
+			w := openGraphicsFixture(t, "gopickuproom")
+			w.selectArtwork(importFixture(t, w))
+			a := w.importer
+			l := a.layout(w.Size)
+			importClick(t, w, l.controls["native"].Min.Add(image.Pt(4, 4)))
+			b, z := a.gridBounds(l.grid)
+			w.updateImport(interaction.Input{Shift: true, Keys: []string{"M"}})
+			if a.tool != "selectTiles" {
+				t.Fatal(a.tool)
+			}
+			before := w.tiles.CaptureHistory()
+			origin := b.Min.Add(image.Pt(z, z))
+			importClick(t, w, origin)
+			press := interaction.Input{Primary: true, Cursor: origin, Left: interaction.Button{Down: true, Clicked: true}}
+			end := b.Min.Add(image.Pt(10*z, z))
+			drag := interaction.Input{Primary: true, Cursor: end, Left: interaction.Button{Down: true}}
+			release := interaction.Input{Cursor: end, Primary: tc.held}
+			w.updateImport(press)
+			w.updateImport(drag)
+			if len(a.previewCells) != 1 || !a.previewCells[image.Pt(1, 0)] {
+				t.Fatal("expected toggle preview", a.previewCells)
+			}
+			w.updateImport(interaction.Input{Primary: tc.held, Cursor: end, Keys: []string{"Escape"}, Left: interaction.Button{Down: true}})
+			if !a.selectionPreview.Empty() || a.previewCells != nil || a.selectionToggle {
+				t.Fatal("pending toggle survived Escape")
+			}
+			w.updateImport(release)
+			if len(a.selection) != 1 || !a.selection[image.Point{}] {
+				t.Fatal("release changed the original selection", a.selection)
+			}
+			w.updateImport(press)
+			w.updateImport(drag)
+			w.updateImport(release)
+			if len(a.selection) != 1 || !a.selection[image.Pt(1, 0)] {
+				t.Fatal("retry should toggle once", a.selection)
+			}
+			if len(a.edits) != 0 || a.draftHistory.Len(false) != 0 || a.draftHistory.Len(true) != 0 || w.hasUnsavedChanges() || !reflect.DeepEqual(before, w.tiles.CaptureHistory()) {
+				t.Fatal("selection changed draft history or project")
+			}
+		})
+	}
+}

@@ -5,6 +5,7 @@ import (
 	"image"
 
 	"github.com/marciodojr/mastersystem-design/internal/command"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tileui"
 )
 
@@ -14,6 +15,13 @@ func (mode tileMode) commandID(local string) string {
 }
 
 type tileCommand = command.Definition[*editorLayout]
+
+func (e *editor) selectAllStep() int {
+	if e.tool == "select_tiles" || e.tileSelection || e.art.step == tile.Side {
+		return tile.Side
+	}
+	return 1
+}
 
 func (e *editor) registerCommands() error {
 	var definitions []tileCommand
@@ -60,11 +68,7 @@ func (e *editor) registerCommands() error {
 		Run: func(*editorLayout) error {
 			e.art.selection = e.region().bounds()
 			e.art.mask = nil
-			if e.tool == "select_tiles" || e.tileSelection || e.art.step == 8 {
-				e.art.step = 8
-			} else {
-				e.art.step = 1
-			}
+			e.art.step = e.selectAllStep()
 			return nil
 		},
 	})
@@ -97,16 +101,19 @@ func (e *editor) registerCommands() error {
 			Run: func(*editorLayout) error { e.applyPixels(id); return nil },
 		})
 	}
-	definitions = append(definitions, tileCommand{
-		ID:      tileModeEditor.commandID("grid"),
-		Enabled: func() bool { return e.mode() == tileModeEditor && ready() && e.layout().pixelGridAvailable() },
-		Run: func(*editorLayout) error {
-			e.showRoom = false
-			e.gridHidden = !e.gridHidden
-			return nil
-		},
-	})
-	add(tileModeEditor, "edges", func(*editorLayout) { e.showRoom = false; e.edgesHidden = !e.edgesHidden })
+	addOverlay := func(id string, available func(editorLayout) bool, hidden *bool) {
+		definitions = append(definitions, tileCommand{
+			ID:      tileModeEditor.commandID(id),
+			Enabled: func() bool { return e.mode() == tileModeEditor && ready() && available(e.layout()) },
+			Run: func(*editorLayout) error {
+				e.showRoom = false
+				*hidden = !*hidden
+				return nil
+			},
+		})
+	}
+	addOverlay("grid", editorLayout.pixelGridAvailable, &e.gridHidden)
+	addOverlay("edges", editorLayout.tileBoundariesAvailable, &e.edgesHidden)
 	add(tileModeEditor, "swap", func(*editorLayout) {
 		e.selectedColor, e.secondary = e.secondary, e.selectedColor
 		e.colors.bank, e.colors.secondaryBank = e.colors.secondaryBank, e.colors.bank
@@ -159,7 +166,12 @@ func (e *editor) registerCommands() error {
 
 func (e *editor) zoomCanvas(l editorLayout, delta int) {
 	if !e.showRoom {
-		e.zoomAt(l, l.panel.Viewport.Min.Add(l.panel.Viewport.Size().Div(2)), delta)
+		viewport := l.panel.Viewport
+		anchor := viewport.Min.Add(viewport.Size().Div(2))
+		if e.cursor.In(viewport) {
+			anchor = e.cursor
+		}
+		e.zoomAt(l, anchor, delta)
 	} else if delta == 0 {
 		e.roomZoom = 0
 		e.previewOffset = image.Point{}

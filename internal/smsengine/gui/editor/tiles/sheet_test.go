@@ -4,6 +4,7 @@ import (
 	"image"
 	"maps"
 	"reflect"
+	"slices"
 	"testing"
 	"time"
 
@@ -1388,5 +1389,456 @@ func TestWandAfterTileSelection(t *testing.T) {
 	v.applyPixels("fill")
 	if v.sheet.pixels[0] != (tile.Tile{5, 5, 0, 0, 0, 0, 0, 0, 0, 0, 2}) || v.EditRevision() != 1 {
 		t.Fatal(v.sheet.pixels)
+	}
+}
+
+func TestSparsePixelMoveAcrossMirroredSeam(t *testing.T) {
+	p := tile.NewProject()
+	p.Tiles[0] = tile.Tile{5: 1, 6: 2, 7: 3, 8: 4, 9: 4, 10: 4, 11: 4, 12: 4, 13: 4}
+	p.EnsureCatalog()
+	p.Catalog.Sheets = []tile.Sheet{{Set: 1, Columns: 3, Rows: 1, Cells: []tile.SheetCell{{TileID: 1}, {TileID: 1, Transform: tile.FlipHorizontal}, {TileID: 1}}}}
+	v, err := NewEmbedded(p, nil, t.TempDir(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer v.Dispose()
+	v.RevealImportedSet(1)
+	v.Layout(848, 620)
+	l := v.layout()
+	before := v.editRevision
+	want := [3]tile.Tile(v.sheet.pixels)
+	v.execute("tile.editor.select", l)
+	v.startStroke(image.Pt(10, 0), false)
+	v.dragStroke(image.Pt(5, 0))
+	v.gesture.Release()
+	v.Events = interaction.Input{Primary: true}
+	v.startStroke(image.Pt(7, 0), false)
+	v.gesture.Release()
+	v.Events = interaction.Input{}
+	v.execute("tile.browser.copy", l)
+	if v.status != "Copied 5 pixels" || v.editRevision != before {
+		t.Fatalf("copy: %q, revision %d", v.status, v.editRevision)
+	}
+	v.execute("tile.editor.clear", l)
+	want[0][5], want[0][6] = 0, 0
+	want[1][0], want[1][1], want[1][2] = 0, 0, 0
+	if !reflect.DeepEqual(v.sheet.pixels, want[:]) || v.editRevision != before+1 {
+		t.Fatal("clear must retain the excluded pixel and commit once")
+	}
+	v.startStroke(image.Pt(16, 1), false)
+	v.gesture.Release()
+	v.execute("tile.browser.paste", l)
+	copy(want[2][8:14], []byte{1, 2, 4, 3, 2, 1})
+	if !reflect.DeepEqual(v.sheet.pixels, want[:]) || v.editRevision != before+2 || v.selectedPixel(image.Pt(18, 1)) {
+		t.Fatal("paste must preserve displayed order and the gap in one revision")
+	}
+}
+
+func TestFlipHorizontalAcrossMirroredSeam(t *testing.T) {
+	v := newMirroredSheetView(t)
+	v.project.Tiles[0] = tile.Tile{2: 1, 22: 3, 63: 2}
+	v.reloadSheet()
+	// Across x=5…12, x=6 and its mirrored occurrence at x=9 move to x=11 and x=8.
+	want := [3]tile.Tile(v.sheet.pixels)
+	want[0][22], want[1][17] = 0, 0
+	want[1][16], want[1][19] = 3, 3
+	checkFlipAcrossSeam(t, v, "tile.editor.flip_horizontal", image.Pt(5, 1), image.Pt(12, 3), want)
+}
+
+func TestFlipVerticalAcrossMirroredSeam(t *testing.T) {
+	v := newMirroredSheetView(t)
+	sheet := &v.project.Catalog.Sheets[0]
+	sheet.Columns, sheet.Rows = 1, 3
+	sheet.Cells[1].Transform = tile.FlipVertical
+	v.project.Tiles[0] = tile.Tile{16: 1, 50: 3, 63: 2}
+	v.reloadSheet()
+	// Across y=5…12, y=6 and its mirrored occurrence at y=9 move to y=11 and y=8.
+	want := [3]tile.Tile(v.sheet.pixels)
+	want[0][50], want[1][10] = 0, 0
+	want[1][2], want[1][26] = 3, 3
+	checkFlipAcrossSeam(t, v, "tile.editor.flip_vertical", image.Pt(1, 5), image.Pt(3, 12), want)
+}
+
+func checkFlipAcrossSeam(t *testing.T, v *View, command string, start, end image.Point, want [3]tile.Tile) {
+	t.Helper()
+	v.Layout(848, 620)
+	l := v.layout()
+	flip := func() { v.execute(command, l) }
+	before := [3]tile.Tile(v.sheet.pixels)
+	revision := v.editRevision
+	v.tool = "select"
+	v.startStroke(start, false)
+	v.dragStroke(end)
+	flip()
+	if v.editRevision != revision {
+		t.Fatal("flip committed during selection drag")
+	}
+	v.gesture.Release()
+
+	flip()
+	if !reflect.DeepEqual(v.sheet.pixels, want[:]) || v.editRevision != revision+1 {
+		t.Fatalf("first flip changed the wrong displayed pixels or revision: %v, revision %d", v.sheet.pixels, v.editRevision)
+	}
+	flip()
+	if !reflect.DeepEqual(v.sheet.pixels, before[:]) || v.editRevision != revision+2 {
+		t.Fatal("second flip must restore all displayed pixels in one more revision")
+	}
+}
+
+func TestRotateLeftDirectionAndHistory(t *testing.T) {
+	checkRotationDirectionAndHistory(t, "tile.editor.rotate_left",
+		tile.Tile{48: 2, 9: 3, 61: 5}, tile.Tile{8: 2, 49: 3, 5: 5})
+}
+
+func TestRotateRightDirectionAndHistory(t *testing.T) {
+	checkRotationDirectionAndHistory(t, "tile.editor.rotate_right",
+		tile.Tile{15: 2, 54: 3, 2: 5}, tile.Tile{55: 2, 14: 3, 58: 5})
+}
+
+func checkRotationDirectionAndHistory(t *testing.T, command string, whole, mirrored tile.Tile) {
+	t.Helper()
+	for _, tc := range []struct {
+		name  string
+		cell  int
+		first tile.Tile
+	}{
+		{"whole tile set", 0, whole},
+		{"mirrored selection", 1, mirrored},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			v := newMirroredSheetView(t)
+			if tc.cell == 0 {
+				s := &v.project.Catalog.Sheets[0]
+				s.Columns = 1
+				s.Cells = s.Cells[:1]
+			}
+			v.project.Tiles[0] = tile.Tile{1: 2, 14: 3, 40: 5}
+			v.reloadSheet()
+			v.Layout(848, 620)
+			l := v.layout()
+			rotate := func() { v.execute(command, l) }
+			rev := v.editRevision
+			before := slices.Clone(v.sheet.pixels)
+			if tc.cell == 1 {
+				v.tool = "select"
+				v.startStroke(image.Pt(8, 0), false)
+				v.dragStroke(image.Pt(15, 7))
+				rotate()
+				if v.editRevision != rev {
+					t.Fatal("rotation committed during selection drag")
+				}
+				v.gesture.Release()
+			}
+			want := slices.Clone(before)
+			want[tc.cell] = tc.first
+			for turn := 1; turn <= 4; turn++ {
+				rotate()
+				if v.editRevision != rev+uint64(turn) {
+					t.Fatalf("turn %d must commit exactly once", turn)
+				}
+				if turn == 1 && !slices.Equal(v.sheet.pixels, want) {
+					t.Fatalf("%s first turn: got %v, want %v", command, v.sheet.pixels, want)
+				}
+			}
+			if !slices.Equal(v.sheet.pixels, before) {
+				t.Fatal("four turns must restore the displayed pixels")
+			}
+		})
+	}
+}
+
+func TestShiftWrapAcrossMirroredSeam(t *testing.T) {
+	v := newMirroredSheetView(t)
+	v.project.Tiles[0] = tile.Tile{5: 1, 6: 2, 7: 3, 13: 4, 14: 5, 15: 6, 60: 7}
+	v.reloadSheet()
+	v.Layout(848, 620)
+	l := v.layout()
+	shift := func() { v.execute("tile.editor.shift", l) }
+	rev := v.editRevision
+	before := slices.Clone(v.sheet.pixels)
+	v.tool = "select"
+	v.startStroke(image.Pt(5, 0), false)
+	v.dragStroke(image.Pt(9, 1))
+	shift()
+	if v.editRevision != rev || !slices.Equal(before, v.sheet.pixels) {
+		t.Fatal("shift committed during selection drag")
+	}
+	v.gesture.Release()
+
+	// The reflected second cell completes rows 1 2 3 3 2 and 4 5 6 6 5.
+	want := slices.Clone(before)
+	copy(want[0][5:8], []byte{2, 1, 2})
+	copy(want[0][13:16], []byte{5, 4, 5})
+	copy(want[1][0:2], []byte{3, 3})
+	copy(want[1][8:10], []byte{6, 6})
+	for i := 1; i <= 5; i++ {
+		shift()
+		if i == 1 && !slices.Equal(want, v.sheet.pixels) {
+			t.Fatalf("rows must wrap independently: got %v, want %v", v.sheet.pixels, want)
+		}
+		if v.editRevision != rev+uint64(i) {
+			t.Fatalf("shift %d must commit exactly once", i)
+		}
+	}
+	if !slices.Equal(before, v.sheet.pixels) {
+		t.Fatal("five shifts must restore every displayed pixel")
+	}
+	v.startStroke(image.Pt(5, 0), false)
+	v.dragStroke(image.Pt(5, 1))
+	v.gesture.Release()
+	shift()
+	if v.editRevision != rev+5 || !slices.Equal(before, v.sheet.pixels) {
+		t.Fatal("a one-column shift must leave pixels and history unchanged")
+	}
+}
+
+func TestSelectAllAfterSearchEscape(t *testing.T) {
+	for _, tc := range []struct {
+		tool       string
+		step       int
+		dimensions string
+	}{{"select", 1, "24 × 8 pixels"}, {"select_tiles", tile.Side, "3 × 1 tiles"}} {
+		t.Run(tc.tool, func(t *testing.T) {
+			v := newMirroredSheetView(t)
+			v.Layout(848, 620)
+			l := v.layout()
+			v.tool = tc.tool
+			rev := v.editRevision
+			v.startStroke(image.Pt(1, 1), false)
+			if v.commands.Enabled("tile.editor.select_all") {
+				t.Fatal("enabled during drag")
+			}
+			v.gesture.Release()
+			search := l.setSearch().Min.Add(image.Pt(10, 10))
+			card := l.browser.Min.Add(image.Pt(30, 60))
+			update := func(pt image.Point, in interaction.Input) {
+				t.Helper()
+				v.Events = in
+				if err := v.UpdateAt(pt.X, pt.Y); err != nil {
+					t.Fatal(err)
+				}
+			}
+			all := interaction.Input{Primary: true, Keys: []string{"A"}}
+			for _, pt := range []image.Point{search, card} {
+				v.art.selection = image.Rect(0, 0, 3*tc.step, tc.step)
+				v.art.step = tc.step
+				v.art.mask = map[image.Point]bool{{0, 0}: true, {2, 0}: true}
+				update(search, interaction.Input{Left: interaction.Button{Clicked: true, Down: true}})
+				update(search, interaction.Input{Text: []rune("def")})
+				update(search, all)
+				b := &v.browser.sheets
+				if a, z := b.search.Selection(); a != 0 || z != 3 || v.commands.Enabled("tile.editor.select_all") || len(v.art.mask) != 2 {
+					t.Fatal("focused shortcut must select only the query")
+				}
+				update(search, interaction.Input{Keys: []string{"Escape"}})
+				if v.HasTextFocus() || b.query != "" {
+					t.Fatal("Escape did not clear and blur Search")
+				}
+				want := interaction.Shortcut("tile.editor.select_all").Hint("Select all " + tc.dimensions)
+				if got := v.selectAllHint(); got != want {
+					t.Fatalf("hint %q, want %q", got, want)
+				}
+				update(pt, all)
+				if v.art.selection != image.Rect(0, 0, 24, 8) || v.art.step != tc.step || v.art.mask != nil || v.editRevision != rev || v.HasUnsavedChanges() {
+					t.Fatalf("select all over %v: selection %v step %d mask %v revision %d", pt, v.art.selection, v.art.step, v.art.mask, v.editRevision)
+				}
+			}
+		})
+	}
+}
+
+func newSheetZoomView(t *testing.T, size image.Point) (*View, func(image.Point, interaction.Input)) {
+	t.Helper()
+	v := newMirroredSheetView(t)
+	v.Layout(size.X, size.Y)
+	v.tool, v.selectedColor = "pencil", 3
+	update := func(p image.Point, in interaction.Input) {
+		t.Helper()
+		v.Events = in
+		if err := v.UpdateAt(p.X, p.Y); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	l := v.layout()
+	center := l.panel.Viewport.Min.Add(l.panel.Viewport.Size().Div(2))
+	for i := 0; i < 5; i++ {
+		update(center, interaction.Input{Primary: true, WheelY: 1})
+	}
+	return v, update
+}
+
+func TestSheetZoomOutShortcut(t *testing.T) {
+	for _, size := range []image.Point{{1160, 820}, {848, 620}} {
+		t.Run(size.String(), func(t *testing.T) {
+			v, update := newSheetZoomView(t, size)
+			minus := interaction.Input{Keys: []string{"Minus"}}
+			l := v.layout()
+			center := l.panel.Viewport.Min.Add(l.panel.Viewport.Size().Div(2))
+
+			rev := v.EditRevision()
+			v.browser.sheets.search.Focus("")
+			update(center, minus)
+			v.browser.sheets.search.Blur()
+			if v.layout().pixelSize != l.pixelSize {
+				t.Fatal("Minus escaped focused Search")
+			}
+			update(l.browser.Min.Add(image.Pt(40, 60)), minus)
+			if v.browser.sheets.zoom != -1 || v.layout().pixelSize != l.pixelSize {
+				t.Fatal("Minus over a card should shrink only the browser previews")
+			}
+
+			zoom := func(cell image.Point, key string) image.Point {
+				t.Helper()
+				before := v.layout()
+				p := before.content.Bounds.Min.Add(before.inset.Add(cell).Mul(before.pixelSize)).Add(image.Pt(1, 1))
+				update(p, interaction.Input{Keys: []string{key}})
+				after := v.layout()
+				if got, ok := after.cell(p); !ok || got != cell || after.pixelSize != before.pixelSize-1 {
+					t.Fatalf("%s at %v landed on %v at scale %d", key, cell, got, after.pixelSize)
+				}
+				return p
+			}
+			zoom(image.Pt(20, 5), "Minus")
+			p := zoom(image.Pt(9, 2), "NumpadSubtract")
+			if v.EditRevision() != rev || v.HasUnsavedChanges() {
+				t.Fatal("zoom changed the drawing")
+			}
+			update(p, interaction.Input{Left: interaction.Button{Clicked: true, Down: true}})
+			if v.commands.Enabled("tile.editor.minus") {
+				t.Fatal("zoom enabled during a stroke")
+			}
+			update(p, interaction.Input{})
+			var want [3]tile.Tile
+			want[1][2*tile.Side+1] = 3
+			if !slices.Equal(v.sheet.pixels, want[:]) || v.EditRevision() != rev+1 {
+				t.Fatal("painting after zoom must change only the targeted mirrored pixel")
+			}
+			before := v.layout()
+			cell, _ := before.cell(center)
+			update(image.Pt(-1, -1), minus)
+			if got, ok := v.layout().cell(center); !ok || got != cell || v.layout().pixelSize != before.pixelSize-1 {
+				t.Fatal("outside the canvas Minus should keep the center fixed")
+			}
+			for i := 0; i < 8; i++ {
+				update(center, minus)
+			}
+			if v.layout().pixelSize != 1 || v.EditRevision() != rev+1 {
+				t.Fatal("repeated Minus should stop at 1× without adding edits")
+			}
+		})
+	}
+}
+
+func TestSheetZoomInShortcuts(t *testing.T) {
+	for _, size := range []image.Point{{1160, 820}, {848, 620}} {
+		for name, input := range map[string]interaction.Input{
+			"Equal":       {Keys: []string{"Equal"}},
+			"Shift+Equal": {Keys: []string{"Equal"}, Shift: true},
+			"NumpadAdd":   {Keys: []string{"NumpadAdd"}},
+		} {
+			t.Run(size.String()+"/"+name, func(t *testing.T) {
+				v, update := newSheetZoomView(t, size)
+				rev := v.EditRevision()
+				l := v.layout()
+				target := image.Pt(20, 5)
+				p := l.content.Bounds.Min.Add(l.inset.Add(target).Mul(l.pixelSize)).Add(image.Pt(l.pixelSize/2, l.pixelSize/2))
+				v.browser.sheets.search.Focus("")
+				update(p, input)
+				v.browser.sheets.search.Blur()
+				if v.layout().pixelSize != l.pixelSize {
+					t.Fatal("zoom escaped focused Search")
+				}
+				update(l.browser.Min.Add(image.Pt(40, 60)), input)
+				if v.browser.sheets.zoom != 1 || v.layout().pixelSize != l.pixelSize {
+					t.Fatal("zoom over a card should enlarge only the previews")
+				}
+
+				update(p, input)
+				if cell, ok := v.layout().cell(p); !ok || cell != target || v.layout().pixelSize != l.pixelSize+1 {
+					t.Fatalf("zoom moved the target from %v to %v or missed a step", target, cell)
+				}
+				update(p, interaction.Input{Left: interaction.Button{Clicked: true, Down: true}})
+				update(p, interaction.Input{})
+				var want [3]tile.Tile
+				want[2][5*tile.Side+4] = 3
+				if !slices.Equal(v.sheet.pixels, want[:]) || v.EditRevision() != rev+1 {
+					t.Fatal("stationary click must paint only (20,5) in the third cell")
+				}
+
+				for i := 0; i < 40; i++ {
+					before := v.layout().pixelSize
+					update(p, input)
+					if got, want := v.layout().pixelSize, min(160, before+max(1, before/8)); got != want {
+						t.Fatalf("press %d changed %d× to %d×, want %d×", i+1, before, got, want)
+					}
+				}
+				if v.layout().pixelSize != 160 || v.EditRevision() != rev+1 {
+					t.Fatal("zoom must stop at 160× without adding edits")
+				}
+			})
+		}
+	}
+}
+
+func TestSheetPixelGridEdgeStroke(t *testing.T) {
+	for _, size := range []image.Point{{1160, 820}, {848, 620}} {
+		for _, grid := range []string{"visible", "hidden"} {
+			t.Run(size.String()+"/"+grid, func(t *testing.T) {
+				area := size.Sub(image.Pt(0, ui.ApplicationToolbarHeight+ui.StatusBarHeight))
+				v, update := newSheetZoomView(t, area)
+				viewport := v.layout().panel.Viewport
+				center := viewport.Min.Add(viewport.Size().Div(2))
+				for i := 0; i < 20 && v.layout().pixelSize < 20; i++ {
+					update(center, interaction.Input{Primary: true, WheelY: 1})
+				}
+				l := v.layout()
+				if l.pixelSize != 20 || !l.pixelGridAvailable() {
+					t.Fatal("expected the pixel grid at 20×")
+				}
+				rev := v.EditRevision()
+				if grid == "hidden" {
+					v.dispatch("grid", l)
+				}
+				if v.gridHidden != (grid == "hidden") {
+					t.Fatal("unexpected grid visibility")
+				}
+
+				// The guide is the first screen pixel of column 10 in the mirrored cell.
+				guide := l.content.Bounds.Min.Add(l.inset.Add(image.Pt(10, 2)).Mul(l.pixelSize))
+				guide.Y += l.pixelSize / 2
+				left := guide.Sub(image.Pt(1, 0))
+				if cell, ok := l.cell(left); !ok || cell != image.Pt(9, 2) {
+					t.Fatalf("just left of the guide mapped to %v", cell)
+				}
+				down := interaction.Input{Left: interaction.Button{Clicked: true, Down: true}}
+				drag := interaction.Input{Left: interaction.Button{Down: true}}
+				delta := image.Pt(0, 3*l.pixelSize)
+				before := slices.Clone(v.sheet.pixels)
+				update(left, down)
+				update(left.Add(delta), drag)
+				if v.sheet.pixels[1][2*tile.Side+1] != v.selectedColor {
+					t.Fatal("stroke just left of the guide must preview in column 9")
+				}
+				if v.commands.Enabled("tile.editor.grid") {
+					t.Fatal("grid toggle enabled during a stroke")
+				}
+				update(left.Add(delta), interaction.Input{Keys: []string{"Escape"}})
+				if !slices.Equal(v.sheet.pixels, before) || v.EditRevision() != rev || v.HasUnsavedChanges() {
+					t.Fatal("Escape must restore the pixels without committing the stroke")
+				}
+
+				update(guide, down)
+				update(guide.Add(delta), drag)
+				update(guide.Add(delta), interaction.Input{})
+				want := before
+				for y := 2; y <= 5; y++ {
+					want[1][y*tile.Side+2] = v.selectedColor
+				}
+				if !slices.Equal(v.sheet.pixels, want) || v.EditRevision() != rev+1 {
+					t.Fatal("guide stroke must change only column 10, rows 2–5, in one revision")
+				}
+			})
+		}
 	}
 }

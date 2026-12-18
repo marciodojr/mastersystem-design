@@ -184,16 +184,13 @@ func (w *workspace) updateImport(in interaction.Input) {
 		}
 		return
 	}
-	if in.Pressed("cancel") && (!a.selectionPreview.Empty() || len(a.selection) > 0) {
-		if !a.selectionPreview.Empty() {
+	if !a.selectionPreview.Empty() {
+		if in.CancelGesture("tile.toggle_selection") {
 			a.selectionPreview = image.Rectangle{}
 			a.previewCells = nil
-		} else {
-			a.clearSelection()
+			a.selectionToggle = false
+			return
 		}
-		return
-	}
-	if !a.selectionPreview.Empty() {
 		b, z := a.gridBounds(l.grid)
 		if in.Cursor.In(b.Intersect(l.grid)) {
 			a.previewSelection(in.Cursor.Sub(b.Min).Div(z))
@@ -201,6 +198,10 @@ func (w *workspace) updateImport(in interaction.Input) {
 		if !in.Left.Down {
 			a.commitSelection()
 		}
+		return
+	}
+	if len(a.selection) > 0 && in.Pressed("cancel") {
+		a.clearSelection()
 		return
 	}
 	if a.fields[a.focus] == nil {

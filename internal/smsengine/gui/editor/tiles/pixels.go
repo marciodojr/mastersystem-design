@@ -108,6 +108,11 @@ func (e *editor) capture(area image.Rectangle) patch {
 	return result
 }
 
+func (a artwork) canRotate() bool {
+	r := a.area()
+	return a.mask == nil && !r.Empty() && r.Dx() == r.Dy() && a.occupied(r.Max.Sub(image.Pt(1, 1)))
+}
+
 func (e *editor) applyPixels(action string) {
 	if action == "paste" {
 		e.pastePixels()
@@ -118,6 +123,10 @@ func (e *editor) applyPixels(action string) {
 	}
 	a := e.region()
 	r := a.area()
+	if (action == "rotate_left" || action == "rotate_right") && !a.canRotate() {
+		e.report(tileLabels["rotate_square"], true)
+		return
+	}
 	supportsMask := action == "clear" || action == "fill" || action == "copy" || action == "cut"
 	if e.art.mask != nil && !supportsMask {
 		e.report(tileLabels["transform_rectangle"], true)
@@ -136,10 +145,6 @@ func (e *editor) applyPixels(action string) {
 	}
 	if a.mask == nil && !a.occupied(r.Max.Sub(image.Pt(1, 1))) && action != "clear" && action != "fill" {
 		e.report("Select a rectangle without empty cells.", true)
-		return
-	}
-	if (action == "rotate_left" || action == "rotate_right") && r.Dx() != r.Dy() {
-		e.report("Select a square to rotate without overwriting adjacent pixels.", true)
 		return
 	}
 	outline := action == "fill" && e.Events.Shift

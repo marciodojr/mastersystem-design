@@ -355,7 +355,10 @@ func (e *editor) sheetList(screen *ebiten.Image, l editorLayout, clicked bool) b
 		ui.Pointer(screen, r)
 		ui.Hint(screen, r, "Open "+set.Name+" · "+info)
 	}
-	return screen == nil && c.In(l.browser) && !c.In(l.browserGrip())
+	// Hover alone must not consume keyboard shortcuts after Search loses focus.
+	in := e.Events
+	pointer := clicked || in.Right.Clicked || in.Middle.Clicked || in.MouseHeld() || in.Middle.Down || in.WheelX != 0 || in.WheelY != 0
+	return screen == nil && pointer && c.In(l.browser) && !c.In(l.browserGrip())
 }
 
 func (b *sheetBrowser) keepVisible(sets []tile.TileSet) {

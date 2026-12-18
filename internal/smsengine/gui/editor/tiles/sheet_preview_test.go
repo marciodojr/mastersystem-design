@@ -107,6 +107,15 @@ func TestSheetEraseShortcuts(t *testing.T) {
 	key("W", false)
 	v.startStroke(image.Point{}, false)
 	v.gesture.Release()
+	// A focused query owns Delete even when the sheet has erasable pixels selected.
+	v.browser.sheets.query = "def"
+	v.browser.sheets.search.Focus("def")
+	key("A", true)
+	key("Delete", false)
+	if v.SheetQuery() != "" || v.art.selection.Empty() || v.EditRevision() != 0 || v.sheet.pixels[0] != p.Tiles[0] {
+		t.Fatal("search Delete changed the active Wand selection or its pixels")
+	}
+	v.browser.sheets.search.Blur()
 	key("Delete", false)
 	if v.sheet.pixels[0] != (tile.Tile{0, 0, 1, 2, 0, 3, 4}) || v.EditRevision() != 1 {
 		t.Fatal("wand selection", v.sheet.pixels[0])

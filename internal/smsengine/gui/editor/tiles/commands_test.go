@@ -468,3 +468,30 @@ func TestClipboardSparsePixelsAndWand(t *testing.T) {
 		})
 	}
 }
+
+func TestTileBoundaryZoomThreshold(t *testing.T) {
+	v := newMirroredSheetView(t)
+	v.Layout(848, 620)
+	const id = "tile.editor.edges"
+	for _, hidden := range []bool{false, true} {
+		v.edgesHidden = hidden
+		v.zoomStep = 1
+		l := v.layout()
+		if l.tileBoundariesAvailable() || !errors.Is(v.commands.Execute(id, &l), command.ErrDisabled) {
+			t.Fatal("tile boundaries must be unavailable at 1×")
+		}
+		var hint string
+		v.actions(l, func(a tileAction, r image.Rectangle) {
+			if a.command == id {
+				hint = v.toolbarHint(a, l)
+			}
+		})
+		if !strings.Contains(hint, "2×") {
+			t.Fatalf("missing boundary threshold in %q", hint)
+		}
+		v.zoomStep = 2
+		if !v.layout().tileBoundariesAvailable() || !v.commands.Enabled(id) || v.edgesHidden != hidden {
+			t.Fatal("zooming back to 2× should restore the boundary preference")
+		}
+	}
+}

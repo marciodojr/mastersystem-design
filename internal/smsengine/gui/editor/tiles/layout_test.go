@@ -165,3 +165,172 @@ func TestPickToolbarHint(t *testing.T) {
 	}
 	t.Fatal("missing Pick color action")
 }
+
+func TestSelectionHints(t *testing.T) {
+	for id, unit := range map[string]string{"select": "pixels", "select_tiles": "tiles"} {
+		label := "Select " + unit + " · " + interaction.Gesture("tile.toggle_selection").Label() + "+click to add or remove " + unit
+		for _, prefix := range []string{"tile.editor.", "tile.import."} {
+			cmd := interaction.Shortcut(prefix + id)
+			if got, want := selectionHint(id, cmd), cmd.Hint(label); got != want || cmd.Primary() == "" {
+				t.Fatalf("%s: got %q, want %q", cmd, got, want)
+			}
+		}
+	}
+}
+
+func TestFlipHorizontalHint(t *testing.T) {
+	checkFlipHint(t, "flip_horizontal", "horizontally")
+}
+
+func TestFlipVerticalHint(t *testing.T) {
+	checkFlipHint(t, "flip_vertical", "vertically")
+}
+
+func TestShiftHint(t *testing.T) {
+	checkRectangleHints(t, "shift",
+		"Shift entire tile set right 1 px · Wrap to left edge",
+		"Shift selection right 1 px · Wrap to left edge",
+		"Shift right · Select a rectangle without gaps")
+}
+
+func checkFlipHint(t *testing.T, id, direction string) {
+	t.Helper()
+	checkRectangleHints(t, id, "Flip entire tile set "+direction, "Flip selection "+direction, "Flip "+direction+" · Select a rectangle without gaps")
+}
+
+func checkRectangleHints(t *testing.T, id, whole, selection, gap string) {
+	t.Helper()
+	v := newMirroredSheetView(t)
+	v.Layout(848, 620)
+	l := v.layout()
+	for _, a := range tileActions[tileModeEditor] {
+		if a.id != id {
+			continue
+		}
+		check := func(label string) {
+			t.Helper()
+			if got, want := v.toolbarHint(a, l), interaction.Shortcut(a.command).Hint(label); got != want {
+				t.Fatalf("got %q, want %q", got, want)
+			}
+		}
+		check(whole)
+		v.art.selection = image.Rect(0, 0, 3, 1)
+		v.art.step = 1
+		check(selection)
+		v.art.mask = map[image.Point]bool{{0, 0}: true, {2, 0}: true}
+		check(gap)
+		return
+	}
+	t.Fatalf("missing %s action", id)
+}
+
+func TestRotateLeftHints(t *testing.T) {
+	checkRotationHints(t, "rotate_left", "left")
+}
+
+func TestRotateRightHints(t *testing.T) {
+	checkRotationHints(t, "rotate_right", "right")
+}
+
+func checkRotationHints(t *testing.T, id, direction string) {
+	t.Helper()
+	v := newMirroredSheetView(t)
+	v.Layout(848, 620)
+	l := v.layout()
+	for _, a := range tileActions[tileModeEditor] {
+		if a.id != id {
+			continue
+		}
+		check := func(label string) {
+			t.Helper()
+			if got, want := v.toolbarHint(a, l), interaction.Shortcut(a.command).Hint(label); got != want {
+				t.Fatalf("got %q, want %q", got, want)
+			}
+		}
+		reject := func() {
+			t.Helper()
+			const label = "Select a square without gaps to rotate"
+			check(label)
+			before := v.editRevision
+			v.status = ""
+			v.execute(a.command, l)
+			if v.status != label || v.editRevision != before {
+				t.Fatalf("%s rejection: %q, revision %d", a.command, v.status, v.editRevision)
+			}
+		}
+		reject()
+		v.art.step = 1
+		v.art.selection = image.Rect(0, 0, 3, 2)
+		reject()
+		v.art.selection = image.Rect(0, 0, 3, 3)
+		v.art.mask = map[image.Point]bool{{0, 0}: true, {2, 2}: true}
+		reject()
+		v.art.mask = nil
+		check("Rotate selection 90° " + direction)
+		v.art.selection = image.Rectangle{}
+		s := &v.project.Catalog.Sheets[0]
+		s.Columns = 1
+		s.Cells = s.Cells[:1]
+		v.reloadSheet()
+		check("Rotate entire tile set 90° " + direction)
+		return
+	}
+	t.Fatalf("missing %s action", id)
+}
+
+func TestFitSheetAfterZoomAndPan(t *testing.T) {
+	for _, size := range []image.Point{{1160, 820}, {848, 620}} {
+		t.Run(size.String(), func(t *testing.T) {
+			v := newMirroredSheetView(t)
+			v.Layout(size.X, size.Y-ui.ApplicationToolbarHeight-ui.StatusBarHeight)
+			initial := v.layout()
+			rev := v.EditRevision()
+			center := initial.panel.Viewport.Min.Add(initial.panel.Viewport.Size().Div(2))
+			send := func(in interaction.Input) {
+				t.Helper()
+				v.Events = in
+				if err := v.UpdateAt(center.X, center.Y); err != nil {
+					t.Fatal(err)
+				}
+			}
+			for i := 0; i < 5; i++ {
+				send(interaction.Input{Primary: true, WheelY: 1})
+			}
+			send(interaction.Input{WheelY: -1})
+			zoomed := v.layout()
+			if !v.panned || zoomed.pixelSize <= initial.pixelSize {
+				t.Fatal("expected a zoomed and panned sheet before Fit")
+			}
+			v.startStroke(image.Pt(1, 1), false)
+			if v.commands.Enabled("tile.editor.fit") {
+				t.Fatal("Fit enabled during a stroke")
+			}
+			v.cancelStroke()
+			selection := image.Rect(12, 3, 13, 4)
+			v.art.selection = selection
+			fit := interaction.Input{Keys: []string{"F"}}
+			v.browser.sheets.search.Focus("")
+			send(fit)
+			if v.layout().content.Bounds != zoomed.content.Bounds {
+				t.Fatal("F escaped focused Search")
+			}
+			v.browser.sheets.search.Blur()
+			for i := 0; i < 3; i++ {
+				send(fit)
+				got := v.layout()
+				if got.content.Bounds != initial.content.Bounds || got.pixelSize != initial.pixelSize || v.panned {
+					t.Fatal("Fit did not restore the centered view")
+				}
+				if v.art.selection != selection || v.EditRevision() != rev || v.HasUnsavedChanges() {
+					t.Fatal("Fit changed selection or recorded an edit")
+				}
+				for _, corner := range []image.Point{{0, 0}, {23, 0}, {0, 7}, {23, 7}} {
+					pos := got.content.Bounds.Min.Add(got.inset.Add(corner).Mul(got.pixelSize))
+					if cell, ok := got.cell(pos); !ok || cell != corner {
+						t.Fatalf("corner %v mapped to %v, visible %v", corner, cell, ok)
+					}
+				}
+			}
+		})
+	}
+}

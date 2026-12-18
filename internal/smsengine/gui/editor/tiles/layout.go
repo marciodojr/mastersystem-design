@@ -6,7 +6,15 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 )
 
-const pixelGridMinZoom = 20
+const (
+	pixelGridMinZoom    = 20
+	tileBoundaryMinZoom = 2
+)
+
+// At 1× a boundary would cover an entire row or column of artwork.
+func (l editorLayout) tileBoundariesAvailable() bool {
+	return l.pixelSize >= tileBoundaryMinZoom
+}
 
 func (l editorLayout) pixelGridAvailable() bool {
 	return l.pixelSize >= pixelGridMinZoom
