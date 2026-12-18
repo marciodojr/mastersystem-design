@@ -488,3 +488,165 @@ func TestSheetFitPreservesHistory(t *testing.T) {
 		t.Fatal("Redo after Fit must restore the painting")
 	}
 }
+
+func TestSheetCopyPreservesRedoAndSearchHistory(t *testing.T) {
+	w := openGraphicsFixture(t, "gotiles")
+	w.Layout(848, 620)
+	cursor := image.Pt(315, 305)
+	send := func(in interaction.Input) {
+		t.Helper()
+		in.Cursor = cursor
+		if err := w.dispatch(in); err != nil {
+			t.Fatal(err)
+		}
+	}
+	shortcut := func(key string) {
+		send(interaction.Input{Keys: []string{key}, Primary: true})
+	}
+	click := func() {
+		send(interaction.Input{Left: interaction.Button{Clicked: true, Down: true}})
+		send(interaction.Input{})
+	}
+
+	before := w.tiles.CaptureHistory()
+	click()
+	if !w.hasUnsavedChanges() {
+		t.Fatal("expected a Pencil edit")
+	}
+	painted := w.tiles.CaptureHistory()
+	shortcut("Z")
+	rev := w.tiles.EditRevision()
+	shortcut("A")
+	shortcut("C")
+	shortcut("C")
+	if !strings.Contains(w.statusBar().Message, "Copied") {
+		t.Fatal("expected a successful sheet copy")
+	}
+	send(interaction.Input{Keys: []string{"Escape"}})
+	shortcut("C")
+	if !strings.Contains(w.statusBar().Message, "Select pixels or tiles to copy") {
+		t.Fatal("empty Copy should replace the previous success message")
+	}
+	if !reflect.DeepEqual(before.Project, w.tiles.CaptureHistory().Project) || w.tiles.EditRevision() != rev || w.hasUnsavedChanges() {
+		t.Fatal("Copy changed the restored drawing")
+	}
+	if w.canRestore(false) || !w.canRestore(true) {
+		t.Fatal("Copy must preserve the redo branch without adding an undo step")
+	}
+	shortcut("Y")
+	if !reflect.DeepEqual(painted.Project, w.tiles.CaptureHistory().Project) {
+		t.Fatal("Redo after Copy must restore the Pencil edit")
+	}
+
+	cursor = image.Pt(210, 492) // Search tile sets
+	click()
+	send(interaction.Input{Text: []rune("def")})
+	shortcut("A")
+	rev = w.tiles.EditRevision()
+	message := w.statusBar().Message
+	send(interaction.Input{Primary: true, Keys: []string{"C"}, Text: []rune("c")})
+	if w.statusBar().Message != message || w.tiles.SheetQuery() != "def" || w.tiles.EditRevision() != rev || !w.History.NextIsSearch(false) {
+		t.Fatal("focused Copy should leave the sheet, status and query history alone")
+	}
+	shortcut("Z")
+	if w.tiles.SheetQuery() != "" || !reflect.DeepEqual(painted.Project, w.tiles.CaptureHistory().Project) {
+		t.Fatal("Undo after copying text should revert only the query")
+	}
+}
+
+func TestSheetPanPreservesHistory(t *testing.T) {
+	for _, gesture := range []string{"middle", "space-left"} {
+		t.Run(gesture, func(t *testing.T) {
+			w := openGraphicsFixture(t, "gotiles")
+			w.Layout(848, 620)
+			center := image.Pt(315, 305)
+			send := func(at image.Point, in interaction.Input) {
+				t.Helper()
+				in.Cursor = at
+				if err := w.dispatch(in); err != nil {
+					t.Fatal(err)
+				}
+			}
+			pan := func() {
+				in := interaction.Input{Space: gesture == "space-left"}
+				button := &in.Middle
+				if in.Space {
+					button = &in.Left
+				}
+				*button = interaction.Button{Clicked: true, Down: true}
+				send(center, in)
+				// Releasing Space first must not turn motion into a Pencil stroke.
+				button.Clicked = false
+				in.Space = false
+				send(image.Pt(256, 260), in)
+				toolbar := image.Pt(8, 8)
+				send(toolbar, in)
+				send(toolbar, interaction.Input{})
+			}
+
+			send(center, interaction.Input{Primary: true, WheelY: 1})
+			pan()
+			if w.canRestore(false) || w.hasUnsavedChanges() {
+				t.Fatal("pan added an edit to a clean project")
+			}
+			send(center, interaction.Input{Left: interaction.Button{Clicked: true, Down: true}})
+			send(center, interaction.Input{})
+			if !w.hasUnsavedChanges() {
+				t.Fatal("Pencil did not resume after releasing over the toolbar")
+			}
+			painted := w.tiles.CaptureHistory()
+			send(center, interaction.Input{Primary: true, Keys: []string{"Z"}})
+			pan()
+			if w.hasUnsavedChanges() || w.canRestore(false) || !w.canRestore(true) {
+				t.Fatal("pan after Undo should preserve the saved state and Redo")
+			}
+			send(center, interaction.Input{Primary: true, Keys: []string{"Y"}})
+			if !w.hasUnsavedChanges() || !reflect.DeepEqual(painted.Project, w.tiles.CaptureHistory().Project) {
+				t.Fatal("Redo after pan must restore the painting")
+			}
+		})
+	}
+}
+
+func TestSheetEscapePreservesRedo(t *testing.T) {
+	w := openGraphicsFixture(t, "gotiles")
+	w.Layout(848, 620)
+	cursor := image.Pt(315, 305)
+	send := func(in interaction.Input) {
+		t.Helper()
+		in.Cursor = cursor
+		if err := w.dispatch(in); err != nil {
+			t.Fatal(err)
+		}
+	}
+	press := interaction.Input{Left: interaction.Button{Clicked: true, Down: true}}
+	hold := interaction.Input{Left: interaction.Button{Down: true}}
+	send(press)
+	send(interaction.Input{})
+	if !w.hasUnsavedChanges() {
+		t.Fatal("expected a Pencil edit")
+	}
+	edited := w.tiles.CaptureHistory()
+	send(interaction.Input{Primary: true, Keys: []string{"Z"}})
+	before := w.tiles.CaptureHistory()
+	rev := w.tiles.EditRevision()
+
+	send(press)
+	cursor.X += 17
+	send(hold)
+	send(interaction.Input{Left: hold.Left, Keys: []string{"Escape"}})
+	// Motion before release must not start another stroke.
+	cursor.X += 9
+	send(hold)
+	send(interaction.Input{})
+	if w.tiles.EditRevision() != rev || w.hasUnsavedChanges() || !reflect.DeepEqual(before.Project, w.tiles.CaptureHistory().Project) {
+		t.Fatal("cancelled stroke changed the restored drawing")
+	}
+	if w.canRestore(false) || !w.canRestore(true) {
+		t.Fatal("cancellation must preserve Redo without adding an Undo entry")
+	}
+	send(interaction.Input{Primary: true, Keys: []string{"Y"}})
+	if !reflect.DeepEqual(edited.Project, w.tiles.CaptureHistory().Project) {
+		t.Fatal("Redo did not restore the original Pencil edit")
+	}
+}

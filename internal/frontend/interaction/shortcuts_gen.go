@@ -39,6 +39,7 @@ var shortcuts = map[Shortcut][]chord{
 	"sound.zoom_out":              {{key: "Minus", ctrl: false, shift: false, label: "Minus"}, {key: "NumpadSubtract", ctrl: false, shift: false, label: "NumpadSubtract"}},
 	"sprite.delete_part":          {{key: "Delete", ctrl: false, shift: false, label: "Delete"}},
 	"text.backspace":              {{key: "Backspace", ctrl: false, shift: false, label: "Backspace"}},
+	"text.copy":                   {{key: "C", ctrl: true, shift: false, label: "Ctrl+C"}},
 	"text.delete":                 {{key: "Delete", ctrl: false, shift: false, label: "Delete"}},
 	"text.end":                    {{key: "End", ctrl: false, shift: false, label: "End"}},
 	"text.home":                   {{key: "Home", ctrl: false, shift: false, label: "Home"}},

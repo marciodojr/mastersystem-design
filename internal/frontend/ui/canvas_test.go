@@ -49,3 +49,43 @@ func TestCanvasScrollbarsUseConfiguredGutters(t *testing.T) {
 		}
 	}
 }
+
+func TestCanvasScrollPreservesGrabOffset(t *testing.T) {
+	for _, vertical := range []bool{false, true} {
+		var scroll CanvasScroll
+		track := image.Rect(0, 0, 100, 10)
+		axis := func(n int) image.Point {
+			if vertical {
+				return image.Pt(5, n)
+			}
+			return image.Pt(n, 5)
+		}
+		index := 0
+		if vertical {
+			track = image.Rect(0, 0, 10, 100)
+			index = 1
+		}
+		// Offset 501 shares a thumb position with 500.
+		offset := axis(501)
+		update := func(cursor image.Point, click, down bool, want int) {
+			t.Helper()
+			var bars [2]Scrollbar
+			bar := Scrollbar{vertical: vertical}
+			bars[index] = LayoutScrollbar(track, vertical, 100, 1000, bar.along(offset))
+			captured := scroll.Update(bars, &offset, cursor, click, down)
+			if captured != down || scroll.Dragging() != down || scroll.DraggingHorizontal() != (down && !vertical) || offset != axis(want) {
+				t.Fatalf("vertical=%v cursor=%v captured=%v offset=%v want=%v", vertical, cursor, captured, offset, axis(want))
+			}
+		}
+		update(axis(50), true, true, 501)
+		update(axis(50), false, true, 501)
+		update(axis(115), false, true, 1000)
+		update(axis(50), false, true, 501)
+		update(axis(-10), false, true, 0)
+		update(image.Pt(-10, -10), false, false, 0)
+		update(axis(50), true, true, 500)
+		update(axis(50), false, false, 500)
+		update(axis(99), true, true, 1000)
+		update(axis(99), false, false, 1000)
+	}
+}

@@ -61,6 +61,7 @@ func (e *editor) resetArt() {
 	e.pixelOffset = image.Point{}
 	e.panned = false
 	e.zoomShift = image.Point{}
+	e.zoomAnchor = zoomAnchor{}
 	e.gesture.Release()
 }
 
@@ -226,6 +227,7 @@ type stroke struct {
 	paintPass
 	outside         map[image.Point]byte
 	toggle          bool
+	rangeSelection  bool
 	priorMask       map[image.Point]bool
 	right, dirty    bool
 	step, priorStep int
@@ -263,7 +265,9 @@ func (e *editor) startStroke(p image.Point, right bool) {
 		return
 	}
 	step := 1
-	if e.tool == "select" && e.Events.Held("tile.range_selection") {
+	rangeSelection := e.tool == "select" && e.Events.Held("tile.range_selection")
+	priorTileSelection := e.tileSelection
+	if rangeSelection {
 		e.tool = "select_tiles"
 		e.tileSelection = true
 	}
@@ -271,7 +275,12 @@ func (e *editor) startStroke(p image.Point, right bool) {
 		step = 8
 	}
 	toggle := e.Events.Held("tile.toggle_selection") && e.art.step == step
-	s := stroke{toggle: toggle, step: step, priorStep: e.art.step, priorMask: e.art.mask, right: right, dirty: e.dirty, origin: p, ink: e.selectedColor, before: slices.Clone(e.paintTiles()), revision: e.editRevision, prior: e.art.selection}
+	s := stroke{
+		toggle: toggle, rangeSelection: rangeSelection, step: step,
+		priorStep: e.art.step, priorMask: e.art.mask, prior: e.art.selection,
+		right: right, dirty: e.dirty, origin: p, ink: e.selectedColor,
+		before: slices.Clone(e.paintTiles()), revision: e.editRevision,
+	}
 	s.bank = e.inkSlot()
 	if right {
 		s.ink = e.secondary
@@ -294,6 +303,10 @@ func (e *editor) startStroke(p image.Point, right bool) {
 			e.editRevision = e.stroke.revision
 			e.art.selection = e.stroke.prior
 			e.art.mask, e.art.step = e.stroke.priorMask, e.stroke.priorStep
+			if e.stroke.rangeSelection {
+				e.tool = "select"
+				e.tileSelection = priorTileSelection
+			}
 		} else if e.stroke.conflict {
 			e.rejectInk()
 		} else if e.sheet != nil && (!slices.Equal(e.paintTiles(), e.stroke.before) || len(e.stroke.outside) > 0) {

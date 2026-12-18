@@ -405,6 +405,9 @@ func TestClipboardSelectionSnapshot(t *testing.T) {
 	e.art.selection = image.Rectangle{}
 	e.art.mask = nil
 	e.toolbarShortcut(l, pressed("tile.browser.copy"))
+	if e.status != "Select pixels or tiles to copy" || e.failed || e.editRevision != before+1 {
+		t.Fatalf("empty Copy should only report a selection hint, got %q", e.status)
+	}
 	e.art.selection = image.Rect(0, 1, 2, 2)
 	e.execute("tile.browser.paste", l)
 	if e.art.selection != image.Rect(0, 1, 3, 2) || e.failed {

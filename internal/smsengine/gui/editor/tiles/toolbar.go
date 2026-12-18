@@ -371,6 +371,19 @@ func (e *editor) toolbarShortcut(l editorLayout, pressed func(interaction.Shortc
 		for _, op := range browserOps {
 			cmd := "tile.browser." + op.id
 			if pressed(interaction.Shortcut(cmd)) {
+				if !e.showRoom && !e.gesture.Active() {
+					switch {
+					case op.id == "copy" && e.art.selection.Empty():
+						e.report(tileLabels["copy_select"], false)
+						return true
+					case op.id == "paste" && len(e.clip.data) == 0:
+						e.report(tileLabels["paste_empty"], false)
+						return true
+					case op.id == "paste" && e.art.selection.Empty():
+						e.report(tileLabels["paste_select"], false)
+						return true
+					}
+				}
 				e.execute(cmd, l)
 				return true
 			}

@@ -1276,6 +1276,10 @@ func TestDisconnectedFill(t *testing.T) {
 				if v.art.selection != area || v.art.step != step || !maps.Equal(v.art.mask, mask) {
 					t.Fatal("undo lost selection")
 				}
+				v.RestoreHistory(after)
+				if v.art.selection != area || v.art.step != step || !maps.Equal(v.art.mask, mask) || !reflect.DeepEqual(v.sheet.pixels, want[:]) {
+					t.Fatal("redo lost selection or filled pixels")
+				}
 			})
 		}
 	}
@@ -1837,6 +1841,245 @@ func TestSheetPixelGridEdgeStroke(t *testing.T) {
 				}
 				if !slices.Equal(v.sheet.pixels, want) || v.EditRevision() != rev+1 {
 					t.Fatal("guide stroke must change only column 10, rows 2–5, in one revision")
+				}
+			})
+		}
+	}
+}
+
+func TestSheetPencilAcrossMirroredBoundary(t *testing.T) {
+	for _, size := range []image.Point{{1160, 820}, {848, 620}} {
+		for _, boundaries := range []string{"visible", "hidden"} {
+			t.Run(size.String()+"/"+boundaries, func(t *testing.T) {
+				area := size.Sub(image.Pt(0, ui.ApplicationToolbarHeight+ui.StatusBarHeight))
+				v, update := newSheetZoomView(t, area)
+				l := v.layout()
+				rev := v.EditRevision()
+				if boundaries == "hidden" {
+					v.dispatch("edges", l)
+				}
+				if !l.tileBoundariesAvailable() || v.edgesHidden != (boundaries == "hidden") {
+					t.Fatal("unexpected tile boundary visibility")
+				}
+
+				// The middle cell is a flipped copy of the first. The third shares its source.
+				seam := l.content.Bounds.Min.Add(l.inset.Add(image.Pt(8, 2)).Mul(l.pixelSize))
+				seam.Y += l.pixelSize / 2
+				if cell, ok := l.cell(seam.Sub(image.Pt(1, 0))); !ok || cell != image.Pt(7, 2) {
+					t.Fatalf("just left of the seam mapped to %v", cell)
+				}
+				start := seam.Sub(image.Pt(2*l.pixelSize, 0))
+				end := seam.Add(image.Pt(l.pixelSize, 0))
+				down := interaction.Input{Left: interaction.Button{Clicked: true, Down: true}}
+				drag := interaction.Input{Left: interaction.Button{Down: true}}
+				before := slices.Clone(v.sheet.pixels)
+				update(start, down)
+				update(seam, drag)
+				if v.sheet.pixels[1][2*tile.Side] != v.selectedColor || v.commands.Enabled("tile.editor.edges") {
+					t.Fatal("drag must reach the mirrored cell and block boundary toggles")
+				}
+				update(seam, interaction.Input{Keys: []string{"Escape"}})
+				if !slices.Equal(v.sheet.pixels, before) || v.EditRevision() != rev || v.HasUnsavedChanges() {
+					t.Fatal("Escape must restore both sides of the seam without an edit")
+				}
+
+				update(start, down)
+				update(end, drag)
+				update(end, interaction.Input{})
+				want := before
+				for x := 6; x <= 9; x++ {
+					want[x/tile.Side][2*tile.Side+x%tile.Side] = v.selectedColor
+				}
+				if !slices.Equal(v.sheet.pixels, want) || v.EditRevision() != rev+1 {
+					t.Fatal("one stroke must change only columns 6–9 of row 2 in one revision")
+				}
+				v.reloadSheet()
+				if !slices.Equal(v.sheet.pixels, want) {
+					t.Fatal("reloading must preserve both halves and the untouched third copy")
+				}
+			})
+		}
+	}
+}
+
+func TestPasteShortcutDetachedZeroGrowsRow(t *testing.T) {
+	v := newMirroredSheetView(t)
+	v.project.Tiles[0] = tile.Tile{29: 2, 30: 3, 31: 5, 63: 4}
+	v.reloadSheet()
+	v.Layout(848, 620)
+	shortcut := func(key string) {
+		v.Events = interaction.Input{Primary: true, Keys: []string{key}}
+		v.UpdateAt(-1, -1)
+	}
+	rev := v.editRevision
+	v.art.step = 1
+	v.art.selection = image.Rect(5, 3, 11, 6)
+	v.art.mask = map[image.Point]bool{
+		{5, 3}: true, {6, 3}: true, {8, 3}: true, {9, 3}: true, {10, 3}: true,
+		{5, 5}: true, // Only this zero reaches the new row.
+	}
+	shortcut("V")
+	if v.status != "Copy pixels or tiles first" || v.failed {
+		t.Fatal(v.status)
+	}
+	shortcut("C")
+	v.art.selection = image.Rectangle{}
+	v.art.mask = nil
+	shortcut("V")
+	if v.status != "Select where to paste" || v.failed || v.editRevision != rev {
+		t.Fatalf("missing destination: %q, revision %d", v.status, v.editRevision)
+	}
+	v.art.selection = image.Rect(21, 7, 22, 8)
+	before := v.CaptureHistory()
+	shortcut("V")
+	shortcut("V")
+	if v.sheet.layout.Columns != 4 || v.sheet.layout.Rows != 2 || v.editRevision != rev+1 || v.status != "Pixels already match" {
+		t.Fatalf("expected one growth edit and a no-op, got %q", v.status)
+	}
+	got := v.paintTiles()
+	if got[2][61] != 2 || got[2][62] != 3 || got[2][63] != 4 || got[3] != (tile.Tile{56: 5, 57: 3, 58: 2}) {
+		t.Fatal("paste lost the gap or changed the mirrored snapshot", got)
+	}
+	for _, cell := range got[4:] {
+		if cell != (tile.Tile{}) {
+			t.Fatal("expected a blank second row")
+		}
+	}
+	if len(v.art.mask) != 6 || v.selectedPixel(image.Pt(23, 7)) || !v.selectedPixel(image.Pt(21, 9)) {
+		t.Fatal("selection lost the gap or detached zero")
+	}
+	v.RestoreHistory(before)
+	if v.sheet.layout.Columns != 3 || v.sheet.layout.Rows != 1 || v.paintTiles()[2] != v.project.Tiles[0] {
+		t.Fatal("undo did not restore original sheet and pixels")
+	}
+}
+
+func TestSheetWheelZoomRoundTrip(t *testing.T) {
+	for _, size := range []image.Point{{1160, 820}, {848, 620}} {
+		t.Run(size.String(), func(t *testing.T) {
+			v, update := newSheetZoomView(t, size)
+			rev := v.EditRevision()
+			for _, target := range []image.Point{{20, 4}, {3, 5}} {
+				start := v.layout()
+				z := start.pixelSize
+				cursor := start.content.Bounds.Min.Add(start.inset.Add(target).Mul(z)).Add(image.Pt(z/2, z/2))
+				for cycle := 0; cycle < 10; cycle++ {
+					for _, delta := range []float64{1, 1, -1, -1} {
+						before := v.layout().pixelSize
+						update(cursor, interaction.Input{Primary: true, WheelY: delta})
+						if after := v.layout().pixelSize; (after-before)*int(delta) <= 0 {
+							t.Fatalf("wheel %v: zoom changed from %d to %d", delta, before, after)
+						}
+						if p, ok := v.layout().cell(cursor); !ok || p != target {
+							t.Fatalf("cycle %d: pointer moved from %v to %v", cycle, target, p)
+						}
+					}
+					if got := v.layout().content.Bounds; got != start.content.Bounds {
+						t.Fatalf("cycle %d: bounds moved from %v to %v", cycle, start.content.Bounds, got)
+					}
+				}
+			}
+			if v.EditRevision() != rev {
+				t.Fatal("wheel zoom edited the sheet")
+			}
+		})
+	}
+}
+
+func TestCancelShiftRangeSelection(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		held bool
+	}{{"Shift held", true}, {"Shift released", false}} {
+		t.Run(tc.name, func(t *testing.T) {
+			v, send := newSheetZoomView(t, image.Pt(848, 620))
+			l := v.layout()
+			point := func(x int) image.Point {
+				return l.content.Bounds.Min.Add(l.inset.Add(image.Pt(x, 3)).Mul(l.pixelSize))
+			}
+			press := interaction.Button{Clicked: true, Down: true}
+			hold := interaction.Button{Down: true}
+			send(point(2), interaction.Input{Keys: []string{"M"}})
+			send(point(2), interaction.Input{Left: press})
+			send(point(2), interaction.Input{})
+			send(point(10), interaction.Input{Left: press, Shift: true})
+			send(point(19), interaction.Input{Left: hold, Shift: true})
+			if v.art.selection != image.Rect(8, 0, 24, 8) || v.tool != "select_tiles" {
+				t.Fatalf("expected two-tile preview, got %v with %s", v.art.selection, v.tool)
+			}
+			send(point(19), interaction.Input{Left: hold, Shift: tc.held, Keys: []string{"Escape"}})
+			if v.gesture.Active() || v.tool != "select" || v.tileSelection || v.art.step != 1 || v.art.selection != image.Rect(2, 3, 3, 4) {
+				t.Fatalf("Escape left tool %s, step %d, selection %v", v.tool, v.art.step, v.art.selection)
+			}
+			send(point(14), interaction.Input{Left: hold})
+			send(point(14), interaction.Input{})
+			if v.art.selection != image.Rect(2, 3, 3, 4) {
+				t.Fatal("release replaced the restored selection")
+			}
+			send(point(17), interaction.Input{Left: press})
+			send(point(17), interaction.Input{})
+			if v.art.selection != image.Rect(17, 3, 18, 4) || v.HasUnsavedChanges() || v.EditRevision() != 0 {
+				t.Fatal("next click must select a single pixel without editing artwork")
+			}
+		})
+	}
+}
+
+func TestSheetClipboardRoutes(t *testing.T) {
+	for _, tool := range []string{"select", "select_tiles"} {
+		for _, route := range []string{"menu", "shortcut"} {
+			t.Run(tool+"/"+route, func(t *testing.T) {
+				v, send := newSheetZoomView(t, image.Pt(848, 620))
+				v.project.Tiles[0] = tile.Tile{0: 1, 1: 2, 8: 3, 9: 4, 63: 5}
+				v.reloadSheet()
+				v.dispatch(tool, v.layout())
+				original := [3]tile.Tile(v.paintTiles())
+				run := func(op, key string) {
+					t.Helper()
+					if route == "shortcut" {
+						send(image.Point{}, interaction.Input{Primary: true, Keys: []string{key}})
+						return
+					}
+					l := v.layout()
+					p := l.content.Bounds.Min.Add(l.inset.Add(v.art.selection.Min).Mul(l.pixelSize))
+					send(p, interaction.Input{Right: interaction.Button{Clicked: true, Down: true}})
+					if v.browser.menu != "clipboard" {
+						t.Fatal("no menu for", op)
+					}
+					item := v.browser.popup.Min.Add(image.Pt(5, 32*browserOps.index(op)+5))
+					send(item, interaction.Input{Left: interaction.Button{Clicked: true, Down: true}})
+					send(item, interaction.Input{})
+				}
+				step, side := 1, 2
+				if tool == "select_tiles" {
+					step, side = 8, 8
+				}
+				v.art.step = step
+				v.art.selection = image.Rect(0, 0, side, side)
+				rev := v.EditRevision()
+				run("copy", "C")
+				if v.clip.size != v.art.selection.Size() || v.EditRevision() != rev {
+					t.Fatal("copy lost shape or modified sheet")
+				}
+				run("cut", "X")
+				want := original
+				for y := 0; y < side; y++ {
+					for x := 0; x < side; x++ {
+						want[0][y*8+x] = 0
+					}
+				}
+				if [3]tile.Tile(v.paintTiles()) != want || v.EditRevision() != rev+1 {
+					t.Fatal("cut changed the wrong pixels")
+				}
+				v.art.selection = image.Rect(8, 0, 8+step, step)
+				run("paste", "V")
+				for y := 0; y < side; y++ {
+					for x := 0; x < side; x++ {
+						want[1][y*8+x] = original[0][y*8+x]
+					}
+				}
+				if [3]tile.Tile(v.paintTiles()) != want || v.EditRevision() != rev+2 {
+					t.Fatal("paste changed the wrong pixels")
 				}
 			})
 		}

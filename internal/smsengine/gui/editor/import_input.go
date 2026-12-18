@@ -83,12 +83,9 @@ func (w *workspace) editGrid(in interaction.Input, l importLayout) {
 	}
 	a.pixel = c.Sub(bounds.Min).Div(z)
 	if a.selecting() {
-		if a.tool == "selectPixels" && in.Held("tile.range_selection") {
-			a.clearSelection()
-			a.tool = "selectTiles"
-			a.tileSelection = true
-		}
-		a.selectionToggle = in.Held("tile.toggle_selection")
+		// Keep the pixel selection and tool until the tile preview commits.
+		a.rangeSelection = a.tool == "selectPixels" && in.Held("tile.range_selection")
+		a.selectionToggle = !a.rangeSelection && in.Held("tile.toggle_selection")
 		a.selectionAnchor = a.pixel
 		a.previewSelection(a.pixel)
 		return
@@ -185,10 +182,12 @@ func (w *workspace) updateImport(in interaction.Input) {
 		return
 	}
 	if !a.selectionPreview.Empty() {
-		if in.CancelGesture("tile.toggle_selection") {
-			a.selectionPreview = image.Rectangle{}
-			a.previewCells = nil
-			a.selectionToggle = false
+		modifier := interaction.Gesture("tile.toggle_selection")
+		if a.rangeSelection {
+			modifier = "tile.range_selection"
+		}
+		if in.CancelGesture(modifier) {
+			a.cancelSelectionPreview()
 			return
 		}
 		b, z := a.gridBounds(l.grid)

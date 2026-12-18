@@ -334,3 +334,46 @@ func TestFitSheetAfterZoomAndPan(t *testing.T) {
 		})
 	}
 }
+
+func TestCanvasScrollStatus(t *testing.T) {
+	l := editorLayout{pixelSize: 4, inset: image.Pt(8, 8)}
+	l.content.Bounds = image.Rect(0, 0, 42*32, 32*32)
+	sheet := image.Pt(40*8, 30*8)
+	for _, tc := range []struct {
+		viewport      image.Rectangle
+		columns, rows string
+	}{
+		{image.Rect(0, 0, 32, 32), "No columns in view", "No rows in view"},
+		{image.Rect(0, 0, 64, 64), "Column 0", "Row 0"},
+		{image.Rect(63, 95, 65, 97), "Columns 0–1", "Rows 1–2"},
+		{image.Rect(64, 96, 128, 160), "Columns 1–2", "Rows 2–3"},
+		{image.Rect(39*32, 29*32, 42*32, 32*32), "Columns 38–39", "Rows 28–29"},
+		{image.Rect(41*32, 31*32, 42*32, 32*32), "No columns in view", "No rows in view"},
+		{image.Rect(0, 64, 32, 96), "No columns in view", "Row 1"},
+		{image.Rect(64, 0, 96, 32), "Column 1", "No rows in view"},
+	} {
+		l.panel.Viewport = tc.viewport
+		if got := l.scrollStatus(sheet, true); got != tc.columns {
+			t.Errorf("viewport %v: %q, want %q", tc.viewport, got, tc.columns)
+		}
+		if got := l.scrollStatus(sheet, false); got != tc.rows {
+			t.Errorf("viewport %v: %q, want %q", tc.viewport, got, tc.rows)
+		}
+	}
+}
+
+func TestPencilHoverCoordinates(t *testing.T) {
+	face, err := ui.DefaultFont()
+	if err != nil {
+		t.Fatal(err)
+	}
+	e := editor{face: face}
+	for _, width := range []int{600, 380} {
+		status := e.pencilStatus(image.Pt(319, 239), 2, "Ink 1 matches", "0 · Primary", width)
+		for _, part := range []string{"39,29", "319,239", "Ink 1 matches", "0 · Primary"} {
+			if !strings.Contains(status, part) {
+				t.Errorf("width %d: missing %q in %q", width, part, status)
+			}
+		}
+	}
+}

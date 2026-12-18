@@ -47,7 +47,7 @@ func shortcutScopes() map[string]shortcutScope {
 	add(desktop, "project.save project.open_folder emulator.restart")
 	add(documents, "undo redo")
 	add(desktop|textScope|tileImport, "cancel confirm")
-	add(textScope, "text.select_all text.paste text.backspace text.delete text.left text.right text.home text.end")
+	add(textScope, "text.select_all text.copy text.paste text.backspace text.delete text.left text.right text.home text.end")
 	add(tileImport, "tile.import.erase tile.import.clear tile.import.select_all tile.import.next tile.import.previous tile.import.activate tile.import.line tile.import.wand tile.import.fill tile.import.select tile.import.select_tiles")
 	add(tileModes, "tile.zoom_in tile.zoom_out")
 	add(tileEdit, "tile.navigate.left tile.navigate.right tile.navigate.up tile.navigate.down")

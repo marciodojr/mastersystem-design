@@ -29,5 +29,10 @@ func ReadInput() interaction.Input {
 	for _, k := range inpututil.AppendJustPressedKeys(nil) {
 		in.Keys = append(in.Keys, k.String())
 	}
+	// AppendInputChars reports typed keys, not clipboard contents. Some hosts
+	// include the printable shortcut letter alongside Ctrl+V or Cmd+V.
+	if in.Primary && in.Pressed("text.paste") && len(in.Text) == 1 && (in.Text[0] == 'v' || in.Text[0] == 'V') {
+		in.Text = nil
+	}
 	return in
 }

@@ -16,8 +16,24 @@ func (l editorLayout) cell(c image.Point) (image.Point, bool) {
 	return c.Sub(l.content.Bounds.Min).Div(l.pixelSize).Sub(l.inset), c.In(l.content.Bounds) && c.In(l.panel.Viewport)
 }
 
+// Keep the original ratio across zoom steps. Rescaling the rounded position
+// from the previous frame moves the artwork on each round trip.
+type zoomAnchor struct {
+	cursor, position image.Point
+	scale            int
+}
+
+func (z *zoomAnchor) positionAt(cursor, position image.Point, from, to int) image.Point {
+	// Moving the pointer, panning or hitting a scroll limit can change the anchor.
+	if z.scale == 0 || z.cursor != cursor || z.position.Mul(from).Div(z.scale) != position {
+		*z = zoomAnchor{cursor: cursor, position: position, scale: from}
+	}
+	return z.position.Mul(to).Div(z.scale)
+}
+
 func (e *editor) zoomAt(l editorLayout, anchor image.Point, delta int) {
 	if delta == 0 {
+		e.zoomAnchor = zoomAnchor{}
 		e.zoomStep = 0
 		e.pixelOffset = image.Point{}
 		e.panned = false
@@ -25,7 +41,7 @@ func (e *editor) zoomAt(l editorLayout, anchor image.Point, delta int) {
 		return
 	}
 	e.zoomStep = min(160, max(1, l.pixelSize+delta*max(1, l.pixelSize/8)))
-	pos := anchor.Sub(l.content.Bounds.Min).Mul(e.zoomStep).Div(l.pixelSize)
+	pos := e.zoomAnchor.positionAt(anchor, anchor.Sub(l.content.Bounds.Min), l.pixelSize, e.zoomStep)
 	size := e.region().bounds().Size().Add(l.inset.Mul(2)).Mul(e.zoomStep)
 	desired := anchor.Sub(pos)
 	next := l.panel.Content(size, l.panel.Viewport.Min.Sub(desired))
@@ -186,17 +202,31 @@ func (e *editor) drawTileCanvas(s *ebiten.Image, l editorLayout) {
 	var inkColor byte
 	cell, hover := l.cell(e.cursor)
 	hover = hover && (a.occupied(cell) || e.canGrow()) && !e.pixelScroll.Dragging()
-	if hover && !a.occupied(cell) {
+	if e.pixelScroll.Dragging() {
+		status = l.scrollStatus(a.bounds().Size(), e.pixelScroll.DraggingHorizontal())
+	} else if e.canvasPan.Active() {
+		status = tileLabels["panning"]
+		if hover {
+			status += fmt.Sprintf(" · Tile (%d,%d)", cell.X>>3, cell.Y>>3)
+		}
+		hover = false
+	} else if hover && !a.occupied(cell) {
 		status += fmt.Sprintf("     Grow sheet · Tile %d,%d", cell.X>>3, cell.Y>>3)
 	} else if hover {
 		if e.sheet != nil && e.usesInkBrush() && !e.spritePreview() && !e.gesture.Active() && cell.In(a.area()) && e.selectedPixel(cell) {
 			i := cell.Y/8*a.columns + cell.X/8
 			result, color, ok := e.brushFeedback(cell)
-			status = fmt.Sprintf("Tile (%d,%d) · Index %X · %s · %s", cell.X/8, cell.Y/8, *a.pixel(e.paintTiles(), cell), result, e.slotLabel(int(e.sheet.layout.Cells[i].Palette)))
 			if ok {
 				inkColor = color
 				chip = box(panel.Status.Min.X, panel.Status.Min.Y+(panel.Status.Dy()-16)/2, 16, 16)
 				panel.Status.Min.X += 22
+			}
+			index := *a.pixel(e.paintTiles(), cell)
+			palette := e.slotLabel(int(e.sheet.layout.Cells[i].Palette))
+			if e.tool == "pencil" {
+				status = e.pencilStatus(cell, index, result, palette, panel.Status.Dx())
+			} else {
+				status = fmt.Sprintf("Tile (%d,%d) · Index %X · %s · %s", cell.X/8, cell.Y/8, index, result, palette)
 			}
 		} else if e.sheet != nil && a.selection.Empty() {
 			slot := int(e.sheet.layout.Cells[cell.Y/8*a.columns+cell.X/8].Palette)
@@ -308,6 +338,37 @@ func (e *editor) drawTileCanvas(s *ebiten.Image, l editorLayout) {
 		tip := e.tipBounds(cell)
 		theme.DrawCanvasHover(v, origin.Add(tip.Min.Mul(z)), tip.Dx()*z)
 	}
+}
+
+func (e *editor) pencilStatus(cell image.Point, index byte, ink, palette string, width int) string {
+	face := &text.GoTextFace{Source: e.face, Size: ui.DropdownFontSize}
+	label := fmt.Sprintf(tileLabels["pencil_status"], cell.X/8, cell.Y/8, cell.X, cell.Y, index, ink, palette)
+	if text.Advance(label, face) <= float64(width) {
+		return label
+	}
+	compact := fmt.Sprintf(tileLabels["pencil_status_compact"], cell.X/8, cell.Y/8, cell.X, cell.Y, index, ink, palette)
+	return ui.ShortLabel(face, compact, width)
+}
+
+func (l editorLayout) scrollStatus(pixels image.Point, horizontal bool) string {
+	visible := l.panel.Viewport.Intersect(l.content.Bounds)
+	first, _ := l.cell(visible.Min)
+	// Max is exclusive. Include a partially visible tile but not the next one.
+	last, _ := l.cell(visible.Max.Sub(image.Pt(1, 1)))
+	start, end, extent := first.Y, last.Y, pixels.Y
+	unit := "row"
+	if horizontal {
+		start, end, extent = first.X, last.X, pixels.X
+		unit = "column"
+	}
+	lo, hi := max(0, start>>3), min(extent/8-1, end>>3)
+	if visible.Empty() || lo > hi {
+		return tileLabels["no_"+unit+"s"]
+	}
+	if lo == hi {
+		return strings.ReplaceAll(tileLabels["visible_"+unit], "{index}", strconv.Itoa(lo))
+	}
+	return strings.NewReplacer("{first}", strconv.Itoa(lo), "{last}", strconv.Itoa(hi)).Replace(tileLabels["visible_"+unit+"s"])
 }
 
 func (e *editor) sheetTitleHint(title string) string {

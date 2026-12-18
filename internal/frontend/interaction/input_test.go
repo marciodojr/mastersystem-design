@@ -106,6 +106,20 @@ func TestWheelGestures(t *testing.T) {
 	}
 }
 
+func TestCopyShortcutKeepsTextSelection(t *testing.T) {
+	bindTestInput(t)
+	shortcuts["text.copy"] = []chord{{key: "C", ctrl: true}}
+	var field TextInput
+	field.SelectAll("def")
+	value, captured := field.Edit(Input{Primary: true, Keys: []string{"C"}, Text: []rune("c")}, "def", 96, nil)
+	if a, b := field.Selection(); !captured || value != "def" || a != 0 || b != 3 {
+		t.Fatal("Copy changed the selected query", value, a, b)
+	}
+	if next, _ := field.Edit(Input{Text: []rune("c")}, value, 96, nil); next != "c" {
+		t.Fatal("ordinary typing should replace the selection")
+	}
+}
+
 func TestTextSelection(t *testing.T) {
 	bindTestInput(t)
 	shortcuts["text.select_all"] = []chord{{key: "A", ctrl: true}}

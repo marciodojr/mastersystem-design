@@ -61,9 +61,13 @@ func (w *workspace) drawImport(screen *ebiten.Image) {
 		ui.FillRect(screen, r, theme.Panel)
 	}
 	w.tiles.DrawImportRail(screen, l.rail, w.Events.Cursor)
+	activeTool := a.tool
+	if a.rangeSelection {
+		activeTool = "selectTiles"
+	}
 	for i, id := range l.tools {
 		r := l.controls[id]
-		selected := id == a.tool || id == "lines" && !a.hideGrid || id == "origins" && a.showOrigins || id == "useCrop"
+		selected := id == activeTool || id == "lines" && !a.hideGrid || id == "origins" && a.showOrigins || id == "useCrop"
 		if a.tool == "line" || a.tool == "wand" {
 			tiles := a.selectionStep() == 8
 			selected = selected || (id == "selectTiles" && tiles) || (id == "selectPixels" && !tiles)

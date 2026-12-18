@@ -1380,3 +1380,52 @@ func TestImportCancelTileToggleDrag(t *testing.T) {
 		})
 	}
 }
+
+func TestImportCancelShiftRange(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		held bool
+	}{{"Shift held", true}, {"Shift released", false}} {
+		t.Run(tc.name, func(t *testing.T) {
+			w := openGraphicsFixture(t, "gopickuproom")
+			w.selectArtwork(importFixture(t, w))
+			a := w.importer
+			l := a.layout(w.Size)
+			importClick(t, w, l.controls["native"].Min.Add(image.Pt(4, 4)))
+			b, z := a.gridBounds(l.grid)
+			point := func(x int) image.Point { return b.Min.Add(image.Pt(x*z, z)) }
+			w.updateImport(interaction.Input{Keys: []string{"M"}})
+			importClick(t, w, point(2))
+			press := interaction.Input{Cursor: point(4), Shift: true, Left: interaction.Button{Clicked: true, Down: true}}
+			drag := interaction.Input{Cursor: point(10), Shift: true, Left: interaction.Button{Down: true}}
+			release := interaction.Input{Cursor: point(10)}
+			w.updateImport(press)
+			w.updateImport(drag)
+			if len(a.previewCells) != 2 || a.selectionStep() != 8 {
+				t.Fatal("expected two-tile preview", a.previewCells)
+			}
+			w.updateImport(interaction.Input{Cursor: point(10), Shift: tc.held, Keys: []string{"Escape"}, Left: drag.Left})
+			w.updateImport(release)
+			if a.tool != "selectPixels" || a.tileSelection || a.selectionStep() != 1 || !a.selectionPreview.Empty() || len(a.selection) != 1 || !a.selection[image.Pt(2, 1)] {
+				t.Fatalf("lost pixel selection after Escape: %s %v", a.tool, a.selection)
+			}
+			importClick(t, w, point(5))
+			if len(a.selection) != 1 || !a.selection[image.Pt(5, 1)] || a.draftHistory.Len(false) != 0 || w.hasUnsavedChanges() {
+				t.Fatal("next click must select only one pixel")
+			}
+			w.updateImport(interaction.Input{Keys: []string{"Delete"}})
+			for _, key := range []string{"Z", "Y"} {
+				w.updateImport(interaction.Input{Primary: true, Keys: []string{key}})
+				if len(a.selection) != 1 || !a.selection[image.Pt(5, 1)] || (len(a.edits) == 0) != (key == "Z") {
+					t.Fatalf("Ctrl+%s lost the selected pixel or draft edit", key)
+				}
+			}
+			w.updateImport(press)
+			w.updateImport(drag)
+			w.updateImport(release)
+			if a.tool != "selectTiles" || !a.tileSelection || len(a.selection) != 2 || !a.selection[image.Pt(1, 0)] {
+				t.Fatal("normal release must commit the tile range", a.selection)
+			}
+		})
+	}
+}

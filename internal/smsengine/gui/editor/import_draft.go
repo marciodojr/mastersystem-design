@@ -17,6 +17,7 @@ type importDraft struct {
 	draftHistory     edit.History[[]artwork.Correction]
 	selection        map[image.Point]bool
 	selectionToggle  bool
+	rangeSelection   bool
 	selectionAnchor  image.Point
 	selectionPreview image.Rectangle
 }
@@ -42,13 +43,19 @@ func (a *artImport) selecting() bool {
 	return a.tool == "selectPixels" || a.tool == "selectTiles" || a.tool == "line" || a.tool == "wand"
 }
 func (a *artImport) selectionStep() int {
-	if a.tool == "selectTiles" || a.tool == "line" && a.tileSelection {
+	if a.rangeSelection || a.tool == "selectTiles" || a.tool == "line" && a.tileSelection {
 		return 8
 	}
 	return 1
 }
 func (a *artImport) clearSelection() {
 	a.selection = nil
+	a.cancelSelectionPreview()
+}
+
+func (a *artImport) cancelSelectionPreview() {
+	a.rangeSelection = false
+	a.selectionToggle = false
 	a.previewCells = nil
 	a.selectionPreview = image.Rectangle{}
 }
@@ -70,10 +77,12 @@ func (a *artImport) previewSelection(p image.Point) {
 }
 
 func (a *artImport) commitSelection() {
+	if a.rangeSelection {
+		a.tool = "selectTiles"
+		a.tileSelection = true
+	}
 	a.selection = a.previewCells
-	a.previewCells = nil
-	a.selectionPreview = image.Rectangle{}
-	a.selectionToggle = false
+	a.cancelSelectionPreview()
 }
 
 func (a *artImport) fillCells(cells map[image.Point]bool, step int, index byte, outline bool) {

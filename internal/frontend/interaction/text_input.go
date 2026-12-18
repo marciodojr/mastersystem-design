@@ -119,6 +119,9 @@ func (field *TextInput) Edit(in Input, value string, maxLength int, accept func(
 		}
 	}
 	switch {
+	case in.Pressed("text.copy"):
+		// Desktop input may include the shortcut letter as typed text.
+		return value, true
 	case in.Pressed("text.select_all"):
 		field.SelectAll(value)
 		return value, true

@@ -28,6 +28,7 @@ type tileSession struct {
 	pixelOffset   image.Point
 	panned        bool
 	zoomShift     image.Point
+	zoomAnchor    zoomAnchor
 	pixelScroll   ui.CanvasScroll
 	secondary     byte
 	colors        colorPanel
@@ -151,7 +152,9 @@ func (editor *editor) UpdateAt(x, y int) error {
 	}
 	if editor.gesture.Active() {
 		cancel := editor.Events.Pressed("cancel")
-		if editor.selecting() {
+		if editor.stroke.rangeSelection {
+			cancel = editor.Events.CancelGesture("tile.range_selection")
+		} else if editor.selecting() {
 			cancel = editor.Events.CancelGesture("tile.toggle_selection")
 		}
 		if cancel {
