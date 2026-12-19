@@ -19,7 +19,6 @@ func (room *Room) HistoryButtons(toolbar ui.EditorToolbar) (image.Rectangle, ima
 }
 
 type Snapshot struct {
-	palette   *mapPaletteEdit
 	Layers    tilemap.Layers
 	selection map[image.Point]bool
 	Revision  uint64
@@ -102,14 +101,8 @@ func (room *Room) RestoreHistory(redo bool) {
 
 func (room *Room) moveHistory(redo bool, w *Editor) error {
 	return room.History.Move(redo, func(state Snapshot) (Snapshot, func(), error) {
-		if w != nil && w.RoomCount() > 1 && state.palette == nil && state.Layers.Visual == nil {
+		if w != nil && w.RoomCount() > 1 && state.Layers.Visual == nil {
 			return Snapshot{}, nil, edit.ErrHistoryConflict
-		}
-		if state.palette != nil {
-			if w == nil {
-				return Snapshot{}, nil, edit.ErrHistoryConflict
-			}
-			return w.prepareMapPalette(*state.palette)
 		}
 		return room.Snapshot(), func() {
 			room.ClearSelection()
@@ -145,5 +138,11 @@ func (w *Editor) drawRoomHistory(screen *ebiten.Image, toolbar ui.EditorToolbar)
 	for i, rect := range [...]image.Rectangle{undo, redo} {
 		canEdit := w.Module.Commands.Enabled(MapHistoryCommand(i == 1))
 		w.DrawHistoryButton(screen, rect, i == 1, canEdit, []string{"Undo", "Redo"}[i])
+	}
+}
+
+func (w *Editor) RestoreMapHistory(redo bool) {
+	if err := w.Room.moveHistory(redo, w); err != nil {
+		w.Warn(err)
 	}
 }

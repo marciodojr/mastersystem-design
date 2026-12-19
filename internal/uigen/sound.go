@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-type soundControl struct{ Action, Label, Icon string }
+type soundControl struct{ Action, Label, Icon, Hint string }
 type soundInput struct{ Type, Binding, Placeholder string }
 type soundSurface struct {
 	Title   string
@@ -70,7 +70,7 @@ func generateSound(data []byte) ([]byte, error) {
 				return nil, fmt.Errorf("invalid %s icon %q", g.name, b.Icon)
 			}
 			ids = slices.Delete(ids, i, i+1)
-			fmt.Fprintf(&out, "{action:%q,label:%q,icon:%q},\n", b.Action, b.Label, b.Icon)
+			fmt.Fprintf(&out, "{action:%q,label:%q,icon:%q,hint:%q},\n", b.Action, b.Label, b.Icon, b.Hint)
 		}
 		out.WriteString("}\n")
 	}

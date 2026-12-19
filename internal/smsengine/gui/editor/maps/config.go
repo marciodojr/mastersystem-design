@@ -59,13 +59,12 @@ type mapSection struct {
 }
 
 type mapBrushControl struct {
-	Action, Icon   int
-	Label, Tooltip string
+	Action                    int
+	Tooltip, SelectionTooltip string
 }
 
 type PanelDefinition struct {
 	BrushAttributes []mapBrushAttributeRow
-	BrushNavigation []mapBrushStep
 
 	TilesetControls             []mapTilesetControl
 	PaintTargets                []mapPaintTarget
@@ -90,21 +89,16 @@ const (
 )
 
 type mapBrushAttributeRow struct {
-	Attribute MapBrushAttribute
-	Label     string
-	Choices   [2]string
-}
-
-type mapBrushStep struct {
-	Direction int
-	Label     string
+	Attribute      MapBrushAttribute
+	Label          string
+	Choices, Hints [2]string
 }
 
 type mapTilesetOption uint8
 
 const (
 	tilesetGrid mapTilesetOption = iota
-	tilesetIDs
+	tilesetSkip
 )
 
 type mapTilesetControl struct {
@@ -293,11 +287,11 @@ func (w *Editor) PanelReadOnlyValue(id string) (any, bool) {
 		return nil, false
 	}
 	switch binding.Path {
-	case "room.selection.tile":
+	case "room.selection.group":
 		if binding.ValueType != "integer" {
 			return nil, false
 		}
-		return w.Room.Selected, true
+		return w.Room.groupIndex(), true
 	case "room.selection.transform":
 		if binding.ValueType != "string" {
 			return nil, false
@@ -314,8 +308,8 @@ func (w *Editor) PanelPredicate(id string) (bool, bool) {
 		return false, false
 	}
 	switch binding.Path {
-	case "room.selection.has_tiles":
-		return len(w.Room.PickerSlots) > 0, true
+	case "room.selection.has_groups":
+		return len(w.Room.filteredGroups) > 0, true
 	default:
 		return false, false
 	}
@@ -327,8 +321,8 @@ func (w *Editor) PanelCollection(id string) ([]int, bool) {
 		return nil, false
 	}
 	switch binding.Path {
-	case "room.tiles.available":
-		return slices.Clone(w.Room.PickerSlots), true
+	case "room.groups.available":
+		return slices.Clone(w.Room.filteredGroups), true
 	default:
 		return nil, false
 	}
@@ -339,10 +333,10 @@ func (w *Editor) PanelSelection(id string) (int, bool) {
 	if !ok || binding.Kind != "selection" || binding.ValueType != "integer" || binding.Access != "editable" {
 		return 0, false
 	}
-	if _, ok := w.PanelCollection(binding.Options); !ok || binding.Path != "room.selection.tile" {
+	if _, ok := w.PanelCollection(binding.Options); !ok || binding.Path != "room.selection.group" {
 		return 0, false
 	}
-	return w.Room.Selected, true
+	return w.Room.groupIndex(), true
 }
 
 func (w *Editor) SetPanelSelection(id string, value int) bool {
@@ -355,7 +349,7 @@ func (w *Editor) SetPanelSelection(id string, value int) bool {
 	if !slices.Contains(options, value) || selected == value && w.Room.Transform == tilemap.Identity {
 		return false
 	}
-	w.Room.Selected = value
+	w.Room.useGroup(value)
 	w.Room.Transform = tilemap.Identity
 	w.Room.Redraw = true
 	return true

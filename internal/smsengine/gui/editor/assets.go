@@ -1,6 +1,7 @@
 package editor
 
 import (
+	"fmt"
 	"log/slog"
 	"maps"
 	"path/filepath"
@@ -75,9 +76,11 @@ func (w *workspace) open(dir string) error {
 	}
 	w.project, w.name = p, cfg.Name
 	w.tiles, w.sound = tileView, soundView
-	w.tiles.OnImportArtwork(w.startImport)
-	w.tiles.OnSheetEdit(w.checkSheet)
-	w.tiles.OnSheetPlacement(w.beginSelectionPlacement)
+	w.tiles.OnImportArtwork(w.startImport, func() bool {
+		return w.importer != nil && w.importer.hidden
+	})
+	w.tiles.OnSearchEdit(w.History.RecordSearch)
+	w.tiles.OnOpenPalette(w.openTilePalette)
 	w.bindEditors()
 	size := w.ContentBounds().Size()
 	w.tiles.Layout(size.X, size.Y)
@@ -86,7 +89,8 @@ func (w *workspace) open(dir string) error {
 		library = *cfg.ActorLibrary
 	}
 	w.actors = actorview.State{Library: library, Zoom: 4, Part: -1, Snap: true}
-	w.Map.OpenRooms(rooms, tiles)
+	initialGraphics, _ := w.tiles.Snapshot()
+	w.Map.OpenRooms(rooms, initialGraphics)
 	if w.Map.Room.AlternatePalette != nil {
 		w.tiles.SetAlternatePalette(*w.Map.Room.AlternatePalette)
 	}
@@ -95,11 +99,12 @@ func (w *workspace) open(dir string) error {
 	}
 	w.palettes = palettes.Editor{
 		Face: w.Face, Modes: shell.PaletteModes, BrowserHeight: shell.PaletteBrowserHeight,
-		Install: w.installPalettes, Graphics: w.tiles.Snapshot,
+		Install: w.installPalettes, Graphics: w.tiles.Snapshot, RoomPreview: w.palettePreview,
 		Sprites: func() []actor.Sprite { return w.actors.Library.Sprites },
 		Notify:  w.Logs.Notifier("PALETTES"), Catalog: *cfg.Palettes,
 		Library: assetlibrary.Library{Dir: sharedDir},
 	}
+	w.tiles.SetPalettes(&w.palettes.Catalog)
 	for i, pattern := range tiles.Tiles {
 		if slices.ContainsFunc(pattern[:], func(c byte) bool { return c != pattern[0] }) {
 			w.palettes.Sample = i
@@ -115,19 +120,7 @@ func (w *workspace) open(dir string) error {
 	})
 	w.tiles.OnTilesChanged(w.Map.TilesChanged)
 	w.tiles.OnTilesChanged(w.spriteTilesChanged)
-	w.tiles.SetTileChangeHandlers(func(from, to int) bool {
-		for i := range w.Map.RoomCount() {
-			if !w.Map.RoomAt(i).CanSwap(from, to) {
-				return false
-			}
-		}
-		for i := range w.Map.RoomCount() {
-			w.Map.RoomAt(i).Swap(from, to)
-		}
-		w.actors.Swap(from, to)
-		w.History.ClearActorHistory()
-		return true
-	}, func() int {
+	w.tiles.SetTileChangeHandlers(func() int {
 		if w.Map.Room.Visual != nil {
 			return tilemap.PatternLimit
 		}
@@ -202,6 +195,19 @@ func (w *workspace) save() error {
 	cfg.Effects = maps.Clone(w.History.Bindings)
 	if err := w.project.SaveConfig(cfg); err != nil {
 		return err
+	}
+	if w.tiles.HasUnsavedChanges() {
+		for _, set := range tiles.Catalog.Sets {
+			if _, ok := tiles.SheetFor(set.ID); !ok || !w.tiles.SheetChanged(set.ID) {
+				continue
+			}
+			if u, err := tiles.SheetUsage(set.ID); err == nil {
+				w.Logs.Event(slog.LevelInfo, "TILES", "Saved artwork", slog.String("set", set.Name), slog.Int("cells", u.Cells), slog.Int("unique", u.Unique), slog.Int("reused", u.Cells-u.Unique), slog.Int("flipped", u.Flipped))
+			}
+		}
+	}
+	if usage, err := cfg.BackgroundUsage(); err == nil && usage.Slots > cfg.PatternLimit() {
+		w.Logs.Warn(fmt.Errorf("Artwork saved. ROM needs %d pattern slots, limit %d", usage.Slots, cfg.PatternLimit()))
 	}
 	w.tiles.MarkSaved()
 	w.actors.Dirty = false

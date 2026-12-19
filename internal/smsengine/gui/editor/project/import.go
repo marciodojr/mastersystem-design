@@ -49,7 +49,7 @@ func ReviewArtwork(cfg Config, data []byte, request ArtworkImport) (*ArtworkRevi
 	}
 	recipe.Palette = pair[recipe.Slot]
 	recipe.Corrections = slices.Clone(recipe.Corrections)
-	result, source, err := artwork.ConvertWithSource(data, nil, recipe, nil)
+	result, source, err := artwork.ImportSheet(data, recipe)
 	if err != nil {
 		return nil, err
 	}

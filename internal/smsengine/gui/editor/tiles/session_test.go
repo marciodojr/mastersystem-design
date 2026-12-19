@@ -26,6 +26,7 @@ func TestFitIsLocalToTileSessionAndMode(t *testing.T) {
 	first.Layout(1280, 720)
 	second.Layout(1280, 720)
 	offset := image.Pt(10, 15)
+	second.showRoom = true
 	second.selectedColor = 4
 	second.roomZoom, second.previewOffset = 90, offset
 	first.zoomStep, first.pixelOffset, first.zoomShift = 100, offset, offset
@@ -68,7 +69,7 @@ func clickFit(t *testing.T, e *editor) {
 	t.Helper()
 	l := e.layout()
 	var bounds image.Rectangle
-	e.actions(l, func(a tileAction, r image.Rectangle, menu bool) {
+	e.actions(l, func(a tileAction, r image.Rectangle) {
 		if a.id == "fit" {
 			bounds = r
 		}

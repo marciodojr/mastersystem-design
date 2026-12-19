@@ -8,19 +8,23 @@ import (
 // TileID and SetID identify editable assets within one project.
 type TileID uint64
 type SetID uint64
+type PaletteID uint64
 
 // TileSet names a collection. Its members are ordered by their project slots.
 type TileSet struct {
-	ID                SetID     `json:"id"`
-	Name              string    `json:"name"`
-	LibraryID         string    `json:"libraryId,omitempty"`
-	PreviewPaletteIDs [2]string `json:"previewPaletteIds,omitzero"`
+	ID                SetID        `json:"id"`
+	Name              string       `json:"name"`
+	LibraryID         string       `json:"libraryId,omitempty"`
+	PaletteIDs        [2]PaletteID `json:"paletteIds,omitzero"`
+	PreviewPaletteIDs [2]string    `json:"previewPaletteIds,omitzero"`
 }
 
 // TileSlot links a project pattern slot to its persistent tile and set identities.
 type TileSlot struct {
 	ID  TileID `json:"id"`
 	Set SetID  `json:"set"`
+	// SheetOnly permits build-time reuse in the unpinned suffix of the catalog.
+	SheetOnly bool `json:"sheetOnly,omitempty"`
 }
 
 // Catalog stores editable metadata alongside the existing ROM slot order.
@@ -63,7 +67,7 @@ func (project Project) SetForSlot(index int) TileSet {
 
 // AddTiles appends patterns without moving existing hardware slots.
 func (project *Project) AddTiles(set SetID, patterns []Tile) error {
-	if len(patterns) > MaxTiles-len(project.Tiles) {
+	if len(patterns) > 0 && len(patterns) > MaxTiles-len(project.Tiles) {
 		return fmt.Errorf("adding these tiles would exceed %d pattern slots", MaxTiles)
 	}
 	project.EnsureCatalog()
@@ -130,48 +134,51 @@ func (project *Project) DuplicateSet(source SetID, name string) error {
 		return fmt.Errorf("select a tile set to duplicate")
 	}
 	project.EnsureCatalog()
-	patterns := project.CopySet(source).Tiles
-	sheet, _ := project.SheetFor(source)
-	if TileID(len(sheet.Stored)+len(patterns)) > ^TileID(0)-project.Catalog.NextID {
+	snapshot := project.CopySetWithSheet(source)
+	sheet, _ := snapshot.SheetFor(source)
+	if TileID(len(sheet.Stored)+len(snapshot.Tiles)) > ^TileID(0)-project.Catalog.NextID {
 		return fmt.Errorf("tile identity range exhausted")
 	}
-	if len(patterns) == 0 && len(sheet.Stored) == 0 {
+	if len(snapshot.Tiles) == 0 && len(sheet.Stored) == 0 {
 		return fmt.Errorf("the selected tile set has no tiles to duplicate")
 	}
 	duplicate := TileSet{Name: name}
-	for _, set := range project.Catalog.Sets {
-		if set.ID == source {
-			duplicate.PreviewPaletteIDs = set.PreviewPaletteIDs
-			break
-		}
+	if snapshot.Catalog != nil {
+		duplicate.PaletteIDs = snapshot.Catalog.Sets[0].PaletteIDs
+		duplicate.PreviewPaletteIDs = snapshot.Catalog.Sets[0].PreviewPaletteIDs
 	}
-	slots := project.AppendSetSlots(nil, source, len(project.Tiles))
+	if sheet.Set != 0 && (len(project.Tiles)+len(snapshot.Tiles) > MaxTiles || project.HasMovableTail()) {
+		return project.copyToStorage(duplicate, snapshot)
+	}
 	first := len(project.Tiles)
-	if err := project.appendSet(duplicate, patterns); err != nil {
+	if err := project.appendSet(duplicate, snapshot.Tiles); err != nil {
 		return err
 	}
-	for _, sheet := range project.Catalog.Sheets {
-		if sheet.Set != source {
-			continue
-		}
-		ids := make(map[TileID]TileID, len(slots))
-		for i, slot := range slots {
-			ids[project.Catalog.Slots[slot].ID] = project.Catalog.Slots[first+i].ID
-		}
-		sheet = sheet.clone()
-		sheet.Set = project.Catalog.Sets[len(project.Catalog.Sets)-1].ID
-		for i, item := range sheet.Stored {
-			ids[item.ID] = project.Catalog.NextID
-			sheet.Stored[i].ID = project.Catalog.NextID
-			project.Catalog.NextID++
-		}
-		for i := range sheet.Cells {
-			sheet.Cells[i].TileID = ids[sheet.Cells[i].TileID]
-		}
-		project.Catalog.Sheets = append(project.Catalog.Sheets, sheet)
-		break
-	}
+	project.copySheet(snapshot, first)
 	return nil
+}
+
+// copySheet remaps a single set's pattern references to the newly appended
+// slots. Its group IDs and rectangles are already relative to that sheet.
+func (project *Project) copySheet(source Project, first int) {
+	if source.Catalog == nil || len(source.Catalog.Sheets) == 0 {
+		return
+	}
+	sheet := source.Catalog.Sheets[0].clone()
+	ids := make(map[TileID]TileID, len(source.Catalog.Slots))
+	for i, slot := range source.Catalog.Slots {
+		ids[slot.ID] = project.Catalog.Slots[first+i].ID
+	}
+	sheet.Set = project.Catalog.Sets[len(project.Catalog.Sets)-1].ID
+	for i, item := range sheet.Stored {
+		ids[item.ID] = project.Catalog.NextID
+		sheet.Stored[i].ID = project.Catalog.NextID
+		project.Catalog.NextID++
+	}
+	for i := range sheet.Cells {
+		sheet.Cells[i].TileID = ids[sheet.Cells[i].TileID]
+	}
+	project.Catalog.Sheets = append(project.Catalog.Sheets, sheet)
 }
 
 func (project *Project) appendSet(set TileSet, patterns []Tile) error {
@@ -306,4 +313,42 @@ func (project Project) WithoutSlots(slots []int) (Project, SlotRemap, error) {
 	}
 	project.Tiles, project.Catalog = patterns, catalog
 	return project, remap, nil
+}
+
+// HasMovableTail reports whether appending fixed slots would pin artwork
+// currently eligible for reuse by the ROM builder.
+func (p Project) HasMovableTail() bool {
+	return p.Catalog != nil && len(p.Catalog.Slots) > 0 && p.Catalog.Slots[len(p.Catalog.Slots)-1].SheetOnly
+}
+
+// copyToStorage gives the copy private identities without pinning the
+// previous sheets or requiring room in the hardware pattern table.
+func (p *Project) copyToStorage(set TileSet, source Project) error {
+	next := p.Clone()
+	if err := next.appendSet(set, nil); err != nil {
+		return err
+	}
+	sheet := source.Catalog.Sheets[0].clone()
+	sheet.Set = next.Catalog.Sets[len(next.Catalog.Sets)-1].ID
+	sheet.Stored = nil
+	patterns := source.patterns(source.Catalog.Sheets[0])
+	ids := map[TileID]TileID{}
+	for i, c := range sheet.Cells {
+		id, found := ids[c.TileID]
+		if !found {
+			var err error
+			id, err = next.storeArtwork(&sheet, *patterns[c.TileID])
+			if err != nil {
+				return err
+			}
+			ids[c.TileID] = id
+		}
+		sheet.Cells[i].TileID = id
+	}
+	next.replaceSheet(sheet)
+	if err := next.Validate(); err != nil {
+		return err
+	}
+	*p = next
+	return nil
 }

@@ -29,22 +29,15 @@ func (e *editor) selectEffect(index int) {
 func (e *editor) drawEffectName(screen *ebiten.Image) {
 	effectNameField := e.layout().name()
 	ui.CursorTarget(screen, effectNameField, ebiten.CursorShapeText)
+	ui.Hint(screen, effectNameField, "Rename this sound effect")
 	name := e.effect().Name
 	textRight := effectNameField.Max.X - 68
-	foreground, background := buttonTheme.Text, buttonTheme.Control
 	if e.nameEdit != nil {
-		name = *e.nameEdit
-		textRight = effectNameField.Max.X
-		if e.replaceName {
-			foreground, background = buttonTheme.Background, buttonTheme.Focus
-		}
+		buttonTheme.DrawTextInput(screen, e.face, effectNameField, e.nameInput, *e.nameEdit, "", true)
+		return
 	}
-	fill(screen, effectNameField, background)
-	if e.nameEdit == nil {
-		e.label(screen, soundLabels["rename"], textRight+6, effectNameField.Min.Y+7, ui.CompactFontSize, buttonTheme.Focus)
-	} else {
-		fill(screen, image.Rect(effectNameField.Min.X, effectNameField.Max.Y-2, effectNameField.Max.X, effectNameField.Max.Y), buttonTheme.Focus)
-	}
+	fill(screen, effectNameField, buttonTheme.Control)
+	e.label(screen, soundLabels["rename"], textRight+6, effectNameField.Min.Y+7, ui.CompactFontSize, buttonTheme.Focus)
 	const padding = 10
 	available := float64(textRight - effectNameField.Min.X - 2*padding)
 	size := ui.CompactFontSize
@@ -52,7 +45,7 @@ func (e *editor) drawEffectName(screen *ebiten.Image) {
 	if width, _ := text.Measure(name, face, 0); width > available {
 		size = int(float64(size) * available / width)
 	}
-	e.label(screen, name, effectNameField.Min.X+padding, effectNameField.Min.Y+(effectNameField.Dy()-size)/2, size, foreground)
+	e.label(screen, name, effectNameField.Min.X+padding, effectNameField.Min.Y+(effectNameField.Dy()-size)/2, size, buttonTheme.Text)
 }
 
 func (e *editor) clickEffect(cursor image.Point) bool {
@@ -72,7 +65,7 @@ func (e *editor) clickEffect(cursor image.Point) bool {
 	case cursor.In(l.name()):
 		name := e.effect().Name
 		e.nameEdit = &name
-		e.replaceName = true
+		e.nameInput.SelectAll(name)
 		e.report(interaction.ConfirmationHelp("Type a name and press {confirm}, or press {cancel} to cancel."), false)
 	case action != "":
 		e.execute("effect", action)
@@ -105,7 +98,7 @@ func (e *editor) addEffect() {
 		e.selectEffect(len(e.project.Effects) - 1)
 		e.changed()
 		e.nameEdit = &name
-		e.replaceName = true
+		e.nameInput.SelectAll(name)
 		e.report("Enter a name for the new effect.", false)
 		return
 	}
@@ -147,26 +140,8 @@ func (e *editor) editName() {
 	case e.Events.Pressed("confirm"):
 		e.commitName()
 		return
-	case e.Events.Pressed("text.select_all"):
-		e.replaceName = true
-	case e.Events.Pressed("text.backspace"):
-		length := len([]rune(*e.nameEdit))
-		if e.replaceName {
-			*e.nameEdit = ""
-		} else if length > 0 {
-			*e.nameEdit = string([]rune(*e.nameEdit)[:length-1])
-		}
-		e.replaceName = false
 	}
-	for _, char := range e.Events.Text {
-		if e.replaceName {
-			*e.nameEdit = ""
-			e.replaceName = false
-		}
-		if len(*e.nameEdit) < 25 {
-			*e.nameEdit += string(char)
-		}
-	}
+	*e.nameEdit, _ = ui.EditTextInput(e.face, &e.nameInput, e.Events, e.layout().name(), e.cursor, e.Events.Left.Clicked, *e.nameEdit, 25, nil)
 }
 
 func (e *editor) commitEdits() bool {

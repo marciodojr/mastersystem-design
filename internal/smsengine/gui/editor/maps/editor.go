@@ -3,7 +3,6 @@ package maps
 
 import (
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
-	"github.com/marciodojr/mastersystem-design/internal/romkit/projectassets"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/actorview"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/palettes"
@@ -14,13 +13,17 @@ import (
 
 type Editor struct {
 	*shell.State
-	SelectedTile    func() int
-	Actors          *actorview.State
-	Palettes        *palettes.Editor
-	Graphics        func() (tile.Project, [][]int)
-	ReadConfig      func() (project.Config, error)
-	Warn            func(error)
-	InstallPalettes func(projectassets.Palettes, int)
+	BrushConfig  func(tile.Project, [][]int) (project.Config, error)
+	CommitBrush  func(tile.Project) error
+	Actors       *actorview.State
+	Palettes     *palettes.Editor
+	Graphics     func() (tile.Project, [][]int)
+	ReadConfig   func() (project.Config, error)
+	Warn         func(error)
+	OpenPalette  func(slot, ink int)
+	AdoptArtwork func(tile.TileSet)
+	KeepAdapted  func(tile.Project, tile.SetID) error
+	comparison   *colorComparison
 
 	Module                   Module
 	Room                     Room
@@ -31,10 +34,13 @@ type Editor struct {
 
 var theme = ui.DefaultTheme()
 
-func (w *Editor) Activate() { w.Room.RevealPicker = true }
+func (w *Editor) Activate() {
+	w.Room.RevealPicker = true
+}
 func (w *Editor) Deactivate() {
 	w.Room.Scroll = ui.CanvasScroll{}
 	w.Room.Pan = ui.CanvasPan{}
+	w.closeComparison()
 	w.CancelMapTools()
 }
 

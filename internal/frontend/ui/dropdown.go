@@ -79,6 +79,11 @@ func (menu Dropdown) RowAt(cursor image.Point, count int) int {
 func (theme Theme) DrawDropdown(screen *ebiten.Image, source *text.GoTextFaceSource, menu Dropdown, label string, open bool) {
 	box := menu.trigger
 	Pointer(screen, box)
+	if open {
+		Hint(screen, box, "Close the list")
+	} else {
+		Hint(screen, box, "Show options for "+label)
+	}
 	FillRect(screen, box, theme.Background)
 	vector.StrokeRect(screen, float32(box.Min.X)+.5, float32(box.Min.Y)+.5, float32(box.Dx()-1), float32(box.Dy()-1), 1, theme.SecondaryText, false)
 	arrow := image.Rect(box.Max.X-dropdownArrowWidth-1, box.Min.Y+1, box.Max.X-1, box.Max.Y-1)
@@ -102,6 +107,7 @@ func (theme Theme) DrawDropdownOption(screen *ebiten.Image, source *text.GoTextF
 	}
 	bounds := menu.Row(index)
 	Pointer(screen, bounds)
+	Hint(screen, bounds, "Choose "+label)
 	clipped := screen.SubImage(bounds).(*ebiten.Image)
 	fill := theme.Control
 	if selected {
@@ -116,6 +122,8 @@ func (theme Theme) DrawDropdownCheckbox(screen *ebiten.Image, source *text.GoTex
 	bounds := menu.Row(index)
 	clipped := screen.SubImage(bounds).(*ebiten.Image)
 	FillRect(clipped, bounds, theme.Control)
+	Pointer(clipped, bounds)
+	Hint(clipped, bounds, "Toggle "+label)
 	bounds.Min.X += ButtonPadding
 	theme.DrawCheckbox(clipped, source, bounds, label, checked)
 }

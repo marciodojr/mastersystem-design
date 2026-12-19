@@ -1,6 +1,7 @@
 package editor
 
 import (
+	"log/slog"
 	"reflect"
 
 	"github.com/marciodojr/mastersystem-design/internal/edit"
@@ -32,16 +33,30 @@ func (w *workspace) startsEdit(clicked bool) bool {
 	return clicked || actorDelete || w.Events.Pressed("confirm")
 }
 
+func (w *workspace) historyInputAllowed() bool {
+	return !w.hasTextFocus() || (w.Tab == shell.TilesTab && w.tiles != nil && w.tiles.SearchFocused())
+}
+
 func (w *workspace) canRestore(redo bool) bool {
-	return !w.hasTextFocus() && w.History.CanRestore(w.historyKind(), redo)
+	return w.historyInputAllowed() && w.History.CanRestore(w.historyKind(), redo)
 }
 
 func (w *workspace) restore(redo bool) {
 	if !w.canRestore(redo) {
 		return
 	}
-	if err := w.History.Restore(w.historyKind(), redo); err != nil {
+	kind := w.historyKind()
+	search := kind == history.Tiles && w.History.NextIsSearch(redo)
+	if err := w.History.Restore(kind, redo); err != nil {
 		w.Logs.Warn(err)
+		return
+	}
+	if kind == history.Tiles && !search {
+		message := "Undid tile edit"
+		if redo {
+			message = "Redid tile edit"
+		}
+		w.Logs.Event(slog.LevelInfo, "TILES", message)
 	}
 }
 
@@ -80,6 +95,8 @@ func (w projectState) Capture(k history.Kind) *history.Checkpoint {
 		if len(w.palettes.Catalog.Slots) > 0 {
 			c.PrimaryID = w.palettes.Catalog.Slots[0]
 		}
+		c.Palettes = w.palettes.Catalog.Clone()
+		c.PaletteIndex = w.palettes.Selected
 		c.Tiles = w.tiles.CaptureHistory()
 		c.Rooms = w.RoomSnapshots()
 		fallthrough
@@ -112,17 +129,36 @@ func (w projectState) restoreActors(target history.Checkpoint) {
 func (w projectState) PrepareRestore(k history.Kind, target, expected history.Checkpoint) (func(bool), error) {
 	switch k {
 	case history.Palettes:
+		if w.tiles != nil {
+			g, _ := w.tiles.Snapshot()
+			if err := target.Palettes.ValidateSets(g); err != nil {
+				return nil, edit.ErrHistoryConflict
+			}
+		}
 		return func(bool) { w.palettes.Cancel(); w.installPalettes(target.Palettes.Clone(), target.PaletteIndex) }, nil
 	case history.Tiles:
+		if reflect.DeepEqual(target.Palettes, expected.Palettes) && len(w.palettes.Catalog.Slots) > 0 {
+			if err := w.palettes.Catalog.ValidateSets(target.Tiles.Project); err != nil {
+				return nil, edit.ErrHistoryConflict
+			}
+		}
 		restore, err := w.tiles.PrepareRestore(target.Tiles)
 		if err != nil {
 			return nil, err
 		}
 		return func(saved bool) {
+			if !reflect.DeepEqual(target.Palettes, expected.Palettes) {
+				w.installPalettes(target.Palettes.Clone(), target.PaletteIndex)
+			}
 			if target.ChangesReferences(expected) {
 				w.restoreReferences(target, expected)
 			}
 			restore(saved)
+			if target.ImportedSet != 0 {
+				w.tiles.RevealImportedSet(target.ImportedSet)
+			} else if expected.ImportedSet != 0 {
+				w.tiles.RestoreSheetQuery(target.ImportQuery)
+			}
 		}, nil
 	case history.Sound:
 		return func(saved bool) {
@@ -164,8 +200,6 @@ func (w projectState) restoreReferences(target, expected history.Checkpoint) {
 	if !reflect.DeepEqual(target.Actors, expected.Actors) {
 		w.restoreActors(target)
 	}
-	w.Map.Room.TileCount = len(target.Tiles.Project.Tiles)
-	w.Map.Room.Selected = min(w.Map.Room.Selected, w.Map.Room.TileCount-1)
-	w.actors.Pattern = min(w.actors.Pattern, w.Map.Room.TileCount-1)
+	w.actors.Pattern = min(w.actors.Pattern, len(target.Tiles.Project.Tiles)-1)
 	w.actors.Page = min(w.actors.Page, w.actors.Pattern/48)
 }

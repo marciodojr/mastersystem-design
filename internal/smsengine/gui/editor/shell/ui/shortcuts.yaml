@@ -6,6 +6,8 @@ shortcuts:
   cancel: [Escape]
   confirm: [Enter, NumpadEnter]
   text.select_all: [Ctrl+A]
+  text.copy: [Ctrl+C]
+  text.paste: [Ctrl+V, Shift+Insert]
   text.backspace: [Backspace]
   text.delete: [Delete]
   text.left: [Left]

@@ -5,6 +5,7 @@ import (
 	"image"
 
 	"github.com/marciodojr/mastersystem-design/internal/command"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tileui"
 )
 
@@ -14,6 +15,13 @@ func (mode tileMode) commandID(local string) string {
 }
 
 type tileCommand = command.Definition[*editorLayout]
+
+func (e *editor) selectAllStep() int {
+	if e.tool == "select_tiles" || e.tileSelection || e.art.step == tile.Side {
+		return tile.Side
+	}
+	return 1
+}
 
 func (e *editor) registerCommands() error {
 	var definitions []tileCommand
@@ -36,26 +44,80 @@ func (e *editor) registerCommands() error {
 				if e.tool != id {
 					e.cancelStroke()
 				}
+				pixelTool := id == "select" || id == "wand"
+				if (pixelTool && e.art.step == 8) || (id == "select_tiles" && e.art.step == 1) {
+					e.art.selection = image.Rectangle{}
+					e.art.mask = nil
+					e.art.step = 0
+				}
+				if pixelTool || id == "select_tiles" {
+					e.tileSelection = id == "select_tiles"
+				}
 				e.tool = id
 				e.showRoom = false
 				return nil
 			},
 		})
 	}
-	for _, id := range []string{"flip_horizontal", "flip_vertical", "rotate_left", "rotate_right", "shift", "clear"} {
-		add(tileModeEditor, id, func(*editorLayout) { e.showRoom = false; e.applyPixels(id) })
+	canvasReady := func() bool {
+		return e.mode() == tileModeEditor && ready() && !e.HasTextFocus() && !e.showRoom
 	}
-	// The browser grid and the canvas grid are separate operations.
-	for _, id := range tileui.Browser.Commands() {
+	definitions = append(definitions, tileCommand{
+		ID:      tileModeEditor.commandID("select_all"),
+		Enabled: canvasReady,
+		Run: func(*editorLayout) error {
+			e.art.selection = e.region().bounds()
+			e.art.mask = nil
+			e.art.step = e.selectAllStep()
+			return nil
+		},
+	})
+	for _, id := range []string{"fill", "clear"} {
 		definitions = append(definitions, tileCommand{
-			ID:      tileui.Browser.CommandID(id),
-			Enabled: func() bool { return e.mode() == tileModeEditor && ready() },
-			Run:     func(*editorLayout) error { e.tileOp(id); return nil },
+			ID:      tileModeEditor.commandID(id),
+			Enabled: func() bool { return canvasReady() && !e.art.selection.Empty() },
+			Run:     func(*editorLayout) error { e.applyPixels(id); return nil },
 		})
 	}
-	add(tileModeEditor, "grid", func(*editorLayout) { e.showRoom = false; e.gridHidden = !e.gridHidden })
-	add(tileModeEditor, "edges", func(*editorLayout) { e.showRoom = false; e.edgesHidden = !e.edgesHidden })
-	add(tileModeEditor, "swap", func(*editorLayout) { e.selectedColor, e.secondary = e.secondary, e.selectedColor })
+	for _, id := range []string{"flip_horizontal", "flip_vertical", "rotate_left", "rotate_right", "shift"} {
+		add(tileModeEditor, id, func(*editorLayout) { e.showRoom = false; e.applyPixels(id) })
+	}
+	// Only the sheet canvas owns clipboard operations.
+	for _, id := range tileui.Browser.Commands() {
+		definitions = append(definitions, tileCommand{
+			ID: tileui.Browser.CommandID(id),
+			Enabled: func() bool {
+				if e.mode() != tileModeEditor || !ready() || e.HasTextFocus() {
+					return false
+				}
+				if e.showRoom {
+					return false
+				}
+				if id == "paste" {
+					return !e.art.selection.Empty() && len(e.clip.data) > 0
+				}
+				return !e.art.selection.Empty()
+			},
+			Run: func(*editorLayout) error { e.applyPixels(id); return nil },
+		})
+	}
+	addOverlay := func(id string, available func(editorLayout) bool, hidden *bool) {
+		definitions = append(definitions, tileCommand{
+			ID:      tileModeEditor.commandID(id),
+			Enabled: func() bool { return e.mode() == tileModeEditor && ready() && available(e.layout()) },
+			Run: func(*editorLayout) error {
+				e.showRoom = false
+				*hidden = !*hidden
+				return nil
+			},
+		})
+	}
+	addOverlay("grid", editorLayout.pixelGridAvailable, &e.gridHidden)
+	addOverlay("edges", editorLayout.tileBoundariesAvailable, &e.edgesHidden)
+	add(tileModeEditor, "swap", func(*editorLayout) {
+		e.selectedColor, e.secondary = e.secondary, e.selectedColor
+		e.colors.bank, e.colors.secondaryBank = e.colors.secondaryBank, e.colors.bank
+	})
 
 	for _, id := range []string{"room", "single", "repeat", "collection"} {
 		add(tileModeGenerator, id, func(*editorLayout) {
@@ -104,7 +166,12 @@ func (e *editor) registerCommands() error {
 
 func (e *editor) zoomCanvas(l editorLayout, delta int) {
 	if !e.showRoom {
-		e.zoomAt(l, l.panel.Viewport.Min.Add(l.panel.Viewport.Size().Div(2)), delta)
+		viewport := l.panel.Viewport
+		anchor := viewport.Min.Add(viewport.Size().Div(2))
+		if e.cursor.In(viewport) {
+			anchor = e.cursor
+		}
+		e.zoomAt(l, anchor, delta)
 	} else if delta == 0 {
 		e.roomZoom = 0
 		e.previewOffset = image.Point{}

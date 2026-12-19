@@ -150,6 +150,7 @@ func (e *editor) drawGeneration(screen *ebiten.Image, l soundLayout) {
 	e.label(screen, fmt.Sprintf("%s  %d", soundLabels["seed"], g.seed), x, y+10, ui.HeadingFontSize, buttonTheme.Text)
 	for i, c := range candidateControls {
 		e.button(screen, l.cueAction(i), c.label, c.action == "insert")
+		ui.Hint(screen, l.cueAction(i), c.hint)
 	}
 	title, page, count := g.list()
 	e.label(screen, fmt.Sprintf("%s  ·  %d", title, count), x, y+242, ui.CompactFontSize, buttonTheme.Text)

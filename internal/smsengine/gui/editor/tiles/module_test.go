@@ -100,7 +100,7 @@ func TestTilePanelLifetime(t *testing.T) {
 	v.markDirty()
 	revision := v.EditRevision()
 	v.startStroke(image.Point{}, false)
-	if !v.gesture.Active() || v.project.Tiles[0][0] == 0 {
+	if !v.gesture.Active() || v.paintTiles()[0][0] == 0 {
 		t.Fatal("stroke did not begin")
 	}
 	v.Deactivate()
@@ -113,7 +113,7 @@ func TestTilePanelLifetime(t *testing.T) {
 	if v.zoomStep != 25 || releases != 0 {
 		t.Fatal("return lost the session")
 	}
-	v.confirmRemoval(false)
+	v.confirmRemoval()
 	v.Deactivate()
 	if v.removal != nil || v.confirmDialog.Open {
 		t.Fatal("pending deletion survived navigation")
@@ -146,11 +146,10 @@ func TestTileSessionRetainsDraftAndMode(t *testing.T) {
 	v.generation.selected = 2
 	v.generation.typing = true
 	v.generation.field.Focus("42")
-	v.overflow = true
 	v.docks[tileModeGenerator].resizing = true
 	v.Deactivate()
 	v.Activate()
-	if v.mode() != tileModeGenerator || v.generation.selected != 2 || v.generation.field.Focused() || v.HasTextFocus() || v.overflow || v.docks[tileModeGenerator].resizing {
+	if v.mode() != tileModeGenerator || v.generation.selected != 2 || v.generation.field.Focused() || v.HasTextFocus() || v.docks[tileModeGenerator].resizing {
 		t.Fatal("Generator did not retain selection or release capture")
 	}
 }

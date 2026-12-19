@@ -7,7 +7,7 @@ Milestone 105 supplies the import review and saved layout. This milestone extend
 ## Implementation
 
 - [ROMKit](../../internal/romkit/tile/sheet_edit.go) resolves stable IDs into displayed pixels. Local strokes preserve existing slots, reuse matching patterns and split occurrences as needed. Shared edits map pixels back through each transform and reject conflicting writes. The workspace checks live rooms, generated patterns and sprite references.
-- [Sheet editing](../../internal/smsengine/gui/editor/tiles/sheet.go) uses the existing pixel tools, navigation and Tiles history. The 1× preview follows the active cell for large drawings. [Placement](../../internal/smsengine/gui/editor/sheet_placement.go) uses the Map viewport and a private room preview. Applying records one Map history entry.
+- [Sheet editing](../../internal/smsengine/gui/editor/tiles/sheet.go) uses the existing pixel tools, navigation and Tiles history. The 1× preview follows the active cell for large drawings. M115 later moved placement of existing artwork into the [Map brush](../../internal/smsengine/gui/editor/maps/placement.go). The original checks below describe the retired preview.
 - [Recipe export](../guides/import-tile-sets.md#export-sheet-corrections) compares the saved drawing with a matching original conversion. It records the displayed corrections independently of hardware slot order.
 
 ## Verification

@@ -57,15 +57,19 @@ func (dialog Dialog) Action(in interaction.Input, cursor image.Point, clicked bo
 }
 
 func (theme Theme) DrawDialog(screen *ebiten.Image, source *text.GoTextFaceSource, dialog Dialog, title, confirm string) {
-	resetModalCursor(screen)
+	ResetModalCursor(screen)
 	shade := theme.Background
 	shade.A = 192
 	FillRect(screen, screen.Bounds(), shade)
 	FillRect(screen, dialog.Bounds, theme.Panel)
 	face := &text.GoTextFace{Source: source, Size: HeadingFontSize}
 	DrawLabel(screen, face, title, dialog.Bounds.Min.Add(image.Pt(PanelPadding, PanelPadding)), theme.Text)
-	theme.DrawCenteredButton(screen, source, dialog.Cancel, "Cancel", ButtonDefault, 1)
+	if !dialog.Cancel.Empty() {
+		theme.DrawCenteredButton(screen, source, dialog.Cancel, "Cancel", ButtonDefault, 1)
+	}
 	theme.DrawCenteredButton(screen, source, dialog.Confirm, confirm, ButtonSelected, 1)
+	Hint(screen, dialog.Cancel, "Close without applying changes")
+	Hint(screen, dialog.Confirm, "Confirm · "+confirm)
 }
 
 func (dialog *ConfirmDialog) Request(title, message, confirm string) {

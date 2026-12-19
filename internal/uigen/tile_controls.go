@@ -17,7 +17,6 @@ func generateTileControls(data []byte) ([]byte, error) {
 		Toolbar struct {
 			Format         string
 			Gap, Separator int
-			MenuWidth      int `yaml:"menu_width"`
 		}
 		Groups  map[string][]control
 		Browser []control
@@ -28,7 +27,7 @@ func generateTileControls(data []byte) ([]byte, error) {
 		return nil, err
 	}
 	t := c.Toolbar
-	if c.Version != 1 || c.ID != "tile_controls" || t.Gap < 1 || t.Gap > 12 || t.Separator < 2 || t.Separator > 24 || t.MenuWidth < 150 || t.MenuWidth > 220 {
+	if c.Version != 1 || c.ID != "tile_controls" || t.Gap < 1 || t.Gap > 12 || t.Separator < 2 || t.Separator > 24 {
 		return nil, fmt.Errorf("invalid tile_controls header or toolbar dimensions")
 	}
 	buttonFormat := "ui.IconName"
@@ -40,26 +39,21 @@ func generateTileControls(data []byte) ([]byte, error) {
 		return nil, fmt.Errorf("unknown toolbar format %q", t.Format)
 	}
 	var out strings.Builder
-	fmt.Fprintf(&out, "%spackage tiles\n\nimport \"github.com/marciodojr/mastersystem-design/internal/frontend/ui\"\nvar tileToolbar=ui.CompactToolbar{Format:%s,Gap:%d,Separator:%d,MenuWidth:%d}\n", header, buttonFormat, t.Gap, t.Separator, t.MenuWidth)
+	fmt.Fprintf(&out, "%spackage tiles\n\nimport \"github.com/marciodojr/mastersystem-design/internal/frontend/ui\"\nvar tileToolbar=ui.CompactToolbar{Format:%s,Gap:%d,Separator:%d}\n", header, buttonFormat, t.Gap, t.Separator)
 	type group struct {
 		name    string
 		actions []string
 	}
 	groups := []group{
 		{"history", []string{"undo", "redo"}},
-		{"sheet", strings.Fields("open patterns local shared confirm apply hint place applySize create")},
-		{"views", strings.Fields("pixels room")},
+		{"sheet", strings.Fields("findGroup groupGrid newGroup slice frame whole pose visible renameGroup removeGroup groupName prefix confirmSlice confirmFrame confirmRemove background sprite open room hint applySize")},
 		{"preview", strings.Fields("region repeat compare")},
-		{"palettes", strings.Fields("primary alternate")},
-		{"channels", strings.Fields("red green blue")},
 		{"seed", strings.Fields("random lock")},
 		{"counts", strings.Fields("two four eight")},
 		{"batch", strings.Fields("batch open selected all")},
 		{"library", strings.Fields("browse publish")},
-		{"sets", strings.Fields("artwork new_sheet resize_sheet arrange_sheet new rename duplicate remove")},
-		{"importer", strings.Fields("info settings colors pencil pick erase crop cropDrag cropArea cropMove cropResize cropReset cropFile uncrop lines smaller fit larger useCrop full tool title preview name columns rows ratio native optimize exact background destination none base scenery x y source scene original indexed readOnly reset apply cancel up")},
-		{"tiles", strings.Fields("add duplicate remove left right copy paste")},
-		{"arrange", strings.Fields("one wide tall square large")},
+		{"sets", strings.Fields("artwork new_sheet resize_sheet rename duplicate remove")},
+		{"importer", strings.Fields("info settings colors undo redo selectPixels selectTiles line wand fillSelection pencil pick erase crop cropDrag cropArea cropMove cropResize cropReset cropFile uncrop lines origins smaller fit larger useCrop full tool title preview name columns rows ratio native sprite destination none base scenery x y source scene original indexed readOnly reset apply cancel up")},
 		{"browser", tileui.Browser.Commands()},
 	}
 	for name := range c.Groups {
@@ -75,16 +69,11 @@ func generateTileControls(data []byte) ([]byte, error) {
 		ids := g.actions
 		fmt.Fprintf(&out, "var %sOps=tileControls{\n", g.name)
 		for _, b := range items {
-			if g.name == "tiles" {
-				if _, err := tileui.Browser.ResolveCommand(b.ID); err != nil {
-					return nil, err
-				}
-			}
 			i := slices.Index(ids, b.ID)
 			if i < 0 || strings.TrimSpace(b.Label) == "" || g.name == "browser" && strings.TrimSpace(b.Hint) == "" {
 				return nil, fmt.Errorf("invalid or duplicate %s control %q", g.name, b.ID)
 			}
-			if g.name != "browser" && b.Hint != "" {
+			if b.Hint != "" && !slices.Contains(strings.Fields("browser importer preview sheet batch seed library"), g.name) {
 				return nil, fmt.Errorf("unsupported hint for %s", g.name)
 			}
 			ids = slices.Delete(ids, i, i+1)
@@ -95,7 +84,7 @@ func generateTileControls(data []byte) ([]byte, error) {
 		}
 		out.WriteString("}\n")
 	}
-	labels := strings.Fields("set_name set_help more more_name swap mirror find role terrain asset material seed placeholder candidates search name import_set review confirm")
+	labels := strings.Fields("pick_selection brush_size brush_size_hint brush_smaller brush_minimum brush_larger brush_maximum tile_set_usage selected_slots_mixed selected_slot select_for_slot one_pixel many_pixels fill_outline fill_count fill_select fit_pan panning pencil_status pencil_status_compact visible_column visible_columns no_columns visible_row visible_rows no_rows save_one_tile save_all_tiles paste_unchanged copy_select paste_empty paste_select copied_pixel copied_pixels flip_horizontal_sheet flip_horizontal_selection flip_horizontal_gap flip_vertical_sheet flip_vertical_selection flip_vertical_gap rotate_square rotate_left_gap rotate_right_gap rotate_left_sheet rotate_left_selection rotate_right_sheet rotate_right_selection shift_sheet shift_selection shift_gap transform_rectangle removal_warning resume_import project_sets close_tab scroll_tabs resize_browser set_name set_help swap open_palette select_all role terrain asset material seed placeholder candidates search search_undo search_redo empty_undo empty_redo name import_set original_colors game_zero game_one references review confirm")
 	if len(c.Labels) != len(labels) {
 		return nil, fmt.Errorf("unexpected tile labels")
 	}

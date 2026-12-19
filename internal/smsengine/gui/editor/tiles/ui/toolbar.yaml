@@ -1,25 +1,21 @@
 toolbars:
   editor:
-    - {id: pencil, icon: Pencil, label: Pencil}
-    - {id: erase, icon: Erase, label: Eraser}
-    - {id: pick, icon: Pick, name: Pick, label: Pick color}
-    - {id: fill, icon: Fill, name: Fill, label: Flood fill}
-    - {id: line, icon: Line, label: Line}
-    - {id: rect, icon: Box, name: Box, label: Rectangle}
-    - {id: solid, icon: Solid, name: Solid, label: Filled rectangle}
-    - {id: select, icon: Sel, name: Select, label: Select pixels}
+    - {id: pencil, icon: Pencil, label: "Pencil · Drag to draw · Esc cancels the stroke"}
+    - {id: erase, icon: Erase, name: Eraser, label: "Erase to index 0 · Transparent in Sprite preview"}
+    - {id: pick, icon: Pick, name: Pick, label: "Pick color · Left for primary · Right for secondary"}
+    - {id: fill, icon: FillSelection, name: Fill, label: "Fill selection · Enter · Shift+click for outline"}
+    - {id: select, icon: PixelSelection, name: Pixels, label: "Select pixels · {toggle}+click to add or remove pixels", separator: true}
+    - {id: select_tiles, icon: TileSelection, name: Tiles, label: "Select tiles · {toggle}+click to add or remove tiles"}
+    - {id: line, icon: Line, name: Line, label: "Draw a straight line · {size} px · Drag and release to paint · Esc cancels"}
+    - {id: wand, icon: Wand, name: Wand, label: Select connected pixels of the same ink · Ctrl+click to toggle}
     - {id: flip_horizontal, icon: flip_horizontal, name: Flip H, label: Flip horizontally, separator: true}
     - {id: flip_vertical, icon: flip_vertical, name: Flip V, label: Flip vertically}
     - {id: rotate_left, icon: rotate_left, name: Left, label: Rotate left}
     - {id: rotate_right, icon: rotate_right, name: Right, label: Rotate right}
     - {id: shift, icon: Shift, name: Shift, label: Shift pixels right with wrap}
-    - {id: clear, icon: Clear, name: Clear, label: Clear pixels}
-    - {id: minus, icon: "-", label: Zoom out, separator: true}
-    - {id: fit, icon: Fit, name: Fit, label: Fit canvas}
-    - {id: plus, icon: "+", label: Zoom in}
-    - {id: grid, icon: Grid, name: Grid, label: Pixel grid}
-    - {id: edges, icon: Tiles, name: Edges, label: Tile boundaries}
-    - {id: swap, icon: Swap, name: Swap, label: Swap colors}
+    - {id: fit, icon: Fit, name: Fit, label: Fit canvas, separator: true}
+    - {id: grid, icon: Grid, name: Grid, label: "Pixel grid · Visible at {zoom}× and above"}
+    - {id: edges, icon: Tiles, name: Edges, label: "Tile boundaries · Visible at {zoom}× and above"}
   generator:
     - {id: room, icon: Room, name: Room, label: Preview room}
     - {id: single, icon: Tile, name: Tile, label: Individual tile}

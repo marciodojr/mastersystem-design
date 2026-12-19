@@ -8,8 +8,7 @@ import (
 	"slices"
 	"testing"
 
-	editorview "github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/view"
-
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/assetlibrary"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 )
@@ -23,8 +22,9 @@ func testArtwork(t *testing.T) *editor {
 	if err := project.AddTiles(1, make([]tile.Tile, 3)); err != nil {
 		t.Fatal(err)
 	}
-	e := &editor{project: project, tileSession: tileSession{selectedColor: 3, secondary: 7, tool: "pencil", tileFilter: editorview.TileSetFilter{Set: 1}}}
-	if !e.selectRectangle(e.browserSlots(), 2, 3, 0) || !slices.Equal(e.art.slots, []int{0, 2, 3, 4}) {
+	e := &editor{project: project, tileSession: tileSession{selectedColor: 3, secondary: 7, tool: "pencil"}}
+	e.art = artwork{columns: 2, slots: project.AppendSetSlots(nil, 1, tile.MaxTiles)}
+	if !slices.Equal(e.art.slots, []int{0, 2, 3, 4}) {
 		t.Fatal(e.art)
 	}
 	return e
@@ -32,6 +32,12 @@ func testArtwork(t *testing.T) *editor {
 
 func TestFilteredStrokeAndHistory(t *testing.T) {
 	e := testArtwork(t)
+	if err := e.project.EnsureSheets(); err != nil {
+		t.Fatal(err)
+	}
+	e.project.Catalog.Sheets[0].Columns = 2
+	e.project.Catalog.Sheets[0].Rows = 2
+	e.openSheet(1)
 	before := (&View{e}).CaptureHistory()
 	e.startStroke(image.Pt(6, 7), true)
 	e.dragStroke(image.Pt(9, 7))
@@ -58,32 +64,24 @@ func TestFilteredStrokeAndHistory(t *testing.T) {
 }
 
 func TestPixelToolsAndSelection(t *testing.T) {
-	for _, tool := range []string{"fill", "line", "rect", "solid", "select"} {
-		t.Run(tool, func(t *testing.T) {
-			e := testArtwork(t)
-			e.tool = tool
-			e.startStroke(image.Pt(6, 6), false)
-			if tool != "fill" {
-				e.dragStroke(image.Pt(9, 9))
-			}
-			e.gesture.Release()
-			if tool == "select" {
-				if e.art.selection != image.Rect(6, 6, 10, 10) || e.dirty {
-					t.Fatal("selection changed data")
-				}
-				e.tool = "fill"
-				e.startStroke(image.Pt(7, 7), false)
-				if e.project.Tiles[0][0] != 0 {
-					t.Fatal("fill escaped selection")
-				}
-			}
-			if e.project.Tiles[0][54] != 3 || e.project.Tiles[4][9] != 3 || e.project.Tiles[1] != (tile.Tile{}) {
-				t.Fatal("incorrect cross-tile drawing")
-			}
-			if tool == "rect" && e.project.Tiles[0][63] != 0 {
-				t.Fatal("outline was filled")
-			}
-		})
+	for _, tool := range []string{"select", "wand"} {
+		e := testArtwork(t)
+		e.tool = tool
+		e.startStroke(image.Pt(6, 6), false)
+		if tool != "wand" {
+			e.dragStroke(image.Pt(9, 9))
+		}
+		e.gesture.Release()
+		if e.dirty || e.art.selection.Empty() {
+			t.Fatal(tool, "selection changed data")
+		}
+		e.applyPixels("fill")
+		if e.project.Tiles[0][54] != 3 || e.project.Tiles[4][9] != 3 || e.project.Tiles[1] != (tile.Tile{}) {
+			t.Fatal(tool, "cross-tile fill")
+		}
+		if e.project.Tiles[0][55] != 3 {
+			t.Fatal(tool, "incorrect mask")
+		}
 	}
 	e := testArtwork(t)
 	e.project.Tiles[0][0] = 4
@@ -92,8 +90,12 @@ func TestPixelToolsAndSelection(t *testing.T) {
 		t.Fatal("rotation")
 	}
 	e.applyPixels("rotate_left")
+	e.art.selection = e.art.bounds()
 	e.applyPixels("copy")
 	e.applyPixels("clear")
+	if e.project.Tiles[0][0] != 0 {
+		t.Fatal("clear before paste")
+	}
 	e.applyPixels("paste")
 	if e.project.Tiles[0][0] != 4 {
 		t.Fatal("copy/paste")
@@ -118,13 +120,14 @@ func TestPreviewBanksAndSerialization(t *testing.T) {
 	alternate[3] = 60
 	v.SetAlternatePalette(alternate)
 	e.colors.bank = true
-	e.setColor(37)
 	if e.palette() != alternate || e.dirty || !reflect.DeepEqual(e.project, before.Project) {
 		t.Fatal("preview modified assets")
 	}
 	e.colors.bank = false
-	e.setColor(37)
-	if !e.dirty || e.project.Palette[3] != 37 {
+	primary := e.project.Palette
+	primary[3] = 37
+	v.SetMapPalettes(primary, &alternate)
+	if e.project.Palette[3] != 37 {
 		t.Fatal("palette edit")
 	}
 	after := v.CaptureHistory()
@@ -145,23 +148,6 @@ func TestPreviewBanksAndSerialization(t *testing.T) {
 	c, d, _ := after.Project.Encode()
 	if err != nil || !bytes.Equal(a, c) || !bytes.Equal(b, d) || len(a) != 32*len(loaded.Tiles) {
 		t.Fatal("export")
-	}
-}
-
-func TestBrowserIdentitiesAndPreviewReferences(t *testing.T) {
-	e := testArtwork(t)
-	e.previewLayout = [][]int{{0, 1, 2}}
-	id := e.tileID(0)
-	e.tileOp("right")
-	if e.tileID(2) != id || !slices.Equal(e.previewLayout[0], []int{2, 1, 0}) || len(e.art.slots) != 0 {
-		t.Fatal("slot remap")
-	}
-	e.tileOp("duplicate")
-	if e.tileID(e.selectedTile) == id {
-		t.Fatal("duplicate reused ID")
-	}
-	if e.selectRectangle([]int{0, 1, 2}, 2, 1, 2) {
-		t.Fatal("incomplete rectangle")
 	}
 }
 
@@ -195,7 +181,7 @@ func TestCandidateStagingAndLibrary(t *testing.T) {
 	if err := e.importLibraryTileSet("Imported", e.setLibrary.entry, e.setLibrary.preview); err != nil {
 		t.Fatal(err)
 	}
-	if e.selectedTile != before || e.mode() != tileModeEditor || len(e.art.slots) > 0 || e.project.SetForSlot(before).LibraryID == "" {
+	if e.selectedTile != before || e.mode() != tileModeEditor || e.sheet == nil || len(e.art.slots) == 0 || e.project.SetForSlot(before).LibraryID == "" {
 		t.Fatal("import")
 	}
 }
@@ -211,12 +197,21 @@ func TestToolbarAndBrowserBounds(t *testing.T) {
 			if !l.browser.In(image.Rectangle{Max: e.size}) || l.browser.Overlaps(l.canvas) || l.inspector.Overlaps(l.browser) {
 				t.Fatalf("dock at %v", size)
 			}
-			if l.find().Overlaps(l.op(0)) || !l.op(len(browserOps)-1).In(l.browser) {
+			if mode == tileModeEditor {
+				right := l.browser.Max.X - 10
+				for i := len(setsOps) - 1; i >= 0; i-- {
+					r := l.setButton(i)
+					if r.Max.X != right || r.Size() != image.Pt(ui.IconOnlyButtonSize, ui.IconOnlyButtonSize) || !r.In(l.setActions()) || r.Overlaps(l.browserGrip()) || setIcons[setsOps[i].id] == "" {
+						t.Fatalf("invalid %s button at %v: %v", setsOps[i].id, size, r)
+					}
+					right = r.Min.X - tileToolbar.Gap
+				}
+			}
+			if l.setSearch().Overlaps(l.setActions()) || !l.setActions().In(l.browser) {
 				t.Fatalf("browser controls at %v", size)
 			}
-			e.overflow = true
 			used := []image.Rectangle{(&View{e}).HistoryButton(0), (&View{e}).HistoryButton(1)}
-			e.actions(l, func(a tileAction, b image.Rectangle, menu bool) {
+			e.actions(l, func(a tileAction, b image.Rectangle) {
 				if !b.In(image.Rectangle{Max: e.size}) {
 					t.Fatalf("%s out of bounds at %v", a.id, size)
 				}
@@ -296,7 +291,7 @@ func TestConfiguredTileControlOrder(t *testing.T) {
 	e.Layout(980, 716)
 	l := e.layout()
 	v := &View{e}
-	for _, group := range []*tileControls{&historyOps, &browserOps, &viewsOps, &tilesOps} {
+	for _, group := range []*tileControls{&historyOps, &browserOps} {
 		original := *group
 		*group = slices.Clone(original)
 		slices.Reverse(*group)
@@ -304,19 +299,13 @@ func TestConfiguredTileControlOrder(t *testing.T) {
 	}
 	for i, id := range []string{"undo", "redo"} {
 		first := v.HistoryButton(i).Min.X < v.HistoryButton(1-i).Min.X
-		if first != (historyOps.index(id) == 0) || v.HistoryLabel(i == 1) != historyOps[historyOps.index(id)].label {
+		if first != (historyOps.index(id) == 0) || v.HistoryLabel(i == 1, true, false) != historyOps[historyOps.index(id)].label {
 			t.Fatalf("wrong history control %s", id)
 		}
 	}
-	e.browser.menu = "tiles"
-	if !slices.Equal(e.menuControls(), tilesOps) {
-		t.Fatal("context menu follows browser toolbar")
-	}
-	e.browser.menu = ""
-	e.cursor = l.op(browserOps.index("grid")).Min
-	before := e.browser.grid
-	if !e.browserInput(l, true) || before == e.browser.grid {
-		t.Fatal("reordered grid click did not toggle browser grid")
+	e.cursor = l.setButton(setsOps.index("rename")).Min.Add(image.Pt(5, 5))
+	if !e.browserInput(l, true) || e.setName == nil {
+		t.Fatal("rename action")
 	}
 }
 
@@ -334,15 +323,22 @@ func TestWorkspaceTileToolbarCentersHistoryAndVisibleTools(t *testing.T) {
 			if group.Dx() != 2*undo.Dx()+tileToolbar.Gap || undo.Size() != l.toolbar.Format.Size() || redo.Size() != undo.Size() {
 				t.Fatalf("history %v %v", undo, redo)
 			}
-			e.actions(l, func(a tileAction, b image.Rectangle, menu bool) {
-				if menu {
+			e.actions(l, func(a tileAction, b image.Rectangle) {
+				if b.Min.Y != group.Min.Y {
+					if margin := width - group.Max.X - group.Min.X; margin < 0 || margin > 1 {
+						t.Fatal("uncentered first row", group)
+					}
+					if b.Min.Y != group.Max.Y+tileToolbar.Gap || a.id != "fit" || a.separator {
+						t.Fatal("unexpected wrap", a.id, b)
+					}
+					group = b
 					return
 				}
 				gap := tileToolbar.Gap
 				if a.separator {
 					gap += tileToolbar.Separator
 				}
-				if b.Min.X-group.Max.X != gap || b.Size() != undo.Size() || b.Min.Y != undo.Min.Y {
+				if b.Min.X-group.Max.X != gap || b.Size() != undo.Size() {
 					t.Fatalf("%s bounds %v following %v", a.id, b, group)
 				}
 				group = group.Union(b)

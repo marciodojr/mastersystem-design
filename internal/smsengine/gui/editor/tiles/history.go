@@ -2,9 +2,6 @@ package tiles
 
 import (
 	"errors"
-	"slices"
-
-	editorview "github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/view"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/history"
 )
 
@@ -35,20 +32,18 @@ func (view *View) PrepareRestore(state history.TileState) (func(saved bool), err
 		}
 	}
 	state = state.Clone()
-	state.Project.EnsureCatalog()
+	if err := state.Project.EnsureSheets(); err != nil {
+		return nil, err
+	}
 	return func(saved bool) {
-		sameRegion := view.selectedTile == state.Selected && view.project.Catalog != nil && state.Project.Catalog != nil && slices.Equal(view.project.Catalog.Slots, state.Project.Catalog.Slots)
-
 		view.project, view.previewLayout, view.selectedTile = state.Project, state.Layout, state.Selected
+		view.tabs.prune(view.project)
 		view.selectedTile = min(view.selectedTile, len(view.project.Tiles)-1)
 		if view.sheet != nil {
 			view.reloadSheet()
-			if view.sheet == nil {
-				view.tileFilter = editorview.TileSetFilter{}
-			}
-		} else if !sameRegion {
-			view.tileFilter = editorview.TileSetFilter{}
-			view.resetArt()
+		}
+		if view.sheet == nil {
+			view.chooseSet(view.project.SetForSlot(view.selectedTile).ID)
 		}
 		view.showRoom = view.showRoom && len(view.previewLayout) > 0
 		view.setModified(!saved)

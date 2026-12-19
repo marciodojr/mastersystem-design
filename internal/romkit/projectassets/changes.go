@@ -3,6 +3,7 @@ package projectassets
 import (
 	"iter"
 	"maps"
+	"reflect"
 	"slices"
 
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
@@ -68,7 +69,7 @@ func (s *TileChanges) Commit(p tile.Project, revision uint64) {
 		Revision:  revision,
 		Palette:   p.Palette != old.Palette,
 		Structure: !slices.Equal(p.Catalog.Slots, old.Catalog.Slots),
-		Sets:      !slices.Equal(p.Catalog.Sets, old.Catalog.Sets),
+		Sets:      !slices.Equal(p.Catalog.Sets, old.Catalog.Sets) || !reflect.DeepEqual(p.Catalog.Sheets, old.Catalog.Sheets),
 	}
 	s.revision = revision
 	if !change.Structure {

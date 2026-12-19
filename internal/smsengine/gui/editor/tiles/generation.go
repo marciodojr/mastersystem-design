@@ -6,6 +6,7 @@ import (
 	"math/rand/v2"
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
@@ -148,12 +149,28 @@ func (editor *editor) addVisualProject(panel *terrainPanel, project tile.Project
 		}
 		patterns[slot] = pattern
 	}
-	set := editor.project.SetForSlot(editor.selectedTile)
-	if err := editor.project.AddTiles(set.ID, patterns); err != nil {
+	next := editor.project.Clone()
+	next.EnsureCatalog()
+	name := "Generated"
+	for n := 2; slices.ContainsFunc(next.Catalog.Sets, func(s tile.TileSet) bool { return strings.EqualFold(name, s.Name) }); n++ {
+		name = fmt.Sprintf("Generated %d", n)
+	}
+	if err := next.CreateSet(name); err != nil {
 		editor.report(err.Error(), true)
 		return
 	}
-	editor.resetArt()
+	id := next.SetForSlot(start).ID
+	next.Tiles[start] = patterns[0]
+	if err := next.AddTiles(id, patterns[1:]); err != nil {
+		editor.report(err.Error(), true)
+		return
+	}
+	if err := next.EnsureSheets(); err != nil {
+		editor.report(err.Error(), true)
+		return
+	}
+	editor.project = next
+	editor.chooseSet(id)
 	editor.project.Palette = palette
 	editor.previewLayout = nil
 	editor.previewOffset = image.Point{}
@@ -167,7 +184,7 @@ func (editor *editor) addVisualProject(panel *terrainPanel, project tile.Project
 	editor.showRoom = len(editor.previewLayout) > 0
 	editor.selectedTile = start
 	if panel.role != 0 {
-		editor.selectedTile = len(editor.project.Tiles) - 1
+		editor.locateCell(len(patterns) - 1)
 	}
 	editor.closeGeneration()
 	editor.markDirty()
@@ -255,6 +272,7 @@ func (e *editor) drawCandidateBrowser(s *ebiten.Image, l editorLayout) {
 		r := l.candidate(i, len(p.candidates))
 		fill := theme.Control
 		ui.Pointer(s, r)
+		ui.Hint(s, r, "Select this generated tile set")
 		if e.cursor.In(r) {
 			fill = theme.Hover
 		}
@@ -361,7 +379,7 @@ func (e *editor) generationPanel(s *ebiten.Image, l editorLayout, click bool) bo
 		theme.DrawTextInput(s, e.face, field, p.field, p.seedText, tileLabels["placeholder"], !p.locked)
 	} else if !p.locked {
 		var captured bool
-		p.seedText, captured = p.field.Update(e.Events, field, e.cursor, click, p.seedText, 20, func(r rune) bool { return r >= '0' && r <= '9' })
+		p.seedText, captured = ui.EditTextInput(e.face, &p.field, e.Events, field, e.cursor, click, p.seedText, 20, func(r rune) bool { return r >= '0' && r <= '9' })
 		p.typing = captured && !e.Events.Pressed("confirm") && !e.Events.Pressed("cancel")
 		if captured && !p.typing {
 			if seed, err := strconv.ParseUint(p.seedText, 10, 64); err == nil && e.Events.Pressed("confirm") {
@@ -392,6 +410,7 @@ func (e *editor) generationPanel(s *ebiten.Image, l editorLayout, click bool) bo
 		} else if button(bounds, item.label, false) {
 			return e.generateVisual(role, kind, material, rand.Uint64())
 		}
+		ui.Hint(s, bounds, item.hint)
 	}
 	y += 30 + gap
 	if s != nil {
@@ -414,14 +433,20 @@ func (e *editor) generationPanel(s *ebiten.Image, l editorLayout, click bool) bo
 	}
 	for i, item := range countsOps {
 		n := map[string]int{"two": 2, "four": 4, "eight": 8}[item.id]
-		if button(box(x+100+i*(w-100)/3, y, (w-100)/3-3, 24), item.label, p.count == n) {
+		bounds := box(x+100+i*(w-100)/3, y, (w-100)/3-3, 24)
+		clicked := button(bounds, item.label, p.count == n)
+		ui.Hint(s, bounds, "Generate "+item.label+" variations per batch")
+		if clicked {
 			p.count = n
 			return e.generateVisual(role, kind, material, p.seed)
 		}
 	}
 	y += 28 + gap
 	for i, item := range batchOps {
-		if button(box(x+i%2*w/2, y+i/2*28, w/2-4, 25), item.label, item.id == "selected") {
+		bounds := box(x+i%2*w/2, y+i/2*28, w/2-4, 25)
+		clicked := button(bounds, item.label, item.id == "selected")
+		ui.Hint(s, bounds, item.hint)
+		if clicked {
 			switch item.id {
 			case "batch":
 				seed := p.seed

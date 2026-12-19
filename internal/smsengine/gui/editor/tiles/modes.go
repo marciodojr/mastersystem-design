@@ -19,7 +19,7 @@ const (
 
 type tileModeControl struct {
 	Mode, Icon                 tileMode
-	Label                      string
+	Label, Hint                string
 	Content, Inspector, Bottom tileComponent
 	BottomHeight               int
 	Canvas                     ui.CanvasDefinition
@@ -83,6 +83,13 @@ func (editor *editor) clickMode(cursor image.Point, layout editorLayout) bool {
 	return editor.SelectRailMode(cursor, layout.rail)
 }
 
+func (editor *editor) importArtworkHint(initial string) string {
+	if editor.canResumeImport != nil && editor.canResumeImport() {
+		return tileLabels["resume_import"]
+	}
+	return initial
+}
+
 func (editor *editor) openImport() {
 	if editor.importArtwork != nil {
 		editor.cancelStroke()
@@ -115,24 +122,23 @@ func (items tileControls) index(id string) int {
 }
 
 func (editor *editor) releaseInput() {
+	editor.typing.End()
 	editor.setLibrary.focus = noLibraryField
 	editor.setLibrary.nameInput.Blur()
 	editor.setLibrary.searchInput.Blur()
 	editor.generation.typing = false
 	editor.generation.field.Blur()
-	editor.tileFilter.Open = false
-	editor.colors.previews.open = false
 	editor.setLibrary.review = false
 	for i := range editor.docks {
 		editor.docks[i].resizing = false
 	}
-	editor.overflow = false
 	editor.browser.menu = ""
-	editor.browser.search.Blur()
-	editor.browser.focus = false
+	editor.browser.sheets.search.Blur()
+	editor.browser.sheets.wheelRows = 0
+	editor.groups.search.Blur()
+	editor.groups.Dragging = false
 	editor.canvasPan = ui.CanvasPan{}
 	editor.pixelScroll = ui.CanvasScroll{}
-	editor.browser.drag = false
 	editor.roomScroll = ui.CanvasScroll{}
 	editor.generation.previewScroll = ui.CanvasScroll{}
 }

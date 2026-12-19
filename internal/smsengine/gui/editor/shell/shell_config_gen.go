@@ -3,14 +3,14 @@
 package shell
 
 var Navigation = []navigationItem{
-	{Label: "Tiles", Tab: TilesTab},
-	{Label: "Palettes", Tab: PalettesTab},
-	{Label: "Sprites", Tab: SpritesTab},
-	{Label: "Entities", Tab: EntitiesTab},
-	{Label: "Sound", Tab: SoundTab},
-	{Label: "Map", Tab: MapTab},
-	{Label: "Emulator", Tab: PlayTab},
-	{Label: "Log", Tab: LogTab},
+	{Label: "Tiles", Hint: "Edit tile sets and import artwork", Tab: TilesTab},
+	{Label: "Palettes", Hint: "Edit project colors and browse palettes", Tab: PalettesTab},
+	{Label: "Sprites", Hint: "Assemble sprites and edit animations", Tab: SpritesTab},
+	{Label: "Entities", Hint: "Edit entity definitions and properties", Tab: EntitiesTab},
+	{Label: "Sound", Hint: "Edit and audition sound effects", Tab: SoundTab},
+	{Label: "Map", Hint: "Edit rooms, layers and entity placement", Tab: MapTab},
+	{Label: "Emulator", Hint: "Build and run the project ROM", Tab: PlayTab},
+	{Label: "Log", Hint: "Review project events and errors", Tab: LogTab},
 }
 
 const PaletteBrowserHeight = 108
@@ -20,6 +20,6 @@ var PaletteModes = []struct{ ID, Label string }{
 	{"library", "Library"},
 }
 var Actions = []Action{
-	{Label: "Save", Icon: "Save", Action: "project.save"},
-	{Label: "Open folder", Icon: "Open folder", Action: "project.open_folder"},
+	{Label: "Save", Hint: "Save project changes", Icon: "Save", Action: "project.save"},
+	{Label: "Open folder", Hint: "Choose a project folder to open", Icon: "Open folder", Action: "project.open_folder"},
 }

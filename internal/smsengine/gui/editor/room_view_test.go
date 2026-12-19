@@ -1,9 +1,12 @@
 package editor
 
 import (
+	"fmt"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 	"image"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
@@ -130,11 +133,10 @@ func TestWorkspaceLayoutUsesWindowDimensions(t *testing.T) {
 			actors.Right.Min.X-actors.Canvas.Bounds.Max.X != ui.WorkspacePanelGap {
 			t.Fatalf("generated workspace sizing should retain the actor asset list at %v: actors %v, Map %v", size, actors.List, layout.Sidebar)
 		}
-		if layout.Canvas.Viewport.Overlaps(layout.Sidebar) || !layout.BrushSection.In(layout.Clip) ||
-			!layout.Picker.In(layout.PickerPanel) || layout.PickerRows < 1 ||
+		if layout.Canvas.Viewport.Overlaps(layout.Sidebar) || layout.BrushSection.Min != layout.Clip.Min || layout.BrushSection.Max.Y > layout.Clip.Max.Y+layout.ScrollLimit ||
+			!layout.Picker.In(layout.PickerPanel) || layout.PickerRows != 7 || layout.PickerColumns != 8 ||
 			!layout.PickerPanel.In(layout.BrushSection) || layout.Filter.Min.Y <= layout.TransformButton(0).Max.Y ||
-			layout.BrushSection.Max.Y > layout.Painting.Min.Y ||
-			layout.Painting.Max.Y > layout.Visibility.Min.Y ||
+			layout.BrushSection.Max.Y > layout.Visibility.Min.Y ||
 			layout.Visibility.Dy() != mapeditor.InspectorControl {
 			t.Fatalf("inspector sections overlap or clip at %v", size)
 		}
@@ -204,7 +206,7 @@ func TestMapInspectorBindingsReadAndUpdateOverlayState(t *testing.T) {
 		t.Fatal("Visibility should be the title owned by the Map checkbox group")
 	}
 	layout := mapeditor.Layout{InspectorLayout: mapeditor.InspectorLayout{Visibility: image.Rect(300, 100, 594, 300)}}
-	if group.TitleFontSize != ui.HeadingFontSize || group.TitleBottomMargin != 6 || layout.OverlayOption(0).Min.Y != layout.Visibility.Min.Y+mapeditor.InspectorControl+22+group.TitleBottomMargin {
+	if group.TitleFontSize != ui.HeadingFontSize || group.TitleBottomMargin != 6 || layout.OverlayOption(0).Min.Y != layout.Visibility.Min.Y+ui.PanelHeaderHeight+ui.PanelPadding+22+group.TitleBottomMargin {
 		t.Fatalf("checkbox group title styling did not drive its spacing: group=%+v row=%v", group, layout.OverlayOption(0))
 	}
 	for _, child := range mapeditor.PanelCheckboxChildren(mapeditor.Inspector.Children) {
@@ -278,10 +280,17 @@ func TestBrushPickerScrollsPastFirstPage(t *testing.T) {
 		t.Fatal(err)
 	}
 	capacity := w.Map.Layout().PickerColumns * w.Map.Layout().PickerRows
-	for len(graphics.Tiles) <= capacity {
-		if err := graphics.AddTiles(1, graphics.Tiles[:1]); err != nil {
-			t.Fatal(err)
-		}
+	id, err := graphics.SizeSheet(0, "Objects", capacity, 1, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	groups := make([]tile.SheetGroup, capacity)
+	for i := range groups {
+		groups[i] = tile.SheetGroup{ID: uint64(i + 1), Name: fmt.Sprintf("Item %d", i), X: i, Width: 1, Height: 1}
+	}
+	graphics, err = graphics.WithGroups(id, groups)
+	if err != nil {
+		t.Fatal(err)
 	}
 	if err := cfg.SetGraphics(graphics); err != nil {
 		t.Fatal(err)
@@ -295,19 +304,21 @@ func TestBrushPickerScrollsPastFirstPage(t *testing.T) {
 	w.selectTab(shell.MapTab)
 	layout := w.Map.Layout()
 	w.Map.UpdateRoom(w.Map.Layout().CreateButton().Min, true, true)
+	w.Map.Room.PickerFilter.Set = id
+	w.Map.Room.SyncPicker(graphics)
 	if bar := w.Map.Room.PickerScrollbar(layout, capacity); !bar.Thumb.Empty() {
-		t.Fatal("one page of tiles should fit")
+		t.Fatal("one page of groups should fit")
 	}
 	bar := w.Map.Room.PickerScrollbar(layout, capacity+1)
 	if offset := bar.OffsetAt(bar.Track.Max, 0); offset != 1 {
-		t.Fatalf("one extra tile should add a scrollable row, got %d", offset)
+		t.Fatalf("one extra group should add a scrollable row, got %d", offset)
 	}
 	w.Map.UpdateRoom(bar.Thumb.Min, true, true)
 	w.Map.UpdateRoom(bar.Track.Max, false, true)
 	w.Map.UpdateRoom(bar.Track.Max, false, false)
 	w.Map.UpdateRoom(layout.Picker.Min.Add(image.Pt(2, (layout.PickerRows-1)*layout.PickerCell+2)), true, true)
-	if w.Map.Room.PickerRow != 1 || w.Map.Room.Selected != capacity {
-		t.Fatalf("last tile was not reachable: row %d, tile %d", w.Map.Room.PickerRow, w.Map.Room.Selected)
+	if w.Map.Room.PickerRow != 1 || w.Map.Room.BrushName() != fmt.Sprintf("Item %d", capacity-1) {
+		t.Fatalf("last group was not reachable: row %d, group %s", w.Map.Room.PickerRow, w.Map.Room.BrushName())
 	}
 
 }
@@ -553,10 +564,12 @@ func TestPickupRoomSceneryAndBaseTileEditingAreIsolated(t *testing.T) {
 	}
 	click(mapToolPoint(t, layout, mapeditor.PaintTiles))
 	layout = w.Map.Layout()
-	click(mapeditor.InspectorHeader(layout.Painting).Min)
-	layout = w.Map.Layout()
+
 	click(mapPaintTargetBounds(t, layout, mapeditor.PaintScenery).Min)
-	room.Selected, room.Priority = 2, true
+	room.Search = "Blue square"
+	room.FilterPicker()
+	click(layout.Picker.Min)
+	room.Priority = true
 	click(at(6, 8))
 	if room.Scenery[8][6].Tile != 2 || room.Visual[8][6] != base {
 		t.Fatal("painting over a same-priority tree should replace its scenery")
@@ -584,6 +597,7 @@ func TestRoomHistoryGroupsStrokesAndTracksSavedRevision(t *testing.T) {
 		t.Fatal(err)
 	}
 	room := &w.Map.Room
+	w.Map.SetPanelSelection("active_group", 0)
 	room.Priority = true
 	at := func(column int) image.Point {
 		return room.ContentOrigin().Add(image.Pt(column*room.CellSize()+2, 2))
@@ -642,25 +656,30 @@ func TestMapInspectorSearchNavigationAndFallback(t *testing.T) {
 	w.bindEditors()
 	room := &w.Map.Room
 	room.Layers = tilemap.NewLayers()
-	room.PickerSlots = []int{3, 12, 42, 99}
-	room.Selected = 3
-	room.Search = "0x2a"
-	room.FilterPicker()
-	if slots := room.VisibleSlots(); len(slots) != 1 || slots[0] != 42 {
-		t.Fatalf("hexadecimal search returned %v", slots)
+	p := tile.NewProject()
+	id, err := p.SizeSheet(0, "Items", 2, 1, 0)
+	if err != nil {
+		t.Fatal(err)
 	}
+	p, err = p.WithGroups(id, []tile.SheetGroup{{ID: 1, Name: "Chest", Width: 1, Height: 1}, {ID: 2, Name: "Key", X: 1, Width: 1, Height: 1}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	room.SyncPicker(p)
+	room.Search = "cHeSt"
+	room.FilterPicker()
 	layout := w.Map.Layout()
 	w.Map.UpdateRoom(layout.Picker.Min, true, true)
-	if room.Selected != 42 || room.Dirty {
-		t.Fatal("picker search did not select slot 42 without editing the map")
+	if !strings.HasPrefix(room.BrushName(), "Chest") || room.Dirty {
+		t.Fatal("group search", room.BrushName())
 	}
 	room.Search = ""
 	room.FilterPicker()
 	w.Map.StepBrush(1, layout)
-	if room.Selected != 99 || room.Dirty {
-		t.Fatal("navigation did not preserve original slot ordering")
+	if !strings.HasPrefix(room.BrushName(), "Key") || room.Dirty {
+		t.Fatal("group navigation", room.BrushName())
 	}
-	room.ToggleSection("painting")
+
 	room.ToggleSection("visibility")
 	layout = w.Map.Layout()
 	if layout.ScrollLimit == 0 {
@@ -672,7 +691,7 @@ func TestMapInspectorSearchNavigationAndFallback(t *testing.T) {
 		t.Fatal("scrolling to the end did not reveal the last priority control")
 	}
 	w.Map.UpdateRoom(mapPriorityBounds(t, layout, false, false).Min, true, true)
-	if room.Selected != 99 || room.Dirty {
+	if !strings.HasPrefix(room.BrushName(), "Key") || room.Dirty {
 		t.Fatal("changing visibility changed brush state or authored data")
 	}
 }
@@ -696,7 +715,7 @@ func TestMapCanvasExcludesChromeFromPainting(t *testing.T) {
 		t.Fatal("top-left map cell shifted")
 	}
 	w.Map.Room.Visual[0][0].Tile = 7
-	if status := w.Map.Room.CanvasStatus(cell, true); status != "Base    Cell 0,0    Tile 7    P0" {
+	if status := w.Map.Room.CanvasStatus(cell, true); status != "Base    Cell 0,0" {
 		t.Fatal(status)
 	}
 }

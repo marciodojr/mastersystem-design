@@ -76,7 +76,7 @@ func (cell *Cell) UnmarshalJSON(data []byte) error {
 
 // Encode returns the name table and any new patterns to append to the tile export.
 func Encode(rows [][]Cell, tiles []tile.Tile) ([]byte, []tile.Tile, error) {
-	return encode(rows, tiles, nil)
+	return encode(rows, tiles, nil, false)
 }
 
 // rotationMatch preserves the original exact/180° lookup for existing
@@ -105,12 +105,15 @@ func hardwareFlags(t Transform) uint16 {
 	return 0
 }
 
-func encode(rows [][]Cell, tiles []tile.Tile, optimized map[int]bool) ([]byte, []tile.Tile, error) {
+func encode(rows [][]Cell, tiles []tile.Tile, optimized map[int]bool, plan bool) ([]byte, []tile.Tile, error) {
 	if len(rows) != Rows {
 		return nil, nil, fmt.Errorf("tilemap must have %d rows", Rows)
 	}
 	data := make([]byte, 0, Size)
-	limit := min(len(tiles), PatternLimit)
+	limit := len(tiles)
+	if !plan {
+		limit = min(limit, PatternLimit)
+	}
 	patterns := make(map[tile.Tile]int)
 	for i, pattern := range tiles[:limit] {
 		if _, exists := patterns[pattern]; !exists {
@@ -148,7 +151,7 @@ func encode(rows [][]Cell, tiles []tile.Tile, optimized map[int]bool) ([]byte, [
 					flags ^= extra
 				} else {
 					index = len(tiles) + len(generated)
-					if index >= PatternLimit {
+					if !plan && index >= PatternLimit {
 						return nil, nil, fmt.Errorf("tilemap cell (%d, %d) needs a generated pattern but all %d background slots are occupied", row, column, PatternLimit)
 					}
 					patterns[pattern] = index
@@ -166,7 +169,9 @@ func encode(rows [][]Cell, tiles []tile.Tile, optimized map[int]bool) ([]byte, [
 			if cell.Priority {
 				flags |= priorityFlag
 			}
-			data = binary.LittleEndian.AppendUint16(data, uint16(index)|flags)
+			if !plan {
+				data = binary.LittleEndian.AppendUint16(data, uint16(index)|flags)
+			}
 		}
 	}
 	return data, generated, nil

@@ -22,12 +22,12 @@ type ToolbarItem struct {
 }
 
 type navigationItem struct {
-	Label string
-	Tab   Tab
+	Label, Hint string
+	Tab         Tab
 }
 
 type Action struct {
-	Label, Icon, Action string
+	Label, Hint, Icon, Action string
 }
 
 func ApplicationToolbar(width int) ui.Toolbar {

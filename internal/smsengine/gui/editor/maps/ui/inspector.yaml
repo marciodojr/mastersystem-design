@@ -16,9 +16,6 @@ sections:
   - id: brush
     label: Brush
     collapsed: false
-  - id: painting
-    label: Painting
-    collapsed: true
   - id: visibility
     label: Visibility
     collapsed: true
@@ -36,31 +33,29 @@ brush_controls:
     icon: rotate_right
     tooltip: Rotate right (generated graphics)
   - id: reset
-    label: Reset
-    tooltip: Reset orientation
+    icon: reset
+    tooltip: Reset group orientation and source palettes
+    selection_tooltip: Reset the orientation of selected tiles
 brush_attributes:
   - id: palette
     label: Palette
+    hints: ["Use slot 0 for selected tiles", "Use slot 1 for selected tiles"]
     choices: ["0", "1"]
   - id: priority
     label: Priority
+    hints: ["Priority 0 · Draw behind sprites", "Priority 1 · Draw nonzero pixels in front of sprites"]
     choices: ["0", "1"]
-brush_navigation:
-  - id: previous
-    label: ‹
-  - id: next
-    label: ›
 tileset_controls:
   - id: grid
     label: Grid
-  - id: ids
-    label: IDs
+  - id: skip_blanks
+    label: Skip blanks
 paint_targets:
   - id: base
-    label: Paint base tiles
+    label: Paint the group on the base layer
     selection_label: Base tiles
   - id: scenery
-    label: Paint scenery
+    label: Paint the group as scenery above the base
     selection_label: Scenery
 priority_filters:
   - id: all
@@ -167,7 +162,7 @@ tool_inspectors:
         - {id: clear, label: Clear, icon: erase}
     - id: tile_transforms
       label: Transforms
-      height: 68
+      height: 76
       controls:
         - {id: tiles, label: Tiles in place}
         - {id: geometry, label: Region}
@@ -208,32 +203,32 @@ bindings:
     value_type: boolean
     access: editable
     path: room.overlays.sprite_preview
-  - id: selected_tile
+  - id: selected_group
     kind: value
     value_type: integer
     access: read_only
-    path: room.selection.tile
+    path: room.selection.group
   - id: selected_transform
     kind: value
     value_type: string
     access: read_only
     path: room.selection.transform
-  - id: has_tiles
+  - id: has_groups
     kind: predicate
     value_type: boolean
     access: read_only
-    path: room.selection.has_tiles
-  - id: tile_options
+    path: room.selection.has_groups
+  - id: group_options
     kind: collection
     value_type: integer
     access: read_only
-    path: room.tiles.available
-  - id: active_tile
+    path: room.groups.available
+  - id: active_group
     kind: selection
     value_type: integer
     access: editable
-    path: room.selection.tile
-    options: tile_options
+    path: room.selection.group
+    options: group_options
   - id: position_x
     kind: value
     value_type: string
@@ -285,17 +280,12 @@ children:
         type: checkbox
         label: Palette
         binding: show_palette
-  - id: selected_tile_label
-    type: label
-    label: Tile
-    binding: selected_tile
-    visible_when: has_tiles
   - id: tile_search
     type: text_input
-    label: Tile ID search
-    placeholder: Find tile ID
+    label: Sheet and group search
+    placeholder: Find group
     binding: tile_search_query
-    max_length: 8
+    max_length: 96
   - id: entity_search
     type: text_input
     label: Entity search

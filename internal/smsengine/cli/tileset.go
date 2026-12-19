@@ -10,6 +10,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -83,14 +84,14 @@ func sheetCommand(action sheetAction) *cobra.Command {
 	case publish:
 		cmd.Example = "smsengine.json --set Stone --library ./library --out review-publish"
 		cmd.Short = "Publish a project Tile Set"
-		cmd.Long = "Select --set and a destination --library. Applying writes an immutable snapshot to the library and leaves the project unchanged. Keep layout.json from the preview for future imports."
+		cmd.Long = "Select --set and a destination --library. Applying publishes the patterns, sheet layout and named groups together and leaves the project unchanged."
 		f.StringVar(&o.publish, "library", "", "destination library directory (required)")
 	case importSet:
-		cmd.Example = "smsengine.json --set Stone --library ./library --layout review-publish/layout.json --out review-import"
+		cmd.Example = "smsengine.json --set Stone --library ./library --out review-import"
 		cmd.Short = "Import a library Tile Set into a project"
-		cmd.Long = "Select --set from --library and supply its matching --layout JSON. Applying creates or reuses project patterns. Include --layer, --x and --y to place them on the map in the same operation."
+		cmd.Long = "Select --set from --library. Import reads the published layout and groups. Supply --layout for a snapshot without its own layout. Include --layer, --x and --y to place the artwork on the map in the same operation."
 		f.StringVar(&o.library, "library", "", "source library directory (required)")
-		f.StringVar(&o.layout, "layout", "", "portable layout JSON (required)")
+		f.StringVar(&o.layout, "layout", "", "override sheet geometry with a matching portable layout JSON")
 	}
 	if action != convert {
 		f.StringVar(&o.set, "set", "", "Tile Set name (required)")
@@ -134,8 +135,8 @@ func sheetCommand(action sheetAction) *cobra.Command {
 			}
 			o.publish = dir
 		}
-		if action == importSet && (o.library == "" || o.layout == "") {
-			return fmt.Errorf("--library and --layout are required")
+		if action == importSet && o.library == "" {
+			return fmt.Errorf("--library is required")
 		}
 		if (action == place || o.place.Layer != "") && (o.place.Layer == "" || !f.Changed("x") || !f.Changed("y")) {
 			return fmt.Errorf("placement requires --layer, --x and --y")
@@ -222,13 +223,23 @@ func (o sheetOptions) load(m rombuild.Manifest) (tileset.Set, *artwork.Result, e
 			if !strings.EqualFold(e.Name, o.set) {
 				continue
 			}
-			snapshot, err := lib.LoadTileSet(e)
+			snapshot, err := lib.PreviewTileSet(e, p.Palette)
 			if err != nil {
 				return tileset.Set{}, nil, err
+			}
+			saved, err := tileset.LibrarySheet(lib, e, snapshot)
+			if err != nil {
+				return tileset.Set{}, nil, err
+			}
+			if o.layout == "" {
+				return *saved, nil, nil
 			}
 			s := tileset.Set{Patterns: snapshot.Tiles, Previews: snapshot.SetForSlot(0).PreviewPaletteIDs, LibraryID: e.ID}
 			if err := readSheetJSON(o.layout, &s.Layout); err != nil {
 				return tileset.Set{}, nil, err
+			}
+			if len(saved.Groups) != 0 && !slices.Equal(s.Groups, saved.Groups) {
+				return tileset.Set{}, nil, fmt.Errorf("layout groups differ from the publication, omit --layout to use the published sheet")
 			}
 			s.Name = e.Name
 			return s, nil, nil
@@ -237,6 +248,15 @@ func (o sheetOptions) load(m rombuild.Manifest) (tileset.Set, *artwork.Result, e
 	}
 	var saved tileset.Set
 	if o.set != "" {
+		for _, set := range p.Catalog.Sets {
+			if strings.EqualFold(set.Name, o.set) {
+				pair, err = m.Palettes.ArtworkPair(set)
+				if err != nil {
+					return saved, nil, err
+				}
+				break
+			}
+		}
 		saved, err = tileset.Inspect(p, pair, o.set)
 		if err != nil || o.source == "" {
 			return saved, nil, err
@@ -272,7 +292,10 @@ func (o sheetOptions) load(m rombuild.Manifest) (tileset.Set, *artwork.Result, e
 	if err != nil {
 		return tileset.Set{}, nil, err
 	}
-	return tileset.Converted(result), &result, nil
+	converted := tileset.Converted(result)
+	other := artwork.LayoutPalette(pair[1-result.Recipe.Slot])
+	converted.OtherPalette = &other
+	return converted, &result, nil
 }
 
 func (o sheetOptions) run(path string, stdout io.Writer) error {
@@ -339,7 +362,9 @@ func (o sheetOptions) run(path string, stdout io.Writer) error {
 				return err
 			}
 			library := assetlibrary.Library{Dir: o.publish}
-			if err := library.PublishTileSet(s.Name, project.CopySet(plan.SetID)); err != nil {
+			snapshot := project.CopySetWithSheet(plan.SetID)
+			pair, _ := s.Palettes()
+			if err := library.PublishTileSetWithPalettes(s.Name, snapshot, pair); err != nil {
 				return err
 			}
 		} else if plan.Added != 0 || len(plan.Changes) != 0 {

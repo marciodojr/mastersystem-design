@@ -86,8 +86,8 @@ func updateRoomScroll(in interaction.Input, panel ui.CanvasPanel, layout [][]int
 	if drag.Update(content.Bars, offset, cursor, clicked, pressed) {
 		return true
 	}
-	if cursor.In(area) && !pressed {
-		x, y, wheel := in.CanvasWheel()
+	if !pressed {
+		x, y, wheel := in.CanvasWheelAt(cursor, area)
 		if wheel != 0 {
 			next := max(1, min(128, scale+wheelStep(wheel)))
 			current := roomGeometryAtZoom(area, layout, *offset, scale)
@@ -112,11 +112,16 @@ func (editor *editor) clickRoomPreview(cursor image.Point) bool {
 		cell := cursor.Sub(bounds.Min).Div(tile.Side * scale)
 		index := editor.previewLayout[cell.Y][cell.X]
 		if index < len(editor.project.Tiles) {
-			editor.selectedTile = index
-			editor.resetArt()
-			if editor.tileFilter.Set != 0 && editor.project.SetForSlot(index).ID != editor.tileFilter.Set {
-				editor.tileFilter.Set = 0
+			editor.chooseSet(editor.project.SetForSlot(index).ID)
+			if d := editor.sheet; d != nil {
+				for i, c := range d.layout.Cells {
+					if c.TileID == editor.tileID(index) {
+						editor.locateCell(i)
+						break
+					}
+				}
 			}
+			editor.showRoom = true
 		} else {
 			editor.report(fmt.Sprintf("Room layout uses missing tile %d.", index+1), true)
 		}

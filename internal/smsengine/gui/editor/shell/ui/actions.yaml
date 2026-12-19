@@ -2,11 +2,13 @@
 actions:
   - id: save
     label: Save
+    hint: Save project changes
     icon: Save
     action: project.save
     placement: right
   - id: open_folder
     label: Open folder
+    hint: Choose a project folder to open
     icon: Open folder
     action: project.open_folder
     placement: right

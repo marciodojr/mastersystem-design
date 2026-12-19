@@ -116,7 +116,17 @@
       ]
     ],
     "catalog": {
-      "sets": [{"id": 1, "name": "Default Tile Set"}],
+      "sets": [{"id": 1, "name": "Default Tile Set", "paletteIds": [1, 1]}],
+      "sheets": [
+        {
+          "set": 1,
+          "columns": 1,
+          "rows": 1,
+          "cells": [
+            {"tileId": 1, "palette": 0}
+          ]
+        }
+      ],
       "slots": [
         {"id": 1, "set": 1}
       ],

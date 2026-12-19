@@ -9,16 +9,23 @@ import (
 // Ebitengine draws one frame at a time. Controls offer their visible bounds in
 // paint order, so an overlapping menu or dialog wins over the surface below.
 type cursorFrame struct {
-	point    image.Point
-	shape    ebiten.CursorShapeType
-	captured bool
+	point     image.Point
+	shape     ebiten.CursorShapeType
+	captured  bool
+	hint      string
+	hintAbove int
+	disabled  bool
 }
 
 var cursor *cursorFrame
 
-func resetModalCursor(screen *ebiten.Image) {
+// ResetModalCursor clears hover feedback from the surface beneath a modal
+// before its own controls register their pointers and hints.
+func ResetModalCursor(screen *ebiten.Image) {
 	if cursor != nil && cursor.point.In(screen.Bounds()) {
 		cursor.captured = false
+		cursor.hint, cursor.disabled = "", false
+		cursor.hintAbove = 0
 		cursor.shape = ebiten.CursorShapeDefault
 	}
 }
@@ -47,8 +54,17 @@ func CursorSurface(surface Surface) func() {
 
 // CursorTarget uses the same clip rectangle as the corresponding draw call.
 func CursorTarget(screen *ebiten.Image, bounds image.Rectangle, shape ebiten.CursorShapeType) {
-	if cursor != nil && !cursor.captured && screen != nil && cursor.point.In(bounds) && cursor.point.In(screen.Bounds()) {
+	if Hovered(screen, bounds) {
 		cursor.shape = shape
+		cursor.disabled = false
+		cursor.hint = ""
+		cursor.hintAbove = 0
+		switch shape {
+		case ebiten.CursorShapeEWResize, ebiten.CursorShapeNSResize:
+			cursor.hint = "Drag to resize"
+		case ebiten.CursorShapeText:
+			cursor.hint = "Edit text"
+		}
 	}
 }
 

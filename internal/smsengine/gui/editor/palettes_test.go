@@ -5,10 +5,13 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/assetlibrary"
-	mapeditor "github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/maps"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/tileset"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/view"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/history"
 )
 
@@ -27,6 +30,7 @@ func TestPaletteTransactions(t *testing.T) {
 		}
 	}
 	before := p.Catalog.Clone()
+	original, _ := w.tiles.Snapshot()
 	p.Index = 3
 	do("color", 42)
 	g, _ := w.tiles.Snapshot()
@@ -44,7 +48,7 @@ func TestPaletteTransactions(t *testing.T) {
 	p.Begin("Duplicate")
 	do("Duplicate", 0)
 	do("color", 11)
-	w.Map.AssignMapPalette(1, p.Selected)
+	do("assign", 1)
 	if w.Map.Room.AlternatePalette == nil || w.Map.Room.AlternatePalette[3] != 11 || p.Catalog.Assets[0].Colors[3] != 42 {
 		t.Fatal("alternate not independent")
 	}
@@ -63,6 +67,14 @@ func TestPaletteTransactions(t *testing.T) {
 	}
 	p.Begin("Delete")
 	p.Replacement = p.Catalog.Assets[1].ID
+	p.Apply("Delete", 0)
+	if p.Problem == "" || !reflect.DeepEqual(p.Catalog, both) {
+		t.Fatal("deleted artwork palette")
+	}
+	p.Cancel()
+	p.Selected = 1
+	p.Begin("Delete")
+	p.Replacement = p.Catalog.Assets[0].ID
 	do("Delete", 0)
 	if w.Map.Room.AlternatePalette != nil || len(p.Catalog.Assets) != 1 {
 		t.Fatal("replacement")
@@ -82,6 +94,10 @@ func TestPaletteTransactions(t *testing.T) {
 	}
 	if err := w.open(root); err != nil || !reflect.DeepEqual(w.palettes.Catalog, both) {
 		t.Fatal("reopen", err)
+	}
+	reopened, _ := w.tiles.Snapshot()
+	if !reflect.DeepEqual(original.Tiles, reopened.Tiles) || !reflect.DeepEqual(original.Catalog.Sheets, reopened.Catalog.Sheets) {
+		t.Fatal("shared color edits changed tile indices or sheet assignments")
 	}
 	if _, err := w.project.Build(); err != nil {
 		t.Fatal(err)
@@ -144,33 +160,31 @@ func TestPublishedPaletteSurvivesLocalEdits(t *testing.T) {
 	}
 }
 
-func TestMapPaletteHistoryPreservesColors(t *testing.T) {
+func TestGamePaletteAssignmentHistory(t *testing.T) {
 	w := openGraphicsFixture(t, "gopickuproom")
 	p := &w.palettes
 	old := p.Catalog.Clone()
-	w.selectTab(shell.MapTab)
-	w.Map.AssignMapPalette(0, 1)
-	if !w.Map.Room.Dirty || w.Map.Room.AlternatePalette != nil || w.History.Dirty(history.Palettes) {
-		t.Fatal("map assignment history ownership")
-	}
 	w.selectTab(shell.PalettesTab)
 	p.Selected = 1
-	w.History.Begin(w.historyKind())
-	w.palettes.Apply("color", int(old.Assets[1].Colors[0]^1))
-	w.History.Finish(w.historyKind())
-	edited := p.Catalog.Assets[1].Colors
-	w.selectTab(shell.MapTab)
-	w.Map.RestoreMapHistory(false)
-	if w.Map.Room.Dirty || !reflect.DeepEqual(p.Catalog.Slots, old.Slots) || p.Catalog.Assets[1].Colors != edited || *w.Map.Room.AlternatePalette != edited {
-		t.Fatal("undo overwrote later colors")
+	do := func(action string, value int) {
+		w.History.Begin(w.historyKind())
+		p.Apply(action, value)
+		w.History.Finish(w.historyKind())
 	}
-	w.selectTab(shell.PalettesTab)
+	do("assign", 0)
+	if w.Map.Room.Dirty || w.Map.Room.AlternatePalette != nil || !w.History.Dirty(history.Palettes) {
+		t.Fatal("palette assignment ownership")
+	}
+	do("color", int(old.Assets[1].Colors[0]^1))
 	w.restore(false)
-	if !reflect.DeepEqual(p.Catalog, old) {
-		t.Fatal("palette undo changed slots")
+	if p.Catalog.Slots[0] != old.Slots[1] || p.Catalog.Assets[1].Colors != old.Assets[1].Colors {
+		t.Fatal("undo color changed slots")
 	}
-	w.selectTab(shell.MapTab)
-	w.Map.RestoreMapHistory(true)
+	w.restore(false)
+	if !reflect.DeepEqual(old, p.Catalog) || w.hasUnsavedChanges() {
+		t.Fatal("undo assignment")
+	}
+	w.restore(true)
 	if err := w.save(); err != nil {
 		t.Fatal(err)
 	}
@@ -201,10 +215,6 @@ func TestPaletteWorkspaceLayout(t *testing.T) {
 			if !ui.ToolButtonBounds(l.Rail, i).In(l.Rail) {
 				t.Fatal("mode outside rail")
 			}
-		}
-		bar := w.Map.Layout().Toolbar.Bounds
-		if mapeditor.MapPaletteMenu(bar, 0).Trigger().Overlaps(mapeditor.Toolbar.ControlBounds(w.Map.Layout().Toolbar, "grid")) || !mapeditor.MapPaletteMenu(bar, 1).Trigger().In(bar) {
-			t.Fatal("palette selector overlaps Map tools")
 		}
 	}
 }
@@ -269,5 +279,278 @@ func TestSpritePalettePreviewIsIsolated(t *testing.T) {
 	w.installPalettes(catalog, 0)
 	if w.actors.PreviewPalette != 0 || w.spritePreviewColors(g) != runtime {
 		t.Fatal("removing preview palette did not restore Map slot 1")
+	}
+}
+
+func TestOpenTilePalette(t *testing.T) {
+	w := openGraphicsFixture(t, "gotiles")
+	w.Layout(848, 620)
+	p := &w.palettes
+	p.Library = assetlibrary.Library{Dir: t.TempDir()}
+	_, cols, _ := w.tiles.ArtworkLayout(w.ContentBounds().Size(), 108)
+	panel := cols.Right.Inset(8).Add(w.ContentBounds().Min)
+	open := image.Pt(panel.Max.X-ui.IconOnlyButtonSize*3/2-ui.ButtonMargin, panel.Min.Y+ui.PanelHeaderHeight+ui.PanelPadding+ui.IconOnlyButtonSize/2)
+	p.Browse, p.Publish, p.Folded[1] = true, true, true
+	p.Query = "hidden"
+	importClick(t, w, open)
+	if w.Tab != shell.PalettesTab || p.Index != 1 || p.Selected != p.Catalog.Index(p.Catalog.Slots[0]) || p.Browse || p.Publish || p.Folded[1] || p.Query != "" || w.hasUnsavedChanges() {
+		t.Fatal("failed to open the selected ink cleanly", w.Tab, p.Index, p.Selected)
+	}
+	next := p.Catalog.Clone()
+	beforeID := w.tiles.ArtworkPalette(1)
+	id, err := next.Add("Second", next.Assets[0].Colors)
+	if err != nil {
+		t.Fatal(err)
+	}
+	next.Slots[1] = id
+	w.History.Begin(history.Palettes)
+	w.installPalettes(next, 0)
+	w.History.Finish(history.Palettes)
+	w.selectTab(shell.TilesTab)
+	rev := p.Revision
+	w.openTilePalette(1, 3)
+	if p.Selected != p.Catalog.Index(beforeID) || p.Index != 3 || p.Revision != rev || !w.hasUnsavedChanges() {
+		t.Fatal("alternate palette", p.Selected, p.Index, p.Revision, rev, w.hasUnsavedChanges())
+	}
+}
+
+func TestPaletteAssignmentConfirmation(t *testing.T) {
+	w := openGraphicsFixture(t, "gopickuproom")
+	w.selectTab(shell.PalettesTab)
+	p := &w.palettes
+	old := p.Catalog.Clone()
+	for _, size := range []image.Point{{minWidth, minHeight}, {initialWidth, initialHeight}} {
+		w.Layout(size.X, size.Y)
+		l := p.Layout(w.ContentBounds())
+		area := l.Canvas.Union(l.Inspector).Inset(16)
+		assign := image.Pt(l.Inspector.Max.X-55, l.Inspector.Min.Y+10+28+51+14)
+		p.Selected = 0
+		importClick(t, w, assign)
+		if p.Action != "Assign" || !reflect.DeepEqual(old, p.Catalog) || w.hasUnsavedChanges() {
+			t.Fatal("preview mutated project or failed to open", p.Action)
+		}
+		importClick(t, w, area.Max.Sub(image.Pt(205, 26)))
+		if p.Action != "" || !reflect.DeepEqual(old, p.Catalog) || w.hasUnsavedChanges() {
+			t.Fatal("cancel")
+		}
+		importClick(t, w, assign)
+		importClick(t, w, area.Max.Sub(image.Pt(80, 26)))
+		if p.Action != "" || p.Catalog.Slots[1] != old.Slots[0] || w.Map.Room.AlternatePalette != nil || !w.History.Dirty(history.Palettes) {
+			t.Fatal("assignment did not reach the project")
+		}
+		w.restore(false)
+		if !reflect.DeepEqual(old, p.Catalog) || w.hasUnsavedChanges() {
+			t.Fatal("one undo should restore both slots")
+		}
+	}
+}
+
+func TestCopyLibraryPaletteLeavesSlotsAlone(t *testing.T) {
+	w := openGraphicsFixture(t, "gopickuproom")
+	p := &w.palettes
+	p.Library = assetlibrary.Library{Dir: t.TempDir()}
+	before := p.Catalog.Clone()
+	colors := before.Assets[1].Colors
+	if err := p.Library.PublishPalette("Autumn", colors); err != nil {
+		t.Fatal(err)
+	}
+	p.Refresh()
+	w.selectTab(shell.PalettesTab)
+	entry := p.Entries[0]
+	p.BeginImport(entry.Name, p.Previews[entry.ID])
+	if w.Tab != shell.PalettesTab || p.Action != "Import" || p.Name != "Autumn" || p.Imported != colors || w.hasUnsavedChanges() {
+		t.Fatal("no editable copy form", p.Action, p.Problem)
+	}
+	w.History.Begin(w.historyKind())
+	p.Apply("Import", 0)
+	w.History.Finish(w.historyKind())
+	if p.Browse || !reflect.DeepEqual(p.Catalog.Slots, before.Slots) || len(p.Catalog.Assets) != len(before.Assets)+1 || p.Catalog.Assets[p.Selected].Colors != colors {
+		t.Fatal("copy changed slot assignments or did not open", p.Problem)
+	}
+	w.restore(false)
+	if !reflect.DeepEqual(before, p.Catalog) || w.hasUnsavedChanges() {
+		t.Fatal("undo copy")
+	}
+}
+
+func TestRoomUndoKeepsLaterPaletteAssignment(t *testing.T) {
+	w := openGraphicsFixture(t, "gopickuproom")
+	w.selectTab(shell.MapTab)
+	r := &w.Map.Room
+	before := r.Visual[1][1]
+	r.RecordEdit()
+	r.Visual[1][1].Palette ^= 1
+	edited := r.Visual[1][1]
+	w.selectTab(shell.PalettesTab)
+	p := &w.palettes
+	p.Selected = 1
+	w.History.Begin(w.historyKind())
+	p.Apply("assign", 0)
+	w.History.Finish(w.historyKind())
+	expected := p.Catalog.Clone()
+	w.selectTab(shell.MapTab)
+	for _, redo := range []bool{false, true} {
+		w.Map.RestoreMapHistory(redo)
+		want := before
+		if redo {
+			want = edited
+		}
+		g, _ := w.tiles.Snapshot()
+		if r.Visual[1][1] != want || !reflect.DeepEqual(expected, p.Catalog) || g.Palette != expected.Assets[1].Colors || r.AlternatePalette != nil {
+			t.Fatal("room history must only restore the placed cell", redo)
+		}
+	}
+}
+
+func TestPaletteExpansionHeaders(t *testing.T) {
+	w := openGraphicsFixture(t, "gotiles")
+	w.selectTab(shell.PalettesTab)
+	p := &w.palettes
+	before := p.Catalog.Clone()
+	for _, size := range []image.Point{{848, 620}, {1160, 820}} {
+		w.Layout(size.X, size.Y)
+		content := w.ContentBounds()
+		start := p.Layout(content).Inspector.Inset(10).Min
+		click := func(y int) {
+			t.Helper()
+			in := interaction.Input{Cursor: start.Add(image.Pt(8, y)), Left: interaction.Button{Clicked: true, Down: true}}
+			if err := p.Update(view.Input{Events: in, Content: content}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		step := ui.PanelHeaderHeight + ui.PanelButtonGap
+		for i := range 3 {
+			click(i*step + ui.PanelHeaderHeight - 1)
+		}
+		if p.Folded != [3]bool{true, true, true} {
+			t.Fatal("collapsed headers", size, p.Folded)
+		}
+		click(ui.PanelHeaderHeight + 1)
+		if p.Folded != [3]bool{true, true, true} {
+			t.Fatal("gap toggled a section")
+		}
+		for i := 2; i >= 0; i-- {
+			click(i * step)
+		}
+		if p.Folded != [3]bool{} || !reflect.DeepEqual(before, p.Catalog) || w.hasUnsavedChanges() {
+			t.Fatal("expanding panels changed palettes", size)
+		}
+	}
+}
+
+func TestArtworkPaletteHistoryAndOfflineReopen(t *testing.T) {
+	w := openGraphicsFixture(t, "gopickuproom")
+	w.selectTab(shell.TilesTab)
+	lib := assetlibrary.Library{Dir: t.TempDir()}
+	source := openGraphicsFixture(t, "gotiles")
+	src, _ := source.tiles.Snapshot()
+	src.Tiles[0][0] = 3
+	// Reuse the pattern in the other artwork bank with a mirrored occurrence.
+	sheet := &src.Catalog.Sheets[0]
+	sheet.Columns = 2
+	sheet.Cells = append(sheet.Cells, tile.SheetCell{
+		TileID: sheet.Cells[0].TileID, Palette: 1, Transform: tile.FlipHorizontal,
+	})
+	sourcePixels, err := src.SheetPixels(sheet.Set)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pair := tile.PalettePair{{3: 3}, {3: 48}}
+	if err := lib.PublishTileSetWithPalettes("Ink", src, pair); err != nil {
+		t.Fatal(err)
+	}
+	entries, err := lib.TileSets()
+	if err != nil || len(entries) != 1 {
+		t.Fatal(err)
+	}
+	preview, err := lib.PreviewTileSet(entries[0], src.Palette)
+	if err != nil {
+		t.Fatal(err)
+	}
+	before := w.palettes.Catalog.Clone()
+	w.History.Begin(history.Tiles)
+	state := w.tiles.CaptureHistory()
+	if err := tileset.ImportLibrarySet(&state.Project, &w.palettes.Catalog, "Ink", lib, entries[0], preview); err != nil {
+		t.Fatal(err)
+	}
+	set := state.Project.Catalog.Sets[len(state.Project.Catalog.Sets)-1]
+	w.tiles.RestoreHistory(state)
+	w.History.Finish(history.Tiles)
+	after := w.palettes.Catalog.Clone()
+	if len(after.Assets) != len(before.Assets)+2 || !reflect.DeepEqual(before.Slots, after.Slots) {
+		t.Fatal("game slots or artwork assets")
+	}
+	w.restore(false)
+	if !reflect.DeepEqual(before, w.palettes.Catalog) || w.hasUnsavedChanges() {
+		t.Fatal("undo left imported assets")
+	}
+	w.restore(true)
+	if !reflect.DeepEqual(after, w.palettes.Catalog) || !w.hasUnsavedChanges() {
+		t.Fatal("redo missed assets")
+	}
+	if err := w.save(); err != nil {
+		t.Fatal(err)
+	}
+	w.libraryDir = t.TempDir()
+	if err := w.open(w.project.Root); err != nil {
+		t.Fatal(err)
+	}
+	g, _ := w.tiles.Snapshot()
+	saved := g.Catalog.Sets[len(g.Catalog.Sets)-1]
+	if !reflect.DeepEqual(w.palettes.Catalog, after) {
+		t.Fatal("offline reopen changed artwork assets or game slots")
+	}
+	imported, ok := g.SheetFor(saved.ID)
+	if !ok || len(imported.Cells) != 2 || imported.Cells[0].Palette != 0 || imported.Cells[1].Palette != 1 {
+		t.Fatal("mixed artwork slots lost on reopen")
+	}
+	pixels, err := g.SheetPixels(saved.ID)
+	if err != nil || !reflect.DeepEqual(pixels, sourcePixels) {
+		t.Fatal("offline artwork pixels changed", err)
+	}
+	got, err := w.palettes.Catalog.ArtworkPair(saved)
+	if err != nil || got != pair || saved != set {
+		t.Fatal("palette pair requires original library", err)
+	}
+	w.selectTab(shell.TilesTab)
+	w.tiles.RevealImportedSet(saved.ID)
+	rev := w.palettes.Revision
+	for _, size := range []image.Point{{initialWidth, initialHeight}, {minWidth, minHeight}} {
+		w.Layout(size.X, size.Y)
+		for slot, id := range saved.PaletteIDs {
+			w.openTilePalette(slot, 3)
+			if w.Tab != shell.PalettesTab || w.palettes.Selected != after.Index(id) || w.palettes.Index != 3 {
+				t.Fatalf("%v slot %d: expected artwork palette %d ink 3, got selection %d ink %d", size, slot, id, w.palettes.Selected, w.palettes.Index)
+			}
+			w.selectTab(shell.TilesTab)
+			if w.palettes.Revision != rev || !reflect.DeepEqual(after, w.palettes.Catalog) || w.hasUnsavedChanges() {
+				t.Fatalf("%v slot %d: opening the artwork ink changed project state", size, slot)
+			}
+			for _, kind := range []history.Kind{history.Tiles, history.Palettes} {
+				if w.History.CanRestore(kind, false) || w.History.CanRestore(kind, true) {
+					t.Fatalf("%v slot %d: navigation changed history for %v", size, slot, kind)
+				}
+			}
+		}
+	}
+	w.Map.AdoptArtwork(saved)
+	p := &w.palettes
+	if p.Action != "Assign" || !reflect.DeepEqual(after, p.Catalog) {
+		t.Fatal("assignment committed without approval")
+	}
+	p.Cancel()
+	if !reflect.DeepEqual(after, p.Catalog) {
+		t.Fatal("cancel changed colors")
+	}
+	w.Map.AdoptArtwork(saved)
+	w.History.Begin(history.Palettes)
+	p.Apply("assignPair", 0)
+	w.History.Finish(history.Palettes)
+	if game, err := p.Catalog.Resolve(); err != nil || game != pair {
+		t.Fatal("assignment failed", err)
+	}
+	w.restore(false)
+	if !reflect.DeepEqual(after, p.Catalog) {
+		t.Fatal("undo did not restore game slots")
 	}
 }

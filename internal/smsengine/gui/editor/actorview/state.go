@@ -57,6 +57,7 @@ type State struct {
 	Snap, Origin, Dragging, HideGrid, EntityGridHidden bool
 	Grab                                               image.Point
 	Field                                              string
+	InputField                                         interaction.TextInput
 	Input                                              string
 	Dirty                                              bool
 }

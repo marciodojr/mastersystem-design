@@ -165,6 +165,7 @@ func (w *Editor) updateLogText() {
 
 func (w *Editor) drawLogText(screen *ebiten.Image) {
 	ui.CursorTarget(screen, w.LogTextBounds(), ebiten.CursorShapeText)
+	ui.Hint(screen, w.LogTextBounds(), "Drag to select log text for copying")
 	w.WrapLog()
 	bounds := w.LogTextBounds()
 	if bounds.Empty() {

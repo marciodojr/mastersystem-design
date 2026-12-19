@@ -6,7 +6,7 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 )
 
-type Control struct{ Action, Label, ActiveLabel string }
+type Control struct{ Action, Label, ActiveLabel, Hint string }
 type Kind int
 
 const (

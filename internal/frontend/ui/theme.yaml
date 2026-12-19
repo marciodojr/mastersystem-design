@@ -36,6 +36,8 @@ dimensions:
   canvas_status_height: 36
   canvas_scrollbar_thickness: 12
   asset_list_width: 174
+  group_grid_columns: 8
+  group_grid_rows: 7
   inspector_min_width: 294
   inspector_max_width: 380
   zoom_slider_width: 158

@@ -21,7 +21,6 @@ func (v *View) Activate() {
 	}
 	first := v.state == prepared
 	v.state = active
-	v.refreshPreviews()
 	if first && generatedDefaultTileMode != tileModeEditor {
 		v.selectMode(generatedDefaultTileMode)
 	}
@@ -54,12 +53,13 @@ func (v *View) Dispose() {
 		v.changes.Close()
 	}
 	v.notify = nil
-	v.checkSheet = nil
-	v.placeSheet = nil
+	v.recordSearch = nil
 	v.Deactivate()
+	v.groups.Dispose()
+	v.groups = groupBrowser{}
 	v.sheet = nil
 	v.state = disposed
-	v.allowTileSwap, v.tileLimit, v.remapTiles = nil, nil, nil
+	v.tileLimit, v.remapTiles = nil, nil
 	v.commands = command.Registry[*editorLayout]{}
 	for i := len(v.module.factories) - 1; i >= 0; i-- {
 		if release := v.panels[v.module.factories[i].ID].dispose; release != nil {
@@ -73,6 +73,7 @@ func (v *View) Dispose() {
 // CancelGesture releases an unfinished canvas edit when a host modal takes input.
 func (v *View) CancelGesture() {
 	v.cancelStroke()
+	v.colors.choices.open = false
 	if v.sheet != nil && v.sheet.pending != nil {
 		v.confirmDialog.Open = false
 		v.reloadSheet()

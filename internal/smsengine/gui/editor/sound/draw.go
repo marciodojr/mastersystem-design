@@ -31,6 +31,7 @@ func (e *editor) DrawAtScale(screen *ebiten.Image, scale float64) {
 			state = ui.ButtonHovered
 		}
 		buttonTheme.DrawIconButton(screen, e.face, r, m.label, state, func(x, y float32, tint color.Color) { ui.DrawModeIcon(screen, m.action, x, y, tint) })
+		ui.Hint(screen, r, m.hint)
 	}
 	e.module.panels[e.mode()].draw(screen, l)
 }
@@ -51,6 +52,7 @@ func (e *editor) drawSteps(screen *ebiten.Image, l soundLayout) {
 	for i, c := range stepControls {
 		enabled := e.enabled("step", c.action)
 		e.moveButton(screen, l.stepAction(i), c.label, enabled)
+		ui.Hint(screen, l.stepAction(i), c.hint)
 	}
 }
 
@@ -60,6 +62,7 @@ func (e *editor) drawEffects(screen *ebiten.Image, l soundLayout) {
 	for i, c := range effectControls {
 		enabled := e.enabled("effect", c.action)
 		e.moveButton(screen, l.effectAction(i), c.label, enabled)
+		ui.Hint(screen, l.effectAction(i), c.hint)
 	}
 	e.drawCards(screen, l)
 }
@@ -72,6 +75,7 @@ func (e *editor) drawCards(screen *ebiten.Image, l soundLayout) {
 		effect := effects[idx]
 		r := l.card(i)
 		ui.Pointer(screen, r)
+		ui.Hint(screen, r, "Select sound effect · "+effect.Name)
 		shade := buttonTheme.Control
 		if idx == selected {
 			shade = buttonTheme.Accent
@@ -141,10 +145,12 @@ func (e *editor) drawChannel(screen *ebiten.Image, channel int, name string) {
 	index := updateIndex(step, channel)
 	if index < 0 {
 		e.button(screen, l.toggle(channel), soundLabels["hold"], false)
+		ui.Hint(screen, l.toggle(channel), "Set new values for "+name+" in this step")
 		e.label(screen, state.description(), l.inspector.Min.X+12, y+49, ui.CompactFontSize, buttonTheme.SecondaryText)
 		return
 	}
 	e.button(screen, l.toggle(channel), soundLabels["update"], true)
+	ui.Hint(screen, l.toggle(channel), "Keep the previous values for "+name+" in this step")
 	update := step.Updates[index]
 	if channel == 3 {
 		wave := soundLabels["periodic"]
@@ -152,8 +158,10 @@ func (e *editor) drawChannel(screen *ebiten.Image, channel int, name string) {
 			wave = soundLabels["white"]
 		}
 		e.button(screen, l.wave(), wave, false)
+		ui.Hint(screen, l.wave(), "Switch between periodic and white noise")
 		for index, label := range []string{"16", "32", "64", "Tone 3"} {
 			e.button(screen, l.rate(index), label, update.Value&3 == index)
+			ui.Hint(screen, l.rate(index), "Set the noise clock to "+label)
 		}
 	} else {
 		e.drawNumber(screen, soundLabels["period"], numberControl{periodField, channel}, update.Value)
@@ -164,14 +172,15 @@ func (e *editor) drawChannel(screen *ebiten.Image, channel int, name string) {
 func (e *editor) drawNumber(screen *ebiten.Image, caption string, number numberControl, value int) {
 	position, field, slider := e.layout().number(number)
 	e.label(screen, caption, position.X, position.Y, ui.CompactFontSize, buttonTheme.SecondaryText)
-	label := strconv.Itoa(value)
 	edit := e.numberEdit
 	active := edit != nil && edit.control == number
 	if active {
-		label = edit.text
+		buttonTheme.DrawTextInput(screen, e.face, field, edit.input, edit.text, "", true)
+	} else {
+		e.button(screen, field, strconv.Itoa(value), false)
 	}
-	e.button(screen, field, label, active && edit.replace)
 	ui.CursorTarget(screen, field, ebiten.CursorShapeText)
+	ui.Hint(screen, field, "Enter a value for "+caption)
 	if active {
 		border := buttonTheme.Focus
 		if edit.invalid {
@@ -182,9 +191,12 @@ func (e *editor) drawNumber(screen *ebiten.Image, caption string, number numberC
 	low, high := number.limits()
 	if number.field == framesField {
 		buttonTheme.DrawSlider(screen, slider, math.Log(float64(value))/math.Log(float64(high)))
-		return
+	} else {
+		buttonTheme.DrawStepSlider(screen, ui.StepSlider{Bounds: slider, Steps: high - low + 1}, value-low)
 	}
-	buttonTheme.DrawStepSlider(screen, ui.StepSlider{Bounds: slider, Steps: high - low + 1}, value-low)
+	if ui.Hovered(screen, slider) {
+		ui.Hint(screen, slider, fmt.Sprintf("Adjust %s from %d to %d", caption, low, high))
+	}
 }
 
 func (e *editor) button(screen *ebiten.Image, bounds image.Rectangle, label string, active bool) {

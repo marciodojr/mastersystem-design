@@ -54,7 +54,7 @@ func (field *TextInput) Pointer(in Input, bounds image.Rectangle, value string, 
 		}
 		now := time.Now()
 		delta := in.Cursor.Sub(field.clickPoint)
-		if now.Sub(field.lastClick) < 400*time.Millisecond && delta.X*delta.X+delta.Y*delta.Y <= 16 {
+		if withinDoubleClick(now.Sub(field.lastClick), delta) {
 			field.SelectAll(value)
 			return
 		}
@@ -92,6 +92,11 @@ func (field *TextInput) Edit(in Input, value string, maxLength int, accept func(
 	if !field.focused {
 		return value, false
 	}
+	// A platform can report the printable key together with a history chord.
+	// Fields without their own history must still consume that key.
+	if _, ok := in.HistoryShortcut(); ok {
+		return value, true
+	}
 	if in.Pressed("cancel") || in.Pressed("confirm") {
 		field.Blur()
 		return value, true
@@ -114,6 +119,9 @@ func (field *TextInput) Edit(in Input, value string, maxLength int, accept func(
 		}
 	}
 	switch {
+	case in.Pressed("text.copy"):
+		// Desktop input may include the shortcut letter as typed text.
+		return value, true
 	case in.Pressed("text.select_all"):
 		field.SelectAll(value)
 		return value, true

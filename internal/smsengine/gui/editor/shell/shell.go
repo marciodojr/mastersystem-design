@@ -4,6 +4,7 @@ import (
 	"image"
 
 	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 )
 
@@ -49,12 +50,25 @@ func (w *State) DrawShell(screen *ebiten.Image, status ui.StatusBar) {
 	frame := w.Frame()
 	ui.FillRect(screen, frame.Top, theme.Panel)
 	for i, item := range Navigation {
-		w.toolbarButton(screen, NavRect(w.Size.X, i), item.Label, w.Tab == item.Tab)
+		r := NavRect(w.Size.X, i)
+		w.toolbarButton(screen, r, item.Label, w.Tab == item.Tab)
+		ui.Hint(screen, r, item.Hint)
 	}
 	for i, bounds := range ActionRects(w.Size.X) {
 		item := Actions[i]
 		highlighted := item.Action == "project.open_folder" && w.Dialog == FolderDialog
-		w.toolbarButtonWithIcon(screen, bounds, item.Label, item.Icon, highlighted)
+		state := ui.SelectionState(highlighted, w.DrawCursor(screen).In(bounds))
+		if item.Action == "project.save" && !status.Unsaved {
+			state = ui.ButtonDisabled
+		}
+		theme.DrawActionButtonWithIcon(screen, w.Face.Source, bounds, item.Label, item.Icon, state)
+		if ui.Hovered(screen, bounds) {
+			hint := item.Hint
+			if hint == "" {
+				hint = "Run " + item.Label
+			}
+			ui.Hint(screen, bounds, interaction.Shortcut(item.Action).Hint(hint))
+		}
 	}
 
 	theme.DrawStatusBar(screen, w.Face.Source, frame.Bottom, status)

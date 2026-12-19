@@ -12,6 +12,10 @@ import (
 )
 
 type Checkpoint struct {
+	// ImportedSet identifies the result of an artwork import, only on its after checkpoint.
+	ImportedSet tile.SetID
+	// ImportQuery restores the view filter cleared by revealing an imported sheet.
+	ImportQuery   string
 	Revision      uint64
 	Palettes      projectassets.Palettes
 	PaletteIndex  int

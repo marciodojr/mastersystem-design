@@ -5,6 +5,7 @@ import (
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/view"
 )
 
 func (w *State) EmulatorActionBounds(index int) image.Rectangle {
@@ -83,4 +84,7 @@ func (w *State) DrawHistoryButton(screen *ebiten.Image, rect image.Rectangle, re
 		}
 	}
 	theme.DrawHistoryButton(screen, w.Face.Source, rect, ui.IconOnly, label, redo, state)
+	if w.Tab != PlayTab && w.Tab != LogTab && ui.Hovered(screen, rect) {
+		ui.Hint(screen, rect, view.HistoryHint(label, redo))
+	}
 }

@@ -65,14 +65,14 @@ func TestFolderDialogRequiresDiscardConfirmation(t *testing.T) {
 	if w.Dialog != shell.ReplaceDialog || w.project.Root != current {
 		t.Fatal("dirty workspace switched without confirmation")
 	}
-	click(dialog.Cancel)
+	click(w.DialogLayout().Cancel)
 	click(dialog.Cancel)
 	if w.Dialog != shell.NoDialog || w.Tab != shell.MapTab || w.project.Root != current || !w.Map.Room.Dirty {
 		t.Fatal("cancel should return to Map and preserve unsaved changes")
 	}
 	w.showDialog(shell.FolderDialog)
 	click(dialog.Confirm)
-	click(dialog.Confirm)
+	click(w.DialogLayout().Confirm)
 	if w.Dialog != shell.NoDialog || w.project.Root != destination || w.Map.Room.Dirty || w.Tab != shell.TilesTab {
 		t.Fatal("confirmed switch should load the destination workspace")
 	}

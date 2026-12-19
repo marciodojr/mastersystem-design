@@ -1,15 +1,4 @@
 browser:
-  - {id: sets, label: "Set", hint: "Manage tile sets"}
-  - {id: add, label: "+", hint: "Add tile"}
-  - {id: duplicate, label: "Dup", hint: "Duplicate tile"}
-  - {id: remove, label: "Del", hint: "Remove tile"}
-  - {id: left, label: "<", hint: "Move tile left"}
-  - {id: right, label: ">", hint: "Move tile right"}
-  - {id: copy, label: "C", hint: "Copy"}
-  - {id: paste, label: "V", hint: "Paste"}
-  - {id: out, label: "-", hint: "Smaller thumbnails"}
-  - {id: in, label: "+", hint: "Larger thumbnails"}
-  - {id: ids, label: "ID", hint: "Tile IDs"}
-  - {id: grid, label: "#", hint: "Separators"}
-  - {id: expand, label: "Rows", hint: "Compact or expanded grid"}
-  - {id: arrange, label: "Size", hint: "Choose canvas arrangement"}
+  - {id: cut, label: "Cut", hint: "Copy the selection and clear its pixels"}
+  - {id: copy, label: "Copy", hint: "Copy selected pixels and preserve the gaps"}
+  - {id: paste, label: "Paste", hint: "Paste the full shape from the upper left and grow the tile set if needed"}

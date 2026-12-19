@@ -14,7 +14,7 @@ import (
 var identifier = regexp.MustCompile(`^[a-zA-Z][a-zA-Z0-9_]*$`)
 
 func loadAssets(root string, assets []Asset, capacity int) ([]gocompile.Asset, error) {
-	return collectAssets(assets, capacity, func(export Asset, remaining int) ([]byte, error) {
+	return collectAssets(assets, capacity, false, func(export Asset, remaining int) ([]byte, error) {
 		path, err := projectFile(root, export.Path)
 		if err != nil {
 			return nil, err
@@ -23,7 +23,7 @@ func loadAssets(root string, assets []Asset, capacity int) ([]gocompile.Asset, e
 	})
 }
 
-func collectAssets(assets []Asset, capacity int, dataFor func(Asset, int) ([]byte, error)) ([]gocompile.Asset, error) {
+func collectAssets(assets []Asset, capacity int, deferGraphics bool, dataFor func(Asset, int) ([]byte, error)) ([]gocompile.Asset, error) {
 	seen := make(map[string]bool)
 	rawSize, savings := 0, 0
 	var loaded []gocompile.Asset
@@ -45,6 +45,11 @@ func collectAssets(assets []Asset, capacity int, dataFor func(Asset, int) ([]byt
 		data, err := dataFor(export, limit)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", label, err)
+		}
+		// Over-budget editor snapshots have already validated every source
+		// cell and asset binding. No hardware bytes exist for these two kinds.
+		if deferGraphics && (export.Type == "tiles" || export.Type == "tilemap") {
+			continue
 		}
 		if len(data) > limit {
 			return nil, fmt.Errorf("%s exceeds remaining cartridge capacity", label)

@@ -47,7 +47,7 @@ func TestTileModeActionValidation(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, bad := range []string{"id: unknown, icon: Pencil", "id: erase, icon: Pencil", "id: pencil, icon: Pencil, key: E"} {
-		input := strings.Replace(string(data), "id: pencil, icon: Pencil, label: Pencil", bad+", label: Tool", 1)
+		input := strings.Replace(string(data), "id: pencil, icon: Pencil", bad, 1)
 		if _, err := generateTileModes([]byte(input)); err == nil {
 			t.Errorf("accepted %s", bad)
 		}

@@ -6,7 +6,6 @@ import (
 
 	"github.com/marciodojr/mastersystem-design/internal/romkit/assetlibrary"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
-	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
 )
 
 func TestModesKeepSelectionAndPreviewState(t *testing.T) {
@@ -71,7 +70,7 @@ func TestTileTransformChangesOnlySelectedPattern(t *testing.T) {
 	project.Tiles[0][0] = 2
 	project.Tiles[1][0] = 3
 	editor := editor{project: project, tileSession: tileSession{selectedTile: 1}, size: image.Pt(minWidth, minHeight)}
-	editor.transformTile(tilemap.FlipHorizontal)
+	editor.applyPixels("flip_horizontal")
 	if editor.project.Tiles[0][0] != 2 || editor.project.Tiles[1][0] != 0 || editor.project.Tiles[1][7] != 3 ||
 		editor.project.Palette != project.Palette || !editor.dirty || editor.editRevision != 1 {
 		t.Fatal("transform did not apply one dirty edit to only the selected pattern")

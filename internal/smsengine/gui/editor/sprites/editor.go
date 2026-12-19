@@ -196,7 +196,11 @@ func (w Editor) Render(screen, canvas *ebiten.Image, layout actorview.Layout) {
 	for i := e.Page * 48; i < min(len(graphics.Tiles), (e.Page+1)*48); i++ {
 		slot := i - e.Page*48
 		at := spritePatternGrid(layout).Min.Add(image.Pt(slot%12*16, slot/12*16))
-		ui.Pointer(screen, image.Rectangle{Min: at, Max: at.Add(image.Pt(16, 16))})
+		cell := image.Rectangle{Min: at, Max: at.Add(image.Pt(16, 16))}
+		ui.Pointer(screen, cell)
+		if ui.Hovered(screen, cell) {
+			ui.Hint(screen, cell, fmt.Sprintf("Choose pattern #%d for the sprite", i))
+		}
 		tilepreview.Draw(screen, at, 2, graphics.Tiles[i], palette, true)
 		if i == e.Pattern {
 			vector.StrokeRect(screen, float32(at.X), float32(at.Y), 16, 16, 1, theme.Text, false)
@@ -225,6 +229,7 @@ func (w Editor) Render(screen, canvas *ebiten.Image, layout actorview.Layout) {
 			}
 		}
 		w.Button(screen, layout.ControlBounds(i), label, selected)
+		ui.Hint(screen, layout.ControlBounds(i), button.Hint)
 	}
 	for index, value := range palette {
 		x, y := float32(r.Min.X+ui.PanelPadding+index*12), float32(r.Min.Y+378)

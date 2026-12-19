@@ -1,14 +1,14 @@
 library:
   tabs:
-    - {action: browse, label: Browse}
-    - {action: publish, label: Publish}
+    - {action: browse, label: Browse, hint: "Browse shared sounds"}
+    - {action: publish, label: Publish, hint: "Choose a local sound to share"}
   search: {type: text_input, binding: sound.search, placeholder: "Sound name"}
   name: {type: text_input, binding: sound.publication, placeholder: Publication name}
   actions:
-    - {action: preview, label: Preview}
-    - {action: import, label: Import and edit}
-    - {action: publish, label: Publish copy}
+    - {action: preview, label: Preview, hint: "Audition the selected sound"}
+    - {action: import, label: Import and edit, hint: "Copy the selected sound into the project and edit it"}
+    - {action: publish, label: Publish copy, hint: "Save a copy of the selected sound in the library"}
 candidates:
-  - {action: batch, label: New batch}
-  - {action: save_batch, label: Save batch}
-  - {action: insert, label: Add to project}
+  - {action: batch, label: New batch, hint: "Generate another batch of sounds"}
+  - {action: save_batch, label: Save batch, hint: "Keep this batch for later"}
+  - {action: insert, label: Add to project, hint: "Add the selected sound to this project"}

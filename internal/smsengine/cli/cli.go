@@ -61,7 +61,7 @@ func newRoot(name string, desktop ...Desktop) *cobra.Command {
 		rom.AddCommand(d.Play)
 	}
 	sets := group("tilesets", "Create and use project Tile Sets", "Generate terrain candidates, convert artwork, inspect a saved sheet or place it on a map. Use library tilesets to exchange sheets between projects.")
-	sets.AddCommand(generateCommand("grass", "Grass terrain", "editable tile projects and PNG previews"), sheetCommand(convert), sheetCommand(inspect), sheetCommand(place))
+	sets.AddCommand(patternsCommand(), generateCommand("grass", "Grass terrain", "editable tile projects and PNG previews"), sheetCommand(convert), sheetCommand(inspect), sheetCommand(place))
 	sounds := group("sounds", "Create PSG sound effects", "Generate reproducible batches of candidate effects for review in the Sound editor.")
 	sounds.AddCommand(generateCommand("error", "Error sound", "editable PSG effect projects"))
 	palettes := group("palettes", "Create Master System palettes", "Generate a 16-color terrain palette as JSON. Use library palettes publish to share a reviewed palette.")

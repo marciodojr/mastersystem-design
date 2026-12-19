@@ -13,6 +13,7 @@ func bindTestInput(t *testing.T) {
 		"undo":           {{key: "Z", ctrl: true}},
 		"redo":           {{key: "Z", ctrl: true, shift: true}, {key: "Y", ctrl: true}},
 		"text.left":      {{key: "ArrowLeft"}},
+		"text.paste":     {{key: "V", ctrl: true}, {key: "Insert", shift: true}},
 		"text.backspace": {{key: "Backspace"}},
 		"confirm":        {{key: "Enter"}},
 	}
@@ -105,6 +106,20 @@ func TestWheelGestures(t *testing.T) {
 	}
 }
 
+func TestCopyShortcutKeepsTextSelection(t *testing.T) {
+	bindTestInput(t)
+	shortcuts["text.copy"] = []chord{{key: "C", ctrl: true}}
+	var field TextInput
+	field.SelectAll("def")
+	value, captured := field.Edit(Input{Primary: true, Keys: []string{"C"}, Text: []rune("c")}, "def", 96, nil)
+	if a, b := field.Selection(); !captured || value != "def" || a != 0 || b != 3 {
+		t.Fatal("Copy changed the selected query", value, a, b)
+	}
+	if next, _ := field.Edit(Input{Text: []rune("c")}, value, 96, nil); next != "c" {
+		t.Fatal("ordinary typing should replace the selection")
+	}
+}
+
 func TestTextSelection(t *testing.T) {
 	bindTestInput(t)
 	shortcuts["text.select_all"] = []chord{{key: "A", ctrl: true}}
@@ -134,5 +149,42 @@ func TestTextSelection(t *testing.T) {
 	edit(Input{Keys: []string{"Backspace"}})
 	if value != "" || field.Caret() != 0 {
 		t.Fatal("backspace range", value)
+	}
+}
+
+func TestCanvasWheelOwnership(t *testing.T) {
+	bindTestInput(t)
+	viewport := image.Rect(100, 80, 300, 200)
+	in := Input{WheelY: 1, Primary: true}
+	for _, p := range []image.Point{viewport.Max, viewport.Min.Sub(image.Pt(1, 0))} {
+		if x, y, z := in.CanvasWheelAt(p, viewport); x != 0 || y != 0 || z != 0 {
+			t.Fatal("wheel outside viewport")
+		}
+	}
+	for _, b := range []*Button{&in.Left, &in.Right, &in.Middle} {
+		b.Down = true
+		if x, y, z := in.CanvasWheelAt(viewport.Min, viewport); x != 0 || y != 0 || z != 0 {
+			t.Fatal("wheel during drag")
+		}
+		b.Down = false
+	}
+	if _, _, z := in.CanvasWheelAt(viewport.Min, viewport); z != 1 {
+		t.Fatal("zoom lost after release")
+	}
+}
+
+func TestCancelGestureIgnoresOnlyItsModifier(t *testing.T) {
+	bindTestInput(t)
+	shortcuts["cancel"] = []chord{{key: "Escape"}}
+	for _, key := range []string{"Control", "Shift"} {
+		gestureKeys["toggle"] = key
+		in := Input{Keys: []string{"Escape"}, Primary: key == "Control", Shift: key == "Shift"}
+		if !in.CancelGesture("toggle") || in.Pressed("cancel") || !in.Held("toggle") {
+			t.Fatal("gesture must leave ordinary shortcuts exact", key)
+		}
+		in.Primary, in.Shift = true, true
+		if in.CancelGesture("toggle") {
+			t.Fatal("ignored an unrelated modifier", key)
+		}
 	}
 }

@@ -94,3 +94,51 @@ func TestTileUndoProtectsLaterActorEdits(t *testing.T) {
 		t.Fatalf("redo to save point: %v", err)
 	}
 }
+
+func TestSearchAndTilesShareSavePoint(t *testing.T) {
+	src := &memorySource{}
+	s := Session{Source: src}
+	draw := func() { s.Begin(Tiles); src.current.Revision++; s.Finish(Tiles) }
+	query := false
+	search := func() { query = true; s.RecordSearch(func(redo bool) { query = redo }) }
+	move := func(redo, text, dirty bool) {
+		t.Helper()
+		if !s.CanRestore(Tiles, redo) || s.NextIsSearch(redo) != text {
+			t.Fatal("wrong next step")
+		}
+		calls := src.commits
+		if err := s.Restore(Tiles, redo); err != nil {
+			t.Fatal(err)
+		}
+		if s.Dirty(Tiles) != dirty || (text && calls != src.commits) || (!text && src.saved == dirty) {
+			t.Fatal("wrong asset version or unexpected restore")
+		}
+	}
+	draw()
+	search()
+	s.MarkSaved()
+	move(false, true, false)
+	if query {
+		t.Fatal("query still set")
+	}
+	move(false, false, true)
+	move(true, false, false)
+	move(true, true, false)
+	if !query {
+		t.Fatal("query missing")
+	}
+	move(false, true, false)
+	draw()
+	if s.CanRestore(Tiles, true) {
+		t.Fatal("stale text redo")
+	}
+	move(false, false, false)
+	search()
+	if s.CanRestore(Tiles, true) || s.Dirty(Tiles) {
+		t.Fatal("stale project redo or dirty search")
+	}
+	s.Reset(nil)
+	if s.CanRestore(Tiles, false) || s.CanRestore(Tiles, true) {
+		t.Fatal("search survived project reset")
+	}
+}

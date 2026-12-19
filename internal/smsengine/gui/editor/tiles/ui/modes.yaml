@@ -2,6 +2,7 @@ default_mode: editor
 modes:
   - id: editor
     label: Editor
+    hint: Edit tile pixels and sheets
     icon: editor
     canvas:
       component: editor_canvas
@@ -12,6 +13,7 @@ modes:
       height: 108
   - id: generator
     label: Generator
+    hint: Generate and compare tile variations
     icon: generator
     canvas:
       component: editor_canvas
@@ -22,6 +24,7 @@ modes:
       height: 152
   - id: library
     label: Library
+    hint: Browse and publish tile sets
     icon: library
     canvas:
       component: tileset_preview

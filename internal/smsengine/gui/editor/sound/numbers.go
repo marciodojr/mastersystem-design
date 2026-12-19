@@ -26,7 +26,7 @@ type numberControl struct {
 type numberEdit struct {
 	control numberControl
 	text    string
-	replace bool
+	input   interaction.TextInput
 	invalid bool
 }
 
@@ -64,7 +64,8 @@ func (e *editor) beginNumberControl(control numberControl, cursor image.Point) b
 	_, field, slider := e.layout().number(control)
 	switch {
 	case cursor.In(field):
-		e.numberEdit = &numberEdit{control: control, text: strconv.Itoa(e.number(control)), replace: true}
+		e.numberEdit = &numberEdit{control: control, text: strconv.Itoa(e.number(control))}
+		e.numberEdit.input.SelectAll(e.numberEdit.text)
 	case cursor.In(slider):
 		e.beginAdjustment(control, cursor, func(x int) { e.dragNumber(control, x) })
 	default:
@@ -145,30 +146,10 @@ func (e *editor) editNumber() {
 	case e.Events.Pressed("confirm"):
 		e.commitNumber()
 		return
-	case e.Events.Pressed("text.select_all"):
-		edit.replace = true
-	case e.Events.Pressed("text.backspace"):
-		if edit.replace {
-			edit.text = ""
-		} else if len(edit.text) != 0 {
-			edit.text = edit.text[:len(edit.text)-1]
-		}
-		edit.replace = false
 	}
+	_, field, _ := e.layout().number(edit.control)
 	_, high := edit.control.limits()
-	maxDigits := len(strconv.Itoa(high)) + 1
-	for _, char := range e.Events.Text {
-		if char < '0' || char > '9' {
-			continue
-		}
-		if edit.replace {
-			edit.text = ""
-			edit.replace = false
-		}
-		if len(edit.text) < maxDigits {
-			edit.text += string(char)
-		}
-	}
+	edit.text, _ = ui.EditTextInput(e.face, &edit.input, e.Events, field, e.cursor, e.Events.Left.Clicked, edit.text, len(strconv.Itoa(high))+1, func(c rune) bool { return c >= '0' && c <= '9' })
 }
 
 func (e *editor) commitNumber() bool {

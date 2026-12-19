@@ -123,18 +123,18 @@ func TestImportToolbarAndSectionGeometry(t *testing.T) {
 		}
 		a.collapsed["info"] = false
 		first := [...]image.Rectangle{l.summary, l.controls["name"].Sub(image.Pt(0, 23)), l.controls["palette0"], l.controls["none"]}
-		last := [...]image.Rectangle{l.source, l.controls["exact"], l.controls["background"], l.scene}
+		last := [...]image.Rectangle{l.source, l.controls["ratio"], l.controls["sprite"], l.scene}
 		for i, s := range importSections {
-			header, body := l.controls[s.id], l.sectionBodies[i]
+			header, body := l.controls[s.id], l.sections[i].Body
 			if body.Min.Y != header.Max.Y || first[i].Min.Y-body.Min.Y < ui.PanelButtonGap ||
-				!first[i].In(body) || !last[i].In(body) || last[i].Max.Y >= body.Max.Y {
+				!first[i].In(body) || !last[i].In(body) || body.Max.Y-last[i].Max.Y < ui.PanelPadding {
 				t.Fatalf("%v: %s header %v and body %v do not frame %v through %v", size, s.id, header, body, first[i], last[i])
 			}
-			if i+1 < len(importSections) && body.Max.Y >= l.controls[importSections[i+1].id].Min.Y {
+			if i+1 < len(importSections) && body.Max.Y+ui.PanelButtonGap != l.controls[importSections[i+1].id].Min.Y {
 				t.Fatalf("%v: %s reaches next section", size, s.id)
 			}
 			a.collapsed[s.id] = true
-			if !a.layout(size).sectionBodies[i].Empty() {
+			if !a.layout(size).sections[i].Body.Empty() {
 				t.Fatalf("%v: collapsed %s still has a body", size, s.id)
 			}
 			a.collapsed[s.id] = false
@@ -200,7 +200,7 @@ func TestImportInspectorAndTools(t *testing.T) {
 	}
 	click("erase")
 	importClick(t, w, p)
-	if len(a.edits) != 0 || a.pixelIndex(image.Point{}) != old {
+	if len(a.edits) != 1 || a.pixelIndex(image.Point{}) != 0 {
 		t.Fatal("erase")
 	}
 	click("lines")
@@ -217,6 +217,7 @@ func TestImportInspectorAndTools(t *testing.T) {
 func TestImportCropHandles(t *testing.T) {
 	full := image.Rect(0, 0, 100, 100)
 	l := importLayout{grid: image.Rect(0, 0, 200, 200)}
+	l.panel.Viewport = l.grid
 	w := &workspace{importer: &artImport{sampledSource: image.NewGray(full)}}
 	for _, tt := range []struct {
 		point  image.Point
@@ -275,11 +276,20 @@ func TestImportComparison(t *testing.T) {
 	importClick(t, w, grid.Min)
 	click("lines")
 	center := l.grid.Min.Add(l.grid.Size().Div(2))
-	w.updateImport(interaction.Input{Cursor: center, WheelY: 1})
+	w.updateImport(interaction.Input{Cursor: center, Primary: true, WheelY: 1})
 	grid, zoom := a.gridBounds(l.grid)
 	pan := a.pan
 	review := a.review
 	pixels := bytes.Clone(review.Grid.Pix)
+	click("origins")
+	if !a.showOrigins || a.review != review {
+		t.Fatal("overlay must reuse the active review")
+	}
+	key("Space")
+	if a.showOrigins {
+		t.Fatal("keyboard toggle failed")
+	}
+	click("origins")
 	if len(a.edits) != 1 || !a.hideGrid || pan == (image.Point{}) {
 		t.Fatal("expected a corrected, zoomed sheet")
 	}
@@ -291,7 +301,7 @@ func TestImportComparison(t *testing.T) {
 	if !a.showOriginal || a.originalBounds(l.grid) != grid {
 		t.Fatal("source does not align with the reviewed grid")
 	}
-	for _, id := range []string{"pencil", "pick", "erase", "reset", "lines", "grid"} {
+	for _, id := range []string{"pencil", "pick", "erase", "reset", "lines", "origins", "grid"} {
 		if a.enabled(id) {
 			t.Fatal("Original enabled", id)
 		}
@@ -304,12 +314,12 @@ func TestImportComparison(t *testing.T) {
 		t.Fatal("keyboard did not restore Indexed")
 	}
 	if a.review != review || !bytes.Equal(pixels, a.review.Grid.Pix) || len(a.edits) != 1 ||
-		a.zoom != zoom || a.pan != pan || !a.hideGrid || w.hasUnsavedChanges() || w.canRestore(false) {
+		a.zoom != zoom || a.pan != pan || !a.showOrigins || !a.hideGrid || w.hasUnsavedChanges() || w.canRestore(false) {
 		t.Fatal("comparison changed the draft, review, viewport or project")
 	}
 	w.updateImport(interaction.Input{Keys: []string{"Tab"}, Shift: true})
 	key("Enter")
-	w.updateImport(interaction.Input{Cursor: center, WheelY: 1})
+	w.updateImport(interaction.Input{Cursor: center, Primary: true, WheelY: 1})
 	if !a.showOriginal || a.zoom != zoom+2 {
 		t.Fatal("zoom unavailable on Original")
 	}
@@ -322,6 +332,7 @@ func TestImportComparison(t *testing.T) {
 		t.Fatal("pan and zoom must follow the view")
 	}
 	click("cancel")
+	confirmImportDiscard(t, w)
 	if w.importer != nil || w.canRestore(false) || w.hasUnsavedChanges() {
 		t.Fatal("cancel changed history")
 	}
@@ -349,5 +360,56 @@ func TestImportOriginalCropAndPadding(t *testing.T) {
 	w.commitCrop(image.Rect(1, 1, 10, 11))
 	if a.focus != "original" || a.originalPixels(src, clip).RGBAAt(src.Min.X, src.Min.Y).R != 0 {
 		t.Fatal("source outside the crop is visible")
+	}
+}
+
+func TestImportCanvasWheel(t *testing.T) {
+	w := openGraphicsFixture(t, "gotiles")
+	w.Layout(848, 620)
+	w.selectArtwork(importFixture(t, w))
+	defer w.closeImport()
+	a := w.importer
+	l := a.layout(w.Size)
+	center := l.grid.Min.Add(l.grid.Size().Div(2))
+	wheel := func(delta float64, shift, ctrl bool) {
+		w.updateImport(interaction.Input{Cursor: center, WheelY: delta, Shift: shift, Primary: ctrl})
+	}
+	review := a.review
+	for _, original := range []bool{false, true} {
+		a.showOriginal = original
+		a.zoom = 40
+		a.pan = image.Pt(-30, -30)
+		wheel(-1, false, false)
+		if a.zoom != 40 || a.pan != image.Pt(-30, -54) {
+			t.Fatal("vertical", original, a.pan, a.zoom)
+		}
+		wheel(-1, true, false)
+		if a.zoom != 40 || a.pan != image.Pt(-54, -54) {
+			t.Fatal("horizontal", original, a.pan, a.zoom)
+		}
+		before, z := a.gridBounds(l.grid)
+		wheel(1, false, true)
+		after, next := a.gridBounds(l.grid)
+		if next != z+2 || center.Sub(before.Min).Div(z) != center.Sub(after.Min).Div(next) {
+			t.Fatal("zoom anchor", original, before, after)
+		}
+	}
+	importClick(t, w, l.controls["crop"].Min)
+	c := a.cropping
+	if c == nil {
+		t.Fatal("crop unavailable")
+	}
+	rect := c.rect
+	wheel(1, false, true)
+	wheel(1, false, true)
+	before := c.offset
+	wheel(-1, false, false)
+	wheel(-1, true, false)
+	if c.zoom != 3 || c.offset != before.Add(image.Pt(24, 24)) || c.rect != rect {
+		t.Fatal("crop navigation", before, c.offset, c.zoom, c.rect)
+	}
+	w.updateImport(interaction.Input{Keys: []string{"Escape"}})
+	if a.cropping != nil || a.review != review || w.hasUnsavedChanges() || w.canRestore(false) {
+		t.Fatal("view navigation changed the draft or project")
 	}
 }

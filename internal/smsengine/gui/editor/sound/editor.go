@@ -46,7 +46,7 @@ type editor struct {
 	selected       int
 	selectedEffect int
 	nameEdit       *string
-	replaceName    bool
+	nameInput      interaction.TextInput
 	confirmRemove  bool
 	dirty          bool
 	confirmDialog  ui.ConfirmDialog
@@ -115,6 +115,9 @@ func (e *editor) Layout(w, h int) (int, int) {
 	return e.size.X, e.size.Y
 }
 
+// HasProjectEdits excludes uncommitted text drafts from Save eligibility.
+func (e *editor) HasProjectEdits() bool { return e.dirty }
+
 // HasUnsavedChanges reports whether replacing the view could discard edits.
 func (e *editor) HasUnsavedChanges() bool {
 	return e.dirty || e.nameEdit != nil || e.numberEdit != nil
@@ -161,6 +164,19 @@ func (e *editor) UpdateAt(x, y int) error {
 
 func (e *editor) updateEditor(cursor image.Point, l soundLayout) {
 	e.updateWaves(l)
+	// A click inside the active editor moves its caret. Only a click
+	// elsewhere should commit the draft and start a different operation.
+	if e.nameEdit != nil && (!e.Events.Left.Clicked || cursor.In(l.name())) {
+		e.editName()
+		return
+	}
+	if e.numberEdit != nil {
+		_, bounds, _ := l.number(e.numberEdit.control)
+		if !e.Events.Left.Clicked || cursor.In(bounds) {
+			e.editNumber()
+			return
+		}
+	}
 	if e.updateTimeline(cursor, l) {
 		return
 	}
@@ -172,18 +188,11 @@ func (e *editor) updateEditor(cursor image.Point, l soundLayout) {
 		if e.commitEdits() && !e.clickNumber(cursor) {
 			e.click(cursor)
 		}
-		if e.gesture.Active() {
+		if e.gesture.Active() || e.nameEdit != nil || e.numberEdit != nil {
 			return
 		}
 	}
-	switch {
-	case e.nameEdit != nil:
-		e.editName()
-	case e.numberEdit != nil:
-		e.editNumber()
-	default:
-		e.timelineKeys()
-	}
+	e.timelineKeys()
 }
 
 func (e *editor) click(cursor image.Point) {

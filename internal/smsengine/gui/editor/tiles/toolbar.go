@@ -3,13 +3,15 @@ package tiles
 import (
 	"image"
 	"image/color"
+	"strconv"
+	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
-	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/view"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 )
 
 type tileAction struct {
@@ -17,24 +19,44 @@ type tileAction struct {
 	separator                      bool
 }
 
-func (e *editor) visitTools(toolbar ui.EditorToolbar, open bool, visit func(int, image.Rectangle, bool)) {
+func (e *editor) visitTools(width int, visit func(int, image.Rectangle, bool)) int {
 	items := tileActions[e.mode()]
-	tileToolbar.Visit(toolbar, len(historyOps), 0, e.size.Y, len(items), open, func(i int) bool { return items[i].separator }, visit)
+	pinned := len(historyOps)
+	return tileToolbar.Rows(width, pinned+len(items), func(i int) bool { return i >= pinned && items[i-pinned].separator }, visit)
 }
 
-func (e *editor) actions(l editorLayout, visit func(tileAction, image.Rectangle, bool)) {
+func (e *editor) actions(l editorLayout, visit func(tileAction, image.Rectangle)) {
 	items := tileActions[e.mode()]
-	e.visitTools(l.toolbar, e.overflow, func(i int, r image.Rectangle, menu bool) {
-		if i < 0 {
-			visit(tileAction{id: "more", icon: "more", name: tileLabels["more_name"], label: tileLabels["more"]}, r, false)
-		} else if i >= len(historyOps) {
-			visit(items[i-len(historyOps)], r, menu)
+	e.visitTools(l.toolbar.Bounds.Dx(), func(i int, r image.Rectangle, sep bool) {
+		if i >= len(historyOps) {
+			a := items[i-len(historyOps)]
+			a.separator = sep
+			visit(a, r.Add(l.toolbar.Bounds.Min))
 		}
 	})
 }
 
+// Both toolbars describe the same gesture but bind their own shortcut.
+func selectionHint(id string, command interaction.Shortcut) string {
+	for _, a := range tileActions[tileModeEditor] {
+		if a.id == id {
+			label := strings.ReplaceAll(a.label, "{toggle}", interaction.Gesture("tile.toggle_selection").Label())
+			return command.Hint(label)
+		}
+	}
+	return command.Hint(id)
+}
+
 func (a tileAction) hint() string {
+	switch a.command {
+	case tileModeEditor.commandID("edges"):
+		a.label = strings.ReplaceAll(a.label, "{zoom}", strconv.Itoa(tileBoundaryMinZoom))
+	case tileModeEditor.commandID("grid"):
+		a.label = strings.ReplaceAll(a.label, "{zoom}", strconv.Itoa(pixelGridMinZoom))
+	}
 	switch a.id {
+	case "select", "select_tiles":
+		return selectionHint(a.id, interaction.Shortcut(a.command))
 	case "minus":
 		return interaction.Shortcut("tile.zoom_out").Hint(a.label)
 	case "plus":
@@ -43,20 +65,79 @@ func (a tileAction) hint() string {
 	return interaction.Shortcut(a.command).Hint(a.label)
 }
 
-func (e *editor) drawToolbar(s *ebiten.Image, l editorLayout) {
-	v := &View{e}
-	for i := range 2 {
-		label := v.HistoryLabel(i == 1)
-		r := v.HistoryButton(i)
-		if e.cursor.In(r) {
-			e.tip = view.HistoryHint(label, i == 1)
+func (a artwork) fillHint() string {
+	if a.selection.Empty() {
+		return tileLabels["fill_select"]
+	}
+	count := len(a.mask)
+	if a.mask == nil {
+		size := a.selection.Size().Div(max(1, a.step))
+		count = size.X * size.Y
+	}
+	var target string
+	switch {
+	case a.step == tile.Side:
+		target = tileCountLabel(count)
+	case count == 1:
+		target = tileLabels["one_pixel"]
+	default:
+		target = strings.ReplaceAll(tileLabels["many_pixels"], "{count}", strconv.Itoa(count))
+	}
+	return strings.ReplaceAll(tileLabels["fill_count"], "{target}", target)
+}
+
+func (e *editor) toolbarHint(a tileAction, l editorLayout) string {
+	if a.command == tileModeEditor.commandID("line") {
+		a.label = strings.ReplaceAll(a.label, "{size}", strconv.Itoa(max(1, e.brushSize)))
+	}
+	if a.command == tileModeEditor.commandID("pick") && !e.art.selection.Empty() {
+		a.label = tileLabels["pick_selection"]
+	}
+	if a.command == tileModeEditor.commandID("fill") {
+		if e.Events.Shift && !e.art.selection.Empty() {
+			// G is the solid-fill shortcut, not the outline gesture.
+			return tileLabels["fill_outline"]
+		}
+		a.label = e.art.fillHint()
+	}
+	switch a.command {
+	case tileModeEditor.commandID("rotate_left"), tileModeEditor.commandID("rotate_right"):
+		switch {
+		case !e.region().canRotate():
+			a.label = tileLabels[a.id+"_gap"]
+		case !e.art.selection.Empty():
+			a.label = tileLabels[a.id+"_selection"]
+		default:
+			a.label = tileLabels[a.id+"_sheet"]
+		}
+	case tileModeEditor.commandID("flip_horizontal"), tileModeEditor.commandID("flip_vertical"), tileModeEditor.commandID("shift"):
+		switch {
+		case e.art.mask != nil:
+			a.label = tileLabels[a.id+"_gap"]
+		case !e.art.selection.Empty():
+			a.label = tileLabels[a.id+"_selection"]
+		case e.sheet != nil:
+			a.label = tileLabels[a.id+"_sheet"]
 		}
 	}
-	e.actions(l, func(a tileAction, r image.Rectangle, menu bool) {
-		if a.separator && !menu {
+	if a.command == tileModeEditor.commandID("fit") && !e.showRoom && e.sheet != nil {
+		size, view := e.region().bounds().Size(), l.panel.Viewport.Size()
+		if size.X > view.X || size.Y > view.Y {
+			a.label = strings.ReplaceAll(tileLabels["fit_pan"], "{pan}", interaction.Gesture("canvas.pan").Label())
+		}
+	}
+	return a.hint()
+}
+
+func (e *editor) drawToolbar(s *ebiten.Image, l editorLayout) {
+	e.actions(l, func(a tileAction, r image.Rectangle) {
+		if a.separator {
 			rect(s, box(r.Min.X-(tileToolbar.Separator+tileToolbar.Gap)/2, r.Min.Y+3, 1, r.Dy()-6), theme.Border)
 		}
-		selected := a.id == e.tool || a.id == "more" && e.overflow
+		selected := a.id == e.tool
+		if e.mode() == tileModeEditor && e.tool == "wand" {
+			selected = selected || a.id == "select"
+		}
 		switch e.mode() {
 		case tileModeEditor:
 			selected = selected || a.id == "grid" && !e.gridHidden || a.id == "edges" && !e.edgesHidden
@@ -65,12 +146,12 @@ func (e *editor) drawToolbar(s *ebiten.Image, l editorLayout) {
 		case tileModeLibrary:
 			selected = selected || a.id == "list" && e.setLibrary.list || a.id == "sort" && e.setLibrary.reverse
 		}
-		if menu {
-			e.button(s, r, a.hint(), selected)
-			return
-		}
 		state := ui.ButtonDefault
-		if selected {
+		if e.mode() == tileModeEditor && (a.id == "grid" && !l.pixelGridAvailable() ||
+			a.id == "edges" && !l.tileBoundariesAvailable() ||
+			a.id == "fill" && !e.commands.Enabled(a.command)) {
+			state = ui.ButtonDisabled
+		} else if selected {
 			state = ui.ButtonSelected
 		} else if e.cursor.In(r) {
 			state = ui.ButtonHovered
@@ -79,23 +160,44 @@ func (e *editor) drawToolbar(s *ebiten.Image, l editorLayout) {
 		theme.DrawToolbarButton(s, e.face, r, format, a.name, state, func(x, y float32, tint color.Color) {
 			drawToolIcon(s, a.icon, x, y, tint)
 		})
-		if e.cursor.In(r) && !menu {
-			e.tip = a.hint()
+		if ui.Hovered(s, r) {
+			ui.Hint(s, r, e.toolbarHint(a, l))
 		}
 	})
 }
 
 var importIcons = map[string]string{
+	"line": "Line", "wand": "Wand", "selectPixels": "PixelSelection", "selectTiles": "TileSelection", "fillSelection": "FillSelection",
 	"base": "Room", "scenery": "Set", "apply": "Check",
 	"full": "Sel", "cancel": "Clear", "useCrop": "Check",
 	"pencil": "Pencil", "pick": "Pick", "erase": "Erase", "reset": "Clear",
-	"crop": "Crop", "uncrop": "Sel", "lines": "Grid", "smaller": "-", "fit": "Fit", "larger": "+",
+	"crop": "Crop", "uncrop": "Sel", "lines": "Grid", "origins": "Transparency", "smaller": "-", "fit": "Fit", "larger": "+",
 }
 
-// DrawImportTool shares Tiles glyphs across the import and placement toolbars.
+// DrawImportTool renders the import toolbar using Tiles glyphs.
 func (v *View) DrawImportTool(screen *ebiten.Image, r image.Rectangle, format ui.ButtonFormat, id string, state ui.ButtonState) {
-	icon := importIcons[id]
-	theme.DrawToolbarButton(screen, v.face, r, format, ImportLabel(id), state, func(x, y float32, tint color.Color) { drawToolIcon(screen, icon, x, y, tint) })
+	label := ImportLabel(id)
+	if id == "undo" || id == "redo" {
+		theme.DrawHistoryButton(screen, v.face, r, format, label, id == "redo", state)
+	} else {
+		icon := importIcons[id]
+		theme.DrawToolbarButton(screen, v.face, r, format, label, state, func(x, y float32, tint color.Color) { drawToolIcon(screen, icon, x, y, tint) })
+	}
+	if !ui.Hovered(screen, r) {
+		return
+	}
+	switch id {
+	case "undo", "redo":
+		ui.Hint(screen, r, interaction.Shortcut(id).Hint(label))
+	case "line", "wand", "erase":
+		ui.Hint(screen, r, interaction.Shortcut("tile.import."+id).Hint(label))
+	case "fillSelection":
+		ui.Hint(screen, r, interaction.Shortcut("tile.import.fill").Hint(label))
+	case "selectPixels":
+		ui.Hint(screen, r, selectionHint("select", "tile.import.select"))
+	case "selectTiles":
+		ui.Hint(screen, r, selectionHint("select_tiles", "tile.import.select_tiles"))
+	}
 }
 
 func drawToolIcon(s *ebiten.Image, icon string, cx, cy float32, tint color.Color) {
@@ -106,10 +208,6 @@ func drawToolIcon(s *ebiten.Image, icon string, cx, cy float32, tint color.Color
 	x, y := cx-ui.ButtonIconSize/2, cy-ui.ButtonIconSize/2
 	stroke := func(a, b, c, d float32) { vector.StrokeLine(s, x+a, y+b, x+c, y+d, 2, tint, true) }
 	switch icon {
-	case "more":
-		for i := range 3 {
-			vector.FillCircle(s, x+3+float32(i)*6, y+9, 1.6, tint, true)
-		}
 	case "+", "-":
 		stroke(2, 9, 16, 9)
 		if icon == "+" {
@@ -122,6 +220,10 @@ func drawToolIcon(s *ebiten.Image, icon string, cx, cy float32, tint color.Color
 				stroke(i, j, i, j+(9-j)*.6)
 			}
 		}
+	case "Transparency":
+		vector.StrokeRect(s, x+1, y+1, 16, 16, 1.5, tint, true)
+		vector.FillRect(s, x+1, y+1, 8, 8, tint, false)
+		vector.FillRect(s, x+9, y+9, 8, 8, tint, false)
 	case "Crop":
 		stroke(4, 0, 4, 14)
 		stroke(4, 14, 18, 14)
@@ -168,14 +270,6 @@ func drawToolIcon(s *ebiten.Image, icon string, cx, cy float32, tint color.Color
 		stroke(5, 17, 18, 17)
 		stroke(5, 17, 0, 12)
 		stroke(6, 6, 13, 13)
-	case "Fill":
-		stroke(0, 10, 8, 2)
-		stroke(8, 2, 16, 10)
-		stroke(16, 10, 8, 18)
-		stroke(8, 18, 0, 10)
-		stroke(0, 10, 16, 10)
-		stroke(1, 0, 9, 8)
-		stroke(18, 13, 18, 18)
 	case "Line":
 		stroke(0, 18, 18, 0)
 	case "Check":
@@ -184,9 +278,32 @@ func drawToolIcon(s *ebiten.Image, icon string, cx, cy float32, tint color.Color
 	case "Clear":
 		stroke(2, 2, 16, 16)
 		stroke(2, 16, 16, 2)
-	case "Solid":
-		vector.FillRect(s, x, y, 18, 18, tint, false)
-	case "Sel":
+	case "Wand":
+		stroke(1, 17, 12, 6)
+		stroke(10, 0, 10, 4)
+		stroke(8, 2, 12, 2)
+		stroke(16, 6, 16, 12)
+		stroke(13, 9, 18, 9)
+		stroke(4, 5, 4, 9)
+		stroke(2, 7, 6, 7)
+	case "FillSelection":
+		stroke(8, 1, 16, 9)
+		stroke(16, 9, 9, 16)
+		stroke(9, 16, 1, 8)
+		stroke(1, 8, 8, 1)
+		stroke(4, 1, 10, 7)
+		stroke(2, 9, 15, 9)
+		stroke(5, 11, 13, 11)
+		stroke(7, 13, 11, 13)
+		vector.FillCircle(s, x+16, y+15, 2, tint, true)
+	case "Sel", "PixelSelection", "TileSelection":
+		if icon == "PixelSelection" {
+			vector.FillRect(s, x+6, y+6, 6, 6, tint, false)
+		}
+		if icon == "TileSelection" {
+			stroke(9, 2, 9, 16)
+			stroke(2, 9, 16, 9)
+		}
 		for i := float32(0); i < 18; i += 7 {
 			stroke(i, 0, i+4, 0)
 			stroke(i, 18, i+4, 18)
@@ -217,42 +334,18 @@ func drawToolIcon(s *ebiten.Image, icon string, cx, cy float32, tint color.Color
 	}
 }
 
-func (e *editor) drawTip(s *ebiten.Image) {
-	if e.tip == "" || e.overflow || e.browser.menu != "" || e.tileFilter.Open {
-		return
-	}
-	w := min(e.size.X, 18+len(e.tip)*9)
-	y := e.cursor.Y + 24
-	if y+30 > e.size.Y {
-		y = e.cursor.Y - 36
-	}
-	r := box(min(e.cursor.X, e.size.X-w), y, w, 28)
-	rect(s, r, theme.Canvas)
-	border(s, r, 1, theme.Border)
-	e.caption(s, r.Inset(4), e.tip)
-}
-
 func (e *editor) toolbarInput(l editorLayout, clicked bool) bool {
 	if clicked {
 		var hit tileAction
-		e.actions(l, func(a tileAction, r image.Rectangle, menu bool) {
+		e.actions(l, func(a tileAction, r image.Rectangle) {
 			if e.cursor.In(r) {
 				hit = a
 			}
 		})
-		if hit.id != "" || e.overflow {
-			e.overflow = hit.id == "more" && !e.overflow
-			if hit.id != "" && hit.id != "more" {
-				e.execute(hit.command, l)
-			}
+		if hit.id != "" {
+			e.execute(hit.command, l)
 			return true
 		}
-	}
-	if e.overflow {
-		if e.Events.Pressed("cancel") {
-			e.overflow = false
-		}
-		return true
 	}
 	if e.Events.MouseHeld() {
 		return false
@@ -261,13 +354,36 @@ func (e *editor) toolbarInput(l editorLayout, clicked bool) bool {
 }
 
 func (e *editor) toolbarShortcut(l editorLayout, pressed func(interaction.Shortcut) bool) bool {
-	if e.HasTextFocus() || e.confirmDialog.Open || e.overflow {
+	if e.HasTextFocus() || e.confirmDialog.Open {
 		return false
 	}
 	if e.mode() == tileModeEditor {
+		if pressed("confirm") && e.commands.Enabled("tile.editor.fill") {
+			e.execute("tile.editor.fill", l)
+			return true
+		}
+		for _, cmd := range []string{"tile.editor.swap", "tile.editor.select_all", "tile.editor.clear"} {
+			if pressed(interaction.Shortcut(cmd)) && e.commands.Enabled(cmd) {
+				e.execute(cmd, l)
+				return true
+			}
+		}
 		for _, op := range browserOps {
 			cmd := "tile.browser." + op.id
 			if pressed(interaction.Shortcut(cmd)) {
+				if !e.showRoom && !e.gesture.Active() {
+					switch {
+					case op.id == "copy" && e.art.selection.Empty():
+						e.report(tileLabels["copy_select"], false)
+						return true
+					case op.id == "paste" && len(e.clip.data) == 0:
+						e.report(tileLabels["paste_empty"], false)
+						return true
+					case op.id == "paste" && e.art.selection.Empty():
+						e.report(tileLabels["paste_select"], false)
+						return true
+					}
+				}
 				e.execute(cmd, l)
 				return true
 			}

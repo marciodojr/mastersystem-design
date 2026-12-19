@@ -41,7 +41,7 @@ var mapTools = []struct {
 		{"region", "cell rectangle all clear", 120},
 		{"layers", "visual environment entities", 64},
 		{"clipboard", "cut copy paste duplicate delete clear", 108},
-		{"tile_transforms", "tiles geometry", 64},
+		{"tile_transforms", "tiles geometry", 72},
 		{"attributes", "keep apply", 104},
 	}},
 }

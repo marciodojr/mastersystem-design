@@ -1,0 +1,4 @@
+interface:
+  display_name: "Validate a Tiles Control"
+  short_description: "Review one Tiles control with GIFs and code diagrams"
+  default_prompt: "Use $validate-tiles-control to review one Tiles workspace control, record its scenarios, and collect my file review feedback."

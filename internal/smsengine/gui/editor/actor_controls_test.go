@@ -5,6 +5,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/actor"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/actorview"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
@@ -93,6 +94,65 @@ func TestActorCanvasPan(t *testing.T) {
 		shifted, _ := w.actorViewport(panel, 4)
 		if shifted.X >= center.X || shifted.Y <= center.Y {
 			t.Fatal("signed pan failed")
+		}
+	}
+}
+
+func TestActorFieldSelection(t *testing.T) {
+	w := openGraphicsFixture(t, "gopickuproom")
+	for _, tab := range []shell.Tab{shell.SpritesTab, shell.EntitiesTab} {
+		w.selectTab(tab)
+		w.actors.Field, w.actors.Input = "name", "Café"
+		w.actors.InputField.Focus(w.actors.Input)
+		if err := w.dispatch(interaction.Input{Primary: true, Keys: []string{"A"}, Text: []rune("a")}); err != nil {
+			t.Fatal(err)
+		}
+		if a, b := w.actors.InputField.Selection(); a != 0 || b != 4 || w.actors.Input != "Café" {
+			t.Fatal(tab, a, b, w.actors.Input)
+		}
+		if err := w.dispatch(interaction.Input{Text: []rune("Gem")}); err != nil || w.actors.Input != "Gem" {
+			t.Fatal(tab, w.actors.Input, err)
+		}
+		if err := w.dispatch(interaction.Input{Keys: []string{"Escape"}}); err != nil || w.actors.Field != "" {
+			t.Fatal("cancel", err)
+		}
+	}
+}
+
+func TestActorCanvasWheel(t *testing.T) {
+	w := openGraphicsFixture(t, "gopickuproom")
+	for _, mode := range []struct {
+		tab       shell.Tab
+		animation bool
+	}{{shell.SpritesTab, false}, {shell.SpritesTab, true}, {shell.EntitiesTab, false}} {
+		w.selectTab(mode.tab)
+		w.actors.AnimationMode = mode.animation
+		w.actors.Zoom, w.actors.EntityZoom = 4, 4
+		*w.actorPan() = image.Point{}
+		panel := w.actorLayout().Canvas
+		origin, _ := w.actorViewport(panel, 4)
+		cursor := origin.Add(image.Pt(40, 20))
+		wheel := func(shift, ctrl bool) {
+			w.Events = interaction.Input{Cursor: cursor, WheelY: -1, Shift: shift, Primary: ctrl}
+			w.updateActors(cursor)
+		}
+		wheel(false, false)
+		if *w.actorPan() != image.Pt(0, 24) {
+			t.Fatal(mode, "vertical", *w.actorPan())
+		}
+		wheel(true, false)
+		if *w.actorPan() != image.Pt(24, 24) {
+			t.Fatal(mode, "horizontal", *w.actorPan())
+		}
+		before, _ := w.actorViewport(panel, 4)
+		wheel(false, true)
+		z := w.actors.Zoom
+		if mode.tab == shell.EntitiesTab {
+			z = w.actors.EntityZoom
+		}
+		after, _ := w.actorViewport(panel, z)
+		if z != 3 || cursor.Sub(before).Div(4) != cursor.Sub(after).Div(z) {
+			t.Fatal(mode, "anchor", before, after, z)
 		}
 	}
 }

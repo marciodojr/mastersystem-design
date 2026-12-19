@@ -53,6 +53,7 @@ func (e *editor) drawSoundLibrary(screen *ebiten.Image, l soundLayout) {
 	fill(screen, l.inspector, buttonTheme.Panel)
 	for i, tab := range libraryTabs {
 		e.button(screen, l.libraryTab(i), tab.label, p.publish == (tab.action == "publish"))
+		ui.Hint(screen, l.libraryTab(i), tab.hint)
 	}
 	value, placeholder, title := p.query, searchPlaceholder, soundLabels["search"]
 	source := soundLabels["shared"]
@@ -84,12 +85,15 @@ func (e *editor) drawSoundLibrary(screen *ebiten.Image, l soundLayout) {
 	for i, b := range p.buttons() {
 		if p.pick == nil {
 			e.moveButton(screen, l.libraryAction(i), b.label, false)
+			ui.Hint(screen, l.libraryAction(i), b.hint)
 			continue
 		}
 		if b.action == "preview" && e.playing() {
 			b.label = soundLabels["stop"]
+			b.hint = "Stop the sound preview"
 		}
 		e.button(screen, l.libraryAction(i), b.label, b.action != "preview" || e.playing())
+		ui.Hint(screen, l.libraryAction(i), b.hint)
 	}
 	if p.pick == nil {
 		message := "No matching sounds"
@@ -119,7 +123,7 @@ func (e *editor) updateSoundLibrary(cursor image.Point, l soundLayout) {
 	if p.publish {
 		value, limit = &p.name, 24
 	}
-	next, captured := p.input.Update(e.Events, l.libraryInput(), cursor, clicked, *value, limit, nil)
+	next, captured := ui.EditTextInput(e.face, &p.input, e.Events, l.libraryInput(), cursor, clicked, *value, limit, nil)
 	if next != *value {
 		*value = next
 		if !p.publish {

@@ -169,6 +169,7 @@ func (w Editor) Render(screen, canvas *ebiten.Image, layout actorview.Layout) {
 			label = button.ActiveLabel
 		}
 		w.Button(screen, layout.ControlBounds(i), label, button.Action == "loop" && a.Loop)
+		ui.Hint(screen, layout.ControlBounds(i), button.Hint)
 	}
 	w.Label(screen, "Timeline", r.Min.X+ui.PanelPadding, r.Min.Y+225, theme.Text)
 	pageSize := animationPageSize(layout)
@@ -177,6 +178,9 @@ func (w Editor) Render(screen, canvas *ebiten.Image, layout actorview.Layout) {
 		frame := a.Frames[i]
 		sprite, _ := e.Library.Sprite(frame.Sprite)
 		w.Button(screen, animationRow(layout, i-start), w.Short(fmt.Sprintf("%d  %s · %d", i+1, sprite.Name, frame.Ticks), 174), i == e.Frame)
+		if ui.Hovered(screen, animationRow(layout, i-start)) {
+			ui.Hint(screen, animationRow(layout, i-start), fmt.Sprintf("Select frame %d · %s for %d ticks", i+1, sprite.Name, frame.Ticks))
+		}
 	}
 
 	anchor, content := w.Viewport(layout.Canvas, e.Zoom)

@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"image"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
@@ -75,11 +74,13 @@ func (w *workspace) updateActors(cursor image.Point) {
 			*hidden = !*hidden
 			return
 		}
-		var scrollX, scrollY float64
-		if cursor.In(layout.Canvas.Viewport) && !pressed {
-			var zoomWheel float64
-			scrollX, scrollY, zoomWheel = w.Events.CanvasWheel()
-			*zoom = ui.ZoomByWheel(*zoom, zoomWheel)
+		scrollX, scrollY, zoomWheel := w.Events.CanvasWheelAt(cursor, layout.Canvas.Viewport)
+		if next := ui.ZoomByWheel(*zoom, zoomWheel); next != *zoom {
+			origin, _ := w.actorViewport(layout.Canvas, *zoom)
+			position := cursor.Sub(origin).Mul(next).Div(*zoom)
+			center := layout.Canvas.Viewport.Min.Add(layout.Canvas.Viewport.Size().Div(2))
+			*w.actorPan() = center.Add(position).Sub(cursor)
+			*zoom = next
 		}
 		if w.updateActorPan(layout.Canvas, *zoom, cursor, clicked, pressed, scrollX, scrollY) {
 			editor.Dragging = false
@@ -99,13 +100,11 @@ func (w *workspace) updateActors(cursor image.Point) {
 		case w.Events.Pressed("confirm"):
 			w.finishActorField()
 		default:
-			if w.Events.Pressed("text.backspace") && len(editor.Input) > 0 {
-				_, size := utf8.DecodeLastRuneInString(editor.Input)
-				editor.Input = editor.Input[:len(editor.Input)-size]
+			bounds := actorInputBounds(layout)
+			if !editor.InputField.Focused() {
+				editor.InputField.Focus(editor.Input)
 			}
-			if len(editor.Input) < 96 {
-				editor.Input += string(w.Events.Text)
-			}
+			editor.Input, _ = ui.EditTextInput(w.Face.Source, &editor.InputField, w.Events, bounds, cursor, clicked && cursor.In(bounds), editor.Input, 96, nil)
 		}
 		return
 	}
@@ -127,6 +126,9 @@ func (w *workspace) updateActors(cursor image.Point) {
 		return
 	}
 	w.actorTool().Handle(cursor, layout, clicked)
+	if editor.Field != "" {
+		editor.InputField.Focus(editor.Input)
+	}
 }
 
 func actorListHeight(layout actorview.Layout) int {
@@ -232,19 +234,26 @@ func (w *workspace) drawActors(screen *ebiten.Image) {
 			name = e.Library.Sprites[i].Name
 		}
 		w.Button(screen, actorListRow(layout, i-e.ListOffset), w.Short(name, 140), i == selected)
+		ui.Hint(screen, actorListRow(layout, i-e.ListOffset), "Select "+name)
 	}
 	for i, button := range actorview.ActorLibrary {
 		w.Button(screen, actorListAction(layout, i), button.Label, false)
+		ui.Hint(screen, actorListAction(layout, i), button.Hint)
 	}
 	w.actorTool().Render(screen, view, layout)
 	if layout.View.Kind == actorview.Sprite {
 		w.spritePaletteMenu(screen, layout, image.Point{}, false)
 	}
-	fieldArea := layout.Canvas.Viewport.Inset(ui.PanelPadding)
 	if e.Field != "" {
-		field := image.Rect(fieldArea.Min.X, fieldArea.Min.Y, min(fieldArea.Min.X+360, fieldArea.Max.X), fieldArea.Min.Y+36)
-		w.TextBox(screen, field, e.Input)
+		field := actorInputBounds(layout)
+		theme.DrawTextInput(screen, w.Face.Source, field, e.InputField, e.Input, "", true)
+		ui.Hint(screen, field, "Edit "+e.Field)
 	}
+}
+
+func actorInputBounds(layout actorview.Layout) image.Rectangle {
+	area := layout.Canvas.Viewport.Inset(ui.PanelPadding)
+	return image.Rect(area.Min.X, area.Min.Y, min(area.Min.X+360, area.Max.X), area.Min.Y+36)
 }
 
 func (w *workspace) spritePalette(graphics tile.Project) [tile.Colors]byte {

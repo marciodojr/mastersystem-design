@@ -50,6 +50,23 @@ func (in Input) HistoryShortcut() (redo, pressed bool) {
 	return true, in.Pressed("redo")
 }
 
+// CancelGesture checks Escape without treating the active drag modifier as
+// part of the shortcut. Other bindings still see the original input.
+func (in Input) CancelGesture(g Gesture) bool {
+	if in.Pressed("cancel") {
+		return true
+	}
+	switch gestureKeys[g] {
+	case "Control":
+		in.Primary = false
+	case "Shift":
+		in.Shift = false
+	default:
+		return false
+	}
+	return in.Pressed("cancel")
+}
+
 // Gesture is a key held during a pointer action.
 type Gesture string
 

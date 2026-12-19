@@ -123,3 +123,27 @@ func TestStepCommandsAndNarrowIntervals(t *testing.T) {
 		t.Fatal("next step inaccessible")
 	}
 }
+
+func TestTimelineWheel(t *testing.T) {
+	e := sampleTimeline()
+	l := e.layout()
+	a := e.axis(l)
+	p := a.area.Min.Add(a.area.Size().Div(2))
+	e.Events.WheelY = 1
+	e.Events.Primary = true
+	e.updateTimeline(p, l)
+	anchor := p.X - a.area.Min.X
+	if e.timeline.zoom != 1 || e.timeline.scroll != anchor {
+		t.Fatal("zoom anchor", e.timeline.zoom, e.timeline.scroll)
+	}
+	e.Events.Primary = false
+	e.updateTimeline(p, l)
+	if e.timeline.scroll != anchor {
+		t.Fatal("vertical wheel moved time")
+	}
+	e.Events.Shift = true
+	e.updateTimeline(p, l)
+	if e.timeline.scroll != anchor-64 || e.dirty {
+		t.Fatal("horizontal wheel", e.timeline.scroll)
+	}
+}
