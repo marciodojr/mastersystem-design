@@ -16,7 +16,7 @@ Work from the repository root. Install the editor prerequisites first. For the m
 
    Enter a seed and press **Enter**. **Lock** holds it for repeatable batches. Choose 2, 4 or 8 candidates. Switch between room, single tile, repeat and collection previews. Ctrl-click to select several candidates. **Add selected** and **Add all** append full candidates to the current project.
 
-4. **Open in Editor** appends the active candidate to the project. Choose **Room** to inspect the scene. Click a tile in the room to select it, then switch to **Pixels** to paint it. Return to **Room** to check the result, then choose **Save** to keep the tiles and room preview in the project.
+4. **Open in Editor** appends the active candidate to the project. The **Sheet** and **Room** buttons appear in the canvas header when the project has a preview layout. Choose **Room** to inspect the scene. Click a tile in the room to select it, then switch to **Sheet** to paint it. Return to **Room** to check the result, then choose **Save** to keep the tiles and room preview in the project.
 
 ## Generate an Error cue
 

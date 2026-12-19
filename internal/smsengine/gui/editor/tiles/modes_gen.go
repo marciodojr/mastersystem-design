@@ -2,10 +2,7 @@
 
 package tiles
 
-import (
-	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
-	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
-)
+import "github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 
 const generatedDefaultTileMode = tileModeEditor
 
@@ -21,9 +18,9 @@ var tileActions = [3][]tileAction{
 }
 var tileSections = [...]tileSection{
 	{"colors", "Painting", false}, {"tile_colors", "Tile colors", true}, {"selection", "Selection", true}, {"groups", "Groups", true}, {"preview", "Preview", false}}
-var generatedTileTransforms = tileTransformPanel{Visible: false, Label: "Transform", Controls: []tileTransformControl{
-	{Transform: tilemap.FlipHorizontal, Label: "H"},
-	{Transform: tilemap.FlipVertical, Label: "V"},
-	{Transform: tilemap.Rotate270, Label: "↶"},
-	{Transform: tilemap.Rotate90, Label: "↷"},
+var generatedTileTransforms = tileTransformPanel{Visible: false, Label: "Transform", Controls: []tileAction{
+	{id: "flip_horizontal", command: "tile.editor.flip_horizontal", icon: "flip_horizontal", label: "Flip horizontally"},
+	{id: "flip_vertical", command: "tile.editor.flip_vertical", icon: "flip_vertical", label: "Flip vertically"},
+	{id: "rotate_left", command: "tile.editor.rotate_left", icon: "rotate_left", label: "Rotate left"},
+	{id: "rotate_right", command: "tile.editor.rotate_right", icon: "rotate_right", label: "Rotate right"},
 }}

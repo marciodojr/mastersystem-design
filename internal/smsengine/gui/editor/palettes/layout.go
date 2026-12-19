@@ -27,9 +27,10 @@ func (w *Editor) Layout(body image.Rectangle) Layout {
 type palettePass struct {
 	*Editor
 
-	s      *ebiten.Image
-	cursor image.Point
-	click  bool
+	s       *ebiten.Image
+	cursor  image.Point
+	click   bool
+	artwork map[projectassets.PaletteID]int
 }
 
 func paletteBox(x, y, width, height int) image.Rectangle { return image.Rect(x, y, x+width, y+height) }
@@ -84,7 +85,10 @@ func (w *Editor) panel(s *ebiten.Image, cursor image.Point, click bool, body ima
 	if len(p.Catalog.Assets) == 0 {
 		return
 	}
-	v := palettePass{w, s, cursor, click}
+	v := palettePass{Editor: w, s: s, cursor: cursor, click: click}
+	if s != nil {
+		v.artwork = w.artworkCounts()
+	}
 	l := w.Layout(body)
 	b := l.Browser
 	grip := paletteBox(b.Min.X, b.Min.Y, b.Dx(), 8)
@@ -156,6 +160,21 @@ func (w *Editor) panel(s *ebiten.Image, cursor image.Point, click bool, body ima
 	v.inspector(l.Inspector.Inset(10), art)
 }
 
+func (v palettePass) badge(id projectassets.PaletteID) string {
+	switch {
+	case id == v.Catalog.Slots[0] && id == v.Catalog.Slots[1]:
+		return "0 + 1"
+	case id == v.Catalog.Slots[0]:
+		return "Slot 0"
+	case id == v.Catalog.Slots[1]:
+		return "Slot 1"
+	case v.artwork[id] > 0:
+		return "Artwork"
+	default:
+		return "Unused"
+	}
+}
+
 func (v palettePass) card(b image.Rectangle, a projectassets.Palette, selected bool) bool {
 	hit := v.hit(b)
 	ui.Pointer(v.s, b)
@@ -170,15 +189,7 @@ func (v palettePass) card(b image.Rectangle, a projectassets.Palette, selected b
 	b = b.Inset(6)
 	title := paletteBox(b.Min.X, b.Min.Y, b.Dx(), 20)
 	if a.ID != 0 && !v.Browse {
-		badge := "Unused"
-		switch {
-		case a.ID == v.Catalog.Slots[0] && a.ID == v.Catalog.Slots[1]:
-			badge = "0 + 1"
-		case a.ID == v.Catalog.Slots[0]:
-			badge = "Slot 0"
-		case a.ID == v.Catalog.Slots[1]:
-			badge = "Slot 1"
-		}
+		badge := v.badge(a.ID)
 		title.Max.X -= 56
 		v.label(paletteBox(title.Max.X, b.Min.Y, 56, 20), badge)
 	}
@@ -368,7 +379,7 @@ func (v palettePass) grid(r image.Rectangle, a projectassets.Palette) bool {
 	y += 24 + 8*step
 	width := min(r.Dx()/8, max(step, 48))
 	x = r.Min.X + (r.Dx()-8*width)/2
-	v.label(paletteBox(x, y, width*8, 28), a.Name+"  ·  "+p.usage(a.ID))
+	v.label(paletteBox(x, y, width*8, 28), a.Name+"  ·  "+p.usage(a.ID, v.artwork[a.ID]))
 	for i, c := range a.Colors {
 		b := paletteBox(x+i%8*width, y+28+i/8*step, width, step)
 		swatch(b, c, i == p.Index)

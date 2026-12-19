@@ -104,7 +104,7 @@ func (e *editor) toolbarHint(a tileAction, l editorLayout) string {
 	case tileModeEditor.commandID("rotate_left"), tileModeEditor.commandID("rotate_right"):
 		switch {
 		case !e.region().canRotate():
-			a.label = tileLabels["rotate_square"]
+			a.label = tileLabels[a.id+"_gap"]
 		case !e.art.selection.Empty():
 			a.label = tileLabels[a.id+"_selection"]
 		default:

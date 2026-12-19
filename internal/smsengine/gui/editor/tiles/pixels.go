@@ -210,19 +210,6 @@ func (e *editor) applyPixels(action string) {
 	}
 }
 
-func (e *editor) transformTile(t tilemap.Transform) {
-	switch t {
-	case tilemap.FlipHorizontal:
-		e.applyPixels("flip_horizontal")
-	case tilemap.FlipVertical:
-		e.applyPixels("flip_vertical")
-	case tilemap.Rotate270:
-		e.applyPixels("rotate_left")
-	case tilemap.Rotate90:
-		e.applyPixels("rotate_right")
-	}
-}
-
 type stroke struct {
 	paintPass
 	outside         map[image.Point]byte

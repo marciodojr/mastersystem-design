@@ -56,11 +56,7 @@ func generateTileModes(data []byte) ([]byte, error) {
 	}
 	var source bytes.Buffer
 	fmt.Fprintf(&source, "%spackage tiles\n\n", header)
-	fmt.Fprint(&source, "import (\n\"github.com/marciodojr/mastersystem-design/internal/frontend/ui\"\n")
-	if config.Transforms != nil {
-		fmt.Fprint(&source, "\"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap\"\n")
-	}
-	fmt.Fprint(&source, ")\n\n")
+	fmt.Fprintln(&source, `import "github.com/marciodojr/mastersystem-design/internal/frontend/ui"`)
 	fmt.Fprintf(&source, "const generatedDefaultTileMode = %s\n\nvar generatedTileModes = [...]tileModeControl{\n", defaultMode)
 	seen := make(map[string]bool, len(modes))
 	for _, control := range config.Modes {
@@ -154,21 +150,28 @@ func generateTileModes(data []byte) ([]byte, error) {
 		fmt.Fprintln(&source, "var generatedTileTransforms = tileTransformPanel{}")
 		return format.Source(source.Bytes())
 	}
-	actions := map[string]string{
-		"flip_horizontal": "FlipHorizontal", "flip_vertical": "FlipVertical",
-		"rotate_left": "Rotate270", "rotate_right": "Rotate90",
-	}
+	actions := map[string]bool{"flip_horizontal": true, "flip_vertical": true, "rotate_left": true, "rotate_right": true}
 	if strings.TrimSpace(panel.Label) == "" || len(panel.Controls) == 0 || len(panel.Controls) > len(actions) {
 		return nil, errors.New("Tile Editor transform_panel requires a label and one to four controls")
 	}
-	fmt.Fprintf(&source, "var generatedTileTransforms = tileTransformPanel{Visible:%t, Label:%q, Controls:[]tileTransformControl{\n", panel.Visible, panel.Label)
+	fmt.Fprintf(&source, "var generatedTileTransforms = tileTransformPanel{Visible:%t, Label:%q, Controls:[]tileAction{\n", panel.Visible, panel.Label)
 	for _, control := range panel.Controls {
-		action, ok := actions[control.ID]
-		if !ok || strings.TrimSpace(control.Label) == "" {
+		if !actions[control.ID] || strings.TrimSpace(control.Label) == "" {
 			return nil, fmt.Errorf("invalid or duplicate Tile Editor transform control %q", control.ID)
 		}
 		delete(actions, control.ID)
-		fmt.Fprintf(&source, "{Transform:tilemap.%s, Label:%q},\n", action, control.Label)
+		label := control.Label
+		for _, tool := range config.Toolbars["editor"] {
+			if tool.ID == control.ID {
+				label = tool.Label
+				break
+			}
+		}
+		command, err := tileui.Editor.ResolveCommand(control.ID)
+		if err != nil {
+			return nil, err
+		}
+		fmt.Fprintf(&source, "{id:%q, command:%q, icon:%q, label:%q},\n", control.ID, command, control.ID, label)
 	}
 	fmt.Fprint(&source, "}}\n")
 	return format.Source(source.Bytes())

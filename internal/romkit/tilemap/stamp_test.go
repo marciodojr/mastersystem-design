@@ -93,3 +93,55 @@ func TestGroupPlacementsFollowPosition(t *testing.T) {
 		t.Fatal("leaked into neighbor")
 	}
 }
+
+func TestPlacementPalettesAfterSheetReassignment(t *testing.T) {
+	for _, target := range []byte{0, 1} {
+		other := 1 - target
+		p := tile.NewProject()
+		p.EnsureCatalog()
+		p.Tiles[0][0] = 2
+		p.Catalog.Sheets = []tile.Sheet{{Set: 1, Columns: 3, Rows: 1, Cells: []tile.SheetCell{
+			{TileID: 1, Palette: target},
+			{TileID: 1, Palette: other, Transform: tile.FlipHorizontal},
+			{TileID: 1, Palette: other},
+		}}}
+		layers := NewLayers()
+		place := func(project tile.Project, y int, override *byte) tile.Project {
+			t.Helper()
+			stamp, next, err := SheetStamp(project, 1, image.Rect(0, 0, 3, 1), tile.Identity, override, true, false)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, scenery := range []bool{false, true} {
+				if !stamp.Paint(layers, image.Pt(0, y), scenery, func() {}) {
+					t.Fatalf("no placement on row %d, scenery=%t", y, scenery)
+				}
+			}
+			return next
+		}
+		p = place(p, 0, nil)
+		before := append([]Cell(nil), layers.Visual[0][:3]...)
+		next, err := p.WithSheetPalette(1, []int{0, 1}, target)
+		if err != nil {
+			t.Fatal(err)
+		}
+		next = place(next, 1, nil)
+		next = place(next, 2, &other)
+		place(next, 3, nil)
+		for y, slots := range [][3]byte{
+			{target, other, other},  // Existing placement.
+			{target, target, other}, // Reassigned sheet.
+			{other, other, other},   // Brush override.
+			{target, target, other}, // Use tile colors again.
+		} {
+			for x, slot := range slots {
+				want := before[x]
+				want.Palette = slot
+				base, scenery := layers.Visual[y][x], layers.Scenery[y][x]
+				if base != want || scenery == nil || *scenery != want {
+					t.Fatalf("target %d at (%d,%d): want %+v on both layers, got base %+v and scenery %+v", target, x, y, want, base, scenery)
+				}
+			}
+		}
+	}
+}

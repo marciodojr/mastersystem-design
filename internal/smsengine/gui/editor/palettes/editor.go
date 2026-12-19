@@ -182,20 +182,27 @@ func (p *Editor) SlotLabel(slot int) string {
 	return fmt.Sprintf("Slot %d", slot)
 }
 
-func (e *Editor) usage(id projectassets.PaletteID) string {
-	label := paletteUsage(e.Catalog, id)
+func (e *Editor) artworkCounts() map[projectassets.PaletteID]int {
 	if e.Graphics == nil {
-		return label
+		return nil
 	}
 	g, _ := e.Graphics()
-	count := 0
-	if g.Catalog != nil {
-		for _, set := range g.Catalog.Sets {
-			if set.PaletteIDs[0] == id || set.PaletteIDs[1] == id {
-				count++
-			}
+	if g.Catalog == nil {
+		return nil
+	}
+	counts := make(map[projectassets.PaletteID]int)
+	for _, set := range g.Catalog.Sets {
+		ids := set.PaletteIDs
+		counts[ids[0]]++
+		if ids[1] != ids[0] {
+			counts[ids[1]]++
 		}
 	}
+	return counts
+}
+
+func (e *Editor) usage(id projectassets.PaletteID, count int) string {
+	label := paletteUsage(e.Catalog, id)
 	if count == 0 {
 		return label
 	}

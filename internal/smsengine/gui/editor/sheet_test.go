@@ -650,3 +650,57 @@ func TestSheetEscapePreservesRedo(t *testing.T) {
 		t.Fatal("Redo did not restore the original Pencil edit")
 	}
 }
+
+func TestPrimarySwatchThenCanvasPress(t *testing.T) {
+	w := openGraphicsFixture(t, "gotiles")
+	w.Layout(848, 620)
+	send := func(pt image.Point, right, down bool) {
+		t.Helper()
+		input := interaction.Input{Cursor: pt}
+		button := interaction.Button{Down: down, Clicked: down}
+		if right {
+			input.Right = button
+		} else {
+			input.Left = button
+		}
+		if err := w.dispatch(input); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// Switch directly from the compact Painting grid to the same canvas pixel.
+	canvas := image.Pt(315, 305)
+	paint := func(ink byte, right bool) {
+		t.Helper()
+		rev := w.tiles.EditRevision()
+		swatch := image.Pt(570+33*int(ink%8), 276+28*int(ink/8))
+		send(swatch, right, true)
+		send(swatch, right, false)
+		if w.tiles.EditRevision() != rev {
+			t.Fatal("swatch committed an edit")
+		}
+		send(canvas, right, true)
+		if w.tiles.EditRevision() != rev {
+			t.Fatal("stroke committed before release")
+		}
+		send(canvas, right, false)
+		if w.tiles.EditRevision() != rev+1 {
+			t.Fatalf("right=%t ink %X: missing or duplicate stroke", right, ink)
+		}
+		project := w.tiles.CaptureHistory().Project
+		pixels, err := project.SheetPixels(project.Catalog.Sheets[0].Set)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := pixels[0][4*tile.Side+4]; got != ink {
+			t.Fatalf("painted %X, want %X", got, ink)
+		}
+	}
+	for _, ink := range []byte{3, 4, 3, 4} {
+		paint(ink, false)
+	}
+	// Offset R by half a palette so each consecutive stroke must change the pixel.
+	for ink := range byte(tile.Colors) {
+		paint(ink, false)
+		paint((ink+tile.Colors/2)%tile.Colors, true)
+	}
+}

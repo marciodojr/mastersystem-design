@@ -2,12 +2,57 @@ package tiles
 
 import (
 	"image"
+	"reflect"
 	"testing"
 
 	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 )
+
+func TestRoomPreviewSwitchesWithoutEditing(t *testing.T) {
+	const (
+		sheet = 0
+		room  = 1
+	)
+	for _, size := range []image.Point{{1160, 720}, {848, 520}} {
+		t.Run(size.String(), func(t *testing.T) {
+			v := newMirroredSheetView(t)
+			v.Layout(size.X, size.Y)
+			click := func(index int) {
+				t.Helper()
+				r := v.layout().viewButton(index)
+				p := r.Min.Add(r.Size().Div(2))
+				for _, button := range []interaction.Button{{Clicked: true, Down: true}, {Down: true}, {}} {
+					v.Events = interaction.Input{Left: button}
+					if err := v.UpdateAt(p.X, p.Y); err != nil {
+						t.Fatal(err)
+					}
+				}
+			}
+			empty := v.CaptureHistory()
+			click(room)
+			if v.showRoom {
+				t.Fatal("opened Room without a layout")
+			}
+			v.previewLayout = [][]int{{0, 0}, {0, 0}}
+			before, revision := v.CaptureHistory(), v.EditRevision()
+			for step, index := range []int{room, room, sheet, sheet, room, sheet, room} {
+				click(index)
+				if v.showRoom != (index == room) {
+					t.Fatalf("step %d: showRoom = %t after clicking button %d", step, v.showRoom, index)
+				}
+				if v.EditRevision() != revision || v.HasUnsavedChanges() || !reflect.DeepEqual(before, v.CaptureHistory()) {
+					t.Fatalf("step %d: switching views changed the edit state", step)
+				}
+			}
+			v.RestoreHistory(empty)
+			if v.showRoom || len(v.previewLayout) != 0 {
+				t.Fatal("restoring a project without a layout retained Room")
+			}
+		})
+	}
+}
 
 func TestRoomPreviewSelectsExportedTileSlot(t *testing.T) {
 	layout, err := validatePreviewLayout([][]int{{2, 0}, {1, 0}})

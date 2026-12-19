@@ -57,7 +57,7 @@ func (dialog Dialog) Action(in interaction.Input, cursor image.Point, clicked bo
 }
 
 func (theme Theme) DrawDialog(screen *ebiten.Image, source *text.GoTextFaceSource, dialog Dialog, title, confirm string) {
-	resetModalCursor(screen)
+	ResetModalCursor(screen)
 	shade := theme.Background
 	shade.A = 192
 	FillRect(screen, screen.Bounds(), shade)

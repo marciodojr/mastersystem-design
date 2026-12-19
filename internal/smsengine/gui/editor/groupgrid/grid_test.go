@@ -43,3 +43,18 @@ func TestDefaultGridAndZoom(t *testing.T) {
 		}
 	}
 }
+
+func TestPreviewDimensions(t *testing.T) {
+	for _, tc := range []struct {
+		preview Preview
+		want    string
+	}{
+		{Preview{Region: image.Rect(4, 2, 5, 3)}, "1 × 1 tile"},
+		{Preview{Region: image.Rect(0, 0, 1, 3)}, "1 × 3 tiles"},
+		{Preview{Region: image.Rect(0, 0, 2, 1), Transform: tile.Rotate90, Mixed: true}, "1 × 2 tiles · P0 + P1"},
+	} {
+		if got := tc.preview.dimensions(); got != tc.want {
+			t.Errorf("got %q, want %q", got, tc.want)
+		}
+	}
+}

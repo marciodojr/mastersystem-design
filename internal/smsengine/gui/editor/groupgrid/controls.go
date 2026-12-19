@@ -53,6 +53,18 @@ type Preview struct {
 	Palette         byte
 }
 
+func (p Preview) dimensions() string {
+	_, size := tilemap.TransformPoint(image.Point{}, p.Region.Size(), p.Transform)
+	if size == image.Pt(1, 1) {
+		return "1 × 1 tile"
+	}
+	label := fmt.Sprintf("%d × %d tiles", size.X, size.Y)
+	if p.Mixed {
+		label += " · P0 + P1"
+	}
+	return label
+}
+
 func (b *Browser) DrawPreview(screen *ebiten.Image, theme ui.Theme, face *text.GoTextFaceSource, picture, info image.Rectangle, p Preview, dirty bool, source func() Source) {
 	ui.FillRect(screen, picture, theme.Control)
 	textArea := info.Inset(Gap)
@@ -84,11 +96,7 @@ func (b *Browser) DrawPreview(screen *ebiten.Image, theme ui.Theme, face *text.G
 	var op ebiten.DrawImageOptions
 	op.GeoM.Translate(float64(picture.Min.X), float64(picture.Min.Y))
 	screen.DrawImage(b.preview, &op)
-	_, size := tilemap.TransformPoint(image.Point{}, p.Region.Size(), p.Transform)
-	dimensions := fmt.Sprintf("%d × %d tiles", size.X, size.Y)
-	if p.Mixed {
-		dimensions += " · P0 + P1"
-	}
+	dimensions := p.dimensions()
 	detail := dimensions
 	if p.Compare {
 		detail = "Compare colors"

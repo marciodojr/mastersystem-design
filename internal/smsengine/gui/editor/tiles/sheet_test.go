@@ -2085,3 +2085,87 @@ func TestSheetClipboardRoutes(t *testing.T) {
 		}
 	}
 }
+
+func TestSlotPreviewCounts(t *testing.T) {
+	v := newTwoBankSwatchView(t, image.Pt(848, 520))
+	v.tool = "select_tiles"
+	v.Events = interaction.Input{Primary: true}
+	v.startStroke(image.Pt(9, 1), false)
+	v.gesture.Release()
+	before := v.CaptureHistory()
+	check := func(slot int, title string) {
+		t.Helper()
+		v.applySlot(slot)
+		if !v.confirmDialog.Open || v.confirmDialog.Title != title || v.confirmDialog.Message != "Palette "+v.slotLabel(slot) {
+			t.Fatalf("slot %d: got %q, %q, want %q and destination", slot, v.confirmDialog.Title, v.confirmDialog.Message, title)
+		}
+		v.CancelGesture()
+	}
+	check(0, "1 tile will change")
+	for _, x := range []int{1, 17} {
+		v.startStroke(image.Pt(x, 1), false)
+		v.gesture.Release()
+	}
+	check(0, "1 of 3 tiles will change")
+	check(1, "2 of 3 tiles will change")
+	v.startStroke(image.Pt(9, 1), false)
+	v.gesture.Release()
+	check(1, "2 of 2 tiles will change")
+	if !reflect.DeepEqual(before.Project, v.CaptureHistory().Project) {
+		t.Fatal("cancel changed sheet")
+	}
+}
+
+func TestSlotAssignmentIdenticalColors(t *testing.T) {
+	for _, tc := range []struct {
+		slot    int
+		usage   [2]int
+		message string
+	}{
+		{0, [2]int{3, 0}, "Slot 0 applied to 1 tile · Colors unchanged"},
+		{1, [2]int{0, 3}, "Slot 1 applied to 2 tiles · Colors unchanged"},
+	} {
+		t.Run(tc.message, func(t *testing.T) {
+			v := newTwoBankSwatchView(t, image.Pt(848, 520))
+			catalog := v.palettes.Clone()
+			catalog.Assets[1].Colors = catalog.Assets[0].Colors
+			v.SetPalettes(&catalog)
+			if v.ArtworkPalette(0) == v.ArtworkPalette(1) || v.bank(false) != v.bank(true) {
+				t.Fatal("expected two distinct artwork palettes with the same colors")
+			}
+			v.tool = "select_tiles"
+			if !v.toolbarShortcut(v.layout(), pressed("tile.editor.select_all")) {
+				t.Fatal("Select all unavailable")
+			}
+			before, rev := v.CaptureHistory(), v.EditRevision()
+			var messages []string
+			v.notify = func(msg string, failed bool) {
+				if failed {
+					t.Fatal(msg)
+				}
+				messages = append(messages, msg)
+			}
+			for range 5 {
+				v.applySlot(tc.slot)
+			}
+			if v.confirmDialog.Open || v.sheet.pending != nil || v.EditRevision() != rev+1 || v.sheet.usage != tc.usage {
+				t.Fatalf("expected one immediate assignment, revision %d, usage %v", v.EditRevision(), v.sheet.usage)
+			}
+			if !slices.Equal(messages, []string{tc.message}) {
+				t.Fatalf("notifications: %q", messages)
+			}
+			after := v.CaptureHistory()
+			if !reflect.DeepEqual(before.Project.Tiles, after.Project.Tiles) {
+				t.Fatal("assignment changed pixels")
+			}
+			v.RestoreHistory(before)
+			if v.sheet.usage != [2]int{2, 1} {
+				t.Fatalf("undo usage %v", v.sheet.usage)
+			}
+			v.RestoreHistory(after)
+			if v.sheet.usage != tc.usage {
+				t.Fatalf("redo usage %v", v.sheet.usage)
+			}
+		})
+	}
+}

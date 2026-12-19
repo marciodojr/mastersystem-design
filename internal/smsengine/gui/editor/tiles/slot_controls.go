@@ -59,24 +59,53 @@ func (e *editor) applySlot(slot int) {
 		return
 	}
 	var cells []int
-	_, mask := e.selectedSlots(func(i int) { cells = append(cells, i) })
-	if mask == 0 || mask == 1<<slot {
+	selected, _ := e.selectedSlots(func(i int) {
+		if int(e.sheet.layout.Cells[i].Palette) != slot {
+			cells = append(cells, i)
+		}
+	})
+	if len(cells) == 0 {
 		return
 	}
 	next, err := e.project.WithSheetPalette(e.sheet.layout.Set, cells, byte(slot))
-	if err == nil && e.bank(false) != e.bank(true) {
-		e.sheet.pending = &next
-		e.sheet.palettePreview = true
-		e.confirmDialog.Request("Change tile palette?", fmt.Sprintf("%s · %s", tileCountLabel(len(cells)), e.slotLabel(slot)), "Apply")
+	if err != nil {
+		e.reviewSheet(next, err)
 		return
 	}
-	e.reviewSheet(next, err)
+	if e.bank(false) != e.bank(true) {
+		e.sheet.pending = &next
+		e.sheet.palettePreview = true
+		title := fmt.Sprintf("%d of %s will change", len(cells), tileCountLabel(selected))
+		if selected == 1 {
+			title = "1 tile will change"
+		}
+		e.confirmDialog.Request(title, "Palette "+e.slotLabel(slot), "Apply")
+		return
+	}
+	e.commitSheetWithStatus(next, fmt.Sprintf("Slot %d applied to %s · Colors unchanged", slot, tileCountLabel(len(cells))))
 }
 
 type panelButton func(image.Rectangle, string, bool) bool
 
+const slotCaptionHeight = 24
+
+func selectedSlotCaption(mask int) string {
+	switch mask {
+	case 1, 2:
+		return fmt.Sprintf("%s %d", tileLabels["selected_slot"], mask-1)
+	case 3:
+		return tileLabels["selected_slots_mixed"]
+	default:
+		return tileLabels["select_for_slot"]
+	}
+}
+
 func (e *editor) slotControls(s *ebiten.Image, r image.Rectangle, count, mask int, button panelButton) {
 	x, y, w := r.Min.X, r.Min.Y, r.Dx()
+	if s != nil {
+		e.caption(s, box(x, y, w, slotCaptionHeight), selectedSlotCaption(mask))
+	}
+	y += slotCaptionHeight
 	for i := range 2 {
 		b := box(x+i*w/2, y, w/2-3, 30)
 		name := e.slotLabel(i)

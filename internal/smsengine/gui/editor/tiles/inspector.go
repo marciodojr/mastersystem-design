@@ -120,7 +120,7 @@ func (e *editor) inspectorLayout(r image.Rectangle) inspectorLayout {
 				height += 2 * (ui.DropdownTriggerHeight + ui.PanelButtonGap)
 			}
 			if e.showSlotControls() {
-				height += 36
+				height += slotCaptionHeight + 36
 			}
 		case "selection":
 			height = 112
@@ -172,6 +172,15 @@ func (e *editor) inspect(s *ebiten.Image, l editorLayout, left, right bool) {
 			total := layout.limit + r.Dy()
 			rect(s, box(r.Max.X+3, r.Min.Y+p.scroll*r.Dy()/total, 3, r.Dy()*r.Dy()/total), theme.Accent)
 		}
+		// Keep the scroll cue in the bottom inset, clear of panel hit targets.
+		if layout.scroll < layout.limit {
+			x := r.Min.X + r.Dx()/2
+			ui.Hint(s, image.Rect(x-12, r.Max.Y, x+13, l.inspector.Max.Y), "Scroll down to see more controls.")
+			for i := 0; i < 5; i++ {
+				rect(s, box(x-6+i, r.Max.Y+1+i, 3, 1), theme.Text)
+				rect(s, box(x+4-i, r.Max.Y+1+i, 3, 1), theme.Text)
+			}
+		}
 		s = s.SubImage(r).(*ebiten.Image)
 	}
 	hit := func(b image.Rectangle) bool { return e.cursor.In(r) && e.cursor.In(b) }
@@ -202,6 +211,9 @@ func (e *editor) inspect(s *ebiten.Image, l editorLayout, left, right bool) {
 			label += " · 1:1"
 		}
 		theme.DrawExpansion(s, e.face, panel, label)
+		if s != nil && sec.id == "colors" && panel.Body.Empty() && panel.Header.Overlaps(r) {
+			e.drawPaintingSummary(s, panel.Header, slot)
+		}
 		if !panel.Content.Overlaps(r) {
 			continue
 		}
@@ -281,12 +293,7 @@ func (e *editor) inspect(s *ebiten.Image, l editorLayout, left, right bool) {
 			for j, index := range []byte{e.selectedColor, e.secondary} {
 				xx := x + j*(w-2*ui.IconOnlyButtonSize-ui.ButtonMargin)/2
 				if s != nil {
-					inkPalette := pal
-					if j == 1 {
-						inkPalette = e.bank(e.spritePreview() || p.secondaryBank)
-					}
-					tilepreview.DrawInk(s, box(xx, y, 36, 36), inkPalette[index], e.spritePreview() && index == 0)
-					border(s, box(xx, y, 36, 36), 1, theme.Text)
+					e.drawActiveInk(s, box(xx, y, 36, 36), pal, index, j == 1)
 					label := fmt.Sprintf("%s %X", []string{"L", "R"}[j], index)
 					if e.inkRows() > 1 {
 						bank := slot
@@ -318,6 +325,7 @@ func (e *editor) inspect(s *ebiten.Image, l editorLayout, left, right bool) {
 				theme.DrawActionFormat(s, e.face, open, ui.IconOnly, hint, "Palettes", state)
 				if ui.Hovered(s, open) {
 					ui.Hint(s, open, hint)
+					ui.PlaceHintAbove(s, open, panel.Header.Union(panel.Body).Intersect(r))
 				}
 			}
 			const cmd = "tile.editor.swap"
@@ -336,6 +344,7 @@ func (e *editor) inspect(s *ebiten.Image, l editorLayout, left, right bool) {
 				})
 				if ui.Hovered(s, swap) {
 					ui.Hint(s, swap, interaction.Shortcut(cmd).Hint(tileLabels["swap"]))
+					ui.PlaceHintAbove(s, swap, panel.Header.Union(panel.Body).Intersect(r))
 				}
 			}
 			y += activeColorsHeight
@@ -376,13 +385,25 @@ func (e *editor) inspect(s *ebiten.Image, l editorLayout, left, right bool) {
 					}
 					tilepreview.DrawInk(s, b, v, e.spritePreview() && j == 0)
 					ui.Pointer(s, b)
+					primary := byte(j) == e.selectedColor && bank == slot
+					secondary := byte(j) == e.secondary && (e.inkRows() == 1 || p.secondaryBank == (bank == 1))
 					if ui.Hovered(s, b) {
 						rgb := tilepreview.Color(v)
-						name := fmt.Sprintf("%s · Ink %X · RGB %d, %d, %d", e.slotLabel(bank), j, rgb.R, rgb.G, rgb.B)
+						name := fmt.Sprintf("%s · Ink %X", e.slotLabel(bank), j)
+						switch {
+						case primary && secondary:
+							name += " (L + R)"
+						case primary:
+							name += " (L)"
+						case secondary:
+							name += " (R)"
+						}
+						name += fmt.Sprintf(" · RGB %d, %d, %d", rgb.R, rgb.G, rgb.B)
 						if e.spritePreview() && j == 0 {
 							name += " · Transparent"
 						}
 						ui.Hint(s, b, name+" · Left click for primary, right click for secondary")
+						ui.PlaceHintAbove(s, b, panel.Body.Intersect(r))
 					}
 					if hit(b) {
 						border(s, b, 2, theme.Text)
@@ -393,11 +414,11 @@ func (e *editor) inspect(s *ebiten.Image, l editorLayout, left, right bool) {
 					if byte(j) == e.selectedColor && bank != slot {
 						border(s, b, 2, theme.Focus)
 					}
-					if byte(j) == e.selectedColor && bank == slot {
+					if primary {
 						rect(s, box(b.Min.X, b.Max.Y-5, b.Dx(), 5), theme.Canvas)
 						rect(s, box(b.Min.X+1, b.Max.Y-4, b.Dx()-2, 3), theme.Focus)
 					}
-					if byte(j) == e.secondary && (e.inkRows() == 1 || p.secondaryBank == (bank == 1)) {
+					if secondary {
 						rect(s, box(b.Max.X-5, b.Min.Y, 5, b.Dy()), theme.Canvas)
 						rect(s, box(b.Max.X-4, b.Min.Y+1, 3, b.Dy()-2), theme.Caution)
 					}
@@ -406,10 +427,10 @@ func (e *editor) inspect(s *ebiten.Image, l editorLayout, left, right bool) {
 			}
 			e.brushStepper(s, box(x, y+ui.PanelButtonGap, w, brushStepSize), button)
 		case "tile_colors":
-			e.tileColors(s, r, panel.Content, left)
+			e.tileColors(s, r, panel, left)
 			if e.showSlotControls() {
 				count, mask := e.selectedSlots(nil)
-				e.slotControls(s, box(x, panel.Content.Max.Y-34, w, 34), count, mask, button)
+				e.slotControls(s, box(x, panel.Content.Max.Y-34-slotCaptionHeight, w, 34+slotCaptionHeight), count, mask, button)
 			}
 		case "selection":
 			e.selectionPanel(s, panel.Content, l, button)
@@ -458,11 +479,13 @@ func (e *editor) selectionPanel(s *ebiten.Image, body image.Rectangle, l editorL
 		for i, c := range generatedTileTransforms.Controls {
 			bounds := box(x+i*w/4, y, w/4-3, 28)
 			if s != nil && bounds.Overlaps(s.Bounds()) {
-				e.drawTransformButton(s, bounds, c.Transform)
-				ui.Hint(s, bounds, c.Label)
+				e.button(s, bounds, "", false)
+				center := bounds.Min.Add(bounds.Size().Div(2))
+				drawToolIcon(s, c.icon, float32(center.X), float32(center.Y), theme.Text)
+				ui.Hint(s, bounds, e.toolbarHint(c, l))
 			}
 			if s == nil && e.Events.Left.Clicked && e.cursor.In(bounds.Intersect(l.inspector.Inset(8))) {
-				e.transformTile(c.Transform)
+				e.execute(c.command, l)
 			}
 		}
 	}
@@ -517,6 +540,29 @@ func (e *editor) selectionLabel(count, mask int) string {
 
 const brushStepSize = 32
 
+func (e *editor) drawActiveInk(s *ebiten.Image, bounds image.Rectangle, palette [tile.Colors]byte, index byte, secondary bool) {
+	if secondary {
+		palette = e.bank(e.spritePreview() || e.colors.secondaryBank)
+	}
+	tilepreview.DrawInk(s, bounds, palette[index], e.spritePreview() && index == 0)
+	border(s, bounds, 1, theme.Text)
+}
+
+func (e *editor) brushWidthLabel() string {
+	return strconv.Itoa(max(1, e.brushSize)) + " px"
+}
+
+func (e *editor) drawPaintingSummary(s *ebiten.Image, head image.Rectangle, slot int) {
+	const swatch = 16
+	width := box(head.Max.X-ui.PanelButtonGap-32, head.Min.Y, 32, head.Dy())
+	e.caption(s, width, e.brushWidthLabel())
+	right := box(width.Min.X-ui.PanelButtonGap-swatch, head.Min.Y+(head.Dy()-swatch)/2, swatch, swatch)
+	left := right.Sub(image.Pt(swatch+ui.PanelButtonGap, 0))
+	pal := e.setPalette(e.activeSet(), slot)
+	e.drawActiveInk(s, left, pal, e.selectedColor, false)
+	e.drawActiveInk(s, right, pal, e.secondary, true)
+}
+
 func (e *editor) brushStepper(s *ebiten.Image, row image.Rectangle, button func(image.Rectangle, string, bool) bool) {
 	size := max(1, e.brushSize)
 	plus := box(row.Max.X-brushStepSize, row.Min.Y, brushStepSize, brushStepSize)
@@ -524,11 +570,12 @@ func (e *editor) brushStepper(s *ebiten.Image, row image.Rectangle, button func(
 	if s != nil {
 		e.caption(s, row, tileLabels["brush_size"])
 		value := box(minus.Max.X+16, row.Min.Y, 48, brushStepSize)
-		e.caption(s, value, strconv.Itoa(size)+" px")
+		e.caption(s, value, e.brushWidthLabel())
 		ui.Hint(s, row, strings.ReplaceAll(tileLabels["brush_size_hint"], "{size}", strconv.Itoa(size)))
 	}
-	step := func(b image.Rectangle, label, hint string, next int) {
+	step := func(b image.Rectangle, label, hint, limitHint string, next int) {
 		if next < 1 || next > tile.Side {
+			hint = limitHint
 			if s != nil {
 				theme.DrawCenteredButton(s, e.face, b, label, ui.ButtonDisabled, 1)
 			}
@@ -537,6 +584,6 @@ func (e *editor) brushStepper(s *ebiten.Image, row image.Rectangle, button func(
 		}
 		ui.Hint(s, b, tileLabels[hint])
 	}
-	step(minus, "−", "brush_smaller", size-1)
-	step(plus, "+", "brush_larger", size+1)
+	step(minus, "−", "brush_smaller", "brush_minimum", size-1)
+	step(plus, "+", "brush_larger", "brush_maximum", size+1)
 }

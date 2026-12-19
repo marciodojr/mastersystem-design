@@ -16,7 +16,8 @@ type paletteChoices struct {
 }
 
 // Changing the artwork pair is explicit and never assigns game slots.
-func (e *editor) tileColors(s *ebiten.Image, clip, body image.Rectangle, left bool) {
+func (e *editor) tileColors(s *ebiten.Image, clip image.Rectangle, panel ui.Expansion, left bool) {
+	body := panel.Content
 	p := &e.colors.choices
 	y := body.Min.Y
 	for slot := range 2 {
@@ -27,7 +28,10 @@ func (e *editor) tileColors(s *ebiten.Image, clip, body image.Rectangle, left bo
 		b := menu.Trigger()
 		if s != nil {
 			theme.DrawDropdown(s, e.face, menu, e.slotLabel(slot), p.open && p.slot == slot)
-			ui.Hint(s, b, fmt.Sprintf("Choose artwork palette %d for this tile set only", slot))
+			if !p.open {
+				ui.Hint(s, b, fmt.Sprintf("Choose artwork palette %d for this tile set only", slot))
+				ui.PlaceHintAbove(s, b, panel.Header.Union(panel.Body).Intersect(clip))
+			}
 		} else if left && e.cursor.In(clip.Intersect(b)) {
 			above, below := b.Min.Y-clip.Min.Y, clip.Max.Y-b.Max.Y
 			if above > below {
@@ -42,13 +46,17 @@ func (e *editor) tileColors(s *ebiten.Image, clip, body image.Rectangle, left bo
 	}
 	if s != nil {
 		n := e.sheet.usage
-		e.caption(s, box(body.Min.X, y, body.Dx(), 22), fmt.Sprintf("0 · %s     1 · %s", tileCountLabel(n[0]), tileCountLabel(n[1])))
+		e.caption(s, box(body.Min.X, y, body.Dx(), 22), fmt.Sprintf("%s   0 · %s   1 · %s", tileLabels["tile_set_usage"], tileCountLabel(n[0]), tileCountLabel(n[1])))
 	}
 	y += 24
 	b := box(body.Min.X, y, body.Dx(), ui.CheckboxRowHeight)
 	if s != nil {
 		theme.DrawCheckbox(s, e.face, b, "Show palette slots", e.colors.overlay)
-		ui.Hint(s, b, "Mark background tiles by slot · Blue 0 and gold 1 · Zoom in to see numbers")
+		hint := "Mark background tiles by slot · Blue 0 and gold 1 · Zoom in to see numbers"
+		if e.spritePreview() {
+			hint = "Slot markers are hidden in Sprite. Switch to Background to see them."
+		}
+		ui.Hint(s, b, hint)
 	} else if left && e.cursor.In(clip.Intersect(b)) {
 		e.colors.overlay = !e.colors.overlay
 	}
@@ -88,15 +96,38 @@ func (e *editor) previewPalette(slot int, id tile.PaletteID) {
 	}
 }
 
+func (p paletteChoices) scrollIndicator(count int) ui.Scrollbar {
+	rows := p.menu.VisibleRows(count)
+	if rows == count {
+		return ui.Scrollbar{}
+	}
+	first, last := p.menu.Row(0), p.menu.Row(rows-1)
+	track := first.Union(last).Inset(2)
+	track.Min.X = track.Max.X - 4
+	limit, offset := count-rows, p.first
+	// Above the trigger, later rows appear higher on screen.
+	if last.Min.Y < first.Min.Y {
+		offset = limit - offset
+	}
+	return ui.LayoutScrollbar(track, true, rows, limit, offset)
+}
+
 func (e *editor) drawChoices(s *ebiten.Image) {
 	p := &e.colors.choices
 	if !p.open {
 		return
 	}
+	ui.ResetModalCursor(s)
+	ui.Pointer(s, p.menu.Trigger())
 	current := e.activeSet().PaletteIDs[p.slot]
 	for row := range p.menu.VisibleRows(len(e.palettes.Assets)) {
 		a := e.palettes.Assets[p.first+row]
 		theme.DrawDropdownOption(s, e.face, p.menu, row, a.Name, a.ID == current)
+	}
+	// Keep the full option clickable. This is a position cue, not a drag target.
+	if bar := p.scrollIndicator(len(e.palettes.Assets)); !bar.Thumb.Empty() {
+		rect(s, bar.Track, theme.Panel)
+		rect(s, bar.Thumb, theme.SecondaryText)
 	}
 }
 
@@ -111,6 +142,7 @@ func (e *editor) paletteDialog(l editorLayout) ui.Dialog {
 }
 
 func (e *editor) drawPaletteDialog(screen *ebiten.Image, l editorLayout) {
+	ui.ResetModalCursor(screen)
 	d := e.paletteDialog(l)
 	rect(screen, l.inspector, theme.Panel)
 	rect(screen, d.Bounds, theme.Control)

@@ -33,7 +33,7 @@ func TestCursorLayersAndCapture(t *testing.T) {
 	CaptureCursor(ebiten.CursorShapeNSResize)
 	Pointer(screen, bounds)
 	expect(ebiten.CursorShapeNSResize)
-	resetModalCursor(screen)
+	ResetModalCursor(screen)
 	expect(ebiten.CursorShapeDefault)
 	Pointer(screen, bounds)
 	expect(ebiten.CursorShapePointer)
@@ -78,7 +78,7 @@ func TestHoverHintPaintOrder(t *testing.T) {
 		t.Fatal("missing disabled icon hint")
 	}
 	restore()
-	resetModalCursor(screen)
+	ResetModalCursor(screen)
 	if cursor.hint != "" || cursor.disabled {
 		t.Fatal("hint leaked into dialog")
 	}

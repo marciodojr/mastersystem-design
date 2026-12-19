@@ -99,7 +99,7 @@ func (v palettePass) inspector(r image.Rectangle, a projectassets.Palette) {
 				break
 			}
 			v.label(paletteBox(x, y, width, 24), a.Name)
-			usage := p.usage(a.ID)
+			usage := p.usage(a.ID, v.artwork[a.ID])
 			if !p.Publish {
 				usage = "Library palette"
 			}
@@ -200,7 +200,7 @@ func (v palettePass) form(r image.Rectangle) {
 	}
 	if p.Action == "Delete" {
 		v.label(paletteBox(x, y+34, width, 24), a.Name)
-		v.label(paletteBox(x, y+60, width, 24), p.usage(a.ID))
+		v.label(paletteBox(x, y+60, width, 24), p.usage(a.ID, v.artwork[a.ID]))
 		msg := "Remove unused palette?"
 		if a.ID == p.Catalog.Slots[0] || a.ID == p.Catalog.Slots[1] {
 			msg = "Pick a replacement below."

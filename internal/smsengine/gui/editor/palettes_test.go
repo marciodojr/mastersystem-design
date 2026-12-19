@@ -30,6 +30,7 @@ func TestPaletteTransactions(t *testing.T) {
 		}
 	}
 	before := p.Catalog.Clone()
+	original, _ := w.tiles.Snapshot()
 	p.Index = 3
 	do("color", 42)
 	g, _ := w.tiles.Snapshot()
@@ -93,6 +94,10 @@ func TestPaletteTransactions(t *testing.T) {
 	}
 	if err := w.open(root); err != nil || !reflect.DeepEqual(w.palettes.Catalog, both) {
 		t.Fatal("reopen", err)
+	}
+	reopened, _ := w.tiles.Snapshot()
+	if !reflect.DeepEqual(original.Tiles, reopened.Tiles) || !reflect.DeepEqual(original.Catalog.Sheets, reopened.Catalog.Sheets) {
+		t.Fatal("shared color edits changed tile indices or sheet assignments")
 	}
 	if _, err := w.project.Build(); err != nil {
 		t.Fatal(err)
@@ -437,8 +442,19 @@ func TestArtworkPaletteHistoryAndOfflineReopen(t *testing.T) {
 	w := openGraphicsFixture(t, "gopickuproom")
 	w.selectTab(shell.TilesTab)
 	lib := assetlibrary.Library{Dir: t.TempDir()}
-	src := tile.NewProject()
+	source := openGraphicsFixture(t, "gotiles")
+	src, _ := source.tiles.Snapshot()
 	src.Tiles[0][0] = 3
+	// Reuse the pattern in the other artwork bank with a mirrored occurrence.
+	sheet := &src.Catalog.Sheets[0]
+	sheet.Columns = 2
+	sheet.Cells = append(sheet.Cells, tile.SheetCell{
+		TileID: sheet.Cells[0].TileID, Palette: 1, Transform: tile.FlipHorizontal,
+	})
+	sourcePixels, err := src.SheetPixels(sheet.Set)
+	if err != nil {
+		t.Fatal(err)
+	}
 	pair := tile.PalettePair{{3: 3}, {3: 48}}
 	if err := lib.PublishTileSetWithPalettes("Ink", src, pair); err != nil {
 		t.Fatal(err)
@@ -481,9 +497,41 @@ func TestArtworkPaletteHistoryAndOfflineReopen(t *testing.T) {
 	}
 	g, _ := w.tiles.Snapshot()
 	saved := g.Catalog.Sets[len(g.Catalog.Sets)-1]
+	if !reflect.DeepEqual(w.palettes.Catalog, after) {
+		t.Fatal("offline reopen changed artwork assets or game slots")
+	}
+	imported, ok := g.SheetFor(saved.ID)
+	if !ok || len(imported.Cells) != 2 || imported.Cells[0].Palette != 0 || imported.Cells[1].Palette != 1 {
+		t.Fatal("mixed artwork slots lost on reopen")
+	}
+	pixels, err := g.SheetPixels(saved.ID)
+	if err != nil || !reflect.DeepEqual(pixels, sourcePixels) {
+		t.Fatal("offline artwork pixels changed", err)
+	}
 	got, err := w.palettes.Catalog.ArtworkPair(saved)
 	if err != nil || got != pair || saved != set {
 		t.Fatal("palette pair requires original library", err)
+	}
+	w.selectTab(shell.TilesTab)
+	w.tiles.RevealImportedSet(saved.ID)
+	rev := w.palettes.Revision
+	for _, size := range []image.Point{{initialWidth, initialHeight}, {minWidth, minHeight}} {
+		w.Layout(size.X, size.Y)
+		for slot, id := range saved.PaletteIDs {
+			w.openTilePalette(slot, 3)
+			if w.Tab != shell.PalettesTab || w.palettes.Selected != after.Index(id) || w.palettes.Index != 3 {
+				t.Fatalf("%v slot %d: expected artwork palette %d ink 3, got selection %d ink %d", size, slot, id, w.palettes.Selected, w.palettes.Index)
+			}
+			w.selectTab(shell.TilesTab)
+			if w.palettes.Revision != rev || !reflect.DeepEqual(after, w.palettes.Catalog) || w.hasUnsavedChanges() {
+				t.Fatalf("%v slot %d: opening the artwork ink changed project state", size, slot)
+			}
+			for _, kind := range []history.Kind{history.Tiles, history.Palettes} {
+				if w.History.CanRestore(kind, false) || w.History.CanRestore(kind, true) {
+					t.Fatalf("%v slot %d: navigation changed history for %v", size, slot, kind)
+				}
+			}
+		}
 	}
 	w.Map.AdoptArtwork(saved)
 	p := &w.palettes

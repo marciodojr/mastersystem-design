@@ -250,7 +250,7 @@ func checkRotationHints(t *testing.T, id, direction string) {
 		reject := func() {
 			t.Helper()
 			const label = "Select a square without gaps to rotate"
-			check(label)
+			check("Rotate " + direction + " · Select a square without gaps")
 			before := v.editRevision
 			v.status = ""
 			v.execute(a.command, l)

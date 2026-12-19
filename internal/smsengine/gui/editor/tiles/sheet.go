@@ -211,10 +211,14 @@ func (e *editor) slotFor(id tile.TileID) int {
 }
 
 func (e *editor) commitSheet(next tile.Project) {
+	e.commitSheetWithStatus(next, "Sheet updated.")
+}
+
+func (e *editor) commitSheetWithStatus(next tile.Project, status string) {
 	e.project = next
 	e.reloadSheet()
 	e.markDirty()
-	e.report("Sheet updated.", false)
+	e.report(status, false)
 }
 
 func sheetLabel(id string) string { return sheetOps[sheetOps.index(id)].label }

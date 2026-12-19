@@ -147,6 +147,24 @@ func (e *editor) caption(s *ebiten.Image, r image.Rectangle, label string) {
 	theme.DrawCaption(s, e.face, r, label)
 }
 
+type slotMarkerMode uint8
+
+const (
+	slotMarkerHidden slotMarkerMode = iota
+	slotMarkerCompact
+	slotMarkerNumbered
+)
+
+func (e *editor) slotMarkers(zoom int) slotMarkerMode {
+	if e.sheet == nil || !e.colors.overlay || e.spritePreview() {
+		return slotMarkerHidden
+	}
+	if zoom < 3 {
+		return slotMarkerCompact
+	}
+	return slotMarkerNumbered
+}
+
 func (e *editor) drawTileCanvas(s *ebiten.Image, l editorLayout) {
 	a := e.region()
 	panel := l.panel
@@ -277,6 +295,7 @@ func (e *editor) drawTileCanvas(s *ebiten.Image, l editorLayout) {
 		tilepreview.Grid(v, l.content.Bounds.Min, z*8, l.content.Bounds.Dx()/(8*z), l.content.Bounds.Dy()/(8*z), false, theme.Border)
 	}
 	sprite := e.spritePreview()
+	markers := e.slotMarkers(z)
 	if sprite {
 		tilepreview.Checkerboard(v, image.Rectangle{Min: origin, Max: end}, max(4, min(8, z*2)))
 	}
@@ -288,7 +307,7 @@ func (e *editor) drawTileCanvas(s *ebiten.Image, l editorLayout) {
 				pal = e.sheetPalette(i)
 			}
 			tilepreview.Draw(v, p, z, e.paintTiles()[slot], pal, sprite)
-			if e.sheet != nil && e.colors.overlay && !sprite {
+			if markers != slotMarkerHidden {
 				bank := e.sheet.layout.Cells[i].Palette
 				tint := theme.Focus
 				if bank == 1 {
@@ -296,7 +315,7 @@ func (e *editor) drawTileCanvas(s *ebiten.Image, l editorLayout) {
 				}
 				rect(v, box(p.X+1, p.Y+1, 5, 5), theme.Canvas)
 				rect(v, box(p.X+2, p.Y+2, 3, 3), tint)
-				if z >= 3 {
+				if markers == slotMarkerNumbered {
 					rect(v, box(p.X+1, p.Y+1, 15, 18), theme.Canvas)
 					e.caption(v, box(p.X+2, p.Y+1, 14, 18), fmt.Sprint(bank))
 					rect(v, box(p.X+1, p.Y+17, 15, 2), tint)

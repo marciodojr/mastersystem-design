@@ -19,7 +19,9 @@ type cursorFrame struct {
 
 var cursor *cursorFrame
 
-func resetModalCursor(screen *ebiten.Image) {
+// ResetModalCursor clears hover feedback from the surface beneath a modal
+// before its own controls register their pointers and hints.
+func ResetModalCursor(screen *ebiten.Image) {
 	if cursor != nil && cursor.point.In(screen.Bounds()) {
 		cursor.captured = false
 		cursor.hint, cursor.disabled = "", false
