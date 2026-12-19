@@ -1,6 +1,7 @@
 package maps
 
 import (
+	"errors"
 	"fmt"
 	"image"
 
@@ -10,17 +11,39 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/project"
 )
 
+// Check the transformed footprint without building a placement draft on every frame.
+func (r *Room) placementHint(at image.Point) string {
+	if r.group.set == 0 || (r.Tool != PaintTiles && r.Tool != PaintScenery) || r.Placement.Active() {
+		return ""
+	}
+	size := r.groupSize()
+	stamp := tilemap.Stamp{Size: size}
+	if stamp.Fits(at) {
+		return ""
+	}
+	if !stamp.Fits(image.Point{}) {
+		return fmt.Sprintf("%d × %d tiles exceed the %d × %d room. Choose a smaller group.", size.X, size.Y, tilemap.Columns, tilemap.Rows)
+	}
+	if size == image.Pt(tilemap.Columns, tilemap.Rows) {
+		return "This fills the room. Place it at the top-left cell (0, 0)."
+	}
+	return fmt.Sprintf("The %d × %d group crosses the room edge. Move it inside.", size.X, size.Y)
+}
+
 // Capture the brush on press. Defer the undo entry until release so canceling
 // leaves both stacks and the saved revision intact.
 func (w *Editor) beginPlacement(at image.Point) {
 	r := &w.Room
 	r.Placement.Cancel()
+	if reason := r.placementHint(at); reason != "" {
+		if w.Warn != nil {
+			w.Warn(errors.New(reason))
+		}
+		return
+	}
 	p, layout := w.Graphics()
 	c := r.group
 	stamp, draft, err := tilemap.SheetStamp(p, c.set, c.region, r.Transform, r.brushPalette(), r.Priority, r.skipBlanks)
-	if err == nil && !stamp.Fits(at) {
-		err = fmt.Errorf("the whole group must fit inside the room")
-	}
 	if err != nil {
 		if w.Warn != nil {
 			w.Warn(err)

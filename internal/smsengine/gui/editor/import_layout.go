@@ -22,7 +22,7 @@ var importSections = [...]struct {
 	height int
 }{
 	{"info", 298},
-	{"settings", importOptionsTop + 2*importOptionHeight + ui.PanelButtonGap},
+	{"settings", importOptionsTop + importOptionHeight + ui.PanelButtonGap},
 	{"colors", 4 * (ui.PanelButtonHeight + ui.PanelButtonGap)},
 	{"destination", 318},
 }
@@ -119,7 +119,6 @@ func (a *artImport) layout(size image.Point) importLayout {
 				l.controls["native"] = option(top, 0, 2)
 				l.controls["ratio"] = option(top, 1, 2)
 			}
-			l.controls["exact"] = option(top+importOptionHeight, 0, 1)
 		case "colors":
 			const stride = ui.PanelButtonHeight + ui.PanelButtonGap
 			l.controls["palette0"] = row(y, 0, 2)

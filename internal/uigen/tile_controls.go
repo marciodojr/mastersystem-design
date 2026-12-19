@@ -53,7 +53,7 @@ func generateTileControls(data []byte) ([]byte, error) {
 		{"batch", strings.Fields("batch open selected all")},
 		{"library", strings.Fields("browse publish")},
 		{"sets", strings.Fields("artwork new_sheet resize_sheet rename duplicate remove")},
-		{"importer", strings.Fields("info settings colors undo redo selectPixels selectTiles line wand fillSelection pencil pick erase crop cropDrag cropArea cropMove cropResize cropReset cropFile uncrop lines origins smaller fit larger useCrop full tool title preview name columns rows ratio native exact sprite destination none base scenery x y source scene original indexed readOnly reset apply cancel up")},
+		{"importer", strings.Fields("info settings colors undo redo selectPixels selectTiles line wand fillSelection pencil pick erase crop cropDrag cropArea cropMove cropResize cropReset cropFile uncrop lines origins smaller fit larger useCrop full tool title preview name columns rows ratio native sprite destination none base scenery x y source scene original indexed readOnly reset apply cancel up")},
 		{"browser", tileui.Browser.Commands()},
 	}
 	for name := range c.Groups {

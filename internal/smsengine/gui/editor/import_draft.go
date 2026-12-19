@@ -121,14 +121,14 @@ type importSettings struct {
 	name, columns, rows, x, y, layer string
 	slot                             byte
 	sprite                           bool
-	native, exact                    bool
+	native                           bool
 }
 
 func (a *artImport) settings() importSettings {
 	return importSettings{
 		crop: a.crop, name: a.fields["name"].value, columns: a.fields["columns"].value, rows: a.fields["rows"].value,
 		x: a.fields["x"].value, y: a.fields["y"].value, layer: a.layer, slot: a.slot, sprite: a.sprite,
-		native: a.native, exact: a.exact,
+		native: a.native,
 	}
 }
 

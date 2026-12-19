@@ -44,6 +44,51 @@ func importClick(t *testing.T, w *workspace, p image.Point) {
 	}
 }
 
+func TestImportDestinationFeedback(t *testing.T) {
+	w := openGraphicsFixture(t, "grimoires")
+	w.selectArtwork(importFixture(t, w))
+	defer w.closeImport()
+	a := w.importer
+	if hint := a.destinationHint(image.Point{}); !strings.Contains(hint, "Set only") {
+		t.Fatal(hint)
+	}
+	for _, layer := range []string{"base", "scenery"} {
+		a.layer = layer
+		a.setSize(image.Pt(2, 2))
+		w.previewImport()
+		w.updateImport(interaction.Input{Cursor: a.layout(w.Size).body.Min.Add(image.Pt(20, 20)), WheelY: -20})
+		l := a.layout(w.Size)
+		at := image.Pt(30, 22)
+		if hint := a.destinationHint(at); hint != "" {
+			t.Fatal(hint)
+		}
+		importClick(t, w, l.scene.Min.Add(at.Mul(8)))
+		before := a.review
+		for _, cell := range []image.Point{{31, 22}, {30, 23}} {
+			if hint := a.destinationHint(cell); !strings.Contains(hint, "room edge") {
+				t.Fatal(layer, cell, hint)
+			}
+			importClick(t, w, l.scene.Min.Add(cell.Mul(8)))
+			if a.review != before || a.placement != at || a.number("x") != at.X || a.number("y") != at.Y || !a.canApply() {
+				t.Fatal(layer, "blocked click changed the valid placement", a.message)
+			}
+		}
+	}
+	a.setSize(image.Pt(32, 11))
+	w.previewImport()
+	if hint := a.destinationHint(image.Pt(1, 0)); !strings.Contains(hint, "column 0 and rows 0–13") {
+		t.Fatal(hint)
+	}
+	a.setSize(roomSize)
+	w.previewImport()
+	if hint := a.destinationHint(image.Pt(1, 0)); !strings.Contains(hint, "top-left") {
+		t.Fatal(hint)
+	}
+	if hint := a.destinationHint(image.Point{}); hint != "" {
+		t.Fatal(hint)
+	}
+}
+
 func TestImportReviewAndPlacement(t *testing.T) {
 	w := openGraphicsFixture(t, "grimoires")
 	w.Map.SelectRoom(2)
@@ -162,6 +207,9 @@ func TestImportCancelFailureAndSourceChange(t *testing.T) {
 	w.previewImport()
 	if a.canApply() || a.review == nil || a.message == "" {
 		t.Fatal("accepted placement without map")
+	}
+	if hint := a.destinationHint(image.Point{}); !strings.Contains(hint, "Create a map") {
+		t.Fatal(hint)
 	}
 	a.layer = ""
 	w.previewImport()
@@ -339,7 +387,7 @@ func TestImportTabNavigation(t *testing.T) {
 			}
 		}
 	}
-	for _, id := range []string{"columns", "rows", "columnsSlider", "rowsSlider", "native", "ratio", "exact", "colors", "palette0", "palette1"} {
+	for _, id := range []string{"columns", "rows", "columnsSlider", "rowsSlider", "native", "ratio", "colors", "palette0", "palette1"} {
 		tab(false, id)
 	}
 	for i := range 16 {
@@ -372,9 +420,10 @@ func TestImportTabNavigation(t *testing.T) {
 	l = a.layout(w.Size)
 	importClick(t, w, l.controls["palette0"].Min)
 	tab(true, "colors")
-	tab(true, "exact")
+	tab(true, "ratio")
+	locked := a.lockRatio
 	key("Enter")
-	if !a.exact {
+	if a.lockRatio == locked {
 		t.Fatal("enter did not toggle checkbox")
 	}
 	l = a.layout(w.Size)

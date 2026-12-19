@@ -2,6 +2,7 @@ package maps
 
 import (
 	"image"
+	"strings"
 	"testing"
 
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
@@ -73,4 +74,38 @@ func TestInitialPaletteAndGroupSourceBanks(t *testing.T) {
 	if r.paletteChoice() != 1 || r.brushPalette() != nil || r.Dirty {
 		t.Fatal("uniform source did not indicate its bank")
 	}
+}
+
+func TestGroupPlacementHint(t *testing.T) {
+	var warning string
+	w := Editor{Warn: func(err error) { warning = err.Error() }}
+	r := &w.Room
+	check := func(at image.Point, want string) {
+		t.Helper()
+		got := r.placementHint(at)
+		if (want == "" && got != "") || !strings.Contains(got, want) {
+			t.Fatalf("at %v: got %q, want %q", at, got, want)
+		}
+		if got != "" {
+			warning = ""
+			w.beginPlacement(at)
+			if warning != got || r.Placement.Active() || r.Dirty {
+				t.Fatalf("blocked press: warning %q, expected %q and no edit", warning, got)
+			}
+		}
+	}
+	r.Tool = PaintTiles
+	check(image.Pt(1, 1), "")
+	r.group = groupChoice{set: 1, region: image.Rect(0, 0, 32, 24)}
+	check(image.Point{}, "")
+	check(image.Pt(1, 0), "top-left")
+	r.Transform = tile.Rotate90
+	check(image.Point{}, "24 × 32")
+	r.Tool = PaintScenery
+	r.group.region = image.Rect(3, 4, 5, 7)
+	check(image.Pt(29, 22), "")
+	check(image.Pt(30, 22), "3 × 2")
+	check(image.Pt(29, 23), "room edge")
+	r.Tool = SelectCells
+	check(image.Pt(31, 23), "")
 }

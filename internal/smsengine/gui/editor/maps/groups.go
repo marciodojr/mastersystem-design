@@ -188,11 +188,16 @@ func (w *Editor) drawGroupBrowser(screen *ebiten.Image, l Layout, p tile.Project
 	r.PickerInvalid = false
 }
 
+func (r *Room) groupSize() image.Point {
+	_, size := tilemap.TransformPoint(image.Point{}, r.group.region.Size(), r.Transform)
+	return size
+}
+
 func (r *Room) drawGroupFootprint(view *ebiten.Image, origin, cell image.Point) {
 	if r.Placement.Active() {
 		cell = r.strokeAnchor
 	}
-	_, size := tilemap.TransformPoint(image.Point{}, r.group.region.Size(), r.Transform)
+	size := r.groupSize()
 	outlineTile(view, image.Rectangle{Min: origin.Add(cell.Mul(r.CellSize())), Max: origin.Add(cell.Add(size).Mul(r.CellSize()))}, theme.Accent, 2)
 }
 

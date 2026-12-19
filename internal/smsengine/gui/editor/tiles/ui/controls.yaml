@@ -91,7 +91,6 @@ groups:
     - {id: rows, label: "Rows", hint: "Set the output height in tiles"}
     - {id: native, label: "Original size", hint: "Keep the source resolution and pad partial tiles"}
     - {id: ratio, label: "Keep aspect ratio", hint: "Link the width and height when resizing"}
-    - {id: exact, label: "Exact pixel grid", hint: "Sample whole source pixels instead of averaging colors"}
     - {id: sprite, label: "Sprite artwork · Palette 1", hint: "Convert with palette 1 and reserve ink 0 for transparency"}
     - {id: destination, label: "Destination"}
     - {id: none, label: "Set only", hint: "Save the tile set without placing it on the map"}

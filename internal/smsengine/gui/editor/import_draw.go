@@ -127,10 +127,6 @@ func (w *workspace) drawImport(screen *ebiten.Image) {
 		}
 		theme.DrawCheckbox(target, w.Face.Source, l.controls["native"], label("native"), a.native)
 		ui.Hint(target, l.controls["native"], tiles.ImportHint("native"))
-		if !a.native {
-			theme.DrawCheckbox(target, w.Face.Source, l.controls["exact"], label("exact"), a.exact)
-			ui.Hint(target, l.controls["exact"], tiles.ImportHint("exact"))
-		}
 	}
 	if !a.collapsed["destination"] {
 		button("none", label("none"), a.layer == "", true)
@@ -308,12 +304,16 @@ func (w *workspace) drawImportPreviews(target *ebiten.Image, l importLayout) {
 			var opts ebiten.DrawImageOptions
 			opts.GeoM.Translate(float64(l.scene.Min.X), float64(l.scene.Min.Y))
 			target.DrawImage(a.images[importSceneImage], &opts)
-			if a.layer != "" {
-				ui.CursorTarget(target, l.scene, ebiten.CursorShapeCrosshair)
-				ui.Hint(target, l.scene, tiles.ImportHint("scene"))
-			}
 		} else {
 			w.importText(target, l.scene.Min.Add(image.Pt(14, 12)), "No map in this project", theme.SecondaryText)
+		}
+		if ui.Hovered(target, l.scene) {
+			shape, hint := ebiten.CursorShapeCrosshair, tiles.ImportHint("scene")
+			if reason := a.destinationHint(w.Events.Cursor.Sub(l.scene.Min).Div(8)); reason != "" {
+				shape, hint = ebiten.CursorShapeNotAllowed, reason
+			}
+			ui.CursorTarget(target, l.scene, shape)
+			ui.Hint(target, l.scene, hint)
 		}
 	}
 }

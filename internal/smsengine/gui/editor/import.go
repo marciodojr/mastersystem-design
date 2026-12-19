@@ -65,7 +65,7 @@ type artImport struct {
 	layer                    string
 	slot, ink                byte
 	sprite                   bool
-	native, exact            bool
+	native                   bool
 	resized                  image.Point
 	edits                    []artwork.Correction
 	message                  string
@@ -209,7 +209,7 @@ func (w *workspace) planImport() (*project.ArtworkReview, error) {
 	return project.ReviewArtwork(cfg, data, project.ArtworkImport{
 		Recipe: artwork.Recipe{
 			Crop: a.crop, Name: a.fields["name"].value, Columns: a.number("columns"), Rows: a.number("rows"),
-			Slot: a.paletteSlot(), Sprite: a.sprite, Background: new(byte), Native: a.native, ExactGrid: !a.native && a.exact,
+			Slot: a.paletteSlot(), Sprite: a.sprite, Background: new(byte), Native: a.native,
 			Corrections: a.edits,
 		},
 		Room: w.Map.Rooms.Active, Layer: a.layer, X: a.number("x"), Y: a.number("y"),

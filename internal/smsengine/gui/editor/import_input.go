@@ -425,8 +425,6 @@ func (w *workspace) updateImport(in interaction.Input) {
 		a.slot = 1
 	case "sprite":
 		a.sprite = !a.sprite
-	case "exact":
-		a.exact = !a.exact
 	case "base":
 		a.layer = "base"
 	case "scenery":
@@ -440,7 +438,11 @@ func (w *workspace) updateImport(in interaction.Input) {
 		a.focus = "grid"
 	case "scene":
 		if in.Left.Clicked {
-			a.placement = in.Cursor.Sub(l.scene.Min).Div(8)
+			at := in.Cursor.Sub(l.scene.Min).Div(8)
+			if a.destinationHint(at) != "" {
+				return
+			}
+			a.placement = at
 		}
 		a.fields["x"].value = fmt.Sprint(a.placement.X)
 		a.fields["y"].value = fmt.Sprint(a.placement.Y)

@@ -91,6 +91,10 @@ func (w *Editor) drawRoomViewport(screen *ebiten.Image, panel ui.CanvasPanel, gr
 		room.Footprint(cell, func(p image.Point) { theme.DrawCanvasHover(view, origin.Add(p.Mul(room.CellSize())), room.CellSize()) })
 	} else if hover && room.Tool.Layer() == 0 && room.group.set != 0 {
 		room.drawGroupFootprint(view, origin, cell)
+		if reason := room.placementHint(cell); reason != "" {
+			ui.CursorTarget(screen, panel.Viewport, ebiten.CursorShapeNotAllowed)
+			ui.Hint(screen, panel.Viewport, reason)
+		}
 	} else if hover {
 		theme.DrawCanvasHover(view, origin.Add(cell.Mul(room.CellSize())), room.CellSize())
 	}

@@ -123,7 +123,7 @@ func TestImportToolbarAndSectionGeometry(t *testing.T) {
 		}
 		a.collapsed["info"] = false
 		first := [...]image.Rectangle{l.summary, l.controls["name"].Sub(image.Pt(0, 23)), l.controls["palette0"], l.controls["none"]}
-		last := [...]image.Rectangle{l.source, l.controls["exact"], l.controls["sprite"], l.scene}
+		last := [...]image.Rectangle{l.source, l.controls["ratio"], l.controls["sprite"], l.scene}
 		for i, s := range importSections {
 			header, body := l.controls[s.id], l.sections[i].Body
 			if body.Min.Y != header.Max.Y || first[i].Min.Y-body.Min.Y < ui.PanelButtonGap ||

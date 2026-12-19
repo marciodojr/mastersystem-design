@@ -1,6 +1,7 @@
 package editor
 
 import (
+	"fmt"
 	"image"
 	"math"
 	"strconv"
@@ -71,4 +72,37 @@ func (a *artImport) slide(l importLayout, id string, value int) bool {
 	a.resetGrid()
 	a.invalidate()
 	return true
+}
+
+// Use the converted sheet, including any padding added to native artwork.
+func (a *artImport) destinationHint(at image.Point) string {
+	if a.review == nil {
+		return ""
+	}
+	if a.review.scene == nil {
+		return "Create a map before placing artwork."
+	}
+	if a.layer == "" {
+		return "Set only leaves the map unchanged. Choose Base or Scenery to place artwork."
+	}
+	recipe := a.review.Result.Recipe
+	size := image.Pt(recipe.Columns, recipe.Rows)
+	stamp := tilemap.Stamp{Size: size}
+	if stamp.Fits(at) {
+		return ""
+	}
+	if !stamp.Fits(image.Point{}) {
+		return fmt.Sprintf("%d × %d tiles exceed the %d × %d room. Resize the artwork or choose Set only.", size.X, size.Y, roomSize.X, roomSize.Y)
+	}
+	if size == roomSize {
+		return "This fills the room. Place it at the top-left cell (0, 0)."
+	}
+	limit := roomSize.Sub(size)
+	axis := func(name string, last int) string {
+		if last == 0 {
+			return name + " 0"
+		}
+		return fmt.Sprintf("%ss 0–%d", name, last)
+	}
+	return fmt.Sprintf("%d × %d tiles cross the room edge. Use %s and %s.", size.X, size.Y, axis("column", limit.X), axis("row", limit.Y))
 }

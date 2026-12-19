@@ -218,7 +218,6 @@ Use an image with transparency, repeated tiles and partial edges. Commit draft c
 | Original size | Preserve source dimensions and check partial tiles. | — | — | — | — | — | — | — |
 | Keep aspect ratio | Change one dimension with the lock on and off. | — | — | — | — | — | — | — |
 | Automatic pattern reuse | Compare unique pattern counts and output orientation. | — | — | — | — | — | — | — |
-| Exact pixel grid | Compare sampling on a source with clear pixel blocks. | — | — | — | — | — | — | — |
 | Palette 0 | Convert with the first bank and verify stored indices. | — | — | — | — | — | — | — |
 | Palette 1 | Repeat with distinct colors in the second bank. | — | — | — | — | — | — | — |
 | Ink swatches | Exercise indices 00–15 and check transparent source pixels and padding stay at 0. | — | — | — | — | — | — | — |
