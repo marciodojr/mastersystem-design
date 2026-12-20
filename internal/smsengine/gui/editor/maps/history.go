@@ -19,9 +19,11 @@ func (room *Room) HistoryButtons(toolbar ui.EditorToolbar) (image.Rectangle, ima
 }
 
 type Snapshot struct {
-	Layers    tilemap.Layers
-	selection map[image.Point]bool
-	Revision  uint64
+	// An allocating stroke owns the sheet change as well as the painted cells.
+	PrepareAllocation func(redo bool) (func(), error)
+	Layers            tilemap.Layers
+	selection         map[image.Point]bool
+	Revision          uint64
 }
 
 type roomHistory struct {
@@ -104,13 +106,26 @@ func (room *Room) moveHistory(redo bool, w *Editor) error {
 		if w != nil && w.RoomCount() > 1 && state.Layers.Visual == nil {
 			return Snapshot{}, nil, edit.ErrHistoryConflict
 		}
-		return room.Snapshot(), func() {
+		inverse := room.Snapshot()
+		var install func()
+		if state.PrepareAllocation != nil {
+			var err error
+			install, err = state.PrepareAllocation(redo)
+			if err != nil {
+				return Snapshot{}, nil, err
+			}
+			inverse.PrepareAllocation = state.PrepareAllocation
+		}
+		return inverse, func() {
 			room.ClearSelection()
 			room.Layers, room.Selection = state.Layers, state.selection
 			room.Entities.mode = ""
 			room.SelectedEntity, room.MoveEntity, room.hasInspected = "", false, false
 			room.Dirty = room.History.Dirty()
 			room.Redraw = true
+			if install != nil {
+				install()
+			}
 		}, nil
 	})
 }

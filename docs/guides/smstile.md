@@ -99,7 +99,17 @@ Use **Undo** and **Redo** to step through edits, then **Save**. Restarting opens
 
 Map starts with an empty brush. Press **Escape** to clear a group or cancel an unfinished stroke and clear the brush. In **Map → Brush**, filter by tile set or use **Find group**. Hover a picture to see its name. Click the picture to load the group into the enlarged preview. **Whole set** uses the entire sheet, including a sheet with just one tile. For a sheet larger than the room, choose a smaller named group.
 
-Click the room at the top-left corner of the desired placement. Drag to repeat the group at intervals of its width and height. Only complete groups fit. Release to finish one stroke, or press **Esc** during the drag to cancel. One **Undo** reverses the entire stroke. The brush includes blank cells by default. Turn on **Skip blanks** to preserve the room under tiles whose pixels all use ink zero. Partially drawn tiles replace their entire destination cells.
+Regrouping a sheet leaves existing placements in position. Editing the pixels of a referenced tile still changes its appearance in the room. Undo reverses a stroke together with any new tile references it created. If later artwork edits or another room depend on those changes, resolve those edits first.
+
+In **Base**, right-click any painted cell of a complete group to pick it up with its orientation, palette choice and priority. If several groups match, the largest wins. A partial match leaves the current brush alone. With **Skip blanks** on, click a painted tile inside the group. Right-clicking in **Scenery** removes the scenery cell.
+
+Move the pointer to the center of the desired placement. A translucent preview snaps to the tile grid. Click to stamp the outlined area.
+
+**Flip horizontally** reverses the group’s columns. **Flip vertically** reverses its rows. Both mirror the artwork inside each tile. Click the same flip again to return to the previous orientation. **Rotate left** and **Rotate right** turn the entire group by 90°. To place a rotated 1 × 2 group against the top edge, point at the grid line between the first two rows.
+
+**Reset** restores the group’s original orientation and per-tile palettes. It keeps the selected group, layer, priority and **Skip blanks** setting.
+
+A group spanning the full width or height stays aligned with the room along that axis. Drag to repeat the group at intervals of its width and height. Only complete groups fit. Release to finish one stroke, or press **Esc** during the drag to cancel. One **Undo** reverses the entire stroke. The brush includes blank cells by default. Turn on **Skip blanks** to preserve the room under tiles whose pixels all use ink zero. Partially drawn tiles replace their entire destination cells.
 
 
 **Set only** keeps a large sheet editable even when its patterns exceed the available background slots. The import review shows these as **stored**. New blank sheets also start in project storage. The browser includes sheets with stored patterns. Placement gives each selected position a stable reference and checks the 448-slot total across rooms after reuse, including generated patterns. If a selection exceeds capacity, choose fewer tiles. You can publish a drawing before placing it.

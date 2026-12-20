@@ -10,7 +10,7 @@ groups:
     - {id: findGroup, label: "Find group", hint: "Filter groups by name"}
     - {id: zoomGroup, label: "Zoom to", hint: "Zoom to selected group"}
     - {id: returnCanvas, label: "Fit canvas", hint: "Return to full canvas"}
-    - {id: groupGrid, label: "Grid", hint: "Show borders around group pictures"}
+    - {id: groupGrid, label: "Grid", hint: "Toggle group borders"}
     - {id: newGroup, label: "Create group", hint: "Create a group from the selected tile rectangle"}
     - {id: slice, label: "Slice sheet", hint: "Use the selection size to divide the sheet into frames"}
     - {id: frame, label: "Set bounds", hint: "Crop to the selection or clear it to resize with blank margins"}

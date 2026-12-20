@@ -346,11 +346,10 @@ func (w *Editor) SetPanelSelection(id string, value int) bool {
 	}
 	binding, _ := PanelBindingByID(id)
 	options, _ := w.PanelCollection(binding.Options)
-	if !slices.Contains(options, value) || selected == value && w.Room.Transform == tilemap.Identity {
+	if !slices.Contains(options, value) || selected == value && w.Room.Transform == tilemap.Identity && !w.Room.overridePalette {
 		return false
 	}
 	w.Room.useGroup(value)
-	w.Room.Transform = tilemap.Identity
 	w.Room.Redraw = true
 	return true
 }

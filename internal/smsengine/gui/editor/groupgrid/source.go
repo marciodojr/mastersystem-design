@@ -11,9 +11,10 @@ import (
 
 // Source accepts saved sheet pixels or the editor's live drawing.
 type Source struct {
-	Sheet  tile.Sheet
-	Pixels []tile.Tile
-	Sprite bool
+	Sheet                      tile.Sheet
+	Pixels                     []tile.Tile
+	Sprite                     bool
+	SkipBlank, TransparentZero bool
 }
 
 func (src Source) Paint(img *image.RGBA, box, region image.Rectangle, colors [2][tile.Colors]color.RGBA, t tile.Transform, palette *byte) {
@@ -42,6 +43,9 @@ func (src Source) Paint(img *image.RGBA, box, region image.Rectangle, colors [2]
 			}
 			at, _ := tilemap.TransformPoint(image.Pt(x, y), size, t)
 			ink := src.Pixels[i][sy%tile.Side*tile.Side+sx%tile.Side]
+			if ink == 0 && (src.TransparentZero || src.SkipBlank && src.Pixels[i] == (tile.Tile{})) {
+				continue
+			}
 			pixel := colors[bank][ink]
 			if src.Sprite {
 				pixel = colors[1][ink]

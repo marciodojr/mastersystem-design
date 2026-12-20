@@ -125,3 +125,20 @@ func TestClippedGridScrollbar(t *testing.T) {
 		t.Fatal("last group unreachable", b.PickerRow)
 	}
 }
+
+func TestMapPreviewBlankAndSceneryPixels(t *testing.T) {
+	src := Source{Sheet: tile.Sheet{Columns: 2, Cells: []tile.SheetCell{{}, {}}}, Pixels: []tile.Tile{{1}, {}}}
+	colors := tilepreview.Colors(tile.PalettePair{{3, 12}, {48, 63}})
+	bank := byte(1)
+	for _, tc := range []struct {
+		skip, scenery bool
+		zero, blank   uint8
+	}{{false, false, 255, 255}, {true, false, 255, 0}, {false, true, 0, 0}} {
+		src.SkipBlank, src.TransparentZero = tc.skip, tc.scenery
+		img := image.NewRGBA(image.Rect(0, 0, 8, 16))
+		src.Paint(img, img.Bounds(), image.Rect(0, 0, 2, 1), colors, tile.Rotate90, &bank)
+		if img.RGBAAt(7, 0) != colors[1][1] || img.RGBAAt(6, 0).A != tc.zero || img.RGBAAt(7, 8).A != tc.blank {
+			t.Errorf("incorrect rotated preview for %+v", tc)
+		}
+	}
+}

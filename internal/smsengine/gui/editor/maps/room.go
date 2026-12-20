@@ -412,7 +412,7 @@ func (w *Editor) UpdateRoom(cursor image.Point, clicked, pressed bool) {
 	switch room.Tool {
 	case PaintTiles, PaintScenery:
 		if clicked && room.group.set != 0 {
-			w.beginPlacement(position)
+			w.beginPlacement(room.placementOrigin(cursor))
 		}
 	case PaintSolid:
 		w.environmentPointer(cursor, clicked, pressed)

@@ -83,6 +83,7 @@ func groupChoices(p tile.Project, filter tile.SetID, query string) []groupChoice
 }
 
 type groupBrowser struct {
+	hoverStamp      stampPreview
 	groups          []groupChoice
 	group           groupChoice
 	overridePalette bool
@@ -92,6 +93,7 @@ type groupBrowser struct {
 }
 
 func (r *Room) syncGroups(p tile.Project) {
+	r.hoverStamp.key = stampKey{}
 	r.groups = groupChoices(p, r.PickerFilter.Set, "")
 	if len(r.groups) == 0 && r.PickerFilter.Set != 0 {
 		r.PickerFilter.Set = 0
@@ -119,20 +121,27 @@ func (r *Room) groupIndex() int {
 	return -1
 }
 
-func (r *Room) useGroup(i int) {
-	r.group = r.groups[i]
+func (r *Room) resetGroupAppearance() {
 	r.Transform = tilemap.Identity
 	r.overridePalette = false
+}
+
+func (r *Room) useGroup(i int) {
+	r.group = r.groups[i]
+	r.resetGroupAppearance()
 	r.RevealPicker = true
 }
 
 func (r *Room) clearBrush() {
 	r.group = groupChoice{}
-	r.Transform = tilemap.Identity
-	r.overridePalette = false
+	r.resetGroupAppearance()
 }
 
 func (r *Room) groupName(i int) string { return r.groups[i].name }
+
+func (r *Room) groupHint(i int) string {
+	return groupgrid.ThumbnailHint(r.groupName(i), r.groups[i].region)
+}
 
 func (r *Room) brushPalette() *byte {
 	if r.overridePalette {
@@ -166,7 +175,7 @@ func (w *Editor) drawGroupBrowser(screen *ebiten.Image, l Layout, p tile.Project
 	for i, control := range Inspector.TilesetControls {
 		b := l.PickerOption(i)
 		if control.Option == tilesetGrid {
-			r.Browser.DrawGridToggle(screen, theme, w.Face.Source, b, "Show borders around group pictures")
+			r.Browser.DrawGridToggle(screen, theme, w.Face.Source, b, "Toggle group borders")
 		} else {
 			w.inspectorButton(screen, b, control.Label, r.skipBlanks, true)
 			ui.Hint(screen, b, "Leave blank group cells unchanged when painting")
@@ -175,7 +184,7 @@ func (w *Editor) drawGroupBrowser(screen *ebiten.Image, l Layout, p tile.Project
 	r.clampPicker(l)
 	sources := map[tile.SetID]groupgrid.Source{}
 	r.Browser.Draw(screen, theme, l.groupGrid(), groupgrid.Items{
-		Slots: r.filteredGroups, Selected: r.groupIndex(), Hint: r.groupName,
+		Slots: r.filteredGroups, Selected: r.groupIndex(), Hint: r.groupHint,
 		Colors: r.MapPalettes(p), Dirty: r.PickerInvalid,
 		Picture: func(index int) (groupgrid.Source, image.Rectangle) {
 			c := r.groups[index]
@@ -239,4 +248,10 @@ func (r *Room) pickCell(cursor image.Point, p tile.Project) {
 	r.Transform, r.Priority = orientation, cell.Priority
 	r.overridePalette, r.palette = override, cell.Palette
 	r.RevealPicker = true
+}
+
+func (r *Room) pickerSearchChanged() {
+	r.FilterPicker()
+	r.Browser.ResetScroll()
+	r.RevealPicker = strings.TrimSpace(r.Search) == ""
 }

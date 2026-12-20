@@ -145,7 +145,7 @@ Map adds the [export bindings](../rom-development/14-kit-tooling-and-asset-contr
 
 Copy the [Pickup Room project](../../romkit/examples/gopickuproom) to a writable directory and open the copy with `smsengine project open`.
 
-1. Open **Map** and choose a picture in **Brush** on the right. Hover for the group name. Filter by tile set or use **Find group**. Scroll to browse and use **Ctrl+wheel** (**Command+wheel** on macOS) to resize the pictures. **Grid** toggles picture borders. Check the enlarged preview, then click in the room to place the complete group at its top-left corner. Drag to repeat it. Release to finish a stroke, or press **Esc** during the drag to cancel.
+1. Open **Map** and choose a picture in **Brush** on the right. Hover for the group name. Filter by tile set or use **Find group**. Scroll to browse and use **Ctrl+wheel** (**Command+wheel** on macOS) to resize the pictures. **Grid** toggles picture borders. Move the pointer over the room to see the translucent group centered on the grid. Click to place it where the outline appears. Drag to repeat it. Release to finish a stroke, or press **Esc** during the drag to cancel.
 2. Select **Save**. Reopen the folder and select **Map** to check the saved room.
 3. Open **Emulator** and choose **Build & Play** to see the room in the cartridge. Move with the arrow keys to collect coins and hear the pickup chime. [How the room defines gameplay](#place-obstacles-and-pickups)
 

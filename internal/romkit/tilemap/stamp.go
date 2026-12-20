@@ -135,27 +135,44 @@ func (s Stamp) Paint(l Layers, at image.Point, scenery bool, beforeChange func()
 	return changed
 }
 
-// Match recognizes a stamp at its upper left, including a uniform palette override.
+// Match recognizes a complete stamp from any of its painted cells.
+// A skipped cell cannot identify the group, even if it lies inside its bounds.
 func (s Stamp) Match(l Layers, at image.Point, palette byte) (tile.Transform, bool, bool) {
-	for _, t := range []tile.Transform{tile.Identity, tile.Rotate90, tile.Rotate180, tile.Rotate270, tile.FlipHorizontal, tile.FlipVertical, tile.FlipDiagonal, tile.FlipAntidiagonal} {
-		_, size := TransformPoint(image.Point{}, s.Size, t)
-		if !(Stamp{Size: size}).Fits(at) {
+	if !at.In(image.Rect(0, 0, Columns, Rows)) || l.Visual == nil {
+		return tile.Identity, false, false
+	}
+	picked := l.Visual[at.Y][at.X]
+	for _, anchor := range s.Cells {
+		if anchor.Cell.Tile != picked.Tile || anchor.Cell.Priority != picked.Priority {
 			continue
 		}
-		original, uniform := true, true
-		for _, part := range s.Cells {
-			off, _ := TransformPoint(part.Offset, s.Size, t)
-			cell := l.Visual[at.Y+off.Y][at.X+off.X]
-			if cell.Tile != part.Cell.Tile || cell.Priority != part.Cell.Priority || cell.Transform != part.Cell.Transform.Then(t) {
-				original, uniform = false, false
-				break
+		for _, t := range orientations {
+			if anchor.Cell.Transform.Then(t) != picked.Transform {
+				continue
 			}
-			original = original && cell.Palette == part.Cell.Palette
-			uniform = uniform && cell.Palette == palette
-		}
-		if original || uniform {
-			return t, !original, true
+			offset, size := TransformPoint(anchor.Offset, s.Size, t)
+			origin := at.Sub(offset)
+			if !(Stamp{Size: size}).Fits(origin) {
+				continue
+			}
+			if override, ok := s.matchesAt(l, origin, t, palette); ok {
+				return t, override, true
+			}
 		}
 	}
 	return tile.Identity, false, false
+}
+
+func (s Stamp) matchesAt(l Layers, origin image.Point, t tile.Transform, palette byte) (bool, bool) {
+	original, uniform := true, true
+	for _, part := range s.Cells {
+		off, _ := TransformPoint(part.Offset, s.Size, t)
+		cell := l.Visual[origin.Y+off.Y][origin.X+off.X]
+		if cell.Tile != part.Cell.Tile || cell.Priority != part.Cell.Priority || cell.Transform != part.Cell.Transform.Then(t) {
+			return false, false
+		}
+		original = original && cell.Palette == part.Cell.Palette
+		uniform = uniform && cell.Palette == palette
+	}
+	return !original, original || uniform
 }

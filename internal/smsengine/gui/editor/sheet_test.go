@@ -14,6 +14,7 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/groupgrid"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/maps"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/history"
 )
@@ -223,6 +224,10 @@ func TestMapBrushCapacityRollback(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	state.Project, err = state.Project.WithGroups(id, []tile.SheetGroup{{ID: 1, Name: "Overflow sample", Width: 2, Height: 1}})
+	if err != nil {
+		t.Fatal(err)
+	}
 	w.tiles.RestoreHistory(state)
 	w.selectTab(shell.MapTab)
 	r := &w.Map.Room
@@ -241,6 +246,28 @@ func TestMapBrushCapacityRollback(t *testing.T) {
 	g := w.tiles.Snapshot()
 	if r.Dirty || r.BrushStatus() != "" || !reflect.DeepEqual(before, r.Layers) || !reflect.DeepEqual(g.Catalog, state.Project.Catalog) {
 		t.Fatal("rejected stroke changed room or allocated patterns")
+	}
+	if r.History.Pending() != nil || r.History.Len(false) != 0 {
+		t.Fatal("overflow left pending history")
+	}
+	// Retry with a smaller group from the same sheet, skipping intermediate input samples.
+	pick := w.Map.Layout().Picker.Min.Add(image.Pt(w.Map.Layout().PickerCell+2, 2))
+	w.Map.UpdateRoom(pick, true, true)
+	w.Map.UpdateRoom(pick, false, false)
+	at = at.Add(image.Pt(r.CellSize(), 0))
+	w.Map.UpdateRoom(at, true, true)
+	end := at.Add(image.Pt(6*r.CellSize(), 0))
+	w.Map.UpdateRoom(end, false, true)
+	if !strings.HasPrefix(r.BrushStatus(), "8 changed · ") {
+		t.Fatal(r.BrushName(), r.BrushStatus())
+	}
+	w.Map.UpdateRoom(end, false, false)
+	if r.BrushStatus() != "" || r.History.Len(false) != 1 {
+		t.Fatal("retry did not finish as a single stroke")
+	}
+	w.Map.RestoreMapHistory(false)
+	if !reflect.DeepEqual(before, r.Layers) || r.Dirty {
+		t.Fatal("undo did not restore pre-overflow room")
 	}
 }
 
@@ -270,7 +297,7 @@ func TestMapGroupBlankPolicyAndCancel(t *testing.T) {
 	click := func(at image.Point) { w.Map.UpdateRoom(at, true, true); w.Map.UpdateRoom(at, false, false) }
 	click(l.Picker.Min.Add(image.Pt(2, 2)))
 	click(l.PickerOption(1).Min)
-	at := r.ContentOrigin().Add(image.Pt(2, 2))
+	at := r.ContentOrigin().Add(image.Pt(r.CellSize(), r.CellSize()/2)) // Center of the first 2 × 1 stamp.
 	w.Map.UpdateRoom(at, true, true)
 	if r.Visual[0][0] == before.Visual[0][0] || r.Visual[0][1] != before.Visual[0][1] {
 		t.Fatal("blank policy", r.BrushName(), r.Visual[0][:2])
@@ -282,7 +309,7 @@ func TestMapGroupBlankPolicyAndCancel(t *testing.T) {
 	if strings.Contains(r.CanvasStatus(image.Point{}, true), "/448") {
 		t.Fatal("stale preview")
 	}
-	if !reflect.DeepEqual(before, r.Layers) || r.Dirty {
+	if !reflect.DeepEqual(before, r.Layers) || r.Dirty || r.History.Pending() != nil || r.History.Len(false) != 0 || r.History.Len(true) != 0 {
 		t.Fatal("cancel changed workspace")
 	}
 	click(l.PickerOption(1).Min)
@@ -290,6 +317,11 @@ func TestMapGroupBlankPolicyAndCancel(t *testing.T) {
 	w.Map.UpdateRoom(at.Add(image.Pt(2*r.CellSize(), 0)), false, false)
 	if r.Visual[0][1] == before.Visual[0][1] || r.Visual[0][2] != r.Visual[0][0] || r.Visual[0][3] != r.Visual[0][1] {
 		t.Fatal("incomplete group drag", r.Visual[0][:4])
+	}
+	want := r.Snapshot().Layers
+	copy(want.Visual[0][:4], before.Visual[0][:4])
+	if !reflect.DeepEqual(want, before) {
+		t.Fatal("blank replacement changed other cells or layers")
 	}
 	after := w.Map.Room.Snapshot().Layers
 	w.Map.Room.RestoreHistory(false)
@@ -1828,5 +1860,157 @@ func TestSheetSinglePixelOccurrenceHistory(t *testing.T) {
 	importClick(t, w, target)
 	if w.Logs.Latest.Text != status || w.tiles.EditRevision() != rev {
 		t.Fatal("retracing reported a new edit")
+	}
+}
+
+func TestMapWholeSetAllocationHistoryAndReopen(t *testing.T) {
+	w := openGraphicsFixture(t, "gopickuproom")
+	state := w.tiles.CaptureHistory()
+	id, err := state.Project.SizeSheet(0, "Full room", 32, 24, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.tiles.RestoreHistory(state)
+	if err := w.save(); err != nil {
+		t.Fatal(err)
+	}
+	w.selectTab(shell.MapTab)
+	r := &w.Map.Room
+	r.PickerFilter.Set = id
+	r.SyncPicker(w.tiles.Snapshot())
+	click := func(at image.Point) { w.Map.UpdateRoom(at, true, true); w.Map.UpdateRoom(at, false, false) }
+	click(w.Map.Layout().Picker.Min.Add(image.Pt(2, 2)))
+	before := r.Snapshot().Layers
+	original := w.tiles.Snapshot().Clone()
+	click(r.ContentOrigin().Add(image.Pt(20, 20)))
+	placed := w.tiles.Snapshot().Clone()
+	painted := r.Snapshot().Layers
+	if len(placed.Tiles) <= tile.MaxTiles || !w.hasUnsavedChanges() {
+		t.Fatal("expected sheet-only identities on full room stamp", len(placed.Tiles))
+	}
+	if _, _, err := placed.Encode(); err == nil {
+		t.Fatal("raw snapshot export exceeded its limit")
+	}
+	// Neither a dependent room nor newer artwork can be discarded by Map Undo.
+	requireBlocked := func() {
+		t.Helper()
+		w.Map.RestoreMapHistory(false)
+		if !reflect.DeepEqual(r.Layers, painted) || r.History.Len(true) != 0 || r.History.Len(false) != 1 {
+			t.Fatal("conflict moved the Map history cursor")
+		}
+	}
+	rooms := w.Map.Rooms
+	w.Map.Rooms = maps.RoomList{Entries: []maps.MapRoom{{ID: "main"}, {ID: "other", Stored: maps.Room{Layers: r.Snapshot().Layers}}}}
+	requireBlocked()
+	w.Map.Rooms = rooms
+	newer := w.tiles.CaptureHistory()
+	newer.Project.Tiles[0][0] ^= 1
+	w.tiles.RestoreHistory(newer)
+	requireBlocked()
+	if !reflect.DeepEqual(w.tiles.Snapshot(), newer.Project) {
+		t.Fatal("undo replaced a later tile edit")
+	}
+	newer.Project = placed
+	w.tiles.RestoreHistory(newer)
+	w.tiles.MarkSaved()
+	w.Map.RestoreMapHistory(false)
+	if w.hasUnsavedChanges() || !reflect.DeepEqual(r.Layers, before) || !reflect.DeepEqual(w.tiles.Snapshot(), original) {
+		t.Fatal("undo did not restore both layers and saved allocation")
+	}
+	w.Map.RestoreMapHistory(true)
+	if !reflect.DeepEqual(r.Layers, painted) || !reflect.DeepEqual(w.tiles.Snapshot(), placed) {
+		t.Fatal("redo lost allocated references")
+	}
+	if err := w.save(); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.open(w.project.Root); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(w.Map.Room.Visual, painted.Visual) || len(w.tiles.Snapshot().Tiles) != len(placed.Tiles) {
+		t.Fatal("reopening changed whole set stamp")
+	}
+}
+
+func TestNamedGroupStrokeSurvivesRegrouping(t *testing.T) {
+	w := openGraphicsFixture(t, "grimoires")
+	w.selectTab(shell.MapTab)
+	r := &w.Map.Room
+	r.Search = "Ruins health"
+	r.FilterPicker()
+	pick := w.Map.Layout().Picker.Min.Add(image.Pt(2, 2))
+	w.Map.UpdateRoom(pick, true, true)
+	w.Map.UpdateRoom(pick, false, false)
+	if r.BrushName() != "Ruins health · Default Tile Set" {
+		t.Fatal("wrong brush", r.BrushName())
+	}
+	before := r.Snapshot().Layers
+	count := len(w.tiles.Snapshot().Tiles)
+	at := r.ContentOrigin().Add(image.Pt(4*r.CellSize()+2, 4*r.CellSize()+2))
+	drag := func() {
+		w.Map.UpdateRoom(at, true, true)
+		w.Map.UpdateRoom(at.Add(image.Pt(5*r.CellSize(), 0)), false, true)
+		if !strings.HasPrefix(r.BrushStatus(), "20 changed · ") {
+			t.Fatal(r.BrushStatus())
+		}
+	}
+	original := w.tiles.Snapshot().Clone()
+	drag()
+	if err := w.dispatch(interaction.Input{Keys: []string{"Escape"}}); err != nil {
+		t.Fatal(err)
+	}
+	if r.BrushName() != "" || r.BrushStatus() != "" || r.Placement.Active() || r.Dirty || !reflect.DeepEqual(before, r.Layers) || !reflect.DeepEqual(original, w.tiles.Snapshot()) || w.canRestore(false) || w.canRestore(true) {
+		t.Fatal("Escape must discard both stamps and pending tile references")
+	}
+	w.Map.UpdateRoom(pick, true, true)
+	w.Map.UpdateRoom(pick, false, false)
+	drag()
+	at.X += 5 * r.CellSize()
+	w.Map.UpdateRoom(at, false, false)
+	painted := r.Snapshot().Layers
+	if reflect.DeepEqual(before, painted) || len(w.tiles.Snapshot().Tiles) != count+6 {
+		t.Fatal("expected six shared source positions to receive independent identities once")
+	}
+	w.Map.RestoreMapHistory(false)
+	if !reflect.DeepEqual(before, r.Layers) || len(w.tiles.Snapshot().Tiles) != count {
+		t.Fatal("incomplete stroke undo")
+	}
+	w.Map.RestoreMapHistory(true)
+	if !reflect.DeepEqual(painted, r.Layers) {
+		t.Fatal("incomplete stroke redo")
+	}
+	state := w.tiles.CaptureHistory()
+	sheet, _ := state.Project.SheetFor(1)
+	var groups []tile.SheetGroup
+	for _, g := range sheet.Groups {
+		if g.Name != "Ruins health" {
+			groups = append(groups, g)
+			continue
+		}
+		a, b := g, g
+		a.ID, b.ID = 55, 56
+		a.Name, b.Name = "Health left", "Health right"
+		a.Width, b.Width = 2, 3
+		b.X += 2
+		groups = append(groups, a, b)
+	}
+	next, err := state.Project.WithGroups(1, groups)
+	if err != nil {
+		t.Fatal(err)
+	}
+	state.Project = next
+	w.tiles.RestoreHistory(state)
+	r.SyncPicker(w.tiles.Snapshot())
+	if r.BrushName() != "" || !reflect.DeepEqual(painted, r.Layers) {
+		t.Fatal("regrouping retained stale brush or changed placements")
+	}
+	if err := w.save(); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.open(w.project.Root); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(w.Map.Room.Visual, painted.Visual) {
+		t.Fatal("reopening changed named stamps")
 	}
 }

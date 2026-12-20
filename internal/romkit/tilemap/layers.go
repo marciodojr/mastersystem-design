@@ -1,6 +1,7 @@
 package tilemap
 
 import (
+	"errors"
 	"fmt"
 	"slices"
 
@@ -165,6 +166,9 @@ func artwork(cell Cell, tiles []tile.Tile) (tile.Tile, error) {
 	return tile.Tile{}, fmt.Errorf("has unknown transform %q", cell.Transform)
 }
 
+// ErrPaletteConflict means neither bank can represent a flattened cell.
+var ErrPaletteConflict = errors.New("visual and scenery colors cannot share one SMS palette bank")
+
 // Composite returns the pattern and palette of the flattened background cell.
 func Composite(base Cell, scenery *Cell, tiles []tile.Tile, palettes tile.PalettePair) (tile.Tile, uint8, error) {
 	background, err := artwork(base, tiles)
@@ -184,7 +188,7 @@ func Composite(base Cell, scenery *Cell, tiles []tile.Tile, palettes tile.Palett
 			}
 		}
 	}
-	return tile.Tile{}, 0, fmt.Errorf("visual and scenery colors cannot share one SMS palette bank")
+	return tile.Tile{}, 0, ErrPaletteConflict
 }
 
 func compositeInBank(base, overlay tile.Tile, baseBank, overlayBank, bank uint8, palettes tile.PalettePair, allowMatch bool) (tile.Tile, bool) {

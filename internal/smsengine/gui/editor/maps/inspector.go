@@ -385,7 +385,7 @@ func (w *Editor) updateInspectorControls(cursor image.Point, clicked, pressed bo
 				return true
 			}
 		}
-		if len(room.groups) == 0 {
+		if room.group.set == 0 {
 			return true
 		}
 		for i := range 2 {
@@ -397,8 +397,7 @@ func (w *Editor) updateInspectorControls(cursor image.Point, clicked, pressed bo
 		for i, control := range Inspector.BrushControls {
 			if cursor.In(l.TransformButton(i)) {
 				if control.Action == len(RoomTransforms) {
-					room.overridePalette = false
-					room.Transform = tilemap.Identity
+					room.resetGroupAppearance()
 				} else {
 					room.Transform = room.Transform.Then(RoomTransforms[control.Action])
 				}
@@ -415,7 +414,7 @@ func (w *Editor) updatePickerSearch(cursor image.Point, clicked bool, l Layout) 
 	if r.Tool.Layer() == 2 {
 		return w.updateAssetSearch("entity_search", &r.Entities.Field, l.Section("definitions").searchBox().Intersect(l.Clip), cursor, clicked, nil, func() { r.definitionOffset = 0 })
 	}
-	return w.updateAssetSearch("tile_search", &r.SearchField, l.Search.Intersect(l.Clip), cursor, clicked, nil, func() { r.FilterPicker(); r.Browser.ResetScroll() })
+	return w.updateAssetSearch("tile_search", &r.SearchField, l.Search.Intersect(l.Clip), cursor, clicked, nil, r.pickerSearchChanged)
 }
 
 func (w *Editor) updateAssetSearch(id string, field *interaction.TextInput, bounds image.Rectangle, cursor image.Point, clicked bool, accept func(rune) bool, changed func()) bool {

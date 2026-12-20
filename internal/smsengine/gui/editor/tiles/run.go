@@ -29,7 +29,7 @@ func NewEmbedded(project tile.Project, sharedDir string, report func(string, boo
 // PrepareEmbedded constructs an inactive session. The host activates it after
 // all project views have been constructed successfully.
 func (m *Module) PrepareEmbedded(project tile.Project, sharedDir string, report func(string, bool)) (*View, error) {
-	if _, _, err := project.Encode(); err != nil {
+	if err := project.Validate(); err != nil {
 		return nil, err
 	}
 	face, err := ui.DefaultFont()

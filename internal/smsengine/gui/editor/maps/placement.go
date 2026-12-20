@@ -102,7 +102,7 @@ func (w *Editor) beginPlacement(at image.Point) {
 			if commit && w.CommitBrush != nil {
 				if err := w.CommitBrush(draft); err != nil {
 					commit = false
-					w.Warn(err)
+					w.Warn(placementError(err))
 				}
 			}
 			if !commit {
@@ -115,6 +115,13 @@ func (w *Editor) beginPlacement(at image.Point) {
 	})
 }
 
+func placementError(err error) error {
+	if errors.Is(err, tilemap.ErrPaletteConflict) {
+		return fmt.Errorf("Palette conflict. Try another slot. %w", err)
+	}
+	return err
+}
+
 // Reuse the stroke's project snapshot. Recount only when a pointer sample
 // changed the room, after all intermediate group stamps have been applied.
 func (w *Editor) previewBrush(cfg *project.Config, draft tile.Project) string {
@@ -123,7 +130,7 @@ func (w *Editor) previewBrush(cfg *project.Config, draft tile.Project) string {
 	}
 	usage, err := cfg.BackgroundUsage()
 	if err != nil {
-		return err.Error()
+		return placementError(err).Error()
 	}
 	if excess := usage.Slots - cfg.PatternLimit(); excess > 0 {
 		return fmt.Sprintf("Over by %d patterns · release cancels", excess)
@@ -156,6 +163,9 @@ func (w *Editor) routePlacement(cursor image.Point, clicked, pressed bool) bool 
 		return false
 	}
 	p, inside := w.Room.CellAt(cursor)
+	if inside {
+		p = w.Room.placementOrigin(cursor)
+	}
 	if !pressed {
 		g.Route(w.mapFocused(), true, p, inside)
 	}

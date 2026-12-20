@@ -59,10 +59,28 @@ func TestImportDestinationFeedback(t *testing.T) {
 		w.updateImport(interaction.Input{Cursor: a.layout(w.Size).body.Min.Add(image.Pt(20, 20)), WheelY: -20})
 		l := a.layout(w.Size)
 		at := image.Pt(30, 22)
+		importClick(t, w, l.scene.Min)
+		for _, field := range []struct{ id, value string }{{"x", "30"}, {"y", "22"}} {
+			importClick(t, w, l.controls[field.id].Min.Add(image.Pt(6, 6)))
+			w.updateImport(interaction.Input{Primary: true, Keys: []string{"A"}})
+			w.updateImport(interaction.Input{Text: []rune(field.value)})
+			w.updateImport(interaction.Input{Keys: []string{"Enter"}})
+		}
+		if a.review == nil || a.review.Plan.Placement == nil || a.review.Plan.Placement.X != at.X || a.review.Plan.Placement.Y != at.Y {
+			t.Fatal(layer, "typed placement", a.message, a.number("x"), a.number("y"))
+		}
+		typed := a.review.Plan
+		importClick(t, w, l.scene.Min)
+		if a.placement != image.ZP {
+			t.Fatal("scene origin did not reset placement")
+		}
 		if hint := a.destinationHint(at); hint != "" {
 			t.Fatal(hint)
 		}
 		importClick(t, w, l.scene.Min.Add(at.Mul(8)))
+		if a.review == nil || !reflect.DeepEqual(typed, a.review.Plan) {
+			t.Fatal(layer, "typed and Scene placements differ")
+		}
 		before := a.review
 		for _, cell := range []image.Point{{31, 22}, {30, 23}} {
 			if hint := a.destinationHint(cell); !strings.Contains(hint, "room edge") {

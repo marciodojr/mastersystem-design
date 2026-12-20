@@ -180,3 +180,25 @@ func TestPlacementPalettesAfterSheetReassignment(t *testing.T) {
 		}
 	}
 }
+
+func TestMatchFromAnyPaintedCell(t *testing.T) {
+	l := NewLayers()
+	s := Stamp{Size: image.Pt(3, 1), Cells: []StampCell{
+		{Offset: image.Pt(0, 0), Cell: Cell{Tile: 7, Priority: true}},
+		{Offset: image.Pt(2, 0), Cell: Cell{Tile: 8, Palette: 1, Priority: true}},
+	}}
+	x := Columns - 1
+	l.Visual[0][x] = Cell{Tile: 7, Transform: tile.Rotate90, Priority: true}
+	l.Visual[2][x] = Cell{Tile: 8, Transform: tile.Rotate90, Priority: true}
+	at := image.Pt(x, 2)
+	if tr, over, ok := s.Match(l, at, 0); !ok || tr != tile.Rotate90 || !over {
+		t.Fatal("missed rotated stamp with uniform override", tr, over, ok)
+	}
+	if _, _, ok := s.Match(l, image.Pt(x, 1), 0); ok {
+		t.Fatal("picked through a skipped cell")
+	}
+	l.Visual[0][x].Priority = false
+	if _, _, ok := s.Match(l, at, 0); ok {
+		t.Fatal("picked a partial priority match")
+	}
+}

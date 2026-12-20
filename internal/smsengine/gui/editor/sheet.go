@@ -1,6 +1,9 @@
 package editor
 
 import (
+	"reflect"
+
+	"github.com/marciodojr/mastersystem-design/internal/edit"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/project"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
@@ -48,14 +51,55 @@ func (w *workspace) installPlacementPatterns(g tile.Project) error {
 	if len(old.Tiles) == len(g.Tiles) {
 		return nil
 	}
-	commit, err := w.tiles.PrepareRestore(history.TileState{Project: g, Selected: w.tiles.SelectedTile()})
+	pending := w.Map.Room.History.Pending()
+	if pending == nil {
+		return edit.ErrHistoryConflict
+	}
+	before := old.Clone()
+	after := g.Clone()
+	commit, err := w.preparePlacementPatterns(after)
 	if err != nil {
 		return err
 	}
-	before := w.History.Checkpoint(history.Tiles)
-	commit(false)
-	w.History.Record(history.Tiles, *before)
+	pending.PrepareAllocation = func(redo bool) (func(), error) {
+		target, expected := before, after
+		if redo {
+			target, expected = after, before
+		}
+		current := w.tiles.Snapshot()
+		target.Palette, expected.Palette = current.Palette, current.Palette
+		if !reflect.DeepEqual(current, expected) {
+			return nil, edit.ErrHistoryConflict
+		}
+		if !redo {
+			for i := range w.Map.RoomCount() {
+				if i == w.Map.Rooms.Active {
+					continue
+				}
+				if _, err := w.Map.RoomAt(i).Layers.WithTileIDs(target); err != nil {
+					return nil, edit.ErrHistoryConflict
+				}
+			}
+			if err := w.actors.Library.Validate(len(target.Tiles)); err != nil {
+				return nil, edit.ErrHistoryConflict
+			}
+		}
+		return w.preparePlacementPatterns(target)
+	}
+	commit()
 	return nil
+}
+
+// Placement dirties the room. Preserve the independent Tiles edit state.
+func (w *workspace) preparePlacementPatterns(g tile.Project) (func(), error) {
+	state := w.tiles.CaptureHistory()
+	state.Project = g
+	commit, err := w.tiles.PrepareRestore(state)
+	if err != nil {
+		return nil, err
+	}
+	saved := !w.tiles.HasProjectEdits()
+	return func() { commit(saved) }, nil
 }
 
 func (w *workspace) keepAdapted(next tile.Project, set tile.SetID) error {

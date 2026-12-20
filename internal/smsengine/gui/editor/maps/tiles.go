@@ -8,6 +8,7 @@ import (
 // The picker and the rendered room can depend on different subsets of art.
 func (w *Editor) TilesChanged(change projectassets.TileChange) {
 	r := &w.Room
+	r.hoverStamp.key = stampKey{}
 	if change.Structure || change.Sets {
 		graphics := w.Graphics()
 		r.SyncPicker(graphics)

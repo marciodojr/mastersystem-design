@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/binary"
 	"encoding/json"
+	"errors"
 	"strings"
 	"testing"
 
@@ -81,7 +82,7 @@ func TestLayersRejectColorsThatCannotSharePalette(t *testing.T) {
 	tiles := make([]tile.Tile, 2)
 	tiles[0][1], tiles[1][0] = 1, 1
 	palettes := [2][tile.Colors]byte{{0, 3}, {0, 12}}
-	if _, _, err := layers.EncodeBackground(tiles, palettes); err == nil || !strings.Contains(err.Error(), "(2, 3)") {
+	if _, _, err := layers.EncodeBackground(tiles, palettes); !errors.Is(err, ErrPaletteConflict) || !strings.Contains(err.Error(), "(2, 3)") {
 		t.Fatalf("expected a coordinate for the palette conflict, got %v", err)
 	}
 	palettes[1][2] = 3

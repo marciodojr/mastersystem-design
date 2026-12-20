@@ -64,7 +64,8 @@ func (room *Room) CanvasStatus(cell image.Point, hover bool) string {
 func (w *Editor) drawRoomViewport(screen *ebiten.Image, panel ui.CanvasPanel, graphics tile.Project) {
 	room := &w.Room
 	title := fmt.Sprintf("%d × %d tiles    %d × %d px    %d×", tilemap.Columns, tilemap.Rows, tilemap.Columns*tile.Side, tilemap.Rows*tile.Side, room.Zoom)
-	cell, hover := room.CellAt(w.DrawCursor(screen))
+	cursor := w.DrawCursor(screen)
+	cell, hover := room.CellAt(cursor)
 	hover = hover && !room.PickerFilter.Open && !room.Scroll.Dragging()
 	view := theme.DrawCanvas(screen, w.Face.Source, panel, title, room.CanvasStatus(cell, hover))
 	room.Pan.Cursor(screen, panel.Viewport)
@@ -75,6 +76,14 @@ func (w *Editor) drawRoomViewport(screen *ebiten.Image, panel ui.CanvasPanel, gr
 	origin := content.Bounds.Min
 	if room.Overlays[ArtOverlay] {
 		DrawScaled(view, room.preview, origin, float64(room.Zoom))
+	}
+	showBrush := hover && room.Tool.Layer() == 0 && room.group.set != 0 && !room.Pan.Active() && !room.placementMenu
+	var at image.Point
+	if showBrush {
+		at = room.placementOrigin(cursor)
+		if !room.Placement.Active() {
+			room.drawStampPreview(view, origin, at, graphics)
+		}
 	}
 	if room.Overlays[GameplayOverlay] {
 		DrawScaled(view, room.gameplayPreview, origin, float64(room.Zoom))
@@ -89,9 +98,9 @@ func (w *Editor) drawRoomViewport(screen *ebiten.Image, panel ui.CanvasPanel, gr
 	}
 	if hover && room.Tool == PaintSolid && room.Env.Operation != "inspect" {
 		room.Footprint(cell, func(p image.Point) { theme.DrawCanvasHover(view, origin.Add(p.Mul(room.CellSize())), room.CellSize()) })
-	} else if hover && room.Tool.Layer() == 0 && room.group.set != 0 {
-		room.drawGroupFootprint(view, origin, cell)
-		if reason := room.placementHint(cell); reason != "" {
+	} else if showBrush {
+		room.drawGroupFootprint(view, origin, at)
+		if reason := room.placementHint(at); reason != "" {
 			ui.CursorTarget(screen, panel.Viewport, ebiten.CursorShapeNotAllowed)
 			ui.Hint(screen, panel.Viewport, reason)
 		}
