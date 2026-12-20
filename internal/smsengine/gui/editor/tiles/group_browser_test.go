@@ -526,3 +526,56 @@ func TestGroupZoomOversizedAndTabChange(t *testing.T) {
 		t.Fatal("stale Return after switching sheets")
 	}
 }
+
+func TestPoseNavigation(t *testing.T) {
+	p, id := groupBrowserProject(t)
+	for _, size := range []image.Point{{848, 520}, {1160, 720}} {
+		v, err := NewEmbedded(p, t.TempDir(), nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer v.Dispose()
+		v.Layout(size.X, size.Y)
+		v.RevealImportedSet(id)
+		clip := v.layout().inspector.Inset(8)
+		click := func(r image.Rectangle) {
+			pt := r.Min.Add(r.Size().Div(2))
+			if !pt.In(clip) {
+				t.Fatal("outside inspector", pt)
+			}
+			for _, down := range []bool{true, false} {
+				v.Events = interaction.Input{Left: interaction.Button{Down: down, Clicked: down}}
+				if err := v.UpdateAt(pt.X, pt.Y); err != nil {
+					t.Fatal(err)
+				}
+			}
+		}
+		for _, section := range []string{"colors", "groups"} {
+			click(v.inspectorLayout(clip).section(section).Header)
+		}
+		body := v.inspectorLayout(clip).section("groups").Content
+		grid := v.groups.layout(body).ClipRows(clip)
+		rev := v.EditRevision()
+		click(grid.Picture(1).Add(grid.Bounds.Min))
+		buttons := poseButtons(body)
+		for _, step := range []struct {
+			direction int
+			id        uint64
+		}{{0, 64}, {1, 1}, {1, 2}, {0, 1}} {
+			click(buttons[step.direction])
+			if v.art.focusedGroup != step.id || v.activeGroup(v.selectedRegion()) != int(step.id)-1 || v.EditRevision() != rev {
+				t.Fatal(size, step, v.art.focusedGroup, v.art.selection)
+			}
+		}
+		v.sheet.layout.Groups[1].Width = 2
+		v.groups.slots = []int{0, 1, 2, 4, 6}
+		if prev, next := v.poseNeighbors(0); prev != 4 || next != 3 {
+			t.Fatal(prev, next)
+		}
+		for _, active := range []int{-1, 1, 2} {
+			if prev, next := v.poseNeighbors(active); prev != -1 || next != -1 {
+				t.Fatal(active, prev, next)
+			}
+		}
+	}
+}

@@ -13,3 +13,27 @@ Click near the intersection at (4,4), move away, undo, redo, save and reopen. In
 ![Compact Map brush](S02.gif)
 
 Paced Xvfb recordings use scripted pointer input. The system cursor is outside the captured framebuffer. The [placement origin](../../../../internal/smsengine/gui/editor/maps/stamp_preview.go) is shared by hover, press and drag. Tests cover rotation, zoom, panning, blank tiles, scenery transparency and cancellation.
+
+## Current placement path
+
+The [brush route](../../../../internal/smsengine/gui/editor/maps/placement.go) uses the same origin as the [preview](../../../../internal/smsengine/gui/editor/maps/stamp_preview.go). See the [named group review](../120-map-named-group/review.md) for the edit, save and discard checks. M123 checked the direct dependencies with `go list`.
+
+```mermaid
+sequenceDiagram
+    participant Room
+    participant Edit
+    participant Brush
+    Room->>Edit: StampOrigin with zoom and group size
+    Edit-->>Room: Centered top left
+    Room->>Room: drawStampPreview at origin
+    Room->>Brush: beginPlacement on press
+    Brush-->>Room: Validate and stage the stamp
+```
+
+```mermaid
+flowchart LR
+    maps --> edit
+    maps --> tilemap
+    maps --> groupgrid
+    maps --> tile
+```

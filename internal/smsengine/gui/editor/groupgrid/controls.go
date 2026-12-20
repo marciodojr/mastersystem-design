@@ -111,7 +111,13 @@ func (b *Browser) DrawPreview(screen *ebiten.Image, theme ui.Theme, face *text.G
 		ui.Pointer(screen, picture.Union(info))
 	}
 	font := &text.GoTextFace{Source: face, Size: ui.ButtonFontSize}
-	for i, label := range []string{p.Name, p.SetName, detail} {
+	labels := []string{p.Name, p.SetName, detail}
+	// Tiles can reserve the bottom of the info column for pose controls.
+	if info.Dy() < PreviewHeight && !p.Compare {
+		labels = []string{p.Name, detail}
+		at.Y = info.Min.Y
+	}
+	for i, label := range labels {
 		tint := theme.SecondaryText
 		if i == 2 && p.Compare {
 			tint = theme.Focus

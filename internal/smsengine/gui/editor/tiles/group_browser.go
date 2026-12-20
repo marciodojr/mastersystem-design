@@ -113,6 +113,62 @@ func (e *editor) groupHint(index int) string {
 	return groupgrid.ThumbnailHint(e.groupName(index), e.groupAt(index).Bounds())
 }
 
+// Pose navigation stays within the filtered groups that fit the same frame.
+// The whole-sheet thumbnail is never a pose.
+func (e *editor) poseNeighbors(active int) (previous, next int) {
+	if active < 0 {
+		return -1, -1
+	}
+	size := e.groupAt(active + 1).Bounds().Size()
+	first, last, previous, next := -1, -1, -1, -1
+	found := false
+	for i, index := range e.groups.slots {
+		if index == active+1 {
+			found = true
+			continue
+		}
+		if index == 0 || e.groupAt(index).Bounds().Size() != size {
+			continue
+		}
+		if first < 0 {
+			first = i
+		}
+		last = i
+		if !found {
+			previous = i
+		} else if next < 0 {
+			next = i
+		}
+	}
+	if !found {
+		return -1, -1
+	}
+	if previous < 0 {
+		previous = last
+	}
+	if next < 0 {
+		next = first
+	}
+	return previous, next
+}
+
+func poseButtons(body image.Rectangle) [2]image.Rectangle {
+	_, info := groupgrid.PreviewBounds(body, groupgrid.PreviewHeight)
+	const size = ui.IconOnlyButtonSize
+	left := box(info.Min.X+groupgrid.Gap, info.Max.Y-size, size, size)
+	return [2]image.Rectangle{left, left.Add(image.Pt(size+ui.ToolbarButtonGap, 0))}
+}
+
+func (e *editor) selectGroupCard(index int) {
+	g := e.groupAt(index)
+	e.browser.sheets.search.Blur()
+	if e.sheet.framedGroup != g.ID {
+		e.endGroupZoom()
+	}
+	e.art.selectionSource = selectionSource{wholeSet: index == 0, focusedGroup: g.ID}
+	e.focusGroup(g.Bounds())
+}
+
 func (e *editor) groupInput(l editorLayout, clicked bool) bool {
 	b := &e.groups
 	clip := l.inspector.Inset(8)
@@ -163,16 +219,26 @@ func (e *editor) groupInput(l editorLayout, clicked bool) bool {
 	}) {
 		return true
 	}
+	if clicked && e.cursor.In(clip) {
+		for direction, button := range poseButtons(body) {
+			if !e.cursor.In(button) {
+				continue
+			}
+			prev, next := e.poseNeighbors(e.activeGroup(e.selectedRegion()))
+			if prev < 0 {
+				break
+			}
+			i := [2]int{prev, next}[direction]
+			e.selectGroupCard(b.slots[i])
+			row := i / grid.Columns
+			b.PickerRow = max(0, min(row, max(b.PickerRow, row-grid.Rows+1)))
+			return true
+		}
+	}
 	if clicked && e.cursor.In(grid.Bounds.Intersect(clip)) {
 		i := grid.Index(e.cursor, b.PickerRow)
 		if i < n {
-			g := e.groupAt(b.slots[i])
-			e.browser.sheets.search.Blur()
-			if e.sheet.framedGroup != g.ID {
-				e.endGroupZoom()
-			}
-			e.art.selectionSource = selectionSource{wholeSet: b.slots[i] == 0, focusedGroup: g.ID}
-			e.focusGroup(g.Bounds())
+			e.selectGroupCard(b.slots[i])
 		}
 		return true
 	}
@@ -214,7 +280,19 @@ func (e *editor) drawGroupGrid(screen *ebiten.Image, body image.Rectangle, activ
 	if selected >= 0 {
 		preview.Name = e.groupName(selected)
 	}
+	prev, _ := e.poseNeighbors(active)
+	buttons := poseButtons(body)
+	if prev >= 0 {
+		info.Max.Y = buttons[0].Min.Y
+	}
 	b.DrawPreview(screen, theme, e.face, picture, info, preview, dirty, func() groupgrid.Source { return src })
+	if prev >= 0 {
+		for i, id := range []string{"previousPose", "nextPose"} {
+			e.button(screen, buttons[i], sheetLabel(id), false)
+			ui.Pointer(screen, buttons[i])
+			ui.Hint(screen, buttons[i], sheetHint(id))
+		}
+	}
 	b.Browser.Draw(screen, theme, grid, groupgrid.Items{
 		Slots: b.slots, Selected: selected, Hint: e.groupHint,
 		Colors: colors, Dirty: dirty,
