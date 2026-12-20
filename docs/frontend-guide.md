@@ -163,7 +163,7 @@ Build a workspace from `ui.LayoutFrame`, `ui.WorkspaceBody`, and shared layout h
 
 ### Shared editor canvas
 
-The [canvas component](../internal/frontend/ui/canvas.yaml) defines the frame, padding, header, status line and optional scrollbars. [Tiles](../internal/smsengine/gui/editor/tiles/ui/modes.yaml) and [Map](../internal/smsengine/gui/editor/maps/ui/workspace.yaml) reference `editor_canvas` and supply their own content. Both compile to `ui.EditorCanvas`. The Generator also uses this frame for its room preview.
+The [canvas component](../internal/frontend/ui/canvas.yaml) defines the frame, padding, header, status line and optional scrollbars. [Tiles](../internal/smsengine/gui/editor/tiles/ui/modes.yaml) and [Map](../internal/smsengine/gui/editor/maps/ui/workspace.yaml) reference `editor_canvas` and supply their own content. Both compile to `ui.EditorCanvas`. Generator uses this frame for the 32 × 24 draft. Its [inspector](../internal/smsengine/gui/editor/tiles/generation_inspector.go) uses shared expansion panels for Tile, Variations and Preview. Keep sample ground separate from the [stored artwork](../internal/romkit/assetgen/sheet.go).
 
 ```yaml
 canvas:
@@ -267,6 +267,10 @@ Use [controls.yaml](../internal/smsengine/gui/editor/tiles/ui/controls.yaml) to 
 For example, move the entire `lock` entry above `random` in `groups.seed` to put Lock first. Regenerate and rebuild to apply the change. Numeric pixel values, available asset types, selection state, shortcut dispatch and editing behavior come from Go.
 
 Set `default_mode` to `editor`, `generator`, or `library`. The ordered `modes` list gives each registered mode its rail position, label, icon, canvas, and inspector. Each mode can reserve a bottom browser. Use the [toolbar lists](../internal/smsengine/gui/editor/tiles/ui/toolbar.yaml) for action IDs, compact icons, tooltip labels, separators and optional `hidden: true`. The [inspector](../internal/smsengine/gui/editor/tiles/ui/inspector.yaml) `sections` list controls palette inspector labels and initial collapsed states. Set `transform_panel.visible` to show companion controls at the end of the inspector. Regenerate with `go generate ./internal/smsengine/gui/editor/tiles` and rebuild. [Tile Editor mode YAML](../internal/smsengine/gui/editor/tiles/ui/modes.yaml)
+
+Use the shared `editor_canvas` frame for all three Tiles modes. Editor and Library both mount `tile_browser`. They share Fit, Grid and Edges through [toolbar YAML aliases](../internal/smsengine/gui/editor/tiles/ui/toolbar.yaml) and a [common guide renderer](../internal/smsengine/gui/editor/tiles/canvas.go). Keep the commands and visibility settings scoped to each mode. Add sources through [sheetSource](../internal/smsengine/gui/editor/tiles/sheet_browser.go) so card layout, search, hit testing, arrow navigation, wheel behavior and resize limits stay together. Keep separate browser state per source. Editor opens tabs. Library selection updates a read-only preview, and only an accepted import opens a project sheet.
+
+Generator and Library share [preview navigation and expansion layout](../internal/smsengine/gui/editor/tiles/preview_controls.go). Keep preview fitting, inspector content and copy operations in their owning mode. The [Library canvas](../internal/smsengine/gui/editor/tiles/library_preview.go) resolves clicks by sheet position, then uses the referenced pattern for the selected tile’s color warning. Only the small card texture can be downsampled. The selected sheet keeps native pixels for zoom.
 
 ## Emulator, Log and dialogs
 

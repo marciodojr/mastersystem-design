@@ -22,15 +22,21 @@ Choose **Browse** to search the gallery. Select a published palette and choose *
 
 ## Import and publish Tile Sets
 
-Open **Tiles → Library**. Choose **Browse** and search for `Mode 4 starter` or another of the [published example Tile Sets](../../romkit/library/README.md#go-example-tile-sets). Select a Tile Set to preview all its tiles. Enter a local name if needed and choose **Import set and open in Editor**. Save from the workspace toolbar to keep the copy. Use the Tile Set selector in Map to paint with it.
+Open **Tiles → Library**. Choose **Browse** under **Source**. In **Library tile sets** at the bottom, search for `Mode 4 starter` or another of the [published example Tile Sets](../../romkit/library/README.md#go-example-tile-sets). Select a card to preview the whole sheet in the center. Under **Import to project**, enter a nonblank name that is unique in this project and choose **Import set and open in Editor**. Save from the workspace toolbar to keep the copy. Use the Tile Set selector in Map to paint with it.
 
-**Artwork** uses each tile’s original palette. **Game 0** and **Game 1** preview the entire sheet in one game slot and count changed tiles, including repeated drawings. The warning beside the selected pattern below the sheet compares its indices with the corresponding game slots. A pattern can occur in many tiles. Even if a color exists elsewhere in the palette, a raw copy still reads the original index.
+Search filters the cards after a short pause. Press **Esc** while typing to clear the filter. Browse, Publish and Editor keep separate searches in the same Tiles undo history. Saving the project leaves those searches out. Click outside the field to use the arrow keys to move between cards. In Publish, the arrows change the preview while your Editor tab stays open.
+
+To check your project while browsing, switch to **Editor** and back to **Library**. The selected sheet stays open if it is still in the results. Switching from **Publish** to **Browse** clears the preview until you select a shared set.
+
+Drag the top edge of the browser to see more sets. Press Esc during the drag to restore the previous height. The wheel scrolls cards and Ctrl+wheel changes their size. Over the read-only sheet, Ctrl+wheel zooms around the pointer and the wheel scrolls the drawing. Hold Shift to scroll horizontally. Middle-drag to pan or use the scrollbars to reach the edges. The header shows the current zoom. The + and − keys zoom the sheet or resize cards according to pointer position. Choose **Fit canvas** (F) to center the entire sheet. **Tile boundaries** is available at 2× and **Pixel grid** at 20×. Both guides start off and have separate settings from Editor.
+
+Open **Preview colors**. On a short screen this folds **Source** to make space. Reopening **Source** folds the colors panel temporarily. Both can appear together again when the window is taller. **Artwork** uses each tile’s original palette. **Game 0** and **Game 1** preview the entire sheet in one game slot and count changed tiles, including repeated drawings. Click a tile on the sheet to see its coordinates and color warning below the canvas. The warning compares the indices that tile uses with the corresponding game slots. A copy still reads the original index even when the color exists elsewhere. “No shared index” means that a pixel would need different replacement indices in the two banks. Import always keeps its original index.
 
 ![The Furniture sheet in Game 0 with the changed tile count](../images/frontend/library-colors-848.png)
 
 Import copies both artwork palettes into the project and reuses any palette with the same 16 colors in the same order. Editing a shared palette affects every use of that asset. To recolor one set independently, duplicate the palette in **Palettes**, then choose the duplicate under **Tiles → Tile colors**. The game slots, existing map cells and library original stay unchanged during import. Undo and Redo in Tiles include the newly copied palettes. After saving you can reopen the drawing without the library.
 
-To publish, choose **Publish** and select the local card. **Artwork palettes** shows both palettes that will travel with the sheet. Inspect the layout, patterns and groups, choose a unique name and click **Review publication**, then **Confirm publication**. The snapshot includes unplaced artwork. You can also publish a standalone palette through **Palettes → Library**.
+To publish, open **Source → Publish**. It previews the active Editor set. Select another card in **Project tile sets** to preview it without changing Editor tabs. **Artwork palettes** shows both palettes that will travel with the sheet. Click a tile on the sheet and use **Slot 0** or **Slot 1** to inspect it in either palette. Switching the sample leaves the sheet and both saved palettes unchanged. Under **Publish to library**, choose a unique name and click **Review publication**. Press Escape to cancel or click **Confirm publication** to write the copy. Folding **Publish to library** or leaving Library also cancels confirmation. When you return, the candidate stays selected and you can start the review again. The snapshot includes unplaced artwork. Project Undo and discarding project changes leave the library copy intact. You can also publish a standalone palette through **Palettes → Library**.
 
 ### Compare a group in Map
 
@@ -54,7 +60,7 @@ Bundled examples open directly on their sheets and use their assigned game palet
 
 ### Open a design review sheet
 
-Search for `Review` in **Tiles → Library → Browse**. Select **Review · Furniture** and choose **Import set and open in Editor**. The card lists six groups. The six drawings open together on a 24 × 16 sheet. Choose **Save** to keep your copy.
+Search for `Review` in **Tiles → Library → Browse**. Select **Review · Furniture** and choose **Import set and open in Editor**. The canvas header lists six groups. The six drawings open together on a 24 × 16 sheet. Choose **Save** to keep your copy.
 
 ![Five review sheets in the Tiles library](../images/review-tile-sets.png)
 
@@ -62,7 +68,7 @@ Hover over the canvas title to see up to six names and a count of any others. Re
 
 ![Furniture group names in the canvas title tooltip](../images/review-sheet-groups.png)
 
-The [five review sets](../../romkit/library/README.md#design-review-tile-sets) each include a companion `layout.json`. The gallery uses it to display the sheet. Import checks that the layout belongs to the selected patterns before changing the project. Entries without a layout open in slot order with up to eight columns. Missing group names and transforms cannot be inferred. The review sets use **Design review** as the slot 0 preview. To use the same colors in Map, [copy the palette to the project](#edit-and-share-palettes) and assign it to slot 0. This affects other artwork using that slot.
+The [five review sets](../../romkit/library/README.md#design-review-tile-sets) each include a companion `layout.json`. The cards and canvas use it to display the sheet. Import checks that the layout belongs to the selected patterns before changing the project. Entries without a layout open in slot order with up to eight columns. Missing group names and transforms cannot be inferred. The review sets use **Design review** as the slot 0 preview. To use the same colors in Map, [copy the palette to the project](#edit-and-share-palettes) and assign it to slot 0. This affects other artwork using that slot.
 
 ## Reuse a sound
 
