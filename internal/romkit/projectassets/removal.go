@@ -3,7 +3,6 @@ package projectassets
 
 import (
 	"fmt"
-	"slices"
 
 	"github.com/marciodojr/mastersystem-design/internal/romkit/actor"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
@@ -13,28 +12,16 @@ import (
 // Removal holds replacement data to install only after ApplyReferences succeeds.
 type Removal struct {
 	Project tile.Project
-	Preview [][]int
 	remap   tile.SlotRemap
 }
 
-// PlanRemoval preserves catalog identities and remaps the project preview.
-func PlanRemoval(project tile.Project, slots []int, preview [][]int) (Removal, error) {
+// PlanRemoval preserves catalog identities.
+func PlanRemoval(project tile.Project, slots []int) (Removal, error) {
 	next, remap, err := project.WithoutSlots(slots)
 	if err != nil {
 		return Removal{}, err
 	}
-	layout := slices.Clone(preview)
-	for row, cells := range preview {
-		layout[row] = slices.Clone(cells)
-		for col, old := range cells {
-			slot, ok := remap.Slot(old)
-			if !ok {
-				return Removal{}, fmt.Errorf("room preview row %d, column %d uses affected tile %d", row+1, col+1, old+1)
-			}
-			layout[row][col] = slot
-		}
-	}
-	return Removal{next, layout, remap}, nil
+	return Removal{next, remap}, nil
 }
 
 // Slot translates an editor selection to the new slot order.

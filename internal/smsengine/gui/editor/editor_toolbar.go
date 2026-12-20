@@ -5,13 +5,8 @@ import (
 	"log/slog"
 
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
-	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
-	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/actorview"
 	mapeditor "github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/maps"
-	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/palettes"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
-	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/view"
 )
 
 func (w *workspace) clickEmulatorToolbar(point image.Point) {
@@ -51,10 +46,6 @@ func (w *workspace) historyBounds(redo bool) image.Rectangle {
 		index = 1
 	}
 	switch w.Tab {
-	case shell.PalettesTab:
-		if !w.palettes.Browse {
-			return toolbar.CenteredButton(index, len(palettes.Tools)+2)
-		}
 	case shell.TilesTab:
 		if w.tiles != nil {
 			return w.tiles.HistoryButton(index).Add(w.ContentBounds().Min)
@@ -87,90 +78,14 @@ func (w *workspace) drawWorkspaceHistory(screen *ebiten.Image) {
 		return // Map draws its history alongside its viewport controls.
 	}
 	for _, redo := range []bool{false, true} {
+		enabled := w.canRestore(redo)
 		label := "Undo"
 		if redo {
 			label = "Redo"
 		}
 		if w.Tab == shell.TilesTab && w.tiles != nil {
-			label = w.tiles.HistoryLabel(redo)
+			label = w.tiles.HistoryLabel(redo, enabled, w.History.NextIsSearch(redo))
 		}
-		w.DrawHistoryButton(screen, w.historyBounds(redo), redo, w.canRestore(redo), label)
+		w.DrawHistoryButton(screen, w.historyBounds(redo), redo, enabled, label)
 	}
-}
-
-func (w *workspace) drawToolbarHint(screen *ebiten.Image) {
-	toolbar := w.SecondaryToolbar()
-	cursor := w.DrawCursor(screen)
-	if w.Dialog != shell.NoDialog {
-		return
-	}
-	if cursor.In(w.Frame().Top) {
-		for i, bounds := range shell.ActionRects(w.Size.X) {
-			if cursor.In(bounds) {
-				item := shell.Actions[i]
-				hint := interaction.Shortcut(item.Action).Hint(item.Label)
-				if hint != item.Label {
-					theme.DrawToolbarHint(screen, w.Face.Source, ui.EditorToolbar{Toolbar: ui.Toolbar{Bounds: w.Frame().Top}}, cursor, hint)
-				}
-				return
-			}
-		}
-	}
-	if w.Tab == shell.TilesTab || !cursor.In(toolbar.Bounds) {
-		return
-	}
-	hint := ""
-	switch {
-	case cursor.In(w.historyBounds(false)):
-		hint = w.historyHint(false)
-	case cursor.In(w.historyBounds(true)):
-		hint = w.historyHint(true)
-	default:
-		switch w.Tab {
-		case shell.PalettesTab:
-			if !w.palettes.Browse {
-				for i, label := range palettes.Tools {
-					if cursor.In(toolbar.CenteredButton(i+2, len(palettes.Tools)+2)) {
-						hint = label
-					}
-				}
-			}
-		case shell.SpritesTab, shell.EntitiesTab:
-			l := w.actorLayout()
-			local := cursor.Sub(w.ContentBounds().Min)
-			if local.In(l.Toolbar.GridButton()) {
-				hint = "Grid"
-			}
-			if w.Tab == shell.SpritesTab && local.In(animationSwitch(l)) {
-				hint = actorview.AnimationView.Title
-				if w.actors.AnimationMode {
-					hint = actorview.SpriteView.Title
-				}
-			}
-		case shell.MapTab:
-			if w.Map.Room.Visual != nil && mapeditor.Workspace.RegionEnabled("workspace_toolbar") && cursor.In(mapeditor.Toolbar.ControlBounds(toolbar, "grid")) {
-				hint = "Grid"
-			}
-		case shell.PlayTab:
-			for i, r := range w.EmulatorBounds() {
-				if cursor.In(r) {
-					item, _ := w.EmulatorControl(shell.EmulatorToolbar.Items[i])
-					hint = item.Label
-					break
-				}
-			}
-		}
-	}
-	theme.DrawToolbarHint(screen, w.Face.Source, toolbar, cursor, hint)
-}
-
-func (w *workspace) historyHint(redo bool) string {
-	label := "Undo"
-	if redo {
-		label = "Redo"
-	}
-	if w.Tab == shell.PlayTab || w.Tab == shell.LogTab {
-		return label
-	}
-	return view.HistoryHint(label, redo)
 }

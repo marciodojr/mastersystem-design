@@ -16,6 +16,9 @@ const (
 	Side     = 8
 	Colors   = 16
 	MaxTiles = 512
+	// Logical sheet positions can exceed VRAM. Only the exporter assigns
+	// hardware slots, after removing unused and matching artwork.
+	maxArtworkSlots = MaxSheetCells
 )
 
 // PalettePair holds the resolved Mode 4 banks in CRAM order.
@@ -126,8 +129,8 @@ func decodeProject(reader io.Reader) (Project, error) {
 	if err := decoder.Decode(new(any)); err != io.EOF {
 		return Project{}, fmt.Errorf("unexpected data after tile project")
 	}
-	if input.Version != 1 || len(input.Palette) != Colors || len(input.Tiles) < 1 || len(input.Tiles) > MaxTiles {
-		return Project{}, fmt.Errorf("expected version 1, %d palette colors, and 1–%d tiles", Colors, MaxTiles)
+	if input.Version != 1 || len(input.Palette) != Colors || len(input.Tiles) < 1 || len(input.Tiles) > maxArtworkSlots {
+		return Project{}, fmt.Errorf("expected version 1, %d palette colors, and 1–%d tiles", Colors, maxArtworkSlots)
 	}
 
 	if input.Catalog == nil {
@@ -143,7 +146,7 @@ func decodeProject(reader io.Reader) (Project, error) {
 		}
 		project.Palette[index] = byte(*value)
 	}
-	return project, nil
+	return project, project.validate()
 }
 
 // Validate checks the editable project including any catalog metadata.
@@ -195,6 +198,9 @@ func (project Project) Save(path string) error {
 
 // Encode returns the packed tiles and palette used by snapshot exports.
 func (project Project) Encode() ([]byte, []byte, error) {
+	if len(project.Tiles) > MaxTiles {
+		return nil, nil, fmt.Errorf("export exceeds %d pattern slots", MaxTiles)
+	}
 	if err := project.validate(); err != nil {
 		return nil, nil, err
 	}
@@ -229,8 +235,18 @@ func (project Project) Export(dir string) (string, error) {
 }
 
 func (project Project) validate() error {
-	if len(project.Tiles) < 1 || len(project.Tiles) > MaxTiles {
-		return fmt.Errorf("expected 1–%d tiles", MaxTiles)
+	if len(project.Tiles) < 1 || len(project.Tiles) > maxArtworkSlots {
+		return fmt.Errorf("expected 1–%d artwork positions", maxArtworkSlots)
+	}
+	if len(project.Tiles) > MaxTiles {
+		if project.Catalog == nil || len(project.Catalog.Slots) != len(project.Tiles) {
+			return fmt.Errorf("expected 1–%d tiles", MaxTiles)
+		}
+		for _, slot := range project.Catalog.Slots[MaxTiles:] {
+			if !slot.SheetOnly {
+				return fmt.Errorf("fixed tile exceeds %d pattern slots", MaxTiles)
+			}
+		}
 	}
 	for index, value := range project.Palette {
 		if value > 0x3f {

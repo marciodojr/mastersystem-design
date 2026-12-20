@@ -1,0 +1,46 @@
+{
+  "name": "Pickup gem tiles",
+  "columns": 1,
+  "rows": 1,
+  "optimize": false,
+  "palette": [
+    0,
+    63,
+    3,
+    12,
+    48,
+    15,
+    51,
+    60,
+    21,
+    42,
+    7,
+    28,
+    49,
+    27,
+    45,
+    58
+  ],
+  "otherPalette": [
+    0,
+    63,
+    3,
+    12,
+    48,
+    15,
+    51,
+    60,
+    21,
+    42,
+    7,
+    28,
+    49,
+    27,
+    45,
+    58
+  ],
+  "cells": [
+    {"pattern": 0, "palette": 0}
+  ],
+  "patternSHA256": "0aac9da05df7035cc098bed114975d4d45c2f18af475248a7db20fd096989c28"
+}

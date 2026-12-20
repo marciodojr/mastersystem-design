@@ -30,13 +30,19 @@ func NewModule() (*Module, error) {
 	return registerModule(tileui.Tools(), []panelFactory{
 		{ID: tileui.TileCanvas, Create: func(e *editor) tilePanel { return tilePanel{draw: e.drawTileCanvas} }},
 		{ID: tileui.TilePalette, Create: func(e *editor) tilePanel { return tilePanel{draw: e.drawTileInspector, update: e.pixelInput} }},
-		{ID: tileui.TileBrowser, Create: func(e *editor) tilePanel { return tilePanel{draw: e.drawTileList, dispose: e.browser.cache.dispose} }},
-		{ID: tileui.RoomPreview, Create: func(e *editor) tilePanel { return tilePanel{draw: e.drawGenerationPreview} }},
+		{ID: tileui.TileBrowser, Create: func(e *editor) tilePanel {
+			return tilePanel{draw: e.drawTileList, dispose: e.browser.sheets.dispose}
+		}},
+		{ID: tileui.GeneratorCanvas, Create: func(e *editor) tilePanel {
+			return tilePanel{draw: e.drawGenerationPreview, dispose: func() { e.generation.canvas.dispose(); e.generation.ghost.dispose() }}
+		}},
 		{ID: tileui.GenerationControls, Create: func(e *editor) tilePanel {
 			return tilePanel{draw: e.drawGenerationInspector, update: e.updateGeneration}
 		}},
 		{ID: tileui.CandidateBrowser, Create: func(e *editor) tilePanel { return tilePanel{draw: e.drawCandidateBrowser} }},
-		{ID: tileui.TilesetPreview, Create: func(e *editor) tilePanel { return tilePanel{draw: e.drawLibraryPreview} }},
+		{ID: tileui.TilesetPreview, Create: func(e *editor) tilePanel {
+			return tilePanel{draw: e.drawLibraryPreview, dispose: e.setLibrary.dispose}
+		}},
 		{ID: tileui.TilesetLibrary, Create: func(e *editor) tilePanel {
 			return tilePanel{draw: e.drawLibraryInspector, update: e.updateTileSetLibrary}
 		}},
@@ -93,10 +99,12 @@ func (m *Module) prepare(e *editor) (*View, error) {
 	}
 	e.changes = projectassets.NewTileChanges(e.project)
 	e.changes.Subscribe(e.localTilesChanged)
+	// Library opens with an unobstructed preview. Guide choices persist
+	// independently of the drawing canvas and the selected library source.
+	e.setLibrary.sheetGuides = sheetGuides{gridHidden: true, edgesHidden: true}
 	e.selectedColor = 1
-	e.showRoom = len(e.previewLayout) > 0
 	e.tool = "pencil"
-	e.browser.reveal = true
-	e.browser.zoom = 5
+	e.tabs.markSaved(e.project)
+	e.chooseSet(e.project.Catalog.Sets[0].ID)
 	return view, nil
 }

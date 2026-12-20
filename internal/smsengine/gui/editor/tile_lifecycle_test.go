@@ -55,15 +55,15 @@ func TestWorkspaceTileSessionLifetime(t *testing.T) {
 	if w.Dialog != shell.ReplaceDialog {
 		t.Fatal("did not request discard confirmation")
 	}
+	click(w.DialogLayout().Cancel)
 	click(dialog.Cancel)
-	click(dialog.Cancel)
-	project, _ := w.tiles.Snapshot()
+	project := w.tiles.Snapshot()
 	if w.tiles != first || !first.Active() || project.Tiles[0][0] != 3 {
 		t.Fatal("cancel lost the active edit")
 	}
 	w.showDialog(shell.FolderDialog)
 	click(dialog.Confirm)
-	click(dialog.Confirm)
+	click(w.DialogLayout().Confirm)
 	second := w.tiles
 	first.Activate()
 	if first.Active() || first == second || !second.Active() || second.HasUnsavedChanges() {

@@ -4,6 +4,7 @@ import (
 	"image"
 	"math"
 
+	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
@@ -51,6 +52,13 @@ func (view *Viewport) SetZoom(zoom int) {
 	offset := view.Offset.Mul(zoom).Div(view.Zoom)
 	view.Zoom = zoom
 	view.SetOffset(offset)
+}
+
+// Navigate applies identical wheel gestures to Map and sheet placement.
+func (view *Viewport) Navigate(in interaction.Input, cursor image.Point) {
+	x, y, zoom := in.CanvasWheelAt(cursor, view.Panel.Viewport)
+	view.ZoomByWheel(cursor, zoom)
+	view.ScrollBy(x, y)
 }
 
 func (view *Viewport) ZoomByWheel(cursor image.Point, delta float64) {

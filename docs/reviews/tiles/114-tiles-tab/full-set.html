@@ -1,0 +1,784 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMS Engine · Full-set canvas design study</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--panel:#202c3c;--field:#111b28;--btn:#29384d;--blue:#305f7e;--focus:#65c3ff;--gold:#ffd065;--ink:#e7eef8;--muted:#a8bdd1}
+body{margin:0;background:#0d141e;color:var(--ink);font:14px/1.3 system-ui,sans-serif}
+main{margin:auto;min-width:848px;max-width:1440px;height:100vh;min-height:620px;display:grid;grid-template-rows:70px 70px minmax(0,1fr) 30px;background:#101925}
+button,select,input{font:inherit;color:inherit;background:var(--btn);border:0;min-width:0;height:28px;padding:0 10px}
+button,select{cursor:pointer}
+button:hover:not(:disabled),select:hover{background:#3a526a}
+button.on{background:var(--blue)}
+button:disabled{color:#94aabd;background:#131d29;cursor:default}
+:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+input{background:#111a27;border:1px solid #536980;padding:4px 8px}
+svg{width:19px;height:19px;display:block;margin:auto;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+nav,header,aside,section,article,footer,#dock{background:var(--panel)}
+nav,header,footer,.row,.tabs,#sets{display:flex;align-items:center;gap:4px}
+nav{padding:10px 12px}
+nav button,aside button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:76px;height:50px;font-size:13px;padding:2px}
+nav button{white-space:nowrap;font-size:12.5px}
+nav svg,aside svg{width:20px;height:20px}
+nav button:disabled,aside button:disabled{background:#253346}
+.spacer{flex:1}
+header{justify-content:center;gap:4px}
+header button{width:36px;height:36px;padding:0}
+header button.on{color:white}
+.sep{width:1px;height:26px;background:#435065;margin:0 5px}
+#work{min-height:0;padding:12px;display:grid;gap:12px;grid-template-columns:88px minmax(0,1fr) clamp(294px,33vw,380px);grid-template-rows:minmax(0,1fr) 108px}
+aside{padding:8px 6px;display:flex;flex-direction:column;gap:4px}
+aside button{flex-shrink:0}
+section{display:grid;grid-template-rows:40px minmax(0,1fr) 36px;min-width:0;min-height:0;padding:0 12px}
+#caption,#info{display:flex;align-items:center;gap:12px;white-space:nowrap}
+#caption b{font-weight:500;overflow:hidden;text-overflow:ellipsis}
+#zoom{margin-left:auto}
+#stage{position:relative;background:#0d141d;overflow:hidden;min-height:0}
+#paper{position:absolute;left:0;top:0;touch-action:none;cursor:crosshair;image-rendering:pixelated}
+canvas{image-rendering:pixelated;display:block}
+#info{gap:7px;font-size:13px}
+#info span:last-child{margin-left:auto}
+.gold{color:var(--gold)}
+.cyan{color:var(--focus)}
+article{overflow-y:auto;scrollbar-width:thin;scrollbar-color:#355b75 var(--panel);padding:8px}
+.tabs{margin-bottom:9px}
+.tabs button{flex:1}
+.row{gap:6px;margin:6px 0}
+.row button{flex:1}
+.row button:only-child{flex:none}
+h2{font-size:15px;font-weight:500;color:#b9cde0;margin:8px 0}
+p{margin:7px 0}
+small,.sub{font-size:13px;color:var(--muted)}
+#catalog{display:grid;grid-template-columns:1fr 1fr;gap:4px;max-height:214px;overflow:auto;scrollbar-width:thin}
+#catalog button,#sets button{display:flex;align-items:center;text-align:left;gap:9px;height:56px;padding:4px 6px;overflow:hidden}
+#catalog button{height:50px}
+#catalog .on,#sets .on{box-shadow:inset 0 0 0 1px var(--focus)}
+#catalog canvas,#sets canvas{flex-shrink:0;background:var(--field)}
+#catalog span,#sets span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#catalog small,#sets small{display:block;color:#c0d1df;font-size:12px;margin-top:2px}
+#catalog .on small,#sets .on small{color:#def0ff}
+#details{display:flex;align-items:center;gap:12px;background:var(--field);padding:8px;margin-top:8px}
+#details>div{overflow-wrap:anywhere}
+#details canvas{flex-shrink:0}
+#details strong{font-size:15px;font-weight:500}
+#actions{display:flex;gap:4px;margin-top:8px}
+#actions button{flex:1;padding:0 4px}
+#dock{grid-column:1/-1;padding:6px 10px;position:relative;overflow:hidden}
+#dock:before{content:"";position:absolute;top:2px;left:48%;background:#495c71;width:50px;height:3px}
+#dock .row{margin:0 0 5px;gap:5px}
+#dock .row button{flex:none;min-width:88px}
+#dock input{margin-left:16px;width:170px}
+#sets{overflow-x:auto;scrollbar-width:thin;scrollbar-color:#496378 var(--panel);padding-bottom:2px}
+#sets button{min-width:149px;max-width:170px;flex:1}
+#swatches{display:grid;grid-template-columns:repeat(8,1fr);gap:2px}
+#swatches button{height:32px;padding:0;text-align:left;display:flex;align-items:flex-start}
+#swatches small{padding:0 3px;color:white;background:#111c}
+#swatches button.on{outline:2px solid white;outline-offset:-2px}
+footer{gap:20px;padding:0 12px;font-size:14px}
+#note{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--focus)}
+#dirty{color:var(--gold);margin-left:auto;white-space:nowrap}
+#tip{position:fixed;pointer-events:none;z-index:5;max-width:300px;padding:6px 9px;border:1px solid #64819b;background:#0c1520;box-shadow:0 3px 10px #0008;font-size:13px}
+#tip:empty{display:none}
+dialog{width:412px;padding:20px;color:var(--ink);border:1px solid #476079;background:var(--panel)}
+dialog::backdrop{background:#050e19ab}
+dialog h2{color:white;font-size:18px;margin:0 0 10px}
+dialog input,article select{width:100%}
+dialog .row{margin:16px 0 0}
+#work.map{grid-template-rows:minmax(0,1fr)}
+.map #dock{display:none}
+#room{margin-right:16px;min-width:168px}
+#reopen{height:21px;background:#304159;font-size:12px;padding:1px 8px}
+#info span:last-child{margin-left:auto}
+#info .cyan{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#info .gold{flex-shrink:0}
+#note{min-width:0}
+footer span:first-child{white-space:nowrap}
+#caption b{max-width:48%}
+@media(max-width:950px),(max-height:740px){
+ #catalog{max-height:156px}#catalog button{height:36px;padding:2px 4px;gap:6px;font-size:13px;line-height:1.13}
+ #catalog canvas{width:32px;height:31px}#catalog small{margin-top:1px}
+ #details .cyan{font-size:12px}
+ article{padding:7px}#details{padding:4px 6px}#details canvas{width:48px;height:40px}#details strong{font-size:14px}#details .sub{font-size:12px}
+ #caption,#info{font-size:13px;gap:7px}#dock input{width:140px}#dock .row button{min-width:70px}
+}
+</style>
+<main>
+<nav aria-label="Workspace"></nav>
+<header aria-label="Tools"></header>
+<div id="work">
+<aside></aside>
+<section>
+<div id="caption"></div>
+<div id="stage"><canvas id="paper" tabindex="0" aria-label="Drawing surface"></canvas></div>
+<div id="info"></div>
+</section>
+<article></article>
+<div id="dock">
+<div class="row"><span id="dockname">Project tile sets</span>
+<input id="search" type="search" placeholder="Find tile set" aria-label="Find tile set">
+<div class="spacer"></div>
+<button id="new" title="Start a new set with no saved cells">New</button>
+<button id="rename" title="Rename the current set without changing its groups">Rename</button>
+<button id="copy" title="Duplicate the matrix and group definitions">Duplicate</button></div>
+<div id="sets"></div>
+</div>
+</div>
+<footer><span>Design preview</span><span id="note" role="status"></span><span id="dirty"></span><button hidden id="reopen" title="Open the last in-memory snapshot. Reloading the page resets this study.">Reopen preview</button></footer>
+</main>
+<div id="tip"></div>
+<dialog><form><h2></h2><p></p><input maxlength="28" required aria-label="Name"><div class="row"><button type="button">Cancel</button><button class="on">Create</button></div></form></dialog>
+<script>
+'use strict';
+// Disposable design study. All samples and edits live in this page.
+const $=s=>document.querySelector(s);
+const stage=$('#stage'), paper=$('#paper'), ctx=paper.getContext('2d');
+const colors=['#101a32','#000055','#550000','#aa5500','#ffaa55','#ffffaa','#005555','#00aa55',
+ '#55ffaa','#0055aa','#55aaff','#aa0055','#ff5555','#ffaaaa','#aaaaff','#ffffff'];
+const surface=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
+const box=(x,y,w,h)=>({x,y,w,h});
+const inside=(r,x,y)=>r&&x>=r.x&&y>=r.y&&x<r.x+r.w&&y<r.y+r.h;
+const scale=(r,n)=>box(r.x*n,r.y*n,r.w*n,r.h*n);
+const union=(a,b)=>!a?{...b}:box(Math.min(a.x,b.x),Math.min(a.y,b.y),
+ Math.max(a.x+a.w,b.x+b.w)-Math.min(a.x,b.x),Math.max(a.y+a.h,b.y+b.h)-Math.min(a.y,b.y));
+function blank(name,w=0,h=0){
+ const cols=Math.max(32,w),rows=Math.max(24,h);
+ return {name,cols,rows,bounds:w?box(Math.floor((cols-w)/2),Math.floor((rows-h)/2),w,h):null,
+   pixels:new Uint8Array(cols*rows*64),groups:[]};
+}
+function index(s,x,y){return y*s.cols*8+x}
+function imageOf(s){
+ const c=surface(s.cols*8,s.rows*8),g=c.getContext('2d');
+ s.pixels.forEach((v,i)=>{if(v){g.fillStyle=colors[v];g.fillRect(i%c.width,Math.floor(i/c.width),1,1)}});
+ return c;
+}
+// Sample art is drawn in indexed pixels, relative to each named region.
+function art(s,r){
+ const ox=r.x*8,oy=r.y*8;
+ function rect(x,y,w,h,c){
+  for(let j=y;j<y+h;j++)s.pixels.fill(c,index(s,ox+x,oy+j),index(s,ox+x+w,oy+j));
+ }
+ function panel(x,y,w,h,c,light,dark){
+  rect(x,y,w,h,1);rect(x+1,y+1,w-2,h-2,dark);rect(x+1,y+1,w-3,h-3,c);
+  rect(x+1,y+1,w-3,1,light);rect(x+1,y+1,1,h-3,light);
+ }
+ function wood(x,y,w,h){panel(x,y,w,h,3,4,2)}
+ function pattern(x,y,lines){
+  lines.forEach((row,j)=>Array.from(row).forEach((v,i)=>{if(v!=='.')rect(x+i,y+j,1,1,parseInt(v,16))}))
+ }
+ return {rect,panel,wood,pattern};
+}
+function group(s,name,x,y,w,h){
+ const r=box(s.bounds.x+x,s.bounds.y+y,w,h);
+ s.groups.push({name,...r});return art(s,r)
+}
+function furniture(){
+ const s=blank('Furniture',24,16);
+ {
+ const {rect:R,wood:W}=group(s,'Bookcase',0,0,6,7);
+ W(3,3,42,51);R(6,6,36,41,2);
+ for(let row=0;row<3;row++){
+  let y=18+row*14;
+  for(let j=0;j<8;j++){
+   let x=8+j*4,h=7+(3*row+j*7)%5,c=[7,11,9,4,6,12,10,3][(j+3*row)%8];
+   R(x,y-h,3,h,c);R(x,y-h,1,h,c===11?12:5);R(x,y-h+2,3,1,4);R(x,y-2,3,1,2)
+  }
+  W(4,y,40,4)
+ }
+ W(1,1,46,5);W(2,49,44,5);R(5,54,6,2,2);R(37,54,6,2,2)
+ }
+ {
+ const {rect:R,wood:W,panel:P}=group(s,'Clock',9,0,4,7);
+ W(6,11,20,41);W(4,50,24,5);W(9,23,14,26);R(12,26,8,20,2);
+ R(15,26,2,14,4);P(12,38,8,7,4,5,3);
+ W(4,5,24,21);W(8,2,16,5);R(12,1,8,2,4);
+ for(let y=-8;y<=8;y++)for(let x=-8;x<=8;x++)if(x*x+y*y<=70)R(x+16,y+15,1,1,x*x+y*y<54?5:2);
+ R(15,9,2,7,1);R(16,14,5,2,1);R(15,14,2,2,12)
+ }
+ {
+ const {rect:R,wood:W}=group(s,'Wardrobe',17,0,7,7);
+ W(4,4,48,49);W(1,1,54,6);W(3,48,50,5);
+ for(let x of [7,28]){
+  W(x,8,21,39);W(x+3,11,15,21);W(x+3,34,15,11);
+  R(x+6,14,9,15,2);R(x+7,15,8,14,3);R(x+8,15,1,10,4);
+  R(x===7?23:30,26,3,4,1);R(x===7?23:30,26,2,3,5);
+  R(x===7?6:42,53,7,3,2)
+ }}
+ {
+ const {rect:R,wood:W,panel:P}=group(s,'Chest',0,11,6,5);
+ W(2,7,44,30);W(4,3,40,9);W(6,1,36,5);
+ for(let y of [10,15,25,30])R(4,y,40,1,2);
+ for(let x of [6,36])P(x,4,6,32,4,5,3);
+ P(1,17,46,5,4,5,3);P(19,15,10,12,4,5,3);
+ R(22,19,4,3,1);R(23,22,2,3,1);W(3,35,42,4)
+ }
+ {
+ const {rect:R,panel:P}=group(s,'Fern',9,10,4,6);
+ R(15,12,2,22,6);
+ for(let i=0;i<5;i++) for(let sign of [-1,1]) {
+  const y=4+i*5;
+  for(let k=0;k<12;k++){
+   const x=15+sign*k,t=y-Math.floor(k*.6)+Math.max(0,k-8);
+   R(x,t,2,5,6);R(x,t,2,3,7);if(k<8)R(x,t,2,1,8)
+  }
+ }
+ P(7,31,18,16,11,12,2);P(4,28,24,6,12,13,11);R(10,38,12,2,4);R(14,37,4,4,5)
+ }
+ {
+ const {rect:R,wood:W,panel:P}=group(s,'Writing desk',15,11,9,5);
+ for(let x of [5,58]){W(x,17,9,22);W(x-1,35,11,5)}
+ W(3,15,66,15);W(1,12,70,7);
+ for(let x of [8,27,46]){W(x,19,18,9);R(x+7,22,4,2,5)}
+ P(16,7,18,5,9,10,1);P(19,3,16,5,11,12,1);R(20,9,12,2,5);
+ R(54,6,2,7,4);R(50,11,10,2,4);P(48,0,14,8,7,8,6)
+ }
+ return s
+}
+function stamp(src,r,dst,x,y,skip){
+ for(let j=0;j<r.h*8;j++)for(let i=0;i<r.w*8;i++){
+  const v=src.pixels[index(src,r.x*8+i,r.y*8+j)];
+  if(v||!skip)dst.pixels[index(dst,x*8+i,y*8+j)]=v
+ }
+}
+function room(f,w=32,h=24){
+ const s=blank(w===32?'Study':'Great hall',w,h);
+ const {rect:R,panel:P,wood:W}=art(s,s.bounds);
+ for(let y=0;y<h*8;y+=8)for(let x=0;x<w*8;x+=8){
+  R(x,y,8,8,y<64?9:6);
+  if(y<64){R(x,y,8,1,1);R(x+(y%16?4:0),y,1,8,1);R(x+1,y+1,3,1,10)}
+  else{R(x,y,7,1,1); R(x,y+1,1,7,1);R(x+1,y+1,1,2,7)}
+ }
+ W(0,0,w*8,6);W(0,62,w*8,7);W(0,0,5,h*8);W(w*8-5,0,5,h*8);W(0,h*8-7,w*8,7);
+ for(let x=78;x<w*8-45;x+=64){
+  P(x,13,36,40,10,5,1); R(x+2,36,31,14,7);R(x+5,22,12,2,15);R(x+18,15,2,36,2);
+  R(x+1,32,33,2,2);W(x-3,50,42,6)
+ }
+ let x=w*4-60;
+ P(x,89,120,78,11,13,2);P(x+5,94,110,68,11,4,4);
+ for(let i=0;i<12;i++) for(let j=0;j<12;j++) if(Math.abs(i-6)+Math.abs(j-6)<6)R(x+38+4*i,106+4*j,3,3,12);
+ for(const [n,u,v] of [[0,2,3],[1,15,2],[2,w-8,3],[3,2,h-7],[4,w-6,h-8],[5,11,9]])stamp(f,f.groups[n],s,u,v,true);
+ s.groups.push({name:'Window',...box(9,1,6,7)},{name:'Rug',...box(w/2-8,11,16,10)});
+ return s
+}
+function poses(){
+ const s=blank('Player',12,4);s.poses=true;
+ ['Idle','Step L','Stride','Step R'].forEach((name,i)=>{
+  const {pattern}=group(s,name,i*3,0,3,4);
+  pattern(4,i%2?2:1,[
+  '......555.......','.....55445......','....1444411.....','...166777761....','..16778877661...',
+  '..16777777661...','.1114444444111..','.1445555555441..','..12222222221...','..12344444431...',
+  '..12454144141...','..12454144141...','...1344444431...','....12222221....','...1ccbbbbcc1...',
+  '..19bbccccb991..','.1aa99111199a91.','.19999a99a99991.','.14419aaaa91441.','..111244442111..',
+  '....13355331....','....19999991....','....19911991....',
+  ['....13311331....','...1331..1331...','....13311331....','....1331..1331..'][i],
+  ['...13331.1331...','..13331..1331...','....133113331...','....1331..13331.'][i],
+  ['...12221.12221..','..12221..12221..','....122112221...','...12221..12221.'][i]])
+ });
+ return s
+}
+function coin(){
+ const s=blank('Coin',1,1);
+ art(s,s.bounds).pattern(0,0,['..4444..','.455554.','45544554','45f44554','45544554','45444554','.433334.','..4444..']);
+ return s
+}
+const furn=furniture(),study=room(furn);
+let sets=[furn,study,poses(),coin(),room(furn,40,28)];
+let rooms=[structuredClone(study),blank('Empty room',32,24)],roomId=0,snapshot=null;
+const roomNow=()=>rooms[roomId];
+let current=0,groupIndex=3,tab='Tiles',inspector='groups',tool='tiles',ink=5,grid=true,skip=true;
+let lastView=null;
+let zoom=0,pan={x:0,y:0},drag=null,selection=null,hover=null,space=false;
+let historyBack=[],historyNext=[],version=0,saved=0,serial=0;
+const active=()=>sets[current],target=()=>tab==='Map'?roomNow():active();
+const chosen=()=>groupIndex<0?active().bounds:active().groups[groupIndex];
+const groupName=()=>groupIndex<0?'Whole set':chosen()?.name;
+const note=t=>$('#note').textContent=t;
+const dim=r=>r?r.w+' × '+r.h:'Empty';
+const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const glyph={
+ Tiles:'M3 3H21V21H3Z M12 3V21M3 12H21',Palettes:'M3 4H7V20H3Z M10 4H14V20H10Z M17 4H21V20H17Z',
+ Sprites:'M3 9H15V21H3Z M8 6H18V16M12 3H21V12', Entities:'M4 21V19Q4 13 12 13T20 19V21 M12 3A4 4 0 1 0 12 11A4 4 0 1 0 12 3',
+ Sound:'M2 12H6L9 4L14 20L18 10H22', Map:'M3 5L9 2L15 5L21 2V19L15 22L9 19L3 22Z M9 2V19M15 5V22',
+ Emulator:'M2 3H22V17H2Z M7 21H17M12 17V21',Log:'M4 3H20V21H4Z M8 7H16M8 11H16M8 15H14',
+ Save:'M3 3H17L21 7V21H3Z M7 3V10H16V3M8 21V14H16V21',folder:'M2 6H10L12 9H22V21H2Z M2 10H22',
+ Generator:'M3 21L16 8L13 5L1 18Z M18 2V6 M16 4H20 M17 15H23 M20 12V18',Library:'M3 4H10Q12 4 12 6Q12 4 14 4H21V20H14Q12 20 12 22Q12 20 10 20H3Z M12 6V21',Import:'M4 16V21H20V16 M12 3V16 M7 11L12 16L17 11',
+ undo:'M7 5L2 10L7 15 M3 10H14Q22 10 20 17Q19 20 16 21',redo:'M17 5L22 10L17 15M21 10H10Q2 10 4 17Q5 20 8 21',
+ pencil:'M3 21L4 16L17 3L21 7L8 20Z M14 6L18 10',erase:'M3 15L14 4L21 11L12 20H8Z M9 9L16 16M8 20H21',
+ pixels:'M3 8V3H8 M16 3H21V8 M21 16V21H16 M8 21H3V16 M9 9H15V15H9Z',
+ tiles:'M3 8V3H8 M16 3H21V8 M21 16V21H16 M8 21H3V16 M3 12H21 M12 3V21',
+ fill:'M2 13L12 3L21 12L11 22Z M3 13H20M4 3L12 11 M20 17L22 21H18Z',
+ minus:'M3 12H21',plus:'M3 12H21M12 3V21',fit:'M8 3H3V8 M16 3H21V8 M21 16V21H16 M3 16V21H8',
+ grid:'M3 3H21V21H3Z M9 3V21M15 3V21M3 9H21M3 15H21',
+ pan:'M12 2V22M2 12H22 M9 5L12 2L15 5M9 19L12 22L15 19M5 9L2 12L5 15M19 9L22 12L19 15',
+ group:'M3 3H14V14H3Z M10 10H21V21H10Z M5 8H12 M8.5 5V12',
+ clear:'M4 4L20 20 M4 20L20 4'
+};
+const icon=k=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+glyph[k]+'"/></svg>';
+function button(parent,label,hint,action,opts={}){
+ const b=document.createElement('button'); b.title=hint;b.setAttribute('aria-label',label);
+ if(opts.icon)b.innerHTML=icon(opts.icon);
+ if(!opts.only)b.append(label);
+ b.disabled=!action;
+ if(opts.on)b.className='on';
+ if(action)b.onclick=action;
+ parent.append(b);return b
+}
+function part(node,cls,content=''){
+ const d=document.createElement('div');d.className=cls;d.textContent=content;node.append(d);return d
+}
+function snap(){return structuredClone({sets,rooms,roomId,current,groupIndex,version})}
+function commit(before,msg){
+ historyBack.push(before);if(historyBack.length>40)historyBack.shift();
+ historyNext=[];version=++serial;note(msg);render();
+}
+function restore(from,to){
+ if(!from.length)return;
+ to.push(snap());
+ const s=from.pop();if(s.current!==current)resetView();sets=s.sets;rooms=s.rooms;roomId=s.roomId;current=s.current;groupIndex=s.groupIndex;version=s.version;
+ selection=null;drag=null;hover=null;note(from===historyBack?'Undid last edit':'Redid last edit');render()
+}
+function ask(title,detail,value,verb,action){
+ const d=$('dialog'),n=$('dialog input');
+ $('dialog h2').textContent=title;$('dialog p').textContent=detail;n.value=value;
+ $('dialog button').onclick=()=>d.close();$('dialog .on').textContent=verb;
+ $('dialog form').onsubmit=e=>{e.preventDefault();if(n.value.trim()){d.close();action(n.value.trim())}};
+ d.showModal();n.select()
+}
+function changeSet(n){
+ current=n;groupIndex=-1;selection=null;hover=null;tool='tiles';skip=false;
+ if(tab==='Tiles')resetView();
+ inspector='groups';note('Whole set uses the complete saved rectangle.');render()
+}
+function switchTab(name){
+ if(name===tab)return;
+ if(tab==='Tiles')lastView={current,groupIndex,zoom,pan:{...pan},inspector,tool};
+ tab=name;selection=null;hover=null;resetView();
+ if(tab==='Tiles'&&lastView&&current===lastView.current&&groupIndex===lastView.groupIndex){
+  ({zoom,pan,inspector,tool}=lastView)
+ }
+ if(tab==='Map'){skip=groupIndex>=0;tool='tiles';if(!active().bounds){current=0;groupIndex=-1;skip=false}}
+ $('#work').classList.toggle('map',tab==='Map');
+ note(tab==='Map'?'Choose a group, then click the room to place it.':'Select a region to name a group or draw with Pencil.');
+ render()
+}
+function choose(i){
+ selection=null;groupIndex=i;hover=null;skip=i>=0;tool='tiles';
+ if(tab==='Tiles')resetView()
+ note(groupName()+' · '+dim(chosen())+' tiles');render()
+}
+// Store just the dense, row-major matrix. Each cell in this disposable
+// snapshot contains its 64 palette indices. Production would use SheetCell IDs.
+function pack(s){
+ const r=s.bounds;
+ if(!r)return {name:s.name};
+ const cells=[];
+ for(let y=0;y<r.h;y++)for(let x=0;x<r.w;x++){
+  const cell=new Uint8Array(64);
+  for(let j=0;j<8;j++){
+   const k=index(s,(r.x+x)*8,(r.y+y)*8+j);
+   cell.set(s.pixels.subarray(k,k+8),j*8)
+  }
+  cells.push(cell)
+ }
+ return {name:s.name,poses:s.poses,w:r.w,h:r.h,cells,groups:s.groups.map(g=>({...g,x:g.x-r.x,y:g.y-r.y}))}
+}
+function unpack(data){
+ const s=blank(data.name,data.w,data.h);
+ if(!s.bounds)return s;
+ s.poses=data.poses;
+ data.cells.forEach((cell,i)=>{
+  const x=i%data.w+s.bounds.x,y=Math.floor(i/data.w)+s.bounds.y;
+  for(let j=0;j<8;j++)s.pixels.set(cell.subarray(j*8,j*8+8),index(s,x*8,y*8+j))
+ });
+ s.groups=data.groups.map(g=>({...g,x:g.x+s.bounds.x,y:g.y+s.bounds.y}));
+ return s
+}
+$('#reopen').onclick=()=>{
+ if(!snapshot||saved!==version)return;
+ sets=snapshot.sets.map(unpack);rooms=snapshot.rooms.map(unpack);
+ current=snapshot.current;roomId=snapshot.roomId;groupIndex=-1;selection=null;hover=null;
+ historyBack=[];historyNext=[];resetView();$('#search').value='';
+ note('Reopened the temporary snapshot. The drawing is centered on the canvas.');render()
+};
+function save(){
+ snapshot={sets:sets.map(pack),rooms:rooms.map(pack),current,roomId};
+ saved=version;let r=active().bounds;
+ note((tab==='Map'?'Room saved':r?dim(r)+' tiles · '+r.w*r.h+(r.w*r.h===1?' cell':' cells'):'Empty set')+' · Snapshot kept until reload');
+ render()
+}
+function resetView(){zoom=0;pan={x:0,y:0}}
+function setZoom(delta,x=paper.width/2,y=paper.height/2){
+ const r=layout();
+ if(delta<0&&r.z<=1){resetView();draw();return}
+ const next=Math.min(48,Math.max(1,Math.floor(r.z)+delta));
+ zoom=next;pan={x:x-paper.width/2-(x-r.x)*next/r.z+target().cols*4*next,
+ y:y-paper.height/2-(y-r.y)*next/r.z+target().rows*4*next};
+ draw()
+}
+function stepPose(step){
+ const n=active().groups.length;
+ const next=groupIndex<0?(step>0?0:n-1):(groupIndex+n+step)%n;
+ choose(next);focusArea()
+}
+function focusArea(){
+ if(tab!=='Tiles')return;
+ const r=selection||chosen()&&scale(chosen(),8);
+ if(!r)return;
+ zoom=Math.min(32,Math.max(1,Math.floor(Math.min((paper.width-12)/r.w,(paper.height-12)/r.h))));
+ pan={x:(active().cols*4-r.x-r.w/2)*zoom,y:(active().rows*4-r.y-r.h/2)*zoom};draw()
+}
+function thumbnail(s,r,w,h){
+ const c=surface(w,h);if(!r)return c;
+ const g=c.getContext('2d'),img=imageOf(s),z=Math.min(w/r.w,h/r.h);
+ const a=Math.round(r.w*z),b=Math.round(r.h*z);
+ g.imageSmoothingEnabled=false;g.drawImage(img,r.x*8,r.y*8,r.w*8,r.h*8,Math.floor((w-a)/2),Math.floor((h-b)/2),a,b);return c
+}
+function card(node,s,r,label,on,act,kind){
+ const title=kind==='set'?'Open '+label+' on the canvas':'Select '+label+' as a single group';
+ const b=button(node,label,title,act,{on,only:true});
+ b.append(thumbnail(s,r,kind==='set'?52:39,kind==='set'?44:38));
+ const text=document.createElement('span');text.textContent=label;
+ const sub=document.createElement('small');sub.textContent=dim(r)+(kind==='set'&&r?' tiles':'');text.append(sub);b.append(text)
+}
+function setList(){
+ const node=$('#sets'),offset=node.scrollLeft;node.replaceChildren();
+ sets.forEach((s,i)=>{
+  if(s.name.toLowerCase().includes($('#search').value.toLowerCase()))card(node,s,s.bounds,s.name,i===current,()=>changeSet(i),'set')
+ });
+ if(!node.childElementCount)node.textContent='No matching tile sets';
+ node.scrollLeft=offset
+}
+function groupList(node){
+ const s=active();
+ const c=part(node,'');c.id='catalog';
+ if(!s.bounds){c.textContent='Draw the first tile with Pencil.';return}
+ card(c,s,s.bounds,'Whole set',!selection&&groupIndex===-1,()=>choose(-1));
+ s.groups.forEach((g,i)=>card(c,s,g,g.name,!selection&&i===groupIndex,()=>choose(i)))
+}
+function selectTool(k){
+ if(k!=='pan')selection=null;
+ tool=k;
+ if(k==='pencil'||k==='erase'||k==='pixels')inspector='paint';
+ if(k==='tiles')inspector='groups';
+ note(({pencil:'Drag to draw. The gold bounds expand with your marks.',erase:'Erase pixels. The saved rectangle stays in place.',
+  pixels:'Drag corner to corner, then fill with the current ink.',tiles:'Drag across whole tiles, then name the region or fill it.',pan:'Drag to move the canvas. F returns to the full view.'})[k]);render()
+}
+function tileBox(r){return box(Math.floor(r.x/8),Math.floor(r.y/8),Math.ceil((r.x+r.w)/8)-Math.floor(r.x/8),Math.ceil((r.y+r.h)/8)-Math.floor(r.y/8))}
+function addGroup(){
+ if(!selection||tool!=='tiles')return;
+ const s=active(),r=tileBox(selection);
+ ask('New group',dim(r)+' tiles · The group uses the cells inside this rectangle.','Group '+(s.groups.length+1),'Create',name=>{
+  if(s.groups.some(g=>g.name.toLowerCase()===name.toLowerCase())||name.toLowerCase()==='whole set'){note('Choose a different name for this group.');return}
+  const before=snap();
+  s.bounds=union(s.bounds,r);groupIndex=s.groups.push({name,...r})-1;
+  selection=null;inspector='groups';commit(before,'Created '+name+' · Available in Map')
+ })
+}
+function fill(){
+ if(!selection)return;
+ const before=snap(),s=active(),r=selection;
+ art(s,box(0,0,0,0)).rect(r.x,r.y,r.w,r.h,ink);
+ s.bounds=union(s.bounds,tileBox(r));selection=null;commit(before,'Filled '+dim(r)+' pixels in one edit')
+}
+function renderNav(){
+ const n=$('nav');n.replaceChildren();
+ for(const name of ['Tiles','Palettes','Sprites','Entities','Sound','Map','Emulator','Log']){
+  const enabled=['Tiles','Map'].includes(name);
+  button(n,name,enabled?(name==='Tiles'?'Return to the complete drawing':'Place the chosen group in a room'):'Outside this layout study',enabled?()=>switchTab(name):null,{on:tab===name,icon:name})
+ }
+ part(n,'spacer');
+ button(n,'Save',saved===version?'No pending edits in this preview':'Keep an in-memory snapshot until reload',saved!==version?save:null,{icon:'Save'});
+ button(n,'Open folder','This preview never opens files',null,{icon:'folder'});
+ const rail=$('aside');rail.replaceChildren();
+ for(const [label,k,action] of tab==='Tiles'?[['Editor','Tiles',()=>{resetView();draw()}],['Generator','Generator'],['Library','Library'],['Import','Import']]:
+ [['Visual','Tiles',()=>{resetView();draw()}],['Env.','Library'],['Entities','Entities'],['Select','pixels']]){
+  button(rail,label,action?'Recenter and fit the canvas':'Outside this layout study',action,{icon:k,on:!!action})
+ }
+}
+function toolbar(){
+ const h=$('header');h.replaceChildren();
+ const btn=(k,label,act,on=false)=>button(h,label,label,act,{icon:k,on,only:true});
+ const sep=()=>part(h,'sep');
+ if(tab==='Map'){
+  const sel=document.createElement('select');sel.id='room';sel.title='Choose the destination room';sel.setAttribute('aria-label','Destination room');
+  rooms.forEach((s,i)=>sel.add(new Option('Room · '+s.name,i,false,i===roomId)));
+  sel.onchange=()=>{roomId=+sel.value;hover=null;draw()};h.append(sel)
+ }
+ btn('undo','Undo last edit',historyBack.length?()=>restore(historyBack,historyNext):null);
+ btn('redo','Redo last edit',historyNext.length?()=>restore(historyNext,historyBack):null);sep();
+ if(tab==='Tiles'){
+  for(const [k,name] of [['pencil','Draw with the selected ink'],['erase','Erase without cropping the set'],['pixels','Select a pixel rectangle'],['tiles','Select a tile rectangle']])
+   btn(k,name,()=>selectTool(k),tool===k);
+  btn('fill','Fill the selected rectangle with ink',selection?fill:null);
+  btn('group','Create a group from selected tiles',selection&&tool==='tiles'?addGroup:null);
+  btn('clear','Clear the selection · Esc',selection?clear:null);
+  sep()
+ }
+ btn('pan','Pan the canvas · Space and drag',()=>selectTool('pan'),tool==='pan');
+ btn('minus','Zoom out',()=>setZoom(-1));btn('fit','Fit the full canvas · F',()=>{resetView();draw()});
+ btn('plus','Zoom in',()=>setZoom(1));
+ btn('grid','Toggle tile boundaries',()=>{grid=!grid;toolbar();draw()},grid);
+ if(tab==='Map'){
+  sep();btn('fill','Place selected group',()=>{tool='tiles';toolbar();draw()},tool!=='pan')
+ }
+}
+function summary(node){
+ const s=active(),r=s.bounds;
+ const row=part(node,'row');
+ part(row,'gold',r?'Saved area  '+dim(r)+' tiles':'No saved cells');
+ part(row,'spacer');part(row,'sub',r?r.w*r.h+' cells':'0 cells');
+}
+function inspectorView(){
+ const out=$('article'),old=out.scrollTop;
+ out.replaceChildren();
+ const s=active(),r=chosen(),isMap=tab==='Map';
+ if(isMap){
+  part(out,'sub','Visual layer · Group brush');
+  const dr=part(out,'row'),sel=document.createElement('select');
+  sel.title='Choose the source tile set';sel.setAttribute('aria-label','Source tile set');
+  sets.forEach((a,i)=>{if(a.bounds)sel.add(new Option(a.name,i,false,i===current))});sel.onchange=()=>changeSet(+sel.value);dr.append(sel);
+  groupList(out);
+  if(r){
+   const row=part(out,'row');
+   button(row,'Skip blanks','Leave fully blank source tiles untouched',()=>{skip=true;render()},{on:skip});
+   button(row,'Replace all','Include blank cells when placing the rectangle',()=>{skip=false;render()},{on:!skip});
+   part(out,'sub',r.w>32||r.h>24?'Larger than the room. Choose a smaller group.':groupName()+' · '+dim(r)+' tiles. Click the room to place.');
+  }
+ } else {
+  const tabs=part(out,'tabs');
+  for(let k of ['paint','groups'])button(tabs,k==='paint'?'Colors':'Groups'+(s.groups.length?'  ('+s.groups.length+')':''),k==='paint'?'Choose the ink for drawing or filling':'Browse named rectangles and the whole set',()=>{inspector=k;inspectorView()},{on:inspector===k});
+  if(inspector==='groups'){
+   groupList(out);
+   const row=part(out,'');row.id='actions';
+   const enable=tool==='tiles'&&selection;
+   button(row,'New group',enable?'Name the selected rectangle':'First drag a rectangle with Select tiles',enable?addGroup:null);
+   button(row,'Zoom to',selection?'Frame the current selection':'Frame this group on the canvas',selection||r?focusArea:null);
+   button(row,'To Map','Preview the selected group as a brush',r&&!selection?()=>switchTab('Map'):null);
+   if(r||selection){
+    const area=selection?tileBox(selection):r;
+    const box=part(out,'');box.id='details';
+    box.append(thumbnail(s,area,62,56));
+    const text=part(box,'');
+    const strong=document.createElement('strong');strong.textContent=selection?'Selection':groupName();text.append(strong);
+    part(text,'sub',dim(area)+' tiles · '+dim(scale(area,8))+' px');
+    if(!selection&&s.poses&&groupIndex>=0)part(text,'cyan','Pose · origin at feet')
+   }
+   if(s.poses&&s.groups.length>0&&!selection){
+    const controls=part(out,'row');
+    button(controls,'Previous pose','Inspect the preceding rectangle at the same zoom',()=>stepPose(-1));
+    button(controls,'Next pose','Inspect the following rectangle at the same zoom',()=>stepPose(1))
+   }
+  }else{
+   part(out,'row','Active ink · '+ink.toString(16).toUpperCase());
+   const sw=part(out,'');sw.id='swatches';
+   colors.forEach((c,i)=>{
+    const b=button(sw,'Ink '+i,'Paint with color index '+i,()=>{ink=i;inspectorView();draw()},{on:i===ink,only:true});
+    b.style.background=c;b.innerHTML='<small>'+i.toString(16).toUpperCase()+'</small>';
+   });
+   const row=part(out,'row');
+   button(row,'Fill selection','Use the current ink on all selected pixels',selection?fill:null);
+   button(row,'Zoom to','Fit the selected area or group',r||selection?focusArea:null);
+   part(out,'sub','Click to paint. Use the wheel to zoom at the pointer, or hold Space and drag to pan.');
+   const sum=part(out,'');sum.id='summary';summary(sum)
+  }
+ }
+ out.scrollTop=old;
+ const list=$('#catalog');if(list&&list.querySelector('.on')){const b=list.querySelector('.on');list.scrollTop=Math.max(0,b.getBoundingClientRect().bottom-list.getBoundingClientRect().bottom)}
+}
+function render(){
+ renderNav();toolbar();inspectorView();setList();
+ $('#dirty').textContent=version===saved?'':'Unsaved';
+ $('#reopen').hidden=!snapshot||version!==saved;
+ $('#dockname').textContent=tab==='Map'?'Source tile sets':'Project tile sets';
+ for(const id of ['new','copy','rename'])$('#'+id).hidden=tab==='Map';
+ draw()
+}
+function layout(){
+ const s=target(),w=s.cols*8,h=s.rows*8;
+ const fit=Math.min((paper.width-4)/w,(paper.height-4)/h);
+ const fitScale=fit<1?fit:Math.floor(fit);
+ const z=zoom||fitScale;
+ return {x:Math.round((paper.width-w*z)/2+pan.x),y:Math.round((paper.height-h*z)/2+pan.y),z,w,h}
+}
+function mapBlock(p){
+ const r=chosen();
+ if(!r||!p)return null;
+ const x=r.w===32?0:Math.floor(p.x/8),y=r.h===24?0:Math.floor(p.y/8);
+ return {...box(x,y,r.w,r.h),fits:x+r.w<=32&&y+r.h<=24}
+}
+function draw(){
+ const s=target(),r=s.bounds,m=tab==='Map';
+ const {x,y,z,w,h}=layout(),g=ctx;
+ g.clearRect(0,0,paper.width,paper.height);g.imageSmoothingEnabled=false;
+ function frame(r,c,fill,dashed=false){
+  if(!r)return;
+  const left=x+Math.round(z*r.x),top=y+Math.round(z*r.y),sw=z*r.w,sh=z*r.h;
+  if(fill){g.fillStyle=fill;g.fillRect(left,top,sw,sh)}
+  if(c){g.setLineDash(dashed?[5,3]:[]);g.lineWidth=2;g.strokeStyle=c;g.strokeRect(left,top,sw,sh);g.setLineDash([])}
+ }
+ const rect=box(0,0,w,h);
+ frame(rect,'#384f66','#172534');
+ if(r)frame(scale(r,8),null,colors[0]);
+ g.drawImage(imageOf(s),x,y,w*z,h*z);
+ const lines=(n,c)=>{
+  g.fillStyle=c;
+  for(let i=n;i<w;i+=n)g.fillRect(x+Math.round(i*z),y,1,h*z);
+  for(let j=n;j<h;j+=n)g.fillRect(x,y+Math.round(j*z),w*z,1)
+ };
+ if(grid){if(z>=10)lines(1,'#849cb224');lines(8,m?'#8faaff28':'#a3bad92e')}
+ if(!m){
+  if(r)frame(scale(r,8),'#f5c866',null,true);
+  if(!selection&&groupIndex>=0&&inspector==='groups'){
+   const a=scale(chosen(),8);
+   frame(a,'#63c8ff','#52bdff18');
+   if(s.poses&&z>=3){
+    const px=x+(a.x+a.w/2)*z,py=y+(a.y+a.h-4)*z;
+    g.fillStyle='#ffd065';g.fillRect(px-6,py-1,13,2);g.fillRect(px-1,py-6,2,13)
+   }
+  }
+  if(selection)frame(selection,'#63c8ff','#52bdff34');
+  if(hover&&tool!=='pan'&&!drag)frame(tool==='tiles'?scale(tileBox(box(hover.x,hover.y,1,1)),8):box(hover.x,hover.y,1,1),'#fff','#ffffff20')
+ }else if(hover&&tool!=='pan'){
+  const src=chosen(),b=mapBlock(hover);
+  if(b){
+   if(b.fits){
+    const ghost=structuredClone(s);applyStamp(ghost,b);
+    g.fillStyle=colors[0];g.fillRect(x,y,w*z,h*z);g.drawImage(imageOf(ghost),x,y,w*z,h*z);if(grid)lines(8,'#8faaff28')
+   }
+   frame(scale(b,8),b.fits?'#63c8ff':'#ff7373',b.fits?null:'#ff55554a')
+  }
+ }
+ const zoomText=z<1?Math.round(z*100)+'%':z+'×';
+ $('#caption').innerHTML='<b>'+esc(m?'Room · '+s.name:s.name)+'</b><span class="sub">'+(m?'':'Canvas ')+s.cols+' × '+s.rows+' tiles</span><span id="zoom">'+zoomText+'</span>';
+ const info=$('#info');info.replaceChildren();
+ if(!m)part(info,'gold',r?'Set  '+dim(r)+'  ·  '+r.w*r.h+(r.w*r.h===1?' cell':' cells'):'Set  0 cells');
+ else part(info,'cyan',groupName()+' · '+dim(chosen()));
+ if(selection&&!m)part(info,'cyan',tool==='tiles'?dim(tileBox(selection))+' tiles':dim(selection)+' px');
+ else if(hover)part(info,'sub','Tile '+Math.floor(hover.x/8)+', '+Math.floor(hover.y/8));
+ else if(!m&&groupIndex>=0&&inspector==='groups')part(info,'cyan',groupName()+' · '+dim(chosen()));
+ else part(info,'sub',m?'Click to place':'Wheel to zoom');
+ paper.style.cursor=drag?.pan?'grabbing':space||tool==='pan'?'grab':'crosshair';
+}
+function xy(e){
+ const b=paper.getBoundingClientRect(),l=layout();
+ return {x:Math.floor((e.clientX-b.left-l.x)/l.z),y:Math.floor((e.clientY-b.top-l.y)/l.z)}
+}
+function inRange(p){return p.x>=0&&p.x<target().cols*8&&p.y>=0&&p.y<target().rows*8}
+function mark(p){
+ const s=active(),k=tool==='erase'?0:ink;
+ if(s.pixels[index(s,p.x,p.y)]===k)return;
+ drag.changed=true;
+ s.pixels[index(s,p.x,p.y)]=k;
+ if(k)s.bounds=union(s.bounds,tileBox(box(p.x,p.y,1,1)))
+}
+function progress(e){
+ const p=xy(e);hover=inRange(p)?p:null;
+ if(drag?.pan){
+  const l=layout();
+  pan.x=Math.max(-l.w*l.z/2,Math.min(l.w*l.z/2,drag.pan.x+e.clientX-drag.x));
+  pan.y=Math.max(-l.h*l.z/2,Math.min(l.h*l.z/2,drag.pan.y+e.clientY-drag.y))
+ }else if(drag){
+  p.x=Math.max(0,Math.min(p.x,active().cols*8-1));
+  p.y=Math.max(0,Math.min(p.y,active().rows*8-1));
+  if(drag.before){
+   const dx=p.x-drag.last.x,dy=p.y-drag.last.y,n=Math.max(1,Math.abs(dx),Math.abs(dy));
+   for(let i=0;i<=n;i++)mark({x:Math.round(drag.last.x+dx*i/n),y:Math.round(drag.last.y+dy*i/n)});
+   drag.last=p
+  }else{
+   selection=union(box(drag.start.x,drag.start.y,1,1),box(p.x,p.y,1,1));
+   if(tool==='tiles')selection=scale(tileBox(selection),8)
+  }
+ }
+ draw()
+}
+function place(p){
+ const b=mapBlock(p);
+ if(!b||!b.fits){note('The group must fit inside the room.');return}
+ const before=snap();
+ applyStamp(roomNow(),b);
+ hover=null;commit(before,'Placed '+groupName()+' · Undo reverses the placement.')
+}
+function applyStamp(room,b){
+ const r=chosen();
+ // Skip whole blank cells, never remove individual zero pixels from a stamp.
+ for(let y=0;y<r.h;y++)for(let x=0;x<r.w;x++){
+  const t=box(r.x+x,r.y+y,1,1);
+  let empty=true;
+  for(let j=0;j<8&&empty;j++){
+   let i=index(active(),t.x*8,t.y*8+j);
+   empty=!active().pixels.subarray(i,i+8).some(Boolean)
+  }
+  if(!skip||!empty)stamp(active(),t,room,b.x+x,b.y+y,false)
+ }
+}
+paper.onpointerdown=e=>{
+ if(e.button===2||drag)return;
+ paper.focus();paper.setPointerCapture(e.pointerId);
+ const p=xy(e);
+ if(space||e.button===1||tool==='pan')drag={pan:{...pan},x:e.clientX,y:e.clientY};
+ else if(!inRange(p))return;
+ else if(tab==='Map'){place(p);return}
+ else if(tool==='pencil'||tool==='erase')drag={before:snap(),last:p};
+ else drag={start:p};
+ progress(e)
+};
+paper.onpointermove=progress;
+paper.onpointerleave=()=>{hover=null;draw()};
+paper.onpointerup=e=>{
+ if(!drag)return;
+ progress(e);
+ const d=drag;drag=null;
+ if(d.changed)commit(d.before,'The gold outline shows exactly which cells Save includes.');
+ else{if(selection)note(tool==='tiles'?'New group names this tile rectangle. Esc clears it.':'Choose an ink, then fill the selection.');render()}
+};
+paper.onpointercancel=clear;
+paper.onwheel=e=>{e.preventDefault();if(!drag)setZoom(Math.sign(-e.deltaY),e.offsetX,e.offsetY)};
+function clear(){
+ if(drag?.before)sets=drag.before.sets;
+ if(drag?.pan)pan=drag.pan;
+ selection=null;drag=null;note('Selection cleared');render()
+}
+window.onkeydown=e=>{
+ if($('dialog').open||e.target.matches('input,select'))return;
+ if(e.key==='Escape'){clear();return}
+ if(drag)return;
+ if(e.code==='Space'&&(!e.target.matches('button')||stage.matches(':hover'))){space=true;e.preventDefault();draw()}
+ if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?restore(historyNext,historyBack):restore(historyBack,historyNext)}
+ if(e.key==='f'&&!e.ctrlKey&&!e.metaKey){resetView();draw()}
+};
+window.onkeyup=e=>{if(e.code==='Space'){space=false;draw()}};
+window.onblur=()=>{space=false;if(drag)clear()};
+$('#search').oninput=setList;
+for(const [id,label] of [['new','New'],['rename','Rename'],['copy','Duplicate']]){
+ $('#'+id).onclick=()=>ask(label+' tile set',id==='new'?'Draw anywhere. The first mark starts a 1 × 1 set.':'Give this set a unique project name.',
+ id==='new'?'Untitled':active().name+(id==='copy'?' copy':''),label,name=>{
+  if(sets.some((s,i)=>s.name.toLowerCase()===name.toLowerCase()&&(id!=='rename'||i!==current))){note('That set name is already in use.');return}
+  const before=snap();$('#search').value='';
+  if(id==='rename')active().name=name;
+  else{
+   let s=id==='new'?blank(name):structuredClone(active());s.name=name;sets.push(s);
+   changeSet(sets.length-1);if(id==='new'){tool='pencil';inspector='paint'}
+  }
+  commit(before,id==='new'?'Draw any pixel. Only the touched tile is saved.':name+' · Updated');
+  $('#sets .on')?.scrollIntoView({block:'nearest',inline:'nearest'})
+ })
+}
+function resize(){paper.width=stage.clientWidth;paper.height=stage.clientHeight;draw()}
+const tip=$('#tip');
+document.addEventListener('pointerover',e=>{
+ const el=e.target.closest('[title],[data-tip]');
+ if(!el||!el.title&&!el.dataset.tip)return;
+ el.dataset.tip=el.title||el.dataset.tip;el.removeAttribute('title');
+ tip.textContent=el.dataset.tip;
+ const b=el.getBoundingClientRect();
+ tip.style.left=Math.max(2,Math.min(innerWidth-tip.offsetWidth-4,b.left))+'px';
+ tip.style.top=(b.bottom+tip.offsetHeight+7>innerHeight?b.top-tip.offsetHeight-5:b.bottom+5)+'px'
+});
+document.addEventListener('pointerout',()=>tip.textContent='');
+document.addEventListener('pointerdown',()=>tip.textContent='');
+new ResizeObserver(resize).observe(stage);
+note('Gold shows the saved area. Blue shows the selected group. Edits stay in this preview.');
+render();resize()
+</script>
+</html>

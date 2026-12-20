@@ -21,12 +21,24 @@ const (
 	workspaceDialogWidth      = 560
 	workspaceDialogBodyHeight = 68
 	folderPlaceholder         = "Project folder"
+	folderConfirmHint         = "Open the project in this folder (Enter)"
+	folderCancelHint          = "Return to the current project and keep unsaved edits (Esc)"
+	folderReturnPathHint      = "Return to the folder path and keep unsaved edits (Esc)"
+	replaceConfirmHint        = "Open the selected project without saving current edits (Enter)"
+	closeConfirmHint          = "Close the editor and discard unsaved changes (Enter)"
+	generatorMessage          = "Unsaved changes include the Generator draft."
+	generatorImportMessage    = "Unsaved changes include Generator and artwork import drafts."
+	discardImportHint         = "Discard the artwork draft and keep project edits (Enter)"
+	keepDraftHint             = "Keep editing without discarding changes (Esc)"
 )
 
 var dialogPrompts = [...]ui.DialogPrompt{
-	FolderDialog:  {Title: "Open folder", Confirm: "Open"},
-	ReplaceDialog: {Title: "Open folder and discard changes?", Message: "The current project has unsaved edits.", Confirm: "Discard changes"},
-	CloseDialog:   {Title: "Close and discard changes?", Message: "The current project has unsaved edits.", Confirm: "Discard changes"},
+	FolderDialog:       {Title: "Open folder", Confirm: "Open"},
+	ReplaceDialog:      {Title: "Open folder and discard changes?", Message: "The current project has unsaved edits.", Confirm: "Discard changes"},
+	CloseDialog:        {Title: "Close and discard changes?", Message: "The current project has unsaved edits.", Confirm: "Discard changes"},
+	CloseImportDialog:  {Title: "Close and discard artwork edits?", Message: "The artwork import has unapplied changes.", Confirm: "Discard changes"},
+	CloseBothDialog:    {Title: "Close and discard changes?", Message: "You have unsaved project edits and unapplied artwork changes.", Confirm: "Discard changes"},
+	CancelImportDialog: {Title: "Discard artwork edits?", Message: "The import will be cancelled. Project edits will be kept.", Confirm: "Discard import"},
 }
 var LogFilters = [...]logFilterOption{
 	{ID: "trace", Label: "Trace", Level: LogTrace},

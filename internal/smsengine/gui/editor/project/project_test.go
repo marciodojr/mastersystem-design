@@ -73,3 +73,22 @@ func TestProjectRejectsMissingActorDefinitions(t *testing.T) {
 		t.Fatalf("missing actor library: %v", err)
 	}
 }
+
+func TestNewProjectStoresSheet(t *testing.T) {
+	p, err := Create(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := p.ReadConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	g, _, err := cfg.Graphics()
+	if err != nil {
+		t.Fatal(err)
+	}
+	sheet, ok := g.SheetFor(g.SetForSlot(0).ID)
+	if !ok || sheet.Columns != 1 || sheet.Rows != 1 || sheet.Cells[0].TileID != g.Catalog.Slots[0].ID {
+		t.Fatal("missing initial sheet")
+	}
+}

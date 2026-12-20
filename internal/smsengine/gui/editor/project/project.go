@@ -85,6 +85,9 @@ func main() {
 		return Project{}, err
 	}
 	graphics, sounds := tile.NewProject(), sound.NewLibrary()
+	if err := graphics.EnsureSheets(); err != nil {
+		return Project{}, err
+	}
 	actors := actor.Defaults(len(graphics.Tiles))
 	cfg := Config{
 		ActorLibrary: &actors,
@@ -115,14 +118,14 @@ func (p Project) ReadConfig() (Config, error) {
 	if err != nil {
 		return cfg, err
 	}
-	if err := cfg.ValidateWorkspace(); err != nil {
+	if err := cfg.ValidateArtwork(); err != nil {
 		return cfg, fmt.Errorf("%s: %w", ManifestName, err)
 	}
 	return cfg, nil
 }
 
 func configJSON(cfg Config) ([]byte, error) {
-	if err := cfg.ValidateWorkspace(); err != nil {
+	if err := cfg.ValidateArtwork(); err != nil {
 		return nil, err
 	}
 	data, err := json.MarshalIndent(cfg, "", "  ")

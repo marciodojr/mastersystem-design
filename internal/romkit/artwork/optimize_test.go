@@ -14,8 +14,11 @@ func TestEightOrientations(t *testing.T) {
 	r.Crop.Max.Y = 33
 	r.Rows = 2
 	r.Slot = 1
-	r.Optimize = true
-	result := checkReplay(t, src, nil, r, nil)
+	imported, _, err := ImportSheet(src, r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	result := checkReplay(t, src, nil, imported.Recipe, nil)
 	if result.Usage != (Usage{SourceCells: 8, ExactPatterns: 8, Editable: 1, Generated: 1, Slots: 2, PatternBytes: 64, ExactBytes: 256, SavedBytes: 192}) {
 		t.Fatal(result.Usage)
 	}

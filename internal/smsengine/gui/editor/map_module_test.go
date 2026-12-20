@@ -5,6 +5,7 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/mapui"
 	mapeditor "github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/maps"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
@@ -48,6 +49,7 @@ func TestMapPlacementCancellation(t *testing.T) {
 			w := toolWorkspace(t)
 			defer w.tiles.Dispose()
 			r := &w.Map.Room
+			w.Map.SetPanelSelection("active_group", 0)
 			r.Priority = true
 			at := r.ContentOrigin().Add(image.Pt(2, 2))
 			next := at.Add(image.Pt(r.CellSize(), 0))
@@ -95,5 +97,44 @@ func TestMapPlacementCancellation(t *testing.T) {
 				t.Fatal("redo lost after cancellation")
 			}
 		})
+	}
+}
+
+func TestEmptyMapBrushAndEscape(t *testing.T) {
+	w := toolWorkspace(t)
+	defer w.tiles.Dispose()
+	r := &w.Map.Room
+	at := r.ContentOrigin().Add(image.Pt(2, 2))
+	before := r.Snapshot()
+	empty := func() {
+		t.Helper()
+		if r.BrushName() != "" {
+			t.Fatal("unexpected brush", r.BrushName())
+		}
+		w.Map.UpdateRoom(at, true, true)
+		if r.Placement.Active() {
+			t.Fatal("empty brush started placement")
+		}
+		w.Map.UpdateRoom(at, false, false)
+		if !reflect.DeepEqual(before, r.Snapshot()) || r.History.Len(false) != 0 {
+			t.Fatal("empty brush changed room")
+		}
+	}
+	empty()
+	for _, drag := range []bool{false, true} {
+		if !w.Map.SetPanelSelection("active_group", 0) || r.BrushName() == "" {
+			t.Fatal("cannot select group")
+		}
+		if drag {
+			r.Priority = true
+			w.Map.UpdateRoom(at, true, true)
+			if !r.Placement.Active() {
+				t.Fatal("expected live placement")
+			}
+		}
+		if err := w.dispatch(interaction.Input{Keys: []string{"Escape"}}); err != nil {
+			t.Fatal(err)
+		}
+		empty()
 	}
 }

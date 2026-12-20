@@ -1,37 +1,37 @@
 package tiles
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 
 	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/projectassets"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 )
 
 type tileRemoval struct {
-	set   bool
 	slots []int
 	label string
 }
 
-func (editor *editor) confirmRemoval(set bool) {
-	slot := editor.selectedTile
-	if editor.sheet != nil && len(editor.sheet.layout.Stored) > 0 && !set {
-		editor.report("Use Resize sheet to trim stored artwork.", true)
-		return
+func (editor *editor) confirmRemoval() {
+	selected := editor.activeSet()
+	slots := editor.project.AppendSetSlots(nil, selected.ID, len(editor.project.Tiles))
+	label := fmt.Sprintf("%q", selected.Name)
+	if sheet, ok := editor.project.SheetFor(selected.ID); ok {
+		label += fmt.Sprintf(" (%d × %d tiles)", sheet.Columns, sheet.Rows)
 	}
-	removal := tileRemoval{set: set, slots: []int{slot}, label: fmt.Sprintf("tile %d", slot+1)}
-	if set {
-		selected := editor.activeSet()
-		removal.slots = editor.project.AppendSetSlots(nil, selected.ID, len(editor.project.Tiles))
-		removal.label = fmt.Sprintf("set %q (%d tiles)", selected.Name, len(removal.slots))
-	}
+	removal := tileRemoval{slots: slots, label: label}
 	editor.cancelStroke()
 	editor.removal = &removal
 	prompt := removePrompt
 	prompt.Message = strings.Replace(prompt.Message, "{selection}", removal.label, 1)
-	editor.confirmDialog.Show(prompt)
-	editor.report(interaction.ConfirmationHelp("{confirm} removes. {cancel} cancels. Check numeric ROM references for ")+removal.label+".", false)
+	if len(slots) > 0 {
+		prompt.Message += " " + tileLabels["removal_warning"]
+	}
+	editor.confirmDialog.ShowWrapped(prompt, editor.face, editor.size)
+	editor.report(removal.label+interaction.ConfirmationHelp(" · {confirm} removes · {cancel} cancels"), false)
 }
 
 // CancelRemoval dismisses a pending deletion when leaving Tiles.
@@ -39,12 +39,15 @@ func (editor *editor) CancelRemoval() {
 	if editor.removal != nil {
 		editor.removal = nil
 		editor.confirmDialog.Open = false
-		editor.report("Tile removal canceled.", false)
+		editor.report("Set removal canceled.", false)
 	}
 }
 
 func (editor *editor) removeTiles(slots []int) error {
-	plan, err := projectassets.PlanRemoval(editor.project, slots, editor.previewLayout)
+	plan, err := projectassets.PlanRemoval(editor.project, slots)
+	if errors.Is(err, tile.ErrLastTileSlot) {
+		return errors.New(tileLabels["last_tile_slot"])
+	}
 	if err != nil {
 		return err
 	}
@@ -53,14 +56,14 @@ func (editor *editor) removeTiles(slots []int) error {
 			return err
 		}
 	}
-	editor.project, editor.previewLayout = plan.Project, plan.Preview
+	editor.project = plan.Project
 	if selected, survives := plan.Slot(editor.selectedTile); survives {
 		editor.selectedTile = selected
 	} else {
 		editor.selectedTile = min(editor.selectedTile, len(plan.Project.Tiles)-1)
 	}
 	editor.resetArt()
-	editor.selectFilteredTile()
+	editor.chooseSet(editor.project.SetForSlot(editor.selectedTile).ID)
 	editor.markDirty()
 	return nil
 }

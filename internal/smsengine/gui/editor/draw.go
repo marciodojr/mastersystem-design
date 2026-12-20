@@ -14,13 +14,13 @@ func (w *workspace) Draw(screen *ebiten.Image) {
 	// Let active playback paint its pause badge once before sleeping.
 	ebiten.SetRunnableOnUnfocused(w.Tab == shell.PlayTab && w.play != nil && w.Dialog == shell.NoDialog && ebiten.IsFocused())
 	defer ui.TrackCursor(w.Events.Cursor)()
+	defer theme.DrawHint(screen, w.Face.Source, w.SecondaryToolbar())
 	screen.Fill(theme.Background)
-	if w.placing != nil {
-		w.DrawShell(screen, w.statusBar())
-		w.drawSheetPlacement(screen)
-		w.DrawDialog(screen)
+	if w.folderBrowser != nil {
+		w.drawBrowser(screen, w.folderBrowser)
 		return
 	}
+	generatorDraft := w.tiles != nil && len(w.tiles.GeneratorDraft()) > 0
 	if w.importVisible() {
 		if w.importer.folder == "" {
 			w.DrawShell(screen, w.statusBar())
@@ -34,13 +34,12 @@ func (w *workspace) Draw(screen *ebiten.Image) {
 			}
 			importBorder(screen, focus)
 		}
-		w.DrawDialog(screen)
+		w.DrawDialog(screen, generatorDraft)
 		return
 	}
 	w.DrawShell(screen, w.statusBar())
 	w.DrawWorkspaceToolbar(screen)
-	defer w.DrawDialog(screen)
-	defer w.drawToolbarHint(screen)
+	defer w.DrawDialog(screen, generatorDraft)
 	defer w.drawWorkspaceHistory(screen)
 
 	if active := w.activeEditor(); active != nil {

@@ -17,6 +17,7 @@ func FillRect(screen *ebiten.Image, bounds image.Rectangle, fill color.Color) {
 // DrawPanelSurface draws the shared panel body and header with its configured colors.
 func DrawPanelSurface(screen *ebiten.Image, regions PanelRegions, background, border color.Color) {
 	Pointer(screen, regions.Header)
+	Hint(screen, regions.Header, "Expand or collapse this panel")
 	CursorTarget(screen, regions.Resize, ebiten.CursorShapeEWResize)
 	FillRect(screen, regions.Body, background)
 	FillRect(screen, regions.Header, background)
@@ -78,6 +79,7 @@ func (theme Theme) DrawButton(screen *ebiten.Image, source *text.GoTextFaceSourc
 // DrawButtonState draws a text button using the shared button states.
 func (theme Theme) DrawButtonState(screen *ebiten.Image, source *text.GoTextFaceSource, bounds image.Rectangle, label string, state ButtonState) {
 	foreground := theme.buttonFill(screen, bounds, state)
+	buttonHint(screen, bounds, label, false, state)
 	DrawButtonLabel(screen, source, label, bounds.Min.Add(image.Pt(ButtonPadding, (bounds.Dy()-buttonLineHeight)/2)), foreground)
 }
 
@@ -88,6 +90,7 @@ func (theme Theme) DrawScrollbar(screen *ebiten.Image, bar Scrollbar) {
 	}
 	FillRect(screen, bar.Track, theme.Panel)
 	Pointer(screen, bar.Track)
+	Hint(screen, bar.Track, "Drag the thumb or click the track to scroll")
 	FillRect(screen, bar.Thumb, theme.SecondaryText)
 }
 
@@ -104,6 +107,7 @@ const (
 // DrawCenteredButton draws a centered label with the shared button states.
 func (theme Theme) DrawCenteredButton(screen *ebiten.Image, source *text.GoTextFaceSource, bounds image.Rectangle, label string, state ButtonState, scale float64) {
 	foreground := theme.buttonFill(screen, bounds, state)
+	buttonHint(screen, bounds, label, false, state)
 	drawCenteredButtonLabel(screen, source, bounds, label, foreground, scale)
 }
 
@@ -135,6 +139,7 @@ func (theme Theme) DrawIconButton(screen *ebiten.Image, source *text.GoTextFaceS
 // DrawToolbarButton draws an icon with an optional label below it.
 func (theme Theme) DrawToolbarButton(screen *ebiten.Image, source *text.GoTextFaceSource, bounds image.Rectangle, format ButtonFormat, label string, state ButtonState, icon func(float32, float32, color.Color)) {
 	foreground := theme.buttonFill(screen, bounds, state)
+	buttonHint(screen, bounds, label, format == IconOnly, state)
 	center := bounds.Min.X + bounds.Dx()/2
 	if format == IconOnly {
 		icon(float32(center), float32(bounds.Min.Y+bounds.Dy()/2), foreground)
@@ -145,23 +150,4 @@ func (theme Theme) DrawToolbarButton(screen *ebiten.Image, source *text.GoTextFa
 	icon(float32(center), float32(bounds.Min.Y+iconY), foreground)
 	labelBounds := image.Rect(bounds.Min.X, bounds.Min.Y+labelTop, bounds.Max.X, bounds.Min.Y+labelTop+buttonLineHeight)
 	drawCenteredButtonLabel(screen, source, labelBounds, label, foreground, 1)
-}
-
-// DrawToolbarHint displays the hovered action below the toolbar.
-func (theme Theme) DrawToolbarHint(screen *ebiten.Image, source *text.GoTextFaceSource, toolbar EditorToolbar, cursor image.Point, label string) {
-	if label == "" {
-		return
-	}
-	face := &text.GoTextFace{Source: source, Size: ButtonFontSize}
-	width, _ := text.Measure(label, face, 0)
-	w := min(screen.Bounds().Dx(), int(width)+2*ButtonPadding)
-	x := max(screen.Bounds().Min.X, min(cursor.X-w/2, screen.Bounds().Max.X-w))
-	y := toolbar.Bounds.Max.Y
-	if toolbar.Orientation == ToolbarVertical {
-		x = min(toolbar.Bounds.Max.X, screen.Bounds().Max.X-w)
-		y = max(screen.Bounds().Min.Y, min(cursor.Y-PanelButtonHeight/2, screen.Bounds().Max.Y-PanelButtonHeight))
-	}
-	bounds := image.Rect(x, y, x+w, y+PanelButtonHeight)
-	FillRect(screen, bounds, theme.Canvas)
-	drawCenteredButtonLabel(screen, source, bounds, label, theme.Text, 1)
 }

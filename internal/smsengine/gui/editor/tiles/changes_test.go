@@ -14,7 +14,7 @@ func TestStrokeNotifiesLocalCardsOnlyOnCommit(t *testing.T) {
 	if err := project.CreateSet("Other"); err != nil {
 		t.Fatal(err)
 	}
-	v, err := NewEmbedded(project, nil, t.TempDir(), nil)
+	v, err := NewEmbedded(project, t.TempDir(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -23,18 +23,19 @@ func TestStrokeNotifiesLocalCardsOnlyOnCommit(t *testing.T) {
 	p.publish = true
 	v.refreshLocalTileSet()
 	p.name = "Draft"
-	original, other := &p.locals[0].Tiles[0], &p.locals[1].Tiles[0]
+	original := &p.comparison.set.Patterns[0]
+	other := v.project.PreviewSet(2).Tiles[0]
 	var calls int
 	v.OnTilesChanged(func(c projectassets.TileChange) {
 		calls++
 		if c.Revision != v.EditRevision() || !c.Changed(0) || c.Changed(1) {
 			t.Errorf("wrong revision or pattern: %+v", c)
 		}
-		if p.preview.Tiles[0][3] != 1 {
+		if p.comparison.set.Patterns[0][3] != 1 {
 			t.Error("subscriber missed end of drag")
 		}
 		// Public reads during delivery cannot leak a writable handle.
-		snapshot, _ := v.Snapshot()
+		snapshot := v.Snapshot()
 		snapshot.Tiles[0][0] = 8
 		v.RestoreHistory(history.TileState{Project: snapshot})
 		v.dispatch("clear", v.layout())
@@ -52,7 +53,7 @@ func TestStrokeNotifiesLocalCardsOnlyOnCommit(t *testing.T) {
 			v.CancelGesture()
 		}
 	}
-	if calls != 1 || !v.dirty || v.EditRevision() != 1 || v.project.Tiles[0][0] != 1 || p.name != "Draft" || &p.locals[0].Tiles[0] == original || &p.locals[1].Tiles[0] != other {
+	if calls != 1 || !v.dirty || v.EditRevision() != 1 || v.project.Tiles[0][0] != 1 || p.name != "Draft" || &p.comparison.set.Patterns[0] == original || v.project.PreviewSet(2).Tiles[0] != other {
 		t.Fatal("nested edit, extra refresh or discarded draft")
 	}
 	v.startStroke(image.Point{}, false)
@@ -88,14 +89,14 @@ func TestLibraryChangeKeepsPublicationIndependent(t *testing.T) {
 	p.review = true
 	state.Project.Palette[1] ^= 1
 	v.RestoreHistory(state)
-	if p.review || p.preview.Palette != state.Project.Palette {
+	if p.review || p.comparison.set.Palette != state.Project.Palette {
 		t.Fatal("palette change kept stale publication review")
 	}
 	if err := state.Project.CreateSet("Extra"); err != nil {
 		t.Fatal(err)
 	}
 	v.RestoreHistory(state)
-	if len(p.locals) != 2 || len(p.locals[1].Tiles) != 1 {
+	if src := v.sheetSource(&p.publishBrowser); src.count != 2 || src.active != 0 {
 		t.Fatal("local cards missed a catalog change")
 	}
 }

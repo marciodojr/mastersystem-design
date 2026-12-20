@@ -36,7 +36,6 @@ type Manifest struct {
 	Assets       []Asset                     `json:"assets,omitempty"`
 	Name         string                      `json:"name,omitempty"`
 	Tiles        *tile.Patterns              `json:"tiles,omitempty"`
-	TileLayout   [][]int                     `json:"tileLayout,omitempty"`
 	Tilemap      *[][]tilemap.Cell           `json:"tilemap,omitempty"`
 	Environment  [][]tilemap.EnvironmentCell `json:"environment,omitempty"`
 	Scenery      [][]*tilemap.Cell           `json:"scenery,omitempty"`
@@ -82,7 +81,13 @@ func ParseProject(data []byte) (Manifest, error) {
 	var manifest Manifest
 	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(&manifest); err != nil {
+	// Older version 3 files stored the Generator sample scene. Accept it
+	// only on input so the next save drops it without touching playable rooms.
+	input := struct {
+		*Manifest
+		RetiredLayout [][]int `json:"tileLayout"`
+	}{Manifest: &manifest}
+	if err := decoder.Decode(&input); err != nil {
 		return manifest, fmt.Errorf("read project manifest: %w", err)
 	}
 	if err := decoder.Decode(new(any)); err != io.EOF {

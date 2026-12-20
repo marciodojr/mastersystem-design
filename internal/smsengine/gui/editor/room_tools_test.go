@@ -5,6 +5,7 @@ import (
 	"os"
 	"testing"
 
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
 	mapeditor "github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/maps"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
@@ -210,7 +211,7 @@ func TestHiddenPickupCanMoveWithSpritePreview(t *testing.T) {
 		t.Fatal("missing editing marker or foreground")
 	}
 	at := r.ContentOrigin().Add(image.Pt(6, 8).Mul(r.CellSize())).Add(image.Pt(1, 1))
-	g, _ := w.tiles.Snapshot()
+	g := w.tiles.Snapshot()
 	r.RightClick(at, g)
 	if r.SelectedEntity != "coin-a" {
 		t.Fatalf("selected %q", r.SelectedEntity)
@@ -244,7 +245,7 @@ func TestPaintingAndSelectionTargetsAreIndependent(t *testing.T) {
 	w := toolWorkspace(t)
 	r := &w.Map.Room
 	click := func(p image.Point) { w.Map.UpdateRoom(p, true, true); w.Map.UpdateRoom(p, false, false) }
-	click(mapeditor.InspectorHeader(w.Map.Layout().Painting).Min)
+
 	click(mapPaintTargetBounds(t, w.Map.Layout(), mapeditor.PaintScenery).Min)
 	click(mapToolPoint(t, w.Map.Layout(), mapeditor.SelectCells))
 	if r.SelectionScenery || r.Tool != mapeditor.SelectCells {
@@ -278,12 +279,12 @@ func TestVisualBrushCollapse(t *testing.T) {
 		}
 		click(open)
 		closed := w.Map.Layout()
-		if closed.BrushSection.Dy() != mapeditor.InspectorControl || closed.Painting.Min.Y >= open.Painting.Min.Y {
+		if closed.BrushSection.Dy() != mapeditor.InspectorControl || closed.Visibility.Min.Y >= open.Visibility.Min.Y {
 			t.Fatalf("brush did not release its space at %v", size)
 		}
 		for _, box := range []image.Rectangle{
 			closed.PickerPanel, closed.Picker, closed.Filter, closed.Search, closed.PickerOption(0),
-			closed.TransformButton(0), closed.BrushNavigation(0), closed.BrushField(0, 0),
+			closed.TransformButton(0), closed.PaintTarget(0), closed.PaintTarget(1), closed.PriorityButton(0), closed.PlacementColors().Trigger(), closed.PaletteShortcut(),
 		} {
 			if !box.Empty() {
 				t.Fatalf("collapsed brush retained a hit area %v at %v", box, size)
@@ -530,5 +531,58 @@ func TestMapDragCopiedBlockWithinSelection(t *testing.T) {
 	drag(27)
 	if r.Dirty || len(r.Selection) != 4 {
 		t.Fatal("dragging back to the anchor collapsed the selection")
+	}
+}
+
+func TestBrushIconsStayWithGroupPreview(t *testing.T) {
+	w := openGraphicsFixture(t, "grimoires")
+	w.selectTab(shell.MapTab)
+	r := &w.Map.Room
+	for _, size := range []image.Point{{848, 620}, {1160, 820}} {
+		w.Layout(size.X, size.Y)
+		l := w.Map.Layout()
+		art, info := l.BrushPreview, l.BrushInfo
+		body := ui.LayoutExpansion(l.BrushSection).Content
+		if art.Empty() || art.Max.X != info.Min.X || art.Min.Y != info.Min.Y || art.Max.Y != info.Max.Y || art.Min != body.Min || art.Dx() != body.Dx()/2 || info.Max.X != body.Max.X {
+			t.Fatalf("%v: uneven brush preview %v %v", size, art, info)
+		}
+		grid, skip := l.PickerOption(0), l.PickerOption(1)
+		if grid.Size() != ui.IconOnly.Size() || grid.Min.Y != l.Search.Min.Y || grid.Max.Y != l.Search.Max.Y ||
+			grid.Min.X != l.Search.Max.X+ui.ToolbarButtonGap || !grid.In(l.Clip) || grid.Max.Y >= l.PickerPanel.Min.Y ||
+			skip.Overlaps(l.Filter) || skip.Max.Y >= l.Search.Min.Y {
+			t.Fatal("group search or grid button overlap", size, l.Search, grid, l.Filter, skip)
+		}
+		choices := []image.Rectangle{l.PaintTarget(0), l.PaintTarget(1), l.PriorityButton(0), l.PriorityButton(1)}
+		var transforms []image.Rectangle
+		for i := range mapeditor.Inspector.BrushControls {
+			transforms = append(transforms, l.TransformButton(i))
+		}
+		if choices[0].Min.Y < art.Max.Y || transforms[0].Min.Y-choices[0].Max.Y != ui.ToolbarButtonGap || transforms[0].Max.Y > l.Filter.Min.Y {
+			t.Fatal("brush rows overlap")
+		}
+		for _, row := range [][]image.Rectangle{choices, transforms} {
+			for i, b := range row {
+				if b.Size() != ui.IconOnly.Size() || !b.In(l.BrushSection) || !b.In(l.Clip) || b.Min.Y != row[0].Min.Y || i > 0 && b.Min.X-row[i-1].Max.X != ui.ToolbarButtonGap {
+					t.Fatalf("%v: nonstandard toolbar control %v in %v", size, b, row)
+				}
+			}
+		}
+		click := func(p image.Point) { w.Map.UpdateRoom(p, true, true); w.Map.UpdateRoom(p, false, false) }
+		click(mapPaintTargetBounds(t, l, mapeditor.PaintScenery).Min)
+		hidden, canvasHidden := r.Browser.HideGrid, r.HideGrid
+		click(grid.Min.Add(image.Pt(3, 3)))
+		if r.Browser.HideGrid == hidden || r.HideGrid != canvasHidden || r.Dirty {
+			t.Fatal("group grid toggle changed canvas or project")
+		}
+		click(grid.Min.Add(image.Pt(3, 3)))
+		previous := r.BrushName()
+		w.Map.StepBrush(1, l)
+		if r.BrushName() == previous || r.Tool != mapeditor.PaintScenery || r.Dirty {
+			t.Fatal("group change lost brush layer or changed artwork")
+		}
+		click(mapPaintTargetBounds(t, l, mapeditor.PaintTiles).Min)
+		if r.Tool != mapeditor.PaintTiles || r.Dirty {
+			t.Fatal("base target")
+		}
 	}
 }

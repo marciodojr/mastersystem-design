@@ -30,13 +30,24 @@ type sessionViews struct {
 		ScrollbarGap   int `yaml:"scrollbar_gap"`
 	}
 	Dialogs struct {
-		Width      int
-		BodyHeight int `yaml:"body_height"`
-		Folder     struct {
-			Title, Confirm string
-			Field          struct{ Type, Binding, Placeholder string }
+		Width                  int
+		BodyHeight             int    `yaml:"body_height"`
+		GeneratorMessage       string `yaml:"generator_message"`
+		GeneratorImportMessage string `yaml:"generator_import_message"`
+		Folder                 struct {
+			Title, Confirm, Hint string
+			CancelHint           string `yaml:"cancel_hint"`
+			ReturnPathHint       string `yaml:"return_path_hint"`
+			Field                struct{ Type, Binding, Placeholder string }
 		}
-		Replace, Close dialogPrompt
+		Replace, Close struct{ Title, Message, Confirm, Hint string }
+		CloseImport    dialogPrompt `yaml:"close_import"`
+		CloseBoth      dialogPrompt `yaml:"close_both"`
+		CancelImport   struct {
+			dialogPrompt `yaml:",inline"`
+			Hint         string
+			CancelHint   string `yaml:"cancel_hint"`
+		} `yaml:"cancel_import"`
 	}
 }
 
@@ -63,7 +74,15 @@ func generateSession(data []byte) ([]byte, error) {
 	if d.Width < 320 || d.Width > 824 || d.BodyHeight < 64 || d.BodyHeight > 360 || field.Type != "text_input" || field.Binding != "workspace.folder" {
 		return nil, fmt.Errorf("invalid dialog dimensions or folder input")
 	}
-	for _, label := range []string{d.Folder.Title, d.Folder.Confirm, field.Placeholder, d.Replace.Title, d.Replace.Message, d.Replace.Confirm, d.Close.Title, d.Close.Message, d.Close.Confirm} {
+	if strings.TrimSpace(d.GeneratorMessage) == "" || strings.TrimSpace(d.GeneratorImportMessage) == "" {
+		return nil, fmt.Errorf("missing Generator discard message")
+	}
+	for _, prompt := range []dialogPrompt{d.CloseImport, d.CloseBoth, d.CancelImport.dialogPrompt} {
+		if strings.TrimSpace(prompt.Title) == "" || strings.TrimSpace(prompt.Message) == "" || strings.TrimSpace(prompt.Confirm) == "" {
+			return nil, fmt.Errorf("missing draft confirmation caption")
+		}
+	}
+	for _, label := range []string{d.Folder.Title, d.Folder.Confirm, d.Folder.Hint, d.Folder.CancelHint, d.Folder.ReturnPathHint, field.Placeholder, d.Close.Hint, d.CancelImport.Hint, d.CancelImport.CancelHint, d.Replace.Hint, d.Replace.Title, d.Replace.Message, d.Replace.Confirm, d.Close.Title, d.Close.Message, d.Close.Confirm} {
 		if strings.TrimSpace(label) == "" {
 			return nil, fmt.Errorf("dialog captions must not be empty")
 		}
@@ -89,14 +108,26 @@ const (
  workspaceDialogWidth=%d
  workspaceDialogBodyHeight=%d
  folderPlaceholder=%q
+ folderConfirmHint=%q
+ folderCancelHint=%q
+ folderReturnPathHint=%q
+ replaceConfirmHint=%q
+ closeConfirmHint=%q
+ generatorMessage=%q
+ generatorImportMessage=%q
+ discardImportHint=%q
+ keepDraftHint=%q
 )
 var dialogPrompts = [...]ui.DialogPrompt{
  FolderDialog:{Title:%q,Confirm:%q},
  ReplaceDialog:{Title:%q,Message:%q,Confirm:%q},
  CloseDialog:{Title:%q,Message:%q,Confirm:%q},
+ CloseImportDialog:{Title:%q,Message:%q,Confirm:%q},
+ CloseBothDialog:{Title:%q,Message:%q,Confirm:%q},
+ CancelImportDialog:{Title:%q,Message:%q,Confirm:%q},
 }
 var LogFilters = [...]logFilterOption{
-`, header, e.Padding, e.EmptyMessage, e.MessageInset, f.Width, f.MultiSelect, f.AllLabel, l.LineGap, l.WheelRows, l.ScrollbarWidth, l.ScrollbarGap, d.Width, d.BodyHeight, field.Placeholder, d.Folder.Title, d.Folder.Confirm, d.Replace.Title, d.Replace.Message, d.Replace.Confirm, d.Close.Title, d.Close.Message, d.Close.Confirm)
+`, header, e.Padding, e.EmptyMessage, e.MessageInset, f.Width, f.MultiSelect, f.AllLabel, l.LineGap, l.WheelRows, l.ScrollbarWidth, l.ScrollbarGap, d.Width, d.BodyHeight, field.Placeholder, d.Folder.Hint, d.Folder.CancelHint, d.Folder.ReturnPathHint, d.Replace.Hint, d.Close.Hint, d.GeneratorMessage, d.GeneratorImportMessage, d.CancelImport.Hint, d.CancelImport.CancelHint, d.Folder.Title, d.Folder.Confirm, d.Replace.Title, d.Replace.Message, d.Replace.Confirm, d.Close.Title, d.Close.Message, d.Close.Confirm, d.CloseImport.Title, d.CloseImport.Message, d.CloseImport.Confirm, d.CloseBoth.Title, d.CloseBoth.Message, d.CloseBoth.Confirm, d.CancelImport.Title, d.CancelImport.Message, d.CancelImport.Confirm)
 	levels := map[string]string{"trace": "LogTrace", "debug": "slog.LevelDebug", "info": "slog.LevelInfo", "warning": "slog.LevelWarn", "error": "slog.LevelError"}
 	for _, o := range f.Options {
 		level, ok := levels[o.ID]

@@ -13,12 +13,12 @@ import (
 type View struct{ *editor }
 
 // NewEmbedded opens editable workspace tiles without a separate project file.
-func NewEmbedded(project tile.Project, layout [][]int, sharedDir string, report func(string, bool)) (*View, error) {
+func NewEmbedded(project tile.Project, sharedDir string, report func(string, bool)) (*View, error) {
 	module, err := NewModule()
 	if err != nil {
 		return nil, err
 	}
-	view, err := module.PrepareEmbedded(project, layout, sharedDir, report)
+	view, err := module.PrepareEmbedded(project, sharedDir, report)
 	if err != nil {
 		return nil, err
 	}
@@ -28,39 +28,46 @@ func NewEmbedded(project tile.Project, layout [][]int, sharedDir string, report 
 
 // PrepareEmbedded constructs an inactive session. The host activates it after
 // all project views have been constructed successfully.
-func (m *Module) PrepareEmbedded(project tile.Project, layout [][]int, sharedDir string, report func(string, bool)) (*View, error) {
-	if _, _, err := project.Encode(); err != nil {
+func (m *Module) PrepareEmbedded(project tile.Project, sharedDir string, report func(string, bool)) (*View, error) {
+	if err := project.Validate(); err != nil {
 		return nil, err
-	}
-	if len(layout) > 0 {
-		if _, err := validatePreviewLayout(layout); err != nil {
-			return nil, err
-		}
 	}
 	face, err := ui.DefaultFont()
 	if err != nil {
 		return nil, err
 	}
-	project.EnsureCatalog()
-	return m.prepare(&editor{project: project, face: face, tileSets: assetlibrary.Library{Dir: sharedDir}, notify: report, previewLayout: layout})
+	project = project.Clone()
+	if err := project.EnsureSheets(); err != nil {
+		return nil, err
+	}
+	return m.prepare(&editor{project: project, face: face, tileSets: assetlibrary.Library{Dir: sharedDir}, notify: report})
+}
+
+// SetPalettes attaches the workspace catalog shared with Palettes and Map.
+func (v *View) SetPalettes(p *projectassets.Palettes) {
+	v.palettes = p
+	p.BindSets(&v.project)
+	p.BindSets(&v.tabs.saved)
+}
+
+func (v *View) ArtworkPalette(slot int) tile.PaletteID {
+	return v.activeSet().PaletteIDs[slot]
 }
 
 // Snapshot returns the current editable data for workspace Save.
-func (view *View) Snapshot() (tile.Project, [][]int) {
+func (view *View) Snapshot() tile.Project {
 	if view.changes.Delivering() {
 		state := view.CaptureHistory()
-		return state.Project, state.Layout
+		return state.Project
 	}
-	return view.project, view.previewLayout
+	return view.project
 }
 
 // OnTilesChanged registers a read-only preview callback until Dispose.
 func (view *View) OnTilesChanged(f func(projectassets.TileChange)) { view.changes.Subscribe(f) }
 
-// SetTileChangeHandlers coordinates edits with an embedded workspace.
-func (view *View) SetTileChangeHandlers(swap func(int, int) bool, limit func() int, remap func(projectassets.Removal) error) {
-	view.allowTileSwap = swap
-	view.tileLimit = limit
+// SetTileRemovalHandler coordinates reference changes with an embedded workspace.
+func (view *View) SetTileRemovalHandler(remap func(projectassets.Removal) error) {
 	view.remapTiles = remap
 }
 
@@ -72,6 +79,7 @@ func (view *View) MarkSaved() {
 	if view.changes.Delivering() || view.state == disposed {
 		return
 	}
+	view.tabs.markSaved(view.project)
 	view.dirty = false
 }
 
@@ -80,7 +88,7 @@ func (view *View) HistoryButton(index int) image.Rectangle {
 	toolbar, _ := ui.LayoutWorkspaceToolbar(view.editor.size)
 	slot := historyIndex(index == 1)
 	var bounds image.Rectangle
-	view.visitTools(toolbar, false, func(i int, r image.Rectangle, _ bool) {
+	view.visitTools(toolbar.Bounds.Dx(), func(i int, r image.Rectangle, _ bool) {
 		if i == slot {
 			bounds = r
 		}
@@ -95,21 +103,37 @@ func historyIndex(redo bool) int {
 	return historyOps.index("undo")
 }
 
-func (view *View) HistoryLabel(redo bool) string {
-	return historyOps[historyIndex(redo)].label
+func (view *View) HistoryLabel(redo, enabled, search bool) string {
+	op := historyOps[historyIndex(redo)]
+	if enabled && search {
+		return tileLabels["search_"+op.id]
+	}
+	if !enabled && (!view.HasTextFocus() || view.SearchFocused()) {
+		return tileLabels["empty_"+op.id]
+	}
+	return op.label
 }
 
-// OnImportArtwork routes the left rail and Set menu to the workspace's import review.
-func (v *View) OnImportArtwork(open func()) { v.importArtwork = open }
+// OnImportArtwork routes the left rail and Set toolbar to the workspace's import review.
+func (v *View) OnImportArtwork(open func(), canResume func() bool) {
+	v.importArtwork = open
+	v.canResumeImport = canResume
+}
 
 func ImportLabel(id string) string { return importerOps[importerOps.index(id)].label }
 
+func ImportHint(id string) string { return importerOps[importerOps.index(id)].hint }
+
+// ActiveSheet returns the visible sheet ID.
+func (v *View) ActiveSheet() tile.SetID {
+	if v.sheet == nil {
+		return 0
+	}
+	return v.sheet.layout.Set
+}
+
 func (v *View) RevealImportedSet(id tile.SetID) {
 	v.selectMode(tileModeEditor)
-	v.showRoom = false
-	v.tileFilter.Set = id
-	v.browser.query = ""
-	if !v.openSheet(id) {
-		v.resetArt()
-	}
+	v.RestoreSheetQuery("")
+	v.chooseSet(id)
 }

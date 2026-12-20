@@ -2,6 +2,7 @@ package assetlibrary
 
 import (
 	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
@@ -127,6 +128,40 @@ func TestSecondaryPreviewPublication(t *testing.T) {
 		}
 		if _, err := lib.LoadTileSet(entries[0]); err == nil {
 			t.Fatal("accepted obsolete or incomplete preview pair")
+		}
+	}
+}
+
+func TestSheetPublicationAndMissingLayout(t *testing.T) {
+	lib := Library{Dir: t.TempDir()}
+	p := tile.NewProject()
+	p.Tiles = make([]tile.Tile, 9)
+	if err := lib.PublishTileSet("Strip", p); err != nil {
+		t.Fatal(err)
+	}
+	entries, err := lib.TileSets()
+	if err != nil {
+		t.Fatal(err)
+	}
+	entry := entries[0]
+	saved, err := lib.ReadTileSetLayout(entry, p.Tiles)
+	if err != nil || saved == nil || saved.Columns != 8 || saved.Rows != 2 || saved.Padding != 7 {
+		t.Fatal("missing saved layout", err)
+	}
+	if err = os.Remove(filepath.Join(lib.Dir, tileSets, entry.ID, "layout.json")); err != nil {
+		t.Fatal(err)
+	}
+	loaded, err := lib.LoadTileSet(entry)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, ok := loaded.SheetFor(loaded.SetForSlot(0).ID)
+	if !ok || s.Columns != saved.Columns || s.Rows != saved.Rows || s.Padding != saved.Padding {
+		t.Fatal("preview and import differ")
+	}
+	for i, c := range s.Cells {
+		if c.TileID != loaded.Catalog.Slots[i].ID {
+			t.Fatal("changed slot order")
 		}
 	}
 }

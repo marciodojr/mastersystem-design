@@ -3,102 +3,22 @@ package editor
 import (
 	"fmt"
 	"image"
-	"os"
+
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 
+	"github.com/marciodojr/mastersystem-design/internal/edit"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/artwork"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/tiles"
 )
 
-func (a *artImport) browse(folder string) {
-	entries, err := os.ReadDir(folder)
-	if err != nil {
-		if a.folder == "" {
-			a.folder = folder
-			a.files = nil
-			a.first = 0
-		}
-		a.browseMessage = err.Error()
-		return
-	}
-	a.browseMessage = "No PNG or WebP files here. Open another folder or choose Up."
-	a.folder = folder
-	a.fileFocus = 0
-	a.first = 0
-	a.files = nil
-	for _, entry := range entries {
-		ext := strings.ToLower(filepath.Ext(entry.Name()))
-		if !entry.IsDir() {
-			if ext != ".png" && ext != ".webp" {
-				continue
-			}
-			a.browseMessage = "Scroll to browse PNG and WebP files"
-		}
-		a.files = append(a.files, entry)
-	}
-}
-
-func (w *workspace) fileInput(in interaction.Input, l importLayout) {
-	a := w.importer
-	c := in.Cursor
-	n := l.files.Dy() / 36
-	a.first = max(0, min(len(a.files)-n, a.first-int(in.WheelY)*3))
-	// Up and Cancel precede the file rows in the built-in browser.
-	count := len(a.files) + 2
-	step := importStep(in)
-	if step == 0 {
-		step = importDirection(in).Y
-	}
-	if step != 0 {
-		a.fileFocus = (a.fileFocus + step + count) % count
-		if row := a.fileFocus - 2; row >= 0 {
-			a.first = max(0, min(row, max(a.first, row-n+1)))
-		}
-		return
-	}
-	index := -1
-	if in.Pressed("cancel") {
-		index = 1
-	} else if in.Left.Clicked {
-		switch {
-		case c.In(l.controls["up"]):
-			index = 0
-		case c.In(l.controls["pickerCancel"]):
-			index = 1
-		case c.In(l.files):
-			row := (c.Y - l.files.Min.Y) / 36
-			if row < n {
-				index = a.first + row + 2
-			}
-		}
-	} else if importActivate(in) {
-		index = a.fileFocus
-	}
-	if index < 0 || index >= count {
-		return
-	}
-	switch index {
-	case 0:
-		a.browse(filepath.Dir(a.folder))
-		return
-	case 1:
-		w.cancelArtworkPicker()
-		return
-	}
-	file := a.files[index-2]
-	path := filepath.Join(a.folder, file.Name())
-	if file.IsDir() {
-		a.browse(path)
-		return
-	}
-	w.selectArtwork(path)
-}
-
 func (a *artImport) resetGrid() {
+	a.importDraft = importDraft{}
 	a.edits = nil
 	a.pixel = image.Point{}
 	a.zoom = 0
@@ -146,19 +66,36 @@ func (w *workspace) editGrid(in interaction.Input, l importLayout) {
 		a.drag = c.Sub(bounds.Min.Sub(l.grid.Min))
 		return
 	}
-	if in.WheelY != 0 {
+	if x, y, zoom := in.CanvasWheelAt(c, l.grid); zoom != 0 {
 		step := 2
-		if in.WheelY < 0 {
+		if zoom < 0 {
 			step = -2
 		}
 		a.zoom = max(1, min(48, z+step))
 		a.pan = c.Sub(l.grid.Min).Sub(c.Sub(bounds.Min).Mul(a.zoom).Div(z))
 		return
+	} else if x != 0 || y != 0 {
+		offset := ui.ScrollCanvas(l.grid.Min.Sub(bounds.Min), bounds.Size().Sub(l.grid.Size()), x, y)
+		a.pan = image.Point{}.Sub(offset)
+		return
 	}
 	if !a.enabled("grid") || !in.Left.Clicked || !c.In(bounds) {
 		return
 	}
-	w.usePixelTool(c.Sub(bounds.Min).Div(z))
+	a.pixel = c.Sub(bounds.Min).Div(z)
+	if a.selecting() {
+		// Keep the pixel selection and tool until the tile preview commits.
+		a.rangeSelection = a.tool == "selectPixels" && in.Held("tile.range_selection")
+		a.selectionToggle = !a.rangeSelection && in.Held("tile.toggle_selection")
+		a.selectionAnchor = a.pixel
+		a.previewSelection(a.pixel)
+		return
+	}
+	if a.tool == "erase" && in.Left.Down {
+		a.erasing = map[image.Point]bool{a.pixel: true}
+		return
+	}
+	w.usePixelTool(a.pixel)
 }
 
 func (a *artImport) pixelIndex(p image.Point) byte {
@@ -175,23 +112,45 @@ func (w *workspace) usePixelTool(p image.Point) {
 		a.tool = "pencil"
 		return
 	}
-	count := len(a.edits)
-	a.edits = slices.DeleteFunc(a.edits, func(e artwork.Correction) bool { return e.X == p.X && e.Y == p.Y })
-	if a.tool != "erase" {
-		a.edits = append(a.edits, artwork.Correction{Pixel: artwork.Pixel{X: p.X, Y: p.Y, Index: a.ink}, Scope: "local"})
-	} else if count == len(a.edits) {
+	if a.selecting() {
+		a.selectionToggle = false
+		a.selectionAnchor = p
+		a.previewSelection(p)
+		a.commitSelection()
 		return
 	}
+	before := a.snapshot()
+	ink := a.ink
+	if a.tool == "erase" {
+		ink = 0
+	}
+	a.edits = slices.DeleteFunc(a.edits, func(e artwork.Correction) bool { return e.X == p.X && e.Y == p.Y })
+	a.edits = append(a.edits, artwork.Correction{Pixel: artwork.Pixel{X: p.X, Y: p.Y, Index: ink}, Scope: "local"})
+	a.record(before)
 	w.previewImport()
 }
 
 func (w *workspace) updateImport(in interaction.Input) {
 	a := w.importer
-	l := a.layout(w.Size)
 	if a.folder != "" {
-		w.fileInput(in, l)
+		folder, browser := a.folder, layoutBrowser(w.Size)
+		switch action, path := a.fileBrowser.update(in, browser); action {
+		case browserStay:
+			// A child entry can occupy the same row as its parent folder.
+			if in.Left.Clicked && in.Cursor.In(browser.files) && a.folder != folder {
+				w.dismissClick.Start(time.Now(), in.Cursor)
+			}
+		case browserCancel:
+			if in.Left.Clicked && in.Cursor.In(browser.cancel) {
+				w.dismissClick.Start(time.Now(), in.Cursor)
+			}
+			w.cancelArtworkPicker()
+		case browserSelect:
+			w.selectArtwork(path)
+		}
 		return
 	}
+	l := a.layout(w.Size)
 	if a.replace.Open {
 		if importStep(in) != 0 {
 			a.cancelFocused = !a.cancelFocused
@@ -213,6 +172,56 @@ func (w *workspace) updateImport(in interaction.Input) {
 	if a.cropping != nil {
 		w.updateCrop(in, l)
 		return
+	}
+	if a.erasing != nil {
+		if in.Pressed("cancel") || a.review == nil {
+			a.erasing = nil
+			return
+		}
+		b, z := a.gridBounds(l.grid)
+		if in.Cursor.In(b.Intersect(l.grid)) {
+			p := in.Cursor.Sub(b.Min).Div(z)
+			edit.GridLine(a.pixel, p, func(q image.Point) { a.erasing[q] = true })
+			a.pixel = p
+		}
+		if !in.Left.Down {
+			a.fillCells(a.erasing, 1, 0, false)
+			a.erasing = nil
+			w.previewImport()
+		}
+		return
+	}
+	if !a.selectionPreview.Empty() {
+		modifier := interaction.Gesture("tile.toggle_selection")
+		if a.rangeSelection {
+			modifier = "tile.range_selection"
+		}
+		if in.CancelGesture(modifier) {
+			a.cancelSelectionPreview()
+			return
+		}
+		b, z := a.gridBounds(l.grid)
+		if in.Cursor.In(b.Intersect(l.grid)) {
+			a.previewSelection(in.Cursor.Sub(b.Min).Div(z))
+		}
+		if !in.Left.Down {
+			a.commitSelection()
+		}
+		return
+	}
+	if len(a.selection) > 0 && in.Pressed("cancel") {
+		a.clearSelection()
+		return
+	}
+	if a.fields[a.focus] == nil {
+		for _, id := range []string{"undo", "redo"} {
+			if in.Pressed(interaction.Shortcut(id)) {
+				if a.enabled(id) {
+					w.restoreDraft(id == "redo")
+				}
+				return
+			}
+		}
 	}
 	if in.Left.Clicked && in.Cursor.In(tiles.ImportButton(l.rail)) {
 		a.replace.Show(tiles.ReplaceImportPrompt())
@@ -259,6 +268,24 @@ func (w *workspace) updateImport(in interaction.Input) {
 			}
 		}
 		action = a.focus
+	} else if a.fields[a.focus] == nil && in.Pressed("tile.import.erase") && a.enabled("erase") {
+		action = "erase"
+	} else if a.fields[a.focus] == nil && in.Pressed("tile.import.select_all") && a.enabled("grid") {
+		step := a.selectionStep()
+		a.selection = edit.GridSelection(nil, image.Rectangle{Max: a.review.Grid.Bounds().Size().Div(step)}, false)
+		return
+	} else if a.fields[a.focus] == nil && in.Pressed("tile.import.clear") && a.enabled("clear") {
+		action = "clear"
+	} else if a.fields[a.focus] == nil && in.Pressed("tile.import.line") && a.enabled("line") {
+		action = "line"
+	} else if a.fields[a.focus] == nil && in.Pressed("tile.import.wand") && a.enabled("wand") {
+		action = "wand"
+	} else if a.fields[a.focus] == nil && a.enabled("fillSelection") && (in.Pressed("tile.import.fill") || (in.Pressed("confirm") && (a.focus == "grid" || a.focus == ""))) {
+		action = "fillSelection"
+	} else if a.fields[a.focus] == nil && in.Pressed("tile.import.select") && a.enabled("selectPixels") {
+		action = "selectPixels"
+	} else if a.fields[a.focus] == nil && in.Pressed("tile.import.select_tiles") && a.enabled("selectTiles") {
+		action = "selectTiles"
 	} else if a.fields[a.focus] != nil {
 		if in.Pressed("confirm") {
 			w.previewImport()
@@ -272,14 +299,22 @@ func (w *workspace) updateImport(in interaction.Input) {
 				}
 				return
 			}
+			previous := a.focus
 			a.moveCursor(delta, l)
+			if a.focus != previous {
+				a.revealControl(a.layout(w.Size), a.focus)
+			}
 		}
 		if importActivate(in) {
 			action = a.focus
 		}
 	}
 	if action == "cancel" || in.Pressed("cancel") {
-		w.closeImport()
+		if a.changed() {
+			w.showDialog(shell.CancelImportDialog)
+		} else {
+			w.closeImport()
+		}
 		return
 	}
 	for id, f := range a.fields {
@@ -300,20 +335,41 @@ func (w *workspace) updateImport(in interaction.Input) {
 		}
 	}
 	switch action {
+	case "undo", "redo":
+		w.restoreDraft(action == "redo")
+		return
+	case "fillSelection", "clear":
+		index := a.ink
+		if action == "clear" {
+			index = 0
+		}
+		a.fillCells(a.selection, a.selectionStep(), index, action == "fillSelection" && in.Shift)
+		w.previewImport()
+		return
 	case "original", "indexed":
 		a.showOriginal = action == "original"
 		return
 	case "settings", "info", "colors", "destination":
 		a.collapsed[action] = !a.collapsed[action]
 		return
-	case "pencil", "erase", "pick":
+	case "pencil", "erase", "pick", "selectPixels", "selectTiles", "line", "wand":
+		oldStep := a.selectionStep()
+		if action == "selectTiles" || action == "selectPixels" {
+			a.tileSelection = action == "selectTiles"
+		}
 		a.tool = action
+		if !a.selecting() || oldStep != a.selectionStep() {
+			a.clearSelection()
+		}
 		return
 	case "crop":
 		a.cropping = &cropSelection{rect: a.crop, focus: 2}
 		return
 	case "uncrop":
 		w.commitCrop(a.sampledSource.Bounds())
+		return
+	case "origins":
+		a.showOrigins = !a.showOrigins
 		return
 	case "lines":
 		a.hideGrid = !a.hideGrid
@@ -381,12 +437,8 @@ func (w *workspace) updateImport(in interaction.Input) {
 		a.slot = 0
 	case "palette1":
 		a.slot = 1
-	case "background":
-		a.background = a.ink
-	case "exact":
-		a.exact = !a.exact
-	case "optimize":
-		a.optimize = !a.optimize
+	case "sprite":
+		a.sprite = !a.sprite
 	case "base":
 		a.layer = "base"
 	case "scenery":
@@ -394,11 +446,17 @@ func (w *workspace) updateImport(in interaction.Input) {
 	case "none":
 		a.layer = ""
 	case "reset":
+		before := a.snapshot()
 		a.edits = nil
+		a.record(before)
 		a.focus = "grid"
 	case "scene":
 		if in.Left.Clicked {
-			a.placement = in.Cursor.Sub(l.scene.Min).Div(8)
+			at := in.Cursor.Sub(l.scene.Min).Div(8)
+			if a.destinationHint(at) != "" {
+				return
+			}
+			a.placement = at
 		}
 		a.fields["x"].value = fmt.Sprint(a.placement.X)
 		a.fields["y"].value = fmt.Sprint(a.placement.Y)

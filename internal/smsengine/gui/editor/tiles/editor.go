@@ -1,11 +1,8 @@
 package tiles
 
 import (
-	"fmt"
 	"image"
-	"slices"
-
-	editorview "github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/view"
+	"time"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
@@ -21,43 +18,49 @@ import (
 // tileSession holds one view's interaction state across mode switches.
 // Generated definitions are shared. Project data and undo history belong to the editor.
 type tileSession struct {
-	art                   artwork
-	clip                  patch
-	stroke                stroke
-	tool, tip             string
-	overflow, edgesHidden bool
-	canvasPan             ui.CanvasPan
-	pixelOffset           image.Point
-	zoomShift             image.Point
-	pixelScroll           ui.CanvasScroll
-	secondary             byte
-	colors                colorPanel
-	browser               browserState
-	docks                 [3]dock
-	setLibrary            tileSetLibraryPanel
-	generation            terrainPanel
-	previewOffset         image.Point
-	showRoom              bool
-	selectedTile          int
-	tileFilter            editorview.TileSetFilter
-	selectedColor         byte
-	gesture               edit.Gesture
-	gridHidden            bool
-	zoomStep              int
-	roomZoom              int
-	roomScroll            ui.CanvasScroll
-	lastCell              image.Point
+	tileSelection bool
+	brushSize     int
+	art           artwork
+	clip          patch
+	stroke        stroke
+	tool          string
+	sheetGuides
+	canvasPan     ui.CanvasPan
+	pixelOffset   image.Point
+	growth        map[tile.SetID]image.Rectangle
+	panned        bool
+	zoomShift     image.Point
+	zoomAnchor    zoomAnchor
+	pixelScroll   ui.CanvasScroll
+	secondary     byte
+	colors        colorPanel
+	browser       browserState
+	tabs          sheetTabs
+	docks         [3]dock
+	setLibrary    tileSetLibraryPanel
+	generation    generatorPanel
+	selectedTile  int
+	selectedColor byte
+	gesture       edit.Gesture
+	zoomStep      int
+	lastCell      image.Point
 }
 
 type editor struct {
 	arrangementImage *ebiten.Image
 	arrangement      *tile.Sheet
-	sizing           bool
-	sheetName        string
-	placeSheet       func(tile.SetID, image.Rectangle, map[image.Point]bool)
+	resizeRejected   bool
+	resizeAtLimit    bool
+	resizeDrag       resizeDrag
+	openPalette      func(slot, ink int)
+	palettes         *projectassets.Palettes
 	importArtwork    func()
+	canResumeImport  func() bool
+	recordSearch     func(func(bool))
+	recordDraft      func(func(bool))
+	typing           interaction.TextRun
+	groups           groupBrowser
 	sheet            *sheetView
-	checkSheet       func(tile.Project) (string, error)
 	Events           interaction.Input
 	tileSession
 	module        *Module
@@ -69,15 +72,13 @@ type editor struct {
 	size          image.Point
 	setName       *setNameEdit
 	removal       *tileRemoval
+	removalCancel interaction.DismissClick
 	notify        func(string, bool)
 	cursor        image.Point
 	project       tile.Project
 	tileSets      assetlibrary.Library
 	face          *text.GoTextFaceSource
-	previewLayout [][]int
-	browserBuffer [tile.MaxTiles]int
-	allowTileSwap func(from, to int) bool
-	tileLimit     func() int
+
 	remapTiles    func(projectassets.Removal) error
 	dirty         bool
 	confirmDialog ui.ConfirmDialog
@@ -90,9 +91,12 @@ func (editor *editor) Layout(width, height int) (int, int) {
 	return editor.size.X, editor.size.Y
 }
 
+// HasProjectEdits excludes uncommitted text drafts from Save eligibility.
+func (e *editor) HasProjectEdits() bool { return e.dirty }
+
 // HasUnsavedChanges reports whether replacing the view could discard edits.
 func (editor *editor) HasUnsavedChanges() bool {
-	return editor.dirty || editor.setName != nil
+	return editor.dirty || len(editor.generation.draft) > 0 || editor.setName != nil || (editor.sheet != nil && editor.sheet.pendingPrefix != nil)
 }
 
 // UpdateAt routes pointer coordinates relative to the editor surface.
@@ -100,6 +104,7 @@ func (editor *editor) UpdateAt(x, y int) error {
 	if editor.state != active || editor.changes.Delivering() {
 		return nil
 	}
+	editor.Events = editor.removalCancel.Filter(time.Now(), editor.Events)
 	cursor := image.Pt(x, y)
 	editor.cursor = cursor
 	if editor.arrangement != nil {
@@ -107,17 +112,32 @@ func (editor *editor) UpdateAt(x, y int) error {
 		return nil
 	}
 	if editor.confirmDialog.Open {
-		action := editor.confirmDialog.Update(editor.Events, editor.size, cursor, editor.Events.Left.Clicked)
+		var action ui.DialogAction
+		if editor.sheet != nil && editor.sheet.palettePreview {
+			action = editor.paletteDialog(editor.layout()).Action(editor.Events, cursor, editor.Events.Left.Clicked)
+			if action != ui.DialogPending {
+				editor.confirmDialog.Open = false
+			}
+		} else {
+			action = editor.confirmDialog.Update(editor.Events, editor.size, cursor, editor.Events.Left.Clicked)
+		}
 		if d := editor.sheet; d != nil && d.pending != nil {
 			if action == ui.DialogConfirm {
-				editor.commitSheet(*d.pending)
+				if d.pendingStatus != "" {
+					editor.commitSheetWithStatus(*d.pending, d.pendingStatus)
+				} else {
+					editor.commitSheet(*d.pending)
+				}
 			} else if action == ui.DialogCancel {
-				editor.reloadSheet()
+				editor.cancelSheetPreview()
 			}
 			return nil
 		}
 		switch action {
 		case ui.DialogCancel:
+			if editor.removal != nil && editor.Events.Left.Clicked && cursor.In(editor.confirmDialog.Dialog.Cancel) {
+				editor.removalCancel.Start(time.Now(), editor.Events.Cursor)
+			}
 			editor.CancelRemoval()
 		case ui.DialogConfirm:
 			if editor.removal != nil {
@@ -135,13 +155,26 @@ func (editor *editor) UpdateAt(x, y int) error {
 	}
 	layout := editor.layout()
 	clicked := editor.Events.Left.Clicked
-	if editor.colors.previews.open {
-		editor.previewInput(clicked)
+	if editor.generation.open && (editor.generation.stroke.Active() || editor.generation.inspector.menuID != "") {
+		editor.updateGeneration(layout, clicked)
+		return nil
+	}
+	if editor.colors.choices.open {
+		editor.updateChoices(clicked)
 		return nil
 	}
 	if editor.gesture.Active() {
-		if editor.Events.Pressed("cancel") {
+		cancel := editor.Events.Pressed("cancel")
+		if editor.stroke.rangeSelection {
+			cancel = editor.Events.CancelGesture("tile.range_selection")
+		} else if editor.selecting() {
+			cancel = editor.Events.CancelGesture("tile.toggle_selection")
+		}
+		if cancel {
 			editor.cancelStroke()
+			if editor.tool == "pencil" {
+				editor.report(tileLabels["stroke_cancelled"], false)
+			}
 			return nil
 		}
 		held := editor.Events.Left.Down
@@ -152,19 +185,26 @@ func (editor *editor) UpdateAt(x, y int) error {
 			return nil
 		}
 		p, inside := layout.cell(cursor)
-		editor.gesture.Route(editor.state == active, held, p, inside && p != editor.lastCell && editor.module.tools[editor.tool].Drag)
+		drag := inside && (editor.region().occupied(p) || editor.canGrow()) && p != editor.lastCell && editor.module.tools[editor.tool].Drag
+		// The release frame may be the first sample at the final cell.
+		if !held && drag {
+			editor.dragStroke(p)
+		}
+		editor.gesture.Route(editor.state == active, held, p, drag)
 		return nil
 	}
 	if editor.docks[editor.mode()].resizing {
 		editor.dockInput(layout, false)
 		return nil
 	}
+	if editor.mode() == tileModeEditor && editor.browser.menu == "" && editor.groupInput(layout, clicked) {
+		return nil
+	}
 	if editor.mode() == tileModeEditor && editor.browserInput(layout, clicked) {
 		return nil
 	}
-	if editor.overflow {
-		editor.toolbarInput(layout, clicked)
-		return nil
+	if clicked && editor.generation.typing && !cursor.In(layout.inspector) {
+		editor.generation.blur()
 	}
 	if clicked && editor.clickMode(cursor, layout) {
 		return nil
@@ -176,34 +216,12 @@ func (editor *editor) UpdateAt(x, y int) error {
 	return nil
 }
 
-func (editor *editor) moveTile(destination int) {
-	tiles := editor.project.Tiles
-	if destination < 0 || destination >= len(tiles) {
-		return
+func (editor *editor) markDirty() {
+	if editor.palettes != nil {
+		editor.palettes.BindSets(&editor.project)
 	}
-	from := editor.selectedTile
-	if editor.allowTileSwap != nil && !editor.allowTileSwap(from, destination) {
-		editor.report("A room tile must stay within the first 448 patterns.", true)
-		return
-	}
-	editor.project.SwapTiles(from, destination)
-	for _, row := range editor.previewLayout {
-		for column, slot := range row {
-			switch slot {
-			case from:
-				row[column] = destination
-			case destination:
-				row[column] = from
-			}
-		}
-	}
-	editor.selectedTile = destination
-	editor.resetArt()
-	editor.markDirty()
-	editor.report(fmt.Sprintf("Moved tile %d to position %d", from+1, destination+1), false)
+	editor.setModified(true)
 }
-
-func (editor *editor) markDirty() { editor.setModified(true) }
 
 func (editor *editor) setModified(dirty bool) {
 	editor.dirty = dirty
@@ -212,6 +230,7 @@ func (editor *editor) setModified(dirty bool) {
 }
 
 func (e *editor) advanceRevision() {
+	e.typing.End()
 	e.editRevision++
 	if !e.gesture.Active() {
 		e.changes.Commit(e.project, e.editRevision)
@@ -222,13 +241,13 @@ func (editor *editor) confirmRemovalAccepted() {
 	removal := editor.removal
 	editor.removal = nil
 	editor.confirmDialog.Open = false
-	if removal.set && len(removal.slots) == 0 {
+	if len(removal.slots) == 0 {
 		if err := editor.project.RemoveStoredSet(editor.activeSet().ID); err != nil {
 			editor.report(err.Error(), true)
 			return
 		}
 		editor.resetArt()
-		editor.tileFilter.Set = 0
+		editor.chooseSet(editor.project.Catalog.Sets[0].ID)
 		editor.markDirty()
 	} else if err := editor.removeTiles(removal.slots); err != nil {
 		editor.report(err.Error(), true)
@@ -242,33 +261,5 @@ func (editor *editor) report(message string, failed bool) {
 	editor.failed = failed
 	if editor.notify != nil && message != "" {
 		editor.notify(message, failed)
-	}
-}
-
-func (editor *editor) browserSlots() []int {
-	return editor.project.AppendSetSlots(editor.browserBuffer[:0], editor.tileFilter.Set, tile.MaxTiles)
-}
-
-func (editor *editor) selectFilteredTile() {
-	slots := editor.browserSlots()
-	if len(slots) == 0 {
-		editor.tileFilter.Set = 0
-		return
-	}
-	if !slices.Contains(slots, editor.selectedTile) {
-		editor.selectedTile = slots[0]
-	}
-}
-
-func (editor *editor) navigateTiles(delta int, move bool) {
-	slots := editor.browserSlots()
-	index := slices.Index(slots, editor.selectedTile)
-	next := index + delta
-	if move {
-		if index >= 0 && next >= 0 && next < len(slots) {
-			editor.moveTile(slots[next])
-		}
-	} else if len(slots) > 0 {
-		editor.selectedTile = slots[min(max(0, next), len(slots)-1)]
 	}
 }

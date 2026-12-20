@@ -21,7 +21,6 @@ func (v *View) Activate() {
 	}
 	first := v.state == prepared
 	v.state = active
-	v.refreshPreviews()
 	if first && generatedDefaultTileMode != tileModeEditor {
 		v.selectMode(generatedDefaultTileMode)
 	}
@@ -54,12 +53,14 @@ func (v *View) Dispose() {
 		v.changes.Close()
 	}
 	v.notify = nil
-	v.checkSheet = nil
-	v.placeSheet = nil
+	v.recordSearch = nil
+	v.recordDraft = nil
 	v.Deactivate()
+	v.groups.Dispose()
+	v.groups = groupBrowser{}
 	v.sheet = nil
 	v.state = disposed
-	v.allowTileSwap, v.tileLimit, v.remapTiles = nil, nil, nil
+	v.remapTiles = nil
 	v.commands = command.Registry[*editorLayout]{}
 	for i := len(v.module.factories) - 1; i >= 0; i-- {
 		if release := v.panels[v.module.factories[i].ID].dispose; release != nil {
@@ -70,13 +71,38 @@ func (v *View) Dispose() {
 	v.tileSession = tileSession{}
 }
 
+// CancelGeneratorStroke abandons only an unfinished draft placement on focus loss.
+func (v *View) CancelGeneratorStroke() bool {
+	if !v.generation.stroke.Active() {
+		return false
+	}
+	v.generation.stroke.Cancel()
+	return true
+}
+
 // CancelGesture releases an unfinished canvas edit when a host modal takes input.
 func (v *View) CancelGesture() {
+	v.generation.stroke.Cancel()
+	v.generation.inspector.menuID = ""
+	v.resizeDrag = resizeDrag{}
 	v.cancelStroke()
-	if v.sheet != nil && v.sheet.pending != nil {
-		v.confirmDialog.Open = false
-		v.reloadSheet()
+	v.colors.choices.open = false
+	v.cancelSheetPreview()
+}
+
+// A host prompt and the preview's Cancel button must return the same draft.
+func (e *editor) cancelSheetPreview() {
+	if e.sheet == nil || e.sheet.pending == nil {
+		return
 	}
+	e.confirmDialog.Open = false
+	if draft := e.sheet.pendingPrefix; draft != nil {
+		e.setName = draft
+	}
+	if e.sheet.boundsPreview {
+		e.report("Bounds unchanged.", false)
+	}
+	e.reloadSheet()
 }
 
 // CommitGesture finishes a stroke before the host snapshots the project for Save.

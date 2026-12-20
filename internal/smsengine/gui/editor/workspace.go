@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 	"image"
 	"log/slog"
 	"os"
@@ -34,19 +35,21 @@ type workspace struct {
 	Map     mapeditor.Editor
 	History history.Session
 
-	placing    *sheetPlacement
-	importer   *artImport
-	libraryDir string
-	project    project.Project
-	name       string
-	tileModule *tileeditor.Module
-	tiles      *tileeditor.View
-	sound      *soundeditor.View
-	play       *desktop.Playback
-	playingROM []byte
-	canvas     *ebiten.Image
-	palettes   palettes.Editor
-	actors     actorview.State
+	importer      *artImport
+	folderPicker  *desktopPicker
+	folderBrowser *fileBrowser
+	dismissClick  interaction.DismissClick
+	libraryDir    string
+	project       project.Project
+	name          string
+	tileModule    *tileeditor.Module
+	tiles         *tileeditor.View
+	sound         *soundeditor.View
+	play          *desktop.Playback
+	playingROM    []byte
+	canvas        *ebiten.Image
+	palettes      palettes.Editor
+	actors        actorview.State
 }
 
 const (
@@ -114,18 +117,41 @@ func (w *workspace) Layout(width, height int) (int, int) {
 	return w.Size.X, w.Size.Y
 }
 
-func (w *workspace) Update() error {
-	if ebiten.IsWindowBeingClosed() && w.Dialog != shell.CloseDialog {
-		w.QueuedBuild, w.BuildStatusDrawn = shell.NoBuild, false
-		w.closeImport()
-		if !w.hasUnsavedChanges() {
-			return ebiten.Termination
-		}
-		w.showDialog(shell.CloseDialog)
+func (w *workspace) requestClose() error {
+	if w.Dialog.Closing() {
 		return nil
+	}
+	w.QueuedBuild, w.BuildStatusDrawn = shell.NoBuild, false
+	w.cancelFolderPicker()
+	w.folderBrowser = nil
+	projectDirty := w.hasUnsavedChanges()
+	draftDirty := w.importer.changed()
+	switch {
+	case draftDirty && projectDirty:
+		w.showDialog(shell.CloseBothDialog)
+	case draftDirty:
+		w.showDialog(shell.CloseImportDialog)
+	case projectDirty:
+		w.showDialog(shell.CloseDialog)
+	default:
+		return ebiten.Termination
+	}
+	return nil
+}
+
+func (w *workspace) Update() error {
+	if ebiten.IsWindowBeingClosed() && !w.Dialog.Closing() {
+		return w.requestClose()
 	}
 	// The final frame on focus loss must not dispatch editor input.
 	if !ebiten.IsFocused() {
+		if w.tiles != nil && w.tiles.CancelGeneratorStroke() {
+			w.History.Cancel(w.historyKind())
+		}
+		if a := w.importer; a != nil {
+			a.erasing = nil
+		}
+
 		if w.Tab == shell.PlayTab && w.play != nil {
 			return w.play.Update(false)
 		}
@@ -135,17 +161,25 @@ func (w *workspace) Update() error {
 }
 
 func (w *workspace) dispatch(events interaction.Input) error {
+	events = w.dismissClick.Filter(time.Now(), events)
 	w.Events = events
+	if w.folderPicker != nil {
+		w.pollFolderPicker()
+		return nil
+	}
 	if w.Dialog != shell.NoDialog {
+		if events.Left.Clicked && events.Cursor.In(w.DialogLayout().Cancel) {
+			w.dismissClick.Start(time.Now(), events.Cursor)
+		}
 		w.PointerClaimed = w.Events.Left.Down
 		return w.UpdateDialog(w.Events.Cursor, w.Events.Left.Clicked)
 	}
-	if w.QueuedBuild != shell.NoBuild {
-		w.runQueuedBuild()
+	if w.folderBrowser != nil {
+		w.updateFolderBrowser()
 		return nil
 	}
-	if w.placing != nil {
-		w.updateSheetPlacement()
+	if w.QueuedBuild != shell.NoBuild {
+		w.runQueuedBuild()
 		return nil
 	}
 	// The desktop chooser owns input while the current Tiles view stays visible.
@@ -162,12 +196,16 @@ func (w *workspace) dispatch(events interaction.Input) error {
 		w.updateImport(events)
 		return nil
 	}
-	if !w.hasTextFocus() {
-		for _, action := range shell.Actions {
-			if w.Events.Pressed(interaction.Shortcut(action.Action)) {
-				w.runShellAction(action)
-				return nil
-			}
+	// Search is transient. Route Save before the key can reach the query.
+	textFocused := w.hasTextFocus()
+	searchFocused := w.Tab == shell.TilesTab && w.tiles != nil && w.tiles.SearchFocused()
+	for _, action := range shell.Actions {
+		if textFocused && !(searchFocused && action.Action == "project.save") {
+			continue
+		}
+		if events.Pressed(interaction.Shortcut(action.Action)) {
+			w.runShellAction(action)
+			return nil
 		}
 	}
 	cursor := w.Events.Cursor
@@ -176,7 +214,7 @@ func (w *workspace) dispatch(events interaction.Input) error {
 	if w.Tab == shell.TilesTab {
 		pressed = pressed || w.Events.Right.Down
 	}
-	if !w.hasTextFocus() && !pressed && w.Tab != shell.MapTab {
+	if w.historyInputAllowed() && !pressed && w.Tab != shell.MapTab {
 		if redo, ok := w.Events.HistoryShortcut(); ok {
 			w.restore(redo)
 			return nil
@@ -202,7 +240,8 @@ func (w *workspace) dispatch(events interaction.Input) error {
 		clicked = clicked || w.Events.Right.Clicked || len(w.Events.Keys) > 0
 	}
 	kind := w.historyKind()
-	if w.startsEdit(clicked) {
+	typingSearch := kind == history.Tiles && w.tiles != nil && w.tiles.SearchFocused() && !pressed
+	if !typingSearch && w.startsEdit(clicked) {
 		w.History.Begin(kind)
 	}
 	if !pressed {
@@ -256,6 +295,7 @@ func (w *workspace) stopSound() {
 }
 
 func (w *workspace) finish(err error) error {
+	w.cancelFolderPicker()
 	w.closeImport()
 	w.deactivateEditor()
 	if w.tiles != nil {
@@ -276,9 +316,13 @@ func (w *workspace) closePlayback() error {
 func (w *workspace) reportSave() {
 	if err := w.save(); err != nil {
 		w.Logs.Event(slog.LevelError, "PROJECT", "Project save failed", slog.String("error", err.Error()))
+		if errors.Is(err, os.ErrPermission) {
+			w.Logs.Latest.Footer = "Save failed — permission denied. Check folder access."
+		}
 		return
 	}
-	w.Logs.Success("PROJECT", "Project saved", slog.String("name", w.name))
+	w.Logs.Success("PROJECT", "Project saved", slog.String("name", w.name), slog.String("path", w.project.Manifest))
+	w.Logs.Latest.Footer = "Project saved · " + w.project.Manifest
 }
 
 // runQueuedBuild waits for Draw to present progress before compiling.
@@ -362,6 +406,7 @@ func (w *workspace) startPlayback(rom []byte, message string) error {
 func (w *workspace) bindEditors() {
 	w.State.HasUnsavedChanges = w.hasUnsavedChanges
 	w.State.Open = w.open
+	w.State.DiscardImport = w.closeImport
 	w.State.Event = w.Logs.Event
 
 	w.State.Playing = func() bool { return w.play != nil && !w.play.Paused() }
@@ -371,9 +416,18 @@ func (w *workspace) bindEditors() {
 	w.Map.Palettes = &w.palettes
 	w.Map.ReadConfig = w.project.ReadConfig
 	w.Map.Graphics = w.tiles.Snapshot
-	w.Map.SelectedTile = w.tiles.SelectedTile
+	w.Map.BrushConfig = w.sheetConfig
+	w.Map.CommitBrush = w.commitMapBrush
 	w.Map.Warn = w.Logs.Warn
 
-	w.Map.InstallPalettes = w.installPalettes
+	w.Map.OpenPalette = func(slot, ink int) {
+		w.selectTab(shell.PalettesTab)
+		w.palettes.FocusInk(w.palettes.Catalog.Index(w.palettes.Catalog.Slots[slot]), ink)
+	}
+	w.Map.AdoptArtwork = func(set tile.TileSet) {
+		w.selectTab(shell.PalettesTab)
+		w.palettes.ComparePair(set.PaletteIDs)
+	}
+	w.Map.KeepAdapted = w.keepAdapted
 	w.History.Source = projectState{w}
 }

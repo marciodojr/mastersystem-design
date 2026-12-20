@@ -8,16 +8,18 @@ import (
 
 // TextInput holds interaction state for a single-line field. The caller owns its value.
 type TextInput struct {
-	focused       bool
-	caret, anchor int
-	dragging      bool
-	lastClick     time.Time
-	clickPoint    image.Point
-	activity      time.Time
+	focused        bool
+	shortcutLetter rune
+	caret, anchor  int
+	dragging       bool
+	lastClick      time.Time
+	clickPoint     image.Point
+	activity       time.Time
 }
 
 // Focus places the caret at the end when opening an inline editor.
 func (field *TextInput) Focus(value string) {
+	field.shortcutLetter = 0
 	field.focused = true
 	field.caret = len([]rune(value))
 	field.anchor = field.caret
@@ -54,7 +56,7 @@ func (field *TextInput) Pointer(in Input, bounds image.Rectangle, value string, 
 		}
 		now := time.Now()
 		delta := in.Cursor.Sub(field.clickPoint)
-		if now.Sub(field.lastClick) < 400*time.Millisecond && delta.X*delta.X+delta.Y*delta.Y <= 16 {
+		if withinDoubleClick(now.Sub(field.lastClick), delta) {
 			field.SelectAll(value)
 			return
 		}
@@ -92,6 +94,21 @@ func (field *TextInput) Edit(in Input, value string, maxLength int, accept func(
 	if !field.focused {
 		return value, false
 	}
+	// A delayed desktop update may batch auto-repeats with modifier release.
+	// Only discard the shortcut letter on that update without a new key.
+	if !in.Primary || in.Alt {
+		if !in.Alt && len(in.Keys) == 0 && field.shortcutLetter != 0 {
+			for len(in.Text) > 0 && unicode.ToLower(in.Text[0]) == field.shortcutLetter {
+				in.Text = in.Text[1:]
+			}
+		}
+		field.shortcutLetter = 0
+	}
+	// A platform can report the printable key together with a history chord.
+	// Fields without their own history must still consume that key.
+	if _, ok := in.HistoryShortcut(); ok {
+		return value, true
+	}
 	if in.Pressed("cancel") || in.Pressed("confirm") {
 		field.Blur()
 		return value, true
@@ -114,8 +131,14 @@ func (field *TextInput) Edit(in Input, value string, maxLength int, accept func(
 		}
 	}
 	switch {
+	case in.Pressed("text.copy"):
+		// Desktop input may include the shortcut letter as typed text.
+		return value, true
 	case in.Pressed("text.select_all"):
 		field.SelectAll(value)
+		if in.Primary && len(in.Text) > 0 {
+			field.shortcutLetter = unicode.ToLower(in.Text[0])
+		}
 		return value, true
 	case nav.Pressed("text.left"):
 		if start != end && !in.Shift {
@@ -143,6 +166,11 @@ func (field *TextInput) Edit(in Input, value string, maxLength int, accept func(
 			end = min(len(characters), end+1)
 		}
 		remove(start, end)
+	}
+	// Held shortcuts can repeat printable text after the initial key event.
+	// Keep clipboard input and AltGr (Ctrl+Alt) text available.
+	if in.Primary && !in.Alt && !in.Pressed("text.paste") {
+		in.Text = nil
 	}
 	for _, char := range in.Text {
 		if unicode.IsControl(char) || accept != nil && !accept(char) {

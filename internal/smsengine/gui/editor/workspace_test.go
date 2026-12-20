@@ -35,7 +35,7 @@ func TestGeneratedShellActionsDispatch(t *testing.T) {
 	w.Tab = shell.LogTab
 	w.Map.Room = mapeditor.Room{Dirty: true}
 	w.bindEditors()
-	w.tiles, err = tileeditor.NewEmbedded(tile.NewProject(), nil, "", nil)
+	w.tiles, err = tileeditor.NewEmbedded(tile.NewProject(), "", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -55,8 +55,9 @@ func TestGeneratedShellActionsDispatch(t *testing.T) {
 		t.Fatal("disabled Restart changed the status")
 	}
 	w.selectTab(shell.LogTab)
-	if !w.click(shell.ActionRects(initialWidth)[1].Min) || w.Dialog != shell.FolderDialog {
-		t.Fatal("Open folder action did not open the folder dialog")
+	t.Setenv("PATH", t.TempDir()) // Exercise the built-in folder browser on every host.
+	if !w.click(shell.ActionRects(initialWidth)[1].Min) || w.folderBrowser == nil {
+		t.Fatal("Open folder action did not open the folder browser")
 	}
 }
 
@@ -159,17 +160,6 @@ func entityPoint(t *testing.T, w *workspace, l mapeditor.Layout, kind string) im
 	return image.Point{}
 }
 
-func mapBrushPoint(t *testing.T, layout mapeditor.Layout, attribute mapeditor.MapBrushAttribute, value int) image.Point {
-	t.Helper()
-	for row, control := range mapeditor.Inspector.BrushAttributes {
-		if control.Attribute == attribute {
-			return layout.BrushField(row, value).Min
-		}
-	}
-	t.Fatalf("Brush attribute %v is missing", attribute)
-	return image.Point{}
-}
-
 func TestWorkspaceRoomPaintSaveAndBuild(t *testing.T) {
 	root := t.TempDir()
 	example := filepath.Join("..", "..", "..", "..", "romkit", "examples", "gopickuproom")
@@ -227,12 +217,15 @@ func TestWorkspaceRoomPaintSaveAndBuild(t *testing.T) {
 	}
 
 	w.selectTab(shell.MapTab)
-	click(layout.Picker.Min.Add(image.Pt(layout.PickerCell, 0)))
+	w.Map.Room.Search = "Gold coin"
+	w.Map.Room.FilterPicker()
+	click(layout.Picker.Min)
 	click(layout.TransformButton(3).Min)
 	click(layout.TransformButton(2).Min)
 	click(layout.TransformButton(0).Min)
-	click(mapBrushPoint(t, layout, mapeditor.BrushPriority, 1))
-	click(mapBrushPoint(t, layout, mapeditor.BrushPalette, 1))
+	click(layout.PriorityButton(1).Min)
+	click(layout.PlacementColors().Trigger().Min)
+	click(layout.PlacementColors().Row(2).Min)
 	click(at(1, 1))
 	painted := tilemap.Cell{Tile: 1, Transform: tilemap.FlipHorizontal, Palette: 1, Priority: true}
 
@@ -260,7 +253,7 @@ func TestWorkspaceRoomPaintSaveAndBuild(t *testing.T) {
 		t.Fatal("attempting to place on a solid cell changed the map")
 	}
 	click(at(1, 1))
-	graphics, _ := w.tiles.Snapshot()
+	graphics := w.tiles.Snapshot()
 	w.Map.Room.RightClick(at(1, 1), graphics)
 	selected := w.Map.Room.SelectedEntity
 	w.Map.Room.MoveEntity = true

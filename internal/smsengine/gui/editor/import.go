@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
@@ -35,36 +36,39 @@ const (
 )
 
 type artImport struct {
-	collapsed     map[string]bool
-	tool          string
-	hideGrid      bool
-	showOriginal  bool
-	sampledSource image.Image
-	crop          image.Rectangle
-	cropping      *cropSelection
-	uncroppedSize image.Point
+	initial importSettings
+	fileBrowser
+	importDraft
+	collapsed       map[string]bool
+	tool            string
+	hideGrid        bool
+	showOrigins     bool
+	gridOverlayZoom int
+	gridOrigins     bool
+	showOriginal    bool
+	sampledSource   image.Image
+	crop            image.Rectangle
+	cropping        *cropSelection
+	uncroppedSize   image.Point
 
 	replace                  ui.ConfirmDialog
 	cancelFocused            bool
 	panel                    ui.PanelState
 	hidden                   bool
-	picker                   *artworkPicker
+	picker                   *desktopPicker
 	fields                   map[string]*importField
 	focus                    string
 	pixel, placement         image.Point
-	fileFocus                int
 	path                     string
 	sourceSize               image.Point
 	lockRatio                bool
 	sliding                  string
 	layer                    string
-	slot, ink, background    byte
-	native, exact, optimize  bool
+	slot, ink                byte
+	sprite                   bool
+	native                   bool
 	resized                  image.Point
 	edits                    []artwork.Correction
-	folder, browseMessage    string
-	files                    []os.DirEntry
-	first                    int
 	message                  string
 	zoom                     int
 	pan, drag                image.Point
@@ -89,16 +93,26 @@ func (w *workspace) startImport() {
 	}
 	w.importer = &artImport{}
 	w.importer.chooseArtwork(w.project.Root)
+	// The built-in picker can expose a file row under the opening click.
+	if w.importer.folder != "" && w.Events.Left.Clicked {
+		w.dismissClick.Start(time.Now(), w.Events.Cursor)
+	}
 }
 
 // A review has one fixed source. Start with fresh settings and no picker state.
 func (w *workspace) selectArtwork(path string) {
-	a := &artImport{tool: "pencil", collapsed: map[string]bool{"info": true}, path: path, lockRatio: true, focus: "name", optimize: true, ink: 1, fields: map[string]*importField{
+	a := &artImport{tool: "pencil", collapsed: map[string]bool{"info": true}, path: path, lockRatio: true, focus: "name", ink: 1, fields: map[string]*importField{
 		"name": {}, "columns": {}, "rows": {}, "x": {value: "0"}, "y": {value: "0"},
 	}}
 	previous := w.importer
 	w.importer = a
 	w.previewImport()
+	if previous != nil && previous.path == "" && previous.folder != "" && a.sourceSize == (image.Point{}) {
+		w.importer = previous
+		previous.browseMessage = fmt.Sprintf("Could not open %s. Choose another PNG or WebP. %s", filepath.Base(path), a.message)
+		w.Logs.Notifier("TILES")(previous.browseMessage, true)
+		return
+	}
 	if previous != nil && previous.path != "" {
 		if a.review == nil {
 			w.importer = previous
@@ -113,6 +127,7 @@ func (w *workspace) selectArtwork(path string) {
 		message := fmt.Sprintf("Opened %s for import · %d × %d tiles", filepath.Base(path), size.X, size.Y)
 		w.Logs.Success("TILES", message)
 	}
+	a.initial = a.settings()
 	a.fields["name"].Focus(a.fields["name"].value)
 }
 
@@ -124,7 +139,7 @@ func (w *workspace) closeImport() {
 		w.importer.invalidate()
 	}
 	w.importer = nil
-	w.PointerClaimed = true
+	w.PointerClaimed = w.Events.Left.Down
 }
 
 func (a *artImport) invalidate() {
@@ -197,19 +212,27 @@ func (w *workspace) planImport() (*project.ArtworkReview, error) {
 		a.crop = image.Rectangle{Max: a.sourceSize}
 		a.setSize(fitArtwork(a.sourceSize, roomSize))
 	}
-	g, layout := w.tiles.Snapshot()
-	cfg, err := w.sheetConfig(g, layout)
+	g := w.tiles.Snapshot()
+	cfg, err := w.sheetConfig(g)
 	if err != nil {
 		return nil, err
 	}
 	return project.ReviewArtwork(cfg, data, project.ArtworkImport{
 		Recipe: artwork.Recipe{
 			Crop: a.crop, Name: a.fields["name"].value, Columns: a.number("columns"), Rows: a.number("rows"),
-			Slot: a.slot, Background: &a.background, Native: a.native, ExactGrid: !a.native && a.exact,
-			Optimize: a.optimize, Corrections: a.edits,
+			Slot: a.paletteSlot(), Sprite: a.sprite, Background: new(byte), Native: a.native,
+			Corrections: a.edits,
 		},
 		Room: w.Map.Rooms.Active, Layer: a.layer, X: a.number("x"), Y: a.number("y"),
 	})
+}
+
+// Keep the background palette choice while sprite conversion is active.
+func (a *artImport) paletteSlot() byte {
+	if a.sprite {
+		return 1
+	}
+	return a.slot
 }
 
 func (a *artImport) canApply() bool {
@@ -235,12 +258,12 @@ func (w *workspace) applyImport() error {
 	if selected < 0 {
 		selected = w.tiles.SelectedTile()
 	}
-	_, layout := w.tiles.Snapshot()
-	commit, err := w.tiles.PrepareRestore(history.TileState{Project: graphics, Layout: layout, Selected: selected})
+	commit, err := w.tiles.PrepareRestore(history.TileState{Project: graphics, Selected: selected})
 	if err != nil {
 		return err
 	}
 	before := w.History.Checkpoint(history.Tiles)
+	before.ImportQuery = w.tiles.SheetQuery()
 	if len(plan.Changes) > 0 {
 		room := &w.Map.Room
 		room.ClearHistory()
@@ -249,7 +272,8 @@ func (w *workspace) applyImport() error {
 	}
 	commit(false)
 	w.tiles.RevealImportedSet(plan.SetID)
-	w.History.Record(history.Tiles, *before)
+	w.tiles.SetSpritePreview(a.sprite)
+	w.History.RecordImport(*before, plan.SetID)
 	w.closeImport()
 	w.Logs.Success("TILES", fmt.Sprintf("Imported %s · %d cells changed · %d slots free", plan.Name, len(plan.Changes), plan.Budget.Remaining))
 	return nil

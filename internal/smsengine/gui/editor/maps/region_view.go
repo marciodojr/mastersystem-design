@@ -14,7 +14,7 @@ import (
 )
 
 func (s toolBox) Transform(i int) image.Rectangle {
-	return inspectorCell(s.Body, s.Body.Max.Y-28, 28, i, len(Inspector.BrushControls))
+	return iconRow(s.Body, s.Body.Max.Y-ui.IconOnlyButtonSize, i, len(Inspector.BrushControls))
 }
 
 func (r *Room) AttributeChoices() []string {
@@ -119,6 +119,7 @@ func (w *Editor) drawRegionSection(v *ebiten.Image, s toolBox) {
 		for i, c := range s.Controls {
 			active := c.ID == "visual" && !state.NoVisual || c.ID == "environment" && state.Environment || c.ID == "entities" && state.Entities
 			w.inspectorButton(v, s.Control(i), c.Label, active, true)
+			ui.Hint(v, s.Control(i), "Toggle "+c.Label+" for selection operations")
 		}
 	case "clipboard":
 		w.toolButtons(v, s, "", count > 0)
@@ -158,13 +159,19 @@ func (w *Editor) drawRegionSection(v *ebiten.Image, s toolBox) {
 				name := keep
 				if i < 2 {
 					name = c.Choices[i]
+					if c.Attribute == BrushPalette {
+						name = w.Palettes.SlotLabel(i)
+					}
 				}
-				w.inspectorButton(v, s.Attribute(row, i, len(choices)), name, active == value, visual)
+				choice := s.Attribute(row, i, len(choices))
+				w.inspectorButton(v, choice, w.Short(name, choice.Dx()-8), active == value, visual)
+				ui.Hint(v, s.Attribute(row, i, len(choices)), c.Label+" for selected tiles · "+name)
 			}
 		}
 		for i, c := range s.Controls {
 			if c.ID == "apply" {
 				w.inspectorButton(v, s.Control(i), c.Label, false, visual && state.Attributes != [2]string{})
+				ui.Hint(v, s.Control(i), "Update palette and priority for the selected tiles")
 			}
 		}
 	}
@@ -214,7 +221,7 @@ func (r *Room) drawRegionGhost(v *ebiten.Image, g tile.Project, data regionData,
 		return p.Sub(data.Bounds.Min).Mul(tile.Side)
 	}
 	pixels := image.NewRGBA(image.Rectangle{Max: data.Bounds.Size().Mul(tile.Side)})
-	colors := Colors(r.MapPalettes(g))
+	colors := tilepreview.Colors(r.MapPalettes(g))
 	for point, cell := range data.cells {
 		at := dest(point)
 		if art := cell.artwork; art != nil && art.Tile >= 0 && art.Tile < len(g.Tiles) && art.Palette < 2 {

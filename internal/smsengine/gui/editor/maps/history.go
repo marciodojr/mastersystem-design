@@ -19,10 +19,11 @@ func (room *Room) HistoryButtons(toolbar ui.EditorToolbar) (image.Rectangle, ima
 }
 
 type Snapshot struct {
-	palette   *mapPaletteEdit
-	Layers    tilemap.Layers
-	selection map[image.Point]bool
-	Revision  uint64
+	// An allocating stroke owns the sheet change as well as the painted cells.
+	PrepareAllocation func(redo bool) (func(), error)
+	Layers            tilemap.Layers
+	selection         map[image.Point]bool
+	Revision          uint64
 }
 
 type roomHistory struct {
@@ -102,22 +103,29 @@ func (room *Room) RestoreHistory(redo bool) {
 
 func (room *Room) moveHistory(redo bool, w *Editor) error {
 	return room.History.Move(redo, func(state Snapshot) (Snapshot, func(), error) {
-		if w != nil && w.RoomCount() > 1 && state.palette == nil && state.Layers.Visual == nil {
+		if w != nil && w.RoomCount() > 1 && state.Layers.Visual == nil {
 			return Snapshot{}, nil, edit.ErrHistoryConflict
 		}
-		if state.palette != nil {
-			if w == nil {
-				return Snapshot{}, nil, edit.ErrHistoryConflict
+		inverse := room.Snapshot()
+		var install func()
+		if state.PrepareAllocation != nil {
+			var err error
+			install, err = state.PrepareAllocation(redo)
+			if err != nil {
+				return Snapshot{}, nil, err
 			}
-			return w.prepareMapPalette(*state.palette)
+			inverse.PrepareAllocation = state.PrepareAllocation
 		}
-		return room.Snapshot(), func() {
+		return inverse, func() {
 			room.ClearSelection()
 			room.Layers, room.Selection = state.Layers, state.selection
 			room.Entities.mode = ""
 			room.SelectedEntity, room.MoveEntity, room.hasInspected = "", false, false
 			room.Dirty = room.History.Dirty()
 			room.Redraw = true
+			if install != nil {
+				install()
+			}
 		}, nil
 	})
 }
@@ -145,5 +153,11 @@ func (w *Editor) drawRoomHistory(screen *ebiten.Image, toolbar ui.EditorToolbar)
 	for i, rect := range [...]image.Rectangle{undo, redo} {
 		canEdit := w.Module.Commands.Enabled(MapHistoryCommand(i == 1))
 		w.DrawHistoryButton(screen, rect, i == 1, canEdit, []string{"Undo", "Redo"}[i])
+	}
+}
+
+func (w *Editor) RestoreMapHistory(redo bool) {
+	if err := w.Room.moveHistory(redo, w); err != nil {
+		w.Warn(err)
 	}
 }

@@ -51,7 +51,7 @@ func BindModule(w *Editor) (Module, error) {
 }
 
 func (w *Editor) mapFocused() bool {
-	return w.Tab == shell.MapTab && w.Dialog == shell.NoDialog && !w.HasTextFocus() && !w.Room.PickerFilter.Open
+	return w.Tab == shell.MapTab && w.Dialog == shell.NoDialog && !w.HasTextFocus() && !w.Room.PickerFilter.Open && !w.Room.placementMenu && w.comparison == nil
 }
 
 func (w *Editor) ExecuteMap(id string) {

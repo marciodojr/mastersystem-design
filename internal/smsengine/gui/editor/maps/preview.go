@@ -17,19 +17,9 @@ type Preview struct {
 	SceneSprites, PeakScanline int
 }
 
-func Colors(paletteBytes tile.PalettePair) [2][tile.Colors]color.RGBA {
-	var palettes [2][tile.Colors]color.RGBA
-	for bank, colors := range paletteBytes {
-		for i, value := range colors {
-			palettes[bank][i] = tilepreview.Color(value)
-		}
-	}
-	return palettes
-}
-
 func (p *Preview) Raster(layers tilemap.Layers, graphics tile.Project, library actor.Library, paletteBytes tile.PalettePair, visible func(bool) bool) (*image.RGBA, *image.RGBA) {
 	theme := ui.DefaultTheme()
-	palettes := Colors(paletteBytes)
+	palettes := tilepreview.Colors(paletteBytes)
 	bounds := image.Rect(0, 0, tilemap.Columns*tile.Side, tilemap.Rows*tile.Side)
 	preview, sprites := image.NewRGBA(bounds), image.NewRGBA(bounds)
 	var priority [tilemap.Rows * tile.Side][tilemap.Columns * tile.Side]bool

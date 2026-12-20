@@ -97,7 +97,7 @@ func (w *Editor) CreateRoom() error {
 	// complete candidate against the asset budget before switching to it.
 	candidate := Editor{Rooms: RoomList{Entries: entries, Active: w.Rooms.Active}}
 	candidate.Room.Layers = w.Room.Layers
-	graphics, _ := w.Graphics()
+	graphics := w.Graphics()
 	cfg.ActorLibrary = &w.Actors.Library
 	palettes := w.Palettes.Catalog.Clone()
 	cfg.Palettes = &palettes
@@ -236,7 +236,7 @@ func (w *Editor) roomMenu(screen *ebiten.Image, cursor image.Point, click bool) 
 		list.first = max(0, list.Active+2-rows)
 		w.Room.PickerFilter.Open = false
 		w.Room.SearchField.Blur()
-		w.Palettes.Menu = 0
+		w.Room.placementMenu = false
 		w.PointerClaimed = true
 		return true
 	}
@@ -291,12 +291,14 @@ func PrepareRooms(cfg project.Config, tiles tile.Project, pair tile.PalettePair)
 func (w *Editor) OpenRooms(rooms RoomList, tiles tile.Project) {
 	w.Rooms = rooms
 	visibilityToggle := w.Room.SectionToggles["visibility"]
-	w.Room = Room{Env: EnvironmentBrush{Operation: "paint", Shape: "cell", Opacity: "medium"}, Overlays: [8]bool{ArtOverlay: true, NormalArtwork: true, HighArtwork: true}, TileCount: len(tiles.Tiles), Viewport: Viewport{Zoom: Workspace.DefaultZoom}}
+	w.Room = Room{Env: EnvironmentBrush{Operation: "paint", Shape: "cell", Opacity: "medium"}, Overlays: [8]bool{ArtOverlay: true, NormalArtwork: true, HighArtwork: true}, Viewport: Viewport{Zoom: Workspace.DefaultZoom}}
 	if visibilityToggle {
 		w.Room.ToggleSection("visibility")
 	}
 	w.Room.SetPanel(w.Layout().Canvas)
 	w.Room.SyncPicker(tiles)
+	w.Room.overridePalette = false
+	w.Room.palette = 0
 	w.Room.AlternatePalette = rooms.Entries[0].Stored.AlternatePalette
 	w.Room.Layers = rooms.Entries[0].Stored.Layers
 	w.Rooms.Entries[0].Stored = Room{}

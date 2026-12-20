@@ -1,4 +1,4 @@
-// Package artwork converts static images to editable Mode 4 background sheets.
+// Package artwork converts static images to editable Mode 4 tile sheets.
 package artwork
 
 import (
@@ -31,6 +31,7 @@ type Recipe struct {
 	Palette          [tile.Colors]byte `json:"palette"`
 	Slot             byte              `json:"slot"`
 	PreviewPaletteID string            `json:"previewPaletteId,omitempty"`
+	Sprite           bool              `json:"sprite,omitempty"` // reserve zero for transparent samples in palette 1
 	Background       *byte             `json:"background,omitempty"`
 	Corrections      []Correction      `json:"corrections,omitempty"`
 	Overrides        []Pixel           `json:"overrides,omitempty"`
@@ -94,10 +95,27 @@ func Convert(source, mask []byte, recipe Recipe, original []byte) (Result, error
 	return convert(source, mask, recipe, original, nil)
 }
 
-// SourceImages contains the decoded source and the image used for sampling.
-// Both use the full source coordinates, before cropping or resizing.
+// PixelOrigin describes coverage before blending, palette mapping and corrections.
+type PixelOrigin uint8
+
+const (
+	Opaque PixelOrigin = iota
+	Transparent
+	PartialAlpha
+	Padding
+)
+
+// SourceImages retains full source images and the row-major output origins for review.
 type SourceImages struct {
 	Original, Sampled image.Image
+	Origins           []PixelOrigin
+}
+
+// ImportSheet plans a new editable sheet. ROMKit chooses pattern reuse for
+// imports. Explicit conversions and recipe replay retain their own settings.
+func ImportSheet(source []byte, recipe Recipe) (Result, SourceImages, error) {
+	recipe.Optimize = true
+	return ConvertWithSource(source, nil, recipe, nil)
 }
 
 // ConvertWithSource retains both images from the same decode for review.
@@ -120,7 +138,7 @@ func convert(source, mask []byte, recipe Recipe, original []byte, images *Source
 		in.src = smsSource(in.src, images != nil)
 	}
 	if images != nil {
-		*images = SourceImages{Original: decoded, Sampled: in.src}
+		*images = SourceImages{Original: decoded, Sampled: in.src, Origins: make([]PixelOrigin, in.width*in.height)}
 	}
 	w := in.width
 	result := Result{Recipe: recipe}
@@ -132,6 +150,9 @@ func convert(source, mask []byte, recipe Recipe, original []byte, images *Source
 			for i := range pattern {
 				x, y := col*tile.Side+i%tile.Side, row*tile.Side+i/tile.Side
 				if recipe.Native && (x >= in.crop.Dx() || y >= in.crop.Dy()) {
+					if images != nil {
+						images.Origins[y*w+x] = Padding
+					}
 					var bg byte
 					if recipe.Background != nil {
 						bg = *recipe.Background
@@ -145,7 +166,10 @@ func convert(source, mask []byte, recipe Recipe, original []byte, images *Source
 					}
 					continue
 				}
-				rgb, err := in.sample(x, y)
+				rgb, origin, err := in.sample(x, y)
+				if images != nil {
+					images.Origins[y*w+x] = origin
+				}
 				if err != nil {
 					return Result{}, err
 				}
@@ -154,7 +178,11 @@ func convert(source, mask []byte, recipe Recipe, original []byte, images *Source
 					pattern[i] = v
 					continue
 				}
-				candidates := nearest(rgb, recipe.Palette)
+				if recipe.Sprite && origin == Transparent {
+					pattern[i] = 0
+					continue
+				}
+				candidates := nearest(rgb, recipe.Palette, recipe.Sprite)
 				chosen := candidates[0]
 				if len(candidates) > 1 {
 					if original != nil && slices.Contains(candidates, original[y*w+x]) {
@@ -206,6 +234,12 @@ func (recipe *Recipe) prepare(source, mask, original []byte) (sampler, map[image
 	recipe.Name = strings.TrimSpace(recipe.Name)
 	if recipe.Name == "" || recipe.Slot > 1 || recipe.Background != nil && *recipe.Background >= tile.Colors {
 		return sampler{}, nil, fmt.Errorf("invalid set name, palette slot or background index")
+	}
+	if recipe.Sprite {
+		if recipe.Slot != 1 || recipe.Background != nil && *recipe.Background != 0 {
+			return sampler{}, nil, fmt.Errorf("sprite artwork requires palette 1 and transparent index 0")
+		}
+		recipe.Background = new(byte)
 	}
 	for i, c := range recipe.Palette {
 		if c > 63 {

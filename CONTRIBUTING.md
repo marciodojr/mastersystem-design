@@ -181,6 +181,10 @@ Only the Ebitengine adapter, shared UI, tile preview and editor views may use Eb
 
 Start with the [editor contribution skill](.agents/skills/contribute-editor/SKILL.md). Identify the [closest screen](docs/frontend-catalog.md#workspace-references), the [operation and its owner](docs/milestones/110-editor-operations.md), what state can change and how to verify it. Use the existing reference directly for routine fixes. For a new panel, layout or interaction convention, follow the [design step](.agents/skills/design-frontend/SKILL.md). Show both window sizes in context and agree on the visual direction before full implementation. Flag changes in package ownership or dependency direction in the plan. [Worked examples](docs/milestones/111-frontend-planning.md)
 
+For Tiles, apply the [independent drawing rule](docs/frontend-guide.md#independent-drawing-in-tiles) and test repeated artwork before reviewing a control.
+
+Apply the [interaction standard](docs/frontend-guide.md#interaction-standard) when changing a control. Identify immediate feedback, repeated work, the undo unit, duplicate activation and cancellation before implementation. Test timing boundaries without sleeps.
+
 Find the owner by searching the action or label in YAML. For example, run `rg -n -F 'project.save' internal/smsengine/gui/editor -g '*.yaml'`. Follow the relevant manifest reference and [catalog row](docs/frontend-catalog.md). See [common YAML changes](docs/frontend-guide.md#common-changes) and [registering a capability](docs/frontend-guide.md#register-a-go-capability). Edit the YAML, then run these commands from the repository root. Both commands work without a display.
 
 ```sh
@@ -197,6 +201,10 @@ Define editor commands and mouse gesture keys in the owning editor’s `ui/short
 ## Verify shared controls
 
 For Tiles and Import, run the [workspace probe](.agents/skills/verify-frontend/SKILL.md#tiles-and-import-references) under Linux Xvfb with xauth, xdotool and ImageMagick. It compares both window sizes, switches between Original and Indexed, clicks Crop and Cancel, checks focus and verifies the disabled preview. Inspect the saved differences and [explain intentional reference changes](docs/milestones/112-frontend-checks.md#review-a-difference). Review the operation and its tests separately for duplicated rules.
+
+For a one-control walkthrough, use [`$validate-tiles-control`](.agents/skills/validate-tiles-control/SKILL.md). Start from the [Tiles checklist](docs/milestones/tiles-control-checklist.md). Keep the review, one GIF per scenario, both diagrams and reviewer feedback together under `docs/reviews/tiles/`. The [Set backdrop pilot](docs/reviews/tiles/114-set-backdrop/review.md) shows the expected evidence. The recording helper uses Python 3, ImageMagick 7 and xdotool.
+
+Track each code and workflow suggestion in its own row. Before moving on, [resolve every suggestion](.agents/skills/validate-tiles-control/SKILL.md#resolve-suggestions-before-advancing) and run `python3 -B .agents/skills/validate-tiles-control/scripts/review.py check docs/reviews/tiles/114-set-backdrop/review.md --ready` with the current review path. Record the evidence for implemented suggestions or the reviewer's decision to defer or reject them.
 
 For automated Emulator toolbar checks, use the [toolbar visual verification skill](.agents/skills/verify-toolbar-visual/SKILL.md). It uses Xvfb and xdotool to check rendering and click routing in an isolated X11 display and saves toolbar crops for investigating failures. Use `--hover-only` for the baseline, repeat `--case` to select variants such as `--case order --case vertical`, or omit both for the full suite. The probe checks generated files before building.
 
@@ -231,5 +239,7 @@ go test ./internal/playback ./internal/smsengine/cli ./cmd/smsengine-cli
 ```
 
 Register shared Cobra commands in [the CLI package](internal/smsengine/cli/) and desktop commands in [the GUI package](internal/smsengine/gui/). Group actions by [resource](docs/user-manual.md#command-scopes), with shared catalog operations under `library`. Give each action a long description covering its inputs, outputs and side effects. Supply example arguments so the command tree can prefix the correct executable and path. Use [standard pflag spelling](docs/user-manual.md#command-flags-in-v1170) in examples. Check `romkit/build/bin/smsengine-cli tilesets convert --help` and run the [Tile Set walkthrough](docs/guides/import-tile-sets.md) when changing import flags. Keep reports on stdout and diagnostics on stderr.
+
+For [hardware pattern review](docs/guides/smstile.md#review-hardware-patterns), test preview, stale tokens and application on a temporary project. Check stable ID references and compare generated ROM assets when changing the planner.
 
 For broader headless checks, select packages whose test binaries do not import Ebitengine. Use `smsengine-cli` for display-free CLI operations. Run `smsengine` workspace, editor and playback checks in a graphical session. [Startup decision](docs/frontend-decisions/31-smsengine-startup.md)

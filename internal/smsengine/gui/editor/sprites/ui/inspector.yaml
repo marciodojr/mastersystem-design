@@ -2,9 +2,9 @@ title: Sprites
 status: Click to add · drag to move · {remove} to remove
 inspector: Sprite patterns
 controls:
-  - {action: snap, label: Snap}
-  - {action: set_origin, label: Set origin}
-  - {action: previous, label: Previous}
-  - {action: next, label: Next}
-  - {action: offset, label: Part offset}
-  - {action: origin, label: Sprite origin}
+  - {action: snap, label: Snap, hint: "Snap sprite parts to the tile grid"}
+  - {action: set_origin, label: Set origin, hint: "Choose a new sprite origin on the canvas"}
+  - {action: previous, label: Previous, hint: "Show the previous page of patterns"}
+  - {action: next, label: Next, hint: "Show the next page of patterns"}
+  - {action: offset, label: Part offset, hint: "Edit the selected part’s horizontal and vertical offsets"}
+  - {action: origin, label: Sprite origin, hint: "Enter the coordinates of the sprite origin"}

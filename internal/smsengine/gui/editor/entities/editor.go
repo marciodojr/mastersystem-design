@@ -166,6 +166,7 @@ func (w Editor) Render(screen, canvas *ebiten.Image, layout actorview.Layout) {
 			label += fmt.Sprintf(": %d", entity.Pickup.Value)
 		}
 		w.Button(screen, layout.ControlBounds(i), label, false)
+		ui.Hint(screen, layout.ControlBounds(i), button.Hint)
 	}
 	w.Label(screen, w.Short(entity.ID, 192), r.Min.X+ui.PanelPadding, r.Min.Y+actorview.FieldsTop+114, theme.SecondaryText)
 
@@ -177,7 +178,7 @@ func (w Editor) Render(screen, canvas *ebiten.Image, layout actorview.Layout) {
 	}
 	if graphic, ok := w.State.Library.Graphic(*entity, w.State.PreviewTicks); ok {
 		sprite := graphic
-		graphics, _ := w.Graphics()
+		graphics := w.Graphics()
 		top := origin.Sub(image.Pt(sprite.OriginX*zoom, sprite.OriginY*zoom))
 		w.State.DrawSpriteComposition(canvas, top, zoom, sprite, graphics, w.Palette(graphics), -1)
 	}

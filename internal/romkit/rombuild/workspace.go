@@ -16,6 +16,16 @@ import (
 
 // ValidateWorkspace checks the project manifest and editable assets.
 func (m Manifest) ValidateWorkspace() error {
+	return m.validateWorkspace(false)
+}
+
+// ValidateArtwork permits a valid drawing to be saved before it fits in
+// VRAM. Builds and placement checks still use strict hardware encoding.
+func (m Manifest) ValidateArtwork() error {
+	return m.validateWorkspace(true)
+}
+
+func (m Manifest) validateWorkspace(editable bool) error {
 	if err := m.validateCartridge(); err != nil {
 		return err
 	}
@@ -36,7 +46,15 @@ func (m Manifest) ValidateWorkspace() error {
 			return fmt.Errorf("project sound: %w", err)
 		}
 	}
-	_, err := m.buildAssets("")
+	deferGraphics := false
+	if editable && (m.Tilemap != nil || (m.Tiles != nil && len(m.Tiles.Tiles) > tile.MaxTiles)) {
+		usage, err := m.BackgroundUsage()
+		if err != nil {
+			return err
+		}
+		deferGraphics = usage.Slots > m.PatternLimit()
+	}
+	_, err := m.prepareAssets("", deferGraphics)
 	return err
 }
 
@@ -72,6 +90,10 @@ func (m *Manifest) SetGraphics(g tile.Project) error {
 			}
 		}
 	}
+	m.Palettes.BindSets(&g)
+	if err := m.Palettes.ValidateSets(g); err != nil {
+		return err
+	}
 	m.Tiles = &tile.Patterns{Tiles: g.Tiles, Catalog: g.Catalog}
 	return nil
 }
@@ -93,10 +115,24 @@ func (m Manifest) Graphics() (tile.Project, tile.PalettePair, error) {
 		return tile.Project{}, pair, err
 	}
 	g := tile.Project{Tiles: m.Tiles.Tiles, Catalog: m.Tiles.Catalog, Palette: pair[0]}
+	for _, set := range g.Catalog.Sets {
+		if set.PaletteIDs == [2]tile.PaletteID{} {
+			g = g.Clone()
+			m.Palettes.BindSets(&g)
+			break
+		}
+	}
+	if err := m.Palettes.ValidateSets(g); err != nil {
+		return g, pair, err
+	}
 	return g, pair, g.Validate()
 }
 
 func (m Manifest) buildAssets(root string) ([]gocompile.Asset, error) {
+	return m.prepareAssets(root, false)
+}
+
+func (m Manifest) prepareAssets(root string, deferGraphics bool) ([]gocompile.Asset, error) {
 	graphics, pair, err := m.Graphics()
 	if err != nil {
 		return nil, err
@@ -138,11 +174,11 @@ func (m Manifest) buildAssets(root string) ([]gocompile.Asset, error) {
 			}
 		}
 	}
-	rooms, err := m.encodeRooms(&graphics, pair)
+	rooms, err := m.encodeRooms(&graphics, pair, deferGraphics)
 	if err != nil {
 		return nil, err
 	}
-	if m.Tiles != nil {
+	if m.Tiles != nil && !deferGraphics {
 		var err error
 		tiles, _, err = graphics.Encode()
 		if err != nil {
@@ -150,7 +186,7 @@ func (m Manifest) buildAssets(root string) ([]gocompile.Asset, error) {
 		}
 	}
 	paths := make(map[string]bool)
-	assets, err := collectAssets(m.Assets, capacity, func(asset Asset, _ int) ([]byte, error) {
+	assets, err := collectAssets(m.Assets, capacity, deferGraphics, func(asset Asset, _ int) ([]byte, error) {
 		path := filepath.Clean(asset.Path)
 		if filepath.Dir(path) != filepath.Join("build", "assets") || paths[path] {
 			return nil, fmt.Errorf("requires a unique file under build/assets")
@@ -159,6 +195,9 @@ func (m Manifest) buildAssets(root string) ([]gocompile.Asset, error) {
 		room := rooms[asset.Room]
 		switch asset.Type {
 		case "tiles":
+			if m.Tiles == nil {
+				return nil, fmt.Errorf("requires project tiles")
+			}
 			return tiles, nil
 		case "palette":
 			return cram[:tile.Colors:tile.Colors], nil

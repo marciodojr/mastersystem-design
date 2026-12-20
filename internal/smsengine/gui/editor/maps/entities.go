@@ -257,6 +257,7 @@ func (w *Editor) drawEntitySection(v *ebiten.Image, s toolBox, g tile.Project, l
 		for i, d := range choices[start:end] {
 			box := l.EntityOption(i)
 			ui.Pointer(v, box)
+			ui.Hint(v, box, "Select entity · "+d.Name)
 			if !box.Overlaps(v.Bounds()) {
 				continue
 			}
@@ -286,12 +287,14 @@ func (w *Editor) drawEntitySection(v *ebiten.Image, s toolBox, g tile.Project, l
 		w.drawPosition(v, b, image.Pt(p.Column, p.Row))
 		for i, c := range s.Controls {
 			w.inspectorButton(v, s.Control(i), c.Label, c.ID == e.mode || c.ID == "move" && r.MoveEntity, c.ID != "duplicate" || p.Type != tilemap.Spawn)
+			ui.Hint(v, s.Control(i), c.Label+" the selected entity instance")
 		}
 	case "placement":
 		w.toolLabel(v, b, 4, "Snap · 8 × 8 px tile grid")
 		for i, c := range s.Controls {
 			active := map[string]bool{"preview": !e.hidePreview, "names": e.names, "hitboxes": e.hitboxes}
 			w.inspectorButton(v, s.Control(i), c.Label, active[c.ID], true)
+			ui.Hint(v, s.Control(i), "Toggle "+c.Label+" for entity placement")
 		}
 	case "budget":
 		for i, item := range []struct {

@@ -32,9 +32,9 @@ cp -R internal/romkit/rombuild/testdata/trees/. "$trees/"
 romkit/build/bin/smsengine project open --library-dir "$trees/library" "$trees/source"
 ```
 
-1. In **Palettes → Library → Publish**, select **Forest**, then choose **Publish** under **Palette information** and confirm.
-2. In **Tiles → Editor**, set the **Palette 0** selector to **Forest**. Leave **Palette 1** on **Map colors**. Choose **Save**.
-3. In **Tiles → Library → Publish**, select **Tree**, choose **Review publication**, then **Confirm publication**. Close the window.
+1. In **Tiles → Tile colors**, check that **Tree** uses **Forest** for slot 0.
+2. In **Tiles → Library → Publish**, select **Tree** and check the two strips under **Artwork palettes**.
+3. With **Tree** selected, choose **Review publication**, then **Confirm publication**. Close the window.
 
 Open the destination from the same shell.
 
@@ -42,8 +42,8 @@ Open the destination from the same shell.
 romkit/build/bin/smsengine project open --library-dir "$trees/library" "$trees/scene"
 ```
 
-4. In **Tiles → Library → Browse**, select **Tree**. The warning identifies slot 0 because Forest differs from Summer. Slot 1 has no assigned preview. Choose **Import set and open in Editor**. The Tile editor keeps Forest for preview. Map still uses Summer and Autumn.
-5. In **Map**, select the tree in **Brush**. Paint one cell with **Palette 0** and its neighbor with **Palette 1**. For the verification scene, use row 8 and columns 9 and 10, counting from zero. **Save**, then choose **Emulator → Build & Play**. The left tree is green and the right tree is orange.
+4. In **Tiles → Library → Browse**, select **Tree**. The warning identifies slot 0 because Forest differs from Summer. Choose **Import set and open in Editor**. Tiles displays Forest. Map still uses Summer and Autumn.
+5. In **Map**, select the tree in **Brush**. Open **Use tile colors**. Paint one cell with **0 · Summer** and its neighbor with **1 · Autumn**. For the verification scene, use row 8 and columns 9 and 10, counting from zero. **Save**, then choose **Emulator → Build & Play**. The left tree is green and the right tree is orange.
 6. In **Palettes → Editor**, select **Autumn** in the bottom browser, choose index 2 and click red in the first row of master colors (SMS `$03`). **Save**, close and reopen the scene with the same command. Choose **Build & Play** again. Only the right tree’s leaves turn red. In a game with sprites, any sprite pixel using index 2 also follows Autumn because sprites share slot 1.
 
 To compare the desktop ROM with a display-free build, close the window and run the following commands. A successful `cmp` prints nothing.
@@ -57,7 +57,9 @@ cmp "$trees/scene/build/game.sms" "$trees/cli.sms"
 
 Resize or maximize the workspace using your desktop's window controls. Tiles, Map, and Play use the available window space. Use **Grid** to show or hide the grid over the map canvas.
 
-1. The workspace opens on **Tiles**. Choose **Editor** in the left rail to paint in the center, adjust the palette on the right, or select and reorder tiles in the bottom strip. Use **Grid** in the toolbar below the main navigation to toggle the pixel guides. Use **Ctrl+wheel** (**Command+wheel** on macOS) over the Tiles canvas to zoom. In an overflowing preview, the wheel scrolls vertically and **Shift+wheel** scrolls horizontally. Choose **Set → New tile set** in the bottom browser to create a named collection with a blank tile. Select a tile and choose **Set → Rename tile set** to rename its collection or **Set → Duplicate tile set** to make an editable copy of every tile in that collection. Press **Enter** to confirm the name or **Esc** to cancel. Open **Sound** to select, edit, and preview a named effect.
+Across editor canvases, use the wheel to scroll vertically, **Shift+wheel** to scroll horizontally and **Ctrl+wheel** (**Command+wheel** on macOS) to zoom at the pointer. Scrolling stops at the content edges. An axis that already fits stays still. The Sound timeline keeps all tracks visible, so use **Shift+wheel** to move through time.
+
+1. The workspace opens on **Tiles**. Choose **Editor** in the left rail to paint in the center, adjust the palette on the right, or select and reorder tiles in the bottom strip. **Pixel grid** is available at **20× zoom and above**. Zooming out hides the lines and disables the button. Zoom back in to restore your previous setting. **Tile boundaries** works independently. Use **Ctrl+wheel** (**Command+wheel** on macOS) over the Tiles canvas to zoom. In an overflowing preview, the wheel scrolls vertically and **Shift+wheel** scrolls horizontally. Choose **Set → New tile set** in the bottom browser to create a named collection with a blank tile. Select a tile and choose **Set → Rename tile set** to rename its collection or **Set → Duplicate tile set** to make an editable copy of every tile in that collection. Press **Enter** to confirm the name or **Esc** to cancel. Open **Sound** to select, edit, and preview a named effect.
 2. Select **Save** or press **Ctrl+S** to write project edits to `smsengine.json`. Finish editing an active field before using the shortcut. Save any Go changes separately in your code editor.
 3. Open **Emulator**, choose **Build & Play**, and press **Z** in the pickup demo to recolor the gem and trigger the chime.
 
@@ -76,7 +78,11 @@ Use the dropdown on the right of the secondary toolbar to toggle individual leve
 Scroll using the wheel, the scrollbar, **Page Up**, or **Page Down**. **Home** jumps to the start and **End** jumps to the latest message. Drag over log text to select it. Press **Ctrl+C** or **Command+C** to copy, and **Ctrl+A** or **Command+A** to select all entries visible under the current filter. Long entries wrap to the available width.
 
 
-Choose **Open folder**, enter the project path, and select **Open** or press **Enter**. Use **Left**, **Right**, **Home** and **End** to move the caret. **Backspace** deletes before the caret and **Delete** removes the next character. **Ctrl+A** or **Command+A** clears the path. If the project has unsaved edits, choose **Discard changes** to continue or **Cancel** to return to the path field. Press **Esc** or choose **Cancel** again to return to the current editor. Closing the window with unsaved edits also asks you to confirm.
+Choose **Open folder**. On Linux, the Zenity directory picker starts in the current project folder. Select the folder containing `smsengine.json`. Choosing an empty directory creates a new project. Cancel the picker to resume editing. If prompted to discard edits after choosing a folder, **Cancel** returns directly to the editor. **Discard changes** opens the selected project.
+
+If the desktop picker is unavailable, the built-in browser opens in your current project. Click a folder to browse inside it. Choose **Up** for its parent or **Cancel** to resume editing. Use the mouse wheel to scroll or move focus with **Tab** and the arrow keys. Press **Enter** to activate the focused control. Choose **Open folder** at the bottom to open the displayed directory. Browsing alone leaves your project unchanged.
+
+Choose **Enter path** to type a location. The path field also appears if the selected project cannot open. Enter the directory and select **Open** or press **Enter**. Use **Left**, **Right**, **Home** and **End** to move the caret. **Backspace** deletes before the caret and **Delete** removes the next character. **Ctrl+A** or **Command+A** clears the path. If the project has unsaved edits, choose **Discard changes** to continue or **Cancel** to return to the path field. Press **Esc** or choose **Cancel** again to return to the current editor. Closing the window with unsaved edits also asks you to confirm.
 
 ## Build, restart, and recover
 
@@ -139,7 +145,7 @@ Map adds the [export bindings](../rom-development/14-kit-tooling-and-asset-contr
 
 Copy the [Pickup Room project](../../romkit/examples/gopickuproom) to a writable directory and open the copy with `smsengine project open`.
 
-1. Open **Map** and click a tile in the **Brush** grid on the right. Use the set selector or enter a decimal or hexadecimal tile number in **Find tile ID**. Scroll over the grid to browse. Use **Ctrl+wheel** (**Command+wheel** on macOS) over the tile grid to zoom from **1× to 8×**. Tile boundaries are shown by default. Use the **Grid** button in **Brush** to toggle them independently of the map canvas grid. Use **IDs** to show tile numbers. The **Brush** preview sits above the grid. Click or drag on the room to paint. Release to finish a stroke, or press **Esc** while dragging to cancel it. Tile 0 is the blank tile in this example.
+1. Open **Map** and choose a picture in **Brush** on the right. Hover for the group name. Filter by tile set or use **Find group**. Scroll to browse and use **Ctrl+wheel** (**Command+wheel** on macOS) to resize the pictures. **Grid** toggles picture borders. Move the pointer over the room to see the translucent group centered on the grid. Click to place it where the outline appears. Drag to repeat it. Release to finish a stroke, or press **Esc** during the drag to cancel.
 2. Select **Save**. Reopen the folder and select **Map** to check the saved room.
 3. Open **Emulator** and choose **Build & Play** to see the room in the cartridge. Move with the arrow keys to collect coins and hear the pickup chime. [How the room defines gameplay](#place-obstacles-and-pickups)
 
@@ -149,15 +155,15 @@ To get more tiles, open **Tiles**, select **Generator** in the left rail, choose
 
 ### Transform a map cell
 
-Select **Visual** and choose a tile to see its enlarged preview. The line below **Brush** shows the tile ID in decimal and hexadecimal. Click the **Brush** heading to hide or reopen the preview, tile picker and controls together without changing the selected tile. Use the arrows beside the preview, or the Left and Right keys while pointing at the grid, to browse the current set. Hover over a transform icon to see its description in the tile ID line. Use **Reset** to restore the original orientation. Horizontal and vertical flips use native tile placement attributes. Rotation uses the existing exporter to generate a transformed pattern when needed. Right-click a painted cell to pick up its tile and orientation.
+Select **Visual** and choose a group. Click a picture or press Left and Right while pointing at the pictures to browse. The preview shows the artwork on the left and the name, source set and dimensions on the right. The first row below it controls layer and priority. The second row flips, rotates or resets the entire group. A quarter turn swaps the displayed width and height. The **Use tile colors** dropdown preserves the slot of each tile in the group. **Mixed** indicates both slots. Choose a named slot to override the entire group for new placements. The preview updates immediately. Existing placements keep their slots. The Palettes icon opens the displayed slot, or slot 0 for a mixed group. Returning from another tab keeps your selection. **Reset** restores the source orientation and palettes. **Skip blanks** preserves destination cells beneath all-zero tiles. Right-click the upper-left cell of matching base artwork to pick the largest matching group. An unmatched cell leaves the brush unchanged.
 
 Use **Undo** and **Redo** on the Map toolbar to step through map edits. Press **Ctrl+Z** to undo or **Ctrl+Shift+Z** or **Ctrl+Y** to redo. On macOS, use **Command** in place of **Ctrl**. A paint drag or selection move counts as one edit. History is kept for the open project and resets when tile slots are reordered.
 
-The map opens at **4×**. Use **Ctrl+wheel** (**Command+wheel** on macOS) to zoom toward or away from the pointer from **1× to 8×**. The wheel alone scrolls vertically. Drag the scrollbars, drag with the middle mouse button or hold **Space** and drag with the left button to pan. The canvas header shows map dimensions and zoom. The status line shows the active tool and hovered cell. For artwork, **P0** or **P1** identifies the palette bank. Hold **Shift** while scrolling to move horizontally.
+The map opens at **4×**. Use **Ctrl+wheel** (**Command+wheel** on macOS) to zoom toward or away from the pointer from **1× to 8×**. The wheel alone scrolls vertically. Drag the scrollbars, drag with the middle mouse button or hold **Space** and drag with the left button to pan. The canvas header shows map dimensions and zoom. The status line shows the active tool and hovered cell. Hold **Shift** while scrolling to move horizontally.
 
 Use **Visibility** in the right sidebar to toggle artwork, collision, entity markers, priority, palette, and sprite preview independently of the editing tool.
 
-Set **Priority** to **1** before painting to draw a cell's nonzero pixels in front of sprites. Select **0** or **1** under **Palette** to switch between SMS color banks. Expand **Painting** to switch between base tiles and scenery. The enlarged brush and painted cells show the selected bank. Right-click a cell to pick up its palette and priority along with its orientation.
+Set **Priority** to **1** before painting to draw a cell's nonzero pixels in front of sprites. Under **Brush → Layer**, the filled lower plane selects Base and the filled upper plane selects Scenery. Switching groups preserves this target. The down and up arrows show priority behind or in front of sprites. Hover for a description. The enlarged brush and painted cells show the selected bank. Right-click a cell to pick up its palette and priority along with its orientation.
 
 | Orientation | Manifest value | Native on SMS | Build output |
 |---|---|---|---|
@@ -172,7 +178,7 @@ Set **Priority** to **1** before painting to draw a cell's nonzero pixels in fro
 
 A map entry can be an existing zero-based tile index such as `3`, or an object such as `{"tile":3,"transform":"rotate-90"}`. Each cell stores its orientation independently. For quarter turns and diagonal reflections, the builder reuses equivalent patterns where possible and appends any needed patterns to the exported `tiles` asset. Opposite quarter turns can share one generated pattern, as can the two diagonal reflections. Source tiles retain their indices and artwork. A build that needs more than 448 background patterns reports the cell that would exceed the limit.
 
-Cell objects can also include `"palette":1` and `"priority":true`. Both use native name-table flags. The Pickup Room sample defines a distinct Palette 1. To change the map colors, [assign the two slots using the upper-right dropdowns in Map](use-asset-library.md#edit-and-share-palettes). If any exported cell selects Palette 1, `UploadTilemap` loads those colors into the CRAM bank shared with sprites. For a game with sprites, declare a `palette1` asset such as `SpriteColors` and call `sms.UploadSpritePalette(SpriteColors)` during initialization. This also loads the sprite colors when every background cell uses slot 0.
+Cell objects can also include `"palette":1` and `"priority":true`. Both use native name-table flags. The Pickup Room sample defines a distinct Palette 1. To change the map colors, [assign the two slots under Palettes → Game palettes](use-asset-library.md#edit-and-share-palettes). If any exported cell selects Palette 1, `UploadTilemap` loads those colors into the CRAM bank shared with sprites. For a game with sprites, declare a `palette1` asset such as `SpriteColors` and call `sms.UploadSpritePalette(SpriteColors)` during initialization. This also loads the sprite colors when every background cell uses slot 0.
 
 When combining scenery with the base layer, the builder first looks for a bank that preserves the visible indices and colors. If neither bank fits, it can use an identical color at another nonzero index in the generated pattern. It leaves the original tiles intact. If the build reports a palette conflict, assign both layers the same slot or adjust the palette entries at the reported cell.
 
@@ -184,7 +190,7 @@ Choose an editing tool on the left. Use **Visibility** on the right to inspect o
 
 | Tool | What you edit |
 |---|---|
-| **Visual** | Switch between **Paint base tiles** and **Paint scenery**. Use **Paint scenery** to replace tree tiles in Pickup Room. Right-click in that mode to erase scenery. |
+| **Visual** | Choose **Base** or **Scenery** in the brush. Use **Scenery** to replace tree tiles in Pickup Room. Right-click in that mode to erase scenery. |
 | **Env.** | Choose **Paint**, **Erase** or **Inspect**. Paint adds Solid and Erase removes just Solid. Right-click to inspect. **Clear all properties** removes every stored flag on the inspected cell. |
 | **Entities** | Search the project library by name or filter by kind. Pick a thumbnail and click the map to place it. Use **Move** or **Remove** for existing instances. |
 | **Select** | Click a cell or drag a box. Hold **Shift** to add cells. Use **Affected layers** to include Visual, Environment or Entities in any combination. Use the **Base tiles** and **Scenery** buttons to choose which artwork Select affects. This leaves the Visual brush target unchanged. |
@@ -255,9 +261,9 @@ A project stores the editable `tiles`, `palettes`, `sound`, and effect-name bind
 
 New projects start with **Default Tile Set**. Saved projects require a `tiles.catalog` object with set names, set IDs, and a tile ID and set ID for each pattern slot. The shared palette and pattern array still determine the encoded ROM assets. Map base and scenery cells store stable tile IDs. The workspace and ROM builder resolve those IDs against the current catalog, so reordering patterns preserves existing artwork.
 
-Use **All tiles** in the secondary toolbar of Tiles or Map to show the tiles in a named set. Select **All tiles** again to restore the full browser. Map keeps the tile assignments of existing cells when you change the filter.
+In **Tiles**, search **Project tile sets** by name and open a sheet. In **Map**, use **All tiles** to filter by set. Changing the filter preserves existing map cells.
 
-In Tiles, choose **Set → Remove tile set** to remove the selected tile’s collection, or **Del** above the thumbnails to remove only the selected tile. Press **Enter** to confirm or **Esc** to cancel. If Map, a sprite, or the room preview uses a tile you are removing, the editor identifies a blocking reference. Removing the last tile in a set also removes that set. The project keeps at least one tile. Removal that changes the tile slots clears Map undo history. Review numeric pattern references in your Go source or external assets before confirming.
+In Tiles, choose **Set → Remove tile set**. Confirm with **Enter** or cancel with **Esc**. Check dependencies before removing the collection. To clear part of a drawing, select it on the sheet and press **Delete**. For allocation and cleanup, [review hardware patterns](smstile.md#review-hardware-patterns).
 
 For a PSG entry named `Chime`, add `"effects": {"Chime": "Pickup"}` to bind it to the editable effect named `Pickup` in `sound`. The [pickup project configuration](../../romkit/examples/gopickup/smsengine.json) shows the tile, palette, and two effect bindings together.
 

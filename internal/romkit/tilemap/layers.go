@@ -1,6 +1,7 @@
 package tilemap
 
 import (
+	"errors"
 	"fmt"
 	"slices"
 
@@ -150,7 +151,7 @@ func artwork(cell Cell, tiles []tile.Tile) (tile.Tile, error) {
 	if cell.TileID != 0 {
 		return tile.Tile{}, fmt.Errorf("has unresolved tile ID %d", cell.TileID)
 	}
-	limit := min(len(tiles), PatternLimit)
+	limit := len(tiles)
 	if cell.Tile < 0 || cell.Tile >= limit {
 		return tile.Tile{}, fmt.Errorf("references tile %d, outside range [0, %d)", cell.Tile, limit)
 	}
@@ -164,6 +165,9 @@ func artwork(cell Cell, tiles []tile.Tile) (tile.Tile, error) {
 	}
 	return tile.Tile{}, fmt.Errorf("has unknown transform %q", cell.Transform)
 }
+
+// ErrPaletteConflict means neither bank can represent a flattened cell.
+var ErrPaletteConflict = errors.New("visual and scenery colors cannot share one SMS palette bank")
 
 // Composite returns the pattern and palette of the flattened background cell.
 func Composite(base Cell, scenery *Cell, tiles []tile.Tile, palettes tile.PalettePair) (tile.Tile, uint8, error) {
@@ -184,7 +188,7 @@ func Composite(base Cell, scenery *Cell, tiles []tile.Tile, palettes tile.Palett
 			}
 		}
 	}
-	return tile.Tile{}, 0, fmt.Errorf("visual and scenery colors cannot share one SMS palette bank")
+	return tile.Tile{}, 0, ErrPaletteConflict
 }
 
 func compositeInBank(base, overlay tile.Tile, baseBank, overlayBank, bank uint8, palettes tile.PalettePair, allowMatch bool) (tile.Tile, bool) {
@@ -218,14 +222,25 @@ func (layers Layers) EncodeBackground(tiles []tile.Tile, palettes tile.PalettePa
 // EncodeSharedBackground reuses patterns generated for earlier rooms, while
 // restricting authored cell references to the original tile library.
 func (layers Layers) EncodeSharedBackground(tiles []tile.Tile, authored int, palettes tile.PalettePair) ([]byte, []tile.Tile, error) {
-	return layers.encodeBackground(tiles, authored, palettes, nil)
+	return layers.encodeBackground(tiles, authored, palettes, nil, false)
 }
 
 // EncodeProjectBackground enables additional flip reuse only for patterns
 // owned by sets that explicitly opted in. Extra slots may belong to prior rooms.
 func (layers Layers) EncodeProjectBackground(project tile.Project, palettes tile.PalettePair) ([]byte, []tile.Tile, error) {
+	return layers.projectBackground(project, palettes, false)
+}
+
+// PlanBackground runs the same transforms and compositing as export without
+// emitting name-table words. Drafts can exceed the hardware pattern budget.
+func (layers Layers) PlanBackground(project tile.Project, palettes tile.PalettePair) ([]tile.Tile, error) {
+	_, extra, err := layers.projectBackground(project, palettes, true)
+	return extra, err
+}
+
+func (layers Layers) projectBackground(project tile.Project, palettes tile.PalettePair, plan bool) ([]byte, []tile.Tile, error) {
 	if project.Catalog == nil {
-		return layers.EncodeBackground(project.Tiles, palettes)
+		return layers.encodeBackground(project.Tiles, len(project.Tiles), palettes, nil, plan)
 	}
 	sets := make(map[tile.SetID]bool)
 	for _, sheet := range project.Catalog.Sheets {
@@ -240,16 +255,21 @@ func (layers Layers) EncodeProjectBackground(project tile.Project, palettes tile
 			}
 		}
 	}
-	return layers.encodeBackground(project.Tiles, len(project.Catalog.Slots), palettes, optimized)
+	return layers.encodeBackground(project.Tiles, len(project.Catalog.Slots), palettes, optimized, plan)
 }
 
-func (layers Layers) encodeBackground(tiles []tile.Tile, authored int, palettes tile.PalettePair, optimized map[int]bool) ([]byte, []tile.Tile, error) {
+func (layers Layers) encodeBackground(tiles []tile.Tile, authored int, palettes tile.PalettePair, optimized map[int]bool, plan bool) ([]byte, []tile.Tile, error) {
 	if authored < 0 || authored > len(tiles) {
 		return nil, nil, fmt.Errorf("invalid authored pattern count %d", authored)
 	}
 	rows := newGrid[Cell]()
 	patterns := make(map[tile.Tile]int)
-	for i, pattern := range tiles[:min(len(tiles), PatternLimit)] {
+	limit := len(tiles)
+	if !plan {
+		limit = min(limit, PatternLimit)
+		authored = min(authored, limit)
+	}
+	for i, pattern := range tiles[:limit] {
 		if _, ok := patterns[pattern]; !ok {
 			patterns[pattern] = i
 		}
@@ -272,7 +292,7 @@ func (layers Layers) encodeBackground(tiles []tile.Tile, authored int, palettes 
 			index, transform, ok := tile.MatchFlips(patterns, pattern)
 			if !ok {
 				index = len(tiles) + len(generated)
-				if index >= PatternLimit {
+				if !plan && index >= PatternLimit {
 					return nil, nil, fmt.Errorf("tilemap cell (%d, %d) needs a composite pattern but all %d background slots are occupied", row, column, PatternLimit)
 				}
 				patterns[pattern] = index
@@ -285,7 +305,7 @@ func (layers Layers) encodeBackground(tiles []tile.Tile, authored int, palettes 
 	if len(generated) != 0 {
 		allTiles = append(append([]tile.Tile(nil), tiles...), generated...)
 	}
-	data, rotated, err := encode(rows, allTiles, optimized)
+	data, rotated, err := encode(rows, allTiles, optimized, plan)
 	if err != nil {
 		return nil, nil, err
 	}

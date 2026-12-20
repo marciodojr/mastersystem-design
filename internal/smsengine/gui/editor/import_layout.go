@@ -8,7 +8,7 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
 )
 
-var importTools = []string{"pencil", "pick", "erase", "reset", "crop", "uncrop", "lines", "smaller", "fit", "larger"}
+var importTools = []string{"undo", "redo", "pencil", "pick", "erase", "reset", "selectPixels", "selectTiles", "line", "wand", "fillSelection", "crop", "uncrop", "lines", "origins", "smaller", "fit", "larger"}
 var importViews = []string{"original", "indexed"}
 var cropTools = []string{"full", "cancelCrop", "useCrop"}
 
@@ -22,23 +22,23 @@ var importSections = [...]struct {
 	height int
 }{
 	{"info", 298},
-	{"settings", importOptionsTop + 3*importOptionHeight + ui.PanelButtonGap},
+	{"settings", importOptionsTop + importOptionHeight + ui.PanelButtonGap},
 	{"colors", 4 * (ui.PanelButtonHeight + ui.PanelButtonGap)},
 	{"destination", 318},
 }
 
 type importLayout struct {
-	summary                    image.Rectangle
-	controls                   map[string]image.Rectangle
-	grid, source, scene, files image.Rectangle
-	swatches                   [16]image.Rectangle
-	rail, inspector, body      image.Rectangle
-	toolbar                    ui.EditorToolbar
-	tools                      []string
-	sectionBodies              [len(importSections)]image.Rectangle
-	panel                      ui.CanvasPanel
-	options                    ui.PanelOptions
-	bar                        ui.Scrollbar
+	summary               image.Rectangle
+	controls              map[string]image.Rectangle
+	grid, source, scene   image.Rectangle
+	swatches              [16]image.Rectangle
+	rail, inspector, body image.Rectangle
+	toolbar               ui.EditorToolbar
+	tools                 []string
+	sections              [len(importSections)]ui.Expansion
+	panel                 ui.CanvasPanel
+	options               ui.PanelOptions
+	bar                   ui.Scrollbar
 }
 
 func (a *artImport) layout(size image.Point) importLayout {
@@ -46,12 +46,11 @@ func (a *artImport) layout(size image.Point) importLayout {
 	toolbar, cols, _ := ui.LayoutArtworkEditor(content.Size(), 0)
 	toolbar.Bounds = toolbar.Bounds.Add(content.Min)
 	l := importLayout{rail: cols.Left.Add(content.Min), toolbar: toolbar, tools: importTools,
-		inspector: cols.Right.Add(content.Min), panel: ui.EditorCanvas.WithScrollbars(false).Layout(cols.Center.Add(content.Min)),
-		files: image.Rect(20, 74, size.X-20, size.Y-80)}
+		inspector: cols.Right.Add(content.Min), panel: ui.EditorCanvas.WithScrollbars(false).Layout(cols.Center.Add(content.Min))}
 	l.body = l.inspector
 	a.panel.Visible = true
 	l.grid = l.panel.Viewport
-	l.controls = map[string]image.Rectangle{"grid": l.grid, "up": image.Rect(20, 16, 100, 50), "pickerCancel": image.Rect(size.X-122, 16, size.X-18, 50)}
+	l.controls = map[string]image.Rectangle{"grid": l.grid}
 	if a.cropping != nil {
 		l.tools = cropTools
 	} else {
@@ -77,13 +76,9 @@ func (a *artImport) layout(size image.Point) importLayout {
 			}
 		}
 	}
-	const headerRow = ui.PanelHeaderHeight + ui.PanelButtonGap
 	extent := ui.PanelButtonGap
 	for _, s := range sections {
-		extent += headerRow
-		if !a.collapsed[s.id] {
-			extent += ui.PanelPadding + s.height
-		}
+		extent += ui.ExpansionHeight(s.height, a.collapsed[s.id]) + ui.PanelButtonGap
 	}
 	l.options = ui.PanelOptions{Scrollable: true, ViewportExtent: l.body.Dy(), ContentExtent: extent}
 	l.bar = a.panel.Layout(l.body, l.options).Scrollbar
@@ -93,17 +88,17 @@ func (a *artImport) layout(size image.Point) importLayout {
 	option := func(y, i, n int) image.Rectangle { return ui.PanelButtonBounds(area, y, i, n, importOptionHeight) }
 	y := ui.PanelButtonGap
 	for i, s := range sections {
-		header := ui.PanelButtonBounds(area, y, 0, 1, ui.PanelHeaderHeight)
-		header.Min.X -= ui.PanelButtonGap
-		header.Max.X += ui.PanelButtonGap
-		l.controls[s.id] = header
-		if a.collapsed[s.id] {
-			y += headerRow
+		bounds := ui.PanelButtonBounds(area, y, 0, 1, ui.ExpansionHeight(s.height, a.collapsed[s.id]))
+		bounds.Min.X -= ui.PanelButtonGap
+		bounds.Max.X += ui.PanelButtonGap
+		panel := ui.LayoutExpansion(bounds)
+		l.controls[s.id] = panel.Header
+		l.sections[i] = panel
+		if panel.Body.Empty() {
+			y += bounds.Dy() + ui.PanelButtonGap
 			continue
 		}
-		// The body begins at the title, with padding inside and a gap before the next title.
-		y += ui.PanelHeaderHeight + ui.PanelPadding
-		l.sectionBodies[i] = image.Rect(header.Min.X, header.Max.Y, header.Max.X, area.Min.Y+y+s.height)
+		y = panel.Content.Min.Y - area.Min.Y
 		switch s.id {
 		case "info":
 			l.summary = image.Rect(area.Min.X+ui.PanelPadding, area.Min.Y+y, area.Max.X-ui.PanelPadding, area.Min.Y+y+s.height-8)
@@ -124,8 +119,6 @@ func (a *artImport) layout(size image.Point) importLayout {
 				l.controls["native"] = option(top, 0, 2)
 				l.controls["ratio"] = option(top, 1, 2)
 			}
-			l.controls["optimize"] = option(top+importOptionHeight, 0, 1)
-			l.controls["exact"] = option(top+2*importOptionHeight, 0, 1)
 		case "colors":
 			const stride = ui.PanelButtonHeight + ui.PanelButtonGap
 			l.controls["palette0"] = row(y, 0, 2)
@@ -134,7 +127,7 @@ func (a *artImport) layout(size image.Point) importLayout {
 				l.swatches[i] = row(y+(1+i/8)*stride, i%8, 8)
 				l.controls[id] = l.swatches[i]
 			}
-			l.controls["background"] = row(y+3*stride, 0, 1)
+			l.controls["sprite"] = row(y+3*stride, 0, 1)
 		case "destination":
 			for i, id := range []string{"none", "base", "scenery"} {
 				l.controls[id] = row(y, i, 3)
@@ -146,7 +139,7 @@ func (a *artImport) layout(size image.Point) importLayout {
 			l.scene = image.Rect(x, top, x+256, top+192)
 			l.controls["scene"] = l.scene
 		}
-		y += s.height + ui.PanelButtonGap
+		y = bounds.Max.Y - area.Min.Y + ui.PanelButtonGap
 	}
 	return l
 }

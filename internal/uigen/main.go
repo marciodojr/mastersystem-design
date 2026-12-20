@@ -44,8 +44,8 @@ func generateShell(data []byte) ([]byte, error) {
 			Height int `yaml:"browser_height"`
 			Modes  []struct{ ID, Label string }
 		} `yaml:"palette_editor"`
-		Navigation []struct{ ID, Label, Tab string }
-		Actions    []struct{ ID, Label, Icon, Action, Placement string }
+		Navigation []struct{ ID, Label, Tab, Hint string }
+		Actions    []struct{ ID, Label, Icon, Action, Placement, Hint string }
 	}
 	if err := decode(data, &config); err != nil {
 		return nil, err
@@ -66,7 +66,7 @@ func generateShell(data []byte) ([]byte, error) {
 			return nil, fmt.Errorf("invalid shell navigation item %q or duplicate/unknown tab %q", item.ID, item.Tab)
 		}
 		delete(validTabs, item.Tab)
-		fmt.Fprintf(&source, "{Label:%q, Tab:%s},\n", item.Label, strings.ToUpper(item.Tab[:1])+item.Tab[1:])
+		fmt.Fprintf(&source, "{Label:%q, Hint:%q, Tab:%s},\n", item.Label, item.Hint, strings.ToUpper(item.Tab[:1])+item.Tab[1:])
 	}
 	if config.Palette.Height < 100 || len(config.Palette.Modes) != 2 {
 		return nil, errors.New("palette editor requires a browser and two modes")
@@ -104,7 +104,7 @@ func generateShell(data []byte) ([]byte, error) {
 		default:
 			return nil, fmt.Errorf("unknown shell action %q", item.Action)
 		}
-		fmt.Fprintf(&source, "{Label:%q, Icon:%q, Action:%q},\n", item.Label, item.Icon, item.Action)
+		fmt.Fprintf(&source, "{Label:%q, Hint:%q, Icon:%q, Action:%q},\n", item.Label, item.Hint, item.Icon, item.Action)
 	}
 	fmt.Fprint(&source, "}\n")
 	return format.Source(source.Bytes())
@@ -298,13 +298,13 @@ func registeredMapBinding(b panelYAMLBinding) bool {
 		return b.Kind == "value" && b.ValueType == "boolean" && b.Access == "editable"
 	case "room.tiles.search", "room.entities.search", "room.position.x", "room.position.y":
 		return b.Kind == "value" && b.ValueType == "string" && b.Access == "editable"
-	case "room.selection.tile":
+	case "room.selection.group":
 		return b.ValueType == "integer" && (b.Kind == "value" && b.Access == "read_only" || b.Kind == "selection" && b.Access == "editable")
 	case "room.selection.transform":
 		return b.Kind == "value" && b.ValueType == "string" && b.Access == "read_only"
-	case "room.selection.has_tiles":
+	case "room.selection.has_groups":
 		return b.Kind == "predicate" && b.ValueType == "boolean" && b.Access == "read_only"
-	case "room.tiles.available":
+	case "room.groups.available":
 		return b.Kind == "collection" && b.ValueType == "integer" && b.Access == "read_only"
 	}
 	return false
@@ -406,13 +406,15 @@ func generatePanel(data []byte) ([]byte, error) {
 			ID, Label string
 			Collapsed bool
 		}
-		BrushControls   []struct{ ID, Icon, Label, Tooltip string } `yaml:"brush_controls"`
+		BrushControls []struct {
+			ID, Icon, Label, Tooltip string
+			SelectionTooltip         string `yaml:"selection_tooltip"`
+		} `yaml:"brush_controls"`
 		BrushAttributes []struct {
-			ID, Label string
-			Choices   []string
+			ID, Label      string
+			Choices, Hints []string
 		} `yaml:"brush_attributes"`
-		BrushNavigation []panelYAMLChoice `yaml:"brush_navigation"`
-		PaintTargets    []struct {
+		PaintTargets []struct {
 			ID, Label      string
 			SelectionLabel string `yaml:"selection_label"`
 		} `yaml:"paint_targets"`
@@ -495,7 +497,7 @@ func generatePanel(data []byte) ([]byte, error) {
 	seenSections := map[string]bool{}
 	for _, section := range config.Sections {
 		switch section.ID {
-		case "brush", "painting", "visibility":
+		case "brush", "visibility":
 		default:
 			return nil, fmt.Errorf("unknown Map inspector section %q", section.ID)
 		}
@@ -505,25 +507,22 @@ func generatePanel(data []byte) ([]byte, error) {
 		seenSections[section.ID] = true
 		fmt.Fprintf(&source, "{ID:%q, Label:%q, Collapsed:%t},\n", section.ID, section.Label, section.Collapsed)
 	}
-	if len(seenSections) != 3 {
-		return nil, errors.New("Map inspector sections must include brush, painting and visibility")
+	if len(seenSections) != 2 {
+		return nil, errors.New("Map inspector sections must include brush and visibility")
 	}
 	fmt.Fprint(&source, "}, BrushControls: []mapBrushControl{\n")
 	brushActions := map[string]int{"flip_horizontal": 0, "flip_vertical": 1, "rotate_left": 2, "rotate_right": 3, "reset": 4}
 	seenControls := map[string]bool{}
 	for _, control := range config.BrushControls {
 		action, known := brushActions[control.ID]
-		icon, knownIcon := brushActions[control.Icon]
-		if !known || seenControls[control.ID] || strings.TrimSpace(control.Tooltip) == "" ||
-			(control.Icon == "" && strings.TrimSpace(control.Label) == "") ||
-			(control.Icon != "" && (!knownIcon || icon == 4 || control.Label != "")) {
+		if !known || seenControls[control.ID] || strings.TrimSpace(control.Tooltip) == "" || control.Icon != control.ID || control.Label != "" {
 			return nil, fmt.Errorf("invalid Map brush control %q", control.ID)
 		}
-		if control.Icon == "" {
-			icon = -1
-		}
 		seenControls[control.ID] = true
-		fmt.Fprintf(&source, "{Action:%d, Icon:%d, Label:%q, Tooltip:%q},\n", action, icon, control.Label, control.Tooltip)
+		if control.SelectionTooltip == "" {
+			control.SelectionTooltip = control.Tooltip
+		}
+		fmt.Fprintf(&source, "{Action:%d, Tooltip:%q,SelectionTooltip:%q},\n", action, control.Tooltip, control.SelectionTooltip)
 	}
 	if len(seenControls) != len(brushActions) {
 		return nil, errors.New("Map inspector requires five brush controls")
@@ -535,30 +534,17 @@ func generatePanel(data []byte) ([]byte, error) {
 	}
 	for _, row := range config.BrushAttributes {
 		attribute, ok := attributes[row.ID]
-		if !ok || strings.TrimSpace(row.Label) == "" || len(row.Choices) != 2 ||
+		if !ok || strings.TrimSpace(row.Label) == "" || len(row.Choices) != 2 || len(row.Hints) != 2 || strings.TrimSpace(row.Hints[0]) == "" || strings.TrimSpace(row.Hints[1]) == "" ||
 			strings.TrimSpace(row.Choices[0]) == "" || strings.TrimSpace(row.Choices[1]) == "" {
-			return nil, fmt.Errorf("brush_attributes row %q requires a unique known ID, a label, and two choice labels", row.ID)
+			return nil, fmt.Errorf("brush_attributes row %q requires a unique known ID, a label, and two choice labels with hints", row.ID)
 		}
 		delete(attributes, row.ID)
-		fmt.Fprintf(&source, "{Attribute:%s, Label:%q, Choices:[2]string{%q,%q}},\n", attribute, row.Label, row.Choices[0], row.Choices[1])
-	}
-	fmt.Fprint(&source, "}, BrushNavigation: []mapBrushStep{\n")
-	steps := map[string]int{"previous": -1, "next": 1}
-	if len(config.BrushNavigation) != len(steps) {
-		return nil, errors.New("Map inspector brush_navigation requires previous and next")
-	}
-	for _, choice := range config.BrushNavigation {
-		direction, ok := steps[choice.ID]
-		if !ok || strings.TrimSpace(choice.Label) == "" {
-			return nil, fmt.Errorf("invalid or duplicate brush_navigation choice %q", choice.ID)
-		}
-		delete(steps, choice.ID)
-		fmt.Fprintf(&source, "{Direction:%d, Label:%q},\n", direction, choice.Label)
+		fmt.Fprintf(&source, "{Attribute:%s, Label:%q, Choices:[2]string{%q,%q},Hints:[2]string{%q,%q}},\n", attribute, row.Label, row.Choices[0], row.Choices[1], row.Hints[0], row.Hints[1])
 	}
 	fmt.Fprint(&source, "}, TilesetControls: []mapTilesetControl{\n")
-	options := map[string]string{"grid": "tilesetGrid", "ids": "tilesetIDs"}
+	options := map[string]string{"grid": "tilesetGrid", "skip_blanks": "tilesetSkip"}
 	if len(config.TilesetControls) != len(options) {
-		return nil, errors.New("Map inspector tileset_controls requires grid and ids")
+		return nil, errors.New("Map inspector tileset_controls requires grid and skip_blanks")
 	}
 	for _, choice := range config.TilesetControls {
 		option, ok := options[choice.ID]
@@ -773,6 +759,7 @@ var dimensions = []token{
 	{"workspace_panel_gap", "WorkspacePanelGap"}, {"tool_rail_width", "ToolRailWidth"},
 	{"tool_rail_top_padding", "ToolRailTopPadding"}, {"status_bar_height", "StatusBarHeight"},
 	{"application_toolbar_height", "ApplicationToolbarHeight"}, {"editor_toolbar_height", "EditorToolbarHeight"},
+	{"group_grid_columns", "GroupGridColumns"}, {"group_grid_rows", "GroupGridRows"},
 	{"asset_list_width", "AssetListWidth"}, {"inspector_min_width", "InspectorMinWidth"},
 	{"inspector_max_width", "InspectorMaxWidth"}, {"zoom_slider_width", "ToolbarZoomWidth"},
 	{"workspace_status_gap", "WorkspaceStatusGap"},

@@ -2,57 +2,59 @@ toolbar:
   format: icon_only
   gap: 4
   separator: 10
-  menu_width: 188
 groups:
   history:
     - {id: undo, label: "Undo"}
     - {id: redo, label: "Redo"}
   sheet:
-    - {id: open, label: Sheet}
-    - {id: patterns, label: Patterns}
-    - {id: local, label: This occurrence}
-    - {id: shared, label: Shared pattern}
-    - {id: confirm, label: "Update linked patterns?"}
-    - {id: apply, label: "Update shared"}
-    - {id: hint, label: "Shift range · Ctrl toggle"}
-    - {id: place, label: "To Map"}
+    - {id: findGroup, label: "Find group", hint: "Filter groups by name"}
+    - {id: zoomGroup, label: "Zoom to", hint: "Zoom to selected group"}
+    - {id: returnCanvas, label: "Fit canvas", hint: "Return to full canvas"}
+    - {id: previousPose, label: "‹", hint: "Previous pose · Step back through matching group sizes"}
+    - {id: nextPose, label: "›", hint: "Next pose · Step forward through matching group sizes"}
+    - {id: groupGrid, label: "Grid", hint: "Toggle group borders"}
+    - {id: newGroup, label: "Create group", hint: "Create a group from the selected tile rectangle"}
+    - {id: slice, label: "Slice sheet", hint: "Use the selection size to divide the sheet into frames"}
+    - {id: frame, label: "Set bounds", hint: "Crop to the selection or clear it to resize with blank margins"}
+    - {id: whole, label: "Whole set", hint: "Select the entire saved sheet"}
+    - {id: pose, label: "Pose only", hint: "Hide this group in Map while keeping it in Tiles"}
+    - {id: visible, label: "Show in Map", hint: "Show this group in Map"}
+    - {id: renameGroup, label: "Rename", hint: "Change the selected group name"}
+    - {id: removeGroup, label: "Remove", hint: "Remove “%s” and keep its artwork"}
+    - {id: groupName, label: "Group name", hint: "Enter a unique group name"}
+    - {id: prefix, label: "Frame prefix", hint: "Enter a prefix for numbered groups"}
+    - {id: confirmSlice, label: "Create frame groups?", hint: ""}
+    - {id: confirmFrame, label: "Change saved bounds?", hint: ""}
+    - {id: confirmRemove, label: "Remove group?", hint: ""}
+    - {id: background, label: Background, hint: "Preview each tile in its assigned palette, including ink 0"}
+    - {id: sprite, label: Sprite, hint: "Preview in palette 1 with transparent ink 0 · Keeps tile assignments"}
+    - {id: hint, label: "Ctrl toggles · Del erases · Esc deselects"}
     - {id: applySize, label: "Resize"}
-    - {id: create, label: "Create sheet"}
-  views:
-    - {id: pixels, label: "Pixels"}
-    - {id: room, label: "Room"}
   preview:
-    - {id: region, label: "Region"}
-    - {id: repeat, label: "Repeat"}
-    - {id: compare, label: "Compare"}
-  palettes:
-    - {id: primary, label: "Palette 0"}
-    - {id: alternate, label: "Palette 1"}
-  channels:
-    - {id: red, label: "Red"}
-    - {id: green, label: "Green"}
-    - {id: blue, label: "Blue"}
+    - {id: region, label: "Region", hint: "Switch between the selected tile and the whole region"}
+    - {id: repeat, label: "Repeat", hint: "Change the number of pattern repeats"}
+    - {id: compare, label: "Compare", hint: "Preview the pattern with the other palette"}
   seed:
-    - {id: random, label: Random}
-    - {id: lock, label: Lock}
+    - {id: random, label: Random, hint: "Generate variations from a random seed"}
+    - {id: lock, label: Lock, hint: "Keep this seed while changing tiles and variation count"}
   counts:
     - {id: two, label: "2"}
     - {id: four, label: "4"}
     - {id: eight, label: "8"}
-  batch:
-    - {id: batch, label: "New batch"}
-    - {id: open, label: "Open in Editor"}
-    - {id: selected, label: "Add selected"}
-    - {id: all, label: "Add all"}
+  generator:
+    - {id: create, label: Create tile set, hint: Open the outlined rectangle as one new tile set in Editor}
+    - {id: all, label: Select all, hint: Use every variation in one stamp}
+    - {id: single, label: Tile, hint: Inspect the active tile}
+    - {id: strip, label: Strip, hint: Inspect the five terrain pieces}
+    - {id: repeat, label: Repeat, hint: Repeat the active tile to check for seams}
+    - {id: scene, label: Scene, hint: Try the artwork over sample terrain}
   library:
-    - {id: browse, label: "Browse"}
-    - {id: publish, label: "Publish"}
+    - {id: browse, label: "Browse", hint: "Explore shared tile sets"}
+    - {id: publish, label: "Publish", hint: "Choose a project tile set to share"}
   sets:
     - {id: artwork, label: "Import artwork"}
-    - {id: new_sheet, label: "New sheet"}
-    - {id: resize_sheet, label: "Resize sheet"}
-    - {id: arrange_sheet, label: "Arrange as sheet"}
-    - {id: new, label: "New tile set"}
+    - {id: new_sheet, label: "New tile set"}
+    - {id: resize_sheet, label: "Resize tile set"}
     - {id: rename, label: "Rename tile set"}
     - {id: duplicate, label: "Duplicate tile set"}
     - {id: remove, label: "Remove tile set"}
@@ -60,9 +62,16 @@ groups:
     - {id: info, label: "Import info"}
     - {id: settings, label: "Tile set"}
     - {id: colors, label: "Palette"}
+    - {id: undo, label: "Undo draft edit"}
+    - {id: redo, label: "Redo draft edit"}
+    - {id: selectPixels, label: "Select pixels"}
+    - {id: selectTiles, label: "Select tiles"}
+    - {id: line, label: "Select a line"}
+    - {id: wand, label: "Select connected pixels of the same ink · Ctrl+click to toggle"}
+    - {id: fillSelection, label: "Fill selection · Enter · Shift+click for outline"}
     - {id: pencil, label: "Pencil"}
     - {id: pick, label: "Pick"}
-    - {id: erase, label: "Erase"}
+    - {id: erase, label: "Erase pixels to index 0"}
     - {id: crop, label: "Crop"}
     - {id: cropDrag, label: "Drag to select an area to keep."}
     - {id: cropArea, label: "Drag edges or corners to resize."}
@@ -72,68 +81,210 @@ groups:
     - {id: cropFile, label: "The source file stays unchanged."}
     - {id: uncrop, label: "Uncrop"}
     - {id: lines, label: "Grid"}
+    - {id: origins, label: "Show transparency and padding"}
     - {id: smaller, label: "Zoom out"}
     - {id: fit, label: "Fit"}
     - {id: larger, label: "Zoom in"}
     - {id: useCrop, label: "Use crop"}
     - {id: full, label: "Full image"}
-    - {id: tool, label: "Import"}
+    - {id: tool, label: "Import", hint: "Choose an image to convert to tiles"}
     - {id: title, label: "Import artwork"}
-    - {id: preview, label: "Preview"}
-    - {id: name, label: "Tile Set name"}
-    - {id: columns, label: "Columns"}
-    - {id: rows, label: "Rows"}
-    - {id: native, label: "Original size"}
-    - {id: ratio, label: "Keep aspect ratio"}
-    - {id: optimize, label: "Reuse flips and rotations"}
-    - {id: exact, label: "Exact pixel grid"}
-    - {id: background, label: "Set backdrop ·"}
+    - {id: preview, label: "Preview", hint: "Regenerate the preview with the current settings"}
+    - {id: name, label: "Tile Set name", hint: "Name the imported tile set"}
+    - {id: columns, label: "Columns", hint: "Set the output width in tiles"}
+    - {id: rows, label: "Rows", hint: "Set the output height in tiles"}
+    - {id: native, label: "Original size", hint: "Keep the source resolution and pad partial tiles"}
+    - {id: ratio, label: "Keep aspect ratio", hint: "Link the width and height when resizing"}
+    - {id: sprite, label: "Sprite artwork · Palette 1", hint: "Convert with palette 1 and reserve ink 0 for transparency"}
     - {id: destination, label: "Destination"}
-    - {id: none, label: "Set only"}
-    - {id: base, label: "Base"}
-    - {id: scenery, label: "Scenery"}
-    - {id: x, label: "Column"}
-    - {id: y, label: "Row"}
+    - {id: none, label: "Set only", hint: "Save the tile set without placing it on the map"}
+    - {id: base, label: "Base", hint: "Place the imported tiles on the base layer"}
+    - {id: scenery, label: "Scenery", hint: "Place the imported tiles on the scenery layer"}
+    - {id: x, label: "Column", hint: "Set the starting map column"}
+    - {id: y, label: "Row", hint: "Set the starting map row"}
     - {id: source, label: "Source"}
-    - {id: scene, label: "Scene 1×"}
-    - {id: original, label: "Original"}
-    - {id: indexed, label: "Indexed"}
+    - {id: scene, label: "Scene 1×", hint: "Choose where to place the sheet in the scene"}
+    - {id: original, label: "Original", hint: "Show the cropped source without palette conversion"}
+    - {id: indexed, label: "Indexed", hint: "Show the converted pixels in the selected palette"}
     - {id: readOnly, label: "Read only"}
     - {id: reset, label: "Reset edits"}
-    - {id: apply, label: "Apply"}
-    - {id: cancel, label: "Cancel"}
-    - {id: up, label: "Up"}
-  tiles:
-    - {id: add, label: "Add tile"}
-    - {id: duplicate, label: "Duplicate tile"}
-    - {id: remove, label: "Remove tile"}
-    - {id: left, label: "Move left"}
-    - {id: right, label: "Move right"}
-    - {id: copy, label: "Copy"}
-    - {id: paste, label: "Paste"}
-  arrange:
-    - {id: one, label: "1 × 1"}
-    - {id: wide, label: "2 × 1"}
-    - {id: tall, label: "1 × 2"}
-    - {id: square, label: "2 × 2"}
-    - {id: large, label: "4 × 4"}
+    - {id: apply, label: "Apply", hint: "Add the reviewed tile set to the project"}
+    - {id: cancel, label: "Cancel", hint: "Close the import without applying changes"}
+    - {id: up, label: "Up", hint: "Go to the parent folder"}
 labels:
+  pick_selection: "Pick color · Left for primary · Right opens the clipboard menu"
+  brush_size: "Brush size"
+  brush_size_hint: "Pencil, Line and Eraser · {size} × {size} px brush"
+  brush_smaller: "Decrease brush size by 1 px · Minimum 1 px"
+  brush_minimum: "Minimum brush size reached · 1 px"
+  brush_larger: "Increase brush size by 1 px · Maximum 8 px"
+  brush_maximum: "Maximum brush size reached · 8 px"
+  tile_set_usage: "Tile set"
+  selected_slots_mixed: "Selected tiles · Mixed"
+  selected_slot: "Selected tiles · Slot"
+  select_for_slot: "Select tiles to assign a slot"
+  one_pixel: "1 pixel"
+  many_pixels: "{count} pixels"
+  fill_outline: "Outline · 1 px inside selection and holes"
+  fill_count: "Fill {target} · Enter · Shift+click for outline"
+  fill_select: "Select pixels or tiles to fill"
+  fit_pan: "Fit at 1× · Pan with {pan}+drag or middle-drag"
+  panning: "Panning"
+  pencil_status: "Tile (%d,%d) · Pixel %d,%d · Index %X · %s · %s"
+  stroke_cancelled: "Stroke cancelled"
+  stroke_conflict: "Stroke cancelled at tile (%d, %d). Pick a color in both palettes."
+  fill_conflict: "Fill cancelled at tile (%d, %d). Pick a color in both palettes."
+  pencil_painted: "Painted pixel (%d, %d) in tile (%d, %d)."
+  pencil_status_compact: "Tile %d,%d · Px %d,%d · #%X · %s · %s"
+  visible_column: "Column {index}"
+  visible_columns: "Columns {first}–{last}"
+  no_columns: "No columns in view"
+  visible_row: "Row {index}"
+  visible_rows: "Rows {first}–{last}"
+  no_rows: "No rows in view"
+  save_one_tile: "Save includes 1 tile, even if blank"
+  saved_tiles_with_blanks: "%d saved tiles, including blanks"
+  padding_one: "1 padding position"
+  padding_many: "%d padding positions"
+  save_all_tiles: "Save includes all {count} tiles, even blank ones"
+  paste_unchanged: "Pixels already match"
+  copy_select: "Select pixels or tiles to copy"
+  paste_empty: "Copy pixels or tiles first"
+  paste_select: "Select where to paste"
+  copied_pixel: "Copied 1 pixel"
+  copied_pixels: "Copied {count} pixels"
+  flip_horizontal_sheet: "Flip entire tile set horizontally"
+  flip_horizontal_selection: "Flip selection horizontally"
+  flip_horizontal_gap: "Flip horizontally · Select a rectangle without gaps"
+  flip_vertical_sheet: "Flip entire tile set vertically"
+  flip_vertical_selection: "Flip selection vertically"
+  flip_vertical_gap: "Flip vertically · Select a rectangle without gaps"
+  rotate_square: "Select a square without gaps to rotate"
+  rotate_left_gap: "Rotate left · Select a square without gaps"
+  rotate_right_gap: "Rotate right · Select a square without gaps"
+  rotate_left_sheet: "Rotate entire tile set 90° left"
+  rotate_left_selection: "Rotate selection 90° left"
+  rotate_right_sheet: "Rotate entire tile set 90° right"
+  rotate_right_selection: "Rotate selection 90° right"
+  shift_sheet: "Shift entire tile set right 1 px · Wrap to left edge"
+  shift_selection: "Shift selection right 1 px · Wrap to left edge"
+  shift_gap: "Shift right · Select a rectangle without gaps"
+  transform_rectangle: "Use a rectangle for transforms."
+  removal_warning: Numeric ROM references may change.
+  last_tile_slot: "Keep at least one allocated tile. Stored artwork doesn’t count."
+  resume_import: Resume artwork import
+  library_sets: "Library tile sets"
+  library_source: "Source"
+  library_colors: "Preview colors"
+  library_import: "Import to project"
+  library_publish: "Publish to library"
+  library_select: "Select a tile set below to preview it."
+  library_empty: "No shared sets yet. Publish a project set to begin."
+  library_clear_search: "Esc clears the search"
+  library_none: "No matching tile sets."
+  library_original: "Imports artwork colors"
+  library_changed: "%d of %d tiles would change"
+  library_inspect: "Click a tile to check its game colors"
+  library_name: "Name for the local project copy"
+  library_publish_name: "Name for the shared library copy"
+  library_required: "Enter a name for the copy first"
+  library_copy: "Copy the selected set into the project for editing"
+  library_check: "Publish this sheet and %s? · Esc to cancel"
+  library_review: "Review the sheet and its groups before publishing"
+  library_confirm: "Write an independent library copy · Project Undo cannot remove it"
+  library_artwork: "Show the original palette of each tile"
+  library_game: "Preview all tiles in game palette %d without changing indices"
+  project_sets: Project tile sets
+  close_tab: Close tab and keep project edits ·
+  scroll_tabs: Scroll open tile sets
+  resize_browser: "Drag to resize the browser · {cancel} cancels"
   set_name: Tile set name
-  set_help: "{confirm} to save · {cancel} to cancel"
-  more: "More actions"
-  more_name: More
-  swap: "Swap {swap}"
-  mirror: "(mirror)"
-  find: "Find ID"
-  role: "Tile role"
-  terrain: "Terrain material"
-  asset: "Asset type"
-  material: "Room material"
-  seed: "Seed   \u00b7   {confirm} to apply"
-  placeholder: "Seed"
-  candidates: "Candidates"
+  crop_summary: "%d × %d → %d × %d tiles · %s will be removed"
+  group_rename_cancel: "Rename cancelled."
+  group_rename_unchanged: "Group name unchanged."
+  group_renamed: "Renamed %s to %s."
+  group_cancel: "Group creation cancelled."
+  created_with_size: "Created %s · %d × %d tiles."
+  resize_cancelled: "Resize cancelled."
+  resize_unchanged: "Tile set size unchanged."
+  resize_fits: "All groups fit the proposed size."
+  resize_columns_one: "1 column"
+  resize_columns: "%d columns"
+  resize_rows_one: "1 row"
+  resize_rows: "%d rows"
+  resize_removal: "Resizing will remove %s."
+  resize_limit: "A tile set can contain at most %d cells. Reduce the other dimension first."
+  resize_close_hint: "Close without changes"
+  resize_apply_hint: "Apply %d × %d tiles · %s"
+  resize_columns_hint: "Drag to change columns. Press %s to decrease or %s to increase beyond the slider range."
+  resize_rows_hint: "Drag to change rows. Press %s to decrease or %s to increase beyond the slider range."
+  rename_cancelled: "Rename cancelled."
+  rename_unchanged: "Tile set name unchanged."
+  rename_valid: "Name available. Press Enter to confirm."
+  rename_success: "Tile set renamed: %s"
+  duplicate_cancelled: "Duplication cancelled."
+  duplicate_success: "Tile set duplicated: %s"
+  remove_group_selection: "Select a named group to remove it"
+  zoom_group_selection: "Select a named group to zoom in"
+  pose_selection: "Select a named group to hide it from Map."
+  slice_selection: "Select one rectangle of whole tiles"
+  slice_padding: "Complete the last row before slicing"
+  slice_size: "%d × %d frames do not fit evenly on a %d × %d sheet"
+  slice_hint: "Slice the whole sheet into %d groups of %d × %d tiles"
+  slice_hint_single: "Use the whole sheet as 1 group of %d × %d tiles"
+  slice_count: "%d groups (%d × %d) · Left to right by row"
+  slice_single: "1 group (1 × 1)"
+  prefix_cancel: "Return to the frame prefix without creating groups"
+  prefix_help: "{confirm} to preview · {cancel} to cancel"
+  prefix_required: "Enter a frame prefix."
+  prefix_conflict: 'Group "%s" already exists. Choose another prefix.'
+  set_help: "{confirm} to confirm · {cancel} to cancel"
+  set_name_full: "%d-character limit reached"
+  group_name_help: "{confirm} to save · {cancel} to cancel"
+  swap: "Swap primary and secondary inks"
+  open_palette: "Open primary ink in Palettes"
+  select_all: "Select all"
+  gen_tile: "Tile"
+  terrain: "Terrain"
+  props: "Props"
+  pickups: "Pickups"
+  hazards: "Hazards"
+  material: "Material"
+  prop: "Prop"
+  pickup: "Pickup"
+  hazard: "Hazard"
+  piece: "Piece"
+  ground_a: "Ground A"
+  ground_b: "Ground B"
+  left_edge: "Left edge"
+  wall: "Wall"
+  right_edge: "Right edge"
+  all_five: "All five tiles"
+  seed: "Seed"
+  variations: "Variations"
+  count: "Count"
+  gen_preview: "Preview"
+  ground: "Ground"
+  draft: "Draft"
+  stamp: "Stamp"
+  gen_empty: "Empty"
+  gen_recovered: "Generator draft updated"
+  gen_picked: "Picked tile · Click to stamp it"
+  gen_conflict: "Palette conflict · Replace or erase a tile"
+  gen_place: "Place a tile to start the draft"
+  gen_fixed: "This piece is the same for every seed"
+  gen_strip: "%s + click to select a strip"
+  gen_stack: "%s + click to stack strips"
   search: "Search tile sets"
+  search_undo: "Undo search edit"
+  search_redo: "Redo search edit"
+  empty_undo: "Nothing to undo"
+  empty_redo: "Nothing to redo"
   name: "Set name"
   import_set: "Import set and open in Editor"
+  original_colors: Artwork
+  game_zero: Game 0
+  game_one: Game 1
+  references: "Artwork palettes"
   review: "Review publication"
   confirm: "Confirm publication"

@@ -7,6 +7,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 
+	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 )
 
@@ -21,12 +22,15 @@ func (editor *editor) Draw(screen *ebiten.Image) {
 	for _, region := range [...]image.Rectangle{layout.toolbar.Bounds, layout.rail, layout.canvas, layout.inspector, layout.browser} {
 		rect(screen, region, theme.Panel)
 	}
-	editor.tip = ""
+
+	editor.sheetTabBar(screen, layout, false)
 	editor.drawRail(screen, layout.rail, editor.cursor, false)
 	if !layout.browser.Empty() {
 		ui.CursorTarget(screen, layout.browserGrip(), ebiten.CursorShapeNSResize)
 		if editor.docks[editor.mode()].resizing {
 			ui.CaptureCursor(ebiten.CursorShapeNSResize)
+		} else {
+			ui.Hint(screen, layout.browserGrip(), interaction.ConfirmationHelp(tileLabels["resize_browser"]))
 		}
 		rect(screen, box(layout.browser.Min.X+layout.browser.Dx()/2-25, layout.browser.Min.Y+2, 50, 3), theme.Border)
 	}
@@ -36,15 +40,24 @@ func (editor *editor) Draw(screen *ebiten.Image) {
 		}
 	}
 	editor.drawToolbar(screen, layout)
+	if editor.mode() == tileModeGenerator {
+		editor.drawGeneratorActions(screen, layout)
+	}
 	if editor.mode() == tileModeEditor {
 		editor.drawMenus(screen, layout)
 	}
-	editor.drawTip(screen)
+
 	if editor.arrangement != nil {
 		editor.drawArrangement(screen)
 	}
-	if editor.confirmDialog.Open {
+	if editor.confirmDialog.Open && editor.sheet != nil && editor.sheet.palettePreview {
+		editor.drawPaletteDialog(screen, layout)
+	} else if editor.confirmDialog.Open {
 		theme.DrawConfirmDialog(screen, editor.face, editor.confirmDialog)
+		if editor.sheet != nil && editor.sheet.pendingPrefix != nil {
+			editor.drawSliceNames(screen, editor.confirmDialog.Dialog.Body)
+			ui.Hint(screen, editor.confirmDialog.Dialog.Cancel, tileLabels["prefix_cancel"])
+		}
 	}
 }
 
@@ -93,13 +106,12 @@ func (editor *editor) drawRail(screen *ebiten.Image, rail image.Rectangle, curso
 			func(x, y float32, tint color.Color) {
 				ui.DrawModeIcon(screen, [...]string{"editor", "generator", "library"}[control.Icon], x, y, tint)
 			})
+		ui.Hint(screen, bounds, control.Hint)
 	}
 
 	if editor.importArtwork != nil {
 		bounds := ImportButton(rail)
 		theme.DrawActionButtonWithIcon(screen, editor.face, bounds, ImportLabel("tool"), "Import", ui.SelectionState(importing, cursor.In(bounds)))
-		if !importing && cursor.In(bounds) {
-			editor.tip = ImportLabel("title")
-		}
+		ui.Hint(screen, bounds, editor.importArtworkHint())
 	}
 }

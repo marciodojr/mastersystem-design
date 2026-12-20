@@ -7,6 +7,7 @@ import (
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
 )
 
@@ -40,6 +41,7 @@ func (w *Editor) drawPosition(v *ebiten.Image, b image.Rectangle, at image.Point
 			val = p.values[i]
 		}
 		theme.DrawTextInput(v, w.Face.Source, box, p.fields[i], val, "", true)
+		ui.Hint(v, box, "Edit the "+positionField(i).Label+" coordinate")
 	}
 }
 
@@ -71,7 +73,7 @@ func (w *Editor) updateToolInputs(cursor image.Point, clicked bool, l Layout) bo
 		if draft == nil {
 			continue
 		}
-		value, used := f.Update(w.Events, box, cursor, clicked, *draft, child.MaxLength, func(c rune) bool { return c >= '0' && c <= '9' })
+		value, used := ui.EditTextInput(w.Face.Source, f, w.Events, box, cursor, clicked, *draft, child.MaxLength, func(c rune) bool { return c >= '0' && c <= '9' })
 		*draft = value
 		captured = captured || used
 		if used && w.Events.Pressed("confirm") {

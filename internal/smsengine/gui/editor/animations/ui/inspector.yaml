@@ -2,12 +2,12 @@ title: Animations
 status: Frame preview
 inspector: Frame animation
 controls:
-  - {action: play, label: Play, active_label: Pause}
-  - {action: restart, label: Restart}
-  - {action: loop, label: Loop}
-  - {action: add, label: Add frame}
-  - {action: remove, label: Remove}
-  - {action: duration, label: Duration}
-  - {action: earlier, label: Earlier}
-  - {action: later, label: Later}
-  - {action: cycle_sprite, label: Next frame sprite}
+  - {action: play, label: Play, active_label: Pause, hint: "Toggle playback of the animation preview"}
+  - {action: restart, label: Restart, hint: "Restart the animation from its first frame"}
+  - {action: loop, label: Loop, hint: "Toggle repeating playback"}
+  - {action: add, label: Add frame, hint: "Insert a frame into the animation"}
+  - {action: remove, label: Remove, hint: "Remove the selected frame"}
+  - {action: duration, label: Duration, hint: "Edit how long the selected frame lasts"}
+  - {action: earlier, label: Earlier, hint: "Move the selected frame one position earlier"}
+  - {action: later, label: Later, hint: "Move the selected frame one position later"}
+  - {action: cycle_sprite, label: Next frame sprite, hint: "Cycle through sprites for the selected frame"}

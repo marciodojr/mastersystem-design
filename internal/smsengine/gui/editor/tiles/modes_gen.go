@@ -2,28 +2,25 @@
 
 package tiles
 
-import (
-	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
-	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
-)
+import "github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 
 const generatedDefaultTileMode = tileModeEditor
 
 var generatedTileModes = [...]tileModeControl{
-	{Mode: tileModeEditor, Icon: tileModeEditor, Label: "Editor", Canvas: ui.EditorCanvas, Content: "tile_canvas", Inspector: "tile_palette", Bottom: "tile_browser", BottomHeight: 108},
-	{Mode: tileModeGenerator, Icon: tileModeGenerator, Label: "Generator", Canvas: ui.EditorCanvas, Content: "room_preview", Inspector: "generation_controls", Bottom: "candidate_browser", BottomHeight: 152},
-	{Mode: tileModeLibrary, Icon: tileModeLibrary, Label: "Library", Content: "tileset_preview", Inspector: "tileset_library", Bottom: "tile_browser", BottomHeight: 108},
+	{Mode: tileModeEditor, Icon: tileModeEditor, Label: "Editor", Hint: "Edit tile pixels and sheets", Canvas: ui.EditorCanvas, Content: "tile_canvas", Inspector: "tile_palette", Bottom: "tile_browser", BottomHeight: 108},
+	{Mode: tileModeGenerator, Icon: tileModeGenerator, Label: "Generator", Hint: "Build a tile set from generated variations", Canvas: ui.EditorCanvas, Content: "generator_canvas", Inspector: "generation_controls", Bottom: "candidate_browser", BottomHeight: 152},
+	{Mode: tileModeLibrary, Icon: tileModeLibrary, Label: "Library", Hint: "Browse and publish tile sets", Canvas: ui.EditorCanvas, Content: "tileset_preview", Inspector: "tileset_library", Bottom: "tile_browser", BottomHeight: 108},
 }
 var tileActions = [3][]tileAction{
-	tileModeEditor:    {{"pencil", "tile.editor.pencil", "Pencil", "Pencil", "Pencil", false}, {"erase", "tile.editor.erase", "Erase", "Eraser", "Eraser", false}, {"pick", "tile.editor.pick", "Pick", "Pick color", "Pick", false}, {"fill", "tile.editor.fill", "Fill", "Flood fill", "Fill", false}, {"line", "tile.editor.line", "Line", "Line", "Line", false}, {"rect", "tile.editor.rect", "Box", "Rectangle", "Box", false}, {"solid", "tile.editor.solid", "Solid", "Filled rectangle", "Solid", false}, {"select", "tile.editor.select", "Sel", "Select pixels", "Select", false}, {"flip_horizontal", "tile.editor.flip_horizontal", "flip_horizontal", "Flip horizontally", "Flip H", true}, {"flip_vertical", "tile.editor.flip_vertical", "flip_vertical", "Flip vertically", "Flip V", false}, {"rotate_left", "tile.editor.rotate_left", "rotate_left", "Rotate left", "Left", false}, {"rotate_right", "tile.editor.rotate_right", "rotate_right", "Rotate right", "Right", false}, {"shift", "tile.editor.shift", "Shift", "Shift pixels right with wrap", "Shift", false}, {"clear", "tile.editor.clear", "Clear", "Clear pixels", "Clear", false}, {"minus", "tile.editor.minus", "-", "Zoom out", "Zoom out", true}, {"fit", "tile.editor.fit", "Fit", "Fit canvas", "Fit", false}, {"plus", "tile.editor.plus", "+", "Zoom in", "Zoom in", false}, {"grid", "tile.editor.grid", "Grid", "Pixel grid", "Grid", false}, {"edges", "tile.editor.edges", "Tiles", "Tile boundaries", "Edges", false}, {"swap", "tile.editor.swap", "Swap", "Swap colors", "Swap", false}},
-	tileModeGenerator: {{"room", "tile.generator.room", "Room", "Preview room", "Room", false}, {"single", "tile.generator.single", "Tile", "Individual tile", "Tile", false}, {"repeat", "tile.generator.repeat", "Tiled", "Seamless texture", "Repeat", false}, {"collection", "tile.generator.collection", "Set", "Generated collection", "Set", false}, {"minus", "tile.generator.minus", "-", "Zoom out", "Zoom out", true}, {"fit", "tile.generator.fit", "Fit", "Fit preview", "Fit", false}, {"plus", "tile.generator.plus", "+", "Zoom in", "Zoom in", false}, {"grid", "tile.generator.grid", "Grid", "Tile grid", "Grid", false}},
-	tileModeLibrary:   {{"sort", "tile.library.sort", "Sort", "Reverse name order", "Sort", false}, {"list", "tile.library.list", "View", "Toggle grid or list", "View", false}, {"minus", "tile.library.minus", "-", "Smaller cards", "Smaller", false}, {"plus", "tile.library.plus", "+", "Larger cards", "Larger", false}},
+	tileModeEditor:    {{"pencil", "tile.editor.pencil", "Pencil", "Pencil · Drag to draw · Esc cancels the stroke", "Pencil · Drag to draw · Esc cancels the stroke", false}, {"erase", "tile.editor.erase", "Erase", "Erase to index 0 · Transparent in Sprite preview", "Eraser", false}, {"pick", "tile.editor.pick", "Pick", "Pick color · Left for primary · Right for secondary", "Pick", false}, {"fill", "tile.editor.fill", "FillSelection", "Fill selection · Enter · Shift+click for outline", "Fill", false}, {"select", "tile.editor.select", "PixelSelection", "Select pixels · {toggle}+click to add or remove pixels", "Pixels", true}, {"select_tiles", "tile.editor.select_tiles", "TileSelection", "Select tiles · {toggle}+click to add or remove tiles", "Tiles", false}, {"line", "tile.editor.line", "Line", "Draw a straight line · {size} px · Drag and release to paint · Esc cancels", "Line", false}, {"wand", "tile.editor.wand", "Wand", "Select connected pixels of the same ink · Ctrl+click to toggle", "Wand", false}, {"flip_horizontal", "tile.editor.flip_horizontal", "flip_horizontal", "Flip horizontally", "Flip H", true}, {"flip_vertical", "tile.editor.flip_vertical", "flip_vertical", "Flip vertically", "Flip V", false}, {"rotate_left", "tile.editor.rotate_left", "rotate_left", "Rotate left", "Left", false}, {"rotate_right", "tile.editor.rotate_right", "rotate_right", "Rotate right", "Right", false}, {"shift", "tile.editor.shift", "Shift", "Shift pixels right with wrap", "Shift", false}, {"fit", "tile.editor.fit", "Fit", "Fit canvas", "Fit", true}, {"grid", "tile.editor.grid", "Grid", "Pixel grid · Visible at {zoom}× and above", "Grid", false}, {"edges", "tile.editor.edges", "Tiles", "Tile boundaries · Visible at {zoom}× and above", "Edges", false}},
+	tileModeGenerator: {{"stamp", "tile.generator.stamp", "Stamp", "Stamp the selected tiles · Drag to repeat", "Stamp", false}, {"erase", "tile.generator.erase", "Erase", "Remove tiles from the draft", "Eraser", false}, {"pick", "tile.generator.pick", "Pick", "Pick a tile from the draft to stamp again", "Pick tile", false}, {"fit", "tile.generator.fit", "Fit", "Fit the draft and recenter", "Fit", true}, {"grid", "tile.generator.grid", "Grid", "Toggle tile boundaries", "Grid", false}, {"clear", "tile.generator.clear", "Delete", "Clear the draft · Undo restores the arrangement", "Clear", true}},
+	tileModeLibrary:   {{"fit", "tile.library.fit", "Fit", "Fit canvas", "Fit", true}, {"grid", "tile.library.grid", "Grid", "Pixel grid · Visible at {zoom}× and above", "Grid", false}, {"edges", "tile.library.edges", "Tiles", "Tile boundaries · Visible at {zoom}× and above", "Edges", false}},
 }
-var tileSections = []tileSection{
-	{"preview", "Preview", false}, {"colors", "Active colors", false}, {"palette", "Palette", false}, {"inspector", "Shared project color", false}, {"master", "SMS master colors", true}, {"info", "Tile information", true}}
-var generatedTileTransforms = tileTransformPanel{Visible: false, Label: "Transform", Controls: []tileTransformControl{
-	{Transform: tilemap.FlipHorizontal, Label: "H"},
-	{Transform: tilemap.FlipVertical, Label: "V"},
-	{Transform: tilemap.Rotate270, Label: "↶"},
-	{Transform: tilemap.Rotate90, Label: "↷"},
+var tileSections = [...]tileSection{
+	{"colors", "Painting", false}, {"tile_colors", "Tile colors", true}, {"selection", "Selection", true}, {"groups", "Groups", true}, {"preview", "Preview", false}}
+var generatedTileTransforms = tileTransformPanel{Visible: false, Label: "Transform", Controls: []tileAction{
+	{id: "flip_horizontal", command: "tile.editor.flip_horizontal", icon: "flip_horizontal", label: "Flip horizontally"},
+	{id: "flip_vertical", command: "tile.editor.flip_vertical", icon: "flip_vertical", label: "Flip vertically"},
+	{id: "rotate_left", command: "tile.editor.rotate_left", icon: "rotate_left", label: "Rotate left"},
+	{id: "rotate_right", command: "tile.editor.rotate_right", icon: "rotate_right", label: "Rotate right"},
 }}

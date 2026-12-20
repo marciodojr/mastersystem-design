@@ -3,7 +3,6 @@ package ui
 import (
 	"image"
 	"image/color"
-	"math"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
@@ -182,30 +181,25 @@ func drawToolbarIcon(screen *ebiten.Image, label string, x, y float32, tint colo
 }
 
 func (theme Theme) DrawHistoryButton(screen *ebiten.Image, face *text.GoTextFaceSource, rect image.Rectangle, format ButtonFormat, label string, redo bool, state ButtonState) {
-	theme.DrawToolbarButton(screen, face, rect, format, label, state, func(x, y float32, tint color.Color) { drawHistoryArrow(screen, x, y, format, redo, tint) })
+	theme.DrawToolbarButton(screen, face, rect, format, label, state, func(x, y float32, tint color.Color) { drawHistoryArrow(screen, x, y, redo, tint) })
 }
-func drawHistoryArrow(screen *ebiten.Image, x, y float32, format ButtonFormat, redo bool, tint color.Color) {
-	direction := float32(1)
+
+// A hooked return arrow keeps history distinct from the rotation controls.
+func drawHistoryArrow(screen *ebiten.Image, x, y float32, redo bool, tint color.Color) {
+	dx := float32(ButtonIconSize / 18.0)
 	if redo {
-		direction = -1
+		dx = -dx
 	}
-	scale, stroke := float32(ButtonIconSize/14.0), float32(ButtonIconStroke)
-	if format == IconOnly {
-		scale = ButtonIconSize / 12.0
-		stroke = 2
-		y += 2 * scale
-	}
-	line := func(x1, y1, x2, y2 float32) {
-		vector.StrokeLine(screen, x+x1*direction*scale, y+y1*scale, x+x2*direction*scale, y+y2*scale, stroke, tint, true)
-	}
-	startX, startY := float32(-6), float32(-2)
-	line(startX, startY, -2, -6)
-	line(startX, startY, -2, 2)
-	lastX, lastY := startX, startY
-	for i := 1; i <= 12; i++ {
-		angle := math.Pi - float64(i)*math.Pi*1.4/12
-		nextX, nextY := float32(6*math.Cos(angle)), float32(-2-6*math.Sin(angle))
-		line(lastX, lastY, nextX, nextY)
-		lastX, lastY = nextX, nextY
-	}
+	var path vector.Path
+	path.MoveTo(x-3*dx, y-8)
+	path.LineTo(x-8*dx, y-3)
+	path.LineTo(x-3*dx, y+2)
+	path.MoveTo(x-8*dx, y-3)
+	path.LineTo(x+3*dx, y-3)
+	path.CubicTo(x+10*dx, y-3, x+10*dx, y+7, x+3*dx, y+7)
+	path.LineTo(x-3*dx, y+7)
+	var opts vector.DrawPathOptions
+	opts.ColorScale.ScaleWithColor(tint)
+	opts.AntiAlias = true
+	vector.StrokePath(screen, &path, &vector.StrokeOptions{Width: ButtonIconStroke}, &opts)
 }

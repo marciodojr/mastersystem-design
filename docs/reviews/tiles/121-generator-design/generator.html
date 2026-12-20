@@ -1,0 +1,662 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMS Engine · Tiles · Generator design study</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#121720;--panel:#212b3a;--control:#2a374b;--hover:#3c4d64;--focus:#71bdf9;--accent:#30607e;--text:#e7eef4;--muted:#a3b6c9;--gold:#f5c95d;--canvas:#0d1219}
+body{margin:0;font:14px Arial,sans-serif;color:var(--text);background:var(--bg)}
+main{height:100vh;min-height:620px;min-width:848px;display:grid;grid-template-rows:70px 70px 1fr 30px;--dock:152px}
+button,select,input{font:inherit;color:inherit;border:none;height:30px;min-width:0;background:var(--control);padding:0 8px;border-radius:0}
+select,input{background:var(--bg);border:1px solid var(--muted)}
+select{cursor:pointer}
+button{cursor:pointer}
+button:enabled:hover,select:hover,summary:hover{background:var(--hover)}
+button[aria-pressed=true],button[aria-pressed=true]:enabled:hover,.primary{background:var(--accent)}
+button.primary:enabled:hover{background:#3f7799}
+button:disabled,button:disabled:hover{background:var(--bg);color:var(--muted);cursor:default}
+button:focus-visible,summary:focus-visible,input:focus,select:focus{outline:2px solid var(--focus);outline-offset:-2px}
+svg{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+nav,header,aside,article,section,footer,#dock{background:var(--panel)}
+nav,header,footer,.row,.options,.titlebar,#tools,.head{display:flex;align-items:center;gap:4px}
+nav,header,footer{padding:0 12px}
+button.shell{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;font-size:13px;width:76px;height:50px;padding:0;cursor:default}
+button.shell:hover{background:var(--control)}
+#save{margin-left:auto}
+header{position:relative;justify-content:center}
+#tools .divider{height:30px;width:1px;background:var(--hover);margin:0 5px}
+.icon{width:36px;height:36px;padding:0;display:grid;place-items:center;flex-shrink:0}
+#create{position:absolute;right:12px;height:36px;padding:0 16px}
+#layout{display:grid;grid-template-columns:88px minmax(0,1fr) clamp(294px,33vw,380px);grid-template-rows:minmax(300px,1fr) min(var(--dock), calc(100vh - 506px));padding:12px;gap:12px;min-height:0}
+aside{display:flex;flex-direction:column;align-items:center;gap:4px;padding-top:8px}
+article{padding:0 12px;display:grid;grid-template-rows:40px 1fr 36px;min-height:0;min-width:0}
+.titlebar{gap:14px}
+#draft{margin-left:auto;color:var(--gold)}
+#surface{display:block;width:100%;height:100%;position:absolute;touch-action:none;cursor:crosshair}
+#view{position:relative;background:var(--canvas);margin-top:12px;min-height:0;overflow:hidden}
+#status{align-self:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+section{padding:12px;overflow:auto;scrollbar-color:var(--muted) var(--bg);scrollbar-width:thin}
+details+details{margin-top:6px}
+summary{display:flex;align-items:center;font-size:18px;background:var(--control);list-style:none;height:28px;cursor:pointer;padding:0 6px;gap:10px}
+summary:before{content:'+'}
+details[open]>summary:before{content:'−'}
+.body{background:var(--bg);padding:12px 6px;display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+.options{min-width:0}.options button{flex:1;padding:0 3px}
+.row label,.label{color:var(--muted);width:70px}
+.row>select,.row>input,.row>.options{flex:1}
+#example{background:var(--control);display:grid;place-items:center;min-height:88px}
+#sceneBox{display:flex;gap:6px;align-items:center}
+#sceneBox #example{flex:1;min-width:0}
+#groundRow{display:grid;gap:6px;width:41%;padding-right:2px}
+#example canvas{max-width:100%;image-rendering:pixelated}
+#dock{grid-column:1/-1;position:relative;display:grid;padding:6px 12px;grid-template-rows:32px minmax(0,1fr);min-height:0}
+#resize{position:absolute;left:35%;right:35%;top:-6px;height:16px;cursor:ns-resize;touch-action:none}
+#resize:before{content:'';position:absolute;width:50px;height:3px;left:calc(50% - 25px);top:8px;background:var(--hover)}
+.head{gap:18px}
+.head span{color:var(--muted)}
+#all{margin-left:auto;height:25px}
+#cards{display:grid;gap:6px;min-height:0;padding-top:3px}
+#cards button{position:relative;min-height:0;height:100%;display:grid;place-items:center;padding:0;overflow:hidden}
+#cards button[aria-pressed=true]{outline:2px solid var(--focus);outline-offset:-2px;background:var(--control)}
+#cards button.current{outline-color:var(--gold)}
+#cards span{position:absolute;left:7px;top:4px}
+canvas{image-rendering:pixelated}
+footer{font-size:16px;gap:16px}
+#note{color:var(--focus);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#note.error{color:#ffa794}
+dialog{color:inherit;background:var(--panel);padding:22px;border:1px solid var(--hover);max-width:560px}
+dialog::backdrop{background:#05080cb0}
+h2{font-size:19px;font-weight:normal;margin:0 0 16px}
+dialog canvas{display:block;max-width:100%;margin:auto}
+dialog p{line-height:1.5}
+[hidden]{display:none!important}
+@media(max-height:700px){section{padding-block:8px}}
+@media(max-height:700px){main{--dock:126px}}
+@media(max-width:960px){.row label,.label{width:62px}summary{font-size:17px}.options button{font-size:13px}#cards{gap:5px}.head{gap:12px}}
+</style>
+<main>
+<nav aria-label="Workspace reference"></nav>
+<header>
+<div id="tools"></div>
+<button id="create" class="primary" title="Review the single tile set that would open in Editor">Create tile set</button>
+</header>
+<div id="layout">
+<aside aria-label="Tiles modes"></aside>
+<article>
+<div class="titlebar"><span>Tile set 01</span><span id="size" title="The outlined rectangle includes any blank tiles inside it"></span><span id="draft">Draft</span></div>
+<div id="view"><canvas id="surface" aria-label="Tile set draft"></canvas></div>
+<div id="status"></div>
+</article>
+<section aria-label="Generator inspector">
+<details open><summary title="Choose what to generate">Tile</summary>
+<div class="body">
+<div id="category" class="options"></div>
+<div class="row"><label for="kind" id="kindLabel"></label><select id="kind" title="Choose the artwork for the next variations"></select></div>
+<div id="pieceRow" class="row" hidden><label for="piece">Piece</label><select id="piece" title="Pick a single terrain tile or place the whole five-tile strip">
+<option>Ground A</option><option>Ground B</option><option>Left edge</option><option>Wall</option><option>Right edge</option><option>All five tiles</option>
+</select></div>
+</div>
+</details>
+<details open><summary title="Control the number and sequence of variations">Variations</summary>
+<div class="body">
+<div class="row"><label for="seed">Seed</label><input id="seed" inputmode="numeric" value="42" title="Enter a repeatable seed and press Enter. The study includes 42 to 45."></div>
+<div class="row"><span class="label">Count</span><div id="count" class="options"></div></div>
+</div>
+</details>
+<details open id="preview"><summary title="Inspect the active variation without changing the tile set">Preview</summary>
+<div class="body"><div id="modes" class="options"></div>
+<div id="sceneBox"><div id="example"><canvas id="sample" title="Inspection only. Only the selected tiles are placed."></canvas></div>
+<div class="row" id="groundRow" hidden><label for="ground">Ground</label><select id="ground" title="Change only the ground in the sample scene"></select></div></div>
+</div>
+</details>
+</section>
+<div id="dock">
+<div id="resize" title="Drag to resize the variations"></div>
+<div class="head"><div id="name"></div><span id="multi">Ctrl + click to select a strip</span><button id="all" title="Use every visible variation as one horizontal stamp">Select all</button></div>
+<div id="cards"></div>
+</div>
+</div>
+<footer><span>Generator study</span><span id="note" role="status">Choose a variation, then click or drag on the tile set.</span></footer>
+</main>
+<dialog id="result">
+<h2 id="resultName"></h2>
+<canvas id="output"></canvas>
+<p>This is the rectangle that would open in Editor as one new tile set. The study keeps everything in memory. No project files are written.</p>
+<form method="dialog"><button class="primary">Return to draft</button></form>
+</dialog>
+<script>
+'use strict';
+// Local sample data from assetgen.VisualCandidates, seeds 42–45.
+// Each string is one tile in SMS colors. Dots mark the object surround.
+// Terrain rows contain eight pairs of ground tiles followed by three wall pieces.
+const glyph={
+ Tiles:'M3 3H21V21H3Z M12 3V21M3 12H21',Palettes:'M3 4H7V20H3Z M10 4H14V20H10Z M17 4H21V20H17Z',
+ Sprites:'M3 9H15V21H3Z M8 6H18V16M12 3H21V12', Entities:'M4 21V19Q4 13 12 13T20 19V21 M12 3A4 4 0 1 0 12 11A4 4 0 1 0 12 3',
+ Sound:'M2 12H6L9 4L14 20L18 10H22', Map:'M3 5L9 2L15 5L21 2V19L15 22L9 19L3 22Z M9 2V19M15 5V22',
+ Emulator:'M2 3H22V17H2Z M7 21H17M12 17V21',Log:'M4 3H20V21H4Z M8 7H16M8 11H16M8 15H14',
+ Save:'M3 3H17L21 7V21H3Z M7 3V10H16V3M8 21V14H16V21',folder:'M2 6H10L12 9H22V21H2Z M2 10H22',
+ Generator:'M3 21L16 8L13 5L1 18Z M18 2V6 M16 4H20 M17 15H23 M20 12V18',Library:'M3 4H10Q12 4 12 6Q12 4 14 4H21V20H14Q12 20 12 22Q12 20 10 20H3Z M12 6V21',Import:'M4 16V21H20V16 M12 3V16 M7 11L12 16L17 11',
+ undo:'M7 5L2 10L7 15 M3 10H14Q22 10 20 17Q19 20 16 21',redo:'M17 5L22 10L17 15M21 10H10Q2 10 4 17Q5 20 8 21',
+ erase:'M3 15L14 4L21 11L12 20H8Z M9 9L16 16M8 20H21',fit:'M8 3H3V8 M16 3H21V8 M21 16V21H16 M3 16V21H8',
+ grid:'M3 3H21V21H3Z M9 3V21M15 3V21M3 9H21M3 15H21',
+};
+const icon=k=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+glyph[k]+'"/></svg>';
+const samples = {
+  "Grass": [
+["IIIIIIIIIdIIIIIIIEIIIIIIIdIdIIIIIEIEIdIIIIIIIEIIIIIIIIIIIIIIIIII","IIIIIIIIIIIIIdIIIIIIIEIIIdIIIIIIIEIIIIIIIIIIIIIIIIIIIIIIIIIIIIII","IIIIIIIIIdIIIIIIIEIIdIIIIIIIEIIIIIIIIIIIIIIIdIIIIIIIEIIIIIIIIIII","IIIIIIIIIIIIIIIIIIIddIIIIIIEEIIIIIdIIIIIIIEIIdIIIIIIIEIIIIIIIIII","IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIdIIIdIIIEIIIEIIIIIIIIII","IIIIIIIIIIIIIIIIIIdIIIIIIIEIIdIIIIIIIEIIIIdIIIIIIIEIIIIIIIIIIIII","IIIIIIIIIIIIIIIIIIIdIIIIIIIEIIIIIIIIIdIIIIIIIEIIIIIIIIIIIIIIIIII","IIIIIIIIIIIIIdIIIIIIIEIIIIIIIIIIIIIdIIIIIdIEIIIIIEIIIIIIIIIIIIII","IIIIIIIIIIIIIIIIIIIdIIIIIIIEIIIIIIIdIIIIIIIEdIIIIIIIEIIIIIIIIIII","IIIIIIIIIIIIIIIIIIIIIIIIIIdIIIIIIIdIdIIIIIEIEIIIIIIIIIIIIIIIIIII","IIIIIIIIIIIIIIIIIddIIIIIIEEIIIIIIIIIIIIIIdIIIIIIIEIIIIIIIIIIIIII","IIIIIIIIIIIIIdIIIIIIIEIIIdIIIIIIIEIIIIIIIIIIIIIIIIIIIIIIIIIIIIII","IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIdIIIIIIIEIIIIIIIIIIII","IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIdIIIIIIIEIIIIIIIIIIIIIIIIIIIII","IIIIIIIIIIdIIIIIIdEIIIIIIdIIIIIIIEIIIdIIIIIIIEIIIIIIIIIIIIIIIIII","IIIIIIIIIIdIIIIIIIEIIIIIIIIIdIIIIIIIEIIIIIIIIdIIIIIIIEIIIIIIIIII","IIIIIIIIIIFFFFFFIIrrrrrrIIWWWWWWIIWWWWWWIIWWWWWWIIFFFFFFIIIIIIII","IIIIIIIIFFFFFFFFrrrrrrrrWWWWWWWWWWWWWWWWWWWWWWWWFFFFFFFFIIIIIIII","IIIIIIIIFFFFFFIIrrrrrrIIWWWWWWIIWWWWWWIIWWWWWWIIFFFFFFIIIIIIIIII"],
+["IIIIIIIIIIIIIIIIIIIIIIIIIddddIIIIEEEEIIIIIIIIIIIIIIIIIIIIIIIIIII","IIIIIIIIIIIIIIIIIIIIIIIIIIIIdIIIIIIIEIIIIdIIEIIIIEIIIIIIIIIIIIII","IIIIIIIIIIIIIIIIIIdIIIIIIIEIIIIIIIdIIIIIIIEIIIIIIIIIIIIIIIIIIIII","IIIIIIIIIIIdIIIIIIIEIIIIIIIIIIIIIIdIIIIIIIEddIIIIIIEEIIIIIIIIIII","IIIIIIIIIIIIIIIIIIIIIIIIIIIdIIIIIIIEIIIIIIIIIIIIIIIIIIIIIIIIIIII","IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIdIIIIIIIEIIIIIIIIIIIIIIIIIIIII","IIIIIIIIIIIIIIIIIIIIIIIIIdIIIIIIIEIIIIIIIEIIIIIIIIIIIIIIIIIIIIII","IIIIIIIIIIIIdIIIIIIIEIIIIdIIIIIIIEIIIIIIIIIIIIIIIIIIIIIIIIIIIIII","IIIIIIIIIIIIIIIIIIIIIIIIIIIIIdIIIIdIIEIIIdEIIIIIIEIIIIIIIIIIIIII","IIIIIIIIIIIIIIIIIIIIdIIIIIIIEIIIIIIIIIIIIIdIIIIIIIEIIIIIIIIIIIII","IIIIIIIIIdIIIIIIIEIIIIIIIdIIIIIIIEIIIIIIIIIIdIIIIIIIEIIIIIIIIIII","IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIdIIIIIIIEIIIIIIIIIIII","IIIIIIIIIIIIIIIIIIIIIIIIIIdIIIIIIIEdIIIIIIIdIIIIIIIEIIIIIIIIIIII","IIIIIIIIIdIIIIIIIEIdIIIIIIIEIdIIIIIIIEIIIIIIIIIIIIIIIIIIIIIIIIII","IIIIIIIIIdIIIIIIIEIIIIIIIIIIIIIIIIdIIdIIIdEIIEIIIEIIIIIIIIIIIIII","IIIIIIIIIIIIdIIIIIIIEIIIIIIIIdIIIIIdIEIIIIIEdIIIIIIIEIIIIIIIIIII","IIIIIIIIIIFFFFFFIIrrrrrrIIWWWWWWIIWWWWWWIIWWWWWWIIFFFFFFIIIIIIII","IIIIIIIIFFFFFFFFrrrrrrrrWWWWWWWWWWWWWWWWWWWWWWWWFFFFFFFFIIIIIIII","IIIIIIIIFFFFFFIIrrrrrrIIWWWWWWIIWWWWWWIIWWWWWWIIFFFFFFIIIIIIIIII"],
+["IIIIIIIIIIIIIdIIIIIIIEIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII","IIIIIIIIIIIIIIIIIdIIIIIIIEIIIIIIIIIIIIIIIIIIIdIIIIIIIEIIIIIIIIII","IIIIIIIIIIIIdIIIIIIIEIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII","IIIIIIIIIIIIIIIIIIdIIIIIIIEIIdIIIIdIIEIIIIEdIIIIIIIEIIIIIIIIIIII","IIIIIIIIIIIIIIIIIIIIIIIIIIdIIIIIIdEIIdIIIEIIIEIIIEIIIIIIIIIIIIII","IIIIIIIIIIIIIdIIIIIIIEIIIIIIIIIIIIIIIIIIIIdIIIIIIIEIIIIIIIIIIIII","IIIIIIIIIdIIIIIIIEIIIdIIIIdIIEIIIIEIIIIIIIIIdIIIIIIIEIIIIIIIIIII","IIIIIIIIIIIIIIIIIIIIIIIIIIdIIIIIIIEIIIIIIIIIIIIIIIIIIIIIIIIIIIII","IIIIIIIIIIddIIIIIdEdIIIIIEIEIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII","IIIIIIIIIIIIIIIIIIIIIIIIIIIIIdIIIIIIdEIIIIIIEIIIIIIIIIIIIIIIIIII","IIIIIIIIIIdIIIIIIIEIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII","IIIIIIIIIIIIIIIIIIIIIIIIIIIIdIIIIIIIEIIIIIIIIIIIIIIIIIIIIIIIIIII","IIIIIIIIIIIIIIIIIIIIIIIIIIIIIdIIIIIIIEIIIIIIIIIIIIIIIIIIIIIIIIII","IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIddIIIIIIEEIIIIIIIIIIIIIIIIIIIII","IIIIIIIIIIIIIIIIIIIdIIIIIdIEIIIIIEIIIIIIIIIddIIIIIIEEIIIIIIIIIII","IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIdIIdIIIIEIIEIIIIIIIIIIIIIIIIII","IIIIIIIIIIFFFFFFIIrrrrrrIIWWWWWWIIWWWWWWIIWWWWWWIIFFFFFFIIIIIIII","IIIIIIIIFFFFFFFFrrrrrrrrWWWWWWWWWWWWWWWWWWWWWWWWFFFFFFFFIIIIIIII","IIIIIIIIFFFFFFIIrrrrrrIIWWWWWWIIWWWWWWIIWWWWWWIIFFFFFFIIIIIIIIII"],
+["IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIdIIIIIIIddIIIIIIEEIIIIIIIIII","IIIIIIIIIIIIIIIIIdIIIIIIIEIdIdIIIIIEIdIIIIIIIEIIIIIIIIIIIIIIIIII","IIIIIIIIIIIIIIIIIIIdIIIIIIIEdIIIIIIIEIIIIIIIIIIIIIIIIIIIIIIIIIII","IIIIIIIIIIIIIIIIIIIIIIIIIIdIIdIIIIEIIEIIIIIIIIIIIIIIIIIIIIIIIIII","IIIIIIIIIIIIdIIIIIIIEIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII","IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIddIIIIIIEEIIIIIIIIIIIIIIIIII","IIIIIIIIIIIIdIIIIIIIEIIIIIIIIIIIIIIIIIIIIIdIIIIIIIEIIIIIIIIIIIII","IIIIIIIIIIdIIIIIIIEIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII","IIIIIIIIIIIIdIIIIIIIEIIIIIIIIIIIIIIIIIIIIddIIIIIIEEIIIIIIIIIIIII","IIIIIIIIIIdIIIIIIIEIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII","IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIdIIIIIIIEIIIIIIIIIIII","IIIIIIIIIIIIdIIIIIIIEIIIIIdIIIIIIIEIIIIIIIIIIdIIIIIIIEIIIIIIIIII","IIIIIIIIIIIIIIIIIIIIIIIIIIIdIIIIIIIEIIIIIIIIIIIIIIIIIIIIIIIIIIII","IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIdIIIIIIIEIIIIIIIIII","IIIIIIIIIIIdIIIIIIIEIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII","IIIIIIIIIIIIIIIIIIIIIdIIIIIIIEIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII","IIIIIIIIIIFFFFFFIIrrrrrrIIWWWWWWIIWWWWWWIIWWWWWWIIFFFFFFIIIIIIII","IIIIIIIIFFFFFFFFrrrrrrrrWWWWWWWWWWWWWWWWWWWWWWWWFFFFFFFFIIIIIIII","IIIIIIIIFFFFFFIIrrrrrrIIWWWWWWIIWWWWWWIIWWWWWWIIFFFFFFIIIIIIIIII"],
+],
+  "Soil": [
+["WWWWWWWWWFbWWWWWWWWWWWWWWFbFbWWWWWWWWFbWWWWWWWWWWWWWWWWWWWWWWWWW","WWWWWWWWWWWWWFbWWWWWWWWWWFbWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW","WWWWWWWWWFbWWWWWWWWWFbWWWWWWWWWWWWWWWWWWWWWWFbWWWWWWWWWWWWWWWWWW","WWWWWWWWWWWWWWWWWWWFbbWWWWWWWWWWWWFbWWWWWWWWWFbWWWWWWWWWWWWWWWWW","WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWFbWWFbWWWWWWWWWWWWWWWWW","WWWWWWWWWWWWWWWWWWFbWWWWWWWWWFbWWWWWWWWWWWFbWWWWWWWWWWWWWWWWWWWW","WWWWWWWWWWWWWWWWWWWFbWWWWWWWWWWWWWWWWFbWWWWWWWWWWWWWWWWWWWWWWWWW","WWWWWWWWWWWWWFbWWWWWWWWWWWWWWWWWWWWFbWWWWFbWWWWWWWWWWWWWWWWWWWWW","WWWWWWWWWWWWWWWWWWWFbWWWWWWWWWWWWWWFbWWWWWWWFbWWWWWWWWWWWWWWWWWW","WWWWWWWWWWWWWWWWWWWWWWWWWWFbWWWWWWFbFbWWWWWWWWWWWWWWWWWWWWWWWWWW","WWWWWWWWWWWWWWWWWFFbWWWWWWWWWWWWWWWWWWWWWFbWWWWWWWWWWWWWWWWWWWWW","WWWWWWWWWWWWWFbWWWWWWWWWWFbWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW","WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWFbWWWWWWWWWWWWWWWWWWW","WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWFbWWWWWWWWWWWWWWWWWWWWWWWWWWWW","WWWWWWWWWWFbWWWWWFbWWWWWWFbWWWWWWWWWWFbWWWWWWWWWWWWWWWWWWWWWWWWW","WWWWWWWWWWFbWWWWWWWWWWWWWWWWFbWWWWWWWWWWWWWWWFbWWWWWWWWWWWWWWWWW","WWWWWWWWWWFFFFFFWWffffffWWKKKKKKWWKKKKKKWWKKKKKKWWFFFFFFWWWWWWWW","WWWWWWWWFFFFFFFFffffffffKKKKKKKKKKKKKKKKKKKKKKKKFFFFFFFFWWWWWWWW","WWWWWWWWFFFFFFWWffffffWWKKKKKKWWKKKKKKWWKKKKKKWWFFFFFFWWWWWWWWWW"],
+["WWWWWWWWWWWWWWWWWWWWWWWWWFbbFbWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW","WWWWWWWWWWWWWWWWWWWWWWWWWWWWFbWWWWWWFbWWWFbWWWWWWWWWWWWWWWWWWWWW","WWWWWWWWWWWWWWWWWWFbWWWWWWFbWWWWWWFbWWWWWWWWWWWWWWWWWWWWWWWWWWWW","WWWWWWWWWWWFbWWWWWWWWWWWWWWWWWWWWWFbWWWWWWWFbbWWWWWWWWWWWWWWWWWW","WWWWWWWWWWWWWWWWWWWWWWWWWWWFbWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW","WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWFbWWWWWWWWWWWWWWWWWWWWWWWWWWWW","WWWWWWWWWWWWWWWWWWWWWWWWWFbWWWWWWFbWWWWWWWWWWWWWWWWWWWWWWWWWWWWW","WWWWWWWWWWWWFbWWWWWWWWWWWFbWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW","WWWWWWWWWWWWWWWWWWWWWWWWWWWWWFbWWWFbWWWWWFbWWWWWWWWWWWWWWWWWWWWW","WWWWWWWWWWWWWWWWWWWWFbWWWWWWWWWWWWWWWWWWWWFbWWWWWWWWWWWWWWWWWWWW","WWWWWWWWWFbWWWWWWWWWWWWWWFbWWWWWWWWWWWWWWWWWFbWWWWWWWWWWWWWWWWWW","WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWFbWWWWWWWWWWWWWWWWWWW","WWWWWWWWWWWWWWWWWWWWWWWWWWFbWWWWWWWFbWWWWWWFbWWWWWWWWWWWWWWWWWWW","WWWWWWWWWFbWWWWWWWWFbWWWWWWWWFbWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW","WWWWWWWWWFbWWWWWWWWWWWWWWWWWWWWWWWFbWFbWWFbWWWWWWWWWWWWWWWWWWWWW","WWWWWWWWWWWWFbWWWWWWWWWWWWWWWFbWWWWFbWWWWWWWFbWWWWWWWWWWWWWWWWWW","WWWWWWWWWWFFFFFFWWffffffWWKKKKKKWWKKKKKKWWKKKKKKWWFFFFFFWWWWWWWW","WWWWWWWWFFFFFFFFffffffffKKKKKKKKKKKKKKKKKKKKKKKKFFFFFFFFWWWWWWWW","WWWWWWWWFFFFFFWWffffffWWKKKKKKWWKKKKKKWWKKKKKKWWFFFFFFWWWWWWWWWW"],
+["WWWWWWWWWWWWWFbWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW","WWWWWWWWWWWWWWWWWFbWWWWWWWWWWWWWWWWWWWWWWWWWWFbWWWWWWWWWWWWWWWWW","WWWWWWWWWWWWFbWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW","WWWWWWWWWWWWWWWWWWFbWWWWWWWWWFbWWWFbWWWWWWWFbWWWWWWWWWWWWWWWWWWW","WWWWWWWWWWWWWWWWWWWWWWWWWWFbWWWWWFbWWFbWWFbWWWWWWWWWWWWWWWWWWWWW","WWWWWWWWWWWWWFbWWWWWWWWWWWWWWWWWWWWWWWWWWWFbWWWWWWWWWWWWWWWWWWWW","WWWWWWWWWFbWWWWWWWWWWFbWWWFbWWWWWWWWWWWWWWWWFbWWWWWWWWWWWWWWWWWW","WWWWWWWWWWWWWWWWWWWWWWWWWWFbWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW","WWWWWWWWWWFFbWWWWFbFbWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW","WWWWWWWWWWWWWWWWWWWWWWWWWWWWWFbWWWWWFbWWWWWWWWWWWWWWWWWWWWWWWWWW","WWWWWWWWWWFbWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW","WWWWWWWWWWWWWWWWWWWWWWWWWWWWFbWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW","WWWWWWWWWWWWWWWWWWWWWWWWWWWWWFbWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW","WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWFbbWWWWWWWWWWWWWWWWWWWWWWWWWWWW","WWWWWWWWWWWWWWWWWWWFbWWWWFbWWWWWWWWWWWWWWWWFFbWWWWWWWWWWWWWWWWWW","WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWFbWFbWWWWWWWWWWWWWWWWWWWWWWWWW","WWWWWWWWWWFFFFFFWWffffffWWKKKKKKWWKKKKKKWWKKKKKKWWFFFFFFWWWWWWWW","WWWWWWWWFFFFFFFFffffffffKKKKKKKKKKKKKKKKKKKKKKKKFFFFFFFFWWWWWWWW","WWWWWWWWFFFFFFWWffffffWWKKKKKKWWKKKKKKWWKKKKKKWWFFFFFFWWWWWWWWWW"],
+["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWFbWWWWWWFbbWWWWWWWWWWWWWWWWW","WWWWWWWWWWWWWWWWWFbWWWWWWWWFbFbWWWWWWFbWWWWWWWWWWWWWWWWWWWWWWWWW","WWWWWWWWWWWWWWWWWWWFbWWWWWWWFbWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW","WWWWWWWWWWWWWWWWWWWWWWWWWWFbWFbWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW","WWWWWWWWWWWWFbWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW","WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWFbbWWWWWWWWWWWWWWWWWWWWWWWWW","WWWWWWWWWWWWFbWWWWWWWWWWWWWWWWWWWWWWWWWWWWFbWWWWWWWWWWWWWWWWWWWW","WWWWWWWWWWFbWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW","WWWWWWWWWWWWFbWWWWWWWWWWWWWWWWWWWWWWWWWWWFFbWWWWWWWWWWWWWWWWWWWW","WWWWWWWWWWFbWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW","WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWFbWWWWWWWWWWWWWWWWWWW","WWWWWWWWWWWWFbWWWWWWWWWWWWFbWWWWWWWWWWWWWWWWWFbWWWWWWWWWWWWWWWWW","WWWWWWWWWWWWWWWWWWWWWWWWWWWFbWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW","WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWFbWWWWWWWWWWWWWWWWW","WWWWWWWWWWWFbWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW","WWWWWWWWWWWWWWWWWWWWWFbWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW","WWWWWWWWWWFFFFFFWWffffffWWKKKKKKWWKKKKKKWWKKKKKKWWFFFFFFWWWWWWWW","WWWWWWWWFFFFFFFFffffffffKKKKKKKKKKKKKKKKKKKKKKKKFFFFFFFFWWWWWWWW","WWWWWWWWFFFFFFWWffffffWWKKKKKKWWKKKKKKWWKKKKKKWWFFFFFFWWWWWWWWWW"],
+],
+  "Concrete": [
+["qqqqqqqqqVqqqqqqqqVqqqqqqVqVqqqqqqVqVVqqqqqqqqVqqqqqqqqqqqqqqqqq","qqqqqqqqqqqqqVqqqqqqqqVqqVqqqqqqqqVqqqqqqqqqqqqqqqqqqqqqqqqqqqqq","qqqqqqqqqVqqqqqqqqVqVqqqqqqqqVqqqqqqqqqqqqqqVqqqqqqqqVqqqqqqqqqq","qqqqqqqqqqqqqqqqqqqVVqqqqqqqVVqqqqVqqqqqqqqVqVqqqqqqqqVqqqqqqqqq","qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqVqqqVqqqqVqqqVqqqqqqqqq","qqqqqqqqqqqqqqqqqqVqqqqqqqqVqVqqqqqqqqVqqqVqqqqqqqqVqqqqqqqqqqqq","qqqqqqqqqqqqqqqqqqqVqqqqqqqqVqqqqqqqqVqqqqqqqqVqqqqqqqqqqqqqqqqq","qqqqqqqqqqqqqVqqqqqqqqVqqqqqqqqqqqqVqqqqqVqqVqqqqqVqqqqqqqqqqqqq","qqqqqqqqqqqqqqqqqqqVqqqqqqqqVqqqqqqVqqqqqqqqVqqqqqqqqVqqqqqqqqqq","qqqqqqqqqqqqqqqqqqqqqqqqqqVqqqqqqqVVVqqqqqqVqVqqqqqqqqqqqqqqqqqq","qqqqqqqqqqqqqqqqqVVqqqqqqqVVqqqqqqqqqqqqqVqqqqqqqqVqqqqqqqqqqqqq","qqqqqqqqqqqqqVqqqqqqqqVqqVqqqqqqqqVqqqqqqqqqqqqqqqqqqqqqqqqqqqqq","qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqVqqqqqqqqVqqqqqqqqqqq","qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqVqqqqqqqqVqqqqqqqqqqqqqqqqqqqq","qqqqqqqqqqVqqqqqqVqVqqqqqVVqqqqqqqVqqVqqqqqqqqVqqqqqqqqqqqqqqqqq","qqqqqqqqqqVqqqqqqqqVqqqqqqqqVqqqqqqqqVqqqqqqqVqqqqqqqqVqqqqqqqqq","qqqqqqqqqqVVVVVVqq//////qqppppppqqppppppqqppppppqqVVVVVVqqqqqqqq","qqqqqqqqVVVVVVVV////////ppppppppppppppppppppppppVVVVVVVVqqqqqqqq","qqqqqqqqVVVVVVqq//////qqppppppqqppppppqqppppppqqVVVVVVqqqqqqqqqq"],
+["qqqqqqqqqqqqqqqqqqqqqqqqqVVVVqqqqqVVVVqqqqqqqqqqqqqqqqqqqqqqqqqq","qqqqqqqqqqqqqqqqqqqqqqqqqqqqVqqqqqqqVVqqqVqqqVqqqqVqqqqqqqqqqqqq","qqqqqqqqqqqqqqqqqqVqqqqqqqVVqqqqqqVVqqqqqqqVqqqqqqqqqqqqqqqqqqqq","qqqqqqqqqqqVqqqqqqqqVqqqqqqqqqqqqqVqqqqqqqqVVqqqqqqqVVqqqqqqqqqq","qqqqqqqqqqqqqqqqqqqqqqqqqqqVqqqqqqqqVqqqqqqqqqqqqqqqqqqqqqqqqqqq","qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqVqqqqqqqqVqqqqqqqqqqqqqqqqqqqq","qqqqqqqqqqqqqqqqqqqqqqqqqVqqqqqqqVVqqqqqqqVqqqqqqqqqqqqqqqqqqqqq","qqqqqqqqqqqqVqqqqqqqqVqqqVqqqqqqqqVqqqqqqqqqqqqqqqqqqqqqqqqqqqqq","qqqqqqqqqqqqqqqqqqqqqqqqqqqqqVqqqqVqqqVqqVqVqqqqqqVqqqqqqqqqqqqq","qqqqqqqqqqqqqqqqqqqqVqqqqqqqqVqqqqqqqqqqqqVqqqqqqqqVqqqqqqqqqqqq","qqqqqqqqqVqqqqqqqqVqqqqqqVqqqqqqqqVqqqqqqqqqVqqqqqqqqVqqqqqqqqqq","qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqVqqqqqqqqVqqqqqqqqqqq","qqqqqqqqqqqqqqqqqqqqqqqqqqVqqqqqqqqVqqqqqqqVVqqqqqqqVqqqqqqqqqqq","qqqqqqqqqVqqqqqqqqVVqqqqqqqqVVqqqqqqqqVqqqqqqqqqqqqqqqqqqqqqqqqq","qqqqqqqqqVqqqqqqqqVqqqqqqqqqqqqqqqVqqVqqqVqVqqVqqqVqqqqqqqqqqqqq","qqqqqqqqqqqqVqqqqqqqqVqqqqqqqVqqqqqVqqVqqqqqVqqqqqqqqVqqqqqqqqqq","qqqqqqqqqqVVVVVVqq//////qqppppppqqppppppqqppppppqqVVVVVVqqqqqqqq","qqqqqqqqVVVVVVVV////////ppppppppppppppppppppppppVVVVVVVVqqqqqqqq","qqqqqqqqVVVVVVqq//////qqppppppqqppppppqqppppppqqVVVVVVqqqqqqqqqq"],
+["qqqqqqqqqqqqqVqqqqqqqqVqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq","qqqqqqqqqqqqqqqqqVqqqqqqqqVqqqqqqqqqqqqqqqqqqVqqqqqqqqVqqqqqqqqq","qqqqqqqqqqqqVqqqqqqqqVqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq","qqqqqqqqqqqqqqqqqqVqqqqqqqqVqVqqqqVqqqVqqqqVqqqqqqqqVqqqqqqqqqqq","qqqqqqqqqqqqqqqqqqqqqqqqqqVqqqqqqVqVqVqqqVVqqqVqqqVqqqqqqqqqqqqq","qqqqqqqqqqqqqVqqqqqqqqVqqqqqqqqqqqqqqqqqqqVqqqqqqqqVqqqqqqqqqqqq","qqqqqqqqqVqqqqqqqqVqqVqqqqVqqqVqqqqVqqqqqqqqVqqqqqqqqVqqqqqqqqqq","qqqqqqqqqqqqqqqqqqqqqqqqqqVqqqqqqqqVqqqqqqqqqqqqqqqqqqqqqqqqqqqq","qqqqqqqqqqVVqqqqqVqVVqqqqqVqVqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq","qqqqqqqqqqqqqqqqqqqqqqqqqqqqqVqqqqqqVqVqqqqqqVqqqqqqqqqqqqqqqqqq","qqqqqqqqqqVqqqqqqqqVqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq","qqqqqqqqqqqqqqqqqqqqqqqqqqqqVqqqqqqqqVqqqqqqqqqqqqqqqqqqqqqqqqqq","qqqqqqqqqqqqqqqqqqqqqqqqqqqqqVqqqqqqqqVqqqqqqqqqqqqqqqqqqqqqqqqq","qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqVVqqqqqqqVVqqqqqqqqqqqqqqqqqqqq","qqqqqqqqqqqqqqqqqqqVqqqqqVqqVqqqqqVqqqqqqqqVVqqqqqqqVVqqqqqqqqqq","qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqVqqVqqqqqVqqVqqqqqqqqqqqqqqqqq","qqqqqqqqqqVVVVVVqq//////qqppppppqqppppppqqppppppqqVVVVVVqqqqqqqq","qqqqqqqqVVVVVVVV////////ppppppppppppppppppppppppVVVVVVVVqqqqqqqq","qqqqqqqqVVVVVVqq//////qqppppppqqppppppqqppppppqqVVVVVVqqqqqqqqqq"],
+["qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqVqqqqqqqVVqqqqqqqVVqqqqqqqqq","qqqqqqqqqqqqqqqqqVqqqqqqqqVVqVqqqqqqVVVqqqqqqqVqqqqqqqqqqqqqqqqq","qqqqqqqqqqqqqqqqqqqVqqqqqqqqVqqqqqqqqVqqqqqqqqqqqqqqqqqqqqqqqqqq","qqqqqqqqqqqqqqqqqqqqqqqqqqVqqVqqqqqVqqVqqqqqqqqqqqqqqqqqqqqqqqqq","qqqqqqqqqqqqVqqqqqqqqVqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq","qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqVVqqqqqqqVVqqqqqqqqqqqqqqqqq","qqqqqqqqqqqqVqqqqqqqqVqqqqqqqqqqqqqqqqqqqqVqqqqqqqqVqqqqqqqqqqqq","qqqqqqqqqqVqqqqqqqqVqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq","qqqqqqqqqqqqVqqqqqqqqVqqqqqqqqqqqqqqqqqqqVVqqqqqqqVVqqqqqqqqqqqq","qqqqqqqqqqVqqqqqqqqVqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq","qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqVqqqqqqqqVqqqqqqqqqqq","qqqqqqqqqqqqVqqqqqqqqVqqqqVqqqqqqqqVqqqqqqqqqVqqqqqqqqVqqqqqqqqq","qqqqqqqqqqqqqqqqqqqqqqqqqqqVqqqqqqqqVqqqqqqqqqqqqqqqqqqqqqqqqqqq","qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqVqqqqqqqqVqqqqqqqqq","qqqqqqqqqqqVqqqqqqqqVqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq","qqqqqqqqqqqqqqqqqqqqqVqqqqqqqqVqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq","qqqqqqqqqqVVVVVVqq//////qqppppppqqppppppqqppppppqqVVVVVVqqqqqqqq","qqqqqqqqVVVVVVVV////////ppppppppppppppppppppppppVVVVVVVVqqqqqqqq","qqqqqqqqVVVVVVqq//////qqppppppqqppppppqqppppppqqVVVVVVqqqqqqqqqq"],
+],
+  "Brick": [
+["WWWWWWWWWWWWFWWWWWWWFWWWWFFFFFFWWWFrWrWWWWFWWWrWWFFFFFFWWWWWWWWW","WWWWWWWWWrWWFWWWWWWWFWWWWFFFFFFWWWFWWWWWWWFWWWWWWFFFFFFWWWWWWWWW","WWWWWWWWWWWrFrWWWWWWFWrWWFFFFFFWWWFWWWWWWWFrWWWWWFFFFFFWWWWWWWWW","WWWWWWWWWrWWFWWWWWWWFWWWWFFFFFFWWWFrWrWWWWFWrWWWWFFFFFFWWWWWWWWW","WWWWWWWWWWWWFrWWWWWWFWWWWFFFFFFWWWFWrWWWWWFWWWWWWFFFFFFWWWWWWWWW","WWWWWWWWWWWWFWWWWWrWFrWWWFFFFFFWWWFWWrWWWWFWWWWWWFFFFFFWWWWWWWWW","WWWWWWWWWWWWFWWWWWWWFWWWWFFFFFFWWWFWrWWWWWFWrWWWWFFFFFFWWWWWWWWW","WWWWWWWWWrWWFWWWWrWWFrWWWFFFFFFWWWFWWWWWWWFWWWWWWFFFFFFWWWWWWWWW","WWWWWWWWWWWrFWWWWWWWFWWWWFFFFFFWWWFWWWWWWWFWWWWWWFFFFFFWWWWWWWWW","WWWWWWWWWWWWFWWWWWWWFWWWWFFFFFFWWrFrWWWWWWFrWrWWWFFFFFFWWWWWWWWW","WWWWWWWWWWWWFWWWWrrrFrWWWFFFFFFWWWFWWWWWWWFWWWWWWFFFFFFWWWWWWWWW","WWWWWWWWWWWWFWWWWWrWFWWWWFFFFFFWWrFWrWWWWWFrWWWWWFFFFFFWWWWWWWWW","WWWWWWWWWWrWFWWWWWWWFrWWWFFFFFFWWWFWWWWWWWFrrWWWWFFFFFFWWWWWWWWW","WWWWWWWWWWWWFWWWWWWWFWWWWFFFFFFWWWFrWWWWWrFWWrrWWFFFFFFWWWWWWWWW","WWWWWWWWWWWWFWWWWWrWFWrWWFFFFFFWWWFrWWrWWWFWWWWWWFFFFFFWWWWWWWWW","WWWWWWWWWWWWFWWWWWWWFWWWWFFFFFFWWWFWrWWWWrFWWWWWWFFFFFFWWWWWWWWW","WWWWWWWWWWFFFFFFWWrrFrrrWWXXFXXXWWFFFFFFWWFXXXFXWWFFFFFFWWWWWWWW","WWWWWWWWFFFFFFFFrrrrFrrrXXXXFXXXFFFFFFFFXXFXXXFXFFFFFFFFWWWWWWWW","WWWWWWWWFFFFFFWWrrrrFrWWXXXXFXWWFFFFFFWWXXFXXXWWFFFFFFWWWWWWWWWW"],
+["WWWWWWWWWWWWFWWWWWWWFrWWWFFFFFFWWWFrrWWWWWFWWWWWWFFFFFFWWWWWWWWW","WWWWWWWWWrWWFWrWWWWWFrWWWFFFFFFWWWFWWWWWWWFWWWWWWFFFFFFWWWWWWWWW","WWWWWWWWWWWWFrWWWWWWFWWWWFFFFFFWWWFWWWWWWrFWWrWWWFFFFFFWWWWWWWWW","WWWWWWWWWWWWFWWWWWWWFWWWWFFFFFFWWWFrrWWWWWFWrWWWWFFFFFFWWWWWWWWW","WWWWWWWWWWWWFWrWWWWrFWWWWFFFFFFWWWFWWWWWWrFWWWWWWFFFFFFWWWWWWWWW","WWWWWWWWWWWWFWWWWWrWFWWWWFFFFFFWWWFWWWWWWWFrWWWWWFFFFFFWWWWWWWWW","WWWWWWWWWWWWFWWWWWrWFWWWWFFFFFFWWWFWWWWWWrFWWWrWWFFFFFFWWWWWWWWW","WWWWWWWWWrWWFWWWWWWWFrWWWFFFFFFWWrFWWWWWWrFWWWWWWFFFFFFWWWWWWWWW","WWWWWWWWWrWWFWWWWWWWFWWWWFFFFFFWWWFWWWWWWWFWWWWWWFFFFFFWWWWWWWWW","WWWWWWWWWWWWFrWWWWWrFWWWWFFFFFFWWWFWWrWWWWFWWWWWWFFFFFFWWWWWWWWW","WWWWWWWWWrWWFWWWWWWWFWWWWFFFFFFWWWFWWrWWWWFWWWWWWFFFFFFWWWWWWWWW","WWWWWWWWWWWWFrWWWrWWFWWWWFFFFFFWWWFWWWWWWWFWWWWWWFFFFFFWWWWWWWWW","WWWWWWWWWWWWFrWWWWWWFWrWWFFFFFFWWWFWWrWWWWFWWWWWWFFFFFFWWWWWWWWW","WWWWWWWWWWWrFWWWWWWWFWWWWFFFFFFWWrFWWWWWWWFWWrWWWFFFFFFWWWWWWWWW","WWWWWWWWWWWrFWWWWrWrFWWWWFFFFFFWWWFWWWrWWWFWWWWWWFFFFFFWWWWWWWWW","WWWWWWWWWWWWFWrWWWWWFWWWWFFFFFFWWWFWWWWWWWFWWrrWWFFFFFFWWWWWWWWW","WWWWWWWWWWFFFFFFWWrrFrrrWWXXFXXXWWFFFFFFWWFXXXFXWWFFFFFFWWWWWWWW","WWWWWWWWFFFFFFFFrrrrFrrrXXXXFXXXFFFFFFFFXXFXXXFXFFFFFFFFWWWWWWWW","WWWWWWWWFFFFFFWWrrrrFrWWXXXXFXWWFFFFFFWWXXFXXXWWFFFFFFWWWWWWWWWW"],
+["WWWWWWWWWrWWFWWWWWWWFWWWWFFFFFFWWWFWWWWWWWFWWWWWWFFFFFFWWWWWWWWW","WWWWWWWWWWWWFWWWWWWWFWWWWFFFFFFWWWFWWWWWWWFWrWWWWFFFFFFWWWWWWWWW","WWWWWWWWWWWWFWrWWWWWFWWWWFFFFFFWWWFWWWWWWWFWWrWWWFFFFFFWWWWWWWWW","WWWWWWWWWWWWFWWWWWWWFWWWWFFFFFFWWWFWrWWWWWFWWWWWWFFFFFFWWWWWWWWW","WWWWWWWWWWWWFWWWWrWWFWrWWFFFFFFWWWFWWrWWWWFWWWWWWFFFFFFWWWWWWWWW","WWWWWWWWWWWWFWrWWWWWFWWWWFFFFFFWWWFWWrWWWWFWWWWWWFFFFFFWWWWWWWWW","WWWWWWWWWWWWFWWWWWWWFWWWWFFFFFFWWWFrWWWWWWFrWWWWWFFFFFFWWWWWWWWW","WWWWWWWWWWrWFWWWWWrWFWWWWFFFFFFWWWFWrWWWWWFWrWWWWFFFFFFWWWWWWWWW","WWWWWWWWWWWrFWWWWWWWFWWWWFFFFFFWWWFWWWrWWWFWWWWWWFFFFFFWWWWWWWWW","WWWWWWWWWWWWFWWWWrWWFWWWWFFFFFFWWWFWWWWWWWFWWrWWWFFFFFFWWWWWWWWW","WWWWWWWWWWWWFrWWWWWWFWWWWFFFFFFWWWFWWWWWWWFWWWrWWFFFFFFWWWWWWWWW","WWWWWWWWWWrWFWWWWWWWFWrWWFFFFFFWWWFWWWWWWWFWWWWWWFFFFFFWWWWWWWWW","WWWWWWWWWWWWFWWWWWWWFWWWWFFFFFFWWWFWWWWWWrFrWWWWWFFFFFFWWWWWWWWW","WWWWWWWWWWWWFWWWWWWWFWWWWFFFFFFWWWFrWWWWWWFWrWWWWFFFFFFWWWWWWWWW","WWWWWWWWWWWWFWWWWWWWFWWWWFFFFFFWWrFWWWWWWWFWWWWWWFFFFFFWWWWWWWWW","WWWWWWWWWWWWFWWWWrWWFWWWWFFFFFFWWWFWWWWWWWFWWWWWWFFFFFFWWWWWWWWW","WWWWWWWWWWFFFFFFWWrrFrrrWWXXFXXXWWFFFFFFWWFXXXFXWWFFFFFFWWWWWWWW","WWWWWWWWFFFFFFFFrrrrFrrrXXXXFXXXFFFFFFFFXXFXXXFXFFFFFFFFWWWWWWWW","WWWWWWWWFFFFFFWWrrrrFrWWXXXXFXWWFFFFFFWWXXFXXXWWFFFFFFWWWWWWWWWW"],
+["WWWWWWWWWWWWFWWWWWWWFWWWWFFFFFFWWWFWWWrWWWFWrWrWWFFFFFFWWWWWWWWW","WWWWWWWWWWWWFWrWWWWWFWWWWFFFFFFWWWFWWrWWWWFWrWWWWFFFFFFWWWWWWWWW","WWWWWWWWWWrWFWWWWWWWFrWWWFFFFFFWWrFrWWWWWWFWWWWWWFFFFFFWWWWWWWWW","WWWWWWWWWWWWFWWWWWWWFWWWWFFFFFFWWWFWrWWWWWFWWWrWWFFFFFFWWWWWWWWW","WWWWWWWWWWWWFWWWWWWWFWrWWFFFFFFWWWFWrWWWWWFWWWWWWFFFFFFWWWWWWWWW","WWWWWWWWWWWWFWWWWWWrFWWWWFFFFFFWWrFrWWWWWWFWWWWWWFFFFFFWWWWWWWWW","WWWWWWWWWWWWFWWWWWWWFWWWWFFFFFFWWWFrWWWWWWFWWWrWWFFFFFFWWWWWWWWW","WWWWWWWWWWrWFWWWWWWWFWWWWFFFFFFWWWFWWWWWWWFWWWWWWFFFFFFWWWWWWWWW","WWWWWWWWWWWWFWWWWWWWFWWWWFFFFFFWWWFWWrrWWWFWrWrWWFFFFFFWWWWWWWWW","WWWWWWWWWWrrFWWWWWWWFWWWWFFFFFFWWWFWWWrWWWFWWWWWWFFFFFFWWWWWWWWW","WWWWWWWWWWWrFWWWWrWWFWWWWFFFFFFWWWFWrWWWWWFWWWWWWFFFFFFWWWWWWWWW","WWWWWWWWWWWWFWWWWWWWFWWWWFFFFFFWWrFWWWWWWWFrWWWWWFFFFFFWWWWWWWWW","WWWWWWWWWWWWFWWWWWWWFWWWWFFFFFFWWWFWWWWWWWFWrWWWWFFFFFFWWWWWWWWW","WWWWWWWWWWWrFWWWWWWWFWWWWFFFFFFWWWFWWWWWWWFWWWWWWFFFFFFWWWWWWWWW","WWWWWWWWWWWrFWWWWWrWFWWWWFFFFFFWWWFWWWWWWWFWWrWWWFFFFFFWWWWWWWWW","WWWWWWWWWWWWFWWWWWWWFWWWWFFFFFFWWWFWWWWWWWFWrWWWWFFFFFFWWWWWWWWW","WWWWWWWWWWFFFFFFWWrrFrrrWWXXFXXXWWFFFFFFWWFXXXFXWWFFFFFFWWWWWWWW","WWWWWWWWFFFFFFFFrrrrFrrrXXXXFXXXFFFFFFFFXXFXXXFXFFFFFFFFWWWWWWWW","WWWWWWWWFFFFFFWWrrrrFrWWXXXXFXWWFFFFFFWWXXFXXXWWFFFFFFWWWWWWWWWW"],
+],
+  "Stone": [
+["pppppppppppVpppppppVppVppVVpppVppp6VVVppp6VpppppppVppV6ppppppppp","ppppppppp6pVpppppppVppVppVVpppVppppVVVppppVpppppppVppVpppppppppp","pppppppppppVp66ppppVppVppVVp6pVppppVVVppppVpppppp6VppVpppppppppp","ppppppppp6pVpppppppVppVppVVpppVppp6VVVppppV6ppppp6VppVpppppppppp","pppppppppppVpp6ppppVppVppVVpppVppppVVV6pppVpppppppVppVpppppppppp","pppppppppppVpppppppV6pVppVV6ppVppppVVVppp6VpppppppVppVpppppppppp","pppppppppppVpppppppVppVppVVpppVppppVVVppp6Vpppppp6VppVpppppppppp","ppppppppp6pVpppppppV6pVppVVp6pVppppVVVppppVpppppppVppVpppppppppp","pppppppppppV6ppppppVppVppVVpppVppppVVVppppVpppppppVppVpppppppppp","pppppppppppVpppppppVppVppVVpppVpp66VVVppppVppp6pppVp6Vpppppppppp","pppppppppppVpppppp6Vp6VppVV6ppVppppVVVppppVpppppppVppVpppppppppp","pppppppppppVpppppppVp6VppVVpppVppp6VVV6pppVppp6pppVppVpppppppppp","pppppppppp6VpppppppVppVppVVp6pVppppVVVppppVppp6pppV6pVpppppppppp","pppppppppppVpppppppVppVppVVpppVppp6VVVppppVpp6ppppVp6Vpppppppppp","pppppppppppVpppppppV6pVppVVpp6Vppp6VVVppppV6ppppppVppVpppppppppp","pppppppppppVpppppppVppVppVVpppVppppVVV6pppVpp6ppppVppVpppppppppp","ppppppppppVVVVVVpp666666ppVqqVqqppVqqVqqppqVVqVqppVVVVVVpppppppp","ppppppppVVVVVVVV66666666qqVqqVqqqqVqqVqqqqqVVqVqVVVVVVVVpppppppp","ppppppppVVVVVVpp666666ppqqVqqVppqqVqqVppqqqVVqppVVVVVVpppppppppp"],
+["pppppppppppVpppppppVppVppVV6ppVppp6VVV6pp6VpppppppVppVpppppppppp","ppppppppp6pVppppp6pVppVppVVp6pVppppVVVppppVpppppppVppVpppppppppp","pppppppppppVpp6ppppVppVppVVpppVppppVVVppppVpp6ppppVp6Vpppppppppp","pppppppppppVpppppppVppVppVVpppVppppVVV6pppVpppppp6VppVpppppppppp","pppppppppppVppppp6pVp6VppVVpppVppppVVVppppVpp6ppppVppVpppppppppp","pppppppppppVpppppppV6pVppVVpppVppppVVVppppVppp6pppVppVpppppppppp","pppppppppppVpppppppV6pVppVVpppVppppVVVppppVpp6ppppVppV6ppppppppp","pppppppppp6VpppppppVppVppVVp6pVpp6pVVVppppVpp6ppppVppVpppppppppp","ppppppppp6pVpppppppVppVppVVpppVppppVVVppppVpppppppVppVpppppppppp","pppppppppppVpp6ppppVp6VppVVpppVppppVVVppppV6ppppppVppVpppppppppp","ppppppppp6pVpppppppVppVppVVpppVppppVVVppppV6ppppppVppVpppppppppp","pppppppppppVpp6ppp6VppVppVVpppVppppVVVppppVpppppppVppVpppppppppp","pppppppppppVp6pppppVppVppVVp6pVppppVVVppp6VpppppppVppVpppppppppp","pppppppppppV6ppppppVppVppVVpppVppp6VVVppppVpppppppV6pVpppppppppp","pppppppppppVp6pppp6Vp6VppVVpppVppppVVVppppV6ppppppVppVpppppppppp","pppppppppppVppppp6pVppVppVVpppVppppVVVppppVpppppppVp6V6ppppppppp","ppppppppppVVVVVVpp666666ppVqqVqqppVqqVqqppqVVqVqppVVVVVVpppppppp","ppppppppVVVVVVVV66666666qqVqqVqqqqVqqVqqqqqVVqVqVVVVVVVVpppppppp","ppppppppVVVVVVpp666666ppqqVqqVppqqVqqVppqqqVVqppVVVVVVpppppppppp"],
+["ppppppppp6pVpppppppVppVppVVpppVppppVVVppppVpppppppVppVpppppppppp","pppppppppppVpppppppVppVppVVpppVppppVVVppppVpppppp6VppVpppppppppp","pppppppppppVppppp6pVppVppVVpppVppppVVVppppVpppppppVp6Vpppppppppp","pppppppppppVpppppppVppVppVVpppVppppVVV6pppVpppppppVppVpppppppppp","pppppppppppVpppppp6VppVppVVpp6VppppVVVppppV6ppppppVppVpppppppppp","pppppppppppVpp6ppppVppVppVVpppVppppVVVppppV6ppppppVppVpppppppppp","pppppppppppVpppppppVppVppVVpppVppp6VVVppppVppp6pp6VppVpppppppppp","pppppppppp6VpppppppV6pVppVVpppVppppVVVppp6Vpppppp6VppVpppppppppp","pppppppppppV6ppppppVppVppVVpppVppppVVVppppVp6pppppVppVpppppppppp","pppppppppppVpppppppV6pVppVVpppVppppVVVppppVpppppppV6pVpppppppppp","pppppppppppVpp6ppppVppVppVVpppVppppVVVppppVpppppppVppV6ppppppppp","pppppppppppV6ppppppVppVppVVpp6VppppVVVppppVpppppppVppVpppppppppp","pppppppppppVpppppppVppVppVVpppVppppVVVppppVpp66pppVppVpppppppppp","pppppppppppVpppppppVppVppVVpppVppp6VVVppppVpppppp6VppVpppppppppp","pppppppppppVpppppppVppVppVVpppVpp6pVVVppppVpppppppVppVpppppppppp","pppppppppppVpppppp6VppVppVVpppVppppVVVppppVpppppppVppVpppppppppp","ppppppppppVVVVVVpp666666ppVqqVqqppVqqVqqppqVVqVqppVVVVVVpppppppp","ppppppppVVVVVVVV66666666qqVqqVqqqqVqqVqqqqqVVqVqVVVVVVVVpppppppp","ppppppppVVVVVVpp666666ppqqVqqVppqqVqqVppqqqVVqppVVVVVVpppppppppp"],
+["pppppppppppVpppppppVppVppVVpppVppppVVVppppVp6pppppV6pV6ppppppppp","pppppppppppVppppp6pVppVppVVpppVppppVVVppppV6ppppp6VppVpppppppppp","pppppppppp6VpppppppVppVppVVp6pVpp66VVVppppVpppppppVppVpppppppppp","pppppppppppVpppppppVppVppVVpppVppppVVV6pppVpppppppVp6Vpppppppppp","pppppppppppVpppppppVppVppVVp6pVppppVVV6pppVpppppppVppVpppppppppp","pppppppppppVpppppppVppVppVV6ppVpp6pVVV6pppVpppppppVppVpppppppppp","pppppppppppVpppppppVppVppVVpppVppp6VVVppppVpppppppVppV6ppppppppp","pppppppppp6VpppppppVppVppVVpppVppppVVVppppVpppppppVppVpppppppppp","pppppppppppVpppppppVppVppVVpppVppppVVVppppV66pppppV66Vpppppppppp","pppppppppp6Vp6pppppVppVppVVpppVppppVVVppppV6ppppppVppVpppppppppp","pppppppppppVp6pppp6VppVppVVpppVppppVVVppp6VpppppppVppVpppppppppp","pppppppppppVpppppppVppVppVVpppVpp6pVVVppppVpppppp6VppVpppppppppp","pppppppppppVpppppppVppVppVVpppVppppVVVppppVpppppppV6pVpppppppppp","pppppppppppVp6pppppVppVppVVpppVppppVVVppppVpppppppVppVpppppppppp","pppppppppppVp6pppppV6pVppVVpppVppppVVVppppVpppppppVp6Vpppppppppp","pppppppppppVpppppppVppVppVVpppVppppVVVppppVpppppp6VppVpppppppppp","ppppppppppVVVVVVpp666666ppVqqVqqppVqqVqqppqVVqVqppVVVVVVpppppppp","ppppppppVVVVVVVV66666666qqVqqVqqqqVqqVqqqqqVVqVqVVVVVVVVpppppppp","ppppppppVVVVVVpp666666ppqqVqqVppqqVqqVppqqqVVqppVVVVVVpppppppppp"],
+],
+  "Crate": [
+["..........BBBB...BvvvvB..BaBBvB..BaaBaB..BaaaaB...BBBB..........","..........BBBB...BvvvvB..BaBBaB..BavBaB..BaaaaB...BBBB..........","..........BBBB...BvvvvB..BaBBaB..BaaBaB..BaaaaB...BBBB..........","..........BBBB...BrrrrB..BrBBWB..BWWBWB..BWWWWB...BBBB..........","..........AAAA...A6666A..AlAAlA..AllAlA..All6lA...AAAA..........","..........AAAA...AqqqqA..AVAAVA..AVVAVA..AVqVVA...AAAA..........","..........BBBB...BrrrrB..BWBBWB..BWrBWB..BWWWWB...BBBB..........","..........AAAA...A6666A..AlAAlA..Al6AlA..AllllA...AAAA.........."],
+["..........BBBB...BvvvvB..BaBBaB..BaaBaB..BaavaB...BBBB..........","..........BBBB...BvvvvB..BaBBaB..BaaBaB..BavaaB...BBBB..........","..........BBBB...BvvvvB..BvBBaB..BaaBaB..BaaaaB...BBBB..........","..........BBBB...BrrrrB..BWBBWB..BWWBWB..BWWrWB...BBBB..........","..........AAAA...A6666A..AlAAlA..AllAlA..Alll6A...AAAA..........","..........BBBB...BrrrrB..BWBBWB..BrWBWB..BWWWWB...BBBB..........","..........BBBB...BvvvvB..BaBBaB..BvaBaB..BaaaaB...BBBB..........","..........AAAA...A6666A..A6AAlA..AllAlA..AllllA...AAAA.........."],
+["..........BBBB...BrrrrB..BWBBWB..BWWBrB..BWWWWB...BBBB..........","..........BBBB...BvvvvB..BaBBaB..BaaBaB..BavaaB...BBBB..........","..........AAAA...AqqqqA..AVAAVA..AVqAVA..AVVVVA...AAAA..........","..........BBBB...BrrrrB..BWBBWB..BWWBWB..BWrWWB...BBBB..........","..........BBBB...BvvvvB..BvBBaB..BaaBaB..BaaaaB...BBBB..........","..........BBBB...BrrrrB..BWBBWB..BrWBWB..BWWWWB...BBBB..........","..........AAAA...A6666A..AlAA6A..AllAlA..AllllA...AAAA..........","..........BBBB...BrrrrB..BWBBWB..BWWBWB..BWWWWB...BBBB.........."],
+["..........BBBB...BvvvvB..BaBBaB..BaaBvB..BaaaaB...BBBB..........","..........AAAA...AqqqqA..AVAAVA..AVVAqA..AVVVVA...AAAA..........","..........BBBB...BrrrrB..BWBBWB..BrWBWB..BWWWWB...BBBB..........","..........AAAA...AqqqqA..AVAAVA..AVVAVA..AVVVqA...AAAA..........","..........AAAA...AqqqqA..AVAAVA..AVVAVA..AVVqVA...AAAA..........","..........AAAA...A6666A..AlAAlA..AllAlA..Al6llA...AAAA..........","..........BBBB...BrrrrB..BWBBWB..BWWBrB..BWWWWB...BBBB..........","..........AAAA...AqqqqA..AVAAVA..AVVAVA..AqVVVA...AAAA.........."],
+],
+  "Boulder": [
+["...........AA.....A6lA...A66llA..AllllA...AlllA....AAA..........","...........BB.....BvaB...BvaaaB..BaaaaB...BvaaB....BBB..........","...........BB.....BvaB...BvaavB..BaaaaB...BaaaB....BBB..........","...........AA.....A6lA...A6lllA..All6lA...AlllA....AAA..........","...........BB.....BvaB...BvvaaB..BaaaaB...BaaaB....BBB..........","...........AA.....AqVA...AqVVqA..AVVVVA...AVVVA....AAA..........","...........BB.....BrrB...BrWWWB..BWWWWB...BWWWB....BBB..........","...........AA.....A6lA...A6lllA..Al6llA...AlllA....AAA.........."],
+["...........AA.....AqVA...AqVqVA..AVVVVA...AVVVA....AAA..........","...........BB.....BvaB...BvaaaB..BaaavB...BaaaB....BBB..........","...........BB.....BvaB...BvaaaB..BvaaaB...BaaaB....BBB..........","...........BB.....BvaB...BvaaaB..BaavaB...BaaaB....BBB..........","...........BB.....BrWB...BrrWWB..BWWWWB...BWWWB....BBB..........","...........BB.....BvaB...BvaaaB..BaaaaB...BvaaB....BBB..........","...........BB.....BrWB...BrWWWB..BWWWWB...BWrWB....BBB..........","...........AA.....A6lA...A6lllA..A6lllA...AlllA....AAA.........."],
+["...........AA.....AqVA...AqVqVA..AVVVVA...AVVVA....AAA..........","...........BB.....BrWB...BrWWWB..BWWWWB...BrWWB....BBB..........","...........BB.....BvaB...BvaaaB..BaaavB...BaaaB....BBB..........","...........BB.....BvaB...BvaaaB..BaaaaB...BaavB....BBB..........","...........AA.....AqVA...AqVVVA..AVVVVA...AVVqA....AAA..........","...........BB.....BvvB...BvaaaB..BaaaaB...BaaaB....BBB..........","...........BB.....BvaB...BvaaaB..BaaaaB...BavaB....BBB..........","...........AA.....A6lA...A6ll6A..AllllA...AlllA....AAA.........."],
+["...........BB.....BvaB...BvavaB..BaaaaB...BaaaB....BBB..........","...........BB.....BrWB...BrWrWB..BWWWWB...BWWWB....BBB..........","...........BB.....BrWB...BrWWWB..BWWWrB...BWWWB....BBB..........","...........BB.....BvaB...BvaaaB..BvaaaB...BaaaB....BBB..........","...........BB.....BrWB...BrWWWB..BWrWWB...BWWWB....BBB..........","...........AA.....A6lA...A6lllA..AllllA...A6llA....AAA..........","...........AA.....A66A...A6lllA..AllllA...AlllA....AAA..........","...........BB.....BvaB...BvaaaB..BaaaaB...BavaB....BBB.........."],
+],
+  "Column": [
+["..........BBBB....BvaB.....Ba......Bv.....BaaB....BBBB..........","..........BBBB....BvaB.....Ba......Ba.....BavB....BBBB..........","..........BBBB....BrrB.....BW......BW.....BWWB....BBBB..........","..........AAAA....A6lA.....A6......Al.....AllA....AAAA..........","..........AAAA....AqVA.....AV......Aq.....AVVA....AAAA..........","..........BBBB....BrWB.....Br......BW.....BWWB....BBBB..........","..........AAAA....AqVA.....AV......AV.....AqVA....AAAA..........","..........AAAA....A6lA.....Al......A6.....AllA....AAAA.........."],
+["..........BBBB....BrWB.....BW......BW.....BWrB....BBBB..........","..........AAAA....AqVA.....AV......AV.....AVqA....AAAA..........","..........BBBB....BvaB.....Ba......Bv.....BaaB....BBBB..........","..........AAAA....AqVA.....AV......AV.....AqVA....AAAA..........","..........BBBB....BrWB.....Br......BW.....BWWB....BBBB..........","..........AAAA....A6lA.....Al......Al.....AllA....AAAA..........","..........BBBB....BvaB.....Ba......Ba.....BaaB....BBBB..........","..........AAAA....AqVA.....AV......AV.....AVVA....AAAA.........."],
+["..........BBBB....BrrB.....BW......BW.....BWWB....BBBB..........","..........BBBB....BrWB.....BW......BW.....BWrB....BBBB..........","..........AAAA....AqVA.....AV......AV.....AVqA....AAAA..........","..........AAAA....A6lA.....Al......A6.....AllA....AAAA..........","..........BBBB....BrWB.....Br......BW.....BWWB....BBBB..........","..........BBBB....BvaB.....Bv......Ba.....BaaB....BBBB..........","..........AAAA....AqVA.....Aq......AV.....AVVA....AAAA..........","..........BBBB....BrWB.....BW......BW.....BWWB....BBBB.........."],
+["..........BBBB....BrWB.....Br......BW.....BWWB....BBBB..........","..........BBBB....BvaB.....Ba......Ba.....BavB....BBBB..........","..........BBBB....BrWB.....BW......BW.....BWWB....BBBB..........","..........BBBB....BvaB.....Ba......Bv.....BaaB....BBBB..........","..........BBBB....BvaB.....Bv......Ba.....BaaB....BBBB..........","..........AAAA....A6lA.....Al......A6.....AllA....AAAA..........","..........AAAA....A6lA.....Al......Al.....A6lA....AAAA..........","..........BBBB....BvaB.....Ba......Ba.....BaaB....BBBB.........."],
+],
+  "Gem": [
+["...........AA.....A//A...A/88/A...A88A.....AA...................","...........AA.....A//A...A/888A...A8/A.....AA...................","...........AA.....A//A...A//PPA...APPA.....AA...................","...........AA.....ArrA...ArDrDA...ADDA.....AA...................","...........AA.....A//A...A/zz/A...AzzA.....AA...................","...........AA.....A//A...A/P/PA...APPA.....AA...................","...........AA.....A//A...A/zzzA...A/zA.....AA...................","...........AA.....ArrA...ArDDrA...ADDA.....AA..................."],
+["...........AA.....A//A...A/PPPA...AP/A.....AA...................","...........AA.....A//A...A/zzzA...Az/A.....AA...................","...........AA.....A//A...A/88/A...A88A.....AA...................","...........AA.....A//A...A/zzzA...A/zA.....AA...................","...........AA.....A//A...A/P/PA...APPA.....AA...................","...........AA.....ArrA...ArDDDA...ADDA.....AA...................","...........AA.....A//A...A/888A...A88A.....AA...................","...........AA.....A//A...A/zzzA...AzzA.....AA..................."],
+["...........AA.....A//A...A//PPA...APPA.....AA...................","...........AA.....A//A...A/PPPA...AP/A.....AA...................","...........AA.....A//A...A/zzzA...Az/A.....AA...................","...........AA.....ArrA...ArDDrA...ADDA.....AA...................","...........AA.....A//A...A/P/PA...APPA.....AA...................","...........AA.....A//A...A/8/8A...A88A.....AA...................","...........AA.....A//A...A/z/zA...AzzA.....AA...................","...........AA.....A//A...A/PPPA...APPA.....AA..................."],
+["...........AA.....A//A...A/P/PA...APPA.....AA...................","...........AA.....A//A...A/888A...A8/A.....AA...................","...........AA.....A//A...A/PPPA...APPA.....AA...................","...........AA.....A//A...A/88/A...A88A.....AA...................","...........AA.....A//A...A/8/8A...A88A.....AA...................","...........AA.....ArrA...ArDDrA...ADDA.....AA...................","...........AA.....ArrA...ArDDDA...ArDA.....AA...................","...........AA.....A//A...A/888A...A88A.....AA..................."],
+],
+  "Heart": [
+["..................A..A...A7AA7A..ATTTTA...ATTA.....AA...........","..................A..A...A/AA/A..Ajjj/A...AjjA.....AA...........","..................A..A...AfAAfA..AHfHHA...AHHA.....AA...........","..................A..A...A/AA/A..A/jjjA...AjjA.....AA...........","..................A..A...A/AA/A..AjjjjA...Aj/A.....AA...........","..................A..A...ArAArA..ADDrDA...ADDA.....AA...........","..................A..A...ArAArA..ADrDDA...ADDA.....AA...........","..................A..A...A7AA7A..ATTT7A...ATTA.....AA..........."],
+["..................A..A...A/AA/A..AjjjjA...AjjA.....AA...........","..................A..A...A/AA/A..AjjjjA...Aj/A.....AA...........","..................A..A...A7AA7A..ATTT7A...ATTA.....AA...........","..................A..A...ArAArA..ADDDDA...ArDA.....AA...........","..................A..A...A7AA7A..ATTTTA...A7TA.....AA...........","..................A..A...A7AA7A..ATT7TA...ATTA.....AA...........","..................A..A...ArAArA..ADDrDA...ADDA.....AA...........","..................A..A...AfAAfA..AHHHHA...AHHA.....AA..........."],
+["..................A..A...A/AA/A..Aj/jjA...AjjA.....AA...........","..................A..A...ArAArA..ADDrDA...ADDA.....AA...........","..................A..A...AfAAfA..AHHHHA...AfHA.....AA...........","..................A..A...AfAAfA..AHHHHA...AHHA.....AA...........","..................A..A...ArAArA..ADDDrA...ADDA.....AA...........","..................A..A...A7AA7A..ATTTTA...AT7A.....AA...........","..................A..A...A/AA/A..A/jjjA...AjjA.....AA...........","..................A..A...A/AA/A..Ajjj/A...AjjA.....AA..........."],
+["..................A..A...AfAAfA..AHHHHA...AfHA.....AA...........","..................A..A...A7AA7A..ATTTTA...ATTA.....AA...........","..................A..A...A/AA/A..Ajjj/A...AjjA.....AA...........","..................A..A...AfAAfA..AHHHHA...AHfA.....AA...........","..................A..A...A7AA7A..AT7TTA...ATTA.....AA...........","..................A..A...ArAArA..ADDrDA...ADDA.....AA...........","..................A..A...ArAArA..ADDDDA...ADDA.....AA...........","..................A..A...ArAArA..ADrDDA...ADDA.....AA..........."],
+],
+  "Coin": [
+["...........AA.....AvvA...AvLALA..ALLAvA...ALLA.....AA...........","...........AA.....AvvA...AvvALA..ALLALA...ALLA.....AA...........","...........AA.....AffA...AfHAHA..AHHAHA...AHfA.....AA...........","...........AA.....AffA...AfHAfA..AHHAHA...AHHA.....AA...........","...........AA.....A//A...A/PAPA..APPAPA...APPA.....AA...........","...........AA.....A//A...A/PAPA..A/PAPA...APPA.....AA...........","...........AA.....A//A...A/bAbA..AbbAbA...Ab/A.....AA...........","...........AA.....AffA...AfHAHA..AHHAfA...AHHA.....AA..........."],
+["...........AA.....AvvA...AvLAvA..ALLALA...ALLA.....AA...........","...........AA.....AffA...AfHAHA..AHHAHA...AHfA.....AA...........","...........AA.....AvvA...AvLALA..AvLALA...ALLA.....AA...........","...........AA.....A//A...A/bAbA..AbbAbA...AbbA.....AA...........","...........AA.....A//A...A/bAbA..AbbAbA...Ab/A.....AA...........","...........AA.....A//A...A//AbA..AbbAbA...AbbA.....AA...........","...........AA.....A//A...A/bAbA..AbbA/A...AbbA.....AA...........","...........AA.....AvvA...AvLALA..ALvALA...ALLA.....AA..........."],
+["...........AA.....A//A...A/PAPA..AP/APA...APPA.....AA...........","...........AA.....AffA...AfHAHA..AHHAHA...AHfA.....AA...........","...........AA.....A//A...A/bAbA..Ab/AbA...AbbA.....AA...........","...........AA.....AffA...AfHAHA..AHHAfA...AHHA.....AA...........","...........AA.....AvvA...AvLALA..ALLALA...AvLA.....AA...........","...........AA.....AvvA...AvLALA..AvLALA...ALLA.....AA...........","...........AA.....A//A...A/bAbA..AbbAbA...A/bA.....AA...........","...........AA.....A//A...A//AbA..AbbAbA...AbbA.....AA..........."],
+["...........AA.....A//A...A/PAPA..APPAPA...AP/A.....AA...........","...........AA.....AvvA...AvvALA..ALLALA...ALLA.....AA...........","...........AA.....AffA...AfHAHA..AHHAHA...AHfA.....AA...........","...........AA.....AffA...AfHAHA..AfHAHA...AHHA.....AA...........","...........AA.....A//A...A/PAPA..AP/APA...APPA.....AA...........","...........AA.....A//A...A/bAbA..A/bAbA...AbbA.....AA...........","...........AA.....AvvA...AvLALA..ALLALA...ALLA.....AA...........","...........AA.....A//A...A/PAPA..APPAPA...A/PA.....AA..........."],
+],
+  "Spikes": [
+["..................A..A....A6.Al..Al6All..AAAAAA.................","..................A..A....A6.Al..AllAl6..AAAAAA.................","..................A..A....Af.Af..ADDADD..AAAAAA.................","..................A..A....Av.AH..AvHAHH..AAAAAA.................","..................A..A....A/.AV..AV/AVV..AAAAAA.................","..................A..A....Af.AD..AfDADD..AAAAAA.................","..................A..A....A/.AV..AVVA/V..AAAAAA.................","..................A..A....Av.AH..AHvAHH..AAAAAA................."],
+["..................A..A....Af.AD..ADDADf..AAAAAA.................","..................A..A....A/.AV..AVVAV/..AAAAAA.................","..................A..A....A6.Al..Al6All..AAAAAA.................","..................A..A....A/.AV..AVVA/V..AAAAAA.................","..................A..A....Af.AD..AfDADD..AAAAAA.................","..................A..A....Av.AH..AHHAHH..AAAAAA.................","..................A..A....A6.Al..AllAll..AAAAAA.................","..................A..A....A/.AV..AVVAVV..AAAAAA................."],
+["..................A..A....Af.Af..ADDADD..AAAAAA.................","..................A..A....Af.AD..ADDADf..AAAAAA.................","..................A..A....A/.AV..AVVAV/..AAAAAA.................","..................A..A....Av.AH..AHvAHH..AAAAAA.................","..................A..A....Af.AD..AfDADD..AAAAAA.................","..................A..A....A6.Al..A6lAll..AAAAAA.................","..................A..A....A/.AV..A/VAVV..AAAAAA.................","..................A..A....Af.AD..ADDADD..AAAAAA................."],
+["..................A..A....Af.AD..AfDADD..AAAAAA.................","..................A..A....A6.Al..AllAl6..AAAAAA.................","..................A..A....Af.AD..ADDADD..AAAAAA.................","..................A..A....A6.Al..Al6All..AAAAAA.................","..................A..A....A6.Al..A6lAll..AAAAAA.................","..................A..A....Av.AH..AHvAHH..AAAAAA.................","..................A..A....Av.AH..AHHAvH..AAAAAA.................","..................A..A....A6.Al..AllAll..AAAAAA................."],
+],
+  "Lava": [
+["..........RRRR...RRLvvR..RLLvLR..RvLLRR..RvvLLR...RRRR..........","..........RRRR...RRLvLR..RLvvLR..RvLLRR..RvvLLR...RRRR..........","..........RRRR...RRLvLR..RLLvLR..RvLLRR..RvvLLR...RRRR..........","..........BBBB...BBPPDB..BDDPDB..BPDDBB..BPPDDB...BBBB..........","..........SSSS...SSDbDS..SDDbDS..SbDDSS..SbbbDS...SSSS..........","..........CCCC...CCHfHC..CHHfHC..CfHfCC..CffHHC...CCCC..........","..........BBBB...BBDPDB..BDPPDB..BPDDBB..BPPDDB...BBBB..........","..........SSSS...SSDbDS..SDbbDS..SbDDSS..SbbDDS...SSSS.........."],
+["..........RRRR...RRLvLR..RLLvLR..RvLLRR..RvvvLR...RRRR..........","..........RRRR...RRLvLR..RLLvLR..RvLvRR..RvvLLR...RRRR..........","..........RRRR...RRvvLR..RLLvLR..RvLLRR..RvvLLR...RRRR..........","..........BBBB...BBDPDB..BDDPDB..BPDDBB..BPPPDB...BBBB..........","..........SSSS...SSDbDS..SDDbDS..SbDDSS..SbbDbS...SSSS..........","..........BBBB...BBDPDB..BPDPDB..BPDDBB..BPPDDB...BBBB..........","..........RRRR...RRLvLR..RvLvLR..RvLLRR..RvvLLR...RRRR..........","..........SSSS...SSbbDS..SDDbDS..SbDDSS..SbbDDS...SSSS.........."],
+["..........BBBB...BBDPDB..BDDPPB..BPDDBB..BPPDDB...BBBB..........","..........RRRR...RRLvLR..RLLvLR..RvLvRR..RvvLLR...RRRR..........","..........CCCC...CCHfHC..CHffHC..CfHHCC..CffHHC...CCCC..........","..........BBBB...BBDPDB..BDDPDB..BPDPBB..BPPDDB...BBBB..........","..........RRRR...RRvvLR..RLLvLR..RvLLRR..RvvLLR...RRRR..........","..........BBBB...BBDPDB..BPDPDB..BPDDBB..BPPDDB...BBBB..........","..........SSSS...SSDbbS..SDDbDS..SbDDSS..SbbDDS...SSSS..........","..........BBBB...BBDPDB..BDDPDB..BPDDBB..BPPDDB...BBBB.........."],
+["..........RRRR...RRLvLR..RLLvvR..RvLLRR..RvvLLR...RRRR..........","..........CCCC...CCHfHC..CHHffC..CfHHCC..CffHHC...CCCC..........","..........BBBB...BBDPDB..BPDPDB..BPDDBB..BPPDDB...BBBB..........","..........CCCC...CCHfHC..CHHfHC..CfHHCC..CffHfC...CCCC..........","..........CCCC...CCHfHC..CHHfHC..CfHHCC..CfffHC...CCCC..........","..........SSSS...SSDbDS..SDDbDS..SbDbSS..SbbDDS...SSSS..........","..........BBBB...BBDPDB..BDDPPB..BPDDBB..BPPDDB...BBBB..........","..........CCCC...CCHfHC..CHHfHC..CffHCC..CffHHC...CCCC.........."],
+],
+  "Deep Water": [
+["..........QQQQ...Qoo//Q..Q//ooQ..Qo///Q..Q//ooQ...QQQQ..........","..........gggg...g0099g..g9909g..g0099g..g9900g...gggg..........","..........QQQQ...Qww88Q..Q888wQ..Qww88Q..Q88wwQ...QQQQ..........","..........QQQQ...Qoo//Q..Q//ooQ..Qoo//Q..Q//o/Q...QQQQ..........","..........QQQQ...Q4488Q..Q8844Q..Q4488Q..Q8844Q...QQQQ..........","..........QQQQ...Qoo//Q..Q///oQ..Qoo//Q..Q//ooQ...QQQQ..........","..........QQQQ...Q4888Q..Q8844Q..Q4488Q..Q8844Q...QQQQ..........","..........QQQQ...Q4488Q..Q8844Q..Q4488Q..Q8884Q...QQQQ.........."],
+["..........gggg...g9099g..g9900g..g0099g..g9900g...gggg..........","..........QQQQ...Qww88Q..Q88wwQ..Qww88Q..Q888wQ...QQQQ..........","..........QQQQ...Q4488Q..Q8844Q..Q4888Q..Q8844Q...QQQQ..........","..........QQQQ...Qww88Q..Q88wwQ..Qw888Q..Q88wwQ...QQQQ..........","..........QQQQ...Q/o//Q..Q//ooQ..Qoo//Q..Q//ooQ...QQQQ..........","..........gggg...g0999g..g9900g..g0099g..g9900g...gggg..........","..........QQQQ...Qww88Q..Q88wwQ..Qww88Q..Q88wwQ...QQQQ..........","..........QQQQ...Qoo//Q..Q//ooQ..Qoo//Q..Q//o/Q...QQQQ.........."],
+["..........gggg...g0099g..g9900g..g9099g..g9900g...gggg..........","..........QQQQ...Q4488Q..Q8844Q..Q4488Q..Q8884Q...QQQQ..........","..........QQQQ...Qoo//Q..Q//ooQ..Qo///Q..Q//ooQ...QQQQ..........","..........QQQQ...Qww88Q..Q88wwQ..Qww88Q..Q88wwQ...QQQQ..........","..........QQQQ...Qoo//Q..Q//ooQ..Qoo//Q..Q//o/Q...QQQQ..........","..........QQQQ...Qw888Q..Q88wwQ..Qww88Q..Q88wwQ...QQQQ..........","..........gggg...g0999g..g9900g..g0099g..g9900g...gggg..........","..........QQQQ...Q4488Q..Q8848Q..Q4488Q..Q8844Q...QQQQ.........."],
+["..........QQQQ...Qoo//Q..Q//ooQ..Qoo//Q..Q///oQ...QQQQ..........","..........QQQQ...Q4488Q..Q8848Q..Q4488Q..Q8844Q...QQQQ..........","..........gggg...g0099g..g9900g..g0099g..g9990g...gggg..........","..........QQQQ...Qoo//Q..Q//ooQ..Qoo//Q..Q//o/Q...QQQQ..........","..........QQQQ...Qo///Q..Q//ooQ..Qoo//Q..Q//ooQ...QQQQ..........","..........gggg...g0099g..g9900g..g0099g..g9909g...gggg..........","..........QQQQ...Q4488Q..Q8884Q..Q4488Q..Q8844Q...QQQQ..........","..........QQQQ...Qoo//Q..Q//o/Q..Qoo//Q..Q//ooQ...QQQQ.........."],
+],
+  "Quicksand": [
+["..........JJJJ...JvavaJ..JaJJaJ..JaJaaJ..JaaavJ...JJJJ..........","..........FFFF...FbWWWF..FWFFWF..FWFWWF..FbWWbF...FFFF..........","..........FFFF...FbWWWF..FbFFWF..FWFWWF..FWWWbF...FFFF..........","..........JJJJ...JvaaaJ..JaJJaJ..JaJvaJ..JaaavJ...JJJJ..........","..........FFFF...FbWbWF..FWFFWF..FWFWWF..FWWWbF...FFFF..........","..........GGGG...GrLLLG..GrGGLG..GLGLLG..GLLLrG...GGGG..........","..........FFFF...FffKKF..FKFFKF..FKFKKF..FKKKfF...FFFF..........","..........JJJJ...JvaaaJ..JaJJaJ..JvJaaJ..JaaavJ...JJJJ.........."],
+["..........GGGG...GrLLrG..GLGGLG..GLGLLG..GLLLrG...GGGG..........","..........FFFF...FbWWWF..FWFFWF..FWFWbF..FWWWbF...FFFF..........","..........FFFF...FbWWWF..FWFFbF..FWFWWF..FWWWbF...FFFF..........","..........FFFF...FbWWWF..FWFFWF..FWFbWF..FWWWbF...FFFF..........","..........FFFF...FfKfKF..FKFFKF..FKFKKF..FKKKfF...FFFF..........","..........FFFF...FbWWWF..FWFFWF..FWFWWF..FbWWbF...FFFF..........","..........FFFF...FfKKKF..FKFFKF..FKFKKF..FKfKfF...FFFF..........","..........JJJJ...JvaaaJ..JaJJvJ..JaJaaJ..JaaavJ...JJJJ.........."],
+["..........GGGG...GrLLrG..GLGGLG..GLGLLG..GLLLrG...GGGG..........","..........FFFF...FfKKKF..FKFFKF..FKFKKF..FfKKfF...FFFF..........","..........FFFF...FbWWWF..FWFFWF..FWFWbF..FWWWbF...FFFF..........","..........FFFF...FbWWWF..FWFFWF..FWFWWF..FWWbbF...FFFF..........","..........GGGG...GrLLLG..GLGGLG..GLGLLG..GLLrrG...GGGG..........","..........FFFF...FbbWWF..FWFFWF..FWFWWF..FWWWbF...FFFF..........","..........FFFF...FbWWWF..FWFFWF..FWFWWF..FWbWbF...FFFF..........","..........JJJJ...JvaaaJ..JvJJaJ..JaJaaJ..JaaavJ...JJJJ.........."],
+["..........FFFF...FbWWbF..FWFFWF..FWFWWF..FWWWbF...FFFF..........","..........FFFF...FfKKfF..FKFFKF..FKFKKF..FKKKfF...FFFF..........","..........FFFF...FfKKKF..FKFFKF..FKFKfF..FKKKfF...FFFF..........","..........FFFF...FbWWWF..FWFFbF..FWFWWF..FWWWbF...FFFF..........","..........FFFF...FfKKKF..FKFFKF..FfFKKF..FKKKfF...FFFF..........","..........JJJJ...JvaaaJ..JaJJaJ..JaJaaJ..JvaavJ...JJJJ..........","..........JJJJ...JvvaaJ..JaJJaJ..JaJaaJ..JaaavJ...JJJJ..........","..........FFFF...FbWWWF..FWFFWF..FWFWWF..FWbWbF...FFFF.........."],
+],
+};
+
+const $ = id => document.getElementById(id);
+Object.assign(glyph,{
+ stamp:'M3 19H21V15H16Q13 13 15 8C18 0 6 0 9 8Q11 13 8 15H3Z M4 22H20',
+ pick:'M5 19L3 21 M6 19L4 17L14 7L17 10L8 19Z M11 6L18 13 M15 7L19 3L21 5L17 9',
+ dice:'M3 3H21V21H3Z M7 7h.8 M16 7h.8 M11.6 12h.8 M7 17h.8 M16 17h.8',
+ lock:'M5 10H19V21H5Z M8 10V7A4 4 0 0 1 16 7V10 M12 15v2',
+ trash:'M3 6H21 M6 6L7 21H17L18 6 M9 6V3H15V6 M10 10V17 M14 10V17'
+});
+function button(target,label,hint,action,key,style=''){
+ const b=document.createElement('button');
+ b.className=style;
+ b.title=hint;
+ b.setAttribute('aria-label',label);
+ if(key)b.innerHTML=icon(key);
+ if(style!=='icon')b.append(label);
+ b.onclick=action;
+ target.append(b);
+ return b;
+}
+function selected(b,value){b.setAttribute('aria-pressed',String(value))}
+function note(message,error=false){
+ $('note').textContent=message;
+ $('note').classList.toggle('error',error);
+}
+for(const title of ['Tiles','Palettes','Sprites','Entities','Sound','Map','Emulator','Log','Save','Open folder','Editor','Generator','Library','Import']){
+ const rail=['Editor','Generator','Library','Import'].includes(title);
+ const key=({'Open folder':'folder',Editor:'Tiles'})[title]||title;
+ const b=button(document.querySelector(rail?'aside':'nav'),title,title+' · Workspace reference only',null,key,'shell');
+ b.setAttribute('aria-disabled','true');
+ b.tabIndex=-1;
+ if(title==='Save'){b.id='save';b.disabled=true}
+ if(title==='Tiles'||title==='Generator')selected(b,true);
+}
+const categories={
+ Terrain:['Grass','Soil','Concrete','Brick','Stone'],
+ Props:['Crate','Boulder','Column'],
+ Pickups:['Gem','Heart','Coin'],
+ Hazards:['Spikes','Lava','Deep Water','Quicksand']
+};
+function options(target,items){
+ target.replaceChildren(...items.map(name=>new Option(name,name)));
+}
+const colors='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+// The study displays background ink 0 in teal (SMS value 0x14).
+const rgb=Object.fromEntries([...colors].map((c,i)=>[c,'rgb('+[(i&3)*85,((i>>2)&3)*85,(i>>4)*85]+')']));
+const bitmaps=new Map();
+function tile(ctx,art,x,y,z,overlay=false){
+ if(!art)return;
+ if(!bitmaps.has(art)){
+  const canvas=document.createElement('canvas');
+  canvas.width=canvas.height=8;
+  const c=canvas.getContext('2d');
+  for(let i=0;i<64;i++)if(art[i]!=='.'){
+   c.fillStyle=rgb[art[i]];
+   c.fillRect(i%8,Math.floor(i/8),1,1);
+  }
+  bitmaps.set(art,canvas);
+ }
+ if(!overlay){
+  ctx.fillStyle=rgb.U;
+  ctx.fillRect(x,y,z,z);
+ }
+ ctx.imageSmoothingEnabled=false;
+ ctx.drawImage(bitmaps.get(art),x,y,z,z);
+}
+let category='Pickups',seed=42,count=8,locked=false,mode='Tile',tool='stamp',grid=true;
+let variants=[],chosen=[2],active=2,picked=null;
+const buttons={};
+function toolButton(key,title,hint,action){
+ buttons[key]=button($('tools'),title,hint,action,key,'icon');
+}
+function divider(){
+ const d=document.createElement('span');d.className='divider';$('tools').append(d);
+}
+toolButton('undo','Undo','Undo the last draft edit · Ctrl+Z',()=>historyStep(undo,redo));
+toolButton('redo','Redo','Restore an undone draft edit · Ctrl+Y',()=>historyStep(redo,undo));
+divider();
+toolButton('stamp','Stamp','Place the selected tiles · B',()=>setTool('stamp'));
+toolButton('erase','Eraser','Clear tiles from the draft · E',()=>setTool('erase'));
+toolButton('pick','Pick tile','Pick a tile from this draft · I',()=>setTool('pick'));
+divider();
+toolButton('fit','Fit','Fit the draft and recenter · F',fit);
+toolButton('grid','Tile grid','Toggle tile boundaries',()=>{grid=!grid;render()});
+divider();
+toolButton('trash','Clear draft','Start with an empty canvas · Undo restores your arrangement',()=>{
+ if(board.size){record();board=new Map();fit();note('Empty draft. Undo restores the previous layout.')}
+});
+function setTool(value){tool=value;render()}
+function choices(id,items,onSelect,hint){
+ for(const item of items)button($(id),String(item),hint(item),()=>onSelect(item));
+}
+function mark(id,value){
+ for(const b of $(id).children)selected(b,b.textContent===String(value));
+}
+function setCategory(value){
+ category=value;
+ mark('category',category);
+ $('kindLabel').textContent=({Terrain:'Material',Props:'Prop',Pickups:'Pickup',Hazards:'Hazard'})[category];
+ options($('kind'),categories[category]);
+ $('pieceRow').hidden=category!=='Terrain';
+ $('piece').selectedIndex=0;
+}
+choices('category',Object.keys(categories),value=>{setCategory(value);generate()},s=>'Show '+s.toLowerCase()+' variations');
+choices('count',[2,4,8],value=>{count=value;generate()},n=>'Show '+n+' variations using this seed');
+choices('modes',['Tile','Repeat','Scene'],value=>{mode=value;showSample()},s=>({Tile:'Inspect one tile at full size',Repeat:'Tile the selection to check the seams',Scene:'Try the artwork against a sample floor'})[s]);
+options($('ground'),categories.Terrain);
+$('ground').onchange=showSample;
+const dice=button($('seed').parentNode,'Random seed','Generate variations with a different seed',()=>{
+ setSeed(42+((seed-42+1+Math.floor(Math.random()*3))%4));
+},'dice','icon');
+const lock=button($('seed').parentNode,'Lock seed','Keep this seed while changing tiles and variation count',()=>{
+ locked=!locked;selected(lock,locked);$('seed').disabled=locked;dice.disabled=locked||variants.length===1;
+ note(locked?'Seed locked at '+seed+'.':'Seed unlocked.');
+},'lock','icon');
+function setSeed(n){
+ if(!Number.isInteger(n)||n<42||n>45){
+  note('The study includes seeds 42, 43, 44 and 45. Previous variations kept.',true);
+  $('seed').value=seed;return;
+ }
+ $('seed').value=seed=n;
+ generate();
+}
+$('seed').onkeydown=e=>{
+ if(e.key==='Escape'){$('seed').value=seed;$('seed').blur()}
+ if(e.key==='Enter'){setSeed(Number($('seed').value));$('seed').blur()}
+};
+$('seed').onblur=()=>{$('seed').value=seed};
+$('kind').onchange=$('piece').onchange=()=>generate();
+function generate(initial=false){
+ const kind=$('kind').value,group=samples[kind][seed-42],piece=$('piece').selectedIndex;
+ const terrain=category==='Terrain',fixed=terrain&&piece>=2&&piece<=4;
+ variants=[];
+ for(let n=0;n<(fixed?1:count);n++){
+  const parts=terrain?[...group.slice(n*2,n*2+2),...group.slice(16)]:[group[n]];
+  variants.push(piece===5?[parts[2],parts[3],parts[4],parts[0],parts[1]]:[parts[piece]]);
+ }
+ for(const b of $('count').children)b.disabled=fixed;
+ mark('count',fixed?0:count);
+ dice.disabled=locked||fixed;
+ if(!initial){active=0;chosen=[0];tool='stamp';picked=null}
+ $('name').textContent=kind+(piece===5?' strips':terrain?' · '+$('piece').value:' variations');
+ $('cards').style.gridTemplateColumns='repeat('+variants.length+',1fr)';
+ $('cards').replaceChildren();
+ variants.forEach((parts,i)=>{
+  const b=button($('cards'),kind+' '+(i+1),'Use '+kind+' '+(i+1)+' · Ctrl + click to toggle',e=>{
+   if(e.ctrlKey||e.metaKey){
+    if(chosen.includes(i)){if(chosen.length===1)return;chosen=chosen.filter(j=>j!==i)}
+    else chosen=[...chosen,i].sort((a,b)=>a-b);
+   }else chosen=[i];
+   active=chosen.includes(i)?i:chosen[0];
+   loadStamp();
+  });
+  const number=document.createElement('span');number.textContent=i+1;
+  b.replaceChildren(number,document.createElement('canvas'));
+ });
+ $('all').disabled=fixed;
+ $('multi').textContent=fixed?'This piece is the same for every seed':piece===5?'Ctrl + click to stack strips':'Ctrl + click to select a strip';
+ $('all').title=piece===5?'Use the strips as one rectangular stamp':'Use every variation as a horizontal stamp';
+ drawCards();loadStamp();
+ if(!initial)note(fixed?'The wall design is fixed for this material.':'Variations updated. Placed tiles are unchanged.');
+}
+function drawCards(){
+ for(const [i,b] of [...$('cards').children].entries()){
+  const c=b.querySelector('canvas'),parts=variants[i];
+  const z=8*Math.max(1,Math.floor(Math.min((b.clientWidth-(parts.length===1?28:10))/parts.length,b.clientHeight-12,112)/8));
+  c.width=z*parts.length;c.height=z;
+  parts.forEach((p,j)=>tile(c.getContext('2d'),p,j*z,0,z));
+ }
+}
+$('all').onclick=()=>{chosen=variants.map((_,i)=>i);loadStamp()};
+function loadStamp(){
+ tool='stamp';picked=null;
+ for(const [i,b] of [...$('cards').children].entries()){
+  selected(b,chosen.includes(i));b.classList.toggle('current',i===active);
+ }
+ showSample();render();
+}
+function stamp(){return picked?[picked]:chosen.flatMap(i=>variants[i])}
+function showSample(){
+ mark('modes',mode);
+ const kitMode=!picked&&variants[active].length>1;
+ $('modes').firstChild.textContent=kitMode?'Strip':'Tile';
+ selected($('modes').firstChild,mode==='Tile');
+ $('modes').firstChild.title=kitMode?'Inspect the selected five tiles':'Inspect a single tile';
+ const terrain=category==='Terrain'&&!picked;
+ $('groundRow').hidden=mode!=='Scene'||terrain;
+ const c=$('sample'),ctx=c.getContext('2d');
+ const parts=picked?[picked]:variants[active];
+ const scene=mode==='Scene',repeat=mode==='Repeat';
+ const kit=parts.length>1;
+ const art=kit?parts[3]:parts[0];
+ $('modes').children[1].title=kit?'Repeat the first ground tile to check seams':'Repeat the selected tile to check seams';
+ const cols=scene?8:repeat?3:parts.length,rows=scene?4:repeat?3:1;
+ const z=8*Math.max(1,Math.min(Math.floor(82/(rows*8)),Math.floor(($('example').clientWidth-4)/(cols*8))));
+ c.width=z*cols;c.height=z*rows;
+ const source=terrain?samples[$('kind').value][seed-42]:samples[$('ground').value][0];
+ for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
+  if(!scene){tile(ctx,repeat?art:parts[x],x*z,y*z,z);continue}
+  const n=terrain?active*2:0;
+  const floor=source[n+((x+y+($('piece').selectedIndex===1?1:0))%2)];
+  const wall=source[x===0?16:x===7?18:17];
+  tile(ctx,y?floor:wall,x*z,y*z,z);
+  if(!terrain&&x===3&&y===2)tile(ctx,art,x*z,y*z,z,true);
+ }
+}
+$('preview').ontoggle=()=>{if($('preview').open){showSample();$('preview').scrollIntoView({block:'nearest'})}};
+
+// Draft coordinates span a 32 × 24 working area. Only the outlined rectangle transfers.
+const width=32,height=24,undo=[],redo=[];
+let board=new Map(),hover=null,stroke=null,pan=null,zoom=1,cx=16,cy=12,fitMode=true;
+const surface=$('surface'),ctx=surface.getContext('2d');
+function demo(){
+ function wall(name){const [l,m,r]=samples[name][0].slice(16);return [l,m,m,m,r]}
+ function floor(name){return samples[name][0].slice(0,5)}
+ const object=(name,i)=>samples[name][0][i-1];
+ const rows=[
+  [...wall('Grass'),...wall('Stone')],
+  [...floor('Grass'),...floor('Stone')],
+  [...wall('Brick'),...wall('Soil')],
+  [...floor('Brick'),...floor('Soil')],
+  ['Crate5','Crate6','Boulder1','Boulder6','Column5','Column4','Spikes1','Spikes3','Spikes5','Spikes7'],
+  ['Heart3','Heart6','Coin5','Coin4','Gem1','Gem3','Gem4','Gem5',null,null]
+ ];
+ rows.forEach((row,j)=>row.forEach((item,i)=>{
+  if(!item)return;
+  board.set((9+j)*width+11+i,j<4?item:object(item.slice(0,-1),+item.slice(-1)));
+ }));
+}
+function area(){
+ if(!board.size)return null;
+ let x=width,y=height,r=0,b=0;
+ for(const k of board.keys()){
+  const i=k%width,j=Math.floor(k/width);
+  x=Math.min(i,x);y=Math.min(j,y);r=Math.max(i+1,r);b=Math.max(j+1,b);
+ }
+ return {x,y,w:r-x,h:b-y};
+}
+function record(original=board){
+ undo.push(original);redo.length=0;
+}
+function historyStep(from,to){
+ if(!from.length||stroke)return;
+ const wasEmpty=!board.size;
+ to.push(board);board=from.pop();
+ const a=area();
+ if(wasEmpty||!a||(Math.abs(a.x+a.w/2-cx)*zoom*8>surface.width/2||Math.abs(a.y+a.h/2-cy)*zoom*8>surface.height/2))fit();
+ else render();
+ note(from===undo?'Undid the last edit.':'Restored the draft edit.');
+}
+function fit(){
+ const a=area()||{x:10,y:8,w:12,h:8};
+ cx=a.x+a.w/2;cy=a.y+a.h/2;
+ zoom=Math.max(1,Math.min(12,Math.floor(Math.min((surface.width-16)/a.w,(surface.height-16)/a.h)/8)));
+ fitMode=true;hover=null;render();
+}
+function origin(){
+ return [Math.round(surface.width/2-cx*zoom*8),Math.round(surface.height/2-cy*zoom*8)];
+}
+function at(e){
+ const r=surface.getBoundingClientRect(),[x,y]=origin(),z=8*zoom;
+ return [Math.floor((e.clientX-r.left-x)/z),Math.floor((e.clientY-r.top-y)/z)];
+}
+function brush(){
+ const cells=stamp();
+ const w=tool!=='stamp'?1:!picked&&variants[active].length===5?5:cells.length;
+ return {cells,w,h:tool==='stamp'?cells.length/w:1};
+}
+function footprint(x,y){
+ const {cells,w,h}=brush();
+ x-=Math.floor(w/2);y-=Math.floor(h/2);
+ return {x,y,w,h,cells,valid:x>=0&&y>=0&&x+w<=width&&y+h<=height};
+}
+function render(){
+ buttons.undo.disabled=!undo.length;buttons.redo.disabled=!redo.length;
+ buttons.trash.disabled=$('create').disabled=!board.size;
+ for(const k of ['erase','stamp','pick'])selected(buttons[k],k===tool);
+ selected(buttons.grid,grid);
+ const a=area(),[left,top]=origin(),z=zoom*8;
+ const px=x=>left+x*z,py=y=>top+y*z;
+ $('size').textContent=a?a.w+' × '+a.h+' tiles':'Empty';
+ ctx.clearRect(0,0,surface.width,surface.height);
+ ctx.fillStyle='#273448';ctx.fillRect(left,top,width*z,height*z);
+ if(a){
+  ctx.fillStyle=rgb.U;ctx.fillRect(px(a.x),py(a.y),a.w*z,a.h*z);
+ }
+ for(const [key,art] of board)tile(ctx,art,px(key%width),py(Math.floor(key/width)),z);
+ if(grid){
+  ctx.fillStyle='#0d121962';
+  for(let x=0;x<=width;x++)ctx.fillRect(px(x),top,1,height*z);
+  for(let y=0;y<=height;y++)ctx.fillRect(left,py(y),width*z,1);
+ }
+ if(a){
+  ctx.strokeStyle='#f5c95d';ctx.lineWidth=1;
+  ctx.strokeRect(px(a.x)+.5,py(a.y)+.5,a.w*z-1,a.h*z-1);
+ }
+ const {w,h}=brush();
+ const title=picked?'Picked tile':chosen.length===1?$('kind').value+(category==='Terrain'?' · '+($('piece').selectedIndex===5?'strip':$('piece').value):'')+(variants.length>1?' '+(active+1):''):chosen.length+' variations';
+ let text=({stamp:'Stamp · '+title+' · '+w+' × '+h,erase:'Eraser · Clear a tile',pick:'Pick a tile to stamp'})[tool];
+ if(hover&&!pan){
+  const f=footprint(...hover);
+  if(!f.valid)text='Outside the 32 × 24 canvas';
+  else if(tool==='stamp'&&!stroke){
+   ctx.globalAlpha=.75;
+   f.cells.forEach((p,i)=>tile(ctx,p,px(f.x+i%f.w),py(f.y+Math.floor(i/f.w)),z));
+   ctx.globalAlpha=1;
+  }
+  ctx.strokeStyle=f.valid?'#71bdf9':'#ffa794';
+  ctx.lineWidth=2;ctx.strokeRect(px(f.x)+1,py(f.y)+1,f.w*z-2,f.h*z-2);
+  surface.style.cursor=f.valid?'crosshair':'no-drop';
+ }
+ $('status').textContent=text+'   ·   '+zoom+'×';
+}
+function put(x,y){
+ const f=footprint(x,y);
+ if(!f.valid)return;
+ if(tool==='erase'){board.delete(f.y*width+f.x);return}
+ f.cells.forEach((art,i)=>board.set((f.y+Math.floor(i/f.w))*width+f.x+i%f.w,art));
+}
+function paint(to){
+ const {w,h}=brush(),s=stroke;
+ const dx=Math.trunc((to[0]-s.start[0])/w),dy=Math.trunc((to[1]-s.start[1])/h);
+ const steps=Math.max(1,Math.abs(dx-s.x),Math.abs(dy-s.y));
+ for(let i=1;i<=steps;i++){
+  put(s.start[0]+w*Math.round(s.x+(dx-s.x)*i/steps),s.start[1]+h*Math.round(s.y+(dy-s.y)*i/steps));
+ }
+ s.x=dx;s.y=dy;
+}
+surface.onpointerdown=e=>{
+ if(stroke||pan||e.button===2)return;
+ hover=at(e);
+ if(e.button===1||e.shiftKey){
+  pan={cx,cy,x:e.clientX,y:e.clientY};surface.setPointerCapture(e.pointerId);return;
+ }
+ if(!footprint(...hover).valid){note('Move the entire stamp inside the canvas.',true);return}
+ if(tool==='pick'){
+  const art=board.get(hover[1]*width+hover[0]);
+  if(!art){note('Pick a filled tile.',true);return}
+  picked=art;tool='stamp';
+  for(const b of $('cards').children){selected(b,false);b.classList.remove('current')}
+  showSample();render();note('Picked a tile. Click a variation to change the stamp.');return;
+ }
+ stroke={before:new Map(board),start:hover,x:0,y:0};
+ surface.setPointerCapture(e.pointerId);paint(hover);render();
+};
+surface.onpointermove=e=>{
+ hover=at(e);
+ if(stroke)paint(hover);
+ if(pan){
+  cx=pan.cx+(pan.x-e.clientX)/(zoom*8);cy=pan.cy+(pan.y-e.clientY)/(zoom*8);
+  fitMode=false;
+ }
+ render();
+};
+surface.onpointerleave=()=>{hover=null;render()};
+surface.onpointerup=e=>{
+ if(stroke){
+  paint(at(e));
+  const before=stroke.before;
+  if(before.size!==board.size||[...board].some(([k,v])=>before.get(k)!==v)){
+   record(before);note(board.size+' placed · The gold outline marks what will open in Editor.');
+  }
+ }
+ stroke=pan=hover=null;render();
+};
+function cancel(){
+ if(stroke){board=stroke.before;note('Stroke cancelled.')}
+ if(pan){cx=pan.cx;cy=pan.cy}
+ stroke=pan=hover=null;render();
+}
+surface.onpointercancel=cancel;
+surface.onlostpointercapture=()=>{if(stroke||pan)cancel()};
+window.addEventListener('blur',cancel);
+surface.onwheel=e=>{
+ e.preventDefault();if(stroke||pan)return;
+ fitMode=false;
+ const r=surface.getBoundingClientRect(),old=zoom;
+ if(e.ctrlKey||e.metaKey){
+  zoom=Math.max(1,Math.min(24,zoom-Math.sign(e.deltaY)));
+  cx+=(e.clientX-r.left-r.width/2)*(1/old-1/zoom)/8;
+  cy+=(e.clientY-r.top-r.height/2)*(1/old-1/zoom)/8;
+ }else{
+  cx+=(e.deltaX+(e.shiftKey?e.deltaY:0))/(8*zoom);
+  if(!e.shiftKey)cy+=e.deltaY/(8*zoom);
+ }
+ cx=Math.min(width,Math.max(0,cx));cy=Math.min(height,Math.max(0,cy));
+ hover=at(e);render();
+};
+window.onkeydown=e=>{
+ if($('result').open||['INPUT','SELECT'].includes(e.target.tagName))return;
+ const k=e.key.toLowerCase();
+ if(k==='escape'){cancel();return}
+ if(stroke||pan)return;
+ if(e.ctrlKey||e.metaKey){
+  if(k==='z'||k==='y'){e.preventDefault();buttons[k==='y'||e.shiftKey?'redo':'undo'].click()}
+ }else if(k==='f')fit();
+ else if(['b','e','i'].includes(k))setTool(({b:'stamp',e:'erase',i:'pick'})[k]);
+};
+$('create').onclick=()=>{
+ const a=area();if(!a)return;
+ const c=$('output'),z=Math.max(8,Math.floor(Math.min(500/a.w,320/a.h,64)/8)*8);
+ c.width=a.w*z;c.height=a.h*z;
+ const out=c.getContext('2d');out.fillStyle=rgb.U;out.fillRect(0,0,c.width,c.height);
+ for(const [k,v] of board)tile(out,v,(k%width-a.x)*z,(Math.floor(k/width)-a.y)*z,z);
+ $('resultName').textContent='Tile set 01 · '+a.w+' × '+a.h+' tiles · '+(a.w*a.h-board.size)+' blank';
+ $('result').showModal();
+};
+const grip=$('resize');
+grip.onpointerdown=e=>{
+ const y=e.clientY,h=$('dock').clientHeight;
+ grip.setPointerCapture(e.pointerId);
+ grip.onpointermove=event=>document.querySelector('main').style.setProperty('--dock',Math.max(102,h+y-event.clientY)+'px');
+};
+grip.onlostpointercapture=()=>{grip.onpointermove=null};
+function resize(){
+ const r=$('view').getBoundingClientRect();
+ surface.width=Math.floor(r.width);surface.height=Math.floor(r.height);
+ if(fitMode)fit();else render();
+ drawCards();showSample();
+}
+if(innerHeight<740)$("preview").open=false;
+setCategory(category);
+demo();generate(true);resize();
+new ResizeObserver(resize).observe($('view'));
+</script>
+</html>

@@ -123,8 +123,11 @@ func TestNewMapRoom(t *testing.T) {
 
 func TestSharedRoomTileRemoval(t *testing.T) {
 	w := openGraphicsFixture(t, "grimoires")
-	g, _ := w.tiles.Snapshot()
-	removal, err := projectassets.PlanRemoval(g, []int{5}, nil)
+	g := w.tiles.Snapshot()
+	// Isolate the shared room references from the earlier sheet guard.
+	g = g.Clone()
+	g.Catalog.Sheets = nil
+	removal, err := projectassets.PlanRemoval(g, []int{5})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -19,9 +19,13 @@ func (w *workspace) hasTextFocus() bool {
 
 func (w *workspace) statusBar() ui.StatusBar {
 	_, message, _ := strings.Cut(w.Logs.Latest.Text, "] ")
+	if w.Logs.Latest.Footer != "" {
+		message = w.Logs.Latest.Footer
+	}
 	status := ui.StatusBar{
-		Context: w.name, Message: message, Kind: w.Logs.Latest.Kind,
-		Unsaved: w.hasUnsavedChanges(), ROMLoaded: w.play != nil,
+		CompactMiddle: w.Logs.Latest.Footer != "" && w.Logs.Latest.Kind == ui.StatusSuccess,
+		Context:       w.name, Message: message, Kind: w.Logs.Latest.Kind,
+		Unsaved: w.hasProjectEdits(), ROMLoaded: w.play != nil,
 	}
 	if w.QueuedBuild != shell.NoBuild {
 		status.Kind, status.Message = ui.StatusProgress, "Compiling ROM"
@@ -32,10 +36,11 @@ func (w *workspace) statusBar() ui.StatusBar {
 func (w *workspace) runShellAction(item shell.Action) {
 	switch item.Action {
 	case "project.save":
-		w.reportSave()
+		if w.hasProjectEdits() {
+			w.reportSave()
+		}
 	case "project.open_folder":
-		w.Folder, w.FolderError = w.project.Root, ""
-		w.showDialog(shell.FolderDialog)
+		w.chooseProjectFolder()
 	case "emulator.restart":
 		if err := w.restart(); err != nil {
 			w.Logs.Event(slog.LevelError, "EMU", "Restart failed", slog.String("error", err.Error()))

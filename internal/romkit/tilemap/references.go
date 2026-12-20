@@ -23,7 +23,7 @@ func (layers Layers) ResolveTileIDs(project tile.Project) error {
 		if !found {
 			return fmt.Errorf("unknown tile ID %d", cell.TileID)
 		}
-		if slot >= min(PatternLimit, len(project.Tiles)) {
+		if slot >= len(project.Tiles) || slot >= PatternLimit && !project.Catalog.Slots[slot].SheetOnly {
 			return fmt.Errorf("tile ID %d resolves to slot %d outside the background pattern range", cell.TileID, slot)
 		}
 		cell.Tile, cell.TileID = slot, 0
@@ -49,12 +49,12 @@ func (layers Layers) WithTileIDs(project tile.Project) (Layers, error) {
 			}
 		}
 	}
-	limit := min(PatternLimit, len(project.Catalog.Slots), len(project.Tiles))
+	limit := min(len(project.Catalog.Slots), len(project.Tiles))
 	if err := saved.visitPatterns(func(cell *Cell) error {
 		if cell.TileID != 0 {
 			return fmt.Errorf("cannot save unresolved tile ID %d", cell.TileID)
 		}
-		if cell.Tile < 0 || cell.Tile >= limit {
+		if cell.Tile < 0 || cell.Tile >= limit || cell.Tile >= PatternLimit && !project.Catalog.Slots[cell.Tile].SheetOnly {
 			return fmt.Errorf("references tile %d, outside range [0, %d)", cell.Tile, limit)
 		}
 		cell.Tile, cell.TileID = 0, project.Catalog.Slots[cell.Tile].ID

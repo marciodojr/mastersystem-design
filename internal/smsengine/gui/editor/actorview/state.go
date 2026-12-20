@@ -28,7 +28,7 @@ type Host struct {
 	Button     func(*ebiten.Image, image.Rectangle, string, bool)
 	Short      func(string, int) string
 	Viewport   func(ui.CanvasPanel, int) (image.Point, ui.CanvasContent)
-	Graphics   func() (tile.Project, [][]int)
+	Graphics   func() tile.Project
 	Palette    func(tile.Project) [tile.Colors]byte
 }
 
@@ -57,6 +57,7 @@ type State struct {
 	Snap, Origin, Dragging, HideGrid, EntityGridHidden bool
 	Grab                                               image.Point
 	Field                                              string
+	InputField                                         interaction.TextInput
 	Input                                              string
 	Dirty                                              bool
 }

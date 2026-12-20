@@ -1,8 +1,8 @@
 effects:
-  - {action: add, label: Add effect}
-  - {action: remove, label: Remove effect}
-  - {action: left, label: Move left}
-  - {action: right, label: Move right}
+  - {action: add, label: Add effect, hint: "Create a new sound effect"}
+  - {action: remove, label: Remove effect, hint: "Delete the selected sound effect"}
+  - {action: left, label: Move left, hint: "Move this effect one position left"}
+  - {action: right, label: Move right, hint: "Move this effect one position right"}
 labels:
   search: Search library
   publication: Publication name

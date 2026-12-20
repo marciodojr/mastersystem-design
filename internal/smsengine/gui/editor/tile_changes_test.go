@@ -13,7 +13,7 @@ func TestWorkspacePreviewSubscriptions(t *testing.T) {
 	w := openGraphicsFixture(t, "gopickuproom")
 	for range 2 {
 		v := w.tiles
-		graphics, _ := v.Snapshot()
+		graphics := v.Snapshot()
 		// Both sprite patterns and the scenery use project-local catalog IDs.
 		const slot = 3
 		w.Map.Room.Scenery[0][0] = &tilemap.Cell{Tile: slot}
@@ -88,7 +88,6 @@ func TestPreviewPaletteAndGameplayDependencies(t *testing.T) {
 	state := w.tiles.CaptureHistory()
 	// The player marker is a sprite part, absent from the background layers.
 	const player = 3
-	w.Map.Room.Selected = 0
 	w.Map.Room.Redraw = false
 	state.Project.Tiles[player][1] ^= 1
 	w.tiles.RestoreHistory(state)

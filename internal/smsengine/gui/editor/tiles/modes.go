@@ -5,6 +5,7 @@ package tiles
 import (
 	"image"
 
+	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tileui"
 )
@@ -19,7 +20,7 @@ const (
 
 type tileModeControl struct {
 	Mode, Icon                 tileMode
-	Label                      string
+	Label, Hint                string
 	Content, Inspector, Bottom tileComponent
 	BottomHeight               int
 	Canvas                     ui.CanvasDefinition
@@ -83,6 +84,13 @@ func (editor *editor) clickMode(cursor image.Point, layout editorLayout) bool {
 	return editor.SelectRailMode(cursor, layout.rail)
 }
 
+func (editor *editor) importArtworkHint() string {
+	if editor.canResumeImport != nil && editor.canResumeImport() {
+		return tileLabels["resume_import"]
+	}
+	return ImportHint("tool")
+}
+
 func (editor *editor) openImport() {
 	if editor.importArtwork != nil {
 		editor.cancelStroke()
@@ -115,24 +123,29 @@ func (items tileControls) index(id string) int {
 }
 
 func (editor *editor) releaseInput() {
-	editor.setLibrary.focus = noLibraryField
+	editor.removalCancel = interaction.DismissClick{}
+	editor.typing.End()
 	editor.setLibrary.nameInput.Blur()
-	editor.setLibrary.searchInput.Blur()
-	editor.generation.typing = false
-	editor.generation.field.Blur()
-	editor.tileFilter.Open = false
-	editor.colors.previews.open = false
+	editor.setLibrary.browse.search.Blur()
+	editor.setLibrary.publishBrowser.search.Blur()
+	editor.setLibrary.pan = ui.CanvasPan{}
+	editor.setLibrary.previewScroll = ui.CanvasScroll{}
+	editor.setLibrary.inspector.drag = ui.CanvasScroll{}
+	editor.generation.blur()
+	editor.generation.stroke.Cancel()
+	editor.generation.inspector.menuID = ""
+	editor.generation.inspector.drag = ui.CanvasScroll{}
+	editor.generation.pan = ui.CanvasPan{}
 	editor.setLibrary.review = false
 	for i := range editor.docks {
 		editor.docks[i].resizing = false
 	}
-	editor.overflow = false
 	editor.browser.menu = ""
-	editor.browser.search.Blur()
-	editor.browser.focus = false
+	editor.browser.sheets.search.Blur()
+	editor.browser.sheets.wheelRows = 0
+	editor.groups.search.Blur()
+	editor.groups.Dragging = false
 	editor.canvasPan = ui.CanvasPan{}
 	editor.pixelScroll = ui.CanvasScroll{}
-	editor.browser.drag = false
-	editor.roomScroll = ui.CanvasScroll{}
 	editor.generation.previewScroll = ui.CanvasScroll{}
 }

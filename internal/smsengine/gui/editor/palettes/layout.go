@@ -26,17 +26,15 @@ func (w *Editor) Layout(body image.Rectangle) Layout {
 
 type palettePass struct {
 	*Editor
-	bar    ui.EditorToolbar
-	s      *ebiten.Image
-	cursor image.Point
-	click  bool
+
+	s       *ebiten.Image
+	cursor  image.Point
+	click   bool
+	artwork map[projectassets.PaletteID]int
 }
 
 func paletteBox(x, y, width, height int) image.Rectangle { return image.Rect(x, y, x+width, y+height) }
 func (v palettePass) hit(r image.Rectangle) bool {
-	if v.s != nil {
-		ui.Pointer(v.s, r)
-	}
 	return v.click && v.cursor.In(r)
 }
 func (v palettePass) label(r image.Rectangle, label string) {
@@ -47,6 +45,32 @@ func (v palettePass) label(r image.Rectangle, label string) {
 func (v palettePass) button(r image.Rectangle, label string, on bool) bool {
 	if v.s != nil {
 		theme.DrawCenteredButton(v.s, v.Face.Source, r, label, ui.SelectionState(on, v.cursor.In(r)), 1)
+		if ui.Hovered(v.s, r) {
+			switch label {
+			case "New", "New palette", "Create":
+				ui.Hint(v.s, r, "Create a project palette")
+			case "Rename":
+				ui.Hint(v.s, r, "Change the selected palette’s name")
+			case "Duplicate":
+				ui.Hint(v.s, r, "Copy the selected palette")
+			case "Delete":
+				ui.Hint(v.s, r, "Delete the selected palette from the project")
+			case "Cancel":
+				ui.Hint(v.s, r, "Cancel the palette changes")
+			case "Import", "Copy to project":
+				ui.Hint(v.s, r, "Copy the library palette to this project")
+			case "Browse":
+				ui.Hint(v.s, r, "Browse shared palettes")
+			case "Publish":
+				ui.Hint(v.s, r, "Share a project palette in the library")
+			case "Tile", "Sprite":
+				ui.Hint(v.s, r, "Preview these colors on a "+strings.ToLower(label))
+			case "<":
+				ui.Hint(v.s, r, "Show the previous preview sample")
+			case ">":
+				ui.Hint(v.s, r, "Show the next preview sample")
+			}
+		}
 	}
 	return v.hit(r)
 }
@@ -56,15 +80,31 @@ func (v palettePass) fill(r image.Rectangle, c color.Color) {
 	}
 }
 
-func (w *Editor) panel(s *ebiten.Image, cursor image.Point, click bool, body image.Rectangle, bar ui.EditorToolbar) {
+func (w *Editor) panel(s *ebiten.Image, cursor image.Point, click bool, body image.Rectangle) {
 	p := w
 	if len(p.Catalog.Assets) == 0 {
 		return
 	}
-	v := palettePass{w, bar, s, cursor, click}
+	v := palettePass{Editor: w, s: s, cursor: cursor, click: click}
+	if s != nil {
+		v.artwork = w.artworkCounts()
+	}
 	l := w.Layout(body)
 	b := l.Browser
 	grip := paletteBox(b.Min.X, b.Min.Y, b.Dx(), 8)
+	for _, r := range []image.Rectangle{l.Rail, l.Canvas, l.Inspector, b} {
+		v.fill(r, theme.Panel)
+	}
+	if s == nil && w.Events.Pressed("cancel") {
+		p.Cancel()
+		p.Search.Blur()
+		p.Resizing = false
+		return
+	}
+	if p.Action == "Assign" {
+		v.assignment(l)
+		return
+	}
 	if s != nil {
 		ui.CursorTarget(s, grip, ebiten.CursorShapeNSResize)
 		if p.Resizing {
@@ -72,12 +112,6 @@ func (w *Editor) panel(s *ebiten.Image, cursor image.Point, click bool, body ima
 		}
 	}
 	if s == nil {
-		if w.Events.Pressed("cancel") {
-			p.Cancel()
-			p.Search.Blur()
-			p.Resizing = false
-			return
-		}
 		if p.Resizing {
 			p.Resizing = w.Events.Left.Down
 			p.Height = max(100, min(b.Max.Y-cursor.Y+p.Grab, b.Dy()+l.Canvas.Dy()-300))
@@ -89,28 +123,24 @@ func (w *Editor) panel(s *ebiten.Image, cursor image.Point, click bool, body ima
 			return
 		}
 	}
-	for _, r := range []image.Rectangle{l.Rail, l.Canvas, l.Inspector, b} {
-		v.fill(r, theme.Panel)
-	}
 	v.fill(paletteBox(b.Min.X+b.Dx()/2-25, b.Min.Y+2, 50, 3), theme.Border)
 	for i, m := range w.Modes {
 		r := ui.ToolButtonBounds(l.Rail, i)
 		if s != nil {
 			theme.DrawIconButton(s, w.Face.Source, r, m.Label, ui.SelectionState(p.Browse == (i == 1), cursor.In(r)), func(x, y float32, c color.Color) { ui.DrawModeIcon(s, m.ID, x, y, c) })
+			ui.Hint(s, r, [...]string{"Edit the project palettes", "Browse and publish palettes"}[i])
 		}
 		if v.hit(r) {
 			p.Cancel()
 			p.Search.Blur()
 			p.Query = ""
 			p.Browse = i == 1
+			p.Scroll = 0
 			p.Publish = false
 			p.GalleryOffset = 0
 			p.Refresh()
 			return
 		}
-	}
-	if v.toolbar() {
-		return
 	}
 	if v.browser(b) {
 		return
@@ -130,28 +160,25 @@ func (w *Editor) panel(s *ebiten.Image, cursor image.Point, click bool, body ima
 	v.inspector(l.Inspector.Inset(10), art)
 }
 
-var Tools = []string{"New", "Duplicate", "Delete"}
-
-func (v palettePass) toolbar() bool {
-	if v.Browse {
-		return false
+func (v palettePass) badge(id projectassets.PaletteID) string {
+	switch {
+	case id == v.Catalog.Slots[0] && id == v.Catalog.Slots[1]:
+		return "0 + 1"
+	case id == v.Catalog.Slots[0]:
+		return "Slot 0"
+	case id == v.Catalog.Slots[1]:
+		return "Slot 1"
+	case v.artwork[id] > 0:
+		return "Artwork"
+	default:
+		return "Unused"
 	}
-	for i, name := range Tools {
-		b := v.bar.CenteredButton(i+2, len(Tools)+2)
-		if v.s != nil {
-			theme.DrawActionFormat(v.s, v.Face.Source, b, ui.IconOnly, name, name, ui.SelectionState(false, v.cursor.In(b)))
-		}
-		if v.hit(b) {
-			v.Search.Blur()
-			v.Begin(name)
-			return true
-		}
-	}
-	return false
 }
 
 func (v palettePass) card(b image.Rectangle, a projectassets.Palette, selected bool) bool {
 	hit := v.hit(b)
+	ui.Pointer(v.s, b)
+	ui.Hint(v.s, b, "Select palette · "+a.Name)
 	c := theme.Background
 	if selected {
 		c = theme.Accent
@@ -160,7 +187,13 @@ func (v palettePass) card(b image.Rectangle, a projectassets.Palette, selected b
 	}
 	v.fill(b, c)
 	b = b.Inset(6)
-	v.label(paletteBox(b.Min.X, b.Min.Y, b.Dx(), 20), a.Name)
+	title := paletteBox(b.Min.X, b.Min.Y, b.Dx(), 20)
+	if a.ID != 0 && !v.Browse {
+		badge := v.badge(a.ID)
+		title.Max.X -= 56
+		v.label(paletteBox(title.Max.X, b.Min.Y, 56, 20), badge)
+	}
+	v.label(title, a.Name)
 	b.Min.Y += 22
 	for i, col := range a.Colors {
 		x, y := i%8, i/8
@@ -178,7 +211,7 @@ func (v palettePass) browser(b image.Rectangle) bool {
 		if v.s != nil {
 			theme.DrawTextInput(v.s, v.Face.Source, field, p.Search, p.Query, "Find palette", true)
 		} else {
-			q, captured := p.Search.Update(v.Events, field, v.cursor, v.click, p.Query, 48, nil)
+			q, captured := ui.EditTextInput(v.Face.Source, &p.Search, v.Events, field, v.cursor, v.click, p.Query, 48, nil)
 			if q != p.Query {
 				p.Query = q
 				p.Offset = 0
@@ -188,9 +221,9 @@ func (v palettePass) browser(b image.Rectangle) bool {
 				return true
 			}
 		}
-		for i, name := range []string{"New", "Rename", "Duplicate", "Delete"} {
-			if v.button(paletteBox(b.Max.X-10-(4-i)*94, y, 90, 28), name, false) {
-				p.Begin(name)
+		for i, label := range []string{"New palette", "Rename", "Delete"} {
+			if v.button(paletteBox(b.Max.X-10-(3-i)*114, y, 110, 28), label, false) {
+				p.Begin([]string{"New", "Rename", "Delete"}[i])
 				return true
 			}
 		}
@@ -255,7 +288,7 @@ func (v palettePass) gallery(r image.Rectangle) bool {
 	if v.s != nil {
 		theme.DrawTextInput(v.s, v.Face.Source, field, p.Search, p.Query, "Search palettes", true)
 	} else {
-		q, captured := p.Search.Update(v.Events, field, v.cursor, v.click, p.Query, 48, nil)
+		q, captured := ui.EditTextInput(v.Face.Source, &p.Search, v.Events, field, v.cursor, v.click, p.Query, 48, nil)
 		if q != p.Query {
 			p.Query = q
 			p.GalleryOffset = 0
@@ -334,6 +367,10 @@ func (v palettePass) grid(r image.Rectangle, a projectassets.Palette) bool {
 		c := byte(i%4 + (i/8%4)*4 + (i/4%2+i/32*2)*16)
 		b := paletteBox(x+i%8*step, y+24+i/8*step, step, step)
 		swatch(b, c, c == a.Colors[p.Index])
+		ui.Pointer(v.s, b)
+		if ui.Hovered(v.s, b) {
+			ui.Hint(v.s, b, fmt.Sprintf("Assign SMS color %02X to ink %X", c, p.Index))
+		}
 		if p.Action == "" && v.hit(b) {
 			v.Apply("color", int(c))
 			return true
@@ -342,10 +379,14 @@ func (v palettePass) grid(r image.Rectangle, a projectassets.Palette) bool {
 	y += 24 + 8*step
 	width := min(r.Dx()/8, max(step, 48))
 	x = r.Min.X + (r.Dx()-8*width)/2
-	v.label(paletteBox(x, y, width*8, 28), "Active palette  ·  "+a.Name)
+	v.label(paletteBox(x, y, width*8, 28), a.Name+"  ·  "+p.usage(a.ID, v.artwork[a.ID]))
 	for i, c := range a.Colors {
 		b := paletteBox(x+i%8*width, y+28+i/8*step, width, step)
 		swatch(b, c, i == p.Index)
+		ui.Pointer(v.s, b)
+		if ui.Hovered(v.s, b) {
+			ui.Hint(v.s, b, fmt.Sprintf("Select ink %X to edit", i))
+		}
 		tag := paletteBox(b.Min.X+3, b.Min.Y+3, 14, 16)
 		v.fill(tag, theme.Canvas)
 		v.label(tag, fmt.Sprintf("%X", i))

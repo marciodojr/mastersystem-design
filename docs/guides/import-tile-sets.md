@@ -25,7 +25,7 @@ Open `preview.png` in the review directory at 1×. This shows the sheet using th
 
 - `addedPatterns` counts new editable patterns. `reusedPatterns` counts sheet cells that need no new pattern. `sheetUsage` compares storage with exact matching in isolation. `budget` includes all rooms, generated rotations and scenery.
 - `colorRMSE` measures the root mean square difference per RGB channel between sampled colors and final pixels on a 0–255 scale. Lower is closer. `ambiguousPixels` counts palette ties before corrections.
-- `recipe.json` records conversion inputs and file digests. `layout.json` stores the arrangement, transforms, palette and a digest of the ordered patterns. Keep the layout if you plan to share the set.
+- `recipe.json` records conversion inputs and file digests. `layout.json` stores the arrangement, named groups, transforms, palette and a digest of the ordered patterns.
 - Omit `--out` for a new temporary directory printed in `output`. An explicit directory must be new and its parent must exist.
 
 ## Apply only the reviewed changes
@@ -65,7 +65,7 @@ For an unscaled conversion, set `"native": true` in the recipe. Use the cropped 
 
 When a set exceeds the remaining slots, convert without placement. The report gives the number of unallocated patterns in `storedPatterns`. Use [Sheet in Tiles](smstile.md#edit-a-saved-sheet) to place a subset. The CLI places the whole sheet. Publishing requires all patterns in slots.
 
-The command rejects placements that extend outside the room, palette conflicts and exports exceeding 448 background slots. Inspect the diagnostic, adjust the recipe or location and preview again. The budget measures patterns. Use a ROM build to check cartridge capacity.
+The command rejects placements that extend outside the room, palette conflicts and exports exceeding 448 background slots. For a library sheet that uses both palettes, match both map slots in the destination. The [layout format](../rom-development/14-kit-tooling-and-asset-contracts.md#tile-set-sheets) records the two sets of colors separately. Inspect the diagnostic, adjust the recipe or location and preview again. The budget measures patterns. Use a ROM build to check cartridge capacity.
 
 ## Export sheet corrections
 
@@ -95,7 +95,7 @@ Shared corrections update every occurrence of the same imported pattern in its d
 
 ## Share through a local library
 
-Use a fresh directory for this example. Keep the publication preview's `layout.json` alongside the library. The library itself retains the existing [Tile Set format](use-asset-library.md#import-and-publish-tile-sets).
+Use a fresh directory for this example. Publication stores `layout.json` beside the [Tile Set snapshot](use-asset-library.md#import-and-publish-tile-sets). Import reads this file automatically, including group IDs, names and bounds. Without a layout, import uses slot order with up to eight columns. To restore the original arrangement and groups, supply the matching file with `--layout path/to/layout.json` during both preview and apply.
 
 ```sh
 "$cli" library tilesets publish --set "Broken pillar" --library "$work/library" \
@@ -111,7 +111,7 @@ mkdir "$work/second"
 cp -R romkit/examples/grimoires/cmd romkit/examples/grimoires/smsengine.json "$work/second/"
 second="$work/second/smsengine.json"
 "$cli" library tilesets import --set "Broken pillar" --library "$work/library" \
-  --layout "$work/share/layout.json" --out "$work/reuse" "$second"
+  --out "$work/reuse" "$second"
 cmp "$work/review/preview.png" "$work/reuse/preview.png"
 ```
 
@@ -119,5 +119,5 @@ Apply the reviewed import to allocate IDs in the second project.
 
 ```sh
 "$cli" library tilesets import --set "Broken pillar" --library "$work/library" \
-  --layout "$work/share/layout.json" --apply "$(review_token "$work/reuse")" "$second"
+  --apply "$(review_token "$work/reuse")" "$second"
 ```

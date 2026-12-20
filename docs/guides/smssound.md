@@ -19,7 +19,7 @@ Choose **Editor** in the left rail. Select a card in the bottom browser to switc
 
 Each column spans one step across all four channels. Width shows duration in frames. Solid channel colors show new settings. A striped top edge means **Hold**. Dark blocks are silent, including held silence before the first update or after attenuation 15. The inspector shows inherited settings until you switch to **Update**. The header gives total duration using the preview clock.
 
-Click a block to select its step and channel. Use **Left** and **Right** or the two header arrows to reach very short steps. Press **+** or **−** to zoom, scroll horizontally with the wheel or scrollbar, and press **F** to fit the entire effect.
+Click a block to select its step and channel. Use **Left** and **Right** or the two header arrows to reach very short steps. Use **Ctrl+wheel** (**Command+wheel** on macOS) to zoom at the pointer, or press **+** or **−** to zoom around the selected step. Scroll through time with **Shift+wheel** or the scrollbar. The plain wheel leaves the timeline still because all tracks fit vertically. Press **F** to fit the entire effect.
 
 Drag the right edge of a numbered step above the tracks to change its duration across all four channels. Press **Esc** during a drag to cancel it. A complete drag on a step boundary or slider counts as one edit. **Undo** and **Redo** can return to the last saved state, clearing **Unsaved** if no other edits are pending. Use **Move left** and **Move right** below the tracks to reorder the selected step. Preview again after reordering because held settings depend on earlier steps.
 

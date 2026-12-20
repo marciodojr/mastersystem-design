@@ -1,15 +1,36 @@
 dialogs:
   width: 560
   body_height: 68
+  generator_message: Unsaved changes include the Generator draft.
+  generator_import_message: Unsaved changes include Generator and artwork import drafts.
   folder:
     title: Open folder
     confirm: Open
+    hint: Open the project in this folder (Enter)
+    cancel_hint: Return to the current project and keep unsaved edits (Esc)
+    return_path_hint: Return to the folder path and keep unsaved edits (Esc)
     field: {type: text_input, binding: workspace.folder, placeholder: Project folder}
   replace:
+    hint: Open the selected project without saving current edits (Enter)
     title: "Open folder and discard changes?"
     message: The current project has unsaved edits.
     confirm: Discard changes
   close:
+    hint: Close the editor and discard unsaved changes (Enter)
     title: "Close and discard changes?"
     message: The current project has unsaved edits.
     confirm: Discard changes
+  close_import:
+    title: "Close and discard artwork edits?"
+    message: The artwork import has unapplied changes.
+    confirm: Discard changes
+  close_both:
+    title: "Close and discard changes?"
+    message: You have unsaved project edits and unapplied artwork changes.
+    confirm: Discard changes
+  cancel_import:
+    cancel_hint: Keep editing without discarding changes (Esc)
+    hint: Discard the artwork draft and keep project edits (Enter)
+    title: "Discard artwork edits?"
+    message: The import will be cancelled. Project edits will be kept.
+    confirm: Discard import

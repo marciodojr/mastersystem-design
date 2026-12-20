@@ -15,9 +15,10 @@ import (
 )
 
 type Line struct {
-	Text  string
-	Level slog.Level
-	Kind  ui.StatusKind
+	Text   string
+	Footer string
+	Level  slog.Level
+	Kind   ui.StatusKind
 }
 
 func workspaceLevelName(level slog.Level) string {
@@ -101,7 +102,9 @@ func (w *Editor) recordEvent(level slog.Level, kind ui.StatusKind, component, me
 	w.Lines = append(w.Lines, Line{Text: entry, Level: level})
 	w.logRevision++
 	if w.LogOffset > 0 && w.logRowWidth > 0 && w.includeLog(level) {
-		w.LogOffset += max(1, (len([]rune(entry))+w.logRowWidth-1)/w.logRowWidth)
+		for range wrappedLogRows(entry, w.logRowWidth) {
+			w.LogOffset++
+		}
 	}
 	if removed := len(w.Lines) - logLimit; removed > 0 {
 		w.Lines = append([]Line(nil), w.Lines[removed:]...)

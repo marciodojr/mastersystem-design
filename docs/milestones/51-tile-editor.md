@@ -8,7 +8,7 @@ Standalone Tiles and the integrated workspace share the same view. A left rail s
 
 ### Editor
 
-The centered icon-only toolbar groups history, drawing tools, transformations and view controls. Commands that do not fit move into the overflow menu. The [shared canvas](../../internal/frontend/ui/canvas.yaml) provides its own scrollbars and panning. The pixel grid and tile boundaries can be toggled independently. Flips and rotations edit pattern data. Map placement transforms remain independent.
+The centered icon-only toolbar groups history, drawing tools, transformations and view controls. At compact widths, the view controls and Swap colors wrap together onto a second row. The [shared canvas](../../internal/frontend/ui/canvas.yaml) provides its own scrollbars and panning. The pixel grid and tile boundaries can be toggled independently. Flips and rotations edit pattern data. Map placement transforms remain independent.
 
 The right inspector groups preview, active colors, palette, shared color editing and SMS master colors. The resizable bottom browser filters sets and finds stable IDs independently of ROM slot order. A rectangular selection edits the tiles shown in the filtered browser. A stroke across those tiles creates one history entry. [Tile editing guide](../guides/smstile.md)
 
@@ -22,7 +22,7 @@ Both entry points use the generated definitions for drawing, hit testing, and mo
 
 The default modes use the tile browser for Editor and Library and the candidate browser for Generator. The optional transform panel configures flip and rotation actions through the existing tile transforms, and the Component Gallery samples its production buttons. Editor remains the default, and the transform panel is disabled in the standard build.
 
-[Control YAML](../../internal/smsengine/gui/editor/tiles/ui/controls.yaml) supplies the compact toolbar geometry, overflow caption, shared history, standalone project actions, preview and palette controls, menus, Generator and Library controls. The [browser toolbar](../../internal/smsengine/gui/editor/tiles/ui/browser.yaml) has its own module. [Mode YAML](../../internal/smsengine/gui/editor/tiles/ui/modes.yaml) owns mode composition. The [inspector](../../internal/smsengine/gui/editor/tiles/ui/inspector.yaml) and [toolbar](../../internal/smsengine/gui/editor/tiles/ui/toolbar.yaml) define sections and tool lists. Both entry points share `ui.CompactToolbar.Visit` for drawing and hit testing and `Theme.DrawHistoryButton` for history. Go retains domain data, handlers and specialized panel geometry.
+[Control YAML](../../internal/smsengine/gui/editor/tiles/ui/controls.yaml) supplies the compact toolbar geometry, shared history, standalone project actions, preview and palette controls, menus, Generator and Library controls. The [browser toolbar](../../internal/smsengine/gui/editor/tiles/ui/browser.yaml) has its own module. [Mode YAML](../../internal/smsengine/gui/editor/tiles/ui/modes.yaml) owns mode composition. The [inspector](../../internal/smsengine/gui/editor/tiles/ui/inspector.yaml) and [toolbar](../../internal/smsengine/gui/editor/tiles/ui/toolbar.yaml) define sections and tool lists. Both entry points share `ui.CompactToolbar.Visit` for drawing and hit testing and `Theme.DrawHistoryButton` for history. Go retains domain data, handlers and specialized panel geometry.
 
 ## Verification
 

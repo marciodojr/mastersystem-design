@@ -18,12 +18,12 @@ func TestWorkspaceTileHistoryKeepsIndependentSnapshots(t *testing.T) {
 		t.Fatal(err)
 	}
 	before := w.History.Checkpoint(history.Tiles)
-	project, _ := w.tiles.Snapshot()
+	project := w.tiles.Snapshot()
 	project.Tiles[0][0] = 4
 	w.History.Record(history.Tiles, *before)
 	for _, redo := range []bool{false, true, false, true} {
 		w.restore(redo)
-		project, _ = w.tiles.Snapshot()
+		project = w.tiles.Snapshot()
 		want := byte(0)
 		if redo {
 			want = 4
@@ -35,7 +35,7 @@ func TestWorkspaceTileHistoryKeepsIndependentSnapshots(t *testing.T) {
 	project.Tiles[0][0] = 3
 	w.restore(false)
 	w.restore(true)
-	project, _ = w.tiles.Snapshot()
+	project = w.tiles.Snapshot()
 	if project.Tiles[0][0] != 4 {
 		t.Fatal("editing restored data mutated a history snapshot")
 	}
@@ -65,14 +65,14 @@ func TestFolderDialogRequiresDiscardConfirmation(t *testing.T) {
 	if w.Dialog != shell.ReplaceDialog || w.project.Root != current {
 		t.Fatal("dirty workspace switched without confirmation")
 	}
-	click(dialog.Cancel)
+	click(w.DialogLayout().Cancel)
 	click(dialog.Cancel)
 	if w.Dialog != shell.NoDialog || w.Tab != shell.MapTab || w.project.Root != current || !w.Map.Room.Dirty {
 		t.Fatal("cancel should return to Map and preserve unsaved changes")
 	}
 	w.showDialog(shell.FolderDialog)
 	click(dialog.Confirm)
-	click(dialog.Confirm)
+	click(w.DialogLayout().Confirm)
 	if w.Dialog != shell.NoDialog || w.project.Root != destination || w.Map.Room.Dirty || w.Tab != shell.TilesTab {
 		t.Fatal("confirmed switch should load the destination workspace")
 	}

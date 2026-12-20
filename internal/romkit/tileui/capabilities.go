@@ -22,7 +22,7 @@ const (
 	TileCanvas         Panel = "tile_canvas"
 	TilePalette        Panel = "tile_palette"
 	TileBrowser        Panel = "tile_browser"
-	RoomPreview        Panel = "room_preview"
+	GeneratorCanvas    Panel = "generator_canvas"
 	GenerationControls Panel = "generation_controls"
 	CandidateBrowser   Panel = "candidate_browser"
 	TilesetPreview     Panel = "tileset_preview"
@@ -37,7 +37,7 @@ func (scope Scope) Panels() Panels {
 	case Editor:
 		return Panels{TileCanvas, TilePalette, TileBrowser}
 	case Generator:
-		return Panels{RoomPreview, GenerationControls, CandidateBrowser}
+		return Panels{GeneratorCanvas, GenerationControls, CandidateBrowser}
 	case Library:
 		return Panels{TilesetPreview, TilesetLibrary, TileBrowser}
 	}
@@ -66,8 +66,8 @@ type Tool struct {
 
 func Tools() []Tool {
 	return []Tool{
-		{ID: "pencil", Drag: true}, {ID: "erase", Drag: true}, {ID: "pick"}, {ID: "fill"},
-		{ID: "line", Drag: true}, {ID: "rect", Drag: true}, {ID: "solid", Drag: true}, {ID: "select", Drag: true},
+		{ID: "pencil", Drag: true}, {ID: "erase", Drag: true}, {ID: "pick"},
+		{ID: "line", Drag: true}, {ID: "wand"}, {ID: "select", Drag: true}, {ID: "select_tiles", Drag: true},
 	}
 }
 
@@ -75,17 +75,17 @@ func Tools() []Tool {
 func (scope Scope) Commands() []string {
 	switch scope {
 	case Editor:
-		ids := []string{"flip_horizontal", "flip_vertical", "rotate_left", "rotate_right", "shift", "clear", "minus", "fit", "plus", "grid", "edges", "swap"}
+		ids := []string{"fill", "flip_horizontal", "flip_vertical", "rotate_left", "rotate_right", "shift", "clear", "select_all", "minus", "fit", "plus", "grid", "edges", "swap"}
 		for _, tool := range Tools() {
 			ids = append(ids, tool.ID)
 		}
 		return ids
 	case Generator:
-		return []string{"room", "single", "repeat", "collection", "minus", "fit", "plus", "grid"}
+		return []string{"stamp", "erase", "pick", "clear", "create", "minus", "fit", "plus", "grid"}
 	case Library:
-		return []string{"sort", "list", "minus", "plus"}
+		return []string{"fit", "grid", "edges", "minus", "plus"}
 	case Browser:
-		return []string{"sets", "add", "duplicate", "remove", "left", "right", "copy", "paste", "out", "in", "ids", "grid", "expand", "arrange"}
+		return []string{"cut", "copy", "paste"}
 	}
 	return nil
 }

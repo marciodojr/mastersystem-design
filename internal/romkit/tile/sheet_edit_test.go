@@ -1,6 +1,7 @@
 package tile
 
 import (
+	"path/filepath"
 	"reflect"
 	"slices"
 	"testing"
@@ -22,34 +23,34 @@ func TestSheetEditOrientations(t *testing.T) {
 			t.Fatal(tr, err)
 		}
 		pixels[i][10] = 13
-		local, err := p.EditSheet(1, pixels, false)
+		local, err := p.EditSheet(1, pixels)
 		if err != nil {
 			t.Fatal(err)
 		}
 		got, _ := local.SheetPixels(1)
-		if !slices.Equal(got, pixels) || len(local.Tiles) != 2 || local.Catalog.Sheets[0].Cells[i].Palette != byte(i%2) {
-			t.Fatal("split", tr)
+		if !slices.Equal(got, pixels) || len(local.Tiles) != 1 || len(local.Catalog.Sheets[0].Stored) != 1 || local.Catalog.Sheets[0].Cells[i].Palette != byte(i%2) {
+			t.Fatal("independent edit", tr)
 		}
-		local.SwapTiles(0, 1)
-		got, _ = local.SheetPixels(1)
-		if !slices.Equal(got, pixels) {
-			t.Fatal("reorder", tr)
+		pixels[i][11] = 14
+		next, err := local.EditSheet(1, pixels)
+		if err != nil {
+			t.Fatal(err)
 		}
-		shared, err := p.EditSheet(1, pixels, true)
-		if err != nil || len(shared.Tiles) != 1 || tr.Apply(shared.Tiles[0]) != pixels[i] {
-			t.Fatal("shared", tr, err)
+		got, _ = next.SheetPixels(1)
+		if !slices.Equal(got, pixels) || next.Catalog.NextID != local.Catalog.NextID {
+			t.Fatal("second edit", tr)
 		}
 	}
 	pixels, _ := p.SheetPixels(1)
-	pixels[0][9] = 7
-	pixels[1] = Rotate90.Apply(pixels[0])
-	local, err := p.EditSheet(1, pixels, false)
-	if err != nil || len(local.Tiles) != 2 {
-		t.Fatal("rotated reuse", err)
-	}
 	pixels[0][9] = 6
-	if _, err := p.EditSheet(1, pixels, true); err == nil {
-		t.Fatal("shared conflict accepted")
+	pixels[1] = Rotate90.Apply(Tile{9: 7})
+	local, err := p.EditSheet(1, pixels)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, _ := local.SheetPixels(1)
+	if !slices.Equal(got, pixels) {
+		t.Fatal("different colors on formerly shared pixels")
 	}
 	if !reflect.DeepEqual(p, before) {
 		t.Fatal("source mutated")
@@ -80,7 +81,7 @@ func TestStoredPatterns(t *testing.T) {
 	}
 	pixels, _ := p.SheetPixels(id)
 	pixels[0][0] = 3
-	next, err := p.EditSheet(id, pixels, false)
+	next, err := p.EditSheet(id, pixels)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -107,5 +108,62 @@ func TestStoredPatterns(t *testing.T) {
 	}
 	if len(next.Catalog.Sheets[0].Stored) != 1 {
 		t.Fatal("unused stored pattern retained")
+	}
+}
+
+func TestSheetCellRoundTrip(t *testing.T) {
+	p := NewProject()
+	p.EnsureCatalog()
+	if err := p.AddTiles(1, []Tile{{1, 2, 3}}); err != nil {
+		t.Fatal(err)
+	}
+	s := Sheet{Set: 1, Columns: 3, Rows: 2, Cells: []SheetCell{
+		{2, Identity, 0}, {1, Identity, 0}, {2, FlipHorizontal, 1},
+		{2, Rotate90, 0}, {1, Identity, 0}, {2, Identity, 0},
+	}}
+	p.Catalog.Sheets = []Sheet{s}
+	before, err := p.SheetPixels(s.Set)
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "sheet.json")
+	if err := p.Save(path); err != nil {
+		t.Fatal(err)
+	}
+	got, err := Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if sheet, ok := got.SheetFor(s.Set); !ok || !reflect.DeepEqual(sheet, s) {
+		t.Fatalf("sheet changed on reload: %+v", sheet)
+	}
+	after, err := got.SheetPixels(s.Set)
+	if err != nil || !slices.Equal(before, after) {
+		t.Fatalf("rendered sheet changed on reload: %v", err)
+	}
+}
+
+func TestSheetPaletteOnlyChangesSelectedOccurrences(t *testing.T) {
+	p := NewProject()
+	p.EnsureCatalog()
+	p.Catalog.Sheets = []Sheet{{Set: 1, Columns: 3, Rows: 1, Optimize: true, Cells: []SheetCell{{TileID: 1}, {TileID: 1, Transform: FlipHorizontal}, {TileID: 1, Palette: 1}}}}
+	before := p.Clone()
+	want := p.Clone()
+	want.Catalog.Sheets[0].Cells[1].Palette = 1
+	next, err := p.WithSheetPalette(1, []int{1}, 1)
+	if err != nil || !reflect.DeepEqual(next, want) {
+		t.Fatal("slot change must preserve shared patterns and transforms", err)
+	}
+	for _, tc := range []struct {
+		set   SetID
+		cells []int
+		slot  byte
+	}{{1, nil, 1}, {2, []int{0}, 1}, {1, []int{1, -1}, 1}, {1, []int{1, 3}, 1}, {1, []int{0}, 2}} {
+		if _, err := p.WithSheetPalette(tc.set, tc.cells, tc.slot); err == nil {
+			t.Errorf("accepted %+v", tc)
+		}
+	}
+	if !reflect.DeepEqual(before, p) {
+		t.Fatal("input was modified")
 	}
 }

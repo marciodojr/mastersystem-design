@@ -15,11 +15,11 @@ func TestFitIsLocalToTileSessionAndMode(t *testing.T) {
 		actions[i] = slices.Clone(actions[i])
 	}
 	dir := t.TempDir()
-	first, err := NewEmbedded(tile.NewProject(), nil, dir, nil)
+	first, err := NewEmbedded(tile.NewProject(), dir, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	second, err := NewEmbedded(tile.NewProject(), [][]int{{0}}, dir, nil)
+	second, err := NewEmbedded(tile.NewProject(), dir, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -27,7 +27,7 @@ func TestFitIsLocalToTileSessionAndMode(t *testing.T) {
 	second.Layout(1280, 720)
 	offset := image.Pt(10, 15)
 	second.selectedColor = 4
-	second.roomZoom, second.previewOffset = 90, offset
+	second.zoomStep, second.pixelOffset = 90, offset
 	first.zoomStep, first.pixelOffset, first.zoomShift = 100, offset, offset
 	first.selectMode(tileModeGenerator)
 	first.generation.previewZoom, first.generation.previewOffset = 30, offset
@@ -36,12 +36,12 @@ func TestFitIsLocalToTileSessionAndMode(t *testing.T) {
 	if p := &first.generation; p.previewZoom != 0 || p.previewOffset != (image.Point{}) || p.selected != 1 {
 		t.Fatal("Generator Fit should recenter without changing the candidate")
 	}
-	if second.mode() != tileModeEditor || !second.showRoom || second.roomZoom != 90 || second.previewOffset != offset || second.selectedColor != 4 {
-		t.Fatal("Generator changed the second room session")
+	if second.mode() != tileModeEditor || second.zoomStep != 90 || second.pixelOffset != offset || second.selectedColor != 4 {
+		t.Fatal("Generator changed the second sheet session")
 	}
 	clickFit(t, second.editor)
-	if !second.showRoom || second.roomZoom != 0 || second.previewOffset != (image.Point{}) || second.selectedColor != 4 {
-		t.Fatal("room Fit should preserve preview and color selection")
+	if second.zoomStep != 0 || second.pixelOffset != (image.Point{}) || second.selectedColor != 4 {
+		t.Fatal("sheet Fit should preserve color selection")
 	}
 	if first.mode() != tileModeGenerator || first.zoomStep != 100 || first.pixelOffset != offset || first.zoomShift != offset {
 		t.Fatal("preview Fit changed the inactive pixel canvas")
@@ -68,7 +68,7 @@ func clickFit(t *testing.T, e *editor) {
 	t.Helper()
 	l := e.layout()
 	var bounds image.Rectangle
-	e.actions(l, func(a tileAction, r image.Rectangle, menu bool) {
+	e.actions(l, func(a tileAction, r image.Rectangle) {
 		if a.id == "fit" {
 			bounds = r
 		}

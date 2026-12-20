@@ -10,8 +10,8 @@ func TestTileModesValidateRegisteredModeAndIcon(t *testing.T) {
 id: tile_editor_modes
 default_mode: generator
 modes:
-  - {id: library, label: Library, icon: library, canvas: {component: tileset_preview}, inspector: tileset_library}
-  - {id: generator, label: Generate, icon: generator, canvas: {component: editor_canvas, content: room_preview}, inspector: generation_controls, bottom: {component: candidate_browser, height: 102}}
+  - {id: library, label: Library, icon: library, canvas: {component: editor_canvas, content: tileset_preview}, inspector: tileset_library}
+  - {id: generator, label: Generate, icon: generator, canvas: {component: editor_canvas, content: generator_canvas}, inspector: generation_controls, bottom: {component: candidate_browser, height: 102}}
   - {id: editor, label: Editor, icon: editor, canvas: {component: editor_canvas, content: tile_canvas, scrollbars: false}, inspector: tile_palette}
 `
 	generated, err := generateTileModes([]byte(config))
@@ -29,8 +29,9 @@ modes:
 		{"default_mode: generator", "default_mode: preview", "default_mode"},
 		{"id: editor,", "id: generator,", "unique ID"},
 		{"icon: library", "icon: preview", "unknown icon"},
-		{"content: room_preview", "content: tile_canvas", "requires canvas"},
+		{"content: generator_canvas", "content: tile_canvas", "requires canvas"},
 		{"component: editor_canvas", "component: other", "requires canvas"},
+		{"content: tileset_preview", "content: tile_canvas", "requires canvas"},
 		{"scrollbars: false", "scrollbar_gutter: {}", "scrollbar_gutter"},
 		{"height: 102", "height: 12", "bottom component or height"},
 	} {
@@ -47,7 +48,7 @@ func TestTileModeActionValidation(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, bad := range []string{"id: unknown, icon: Pencil", "id: erase, icon: Pencil", "id: pencil, icon: Pencil, key: E"} {
-		input := strings.Replace(string(data), "id: pencil, icon: Pencil, label: Pencil", bad+", label: Tool", 1)
+		input := strings.Replace(string(data), "id: pencil, icon: Pencil", bad, 1)
 		if _, err := generateTileModes([]byte(input)); err == nil {
 			t.Errorf("accepted %s", bad)
 		}

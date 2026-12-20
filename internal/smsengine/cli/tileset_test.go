@@ -49,6 +49,18 @@ func project(t *testing.T, path string) rombuild.Manifest {
 	return m
 }
 
+func savedSheet(t *testing.T, m rombuild.Manifest, id tile.SetID) *tile.Sheet {
+	t.Helper()
+	for i := range m.Tiles.Catalog.Sheets {
+		sheet := &m.Tiles.Catalog.Sheets[i]
+		if sheet.Set == id {
+			return sheet
+		}
+	}
+	t.Fatalf("missing sheet for set %d", id)
+	return nil
+}
+
 func runSheet(t *testing.T, path, wantError string, args ...string) sheetReport {
 	t.Helper()
 	var out, stderr bytes.Buffer
@@ -124,7 +136,7 @@ func TestTileSetRoundTrip(t *testing.T) {
 	}
 	saveFile(t, second, data)
 	imported := reviewed(t, second, "library", "tilesets", "import", "--set", "Mirrors", "--library", lib, "--layout", filepath.Join(published.Output, "layout.json"))
-	if imported.Added != 1 || project(t, second).Tiles.Catalog.Sheets[0].Cells[1].TileID != 100 {
+	if imported.Added != 1 || savedSheet(t, project(t, second), imported.SetID).Cells[1].TileID != 100 {
 		t.Fatal(imported)
 	}
 	inspect := runSheet(t, second, "", "tilesets", "inspect", "--set", "Mirrors", "--out", filepath.Join(t.TempDir(), "check"))
@@ -267,13 +279,13 @@ func TestInspectCorrections(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	set := m.Tiles.Catalog.Sheets[0].Set
+	set := before.SetID
 	pixels, err := g.SheetPixels(set)
 	if err != nil {
 		t.Fatal(err)
 	}
 	pixels[1][2] = 3
-	g, err = g.EditSheet(set, pixels, false)
+	g, err = g.EditSheet(set, pixels)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -291,5 +303,79 @@ func TestInspectCorrections(t *testing.T) {
 	replay := runSheet(t, example(t, "gotiles"), "", "tilesets", "convert", "--source", src, "--recipe", filepath.Join(review.Output, "recipe.json"))
 	if !bytes.Equal(readFile(t, filepath.Join(review.Output, "preview.png")), readFile(t, filepath.Join(replay.Output, "preview.png"))) {
 		t.Fatal("replay pixels")
+	}
+}
+
+func TestGroupedLibraryRoundTrip(t *testing.T) {
+	path := example(t, "gotiles")
+	converted := reviewed(t, path, "tilesets", "convert", "--source", testSheet(t), "--name", "Mirrors", "--columns", "2", "--rows", "1")
+	doc := project(t, path)
+	groups := []tile.SheetGroup{{ID: 9, Name: "Both", Width: 2, Height: 1}, {ID: 3, Name: "Right", X: 1, Width: 1, Height: 1}}
+	savedSheet(t, doc, converted.SetID).Groups = groups
+	write := func(path string, m rombuild.Manifest) {
+		data, err := json.Marshal(m)
+		if err != nil {
+			t.Fatal(err)
+		}
+		saveFile(t, path, data)
+	}
+	write(path, doc)
+	before := readFile(t, path)
+	lib := t.TempDir()
+	published := reviewed(t, path, "library", "tilesets", "publish", "--set", "Mirrors", "--library", lib)
+	if !bytes.Equal(before, readFile(t, path)) {
+		t.Fatal("publishing changed the source")
+	}
+	layouts, err := filepath.Glob(filepath.Join(lib, "tile-sets", "*", "layout.json"))
+	if err != nil || len(layouts) != 1 {
+		t.Fatal(layouts, err)
+	}
+	dst := example(t, "gotiles")
+	args := []string{"library", "tilesets", "import", "--set", "Mirrors", "--library", lib}
+	applied := reviewed(t, dst, args...)
+	imported := project(t, dst)
+	if !reflect.DeepEqual(savedSheet(t, imported, applied.SetID).Groups, groups) {
+		t.Fatal("lost groups on import")
+	}
+	reopened := runSheet(t, dst, "", "tilesets", "inspect", "--set", "Mirrors", "--out", filepath.Join(t.TempDir(), "opened"))
+	if !bytes.Equal(readFile(t, filepath.Join(reopened.Output, "layout.json")), readFile(t, filepath.Join(published.Output, "layout.json"))) {
+		t.Fatal("published and reopened layouts differ")
+	}
+	// A full project stores the sheet until placement can allocate patterns.
+	full := example(t, "gotiles")
+	m := project(t, full)
+	p, _, err := m.Graphics()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := p.AddTiles(1, make([]tile.Tile, 448-len(p.Tiles))); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.SetGraphics(p); err != nil {
+		t.Fatal(err)
+	}
+	write(full, m)
+	report := reviewed(t, full, args...)
+	if report.Stored != 1 || !reflect.DeepEqual(savedSheet(t, project(t, full), report.SetID).Groups, groups) {
+		t.Fatal("lost groups while deferring pattern allocation")
+	}
+	// Reusing a set with the same artwork must never ignore incompatible groups.
+	savedSheet(t, imported, applied.SetID).Groups[0].Name = "Changed"
+	write(dst, imported)
+	runSheet(t, dst, "different artwork or layout", args...)
+	// Publications without companions can still use a separately saved layout.
+	if err := os.Remove(layouts[0]); err != nil {
+		t.Fatal(err)
+	}
+	legacy := example(t, "gotiles")
+	automatic := example(t, "gotiles")
+	auto := reviewed(t, automatic, args...)
+	sheet := savedSheet(t, project(t, automatic), auto.SetID)
+	if sheet.Columns != len(sheet.Cells) || sheet.Rows != 1 || len(sheet.Groups) != 0 {
+		t.Fatal("expected a single row of published patterns without invented groups")
+	}
+	external := reviewed(t, legacy, append(args, "--layout", filepath.Join(published.Output, "layout.json"))...)
+	if !reflect.DeepEqual(savedSheet(t, project(t, legacy), external.SetID).Groups, groups) {
+		t.Fatal("external layout lost groups")
 	}
 }

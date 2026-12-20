@@ -2,7 +2,7 @@ title: Entities
 status: Collision outline
 inspector: Entity properties
 controls:
-  - {action: kind, label: Kind}
-  - {action: hitbox, label: Hitbox}
-  - {action: effect, label: Effect}
-  - {action: value, label: Value}
+  - {action: kind, label: Kind, hint: "Switch between player and pickup"}
+  - {action: hitbox, label: Hitbox, hint: "Edit the position and size of the collision box"}
+  - {action: effect, label: Effect, hint: "Switch the pickup reward between coins and score"}
+  - {action: value, label: Value, hint: "Set the amount awarded by this pickup"}

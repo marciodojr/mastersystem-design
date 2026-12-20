@@ -4,57 +4,73 @@ import (
 	"image"
 	"testing"
 
-	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 )
 
-func TestRoomPreviewSelectsExportedTileSlot(t *testing.T) {
-	layout, err := validatePreviewLayout([][]int{{2, 0}, {1, 0}})
-	if err != nil {
-		t.Fatal(err)
+func TestGeneratorCanvasWheel(t *testing.T) {
+	e := commandView(t)
+	e.selectMode(tileModeGenerator)
+	p := &e.generation
+	panel := ui.CanvasPanel{Viewport: image.Rect(30, 40, 158, 168)}
+	p.previewZoom, p.previewOffset = 2, image.Pt(32, 32)
+	e.cursor = image.Pt(94, 104)
+	for _, tc := range []struct {
+		shift, ctrl bool
+		want        image.Point
+		scale       int
+	}{
+		{false, false, image.Pt(32, 56), 2},
+		{true, false, image.Pt(56, 56), 2},
+		{false, true, image.Pt(0, 0), 1},
+	} {
+		e.Events = interaction.Input{WheelY: -1, Shift: tc.shift, Primary: tc.ctrl}
+		e.draftInput(panel, false)
+		if p.previewOffset != tc.want || p.previewZoom != tc.scale {
+			t.Fatal(p.previewOffset, p.previewZoom)
+		}
 	}
-	editor := editor{project: tile.NewProject(), previewLayout: layout, tileSession: tileSession{showRoom: true}}
-	editor.project.Tiles = make([]tile.Tile, 3)
-	area := editor.layout().panel.Viewport
-	scale := editor.roomPreviewZoom(area)
-	bounds := roomGeometryAtZoom(area, layout, image.Point{}, scale)
-	if !editor.clickRoomPreview(bounds.Min.Add(image.Pt(1, tile.Side*scale+1))) || editor.selectedTile != 1 {
-		t.Fatal("expected the lower-left room cell to select tile slot 1")
-	}
-	editor.project.Tiles = editor.project.Tiles[:2]
-	editor.clickRoomPreview(bounds.Min.Add(image.Pt(1, 1)))
-	if !editor.failed || editor.selectedTile != 1 {
-		t.Fatal("a missing tile slot should report an error and preserve the selection")
-	}
-}
-
-func TestRoomPreviewClampsPanAtIntegerScale(t *testing.T) {
-	area := image.Rect(10, 20, 42, 36)
-	layout := [][]int{make([]int, 8), make([]int, 8), make([]int, 8)}
-	scale := fitRoomZoom(area, layout)
-	start := roomGeometryAtZoom(area, layout, image.Point{}, scale)
-	if scale != 1 || start.Min != area.Min {
-		t.Fatalf("preview must start at the canvas origin at 1×: bounds %v, scale %d", start, scale)
-	}
-	end := roomGeometryAtZoom(area, layout, image.Pt(1000, 1000), scale)
-	if scale != 1 || end.Max != area.Max {
-		t.Fatalf("panning must reveal the far edge at 1×: bounds %v, scale %d", end, scale)
+	p.previewOffset = image.Pt(1000, 1000)
+	if p.content(panel).Bounds.Max != panel.Viewport.Max {
+		t.Fatal("far edge not reachable")
 	}
 }
 
-func TestTileRemovalPreservesRoomPreviewReferences(t *testing.T) {
-	project := tile.NewProject()
-	project.Tiles = []tile.Tile{{}, {1}, {2}}
-	view := editor{project: project, previewLayout: [][]int{{2}}, tileSession: tileSession{selectedTile: 1}}
-	if err := view.removeTiles([]int{2}); err == nil {
-		t.Fatal("embedded removal would have deleted a preview tile")
+func TestLibraryCanvasWheel(t *testing.T) {
+	v := navigationView(t, 848, 620, 30)
+	v.selectMode(tileModeLibrary)
+	p := &v.setLibrary
+	p.publish = true
+	v.refreshLocalTileSet()
+	b := v.activeBrowser()
+	l := v.layout()
+	v.cursor = l.browser.Min.Add(image.Pt(50, 60))
+	v.Events = interaction.Input{WheelY: -1}
+	v.updateTileSetLibrary(l, false)
+	if b.offset != 1 || b.zoom != 0 {
+		t.Fatal("library dock scroll", b.offset)
 	}
-	if len(view.project.Tiles) != 3 || view.previewLayout[0][0] != 2 || view.dirty {
-		t.Fatal("a blocked removal edited the project")
+	v.Events = interaction.Input{WheelY: 1, Primary: true}
+	v.updateTileSetLibrary(l, false)
+	if b.zoom != 1 || b.offset != 1 || v.browser.sheets.zoom != 0 {
+		t.Fatal("card zoom lost hovered row or changed Editor")
 	}
-	if err := view.removeTiles([]int{1}); err != nil {
-		t.Fatal(err)
+	panel := ui.CanvasPanel{Viewport: image.Rect(30, 40, 158, 168)}
+	v.cursor = image.Pt(94, 104)
+	p.previewZoom, p.previewOffset = 32, image.Pt(32, 32)
+	v.Events = interaction.Input{WheelY: -1}
+	v.libraryCanvasInput(panel, false)
+	if p.previewOffset != image.Pt(32, 56) {
+		t.Fatal("preview scroll", p.previewOffset)
 	}
-	if view.previewLayout[0][0] != 1 || view.project.Tiles[1][0] != 2 || !view.dirty {
-		t.Fatal("embedded preview did not retain its tile")
+	v.Events.Shift = true
+	v.libraryCanvasInput(panel, false)
+	if p.previewOffset != image.Pt(56, 56) {
+		t.Fatal("horizontal scroll", p.previewOffset)
+	}
+	v.Events = interaction.Input{WheelY: -1, Primary: true}
+	v.libraryCanvasInput(panel, false)
+	if p.previewZoom != 31 || b.zoom != 1 || b.offset != 1 {
+		t.Fatal("preview zoom changed dock")
 	}
 }
