@@ -1,6 +1,7 @@
 package tile
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 )
@@ -183,7 +184,7 @@ func (project *Project) copySheet(source Project, first int) {
 
 func (project *Project) appendSet(set TileSet, patterns []Tile) error {
 	project.EnsureCatalog()
-	name, err := project.Catalog.checkName(set.Name, 0)
+	name, err := project.Catalog.ValidateSetName(set.Name, 0)
 	if err != nil {
 		return err
 	}
@@ -207,7 +208,7 @@ func (project *Project) appendSet(set TileSet, patterns []Tile) error {
 // RenameSet changes a label without changing tile or set identities.
 func (project *Project) RenameSet(id SetID, name string) error {
 	project.EnsureCatalog()
-	name, err := project.Catalog.checkName(name, id)
+	name, err := project.Catalog.ValidateSetName(name, id)
 	if err != nil {
 		return err
 	}
@@ -220,7 +221,8 @@ func (project *Project) RenameSet(id SetID, name string) error {
 	return fmt.Errorf("unknown tile set %d", id)
 }
 
-func (catalog *Catalog) checkName(name string, skip SetID) (string, error) {
+// ValidateSetName trims and checks a proposed name, excluding the set being renamed.
+func (catalog *Catalog) ValidateSetName(name string, skip SetID) (string, error) {
 	name = strings.TrimSpace(name)
 	if name == "" {
 		return "", fmt.Errorf("a tile set needs a name")
@@ -258,6 +260,9 @@ func (remap SlotRemap) Slot(old int) (int, bool) {
 	return remap[old], remap[old] >= 0
 }
 
+// ErrLastTileSlot indicates that removal would leave no allocated tiles.
+var ErrLastTileSlot = errors.New("the project must keep at least one tile")
+
 // WithoutSlots prepares a compacted copy without changing the receiver.
 // Callers can check or remap references before committing the copy.
 func (project Project) WithoutSlots(slots []int) (Project, SlotRemap, error) {
@@ -294,7 +299,7 @@ func (project Project) WithoutSlots(slots []int) (Project, SlotRemap, error) {
 		remainingSets[entry.Set] = true
 	}
 	if len(patterns) == 0 {
-		return Project{}, nil, fmt.Errorf("the project must keep at least one tile")
+		return Project{}, nil, ErrLastTileSlot
 	}
 	for _, set := range original.Sets {
 		if removedSets[set.ID] && !remainingSets[set.ID] {

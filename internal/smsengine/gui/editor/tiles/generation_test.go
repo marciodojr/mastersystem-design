@@ -44,7 +44,9 @@ func TestEmbeddedCandidateAddsTilesWhileDirty(t *testing.T) {
 
 	panel := &editor.generation
 	candidate := panel.candidates[panel.selected]
-	layout := panel.layout
+	if len(panel.layout) == 0 {
+		t.Fatal("missing Generator sample scene")
+	}
 	savedPattern := original.Tiles[0]
 	editor.useTerrainCandidate()
 	if editor.sheet == nil || editor.activeSet().Name != "Generated" || len(editor.sheet.layout.Cells) != len(candidate.Tiles) || len(editor.project.Catalog.Sheets) != 2 {
@@ -59,13 +61,6 @@ func TestEmbeddedCandidateAddsTilesWhileDirty(t *testing.T) {
 	}
 	if len(editor.project.Tiles) != len(candidate.Tiles)+1 {
 		t.Fatal("candidate tiles were not appended")
-	}
-	for row, cells := range layout {
-		for column, index := range cells {
-			if editor.previewLayout[row][column] != index+1 {
-				t.Fatal("candidate preview did not follow the appended tiles")
-			}
-		}
 	}
 	for index, pattern := range candidate.Tiles {
 		for pixel, color := range pattern {

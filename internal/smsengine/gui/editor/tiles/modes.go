@@ -5,6 +5,7 @@ package tiles
 import (
 	"image"
 
+	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tileui"
 )
@@ -83,11 +84,11 @@ func (editor *editor) clickMode(cursor image.Point, layout editorLayout) bool {
 	return editor.SelectRailMode(cursor, layout.rail)
 }
 
-func (editor *editor) importArtworkHint(initial string) string {
+func (editor *editor) importArtworkHint() string {
 	if editor.canResumeImport != nil && editor.canResumeImport() {
 		return tileLabels["resume_import"]
 	}
-	return initial
+	return ImportHint("tool")
 }
 
 func (editor *editor) openImport() {
@@ -122,6 +123,7 @@ func (items tileControls) index(id string) int {
 }
 
 func (editor *editor) releaseInput() {
+	editor.removalCancel = interaction.DismissClick{}
 	editor.typing.End()
 	editor.setLibrary.focus = noLibraryField
 	editor.setLibrary.nameInput.Blur()
@@ -139,6 +141,5 @@ func (editor *editor) releaseInput() {
 	editor.groups.Dragging = false
 	editor.canvasPan = ui.CanvasPan{}
 	editor.pixelScroll = ui.CanvasScroll{}
-	editor.roomScroll = ui.CanvasScroll{}
 	editor.generation.previewScroll = ui.CanvasScroll{}
 }

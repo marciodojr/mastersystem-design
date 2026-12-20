@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"image"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
@@ -108,15 +109,23 @@ func (e *editor) drawMenus(s *ebiten.Image, l editorLayout) {
 	if e.setName != nil {
 		r := box(l.browser.Min.X+6, l.browser.Min.Y+6, l.browser.Dx()-12, 36)
 		rect(s, r, theme.Canvas)
-		prompt := tileLabels["set_name"]
-		if e.setName.groupAction != "" {
-			prompt = sheetLabel("groupName")
-			if e.setName.groupAction == "slice" {
-				prompt = sheetLabel("prefix")
-			}
-		}
+		prompt, help := e.setName.labels()
 		theme.DrawTextInput(s, e.face, l.nameField(), e.setName.field, e.setName.name, prompt, true)
-		e.caption(s, box(r.Max.X-230, r.Min.Y, 230, 36), interaction.ConfirmationHelp(tileLabels["set_help"]))
+		e.caption(s, box(r.Max.X-230, r.Min.Y, 230, 36), interaction.ConfirmationHelp(help))
+	}
+}
+
+func (edit *setNameEdit) labels() (string, string) {
+	switch edit.groupAction {
+	case "slice":
+		return sheetLabel("prefix"), tileLabels["prefix_help"]
+	case "":
+		if utf8.RuneCountInString(edit.name) >= setNameLimit {
+			return tileLabels["set_name"], fmt.Sprintf(tileLabels["set_name_full"], setNameLimit)
+		}
+		return tileLabels["set_name"], tileLabels["set_help"]
+	default:
+		return sheetLabel("groupName"), tileLabels["group_name_help"]
 	}
 }
 
@@ -195,11 +204,10 @@ func (e *editor) browserInput(l editorLayout, clicked bool) bool {
 		if b.menu != "" {
 			b.menu = ""
 		} else if !e.art.selection.Empty() {
+			e.art.selectionSource = selectionSource{}
 			e.art.selection = image.Rectangle{}
 			e.art.mask = nil
 			e.art.step = 0
-		} else if e.showRoom {
-			e.showRoom = false
 		}
 		return true
 	}
@@ -228,8 +236,12 @@ func (e *editor) setAction(id string) {
 			return
 		}
 		e.project = next
-		e.openSheet(id)
+		opened := e.openSheet(id)
 		e.markDirty()
+		if opened {
+			s := e.sheet.layout
+			e.report(fmt.Sprintf(tileLabels["created_with_size"], e.activeSet().Name, s.Columns, s.Rows), false)
+		}
 	case "resize_sheet":
 		if sheet, ok := e.project.SheetFor(set.ID); ok {
 			e.arrangement = &sheet
@@ -239,7 +251,10 @@ func (e *editor) setAction(id string) {
 	case "rename":
 		e.setName = &setNameEdit{id: set.ID, name: set.Name}
 	case "duplicate":
-		e.setName = &setNameEdit{copyFrom: set.ID, name: set.Name + " Copy"}
+		const suffix = " Copy"
+		prefix := []rune(set.Name)
+		prefix = prefix[:min(len(prefix), setNameLimit-utf8.RuneCountInString(suffix))]
+		e.setName = &setNameEdit{copyFrom: set.ID, name: string(prefix) + suffix}
 	case "remove":
 		e.confirmRemoval()
 	}

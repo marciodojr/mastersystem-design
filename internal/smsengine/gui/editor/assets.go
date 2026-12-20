@@ -42,7 +42,7 @@ func (w *workspace) open(dir string) error {
 	if w.libraryDir != "" {
 		approvedDir, sharedDir = w.libraryDir, w.libraryDir
 	}
-	tileView, err := w.tileModule.PrepareEmbedded(tiles, cfg.TileLayout, sharedDir, w.Logs.Notifier("TILES"))
+	tileView, err := w.tileModule.PrepareEmbedded(tiles, sharedDir, w.Logs.Notifier("TILES"))
 	if err != nil {
 		return err
 	}
@@ -89,7 +89,7 @@ func (w *workspace) open(dir string) error {
 		library = *cfg.ActorLibrary
 	}
 	w.actors = actorview.State{Library: library, Zoom: 4, Part: -1, Snap: true}
-	initialGraphics, _ := w.tiles.Snapshot()
+	initialGraphics := w.tiles.Snapshot()
 	w.Map.OpenRooms(rooms, initialGraphics)
 	if w.Map.Room.AlternatePalette != nil {
 		w.tiles.SetAlternatePalette(*w.Map.Room.AlternatePalette)
@@ -113,7 +113,7 @@ func (w *workspace) open(dir string) error {
 	}
 	w.tiles.OnTilesChanged(func(change projectassets.TileChange) {
 		if change.Palette {
-			g, _ := w.tiles.Snapshot()
+			g := w.tiles.Snapshot()
 			p := &w.palettes.Catalog
 			p.Assets[p.Index(p.Slots[0])].Colors = g.Palette
 		}
@@ -159,7 +159,7 @@ func (w *workspace) save() error {
 	if err != nil {
 		return err
 	}
-	tiles, layout := w.tiles.Snapshot()
+	tiles := w.tiles.Snapshot()
 	var pending *history.Checkpoint
 	if w.sound.HasTextFocus() {
 		pending = w.History.Checkpoint(history.Sound)
@@ -175,7 +175,6 @@ func (w *workspace) save() error {
 	if err := cfg.SetGraphics(tiles); err != nil {
 		return err
 	}
-	cfg.TileLayout = layout
 	// A minimal project can open with placeholder editors. Preserve omitted
 	// assets on a Tiles-only save, including a base-layer placement.
 	if cfg.Sound != nil || w.sound.HasUnsavedChanges() || len(w.History.Bindings) > 0 {

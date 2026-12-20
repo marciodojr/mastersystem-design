@@ -18,7 +18,7 @@ func TestSheetStroke(t *testing.T) {
 	p := tile.NewProject()
 	p.EnsureCatalog()
 	p.Catalog.Sheets = []tile.Sheet{{Set: 1, Columns: 2, Rows: 2, Optimize: true, Cells: []tile.SheetCell{{TileID: 1}, {TileID: 1, Transform: tile.FlipHorizontal}, {TileID: 1, Transform: tile.FlipVertical}, {TileID: 1, Transform: tile.Rotate180}}}}
-	v, err := NewEmbedded(p, nil, t.TempDir(), nil)
+	v, err := NewEmbedded(p, t.TempDir(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -135,6 +135,9 @@ func TestNewTileSetOneClick(t *testing.T) {
 		if !e.browserInput(l, true) || e.setName != nil || e.arrangement != nil || e.activeSet().Name != name || e.editRevision != rev+1 || len(e.sheet.pixels) != 768 {
 			t.Fatalf("expected one-click creation of %s", name)
 		}
+		if e.failed || e.status != "Created "+name+" · 32 × 24 tiles." {
+			t.Fatalf("creation feedback for %s: %q", name, e.status)
+		}
 	}
 	click("Tile set 01")
 	click("Tile set 02")
@@ -188,7 +191,7 @@ func TestSheetBrowserNavigation(t *testing.T) {
 		t.Fatal(err)
 	}
 	p.Catalog.Sheets = append(p.Catalog.Sheets, tile.Sheet{Set: 1, Columns: 1, Rows: 1, Cells: []tile.SheetCell{{TileID: 1}}})
-	v, err := NewEmbedded(p, nil, t.TempDir(), nil)
+	v, err := NewEmbedded(p, t.TempDir(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -229,10 +232,6 @@ func TestSheetBrowserNavigation(t *testing.T) {
 				t.Fatalf("%v: active card click %d gave sheet %d, zoom %d, revision %d; want %d, %d, %d",
 					size, i, v.ActiveSheet(), v.layout().pixelSize, v.EditRevision(), second, zoom, revision)
 			}
-		}
-		click(l.viewButton(0).Min.Add(image.Pt(5, 5)))
-		if v.ActiveSheet() != second {
-			t.Fatal("unallocated set fell back to unrelated patterns")
 		}
 		click(l.setSearch().Min.Add(image.Pt(6, 8)))
 		v.Events = interaction.Input{Text: []rune("def")}
@@ -316,7 +315,7 @@ func TestSheetSelectionReleaseCorner(t *testing.T) {
 	if _, err := p.SizeSheet(0, "Room", 8, 8, 0); err != nil {
 		t.Fatal(err)
 	}
-	v, err := NewEmbedded(p, nil, t.TempDir(), nil)
+	v, err := NewEmbedded(p, t.TempDir(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -348,11 +347,19 @@ func TestSheetTitleGroups(t *testing.T) {
 	if got := e.sheetTitleHint("Furniture"); got != "Save includes 1 tile, even if blank · Furniture" {
 		t.Fatal(got)
 	}
+	e.sheet.layout = tile.Sheet{Columns: 3, Rows: 2, Cells: make([]tile.SheetCell, 6)}
+	if got := e.sheetTitleHint("Furniture"); got != "Save includes all 6 tiles, even blank ones · Furniture" {
+		t.Fatal(got)
+	}
+	e.sheet.layout = tile.Sheet{Columns: 3, Rows: 2, Padding: 1, Cells: make([]tile.SheetCell, 5)}
+	if got := e.sheetTitleHint("Furniture"); got != "5 saved tiles, including blanks · 1 padding position · Furniture" {
+		t.Fatal(got)
+	}
 	e.sheet.layout = tile.Sheet{Columns: 4, Rows: 2, Padding: 2, Cells: make([]tile.SheetCell, 6)}
 	for _, name := range []string{"A", "B", "C", "D", "E", "F", "G"} {
 		e.sheet.layout.Groups = append(e.sheet.layout.Groups, tile.SheetGroup{Name: name})
 	}
-	if got := e.sheetTitleHint("Furniture"); got != "Save includes all 6 tiles, even blank ones · Furniture · A, B, C, D, E, F and 1 more" {
+	if got := e.sheetTitleHint("Furniture"); got != "6 saved tiles, including blanks · 2 padding positions · Furniture · A, B, C, D, E, F and 1 more" {
 		t.Fatal(got)
 	}
 }
@@ -382,7 +389,7 @@ func TestSheetFitAndMapWheelGestures(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			v, err := NewEmbedded(p, nil, t.TempDir(), nil)
+			v, err := NewEmbedded(p, t.TempDir(), nil)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -454,7 +461,7 @@ func TestSelectedTileSlots(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	v, err := NewEmbedded(p, nil, t.TempDir(), nil)
+	v, err := NewEmbedded(p, t.TempDir(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -504,9 +511,14 @@ func TestSheetGrowthAndNewSheetSlots(t *testing.T) {
 	s, _ := e.project.SheetFor(1)
 	s.Cells[0].Palette = 1
 	e.openSheet(1)
+	e.zoomStep, e.colors.scroll = 5, 90
+	e.pixelOffset, e.zoomShift, e.panned = image.Pt(7, 3), image.Pt(2, 4), true
 	e.arrangement = &tile.Sheet{Set: 1, Columns: s.Columns + 1, Rows: s.Rows}
 	e.Events = interaction.Input{Keys: []string{"Enter"}}
 	e.arrangeInput()
+	if e.zoomStep != 5 || e.colors.scroll != 90 || e.pixelOffset != image.Pt(7, 3) || e.zoomShift != image.Pt(2, 4) || !e.panned {
+		t.Fatal("resize reset the drawing view")
+	}
 	if e.arrangement != nil || e.sheet.layout.Cells[s.Columns].Palette != 1 || e.sheet.layout.Cells[1].Palette != 0 {
 		t.Fatal("growth must use the active slot and preserve existing cells")
 	}
@@ -532,7 +544,7 @@ func TestSheetBrowserThumbnail(t *testing.T) {
 	p.Catalog.Sheets = []tile.Sheet{{Set: 1, Columns: 2, Rows: 1, Cells: []tile.SheetCell{{TileID: 1}, {TileID: 2, Transform: tile.FlipHorizontal, Palette: 1}}}}
 	p.Tiles[0][0] = 1
 	p.Tiles[1][0] = 1
-	v, err := NewEmbedded(p, nil, t.TempDir(), nil)
+	v, err := NewEmbedded(p, t.TempDir(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -602,7 +614,7 @@ func TestSheetInspectorActions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	v, err := NewEmbedded(p, nil, t.TempDir(), nil)
+	v, err := NewEmbedded(p, t.TempDir(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -684,7 +696,7 @@ func checkRectangleAcrossSheetSeam(t *testing.T, tool string, start, end image.P
 		p.Tiles[0] = tile.Tile{3, 4, 5}
 		p.EnsureCatalog()
 		p.Catalog.Sheets = []tile.Sheet{{Set: 1, Columns: 3, Rows: 1, Cells: []tile.SheetCell{{TileID: 1}, {TileID: 1, Transform: tile.FlipHorizontal}, {TileID: 1}}}}
-		v, err := NewEmbedded(p, nil, t.TempDir(), nil)
+		v, err := NewEmbedded(p, t.TempDir(), nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -754,7 +766,7 @@ func TestCancelTileToggleDrag(t *testing.T) {
 			if _, err := p.SizeSheet(0, "Gems", 3, 1, 0); err != nil {
 				t.Fatal(err)
 			}
-			v, err := NewEmbedded(p, nil, t.TempDir(), nil)
+			v, err := NewEmbedded(p, t.TempDir(), nil)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -809,7 +821,7 @@ func TestSheetClipboardRepeatCutAcrossSeam(t *testing.T) {
 	p.Tiles[0] = tile.Tile{6: 3, 7: 0}
 	p.EnsureCatalog()
 	p.Catalog.Sheets = []tile.Sheet{{Set: 1, Columns: 3, Rows: 1, Cells: []tile.SheetCell{{TileID: 1}, {TileID: 1, Transform: tile.FlipHorizontal}, {TileID: 1}}}}
-	v, err := NewEmbedded(p, nil, t.TempDir(), nil)
+	v, err := NewEmbedded(p, t.TempDir(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -848,7 +860,7 @@ func TestClipboardDisconnectedTiles(t *testing.T) {
 	p.Tiles[0] = tile.Tile{1, 2, 3}
 	p.EnsureCatalog()
 	p.Catalog.Sheets = []tile.Sheet{{Set: 1, Columns: 3, Rows: 1, Cells: []tile.SheetCell{{TileID: 1}, {TileID: 1}, {TileID: 1, Transform: tile.FlipHorizontal}}}}
-	v, err := NewEmbedded(p, nil, t.TempDir(), nil)
+	v, err := NewEmbedded(p, t.TempDir(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -936,7 +948,7 @@ func TestPasteTilesUsesOnlyDestinationOrigin(t *testing.T) {
 	p.Tiles[0] = tile.Tile{1, 2}
 	p.EnsureCatalog()
 	p.Catalog.Sheets = []tile.Sheet{{Set: 1, Columns: 3, Rows: 1, Cells: []tile.SheetCell{{TileID: 1}, {TileID: 1, Transform: tile.FlipHorizontal}, {TileID: 1}}}}
-	v, err := NewEmbedded(p, nil, t.TempDir(), nil)
+	v, err := NewEmbedded(p, t.TempDir(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -967,7 +979,7 @@ func newMirroredSheetView(t *testing.T) *View {
 	p := tile.NewProject()
 	p.EnsureCatalog()
 	p.Catalog.Sheets = []tile.Sheet{{Set: 1, Columns: 3, Rows: 1, Cells: []tile.SheetCell{{TileID: 1}, {TileID: 1, Transform: tile.FlipHorizontal}, {TileID: 1}}}}
-	v, err := NewEmbedded(p, nil, t.TempDir(), nil)
+	v, err := NewEmbedded(p, t.TempDir(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1048,7 +1060,7 @@ func TestEraserRetraceAcrossMirroredSeam(t *testing.T) {
 	}
 	p.EnsureCatalog()
 	p.Catalog.Sheets = []tile.Sheet{{Set: 1, Columns: 3, Rows: 1, Cells: []tile.SheetCell{{TileID: 1}, {TileID: 1, Transform: tile.FlipHorizontal}, {TileID: 1}}}}
-	v, err := NewEmbedded(p, nil, t.TempDir(), nil)
+	v, err := NewEmbedded(p, t.TempDir(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1110,7 +1122,7 @@ func TestPickMirroredInk(t *testing.T) {
 			p.Tiles[0][2*8+5] = 4
 			p.EnsureCatalog()
 			p.Catalog.Sheets = []tile.Sheet{{Set: 1, Columns: 2, Rows: 1, Cells: []tile.SheetCell{{TileID: 1}, {TileID: 1, Transform: tile.FlipHorizontal}}}}
-			v, err := NewEmbedded(p, nil, t.TempDir(), nil)
+			v, err := NewEmbedded(p, t.TempDir(), nil)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -1300,7 +1312,7 @@ func TestLineBrush(t *testing.T) {
 			p := tile.NewProject()
 			p.EnsureCatalog()
 			p.Catalog.Sheets = []tile.Sheet{{Set: 1, Columns: 3, Rows: 1, Cells: []tile.SheetCell{{TileID: 1}, {TileID: 1, Transform: tile.FlipHorizontal}, {TileID: 1}}}}
-			v, err := NewEmbedded(p, nil, t.TempDir(), nil)
+			v, err := NewEmbedded(p, t.TempDir(), nil)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -1359,7 +1371,7 @@ func TestLineBrush(t *testing.T) {
 func TestWandAfterTileSelection(t *testing.T) {
 	p := tile.NewProject()
 	p.Tiles[0] = tile.Tile{2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 2}
-	v, err := NewEmbedded(p, nil, t.TempDir(), nil)
+	v, err := NewEmbedded(p, t.TempDir(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1401,7 +1413,7 @@ func TestSparsePixelMoveAcrossMirroredSeam(t *testing.T) {
 	p.Tiles[0] = tile.Tile{5: 1, 6: 2, 7: 3, 8: 4, 9: 4, 10: 4, 11: 4, 12: 4, 13: 4}
 	p.EnsureCatalog()
 	p.Catalog.Sheets = []tile.Sheet{{Set: 1, Columns: 3, Rows: 1, Cells: []tile.SheetCell{{TileID: 1}, {TileID: 1, Transform: tile.FlipHorizontal}, {TileID: 1}}}}
-	v, err := NewEmbedded(p, nil, t.TempDir(), nil)
+	v, err := NewEmbedded(p, t.TempDir(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -2167,5 +2179,107 @@ func TestSlotAssignmentIdenticalColors(t *testing.T) {
 				t.Fatalf("redo usage %v", v.sheet.usage)
 			}
 		})
+	}
+}
+
+func TestSheetPencilStatusAfterGrowth(t *testing.T) {
+	v := navigationView(t, 848, 620, 2)
+	v.chooseSet(2)
+	v.selectedColor = 1
+	v.startStroke(image.Pt(-1, -2), false)
+	v.gesture.Release()
+	if v.status != "Painted pixel (7, 6) in tile (0, 0)." || v.sheet.pixels[0][55] != 1 {
+		t.Fatal("expected coordinates relative to the expanded sheet", v.status)
+	}
+	v.startStroke(image.Pt(1, 1), false)
+	v.dragStroke(image.Pt(3, 1))
+	v.gesture.Release()
+	if v.status != "Sheet updated." {
+		t.Fatal("reported a single pixel for a drag", v.status)
+	}
+}
+
+func TestSheetRepeatedGrowthAtPointer(t *testing.T) {
+	for _, size := range []image.Point{{848, 620}, {1160, 820}} {
+		for _, mode := range []string{"fit", "zoom"} {
+			for _, edge := range []image.Point{{-1, 3}, {24, 3}, {11, -1}, {11, 8}} {
+				t.Run(size.String()+"/"+mode+"/"+edge.String(), func(t *testing.T) {
+					checkRepeatedGrowth(t, size, mode, edge)
+				})
+			}
+		}
+	}
+}
+
+func checkRepeatedGrowth(t *testing.T, size image.Point, mode string, edge image.Point) {
+	t.Helper()
+	v, update := newSheetZoomView(t, size)
+	if mode == "fit" {
+		v.zoomAt(v.layout(), image.Point{}, 0)
+	}
+	click := func(p image.Point) {
+		update(p, interaction.Input{Left: interaction.Button{Clicked: true, Down: true}})
+		update(p, interaction.Input{})
+	}
+	initial := v.layout()
+	point := func(q image.Point) image.Point {
+		z := initial.pixelSize
+		return initial.content.Bounds.Min.Add(initial.inset.Add(q).Mul(z)).Add(image.Pt(z/2, z/2))
+	}
+	click(point(image.Pt(11, 3)))
+	private := v.sheet.layout.Cells[1]
+	click(point(image.Pt(12, 3)))
+	before := v.CaptureHistory()
+	if private.TileID == 1 || private.Transform != tile.FlipHorizontal ||
+		v.sheet.layout.Cells[1] != private || len(v.sheet.layout.Stored) != 1 {
+		t.Fatal("second mark lost the private reference")
+	}
+	cursor := point(edge)
+	rev := v.EditRevision()
+	click(cursor)
+	after := v.CaptureHistory()
+	shift := image.Pt(0, 0)
+	if edge.X < 0 {
+		shift.X = 8
+	}
+	if edge.Y < 0 {
+		shift.Y = 8
+	}
+	check := func(want image.Point) {
+		t.Helper()
+		l := v.layout()
+		if got, ok := l.cell(cursor); !ok || got != want || l.pixelSize != initial.pixelSize {
+			t.Fatalf("cursor mapped to %v at %dx, want %v at %dx", got, l.pixelSize, want, initial.pixelSize)
+		}
+	}
+	painted := edge.Add(shift)
+	check(painted)
+	if *v.region().pixel(v.sheet.pixels, painted) != v.selectedColor {
+		t.Fatal("mark is not under the pointer")
+	}
+	click(cursor)
+	if v.EditRevision() != rev+1 || !reflect.DeepEqual(after, v.CaptureHistory()) {
+		t.Fatal("repeat created an edit")
+	}
+	s := v.sheet.layout
+	offset := shift.Y/8*s.Columns + shift.X/8
+	if !slices.Equal(s.Cells[offset:offset+3], before.Project.Catalog.Sheets[0].Cells) ||
+		!reflect.DeepEqual(after.Project.Catalog.Slots, before.Project.Catalog.Slots) ||
+		!reflect.DeepEqual(after.Project.Tiles, before.Project.Tiles) {
+		t.Fatal("growth changed original cells or hardware slots")
+	}
+	original, err := before.Project.SheetPixels(v.ActiveSheet())
+	if err != nil || !slices.Equal(v.sheet.pixels[offset:offset+3], original) {
+		t.Fatal("neighbor pixels changed", err)
+	}
+	v.RestoreHistory(before)
+	check(edge)
+	if !reflect.DeepEqual(before, v.CaptureHistory()) {
+		t.Fatal("Undo retained growth")
+	}
+	v.RestoreHistory(after)
+	check(painted)
+	if !reflect.DeepEqual(after, v.CaptureHistory()) {
+		t.Fatal("Redo lost growth")
 	}
 }

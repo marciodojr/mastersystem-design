@@ -7,6 +7,14 @@ import (
 	"unicode"
 )
 
+// MaxSheetCells limits a sheet's rectangular area, including trailing padding.
+const MaxSheetCells = 1 << 16
+
+// ValidSheetSize checks the area without overflowing on large dimensions.
+func ValidSheetSize(columns, rows int) bool {
+	return columns > 0 && rows > 0 && columns <= MaxSheetCells/rows
+}
+
 // Sheet preserves the original artwork independently of hardware slot order.
 // Cells are in row-major order and refer only to patterns in this set.
 type Sheet struct {
@@ -32,14 +40,28 @@ type SheetGroup struct {
 	Height   int    `json:"height"`
 }
 
+// DuplicateGroupName identifies the existing group that conflicts with a proposed name.
+type DuplicateGroupName string
+
+func (DuplicateGroupName) Error() string {
+	return "a group with that name already exists in this tile set"
+}
+
 // ValidateGroups allows overlapping rectangles and blank tiles. Trailing
 // padding is outside the artwork. Whole set is always implicit.
 func ValidateGroups(groups []SheetGroup, columns, rows, padding int) error {
 	ids := make(map[uint64]bool)
-	names := map[string]bool{"whole set": true}
+	names := make(map[string]string)
 	for _, g := range groups {
 		name := strings.ToLower(strings.TrimSpace(g.Name))
-		if g.ID == 0 || ids[g.ID] || name == "" || names[name] || strings.ContainsFunc(g.Name, unicode.IsControl) {
+		switch {
+		case name == "":
+			return fmt.Errorf("enter a group name")
+		case name == "whole set":
+			return fmt.Errorf("Whole set is reserved. Choose another group name")
+		case names[name] != "":
+			return DuplicateGroupName(names[name])
+		case g.ID == 0 || ids[g.ID] || strings.ContainsFunc(g.Name, unicode.IsControl):
 			return fmt.Errorf("invalid or duplicate sheet group %d (%q)", g.ID, g.Name)
 		}
 		if g.X < 0 || g.Y < 0 || g.Width <= 0 || g.Height <= 0 ||
@@ -47,7 +69,7 @@ func ValidateGroups(groups []SheetGroup, columns, rows, padding int) error {
 			(g.Y+g.Height == rows && g.X+g.Width > columns-padding) {
 			return fmt.Errorf("group %q must fit inside the sheet without padding", g.Name)
 		}
-		ids[g.ID], names[name] = true, true
+		ids[g.ID], names[name] = true, g.Name
 	}
 	return nil
 }
@@ -75,14 +97,14 @@ func (s Sheet) clone() Sheet {
 func (catalog *Catalog) validateSheets(ids map[TileID]SetID) error {
 	seen := make(map[SetID]bool)
 	for _, s := range catalog.Sheets {
-		if s.Set == 0 || seen[s.Set] || s.Columns <= 0 || s.Rows <= 0 || s.Columns > 65536/s.Rows || s.Padding < 0 || s.Padding >= s.Columns || len(s.Cells) != s.Rows*s.Columns-s.Padding {
+		if s.Set == 0 || seen[s.Set] || !ValidSheetSize(s.Columns, s.Rows) || s.Padding < 0 || s.Padding >= s.Columns || len(s.Cells) != s.Rows*s.Columns-s.Padding {
 			return fmt.Errorf("invalid or duplicate sheet for set %d", s.Set)
 		}
 		seen[s.Set] = true
 		if err := ValidateGroups(s.Groups, s.Columns, s.Rows, s.Padding); err != nil {
 			return err
 		}
-		if !slices.ContainsFunc(catalog.Sets, func(set TileSet) bool { return set.ID == s.Set }) || len(s.Stored) > 65536 {
+		if !slices.ContainsFunc(catalog.Sets, func(set TileSet) bool { return set.ID == s.Set }) || len(s.Stored) > MaxSheetCells {
 			return fmt.Errorf("invalid sheet set %d", s.Set)
 		}
 		for _, p := range s.Stored {

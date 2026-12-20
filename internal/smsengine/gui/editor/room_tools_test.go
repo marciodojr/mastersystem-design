@@ -211,7 +211,7 @@ func TestHiddenPickupCanMoveWithSpritePreview(t *testing.T) {
 		t.Fatal("missing editing marker or foreground")
 	}
 	at := r.ContentOrigin().Add(image.Pt(6, 8).Mul(r.CellSize())).Add(image.Pt(1, 1))
-	g, _ := w.tiles.Snapshot()
+	g := w.tiles.Snapshot()
 	r.RightClick(at, g)
 	if r.SelectedEntity != "coin-a" {
 		t.Fatalf("selected %q", r.SelectedEntity)

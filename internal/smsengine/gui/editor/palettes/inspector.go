@@ -121,7 +121,7 @@ func (v palettePass) inspector(r image.Rectangle, a projectassets.Palette) {
 
 func (v palettePass) preview(r image.Rectangle, a projectassets.Palette) {
 	p := v.Editor
-	g, _ := v.Graphics()
+	g := v.Graphics()
 	x, y, width := r.Min.X, r.Min.Y, r.Dx()
 	for i, label := range []string{"Tile", "Sprite"} {
 		if v.button(paletteBox(x+i*width/2, y, width/2-3, 26), label, p.Sprite == (i == 1)) {

@@ -53,6 +53,11 @@ type Preview struct {
 	Palette         byte
 }
 
+// ThumbnailHint describes a group in its original sheet orientation.
+func ThumbnailHint(name string, region image.Rectangle) string {
+	return name + " · " + (Preview{Region: region}).dimensions()
+}
+
 func (p Preview) dimensions() string {
 	_, size := tilemap.TransformPoint(image.Point{}, p.Region.Size(), p.Transform)
 	if size == image.Pt(1, 1) {

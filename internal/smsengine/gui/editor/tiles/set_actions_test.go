@@ -120,7 +120,7 @@ func TestRemovalDescribesSheet(t *testing.T) {
 					dimensions = "3 × 2 tiles"
 				}
 			}
-			v, err := NewEmbedded(p, nil, t.TempDir(), nil)
+			v, err := NewEmbedded(p, t.TempDir(), nil)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -150,17 +150,74 @@ func TestImportArtworkHintFollowsDraft(t *testing.T) {
 	v := navigationView(t, 848, 620, 2)
 	hidden := false
 	v.OnImportArtwork(func() { hidden = false }, func() bool { return hidden })
-	for _, label := range []string{ImportHint("tool"), setsOps[setsOps.index("artwork")].label} {
-		if got := v.importArtworkHint(label); got != label {
-			t.Fatal("unexpected fresh import hint", got)
+	const fresh = "Choose an image to convert to tiles"
+	if got := v.importArtworkHint(); got != fresh {
+		t.Fatal("unexpected fresh import hint", got)
+	}
+	hidden = true
+	if got := v.importArtworkHint(); got != "Resume artwork import" {
+		t.Fatal("hidden draft hint", got)
+	}
+	v.openImport()
+	if got := v.importArtworkHint(); got != fresh {
+		t.Fatal("stale resume hint", got)
+	}
+}
+
+func TestSetNameLimit(t *testing.T) {
+	v := navigationView(t, 848, 620, 2)
+	v.chooseSet(2)
+	before := v.CaptureHistory()
+	revision := v.EditRevision()
+	edit := func(in interaction.Input) {
+		t.Helper()
+		v.Events = in
+		v.updateSetName()
+	}
+	check := func(name, help string) {
+		t.Helper()
+		_, hint := v.setName.labels()
+		if got := interaction.ConfirmationHelp(hint); got != help || v.setName.name != name {
+			t.Fatalf("got %q with hint %q, want %q with %q", v.setName.name, got, name, help)
 		}
-		hidden = true
-		if got := v.importArtworkHint(label); got != "Resume artwork import" {
-			t.Fatal("hidden draft hint", got)
-		}
-		v.openImport()
-		if got := v.importArtworkHint(label); got != label {
-			t.Fatal("stale resume hint", got)
+	}
+	const normal = "Enter to confirm · Escape to cancel"
+	const full = "96-character limit reached"
+	prefix := strings.Repeat("é", 95)
+	v.setAction("rename")
+	check(v.activeSet().Name, normal)
+	edit(interaction.Input{Primary: true, Keys: []string{"A"}})
+	edit(interaction.Input{Text: []rune(prefix + "ab")})
+	check(prefix+"a", full)
+	edit(interaction.Input{Text: []rune("x")})
+	check(prefix+"a", full)
+	edit(interaction.Input{Keys: []string{"ArrowLeft"}, Shift: true})
+	edit(interaction.Input{Text: []rune("ç")})
+	check(prefix+"ç", full)
+	edit(interaction.Input{Keys: []string{"Backspace"}})
+	check(prefix, normal)
+	edit(interaction.Input{Keys: []string{"Escape"}})
+	if v.HasTextFocus() || v.EditRevision() != revision || !reflect.DeepEqual(before, v.CaptureHistory()) {
+		t.Fatal("cancelled draft changed history")
+	}
+	v.setAction("rename")
+	edit(interaction.Input{Primary: true, Keys: []string{"A"}})
+	edit(interaction.Input{Text: []rune(prefix + "a")})
+	edit(interaction.Input{Keys: []string{"Enter"}})
+	if v.activeSet().Name != prefix+"a" || v.EditRevision() != revision+1 {
+		t.Fatal("expected one confirmed edit")
+	}
+	v.setAction("duplicate")
+	check(strings.Repeat("é", 91)+" Copy", full)
+	edit(interaction.Input{Keys: []string{"Escape"}})
+	if v.activeSet().Name != prefix+"a" || v.EditRevision() != revision+1 {
+		t.Fatal("duplicate proposal changed the source")
+	}
+
+	for action, want := range map[string]string{"renameGroup": "group_name_help", "newGroup": "group_name_help", "slice": "prefix_help"} {
+		draft := setNameEdit{groupAction: action, name: prefix + "a"}
+		if _, hint := draft.labels(); hint != tileLabels[want] {
+			t.Errorf("unexpected hint for %s: %q", action, hint)
 		}
 	}
 }

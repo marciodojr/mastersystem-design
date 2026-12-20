@@ -16,7 +16,6 @@ func TestRemovalChecksAllReferencesBeforeCommit(t *testing.T) {
 	project.Tiles = []tile.Tile{{}, {1}, {2}, {3}, {4}}
 	project.EnsureCatalog()
 	project.SwapTiles(3, 4)
-	preview := [][]int{{4, 0}}
 	room := tilemap.NewLayers()
 	room.Visual[0][0] = tilemap.Cell{Tile: 4, Palette: 1, Transform: tilemap.FlipHorizontal}
 	room.Scenery[0][1] = &tilemap.Cell{Tile: 3, Priority: true}
@@ -30,17 +29,13 @@ func TestRemovalChecksAllReferencesBeforeCommit(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		beforePreview := slices.Clone(preview[0])
 		parts := slices.Clone(actors.Sprites[0].Parts)
 		return func() bool {
-			return reflect.DeepEqual(original, project) && reflect.DeepEqual(saved, room) && slices.Equal(beforePreview, preview[0]) && slices.Equal(parts, actors.Sprites[0].Parts)
+			return reflect.DeepEqual(original, project) && reflect.DeepEqual(saved, room) && slices.Equal(parts, actors.Sprites[0].Parts)
 		}
 	}
 	unchanged := snapshot()
-	if _, err := PlanRemoval(project, []int{4}, preview); err == nil {
-		t.Fatal("removed preview tile")
-	}
-	plan, err := PlanRemoval(project, []int{1, 2}, preview)
+	plan, err := PlanRemoval(project, []int{1, 2})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -74,7 +69,6 @@ func TestRemovalChecksAllReferencesBeforeCommit(t *testing.T) {
 	if room.Visual[0][0] != (tilemap.Cell{Tile: 2, Palette: 1, Transform: tilemap.FlipHorizontal}) ||
 		*room.Scenery[0][1] != (tilemap.Cell{Tile: 1, Priority: true}) ||
 		actors.Sprites[0].Parts[0].Tile != 1 || actors.Sprites[0].Parts[1].Tile != 2 ||
-		preview[0][0] != 4 || plan.Preview[0][0] != 2 ||
 		plan.Project.Catalog.Slots[2] != project.Catalog.Slots[4] || plan.Project.Tiles[2] != project.Tiles[4] {
 		t.Fatal("remap changed artwork, identity or metadata")
 	}
@@ -85,7 +79,7 @@ func TestRemovalRejectsBrokenCatalog(t *testing.T) {
 		p := tile.Project{Tiles: make([]tile.Tile, 3)}
 		p.EnsureCatalog()
 		p.Catalog.Slots[1].ID = id
-		if _, err := PlanRemoval(p, []int{1}, nil); err == nil {
+		if _, err := PlanRemoval(p, []int{1}); err == nil {
 			t.Errorf("accepted invalid ID %d", id)
 		}
 	}

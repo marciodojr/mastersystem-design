@@ -23,7 +23,7 @@ type Editor struct {
 	Modes         []struct{ ID, Label string }
 	BrowserHeight int
 	Sprites       func() []actor.Sprite
-	Graphics      func() (tile.Project, [][]int)
+	Graphics      func() tile.Project
 	Install       func(projectassets.Palettes, int)
 	Notify        func(string, bool)
 	RoomPreview   func(tile.PalettePair) *image.RGBA
@@ -131,7 +131,7 @@ func (p *Editor) Apply(action string, value int) {
 	case "Delete":
 		err = next.Remove(a.ID, p.Replacement)
 		if err == nil && p.Graphics != nil {
-			g, _ := p.Graphics()
+			g := p.Graphics()
 			if cause := next.ValidateSets(g); cause != nil {
 				err = fmt.Errorf("Palette in use by a tile set · %w", cause)
 			}
@@ -186,7 +186,7 @@ func (e *Editor) artworkCounts() map[projectassets.PaletteID]int {
 	if e.Graphics == nil {
 		return nil
 	}
-	g, _ := e.Graphics()
+	g := e.Graphics()
 	if g.Catalog == nil {
 		return nil
 	}

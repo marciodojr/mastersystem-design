@@ -86,10 +86,6 @@ func TestFitPanHint(t *testing.T) {
 			t.Errorf("viewport %v: %q", size, got)
 		}
 	}
-	e.showRoom = true
-	if e.toolbarHint(fit, l) != fit.hint() {
-		t.Fatal("sheet hint shown on room preview")
-	}
 }
 
 func TestFillToolbarHint(t *testing.T) {

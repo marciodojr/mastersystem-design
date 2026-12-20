@@ -1,16 +1,21 @@
 package editor
 
 import (
+	"bytes"
 	"image"
+	"image/color"
 	"os"
 	"reflect"
 	"strings"
 	"testing"
 
+	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/groupgrid"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/history"
 )
 
 func TestWorkspaceSheetSeamHistory(t *testing.T) {
@@ -233,7 +238,7 @@ func TestMapBrushCapacityRollback(t *testing.T) {
 		t.Fatal(r.BrushName(), r.BrushStatus())
 	}
 	w.Map.UpdateRoom(at, false, false)
-	g, _ := w.tiles.Snapshot()
+	g := w.tiles.Snapshot()
 	if r.Dirty || r.BrushStatus() != "" || !reflect.DeepEqual(before, r.Layers) || !reflect.DeepEqual(g.Catalog, state.Project.Catalog) {
 		t.Fatal("rejected stroke changed room or allocated patterns")
 	}
@@ -702,5 +707,1126 @@ func TestPrimarySwatchThenCanvasPress(t *testing.T) {
 	for ink := range byte(tile.Colors) {
 		paint(ink, false)
 		paint((ink+tile.Colors/2)%tile.Colors, true)
+	}
+}
+
+func openSliceDraft(t *testing.T) (*workspace, func(interaction.Input)) {
+	t.Helper()
+	w, send, _ := openGroupSelection(t, 0)
+	importClick(t, w, image.Pt(620, 330)) // Slice sheet.
+	return w, send
+}
+
+func openGroupSelection(t *testing.T, groupX int, others ...tile.SheetGroup) (*workspace, func(interaction.Input), image.Point) {
+	t.Helper()
+	w := openGraphicsFixture(t, "gotiles")
+	w.Layout(848, 620)
+	state := w.tiles.CaptureHistory()
+	s := &state.Project.Catalog.Sheets[0]
+	s.Columns, s.Rows = 3, 2
+	row := []tile.SheetCell{{TileID: 1}, {TileID: 1, Transform: tile.FlipHorizontal}, {TileID: 1}}
+	s.Cells = append(row, row...)
+	s.Groups = []tile.SheetGroup{{ID: 1, Name: "Run 2", X: groupX, Width: 1, Height: 1}}
+	s.Groups = append(s.Groups, others...)
+	restore, err := w.tiles.PrepareRestore(state)
+	if err != nil {
+		t.Fatal(err)
+	}
+	restore(true)
+	send := func(in interaction.Input) {
+		t.Helper()
+		if err := w.dispatch(in); err != nil {
+			t.Fatal(err)
+		}
+	}
+	send(interaction.Input{})
+	importClick(t, w, image.Pt(607, 174)) // Fold Painting.
+	importClick(t, w, image.Pt(357, 105)) // Select tiles.
+	_, cols, _ := w.tiles.ArtworkLayout(w.ContentBounds().Size(), 108)
+	view := ui.EditorCanvas.Layout(cols.Center).Viewport.Add(w.ContentBounds().Min)
+	cell := view.Min.Add(view.Size().Div(2)).Sub(image.Pt(0, 1))
+	importClick(t, w, cell)
+	importClick(t, w, image.Pt(604, 276)) // Expand Groups.
+	return w, send, cell
+}
+
+func TestCancelBoundsPreservesRedo(t *testing.T) {
+	w, send, cell := openGroupSelection(t, 1)
+	key := func(k string) { send(interaction.Input{Keys: []string{k}}); send(interaction.Input{}) }
+	bounds := func() { importClick(t, w, image.Pt(765, 330)) }
+	before := w.tiles.CaptureHistory()
+	bounds()
+	key("Enter")
+	after := w.tiles.CaptureHistory()
+	if len(after.Project.Catalog.Sheets[0].Cells) != 1 {
+		t.Fatal("expected one retained cell", w.Logs.Latest)
+	}
+	w.restore(false)
+	importClick(t, w, cell)
+	rev := w.tiles.EditRevision()
+	for _, route := range []string{"Cancel", "Escape"} {
+		bounds()
+		if route == "Cancel" {
+			button := ui.LayoutDialog(w.ContentBounds().Size(), 560, 68).Cancel.Add(w.ContentBounds().Min)
+			importClick(t, w, button.Min.Add(button.Size().Div(2)))
+		} else {
+			key(route)
+		}
+		if !strings.Contains(w.Logs.Latest.Text, "Bounds unchanged") || !reflect.DeepEqual(before, w.tiles.CaptureHistory()) || w.tiles.EditRevision() != rev || !w.canRestore(true) || w.canRestore(false) {
+			t.Fatal(route, "changed selection, sheet or history", w.Logs.Latest)
+		}
+	}
+	w.restore(true)
+	if !reflect.DeepEqual(after, w.tiles.CaptureHistory()) {
+		t.Fatal("Redo lost the crop")
+	}
+}
+
+func TestConfirmSliceBatchHistory(t *testing.T) {
+	w, send := openSliceDraft(t)
+	before := w.tiles.CaptureHistory()
+	rev := w.tiles.EditRevision()
+	send(interaction.Input{Text: []rune("walk")})
+	send(interaction.Input{Keys: []string{"Enter"}})
+	send(interaction.Input{})
+	if !w.tiles.HasTextFocus() || w.tiles.EditRevision() != rev {
+		t.Fatal("preview unavailable or committed early", w.Logs.Latest)
+	}
+	button := ui.LayoutDialog(w.ContentBounds().Size(), 560, 68).Confirm.Add(w.ContentBounds().Min)
+	at := button.Min.Add(button.Size().Div(2))
+	send(interaction.Input{Cursor: at, Keys: []string{"Enter"}, Left: interaction.Button{Clicked: true, Down: true}})
+	send(interaction.Input{Cursor: at, Left: interaction.Button{Down: true}})
+	send(interaction.Input{Cursor: at})
+	after := w.tiles.CaptureHistory()
+	if w.tiles.EditRevision() != rev+1 || w.tiles.HasTextFocus() {
+		t.Fatal("confirmation must commit once", w.Logs.Latest)
+	}
+	want := before.Project.Clone()
+	for i, name := range []string{"walk 1", "walk 2", "walk 3", "walk 4", "walk 5", "walk 6"} {
+		sheet := &want.Catalog.Sheets[0]
+		sheet.Groups = append(sheet.Groups, tile.SheetGroup{ID: uint64(i + 2), Name: name, X: i % 3, Y: i / 3, Width: 1, Height: 1})
+	}
+	if !reflect.DeepEqual(after.Project, want) {
+		t.Fatal("unexpected slice result", after.Project.Catalog.Sheets[0].Groups)
+	}
+	w.restore(false)
+	if w.canRestore(false) || !reflect.DeepEqual(w.tiles.CaptureHistory().Project, before.Project) {
+		t.Fatal("one Undo must restore the original sheet")
+	}
+	w.restore(true)
+	if !reflect.DeepEqual(w.tiles.CaptureHistory().Project, want) {
+		t.Fatal("one Redo must restore all six groups")
+	}
+}
+
+func TestCloseDuringSlicePreview(t *testing.T) {
+	for _, mode := range []string{"clean", "dirty", "undone"} {
+		t.Run(mode, func(t *testing.T) {
+			w, send := openSliceDraft(t)
+			key := func(k string) { send(interaction.Input{Keys: []string{k}}) }
+			typeText := func(s string) { send(interaction.Input{Text: []rune(s)}) }
+			manifest := w.project.Manifest
+			saved, err := os.ReadFile(manifest)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if mode != "clean" {
+				typeText("walk")
+				key("Enter")
+				key("Enter")
+				if mode == "undone" {
+					w.restore(false)
+				}
+				importClick(t, w, image.Pt(620, 330))
+			}
+			before := w.tiles.CaptureHistory()
+			rev := w.tiles.EditRevision()
+			typeText("jump")
+			key("ArrowLeft")
+			key("Enter")
+			if !w.hasUnsavedChanges() || w.hasProjectEdits() != (mode == "dirty") {
+				t.Fatal("draft protection or save eligibility")
+			}
+			closePreview := func() {
+				t.Helper()
+				if err := w.requestClose(); err != nil || w.Dialog != shell.CloseDialog {
+					t.Fatalf("Close: %v, %v", err, w.Dialog)
+				}
+			}
+			closePreview()
+			key("Escape")
+			if w.Dialog != shell.NoDialog || !w.tiles.HasTextFocus() || w.tiles.EditRevision() != rev || !reflect.DeepEqual(before, w.tiles.CaptureHistory()) {
+				t.Fatal("cancelling Close changed the project or lost the draft")
+			}
+			if w.History.CanRestore(history.Tiles, false) != (mode == "dirty") || w.History.CanRestore(history.Tiles, true) != (mode == "undone") {
+				t.Fatal("cancelling Close changed Undo or Redo availability")
+			}
+			typeText("x")
+			key("Enter")
+			key("Enter")
+			groups := w.tiles.CaptureHistory().Project.Catalog.Sheets[0].Groups
+			if len(groups) != len(before.Project.Catalog.Sheets[0].Groups)+6 || groups[len(groups)-1].Name != "jumxp 6" {
+				t.Fatalf("lost prefix, selection or caret: %+v", groups)
+			}
+			w.restore(false)
+			if !reflect.DeepEqual(w.tiles.CaptureHistory().Project, before.Project) {
+				t.Fatal("Undo did not restore pre-interruption project")
+			}
+			importClick(t, w, image.Pt(620, 330))
+			typeText("skip")
+			key("Enter")
+			closePreview()
+			if err := w.dispatch(interaction.Input{Keys: []string{"Enter"}}); err != ebiten.Termination {
+				t.Fatalf("discard: %v", err)
+			}
+			if current, err := os.ReadFile(manifest); err != nil || !bytes.Equal(current, saved) {
+				t.Fatal("discard changed saved project", err)
+			}
+		})
+	}
+}
+
+func TestShowInMapHistory(t *testing.T) {
+	w, _, cell := openGroupSelection(t, 1)
+	original := w.tiles.CaptureHistory().Project
+	hidden := original.Clone()
+	hidden.Catalog.Sheets[0].Groups[0].PoseOnly = true
+	mapClick := func(at image.Point) {
+		w.Map.UpdateRoom(at, true, true)
+		w.Map.UpdateRoom(at, false, false)
+	}
+	w.selectTab(shell.MapTab)
+	mapClick(w.Map.Layout().CreateButton().Min.Add(image.Pt(5, 5)))
+	room := &w.Map.Room
+	layers := room.Snapshot().Layers
+	pick := func(search string) string {
+		room.Search = search
+		room.FilterPicker()
+		mapClick(w.Map.Layout().Picker.Min.Add(image.Pt(2, 2)))
+		return room.BrushName()
+	}
+	if got := pick("Run 2"); !strings.HasPrefix(got, "Run 2") {
+		t.Fatal("could not activate the group before hiding it", got)
+	}
+	w.selectTab(shell.TilesTab)
+	toggle := func(message string) {
+		t.Helper()
+		importClick(t, w, cell)
+		importClick(t, w, image.Pt(765, 300))
+		if !strings.Contains(w.Logs.Latest.Text, message) {
+			t.Fatal(w.Logs.Latest)
+		}
+	}
+	check := func(visible bool) {
+		t.Helper()
+		want := hidden
+		if visible {
+			want = original
+		}
+		if !reflect.DeepEqual(w.tiles.CaptureHistory().Project, want) {
+			t.Fatal("unexpected tile project change", visible)
+		}
+		w.selectTab(shell.MapTab)
+		if !visible && room.BrushName() != "" {
+			t.Fatal("hidden group remained the active brush", room.BrushName())
+		}
+		if !reflect.DeepEqual(room.Layers, layers) {
+			t.Fatal("changing group visibility modified the map")
+		}
+		if got := pick("Whole set"); !strings.HasPrefix(got, "Whole set") {
+			t.Fatal("missing whole set", got)
+		}
+		if got := pick("Run 2"); strings.HasPrefix(got, "Run 2") != visible {
+			t.Fatal("wrong picker visibility", visible, got)
+		}
+		if !reflect.DeepEqual(room.Layers, layers) {
+			t.Fatal("selecting a brush changed the map")
+		}
+		w.selectTab(shell.TilesTab)
+	}
+	toggle("Run 2 is hidden from Map.")
+	check(false)
+	toggle("Run 2 is available in Map.")
+	check(true)
+	w.restore(false)
+	check(false)
+	w.restore(true)
+	check(true)
+}
+
+func TestConfirmGroupRemovalHistory(t *testing.T) {
+	other := tile.SheetGroup{ID: 17, Name: "Coin", X: 2, Width: 1, Height: 1, PoseOnly: true}
+	w, send, _ := openGroupSelection(t, 1, other)
+	before := w.tiles.CaptureHistory().Project
+	after := before.Clone()
+	after.Catalog.Sheets[0].Groups = []tile.SheetGroup{other}
+	set := before.Catalog.Sheets[0].Set
+	pixels, err := before.SheetPixels(set)
+	if err != nil {
+		t.Fatal(err)
+	}
+	check := func(want tile.Project) {
+		t.Helper()
+		got := w.tiles.CaptureHistory().Project
+		if !reflect.DeepEqual(got, want) {
+			t.Fatal("unexpected project change", got.Catalog.Sheets[0].Groups)
+		}
+		if art, err := got.SheetPixels(set); err != nil || !reflect.DeepEqual(art, pixels) {
+			t.Fatal("removal changed rendered sheet pixels", err)
+		}
+	}
+	rev := w.tiles.EditRevision()
+	remove := image.Pt(765, 362)
+	importClick(t, w, remove)
+	send(interaction.Input{Keys: []string{"Escape"}})
+	send(interaction.Input{})
+	check(before)
+	if w.tiles.EditRevision() != rev || strings.Contains(w.Logs.Latest.Text, "Removed Run 2") {
+		t.Fatal("cancel reported or committed removal", w.Logs.Latest)
+	}
+	importClick(t, w, remove)
+	button := ui.LayoutDialog(w.ContentBounds().Size(), 560, 68).Confirm.Add(w.ContentBounds().Min)
+	at := button.Min.Add(button.Size().Div(2))
+	send(interaction.Input{Cursor: at, Keys: []string{"Enter"}, Left: interaction.Button{Clicked: true, Down: true}})
+	send(interaction.Input{Cursor: at, Left: interaction.Button{Down: true}})
+	send(interaction.Input{Cursor: at})
+	check(after)
+	if w.tiles.EditRevision() != rev+1 || !strings.Contains(w.Logs.Latest.Text, "Removed Run 2. Artwork kept.") {
+		t.Fatal("expected one named removal", w.Logs.Latest)
+	}
+	w.restore(false)
+	check(before)
+	// Cancelling a second proposal must preserve the real workspace redo branch.
+	status := w.Logs.Latest.Text
+	importClick(t, w, remove)
+	if !w.tiles.HasTextFocus() {
+		t.Fatal("removal dialog did not reopen after Undo")
+	}
+	cancel := ui.LayoutDialog(w.ContentBounds().Size(), 560, 68).Cancel.Add(w.ContentBounds().Min)
+	importClick(t, w, cancel.Min.Add(cancel.Size().Div(2)))
+	check(before)
+	if w.tiles.HasTextFocus() || w.Logs.Latest.Text != status || !w.canRestore(true) {
+		t.Fatal("cancel changed the status or lost Redo", w.Logs.Latest)
+	}
+	w.restore(true)
+	check(after)
+}
+
+func TestUnchangedResizePreservesHistory(t *testing.T) {
+	w, send, _ := openGroupSelection(t, 1)
+	key := func(k string) { send(interaction.Input{Keys: []string{k}}); send(interaction.Input{}) }
+	key("Escape")
+	resize := func(keys ...string) {
+		importClick(t, w, image.Pt(765, 330))
+		if !w.tiles.HasTextFocus() {
+			t.Fatal("resize dialog did not open")
+		}
+		for _, k := range keys {
+			key(k)
+		}
+		key("Enter")
+		if w.tiles.HasTextFocus() {
+			t.Fatal("resize dialog stayed open")
+		}
+	}
+	unchanged := func(keys ...string) {
+		t.Helper()
+		before, rev := w.tiles.CaptureHistory(), w.tiles.EditRevision()
+		dirty, undo, redo := w.hasProjectEdits(), w.canRestore(false), w.canRestore(true)
+		resize(keys...)
+		if !reflect.DeepEqual(before, w.tiles.CaptureHistory()) || rev != w.tiles.EditRevision() ||
+			dirty != w.hasProjectEdits() || undo != w.canRestore(false) || redo != w.canRestore(true) {
+			t.Fatal("unchanged size changed the sheet, dirty state or history")
+		}
+	}
+	unchanged()
+	resize("ArrowRight", "ArrowDown")
+	if !strings.Contains(w.Logs.Latest.Text, "4 × 3 tiles") || !w.hasProjectEdits() {
+		t.Fatal("missing resize feedback", w.Logs.Latest)
+	}
+	unchanged()
+	w.restore(false)
+	if !w.canRestore(true) || w.canRestore(false) {
+		t.Fatal("expected one resize")
+	}
+	unchanged("ArrowRight", "ArrowLeft")
+	w.restore(true)
+	s := w.tiles.CaptureHistory().Project.Catalog.Sheets[0]
+	if s.Columns != 4 || s.Rows != 3 {
+		t.Fatal("lost resize redo")
+	}
+}
+
+func TestSaveReportsOnlyChangedTileSets(t *testing.T) {
+	w := openGraphicsFixture(t, "gotiles")
+	w.Layout(848, 620)
+	state := w.tiles.CaptureHistory()
+	p := &state.Project
+	// Four direct occurrences and two horizontal mirrors share one pattern.
+	p.Tiles[0] = tile.Tile{0, 3}
+	s := &p.Catalog.Sheets[0]
+	s.Columns, s.Rows = 3, 2
+	row := []tile.SheetCell{{TileID: 1}, {TileID: 1, Transform: tile.FlipHorizontal}, {TileID: 1}}
+	s.Cells = append(row, row...)
+	id, err := p.SizeSheet(0, "Blank", 2, 2, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	apply := func() {
+		t.Helper()
+		restore, err := w.tiles.PrepareRestore(state)
+		if err != nil {
+			t.Fatal(err)
+		}
+		restore(false)
+	}
+	save := func(want ...string) {
+		t.Helper()
+		start := len(w.Logs.Lines)
+		if err := w.save(); err != nil {
+			t.Fatal(err)
+		}
+		var got []string
+		for _, line := range w.Logs.Lines[start:] {
+			if _, summary, ok := strings.Cut(line.Text, "Saved artwork "); ok {
+				got = append(got, summary)
+			}
+		}
+		if !reflect.DeepEqual(got, want) {
+			t.Fatalf("summaries = %q, want %q", got, want)
+		}
+	}
+	apply()
+	save(`set="Default Tile Set" cells=6 unique=1 reused=5 flipped=2`, "set=Blank cells=4 unique=1 reused=3 flipped=0")
+	save()
+	if _, err := p.SizeSheet(id, "", 3, 2, 0); err != nil {
+		t.Fatal(err)
+	}
+	apply()
+	save("set=Blank cells=6 unique=1 reused=5 flipped=0")
+}
+
+func TestNamedRegionPreviewAfterReopen(t *testing.T) {
+	w, _, _ := openGroupSelection(t, 1)
+	state := w.tiles.CaptureHistory()
+	// Add a blank right column and bottom row to the mirrored 3 × 2 fixture.
+	pattern := tile.Tile{1, 2, 3, 4, 5, 6, 7, 8, 9}
+	state.Project.Tiles[0] = pattern
+	p, err := state.Project.FrameSheet(1, image.Rect(0, 0, 4, 3), 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sheet, _ := p.SheetFor(1)
+	region := image.Rect(1, 1, 4, 3)
+	batch, err := sheet.GroupFrames(region, region.Size(), "badge")
+	if err != nil {
+		t.Fatal(err)
+	}
+	state.Project, err = p.WithGroups(1, append(sheet.Groups, batch...))
+	if err != nil {
+		t.Fatal(err)
+	}
+	restore, err := w.tiles.PrepareRestore(state)
+	if err != nil {
+		t.Fatal(err)
+	}
+	restore(false)
+	if err := w.save(); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.open(w.project.Root); err != nil {
+		t.Fatal(err)
+	}
+
+	saved := w.tiles.CaptureHistory().Project
+	if !reflect.DeepEqual(saved, state.Project) {
+		t.Fatal("saved artwork or group metadata changed on reopen")
+	}
+	sheet, _ = saved.SheetFor(1)
+	if len(sheet.Groups) != 2 || sheet.Groups[1].Bounds() != region || sheet.Groups[1].Name != "badge" {
+		t.Fatal(sheet.Groups)
+	}
+	pixels, err := saved.SheetPixels(1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := groupgrid.Source{Sheet: sheet, Pixels: pixels}
+	var colors [2][tile.Colors]color.RGBA
+	for i := range colors[0] {
+		colors[0][i] = color.RGBA{R: byte(i), A: 255}
+	}
+	img := image.NewRGBA(image.Rect(0, 0, 24, 16))
+	source.Paint(img, img.Bounds(), sheet.Groups[1].Bounds(), colors, tile.Identity, nil)
+	// The group has a three-cell stride, while the parent sheet has four.
+	want := [6]tile.Tile{tile.FlipHorizontal.Apply(pattern), pattern}
+	for y := range img.Bounds().Dy() {
+		for x := range img.Bounds().Dx() {
+			cell := want[(y/tile.Side)*3+x/tile.Side]
+			ink := cell[(y%tile.Side)*tile.Side+x%tile.Side]
+			if got := img.RGBAAt(x, y); got != colors[0][ink] {
+				t.Fatalf("preview pixel (%d, %d) = %v, want ink %d", x, y, got, ink)
+			}
+		}
+	}
+}
+
+func TestGroupRenameHistory(t *testing.T) {
+	other := tile.SheetGroup{ID: 17, Name: "Coin", X: 2, Width: 1, Height: 1, PoseOnly: true}
+	w, send, _ := openGroupSelection(t, 1, other)
+	before := w.tiles.CaptureHistory().Project
+	// The selected cell shares its pattern with unflipped neighbors.
+	check := func(name string) {
+		t.Helper()
+		want := before.Clone()
+		want.Catalog.Sheets[0].Groups[0].Name = name
+		if got := w.tiles.CaptureHistory().Project; !reflect.DeepEqual(want, got) {
+			t.Fatalf("expected only a rename to %q, got groups %+v", name, got.Catalog.Sheets[0].Groups)
+		}
+	}
+	rename := func(name string) {
+		t.Helper()
+		importClick(t, w, image.Pt(620, 362))
+		send(interaction.Input{Primary: true, Keys: []string{"A"}})
+		send(interaction.Input{})
+		send(interaction.Input{Text: []rune(name)})
+		send(interaction.Input{})
+		send(interaction.Input{Keys: []string{"Enter"}})
+		send(interaction.Input{})
+	}
+	rev := w.tiles.EditRevision()
+	rename("Run 2")
+	check("Run 2")
+	rename("Cedar")
+	check("Cedar")
+	if w.tiles.EditRevision() != rev+1 {
+		t.Fatal("expected a single rename revision")
+	}
+	w.restore(false)
+	check("Run 2")
+
+	rename("Coin")
+	if !w.tiles.HasTextFocus() {
+		t.Fatal("duplicate closed the rename field")
+	}
+	send(interaction.Input{Keys: []string{"Escape"}})
+	send(interaction.Input{})
+	check("Run 2")
+	if w.tiles.HasTextFocus() || !w.canRestore(true) {
+		t.Fatal("cancel should release focus and preserve redo")
+	}
+	w.restore(true)
+	check("Cedar")
+	w.restore(false)
+	rename("Pine")
+	check("Pine")
+	if w.canRestore(true) {
+		t.Fatal("new rename retained obsolete redo")
+	}
+}
+
+func checkSavedLayout(t *testing.T, w *workspace, want tile.Project) {
+	t.Helper()
+	root := w.project.Root
+	// A second cycle catches ID allocation or padding changes on an existing layout.
+	for cycle := 1; cycle <= 2; cycle++ {
+		if err := w.save(); err != nil {
+			t.Fatal(err)
+		}
+		if err := w.open(root); err != nil {
+			t.Fatal(err)
+		}
+		got := w.tiles.Snapshot()
+		if !reflect.DeepEqual(got.Catalog, want.Catalog) || !reflect.DeepEqual(got.Tiles, want.Tiles) {
+			t.Fatalf("save cycle %d changed the catalog or pattern pixels", cycle)
+		}
+	}
+}
+
+func TestSavedSparseSheetLayout(t *testing.T) {
+	for _, size := range []image.Point{{1, 1}, {3, 2}} {
+		t.Run(size.String(), func(t *testing.T) {
+			w := openGraphicsFixture(t, "gotiles")
+			w.Layout(848, 620)
+			state := w.tiles.CaptureHistory()
+			p := state.Project
+			if _, err := p.SizeSheet(1, "Default Tile Set", size.X, size.Y, 0); err != nil {
+				t.Fatal(err)
+			}
+			pixels := make([]tile.Tile, size.X*size.Y)
+			pixels[0][0] = 7
+			if len(pixels) > 1 {
+				pixels[len(pixels)-1][3] = 6
+			}
+			want, err := p.EditSheet(1, pixels)
+			if err != nil {
+				t.Fatal(err)
+			}
+			state.Project = want
+			w.tiles.RestoreHistory(state)
+			checkSavedLayout(t, w, want)
+			got, err := w.tiles.Snapshot().SheetPixels(1)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !reflect.DeepEqual(got, pixels) {
+				t.Fatal("painted or blank cells moved on reopen")
+			}
+		})
+	}
+}
+
+func TestSavedLayoutFromSlots(t *testing.T) {
+	w := openGraphicsFixture(t, "gotiles")
+	w.Layout(848, 620)
+	p := w.tiles.Snapshot().Clone()
+	p.Catalog.Sheets = nil
+	if err := p.AddTiles(1, make([]tile.Tile, 8)); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := w.project.ReadConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = cfg.SetGraphics(p); err != nil {
+		t.Fatal(err)
+	}
+	if err = w.project.SaveConfig(cfg); err != nil {
+		t.Fatal(err)
+	}
+	if err = w.open(w.project.Root); err != nil {
+		t.Fatal(err)
+	}
+
+	// Only nine cells exist. The rest of the second row is display padding.
+	s := tile.Sheet{Set: 1, Columns: 8, Rows: 2, Padding: 7}
+	for _, slot := range p.Catalog.Slots {
+		s.Cells = append(s.Cells, tile.SheetCell{TileID: slot.ID})
+	}
+	p.Catalog.Sheets = []tile.Sheet{s}
+	checkSavedLayout(t, w, p)
+}
+
+func TestNewTileSetHistory(t *testing.T) {
+	for _, size := range []image.Point{{848, 620}, {1160, 820}} {
+		t.Run(size.String(), func(t *testing.T) {
+			w := openGraphicsFixture(t, "gotiles")
+			w.Layout(size.X, size.Y)
+			original := w.tiles.ActiveSheet()
+			button := image.Pt(size.X-200, size.Y-126) // New tile set in Project tile sets.
+			states := []history.TileState{w.tiles.CaptureHistory()}
+			for _, name := range []string{"Tile set 01", "Tile set 02"} {
+				rev := w.tiles.EditRevision()
+				importClick(t, w, button)
+				state := w.tiles.CaptureHistory()
+				sets := state.Project.Catalog.Sets
+				if len(sets) != len(states)+1 || w.tiles.EditRevision() != rev+1 || w.tiles.HasTextFocus() {
+					t.Fatalf("expected one immediate creation of %s", name)
+				}
+				set := sets[len(sets)-1]
+				sheet, ok := state.Project.SheetFor(set.ID)
+				if !ok || set.Name != name || w.tiles.ActiveSheet() != set.ID {
+					t.Fatalf("expected %s to open on creation", name)
+				}
+				if sheet.Columns != 32 || sheet.Rows != 24 || len(sheet.Cells) != 768 || len(state.Project.Tiles) != len(states[0].Project.Tiles) {
+					t.Fatalf("unexpected layout or hardware allocation for %s", name)
+				}
+				if !strings.Contains(w.Logs.Latest.Text, "Created "+name+" · 32 × 24 tiles.") {
+					t.Fatal("wrong creation message", w.Logs.Latest.Text)
+				}
+				states = append(states, state)
+			}
+			for _, step := range []struct {
+				redo  bool
+				index int
+			}{{false, 1}, {false, 0}, {true, 1}, {true, 2}} {
+				w.restore(step.redo)
+				if !reflect.DeepEqual(w.tiles.CaptureHistory(), states[step.index]) || w.hasUnsavedChanges() != (step.index != 0) {
+					t.Fatalf("redo=%v: expected state %d", step.redo, step.index)
+				}
+				if w.tiles.ActiveSheet() != original {
+					t.Fatal("history reopened a created sheet")
+				}
+			}
+			w.restore(false)
+			importClick(t, w, button)
+			if w.canRestore(true) || !reflect.DeepEqual(w.tiles.CaptureHistory(), states[2]) {
+				t.Fatal("new creation should replace the redo branch")
+			}
+		})
+	}
+}
+
+func TestNewTileSetAllocationFailure(t *testing.T) {
+	w := openGraphicsFixture(t, "gotiles")
+	w.Layout(848, 620)
+	state := w.tiles.CaptureHistory()
+	// Allow some blank cells to be allocated before the candidate runs out of IDs.
+	state.Project.Catalog.NextID = ^tile.TileID(0) - 3
+	restore, err := w.tiles.PrepareRestore(state)
+	if err != nil {
+		t.Fatal(err)
+	}
+	restore(true)
+	before, rev, active := w.tiles.CaptureHistory(), w.tiles.EditRevision(), w.tiles.ActiveSheet()
+	importClick(t, w, image.Pt(648, 494))
+	if !strings.Contains(w.Logs.Latest.Text, "tile identity range exhausted") {
+		t.Fatal("missing allocation error", w.Logs.Latest)
+	}
+	if !reflect.DeepEqual(before, w.tiles.CaptureHistory()) || w.tiles.EditRevision() != rev || w.tiles.ActiveSheet() != active || w.hasUnsavedChanges() || w.canRestore(false) {
+		t.Fatal("failed creation changed project, history or active sheet")
+	}
+}
+
+func TestResizeSecondTileSet(t *testing.T) {
+	for _, size := range []image.Point{{848, 620}, {1160, 820}} {
+		t.Run(size.String(), func(t *testing.T) {
+			w := openGraphicsFixture(t, "gotiles")
+			w.Layout(size.X, size.Y)
+			state := w.tiles.CaptureHistory()
+			id, err := state.Project.SizeSheet(0, "Second", 3, 2, 0)
+			if err != nil {
+				t.Fatal(err)
+			}
+			p := &state.Project
+			w.palettes.Catalog.BindSets(p)
+			second := &p.Catalog.Sheets[1]
+			second.Groups = []tile.SheetGroup{{ID: 3, Name: "Idle", X: 2, Y: 1, Width: 1, Height: 1}}
+			second.Stored[4].Pixels[4] = 7
+			second.Cells[4].Transform = tile.Rotate90
+			second.Cells[4].Palette = 1
+			commit, err := w.tiles.PrepareRestore(state)
+			if err != nil {
+				t.Fatal(err)
+			}
+			commit(true)
+			w.tiles.RevealImportedSet(id)
+			at := image.Pt(size.X-160, size.Y-126)
+			send := func(in interaction.Input) {
+				t.Helper()
+				if err := w.dispatch(in); err != nil {
+					t.Fatal(err)
+				}
+			}
+			key := func(k string) { send(interaction.Input{Keys: []string{k}}); send(interaction.Input{}) }
+			open := func() {
+				importClick(t, w, at)
+				if !w.tiles.HasTextFocus() {
+					t.Fatal("dialog closed")
+				}
+			}
+			before := w.tiles.CaptureHistory()
+			rev := w.tiles.EditRevision()
+
+			open()
+			key("ArrowLeft")
+			key("Enter")
+			if !w.tiles.HasTextFocus() {
+				t.Fatal("accepted invalid size")
+			}
+			checkStatus := func(want string) {
+				t.Helper()
+				if got := w.Logs.Latest.Text; !strings.Contains(got, want) {
+					t.Fatalf("status %q, want %q", got, want)
+				}
+			}
+			checkStatus("Idle")
+			key("ArrowLeft")
+			checkStatus("Idle")
+			key("Escape")
+			checkStatus("Resize cancelled.")
+			if w.tiles.EditRevision() != rev || w.canRestore(false) || !reflect.DeepEqual(before, w.tiles.CaptureHistory()) {
+				t.Fatal("cancel changed project")
+			}
+
+			open()
+			key("ArrowRight")
+			key("ArrowDown")
+			key("Enter")
+			checkStatus("4 × 3 tiles")
+			after := w.tiles.CaptureHistory()
+			if w.tiles.ActiveSheet() != id || w.tiles.EditRevision() != rev+1 || !reflect.DeepEqual(before.Project.Catalog.Sheets[0], after.Project.Catalog.Sheets[0]) {
+				t.Fatal("wrong sheet or revision")
+			}
+			s, _ := after.Project.SheetFor(id)
+			if s.Columns != 4 || s.Rows != 3 || !reflect.DeepEqual(s.Groups, second.Groups) {
+				t.Fatal("layout")
+			}
+			a, _ := before.Project.SheetPixels(id)
+			b, _ := after.Project.SheetPixels(id)
+			for i, c := range second.Cells {
+				j := i/3*4 + i%3
+				if s.Cells[j] != c || a[i] != b[j] {
+					t.Fatal("moved", i)
+				}
+			}
+			w.restore(false)
+			if !reflect.DeepEqual(before, w.tiles.CaptureHistory()) {
+				t.Fatal("undo", w.Logs.Latest.Text)
+			}
+
+			for _, route := range []string{"Cancel", "Escape"} {
+				cancel := func() {
+					if route == "Escape" {
+						key("Escape")
+						return
+					}
+					content := w.ContentBounds()
+					button := ui.LayoutDialog(content.Size(), 560, 302).Cancel.Add(content.Min)
+					importClick(t, w, button.Min.Add(button.Size().Div(2)))
+				}
+				revision, dirty := w.tiles.EditRevision(), w.hasProjectEdits()
+				status := w.Logs.Latest.Text
+				open()
+				cancel()
+				if w.Logs.Latest.Text != status || w.tiles.HasTextFocus() {
+					t.Fatal(route, "untouched dismissal changed status or retained focus")
+				}
+				open()
+				key("ArrowRight")
+				cancel()
+				checkStatus("Resize cancelled.")
+				if w.tiles.HasTextFocus() || w.tiles.ActiveSheet() != id ||
+					w.tiles.EditRevision() != revision || w.hasProjectEdits() != dirty ||
+					!reflect.DeepEqual(before, w.tiles.CaptureHistory()) || !w.canRestore(true) || w.canRestore(false) {
+					t.Fatal(route, "changed the active sheet, focus or history")
+				}
+				w.restore(true)
+				if !reflect.DeepEqual(after, w.tiles.CaptureHistory()) {
+					t.Fatal(route, "lost the confirmed resize")
+				}
+				w.restore(false)
+			}
+
+			open()
+			key("ArrowLeft")
+			key("Enter")
+			checkStatus("Idle")
+			key("ArrowRight")
+			checkStatus("All groups fit")
+			key("Enter")
+			checkStatus("Tile set size unchanged.")
+			if !w.canRestore(true) {
+				t.Fatal("lost redo")
+			}
+			w.restore(true)
+			if !reflect.DeepEqual(after, w.tiles.CaptureHistory()) {
+				t.Fatal("redo")
+			}
+
+			open()
+			key("ArrowLeft")
+			key("ArrowUp")
+			key("Enter")
+			resized := w.tiles.CaptureHistory()
+			if !reflect.DeepEqual(resized.Project.Catalog.Sheets[1], before.Project.Catalog.Sheets[1]) {
+				t.Fatal("shrink changed retained sheet")
+			}
+		})
+	}
+}
+
+func TestRenameSecondTileSet(t *testing.T) {
+	for _, size := range []image.Point{{848, 620}, {1160, 820}} {
+		t.Run(size.String(), func(t *testing.T) {
+			w := openGraphicsFixture(t, "gotiles")
+			w.Layout(size.X, size.Y)
+			state := w.tiles.CaptureHistory()
+			id, err := state.Project.SizeSheet(0, "Second", 3, 2, 0)
+			if err != nil {
+				t.Fatal(err)
+			}
+			p := &state.Project
+			w.palettes.Catalog.BindSets(p)
+			p.Catalog.Sheets[1].Groups = []tile.SheetGroup{{ID: 3, Name: "Idle", X: 2, Y: 1, Width: 1, Height: 1}}
+			commit, err := w.tiles.PrepareRestore(state)
+			if err != nil {
+				t.Fatal(err)
+			}
+			commit(true)
+			w.tiles.RevealImportedSet(id)
+			at := image.Pt(size.X-116, size.Y-126)
+			send := func(in interaction.Input) {
+				t.Helper()
+				if err := w.dispatch(in); err != nil {
+					t.Fatal(err)
+				}
+			}
+			key := func(k string) { send(interaction.Input{Keys: []string{k}}); send(interaction.Input{}) }
+			open := func() {
+				importClick(t, w, at)
+				if !w.tiles.HasTextFocus() {
+					t.Fatal("draft closed")
+				}
+			}
+			replace := func(s string) {
+				send(interaction.Input{Primary: true, Keys: []string{"A"}})
+				send(interaction.Input{Text: []rune(s)})
+			}
+			before := w.tiles.CaptureHistory()
+			rev := w.tiles.EditRevision()
+			checkStatus := func(want string) {
+				t.Helper()
+				if got := w.Logs.Latest.Text; !strings.HasSuffix(got, want) {
+					t.Fatalf("status %q, want suffix %q", got, want)
+				}
+			}
+
+			open()
+			open()
+			replace(p.Catalog.Sets[0].Name)
+			key("Enter")
+			checkStatus("already exists")
+			if !w.tiles.HasTextFocus() || rev != w.tiles.EditRevision() {
+				t.Fatal("duplicate accepted")
+			}
+			replace("  ")
+			checkStatus("a tile set needs a name")
+			key("Escape")
+			checkStatus("Rename cancelled.")
+			if w.hasUnsavedChanges() || w.canRestore(false) || !reflect.DeepEqual(before, w.tiles.CaptureHistory()) {
+				t.Fatal("cancel changed project or history")
+			}
+
+			open()
+			replace(" ")
+			key("Enter")
+			checkStatus("a tile set needs a name")
+			replace("  Fox  ")
+			checkStatus("Name available. Press Enter to confirm.")
+			key("Enter")
+			key("Enter")
+			checkStatus("Tile set renamed: Fox")
+			after := w.tiles.CaptureHistory()
+			expected := before.Project.Clone()
+			expected.Catalog.Sets[1].Name = "Fox"
+			if !reflect.DeepEqual(expected, after.Project) || w.tiles.EditRevision() != rev+1 {
+				t.Fatal("unexpected rename delta")
+			}
+			w.restore(false)
+			if !reflect.DeepEqual(before, w.tiles.CaptureHistory()) {
+				t.Fatal("undo")
+			}
+			rev = w.tiles.EditRevision()
+
+			for _, draft := range []string{"Second", "  Second  "} {
+				open()
+				if draft != "Second" {
+					replace(draft)
+				}
+				key("Enter")
+				checkStatus("Tile set name unchanged.")
+				if w.tiles.HasTextFocus() || w.tiles.EditRevision() != rev || w.hasUnsavedChanges() || !w.canRestore(true) || !reflect.DeepEqual(before, w.tiles.CaptureHistory()) {
+					t.Fatalf("confirming %q changed project or history", draft)
+				}
+			}
+			w.restore(true)
+			if !reflect.DeepEqual(after, w.tiles.CaptureHistory()) {
+				t.Fatal("redo")
+			}
+			w.restore(false)
+			rev = w.tiles.EditRevision()
+			open()
+			replace("second")
+			key("Enter")
+			if w.canRestore(true) || w.tiles.EditRevision() != rev+1 || w.tiles.CaptureHistory().Project.Catalog.Sets[1].Name != "second" {
+				t.Fatal("case change should branch once")
+			}
+		})
+	}
+}
+
+func TestDuplicateTileSetHistory(t *testing.T) {
+	for _, size := range []image.Point{{848, 620}, {1160, 820}} {
+		t.Run(size.String(), func(t *testing.T) {
+			w := openGraphicsFixture(t, "gotiles")
+			w.Layout(size.X, size.Y)
+			state := w.tiles.CaptureHistory()
+			id, err := state.Project.SizeSheet(0, "Second", 3, 2, 0)
+			if err != nil {
+				t.Fatal(err)
+			}
+			p := &state.Project
+			w.palettes.Catalog.BindSets(p)
+			p.Catalog.Sheets[1].Groups = []tile.SheetGroup{{ID: 3, Name: "Idle", X: 2, Y: 1, Width: 1, Height: 1}}
+			commit, err := w.tiles.PrepareRestore(state)
+			if err != nil {
+				t.Fatal(err)
+			}
+			commit(true)
+			w.tiles.RevealImportedSet(id)
+			at := image.Pt(size.X-72, size.Y-126)
+			send := func(in interaction.Input) {
+				t.Helper()
+				if err := w.dispatch(in); err != nil {
+					t.Fatal(err)
+				}
+			}
+			key := func(k string) { send(interaction.Input{Keys: []string{k}}); send(interaction.Input{}) }
+			open := func() {
+				importClick(t, w, at)
+				if !w.tiles.HasTextFocus() {
+					t.Fatal("draft closed")
+				}
+			}
+			replace := func(s string) {
+				send(interaction.Input{Primary: true, Keys: []string{"A"}})
+				send(interaction.Input{Text: []rune(s)})
+			}
+			before := w.tiles.CaptureHistory()
+			rev := w.tiles.EditRevision()
+			checkStatus := func(want string) {
+				t.Helper()
+				if got := w.Logs.Latest.Text; !strings.HasSuffix(got, want) {
+					t.Fatalf("status %q, want suffix %q", got, want)
+				}
+			}
+			open()
+			open()
+			replace("  SECOND ")
+			key("Enter")
+			checkStatus("already exists")
+			if !w.tiles.HasTextFocus() || rev != w.tiles.EditRevision() || !reflect.DeepEqual(before.Project, w.tiles.CaptureHistory().Project) {
+				t.Fatal("duplicate accepted")
+			}
+			replace(" ")
+			checkStatus("a tile set needs a name")
+			key("Escape")
+			checkStatus("Duplication cancelled.")
+			if w.hasUnsavedChanges() || w.canRestore(false) {
+				t.Fatal("cancel created an edit")
+			}
+
+			open()
+			replace(" ")
+			key("Enter")
+			checkStatus("a tile set needs a name")
+			replace("  Fox  ")
+			checkStatus("Name available. Press Enter to confirm.")
+			key("Enter")
+			key("Enter")
+			checkStatus("Tile set duplicated: Fox")
+			after := w.tiles.CaptureHistory()
+			sets := after.Project.Catalog.Sets
+			if len(sets) != 3 || sets[2].Name != "Fox" || sets[2].ID == id || w.tiles.ActiveSheet() != sets[2].ID || w.tiles.EditRevision() != rev+1 {
+				t.Fatal("unexpected copy")
+			}
+			copyID := sets[2].ID
+			if len(after.Project.Tiles) != len(before.Project.Tiles) {
+				t.Fatal("sheet-only copy allocated a hardware slot")
+			}
+			expected := before.Project.Clone()
+			if err := expected.DuplicateSet(id, "Fox"); err != nil {
+				t.Fatal(err)
+			}
+			if !reflect.DeepEqual(expected, after.Project) {
+				t.Fatal("unexpected project delta")
+			}
+
+			w.restore(false)
+			if w.tiles.ActiveSheet() != id || !reflect.DeepEqual(before.Project, w.tiles.CaptureHistory().Project) {
+				t.Fatal("undo should return to the second set")
+			}
+			open()
+			key("Escape")
+			if !w.canRestore(true) {
+				t.Fatal("draft cancellation lost redo")
+			}
+			w.restore(true)
+			if w.tiles.ActiveSheet() != copyID || !reflect.DeepEqual(after.Project, w.tiles.CaptureHistory().Project) {
+				t.Fatal("redo should select the copy")
+			}
+
+			pixel := image.Pt(315, 317)
+			if size.X == 1160 {
+				pixel = image.Pt(428, 416)
+			}
+			importClick(t, w, pixel)
+			painted := w.tiles.CaptureHistory()
+			if !reflect.DeepEqual(painted.Project.Catalog.Sheets[:2], before.Project.Catalog.Sheets) || !reflect.DeepEqual(painted.Project.Tiles, before.Project.Tiles) {
+				t.Fatal("painting after redo changed existing artwork")
+			}
+			original, err := after.Project.SheetPixels(copyID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			edited, err := painted.Project.SheetPixels(copyID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(original) != len(edited) {
+				t.Fatal("paint resized the duplicate")
+			}
+			changed := 0
+			for i, cell := range original {
+				for j, ink := range cell {
+					if edited[i][j] != ink {
+						changed++
+					}
+				}
+			}
+			if changed != 1 {
+				t.Fatalf("changed %d pixels on copy, want 1", changed)
+			}
+			w.restore(false)
+			if w.tiles.ActiveSheet() != copyID || !reflect.DeepEqual(after.Project, w.tiles.CaptureHistory().Project) {
+				t.Fatal("stroke undo should retain the copy")
+			}
+		})
+	}
+}
+
+func TestSheetSinglePixelOccurrenceHistory(t *testing.T) {
+	w := openGraphicsFixture(t, "gotiles")
+	w.Layout(848, 620)
+	state := w.tiles.CaptureHistory()
+	p := &state.Project
+	p.Tiles[0] = tile.Tile{2, 3, 4}
+	s := &p.Catalog.Sheets[0]
+	s.Columns, s.Rows = 2, 2
+	id := s.Cells[0].TileID
+	s.Cells = []tile.SheetCell{{TileID: id}, {TileID: id, Transform: tile.FlipHorizontal}, {TileID: id, Transform: tile.Rotate90}, {TileID: id}}
+	commit, err := w.tiles.PrepareRestore(state)
+	if err != nil {
+		t.Fatal(err)
+	}
+	commit(true)
+	before := w.tiles.CaptureHistory()
+	want, err := before.Project.SheetPixels(s.Set)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want[3][27] = 1
+	_, cols, _ := w.tiles.ArtworkLayout(w.ContentBounds().Size(), 108)
+	view := ui.EditorCanvas.Layout(cols.Center).Viewport.Add(w.ContentBounds().Min)
+	// At 1× the lower right occurrence starts at the canvas center.
+	target := view.Min.Add(view.Size().Div(2)).Add(image.Pt(3, 3))
+	rev := w.tiles.EditRevision()
+	importClick(t, w, target)
+	after := w.tiles.CaptureHistory()
+	got, err := after.Project.SheetPixels(s.Set)
+	if err != nil || !reflect.DeepEqual(got, want) || w.tiles.EditRevision() != rev+1 {
+		t.Fatal("unexpected occurrence or edit count", err, w.Logs.Latest.Text)
+	}
+	if !strings.HasSuffix(w.Logs.Latest.Text, "Painted pixel (11, 11) in tile (1, 1).") {
+		t.Fatal(w.Logs.Latest.Text)
+	}
+	edited := after.Project.Catalog.Sheets[0]
+	if len(edited.Stored) != 1 || !edited.Stored[0].SheetOnly || edited.Cells[3].TileID != edited.Stored[0].ID || edited.Cells[3].TileID == id ||
+		!reflect.DeepEqual(edited.Cells[:3], s.Cells[:3]) || !reflect.DeepEqual(after.Project.Tiles, p.Tiles) || !reflect.DeepEqual(after.Project.Catalog.Slots, p.Catalog.Slots) {
+		t.Fatal("expected one isolated occurrence and unchanged hardware slots")
+	}
+	w.restore(false)
+	if w.canRestore(false) || !reflect.DeepEqual(before, w.tiles.CaptureHistory()) {
+		t.Fatal("Undo lost original sheet")
+	}
+	w.restore(true)
+	if !reflect.DeepEqual(after, w.tiles.CaptureHistory()) {
+		t.Fatal("Redo lost painted occurrence")
+	}
+	status := w.Logs.Latest.Text
+	rev = w.tiles.EditRevision()
+	importClick(t, w, target)
+	if w.Logs.Latest.Text != status || w.tiles.EditRevision() != rev {
+		t.Fatal("retracing reported a new edit")
 	}
 }

@@ -9,7 +9,7 @@ import (
 func (w *Editor) TilesChanged(change projectassets.TileChange) {
 	r := &w.Room
 	if change.Structure || change.Sets {
-		graphics, _ := w.Graphics()
+		graphics := w.Graphics()
 		r.SyncPicker(graphics)
 		return
 	}

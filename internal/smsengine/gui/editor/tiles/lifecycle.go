@@ -72,12 +72,25 @@ func (v *View) Dispose() {
 
 // CancelGesture releases an unfinished canvas edit when a host modal takes input.
 func (v *View) CancelGesture() {
+	v.resizeDrag = resizeDrag{}
 	v.cancelStroke()
 	v.colors.choices.open = false
-	if v.sheet != nil && v.sheet.pending != nil {
-		v.confirmDialog.Open = false
-		v.reloadSheet()
+	v.cancelSheetPreview()
+}
+
+// A host prompt and the preview's Cancel button must return the same draft.
+func (e *editor) cancelSheetPreview() {
+	if e.sheet == nil || e.sheet.pending == nil {
+		return
 	}
+	e.confirmDialog.Open = false
+	if draft := e.sheet.pendingPrefix; draft != nil {
+		e.setName = draft
+	}
+	if e.sheet.boundsPreview {
+		e.report("Bounds unchanged.", false)
+	}
+	e.reloadSheet()
 }
 
 // CommitGesture finishes a stroke before the host snapshots the project for Save.

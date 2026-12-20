@@ -1,7 +1,6 @@
 package tiles
 
 import (
-	"fmt"
 	"image"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -10,32 +9,6 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 )
-
-const (
-	previewMaxRows    = 16
-	previewMaxColumns = 56
-)
-
-func validatePreviewLayout(layout [][]int) ([][]int, error) {
-	if len(layout) == 0 || len(layout) > previewMaxRows {
-		return nil, fmt.Errorf("layout must have 1 to %d rows", previewMaxRows)
-	}
-	columns := len(layout[0])
-	if columns == 0 || columns > previewMaxColumns {
-		return nil, fmt.Errorf("layout must have 1 to %d columns", previewMaxColumns)
-	}
-	for rowIndex, row := range layout {
-		if len(row) != columns {
-			return nil, fmt.Errorf("layout row %d must have %d columns", rowIndex+1, columns)
-		}
-		for columnIndex, index := range row {
-			if index < 0 || index >= tile.MaxTiles {
-				return nil, fmt.Errorf("layout cell (%d, %d) has invalid tile index %d", rowIndex+1, columnIndex+1, index)
-			}
-		}
-	}
-	return layout, nil
-}
 
 func fitRoomZoom(area image.Rectangle, layout [][]int) int {
 	return max(1, min(area.Dx()/(len(layout[0])*tile.Side), area.Dy()/(len(layout)*tile.Side)))
@@ -99,39 +72,4 @@ func updateRoomScroll(in interaction.Input, panel ui.CanvasPanel, layout [][]int
 		*offset = ui.ScrollCanvas(*offset, content.Limit, x, y)
 	}
 	return false
-}
-
-func (editor *editor) clickRoomPreview(cursor image.Point) bool {
-	area := editor.layout().panel.Viewport
-	if !editor.showRoom || len(editor.previewLayout) == 0 || !cursor.In(area) {
-		return false
-	}
-	scale := editor.roomPreviewZoom(area)
-	bounds := roomGeometryAtZoom(area, editor.previewLayout, editor.previewOffset, scale)
-	if cursor.In(bounds) {
-		cell := cursor.Sub(bounds.Min).Div(tile.Side * scale)
-		index := editor.previewLayout[cell.Y][cell.X]
-		if index < len(editor.project.Tiles) {
-			editor.chooseSet(editor.project.SetForSlot(index).ID)
-			if d := editor.sheet; d != nil {
-				for i, c := range d.layout.Cells {
-					if c.TileID == editor.tileID(index) {
-						editor.locateCell(i)
-						break
-					}
-				}
-			}
-			editor.showRoom = true
-		} else {
-			editor.report(fmt.Sprintf("Room layout uses missing tile %d.", index+1), true)
-		}
-	}
-	return true
-}
-
-func (editor *editor) roomPreviewZoom(area image.Rectangle) int {
-	if editor.roomZoom == 0 {
-		return fitRoomZoom(area, editor.previewLayout)
-	}
-	return editor.roomZoom
 }

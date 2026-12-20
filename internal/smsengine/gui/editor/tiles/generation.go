@@ -172,16 +172,6 @@ func (editor *editor) addVisualProject(panel *terrainPanel, project tile.Project
 	editor.project = next
 	editor.chooseSet(id)
 	editor.project.Palette = palette
-	editor.previewLayout = nil
-	editor.previewOffset = image.Point{}
-	editor.roomZoom = 0
-	for i, row := range panel.layout {
-		editor.previewLayout = append(editor.previewLayout, make([]int, len(row)))
-		for j, index := range row {
-			editor.previewLayout[i][j] = start + index
-		}
-	}
-	editor.showRoom = len(editor.previewLayout) > 0
 	editor.selectedTile = start
 	if panel.role != 0 {
 		editor.locateCell(len(patterns) - 1)
@@ -456,9 +446,6 @@ func (e *editor) generationPanel(s *ebiten.Image, l editorLayout, click bool) bo
 				e.generateVisual(role, kind, material, seed)
 			case "open":
 				e.useTerrainCandidate()
-				if !p.open {
-					e.showRoom = false
-				}
 			default:
 				e.addCandidates(item.id == "all")
 			}

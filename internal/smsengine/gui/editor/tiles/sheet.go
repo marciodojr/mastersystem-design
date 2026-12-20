@@ -1,6 +1,7 @@
 package tiles
 
 import (
+	"fmt"
 	"image"
 	"slices"
 
@@ -13,25 +14,31 @@ import (
 // The pixel tools address one scratch pattern per occurrence. Project slots
 // stay untouched until the gesture commits its displayed pixels to ROMKit.
 type sheetView struct {
+	growth         image.Rectangle
 	usage          [2]int
 	sprite         bool
-	focusedGroup   uint64
+	framedGroup    uint64
 	layout         tile.Sheet
 	pixels         []tile.Tile
 	active         int
 	pending        *tile.Project
+	pendingStatus  string
+	pendingPrefix  *setNameEdit
+	boundsPreview  bool
 	palettePreview bool
 }
 
 // The view belongs to the open tab. Painting still addresses the original
 // sheet cells and their stored background palette assignments.
-func (e *editor) spritePreview() bool { return e.sheet != nil && e.sheet.sprite && !e.showRoom }
+func (e *editor) spritePreview() bool { return e.sheet != nil && e.sheet.sprite }
 
 func (e *editor) sheetPalette(i int) [tile.Colors]byte {
 	if e.gesture.Active() && e.stroke.adopt[i] {
 		return e.bank(e.stroke.bank == 1)
 	}
-	if e.sheet.pending != nil {
+	// A pending crop has different cell indices. The canvas still draws the
+	// original sheet until confirmation, including its palette assignments.
+	if e.sheet.palettePreview && e.sheet.pending != nil {
 		if s, ok := e.sheet.pending.SheetFor(e.sheet.layout.Set); ok {
 			slot := int(s.Cells[i].Palette)
 			if e.spritePreview() {
@@ -84,10 +91,9 @@ func (e *editor) openSheet(id tile.SetID) bool {
 	}
 	camera := e.switchTab(id)
 	e.resetArt()
-	e.showRoom = false
 	e.zoomStep, e.pixelOffset, e.zoomShift, e.panned = camera.zoom, camera.offset, camera.shift, camera.panned
 	e.browser.sheets.reveal = true
-	e.sheet = &sheetView{layout: s, pixels: pixels, sprite: camera.sprite}
+	e.sheet = &sheetView{growth: e.growth[id], layout: s, pixels: pixels, sprite: camera.sprite}
 	e.updateSlotUsage()
 	e.art = artwork{columns: s.Columns, slots: make([]int, len(s.Cells))}
 	for i := range e.art.slots {
@@ -123,23 +129,51 @@ func (e *editor) reloadSheet() {
 	if s.Columns != d.layout.Columns || len(s.Cells) != len(d.layout.Cells) {
 		// Resizing the current sheet (including Undo and Redo) is not a tab switch.
 		zoom, offset, shift, panned := e.zoomStep, e.pixelOffset, e.zoomShift, e.panned
+		scroll := e.colors.scroll
+		growth := e.growth[s.Set]
+		var origin image.Point
+		if growth != d.growth {
+			// Preserve the old drawing origin, including any tiles prepended
+			// on the left or top. History applies the inverse delta on Undo.
+			l := e.layout()
+			zoom = l.pixelSize
+			origin = l.content.Bounds.Min.Add(l.inset.Add(growth.Min.Sub(d.growth.Min)).Mul(zoom))
+		}
 		if e.openSheet(s.Set) {
+			e.colors.scroll = scroll
 			e.zoomStep, e.pixelOffset, e.zoomShift, e.panned = zoom, offset, shift, panned
+			if growth != d.growth {
+				l := e.layout()
+				e.positionCanvas(l, l.content.Bounds.Size(), origin.Sub(l.inset.Mul(zoom)))
+			}
 		}
 		return
+	}
+	// Pin a hand-drawn match before removal, including a history restore.
+	// A surviving group at the same coordinates must not inherit the selection.
+	if len(s.Groups) < len(d.layout.Groups) && e.art.focusedGroup == 0 {
+		if i := e.activeGroup(e.selectedRegion()); i >= 0 {
+			e.art.focusedGroup = d.layout.Groups[i].ID
+		}
 	}
 	d.layout = s
 	e.updateSlotUsage()
 	d.pixels, _ = e.project.SheetPixels(s.Set)
 	d.pending = nil
+	d.pendingStatus = ""
+	d.pendingPrefix = nil
+	d.boundsPreview = false
 	d.palettePreview = false
 	e.locateCell(d.active)
 }
 
 type paintPass struct {
-	bank     int
-	adopt    map[int]bool
-	conflict bool
+	pencilChanges int
+	pencilPixel   image.Point
+	bank          int
+	adopt         map[int]bool
+	conflict      bool
+	conflictTile  image.Point
 }
 
 func (e *editor) resolveInk(pass *paintPass, pt image.Point, ink byte) byte {
@@ -154,6 +188,7 @@ func (e *editor) resolveInk(pass *paintPass, pt image.Point, ink byte) byte {
 	slot, index, ok := e.artworkPair(e.activeSet()).BrushInk(e.sheet.pixels[i], current, byte(pass.bank), ink)
 	if !ok {
 		pass.conflict = true
+		pass.conflictTile = pt.Div(tile.Side)
 		return ink
 	}
 	if slot != current {
@@ -165,9 +200,9 @@ func (e *editor) resolveInk(pass *paintPass, pt image.Point, ink byte) byte {
 	return index
 }
 
-func (e *editor) rejectInk() {
+func (e *editor) rejectInk(pass paintPass, label string) {
 	e.reloadSheet()
-	e.report("Color unavailable in this tile’s palette. Select whole tiles to change their palette.", true)
+	e.report(fmt.Sprintf(tileLabels[label], pass.conflictTile.X, pass.conflictTile.Y), true)
 }
 
 func (e *editor) finishPixels() {
@@ -194,7 +229,38 @@ func (e *editor) finishPaint(pass paintPass, outside map[image.Point]byte) {
 		}
 	}
 	next, err := next.PaintSheet(d.layout.Set, d.pixels, outside, byte(pass.bank))
+	if err == nil && len(outside) > 0 {
+		e.recordGrowth(d.layout, next, outside)
+	}
+	if err == nil && pass.pencilChanges == 1 {
+		p := pass.pencilPixel
+		// Growth to the left or above shifts the sheet origin by whole tiles.
+		p = p.Sub(image.Pt(min(0, p.X>>3), min(0, p.Y>>3)).Mul(tile.Side))
+		e.commitSheetWithStatus(next, fmt.Sprintf(tileLabels["pencil_painted"], p.X, p.Y, p.X/tile.Side, p.Y/tile.Side))
+		return
+	}
 	e.reviewSheet(next, err)
+}
+
+func (e *editor) recordGrowth(old tile.Sheet, next tile.Project, outside map[image.Point]byte) {
+	s, ok := next.SheetFor(old.Set)
+	if !ok || sameSheetSize(old, s) {
+		return
+	}
+	var delta image.Point
+	for p, ink := range outside {
+		if ink != 0 {
+			delta.X = min(delta.X, p.X>>3)
+			delta.Y = min(delta.Y, p.Y>>3)
+		}
+	}
+	if e.growth == nil {
+		e.growth = make(map[tile.SetID]image.Rectangle)
+	}
+	bounds := e.growth[old.Set]
+	bounds.Min = bounds.Min.Add(delta.Mul(tile.Side))
+	bounds.Max = bounds.Max.Add(delta.Add(image.Pt(s.Columns-old.Columns, s.Rows-old.Rows)).Mul(tile.Side))
+	e.growth[old.Set] = bounds
 }
 
 func (e *editor) reviewSheet(next tile.Project, err error) {

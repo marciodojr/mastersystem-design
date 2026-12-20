@@ -732,6 +732,70 @@ func TestEditorRailResumesCorrectedImport(t *testing.T) {
 	}
 }
 
+func TestImportArtworkAcrossEntryPoints(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	for _, size := range []image.Point{{848, 620}, {1160, 820}} {
+		t.Run(size.String(), func(t *testing.T) {
+			w := openGraphicsFixture(t, "gotiles")
+			w.Layout(size.X, size.Y)
+			path := importFixture(t, w)
+			before := w.tiles.CaptureHistory()
+			// The first icon in the right-aligned Project tile sets action row.
+			dock := func() { importClick(t, w, image.Pt(size.X-240, size.Y-126)) }
+			rail := func() { clickTilesRail(t, w, 3) }
+			dock()
+			if !w.importVisible() || w.importer.folder != w.project.Root {
+				t.Fatal("Import artwork did not open the project folder")
+			}
+			defer w.closeImport()
+			w.selectArtwork(path)
+			a := w.importer
+			w.usePixelTool(image.Pt(2, 2))
+			if len(a.edits) != 1 {
+				t.Fatal("missing correction")
+			}
+			correction := a.edits[0]
+
+			// Cross from the bottom row to the rail and back with the same draft.
+			for _, resume := range []func(){rail, dock} {
+				clickTilesRail(t, w, 0)
+				if w.importVisible() || !a.hidden {
+					t.Fatal("Editor did not hide the review")
+				}
+				resume()
+				if w.importer != a || !w.importVisible() || len(a.edits) != 1 || a.edits[0] != correction || a.draftHistory.Len(false) != 1 {
+					t.Fatal("switching entry points lost the corrected draft")
+				}
+				if w.hasUnsavedChanges() || w.History.CanRestore(history.Tiles, false) || !reflect.DeepEqual(before, w.tiles.CaptureHistory()) {
+					t.Fatal("resuming a draft edited the project")
+				}
+			}
+			w.restoreDraft(false)
+			if len(a.edits) != 0 {
+				t.Fatal("draft Undo retained the correction")
+			}
+			w.restoreDraft(true)
+			if len(a.edits) != 1 || a.edits[0] != correction || !a.canApply() {
+				t.Fatal("draft Redo did not restore the correction")
+			}
+			id, expected := a.review.Plan.SetID, a.review.Graphics.Clone()
+			importClick(t, w, a.layout(size).controls["apply"].Min.Add(image.Pt(10, 10)))
+			after := w.tiles.CaptureHistory()
+			if w.importer != nil || w.tiles.ActiveSheet() != id || !reflect.DeepEqual(after.Project, expected) {
+				t.Fatal("Apply did not commit the resumed preview")
+			}
+			w.restore(false)
+			if w.History.CanRestore(history.Tiles, false) || !reflect.DeepEqual(before, w.tiles.CaptureHistory()) {
+				t.Fatal("one Undo should revert the entire import")
+			}
+			w.restore(true)
+			if !reflect.DeepEqual(after, w.tiles.CaptureHistory()) {
+				t.Fatal("Redo lost the applied correction")
+			}
+		})
+	}
+}
+
 func TestImportReplaceDraft(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
 	w := openGraphicsFixture(t, "gotiles")

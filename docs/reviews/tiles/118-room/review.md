@@ -2,7 +2,9 @@
 
 [Checklist](../../../milestones/tiles-control-checklist.md#m118) · [Lifecycle](../../../milestones/114-tiles-review.md#lifecycle-procedure)
 
-**Review status** Follow-up verified
+**Review status** Retired after M118 feedback
+
+This report documents the former editor preview. The [follow-up recordings](../118-room-cell/review.md#scenarios) show the sheet-only editor and Generator sample scene. The controls and code paths described below have been retired.
 
 ## Process
 

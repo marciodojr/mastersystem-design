@@ -49,8 +49,8 @@ func (p Project) writeSheet(set SetID, pixels []Tile, outside map[image.Point]by
 			return Project{}, fmt.Errorf("expected a pixel outside the saved sheet")
 		}
 		bounds = bounds.Union(image.Rectangle{Min: pos, Max: pos.Add(image.Pt(1, 1))})
-		if bounds.Dx() > 65536/bounds.Dy() {
-			return Project{}, fmt.Errorf("sheet exceeds 65536 cells")
+		if !ValidSheetSize(bounds.Dx(), bounds.Dy()) {
+			return Project{}, fmt.Errorf("sheet exceeds %d cells", MaxSheetCells)
 		}
 		pattern := marks[pos]
 		pattern[(pt.Y&7)*8+(pt.X&7)] = ink

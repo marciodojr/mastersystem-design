@@ -127,3 +127,41 @@ func TestLogLevelSelections(t *testing.T) {
 		}
 	}
 }
+
+func TestLogWrapKeepsFieldsAndSourceOffsets(t *testing.T) {
+	const entry = "éééééééé reused=4 flipped=2"
+	w := testLog(t)
+	for first, text := range wrappedLogRows(entry, 10) {
+		w.logRows = append(w.logRows, logRow{0, first, text})
+	}
+	rows := w.logRows
+	if len(rows) != 3 || string(rows[0].text) != "éééééééé " || string(rows[1].text) != "reused=4 " || string(rows[2].text) != "flipped=2" {
+		t.Fatal("split a field or lost a separator", rows)
+	}
+	w.Lines = []Line{{Text: entry}}
+	w.logAnchor = logPosition{0, rows[0].first + 7}
+	w.logCaret = logPosition{0, rows[2].first + len(rows[2].text)}
+	if got := w.SelectedLogText(); got != "é reused=4 flipped=2" {
+		t.Fatalf("copied %q", got)
+	}
+}
+
+func TestLogAppendPreservesWrappedReadingPosition(t *testing.T) {
+	w := testLog(t)
+	w.Size = image.Pt(848, 620)
+	for range 60 {
+		w.Lines = append(w.Lines, Line{Text: "earlier event"})
+	}
+	w.WrapLog()
+	w.LogOffset = 10
+	before, _, _ := w.logWindow()
+	// Three fields just over half a row occupy three rows even though
+	// the entire event would fit in two fixed-width rows.
+	field := strings.Repeat("x", w.logRowWidth/2+1)
+	w.Event(slog.LevelInfo, "TILES", strings.Repeat(field+" ", 3))
+	w.WrapLog()
+	after, _, _ := w.logWindow()
+	if before != after {
+		t.Fatalf("first visible row moved from %d to %d", before, after)
+	}
+}

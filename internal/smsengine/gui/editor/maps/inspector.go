@@ -133,7 +133,7 @@ func (w *Editor) layoutInspector(l *Layout) {
 	l.Search = row.Search
 	y = row.Search.Max.Y + groupgrid.Gap
 	l.PickerPanel = image.Rect(body.Min.X, y, body.Max.X, body.Max.Y)
-	g := groupgrid.New(l.PickerPanel, room.pickerZoom())
+	g := groupgrid.New(l.PickerPanel, room.pickerZoom()).ClipRows(l.Clip)
 	l.PickerPanel = g.Panel
 	l.PickerCell, l.PickerColumns, l.PickerRows, l.Picker = g.Cell, g.Columns, g.Rows, g.Bounds
 }
@@ -289,14 +289,14 @@ func (w *Editor) updateInspectorControls(cursor image.Point, clicked, pressed bo
 		return true
 	}
 	if room.PickerFilter.Open || (!l.Filter.Empty() && clicked && cursor.In(l.Filter.Intersect(l.Clip))) {
-		graphics, _ := w.Graphics()
+		graphics := w.Graphics()
 		dropdown := l.filterMenu()
 		if clicked && !cursor.In(l.Sidebar) {
 			room.PickerFilter.Open = false
 			return true
 		}
 		if clicked && room.PickerFilter.ClickMenu(cursor, dropdown, graphics) {
-			room.PickerRow = 0
+			room.Browser.ResetScroll()
 			room.SyncPicker(graphics)
 			room.clearBrush()
 		}
@@ -415,7 +415,7 @@ func (w *Editor) updatePickerSearch(cursor image.Point, clicked bool, l Layout) 
 	if r.Tool.Layer() == 2 {
 		return w.updateAssetSearch("entity_search", &r.Entities.Field, l.Section("definitions").searchBox().Intersect(l.Clip), cursor, clicked, nil, func() { r.definitionOffset = 0 })
 	}
-	return w.updateAssetSearch("tile_search", &r.SearchField, l.Search.Intersect(l.Clip), cursor, clicked, nil, func() { r.FilterPicker(); r.PickerRow = 0 })
+	return w.updateAssetSearch("tile_search", &r.SearchField, l.Search.Intersect(l.Clip), cursor, clicked, nil, func() { r.FilterPicker(); r.Browser.ResetScroll() })
 }
 
 func (w *Editor) updateAssetSearch(id string, field *interaction.TextInput, bounds image.Rectangle, cursor image.Point, clicked bool, accept func(rune) bool, changed func()) bool {

@@ -193,7 +193,7 @@ func (w Editor) Render(screen, canvas *ebiten.Image, layout actorview.Layout) {
 		id = a.FrameAt(e.PreviewTicks)
 	}
 	if sprite, ok := e.Library.Sprite(id); ok {
-		graphics, _ := w.Graphics()
+		graphics := w.Graphics()
 		top := anchor.Sub(image.Pt(sprite.OriginX*e.Zoom, sprite.OriginY*e.Zoom))
 		w.State.DrawSpriteComposition(canvas, top, e.Zoom, sprite, graphics, w.Palette(graphics), -1)
 	}

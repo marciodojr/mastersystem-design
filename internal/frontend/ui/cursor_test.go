@@ -95,19 +95,19 @@ func TestHintPlacement(t *testing.T) {
 	window := image.Rect(0, 0, 848, 620)
 	for _, point := range []image.Point{{0, 0}, {847, 0}, {847, 619}, {0, 619}, {430, 300}} {
 		for _, width := range []int{100, 1200} {
-			r := hintBounds(window, point, width, EditorToolbar{})
+			r := hintBounds(window, point, width, PanelButtonHeight, EditorToolbar{})
 			if !r.In(window) || point.In(r) || r.Empty() {
 				t.Fatalf("hint %v at %v", r, point)
 			}
 		}
 	}
 	bar := EditorToolbar{Toolbar: Toolbar{Bounds: image.Rect(0, 70, 848, 140)}}
-	if r := hintBounds(window, image.Pt(15, 100), 200, bar); r.Min != image.Pt(0, 140) {
+	if r := hintBounds(window, image.Pt(15, 100), 200, PanelButtonHeight, bar); r.Min != image.Pt(0, 140) {
 		t.Fatal(r)
 	}
 	bar.Bounds = image.Rect(0, 70, 70, 620)
 	bar.Orientation = ToolbarVertical
-	if r := hintBounds(window, image.Pt(30, 600), 200, bar); r.Min.X != 70 || !r.In(window) {
+	if r := hintBounds(window, image.Pt(30, 600), 200, PanelButtonHeight, bar); r.Min.X != 70 || !r.In(window) {
 		t.Fatal(r)
 	}
 }

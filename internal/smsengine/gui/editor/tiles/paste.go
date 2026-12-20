@@ -64,6 +64,7 @@ func (e *editor) selectPatch(origin image.Point, clip patch) {
 	if clip.step == tile.Side && origin.X%tile.Side == 0 && origin.Y%tile.Side == 0 {
 		step = tile.Side
 	}
+	e.art.selectionSource = selectionSource{}
 	e.art.selection = image.Rectangle{Min: origin, Max: origin.Add(clip.size)}
 	e.art.step = step
 	e.art.mask = nil

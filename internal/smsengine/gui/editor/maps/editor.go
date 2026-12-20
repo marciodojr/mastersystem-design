@@ -13,11 +13,11 @@ import (
 
 type Editor struct {
 	*shell.State
-	BrushConfig  func(tile.Project, [][]int) (project.Config, error)
+	BrushConfig  func(tile.Project) (project.Config, error)
 	CommitBrush  func(tile.Project) error
 	Actors       *actorview.State
 	Palettes     *palettes.Editor
-	Graphics     func() (tile.Project, [][]int)
+	Graphics     func() tile.Project
 	ReadConfig   func() (project.Config, error)
 	Warn         func(error)
 	OpenPalette  func(slot, ink int)

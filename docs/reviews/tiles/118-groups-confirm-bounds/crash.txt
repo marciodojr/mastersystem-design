@@ -1,0 +1,29 @@
+S01
+12:39:45.363 ERROR [TILES]   bounds must contain group "Gem"
+panic: runtime error: index out of range [2] with length 2
+tiles.(*editor).sheetPalette
+internal/smsengine/gui/editor/tiles/sheet.go:37
+internal/smsengine/gui/editor/tiles.(*editor).drawTileCanvas
+internal/smsengine/gui/editor/tiles/canvas.go:270
+internal/smsengine/gui/editor/tiles.(*editor).Draw
+internal/smsengine/gui/editor/tiles/draw.go:39
+
+S02
+12:39:42.514 ERROR [TILES]   bounds must contain group "Gem"
+panic: runtime error: index out of range [2] with length 2
+tiles.(*editor).sheetPalette
+internal/smsengine/gui/editor/tiles/sheet.go:37
+internal/smsengine/gui/editor/tiles.(*editor).drawTileCanvas
+internal/smsengine/gui/editor/tiles/canvas.go:270
+internal/smsengine/gui/editor/tiles.(*editor).Draw
+internal/smsengine/gui/editor/tiles/draw.go:39
+
+S03
+12:40:23.057 ERROR [TILES]   bounds must contain group "Gem"
+panic: runtime error: index out of range [2] with length 2
+tiles.(*editor).sheetPalette
+internal/smsengine/gui/editor/tiles/sheet.go:37
+internal/smsengine/gui/editor/tiles.(*editor).drawTileCanvas
+internal/smsengine/gui/editor/tiles/canvas.go:270
+internal/smsengine/gui/editor/tiles.(*editor).Draw
+internal/smsengine/gui/editor/tiles/draw.go:39

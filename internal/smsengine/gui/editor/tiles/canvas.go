@@ -31,7 +31,10 @@ func (z *zoomAnchor) positionAt(cursor, position image.Point, from, to int) imag
 	return z.position.Mul(to).Div(z.scale)
 }
 
+const maxCanvasZoom = 160
+
 func (e *editor) zoomAt(l editorLayout, anchor image.Point, delta int) {
+	e.endGroupZoom()
 	if delta == 0 {
 		e.zoomAnchor = zoomAnchor{}
 		e.zoomStep = 0
@@ -40,10 +43,14 @@ func (e *editor) zoomAt(l editorLayout, anchor image.Point, delta int) {
 		e.zoomShift = image.Point{}
 		return
 	}
-	e.zoomStep = min(160, max(1, l.pixelSize+delta*max(1, l.pixelSize/8)))
+	e.zoomStep = min(maxCanvasZoom, max(1, l.pixelSize+delta*max(1, l.pixelSize/8)))
 	pos := e.zoomAnchor.positionAt(anchor, anchor.Sub(l.content.Bounds.Min), l.pixelSize, e.zoomStep)
 	size := e.region().bounds().Size().Add(l.inset.Mul(2)).Mul(e.zoomStep)
 	desired := anchor.Sub(pos)
+	e.positionCanvas(l, size, desired)
+}
+
+func (e *editor) positionCanvas(l editorLayout, size, desired image.Point) {
 	next := l.panel.Content(size, l.panel.Viewport.Min.Sub(desired))
 	e.pixelOffset = next.Offset
 	e.zoomShift = clampZoomShift(desired.Sub(next.Bounds.Min), l.panel.Viewport.Size().Sub(size))
@@ -62,51 +69,36 @@ func clampZoomShift(shift, space image.Point) image.Point {
 func (e *editor) pixelInput(l editorLayout, clicked bool) {
 	c := e.cursor
 	right := e.Events.Right.Clicked
-	if !e.showRoom {
-		e.pixelOffset = l.content.Offset
-		if e.pixelScroll.Update(l.content.Bars, &e.pixelOffset, c, clicked, e.Events.Left.Down) {
-			e.panned = true
-			return
-		}
-		if delta, captured := e.canvasPan.Update(e.Events, l.panel.Viewport, c); captured {
-			e.panned = true
-			e.pixelOffset = l.panel.Content(l.content.Bounds.Size(), e.pixelOffset.Sub(delta)).Offset
-			return
-		}
+	e.pixelOffset = l.content.Offset
+	if e.pixelScroll.Update(l.content.Bars, &e.pixelOffset, c, clicked, e.Events.Left.Down) {
+		e.endGroupZoom()
+		e.panned = true
+		return
+	}
+	if delta, captured := e.canvasPan.Update(e.Events, l.panel.Viewport, c); captured {
+		e.endGroupZoom()
+		e.panned = true
+		e.pixelOffset = l.panel.Content(l.content.Bounds.Size(), e.pixelOffset.Sub(delta)).Offset
+		return
 	}
 	if c.In(l.inspector) {
 		e.inspect(nil, l, clicked, right)
 		return
 	}
-	if clicked && e.sheet != nil && !e.showRoom {
-		for i, r := range l.previewButtons(len(e.previewLayout) > 0) {
+	if clicked && e.sheet != nil {
+		for i, r := range l.previewButtons() {
 			if c.In(r) {
 				e.sheet.sprite = i == 1
 				return
 			}
 		}
 	}
-	if clicked && len(e.previewLayout) > 0 {
-		if c.In(l.viewButton(0)) {
-			e.showRoom = false
-			return
-		}
-		if c.In(l.viewButton(1)) {
-			e.showRoom = true
-			return
-		}
-	}
-	if e.showRoom {
-		if !updateRoomScroll(e.Events, l.panel, e.previewLayout, &e.roomZoom, &e.previewOffset, &e.roomScroll, c, clicked, e.Events.MouseHeld()) && clicked {
-			e.clickRoomPreview(c)
-		}
-		return
-	}
 	if x, y, zoom := e.Events.CanvasWheelAt(c, l.panel.Viewport); zoom != 0 {
 		e.zoomAt(l, c, wheelStep(zoom))
 	} else if x != 0 || y != 0 {
 		e.pixelOffset = ui.ScrollCanvas(l.content.Offset, l.content.Limit, x, y)
 		if e.pixelOffset != l.content.Offset {
+			e.endGroupZoom()
 			e.panned = true
 		}
 	}
@@ -118,6 +110,7 @@ func (e *editor) pixelInput(l editorLayout, clicked bool) {
 					step = 8
 				}
 				pos := cell.Div(step).Mul(step)
+				e.art.selectionSource = selectionSource{}
 				e.art.selection = box(pos.X, pos.Y, step, step)
 				e.art.mask = nil
 				e.art.step = step
@@ -168,11 +161,8 @@ func (e *editor) slotMarkers(zoom int) slotMarkerMode {
 func (e *editor) drawTileCanvas(s *ebiten.Image, l editorLayout) {
 	a := e.region()
 	panel := l.panel
-	if len(e.previewLayout) > 0 {
-		panel.Header.Max.X = l.viewButton(0).Min.X - 4
-	}
-	preview := e.sheet != nil && !e.showRoom
-	buttons := l.previewButtons(len(e.previewLayout) > 0)
+	preview := e.sheet != nil
+	buttons := l.previewButtons()
 	if preview {
 		panel.Header.Max.X = buttons[0].Min.X - ui.ButtonMargin
 	}
@@ -254,11 +244,6 @@ func (e *editor) drawTileCanvas(s *ebiten.Image, l editorLayout) {
 			status = fmt.Sprintf("Tile (%d, %d) · %s · Index %X · Pixel %d,%d", cell.X/8, cell.Y/8, e.slotLabel(slot), *a.pixel(e.paintTiles(), cell), cell.X, cell.Y)
 		}
 	}
-	if e.showRoom && len(e.previewLayout) > 0 {
-		chip = image.Rectangle{}
-		title = fmt.Sprintf("Room   %d×    Slot %d", e.roomPreviewZoom(l.panel.Viewport), e.selectedTile+1)
-		status = ""
-	}
 	v := theme.DrawCanvas(s, e.face, panel, title, status)
 	if !chip.Empty() {
 		tilepreview.DrawInk(s, chip, inkColor, false)
@@ -274,17 +259,6 @@ func (e *editor) drawTileCanvas(s *ebiten.Image, l editorLayout) {
 			ui.Hint(s, buttons[i], sheetHint(id))
 			ui.PlaceHintAbove(s, buttons[i], buttons[i])
 		}
-	}
-	if len(e.previewLayout) > 0 {
-		for i, id := range []string{"open", "room"} {
-			r := l.viewButton(i)
-			e.button(s, r, sheetLabel(id), e.showRoom == (i == 1))
-			ui.Hint(s, r, sheetHint(id))
-		}
-	}
-	if e.showRoom {
-		drawRoom(s, l.panel, e.previewLayout, project, e.previewOffset, e.roomPreviewZoom(l.panel.Viewport))
-		return
 	}
 	theme.DrawCanvasScrollbars(s, l.content)
 	z := l.pixelSize
@@ -397,7 +371,16 @@ func (e *editor) sheetTitleHint(title string) string {
 	// Blank cells are saved. Trailing padding has no cell in the sheet.
 	count := len(e.sheet.layout.Cells)
 	hint := tileLabels["save_one_tile"]
-	if count != 1 {
+	if padding := e.sheet.layout.Padding; padding > 0 {
+		if count != 1 {
+			hint = fmt.Sprintf(tileLabels["saved_tiles_with_blanks"], count)
+		}
+		suffix := tileLabels["padding_one"]
+		if padding != 1 {
+			suffix = fmt.Sprintf(tileLabels["padding_many"], padding)
+		}
+		hint += " · " + suffix
+	} else if count != 1 {
 		hint = strings.ReplaceAll(tileLabels["save_all_tiles"], "{count}", strconv.Itoa(count))
 	}
 	title = hint + " · " + title

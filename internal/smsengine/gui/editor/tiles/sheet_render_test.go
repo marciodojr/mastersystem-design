@@ -1,6 +1,7 @@
 package tiles
 
 import (
+	"bytes"
 	"image"
 	"image/color"
 	"os"
@@ -8,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
@@ -110,4 +112,34 @@ func TestSheetPreviewRendering(t *testing.T) {
 			check(secondary.Add(image.Pt(3, 3)), tilepreview.Color(0))
 		}
 	}
+
+	t.Run("pending offset crop", func(t *testing.T) {
+		// Keeping cells 1 and 2 would shift palette 1 to position 0. Until
+		// confirmation both renderers must still use the three original cells.
+		v.art.selection = image.Rect(8, 0, 24, 8)
+		preview := image.Rect(0, 0, 24, 8)
+		render := func() []byte {
+			screen.Clear()
+			v.drawTileCanvas(screen, l)
+			v.drawSheetPreview(screen, preview)
+			data := make([]byte, preview.Dx()*preview.Dy()*4)
+			screen.SubImage(preview).(*ebiten.Image).ReadPixels(data)
+			return data
+		}
+		original := render()
+		v.groupAction("frame", -1)
+		if !v.confirmDialog.Open || v.sheet.pending == nil || v.confirmDialog.Message != "3 × 1 → 2 × 1 tiles · 1 tile will be removed" {
+			t.Fatalf("unexpected crop prompt %q (%s)", v.confirmDialog.Message, v.status)
+		}
+		if !bytes.Equal(original, render()) {
+			t.Fatal("pending crop shifted the displayed palettes")
+		}
+		v.Events = interaction.Input{Keys: []string{"Enter"}}
+		if err := v.UpdateAt(-1, -1); err != nil {
+			t.Fatal(err)
+		}
+		if v.sheet.layout.Columns != 2 || v.sheetPalette(0) != alt || v.sheetPalette(1) != v.project.Palette {
+			t.Fatal("confirmed crop lost the retained palette assignments")
+		}
+	})
 }

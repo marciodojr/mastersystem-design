@@ -14,7 +14,7 @@ func TestStrokeNotifiesLocalCardsOnlyOnCommit(t *testing.T) {
 	if err := project.CreateSet("Other"); err != nil {
 		t.Fatal(err)
 	}
-	v, err := NewEmbedded(project, nil, t.TempDir(), nil)
+	v, err := NewEmbedded(project, t.TempDir(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -34,7 +34,7 @@ func TestStrokeNotifiesLocalCardsOnlyOnCommit(t *testing.T) {
 			t.Error("subscriber missed end of drag")
 		}
 		// Public reads during delivery cannot leak a writable handle.
-		snapshot, _ := v.Snapshot()
+		snapshot := v.Snapshot()
 		snapshot.Tiles[0][0] = 8
 		v.RestoreHistory(history.TileState{Project: snapshot})
 		v.dispatch("clear", v.layout())

@@ -201,8 +201,8 @@ func (w *workspace) planImport() (*project.ArtworkReview, error) {
 		a.crop = image.Rectangle{Max: a.sourceSize}
 		a.setSize(fitArtwork(a.sourceSize, roomSize))
 	}
-	g, layout := w.tiles.Snapshot()
-	cfg, err := w.sheetConfig(g, layout)
+	g := w.tiles.Snapshot()
+	cfg, err := w.sheetConfig(g)
 	if err != nil {
 		return nil, err
 	}
@@ -247,8 +247,7 @@ func (w *workspace) applyImport() error {
 	if selected < 0 {
 		selected = w.tiles.SelectedTile()
 	}
-	_, layout := w.tiles.Snapshot()
-	commit, err := w.tiles.PrepareRestore(history.TileState{Project: graphics, Layout: layout, Selected: selected})
+	commit, err := w.tiles.PrepareRestore(history.TileState{Project: graphics, Selected: selected})
 	if err != nil {
 		return err
 	}

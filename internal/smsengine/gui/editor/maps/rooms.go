@@ -97,7 +97,7 @@ func (w *Editor) CreateRoom() error {
 	// complete candidate against the asset budget before switching to it.
 	candidate := Editor{Rooms: RoomList{Entries: entries, Active: w.Rooms.Active}}
 	candidate.Room.Layers = w.Room.Layers
-	graphics, _ := w.Graphics()
+	graphics := w.Graphics()
 	cfg.ActorLibrary = &w.Actors.Library
 	palettes := w.Palettes.Catalog.Clone()
 	cfg.Palettes = &palettes

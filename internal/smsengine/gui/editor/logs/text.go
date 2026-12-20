@@ -3,6 +3,7 @@ package logs
 import (
 	"image"
 	"image/color"
+	"iter"
 	"math"
 	"strings"
 
@@ -29,6 +30,29 @@ func (w *Editor) logCharWidth() float64 {
 	return width
 }
 
+// Keep spaces in the source range so selection offsets survive reflow.
+// A token wider than the viewport still wraps at the column limit.
+func wrappedLogRows(text string, columns int) iter.Seq2[int, []rune] {
+	return func(yield func(int, []rune) bool) {
+		runes := []rune(text)
+		for first := 0; first < len(runes); {
+			end := min(first+columns, len(runes))
+			if end < len(runes) && runes[end] != ' ' {
+				for i := end - 1; i > first; i-- {
+					if runes[i] == ' ' {
+						end = i + 1
+						break
+					}
+				}
+			}
+			if !yield(first, runes[first:end]) {
+				return
+			}
+			first = end
+		}
+	}
+}
+
 func (w *Editor) WrapLog() {
 	columns := max(1, int(float64(w.LogTextBounds().Dx())/w.logCharWidth()))
 	if w.logRowsRevision == w.logRevision && w.logRowWidth == columns {
@@ -40,9 +64,8 @@ func (w *Editor) WrapLog() {
 		if !w.includeLog(entry.Level) {
 			continue
 		}
-		runes := []rune(entry.Text)
-		for first := 0; first < len(runes); first += columns {
-			w.logRows = append(w.logRows, logRow{line, first, runes[first:min(len(runes), first+columns)]})
+		for first, row := range wrappedLogRows(entry.Text, columns) {
+			w.logRows = append(w.logRows, logRow{line, first, row})
 		}
 	}
 }

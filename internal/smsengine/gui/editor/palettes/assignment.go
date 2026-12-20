@@ -125,7 +125,7 @@ func (v palettePass) assignment(l Layout) {
 			op.GeoM.Translate(float64(b.Min.X)+(float64(b.Dx())-scale*float64(img.Bounds().Dx()))/2, float64(b.Min.Y))
 			v.s.DrawImage(img, &op)
 		} else {
-			g, _ := p.Graphics()
+			g := p.Graphics()
 			if len(g.Tiles) > 0 {
 				z := min(b.Dx(), b.Dy()) / 8
 				if z > 0 {

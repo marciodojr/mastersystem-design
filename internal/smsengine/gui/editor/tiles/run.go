@@ -13,12 +13,12 @@ import (
 type View struct{ *editor }
 
 // NewEmbedded opens editable workspace tiles without a separate project file.
-func NewEmbedded(project tile.Project, layout [][]int, sharedDir string, report func(string, bool)) (*View, error) {
+func NewEmbedded(project tile.Project, sharedDir string, report func(string, bool)) (*View, error) {
 	module, err := NewModule()
 	if err != nil {
 		return nil, err
 	}
-	view, err := module.PrepareEmbedded(project, layout, sharedDir, report)
+	view, err := module.PrepareEmbedded(project, sharedDir, report)
 	if err != nil {
 		return nil, err
 	}
@@ -28,14 +28,9 @@ func NewEmbedded(project tile.Project, layout [][]int, sharedDir string, report 
 
 // PrepareEmbedded constructs an inactive session. The host activates it after
 // all project views have been constructed successfully.
-func (m *Module) PrepareEmbedded(project tile.Project, layout [][]int, sharedDir string, report func(string, bool)) (*View, error) {
+func (m *Module) PrepareEmbedded(project tile.Project, sharedDir string, report func(string, bool)) (*View, error) {
 	if _, _, err := project.Encode(); err != nil {
 		return nil, err
-	}
-	if len(layout) > 0 {
-		if _, err := validatePreviewLayout(layout); err != nil {
-			return nil, err
-		}
 	}
 	face, err := ui.DefaultFont()
 	if err != nil {
@@ -45,7 +40,7 @@ func (m *Module) PrepareEmbedded(project tile.Project, layout [][]int, sharedDir
 	if err := project.EnsureSheets(); err != nil {
 		return nil, err
 	}
-	return m.prepare(&editor{project: project, face: face, tileSets: assetlibrary.Library{Dir: sharedDir}, notify: report, previewLayout: layout})
+	return m.prepare(&editor{project: project, face: face, tileSets: assetlibrary.Library{Dir: sharedDir}, notify: report})
 }
 
 // SetPalettes attaches the workspace catalog shared with Palettes and Map.
@@ -60,12 +55,12 @@ func (v *View) ArtworkPalette(slot int) tile.PaletteID {
 }
 
 // Snapshot returns the current editable data for workspace Save.
-func (view *View) Snapshot() (tile.Project, [][]int) {
+func (view *View) Snapshot() tile.Project {
 	if view.changes.Delivering() {
 		state := view.CaptureHistory()
-		return state.Project, state.Layout
+		return state.Project
 	}
-	return view.project, view.previewLayout
+	return view.project
 }
 
 // OnTilesChanged registers a read-only preview callback until Dispose.
@@ -140,7 +135,6 @@ func (v *View) ActiveSheet() tile.SetID {
 
 func (v *View) RevealImportedSet(id tile.SetID) {
 	v.selectMode(tileModeEditor)
-	v.showRoom = false
 	v.RestoreSheetQuery("")
 	v.chooseSet(id)
 }

@@ -77,7 +77,7 @@ func TestImportCropSource(t *testing.T) {
 	if w.importer != nil || !w.hasUnsavedChanges() {
 		t.Fatal("crop not applied", a.message)
 	}
-	g, _ := w.tiles.Snapshot()
+	g := w.tiles.Snapshot()
 	sheet := g.Catalog.Sheets[len(g.Catalog.Sheets)-1]
 	if sheet.Columns != 12 || sheet.Rows != 12 {
 		t.Fatal("wrong imported dimensions")

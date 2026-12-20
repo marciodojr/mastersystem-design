@@ -47,7 +47,7 @@ func navigationView(t *testing.T, width, height, count int) *View {
 			t.Fatal(err)
 		}
 	}
-	v, err := NewEmbedded(p, nil, t.TempDir(), nil)
+	v, err := NewEmbedded(p, t.TempDir(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -12,14 +12,21 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
 )
 
+// An explicit selection keeps its identity even when another group shares its bounds.
+type selectionSource struct {
+	wholeSet     bool
+	focusedGroup uint64
+}
+
 // Slots index filtered project patterns or displayed sheet occurrences.
 // Disjoint browser selections never participate in pixel addressing.
 type artwork struct {
 	slots     []int
 	columns   int
 	selection image.Rectangle
-	mask      map[image.Point]bool
-	step      int
+	selectionSource
+	mask map[image.Point]bool
+	step int
 }
 
 func (e *editor) region() artwork {
@@ -176,7 +183,7 @@ func (e *editor) applyPixels(action string) {
 			}
 			v = e.resolveInk(&pass, r.Min.Add(image.Pt(x, y)), e.selectedColor)
 			if pass.conflict {
-				e.rejectInk()
+				e.rejectInk(pass, "fill_conflict")
 				return
 			}
 		case "cut", "clear":
@@ -254,6 +261,7 @@ func (e *editor) startStroke(p image.Point, right bool) {
 	step := 1
 	rangeSelection := e.tool == "select" && e.Events.Held("tile.range_selection")
 	priorTileSelection := e.tileSelection
+	priorSource := e.art.selectionSource
 	if rangeSelection {
 		e.tool = "select_tiles"
 		e.tileSelection = true
@@ -289,13 +297,14 @@ func (e *editor) startStroke(p image.Point, right bool) {
 			e.dirty = e.stroke.dirty
 			e.editRevision = e.stroke.revision
 			e.art.selection = e.stroke.prior
+			e.art.selectionSource = priorSource
 			e.art.mask, e.art.step = e.stroke.priorMask, e.stroke.priorStep
 			if e.stroke.rangeSelection {
 				e.tool = "select"
 				e.tileSelection = priorTileSelection
 			}
 		} else if e.stroke.conflict {
-			e.rejectInk()
+			e.rejectInk(e.stroke.paintPass, "stroke_conflict")
 		} else if e.sheet != nil && (!slices.Equal(e.paintTiles(), e.stroke.before) || len(e.stroke.outside) > 0) {
 			e.finishPaint(e.stroke.paintPass, e.stroke.outside)
 		} else if e.editRevision != e.stroke.revision {
@@ -335,10 +344,19 @@ func (e *editor) dragStroke(p image.Point) {
 	}
 	area := a.area()
 	changed := false
+	recordPixel := func(q image.Point) {
+		if e.tool == "pencil" {
+			s.pencilChanges++
+			s.pencilPixel = q
+		}
+	}
 	put := func(q image.Point) {
 		if e.canGrow() && !a.occupied(q) && s.ink != 0 {
 			if s.outside == nil {
 				s.outside = map[image.Point]byte{}
+			}
+			if _, seen := s.outside[q]; !seen {
+				recordPixel(q)
 			}
 			s.outside[q] = s.ink
 			return
@@ -351,6 +369,7 @@ func (e *editor) dragStroke(p image.Point) {
 			}
 			if !s.conflict && *v != ink {
 				*v = ink
+				recordPixel(q)
 				changed = true
 			}
 		}
@@ -375,6 +394,7 @@ func (e *editor) selecting() bool {
 
 func (e *editor) selectShape(p image.Point, a artwork, s *stroke) {
 	region := edit.GridRectangle(s.origin, p, s.step)
+	e.art.selectionSource = selectionSource{}
 	e.art.step = s.step
 	e.art.mask = nil
 	if s.toggle || e.tool == "wand" || !a.occupied(region.Max.Mul(s.step).Sub(image.Pt(1, 1))) {

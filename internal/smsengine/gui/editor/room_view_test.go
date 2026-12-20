@@ -134,7 +134,7 @@ func TestWorkspaceLayoutUsesWindowDimensions(t *testing.T) {
 			t.Fatalf("generated workspace sizing should retain the actor asset list at %v: actors %v, Map %v", size, actors.List, layout.Sidebar)
 		}
 		if layout.Canvas.Viewport.Overlaps(layout.Sidebar) || layout.BrushSection.Min != layout.Clip.Min || layout.BrushSection.Max.Y > layout.Clip.Max.Y+layout.ScrollLimit ||
-			!layout.Picker.In(layout.PickerPanel) || layout.PickerRows != 7 || layout.PickerColumns != 8 ||
+			!layout.Picker.In(layout.PickerPanel) || layout.PickerRows != min(ui.GroupGridRows, layout.PickerPanel.Dy()/layout.PickerCell) || layout.PickerColumns != ui.GroupGridColumns ||
 			!layout.PickerPanel.In(layout.BrushSection) || layout.Filter.Min.Y <= layout.TransformButton(0).Max.Y ||
 			layout.BrushSection.Max.Y > layout.Visibility.Min.Y ||
 			layout.Visibility.Dy() != mapeditor.InspectorControl {
@@ -279,6 +279,7 @@ func TestBrushPickerScrollsPastFirstPage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	w.Layout(848, 620)
 	capacity := w.Map.Layout().PickerColumns * w.Map.Layout().PickerRows
 	id, err := graphics.SizeSheet(0, "Objects", capacity, 1, 0)
 	if err != nil {
@@ -309,6 +310,17 @@ func TestBrushPickerScrollsPastFirstPage(t *testing.T) {
 	if bar := w.Map.Room.PickerScrollbar(layout, capacity); !bar.Thumb.Empty() {
 		t.Fatal("one page of groups should fit")
 	}
+	at := layout.Picker.Min.Add(image.Pt(4, 4))
+	for _, delta := range []float64{-0.25, 0.25} {
+		w.Events.WheelY = delta
+		for range 4 {
+			w.Map.UpdateMap(at, false, false)
+		}
+		if (delta < 0 && w.Map.Room.PickerRow != 1) || (delta > 0 && w.Map.Room.PickerRow != 0) {
+			t.Fatalf("fractional Map wheel %v left picker at %d", delta, w.Map.Room.PickerRow)
+		}
+	}
+	w.Events.WheelY = 0
 	bar := w.Map.Room.PickerScrollbar(layout, capacity+1)
 	if offset := bar.OffsetAt(bar.Track.Max, 0); offset != 1 {
 		t.Fatalf("one extra group should add a scrollable row, got %d", offset)

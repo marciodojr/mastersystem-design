@@ -41,7 +41,7 @@ func (w *Editor) beginPlacement(at image.Point) {
 		}
 		return
 	}
-	p, layout := w.Graphics()
+	p := w.Graphics()
 	c := r.group
 	stamp, draft, err := tilemap.SheetStamp(p, c.set, c.region, r.Transform, r.brushPalette(), r.Priority, r.skipBlanks)
 	if err != nil {
@@ -52,7 +52,7 @@ func (w *Editor) beginPlacement(at image.Point) {
 	}
 	var cfg project.Config
 	if w.BrushConfig != nil {
-		cfg, err = w.BrushConfig(draft, layout)
+		cfg, err = w.BrushConfig(draft)
 		if err != nil {
 			if w.Warn != nil {
 				w.Warn(err)

@@ -21,6 +21,7 @@ type Browser struct {
 	PickerRow          int
 	HideGrid, Dragging bool
 	grab               int
+	wheelRows          float64
 	pictures           *ebiten.Image
 	key                [4]int
 	colors             tile.PalettePair
@@ -47,6 +48,20 @@ func New(panel image.Rectangle, zoom int) Layout {
 	cols, rows := max(1, base*ui.GroupGridColumns/cell), max(1, panel.Dy()/cell)
 	origin := panel.Min.Add(image.Pt((width-cols*cell)/2, 0))
 	return Layout{panel, image.Rectangle{Min: origin, Max: origin.Add(image.Pt(cols, rows).Mul(cell))}, cell, cols, rows}
+}
+
+// ClipRows keeps the configured thumbnail size and columns, but scrolls by
+// the rows visible inside the inspector. Keep one row for a partial picture.
+func (g Layout) ClipRows(clip image.Rectangle) Layout {
+	visible := g.Panel.Intersect(clip)
+	if visible.Empty() || g.Cell == 0 || visible == g.Panel {
+		return g
+	}
+	g.Panel = visible
+	g.Rows = max(1, min(g.Rows, visible.Dy()/g.Cell))
+	g.Bounds.Min.Y = visible.Min.Y
+	g.Bounds.Max.Y = visible.Min.Y + g.Rows*g.Cell
+	return g
 }
 
 func Filter(dst []int, query string, count int, name func(int) string) []int {
@@ -82,8 +97,18 @@ func (g Layout) Index(cursor image.Point, row int) int {
 	return (row+min(max(0, cell.Y), g.Rows-1))*g.Columns + min(max(0, cell.X), g.Columns-1)
 }
 
+// ResetScroll starts a new filtered list without carrying the previous wheel gesture.
+func (s *Browser) ResetScroll() {
+	s.PickerRow = 0
+	s.wheelRows = 0
+}
+
 func (s *Browser) Clamp(g Layout, count int) {
-	s.PickerRow = min(max(0, s.PickerRow), g.Limit(count))
+	limit := g.Limit(count)
+	s.PickerRow = min(max(0, s.PickerRow), limit)
+	if (s.PickerRow == 0 && s.wheelRows < 0) || (s.PickerRow == limit && s.wheelRows > 0) {
+		s.wheelRows = 0
+	}
 }
 
 // Wheel preserves the picture under the pointer when the host reflows its panel.
@@ -91,13 +116,21 @@ func (s *Browser) Clamp(g Layout, count int) {
 func (s *Browser) Wheel(in interaction.Input, cursor image.Point, clip image.Rectangle, g Layout, count, zoom int, resize func(int) Layout) bool {
 	_, scroll, delta := in.CanvasWheelAt(cursor, g.Panel.Intersect(clip))
 	if delta == 0 {
-		if scroll == 0 || g.Limit(count) == 0 {
+		if g.Limit(count) == 0 {
+			s.wheelRows = 0
 			return false
 		}
-		s.PickerRow -= int(scroll)
+		if scroll == 0 {
+			return false
+		}
+		s.wheelRows -= scroll
+		rows := int(s.wheelRows)
+		s.wheelRows -= float64(rows)
+		s.PickerRow += rows
 		s.Clamp(g, count)
 		return true
 	}
+	s.wheelRows = 0
 	nextZoom := ui.ZoomByWheel(zoom, delta)
 	if nextZoom != zoom && g.Columns > 0 {
 		slot := min(max(0, count-1), g.Index(cursor, s.PickerRow))
@@ -111,8 +144,8 @@ func (s *Browser) Wheel(in interaction.Input, cursor image.Point, clip image.Rec
 }
 
 func (s *Browser) Scrollbar(g Layout, count int) ui.Scrollbar {
-	track := image.Rect(g.Panel.Max.X-10, g.Bounds.Min.Y, g.Panel.Max.X, g.Bounds.Max.Y)
-	return ui.LayoutScrollbar(track, true, g.Rows, g.Limit(count), s.PickerRow)
+	track := image.Rect(g.Panel.Max.X-10, g.Bounds.Min.Y, g.Panel.Max.X, min(g.Bounds.Max.Y, g.Panel.Max.Y))
+	return ui.LayoutScrollbarWithMinThumb(track, true, g.Rows, g.Limit(count), s.PickerRow, min(24, max(8, track.Dy()/3)))
 }
 
 func (s *Browser) Drag(cursor image.Point, clicked, pressed bool, bar ui.Scrollbar) bool {
@@ -120,6 +153,7 @@ func (s *Browser) Drag(cursor image.Point, clicked, pressed bool, bar ui.Scrollb
 		s.Dragging = false
 	}
 	if clicked && !bar.Thumb.Empty() && cursor.In(bar.Track) {
+		s.wheelRows = 0
 		s.Dragging = true
 		s.grab = bar.Grab(cursor)
 	}
@@ -135,7 +169,7 @@ func (s *Browser) Drag(cursor image.Point, clicked, pressed bool, bar ui.Scrollb
 type Items struct {
 	Slots    []int
 	Selected int
-	Name     func(int) string
+	Hint     func(int) string
 	Colors   tile.PalettePair
 	Dirty    bool
 	Picture  func(int) (Source, image.Rectangle)
@@ -186,7 +220,9 @@ func (s *Browser) Draw(screen *ebiten.Image, theme ui.Theme, g Layout, items Ite
 			continue
 		}
 		ui.Pointer(screen, b)
-		ui.Hint(screen, b, items.Name(index))
+		if ui.Hovered(screen, b) {
+			ui.Hint(screen, b, items.Hint(index))
+		}
 		tint, width := theme.Border, float32(1)
 		if index == items.Selected {
 			tint, width = theme.Focus, 2

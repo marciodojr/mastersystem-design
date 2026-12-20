@@ -150,7 +150,7 @@ func (e *editor) sheetTabBar(screen *ebiten.Image, l editorLayout, clicked bool)
 			if clicked && hover {
 				if e.cursor.In(closeBox) {
 					e.closeTab(t.first + j)
-				} else if id != active || e.showRoom {
+				} else if id != active {
 					e.chooseSet(id)
 				}
 				return true

@@ -9,12 +9,12 @@ import (
 
 func TestProjectPaletteBadges(t *testing.T) {
 	e := &Editor{Catalog: projectassets.Palettes{Slots: []tile.PaletteID{1, 2}}}
-	e.Graphics = func() (tile.Project, [][]int) {
+	e.Graphics = func() tile.Project {
 		return tile.Project{Catalog: &tile.Catalog{Sets: []tile.TileSet{
 			{PaletteIDs: [2]tile.PaletteID{3, 3}},
 			{PaletteIDs: [2]tile.PaletteID{1, 4}},
 			{PaletteIDs: [2]tile.PaletteID{4, 2}},
-		}}}, nil
+		}}}
 	}
 	v := palettePass{Editor: e, artwork: e.artworkCounts()}
 	for id, want := range map[tile.PaletteID]string{1: "Slot 0", 2: "Slot 1", 3: "Artwork", 4: "Artwork", 5: "Unused"} {

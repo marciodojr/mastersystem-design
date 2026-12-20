@@ -25,19 +25,33 @@ func (p Project) WithGroups(id SetID, groups []SheetGroup) (Project, error) {
 	return next, next.Validate()
 }
 
+// FrameGrid returns the columns and rows of complete frames without building groups.
+func (s Sheet) FrameGrid(region image.Rectangle, frame image.Point) (image.Point, bool) {
+	if region.Empty() || !region.In(image.Rect(0, 0, s.Columns, s.Rows)) || frame.X <= 0 || frame.Y <= 0 || region.Dx()%frame.X != 0 || region.Dy()%frame.Y != 0 ||
+		(region.Max.Y == s.Rows && region.Max.X > s.Columns-s.Padding) {
+		return image.Point{}, false
+	}
+	return image.Pt(region.Dx()/frame.X, region.Dy()/frame.Y), true
+}
+
 // GroupFrames returns a row-major preview. A single frame keeps the exact name.
 func (s Sheet) GroupFrames(region image.Rectangle, frame image.Point, prefix string) ([]SheetGroup, error) {
 	prefix = strings.TrimSpace(prefix)
-	if prefix == "" || region.Empty() || !region.In(image.Rect(0, 0, s.Columns, s.Rows)) || frame.X <= 0 || frame.Y <= 0 || region.Dx()%frame.X != 0 || region.Dy()%frame.Y != 0 {
-		return nil, fmt.Errorf("name required and frames must divide the selected rectangle exactly")
+	if prefix == "" {
+		return nil, fmt.Errorf("enter a group name")
+	}
+	grid, ok := s.FrameGrid(region, frame)
+	if !ok {
+		return nil, fmt.Errorf("frames must divide the selected rectangle exactly and exclude padding")
 	}
 	var last uint64
 	for _, g := range s.Groups {
 		last = max(last, g.ID)
 	}
 	var batch []SheetGroup
-	for y := region.Min.Y; y < region.Max.Y; y += frame.Y {
-		for x := region.Min.X; x < region.Max.X; x += frame.X {
+	for row := range grid.Y {
+		for col := range grid.X {
+			x, y := region.Min.X+col*frame.X, region.Min.Y+row*frame.Y
 			last++
 			name := prefix
 			if frame != region.Size() {
@@ -54,8 +68,8 @@ func (s Sheet) GroupFrames(region image.Rectangle, frame image.Point, prefix str
 func (p Project) FrameSheet(id SetID, r image.Rectangle, bank byte) (Project, error) {
 	next := p.Clone()
 	s, ok := next.SheetFor(id)
-	if !ok || r.Empty() || r.Dx() <= 0 || r.Dy() <= 0 || r.Dx() > 65536/r.Dy() || bank > 1 || !r.Overlaps(image.Rect(0, 0, s.Columns, s.Rows)) {
-		return Project{}, fmt.Errorf("choose up to 65536 cells overlapping this sheet")
+	if !ok || r.Empty() || !ValidSheetSize(r.Dx(), r.Dy()) || bank > 1 || !r.Overlaps(image.Rect(0, 0, s.Columns, s.Rows)) {
+		return Project{}, fmt.Errorf("choose up to %d cells overlapping this sheet", MaxSheetCells)
 	}
 	for i, g := range s.Groups {
 		if !g.Bounds().In(r) {

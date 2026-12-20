@@ -1,6 +1,10 @@
 package rombuild
 
 import (
+	"bytes"
+	"encoding/json"
+	"os"
+	"reflect"
 	"slices"
 	"testing"
 
@@ -57,5 +61,42 @@ func TestReviewedPatternChanges(t *testing.T) {
 	}
 	if !slices.Equal(plan.Before[:plan.Fixed], plan.After[:plan.Fixed]) || !slices.Contains(plan.After, slots[n+2].ID) || slices.Contains(plan.After, slots[n+3].ID) || !slices.Contains(plan.Unused, slots[n+3].ID) || slices.Index(plan.After, slots[n].ID) < slices.Index(plan.After, slots[n+1].ID) {
 		t.Fatal("order, references or cleanup")
+	}
+}
+
+// An obsolete Generator preview must neither pin slots nor change playable rooms.
+func TestRetiredTileLayout(t *testing.T) {
+	data, err := os.ReadFile("../../../romkit/examples/gopickuproom/smsengine.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	original, err := ParseProject(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	legacy := bytes.Replace(data, []byte("{"), []byte(`{"tileLayout":[[0,9999]],`), 1)
+	got, err := ParseProject(legacy)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(got, original) {
+		t.Fatal("retired layout changed project data")
+	}
+	if _, err := got.PlanPatterns("", true, true); err != nil {
+		t.Fatal(err)
+	}
+	saved, err := json.Marshal(got)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bytes.Contains(saved, []byte(`"tileLayout"`)) {
+		t.Fatal("saved retired layout")
+	}
+	reopened, err := ParseProject(saved)
+	if err != nil || !reflect.DeepEqual(reopened, original) {
+		t.Fatalf("project changed after reopening: %v", err)
+	}
+	if _, err := ParseProject(bytes.Replace(legacy, []byte("tileLayout"), []byte("tileLayouTypo"), 1)); err == nil {
+		t.Fatal("accepted unknown manifest field")
 	}
 }

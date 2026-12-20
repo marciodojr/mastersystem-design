@@ -175,7 +175,7 @@ func (w *Editor) drawGroupBrowser(screen *ebiten.Image, l Layout, p tile.Project
 	r.clampPicker(l)
 	sources := map[tile.SetID]groupgrid.Source{}
 	r.Browser.Draw(screen, theme, l.groupGrid(), groupgrid.Items{
-		Slots: r.filteredGroups, Selected: r.groupIndex(), Name: r.groupName,
+		Slots: r.filteredGroups, Selected: r.groupIndex(), Hint: r.groupName,
 		Colors: r.MapPalettes(p), Dirty: r.PickerInvalid,
 		Picture: func(index int) (groupgrid.Source, image.Rectangle) {
 			c := r.groups[index]

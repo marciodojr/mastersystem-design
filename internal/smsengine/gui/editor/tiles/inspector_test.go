@@ -18,7 +18,7 @@ func TestDrawingInspector(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	v, err := NewEmbedded(p, nil, t.TempDir(), nil)
+	v, err := NewEmbedded(p, t.TempDir(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -161,7 +161,7 @@ func checkInspectorHeader(t *testing.T, section string) {
 				t.Fatal(err)
 			}
 		}
-		v, err := NewEmbedded(p, nil, t.TempDir(), nil)
+		v, err := NewEmbedded(p, t.TempDir(), nil)
 		if err != nil {
 			t.Fatal(err)
 		}

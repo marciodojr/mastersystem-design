@@ -188,3 +188,43 @@ func TestCancelGestureIgnoresOnlyItsModifier(t *testing.T) {
 		}
 	}
 }
+
+func TestTextInputHeldShortcut(t *testing.T) {
+	bindTestInput(t)
+	shortcuts["text.select_all"] = []chord{{key: "A", ctrl: true}}
+	var field TextInput
+	value := "gem"
+	field.Focus(value)
+	edit := func(in Input) {
+		t.Helper()
+		var captured bool
+		value, captured = field.Edit(in, value, 96, nil)
+		if !captured {
+			t.Fatal("lost focus")
+		}
+	}
+	edit(Input{Primary: true, Keys: []string{"A"}, Text: []rune("a")})
+	for _, repeat := range []string{"a", "aaa", "A"} {
+		edit(Input{Primary: true, Text: []rune(repeat)})
+		if start, end := field.Selection(); value != "gem" || start != 0 || end != 3 {
+			t.Fatal(value, start, end)
+		}
+	}
+	// The final repeat batch can arrive in the first update after release.
+	edit(Input{Text: []rune("aaa")})
+	if start, end := field.Selection(); value != "gem" || start != 0 || end != 3 {
+		t.Fatal("release changed selection", value, start, end)
+	}
+	edit(Input{Primary: true, Keys: []string{"A"}, Text: []rune("a")})
+	edit(Input{Keys: []string{"A"}, Text: []rune("a")})
+	if value != "a" {
+		t.Fatal("new key press was swallowed", value)
+	}
+	edit(Input{Primary: true, Keys: []string{"A"}, Text: []rune("a")})
+	edit(Input{Text: []rune("Café")})
+	edit(Input{Primary: true, Alt: true, Text: []rune("@")})
+	edit(Input{Primary: true, Keys: []string{"V"}, Text: []rune("home")})
+	if value != "Café@home" {
+		t.Fatal(value)
+	}
+}

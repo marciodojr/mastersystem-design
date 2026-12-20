@@ -178,7 +178,7 @@ func (w Editor) Render(screen, canvas *ebiten.Image, layout actorview.Layout) {
 	}
 	if graphic, ok := w.State.Library.Graphic(*entity, w.State.PreviewTicks); ok {
 		sprite := graphic
-		graphics, _ := w.Graphics()
+		graphics := w.Graphics()
 		top := origin.Sub(image.Pt(sprite.OriginX*zoom, sprite.OriginY*zoom))
 		w.State.DrawSpriteComposition(canvas, top, zoom, sprite, graphics, w.Palette(graphics), -1)
 	}

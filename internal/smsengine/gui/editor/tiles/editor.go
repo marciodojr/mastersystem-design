@@ -2,6 +2,7 @@ package tiles
 
 import (
 	"image"
+	"time"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
@@ -26,6 +27,7 @@ type tileSession struct {
 	edgesHidden   bool
 	canvasPan     ui.CanvasPan
 	pixelOffset   image.Point
+	growth        map[tile.SetID]image.Rectangle
 	panned        bool
 	zoomShift     image.Point
 	zoomAnchor    zoomAnchor
@@ -37,21 +39,20 @@ type tileSession struct {
 	docks         [3]dock
 	setLibrary    tileSetLibraryPanel
 	generation    terrainPanel
-	previewOffset image.Point
-	showRoom      bool
 	selectedTile  int
 	selectedColor byte
 	gesture       edit.Gesture
 	gridHidden    bool
 	zoomStep      int
-	roomZoom      int
-	roomScroll    ui.CanvasScroll
 	lastCell      image.Point
 }
 
 type editor struct {
 	arrangementImage *ebiten.Image
 	arrangement      *tile.Sheet
+	resizeRejected   bool
+	resizeAtLimit    bool
+	resizeDrag       resizeDrag
 	openPalette      func(slot, ink int)
 	palettes         *projectassets.Palettes
 	importArtwork    func()
@@ -71,12 +72,12 @@ type editor struct {
 	size          image.Point
 	setName       *setNameEdit
 	removal       *tileRemoval
+	removalCancel interaction.DismissClick
 	notify        func(string, bool)
 	cursor        image.Point
 	project       tile.Project
 	tileSets      assetlibrary.Library
 	face          *text.GoTextFaceSource
-	previewLayout [][]int
 	tileLimit     func() int
 	remapTiles    func(projectassets.Removal) error
 	dirty         bool
@@ -95,7 +96,7 @@ func (e *editor) HasProjectEdits() bool { return e.dirty }
 
 // HasUnsavedChanges reports whether replacing the view could discard edits.
 func (editor *editor) HasUnsavedChanges() bool {
-	return editor.dirty || editor.setName != nil
+	return editor.dirty || editor.setName != nil || (editor.sheet != nil && editor.sheet.pendingPrefix != nil)
 }
 
 // UpdateAt routes pointer coordinates relative to the editor surface.
@@ -103,6 +104,7 @@ func (editor *editor) UpdateAt(x, y int) error {
 	if editor.state != active || editor.changes.Delivering() {
 		return nil
 	}
+	editor.Events = editor.removalCancel.Filter(time.Now(), editor.Events)
 	cursor := image.Pt(x, y)
 	editor.cursor = cursor
 	if editor.arrangement != nil {
@@ -121,14 +123,21 @@ func (editor *editor) UpdateAt(x, y int) error {
 		}
 		if d := editor.sheet; d != nil && d.pending != nil {
 			if action == ui.DialogConfirm {
-				editor.commitSheet(*d.pending)
+				if d.pendingStatus != "" {
+					editor.commitSheetWithStatus(*d.pending, d.pendingStatus)
+				} else {
+					editor.commitSheet(*d.pending)
+				}
 			} else if action == ui.DialogCancel {
-				editor.reloadSheet()
+				editor.cancelSheetPreview()
 			}
 			return nil
 		}
 		switch action {
 		case ui.DialogCancel:
+			if editor.removal != nil && editor.Events.Left.Clicked && cursor.In(editor.confirmDialog.Dialog.Cancel) {
+				editor.removalCancel.Start(time.Now(), editor.Events.Cursor)
+			}
 			editor.CancelRemoval()
 		case ui.DialogConfirm:
 			if editor.removal != nil {
@@ -159,6 +168,9 @@ func (editor *editor) UpdateAt(x, y int) error {
 		}
 		if cancel {
 			editor.cancelStroke()
+			if editor.tool == "pencil" {
+				editor.report(tileLabels["stroke_cancelled"], false)
+			}
 			return nil
 		}
 		held := editor.Events.Left.Down

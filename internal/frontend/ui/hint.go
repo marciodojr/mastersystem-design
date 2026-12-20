@@ -68,8 +68,9 @@ func (theme Theme) DrawHint(screen *ebiten.Image, source *text.GoTextFaceSource,
 		label += " · Unavailable"
 	}
 	face := &text.GoTextFace{Source: source, Size: ButtonFontSize}
-	width, _ := text.Measure(label, face, 0)
-	r := hintBounds(screen.Bounds(), cursor.point, int(width)+2*ButtonPadding, toolbar)
+	lines, width := hintLines(face, label, screen.Bounds().Dx()-2*ButtonPadding)
+	height := PanelButtonHeight + (len(lines)-1)*buttonLineHeight
+	r := hintBounds(screen.Bounds(), cursor.point, width+2*ButtonPadding, height, toolbar)
 	if cursor.hintAbove > 0 {
 		if y := cursor.point.Y - cursor.hintAbove - r.Dy(); y >= screen.Bounds().Min.Y {
 			r = r.Add(image.Pt(0, y-r.Min.Y))
@@ -77,12 +78,42 @@ func (theme Theme) DrawHint(screen *ebiten.Image, source *text.GoTextFaceSource,
 	}
 	FillRect(screen, r, theme.Canvas)
 	vector.StrokeRect(screen, float32(r.Min.X)+.5, float32(r.Min.Y)+.5, float32(r.Dx()-1), float32(r.Dy()-1), 1, theme.Border, false)
-	DrawButtonLabel(screen.SubImage(r.Inset(2)).(*ebiten.Image), source, label, r.Min.Add(image.Pt(ButtonPadding, (r.Dy()-buttonLineHeight)/2)), theme.Text)
+	clipped := screen.SubImage(r.Inset(2)).(*ebiten.Image)
+	pos := r.Min.Add(image.Pt(ButtonPadding, (r.Dy()-len(lines)*buttonLineHeight)/2))
+	for _, line := range lines {
+		DrawButtonLabel(clipped, source, line, pos, theme.Text)
+		pos.Y += buttonLineHeight
+	}
 }
 
-func hintBounds(window image.Rectangle, point image.Point, width int, toolbar EditorToolbar) image.Rectangle {
+// Long identifiers can exceed the entire window even without a space.
+func hintLines(face *text.GoTextFace, label string, limit int) ([]string, int) {
+	width, _ := text.Measure(label, face, 0)
+	if width <= float64(limit) {
+		return []string{label}, int(width)
+	}
+	remaining := []rune(label)
+	var lines []string
+	for len(remaining) > 0 {
+		n := fitLabel(face, remaining, limit)
+		if n < len(remaining) {
+			// Prefer a word boundary, unless the next word needs a line of its own.
+			for i := n; i > n/2; i-- {
+				if remaining[i-1] == ' ' {
+					n = i
+					break
+				}
+			}
+		}
+		lines = append(lines, string(remaining[:n]))
+		remaining = remaining[n:]
+	}
+	return lines, limit
+}
+
+func hintBounds(window image.Rectangle, point image.Point, width, height int, toolbar EditorToolbar) image.Rectangle {
 	width = min(window.Dx(), width)
-	height := min(window.Dy(), PanelButtonHeight)
+	height = min(window.Dy(), height)
 	x, y := point.X+12, point.Y+22
 	switch {
 	case point.In(toolbar.Bounds) && toolbar.Orientation == ToolbarVertical:

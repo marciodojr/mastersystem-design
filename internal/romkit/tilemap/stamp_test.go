@@ -70,28 +70,63 @@ func TestGroupPlacementsFollowPosition(t *testing.T) {
 	if err != nil || !reflect.DeepEqual(draft, draft2) {
 		t.Fatal("repeat allocated", err)
 	}
-	pixels, _ := draft.SheetPixels(1)
+	// Re-place one of two visually identical old cells. Only the new
+	// placement should follow the middle occurrence from now on.
+	layers := NewLayers()
+	row := layers.Visual[0]
+	legacy := Cell{Tile: 0, Transform: tile.FlipHorizontal, Palette: 1}
+	row[0], row[1] = legacy, legacy
+	if !again.Paint(layers, image.Pt(1, 0), false, func() {}) ||
+		!stamp.Paint(layers, image.Pt(2, 0), false, func() {}) {
+		t.Fatal("expected both placements to change their references")
+	}
+	sourceID := draft.Catalog.Sheets[0].Cells[1].TileID
+	if sourceID == 1 || row[1].Tile != row[2].Tile || draft.Catalog.Slots[row[1].Tile].ID != sourceID {
+		t.Fatal("both placements must reference the isolated middle occurrence")
+	}
+
+	baseline := draft.Clone()
+	pixels, err := draft.SheetPixels(1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	check := func(project tile.Project, unique int) {
+		t.Helper()
+		usage, err := project.SheetUsage(1)
+		if err != nil || usage.Unique != unique {
+			t.Fatalf("expected %d unique patterns, got %+v, err %v", unique, usage, err)
+		}
+		if !reflect.DeepEqual(project.Catalog, baseline.Catalog) {
+			t.Fatal("editing changed sheet references or placement IDs")
+		}
+		got, err := project.SheetPixels(1)
+		if err != nil || !reflect.DeepEqual(got, pixels) {
+			t.Fatal("unexpected sheet pixels", err)
+		}
+		if row[0] != legacy || project.Tiles[legacy.Tile] != old.Tiles[0] {
+			t.Fatal("legacy reference changed")
+		}
+		for i, want := range []tile.Tile{pixels[1], tile.Rotate90.Apply(pixels[1])} {
+			c := row[i+1]
+			if c.Palette != 1 || c.Transform.Apply(project.Tiles[c.Tile]) != want {
+				t.Fatal("placement lost source", c)
+			}
+		}
+	}
+	check(draft, 1)
+	originalInk := pixels[1][9]
 	pixels[1][9] = 3
 	next, err := draft.EditSheet(1, pixels)
 	if err != nil {
 		t.Fatal(err)
 	}
-	for i, c := range []Cell{stamp.Cells[0].Cell, again.Cells[0].Cell} {
-		want := pixels[1]
-		if i == 0 {
-			want = tile.Rotate90.Apply(want)
-		}
-		if c.Palette != 1 || c.Transform.Apply(next.Tiles[c.Tile]) != want {
-			t.Fatal("placement lost source", c)
-		}
+	check(next, 2)
+	pixels[1][9] = originalInk
+	restored, err := next.EditSheet(1, pixels)
+	if err != nil {
+		t.Fatal(err)
 	}
-	if next.Tiles[0] != old.Tiles[0] {
-		t.Fatal("legacy references changed")
-	}
-	got, _ := next.SheetPixels(1)
-	if !reflect.DeepEqual(got, pixels) {
-		t.Fatal("leaked into neighbor")
-	}
+	check(restored, 1)
 }
 
 func TestPlacementPalettesAfterSheetReassignment(t *testing.T) {

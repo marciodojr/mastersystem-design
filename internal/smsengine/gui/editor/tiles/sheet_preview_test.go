@@ -19,7 +19,7 @@ func TestSheetPreviewIsPerTabAndReadOnly(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	v, err := NewEmbedded(p, nil, t.TempDir(), nil)
+	v, err := NewEmbedded(p, t.TempDir(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -37,14 +37,12 @@ func TestSheetPreviewIsPerTabAndReadOnly(t *testing.T) {
 	for _, size := range []image.Point{{X: 1160, Y: 820}, {X: 848, Y: 620}} {
 		v.Layout(size.X, size.Y)
 		l := v.layout()
-		for _, room := range []bool{false, true} {
-			buttons := l.previewButtons(room)
-			if buttons[0].Overlaps(buttons[1]) || !buttons[0].In(l.panel.Header) || !buttons[1].In(l.panel.Header) || room && buttons[1].Overlaps(l.viewButton(0)) {
-				t.Fatal("header overlap", size, buttons, l.panel.Header)
-			}
+		buttons := l.previewButtons()
+		if buttons[0].Overlaps(buttons[1]) || !buttons[0].In(l.panel.Header) || !buttons[1].In(l.panel.Header) {
+			t.Fatal("header overlap", size, buttons, l.panel.Header)
 		}
 		click := func(i int) {
-			pt := l.previewButtons(false)[i].Min.Add(image.Pt(4, 4))
+			pt := l.previewButtons()[i].Min.Add(image.Pt(4, 4))
 			v.Events = interaction.Input{Left: interaction.Button{Clicked: true, Down: true}}
 			if err := v.UpdateAt(pt.X, pt.Y); err != nil {
 				t.Fatal(err)
@@ -86,7 +84,7 @@ func TestSheetPreviewIsPerTabAndReadOnly(t *testing.T) {
 func TestSheetEraseShortcuts(t *testing.T) {
 	p := tile.NewProject()
 	p.Tiles[0] = tile.Tile{2, 2, 1, 2, 0, 3, 4}
-	v, err := NewEmbedded(p, nil, t.TempDir(), nil)
+	v, err := NewEmbedded(p, t.TempDir(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}

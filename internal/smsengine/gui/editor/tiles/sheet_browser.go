@@ -119,7 +119,7 @@ func (e *editor) drawSetActions(screen *ebiten.Image, l editorLayout) {
 		r := l.setButton(i)
 		state := ui.SelectionState(false, e.cursor.In(r))
 		if op.id == "artwork" {
-			op.label = e.importArtworkHint(op.label)
+			op.label = e.importArtworkHint()
 		}
 		icon := setIcons[op.id]
 		if icon == "Pencil" {
@@ -136,7 +136,6 @@ func (e *editor) chooseSet(id tile.SetID) {
 	if !e.openSheet(id) {
 		e.resetArt()
 		e.report("Could not open this tile set.", true)
-		e.showRoom = false
 	}
 }
 
@@ -325,7 +324,7 @@ func (e *editor) sheetList(screen *ebiten.Image, l editorLayout, clicked bool) b
 		r := box(area.Min.X+(i-first)%cols*width, area.Min.Y+(i-first)/cols*height, width-5, height-3)
 		if screen == nil {
 			if clicked && c.In(r) {
-				if i != active || e.showRoom {
+				if i != active {
 					e.chooseSet(set.ID)
 				}
 				return true

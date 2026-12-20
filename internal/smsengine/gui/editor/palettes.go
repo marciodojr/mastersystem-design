@@ -47,7 +47,7 @@ func (w *workspace) palettePreview(pair tile.PalettePair) *image.RGBA {
 	if w.Map.Room.Visual == nil {
 		return nil
 	}
-	graphics, _ := w.tiles.Snapshot()
+	graphics := w.tiles.Snapshot()
 	var preview maps.Preview
 	scene, sprites := preview.Raster(w.Map.Room.Layers, graphics, w.actors.Library, pair, func(bool) bool { return true })
 	draw.Draw(scene, scene.Bounds(), sprites, image.Point{}, draw.Over)

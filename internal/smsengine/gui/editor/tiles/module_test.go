@@ -37,7 +37,7 @@ func TestModuleRegistrationAndRollback(t *testing.T) {
 			return p
 		}
 	}
-	if v, err := m.PrepareEmbedded(tile.NewProject(), nil, "", nil); err == nil || v != nil {
+	if v, err := m.PrepareEmbedded(tile.NewProject(), "", nil); err == nil || v != nil {
 		t.Fatal("incomplete panel factory exposed a view")
 	}
 	if !slices.Equal(released, []tileComponent{tileui.RoomPreview, tileui.TileBrowser, tileui.TilePalette, tileui.TileCanvas}) {
@@ -48,7 +48,7 @@ func TestModuleRegistrationAndRollback(t *testing.T) {
 		t.Fatal(err)
 	}
 	delete(m.tools, "erase")
-	if v, err := m.PrepareEmbedded(tile.NewProject(), nil, "", nil); err == nil || !strings.Contains(err.Error(), "tile.editor.erase") || v != nil {
+	if v, err := m.PrepareEmbedded(tile.NewProject(), "", nil); err == nil || !strings.Contains(err.Error(), "tile.editor.erase") || v != nil {
 		t.Fatalf("missing tool handler: view %v, error %v", v, err)
 	}
 	// A tool also registers a selection command. It may not shadow Fit.
@@ -57,7 +57,7 @@ func TestModuleRegistrationAndRollback(t *testing.T) {
 		t.Fatal(err)
 	}
 	m.tools["fit"] = tileui.Tool{ID: "fit"}
-	if v, err := m.PrepareEmbedded(tile.NewProject(), nil, "", nil); err == nil || !strings.Contains(err.Error(), "duplicate command") || v != nil {
+	if v, err := m.PrepareEmbedded(tile.NewProject(), "", nil); err == nil || !strings.Contains(err.Error(), "duplicate command") || v != nil {
 		t.Fatalf("command collision: view %v, error %v", v, err)
 	}
 }
@@ -79,7 +79,7 @@ func TestTilePanelLifetime(t *testing.T) {
 			return p
 		}
 	}
-	v, err := m.PrepareEmbedded(tile.NewProject(), nil, "", nil)
+	v, err := m.PrepareEmbedded(tile.NewProject(), "", nil)
 	if err != nil {
 		t.Fatal(err)
 	}

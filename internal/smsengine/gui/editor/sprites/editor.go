@@ -17,7 +17,7 @@ import (
 
 func (w Editor) Handle(cursor image.Point, layout actorview.Layout, clicked bool) {
 	editor := w.State
-	graphics, _ := w.Graphics()
+	graphics := w.Graphics()
 	if clicked && w.Click(cursor, layout, len(graphics.Tiles)) {
 		return
 	}
@@ -173,7 +173,7 @@ func (w Editor) Click(point image.Point, layout actorview.Layout, count int) boo
 func (w Editor) Render(screen, canvas *ebiten.Image, layout actorview.Layout) {
 	e := w.State
 	sprite := e.SelectedSprite()
-	graphics, _ := w.Graphics()
+	graphics := w.Graphics()
 	palette := w.Palette(graphics)
 
 	center, content := w.Viewport(layout.Canvas, e.Zoom)

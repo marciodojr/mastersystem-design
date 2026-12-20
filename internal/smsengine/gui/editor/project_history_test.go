@@ -87,7 +87,7 @@ func TestProjectTransactionRestoresReferencesAndPositions(t *testing.T) {
 	before := w.History.Checkpoint(history.Tiles)
 	w.History.Record(history.Sprites, *w.History.Checkpoint(history.Sprites))
 	w.History.Record(history.Entities, *w.History.Checkpoint(history.Entities))
-	plan, err := projectassets.PlanRemoval(before.Tiles.Project, []int{2}, nil)
+	plan, err := projectassets.PlanRemoval(before.Tiles.Project, []int{2})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -98,6 +98,8 @@ func (w projectState) Capture(k history.Kind) *history.Checkpoint {
 		c.Palettes = w.palettes.Catalog.Clone()
 		c.PaletteIndex = w.palettes.Selected
 		c.Tiles = w.tiles.CaptureHistory()
+		c.ActiveSheet = w.tiles.ActiveSheet()
+		c.RestoreSheetFocus = w.tiles.RestoresSheetFocus()
 		c.Rooms = w.RoomSnapshots()
 		fallthrough
 	case history.Sprites, history.Entities:
@@ -130,7 +132,7 @@ func (w projectState) PrepareRestore(k history.Kind, target, expected history.Ch
 	switch k {
 	case history.Palettes:
 		if w.tiles != nil {
-			g, _ := w.tiles.Snapshot()
+			g := w.tiles.Snapshot()
 			if err := target.Palettes.ValidateSets(g); err != nil {
 				return nil, edit.ErrHistoryConflict
 			}
@@ -142,7 +144,10 @@ func (w projectState) PrepareRestore(k history.Kind, target, expected history.Ch
 				return nil, edit.ErrHistoryConflict
 			}
 		}
-		restore, err := w.tiles.PrepareRestore(target.Tiles)
+		if !target.RestoreSheetFocus && !expected.RestoreSheetFocus {
+			target.ActiveSheet = 0
+		}
+		restore, err := w.tiles.PrepareSheetRestore(target.Tiles, target.ActiveSheet)
 		if err != nil {
 			return nil, err
 		}

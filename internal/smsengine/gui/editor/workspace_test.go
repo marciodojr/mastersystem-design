@@ -35,7 +35,7 @@ func TestGeneratedShellActionsDispatch(t *testing.T) {
 	w.Tab = shell.LogTab
 	w.Map.Room = mapeditor.Room{Dirty: true}
 	w.bindEditors()
-	w.tiles, err = tileeditor.NewEmbedded(tile.NewProject(), nil, "", nil)
+	w.tiles, err = tileeditor.NewEmbedded(tile.NewProject(), "", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -253,7 +253,7 @@ func TestWorkspaceRoomPaintSaveAndBuild(t *testing.T) {
 		t.Fatal("attempting to place on a solid cell changed the map")
 	}
 	click(at(1, 1))
-	graphics, _ := w.tiles.Snapshot()
+	graphics := w.tiles.Snapshot()
 	w.Map.Room.RightClick(at(1, 1), graphics)
 	selected := w.Map.Room.SelectedEntity
 	w.Map.Room.MoveEntity = true

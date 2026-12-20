@@ -110,22 +110,13 @@ func (layout editorLayout) mode(index int) image.Rectangle {
 	return ui.ToolButtonBounds(layout.rail, index)
 }
 
-// Use the same canvas header as the Sheet/Room controls. Keep the
-// controls fully visible even when the title needs to be shortened.
-func (l editorLayout) previewButtons(room bool) [2]image.Rectangle {
-	right := l.panel.Header.Max.X
-	if room {
-		right = l.viewButton(0).Min.X - ui.ButtonMargin*2
-	}
-	y := l.viewButton(0).Min.Y
+func (l editorLayout) previewButtons() [2]image.Rectangle {
+	header := l.panel.Header
+	right := header.Max.X
+	y := header.Min.Y + (header.Dy()-ui.PanelButtonHeight)/2
 	sprite := box(right-64, y, 64, ui.PanelButtonHeight)
 	background := box(sprite.Min.X-ui.ButtonMargin-104, y, 104, ui.PanelButtonHeight)
 	return [2]image.Rectangle{background, sprite}
-}
-
-func (layout editorLayout) viewButton(index int) image.Rectangle {
-	header := layout.panel.Header
-	return box(header.Max.X-128+index*66, header.Min.Y+(header.Dy()-ui.PanelButtonHeight)/2, 62, ui.PanelButtonHeight)
 }
 
 func (layout editorLayout) candidate(index, count int) image.Rectangle {

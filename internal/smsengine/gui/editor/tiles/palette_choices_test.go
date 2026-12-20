@@ -46,7 +46,7 @@ func TestMixedSheetBrushAndFill(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	v, err := NewEmbedded(p, nil, t.TempDir(), nil)
+	v, err := NewEmbedded(p, t.TempDir(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -104,6 +104,9 @@ func TestMixedSheetBrushAndFill(t *testing.T) {
 	if v.sheet.pixels[0][7] != 0 || v.sheet.pixels[1][0] != 1 {
 		t.Fatal("partial fill after a conflict")
 	}
+	if v.status != "Fill cancelled at tile (1, 0). Pick a color in both palettes." {
+		t.Fatal(v.status)
+	}
 	v.selectedColor = 3
 	v.applyPixels("fill")
 	if v.sheet.pixels[1][0] != 7 || v.sheet.layout.Cells[2].Palette != 0 {
@@ -125,7 +128,7 @@ func TestSingleBankFollowsAssignmentAndUndo(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	v, err := NewEmbedded(p, nil, t.TempDir(), nil)
+	v, err := NewEmbedded(p, t.TempDir(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -176,7 +179,7 @@ func TestArtworkPaletteIsolation(t *testing.T) {
 				if _, err = p.SizeSheet(0, "Neighbor", 2, 1, 0); err != nil {
 					t.Fatal(err)
 				}
-				v, err := NewEmbedded(p, nil, t.TempDir(), nil)
+				v, err := NewEmbedded(p, t.TempDir(), nil)
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -361,6 +364,93 @@ func TestShowPaletteSlots(t *testing.T) {
 			check(slotMarkerCompact, slotMarkerNumbered)
 			toggle(label, false)
 			check(slotMarkerHidden, slotMarkerHidden)
+		})
+	}
+}
+
+func TestQuickStrokeAcrossMirroredPalettes(t *testing.T) {
+	for _, size := range []image.Point{{848, 620}, {1160, 820}} {
+		t.Run(size.String(), func(t *testing.T) {
+			v, send := newSheetZoomView(t, size)
+			v.project.Tiles[0][29] = 4
+			v.project.Palette[3] = 63
+			v.project.Palette[4] = 2
+			v.project.Palette[5] = 12
+			cells := v.project.Catalog.Sheets[0].Cells
+			cells[1].Palette, cells[2].Palette = 1, 1
+			catalog := projectassets.NewPalettes(v.project.Palette)
+			var err error
+			catalog.Slots[1], err = catalog.Add("Other", [tile.Colors]byte{7: 63, 4: 2})
+			if err != nil {
+				t.Fatal(err)
+			}
+			v.SetPalettes(catalog)
+			v.RevealImportedSet(1)
+			l := v.layout()
+			at := func(x int) image.Point {
+				return l.content.Bounds.Min.Add(l.inset.Add(image.Pt(x, 3)).Mul(l.pixelSize)).Add(image.Pt(l.pixelSize/2, l.pixelSize/2))
+			}
+			// The release is the first sample on the other side of the seam.
+			stroke := func(from, to int) {
+				send(at(from), interaction.Input{Left: interaction.Button{Clicked: true, Down: true}})
+				send(at(to), interaction.Input{})
+			}
+			before := v.CaptureHistory()
+			rev := v.EditRevision()
+			calls := 0
+			v.OnTilesChanged(func(projectassets.TileChange) { calls++ })
+			v.selectedColor = 5
+			stroke(6, 17)
+			if !v.failed || v.status != "Stroke cancelled at tile (1, 0). Pick a color in both palettes." || calls != 0 || v.EditRevision() != rev || !reflect.DeepEqual(before, v.CaptureHistory()) {
+				t.Fatal("expected rollback at the first incompatible tile", v.status)
+			}
+
+			v.selectedColor = 3
+			stroke(6, 10)
+			after := v.CaptureHistory()
+			if calls != 1 || v.EditRevision() != rev+1 || v.confirmDialog.Open || v.failed {
+				t.Fatal("expected one successful edit", calls, v.status)
+			}
+			want, err := before.Project.SheetPixels(1)
+			if err != nil {
+				t.Fatal(err)
+			}
+			want[0][30], want[0][31] = 3, 3
+			want[1][24], want[1][25], want[1][26] = 7, 7, 7
+			got, err := after.Project.SheetPixels(1)
+			if err != nil || !reflect.DeepEqual(got, want) || !reflect.DeepEqual(v.sheet.pixels, want) {
+				t.Fatal("wrong displayed pixels", err)
+			}
+			sheet := after.Project.Catalog.Sheets[0]
+			if len(sheet.Stored) != 2 || sheet.Cells[0].TileID == sheet.Cells[1].TileID ||
+				sheet.Cells[0].TileID == 1 || sheet.Cells[1].TileID == 1 || sheet.Cells[2] != cells[2] ||
+				sheet.Cells[1].Transform != tile.FlipHorizontal || sheet.Cells[1].Palette != 1 ||
+				!reflect.DeepEqual(before.Project.Tiles, after.Project.Tiles) || !reflect.DeepEqual(before.Project.Catalog.Slots, after.Project.Catalog.Slots) {
+				t.Fatal("expected two private references, original orientation and unchanged slots")
+			}
+			status := v.status
+			stroke(10, 6)
+			if calls != 1 || v.EditRevision() != rev+1 || v.status != status || !reflect.DeepEqual(after, v.CaptureHistory()) {
+				t.Fatal("reverse retrace published another edit")
+			}
+
+			// Cancel a second stroke while the first edit is still unsaved.
+			hold := interaction.Input{Left: interaction.Button{Down: true}}
+			send(at(4), interaction.Input{Left: interaction.Button{Clicked: true, Down: true}})
+			send(at(12), hold)
+			if v.sheet.pixels[0][28] != 3 || v.sheet.pixels[1][28] != 7 {
+				t.Fatal("expected a preview in both palettes")
+			}
+			send(at(12), interaction.Input{Left: hold.Left, Keys: []string{"Escape"}})
+			if v.failed || v.status != "Stroke cancelled" || !reflect.DeepEqual(v.sheet.pixels, want) {
+				t.Fatal("Escape did not restore the earlier stroke", v.status)
+			}
+			send(at(14), hold)
+			send(at(14), interaction.Input{})
+			if !v.HasUnsavedChanges() || calls != 1 || v.EditRevision() != rev+1 ||
+				!reflect.DeepEqual(after, v.CaptureHistory()) || !reflect.DeepEqual(v.sheet.pixels, want) {
+				t.Fatal("cancelled stroke changed the unsaved sheet or published an edit")
+			}
 		})
 	}
 }

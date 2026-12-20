@@ -32,7 +32,7 @@ func (w *Editor) colorSet(p tile.Project) (tile.TileSet, bool) {
 }
 
 func (w *Editor) compareColors() {
-	p, _ := w.Graphics()
+	p := w.Graphics()
 	set, ok := w.colorSet(p)
 	if !ok {
 		return

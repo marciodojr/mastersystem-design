@@ -90,6 +90,8 @@ The generator rejects unknown or missing actions and conflicting bindings within
 
 For interactive canvases, pass the local cursor and viewport to [Input.CanvasWheelAt](../internal/frontend/interaction/canvas.go). Apply the returned horizontal, vertical and zoom deltas to view state only. Anchor zoom at the pointer, clamp offsets and ignore unavailable axes. Keep wheels outside the viewport and during drags from changing the canvas. Test all three gestures on overflowing content and check that undo history stays unchanged.
 
+Tiles reserves one button in the shared search row for Zoom to and Return. Keep the framed group ID in the sheet view and route Return through Fit canvas. Map keeps the full search field.
+
 Under `gestures`, choose one held key per mouse action from `Ctrl`, `Shift`, `Alt` or `Space`. For example, `canvas.zoom: Ctrl` zooms with Ctrl and the mouse wheel. The generator checks for collisions between gestures that use the same mouse input.
 
 When migrating older definitions, move the shell action’s `shortcut` and each Tile toolbar item’s `key` to the corresponding action list here. For example, Pencil uses `tile.editor.pencil: [B]`. Remove the old fields and any shortcut text embedded in button hints.

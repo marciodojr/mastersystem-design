@@ -37,7 +37,7 @@ const (
 func (b *groupBrowser) applySearch() {
 	b.filter = b.query
 	b.delay.Cancel()
-	b.PickerRow = 0
+	b.ResetScroll()
 }
 
 func (b *groupBrowser) pickerZoom() int {
@@ -53,8 +53,44 @@ func (b *groupBrowser) layout(body image.Rectangle) groupgrid.Layout {
 	return groupgrid.New(body, b.pickerZoom())
 }
 
-func groupSearch(body image.Rectangle) groupgrid.SearchRow {
-	return groupgrid.SearchBounds(body, body.Min.Y+groupSearchTop)
+type groupSearchRow struct {
+	groupgrid.SearchRow
+	Zoom image.Rectangle
+}
+
+func groupSearch(body image.Rectangle) groupSearchRow {
+	row := groupgrid.SearchBounds(body, body.Min.Y+groupSearchTop)
+	zoom := row.Grid.Sub(image.Pt(ui.IconOnlyButtonSize+ui.ToolbarButtonGap, 0))
+	row.Search.Max.X = zoom.Min.X - ui.ToolbarButtonGap
+	return groupSearchRow{row, zoom}
+}
+
+func (e *editor) endGroupZoom() {
+	if e.sheet != nil {
+		e.sheet.framedGroup = 0
+	}
+}
+
+// Keep Return available while the artist clears the selection to draw.
+func (e *editor) returningToCanvas(active int) bool {
+	id := e.sheet.framedGroup
+	return id != 0 && (active < 0 || e.sheet.layout.Groups[active].ID == id)
+}
+
+func (e *editor) toggleGroupZoom(l editorLayout) {
+	active := e.activeGroup(e.selectedRegion())
+	if e.returningToCanvas(active) {
+		e.zoomCanvas(l, 0)
+		return
+	}
+	if active < 0 {
+		return
+	}
+	viewport := l.panel.Viewport.Inset(ui.PanelPadding).Size()
+	size := e.art.selection.Size()
+	e.zoomStep = max(1, min(maxCanvasZoom, viewport.X/size.X, viewport.Y/size.Y))
+	e.centerSelection()
+	e.sheet.framedGroup = e.sheet.layout.Groups[active].ID
 }
 
 func (e *editor) groupAt(index int) tile.SheetGroup {
@@ -73,6 +109,10 @@ func (e *editor) groupName(index int) string {
 	return g.Name
 }
 
+func (e *editor) groupHint(index int) string {
+	return groupgrid.ThumbnailHint(e.groupName(index), e.groupAt(index).Bounds())
+}
+
 func (e *editor) groupInput(l editorLayout, clicked bool) bool {
 	b := &e.groups
 	clip := l.inspector.Inset(8)
@@ -87,8 +127,9 @@ func (e *editor) groupInput(l editorLayout, clicked bool) bool {
 	if b.search.Focused() && in.Pressed("confirm") {
 		in.Keys = nil
 	}
+	row := groupSearch(body)
 	var captured bool
-	b.query, captured = e.editSearch(in, &b.search, groupSearch(body).Search.Intersect(clip), clicked, b.query)
+	b.query, captured = e.editSearch(in, &b.search, row.Search.Intersect(clip), clicked, b.query)
 	if b.delay.ready(time.Now(), old, b.query, in, captured) {
 		b.applySearch()
 	}
@@ -98,13 +139,18 @@ func (e *editor) groupInput(l editorLayout, clicked bool) bool {
 			return true
 		}
 	}
-	if clicked && e.cursor.In(groupSearch(body).Grid.Intersect(clip)) {
+	if clicked && e.cursor.In(row.Zoom.Intersect(clip)) {
+		e.browser.sheets.search.Blur()
+		e.toggleGroupZoom(l)
+		return true
+	}
+	if clicked && e.cursor.In(row.Grid.Intersect(clip)) {
 		b.HideGrid = !b.HideGrid
 		e.browser.sheets.search.Blur()
 		return true
 	}
 	count := len(e.sheet.layout.Groups) + 1
-	grid := b.layout(body)
+	grid := b.layout(body).ClipRows(clip)
 	b.slots = groupgrid.Filter(b.slots, b.filter, count, e.groupName)
 	n := len(b.slots)
 	b.Clamp(grid, n)
@@ -113,7 +159,7 @@ func (e *editor) groupInput(l editorLayout, clicked bool) bool {
 	}
 	if b.Wheel(in, e.cursor, clip, grid, n, b.pickerZoom(), func(zoom int) groupgrid.Layout {
 		b.zoom = zoom
-		return b.layout(body)
+		return b.layout(body).ClipRows(clip)
 	}) {
 		return true
 	}
@@ -122,7 +168,10 @@ func (e *editor) groupInput(l editorLayout, clicked bool) bool {
 		if i < n {
 			g := e.groupAt(b.slots[i])
 			e.browser.sheets.search.Blur()
-			e.sheet.focusedGroup = g.ID
+			if e.sheet.framedGroup != g.ID {
+				e.endGroupZoom()
+			}
+			e.art.selectionSource = selectionSource{wholeSet: b.slots[i] == 0, focusedGroup: g.ID}
 			e.focusGroup(g.Bounds())
 		}
 		return true
@@ -134,11 +183,22 @@ func (e *editor) drawGroupGrid(screen *ebiten.Image, body image.Rectangle, activ
 	b := &e.groups
 	row := groupSearch(body)
 	search := row.Search
+	framed := e.returningToCanvas(active)
+	icon, hint := "Fit", sheetHint("zoomGroup")
+	state := ui.SelectionState(framed, ui.Hovered(screen, row.Zoom))
+	if framed {
+		icon, hint = "Back", sheetHint("returnCanvas")
+	} else if active < 0 {
+		state = ui.ButtonDisabled
+		hint = tileLabels["zoom_group_selection"]
+	}
+	theme.DrawActionFormat(screen, e.face, row.Zoom, ui.IconOnly, hint, icon, state)
+	ui.Hint(screen, row.Zoom, hint)
 	b.DrawGridToggle(screen, theme, e.face, row.Grid, sheetHint("groupGrid"))
 	theme.DrawTextInput(screen, e.face, search, b.search, b.query, sheetLabel("findGroup"), true)
 	ui.Hint(screen, search, sheetHint("findGroup"))
 	count := len(e.sheet.layout.Groups) + 1
-	grid := b.layout(body)
+	grid := b.layout(body).ClipRows(screen.Bounds())
 	b.slots = groupgrid.Filter(b.slots, b.filter, count, e.groupName)
 	b.Clamp(grid, len(b.slots))
 	selected := active + 1
@@ -156,7 +216,7 @@ func (e *editor) drawGroupGrid(screen *ebiten.Image, body image.Rectangle, activ
 	}
 	b.DrawPreview(screen, theme, e.face, picture, info, preview, dirty, func() groupgrid.Source { return src })
 	b.Browser.Draw(screen, theme, grid, groupgrid.Items{
-		Slots: b.slots, Selected: selected, Name: e.groupName,
+		Slots: b.slots, Selected: selected, Hint: e.groupHint,
 		Colors: colors, Dirty: dirty,
 		Picture: func(index int) (groupgrid.Source, image.Rectangle) { return src, e.groupAt(index).Bounds() },
 	})

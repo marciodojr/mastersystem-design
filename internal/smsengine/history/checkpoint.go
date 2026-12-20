@@ -2,6 +2,8 @@ package history
 
 import (
 	"errors"
+	"image"
+	"maps"
 	"slices"
 
 	"github.com/marciodojr/mastersystem-design/internal/romkit/actor"
@@ -12,6 +14,9 @@ import (
 )
 
 type Checkpoint struct {
+	// Duplication and removal restore the active drawing on both sides of the edit.
+	ActiveSheet       tile.SetID
+	RestoreSheetFocus bool
 	// ImportedSet identifies the result of an artwork import, only on its after checkpoint.
 	ImportedSet tile.SetID
 	// ImportQuery restores the view filter cleared by revealing an imported sheet.
@@ -53,18 +58,17 @@ func CloneActors(library actor.Library) actor.Library {
 }
 
 type TileState struct {
+	// Growth records cumulative canvas expansion at each edge, in artwork pixels.
+	// It belongs to editor history only, never to the saved project.
+	Growth   map[tile.SetID]image.Rectangle
 	Project  tile.Project
-	Layout   [][]int
 	Selected int
 }
 
 func (state TileState) Clone() TileState {
-	project := state.Project.Clone()
-	layout := slices.Clone(state.Layout)
-	for i := range layout {
-		layout[i] = slices.Clone(layout[i])
-	}
-	return TileState{project, layout, state.Selected}
+	state.Project = state.Project.Clone()
+	state.Growth = maps.Clone(state.Growth)
+	return state
 }
 
 type SoundState struct {

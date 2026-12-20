@@ -2,6 +2,7 @@ package ui
 
 import (
 	"image"
+	"unicode"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
@@ -32,7 +33,47 @@ func (dialog *ConfirmDialog) Show(prompt DialogPrompt) {
 	dialog.Request(prompt.Title, prompt.Message, prompt.Confirm)
 }
 
+// ShowWrapped measures the prompt once and keeps the action rectangles in
+// sync with its height when the available width changes.
+func (dialog *ConfirmDialog) ShowWrapped(prompt DialogPrompt, source *text.GoTextFaceSource, window image.Point) {
+	if dialog.Open {
+		return
+	}
+	dialog.Show(prompt)
+	dialog.wrapSource = source
+	dialog.layout(window)
+}
+
+const confirmLineHeight = BodyFontSize + 4
+
+func (dialog *ConfirmDialog) layout(window image.Point) {
+	layout := LayoutDialog(window, 560, 68)
+	if dialog.wrapSource != nil && (dialog.lines == nil || layout.Body.Dx() != dialog.Dialog.Body.Dx()) {
+		face := &text.GoTextFace{Source: dialog.wrapSource, Size: BodyFontSize}
+		dialog.lines = nil
+		for rest := []rune(dialog.Message); len(rest) > 0; {
+			n := fitLabel(face, rest, layout.Body.Dx())
+			if n < len(rest) {
+				for i := n - 1; i > 0; i-- {
+					if unicode.IsSpace(rest[i]) {
+						n = i + 1
+						break
+					}
+				}
+			}
+			dialog.lines = append(dialog.lines, string(rest[:n]))
+			rest = rest[n:]
+		}
+	}
+	if height := len(dialog.lines) * confirmLineHeight; height > layout.Body.Dy() {
+		layout = LayoutDialog(window, 560, height)
+	}
+	dialog.Dialog = layout
+}
+
 type ConfirmDialog struct {
+	wrapSource              *text.GoTextFaceSource
+	lines                   []string
 	Dialog                  Dialog
 	Open                    bool
 	Title, Message, Confirm string
@@ -76,6 +117,7 @@ func (dialog *ConfirmDialog) Request(title, message, confirm string) {
 	if dialog.Open {
 		return
 	}
+	dialog.wrapSource, dialog.lines = nil, nil
 	dialog.Open = true
 	dialog.Title, dialog.Message, dialog.Confirm = title, message, confirm
 }
@@ -84,7 +126,7 @@ func (dialog *ConfirmDialog) Update(in interaction.Input, window image.Point, cu
 	if !dialog.Open {
 		return DialogPending
 	}
-	dialog.Dialog = LayoutDialog(window, 560, 68)
+	dialog.layout(window)
 	action := dialog.Dialog.Action(in, cursor, clicked)
 	if action != DialogPending {
 		dialog.Open = false
@@ -97,5 +139,14 @@ func (theme Theme) DrawConfirmDialog(screen *ebiten.Image, source *text.GoTextFa
 		return
 	}
 	theme.DrawDialog(screen, source, dialog.Dialog, dialog.Title, dialog.Confirm)
-	DrawLabel(screen, &text.GoTextFace{Source: source, Size: BodyFontSize}, dialog.Message, dialog.Dialog.Body.Min, theme.Text)
+	face := &text.GoTextFace{Source: source, Size: BodyFontSize}
+	pos := dialog.Dialog.Body.Min
+	if len(dialog.lines) == 0 {
+		DrawLabel(screen, face, dialog.Message, pos, theme.Text)
+		return
+	}
+	for _, line := range dialog.lines {
+		DrawLabel(screen, face, line, pos, theme.Text)
+		pos.Y += confirmLineHeight
+	}
 }

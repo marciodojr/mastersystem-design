@@ -30,10 +30,10 @@ func TestPaletteTransactions(t *testing.T) {
 		}
 	}
 	before := p.Catalog.Clone()
-	original, _ := w.tiles.Snapshot()
+	original := w.tiles.Snapshot()
 	p.Index = 3
 	do("color", 42)
-	g, _ := w.tiles.Snapshot()
+	g := w.tiles.Snapshot()
 	if g.Palette[3] != 42 || w.Map.Room.AlternatePalette != nil || !w.Map.Room.Redraw || !w.hasUnsavedChanges() {
 		t.Fatal("missing shared edit")
 	}
@@ -95,7 +95,7 @@ func TestPaletteTransactions(t *testing.T) {
 	if err := w.open(root); err != nil || !reflect.DeepEqual(w.palettes.Catalog, both) {
 		t.Fatal("reopen", err)
 	}
-	reopened, _ := w.tiles.Snapshot()
+	reopened := w.tiles.Snapshot()
 	if !reflect.DeepEqual(original.Tiles, reopened.Tiles) || !reflect.DeepEqual(original.Catalog.Sheets, reopened.Catalog.Sheets) {
 		t.Fatal("shared color edits changed tile indices or sheet assignments")
 	}
@@ -117,7 +117,7 @@ func TestTileUndoPreservesPaletteEdits(t *testing.T) {
 	w.History.Finish(w.historyKind())
 	w.selectTab(shell.TilesTab)
 	w.restore(false)
-	g, _ := w.tiles.Snapshot()
+	g := w.tiles.Snapshot()
 	if g.Palette[0] != 19 || g.Tiles[0] == state.Project.Tiles[0] {
 		t.Fatal("tile undo overwrote palette or failed")
 	}
@@ -222,7 +222,7 @@ func TestPaletteWorkspaceLayout(t *testing.T) {
 func TestSpritePalettePreviewIsIsolated(t *testing.T) {
 	w := openGraphicsFixture(t, "gopickuproom")
 	w.selectTab(shell.SpritesTab)
-	g, _ := w.tiles.Snapshot()
+	g := w.tiles.Snapshot()
 	runtime := w.spritePalette(g)
 	other := runtime
 	for i := range other {
@@ -395,7 +395,7 @@ func TestRoomUndoKeepsLaterPaletteAssignment(t *testing.T) {
 		if redo {
 			want = edited
 		}
-		g, _ := w.tiles.Snapshot()
+		g := w.tiles.Snapshot()
 		if r.Visual[1][1] != want || !reflect.DeepEqual(expected, p.Catalog) || g.Palette != expected.Assets[1].Colors || r.AlternatePalette != nil {
 			t.Fatal("room history must only restore the placed cell", redo)
 		}
@@ -443,7 +443,7 @@ func TestArtworkPaletteHistoryAndOfflineReopen(t *testing.T) {
 	w.selectTab(shell.TilesTab)
 	lib := assetlibrary.Library{Dir: t.TempDir()}
 	source := openGraphicsFixture(t, "gotiles")
-	src, _ := source.tiles.Snapshot()
+	src := source.tiles.Snapshot()
 	src.Tiles[0][0] = 3
 	// Reuse the pattern in the other artwork bank with a mirrored occurrence.
 	sheet := &src.Catalog.Sheets[0]
@@ -495,7 +495,7 @@ func TestArtworkPaletteHistoryAndOfflineReopen(t *testing.T) {
 	if err := w.open(w.project.Root); err != nil {
 		t.Fatal(err)
 	}
-	g, _ := w.tiles.Snapshot()
+	g := w.tiles.Snapshot()
 	saved := g.Catalog.Sets[len(g.Catalog.Sets)-1]
 	if !reflect.DeepEqual(w.palettes.Catalog, after) {
 		t.Fatal("offline reopen changed artwork assets or game slots")

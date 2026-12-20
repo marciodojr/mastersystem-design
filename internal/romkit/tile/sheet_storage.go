@@ -111,8 +111,8 @@ func (p *Project) NewSheet() (SetID, error) {
 
 // SizeSheet creates a blank sheet for set zero or preserves the top-left overlap.
 func (p *Project) SizeSheet(id SetID, name string, cols, rows int, bank byte) (SetID, error) {
-	if cols < 1 || rows < 1 || cols > 65536/rows {
-		return 0, fmt.Errorf("sheet needs 1 to 65536 cells")
+	if !ValidSheetSize(cols, rows) {
+		return 0, fmt.Errorf("sheet needs 1 to %d cells", MaxSheetCells)
 	}
 	s, ok := p.SheetFor(id)
 	if id == 0 {

@@ -7,7 +7,7 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/history"
 )
 
-func (w *workspace) sheetConfig(next tile.Project, layout [][]int) (project.Config, error) {
+func (w *workspace) sheetConfig(next tile.Project) (project.Config, error) {
 	cfg, err := w.project.ReadConfig()
 	if err != nil {
 		return cfg, err
@@ -15,7 +15,6 @@ func (w *workspace) sheetConfig(next tile.Project, layout [][]int) (project.Conf
 	palettes := w.palettes.Catalog.Clone()
 	cfg.Palettes = &palettes
 	cfg.ActorLibrary = &w.actors.Library
-	cfg.TileLayout = layout
 	if err := cfg.SetGraphics(next); err != nil {
 		return cfg, err
 	}
@@ -28,8 +27,7 @@ func (w *workspace) sheetConfig(next tile.Project, layout [][]int) (project.Conf
 }
 
 func (w *workspace) commitMapBrush(g tile.Project) error {
-	_, layout := w.tiles.Snapshot()
-	cfg, err := w.sheetConfig(g, layout)
+	cfg, err := w.sheetConfig(g)
 	if err != nil {
 		return err
 	}
@@ -46,11 +44,11 @@ func (w *workspace) commitMapBrush(g tile.Project) error {
 }
 
 func (w *workspace) installPlacementPatterns(g tile.Project) error {
-	old, layout := w.tiles.Snapshot()
+	old := w.tiles.Snapshot()
 	if len(old.Tiles) == len(g.Tiles) {
 		return nil
 	}
-	commit, err := w.tiles.PrepareRestore(history.TileState{Project: g, Layout: layout, Selected: w.tiles.SelectedTile()})
+	commit, err := w.tiles.PrepareRestore(history.TileState{Project: g, Selected: w.tiles.SelectedTile()})
 	if err != nil {
 		return err
 	}
@@ -61,8 +59,7 @@ func (w *workspace) installPlacementPatterns(g tile.Project) error {
 }
 
 func (w *workspace) keepAdapted(next tile.Project, set tile.SetID) error {
-	_, layout := w.tiles.Snapshot()
-	commit, err := w.tiles.PrepareRestore(history.TileState{Project: next, Layout: layout, Selected: w.tiles.SelectedTile()})
+	commit, err := w.tiles.PrepareRestore(history.TileState{Project: next, Selected: w.tiles.SelectedTile()})
 	if err != nil {
 		return err
 	}

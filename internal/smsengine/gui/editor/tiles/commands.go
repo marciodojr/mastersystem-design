@@ -46,6 +46,7 @@ func (e *editor) registerCommands() error {
 				}
 				pixelTool := id == "select" || id == "wand"
 				if (pixelTool && e.art.step == 8) || (id == "select_tiles" && e.art.step == 1) {
+					e.art.selectionSource = selectionSource{}
 					e.art.selection = image.Rectangle{}
 					e.art.mask = nil
 					e.art.step = 0
@@ -54,18 +55,19 @@ func (e *editor) registerCommands() error {
 					e.tileSelection = id == "select_tiles"
 				}
 				e.tool = id
-				e.showRoom = false
 				return nil
 			},
 		})
 	}
 	canvasReady := func() bool {
-		return e.mode() == tileModeEditor && ready() && !e.HasTextFocus() && !e.showRoom
+		return e.mode() == tileModeEditor && ready() && !e.HasTextFocus()
 	}
 	definitions = append(definitions, tileCommand{
 		ID:      tileModeEditor.commandID("select_all"),
 		Enabled: canvasReady,
 		Run: func(*editorLayout) error {
+			e.endGroupZoom()
+			e.art.selectionSource = selectionSource{wholeSet: true}
 			e.art.selection = e.region().bounds()
 			e.art.mask = nil
 			e.art.step = e.selectAllStep()
@@ -80,7 +82,7 @@ func (e *editor) registerCommands() error {
 		})
 	}
 	for _, id := range []string{"flip_horizontal", "flip_vertical", "rotate_left", "rotate_right", "shift"} {
-		add(tileModeEditor, id, func(*editorLayout) { e.showRoom = false; e.applyPixels(id) })
+		add(tileModeEditor, id, func(*editorLayout) { e.applyPixels(id) })
 	}
 	// Only the sheet canvas owns clipboard operations.
 	for _, id := range tileui.Browser.Commands() {
@@ -88,9 +90,6 @@ func (e *editor) registerCommands() error {
 			ID: tileui.Browser.CommandID(id),
 			Enabled: func() bool {
 				if e.mode() != tileModeEditor || !ready() || e.HasTextFocus() {
-					return false
-				}
-				if e.showRoom {
 					return false
 				}
 				if id == "paste" {
@@ -106,7 +105,6 @@ func (e *editor) registerCommands() error {
 			ID:      tileModeEditor.commandID(id),
 			Enabled: func() bool { return e.mode() == tileModeEditor && ready() && available(e.layout()) },
 			Run: func(*editorLayout) error {
-				e.showRoom = false
 				*hidden = !*hidden
 				return nil
 			},
@@ -165,19 +163,12 @@ func (e *editor) registerCommands() error {
 }
 
 func (e *editor) zoomCanvas(l editorLayout, delta int) {
-	if !e.showRoom {
-		viewport := l.panel.Viewport
-		anchor := viewport.Min.Add(viewport.Size().Div(2))
-		if e.cursor.In(viewport) {
-			anchor = e.cursor
-		}
-		e.zoomAt(l, anchor, delta)
-	} else if delta == 0 {
-		e.roomZoom = 0
-		e.previewOffset = image.Point{}
-	} else {
-		e.roomZoom = max(1, e.roomPreviewZoom(l.panel.Viewport)+delta)
+	viewport := l.panel.Viewport
+	anchor := viewport.Min.Add(viewport.Size().Div(2))
+	if e.cursor.In(viewport) {
+		anchor = e.cursor
 	}
+	e.zoomAt(l, anchor, delta)
 }
 
 func (e *editor) dispatch(id string, l editorLayout) {

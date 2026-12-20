@@ -66,7 +66,7 @@ func (w *Editor) UpdateMap(cursor image.Point, clicked, pressed bool) {
 	}
 	wheelY := w.Events.WheelY
 	if w.Room.PickerFilter.Open {
-		graphics, _ := w.Graphics()
+		graphics := w.Graphics()
 		w.Room.PickerFilter.ScrollMenu(layout.filterMenu(), cursor, graphics, wheelY)
 		if clicked {
 			w.PointerClaimed = true
@@ -105,7 +105,7 @@ func (w *Editor) UpdateMap(cursor image.Point, clicked, pressed bool) {
 		}
 	}
 	if w.Events.Right.Clicked {
-		graphics, _ := w.Graphics()
+		graphics := w.Graphics()
 		w.Room.RightClick(cursor, graphics)
 	}
 	if clicked && cursor.In(layout.Sidebar) {

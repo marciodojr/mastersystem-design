@@ -5,6 +5,7 @@ import (
 	"image/color"
 	"testing"
 
+	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 )
@@ -56,5 +57,71 @@ func TestPreviewDimensions(t *testing.T) {
 		if got := tc.preview.dimensions(); got != tc.want {
 			t.Errorf("got %q, want %q", got, tc.want)
 		}
+	}
+}
+
+func TestFractionalScrollAndLimits(t *testing.T) {
+	panel := image.Rect(0, 0, 270, 168)
+	g := New(panel, DefaultZoom)
+	var b Browser
+	at := g.Bounds.Min.Add(image.Pt(4, 4))
+	wheel := func(y float64, count int) bool {
+		return b.Wheel(interaction.Input{WheelY: y}, at, panel, g, count, DefaultZoom, nil)
+	}
+	if wheel(-.25, 56) {
+		t.Fatal("list that fits should hand off the wheel")
+	}
+	for i := 1; i <= 8; i++ {
+		if !wheel(-.25, 81) || b.PickerRow != i/4 {
+			t.Fatal(i, b.PickerRow)
+		}
+	}
+	for range 4 {
+		wheel(.25, 81)
+	}
+	if b.PickerRow != 1 {
+		t.Fatal("reverse", b.PickerRow)
+	}
+	wheel(-8.75, 81)
+	wheel(1, 81)
+	if b.PickerRow != 3 {
+		t.Fatal("retained overscroll at bottom", b.PickerRow)
+	}
+	wheel(9.5, 81)
+	wheel(-1, 81)
+	if b.PickerRow != 1 {
+		t.Fatal("retained overscroll at top", b.PickerRow)
+	}
+	wheel(-.75, 81)
+	b.Wheel(interaction.Input{Primary: true, WheelY: 1}, at, panel, g, 81, DefaultZoom, func(z int) Layout { return New(panel, z) })
+	row := b.PickerRow
+	wheel(-.25, 81)
+	if b.PickerRow != row {
+		t.Fatal("zoom retained fractional scroll")
+	}
+	b.ResetScroll()
+	wheel(-.75, 81)
+	b.ResetScroll()
+	wheel(-.25, 81)
+	if b.PickerRow != 0 {
+		t.Fatal("new list inherited partial scroll")
+	}
+}
+
+func TestClippedGridScrollbar(t *testing.T) {
+	g := New(image.Rect(0, 0, 270, 168), DefaultZoom).ClipRows(image.Rect(0, 0, 270, 26))
+	if g.Columns != 8 || g.Rows != 1 || g.Limit(81) != 10 {
+		t.Fatal(g)
+	}
+	var b Browser
+	bar := b.Scrollbar(g, 81)
+	if bar.Thumb.Empty() || !bar.Track.In(g.Panel) {
+		t.Fatal(bar)
+	}
+	b.Drag(bar.Thumb.Min, true, true, bar)
+	b.Drag(bar.Track.Max, false, true, bar)
+	b.Drag(bar.Track.Max, false, false, bar)
+	if b.Dragging || g.Index(g.Bounds.Min, b.PickerRow) != 80 {
+		t.Fatal("last group unreachable", b.PickerRow)
 	}
 }

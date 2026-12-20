@@ -15,7 +15,7 @@ import (
 func commandView(t *testing.T) *editor {
 	t.Helper()
 	dir := t.TempDir()
-	v, err := NewEmbedded(tile.NewProject(), nil, dir, nil)
+	v, err := NewEmbedded(tile.NewProject(), dir, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -31,31 +31,27 @@ func TestFitButtonAndShortcut(t *testing.T) {
 	for _, tc := range []struct {
 		name string
 		mode tileMode
-		room bool
-		want [3]int
+		want [2]int
 	}{
-		{"pixels", tileModeEditor, false, [3]int{0, 20, 30}},
-		{"room", tileModeEditor, true, [3]int{10, 0, 30}},
-		{"generator", tileModeGenerator, false, [3]int{10, 20, 0}},
+		{"pixels", tileModeEditor, [2]int{0, 30}},
+		{"generator", tileModeGenerator, [2]int{10, 0}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			e := commandView(t)
-			e.previewLayout = [][]int{{0}}
-			e.showRoom = tc.room
 			e.selectMode(tc.mode)
 			for _, input := range []string{"click", "shortcut"} {
-				e.zoomStep, e.roomZoom, e.generation.previewZoom = 10, 20, 30
+				e.zoomStep, e.generation.previewZoom = 10, 30
 				offset := image.Pt(2, 3)
-				e.pixelOffset, e.previewOffset, e.generation.previewOffset = offset, offset, offset
+				e.pixelOffset, e.generation.previewOffset = offset, offset
 				if input == "click" {
 					clickFit(t, e)
 				} else if !e.toolbarShortcut(e.layout(), pressed(interaction.Shortcut(e.mode().commandID("fit")))) {
 					t.Fatal("F was not handled")
 				}
-				if got := [3]int{e.zoomStep, e.roomZoom, e.generation.previewZoom}; got != tc.want {
+				if got := [2]int{e.zoomStep, e.generation.previewZoom}; got != tc.want {
 					t.Fatalf("%s zooms = %v, want %v", input, got, tc.want)
 				}
-				for i, got := range []image.Point{e.pixelOffset, e.previewOffset, e.generation.previewOffset} {
+				for i, got := range []image.Point{e.pixelOffset, e.generation.previewOffset} {
 					want := offset
 					if tc.want[i] == 0 {
 						want = image.Point{}
@@ -115,7 +111,7 @@ func TestModeCommandsAndFocus(t *testing.T) {
 }
 
 func TestWorkspaceOwnsProjectAndHistoryCommands(t *testing.T) {
-	v, err := NewEmbedded(tile.NewProject(), nil, t.TempDir(), nil)
+	v, err := NewEmbedded(tile.NewProject(), t.TempDir(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -194,6 +190,11 @@ func TestPencilGestureSwitchAndModal(t *testing.T) {
 	v := &View{e}
 	defer v.Dispose()
 	e.selectedColor = 3
+	e.notify = func(message string, failed bool) {
+		if message == tileLabels["stroke_cancelled"] {
+			t.Error("automatic cancellation reported an explicit Escape")
+		}
+	}
 	e.startStroke(image.Point{}, false)
 	e.gesture.Route(true, true, image.Pt(3, 0), true)
 	if e.paintTiles()[0][2] != 3 {

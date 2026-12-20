@@ -18,7 +18,7 @@ func TestReviewLibraryCardOpensSavedSheet(t *testing.T) {
 	if err := library.Install(dir); err != nil {
 		t.Fatal(err)
 	}
-	v, err := NewEmbedded(tile.NewProject(), nil, dir, nil)
+	v, err := NewEmbedded(tile.NewProject(), dir, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -120,7 +120,7 @@ func TestImportPreviewSlots(t *testing.T) {
 			}
 			dst := tile.NewProject()
 			dst.Palette = tc.primary
-			v, err := NewEmbedded(dst, nil, lib.Dir, nil)
+			v, err := NewEmbedded(dst, lib.Dir, nil)
 			if err != nil {
 				t.Fatal(err)
 			}

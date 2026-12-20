@@ -124,10 +124,49 @@ func TestFrameSheetAndGroups(t *testing.T) {
 	if !reflect.DeepEqual(p, original) || ns.Groups[0].Bounds().Min != image.Pt(1, 1) || len(ns.Cells) != 12 || !ns.Groups[0].PoseOnly || ns.Cells[5] != s.Cells[0] {
 		t.Fatal("bounds changed identities", ns)
 	}
-	if _, err := ns.GroupFrames(r, image.Pt(1, 1), "Walk"); err == nil {
-		t.Fatal("duplicate batch")
+	if _, err := ns.GroupFrames(r, image.Pt(1, 1), "walk"); err != DuplicateGroupName("Walk 1") {
+		t.Fatalf("expected the existing spelling of the conflicting frame, got %v", err)
 	}
 	if _, err := ns.GroupFrames(r, image.Pt(3, 1), "Jump"); err == nil {
 		t.Fatal("partial frame")
+	}
+}
+
+func TestFrameGridMatchesGroupFrames(t *testing.T) {
+	full := image.Rect(0, 0, 6, 4)
+	for _, tc := range []struct {
+		name    string
+		region  image.Rectangle
+		frame   image.Point
+		padding int
+		want    image.Point
+	}{
+		{"whole", full, full.Size(), 0, image.Pt(1, 1)},
+		{"multiple", full, image.Pt(2, 2), 0, image.Pt(3, 2)},
+		{"uneven width", full, image.Pt(4, 2), 0, image.Point{}},
+		{"uneven height", full, image.Pt(2, 3), 0, image.Point{}},
+		{"zero width", full, image.Pt(0, 1), 0, image.Point{}},
+		{"outside", image.Rect(1, 0, 7, 4), image.Pt(1, 1), 0, image.Point{}},
+		{"padded end", full, image.Pt(2, 2), 1, image.Point{}},
+		{"before padding", image.Rect(1, 2, 5, 4), image.Pt(2, 1), 1, image.Pt(2, 2)},
+		{"above padding", image.Rect(2, 1, 6, 3), image.Pt(2, 2), 1, image.Pt(2, 1)},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s := Sheet{Columns: 6, Rows: 4, Padding: tc.padding}
+			grid, ok := s.FrameGrid(tc.region, tc.frame)
+			if grid != tc.want || ok != (tc.want != image.Point{}) {
+				t.Fatalf("grid %v, valid %v", grid, ok)
+			}
+			batch, err := s.GroupFrames(tc.region, tc.frame, "Walk")
+			if (err == nil) != ok || len(batch) != grid.X*grid.Y {
+				t.Fatalf("groups %v, error %v", batch, err)
+			}
+			for i, g := range batch {
+				want := tc.region.Min.Add(image.Pt(i%grid.X*tc.frame.X, i/grid.X*tc.frame.Y))
+				if g.Bounds().Min != want || g.Bounds().Size() != tc.frame {
+					t.Fatalf("frame %d: %v", i, g)
+				}
+			}
+		})
 	}
 }

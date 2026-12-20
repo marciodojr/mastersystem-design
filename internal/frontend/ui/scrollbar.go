@@ -18,13 +18,19 @@ func (bar Scrollbar) along(point image.Point) int {
 
 // LayoutScrollbar computes a thumb for the visible extent and scroll range.
 func LayoutScrollbar(track image.Rectangle, vertical bool, visible, limit, offset int) Scrollbar {
+	return LayoutScrollbarWithMinThumb(track, vertical, visible, limit, offset, 24)
+}
+
+// LayoutScrollbarWithMinThumb lets short tracks leave room for dragging.
+func LayoutScrollbarWithMinThumb(track image.Rectangle, vertical bool, visible, limit, offset, minThumb int) Scrollbar {
+	minThumb = max(1, minThumb)
 	bar := Scrollbar{Track: track, vertical: vertical, limit: limit}
-	if bar.limit <= 0 || bar.along(track.Size()) <= 24 {
+	if bar.limit <= 0 || bar.along(track.Size()) <= minThumb {
 		bar.limit = 0
 		return bar
 	}
 	length := bar.along(track.Size())
-	thumbLength := max(24, length*visible/(visible+bar.limit))
+	thumbLength := max(minThumb, length*visible/(visible+bar.limit))
 	start := min(max(0, offset), limit) * (length - thumbLength) / bar.limit
 	bar.Thumb = track
 	if vertical {

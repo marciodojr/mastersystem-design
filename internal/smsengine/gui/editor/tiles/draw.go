@@ -51,6 +51,10 @@ func (editor *editor) Draw(screen *ebiten.Image) {
 		editor.drawPaletteDialog(screen, layout)
 	} else if editor.confirmDialog.Open {
 		theme.DrawConfirmDialog(screen, editor.face, editor.confirmDialog)
+		if editor.sheet != nil && editor.sheet.pendingPrefix != nil {
+			editor.drawSliceNames(screen, editor.confirmDialog.Dialog.Body)
+			ui.Hint(screen, editor.confirmDialog.Dialog.Cancel, tileLabels["prefix_cancel"])
+		}
 	}
 }
 
@@ -105,6 +109,6 @@ func (editor *editor) drawRail(screen *ebiten.Image, rail image.Rectangle, curso
 	if editor.importArtwork != nil {
 		bounds := ImportButton(rail)
 		theme.DrawActionButtonWithIcon(screen, editor.face, bounds, ImportLabel("tool"), "Import", ui.SelectionState(importing, cursor.In(bounds)))
-		ui.Hint(screen, bounds, editor.importArtworkHint(ImportHint("tool")))
+		ui.Hint(screen, bounds, editor.importArtworkHint())
 	}
 }

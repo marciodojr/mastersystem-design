@@ -28,7 +28,7 @@ type Host struct {
 	Button     func(*ebiten.Image, image.Rectangle, string, bool)
 	Short      func(string, int) string
 	Viewport   func(ui.CanvasPanel, int) (image.Point, ui.CanvasContent)
-	Graphics   func() (tile.Project, [][]int)
+	Graphics   func() tile.Project
 	Palette    func(tile.Project) [tile.Colors]byte
 }
 

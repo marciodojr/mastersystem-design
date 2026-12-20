@@ -18,7 +18,7 @@ const (
 	MaxTiles = 512
 	// Logical sheet positions can exceed VRAM. Only the exporter assigns
 	// hardware slots, after removing unused and matching artwork.
-	maxArtworkSlots = 65536
+	maxArtworkSlots = MaxSheetCells
 )
 
 // PalettePair holds the resolved Mode 4 banks in CRAM order.

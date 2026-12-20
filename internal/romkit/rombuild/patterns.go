@@ -66,15 +66,6 @@ func (m Manifest) PlanPatterns(allocate string, order, cleanup bool) (PatternPla
 	}
 	slots := g.Catalog.Slots
 	plan.Fixed = m.fixedSlots(slots)
-	// Room previews also refer to slot numbers. Keep those positions stable.
-	for _, row := range m.TileLayout {
-		for _, slot := range row {
-			if slot < 0 || slot >= len(plan.Before) {
-				return plan, fmt.Errorf("unknown preview slot %d", slot)
-			}
-			plan.Fixed = max(plan.Fixed, slot+1)
-		}
-	}
 	used := map[tile.TileID]bool{}
 	for _, room := range append([]Room{m.primaryRoom()}, m.Rooms...) {
 		for _, row := range room.Tilemap {

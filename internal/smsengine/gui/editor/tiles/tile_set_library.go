@@ -280,7 +280,6 @@ func (editor *editor) importLibraryTileSet(name string, entry assetlibrary.Entry
 	}
 	sets := editor.project.Catalog.Sets
 	editor.chooseSet(sets[len(sets)-1].ID)
-	editor.showRoom = false
 	editor.setLibrary.open = false
 	editor.markDirty()
 	return nil

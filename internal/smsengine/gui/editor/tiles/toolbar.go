@@ -120,7 +120,7 @@ func (e *editor) toolbarHint(a tileAction, l editorLayout) string {
 			a.label = tileLabels[a.id+"_sheet"]
 		}
 	}
-	if a.command == tileModeEditor.commandID("fit") && !e.showRoom && e.sheet != nil {
+	if a.command == tileModeEditor.commandID("fit") && e.sheet != nil {
 		size, view := e.region().bounds().Size(), l.panel.Viewport.Size()
 		if size.X > view.X || size.Y > view.Y {
 			a.label = strings.ReplaceAll(tileLabels["fit_pan"], "{pan}", interaction.Gesture("canvas.pan").Label())
@@ -371,7 +371,7 @@ func (e *editor) toolbarShortcut(l editorLayout, pressed func(interaction.Shortc
 		for _, op := range browserOps {
 			cmd := "tile.browser." + op.id
 			if pressed(interaction.Shortcut(cmd)) {
-				if !e.showRoom && !e.gesture.Active() {
+				if !e.gesture.Active() {
 					switch {
 					case op.id == "copy" && e.art.selection.Empty():
 						e.report(tileLabels["copy_select"], false)

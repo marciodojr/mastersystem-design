@@ -1,11 +1,13 @@
 package tiles
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 
 	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/projectassets"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 )
 
 type tileRemoval struct {
@@ -28,7 +30,7 @@ func (editor *editor) confirmRemoval() {
 	if len(slots) > 0 {
 		prompt.Message += " " + tileLabels["removal_warning"]
 	}
-	editor.confirmDialog.Show(prompt)
+	editor.confirmDialog.ShowWrapped(prompt, editor.face, editor.size)
 	editor.report(removal.label+interaction.ConfirmationHelp(" · {confirm} removes · {cancel} cancels"), false)
 }
 
@@ -42,7 +44,10 @@ func (editor *editor) CancelRemoval() {
 }
 
 func (editor *editor) removeTiles(slots []int) error {
-	plan, err := projectassets.PlanRemoval(editor.project, slots, editor.previewLayout)
+	plan, err := projectassets.PlanRemoval(editor.project, slots)
+	if errors.Is(err, tile.ErrLastTileSlot) {
+		return errors.New(tileLabels["last_tile_slot"])
+	}
 	if err != nil {
 		return err
 	}
@@ -51,7 +56,7 @@ func (editor *editor) removeTiles(slots []int) error {
 			return err
 		}
 	}
-	editor.project, editor.previewLayout = plan.Project, plan.Preview
+	editor.project = plan.Project
 	if selected, survives := plan.Slot(editor.selectedTile); survives {
 		editor.selectedTile = selected
 	} else {

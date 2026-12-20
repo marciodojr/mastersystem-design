@@ -57,7 +57,7 @@ func TestWorkspaceTileSessionLifetime(t *testing.T) {
 	}
 	click(w.DialogLayout().Cancel)
 	click(dialog.Cancel)
-	project, _ := w.tiles.Snapshot()
+	project := w.tiles.Snapshot()
 	if w.tiles != first || !first.Active() || project.Tiles[0][0] != 3 {
 		t.Fatal("cancel lost the active edit")
 	}

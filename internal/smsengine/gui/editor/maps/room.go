@@ -657,7 +657,7 @@ func (w *Editor) DrawRoom(screen *ebiten.Image) {
 		ui.Hint(screen, layout.CreateButton(), "Create a map for this room")
 		return
 	}
-	graphics, _ := w.Graphics()
+	graphics := w.Graphics()
 	if room.strokeProject != nil {
 		graphics = *room.strokeProject
 	}

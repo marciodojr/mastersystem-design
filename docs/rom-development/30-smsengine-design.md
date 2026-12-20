@@ -10,7 +10,7 @@ The project provides two executables. `smsengine` imports both the CLI and GUI a
 |---|---|---|
 | `smsbuild` | Build and Build & Play | `smsengine rom build [-o output.sms] project.json` |
 | `smsbuild -asset-declarations` | Generate IDE declarations on request | `smsengine project declarations project.json` writes Go source to stdout |
-| `smstile` | Tiles view with room preview, generation and library | `smsengine project open <folder>` → **Tiles** |
+| `smstile` | Tiles sheet editor, Generator with sample room and Library | `smsengine project open <folder>` → **Tiles** |
 | `smssound` | Sound view with preview, generation, saved batches and library | `smsengine project open <folder>` → **Sound** |
 | `smsasset` | Library installation and candidate generation | `smsengine tilesets generate` and `smsengine sounds generate` accept seed, count and output options. `smsengine library install <directory>` copies the catalog |
 
