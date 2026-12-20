@@ -53,41 +53,47 @@ func TestSharedSearchHistoryAcrossModes(t *testing.T) {
 	v.selectMode(tileModeLibrary)
 	p := &v.setLibrary
 	p.entries = []assetlibrary.Entry{{Name: "Forest"}, {Name: "Town"}}
-	p.search()
-	focus(v.layout().inspector.Min.Add(image.Pt(30, 54)))
-	if !session.NextIsSearch(false) || p.query != "" {
+	v.applyBrowserSearch(&p.browse)
+	focus(v.layout().setSearch().Min.Add(image.Pt(10, 10)))
+	if !session.NextIsSearch(false) || p.browse.query != "" {
 		t.Fatal("switching modes should retain the timeline and separate field values")
 	}
 	typeText("F")
 	typeText("or")
-	if p.query != "For" || len(p.matches) != 2 {
+	if p.browse.query != "For" || len(p.matches) != 2 {
 		t.Fatal("typing should update only the field")
 	}
-	p.delay.Schedule(time.Now(), 0)
+	p.browse.delay.Schedule(time.Now(), 0)
 	input(image.Point{}, interaction.Input{})
 	if len(p.matches) != 1 || p.matches[0].Name != "Forest" {
 		t.Fatal("library filter")
 	}
 	input(image.Point{}, interaction.Input{Primary: true, Keys: []string{"V"}, Text: []rune("xx")})
 	restore(false)
-	if p.delay.Due(time.Now().Add(time.Hour)) {
+	if p.browse.delay.Due(time.Now().Add(time.Hour)) {
 		t.Fatal("undo left stale library work")
 	}
-	if p.query != "For" || p.searchInput.Caret() != 3 || len(p.matches) != 1 || session.Dirty(history.Tiles) {
+	if p.browse.query != "For" || p.browse.search.Caret() != 3 || len(p.matches) != 1 || session.Dirty(history.Tiles) {
 		t.Fatal("library undo did not refresh matches")
 	}
 	restore(true)
-	if p.query != "Forxx" || p.searchInput.Caret() != 5 || len(p.matches) != 0 || session.Dirty(history.Tiles) {
-		t.Fatal("library redo", p.query)
+	if p.browse.query != "Forxx" || p.browse.search.Caret() != 5 || len(p.matches) != 0 || session.Dirty(history.Tiles) {
+		t.Fatal("library redo", p.browse.query)
+	}
+	if got := p.browse.clearSearchHint(); got != tileLabels["library_clear_search"] {
+		t.Fatal("no way to recover from a missing match", got)
 	}
 	v.selectMode(tileModeEditor)
+	if got := p.browse.clearSearchHint(); got != "" {
+		t.Fatal("unfocused search advertised Escape", got)
+	}
 	focus(search)
 	if v.browser.sheets.query != "Def" {
 		t.Fatal("editor query lost")
 	}
 	restore(false)
 	restore(false)
-	if p.query != "" || b.query != "Def" || !v.SearchFocused() {
+	if p.browse.query != "" || b.query != "Def" || !v.SearchFocused() {
 		t.Fatal("library step changed editor filter or focus")
 	}
 	restore(false)

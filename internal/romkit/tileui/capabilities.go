@@ -22,7 +22,7 @@ const (
 	TileCanvas         Panel = "tile_canvas"
 	TilePalette        Panel = "tile_palette"
 	TileBrowser        Panel = "tile_browser"
-	RoomPreview        Panel = "room_preview"
+	GeneratorCanvas    Panel = "generator_canvas"
 	GenerationControls Panel = "generation_controls"
 	CandidateBrowser   Panel = "candidate_browser"
 	TilesetPreview     Panel = "tileset_preview"
@@ -37,7 +37,7 @@ func (scope Scope) Panels() Panels {
 	case Editor:
 		return Panels{TileCanvas, TilePalette, TileBrowser}
 	case Generator:
-		return Panels{RoomPreview, GenerationControls, CandidateBrowser}
+		return Panels{GeneratorCanvas, GenerationControls, CandidateBrowser}
 	case Library:
 		return Panels{TilesetPreview, TilesetLibrary, TileBrowser}
 	}
@@ -81,9 +81,9 @@ func (scope Scope) Commands() []string {
 		}
 		return ids
 	case Generator:
-		return []string{"room", "single", "repeat", "collection", "minus", "fit", "plus", "grid"}
+		return []string{"stamp", "erase", "pick", "clear", "create", "minus", "fit", "plus", "grid"}
 	case Library:
-		return []string{"sort", "list", "minus", "plus"}
+		return []string{"fit", "grid", "edges", "minus", "plus"}
 	case Browser:
 		return []string{"cut", "copy", "paste"}
 	}

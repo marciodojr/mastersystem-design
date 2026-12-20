@@ -7,6 +7,7 @@ import (
 	"slices"
 
 	"github.com/marciodojr/mastersystem-design/internal/romkit/actor"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/assetgen"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/projectassets"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/sound"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
@@ -14,6 +15,7 @@ import (
 )
 
 type Checkpoint struct {
+	GeneratorDraft assetgen.Draft
 	// Duplication and removal restore the active drawing on both sides of the edit.
 	ActiveSheet       tile.SetID
 	RestoreSheetFocus bool

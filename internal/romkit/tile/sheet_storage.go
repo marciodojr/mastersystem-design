@@ -96,6 +96,11 @@ func (p *Project) AllocateSheet(id SetID, cells []SheetCell) error {
 
 // NewSheet creates a full-screen drawing with the first unused numbered name.
 func (p *Project) NewSheet() (SetID, error) {
+	return p.SizeSheet(0, p.NextSheetName(), 32, 24, 0)
+}
+
+// NextSheetName previews the same name for generated and blank drawings.
+func (p Project) NextSheetName() string {
 	p.EnsureCatalog()
 	used := make(map[string]bool, len(p.Catalog.Sets))
 	for _, set := range p.Catalog.Sets {
@@ -104,7 +109,7 @@ func (p *Project) NewSheet() (SetID, error) {
 	for i := 1; ; i++ {
 		name := fmt.Sprintf("Tile set %02d", i)
 		if !used[strings.ToLower(name)] {
-			return p.SizeSheet(0, name, 32, 24, 0)
+			return name
 		}
 	}
 }

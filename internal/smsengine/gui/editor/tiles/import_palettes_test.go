@@ -4,6 +4,7 @@ import (
 	"image"
 	"image/color"
 	"reflect"
+	"slices"
 	"testing"
 
 	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
@@ -25,8 +26,8 @@ func TestReviewLibraryCardOpensSavedSheet(t *testing.T) {
 	defer v.Dispose()
 	v.selectMode(tileModeLibrary)
 	p := &v.setLibrary
-	p.query = "Review · Furniture"
-	p.search()
+	p.browse.query = "Review · Furniture"
+	v.applyBrowserSearch(&p.browse)
 	if len(p.matches) != 1 {
 		t.Fatalf("expected one Furniture publication, got %d", len(p.matches))
 	}
@@ -36,8 +37,8 @@ func TestReviewLibraryCardOpensSavedSheet(t *testing.T) {
 		t.Fatal(err)
 	}
 	p.cache[entry.ID] = card
-	if card.groups != 6 || card.sheet == nil || card.sheet.Bounds().Size() != image.Pt(192, 128) {
-		t.Fatal("gallery lost the 24 × 16 layout")
+	if card.columns != 24 || card.rows != 16 || card.sheet == nil || card.sheet.Bounds().Size() != image.Pt(192, 128) {
+		t.Fatal("browser lost the 24 × 16 layout")
 	}
 	v.selectLibraryTileSet(entry)
 	before := p.preview.Clone()
@@ -51,7 +52,7 @@ func TestReviewLibraryCardOpensSavedSheet(t *testing.T) {
 	bounds := image.Rect(0, 0, 270, 140)
 	for _, mode := range []int{1, 2, 0, 2} {
 		v.cursor = image.Pt(mode*90+10, 10)
-		if !v.libraryComparison(nil, bounds, true) || p.comparison.mode != mode || p.comparison.image.Bounds().Size() != image.Pt(192, 128) {
+		if !v.libraryComparison(nil, bounds, true) || p.comparison.mode != mode || p.comparison.textures[0].image.Bounds().Size() != image.Pt(192, 128) {
 			t.Fatal("missing full sheet", mode)
 		}
 		if mode != 2 && p.comparison.changed != 0 || mode == 2 && p.comparison.changed != 384 {
@@ -149,7 +150,7 @@ func TestImportPreviewSlots(t *testing.T) {
 			}
 			checkAdjacentSlots(t, v.project, [2][16]byte{tc.primary, tc.alternate})
 			local := v.project.SetForSlot(1)
-			if local.PreviewPaletteIDs != [2]string{} || local.PaletteIDs[0] == 0 || local.ID == 1 || v.project.Tiles[1] != tc.pixels || v.mapBank(0) != tc.primary || v.mapBank(1) != tc.alternate {
+			if local.PreviewPaletteIDs != [2]string{} || local.PaletteIDs[0] == 0 || local.PaletteIDs[1] == 0 || local.ID == 1 || v.project.Tiles[1] != tc.pixels || v.mapBank(0) != tc.primary || v.mapBank(1) != tc.alternate {
 				t.Fatal("import changed indices, preview references or map colors")
 			}
 			if tc.name == "Both" {
@@ -181,6 +182,79 @@ func checkAdjacentSlots(t *testing.T, project tile.Project, banks [2][16]byte) {
 			if frame.RGBAAt(slot*8+i%8, i/8) != tilepreview.Color(bank[index]) {
 				t.Fatalf("slot %d pixel %d", slot, i)
 			}
+		}
+	}
+}
+
+func TestFurnitureLibraryRoundTrip(t *testing.T) {
+	dir := t.TempDir() + "/library"
+	if err := library.Install(dir); err != nil {
+		t.Fatal(err)
+	}
+	open := func(name string) *View {
+		t.Helper()
+		v, err := NewEmbedded(tile.NewProject(), dir, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(v.Dispose)
+		v.selectMode(tileModeLibrary)
+		for _, entry := range v.setLibrary.entries {
+			if entry.Name == name {
+				v.selectLibraryTileSet(entry)
+				v.applyLibraryAction()
+				if v.failed || v.mode() != tileModeEditor {
+					t.Fatal("import", v.status)
+				}
+				return v
+			}
+		}
+		t.Fatalf("missing publication %q", name)
+		return nil
+	}
+	source := open("Review · Furniture")
+	id := source.activeSet().ID
+	want, err := source.project.SheetPixels(id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	layout, _ := source.project.SheetFor(id)
+	names := []string{"Bookcase", "Clock", "Wardrobe", "Chest", "Fern", "Writing desk"}
+	if len(layout.Groups) != len(names) {
+		t.Fatal(layout.Groups)
+	}
+	for i, group := range layout.Groups {
+		if group.Name != names[i] {
+			t.Fatal(group)
+		}
+	}
+	pair := source.artworkPair(source.activeSet())
+	source.selectMode(tileModeLibrary)
+	source.selectLibrarySource(true)
+	source.setLibrary.name = "Parlor"
+	source.applyLibraryAction()
+	source.applyLibraryAction()
+	if source.failed {
+		t.Fatal(source.status)
+	}
+	edited := slices.Clone(want)
+	edited[0][0] ^= 1
+	source.project, err = source.project.EditSheet(id, edited)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"Parlor", "Review · Furniture"} {
+		v := open(name)
+		set := v.activeSet()
+		sheet, _ := v.project.SheetFor(set.ID)
+		pixels, err := v.project.SheetPixels(set.ID)
+		if err != nil || !slices.Equal(want, pixels) || !reflect.DeepEqual(layout.Groups, sheet.Groups) ||
+			sheet.Columns != 24 || sheet.Rows != 16 || v.artworkPair(set) != pair {
+			t.Fatalf("%s changed after editing the source: %v", name, err)
+		}
+		before := v.Snapshot()
+		if _, err := v.project.SizeSheet(set.ID, name, 1, 1, 0); err == nil || !reflect.DeepEqual(before, v.Snapshot()) {
+			t.Fatal("crop through a group must be rejected without changing the sheet")
 		}
 	}
 }

@@ -11,6 +11,7 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/assetlibrary"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
 )
 
 func testArtwork(t *testing.T) *editor {
@@ -161,18 +162,28 @@ func TestCandidateStagingAndLibrary(t *testing.T) {
 	if !reflect.DeepEqual(original, e.generation.candidates) {
 		t.Fatal("changed batch")
 	}
-	e.tileLimit = func() int { return 6 }
-	e.addCandidates(true)
-	if !reflect.DeepEqual(e.project, start.Project) || e.dirty {
-		t.Fatal("partial addition")
+	e.createGenerated()
+	if !e.failed || !reflect.DeepEqual(e.project, start.Project) || e.dirty {
+		t.Fatal("empty draft created a set")
 	}
-	e.tileLimit = nil
-	e.generation.chosen[2] = true
-	e.addCandidates(false)
-	if len(e.project.Tiles) != 5+2*len(original[0].Tiles) {
-		t.Fatal("multi-add")
+	e.generation.selectVariation(2, true)
+	e.startStamp(image.Pt(3, 3))
+	e.generation.stroke.Release()
+	e.createGenerated()
+	if e.failed || len(e.project.Tiles) != 5 || e.sheet.layout.Columns != 2 || e.sheet.layout.Rows != 1 {
+		t.Fatal("variations should form one stored strip", e.status)
 	}
-	if err := e.tileSets.PublishTileSet("Sample", e.project.CopySet(1)); err != nil {
+	set := e.activeSet()
+	colors := e.artworkPair(set)
+	pixels, err := e.project.SheetPixels(set.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stamp, _, err := tilemap.SheetStamp(e.project, set.ID, image.Rect(0, 0, 2, 1), tile.Identity, nil, false, false)
+	if err != nil || stamp.Size != image.Pt(2, 1) || len(stamp.Cells) != 2 {
+		t.Fatal("cannot place generated set", err)
+	}
+	if err := e.tileSets.PublishTileSetWithPalettes("Sample", e.project.CopySetWithSheet(set.ID), colors); err != nil {
 		t.Fatal(err)
 	}
 	e.selectMode(tileModeLibrary)
@@ -183,6 +194,10 @@ func TestCandidateStagingAndLibrary(t *testing.T) {
 	}
 	if e.selectedTile != before || e.mode() != tileModeEditor || e.sheet == nil || len(e.art.slots) == 0 || e.project.SetForSlot(before).LibraryID == "" {
 		t.Fatal("import")
+	}
+	got, err := e.project.SheetPixels(e.activeSet().ID)
+	if err != nil || !reflect.DeepEqual(got, pixels) || e.artworkPair(e.activeSet()) != colors {
+		t.Fatal("library round trip lost generated artwork", err)
 	}
 }
 

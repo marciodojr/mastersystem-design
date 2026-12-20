@@ -35,7 +35,6 @@ func TestSheetStroke(t *testing.T) {
 		t.Fatal("cancel changed project")
 	}
 	stroke := func() { v.startStroke(image.Pt(6, 5), false); v.dragStroke(image.Pt(9, 5)); v.gesture.Release() }
-	v.tileLimit = func() int { return 0 }
 	stroke()
 	if v.confirmDialog.Open || v.sheet.pending != nil {
 		t.Fatal("painting must not prompt")

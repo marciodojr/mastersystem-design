@@ -71,9 +71,6 @@ func generateTileModes(data []byte) ([]byte, error) {
 		seen[control.ID] = true
 		scope := tileui.Scope(control.ID)
 		content := control.Canvas.Content
-		if scope == tileui.Library {
-			content = control.Canvas.Component
-		}
 		parts := tileui.Panels{Canvas: tileui.Panel(content), Inspector: tileui.Panel(control.Inspector)}
 		height := 0
 		if control.Bottom != nil {
@@ -86,18 +83,11 @@ func generateTileModes(data []byte) ([]byte, error) {
 		if err := scope.ValidatePanels(parts); err != nil {
 			return nil, err
 		}
-		canvas := ""
-		if scope == tileui.Library {
-			if control.Canvas != (canvasUse{Component: content}) {
-				return nil, fmt.Errorf("Library gallery %q cannot use canvas content %q or scrollbars", content, control.Canvas.Content)
-			}
-		} else {
-			expression, err := control.Canvas.expression(content)
-			if err != nil {
-				return nil, fmt.Errorf("Tile Editor mode %q component %q: %w", scope, control.Canvas.Component, err)
-			}
-			canvas = "Canvas:" + expression + ","
+		expression, err := control.Canvas.expression(content)
+		if err != nil {
+			return nil, fmt.Errorf("Tile Editor mode %q component %q: %w", scope, control.Canvas.Component, err)
 		}
+		canvas := "Canvas:" + expression + ","
 		fmt.Fprintf(&source, "{Mode:%s, Icon:%s, Label:%q, Hint:%q, %s Content:%q, Inspector:%q, Bottom:%q, BottomHeight:%d},\n",
 			mode, icon, control.Label, control.Hint, canvas, parts.Canvas, parts.Inspector, parts.Bottom, height)
 	}
@@ -117,7 +107,7 @@ func generateTileModes(data []byte) ([]byte, error) {
 			if err != nil {
 				return nil, err
 			}
-			if ids[a.ID] || !slices.Contains(strings.Fields("Pencil Erase Pick FillSelection Line Wand Sel PixelSelection TileSelection Grid Tiles Clear Swap Shift flip_horizontal flip_vertical rotate_left rotate_right - Fit + Room Tile Tiled Set Sort View"), a.Icon) || strings.TrimSpace(a.Label) == "" {
+			if ids[a.ID] || !slices.Contains(strings.Fields("Pencil Erase Pick FillSelection Line Wand Sel PixelSelection TileSelection Grid Tiles Clear Stamp Delete Swap Shift flip_horizontal flip_vertical rotate_left rotate_right - Fit + Room Tile Tiled Set"), a.Icon) || strings.TrimSpace(a.Label) == "" {
 				return nil, fmt.Errorf("invalid %s action %q", name, a.ID)
 			}
 			ids[a.ID] = true

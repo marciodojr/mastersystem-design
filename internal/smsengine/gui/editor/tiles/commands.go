@@ -2,7 +2,6 @@ package tiles
 
 import (
 	"errors"
-	"image"
 
 	"github.com/marciodojr/mastersystem-design/internal/command"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
@@ -28,12 +27,14 @@ func (e *editor) registerCommands() error {
 	focused := func() bool {
 		return e.state == active && !e.changes.Delivering() && !e.confirmDialog.Open && e.setName == nil && e.removal == nil && !e.docks[e.mode()].resizing
 	}
-	ready := func() bool { return focused() && !e.gesture.Active() }
+	ready := func() bool { return focused() && !e.gesture.Active() && !e.generation.stroke.Active() }
 	add := func(mode tileMode, id string, run func(*editorLayout)) {
 		definitions = append(definitions, tileCommand{
-			ID:      mode.commandID(id),
-			Enabled: func() bool { return e.mode() == mode && ready() },
-			Run:     func(l *editorLayout) error { run(l); return nil },
+			ID: mode.commandID(id),
+			Enabled: func() bool {
+				return e.mode() == mode && ready() && (mode != tileModeLibrary || len(e.setLibrary.comparison.set.Cells) > 0)
+			},
+			Run: func(l *editorLayout) error { run(l); return nil },
 		})
 	}
 	for id := range e.module.tools {
@@ -41,19 +42,13 @@ func (e *editor) registerCommands() error {
 			ID:      tileModeEditor.commandID(id),
 			Enabled: func() bool { return e.mode() == tileModeEditor && focused() && !e.HasTextFocus() },
 			Run: func(*editorLayout) error {
-				if e.tool != id {
-					e.cancelStroke()
+				// Cancelling a drag restores its prior selection. Clear it afterwards
+				// so the newly activated tool starts with the whole sheet available.
+				e.cancelStroke()
+				if e.tool != id || (id != "select" && id != "select_tiles") {
+					e.art.clearSelection()
 				}
-				pixelTool := id == "select" || id == "wand"
-				if (pixelTool && e.art.step == 8) || (id == "select_tiles" && e.art.step == 1) {
-					e.art.selectionSource = selectionSource{}
-					e.art.selection = image.Rectangle{}
-					e.art.mask = nil
-					e.art.step = 0
-				}
-				if pixelTool || id == "select_tiles" {
-					e.tileSelection = id == "select_tiles"
-				}
+				e.tileSelection = id == "select_tiles"
 				e.tool = id
 				return nil
 			},
@@ -100,53 +95,59 @@ func (e *editor) registerCommands() error {
 			Run: func(*editorLayout) error { e.applyPixels(id); return nil },
 		})
 	}
-	addOverlay := func(id string, available func(editorLayout) bool, hidden *bool) {
+	addOverlay := func(mode tileMode, id string, available func(editorLayout) bool, hidden *bool) {
 		definitions = append(definitions, tileCommand{
-			ID:      tileModeEditor.commandID(id),
-			Enabled: func() bool { return e.mode() == tileModeEditor && ready() && available(e.layout()) },
+			ID:      mode.commandID(id),
+			Enabled: func() bool { return e.mode() == mode && ready() && available(e.layout()) },
 			Run: func(*editorLayout) error {
 				*hidden = !*hidden
 				return nil
 			},
 		})
 	}
-	addOverlay("grid", editorLayout.pixelGridAvailable, &e.gridHidden)
-	addOverlay("edges", editorLayout.tileBoundariesAvailable, &e.edgesHidden)
+	addGuides := func(mode tileMode, guides *sheetGuides) {
+		addOverlay(mode, "grid", editorLayout.pixelGridAvailable, &guides.gridHidden)
+		addOverlay(mode, "edges", editorLayout.tileBoundariesAvailable, &guides.edgesHidden)
+	}
+	addGuides(tileModeEditor, &e.sheetGuides)
+	addGuides(tileModeLibrary, &e.setLibrary.sheetGuides)
 	add(tileModeEditor, "swap", func(*editorLayout) {
 		e.selectedColor, e.secondary = e.secondary, e.selectedColor
 		e.colors.bank, e.colors.secondaryBank = e.colors.secondaryBank, e.colors.bank
 	})
 
-	for _, id := range []string{"room", "single", "repeat", "collection"} {
-		add(tileModeGenerator, id, func(*editorLayout) {
-			e.generation.view = id
-			e.generation.fitPreview()
+	for _, id := range []string{"stamp", "erase", "pick"} {
+		add(tileModeGenerator, id, func(*editorLayout) { e.generation.tool = id })
+	}
+	for _, id := range []string{"clear", "create"} {
+		definitions = append(definitions, tileCommand{
+			ID:      tileModeGenerator.commandID(id),
+			Enabled: func() bool { return e.mode() == tileModeGenerator && ready() && len(e.generation.draft) > 0 },
+			Run: func(*editorLayout) error {
+				if id == "create" {
+					e.createGenerated()
+				} else {
+					before := e.generation.draft
+					e.generation.draft = nil
+					e.generation.fitPreview()
+					e.commitDraft(before)
+				}
+				return nil
+			},
 		})
 	}
 	add(tileModeGenerator, "grid", func(*editorLayout) { e.generation.grid = !e.generation.grid })
 	add(tileModeGenerator, "fit", func(*editorLayout) { e.generation.fitPreview() })
+	add(tileModeLibrary, "fit", func(*editorLayout) { e.setLibrary.previewNavigation = previewNavigation{} })
 	add(tileModeEditor, "fit", func(l *editorLayout) { e.zoomCanvas(*l, 0) })
 	for _, zoom := range []struct {
 		id    string
 		delta int
 	}{{"minus", -1}, {"plus", 1}} {
 		add(tileModeEditor, zoom.id, func(l *editorLayout) { e.zoomCanvas(*l, zoom.delta) })
-		add(tileModeGenerator, zoom.id, func(l *editorLayout) { e.generation.zoomPreview(l.panel.Viewport, zoom.delta) })
-		add(tileModeLibrary, zoom.id, func(*editorLayout) {
-			p := &e.setLibrary
-			p.scale = min(3, max(-1, p.scale+zoom.delta))
-			p.listStart = 0
-		})
+		add(tileModeGenerator, zoom.id, func(l *editorLayout) { e.generation.zoomPreview(l.panel, e.cursor, zoom.delta) })
+		add(tileModeLibrary, zoom.id, func(l *editorLayout) { e.setLibrary.zoomPreview(l.panel, e.cursor, zoom.delta) })
 	}
-	add(tileModeLibrary, "sort", func(*editorLayout) {
-		e.setLibrary.reverse = !e.setLibrary.reverse
-		e.setLibrary.listStart = 0
-	})
-	add(tileModeLibrary, "list", func(*editorLayout) {
-		e.setLibrary.list = !e.setLibrary.list
-		e.setLibrary.listStart = 0
-	})
-
 	registry, err := command.New(definitions...)
 	if err != nil {
 		return err

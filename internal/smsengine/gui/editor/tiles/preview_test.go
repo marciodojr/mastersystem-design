@@ -6,33 +6,15 @@ import (
 
 	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
-	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 )
 
-func TestGeneratorRoomPreviewClampsPanAtIntegerScale(t *testing.T) {
-	area := image.Rect(10, 20, 42, 36)
-	layout := [][]int{make([]int, 8), make([]int, 8), make([]int, 8)}
-	scale := fitRoomZoom(area, layout)
-	start := roomGeometryAtZoom(area, layout, image.Point{}, scale)
-	if scale != 1 || start.Min != area.Min {
-		t.Fatalf("preview must start at the canvas origin at 1×: bounds %v, scale %d", start, scale)
-	}
-	end := roomGeometryAtZoom(area, layout, image.Pt(1000, 1000), scale)
-	if scale != 1 || end.Max != area.Max {
-		t.Fatalf("panning must reveal the far edge at 1×: bounds %v, scale %d", end, scale)
-	}
-}
-
 func TestGeneratorCanvasWheel(t *testing.T) {
+	e := commandView(t)
+	e.selectMode(tileModeGenerator)
+	p := &e.generation
 	panel := ui.CanvasPanel{Viewport: image.Rect(30, 40, 158, 168)}
-	layout := make([][]int, 16)
-	for i := range layout {
-		layout[i] = make([]int, 16)
-	}
-	var drag ui.CanvasScroll
-	zoom := 2
-	offset := image.Pt(32, 32)
-	point := image.Pt(94, 104)
+	p.previewZoom, p.previewOffset = 2, image.Pt(32, 32)
+	e.cursor = image.Pt(94, 104)
 	for _, tc := range []struct {
 		shift, ctrl bool
 		want        image.Point
@@ -40,36 +22,55 @@ func TestGeneratorCanvasWheel(t *testing.T) {
 	}{
 		{false, false, image.Pt(32, 56), 2},
 		{true, false, image.Pt(56, 56), 2},
-		{false, true, image.Point{}, 1},
+		{false, true, image.Pt(0, 0), 1},
 	} {
-		in := interaction.Input{WheelY: -1, Shift: tc.shift, Primary: tc.ctrl}
-		updateRoomScroll(in, panel, layout, &zoom, &offset, &drag, point, false, false)
-		if offset != tc.want || zoom != tc.scale {
-			t.Fatal(offset, zoom)
+		e.Events = interaction.Input{WheelY: -1, Shift: tc.shift, Primary: tc.ctrl}
+		e.draftInput(panel, false)
+		if p.previewOffset != tc.want || p.previewZoom != tc.scale {
+			t.Fatal(p.previewOffset, p.previewZoom)
 		}
+	}
+	p.previewOffset = image.Pt(1000, 1000)
+	if p.content(panel).Bounds.Max != panel.Viewport.Max {
+		t.Fatal("far edge not reachable")
 	}
 }
 
 func TestLibraryCanvasWheel(t *testing.T) {
-	e := testArtwork(t)
-	p := &e.setLibrary
+	v := navigationView(t, 848, 620, 30)
+	v.selectMode(tileModeLibrary)
+	p := &v.setLibrary
 	p.publish = true
-	p.locals = make([]tile.Project, 30)
-	l := editorLayout{canvas: image.Rect(0, 0, 640, 480)}
-	e.cursor = image.Pt(90, 60)
-	e.Events = interaction.Input{WheelY: -1}
-	e.gallery(nil, l, false)
-	if p.listStart != 1 || p.scale != 0 {
-		t.Fatal("gallery scroll")
+	v.refreshLocalTileSet()
+	b := v.activeBrowser()
+	l := v.layout()
+	v.cursor = l.browser.Min.Add(image.Pt(50, 60))
+	v.Events = interaction.Input{WheelY: -1}
+	v.updateTileSetLibrary(l, false)
+	if b.offset != 1 || b.zoom != 0 {
+		t.Fatal("library dock scroll", b.offset)
 	}
-	e.Events.Shift = true
-	e.gallery(nil, l, false)
-	if p.listStart != 1 || p.scale != 0 {
-		t.Fatal("gallery moved on horizontal input")
+	v.Events = interaction.Input{WheelY: 1, Primary: true}
+	v.updateTileSetLibrary(l, false)
+	if b.zoom != 1 || b.offset != 1 || v.browser.sheets.zoom != 0 {
+		t.Fatal("card zoom lost hovered row or changed Editor")
 	}
-	e.Events = interaction.Input{WheelY: 1, Primary: true}
-	e.gallery(nil, l, false)
-	if p.scale != 1 || p.listStart != 1 {
-		t.Fatal("gallery zoom lost hovered row", p.scale, p.listStart)
+	panel := ui.CanvasPanel{Viewport: image.Rect(30, 40, 158, 168)}
+	v.cursor = image.Pt(94, 104)
+	p.previewZoom, p.previewOffset = 32, image.Pt(32, 32)
+	v.Events = interaction.Input{WheelY: -1}
+	v.libraryCanvasInput(panel, false)
+	if p.previewOffset != image.Pt(32, 56) {
+		t.Fatal("preview scroll", p.previewOffset)
+	}
+	v.Events.Shift = true
+	v.libraryCanvasInput(panel, false)
+	if p.previewOffset != image.Pt(56, 56) {
+		t.Fatal("horizontal scroll", p.previewOffset)
+	}
+	v.Events = interaction.Input{WheelY: -1, Primary: true}
+	v.libraryCanvasInput(panel, false)
+	if p.previewZoom != 31 || b.zoom != 1 || b.offset != 1 {
+		t.Fatal("preview zoom changed dock")
 	}
 }

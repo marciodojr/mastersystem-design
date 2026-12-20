@@ -31,15 +31,17 @@ func NewModule() (*Module, error) {
 		{ID: tileui.TileCanvas, Create: func(e *editor) tilePanel { return tilePanel{draw: e.drawTileCanvas} }},
 		{ID: tileui.TilePalette, Create: func(e *editor) tilePanel { return tilePanel{draw: e.drawTileInspector, update: e.pixelInput} }},
 		{ID: tileui.TileBrowser, Create: func(e *editor) tilePanel {
-			return tilePanel{draw: e.drawTileList, dispose: func() { e.browser.cache.dispose(); e.browser.sheets.dispose() }}
+			return tilePanel{draw: e.drawTileList, dispose: e.browser.sheets.dispose}
 		}},
-		{ID: tileui.RoomPreview, Create: func(e *editor) tilePanel { return tilePanel{draw: e.drawGenerationPreview} }},
+		{ID: tileui.GeneratorCanvas, Create: func(e *editor) tilePanel {
+			return tilePanel{draw: e.drawGenerationPreview, dispose: func() { e.generation.canvas.dispose(); e.generation.ghost.dispose() }}
+		}},
 		{ID: tileui.GenerationControls, Create: func(e *editor) tilePanel {
 			return tilePanel{draw: e.drawGenerationInspector, update: e.updateGeneration}
 		}},
 		{ID: tileui.CandidateBrowser, Create: func(e *editor) tilePanel { return tilePanel{draw: e.drawCandidateBrowser} }},
 		{ID: tileui.TilesetPreview, Create: func(e *editor) tilePanel {
-			return tilePanel{draw: e.drawLibraryPreview, dispose: e.setLibrary.clearCards}
+			return tilePanel{draw: e.drawLibraryPreview, dispose: e.setLibrary.dispose}
 		}},
 		{ID: tileui.TilesetLibrary, Create: func(e *editor) tilePanel {
 			return tilePanel{draw: e.drawLibraryInspector, update: e.updateTileSetLibrary}
@@ -97,6 +99,9 @@ func (m *Module) prepare(e *editor) (*View, error) {
 	}
 	e.changes = projectassets.NewTileChanges(e.project)
 	e.changes.Subscribe(e.localTilesChanged)
+	// Library opens with an unobstructed preview. Guide choices persist
+	// independently of the drawing canvas and the selected library source.
+	e.setLibrary.sheetGuides = sheetGuides{gridHidden: true, edgesHidden: true}
 	e.selectedColor = 1
 	e.tool = "pencil"
 	e.tabs.markSaved(e.project)

@@ -66,9 +66,8 @@ func (view *View) Snapshot() tile.Project {
 // OnTilesChanged registers a read-only preview callback until Dispose.
 func (view *View) OnTilesChanged(f func(projectassets.TileChange)) { view.changes.Subscribe(f) }
 
-// SetTileChangeHandlers coordinates edits with an embedded workspace.
-func (view *View) SetTileChangeHandlers(limit func() int, remap func(projectassets.Removal) error) {
-	view.tileLimit = limit
+// SetTileRemovalHandler coordinates reference changes with an embedded workspace.
+func (view *View) SetTileRemovalHandler(remap func(projectassets.Removal) error) {
 	view.remapTiles = remap
 }
 

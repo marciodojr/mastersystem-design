@@ -31,26 +31,17 @@ func (e *editor) editSearch(in interaction.Input, field *interaction.TextInput, 
 	in.Cursor = e.cursor
 	in.Left.Clicked = clicked
 	ui.TextInputPointer(e.face, field, in, bounds, value)
-	library := field == &e.setLibrary.searchInput
-	next, captured, change := e.typing.Edit(field, in, value, 96, !library)
+	b := e.activeBrowser()
+	next, captured, change := e.typing.Edit(field, in, value, 96, true)
 	if change != nil && e.recordSearch != nil {
 		e.recordSearch(func(redo bool) {
 			e.typing.End()
 			if field == &e.groups.search {
 				e.groups.query = change.Restore(field, redo)
 				e.groups.applySearch()
-			} else if library {
-				p := &e.setLibrary
-				p.query = change.Restore(&p.searchInput, redo)
-				if p.publish {
-					return
-				}
-				p.review = false
-				p.search()
 			} else {
-				b := &e.browser.sheets
-				b.query = change.Restore(&b.search, redo)
-				b.applySearch()
+				b.query = change.Restore(field, redo)
+				e.applyBrowserSearch(b)
 			}
 		})
 	}
@@ -76,7 +67,7 @@ func (v *View) SearchFocused() bool {
 	case tileModeEditor:
 		return v.groups.search.Focused() || v.browser.sheets.search.Focused()
 	case tileModeLibrary:
-		return v.setLibrary.focus == librarySearch && v.setLibrary.searchInput.Focused()
+		return v.activeBrowser().search.Focused()
 	}
 	return false
 }

@@ -125,11 +125,17 @@ func (items tileControls) index(id string) int {
 func (editor *editor) releaseInput() {
 	editor.removalCancel = interaction.DismissClick{}
 	editor.typing.End()
-	editor.setLibrary.focus = noLibraryField
 	editor.setLibrary.nameInput.Blur()
-	editor.setLibrary.searchInput.Blur()
-	editor.generation.typing = false
-	editor.generation.field.Blur()
+	editor.setLibrary.browse.search.Blur()
+	editor.setLibrary.publishBrowser.search.Blur()
+	editor.setLibrary.pan = ui.CanvasPan{}
+	editor.setLibrary.previewScroll = ui.CanvasScroll{}
+	editor.setLibrary.inspector.drag = ui.CanvasScroll{}
+	editor.generation.blur()
+	editor.generation.stroke.Cancel()
+	editor.generation.inspector.menuID = ""
+	editor.generation.inspector.drag = ui.CanvasScroll{}
+	editor.generation.pan = ui.CanvasPan{}
 	editor.setLibrary.review = false
 	for i := range editor.docks {
 		editor.docks[i].resizing = false

@@ -20,6 +20,7 @@ func (w *workspace) Draw(screen *ebiten.Image) {
 		w.drawBrowser(screen, w.folderBrowser)
 		return
 	}
+	generatorDraft := w.tiles != nil && len(w.tiles.GeneratorDraft()) > 0
 	if w.importVisible() {
 		if w.importer.folder == "" {
 			w.DrawShell(screen, w.statusBar())
@@ -33,12 +34,12 @@ func (w *workspace) Draw(screen *ebiten.Image) {
 			}
 			importBorder(screen, focus)
 		}
-		w.DrawDialog(screen)
+		w.DrawDialog(screen, generatorDraft)
 		return
 	}
 	w.DrawShell(screen, w.statusBar())
 	w.DrawWorkspaceToolbar(screen)
-	defer w.DrawDialog(screen)
+	defer w.DrawDialog(screen, generatorDraft)
 	defer w.drawWorkspaceHistory(screen)
 
 	if active := w.activeEditor(); active != nil {

@@ -40,6 +40,9 @@ func (editor *editor) Draw(screen *ebiten.Image) {
 		}
 	}
 	editor.drawToolbar(screen, layout)
+	if editor.mode() == tileModeGenerator {
+		editor.drawGeneratorActions(screen, layout)
+	}
 	if editor.mode() == tileModeEditor {
 		editor.drawMenus(screen, layout)
 	}

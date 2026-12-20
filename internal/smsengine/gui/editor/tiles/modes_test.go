@@ -13,6 +13,9 @@ func TestModesKeepSelectionAndPreviewState(t *testing.T) {
 	if err := project.CreateSet("Second"); err != nil {
 		t.Fatal(err)
 	}
+	if err := project.EnsureSheets(); err != nil {
+		t.Fatal(err)
+	}
 	editor := editor{
 		project: project, tileSession: tileSession{selectedTile: len(project.Tiles) - 1, selectedColor: 3, zoomStep: 3},
 		dirty: true, editRevision: 4,
@@ -23,12 +26,12 @@ func TestModesKeepSelectionAndPreviewState(t *testing.T) {
 	}
 	editor.selectMode(tileModeLibrary)
 	editor.selectLibraryTileSet(editor.setLibrary.entries[0])
-	editor.setLibrary.query = "Test"
-	editor.setLibrary.search()
+	editor.setLibrary.browse.query = "Test"
+	editor.applyBrowserSearch(&editor.setLibrary.browse)
 	editor.setLibrary.name = "Custom import name"
 	editor.setLibrary.previewZoom = 6
-	editor.docks[tileModeLibrary].offset = 25
-	editor.setLibrary.focus = libraryName
+	editor.setLibrary.browse.offset = 25
+	editor.setLibrary.nameInput.Focus(editor.setLibrary.name)
 	id := editor.setLibrary.entry.ID
 	editor.selectMode(tileModeGenerator)
 	editor.generation.selected = 2
@@ -44,12 +47,12 @@ func TestModesKeepSelectionAndPreviewState(t *testing.T) {
 	}
 	editor.selectMode(tileModeLibrary)
 	panel := editor.setLibrary
-	if panel.focus != noLibraryField || panel.query != "Test" || panel.entry.ID != id ||
-		panel.name != "Custom import name" || panel.previewZoom != 6 || editor.docks[tileModeLibrary].offset != 25 {
+	if panel.nameInput.Focused() || panel.browse.query != "Test" || panel.entry.ID != id ||
+		panel.name != "Custom import name" || panel.previewZoom != 6 || editor.setLibrary.browse.offset != 25 {
 		t.Fatal("mode switches lost Library state or restored stale text focus")
 	}
 	if editor.layout().browser.Empty() {
-		t.Fatal("the Library must show its individual tile browser")
+		t.Fatal("the Library must show its tile set browser")
 	}
 	editor.setLibrary.publish = true
 	editor.selectLocalTileSet(editor.project.SetForSlot(editor.selectedTile))
@@ -57,7 +60,7 @@ func TestModesKeepSelectionAndPreviewState(t *testing.T) {
 	editor.selectMode(tileModeEditor)
 	editor.project.Tiles[editor.selectedTile][0] = 5
 	editor.selectMode(tileModeLibrary)
-	if editor.setLibrary.name != "Custom publication name" || editor.setLibrary.preview.Tiles[0][0] != 5 {
+	if editor.setLibrary.name != "Custom publication name" || editor.setLibrary.comparison.set.Patterns[0][0] != 5 {
 		t.Fatal("returning to Publish should keep the name and preview the current local set")
 	}
 }

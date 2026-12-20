@@ -1,6 +1,8 @@
 dialogs:
   width: 560
   body_height: 68
+  generator_message: Unsaved changes include the Generator draft.
+  generator_import_message: Unsaved changes include Generator and artwork import drafts.
   folder:
     title: Open folder
     confirm: Open

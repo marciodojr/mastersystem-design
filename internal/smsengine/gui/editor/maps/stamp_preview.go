@@ -4,6 +4,7 @@ import (
 	"image"
 
 	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/marciodojr/mastersystem-design/internal/edit"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
@@ -12,21 +13,7 @@ import (
 // placementOrigin snaps the group's center to the closest possible location.
 // A room-spanning axis has only one valid origin, even in a zoomed viewport.
 func (r *Room) placementOrigin(cursor image.Point) image.Point {
-	size := r.groupSize()
-	cell := r.CellSize()
-	pos := cursor.Sub(r.ContentOrigin())
-	axis := func(pixel, tiles, limit int) int {
-		if tiles == limit {
-			return 0
-		}
-		// Even spans center on a grid line. Round before subtracting the
-		// half-width so a negative origin still fails the room bounds check.
-		if tiles%2 == 0 {
-			pixel += cell / 2
-		}
-		return pixel/cell - tiles/2
-	}
-	return image.Pt(axis(pos.X, size.X, tilemap.Columns), axis(pos.Y, size.Y, tilemap.Rows))
+	return edit.StampOrigin(cursor.Sub(r.ContentOrigin()), r.CellSize(), r.groupSize(), image.Pt(tilemap.Columns, tilemap.Rows))
 }
 
 // Cache at native resolution so moving the pointer and zooming only reposition

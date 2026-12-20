@@ -145,6 +145,9 @@ func (w *workspace) Update() error {
 	}
 	// The final frame on focus loss must not dispatch editor input.
 	if !ebiten.IsFocused() {
+		if w.tiles != nil && w.tiles.CancelGeneratorStroke() {
+			w.History.Cancel(w.historyKind())
+		}
 		if a := w.importer; a != nil {
 			a.erasing = nil
 		}

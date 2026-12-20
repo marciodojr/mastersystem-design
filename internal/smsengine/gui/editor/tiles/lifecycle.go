@@ -54,12 +54,13 @@ func (v *View) Dispose() {
 	}
 	v.notify = nil
 	v.recordSearch = nil
+	v.recordDraft = nil
 	v.Deactivate()
 	v.groups.Dispose()
 	v.groups = groupBrowser{}
 	v.sheet = nil
 	v.state = disposed
-	v.tileLimit, v.remapTiles = nil, nil
+	v.remapTiles = nil
 	v.commands = command.Registry[*editorLayout]{}
 	for i := len(v.module.factories) - 1; i >= 0; i-- {
 		if release := v.panels[v.module.factories[i].ID].dispose; release != nil {
@@ -70,8 +71,19 @@ func (v *View) Dispose() {
 	v.tileSession = tileSession{}
 }
 
+// CancelGeneratorStroke abandons only an unfinished draft placement on focus loss.
+func (v *View) CancelGeneratorStroke() bool {
+	if !v.generation.stroke.Active() {
+		return false
+	}
+	v.generation.stroke.Cancel()
+	return true
+}
+
 // CancelGesture releases an unfinished canvas edit when a host modal takes input.
 func (v *View) CancelGesture() {
+	v.generation.stroke.Cancel()
+	v.generation.inspector.menuID = ""
 	v.resizeDrag = resizeDrag{}
 	v.cancelStroke()
 	v.colors.choices.open = false

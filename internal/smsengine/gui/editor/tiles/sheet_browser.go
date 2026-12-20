@@ -209,9 +209,82 @@ func (b *sheetBrowser) scrollRows(delta float64, last int) {
 	b.reveal = false
 }
 
+// Each source owns its selection and textures. Only the Editor exposes
+// editing actions. Browse and Publish must never open a project tab here.
+type sheetSource struct {
+	title, empty, verb string
+	count, active      int
+	selectAt           func(int)
+	card               func(int) (string, string, *ebiten.Image)
+	visible            func(first, end int, drawing bool)
+}
+
+func (e *editor) activeBrowser() *sheetBrowser {
+	if !e.setLibrary.open {
+		return &e.browser.sheets
+	}
+	if e.setLibrary.publish {
+		return &e.setLibrary.publishBrowser
+	}
+	return &e.setLibrary.browse
+}
+
+func (e *editor) applyBrowserSearch(b *sheetBrowser) {
+	b.applySearch()
+	if b == &e.setLibrary.browse {
+		e.setLibrary.filterEntries()
+	}
+}
+
+func (b *sheetBrowser) clearSearchHint() string {
+	if b.search.Focused() && b.applied != "" {
+		return tileLabels["library_clear_search"]
+	}
+	return ""
+}
+
+func (e *editor) sheetSource(b *sheetBrowser) sheetSource {
+	if b == &e.setLibrary.browse {
+		return e.librarySource()
+	}
+	sets := b.results(e.project.Catalog.Sets, e.editRevision)
+	id := e.activeSet().ID
+	src := sheetSource{title: tileLabels["project_sets"], empty: tileLabels["library_none"], verb: "Open ", count: len(sets), active: -1}
+	if b == &e.setLibrary.publishBrowser {
+		id = e.setLibrary.local
+		src.verb = "Preview "
+		src.selectAt = func(i int) { e.selectLocalTileSet(sets[i]) }
+	} else {
+		src.selectAt = func(i int) { e.chooseSet(sets[i].ID) }
+	}
+	for i, set := range sets {
+		if set.ID == id {
+			src.active = i
+			break
+		}
+	}
+	src.visible = func(first, end int, drawing bool) {
+		if drawing {
+			e.browser.sheets.keepVisible(sets[first:end])
+		}
+	}
+	src.card = func(i int) (string, string, *ebiten.Image) {
+		set := sets[i]
+		sheet, _ := e.project.SheetFor(set.ID)
+		return set.Name, fmt.Sprintf("%d × %d tiles", sheet.Columns, sheet.Rows), e.sheetThumbnail(set)
+	}
+	return src
+}
+
+func (b *sheetBrowser) columns(area image.Rectangle) int {
+
+	return max(1, area.Dx()/b.cardWidth())
+}
+
 // Drawing, pointer hit tests and keyboard navigation share the card grid.
 func (e *editor) sheetList(screen *ebiten.Image, l editorLayout, clicked bool) bool {
-	b := &e.browser.sheets
+	b := e.activeBrowser()
+	editing := b == &e.browser.sheets
 	search, actions := l.setSearch(), l.setActions()
 	c := e.cursor
 	captured := false
@@ -224,9 +297,9 @@ func (e *editor) sheetList(screen *ebiten.Image, l editorLayout, clicked bool) b
 		}
 		b.query, captured = e.editSearch(in, &b.search, search, clicked, b.query)
 		if b.delay.ready(time.Now(), old, b.query, in, captured) {
-			b.applySearch()
+			e.applyBrowserSearch(b)
 		}
-		if clicked && c.In(actions) {
+		if editing && clicked && c.In(actions) {
 			for i, op := range setsOps {
 				if c.In(l.setButton(i)) {
 					e.setAction(op.id)
@@ -236,21 +309,15 @@ func (e *editor) sheetList(screen *ebiten.Image, l editorLayout, clicked bool) b
 			return true
 		}
 	}
-	sets := b.results(e.project.Catalog.Sets, e.editRevision)
-	active := -1
-	id := e.activeSet().ID
-	for i, set := range sets {
-		if set.ID == id {
-			active = i
-			break
-		}
-	}
+	src := e.sheetSource(b)
+	active := src.active
+	choose := func(i int) { b.reveal = true; src.selectAt(i) }
 	area := l.browser.Inset(9)
 	area.Min.Y += 34
-	cols := max(1, area.Dx()/b.cardWidth())
+	cols := b.columns(area)
 	rows := max(1, area.Dy()/b.cardHeight())
 	width, height := area.Dx()/cols, area.Dy()/rows
-	last := max(0, (len(sets)+cols-1)/cols-rows)
+	last := max(0, (src.count+cols-1)/cols-rows)
 	if screen == nil {
 		overCards := c.In(area)
 		pointerFree := !e.Events.MouseHeld() && !e.Events.Middle.Down
@@ -272,9 +339,9 @@ func (e *editor) sheetList(screen *ebiten.Image, l editorLayout, clicked bool) b
 				}
 				row := min(rows-1, (c.Y-area.Min.Y)/height)
 				col := min(cols-1, (c.X-area.Min.X)/width)
-				anchor := min(len(sets)-1, (b.offset+row)*cols+col)
+				anchor := min(src.count-1, (b.offset+row)*cols+col)
 				b.zoom = next
-				newCols := max(1, area.Dx()/b.cardWidth())
+				newCols := b.columns(area)
 				newRows := max(1, area.Dy()/b.cardHeight())
 				b.offset = max(0, anchor/newCols-min(row, newRows-1))
 				b.reveal = false
@@ -285,14 +352,11 @@ func (e *editor) sheetList(screen *ebiten.Image, l editorLayout, clicked bool) b
 		if e.Events.WheelY != 0 && !e.Events.Primary && pointerFree && (overCards || (!captured && c.In(l.browser))) {
 			b.scrollRows(-e.Events.WheelY, last)
 		}
-		if captured {
-			return true
-		}
 		for _, key := range []interaction.Shortcut{"tile.navigate.left", "tile.navigate.right", "tile.navigate.up", "tile.navigate.down"} {
-			if e.Events.Pressed(key) && len(sets) > 0 {
-				next := sheetArrowTarget(active, len(sets), cols, key)
+			if !captured && !e.HasTextFocus() && e.Events.Pressed(key) && src.count > 0 {
+				next := sheetArrowTarget(active, src.count, cols, key)
 				if active != next {
-					e.chooseSet(sets[next].ID)
+					choose(next)
 				}
 				return true
 			}
@@ -305,27 +369,36 @@ func (e *editor) sheetList(screen *ebiten.Image, l editorLayout, clicked bool) b
 	}
 	b.offset = max(0, min(b.offset, last))
 	first := b.offset * cols
-	end := min(len(sets), first+rows*cols)
+	end := min(src.count, first+rows*cols)
 	if screen != nil {
-		e.caption(screen, box(area.Min.X, search.Min.Y, 120, 30), tileLabels["project_sets"])
+		e.caption(screen, box(area.Min.X, search.Min.Y, 120, 30), src.title)
 		theme.DrawTextInput(screen, e.face, search, b.search, b.query, tileLabels["search"], true)
 		ui.Hint(screen, search, "Filter by name, then pick a tile set")
-		e.drawSetActions(screen, l)
+		if editing {
+			e.drawSetActions(screen, l)
+		} else {
+			actions.Min.X = area.Max.X
+		}
+		summary := box(search.Max.X+10, search.Min.Y, actions.Min.X-search.Max.X-14, 30)
 		if end == 0 {
-			e.caption(screen, area, "No matching tile sets.")
+			e.caption(screen, area, src.empty)
+			if hint := b.clearSearchHint(); hint != "" {
+				e.caption(screen, summary, hint)
+			}
+		} else {
+			e.caption(screen, summary, fmt.Sprintf("%d–%d of %d", first+1, end, src.count))
 		}
-		if end > 0 {
-			e.caption(screen, box(search.Max.X+10, search.Min.Y, actions.Min.X-search.Max.X-14, 30), fmt.Sprintf("%d–%d of %d", first+1, end, len(sets)))
-		}
-		b.keepVisible(sets[first:end])
+	}
+	src.visible(first, end, screen != nil)
+	if captured {
+		return true
 	}
 	for i := first; i < end; i++ {
-		set := sets[i]
 		r := box(area.Min.X+(i-first)%cols*width, area.Min.Y+(i-first)/cols*height, width-5, height-3)
 		if screen == nil {
 			if clicked && c.In(r) {
 				if i != active {
-					e.chooseSet(set.ID)
+					choose(i)
 				}
 				return true
 			}
@@ -343,16 +416,15 @@ func (e *editor) sheetList(screen *ebiten.Image, l editorLayout, clicked bool) b
 		}
 		preview := box(r.Min.X+6, r.Min.Y+5, b.previewWidth(), r.Dy()-10)
 		rect(screen, preview, theme.Canvas)
-		if src := e.sheetThumbnail(set); src != nil {
-			drawFittedSheet(screen, preview.Inset(2), src)
+		name, info, texture := src.card(i)
+		if texture != nil {
+			drawFittedSheet(screen, preview.Inset(2), texture)
 		}
-		s, _ := e.project.SheetFor(set.ID)
-		info := fmt.Sprintf("%d × %d tiles", s.Columns, s.Rows)
 		x, y := preview.Max.X+7, r.Min.Y+r.Dy()/2
-		e.caption(screen, box(x, y-22, r.Max.X-x-4, 22), set.Name)
+		e.caption(screen, box(x, y-22, r.Max.X-x-4, 22), name)
 		e.caption(screen, box(x, y, r.Max.X-x-4, 21), info)
 		ui.Pointer(screen, r)
-		ui.Hint(screen, r, "Open "+set.Name+" · "+info)
+		ui.Hint(screen, r, src.verb+name+" · "+info)
 	}
 	// Hover alone must not consume keyboard shortcuts after Search loses focus.
 	in := e.Events

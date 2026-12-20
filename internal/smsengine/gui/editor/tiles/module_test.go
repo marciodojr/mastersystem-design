@@ -30,7 +30,7 @@ func TestModuleRegistrationAndRollback(t *testing.T) {
 	for i, f := range m.factories {
 		m.factories[i].Create = func(e *editor) tilePanel {
 			p := f.Create(e)
-			if f.ID == tileui.RoomPreview {
+			if f.ID == tileui.GeneratorCanvas {
 				p.draw = nil
 			}
 			p.dispose = func() { released = append(released, f.ID) }
@@ -40,7 +40,7 @@ func TestModuleRegistrationAndRollback(t *testing.T) {
 	if v, err := m.PrepareEmbedded(tile.NewProject(), "", nil); err == nil || v != nil {
 		t.Fatal("incomplete panel factory exposed a view")
 	}
-	if !slices.Equal(released, []tileComponent{tileui.RoomPreview, tileui.TileBrowser, tileui.TilePalette, tileui.TileCanvas}) {
+	if !slices.Equal(released, []tileComponent{tileui.GeneratorCanvas, tileui.TileBrowser, tileui.TilePalette, tileui.TileCanvas}) {
 		t.Fatalf("rollback order: %v", released)
 	}
 	m, err = NewModule()

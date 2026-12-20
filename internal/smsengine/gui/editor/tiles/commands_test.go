@@ -72,7 +72,8 @@ func TestModeCommandsAndFocus(t *testing.T) {
 		e.zoomStep = pixelGridMinZoom
 		e.art.selection = image.Rect(0, 0, 1, 1)
 		for _, a := range tileActions[mode.Mode] {
-			if id := mode.Mode.commandID(a.id); a.command != id || !e.commands.Enabled(id) {
+			want := mode.Mode != tileModeLibrary && (mode.Mode != tileModeGenerator || a.id != "clear")
+			if id := mode.Mode.commandID(a.id); a.command != id || e.commands.Enabled(id) != want {
 				t.Fatalf("unavailable toolbar command %q", id)
 			}
 		}
@@ -86,7 +87,7 @@ func TestModeCommandsAndFocus(t *testing.T) {
 		}
 	}
 	if e.toolbarShortcut(l, pressed(interaction.Shortcut(e.mode().commandID("fit")))) || e.generation.previewZoom != 12 || e.zoomStep != 42 {
-		t.Fatal("Library received Fit")
+		t.Fatal("empty Library received Fit")
 	}
 	e.selectMode(tileModeEditor)
 	l = e.layout()
@@ -496,6 +497,41 @@ func TestTileBoundaryZoomThreshold(t *testing.T) {
 		v.zoomStep = 2
 		if !v.layout().tileBoundariesAvailable() || !v.commands.Enabled(id) || v.edgesHidden != hidden {
 			t.Fatal("zooming back to 2× should restore the boundary preference")
+		}
+	}
+}
+
+func TestEditorToolSwitchClearsSelection(t *testing.T) {
+	for _, selector := range []string{"select", "select_tiles"} {
+		for _, tool := range []string{"pencil", "erase", "pick", "wand", "line"} {
+			t.Run(selector+"/"+tool, func(t *testing.T) {
+				e := commandView(t)
+				defer (&View{e}).Dispose()
+				l := e.layout()
+				e.dispatch(selector, l)
+				e.dispatch("select_all", l)
+				e.art.mask = map[image.Point]bool{{}: true}
+				var button image.Rectangle
+				e.actions(l, func(a tileAction, r image.Rectangle) {
+					if a.id == tool {
+						button = r
+					}
+				})
+				e.cursor = button.Min.Add(button.Size().Div(2))
+				if button.Empty() || !e.toolbarInput(l, true) || e.tool != tool || e.tileSelection || e.art.step != 0 || e.art.mask != nil || !e.art.selection.Empty() || e.art.selectionSource != (selectionSource{}) || e.commands.Enabled("tile.editor.fill") {
+					t.Fatal("old selection survived toolbar click")
+				}
+				e.startStroke(image.Pt(4, 4), false)
+				if tool == "wand" {
+					e.gesture.Release()
+					if e.art.selection.Empty() {
+						t.Fatal("wand did not start a new selection")
+					}
+				}
+				if !e.actionShortcut(l, pressed(interaction.Shortcut("tile.editor."+selector))) || e.tool != selector || e.tileSelection != (selector == "select_tiles") || e.gesture.Active() || !e.art.selection.Empty() || e.art.mask != nil || e.HasUnsavedChanges() || e.paintTiles()[0][36] != 0 {
+					t.Fatal("switching back retained the previous tool, selection or unfinished stroke")
+				}
+			})
 		}
 	}
 }

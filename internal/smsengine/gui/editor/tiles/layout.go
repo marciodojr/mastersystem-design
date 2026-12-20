@@ -50,10 +50,10 @@ func (editor *editor) ArtworkLayout(size image.Point, height int) (ui.EditorTool
 
 func (editor *editor) artworkRegions(size image.Point, height int, mode tileMode) (ui.EditorToolbar, ui.Columns, image.Rectangle, image.Rectangle) {
 	minBody := 300
-	if mode == tileModeEditor && height > 0 {
+	if mode != tileModeGenerator && height > 0 {
 		// Keep the rail usable while making room for two rows at 848 × 620.
 		minBody = 240
-		height = max(height, 47+editor.browser.sheets.cardHeight())
+		height = max(height, 47+editor.activeBrowser().cardHeight())
 	}
 	toolbar, columns, browser := ui.LayoutArtworkRows(size, height, editor.visitTools(size.X, nil), minBody)
 	var tabs image.Rectangle
@@ -78,6 +78,16 @@ func (editor *editor) layoutForMode(mode tileModeControl) editorLayout {
 	}
 	toolbar, columns, browser, tabs := editor.artworkRegions(size, height, mode.Mode)
 	panel := mode.Canvas.Layout(columns.Center)
+	l := editorLayout{tabs: tabs, modeDefinition: mode, toolbar: toolbar, rail: columns.Left, canvas: columns.Center, inspector: columns.Right, browser: browser, panel: panel}
+	if mode.Mode == tileModeLibrary {
+		p := &editor.setLibrary
+		if len(p.comparison.set.Cells) > 0 {
+			l.content = p.content(panel)
+			// Fractional fits cannot display either grid.
+			l.pixelSize = l.content.Bounds.Dx() / p.pixels().X
+		}
+		return l
+	}
 	area := panel.Viewport
 	dims := editor.region().bounds().Size()
 	var inset image.Point
@@ -97,11 +107,8 @@ func (editor *editor) layoutForMode(mode tileModeControl) editorLayout {
 	}
 	content := panel.Content(extent, offset)
 	content.Bounds = content.Bounds.Add(clampZoomShift(editor.zoomShift, area.Size().Sub(content.Bounds.Size())))
-	return editorLayout{
-		tabs: tabs, modeDefinition: mode, toolbar: toolbar, rail: columns.Left, canvas: columns.Center,
-		inspector: columns.Right, browser: browser,
-		inset: inset, content: content, pixelSize: pixel, panel: panel,
-	}
+	l.inset, l.content, l.pixelSize = inset, content, pixel
+	return l
 }
 
 func box(x, y, width, height int) image.Rectangle { return image.Rect(x, y, x+width, y+height) }

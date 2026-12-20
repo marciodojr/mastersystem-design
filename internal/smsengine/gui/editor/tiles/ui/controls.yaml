@@ -10,6 +10,8 @@ groups:
     - {id: findGroup, label: "Find group", hint: "Filter groups by name"}
     - {id: zoomGroup, label: "Zoom to", hint: "Zoom to selected group"}
     - {id: returnCanvas, label: "Fit canvas", hint: "Return to full canvas"}
+    - {id: previousPose, label: "‹", hint: "Previous pose · Step back through matching group sizes"}
+    - {id: nextPose, label: "›", hint: "Next pose · Step forward through matching group sizes"}
     - {id: groupGrid, label: "Grid", hint: "Toggle group borders"}
     - {id: newGroup, label: "Create group", hint: "Create a group from the selected tile rectangle"}
     - {id: slice, label: "Slice sheet", hint: "Use the selection size to divide the sheet into frames"}
@@ -34,16 +36,18 @@ groups:
     - {id: compare, label: "Compare", hint: "Preview the pattern with the other palette"}
   seed:
     - {id: random, label: Random, hint: "Generate variations from a random seed"}
-    - {id: lock, label: Lock, hint: "Toggle the seed lock for new batches"}
+    - {id: lock, label: Lock, hint: "Keep this seed while changing tiles and variation count"}
   counts:
     - {id: two, label: "2"}
     - {id: four, label: "4"}
     - {id: eight, label: "8"}
-  batch:
-    - {id: batch, label: "New batch", hint: "Generate another set of variations"}
-    - {id: open, label: "Open in Editor", hint: "Edit the selected variation"}
-    - {id: selected, label: "Add selected", hint: "Add the selected variations to the project"}
-    - {id: all, label: "Add all", hint: "Add every variation in this batch"}
+  generator:
+    - {id: create, label: Create tile set, hint: Open the outlined rectangle as one new tile set in Editor}
+    - {id: all, label: Select all, hint: Use every variation in one stamp}
+    - {id: single, label: Tile, hint: Inspect the active tile}
+    - {id: strip, label: Strip, hint: Inspect the five terrain pieces}
+    - {id: repeat, label: Repeat, hint: Repeat the active tile to check for seams}
+    - {id: scene, label: Scene, hint: Try the artwork over sample terrain}
   library:
     - {id: browse, label: "Browse", hint: "Explore shared tile sets"}
     - {id: publish, label: "Publish", hint: "Choose a project tile set to share"}
@@ -169,6 +173,27 @@ labels:
   removal_warning: Numeric ROM references may change.
   last_tile_slot: "Keep at least one allocated tile. Stored artwork doesn’t count."
   resume_import: Resume artwork import
+  library_sets: "Library tile sets"
+  library_source: "Source"
+  library_colors: "Preview colors"
+  library_import: "Import to project"
+  library_publish: "Publish to library"
+  library_select: "Select a tile set below to preview it."
+  library_empty: "No shared sets yet. Publish a project set to begin."
+  library_clear_search: "Esc clears the search"
+  library_none: "No matching tile sets."
+  library_original: "Imports artwork colors"
+  library_changed: "%d of %d tiles would change"
+  library_inspect: "Click a tile to check its game colors"
+  library_name: "Name for the local project copy"
+  library_publish_name: "Name for the shared library copy"
+  library_required: "Enter a name for the copy first"
+  library_copy: "Copy the selected set into the project for editing"
+  library_check: "Publish this sheet and %s? · Esc to cancel"
+  library_review: "Review the sheet and its groups before publishing"
+  library_confirm: "Write an independent library copy · Project Undo cannot remove it"
+  library_artwork: "Show the original palette of each tile"
+  library_game: "Preview all tiles in game palette %d without changing indices"
   project_sets: Project tile sets
   close_tab: Close tab and keep project edits ·
   scroll_tabs: Scroll open tile sets
@@ -219,13 +244,37 @@ labels:
   swap: "Swap primary and secondary inks"
   open_palette: "Open primary ink in Palettes"
   select_all: "Select all"
-  role: "Tile role"
-  terrain: "Terrain material"
-  asset: "Asset type"
-  material: "Room material"
-  seed: "Seed   \u00b7   {confirm} to apply"
-  placeholder: "Seed"
-  candidates: "Candidates"
+  gen_tile: "Tile"
+  terrain: "Terrain"
+  props: "Props"
+  pickups: "Pickups"
+  hazards: "Hazards"
+  material: "Material"
+  prop: "Prop"
+  pickup: "Pickup"
+  hazard: "Hazard"
+  piece: "Piece"
+  ground_a: "Ground A"
+  ground_b: "Ground B"
+  left_edge: "Left edge"
+  wall: "Wall"
+  right_edge: "Right edge"
+  all_five: "All five tiles"
+  seed: "Seed"
+  variations: "Variations"
+  count: "Count"
+  gen_preview: "Preview"
+  ground: "Ground"
+  draft: "Draft"
+  stamp: "Stamp"
+  gen_empty: "Empty"
+  gen_recovered: "Generator draft updated"
+  gen_picked: "Picked tile · Click to stamp it"
+  gen_conflict: "Palette conflict · Replace or erase a tile"
+  gen_place: "Place a tile to start the draft"
+  gen_fixed: "This piece is the same for every seed"
+  gen_strip: "%s + click to select a strip"
+  gen_stack: "%s + click to stack strips"
   search: "Search tile sets"
   search_undo: "Undo search edit"
   search_redo: "Redo search edit"

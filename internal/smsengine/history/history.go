@@ -38,18 +38,24 @@ type Session struct {
 
 type transaction struct {
 	before, after Checkpoint
-	search        func(redo bool)
+	view          func(redo bool)
+	search        bool
 }
 
 // RecordSearch puts a reversible query edit on the Tiles timeline. It needs
 // neither asset snapshots nor a new document version.
 func (s *Session) RecordSearch(restore func(bool)) {
-	s.stacks[Tiles].RecordView(transaction{search: restore})
+	s.stacks[Tiles].RecordView(transaction{view: restore, search: true})
+}
+
+// RecordDraft joins Generator gestures to Tiles history without advancing the save point.
+func (s *Session) RecordDraft(restore func(bool)) {
+	s.stacks[Tiles].RecordView(transaction{view: restore})
 }
 
 func (s *Session) NextIsSearch(redo bool) bool {
 	tx, ok := s.stacks[Tiles].Next(redo)
-	return ok && tx.search != nil
+	return ok && tx.search
 }
 
 func (s *Session) Reset(bindings map[string]string) {
@@ -124,8 +130,8 @@ func (s *Session) CanRestore(k Kind, redo bool) bool {
 func (s *Session) Restore(k Kind, redo bool) error {
 	h := &s.stacks[k]
 	return h.Move(redo, func(tx transaction) (transaction, func(), error) {
-		if tx.search != nil {
-			return tx, func() { tx.search(redo) }, nil
+		if tx.view != nil {
+			return tx, func() { tx.view(redo) }, nil
 		}
 		target, expected := tx.before, tx.after
 		if redo {

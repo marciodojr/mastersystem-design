@@ -104,12 +104,20 @@ func (w *State) openDialogFolder() {
 	}
 }
 
-func (w *State) DrawDialog(screen *ebiten.Image) {
+func (w *State) DrawDialog(screen *ebiten.Image, generatorDraft bool) {
 	if w.Dialog == NoDialog {
 		return
 	}
 	dialog := w.DialogLayout()
 	prompt := dialogPrompts[w.Dialog]
+	if generatorDraft {
+		switch w.Dialog {
+		case CloseDialog, ReplaceDialog:
+			prompt.Message = generatorMessage
+		case CloseBothDialog:
+			prompt.Message = generatorImportMessage
+		}
+	}
 	theme.DrawDialog(screen, w.Face.Source, dialog, prompt.Title, prompt.Confirm)
 	if w.Dialog.Closing() {
 		ui.Hint(screen, dialog.Confirm, closeConfirmHint)

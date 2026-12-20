@@ -12,7 +12,23 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 )
 
+type sheetGuides struct {
+	gridHidden, edgesHidden bool
+}
+
+func (g sheetGuides) draw(view *ebiten.Image, l editorLayout, origin, pixels image.Point) {
+	if !g.gridHidden && l.pixelGridAvailable() {
+		tilepreview.Grid(view, origin, l.pixelSize, pixels.X, pixels.Y, false, theme.Border)
+	}
+	if !g.edgesHidden && l.tileBoundariesAvailable() {
+		tilepreview.Grid(view, origin, l.pixelSize*8, pixels.X/8, pixels.Y/8, true, theme.Focus)
+	}
+}
+
 func (l editorLayout) cell(c image.Point) (image.Point, bool) {
+	if l.pixelSize < 1 {
+		return image.Point{}, false
+	}
 	return c.Sub(l.content.Bounds.Min).Div(l.pixelSize).Sub(l.inset), c.In(l.content.Bounds) && c.In(l.panel.Viewport)
 }
 
@@ -158,6 +174,17 @@ func (e *editor) slotMarkers(zoom int) slotMarkerMode {
 	return slotMarkerNumbered
 }
 
+// Keep dimensions and zoom visible when the sheet name does not fit.
+func (e *editor) sheetHeader(header image.Rectangle, name string, columns, rows int, zoom float64, extra string) (string, string) {
+	details := fmt.Sprintf("%d × %d tiles · %.3g×", columns, rows, zoom)
+	full := name + " · " + details + extra
+	face := &text.GoTextFace{Source: e.face, Size: ui.DropdownFontSize}
+	if text.Advance(full, face) <= float64(header.Dx()) {
+		return full, full
+	}
+	return ui.ShortLabel(face, details+extra, header.Dx()), full
+}
+
 func (e *editor) drawTileCanvas(s *ebiten.Image, l editorLayout) {
 	a := e.region()
 	panel := l.panel
@@ -168,13 +195,7 @@ func (e *editor) drawTileCanvas(s *ebiten.Image, l editorLayout) {
 	}
 	project := e.project
 	project.Palette = e.palette()
-	title := fmt.Sprintf("%d × %d tiles · %d×", a.columns, a.bounds().Dy()/8, l.pixelSize)
-	full := e.activeSet().Name + " · " + title
-	if text.Advance(full, &text.GoTextFace{Source: e.face, Size: ui.DropdownFontSize}) <= float64(panel.Header.Dx()) {
-		title = full
-	} else if preview {
-		title = ui.ShortLabel(&text.GoTextFace{Source: e.face, Size: ui.DropdownFontSize}, title, panel.Header.Dx())
-	}
+	title, full := e.sheetHeader(panel.Header, e.activeSet().Name, a.columns, a.bounds().Dy()/8, float64(l.pixelSize), "")
 	if ui.Hovered(s, panel.Header) {
 		ui.Hint(s, panel.Header, e.sheetTitleHint(full))
 	}
@@ -305,12 +326,7 @@ func (e *editor) drawTileCanvas(s *ebiten.Image, l editorLayout) {
 		pos := origin.Add(pt.Mul(z))
 		rect(v, box(pos.X, pos.Y, z, z), tilepreview.Color(e.bank(e.stroke.bank == 1)[ink]))
 	}
-	if !e.gridHidden && l.pixelGridAvailable() {
-		tilepreview.Grid(v, origin, z, a.bounds().Dx(), a.bounds().Dy(), false, theme.Border)
-	}
-	if !e.edgesHidden && l.tileBoundariesAvailable() {
-		tilepreview.Grid(v, origin, z*8, a.columns, a.bounds().Dy()/8, true, theme.Focus)
-	}
+	e.sheetGuides.draw(v, l, origin, a.bounds().Size())
 	if r := a.selection; !r.Empty() {
 		step := max(1, a.step)
 		selected := func(p image.Point) bool { q := p.Mul(step); return q.In(r) && a.occupied(q) && e.selectedPixel(q) }

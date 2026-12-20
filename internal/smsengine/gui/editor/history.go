@@ -99,6 +99,8 @@ func (w projectState) Capture(k history.Kind) *history.Checkpoint {
 		c.PaletteIndex = w.palettes.Selected
 		c.Tiles = w.tiles.CaptureHistory()
 		c.ActiveSheet = w.tiles.ActiveSheet()
+		c.GeneratorDraft = w.tiles.GeneratorDraft()
+		c.ImportQuery = w.tiles.SheetQuery()
 		c.RestoreSheetFocus = w.tiles.RestoresSheetFocus()
 		c.Rooms = w.RoomSnapshots()
 		fallthrough
@@ -144,7 +146,9 @@ func (w projectState) PrepareRestore(k history.Kind, target, expected history.Ch
 				return nil, edit.ErrHistoryConflict
 			}
 		}
-		if !target.RestoreSheetFocus && !expected.RestoreSheetFocus {
+		// Creation consumes the draft. Other asset edits leave it alone.
+		generated := len(target.GeneratorDraft) != len(expected.GeneratorDraft)
+		if !generated && !target.RestoreSheetFocus && !expected.RestoreSheetFocus {
 			target.ActiveSheet = 0
 		}
 		restore, err := w.tiles.PrepareSheetRestore(target.Tiles, target.ActiveSheet)
@@ -159,7 +163,10 @@ func (w projectState) PrepareRestore(k history.Kind, target, expected history.Ch
 				w.restoreReferences(target, expected)
 			}
 			restore(saved)
-			if target.ImportedSet != 0 {
+			if generated {
+				w.tiles.RestoreGenerator(target.GeneratorDraft)
+				w.tiles.RestoreSheetQuery(target.ImportQuery)
+			} else if target.ImportedSet != 0 {
 				w.tiles.RevealImportedSet(target.ImportedSet)
 			} else if expected.ImportedSet != 0 {
 				w.tiles.RestoreSheetQuery(target.ImportQuery)

@@ -80,6 +80,7 @@ func (w *workspace) open(dir string) error {
 		return w.importer != nil && w.importer.hidden
 	})
 	w.tiles.OnSearchEdit(w.History.RecordSearch)
+	w.tiles.OnDraftEdit(w.History.RecordDraft)
 	w.tiles.OnOpenPalette(w.openTilePalette)
 	w.bindEditors()
 	size := w.ContentBounds().Size()
@@ -120,12 +121,7 @@ func (w *workspace) open(dir string) error {
 	})
 	w.tiles.OnTilesChanged(w.Map.TilesChanged)
 	w.tiles.OnTilesChanged(w.spriteTilesChanged)
-	w.tiles.SetTileChangeHandlers(func() int {
-		if w.Map.Room.Visual != nil {
-			return tilemap.PatternLimit
-		}
-		return tile.MaxTiles
-	}, w.remapRemovedTiles)
+	w.tiles.SetTileRemovalHandler(w.remapRemovedTiles)
 	w.History.Reset(cfg.Effects)
 	w.sound.SetEffectHandlers(func(old, new string) {
 		for asset, name := range w.History.Bindings {

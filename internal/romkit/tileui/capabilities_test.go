@@ -6,12 +6,12 @@ import (
 )
 
 func TestScopedCommands(t *testing.T) {
-	for scope, want := range map[Scope]string{Editor: "tile.editor.fit", Generator: "tile.generator.fit"} {
+	for scope, want := range map[Scope]string{Editor: "tile.editor.fit", Generator: "tile.generator.fit", Library: "tile.library.fit"} {
 		if got, err := scope.ResolveCommand("fit"); err != nil || got != want {
 			t.Errorf("%s fit = %q, %v", scope, got, err)
 		}
 	}
-	for _, scope := range []Scope{Library, Browser, "unknown"} {
+	for _, scope := range []Scope{Browser, "unknown"} {
 		if _, err := scope.ResolveCommand("fit"); err == nil {
 			t.Errorf("accepted %s fit", scope)
 		}

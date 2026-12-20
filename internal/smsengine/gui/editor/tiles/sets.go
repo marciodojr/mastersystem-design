@@ -22,7 +22,7 @@ type setNameEdit struct {
 
 // HasTextFocus reports whether the editor has reserved keyboard input.
 func (editor *editor) HasTextFocus() bool {
-	return editor.arrangement != nil || editor.confirmDialog.Open || editor.browser.sheets.search.Focused() || editor.groups.search.Focused() || editor.generation.typing || editor.setName != nil || editor.removal != nil || editor.setLibrary.focus != noLibraryField
+	return editor.arrangement != nil || editor.confirmDialog.Open || editor.groups.search.Focused() || editor.generation.typing || editor.setName != nil || editor.removal != nil || editor.setLibrary.nameInput.Focused() || editor.activeBrowser().search.Focused()
 }
 
 func (editor *editor) updateSetName() {

@@ -26,6 +26,8 @@ const (
 	folderReturnPathHint      = "Return to the folder path and keep unsaved edits (Esc)"
 	replaceConfirmHint        = "Open the selected project without saving current edits (Enter)"
 	closeConfirmHint          = "Close the editor and discard unsaved changes (Enter)"
+	generatorMessage          = "Unsaved changes include the Generator draft."
+	generatorImportMessage    = "Unsaved changes include Generator and artwork import drafts."
 	discardImportHint         = "Discard the artwork draft and keep project edits (Enter)"
 	keepDraftHint             = "Keep editing without discarding changes (Esc)"
 )

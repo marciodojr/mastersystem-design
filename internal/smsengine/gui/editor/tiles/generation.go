@@ -3,477 +3,277 @@ package tiles
 import (
 	"fmt"
 	"image"
-	"math/rand/v2"
+	"maps"
 	"slices"
 	"strconv"
-	"strings"
 
-	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/marciodojr/mastersystem-design/internal/edit"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
-	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
-	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/assetgen"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/projectassets"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 )
 
-const terrainCount = 8
+const maxVariations = 8
 
 var (
 	visualRoles      = []string{"Terrain", "Prop", "Pickup", "Hazard"}
 	terrainMaterials = assetgen.VisualTypes("Terrain")
+	pieceKeys        = []string{"ground_a", "ground_b", "left_edge", "wall", "right_edge", "all_five"}
+	draftGrid        = image.Rect(0, 0, 32, 24)
 )
 
-type terrainPanel struct {
-	view, seedText       string
-	field                interaction.TextInput
-	grid, typing, locked bool
-	chosen               [terrainCount]bool
-	count                int
-
-	open          bool
-	role          int
-	assetType     int
-	material      int
-	seed          uint64
-	roomSeed      uint64
-	candidates    []tile.Project
-	selected      int
-	previewZoom   int
-	previewOffset image.Point
-	previewScroll ui.CanvasScroll
-	layout        [][]int
+type generatorPanel struct {
+	open, grid, typing, locked                        bool
+	view, tool, seedText                              string
+	field                                             interaction.TextInput
+	count, role, assetType, material, piece, selected int
+	seed, groundSeed                                  uint64
+	candidates                                        []tile.Project
+	ground                                            tile.Project
+	layout                                            [][]int
+	chosen                                            [maxVariations]bool
+	picked                                            *assetgen.Piece
+	draft                                             assetgen.Draft
+	conflict                                          *assetgen.PaletteConflict
+	stroke                                            edit.Gesture
+	previewNavigation
+	inspector     generatorInspector
+	canvas, ghost draftPicture
 }
 
-func (editor *editor) openGeneration() {
-	if len(editor.generation.candidates) == 0 {
-		if !editor.generateVisual(0, 0, 0, 42) {
+func (e *editor) openGeneration() {
+	p := &e.generation
+	if len(p.candidates) == 0 {
+		p.count, p.view, p.grid = maxVariations, "single", true
+		if !e.generateVisual(0, 0, 0, 42) {
 			return
 		}
 	}
-	editor.generation.open = true
-	editor.report("", false)
+	p.open = true
+	e.report("", false)
+}
+func (e *editor) closeGeneration() {
+	e.generation.open = false
+	e.report("", false)
 }
 
-func (editor *editor) generateVisual(role, assetType, material int, seed uint64) bool {
-	roleName := visualRoles[role]
-	typeName := assetgen.VisualTypes(roleName)[assetType]
-	roomSeed := editor.generation.roomSeed
-	if roleName == "Terrain" {
-		roomSeed = seed
+func (e *editor) generateVisual(role, kind, material int, seed uint64) bool {
+	p := &e.generation
+	name := visualRoles[role]
+	groundSeed := p.groundSeed
+	if role == 0 {
+		groundSeed = seed
 	}
-	if editor.generation.count == 0 {
-		editor.generation.count = terrainCount
-	}
-	projects, layout, err := assetgen.VisualCandidates(roleName, typeName, terrainMaterials[material], seed, roomSeed, editor.generation.count)
+	projects, layout, err := assetgen.VisualCandidates(name, assetgen.VisualTypes(name)[kind], terrainMaterials[material], seed, groundSeed, p.count)
 	if err != nil {
-		editor.report("Generation failed: "+err.Error(), true)
+		e.report(err.Error(), true)
 		return false
 	}
-	editor.generation.role = role
-	editor.generation.assetType = assetType
-	editor.generation.material = material
-	editor.generation.seed = seed
-	editor.generation.roomSeed = roomSeed
-	editor.generation.candidates = projects
-	editor.generation.field.Blur()
-	editor.generation.typing = false
-	editor.generation.selected = 0
-	editor.generation.chosen = [terrainCount]bool{true}
-	editor.generation.seedText = strconv.FormatUint(seed, 10)
-	if editor.generation.view == "" {
-		editor.generation.view = "room"
+	// Object recipes already include the scene ground. Keep it separate
+	// from the stamps, including when picking a placed object in Terrain.
+	p.ground = projects[0]
+	if role == 0 && material != kind {
+		ground, err := assetgen.Terrain(terrainMaterials[material], groundSeed, 1)
+		if err != nil {
+			e.report(err.Error(), true)
+			return false
+		}
+		p.ground = ground[0]
 	}
-	editor.generation.layout = layout
-	editor.report("", false)
+	if p.role != role {
+		p.piece = 0
+	}
+	p.role, p.assetType, p.material = role, kind, material
+	p.seed, p.groundSeed = seed, groundSeed
+	p.candidates, p.layout = projects, layout
+	p.blur()
+	p.selectVariation(0, false)
+	e.report("", false)
 	return true
 }
 
-func (editor *editor) closeGeneration() {
-	editor.generation.open = false
-	editor.report("", false)
+func (p *generatorPanel) blur() {
+	p.field.Blur()
+	p.typing = false
+	p.seedText = strconv.FormatUint(p.seed, 10)
 }
 
-func (editor *editor) useTerrainCandidate() {
-	panel := &editor.generation
-	editor.addVisualProject(panel, panel.candidates[panel.selected])
+func (p *generatorPanel) fixed() bool { return p.role == 0 && p.piece >= 2 && p.piece <= 4 }
+func (p *generatorPanel) visible() int {
+	if p.fixed() {
+		return 1
+	}
+	return len(p.candidates)
+}
+func (p *generatorPanel) kind() string { return assetgen.VisualTypes(visualRoles[p.role])[p.assetType] }
+func (p *generatorPanel) variation(i int) []assetgen.Piece {
+	parts := assetgen.Pieces(p.candidates[i], p.role == 0)
+	if p.piece == 5 {
+		return append(parts[2:5:5], parts[:2]...)
+	}
+	return parts[p.piece : p.piece+1]
+}
+func (p *generatorPanel) selectVariation(i int, toggle bool) {
+	if !toggle || p.picked != nil {
+		p.chosen = [maxVariations]bool{}
+	}
+	p.chosen[i] = !p.chosen[i]
+	if !p.chosen[i] {
+		if j := slices.Index(p.chosen[:], true); j >= 0 {
+			i = j
+		} else {
+			p.chosen[i] = true
+		}
+	}
+	p.selected, p.tool, p.picked = i, "stamp", nil
 }
 
-func (editor *editor) addVisualProject(panel *terrainPanel, project tile.Project) {
-	limit := tile.MaxTiles
-	if editor.tileLimit != nil {
-		limit = editor.tileLimit()
-	}
-	start := len(editor.project.Tiles)
-	if start+len(project.Tiles) > limit {
-		editor.report(fmt.Sprintf("Adding this candidate would exceed the workspace's %d tile slots.", limit), true)
-		return
-	}
-
-	palette := editor.project.Palette
-	var occupied [tile.Colors]bool
-	occupied[0] = true
-	for _, pattern := range editor.project.Tiles {
-		for _, index := range pattern {
-			occupied[index] = true
-		}
-	}
-	var used [tile.Colors]bool
-	for _, pattern := range project.Tiles {
-		for _, index := range pattern {
-			used[index] = true
-		}
-	}
-	var remap [tile.Colors]byte
-	approximated := false
-	for i, value := range project.Palette {
-		if !used[i] {
-			continue
-		}
-		index := slices.Index(palette[:], value)
-		if index < 0 {
-			index = slices.Index(occupied[:], false)
-			if index >= 0 {
-				palette[index] = value
-			} else {
-				index = nearestColor(palette, value)
-				approximated = true
-			}
-		}
-		occupied[index] = true
-		remap[i] = byte(index)
-	}
-	patterns := slices.Clone(project.Tiles)
-	for slot, pattern := range patterns {
-		for i, index := range pattern {
-			pattern[i] = remap[index]
-		}
-		patterns[slot] = pattern
-	}
-	next := editor.project.Clone()
-	next.EnsureCatalog()
-	name := "Generated"
-	for n := 2; slices.ContainsFunc(next.Catalog.Sets, func(s tile.TileSet) bool { return strings.EqualFold(name, s.Name) }); n++ {
-		name = fmt.Sprintf("Generated %d", n)
-	}
-	if err := next.CreateSet(name); err != nil {
-		editor.report(err.Error(), true)
-		return
-	}
-	id := next.SetForSlot(start).ID
-	next.Tiles[start] = patterns[0]
-	if err := next.AddTiles(id, patterns[1:]); err != nil {
-		editor.report(err.Error(), true)
-		return
-	}
-	if err := next.EnsureSheets(); err != nil {
-		editor.report(err.Error(), true)
-		return
-	}
-	editor.project = next
-	editor.chooseSet(id)
-	editor.project.Palette = palette
-	editor.selectedTile = start
-	if panel.role != 0 {
-		editor.locateCell(len(patterns) - 1)
-	}
-	editor.closeGeneration()
-	editor.markDirty()
-	message := fmt.Sprintf("Added %d generated tiles", len(project.Tiles))
-	if approximated {
-		message += " using the closest available colors"
-	}
-	editor.report(message, false)
+type generatorStamp struct {
+	size  image.Point
+	tiles []assetgen.Piece
 }
 
-func nearestColor(palette [tile.Colors]byte, value byte) int {
-	best, bestDistance := 0, 3*3*3+1
-	for i, candidate := range palette {
-		distance := 0
-		for shift := range 3 {
-			delta := int(value>>(shift*2)&3) - int(candidate>>(shift*2)&3)
-			distance += delta * delta
-		}
-		if distance < bestDistance {
-			best, bestDistance = i, distance
-		}
+func (p *generatorPanel) stamp() generatorStamp {
+	if p.tool != "stamp" {
+		return generatorStamp{size: image.Pt(1, 1)}
 	}
-	return best
-}
-
-func (p *terrainPanel) pattern() int {
-	if p.role != 0 {
-		return len(p.candidates[p.selected].Tiles) - 1
+	if p.picked != nil {
+		return generatorStamp{image.Pt(1, 1), []assetgen.Piece{*p.picked}}
 	}
-	return 1
-}
-
-func (p *terrainPanel) scene() [][]int {
-	n := p.pattern()
-	switch p.view {
-	case "single":
-		return [][]int{{n}}
-	case "repeat":
-		return [][]int{{n, n, n}, {n, n, n}, {n, n, n}}
-	case "collection":
-		var rows [][]int
-		for i := range p.candidates[p.selected].Tiles {
-			if i%3 == 0 {
-				rows = append(rows, []int{})
-			}
-			rows[i/3] = append(rows[i/3], i)
-		}
-		return rows
-	}
-	return p.layout
-}
-
-func (p *terrainPanel) zoomPreview(viewport image.Rectangle, delta int) {
-	if p.previewZoom == 0 {
-		p.previewZoom = fitRoomZoom(viewport, p.scene())
-	}
-	p.previewZoom = max(1, min(128, p.previewZoom+delta))
-}
-
-func (p *terrainPanel) fitPreview() {
-	p.previewZoom = 0
-	p.previewOffset = image.Point{}
-}
-
-func (e *editor) drawGenerationPreview(s *ebiten.Image, l editorLayout) {
-	p := &e.generation
-	scene := p.scene()
-	area := l.panel.Viewport
-	z := p.previewZoom
-	if z == 0 {
-		z = fitRoomZoom(area, scene)
-	}
-	e.caption(s, box(area.Min.X, l.canvas.Min.Y+6, area.Dx(), 30), fmt.Sprintf("Candidate %d     Seed %d     %d×", p.selected+1, p.seed, z))
-	drawRoom(s, l.panel, scene, p.candidates[p.selected], p.previewOffset, z)
-	if p.grid {
-		bounds := roomGeometryAtZoom(area, scene, p.previewOffset, z)
-		tilepreview.Grid(s.SubImage(area).(*ebiten.Image), bounds.Min, 8*z, len(scene[0]), len(scene), true, theme.Focus)
-	}
-}
-
-func (e *editor) drawCandidateBrowser(s *ebiten.Image, l editorLayout) {
-	p := &e.generation
-	e.caption(s, box(l.browser.Min.X+12, l.browser.Min.Y+6, l.browser.Dx()-24, 24), "Candidates    ·    "+interaction.Gesture("tile.toggle_selection").Label()+" + click to compare and add multiple")
-	for i, project := range p.candidates {
-		r := l.candidate(i, len(p.candidates))
-		fill := theme.Control
-		ui.Pointer(s, r)
-		ui.Hint(s, r, "Select this generated tile set")
-		if e.cursor.In(r) {
-			fill = theme.Hover
-		}
-		rect(s, r, fill)
+	var cells []assetgen.Piece
+	for i := range p.visible() {
 		if p.chosen[i] {
-			border(s, r, 2, theme.Focus)
+			cells = append(cells, p.variation(i)...)
 		}
-		if p.selected == i {
-			border(s, r, 2, theme.Caution)
-		}
-		z := max(1, min(r.Dx()-32, r.Dy()-8)/8)
-		tilepreview.Draw(s, r.Min.Add(image.Pt((r.Dx()-8*z+16)/2, (r.Dy()-8*z)/2)), z, project.Tiles[p.pattern()], project.Palette, false)
-		e.caption(s, box(r.Min.X+6, r.Min.Y+4, 22, 20), fmt.Sprint(i+1))
+	}
+	size := image.Pt(len(cells), 1)
+	if p.piece == 5 {
+		size = image.Pt(5, len(cells)/5)
+	}
+	return generatorStamp{size, cells}
+}
+
+func (s generatorStamp) bounds(center image.Point) image.Rectangle {
+	origin := center.Sub(s.size.Div(2))
+	return image.Rectangle{Min: origin, Max: origin.Add(s.size)}
+}
+
+func (s generatorStamp) place(d assetgen.Draft, at image.Point) {
+	b := s.bounds(at)
+	if !b.In(draftGrid) {
+		return
+	}
+	if len(s.tiles) == 0 {
+		delete(d, at)
+		return
+	}
+	for i, t := range s.tiles {
+		d[b.Min.Add(image.Pt(i%s.size.X, i/s.size.X))] = t
 	}
 }
 
-func (e *editor) drawGenerationInspector(s *ebiten.Image, l editorLayout) {
-	e.generationPanel(s, l, false)
-}
-
-func (e *editor) updateGeneration(l editorLayout, clicked bool) {
-	p := &e.generation
-	c := e.cursor
-	if !p.typing && e.Events.Pressed("cancel") {
-		e.closeGeneration()
+// Completed drafts are immutable. Only an in-flight stroke owns a mutable copy.
+func (e *editor) commitDraft(before assetgen.Draft) {
+	after := e.generation.draft
+	if maps.Equal(before, after) {
 		return
 	}
-	if e.generationPanel(nil, l, clicked) {
-		return
+	e.generation.conflict = nil
+	if e.failed {
+		e.report(tileLabels["gen_recovered"], false)
 	}
-	if updateRoomScroll(e.Events, l.panel, p.scene(), &p.previewZoom, &p.previewOffset, &p.previewScroll, c, clicked, e.Events.MouseHeld()) {
-		return
-	}
-	if clicked {
-		for i := range p.candidates {
-			if c.In(l.candidate(i, len(p.candidates))) {
-				if !e.Events.Held("tile.toggle_selection") {
-					p.chosen = [terrainCount]bool{}
-				}
-				p.chosen[i] = !p.chosen[i]
-				p.selected = i
-				if !p.chosen[i] {
-					if k := slices.Index(p.chosen[:], true); k >= 0 {
-						p.selected = k
-					} else {
-						p.chosen[i] = true
-					}
-				}
-				return
+	if e.recordDraft != nil {
+		e.recordDraft(func(redo bool) {
+			e.selectMode(tileModeGenerator)
+			e.generation.conflict = nil
+			e.generation.draft = before
+			if redo {
+				e.generation.draft = after
 			}
-		}
+		})
 	}
 }
 
-func (e *editor) generationPanel(s *ebiten.Image, l editorLayout, click bool) bool {
+func (e *editor) startStamp(at image.Point) {
 	p := &e.generation
-	inner := l.inspector.Inset(4)
-	x, y, w := inner.Min.X, inner.Min.Y, inner.Dx()
-	gap := max(0, min(14, (inner.Dy()-292)/8))
-	button := func(r image.Rectangle, label string, on bool) bool {
-		if s != nil {
-			e.button(s, r, label, on)
-		}
-		return click && e.cursor.In(r)
-	}
-	label := func(name string) {
-		if s != nil {
-			e.caption(s, box(x, y, w, 20), name)
-		}
-		y += 20
-	}
-	group := func(names []string, active int) int {
-		chosen := active
-		for i, name := range names {
-			if button(box(x+i*w/len(names), y, w/len(names)-3, 24), name, i == active) {
-				chosen = i
+	if p.tool == "pick" {
+		if t, ok := p.draft[at]; ok {
+			p.picked, p.tool = &t, "stamp"
+			if e.failed {
+				e.report(tileLabels["gen_picked"], false)
 			}
+		} else {
+			e.report("Pick a filled tile.", true)
 		}
-		y += 27 + gap
-		return chosen
+		return
 	}
-	label(tileLabels["role"])
-	role := group(visualRoles, p.role)
-	if role != p.role {
-		return e.generateVisual(role, 0, p.material, p.seed)
+	stamp := p.stamp()
+	if !stamp.bounds(at).In(draftGrid) {
+		e.report("Move the entire stamp inside the canvas.", true)
+		return
 	}
-	if role == 0 {
-		label(tileLabels["terrain"])
+	before := p.draft
+	p.draft = maps.Clone(before)
+	if p.draft == nil {
+		p.draft = make(assetgen.Draft)
+	}
+	var last image.Point
+	p.stroke.Begin(at, func(pt image.Point) {
+		delta := pt.Sub(at)
+		next := image.Pt(delta.X/stamp.size.X, delta.Y/stamp.size.Y)
+		edit.GridLine(last, next, func(offset image.Point) {
+			stamp.place(p.draft, at.Add(image.Pt(offset.X*stamp.size.X, offset.Y*stamp.size.Y)))
+		})
+		last = next
+	}, func(commit bool) {
+		if commit {
+			e.commitDraft(before)
+		} else {
+			p.draft = before
+		}
+	})
+}
+
+func (e *editor) createGenerated() {
+	palettes := e.palettes
+	if palettes == nil {
+		palettes = projectassets.NewPalettes(e.project.Palette)
+	}
+	id, err := e.generation.draft.Create(&e.project, palettes)
+	if err != nil {
+		if conflict, ok := err.(*assetgen.PaletteConflict); ok {
+			e.generation.conflict = conflict
+			e.generation.fitPreview()
+		}
+		e.report(err.Error(), true)
+		return
+	}
+	e.generation.conflict = nil
+	e.palettes = palettes
+	e.generation.draft = nil
+	e.generation.fitPreview()
+	(&View{e}).RevealImportedSet(id)
+	e.markDirty()
+	e.report(fmt.Sprintf("Created %s · %s", e.activeSet().Name, generatedSize(e.sheet.layout.Columns, e.sheet.layout.Rows)), false)
+}
+
+func (v *View) OnDraftEdit(record func(func(bool))) { v.recordDraft = record }
+func (v *View) GeneratorDraft() assetgen.Draft      { return v.generation.draft }
+func (v *View) RestoreGenerator(d assetgen.Draft) {
+	v.generation.conflict = nil
+	v.generation.draft = d
+	if len(d) > 0 {
+		v.selectMode(tileModeGenerator)
+		v.generation.fitPreview()
 	} else {
-		label(tileLabels["asset"])
+		v.selectMode(tileModeEditor)
 	}
-	kind := group(assetgen.VisualTypes(visualRoles[role]), p.assetType)
-	material := p.material
-	if role != 0 {
-		label(tileLabels["material"])
-		material = group(terrainMaterials, material)
-	}
-	if kind != p.assetType || material != p.material {
-		return e.generateVisual(role, kind, material, p.seed)
-	}
-	label(interaction.ConfirmationHelp(tileLabels["seed"]))
-	field := box(x, y, w-130, 26)
-	if s != nil {
-		theme.DrawTextInput(s, e.face, field, p.field, p.seedText, tileLabels["placeholder"], !p.locked)
-	} else if !p.locked {
-		var captured bool
-		p.seedText, captured = ui.EditTextInput(e.face, &p.field, e.Events, field, e.cursor, click, p.seedText, 20, func(r rune) bool { return r >= '0' && r <= '9' })
-		p.typing = captured && !e.Events.Pressed("confirm") && !e.Events.Pressed("cancel")
-		if captured && !p.typing {
-			if seed, err := strconv.ParseUint(p.seedText, 10, 64); err == nil && e.Events.Pressed("confirm") {
-				e.generateVisual(role, kind, material, seed)
-			}
-			p.seedText = strconv.FormatUint(p.seed, 10)
-		}
-		if captured {
-			return true
-		}
-	}
-	left := field.Max.X + ui.ButtonMargin
-	for _, item := range seedOps {
-		width := 48
-		if item.id == "random" {
-			width = 74
-		}
-		bounds := box(left, y, width, field.Dy())
-		left += width + ui.ButtonMargin
-		if item.id == "lock" {
-			if button(bounds, item.label, p.locked) {
-				p.locked = !p.locked
-			}
-		} else if p.locked {
-			if s != nil {
-				theme.DrawCenteredButton(s, e.face, bounds, item.label, ui.ButtonDisabled, 1)
-			}
-		} else if button(bounds, item.label, false) {
-			return e.generateVisual(role, kind, material, rand.Uint64())
-		}
-		ui.Hint(s, bounds, item.hint)
-	}
-	y += 30 + gap
-	if s != nil {
-		project := p.candidates[p.selected]
-		var used [16]bool
-		for _, t := range project.Tiles {
-			for _, v := range t {
-				used[v] = true
-			}
-		}
-		for i, v := range project.Palette {
-			if used[i] {
-				rect(s, box(x+i*w/16, y, w/16-1, 16), tilepreview.Color(v))
-			}
-		}
-	}
-	y += 20 + gap
-	if s != nil {
-		e.caption(s, box(x, y, 98, 24), tileLabels["candidates"])
-	}
-	for i, item := range countsOps {
-		n := map[string]int{"two": 2, "four": 4, "eight": 8}[item.id]
-		bounds := box(x+100+i*(w-100)/3, y, (w-100)/3-3, 24)
-		clicked := button(bounds, item.label, p.count == n)
-		ui.Hint(s, bounds, "Generate "+item.label+" variations per batch")
-		if clicked {
-			p.count = n
-			return e.generateVisual(role, kind, material, p.seed)
-		}
-	}
-	y += 28 + gap
-	for i, item := range batchOps {
-		bounds := box(x+i%2*w/2, y+i/2*28, w/2-4, 25)
-		clicked := button(bounds, item.label, item.id == "selected")
-		ui.Hint(s, bounds, item.hint)
-		if clicked {
-			switch item.id {
-			case "batch":
-				seed := p.seed
-				if !p.locked {
-					seed++
-				}
-				e.generateVisual(role, kind, material, seed)
-			case "open":
-				e.useTerrainCandidate()
-			default:
-				e.addCandidates(item.id == "all")
-			}
-			return true
-		}
-	}
-	return false
 }
 
-func (e *editor) addCandidates(all bool) {
-	p := &e.generation
-	count := len(e.project.Tiles)
-	limit := tile.MaxTiles
-	if e.tileLimit != nil {
-		limit = e.tileLimit()
+func generatedSize(w, h int) string {
+	if w == 1 && h == 1 {
+		return "1 × 1 tile"
 	}
-	for i, c := range p.candidates {
-		if all || p.chosen[i] {
-			count += len(c.Tiles)
-		}
-	}
-	if count > limit {
-		e.report(fmt.Sprintf("Batch exceeds the %d tile limit.", limit), true)
-		return
-	}
-	for i, c := range p.candidates {
-		if all || p.chosen[i] {
-			e.addVisualProject(p, c)
-		}
-	}
+	return fmt.Sprintf("%d × %d tiles", w, h)
 }

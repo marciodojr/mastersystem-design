@@ -13,20 +13,17 @@ toolbars:
     - {id: rotate_left, icon: rotate_left, name: Left, label: Rotate left}
     - {id: rotate_right, icon: rotate_right, name: Right, label: Rotate right}
     - {id: shift, icon: Shift, name: Shift, label: Shift pixels right with wrap}
-    - {id: fit, icon: Fit, name: Fit, label: Fit canvas, separator: true}
-    - {id: grid, icon: Grid, name: Grid, label: "Pixel grid · Visible at {zoom}× and above"}
-    - {id: edges, icon: Tiles, name: Edges, label: "Tile boundaries · Visible at {zoom}× and above"}
+    - &sheet_fit {id: fit, icon: Fit, name: Fit, label: Fit canvas, separator: true}
+    - &sheet_grid {id: grid, icon: Grid, name: Grid, label: "Pixel grid · Visible at {zoom}× and above"}
+    - &sheet_edges {id: edges, icon: Tiles, name: Edges, label: "Tile boundaries · Visible at {zoom}× and above"}
   generator:
-    - {id: room, icon: Room, name: Room, label: Preview room}
-    - {id: single, icon: Tile, name: Tile, label: Individual tile}
-    - {id: repeat, icon: Tiled, name: Repeat, label: Seamless texture}
-    - {id: collection, icon: Set, name: Set, label: Generated collection}
-    - {id: minus, icon: "-", label: Zoom out, separator: true}
-    - {id: fit, icon: Fit, name: Fit, label: Fit preview}
-    - {id: plus, icon: "+", label: Zoom in}
-    - {id: grid, icon: Grid, name: Grid, label: Tile grid}
+    - {id: stamp, icon: Stamp, name: Stamp, label: Stamp the selected tiles · Drag to repeat}
+    - {id: erase, icon: Erase, name: Eraser, label: Remove tiles from the draft}
+    - {id: pick, icon: Pick, name: Pick tile, label: Pick a tile from the draft to stamp again}
+    - {id: fit, icon: Fit, name: Fit, label: Fit the draft and recenter, separator: true}
+    - {id: grid, icon: Grid, name: Grid, label: Toggle tile boundaries}
+    - {id: clear, icon: Delete, name: Clear, label: Clear the draft · Undo restores the arrangement, separator: true}
   library:
-    - {id: sort, icon: Sort, name: Sort, label: Reverse name order}
-    - {id: list, icon: View, name: View, label: Toggle grid or list}
-    - {id: minus, icon: "-", name: Smaller, label: Smaller cards}
-    - {id: plus, icon: "+", name: Larger, label: Larger cards}
+    - *sheet_fit
+    - *sheet_grid
+    - *sheet_edges

@@ -48,10 +48,10 @@ func selectionHint(id string, command interaction.Shortcut) string {
 }
 
 func (a tileAction) hint() string {
-	switch a.command {
-	case tileModeEditor.commandID("edges"):
+	switch a.id {
+	case "edges":
 		a.label = strings.ReplaceAll(a.label, "{zoom}", strconv.Itoa(tileBoundaryMinZoom))
-	case tileModeEditor.commandID("grid"):
+	case "grid":
 		a.label = strings.ReplaceAll(a.label, "{zoom}", strconv.Itoa(pixelGridMinZoom))
 	}
 	switch a.id {
@@ -87,6 +87,10 @@ func (a artwork) fillHint() string {
 }
 
 func (e *editor) toolbarHint(a tileAction, l editorLayout) string {
+	if e.mode() == tileModeLibrary && len(e.setLibrary.comparison.set.Cells) == 0 {
+		title, _, _ := strings.Cut(a.label, " · ")
+		return title + " · " + tileLabels["library_select"]
+	}
 	if a.command == tileModeEditor.commandID("line") {
 		a.label = strings.ReplaceAll(a.label, "{size}", strconv.Itoa(max(1, e.brushSize)))
 	}
@@ -135,26 +139,28 @@ func (e *editor) drawToolbar(s *ebiten.Image, l editorLayout) {
 			rect(s, box(r.Min.X-(tileToolbar.Separator+tileToolbar.Gap)/2, r.Min.Y+3, 1, r.Dy()-6), theme.Border)
 		}
 		selected := a.id == e.tool
-		if e.mode() == tileModeEditor && e.tool == "wand" {
-			selected = selected || a.id == "select"
-		}
 		switch e.mode() {
-		case tileModeEditor:
-			selected = selected || a.id == "grid" && !e.gridHidden || a.id == "edges" && !e.edgesHidden
+		case tileModeEditor, tileModeLibrary:
+			guides := e.sheetGuides
+			if e.mode() == tileModeLibrary {
+				guides = e.setLibrary.sheetGuides
+			}
+			selected = selected || a.id == "grid" && !guides.gridHidden || a.id == "edges" && !guides.edgesHidden
 		case tileModeGenerator:
-			selected = selected || a.id == e.generation.view || a.id == "grid" && e.generation.grid
-		case tileModeLibrary:
-			selected = selected || a.id == "list" && e.setLibrary.list || a.id == "sort" && e.setLibrary.reverse
+			selected = a.id == e.generation.tool || a.id == "grid" && e.generation.grid
 		}
 		state := ui.ButtonDefault
-		if e.mode() == tileModeEditor && (a.id == "grid" && !l.pixelGridAvailable() ||
-			a.id == "edges" && !l.tileBoundariesAvailable() ||
-			a.id == "fill" && !e.commands.Enabled(a.command)) {
+		if (e.mode() != tileModeEditor || a.id == "grid" || a.id == "edges" || a.id == "fill") && !e.commands.Enabled(a.command) {
 			state = ui.ButtonDisabled
 		} else if selected {
 			state = ui.ButtonSelected
 		} else if e.cursor.In(r) {
 			state = ui.ButtonHovered
+		}
+		if a.icon == "Delete" {
+			theme.DrawActionFormat(s, e.face, r, ui.IconOnly, a.name, a.icon, state)
+			ui.Hint(s, r, e.toolbarHint(a, l))
+			return
 		}
 		format := tileToolbar.Format
 		theme.DrawToolbarButton(s, e.face, r, format, a.name, state, func(x, y float32, tint color.Color) {
@@ -235,20 +241,6 @@ func drawToolIcon(s *ebiten.Image, icon string, cx, cy float32, tint color.Color
 		stroke(3, 6, 3, 17)
 		stroke(15, 6, 15, 17)
 		stroke(3, 17, 15, 17)
-	case "Sort":
-		stroke(4, 1, 4, 17)
-		stroke(0, 13, 4, 17)
-		stroke(8, 13, 4, 17)
-		for i := range 3 {
-			v := float32(i)
-			stroke(9, 3+5*v, 18-3*v, 3+5*v)
-		}
-	case "View":
-		for i := range 3 {
-			row := float32(3 + 6*i)
-			stroke(0, row, 3, row)
-			stroke(6, row, 18, row)
-		}
 	case "Set":
 		vector.StrokeRect(s, x, y, 13, 13, 2, tint, true)
 		stroke(5, 17, 17, 17)
@@ -272,6 +264,12 @@ func drawToolIcon(s *ebiten.Image, icon string, cx, cy float32, tint color.Color
 		stroke(6, 6, 13, 13)
 	case "Line":
 		stroke(0, 18, 18, 0)
+	case "Stamp":
+		stroke(2, 17, 16, 17)
+		vector.StrokeRect(s, x+2, y+11, 14, 3, 1.7, tint, true)
+		vector.StrokeCircle(s, x+9, y+4, 3, 1.7, tint, true)
+		stroke(8, 7, 6, 11)
+		stroke(10, 7, 12, 11)
 	case "Check":
 		stroke(1, 9, 7, 15)
 		stroke(6, 15, 17, 3)
@@ -388,6 +386,14 @@ func (e *editor) toolbarShortcut(l editorLayout, pressed func(interaction.Shortc
 				return true
 			}
 		}
+	}
+	if e.mode() == tileModeGenerator && pressed("tile.generator.create") {
+		e.dispatch("create", l)
+		return true
+	}
+	// Let the shared card browser handle zoom around the hovered card.
+	if e.mode() == tileModeLibrary && e.cursor.In(l.browser) && (pressed("tile.zoom_in") || pressed("tile.zoom_out")) {
+		return false
 	}
 	if pressed("tile.zoom_in") {
 		e.dispatch("plus", l)

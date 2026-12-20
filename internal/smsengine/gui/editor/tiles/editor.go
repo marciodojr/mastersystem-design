@@ -24,7 +24,7 @@ type tileSession struct {
 	clip          patch
 	stroke        stroke
 	tool          string
-	edgesHidden   bool
+	sheetGuides
 	canvasPan     ui.CanvasPan
 	pixelOffset   image.Point
 	growth        map[tile.SetID]image.Rectangle
@@ -38,11 +38,10 @@ type tileSession struct {
 	tabs          sheetTabs
 	docks         [3]dock
 	setLibrary    tileSetLibraryPanel
-	generation    terrainPanel
+	generation    generatorPanel
 	selectedTile  int
 	selectedColor byte
 	gesture       edit.Gesture
-	gridHidden    bool
 	zoomStep      int
 	lastCell      image.Point
 }
@@ -58,6 +57,7 @@ type editor struct {
 	importArtwork    func()
 	canResumeImport  func() bool
 	recordSearch     func(func(bool))
+	recordDraft      func(func(bool))
 	typing           interaction.TextRun
 	groups           groupBrowser
 	sheet            *sheetView
@@ -78,7 +78,7 @@ type editor struct {
 	project       tile.Project
 	tileSets      assetlibrary.Library
 	face          *text.GoTextFaceSource
-	tileLimit     func() int
+
 	remapTiles    func(projectassets.Removal) error
 	dirty         bool
 	confirmDialog ui.ConfirmDialog
@@ -96,7 +96,7 @@ func (e *editor) HasProjectEdits() bool { return e.dirty }
 
 // HasUnsavedChanges reports whether replacing the view could discard edits.
 func (editor *editor) HasUnsavedChanges() bool {
-	return editor.dirty || editor.setName != nil || (editor.sheet != nil && editor.sheet.pendingPrefix != nil)
+	return editor.dirty || len(editor.generation.draft) > 0 || editor.setName != nil || (editor.sheet != nil && editor.sheet.pendingPrefix != nil)
 }
 
 // UpdateAt routes pointer coordinates relative to the editor surface.
@@ -155,6 +155,10 @@ func (editor *editor) UpdateAt(x, y int) error {
 	}
 	layout := editor.layout()
 	clicked := editor.Events.Left.Clicked
+	if editor.generation.open && (editor.generation.stroke.Active() || editor.generation.inspector.menuID != "") {
+		editor.updateGeneration(layout, clicked)
+		return nil
+	}
 	if editor.colors.choices.open {
 		editor.updateChoices(clicked)
 		return nil
@@ -198,6 +202,9 @@ func (editor *editor) UpdateAt(x, y int) error {
 	}
 	if editor.mode() == tileModeEditor && editor.browserInput(layout, clicked) {
 		return nil
+	}
+	if clicked && editor.generation.typing && !cursor.In(layout.inspector) {
+		editor.generation.blur()
 	}
 	if clicked && editor.clickMode(cursor, layout) {
 		return nil

@@ -29,6 +29,13 @@ type artwork struct {
 	step int
 }
 
+func (a *artwork) clearSelection() {
+	a.selectionSource = selectionSource{}
+	a.selection = image.Rectangle{}
+	a.mask = nil
+	a.step = 0
+}
+
 func (e *editor) region() artwork {
 	if len(e.art.slots) > 0 {
 		return e.art
