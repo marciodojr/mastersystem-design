@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/marciodojr/mastersystem-design/internal/edit"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
@@ -132,8 +133,17 @@ func (w *workspace) usePixelTool(p image.Point) {
 func (w *workspace) updateImport(in interaction.Input) {
 	a := w.importer
 	if a.folder != "" {
-		switch action, path := a.fileBrowser.update(in, layoutBrowser(w.Size)); action {
+		folder, browser := a.folder, layoutBrowser(w.Size)
+		switch action, path := a.fileBrowser.update(in, browser); action {
+		case browserStay:
+			// A child entry can occupy the same row as its parent folder.
+			if in.Left.Clicked && in.Cursor.In(browser.files) && a.folder != folder {
+				w.dismissClick.Start(time.Now(), in.Cursor)
+			}
 		case browserCancel:
+			if in.Left.Clicked && in.Cursor.In(browser.cancel) {
+				w.dismissClick.Start(time.Now(), in.Cursor)
+			}
 			w.cancelArtworkPicker()
 		case browserSelect:
 			w.selectArtwork(path)
@@ -289,7 +299,11 @@ func (w *workspace) updateImport(in interaction.Input) {
 				}
 				return
 			}
+			previous := a.focus
 			a.moveCursor(delta, l)
+			if a.focus != previous {
+				a.revealControl(a.layout(w.Size), a.focus)
+			}
 		}
 		if importActivate(in) {
 			action = a.focus

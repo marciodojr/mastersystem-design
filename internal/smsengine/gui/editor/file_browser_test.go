@@ -5,6 +5,7 @@ import (
 	"image"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
@@ -486,6 +487,166 @@ func TestReplacementCancelRestoresOrigin(t *testing.T) {
 					t.Fatal("failed to restore stroke")
 				}
 			}
+		}
+	}
+}
+
+func TestArtworkUpResetsNavigation(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	for _, size := range []image.Point{{848, 620}, {1160, 820}} {
+		t.Run(size.String(), func(t *testing.T) {
+			w := openGraphicsFixture(t, "gotiles")
+			w.Layout(size.X, size.Y)
+			defer w.closeImport()
+			path := importFixture(t, w)
+			child := filepath.Join(w.project.Root, "Child")
+			for i := range 32 {
+				if err := os.MkdirAll(filepath.Join(child, fmt.Sprintf("folder%02d", i)), 0755); err != nil {
+					t.Fatal(err)
+				}
+			}
+			w.startImport()
+			a := w.importer
+			l := layoutBrowser(size)
+			for _, up := range []interaction.Input{
+				{Cursor: l.up.Min, Left: interaction.Button{Clicked: true}},
+				{Keys: []string{"Enter"}},
+				{Keys: []string{"Space"}},
+			} {
+				a.browse(child)
+				w.updateImport(interaction.Input{WheelY: -100})
+				if a.first == 0 {
+					t.Fatal("expected scrolled child")
+				}
+				w.updateImport(up)
+				if a.folder != w.project.Root || a.first != 0 || a.fileFocus != 0 || a.review != nil || w.hasUnsavedChanges() || w.canRestore(false) {
+					t.Fatal("Up should reset navigation without starting a draft or edit", a.folder, a.first, a.fileFocus)
+				}
+			}
+			// Child sorts before Study.png, which must now be visible on the second row.
+			importClick(t, w, l.row(1).Min.Add(image.Pt(5, 5)))
+			if w.importer.path != path || w.importer.review == nil || w.hasUnsavedChanges() || w.canRestore(false) {
+				t.Fatal("wrong parent file or premature commit")
+			}
+		})
+	}
+}
+
+func TestArtworkFolderDoubleClickStopsAtChild(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	for _, size := range []image.Point{{848, 620}, {1160, 820}} {
+		t.Run(size.String(), func(t *testing.T) {
+			w := openGraphicsFixture(t, "gotiles")
+			w.Layout(size.X, size.Y)
+			defer w.closeImport()
+			child := filepath.Join(w.project.Root, "Art")
+			if err := os.Mkdir(child, 0755); err != nil {
+				t.Fatal(err)
+			}
+			path := filepath.Join(child, "Study.png")
+			if err := os.Rename(importFixture(t, w), path); err != nil {
+				t.Fatal(err)
+			}
+			w.startImport()
+			row := layoutBrowser(size).row(0).Min.Add(image.Pt(8, 8))
+			for range 2 {
+				importClick(t, w, row)
+			}
+			if w.importer.folder != child || w.importer.review != nil || w.importer.path != "" {
+				t.Fatal("double-click selected a file inside the child")
+			}
+			importClick(t, w, row)
+			if w.importer.path != path || w.importer.review == nil || w.hasUnsavedChanges() || w.canRestore(false) {
+				t.Fatal("explicit selection should only open a draft")
+			}
+		})
+	}
+}
+
+func TestArtworkUnreadableFileRetry(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	w := openGraphicsFixture(t, "gotiles")
+	w.Layout(848, 620)
+	defer w.closeImport()
+	path := importFixture(t, w)
+	if err := os.WriteFile(filepath.Join(w.project.Root, "Broken.png"), []byte("invalid"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	w.startImport()
+	picker := w.importer
+	key := func(k string) { w.updateImport(interaction.Input{Keys: []string{k}}) }
+	key("Tab")
+	key("Tab")
+	key("Enter")
+	if w.importer != picker || picker.fileFocus != 2 || picker.path != "" || !strings.Contains(picker.browseMessage, "Broken.png") || w.hasUnsavedChanges() || w.canRestore(false) {
+		t.Fatal("failed choice should preserve picker focus and explain the failure")
+	}
+	key("Tab")
+	key("Enter")
+	if w.importer.path != path || w.importer.review == nil || w.importer.browseMessage != "" || w.hasUnsavedChanges() || w.canRestore(false) {
+		t.Fatal("retry should open only the valid draft")
+	}
+}
+
+func TestPickerWheelKeepsActivationVisible(t *testing.T) {
+	root := t.TempDir()
+	for i := range 32 {
+		if err := os.WriteFile(filepath.Join(root, fmt.Sprintf("%02d.png", i)), nil, 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, size := range []image.Point{{848, 620}, {1160, 820}} {
+		l := layoutBrowser(size)
+		n := l.files.Dy() / browserRowHeight
+		var b fileBrowser
+		b.browse(root)
+		key := func(k string) (browserAction, string) { return b.update(interaction.Input{Keys: []string{k}}, l) }
+		key("Tab")
+		key("Tab")
+		check := func(first, row int) {
+			t.Helper()
+			action, path := key("Enter")
+			if b.first != first || b.fileFocus != 2+row || action != browserSelect || filepath.Base(path) != fmt.Sprintf("%02d.png", row) {
+				t.Fatalf("%v: offset %d focus %d path %q, want offset %d row %d", size, b.first, b.fileFocus, path, first, row)
+			}
+		}
+		b.update(interaction.Input{WheelY: -1}, l)
+		check(3, 3)
+		key("ArrowUp")
+		check(2, 2)
+		key("ArrowDown")
+		check(2, 3)
+		b.update(interaction.Input{WheelY: -100}, l)
+		check(32-n, 32-n)
+		for range n - 1 {
+			key("Tab")
+		}
+		check(32-n, 31)
+		b.update(interaction.Input{WheelY: 100}, l)
+		check(0, n-1)
+		key("ArrowDown")
+		check(1, n)
+		b.update(interaction.Input{WheelY: 1}, l)
+		check(0, n-1)
+	}
+}
+
+func TestArtworkPickerCancelStopsDoubleClick(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	for _, size := range []image.Point{{848, 620}, {1160, 820}} {
+		w := openGraphicsFixture(t, "gotiles")
+		w.Layout(size.X, size.Y)
+		w.startImport()
+		p := image.Pt(size.X-53, 32)
+		for range 2 {
+			importClick(t, w, p)
+		}
+		if w.importer != nil || w.folderBrowser != nil || w.Dialog != shell.NoDialog || w.hasUnsavedChanges() || w.canRestore(false) {
+			t.Fatal("cancel reached underlying project controls", size)
+		}
+		importClick(t, w, p)
+		if w.folderBrowser == nil {
+			t.Fatal("explicit Open folder did not respond", size)
 		}
 	}
 }

@@ -407,6 +407,15 @@ func TestImportTabNavigation(t *testing.T) {
 	}
 	key := func(k string) { w.updateImport(interaction.Input{Keys: []string{k}}) }
 	l := w.importer.layout(w.Size)
+	importClick(t, w, l.controls["original"].Min)
+	tab(false, "indexed")
+	tab(false, "preview") // Original has no editable grid.
+	tab(true, "indexed")
+	key("Space")
+	tab(false, "grid")
+	if a.showOriginal || a.review != review || len(a.edits) != 0 {
+		t.Fatal("keyboard comparison changed the draft")
+	}
 	importClick(t, w, l.controls["base"].Min)
 	tab(false, "scenery")
 	tab(false, "x")
@@ -867,6 +876,10 @@ func TestImportReplaceDraft(t *testing.T) {
 		t.Fatal("Enter did not open the picker")
 	}
 	w.updateImport(interaction.Input{Keys: []string{"Escape"}})
+	checkDraft()
+	prompt()
+	importClick(t, w, a.replace.Dialog.Confirm.Min)
+	importClick(t, w, layoutBrowser(w.Size).cancel.Min)
 	checkDraft()
 	pick("Broken.png")
 	checkDraft()
@@ -1538,6 +1551,59 @@ func TestImportCancelShiftRange(t *testing.T) {
 			w.updateImport(release)
 			if a.tool != "selectTiles" || !a.tileSelection || len(a.selection) != 2 || !a.selection[image.Pt(1, 0)] {
 				t.Fatal("normal release must commit the tile range", a.selection)
+			}
+		})
+	}
+}
+
+func TestImportRailDoubleClickWaitsForFile(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	for _, size := range []image.Point{{848, 620}, {1160, 820}} {
+		t.Run(size.String(), func(t *testing.T) {
+			w := openGraphicsFixture(t, "gotiles")
+			w.Layout(size.X, size.Y)
+			defer w.closeImport()
+			data, err := os.ReadFile(importFixture(t, w))
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, name := range []string{"A", "B", "C", "D", "E", "F", "G", "H", "I"} {
+				if err := os.WriteFile(filepath.Join(w.project.Root, name+".png"), data, 0600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			before := w.tiles.CaptureHistory()
+			rail := image.Pt(54, 350)
+			browser := layoutBrowser(size)
+			open := func() {
+				t.Helper()
+				importClick(t, w, rail)
+				a := w.importer
+				if a == nil || a.folder != w.project.Root || len(a.files) < 8 || a.files[7].IsDir() || !rail.In(browser.row(7)) {
+					t.Fatal("expected a file under the Import button")
+				}
+			}
+			open()
+			picker := w.importer
+			importClick(t, w, rail)
+			if w.importer != picker || !picker.picking() || picker.path != "" || picker.review != nil {
+				t.Fatal("second press opened artwork without a file choice")
+			}
+			if err := w.dispatch(interaction.Input{Keys: []string{"Escape"}}); err != nil {
+				t.Fatal(err)
+			}
+			if w.importer != nil {
+				t.Fatal("Escape did not close the picker")
+			}
+			open()
+			// A different row must accept an immediate click.
+			path := filepath.Join(w.project.Root, w.importer.files[0].Name())
+			importClick(t, w, browser.row(0).Min.Add(image.Pt(8, 8)))
+			if w.importer == nil || w.importer.path != path || w.importer.review == nil {
+				t.Fatal("deliberate file selection was lost")
+			}
+			if w.hasUnsavedChanges() || w.History.CanRestore(history.Tiles, false) || !reflect.DeepEqual(before, w.tiles.CaptureHistory()) {
+				t.Fatal("opening the review changed the project or its history")
 			}
 		})
 	}

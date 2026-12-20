@@ -413,3 +413,74 @@ func TestImportCanvasWheel(t *testing.T) {
 		t.Fatal("view navigation changed the draft or project")
 	}
 }
+
+func TestImportSwatchArrowsRevealFocus(t *testing.T) {
+	for _, size := range []image.Point{{848, 620}, {1160, 820}} {
+		w := openGraphicsFixture(t, "gotiles")
+		w.Layout(size.X, size.Y)
+		w.selectArtwork(importFixture(t, w))
+		a := w.importer
+		// Expanding the summary puts the second row below the fold.
+		a.collapsed["info"] = false
+		a.focus = "palette1"
+		key := func(k string) { w.updateImport(interaction.Input{Keys: []string{k}}) }
+		key("Tab")
+		l := a.layout(size)
+		if !l.controls["ink0"].In(l.body) {
+			t.Fatal("Tab skipped the first visible swatch", size)
+		}
+		for _, step := range []struct{ key, want string }{
+			{"ArrowDown", "ink8"}, {"ArrowRight", "ink9"},
+			{"ArrowUp", "ink1"}, {"ArrowRight", "ink2"},
+		} {
+			key(step.key)
+			l := a.layout(size)
+			if a.focus != step.want || !l.controls[step.want].In(l.body) {
+				t.Fatalf("%v: %s focused %s at %v outside %v", size, step.key, a.focus, l.controls[step.want], l.body)
+			}
+		}
+		key("Space")
+		if a.ink != 2 || a.changed() || w.hasUnsavedChanges() {
+			t.Fatal("choosing ink should not edit the draft or project")
+		}
+		w.closeImport()
+	}
+}
+
+func TestImportOutlinePreservesHoleAndInterior(t *testing.T) {
+	w := openGraphicsFixture(t, "gotiles")
+	w.selectArtwork(importFixture(t, w))
+	defer w.closeImport()
+	a := w.importer
+	l := a.layout(w.Size)
+	importClick(t, w, l.controls["native"].Min)
+	importClick(t, w, l.controls["selectPixels"].Min)
+	grid, z := a.gridBounds(l.grid)
+	point := func(x, y int) image.Point { return grid.Min.Add(image.Pt(x, y).Mul(z)) }
+	// A seven-pixel square straddles four tiles. Toggle its center out.
+	w.updateImport(interaction.Input{Cursor: point(5, 5), Left: interaction.Button{Clicked: true, Down: true}})
+	w.updateImport(interaction.Input{Cursor: point(11, 11)})
+	w.updateImport(interaction.Input{Cursor: point(8, 8), Primary: true, Left: interaction.Button{Clicked: true, Down: true}})
+	w.updateImport(interaction.Input{Cursor: point(8, 8), Primary: true})
+	if len(a.selection) != 48 || a.selection[image.Pt(8, 8)] {
+		t.Fatal("missing hole")
+	}
+	before := a.review
+	a.ink = 7
+	w.updateImport(interaction.Input{Cursor: l.controls["fillSelection"].Min, Shift: true, Left: interaction.Button{Clicked: true}})
+	if len(a.edits) != 28 {
+		t.Fatalf("expected 24 outer and 4 inner pixels, got %d", len(a.edits))
+	}
+	for _, edit := range a.edits {
+		x, y := edit.X, edit.Y
+		outer := x == 5 || x == 11 || y == 5 || y == 11
+		inner := x == 8 && (y == 7 || y == 9) || y == 8 && (x == 7 || x == 9)
+		if !a.selection[image.Pt(x, y)] || !outer && !inner || edit.Index != 7 {
+			t.Fatalf("unexpected correction at %d,%d", x, y)
+		}
+	}
+	w.restoreDraft(false)
+	if !bytes.Equal(before.Grid.Pix, a.review.Grid.Pix) || len(a.selection) != 48 || w.hasUnsavedChanges() {
+		t.Fatal("Undo should restore the image and keep the mask")
+	}
+}

@@ -1,0 +1,113 @@
+# M119 · Set only
+
+[Checklist](../../../milestones/tiles-control-checklist.md#m119) · [Lifecycle](../../../milestones/114-tiles-review.md#lifecycle-procedure)
+
+**Review status** Verified under standing authorization
+
+## Process
+
+Import without changing any map cells.
+
+## Starting point
+
+Base revision c505f467 with the M119 working tree. Open a clean disposable copy of gopickuproom in Tiles with no selection. Use a private library on Linux Xvfb. Open Import and select the [17 × 17 Study fixture](../119-up/review.md).
+
+## Control
+
+Artwork import → Set only. Mouse targets and keys appear in the steps below.
+
+## Expected behavior
+
+The 33 × 3 sheet exceeds room width. Base rejects placement. Set only accepts all 99 cells without changing the map. Only Apply may mutate the project. Until Save, the on-disk manifest and the source must stay unchanged.
+
+## Validation method
+
+S01 at 1160 × 820 and S02 at 848 × 620 exercise Set only and compare the state after dispatch with the rendered result. Compare the output with TestImportDestinationFeedback. Check project history separately from the draft and compare both saved results where applicable.
+
+| Check | Result | Evidence or gap |
+|---|---|---|
+| Use and usability | Pass | The 33 × 3 sheet exceeds room width. Base rejects placement. Set only accepts all 99 cells without changing the map. |
+| Undo | Pass | One project Undo restored the initial tile snapshot and clean flag. |
+| Redo | Pass | Redo reproduced the accepted snapshot. [Shared lifecycle, S03 and S04](../119-file-row/review.md) covers branching after Undo. |
+| Save | Pass | Both launches reopened clean. Parsed manifests agreed across sizes. The shared lifecycle covers a denied write and retry. |
+| Discard changes | Pass | The shared Close and Open recordings cover project discard after branching. The [replay checks](../../../milestones/119-artwork-import.md) cover draft cancellation separately. |
+| Runtime calls | Pass | Compared the dispatcher result with [TestImportDestinationFeedback](../../../../internal/smsengine/gui/editor/import_test.go). |
+| Package imports | Pass | Verified direct edges with go list. |
+
+### Interaction checks
+
+| Check | Observation and evidence |
+|---|---|
+| Immediate feedback | The 33 × 3 sheet exceeds room width. Base rejects placement. Set only accepts all 99 cells without changing the map. |
+| Repeated work | Compared the last rendered state with the input sequence below. No performance timing inferred from paced frames. |
+| Undo unit | One project Undo restored the initial tile snapshot and clean flag. TestSheetSearchAndPaintShareHistory covers interleaving outside the draft. |
+| Repeated activation | TestImportDestinationFeedback and the paired runs check the expected outcome independently of window size. |
+| Cancellation and focus | TestImportDiscardConfirmation checks Escape and preserving a correction. TestImportReplaceDraft checks replacement cancellation. |
+
+## Scenarios
+
+The [M119 method](../../../milestones/119-artwork-import.md) used a temporary Go overlay to feed the workspace dispatcher and capture the rendered Ebitengine frames. Each GIF is paced. Input pauses, project history shortcuts and inspector scrolling can occur between frames. Snapshot numbers are CRC32 checks of serialized Tiles state. The checks compare both source files and the saved project. Mouse coordinates refer to the grid unless marked source or scene.
+
+### S01 — Set only at 1160 × 820
+
+**Steps** Study → hover Set only → Keep aspect ratio → columns → Ctrl+A → type 33 → rows → Ctrl+A → type 3 → Enter → Base → Set only → Apply → Ctrl+Z → Ctrl+Y → Ctrl+S → reopen.
+
+![Set only at 1160 × 820](S01.gif)
+
+**Result** Pass. The 33 × 3 sheet exceeds room width. Base rejects placement. Set only accepts all 99 cells without changing the map. The tile snapshot changed from 413140603 to 3856200829 on Apply. Undo restored the former and Redo, Save and reopening matched the latter. columns 33, rows 3, layer
+
+### S02 — Set only at 848 × 620
+
+**Steps** Study → hover Set only → Keep aspect ratio → columns → Ctrl+A → type 33 → rows → Ctrl+A → type 3 → Enter → Base → Set only → Apply → Ctrl+Z → Ctrl+Y → Ctrl+S → reopen.
+
+![Set only at 848 × 620](S02.gif)
+
+**Result** Pass. The 33 × 3 sheet exceeds room width. Base rejects placement. Set only accepts all 99 cells without changing the map. The tile snapshot changed from 413140603 to 3856200829 on Apply. Undo restored the former and Redo, Save and reopening matched the latter. columns 33, rows 3, layer
+
+**Control trace**
+
+A 33 × 3 sheet exceeds the width of the 32 × 24 room. The Base plan failed validation while Set only accepted the complete matrix. Inspecting the saved file checks both room layers separately.
+
+## Code and packages
+
+[Workspace dispatch](../../../../internal/smsengine/gui/editor/workspace.go) routes the action to [import input](../../../../internal/smsengine/gui/editor/import_input.go). Follow [planImport](../../../../internal/smsengine/gui/editor/import.go#L188) and [Apply boundary](../../../../internal/smsengine/gui/editor/import.go). The sequence follows source. The recordings and state checks verify its visible effects.
+
+```mermaid
+sequenceDiagram
+    participant W as Workspace
+    participant A as Artwork draft
+    participant P as Project
+    W->>A: Set only
+    A-->>W: Update columns rows layer
+    alt Cancel or invalid preview
+        W-->>W: Preserve project
+    else Apply accepted draft
+        W->>P: ReviewArtwork and check inputs
+        P-->>W: Validated plan
+        W->>W: Record one project edit
+    end
+```
+
+```mermaid
+flowchart LR
+    W[smsengine/gui/editor] --> I[frontend/interaction]
+    W --> P[editor/project]
+    W --> T[editor/tiles]
+    P --> A[romkit/artwork]
+    P --> S[romkit/tileset]
+```
+
+## Suggestions
+
+| ID | Area | Suggestion | Owner | Status | Evidence or decision |
+|---|---|---|---|---|---|
+| R01 | Code | Keep storage planning independent from room-fit validation. | gui/editor | Implemented | [planImport](../../../../internal/smsengine/gui/editor/import.go#L188) · [TestImportDestinationFeedback](../../../../internal/smsengine/gui/editor/import_test.go) |
+| R02 | Workflow | Offer Set only as a recovery path when the sheet exceeds room bounds. | gui/editor | Implemented | [Wide](S01.gif) and [compact](S02.gif) verified. |
+
+## File review
+
+**Reviewer notes**
+
+**Feedback log**
+
+F01 · Chat · R01 and R02 · “without approval for each control suggestion or recomendation” · Checked under standing authorization. No individual reviewer verdict assumed.

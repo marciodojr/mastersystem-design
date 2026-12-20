@@ -292,9 +292,11 @@ In **Log**, open the dropdown on the right of the secondary toolbar and check an
 
 ## Import artwork into Tiles
 
-In the importer, **Tab** and **Shift+Tab** move the blue border between enabled controls. Text fields put the caret at the end. Press **Enter** or **Space** to activate a focused button.
+In the importer, **Tab** and **Shift+Tab** move the blue border between enabled controls. Text fields put the caret at the end. Press **Enter** or **Space** to activate a focused button. While **Original** is active, Tab skips the read-only canvas. Focus **Indexed**, press **Space**, then press **Tab** to enter the grid. Use the arrow keys to move and **Space** to apply the current tool. In the palette, the arrow keys scroll the focused swatch into view.
 
 Opening an empty folder with `smsengine project open` creates `smsengine.json` and `cmd/main.go`. If the file chooser shows only `cmd/`, the project has no PNG or WebP files at its root. You can select an image anywhere on your computer without copying it into the project.
+
+In the built-in picker, use Tab, Shift+Tab or the vertical arrows to move focus. Scrolling keeps the focused row visible. Press Enter to open the outlined item. If the picker cannot read the first image’s header, it names the file and keeps the list open so you can choose another image. Cancel or Escape returns you to the editor or the draft you were replacing.
 
 Choose a room in **Map** if you want to place the artwork. In **Tiles**, click **Import** on the left toolbar or the **Import artwork** icon in **Project tile sets** at the bottom of the editor. Both show “Choose an image to convert to tiles” on hover. Select a PNG or WebP. The importer converts unsupported colors to the nearest of the 64 SMS colors and preserves transparency. **Crop** shows this image. The canvas starts in **Indexed**, showing editable tiles in the selected 16-color palette. Click **Original** above the canvas to see the same crop before color conversion. Both views share pan and zoom. Switch back to **Indexed** to edit pixels. **Apply** uses the indexed result in either view. Use **+** and **−** to expand or collapse the right inspector panels. **Import info** shows the source image, conversion statistics and remaining slots. Switching tools keeps the draft in memory. To replace the current draft, click the active **Import** tool again and confirm with **Choose image**. Cancelling either dialog keeps your work.
 

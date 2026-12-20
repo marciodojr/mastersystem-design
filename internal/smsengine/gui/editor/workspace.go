@@ -38,7 +38,7 @@ type workspace struct {
 	importer      *artImport
 	folderPicker  *desktopPicker
 	folderBrowser *fileBrowser
-	dialogCancel  interaction.DismissClick
+	dismissClick  interaction.DismissClick
 	libraryDir    string
 	project       project.Project
 	name          string
@@ -158,7 +158,7 @@ func (w *workspace) Update() error {
 }
 
 func (w *workspace) dispatch(events interaction.Input) error {
-	events = w.dialogCancel.Filter(time.Now(), events)
+	events = w.dismissClick.Filter(time.Now(), events)
 	w.Events = events
 	if w.folderPicker != nil {
 		w.pollFolderPicker()
@@ -166,7 +166,7 @@ func (w *workspace) dispatch(events interaction.Input) error {
 	}
 	if w.Dialog != shell.NoDialog {
 		if events.Left.Clicked && events.Cursor.In(w.DialogLayout().Cancel) {
-			w.dialogCancel.Start(time.Now(), events.Cursor)
+			w.dismissClick.Start(time.Now(), events.Cursor)
 		}
 		w.PointerClaimed = w.Events.Left.Down
 		return w.UpdateDialog(w.Events.Cursor, w.Events.Left.Clicked)

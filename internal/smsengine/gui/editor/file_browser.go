@@ -89,6 +89,10 @@ func (b *fileBrowser) update(in interaction.Input, l browserLayout) (browserActi
 	}
 	n := max(1, l.files.Dy()/browserRowHeight)
 	b.first = max(0, min(len(b.files)-n, b.first-int(in.WheelY)*3))
+	// Keep Enter on a visible entry after scrolling, without moving header or footer focus.
+	if in.WheelY != 0 && b.fileFocus >= 2 && b.fileFocus < end {
+		b.fileFocus = 2 + max(b.first, min(b.fileFocus-2, b.first+n-1))
+	}
 	if in.Pressed("cancel") {
 		return browserCancel, ""
 	}

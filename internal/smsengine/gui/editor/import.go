@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
@@ -92,6 +93,10 @@ func (w *workspace) startImport() {
 	}
 	w.importer = &artImport{}
 	w.importer.chooseArtwork(w.project.Root)
+	// The built-in picker can expose a file row under the opening click.
+	if w.importer.folder != "" && w.Events.Left.Clicked {
+		w.dismissClick.Start(time.Now(), w.Events.Cursor)
+	}
 }
 
 // A review has one fixed source. Start with fresh settings and no picker state.
@@ -102,6 +107,12 @@ func (w *workspace) selectArtwork(path string) {
 	previous := w.importer
 	w.importer = a
 	w.previewImport()
+	if previous != nil && previous.path == "" && previous.folder != "" && a.sourceSize == (image.Point{}) {
+		w.importer = previous
+		previous.browseMessage = fmt.Sprintf("Could not open %s. Choose another PNG or WebP. %s", filepath.Base(path), a.message)
+		w.Logs.Notifier("TILES")(previous.browseMessage, true)
+		return
+	}
 	if previous != nil && previous.path != "" {
 		if a.review == nil {
 			w.importer = previous
@@ -128,7 +139,7 @@ func (w *workspace) closeImport() {
 		w.importer.invalidate()
 	}
 	w.importer = nil
-	w.PointerClaimed = true
+	w.PointerClaimed = w.Events.Left.Down
 }
 
 func (a *artImport) invalidate() {
