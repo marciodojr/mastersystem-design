@@ -124,7 +124,7 @@ The battle music begins when you dismiss the warning. Movement and spells resume
 ## Drive out the demon
 
 1. When the lady vanishes, three black orbs fall. One targets the column where you stood. Move a step or two sideways once you see them.
-2. Watch where she reappears. Her hair uncoils on both sides, then lashes the tiles around her feet. Step two rows away or give her three columns of space.
+2. Watch where she reappears. Her hair spreads into sharp points on both sides. Before the tips snap down, move at least three rows or four columns away from the center of her dress. The corners of the 7 × 5 area can hit you too.
 3. After three attacks she shrinks. The demon bobs beside the pulsing star over her head. Get within three tiles, stop moving and tap **X** to cast **Light**. You have about two seconds. If you have Wind selected, stand still and hold **Z** to change spells.
 4. Listen for a sharp impact and watch for three quick blinks to confirm a hit. Land one hit in each of three openings. If you miss, try again while the star is visible. When it fades, dodge three more attacks. Earlier hits still count. Losing a life restarts the fight on the stair with your spells intact.
 

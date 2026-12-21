@@ -459,7 +459,10 @@ func showLady(x uint8) {
 // around each landing for the dress, extended hair and a sidestep.
 var landingX = [16]uint8{80, 104, 136, 160, 120, 88, 160, 112, 144, 80, 128, 152, 96, 112, 136, 160}
 var landingY = [16]uint8{112, 112, 112, 112, 128, 128, 128, 128, 144, 144, 144, 144, 152, 152, 152, 152}
-var pairAt = [13]uint8{0, 0, 0, 0, 2, 0, 0, 0, 4, 0, 0, 0, 6}
+
+// Each left/right pair shares a distance from the center. Stagger the
+// six pairs to make sharp bends with just two hair sprites per scanline.
+var whipReach = [12]uint8{15, 15, 19, 19, 24, 24, 21, 21, 20, 20, 24, 24}
 
 // Heights above her feet. Linger at each end of the four-pixel rise.
 var shadowHeight = [16]uint8{24, 24, 25, 25, 26, 27, 27, 28, 28, 28, 27, 27, 26, 25, 25, 24}
@@ -527,16 +530,17 @@ func drawBattle(x uint8) {
 			sms.HideSprite(i)
 		}
 		sms.SetSpriteCount(32)
-	} else if beat >= lash && beat <= strike && beat&3 == 0 {
-		// Unroll one pair of locks every four updates, down to her feet.
-		dy := beat - lash
+	} else if beat > lash && beat <= strike && beat&1 == 0 {
+		// Add one row every two updates. The tips land on the first damaging beat.
+		pair := beat - (lash + 2)
+		reach := whipReach[pair]
+		dy := pair + pair
 		y := ladyY - 24 + dy + dy
-		pair := pairAt[dy]
-		sms.SetSprite(32+pair, ladyX-16, y, orb+1+pair)
-		sms.SetSprite(33+pair, ladyX+16, y, orb+2+pair)
+		sms.SetSprite(32+pair, ladyX-reach, y, orb+1+pair)
+		sms.SetSprite(33+pair, ladyX+reach, y, orb+2+pair)
 		sms.SetSpriteCount(34 + pair)
-	} else if beat >= retract && beat < vanish && beat&3 == 0 {
-		sms.SetSpriteCount(38 - pairAt[beat-retract])
+	} else if beat >= retract && beat < vanish && beat&1 == 0 {
+		sms.SetSpriteCount(42 - (beat - retract))
 	} else if beat == vanish {
 		sms.SetSpriteCount(8)
 	} else if beat > vanish && beat <= vanish+6 && cycles == 3 {
@@ -573,8 +577,10 @@ func battle(x, y uint8) bool {
 			beat = rain - 1
 		}
 	} else if grace == 0 {
+		// Strike three tiles to either side of the hem and two tiles
+		// up or down, including the corners. Allow three pixels mid-step.
 		if beat >= rain && beat < appear && y-drop+6 <= 12 && (x-aim+6 <= 12 || x-westOrb+6 <= 12 || x-eastOrb+6 <= 12) ||
-			beat >= strike && beat < retract && x-ladyX+19 <= 38 && y-ladyY+11 <= 22 {
+			beat >= strike && beat < retract && x-ladyX+27 <= 54 && y-ladyY+19 <= 38 {
 			return takeDamage()
 		}
 	}
@@ -1526,7 +1532,7 @@ func main() {
 	for i := uint16(0); i < 23; i++ {
 		sms.UploadTile(ladySlot+i, VillageTiles, ladySheet+i)
 	}
-	for i := uint16(0); i < 9; i++ {
+	for i := uint16(0); i < 13; i++ {
 		sms.UploadTile(orb+i, VillageTiles, 386+i)
 	}
 	sms.StageTilemap(Village)

@@ -847,8 +847,9 @@ func TestGrimoiresBanked(t *testing.T) {
 			}
 			advanceRoom(t, machine, 0, 50)
 			bx, by := findLady(333, -8, -24, 0)
-			for i := range 8 {
-				checkSprite(387+i, bx-16+32*(i%2), by-24+8*(i/2))
+			for row, reach := range []int{15, 19, 24, 21, 20, 24} {
+				checkSprite(387+2*row, bx-reach, by-24+8*row)
+				checkSprite(388+2*row, bx+reach, by-24+8*row)
 			}
 			advanceRoom(t, machine, 0, 36)
 			dodge()

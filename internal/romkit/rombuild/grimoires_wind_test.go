@@ -193,6 +193,14 @@ func TestGrimoiresWindPage(t *testing.T) {
 	text(0, 5, "WIND ")
 	press(z, 24, 6)
 	text(0, 5, "LIGHT")
+	// With these dialogue pauses she lands at (20, 16) on retry.
+	// Wait just outside the strike, then enter its lower-left corner.
+	walk(up, 2)
+	press(right, 8, 40)
+	tile(0, 3, 180) // (16, 18) is safe at full reach.
+	walk(right, 1)
+	tile(0, 3, 181) // (17, 18) costs one heart.
+	tile(0, 2, 180)
 	m.Reset()
 	advanceRoom(t, m, 0, 100)
 	village, err := project.RoomLayers()
