@@ -207,6 +207,11 @@ func touch() bool {
     return true
 }
 func main() {
+    max := uint8(high)
+    atLimit := max >= 255
+    if !atLimit || max < 255 || max != 255 || max+1 != 0 || max == 0 || max > 255 || max <= 254 {
+        return
+    }
     equal := high == 0xffff
     if !(high > low && low < high) || !equal || high == low || low >= high {
         return

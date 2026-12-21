@@ -12,6 +12,6 @@ The studies establish landmarks, contrast and mood. Follow the [room maps](../..
 
 See the [Velis mural](velis-mural/README.md) for the finished tile composition.
 
-| [Closed curtain](curtain/README.md) |
-|---|
-| ![Dark red curtain with a gold hem](curtain/concept.webp) |
+| [Closed curtain](curtain/README.md) | [Winter City](winter-city/README.md) |
+|---|---|
+| ![Dark red curtain with a gold hem](curtain/concept.webp) | ![Broken castle walls and snow-covered ruins](winter-city/concept.webp) |

@@ -110,3 +110,14 @@ func main() { draw(0x1234, n+0x5678) }
 		t.Fatal("missing direct argument pushes with immediate right operand")
 	}
 }
+
+func TestByteComparisonImmediate(t *testing.T) {
+	image, err := Compile([]string{sourceFile(t, "var n uint8; func main(){if n < 255 { n++ }}")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// LD HL,($c000); LD A,L; CP $ff; JP NC,after
+	if !bytes.Contains(image, []byte{0x2a, 0, 0xc0, 0x7d, 0xfe, 0xff, jumpNC}) {
+		t.Fatal("missing unsigned byte comparison with immediate operand")
+	}
+}

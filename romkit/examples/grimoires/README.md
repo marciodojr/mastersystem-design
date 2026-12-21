@@ -19,7 +19,9 @@ Choose **Map → Room → forest** to inspect the second map. The western road o
 
 Choose **Map → Room → dungeon** to inspect the ruined chamber. The star marks the near edge of the broken floor. Toggle **Collision** to see the four blocked columns between the traveler and the tablet. [Enter the ruins](#enter-the-ruins) to try the route in play.
 
-Choose **Map → Room → chamber** to inspect the curtain, aisle and stairs. The mural remains on the base layer beneath the curtain. The [64 KiB cartridge](../../../docs/milestones/97-hidden-chamber.md) stores all four rooms in the same project.
+Choose **Map → Room → chamber** to inspect the curtain, aisle and stairs. The mural remains on the base layer beneath the curtain.
+
+Choose **Map → Room → city** to inspect the fifth map. Toggle scenery to see the snow beneath the bell and bellringer. The [64 KiB cartridge](../../../docs/milestones/132-homeward-journey.md) includes both views.
 
 Choose **Emulator → Build & Play**. See the [workspace guide](../../../docs/guides/smsengine-workspace.md) for desktop setup. For a display-free build from the original sources, run the following from the repository root.
 
@@ -28,7 +30,7 @@ mkdir -p romkit/build
 go run ./cmd/smsengine-cli rom build -o romkit/build/grimoires.sms romkit/examples/grimoires/smsengine.json
 ```
 
-The Go source and all 322 editable tile patterns, map cells and palettes are original contributions under the [repository license](../../../LICENSE). The manifest holds the editable art. See the [individual concept drawings and tile references](../../../docs/games/grimoires/art-direction.md) for character, object and room designs. The build regenerates binary exports locally.
+The Go source and all 427 editable tile patterns, map cells and palettes are original contributions under the [repository license](../../../LICENSE). The manifest holds the editable art. See the [individual concept drawings and tile references](../../../docs/games/grimoires/art-direction.md) for character, object and room designs. The build regenerates binary exports locally.
 
 The traveler’s cape flutters while standing and walking. It trails to the right when facing west.
 
@@ -48,17 +50,26 @@ Use the **D-pad** or **arrow keys** to walk. Tap a direction to face an object, 
 
 1. **Village.** [Meet the keeper](#meet-the-keeper) north of the fountain. Visit the western pedestal to [learn Light](#learn-light). For the tablet-first route, walk east along the road below the arch without casting there.
 2. **Forest.** [Clear the roots](#open-the-forest-trail) with Light. Continue east to the blue arch. Turn north at the single step and hold Up to [enter the ruins](#enter-the-ruins).
-3. **Ruins.** Walk east to the star and [cast Light](#cross-the-broken-floor). Cross the stones and walk north between the torches to [read the tablet](#read-the-tablet). Press Z again to close it. Look just to its right for a [second page](#recover-the-wind-page).
-4. **Return.** [Clear the crossing with Wind](#pass-the-dungeon-patrols) or wait for the bridge moth to pass. Optionally [look for the hidden chamber](#find-the-hidden-chamber). Leave through the west opening and walk south and west to the village. You can [answer the bell](#answer-the-bell) on your way to the keeper. Speak to the keeper. If the gate is still dark, cast Light just below it and speak to the keeper again.
+3. **Ruins.** Walk east to the star and [cast Light](#cross-the-broken-floor). Cross the stones and walk north between the torches to [read the tablet](#read-the-tablet). Press Z again to close it. Look just to its right for a [second page](#recover-the-wind-page). The bright doorway farther east leads to the [winter city](#meet-the-bellringer).
+4. **Return.** [Clear the crossing with Wind](#pass-the-dungeon-patrols) or wait for the bridge moth to pass. Optionally [look for the hidden chamber](#find-the-hidden-chamber). Leave through the west opening and walk south and west to the village. Speak to the keeper. If the gate is still dark, cast Light just below it and speak to the keeper again.
 5. **Restart** in the emulator toolbar to begin with an empty inventory, the roots in place and the floor broken again.
 
 ## Meet the bellringer
 
-Look for the small red roof between the hall and the eastern arch. The bellringer stands to the right of the bell, just outside the cottage. From the starting position, walk four steps up, nine right and three up. Face north at (24, 13) and press **Z**. Release and press again to hear the second line, then once more to close.
+A second doorway opens to the sky on the tablet side of the dungeon. Beyond it, the traveler finds a city in ruins. The castle has three towers, but only two still have roofs.
 
-![The bell and the bareheaded bellringer to the left of the arch](../../../docs/images/grimoires-bell.png)
+<details>
+<summary>Find the city, talk to the bellringer and return</summary>
 
-You can [hear his story](../../../docs/milestones/125-bellringer.md) before or after the ceremony, or go straight to the forest. The cut rope keeps the village silent. The [second page](#recover-the-wind-page) explains the signal.
+From the reading spot below the tablet, walk four steps east to column 28. Head north past the torches. At (28, 5), press **Up** through the bright doorway. Release **Up** when you arrive in the snow. You can visit before learning Wind.
+
+![A winding street, a ruined castle and the bellringer in the snowy plaza](../../../docs/games/grimoires/art/environments/winter-city/map.png)
+
+From the south gate, walk nine steps north, nine east and one north. Face the bareheaded man from (24, 13) and tap **Z**. Release and tap again for each line. You can [answer the bell](#answer-the-bell) now or come back later.
+
+To return, follow the street south to the gap in the wall. Walk **Down** through it and release **Down** in the dungeon. Walk south to row 16 to cross the stones.
+
+</details>
 
 ## Answer the bell
 
@@ -68,13 +79,17 @@ You can send a reply before or after meeting the bellringer or entering the hidd
 <summary>How to send the reply and find the bellringer</summary>
 
 1. After learning Wind, stand just below the bell on either half of the cut rope at (21, 13) or (22, 13). If you have Light selected, stand still and hold **Z** until the label changes to **Wind**. Release **Z**.
-2. Tap **X**. Listen for a toll and look for one white star above the roof. It stays there until you answer, even if you leave the village or lose a life.
-3. Release **X** and tap it again after the gust ends. A second star appears and the bellringer walks south to the road. Follow him, face north at (24, 16) and press **Z**. His first two lines explain the cut rope.
+2. Tap **X**. Listen for a toll and look for one white star above the bell. It stays there until you answer, even if you leave the city or lose a life.
+3. Release **X** and tap it again after the gust ends. A second star appears and the bellringer walks south across the snow. Follow him, face north at (24, 16) and press **Z**. His first two lines explain the cut rope.
 4. If you have already rescued the lady, stand below her at (18, 15) or (19, 15), face north and press **Z**. If you sent the reply first, listen when the demon escapes.
 
-[Watch the reply](../../../docs/milestones/131-answer-the-bell.md) or preview the toll in **Sound → Bell**. Starting a new game clears both stars and returns the bellringer to the cottage.
+Starting a new game clears both stars and returns the bellringer to the bell.
 
 </details>
+
+### Change the bell sound
+
+In a [working copy](#open-the-village), open **Sound → Editor** and select **Bell**. Select step 7. Change **Tone 2 → Period** from 214 to 428, press **Enter** and choose **Save**. Reopen the copy and check that the readout shows 261.4 Hz. Choose **Emulator → Build & Play** and [ring the bell](#answer-the-bell) to hear the lower note in each toll.
 
 ## Walk to the forest
 
@@ -84,7 +99,7 @@ To return, follow the same road west and walk off the left edge on rows 15–17.
 
 ## Avoid the thorns
 
-The hearts in the gold frame at the upper left show your health in all four rooms. You start with three full hearts. Stay on the forest road to pass safely. To try the detour, start at the west entrance on the middle row of the road. Walk six steps right and two down onto the orange spikes.
+The hearts in the gold frame at the upper left show your health in all five rooms. You start with three full hearts. Stay on the forest road to pass safely. To try the detour, start at the west entrance on the middle row of the road. Walk six steps right and two down onto the orange spikes.
 
 You lose one heart, hear a falling tone and blink for about two seconds. Step off the spikes while you blink. If you’re still on them when blinking ends, you lose another heart and start blinking again. Lost hearts stay empty across room changes.
 
@@ -139,6 +154,9 @@ The battle music begins when you dismiss the warning. Movement and spells resume
 
 ## Drive out the demon
 
+<details>
+<summary>Survive the attacks and free the lady</summary>
+
 1. When the lady vanishes, three black orbs fall. One targets the column where you stood. Move a step or two sideways once you see them.
 2. Watch where she reappears. Her hair spreads into sharp points on both sides. Before the tips snap down, move at least three rows or four columns away from the center of her dress. The corners of the 7 × 5 area can hit you too.
 3. After three attacks she shrinks. The demon bobs beside the pulsing star over her head. Get within three tiles, stop moving and tap **X** to cast **Light**. You have about two seconds. If you have Wind selected, stand still and hold **Z** to change spells.
@@ -147,6 +165,8 @@ The battle music begins when you dismiss the warning. Movement and spells resume
 On the third hit she returns to the center and the demon escapes. Press **Z** after she tells you about the bell. Press **Down** on the stair at (15, 20) to leave. She stays free when you return. Starting a new game resets the encounter.
 
 [Watch the fight](../../../docs/milestones/129-drive-out-the-demon.md).
+
+</details>
 
 ## Draw back the curtain
 

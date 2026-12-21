@@ -82,6 +82,9 @@ const (
 	forestRoom   = 1
 	dungeonRoom  = 2
 	chamberRoom  = 3
+	cityRoom     = 4
+	northExit    = 5*columns + 28
+	cityGate     = 23*columns + 15
 	carving      = 5*columns + 7
 	stairs       = 20*columns + 15
 	arch         = 14*columns + 28
@@ -669,16 +672,16 @@ func escape() {
 	fleeing++
 }
 
-// The two stars use the page and moth sprites, both free in the village.
+// The two stars use the page and moth sprites, both free in the city.
 // On the second toll the bellringer steps south, one pixel per update.
-// Reentering the village restores his destination without replaying the walk.
+// Reentering the city restores his destination without replaying the walk.
 func drawReply() {
 	sms.SetSprite(2, 21*8, 9*8, spark)
 	if tolls == 2 {
 		if flash == 24 || !ringing {
 			sms.SetSprite(4, 22*8, 9*8, spark)
-			sms.SetBackgroundTile(11, 24, 0)
-			sms.SetBackgroundTile(12, 24, 2)
+			sms.RestoreMapTile(11, 24, CityGround)
+			sms.RestoreMapTile(12, 24, CityGround)
 			sms.SetSpriteCount(10)
 		}
 		y := uint8(15 * 8)
@@ -695,7 +698,7 @@ func drawReply() {
 
 func drawCast(x, y uint8) {
 	if flash == 0 {
-		if currentRoom == chamberRoom || currentRoom == villageRoom && tolls == 2 {
+		if currentRoom == chamberRoom || currentRoom == cityRoom && tolls == 2 {
 			sms.HideSprite(5)
 			sms.HideSprite(6)
 			sms.HideSprite(7)
@@ -727,7 +730,7 @@ func drawCast(x, y uint8) {
 	} else {
 		sms.HideSprite(7)
 	}
-	if currentRoom != chamberRoom && !(currentRoom == villageRoom && tolls == 2) {
+	if currentRoom != chamberRoom && !(currentRoom == cityRoom && tolls == 2) {
 		sms.SetSpriteCount(8)
 	}
 	advanceCast()
@@ -769,19 +772,22 @@ func interact(position uint16, facing uint8) bool {
 		panel = signal
 		return true
 	}
-	if currentRoom != villageRoom {
+	if currentRoom == cityRoom {
+		if facing == north && tolls == 2 && position == roadside+columns {
+			panel = confession
+			if confessed {
+				panel = safe
+			}
+			return true
+		}
+		if position == bellringer+columns && facing == north && tolls < 2 {
+			panel = bellHint
+			return true
+		}
 		return false
 	}
-	if facing == north && tolls == 2 && position == roadside+columns {
-		panel = confession
-		if confessed {
-			panel = safe
-		}
-		return true
-	}
-	if position == bellringer+columns && facing == north && tolls < 2 {
-		panel = bellHint
-		return true
+	if currentRoom != villageRoom {
+		return false
 	}
 	if position == keeper+columns && facing == north {
 		panel = 0
@@ -895,7 +901,7 @@ func dialogue(position uint16, facing, remaining uint8) bool {
 			castStep = 0
 			if windSelected {
 				// Stand directly below either half of the cut rope.
-				if currentRoom == villageRoom && position-(13*columns+21) < 2 && tolls < 2 {
+				if currentRoom == cityRoom && position-(13*columns+21) < 2 && tolls < 2 {
 					tolls++
 					ringing = true
 					sms.PlayCue(BellToll)
@@ -999,6 +1005,8 @@ func dialogue(position uint16, facing, remaining uint8) bool {
 		for i := uint8(0); i < 2; i++ {
 			if currentRoom == dungeonRoom {
 				sms.RestoreMapTile(21, 2+cursor, DungeonMap)
+			} else if currentRoom == cityRoom {
+				sms.RestoreMapTile(21, 2+cursor, CityMap)
 			} else {
 				sms.RestoreMapTile(21, 2+cursor, Village)
 			}
@@ -1042,13 +1050,16 @@ func passable(cell uint16) bool {
 		}
 		return sms.EnvironmentFlags(Trees, cell)&solid == 0
 	}
-	if tolls == 2 {
-		if cell == bellringer {
-			return true
+	if currentRoom == cityRoom {
+		if tolls == 2 {
+			if cell == bellringer {
+				return true
+			}
+			if cell == roadside {
+				return false
+			}
 		}
-		if cell == roadside {
-			return false
-		}
+		return sms.EnvironmentFlags(CityTerrain, cell)&solid == 0
 	}
 	return sms.EnvironmentFlags(Terrain, cell)&solid == 0
 }
@@ -1314,6 +1325,8 @@ func walk(position uint16) {
 				// Claim all four channels while the outdoor theme keeps time.
 				if arrivalKey == north {
 					facing = east
+				}
+				if position != carving {
 					sms.StartAmbience(Ruins)
 				}
 				sms.StageTilemap(DungeonMap)
@@ -1334,6 +1347,9 @@ func walk(position uint16) {
 				bridgeY = 8 * 8
 				bridgeFlight = 0
 				bridgeStun = 0
+			} else if currentRoom == cityRoom {
+				sms.StopAmbience()
+				sms.StageTilemap(CityMap)
 			} else if currentRoom == chamberRoom {
 				sms.HideSprite(2)
 				if curtainOpen {
@@ -1414,7 +1430,7 @@ func walk(position uint16) {
 			if currentRoom == dungeonRoom {
 				sms.SetSprite(4, 16*8, bridgeY, wing(bridgeFlight, bridgeStun))
 			}
-		} else if currentRoom == villageRoom && tolls != 0 {
+		} else if currentRoom == cityRoom && tolls != 0 {
 			if ringing || show {
 				drawReply()
 			}
@@ -1467,9 +1483,9 @@ func walk(position uint16) {
 		}
 		if refresh && (held || !sms.Button1Pressed()) {
 			sceneryDue = false
-			if currentRoom != villageRoom {
+			if currentRoom != villageRoom && currentRoom != cityRoom {
 				animateTorches(ambientFrame)
-			} else {
+			} else if currentRoom == villageRoom {
 				pattern := fountainFrames[ambientFrame]
 				sms.SetBackgroundTile(14, 15, pattern)
 				sms.SetBackgroundTile(14, 16, pattern+1)
@@ -1548,6 +1564,14 @@ func walk(position uint16) {
 					y = 16 * 8
 					continue
 				}
+				if currentRoom == dungeonRoom && position == northExit && sms.EnvironmentFlags(CityTerrain, cityGate)&solid == 0 {
+					transfer = true
+					currentRoom = cityRoom
+					position = cityGate
+					x = 15 * 8
+					y = 23 * 8
+					continue
+				}
 				if currentRoom == dungeonRoom && position == carving && passageOpen && sms.EnvironmentFlags(ChamberTerrain, stairs)&solid == 0 {
 					transfer = true
 					currentRoom = chamberRoom
@@ -1561,6 +1585,14 @@ func walk(position uint16) {
 				}
 			} else if down {
 				facing = south
+				if currentRoom == cityRoom && position-(cityGate-1) < 3 && sms.EnvironmentFlags(DungeonTerrain, northExit)&solid == 0 {
+					transfer = true
+					currentRoom = dungeonRoom
+					position = northExit
+					x = 28 * 8
+					y = 5 * 8
+					continue
+				}
 				if currentRoom == chamberRoom && rescued && position == stairs && sms.EnvironmentFlags(DungeonTerrain, carving)&solid == 0 {
 					transfer = true
 					currentRoom = dungeonRoom

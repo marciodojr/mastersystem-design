@@ -37,7 +37,7 @@ func TestMapRooms(t *testing.T) {
 			if trigger.Min.Y != grid.Min.Y || trigger.Max.Y != grid.Max.Y {
 				t.Fatalf("room selector %v is misaligned with grid button %v", trigger, grid)
 			}
-			if w.Map.RoomCount() != 4 || w.Map.RoomID(0) != "village" || w.Map.RoomID(2) != "dungeon" || w.Map.RoomID(3) != "chamber" {
+			if w.Map.RoomCount() != 5 || w.Map.RoomID(0) != "village" || w.Map.RoomID(2) != "dungeon" || w.Map.RoomID(3) != "chamber" || w.Map.RoomID(4) != "city" {
 				t.Fatal("missing Grimoires room")
 			}
 			w.Map.Room.RecordEdit()

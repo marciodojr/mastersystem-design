@@ -6,7 +6,7 @@
 
 | [Signal bell](signal-bell/README.md) |
 |---|
-| <img src="signal-bell/concept.webp" alt="Village signal bell and its cut rope" width="220"> |
+| <img src="signal-bell/concept.webp" alt="Signal bell and its cut rope" width="220"> |
 
 ## Forest
 

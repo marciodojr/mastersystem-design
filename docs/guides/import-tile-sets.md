@@ -17,11 +17,11 @@ project="$work/smsengine.json"
 art=docs/games/grimoires/art/objects/pillar-fragment
 go build -o "$work/smsengine-cli" ./cmd/smsengine-cli
 cli="$work/smsengine-cli"
-"$cli" tilesets convert --source "$art/concept.webp" --name "Broken pillar" \
+"$cli" tilesets convert --source "$art/concept.webp" --name "Pillar study" \
   --columns 2 --rows 2 --slot 1 --out "$work/review" "$project"
 ```
 
-Open `preview.png` in the review directory at 1×. This shows the sheet using the selected palette, before compositing with a room. The JSON printed to stdout also appears in `report.json`. Expect four added patterns, 322 occupied slots and 126 free. No project files have changed. To cancel, stop here.
+Open `preview.png` in the review directory at 1×. This shows the sheet using the selected palette, before compositing with a room. The JSON printed to stdout also appears in `report.json`. Expect four added patterns, 444 occupied slots and four free. No project files have changed. To cancel, stop here.
 
 - `addedPatterns` counts new editable patterns. `reusedPatterns` counts sheet cells that need no new pattern. `sheetUsage` compares storage with exact matching in isolation. `budget` includes all rooms, generated rotations and scenery.
 - `colorRMSE` measures the root mean square difference per RGB channel between sampled colors and final pixels on a 0–255 scale. Lower is closer. `ambiguousPixels` counts palette ties before corrections.
@@ -38,7 +38,7 @@ review_token() {
 }
 "$cli" tilesets convert --source "$art/concept.webp" --recipe "$work/review/recipe.json" \
   --apply "$(review_token "$work/review")" "$project"
-"$cli" tilesets inspect --set "Broken pillar" --out "$work/inspect" "$project"
+"$cli" tilesets inspect --set "Pillar study" --out "$work/inspect" "$project"
 cmp "$work/review/preview.png" "$work/inspect/preview.png"
 ```
 
@@ -49,14 +49,14 @@ An identical set can be reused after another dry run. A changed drawing with an 
 Use `--layer base` or `--layer scenery` with a zero-based top-left column and row. Supply `--room` for named rooms. The same flags work during initial conversion. Review the before and after cells in `changes`. Existing priority flags are kept. Scenery index zero reveals the base layer.
 
 ```sh
-"$cli" tilesets place --set "Broken pillar" --room dungeon --layer base \
+"$cli" tilesets place --set "Pillar study" --room dungeon --layer base \
   --x 5 --y 10 --out "$work/place" "$project"
 ```
 
 If the four cells and remaining capacity look right, apply and build the copy.
 
 ```sh
-"$cli" tilesets place --set "Broken pillar" --room dungeon --layer base \
+"$cli" tilesets place --set "Pillar study" --room dungeon --layer base \
   --x 5 --y 10 --apply "$(review_token "$work/place")" "$project"
 "$cli" rom build -o "$work/game.sms" "$project"
 ```
@@ -69,10 +69,10 @@ The command rejects placements that extend outside the room, palette conflicts a
 
 ## Export sheet corrections
 
-After editing a saved sheet in Tiles, run `tilesets inspect --set "Broken pillar"` with the project path to reconstruct the saved preview without the source. If you kept the original conversion recipe, include it and the matching source to export your changes as local pixel corrections. Repeat the original `--mask` if applicable.
+After editing a saved sheet in Tiles, run `tilesets inspect --set "Pillar study"` with the project path to reconstruct the saved preview without the source. If you kept the original conversion recipe, include it and the matching source to export your changes as local pixel corrections. Repeat the original `--mask` if applicable.
 
 ```sh
-"$cli" tilesets inspect --set "Broken pillar" --source "$art/concept.webp" \
+"$cli" tilesets inspect --set "Pillar study" --source "$art/concept.webp" \
   --recipe "$work/review/recipe.json" --out "$work/edited" "$project"
 ```
 
@@ -98,19 +98,19 @@ Shared corrections update every occurrence of the same imported pattern in its d
 Use a fresh directory for this example. Publication stores `layout.json` beside the [Tile Set snapshot](use-asset-library.md#import-and-publish-tile-sets). Import reads this file automatically, including group IDs, names and bounds. Without a layout, import uses slot order with up to eight columns. To restore the original arrangement and groups, supply the matching file with `--layout path/to/layout.json` during both preview and apply.
 
 ```sh
-"$cli" library tilesets publish --set "Broken pillar" --library "$work/library" \
+"$cli" library tilesets publish --set "Pillar study" --library "$work/library" \
   --out "$work/share" "$project"
 ```
 
 After reviewing, publish the local snapshot and preview it in a second copy with matching palette colors.
 
 ```sh
-"$cli" library tilesets publish --set "Broken pillar" --library "$work/library" \
+"$cli" library tilesets publish --set "Pillar study" --library "$work/library" \
   --apply "$(review_token "$work/share")" "$project"
 mkdir "$work/second"
 cp -R romkit/examples/grimoires/cmd romkit/examples/grimoires/smsengine.json "$work/second/"
 second="$work/second/smsengine.json"
-"$cli" library tilesets import --set "Broken pillar" --library "$work/library" \
+"$cli" library tilesets import --set "Pillar study" --library "$work/library" \
   --out "$work/reuse" "$second"
 cmp "$work/review/preview.png" "$work/reuse/preview.png"
 ```
@@ -118,6 +118,6 @@ cmp "$work/review/preview.png" "$work/reuse/preview.png"
 Apply the reviewed import to allocate IDs in the second project.
 
 ```sh
-"$cli" library tilesets import --set "Broken pillar" --library "$work/library" \
+"$cli" library tilesets import --set "Pillar study" --library "$work/library" \
   --apply "$(review_token "$work/reuse")" "$second"
 ```

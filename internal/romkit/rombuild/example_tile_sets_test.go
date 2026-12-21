@@ -94,8 +94,8 @@ func TestExampleTileSetsMatchBundledLibrary(t *testing.T) {
 			main, _ := project.SheetFor(project.SetForSlot(0).ID)
 			if slug == "grimoires" {
 				// Additional sheets form groups in project order, including
-				// the chamber artwork below the original 32 × 24 layout.
-				if published.Columns != main.Columns || published.Rows != 32 {
+				// the chamber and winter city below the original 32 × 24 layout.
+				if published.Columns != main.Columns || published.Rows != 56 {
 					t.Fatal("unexpected Grimoires sheet dimensions")
 				}
 				extra := project.Catalog.Sets[1:]

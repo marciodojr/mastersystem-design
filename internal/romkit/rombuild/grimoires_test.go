@@ -113,20 +113,23 @@ func TestGrimoiresBanked(t *testing.T) {
 			t.Fatalf("keeper silhouette on row %d", row)
 		}
 	}
-	// Only the feet are solid. Preserve the east-west lane behind
-	// the bell and the approach to the west gatepost.
+	// Moving the bell must also move its collision and clear the old lane.
+	city := maps[4]
 	for _, sheet := range []struct{ x, y, width, start int }{{21, 10, 2, 313}, {24, 11, 1, 319}} {
 		for col := sheet.x; col < sheet.x+sheet.width; col++ {
 			for row := sheet.y; row <= 13; row++ {
-				if (project.Environment[row][col].Properties&tilemap.Solid != 0) != (row == 12) {
-					t.Fatalf("unexpected village collision at (%d,%d)", col, row)
+				if primary.Scenery[row][col] != nil || project.Environment[row][col].Properties&tilemap.Solid != 0 {
+					t.Fatalf("stale village bell at (%d,%d)", col, row)
+				}
+				if (city.Environment[row][col].Properties&tilemap.Solid != 0) != (row == 12) {
+					t.Fatalf("unexpected city collision at (%d,%d)", col, row)
 				}
 				if row == 13 {
 					continue
 				}
 				slot := sheet.start + (row-sheet.y)*sheet.width + col - sheet.x
-				if c := primary.Scenery[row][col]; c == nil || c.Tile != slot || c.Palette != 0 {
-					t.Fatalf("wrong village overlay at (%d,%d)", col, row)
+				if c := city.Scenery[row][col]; c == nil || c.Tile != slot || c.Palette != 0 {
+					t.Fatalf("wrong city overlay at (%d,%d)", col, row)
 				}
 			}
 		}
@@ -537,17 +540,6 @@ func TestGrimoiresBanked(t *testing.T) {
 		advanceRoom(t, machine, 0, 4)
 		advanceRoom(t, machine, input.Button1, 24)
 	}
-	talkToBellringer := func() {
-		t.Helper()
-		move(input.ButtonUp, 1, 13, 24, "north0")
-		advanceRoom(t, machine, input.Button1, 50)
-		readPanel("ONE RING CAME FROM THE RUINS")
-		press()
-		readPanel("OUR ROPE WAS ALREADY CUT")
-		press()
-		advanceRoom(t, machine, 0, 4)
-		check(192, 104, "north0")
-	}
 	advanceRoom(t, machine, input.Button1, 50)
 	readPanel("TAKE THIS GRIMOIRE")
 	advanceRoom(t, machine, input.ButtonLeft, 16)
@@ -595,7 +587,6 @@ func TestGrimoiresBanked(t *testing.T) {
 	press()                                      // Facing the gatepost must not start the conversation.
 	advanceRoom(t, machine, 0, 4)
 	check(192, 104, "east0")
-	talkToBellringer()
 	move(input.ButtonDown, 3, 16, 24, "south0")
 	move(input.ButtonRight, 3, 16, 27, "east0")
 	move(input.ButtonUp, 2, 14, 27, "north0")
@@ -624,7 +615,11 @@ func TestGrimoiresBanked(t *testing.T) {
 	move(input.ButtonUp, 4, 16, 15, "north0")
 	move(input.ButtonRight, 9, 16, 24, "east0")
 	move(input.ButtonUp, 3, 13, 24, "north0")
-	talkToBellringer() // Also available before the ceremony.
+	move(input.ButtonUp, 1, 12, 24, "north0")
+	press()
+	advanceRoom(t, machine, 0, 4)
+	check(192, 96, "north0")
+	move(input.ButtonDown, 1, 13, 24, "south0")
 	move(input.ButtonDown, 3, 16, 24, "south0")
 	move(input.ButtonRight, 3, 16, 27, "east0")
 	cast()

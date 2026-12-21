@@ -61,3 +61,11 @@ const LightHit = _smsAssetTypes.Effect(25)
 const MuralMap = _smsAssetTypes.Tilemap(26)
 
 const BellToll = _smsAssetTypes.Effect(27)
+
+const CityMap = _smsAssetTypes.Tilemap(28)
+
+const CityTerrain = _smsAssetTypes.Environment(29)
+
+const CityObjects = _smsAssetTypes.Entities(30)
+
+const CityGround = _smsAssetTypes.Tilemap(31)

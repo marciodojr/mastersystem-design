@@ -113,7 +113,7 @@ func TestRoomExports(t *testing.T) {
 		}
 	}
 	original := m.Rooms[0].Tilemap[2][3]
-	m.Rooms[0].Tilemap[2][3].TileID = 999
+	m.Rooms[0].Tilemap[2][3].TileID = m.Tiles.Catalog.NextID
 	assertFailure("room \"forest\"")
 	m.Rooms[0].Tilemap[2][3] = original
 	write(filepath.Join(root, "cmd", "main.go"), []byte("package main\nimport \"github.com/marciodojr/mastersystem-design/romkit/sms\"\nfunc main(){\n"+strings.Repeat("sms.FillScreen(0)\n", 5000)+"}"))
@@ -144,7 +144,7 @@ func TestRoomBindings(t *testing.T) {
 		{"shared tiles", "shared tiles", func(m *Manifest) { m.Assets[0].Room = "forest" }},
 		{"missing placement definition", "explicit definition", func(m *Manifest) { m.Rooms[0].Placements[0].DefinitionID = "" }},
 		{"bad spawn", "forest\": entity", func(m *Manifest) { m.Rooms[0].Placements[0].Column = 3 }},
-		{"unknown tile", "forest\": tilemap cell", func(m *Manifest) { m.Rooms[0].Tilemap[3][4].TileID = 999 }},
+		{"unknown tile", "forest\": tilemap cell", func(m *Manifest) { m.Rooms[0].Tilemap[3][4].TileID = m.Tiles.Catalog.NextID }},
 		{"asset budget", "exceeds remaining cartridge capacity", func(m *Manifest) {
 			for i := 0; i < 10; i++ {
 				room := m.Rooms[0]

@@ -244,10 +244,10 @@ func (b *body) condition(expr ast.Expr, opcode byte, destination int) error {
 				if err := b.expression(node.X); err != nil {
 					return err
 				}
-				if err := b.rightOperand(node.Y); err != nil {
+				jumpIf, err := b.compare(node)
+				if err != nil {
 					return err
 				}
-				jumpIf := b.compare(node.Op)
 				if opcode == jumpZ {
 					jumpIf = invertJump(jumpIf)
 				}

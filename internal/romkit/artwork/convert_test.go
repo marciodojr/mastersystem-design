@@ -167,7 +167,7 @@ func TestGrimoiresSheets(t *testing.T) {
 		t.Fatal(err)
 	}
 	usage, err := m.BackgroundUsage()
-	if err != nil || usage != (rombuild.BackgroundUsage{Editable: 399, Generated: 17, Slots: 416, PatternBytes: 13312, Remaining: 32}) {
+	if err != nil || usage != (rombuild.BackgroundUsage{Editable: 427, Generated: 17, Slots: 444, PatternBytes: 14208, Remaining: 4}) {
 		t.Fatal(usage, err)
 	}
 	for _, tc := range []struct {
@@ -185,6 +185,7 @@ func TestGrimoiresSheets(t *testing.T) {
 		{"environments/curtain/", "concept.webp", "recipe.json", 345, 386, 1},
 		{"effects/shadow-orb/", "concept.webp", "recipe.json", 386, 387, 1},
 		{"characters/lady/animations/attack/", "whip-02.webp", "whip-02.json", 387, 399, 1},
+		{"environments/winter-city/", "concept.webp", "recipe.json", 399, 427, 1},
 	} {
 		dir := "../../../docs/games/grimoires/art/" + tc.subject
 		var recipe Recipe

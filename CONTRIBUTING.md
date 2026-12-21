@@ -149,7 +149,7 @@ For [banked projects](docs/rom-development/20-go-rom-contract.md#cartridge-selec
 
 Run `python3 .agents/skills/validate-rom/scripts/check.py --banked --expect-kib 1024 "$rom"` for 1 MiB, substituting the selected KiB count for smaller builds. Compare the entire SHA-256 digest. The boot checksum skips switched data and loaders may truncate the file to the declared 32 KiB. Repeat the [bank marker checks](docs/milestones/96-cartridge-sizes.md#reproduce-the-marker-test) after layout changes. Keep using `--kit` for fixed images.
 
-When changing [switched readers](docs/milestones/95-switched-room-reads.md), run `go test -count=1 ./internal/romkit/rombuild/gocompile -run 'SwitchedReaders|NestedSwitch'` first. Run `go test -count=1 -v ./internal/romkit/rombuild -run '^TestGrimoires'` to check the four-room banked game, audio and timing. The [chamber replay](docs/milestones/97-hidden-chamber.md#replay-the-detour) includes the Map edit check.
+When changing [switched readers](docs/milestones/95-switched-room-reads.md), run `go test -count=1 ./internal/romkit/rombuild/gocompile -run 'SwitchedReaders|NestedSwitch'` first. Run `go test -count=1 -v ./internal/romkit/rombuild -run '^TestGrimoires'` to check the five-room banked game, audio and timing. The [chamber replay](docs/milestones/97-hidden-chamber.md#replay-the-detour) includes the Map edit check.
 
 For changes to the Go-to-Z80 compiler, run `go test -count=1 ./internal/romkit/rombuild/...`. This includes Go ROM tests for video, controller input, and asset playback with an isolated `PATH`. See the [Go-only kit examples](docs/guides/first-go-rom.md).
 

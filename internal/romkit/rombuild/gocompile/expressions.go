@@ -166,6 +166,13 @@ func (b *body) binary(expr *ast.BinaryExpr) error {
 		return err
 	}
 	switch expr.Op {
+	case token.EQL, token.NEQ, token.LSS, token.LEQ, token.GTR, token.GEQ:
+		jumpIf, err := b.compare(expr)
+		if err != nil {
+			return err
+		}
+		b.boolean(jumpIf)
+		return nil
 	case token.LAND, token.LOR:
 		end := b.label()
 		b.emit(0x7c, 0xb5)
@@ -197,8 +204,6 @@ func (b *body) binary(expr *ast.BinaryExpr) error {
 		b.emit(0x7d, 0xab, 0x6f, 0x7c, 0xaa, 0x67)
 	case token.AND_NOT:
 		b.emit(0x7b, 0x2f, 0xa5, 0x6f, 0x7a, 0x2f, 0xa4, 0x67)
-	case token.EQL, token.NEQ, token.LSS, token.LEQ, token.GTR, token.GEQ:
-		b.boolean(b.compare(expr.Op))
 	default:
 		return b.errorf(expr.Pos(), "unsupported binary operator %s", expr.Op)
 	}
@@ -225,22 +230,35 @@ func (b *body) rightOperand(expr ast.Expr) error {
 	return nil
 }
 
-// compare leaves the unsigned comparison in the flags and returns the
-// conditional jump for a true result. Only value expressions need a bool in HL.
-func (b *body) compare(operator token.Token) byte {
-	if operator == token.GTR || operator == token.LEQ {
-		b.emit(0xeb) // Reverse operands for > and <=.
+// The left operand is in HL. Leave the comparison in the flags and
+// return the conditional jump for a true result.
+func (b *body) compare(expr *ast.BinaryExpr) (byte, error) {
+	reverse := expr.Op == token.GTR || expr.Op == token.LEQ
+	if !reverse && b.typeOf(expr.X) == types.Typ[types.Uint8] && b.info.Types[expr.Y].Value != nil {
+		// Go has already checked that the right operand fits in a byte.
+		n, err := b.constantValue(expr.Y)
+		if err != nil {
+			return 0, err
+		}
+		b.emit(0x7d, 0xfe, byte(n)) // LD A,L; CP n
+	} else {
+		if err := b.rightOperand(expr.Y); err != nil {
+			return 0, err
+		}
+		if reverse {
+			b.emit(0xeb) // EX DE,HL
+		}
+		b.emit(0xb7, 0xed, 0x52) // OR A; SBC HL,DE
 	}
-	b.emit(0xb7, 0xed, 0x52) // OR A; SBC HL,DE
-	switch operator {
+	switch expr.Op {
 	case token.EQL:
-		return jumpZ
+		return jumpZ, nil
 	case token.NEQ:
-		return jumpNZ
+		return jumpNZ, nil
 	case token.LSS, token.GTR:
-		return jumpC
-	default: // <= or >=
-		return jumpNC
+		return jumpC, nil
+	default:
+		return jumpNC, nil
 	}
 }
 

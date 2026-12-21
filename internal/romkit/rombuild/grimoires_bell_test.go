@@ -60,26 +60,54 @@ func TestGrimoiresBell(t *testing.T) {
 			tile(21, 2+(28-len(line))/2+i, slot)
 		}
 	}
-	// Both stars are drawn over plain grass.
+	// Compare against the city ground, including the flipped masonry
+	// behind the white stars and the snow at both ends of the walk.
+	g, _, err := project.Graphics()
+	if err != nil {
+		t.Fatal(err)
+	}
+	city, err := project.Rooms[3].Layers(g)
+	if err != nil {
+		t.Fatal(err)
+	}
+	overlay := func(row, col, slot int) {
+		t.Helper()
+		c := city.Visual[row][col]
+		base := c.Transform.Apply(g.Tiles[c.Tile])
+		checkRoomPixels(t, m, row, col, func(i int) byte {
+			if slot >= 0 && g.Tiles[slot][i] != 0 {
+				return colors[1][g.Tiles[slot][i]]
+			}
+			return colors[c.Palette][base[i]]
+		})
+	}
 	stars := func(count int) {
 		t.Helper()
 		for i := range 2 {
-			checkRoomPixels(t, m, 9, 21+i, func(p int) byte {
-				if ink := project.Tiles.Tiles[129][p]; i < count && ink != 0 {
-					return colors[1][ink]
-				}
-				return colors[0][project.Tiles.Tiles[0][p]]
-			})
+			slot := -1
+			if i < count {
+				slot = 129
+			}
+			overlay(9, 21+i, slot)
 		}
 	}
-	press(0, 100, 0)
-	stars(0)
-	toGrimoiresArch(press)
-	press(up, 24, 28)
-	walk(right, 13)
-	tap(x)
-	walk(right, 11)
-	walk(up, 7)
+	toTablet := func() {
+		press(0, 100, 0)
+		toGrimoiresArch(press)
+		press(up, 24, 28)
+		walk(right, 13)
+		tap(x)
+		walk(right, 11)
+		walk(up, 7)
+	}
+	toBell := func(count int) {
+		press(up, 24, 28)
+		stars(count)
+		walk(up, 9)
+		walk(right, 7)
+		walk(up, 1)
+	}
+	toTablet()
 	tap(z)
 	tap(z)
 	walk(right, 1)
@@ -87,47 +115,32 @@ func TestGrimoiresBell(t *testing.T) {
 	press(z, 38, 6)
 	tap(z)
 	tap(z)
-	walk(left, 1)
-	walk(down, 6)
-	walk(left, 24)
-	press(left, 24, 28)
-	walk(down, 2)
-	walk(left, 28)
-	toBell := func() {
-		press(left, 24, 28)
-		walk(left, 9)
-		walk(up, 3)
-	}
-	toBell()
-	tap(x) // Light under the bell.
+	walk(right, 3)
+	press(up, 36, 10)
+	toBell(0)
+	tap(x) // Light cannot ring the bell.
 	press(z, 24, 6)
 	stars(0)
 	first := len(buttons)
 	press(x, 112, 20)
 	stars(1)
-	walk(down, 3)
-	walk(right, 9)
-	press(right, 24, 28)
-	walk(right, 6)
-	press(down, 16, 310) // Wait on the thorns until respawn.
-	toBell()
+	walk(left, 7)
+	walk(down, 10)
+	press(down, 24, 28)
+	press(down, 56, 1030) // Lose a life on the tablet moth's route.
+	walk(right, 28)
+	walk(up, 11)
+	toBell(1)
 	stars(1)
-	tile(1, 3, 183) // One life spent.
+	tile(1, 3, 184) // One life spent and a hit on the way back.
 	tile(0, 5, 120) // W of WIND.
 	walk(left, 1)   // Both halves of the bell work.
 	second := len(buttons)
 	press(x, 8, 88)
 	stars(2)
-	tile(11, 24, 0)
-	tile(12, 24, 2)
-	// The same clothes and face now stand at the roadside.
-	for i, base := range []int{3, 4} {
-		checkRoomPixels(t, m, 14+i, 24, func(p int) byte {
-			if ink := project.Tiles.Tiles[319+i][p]; ink != 0 {
-				return colors[0][ink]
-			}
-			return colors[0][project.Tiles.Tiles[base][p]]
-		})
+	for i := range 2 {
+		overlay(11+i, 24, -1)
+		overlay(14+i, 24, 319+i)
 	}
 	third := len(buttons)
 	tap(x)
@@ -141,25 +154,42 @@ func TestGrimoiresBell(t *testing.T) {
 	tap(z)
 	say("NOW THEY KNOW YOU ARE SAFE")
 	tap(z)
-	walk(right, 3)
+	overlay(21, 14, -1) // Closing the panel restores the city street.
+	walk(left, 9)
+	walk(down, 7)
+	press(down, 24, 28)
+	press(up, 24, 28)
+	stars(2)
+	overlay(15, 24, 320)
+	press(down, 24, 28)
+	walk(down, 11)
+	walk(left, 28)
+	press(left, 24, 28)
+	walk(down, 2)
+	walk(left, 28)
+	press(left, 24, 28)
+	walk(left, 4)
 	press(z, 24, 6)
 	tap(x)
 	tap(z)
-	walk(left, 4)
 	walk(up, 5)
-	walk(left, 7)
+	press(left, 84, 10)
 	walk(up, 1)
 	say("I CARRIED YOU OUT OF VELIS")
 	say("I ERASED VELIS TO HIDE YOU")
 	tap(z)
-	stars(2)
+	// On reset visit the city before collecting Wind.
 	m.Reset()
-	advanceRoom(t, m, 0, 100)
-	stars(0)
-	walk(up, 4)
-	walk(right, 9)
-	walk(up, 3)
+	toTablet()
+	walk(right, 4)
+	press(up, 36, 10)
+	toBell(0)
+	walk(right, 2)
+	walk(up, 1)
 	say("ONE RING CAME FROM THE RUINS")
+	say("OUR ROPE WAS ALREADY CUT")
+	tap(z)
+	overlay(21, 16, -1)
 }
 
 // Compare the two bell envelopes against the same journey with the casts

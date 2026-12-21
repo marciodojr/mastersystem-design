@@ -10,7 +10,7 @@ This top-down action RPG for the Sega Master System has one guiding rule. **Ever
 
 ## Progress across releases
 
-In the current build, a [bellringer](../../../romkit/examples/grimoires/README.md#meet-the-bellringer) remembers a single toll from the ruins. The [lady at the curtain](../../milestones/128-lady-at-curtain.md) recognizes the traveler as the son of Velis before a demon possesses her. The traveler can now [drive out the demon with Light](../../milestones/129-drive-out-the-demon.md). Wind [draws back the curtain](../../milestones/130-wind-mural.md) after the rescue and [rings the village bell](../../milestones/131-answer-the-bell.md) on the return journey. The second page is now [playable in the ruins](../../../romkit/examples/grimoires/README.md#recover-the-wind-page). It records what one toll asks and what two mean in reply. On the return trip, [Wind pushes the moths](../../../romkit/examples/grimoires/README.md#pass-the-dungeon-patrols) from twice the range of Light.
+Outside the dungeon, a snowy city lies in ruins. By the castle, a [bellringer](../../../romkit/examples/grimoires/README.md#meet-the-bellringer) remembers a single toll from the ruins. The [lady at the curtain](../../milestones/128-lady-at-curtain.md) recognizes the traveler as the son of Velis before a demon possesses her. The traveler can now [drive out the demon with Light](../../milestones/129-drive-out-the-demon.md). Wind [draws back the curtain](../../milestones/130-wind-mural.md) after the rescue and [rings the bell in the city](../../milestones/132-homeward-journey.md) on the return journey. The second page is now [playable in the ruins](../../../romkit/examples/grimoires/README.md#recover-the-wind-page). It records what one toll asks and what two mean in reply. On the return trip, [Wind pushes the moths](../../../romkit/examples/grimoires/README.md#pass-the-dungeon-patrols) from twice the range of Light.
 
 In [v1.16.0](../../releases/v1.16.0.md) the traveler can uncover a hidden room after reading the tablet and discover a mural of Velis.
 
@@ -47,14 +47,14 @@ In [v1.13.0](../../releases/v1.13.0.md) the traveler can open the forest trail w
 | Playtest the return journey | Released | [v1.16.0 · 98](../../milestones/98-return-journey.md) |
 | Create and place a broken dungeon pillar fragment with SMS Engine | Released | [v1.17.0](../../releases/v1.17.0.md) · [Placement and replay](../../milestones/107-dungeon-fragment.md) |
 | Try switching between Light and Wind on two buttons in a disposable copy | Complete | [v1.20.0 · 124](../../milestones/124-two-spells.md) |
-| Meet the bellringer beside the east road and learn about the cut rope | Complete | [v1.20.0 · 125](../../milestones/125-bellringer.md) |
+| Meet the bellringer and learn about the cut rope | Complete | [v1.20.0 · 125](../../milestones/125-bellringer.md) |
 | Recover Wind and turn pages with Button 1 | Complete | [v1.20.0 · 126](../../milestones/126-wind-page.md) |
 | Push a moth off the crossing with Wind | Complete | [v1.20.0 · 127](../../milestones/127-wind-moths.md) |
 | Witness the possession at the curtain | Complete | [v1.20.0 · 128](../../milestones/128-lady-at-curtain.md) |
 | Free the possessed lady in the first miniboss encounter | Complete | [v1.20.0 · 129](../../milestones/129-drive-out-the-demon.md) |
 | Cast Wind to draw back the curtain and see the Velis mural | Complete | [v1.20.0 · 130](../../milestones/130-wind-mural.md) |
 | Answer the signal from Velis in an optional quest | Complete | [v1.20.0 · 131](../../milestones/131-answer-the-bell.md) |
-| Playtest the homeward journey | Planned | [v1.20.0 · 132](../../roadmaps/v1.20.0.md#132-playtest-the-homeward-journey) |
+| Find the bell in the winter ruins and playtest the journey home | In progress | [v1.20.0 · 132](../../milestones/132-homeward-journey.md) |
 | Explore a dungeon and finish the 20–30 minute adventure | Planned | [Larger adventure](../../roadmaps/v1.12.0.md#beyond-the-village) · Unscheduled |
 | Expand to five NPCs, a main quest, two optional quests and one consequential choice | Planned | Unscheduled |
 | Use three spells in exploration and combat against three enemy types and a boss | Planned | Unscheduled |
@@ -92,9 +92,9 @@ The traveler now has a reason to distrust the account of three kingdoms. Who was
 
 ### The unanswered bell
 
-One toll from the ruins asked whether the child arrived. The [Wind page](../../milestones/126-wind-page.md) tells the traveler how to reply. A gust can reach the village bell even with the rope cut. Each of the two tolls leaves a star over its roof. The first has no time limit.
+One toll from the ruins asked whether the child arrived. The [Wind page](../../milestones/126-wind-page.md) tells the traveler how to reply. The bell and the bellringer now stand in the [winter ruins](art/environments/winter-city/README.md) beyond the north wall of the dungeon. Two of the mural’s three towers still have their red roofs. A gust can reach the bell even with the rope cut. Each of the two tolls leaves a star over its roof. The first has no time limit.
 
-After the second toll the bellringer leaves the cottage to watch the eastern road. He admits that the keeper asked him to cut the rope. Later he tells the traveler, “Now they know you are safe.” The rescued lady confirms that she heard both rings. If the traveler answered before meeting her, she says so when the demon escapes. Otherwise the traveler can return and ask her.
+After the second toll the bellringer steps south into the snowy plaza. He admits that the keeper asked him to cut the rope. Later he tells the traveler, “Now they know you are safe.” The rescued lady confirms that she heard both rings. If the traveler answered before meeting her, she says so when the demon escapes. Otherwise the traveler can return and ask her.
 
 The [reply](../../milestones/131-answer-the-bell.md) survives a lost life. Only starting over clears it. The traveler can still complete the keeper’s story without sending the signal.
 
@@ -164,7 +164,7 @@ The village theme keeps time while the fountain fades with distance. Pickup and 
 
 ## Cartridge and verification
 
-Grimoires now selects [64 KiB](../../rom-development/20-go-rom-contract.md#cartridge-selection). The [bell build](../../milestones/131-answer-the-bell.md#cartridge-and-timing) has 1,009 fixed bytes and 32 background slots free. The [earlier four-room build](../../milestones/98-return-journey.md) had 10,377 fixed bytes free. The following figures track earlier releases.
+Grimoires now selects [64 KiB](../../rom-development/20-go-rom-contract.md#cartridge-selection). The [five-room build](../../milestones/132-homeward-journey.md#cartridge-budget) has 426 fixed bytes and four background slots free. The [first bell build](../../milestones/131-answer-the-bell.md#cartridge-and-timing) had 1,009 fixed bytes and 32 background slots free. The [earlier four-room build](../../milestones/98-return-journey.md) had 10,377 fixed bytes free. The following figures track earlier releases.
 
 - Start with the fixed 32 KiB cartridge. The [released opening](../../releases/v1.12.0.md) left 13,245 bytes free. The [playable crossing](../../milestones/78-forest-crossing.md) left 9,060 bytes free. The [forest puzzle](../../milestones/79-forest-trail.md) left 8,203 bytes free. Widening the crossing leaves 7,997 bytes free. A [third screen with shared art](../../milestones/80-round-trip.md#cartridge-and-dungeon-budget) leaves 4,918 bytes for dungeon code and new assets. The [authored third room](../../milestones/82-ruined-chamber.md) leaves 3,410 bytes before adding the crossing. The [connected rooms](../../milestones/83-forest-ruins.md) leave 2,512 bytes. The [stepping stones](../../milestones/84-stepping-stones.md) leave 1,920 bytes. The ruins ambience and [tablet dialogue](../../milestones/85-tablet.md) leave 1,128 bytes. [Compact environment grids](../../milestones/88-cartridge-layout.md) bring the available space to 3,430 bytes before the first encounter.
 - Use 32 × 24 tile rooms, shared patterns and two palette slots. Keep story flags and interactions in [game code](../../../romkit/examples/grimoires/cmd/main.go). Author artwork, collision and placements in [Map](../../guides/smsengine-workspace.md#switch-or-create-rooms).
