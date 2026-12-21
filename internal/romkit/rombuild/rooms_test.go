@@ -162,7 +162,9 @@ func TestRoomBindings(t *testing.T) {
 
 func TestSharedRoomPatterns(t *testing.T) {
 	m := twoRooms(t)
-	n := len(m.Tiles.Tiles)
+	// The two-room fixture has no chamber. Its sheet-only repeats do
+	// not occupy slots before the two generated composites.
+	n := m.fixedSlots(m.Tiles.Catalog.Slots)
 	m.Scenery = tilemap.NewLayers().Scenery
 	m.Rooms[0].Scenery = tilemap.NewLayers().Scenery
 	// Reuse one composite, then allocate a distinct one in the forest.
@@ -208,6 +210,10 @@ func TestSharedRoomPatterns(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// Fill a fixed table without pinning unused sheet identities.
+	graphics.Tiles = graphics.Tiles[:n]
+	graphics.Catalog.Slots = graphics.Catalog.Slots[:n]
+	graphics.Catalog.Sheets = nil
 	if err := graphics.AddTiles(1, make([]tile.Tile, tilemap.PatternLimit-1-n)); err != nil {
 		t.Fatal(err)
 	}

@@ -167,21 +167,26 @@ func TestGrimoiresSheets(t *testing.T) {
 		t.Fatal(err)
 	}
 	usage, err := m.BackgroundUsage()
-	if err != nil || usage != (rombuild.BackgroundUsage{Editable: 322, Generated: 17, Slots: 339, PatternBytes: 10848, Remaining: 109}) {
+	if err != nil || usage != (rombuild.BackgroundUsage{Editable: 386, Generated: 17, Slots: 403, PatternBytes: 12896, Remaining: 45}) {
 		t.Fatal(usage, err)
 	}
 	for _, tc := range []struct {
-		subject, source string
-		start, end      int
-		slot            uint8
+		subject, source, recipeFile string
+		start, end                  int
+		slot                        uint8
 	}{
-		{"objects/signal-bell/", "concept.webp", 313, 319, 0},
-		{"characters/bellringer/", "front.webp", 319, 321, 0},
-		{"effects/wind/", "concept.webp", 321, 322, 1},
+		{"objects/signal-bell/", "concept.webp", "recipe.json", 313, 319, 0},
+		{"characters/bellringer/", "front.webp", "recipe.json", 319, 321, 0},
+		{"effects/wind/", "concept.webp", "recipe.json", 321, 322, 1},
+		{"characters/lady/", "front.webp", "recipe.json", 322, 326, 1},
+		{"creatures/lesser-shadow/", "concept.webp", "recipe.json", 326, 327, 1},
+		{"characters/lady/animations/possession/", "turn.webp", "turn.json", 327, 333, 1},
+		{"characters/lady/animations/possession/", "possessed.webp", "possessed.json", 333, 345, 1},
+		{"environments/curtain/", "concept.webp", "recipe.json", 345, 386, 1},
 	} {
 		dir := "../../../docs/games/grimoires/art/" + tc.subject
 		var recipe Recipe
-		if err := json.Unmarshal(read(t, dir+"recipe.json"), &recipe); err != nil {
+		if err := json.Unmarshal(read(t, dir+tc.recipeFile), &recipe); err != nil {
 			t.Fatal(err)
 		}
 		final := checkReplay(t, read(t, dir+tc.source), nil, recipe, nil)

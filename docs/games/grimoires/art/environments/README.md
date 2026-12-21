@@ -11,3 +11,7 @@ The studies establish landmarks, contrast and mood. Follow the [room maps](../..
 | ![Ruined hall with a broken floor](dungeon/concept.webp) | ![Aisle and mural](chamber/concept.webp) |
 
 See the [Velis mural](velis-mural/README.md) for the finished tile composition.
+
+| [Closed curtain](curtain/README.md) |
+|---|
+| ![Dark red curtain with a gold hem](curtain/concept.webp) |

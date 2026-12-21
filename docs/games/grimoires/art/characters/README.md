@@ -11,3 +11,7 @@
 | ![Traveler swatches](traveler/palette.webp) | ![Keeper swatches](keeper/palette.webp) | ![Bareheaded bellringer](bellringer/front.webp) |
 
 The swatches guide the illustrations. Match the actual pixel indices to the [project palettes](../../../../../romkit/examples/grimoires/smsengine.json) when drawing game art.
+
+| [Lady](lady/README.md) | [Possession](lady/README.md) | [Possessed lady](lady/README.md) |
+|---|---|---|
+| ![Lady in blue](lady/front.webp) | ![The shadow takes hold](lady/animations/possession/turn.webp) | ![The lady towers over the traveler](lady/animations/possession/possessed.webp) |

@@ -221,9 +221,79 @@ var lightRise = [6]uint8{2, 4, 6, 8, 10, 12}
 var windSpread = [6]uint8{6, 11, 18, 27, 37, 48}
 var windRise = [6]uint8{5, 9, 12, 11, 7, 4}
 
+// Chamber sprites use the slots of the covered mural in video memory.
+// Keep the original wall in the project so it can be revealed later.
+const (
+	ladySlot  = 213
+	ladySheet = 322
+	shade     = ladySlot + 4
+	hem       = 385
+)
+
+var warning = [7]uint8{7, 15, 0, 2, 1, 3, 11} // GO BACK
+var possession uint8
+
+// Load one sprite per update beyond the end of the visible list. The
+// transition and final pose start after the terminators at 12 and 19.
+var poseX = [18]uint8{116, 124, 116, 124, 116, 124, 112, 120, 128, 112, 120, 128, 112, 120, 128, 112, 120, 128}
+var poseY = [18]uint8{96, 96, 104, 104, 112, 112, 88, 88, 88, 96, 96, 96, 104, 104, 104, 112, 112, 112}
+
+// Keep her feet at the center of the aisle. The larger poses grow upward.
+func chamberScene(x, y uint8, entering bool) {
+	if entering {
+		possession = 0
+		sms.SetSprite(8, 116, 104, ladySlot)
+		sms.SetSprite(9, 124, 104, ladySlot+1)
+		sms.SetSprite(10, 116, 112, ladySlot+2)
+		sms.SetSprite(11, 124, 112, ladySlot+3)
+		sms.SetSpriteCount(12)
+		return
+	}
+	if possession == 0 && (y > 17*8 || x-12*8 > 6*8) {
+		return
+	}
+	if possession >= 87 {
+		return
+	}
+	possession++
+	n := possession
+	if n <= 18 {
+		slot := 12 + n
+		if n > 6 {
+			slot++
+		}
+		sms.SetSprite(slot, poseX[n-1], poseY[n-1], shade+n)
+	}
+	if n <= 7 {
+		sms.SetBackgroundTile(21, 11+n, glyphBase+uint16(warning[n-1]))
+	} else if n <= 32 {
+		// The little shadow crosses from the east as she calls out.
+		sms.SetSprite(4, 188-n-n, 101, shade)
+	} else if n == 33 {
+		sms.HideSprite(4)
+		for i := uint8(8); i <= 12; i++ {
+			sms.HideSprite(i)
+		}
+		sms.SetSpriteCount(19)
+	} else if n == 49 {
+		for i := uint8(13); i <= 19; i++ {
+			sms.HideSprite(i)
+		}
+		sms.SetSpriteCount(32)
+	} else if n > 80 {
+		sms.RestoreMapTile(21, n-69, ChamberMap)
+	}
+}
+
 func drawCast(x, y uint8) {
 	if flash == 0 {
-		sms.SetSpriteCount(5)
+		if currentRoom == chamberRoom {
+			sms.HideSprite(5)
+			sms.HideSprite(6)
+			sms.HideSprite(7)
+		} else {
+			sms.SetSpriteCount(5)
+		}
 		return
 	}
 	spread := lightSpread[castStep]
@@ -249,7 +319,9 @@ func drawCast(x, y uint8) {
 	} else {
 		sms.HideSprite(7)
 	}
-	sms.SetSpriteCount(8)
+	if currentRoom != chamberRoom {
+		sms.SetSpriteCount(8)
+	}
 	advanceCast()
 }
 
@@ -484,6 +556,9 @@ func onForestRoad(y uint8) bool {
 
 func passable(cell uint16) bool {
 	if currentRoom == chamberRoom {
+		if cell-(14*columns+14) < 3 {
+			return false
+		}
 		return sms.EnvironmentFlags(ChamberTerrain, cell)&solid == 0
 	}
 	if currentRoom == dungeonRoom {
@@ -630,18 +705,20 @@ func wing(frame, timer uint8) uint8 {
 }
 
 func drawHealth() {
-	for i := uint8(0); i < 3; i++ {
+	for i := uint8(1); i <= 3; i++ {
 		pattern := uint16(emptyHeart)
-		if i < hearts {
+		if i <= hearts {
 			pattern = fullHeart
 		}
 		// The lower halves follow the two upper halves and the thorn tile.
-		sms.SetBackgroundTile(0, 1+i, pattern)
+		sms.SetBackgroundTile(0, i, pattern)
 		// Gold diamonds in the lower trim count remaining lives.
-		if i < lives {
-			pattern = pattern + 18
+		if i <= lives {
+			pattern = pattern + 21
+		} else {
+			pattern = pattern + 3
 		}
-		sms.SetBackgroundTile(1, 1+i, pattern+3)
+		sms.SetBackgroundTile(1, i, pattern)
 	}
 	if currentRoom == forestRoom && fruitTaken {
 		sms.SetBackgroundTile(fruitRow, fruitColumn, 0)
@@ -746,7 +823,8 @@ func walk(position uint16) {
 			sceneryDue = true
 		}
 		refresh := sceneryDue
-		if healthChanged || flash == 16 || talking && cursor < lineWidth || hasWind && (show || turning == turnFrames-1) {
+		if currentRoom == chamberRoom && (show || phase == 16 || phase == 28 || possession == 32 || possession == 48 || flash > 0) ||
+			healthChanged || flash == 16 || talking && cursor < lineWidth || hasWind && (show || turning == turnFrames-1) {
 			refresh = false
 		}
 		sms.WaitVBlank()
@@ -856,6 +934,15 @@ func walk(position uint16) {
 			sms.HideSprite(3)
 		}
 		drawCast(x, y)
+		if currentRoom == chamberRoom {
+			chamberScene(x, y, show)
+			if phase == 16 {
+				sms.UploadTile(hem, VillageTiles, hem-3)
+			}
+			if phase == 28 {
+				sms.UploadTile(hem, VillageTiles, hem)
+			}
+		}
 		if learningWind {
 			// Split the pattern and name writes across two dialogue frames.
 			// Both pages are gone, freeing slot 82 in sprite-addressable VRAM.
@@ -1052,6 +1139,9 @@ func main() {
 	count := sms.TileCount(VillageTiles)
 	for pattern := uint16(0); pattern < count; pattern++ {
 		sms.UploadTile(pattern, VillageTiles, pattern)
+	}
+	for i := uint16(0); i < 23; i++ {
+		sms.UploadTile(ladySlot+i, VillageTiles, ladySheet+i)
 	}
 	sms.StageTilemap(Village)
 	drawHealth()

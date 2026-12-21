@@ -8,6 +8,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/marciodojr/mastersystem-design/internal/romkit/artwork"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/assetlibrary"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/projectassets"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild"
@@ -68,7 +69,12 @@ func TestExampleTileSetsMatchBundledLibrary(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if !slices.Equal(loaded.Tiles, project.Tiles) || loaded.Palette != project.Palette {
+			// Only the editor needs a separate identity for each repeated sheet cell.
+			fixed := len(project.Tiles)
+			for fixed > 0 && project.Catalog.Slots[fixed-1].SheetOnly {
+				fixed--
+			}
+			if !slices.Equal(loaded.Tiles, project.Tiles[:fixed]) || loaded.Palette != project.Palette {
 				t.Fatalf("published patterns or palette differ for %q", name)
 			}
 			checkSheetCoverage(t, project)
@@ -87,8 +93,11 @@ func TestExampleTileSetsMatchBundledLibrary(t *testing.T) {
 			published := layout.Sheet(project.Catalog.Slots)
 			main, _ := project.SheetFor(project.SetForSlot(0).ID)
 			if slug == "grimoires" {
-				// Each additional sheet occupies one group in the spare space
-				// of the published sheet, in project set order.
+				// Additional sheets form groups in project order, including
+				// the chamber artwork below the original 32 × 24 layout.
+				if published.Columns != main.Columns || published.Rows != 32 {
+					t.Fatal("unexpected Grimoires sheet dimensions")
+				}
 				extra := project.Catalog.Sets[1:]
 				if len(published.Groups) != len(main.Groups)+len(extra) {
 					t.Fatal("missing Grimoires sheet groups")
@@ -99,15 +108,29 @@ func TestExampleTileSetsMatchBundledLibrary(t *testing.T) {
 					if !ok || group.Name != set.Name || group.Width != sheet.Columns || group.Height != sheet.Rows {
 						t.Fatalf("missing or mis-sized group for %s", set.Name)
 					}
-					for j, c := range sheet.Cells {
+					// Resolve sheet-only repeats to the same portable pattern and flip.
+					local, patterns := artwork.SheetLayout(project, sheet, set.Name, pair)
+					slots := project.AppendSetSlots(nil, set.ID, fixed)
+					if len(slots) == 0 || len(slots) != len(patterns) {
+						t.Fatalf("unexpected pattern count for %s", set.Name)
+					}
+					start, end := slots[0], slots[len(slots)-1]+1
+					if !slices.Equal(patterns, loaded.Tiles[start:end]) {
+						t.Fatalf("wrong %s patterns", set.Name)
+					}
+					for j, c := range local.Sheet(project.Catalog.Slots[start:end]).Cells {
 						at := (group.Y+j/group.Width)*published.Columns + group.X + j%group.Width
 						if published.Cells[at] != c {
 							t.Fatalf("wrong %s cell %d", set.Name, j)
 						}
-						published.Cells[at] = main.Cells[at]
+						if at < len(main.Cells) {
+							published.Cells[at] = main.Cells[at]
+						}
 					}
 				}
 				published.Groups = published.Groups[:len(main.Groups)]
+				published.Rows = main.Rows
+				published.Cells = published.Cells[:len(main.Cells)]
 			}
 			if !reflect.DeepEqual(main, published) {
 				t.Fatal("example and library sheets or groups differ")

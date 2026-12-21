@@ -13,6 +13,7 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/input"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/actor"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
 )
 
@@ -179,6 +180,17 @@ func TestGrimoiresBanked(t *testing.T) {
 	lives := 3
 	fruitTaken := false
 	tabletRead, passage := false, false
+	possessed := false
+	for y := 3; y <= 10; y++ {
+		for x := 8; x <= 23; x++ {
+			c := maps[chamber].Scenery[y][x]
+			if c == nil || c.Palette != 1 || slices.Contains(project.Tiles.Tiles[c.Tile][:], 0) {
+				t.Fatalf("curtain does not cover (%d,%d)", x, y)
+			}
+		}
+	}
+	// The first pixel of the center seam is red at rest and black in a draft.
+	raised := func() bool { return machine.CompletedFrame().Pixels[(80*256+120)*3] == 0 }
 	if maps[1].Visual[5][24].Tile != 197 {
 		t.Fatal("missing fruit in the northern clearing")
 	}
@@ -219,6 +231,15 @@ func TestGrimoiresBanked(t *testing.T) {
 			wing = 200
 		}
 		phase := (machine.FrameNumber() - peak) % 32 / 8
+		torchPhase := phase
+		if room == chamber && flight == 0 {
+			// Staging the map and then showing the lady take two updates.
+			// The dungeon torches keep their last image until the next refresh.
+			torchPhase = (machine.FrameNumber() - peak - 2) % 32 / 8
+		} else if room == chamber && (machine.FrameNumber()-peak)%32 == 0 && raised() {
+			// Uploading the raised hem delays this torch change by one frame.
+			torchPhase = 3
+		}
 		water := [4]int{85, 87, 27, 83}[phase]
 		cape := [4]int{91, 90, 89, 90}[phase]
 		capeX := max(0, x-4)
@@ -237,9 +258,9 @@ func TestGrimoiresBanked(t *testing.T) {
 				if room != village {
 					switch cell.Tile {
 					case 163:
-						cell.Tile = [4]int{177, 178, 163, 176}[phase]
+						cell.Tile = [4]int{177, 178, 163, 176}[torchPhase]
 					case 177:
-						cell.Tile = [4]int{163, 176, 177, 178}[phase]
+						cell.Tile = [4]int{163, 176, 177, 178}[torchPhase]
 					}
 				}
 				if room == forest && fruitTaken && row == 5 && col == 24 {
@@ -278,14 +299,18 @@ func TestGrimoiresBanked(t *testing.T) {
 				if room == village && row == 14 && (col == 15 || col == 16) {
 					cell.Tile = water + col - 15
 				}
+				var overlayInk tile.Tile
+				if scenery != nil && scenery[row][col] != nil {
+					overlay := *scenery[row][col]
+					if room == chamber && row == 10 && (col == 15 || col == 16) && raised() {
+						overlay.Tile = 382
+					}
+					overlayInk = overlay.Transform.Apply(project.Tiles.Tiles[overlay.Tile])
+				}
 				checkRoomPixels(t, machine, row, col, func(pixel int) byte {
 					bg, bank := project.Tiles.Tiles[cell.Tile][pixel], cell.Palette
-					if scenery != nil {
-						if overlay := scenery[row][col]; overlay != nil {
-							if ink := project.Tiles.Tiles[overlay.Tile][pixel]; ink != 0 {
-								bg, bank = ink, overlay.Palette
-							}
-						}
+					if ink := overlayInk[pixel]; ink != 0 {
+						bg, bank = ink, scenery[row][col].Palette
 					}
 					if cell.Priority && bg != 0 {
 						return colors[bank][bg]
@@ -325,6 +350,19 @@ func TestGrimoiresBanked(t *testing.T) {
 							return colors[1][ink]
 						}
 					}
+					if room == chamber {
+						start, left, top, width := 322, 116, 104, 16
+						if possessed {
+							start, left, top, width = 333, 112, 88, 24
+						}
+						dx, dy := col*8+pixel%8-left, row*8+pixel/8-top
+						if dx >= 0 && dx < width && dy >= 0 && dy < 120-top {
+							slot := start + (dy/8)*(width/8) + dx/8
+							if ink := project.Tiles.Tiles[slot][dy%8*8+dx%8]; ink != 0 {
+								return colors[1][ink]
+							}
+						}
+					}
 					if room == dungeon && col == 16 {
 						dy := row*8 + pixel/8 - bridgeY
 						if dy >= 0 && dy < 8 {
@@ -358,6 +396,7 @@ func TestGrimoiresBanked(t *testing.T) {
 					t.Fatalf("crossing blank for %d frames", blanks)
 				}
 				room = destination
+				possessed = false
 				if room != village {
 					patrolStart = machine.FrameNumber()
 					bridgeStart = patrolStart
@@ -682,10 +721,55 @@ func TestGrimoiresBanked(t *testing.T) {
 			move(input.ButtonUp, 1, 5, 7, "north0")
 		}
 		transfer(input.ButtonUp, chamber, 15, 20, "north0")
-		move(input.ButtonUp, 9, 13, 15, "north0") // Stop at the foot of the mural.
+		// Watch a full draft from the stairs before approaching.
+		lifts := 0
+		for range 64 {
+			advanceRoom(t, machine, 0, 1)
+			if raised() {
+				lifts++
+			}
+		}
+		if lifts != 12 {
+			t.Fatalf("hem raised for %d frames", lifts)
+		}
+		check(120, 160, "north0")
+		advanceRoom(t, machine, input.ButtonUp, 24)
+		advanceRoom(t, machine, 0, 16)
+		for col, letter := range "GO BACK" {
+			glyph := 97
+			if letter != ' ' {
+				glyph += int(letter-'A') + 1
+			}
+			checkRoomPixels(t, machine, 21, 12+col, func(pixel int) byte {
+				return colors[0][project.Tiles.Tiles[glyph][pixel]]
+			})
+		}
+		// Check every opaque pixel of the flying shadow and the changing face.
+		checkSprite := func(slot, x, y int) {
+			t.Helper()
+			frame := machine.CompletedFrame()
+			for i, ink := range project.Tiles.Tiles[slot] {
+				if ink == 0 {
+					continue
+				}
+				offset := ((y+i/8)*int(frame.Width) + x + i%8) * 3
+				value := colors[1][ink]
+				want := [3]byte{(value & 3) * 85, (value >> 2 & 3) * 85, (value >> 4 & 3) * 85}
+				if got := [3]byte(frame.Pixels[offset : offset+3]); got != want {
+					t.Fatalf("sprite %d at (%d,%d) pixel %d = %v, want %v", slot, x, y, i, got, want)
+				}
+			}
+		}
+		checkSprite(326, 158, 101)
+		advanceRoom(t, machine, 0, 24)
+		checkSprite(327, 116, 96)
+		checkSprite(328, 124, 96)
+		advanceRoom(t, machine, 0, 56)
+		possessed = true
+		check(120, 136, "north0")
 		cast()
-		check(120, 104, "north0")
-		move(input.ButtonDown, 7, 20, 15, "south0")
+		check(120, 136, "north0")
+		move(input.ButtonDown, 3, 20, 15, "south0")
 		transfer(input.ButtonDown, dungeon, 7, 5, "south0")
 		move(input.ButtonDown, 11, 16, 7, "south0")
 		move(input.ButtonLeft, 7, 16, 0, "west0")
