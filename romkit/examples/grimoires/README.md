@@ -49,7 +49,7 @@ Use the **D-pad** or **arrow keys** to walk. Tap a direction to face an object, 
 1. **Village.** [Meet the keeper](#meet-the-keeper) north of the fountain. Visit the western pedestal to [learn Light](#learn-light). For the tablet-first route, walk east along the road below the arch without casting there.
 2. **Forest.** [Clear the roots](#open-the-forest-trail) with Light. Continue east to the blue arch. Turn north at the single step and hold Up to [enter the ruins](#enter-the-ruins).
 3. **Ruins.** Walk east to the star and [cast Light](#cross-the-broken-floor). Cross the stones and walk north between the torches to [read the tablet](#read-the-tablet). Press Z again to close it. Look just to its right for a [second page](#recover-the-wind-page).
-4. **Return.** Retrace the stones. Optionally [look for the hidden chamber](#find-the-hidden-chamber). Leave through the west opening and walk south and west to the village. Speak to the keeper. If the gate is still dark, cast Light just below it and speak to the keeper again.
+4. **Return.** [Clear the crossing with Wind](#pass-the-dungeon-patrols) or wait for the bridge moth to pass. Optionally [look for the hidden chamber](#find-the-hidden-chamber). Leave through the west opening and walk south and west to the village. Speak to the keeper. If the gate is still dark, cast Light just below it and speak to the keeper again.
 5. **Restart** in the emulator toolbar to begin with an empty inventory, the roots in place and the floor broken again.
 
 ## Meet the bellringer
@@ -88,7 +88,9 @@ Walk onto the fruit with an empty heart to refill one heart and hear a rising ch
 
 A moth flies the full width of the clearing below the fruit. Touching it costs one heart and starts the same two seconds of protection as the thorns. Line up below the fruit, wait a step south of the flight path and cross just after the moth passes. Watch for it again on the way back.
 
-To cross its path, stand three steps below the moth and press **X** when it flies near you. A star appears over the moth and it stops for about two seconds. Walk past while it’s still. When its wings start flashing, you have about half a second to get clear. Release X before casting again.
+With **Light** selected, stand three steps below the moth and press **X** when it flies near you. A star appears over the moth and it stops for about two seconds. Walk past while it’s still. When its wings start flashing, you have about half a second to get clear. Release X before casting again.
+
+On a return trip, [Wind](#recover-the-wind-page) can push this moth sideways from up to six steps away. Watch for it turning back at the edge of the clearing.
 
 ## Open the forest trail
 
@@ -126,6 +128,12 @@ You can walk back across the stones. Casting again leaves them in place, even if
 ## Pass the dungeon patrols
 
 Watch the moth flying up and down over the gap. It crosses the hidden bridge at (16, 16). After revealing the stones, wait for it to pass and walk east. A second moth flies across the approach to the tablet. With Light selected, press **X** near a moth to stun it for two seconds. Each cast stops one moth. The other keeps flying and can still hurt you. If both are in range, Light targets the tablet guard.
+
+On your way back with [Wind](#recover-the-wind-page), stop at (20, 16), four steps east of the bridge moth. As it approaches the stones from the north, press **X** and walk west. The gust sends it back up the gap. If it is below the stones, the gust sends it south.
+
+![Two green gusts as the traveler pushes the bridge guard north](../../../docs/images/grimoires-wind-bridge.png)
+
+Wind reaches six steps in each direction and pushes one moth up to four steps along its path. Near the bridge it favors the bridge guard. Near the tablet it favors the moth flying across the room. **A gust wakes a stunned moth.** It keeps flying and can hurt you right away.
 
 Both patrols pause while you read. Watch them again before walking south. If you lose a life and still have one left, the stones stay in place and you keep your discoveries.
 

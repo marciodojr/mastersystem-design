@@ -521,7 +521,50 @@ var healthChanged bool
 var mothX, mothY, leftEdge, rightEdge, velocity, flight, stunned uint8
 var bridgeY, bridgeVelocity, bridgeFlight, bridgeStun uint8
 
+// A gust speeds up one patrol for the first 16 updates of the cast.
+// Wings keep beating, and there is no stun or grace period after the push.
+const gustFrames = 16
+
+var pushX, pushY uint8
+
+func pushMoth(x, y uint8) {
+	// Widen x before subtracting: the forest patrol reaches the right edge.
+	across := uint16(x)-uint16(mothX)+48 <= 96 && y-mothY+48 <= 96
+	// Prefer the bridge from the crossing and the tablet from its approach.
+	if currentRoom == dungeonRoom && x-16*8+48 <= 96 && y-bridgeY+48 <= 96 && (y >= 14*8 || !across) {
+		bridgeStun = 0
+		pushY = gustFrames
+		bridgeVelocity = 1
+		if bridgeY <= y {
+			bridgeVelocity = 255
+		}
+	} else if across {
+		stunned = 0
+		pushX = gustFrames
+		velocity = 1
+		if mothX < x {
+			velocity = 255
+		}
+	}
+}
+
+func pushed(pos, direction, low, high uint8) uint8 {
+	if direction == 1 {
+		if pos >= high-2 {
+			return high
+		}
+		return pos + 2
+	}
+	if pos <= low+2 {
+		return low
+	}
+	return pos - 2
+}
+
 func patrol(x, y uint8) {
+	if flash == 24 && windSelected {
+		pushMoth(x, y)
+	}
 	// Widen horizontal spell distance so the far edge cannot wrap to column zero.
 	// One cast targets one moth. On the east side, prefer the tablet
 	// guard if both are in range.
@@ -532,7 +575,13 @@ func patrol(x, y uint8) {
 		stunned--
 	} else {
 		flight++
-		if flight&1 == 0 {
+		if pushX > 0 {
+			mothX = pushed(mothX, velocity, leftEdge, rightEdge)
+			pushX--
+			if mothX == leftEdge || mothX == rightEdge {
+				pushX = 0
+			}
+		} else if flight&1 == 0 {
 			if mothX == leftEdge {
 				velocity = 1
 			}
@@ -551,7 +600,13 @@ func patrol(x, y uint8) {
 		bridgeStun--
 	} else {
 		bridgeFlight++
-		if bridgeFlight&1 == 0 {
+		if pushY > 0 {
+			bridgeY = pushed(bridgeY, bridgeVelocity, 8*8, 19*8)
+			pushY--
+			if bridgeY == 8*8 || bridgeY == 19*8 {
+				pushY = 0
+			}
+		} else if bridgeFlight&1 == 0 {
 			if bridgeY == 8*8 {
 				bridgeVelocity = 1
 			}
@@ -646,6 +701,10 @@ func walk(position uint16) {
 	var remaining uint8
 	var pose uint8
 	var leftFoot bool
+	var up bool
+	var down bool
+	var left bool
+	var right bool
 	var arriving bool
 	var arrivalKey uint8
 	var transfer bool
@@ -682,12 +741,12 @@ func walk(position uint16) {
 		}
 		patrolled := currentRoom == forestRoom || currentRoom == dungeonRoom
 		// Share the next video update with the HUD. Defer an ambient
-		// refresh if a reveal or page turn also needs the name table.
+		// refresh while dialogue, a reveal or a page turn needs the name table.
 		if show || phase&7 == 0 {
 			sceneryDue = true
 		}
 		refresh := sceneryDue
-		if healthChanged || flash == 16 || (hasWind && (show || turning == turnFrames-1 || talking && cursor < lineWidth)) {
+		if healthChanged || flash == 16 || talking && cursor < lineWidth || hasWind && (show || turning == turnFrames-1) {
 			refresh = false
 		}
 		sms.WaitVBlank()
@@ -743,6 +802,8 @@ func walk(position uint16) {
 			mothX = leftEdge
 			flight = 0
 			stunned = 0
+			pushX = 0
+			pushY = 0
 			drawHealth()
 			transfer = false
 			show = true
@@ -828,6 +889,14 @@ func walk(position uint16) {
 			sms.ShowDisplay()
 			show = false
 		}
+		// Read the D-pad before audio and patrol work can move input
+		// sampling across the frame boundary during a cast.
+		if !talking {
+			up = sms.UpPressed()
+			down = sms.DownPressed()
+			left = sms.LeftPressed()
+			right = sms.RightPressed()
+		}
 		roomAudio(x, y)
 		if dialogue(position, facing, remaining) {
 			continue
@@ -841,7 +910,7 @@ func walk(position uint16) {
 		}
 		// Wait for the crossing direction to be released at the landing cell.
 		if arriving {
-			if arrivalKey == east && sms.RightPressed() || arrivalKey == west && sms.LeftPressed() || arrivalKey == north && sms.UpPressed() || arrivalKey == south && sms.DownPressed() {
+			if arrivalKey == east && right || arrivalKey == west && left || arrivalKey == north && up || arrivalKey == south && down {
 				continue
 			}
 			arriving = false
@@ -852,7 +921,7 @@ func walk(position uint16) {
 		if remaining == 0 {
 			pose = 0
 			next := position
-			if sms.UpPressed() {
+			if up {
 				facing = north
 				if currentRoom == forestRoom && position == arch && trailOpen && sms.EnvironmentFlags(DungeonTerrain, landing)&solid == 0 {
 					transfer = true
@@ -873,7 +942,7 @@ func walk(position uint16) {
 				if position >= columns {
 					next = position - columns
 				}
-			} else if sms.DownPressed() {
+			} else if down {
 				facing = south
 				if currentRoom == chamberRoom && position == stairs && sms.EnvironmentFlags(DungeonTerrain, carving)&solid == 0 {
 					transfer = true
@@ -886,7 +955,7 @@ func walk(position uint16) {
 				if position < (rows-1)*columns {
 					next = position + columns
 				}
-			} else if sms.LeftPressed() {
+			} else if left {
 				facing = west
 				if currentRoom == dungeonRoom && position == landing && sms.EnvironmentFlags(Trees, arch)&solid == 0 {
 					transfer = true
@@ -906,7 +975,7 @@ func walk(position uint16) {
 				if x > 0 {
 					next--
 				}
-			} else if sms.RightPressed() {
+			} else if right {
 				facing = east
 				if currentRoom == villageRoom && x == (columns-1)*8 && onForestRoad(y) && sms.EnvironmentFlags(Trees, position-(columns-1))&solid == 0 {
 					transfer = true
@@ -967,6 +1036,8 @@ func walk(position uint16) {
 			arrivalKey = facing
 			facing = east
 			flash = 0
+			pushX = 0
+			pushY = 0
 			turning = 0
 			pendingReveal = 0
 		}

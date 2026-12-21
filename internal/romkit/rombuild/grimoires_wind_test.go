@@ -52,30 +52,6 @@ func TestGrimoiresWindPage(t *testing.T) {
 			tile(row, col+i, slot)
 		}
 	}
-	// Ceremony, first page, roots and forest arch.
-	advanceRoom(t, m, 0, 100)
-	walk(up, 4)
-	walk(left, 1)
-	walk(up, 5)
-	walk(right, 2)
-	walk(up, 1)
-	for range 3 {
-		tap(z)
-	}
-	walk(left, 2)
-	walk(down, 3)
-	walk(left, 6)
-	walk(up, 1)
-	for range 3 {
-		tap(z)
-	}
-	walk(down, 2)
-	walk(right, 23)
-	press(right, 24, 28)
-	walk(right, 14)
-	tap(x)
-	walk(right, 17)
-	walk(up, 2)
 	visit := func() {
 		press(up, 24, 28)
 		walk(right, 13)
@@ -83,7 +59,34 @@ func TestGrimoiresWindPage(t *testing.T) {
 		walk(right, 11)
 		walk(up, 7)
 	}
-	visit()
+	// Ceremony, first page, roots and forest arch.
+	fromVillage := func() {
+		walk(up, 4)
+		walk(left, 1)
+		walk(up, 5)
+		walk(right, 2)
+		walk(up, 1)
+		for range 3 {
+			tap(z)
+		}
+		walk(left, 2)
+		walk(down, 3)
+		walk(left, 6)
+		walk(up, 1)
+		for range 3 {
+			tap(z)
+		}
+		walk(down, 2)
+		walk(right, 23)
+		press(right, 24, 28)
+		walk(right, 14)
+		tap(x)
+		walk(right, 17)
+		walk(up, 2)
+		visit()
+	}
+	advanceRoom(t, m, 0, 100)
+	fromVillage()
 	graphics, _, err := project.Graphics()
 	if err != nil {
 		t.Fatal(err)
@@ -108,14 +111,17 @@ func TestGrimoiresWindPage(t *testing.T) {
 	visit()
 	tile(2, 7, 203)
 	tile(9, 25, 82)
-	walk(right, 1)
-	walk(up, 1)
-	press(z, 38, 6)
-	text(21, 3, "ONE ASKS IF THE CHILD CAME")
-	text(0, 5, "LIGHT")
-	tap(z)
-	text(21, 3, "TWO SAY THE CHILD IS SAFE")
-	tap(z)
+	collect := func() {
+		walk(right, 1)
+		walk(up, 1)
+		press(z, 38, 6)
+		text(21, 3, "ONE ASKS IF THE CHILD CAME")
+		text(0, 5, "LIGHT")
+		tap(z)
+		text(21, 3, "TWO SAY THE CHILD IS SAFE")
+		tap(z)
+	}
+	collect()
 	press(z, 23, 6)
 	text(0, 5, "LIGHT")
 	press(z, 66, 6)
@@ -162,4 +168,40 @@ func TestGrimoiresWindPage(t *testing.T) {
 		t.Fatal(err)
 	}
 	tile(0, 5, village.Visual[0][5].Tile)
+
+	// Pick up Wind immediately this time. Both moths are in range from
+	// (20, 16), one step outside Light's reach of the bridge.
+	fromVillage()
+	tap(z)
+	tap(z)
+	collect()
+	press(z, 24, 6)
+	walk(left, 1)
+	walk(down, 6)
+	walk(left, 4)
+	advanceRoom(t, m, 0, 18)
+	sprite := func(x, y, slot int) {
+		t.Helper()
+		frame := m.CompletedFrame()
+		for i, ink := range project.Tiles.Tiles[slot] {
+			if ink == 0 {
+				continue
+			}
+			c := colors[1][ink]
+			want := [3]byte{(c & 3) * 85, (c >> 2 & 3) * 85, (c >> 4 & 3) * 85}
+			at := ((y+i/8)*int(frame.Width) + x + i%8) * 3
+			if got := [3]byte(frame.Pixels[at : at+3]); got != want {
+				t.Fatalf("sprite %d at (%d, %d), pixel %d = %v, want %v", slot, x, y, i, got, want)
+			}
+		}
+	}
+	sprite(128, 115, 198)
+	sprite(208, 96, 198)
+	press(x, 4, 2)
+	advanceRoom(t, m, left, 7)
+	sprite(128, 94, 198) // Wind reversed the bridge guard.
+	sprite(202, 96, 199) // The tablet guard kept its normal speed.
+	press(left, 49, 6)
+	sprite(13*8, 15*8, 48) // The traveler stopped on the west bank.
+	tile(0, 3, 180)        // Still three hearts.
 }

@@ -10,7 +10,7 @@ This top-down action RPG for the Sega Master System has one guiding rule. **Ever
 
 ## Progress across releases
 
-In the current build, a [bellringer](../../../romkit/examples/grimoires/README.md#meet-the-bellringer) remembers a single toll from the ruins. The [v1.20.0 roadmap](../../roadmaps/v1.20.0.md) plans the first miniboss for the hidden chamber. A demon possesses the lady guarding a curtained mural. Only the second spell, Wind, can draw the curtain aside. The second page is now [playable in the ruins](../../../romkit/examples/grimoires/README.md#recover-the-wind-page). It records what one toll asks and what two mean in reply.
+In the current build, a [bellringer](../../../romkit/examples/grimoires/README.md#meet-the-bellringer) remembers a single toll from the ruins. The [v1.20.0 roadmap](../../roadmaps/v1.20.0.md) plans the first miniboss for the hidden chamber. A demon possesses the lady guarding a curtained mural. Only the second spell, Wind, can draw the curtain aside. The second page is now [playable in the ruins](../../../romkit/examples/grimoires/README.md#recover-the-wind-page). It records what one toll asks and what two mean in reply. On the return trip, [Wind pushes the moths](../../../romkit/examples/grimoires/README.md#pass-the-dungeon-patrols) from twice the range of Light.
 
 In [v1.16.0](../../releases/v1.16.0.md) the traveler can uncover a hidden room after reading the tablet and discover a mural of Velis.
 
@@ -49,7 +49,7 @@ In [v1.13.0](../../releases/v1.13.0.md) the traveler can open the forest trail w
 | Try switching between Light and Wind on two buttons in a disposable copy | Complete | [v1.20.0 · 124](../../milestones/124-two-spells.md) |
 | Meet the bellringer beside the east road and learn about the cut rope | Complete | [v1.20.0 · 125](../../milestones/125-bellringer.md) |
 | Recover Wind and turn pages with Button 1 | Complete | [v1.20.0 · 126](../../milestones/126-wind-page.md) |
-| Push a moth off the crossing with Wind | Planned | [v1.20.0 · 127](../../roadmaps/v1.20.0.md#127-clear-a-path-past-the-moths) |
+| Push a moth off the crossing with Wind | Complete | [v1.20.0 · 127](../../milestones/127-wind-moths.md) |
 | Free the possessed lady in the first miniboss encounter | Proposed | [v1.20.0 · 128](../../roadmaps/v1.20.0.md#128-meet-the-lady-at-the-curtain) · [129](../../roadmaps/v1.20.0.md#129-drive-out-the-demon) |
 | Cast Wind to draw back the curtain and see the Velis mural | Proposed | [v1.20.0 · 130](../../roadmaps/v1.20.0.md#130-reveal-the-mural-with-wind) |
 | Answer the signal from Velis in an optional quest | Planned | [v1.20.0 · 131–132](../../roadmaps/v1.20.0.md#131-answer-the-bell) |
@@ -148,7 +148,7 @@ The village theme keeps time while the fountain fades with distance. Pickup and 
 
 ## Cartridge and verification
 
-Grimoires now selects [64 KiB](../../rom-development/20-go-rom-contract.md#cartridge-selection). The [four-room build](../../milestones/98-return-journey.md) has 10,377 bytes free below the boot header. The following figures track earlier releases.
+Grimoires now selects [64 KiB](../../rom-development/20-go-rom-contract.md#cartridge-selection). The [Wind build](../../milestones/127-wind-moths.md#cartridge-and-timing) has 6,884 fixed bytes and 109 background slots free. The [earlier four-room build](../../milestones/98-return-journey.md) had 10,377 fixed bytes free. The following figures track earlier releases.
 
 - Start with the fixed 32 KiB cartridge. The [released opening](../../releases/v1.12.0.md) left 13,245 bytes free. The [playable crossing](../../milestones/78-forest-crossing.md) left 9,060 bytes free. The [forest puzzle](../../milestones/79-forest-trail.md) left 8,203 bytes free. Widening the crossing leaves 7,997 bytes free. A [third screen with shared art](../../milestones/80-round-trip.md#cartridge-and-dungeon-budget) leaves 4,918 bytes for dungeon code and new assets. The [authored third room](../../milestones/82-ruined-chamber.md) leaves 3,410 bytes before adding the crossing. The [connected rooms](../../milestones/83-forest-ruins.md) leave 2,512 bytes. The [stepping stones](../../milestones/84-stepping-stones.md) leave 1,920 bytes. The ruins ambience and [tablet dialogue](../../milestones/85-tablet.md) leave 1,128 bytes. [Compact environment grids](../../milestones/88-cartridge-layout.md) bring the available space to 3,430 bytes before the first encounter.
 - Use 32 × 24 tile rooms, shared patterns and two palette slots. Keep story flags and interactions in [game code](../../../romkit/examples/grimoires/cmd/main.go). Author artwork, collision and placements in [Map](../../guides/smsengine-workspace.md#switch-or-create-rooms).

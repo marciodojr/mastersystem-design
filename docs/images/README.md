@@ -94,7 +94,7 @@ The green-screen, Mode 4 starter, tile export, tile-and-sound, asset pilot, and 
 
 ## Forgotten Village workspace
 
-`grimoires-wind.png` shows the green Wind cast at 256 × 192 in SMS Engine, frame 1776 of [the page route](../milestones/126-wind-page.md#replay-the-page). The game artwork uses the [repository license](../../LICENSE).
+`grimoires-wind.png` shows the green Wind cast at 256 × 192 in SMS Engine, frame 1776 of [the page route](../milestones/126-wind-page.md#replay-the-page). `grimoires-wind-bridge.png` shows both patrols during the return crossing at 256 × 192 in SMS Engine, frame 1889 of [the Wind route](../milestones/127-wind-moths.md#replay-the-crossing). The game artwork uses the [repository license](../../LICENSE).
 
 `grimoires-bell.png` and `grimoires-bellringer.png` are 256 × 192 SMS Engine frames from [the bellringer routes](../milestones/125-bellringer.md#replay-the-village). They show frame 100 before the ceremony and frame 842 after learning Light. The original game artwork uses the [repository license](../../LICENSE).
 
