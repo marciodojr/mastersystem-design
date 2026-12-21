@@ -213,6 +213,49 @@ func (b *body) forLoop(stmt *ast.ForStmt) error {
 }
 
 func (b *body) condition(expr ast.Expr, opcode byte, destination int) error {
+	// Branch directly on flags, including the intermediate tests in a
+	// short-circuit condition. Folded expressions still use the normal path.
+	expr = ast.Unparen(expr)
+	if b.info.Types[expr].Value == nil {
+		switch node := expr.(type) {
+		case *ast.UnaryExpr:
+			if node.Op == token.NOT {
+				return b.condition(node.X, invertJump(opcode), destination)
+			}
+		case *ast.BinaryExpr:
+			switch node.Op {
+			case token.LAND, token.LOR:
+				if (node.Op == token.LAND) == (opcode == jumpZ) {
+					if err := b.condition(node.X, opcode, destination); err != nil {
+						return err
+					}
+					return b.condition(node.Y, opcode, destination)
+				}
+				skip := b.label()
+				if err := b.condition(node.X, invertJump(opcode), skip); err != nil {
+					return err
+				}
+				if err := b.condition(node.Y, opcode, destination); err != nil {
+					return err
+				}
+				b.bind(skip)
+				return nil
+			case token.EQL, token.NEQ, token.LSS, token.LEQ, token.GTR, token.GEQ:
+				if err := b.expression(node.X); err != nil {
+					return err
+				}
+				jumpIf, err := b.compare(node)
+				if err != nil {
+					return err
+				}
+				if opcode == jumpZ {
+					jumpIf = invertJump(jumpIf)
+				}
+				b.branch(jumpIf, destination)
+				return nil
+			}
+		}
+	}
 	if err := b.expression(expr); err != nil {
 		return err
 	}
@@ -220,6 +263,9 @@ func (b *body) condition(expr ast.Expr, opcode byte, destination int) error {
 	b.branch(opcode, destination)
 	return nil
 }
+
+// Bit 3 distinguishes JP Z from JP NZ, and JP C from JP NC.
+func invertJump(opcode byte) byte { return opcode ^ 0x08 }
 
 func (b *body) assign(target, value ast.Expr) error {
 	typ := b.typeOf(target)

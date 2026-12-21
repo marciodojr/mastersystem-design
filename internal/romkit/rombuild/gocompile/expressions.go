@@ -166,6 +166,13 @@ func (b *body) binary(expr *ast.BinaryExpr) error {
 		return err
 	}
 	switch expr.Op {
+	case token.EQL, token.NEQ, token.LSS, token.LEQ, token.GTR, token.GEQ:
+		jumpIf, err := b.compare(expr)
+		if err != nil {
+			return err
+		}
+		b.boolean(jumpIf)
+		return nil
 	case token.LAND, token.LOR:
 		end := b.label()
 		b.emit(0x7c, 0xb5)
@@ -181,12 +188,9 @@ func (b *body) binary(expr *ast.BinaryExpr) error {
 		return nil
 	}
 
-	b.push(pushHL)
-	if err := b.expression(expr.Y); err != nil {
+	if err := b.rightOperand(expr.Y); err != nil {
 		return err
 	}
-	b.emit(0xeb) // EX DE,HL: right side in DE
-	b.pop(popHL)
 	switch expr.Op {
 	case token.ADD:
 		b.emit(0x19)
@@ -200,8 +204,6 @@ func (b *body) binary(expr *ast.BinaryExpr) error {
 		b.emit(0x7d, 0xab, 0x6f, 0x7c, 0xaa, 0x67)
 	case token.AND_NOT:
 		b.emit(0x7b, 0x2f, 0xa5, 0x6f, 0x7a, 0x2f, 0xa4, 0x67)
-	case token.EQL, token.NEQ, token.LSS, token.LEQ, token.GTR, token.GEQ:
-		b.compare(expr.Op)
 	default:
 		return b.errorf(expr.Pos(), "unsupported binary operator %s", expr.Op)
 	}
@@ -209,20 +211,54 @@ func (b *body) binary(expr *ast.BinaryExpr) error {
 	return nil
 }
 
-func (b *body) compare(operator token.Token) {
-	if operator == token.GTR || operator == token.LEQ {
-		b.emit(0xeb) // Reverse operands for > and <=.
+// Leave the left operand in HL and load the right operand into DE.
+func (b *body) rightOperand(expr ast.Expr) error {
+	if b.info.Types[expr].Value != nil {
+		n, err := b.constantValue(expr)
+		if err != nil {
+			return err
+		}
+		b.word(loadDE, n)
+		return nil
 	}
-	b.emit(0xb7, 0xed, 0x52) // OR A; SBC HL,DE
-	switch operator {
+	b.push(pushHL)
+	if err := b.expression(expr); err != nil {
+		return err
+	}
+	b.emit(0xeb) // EX DE,HL
+	b.pop(popHL)
+	return nil
+}
+
+// The left operand is in HL. Leave the comparison in the flags and
+// return the conditional jump for a true result.
+func (b *body) compare(expr *ast.BinaryExpr) (byte, error) {
+	reverse := expr.Op == token.GTR || expr.Op == token.LEQ
+	if !reverse && b.typeOf(expr.X) == types.Typ[types.Uint8] && b.info.Types[expr.Y].Value != nil {
+		// Go has already checked that the right operand fits in a byte.
+		n, err := b.constantValue(expr.Y)
+		if err != nil {
+			return 0, err
+		}
+		b.emit(0x7d, 0xfe, byte(n)) // LD A,L; CP n
+	} else {
+		if err := b.rightOperand(expr.Y); err != nil {
+			return 0, err
+		}
+		if reverse {
+			b.emit(0xeb) // EX DE,HL
+		}
+		b.emit(0xb7, 0xed, 0x52) // OR A; SBC HL,DE
+	}
+	switch expr.Op {
 	case token.EQL:
-		b.boolean(jumpZ)
+		return jumpZ, nil
 	case token.NEQ:
-		b.boolean(jumpNZ)
+		return jumpNZ, nil
 	case token.LSS, token.GTR:
-		b.boolean(jumpC)
-	case token.LEQ, token.GEQ:
-		b.boolean(jumpNC)
+		return jumpC, nil
+	default:
+		return jumpNC, nil
 	}
 }
 
@@ -232,6 +268,32 @@ func (b *body) boolean(whenTrue byte) {
 	b.branch(whenTrue, done)
 	b.emit(0x2b) // DEC HL
 	b.bind(done)
+}
+
+// Simple arguments can be pushed directly in reverse stack order. Keep
+// left-to-right evaluation when a call may change state or an index may trap.
+func (b *body) canPushArguments(args []ast.Expr) bool {
+	if len(args) < 2 {
+		return true
+	}
+	for _, arg := range args {
+		safe := true
+		ast.Inspect(arg, func(n ast.Node) bool {
+			switch v := n.(type) {
+			case *ast.CallExpr:
+				if !b.info.Types[v.Fun].IsType() {
+					safe = false
+				}
+			case *ast.IndexExpr:
+				safe = false
+			}
+			return safe
+		})
+		if !safe {
+			return false
+		}
+	}
+	return true
 }
 
 func (b *body) functionCall(expr *ast.CallExpr) error {
@@ -248,16 +310,21 @@ func (b *body) functionCall(expr *ast.CallExpr) error {
 		return b.errorf(expr.Pos(), "unsupported call target")
 	}
 
-	// Reserve slots before evaluation to preserve Go's argument evaluation order.
+	direct := b.canPushArguments(expr.Args)
 	bytes := len(expr.Args) * 2
-	if bytes != 0 {
+	if !direct {
 		b.word(loadHL, -bytes)
 		b.emit(0x39, 0xf9) // ADD HL,SP; LD SP,HL
 		b.depth += bytes
 		b.fn.temps = max(b.fn.temps, b.depth)
 	}
 	parameters := fn.Type().(*types.Signature).Params()
-	for index, argument := range expr.Args {
+	for i := range expr.Args {
+		index := i
+		if direct {
+			index = len(expr.Args) - 1 - i
+		}
+		argument := expr.Args[index]
 		if _, handle := parameters.At(index).Type().(*types.Named); handle {
 			name, ok := ast.Unparen(argument).(*ast.Ident)
 			if !ok {
@@ -270,6 +337,10 @@ func (b *body) functionCall(expr *ast.CallExpr) error {
 			b.branch(loadHL, label)
 		} else if err := b.expression(argument); err != nil {
 			return err
+		}
+		if direct {
+			b.push(pushHL)
+			continue
 		}
 		b.emit(0xeb) // Move the result into DE.
 		b.word(loadHL, index*2)

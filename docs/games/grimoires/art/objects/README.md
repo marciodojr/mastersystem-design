@@ -2,6 +2,12 @@
 
 [Art direction](../../art-direction.md) · [Drawing workflow](../README.md)
 
+## Village
+
+| [Signal bell](signal-bell/README.md) |
+|---|
+| <img src="signal-bell/concept.webp" alt="Signal bell and its cut rope" width="220"> |
+
 ## Forest
 
 | [Thorns](thorns/README.md) | [Roots](roots/README.md) |

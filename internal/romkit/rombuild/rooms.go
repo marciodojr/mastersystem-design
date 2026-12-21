@@ -58,11 +58,11 @@ func (m Manifest) validateRoomBindings() error {
 		}
 	}
 	for _, a := range m.Assets {
-		if !named && a.Room == "" {
+		if !named && a.Room == "" && a.Type != "base-tilemap" {
 			continue
 		}
 		switch a.Type {
-		case "tilemap", "environment", "entities":
+		case "tilemap", "base-tilemap", "environment", "entities":
 			if bound[a.Room] == nil {
 				return fmt.Errorf("asset %q needs a declared room, got %q", a.Name, a.Room)
 			}
@@ -89,6 +89,7 @@ func (m Manifest) validateRoomBindings() error {
 type builtRoom struct {
 	layers     tilemap.Layers
 	background []byte
+	base       []byte
 }
 
 func (m Manifest) encodeRooms(graphics *tile.Project, pair tile.PalettePair, plan bool) (map[string]builtRoom, error) {
@@ -106,22 +107,32 @@ func (m Manifest) encodeRooms(graphics *tile.Project, pair tile.PalettePair, pla
 	}
 	// Never append generated patterns into the workspace's backing array.
 	graphics.Tiles = graphics.Tiles[:len(graphics.Tiles):len(graphics.Tiles)]
+	encode := func(layers tilemap.Layers) ([]byte, error) {
+		var data []byte
+		var extra []tile.Tile
+		var err error
+		if plan {
+			extra, err = layers.PlanBackground(*graphics, pair)
+		} else {
+			data, extra, err = layers.EncodeProjectBackground(*graphics, pair)
+		}
+		if err != nil {
+			return nil, err
+		}
+		graphics.Tiles = append(graphics.Tiles, extra...)
+		return data, nil
+	}
 	for _, r := range append([]Room{m.primaryRoom()}, m.Rooms...) {
 		layers, err := r.Layers(authored)
 		if err == nil {
 			err = validateDefinitions(layers.Placements, m.ActorLibrary)
 		}
 		var data []byte
-		var extra []tile.Tile
 		if err == nil {
 			if mapping != nil {
 				remapSheetLayers(layers, mapping)
 			}
-			if plan {
-				extra, err = layers.PlanBackground(*graphics, pair)
-			} else {
-				data, extra, err = layers.EncodeProjectBackground(*graphics, pair)
-			}
+			data, err = encode(layers)
 		}
 		if err != nil {
 			if r.ID != "" {
@@ -129,8 +140,26 @@ func (m Manifest) encodeRooms(graphics *tile.Project, pair tile.PalettePair, pla
 			}
 			return nil, err
 		}
-		graphics.Tiles = append(graphics.Tiles, extra...)
 		rooms[r.ID] = builtRoom{layers: layers, background: data}
+	}
+	// Append any rotations hidden by scenery after the ordinary screens
+	// so adding a base map cannot renumber their generated patterns.
+	for _, a := range m.Assets {
+		if a.Type != "base-tilemap" {
+			continue
+		}
+		room, ok := rooms[a.Room]
+		if !ok {
+			return nil, fmt.Errorf("base-tilemap %q needs a declared room", a.Name)
+		}
+		base := room.layers
+		base.Scenery = tilemap.NewLayers().Scenery
+		var err error
+		room.base, err = encode(base)
+		if err != nil {
+			return nil, fmt.Errorf("room %q base: %w", a.Room, err)
+		}
+		rooms[a.Room] = room
 	}
 	return rooms, nil
 }

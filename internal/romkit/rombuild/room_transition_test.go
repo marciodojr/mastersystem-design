@@ -89,7 +89,7 @@ func TestGrimoiresRoomTransition(t *testing.T) {
 
 func installTestWall(m *Manifest) {
 	m.Cartridge = "" // Keep this synthetic two-room fixture on the fixed 32 KiB target.
-	m.Assets = slices.DeleteFunc(slices.Clone(m.Assets), func(a Asset) bool { return a.Room == "dungeon" || a.Room == "chamber" })
+	m.Assets = slices.DeleteFunc(slices.Clone(m.Assets), func(a Asset) bool { return a.Room != "" && a.Room != m.RoomID && a.Room != "forest" })
 	woods := tilemap.NewLayers()
 	for r, row := range woods.Visual {
 		for c := range row {

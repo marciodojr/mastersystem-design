@@ -157,7 +157,7 @@ func TestOrientationSheet(t *testing.T) {
 	}
 }
 
-func TestPillar(t *testing.T) {
+func TestGrimoiresSheets(t *testing.T) {
 	m, err := rombuild.ReadProject("../../../romkit/examples/grimoires/smsengine.json")
 	if err != nil {
 		t.Fatal(err)
@@ -167,8 +167,46 @@ func TestPillar(t *testing.T) {
 		t.Fatal(err)
 	}
 	usage, err := m.BackgroundUsage()
-	if err != nil || usage != (rombuild.BackgroundUsage{Editable: 313, Generated: 9, Slots: 322, PatternBytes: 10304, Remaining: 126}) {
+	if err != nil || usage != (rombuild.BackgroundUsage{Editable: 427, Generated: 17, Slots: 444, PatternBytes: 14208, Remaining: 4}) {
 		t.Fatal(usage, err)
+	}
+	for _, tc := range []struct {
+		subject, source, recipeFile string
+		start, end                  int
+		slot                        uint8
+	}{
+		{"objects/signal-bell/", "concept.webp", "recipe.json", 313, 319, 0},
+		{"characters/bellringer/", "front.webp", "recipe.json", 319, 321, 0},
+		{"effects/wind/", "concept.webp", "recipe.json", 321, 322, 1},
+		{"characters/lady/", "front.webp", "recipe.json", 322, 326, 1},
+		{"creatures/lesser-shadow/", "concept.webp", "recipe.json", 326, 327, 1},
+		{"characters/lady/animations/possession/", "turn.webp", "turn.json", 327, 333, 1},
+		{"characters/lady/animations/possession/", "possessed.webp", "possessed.json", 333, 345, 1},
+		{"environments/curtain/", "concept.webp", "recipe.json", 345, 386, 1},
+		{"effects/shadow-orb/", "concept.webp", "recipe.json", 386, 387, 1},
+		{"characters/lady/animations/attack/", "whip-02.webp", "whip-02.json", 387, 399, 1},
+		{"environments/winter-city/", "concept.webp", "recipe.json", 399, 427, 1},
+	} {
+		dir := "../../../docs/games/grimoires/art/" + tc.subject
+		var recipe Recipe
+		if err := json.Unmarshal(read(t, dir+tc.recipeFile), &recipe); err != nil {
+			t.Fatal(err)
+		}
+		final := checkReplay(t, read(t, dir+tc.source), nil, recipe, nil)
+		if recipe.Palette != pair[tc.slot] || recipe.Slot != tc.slot || !reflect.DeepEqual(final.Patterns, m.Tiles.Tiles[tc.start:tc.end]) {
+			t.Fatalf("game differs from %s recipe", recipe.Name)
+		}
+	}
+}
+
+func TestPillar(t *testing.T) {
+	m, err := rombuild.ReadProject("../../../romkit/examples/grimoires/smsengine.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, pair, err := m.Graphics()
+	if err != nil {
+		t.Fatal(err)
 	}
 	const subject = "../../../docs/games/grimoires/art/objects/pillar-fragment/"
 	data := read(t, subject+"concept.webp")
@@ -181,7 +219,7 @@ func TestPillar(t *testing.T) {
 		t.Fatal(err)
 	}
 	final := checkReplay(t, data, nil, production, nil)
-	if final.Recipe.Palette != pair[1] || final.Recipe.Slot != 1 || !reflect.DeepEqual(final.Patterns, m.Tiles.Tiles[309:]) {
+	if final.Recipe.Palette != pair[1] || final.Recipe.Slot != 1 || !reflect.DeepEqual(final.Patterns, m.Tiles.Tiles[309:313]) {
 		t.Fatal("game differs from production recipe")
 	}
 	// Keep the original version 1 sampling study reproducible.

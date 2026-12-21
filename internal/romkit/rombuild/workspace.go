@@ -211,6 +211,8 @@ func (m Manifest) prepareAssets(root string, deferGraphics bool) ([]gocompile.As
 				return nil, fmt.Errorf("requires a tilemap")
 			}
 			return room.background, nil
+		case "base-tilemap":
+			return room.base, nil
 		case "actorlib":
 			return actorData, nil
 		case "environment", "entities":

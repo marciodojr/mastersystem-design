@@ -10,6 +10,8 @@ This top-down action RPG for the Sega Master System has one guiding rule. **Ever
 
 ## Progress across releases
 
+Beyond the mural room, a snowy city lies in ruins. By the castle, a [bellringer](../../../romkit/examples/grimoires/README.md#meet-the-bellringer) remembers a single toll from the ruins. The [lady at the curtain](../../milestones/128-lady-at-curtain.md) recognizes the traveler as the son of Velis before a demon possesses her. The traveler can now [drive out the demon with Light](../../milestones/129-drive-out-the-demon.md). Wind [draws back the curtain](../../milestones/130-wind-mural.md) after the rescue and [rings the bell in the city](../../milestones/132-homeward-journey.md) on the return journey. The second page is now [playable in the ruins](../../../romkit/examples/grimoires/README.md#recover-the-wind-page). It records what one toll asks and what two mean in reply. On the return trip, [Wind pushes the moths](../../../romkit/examples/grimoires/README.md#pass-the-dungeon-patrols) from twice the range of Light.
+
 In [v1.16.0](../../releases/v1.16.0.md) the traveler can uncover a hidden room after reading the tablet and discover a mural of Velis.
 
 In [v1.15.0](../../releases/v1.15.0.md) the traveler can heal with forest fruit, stun moths with Light and restart after losing three lives.
@@ -43,7 +45,16 @@ In [v1.13.0](../../releases/v1.13.0.md) the traveler can open the forest trail w
 | Verify sizes through 1 MiB | Released | [v1.16.0 · 96](../../milestones/96-cartridge-sizes.md) |
 | Reveal a hidden chamber with Light and discover a mural of Velis | Released | [v1.16.0 · 97](../../milestones/97-hidden-chamber.md) |
 | Playtest the return journey | Released | [v1.16.0 · 98](../../milestones/98-return-journey.md) |
-| Create and place a broken dungeon pillar fragment with SMS Engine | Planned | [Approved concept and baseline](../../milestones/99-pillar-fragment.md) · [v1.17.0 · 99–107](../../roadmaps/v1.17.0.md) |
+| Create and place a broken dungeon pillar fragment with SMS Engine | Released | [v1.17.0](../../releases/v1.17.0.md) · [Placement and replay](../../milestones/107-dungeon-fragment.md) |
+| Try switching between Light and Wind on two buttons in a disposable copy | Complete | [v1.20.0 · 124](../../milestones/124-two-spells.md) |
+| Meet the bellringer and learn about the cut rope | Complete | [v1.20.0 · 125](../../milestones/125-bellringer.md) |
+| Recover Wind and turn pages with Button 1 | Complete | [v1.20.0 · 126](../../milestones/126-wind-page.md) |
+| Push a moth off the crossing with Wind | Complete | [v1.20.0 · 127](../../milestones/127-wind-moths.md) |
+| Witness the possession at the curtain | Complete | [v1.20.0 · 128](../../milestones/128-lady-at-curtain.md) |
+| Free the possessed lady in the first miniboss encounter | Complete | [v1.20.0 · 129](../../milestones/129-drive-out-the-demon.md) |
+| Cast Wind to draw back the curtain and see the Velis mural | Complete | [v1.20.0 · 130](../../milestones/130-wind-mural.md) |
+| Answer the signal from Velis in an optional quest | Complete | [v1.20.0 · 131](../../milestones/131-answer-the-bell.md) |
+| Find the bell in the winter ruins and playtest the journey home | In progress | [v1.20.0 · 132](../../milestones/132-homeward-journey.md) |
 | Explore a dungeon and finish the 20–30 minute adventure | Planned | [Larger adventure](../../roadmaps/v1.12.0.md#beyond-the-village) · Unscheduled |
 | Expand to five NPCs, a main quest, two optional quests and one consequential choice | Planned | Unscheduled |
 | Use three spells in exploration and combat against three enemy types and a boss | Planned | Unscheduled |
@@ -79,6 +90,16 @@ The fountain divides the approach to the hall. The ceremony sends the traveler w
 
 The traveler now has a reason to distrust the account of three kingdoms. Who was looking for the traveler? What happened to Velis? Why did the page survive? These questions remain open in the playable story.
 
+### The unanswered bell
+
+The lady rang once to ask if the child got home. The [Wind page](../../milestones/126-wind-page.md) explains that two rings in reply mean the traveler is safe. The lady repeats the reason for her call after the rescue.
+
+The bell and the bellringer now stand in the [winter ruins](art/environments/winter-city/README.md) beyond the passage to the right of the mural. Two of the mural’s three towers still have their red roofs. A gust can reach the bell even with the rope cut. Each of the two tolls leaves a star over its roof. The first has no time limit. In response to [player feedback](../../milestones/132-homeward-journey.md#player-feedback), the bellringer asks the traveler to tell Velis he is safe. He suggests casting Wind twice at the bell. With one star showing he asks for just one more cast.
+
+After the second toll the bellringer steps south into the snowy plaza. He admits that the keeper asked him to cut the rope. Later he tells the traveler, “Now Velis knows you are safe.” Back in the mural room, the lady confirms that she heard both rings when the traveler speaks to her.
+
+The [reply](../../milestones/131-answer-the-bell.md) survives a lost life. Only starting over clears it. The traveler can still complete the keeper’s story without sending the signal.
+
 ### The forest
 
 The village road exits east at column 31 on rows 15–17. Each row connects to the same row at forest column 0. The road is open throughout the quest. The traveler pauses at the destination until the crossing direction is released.
@@ -97,7 +118,19 @@ After player feedback, one moth now flies vertically across the hidden bridge at
 
 Players [said they prefer to learn by exploring](../../milestones/92-encounter-playtest.md#player-feedback). Keep the adventure free of in-game tutorials. Let players watch a patrol from safety, try Light and see the moth stop. If a mechanic is hard to discover, adjust the surroundings or make the result of the action clearer.
 
-The [hidden chamber](../../milestones/97-hidden-chamber.md) offers another way to piece together the keeper’s story. Reading the tablet lights the top of a carving between two torches in the ruins. Only then can Light open the door. The mural beyond it shows a child leaving Velis with the keeper. The [mural](art-direction.md#the-mural-in-tiles) repeats the traveler’s silver hair and turquoise scarf and the keeper’s white beard and gold trim. The room is safe, the stairs lead back and the discovery survives a lost life. Neither clue depends on seeing it. In the [follow-up playtest](../../milestones/98-return-journey.md#player-feedback), players recognized both figures and returned unaided.
+In the released game, the [hidden chamber](../../milestones/97-hidden-chamber.md) offers another way to piece together the keeper’s story. Reading the tablet lights the top of a carving between two torches in the ruins. Only then can Light open the door. The mural beyond it shows a child leaving Velis with the keeper. The [mural](art-direction.md#the-mural-in-tiles) repeats the traveler’s silver hair and turquoise scarf and the keeper’s white beard and gold trim. The room is safe, the stairs lead back and the discovery survives a lost life. Neither clue depends on seeing it. In the [follow-up playtest](../../milestones/98-return-journey.md#player-feedback), players recognized both figures and returned unaided.
+
+### The lady at the curtain
+
+A heavy [curtain](art/environments/curtain/README.md) covers the mural. On entry the [lady](art/characters/lady/README.md) greets the traveler as the son of Velis. He tells her about his new grimoire and his search for his past. A [lower-class demon](art/creatures/lesser-shadow/README.md) appears beside her, laughs and tells him no one has ever left this room alive.
+
+The [conversation](../../milestones/128-lady-at-curtain.md#chamber-dialogue) waits for a fresh Button 1 press on each page. The lady cries, “GO BACK! I don't wanna hurt you!” When the traveler dismisses her warning, the demon flies into her face. Her dress darkens, she doubles in height and she clenches her fists. The battle theme starts as the text clears. Control returns on the stair, which stays locked during the fight.
+
+The lady disappears. Three [black orbs](art/effects/shadow-orb/README.md) fall, one aimed at the traveler’s column. The lady reappears somewhere on the open floor and lashes out with two [spiky locks of hair](art/characters/lady/README.md#hair-whips). When the tips snap down, the strike covers a 7 × 5 rectangle centered on her feet, including the corners. After three cycles she briefly shrinks. The demon bobs beside the pulsing star above her head. The traveler has two seconds to hit her with Light from within three tiles. Wind has no effect. A hit ends the opening with a sharp impact sound. The lady blinks three times at the same pace as the traveler after taking damage. Missing leaves previous hits intact. Losing a life restarts the fight at the stair.
+
+On the third hit the woman returns to the center at her normal size. The shadow flies away, the ruins music returns and the lady steps aside. After the conversation the traveler can leave freely. She stays safe on return visits.
+
+The rescued lady remembers ringing the bell the night the child left Velis. Behind her, the hem of the curtain stirs. A fresh cast of Wind from the head of the carpet [draws the curtain apart](../../milestones/130-wind-mural.md). As the last fold clears, a stone scrape and two rising notes announce a passage to the right of the painting. Only then can the traveler reach the city. A quiet falling melody and wind replace the ruins music in the snow. The painting and passage stay open on later visits, even after the traveler loses a life. A traveler who missed the second page can return to the tablet, learn Wind and come back without fighting again.
 
 ### Dungeon and campaign
 
@@ -109,7 +142,7 @@ The first complete adventure should take **20–30 minutes** across the village,
 |---|---|---|
 | Characters and quests | Five NPCs in total, including the keeper. One main quest and two optional quests. | Give each additional character a reason to be revisited. Decide which clues are essential and which deepen the mystery. |
 | Player choice | One choice with a consequence the player can observe. | What does the player know when choosing? Where will they see the outcome? |
-| Grimoire | Three spells including Light, each useful in combat and exploration. | Define Light’s combat effect. For each new page, pair an ability with a discovery about a kingdom. Decide how to select spells with two buttons. |
+| Grimoire | Three spells including Light, each useful in combat and exploration. | The [second page](../../milestones/126-wind-page.md) uses a 24-update hold on Z to turn one page. Check whether players discover this after learning Wind. |
 | Combat | Three enemy types and one boss. | Choose attack patterns, damage, recovery and retry rules. Decide how the boss tests the spells the player learned. |
 | Dungeon | Complete the main quest and give the player a satisfying stopping point. | Decide which mystery about Velis should carry into a longer campaign. |
 
@@ -117,7 +150,7 @@ The first complete adventure should take **20–30 minutes** across the village,
 
 The [original concept](concept.md#campaign) sketches a 6–10 hour campaign in ten chapters. The opening combines the first two, *The Forgotten Village* and *The Ceremony*. The proposal introduces a combat trial and magical orders next. The village and forest established room changes and Light. The proposed dungeon gives Light a new use before combat.
 
-The [nine proposed magic attributes](concept.md#magic-attributes) include Light as a fast projectile and a way to illuminate caves. The opening uses it to read the gate. Its combat role remains undecided. The proposal leaves the original kingdoms’ names, the traveler’s connection to Velis and the details of the multiple endings open.
+The [nine proposed magic attributes](concept.md#magic-attributes) include Light as a fast projectile and a way to illuminate caves. In the playable game, Light reveals the gate inscription and [stuns one moth at a time](../../milestones/92-encounter-playtest.md#independent-stuns). The original proposal leaves the kingdoms’ names, the traveler’s connection to Velis and the details of the multiple endings open.
 
 Keep the [engine requirements](concept.md#4-game-mechanics-as-engine-requirements) and [35 tutorial topics](concept.md#7-video-tutorial-roadmap) available when planning future milestones. The [first playable adventure](concept.md#8-development-strategy) is the checkpoint for deciding how much of the campaign to pursue.
 
@@ -133,7 +166,7 @@ The village theme keeps time while the fountain fades with distance. Pickup and 
 
 ## Cartridge and verification
 
-Grimoires now selects [64 KiB](../../rom-development/20-go-rom-contract.md#cartridge-selection). The [four-room build](../../milestones/98-return-journey.md) has 10,377 bytes free below the boot header. The following figures track earlier releases.
+Grimoires now selects [64 KiB](../../rom-development/20-go-rom-contract.md#cartridge-selection). The [five-room build](../../milestones/132-homeward-journey.md#cartridge-budget) has 743 fixed bytes and four background slots free. The [first bell build](../../milestones/131-answer-the-bell.md#cartridge-and-timing) had 1,009 fixed bytes and 32 background slots free. The [earlier four-room build](../../milestones/98-return-journey.md) had 10,377 fixed bytes free. The following figures track earlier releases.
 
 - Start with the fixed 32 KiB cartridge. The [released opening](../../releases/v1.12.0.md) left 13,245 bytes free. The [playable crossing](../../milestones/78-forest-crossing.md) left 9,060 bytes free. The [forest puzzle](../../milestones/79-forest-trail.md) left 8,203 bytes free. Widening the crossing leaves 7,997 bytes free. A [third screen with shared art](../../milestones/80-round-trip.md#cartridge-and-dungeon-budget) leaves 4,918 bytes for dungeon code and new assets. The [authored third room](../../milestones/82-ruined-chamber.md) leaves 3,410 bytes before adding the crossing. The [connected rooms](../../milestones/83-forest-ruins.md) leave 2,512 bytes. The [stepping stones](../../milestones/84-stepping-stones.md) leave 1,920 bytes. The ruins ambience and [tablet dialogue](../../milestones/85-tablet.md) leave 1,128 bytes. [Compact environment grids](../../milestones/88-cartridge-layout.md) bring the available space to 3,430 bytes before the first encounter.
 - Use 32 × 24 tile rooms, shared patterns and two palette slots. Keep story flags and interactions in [game code](../../../romkit/examples/grimoires/cmd/main.go). Author artwork, collision and placements in [Map](../../guides/smsengine-workspace.md#switch-or-create-rooms).

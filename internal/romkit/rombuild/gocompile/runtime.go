@@ -22,7 +22,15 @@ func (c *compiler) startup(entry int) {
 		c.clearMemory(c.static - staticStart)
 	}
 	for _, item := range c.data {
-		if item.value != 0 {
+		// Static slots start cleared. Leave the high byte untouched when
+		// only the low byte needs a value, as in a table of dialogue glyphs.
+		if item.value == 0 {
+			continue
+		}
+		if item.value <= 0xff {
+			c.emit(0x3e, byte(item.value)) // LD A,n
+			c.word(0x32, item.address)     // LD (nn),A
+		} else {
 			c.word(loadHL, item.value)
 			c.word(0x22, item.address) // LD (nn), HL
 		}

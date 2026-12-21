@@ -358,7 +358,7 @@ func checkPageAudio(t *testing.T, rom []byte, project rombuild.Manifest) {
 	hold(up, 16)
 	atArch := len(buttons)
 	hold(up, 24)
-	// Two visits should sound exactly like waiting by the open carving.
+	// Wait by the open carving for a reference without the battle theme.
 	// Both traces include the cast so its cue ends at the same update.
 	landing := bytes.Clone(buttons)
 	// Cross the stones and read the tablet before approaching the carving.
@@ -368,31 +368,101 @@ func checkPageAudio(t *testing.T, rom []byte, project rombuild.Manifest) {
 	hold(up, 7*8)
 	hold(talk, 32)
 	hold(talk, 32)
+	tablet := bytes.Clone(buttons)
+	// The sentries cannot touch the traveler here. Compare the pickup
+	// and cast against standing on the same square, one row below the page.
+	hold(right, 8)
+	hold(up, 8)
+	windPickup := len(buttons)
+	hold(talk, 40)
+	hold(talk, 32)
+	hold(talk, 32)
+	hold(talk, 8) // Examine the empty space again.
+	hold(talk, 36)
+	windCast := len(buttons)
+	hold(cast, 40)
+	windTrip := trace()
+	for i := windPickup; i < len(buttons); i++ {
+		buttons[i] = idle
+	}
+	windScore := trace()
+	buttons = tablet
 	hold(down, 6*8)
 	hold(left, 17*8)
 	hold(up, 11*8)
 	hold(cast, 32)
 	door := len(buttons)
-	for range 2 {
-		hold(up, 24)
-		hold(up, 4*8)
-		hold(down, 4*8)
-		hold(down, 24)
+	hold(up, 40)
+	for range 6 {
+		hold(talk, 36)
 	}
-	hold(idle, 32)
+	warning := len(buttons)
+	atWarning := bytes.Clone(buttons)
+	hold(talk, 36)
+	hold(down, 96)
+	hold(idle, 330)
 	chamber := trace()
 	chamberTransfers := transfers
 	for i := door; i < len(buttons); i++ {
 		buttons[i] = idle
 	}
-	for i, writes := range trace() {
+	waitingAtDoor := trace()
+	startBattle := warning - 60
+	for i, writes := range waitingAtDoor[:startBattle] {
 		if !bytes.Equal(writes, chamber[i]) {
-			t.Fatalf("chamber crossing changed ruins PSG at update %d", i+60)
+			t.Fatalf("ruins music interrupted before warning closed at %d", i+60)
 		}
 	}
-	if chamberTransfers != transfers+4 {
-		t.Fatalf("expected four chamber transfers, got %d", chamberTransfers-transfers)
+	if chamberTransfers != transfers+1 {
+		t.Fatal("expected entry and a locked stair")
 	}
+	// Hurt borrows one channel. The two leading voices keep time through
+	// every impact and wrap together after 64 six-update steps.
+	score := chamber[startBattle:]
+	if bytes.Equal(score[0], waitingAtDoor[startBattle]) || bytes.Equal(score[0], score[6]) {
+		t.Fatalf("missing opening battle motif: %x", score[0])
+	}
+	for i := range 60 {
+		if !bytes.Equal(score[i][:6], score[i+384][:6]) {
+			t.Fatalf("battle loop lost its place at %d", i)
+		}
+	}
+
+	// Dodge the three volleys along row 17. Cast from column 6, then
+	// close to three tiles away and hold X through the hit reaction.
+	buttons = atWarning
+	hold(talk, 106)
+	hold(up, 24)
+	hold(left, 72)
+	hold(idle, 104)
+	hold(right, 8)
+	hold(idle, 144)
+	hold(left, 8)
+	hold(idle, 124)
+	miss := len(buttons) - 60
+	hold(cast, 20)
+	hold(right, 80)
+	hit := len(buttons) - 60
+	hold(cast, 32)
+	fight := trace()
+	if !bytes.Equal(fight[miss][6:9], []byte{0xc6, 0x0d, 0xd7}) {
+		t.Fatalf("expected ordinary Light on a miss, got %x", fight[miss])
+	}
+	// Light Hit borrows tone 2 and noise for 16 updates. The other
+	// voices stay in time with the same passage one loop earlier.
+	if !bytes.Equal(fight[hit][6:], []byte{0xc6, 0x0d, 0xd5, 0xe4, 0xf5}) {
+		t.Fatalf("missing Light impact, got %x", fight[hit])
+	}
+	for i := range 32 {
+		got, prior := fight[hit+i], fight[hit+i-384]
+		if !bytes.Equal(got[:6], prior[:6]) {
+			t.Fatalf("battle melody interrupted %d updates after hit: %x vs %x", i, got, prior)
+		}
+		if i >= 16 && (!bytes.Equal(got[6:9], prior[6:9]) || got[len(got)-1] != prior[len(prior)-1]) {
+			t.Fatalf("backing channels did not resume after hit at %d: %x vs %x", i, got, prior)
+		}
+	}
+
 	buttons = landing
 	hold(right, 12*8)
 	stoneCast := len(buttons)
@@ -489,9 +559,28 @@ func checkPageAudio(t *testing.T, rom []byte, project rombuild.Manifest) {
 			t.Fatalf("fruit PSG update %d: got %x, want %x", i+60, writes, fruitScore[i])
 		}
 	}
-	overlay(reference, pickup, []note{
+	page := []note{
 		{4, 170, 4}, {4, 143, 4}, {4, 113, 4}, {6, 85, 5}, {6, 85, 8}, {6, 85, 11}, {6, 85, 14},
-	})
+	}
+	overlay(reference, pickup, page)
+	overlay(windScore, windPickup, page)
+	// Wind uses only the noise channel. A held cast must leave the
+	// three tones uninterrupted and return to the ruins after 24 updates.
+	noise := []byte{
+		12, 12, 12, 8, 8, 8, 6, 6, 6, 7, 7, 7,
+		9, 9, 9, 9, 11, 11, 11, 11, 14, 14, 14, 14,
+	}
+	for i, writes := range windTrip {
+		want := windScore[i]
+		frame := i + 60 - windCast
+		if frame >= 0 && frame < len(noise) {
+			if len(writes) < 10 || !bytes.Equal(writes[:9], want[:9]) || writes[len(writes)-1] != 0xf0|noise[frame] {
+				t.Fatalf("Wind frame %d: %x, backing track %x", frame, writes, want)
+			}
+		} else if !bytes.Equal(writes, want) {
+			t.Fatalf("Wind route update %d: got %x, want %x", i+60, writes, want)
+		}
+	}
 	light := []note{
 		{2, 214, 7}, {2, 170, 6}, {2, 143, 5}, {2, 107, 5}, {4, 85, 4}, {3, 107, 7}, {3, 71, 8}, {3, 85, 10}, {3, 71, 13},
 	}

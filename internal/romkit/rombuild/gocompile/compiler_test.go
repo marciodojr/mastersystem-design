@@ -6,6 +6,10 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/marciodojr/mastersystem-design/internal/bus"
+	"github.com/marciodojr/mastersystem-design/internal/cartridge"
+	"github.com/marciodojr/mastersystem-design/internal/cpu/z80"
 )
 
 func TestEmittedVectorsAndAbsoluteTargets(t *testing.T) {
@@ -91,5 +95,78 @@ func TestUsageReportsRAMSeparately(t *testing.T) {
 	// Three two-byte scalar slots. Two return addresses, two saved IX registers and two bytes for NMI.
 	if usage.StaticRAMBytes != 6 || usage.StackBudgetBytes != 10 || usage.CodeBytes != len(image) || usage.AssetBytes != 0 {
 		t.Fatalf("unexpected RAM or ROM accounting: static %d stack %d %v", usage.StaticRAMBytes, usage.StackBudgetBytes, usage)
+	}
+}
+
+func TestCompactGlobalInitializers(t *testing.T) {
+	image, err := Compile([]string{sourceFile(t, "var table = [3]uint16{255, 0, 256}; var ready = true; func main() {}")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The zero slot needs no store. Both byte and word stores retain
+	// two-byte spacing, including the boolean after the array.
+	want := []byte{
+		0x3e, 0xff, 0x32, 0x00, 0xc0,
+		loadHL, 0x00, 0x01, 0x22, 0x04, 0xc0,
+		0x3e, 0x01, 0x32, 0x06, 0xc0,
+	}
+	if !bytes.Contains(image, want) {
+		t.Fatal("unexpected stores for mixed-width initial values")
+	}
+
+	// On a warm start the omitted bytes must not retain old RAM.
+	rom := make([]byte, 2*bankSize)
+	copy(rom, image)
+	cart, err := cartridge.Load(rom)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mem, err := bus.NewSystem(cart, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	values := []byte{255, 0, 0, 0, 0, 1, 1, 0}
+	for i := range values {
+		mem.Write(staticStart+uint16(i), 0xaa)
+	}
+	cpu := z80.NewCPU(mem, mem)
+	for n := 0; n < 500 && !cpu.Halted; n++ {
+		cpu.Step()
+	}
+	if !cpu.Halted {
+		t.Fatal("main did not return")
+	}
+	for i, v := range values {
+		if got := mem.Read(staticStart + uint16(i)); got != v {
+			t.Fatalf("static byte %d = %d, want %d", i, got, v)
+		}
+	}
+}
+
+func TestCompactScalarOperands(t *testing.T) {
+	image, err := Compile([]string{sourceFile(t, `
+var n uint16
+func draw(x, y uint16) { n = x - y }
+func main() { draw(0x1234, n+0x5678) }
+`)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The second argument is evaluated first with its constant in DE.
+	// Neither a stack reservation nor a temporary left operand is needed.
+	want := []byte{0x2a, 0, 0xc0, loadDE, 0x78, 0x56, 0x19, pushHL, loadHL, 0x34, 0x12, pushHL, call}
+	if !bytes.Contains(image, want) {
+		t.Fatal("missing direct argument pushes with immediate right operand")
+	}
+}
+
+func TestByteComparisonImmediate(t *testing.T) {
+	image, err := Compile([]string{sourceFile(t, "var n uint8; func main(){if n < 255 { n++ }}")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// LD HL,($c000); LD A,L; CP $ff; JP NC,after
+	if !bytes.Contains(image, []byte{0x2a, 0, 0xc0, 0x7d, 0xfe, 0xff, jumpNC}) {
+		t.Fatal("missing unsigned byte comparison with immediate operand")
 	}
 }

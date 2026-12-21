@@ -13,6 +13,7 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/input"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/actor"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
 )
 
@@ -112,6 +113,27 @@ func TestGrimoiresBanked(t *testing.T) {
 			t.Fatalf("keeper silhouette on row %d", row)
 		}
 	}
+	// Moving the bell must also move its collision and clear the old lane.
+	city := maps[4]
+	for _, sheet := range []struct{ x, y, width, start int }{{21, 10, 2, 313}, {24, 11, 1, 319}} {
+		for col := sheet.x; col < sheet.x+sheet.width; col++ {
+			for row := sheet.y; row <= 13; row++ {
+				if primary.Scenery[row][col] != nil || project.Environment[row][col].Properties&tilemap.Solid != 0 {
+					t.Fatalf("stale village bell at (%d,%d)", col, row)
+				}
+				if (city.Environment[row][col].Properties&tilemap.Solid != 0) != (row == 12) {
+					t.Fatalf("unexpected city collision at (%d,%d)", col, row)
+				}
+				if row == 13 {
+					continue
+				}
+				slot := sheet.start + (row-sheet.y)*sheet.width + col - sheet.x
+				if c := city.Scenery[row][col]; c == nil || c.Tile != slot || c.Palette != 0 {
+					t.Fatalf("wrong city overlay at (%d,%d)", col, row)
+				}
+			}
+		}
+	}
 	// Locate the white glint above the parchment in the rendered frame.
 	pageTop := func() int {
 		t.Helper()
@@ -161,6 +183,33 @@ func TestGrimoiresBanked(t *testing.T) {
 	lives := 3
 	fruitTaken := false
 	tabletRead, passage := false, false
+	possessed, freed := false, false
+	speeches := [][3]string{
+		{"LADY", "AT LAST THE SON OF VELIS HAS", "RETURNED AFTER SO MANY YEARS"},
+		{"TRAVELER", "I HAVE JUST RECEIVED", "MY GRIMOIRE"},
+		{"TRAVELER", "AND I AM IN SEARCH", "OF MY PAST"},
+		{"DEMON", "YOU FOOLISH TRAVELER", "HA  HA  HA"},
+		{"DEMON", "IT SEEMS YOU HAVE COME", "SEEKING YOUR OWN END"},
+		{"DEMON", "NO ONE WHO HAS ENTERED THIS", "ROOM HAS EVER LEFT ALIVE"},
+		{"LADY", "GO BACK", "I DONT WANNA HURT YOU"},
+	}
+	speech := -1
+	centeredGlyph := func(line string, col int) int {
+		if i := col - (28-len(line))/2; i >= 0 && i < len(line) && line[i] != ' ' {
+			return 98 + int(line[i]-'A')
+		}
+		return 97
+	}
+	for y := 3; y <= 10; y++ {
+		for x := 8; x <= 23; x++ {
+			c := maps[chamber].Scenery[y][x]
+			if c == nil || c.Palette != 1 || slices.Contains(project.Tiles.Tiles[c.Tile][:], 0) {
+				t.Fatalf("curtain does not cover (%d,%d)", x, y)
+			}
+		}
+	}
+	// The first pixel of the center seam is red at rest and black in a draft.
+	raised := func() bool { return machine.CompletedFrame().Pixels[(80*256+120)*3] == 0 }
 	if maps[1].Visual[5][24].Tile != 197 {
 		t.Fatal("missing fruit in the northern clearing")
 	}
@@ -201,6 +250,15 @@ func TestGrimoiresBanked(t *testing.T) {
 			wing = 200
 		}
 		phase := (machine.FrameNumber() - peak) % 32 / 8
+		torchPhase := phase
+		if room == chamber && flight == 0 {
+			// Staging the map and then showing the lady take two updates.
+			// The dungeon torches keep their last image until the next refresh.
+			torchPhase = (machine.FrameNumber() - peak - 2) % 32 / 8
+		} else if room == chamber && (machine.FrameNumber()-peak)%32 == 0 && raised() {
+			// Uploading the raised hem delays this torch change by one frame.
+			torchPhase = 3
+		}
 		water := [4]int{85, 87, 27, 83}[phase]
 		cape := [4]int{91, 90, 89, 90}[phase]
 		capeX := max(0, x-4)
@@ -219,9 +277,9 @@ func TestGrimoiresBanked(t *testing.T) {
 				if room != village {
 					switch cell.Tile {
 					case 163:
-						cell.Tile = [4]int{177, 178, 163, 176}[phase]
+						cell.Tile = [4]int{177, 178, 163, 176}[torchPhase]
 					case 177:
-						cell.Tile = [4]int{163, 176, 177, 178}[phase]
+						cell.Tile = [4]int{163, 176, 177, 178}[torchPhase]
 					}
 				}
 				if room == forest && fruitTaken && row == 5 && col == 24 {
@@ -240,6 +298,9 @@ func TestGrimoiresBanked(t *testing.T) {
 				if room == dungeon && col == 7 && (tabletRead && row == 2 || passage && row >= 3 && row <= 4) {
 					cell.Tile, cell.Palette = 203+row-2, 0
 				}
+				if room == dungeon && tabletRead && col == 25 && row == 9 {
+					cell.Tile, cell.Palette = 82, 0
+				}
 				if room == dungeon && stones && row == 16 && col >= 14 && col <= 17 {
 					cell.Tile, cell.Palette = 179, 0
 				}
@@ -257,14 +318,25 @@ func TestGrimoiresBanked(t *testing.T) {
 				if room == village && row == 14 && (col == 15 || col == 16) {
 					cell.Tile = water + col - 15
 				}
+				if room == chamber && speech >= 0 && row >= 21 && col >= 2 && col < 30 {
+					glyph := centeredGlyph(speeches[speech][row-21], col-2)
+					checkRoomPixels(t, machine, row, col, func(i int) byte {
+						return colors[0][project.Tiles.Tiles[glyph][i]]
+					})
+					continue
+				}
+				var overlayInk tile.Tile
+				if scenery != nil && scenery[row][col] != nil {
+					overlay := *scenery[row][col]
+					if room == chamber && row == 10 && (col == 15 || col == 16) && raised() {
+						overlay.Tile = 382
+					}
+					overlayInk = overlay.Transform.Apply(project.Tiles.Tiles[overlay.Tile])
+				}
 				checkRoomPixels(t, machine, row, col, func(pixel int) byte {
 					bg, bank := project.Tiles.Tiles[cell.Tile][pixel], cell.Palette
-					if scenery != nil {
-						if overlay := scenery[row][col]; overlay != nil {
-							if ink := project.Tiles.Tiles[overlay.Tile][pixel]; ink != 0 {
-								bg, bank = ink, overlay.Palette
-							}
-						}
+					if ink := overlayInk[pixel]; ink != 0 {
+						bg, bank = ink, scenery[row][col].Palette
 					}
 					if cell.Priority && bg != 0 {
 						return colors[bank][bg]
@@ -304,6 +376,30 @@ func TestGrimoiresBanked(t *testing.T) {
 							return colors[1][ink]
 						}
 					}
+					if room == chamber {
+						// The shadow first appears with the demon's own words.
+						if speech >= 3 {
+							dx, dy := col*8+pixel%8-172, row*8+pixel/8-101
+							if dx >= 0 && dx < 8 && dy >= 0 && dy < 8 {
+								if ink := project.Tiles.Tiles[326][dy*8+dx]; ink != 0 {
+									return colors[1][ink]
+								}
+							}
+						}
+						start, left, top, width := 322, 116, 104, 16
+						if freed {
+							left = 144
+						} else if possessed {
+							start, left, top, width = 333, 112, 88, 24
+						}
+						dx, dy := col*8+pixel%8-left, row*8+pixel/8-top
+						if dx >= 0 && dx < width && dy >= 0 && dy < 120-top {
+							slot := start + (dy/8)*(width/8) + dx/8
+							if ink := project.Tiles.Tiles[slot][dy%8*8+dx%8]; ink != 0 {
+								return colors[1][ink]
+							}
+						}
+					}
 					if room == dungeon && col == 16 {
 						dy := row*8 + pixel/8 - bridgeY
 						if dy >= 0 && dy < 8 {
@@ -337,6 +433,7 @@ func TestGrimoiresBanked(t *testing.T) {
 					t.Fatalf("crossing blank for %d frames", blanks)
 				}
 				room = destination
+				possessed = false
 				if room != village {
 					patrolStart = machine.FrameNumber()
 					bridgeStart = patrolStart
@@ -344,6 +441,9 @@ func TestGrimoiresBanked(t *testing.T) {
 				t.Logf("destination room=%d visible on frame %d of press", room, i+1)
 				check(col*8, row*8, pose)
 				advanceRoom(t, machine, key, 24)
+				if room == chamber && !freed {
+					speech = 0
+				}
 				check(col*8, row*8, pose)
 				advanceRoom(t, machine, 0, 4)
 				return
@@ -432,11 +532,8 @@ func TestGrimoiresBanked(t *testing.T) {
 	readPanel := func(line string) {
 		t.Helper()
 		for col := 0; col < 28; col++ {
-			glyph := 0
-			if i := col - (28-len(line))/2; i >= 0 && i < len(line) && line[i] != ' ' {
-				glyph = int(line[i]-'A') + 1
-			}
-			checkRoomPixels(t, machine, 21, col+2, func(pixel int) byte { return colors[0][project.Tiles.Tiles[97+glyph][pixel]] })
+			glyph := centeredGlyph(line, col)
+			checkRoomPixels(t, machine, 21, col+2, func(pixel int) byte { return colors[0][project.Tiles.Tiles[glyph][pixel]] })
 		}
 	}
 	press := func() {
@@ -487,6 +584,9 @@ func TestGrimoiresBanked(t *testing.T) {
 	move(input.ButtonRight, 14, 14, 14, "east0")
 	move(input.ButtonUp, 1, 13, 14, "north0")
 	move(input.ButtonRight, 12, 13, 24, "east0") // west pillar
+	press()                                      // Facing the gatepost must not start the conversation.
+	advanceRoom(t, machine, 0, 4)
+	check(192, 104, "east0")
 	move(input.ButtonDown, 3, 16, 24, "south0")
 	move(input.ButtonRight, 3, 16, 27, "east0")
 	move(input.ButtonUp, 2, 14, 27, "north0")
@@ -513,7 +613,15 @@ func TestGrimoiresBanked(t *testing.T) {
 		advanceRoom(t, machine, 0, 4)
 	}
 	move(input.ButtonUp, 4, 16, 15, "north0")
-	move(input.ButtonRight, 12, 16, 27, "east0")
+	move(input.ButtonRight, 9, 16, 24, "east0")
+	move(input.ButtonUp, 3, 13, 24, "north0")
+	move(input.ButtonUp, 1, 12, 24, "north0")
+	press()
+	advanceRoom(t, machine, 0, 4)
+	check(192, 96, "north0")
+	move(input.ButtonDown, 1, 13, 24, "south0")
+	move(input.ButtonDown, 3, 16, 24, "south0")
+	move(input.ButtonRight, 3, 16, 27, "east0")
 	cast()
 	check(216, 128, "east0")
 	move(input.ButtonRight, 4, 16, 31, "east0")
@@ -642,10 +750,195 @@ func TestGrimoiresBanked(t *testing.T) {
 			move(input.ButtonUp, 1, 5, 7, "north0")
 		}
 		transfer(input.ButtonUp, chamber, 15, 20, "north0")
-		move(input.ButtonUp, 9, 13, 15, "north0") // Stop at the foot of the mural.
-		cast()
-		check(120, 104, "north0")
-		move(input.ButtonDown, 7, 20, 15, "south0")
+		if !freed {
+			// The greeting waits at the stair even while the hem stirs.
+			lifts := 0
+			for range 64 {
+				advanceRoom(t, machine, 0, 1)
+				if raised() {
+					lifts++
+				}
+			}
+			if lifts != 12 {
+				t.Fatalf("hem raised for %d frames", lifts)
+			}
+			check(120, 160, "north0")
+			// Walking, casting and holding the advance button cannot skip pages.
+			advanceRoom(t, machine, input.ButtonDown, 16)
+			advanceRoom(t, machine, input.Button2, 12)
+			check(120, 160, "north0")
+			for page := 1; page < len(speeches); page++ {
+				advanceRoom(t, machine, input.Button1, 40)
+				advanceRoom(t, machine, 0, 4)
+				speech = page
+				check(120, 160, "north0")
+			}
+			advanceRoom(t, machine, 0, 64)
+			check(120, 160, "north0")
+			speech = -1
+			advanceRoom(t, machine, input.Button1, 8)
+			advanceRoom(t, machine, 0, 36)
+			// Check every opaque pixel of the flying shadow and the changing face.
+			visible := func(slot, x, y int) bool {
+				t.Helper()
+				frame := machine.CompletedFrame()
+				for i, ink := range project.Tiles.Tiles[slot] {
+					if ink == 0 {
+						continue
+					}
+					offset := ((y+i/8)*int(frame.Width) + x + i%8) * 3
+					value := colors[1][ink]
+					want := [3]byte{(value & 3) * 85, (value >> 2 & 3) * 85, (value >> 4 & 3) * 85}
+					if got := [3]byte(frame.Pixels[offset : offset+3]); got != want {
+						return false
+					}
+				}
+				return true
+			}
+			checkSprite := func(slot, x, y int) {
+				t.Helper()
+				if !visible(slot, x, y) {
+					t.Fatalf("sprite %d at (%d,%d) missing at frame %d", slot, x, y, machine.FrameNumber())
+				}
+			}
+			checkSprite(326, 160, 101)
+			advanceRoom(t, machine, 0, 24)
+			checkSprite(327, 116, 96)
+			checkSprite(328, 124, 96)
+			advanceRoom(t, machine, 0, 56)
+			possessed = true
+			check(120, 160, "north0")
+			// Release halfway through the last committed tile, leaving room
+			// for input sampling to vary by a frame during the attack.
+			step := func(dir input.Button, distance int) {
+				advanceRoom(t, machine, dir, distance-4)
+				advanceRoom(t, machine, 0, 4)
+			}
+			// The exit is locked even after control returns. Dodge the first
+			// volley along row 17, west of all the possible whip positions.
+			advanceRoom(t, machine, input.ButtonDown, 4)
+			step(input.ButtonUp, 24)
+			step(input.ButtonLeft, 72)
+			// Follow the visible pose instead of assuming a particular random seed.
+			findLady := func(base, dx, dy, wait int) (int, int) {
+				for frame := 0; frame <= wait; frame++ {
+					for y := 112; y <= 152; y += 8 {
+						for x := 80; x <= 160; x += 8 {
+							if visible(base, x+dx, y+dy) && visible(base+1, x+dx+8, y+dy) {
+								return x, y
+							}
+						}
+					}
+					advanceRoom(t, machine, 0, 1)
+				}
+				t.Fatalf("missing lady pose %d at frame %d", base, machine.FrameNumber())
+				return 0, 0
+			}
+			dodge := func() {
+				step(input.ButtonRight, 8)
+				advanceRoom(t, machine, 0, 152)
+				step(input.ButtonLeft, 8)
+				advanceRoom(t, machine, 0, 144)
+			}
+			advanceRoom(t, machine, 0, 50)
+			bx, by := findLady(333, -8, -24, 0)
+			for row, reach := range []int{15, 19, 24, 21, 20, 24} {
+				checkSprite(387+2*row, bx-reach, by-24+8*row)
+				checkSprite(388+2*row, bx+reach, by-24+8*row)
+			}
+			advanceRoom(t, machine, 0, 36)
+			dodge()
+			// Find the first short pose. Cast out of range and hold X through
+			// the last possible frame. All 120 updates must be available.
+			bx, by = findLady(327, -4, -16, 20)
+			checkHoverGone := func() {
+				t.Helper()
+				for height := 24; height <= 28; height++ {
+					if visible(326, bx+12, by-height) {
+						t.Fatalf("demon still hovering after the opening at frame %d", machine.FrameNumber())
+					}
+				}
+			}
+			// The demon rises and falls beside the independently pulsing star.
+			checkSprite(326, bx+12, by-24)
+			checkSprite(131, bx, by-32)
+			advanceRoom(t, machine, input.Button2, 4)
+			checkSprite(327, bx-4, by-16) // A miss must not trigger the damage blink.
+			checkSprite(130, bx, by-32)
+			advanceRoom(t, machine, input.Button2, 24)
+			checkSprite(326, bx+12, by-28)
+			advanceRoom(t, machine, input.Button2, 32)
+			checkSprite(326, bx+12, by-24)
+			advanceRoom(t, machine, input.Button2, 59)
+			checkSprite(326, bx+12, by-25)
+			checkSprite(327, bx-4, by-16)
+			advanceRoom(t, machine, 0, 1)
+			checkHoverGone()
+			checkSprite(386, 48, 16)
+			x := 48
+			for hit := 1; hit <= 3; hit++ {
+				// Move away from the locked lane, then dodge two more volleys.
+				if hit == 1 {
+					step(input.ButtonRight, 8)
+					advanceRoom(t, machine, 0, 156)
+					step(input.ButtonLeft, 8)
+					advanceRoom(t, machine, 0, 152)
+					step(input.ButtonRight, 8)
+					advanceRoom(t, machine, 0, 152)
+					x = 56
+				} else {
+					step(input.ButtonLeft, x-48)
+					advanceRoom(t, machine, 0, 160-(x-48))
+					dodge()
+					advanceRoom(t, machine, 0, 16)
+					x = 48
+				}
+				bx, by = findLady(327, -4, -16, 0)
+				// Cast at maximum range so the sparks do not cover her face.
+				target := bx - 24
+				if target > x {
+					step(input.ButtonRight, target-x)
+				}
+				advanceRoom(t, machine, 0, 4)
+				// Every hit, including the last, blinks in place three times
+				// at the traveler's four-frame cadence. Holding X scores once.
+				for blink := range 3 {
+					advanceRoom(t, machine, input.Button2, 4)
+					if visible(328, bx+4, by-16) {
+						t.Fatalf("lady still visible on hit %d, blink %d", hit, blink+1)
+					}
+					advanceRoom(t, machine, input.Button2, 4)
+					checkSprite(328, bx+4, by-16)
+					checkHoverGone()
+				}
+				advanceRoom(t, machine, 0, 6)
+				x = target
+			}
+			advanceRoom(t, machine, 0, 20)
+			checkSprite(322, 116, 104)
+			advanceRoom(t, machine, 0, 78)
+			readPanel("LADY")
+			for i, line := range []string{"I RANG THE BELL THAT NIGHT", "TO ASK IF YOU GOT HOME SAFE"} {
+				for col := range 28 {
+					glyph := centeredGlyph(line, col)
+					checkRoomPixels(t, machine, 22+i, col+2, func(i int) byte { return colors[0][project.Tiles.Tiles[glyph][i]] })
+				}
+			}
+			freed = true
+			possessed = false
+			press()
+			advanceRoom(t, machine, 0, 24)
+			if x < 120 {
+				step(input.ButtonRight, 120-x)
+			}
+			if x > 120 {
+				step(input.ButtonLeft, x-120)
+			}
+			move(input.ButtonDown, 3, 20, 15, "south0")
+		} else {
+			advanceRoom(t, machine, 0, 64)
+			check(120, 160, "north0")
+		}
 		transfer(input.ButtonDown, dungeon, 7, 5, "south0")
 		move(input.ButtonDown, 11, 16, 7, "south0")
 		move(input.ButtonLeft, 7, 16, 0, "west0")

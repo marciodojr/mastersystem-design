@@ -1,0 +1,291 @@
+{
+  "version": 2,
+  "effects": [
+    {
+      "name": "Grimoires Winter City",
+      "loop": true,
+      "steps": [
+        {
+          "frames": 18,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 214,
+              "attenuation": 6
+            },
+            {
+              "channel": 1,
+              "value": 855,
+              "attenuation": 10
+            },
+            {
+              "channel": 2,
+              "value": 571,
+              "attenuation": 12
+            },
+            {
+              "channel": 3,
+              "value": 6,
+              "attenuation": 13
+            }
+          ]
+        },
+        {
+          "frames": 26,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 214,
+              "attenuation": 10
+            }
+          ]
+        },
+        {
+          "frames": 32,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 240,
+              "attenuation": 8
+            },
+            {
+              "channel": 3,
+              "value": 6,
+              "attenuation": 12
+            }
+          ]
+        },
+        {
+          "frames": 34,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 285,
+              "attenuation": 7
+            }
+          ]
+        },
+        {
+          "frames": 44,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 285,
+              "attenuation": 12
+            },
+            {
+              "channel": 1,
+              "value": 855,
+              "attenuation": 13
+            },
+            {
+              "channel": 3,
+              "value": 6,
+              "attenuation": 14
+            }
+          ]
+        },
+        {
+          "frames": 62,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 285,
+              "attenuation": 15
+            },
+            {
+              "channel": 2,
+              "value": 428,
+              "attenuation": 13
+            }
+          ]
+        },
+        {
+          "frames": 28,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 359,
+              "attenuation": 7
+            },
+            {
+              "channel": 1,
+              "value": 720,
+              "attenuation": 11
+            },
+            {
+              "channel": 2,
+              "value": 428,
+              "attenuation": 12
+            },
+            {
+              "channel": 3,
+              "value": 6,
+              "attenuation": 12
+            }
+          ]
+        },
+        {
+          "frames": 30,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 381,
+              "attenuation": 8
+            }
+          ]
+        },
+        {
+          "frames": 46,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 428,
+              "attenuation": 7
+            },
+            {
+              "channel": 3,
+              "value": 6,
+              "attenuation": 13
+            }
+          ]
+        },
+        {
+          "frames": 52,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 428,
+              "attenuation": 12
+            },
+            {
+              "channel": 1,
+              "value": 720,
+              "attenuation": 14
+            },
+            {
+              "channel": 2,
+              "value": 428,
+              "attenuation": 15
+            }
+          ]
+        },
+        {
+          "frames": 68,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 428,
+              "attenuation": 15
+            },
+            {
+              "channel": 3,
+              "value": 6,
+              "attenuation": 11
+            }
+          ]
+        },
+        {
+          "frames": 38,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 285,
+              "attenuation": 9
+            },
+            {
+              "channel": 1,
+              "value": 571,
+              "attenuation": 11
+            },
+            {
+              "channel": 2,
+              "value": 855,
+              "attenuation": 13
+            },
+            {
+              "channel": 3,
+              "value": 6,
+              "attenuation": 13
+            }
+          ]
+        },
+        {
+          "frames": 31,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 359,
+              "attenuation": 10
+            }
+          ]
+        },
+        {
+          "frames": 48,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 381,
+              "attenuation": 9
+            },
+            {
+              "channel": 3,
+              "value": 6,
+              "attenuation": 14
+            }
+          ]
+        },
+        {
+          "frames": 36,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 381,
+              "attenuation": 13
+            },
+            {
+              "channel": 1,
+              "value": 571,
+              "attenuation": 13
+            }
+          ]
+        },
+        {
+          "frames": 62,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 381,
+              "attenuation": 15
+            },
+            {
+              "channel": 2,
+              "value": 855,
+              "attenuation": 15
+            },
+            {
+              "channel": 3,
+              "value": 6,
+              "attenuation": 12
+            }
+          ]
+        },
+        {
+          "frames": 70,
+          "updates": [
+            {
+              "channel": 1,
+              "value": 571,
+              "attenuation": 15
+            },
+            {
+              "channel": 3,
+              "value": 6,
+              "attenuation": 14
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,434 @@
+--- a/romkit/examples/grimoires/cmd/main.go
++++ b/romkit/examples/grimoires/cmd/main.go
+@@ -185,6 +185,11 @@
+ var held bool
+ var castHeld bool
+ var hasLight bool
++
++// M124 only. Start with the book and both pages in the disposable build.
++var hasWind bool = true
++var wind bool
++var turning uint8
+ var revealed bool
+ var readTablet bool
+ var flash uint8
+@@ -198,11 +203,22 @@
+ var lightSpread = [6]uint8{6, 8, 10, 12, 13, 14}
+ var lightRise = [6]uint8{2, 4, 6, 8, 10, 12}
+ 
+-func drawLight(x, y uint8) {
++func drawCast(x, y uint8) {
+ 	if flash == 0 {
+ 		sms.SetSpriteCount(5)
+ 		return
+ 	}
++	if wind {
++		// Temporary cast feedback with the existing star and lettering.
++		if flash == 24 {
++			sms.SetBackgroundTile(0, 9, star)
++		} else if flash == 1 {
++			sms.SetBackgroundTile(0, 9, glyphBase)
++		}
++		sms.SetSpriteCount(5)
++		advanceCast()
++		return
++	}
+ 	spread := lightSpread[lightStep]
+ 	rise := lightRise[lightStep]
+ 	side := lightSides[lightStep]
+@@ -222,10 +238,10 @@
+ 		sms.HideSprite(7)
+ 	}
+ 	sms.SetSpriteCount(8)
+-	advanceLight()
++	advanceCast()
+ }
+ 
+-func advanceLight() {
++func advanceCast() {
+ 	flash--
+ 	if flash&3 == 0 {
+ 		lightStep++
+@@ -315,6 +331,32 @@
+ 	sms.SetBackgroundTile(trailRow, trailColumn+1, 4)
+ }
+ 
++const turnFrames = 24
++
++func restoreSpell() {
++	// Both names have I in the second cell. Only write it on room load.
++	sms.SetBackgroundTile(0, 6, glyphBase+9)
++	drawSpell()
++}
++
++func drawSpell() {
++	if wind {
++		sms.SetBackgroundTile(0, 5, glyphBase+23) // WIND
++		sms.SetBackgroundTile(0, 7, glyphBase+14)
++		sms.SetBackgroundTile(0, 8, glyphBase+4)
++		if flash > 0 {
++			sms.SetBackgroundTile(0, 9, star)
++		} else {
++			sms.SetBackgroundTile(0, 9, glyphBase)
++		}
++	} else {
++		sms.SetBackgroundTile(0, 5, glyphBase+12) // LIGHT
++		sms.SetBackgroundTile(0, 7, glyphBase+7)
++		sms.SetBackgroundTile(0, 8, glyphBase+8)
++		sms.SetBackgroundTile(0, 9, glyphBase+20)
++	}
++}
++
+ func dialogue(position uint16, facing, remaining uint8) bool {
+ 	down := sms.Button1Pressed()
+ 	pressed := down && !held
+@@ -324,13 +366,19 @@
+ 	castHeld = cast
+ 	if !talking {
+ 		if remaining != 0 {
++			turning = 0
+ 			return false
+ 		}
+ 		// Sample every press, but never queue a cast during the animation.
+ 		if freshCast && hasLight && flash == 0 {
+-			sms.PlayCue(LightCast)
++			turning = 0
+ 			flash = 24
+ 			lightStep = 0
++			if wind {
++				sms.PlayCue(PageChime)
++				return false
++			}
++			sms.PlayCue(LightCast)
+ 			if currentRoom == forestRoom {
+ 				if !trailOpen && nearTrail(position) {
+ 					pendingReveal = revealRoots
+@@ -351,6 +399,19 @@
+ 			revealed = true
+ 			panel = inscription
+ 		} else if !pressed || !interact(position, facing) {
++			// Only a fresh, unused press can start a hold. An interruption
++			// consumes it, even if Z stays down after the interruption.
++			if hasWind && down && (pressed || turning > 0) && !cast && flash == 0 &&
++				!sms.UpPressed() && !sms.DownPressed() && !sms.LeftPressed() && !sms.RightPressed() {
++				turning++
++				if turning == turnFrames {
++					turning = 0
++					wind = !wind
++					drawSpell()
++				}
++			} else {
++				turning = 0
++			}
+ 			return false
+ 		}
+ 		talking = true
+@@ -432,7 +493,7 @@
+ 	// Widen horizontal spell distance so the far edge cannot wrap to column zero.
+ 	// One cast targets one moth. On the east side, prefer the tablet
+ 	// guard if both are in range.
+-	hit := flash == 24 && y-mothY+24 <= 48 && uint16(x)-uint16(mothX)+24 <= 48
++	hit := flash == 24 && !wind && y-mothY+24 <= 48 && uint16(x)-uint16(mothX)+24 <= 48
+ 	if hit {
+ 		stunned = 120
+ 	} else if stunned > 0 {
+@@ -452,7 +513,7 @@
+ 	if currentRoom != dungeonRoom {
+ 		return
+ 	}
+-	if flash == 24 && !hit && x-16*8+24 <= 48 && y-bridgeY+24 <= 48 {
++	if flash == 24 && !wind && !hit && x-16*8+24 <= 48 && y-bridgeY+24 <= 48 {
+ 		bridgeStun = 120
+ 	} else if bridgeStun > 0 {
+ 		bridgeStun--
+@@ -557,6 +618,7 @@
+ 	var arrivalKey uint8
+ 	var transfer bool
+ 	var show bool
++	var sceneryDue bool
+ 	// Replace the map preview with grass and draw the page independently.
+ 	sms.WaitVBlank()
+ 	sms.SetBackgroundTile(pageRow, pageColumn, 0)
+@@ -587,6 +649,15 @@
+ 			capeX = x - 4
+ 		}
+ 		patrolled := currentRoom == forestRoom || currentRoom == dungeonRoom
++		// Share the next video update with the HUD. Defer an ambient
++		// refresh if a reveal or page turn also needs the name table.
++		if show || phase&7 == 0 {
++			sceneryDue = true
++		}
++		refresh := sceneryDue
++		if hasWind && (show || flash == 16 || turning == turnFrames-1 || talking && cursor < lineWidth) {
++			refresh = false
++		}
+ 		sms.WaitVBlank()
+ 		// Preserve the crossing key even when the destination faces a different way.
+ 		if transfer {
+@@ -641,8 +712,9 @@
+ 			transfer = false
+ 			show = true
+ 			if flash > 0 {
+-				advanceLight()
++				advanceCast()
+ 			}
++			turning = 0
+ 			held = sms.Button1Pressed()
+ 			castHeld = sms.Button2Pressed()
+ 			continue
+@@ -687,13 +759,14 @@
+ 			sms.HideSprite(1)
+ 			sms.HideSprite(3)
+ 		}
+-		drawLight(x, y)
++		drawCast(x, y)
+ 		// Start the inscription as the star blooms. Retain arch palette and priority.
+ 		if revealed && flash < 16 && litLetters < 5 {
+ 			sms.UploadTile(gatePattern+litLetters, VillageTiles, letters+litLetters)
+ 			litLetters++
+ 		}
+-		if show || phase&7 == 0 {
++		if refresh && (!hasWind || held || !sms.Button1Pressed()) {
++			sceneryDue = false
+ 			if currentRoom != villageRoom {
+ 				animateTorches(ambientFrame)
+ 			} else {
+@@ -704,6 +777,9 @@
+ 		}
+ 
+ 		if show {
++			if hasWind {
++				restoreSpell()
++			}
+ 			sms.ShowDisplay()
+ 			show = false
+ 		}
+@@ -862,6 +938,11 @@
+ 	}
+ 	sms.StageTilemap(Village)
+ 	drawHealth()
++	if hasWind {
++		hasLight = true
++		hasBook = true
++		restoreSpell()
++	}
+ 	sms.ShowDisplay()
+ 	if !loadTraveler() {
+ 		return
+--- /dev/null
++++ b/internal/romkit/rombuild/spells_test.go
+@@ -0,0 +1,214 @@
++package rombuild_test
++
++import (
++	"os"
++	"path/filepath"
++	"testing"
++
++	"github.com/marciodojr/mastersystem-design/internal/emulator"
++	"github.com/marciodojr/mastersystem-design/internal/input"
++	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild"
++)
++
++// This test runs only in the copy with the two pages granted on boot.
++func TestTwoSpells(t *testing.T) {
++	manifest := filepath.Join("..", "..", "..", "romkit", "examples", "grimoires", "smsengine.json")
++	out := filepath.Join(t.TempDir(), "probe.sms")
++	usage, err := rombuild.BuildWithUsage(manifest, out)
++	if err != nil {
++		t.Fatal(err)
++	}
++	t.Logf("%s, RAM %d, stack %d", usage, usage.StaticRAMBytes, usage.StackBudgetBytes)
++	rom, err := os.ReadFile(out)
++	if err != nil {
++		t.Fatal(err)
++	}
++	project, err := rombuild.ReadProject(manifest)
++	if err != nil {
++		t.Fatal(err)
++	}
++	colors, err := project.Palettes.Resolve()
++	if err != nil {
++		t.Fatal(err)
++	}
++
++	// Sweep two full cycles of the eight-update scenery cadence.
++	for delay := range 16 {
++		measureTurns(t, rom, delay)
++	}
++	m, err := emulator.NewROMMachine(emulator.DefaultConfig(), rom)
++	if err != nil {
++		t.Fatal(err)
++	}
++	press := func(key input.Button, n int) { advanceRoom(t, m, key, n) }
++	check := func(row, col int, text string) {
++		t.Helper()
++		for i, ch := range text {
++			tile := 97 + int(ch-'A') + 1
++			if ch == ' ' {
++				tile = 97
++			}
++			if ch == '*' {
++				tile = 131
++			}
++			checkRoomPixels(t, m, row, col+i, func(pixel int) byte { return colors[0][project.Tiles.Tiles[tile][pixel]] })
++		}
++	}
++	const (
++		z = input.Button1
++		x = input.Button2
++	)
++	press(0, 100)
++	check(0, 5, "LIGHT")
++	press(z, 23)
++	press(0, 4)
++	check(0, 5, "LIGHT")
++	press(z, 24)
++	press(0, 4)
++	check(0, 5, "WIND ")
++	press(z|x, 8) // Cast wins. A held Z cannot trigger a delayed switch.
++	check(0, 5, "WIND*")
++	press(z, 56)
++	check(0, 5, "WIND ")
++	press(0, 4)
++	press(x, 4)
++	press(0, 3)
++	press(x, 26) // Early press held across expiry must not recast.
++	check(0, 5, "WIND ")
++	press(0, 4)
++	press(z, 12)
++	press(z|x, 36)
++	check(0, 5, "WIND ")
++	press(0, 4)
++	press(z, 56)
++	check(0, 5, "LIGHT")
++	press(0, 4)
++	press(x, 2)
++	press(z, 60) // No turn queued during Light.
++	check(0, 5, "LIGHT")
++	press(0, 6)
++	press(input.ButtonUp, 32)
++	press(0, 6)
++	press(input.ButtonRight, 128)
++	press(0, 6)
++	press(z, 16)
++	press(z|input.ButtonRight, 24)
++	press(z, 40) // Crossing consumed the hold.
++	check(0, 5, "LIGHT")
++	press(0, 6)
++	press(z, 30)
++	check(0, 5, "WIND ")
++	press(0, 6)
++	press(input.ButtonLeft, 24)
++	press(0, 10)
++	check(0, 5, "WIND ")
++	m.Reset()
++	press(0, 100)
++	check(0, 5, "LIGHT")
++	for _, step := range []struct {
++		k input.Button
++		n int
++	}{
++		{z, 32}, {input.ButtonUp, 32}, {input.ButtonLeft, 8}, {input.ButtonUp, 40},
++		{input.ButtonRight, 16}, {input.ButtonUp, 8},
++	} {
++		press(step.k, step.n)
++		press(0, 6)
++	}
++	press(z, 50)
++	check(21, 2, "CAST LIGHT AT THE EAST GATE")
++	check(0, 5, "WIND ")
++	press(0, 4)
++	press(z, 60)
++	check(0, 5, "WIND ")
++	press(0, 4)
++	press(x, 10)
++	check(0, 5, "WIND*")
++}
++
++// Apply the same ready-VBlank limits as the village audio checks.
++func measureTurns(t *testing.T, rom []byte, delay int) {
++	const (
++		idle  = 0xff
++		talk  = 0xef
++		cast  = 0xdf
++		right = 0xf7
++		up    = 0xfe
++		down  = 0xfd
++		left  = 0xfb
++	)
++	b := new(trackBus)
++	hold := func(k byte, n int) {
++		for range n {
++			b.controls = append(b.controls, k)
++		}
++		b.controls = append(b.controls, idle, idle, idle, idle)
++	}
++	hold(idle, 96+delay)
++	hold(talk, 23)
++	hold(talk, 50)
++	hold(talk&cast, 34)
++	hold(up, 32)
++	hold(left, 8)
++	hold(up, 40)
++	hold(right, 16)
++	hold(up, 8)
++	hold(talk, 36)
++	hold(talk, 40)
++	hold(left, 16)
++	hold(down, 40)
++	hold(right, 18*8)
++	hold(right, 24)
++	hold(right, 11*8)
++	hold(cast, 32) // Wind at the roots.
++	hold(talk, 24)
++	hold(cast, 32) // Light at the roots.
++	hold(right, 17*8)
++	hold(up, 16)
++	hold(up, 24)
++	hold(right, 13*8)
++	hold(cast, 32) // Light at the stones.
++	hold(right, 11*8)
++	hold(up, 7*8)
++	hold(talk, 32)
++	hold(talk, 32)
++	hold(down, 6*8)
++	hold(left, 17*8)
++	hold(up, 11*8)
++	hold(cast, 32)
++	hold(talk, 24)
++	hold(up, 24)
++	hold(down, 24)
++	hold(idle, 8)
++	cpu := b.machine(t, rom)
++	var start, lastWrite, worst, latest uint64
++	for step := 0; step < len(b.controls)*5000; step++ {
++		n, before := len(b.writes), b.videoWrites
++		ticks := cpu.Step().TotalTStates
++		if b.videoWrites > before {
++			lastWrite = ticks - start
++		}
++		if len(b.writes) == n {
++			continue
++		}
++		if n > 60 {
++			worst = max(worst, ticks-start)
++			if before < 32*24*2 {
++				latest = max(latest, lastWrite)
++			}
++		}
++		start, lastWrite = ticks, 0
++		if len(b.writes) == len(b.controls) {
++			t.Logf("polls %d, transfers %d, max interval %d, latest video write %d", len(b.writes), b.transfers, worst, latest)
++			// Two startup transfers and four crossings through the chamber return.
++			if b.transfers != 6 {
++				t.Fatalf("delay %d: expected six transfers, got %d", delay, b.transfers)
++			}
++			if worst >= 59736 || latest > 20381 {
++				t.Errorf("delay %d: timing regression", delay)
++			}
++			return
++		}
++	}
++	t.Fatal("trace timed out")
++}

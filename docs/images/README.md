@@ -94,6 +94,16 @@ The green-screen, Mode 4 starter, tile export, tile-and-sound, asset pilot, and 
 
 ## Forgotten Village workspace
 
+`grimoires-demon-battle.gif` shows the [first miniboss](../milestones/129-drive-out-the-demon.md) in SMS Engine at 256 × 192 under the [repository license](../../LICENSE). It samples every third frame of the `battle` route from 2331 through 4449 at 20 frames per second.
+
+`grimoires-curtain-scene.gif` records the [chamber encounter](../milestones/128-lady-at-curtain.md#replay-the-chamber) in SMS Engine at 256 × 192 under the [repository license](../../LICENSE). It samples every third frame from 2107 through 3523 of the `speech` route at 20 frames per second.
+
+`grimoires-curtain.png`, `grimoires-shadow.png`, `grimoires-warning.png`, `grimoires-possession.png` and `grimoires-possessed.png` are 256 × 192 SMS Engine captures of the original [chamber scene](../milestones/128-lady-at-curtain.md#replay-the-chamber) under the [repository license](../../LICENSE). They show frames 2155, 3028, 3232, 3409 and 3430 of the `speech` route.
+
+`grimoires-wind.png` shows the green Wind cast at 256 × 192 in SMS Engine, frame 1776 of [the page route](../milestones/126-wind-page.md#replay-the-page). `grimoires-wind-bridge.png` shows both patrols during the return crossing at 256 × 192 in SMS Engine, frame 1889 of [the Wind route](../milestones/127-wind-moths.md#replay-the-crossing). The game artwork uses the [repository license](../../LICENSE).
+
+`grimoires-bell.png` and `grimoires-bellringer.png` are 256 × 192 SMS Engine frames from [the bellringer routes](../milestones/125-bellringer.md#replay-the-village). They show frame 100 before the ceremony and frame 842 after learning Light. The original game artwork uses the [repository license](../../LICENSE).
+
 `forgotten-village.png` is a 900 × 680 SMS Engine workspace capture of the original [Grimoires project](../../romkit/examples/grimoires/README.md) under the [repository license](../../LICENSE). See the [milestone 70 capture details](../milestones/70-village-exploration.md#verification).
 
 `grimoires-traveler.png` shows the 12 original traveler poses rendered at 10× scale from the [project tiles and sprite palette](../../romkit/examples/grimoires/smsengine.json). The artwork uses the [repository license](../../LICENSE).

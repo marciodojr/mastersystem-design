@@ -42,14 +42,21 @@ func TestReviewedPatternChanges(t *testing.T) {
 	}
 	m = plan.Project
 	g, _, _ = m.Graphics()
-	if err = g.AddTiles(id, []tile.Tile{{1}, {2}}); err != nil {
+	// Grow and trim a movable sheet. Its two extra identities are beyond
+	// the fixed slot limit and can still be kept by a map reference.
+	if _, err = g.SizeSheet(id, "", 4, 1, 0); err != nil {
 		t.Fatal(err)
 	}
-	slots := g.Catalog.Slots
-	for i := n + 2; i < n+4; i++ {
-		slots[i].SheetOnly = true
-	}
 	sheet, _ := g.SheetFor(id)
+	if err = g.AllocateSheet(id, sheet.Cells); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = g.SizeSheet(id, "", 2, 1, 0); err != nil {
+		t.Fatal(err)
+	}
+	g.Tiles[n+2], g.Tiles[n+3] = tile.Tile{1}, tile.Tile{2}
+	slots := g.Catalog.Slots
+	sheet, _ = g.SheetFor(id)
 	slices.Reverse(sheet.Cells)
 	(*m.Tilemap)[0][0].TileID = slots[n+2].ID
 	if err = m.SetGraphics(g); err != nil {

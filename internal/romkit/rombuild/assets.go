@@ -48,20 +48,21 @@ func collectAssets(assets []Asset, capacity int, deferGraphics bool, dataFor fun
 		}
 		// Over-budget editor snapshots have already validated every source
 		// cell and asset binding. No hardware bytes exist for these two kinds.
-		if deferGraphics && (export.Type == "tiles" || export.Type == "tilemap") {
+		kind := export.kind()
+		if deferGraphics && (kind == "tiles" || kind == "tilemap") {
 			continue
 		}
 		if len(data) > limit {
 			return nil, fmt.Errorf("%s exceeds remaining cartridge capacity", label)
 		}
-		if err := validateAsset(export.Type, data); err != nil {
+		if err := validateAsset(kind, data); err != nil {
 			return nil, fmt.Errorf("%s: %w", label, err)
 		}
 		rawSize += len(data)
 		if export.Type == "environment" {
 			savings += len(data) / 2
 		}
-		loaded = append(loaded, gocompile.Asset{Name: export.Name, Kind: export.Type, Data: data})
+		loaded = append(loaded, gocompile.Asset{Name: export.Name, Kind: kind, Data: data})
 	}
 	if rawSize > capacity && !gocompile.CanPackEnvironments(loaded) {
 		return nil, fmt.Errorf("asset data exceeds remaining cartridge capacity with 16-bit environment flags")

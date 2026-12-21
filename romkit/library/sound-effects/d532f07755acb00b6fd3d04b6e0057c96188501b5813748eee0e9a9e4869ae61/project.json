@@ -1,0 +1,100 @@
+{
+  "version": 2,
+  "effects": [
+    {
+      "name": "Grimoires Light Hit",
+      "steps": [
+        {
+          "frames": 2,
+          "updates": [
+            {
+              "channel": 2,
+              "value": 214,
+              "attenuation": 5
+            },
+            {
+              "channel": 3,
+              "value": 4,
+              "attenuation": 5
+            }
+          ]
+        },
+        {
+          "frames": 2,
+          "updates": [
+            {
+              "channel": 2,
+              "value": 107,
+              "attenuation": 3
+            },
+            {
+              "channel": 3,
+              "value": 5,
+              "attenuation": 3
+            }
+          ]
+        },
+        {
+          "frames": 2,
+          "updates": [
+            {
+              "channel": 2,
+              "value": 302,
+              "attenuation": 3
+            },
+            {
+              "channel": 3,
+              "value": 5,
+              "attenuation": 6
+            }
+          ]
+        },
+        {
+          "frames": 3,
+          "updates": [
+            {
+              "channel": 2,
+              "value": 605,
+              "attenuation": 2
+            },
+            {
+              "channel": 3,
+              "value": 6,
+              "attenuation": 6
+            }
+          ]
+        },
+        {
+          "frames": 3,
+          "updates": [
+            {
+              "channel": 2,
+              "value": 905,
+              "attenuation": 6
+            },
+            {
+              "channel": 3,
+              "value": 6,
+              "attenuation": 10
+            }
+          ]
+        },
+        {
+          "frames": 4,
+          "updates": [
+            {
+              "channel": 2,
+              "value": 905,
+              "attenuation": 11
+            },
+            {
+              "channel": 3,
+              "value": 6,
+              "attenuation": 14
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -51,6 +51,15 @@ type Asset struct {
 	Path string `json:"path"`
 }
 
+// A base map is a second view of a workspace room. Both views use
+// the same Tilemap handle, hardware encoding and banked readers.
+func (a Asset) kind() string {
+	if a.Type == "base-tilemap" {
+		return "tilemap"
+	}
+	return a.Type
+}
+
 // GoAssetDeclarations describes a version 3 project's assets without reading the exports.
 func GoAssetDeclarations(manifestPath string) ([]byte, error) {
 	manifest, err := ReadProject(manifestPath)
@@ -62,7 +71,7 @@ func GoAssetDeclarations(manifestPath string) ([]byte, error) {
 	}
 	assets := make([]gocompile.Asset, 0, len(manifest.Assets))
 	for _, entry := range manifest.Assets {
-		assets = append(assets, gocompile.Asset{Name: entry.Name, Kind: entry.Type})
+		assets = append(assets, gocompile.Asset{Name: entry.Name, Kind: entry.kind()})
 	}
 	return gocompile.AssetDeclarations(assets)
 }

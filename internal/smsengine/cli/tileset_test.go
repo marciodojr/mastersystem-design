@@ -170,10 +170,25 @@ func TestPlacementAndStaleReview(t *testing.T) {
 	set := []string{"tilesets", "place", "--set", "Pillar study"}
 	runSheet(t, path, "outside", append(set, "--room", "dungeon", "--layer", "base", "--x", "31", "--y", "0")...)
 	r := reviewed(t, path, append(set, placement...)...)
-	if len(r.Changes) != 4 || r.Budget.Slots != 326 || r.Added != 0 {
+	baseline, err := m.BackgroundUsage()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(r.Changes) != 4 || r.Budget.Slots != baseline.Slots+4 || r.Added != 0 {
 		t.Fatal(r)
 	}
 	placed := project(t, path)
+	// A project with movable patterns stores new art until placement.
+	// Only the four reviewed identities should move into the map's slots.
+	sheet := savedSheet(t, saved, applied.SetID)
+	if len(sheet.Stored) != 4 || r.Stored != 0 {
+		t.Fatal("expected the four deferred pillar cells to be allocated")
+	}
+	for _, item := range sheet.Stored {
+		saved.Tiles.Tiles = append(saved.Tiles.Tiles, item.Pixels)
+		saved.Tiles.Catalog.Slots = append(saved.Tiles.Catalog.Slots, tile.TileSlot{ID: item.ID, Set: sheet.Set, SheetOnly: true})
+	}
+	sheet.Stored = nil
 	for _, change := range r.Changes {
 		saved.Rooms[1].Tilemap[change.Y][change.X] = change.After
 	}

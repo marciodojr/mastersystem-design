@@ -51,3 +51,25 @@ const ChamberMap = _smsAssetTypes.Tilemap(20)
 const ChamberTerrain = _smsAssetTypes.Environment(21)
 
 const ChamberObjects = _smsAssetTypes.Entities(22)
+
+const WindCast = _smsAssetTypes.Effect(23)
+
+const Battle = _smsAssetTypes.Effect(24)
+
+const LightHit = _smsAssetTypes.Effect(25)
+
+const MuralMap = _smsAssetTypes.Tilemap(26)
+
+const BellToll = _smsAssetTypes.Effect(27)
+
+const CityMap = _smsAssetTypes.Tilemap(28)
+
+const CityTerrain = _smsAssetTypes.Environment(29)
+
+const CityObjects = _smsAssetTypes.Entities(30)
+
+const CityGround = _smsAssetTypes.Tilemap(31)
+
+const OpenPassage = _smsAssetTypes.Effect(32)
+
+const WinterCity = _smsAssetTypes.Effect(33)
