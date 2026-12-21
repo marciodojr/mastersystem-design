@@ -150,7 +150,8 @@ const (
 	greeting    = 14 * lineWidth
 	speechSize  = 3 * lineWidth // Speaker and two lines of speech.
 	taunt       = greeting + 3*speechSize
-	restore     = taunt + 3*speechSize
+	warning     = taunt + 3*speechSize
+	restore     = warning + speechSize
 	tablet      = 9*columns + 24
 	windRow     = 9
 	windColumn  = 25
@@ -237,6 +238,13 @@ var lines = [restore]uint8{
 	14, 15, 0, 15, 14, 5, 0, 23, 8, 15, 0, 8, 1, 19, 0, 5, 14, 20, 5, 18, 5, 4, 0, 20, 8, 9, 19, 0,
 	// ROOM HAS EVER LEFT ALIVE
 	0, 0, 18, 15, 15, 13, 0, 8, 1, 19, 0, 5, 22, 5, 18, 0, 12, 5, 6, 20, 0, 1, 12, 9, 22, 5, 0, 0,
+
+	// LADY
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12, 1, 4, 25, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+	// GO BACK
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 15, 0, 2, 1, 3, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+	// I DONT WANNA HURT YOU
+	0, 0, 0, 9, 0, 4, 15, 14, 20, 0, 23, 1, 14, 14, 1, 0, 8, 21, 18, 20, 0, 25, 15, 21, 0, 0, 0, 0,
 }
 
 // Update a few cells per frame so the score and ambient animations keep going.
@@ -350,7 +358,7 @@ func chamberScene(entering bool) {
 		sms.SetSprite(slot, poseX[n-1], poseY[n-1], shade+n)
 	}
 	if n >= 8 && n <= 32 {
-		// After the threat, the shadow flies into the lady's face.
+		// After her warning, the shadow flies into the lady's face.
 		sms.SetSprite(4, 188-n-n, 101, shade)
 	} else if n == 33 {
 		sms.HideSprite(4)

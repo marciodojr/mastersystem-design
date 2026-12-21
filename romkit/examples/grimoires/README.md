@@ -115,7 +115,7 @@ First [read the tablet](#read-the-tablet). The top of the carving between the tw
 
 Back on the west side of the bridge, follow row 16 to column 7 and walk eleven steps north. At (7, 5), cast **Light** with **X**. Once the doorway lights up, press **Up** to enter and release it at the stair. The lady in blue greets you as soon as you arrive. The gold hem of the curtain stirs behind her.
 
-Read the speaker’s name above each message. Tap **Z** (Button 1) once per page, releasing between presses. After the traveler replies, look to the lady’s right. A small demon appears there and speaks. Dismiss its last line to see it fly into her face.
+Read the speaker’s name above each message. Tap **Z** (Button 1) once per page, releasing between presses. After the traveler replies, look to the lady’s right. A small demon appears there and threatens you. The lady speaks once more. Press **Z** after her warning to see the demon fly into her face.
 
 Movement and spells pause until the transformation ends. You regain control on the stair at (15, 20). Press **Down** there to return to the ruins.
 

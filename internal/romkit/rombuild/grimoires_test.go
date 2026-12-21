@@ -188,6 +188,7 @@ func TestGrimoiresBanked(t *testing.T) {
 		{"DEMON", "YOU FOOLISH TRAVELER", "HA  HA  HA"},
 		{"DEMON", "IT SEEMS YOU HAVE COME", "SEEKING YOUR OWN END"},
 		{"DEMON", "NO ONE WHO HAS ENTERED THIS", "ROOM HAS EVER LEFT ALIVE"},
+		{"LADY", "GO BACK", "I DONT WANNA HURT YOU"},
 	}
 	speech := -1
 	centeredGlyph := func(line string, col int) int {

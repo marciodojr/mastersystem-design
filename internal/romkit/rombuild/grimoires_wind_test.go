@@ -169,6 +169,11 @@ func TestGrimoiresWindPage(t *testing.T) {
 	}
 	text(21, 13, "DEMON")
 	text(23, 4, "ROOM HAS EVER LEFT ALIVE")
+	// Holding the last advance cannot dismiss the lady's warning.
+	press(z, 72, 6)
+	text(21, 14, "LADY")
+	text(22, 12, "GO BACK")
+	text(23, 5, "I DONT WANNA HURT YOU")
 	// Hold X through the closing animation. It must not queue a gust.
 	press(z, 8, 0)
 	press(x, 80, 6)

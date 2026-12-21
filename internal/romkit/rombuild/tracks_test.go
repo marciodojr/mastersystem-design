@@ -395,8 +395,8 @@ func checkPageAudio(t *testing.T, rom []byte, project rombuild.Manifest) {
 	for range 2 {
 		hold(up, 40)
 		// Let every page finish. A long confirmation must not turn the
-		// spell page or skip the demon's speech. Wait for the last pose.
-		for range 6 {
+		// spell page or skip the lady's warning. Wait for the last pose.
+		for range 7 {
 			hold(talk, 36)
 		}
 		hold(idle, 48)

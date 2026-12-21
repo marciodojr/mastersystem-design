@@ -22,7 +22,13 @@ A small demon appears to the lady’s right.
 
 > You foolish traveler ha! ha! ha!. It seems you have come seeking your own end. No one who has entered this room has ever left alive.
 
-The [game alphabet](../games/grimoires/art/interface/README.md#text) has capitals and spaces. On screen, “Velis’s son” becomes `THE SON OF VELIS`, “I've” becomes `I HAVE` and spaces separate the three laughs. The speaker’s name appears above two lines of text. The lady has one page, the traveler has two and the demon has three.
+**Lady**
+
+> GO BACK! I don't wanna hurt you!
+
+![The lady warns the traveler while the demon waits beside her](../images/grimoires-warning.png)
+
+The [game alphabet](../games/grimoires/art/interface/README.md#text) has capitals and spaces. On screen, “Velis’s son” becomes `THE SON OF VELIS`, “I've” becomes `I HAVE` and spaces separate the three laughs. The speaker’s name appears above two lines of text. The lady opens and closes the exchange. The traveler has two pages and the demon has three. The last page reads `GO BACK` above `I DONT WANNA HURT YOU`.
 
 | The lady’s greeting | The demon’s threat |
 |---|---|
@@ -30,7 +36,7 @@ The [game alphabet](../games/grimoires/art/interface/README.md#text) has capital
 | **The shadow takes hold** | **The possessed lady** |
 | ![Her hair lifts and the shadow covers half her face](../images/grimoires-possession.png) | ![The larger figure with raised fists and glowing eyes](../images/grimoires-possessed.png) |
 
-The demon waits until the traveler dismisses the threat. The text clears, the shadow flies into her face and she doubles in height. Movement and spells resume on the stair. Press **Down** to leave. Re-entering starts the conversation again. The curtain stays closed through the scene. [Combat and rescue](../roadmaps/v1.20.0.md#129-drive-out-the-demon) and [drawing the curtain with Wind](../roadmaps/v1.20.0.md#130-reveal-the-mural-with-wind) follow in later milestones.
+The demon stays beside the lady until the traveler dismisses her warning with a fresh press of **Z**. The text clears, the shadow flies into her face and she doubles in height. Movement and spells resume on the stair. Press **Down** to leave. Re-entering starts the conversation again. The curtain stays closed through the scene. [Combat and rescue](../roadmaps/v1.20.0.md#129-drive-out-the-demon) and [drawing the curtain with Wind](../roadmaps/v1.20.0.md#130-reveal-the-mural-with-wind) follow in later milestones.
 
 ## Artwork and placement
 
@@ -40,7 +46,7 @@ All five revision 01 drawings were approved before implementation. Their records
 |---|---|---|---|
 | [Closed curtain](../games/grimoires/art/environments/curtain/README.md) | 128 × 64 | 345–385 | Scenery from (8, 3) to (23, 10) inclusive |
 | [Lady](../games/grimoires/art/characters/lady/README.md) | 16 × 16 | 322–325 | On entry, throughout the conversation and through update 32 |
-| [Lesser shadow](../games/grimoires/art/creatures/lesser-shadow/README.md) | 8 × 8 | 326 | Waits during the threat, then flies on updates 8–32 |
+| [Lesser shadow](../games/grimoires/art/creatures/lesser-shadow/README.md) | 8 × 8 | 326 | Waits through the warning, then flies on updates 8–32 |
 | [Possession](../games/grimoires/art/characters/lady/README.md#in-the-game) | 16 × 24 | 327–332 | Updates 33–48 |
 | [Possessed lady](../games/grimoires/art/characters/lady/README.md#in-the-game) | 24 × 32 | 333–344 | From update 49 |
 
@@ -50,21 +56,21 @@ The initial reduction needed 117 patterns with 109 available. After local pixel 
 
 ## Cartridge and timing
 
-Two clean builds of `e57ffe96` with the entry conversation produced identical 65,536-byte cartridges. The banked checksum is `a39c` and SHA-256 is `4586adcb98dfab7b3728e409d2aad1112f0d16e6f447c5495cd10fba80be5b89`.
+Two clean builds of `3cf7b683` with the lady’s final warning produced identical 65,536-byte cartridges. The banked checksum is `4e56` and SHA-256 is `5ca490557bf7df43746c63ba34c86e307dc3c99e76670e6dff5e2c5274133812`.
 
 | Measurement | Result |
 |---|---|
-| Code, resident assets, directory | 25,615 B, 4,752 B, 25 B |
-| Free space | 2,360 B fixed, 380 B and 13,278 B switched |
-| Static RAM, stack bound | 2,160 B, 118 B |
+| Code, resident assets, directory | 25,777 B, 4,752 B, 25 B |
+| Free space | 2,198 B fixed, 380 B and 13,278 B switched |
+| Static RAM, stack bound | 2,328 B, 118 B |
 | Background usage | 386 editable + 17 generated = 403 of 448 patterns, 12,896 B, 45 slots free |
 | Largest pose | 12 sprites, three per row. With the traveler, cape and a cast, at most 18 visible sprites in 32 of 64 slots and at most seven on any scanline. |
-| Longest sampled update | 56,664 of 59,736 T-states |
+| Longest sampled update | 56,866 of 59,736 T-states |
 | Latest sampled video write outside transfers | 20,095 T-states, below the 20,381 regression limit and beyond [nominal VBlank](98-return-journey.md#limits) |
 
 The [game](../../romkit/examples/grimoires/cmd/main.go) borrows video slots 213–235 from the covered wall for the sprites. The reveal will need to restore the wall patterns. The first implementation wrote all twelve sprite entries at once and reached 24,353 T-states for a video write. The game now prepares one hidden part per update, then shows the complete pose. Her feet stay at (124, 120). The gold clasp and braid stay visible as the shadow spreads.
 
-The [quest timing checks](../../internal/romkit/rombuild/tracks_test.go) reached 56,409 and 20,095 T-states respectively. A local trace of eight routes with 0–15 extra idle updates each reached 56,664 and 19,824. The [screen checks](../../internal/romkit/rombuild/grimoires_test.go) cover all six pages, the demon’s entrance, the moving hem, the flight, both transformation poses and the restored stair. The [Wind test](../../internal/romkit/rombuild/grimoires_wind_test.go) also tries early and held presses. The ruins soundtrack continues through the exchange.
+The [quest timing checks](../../internal/romkit/rombuild/tracks_test.go) reached 56,620 and 20,095 T-states respectively. A local trace of eight routes with 0–15 extra idle updates each reached 56,866 and 19,847. The [screen checks](../../internal/romkit/rombuild/grimoires_test.go) cover all seven pages, the demon’s entrance, the moving hem, the flight, both transformation poses and the restored stair. The [Wind test](../../internal/romkit/rombuild/grimoires_wind_test.go) also tries early and held presses. The ruins soundtrack continues through the exchange.
 
 On a page change the game clears two columns per update, then writes two at a time. Restoring the three rows of floor and stair takes 28 updates. During the village inscription the game now checks the panel once for each pair of letters to keep video writes within the regression limit.
 
@@ -75,25 +81,25 @@ From the repository root, use the [village setup](125-bellringer.md#replay-the-v
 ```sh
 openDoor='right:56 wait:6 up:96 wait:6 2:8 wait:28 up:24 wait:28'
 aisle="$road $tablet $openDoor"
-slowTalk='wait:144 1:8 wait:160 1:8 wait:160 1:8 wait:160 1:8 wait:160 1:8 wait:196 1:8 wait:174'
-replayJourney speech "$aisle $slowTalk" 2104 2105 2106 $(seq 2107 3 3358)
+slowTalk='wait:144 1:8 wait:160 1:8 wait:160 1:8 wait:160 1:8 wait:160 1:8 wait:196 1:8 wait:160 1:8 wait:174'
+replayJourney speech "$aisle $slowTalk" 2104 2105 2106 $(seq 2107 3 3523)
 
-talk='1:8 wait:28 1:8 wait:28 1:8 wait:28 1:8 wait:28 1:8 wait:28 1:8 wait:92'
+talk='1:8 wait:28 1:8 wait:28 1:8 wait:28 1:8 wait:28 1:8 wait:28 1:8 wait:28 1:8 wait:92'
 again='down:24 wait:28 up:24 wait:28'
 unwind='down:24 wait:28 down:88 wait:6 left:56 wait:6'
 roundtrip="$talk $again $talk $unwind"
 replayJourney tablet-chamber "$aisle $roundtrip $returnTrip $finish" \
-  1542 2066 2102 2104 2105 2106 2154 2190 2226 2262 2298 2334 2364 2380 2400 \
-  2416 2434 2486 2490 2491 2492 2538 2718 2818 2870 3610 3646 3842 4088 4224
+  1542 2066 2102 2104 2105 2106 2154 2190 2226 2262 2298 2334 2370 2400 2416 2436 \
+  2452 2470 2522 2526 2527 2528 2574 2754 2890 2942 3682 3718 3914 4160 4296
 replayJourney gate-chamber "$gate $tablet $openDoor $roundtrip $returnTrip" \
   808 1562 1638 1888 1942 2486 3010 3046 3048 3049 3050 3098 3134 3170 3206 3242 \
-  3278 3324 3344 3378 3430 3434 3435 3436 3482 3762 3814 4554 4590 4726
+  3278 3314 3360 3380 3414 3466 3470 3471 3472 3518 3834 3886 4626 4662 4798
 
 windDoor="$door $cast up:8 wait:6 $turn $cast $turn up:24 wait:28"
 holdStory='down:24 wait:8 2:36 wait:6 1:60 wait:6 1:8 wait:28 1:8 wait:28 1:8 wait:28
-1:8 wait:28 1:8 2:98 wait:16'
+1:8 wait:28 1:8 wait:28 1:8 2:98 wait:16'
 replayJourney visit "$windDoor $holdStory 2:8 wait:28 down:24 wait:28" \
-  2971 3019 3051 3087 3159 3195 3231 3267 3303 3341 3358 3373 3401 3425 3437 3461 3513 3613
+  2971 3019 3051 3087 3159 3195 3231 3267 3303 3339 3377 3394 3409 3437 3461 3473 3497 3549 3649
 SMS_REPLAY_DIR="$work" go test -count=1 -v ./internal/romkit/rombuild -run '^TestReplayGXRoute$'
 ```
 
@@ -104,9 +110,9 @@ SMS Engine and Genesis Plus GX v1.7.4 20221128 (Master System II, NTSC-U, BIOS a
 | 2155 | The lady recognizes the traveler on the stair. |
 | 2380 and 2521 | The traveler describes his grimoire and his search. No shadow is visible. |
 | 2692, 2860 and 3028 | The demon appears, laughs and threatens the traveler. The lady stays at her normal size. |
-| 3172 | The last line remains on screen until the next press. |
-| 3262 | The text has cleared. The possessed lady stands above the restored stair. |
+| 3235 and 3340 | The lady tells the traveler to go back. The demon waits beside her. |
+| 3430 | The text has cleared. The possessed lady stands above the restored stair. |
 
-All 417 sampled frames from 2107 through 3355 in each emulator matched one of the two opaque curtain states over the entire mural. In both clue orders the traveler returned to the village and heard the keeper’s answer after visiting the chamber twice. In `visit`, Down and X left the greeting in place. Holding Z advanced one page. Holding X through the transformation did not queue a cast. A fresh X press produced Wind at 3437 and the traveler returned to the ruins at 3513 with Wind selected.
+All 473 sampled frames from 2107 through 3523 in each emulator matched one of the two opaque curtain states over the entire mural. In both clue orders the traveler returned to the village and heard the keeper’s answer after visiting the chamber twice. In `visit`, Down and X left the greeting in place. Holding Z advanced one page. Holding X through the transformation did not queue a cast. A fresh X press produced Wind at 3473 and the traveler returned to the ruins at 3549 with Wind selected.
 
-The two emulators matched on 411 of 641 frame pairs across 19 routes, including 300 of the 422 samples in `speech`. Differences included moving sprites, page transitions, torch and hem timing and room transfers. As in the earlier build, the first visible tablet-route chamber frame was 2105 in GX and 2106 in SMS Engine. All 19 GX recordings contained non-silent audio. Physical hardware and first-time playtests remain open.
+The two emulators matched on 402 of 570 frame pairs across five routes, including 341 of the 477 samples in `speech`. Differences included moving sprites, page transitions, torch and hem timing and room transfers. As in the earlier build, the first visible tablet-route chamber frame was 2105 in GX and 2106 in SMS Engine. All five GX recordings contained non-silent audio. Physical hardware and first-time playtests remain open.
