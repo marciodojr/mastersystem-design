@@ -362,8 +362,8 @@ func chamberScene(entering bool, x uint8) {
 	}
 	if ladyBlink != 0 {
 		// Blink in place before the next volley or the final escape.
-		// Slot 8 is unused during rest. End the sprite list there to
-		// hide the entire pose, then clear that stop to show it again.
+		// Replace the hovering demon in slot 8 with the end of the list.
+		// Clearing that stop shows the lady again without the demon.
 		if ladyBlink == hitFrames {
 			sms.HideSprite(4) // The opening has closed.
 		}
@@ -461,14 +461,27 @@ var landingX = [16]uint8{80, 104, 136, 160, 120, 88, 160, 112, 144, 80, 128, 152
 var landingY = [16]uint8{112, 112, 112, 112, 128, 128, 128, 128, 144, 144, 144, 144, 152, 152, 152, 152}
 var pairAt = [13]uint8{0, 0, 0, 0, 2, 0, 0, 0, 4, 0, 0, 0, 6}
 
+// Heights above her feet. Linger at each end of the four-pixel rise.
+var shadowHeight = [16]uint8{24, 24, 25, 25, 26, 27, 27, 28, 28, 28, 27, 27, 26, 25, 25, 24}
+var hoverStep uint8
+
+func drawOpening() {
+	if fatigue&3 != 0 {
+		return
+	}
+	mark := uint8(star)
+	if fatigue&4 != 0 {
+		mark = glint
+	}
+	sms.SetSprite(4, ladyX, ladyY-32, mark)
+	// The first orb takes this slot back when the opening expires.
+	sms.SetSprite(8, ladyX+12, ladyY-shadowHeight[hoverStep], shade)
+	hoverStep = (hoverStep + 1) & 15
+}
+
 func drawBattle(x uint8) {
 	if fatigue != 0 {
-		// A pulsing Light star marks the only vulnerable pose.
-		if fatigue&7 == 0 {
-			sms.SetSprite(4, ladyX, ladyY-32, star)
-		} else if fatigue&7 == 4 {
-			sms.SetSprite(4, ladyX, ladyY-32, glint)
-		}
+		drawOpening()
 		return
 	}
 	beat++
@@ -531,10 +544,10 @@ func drawBattle(x uint8) {
 		i := beat - vanish - 1
 		sms.SetSprite(20+i, ladyX+poseX[i]-120, ladyY+poseY[i]-112, shade+1+i)
 	} else if beat == rest {
-		sms.HideSprite(8)
 		sms.SetSpriteCount(26)
 		fatigue = 120
-		sms.SetSprite(4, ladyX, ladyY-32, star)
+		hoverStep = 0
+		drawOpening()
 	}
 }
 

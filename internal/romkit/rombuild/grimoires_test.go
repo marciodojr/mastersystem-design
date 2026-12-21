@@ -855,11 +855,29 @@ func TestGrimoiresBanked(t *testing.T) {
 			// Find the first short pose. Cast out of range and hold X through
 			// the last possible frame. All 120 updates must be available.
 			bx, by = findLady(327, -4, -16, 20)
+			checkHoverGone := func() {
+				t.Helper()
+				for height := 24; height <= 28; height++ {
+					if visible(326, bx+12, by-height) {
+						t.Fatalf("demon still hovering after the opening at frame %d", machine.FrameNumber())
+					}
+				}
+			}
+			// The demon rises and falls beside the independently pulsing star.
+			checkSprite(326, bx+12, by-24)
+			checkSprite(131, bx, by-32)
 			advanceRoom(t, machine, input.Button2, 4)
 			checkSprite(327, bx-4, by-16) // A miss must not trigger the damage blink.
-			advanceRoom(t, machine, input.Button2, 115)
+			checkSprite(130, bx, by-32)
+			advanceRoom(t, machine, input.Button2, 24)
+			checkSprite(326, bx+12, by-28)
+			advanceRoom(t, machine, input.Button2, 32)
+			checkSprite(326, bx+12, by-24)
+			advanceRoom(t, machine, input.Button2, 59)
+			checkSprite(326, bx+12, by-25)
 			checkSprite(327, bx-4, by-16)
 			advanceRoom(t, machine, 0, 1)
+			checkHoverGone()
 			checkSprite(386, 48, 16)
 			x := 48
 			for hit := 1; hit <= 3; hit++ {
@@ -895,6 +913,7 @@ func TestGrimoiresBanked(t *testing.T) {
 					}
 					advanceRoom(t, machine, input.Button2, 4)
 					checkSprite(328, bx+4, by-16)
+					checkHoverGone()
 				}
 				advanceRoom(t, machine, 0, 6)
 				x = target

@@ -13,25 +13,25 @@ The lady’s last warning is the cue. Dismiss it with **Z** and the ruins score 
 | The lady disappears. Three [black orbs](../games/grimoires/art/effects/shadow-orb/README.md) fall for 80 updates. | One picks the traveler’s column as the volley begins. The others fall four columns to either side, wrapping at the edges. Sidestep after they choose their lanes. |
 | She returns at one of 16 open floor positions. | The dress appears 32 updates before her hair starts to unroll. The two [locks](../games/grimoires/art/characters/lady/README.md#hair-whips) extend together over 12 more updates. |
 | The tips reach the floor. | For 12 updates the three tiles under her dress and the surrounding ring are dangerous. Back off two rows or three columns. The locks retract and she disappears. |
-| After three volleys and three strikes she shrinks. A star pulses over her head. | For 120 updates, about two seconds, a fresh **X** press with Light selected can hit within three tiles on both axes. One hit ends the opening. Wind, a held button and early casts do no damage. |
+| After three volleys and three strikes she shrinks. The demon bobs beside the pulsing star over her head. | For 120 updates, about two seconds, a fresh **X** press with Light selected can hit within three tiles on both axes. One hit ends the opening. Wind, a held button and early casts do no damage. |
 
 The [game](../../romkit/examples/grimoires/cmd/main.go) seeds its position sequence from the time spent reading the demon’s threat and the lady’s warning. The same inputs repeat across machines. A miss leaves previous hits intact. Each attack can take one heart, followed by 120 updates of protection. Losing a life resets the fight on the stair with three hearts and keeps discoveries and spells. Losing the last life returns to the existing restart prompt.
 
-A successful hit puts out the star. The lady blinks in place at the same rate as the traveler after damage. She disappears for four updates and reappears for four. This repeats three times over the 24 updates of the Light spell. The traveler can move during the first two reactions. The next volley takes aim when the blinking ends.
+The demon rises four pixels and settles back over 64 updates. A successful hit or a timeout clears both the demon and the star. On a hit, the lady blinks in place at the same rate as the traveler after damage. She disappears for four updates and reappears for four. This repeats three times over the 24 updates of the Light spell. The traveler can move during the first two reactions. The next volley takes aim when the blinking ends.
 
 After the third hit she finishes blinking and returns to the center. The [lesser shadow](../games/grimoires/art/creatures/lesser-shadow/README.md) flees to the upper right. The ruins score returns. The lady steps aside and says `I RANG THE BELL THAT NIGHT`. Close her message and walk down the stairs. She stays free on return visits. The curtain still covers the entire mural. [Milestone 130](../roadmaps/v1.20.0.md#130-reveal-the-mural-with-wind) adds the Wind reveal.
 
 ## Cartridge and timing
 
-Two clean builds from `9e296898` plus the hit reaction produced identical 65,536-byte images. The banked checksum was `e10e` and SHA-256 was `d82a966f159b895a09e4c23580435cace04bb9092a634b974e0d48f2321146ce`.
+Two clean builds from `6cc13aa4` plus the hovering demon produced identical 65,536-byte images. The banked checksum was `2026` and SHA-256 was `4e50461863186e2abcb219d9ba4a7428c305bd7ec9dba9b18dee02bc97a95464`.
 
 | Resource | Measurement |
 |---|---|
-| Fixed payload | 26,469 B code, 5,585 B resident assets and 25 B directory. 673 B free. |
+| Fixed payload | 26,679 B code, 5,585 B resident assets and 25 B directory. 463 B free. |
 | Switched banks | 92 B and 13,278 B free |
-| Static RAM and stack bound | 2,616 B and 126 B |
+| Static RAM and stack bound | 2,650 B and 132 B |
 | Patterns | 395 editable and 17 generated. 13,184 B and 36 slots free. |
-| Sprites | 40 slots of 64 at full reach. Five columns of hair and dress leave three sprites per scanline for the traveler and spells. The cape is hidden while the whips are out. |
+| Sprites | 40 slots of 64 at full reach. Five columns of hair and dress leave three sprites per scanline for the traveler and spells. The cape is hidden while the whips are out. The hovering demon reuses the first orb’s sprite slot. |
 
 The [compiler](../../internal/romkit/rombuild/gocompile/expressions.go) loads constant right operands into DE. Simple arguments go directly onto the stack. Calls with several arguments keep left-to-right evaluation when a nested call can change state or an index can trap. These changes leave the calling convention and cartridge layout intact.
 
@@ -79,9 +79,9 @@ SMS_REPLAY_DIR="$work" go test -count=1 -v ./internal/romkit/rombuild -run '^Tes
 | `retry` | Down could not leave. Three hits cost one life. At 2910 there were three hearts and two lives. The retry ended in rescue by 4772 and departure by 4892. |
 | `hair` | The traveler dodged the orbs, stood beside the lady during the strike and lost one heart by 2638. |
 | `wind` | The curls at 3956 left the shorter pose and curtain intact. Switching back to Light worked. |
-| `close` | At 3966 and 3972 the traveler cast Wind just two columns away. Both screens matched. The star stayed visible until the opening expired. |
+| `close` | At 3966 and 3972 the traveler cast Wind just two columns away. Both screens matched. The star and demon stayed visible until the opening expired. |
 | `cross` | The forest landing, return to the village and reset still worked. |
 
-A frame-by-frame GX capture of the same `battle` route from 2331 through 4451 showed the reactions starting at 3106, 3696 and 4262. SMS Engine showed them one frame later at 3107, 3697 and 4263. Both emulators showed four frames hidden and four visible, repeated three times per hit.
+On the same `battle` route, GX showed the demon starting to hover at 2992, 3610 and 4200. The hits ended the hover at 3106, 3696 and 4262. SMS Engine showed each transition one frame later. The demon stayed visible for 114, 86 and 62 frames respectively in both recordings. Both emulators showed four frames hidden and four visible, repeated three times per hit.
 
-All six GX recordings contained audio. At SMS color precision 177 of 809 paired captures matched across the entire screen. Differences included the transfer blank, moving sprites, torch and hem timing and pose changes. The [screen test](../../internal/romkit/rombuild/grimoires_test.go) checks all three blinks on each hit and misses a full opening before winning. The [Wind test](../../internal/romkit/rombuild/grimoires_wind_test.go) checks the locked stair and retained spell after defeat. Hardware and first-time player checks remain open.
+All six GX recordings contained audio. At SMS color precision 177 of 809 paired captures matched across the entire screen. Differences included the transfer blank, moving sprites, torch and hem timing and pose changes. The [screen test](../../internal/romkit/rombuild/grimoires_test.go) checks the rise and fall during a missed opening, the disappearance of the demon and all three blinks on each hit. The [Wind test](../../internal/romkit/rombuild/grimoires_wind_test.go) checks the locked stair and retained spell after defeat. Hardware and first-time player checks remain open.
