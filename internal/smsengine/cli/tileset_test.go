@@ -170,7 +170,11 @@ func TestPlacementAndStaleReview(t *testing.T) {
 	set := []string{"tilesets", "place", "--set", "Pillar study"}
 	runSheet(t, path, "outside", append(set, "--room", "dungeon", "--layer", "base", "--x", "31", "--y", "0")...)
 	r := reviewed(t, path, append(set, placement...)...)
-	if len(r.Changes) != 4 || r.Budget.Slots != 326 || r.Added != 0 {
+	baseline, err := m.BackgroundUsage()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(r.Changes) != 4 || r.Budget.Slots != baseline.Slots+4 || r.Added != 0 {
 		t.Fatal(r)
 	}
 	placed := project(t, path)

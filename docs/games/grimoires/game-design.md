@@ -10,7 +10,7 @@ This top-down action RPG for the Sega Master System has one guiding rule. **Ever
 
 ## Progress across releases
 
-The [v1.20.0 roadmap](../../roadmaps/v1.20.0.md) plans the first miniboss for the hidden chamber. A demon possesses the lady guarding a curtained mural. Only the second spell, Wind, can draw the curtain aside. The [control prototype](../../milestones/124-two-spells.md) is playable separately from the released game.
+In the current build, a [bellringer](../../../romkit/examples/grimoires/README.md#meet-the-bellringer) remembers a single toll from the ruins. The [v1.20.0 roadmap](../../roadmaps/v1.20.0.md) plans the first miniboss for the hidden chamber. A demon possesses the lady guarding a curtained mural. Only the second spell, Wind, can draw the curtain aside. The [control prototype](../../milestones/124-two-spells.md) is playable separately from the released game.
 
 In [v1.16.0](../../releases/v1.16.0.md) the traveler can uncover a hidden room after reading the tablet and discover a mural of Velis.
 
@@ -47,7 +47,7 @@ In [v1.13.0](../../releases/v1.13.0.md) the traveler can open the forest trail w
 | Playtest the return journey | Released | [v1.16.0 · 98](../../milestones/98-return-journey.md) |
 | Create and place a broken dungeon pillar fragment with SMS Engine | Released | [v1.17.0](../../releases/v1.17.0.md) · [Placement and replay](../../milestones/107-dungeon-fragment.md) |
 | Try switching between Light and Wind on two buttons in a disposable copy | Complete | [v1.20.0 · 124](../../milestones/124-two-spells.md) |
-| Meet the village bellringer | Planned | [v1.20.0 · 125](../../roadmaps/v1.20.0.md#125-meet-the-bellringer) |
+| Meet the bellringer beside the east road and learn about the cut rope | Complete | [v1.20.0 · 125](../../milestones/125-bellringer.md) |
 | Find the Wind page and push a moth off the crossing | Planned | [v1.20.0 · 126–127](../../roadmaps/v1.20.0.md#126-recover-the-wind-page) |
 | Free the possessed lady in the first miniboss encounter | Proposed | [v1.20.0 · 128](../../roadmaps/v1.20.0.md#128-meet-the-lady-at-the-curtain) · [129](../../roadmaps/v1.20.0.md#129-drive-out-the-demon) |
 | Cast Wind to draw back the curtain and see the Velis mural | Proposed | [v1.20.0 · 130](../../roadmaps/v1.20.0.md#130-reveal-the-mural-with-wind) |

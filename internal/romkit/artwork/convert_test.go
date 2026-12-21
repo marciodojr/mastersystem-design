@@ -157,7 +157,7 @@ func TestOrientationSheet(t *testing.T) {
 	}
 }
 
-func TestPillar(t *testing.T) {
+func TestGrimoiresVillageSheets(t *testing.T) {
 	m, err := rombuild.ReadProject("../../../romkit/examples/grimoires/smsengine.json")
 	if err != nil {
 		t.Fatal(err)
@@ -167,8 +167,36 @@ func TestPillar(t *testing.T) {
 		t.Fatal(err)
 	}
 	usage, err := m.BackgroundUsage()
-	if err != nil || usage != (rombuild.BackgroundUsage{Editable: 313, Generated: 9, Slots: 322, PatternBytes: 10304, Remaining: 126}) {
+	if err != nil || usage != (rombuild.BackgroundUsage{Editable: 321, Generated: 17, Slots: 338, PatternBytes: 10816, Remaining: 110}) {
 		t.Fatal(usage, err)
+	}
+	for _, tc := range []struct {
+		subject, source string
+		start, end      int
+	}{
+		{"objects/signal-bell/", "concept.webp", 313, 319},
+		{"characters/bellringer/", "front.webp", 319, 321},
+	} {
+		dir := "../../../docs/games/grimoires/art/" + tc.subject
+		var recipe Recipe
+		if err := json.Unmarshal(read(t, dir+"recipe.json"), &recipe); err != nil {
+			t.Fatal(err)
+		}
+		final := checkReplay(t, read(t, dir+tc.source), nil, recipe, nil)
+		if recipe.Palette != pair[0] || recipe.Slot != 0 || !reflect.DeepEqual(final.Patterns, m.Tiles.Tiles[tc.start:tc.end]) {
+			t.Fatalf("game differs from %s recipe", recipe.Name)
+		}
+	}
+}
+
+func TestPillar(t *testing.T) {
+	m, err := rombuild.ReadProject("../../../romkit/examples/grimoires/smsengine.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, pair, err := m.Graphics()
+	if err != nil {
+		t.Fatal(err)
 	}
 	const subject = "../../../docs/games/grimoires/art/objects/pillar-fragment/"
 	data := read(t, subject+"concept.webp")
@@ -181,7 +209,7 @@ func TestPillar(t *testing.T) {
 		t.Fatal(err)
 	}
 	final := checkReplay(t, data, nil, production, nil)
-	if final.Recipe.Palette != pair[1] || final.Recipe.Slot != 1 || !reflect.DeepEqual(final.Patterns, m.Tiles.Tiles[309:]) {
+	if final.Recipe.Palette != pair[1] || final.Recipe.Slot != 1 || !reflect.DeepEqual(final.Patterns, m.Tiles.Tiles[309:313]) {
 		t.Fatal("game differs from production recipe")
 	}
 	// Keep the original version 1 sampling study reproducible.

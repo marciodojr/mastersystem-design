@@ -87,22 +87,25 @@ func TestExampleTileSetsMatchBundledLibrary(t *testing.T) {
 			published := layout.Sheet(project.Catalog.Slots)
 			main, _ := project.SheetFor(project.SetForSlot(0).ID)
 			if slug == "grimoires" {
-				// The existing publication combines the two local sets. Its last
-				// group occupies the space reserved for the separate pillar sheet.
-				pillar, ok := project.SheetFor(project.SetForSlot(len(project.Tiles) - 1).ID)
-				if !ok || len(published.Groups) != len(main.Groups)+1 {
-					t.Fatal("missing Broken pillar")
+				// Each additional sheet occupies one group in the spare space
+				// of the published sheet, in project set order.
+				extra := project.Catalog.Sets[1:]
+				if len(published.Groups) != len(main.Groups)+len(extra) {
+					t.Fatal("missing Grimoires sheet groups")
 				}
-				group := published.Groups[len(main.Groups)]
-				if group.Name != "Broken pillar" || group.Width != pillar.Columns || group.Height != pillar.Rows {
-					t.Fatal("wrong pillar bounds")
-				}
-				for i, c := range pillar.Cells {
-					at := (group.Y+i/group.Width)*published.Columns + group.X + i%group.Width
-					if published.Cells[at] != c {
-						t.Fatalf("wrong pillar cell %d", i)
+				for i, set := range extra {
+					sheet, ok := project.SheetFor(set.ID)
+					group := published.Groups[len(main.Groups)+i]
+					if !ok || group.Name != set.Name || group.Width != sheet.Columns || group.Height != sheet.Rows {
+						t.Fatalf("missing or mis-sized group for %s", set.Name)
 					}
-					published.Cells[at] = main.Cells[at]
+					for j, c := range sheet.Cells {
+						at := (group.Y+j/group.Width)*published.Columns + group.X + j%group.Width
+						if published.Cells[at] != c {
+							t.Fatalf("wrong %s cell %d", set.Name, j)
+						}
+						published.Cells[at] = main.Cells[at]
+					}
 				}
 				published.Groups = published.Groups[:len(main.Groups)]
 			}

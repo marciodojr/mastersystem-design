@@ -28,7 +28,7 @@ mkdir -p romkit/build
 go run ./cmd/smsengine-cli rom build -o romkit/build/grimoires.sms romkit/examples/grimoires/smsengine.json
 ```
 
-The Go source and all 313 editable tile patterns, map cells and palettes are original contributions under the [repository license](../../../LICENSE). The manifest holds the editable art. See the [individual concept drawings and tile references](../../../docs/games/grimoires/art-direction.md) for character, object and room designs. The build regenerates binary exports locally.
+The Go source and all 321 editable tile patterns, map cells and palettes are original contributions under the [repository license](../../../LICENSE). The manifest holds the editable art. See the [individual concept drawings and tile references](../../../docs/games/grimoires/art-direction.md) for character, object and room designs. The build regenerates binary exports locally.
 
 The traveler’s cape flutters while standing and walking. It trails to the right when facing west.
 
@@ -51,6 +51,14 @@ Use the **D-pad** or **arrow keys** to walk. Tap a direction to face an object, 
 3. **Ruins.** Walk east to the star and [cast Light](#cross-the-broken-floor). Cross the stones and walk north between the torches to [read the tablet](#read-the-tablet). Press Z again to close it.
 4. **Return.** Retrace the stones. Optionally [look for the hidden chamber](#find-the-hidden-chamber). Leave through the west opening and walk south and west to the village. Speak to the keeper. If the gate is still dark, cast Light just below it and speak to the keeper again.
 5. **Restart** in the emulator toolbar to begin with an empty inventory, the roots in place and the floor broken again.
+
+## Meet the bellringer
+
+Look for the small red roof between the hall and the eastern arch. The bellringer stands to the right of the bell, just outside the cottage. From the starting position, walk four steps up, nine right and three up. Face north at (24, 13) and press **Z**. Release and press again to hear the second line, then once more to close.
+
+![The bell and the bareheaded bellringer to the left of the arch](../../../docs/images/grimoires-bell.png)
+
+You can [hear his story](../../../docs/milestones/125-bellringer.md) before or after the ceremony, or go straight to the forest. The rope is cut. The bell stays silent in this build.
 
 ## Walk to the forest
 

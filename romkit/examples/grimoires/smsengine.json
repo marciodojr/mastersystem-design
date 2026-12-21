@@ -20585,10 +20585,18 @@
       [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 0, 10, 10, 10, 10, 10, 10, 0, 13, 10, 10, 10, 10, 10, 0, 13, 2, 10, 10, 10, 10, 0, 13, 2, 0, 10, 10, 10, 0, 13, 2, 0, 13],
       [10, 10, 10, 10, 10, 10, 10, 10, 10, 0, 10, 10, 10, 10, 10, 10, 0, 11, 2, 0, 10, 10, 10, 10, 13, 0, 2, 2, 2, 0, 10, 10, 13, 0, 0, 0, 2, 0, 10, 10, 0, 13, 2, 9, 0, 10, 10, 10, 13, 2, 13, 9, 9, 10, 10, 10, 13, 13, 9, 9, 9, 0, 10, 10],
       [10, 10, 0, 13, 2, 0, 10, 2, 10, 0, 10, 2, 2, 0, 13, 13, 10, 0, 2, 0, 9, 2, 2, 9, 10, 10, 0, 9, 13, 0, 0, 10, 10, 10, 10, 0, 9, 0, 10, 0, 10, 10, 10, 10, 10, 10, 0, 0, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10],
-      [13, 9, 10, 9, 0, 10, 10, 10, 9, 10, 10, 0, 10, 10, 10, 10, 10, 10, 0, 10, 10, 10, 10, 10, 0, 0, 10, 10, 10, 10, 10, 10, 0, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10]
+      [13, 9, 10, 9, 0, 10, 10, 10, 9, 10, 10, 0, 10, 10, 10, 10, 10, 10, 0, 10, 10, 10, 10, 10, 0, 0, 10, 10, 10, 10, 10, 10, 0, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10],
+      [0, 0, 5, 5, 5, 5, 5, 5, 0, 5, 10, 11, 11, 10, 9, 10, 5, 11, 10, 10, 10, 9, 10, 10, 5, 9, 9, 9, 9, 5, 9, 9, 0, 5, 5, 6, 6, 6, 6, 11, 0, 5, 6, 5, 5, 0, 5, 11, 0, 7, 6, 5, 0, 5, 5, 11, 0, 6, 5, 0, 5, 8, 8, 11],
+      [5, 5, 5, 5, 5, 5, 0, 0, 11, 11, 10, 9, 10, 10, 5, 0, 10, 10, 9, 10, 10, 10, 9, 5, 9, 9, 5, 9, 9, 9, 9, 5, 11, 6, 6, 6, 6, 5, 5, 0, 6, 5, 0, 5, 5, 6, 5, 0, 11, 5, 5, 0, 5, 6, 7, 0, 11, 11, 6, 5, 0, 5, 6, 0],
+      [0, 6, 5, 0, 5, 11, 15, 8, 0, 6, 5, 0, 5, 8, 8, 11, 0, 6, 5, 5, 8, 15, 11, 11, 0, 6, 5, 11, 8, 11, 11, 11, 0, 6, 5, 8, 5, 5, 5, 11, 0, 6, 5, 0, 5, 5, 5, 11, 0, 6, 5, 0, 0, 0, 5, 7, 0, 6, 5, 0, 0, 0, 5, 8],
+      [11, 11, 6, 5, 0, 5, 6, 0, 11, 11, 6, 5, 0, 5, 6, 0, 11, 11, 6, 6, 5, 5, 6, 0, 11, 11, 11, 6, 5, 5, 6, 0, 11, 5, 5, 5, 11, 5, 6, 0, 6, 5, 5, 5, 0, 5, 6, 0, 7, 5, 0, 0, 0, 5, 6, 0, 7, 5, 0, 0, 0, 5, 6, 0],
+      [0, 6, 5, 0, 0, 0, 5, 7, 0, 6, 5, 0, 0, 5, 8, 7, 0, 6, 5, 0, 0, 0, 5, 0, 0, 6, 5, 0, 0, 0, 0, 0, 5, 5, 5, 5, 0, 0, 0, 0, 5, 8, 7, 6, 5, 0, 0, 0, 5, 7, 6, 6, 5, 0, 0, 0, 5, 5, 5, 5, 5, 0, 0, 0],
+      [8, 5, 0, 0, 0, 5, 6, 0, 5, 7, 5, 0, 0, 5, 6, 0, 0, 5, 0, 0, 0, 5, 6, 0, 0, 0, 0, 0, 0, 5, 6, 0, 0, 0, 0, 0, 5, 5, 5, 5, 0, 0, 0, 5, 7, 8, 7, 5, 0, 0, 0, 5, 7, 6, 6, 5, 0, 0, 0, 5, 5, 5, 5, 5],
+      [0, 0, 0, 5, 5, 0, 0, 0, 0, 0, 5, 6, 6, 5, 0, 0, 0, 5, 6, 7, 7, 7, 5, 0, 0, 5, 7, 5, 7, 5, 5, 0, 0, 0, 5, 7, 7, 5, 0, 0, 0, 5, 8, 7, 5, 8, 5, 0, 0, 5, 8, 8, 8, 8, 5, 0, 0, 5, 7, 8, 8, 7, 5, 0],
+      [0, 5, 7, 6, 6, 7, 5, 0, 0, 0, 5, 7, 7, 5, 0, 0, 0, 0, 5, 8, 7, 5, 0, 0, 0, 0, 5, 6, 5, 5, 0, 0, 0, 0, 5, 0, 0, 5, 0, 0, 0, 0, 5, 0, 0, 5, 0, 0, 0, 0, 5, 0, 0, 5, 0, 0, 0, 5, 5, 0, 0, 5, 5, 0]
     ],
     "catalog": {
-      "sets": [{"id": 1, "name": "Default Tile Set", "paletteIds": [1, 2]}, {"id": 2, "name": "Broken pillar", "paletteIds": [1, 2]}],
+      "sets": [{"id": 1, "name": "Default Tile Set", "paletteIds": [1, 2]}, {"id": 2, "name": "Broken pillar", "paletteIds": [1, 2]}, {"id": 3, "name": "Signal bell", "paletteIds": [1, 2]}, {"id": 4, "name": "Bellringer", "paletteIds": [1, 2]}],
       "sheets": [
         {"optimize": true, "set": 2, "columns": 2, "rows": 2, "cells": [{"tileId": 310, "palette": 1}, {"tileId": 311, "palette": 1}, {"tileId": 312, "palette": 1}, {"tileId": 313, "palette": 1}]},
         {
@@ -20677,7 +20685,9 @@
             {"id": 53, "name": "Floor variants", "x": 27, "y": 23, "width": 3, "height": 1},
             {"id": 54, "name": "Stone details", "x": 30, "y": 23, "width": 2, "height": 1}
           ]
-        }
+        },
+        {"optimize": true, "set": 3, "columns": 2, "rows": 3, "cells": [{"tileId": 314, "palette": 0}, {"tileId": 315, "palette": 0}, {"tileId": 316, "palette": 0}, {"tileId": 317, "palette": 0}, {"tileId": 318, "palette": 0}, {"tileId": 319, "palette": 0}]},
+        {"optimize": true, "set": 4, "columns": 1, "rows": 2, "cells": [{"tileId": 320, "palette": 0}, {"tileId": 321, "palette": 0}]}
       ],
       "slots": [
         {"id": 1, "set": 1},
@@ -20992,9 +21002,17 @@
         {"id": 310, "set": 2},
         {"id": 311, "set": 2},
         {"id": 312, "set": 2},
-        {"id": 313, "set": 2}
+        {"id": 313, "set": 2},
+        {"id": 314, "set": 3},
+        {"id": 315, "set": 3},
+        {"id": 316, "set": 3},
+        {"id": 317, "set": 3},
+        {"id": 318, "set": 3},
+        {"id": 319, "set": 3},
+        {"id": 320, "set": 4},
+        {"id": 321, "set": 4}
       ],
-      "nextTileId": 314
+      "nextTileId": 322
     }
   },
   "tilemap": [
@@ -22219,10 +22237,16 @@
       {},
       {},
       {},
+      {
+        "properties": 1
+      },
+      {
+        "properties": 1
+      },
       {},
-      {},
-      {},
-      {},
+      {
+        "properties": 1
+      },
       {
         "properties": 1
       },
@@ -30108,9 +30132,9 @@
     [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
     [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
     [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, {"tileId": 96}, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
-    [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, {"tileId": 97}, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
-    [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
-    [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+    [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, {"tileId": 97}, null, null, null, null, {"tileId": 314}, {"tileId": 315}, null, null, null, null, null, null, null, null, null],
+    [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, {"tileId": 316}, {"tileId": 317}, null, {"tileId": 320}, null, null, null, null, null, null, null],
+    [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, {"tileId": 318}, {"tileId": 319}, null, {"tileId": 321}, null, null, null, null, null, null, null],
     [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
     [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
     [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],

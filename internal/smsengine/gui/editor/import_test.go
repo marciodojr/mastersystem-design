@@ -329,7 +329,15 @@ func TestImportBrowseWebP(t *testing.T) {
 	a.layer = "base"
 	a.slot = 1
 	w.previewImport()
-	if !a.canApply() || a.review.Plan.Added != 4 || a.review.Plan.Budget.Slots != 326 || a.review.Plan.Name != "Fragment" {
+	cfg, err := w.project.ReadConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	baseline, err := cfg.BackgroundUsage()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !a.canApply() || a.review.Plan.Added != 4 || a.review.Plan.Budget.Slots != baseline.Slots+4 || a.review.Plan.Name != "Fragment" {
 		t.Fatal("expected pillar preview", a.message)
 	}
 	importClick(t, w, l.controls["cancel"].Min)

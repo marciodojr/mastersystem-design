@@ -131,6 +131,7 @@ func roomAudio(x, y uint8) {
 // The keeper stands one step south of the east half of the hall doorway.
 const (
 	keeper      = 10*columns + 16
+	bellringer  = 12*columns + 24
 	glyphBase   = 97 // space followed by A–Z
 	lineWidth   = 28
 	hint        = 2 * lineWidth
@@ -141,7 +142,9 @@ const (
 	answer      = 7 * lineWidth
 	tabletLine  = 8 * lineWidth
 	rescue      = 9 * lineWidth
-	restore     = 10 * lineWidth
+	bellHint    = 10 * lineWidth
+	cutRope     = 11 * lineWidth
+	restore     = 12 * lineWidth
 	tablet      = 9*columns + 24
 
 	pedestal    = (pageRow+1)*columns + pageColumn
@@ -154,7 +157,7 @@ const (
 	embers      = 133
 )
 
-var lines = [280]uint8{
+var lines = [336]uint8{
 	// TAKE THIS GRIMOIRE
 	0, 0, 0, 0, 0, 20, 1, 11, 5, 0, 20, 8, 9, 19, 0, 7, 18, 9, 13, 15, 9, 18, 5, 0, 0, 0, 0, 0,
 	// EVERY PAGE IS BLANK
@@ -175,6 +178,10 @@ var lines = [280]uint8{
 	0, 22, 5, 12, 9, 19, 0, 19, 5, 14, 20, 0, 15, 14, 5, 0, 3, 8, 9, 12, 4, 0, 1, 23, 1, 25, 0, 0,
 	// I CARRIED YOU OUT OF VELIS
 	0, 9, 0, 3, 1, 18, 18, 9, 5, 4, 0, 25, 15, 21, 0, 15, 21, 20, 0, 15, 6, 0, 22, 5, 12, 9, 19, 0,
+	// ONE RING CAME FROM THE RUINS
+	15, 14, 5, 0, 18, 9, 14, 7, 0, 3, 1, 13, 5, 0, 6, 18, 15, 13, 0, 20, 8, 5, 0, 18, 21, 9, 14, 19,
+	// OUR ROPE WAS ALREADY CUT
+	0, 0, 15, 21, 18, 0, 18, 15, 16, 5, 0, 23, 1, 19, 0, 1, 12, 18, 5, 1, 4, 25, 0, 3, 21, 20, 0, 0,
 }
 
 // Update a few cells per frame so the score and ambient animations keep going.
@@ -247,6 +254,10 @@ func interact(position uint16, facing uint8) bool {
 	}
 	if currentRoom != villageRoom {
 		return false
+	}
+	if position == bellringer+columns && facing == north {
+		panel = bellHint
+		return true
 	}
 	if position == keeper+columns && facing == north {
 		panel = 0
@@ -363,6 +374,8 @@ func dialogue(position uint16, facing, remaining uint8) bool {
 			panel = answer
 		} else if panel == learned || panel == rescue {
 			panel = gateHint
+		} else if panel == bellHint {
+			panel = cutRope
 		} else {
 			panel = restore
 		}
