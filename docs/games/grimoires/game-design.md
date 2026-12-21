@@ -10,6 +10,8 @@ This top-down action RPG for the Sega Master System has one guiding rule. **Ever
 
 ## Progress across releases
 
+The [v1.20.0 roadmap](../../roadmaps/v1.20.0.md) plans the first miniboss for the hidden chamber. A demon possesses the lady guarding a curtained mural. Only the second spell, Wind, can draw the curtain aside. The [control prototype](../../milestones/124-two-spells.md) is playable separately from the released game.
+
 In [v1.16.0](../../releases/v1.16.0.md) the traveler can uncover a hidden room after reading the tablet and discover a mural of Velis.
 
 In [v1.15.0](../../releases/v1.15.0.md) the traveler can heal with forest fruit, stun moths with Light and restart after losing three lives.
@@ -43,7 +45,13 @@ In [v1.13.0](../../releases/v1.13.0.md) the traveler can open the forest trail w
 | Verify sizes through 1 MiB | Released | [v1.16.0 · 96](../../milestones/96-cartridge-sizes.md) |
 | Reveal a hidden chamber with Light and discover a mural of Velis | Released | [v1.16.0 · 97](../../milestones/97-hidden-chamber.md) |
 | Playtest the return journey | Released | [v1.16.0 · 98](../../milestones/98-return-journey.md) |
-| Create and place a broken dungeon pillar fragment with SMS Engine | Planned | [Approved concept and baseline](../../milestones/99-pillar-fragment.md) · [v1.17.0 · 99–107](../../roadmaps/v1.17.0.md) |
+| Create and place a broken dungeon pillar fragment with SMS Engine | Released | [v1.17.0](../../releases/v1.17.0.md) · [Placement and replay](../../milestones/107-dungeon-fragment.md) |
+| Try switching between Light and Wind on two buttons in a disposable copy | Complete | [v1.20.0 · 124](../../milestones/124-two-spells.md) |
+| Meet the village bellringer | Planned | [v1.20.0 · 125](../../roadmaps/v1.20.0.md#125-meet-the-bellringer) |
+| Find the Wind page and push a moth off the crossing | Planned | [v1.20.0 · 126–127](../../roadmaps/v1.20.0.md#126-recover-the-wind-page) |
+| Free the possessed lady in the first miniboss encounter | Proposed | [v1.20.0 · 128](../../roadmaps/v1.20.0.md#128-meet-the-lady-at-the-curtain) · [129](../../roadmaps/v1.20.0.md#129-drive-out-the-demon) |
+| Cast Wind to draw back the curtain and see the Velis mural | Proposed | [v1.20.0 · 130](../../roadmaps/v1.20.0.md#130-reveal-the-mural-with-wind) |
+| Answer the signal from Velis in an optional quest | Planned | [v1.20.0 · 131–132](../../roadmaps/v1.20.0.md#131-answer-the-bell) |
 | Explore a dungeon and finish the 20–30 minute adventure | Planned | [Larger adventure](../../roadmaps/v1.12.0.md#beyond-the-village) · Unscheduled |
 | Expand to five NPCs, a main quest, two optional quests and one consequential choice | Planned | Unscheduled |
 | Use three spells in exploration and combat against three enemy types and a boss | Planned | Unscheduled |
@@ -97,7 +105,13 @@ After player feedback, one moth now flies vertically across the hidden bridge at
 
 Players [said they prefer to learn by exploring](../../milestones/92-encounter-playtest.md#player-feedback). Keep the adventure free of in-game tutorials. Let players watch a patrol from safety, try Light and see the moth stop. If a mechanic is hard to discover, adjust the surroundings or make the result of the action clearer.
 
-The [hidden chamber](../../milestones/97-hidden-chamber.md) offers another way to piece together the keeper’s story. Reading the tablet lights the top of a carving between two torches in the ruins. Only then can Light open the door. The mural beyond it shows a child leaving Velis with the keeper. The [mural](art-direction.md#the-mural-in-tiles) repeats the traveler’s silver hair and turquoise scarf and the keeper’s white beard and gold trim. The room is safe, the stairs lead back and the discovery survives a lost life. Neither clue depends on seeing it. In the [follow-up playtest](../../milestones/98-return-journey.md#player-feedback), players recognized both figures and returned unaided.
+In the released game, the [hidden chamber](../../milestones/97-hidden-chamber.md) offers another way to piece together the keeper’s story. Reading the tablet lights the top of a carving between two torches in the ruins. Only then can Light open the door. The mural beyond it shows a child leaving Velis with the keeper. The [mural](art-direction.md#the-mural-in-tiles) repeats the traveler’s silver hair and turquoise scarf and the keeper’s white beard and gold trim. The room is safe, the stairs lead back and the discovery survives a lost life. Neither clue depends on seeing it. In the [follow-up playtest](../../milestones/98-return-journey.md#player-feedback), players recognized both figures and returned unaided.
+
+### The lady at the curtain (proposed for v1.20.0)
+
+A heavy curtain covers the mural. A lady stands at the end of the aisle. As she tries to warn the traveler, a lower-class demon possesses her. Her figure grows darker and larger, her face contorts with anger and she charges. When she stops, her shadow keeps moving. That is the traveler’s chance to [cast Light on the demon](../../roadmaps/v1.20.0.md#129-drive-out-the-demon) and free her.
+
+The rescued lady remembers ringing the bell the night the child left Velis. Behind her, the hem of the curtain stirs. The painting stays hidden until the traveler [casts Wind at the curtain](../../roadmaps/v1.20.0.md#130-reveal-the-mural-with-wind). A traveler who missed the second page can return to the tablet, learn Wind and come back without fighting again.
 
 ### Dungeon and campaign
 
@@ -109,7 +123,7 @@ The first complete adventure should take **20–30 minutes** across the village,
 |---|---|---|
 | Characters and quests | Five NPCs in total, including the keeper. One main quest and two optional quests. | Give each additional character a reason to be revisited. Decide which clues are essential and which deepen the mystery. |
 | Player choice | One choice with a consequence the player can observe. | What does the player know when choosing? Where will they see the outcome? |
-| Grimoire | Three spells including Light, each useful in combat and exploration. | Define Light’s combat effect. For each new page, pair an ability with a discovery about a kingdom. Decide how to select spells with two buttons. |
+| Grimoire | Three spells including Light, each useful in combat and exploration. | The [control prototype](../../milestones/124-two-spells.md) uses a 24-update hold on Z to turn one page. Check whether players discover this after learning Wind. |
 | Combat | Three enemy types and one boss. | Choose attack patterns, damage, recovery and retry rules. Decide how the boss tests the spells the player learned. |
 | Dungeon | Complete the main quest and give the player a satisfying stopping point. | Decide which mystery about Velis should carry into a longer campaign. |
 
@@ -117,7 +131,7 @@ The first complete adventure should take **20–30 minutes** across the village,
 
 The [original concept](concept.md#campaign) sketches a 6–10 hour campaign in ten chapters. The opening combines the first two, *The Forgotten Village* and *The Ceremony*. The proposal introduces a combat trial and magical orders next. The village and forest established room changes and Light. The proposed dungeon gives Light a new use before combat.
 
-The [nine proposed magic attributes](concept.md#magic-attributes) include Light as a fast projectile and a way to illuminate caves. The opening uses it to read the gate. Its combat role remains undecided. The proposal leaves the original kingdoms’ names, the traveler’s connection to Velis and the details of the multiple endings open.
+The [nine proposed magic attributes](concept.md#magic-attributes) include Light as a fast projectile and a way to illuminate caves. In the playable game, Light reveals the gate inscription and [stuns one moth at a time](../../milestones/92-encounter-playtest.md#independent-stuns). The original proposal leaves the kingdoms’ names, the traveler’s connection to Velis and the details of the multiple endings open.
 
 Keep the [engine requirements](concept.md#4-game-mechanics-as-engine-requirements) and [35 tutorial topics](concept.md#7-video-tutorial-roadmap) available when planning future milestones. The [first playable adventure](concept.md#8-development-strategy) is the checkpoint for deciding how much of the campaign to pursue.
 
