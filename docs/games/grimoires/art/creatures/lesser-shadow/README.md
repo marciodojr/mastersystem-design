@@ -6,7 +6,7 @@
 
 The [possessed lady](../../characters/lady/README.md) supplied the eyes and the swept silhouette. The demon must read as a separate creature against the blue stone before its eyes appear in her face.
 
-The [recipe](recipe.json) makes one 8 × 8 sprite in Slate roofs, palette 1. The [game](../../../../../../romkit/examples/grimoires/cmd/main.go) loads project slot 326 into video slot 217. From updates 8 through 32 the shadow flies left from (172, 101) to (124, 101), two pixels per update. It disappears as the lady changes pose. Check the tips and both eyes [on the approach](../../../../../images/grimoires-shadow.png).
+The [recipe](recipe.json) makes one 8 × 8 sprite in Slate roofs, palette 1. The [game](../../../../../../romkit/examples/grimoires/cmd/main.go) loads project slot 326 into video slot 217. The shadow appears on its first page of dialogue and waits for its last page to close. On updates 8 through 32 after the text clears, it flies left from (172, 101) to (124, 101), two pixels per update. It disappears as the lady changes pose. Check the tips and both eyes [during the threat](../../../../../images/grimoires-shadow.png).
 
 ## Source
 

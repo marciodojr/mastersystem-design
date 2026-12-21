@@ -113,9 +113,11 @@ First [read the tablet](#read-the-tablet). The top of the carving between the tw
 <details>
 <summary>Reveal the route and return path</summary>
 
-Back on the west side of the bridge, follow row 16 to column 7 and walk eleven steps north. At (7, 5), cast **Light** with **X**. Once the doorway lights up, press **Up** to enter and release it at the stair. From the stairs, watch the gold star at the bottom of the red curtain. The hem stirs above the lady in blue.
+Back on the west side of the bridge, follow row 16 to column 7 and walk eleven steps north. At (7, 5), cast **Light** with **X**. Once the doorway lights up, press **Up** to enter and release it at the stair. The lady in blue greets you as soon as you arrive. The gold hem of the curtain stirs behind her.
 
-Walk three steps north to (15, 17). When she calls out `GO BACK`, look to her right. A little shadow flies into her face and she grows to twice her height. You can retreat at any time. Return to the stair at (15, 20), release **Down** and press it again to leave.
+Read the speaker’s name above each message. Tap **Z** (Button 1) once per page, releasing between presses. After the traveler replies, look to the lady’s right. A small demon appears there and speaks. Dismiss its last line to see it fly into her face.
+
+Movement and spells pause until the transformation ends. You regain control on the stair at (15, 20). Press **Down** there to return to the ruins.
 
 In this build the lady holds her final pose. Returning restarts the scene. Neither spell opens the curtain yet. The next steps are [the fight and rescue](../../../docs/roadmaps/v1.20.0.md#129-drive-out-the-demon) and [drawing the curtain with Wind](../../../docs/roadmaps/v1.20.0.md#130-reveal-the-mural-with-wind).
 

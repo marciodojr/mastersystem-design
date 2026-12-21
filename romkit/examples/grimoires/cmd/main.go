@@ -147,7 +147,10 @@ const (
 	cutRope     = 11 * lineWidth
 	callLine    = 12 * lineWidth
 	replyLine   = 13 * lineWidth
-	restore     = 14 * lineWidth
+	greeting    = 14 * lineWidth
+	speechSize  = 3 * lineWidth // Speaker and two lines of speech.
+	taunt       = greeting + 3*speechSize
+	restore     = taunt + 3*speechSize
 	tablet      = 9*columns + 24
 	windRow     = 9
 	windColumn  = 25
@@ -192,6 +195,48 @@ var lines = [restore]uint8{
 	0, 15, 14, 5, 0, 1, 19, 11, 19, 0, 9, 6, 0, 20, 8, 5, 0, 3, 8, 9, 12, 4, 0, 3, 1, 13, 5, 0,
 	// TWO SAY THE CHILD IS SAFE
 	0, 20, 23, 15, 0, 19, 1, 25, 0, 20, 8, 5, 0, 3, 8, 9, 12, 4, 0, 9, 19, 0, 19, 1, 6, 5, 0, 0,
+
+	// LADY
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12, 1, 4, 25, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+	// AT LAST THE SON OF VELIS HAS
+	1, 20, 0, 12, 1, 19, 20, 0, 20, 8, 5, 0, 19, 15, 14, 0, 15, 6, 0, 22, 5, 12, 9, 19, 0, 8, 1, 19,
+	// RETURNED AFTER SO MANY YEARS
+	18, 5, 20, 21, 18, 14, 5, 4, 0, 1, 6, 20, 5, 18, 0, 19, 15, 0, 13, 1, 14, 25, 0, 25, 5, 1, 18, 19,
+
+	// TRAVELER
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 20, 18, 1, 22, 5, 12, 5, 18, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+	// I HAVE JUST RECEIVED
+	0, 0, 0, 0, 9, 0, 8, 1, 22, 5, 0, 10, 21, 19, 20, 0, 18, 5, 3, 5, 9, 22, 5, 4, 0, 0, 0, 0,
+	// MY GRIMOIRE
+	0, 0, 0, 0, 0, 0, 0, 0, 13, 25, 0, 7, 18, 9, 13, 15, 9, 18, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+
+	// TRAVELER
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 20, 18, 1, 22, 5, 12, 5, 18, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+	// AND I AM IN SEARCH
+	0, 0, 0, 0, 0, 1, 14, 4, 0, 9, 0, 1, 13, 0, 9, 14, 0, 19, 5, 1, 18, 3, 8, 0, 0, 0, 0, 0,
+	// OF MY PAST
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 15, 6, 0, 13, 25, 0, 16, 1, 19, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+
+	// DEMON
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 5, 13, 15, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+	// YOU FOOLISH TRAVELER
+	0, 0, 0, 0, 25, 15, 21, 0, 6, 15, 15, 12, 9, 19, 8, 0, 20, 18, 1, 22, 5, 12, 5, 18, 0, 0, 0, 0,
+	// HA  HA  HA
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 1, 0, 0, 8, 1, 0, 0, 8, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+
+	// DEMON
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 5, 13, 15, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+	// IT SEEMS YOU HAVE COME
+	0, 0, 0, 9, 20, 0, 19, 5, 5, 13, 19, 0, 25, 15, 21, 0, 8, 1, 22, 5, 0, 3, 15, 13, 5, 0, 0, 0,
+	// SEEKING YOUR OWN END
+	0, 0, 0, 0, 19, 5, 5, 11, 9, 14, 7, 0, 25, 15, 21, 18, 0, 15, 23, 14, 0, 5, 14, 4, 0, 0, 0, 0,
+
+	// DEMON
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 5, 13, 15, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+	// NO ONE WHO HAS ENTERED THIS
+	14, 15, 0, 15, 14, 5, 0, 23, 8, 15, 0, 8, 1, 19, 0, 5, 14, 20, 5, 18, 5, 4, 0, 20, 8, 9, 19, 0,
+	// ROOM HAS EVER LEFT ALIVE
+	0, 0, 18, 15, 15, 13, 0, 8, 1, 19, 0, 5, 22, 5, 18, 0, 12, 5, 6, 20, 0, 1, 12, 9, 22, 5, 0, 0,
 }
 
 // Update a few cells per frame so the score and ambient animations keep going.
@@ -230,7 +275,7 @@ const (
 	hem       = 385
 )
 
-var warning = [7]uint8{7, 15, 0, 2, 1, 3, 11} // GO BACK
+var clearing bool
 var possession uint8
 
 // Load one sprite per update beyond the end of the visible list. The
@@ -238,10 +283,49 @@ var possession uint8
 var poseX = [18]uint8{116, 124, 116, 124, 116, 124, 112, 120, 128, 112, 120, 128, 112, 120, 128, 112, 120, 128}
 var poseY = [18]uint8{96, 96, 104, 104, 112, 112, 88, 88, 88, 96, 96, 96, 104, 104, 104, 112, 112, 112}
 
+// A page occupies the three rows below the stair. Clear the previous
+// speaker's words before writing the next page. Restoring map attributes
+// costs more than drawing text, so restore only one column per update.
+func chamberSpeech() {
+	if panel == restore {
+		col := 2 + cursor
+		sms.RestoreMapTile(21, col, ChamberMap)
+		sms.RestoreMapTile(22, col, ChamberMap)
+		sms.RestoreMapTile(23, col, ChamberMap)
+		cursor++
+		return
+	}
+	if !clearing && panel == taunt && cursor == 0 {
+		sms.SetSprite(4, 172, 101, shade)
+	}
+	for i := uint8(0); i < 2; i++ {
+		col := 2 + cursor
+		if clearing {
+			sms.SetBackgroundTile(21, col, glyphBase)
+			sms.SetBackgroundTile(22, col, glyphBase)
+			sms.SetBackgroundTile(23, col, glyphBase)
+		} else {
+			at := panel + uint16(cursor)
+			sms.SetBackgroundTile(21, col, glyphBase+uint16(lines[at]))
+			sms.SetBackgroundTile(22, col, glyphBase+uint16(lines[at+lineWidth]))
+			sms.SetBackgroundTile(23, col, glyphBase+uint16(lines[at+2*lineWidth]))
+		}
+		cursor++
+	}
+	if clearing && cursor == lineWidth {
+		clearing = false
+		cursor = 0
+	}
+}
+
 // Keep her feet at the center of the aisle. The larger poses grow upward.
-func chamberScene(x, y uint8, entering bool) {
+func chamberScene(entering bool) {
 	if entering {
 		possession = 0
+		panel = greeting
+		clearing = false
+		cursor = 0
+		talking = true
 		sms.SetSprite(8, 116, 104, ladySlot)
 		sms.SetSprite(9, 124, 104, ladySlot+1)
 		sms.SetSprite(10, 116, 112, ladySlot+2)
@@ -249,10 +333,11 @@ func chamberScene(x, y uint8, entering bool) {
 		sms.SetSpriteCount(12)
 		return
 	}
-	if possession == 0 && (y > 17*8 || x-12*8 > 6*8) {
+	if cursor < lineWidth {
+		chamberSpeech()
 		return
 	}
-	if possession >= 87 {
+	if panel != restore || !talking {
 		return
 	}
 	possession++
@@ -264,10 +349,8 @@ func chamberScene(x, y uint8, entering bool) {
 		}
 		sms.SetSprite(slot, poseX[n-1], poseY[n-1], shade+n)
 	}
-	if n <= 7 {
-		sms.SetBackgroundTile(21, 11+n, glyphBase+uint16(warning[n-1]))
-	} else if n <= 32 {
-		// The little shadow crosses from the east as she calls out.
+	if n >= 8 && n <= 32 {
+		// After the threat, the shadow flies into the lady's face.
 		sms.SetSprite(4, 188-n-n, 101, shade)
 	} else if n == 33 {
 		sms.HideSprite(4)
@@ -280,8 +363,7 @@ func chamberScene(x, y uint8, entering bool) {
 			sms.HideSprite(i)
 		}
 		sms.SetSpriteCount(32)
-	} else if n > 80 {
-		sms.RestoreMapTile(21, n-69, ChamberMap)
+		talking = false
 	}
 }
 
@@ -513,6 +595,14 @@ func dialogue(position uint16, facing, remaining uint8) bool {
 		}
 		talking = true
 		cursor = 0
+	} else if currentRoom == chamberRoom {
+		// Consume both buttons through the last pose, including held casts.
+		if pressed && cursor == lineWidth && panel != restore {
+			panel = panel + speechSize
+			clearing = panel != restore
+			cursor = 0
+		}
+		return true
 	} else if pressed && cursor == lineWidth {
 		if panel == 0 {
 			panel = lineWidth
@@ -530,22 +620,28 @@ func dialogue(position uint16, facing, remaining uint8) bool {
 		}
 		cursor = 0
 	}
-	if cursor < lineWidth {
+	if cursor == lineWidth {
+		return true
+	}
+	// Test the panel once per pair. The gate can also upload a letter
+	// pattern during this update.
+	if panel == restore {
 		for i := uint8(0); i < 2; i++ {
-			if panel == restore {
-				if currentRoom == dungeonRoom {
-					sms.RestoreMapTile(21, 2+cursor, DungeonMap)
-				} else {
-					sms.RestoreMapTile(21, 2+cursor, Village)
-				}
+			if currentRoom == dungeonRoom {
+				sms.RestoreMapTile(21, 2+cursor, DungeonMap)
 			} else {
-				sms.SetBackgroundTile(21, 2+cursor, glyphBase+uint16(lines[panel+uint16(cursor)]))
+				sms.RestoreMapTile(21, 2+cursor, Village)
 			}
 			cursor++
 		}
-		if panel == restore && cursor == lineWidth {
+		if cursor == lineWidth {
 			talking = false
 		}
+	} else {
+		at := panel + uint16(cursor)
+		sms.SetBackgroundTile(21, 2+cursor, glyphBase+uint16(lines[at]))
+		sms.SetBackgroundTile(21, 3+cursor, glyphBase+uint16(lines[at+1]))
+		cursor = cursor + 2
 	}
 	return true
 }
@@ -935,7 +1031,7 @@ func walk(position uint16) {
 		}
 		drawCast(x, y)
 		if currentRoom == chamberRoom {
-			chamberScene(x, y, show)
+			chamberScene(show)
 			if phase == 16 {
 				sms.UploadTile(hem, VillageTiles, hem-3)
 			}

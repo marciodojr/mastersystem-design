@@ -181,6 +181,21 @@ func TestGrimoiresBanked(t *testing.T) {
 	fruitTaken := false
 	tabletRead, passage := false, false
 	possessed := false
+	speeches := [][3]string{
+		{"LADY", "AT LAST THE SON OF VELIS HAS", "RETURNED AFTER SO MANY YEARS"},
+		{"TRAVELER", "I HAVE JUST RECEIVED", "MY GRIMOIRE"},
+		{"TRAVELER", "AND I AM IN SEARCH", "OF MY PAST"},
+		{"DEMON", "YOU FOOLISH TRAVELER", "HA  HA  HA"},
+		{"DEMON", "IT SEEMS YOU HAVE COME", "SEEKING YOUR OWN END"},
+		{"DEMON", "NO ONE WHO HAS ENTERED THIS", "ROOM HAS EVER LEFT ALIVE"},
+	}
+	speech := -1
+	centeredGlyph := func(line string, col int) int {
+		if i := col - (28-len(line))/2; i >= 0 && i < len(line) && line[i] != ' ' {
+			return 98 + int(line[i]-'A')
+		}
+		return 97
+	}
 	for y := 3; y <= 10; y++ {
 		for x := 8; x <= 23; x++ {
 			c := maps[chamber].Scenery[y][x]
@@ -299,6 +314,13 @@ func TestGrimoiresBanked(t *testing.T) {
 				if room == village && row == 14 && (col == 15 || col == 16) {
 					cell.Tile = water + col - 15
 				}
+				if room == chamber && speech >= 0 && row >= 21 && col >= 2 && col < 30 {
+					glyph := centeredGlyph(speeches[speech][row-21], col-2)
+					checkRoomPixels(t, machine, row, col, func(i int) byte {
+						return colors[0][project.Tiles.Tiles[glyph][i]]
+					})
+					continue
+				}
 				var overlayInk tile.Tile
 				if scenery != nil && scenery[row][col] != nil {
 					overlay := *scenery[row][col]
@@ -351,6 +373,15 @@ func TestGrimoiresBanked(t *testing.T) {
 						}
 					}
 					if room == chamber {
+						// The shadow first appears with the demon's own words.
+						if speech >= 3 {
+							dx, dy := col*8+pixel%8-172, row*8+pixel/8-101
+							if dx >= 0 && dx < 8 && dy >= 0 && dy < 8 {
+								if ink := project.Tiles.Tiles[326][dy*8+dx]; ink != 0 {
+									return colors[1][ink]
+								}
+							}
+						}
 						start, left, top, width := 322, 116, 104, 16
 						if possessed {
 							start, left, top, width = 333, 112, 88, 24
@@ -404,6 +435,9 @@ func TestGrimoiresBanked(t *testing.T) {
 				t.Logf("destination room=%d visible on frame %d of press", room, i+1)
 				check(col*8, row*8, pose)
 				advanceRoom(t, machine, key, 24)
+				if room == chamber {
+					speech = 0
+				}
 				check(col*8, row*8, pose)
 				advanceRoom(t, machine, 0, 4)
 				return
@@ -492,11 +526,8 @@ func TestGrimoiresBanked(t *testing.T) {
 	readPanel := func(line string) {
 		t.Helper()
 		for col := 0; col < 28; col++ {
-			glyph := 0
-			if i := col - (28-len(line))/2; i >= 0 && i < len(line) && line[i] != ' ' {
-				glyph = int(line[i]-'A') + 1
-			}
-			checkRoomPixels(t, machine, 21, col+2, func(pixel int) byte { return colors[0][project.Tiles.Tiles[97+glyph][pixel]] })
+			glyph := centeredGlyph(line, col)
+			checkRoomPixels(t, machine, 21, col+2, func(pixel int) byte { return colors[0][project.Tiles.Tiles[glyph][pixel]] })
 		}
 	}
 	press := func() {
@@ -721,7 +752,7 @@ func TestGrimoiresBanked(t *testing.T) {
 			move(input.ButtonUp, 1, 5, 7, "north0")
 		}
 		transfer(input.ButtonUp, chamber, 15, 20, "north0")
-		// Watch a full draft from the stairs before approaching.
+		// The greeting waits at the stair even while the hem stirs.
 		lifts := 0
 		for range 64 {
 			advanceRoom(t, machine, 0, 1)
@@ -733,17 +764,21 @@ func TestGrimoiresBanked(t *testing.T) {
 			t.Fatalf("hem raised for %d frames", lifts)
 		}
 		check(120, 160, "north0")
-		advanceRoom(t, machine, input.ButtonUp, 24)
-		advanceRoom(t, machine, 0, 16)
-		for col, letter := range "GO BACK" {
-			glyph := 97
-			if letter != ' ' {
-				glyph += int(letter-'A') + 1
-			}
-			checkRoomPixels(t, machine, 21, 12+col, func(pixel int) byte {
-				return colors[0][project.Tiles.Tiles[glyph][pixel]]
-			})
+		// Walking, casting and holding the advance button cannot skip pages.
+		advanceRoom(t, machine, input.ButtonDown, 16)
+		advanceRoom(t, machine, input.Button2, 12)
+		check(120, 160, "north0")
+		for page := 1; page < len(speeches); page++ {
+			advanceRoom(t, machine, input.Button1, 40)
+			advanceRoom(t, machine, 0, 4)
+			speech = page
+			check(120, 160, "north0")
 		}
+		advanceRoom(t, machine, 0, 64)
+		check(120, 160, "north0")
+		speech = -1
+		advanceRoom(t, machine, input.Button1, 8)
+		advanceRoom(t, machine, 0, 36)
 		// Check every opaque pixel of the flying shadow and the changing face.
 		checkSprite := func(slot, x, y int) {
 			t.Helper()
@@ -760,13 +795,15 @@ func TestGrimoiresBanked(t *testing.T) {
 				}
 			}
 		}
-		checkSprite(326, 158, 101)
+		checkSprite(326, 160, 101)
 		advanceRoom(t, machine, 0, 24)
 		checkSprite(327, 116, 96)
 		checkSprite(328, 124, 96)
 		advanceRoom(t, machine, 0, 56)
 		possessed = true
-		check(120, 136, "north0")
+		check(120, 160, "north0")
+		// Control returns on the stair. The approach cannot replay the scene.
+		move(input.ButtonUp, 3, 17, 15, "north0")
 		cast()
 		check(120, 136, "north0")
 		move(input.ButtonDown, 3, 20, 15, "south0")

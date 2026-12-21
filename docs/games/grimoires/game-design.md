@@ -10,7 +10,7 @@ This top-down action RPG for the Sega Master System has one guiding rule. **Ever
 
 ## Progress across releases
 
-In the current build, a [bellringer](../../../romkit/examples/grimoires/README.md#meet-the-bellringer) remembers a single toll from the ruins. The [lady at the curtain](../../milestones/128-lady-at-curtain.md) tries to warn the traveler before a demon possesses her. The [v1.20.0 roadmap](../../roadmaps/v1.20.0.md) reserves the first fight and the Wind reveal for the next two milestones. The second page is now [playable in the ruins](../../../romkit/examples/grimoires/README.md#recover-the-wind-page). It records what one toll asks and what two mean in reply. On the return trip, [Wind pushes the moths](../../../romkit/examples/grimoires/README.md#pass-the-dungeon-patrols) from twice the range of Light.
+In the current build, a [bellringer](../../../romkit/examples/grimoires/README.md#meet-the-bellringer) remembers a single toll from the ruins. The [lady at the curtain](../../milestones/128-lady-at-curtain.md) recognizes the traveler as the son of Velis before a demon possesses her. The [v1.20.0 roadmap](../../roadmaps/v1.20.0.md) reserves the first fight and the Wind reveal for the next two milestones. The second page is now [playable in the ruins](../../../romkit/examples/grimoires/README.md#recover-the-wind-page). It records what one toll asks and what two mean in reply. On the return trip, [Wind pushes the moths](../../../romkit/examples/grimoires/README.md#pass-the-dungeon-patrols) from twice the range of Light.
 
 In [v1.16.0](../../releases/v1.16.0.md) the traveler can uncover a hidden room after reading the tablet and discover a mural of Velis.
 
@@ -111,7 +111,9 @@ In the released game, the [hidden chamber](../../milestones/97-hidden-chamber.md
 
 ### The lady at the curtain
 
-A heavy [curtain](art/environments/curtain/README.md) covers the mural. Three steps up the aisle, the [lady](art/characters/lady/README.md) calls out `GO BACK`. A [lower-class demon](art/creatures/lesser-shadow/README.md) flies into her face. Her dress darkens, she doubles in height and she clenches her fists. The traveler can still retreat down the stairs. Re-entering starts the scene again.
+A heavy [curtain](art/environments/curtain/README.md) covers the mural. On entry the [lady](art/characters/lady/README.md) greets the traveler as the son of Velis. He tells her about his new grimoire and his search for his past. A [lower-class demon](art/creatures/lesser-shadow/README.md) appears beside her, laughs and tells him no one has ever left this room alive.
+
+The [conversation](../../milestones/128-lady-at-curtain.md#chamber-dialogue) waits for a fresh Button 1 press on each page. When the last page closes, the demon flies into the lady’s face. Her dress darkens, she doubles in height and she clenches her fists. Control returns on the stair. The traveler can leave safely. Re-entering starts the conversation again.
 
 The planned fight begins with a charge. When she stops, her shadow keeps moving. That is the traveler’s chance to [cast Light on the demon](../../roadmaps/v1.20.0.md#129-drive-out-the-demon) and free her.
 
@@ -151,7 +153,7 @@ The village theme keeps time while the fountain fades with distance. Pickup and 
 
 ## Cartridge and verification
 
-Grimoires now selects [64 KiB](../../rom-development/20-go-rom-contract.md#cartridge-selection). The [chamber build](../../milestones/128-lady-at-curtain.md#cartridge-and-timing) has 4,642 fixed bytes and 45 background slots free. The [earlier four-room build](../../milestones/98-return-journey.md) had 10,377 fixed bytes free. The following figures track earlier releases.
+Grimoires now selects [64 KiB](../../rom-development/20-go-rom-contract.md#cartridge-selection). The [chamber build](../../milestones/128-lady-at-curtain.md#cartridge-and-timing) has 2,360 fixed bytes and 45 background slots free. The [earlier four-room build](../../milestones/98-return-journey.md) had 10,377 fixed bytes free. The following figures track earlier releases.
 
 - Start with the fixed 32 KiB cartridge. The [released opening](../../releases/v1.12.0.md) left 13,245 bytes free. The [playable crossing](../../milestones/78-forest-crossing.md) left 9,060 bytes free. The [forest puzzle](../../milestones/79-forest-trail.md) left 8,203 bytes free. Widening the crossing leaves 7,997 bytes free. A [third screen with shared art](../../milestones/80-round-trip.md#cartridge-and-dungeon-budget) leaves 4,918 bytes for dungeon code and new assets. The [authored third room](../../milestones/82-ruined-chamber.md) leaves 3,410 bytes before adding the crossing. The [connected rooms](../../milestones/83-forest-ruins.md) leave 2,512 bytes. The [stepping stones](../../milestones/84-stepping-stones.md) leave 1,920 bytes. The ruins ambience and [tablet dialogue](../../milestones/85-tablet.md) leave 1,128 bytes. [Compact environment grids](../../milestones/88-cartridge-layout.md) bring the available space to 3,430 bytes before the first encounter.
 - Use 32 × 24 tile rooms, shared patterns and two palette slots. Keep story flags and interactions in [game code](../../../romkit/examples/grimoires/cmd/main.go). Author artwork, collision and placements in [Map](../../guides/smsengine-workspace.md#switch-or-create-rooms).

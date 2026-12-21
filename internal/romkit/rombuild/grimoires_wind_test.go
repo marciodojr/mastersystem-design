@@ -156,7 +156,22 @@ func TestGrimoiresWindPage(t *testing.T) {
 	tap(x)
 	tile(3, 7, 204)
 	press(z, 24, 6)
-	press(up, 24, 28)
+	// A press while the greeting is appearing must not skip it. Holding
+	// Z to advance once must not turn the selected spell back to Light.
+	press(up, 5, 1)
+	press(z, 48, 6)
+	text(21, 14, "LADY")
+	text(0, 5, "WIND ")
+	press(z, 48, 6)
+	text(21, 12, "TRAVELER")
+	for range 4 {
+		tap(z)
+	}
+	text(21, 13, "DEMON")
+	text(23, 4, "ROOM HAS EVER LEFT ALIVE")
+	// Hold X through the closing animation. It must not queue a gust.
+	press(z, 8, 0)
+	press(x, 80, 6)
 	text(0, 5, "WIND ")
 	press(down, 24, 28)
 	text(0, 5, "WIND ")

@@ -14,7 +14,7 @@ All three poses use palette 1, Slate roofs. Anchor the center of the hem at (124
 
 | Pose | Size | Project slots | Screen origin | Hold |
 |---|---|---|---|---|
-| [Lady](recipe.json) | 16 × 16 | 322–325 | (116, 104) | On entry and through update 32 after approach |
+| [Lady](recipe.json) | 16 × 16 | 322–325 | (116, 104) | Throughout the conversation and through update 32 after the text clears |
 | [Possession](animations/possession/turn.json) | 16 × 24 | 327–332 | (116, 96) | Updates 33–48 |
 | [Possessed lady](animations/possession/possessed.json) | 24 × 32 | 333–344 | (112, 88) | Update 49 until departure |
 
