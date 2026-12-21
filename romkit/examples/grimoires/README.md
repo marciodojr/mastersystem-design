@@ -49,7 +49,7 @@ Use the **D-pad** or **arrow keys** to walk. Tap a direction to face an object, 
 1. **Village.** [Meet the keeper](#meet-the-keeper) north of the fountain. Visit the western pedestal to [learn Light](#learn-light). For the tablet-first route, walk east along the road below the arch without casting there.
 2. **Forest.** [Clear the roots](#open-the-forest-trail) with Light. Continue east to the blue arch. Turn north at the single step and hold Up to [enter the ruins](#enter-the-ruins).
 3. **Ruins.** Walk east to the star and [cast Light](#cross-the-broken-floor). Cross the stones and walk north between the torches to [read the tablet](#read-the-tablet). Press Z again to close it. Look just to its right for a [second page](#recover-the-wind-page).
-4. **Return.** [Clear the crossing with Wind](#pass-the-dungeon-patrols) or wait for the bridge moth to pass. Optionally [look for the hidden chamber](#find-the-hidden-chamber). Leave through the west opening and walk south and west to the village. Speak to the keeper. If the gate is still dark, cast Light just below it and speak to the keeper again.
+4. **Return.** [Clear the crossing with Wind](#pass-the-dungeon-patrols) or wait for the bridge moth to pass. Optionally [look for the hidden chamber](#find-the-hidden-chamber). Leave through the west opening and walk south and west to the village. You can [answer the bell](#answer-the-bell) on your way to the keeper. Speak to the keeper. If the gate is still dark, cast Light just below it and speak to the keeper again.
 5. **Restart** in the emulator toolbar to begin with an empty inventory, the roots in place and the floor broken again.
 
 ## Meet the bellringer
@@ -58,7 +58,23 @@ Look for the small red roof between the hall and the eastern arch. The bellringe
 
 ![The bell and the bareheaded bellringer to the left of the arch](../../../docs/images/grimoires-bell.png)
 
-You can [hear his story](../../../docs/milestones/125-bellringer.md) before or after the ceremony, or go straight to the forest. The rope is cut. The bell stays silent in this build.
+You can [hear his story](../../../docs/milestones/125-bellringer.md) before or after the ceremony, or go straight to the forest. The cut rope keeps the village silent. The [second page](#recover-the-wind-page) explains the signal.
+
+## Answer the bell
+
+You can send a reply before or after meeting the bellringer or entering the hidden chamber. You can also finish the keeper’s story without touching the bell.
+
+<details>
+<summary>How to send the reply and find the bellringer</summary>
+
+1. After learning Wind, stand just below the bell on either half of the cut rope at (21, 13) or (22, 13). If you have Light selected, stand still and hold **Z** until the label changes to **Wind**. Release **Z**.
+2. Tap **X**. Listen for a toll and look for one white star above the roof. It stays there until you answer, even if you leave the village or lose a life.
+3. Release **X** and tap it again after the gust ends. A second star appears and the bellringer walks south to the road. Follow him, face north at (24, 16) and press **Z**. His first two lines explain the cut rope.
+4. If you have already rescued the lady, stand below her at (18, 15) or (19, 15), face north and press **Z**. If you sent the reply first, listen when the demon escapes.
+
+[Watch the reply](../../../docs/milestones/131-answer-the-bell.md) or preview the toll in **Sound → Bell**. Starting a new game clears both stars and returns the bellringer to the cottage.
+
+</details>
 
 ## Walk to the forest
 

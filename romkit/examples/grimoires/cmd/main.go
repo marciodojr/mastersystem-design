@@ -133,7 +133,9 @@ func roomAudio(x, y uint8) {
 const (
 	keeper      = 10*columns + 16
 	bellringer  = 12*columns + 24
-	glyphBase   = 97 // space followed by A–Z
+	roadside    = 15*columns + 24
+	ringerSlot  = 155 // Two unused video slots below the sprite limit.
+	glyphBase   = 97  // space followed by A–Z
 	lineWidth   = 28
 	hint        = 2 * lineWidth
 	early       = 3 * lineWidth
@@ -147,7 +149,11 @@ const (
 	cutRope     = 11 * lineWidth
 	callLine    = 12 * lineWidth
 	replyLine   = 13 * lineWidth
-	signal      = 14 * lineWidth
+	confession  = 14 * lineWidth
+	request     = 15 * lineWidth
+	safe        = 16 * lineWidth
+	heard       = 17 * lineWidth
+	signal      = heard + lineWidth
 	greeting    = signal + speechSize
 	speechSize  = 3 * lineWidth // Speaker and two lines of speech.
 	taunt       = greeting + 3*speechSize
@@ -197,6 +203,14 @@ var lines = [restore]uint8{
 	0, 15, 14, 5, 0, 1, 19, 11, 19, 0, 9, 6, 0, 20, 8, 5, 0, 3, 8, 9, 12, 4, 0, 3, 1, 13, 5, 0,
 	// TWO SAY THE CHILD IS SAFE
 	0, 20, 23, 15, 0, 19, 1, 25, 0, 20, 8, 5, 0, 3, 8, 9, 12, 4, 0, 9, 19, 0, 19, 1, 6, 5, 0, 0,
+	// I CUT THE ROPE
+	0, 0, 0, 0, 0, 0, 0, 9, 0, 3, 21, 20, 0, 20, 8, 5, 0, 18, 15, 16, 5, 0, 0, 0, 0, 0, 0, 0,
+	// THE KEEPER ASKED ME TO
+	0, 0, 0, 20, 8, 5, 0, 11, 5, 5, 16, 5, 18, 0, 1, 19, 11, 5, 4, 0, 13, 5, 0, 20, 15, 0, 0, 0,
+	// NOW THEY KNOW YOU ARE SAFE
+	0, 14, 15, 23, 0, 20, 8, 5, 25, 0, 11, 14, 15, 23, 0, 25, 15, 21, 0, 1, 18, 5, 0, 19, 1, 6, 5, 0,
+	// I HEARD YOUR TWO RINGS
+	0, 0, 0, 9, 0, 8, 5, 1, 18, 4, 0, 25, 15, 21, 18, 0, 20, 23, 15, 0, 18, 9, 14, 7, 19, 0, 0, 0,
 
 	// LADY
 	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12, 1, 4, 25, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -267,6 +281,9 @@ var hasWind bool
 var learningWind bool
 var windSelected bool
 var turning uint8
+var tolls uint8
+var ringing bool
+var confessed bool
 var revealed bool
 var readTablet bool
 var flash uint8
@@ -324,7 +341,11 @@ func chamberSpeech() {
 			at := panel + uint16(cursor)
 			sms.SetBackgroundTile(21, col, glyphBase+uint16(lines[at]))
 			sms.SetBackgroundTile(22, col, glyphBase+uint16(lines[at+lineWidth]))
-			sms.SetBackgroundTile(23, col, glyphBase+uint16(lines[at+2*lineWidth]))
+			bottom := at + 2*lineWidth
+			if panel == signal && tolls == 2 {
+				bottom = heard + uint16(cursor)
+			}
+			sms.SetBackgroundTile(23, col, glyphBase+uint16(lines[bottom]))
 		}
 		cursor++
 	}
@@ -648,9 +669,33 @@ func escape() {
 	fleeing++
 }
 
+// The two stars use the page and moth sprites, both free in the village.
+// On the second toll the bellringer steps south, one pixel per update.
+// Reentering the village restores his destination without replaying the walk.
+func drawReply() {
+	sms.SetSprite(2, 21*8, 9*8, spark)
+	if tolls == 2 {
+		if flash == 24 || !ringing {
+			sms.SetSprite(4, 22*8, 9*8, spark)
+			sms.SetBackgroundTile(11, 24, 0)
+			sms.SetBackgroundTile(12, 24, 2)
+			sms.SetSpriteCount(10)
+		}
+		y := uint8(15 * 8)
+		if ringing {
+			y = y + 1 - flash
+		}
+		sms.SetSprite(8, 24*8, y-8, ringerSlot)
+		sms.SetSprite(9, 24*8, y, ringerSlot+1)
+	}
+	if flash == 1 {
+		ringing = false
+	}
+}
+
 func drawCast(x, y uint8) {
 	if flash == 0 {
-		if currentRoom == chamberRoom {
+		if currentRoom == chamberRoom || currentRoom == villageRoom && tolls == 2 {
 			sms.HideSprite(5)
 			sms.HideSprite(6)
 			sms.HideSprite(7)
@@ -682,7 +727,7 @@ func drawCast(x, y uint8) {
 	} else {
 		sms.HideSprite(7)
 	}
-	if currentRoom != chamberRoom {
+	if currentRoom != chamberRoom && !(currentRoom == villageRoom && tolls == 2) {
 		sms.SetSpriteCount(8)
 	}
 	advanceCast()
@@ -720,10 +765,21 @@ func interact(position uint16, facing uint8) bool {
 		panel = tabletLine
 		return true
 	}
+	if currentRoom == chamberRoom && rescued && facing == north && position-(15*columns+18) < 2 {
+		panel = signal
+		return true
+	}
 	if currentRoom != villageRoom {
 		return false
 	}
-	if position == bellringer+columns && facing == north {
+	if facing == north && tolls == 2 && position == roadside+columns {
+		panel = confession
+		if confessed {
+			panel = safe
+		}
+		return true
+	}
+	if position == bellringer+columns && facing == north && tolls < 2 {
 		panel = bellHint
 		return true
 	}
@@ -824,7 +880,7 @@ func dialogue(position uint16, facing, remaining uint8) bool {
 	freshCast := cast && !castHeld
 	castHeld = cast
 	if !talking {
-		if opening != 0 {
+		if opening != 0 || ringing {
 			return true
 		}
 		// Consume presses while walking or casting. Starting a conversation
@@ -838,6 +894,13 @@ func dialogue(position uint16, facing, remaining uint8) bool {
 			flash = 24
 			castStep = 0
 			if windSelected {
+				// Stand directly below either half of the cut rope.
+				if currentRoom == villageRoom && position-(13*columns+21) < 2 && tolls < 2 {
+					tolls++
+					ringing = true
+					sms.PlayCue(BellToll)
+					return true
+				}
 				sms.PlayCue(WindCast)
 				// The three carpet tiles at the head of the aisle.
 				if currentRoom == chamberRoom && rescued && !curtainOpen && position-(13*columns+14) < 3 {
@@ -889,6 +952,9 @@ func dialogue(position uint16, facing, remaining uint8) bool {
 		}
 		talking = true
 		cursor = 0
+		if currentRoom == chamberRoom {
+			return true
+		}
 	} else if currentRoom == chamberRoom {
 		// Consume both buttons through the last pose, including held casts.
 		if pressed && cursor == lineWidth && panel != restore {
@@ -914,6 +980,9 @@ func dialogue(position uint16, facing, remaining uint8) bool {
 			panel = gateHint
 		} else if panel == bellHint {
 			panel = cutRope
+		} else if panel == confession {
+			panel = request
+			confessed = true
 		} else if panel == callLine {
 			panel = replyLine
 		} else {
@@ -972,6 +1041,14 @@ func passable(cell uint16) bool {
 			return true
 		}
 		return sms.EnvironmentFlags(Trees, cell)&solid == 0
+	}
+	if tolls == 2 {
+		if cell == bellringer {
+			return true
+		}
+		if cell == roadside {
+			return false
+		}
 	}
 	return sms.EnvironmentFlags(Terrain, cell)&solid == 0
 }
@@ -1337,6 +1414,10 @@ func walk(position uint16) {
 			if currentRoom == dungeonRoom {
 				sms.SetSprite(4, 16*8, bridgeY, wing(bridgeFlight, bridgeStun))
 			}
+		} else if currentRoom == villageRoom && tolls != 0 {
+			if ringing || show {
+				drawReply()
+			}
 		} else if hasLight {
 			sms.HideSprite(2)
 		} else {
@@ -1589,6 +1670,9 @@ func main() {
 	for pattern := uint16(0); pattern < count; pattern++ {
 		sms.UploadTile(pattern, VillageTiles, pattern)
 	}
+	// The bellringer's four colors have the same indices in both palettes.
+	sms.UploadTile(ringerSlot, VillageTiles, 319)
+	sms.UploadTile(ringerSlot+1, VillageTiles, 320)
 	for i := uint16(0); i < 4; i++ {
 		sms.UploadTile(ladySlot+i, VillageTiles, ladySheet+i)
 	}

@@ -59,3 +59,5 @@ const Battle = _smsAssetTypes.Effect(24)
 const LightHit = _smsAssetTypes.Effect(25)
 
 const MuralMap = _smsAssetTypes.Tilemap(26)
+
+const BellToll = _smsAssetTypes.Effect(27)

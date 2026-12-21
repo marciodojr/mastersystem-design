@@ -12,4 +12,4 @@ ImageGen produced the approved study. The PNG SHA-256 was `eb362ee889d6762b9b493
 
 The [SMS Engine recipe](recipe.json) uses Village daylight, slot 0, and 336 local corrections at 16 × 24 pixels. The automatic reduction blended the rope into the parchment. The corrections clear the background and separate the roof, rim and strands. See the [native game image](../../../../../images/grimoires-bell.png).
 
-The **Signal bell** sheet occupies slots 313–318, tile IDs 314–319. Place it on scenery at columns 21–22, rows 10–12, counting from zero. The feet on row 12 block movement. Keep the lane on row 11 open and the letters on the stone arch clear. This approval covers the stationary bell.
+The **Signal bell** sheet occupies slots 313–318, tile IDs 314–319. Place it on scenery at columns 21–22, rows 10–12, counting from zero. The feet on row 12 block movement. Keep the lane on row 11 open and the letters on the stone arch clear. This approval covers the stationary bell. Each toll in the [reply](../../../../../milestones/131-answer-the-bell.md) places an existing spell spark above the roof.
