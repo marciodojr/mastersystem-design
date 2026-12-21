@@ -368,6 +368,25 @@ func checkPageAudio(t *testing.T, rom []byte, project rombuild.Manifest) {
 	hold(up, 7*8)
 	hold(talk, 32)
 	hold(talk, 32)
+	tablet := bytes.Clone(buttons)
+	// The sentries cannot touch the traveler here. Compare the pickup
+	// and cast against standing on the same square, one row below the page.
+	hold(right, 8)
+	hold(up, 8)
+	windPickup := len(buttons)
+	hold(talk, 40)
+	hold(talk, 32)
+	hold(talk, 32)
+	hold(talk, 8) // Examine the empty space again.
+	hold(talk, 36)
+	windCast := len(buttons)
+	hold(cast, 40)
+	windTrip := trace()
+	for i := windPickup; i < len(buttons); i++ {
+		buttons[i] = idle
+	}
+	windScore := trace()
+	buttons = tablet
 	hold(down, 6*8)
 	hold(left, 17*8)
 	hold(up, 11*8)
@@ -489,9 +508,28 @@ func checkPageAudio(t *testing.T, rom []byte, project rombuild.Manifest) {
 			t.Fatalf("fruit PSG update %d: got %x, want %x", i+60, writes, fruitScore[i])
 		}
 	}
-	overlay(reference, pickup, []note{
+	page := []note{
 		{4, 170, 4}, {4, 143, 4}, {4, 113, 4}, {6, 85, 5}, {6, 85, 8}, {6, 85, 11}, {6, 85, 14},
-	})
+	}
+	overlay(reference, pickup, page)
+	overlay(windScore, windPickup, page)
+	// Wind uses only the noise channel. A held cast must leave the
+	// three tones uninterrupted and return to the ruins after 24 updates.
+	noise := []byte{
+		12, 12, 12, 8, 8, 8, 6, 6, 6, 7, 7, 7,
+		9, 9, 9, 9, 11, 11, 11, 11, 14, 14, 14, 14,
+	}
+	for i, writes := range windTrip {
+		want := windScore[i]
+		frame := i + 60 - windCast
+		if frame >= 0 && frame < len(noise) {
+			if len(writes) < 10 || !bytes.Equal(writes[:9], want[:9]) || writes[len(writes)-1] != 0xf0|noise[frame] {
+				t.Fatalf("Wind frame %d: %x, backing track %x", frame, writes, want)
+			}
+		} else if !bytes.Equal(writes, want) {
+			t.Fatalf("Wind route update %d: got %x, want %x", i+60, writes, want)
+		}
+	}
 	light := []note{
 		{2, 214, 7}, {2, 170, 6}, {2, 143, 5}, {2, 107, 5}, {4, 85, 4}, {3, 107, 7}, {3, 71, 8}, {3, 85, 10}, {3, 71, 13},
 	}

@@ -16,6 +16,7 @@ const (
 	spawn       = 1
 
 	pagePattern = 82
+	windPattern = 321
 	pageRow     = 12
 	pageColumn  = 8
 
@@ -144,8 +145,13 @@ const (
 	rescue      = 9 * lineWidth
 	bellHint    = 10 * lineWidth
 	cutRope     = 11 * lineWidth
-	restore     = 12 * lineWidth
+	callLine    = 12 * lineWidth
+	replyLine   = 13 * lineWidth
+	restore     = 14 * lineWidth
 	tablet      = 9*columns + 24
+	windRow     = 9
+	windColumn  = 25
+	windPage    = windRow*columns + windColumn
 
 	pedestal    = (pageRow+1)*columns + pageColumn
 	gatePattern = 64
@@ -157,7 +163,7 @@ const (
 	embers      = 133
 )
 
-var lines = [336]uint8{
+var lines = [restore]uint8{
 	// TAKE THIS GRIMOIRE
 	0, 0, 0, 0, 0, 20, 1, 11, 5, 0, 20, 8, 9, 19, 0, 7, 18, 9, 13, 15, 9, 18, 5, 0, 0, 0, 0, 0,
 	// EVERY PAGE IS BLANK
@@ -182,6 +188,10 @@ var lines = [336]uint8{
 	15, 14, 5, 0, 18, 9, 14, 7, 0, 3, 1, 13, 5, 0, 6, 18, 15, 13, 0, 20, 8, 5, 0, 18, 21, 9, 14, 19,
 	// OUR ROPE WAS ALREADY CUT
 	0, 0, 15, 21, 18, 0, 18, 15, 16, 5, 0, 23, 1, 19, 0, 1, 12, 18, 5, 1, 4, 25, 0, 3, 21, 20, 0, 0,
+	// ONE ASKS IF THE CHILD CAME
+	0, 15, 14, 5, 0, 1, 19, 11, 19, 0, 9, 6, 0, 20, 8, 5, 0, 3, 8, 9, 12, 4, 0, 3, 1, 13, 5, 0,
+	// TWO SAY THE CHILD IS SAFE
+	0, 20, 23, 15, 0, 19, 1, 25, 0, 20, 8, 5, 0, 3, 8, 9, 12, 4, 0, 9, 19, 0, 19, 1, 6, 5, 0, 0,
 }
 
 // Update a few cells per frame so the score and ambient animations keep going.
@@ -192,6 +202,10 @@ var hasBook bool
 var held bool
 var castHeld bool
 var hasLight bool
+var hasWind bool
+var learningWind bool
+var windSelected bool
+var turning uint8
 var revealed bool
 var readTablet bool
 var flash uint8
@@ -199,22 +213,29 @@ var litLetters uint16
 
 // Six four-frame poses. The side sparks rise from the shoulders and
 // remain visible when the arch covers the star above the traveler.
-var lightStep uint8
+var castStep uint8
 var lightCore = [6]uint8{glint, star, spark, burst, star, embers}
 var lightSides = [6]uint8{glint, glint, star, spark, star, glint}
 var lightSpread = [6]uint8{6, 8, 10, 12, 13, 14}
 var lightRise = [6]uint8{2, 4, 6, 8, 10, 12}
+var windSpread = [6]uint8{6, 11, 18, 27, 37, 48}
+var windRise = [6]uint8{5, 9, 12, 11, 7, 4}
 
-func drawLight(x, y uint8) {
+func drawCast(x, y uint8) {
 	if flash == 0 {
 		sms.SetSpriteCount(5)
 		return
 	}
-	spread := lightSpread[lightStep]
-	rise := lightRise[lightStep]
-	side := lightSides[lightStep]
-	if y >= 16 {
-		sms.SetSprite(5, x, y-16, lightCore[lightStep])
+	spread := lightSpread[castStep]
+	rise := lightRise[castStep]
+	side := lightSides[castStep]
+	if windSelected {
+		spread = windSpread[castStep]
+		rise = windRise[castStep]
+		side = pagePattern
+		sms.HideSprite(5)
+	} else if y >= 16 {
+		sms.SetSprite(5, x, y-16, lightCore[castStep])
 	} else {
 		sms.HideSprite(5)
 	}
@@ -229,24 +250,36 @@ func drawLight(x, y uint8) {
 		sms.HideSprite(7)
 	}
 	sms.SetSpriteCount(8)
-	advanceLight()
+	advanceCast()
 }
 
-func advanceLight() {
+func advanceCast() {
 	flash--
 	if flash&3 == 0 {
-		lightStep++
+		castStep++
 	}
 }
 
 func interact(position uint16, facing uint8) bool {
 	if currentRoom == dungeonRoom {
-		if position != tablet+columns || facing != north {
+		if facing != north {
+			return false
+		}
+		if position == windPage+columns && readTablet && !hasWind {
+			hasWind = true
+			learningWind = true
+			sms.RestoreMapTile(windRow, windColumn, DungeonMap)
+			sms.PlayCue(PageChime)
+			panel = callLine
+			return true
+		}
+		if position != tablet+columns {
 			return false
 		}
 		if !readTablet {
 			// The lintel glows, but only Light can open the passage.
 			sms.SetBackgroundTile(2, 7, 203)
+			sms.SetBackgroundTile(windRow, windColumn, pagePattern)
 			readTablet = true
 		}
 		panel = tabletLine
@@ -326,6 +359,28 @@ func revealTrail() {
 	sms.SetBackgroundTile(trailRow, trailColumn+1, 4)
 }
 
+const turnFrames = 24
+
+func restoreSpell() {
+	// Both names use I in the second cell. Skip that write on page turns.
+	sms.SetBackgroundTile(0, 6, glyphBase+9)
+	drawSpell()
+}
+
+func drawSpell() {
+	if windSelected {
+		sms.SetBackgroundTile(0, 5, glyphBase+23) // WIND
+		sms.SetBackgroundTile(0, 7, glyphBase+14)
+		sms.SetBackgroundTile(0, 8, glyphBase+4)
+		sms.SetBackgroundTile(0, 9, glyphBase)
+	} else {
+		sms.SetBackgroundTile(0, 5, glyphBase+12) // LIGHT
+		sms.SetBackgroundTile(0, 7, glyphBase+7)
+		sms.SetBackgroundTile(0, 8, glyphBase+8)
+		sms.SetBackgroundTile(0, 9, glyphBase+20)
+	}
+}
+
 func dialogue(position uint16, facing, remaining uint8) bool {
 	down := sms.Button1Pressed()
 	pressed := down && !held
@@ -334,14 +389,21 @@ func dialogue(position uint16, facing, remaining uint8) bool {
 	freshCast := cast && !castHeld
 	castHeld = cast
 	if !talking {
-		if remaining != 0 {
+		// Consume presses while walking or casting. Starting a conversation
+		// on top of a spell would also contend for the same video update.
+		if remaining != 0 || flash != 0 {
+			turning = 0
 			return false
 		}
-		// Sample every press, but never queue a cast during the animation.
-		if freshCast && hasLight && flash == 0 {
-			sms.PlayCue(LightCast)
+		if freshCast && hasLight {
+			turning = 0
 			flash = 24
-			lightStep = 0
+			castStep = 0
+			if windSelected {
+				sms.PlayCue(WindCast)
+				return false
+			}
+			sms.PlayCue(LightCast)
 			if currentRoom == forestRoom {
 				if !trailOpen && nearTrail(position) {
 					pendingReveal = revealRoots
@@ -362,6 +424,19 @@ func dialogue(position uint16, facing, remaining uint8) bool {
 			revealed = true
 			panel = inscription
 		} else if !pressed || !interact(position, facing) {
+			// Only a fresh, unused press can start a hold. An interruption
+			// consumes it, even if Z stays down after the interruption.
+			if hasWind && down && (pressed || turning > 0) && !cast &&
+				!sms.UpPressed() && !sms.DownPressed() && !sms.LeftPressed() && !sms.RightPressed() {
+				turning++
+				if turning == turnFrames {
+					turning = 0
+					windSelected = !windSelected
+					drawSpell()
+				}
+			} else {
+				turning = 0
+			}
 			return false
 		}
 		talking = true
@@ -376,6 +451,8 @@ func dialogue(position uint16, facing, remaining uint8) bool {
 			panel = gateHint
 		} else if panel == bellHint {
 			panel = cutRope
+		} else if panel == callLine {
+			panel = replyLine
 		} else {
 			panel = restore
 		}
@@ -410,6 +487,9 @@ func passable(cell uint16) bool {
 		return sms.EnvironmentFlags(ChamberTerrain, cell)&solid == 0
 	}
 	if currentRoom == dungeonRoom {
+		if cell == windPage && readTablet && !hasWind {
+			return false
+		}
 		if stonesOpen && cell-firstStone < 4 {
 			return true
 		}
@@ -445,7 +525,7 @@ func patrol(x, y uint8) {
 	// Widen horizontal spell distance so the far edge cannot wrap to column zero.
 	// One cast targets one moth. On the east side, prefer the tablet
 	// guard if both are in range.
-	hit := flash == 24 && y-mothY+24 <= 48 && uint16(x)-uint16(mothX)+24 <= 48
+	hit := flash == 24 && !windSelected && y-mothY+24 <= 48 && uint16(x)-uint16(mothX)+24 <= 48
 	if hit {
 		stunned = 120
 	} else if stunned > 0 {
@@ -465,7 +545,7 @@ func patrol(x, y uint8) {
 	if currentRoom != dungeonRoom {
 		return
 	}
-	if flash == 24 && !hit && x-16*8+24 <= 48 && y-bridgeY+24 <= 48 {
+	if flash == 24 && !windSelected && !hit && x-16*8+24 <= 48 && y-bridgeY+24 <= 48 {
 		bridgeStun = 120
 	} else if bridgeStun > 0 {
 		bridgeStun--
@@ -570,6 +650,7 @@ func walk(position uint16) {
 	var arrivalKey uint8
 	var transfer bool
 	var show bool
+	var sceneryDue bool
 	// Replace the map preview with grass and draw the page independently.
 	sms.WaitVBlank()
 	sms.SetBackgroundTile(pageRow, pageColumn, 0)
@@ -600,6 +681,15 @@ func walk(position uint16) {
 			capeX = x - 4
 		}
 		patrolled := currentRoom == forestRoom || currentRoom == dungeonRoom
+		// Share the next video update with the HUD. Defer an ambient
+		// refresh if a reveal or page turn also needs the name table.
+		if show || phase&7 == 0 {
+			sceneryDue = true
+		}
+		refresh := sceneryDue
+		if healthChanged || flash == 16 || (hasWind && (show || turning == turnFrames-1 || talking && cursor < lineWidth)) {
+			refresh = false
+		}
 		sms.WaitVBlank()
 		// Preserve the crossing key even when the destination faces a different way.
 		if transfer {
@@ -621,6 +711,9 @@ func walk(position uint16) {
 					revealPassage()
 				} else if readTablet {
 					sms.SetBackgroundTile(2, 7, 203)
+				}
+				if readTablet && !hasWind {
+					sms.SetBackgroundTile(windRow, windColumn, pagePattern)
 				}
 				leftEdge = 18 * 8
 				rightEdge = 29 * 8
@@ -654,8 +747,9 @@ func walk(position uint16) {
 			transfer = false
 			show = true
 			if flash > 0 {
-				advanceLight()
+				advanceCast()
 			}
+			turning = 0
 			held = sms.Button1Pressed()
 			castHeld = sms.Button2Pressed()
 			continue
@@ -700,13 +794,24 @@ func walk(position uint16) {
 			sms.HideSprite(1)
 			sms.HideSprite(3)
 		}
-		drawLight(x, y)
+		drawCast(x, y)
+		if learningWind {
+			// Split the pattern and name writes across two dialogue frames.
+			// Both pages are gone, freeing slot 82 in sprite-addressable VRAM.
+			if cursor == 2 {
+				sms.UploadTile(pagePattern, VillageTiles, windPattern)
+			} else {
+				restoreSpell()
+				learningWind = false
+			}
+		}
 		// Start the inscription as the star blooms. Retain arch palette and priority.
 		if revealed && flash < 16 && litLetters < 5 {
 			sms.UploadTile(gatePattern+litLetters, VillageTiles, letters+litLetters)
 			litLetters++
 		}
-		if show || phase&7 == 0 {
+		if refresh && (held || !sms.Button1Pressed()) {
+			sceneryDue = false
 			if currentRoom != villageRoom {
 				animateTorches(ambientFrame)
 			} else {
@@ -717,6 +822,9 @@ func walk(position uint16) {
 		}
 
 		if show {
+			if hasWind {
+				restoreSpell()
+			}
 			sms.ShowDisplay()
 			show = false
 		}
@@ -859,6 +967,7 @@ func walk(position uint16) {
 			arrivalKey = facing
 			facing = east
 			flash = 0
+			turning = 0
 			pendingReveal = 0
 		}
 	}

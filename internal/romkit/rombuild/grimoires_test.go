@@ -258,6 +258,9 @@ func TestGrimoiresBanked(t *testing.T) {
 				if room == dungeon && col == 7 && (tabletRead && row == 2 || passage && row >= 3 && row <= 4) {
 					cell.Tile, cell.Palette = 203+row-2, 0
 				}
+				if room == dungeon && tabletRead && col == 25 && row == 9 {
+					cell.Tile, cell.Palette = 82, 0
+				}
 				if room == dungeon && stones && row == 16 && col >= 14 && col <= 17 {
 					cell.Tile, cell.Palette = 179, 0
 				}

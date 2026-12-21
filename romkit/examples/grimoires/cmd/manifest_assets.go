@@ -51,3 +51,5 @@ const ChamberMap = _smsAssetTypes.Tilemap(20)
 const ChamberTerrain = _smsAssetTypes.Environment(21)
 
 const ChamberObjects = _smsAssetTypes.Entities(22)
+
+const WindCast = _smsAssetTypes.Effect(23)

@@ -10,7 +10,7 @@ This top-down action RPG for the Sega Master System has one guiding rule. **Ever
 
 ## Progress across releases
 
-In the current build, a [bellringer](../../../romkit/examples/grimoires/README.md#meet-the-bellringer) remembers a single toll from the ruins. The [v1.20.0 roadmap](../../roadmaps/v1.20.0.md) plans the first miniboss for the hidden chamber. A demon possesses the lady guarding a curtained mural. Only the second spell, Wind, can draw the curtain aside. The [control prototype](../../milestones/124-two-spells.md) is playable separately from the released game.
+In the current build, a [bellringer](../../../romkit/examples/grimoires/README.md#meet-the-bellringer) remembers a single toll from the ruins. The [v1.20.0 roadmap](../../roadmaps/v1.20.0.md) plans the first miniboss for the hidden chamber. A demon possesses the lady guarding a curtained mural. Only the second spell, Wind, can draw the curtain aside. The second page is now [playable in the ruins](../../../romkit/examples/grimoires/README.md#recover-the-wind-page). It records what one toll asks and what two mean in reply.
 
 In [v1.16.0](../../releases/v1.16.0.md) the traveler can uncover a hidden room after reading the tablet and discover a mural of Velis.
 
@@ -48,7 +48,8 @@ In [v1.13.0](../../releases/v1.13.0.md) the traveler can open the forest trail w
 | Create and place a broken dungeon pillar fragment with SMS Engine | Released | [v1.17.0](../../releases/v1.17.0.md) · [Placement and replay](../../milestones/107-dungeon-fragment.md) |
 | Try switching between Light and Wind on two buttons in a disposable copy | Complete | [v1.20.0 · 124](../../milestones/124-two-spells.md) |
 | Meet the bellringer beside the east road and learn about the cut rope | Complete | [v1.20.0 · 125](../../milestones/125-bellringer.md) |
-| Find the Wind page and push a moth off the crossing | Planned | [v1.20.0 · 126–127](../../roadmaps/v1.20.0.md#126-recover-the-wind-page) |
+| Recover Wind and turn pages with Button 1 | Complete | [v1.20.0 · 126](../../milestones/126-wind-page.md) |
+| Push a moth off the crossing with Wind | Planned | [v1.20.0 · 127](../../roadmaps/v1.20.0.md#127-clear-a-path-past-the-moths) |
 | Free the possessed lady in the first miniboss encounter | Proposed | [v1.20.0 · 128](../../roadmaps/v1.20.0.md#128-meet-the-lady-at-the-curtain) · [129](../../roadmaps/v1.20.0.md#129-drive-out-the-demon) |
 | Cast Wind to draw back the curtain and see the Velis mural | Proposed | [v1.20.0 · 130](../../roadmaps/v1.20.0.md#130-reveal-the-mural-with-wind) |
 | Answer the signal from Velis in an optional quest | Planned | [v1.20.0 · 131–132](../../roadmaps/v1.20.0.md#131-answer-the-bell) |
@@ -123,7 +124,7 @@ The first complete adventure should take **20–30 minutes** across the village,
 |---|---|---|
 | Characters and quests | Five NPCs in total, including the keeper. One main quest and two optional quests. | Give each additional character a reason to be revisited. Decide which clues are essential and which deepen the mystery. |
 | Player choice | One choice with a consequence the player can observe. | What does the player know when choosing? Where will they see the outcome? |
-| Grimoire | Three spells including Light, each useful in combat and exploration. | The [control prototype](../../milestones/124-two-spells.md) uses a 24-update hold on Z to turn one page. Check whether players discover this after learning Wind. |
+| Grimoire | Three spells including Light, each useful in combat and exploration. | The [second page](../../milestones/126-wind-page.md) uses a 24-update hold on Z to turn one page. Check whether players discover this after learning Wind. |
 | Combat | Three enemy types and one boss. | Choose attack patterns, damage, recovery and retry rules. Decide how the boss tests the spells the player learned. |
 | Dungeon | Complete the main quest and give the player a satisfying stopping point. | Decide which mystery about Velis should carry into a longer campaign. |
 

@@ -132,6 +132,11 @@
       "type": "entities",
       "path": "build/assets/chamber-objects.bin",
       "room": "chamber"
+    },
+    {
+      "name": "WindCast",
+      "type": "psg",
+      "path": "build/assets/wind.psg"
     }
   ],
   "palettes": {
@@ -20593,10 +20598,11 @@
       [0, 6, 5, 0, 0, 0, 5, 7, 0, 6, 5, 0, 0, 5, 8, 7, 0, 6, 5, 0, 0, 0, 5, 0, 0, 6, 5, 0, 0, 0, 0, 0, 5, 5, 5, 5, 0, 0, 0, 0, 5, 8, 7, 6, 5, 0, 0, 0, 5, 7, 6, 6, 5, 0, 0, 0, 5, 5, 5, 5, 5, 0, 0, 0],
       [8, 5, 0, 0, 0, 5, 6, 0, 5, 7, 5, 0, 0, 5, 6, 0, 0, 5, 0, 0, 0, 5, 6, 0, 0, 0, 0, 0, 0, 5, 6, 0, 0, 0, 0, 0, 5, 5, 5, 5, 0, 0, 0, 5, 7, 8, 7, 5, 0, 0, 0, 5, 7, 6, 6, 5, 0, 0, 0, 5, 5, 5, 5, 5],
       [0, 0, 0, 5, 5, 0, 0, 0, 0, 0, 5, 6, 6, 5, 0, 0, 0, 5, 6, 7, 7, 7, 5, 0, 0, 5, 7, 5, 7, 5, 5, 0, 0, 0, 5, 7, 7, 5, 0, 0, 0, 5, 8, 7, 5, 8, 5, 0, 0, 5, 8, 8, 8, 8, 5, 0, 0, 5, 7, 8, 8, 7, 5, 0],
-      [0, 5, 7, 6, 6, 7, 5, 0, 0, 0, 5, 7, 7, 5, 0, 0, 0, 0, 5, 8, 7, 5, 0, 0, 0, 0, 5, 6, 5, 5, 0, 0, 0, 0, 5, 0, 0, 5, 0, 0, 0, 0, 5, 0, 0, 5, 0, 0, 0, 0, 5, 0, 0, 5, 0, 0, 0, 5, 5, 0, 0, 5, 5, 0]
+      [0, 5, 7, 6, 6, 7, 5, 0, 0, 0, 5, 7, 7, 5, 0, 0, 0, 0, 5, 8, 7, 5, 0, 0, 0, 0, 5, 6, 5, 5, 0, 0, 0, 0, 5, 0, 0, 5, 0, 0, 0, 0, 5, 0, 0, 5, 0, 0, 0, 0, 5, 0, 0, 5, 0, 0, 0, 5, 5, 0, 0, 5, 5, 0],
+      [0, 0, 0, 0, 12, 12, 12, 0, 0, 0, 0, 12, 12, 15, 15, 12, 0, 0, 0, 12, 0, 1, 15, 12, 0, 0, 0, 0, 0, 12, 15, 12, 12, 12, 12, 0, 12, 15, 12, 1, 1, 1, 12, 15, 15, 12, 1, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 12, 12, 15, 12, 0, 0, 0]
     ],
     "catalog": {
-      "sets": [{"id": 1, "name": "Default Tile Set", "paletteIds": [1, 2]}, {"id": 2, "name": "Broken pillar", "paletteIds": [1, 2]}, {"id": 3, "name": "Signal bell", "paletteIds": [1, 2]}, {"id": 4, "name": "Bellringer", "paletteIds": [1, 2]}],
+      "sets": [{"id": 1, "name": "Default Tile Set", "paletteIds": [1, 2]}, {"id": 2, "name": "Broken pillar", "paletteIds": [1, 2]}, {"id": 3, "name": "Signal bell", "paletteIds": [1, 2]}, {"id": 4, "name": "Bellringer", "paletteIds": [1, 2]}, {"id": 5, "name": "Wind", "paletteIds": [1, 2]}],
       "sheets": [
         {"optimize": true, "set": 2, "columns": 2, "rows": 2, "cells": [{"tileId": 310, "palette": 1}, {"tileId": 311, "palette": 1}, {"tileId": 312, "palette": 1}, {"tileId": 313, "palette": 1}]},
         {
@@ -20687,7 +20693,8 @@
           ]
         },
         {"optimize": true, "set": 3, "columns": 2, "rows": 3, "cells": [{"tileId": 314, "palette": 0}, {"tileId": 315, "palette": 0}, {"tileId": 316, "palette": 0}, {"tileId": 317, "palette": 0}, {"tileId": 318, "palette": 0}, {"tileId": 319, "palette": 0}]},
-        {"optimize": true, "set": 4, "columns": 1, "rows": 2, "cells": [{"tileId": 320, "palette": 0}, {"tileId": 321, "palette": 0}]}
+        {"optimize": true, "set": 4, "columns": 1, "rows": 2, "cells": [{"tileId": 320, "palette": 0}, {"tileId": 321, "palette": 0}]},
+        {"optimize": true, "set": 5, "columns": 1, "rows": 1, "cells": [{"tileId": 322, "palette": 1}]}
       ],
       "slots": [
         {"id": 1, "set": 1},
@@ -21010,9 +21017,10 @@
         {"id": 318, "set": 3},
         {"id": 319, "set": 3},
         {"id": 320, "set": 4},
-        {"id": 321, "set": 4}
+        {"id": 321, "set": 4},
+        {"id": 322, "set": 5}
       ],
-      "nextTileId": 322
+      "nextTileId": 323
     }
   },
   "tilemap": [
@@ -24574,6 +24582,82 @@
             ]
           }
         ]
+      },
+      {
+        "name": "Wind",
+        "loop": false,
+        "steps": [
+          {
+            "frames": 3,
+            "updates": [
+              {
+                "channel": 3,
+                "value": 6,
+                "attenuation": 12
+              }
+            ]
+          },
+          {
+            "frames": 3,
+            "updates": [
+              {
+                "channel": 3,
+                "value": 5,
+                "attenuation": 8
+              }
+            ]
+          },
+          {
+            "frames": 3,
+            "updates": [
+              {
+                "channel": 3,
+                "value": 4,
+                "attenuation": 6
+              }
+            ]
+          },
+          {
+            "frames": 3,
+            "updates": [
+              {
+                "channel": 3,
+                "value": 4,
+                "attenuation": 7
+              }
+            ]
+          },
+          {
+            "frames": 4,
+            "updates": [
+              {
+                "channel": 3,
+                "value": 5,
+                "attenuation": 9
+              }
+            ]
+          },
+          {
+            "frames": 4,
+            "updates": [
+              {
+                "channel": 3,
+                "value": 6,
+                "attenuation": 11
+              }
+            ]
+          },
+          {
+            "frames": 4,
+            "updates": [
+              {
+                "channel": 3,
+                "value": 6,
+                "attenuation": 14
+              }
+            ]
+          }
+        ]
       }
     ]
   },
@@ -24584,7 +24668,8 @@
     "LightCast": "Light",
     "Ruins": "Ruins",
     "Hurt": "Thorns",
-    "Heal": "Fruit"
+    "Heal": "Fruit",
+    "WindCast": "Wind"
   },
   "roomId": "village",
   "rooms": [

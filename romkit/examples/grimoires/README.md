@@ -28,7 +28,7 @@ mkdir -p romkit/build
 go run ./cmd/smsengine-cli rom build -o romkit/build/grimoires.sms romkit/examples/grimoires/smsengine.json
 ```
 
-The Go source and all 321 editable tile patterns, map cells and palettes are original contributions under the [repository license](../../../LICENSE). The manifest holds the editable art. See the [individual concept drawings and tile references](../../../docs/games/grimoires/art-direction.md) for character, object and room designs. The build regenerates binary exports locally.
+The Go source and all 322 editable tile patterns, map cells and palettes are original contributions under the [repository license](../../../LICENSE). The manifest holds the editable art. See the [individual concept drawings and tile references](../../../docs/games/grimoires/art-direction.md) for character, object and room designs. The build regenerates binary exports locally.
 
 The traveler’s cape flutters while standing and walking. It trails to the right when facing west.
 
@@ -44,11 +44,11 @@ The loose page floats above the pedestal in playback. The Map editor shows a fix
 
 ## Play the three-room journey
 
-Use the **D-pad** or **arrow keys** to walk. Tap a direction to face an object, **Z** (Button 1) to interact or advance dialogue and **X** (Button 2) to cast Light. Release the crossing direction when you enter a room.
+Use the **D-pad** or **arrow keys** to walk. Tap a direction to face an object, **Z** (Button 1) to interact or advance dialogue and **X** (Button 2) to cast the selected spell. After learning [Wind](#recover-the-wind-page), hold **Z** while standing still away from an interaction to turn the page. Release the crossing direction when you enter a room.
 
 1. **Village.** [Meet the keeper](#meet-the-keeper) north of the fountain. Visit the western pedestal to [learn Light](#learn-light). For the tablet-first route, walk east along the road below the arch without casting there.
 2. **Forest.** [Clear the roots](#open-the-forest-trail) with Light. Continue east to the blue arch. Turn north at the single step and hold Up to [enter the ruins](#enter-the-ruins).
-3. **Ruins.** Walk east to the star and [cast Light](#cross-the-broken-floor). Cross the stones and walk north between the torches to [read the tablet](#read-the-tablet). Press Z again to close it.
+3. **Ruins.** Walk east to the star and [cast Light](#cross-the-broken-floor). Cross the stones and walk north between the torches to [read the tablet](#read-the-tablet). Press Z again to close it. Look just to its right for a [second page](#recover-the-wind-page).
 4. **Return.** Retrace the stones. Optionally [look for the hidden chamber](#find-the-hidden-chamber). Leave through the west opening and walk south and west to the village. Speak to the keeper. If the gate is still dark, cast Light just below it and speak to the keeper again.
 5. **Restart** in the emulator toolbar to begin with an empty inventory, the roots in place and the floor broken again.
 
@@ -125,7 +125,7 @@ You can walk back across the stones. Casting again leaves them in place, even if
 
 ## Pass the dungeon patrols
 
-Watch the moth flying up and down over the gap. It crosses the hidden bridge at (16, 16). After revealing the stones, wait for it to pass and walk east. A second moth flies across the approach to the tablet. Press **X** near a moth to stun it for two seconds. Each cast stops one moth. The other keeps flying and can still hurt you. If both are in range, Light targets the tablet guard.
+Watch the moth flying up and down over the gap. It crosses the hidden bridge at (16, 16). After revealing the stones, wait for it to pass and walk east. A second moth flies across the approach to the tablet. With Light selected, press **X** near a moth to stun it for two seconds. Each cast stops one moth. The other keeps flying and can still hurt you. If both are in range, Light targets the tablet guard.
 
 Both patrols pause while you read. Watch them again before walking south. If you lose a life and still have one left, the stones stay in place and you keep your discoveries.
 
@@ -136,6 +136,16 @@ Stand directly below the tablet at (24, 10), face north and press **Z** (Button 
 Walk south to the stones and return west through the forest. In the village, go north through the arch and turn west toward the hall. Face the keeper and press **Z**. Release and press again for the second line, then once more to close it.
 
 You can read the tablet and reveal the gate inscription in either order. If the keeper sends you to the east gate, cast Light there and come back for the rest of the story. Restart clears both discoveries.
+
+## Recover the Wind page
+
+Read the tablet and close the message. A loose page lies between the tablet and the right torch. Move one step right, face north at (25, 10) and press **Z**. Read both lines, releasing and pressing **Z** again each time. You can come back for this page later. You can also collect it without visiting the bellringer.
+
+The spell name appears beside your hearts. **Light** stays selected. Stand still with nothing to examine and hold **Z** for about 0.4 seconds to turn to **Wind**. Release before turning back. Press **X** for a pair of green curls and a short rush of air. Wait for the cast to finish before pressing again.
+
+![Two green curls sweep out from the traveler in the ruins](../../../docs/images/grimoires-wind.png)
+
+Use Light for the roots, stones, hidden passage and village inscription. Your pages and selection survive room changes and lost lives. Restarting clears them.
 
 ## Meet the keeper
 

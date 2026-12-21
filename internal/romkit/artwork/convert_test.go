@@ -157,7 +157,7 @@ func TestOrientationSheet(t *testing.T) {
 	}
 }
 
-func TestGrimoiresVillageSheets(t *testing.T) {
+func TestGrimoiresSheets(t *testing.T) {
 	m, err := rombuild.ReadProject("../../../romkit/examples/grimoires/smsengine.json")
 	if err != nil {
 		t.Fatal(err)
@@ -167,15 +167,17 @@ func TestGrimoiresVillageSheets(t *testing.T) {
 		t.Fatal(err)
 	}
 	usage, err := m.BackgroundUsage()
-	if err != nil || usage != (rombuild.BackgroundUsage{Editable: 321, Generated: 17, Slots: 338, PatternBytes: 10816, Remaining: 110}) {
+	if err != nil || usage != (rombuild.BackgroundUsage{Editable: 322, Generated: 17, Slots: 339, PatternBytes: 10848, Remaining: 109}) {
 		t.Fatal(usage, err)
 	}
 	for _, tc := range []struct {
 		subject, source string
 		start, end      int
+		slot            uint8
 	}{
-		{"objects/signal-bell/", "concept.webp", 313, 319},
-		{"characters/bellringer/", "front.webp", 319, 321},
+		{"objects/signal-bell/", "concept.webp", 313, 319, 0},
+		{"characters/bellringer/", "front.webp", 319, 321, 0},
+		{"effects/wind/", "concept.webp", 321, 322, 1},
 	} {
 		dir := "../../../docs/games/grimoires/art/" + tc.subject
 		var recipe Recipe
@@ -183,7 +185,7 @@ func TestGrimoiresVillageSheets(t *testing.T) {
 			t.Fatal(err)
 		}
 		final := checkReplay(t, read(t, dir+tc.source), nil, recipe, nil)
-		if recipe.Palette != pair[0] || recipe.Slot != 0 || !reflect.DeepEqual(final.Patterns, m.Tiles.Tiles[tc.start:tc.end]) {
+		if recipe.Palette != pair[tc.slot] || recipe.Slot != tc.slot || !reflect.DeepEqual(final.Patterns, m.Tiles.Tiles[tc.start:tc.end]) {
 			t.Fatalf("game differs from %s recipe", recipe.Name)
 		}
 	}
