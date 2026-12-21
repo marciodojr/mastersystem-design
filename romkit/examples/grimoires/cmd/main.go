@@ -149,14 +149,15 @@ const (
 	tabletLine  = 8 * lineWidth
 	rescue      = 9 * lineWidth
 	bellHint    = 10 * lineWidth
-	cutRope     = 11 * lineWidth
+	ringTwice   = 11 * lineWidth
 	callLine    = 12 * lineWidth
 	replyLine   = 13 * lineWidth
 	confession  = 14 * lineWidth
 	request     = 15 * lineWidth
 	safe        = 16 * lineWidth
 	heard       = 17 * lineWidth
-	signal      = heard + lineWidth
+	ringAgain   = heard + lineWidth
+	signal      = ringAgain + lineWidth
 	greeting    = signal + speechSize
 	speechSize  = 3 * lineWidth // Speaker and two lines of speech.
 	taunt       = greeting + 3*speechSize
@@ -198,29 +199,31 @@ var lines = [restore]uint8{
 	0, 22, 5, 12, 9, 19, 0, 19, 5, 14, 20, 0, 15, 14, 5, 0, 3, 8, 9, 12, 4, 0, 1, 23, 1, 25, 0, 0,
 	// I CARRIED YOU OUT OF VELIS
 	0, 9, 0, 3, 1, 18, 18, 9, 5, 4, 0, 25, 15, 21, 0, 15, 21, 20, 0, 15, 6, 0, 22, 5, 12, 9, 19, 0,
-	// ONE RING CAME FROM THE RUINS
-	15, 14, 5, 0, 18, 9, 14, 7, 0, 3, 1, 13, 5, 0, 6, 18, 15, 13, 0, 20, 8, 5, 0, 18, 21, 9, 14, 19,
-	// OUR ROPE WAS ALREADY CUT
-	0, 0, 15, 21, 18, 0, 18, 15, 16, 5, 0, 23, 1, 19, 0, 1, 12, 18, 5, 1, 4, 25, 0, 3, 21, 20, 0, 0,
-	// ONE ASKS IF THE CHILD CAME
-	0, 15, 14, 5, 0, 1, 19, 11, 19, 0, 9, 6, 0, 20, 8, 5, 0, 3, 8, 9, 12, 4, 0, 3, 1, 13, 5, 0,
-	// TWO SAY THE CHILD IS SAFE
-	0, 20, 23, 15, 0, 19, 1, 25, 0, 20, 8, 5, 0, 3, 8, 9, 12, 4, 0, 9, 19, 0, 19, 1, 6, 5, 0, 0,
+	// TELL VELIS YOU ARE SAFE
+	0, 0, 20, 5, 12, 12, 0, 22, 5, 12, 9, 19, 0, 25, 15, 21, 0, 1, 18, 5, 0, 19, 1, 6, 5, 0, 0, 0,
+	// CAST WIND AT THE BELL TWICE
+	3, 1, 19, 20, 0, 23, 9, 14, 4, 0, 1, 20, 0, 20, 8, 5, 0, 2, 5, 12, 12, 0, 20, 23, 9, 3, 5, 0,
+	// ONE RING ASKS IF YOU ARRIVED
+	15, 14, 5, 0, 18, 9, 14, 7, 0, 1, 19, 11, 19, 0, 9, 6, 0, 25, 15, 21, 0, 1, 18, 18, 9, 22, 5, 4,
+	// TWO RINGS MEAN YOU ARE SAFE
+	20, 23, 15, 0, 18, 9, 14, 7, 19, 0, 13, 5, 1, 14, 0, 25, 15, 21, 0, 1, 18, 5, 0, 19, 1, 6, 5, 0,
 	// I CUT THE ROPE
 	0, 0, 0, 0, 0, 0, 0, 9, 0, 3, 21, 20, 0, 20, 8, 5, 0, 18, 15, 16, 5, 0, 0, 0, 0, 0, 0, 0,
 	// THE KEEPER ASKED ME TO
 	0, 0, 0, 20, 8, 5, 0, 11, 5, 5, 16, 5, 18, 0, 1, 19, 11, 5, 4, 0, 13, 5, 0, 20, 15, 0, 0, 0,
-	// NOW THEY KNOW YOU ARE SAFE
-	0, 14, 15, 23, 0, 20, 8, 5, 25, 0, 11, 14, 15, 23, 0, 25, 15, 21, 0, 1, 18, 5, 0, 19, 1, 6, 5, 0,
+	// NOW VELIS KNOWS YOU ARE SAFE
+	14, 15, 23, 0, 22, 5, 12, 9, 19, 0, 11, 14, 15, 23, 19, 0, 25, 15, 21, 0, 1, 18, 5, 0, 19, 1, 6, 5,
 	// I HEARD YOUR TWO RINGS
 	0, 0, 0, 9, 0, 8, 5, 1, 18, 4, 0, 25, 15, 21, 18, 0, 20, 23, 15, 0, 18, 9, 14, 7, 19, 0, 0, 0,
+	// RING IT ONCE MORE WITH WIND
+	18, 9, 14, 7, 0, 9, 20, 0, 15, 14, 3, 5, 0, 13, 15, 18, 5, 0, 23, 9, 20, 8, 0, 23, 9, 14, 4, 0,
 
 	// LADY
 	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12, 1, 4, 25, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 	// I RANG THE BELL THAT NIGHT
 	0, 9, 0, 18, 1, 14, 7, 0, 20, 8, 5, 0, 2, 5, 12, 12, 0, 20, 8, 1, 20, 0, 14, 9, 7, 8, 20, 0,
-	// Blank
-	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+	// TO ASK IF YOU GOT HOME SAFE
+	20, 15, 0, 1, 19, 11, 0, 9, 6, 0, 25, 15, 21, 0, 7, 15, 20, 0, 8, 15, 13, 5, 0, 19, 1, 6, 5, 0,
 
 	// LADY
 	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12, 1, 4, 25, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -991,7 +994,10 @@ func dialogue(position uint16, facing, remaining uint8) bool {
 		} else if panel == learned || panel == rescue {
 			panel = gateHint
 		} else if panel == bellHint {
-			panel = cutRope
+			panel = ringTwice
+			if tolls == 1 {
+				panel = ringAgain
+			}
 		} else if panel == confession {
 			panel = request
 			confessed = true

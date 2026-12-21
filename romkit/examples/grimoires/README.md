@@ -65,7 +65,7 @@ The bell hangs in a snowy city beyond the [mural room](#find-the-hidden-chamber)
 
 ![A winding street, a ruined castle and the bellringer in the snowy plaza](../../../docs/games/grimoires/art/environments/winter-city/map.png)
 
-From the south gate, walk nine steps north, nine east and one north. Face the bareheaded man from (24, 13) and tap **Z**. Release and tap again for each line. You can [answer the bell](#answer-the-bell) now or come back later.
+From the south gate, walk nine steps north, nine east and one north. Face the bareheaded man from (24, 13) and tap **Z**. Release and tap again for each line. He tells you who is waiting for a reply and how to send it. You can [answer the bell](#answer-the-bell) now or come back later.
 
 To return, follow the street south to the gap in the wall. Walk **Down** through it and release **Down** in the mural room. Walk left to the carpet and south to the stair. Press **Down** again at (15, 20) to enter the dungeon.
 
@@ -78,9 +78,11 @@ You can ring the bell before or after talking to the bellringer. You can also fi
 <details>
 <summary>How to send the reply and find the bellringer</summary>
 
+The lady rang once to ask if you made it home. The Wind page explains the answer. Two rings tell Velis you are safe.
+
 1. After learning Wind, stand just below the bell on either half of the cut rope at (21, 13) or (22, 13). If you have Light selected, stand still and hold **Z** until the label changes to **Wind**. Release **Z**.
-2. Tap **X**. Listen for a toll and look for one white star above the bell. It stays there until you answer, even if you leave the city or lose a life.
-3. Release **X** and tap it again after the gust ends. A second star appears and the bellringer walks south across the snow. Follow him, face north at (24, 16) and press **Z**. His first two lines explain the cut rope.
+2. Tap **X**. Listen for a toll and look for one white star above the bell. It stays there until you answer, even if you leave the city or lose a life. If you talk to the bellringer now, he asks for one more ring.
+3. Release **X** and tap it again after the gust ends. A second star appears and the bellringer walks south across the snow. Follow him, face north at (24, 16) and press **Z**. His first two lines explain the cut rope. Talk to him again to confirm that Velis knows you are safe.
 4. Return through the south gate. Stand below the lady at (18, 15) or (19, 15), face north and press **Z** to hear her response.
 
 Starting a new game clears both stars and returns the bellringer to the bell.
@@ -213,7 +215,7 @@ You can read the tablet and reveal the gate inscription in either order. If the 
 
 ## Recover the Wind page
 
-Read the tablet and close the message. A loose page lies between the tablet and the right torch. Move one step right, face north at (25, 10) and press **Z**. Read both lines, releasing and pressing **Z** again each time. You can come back for this page later. You can also collect it without visiting the bellringer.
+Read the tablet and close the message. A loose page lies between the tablet and the right torch. Move one step right, face north at (25, 10) and press **Z**. Read both lines, releasing and pressing **Z** again each time. You can come back for this page later. The page describes a bell signal you can use later.
 
 The spell name appears beside your hearts. **Light** stays selected. Stand still with nothing to examine and hold **Z** for about 0.4 seconds to turn to **Wind**. Release before turning back. Press **X** for a pair of green curls and a short rush of air. Wait for the cast to finish before pressing again.
 

@@ -93,10 +93,10 @@ func TestGrimoiresWindPage(t *testing.T) {
 		walk(right, 1)
 		walk(up, 1)
 		press(z, 38, 6)
-		text(21, 3, "ONE ASKS IF THE CHILD CAME")
+		text(21, 2, "ONE RING ASKS IF YOU ARRIVED")
 		text(0, 5, "LIGHT")
 		tap(z)
-		text(21, 3, "TWO SAY THE CHILD IS SAFE")
+		text(21, 2, "TWO RINGS MEAN YOU ARE SAFE")
 		tap(z)
 	}
 	collect()

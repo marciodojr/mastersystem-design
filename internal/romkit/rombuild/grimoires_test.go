@@ -918,9 +918,11 @@ func TestGrimoiresBanked(t *testing.T) {
 			checkSprite(322, 116, 104)
 			advanceRoom(t, machine, 0, 78)
 			readPanel("LADY")
-			for col := range 28 {
-				glyph := centeredGlyph("I RANG THE BELL THAT NIGHT", col)
-				checkRoomPixels(t, machine, 22, col+2, func(i int) byte { return colors[0][project.Tiles.Tiles[glyph][i]] })
+			for i, line := range []string{"I RANG THE BELL THAT NIGHT", "TO ASK IF YOU GOT HOME SAFE"} {
+				for col := range 28 {
+					glyph := centeredGlyph(line, col)
+					checkRoomPixels(t, machine, 22+i, col+2, func(i int) byte { return colors[0][project.Tiles.Tiles[glyph][i]] })
+				}
 			}
 			freed = true
 			possessed = false

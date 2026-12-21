@@ -92,9 +92,11 @@ The traveler now has a reason to distrust the account of three kingdoms. Who was
 
 ### The unanswered bell
 
-One toll from the ruins asked whether the child arrived. The [Wind page](../../milestones/126-wind-page.md) tells the traveler how to reply. The bell and the bellringer now stand in the [winter ruins](art/environments/winter-city/README.md) beyond the passage to the right of the mural. Two of the mural’s three towers still have their red roofs. A gust can reach the bell even with the rope cut. Each of the two tolls leaves a star over its roof. The first has no time limit.
+The lady rang once to ask if the child got home. The [Wind page](../../milestones/126-wind-page.md) explains that two rings in reply mean the traveler is safe. The lady repeats the reason for her call after the rescue.
 
-After the second toll the bellringer steps south into the snowy plaza. He admits that the keeper asked him to cut the rope. Later he tells the traveler, “Now they know you are safe.” Back in the mural room, the lady confirms that she heard both rings when the traveler speaks to her.
+The bell and the bellringer now stand in the [winter ruins](art/environments/winter-city/README.md) beyond the passage to the right of the mural. Two of the mural’s three towers still have their red roofs. A gust can reach the bell even with the rope cut. Each of the two tolls leaves a star over its roof. The first has no time limit. In response to [player feedback](../../milestones/132-homeward-journey.md#player-feedback), the bellringer asks the traveler to tell Velis he is safe. He suggests casting Wind twice at the bell. With one star showing he asks for just one more cast.
+
+After the second toll the bellringer steps south into the snowy plaza. He admits that the keeper asked him to cut the rope. Later he tells the traveler, “Now Velis knows you are safe.” Back in the mural room, the lady confirms that she heard both rings when the traveler speaks to her.
 
 The [reply](../../milestones/131-answer-the-bell.md) survives a lost life. Only starting over clears it. The traveler can still complete the keeper’s story without sending the signal.
 
@@ -164,7 +166,7 @@ The village theme keeps time while the fountain fades with distance. Pickup and 
 
 ## Cartridge and verification
 
-Grimoires now selects [64 KiB](../../rom-development/20-go-rom-contract.md#cartridge-selection). The [five-room build](../../milestones/132-homeward-journey.md#cartridge-budget) has 189 fixed bytes and four background slots free. The [first bell build](../../milestones/131-answer-the-bell.md#cartridge-and-timing) had 1,009 fixed bytes and 32 background slots free. The [earlier four-room build](../../milestones/98-return-journey.md) had 10,377 fixed bytes free. The following figures track earlier releases.
+Grimoires now selects [64 KiB](../../rom-development/20-go-rom-contract.md#cartridge-selection). The [five-room build](../../milestones/132-homeward-journey.md#cartridge-budget) has 743 fixed bytes and four background slots free. The [first bell build](../../milestones/131-answer-the-bell.md#cartridge-and-timing) had 1,009 fixed bytes and 32 background slots free. The [earlier four-room build](../../milestones/98-return-journey.md) had 10,377 fixed bytes free. The following figures track earlier releases.
 
 - Start with the fixed 32 KiB cartridge. The [released opening](../../releases/v1.12.0.md) left 13,245 bytes free. The [playable crossing](../../milestones/78-forest-crossing.md) left 9,060 bytes free. The [forest puzzle](../../milestones/79-forest-trail.md) left 8,203 bytes free. Widening the crossing leaves 7,997 bytes free. A [third screen with shared art](../../milestones/80-round-trip.md#cartridge-and-dungeon-budget) leaves 4,918 bytes for dungeon code and new assets. The [authored third room](../../milestones/82-ruined-chamber.md) leaves 3,410 bytes before adding the crossing. The [connected rooms](../../milestones/83-forest-ruins.md) leave 2,512 bytes. The [stepping stones](../../milestones/84-stepping-stones.md) leave 1,920 bytes. The ruins ambience and [tablet dialogue](../../milestones/85-tablet.md) leave 1,128 bytes. [Compact environment grids](../../milestones/88-cartridge-layout.md) bring the available space to 3,430 bytes before the first encounter.
 - Use 32 × 24 tile rooms, shared patterns and two palette slots. Keep story flags and interactions in [game code](../../../romkit/examples/grimoires/cmd/main.go). Author artwork, collision and placements in [Map](../../guides/smsengine-workspace.md#switch-or-create-rooms).

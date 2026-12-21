@@ -149,8 +149,8 @@ func TestGrimoiresBell(t *testing.T) {
 	toBell(0)
 	walk(right, 2)
 	walk(up, 1)
-	say("ONE RING CAME FROM THE RUINS")
-	say("OUR ROPE WAS ALREADY CUT")
+	say("TELL VELIS YOU ARE SAFE")
+	say("CAST WIND AT THE BELL TWICE")
 	tap(z)
 	overlay(21, 16, -1)
 	walk(left, 2)
@@ -179,7 +179,14 @@ func TestGrimoiresBell(t *testing.T) {
 	toBell(1)
 	tile(1, 2, 201) // Two lives remaining.
 	tile(0, 5, 120) // W of WIND.
-	walk(left, 1)   // Both halves of the bell work.
+	walk(right, 2)
+	walk(up, 1)
+	say("TELL VELIS YOU ARE SAFE")
+	say("RING IT ONCE MORE WITH WIND")
+	tap(z)
+	stars(1)
+	walk(left, 2)
+	walk(left, 1) // Both halves of the bell work.
 	second := len(buttons)
 	press(x, 8, 88)
 	stars(2)
@@ -197,7 +204,7 @@ func TestGrimoiresBell(t *testing.T) {
 	say("I CUT THE ROPE")
 	say("THE KEEPER ASKED ME TO")
 	tap(z)
-	say("NOW THEY KNOW YOU ARE SAFE")
+	say("NOW VELIS KNOWS YOU ARE SAFE")
 	tap(z)
 	overlay(21, 14, -1) // Closing the panel restores the city street.
 	walk(left, 9)
