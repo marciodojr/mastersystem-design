@@ -557,6 +557,8 @@ func battle(x, y uint8) bool {
 	if fatigue != 0 {
 		fatigue--
 		if flash == 24 && !windSelected && x-ladyX+24 <= 48 && y-ladyY+24 <= 48 {
+			// Replace the queued cast before the first blink reaches the screen.
+			sms.PlayCue(LightHit)
 			hits++
 			ladyBlink = hitFrames
 			fatigue = 0

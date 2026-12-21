@@ -397,6 +397,7 @@ func checkPageAudio(t *testing.T, rom []byte, project rombuild.Manifest) {
 		hold(talk, 36)
 	}
 	warning := len(buttons)
+	atWarning := bytes.Clone(buttons)
 	hold(talk, 36)
 	hold(down, 96)
 	hold(idle, 330)
@@ -426,6 +427,42 @@ func checkPageAudio(t *testing.T, rom []byte, project rombuild.Manifest) {
 			t.Fatalf("battle loop lost its place at %d", i)
 		}
 	}
+
+	// Dodge the three volleys along row 17. Cast from column 6, then
+	// close to three tiles away and hold X through the hit reaction.
+	buttons = atWarning
+	hold(talk, 106)
+	hold(up, 24)
+	hold(left, 72)
+	hold(idle, 104)
+	hold(right, 8)
+	hold(idle, 144)
+	hold(left, 8)
+	hold(idle, 124)
+	miss := len(buttons) - 60
+	hold(cast, 20)
+	hold(right, 80)
+	hit := len(buttons) - 60
+	hold(cast, 32)
+	fight := trace()
+	if !bytes.Equal(fight[miss][6:9], []byte{0xc6, 0x0d, 0xd7}) {
+		t.Fatalf("expected ordinary Light on a miss, got %x", fight[miss])
+	}
+	// Light Hit borrows tone 2 and noise for 16 updates. The other
+	// voices stay in time with the same passage one loop earlier.
+	if !bytes.Equal(fight[hit][6:], []byte{0xc6, 0x0d, 0xd5, 0xe4, 0xf5}) {
+		t.Fatalf("missing Light impact, got %x", fight[hit])
+	}
+	for i := range 32 {
+		got, prior := fight[hit+i], fight[hit+i-384]
+		if !bytes.Equal(got[:6], prior[:6]) {
+			t.Fatalf("battle melody interrupted %d updates after hit: %x vs %x", i, got, prior)
+		}
+		if i >= 16 && (!bytes.Equal(got[6:9], prior[6:9]) || got[len(got)-1] != prior[len(prior)-1]) {
+			t.Fatalf("backing channels did not resume after hit at %d: %x vs %x", i, got, prior)
+		}
+	}
+
 	buttons = landing
 	hold(right, 12*8)
 	stoneCast := len(buttons)

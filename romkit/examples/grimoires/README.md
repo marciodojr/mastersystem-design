@@ -126,7 +126,7 @@ The battle music begins when you dismiss the warning. Movement and spells resume
 1. When the lady vanishes, three black orbs fall. One targets the column where you stood. Move a step or two sideways once you see them.
 2. Watch where she reappears. Her hair uncoils on both sides, then lashes the tiles around her feet. Step two rows away or give her three columns of space.
 3. After three attacks she shrinks. The demon bobs beside the pulsing star over her head. Get within three tiles, stop moving and tap **X** to cast **Light**. You have about two seconds. If you have Wind selected, stand still and hold **Z** to change spells.
-4. Watch for three quick blinks to confirm a hit. Land one hit in each of three openings. If you miss, try again while the star is visible. When it fades, dodge three more attacks. Earlier hits still count. Losing a life restarts the fight on the stair with your spells intact.
+4. Listen for a sharp impact and watch for three quick blinks to confirm a hit. Land one hit in each of three openings. If you miss, try again while the star is visible. When it fades, dodge three more attacks. Earlier hits still count. Losing a life restarts the fight on the stair with your spells intact.
 
 On the third hit she returns to the center and the demon escapes. Press **Z** after she tells you about the bell. Press **Down** on the stair at (15, 20) to leave. She stays free when you return. Starting a new game resets the encounter.
 
@@ -218,7 +218,7 @@ Every child at the ceremony receives a book. Yours has been scraped clean. The k
 | Walking and collision | The replay verifies a moved spawn, a new wall and the detour. The gate and the traveler share slot 1. |
 | Music and ambience | Use the cartridge’s four PSG channels to play a looping theme and fountain sound together. Check that a chime can interrupt a channel without restarting the theme. |
 | Dialogue and quest state | The [ceremony replay](../../../docs/milestones/72-keeper.md) checks button holds, repeat visits and map restoration. |
-| Light | The [spell replay](../../../docs/milestones/73-first-spell.md) checks the pickup and spell sounds, cooldown, gate lettering and reset. Edit the spell cue in **Sound → Light**. |
+| Light | The [spell replay](../../../docs/milestones/73-first-spell.md) checks the pickup and spell sounds, cooldown, gate lettering and reset. Edit the cast in **Sound → Light** and the miniboss impact in **Sound → Light Hit**. |
 
 ## Tutorial outline
 

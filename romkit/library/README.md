@@ -41,7 +41,7 @@ Each `layout.json` preserves the arrangement of every cell, including repeats, f
 
 ## Go example sounds
 
-The bundled `sound-effects/` folder contains only the 25 sounds published from the Go examples. Search for an example name in **Sound → Library → Browse**. Each publication is an independent snapshot of one effect. Examples with several effects use short cue labels to keep names within 24 characters. Green screen, Mode 4 starter and Pickup gem tiles have no sound assets.
+The bundled `sound-effects/` folder contains only the 26 sounds published from the Go examples. Search for an example name in **Sound → Library → Browse**. Each publication is an independent snapshot of one effect. Examples with several effects use short cue labels to keep names within 24 characters. Green screen, Mode 4 starter and Pickup gem tiles have no sound assets.
 
 | Example | Source effect | Published sound | Preview |
 |---|---|---|---|
@@ -51,6 +51,7 @@ The bundled `sound-effects/` folder contains only the 25 sounds published from t
 | [Asset pilot room](../examples/goassetpilot/README.md) | Pickup | [Asset pilot room Pickup](sound-effects/c7cdab07a62a2ef495cbdc52a3766fc0bee47efaaeddf4b65b0efeb54396e948/project.json) | One shot |
 | [Grimoires](../examples/grimoires/README.md) | Fountain | [Grimoires Fountain](sound-effects/7a90643f6fcb89e5b7cc896b755c355234bdd593f037777c364a8317fa7c0436/project.json) | Loop |
 | [Grimoires](../examples/grimoires/README.md) | Light | [Grimoires Light](sound-effects/54d597a1fb9e19f78b1e3aa7cf37b77f9abdfa562e0bbca20b674eb6f19d82a5/project.json) | One shot |
+| [Grimoires](../examples/grimoires/README.md) | Light Hit | [Grimoires Light Hit](sound-effects/d532f07755acb00b6fd3d04b6e0057c96188501b5813748eee0e9a9e4869ae61/project.json) | One shot |
 | [Grimoires](../examples/grimoires/README.md) | Page | [Grimoires Page](sound-effects/71b1e69d88cf02e356e4044b104712479beef445cb81e68b622b81e3dd201580/project.json) | One shot |
 | [Grimoires](../examples/grimoires/README.md) | Possession | [Grimoires Possession](sound-effects/d3da79f172f69ff360308fadcc7763dbcb8a4acfe2f9ff967a0a36effd8231d1/project.json) | Loop |
 | [Grimoires](../examples/grimoires/README.md) | Ruins | [Grimoires Ruins](sound-effects/05b681fcb2e7e842d4c085e6e9d01935ba4d2e9572bbd7e0944b05cedf7bd380/project.json) | Loop |

@@ -17,17 +17,17 @@ The lady’s last warning is the cue. Dismiss it with **Z** and the ruins score 
 
 The [game](../../romkit/examples/grimoires/cmd/main.go) seeds its position sequence from the time spent reading the demon’s threat and the lady’s warning. The same inputs repeat across machines. A miss leaves previous hits intact. Each attack can take one heart, followed by 120 updates of protection. Losing a life resets the fight on the stair with three hearts and keeps discoveries and spells. Losing the last life returns to the existing restart prompt.
 
-The demon rises four pixels and settles back over 64 updates. A successful hit or a timeout clears both the demon and the star. On a hit, the lady blinks in place at the same rate as the traveler after damage. She disappears for four updates and reappears for four. This repeats three times over the 24 updates of the Light spell. The traveler can move during the first two reactions. The next volley takes aim when the blinking ends.
+The demon rises four pixels and settles back over 64 updates. A successful hit or a timeout clears both the demon and the star. On a hit, a sharp impact sounds as the lady blinks in place at the same rate as the traveler after damage. She disappears for four updates and reappears for four. This repeats three times over the 24 updates of the Light spell. The traveler can move during the first two reactions. The next volley takes aim when the blinking ends.
 
 After the third hit she finishes blinking and returns to the center. The [lesser shadow](../games/grimoires/art/creatures/lesser-shadow/README.md) flees to the upper right. The ruins score returns. The lady steps aside and says `I RANG THE BELL THAT NIGHT`. Close her message and walk down the stairs. She stays free on return visits. The curtain still covers the entire mural. [Milestone 130](../roadmaps/v1.20.0.md#130-reveal-the-mural-with-wind) adds the Wind reveal.
 
 ## Cartridge and timing
 
-Two clean builds from `6cc13aa4` plus the hovering demon produced identical 65,536-byte images. The banked checksum was `2026` and SHA-256 was `4e50461863186e2abcb219d9ba4a7428c305bd7ec9dba9b18dee02bc97a95464`.
+Two clean builds from `38ed3e72` plus the Light Hit cue produced identical 65,536-byte images. The banked checksum was `f092` and SHA-256 was `9a613718195e86812e1dc78f0304836e1fc52608bc56437f9d3de269dd55870a`.
 
 | Resource | Measurement |
 |---|---|
-| Fixed payload | 26,679 B code, 5,585 B resident assets and 25 B directory. 463 B free. |
+| Fixed payload | 26,687 B code, 5,664 B resident assets and 25 B directory. 376 B free. |
 | Switched banks | 92 B and 13,278 B free |
 | Static RAM and stack bound | 2,650 B and 132 B |
 | Patterns | 395 editable and 17 generated. 13,184 B and 36 slots free. |
@@ -38,6 +38,8 @@ The [compiler](../../internal/romkit/rombuild/gocompile/expressions.go) loads co
 The two approved revision 01 studies use Slate roofs. The [conversion checks](../../internal/romkit/artwork/convert_test.go) reproduce nine distinct sprite patterns, with no flip savings. The [library check](../../internal/romkit/rombuild/example_tile_sets_test.go) compares the published groups with the project. Slots 386–394 load into video slots 236–244 over the covered wall. The reveal will need to restore those patterns along with slots 213–235.
 
 The Sound editor’s `Possession` loop uses 64 six-update steps. Two leading voices, a lower harmony and noise percussion share the four PSG channels with spell and damage cues. The [audio test](../../internal/romkit/rombuild/tracks_test.go) compares the score with the ruins until the last press, then checks the 384-update loop.
+
+A hit replaces the queued Light cast with **Sound → Light Hit** before the next audio update. A bright octave leap drops to a thud under a short burst of noise. The two leading voices continue throughout. Tone 2 and the noise channel return to the score after 16 updates, about 0.27 seconds. The audio test casts out of range and then lands a hit. It checks both cues and compares the music with the previous loop.
 
 A damaging volley could coincide with the pose upload, heart bar and moving hem. The game now prepares the pose early in the fall, refreshes only the lost heart during play and schedules chamber spell changes for the next video update. Local traces varied the start by 0–15 updates across seven input sequences, including repeated casts and spell changes. The longest of the 112 runs reached 54,113 of 59,736 T-states per update. The latest sampled video write outside transfers was at 19,072 T-states, inside the 20,381 regression bound and beyond [nominal VBlank](98-return-journey.md#limits).
 
@@ -84,4 +86,4 @@ SMS_REPLAY_DIR="$work" go test -count=1 -v ./internal/romkit/rombuild -run '^Tes
 
 On the same `battle` route, GX showed the demon starting to hover at 2992, 3610 and 4200. The hits ended the hover at 3106, 3696 and 4262. SMS Engine showed each transition one frame later. The demon stayed visible for 114, 86 and 62 frames respectively in both recordings. Both emulators showed four frames hidden and four visible, repeated three times per hit.
 
-All six GX recordings contained audio. At SMS color precision 177 of 809 paired captures matched across the entire screen. Differences included the transfer blank, moving sprites, torch and hem timing and pose changes. The [screen test](../../internal/romkit/rombuild/grimoires_test.go) checks the rise and fall during a missed opening, the disappearance of the demon and all three blinks on each hit. The [Wind test](../../internal/romkit/rombuild/grimoires_wind_test.go) checks the locked stair and retained spell after defeat. Hardware and first-time player checks remain open.
+The impact sounded on all three hits in the GX battle recording. All six GX recordings contained audio. At SMS color precision 177 of 809 paired captures matched across the entire screen. Differences included the transfer blank, moving sprites, torch and hem timing and pose changes. The [screen test](../../internal/romkit/rombuild/grimoires_test.go) checks the rise and fall during a missed opening, the disappearance of the demon and all three blinks on each hit. The [Wind test](../../internal/romkit/rombuild/grimoires_wind_test.go) checks the locked stair and retained spell after defeat. Hardware and first-time player checks remain open.

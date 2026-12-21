@@ -55,3 +55,5 @@ const ChamberObjects = _smsAssetTypes.Entities(22)
 const WindCast = _smsAssetTypes.Effect(23)
 
 const Battle = _smsAssetTypes.Effect(24)
+
+const LightHit = _smsAssetTypes.Effect(25)
