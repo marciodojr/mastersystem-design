@@ -59,30 +59,8 @@ func TestGrimoiresWindPage(t *testing.T) {
 		walk(right, 11)
 		walk(up, 7)
 	}
-	// Ceremony, first page, roots and forest arch.
 	fromVillage := func() {
-		walk(up, 4)
-		walk(left, 1)
-		walk(up, 5)
-		walk(right, 2)
-		walk(up, 1)
-		for range 3 {
-			tap(z)
-		}
-		walk(left, 2)
-		walk(down, 3)
-		walk(left, 6)
-		walk(up, 1)
-		for range 3 {
-			tap(z)
-		}
-		walk(down, 2)
-		walk(right, 23)
-		press(right, 24, 28)
-		walk(right, 14)
-		tap(x)
-		walk(right, 17)
-		walk(up, 2)
+		toGrimoiresArch(press)
 		visit()
 	}
 	advanceRoom(t, m, 0, 100)
@@ -244,4 +222,206 @@ func TestGrimoiresWindPage(t *testing.T) {
 	press(left, 49, 6)
 	sprite(13*8, 15*8, 48) // The traveler stopped on the west bank.
 	tile(0, 3, 180)        // Still three hearts.
+}
+
+// Play the ceremony, learn Light, clear the roots and reach the forest arch.
+func toGrimoiresArch(press func(input.Button, int, int)) {
+	const (
+		up    = input.ButtonUp
+		down  = input.ButtonDown
+		left  = input.ButtonLeft
+		right = input.ButtonRight
+		z     = input.Button1
+		x     = input.Button2
+	)
+	walk := func(dir input.Button, steps int) { press(dir, steps*8, 6) }
+	tap := func(button input.Button) { press(button, 8, 28) }
+	walk(up, 4)
+	walk(left, 1)
+	walk(up, 5)
+	walk(right, 2)
+	walk(up, 1)
+	for range 3 {
+		tap(z)
+	}
+	walk(left, 2)
+	walk(down, 3)
+	walk(left, 6)
+	walk(up, 1)
+	for range 3 {
+		tap(z)
+	}
+	walk(down, 2)
+	walk(right, 23)
+	press(right, 24, 28)
+	walk(right, 14)
+	tap(x)
+	walk(right, 17)
+	walk(up, 2)
+}
+
+func TestGrimoiresMural(t *testing.T) {
+	path := filepath.Join(filepath.Dir(mode4Example), "grimoires", workspaceFilename)
+	project, err := rombuild.ReadProject(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	colors, err := project.Palettes.Resolve()
+	if err != nil {
+		t.Fatal(err)
+	}
+	graphics, _, err := project.Graphics()
+	if err != nil {
+		t.Fatal(err)
+	}
+	room, err := project.Rooms[2].Layers(graphics)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, err := emulator.NewROMMachine(emulator.DefaultConfig(), buildTestROM(t, path))
+	if err != nil {
+		t.Fatal(err)
+	}
+	const (
+		right = input.ButtonRight
+		left  = input.ButtonLeft
+		up    = input.ButtonUp
+		down  = input.ButtonDown
+		z     = input.Button1
+		x     = input.Button2
+	)
+	press := func(button input.Button, frames, release int) {
+		advanceRoom(t, m, button, frames)
+		advanceRoom(t, m, 0, release)
+	}
+	tap := func(button input.Button) { press(button, 8, 28) }
+	hud := func(row, col, slot int) {
+		t.Helper()
+		checkRoomPixels(t, m, row, col, func(i int) byte { return colors[0][project.Tiles.Tiles[slot][i]] })
+	}
+	cell := func(row, col int, open bool) {
+		t.Helper()
+		c := room.Visual[row][col]
+		if !open {
+			c = *room.Scenery[row][col]
+			if row == 10 && (col == 15 || col == 16) && m.CompletedFrame().Pixels[(80*256+120)*3] == 0 {
+				c.Tile = 382 // Raised hem.
+			}
+		}
+		ink := c.Transform.Apply(project.Tiles.Tiles[c.Tile])
+		checkRoomPixels(t, m, row, col, func(i int) byte { return colors[c.Palette][ink[i]] })
+	}
+	wall := func(open bool) {
+		t.Helper()
+		for row := 3; row <= 10; row++ {
+			for col := 8; col <= 23; col++ {
+				cell(row, col, open)
+			}
+		}
+	}
+	enter := func() {
+		advanceRoom(t, m, 0, 100)
+		toGrimoiresArch(press)
+		press(up, 24, 28)
+		press(right, 104, 6)
+		tap(x)
+		press(right, 88, 6)
+		press(up, 56, 6)
+		for range 4 {
+			tap(z)
+		} // Read the tablet, leaving Wind behind.
+		press(down, 48, 6)
+		press(left, 192, 6)
+		press(right, 56, 6)
+		press(up, 96, 6)
+		tap(x)
+		press(up, 24, 28)
+		wall(false)
+	}
+	enter()
+	for range 6 {
+		tap(z)
+	}
+	press(z, 8, 102)
+	// Dodge each set of volleys to the west and close in during the rest.
+	press(up, 24, 16)
+	press(left, 72, 112)
+	for i, distance := range []int{96, 72, 48} {
+		press(right, 8, 152)
+		if i == 0 {
+			press(left, 8, 132)
+		} else {
+			press(left, 8, 146)
+		}
+		press(right, distance, 4)
+		if i < 2 {
+			press(x, 6, 24)
+			press(left, distance, 170-distance)
+		}
+	}
+	// Keep the cast held across the last hit, flight and conversation.
+	press(x, 142, 0)
+	press(x|z, 8, 0)
+	press(x, 40, 0)
+	press(x|right, 24, 6)
+	wall(false)
+	press(down, 24, 6)
+	press(down, 24, 28)
+	press(up, 24, 28)
+	press(up, 52, 10)
+	tap(x) // Light at the mural.
+	wall(false)
+	leave := func() {
+		press(down, 52, 10)
+		press(down, 24, 28)
+	}
+	leave()
+	// Retrieve the page and return to the quiet chamber.
+	press(down, 84, 10)
+	press(right, 132, 10)
+	press(up, 44, 10)
+	press(right, 8, 6)
+	press(up, 8, 6)
+	press(z, 38, 6)
+	tap(z)
+	tap(z)
+	press(left, 8, 6)
+	press(down, 48, 6)
+	press(left, 136, 6)
+	press(up, 88, 6)
+	press(up, 24, 28)
+	wall(false)
+	press(z, 24, 6)
+	tap(x) // Wind from the staircase.
+	press(up, 44, 10)
+	press(x, 44, 0) // One row too far away.
+	press(x|up, 8, 0)
+	press(x, 40, 8) // Walking into range with X held must not open it.
+	wall(false)
+	press(x, 44, 0)
+	cell(7, 15, true)
+	cell(7, 16, true)
+	cell(7, 8, false)
+	cell(7, 23, false)
+	press(x, 100, 12)
+	wall(true)
+	leave()
+	press(up, 24, 56)
+	wall(true)
+	// Lose a life to the bridge guard, return from the dungeon spawn.
+	press(down, 24, 28)
+	press(down, 84, 10)
+	press(right, 68, 480)
+	press(right, 52, 10)
+	press(up, 84, 10)
+	press(up, 24, 36)
+	hud(1, 2, 201) // Two lives and three full hearts after respawn.
+	hud(1, 3, 183)
+	wall(true)
+	m.Reset()
+	enter()
+	advanceRoom(t, m, 0, 40)
+	for i, ch := range "LADY" {
+		hud(21, 14+i, 98+int(ch-'A'))
+	}
 }

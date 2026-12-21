@@ -41,6 +41,12 @@ Give **each** named room, including the primary one, exactly one asset of each t
 ]
 ```
 
+For a second view of a named room with the scenery removed, add one optional `base-tilemap` binding. Keep the normal `tilemap` binding. Both yield `sms.Tilemap` handles and share the same patterns. The builder processes bare maps in asset order after the regular maps. [Grimoires](../milestones/130-wind-mural.md#opening-the-curtain) uses this entry to uncover the painting.
+
+```json
+{"name":"MuralMap","type":"base-tilemap","room":"chamber","path":"build/assets/mural.bin"}
+```
+
 Use distinct asset names and output paths across the project. Omit `room` on shared graphics, palettes, actor libraries and sound assets. For older projects, [split combined room assets](room-asset-migration.md). Regenerate [Go declarations](../guides/smsengine-workspace.md#resolve-manifest-assets-in-your-editor) after changing the asset list.
 
 The exporter processes the primary room first, then additional rooms in array order. It reuses generated patterns across rooms. Only the original library slots and tile IDs can appear in authored cells. The palette 1 prefix is emitted separately for each map that needs it. The [Grimoires project](../../romkit/examples/grimoires/smsengine.json) binds both the village and the forest. [Map’s room selector](../guides/smsengine-workspace.md#switch-or-create-rooms) creates additional bindings and preserves existing export names.

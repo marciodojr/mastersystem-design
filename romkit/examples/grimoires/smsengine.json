@@ -147,6 +147,12 @@
       "name": "LightHit",
       "type": "psg",
       "path": "build/assets/light-hit.psg"
+    },
+    {
+      "name": "MuralMap",
+      "type": "base-tilemap",
+      "path": "build/assets/mural.bin",
+      "room": "chamber"
     }
   ],
   "palettes": {

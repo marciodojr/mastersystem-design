@@ -8,7 +8,7 @@ The [Velis mural](../velis-mural/README.md) sets the proportions. Keep the heavy
 
 The [recipe](recipe.json) maps the 128 × 64 study to Slate roofs, palette 1. The [project](../../../../../../romkit/examples/grimoires/smsengine.json) places the 16 × 8 sheet on chamber scenery at (8, 3), directly over the frame. Its mirrored folds use 41 patterns in slots 345–385. Index zero would let the painting show through, so the darkest folds use opaque black.
 
-The [game](../../../../../../romkit/examples/grimoires/cmd/main.go) replaces pattern 385 with 382 at phase 16 and restores it at phase 28 of the 64-update cycle. The two mirrored cells at (15, 10) and (16, 10) rise together. Compare the [covered wall](../../../../../images/grimoires-curtain.png) with the underlying mural in the editor.
+The [game](../../../../../../romkit/examples/grimoires/cmd/main.go) replaces pattern 385 with 382 at phase 16 and restores it at phase 28 of the 64-update cycle. The two mirrored cells at (15, 10) and (16, 10) rise together. Compare the [covered wall](../../../../../images/grimoires-curtain.png) with the underlying mural in the editor. After the rescue the [opening animation](../../../../../milestones/130-wind-mural.md#opening-the-curtain) reuses the gold trim and uncovers the painting from the center outward.
 
 ## Source
 

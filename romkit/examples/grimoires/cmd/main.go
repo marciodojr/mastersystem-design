@@ -282,12 +282,12 @@ var lightRise = [6]uint8{2, 4, 6, 8, 10, 12}
 var windSpread = [6]uint8{6, 11, 18, 27, 37, 48}
 var windRise = [6]uint8{5, 9, 12, 11, 7, 4}
 
-// Chamber sprites use the slots of the covered mural in video memory.
-// Keep the original wall in the project so it can be revealed later.
+// The lit letters are only ever copied from ROM into the gate. Their
+// video slots can hold the rescued lady even when the whole mural is visible.
 const (
-	ladySlot  = 213
+	ladySlot  = letters
 	ladySheet = 322
-	shade     = ladySlot + 4
+	shade     = 213 // The fight borrows 32 patterns from the covered mural.
 	hem       = 385
 )
 
@@ -426,7 +426,7 @@ func chamberScene(entering bool, x uint8) {
 // Hold the first transformation for 64 updates. Each repeating attack
 // spans beats 64–223. Only the third proceeds to the 120-update rest.
 const (
-	orb     = ladySlot + 23
+	orb     = shade + 19
 	rain    = 64
 	appear  = 144
 	lash    = 176
@@ -445,7 +445,41 @@ var westOrb, eastOrb uint8
 var aim, drop, ladyX, ladyY, seed uint8
 var fleeing uint8
 var rescued bool
+var curtainOpen bool
+var opening, sweep uint8
 var spellDue bool
+
+// The loose hem moves first. Each pair of folds above it leaves the
+// center a little later, with the last row still hanging from the rod.
+var foldDelay = [8]uint8{0, 0, 0, 1, 1, 2, 2, 3}
+
+func drawCurtain() {
+	if opening <= 8 {
+		// Lift the gold trim in a wave out from the moving center seam.
+		if opening&1 != 0 {
+			sms.UploadTile(hem-uint16(sweep), VillageTiles, hem-3+uint16(sweep))
+			sweep++
+		}
+		if opening == 8 {
+			sweep = 0
+		}
+	} else {
+		line := (opening - 9) & 7
+		gap := sweep - foldDelay[line]
+		if gap < 8 {
+			sms.RestoreMapTile(10-line, 15-gap, MuralMap)
+			sms.RestoreMapTile(10-line, 16+gap, MuralMap)
+		}
+		if line == 7 {
+			sweep++
+			if sweep == 11 {
+				opening = 0
+				return
+			}
+		}
+	}
+	opening++
+}
 
 func showLady(x uint8) {
 	sms.SetSprite(8, x, 104, ladySlot)
@@ -593,8 +627,15 @@ func escape() {
 	}
 	if fleeing <= 56 {
 		sms.SetSprite(4, 120+fleeing+fleeing, 104-fleeing, shade)
+		// Restore one hidden pattern per update. The fleeing demon keeps
+		// the first slot until it is off screen.
+		if fleeing < 32 {
+			pattern := shade + fleeing
+			sms.UploadTile(uint16(pattern), VillageTiles, uint16(pattern))
+		}
 	} else if fleeing == 57 {
 		sms.HideSprite(4)
+		sms.UploadTile(shade, VillageTiles, shade)
 		sms.StartAmbience(Ruins)
 	} else if fleeing == 72 {
 		showLady(144)
@@ -783,6 +824,9 @@ func dialogue(position uint16, facing, remaining uint8) bool {
 	freshCast := cast && !castHeld
 	castHeld = cast
 	if !talking {
+		if opening != 0 {
+			return true
+		}
 		// Consume presses while walking or casting. Starting a conversation
 		// on top of a spell would also contend for the same video update.
 		if remaining != 0 || flash != 0 {
@@ -795,6 +839,12 @@ func dialogue(position uint16, facing, remaining uint8) bool {
 			castStep = 0
 			if windSelected {
 				sms.PlayCue(WindCast)
+				// The three carpet tiles at the head of the aisle.
+				if currentRoom == chamberRoom && rescued && !curtainOpen && position-(13*columns+14) < 3 {
+					curtainOpen = true
+					opening = 1
+					return true
+				}
 				return false
 			}
 			sms.PlayCue(LightCast)
@@ -1170,7 +1220,7 @@ func walk(position uint16) {
 			sceneryDue = true
 		}
 		refresh := sceneryDue
-		if currentRoom == chamberRoom && (show || spellDue || fleeing != 0 || phase == 16 || phase == 28 ||
+		if currentRoom == chamberRoom && (show || spellDue || fleeing != 0 || opening != 0 || phase == 16 || phase == 28 ||
 			possession == 32 || possession == 48 || flash > 0 ||
 			!rescued && !talking && (beat >= rain-1 && beat < appear || beat >= lash-1 && beat < rest)) ||
 			healthChanged || flash == 16 || talking && cursor < lineWidth || hasWind && (show || turning == turnFrames-1) {
@@ -1209,7 +1259,16 @@ func walk(position uint16) {
 				bridgeStun = 0
 			} else if currentRoom == chamberRoom {
 				sms.HideSprite(2)
-				sms.StageTilemap(ChamberMap)
+				if curtainOpen {
+					sms.StageTilemap(MuralMap)
+					// The four corners of the heart bar also use scenery.
+					sms.RestoreMapTile(0, 0, ChamberMap)
+					sms.RestoreMapTile(0, 4, ChamberMap)
+					sms.RestoreMapTile(1, 0, ChamberMap)
+					sms.RestoreMapTile(1, 4, ChamberMap)
+				} else {
+					sms.StageTilemap(ChamberMap)
+				}
 			} else if currentRoom == forestRoom {
 				if facing == west {
 					sms.StopAmbience()
@@ -1302,10 +1361,11 @@ func walk(position uint16) {
 				spellDue = false
 			}
 			chamberScene(show, x)
-			if phase == 16 && !busy {
+			if opening != 0 {
+				drawCurtain()
+			} else if !curtainOpen && phase == 16 && !busy {
 				sms.UploadTile(hem, VillageTiles, hem-3)
-			}
-			if phase == 28 && !busy {
+			} else if !curtainOpen && phase == 28 && !busy {
 				sms.UploadTile(hem, VillageTiles, hem)
 			}
 		}
@@ -1529,8 +1589,11 @@ func main() {
 	for pattern := uint16(0); pattern < count; pattern++ {
 		sms.UploadTile(pattern, VillageTiles, pattern)
 	}
-	for i := uint16(0); i < 23; i++ {
+	for i := uint16(0); i < 4; i++ {
 		sms.UploadTile(ladySlot+i, VillageTiles, ladySheet+i)
+	}
+	for i := uint16(0); i < 19; i++ {
+		sms.UploadTile(shade+i, VillageTiles, ladySheet+4+i)
 	}
 	for i := uint16(0); i < 13; i++ {
 		sms.UploadTile(orb+i, VillageTiles, 386+i)

@@ -134,6 +134,13 @@ func TestRoomBindings(t *testing.T) {
 		{"duplicate binding", "forest\": duplicate tilemap", func(m *Manifest) {
 			m.Assets = append(m.Assets, Asset{Name: "Other", Room: "forest", Type: "tilemap", Path: "build/assets/other.bin"})
 		}},
+		{"unknown base room", "declared room", func(m *Manifest) {
+			m.Assets = append(m.Assets, Asset{Name: "Bare", Room: "other", Type: "base-tilemap", Path: "build/assets/bare.bin"})
+		}},
+		{"duplicate base", "duplicate base-tilemap", func(m *Manifest) {
+			m.Assets = append(m.Assets, Asset{Name: "Bare", Room: "forest", Type: "base-tilemap", Path: "build/assets/bare.bin"},
+				Asset{Name: "Repeat", Room: "forest", Type: "base-tilemap", Path: "build/assets/repeat.bin"})
+		}},
 		{"shared tiles", "shared tiles", func(m *Manifest) { m.Assets[0].Room = "forest" }},
 		{"missing placement definition", "explicit definition", func(m *Manifest) { m.Rooms[0].Placements[0].DefinitionID = "" }},
 		{"bad spawn", "forest\": entity", func(m *Manifest) { m.Rooms[0].Placements[0].Column = 3 }},
@@ -157,6 +164,47 @@ func TestRoomBindings(t *testing.T) {
 				t.Fatalf("expected %q, got %v", tc.term, err)
 			}
 		})
+	}
+}
+
+func TestBaseTilemap(t *testing.T) {
+	m := twoRooms(t)
+	// A covered cell still needs its own rotation, palette and priority
+	// when the game takes the scenery away.
+	(*m.Tilemap)[0][0] = tilemap.Cell{TileID: m.Tiles.Catalog.Slots[16].ID, Transform: tile.Rotate90, Palette: 1, Priority: true}
+	m.Scenery[0][0] = &tilemap.Cell{TileID: m.Tiles.Catalog.Slots[3].ID}
+	before, err := m.buildAssets("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	m.Assets = append(m.Assets, Asset{Name: "Bare", Room: "village", Type: "base-tilemap", Path: "build/assets/bare.bin"})
+	if err := m.ValidateWorkspace(); err != nil {
+		t.Fatal(err)
+	}
+	usage, err := m.BackgroundUsage()
+	if err != nil {
+		t.Fatal(err)
+	}
+	after, err := m.buildAssets("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	bare := after[len(before)]
+	if bare.Name != "Bare" || bare.Kind != "tilemap" || bare.TilemapPalette == nil {
+		t.Fatal("missing base map or alternate palette")
+	}
+	word := binary.LittleEndian.Uint16(bare.Data)
+	if word&0x1800 != 0x1800 || int(word&511) != usage.Slots-1 {
+		t.Fatalf("base cell %#x, expected generated slot %d with palette and priority", word, usage.Slots-1)
+	}
+	for i, a := range before {
+		if a.Kind == "tiles" {
+			if len(after[i].Data) != usage.PatternBytes || !bytes.HasPrefix(after[i].Data, a.Data) {
+				t.Fatal("base map changed existing patterns or exceeded its planned size")
+			}
+		} else if !bytes.Equal(a.Data, after[i].Data) {
+			t.Fatalf("base map changed %s", a.Name)
+		}
 	}
 }
 

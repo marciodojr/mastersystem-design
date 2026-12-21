@@ -198,7 +198,7 @@ func (b *body) binary(expr *ast.BinaryExpr) error {
 	case token.AND_NOT:
 		b.emit(0x7b, 0x2f, 0xa5, 0x6f, 0x7a, 0x2f, 0xa4, 0x67)
 	case token.EQL, token.NEQ, token.LSS, token.LEQ, token.GTR, token.GEQ:
-		b.compare(expr.Op)
+		b.boolean(b.compare(expr.Op))
 	default:
 		return b.errorf(expr.Pos(), "unsupported binary operator %s", expr.Op)
 	}
@@ -225,20 +225,22 @@ func (b *body) rightOperand(expr ast.Expr) error {
 	return nil
 }
 
-func (b *body) compare(operator token.Token) {
+// compare leaves the unsigned comparison in the flags and returns the
+// conditional jump for a true result. Only value expressions need a bool in HL.
+func (b *body) compare(operator token.Token) byte {
 	if operator == token.GTR || operator == token.LEQ {
 		b.emit(0xeb) // Reverse operands for > and <=.
 	}
 	b.emit(0xb7, 0xed, 0x52) // OR A; SBC HL,DE
 	switch operator {
 	case token.EQL:
-		b.boolean(jumpZ)
+		return jumpZ
 	case token.NEQ:
-		b.boolean(jumpNZ)
+		return jumpNZ
 	case token.LSS, token.GTR:
-		b.boolean(jumpC)
-	case token.LEQ, token.GEQ:
-		b.boolean(jumpNC)
+		return jumpC
+	default: // <= or >=
+		return jumpNC
 	}
 }
 

@@ -130,7 +130,20 @@ The battle music begins when you dismiss the warning. Movement and spells resume
 
 On the third hit she returns to the center and the demon escapes. Press **Z** after she tells you about the bell. Press **Down** on the stair at (15, 20) to leave. She stays free when you return. Starting a new game resets the encounter.
 
-[Watch the fight](../../../docs/milestones/129-drive-out-the-demon.md). The curtain stays closed until the [next milestone](../../../docs/roadmaps/v1.20.0.md#130-reveal-the-mural-with-wind).
+[Watch the fight](../../../docs/milestones/129-drive-out-the-demon.md).
+
+## Draw back the curtain
+
+Watch the gold trim behind the rescued lady. The center lifts every few moments. If you left the loose page beside the tablet, you can [go back for it](#recover-the-wind-page) now. The lady will be safe when you return.
+
+<details>
+<summary>How to uncover the painting</summary>
+
+Walk up the carpet until you reach its top edge, on row 13 at column 14, 15 or 16. Stop. If the label by the hearts reads **Light**, hold **Z** until it says **Wind**, then release. Tap **X** once. If you cast on the way up, release **X** and press it again at the top.
+
+The [curtain opens](../../../docs/milestones/130-wind-mural.md) from the center. Take as long as you like to study the painting. It stays visible if you leave or lose a life. Starting a new game closes the curtain and brings back the demon.
+
+</details>
 
 ## Cross the broken floor
 

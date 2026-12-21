@@ -52,7 +52,7 @@ In [v1.13.0](../../releases/v1.13.0.md) the traveler can open the forest trail w
 | Push a moth off the crossing with Wind | Complete | [v1.20.0 · 127](../../milestones/127-wind-moths.md) |
 | Witness the possession at the curtain | Complete | [v1.20.0 · 128](../../milestones/128-lady-at-curtain.md) |
 | Free the possessed lady in the first miniboss encounter | Complete | [v1.20.0 · 129](../../milestones/129-drive-out-the-demon.md) |
-| Cast Wind to draw back the curtain and see the Velis mural | Proposed | [v1.20.0 · 130](../../roadmaps/v1.20.0.md#130-reveal-the-mural-with-wind) |
+| Cast Wind to draw back the curtain and see the Velis mural | Complete | [v1.20.0 · 130](../../milestones/130-wind-mural.md) |
 | Answer the signal from Velis in an optional quest | Planned | [v1.20.0 · 131–132](../../roadmaps/v1.20.0.md#131-answer-the-bell) |
 | Explore a dungeon and finish the 20–30 minute adventure | Planned | [Larger adventure](../../roadmaps/v1.12.0.md#beyond-the-village) · Unscheduled |
 | Expand to five NPCs, a main quest, two optional quests and one consequential choice | Planned | Unscheduled |
@@ -119,7 +119,7 @@ The lady disappears. Three [black orbs](art/effects/shadow-orb/README.md) fall, 
 
 On the third hit the woman returns to the center at her normal size. The shadow flies away, the ruins music returns and the lady steps aside. After the conversation the traveler can leave freely. She stays safe on return visits.
 
-The rescued lady remembers ringing the bell the night the child left Velis. Behind her, the hem of the curtain stirs. The painting stays hidden until the traveler [casts Wind at the curtain](../../roadmaps/v1.20.0.md#130-reveal-the-mural-with-wind). A traveler who missed the second page can return to the tablet, learn Wind and come back without fighting again.
+The rescued lady remembers ringing the bell the night the child left Velis. Behind her, the hem of the curtain stirs. A fresh cast of Wind from the head of the carpet [draws the curtain apart](../../milestones/130-wind-mural.md). The painting stays visible on later visits, even after the traveler loses a life. A traveler who missed the second page can return to the tablet, learn Wind and come back without fighting again.
 
 ### Dungeon and campaign
 
@@ -155,7 +155,7 @@ The village theme keeps time while the fountain fades with distance. Pickup and 
 
 ## Cartridge and verification
 
-Grimoires now selects [64 KiB](../../rom-development/20-go-rom-contract.md#cartridge-selection). The [battle build](../../milestones/129-drive-out-the-demon.md#cartridge-and-timing) has 800 fixed bytes and 36 background slots free. The [earlier four-room build](../../milestones/98-return-journey.md) had 10,377 fixed bytes free. The following figures track earlier releases.
+Grimoires now selects [64 KiB](../../rom-development/20-go-rom-contract.md#cartridge-selection). The [mural build](../../milestones/130-wind-mural.md#cartridge-and-timing) has 2,379 fixed bytes and 32 background slots free. The [earlier four-room build](../../milestones/98-return-journey.md) had 10,377 fixed bytes free. The following figures track earlier releases.
 
 - Start with the fixed 32 KiB cartridge. The [released opening](../../releases/v1.12.0.md) left 13,245 bytes free. The [playable crossing](../../milestones/78-forest-crossing.md) left 9,060 bytes free. The [forest puzzle](../../milestones/79-forest-trail.md) left 8,203 bytes free. Widening the crossing leaves 7,997 bytes free. A [third screen with shared art](../../milestones/80-round-trip.md#cartridge-and-dungeon-budget) leaves 4,918 bytes for dungeon code and new assets. The [authored third room](../../milestones/82-ruined-chamber.md) leaves 3,410 bytes before adding the crossing. The [connected rooms](../../milestones/83-forest-ruins.md) leave 2,512 bytes. The [stepping stones](../../milestones/84-stepping-stones.md) leave 1,920 bytes. The ruins ambience and [tablet dialogue](../../milestones/85-tablet.md) leave 1,128 bytes. [Compact environment grids](../../milestones/88-cartridge-layout.md) bring the available space to 3,430 bytes before the first encounter.
 - Use 32 × 24 tile rooms, shared patterns and two palette slots. Keep story flags and interactions in [game code](../../../romkit/examples/grimoires/cmd/main.go). Author artwork, collision and placements in [Map](../../guides/smsengine-workspace.md#switch-or-create-rooms).

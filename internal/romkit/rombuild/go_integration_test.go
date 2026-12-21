@@ -195,3 +195,27 @@ func main() {
 `)
 	checkMode4Frame(t, buildTestROM(t, manifest), func(_, _ int) [3]byte { return [3]byte{0, 255, 0} })
 }
+
+func TestGoROMBranchConditions(t *testing.T) {
+	manifest := writeGoProject(t, t.TempDir(), `package main
+import "github.com/marciodojr/mastersystem-design/romkit/sms"
+var high uint16 = 0xffff
+var low uint16 = 1
+var calls uint8
+func touch() bool {
+    calls++
+    return true
+}
+func main() {
+    equal := high == 0xffff
+    if !(high > low && low < high) || !equal || high == low || low >= high {
+        return
+    }
+    if (high != low || touch()) && !(high <= low && touch()) &&
+        (low >= 1 && high <= 0xffff) && touch() && calls == 1 {
+        sms.FillScreen(12)
+    }
+}
+`)
+	checkMode4Frame(t, buildTestROM(t, manifest), func(_, _ int) [3]byte { return [3]byte{0, 255, 0} })
+}
