@@ -83,7 +83,7 @@ const (
 	dungeonRoom  = 2
 	chamberRoom  = 3
 	cityRoom     = 4
-	northExit    = 5*columns + 28
+	cityDoor     = 13*columns + 28
 	cityGate     = 23*columns + 15
 	carving      = 5*columns + 7
 	stairs       = 20*columns + 15
@@ -487,7 +487,7 @@ func drawCurtain() {
 		if opening == 8 {
 			sweep = 0
 		}
-	} else {
+	} else if opening <= 96 {
 		line := (opening - 9) & 7
 		gap := sweep - foldDelay[line]
 		if gap < 8 {
@@ -496,11 +496,18 @@ func drawCurtain() {
 		}
 		if line == 7 {
 			sweep++
-			if sweep == 11 {
-				opening = 0
-				return
-			}
 		}
+	} else if opening == 97 {
+		// The last fold is gone. Open the arch to the right of the mural.
+		sms.PlayCue(OpenPassage)
+		sms.RestoreMapTile(10, 28, MuralMap)
+	} else if opening == 105 {
+		sms.RestoreMapTile(11, 28, MuralMap)
+	} else if opening == 113 {
+		sms.RestoreMapTile(12, 28, MuralMap)
+		curtainOpen = true
+		opening = 0
+		return
 	}
 	opening++
 }
@@ -910,7 +917,6 @@ func dialogue(position uint16, facing, remaining uint8) bool {
 				sms.PlayCue(WindCast)
 				// The three carpet tiles at the head of the aisle.
 				if currentRoom == chamberRoom && rescued && !curtainOpen && position-(13*columns+14) < 3 {
-					curtainOpen = true
 					opening = 1
 					return true
 				}
@@ -1325,8 +1331,6 @@ func walk(position uint16) {
 				// Claim all four channels while the outdoor theme keeps time.
 				if arrivalKey == north {
 					facing = east
-				}
-				if position != carving {
 					sms.StartAmbience(Ruins)
 				}
 				sms.StageTilemap(DungeonMap)
@@ -1348,10 +1352,13 @@ func walk(position uint16) {
 				bridgeFlight = 0
 				bridgeStun = 0
 			} else if currentRoom == cityRoom {
-				sms.StopAmbience()
+				sms.StartAmbience(WinterCity)
 				sms.StageTilemap(CityMap)
 			} else if currentRoom == chamberRoom {
 				sms.HideSprite(2)
+				if arrivalKey == south {
+					sms.StartAmbience(Ruins)
+				}
 				if curtainOpen {
 					sms.StageTilemap(MuralMap)
 					// The four corners of the heart bar also use scenery.
@@ -1483,12 +1490,12 @@ func walk(position uint16) {
 		}
 		if refresh && (held || !sms.Button1Pressed()) {
 			sceneryDue = false
-			if currentRoom != villageRoom && currentRoom != cityRoom {
-				animateTorches(ambientFrame)
-			} else if currentRoom == villageRoom {
+			if currentRoom == villageRoom {
 				pattern := fountainFrames[ambientFrame]
 				sms.SetBackgroundTile(14, 15, pattern)
 				sms.SetBackgroundTile(14, 16, pattern+1)
+			} else if currentRoom != cityRoom {
+				animateTorches(ambientFrame)
 			}
 		}
 
@@ -1564,7 +1571,7 @@ func walk(position uint16) {
 					y = 16 * 8
 					continue
 				}
-				if currentRoom == dungeonRoom && position == northExit && sms.EnvironmentFlags(CityTerrain, cityGate)&solid == 0 {
+				if currentRoom == chamberRoom && curtainOpen && position == cityDoor && sms.EnvironmentFlags(CityTerrain, cityGate)&solid == 0 {
 					transfer = true
 					currentRoom = cityRoom
 					position = cityGate
@@ -1585,12 +1592,12 @@ func walk(position uint16) {
 				}
 			} else if down {
 				facing = south
-				if currentRoom == cityRoom && position-(cityGate-1) < 3 && sms.EnvironmentFlags(DungeonTerrain, northExit)&solid == 0 {
+				if currentRoom == cityRoom && position-(cityGate-1) < 3 && sms.EnvironmentFlags(ChamberTerrain, cityDoor)&solid == 0 {
 					transfer = true
-					currentRoom = dungeonRoom
-					position = northExit
+					currentRoom = chamberRoom
+					position = cityDoor
 					x = 28 * 8
-					y = 5 * 8
+					y = 13 * 8
 					continue
 				}
 				if currentRoom == chamberRoom && rescued && position == stairs && sms.EnvironmentFlags(DungeonTerrain, carving)&solid == 0 {
@@ -1693,27 +1700,23 @@ func walk(position uint16) {
 	}
 }
 
+func uploadPatterns(slot, first, count uint16) {
+	for i := uint16(0); i < count; i++ {
+		sms.UploadTile(slot+i, VillageTiles, first+i)
+	}
+}
+
 func main() {
 	sms.FillScreen(0)
 	sms.WaitVBlank()
 	sms.UploadPalette(VillageColors)
 	sms.UploadSpritePalette(TravelerColors)
-	count := sms.TileCount(VillageTiles)
-	for pattern := uint16(0); pattern < count; pattern++ {
-		sms.UploadTile(pattern, VillageTiles, pattern)
-	}
+	uploadPatterns(0, 0, sms.TileCount(VillageTiles))
 	// The bellringer's four colors have the same indices in both palettes.
-	sms.UploadTile(ringerSlot, VillageTiles, 319)
-	sms.UploadTile(ringerSlot+1, VillageTiles, 320)
-	for i := uint16(0); i < 4; i++ {
-		sms.UploadTile(ladySlot+i, VillageTiles, ladySheet+i)
-	}
-	for i := uint16(0); i < 19; i++ {
-		sms.UploadTile(shade+i, VillageTiles, ladySheet+4+i)
-	}
-	for i := uint16(0); i < 13; i++ {
-		sms.UploadTile(orb+i, VillageTiles, 386+i)
-	}
+	uploadPatterns(ringerSlot, 319, 2)
+	uploadPatterns(ladySlot, ladySheet, 4)
+	uploadPatterns(shade, ladySheet+4, 19)
+	uploadPatterns(orb, 386, 13)
 	sms.StageTilemap(Village)
 	drawHealth()
 	sms.ShowDisplay()

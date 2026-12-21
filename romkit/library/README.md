@@ -41,7 +41,7 @@ Each `layout.json` preserves the arrangement of every cell, including repeats, f
 
 ## Go example sounds
 
-The bundled `sound-effects/` folder contains only the 27 sounds published from the Go examples. Search for an example name in **Sound → Library → Browse**. Each publication is an independent snapshot of one effect. Examples with several effects use short cue labels to keep names within 24 characters. Green screen, Mode 4 starter and Pickup gem tiles have no sound assets.
+The bundled `sound-effects/` folder contains only the 29 sounds published from the Go examples. Search for an example name in **Sound → Library → Browse**. Each publication is an independent snapshot of one effect. Examples with several effects use short cue labels to keep names within 24 characters. Green screen, Mode 4 starter and Pickup gem tiles have no sound assets.
 
 | Example | Source effect | Published sound | Preview |
 |---|---|---|---|
@@ -54,12 +54,14 @@ The bundled `sound-effects/` folder contains only the 27 sounds published from t
 | [Grimoires](../examples/grimoires/README.md) | Light | [Grimoires Light](sound-effects/54d597a1fb9e19f78b1e3aa7cf37b77f9abdfa562e0bbca20b674eb6f19d82a5/project.json) | One shot |
 | [Grimoires](../examples/grimoires/README.md) | Light Hit | [Grimoires Light Hit](sound-effects/d532f07755acb00b6fd3d04b6e0057c96188501b5813748eee0e9a9e4869ae61/project.json) | One shot |
 | [Grimoires](../examples/grimoires/README.md) | Page | [Grimoires Page](sound-effects/71b1e69d88cf02e356e4044b104712479beef445cb81e68b622b81e3dd201580/project.json) | One shot |
+| [Grimoires](../examples/grimoires/README.md) | Passage | [Grimoires Passage](sound-effects/613623cb4bcadbf2ea7adf8dfb2db509d5d94c65ec000c9ecc5b7273367586da/project.json) | One shot |
 | [Grimoires](../examples/grimoires/README.md) | Possession | [Grimoires Possession](sound-effects/d3da79f172f69ff360308fadcc7763dbcb8a4acfe2f9ff967a0a36effd8231d1/project.json) | Loop |
 | [Grimoires](../examples/grimoires/README.md) | Ruins | [Grimoires Ruins](sound-effects/05b681fcb2e7e842d4c085e6e9d01935ba4d2e9572bbd7e0944b05cedf7bd380/project.json) | Loop |
 | [Grimoires](../examples/grimoires/README.md) | Thorns | [Grimoires Thorns](sound-effects/db644c3dec15a9245021743719756e247721155991dd3dca5350ea63ea91c9b4/project.json) | One shot |
 | [Grimoires](../examples/grimoires/README.md) | Fruit | [Grimoires Fruit](sound-effects/0686fb6ba19603337832e81ecf80dfce41db323abf18e9d33162c56336747c42/project.json) | One shot |
 | [Grimoires](../examples/grimoires/README.md) | Village | [Grimoires Village](sound-effects/2817ce3b0616132d9e03b64ebeb4eb1552af1b8e9ef18f8e3cd49f37f14c6858/project.json) | Loop |
 | [Grimoires](../examples/grimoires/README.md) | Wind | [Grimoires Wind](sound-effects/71f68b67787b3e01fbbfa85a3a107de4730ce587748e5bdef0ba17b88622fde7/project.json) | One shot |
+| [Grimoires](../examples/grimoires/README.md) | Winter City | [Grimoires Winter City](sound-effects/3dc8a5a08a9b45135a3b2f1ce74469e1287a82d7707450382b38d057d2a53927/project.json) | Loop |
 | [Interactive pickup](../examples/gopickup/README.md) | Pickup | [Interactive pickup Rise](sound-effects/a17a3933d5dc42a88fa330137198281bee40833d6c1d48c92b02a6338a982b35/project.json) | One shot |
 | [Interactive pickup](../examples/gopickup/README.md) | Restore | [Interactive pickup Fall](sound-effects/cdd042ddb5614567c32e9a7e55ed62ba0e2c85c8ae2d770084810ac4abb0ab32/project.json) | One shot |
 | [Library room](../examples/golibraryroom/README.md) | Boss Encounter 01 | [Library room Boss battle](sound-effects/805fc127370f8f4eca17d6393613253ea51beaca082e267594f838e3abca76ea/project.json) | Loop |

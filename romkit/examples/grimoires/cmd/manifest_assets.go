@@ -69,3 +69,7 @@ const CityTerrain = _smsAssetTypes.Environment(29)
 const CityObjects = _smsAssetTypes.Entities(30)
 
 const CityGround = _smsAssetTypes.Tilemap(31)
+
+const OpenPassage = _smsAssetTypes.Effect(32)
+
+const WinterCity = _smsAssetTypes.Effect(33)

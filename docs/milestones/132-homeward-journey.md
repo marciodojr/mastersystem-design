@@ -9,7 +9,7 @@
 Give the player only the [controls and goal](132-player-card.md). Start at the village entrance. Let the player explore even if they head straight home. Use a fresh game for each participant.
 
 1. Record an anonymous session ID, build digest, device, prior familiarity and elapsed time. Write down what the player tries before receiving any help. For every hint, record its wording, time and the next action.
-2. Watch for the page by the tablet, the star over the exhausted lady, the moving hem and the bright doorway. Record whether the player switches spells, frees the lady, reveals the mural, finds the city and sends two tolls. Note the order and which steps they discover unaided.
+2. Watch for the page by the tablet, the star over the exhausted lady, the moving hem and the sound and location of the opening passage. Record whether the player switches spells, frees the lady, reveals the mural, finds the city and sends two tolls. Note the order and which steps they discover unaided.
 3. After play, ask who rang the bell, who appears in the mural and why the village kept silent. Capture the player's own interpretation before explaining the story.
 4. Keep the [earlier encounter questions](92-encounter-playtest.md#player-feedback) separate. Note recognition of damage, fruit use, understanding of the stun and recovery after defeat.
 
@@ -21,46 +21,61 @@ No first-time session has been reported for this build. The request to move the 
 
 [Winter City revision 02](../games/grimoires/art/environments/winter-city/README.md) gives the castle in the mural a present-day counterpart. The roofless tower stands to the left of the surviving red peaks. The broken street enters from the south. The bell and bareheaded bellringer stand east of the steps. Their old village cells are clear.
 
-From the tablet, walk four tiles east and head north through the doorway at (28, 5). Release **Up** at the city gate. The gap on the south edge leads back to the dungeon. The city is open before learning Wind. The [two-toll reply](../../romkit/examples/grimoires/README.md#answer-the-bell) remains optional. Both stars, the bellringer's destination and his confession survive a return trip. The outdoor music continues in the snow. On the way back the ruins ambience resumes.
+The tablet wall is sealed. The only way into the snow starts in the mural room. Rescue the lady and cast Wind at the top of the carpet. The curtain takes 96 updates to clear. On updates 97, 105 and 113 the arch to the right of the mural opens from top to bottom. The final tile unlocks the crossing. Press **Up** at (28, 13). The south gate returns the traveler to that spot. Release the crossing direction on arrival.
+
+The [chamber map](../../romkit/examples/grimoires/smsengine.json) keeps the doorway and mural on the base layer with masonry and cloth on scenery. Both stay open across room changes and lost lives. A new game restores both covers. The [reply](../../romkit/examples/grimoires/README.md#answer-the-bell) remains optional. After two tolls, return through the south gate and ask the lady what she heard.
+
+## Sound in the snow
+
+[Passage and Winter City](../../romkit/examples/grimoires/README.md#listen-to-the-passage-and-the-city) are editable PSG effects in the game and [bundled library](../../romkit/library/README.md#go-example-sounds).
+
+- **Passage** plays once after the last fold moves. A low scrape starts with the lintel. As the threshold opens, a rising G–D chime rings out. The 44-update cue lasts about 0.73 seconds.
+- **Winter City** replaces the ruins on entry. A high C falls through B-flat to G over a low open fifth. The second phrase settles on the lower C. A distant answer trails off into wind before the 725-update loop begins again, about 12.1 seconds later. The bell borrows the backing voices and leaves the melody running.
+- **Ruins** returns on the way back. The [controller and PSG test](../../internal/romkit/rombuild/grimoires_bell_test.go) checks both room changes, the timing of the scrape, both bell strikes and the absence of another opening sound on reentry. The [mural test](../../internal/romkit/rombuild/grimoires_wind_test.go) checks the covered wall, intermediate opening, return after losing a life and reset.
+
+In the GX recording for `tabletChamber`, listen near frames 5894, 5910 and 5916 for the scrape and the two notes. The pitched notes measured about 392 and 589 Hz. Both tolls sounded in the plaza. The ruins drone returned by 7018. On `city`, the first three melody notes measured about 523, 466 and 392 Hz, with the opening note back by 6796.
 
 ## Emulator observations
 
-The ten controller routes below used the same 64 KiB cartridge in SMS Engine and Genesis Plus GX v1.7.4 20221128. GX used Master System II, NTSC-U at 59.922743 frames per second, BIOS and overscan disabled, and 44.1 kHz stereo. Frame numbers include startup. Each route ends with a reset and 100 more frames.
+The twelve controller routes below used the same 64 KiB cartridge in SMS Engine and Genesis Plus GX v1.7.4 20221128. GX used Master System II, NTSC-U at 59.922743 frames per second, BIOS and overscan disabled, and 44.1 kHz stereo. Frame numbers include startup. Each route ends with a reset and 100 more frames.
 
 | Route | What both emulators showed |
 |---|---|
 | `tablet`, `gate` | Both clue orders reached the keeper without visiting the city or chamber. The gate route also took damage and recovered a heart. |
-| `tabletChamber` | The lady spoke on entry (2154), warned the traveler (2388) and transformed (2448). The hair struck at 2643. Light freed her before the traveler learned Wind (4314). The curtain stayed shut. After collecting the page the traveler returned, parted the curtain (5846–5895), heard the confession in the city (6990) and returned to the keeper (8296). |
-| `gateChamber` | The traveler answered first. The rescued lady said “I heard your two rings” (6336). The mural stayed open on reentry (6642). The keeper recognized both clues (7660). |
+| `oldDoor`, `blocked` | Holding Up east of the tablet left the traveler in the dungeon (1842). After rescue, the arch at the right side of the covered mural still blocked travel (4838). |
+| `tabletChamber` | The lady spoke (2154), warned the traveler (2368) and transformed (2448). The hair struck (2643). Light freed her before the traveler learned Wind (4314). After collecting the page the traveler revealed the mural (5846–5893). The arch opened (5894–5918). Light left the bell silent (6334). Holding X with Wind gave one star (6496). A fresh cast gave two (6592). The bellringer confessed (6730). The south gate led back to the painting (7066). Both clues reached the keeper (8160). |
+| `gateChamber` | After the gate clue and the Wind page, the traveler won the fight (5306), opened the passage (5612) and spoke with the bellringer (5980). After two tolls the lady said “I heard your two rings” (6772). The mural stayed open on reentry (7000). The keeper recognized both clues (7856). |
 | `window` | With no cast, the star lasted 120 consecutive frames, GX 2992–3111 and SMS Engine 2993–3112. The demon hovered beside the lady. |
 | `retry` | Walking south during the fight failed to leave the room. After a lost life, the traveler tried again, freed the lady (4722) and walked out (4892). |
-| `city` | Light left the bell silent. Holding X with Wind gave one star (2202). A fresh press gave two (2298). Further casts left the reply intact. The bellringer confessed (2440) and stayed at his new spot on reentry. |
-| `oneToll` | The first star survived a lost life at the tablet patrol (4018). The second toll moved the bellringer (4130). Losing the remaining lives led to the loss screen (5880). Z restarted at the village (6098). |
+| `city` | The traveler stood at the south gate through a complete loop of the city music. The bell and bellringer stayed in place. |
+| `oneToll` | The open passage and first star survived a lost life at the bridge patrol (7778, 8156). The second toll moved the bellringer (8264). After losing the remaining lives (10156), Z restarted at the village (10292). |
 | `loss`, `cross` | Holding Z through defeat required a release and fresh press. The forest crossing, held landing, return and reset still worked. |
 
-Of 302 pairs, 139 frames matched pixel for pixel at the same frame number after rounding channels to the Master System palette. The city transfer showed a dark blue frame at 1800 in GX and a black frame at 1801 in SMS Engine. Both showed the city by 1802. Comparing each GX frame from 2988 through 3115 to the following SMS Engine frame gave 109 exact matches out of 128. Moving sprites and ambient animation still differed in some captures.
+Of 321 pairs, 161 frames matched pixel for pixel at the same frame number after rounding channels to the Master System palette. The city transfer showed a dark blue frame at 6064 in GX and a black frame at 6065 in SMS Engine. Both showed the city by 6066. Comparing each GX frame from 2988 through 3115 to the following SMS Engine frame gave 109 exact matches out of 128. Moving sprites and ambient animation still differed in some captures.
 
 ## Cartridge budget
 
-The source was the M132 change on top of `4738aa41`. The [game](../../romkit/examples/grimoires/cmd/main.go) SHA-256 was `19558f53790317951ecee23d6447cbd9b5d2c21917b1998348fe537457b80b31`. The [manifest](../../romkit/examples/grimoires/smsengine.json) SHA-256 was `4f703329c44ba13c7c78f62718f28351dfb21d0d5d032ca18f6901ce047c755a`. Two clean builds produced identical exports and 65,536-byte images with checksum `1210` and SHA-256 `c88d915d0db143417c7adfa11f0b112c4861fd813115cc82154ee786f904fb1e`.
+The source was the passage change on top of `15e955e9`. The [game](../../romkit/examples/grimoires/cmd/main.go) SHA-256 was `dd9c1d752ffb36cab700170cf2ae12649b487aebddd3e84bc020858f67f45d9f`. The [manifest](../../romkit/examples/grimoires/smsengine.json) SHA-256 was `5823aaa173e6fc46eff593e5128ba4bfe400f24fc34b7803923147d4b5e5f21f`. Two clean builds produced identical exports and 65,536-byte images with checksum `5f91` and SHA-256 `2131701cec421076542e09995dd32e99b3910629c5d0a540b9cf68364812a70f`.
 
 | Resource | Measured use |
 |---|---|
-| Fixed banks | 25,708 bytes of code, 6,578 resident bytes and a 40-byte directory. 426 bytes free. |
+| Fixed banks | 25,644 bytes of code, 6,879 resident bytes and a 40-byte directory. 189 bytes free. |
 | Switched banks | 621 and 7,066 bytes free. |
-| RAM | 2,900 static bytes and 136 bytes of stack. |
+| RAM | 2,900 static bytes and 126 bytes of stack. |
 | Background | 427 editable patterns plus 17 generated, 14,208 bytes. Four of 448 slots free. |
 | Sprites | The city uses slots 0–9. The extended whips use up to 44 of 64 slots and eight sprites on the busiest scanline. |
 
-Adding the fifth map initially exceeded the fixed space by 219 bytes. Comparing a byte with a constant using `LD A,L` and `CP n` for `==`, `!=`, `<` and `>=` saved 645 bytes. Word and reversed comparisons keep their previous implementation. The [compiler tests](../../internal/romkit/rombuild/gocompile/compiler_test.go) and [execution tests](../../internal/romkit/rombuild/go_integration_test.go) cover the change.
+Sharing a single upload loop for background and sprite patterns saved 175 bytes in this build. Adding the fifth map initially exceeded the fixed space by 219 bytes. Comparing a byte with a constant using `LD A,L` and `CP n` for `==`, `!=`, `<` and `>=` saved 645 bytes. Word and reversed comparisons keep their previous implementation. The [compiler tests](../../internal/romkit/rombuild/gocompile/compiler_test.go) and [execution tests](../../internal/romkit/rombuild/go_integration_test.go) cover the change.
 
-A local instrumented run used the two direct routes, both chamber routes, retry, the vulnerability window, a return after one toll and the forest crossing with 0–15 idle frames before each. The longest sampled update took 52,898 of 59,736 T-states. The last video write outside transfers reached 17,601 T-states, below the regression bound of 20,381 but beyond [nominal VBlank](98-return-journey.md#limits). The traces exclude startup and restart. Physical hardware remains untested.
+A local instrumented run used the two direct routes, both chamber routes, retry, the vulnerability window, a return after one toll and the forest crossing with 0–15 idle frames before each. The longest sampled update took 52,821 of 59,736 T-states. The last video write outside transfers reached 17,601 T-states, below the regression bound of 20,381 but beyond [nominal VBlank](98-return-journey.md#limits). The traces exclude startup and restart. Physical hardware remains untested.
 
 ## Sound editor check
 
-In a disposable copy, [change Bell step 7](../../romkit/examples/grimoires/README.md#change-the-bell-sound), save, close and reopen. The desktop editor showed Tone 2 period 428 instead of 214. Build & Play booted the edited cartridge. The desktop and CLI images matched and only the two period bytes and cartridge checksum changed. The edited checksum was `1223` and SHA-256 was `099ca2a45778c597a95036d236e388bd522adf32dd0d468b520b7bb27e53f003`.
+On Linux under Xvfb, **Sound → Editor** showed the six-step Passage and 17-step Winter City. **Build & Play** reached the village and produced the same image as the CLI.
 
-Replaying `city` on the edited build lowered the note from 522.7 to 261.4 Hz in both tolls. In the GX recording, compare frames 28–33 after each onset near 2072 and 2204. The images at 100, 1850, 2202, 2298, 2440 and 2924 stayed identical to the original in each emulator. The [bell regression test](../../internal/romkit/rombuild/grimoires_bell_test.go) checks the continuing melody. The example keeps the original pitch.
+In a disposable copy, [change Bell step 7](../../romkit/examples/grimoires/README.md#change-the-bell-sound), save, close and reopen. The desktop editor showed Tone 2 period 428 instead of 214. Build & Play booted the edited cartridge. The desktop and CLI images matched and only the two period bytes and cartridge checksum changed. The edited checksum was `5fa4` and SHA-256 was `ca33005020bf48116d7aba6f16c57578694b4744c7788d952ea771a54c247586`.
+
+Replaying `tabletChamber` on the edited build lowered the note from 522.7 to 261.4 Hz in both tolls. In the GX recording, compare frames 28–33 after each onset near 6364 and 6496. The images at 100, 5918, 6114, 6496, 6592 and 6730 stayed identical to the original in each emulator. The [bell regression test](../../internal/romkit/rombuild/grimoires_bell_test.go) checks the continuing melody. The example keeps the original pitch.
 
 ## Reproduce the checks
 
@@ -133,7 +148,6 @@ home='left:8 wait:6 down:48 wait:6 left:136 wait:6 up:88 wait:6 up:24 wait:28'
 again="$light $fetch $home"
 ready="$again $turn $cast up:44 wait:10 2:44 up:8 wait:8"
 open="$ready 2:8 wait:148"
-visit="$open $descend up:24 wait:56"
 cross='wait:100 up:32 wait:6 right:128 wait:6 right:24 wait:28 left:24 wait:28'
 tap='1:8 wait:28'
 village='left:24 wait:28 down:16 wait:6 left:224 wait:6 left:24 wait:28'
@@ -146,51 +160,53 @@ directTablet="$road $tablet $returnTrip $finish"
 directGate="$gate $tablet $returnTrip"
 backToPath='down:24 wait:28 down:84 wait:10 left:52 wait:10'
 window="$first wait:48"
-
-fromPage='right:24 wait:6 up:36 wait:10'
-enterCity='up:24 wait:28'
+east='right:104 wait:6 up:24 wait:28'
+west='left:104 wait:6'
 square='up:72 wait:6 right:56 wait:6 up:8 wait:6'
-intoCity="$page $fromPage $enterCity"
-silent="$intoCity $square"
-zero="$silent $cast $turn"
-one="$zero 2:112 wait:20"
-two="$one 2:8 wait:88"
-repeatBell="$two $cast"
-confession="$repeatBell $watch $tap $tap $tap $tap $tap"
 leaveCity='down:24 wait:28'
 toGate='left:72 wait:6 down:56 wait:6'
-backRuins="$confession $toGate $leaveCity"
-westExit='down:88 wait:6 left:224 wait:6'
-againCity="$backRuins $enterCity"
-exitAfterOne="left:56 wait:6 down:80 wait:6 $leaveCity"
-afterLoss='right:224 wait:6 up:88 wait:6'
-toMoth='down:56 wait:1030'
-spent="$one $exitAfterOne $toMoth"
-retryOne="$spent $afterLoss $enterCity $square"
+oldDoor="$page right:24 wait:6 up:70 wait:20"
+blocked="$win $climb $east"
+entrance="$open $east"
+silent="$entrance $square"
+zero="$silent $turn $cast $turn"
+one="$zero 2:112 wait:20"
+two="$one 2:8 wait:88"
+confession="$two $cast $watch $tap $tap $tap $tap $tap"
+back="$confession $toGate $leaveCity"
+homeward="$west $descend down:84 wait:10 left:52 wait:10"
+keeper="left:32 wait:6 $turn $cast $tap up:40 wait:6 left:84 wait:10 up:8 wait:6 $tap $tap $tap"
+tabletDetour="$back $homeward $village $keeper"
+escape="$one left:56 wait:6 down:80 wait:6 $leaveCity $west $descend"
+spent="$escape down:84 wait:10 right:68 wait:480 right:52 wait:10 up:84 wait:10 up:24 wait:36"
+retryOne="$spent $climb $east $square"
 retryBell="$retryOne left:8 wait:6 2:8 wait:88 down:24 wait:6 right:24 wait:6 up:8 wait:6 $tap $tap $tap"
-againAfterLoss="$retryBell $toGate $leaveCity"
-throughArch="down:88 wait:6 left:168 wait:6 up:88 wait:6 $cast up:24 wait:28"
-gateTower="$gate $approach $study $learn $fromPage $enterCity $square $cast $turn 2:112 wait:20 2:8 wait:88 $watch $tap $tap $tap $toGate $leaveCity $turn $throughArch"
+againAfterLoss="$retryBell $toGate $leaveCity $homeward"
+restart="$againAfterLoss left:24 wait:28 down:16 wait:6 left:224 wait:6 $dead $dead wait:72 $tap wait:100"
+fromPage="left:8 wait:6 down:48 wait:6 left:136 wait:6 up:88 wait:6 $cast up:24 wait:28"
 battleRun="$talk $dodge right:96 wait:4 $next right:72 wait:4 $last right:48 wait:4 2:8 wait:134"
-gateRescue="$gateTower $battleRun"
+gateRescue="$gate $approach $study $learn $fromPage $battleRun"
 gateOpen="$gateRescue 1:8 wait:40 right:20 wait:12 up:28 wait:12 $turn $cast wait:120"
+listen="$gateOpen $east up:72 wait:6 right:72 wait:6 up:8 wait:6 $tap $tap $tap"
+gateReply="$listen left:16 wait:6 $cast wait:48 $cast $watch $tap $tap $tap $toGate $leaveCity"
+heard="$gateReply $west down:16 wait:6 right:24 wait:6 up:8 wait:6 $tap"
+returnAisle="$tap wait:12 left:24 wait:6 down:40 wait:6 down:24 wait:28 up:24 wait:56"
 keepEnd="left:32 wait:6 up:40 wait:6 left:84 wait:10 up:8 wait:6 $tap $tap $tap"
-gateDetour="$gateOpen $descend up:24 wait:56 $backToPath $village $keepEnd"
-lateGate="$visit down:24 wait:28 down:84 wait:10 right:164 wait:10 up:84 wait:10 $enterCity"
-lateReply="$lateGate $square $cast wait:48 $cast $watch $tap $tap $tap"
-tabletDetour="$lateReply $toGate $leaveCity $westExit $village left:32 wait:6 $turn $cast $tap up:40 wait:6 left:84 wait:10 up:8 wait:6 $tap $tap $tap"
-restart="$againAfterLoss $westExit left:24 wait:28 down:16 wait:6 left:224 wait:6 $dead $dead wait:72 $tap wait:100"
+gateDetour="$heard $returnAisle $backToPath $village $keepEnd"
+alone="$entrance wait:900"
 
+replayJourney tabletChamber "$tabletDetour" 1542 2066 2102 2154 2187 2223 2259 2295 2331 2368 2408 2426 2448 2470 2560 2643 3000 3108 3624 4239 4314 4377 4522 4602 4690 5160 5270 5660 5792 5812 5846 5890 5893 5894 5900 5902 5908 5910 5918 5952 6062 6063 6064 6065 6066 6067 6114 6268 6334 6364 6496 6592 6710 6730 6766 6838 6874 7066 7288 7420 7480 7650 8030 8120 8160 8204 8304
+replayJourney gateChamber "$gateDetour" 808 1562 1942 2486 2800 3220 3410 3770 4560 5306 5612 5774 5980 6016 6052 6150 6310 6400 6560 6772 7000 7250 7532 7820 7856 7892 7992
+replayJourney oneToll "$restart" 6114 6496 6700 6920 7220 7590 7778 8156 8264 8412 8448 8640 9020 9500 9844 10080 10156 10292 10392
+replayJourney oldDoor "$oldDoor" 1718 1780 1842 1942
+replayJourney blocked "$blocked" 4522 4676 4786 4838 4938
+replayJourney city "$alone" 5894 5910 6066 6114 6380 6554 6775 6960 7014 7114
 replayJourney tablet "$directTablet" 1542 2486 2522 2718 2920 2958 3000 3100
 replayJourney gate "$directGate" 808 1562 1638 1888 1942 2486 3420 3460 3502 3602
-replayJourney tabletChamber "$tabletDetour" 1542 2066 2102 2154 2220 2286 2388 2408 2426 2448 2470 2560 2643 3000 3108 3624 4239 4314 4377 4522 4602 4690 5160 5270 5660 5792 5812 5846 5895 5970 6144 6510 6560 6612 6766 6826 6900 6990 7024 7250 7810 8000 8258 8296 8334 8434
-replayJourney gateChamber "$gateDetour" 808 1562 1942 2486 2800 3026 3220 3410 3460 3740 4088 4380 4610 5560 5780 6336 6642 6810 7550 7624 7660 7700 7800
 replayJourney window "$window" $(seq 2988 3116) 3148
 replayJourney retry "$retry" 2470 2515 2591 2750 2892 2910 3010 3395 3570 3954 4168 4722 4772 4892 5026
-replayJourney oneToll "$restart" 1850 2070 2202 2450 2550 2928 3260 3488 3718 3850 4018 4130 4260 4310 4502 5100 5380 5700 5880 6050 6098 6198
 replayJourney loss "$loss" 324 778 1238 1698 1812 1918
 replayJourney cross "$cross" 272 273 274 275 276 324 376 476
-replayJourney city "$againCity" 1722 1798 1799 1800 1801 1802 1803 1804 1850 2004 2070 2105 2202 2216 2298 2394 2440 2480 2540 2580 2720 2772 2824 2924
 SMS_REPLAY_DIR="$work" go test -count=1 -timeout 12m -v ./internal/romkit/rombuild -run '^TestReplayGXRoute$'
 ```
 

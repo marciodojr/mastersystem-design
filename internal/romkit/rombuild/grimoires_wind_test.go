@@ -219,7 +219,9 @@ func TestGrimoiresWindPage(t *testing.T) {
 	advanceRoom(t, m, left, 7)
 	sprite(128, 94, 198) // Wind reversed the bridge guard.
 	sprite(202, 96, 199) // The tablet guard kept its normal speed.
-	press(left, 49, 6)
+	// Release Left halfway through the seventh step. Waiting for the
+	// next tile boundary can queue an eighth step on the last input sample.
+	press(left, 45, 10)
 	sprite(13*8, 15*8, 48) // The traveler stopped on the west bank.
 	tile(0, 3, 180)        // Still three hearts.
 }
@@ -258,6 +260,37 @@ func toGrimoiresArch(press func(input.Button, int, int)) {
 	tap(x)
 	walk(right, 17)
 	walk(up, 2)
+}
+
+// Reach the third opening with Light selected and the final cast still pending.
+func toGrimoiresFinalHit(press func(input.Button, int, int)) {
+	const (
+		right = input.ButtonRight
+		left  = input.ButtonLeft
+		up    = input.ButtonUp
+		z     = input.Button1
+		x     = input.Button2
+	)
+	for range 6 {
+		press(z, 8, 28)
+	}
+	press(z, 8, 102)
+	// Dodge each set of volleys to the west and close in during the rest.
+	press(up, 24, 16)
+	press(left, 72, 112)
+	for i, distance := range []int{96, 72, 48} {
+		press(right, 8, 152)
+		if i == 0 {
+			press(left, 8, 132)
+		} else {
+			press(left, 8, 146)
+		}
+		press(right, distance, 4)
+		if i < 2 {
+			press(x, 6, 24)
+			press(left, distance, 170-distance)
+		}
+	}
 }
 
 func TestGrimoiresMural(t *testing.T) {
@@ -313,6 +346,10 @@ func TestGrimoiresMural(t *testing.T) {
 	}
 	wall := func(open bool) {
 		t.Helper()
+		for row := 10; row <= 12; row++ {
+			cell(row, 28, open)
+		}
+		t.Helper()
 		for row := 3; row <= 10; row++ {
 			for col := 8; col <= 23; col++ {
 				cell(row, col, open)
@@ -339,26 +376,7 @@ func TestGrimoiresMural(t *testing.T) {
 		wall(false)
 	}
 	enter()
-	for range 6 {
-		tap(z)
-	}
-	press(z, 8, 102)
-	// Dodge each set of volleys to the west and close in during the rest.
-	press(up, 24, 16)
-	press(left, 72, 112)
-	for i, distance := range []int{96, 72, 48} {
-		press(right, 8, 152)
-		if i == 0 {
-			press(left, 8, 132)
-		} else {
-			press(left, 8, 146)
-		}
-		press(right, distance, 4)
-		if i < 2 {
-			press(x, 6, 24)
-			press(left, distance, 170-distance)
-		}
-	}
+	toGrimoiresFinalHit(press)
 	// Keep the cast held across the last hit, flight and conversation.
 	press(x, 142, 0)
 	press(x|z, 8, 0)
@@ -403,7 +421,15 @@ func TestGrimoiresMural(t *testing.T) {
 	cell(7, 16, true)
 	cell(7, 8, false)
 	cell(7, 23, false)
-	press(x, 100, 12)
+	// The arch remains solid during the sweep. The lintel lights first.
+	cell(10, 28, false)
+	press(x, 58, 0)
+	cell(3, 8, true)
+	cell(3, 23, true)
+	cell(10, 28, true)
+	cell(11, 28, false)
+	cell(12, 28, false)
+	press(x, 42, 12)
 	wall(true)
 	leave()
 	press(up, 24, 56)

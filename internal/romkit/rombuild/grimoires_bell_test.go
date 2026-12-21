@@ -10,8 +10,8 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild"
 )
 
-// Answer before meeting the bellringer or the lady. Lose a life between
-// strikes, then try to repeat the reply and finish the keeper's story.
+// The bell is beyond the mural. Lose a life between strikes, then try
+// to repeat the reply and finish the keeper's story.
 func TestGrimoiresBell(t *testing.T) {
 	path := filepath.Join(filepath.Dir(mode4Example), "grimoires", workspaceFilename)
 	project, err := rombuild.ReadProject(path)
@@ -100,7 +100,17 @@ func TestGrimoiresBell(t *testing.T) {
 		walk(right, 11)
 		walk(up, 7)
 	}
+	arch := func(open bool) {
+		t.Helper()
+		for i, slot := range []int{145, 145, 147} {
+			if open {
+				slot = 203 + i
+			}
+			checkRoomPixels(t, m, 10+i, 28, func(p int) byte { return colors[1][g.Tiles[slot][p]] })
+		}
+	}
 	toBell := func(count int) {
+		walk(right, 13)
 		press(up, 24, 28)
 		stars(count)
 		walk(up, 9)
@@ -115,9 +125,36 @@ func TestGrimoiresBell(t *testing.T) {
 	press(z, 38, 6)
 	tap(z)
 	tap(z)
-	walk(right, 3)
-	press(up, 36, 10)
+	walk(left, 1)
+	walk(down, 6)
+	walk(left, 17)
+	walk(up, 11)
+	tap(x)
+	press(up, 24, 28)
+	toGrimoiresFinalHit(press)
+	press(x, 8, 134)
+	press(z, 8, 40)
+	press(right, 20, 12)
+	press(up, 28, 12)
+	// The rescue alone cannot open the side passage.
+	walk(right, 13)
+	press(up, 24, 28)
+	walk(left, 13)
+	arch(false)
+	press(z, 24, 6)
+	reveal := len(buttons)
+	press(x, 8, 148)
+	arch(true)
+	enter := len(buttons) + 13*8 + 6
 	toBell(0)
+	walk(right, 2)
+	walk(up, 1)
+	say("ONE RING CAME FROM THE RUINS")
+	say("OUR ROPE WAS ALREADY CUT")
+	tap(z)
+	overlay(21, 16, -1)
+	walk(left, 2)
+	press(z, 24, 6)
 	tap(x) // Light cannot ring the bell.
 	press(z, 24, 6)
 	stars(0)
@@ -126,13 +163,21 @@ func TestGrimoiresBell(t *testing.T) {
 	stars(1)
 	walk(left, 7)
 	walk(down, 10)
+	leave := len(buttons)
 	press(down, 24, 28)
-	press(down, 56, 1030) // Lose a life on the tablet moth's route.
-	walk(right, 28)
-	walk(up, 11)
+	walk(left, 13)
+	arch(true)
+	press(down, 52, 10)
+	press(down, 24, 28)
+	press(down, 84, 10)
+	press(right, 68, 480) // Lose a life to the bridge guard.
+	press(right, 52, 10)
+	press(up, 84, 10)
+	press(up, 24, 36)
+	press(up, 52, 10)
+	arch(true)
 	toBell(1)
-	stars(1)
-	tile(1, 3, 184) // One life spent and a hit on the way back.
+	tile(1, 2, 201) // Two lives remaining.
 	tile(0, 5, 120) // W of WIND.
 	walk(left, 1)   // Both halves of the bell work.
 	second := len(buttons)
@@ -145,7 +190,7 @@ func TestGrimoiresBell(t *testing.T) {
 	third := len(buttons)
 	tap(x)
 	stars(2)
-	checkBellAudio(t, rom, buttons, first, second, third)
+	checkBellAudio(t, rom, buttons, reveal, enter, leave, first, second, third)
 	walk(down, 3)
 	walk(right, 3)
 	walk(up, 1)
@@ -162,8 +207,12 @@ func TestGrimoiresBell(t *testing.T) {
 	stars(2)
 	overlay(15, 24, 320)
 	press(down, 24, 28)
-	walk(down, 11)
-	walk(left, 28)
+	walk(left, 13)
+	arch(true)
+	press(down, 52, 10)
+	press(down, 24, 28)
+	press(down, 84, 10)
+	press(left, 52, 10)
 	press(left, 24, 28)
 	walk(down, 2)
 	walk(left, 28)
@@ -178,23 +227,19 @@ func TestGrimoiresBell(t *testing.T) {
 	say("I CARRIED YOU OUT OF VELIS")
 	say("I ERASED VELIS TO HIDE YOU")
 	tap(z)
-	// On reset visit the city before collecting Wind.
+	// The old doorway by the tablet is ordinary masonry.
 	m.Reset()
 	toTablet()
 	walk(right, 4)
-	press(up, 36, 10)
-	toBell(0)
-	walk(right, 2)
-	walk(up, 1)
-	say("ONE RING CAME FROM THE RUINS")
-	say("OUR ROPE WAS ALREADY CUT")
-	tap(z)
-	overlay(21, 16, -1)
+	press(up, 72, 28)
+	for row := 2; row <= 3; row++ {
+		checkRoomPixels(t, m, row, 28, func(p int) byte { return colors[1][g.Tiles[145][p]] })
+	}
 }
 
 // Compare the two bell envelopes against the same journey with the casts
-// released. The village melody must stay in time throughout both tolls.
-func checkBellAudio(t *testing.T, rom, buttons []byte, first, second, third int) {
+// released. The city melody must stay in time throughout both tolls.
+func checkBellAudio(t *testing.T, rom, buttons []byte, reveal, enter, leave, first, second, third int) {
 	t.Helper()
 	trace := func(keys []byte) [][]byte {
 		b := &trackBus{controls: keys}
@@ -213,6 +258,22 @@ func checkBellAudio(t *testing.T, rom, buttons []byte, first, second, third int)
 		silent[i] |= byte(input.Button2)
 	}
 	playing, quiet := trace(buttons), trace(silent)
+	// The scrape starts just after the 96 curtain updates. Returning from
+	// the snow restores Ruins without replaying the opening cue.
+	scrape := []byte{0xa7, 0x35, 0xb5, 0xc0, 0x3f, 0xd7}
+	for i, w := range playing {
+		if bytes.Contains(w, scrape) != (i >= reveal+96 && i < reveal+100) {
+			t.Fatalf("passage sound at %d relative to Wind: %x", i-reveal, w)
+		}
+	}
+	for i, want := range map[int][]byte{
+		enter + 1: {0x86, 0x0d, 0x96, 0xa7, 0x35, 0xba, 0xcb, 0x23, 0xdc},
+		leave + 1: {0x89, 0x3f, 0x99, 0xa7, 0x2a, 0xbb, 0xca, 0x0a, 0xdf},
+	} {
+		if !bytes.HasPrefix(playing[i], want) {
+			t.Fatalf("ambience at %d: %x, want %x", i, playing[i], want)
+		}
+	}
 	for i := first; i < len(buttons)-1; i++ {
 		writes, score := playing[i], quiet[i]
 		if len(writes) < 9 || len(score) < 9 || !bytes.Equal(writes[:3], score[:3]) {

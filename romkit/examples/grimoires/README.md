@@ -19,7 +19,7 @@ Choose **Map → Room → forest** to inspect the second map. The western road o
 
 Choose **Map → Room → dungeon** to inspect the ruined chamber. The star marks the near edge of the broken floor. Toggle **Collision** to see the four blocked columns between the traveler and the tablet. [Enter the ruins](#enter-the-ruins) to try the route in play.
 
-Choose **Map → Room → chamber** to inspect the curtain, aisle and stairs. The mural remains on the base layer beneath the curtain.
+Choose **Map → Room → chamber** to inspect the curtain, aisle and stairs. Toggle scenery to see the mural and the passage on its right. Both are hidden at the start.
 
 Choose **Map → Room → city** to inspect the fifth map. Toggle scenery to see the snow beneath the bell and bellringer. The [64 KiB cartridge](../../../docs/milestones/132-homeward-journey.md) includes both views.
 
@@ -50,30 +50,30 @@ Use the **D-pad** or **arrow keys** to walk. Tap a direction to face an object, 
 
 1. **Village.** [Meet the keeper](#meet-the-keeper) north of the fountain. Visit the western pedestal to [learn Light](#learn-light). For the tablet-first route, walk east along the road below the arch without casting there.
 2. **Forest.** [Clear the roots](#open-the-forest-trail) with Light. Continue east to the blue arch. Turn north at the single step and hold Up to [enter the ruins](#enter-the-ruins).
-3. **Ruins.** Walk east to the star and [cast Light](#cross-the-broken-floor). Cross the stones and walk north between the torches to [read the tablet](#read-the-tablet). Press Z again to close it. Look just to its right for a [second page](#recover-the-wind-page). The bright doorway farther east leads to the [winter city](#meet-the-bellringer).
+3. **Ruins.** Walk east to the star and [cast Light](#cross-the-broken-floor). Cross the stones and walk north between the torches to [read the tablet](#read-the-tablet). Press Z again to close it. Look just to its right for a [second page](#recover-the-wind-page).
 4. **Return.** [Clear the crossing with Wind](#pass-the-dungeon-patrols) or wait for the bridge moth to pass. Optionally [look for the hidden chamber](#find-the-hidden-chamber). Leave through the west opening and walk south and west to the village. Speak to the keeper. If the gate is still dark, cast Light just below it and speak to the keeper again.
 5. **Restart** in the emulator toolbar to begin with an empty inventory, the roots in place and the floor broken again.
 
 ## Meet the bellringer
 
-A second doorway opens to the sky on the tablet side of the dungeon. Beyond it, the traveler finds a city in ruins. The castle has three towers, but only two still have roofs.
+The bell hangs in a snowy city beyond the [mural room](#find-the-hidden-chamber). The castle has three towers, but only two still have roofs.
 
 <details>
 <summary>Find the city, talk to the bellringer and return</summary>
 
-From the reading spot below the tablet, walk four steps east to column 28. Head north past the torches. At (28, 5), press **Up** through the bright doorway. Release **Up** when you arrive in the snow. You can visit before learning Wind.
+[Free the lady](#drive-out-the-demon) and [draw back the curtain](#draw-back-the-curtain) with Wind. When the last fold clears, listen for stone sliding and two rising notes. Watch the arch to the right of the mural light up from top to bottom. Walk right along the top edge of the carpet to (28, 13) and press **Up**. Release **Up** in the snow.
 
 ![A winding street, a ruined castle and the bellringer in the snowy plaza](../../../docs/games/grimoires/art/environments/winter-city/map.png)
 
 From the south gate, walk nine steps north, nine east and one north. Face the bareheaded man from (24, 13) and tap **Z**. Release and tap again for each line. You can [answer the bell](#answer-the-bell) now or come back later.
 
-To return, follow the street south to the gap in the wall. Walk **Down** through it and release **Down** in the dungeon. Walk south to row 16 to cross the stones.
+To return, follow the street south to the gap in the wall. Walk **Down** through it and release **Down** in the mural room. Walk left to the carpet and south to the stair. Press **Down** again at (15, 20) to enter the dungeon.
 
 </details>
 
 ## Answer the bell
 
-You can send a reply before or after meeting the bellringer or entering the hidden chamber. You can also finish the keeper’s story without touching the bell.
+You can ring the bell before or after talking to the bellringer. You can also finish the keeper’s story without touching the bell.
 
 <details>
 <summary>How to send the reply and find the bellringer</summary>
@@ -81,11 +81,15 @@ You can send a reply before or after meeting the bellringer or entering the hidd
 1. After learning Wind, stand just below the bell on either half of the cut rope at (21, 13) or (22, 13). If you have Light selected, stand still and hold **Z** until the label changes to **Wind**. Release **Z**.
 2. Tap **X**. Listen for a toll and look for one white star above the bell. It stays there until you answer, even if you leave the city or lose a life.
 3. Release **X** and tap it again after the gust ends. A second star appears and the bellringer walks south across the snow. Follow him, face north at (24, 16) and press **Z**. His first two lines explain the cut rope.
-4. If you have already rescued the lady, stand below her at (18, 15) or (19, 15), face north and press **Z**. If you sent the reply first, listen when the demon escapes.
+4. Return through the south gate. Stand below the lady at (18, 15) or (19, 15), face north and press **Z** to hear her response.
 
 Starting a new game clears both stars and returns the bellringer to the bell.
 
 </details>
+
+### Listen to the passage and the city
+
+In **Sound → Editor**, preview **Passage** for the scrape and chime. Select **Winter City** to hear the descending melody and soft wind between phrases. Both are also in **Sound → Library → Browse** under **Grimoires**. In the game the ruins music returns as soon as you leave the snow.
 
 ### Change the bell sound
 
@@ -177,7 +181,7 @@ Watch the gold trim behind the rescued lady. The center lifts every few moments.
 
 Walk up the carpet until you reach its top edge, on row 13 at column 14, 15 or 16. Stop. If the label by the hearts reads **Light**, hold **Z** until it says **Wind**, then release. Tap **X** once. If you cast on the way up, release **X** and press it again at the top.
 
-The [curtain opens](../../../docs/milestones/130-wind-mural.md) from the center. Take as long as you like to study the painting. It stays visible if you leave or lose a life. Starting a new game closes the curtain and brings back the demon.
+The [curtain opens](../../../docs/milestones/130-wind-mural.md) from the center. When the whole painting is visible, a chime announces the [passage to the winter city](#meet-the-bellringer) on the right. The mural and passage stay open if you leave or lose a life. Starting a new game closes both and brings back the demon.
 
 </details>
 
