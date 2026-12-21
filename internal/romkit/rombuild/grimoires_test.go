@@ -855,7 +855,9 @@ func TestGrimoiresBanked(t *testing.T) {
 			// Find the first short pose. Cast out of range and hold X through
 			// the last possible frame. All 120 updates must be available.
 			bx, by = findLady(327, -4, -16, 20)
-			advanceRoom(t, machine, input.Button2, 119)
+			advanceRoom(t, machine, input.Button2, 4)
+			checkSprite(327, bx-4, by-16) // A miss must not trigger the damage blink.
+			advanceRoom(t, machine, input.Button2, 115)
 			checkSprite(327, bx-4, by-16)
 			advanceRoom(t, machine, 0, 1)
 			checkSprite(386, 48, 16)
@@ -878,10 +880,23 @@ func TestGrimoiresBanked(t *testing.T) {
 					x = 48
 				}
 				bx, by = findLady(327, -4, -16, 0)
-				target := max(96, bx-16)
-				step(input.ButtonRight, target-x)
+				// Cast at maximum range so the sparks do not cover her face.
+				target := bx - 24
+				if target > x {
+					step(input.ButtonRight, target-x)
+				}
 				advanceRoom(t, machine, 0, 4)
-				advanceRoom(t, machine, input.Button2, 6)
+				// Every hit, including the last, blinks in place three times
+				// at the traveler's four-frame cadence. Holding X scores once.
+				for blink := range 3 {
+					advanceRoom(t, machine, input.Button2, 4)
+					if visible(328, bx+4, by-16) {
+						t.Fatalf("lady still visible on hit %d, blink %d", hit, blink+1)
+					}
+					advanceRoom(t, machine, input.Button2, 4)
+					checkSprite(328, bx+4, by-16)
+				}
+				advanceRoom(t, machine, 0, 6)
 				x = target
 			}
 			advanceRoom(t, machine, 0, 20)

@@ -360,6 +360,21 @@ func chamberScene(entering bool, x uint8) {
 		chamberSpeech()
 		return
 	}
+	if ladyBlink != 0 {
+		// Blink in place before the next volley or the final escape.
+		// Slot 8 is unused during rest. End the sprite list there to
+		// hide the entire pose, then clear that stop to show it again.
+		if ladyBlink == hitFrames {
+			sms.HideSprite(4) // The opening has closed.
+		}
+		ladyBlink--
+		if ladyBlink&blinkBit != 0 {
+			sms.SetSpriteCount(8)
+		} else {
+			sms.HideSprite(8)
+		}
+		return
+	}
 	if fleeing != 0 {
 		escape()
 		return
@@ -421,7 +436,11 @@ const (
 	rest    = 224
 )
 
+const blinkBit = 4 // Alternate four updates hidden and four visible after damage.
+const hitFrames = 24
+
 var beat, cycles, hits, fatigue uint8
+var ladyBlink uint8
 var westOrb, eastOrb uint8
 var aim, drop, ladyX, ladyY, seed uint8
 var fleeing uint8
@@ -526,6 +545,7 @@ func battle(x, y uint8) bool {
 		fatigue--
 		if flash == 24 && !windSelected && x-ladyX+24 <= 48 && y-ladyY+24 <= 48 {
 			hits++
+			ladyBlink = hitFrames
 			fatigue = 0
 			if hits == 3 {
 				fleeing = 1
@@ -1249,7 +1269,7 @@ func walk(position uint16) {
 		} else {
 			sms.SetSprite(3, capeX, y, cape)
 		}
-		if currentRoom != villageRoom && grace&4 != 0 {
+		if currentRoom != villageRoom && grace&blinkBit != 0 {
 			sms.HideSprite(0)
 			sms.HideSprite(1)
 			sms.HideSprite(3)

@@ -17,17 +17,19 @@ The lady’s last warning is the cue. Dismiss it with **Z** and the ruins score 
 
 The [game](../../romkit/examples/grimoires/cmd/main.go) seeds its position sequence from the time spent reading the demon’s threat and the lady’s warning. The same inputs repeat across machines. A miss leaves previous hits intact. Each attack can take one heart, followed by 120 updates of protection. Losing a life resets the fight on the stair with three hearts and keeps discoveries and spells. Losing the last life returns to the existing restart prompt.
 
-The third hit brings the lady back to the center. The [lesser shadow](../games/grimoires/art/creatures/lesser-shadow/README.md) flees to the upper right. The ruins score returns. The lady steps aside and says `I RANG THE BELL THAT NIGHT`. Close her message and walk down the stairs. She stays free on return visits. The curtain still covers the entire mural. [Milestone 130](../roadmaps/v1.20.0.md#130-reveal-the-mural-with-wind) adds the Wind reveal.
+A successful hit puts out the star. The lady blinks in place at the same rate as the traveler after damage. She disappears for four updates and reappears for four. This repeats three times over the 24 updates of the Light spell. The traveler can move during the first two reactions. The next volley takes aim when the blinking ends.
+
+After the third hit she finishes blinking and returns to the center. The [lesser shadow](../games/grimoires/art/creatures/lesser-shadow/README.md) flees to the upper right. The ruins score returns. The lady steps aside and says `I RANG THE BELL THAT NIGHT`. Close her message and walk down the stairs. She stays free on return visits. The curtain still covers the entire mural. [Milestone 130](../roadmaps/v1.20.0.md#130-reveal-the-mural-with-wind) adds the Wind reveal.
 
 ## Cartridge and timing
 
-Two clean builds from `0f8d8a7a` plus the M129 changes produced identical 65,536-byte images. The banked checksum was `3c03` and SHA-256 was `f29996334f3eb7161940c2f327dd6c44da10704b2f677a3ed558c8f32015947f`.
+Two clean builds from `9e296898` plus the hit reaction produced identical 65,536-byte images. The banked checksum was `e10e` and SHA-256 was `d82a966f159b895a09e4c23580435cace04bb9092a634b974e0d48f2321146ce`.
 
 | Resource | Measurement |
 |---|---|
-| Fixed payload | 26,342 B code, 5,585 B resident assets and 25 B directory. 800 B free. |
+| Fixed payload | 26,469 B code, 5,585 B resident assets and 25 B directory. 673 B free. |
 | Switched banks | 92 B and 13,278 B free |
-| Static RAM and stack bound | 2,614 B and 126 B |
+| Static RAM and stack bound | 2,616 B and 126 B |
 | Patterns | 395 editable and 17 generated. 13,184 B and 36 slots free. |
 | Sprites | 40 slots of 64 at full reach. Five columns of hair and dress leave three sprites per scanline for the traveler and spells. The cape is hidden while the whips are out. |
 
@@ -37,7 +39,7 @@ The two approved revision 01 studies use Slate roofs. The [conversion checks](..
 
 The Sound editor’s `Possession` loop uses 64 six-update steps. Two leading voices, a lower harmony and noise percussion share the four PSG channels with spell and damage cues. The [audio test](../../internal/romkit/rombuild/tracks_test.go) compares the score with the ruins until the last press, then checks the 384-update loop.
 
-A damaging volley could coincide with the pose upload, heart bar and moving hem. The game now prepares the pose early in the fall, refreshes only the lost heart during play and schedules chamber spell changes for the next video update. Local traces varied the start by 0–15 updates across seven input sequences, including repeated casts and spell changes. The longest of the 112 runs reached 54,113 of 59,736 T-states per update. The latest sampled video write outside transfers was at 18,983 T-states, inside the 20,381 regression bound and beyond [nominal VBlank](98-return-journey.md#limits).
+A damaging volley could coincide with the pose upload, heart bar and moving hem. The game now prepares the pose early in the fall, refreshes only the lost heart during play and schedules chamber spell changes for the next video update. Local traces varied the start by 0–15 updates across seven input sequences, including repeated casts and spell changes. The longest of the 112 runs reached 54,113 of 59,736 T-states per update. The latest sampled video write outside transfers was at 19,072 T-states, inside the 20,381 regression bound and beyond [nominal VBlank](98-return-journey.md#limits).
 
 ## Replay the battle
 
@@ -49,17 +51,17 @@ talk='1:8 wait:28 1:8 wait:28 1:8 wait:28 1:8 wait:28 1:8 wait:28 1:8 wait:28 1:
 start="$road $tablet $openDoor $talk"
 dodge='wait:10 up:24 wait:16 left:72 wait:112 right:8 wait:152 left:8 wait:132'
 first="$start $dodge right:96 wait:4"
-next='2:6 left:96 wait:74 right:8 wait:152 left:8 wait:146'
+next='2:6 wait:24 left:96 wait:74 right:8 wait:152 left:8 wait:146'
 second="$first $next right:72 wait:4"
-last='2:6 left:72 wait:98 right:8 wait:152 left:8 wait:146'
+last='2:6 wait:24 left:72 wait:98 right:8 wait:152 left:8 wait:146'
 third="$second $last right:48 wait:4"
-win="$third 2:8 wait:110 1:8 wait:40 right:24 wait:6 down:24 wait:6 down:24 wait:28 up:24 wait:28"
-replayJourney battle "$win" 2105 2106 2154 $(seq 2280 3 4401) 4450 4480 4530 4620
+win="$third 2:8 wait:134 1:8 wait:40 right:24 wait:6 down:24 wait:6 down:24 wait:28 up:24 wait:28"
+replayJourney battle "$win" 2105 2106 2154 $(seq 2280 3 4473) 4522 4552 4602 4692
 
 stay="$start down:36 wait:408"
 retryStart="$stay up:24 left:72 wait:62 right:8 wait:152 left:8 wait:152 right:72 wait:6"
-retry="$retryStart $last right:72 wait:6 $last right:72 wait:6 2:8 wait:110 1:8 wait:40 down:24 wait:6 down:24 wait:28"
-replayJourney retry "$retry" 2515 2591 2750 2892 2910 2920 2960 3010 3190 3340 3395 3470 3500 3570 3930 4010 4120 4480 4540 4580 4620 4650 4700 4770 4820 4940
+retry="$retryStart $last right:72 wait:6 $last right:72 wait:6 2:8 wait:134 1:8 wait:40 down:24 wait:6 down:24 wait:28"
+replayJourney retry "$retry" 2515 2591 2750 2892 2910 2920 2960 3010 3190 3340 3395 3470 3500 3570 3954 4034 4168 4528 4588 4628 4668 4722 4772 4842 4892 5012
 replayJourney hair "$start wait:10 up:24 wait:16 left:16 wait:144" 2574 2598 2632 2638 2648 2660 2760
 
 windDoor="$door $cast up:8 wait:6 $turn $cast $turn up:24 wait:28"
@@ -73,11 +75,13 @@ SMS_REPLAY_DIR="$work" go test -count=1 -v ./internal/romkit/rombuild -run '^Tes
 
 | Route | Observations in SMS Engine and GX |
 |---|---|
-| `battle` | No damage. Full reach at 2643, exhaustion at 3000, 3600 and 4191. The demon fled at 4242. Her message appeared at 4305. The traveler returned to the ruins at 4450 and found her safe at 4530. |
-| `retry` | Down could not leave. Three hits cost one life. At 2910 there were three hearts and two lives. The retry ended in rescue by 4700 and departure by 4820. |
+| `battle` | No damage. Full reach at 2643, exhaustion at 3000, 3624 and 4239. The demon was fleeing at 4314. Her message appeared at 4377. The traveler returned to the ruins at 4522 and found her safe at 4602. |
+| `retry` | Down could not leave. Three hits cost one life. At 2910 there were three hearts and two lives. The retry ended in rescue by 4772 and departure by 4892. |
 | `hair` | The traveler dodged the orbs, stood beside the lady during the strike and lost one heart by 2638. |
 | `wind` | The curls at 3956 left the shorter pose and curtain intact. Switching back to Light worked. |
 | `close` | At 3966 and 3972 the traveler cast Wind just two columns away. Both screens matched. The star stayed visible until the opening expired. |
 | `cross` | The forest landing, return to the village and reset still worked. |
 
-All six GX recordings contained audio. At SMS color precision 206 of 785 paired captures matched across the entire screen. Differences included the transfer blank, moving sprites, torch and hem timing and pose changes. The [screen test](../../internal/romkit/rombuild/grimoires_test.go) also misses a full opening before winning. The [Wind test](../../internal/romkit/rombuild/grimoires_wind_test.go) checks the locked stair and retained spell after defeat. Hardware and first-time player checks remain open.
+A frame-by-frame GX capture of the same `battle` route from 2331 through 4451 showed the reactions starting at 3106, 3696 and 4262. SMS Engine showed them one frame later at 3107, 3697 and 4263. Both emulators showed four frames hidden and four visible, repeated three times per hit.
+
+All six GX recordings contained audio. At SMS color precision 177 of 809 paired captures matched across the entire screen. Differences included the transfer blank, moving sprites, torch and hem timing and pose changes. The [screen test](../../internal/romkit/rombuild/grimoires_test.go) checks all three blinks on each hit and misses a full opening before winning. The [Wind test](../../internal/romkit/rombuild/grimoires_wind_test.go) checks the locked stair and retained spell after defeat. Hardware and first-time player checks remain open.

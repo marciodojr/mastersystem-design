@@ -94,7 +94,7 @@ The green-screen, Mode 4 starter, tile export, tile-and-sound, asset pilot, and 
 
 ## Forgotten Village workspace
 
-`grimoires-demon-battle.gif` shows the [first miniboss](../milestones/129-drive-out-the-demon.md) in SMS Engine at 256 × 192 under the [repository license](../../LICENSE). It samples every third frame of the `battle` route from 2331 through 4377 at 20 frames per second.
+`grimoires-demon-battle.gif` shows the [first miniboss](../milestones/129-drive-out-the-demon.md) in SMS Engine at 256 × 192 under the [repository license](../../LICENSE). It samples every third frame of the `battle` route from 2331 through 4449 at 20 frames per second.
 
 `grimoires-curtain-scene.gif` records the [chamber encounter](../milestones/128-lady-at-curtain.md#replay-the-chamber) in SMS Engine at 256 × 192 under the [repository license](../../LICENSE). It samples every third frame from 2107 through 3523 of the `speech` route at 20 frames per second.
 
