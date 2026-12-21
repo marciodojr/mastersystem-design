@@ -6,6 +6,8 @@
 
 Read the tablet and use Light between the two torches. The lady greets the traveler the moment he enters the chamber. The conversation starts on the stair, with or without the [second page](126-wind-page.md). Press **Z** (Button 1) once per page. Holding it advances only once.
 
+This recording and the routes below describe milestone 128. In the [current encounter](129-drive-out-the-demon.md), the fight locks the stair until the rescue.
+
 ## Chamber dialogue
 
 **Lady**

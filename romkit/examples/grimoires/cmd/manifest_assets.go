@@ -53,3 +53,5 @@ const ChamberTerrain = _smsAssetTypes.Environment(21)
 const ChamberObjects = _smsAssetTypes.Entities(22)
 
 const WindCast = _smsAssetTypes.Effect(23)
+
+const Battle = _smsAssetTypes.Effect(24)

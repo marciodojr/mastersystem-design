@@ -16,9 +16,28 @@ All three poses use palette 1, Slate roofs. Anchor the center of the hem at (124
 |---|---|---|---|---|
 | [Lady](recipe.json) | 16 × 16 | 322–325 | (116, 104) | Throughout the conversation and through update 32 after the text clears |
 | [Possession](animations/possession/turn.json) | 16 × 24 | 327–332 | (116, 96) | Updates 33–48 |
-| [Possessed lady](animations/possession/possessed.json) | 24 × 32 | 333–344 | (112, 88) | Update 49 until departure |
+| [Possessed lady](animations/possession/possessed.json) | 24 × 32 | 333–344 | (112, 88) | Update 49 through the start of the fight |
 
-Check the [lesser shadow](../../creatures/lesser-shadow/README.md) against the floor and the lady’s eyes against her hair. Her head must stay below the [moving hem](../../environments/curtain/README.md). The same three cells at her feet block the aisle throughout.
+Check the [lesser shadow](../../creatures/lesser-shadow/README.md) against the floor and the lady’s eyes against her hair. Her head must stay below the [moving hem](../../environments/curtain/README.md). After the rescue she steps to the right of the aisle and her feet occupy (18, 14) and (19, 14).
+
+## Hair whips
+
+**Approved · Revision 01 · 2026-12-21** · [Battle recording](../../../../../milestones/129-drive-out-the-demon.md)
+
+| Warning | Full reach | Exhausted |
+|---|---|---|
+| ![Possessed pose](animations/possession/possessed.webp) | ![Two long S-shaped locks curve around the original gown](animations/attack/whip.webp) | ![Smaller intermediate pose](animations/possession/turn.webp) |
+
+The [attack recipe](animations/attack/whip.json) isolates two 8 × 32 locks. The angry pose stays centered between them. The clasp, braid, dress and feet stay fixed. Read project slots 387–394 in pairs from top to bottom, left lock first. The game copies them to video slots 237–244. The locks grow by one pair every four updates, hold at 40 × 32 for twelve updates and retract in reverse order. After three strikes, the shorter pose returns for up to 120 updates beneath the Light star.
+
+The built-in ImageGen tool produced [revision 01](animations/attack/whip.webp). The approved PNG has SHA-256 `7586e83b982f728489139b1a5f6db99af696b04cbd0ca6fa133b598222703aba`. The lossless WebP matches every pixel and has SHA-256 `fb365e31c057d31d9942bf975c28990bf9b15a0012f77e8b14c872411c98c46f`.
+
+<details>
+<summary>Revision 01 ImageGen prompt for the hair whips</summary>
+
+> Use the supplied original character design as a reference for an alternate hair-whip attack animation frame in an original Master System game. Keep this angry possessed lady exactly as she is, straight on same stance facial expression slim braid golden star, same colors and dimensions for the existing body. Extend ONLY the hair at both temples into two long continuous black and deep reddish brown glossy S-shaped whips, one extending on each side. Each is a sharply curved, thick dark lock that unfurls down around the outside of her fist and dress, sharply reversing and snapping outward just at her feet with a flicked pointed tip. Clearly show the hair flowing from the head to these long locks on both sides, mirror balanced. Strong clean silhouette. Feet fixed at center bottom, no cropping. New proportion landscape 5 wide to 4 high with the same 3 wide by 4 tall pose in center, each new lock occupies one narrow column at far left and right. Center the full subject on plain pale warm parchment. Keep existing clean hand-drawn crisp fantasy character reference style. No other characters, no orbs, no text or border.
+
+</details>
 
 ## Sources
 

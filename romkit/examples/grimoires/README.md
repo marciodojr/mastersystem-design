@@ -117,13 +117,20 @@ Back on the west side of the bridge, follow row 16 to column 7 and walk eleven s
 
 Read the speaker’s name above each message. Tap **Z** (Button 1) once per page, releasing between presses. After the traveler replies, look to the lady’s right. A small demon appears there and threatens you. The lady speaks once more. Press **Z** after her warning to see the demon fly into her face.
 
-Movement and spells pause until the transformation ends. You regain control on the stair at (15, 20). Press **Down** there to return to the ruins.
-
-In this build the lady holds her final pose. Returning restarts the scene. Neither spell opens the curtain yet. The next steps are [the fight and rescue](../../../docs/roadmaps/v1.20.0.md#129-drive-out-the-demon) and [drawing the curtain with Wind](../../../docs/roadmaps/v1.20.0.md#130-reveal-the-mural-with-wind).
-
-The doorway stays open across room changes and lost lives. Starting a new game seals it again.
+The battle music begins when you dismiss the warning. Movement and spells resume after the transformation. **The stairs stay locked until you free the lady.**
 
 </details>
+
+## Drive out the demon
+
+1. When the lady vanishes, three black orbs fall. One targets the column where you stood. Move a step or two sideways once you see them.
+2. Watch where she reappears. Her hair uncoils on both sides, then lashes the tiles around her feet. Step two rows away or give her three columns of space.
+3. After three attacks she shrinks and a star pulses over her head. Get within three tiles, stop moving and tap **X** to cast **Light**. You have about two seconds. If you have Wind selected, stand still and hold **Z** to change spells.
+4. Land one hit in each of three openings. If you miss, try again while the star is visible. When it fades, dodge three more attacks. Earlier hits still count. Losing a life restarts the fight on the stair with your spells intact.
+
+On the third hit she returns to the center and the demon escapes. Press **Z** after she tells you about the bell. Press **Down** on the stair at (15, 20) to leave. She stays free when you return. Starting a new game resets the encounter.
+
+[Watch the fight](../../../docs/milestones/129-drive-out-the-demon.md). The curtain stays closed until the [next milestone](../../../docs/roadmaps/v1.20.0.md#130-reveal-the-mural-with-wind).
 
 ## Cross the broken floor
 

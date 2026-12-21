@@ -93,3 +93,20 @@ func TestUsageReportsRAMSeparately(t *testing.T) {
 		t.Fatalf("unexpected RAM or ROM accounting: static %d stack %d %v", usage.StaticRAMBytes, usage.StackBudgetBytes, usage)
 	}
 }
+
+func TestCompactScalarOperands(t *testing.T) {
+	image, err := Compile([]string{sourceFile(t, `
+var n uint16
+func draw(x, y uint16) { n = x - y }
+func main() { draw(0x1234, n+0x5678) }
+`)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The second argument is evaluated first with its constant in DE.
+	// Neither a stack reservation nor a temporary left operand is needed.
+	want := []byte{0x2a, 0, 0xc0, loadDE, 0x78, 0x56, 0x19, pushHL, loadHL, 0x34, 0x12, pushHL, call}
+	if !bytes.Contains(image, want) {
+		t.Fatal("missing direct argument pushes with immediate right operand")
+	}
+}

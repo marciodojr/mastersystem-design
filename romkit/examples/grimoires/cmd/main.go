@@ -147,7 +147,8 @@ const (
 	cutRope     = 11 * lineWidth
 	callLine    = 12 * lineWidth
 	replyLine   = 13 * lineWidth
-	greeting    = 14 * lineWidth
+	signal      = 14 * lineWidth
+	greeting    = signal + speechSize
 	speechSize  = 3 * lineWidth // Speaker and two lines of speech.
 	taunt       = greeting + 3*speechSize
 	warning     = taunt + 3*speechSize
@@ -196,6 +197,13 @@ var lines = [restore]uint8{
 	0, 15, 14, 5, 0, 1, 19, 11, 19, 0, 9, 6, 0, 20, 8, 5, 0, 3, 8, 9, 12, 4, 0, 3, 1, 13, 5, 0,
 	// TWO SAY THE CHILD IS SAFE
 	0, 20, 23, 15, 0, 19, 1, 25, 0, 20, 8, 5, 0, 3, 8, 9, 12, 4, 0, 9, 19, 0, 19, 1, 6, 5, 0, 0,
+
+	// LADY
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12, 1, 4, 25, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+	// I RANG THE BELL THAT NIGHT
+	0, 9, 0, 18, 1, 14, 7, 0, 20, 8, 5, 0, 2, 5, 12, 12, 0, 20, 8, 1, 20, 0, 14, 9, 7, 8, 20, 0,
+	// Blank
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 
 	// LADY
 	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12, 1, 4, 25, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -327,25 +335,46 @@ func chamberSpeech() {
 }
 
 // Keep her feet at the center of the aisle. The larger poses grow upward.
-func chamberScene(entering bool) {
+func chamberScene(entering bool, x uint8) {
 	if entering {
 		possession = 0
 		panel = greeting
 		clearing = false
 		cursor = 0
 		talking = true
-		sms.SetSprite(8, 116, 104, ladySlot)
-		sms.SetSprite(9, 124, 104, ladySlot+1)
-		sms.SetSprite(10, 116, 112, ladySlot+2)
-		sms.SetSprite(11, 124, 112, ladySlot+3)
-		sms.SetSpriteCount(12)
+		if !rescued {
+			showLady(116)
+		} else {
+			showLady(144)
+			talking = false
+			cursor = lineWidth
+		}
 		return
+	}
+	// Time the player's reading of the demon's threat and final warning.
+	// Replay the same button intervals independently of cartridge boot time.
+	if panel >= taunt && panel < restore {
+		seed++
 	}
 	if cursor < lineWidth {
 		chamberSpeech()
 		return
 	}
-	if panel != restore || !talking {
+	if fleeing != 0 {
+		escape()
+		return
+	}
+	if rescued {
+		if panel == restore {
+			talking = false
+		}
+		return
+	}
+	if !talking {
+		drawBattle(x)
+		return
+	}
+	if panel != restore {
 		return
 	}
 	possession++
@@ -371,8 +400,170 @@ func chamberScene(entering bool) {
 			sms.HideSprite(i)
 		}
 		sms.SetSpriteCount(32)
+		beat = 0
+		cycles = 0
+		hits = 0
+		fatigue = 0
 		talking = false
 	}
+}
+
+// Hold the first transformation for 64 updates. Each repeating attack
+// spans beats 64–223. Only the third proceeds to the 120-update rest.
+const (
+	orb     = ladySlot + 23
+	rain    = 64
+	appear  = 144
+	lash    = 176
+	strike  = 188
+	retract = 200
+	vanish  = 212
+	rest    = 224
+)
+
+var beat, cycles, hits, fatigue uint8
+var westOrb, eastOrb uint8
+var aim, drop, ladyX, ladyY, seed uint8
+var fleeing uint8
+var rescued bool
+var spellDue bool
+
+func showLady(x uint8) {
+	sms.SetSprite(8, x, 104, ladySlot)
+	sms.SetSprite(9, x+8, 104, ladySlot+1)
+	sms.SetSprite(10, x, 112, ladySlot+2)
+	sms.SetSprite(11, x+8, 112, ladySlot+3)
+	sms.SetSpriteCount(12)
+}
+
+// The central floor is open from columns 9 through 22. Leave space
+// around each landing for the dress, extended hair and a sidestep.
+var landingX = [16]uint8{80, 104, 136, 160, 120, 88, 160, 112, 144, 80, 128, 152, 96, 112, 136, 160}
+var landingY = [16]uint8{112, 112, 112, 112, 128, 128, 128, 128, 144, 144, 144, 144, 152, 152, 152, 152}
+var pairAt = [13]uint8{0, 0, 0, 0, 2, 0, 0, 0, 4, 0, 0, 0, 6}
+
+func drawBattle(x uint8) {
+	if fatigue != 0 {
+		// A pulsing Light star marks the only vulnerable pose.
+		if fatigue&7 == 0 {
+			sms.SetSprite(4, ladyX, ladyY-32, star)
+		} else if fatigue&7 == 4 {
+			sms.SetSprite(4, ladyX, ladyY-32, glint)
+		}
+		return
+	}
+	beat++
+	if beat == rest && cycles < 3 {
+		beat = rain
+	}
+	if beat == rain {
+		cycles++
+		aim = (x + 4) & 248
+		// Advance a full-period byte generator seeded by dialogue timing.
+		twice := seed + seed
+		seed = twice + twice + seed + 37
+		ladyX = landingX[seed&15]
+		ladyY = landingY[seed&15]
+		westOrb = aim - 32
+		if aim < 56 {
+			westOrb = aim + 176
+		}
+		eastOrb = aim + 32
+		if aim > 192 {
+			eastOrb = aim - 176
+		}
+		sms.HideSprite(4)
+		sms.SetSpriteCount(11)
+	}
+	if beat < rain {
+		return
+	}
+	if beat < appear {
+		// Aim at the lane occupied at the start of the fall. The two
+		// flanking orbs wrap around the edges of the walkable floor.
+		drop = beat + beat - 112
+		sms.SetSprite(8, aim, drop, orb)
+		sms.SetSprite(9, westOrb, drop, orb)
+		sms.SetSprite(10, eastOrb, drop, orb)
+		if beat >= rain+12 && beat < rain+24 {
+			// Prepare one part per frame behind the sprite terminator.
+			i := beat - (rain + 12)
+			sms.SetSprite(20+i, ladyX+poseX[i+6]-120, ladyY+poseY[i+6]-112, shade+7+i)
+		}
+	} else if beat == appear {
+		for i := uint8(8); i <= 11; i++ {
+			sms.HideSprite(i)
+		}
+		sms.SetSpriteCount(32)
+	} else if beat >= lash && beat <= strike && beat&3 == 0 {
+		// Unroll one pair of locks every four updates, down to her feet.
+		dy := beat - lash
+		y := ladyY - 24 + dy + dy
+		pair := pairAt[dy]
+		sms.SetSprite(32+pair, ladyX-16, y, orb+1+pair)
+		sms.SetSprite(33+pair, ladyX+16, y, orb+2+pair)
+		sms.SetSpriteCount(34 + pair)
+	} else if beat >= retract && beat < vanish && beat&3 == 0 {
+		sms.SetSpriteCount(38 - pairAt[beat-retract])
+	} else if beat == vanish {
+		sms.SetSpriteCount(8)
+	} else if beat > vanish && beat <= vanish+6 && cycles == 3 {
+		// While hidden, shrink back to the intermediate possession pose.
+		i := beat - vanish - 1
+		sms.SetSprite(20+i, ladyX+poseX[i]-120, ladyY+poseY[i]-112, shade+1+i)
+	} else if beat == rest {
+		sms.HideSprite(8)
+		sms.SetSpriteCount(26)
+		fatigue = 120
+		sms.SetSprite(4, ladyX, ladyY-32, star)
+	}
+}
+
+// Resolve contact against the positions just displayed. One fresh Light
+// cast spends the whole opening, even if the player keeps tapping X.
+func battle(x, y uint8) bool {
+	if fatigue != 0 {
+		fatigue--
+		if flash == 24 && !windSelected && x-ladyX+24 <= 48 && y-ladyY+24 <= 48 {
+			hits++
+			fatigue = 0
+			if hits == 3 {
+				fleeing = 1
+				talking = true
+				return false
+			}
+		}
+		if fatigue == 0 {
+			cycles = 0
+			beat = rain - 1
+		}
+	} else if grace == 0 {
+		if beat >= rain && beat < appear && y-drop+6 <= 12 && (x-aim+6 <= 12 || x-westOrb+6 <= 12 || x-eastOrb+6 <= 12) ||
+			beat >= strike && beat < retract && x-ladyX+19 <= 38 && y-ladyY+11 <= 22 {
+			return takeDamage()
+		}
+	}
+	return false
+}
+
+func escape() {
+	if fleeing == 1 {
+		showLady(116)
+	}
+	if fleeing <= 56 {
+		sms.SetSprite(4, 120+fleeing+fleeing, 104-fleeing, shade)
+	} else if fleeing == 57 {
+		sms.HideSprite(4)
+		sms.StartAmbience(Ruins)
+	} else if fleeing == 72 {
+		showLady(144)
+		rescued = true
+		fleeing = 0
+		panel = signal
+		cursor = 0
+		return
+	}
+	fleeing++
 }
 
 func drawCast(x, y uint8) {
@@ -594,7 +785,11 @@ func dialogue(position uint16, facing, remaining uint8) bool {
 				if turning == turnFrames {
 					turning = 0
 					windSelected = !windSelected
-					drawSpell()
+					if currentRoom == chamberRoom {
+						spellDue = true
+					} else {
+						drawSpell()
+					}
 				}
 			} else {
 				turning = 0
@@ -606,7 +801,14 @@ func dialogue(position uint16, facing, remaining uint8) bool {
 	} else if currentRoom == chamberRoom {
 		// Consume both buttons through the last pose, including held casts.
 		if pressed && cursor == lineWidth && panel != restore {
-			panel = panel + speechSize
+			if panel == signal {
+				panel = restore
+			} else {
+				panel = panel + speechSize
+				if panel == restore {
+					sms.StartAmbience(Battle)
+				}
+			}
 			clearing = panel != restore
 			cursor = 0
 		}
@@ -660,7 +862,7 @@ func onForestRoad(y uint8) bool {
 
 func passable(cell uint16) bool {
 	if currentRoom == chamberRoom {
-		if cell-(14*columns+14) < 3 {
+		if rescued && cell-(14*columns+18) < 2 {
 			return false
 		}
 		return sms.EnvironmentFlags(ChamberTerrain, cell)&solid == 0
@@ -927,7 +1129,9 @@ func walk(position uint16) {
 			sceneryDue = true
 		}
 		refresh := sceneryDue
-		if currentRoom == chamberRoom && (show || phase == 16 || phase == 28 || possession == 32 || possession == 48 || flash > 0) ||
+		if currentRoom == chamberRoom && (show || spellDue || fleeing != 0 || phase == 16 || phase == 28 ||
+			possession == 32 || possession == 48 || flash > 0 ||
+			!rescued && !talking && (beat >= rain-1 && beat < appear || beat >= lash-1 && beat < rest)) ||
 			healthChanged || flash == 16 || talking && cursor < lineWidth || hasWind && (show || turning == turnFrames-1) {
 			refresh = false
 		}
@@ -997,8 +1201,16 @@ func walk(position uint16) {
 			castHeld = sms.Button2Pressed()
 			continue
 		}
+		busy := healthChanged || spellDue
 		if healthChanged {
-			drawHealth()
+			if currentRoom == chamberRoom && hearts < 3 {
+				// During rain only the lost heart needs repainting.
+				sms.SetBackgroundTile(0, hearts+1, emptyHeart)
+				sms.SetBackgroundTile(1, hearts+1, emptyHeart+21)
+				healthChanged = false
+			} else {
+				drawHealth()
+			}
 		}
 		// Commit the artwork and collision together as the star blooms.
 		if flash == 16 {
@@ -1031,7 +1243,12 @@ func walk(position uint16) {
 			sms.SetSprite(2, pageColumn*8, pageRow*8-lift, pagePattern)
 		}
 
-		sms.SetSprite(3, capeX, y, cape)
+		if currentRoom == chamberRoom && beat >= lash-1 && beat < vanish {
+			// Five sprite columns at full reach. Leave three for the traveler and spell.
+			sms.HideSprite(3)
+		} else {
+			sms.SetSprite(3, capeX, y, cape)
+		}
 		if currentRoom != villageRoom && grace&4 != 0 {
 			sms.HideSprite(0)
 			sms.HideSprite(1)
@@ -1039,11 +1256,15 @@ func walk(position uint16) {
 		}
 		drawCast(x, y)
 		if currentRoom == chamberRoom {
-			chamberScene(show)
-			if phase == 16 {
+			if spellDue {
+				drawSpell()
+				spellDue = false
+			}
+			chamberScene(show, x)
+			if phase == 16 && !busy {
 				sms.UploadTile(hem, VillageTiles, hem-3)
 			}
-			if phase == 28 {
+			if phase == 28 && !busy {
 				sms.UploadTile(hem, VillageTiles, hem)
 			}
 		}
@@ -1099,6 +1320,29 @@ func walk(position uint16) {
 		if grace > 0 {
 			grace--
 		}
+		if currentRoom == chamberRoom && !rescued {
+			if battle(x, y) {
+				remaining = 0
+				pose = 0
+				position = stairs
+				x = 120
+				y = 160
+				facing = north
+				arriving = true
+				arrivalKey = north
+				turning = 0
+				flash = 0
+				cycles = 0
+				hits = 0
+				fatigue = 0
+				beat = rain - 1
+				sms.StartAmbience(Battle)
+				continue
+			}
+			if talking {
+				continue
+			}
+		}
 		// Wait for the crossing direction to be released at the landing cell.
 		if arriving {
 			if arrivalKey == east && right || arrivalKey == west && left || arrivalKey == north && up || arrivalKey == south && down {
@@ -1135,7 +1379,7 @@ func walk(position uint16) {
 				}
 			} else if down {
 				facing = south
-				if currentRoom == chamberRoom && position == stairs && sms.EnvironmentFlags(DungeonTerrain, carving)&solid == 0 {
+				if currentRoom == chamberRoom && rescued && position == stairs && sms.EnvironmentFlags(DungeonTerrain, carving)&solid == 0 {
 					transfer = true
 					currentRoom = dungeonRoom
 					position = carving
@@ -1246,6 +1490,9 @@ func main() {
 	}
 	for i := uint16(0); i < 23; i++ {
 		sms.UploadTile(ladySlot+i, VillageTiles, ladySheet+i)
+	}
+	for i := uint16(0); i < 9; i++ {
+		sms.UploadTile(orb+i, VillageTiles, 386+i)
 	}
 	sms.StageTilemap(Village)
 	drawHealth()

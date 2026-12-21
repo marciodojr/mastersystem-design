@@ -180,7 +180,7 @@ func TestGrimoiresBanked(t *testing.T) {
 	lives := 3
 	fruitTaken := false
 	tabletRead, passage := false, false
-	possessed := false
+	possessed, freed := false, false
 	speeches := [][3]string{
 		{"LADY", "AT LAST THE SON OF VELIS HAS", "RETURNED AFTER SO MANY YEARS"},
 		{"TRAVELER", "I HAVE JUST RECEIVED", "MY GRIMOIRE"},
@@ -384,7 +384,9 @@ func TestGrimoiresBanked(t *testing.T) {
 							}
 						}
 						start, left, top, width := 322, 116, 104, 16
-						if possessed {
+						if freed {
+							left = 144
+						} else if possessed {
 							start, left, top, width = 333, 112, 88, 24
 						}
 						dx, dy := col*8+pixel%8-left, row*8+pixel/8-top
@@ -436,7 +438,7 @@ func TestGrimoiresBanked(t *testing.T) {
 				t.Logf("destination room=%d visible on frame %d of press", room, i+1)
 				check(col*8, row*8, pose)
 				advanceRoom(t, machine, key, 24)
-				if room == chamber {
+				if room == chamber && !freed {
 					speech = 0
 				}
 				check(col*8, row*8, pose)
@@ -753,61 +755,158 @@ func TestGrimoiresBanked(t *testing.T) {
 			move(input.ButtonUp, 1, 5, 7, "north0")
 		}
 		transfer(input.ButtonUp, chamber, 15, 20, "north0")
-		// The greeting waits at the stair even while the hem stirs.
-		lifts := 0
-		for range 64 {
-			advanceRoom(t, machine, 0, 1)
-			if raised() {
-				lifts++
+		if !freed {
+			// The greeting waits at the stair even while the hem stirs.
+			lifts := 0
+			for range 64 {
+				advanceRoom(t, machine, 0, 1)
+				if raised() {
+					lifts++
+				}
 			}
-		}
-		if lifts != 12 {
-			t.Fatalf("hem raised for %d frames", lifts)
-		}
-		check(120, 160, "north0")
-		// Walking, casting and holding the advance button cannot skip pages.
-		advanceRoom(t, machine, input.ButtonDown, 16)
-		advanceRoom(t, machine, input.Button2, 12)
-		check(120, 160, "north0")
-		for page := 1; page < len(speeches); page++ {
-			advanceRoom(t, machine, input.Button1, 40)
-			advanceRoom(t, machine, 0, 4)
-			speech = page
+			if lifts != 12 {
+				t.Fatalf("hem raised for %d frames", lifts)
+			}
+			check(120, 160, "north0")
+			// Walking, casting and holding the advance button cannot skip pages.
+			advanceRoom(t, machine, input.ButtonDown, 16)
+			advanceRoom(t, machine, input.Button2, 12)
+			check(120, 160, "north0")
+			for page := 1; page < len(speeches); page++ {
+				advanceRoom(t, machine, input.Button1, 40)
+				advanceRoom(t, machine, 0, 4)
+				speech = page
+				check(120, 160, "north0")
+			}
+			advanceRoom(t, machine, 0, 64)
+			check(120, 160, "north0")
+			speech = -1
+			advanceRoom(t, machine, input.Button1, 8)
+			advanceRoom(t, machine, 0, 36)
+			// Check every opaque pixel of the flying shadow and the changing face.
+			visible := func(slot, x, y int) bool {
+				t.Helper()
+				frame := machine.CompletedFrame()
+				for i, ink := range project.Tiles.Tiles[slot] {
+					if ink == 0 {
+						continue
+					}
+					offset := ((y+i/8)*int(frame.Width) + x + i%8) * 3
+					value := colors[1][ink]
+					want := [3]byte{(value & 3) * 85, (value >> 2 & 3) * 85, (value >> 4 & 3) * 85}
+					if got := [3]byte(frame.Pixels[offset : offset+3]); got != want {
+						return false
+					}
+				}
+				return true
+			}
+			checkSprite := func(slot, x, y int) {
+				t.Helper()
+				if !visible(slot, x, y) {
+					t.Fatalf("sprite %d at (%d,%d) missing at frame %d", slot, x, y, machine.FrameNumber())
+				}
+			}
+			checkSprite(326, 160, 101)
+			advanceRoom(t, machine, 0, 24)
+			checkSprite(327, 116, 96)
+			checkSprite(328, 124, 96)
+			advanceRoom(t, machine, 0, 56)
+			possessed = true
+			check(120, 160, "north0")
+			// Release halfway through the last committed tile, leaving room
+			// for input sampling to vary by a frame during the attack.
+			step := func(dir input.Button, distance int) {
+				advanceRoom(t, machine, dir, distance-4)
+				advanceRoom(t, machine, 0, 4)
+			}
+			// The exit is locked even after control returns. Dodge the first
+			// volley along row 17, west of all the possible whip positions.
+			advanceRoom(t, machine, input.ButtonDown, 4)
+			step(input.ButtonUp, 24)
+			step(input.ButtonLeft, 72)
+			// Follow the visible pose instead of assuming a particular random seed.
+			findLady := func(base, dx, dy, wait int) (int, int) {
+				for frame := 0; frame <= wait; frame++ {
+					for y := 112; y <= 152; y += 8 {
+						for x := 80; x <= 160; x += 8 {
+							if visible(base, x+dx, y+dy) && visible(base+1, x+dx+8, y+dy) {
+								return x, y
+							}
+						}
+					}
+					advanceRoom(t, machine, 0, 1)
+				}
+				t.Fatalf("missing lady pose %d at frame %d", base, machine.FrameNumber())
+				return 0, 0
+			}
+			dodge := func() {
+				step(input.ButtonRight, 8)
+				advanceRoom(t, machine, 0, 152)
+				step(input.ButtonLeft, 8)
+				advanceRoom(t, machine, 0, 144)
+			}
+			advanceRoom(t, machine, 0, 50)
+			bx, by := findLady(333, -8, -24, 0)
+			for i := range 8 {
+				checkSprite(387+i, bx-16+32*(i%2), by-24+8*(i/2))
+			}
+			advanceRoom(t, machine, 0, 36)
+			dodge()
+			// Find the first short pose. Cast out of range and hold X through
+			// the last possible frame. All 120 updates must be available.
+			bx, by = findLady(327, -4, -16, 20)
+			advanceRoom(t, machine, input.Button2, 119)
+			checkSprite(327, bx-4, by-16)
+			advanceRoom(t, machine, 0, 1)
+			checkSprite(386, 48, 16)
+			x := 48
+			for hit := 1; hit <= 3; hit++ {
+				// Move away from the locked lane, then dodge two more volleys.
+				if hit == 1 {
+					step(input.ButtonRight, 8)
+					advanceRoom(t, machine, 0, 156)
+					step(input.ButtonLeft, 8)
+					advanceRoom(t, machine, 0, 152)
+					step(input.ButtonRight, 8)
+					advanceRoom(t, machine, 0, 152)
+					x = 56
+				} else {
+					step(input.ButtonLeft, x-48)
+					advanceRoom(t, machine, 0, 160-(x-48))
+					dodge()
+					advanceRoom(t, machine, 0, 16)
+					x = 48
+				}
+				bx, by = findLady(327, -4, -16, 0)
+				target := max(96, bx-16)
+				step(input.ButtonRight, target-x)
+				advanceRoom(t, machine, 0, 4)
+				advanceRoom(t, machine, input.Button2, 6)
+				x = target
+			}
+			advanceRoom(t, machine, 0, 20)
+			checkSprite(322, 116, 104)
+			advanceRoom(t, machine, 0, 78)
+			readPanel("LADY")
+			for col := range 28 {
+				glyph := centeredGlyph("I RANG THE BELL THAT NIGHT", col)
+				checkRoomPixels(t, machine, 22, col+2, func(i int) byte { return colors[0][project.Tiles.Tiles[glyph][i]] })
+			}
+			freed = true
+			possessed = false
+			press()
+			advanceRoom(t, machine, 0, 24)
+			if x < 120 {
+				step(input.ButtonRight, 120-x)
+			}
+			if x > 120 {
+				step(input.ButtonLeft, x-120)
+			}
+			move(input.ButtonDown, 3, 20, 15, "south0")
+		} else {
+			advanceRoom(t, machine, 0, 64)
 			check(120, 160, "north0")
 		}
-		advanceRoom(t, machine, 0, 64)
-		check(120, 160, "north0")
-		speech = -1
-		advanceRoom(t, machine, input.Button1, 8)
-		advanceRoom(t, machine, 0, 36)
-		// Check every opaque pixel of the flying shadow and the changing face.
-		checkSprite := func(slot, x, y int) {
-			t.Helper()
-			frame := machine.CompletedFrame()
-			for i, ink := range project.Tiles.Tiles[slot] {
-				if ink == 0 {
-					continue
-				}
-				offset := ((y+i/8)*int(frame.Width) + x + i%8) * 3
-				value := colors[1][ink]
-				want := [3]byte{(value & 3) * 85, (value >> 2 & 3) * 85, (value >> 4 & 3) * 85}
-				if got := [3]byte(frame.Pixels[offset : offset+3]); got != want {
-					t.Fatalf("sprite %d at (%d,%d) pixel %d = %v, want %v", slot, x, y, i, got, want)
-				}
-			}
-		}
-		checkSprite(326, 160, 101)
-		advanceRoom(t, machine, 0, 24)
-		checkSprite(327, 116, 96)
-		checkSprite(328, 124, 96)
-		advanceRoom(t, machine, 0, 56)
-		possessed = true
-		check(120, 160, "north0")
-		// Control returns on the stair. The approach cannot replay the scene.
-		move(input.ButtonUp, 3, 17, 15, "north0")
-		cast()
-		check(120, 136, "north0")
-		move(input.ButtonDown, 3, 20, 15, "south0")
 		transfer(input.ButtonDown, dungeon, 7, 5, "south0")
 		move(input.ButtonDown, 11, 16, 7, "south0")
 		move(input.ButtonLeft, 7, 16, 0, "west0")

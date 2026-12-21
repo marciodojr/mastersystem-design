@@ -358,7 +358,7 @@ func checkPageAudio(t *testing.T, rom []byte, project rombuild.Manifest) {
 	hold(up, 16)
 	atArch := len(buttons)
 	hold(up, 24)
-	// Two visits should sound exactly like waiting by the open carving.
+	// Wait by the open carving for a reference without the battle theme.
 	// Both traces include the cast so its cue ends at the same update.
 	landing := bytes.Clone(buttons)
 	// Cross the stones and read the tablet before approaching the carving.
@@ -392,31 +392,39 @@ func checkPageAudio(t *testing.T, rom []byte, project rombuild.Manifest) {
 	hold(up, 11*8)
 	hold(cast, 32)
 	door := len(buttons)
-	for range 2 {
-		hold(up, 40)
-		// Let every page finish. A long confirmation must not turn the
-		// spell page or skip the lady's warning. Wait for the last pose.
-		for range 7 {
-			hold(talk, 36)
-		}
-		hold(idle, 48)
-		hold(up, 4*8)
-		hold(down, 4*8)
-		hold(down, 24)
+	hold(up, 40)
+	for range 6 {
+		hold(talk, 36)
 	}
-	hold(idle, 32)
+	warning := len(buttons)
+	hold(talk, 36)
+	hold(down, 96)
+	hold(idle, 330)
 	chamber := trace()
 	chamberTransfers := transfers
 	for i := door; i < len(buttons); i++ {
 		buttons[i] = idle
 	}
-	for i, writes := range trace() {
+	waitingAtDoor := trace()
+	startBattle := warning - 60
+	for i, writes := range waitingAtDoor[:startBattle] {
 		if !bytes.Equal(writes, chamber[i]) {
-			t.Fatalf("chamber crossing changed ruins PSG at update %d", i+60)
+			t.Fatalf("ruins music interrupted before warning closed at %d", i+60)
 		}
 	}
-	if chamberTransfers != transfers+4 {
-		t.Fatalf("expected four chamber transfers, got %d", chamberTransfers-transfers)
+	if chamberTransfers != transfers+1 {
+		t.Fatal("expected entry and a locked stair")
+	}
+	// Hurt borrows one channel. The two leading voices keep time through
+	// every impact and wrap together after 64 six-update steps.
+	score := chamber[startBattle:]
+	if bytes.Equal(score[0], waitingAtDoor[startBattle]) || bytes.Equal(score[0], score[6]) {
+		t.Fatalf("missing opening battle motif: %x", score[0])
+	}
+	for i := range 60 {
+		if !bytes.Equal(score[i][:6], score[i+384][:6]) {
+			t.Fatalf("battle loop lost its place at %d", i)
+		}
 	}
 	buttons = landing
 	hold(right, 12*8)
