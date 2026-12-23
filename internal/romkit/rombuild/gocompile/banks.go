@@ -56,35 +56,39 @@ func CompileBanked(paths []string, kib int, assets ...Asset) (fixed, switchedDat
 	return fixed, banks.data, usage, nil
 }
 
-func (c *compiler) linkAssets(linked []linkedAsset, banks *bankLayout, usage *Usage) error {
-	for _, a := range linked {
-		if banks != nil && switched(a) {
-			continue
-		}
-		c.bind(a.label)
-		c.emitAsset(a, c.byteEnvironments)
-	}
-	usage.AssetBytes = len(c.code) - usage.CodeBytes
-	if banks == nil {
-		return nil
-	}
-	usage.BankFreeBytes = banks.free
-	for _, a := range linked {
+// Place required records first, preserving manifest order. Startup may only
+// consume space left over after these records have been assigned.
+func (b *bankLayout) placeAssets(linked []linkedAsset, byteEnvironments bool) error {
+	for i, a := range linked {
 		if !switched(a) {
 			continue
 		}
-		// Use the same record encoding as fixed builds, including palette flags.
 		var record emitter
-		record.emitAsset(a, c.byteEnvironments)
-		entry, err := banks.place(a.Name, record.code)
+		record.emitAsset(a, byteEnvironments)
+		entry, err := b.place(a.Name, record.code)
 		if err != nil {
 			return err
 		}
-		c.bind(a.label)
-		c.emit(entry...)
-		usage.DirectoryBytes += len(entry)
+		linked[i].directory = entry
 	}
 	return nil
+}
+
+func (c *compiler) linkAssets(linked []linkedAsset, usage *Usage) {
+	for _, a := range linked {
+		if a.directory == nil {
+			c.bind(a.label)
+			c.emitAsset(a, c.byteEnvironments)
+		}
+	}
+	usage.AssetBytes = len(c.code) - usage.CodeBytes
+	for _, a := range linked {
+		if a.directory != nil {
+			c.bind(a.label)
+			c.emit(a.directory...)
+			usage.DirectoryBytes += len(a.directory)
+		}
+	}
 }
 
 // selectAsset runs just after the prologue. Only the private argument copy

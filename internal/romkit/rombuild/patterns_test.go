@@ -16,6 +16,8 @@ func TestReviewedPatternChanges(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// Leave room for the test sheet and its retained map pattern.
+	m.Rooms[3].Scenery = nil
 	g, _, err := m.Graphics()
 	if err != nil {
 		t.Fatal(err)

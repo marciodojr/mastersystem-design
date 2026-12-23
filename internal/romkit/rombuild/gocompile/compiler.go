@@ -169,7 +169,13 @@ func compile(paths []string, assets []Asset, usage *Usage, banks *bankLayout) ([
 		c.static += size
 	}
 	entry := c.functions[main]
-	c.startup(entry.label)
+	if banks != nil {
+		if err := banks.placeAssets(linked, c.byteEnvironments); err != nil {
+			return nil, err
+		}
+		usage.BankFreeBytes = banks.free
+	}
+	c.startup(entry.label, banks)
 	for _, file := range files {
 		for _, declaration := range file.Decls {
 			if decl, ok := declaration.(*ast.FuncDecl); ok {
@@ -186,9 +192,7 @@ func compile(paths []string, assets []Asset, usage *Usage, banks *bankLayout) ([
 		}
 	}
 	usage.CodeBytes = len(c.code)
-	if err := c.linkAssets(linked, banks, usage); err != nil {
-		return nil, err
-	}
+	c.linkAssets(linked, usage)
 	usage.CapacityBytes = romLimit
 	if usage.RemainingBytes() < 0 {
 		if banks != nil {

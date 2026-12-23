@@ -55,9 +55,15 @@ In [v1.13.0](../../releases/v1.13.0.md) the traveler can open the forest trail w
 | Cast Wind to draw back the curtain and see the Velis mural | Complete | [v1.20.0 · 130](../../milestones/130-wind-mural.md) |
 | Answer the signal from Velis in an optional quest | Complete | [v1.20.0 · 131](../../milestones/131-answer-the-bell.md) |
 | Find the bell in the winter ruins and playtest the journey home | In progress | [v1.20.0 · 132](../../milestones/132-homeward-journey.md) |
+| Test three spells and two village responses in a disposable build | Complete | [v1.21.0 · 133](../../milestones/133-third-page-budget.md) |
+| Meet the old scribe before and after reading the arch | Complete | [v1.21.0 · 134](../../milestones/134-scribe.md) |
+| Choose who hears the names from Velis in a second optional quest | Complete | [v1.21.0 · 137](../../milestones/137-names.md) · [Player feedback](../../milestones/138-journey.md#fire-feedback-and-revision) |
+| Recover Fire and light the brazier | Complete | [v1.21.0 · 135](../../milestones/135-fire.md) |
+| Stun, push or burn through the bramble guard | Complete | [v1.21.0 · 136](../../milestones/136-bramble-guard.md) |
+| Verify the four quest combinations and retest Fire’s purpose | Closed by request | [v1.21.0 · 138](../../milestones/138-journey.md) |
 | Explore a dungeon and finish the 20–30 minute adventure | Planned | [Larger adventure](../../roadmaps/v1.12.0.md#beyond-the-village) · Unscheduled |
-| Expand to five NPCs, a main quest, two optional quests and one consequential choice | Planned | Unscheduled |
-| Use three spells in exploration and combat against three enemy types and a boss | Planned | Unscheduled |
+| Expand to five NPCs, a main quest, two optional quests and one consequential choice | Planned | [Second side quest](../../roadmaps/v1.21.0.md) · Fifth NPC unscheduled |
+| Use three spells in exploration and combat against three enemy types and a boss | Planned | [Third spell and guard](../../roadmaps/v1.21.0.md#136-burn-through-the-guard) · Full roster and boss unscheduled |
 | Save and restore progress across power cycles | Open | Requires a cartridge storage test |
 | Expand into a chapter campaign | Proposed | Revisit after playtesting the short adventure |
 
@@ -83,12 +89,17 @@ The fountain divides the approach to the hall. The ceremony sends the traveler w
 
 | Moment | What changes | Early or repeated visit |
 |---|---|---|
+| Talk to the [old scribe](art/characters/scribe/README.md) or examine the ivy | After Light reveals the inscription he recognizes the names as being from Velis. | Even before the ceremony he can point out the unfinished list. Neither visit is required. |
 | Face the keeper at the hall | The traveler receives the erased grimoire. | The keeper offers a clue about the western pedestal. The book is granted once. |
 | Examine the floating page | The page disappears, a chime sounds and the traveler learns Light. | Before the ceremony the page stays in place. After collection the keeper points east. |
 | Cast Light at the arch | The inscription names **Velis**, the fourth kingdom. | Casting elsewhere leaves the inscription unchanged. Later casts preserve the name. |
 | Return to the keeper | The keeper admits erasing Velis to hide the traveler. This ends the opening. | The answer reflects the discovery until reset. |
 
 The traveler now has a reason to distrust the account of three kingdoms. Who was looking for the traveler? What happened to Velis? Why did the page survive? These questions remain open in the playable story.
+
+### The names at the gate
+
+West of the broken road in Velis, the [Fire page](../../../romkit/examples/grimoires/README.md#recover-the-fire-page) asks the traveler to light the bowl and burn ivy to reveal the names. Fire reveals the gate mark in the bowl. The clue is independent of the bell. Back home, Fire clears the ivy and exposes the last entry: the keeper and a child. The list can be read before the keeper explains himself, but the [decision](../../milestones/137-names.md) waits for both discoveries. The scribe either reads to the village at the hall or stays at the gate to help families privately. The keeper responds after repeating his account. Neither outcome depends on the bell.
 
 ### The unanswered bell
 
@@ -136,6 +147,8 @@ The rescued lady remembers ringing the bell the night the child left Velis. Behi
 
 The tablet records that Velis sent one child away. The keeper carried the traveler out of Velis and erased its name to hide them. The gate identifies Velis as the fourth kingdom. Both clues remain available in either order. The identity of the pursuer and the fate of the kingdom remain unknown.
 
+In the [scripted comparison](../../milestones/138-journey.md#scripted-journeys), returning directly took 50 seconds, the bell alone 2:05, the names alone 2:16 and both together 2:28. The combined route shares the trip to Velis. The extra twelve seconds beyond the names route do not measure how long it takes to discover or understand the bell. Players found Fire’s purpose unclear. The [revised Fire clues](../../milestones/138-journey.md#fire-feedback-and-revision) connect the bowl to the ivy and repeat the action at the stone. Players tested the revised game and understood what Fire was for. The report did not distinguish assisted from unaided discovery or include predictions about the choice or play times.
+
 The first complete adventure should take **20–30 minutes** across the village, forest and dungeon. Its scope comes from [Beyond the village](../../roadmaps/v1.12.0.md#beyond-the-village). The full chapter campaign remains a later decision.
 
 | Design area | Target for the short adventure | Decisions still needed |
@@ -166,7 +179,7 @@ The village theme keeps time while the fountain fades with distance. Pickup and 
 
 ## Cartridge and verification
 
-Grimoires now selects [64 KiB](../../rom-development/20-go-rom-contract.md#cartridge-selection). The [five-room build](../../milestones/132-homeward-journey.md#cartridge-budget) has 743 fixed bytes and four background slots free. The [first bell build](../../milestones/131-answer-the-bell.md#cartridge-and-timing) had 1,009 fixed bytes and 32 background slots free. The [earlier four-room build](../../milestones/98-return-journey.md) had 10,377 fixed bytes free. The following figures track earlier releases.
+Grimoires now selects [64 KiB](../../rom-development/20-go-rom-contract.md#cartridge-selection). The [revised Fire clues](../../milestones/138-journey.md#cartridge-and-verification) leave 2,750 fixed bytes and 106 bytes of static RAM. The [names build](../../milestones/137-names.md) left 2,767 fixed bytes and 162 bytes of static RAM, with no new patterns. The [bramble guard](../../milestones/136-bramble-guard.md) left 3,612 fixed bytes and reused an existing slot. The [Fire build](../../milestones/135-fire.md) had 4,350 fixed bytes free and used all 448 background slots. The [scribe build](../../milestones/134-scribe.md) had 4,870 fixed bytes and one background slot free after moving startup data to switched ROM. The [five-room build](../../milestones/132-homeward-journey.md#cartridge-budget) had 743 fixed bytes and four background slots free. The [first bell build](../../milestones/131-answer-the-bell.md#cartridge-and-timing) had 1,009 fixed bytes and 32 background slots free. The [earlier four-room build](../../milestones/98-return-journey.md) had 10,377 fixed bytes free. The following figures track earlier releases.
 
 - Start with the fixed 32 KiB cartridge. The [released opening](../../releases/v1.12.0.md) left 13,245 bytes free. The [playable crossing](../../milestones/78-forest-crossing.md) left 9,060 bytes free. The [forest puzzle](../../milestones/79-forest-trail.md) left 8,203 bytes free. Widening the crossing leaves 7,997 bytes free. A [third screen with shared art](../../milestones/80-round-trip.md#cartridge-and-dungeon-budget) leaves 4,918 bytes for dungeon code and new assets. The [authored third room](../../milestones/82-ruined-chamber.md) leaves 3,410 bytes before adding the crossing. The [connected rooms](../../milestones/83-forest-ruins.md) leave 2,512 bytes. The [stepping stones](../../milestones/84-stepping-stones.md) leave 1,920 bytes. The ruins ambience and [tablet dialogue](../../milestones/85-tablet.md) leave 1,128 bytes. [Compact environment grids](../../milestones/88-cartridge-layout.md) bring the available space to 3,430 bytes before the first encounter.
 - Use 32 × 24 tile rooms, shared patterns and two palette slots. Keep story flags and interactions in [game code](../../../romkit/examples/grimoires/cmd/main.go). Author artwork, collision and placements in [Map](../../guides/smsengine-workspace.md#switch-or-create-rooms).

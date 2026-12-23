@@ -113,13 +113,20 @@ func TestGrimoiresBanked(t *testing.T) {
 			t.Fatalf("keeper silhouette on row %d", row)
 		}
 	}
-	// Moving the bell must also move its collision and clear the old lane.
+	// The scribe and stone are base tiles. Only the feet and stone block movement.
+	for _, cell := range []struct{ x, y, slot int }{{22, 11, 427}, {22, 12, 428}, {24, 12, 429}} {
+		if c := primary.Visual[cell.y][cell.x]; c.Tile != cell.slot || c.Palette != 0 {
+			t.Fatalf("wrong village art at (%d,%d)", cell.x, cell.y)
+		}
+	}
+	// The bell and bellringer overlays now belong only to the city.
 	city := maps[4]
 	for _, sheet := range []struct{ x, y, width, start int }{{21, 10, 2, 313}, {24, 11, 1, 319}} {
 		for col := sheet.x; col < sheet.x+sheet.width; col++ {
 			for row := sheet.y; row <= 13; row++ {
-				if primary.Scenery[row][col] != nil || project.Environment[row][col].Properties&tilemap.Solid != 0 {
-					t.Fatalf("stale village bell at (%d,%d)", col, row)
+				wantSolid := row == 12 && (col == 22 || col == 24)
+				if primary.Scenery[row][col] != nil || (project.Environment[row][col].Properties&tilemap.Solid != 0) != wantSolid {
+					t.Fatalf("unexpected village overlay or collision at (%d,%d)", col, row)
 				}
 				if (city.Environment[row][col].Properties&tilemap.Solid != 0) != (row == 12) {
 					t.Fatalf("unexpected city collision at (%d,%d)", col, row)
@@ -176,7 +183,7 @@ func TestGrimoiresBanked(t *testing.T) {
 		chamber
 	)
 	room := village
-	var patrolStart, bridgeStart uint64
+	var patrolStart, bridgeStart, guardStart uint64
 	var bridgeFrozen bool
 	var frozen bool
 	hearts := 3
@@ -376,6 +383,15 @@ func TestGrimoiresBanked(t *testing.T) {
 							return colors[1][ink]
 						}
 					}
+					if room == forest && row == 6 {
+						step := int((machine.FrameNumber()-guardStart)/2) % 96
+						offset := 8*col + pixel%8 - 136 - min(step, 96-step)
+						if offset >= 0 && offset < 8 {
+							if ink := project.Tiles.Tiles[155][pixel/8*8+offset]; ink != 0 {
+								return colors[1][ink]
+							}
+						}
+					}
 					if room == chamber {
 						// The shadow first appears with the demon's own words.
 						if speech >= 3 {
@@ -437,6 +453,7 @@ func TestGrimoiresBanked(t *testing.T) {
 				if room != village {
 					patrolStart = machine.FrameNumber()
 					bridgeStart = patrolStart
+					guardStart = patrolStart
 				}
 				t.Logf("destination room=%d visible on frame %d of press", room, i+1)
 				check(col*8, row*8, pose)
@@ -615,11 +632,25 @@ func TestGrimoiresBanked(t *testing.T) {
 	move(input.ButtonUp, 4, 16, 15, "north0")
 	move(input.ButtonRight, 9, 16, 24, "east0")
 	move(input.ButtonUp, 3, 13, 24, "north0")
-	move(input.ButtonUp, 1, 12, 24, "north0")
+	move(input.ButtonUp, 1, 13, 24, "north0") // ivy stone
 	press()
-	advanceRoom(t, machine, 0, 4)
-	check(192, 96, "north0")
-	move(input.ButtonDown, 1, 13, 24, "south0")
+	readPanel("THE IVY HIDES THE LAST NAMES")
+	closePanel()
+	move(input.ButtonLeft, 1, 13, 23, "west0")
+	move(input.ButtonUp, 1, 12, 23, "north0")
+	move(input.ButtonLeft, 1, 12, 23, "west0")
+	press()
+	readPanel("THE IVY HIDES THE LAST NAMES")
+	closePanel()
+	move(input.ButtonDown, 1, 13, 23, "south0")
+	move(input.ButtonLeft, 2, 13, 21, "west0")
+	move(input.ButtonUp, 1, 12, 21, "north0")
+	move(input.ButtonRight, 1, 12, 21, "east0")
+	press()
+	readPanel("THE IVY HIDES THE LAST NAMES")
+	closePanel()
+	move(input.ButtonDown, 1, 13, 21, "south0")
+	move(input.ButtonRight, 3, 13, 24, "east0")
 	move(input.ButtonDown, 3, 16, 24, "south0")
 	move(input.ButtonRight, 3, 16, 27, "east0")
 	cast()
@@ -729,7 +760,13 @@ func TestGrimoiresBanked(t *testing.T) {
 	cast()
 	check(216, 112, "north0")
 	move(input.ButtonDown, 2, 16, 27, "south0")
-	move(input.ButtonRight, 4, 16, 31, "east0")
+	move(input.ButtonLeft, 5, 16, 22, "west0")
+	move(input.ButtonUp, 3, 13, 22, "north0")
+	press()
+	readPanel("THESE NAMES ARE FROM VELIS")
+	closePanel()
+	move(input.ButtonDown, 3, 16, 22, "south0")
+	move(input.ButtonRight, 9, 16, 31, "east0")
 	cross(16)
 	waitFlight := func(period, target uint64) {
 		elapsed := machine.FrameNumber() - patrolStart

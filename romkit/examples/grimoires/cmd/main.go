@@ -17,6 +17,7 @@ const (
 
 	pagePattern = 82
 	windPattern = 321
+	firePattern = 178 // Fixed flame; slots 163 and 177 change with the ruins torches.
 	pageRow     = 12
 	pageColumn  = 8
 
@@ -134,39 +135,59 @@ func roomAudio(x, y uint8) {
 
 // The keeper stands one step south of the east half of the hall doorway.
 const (
-	keeper      = 10*columns + 16
-	bellringer  = 12*columns + 24
-	roadside    = 15*columns + 24
-	ringerSlot  = 155 // Two unused video slots below the sprite limit.
-	glyphBase   = 97  // space followed by A–Z
-	lineWidth   = 28
-	hint        = 2 * lineWidth
-	early       = 3 * lineWidth
-	learned     = 4 * lineWidth
-	gateHint    = 5 * lineWidth
-	inscription = 6 * lineWidth
-	answer      = 7 * lineWidth
-	tabletLine  = 8 * lineWidth
-	rescue      = 9 * lineWidth
-	bellHint    = 10 * lineWidth
-	ringTwice   = 11 * lineWidth
-	callLine    = 12 * lineWidth
-	replyLine   = 13 * lineWidth
-	confession  = 14 * lineWidth
-	request     = 15 * lineWidth
-	safe        = 16 * lineWidth
-	heard       = 17 * lineWidth
-	ringAgain   = heard + lineWidth
-	signal      = ringAgain + lineWidth
-	greeting    = signal + speechSize
-	speechSize  = 3 * lineWidth // Speaker and two lines of speech.
-	taunt       = greeting + 3*speechSize
-	warning     = taunt + 3*speechSize
-	restore     = warning + speechSize
-	tablet      = 9*columns + 24
-	windRow     = 9
-	windColumn  = 25
-	windPage    = windRow*columns + windColumn
+	keeper       = 10*columns + 16
+	brazier      = 14*columns + 4
+	scribe       = 12*columns + 22
+	bellringer   = 12*columns + 24
+	roadside     = 15*columns + 24
+	ringerSlot   = 155 // The forest guard shares the first slot with the city bellringer.
+	glyphBase    = 97  // space followed by A–Z
+	lineWidth    = 28
+	hint         = 2 * lineWidth
+	early        = 3 * lineWidth
+	learned      = 4 * lineWidth
+	gateHint     = 5 * lineWidth
+	inscription  = 6 * lineWidth
+	answer       = 7 * lineWidth
+	tabletLine   = 8 * lineWidth
+	rescue       = 9 * lineWidth
+	bellHint     = 10 * lineWidth
+	ringTwice    = 11 * lineWidth
+	callLine     = 12 * lineWidth
+	replyLine    = 13 * lineWidth
+	confession   = 14 * lineWidth
+	request      = 15 * lineWidth
+	safe         = 16 * lineWidth
+	heard        = 17 * lineWidth
+	ringAgain    = heard + lineWidth
+	listLine     = ringAgain + lineWidth
+	velisList    = listLine + lineWidth
+	firePage     = velisList + lineWidth
+	fireNote     = firePage + lineWidth
+	litBowl      = fireNote + lineWidth
+	coldBowl     = litBowl + lineWidth
+	ash          = coldBowl + lineWidth
+	ivyHint      = ash + lineWidth
+	lastNames    = ivyHint + lineWidth
+	names        = lastNames + lineWidth
+	askKeeper    = names + lineWidth
+	controls     = askKeeper + lineWidth
+	aloud        = controls + lineWidth
+	private      = aloud + lineWidth
+	reading      = private + lineWidth
+	quiet        = reading + lineWidth
+	publicReply  = quiet + lineWidth
+	privateReply = publicReply + lineWidth
+	signal       = privateReply + lineWidth
+	greeting     = signal + speechSize
+	speechSize   = 3 * lineWidth // Speaker and two lines of speech.
+	taunt        = greeting + 3*speechSize
+	warning      = taunt + 3*speechSize
+	restore      = warning + speechSize
+	tablet       = 9*columns + 24
+	windRow      = 9
+	windColumn   = 25
+	windPage     = windRow*columns + windColumn
 
 	pedestal    = (pageRow+1)*columns + pageColumn
 	gatePattern = 64
@@ -217,7 +238,43 @@ var lines = [restore]uint8{
 	0, 0, 0, 9, 0, 8, 5, 1, 18, 4, 0, 25, 15, 21, 18, 0, 20, 23, 15, 0, 18, 9, 14, 7, 19, 0, 0, 0,
 	// RING IT ONCE MORE WITH WIND
 	18, 9, 14, 7, 0, 9, 20, 0, 15, 14, 3, 5, 0, 13, 15, 18, 5, 0, 23, 9, 20, 8, 0, 23, 9, 14, 4, 0,
+	// THE IVY HIDES THE LAST NAMES
+	20, 8, 5, 0, 9, 22, 25, 0, 8, 9, 4, 5, 19, 0, 20, 8, 5, 0, 12, 1, 19, 20, 0, 14, 1, 13, 5, 19,
+	// THESE NAMES ARE FROM VELIS
+	0, 20, 8, 5, 19, 5, 0, 14, 1, 13, 5, 19, 0, 1, 18, 5, 0, 6, 18, 15, 13, 0, 22, 5, 12, 9, 19, 0,
 
+	// FIRE PAGE  LIGHT THIS BOWL
+	0, 6, 9, 18, 5, 0, 16, 1, 7, 5, 0, 0, 12, 9, 7, 8, 20, 0, 20, 8, 9, 19, 0, 2, 15, 23, 12, 0,
+	// BURN IVY TO REVEAL THE NAMES
+	2, 21, 18, 14, 0, 9, 22, 25, 0, 20, 15, 0, 18, 5, 22, 5, 1, 12, 0, 20, 8, 5, 0, 14, 1, 13, 5, 19,
+	// GATE MARK  BURN IVY AT HOME
+	7, 1, 20, 5, 0, 13, 1, 18, 11, 0, 0, 2, 21, 18, 14, 0, 9, 22, 25, 0, 1, 20, 0, 8, 15, 13, 5, 0,
+	// LIGHT SHOWS ASH  TRY FIRE
+	0, 12, 9, 7, 8, 20, 0, 19, 8, 15, 23, 19, 0, 1, 19, 8, 0, 0, 20, 18, 25, 0, 6, 9, 18, 5, 0, 0,
+	// WIND STIRS ASH  TRY FIRE
+	0, 0, 23, 9, 14, 4, 0, 19, 20, 9, 18, 19, 0, 1, 19, 8, 0, 0, 20, 18, 25, 0, 6, 9, 18, 5, 0, 0,
+	// FACE THE IVY AND CAST FIRE
+	0, 6, 1, 3, 5, 0, 20, 8, 5, 0, 9, 22, 25, 0, 1, 14, 4, 0, 3, 1, 19, 20, 0, 6, 9, 18, 5, 0,
+	// LAST IN THE LIST
+	0, 0, 0, 0, 0, 0, 12, 1, 19, 20, 0, 9, 14, 0, 20, 8, 5, 0, 12, 9, 19, 20, 0, 0, 0, 0, 0, 0,
+	// THE KEEPER AND A CHILD
+	0, 0, 0, 20, 8, 5, 0, 11, 5, 5, 16, 5, 18, 0, 1, 14, 4, 0, 1, 0, 3, 8, 9, 12, 4, 0, 0, 0,
+	// ASK THE KEEPER ABOUT US
+	0, 0, 1, 19, 11, 0, 20, 8, 5, 0, 11, 5, 5, 16, 5, 18, 0, 1, 2, 15, 21, 20, 0, 21, 19, 0, 0, 0,
+	// Z NEXT X CONFIRM DOWN LEAVE
+	26, 0, 14, 5, 24, 20, 0, 24, 0, 3, 15, 14, 6, 9, 18, 13, 0, 4, 15, 23, 14, 0, 12, 5, 1, 22, 5, 0,
+	// READ ALOUD TO THE VILLAGE
+	0, 18, 5, 1, 4, 0, 1, 12, 15, 21, 4, 0, 20, 15, 0, 20, 8, 5, 0, 22, 9, 12, 12, 1, 7, 5, 0, 0,
+	// KEEP PRIVATE FOR FAMILIES
+	0, 11, 5, 5, 16, 0, 16, 18, 9, 22, 1, 20, 5, 0, 6, 15, 18, 0, 6, 1, 13, 9, 12, 9, 5, 19, 0, 0,
+	// HEAR THE NAMES OF VELIS
+	0, 0, 8, 5, 1, 18, 0, 20, 8, 5, 0, 14, 1, 13, 5, 19, 0, 15, 6, 0, 22, 5, 12, 9, 19, 0, 0, 0,
+	// I WILL HELP EACH FAMILY
+	0, 0, 9, 0, 23, 9, 12, 12, 0, 8, 5, 12, 16, 0, 5, 1, 3, 8, 0, 6, 1, 13, 9, 12, 25, 0, 0, 0,
+	// NOW ALL CAN REMEMBER THEM
+	0, 14, 15, 23, 0, 1, 12, 12, 0, 3, 1, 14, 0, 18, 5, 13, 5, 13, 2, 5, 18, 0, 20, 8, 5, 13, 0, 0,
+	// THANK YOU FOR KEEPING TRUST
+	20, 8, 1, 14, 11, 0, 25, 15, 21, 0, 6, 15, 18, 0, 11, 5, 5, 16, 9, 14, 7, 0, 20, 18, 21, 19, 20, 0,
 	// LADY
 	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12, 1, 4, 25, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 	// I RANG THE BELL THAT NIGHT
@@ -286,11 +343,35 @@ var hasLight bool
 var hasWind bool
 var learningWind bool
 var windSelected bool
+var hasFire bool
+var fireSelected bool
+var burning bool
 var turning uint8
 var tolls uint8
 var ringing bool
 var confessed bool
 var revealed bool
+var uncovered, explained bool
+var decision uint8
+
+const (
+	publicList = 1
+	familyList = 2
+	stone      = scribe + 2
+	hallReader = 11*columns + 14
+)
+
+func drawReader() {
+	sms.SetBackgroundTile(11, 22, 0)
+	sms.SetBackgroundTile(12, 22, 0)
+	sms.SetBackgroundTile(10, 14, 427)
+	sms.SetBackgroundTile(11, 14, 428)
+}
+
+func facingReader(position uint16, facing uint8, reader uint16) bool {
+	return facing == north && position == reader+columns || facing == east && position == reader-1 || facing == west && position == reader+1
+}
+
 var readTablet bool
 var flash uint8
 var litLetters uint16
@@ -628,7 +709,7 @@ func drawBattle(x uint8) {
 func battle(x, y uint8) bool {
 	if fatigue != 0 {
 		fatigue--
-		if flash == 24 && !windSelected && x-ladyX+24 <= 48 && y-ladyY+24 <= 48 {
+		if flash == 24 && !windSelected && !fireSelected && x-ladyX+24 <= 48 && y-ladyY+24 <= 48 {
 			// Replace the queued cast before the first blink reaches the screen.
 			sms.PlayCue(LightHit)
 			hits++
@@ -725,6 +806,9 @@ func drawCast(x, y uint8) {
 		rise = windRise[castStep]
 		side = pagePattern
 		sms.HideSprite(5)
+	} else if fireSelected {
+		side = firePattern
+		sms.HideSprite(5)
 	} else if y >= 16 {
 		sms.SetSprite(5, x, y-16, lightCore[castStep])
 	} else {
@@ -783,6 +867,12 @@ func interact(position uint16, facing uint8) bool {
 		return true
 	}
 	if currentRoom == cityRoom {
+		if position == brazier+columns && facing == north && !hasFire {
+			hasFire = true
+			panel = firePage
+			sms.RestoreMapTile(13, 4, CityMap)
+			return true
+		}
 		if facing == north && tolls == 2 && position == roadside+columns {
 			panel = confession
 			if confessed {
@@ -798,6 +888,25 @@ func interact(position uint16, facing uint8) bool {
 	}
 	if currentRoom != villageRoom {
 		return false
+	}
+	// The stone stays readable even after the scribe moves to the hall.
+	if decision == publicList && facingReader(position, facing, hallReader) {
+		panel = reading
+		return true
+	}
+	if facing == north && position == stone+columns || decision != publicList && facingReader(position, facing, scribe) {
+		panel = listLine
+		if uncovered {
+			panel = names
+			if decision == familyList && position != stone+columns {
+				panel = quiet
+			}
+		} else if hasFire {
+			panel = ivyHint
+		} else if revealed {
+			panel = velisList
+		}
+		return true
 	}
 	if position == keeper+columns && facing == north {
 		panel = 0
@@ -869,13 +978,18 @@ func revealTrail() {
 const turnFrames = 24
 
 func restoreSpell() {
-	// Both names use I in the second cell. Skip that write on page turns.
+	// All three names use I in the second cell. Skip that write on page turns.
 	sms.SetBackgroundTile(0, 6, glyphBase+9)
 	drawSpell()
 }
 
 func drawSpell() {
-	if windSelected {
+	if fireSelected {
+		sms.SetBackgroundTile(0, 5, glyphBase+6) // FIRE
+		sms.SetBackgroundTile(0, 7, glyphBase+18)
+		sms.SetBackgroundTile(0, 8, glyphBase+5)
+		sms.SetBackgroundTile(0, 9, glyphBase)
+	} else if windSelected {
 		sms.SetBackgroundTile(0, 5, glyphBase+23) // WIND
 		sms.SetBackgroundTile(0, 7, glyphBase+14)
 		sms.SetBackgroundTile(0, 8, glyphBase+4)
@@ -909,7 +1023,30 @@ func dialogue(position uint16, facing, remaining uint8) bool {
 			turning = 0
 			flash = 24
 			castStep = 0
-			if windSelected {
+			if currentRoom == cityRoom && position == brazier+columns {
+				panel = coldBowl
+				if windSelected {
+					sms.PlayCue(WindCast)
+					panel = ash
+				} else {
+					sms.PlayCue(LightCast)
+					if fireSelected {
+						burning = true
+						panel = litBowl
+						sms.SetBackgroundTile(13, 4, firePattern)
+					} else if burning {
+						panel = litBowl
+					}
+				}
+			} else if fireSelected && currentRoom == villageRoom && !uncovered && position == stone+columns && facing == north {
+				sms.PlayCue(LightCast)
+				uncovered = true
+				sms.SetBackgroundTile(12, 24, 158)
+				panel = lastNames
+			} else if fireSelected {
+				sms.PlayCue(LightCast)
+				return false
+			} else if windSelected {
 				// Stand directly below either half of the cut rope.
 				if currentRoom == cityRoom && position-(13*columns+21) < 2 && tolls < 2 {
 					tolls++
@@ -924,36 +1061,45 @@ func dialogue(position uint16, facing, remaining uint8) bool {
 					return true
 				}
 				return false
-			}
-			sms.PlayCue(LightCast)
-			if currentRoom == forestRoom {
-				if !trailOpen && nearTrail(position) {
-					pendingReveal = revealRoots
+			} else {
+				sms.PlayCue(LightCast)
+				if currentRoom == forestRoom {
+					if !trailOpen && nearTrail(position) {
+						pendingReveal = revealRoots
+					}
+					return false
 				}
-				return false
-			}
-			if currentRoom == dungeonRoom {
-				if !stonesOpen && nearFloorStar(position) {
-					pendingReveal = revealBridge
-				} else if readTablet && !passageOpen && (position-(carving-1) <= 2 || position == carving+columns) {
-					pendingReveal = revealDoor
+				if currentRoom == dungeonRoom {
+					if !stonesOpen && nearFloorStar(position) {
+						pendingReveal = revealBridge
+					} else if readTablet && !passageOpen && (position-(carving-1) <= 2 || position == carving+columns) {
+						pendingReveal = revealDoor
+					}
+					return false
 				}
-				return false
+				if currentRoom != villageRoom || revealed || !nearGate(position) {
+					return false
+				}
+				revealed = true
+				panel = inscription
 			}
-			if currentRoom != villageRoom || revealed || !nearGate(position) {
-				return false
-			}
-			revealed = true
-			panel = inscription
 		} else if !pressed || !interact(position, facing) {
 			// Only a fresh, unused press can start a hold. An interruption
 			// consumes it, even if Z stays down after the interruption.
-			if hasWind && down && (pressed || turning > 0) && !cast &&
+			if (hasWind || hasFire) && down && (pressed || turning > 0) && !cast &&
 				!sms.UpPressed() && !sms.DownPressed() && !sms.LeftPressed() && !sms.RightPressed() {
 				turning++
 				if turning == turnFrames {
 					turning = 0
-					windSelected = !windSelected
+					if windSelected {
+						windSelected = false
+						fireSelected = hasFire
+					} else if fireSelected {
+						fireSelected = false
+					} else {
+						windSelected = hasWind
+						fireSelected = !hasWind
+					}
 					if currentRoom == chamberRoom {
 						spellDue = true
 					} else {
@@ -985,14 +1131,59 @@ func dialogue(position uint16, facing, remaining uint8) bool {
 			cursor = 0
 		}
 		return true
+	} else if cursor == lineWidth && (panel == aloud || panel == private) {
+		// Never commit a held cast, the advance press or a partial line.
+		if sms.DownPressed() {
+			panel = restore
+		} else if pressed {
+			if panel == aloud {
+				panel = private
+			} else {
+				panel = aloud
+			}
+		} else if freshCast {
+			if panel == aloud {
+				decision = publicList
+				drawReader()
+				panel = reading
+			} else {
+				decision = familyList
+				panel = quiet
+			}
+		} else {
+			return true
+		}
+		cursor = 0
 	} else if pressed && cursor == lineWidth {
-		if panel == 0 {
+		if panel == answer {
+			explained = true
+			panel = restore
+			if decision == publicList {
+				panel = publicReply
+			}
+			if decision == familyList {
+				panel = privateReply
+			}
+		} else if panel == lastNames || panel == reading {
+			panel = names
+		} else if panel == names && decision == 0 {
+			panel = controls
+			if !revealed {
+				panel = gateHint
+			} else if !explained {
+				panel = askKeeper
+			}
+		} else if panel == controls {
+			panel = aloud
+		} else if panel == 0 {
 			panel = lineWidth
 			hasBook = true
 		} else if panel == rescue && revealed {
 			panel = answer
 		} else if panel == learned || panel == rescue {
 			panel = gateHint
+		} else if panel == firePage {
+			panel = fireNote
 		} else if panel == bellHint {
 			panel = ringTwice
 			if tolls == 1 {
@@ -1073,6 +1264,14 @@ func passable(cell uint16) bool {
 		}
 		return sms.EnvironmentFlags(CityTerrain, cell)&solid == 0
 	}
+	if decision == publicList {
+		if cell == scribe {
+			return true
+		}
+		if cell == hallReader {
+			return false
+		}
+	}
 	return sms.EnvironmentFlags(Terrain, cell)&solid == 0
 }
 
@@ -1133,14 +1332,72 @@ func pushed(pos, direction, low, high uint8) uint8 {
 	return pos - 2
 }
 
+// The clearing leaves a safe lane on the east side of the fruit.
+const (
+	guardRow     = 6 * 8
+	guardLeft    = 17 * 8
+	guardRight   = 23 * 8
+	guardPattern = 155
+)
+
+var guardX, guardStep, guardDirection, guardStop, guardPush, guardBurn uint8
+var burrowed bool
+
+func guardPatrol(x, y uint8) {
+	if burrowed {
+		if guardBurn > 0 {
+			guardBurn--
+		}
+		return
+	}
+	if flash == 24 && y-guardRow+24 <= 48 && uint16(x)-uint16(guardX)+24 <= 48 {
+		guardStop = 0
+		guardPush = 0
+		if fireSelected {
+			burrowed = true
+			guardBurn = 16
+			return
+		}
+		if !windSelected {
+			guardStop = 120
+			return
+		}
+		guardDirection = 1
+		if guardX < x {
+			guardDirection = 255
+		}
+		guardPush = gustFrames
+	}
+	if guardStop > 0 {
+		guardStop--
+	} else if guardPush > 0 {
+		guardX = pushed(guardX, guardDirection, guardLeft, guardRight)
+		guardPush--
+	} else {
+		guardStep++
+		if guardStep&1 == 0 {
+			if guardX == guardLeft {
+				guardDirection = 1
+			}
+			if guardX == guardRight {
+				guardDirection = 255
+			}
+			guardX = guardX + guardDirection
+		}
+	}
+}
+
 func patrol(x, y uint8) {
+	if currentRoom == forestRoom {
+		guardPatrol(x, y)
+	}
 	if flash == 24 && windSelected {
 		pushMoth(x, y)
 	}
 	// Widen horizontal spell distance so the far edge cannot wrap to column zero.
 	// One cast targets one moth. On the east side, prefer the tablet
 	// guard if both are in range.
-	hit := flash == 24 && !windSelected && y-mothY+24 <= 48 && uint16(x)-uint16(mothX)+24 <= 48
+	hit := flash == 24 && !windSelected && !fireSelected && y-mothY+24 <= 48 && uint16(x)-uint16(mothX)+24 <= 48
 	if hit {
 		stunned = 120
 	} else if stunned > 0 {
@@ -1166,7 +1423,7 @@ func patrol(x, y uint8) {
 	if currentRoom != dungeonRoom {
 		return
 	}
-	if flash == 24 && !windSelected && !hit && x-16*8+24 <= 48 && y-bridgeY+24 <= 48 {
+	if flash == 24 && !windSelected && !fireSelected && !hit && x-16*8+24 <= 48 && y-bridgeY+24 <= 48 {
 		bridgeStun = 120
 	} else if bridgeStun > 0 {
 		bridgeStun--
@@ -1360,6 +1617,14 @@ func walk(position uint16) {
 			} else if currentRoom == cityRoom {
 				sms.StartAmbience(WinterCity)
 				sms.StageTilemap(CityMap)
+				sms.UploadTile(ringerSlot, VillageTiles, 319)
+				if burning {
+					sms.SetBackgroundTile(13, 4, firePattern)
+				} else if !hasFire {
+					// Wind occupies the original page slot. Borrow a torch source slot, not its live frame.
+					sms.UploadTile(176, VillageTiles, pagePattern)
+					sms.SetBackgroundTile(13, 4, 176)
+				}
 			} else if currentRoom == chamberRoom {
 				sms.HideSprite(2)
 				if arrivalKey == south {
@@ -1381,6 +1646,13 @@ func walk(position uint16) {
 					facing = south
 				}
 				sms.StageTilemap(Woods)
+				sms.UploadTile(guardPattern, VillageTiles, guardPattern)
+				guardX = guardLeft
+				guardStep = 0
+				guardStop = 0
+				guardPush = 0
+				guardBurn = 0
+				burrowed = false
 				leftEdge = 16 * 8
 				rightEdge = 31 * 8
 				mothY = 8 * 8
@@ -1389,6 +1661,12 @@ func walk(position uint16) {
 				}
 			} else {
 				sms.StageTilemap(Village)
+				if uncovered {
+					sms.SetBackgroundTile(12, 24, 158)
+				}
+				if decision == publicList {
+					drawReader()
+				}
 				sms.SetBackgroundTile(pageRow, pageColumn, 0)
 			}
 			mothX = leftEdge
@@ -1442,6 +1720,14 @@ func walk(position uint16) {
 			sms.SetSprite(2, mothX, mothY, wing(flight, stunned))
 			if currentRoom == dungeonRoom {
 				sms.SetSprite(4, 16*8, bridgeY, wing(bridgeFlight, bridgeStun))
+			} else if guardBurn > 0 {
+				sms.SetSprite(4, guardX, guardRow, firePattern)
+			} else if burrowed {
+				sms.HideSprite(4)
+			} else if guardStop > 32 || guardStop&4 != 0 {
+				sms.SetSprite(4, guardX, guardRow, spark)
+			} else {
+				sms.SetSprite(4, guardX, guardRow, guardPattern)
 			}
 		} else if currentRoom == cityRoom && tolls != 0 {
 			if ringing || show {
@@ -1686,6 +1972,7 @@ func walk(position uint16) {
 		// moth against the traveler's feet on every update.
 		if patrolled && grace == 0 &&
 			(currentRoom == forestRoom && remaining == 0 && sms.EnvironmentFlags(Trees, position)&hazard != 0 ||
+				currentRoom == forestRoom && !burrowed && guardStop == 0 && y-guardRow+6 <= 12 && x+6 >= guardX && x <= guardX+6 ||
 				stunned == 0 && y-mothY+6 <= 12 && x+6 >= mothX && x <= mothX+6 ||
 				currentRoom == dungeonRoom && bridgeStun == 0 && x-16*8+6 <= 12 && y-bridgeY+6 <= 12) && takeDamage() {
 			// Both rooms have a safe western landing.
@@ -1719,7 +2006,7 @@ func main() {
 	sms.UploadSpritePalette(TravelerColors)
 	uploadPatterns(0, 0, sms.TileCount(VillageTiles))
 	// The bellringer's four colors have the same indices in both palettes.
-	uploadPatterns(ringerSlot, 319, 2)
+	sms.UploadTile(ringerSlot+1, VillageTiles, 320)
 	uploadPatterns(ladySlot, ladySheet, 4)
 	uploadPatterns(shade, ladySheet+4, 19)
 	uploadPatterns(orb, 386, 13)

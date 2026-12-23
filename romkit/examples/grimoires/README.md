@@ -30,7 +30,7 @@ mkdir -p romkit/build
 go run ./cmd/smsengine-cli rom build -o romkit/build/grimoires.sms romkit/examples/grimoires/smsengine.json
 ```
 
-The Go source and all 427 editable tile patterns, map cells and palettes are original contributions under the [repository license](../../../LICENSE). The manifest holds the editable art. See the [individual concept drawings and tile references](../../../docs/games/grimoires/art-direction.md) for character, object and room designs. The build regenerates binary exports locally.
+The Go source and all 431 editable tile patterns, map cells and palettes are original contributions under the [repository license](../../../LICENSE). The manifest holds the editable art. See the [individual concept drawings and tile references](../../../docs/games/grimoires/art-direction.md) for character, object and room designs. The build regenerates binary exports locally.
 
 The traveler’s cape flutters while standing and walking. It trails to the right when facing west.
 
@@ -44,6 +44,17 @@ The loose page floats above the pedestal in playback. The Map editor shows a fix
 
 ![The page floating above its pedestal](../../../docs/images/grimoires-page.gif)
 
+## First-time play
+
+For a first playtest, give the player only the [controls and goal](../../../docs/milestones/132-player-card.md), not the walkthrough below. Start a fresh game. Both side quests are optional, and you can complete them on the same trip.
+
+<details>
+<summary>Scripted route times, not player targets</summary>
+
+From startup to closing the keeper’s final line: **0:50** directly, **2:05** with the bell, **2:16** with the names, or **2:28** with both. The combined route takes a detour after one toll and comes back to finish the reply. Players initially missed Fire’s purpose and reported understanding it after the [clues were revised](../../../docs/milestones/138-journey.md#fire-feedback-and-revision). These [rehearsed runs](../../../docs/milestones/138-journey.md) include fixed waits, not time spent discovering clues.
+
+</details>
+
 ## Play the three-room journey
 
 Use the **D-pad** or **arrow keys** to walk. Tap a direction to face an object, **Z** (Button 1) to interact or advance dialogue and **X** (Button 2) to cast the selected spell. After learning [Wind](#recover-the-wind-page), hold **Z** while standing still away from an interaction to turn the page. Release the crossing direction when you enter a room.
@@ -53,6 +64,37 @@ Use the **D-pad** or **arrow keys** to walk. Tap a direction to face an object, 
 3. **Ruins.** Walk east to the star and [cast Light](#cross-the-broken-floor). Cross the stones and walk north between the torches to [read the tablet](#read-the-tablet). Press Z again to close it. Look just to its right for a [second page](#recover-the-wind-page).
 4. **Return.** [Clear the crossing with Wind](#pass-the-dungeon-patrols) or wait for the bridge moth to pass. Optionally [look for the hidden chamber](#find-the-hidden-chamber). Leave through the west opening and walk south and west to the village. Speak to the keeper. If the gate is still dark, cast Light just below it and speak to the keeper again.
 5. **Restart** in the emulator toolbar to begin with an empty inventory, the roots in place and the floor broken again.
+
+## Meet the scribe
+
+Look north of the east road for an old man in a red cap. Face him from either side or from below and press **Z**. You can also face north below the ivy-covered stone and press **Z**. He points out the missing names even before the ceremony.
+
+Cast Light at the arch, then ask him again. The inscription and the list are separate clues. You can leave by any of the three road rows without speaking to him.
+
+| Before the ceremony | After reading the arch |
+|---|---|
+| ![The ivy hides the last names](../../../docs/images/grimoires-scribe.png) | ![These names are from Velis](../../../docs/images/grimoires-scribe-velis.png) |
+
+## Choose who hears the names
+
+Bring [Fire](#recover-the-fire-page) home from the winter city. Select it **before** facing the stone: holding Z at a conversation starts talking instead of turning the page. Stand at (24, 13), face north and tap **X**. Fire clears the ivy, but only Light can read the arch.
+
+Advance with **Z**. If the list points you back to the arch or the keeper, follow that clue, finish the keeper’s explanation, then speak to the scribe or read the stone again. You can also hear the explanation before burning the ivy.
+
+Once a choice is fully visible, **Z** (Button 1) switches between the two answers. Release and press **X** (Button 2) to confirm. Press **Down** instead to leave undecided. Return to the list whenever you are ready.
+
+<details>
+<summary>What changes after choosing?</summary>
+
+**Read aloud** sends the scribe to the west side of the hall. Stand at (14, 12) and face north to hear him. **Keep private** leaves him by the gate to help families individually. Ask the keeper how he feels about your choice. His account of Velis and the bellringer’s confession remain available.
+
+| Read aloud | Keep private |
+|---|---|
+| ![The keeper and scribe at the hall](../../../docs/images/grimoires-names-public.png) | ![The scribe stays by the arch](../../../docs/images/grimoires-names-private.png) |
+
+You can choose only once per game. Leaving the village or losing a life preserves the decision. Restarting clears it.
+
+</details>
 
 ## Meet the bellringer
 
@@ -70,6 +112,18 @@ From the south gate, walk nine steps north, nine east and one north. Face the ba
 To return, follow the street south to the gap in the wall. Walk **Down** through it and release **Down** in the mural room. Walk left to the carpet and south to the stair. Press **Down** again at (15, 20) to enter the dungeon.
 
 </details>
+
+## Recover the Fire page
+
+From the winter city's south gate, walk eight steps north and eleven west. Face north toward the brass-rimmed bowl at (4, 14). Press **Z** to take the page. It asks you to light the bowl and burn the ivy to reveal the names. Your current spell stays selected. It doesn't matter how many times the bell has rung.
+
+Stand just below the bowl. Hold **Z** for about 0.4 seconds and release for each turn: **Light → Wind → Fire → Light**. Press **X** with Fire selected. The flames reveal the gate mark and stay lit when you leave. Wind scatters ash; Light lets you inspect the bowl. Neither can light it.
+
+![The gate mark points back home](../../../docs/images/grimoires-fire-gate.png)
+
+Back home, [face the ivy and cast Fire](#choose-who-hears-the-names). If you forget the target, ask the scribe. On the way there, Fire can also [burn through the bramble guard](#pass-the-bramble-guard).
+
+To finish a half-answered bell, turn from Fire to Light, release, then turn to Wind. Walk east to the bell and cast once more. The brazier does not count as a toll.
 
 ## Answer the bell
 
@@ -120,6 +174,14 @@ After the third defeat, **YOU LOSE** appears. Release **Z** if you were holding 
 Use Light to [clear the roots](#open-the-forest-trail). Follow the road toward the ruins, then head north through the grass just west of the stone arch. Look for the red fruit near the trees in the northeast clearing.
 
 Walk onto the fruit with an empty heart to refill one heart and hear a rising chime. At full health the fruit stays where it is. Once collected, it stays gone even if you leave the forest or lose your last heart. Restart the game to bring it back.
+
+## Pass the bramble guard
+
+Watch the clearing from the road. A thorny guard patrols the grass just below the fruit, two rows north of the moth. To slip past without casting, wait for the moth to pass and walk straight up column 24, in line with the fruit. The guard turns back one tile short of that column.
+
+![The traveler passes the moth with the guard to the west](../../../docs/images/grimoires-bramble.png)
+
+Within three tiles of the guard, cast **Light** to stop it for about two seconds. The star flickers before it wakes. **Wind** pushes it away, but touching it still costs a heart. **Fire** burns the shell and sends the guard underground until you leave and return. The moth keeps flying.
 
 ## Pass the moth
 
@@ -217,7 +279,7 @@ You can read the tablet and reveal the gate inscription in either order. If the 
 
 Read the tablet and close the message. A loose page lies between the tablet and the right torch. Move one step right, face north at (25, 10) and press **Z**. Read both lines, releasing and pressing **Z** again each time. You can come back for this page later. The page describes a bell signal you can use later.
 
-The spell name appears beside your hearts. **Light** stays selected. Stand still with nothing to examine and hold **Z** for about 0.4 seconds to turn to **Wind**. Release before turning back. Press **X** for a pair of green curls and a short rush of air. Wait for the cast to finish before pressing again.
+The spell name appears beside your hearts. **Light** stays selected. Stand still with nothing to examine and hold **Z** for about 0.4 seconds to turn to **Wind**. Release before turning again. Once you have [Fire](#recover-the-fire-page), it comes after Wind. Press **X** for a pair of green curls and a short rush of air. Wait for the cast to finish before pressing again.
 
 ![Two green curls sweep out from the traveler in the ruins](../../../docs/images/grimoires-wind.png)
 

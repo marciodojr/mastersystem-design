@@ -49,9 +49,8 @@ func TestGrimoiresBell(t *testing.T) {
 		t.Helper()
 		checkRoomPixels(t, m, row, col, func(i int) byte { return colors[0][project.Tiles.Tiles[slot][i]] })
 	}
-	say := func(line string) {
+	readLine := func(line string) {
 		t.Helper()
-		tap(z)
 		for i, ch := range line {
 			slot := 97
 			if ch != ' ' {
@@ -59,6 +58,11 @@ func TestGrimoiresBell(t *testing.T) {
 			}
 			tile(21, 2+(28-len(line))/2+i, slot)
 		}
+	}
+	say := func(line string) {
+		t.Helper()
+		tap(z)
+		readLine(line)
 	}
 	// Compare against the city ground, including the flipped masonry
 	// behind the white stars and the snow at both ends of the walk.
@@ -208,11 +212,32 @@ func TestGrimoiresBell(t *testing.T) {
 	tap(z)
 	overlay(21, 14, -1) // Closing the panel restores the city street.
 	walk(left, 9)
-	walk(down, 7)
+	// The page is still available after the confession. A held pickup
+	// cannot turn it, and heating the bowl cannot change the two replies.
+	walk(left, 11)
+	walk(up, 2)
+	press(z, 40, 6)
+	tile(0, 5, 120) // WIND
+	readLine("FIRE PAGE  LIGHT THIS BOWL")
+	say("BURN IVY TO REVEAL THE NAMES")
+	tap(z)
+	press(z, 24, 6)
+	tile(0, 5, 103) // FIRE
+	tap(x)
+	readLine("GATE MARK  BURN IVY AT HOME")
+	tap(z)
+	stars(2)
+	press(z, 24, 6)
+	tile(0, 5, 109) // LIGHT
+	press(z, 24, 6)
+	tile(0, 5, 120) // WIND
+	walk(right, 11)
+	walk(down, 8)
 	press(down, 24, 28)
 	press(up, 24, 28)
 	stars(2)
 	overlay(15, 24, 320)
+	tile(13, 4, 178) // The brazier stays lit across the city transition.
 	press(down, 24, 28)
 	walk(left, 13)
 	arch(true)
@@ -222,7 +247,26 @@ func TestGrimoiresBell(t *testing.T) {
 	press(left, 52, 10)
 	press(left, 24, 28)
 	walk(down, 2)
-	walk(left, 28)
+	// Return with the third page. From three rows below the patrol,
+	// burn the shell and cast again. The entire lane stays clear.
+	walk(left, 8)
+	walk(up, 7)
+	press(z, 24, 6)
+	tile(0, 5, 103) // FIRE
+	woods, err := project.Rooms[0].Layers(g)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		tap(x)
+		for col := 17; col <= 23; col++ {
+			c := woods.Visual[6][col]
+			base := c.Transform.Apply(g.Tiles[c.Tile])
+			checkRoomPixels(t, m, 6, col, func(i int) byte { return colors[c.Palette][base[i]] })
+		}
+	}
+	walk(down, 7)
+	walk(left, 20)
 	press(left, 24, 28)
 	walk(left, 4)
 	press(z, 24, 6)
@@ -233,6 +277,41 @@ func TestGrimoiresBell(t *testing.T) {
 	walk(up, 1)
 	say("I CARRIED YOU OUT OF VELIS")
 	say("I ERASED VELIS TO HIDE YOU")
+	tap(z)
+	// Both clues are known. Fire at the stone must not change the
+	// inscription, and advancing the question cannot commit a decision.
+	walk(down, 2)
+	walk(right, 8)
+	press(z, 24, 6)
+	press(z, 24, 6)
+	walk(up, 1)
+	tile(0, 5, 103)
+	say("FACE THE IVY AND CAST FIRE")
+	tap(z)
+	tap(x)
+	say("THE KEEPER AND A CHILD")
+	say("Z NEXT X CONFIRM DOWN LEAVE")
+	press(z, 8, 0)
+	press(x, 40, 6)  // Started before the choice finished drawing.
+	tile(21, 3, 115) // R of READ ALOUD
+	press(down, 2, 32)
+	walk(up, 1)
+	say("THE KEEPER AND A CHILD")
+	say("Z NEXT X CONFIRM DOWN LEAVE")
+	say("READ ALOUD TO THE VILLAGE")
+	say("KEEP PRIVATE FOR FAMILIES")
+	say("READ ALOUD TO THE VILLAGE")
+	tap(x)
+	tile(10, 14, 427)
+	tile(11, 14, 428)
+	tile(12, 22, 0)
+	say("THE KEEPER AND A CHILD")
+	tap(z)
+	walk(left, 8)
+	walk(up, 3)
+	say("I CARRIED YOU OUT OF VELIS")
+	say("I ERASED VELIS TO HIDE YOU")
+	say("NOW ALL CAN REMEMBER THEM")
 	tap(z)
 	// The old doorway by the tablet is ordinary masonry.
 	m.Reset()

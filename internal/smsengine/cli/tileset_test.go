@@ -149,7 +149,14 @@ func TestTileSetRoundTrip(t *testing.T) {
 
 func TestPlacementAndStaleReview(t *testing.T) {
 	path := example(t, "grimoires")
+	// Leave room for the four-pattern study in this disposable project.
 	m := project(t, path)
+	m.Rooms[3].Scenery = nil
+	data, err := json.Marshal(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	saveFile(t, path, data)
 	art := "../../../docs/games/grimoires/art/objects/pillar-fragment/"
 	// Import the original reduction as a separate study alongside the shipped set.
 	recipe := filepath.Join(t.TempDir(), "study.json")

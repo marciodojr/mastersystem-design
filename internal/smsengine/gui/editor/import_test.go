@@ -44,8 +44,26 @@ func importClick(t *testing.T, w *workspace, p image.Point) {
 	}
 }
 
-func TestImportDestinationFeedback(t *testing.T) {
+func openGrimoiresImportFixture(t *testing.T) *workspace {
+	t.Helper()
 	w := openGraphicsFixture(t, "grimoires")
+	cfg, err := w.project.ReadConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Free composite slots for multi-pattern imports in this disposable copy.
+	cfg.Rooms[3].Scenery = nil
+	if err := w.project.SaveConfig(cfg); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.open(w.project.Root); err != nil {
+		t.Fatal(err)
+	}
+	return w
+}
+
+func TestImportDestinationFeedback(t *testing.T) {
+	w := openGrimoiresImportFixture(t)
 	w.selectArtwork(importFixture(t, w))
 	defer w.closeImport()
 	a := w.importer
@@ -108,7 +126,7 @@ func TestImportDestinationFeedback(t *testing.T) {
 }
 
 func TestImportReviewAndPlacement(t *testing.T) {
-	w := openGraphicsFixture(t, "grimoires")
+	w := openGrimoiresImportFixture(t)
 	w.Map.SelectRoom(2)
 	path := importFixture(t, w)
 	before := w.History.Checkpoint(history.Tiles)
@@ -249,7 +267,7 @@ func TestImportCancelFailureAndSourceChange(t *testing.T) {
 }
 
 func TestImportSetThenPlaceSamePatterns(t *testing.T) {
-	w := openGraphicsFixture(t, "grimoires")
+	w := openGrimoiresImportFixture(t)
 	path := importFixture(t, w)
 	initial := projectState{w}.RoomSnapshots()
 	for _, layer := range []string{"", "scenery"} {
@@ -290,7 +308,7 @@ func TestImportSetThenPlaceSamePatterns(t *testing.T) {
 
 func TestImportBrowseWebP(t *testing.T) {
 	t.Setenv("PATH", t.TempDir()) // Exercise the built-in browser even on desktops with Zenity.
-	w := openGraphicsFixture(t, "grimoires")
+	w := openGrimoiresImportFixture(t)
 	w.Map.SelectRoom(2)
 	source, err := os.ReadFile("../../../../docs/games/grimoires/art/objects/pillar-fragment/concept.webp")
 	if err != nil {

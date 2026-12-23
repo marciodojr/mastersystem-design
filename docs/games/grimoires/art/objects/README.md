@@ -4,9 +4,15 @@
 
 ## Village
 
-| [Signal bell](signal-bell/README.md) |
-|---|
-| <img src="signal-bell/concept.webp" alt="Signal bell and its cut rope" width="220"> |
+| [Signal bell](signal-bell/README.md) | [Ivy](ivy/README.md) |
+|---|---|
+| <img src="signal-bell/concept.webp" alt="Signal bell and its cut rope" width="220"> | <img src="ivy/concept.webp" alt="Ivy covering carved names" width="220"> |
+
+## Winter city
+
+[Cold brazier](brazier/README.md)
+
+<img src="brazier/concept.webp" alt="Dark iron bowl with brass rim" width="220">
 
 ## Forest
 

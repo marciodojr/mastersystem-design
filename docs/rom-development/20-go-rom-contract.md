@@ -26,6 +26,8 @@ The [boot policy](../hardware-decisions/88-banked-rom.md#boot-header-and-integri
 
 On a banked build, `AssetBytes` counts resident records, `DirectoryBytes` counts the fixed directory, and `BankFreeBytes` lists unused bytes starting at bank 2. `ImageBytes()` includes the header and all padding. The [generated readers](../milestones/95-switched-room-reads.md) resolve tiles and tilemaps through resident directory entries. Keep using named assets in the same SMS calls. Each read restores slot 2 before returning. The runtime reserves one static RAM byte for the current bank and two temporary stack bytes per active switched reader.
 
+After placing required records, the banked compiler can store a complete initial RAM image in one remaining gap. It does so only if the image plus a 21-byte copy routine costs less than the 15-byte zero-fill loop and inline stores. Startup copies the image, including zeros, then restores bank 2 and its RAM shadow. The image reduces `BankFreeBytes` without adding a directory entry. Fixed builds, sparse initializers and banks without a large enough gap keep inline initialization. See the [startup and reset checks](../milestones/134-scribe.md).
+
 ## Accepted language
 
 | Area | Supported in the initial contract |
