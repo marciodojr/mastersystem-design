@@ -19,7 +19,8 @@ type Asset struct {
 
 type linkedAsset struct {
 	Asset
-	label int
+	label     int
+	directory []byte
 }
 
 type operation struct {

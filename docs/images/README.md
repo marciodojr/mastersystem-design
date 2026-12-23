@@ -94,6 +94,16 @@ The green-screen, Mode 4 starter, tile export, tile-and-sound, asset pilot, and 
 
 ## Forgotten Village workspace
 
+The [public reading](grimoires-names-public.png) and [private list](grimoires-names-private.png) are native SMS Engine frames from the [two decisions](../milestones/137-names.md) under the [repository license](../../LICENSE).
+
+The [forest approach](grimoires-bramble.png), [burning shell](grimoires-bramble-fire.png) and [return](grimoires-bramble-return.png) are native SMS Engine captures from the [guard replays](../milestones/136-bramble-guard.md) under the [repository license](../../LICENSE).
+
+The [Fire page](grimoires-fire-page.png), [gate clue](grimoires-fire-gate.png) and [scribe reminder](grimoires-fire-scribe.png) show the [revised teaching route](../milestones/138-journey.md#fire-feedback-and-revision) in SMS Engine at native resolution under the [repository license](../../LICENSE).
+
+The [lit brazier](grimoires-fire.png) is a native SMS Engine capture from the [Fire route](../milestones/135-fire.md) under the [repository license](../../LICENSE).
+
+The [early](grimoires-scribe.png) and [post-Light](grimoires-scribe-velis.png) village conversations are native SMS Engine captures from the [scribe replay](../milestones/134-scribe.md), under the [repository license](../../LICENSE).
+
 `grimoires-demon-battle.gif` shows the [first miniboss](../milestones/129-drive-out-the-demon.md) in SMS Engine at 256 × 192 under the [repository license](../../LICENSE). It samples every third frame of the `battle` route from 2331 through 4449 at 20 frames per second.
 
 `grimoires-curtain-scene.gif` records the [chamber encounter](../milestones/128-lady-at-curtain.md#replay-the-chamber) in SMS Engine at 256 × 192 under the [repository license](../../LICENSE). It samples every third frame from 2107 through 3523 of the `speech` route at 20 frames per second.

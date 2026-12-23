@@ -6,9 +6,9 @@
 |---|---|---|---|
 | ![Traveler facing forward](traveler/front.webp) | ![Traveler facing right](traveler/side.webp) | ![Keeper facing forward](keeper/front.webp) | ![Keeper facing left](keeper/side.webp) |
 
-| [Traveler colors](traveler/README.md) | [Keeper colors](keeper/README.md) | [Bellringer](bellringer/README.md) |
-|---|---|---|
-| ![Traveler swatches](traveler/palette.webp) | ![Keeper swatches](keeper/palette.webp) | ![Bareheaded bellringer](bellringer/front.webp) |
+| [Traveler colors](traveler/README.md) | [Keeper colors](keeper/README.md) | [Bellringer](bellringer/README.md) | [Scribe](scribe/README.md) |
+|---|---|---|---|
+| ![Traveler swatches](traveler/palette.webp) | ![Keeper swatches](keeper/palette.webp) | ![Bareheaded bellringer](bellringer/front.webp) | ![Old scribe with his ledger](scribe/front.webp) |
 
 The swatches guide the illustrations. Match the actual pixel indices to the [project palettes](../../../../../romkit/examples/grimoires/smsengine.json) when drawing game art.
 

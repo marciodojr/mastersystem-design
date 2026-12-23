@@ -1,11 +1,13 @@
 package gocompile
 
+import "encoding/binary"
+
 const (
 	vdpControl = 0xbf
 	vdpData    = 0xbe
 )
 
-func (c *compiler) startup(entry int) {
+func (c *compiler) startup(entry int, banks *bankLayout) {
 	copy(c.code, []byte{0xf3, 0x31, byte(stackTop & 0xff), byte(stackTop >> 8), jump, byte(codeStart & 0xff), byte(codeStart >> 8)})
 	copy(c.code[0x38:], []byte{0xed, 0x4d}) // RETI
 	copy(c.code[0x66:], []byte{0xed, 0x45}) // RETN
@@ -17,6 +19,55 @@ func (c *compiler) startup(entry int) {
 		}
 	}
 	c.emit(0xed, 0x56) // IM 1
+	if banks == nil || !c.copyInitialRAM(banks) {
+		c.initializeRAM()
+	}
+	if c.bankShadow != 0 {
+		c.emit(0x3e, 2)
+		c.word(0x32, c.bankShadow)
+	}
+	c.branch(call, entry)
+	c.bind(c.trap)
+	c.emit(0x76) // HALT
+	c.branch(jump, c.trap)
+}
+
+// copyInitialRAM uses a switched image only when it saves space overall.
+// The copy costs 21 fixed bytes versus 15 for the normal zero-fill loop.
+// Sparse tables and full banks retain the existing inline stores.
+func (c *compiler) copyInitialRAM(banks *bankLayout) bool {
+	size := c.static - staticStart
+	stores := 0
+	for _, item := range c.data {
+		if item.value > 0xff {
+			stores += 6
+		} else if item.value != 0 {
+			stores += 5
+		}
+	}
+	if stores <= size+6 {
+		return false
+	}
+	image := make([]byte, size)
+	for _, item := range c.data {
+		binary.LittleEndian.PutUint16(image[item.address-staticStart:], uint16(item.value))
+	}
+	entry, err := banks.place("initial RAM", image)
+	if err != nil {
+		return false
+	}
+	c.emit(0x3e, entry[0])
+	c.word(0x32, 0xffff)
+	c.word(loadHL, 0x8000+int(binary.LittleEndian.Uint16(entry[1:])))
+	c.word(loadDE, staticStart)
+	c.word(loadBC, size)
+	c.emit(0xed, 0xb0) // LDIR
+	c.emit(0x3e, 2)
+	c.word(0x32, 0xffff) // Restore slot 2 before startup sets its shadow.
+	return true
+}
+
+func (c *compiler) initializeRAM() {
 	if c.static > staticStart {
 		c.word(loadHL, staticStart)
 		c.clearMemory(c.static - staticStart)
@@ -35,14 +86,6 @@ func (c *compiler) startup(entry int) {
 			c.word(0x22, item.address) // LD (nn), HL
 		}
 	}
-	if c.bankShadow != 0 {
-		c.emit(0x3e, 2)
-		c.word(0x32, c.bankShadow)
-	}
-	c.branch(call, entry)
-	c.bind(c.trap)
-	c.emit(0x76) // HALT
-	c.branch(jump, c.trap)
 }
 
 func (e *emitter) clearMemory(bytes int) {

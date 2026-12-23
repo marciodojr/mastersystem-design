@@ -1,0 +1,338 @@
+diff --git a/internal/romkit/rombuild/gocompile/compiler.go b/internal/romkit/rombuild/gocompile/compiler.go
+--- a/internal/romkit/rombuild/gocompile/compiler.go
++++ b/internal/romkit/rombuild/gocompile/compiler.go
+@@ -37,6 +37,7 @@
+ 	bankShadow       int
+ 	psgState         int
+ 	static           int
++	initOffset       int
+ 	data             []initializer
+ }
+ 
+@@ -188,6 +189,21 @@
+ 	usage.CodeBytes = len(c.code)
+ 	if err := c.linkAssets(linked, banks, usage); err != nil {
+ 		return nil, err
++	}
++	if c.initOffset != 0 {
++		image := make([]byte, c.static-staticStart)
++		for _, item := range c.data {
++			image[item.address-staticStart] = byte(item.value)
++			image[item.address-staticStart+1] = byte(item.value >> 8)
++		}
++		record, err := banks.place("startup", image)
++		if err != nil {
++			return nil, err
++		}
++		// Patch the bank immediate and the slot-2 source of LDIR.
++		c.code[c.initOffset+1] = record[0]
++		c.code[c.initOffset+6] = record[1]
++		c.code[c.initOffset+7] = record[2] | 0x80
+ 	}
+ 	usage.CapacityBytes = romLimit
+ 	if usage.RemainingBytes() < 0 {
+diff --git a/internal/romkit/rombuild/gocompile/runtime.go b/internal/romkit/rombuild/gocompile/runtime.go
+--- a/internal/romkit/rombuild/gocompile/runtime.go
++++ b/internal/romkit/rombuild/gocompile/runtime.go
+@@ -17,22 +17,34 @@
+ 		}
+ 	}
+ 	c.emit(0xed, 0x56) // IM 1
+-	if c.static > staticStart {
+-		c.word(loadHL, staticStart)
+-		c.clearMemory(c.static - staticStart)
+-	}
+-	for _, item := range c.data {
+-		// Static slots start cleared. Leave the high byte untouched when
+-		// only the low byte needs a value, as in a table of dialogue glyphs.
+-		if item.value == 0 {
+-			continue
++	if c.bankShadow != 0 && len(c.data) > 0 {
++		// M133 only: select the startup image, copy it to RAM and restore bank 2.
++		c.initOffset = len(c.code)
++		c.emit(0x3e, 0)
++		c.word(0x32, 0xffff)
++		c.word(loadHL, 0)
++		c.word(loadDE, staticStart)
++		c.word(loadBC, c.static-staticStart)
++		c.emit(0xed, 0xb0, 0x3e, 2)
++		c.word(0x32, 0xffff)
++	} else {
++		if c.static > staticStart {
++			c.word(loadHL, staticStart)
++			c.clearMemory(c.static - staticStart)
+ 		}
+-		if item.value <= 0xff {
+-			c.emit(0x3e, byte(item.value)) // LD A,n
+-			c.word(0x32, item.address)     // LD (nn),A
+-		} else {
+-			c.word(loadHL, item.value)
+-			c.word(0x22, item.address) // LD (nn), HL
++		for _, item := range c.data {
++			// Static slots start cleared. Leave the high byte untouched when
++			// only the low byte needs a value, as in a table of dialogue glyphs.
++			if item.value == 0 {
++				continue
++			}
++			if item.value <= 0xff {
++				c.emit(0x3e, byte(item.value)) // LD A,n
++				c.word(0x32, item.address)     // LD (nn),A
++			} else {
++				c.word(loadHL, item.value)
++				c.word(0x22, item.address) // LD (nn), HL
++			}
+ 		}
+ 	}
+ 	if c.bankShadow != 0 {
+diff --git a/romkit/examples/grimoires/cmd/main.go b/romkit/examples/grimoires/cmd/main.go
+--- a/romkit/examples/grimoires/cmd/main.go
++++ b/romkit/examples/grimoires/cmd/main.go
+@@ -178,7 +178,7 @@
+ 	embers      = 133
+ )
+ 
+-var lines = [restore]uint8{
++var lines = [restore + 8*lineWidth]uint8{
+ 	// TAKE THIS GRIMOIRE
+ 	0, 0, 0, 0, 0, 20, 1, 11, 5, 0, 20, 8, 9, 19, 0, 7, 18, 9, 13, 15, 9, 18, 5, 0, 0, 0, 0, 0,
+ 	// EVERY PAGE IS BLANK
+@@ -273,6 +273,14 @@
+ 	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 15, 0, 2, 1, 3, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+ 	// I DONT WANNA HURT YOU
+ 	0, 0, 0, 9, 0, 4, 15, 14, 20, 0, 23, 1, 14, 14, 1, 0, 8, 21, 18, 20, 0, 25, 15, 21, 0, 0, 0, 0,
++	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 9, 18, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
++	0, 0, 20, 8, 5, 0, 7, 1, 20, 5, 0, 8, 15, 12, 4, 19, 0, 15, 21, 18, 0, 14, 1, 13, 5, 19, 0, 0,
++	0, 0, 0, 0, 20, 8, 5, 0, 9, 22, 25, 0, 8, 9, 4, 5, 19, 0, 1, 0, 12, 9, 19, 20, 0, 0, 0, 0,
++	0, 0, 0, 20, 8, 5, 0, 11, 5, 5, 16, 5, 18, 0, 1, 14, 4, 0, 1, 0, 3, 8, 9, 12, 4, 0, 0, 0,
++	0, 18, 5, 1, 4, 0, 1, 12, 15, 21, 4, 0, 15, 18, 0, 11, 5, 5, 16, 0, 16, 18, 9, 22, 1, 20, 5, 0,
++	0, 0, 20, 8, 5, 0, 8, 1, 12, 12, 0, 8, 5, 1, 18, 19, 0, 15, 21, 18, 0, 14, 1, 13, 5, 19, 0, 0,
++	0, 0, 0, 15, 14, 12, 25, 0, 6, 1, 13, 9, 12, 9, 5, 19, 0, 13, 1, 25, 0, 1, 19, 11, 0, 0, 0, 0,
++	0, 0, 0, 0, 0, 20, 8, 5, 0, 2, 18, 1, 26, 9, 5, 18, 0, 2, 21, 18, 14, 19, 0, 0, 0, 0, 0, 0,
+ }
+ 
+ // Update a few cells per frame so the score and ambient animations keep going.
+@@ -286,6 +294,11 @@
+ var hasWind bool
+ var learningWind bool
+ var windSelected bool
++var fireSelected bool
++var hasFire bool
++var choice uint8
++var burned bool
++var lit bool
+ var turning uint8
+ var tolls uint8
+ var ringing bool
+@@ -628,7 +641,7 @@
+ func battle(x, y uint8) bool {
+ 	if fatigue != 0 {
+ 		fatigue--
+-		if flash == 24 && !windSelected && x-ladyX+24 <= 48 && y-ladyY+24 <= 48 {
++		if flash == 24 && !windSelected && !fireSelected && x-ladyX+24 <= 48 && y-ladyY+24 <= 48 {
+ 			// Replace the queued cast before the first blink reaches the screen.
+ 			sms.PlayCue(LightHit)
+ 			hits++
+@@ -754,6 +767,28 @@
+ }
+ 
+ func interact(position uint16, facing uint8) bool {
++	// Test fixture: collect the extra pages at the empty pedestal.
++	if currentRoom == villageRoom && position == pedestal+columns && hasLight && !hasFire {
++		hasWind = true
++		hasFire = true
++		restoreSpell()
++		panel = restore + lineWidth
++		return true
++	}
++	if currentRoom == villageRoom && hasFire && nearGate(position) {
++		if choice == 0 {
++			if facing == north {
++				choice = 1
++			} else {
++				choice = 2
++			}
++		}
++		panel = restore + 5*lineWidth
++		if choice == 2 {
++			panel = restore + 6*lineWidth
++		}
++		return true
++	}
+ 	if currentRoom == dungeonRoom {
+ 		if facing != north {
+ 			return false
+@@ -875,6 +910,13 @@
+ }
+ 
+ func drawSpell() {
++	if fireSelected {
++		sms.SetBackgroundTile(0, 5, glyphBase+6)
++		sms.SetBackgroundTile(0, 7, glyphBase+18)
++		sms.SetBackgroundTile(0, 8, glyphBase+5)
++		sms.SetBackgroundTile(0, 9, glyphBase)
++		return
++	}
+ 	if windSelected {
+ 		sms.SetBackgroundTile(0, 5, glyphBase+23) // WIND
+ 		sms.SetBackgroundTile(0, 7, glyphBase+14)
+@@ -909,6 +951,16 @@
+ 			turning = 0
+ 			flash = 24
+ 			castStep = 0
++			if fireSelected {
++				sms.PlayCue(LightCast)
++				if currentRoom == forestRoom && (position&31)-16 <= 6 && position-11*columns < 7*columns {
++					burned = true
++				}
++				if currentRoom == cityRoom {
++					lit = true
++				}
++				return false
++			}
+ 			if windSelected {
+ 				// Stand directly below either half of the cut rope.
+ 				if currentRoom == cityRoom && position-(13*columns+21) < 2 && tolls < 2 {
+@@ -953,7 +1005,14 @@
+ 				turning++
+ 				if turning == turnFrames {
+ 					turning = 0
+-					windSelected = !windSelected
++					if windSelected && hasFire {
++						windSelected = false
++						fireSelected = true
++					} else if fireSelected {
++						fireSelected = false
++					} else {
++						windSelected = !windSelected
++					}
+ 					if currentRoom == chamberRoom {
+ 						spellDue = true
+ 					} else {
+@@ -1140,7 +1199,7 @@
+ 	// Widen horizontal spell distance so the far edge cannot wrap to column zero.
+ 	// One cast targets one moth. On the east side, prefer the tablet
+ 	// guard if both are in range.
+-	hit := flash == 24 && !windSelected && y-mothY+24 <= 48 && uint16(x)-uint16(mothX)+24 <= 48
++	hit := flash == 24 && !windSelected && !fireSelected && y-mothY+24 <= 48 && uint16(x)-uint16(mothX)+24 <= 48
+ 	if hit {
+ 		stunned = 120
+ 	} else if stunned > 0 {
+@@ -1166,7 +1225,7 @@
+ 	if currentRoom != dungeonRoom {
+ 		return
+ 	}
+-	if flash == 24 && !windSelected && !hit && x-16*8+24 <= 48 && y-bridgeY+24 <= 48 {
++	if flash == 24 && !windSelected && !fireSelected && !hit && x-16*8+24 <= 48 && y-bridgeY+24 <= 48 {
+ 		bridgeStun = 120
+ 	} else if bridgeStun > 0 {
+ 		bridgeStun--
+@@ -1381,6 +1440,7 @@
+ 					facing = south
+ 				}
+ 				sms.StageTilemap(Woods)
++				burned = false
+ 				leftEdge = 16 * 8
+ 				rightEdge = 31 * 8
+ 				mothY = 8 * 8
+@@ -1442,6 +1502,10 @@
+ 			sms.SetSprite(2, mothX, mothY, wing(flight, stunned))
+ 			if currentRoom == dungeonRoom {
+ 				sms.SetSprite(4, 16*8, bridgeY, wing(bridgeFlight, bridgeStun))
++			} else if hasFire && !burned {
++				sms.SetSprite(4, 152, 112, star)
++			} else if hasFire {
++				sms.HideSprite(4)
+ 			}
+ 		} else if currentRoom == cityRoom && tolls != 0 {
+ 			if ringing || show {
+@@ -1686,6 +1750,7 @@
+ 		// moth against the traveler's feet on every update.
+ 		if patrolled && grace == 0 &&
+ 			(currentRoom == forestRoom && remaining == 0 && sms.EnvironmentFlags(Trees, position)&hazard != 0 ||
++				currentRoom == forestRoom && hasFire && !burned && x-152+6 <= 12 && y-112+6 <= 12 ||
+ 				stunned == 0 && y-mothY+6 <= 12 && x+6 >= mothX && x <= mothX+6 ||
+ 				currentRoom == dungeonRoom && bridgeStun == 0 && x-16*8+6 <= 12 && y-bridgeY+6 <= 12) && takeDamage() {
+ 			// Both rooms have a safe western landing.
+diff --git a/internal/romkit/rombuild/m133_test.go b/internal/romkit/rombuild/m133_test.go
+new file mode 100644
+--- /dev/null
++++ b/internal/romkit/rombuild/m133_test.go
+@@ -0,0 +1,78 @@
++package rombuild_test
++
++import (
++	"bytes"
++	"encoding/json"
++	"os"
++	"path/filepath"
++	"strconv"
++	"strings"
++	"testing"
++)
++
++func TestM133Timing(t *testing.T) {
++	root := os.Getenv("SMS_REPLAY_DIR")
++	reports, err := filepath.Glob(filepath.Join(root, "*", "report.json"))
++	if err != nil || len(reports) == 0 {
++		t.Fatal(err)
++	}
++	for _, file := range []string{"base.sms", "game.sms"} {
++		rom, err := os.ReadFile(filepath.Join(root, file))
++		if err != nil {
++			t.Fatal(err)
++		}
++		for _, path := range reports {
++			var r struct{ Route string }
++			raw, err := os.ReadFile(path)
++			if err != nil {
++				t.Fatal(err)
++			}
++			if err = json.Unmarshal(raw, &r); err != nil {
++				t.Fatal(err)
++			}
++			var keys []byte
++			for _, step := range strings.Fields(r.Route) {
++				k, count, _ := strings.Cut(step, ":")
++				if k == "reset" {
++					break
++				}
++				n, err := strconv.Atoi(count)
++				if err != nil {
++					t.Fatal(err)
++				}
++				key, ok := map[string]byte{"wait": 255, "up": 254, "down": 253, "left": 251, "right": 247, "1": 239, "2": 223}[k]
++				if !ok {
++					t.Fatal(k)
++				}
++				keys = append(keys, bytes.Repeat([]byte{key}, n)...)
++			}
++			b := &trackBus{controls: keys}
++			cpu := b.machine(t, rom)
++			var start, worst, last, latest uint64
++			for len(b.writes) < len(keys) {
++				n, before := len(b.writes), b.videoWrites
++				ticks := cpu.Step().TotalTStates
++				if ticks-start > 20000000 {
++					t.Fatal("stalled")
++				}
++				if b.videoWrites > before {
++					last = ticks - start
++				}
++				if len(b.writes) == n {
++					continue
++				}
++				if n > 60 {
++					worst = max(worst, ticks-start)
++					if before < 1536 {
++						latest = max(latest, last)
++					}
++				}
++				start, last = ticks, 0
++			}
++			t.Log(file, filepath.Base(filepath.Dir(path)), worst, latest, b.transfers)
++			if worst >= 59736 || latest > 20381 {
++				t.Error("timing regression")
++			}
++		}
++	}
++}

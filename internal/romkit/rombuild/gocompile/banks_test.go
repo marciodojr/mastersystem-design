@@ -151,7 +151,7 @@ func TestNestedSwitch(t *testing.T) {
 	c.code = make([]byte, codeStart)
 	c.trap = c.label()
 	main, outer, inner := c.label(), c.label(), c.label()
-	c.startup(main)
+	c.startup(main, nil)
 	c.bind(main)
 	c.word(loadHL, 0x4000)
 	c.emit(pushHL)
@@ -200,5 +200,66 @@ func TestNestedSwitch(t *testing.T) {
 	}
 	if !cpu.Halted || cpu.SP != stackTop || mem.Read(staticStart+1) != 33 || mem.Read(staticStart+2) != 3 || mem.Read(0x8000) != 22 || mem.Read(staticStart) != 2 {
 		t.Fatal("nested reader failed to restore both mappings")
+	}
+}
+
+func TestBankedInitialRAM(t *testing.T) {
+	// The first record leaves 30 bytes: too little for the 35-byte image.
+	// A second large record forces inline startup despite 60 bytes free in total.
+	art := Asset{Name: "Art", Kind: "tiles", Data: bytes.Repeat([]byte{0x42}, 511*32)}
+	dense := "var data = [16]uint16{255,0,256,4,5,6,7,8,9,10,11,12,13,14,15,0xabcd}"
+	want := []byte{255, 0, 0, 0, 0, 1, 4, 0, 5, 0, 6, 0, 7, 0, 8, 0, 9, 0, 10, 0, 11, 0, 12, 0, 13, 0, 14, 0, 15, 0, 0xcd, 0xab, 1, 0, 2}
+	for _, tc := range []struct {
+		name, decl        string
+		secondTiles, free int
+		want              []byte
+	}{
+		{"switched", dense, 1, bankSize - 34 - len(want), want},
+		{"fragmented", dense, 511, 30, want},
+		{"sparse", "var data = [16]uint16{255}", 1, bankSize - 34, []byte{0: 255, 32: 1, 34: 2}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			path := sourceFile(t, tc.decl+"; var ready = true; func main() {}")
+			second := Asset{Name: "More", Kind: "tiles", Data: make([]byte, tc.secondTiles*32)}
+			fixed, banks, usage, err := CompileBanked([]string{path}, 64, art, second)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if usage.StaticRAMBytes != len(tc.want) || usage.BankFreeBytes[0] != 30 || usage.BankFreeBytes[1] != tc.free || usage.DirectoryBytes != 10 {
+				t.Fatalf("unexpected layout: %v, RAM %d", usage, usage.StaticRAMBytes)
+			}
+			image := make([]byte, 4*bankSize)
+			copy(image, fixed)
+			copy(image[2*bankSize:], banks)
+			cart, err := cartridge.Load(image)
+			if err != nil {
+				t.Fatal(err)
+			}
+			mem, err := bus.NewSystem(cart, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			cpu := z80.NewCPU(mem, mem)
+			for boot := range 2 {
+				if boot != 0 {
+					cpu.Reset()
+					mem.Write(0xffff, 3)
+					for i := range tc.want {
+						mem.Write(staticStart+uint16(i), 0xaa)
+					}
+				}
+				for steps := 0; steps < 1000 && !cpu.Halted; steps++ {
+					cpu.Step()
+				}
+				if !cpu.Halted || mem.Read(0x8002) != 0x42 {
+					t.Fatalf("boot %d: main did not return with bank 2 mapped", boot)
+				}
+				for i, v := range tc.want {
+					if got := mem.Read(staticStart + uint16(i)); got != v {
+						t.Fatalf("boot %d: RAM byte %d = %x, want %x", boot, i, got, v)
+					}
+				}
+			}
+		})
 	}
 }
