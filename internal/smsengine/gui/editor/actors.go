@@ -99,7 +99,7 @@ func (w *workspace) updateActors(cursor image.Point) {
 	pressed := w.Events.Left.Down
 	wheel := w.Events.WheelY
 	if layout.View.Kind == actorview.Sprite && editor.Dragging {
-		w.spriteEditor().Handle(cursor, layout, false)
+		w.handleActorTool(cursor, layout, false)
 		return
 	}
 	// Keep a grabbed scrollbar or divider ahead of the surface it crosses,
@@ -236,14 +236,20 @@ func (w *workspace) updateActors(cursor image.Point) {
 			return
 		}
 	}
-	stamp := clicked && layout.View.Kind == actorview.Sprite && w.spriteSource.Groups && cursor.In(layout.Canvas.Viewport)
-	before := editor.EditRevision
-	w.actorTool().Handle(cursor, layout, clicked)
-	if stamp && editor.EditRevision != before {
-		w.dismissClick.Start(time.Now(), w.Events.Cursor)
-	}
+	w.handleActorTool(cursor, layout, clicked)
 	if editor.Field != "" {
 		editor.InputField.Focus(editor.Input)
+	}
+}
+
+// A stamp on empty space commits on press. An occupied cell waits for
+// release to distinguish a click from a move. Protect both from double clicks.
+func (w *workspace) handleActorTool(cursor image.Point, layout actorview.Layout, clicked bool) {
+	stamp := layout.View.Kind == actorview.Sprite && cursor.In(layout.Canvas.Viewport) &&
+		w.spriteSource.Groups && w.spriteSource.Active()
+	w.actorTool().Handle(cursor, layout, clicked)
+	if stamp && !w.spriteSource.Active() {
+		w.dismissClick.Start(time.Now(), w.Events.Cursor)
 	}
 }
 
@@ -321,9 +327,9 @@ func (w *workspace) drawActors(screen *ebiten.Image) {
 		} else if e.SelectParts && e.SelectedSprite() != nil {
 			status = w.spriteEditor().SelectionStatus()
 		} else if layout.Groups && e.SelectedSprite() != nil {
-			status = "Choose a group · click empty space to stamp"
+			status = "Choose a group · click to stamp"
 			if w.spriteSource.Active() {
-				status = "Click to stamp · + from group · Esc clears"
+				status = "Stamp or replace · + from group · Esc clears"
 				if err := w.spriteSource.Availability(); err != nil {
 					status = w.Short(err.Error(), layout.Canvas.Status.Dx())
 				}

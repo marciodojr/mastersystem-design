@@ -75,9 +75,14 @@ func TestSpriteEditPlacedParts(t *testing.T) {
 		t.Fatal("second click changed the pose")
 	}
 	importClick(t, w, pick)
-	importClick(t, w, at(-8, 0))
+	// Only the first cell fits against the right edge.
+	pan := e.SpritePan
+	e.SpritePan = image.Pt(112, 0).Mul(e.Zoom)
+	edgeOrigin, _ := w.actorViewport(l.Canvas, e.Zoom)
+	importClick(t, w, edgeOrigin.Add(origin).Add(image.Pt(120*e.Zoom, 0)))
+	e.SpritePan = pan
 	if !w.spriteSource.Active() || e.EditRevision != before {
-		t.Fatal("overlap should allow retry")
+		t.Fatal("out-of-bounds stamp should allow retry")
 	}
 	importClick(t, w, at(0, 8))
 	importClick(t, w, at(0, 8))
@@ -167,5 +172,149 @@ func TestSpriteMapPreviewInks(t *testing.T) {
 		if i == 0 && got.A != 0 || i != 0 && got != tilepreview.Color(game[i]) {
 			t.Fatalf("coin ink %d got %v, game value %d", i, got, game[i])
 		}
+	}
+}
+
+func TestSpriteOverwrite(t *testing.T) {
+	for _, size := range []image.Point{{848, 620}, {1160, 820}} {
+		w := openGraphicsFixture(t, "gopickuproom")
+		w.Layout(size.X, size.Y)
+		w.selectTab(shell.SpritesTab)
+		origin := w.ContentBounds().Min
+		e := &w.actors
+		l := w.actorLayout()
+		control := func(name string) {
+			t.Helper()
+			l := w.actorLayout()
+			for i, c := range l.View.Controls {
+				if c.Action == name {
+					importClick(t, w, l.ControlBounds(i).Min.Add(origin))
+					return
+				}
+			}
+			t.Fatal("missing control", name)
+		}
+		pick := func(i int) {
+			_, g := w.spriteEditor().PickerBounds(w.actorLayout())
+			importClick(t, w, origin.Add(g.Bounds.Min).Add(g.Picture(i).Min).Add(image.Pt(3, 3)))
+		}
+		control("edit")
+		center, _ := w.actorViewport(l.Canvas, e.Zoom)
+		at := func(x, y int) image.Point { return origin.Add(center).Add(image.Pt(x, y).Mul(e.Zoom)) }
+		send := func(in interaction.Input) {
+			t.Helper()
+			if err := w.dispatch(in); err != nil {
+				t.Fatal(err)
+			}
+		}
+		check := func(want ...actor.Part) {
+			t.Helper()
+			if !slices.Equal(e.SelectedSprite().Parts, want) {
+				t.Fatalf("%v: got %v, want %v", size, e.SelectedSprite().Parts, want)
+			}
+		}
+		// Blue gem has a sparkle that shares part of the gem's footprint.
+		card := func(i int) { importClick(t, w, origin.Add(w.actorCards(l).card(i).Min).Add(image.Pt(4, 4))) }
+		card(2)
+		gem := actor.Part{Tile: 188}
+		sparkle := actor.Part{Tile: 189, X: 6, Y: -4}
+		check(gem, sparkle)
+		pick(9)
+		importClick(t, w, at(2, 2))
+		check(gem, sparkle, actor.Part{Tile: 189, X: 8})
+		if !e.SelectParts || e.PartMask != 5 {
+			t.Fatal("group touched the partially overlapping sparkle")
+		}
+		w.restore(false)
+		control("snap")
+		control("tiles")
+		pick(1)
+		// Clicking inside the gem with Snap off adds a new offset.
+		importClick(t, w, at(3, 2))
+		check(gem, sparkle, actor.Part{Tile: 1, X: 3, Y: 2})
+		w.restore(false)
+		importClick(t, w, at(6, -4))
+		check(gem, actor.Part{Tile: 1, X: 6, Y: -4})
+		w.restore(false)
+		control("groups")
+		pick(9)
+		importClick(t, w, at(2, 2))
+		check(gem, sparkle, actor.Part{Tile: 188, X: 2, Y: 2}, actor.Part{Tile: 189, X: 10, Y: 2})
+		w.restore(false)
+		control("snap")
+		card(0)
+		old := e.SelectedSprite().Parts[0]
+		control("tiles")
+		pick(1)
+		target := at(3, 4)
+		press := interaction.Input{Cursor: target, Left: interaction.Button{Clicked: true, Down: true}}
+		send(press)
+		check(old)
+		send(interaction.Input{Cursor: target, Keys: []string{"Escape"}})
+		send(press)
+		send(interaction.Input{Cursor: at(11, 4), Left: interaction.Button{Down: true}})
+		send(interaction.Input{Cursor: target})
+		send(press)
+		send(interaction.Input{Cursor: origin})
+		check(old)
+		if w.hasProjectEdits() || w.canRestore(false) {
+			t.Fatal("cancel or drag back painted")
+		}
+		// A drag from an occupied cell still moves the original tile.
+		send(press)
+		send(interaction.Input{Cursor: at(11, 4)})
+		check(actor.Part{Tile: old.Tile, X: 8})
+		w.restore(false)
+		importClick(t, w, target)
+		replacement := actor.Part{Tile: 1}
+		check(replacement)
+		rev := e.EditRevision
+		importClick(t, w, target)
+		if e.EditRevision != rev || e.Part != 0 {
+			t.Fatal("repeat created an edit or changed target")
+		}
+		w.restore(false)
+		check(old)
+		if w.canRestore(false) || w.hasProjectEdits() {
+			t.Fatal("overwrite undo")
+		}
+		w.restore(true)
+		check(replacement)
+		// Preserve a neighboring part between the replaced and appended indices.
+		importClick(t, w, at(3, 12))
+		neighbor := actor.Part{Tile: 1, Y: 8}
+		check(replacement, neighbor)
+		control("groups")
+		pick(9)
+		send(press)
+		check(replacement, neighbor)
+		send(interaction.Input{Cursor: target})
+		first, last := actor.Part{Tile: 188}, actor.Part{Tile: 189, X: 8}
+		check(first, neighbor, last)
+		if e.PartMask != 5 || !e.SelectParts || w.spriteSource.Active() {
+			t.Fatal("mixed stamp selection", e.PartMask)
+		}
+		importClick(t, w, at(20, 4))
+		check(first, neighbor, last)
+		w.restore(false)
+		check(replacement, neighbor)
+		w.restore(true)
+		check(first, neighbor, last)
+		if e.PartMask != 5 {
+			t.Fatal("redo mask", e.PartMask)
+		}
+		// A fully matching stamp still ends placement, without dirtying the project.
+		if err := w.save(); err != nil {
+			t.Fatal(err)
+		}
+		pick(9)
+		importClick(t, w, target)
+		if w.hasProjectEdits() || w.spriteSource.Active() || e.PartMask != 5 {
+			t.Fatal("identical stamp")
+		}
+		if err := w.open(w.project.Root); err != nil {
+			t.Fatal(err)
+		}
+		check(first, neighbor, last)
 	}
 }

@@ -69,7 +69,7 @@ type State struct {
 
 	Snap, MovePose, Fit, Dragging, HideGrid, EntityGridHidden bool
 	Grab                                                      image.Point
-	SelectParts, BoxDrag, ToggleBox                           bool
+	SelectParts, BoxDrag, ToggleBox, PaintClick               bool
 	PartMask                                                  uint64 // Selected indices in the current pose (up to 64 parts).
 	Dirty                                                     bool
 }

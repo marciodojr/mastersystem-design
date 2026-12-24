@@ -1,15 +1,15 @@
 title: Sprites
 mode_hint: Assemble sprite parts
 group_search: Find group
-status: Click to add · drag to move · {remove} to remove
+status: Click to add or replace · drag to move · {remove} to remove
 inspector: Sprite source
 sections: [Sprite details]
 search: Find sprite
 empty_library: No sprites yet
 no_matches: No matching sprites · Clear search
 controls:
-  - {action: groups, label: Groups, hint: "Stamp a named tile group as editable sprite parts"}
-  - {action: tiles, label: Tiles, hint: "Choose a single 8 × 8 pattern"}
+  - {action: groups, label: Groups, hint: "Stamp a group · Replace matching cells and skip blanks"}
+  - {action: tiles, label: Tiles, hint: "Choose an 8 × 8 tile to add or replace a part"}
   - {action: snap, label: Snap, icon: Magnet, hint: "Snap · Place on the grid and move in 8 px steps"}
   - {action: move_pose, label: Move pose, icon: Move, hint: "Move pose · Drag all parts together"}
   - {action: select_parts, label: Select parts, icon: TileSelection, hint: "Select parts · Drag a box · {toggle}+click to toggle"}

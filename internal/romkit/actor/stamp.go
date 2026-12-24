@@ -127,38 +127,54 @@ func (s Sprite) MoveParts(mask uint64, delta image.Point) (Sprite, error) {
 	return next, nil
 }
 
-// AddPart permits deliberate overlap when placing a single tile.
+// AddPart paints one cell with a project pattern.
 func (s Sprite) AddPart(slot int, at image.Point) (Sprite, error) {
-	return s.place([]Part{{Tile: slot}}, at, false)
+	next, _, err := s.Place([]Part{{Tile: slot}}, at)
+	return next, err
 }
 
-// Stamp builds the complete result before changing the destination.
+// Stamp paints the occupied cells in a group.
 func (s Sprite) Stamp(parts []Part, at image.Point) (Sprite, error) {
-	return s.place(parts, at, true)
+	next, _, err := s.Place(parts, at)
+	return next, err
 }
 
-func (s Sprite) place(parts []Part, at image.Point, avoidOverlap bool) (Sprite, error) {
-	if len(parts) == 0 || len(s.Parts)+len(parts) > 64 {
-		return s, fmt.Errorf("a sprite needs 1–64 parts")
+// Place returns the complete pose and a mask of the painted indices. A matched
+// cell keeps its draw order. When parts are stacked, target the same last
+// part as canvas hit testing. Partial overlaps stay independent. Empty group
+// cells are absent from parts.
+func (s Sprite) Place(parts []Part, at image.Point) (Sprite, uint64, error) {
+	if len(parts) == 0 || len(parts) > 64 {
+		return s, 0, fmt.Errorf("a sprite needs 1–64 parts")
 	}
 	next := s.Rebased()
-	existing := next.Parts
+	var mask uint64
 	for _, part := range parts {
 		part.X += at.X
 		part.Y += at.Y
 		if err := checkFootprint(part); err != nil {
-			return s, err
+			return s, 0, err
 		}
-		if avoidOverlap {
-			for _, p := range existing {
-				if part.X < p.X+tile.Side && p.X < part.X+tile.Side && part.Y < p.Y+tile.Side && p.Y < part.Y+tile.Side {
-					return s, fmt.Errorf("group overlaps a part; choose an empty area")
-				}
+		match := -1
+		for i := len(next.Parts) - 1; i >= 0; i-- {
+			p := next.Parts[i]
+			if p.X == part.X && p.Y == part.Y {
+				match = i
+				break
 			}
 		}
-		next.Parts = append(next.Parts, part)
+		if match < 0 {
+			match = len(next.Parts)
+			if match >= 64 {
+				return s, 0, fmt.Errorf("a sprite needs 1–64 parts")
+			}
+			next.Parts = append(next.Parts, part)
+		} else {
+			next.Parts[match].Tile = part.Tile
+		}
+		mask |= 1 << match
 	}
-	return next, nil
+	return next, mask, nil
 }
 
 // PeakParts counts 8-pixel objects, not distinct patterns or opaque pixels.

@@ -12,13 +12,13 @@ var ActorLibrary = []Control{
 }
 
 var SpriteView = Definition{Kind: Sprite,
-	Title: "Sprites", Status: "Click to add · drag to move · {remove} to remove", Inspector: "Sprite source",
+	Title: "Sprites", Status: "Click to add or replace · drag to move · {remove} to remove", Inspector: "Sprite source",
 	Canvas:       ui.EditorCanvas,
 	EmptyLibrary: "No sprites yet", NoMatches: "No matching sprites · Clear search",
 	Sections: []string{"Sprite source", "Sprite details"}, Search: "Find sprite", ModeHint: "Assemble sprite parts", GroupSearch: "Find group",
 	Controls: []Control{
-		{Action: "groups", Label: "Groups", ActiveLabel: "", Hint: "Stamp a named tile group as editable sprite parts"},
-		{Action: "tiles", Label: "Tiles", ActiveLabel: "", Hint: "Choose a single 8 × 8 pattern"},
+		{Action: "groups", Label: "Groups", ActiveLabel: "", Hint: "Stamp a group · Replace matching cells and skip blanks"},
+		{Action: "tiles", Label: "Tiles", ActiveLabel: "", Hint: "Choose an 8 × 8 tile to add or replace a part"},
 		{Action: "snap", Label: "Snap", ActiveLabel: "", Hint: "Snap · Place on the grid and move in 8 px steps", Icon: "Magnet"},
 		{Action: "move_pose", Label: "Move pose", ActiveLabel: "", Hint: "Move pose · Drag all parts together", Icon: "Move"},
 		{Action: "select_parts", Label: "Select parts", ActiveLabel: "", Hint: "Select parts · Drag a box · {toggle}+click to toggle", Icon: "TileSelection"},

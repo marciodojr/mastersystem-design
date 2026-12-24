@@ -5,6 +5,7 @@ import (
 	"image"
 	"image/color"
 	"math"
+	"math/bits"
 	"slices"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -110,35 +111,45 @@ func partAt(sprite *actor.Sprite, point image.Point) int {
 	return -1
 }
 
-func (w Editor) placement(s actor.Sprite, point image.Point) (actor.Sprite, []actor.Part, error) {
+type placement struct {
+	pose    actor.Sprite
+	mask    uint64
+	invalid []actor.Part
+}
+
+// Snap the anchor before matching cells. Without Snap, the pixel under the
+// pointer is the anchor even when it falls inside another part.
+func (w Editor) placement(s actor.Sprite, point image.Point) (placement, error) {
 	if w.State.Snap {
 		point.X &= ^7
 		point.Y &= ^7
 	}
-	var result actor.Sprite
-	var err error
 	parts := w.Source.parts
 	if w.Source.Groups {
 		if err := w.Source.Availability(); err != nil {
-			return s, nil, err
+			return placement{}, err
 		}
-		result, err = s.Stamp(parts, point)
 	} else {
 		if err := w.TileAvailability(); err != nil {
-			return s, nil, err
+			return placement{}, err
 		}
 		parts = []actor.Part{{Tile: w.State.Pattern}}
-		result, err = s.AddPart(w.State.Pattern, point)
 	}
+	next, mask, err := s.Place(parts, point)
 	if err == nil {
-		return result, result.Parts[len(s.Parts):], nil
+		return placement{pose: next, mask: mask}, nil
 	}
 	ghost := slices.Clone(parts)
 	for i := range ghost {
 		ghost[i].X += point.X
 		ghost[i].Y += point.Y
 	}
-	return s, ghost, err
+	return placement{invalid: ghost}, err
+}
+
+func (w Editor) painting() bool {
+	e := w.State
+	return !e.MovePose && !e.SelectParts && (!w.Source.Groups || w.Source.Active())
 }
 
 func (w Editor) movement(s actor.Sprite, point image.Point) (actor.Sprite, image.Point, error) {
@@ -178,6 +189,11 @@ func (w Editor) Handle(cursor image.Point, layout actorview.Layout, clicked bool
 			e.Dragging = false
 			return
 		}
+		// Once the pointer has moved, returning to the starting pixel
+		// cancels the move without turning the drag into an overwrite.
+		if p != e.Grab {
+			e.PaintClick = false
+		}
 		if in.Left.Down {
 			return
 		}
@@ -190,7 +206,7 @@ func (w Editor) Handle(cursor image.Point, layout actorview.Layout, clicked bool
 			w.setSelection(mask)
 			return
 		}
-		if e.Part < 0 {
+		if e.Part < 0 || e.PaintClick {
 			w.place(s, p, layout.Canvas)
 			return
 		}
@@ -213,16 +229,17 @@ func (w Editor) Handle(cursor image.Point, layout actorview.Layout, clicked bool
 		return
 	}
 	if clicked {
-		e.BoxDrag = false
+		e.BoxDrag, e.PaintClick = false, false
 		if e.SelectParts && w.beginSelection(s, p) {
 			return
 		}
 		if i := partAt(s, p); i >= 0 {
 			e.Part, e.Grab, e.Dragging = i, p, true
+			e.PaintClick = w.painting()
 		} else if !e.MovePose {
 			if w.Source.Groups {
 				w.place(s, p, layout.Canvas)
-			} else if _, _, err := w.placement(*s, p); err != nil {
+			} else if _, err := w.placement(*s, p); err != nil {
 				w.Warn(err)
 			} else {
 				// An empty tile press can be dragged before committing on release.
@@ -245,17 +262,22 @@ func (w Editor) Handle(cursor image.Point, layout actorview.Layout, clicked bool
 }
 
 func (w Editor) place(s *actor.Sprite, p image.Point, panel ui.CanvasPanel) {
-	next, _, err := w.placement(*s, p)
+	paint, err := w.placement(*s, p)
 	if err != nil {
 		w.Warn(err)
 		return
 	}
-	w.State.Part = len(s.Parts)
-	*s = next
-	if w.Source.Groups {
-		w.EditPlaced(panel, w.State.Part)
+	// An identical stamp still completes selection. Ignore the coordinate
+	// rebase of a legacy pose when checking for an actual artwork change.
+	if !slices.EqualFunc(s.Parts, paint.pose.Parts, func(a, b actor.Part) bool { return a.Tile == b.Tile }) {
+		*s = paint.pose
+		w.State.Changed()
 	}
-	w.State.Changed()
+	if w.Source.Groups {
+		w.editPlaced(panel, paint.mask, false)
+	} else {
+		w.State.Part = bits.TrailingZeros64(paint.mask)
+	}
 }
 
 func (w Editor) CanvasStatus(panel ui.CanvasPanel, fallback string) string {
@@ -272,11 +294,11 @@ func (w Editor) CanvasStatus(panel ui.CanvasPanel, fallback string) string {
 	}
 	shown := *s
 	if e.Dragging && e.Part < 0 {
-		next, _, err := w.placement(*s, point)
+		paint, err := w.placement(*s, point)
 		if err != nil {
 			return err.Error()
 		}
-		shown, i = next, len(s.Parts)
+		shown, i = paint.pose, bits.TrailingZeros64(paint.mask)
 	} else if e.Dragging {
 		next, delta, err := w.movement(*s, point)
 		if err != nil {
@@ -301,12 +323,30 @@ func outline(dst *ebiten.Image, r image.Rectangle, c color.Color) {
 	vector.StrokeRect(dst, float32(r.Min.X)+.5, float32(r.Min.Y)+.5, float32(r.Dx()-1), float32(r.Dy()-1), 1, c, false)
 }
 
-func (w Editor) showPlacement(b board, s *actor.Sprite, point image.Point) bool {
+func (w Editor) showPlacement(b board) bool {
 	e := w.State
-	return !w.PreviewOpen && !e.SelectParts && !e.MovePose && e.Field == "" && !w.Source.Picker().Filter.Open &&
+	return !w.PreviewOpen && w.painting() && e.Field == "" && !w.Source.Picker().Filter.Open &&
 		!e.CanvasPan.Active() && !e.CanvasScroll.Dragging() && !w.Events.Held("canvas.pan") &&
-		w.Cursor.In(b.view) && !w.Cursor.In(b.overview) && (e.Dragging || partAt(s, point) < 0) &&
-		(!w.Source.Groups || w.Source.Active())
+		w.Cursor.In(b.view) && !w.Cursor.In(b.overview)
+}
+
+func (w Editor) placementHint(pose actor.Sprite, replaced int) string {
+	if !w.Source.Groups {
+		if replaced > 0 {
+			return fmt.Sprintf("Replace with tile %d · Drag to move", w.State.Pattern)
+		}
+		return fmt.Sprintf("Add tile %d · 1 part", w.State.Pattern)
+	}
+	action := "Stamp " + w.Source.Name()
+	if replaced > 0 {
+		action = "Replace " + actorview.Count(replaced, "part")
+	}
+	peak := actor.PeakParts(pose.Parts)
+	hint := fmt.Sprintf("%s · bottom left · %d parts total · peak %d per scanline", action, len(pose.Parts), peak)
+	if peak > 8 {
+		hint += " · exceeds 8 per scanline"
+	}
+	return hint
 }
 
 func (w Editor) drawBoard(dst *ebiten.Image, b board, graphics tile.Project, palette [tile.Colors]byte) {
@@ -350,8 +390,9 @@ func (w Editor) drawBoard(dst *ebiten.Image, b board, graphics tile.Project, pal
 		pose = *s
 		point := b.point(w.Cursor)
 		var trial []actor.Part
+		var painted uint64
 		var err error
-		if e.Dragging && !e.BoxDrag && e.Part >= 0 {
+		if e.Dragging && !e.BoxDrag && !e.PaintClick && e.Part >= 0 {
 			var delta image.Point
 			pose, delta, err = w.movement(*s, point)
 			if err != nil {
@@ -362,24 +403,24 @@ func (w Editor) drawBoard(dst *ebiten.Image, b board, graphics tile.Project, pal
 					}
 				}
 			}
-		} else if w.showPlacement(b, s, point) {
-			var result actor.Sprite
-			result, trial, err = w.placement(*s, point)
-			if err == nil && !w.Source.Groups {
-				ui.Hint(dst, b.view, fmt.Sprintf("Add tile %d · 1 part", e.Pattern))
-			}
-			if err == nil && w.Source.Groups {
-				peak := actor.PeakParts(result.Parts)
-				hint := fmt.Sprintf("Stamp %s · bottom left · %d parts total · peak %d per scanline", w.Source.Name(), len(result.Parts), peak)
-				if peak > 8 {
-					hint += " · exceeds 8 per scanline"
-				}
-				ui.Hint(dst, b.view, hint)
+		} else if w.showPlacement(b) {
+			var paint placement
+			paint, err = w.placement(*s, point)
+			if err != nil {
+				trial = paint.invalid
+			} else {
+				// Draw the proposed pose once, so transparent pixels in the
+				// replacement reveal the layer below, not the previous tile.
+				pose, painted = paint.pose, paint.mask
+				replaced := bits.OnesCount64(painted) - (len(pose.Parts) - len(s.Parts))
+				ui.Hint(dst, b.view, w.placementHint(pose, replaced))
 			}
 		}
 		for i, p := range pose.Parts {
 			var edge color.Color
-			if i == e.Part || e.MovePose && e.Dragging {
+			if painted&(1<<i) != 0 {
+				edge = theme.Focus
+			} else if i == e.Part || e.MovePose && e.Dragging {
 				edge = theme.Text
 			}
 			draw(p, pose.Offset(p), edge)
@@ -387,13 +428,11 @@ func (w Editor) drawBoard(dst *ebiten.Image, b board, graphics tile.Project, pal
 		if e.SelectParts {
 			w.drawSelection(dst, b, pose, point)
 		}
-		tint := theme.Focus
 		if err != nil {
-			tint = theme.Warning
 			ui.Hint(dst, b.view, err.Error())
-		}
-		for _, p := range trial {
-			draw(p, image.Pt(p.X, p.Y), tint)
+			for _, p := range trial {
+				draw(p, image.Pt(p.X, p.Y), theme.Warning)
+			}
 		}
 	}
 	ui.FillRect(dst, image.Rect(-6, 0, 7, 1).Add(center), theme.Warning)

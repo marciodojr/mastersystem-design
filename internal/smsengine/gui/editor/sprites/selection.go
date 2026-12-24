@@ -38,20 +38,26 @@ func (w Editor) SelectionStatus() string {
 	return "Drag a box · " + toggleSelection.Label() + "+click toggles parts"
 }
 
-// EditPlaced consumes a successful group stamp once. Keep the edit viewport
-// for an existing pose. Reveal a new pose even if the last one was panned away.
-func (w Editor) EditPlaced(panel ui.CanvasPanel, first int) {
+// EditCreated reveals the whole new sprite even if the previous one was panned.
+func (w Editor) EditCreated(panel ui.CanvasPanel) {
+	w.editPlaced(panel, 1<<len(w.State.SelectedSprite().Parts)-1, true)
+}
+
+// A stamp can replace existing parts and append others. Its selection need
+// not be contiguous. Preserve the viewport when editing an existing pose.
+func (w Editor) editPlaced(panel ui.CanvasPanel, mask uint64, created bool) {
 	e := w.State
 	s := e.SelectedSprite()
 	w.SelectTool(true)
-	e.Part = first
-	e.PartMask = 0
+	w.setSelection(mask)
 	var area image.Rectangle
-	for i := first; i < len(s.Parts); i++ {
-		e.PartMask |= 1 << i
+	for i := range s.Parts {
+		if mask&(1<<i) == 0 {
+			continue
+		}
 		area = area.Union(image.Rect(0, 0, tile.Side, tile.Side).Add(s.Offset(s.Parts[i])))
 	}
-	if e.Fit || first == 0 {
+	if e.Fit || created {
 		v := panel.Viewport
 		if e.Fit {
 			e.Fit = false

@@ -4,6 +4,8 @@
 
 **Review status** Pass on scripted checks. Artist comments are recorded separately.
 
+The original runs below precede direct replacement. See [Stamp group S15–S18](../141-stamp-group/review.md) for the current preview and results when cells overlap.
+
 ## Process
 
 Check gaps, orientation, peak scanline and total cost with existing parts. Hover on an invalid destination.

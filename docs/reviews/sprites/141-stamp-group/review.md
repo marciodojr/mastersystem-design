@@ -4,9 +4,11 @@
 
 **Review status** Pass on scripted checks. Artist comments are recorded separately.
 
+S15–S18 cover the approved replacement behavior after the baseline review. S01–S14 record the earlier placement behavior.
+
 ## Process
 
-Place twice, undo one stamp, adjust a part. Reject overlap, unsupported artwork, invalid offsets and part 65 without partial edits.
+Place twice, undo one stamp, adjust a part. Replace exact matches and preserve partial overlaps. Reject unsupported artwork, invalid offsets and part 65 without partial edits.
 
 ## Starting point
 
@@ -18,7 +20,7 @@ Stamp group in the group placement workflow. Use the pointer, wheel and keyboard
 
 ## Expected behavior
 
-Place twice, undo one stamp, adjust a part. Reject overlap, unsupported artwork, invalid offsets and part 65 without partial edits. Preserve tile artwork and game palette assignments. Only confirmed asset edits may enter project history.
+Place twice, undo one stamp, adjust a part. Replace exact matches and preserve partial overlaps. Reject unsupported artwork, invalid offsets and part 65 without partial edits. Preserve tile artwork and game palette assignments. Only confirmed asset edits may enter project history.
 
 ## Validation method
 
@@ -159,7 +161,41 @@ Compare real window states in paced Xvfb captures. The [shared workflow](../141-
 
 **Result** Pass. The second stamp selected only the appended pair. One empty click left four parts. Retry wrote the same four offsets at both sizes.
 
+### S15 — Replace and add in one stamp at 848 × 620
+
+**Steps** Place tile 1 at (0, 0) and (0, 8) on Player marker. Choose Blue gem parts and double-click the upper cell. Click an empty spot, undo, redo and save.
+
+![Replace and add in one stamp at 848 × 620](S15.gif)
+
+**Result** Pass. One stamp replaced the upper tile and appended the right tile. The selection skipped the lower neighbor. The saved slots were 188, 1 and 189, in that order.
+
+### S16 — Replace and add in one stamp at 1160 × 820
+
+**Steps** Place tile 1 at (0, 0) and (0, 8) on Player marker. Choose Blue gem parts and double-click the upper cell. Click an empty spot, undo, redo and save.
+
+![Replace and add in one stamp at 1160 × 820](S16.gif)
+
+**Result** Pass. One stamp replaced the upper tile and appended the right tile. The selection skipped the lower neighbor. The saved slots were 188, 1 and 189, in that order.
+
+### S17 — Preserve the sparkle at 848 × 620
+
+**Steps** In Edit, choose Blue gem and its two-cell group. With Snap on, stamp at the origin. Undo and redo.
+
+![Preserve the sparkle at 848 × 620](S17.gif)
+
+**Result** Pass. The gem matched (0, 0). The existing sparkle at (6, −4) remained alongside the new sparkle at (8, 0). The preview showed three total parts and the selection covered only the two stamped cells.
+
+### S18 — Preserve the sparkle at 1160 × 820
+
+**Steps** In Edit, choose Blue gem and its two-cell group. With Snap on, stamp at the origin. Undo and redo.
+
+![Preserve the sparkle at 1160 × 820](S18.gif)
+
+**Result** Pass. The gem matched (0, 0). The existing sparkle at (6, −4) remained alongside the new sparkle at (8, 0). The preview showed three total parts and the selection covered only the two stamped cells.
+
 ## Code and packages
+
+The [placement preview and click handler](../../../../internal/smsengine/gui/editor/sprites/canvas.go) share [Sprite.Place](../../../../internal/romkit/actor/stamp.go). An exact match keeps its index. A new offset appends a part. [`TestSpriteOverwrite`](../../../../internal/smsengine/gui/editor/sprite_source_test.go) checks drag cancellation, selection membership, both Snap settings, Undo, Redo and reopening the saved pose.
 
 Static trace from [dispatch](../../../../internal/smsengine/gui/editor/workspace.go) and [actor routing](../../../../internal/smsengine/gui/editor/actors.go) to [`Editor.place`](../../../../internal/smsengine/gui/editor/sprites/canvas.go). [History](../../../../internal/smsengine/gui/editor/history.go) captures revisions and [Save](../../../../internal/smsengine/gui/editor/assets.go) writes confirmed data. The recordings show outcomes. The arrows below describe calls inferred from source, including host callbacks. [`TestSpriteEditPlacedParts`](../../../../internal/smsengine/gui/editor/sprite_source_test.go) supplies a supporting automated check.
 
@@ -171,7 +207,7 @@ sequenceDiagram
     alt Invalid or unavailable
         Sprites-->>Workspace: Keep source for retry
     else Success
-        Sprites->>Sprites: EditPlaced and Changed
+        Sprites->>Sprites: editPlaced and Changed
         Workspace->>History: Capture one revision
         Workspace->>Project: Save on request or discard branch
     end
@@ -191,13 +227,16 @@ flowchart LR
 
 | ID | Area | Suggestion | Owner | Status | Evidence or decision |
 |---|---|---|---|---|---|
-| R01 | Code | Share EditPlaced across creation and stamp. Validate the entire part set before editing. | sprites | Implemented | Current trace and supporting check above. |
+| R01 | Code | Share editPlaced across creation and stamp. Validate the entire part set before editing. | sprites | Implemented | Current trace and supporting check above. |
 | R02 | Workflow | Consume a successful stamp once and select precisely the appended indices. | Sprites | Implemented | S13–S14. The second stamp selected only the appended pair. One empty click left four parts. Retry wrote the same four offsets at both sizes. |
+| R03 | Workflow | Select every painted index, including exact replacements. Preserve partially overlapping parts. | Sprites | Implemented | S15–S18 and TestSpriteOverwrite. |
 
 ## File review
 
 **Reviewer notes**
 
 **Feedback log**
+
+The artist approved direct replacement at matching offsets, dragging to move and preserving partially overlapping parts. The new recordings follow the original M141 checks.
 
 See the [artist comparison](../141-sprite-source-header/workflow.md#artist-comparison) for the original feedback and scope of the retest. No separate per-control endorsement is assumed.

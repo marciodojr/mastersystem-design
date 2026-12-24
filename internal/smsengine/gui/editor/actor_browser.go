@@ -219,7 +219,7 @@ func (w *workspace) clickCards(point image.Point, l actorview.Layout) {
 			if !e.AnimationMode {
 				w.dismissClick.Start(time.Now(), w.Events.Cursor)
 				if button.Action == "create" && w.spriteSource.Groups {
-					w.spriteEditor().EditPlaced(l.Canvas, 0)
+					w.spriteEditor().EditCreated(l.Canvas)
 				}
 				if button.Action == "delete" && b.Query != "" {
 					if next, ok := c.afterDeletion(); ok {

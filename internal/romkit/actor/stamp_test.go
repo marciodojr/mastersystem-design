@@ -75,7 +75,13 @@ func TestStampAtomicChecksAndCost(t *testing.T) {
 		t.Fatal(result, err)
 	}
 	result.Parts[0].X = 21
-	for _, at := range []image.Point{{0, 0}, {7, 7}, {8, 4}, {127, 0}, {-129, 0}, {16, -121}} {
+	for _, at := range []image.Point{{0, 0}, {7, 7}, {8, 4}} {
+		got, err := s.Stamp(parts, at)
+		if err != nil || len(got.Parts) != 3 || got.Parts[0] != (Part{Tile: 1, X: 1}) {
+			t.Fatal("partial overlap changed the original part", at, got, err)
+		}
+	}
+	for _, at := range []image.Point{{127, 0}, {-129, 0}, {16, -121}} {
 		if got, err := s.Stamp(parts, at); err == nil || !reflect.DeepEqual(got, s) {
 			t.Fatal(at, got, err)
 		}
@@ -137,5 +143,40 @@ func TestMovePartsAtBothEndsOfMask(t *testing.T) {
 	moved, err := s.MoveParts(mask, image.Pt(8, 0))
 	if err != nil || moved.Parts[0].X != 3 || moved.Parts[63].X != 120 || moved.Parts[1].X != -5 || moved.OriginX != 0 {
 		t.Fatal("incorrect relative move", err)
+	}
+}
+
+func TestPaintOccupiedCells(t *testing.T) {
+	pose := Sprite{OriginX: 4, Parts: []Part{
+		{Tile: 1, X: 4}, {Tile: 2, X: 12}, {Tile: 3, X: 4}, {Tile: 4, X: 20},
+	}}
+	original := slices.Clone(pose.Parts)
+	// The middle gap is intentional. The first position has two layers.
+	group := []Part{{Tile: 5}, {Tile: 6, X: 16}, {Tile: 7, X: 24}}
+	got, mask, err := pose.Place(group, image.Point{})
+	want := []Part{{Tile: 1}, {Tile: 2, X: 8}, {Tile: 5}, {Tile: 6, X: 16}, {Tile: 7, X: 24}}
+	if err != nil || mask != 0b11100 || !slices.Equal(got.Parts, want) || PeakParts(got.Parts) != 5 {
+		t.Fatal("mixed placement", got, mask, err)
+	}
+	if !slices.Equal(pose.Parts, original) || group[2].X != 24 {
+		t.Fatal("preview mutated the pose or source")
+	}
+	for _, x := range []int{-129, 121} {
+		bad, mask, err := pose.Place([]Part{{Tile: 7}, {Tile: 8, X: x}}, image.Point{})
+		if err == nil || mask != 0 || !reflect.DeepEqual(bad, pose) || !slices.Equal(pose.Parts, original) {
+			t.Fatal("failed group partially committed", x, mask, err)
+		}
+	}
+}
+
+func TestPaintAtPartLimit(t *testing.T) {
+	s := Sprite{Parts: make([]Part, 64)}
+	got, mask, err := s.Place([]Part{{Tile: 9}}, image.Point{})
+	if err != nil || mask != 1<<63 || len(got.Parts) != 64 || got.Parts[63].Tile != 9 || got.Parts[62].Tile != 0 {
+		t.Fatal("replacement should fit", mask, err)
+	}
+	bad, mask, err := s.Place([]Part{{Tile: 9}, {X: 8, Tile: 2}}, image.Point{})
+	if err == nil || mask != 0 || !reflect.DeepEqual(bad, s) || s.Parts[63].Tile != 0 {
+		t.Fatal("65th part left a partial overwrite")
 	}
 }

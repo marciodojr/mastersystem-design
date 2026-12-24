@@ -123,7 +123,7 @@ sequenceDiagram
     alt Invalid or unavailable
         Sprites-->>Workspace: Keep source for retry
     else Success
-        Sprites->>Sprites: EditPlaced and Changed
+        Sprites->>Sprites: editPlaced and Changed
         Workspace->>History: Capture one revision
         Workspace->>Project: Save on request or discard branch
     end
@@ -143,7 +143,7 @@ flowchart LR
 
 | ID | Area | Suggestion | Owner | Status | Evidence or decision |
 |---|---|---|---|---|---|
-| R01 | Code | Share EditPlaced across creation and stamp. Validate the entire part set before editing. | sprites | Implemented | Current trace and supporting check above. |
+| R01 | Code | Share editPlaced across creation and stamp. Validate the entire part set before editing. | sprites | Implemented | Current trace and supporting check above. |
 | R02 | Workflow | After creation enter Edit, clear the stamp and select the entire new pose. | Sprites | Implemented | S05–S06. Edit showed both selected parts and the dashed selection icon. The second click did not create a copy. Undo removed one sprite and Redo restored it. |
 
 ## File review
