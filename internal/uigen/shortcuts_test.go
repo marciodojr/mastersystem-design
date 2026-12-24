@@ -20,6 +20,7 @@ func TestShortcutGeneration(t *testing.T) {
   canvas.pan: Space
   canvas.zoom: Ctrl
   canvas.horizontal_scroll: Shift
+  sprite.toggle_selection: Ctrl
   tile.toggle_selection: Ctrl
   tile.range_selection: Shift
   map.add_selection: Shift

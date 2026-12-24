@@ -126,3 +126,16 @@ func TestFixedCanvasLegacyPose(t *testing.T) {
 		t.Fatal(got, err)
 	}
 }
+
+func TestMovePartsAtBothEndsOfMask(t *testing.T) {
+	s := Sprite{OriginX: 5, Parts: make([]Part, 64)}
+	s.Parts[63].X = 117
+	mask := uint64(1)<<63 | 1
+	if bad, err := s.MoveParts(mask, image.Pt(9, 0)); err == nil || !reflect.DeepEqual(bad, s) || s.Parts[0].X != 0 {
+		t.Fatal("an overhanging last part should reject the entire move")
+	}
+	moved, err := s.MoveParts(mask, image.Pt(8, 0))
+	if err != nil || moved.Parts[0].X != 3 || moved.Parts[63].X != 120 || moved.Parts[1].X != -5 || moved.OriginX != 0 {
+		t.Fatal("incorrect relative move", err)
+	}
+}

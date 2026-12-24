@@ -37,7 +37,7 @@ func writeActorButtons(out *strings.Builder, buttons []actorButton, actions ...s
 		if (b.Action == "play") != (strings.TrimSpace(b.ActiveLabel) != "") {
 			return fmt.Errorf("only play requires an active_label")
 		}
-		if (b.Action == "snap" || b.Action == "move_pose") && (b.Icon == "" || b.Hint == "") {
+		if (b.Action == "snap" || b.Action == "move_pose" || b.Action == "select_parts") && (b.Icon == "" || b.Hint == "") {
 			return fmt.Errorf("toolbar action %q requires an icon and hint", b.Action)
 		}
 		seen[b.Action] = true
@@ -82,7 +82,7 @@ func generateActors(data []byte) ([]byte, error) {
 		view          actorView
 		actions       []string
 	}{
-		{"Sprite", "sprite_canvas", config.Sprites, []string{"groups", "tiles", "snap", "move_pose", "fit", "edit"}},
+		{"Sprite", "sprite_canvas", config.Sprites, []string{"groups", "tiles", "snap", "move_pose", "select_parts", "fit", "edit"}},
 		{"Animation", "animation_canvas", config.Animations, []string{"play", "restart", "loop", "add", "remove", "duration", "earlier", "later", "cycle_sprite"}},
 		{"Entity", "entity_canvas", config.Entities, []string{"kind", "hitbox", "effect", "value"}},
 	} {

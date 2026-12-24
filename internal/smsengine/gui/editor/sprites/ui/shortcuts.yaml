@@ -1,2 +1,5 @@
 shortcuts:
   sprite.delete_part: [Delete]
+  sprite.select_parts: [Shift+M]
+gestures:
+  sprite.toggle_selection: Ctrl

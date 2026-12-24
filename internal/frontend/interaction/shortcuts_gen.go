@@ -38,6 +38,7 @@ var shortcuts = map[Shortcut][]chord{
 	"sound.zoom_in":               {{key: "Equal", ctrl: false, shift: false, label: "Equal"}, {key: "Equal", ctrl: false, shift: true, label: "Shift+Equal"}, {key: "NumpadAdd", ctrl: false, shift: false, label: "NumpadAdd"}},
 	"sound.zoom_out":              {{key: "Minus", ctrl: false, shift: false, label: "Minus"}, {key: "NumpadSubtract", ctrl: false, shift: false, label: "NumpadSubtract"}},
 	"sprite.delete_part":          {{key: "Delete", ctrl: false, shift: false, label: "Delete"}},
+	"sprite.select_parts":         {{key: "M", ctrl: false, shift: true, label: "Shift+M"}},
 	"text.backspace":              {{key: "Backspace", ctrl: false, shift: false, label: "Backspace"}},
 	"text.copy":                   {{key: "C", ctrl: true, shift: false, label: "Ctrl+C"}},
 	"text.delete":                 {{key: "Delete", ctrl: false, shift: false, label: "Delete"}},
@@ -104,6 +105,7 @@ var gestureKeys = map[Gesture]string{
 	"canvas.zoom":              "Control",
 	"map.add_selection":        "Shift",
 	"map.scroll_inspector":     "Shift",
+	"sprite.toggle_selection":  "Control",
 	"tile.range_selection":     "Shift",
 	"tile.toggle_selection":    "Control",
 }

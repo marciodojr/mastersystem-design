@@ -34,6 +34,7 @@ type Checkpoint struct {
 	ActorPosition uint64
 	// Selection indexes refer to this immutable copy of the actor library.
 	Sprite, Part, Animation, Frame int
+	PartMask                       uint64
 	Rooms                          []RoomState
 }
 

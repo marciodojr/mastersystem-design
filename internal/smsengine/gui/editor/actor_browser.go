@@ -122,16 +122,16 @@ func (w *workspace) browserAction(button actorview.Control, c actorCards, b *act
 			}
 			return "Create animation from " + sprite.Name, true
 		}
-		if !w.spriteSource.Groups && e.Pattern < 0 {
-			return "Choose a set with project tiles", false
-		}
-		if w.spriteSource.Groups {
-			if err := w.spriteSource.Availability(); err != nil {
+		if !w.spriteSource.Groups {
+			if err := w.spriteEditor().TileAvailability(); err != nil {
 				return err.Error(), false
 			}
-			return "Create sprite from " + w.spriteSource.Name(), true
+			return fmt.Sprintf("Create sprite from tile %d", e.Pattern), true
 		}
-		return button.Label + " " + noun, true
+		if err := w.spriteSource.Availability(); err != nil {
+			return err.Error(), false
+		}
+		return "Create sprite from " + w.spriteSource.Name(), true
 	}
 	if len(c.matches) == 0 {
 		return c.status(w.actorView(), b), false
@@ -197,7 +197,7 @@ func (w *workspace) clickCards(point image.Point, l actorview.Layout) {
 				e.Inspectors[actorview.Animation].ResetScroll()
 			}
 		} else if index != e.Sprite {
-			e.Sprite, e.Part = index, -1
+			e.Sprite, e.Part, e.PartMask = index, -1, 0
 		}
 		return
 	}
@@ -218,6 +218,9 @@ func (w *workspace) clickCards(point image.Point, l actorview.Layout) {
 			// A second click must not act on the newly selected sprite.
 			if !e.AnimationMode {
 				w.dismissClick.Start(time.Now(), w.Events.Cursor)
+				if button.Action == "create" && w.spriteSource.Groups {
+					w.spriteEditor().EditPlaced(l.Canvas, 0)
+				}
 				if button.Action == "delete" && b.Query != "" {
 					if next, ok := c.afterDeletion(); ok {
 						e.Sprite = next

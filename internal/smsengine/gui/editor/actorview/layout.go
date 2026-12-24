@@ -96,7 +96,7 @@ func (l Layout) ActionAt(cursor image.Point) string {
 	return ""
 }
 
-const SpriteToolbarCount = 5 // Undo, Redo, Grid and two sprite toggles.
+const SpriteToolbarCount = 6 // Undo, Redo, Grid, Snap, Move pose, Select parts.
 
 func (l Layout) GridButton() image.Rectangle {
 	if l.View.Kind == Sprite {
@@ -109,7 +109,7 @@ func controlGroup(action string) string {
 	switch action {
 	case "groups", "tiles":
 		return "source"
-	case "snap", "move_pose":
+	case "snap", "move_pose", "select_parts":
 		return "toolbar"
 	case "fit", "edit":
 		return "view"

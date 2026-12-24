@@ -2,7 +2,7 @@
 
 [v1.22.0 roadmap](../roadmaps/v1.22.0.md) · [Review procedure](../roadmaps/v1.22.0.md#how-to-review-a-control) · [Inventory and open findings](../reviews/sprites/139-inventory/review.md)
 
-All 23 M139 rows passed [scripted checks](../reviews/sprites/139-inventory/recovery.md) after the [redesign](../reviews/sprites/139-sprites-tab/left-rail.md#desktop-checks). All ten M140 controls passed the [sprite library workflow](../reviews/sprites/140-delete-sprite/lifecycle.md). The linked files retain their original failures and scripted retests. Unaided artist observations remain separate. Each row starts a separate review. **Standard** compares the control with a named workspace reference; **Use** checks that an artist can complete the stated task and predict the result. A justified difference can pass Standard without copying another workspace. **Calls** and **Imports** cover the runtime and package diagrams. Replace each dash (not reviewed) with a linked Pass, Partial or Fail. Only eight passes close a row. Initial probes are leads, not completed reviews.
+All 23 M139 rows passed [scripted checks](../reviews/sprites/139-inventory/recovery.md) after the [redesign](../reviews/sprites/139-sprites-tab/left-rail.md#desktop-checks). All ten M140 controls passed the [sprite library workflow](../reviews/sprites/140-delete-sprite/lifecycle.md). All 26 M141 controls passed the [source and preview workflow](../reviews/sprites/141-sprite-source-header/workflow.md). The linked files retain their original failures and scripted retests. Unaided artist observations remain separate. Each row starts a separate review. **Standard** compares the control with a named workspace reference; **Use** checks that an artist can complete the stated task and predict the result. A justified difference can pass Standard without copying another workspace. **Calls** and **Imports** cover the runtime and package diagrams. Replace each dash (not reviewed) with a linked Pass, Partial or Fail. Only eight passes close a row. Initial probes are leads, not completed reviews.
 
 Exercise every applicable route in the record, including shortcuts, repeated values, transient fields, empty and unavailable states. Check shared controls in **both** modes. For view-only actions and readouts, perform the lifecycle on the edit they help make. For a failed or blocked action, verify no mutation, correct the cause and repeat successfully. Add a row if a new control appears.
 
@@ -94,32 +94,59 @@ Compare [pattern selection](../../internal/smsengine/gui/editor/sprites/editor.g
 
 | Control | Task and observable result | Standard | Use | Undo | Redo | Save | Discard | Calls | Imports |
 |---|---|---|---|---|---|---|---|---|---|
-| Sprite source header | Collapse the picker and identify the active source. Return after changing modes and resizing. | – | – | – | – | – | – | – | – |
-| Groups | Switch from a single tile to named groups without editing the selected pose. Try a project with no groups. | – | – | – | – | – | – | – | – |
-| Tiles | Switch back to the same pattern, tile set and scroll position. Confirm a click adds only one part. | – | – | – | – | – | – | – | – |
-| Groups · tile set | Choose a set with no groups, then one with poses. Check that an unrelated stamp is cleared and Esc closes the list. | – | – | – | – | – | – | – | – |
-| Find group | Match only group names in the chosen set. Clear the query and check the selection comes back into view. | – | – | – | – | – | – | – | – |
-| Group borders | Compare with the Map Grid toggle beside search. Keep canvas Grid independent. | – | – | – | – | – | – | – | – |
-| Group wheel | Scroll to the last group. Confirm that the inspector and canvas do not move while scrolling the grid. | – | – | – | – | – | – | – | – |
-| Group scrollbar | Use thumb and track to reach hidden groups in the compact picker. | – | – | – | – | – | – | – | – |
-| Group zoom | Zoom at a picture with Ctrl or Command and the wheel. Check the anchor and canvas zoom. | – | – | – | – | – | – | – | – |
-| Group thumbnail | Choose similarly named groups in different sets, including Pose only. Compare dimensions and transparent margins with Tiles. | – | – | – | – | – | – | – | – |
-| Stamp preview | Check gaps, orientation, peak scanline and total cost with existing parts. Hover on an invalid destination. | – | – | – | – | – | – | – | – |
-| Create from group | Use + with and without a valid selection. Check the anchor, starter part, saved references and later group edits. | – | – | – | – | – | – | – | – |
-| Stamp group | Place twice, undo one stamp, adjust a part. Reject overlap, unsupported artwork, invalid offsets and part 65 without partial edits. | – | – | – | – | – | – | – | – |
-| Clear stamp | Use Escape with search focused, then on canvas and with the source collapsed. Verify the next click. | – | – | – | – | – | – | – | – |
-| Pattern grid | Pick corners, slots 47 and 48 and an empty cell. Distinguish choosing for placement from replacing a selected part. | – | – | – | – | – | – | – | – |
-| Tiles · tile set | Scroll the list, choose a set, then pick a thumbnail. Check the project slot, return to All tile sets and verify the choice stays visible. | – | – | – | – | – | – | – | – |
-| Tile borders | Toggle the picker grid independently of the group and canvas grids. | – | – | – | – | – | – | – | – |
-| Tile wheel | Reach the last row without moving the inspector or changing the selected pattern. | – | – | – | – | – | – | – | – |
-| Tile scrollbar | Drag the thumb and page by track. Check the last partial row at minimum size. | – | – | – | – | – | – | – | – |
-| Tile zoom | Zoom over a tile with Ctrl or Command and the wheel. Return from Groups and verify the zoom and position. | – | – | – | – | – | – | – | – |
-| Tile number and enlarged preview | Predict the next part by index and pixels. Compare with Tiles → Sprite and the placed result. | – | – | – | – | – | – | – | – |
-| Preview dropdown | Open, toggle closed, click outside, right-click and Escape. No input should pass through to the canvas. | – | – | – | – | – | – | – | – |
-| Preview menu scrolling | Reach a named palette beyond eight rows. Reopen on the current choice without moving the canvas. | – | – | – | – | – | – | – | – |
-| Named preview palette | Check grid, enlarged pattern, composition and swatches. Verify the override does not reassign game colors or leak into animation. | – | – | – | – | – | – | – | – |
-| Map 1 option | Return to following slot 1. Change its assignment in Palettes and check which views follow. | – | – | – | – | – | – | – | – |
-| Palette strip | Recognize index 0 as transparent and match the other 15 inks. Verify the strip is not mistaken for an ink editor. | – | – | – | – | – | – | – | – |
+| Sprite source header | Collapse the picker and identify the active source. Return after changing modes and resizing. | [Pass][sprite-source-header] | [Pass][sprite-source-header] | [Pass][sprite-source-header] | [Pass][sprite-source-header] | [Pass][sprite-source-header] | [Pass][sprite-source-header] | [Pass][sprite-source-header] | [Pass][sprite-source-header] |
+| Groups | Switch from a single tile to named groups without editing the selected pose. Try a project with no groups. | [Pass][groups] | [Pass][groups] | [Pass][groups] | [Pass][groups] | [Pass][groups] | [Pass][groups] | [Pass][groups] | [Pass][groups] |
+| Tiles | Switch back to the same pattern, tile set and scroll position. Confirm a click adds only one part. | [Pass][tiles] | [Pass][tiles] | [Pass][tiles] | [Pass][tiles] | [Pass][tiles] | [Pass][tiles] | [Pass][tiles] | [Pass][tiles] |
+| Groups · tile set | Choose a set with no groups, then one with poses. Check that an unrelated stamp is cleared and Esc closes the list. | [Pass][groups-tile-set] | [Pass][groups-tile-set] | [Pass][groups-tile-set] | [Pass][groups-tile-set] | [Pass][groups-tile-set] | [Pass][groups-tile-set] | [Pass][groups-tile-set] | [Pass][groups-tile-set] |
+| Find group | Match only group names in the chosen set. Clear the query and check the selection comes back into view. | [Pass][find-group] | [Pass][find-group] | [Pass][find-group] | [Pass][find-group] | [Pass][find-group] | [Pass][find-group] | [Pass][find-group] | [Pass][find-group] |
+| Group borders | Compare with the Map Grid toggle beside search. Keep canvas Grid independent. | [Pass][group-borders] | [Pass][group-borders] | [Pass][group-borders] | [Pass][group-borders] | [Pass][group-borders] | [Pass][group-borders] | [Pass][group-borders] | [Pass][group-borders] |
+| Group wheel | Scroll to the last group. Confirm that the inspector and canvas do not move while scrolling the grid. | [Pass][group-wheel] | [Pass][group-wheel] | [Pass][group-wheel] | [Pass][group-wheel] | [Pass][group-wheel] | [Pass][group-wheel] | [Pass][group-wheel] | [Pass][group-wheel] |
+| Group scrollbar | Use thumb and track to reach hidden groups in the compact picker. | [Pass][group-scrollbar] | [Pass][group-scrollbar] | [Pass][group-scrollbar] | [Pass][group-scrollbar] | [Pass][group-scrollbar] | [Pass][group-scrollbar] | [Pass][group-scrollbar] | [Pass][group-scrollbar] |
+| Group zoom | Zoom at a picture with Ctrl or Command and the wheel. Check the anchor and canvas zoom. | [Pass][group-zoom] | [Pass][group-zoom] | [Pass][group-zoom] | [Pass][group-zoom] | [Pass][group-zoom] | [Pass][group-zoom] | [Pass][group-zoom] | [Pass][group-zoom] |
+| Group thumbnail | Choose similarly named groups in different sets, including Pose only. Compare dimensions and transparent margins with Tiles. | [Pass][group-thumbnail] | [Pass][group-thumbnail] | [Pass][group-thumbnail] | [Pass][group-thumbnail] | [Pass][group-thumbnail] | [Pass][group-thumbnail] | [Pass][group-thumbnail] | [Pass][group-thumbnail] |
+| Stamp preview | Check gaps, orientation, peak scanline and total cost with existing parts. Hover on an invalid destination. | [Pass][stamp-preview] | [Pass][stamp-preview] | [Pass][stamp-preview] | [Pass][stamp-preview] | [Pass][stamp-preview] | [Pass][stamp-preview] | [Pass][stamp-preview] | [Pass][stamp-preview] |
+| Create from group | Use + with and without a valid selection. Check the anchor, starter part, saved references and later group edits. | [Pass][create-from-group] | [Pass][create-from-group] | [Pass][create-from-group] | [Pass][create-from-group] | [Pass][create-from-group] | [Pass][create-from-group] | [Pass][create-from-group] | [Pass][create-from-group] |
+| Stamp group | Reselect the group to place twice, undo one stamp, adjust a part. Reject overlap, unsupported artwork, invalid offsets and part 65 without partial edits. | [Pass][stamp-group] | [Pass][stamp-group] | [Pass][stamp-group] | [Pass][stamp-group] | [Pass][stamp-group] | [Pass][stamp-group] | [Pass][stamp-group] | [Pass][stamp-group] |
+| Clear stamp | Use Escape with search focused, then on canvas and with the source collapsed. Verify the next click. | [Pass][clear-stamp] | [Pass][clear-stamp] | [Pass][clear-stamp] | [Pass][clear-stamp] | [Pass][clear-stamp] | [Pass][clear-stamp] | [Pass][clear-stamp] | [Pass][clear-stamp] |
+| Pattern grid | Pick corners, slots 47 and 48 and an empty cell. Distinguish choosing for placement from replacing a selected part. | [Pass][pattern-grid] | [Pass][pattern-grid] | [Pass][pattern-grid] | [Pass][pattern-grid] | [Pass][pattern-grid] | [Pass][pattern-grid] | [Pass][pattern-grid] | [Pass][pattern-grid] |
+| Tiles · tile set | Scroll the list, choose a set, then pick a thumbnail. Check the project slot, return to All tile sets and verify the choice stays visible. | [Pass][tiles-tile-set] | [Pass][tiles-tile-set] | [Pass][tiles-tile-set] | [Pass][tiles-tile-set] | [Pass][tiles-tile-set] | [Pass][tiles-tile-set] | [Pass][tiles-tile-set] | [Pass][tiles-tile-set] |
+| Tile borders | Toggle the picker grid independently of the group and canvas grids. | [Pass][tile-borders] | [Pass][tile-borders] | [Pass][tile-borders] | [Pass][tile-borders] | [Pass][tile-borders] | [Pass][tile-borders] | [Pass][tile-borders] | [Pass][tile-borders] |
+| Tile wheel | Reach the last row without moving the inspector or changing the selected pattern. | [Pass][tile-wheel] | [Pass][tile-wheel] | [Pass][tile-wheel] | [Pass][tile-wheel] | [Pass][tile-wheel] | [Pass][tile-wheel] | [Pass][tile-wheel] | [Pass][tile-wheel] |
+| Tile scrollbar | Drag the thumb and page by track. Check the last partial row at minimum size. | [Pass][tile-scrollbar] | [Pass][tile-scrollbar] | [Pass][tile-scrollbar] | [Pass][tile-scrollbar] | [Pass][tile-scrollbar] | [Pass][tile-scrollbar] | [Pass][tile-scrollbar] | [Pass][tile-scrollbar] |
+| Tile zoom | Zoom over a tile with Ctrl or Command and the wheel. Return from Groups and verify the zoom and position. | [Pass][tile-zoom] | [Pass][tile-zoom] | [Pass][tile-zoom] | [Pass][tile-zoom] | [Pass][tile-zoom] | [Pass][tile-zoom] | [Pass][tile-zoom] | [Pass][tile-zoom] |
+| Tile number and enlarged preview | Predict the next part by index and pixels. Compare with Tiles → Sprite and the placed result. | [Pass][tile-number-and-enlarged-preview] | [Pass][tile-number-and-enlarged-preview] | [Pass][tile-number-and-enlarged-preview] | [Pass][tile-number-and-enlarged-preview] | [Pass][tile-number-and-enlarged-preview] | [Pass][tile-number-and-enlarged-preview] | [Pass][tile-number-and-enlarged-preview] | [Pass][tile-number-and-enlarged-preview] |
+| Preview dropdown | Open, toggle closed, click outside, right-click and Escape. No input should pass through to the canvas. | [Pass][preview-dropdown] | [Pass][preview-dropdown] | [Pass][preview-dropdown] | [Pass][preview-dropdown] | [Pass][preview-dropdown] | [Pass][preview-dropdown] | [Pass][preview-dropdown] | [Pass][preview-dropdown] |
+| Preview menu scrolling | Reach a named palette beyond eight rows. Reopen on the current choice without moving the canvas. | [Pass][preview-menu-scrolling] | [Pass][preview-menu-scrolling] | [Pass][preview-menu-scrolling] | [Pass][preview-menu-scrolling] | [Pass][preview-menu-scrolling] | [Pass][preview-menu-scrolling] | [Pass][preview-menu-scrolling] | [Pass][preview-menu-scrolling] |
+| Named preview palette | Check grid, enlarged pattern, composition and swatches. Verify the override does not reassign game colors or leak into animation. | [Pass][named-preview-palette] | [Pass][named-preview-palette] | [Pass][named-preview-palette] | [Pass][named-preview-palette] | [Pass][named-preview-palette] | [Pass][named-preview-palette] | [Pass][named-preview-palette] | [Pass][named-preview-palette] |
+| Map 1 option | Return to following slot 1. Change its assignment in Palettes and check which views follow. | [Pass][map-1-option] | [Pass][map-1-option] | [Pass][map-1-option] | [Pass][map-1-option] | [Pass][map-1-option] | [Pass][map-1-option] | [Pass][map-1-option] | [Pass][map-1-option] |
+| Palette strip | Recognize index 0 as transparent and match the other 15 inks. Verify the strip is not mistaken for an ink editor. | [Pass][palette-strip] | [Pass][palette-strip] | [Pass][palette-strip] | [Pass][palette-strip] | [Pass][palette-strip] | [Pass][palette-strip] | [Pass][palette-strip] | [Pass][palette-strip] |
+
+[sprite-source-header]: ../reviews/sprites/141-sprite-source-header/review.md
+[groups]: ../reviews/sprites/141-groups/review.md
+[tiles]: ../reviews/sprites/141-tiles/review.md
+[groups-tile-set]: ../reviews/sprites/141-groups-tile-set/review.md
+[find-group]: ../reviews/sprites/141-find-group/review.md
+[group-borders]: ../reviews/sprites/141-group-borders/review.md
+[group-wheel]: ../reviews/sprites/141-group-wheel/review.md
+[group-scrollbar]: ../reviews/sprites/141-group-scrollbar/review.md
+[group-zoom]: ../reviews/sprites/141-group-zoom/review.md
+[group-thumbnail]: ../reviews/sprites/141-group-thumbnail/review.md
+[stamp-preview]: ../reviews/sprites/141-stamp-preview/review.md
+[create-from-group]: ../reviews/sprites/141-create-from-group/review.md
+[stamp-group]: ../reviews/sprites/141-stamp-group/review.md
+[clear-stamp]: ../reviews/sprites/141-clear-stamp/review.md
+[pattern-grid]: ../reviews/sprites/141-pattern-grid/review.md
+[tiles-tile-set]: ../reviews/sprites/141-tiles-tile-set/review.md
+[tile-borders]: ../reviews/sprites/141-tile-borders/review.md
+[tile-wheel]: ../reviews/sprites/141-tile-wheel/review.md
+[tile-scrollbar]: ../reviews/sprites/141-tile-scrollbar/review.md
+[tile-zoom]: ../reviews/sprites/141-tile-zoom/review.md
+[tile-number-and-enlarged-preview]: ../reviews/sprites/141-tile-number-and-enlarged-preview/review.md
+[preview-dropdown]: ../reviews/sprites/141-preview-dropdown/review.md
+[preview-menu-scrolling]: ../reviews/sprites/141-preview-menu-scrolling/review.md
+[named-preview-palette]: ../reviews/sprites/141-named-preview-palette/review.md
+[map-1-option]: ../reviews/sprites/141-map-1-option/review.md
+[palette-strip]: ../reviews/sprites/141-palette-strip/review.md
 
 ## M142
 
@@ -150,6 +177,7 @@ Compare selection and drag feedback with Tiles and Map. Check [sprite input](../
 | Snap | Place and move on either side of zero with Snap on and off. Check 8-pixel alignment independently of Grid. | – | – | – | – | – | – | – | – |
 | Add part | Place a repeated pattern on empty canvas, then press and drag a new one. Count one edit. Try parts 64 and 65. | – | – | – | – | – | – | – | – |
 | Select part | Click overlapping parts and an off-grid part with Snap on. Identify the target without inadvertently moving it. | – | – | – | – | – | – | – | – |
+| Select parts | Compare the toolbar and Shift+M with Tiles. Box, toggle and drag a subset. Check the selection after a stamp, Undo, Redo and switching sprites. | – | – | – | – | – | – | – | – |
 | Move part | Drag from a non-corner pixel across zero. Check grab offset, release outside, cancellation, lost focus and one Undo. | – | – | – | – | – | – | – | – |
 | Delete key | Remove only the selected part. Check pointer inside and outside, text focus, no selection and the last remaining part. | – | – | – | – | – | – | – | – |
 | Right-click removal | Right-click the selection, another part and empty space. Can the artist predict and recover what is removed? | – | – | – | – | – | – | – | – |

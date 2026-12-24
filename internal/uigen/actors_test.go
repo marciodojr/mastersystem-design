@@ -25,6 +25,7 @@ func TestActorWorkspaceConfig(t *testing.T) {
 		{"content: sprite_canvas", "content: entity_canvas"},
 		{"component: editor_canvas", "component: unknown"},
 		{"label: Snap", "label: ''"},
+		{"icon: TileSelection", "icon: ''"},
 		{"icon: Magnet", "icon: ''"},
 		{"action: move_pose", "action: set_origin"},
 		{"sections: [Sprite details]", "sections: [Placement, Sprite details]"},

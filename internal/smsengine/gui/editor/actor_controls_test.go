@@ -13,9 +13,9 @@ import (
 )
 
 func TestActorControlOrder(t *testing.T) {
-	w := workspace{}
-	w.Tab = shell.SpritesTab
+	w := workspace{tiles: openGraphicsFixture(t, "gopickuproom").tiles}
 	w.bindEditors()
+	w.Tab = shell.SpritesTab
 	w.Layout(initialWidth, initialHeight)
 	original := actorview.ActorLibrary
 	actorview.ActorLibrary = slices.Clone(original)
@@ -49,7 +49,7 @@ func TestActorControlOrder(t *testing.T) {
 			b := l.ControlBounds(i)
 			area := l.Right
 			switch c.Action {
-			case "snap", "move_pose":
+			case "snap", "move_pose", "select_parts":
 				area = l.Toolbar.Bounds
 			case "fit", "edit":
 				area = l.Canvas.Header

@@ -99,12 +99,22 @@ func (s Sprite) Move(index int, delta image.Point) (Sprite, error) {
 	if index < -1 || index >= len(s.Parts) {
 		return s, fmt.Errorf("select a sprite part")
 	}
-	if delta == (image.Point{}) {
+	mask := ^uint64(0)
+	if index >= 0 {
+		mask = 1 << index
+	}
+	return s.MoveParts(mask, delta)
+}
+
+// MoveParts translates the indicated part indices as one edit. Validate
+// every moved footprint on the copy before returning the new pose.
+func (s Sprite) MoveParts(mask uint64, delta image.Point) (Sprite, error) {
+	if delta == (image.Point{}) || mask == 0 {
 		return s, nil
 	}
 	next := s.Rebased()
 	for i := range next.Parts {
-		if index >= 0 && i != index {
+		if mask&(1<<i) == 0 {
 			continue
 		}
 		p := &next.Parts[i]

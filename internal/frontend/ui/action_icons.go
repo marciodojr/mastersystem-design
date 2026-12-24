@@ -34,6 +34,8 @@ func drawToolbarIcon(screen *ebiten.Image, label string, x, y float32, tint colo
 		vector.StrokeRect(screen, x+left*scale, y+top*scale, width*scale, height*scale, ButtonIconStroke, tint, true)
 	}
 	switch label {
+	case "TileSelection", "PixelSelection", "Sel":
+		DrawSelectionIcon(screen, label, x+ButtonIconSize/2, y+ButtonIconSize/2, tint)
 	case "Magnet":
 		line(1, 1, 1, 7)
 		line(1, 7, 3.5, 11)
@@ -234,4 +236,23 @@ func drawHistoryArrow(screen *ebiten.Image, x, y float32, redo bool, tint color.
 	opts.ColorScale.ScaleWithColor(tint)
 	opts.AntiAlias = true
 	vector.StrokePath(screen, &path, &vector.StrokeOptions{Width: ButtonIconStroke}, &opts)
+}
+
+// DrawSelectionIcon shares the dashed selection tools between Tiles and Sprites.
+func DrawSelectionIcon(s *ebiten.Image, icon string, cx, cy float32, tint color.Color) {
+	x, y := cx-ButtonIconSize/2, cy-ButtonIconSize/2
+	stroke := func(a, b, c, d float32) { vector.StrokeLine(s, x+a, y+b, x+c, y+d, 2, tint, true) }
+	if icon == "PixelSelection" {
+		vector.FillRect(s, x+6, y+6, 6, 6, tint, false)
+	}
+	if icon == "TileSelection" {
+		stroke(9, 2, 9, 16)
+		stroke(2, 9, 16, 9)
+	}
+	for i := float32(0); i < 18; i += 7 {
+		stroke(i, 0, i+4, 0)
+		stroke(i, 18, i+4, 18)
+		stroke(0, i, 0, i+4)
+		stroke(18, i, 18, i+4)
+	}
 }

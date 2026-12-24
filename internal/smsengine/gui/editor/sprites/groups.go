@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"image"
 	"slices"
+	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
@@ -115,6 +116,19 @@ func (w Editor) filterTiles(p tile.Project) {
 		}
 		b.Browser.ResetScroll()
 	}
+}
+
+// TileAvailability uses the same bank resolution for Create and canvas placement.
+// Store the project slot, even when export will use an identical low pattern.
+func (w Editor) TileAvailability() error {
+	slot := w.State.Pattern
+	if slot < 0 {
+		return fmt.Errorf("choose a set with project tiles")
+	}
+	if _, ok := actor.SpriteSlot(w.Graphics().Tiles, slot); !ok {
+		return fmt.Errorf("tile %d needs matching artwork in slots 0–255", slot)
+	}
+	return nil
 }
 
 func (w Editor) sourceIndex() int {
@@ -270,7 +284,7 @@ func (w Editor) HandleSource(cursor image.Point, l actorview.Layout) bool {
 	if source.Groups && source.GroupSearch.Update(w.Face.Source, in, cursor, row.Search.Intersect(l.Clip)) {
 		if query != source.GroupSearch.Query {
 			source.filterGroups()
-			if source.GroupSearch.Query == "" {
+			if strings.TrimSpace(source.GroupSearch.Query) == "" {
 				w.revealSource(grid)
 			} else {
 				s.Browser.ResetScroll()
@@ -298,6 +312,8 @@ func (w Editor) HandleSource(cursor image.Point, l actorview.Layout) bool {
 	if click && cursor.In(grid.Bounds) && cursor.In(grid.Panel) {
 		index := grid.Index(cursor, s.Browser.PickerRow)
 		if index < len(s.filtered) {
+			w.SelectTool(false)
+			w.State.MovePose = false
 			if source.Groups {
 				source.choose(w.Graphics(), s.filtered[index])
 			} else {
@@ -326,6 +342,10 @@ func (w Editor) drawSource(screen *ebiten.Image, l actorview.Layout, p tile.Proj
 		tilePictures(&items, &preview, p)
 		if len(b.filtered) == 0 {
 			label = "No project tiles in this set"
+		} else if err := w.TileAvailability(); err != nil {
+			label = err.Error()
+		} else {
+			label = fmt.Sprintf("Next tile %d · 1 part · 8 × 8 px", items.Selected)
 		}
 	}
 	left, right := groupgrid.PreviewBounds(r.Add(image.Pt(0, previewTop)), previewHeight(l.Right.Dy()))
@@ -372,7 +392,13 @@ func (s *Source) groupPictures(items *groupgrid.Items, preview *groupgrid.Previe
 		}
 		return sources[g.set], g.Bounds()
 	}
-	items.Hint = func(i int) string { return groupgrid.ThumbnailHint(s.name(i), s.choices[i].Bounds()) }
+	items.Hint = func(i int) string {
+		hint := groupgrid.ThumbnailHint(s.name(i), s.choices[i].Bounds())
+		if s.choices[i].PoseOnly {
+			hint += " · Pose only"
+		}
+		return hint
+	}
 	if s.Active() {
 		g := s.choices[s.selected]
 		preview.Name, preview.SetName, preview.Region = g.Name, g.sheet, g.Bounds()
@@ -383,7 +409,10 @@ func (s *Source) groupCost() string {
 	switch {
 	case len(s.choices) == 0:
 		return "Create a group in Tiles or use Tiles here"
-	case len(s.groups.filtered) == 0 && !s.Active():
+	case len(s.groups.filtered) == 0:
+		if s.Active() {
+			return "No matches · selected group retained"
+		}
 		return "No matching groups"
 	case s.err != nil:
 		return s.err.Error()

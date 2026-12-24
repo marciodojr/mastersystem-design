@@ -4,9 +4,11 @@ import (
 	"fmt"
 	"image"
 	"slices"
+	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/actor"
@@ -18,8 +20,11 @@ func (w Editor) EditLibrary(action string) {
 	sprite := editor.SelectedSprite()
 	switch action {
 	case "create", "copy":
-		if action == "create" && !w.Source.Groups && editor.Pattern < 0 {
-			return
+		if action == "create" && !w.Source.Groups {
+			if err := w.TileAvailability(); err != nil {
+				w.Warn(err)
+				return
+			}
 		}
 		id := actorview.NextID("sprite", func(id string) bool { _, ok := editor.Library.Sprite(id); return ok })
 		newSprite := actor.Sprite{ID: id, Name: "New sprite", Parts: []actor.Part{{Tile: editor.Pattern}}}
@@ -43,7 +48,7 @@ func (w Editor) EditLibrary(action string) {
 		}
 		editor.Library.Sprites = append(editor.Library.Sprites, newSprite)
 		editor.Sprite = len(editor.Library.Sprites) - 1
-		editor.Part = -1
+		editor.Part, editor.PartMask = -1, 0
 		editor.Changed()
 	case "rename":
 		if sprite != nil {
@@ -60,7 +65,7 @@ func (w Editor) EditLibrary(action string) {
 		}
 		editor.Sprite = max(0, min(editor.Sprite, len(editor.Library.Sprites)-1))
 
-		editor.Part = -1
+		editor.Part, editor.PartMask = -1, 0
 		editor.Changed()
 	}
 }
@@ -74,10 +79,14 @@ func (w Editor) Click(point image.Point, layout actorview.Layout) bool {
 		w.Source.Picker().Browser.Dragging = false
 		w.Source.Groups = action == "groups"
 		editor.MovePose = false
+		w.SelectTool(false)
 	case "snap":
 		editor.Snap = !editor.Snap
 	case "move_pose":
+		w.SelectTool(false)
 		editor.MovePose = !editor.MovePose
+	case "select_parts":
+		w.SelectTool(!editor.SelectParts)
 	case "fit":
 		editor.Fit = true
 		editor.SpritePan = image.Point{}
@@ -105,8 +114,12 @@ func (w Editor) Render(screen, canvas *ebiten.Image, layout actorview.Layout) {
 	for i, b := range layout.View.Controls {
 		r := layout.ControlBounds(i)
 		switch b.Action {
-		case "snap", "move_pose":
+		case "snap", "move_pose", "select_parts":
 			on := b.Action == "snap" && e.Snap || b.Action == "move_pose" && e.MovePose
+			if b.Action == "select_parts" {
+				on = e.SelectParts
+				b.Hint = interaction.Shortcut("sprite.select_parts").Hint(strings.ReplaceAll(b.Hint, "{toggle}", toggleSelection.Label()))
+			}
 			theme.DrawActionFormat(screen, w.Face.Source, r, ui.IconOnly, b.Label, b.Icon, ui.SelectionState(on, ui.Hovered(screen, r)))
 			ui.Hint(screen, r, b.Hint)
 		case "fit", "edit":
@@ -119,11 +132,11 @@ func (w Editor) Render(screen, canvas *ebiten.Image, layout actorview.Layout) {
 	} else if e.Pattern < 0 {
 		source = "Tiles"
 	}
-	details := ""
-	if sprite != nil {
-		details = actorview.Count(len(sprite.Parts), "part")
+	summary := "Colors"
+	if sprite != nil && layout.Right.Dx() >= 320 {
+		summary = actorview.Count(len(sprite.Parts), "part") + " · Colors"
 	}
-	screen = w.InspectorScreen(screen, layout, [3]string{source, details})
+	screen = w.InspectorScreen(screen, layout, [3]string{source, summary})
 	r := layout.Panels[0].Content
 	if !r.Empty() {
 		// Draw last so the set menu covers the controls beneath it.
@@ -142,15 +155,22 @@ func (w Editor) Render(screen, canvas *ebiten.Image, layout actorview.Layout) {
 	for _, part := range sprite.Parts {
 		unique[part.Tile] = true
 	}
-	theme.DrawCaption(screen, w.Face.Source, image.Rect(r.Min.X, r.Min.Y, r.Max.X, r.Min.Y+22), fmt.Sprintf("%s · %s · %d bytes", details, actorview.Count(len(unique), "pattern"), len(unique)*32))
+	theme.DrawCaption(screen, w.Face.Source, image.Rect(r.Min.X, r.Min.Y, r.Max.X, r.Min.Y+22), fmt.Sprintf("%s · %s · %d bytes", actorview.Count(len(sprite.Parts), "part"), actorview.Count(len(unique), "pattern"), len(unique)*32))
+	label := image.Rect(r.Min.X, r.Min.Y+24, r.Min.X+68, r.Max.Y)
+	theme.DrawCaption(screen, w.Face.Source, label, "Preview")
+	ui.Hint(screen, label, "Preview colors · Choose a palette in the top toolbar")
+	step := min(12, (r.Max.X-label.Max.X)/len(palette))
 	for index, value := range palette {
-		x, y := float32(r.Min.X+index*12), float32(r.Min.Y+28)
+		swatch := image.Rect(0, 0, step-1, 14).Add(image.Pt(label.Max.X+index*step, r.Min.Y+28))
+		x, y := float32(swatch.Min.X), float32(swatch.Min.Y)
 		if index == 0 {
-			vector.StrokeRect(screen, x, y, 11, 14, 1, theme.SecondaryText, false)
-			vector.StrokeLine(screen, x, y+14, x+11, y, 1, theme.SecondaryText, false)
+			ui.Hint(screen, swatch, "Ink 0 · transparent")
+			vector.StrokeRect(screen, x, y, float32(swatch.Dx()), 14, 1, theme.SecondaryText, false)
+			vector.StrokeLine(screen, x, y+14, x+float32(swatch.Dx()), y, 1, theme.SecondaryText, false)
 			continue
 		}
-		vector.FillRect(screen, x, y, 11, 14, tilepreview.Color(value), false)
+		ui.Hint(screen, swatch, fmt.Sprintf("Ink %X · SMS color %d · preview only", index, value))
+		vector.FillRect(screen, x, y, float32(swatch.Dx()), 14, tilepreview.Color(value), false)
 	}
 
 }
@@ -158,7 +178,8 @@ func (w Editor) Render(screen, canvas *ebiten.Image, layout actorview.Layout) {
 var theme = ui.DefaultTheme()
 
 type Editor struct {
-	Source *Source
+	Source      *Source
+	PreviewOpen bool
 	actorview.Host
 }
 

@@ -91,7 +91,7 @@ func TestSpriteGroupWorkflow(t *testing.T) {
 		stamp := center.Add(origin).Add(image.Pt(2*((l.Canvas.Viewport.Dy()-40)/32), 0))
 		importClick(t, w, stamp)
 		expected := append(slices.Clone(original), actor.Part{Tile: 46, X: 16, Y: -8}, actor.Part{Tile: 51, X: 16})
-		if e.Sprite != 2 || !slices.Equal(e.SelectedSprite().Parts, expected) {
+		if e.Sprite != 2 || !slices.Equal(e.SelectedSprite().Parts, expected) || e.Fit || source.Active() || !e.SelectParts || e.PartMask != 3<<len(original) {
 			t.Fatal("stamp", size, e.Sprite, e.SelectedSprite().Parts)
 		}
 		w.restore(false)
@@ -105,13 +105,23 @@ func TestSpriteGroupWorkflow(t *testing.T) {
 		if err := w.requestClose(); err != nil || w.Dialog != shell.CloseDialog {
 			t.Fatal("missing close prompt", err)
 		}
-		if err := w.dispatch(interaction.Input{Keys: []string{"Escape"}}); err != nil || w.Dialog != shell.NoDialog || source.Name() != "South 1" || !source.Groups {
+		if err := w.dispatch(interaction.Input{Keys: []string{"Escape"}}); err != nil || w.Dialog != shell.NoDialog || source.Active() || !source.Groups {
 			t.Fatal("cancel close lost the source", err)
 		}
 		// The same group on its own has no placeholder and has a separate part list.
 		count := len(e.Library.Sprites)
+		click(row.Search)
+		if err := w.dispatch(interaction.Input{Text: []rune("South 1")}); err != nil {
+			t.Fatal(err)
+		}
+		click(grid.Picture(0).Add(grid.Bounds.Min))
+		e.SpritePan = image.Pt(100, 100).Mul(e.Zoom)
 		click(action("create"))
-		if e.Sprite != count || !slices.Equal(e.SelectedSprite().Parts, e.Library.Sprites[1].Parts) {
+		newOrigin, _ := w.actorViewport(l.Canvas, e.Zoom)
+		if !newOrigin.In(l.Canvas.Viewport) {
+			t.Fatal("creation left the new pose outside the viewport")
+		}
+		if e.Sprite != count || source.Active() || !e.SelectParts || e.PartMask != 3 || !slices.Equal(e.SelectedSprite().Parts, e.Library.Sprites[1].Parts) {
 			t.Fatal("create from group", e.SelectedSprite())
 		}
 		w.restore(false)
@@ -122,7 +132,7 @@ func TestSpriteGroupWorkflow(t *testing.T) {
 		w.selectTab(shell.MapTab)
 		w.selectTab(shell.SpritesTab)
 		cards := w.actorCards(w.actorLayout())
-		if !slices.Contains(cards.visible(&e.Browsers[0]), count) || source.Name() != "South 1" {
+		if !slices.Contains(cards.visible(&e.Browsers[0]), count) || source.Active() {
 			t.Fatal("return did not reveal selection")
 		}
 		click(cards.search)
@@ -513,9 +523,9 @@ func TestSpriteFixedBoardControlsAndHistory(t *testing.T) {
 		if !e.Fit || len(l.View.Sections) != 2 || l.View.Sections[1] != "Sprite details" {
 			t.Fatal("not fixed board layout")
 		}
-		bar := []image.Rectangle{w.historyBounds(false).Sub(offset), w.historyBounds(true).Sub(offset), l.GridButton(), control("snap"), control("move_pose")}
+		bar := []image.Rectangle{w.historyBounds(false).Sub(offset), w.historyBounds(true).Sub(offset), l.GridButton(), control("snap"), control("move_pose"), control("select_parts")}
 		for i, r := range bar {
-			if r != l.Toolbar.CenteredButton(i, 5) || r.Size() != ui.IconOnly.Size() {
+			if r != l.Toolbar.CenteredButton(i, actorview.SpriteToolbarCount) || r.Size() != ui.IconOnly.Size() {
 				t.Fatal("toolbar", size, i, r)
 			}
 		}

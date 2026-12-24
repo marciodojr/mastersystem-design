@@ -311,6 +311,8 @@ func (w *workspace) cancelActorNavigation() {
 }
 
 func (w *workspace) deactivateActors() {
+	w.palettes.Menu = 0
+	w.actors.PreviewPalette = 0
 	w.actors.Playing = false
 	w.actors.Dragging = false
 	w.blurActorSearch()

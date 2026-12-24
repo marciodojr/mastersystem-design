@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"image"
 	"strings"
+	"time"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
@@ -137,8 +138,9 @@ func (w *workspace) updateActors(cursor image.Point) {
 		if w.spriteEditor().HandleSetMenu(cursor, layout) {
 			return
 		}
-		// Hovering over the overview must not steal keys from a focused search.
-		if (!w.actorSearching() || wheel != 0 || w.Events.WheelX != 0) && w.spriteEditor().Navigate(cursor, layout) {
+		// A hovered overview must not swallow Escape or focused search input.
+		navigate := !w.actorSearching() || wheel != 0 || w.Events.WheelX != 0
+		if navigate && !w.Events.Pressed("cancel") && !w.Events.Pressed("sprite.select_parts") && w.spriteEditor().Navigate(cursor, layout) {
 			return
 		}
 	}
@@ -201,6 +203,7 @@ func (w *workspace) updateActors(cursor image.Point) {
 			for i := range 2 {
 				if cursor.In(ui.ToolButtonBounds(layout.List, i)) && editor.AnimationMode != (i == 1) {
 					editor.AnimationMode = i == 1
+					editor.PreviewPalette = 0
 					editor.Playing = false
 					editor.Dragging = false
 					editor.MovePose = false
@@ -213,8 +216,15 @@ func (w *workspace) updateActors(cursor image.Point) {
 		if w.handleActorBrowser(cursor, layout) {
 			return
 		}
-		if !editor.AnimationMode && w.spriteEditor().HandleSource(cursor, layout) {
-			return
+		if !editor.AnimationMode {
+			tool := w.spriteEditor()
+			if tool.HandleSource(cursor, layout) {
+				return
+			}
+			if w.Events.Pressed("sprite.select_parts") {
+				tool.SelectTool(!editor.SelectParts)
+				return
+			}
 		}
 		if editor.Inspectors[layout.View.Kind].Handle(layout, w.Events, cursor) {
 			return
@@ -226,7 +236,12 @@ func (w *workspace) updateActors(cursor image.Point) {
 			return
 		}
 	}
+	stamp := clicked && layout.View.Kind == actorview.Sprite && w.spriteSource.Groups && cursor.In(layout.Canvas.Viewport)
+	before := editor.EditRevision
 	w.actorTool().Handle(cursor, layout, clicked)
+	if stamp && editor.EditRevision != before {
+		w.dismissClick.Start(time.Now(), w.Events.Cursor)
+	}
 	if editor.Field != "" {
 		editor.InputField.Focus(editor.Input)
 	}
@@ -303,6 +318,8 @@ func (w *workspace) drawActors(screen *ebiten.Image) {
 		}
 		if e.MovePose && e.SelectedSprite() != nil {
 			status = "Move pose · Drag any part to move all parts"
+		} else if e.SelectParts && e.SelectedSprite() != nil {
+			status = w.spriteEditor().SelectionStatus()
 		} else if layout.Groups && e.SelectedSprite() != nil {
 			status = "Choose a group · click empty space to stamp"
 			if w.spriteSource.Active() {
@@ -452,7 +469,7 @@ func (w *workspace) spriteEditor() sprites.Editor {
 	host := w.actorHost()
 	host.Warn = w.warnSprite
 	host.Palette = w.spritePreviewColors
-	return sprites.Editor{Host: host, Source: &w.spriteSource}
+	return sprites.Editor{Host: host, Source: &w.spriteSource, PreviewOpen: w.palettes.Menu != 0}
 }
 
 func (w *workspace) animationEditor() animations.Editor {

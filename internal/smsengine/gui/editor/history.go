@@ -111,6 +111,7 @@ func (w projectState) Capture(k history.Kind) *history.Checkpoint {
 		c.Actors = history.CloneActors(w.actors.Library)
 		c.ActorPosition = w.actors.Versions.Position()
 		c.Sprite, c.Part = w.actors.Sprite, w.actors.Part
+		c.PartMask = w.actors.PartMask
 		c.Animation, c.Frame = w.actors.Animation, w.actors.Frame
 	default:
 		return nil
@@ -193,6 +194,10 @@ func (w projectState) PrepareRestore(k history.Kind, target, expected history.Ch
 					e.RevealFrame = true
 				}
 				e.Sprite, e.Part = target.Sprite, target.Part
+				e.PartMask = target.PartMask
+				if e.PartMask != 0 {
+					w.spriteEditor().SelectTool(true)
+				}
 				e.Animation, e.Frame = target.Animation, target.Frame
 				e.PreviewTicks, e.Playing = 0, false
 				for i := range e.Browsers {

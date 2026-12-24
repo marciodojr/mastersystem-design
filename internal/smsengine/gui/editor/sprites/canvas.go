@@ -124,8 +124,8 @@ func (w Editor) placement(s actor.Sprite, point image.Point) (actor.Sprite, []ac
 		}
 		result, err = s.Stamp(parts, point)
 	} else {
-		if w.State.Pattern < 0 {
-			return s, nil, fmt.Errorf("choose a set with project tiles")
+		if err := w.TileAvailability(); err != nil {
+			return s, nil, err
 		}
 		parts = []actor.Part{{Tile: w.State.Pattern}}
 		result, err = s.AddPart(w.State.Pattern, point)
@@ -146,6 +146,10 @@ func (w Editor) movement(s actor.Sprite, point image.Point) (actor.Sprite, image
 	delta := point.Sub(e.Grab)
 	if e.Snap {
 		delta = image.Pt(int(math.Round(float64(delta.X)/8))*8, int(math.Round(float64(delta.Y)/8))*8)
+	}
+	if e.SelectParts {
+		next, err := s.MoveParts(e.PartMask, delta)
+		return next, delta, err
 	}
 	index := e.Part
 	if e.MovePose {
@@ -170,7 +174,7 @@ func (w Editor) Handle(cursor image.Point, layout actorview.Layout, clicked bool
 	p := b.point(cursor)
 	in := w.Events
 	if e.Dragging {
-		if in.Pressed("cancel") || in.Right.Clicked {
+		if in.CancelGesture(toggleSelection) || in.Right.Clicked {
 			e.Dragging = false
 			return
 		}
@@ -181,8 +185,13 @@ func (w Editor) Handle(cursor image.Point, layout actorview.Layout, clicked bool
 		if !cursor.In(b.view) || cursor.In(b.overview) {
 			return
 		}
+		if e.BoxDrag {
+			_, mask := w.boxSelection(s, p)
+			w.setSelection(mask)
+			return
+		}
 		if e.Part < 0 {
-			w.place(s, p)
+			w.place(s, p, layout.Canvas)
 			return
 		}
 		next, delta, err := w.movement(*s, p)
@@ -196,21 +205,35 @@ func (w Editor) Handle(cursor image.Point, layout actorview.Layout, clicked bool
 		}
 		return
 	}
+	if e.SelectParts && in.Pressed("cancel") {
+		w.setSelection(0)
+		return
+	}
 	if !cursor.In(b.view) || cursor.In(b.overview) {
 		return
 	}
 	if clicked {
+		e.BoxDrag = false
+		if e.SelectParts && w.beginSelection(s, p) {
+			return
+		}
 		if i := partAt(s, p); i >= 0 {
 			e.Part, e.Grab, e.Dragging = i, p, true
 		} else if !e.MovePose {
 			if w.Source.Groups {
-				w.place(s, p)
+				w.place(s, p, layout.Canvas)
 			} else if _, _, err := w.placement(*s, p); err != nil {
 				w.Warn(err)
 			} else {
 				// An empty tile press can be dragged before committing on release.
 				e.Part, e.Dragging = -1, true
 			}
+		}
+		return
+	}
+	if e.SelectParts {
+		if in.Pressed("sprite.delete_part") {
+			w.deleteSelection(s)
 		}
 		return
 	}
@@ -221,7 +244,7 @@ func (w Editor) Handle(cursor image.Point, layout actorview.Layout, clicked bool
 	}
 }
 
-func (w Editor) place(s *actor.Sprite, p image.Point) {
+func (w Editor) place(s *actor.Sprite, p image.Point, panel ui.CanvasPanel) {
 	next, _, err := w.placement(*s, p)
 	if err != nil {
 		w.Warn(err)
@@ -229,6 +252,9 @@ func (w Editor) place(s *actor.Sprite, p image.Point) {
 	}
 	w.State.Part = len(s.Parts)
 	*s = next
+	if w.Source.Groups {
+		w.EditPlaced(panel, w.State.Part)
+	}
 	w.State.Changed()
 }
 
@@ -241,6 +267,9 @@ func (w Editor) CanvasStatus(panel ui.CanvasPanel, fallback string) string {
 	}
 	point := b.point(w.Cursor)
 	i := partAt(s, point)
+	if e.Dragging && e.BoxDrag || e.SelectParts && !e.Dragging && i < 0 {
+		return w.SelectionStatus()
+	}
 	shown := *s
 	if e.Dragging && e.Part < 0 {
 		next, _, err := w.placement(*s, point)
@@ -274,7 +303,7 @@ func outline(dst *ebiten.Image, r image.Rectangle, c color.Color) {
 
 func (w Editor) showPlacement(b board, s *actor.Sprite, point image.Point) bool {
 	e := w.State
-	return !e.MovePose && e.Field == "" && !w.Source.Picker().Filter.Open &&
+	return !w.PreviewOpen && !e.SelectParts && !e.MovePose && e.Field == "" && !w.Source.Picker().Filter.Open &&
 		!e.CanvasPan.Active() && !e.CanvasScroll.Dragging() && !w.Events.Held("canvas.pan") &&
 		w.Cursor.In(b.view) && !w.Cursor.In(b.overview) && (e.Dragging || partAt(s, point) < 0) &&
 		(!w.Source.Groups || w.Source.Active())
@@ -322,12 +351,12 @@ func (w Editor) drawBoard(dst *ebiten.Image, b board, graphics tile.Project, pal
 		point := b.point(w.Cursor)
 		var trial []actor.Part
 		var err error
-		if e.Dragging && e.Part >= 0 {
+		if e.Dragging && !e.BoxDrag && e.Part >= 0 {
 			var delta image.Point
 			pose, delta, err = w.movement(*s, point)
 			if err != nil {
 				for i, p := range s.Parts {
-					if e.MovePose || i == e.Part {
+					if e.MovePose || i == e.Part || e.PartMask&(1<<i) != 0 {
 						at := s.Offset(p).Add(delta)
 						trial = append(trial, actor.Part{Tile: p.Tile, X: at.X, Y: at.Y})
 					}
@@ -336,9 +365,12 @@ func (w Editor) drawBoard(dst *ebiten.Image, b board, graphics tile.Project, pal
 		} else if w.showPlacement(b, s, point) {
 			var result actor.Sprite
 			result, trial, err = w.placement(*s, point)
+			if err == nil && !w.Source.Groups {
+				ui.Hint(dst, b.view, fmt.Sprintf("Add tile %d · 1 part", e.Pattern))
+			}
 			if err == nil && w.Source.Groups {
 				peak := actor.PeakParts(result.Parts)
-				hint := fmt.Sprintf("Stamp %s · %d parts total · peak %d per scanline", w.Source.Name(), len(result.Parts), peak)
+				hint := fmt.Sprintf("Stamp %s · bottom left · %d parts total · peak %d per scanline", w.Source.Name(), len(result.Parts), peak)
 				if peak > 8 {
 					hint += " · exceeds 8 per scanline"
 				}
@@ -351,6 +383,9 @@ func (w Editor) drawBoard(dst *ebiten.Image, b board, graphics tile.Project, pal
 				edge = theme.Text
 			}
 			draw(p, pose.Offset(p), edge)
+		}
+		if e.SelectParts {
+			w.drawSelection(dst, b, pose, point)
 		}
 		tint := theme.Focus
 		if err != nil {
