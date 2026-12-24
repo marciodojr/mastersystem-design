@@ -47,8 +47,8 @@ func definitions() []definition {
 		}, generateWorkspace},
 		{"actors", "actor_workspaces", "internal/smsengine/gui/editor/actorview/actors_config_gen.go", []part{
 			{"sprites.library", "library"},
-			{"sprites.panels.inspector", "title status inspector controls"},
-			{"animations.panels.inspector", "title status inspector controls"},
+			{"sprites.panels.inspector", "title status inspector sections search mode_hint group_search controls"},
+			{"animations.panels.inspector", "title status inspector sections search mode_hint controls"},
 			{"entities.panels.inspector", "title status inspector controls"},
 		}, generateActors},
 		{"session", "session_views", "internal/smsengine/gui/editor/shell/session_config_gen.go", []part{

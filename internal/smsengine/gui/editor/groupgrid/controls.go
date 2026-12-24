@@ -76,6 +76,7 @@ func (b *Browser) DrawPreview(screen *ebiten.Image, theme ui.Theme, face *text.G
 	at := image.Pt(textArea.Min.X, textArea.Min.Y+(textArea.Dy()-60)/2)
 	if p.Region.Empty() {
 		b.lastPreview = Preview{}
+		at.Y = max(info.Min.Y, at.Y)
 		ui.DrawButtonLabel(screen, face, "Select a group", at, theme.SecondaryText)
 		return
 	}
@@ -113,9 +114,14 @@ func (b *Browser) DrawPreview(screen *ebiten.Image, theme ui.Theme, face *text.G
 	font := &text.GoTextFace{Source: face, Size: ui.ButtonFontSize}
 	labels := []string{p.Name, p.SetName, detail}
 	// Tiles can reserve the bottom of the info column for pose controls.
-	if info.Dy() < PreviewHeight && !p.Compare {
+	spacing := 21
+	if info.Dy() < 54 && !p.Compare {
 		labels = []string{p.Name, detail}
 		at.Y = info.Min.Y
+		spacing = min(spacing, info.Dy()/2)
+	} else if info.Dy() < 60 {
+		at.Y = info.Min.Y
+		spacing = info.Dy() / 3
 	}
 	for i, label := range labels {
 		tint := theme.SecondaryText
@@ -128,7 +134,7 @@ func (b *Browser) DrawPreview(screen *ebiten.Image, theme ui.Theme, face *text.G
 		if i == 0 {
 			tint = theme.Text
 		}
-		ui.DrawButtonLabel(screen, face, ui.ShortLabel(font, label, textArea.Dx()), at.Add(image.Pt(0, 21*i)), tint)
+		ui.DrawButtonLabel(screen, face, ui.ShortLabel(font, label, textArea.Dx()), at.Add(image.Pt(0, spacing*i)), tint)
 	}
 	if p.Compare {
 		dimensions += " · Click to compare artwork and game colors"

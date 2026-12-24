@@ -1,0 +1,187 @@
+# Sprites control checklist
+
+[v1.22.0 roadmap](../roadmaps/v1.22.0.md) · [Review procedure](../roadmaps/v1.22.0.md#how-to-review-a-control) · [Inventory and open findings](../reviews/sprites/139-inventory/review.md)
+
+The first nine rows cover navigation, inspector scrolling, floating labels, shared history and Save after the [redesign](../reviews/sprites/139-sprites-tab/left-rail.md#desktop-checks). The linked files retain their original failures and scripted retests. Unaided artist observations remain separate. Each row starts a separate review. **Standard** compares the control with a named workspace reference; **Use** checks that an artist can complete the stated task and predict the result. A justified difference can pass Standard without copying another workspace. **Calls** and **Imports** cover the runtime and package diagrams. Replace each dash (not reviewed) with a linked Pass, Partial or Fail. Only eight passes close a row. Initial probes are leads, not completed reviews.
+
+Exercise every applicable route in the record, including shortcuts, repeated values, transient fields, empty and unavailable states. Check shared controls in **both** modes. For view-only actions and readouts, perform the lifecycle on the edit they help make. For a failed or blocked action, verify no mutation, correct the cause and repeat successfully. Add a row if a new control appears.
+
+## M139
+
+Compare the [shell actions](../../internal/smsengine/gui/editor/shell/ui/actions.yaml), [shortcuts](../../internal/smsengine/gui/editor/shell/ui/shortcuts.yaml), [folder browser](../../internal/smsengine/gui/editor/file_browser.go) and [dialogs](../../internal/smsengine/gui/editor/shell/ui/dialogs.yaml) with [Tiles](tiles-control-checklist.md#m114). Start with a saved Pickup Room A and a different project B.
+
+| Control | Task and observable result | Standard | Use | Undo | Redo | Save | Discard | Calls | Imports |
+|---|---|---|---|---|---|---|---|---|---|
+| Sprites tab | Return from Tiles and Map. Identify the mode, asset and selection before editing. | [Pass][sprites-tab] | [Pass][sprites-tab] | [Pass][sprites-tab] | [Pass][sprites-tab] | [Pass][sprites-tab] | [Pass][sprites-tab] | [Pass][sprites-tab] | [Pass][sprites-tab] |
+| Animations switch | Find the timeline from a selected pose. Check icon, label, pending input and which pose will supply a frame. | [Pass][animations-switch] | [Pass][animations-switch] | [Pass][animations-switch] | [Pass][animations-switch] | [Pass][animations-switch] | [Pass][animations-switch] | [Pass][animations-switch] | [Pass][animations-switch] |
+| Sprites switch | Return during preview. Check the destination icon, selected pose, viewport and play state. | [Pass][sprites-switch] | [Pass][sprites-switch] | [Pass][sprites-switch] | [Pass][sprites-switch] | [Pass][sprites-switch] | [Pass][sprites-switch] | [Pass][sprites-switch] | [Pass][sprites-switch] |
+| Inspector wheel | Open all sections and reach the last one. Check routing over thumbnails and the timeline. | [Pass][inspector-wheel] | [Pass][inspector-wheel] | [Pass][inspector-wheel] | [Pass][inspector-wheel] | [Pass][inspector-wheel] | [Pass][inspector-wheel] | [Pass][inspector-wheel] | [Pass][inspector-wheel] |
+| Inspector scrollbar | Drag and page by track. Verify clipped controls cannot receive input outside the inspector. | [Pass][inspector-scrollbar] | [Pass][inspector-scrollbar] | [Pass][inspector-scrollbar] | [Pass][inspector-scrollbar] | [Pass][inspector-scrollbar] | [Pass][inspector-scrollbar] | [Pass][inspector-scrollbar] | [Pass][inspector-scrollbar] |
+| Floating labels | Identify each icon and truncated name. Check disabled reasons, shortcut hints, one label at a time and dismissal during drag or dialog. | [Pass][floating-labels] | [Pass][floating-labels] | [Pass][floating-labels] | [Pass][floating-labels] | [Pass][floating-labels] | [Pass][floating-labels] | [Pass][floating-labels] | [Pass][floating-labels] |
+| Undo | Reverse a drag and a frame edit in order across modes. Compare the button and Ctrl+Z; check empty history and text focus. | [Pass][undo] | [Pass][undo] | [Pass][undo] | [Pass][undo] | [Pass][undo] | [Pass][undo] | [Pass][undo] | [Pass][undo] |
+| Redo | Compare the button, Ctrl+Shift+Z and Ctrl+Y. Make a different edit after Undo; old Redo must disappear. | [Pass][redo] | [Pass][redo] | [Pass][redo] | [Pass][redo] | [Pass][redo] | [Pass][redo] | [Pass][redo] | [Pass][redo] |
+| Save | Compare Ctrl+S and the button. Check clean, dirty, repeat, failed write, retry and crossing the save point. | [Pass][save] | [Pass][save] | [Pass][save] | [Pass][save] | [Pass][save] | [Pass][save] | [Pass][save] | [Pass][save] |
+| Open folder | Pick B from dirty A. Compare native and built-in selection and cancellation without losing the pose. | – | – | – | – | – | – | – | – |
+| Folder list | Browse and scroll nested directories with pointer and keyboard. Navigation alone must not replace A. | – | – | – | – | – | – | – | – |
+| Up | Ascend one directory and try the root. Keep the unsaved animation. | – | – | – | – | – | – | – | – |
+| Browser Open folder | Open the displayed directory, not the focused child. Check the replacement prompt and destination. | – | – | – | – | – | – | – | – |
+| Browser Cancel | Cancel from a nested directory with the button or Escape. Keep the selected pose and unsaved edits. | – | – | – | – | – | – | – | – |
+| Enter path | Switch from browsing to typing, including recovery after an invalid destination. | – | – | – | – | – | – | – | – |
+| Project folder field | Edit and paste a path. Text shortcuts must not alter the selected part or history. | – | – | – | – | – | – | – | – |
+| Open confirmation | Try Open and Enter with valid, empty and invalid paths; confirm the intended destination. | – | – | – | – | – | – | – | – |
+| Path dialog Cancel | Escape or cancel after typing a different path. Keep the prior project and history. | – | – | – | – | – | – | – | – |
+| Replacement Cancel | Decline the discard prompt after picking or typing B. Check the correct return target and keep A editable. | – | – | – | – | – | – | – | – |
+| Replacement Discard changes | Open B, reopen A and compare the last saved pose and animation. | – | – | – | – | – | – | – | – |
+| Window close | Compare clean, pending field and committed unsaved edit states. Inspect the prompt. | – | – | – | – | – | – | – | – |
+| Close Cancel | Keep the unsaved pose, then undo it. Check Escape as well as the button. | – | – | – | – | – | – | – | – |
+| Close Discard changes | Restart A. Verify only the saved data returns and B is untouched. | – | – | – | – | – | – | – | – |
+
+[sprites-tab]: ../reviews/sprites/139-sprites-tab/review.md
+[animations-switch]: ../reviews/sprites/139-animations-switch/review.md
+[sprites-switch]: ../reviews/sprites/139-sprites-switch/review.md
+[inspector-wheel]: ../reviews/sprites/139-inspector-wheel/review.md
+[inspector-scrollbar]: ../reviews/sprites/139-inspector-scrollbar/review.md
+[floating-labels]: ../reviews/sprites/139-floating-labels/review.md
+[undo]: ../reviews/sprites/139-undo/review.md
+[redo]: ../reviews/sprites/139-redo/review.md
+[save]: ../reviews/sprites/139-save/review.md
+
+## M140
+
+Compare the [shared library](../../internal/smsengine/gui/editor/actorview/ui/library.yaml) with Entities and the Tiles project browser. Use long, similar names and distinct parts.
+
+| Control | Task and observable result | Standard | Use | Undo | Redo | Save | Discard | Calls | Imports |
+|---|---|---|---|---|---|---|---|---|---|
+| Find sprite | Filter by name without retargeting. Compare an empty library with no matches, disabled actions, Esc and clearing the search. | – | – | – | – | – | – | – | – |
+| Sprite browser resize | Drag the handle to reveal another row. Check limits and selection after resizing the window. | – | – | – | – | – | – | – | – |
+| Sprite browser scrollbar | Reach the last card by thumb and track. Switch workspaces and return to a visible selection. | – | – | – | – | – | – | – | – |
+| Sprite card | Distinguish two truncated names, select the intended pose and clear stale part selection. | – | – | – | – | – | – | – | – |
+| Sprite browser wheel | Reach the first and last rows without moving the canvas. Check visibility after copy and delete. | – | – | – | – | – | – | – | – |
+| Create sprite | Start empty and with a selected pattern. Identify the initial 8 × 8 part before adding another. | – | – | – | – | – | – | – | – |
+| Copy sprite | Duplicate a multi-part pose. Move one part, then use Move pose to realign the copy without changing the original. | – | – | – | – | – | – | – | – |
+| Rename sprite | Open the name field on a referenced sprite. Check the target and that opening alone does not commit. | – | – | – | – | – | – | – | – |
+| Sprite name field | Select, paste, edit, cancel, reject blank and confirm a long name. Check references by ID, not caption. | – | – | – | – | – | – | – | – |
+| Delete sprite | Remove an unused pose. Try one used by a frame and one used directly by an entity. Check the reason and recovery. | – | – | – | – | – | – | – | – |
+
+## M141
+
+Compare [pattern selection](../../internal/smsengine/gui/editor/sprites/editor.go) with the Map picker, and the [preview menu](../../internal/smsengine/gui/editor/sprite_palette.go) with Map and Palettes. Use more than 48 patterns and a partial final row.
+
+| Control | Task and observable result | Standard | Use | Undo | Redo | Save | Discard | Calls | Imports |
+|---|---|---|---|---|---|---|---|---|---|
+| Sprite source header | Collapse the picker and identify the active source. Return after changing modes and resizing. | – | – | – | – | – | – | – | – |
+| Groups | Switch from a single tile to named groups without editing the selected pose. Try a project with no groups. | – | – | – | – | – | – | – | – |
+| Tiles | Switch back to the same pattern, tile set and scroll position. Confirm a click adds only one part. | – | – | – | – | – | – | – | – |
+| Groups · tile set | Choose a set with no groups, then one with poses. Check that an unrelated stamp is cleared and Esc closes the list. | – | – | – | – | – | – | – | – |
+| Find group | Match only group names in the chosen set. Clear the query and check the selection comes back into view. | – | – | – | – | – | – | – | – |
+| Group borders | Compare with the Map Grid toggle beside search. Keep canvas Grid independent. | – | – | – | – | – | – | – | – |
+| Group wheel | Scroll to the last group. Confirm that the inspector and canvas do not move while scrolling the grid. | – | – | – | – | – | – | – | – |
+| Group scrollbar | Use thumb and track to reach hidden groups in the compact picker. | – | – | – | – | – | – | – | – |
+| Group zoom | Zoom at a picture with Ctrl or Command and the wheel. Check the anchor and canvas zoom. | – | – | – | – | – | – | – | – |
+| Group thumbnail | Choose similarly named groups in different sets, including Pose only. Compare dimensions and transparent margins with Tiles. | – | – | – | – | – | – | – | – |
+| Stamp preview | Check gaps, orientation, peak scanline and total cost with existing parts. Hover on an invalid destination. | – | – | – | – | – | – | – | – |
+| Create from group | Use + with and without a valid selection. Check the anchor, starter part, saved references and later group edits. | – | – | – | – | – | – | – | – |
+| Stamp group | Place twice, undo one stamp, adjust a part. Reject overlap, unsupported artwork, invalid offsets and part 65 without partial edits. | – | – | – | – | – | – | – | – |
+| Clear stamp | Use Escape with search focused, then on canvas and with the source collapsed. Verify the next click. | – | – | – | – | – | – | – | – |
+| Pattern grid | Pick corners, slots 47 and 48 and an empty cell. Distinguish choosing for placement from replacing a selected part. | – | – | – | – | – | – | – | – |
+| Tiles · tile set | Scroll the list, choose a set, then pick a thumbnail. Check the project slot, return to All tile sets and verify the choice stays visible. | – | – | – | – | – | – | – | – |
+| Tile borders | Toggle the picker grid independently of the group and canvas grids. | – | – | – | – | – | – | – | – |
+| Tile wheel | Reach the last row without moving the inspector or changing the selected pattern. | – | – | – | – | – | – | – | – |
+| Tile scrollbar | Drag the thumb and page by track. Check the last partial row at minimum size. | – | – | – | – | – | – | – | – |
+| Tile zoom | Zoom over a tile with Ctrl or Command and the wheel. Return from Groups and verify the zoom and position. | – | – | – | – | – | – | – | – |
+| Tile number and enlarged preview | Predict the next part by index and pixels. Compare with Tiles → Sprite and the placed result. | – | – | – | – | – | – | – | – |
+| Preview dropdown | Open, toggle closed, click outside, right-click and Escape. No input should pass through to the canvas. | – | – | – | – | – | – | – | – |
+| Preview menu scrolling | Reach a named palette beyond eight rows. Reopen on the current choice without moving the canvas. | – | – | – | – | – | – | – | – |
+| Named preview palette | Check grid, enlarged pattern, composition and swatches. Verify the override does not reassign game colors or leak into animation. | – | – | – | – | – | – | – | – |
+| Map 1 option | Return to following slot 1. Change its assignment in Palettes and check which views follow. | – | – | – | – | – | – | – | – |
+| Palette strip | Recognize index 0 as transparent and match the other 15 inks. Verify the strip is not mistaken for an ink editor. | – | – | – | – | – | – | – | – |
+
+## M142
+
+Compare both modes with [Map canvas navigation](../guides/smsengine-workspace.md#transform-a-map-cell) and the [shared canvas](../frontend-guide.md#shared-editor-canvas). Use a distant part and a visible anchor.
+
+| Control | Task and observable result | Standard | Use | Undo | Redo | Save | Discard | Calls | Imports |
+|---|---|---|---|---|---|---|---|---|---|
+| Fit | Show the complete 256 × 256 board and both axes without changing the pose. | – | – | – | – | – | – | – | – |
+| Edit | Zoom back to the fixed anchor after panning away. | – | – | – | – | – | – | – | – |
+| Overview | Click near every corner and check that the last full tile is reachable without placing a part. | – | – | – | – | – | – | – | – |
+| Grid | Toggle the guides without changing Snap. Check the icon, hit target and independent Entities setting. | – | – | – | – | – | – | – | – |
+| Pointer zoom | Use Ctrl/Command+wheel from 1× to 8× and back. Keep the intended pixel under the pointer where bounds permit. | – | – | – | – | – | – | – | – |
+| Vertical wheel | Reveal a part above the anchor, then reach both limits. Check routing over the list and open menu. | – | – | – | – | – | – | – | – |
+| Horizontal wheel | Shift+wheel to a negative X position. Check bounds and no vertical drift. | – | – | – | – | – | – | – | – |
+| Horizontal scrollbar | Click track and drag thumb to each end. Release outside without placing a part. | – | – | – | – | – | – | – | – |
+| Vertical scrollbar | Repeat vertically. Resize until the axis fits and verify the thumb no longer takes input. | – | – | – | – | – | – | – | – |
+| Middle-button pan | Start over a part, cross the viewport edge and release. Move the view, not the part. | – | – | – | – | – | – | – | – |
+| Space + left drag | Pan from empty space and from a part. Check lost focus, release order and the next ordinary click. | – | – | – | – | – | – | – | – |
+
+## M143
+
+Compare selection and drag feedback with Tiles and Map. Check [sprite input](../../internal/smsengine/gui/editor/sprites/canvas.go), [part removal](../../internal/smsengine/gui/editor/sprites/ui/shortcuts.yaml) and [asset validation](../../internal/romkit/actor/library.go) together.
+
+| Control | Task and observable result | Standard | Use | Undo | Redo | Save | Discard | Calls | Imports |
+|---|---|---|---|---|---|---|---|---|---|
+| Canvas bounds | Stamp across each edge. Accept a top left of 120 and reject 121. Preserve existing overhangs. | – | – | – | – | – | – | – | – |
+| Sprite details header | Check the collapsed count after stamping or removing parts. Reopen for pattern cost and swatches. | – | – | – | – | – | – | – | – |
+| Snap | Place and move on either side of zero with Snap on and off. Check 8-pixel alignment independently of Grid. | – | – | – | – | – | – | – | – |
+| Add part | Place a repeated pattern on empty canvas, then press and drag a new one. Count one edit. Try parts 64 and 65. | – | – | – | – | – | – | – | – |
+| Select part | Click overlapping parts and an off-grid part with Snap on. Identify the target without inadvertently moving it. | – | – | – | – | – | – | – | – |
+| Move part | Drag from a non-corner pixel across zero. Check grab offset, release outside, cancellation, lost focus and one Undo. | – | – | – | – | – | – | – | – |
+| Delete key | Remove only the selected part. Check pointer inside and outside, text focus, no selection and the last remaining part. | – | – | – | – | – | – | – | – |
+| Right-click removal | Right-click the selection, another part and empty space. Can the artist predict and recover what is removed? | – | – | – | – | – | – | – | – |
+| Part offset | Hover over negative, overlapping and unselected parts, then empty space. Verify the read-only footer follows the topmost part and dragging without retargeting selection. | – | – | – | – | – | – | – | – |
+| Move pose | Drag all parts by one delta. Cancel with Escape, reject one part crossing the edge and undo a valid move in one step. | – | – | – | – | – | – | – | – |
+| Sprite origin | Read the anchor below the canvas. Check that the value stays at (0, 0) across parts and cannot be edited by clicking the footer. | – | – | – | – | – | – | – | – |
+| Origin marker | Align two different poses at the same contact point and check the preview does not jump. | – | – | – | – | – | – | – | – |
+| Canvas instructions | Predict click, drag and removal from the status text. Recheck with Move pose enabled and with a field open. | – | – | – | – | – | – | – | – |
+| Dimensions and parts | Compare 8 × 8, spaced and overlapping compositions. Check one part versus multiple and the effect of moving the whole pose. | – | – | – | – | – | – | – | – |
+| Patterns and bytes | Place one pattern twice, then a distinct one. Expect 32 then 64 pattern bytes, not a count of hardware sprite slots. | – | – | – | – | – | – | – | – |
+
+## M144
+
+Compare library actions with M140 and frame actions with the [Sound timeline reference](108-editor-references.md#visual-review). Use distinct sprite names and unequal durations.
+
+| Control | Task and observable result | Standard | Use | Undo | Redo | Save | Discard | Calls | Imports |
+|---|---|---|---|---|---|---|---|---|---|
+| Find animation | Filter by name without retargeting. Compare an empty library with no matches, disabled actions, Esc and clearing the search. | – | – | – | – | – | – | – | – |
+| Animation browser resize | Drag the handle to reveal another row. Check limits and selection after resizing the window. | – | – | – | – | – | – | – | – |
+| Animation browser scrollbar | Reach the last card by thumb and track. Switch workspaces and return to a visible selection. | – | – | – | – | – | – | – | – |
+| Animation card | Switch sequences during playback. Check selected frame, preview position and matching asset. | – | – | – | – | – | – | – | – |
+| Animation browser wheel | Reach the last sequence. Check list position after switching modes and after deletion. | – | – | – | – | – | – | – | – |
+| Create animation | Try without sprites, then start from a known pose. Identify the first frame, initial ticks and Loop state. | – | – | – | – | – | – | – | – |
+| Copy animation | Change the copy's order and timing. Keep the original sequence intact and the intended sprite references shared. | – | – | – | – | – | – | – | – |
+| Rename animation | Target a sequence assigned to a pickup. Check which name is about to change. | – | – | – | – | – | – | – | – |
+| Animation name field | Cancel, reject blank and confirm. Check the entity still references the correct animation. | – | – | – | – | – | – | – | – |
+| Delete animation | Remove a spare copy. Protect a sequence in use and identify the dependent entity. | – | – | – | – | – | – | – | – |
+| Frame editing header | Expand at minimum size. Check duration summary, active frame and playback state on collapse. | – | – | – | – | – | – | – | – |
+| Timeline header | Collapse and reopen a long sequence. Check selected frame, playback and scroll position. | – | – | – | – | – | – | – | – |
+| Timeline row | Choose a middle frame by pose and ticks. Return from first to last in a sequence longer than the inspector. | – | – | – | – | – | – | – | – |
+| Add frame | Start on a middle frame. Predict the new position, source pose and duration. Check the 127-frame and total-tick limits. | – | – | – | – | – | – | – | – |
+| Remove | Delete first, middle and last in separate runs. Try the only remaining frame. Check selection and history. | – | – | – | – | – | – | – | – |
+| Earlier | Move a frame and its duration together. Repeat at the first frame; expect no dirty flag or history. | – | – | – | – | – | – | – | – |
+| Later | Move to the end, then repeat. Check no false edit, hidden selection or lost duration. | – | – | – | – | – | – | – | – |
+| Next frame sprite | Change only the selected frame, wrap the library and try a single available pose. Count steps to reach a distant pose. | – | – | – | – | – | – | – | – |
+
+## M145
+
+Compare [playback and duration](../../internal/smsengine/gui/editor/animations/editor.go) with Sound transport feedback and the [ROMKit timing rules](../../internal/romkit/actor/animation.go). Use two poses lasting 3 and 9 ticks.
+
+| Control | Task and observable result | Standard | Use | Undo | Redo | Save | Discard | Calls | Imports |
+|---|---|---|---|---|---|---|---|---|---|
+| Playback header | Hide transport controls during preview and reopen. Verify Loop summary and playback state. | – | – | – | – | – | – | – | – |
+| Duration | Find the selected frame's current value and unit. Open while paused away from the selection. | – | – | – | – | – | – | – | – |
+| Duration field | Enter, cancel and retry. Reject zero, malformed input and totals above 65,535 ticks. Test the exact limit. | – | – | – | – | – | – | – | – |
+| Loop | Toggle repetition. Inspect ticks 0, 2, 3, 11 and 12: at 12 wrap to the first pose or hold the last. | – | – | – | – | – | – | – | – |
+| Play | Start preview, check the Pause label and distinguish playback from changing the selected frame. | – | – | – | – | – | – | – | – |
+| Pause | Freeze mid-pose, select another frame and resume. Check rapid toggles and that no project edit is recorded. | – | – | – | – | – | – | – | – |
+| Restart | Restart while playing and stopped on frame two. Compare the first visible pose, selection and next Play with the hint. | – | – | – | – | – | – | – | – |
+| Frame preview | Compare anchor, colors and timing with the edited sequence. Switch tabs and return without stale playback or a shifted origin. | – | – | – | – | – | – | – | – |
+
+## M146
+
+These are integration runs, not substitutes for the individual rows. Link each result here.
+
+- [ ] **Artist task.** Build, copy, animate, correct and reopen a pickup without a prescribed click sequence. Record assistance and retest the initial failures at both sizes.
+- [ ] **References.** Assign the animation in Entities, place it in Map and change a shared tile in Tiles. Check live references, tile slot remapping, history invalidation and rejection of conflicting restores.
+- [ ] **Encoding.** Compare part coordinates minus origin, pattern indices, frame IDs and ticks with the [encoder](../../internal/romkit/actor/encode.go). Try a tile above 255 with and without an identical pattern in slots 0–255. Recover from the rejection.
+- [ ] **Game.** Compare Map's initial estimate with playback under priority art, at eight and nine sprites on one scanline and around 64 total slots. Separate game allocation from VDP limits. Check transparency, contact point, timing and collection.
+- [ ] **Regression.** Revisit affected neighbors and close or explicitly track every finding. Link the updated guides, test evidence and validation scope in the [roadmap](../roadmaps/v1.22.0.md#146-from-patterns-to-a-playable-pickup).

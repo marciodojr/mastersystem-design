@@ -129,9 +129,9 @@ func TestWorkspaceLayoutUsesWindowDimensions(t *testing.T) {
 			t.Fatalf("Map body regions do not follow generated order and gap at %v: rail %v, canvas %v, inspector %v",
 				size, layout.Rail, layout.Canvas.Viewport, layout.Sidebar)
 		}
-		if actors.List.Dx() != ui.AssetListWidth || actors.Canvas.Bounds.Min.X-actors.List.Max.X != ui.WorkspacePanelGap ||
+		if actors.List.Dx() != ui.ToolRailWidth || actors.Canvas.Bounds.Min.X-actors.List.Max.X != ui.WorkspacePanelGap ||
 			actors.Right.Min.X-actors.Canvas.Bounds.Max.X != ui.WorkspacePanelGap {
-			t.Fatalf("generated workspace sizing should retain the actor asset list at %v: actors %v, Map %v", size, actors.List, layout.Sidebar)
+			t.Fatalf("generated workspace sizing should align the sprite rail at %v: actors %v, Map %v", size, actors.List, layout.Sidebar)
 		}
 		if layout.Canvas.Viewport.Overlaps(layout.Sidebar) || layout.BrushSection.Min != layout.Clip.Min || layout.BrushSection.Max.Y > layout.Clip.Max.Y+layout.ScrollLimit ||
 			!layout.Picker.In(layout.PickerPanel) || layout.PickerRows != min(ui.GroupGridRows, layout.PickerPanel.Dy()/layout.PickerCell) || layout.PickerColumns != ui.GroupGridColumns ||
@@ -179,7 +179,7 @@ func TestWorkspaceLayoutUsesWindowDimensions(t *testing.T) {
 		if layout.Tool(0).Size() != wantButton {
 			t.Fatal("Map rail lost its labeled geometry")
 		}
-		for _, bounds := range []image.Rectangle{mapeditor.Toolbar.ControlBounds(layout.Toolbar, "grid"), animationSwitch(actors), spriteGridButton(actors)} {
+		for _, bounds := range []image.Rectangle{mapeditor.Toolbar.ControlBounds(layout.Toolbar, "grid"), actors.GridButton()} {
 			if bounds.Size() != ui.IconOnly.Size() {
 				t.Fatalf("editor action has inconsistent size: %v", bounds)
 			}

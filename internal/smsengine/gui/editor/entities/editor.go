@@ -176,7 +176,7 @@ func (w Editor) Render(screen, canvas *ebiten.Image, layout actorview.Layout) {
 	if !w.State.EntityGridHidden {
 		actorview.DrawGrid(canvas, layout.Canvas.Viewport, origin, zoom)
 	}
-	if graphic, ok := w.State.Library.Graphic(*entity, w.State.PreviewTicks); ok {
+	if graphic, ok := w.State.Library.Graphic(*entity, w.State.EntityTicks); ok {
 		sprite := graphic
 		graphics := w.Graphics()
 		top := origin.Sub(image.Pt(sprite.OriginX*zoom, sprite.OriginY*zoom))

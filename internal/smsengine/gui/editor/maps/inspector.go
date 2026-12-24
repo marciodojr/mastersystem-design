@@ -64,7 +64,7 @@ func (w *Editor) layoutInspector(l *Layout) {
 		case "brush":
 			if visual {
 				content := groupgrid.PreviewHeight + 3*inspectorGap + 2*ui.IconOnlyButtonSize + ui.ToolbarButtonGap +
-					2*ui.DropdownTriggerHeight + ui.ToolbarButtonGap + groupgrid.SearchHeight + groupgrid.Gap + groupgrid.MinHeight
+					2*ui.DropdownTriggerHeight + ui.ToolbarButtonGap + groupgrid.SearchHeight + groupgrid.Gap + groupgrid.PreferredHeight(l.Clip.Dx()-2*ui.PanelButtonGap, groupgrid.MinHeight)
 				heights[i] = ui.ExpansionHeight(content, !room.sectionOpen(section))
 			}
 		case "visibility":

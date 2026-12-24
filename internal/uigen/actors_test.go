@@ -12,12 +12,20 @@ func TestActorWorkspaceConfig(t *testing.T) {
 	}
 	for _, change := range [][2]string{
 		{"action: copy", "action: create"},
+		{"icon: Duplicate", "icon: ''"},
+		{"mode_hint: Assemble sprite parts", "mode_hint: ''"},
+		{"group_search: Find group", "group_search: ''"},
+		{"group_search: Find group", "tile_search: Find tile"},
+		{"action: groups", "action: invalid"},
 		{"action: loop", "action: delete"},
 		{"action: hitbox", "action: invalid"},
 		{"active_label: Pause", "active_label: ''"},
 		{"content: sprite_canvas", "content: entity_canvas"},
 		{"component: editor_canvas", "component: unknown"},
 		{"label: Snap", "label: ''"},
+		{"icon: Magnet", "icon: ''"},
+		{"action: move_pose", "action: set_origin"},
+		{"sections: [Sprite details]", "sections: [Placement, Sprite details]"},
 		{"label: Snap", "label: Snap, typo: true"},
 	} {
 		bad := strings.Replace(string(data), change[0], change[1], 1)

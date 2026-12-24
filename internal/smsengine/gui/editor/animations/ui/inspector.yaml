@@ -1,11 +1,14 @@
 title: Animations
+mode_hint: Edit frames and timing
 status: Frame preview
-inspector: Frame animation
+inspector: Playback
+sections: [Frame editing, Timeline]
+search: Find animation
 controls:
   - {action: play, label: Play, active_label: Pause, hint: "Toggle playback of the animation preview"}
   - {action: restart, label: Restart, hint: "Restart the animation from its first frame"}
   - {action: loop, label: Loop, hint: "Toggle repeating playback"}
-  - {action: add, label: Add frame, hint: "Insert a frame into the animation"}
+  - {action: add, label: Add frame, hint: "Append {sprite} as an 8-tick frame"}
   - {action: remove, label: Remove, hint: "Remove the selected frame"}
   - {action: duration, label: Duration, hint: "Edit how long the selected frame lasts"}
   - {action: earlier, label: Earlier, hint: "Move the selected frame one position earlier"}

@@ -89,8 +89,13 @@ func (w *workspace) open(dir string) error {
 	if cfg.ActorLibrary != nil {
 		library = *cfg.ActorLibrary
 	}
-	w.actors = actorview.State{Library: library, Zoom: 4, Part: -1, Snap: true}
+	w.spriteSource.Reset()
+	w.actors = actorview.State{
+		Library: library, Part: -1, Snap: true, Fit: true,
+		Zoom: actorview.DefaultZoom, AnimationZoom: actorview.DefaultZoom,
+	}
 	initialGraphics := w.tiles.Snapshot()
+	w.spriteEditor().RefreshSource(initialGraphics)
 	w.Map.OpenRooms(rooms, initialGraphics)
 	if w.Map.Room.AlternatePalette != nil {
 		w.tiles.SetAlternatePalette(*w.Map.Room.AlternatePalette)
@@ -150,7 +155,11 @@ func (w *workspace) save() error {
 	w.Map.Room.Placement.Release()
 	w.tiles.CommitGesture()
 	w.sound.CommitGesture()
-	w.History.Finish(w.historyKind())
+	// A sprite drag is a preview until release. Save the committed pose
+	// without consuming the checkpoint needed to undo the coming move.
+	if w.Tab != shell.SpritesTab || !w.actors.Dragging {
+		w.History.Finish(w.historyKind())
+	}
 	cfg, err := w.project.ReadConfig()
 	if err != nil {
 		return err

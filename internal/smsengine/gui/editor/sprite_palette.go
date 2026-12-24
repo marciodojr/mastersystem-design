@@ -4,6 +4,7 @@ import (
 	"image"
 
 	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/actorview"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
@@ -26,11 +27,16 @@ func (w *workspace) spritePaletteMenu(screen *ebiten.Image, layout actorview.Lay
 	selected := p.Catalog.Index(w.actors.PreviewPalette) + 1
 	follow := "Map 1 · " + p.Catalog.Assets[p.Catalog.Index(p.Catalog.Slots[1])].Name
 	if screen != nil {
-		label := follow
+		label := "Map 1"
 		if selected > 0 {
 			label = p.Catalog.Assets[selected-1].Name
 		}
-		theme.DrawDropdown(screen, w.Face.Source, menu, "Preview · "+label, p.Menu != 0)
+		caption := "Preview · " + label
+		theme.DrawDropdown(screen, w.Face.Source, menu, w.Short(caption, menu.Trigger().Dx()-42), p.Menu != 0)
+		if selected == 0 {
+			caption = "Preview · " + follow
+		}
+		ui.Hint(screen, menu.Trigger(), caption)
 	} else if click && cursor.In(menu.Trigger()) {
 		if p.Menu == 0 {
 			p.Menu = 1

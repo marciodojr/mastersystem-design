@@ -1,0 +1,284 @@
+package editor
+
+import (
+	"fmt"
+	"image"
+	"slices"
+	"strings"
+
+	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/vector"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/actor"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/actorview"
+)
+
+const cardStride = 58
+
+type actorCards struct {
+	area, search, grip image.Rectangle
+	cols, rows, step   int
+	bar                ui.Scrollbar
+	matches            []int
+	selected           int
+}
+
+func (c actorCards) card(index int) image.Rectangle {
+	at := c.area.Min.Add(image.Pt(index%c.cols*c.step, index/c.cols*cardStride))
+	return image.Rectangle{Min: at, Max: at.Add(image.Pt(c.step-5, 53))}
+}
+
+func (w *workspace) actorCards(l actorview.Layout) actorCards {
+	e := &w.actors
+	b := &e.Browsers[l.View.Kind]
+	r := l.Bottom
+	c := actorCards{area: image.Rect(r.Min.X+9, r.Min.Y+43, r.Max.X-12, r.Max.Y-4),
+		search: image.Rect(157, 8, 347, 38).Add(r.Min),
+		grip:   image.Rect(-36, -4, 36, 6).Add(image.Pt(r.Min.X+r.Dx()/2, r.Min.Y))}
+	c.cols = max(1, c.area.Dx()/178)
+	c.rows = max(1, (c.area.Dy()+5)/cardStride)
+	c.step = c.area.Dx() / c.cols
+	c.selected = e.Sprite
+	query := strings.ToLower(strings.TrimSpace(b.Query))
+	match := func(i int, name string) {
+		if strings.Contains(strings.ToLower(name), query) {
+			c.matches = append(c.matches, i)
+		}
+	}
+	if e.AnimationMode {
+		c.selected = e.Animation
+		for i, a := range e.Library.Animations {
+			match(i, a.Name)
+		}
+	} else {
+		for i, s := range e.Library.Sprites {
+			match(i, s.Name)
+		}
+	}
+	limit := max(0, (len(c.matches)+c.cols-1)/c.cols-c.rows)
+	if b.Reveal || b.LastSize != r.Size() {
+		if i := slices.Index(c.matches, c.selected); i >= 0 {
+			row := i / c.cols
+			b.First = min(row, max(b.First, row-c.rows+1))
+		}
+		b.LastSize = r.Size()
+		b.Reveal = false
+	}
+	b.First = min(limit, max(0, b.First))
+	c.bar = ui.LayoutScrollbar(image.Rect(r.Max.X-12, c.area.Min.Y, r.Max.X-4, c.area.Max.Y), true, c.rows, limit, b.First)
+	return c
+}
+
+func (c actorCards) visible(b *actorview.Browser) []int {
+	start := min(len(c.matches), b.First*c.cols)
+	return c.matches[start:min(len(c.matches), start+c.cols*c.rows)]
+}
+
+func (w *workspace) browserAction(button actorview.Control, c actorCards, b *actorview.Browser) (string, bool) {
+	e := &w.actors
+	action := button.Action
+	noun := "sprite"
+	if e.AnimationMode {
+		noun = "animation"
+	}
+	if action == "create" || action == "copy" {
+		if len(e.Library.Sprites)+len(e.Library.Animations) >= 255 {
+			return "The library already has 255 sprites and animations", false
+		}
+		if e.AnimationMode && len(e.Library.Animations) >= 64 {
+			return "The library already has 64 animations", false
+		}
+	}
+	if action == "create" {
+		if e.AnimationMode {
+			sprite := e.SelectedSprite()
+			if sprite == nil {
+				return "Create a sprite first", false
+			}
+			return "Create animation from " + sprite.Name, true
+		}
+		if !w.spriteSource.Groups && e.Pattern < 0 {
+			return "Choose a set with project tiles", false
+		}
+		if w.spriteSource.Groups {
+			if err := w.spriteSource.Availability(); err != nil {
+				return err.Error(), false
+			}
+			return "Create sprite from " + w.spriteSource.Name(), true
+		}
+		return button.Label + " " + noun, true
+	}
+	if !slices.Contains(c.visible(b), c.selected) {
+		return "Select a visible " + noun + " first", false
+	}
+	return button.Label + " " + noun, true
+}
+
+func (w *workspace) handleActorBrowser(cursor image.Point, l actorview.Layout) bool {
+	e := &w.actors
+	b := &e.Browsers[l.View.Kind]
+	c := w.actorCards(l)
+	in := w.Events
+	query := b.Query
+	if w.Face != nil && b.Search.Update(w.Face.Source, in, cursor, c.search) {
+		if query != b.Query {
+			b.First = 0
+			b.Reveal = b.Query == ""
+		}
+		return true
+	}
+	if !in.Left.Down {
+		b.Resizing = false
+	}
+	if in.Left.Clicked && cursor.In(c.grip) {
+		b.Resizing = true
+		b.Grab = cursor.Y - l.Bottom.Min.Y
+	}
+	if b.Resizing {
+		b.Height = min(l.Bottom.Dy()+l.Right.Dy()-240, max(100, l.Bottom.Max.Y-cursor.Y+b.Grab))
+		return true
+	}
+	offset := image.Pt(0, b.First)
+	if b.Scroll.Update([2]ui.Scrollbar{{}, c.bar}, &offset, cursor, in.Left.Clicked, in.Left.Down) {
+		b.First = offset.Y
+		return true
+	}
+	if !cursor.In(l.Bottom) || in.Pressed("cancel") || w.spriteSource.GroupSearch.Field.Focused() && in.WheelY == 0 {
+		return false
+	}
+	b.Wheel -= in.WheelY
+	b.First += int(b.Wheel)
+	b.Wheel -= float64(int(b.Wheel))
+	if in.Left.Clicked {
+		w.clickActorLibrary(cursor, l)
+	}
+	return true
+}
+
+func (w *workspace) clickCards(point image.Point, l actorview.Layout) {
+	e := &w.actors
+	b := &e.Browsers[l.View.Kind]
+	c := w.actorCards(l)
+	for i, index := range c.visible(b) {
+		if !point.In(c.card(i)) {
+			continue
+		}
+		if e.AnimationMode {
+			if index != e.Animation {
+				e.Animation, e.Frame, e.PreviewTicks = index, 0, 0
+				e.Inspectors[actorview.Animation].ResetScroll()
+			}
+		} else if index != e.Sprite {
+			e.Sprite, e.Part = index, -1
+		}
+		return
+	}
+	for i, button := range actorview.ActorLibrary {
+		if !point.In(actorListAction(l, i)) {
+			continue
+		}
+		if _, ok := w.browserAction(button, c, b); !ok {
+			return
+		}
+		before := e.EditRevision
+		w.actorTool().EditLibrary(button.Action)
+		if e.Field != "" {
+			e.InputField.SelectAll(e.Input)
+		}
+		if e.EditRevision != before {
+			b.Reveal = true
+			if button.Action == "copy" || button.Action == "create" {
+				b.Query = ""
+			}
+			if e.AnimationMode {
+				e.Inspectors[actorview.Animation].ResetScroll()
+			}
+		}
+		return
+	}
+}
+
+func (w *workspace) drawActorBrowser(screen *ebiten.Image, l actorview.Layout) {
+	e := &w.actors
+	b := &e.Browsers[l.View.Kind]
+	c := w.actorCards(l)
+	r := l.Bottom
+	face := w.Face.Source
+	ui.FillRect(screen, r, theme.Panel)
+	ui.FillRect(screen, image.Rect(-25, 2, 25, 5).Add(image.Pt(r.Min.X+r.Dx()/2, r.Min.Y)), theme.Border)
+	ui.CursorTarget(screen, c.grip, ebiten.CursorShapeNSResize)
+	ui.Hint(screen, c.grip, "Drag to resize the project browser")
+	theme.DrawCaption(screen, face, image.Rect(9, 8, 153, 38).Add(r.Min), "Project "+strings.ToLower(l.View.Title))
+	theme.DrawTextInput(screen, face, c.search, b.Field, b.Query, l.View.Search, true)
+	ui.Hint(screen, c.search, "Filter by name · Esc clears the search")
+	items := c.visible(b)
+	status := "No matches"
+	if len(items) > 0 {
+		status = fmt.Sprintf("%d–%d of %d", b.First*c.cols+1, b.First*c.cols+len(items), len(c.matches))
+	}
+	if b.Query != "" && !slices.Contains(c.matches, c.selected) {
+		status += " · selection filtered"
+	}
+	theme.DrawCaption(screen, face, image.Rect(r.Min.X+359, r.Min.Y+8, r.Max.X-170, r.Min.Y+38), status)
+	for i, button := range actorview.ActorLibrary {
+		bounds := actorListAction(l, i)
+		label, enabled := w.browserAction(button, c, b)
+		state := ui.SelectionState(false, ui.Hovered(screen, bounds))
+		if !enabled {
+			state = ui.ButtonDisabled
+		}
+		theme.DrawActionFormat(screen, face, bounds, ui.IconOnly, label, button.Icon, state)
+		ui.Hint(screen, bounds, label)
+	}
+	theme.DrawScrollbar(screen, c.bar)
+	graphics := w.tiles.Snapshot()
+	palette := w.spritePalette(graphics)
+	if !e.AnimationMode {
+		palette = w.spritePreviewColors(graphics)
+	}
+	for i, index := range items {
+		card := c.card(i)
+		fill := theme.Control
+		if index == c.selected {
+			fill = theme.Accent
+		} else if ui.Hovered(screen, card) {
+			fill = theme.Border
+		}
+		ui.FillRect(screen, card, fill)
+		if index == c.selected {
+			vector.StrokeRect(screen, float32(card.Min.X)+.5, float32(card.Min.Y)+.5, float32(card.Dx()-1), float32(card.Dy()-1), 1, theme.Focus, false)
+		}
+		var sp actor.Sprite
+		var name, meta string
+		if e.AnimationMode {
+			a := e.Library.Animations[index]
+			name, meta = a.Name, actorview.Count(len(a.Frames), "frame")+" · "+actorview.Count(int(a.Duration()), "tick")
+			sp, _ = e.Library.Sprite(a.Frames[0].Sprite)
+		} else {
+			sp = e.Library.Sprites[index]
+			size := sp.Bounds().Size()
+			name, meta = sp.Name, fmt.Sprintf("%d × %d · %s", size.X, size.Y, actorview.Count(len(sp.Parts), "part"))
+		}
+		thumb := image.Rect(6, 5, 52, 48).Add(card.Min)
+		ui.FillRect(screen, thumb, theme.Canvas)
+		bounds := sp.Bounds().Add(image.Pt(sp.OriginX, sp.OriginY))
+		size := bounds.Size()
+		if !bounds.Empty() {
+			numerator, denominator := 2, 1
+			for _, dim := range [][2]int{{thumb.Dx(), size.X}, {thumb.Dy(), size.Y}} {
+				if dim[0]*denominator < dim[1]*numerator {
+					numerator, denominator = dim[0], dim[1]
+				}
+			}
+			base := thumb.Min.Add(thumb.Size().Sub(size.Mul(numerator).Div(denominator)).Div(2))
+			for _, p := range sp.Parts {
+				at := image.Pt(p.X, p.Y).Sub(bounds.Min)
+				e.SpritePattern(graphics, p.Tile, palette).DrawScaled(screen, base, at, numerator, denominator)
+			}
+		}
+		theme.DrawCaption(screen, face, image.Rect(59, 3, card.Dx()-2, 25).Add(card.Min), w.Short(name, card.Dx()-61))
+		theme.DrawCaption(screen, face, image.Rect(59, 26, card.Dx()-2, 48).Add(card.Min), meta)
+		ui.Pointer(screen, card)
+		ui.Hint(screen, card, "Select "+name+" · "+meta)
+	}
+}

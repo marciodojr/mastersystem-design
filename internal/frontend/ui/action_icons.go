@@ -34,6 +34,31 @@ func drawToolbarIcon(screen *ebiten.Image, label string, x, y float32, tint colo
 		vector.StrokeRect(screen, x+left*scale, y+top*scale, width*scale, height*scale, ButtonIconStroke, tint, true)
 	}
 	switch label {
+	case "Magnet":
+		line(1, 1, 1, 7)
+		line(1, 7, 3.5, 11)
+		line(3.5, 11, 8.5, 11)
+		line(8.5, 11, 11, 7)
+		line(11, 7, 11, 1)
+		line(1, 1, 4, 1)
+		line(8, 1, 11, 1)
+		line(4, 1, 4, 7)
+		line(4, 7, 5, 8)
+		line(5, 8, 7, 8)
+		line(7, 8, 8, 7)
+		line(8, 7, 8, 1)
+		line(1, 4, 4, 4)
+		line(8, 4, 11, 4)
+	case "Move":
+		line(6, 0, 6, 12)
+		line(0, 6, 12, 6)
+		for _, end := range []float32{0, 12} {
+			inner := end + (6-end)/2
+			line(3, inner, 6, end)
+			line(9, inner, 6, end)
+			line(inner, 3, end, 6)
+			line(inner, 9, end, 6)
+		}
 	case "Import":
 		line(6, 0, 6, 8)
 		line(2.5, 4.5, 6, 8)
@@ -44,6 +69,13 @@ func drawToolbarIcon(screen *ebiten.Image, label string, x, y float32, tint colo
 	case "New":
 		line(0, 6, 12, 6)
 		line(6, 0, 6, 12)
+	case "Pencil":
+		line(0, 12, 1.5, 8)
+		line(1.5, 8, 9.5, 0)
+		line(9.5, 0, 12, 2.5)
+		line(12, 2.5, 4, 10.5)
+		line(4, 10.5, 0, 12)
+		line(7, 2.5, 9.5, 5)
 	case "Duplicate":
 		box(0, 3, 9, 9)
 		line(3, 0, 12, 0)

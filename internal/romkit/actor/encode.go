@@ -7,6 +7,16 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 )
 
+func spriteBank(patterns []tile.Tile) map[tile.Tile]byte {
+	lowPatterns := map[tile.Tile]byte{}
+	for i, pattern := range patterns[:min(len(patterns), 256)] {
+		if _, ok := lowPatterns[pattern]; !ok {
+			lowPatterns[pattern] = byte(i)
+		}
+	}
+	return lowPatterns
+}
+
 // Encode emits the entity records, sprite directory, and compact sprite parts.
 // Index zero denotes an absent reference in both directories.
 func (lib Library) Encode(patterns []tile.Tile) ([]byte, error) {
@@ -42,12 +52,7 @@ func (lib Library) Encode(patterns []tile.Tile) ([]byte, error) {
 	}
 	directory := len(data)
 	data = append(data, make([]byte, spriteCount*2)...)
-	lowPatterns := map[tile.Tile]byte{}
-	for i, pattern := range patterns[:min(len(patterns), 256)] {
-		if _, ok := lowPatterns[pattern]; !ok {
-			lowPatterns[pattern] = byte(i)
-		}
-	}
+	lowPatterns := spriteBank(patterns)
 	for i, sprite := range lib.Sprites {
 		if len(data) > 65535 {
 			return nil, fmt.Errorf("actor library exceeds its 16-bit offset range")

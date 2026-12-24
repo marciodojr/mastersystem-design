@@ -34,6 +34,9 @@ func (w *workspace) startsEdit(clicked bool) bool {
 }
 
 func (w *workspace) historyInputAllowed() bool {
+	if w.Tab == shell.SpritesTab && w.actors.Dragging {
+		return false
+	}
 	return !w.hasTextFocus() || (w.Tab == shell.TilesTab && w.tiles != nil && w.tiles.SearchFocused())
 }
 
@@ -107,6 +110,8 @@ func (w projectState) Capture(k history.Kind) *history.Checkpoint {
 	case history.Sprites, history.Entities:
 		c.Actors = history.CloneActors(w.actors.Library)
 		c.ActorPosition = w.actors.Versions.Position()
+		c.Sprite, c.Part = w.actors.Sprite, w.actors.Part
+		c.Animation, c.Frame = w.actors.Animation, w.actors.Frame
 	default:
 		return nil
 	}
@@ -182,7 +187,20 @@ func (w projectState) PrepareRestore(k history.Kind, target, expected history.Ch
 	case history.Sprites, history.Entities:
 		return func(bool) {
 			w.restoreActors(target)
-			w.actors.Sprite, w.actors.Animation, w.actors.Entity, w.actors.Part = 0, 0, 0, -1
+			if k == history.Sprites {
+				e := &w.actors
+				if e.Animation != target.Animation || e.Frame != target.Frame || !reflect.DeepEqual(target.Actors.Animations, expected.Actors.Animations) {
+					e.RevealFrame = true
+				}
+				e.Sprite, e.Part = target.Sprite, target.Part
+				e.Animation, e.Frame = target.Animation, target.Frame
+				e.PreviewTicks, e.Playing = 0, false
+				for i := range e.Browsers {
+					e.Browsers[i].Reveal = true
+				}
+			} else {
+				w.actors.Entity = 0
+			}
 			w.actors.ListOffset, w.actors.Dragging = 0, false
 			for i := range w.Map.RoomCount() {
 				w.Map.RoomAt(i).ClearHistory()
@@ -213,5 +231,4 @@ func (w projectState) restoreReferences(target, expected history.Checkpoint) {
 		w.restoreActors(target)
 	}
 	w.actors.Pattern = min(w.actors.Pattern, len(target.Tiles.Project.Tiles)-1)
-	w.actors.Page = min(w.actors.Page, w.actors.Pattern/48)
 }

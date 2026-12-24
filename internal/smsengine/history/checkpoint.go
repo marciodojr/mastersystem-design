@@ -32,7 +32,9 @@ type Checkpoint struct {
 	bindings      map[string]string
 	Actors        actor.Library
 	ActorPosition uint64
-	Rooms         []RoomState
+	// Selection indexes refer to this immutable copy of the actor library.
+	Sprite, Part, Animation, Frame int
+	Rooms                          []RoomState
 }
 
 type RoomState struct {

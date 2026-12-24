@@ -24,6 +24,7 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/project"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
 	soundeditor "github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/sound"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/sprites"
 	tileeditor "github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/tiles"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/view"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/history"
@@ -50,6 +51,7 @@ type workspace struct {
 	canvas        *ebiten.Image
 	palettes      palettes.Editor
 	actors        actorview.State
+	spriteSource  sprites.Source
 }
 
 const (
@@ -118,6 +120,10 @@ func (w *workspace) Layout(width, height int) (int, int) {
 }
 
 func (w *workspace) requestClose() error {
+	if w.actors.Dragging {
+		w.actors.Dragging = false
+		w.History.Cancel(w.historyKind())
+	}
 	if w.Dialog.Closing() {
 		return nil
 	}
@@ -145,6 +151,11 @@ func (w *workspace) Update() error {
 	}
 	// The final frame on focus loss must not dispatch editor input.
 	if !ebiten.IsFocused() {
+		w.cancelActorNavigation()
+		if w.actors.Dragging {
+			w.actors.Dragging = false
+			w.History.Cancel(w.historyKind())
+		}
 		if w.tiles != nil && w.tiles.CancelGeneratorStroke() {
 			w.History.Cancel(w.historyKind())
 		}
@@ -198,15 +209,21 @@ func (w *workspace) dispatch(events interaction.Input) error {
 	}
 	// Search is transient. Route Save before the key can reach the query.
 	textFocused := w.hasTextFocus()
-	searchFocused := w.Tab == shell.TilesTab && w.tiles != nil && w.tiles.SearchFocused()
+	searchFocused := w.actorSearching() || w.Tab == shell.TilesTab && w.tiles != nil && w.tiles.SearchFocused()
 	for _, action := range shell.Actions {
-		if textFocused && !(searchFocused && action.Action == "project.save") {
+		if !events.Pressed(interaction.Shortcut(action.Action)) {
 			continue
 		}
-		if events.Pressed(interaction.Shortcut(action.Action)) {
-			w.runShellAction(action)
-			return nil
+		if textFocused && !(searchFocused && action.Action == "project.save") {
+			// A draft owns the keyboard. Explain a blocked Save without
+			// intercepting ordinary typing if Save is bound to a plain key.
+			if action.Action == "project.save" && w.Tab == shell.SpritesTab && w.actors.Field != "" && events.Primary && !events.Alt {
+				w.Logs.Event(slog.LevelInfo, "SPRITES", "Save skipped · Confirm the "+w.actors.Field+" with Enter or cancel with Esc")
+			}
+			continue
 		}
+		w.runShellAction(action)
+		return nil
 	}
 	cursor := w.Events.Cursor
 	clicked := w.Events.Left.Clicked
@@ -279,13 +296,31 @@ func (w *workspace) deactivateEditor() {
 	}
 }
 
-func (w *workspace) deactivateActors() {
-	w.actors.Dragging = false
-	w.actors.GraphicPicker = actorview.Picker{}
+func (w *workspace) cancelActorNavigation() {
+	w.spriteSource.Picker().Browser.Dragging = false
+	for i := range w.actors.Browsers {
+		w.actors.Browsers[i].Resizing = false
+		w.actors.Browsers[i].Scroll = ui.CanvasScroll{}
+		w.actors.Inspectors[i].Drag = ui.CanvasScroll{}
+	}
 	w.actors.CanvasScroll = ui.CanvasScroll{}
 	w.actors.CanvasPan = ui.CanvasPan{}
+}
+
+func (w *workspace) deactivateActors() {
+	w.actors.Playing = false
+	w.actors.Dragging = false
+	w.blurActorSearch()
+	w.spriteSource.Picker().Filter.Open = false
+	w.cancelActorNavigation()
+	w.actors.GraphicPicker = actorview.Picker{}
 	w.actors.ListOffset = 0
-	w.actors.Field = ""
+	// Entities shares the actor tools, but must never receive a Sprites
+	// keystroke or overwrite an unfinished name or duration.
+	if w.Tab == shell.SpritesTab && w.actors.Field != "" {
+		w.actors.SuspendedSpriteDraft = w.actors.Draft
+	}
+	w.actors.Draft = actorview.Draft{}
 }
 
 func (w *workspace) stopSound() {
@@ -295,6 +330,7 @@ func (w *workspace) stopSound() {
 }
 
 func (w *workspace) finish(err error) error {
+	w.spriteSource.Reset()
 	w.cancelFolderPicker()
 	w.closeImport()
 	w.deactivateEditor()
@@ -321,8 +357,12 @@ func (w *workspace) reportSave() {
 		}
 		return
 	}
-	w.Logs.Success("PROJECT", "Project saved", slog.String("name", w.name), slog.String("path", w.project.Manifest))
-	w.Logs.Latest.Footer = "Project saved · " + w.project.Manifest
+	message := "Project saved"
+	if field := w.pendingSpriteField(); field != "" {
+		message = "Saved without pending " + field
+	}
+	w.Logs.Success("PROJECT", message, slog.String("name", w.name), slog.String("path", w.project.Manifest))
+	w.Logs.Latest.Footer = message + " · " + w.project.Manifest
 }
 
 // runQueuedBuild waits for Draw to present progress before compiling.

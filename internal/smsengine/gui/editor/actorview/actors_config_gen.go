@@ -5,33 +5,35 @@ package actorview
 import "github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 
 var ActorLibrary = []Control{
-	{Action: "create", Label: "Create", ActiveLabel: "", Hint: "Create a new entry in this list"},
-	{Action: "copy", Label: "Copy", ActiveLabel: "", Hint: "Create a copy of the selected entry"},
-	{Action: "rename", Label: "Rename", ActiveLabel: "", Hint: "Change the name of the selected entry"},
-	{Action: "delete", Label: "Delete", ActiveLabel: "", Hint: "Delete the selected entry from the project"},
+	{Action: "create", Label: "Create", ActiveLabel: "", Hint: "Create a new entry in this list", Icon: "New"},
+	{Action: "copy", Label: "Copy", ActiveLabel: "", Hint: "Create a copy of the selected entry", Icon: "Duplicate"},
+	{Action: "rename", Label: "Rename", ActiveLabel: "", Hint: "Change the name of the selected entry", Icon: "Pencil"},
+	{Action: "delete", Label: "Delete", ActiveLabel: "", Hint: "Delete the selected entry from the project", Icon: "Delete"},
 }
 
 var SpriteView = Definition{Kind: Sprite,
-	Title: "Sprites", Status: "Click to add · drag to move · {remove} to remove", Inspector: "Sprite patterns",
-	Canvas: ui.EditorCanvas,
+	Title: "Sprites", Status: "Click to add · drag to move · {remove} to remove", Inspector: "Sprite source",
+	Canvas:   ui.EditorCanvas,
+	Sections: []string{"Sprite source", "Sprite details"}, Search: "Find sprite", ModeHint: "Assemble sprite parts", GroupSearch: "Find group",
 	Controls: []Control{
-		{Action: "snap", Label: "Snap", ActiveLabel: "", Hint: "Snap sprite parts to the tile grid"},
-		{Action: "set_origin", Label: "Set origin", ActiveLabel: "", Hint: "Choose a new sprite origin on the canvas"},
-		{Action: "previous", Label: "Previous", ActiveLabel: "", Hint: "Show the previous page of patterns"},
-		{Action: "next", Label: "Next", ActiveLabel: "", Hint: "Show the next page of patterns"},
-		{Action: "offset", Label: "Part offset", ActiveLabel: "", Hint: "Edit the selected part’s horizontal and vertical offsets"},
-		{Action: "origin", Label: "Sprite origin", ActiveLabel: "", Hint: "Enter the coordinates of the sprite origin"},
+		{Action: "groups", Label: "Groups", ActiveLabel: "", Hint: "Stamp a named tile group as editable sprite parts"},
+		{Action: "tiles", Label: "Tiles", ActiveLabel: "", Hint: "Choose a single 8 × 8 pattern"},
+		{Action: "snap", Label: "Snap", ActiveLabel: "", Hint: "Snap · Place on the grid and move in 8 px steps", Icon: "Magnet"},
+		{Action: "move_pose", Label: "Move pose", ActiveLabel: "", Hint: "Move pose · Drag all parts together", Icon: "Move"},
+		{Action: "fit", Label: "Fit", ActiveLabel: "", Hint: "Show the entire 256 × 256 canvas"},
+		{Action: "edit", Label: "Edit", ActiveLabel: "", Hint: "Zoom in and center on the origin"},
 	},
 }
 
 var AnimationView = Definition{Kind: Animation,
-	Title: "Animations", Status: "Frame preview", Inspector: "Frame animation",
-	Canvas: ui.EditorCanvas,
+	Title: "Animations", Status: "Frame preview", Inspector: "Playback",
+	Canvas:   ui.EditorCanvas,
+	Sections: []string{"Playback", "Frame editing", "Timeline"}, Search: "Find animation", ModeHint: "Edit frames and timing", GroupSearch: "",
 	Controls: []Control{
 		{Action: "play", Label: "Play", ActiveLabel: "Pause", Hint: "Toggle playback of the animation preview"},
 		{Action: "restart", Label: "Restart", ActiveLabel: "", Hint: "Restart the animation from its first frame"},
 		{Action: "loop", Label: "Loop", ActiveLabel: "", Hint: "Toggle repeating playback"},
-		{Action: "add", Label: "Add frame", ActiveLabel: "", Hint: "Insert a frame into the animation"},
+		{Action: "add", Label: "Add frame", ActiveLabel: "", Hint: "Append {sprite} as an 8-tick frame"},
 		{Action: "remove", Label: "Remove", ActiveLabel: "", Hint: "Remove the selected frame"},
 		{Action: "duration", Label: "Duration", ActiveLabel: "", Hint: "Edit how long the selected frame lasts"},
 		{Action: "earlier", Label: "Earlier", ActiveLabel: "", Hint: "Move the selected frame one position earlier"},

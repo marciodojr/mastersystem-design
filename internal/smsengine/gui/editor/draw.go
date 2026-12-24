@@ -11,8 +11,11 @@ import (
 var theme = ui.DefaultTheme()
 
 func (w *workspace) Draw(screen *ebiten.Image) {
-	// Let active playback paint its pause badge once before sleeping.
-	ebiten.SetRunnableOnUnfocused(w.Tab == shell.PlayTab && w.play != nil && w.Dialog == shell.NoDialog && ebiten.IsFocused())
+	// Give Update a chance to cancel a live gesture before the window sleeps.
+	// Otherwise a release in another window can commit the preview on return.
+	gesture := w.Tab == shell.SpritesTab && (w.actors.Dragging || w.actorNavigating(w.actorView().Kind))
+	playback := w.Tab == shell.PlayTab && w.play != nil && w.Dialog == shell.NoDialog && ebiten.IsFocused()
+	ebiten.SetRunnableOnUnfocused(gesture || playback)
 	defer ui.TrackCursor(w.Events.Cursor)()
 	defer theme.DrawHint(screen, w.Face.Source, w.SecondaryToolbar())
 	screen.Fill(theme.Background)
@@ -23,7 +26,7 @@ func (w *workspace) Draw(screen *ebiten.Image) {
 	generatorDraft := w.tiles != nil && len(w.tiles.GeneratorDraft()) > 0
 	if w.importVisible() {
 		if w.importer.folder == "" {
-			w.DrawShell(screen, w.statusBar())
+			w.DrawShell(screen, w.statusBar(), w.saveHint())
 		}
 		w.drawImport(screen)
 		if a := w.importer; a.replace.Open {
@@ -37,7 +40,7 @@ func (w *workspace) Draw(screen *ebiten.Image) {
 		w.DrawDialog(screen, generatorDraft)
 		return
 	}
-	w.DrawShell(screen, w.statusBar())
+	w.DrawShell(screen, w.statusBar(), w.saveHint())
 	w.DrawWorkspaceToolbar(screen)
 	defer w.DrawDialog(screen, generatorDraft)
 	defer w.drawWorkspaceHistory(screen)

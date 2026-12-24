@@ -29,7 +29,6 @@ func (w *workspace) remapRemovedTiles(plan projectassets.Removal) error {
 	if err != nil {
 		return err
 	}
-	count := len(plan.Project.Tiles)
 	w.History.ClearActorHistory()
 	for i, l := range pending {
 		r := w.Map.RoomAt(i)
@@ -49,6 +48,5 @@ func (w *workspace) remapRemovedTiles(plan projectassets.Removal) error {
 	} else {
 		w.actors.Pattern = 0
 	}
-	w.actors.Page = min(w.actors.Page, (count-1)/48)
 	return nil
 }

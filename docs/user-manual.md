@@ -145,7 +145,7 @@ In a text field, **Ctrl+A** selects the entire value. Click to position the care
 
 Press **Ctrl+Z** to undo. To redo, press **Ctrl+Shift+Z** or **Ctrl+Y**. On macOS, use **Command** in place of **Ctrl**. These are the default bindings. If you build the editor from source, you can [customize shortcuts and mouse gestures](frontend-guide.md#keyboard-shortcuts-and-mouse-gestures).
 
-Typing in a search or editing a draft field does not enable **Save**. Confirm a project edit to enable it. In Tiles search, **Ctrl+S** saves project changes and keeps the current filter on screen. Searches are temporary and clear when you reopen the project. In Tiles, Palettes, Map and Sound, **Undo** or **Redo** back to the last saved state clears **Unsaved** if no other edits are pending. Saving keeps the undo history.
+Typing in a search or editing a draft field does not enable **Save**. Confirm a project edit to enable it. In Tiles, Sprites and Animations search fields, **Ctrl+S** saves project changes and keeps the current filter on screen. Searches are temporary and clear when you reopen the project. In Tiles, Palettes, Sprites, Animations, Map and Sound, **Undo** or **Redo** back to the last saved state clears **Unsaved** if no other edits are pending. Saving keeps the undo history.
 
 Hover over a button or control to see a floating label. Icons show the action name and available shortcuts. Text controls give more detail about what they do. Open **Tiles**, **Palettes** or **Sound** inside the workspace. These editors use the same project folder and **Save** button. If you close the workspace or switch projects with unsaved changes, choose **Cancel** to keep editing.
 
@@ -165,7 +165,19 @@ In **Map → Select**, drag a selection or use the arrow keys to move it. You ca
 
 In **Map → Select**, click a cell. Under **Transforms → Tiles in place**, click a flip, rotation or **Reset** button to change its orientation. Hovering leaves the canvas unchanged. Scroll to **Tile attributes** to edit the palette and priority. The highlighted buttons show its palette and priority. Choose a named game slot or a priority value, then click **Apply attributes** and **Save**. For multiple cells, **Keep** preserves each cell’s existing value for that row. [Map layers and selection](guides/smsengine-workspace.md#work-with-map-layers)
 
-In **Sprites**, open **Preview** at the upper right to try a project palette on the sprite, pattern picker, and swatches. Choose **Map 1** to follow the current slot 1 assignment again. The choice lasts until you close the project or remove the chosen palette. Animations, Entities, Map, and the built ROM keep using Map slot 1.
+In **Sprites**, choose **Sprites** or **Animations** on the left. The browser below the canvas selects the asset you are editing. Returning from another tab reveals the selected card if it matches the search. Sprites and Animations keep separate pan and zoom settings but share Undo and Redo. Leaving Animations pauses playback. Hover over **Add frame** to check which sprite will be added.
+
+To reach more controls on the right, scroll over a section heading or the timeline, drag the outer scrollbar or click its track. Scroll over the thumbnails to browse groups or tiles instead. Hover over a shortened canvas title or frame name to read it in full. Hover over a disabled frame button to find out why it is unavailable.
+
+**Undo** (Ctrl+Z) reverses the last edit in either mode without switching modes. **Redo** (Ctrl+Shift+Z or Ctrl+Y) restores it. Finish or cancel a text field first. Confirming the same name or duration keeps Redo available; making a different edit clears it.
+
+While editing a sprite name, animation name or frame duration, you can visit another tab and return to the unfinished text. Press **Enter** to apply it or **Esc** to cancel before changing modes or using **Ctrl+S**. To save earlier edits without finishing the field, click **Save**. The status bar names the field left out of the save. Closing or replacing the project still asks before discarding that draft.
+
+In the project browser, drag the top handle to see more cards. On the right, choose **Sprite source → Groups** to browse the same thumbnails as Map, including groups marked **Pose only** in Tiles. Choose a tile set from **All tile sets**. **Find group** searches only group names within that selection. Press **Esc** in the field to clear the search. Select a group, then click **+** above the project cards to make a new sprite, or click empty canvas space to add the group to the current sprite. **Undo** reverses the whole stamp. The parts remain individually editable. Switch to **Tiles** for one 8 × 8 pattern. Choose a tile set and click a thumbnail. Each source remembers its own tile set, selection, scroll, zoom and borders. [Placement, limits and frames](guides/smsengine-workspace.md#create-sprites-and-entities)
+
+**Fit** shows the 256 × 256 drawing area. The center cross marks the fixed origin (0, 0). **Edit** zooms in and returns to that point. Click the small overview to navigate. The footer shows the hovered part’s offset from the origin. Drag a part to move it. To align a whole pose, turn on **Move pose** (four arrows) in the top toolbar and drag any part. Turn off **Snap** (magnet) for one-pixel adjustments. A red outline means the move or stamp cannot be applied. **Esc** cancels a drag.
+
+In **Sprites**, open **Preview** at the upper right to try a project palette on the sprite, project cards, group and tile pickers, and swatches. Choose **Map 1** to follow the current slot 1 assignment again. The choice lasts until you close the project or remove the chosen palette. Animations, Entities, Map, and the built ROM keep using Map slot 1.
 
 Across editor canvases, use the wheel to scroll vertically, **Shift+wheel** to scroll horizontally and **Ctrl+wheel** (**Command+wheel** on macOS) to zoom at the pointer. Scrolling stops at the content edges. An axis that already fits stays still.
 
@@ -187,11 +199,11 @@ To edit the active tile’s primary ink, left-click a swatch, then click the Pal
 
 Try [Paint one tree in two seasons](guides/smsengine-workspace.md#paint-one-tree-in-two-seasons) to publish a tree, import it into a blank scene and recolor just one copy in the next build.
 
-In Tiles, Import Artwork, Palettes and Map, click a section title to expand **+** or collapse **−** its controls. The darker area below the title shows which controls belong to that section.
+In Tiles, Import Artwork, Palettes, Map, Sprites and Animations, click a section title to expand **+** or collapse **−** its controls. The darker area below the title shows which controls belong to that section.
 
-The group browsers in Tiles and Map start with eight columns and seven rows. On smaller screens, scroll the inspector to reach the lower rows.
+The group browsers in Tiles, Map and Sprites and the single-tile picker in Sprites start with seven columns. Tiles and Map show up to seven rows. Sprites starts with four rows at 1160 × 820 or two at 848 × 620. Scroll over the pictures to see more groups or use **Ctrl+wheel** (**Command+wheel** on macOS) to zoom them.
 
-Expand **Groups** in the Tiles inspector to browse the current tile set by picture. The preview shows the artwork, name and dimensions. When another named group of the same size matches the filter, **Previous pose** and **Next pose** replace the tile set name. Use them to [compare frames](guides/smstile.md#fill-group-and-frame-a-drawing) without changing your drawing. In both workspaces, filter by name with **Find group** and toggle thumbnail borders with the **Grid** icon beside it. Hover over a thumbnail to see its name and original dimensions.
+Expand **Groups** in the Tiles inspector to browse the current tile set by picture. The preview shows the artwork, name and dimensions. When another named group of the same size matches the filter, **Previous pose** and **Next pose** replace the tile set name. Use them to [compare frames](guides/smstile.md#fill-group-and-frame-a-drawing) without changing your drawing. In all three workspaces, filter by name with **Find group** and toggle thumbnail borders with the **Grid** icon beside it. Hover over a thumbnail to see its name and original dimensions.
 
 In Map, you can collapse **Brush** and keep painting with the selected group. Reopen it to see the same preview and search. Clearing **Find group** scrolls the active brush’s thumbnail into view. When pictures extend below the panel, scroll over them, drag the scrollbar or click its track. Scrolling keeps the current brush active. The Brush preview and canvas outline follow the selected rotation.
 

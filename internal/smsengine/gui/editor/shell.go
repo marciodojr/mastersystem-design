@@ -5,16 +5,46 @@ import (
 	"log/slog"
 	"strings"
 
+	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
 )
 
 func (w *workspace) hasTextFocus() bool {
-	return w.palettes.Search.Focused() || w.palettes.Field.Focused() || (w.Tab == shell.MapTab && w.Map.HasTextFocus()) ||
+	return w.actorSearching() || (w.Tab == shell.SpritesTab && w.spriteSource.Picker().Filter.Open) || w.palettes.Search.Focused() || w.palettes.Field.Focused() || (w.Tab == shell.MapTab && w.Map.HasTextFocus()) ||
 		(w.Tab == shell.EntitiesTab && w.actors.GraphicPicker.Open) ||
 		((w.Tab == shell.SpritesTab || w.Tab == shell.EntitiesTab) && w.actors.Field != "") ||
 		(w.Tab == shell.SoundTab && w.sound != nil && w.sound.HasTextFocus()) ||
 		(w.Tab == shell.TilesTab && w.tiles != nil && w.tiles.HasTextFocus())
+}
+
+// A field may still belong to Sprites while a different tab saves the project.
+func (w *workspace) pendingSpriteField() string {
+	if w.Tab == shell.SpritesTab {
+		return w.actors.Field
+	}
+	return w.actors.SuspendedSpriteDraft.Field
+}
+
+func (w *workspace) saveHint() string {
+	field := w.pendingSpriteField()
+	if field == "" {
+		return ""
+	}
+	if w.Tab != shell.SpritesTab {
+		hint := "Return to Sprites to confirm the " + field
+		if w.hasProjectEdits() {
+			hint = "Save confirmed changes only · " + hint
+			if !w.hasTextFocus() {
+				return interaction.Shortcut("project.save").Hint(hint)
+			}
+		}
+		return hint
+	}
+	if w.hasProjectEdits() {
+		return "Save confirmed changes only · Press Enter first to include the " + field
+	}
+	return "Press Enter to confirm the " + field + " before saving"
 }
 
 func (w *workspace) statusBar() ui.StatusBar {

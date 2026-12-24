@@ -18,16 +18,35 @@ import (
 )
 
 func (w *workspace) actorLayout() actorview.Layout {
-	toolbar, columns := w.Columns(ui.AssetListWidth, mapeditor.InspectorWidth(w.ContentBounds().Dx()))
-	switch w.Tab {
-	case shell.SpritesTab:
-		toolbar = toolbar.WithZoomActions().WithoutZoom()
-	case shell.EntitiesTab:
-		toolbar = toolbar.WithZoomGrid().WithoutZoom()
-	}
 	view := w.actorView()
-	panel := view.Canvas.Layout(columns.Center)
-	return actorview.Layout{View: view, Canvas: panel, Toolbar: toolbar, List: columns.Left, Right: columns.Right}
+	if w.Tab != shell.SpritesTab {
+		toolbar, columns := w.Columns(ui.AssetListWidth, mapeditor.InspectorWidth(w.ContentBounds().Dx()))
+		return actorview.Layout{View: view, Canvas: view.Canvas.Layout(columns.Center), Toolbar: toolbar.WithZoomGrid().WithoutZoom(), List: columns.Left, Right: columns.Right}
+	}
+	b := &w.actors.Browsers[view.Kind]
+	height := b.Height
+	if height == 0 {
+		height = 108
+	}
+	bar, c, bottom := ui.LayoutArtworkRows(w.ContentBounds().Size(), height, 0, 240)
+	l := actorview.Layout{View: view, Canvas: view.Canvas.Layout(c.Center), Toolbar: bar.WithZoomGrid().WithoutZoom(), List: c.Left, Right: c.Right, Bottom: bottom, Groups: w.spriteSource.Groups}
+	frames := 0
+	if a := w.actors.SelectedAnimation(); a != nil {
+		frames = len(a.Frames)
+	}
+	inspector := &w.actors.Inspectors[view.Kind]
+	sourceHeight := w.spriteSource.Height(c.Right)
+	inspector.Layout(&l, sourceHeight, frames)
+	// A restore can happen in either mode. Reveal once, on the next
+	// animation layout, so normal scrolling remains independent of selection.
+	if view.Kind == actorview.Animation && w.actors.RevealFrame {
+		w.actors.RevealFrame = false
+		if frames > 0 {
+			inspector.Reveal(l, animations.FrameRow(l, w.actors.Frame))
+			inspector.Layout(&l, sourceHeight, frames)
+		}
+	}
+	return l
 }
 
 func actorPanelButton(area image.Rectangle, top, column, columns int) image.Rectangle {
@@ -39,25 +58,85 @@ func actorListRow(layout actorview.Layout, index int) image.Rectangle {
 }
 
 func actorListAction(layout actorview.Layout, index int) image.Rectangle {
+	if !layout.Bottom.Empty() {
+		size := ui.IconOnlyButtonSize
+		at := image.Pt(layout.Bottom.Max.X-10-size-(len(actorview.ActorLibrary)-index-1)*(size+ui.ToolbarButtonGap), layout.Bottom.Min.Y+6)
+		return image.Rectangle{Min: at, Max: at.Add(ui.IconOnly.Size())}
+	}
 	top := layout.List.Dy() - ui.PanelPadding - (2-index/2)*ui.PanelButtonHeight - (1-index/2)*ui.PanelButtonGap
 	return actorPanelButton(layout.List, top, index%2, 2)
 }
 
-func animationSwitch(layout actorview.Layout) image.Rectangle {
-	return layout.Toolbar.WithZoomActions().HistoryZoomControl(4)
+func (w *workspace) blurActorSearch() {
+	w.spriteSource.GroupSearch.Field.Blur()
+	for i := range w.actors.Browsers {
+		w.actors.Browsers[i].Field.Blur()
+	}
+}
+
+func (w *workspace) actorSearching() bool {
+	return w.Tab == shell.SpritesTab && (w.spriteSource.GroupSearch.Field.Focused() || w.actors.Browsers[w.actorView().Kind].Field.Focused())
+}
+
+// actorNavigating excludes part moves, which own a history transaction.
+func (w *workspace) actorNavigating(kind actorview.Kind) bool {
+	e := &w.actors
+	b := &e.Browsers[kind]
+	return b.Resizing || b.Scroll.Dragging() || e.Inspectors[kind].Drag.Dragging() ||
+		kind == actorview.Sprite && w.spriteSource.Picker().Browser.Dragging ||
+		e.CanvasScroll.Dragging() || e.CanvasPan.Active()
 }
 
 func (w *workspace) updateActors(cursor image.Point) {
 	editor, layout := &w.actors, w.actorLayout()
-	if editor.Playing && w.Tab == shell.SpritesTab && editor.AnimationMode ||
-		w.Tab == shell.EntitiesTab {
+	if w.Tab == shell.EntitiesTab {
+		editor.EntityTicks++
+	} else if editor.AnimationMode && editor.Playing {
 		editor.PreviewTicks++
 	}
 	clicked := w.Events.Left.Clicked
 	pressed := w.Events.Left.Down
 	wheel := w.Events.WheelY
-	if w.Tab == shell.SpritesTab && !editor.AnimationMode && editor.Field == "" && w.spritePaletteMenu(nil, layout, cursor, clicked) {
+	if layout.View.Kind == actorview.Sprite && editor.Dragging {
+		w.spriteEditor().Handle(cursor, layout, false)
 		return
+	}
+	// Keep a grabbed scrollbar or divider ahead of the surface it crosses,
+	// including the release over a different panel.
+	if w.Tab == shell.SpritesTab && w.actorNavigating(layout.View.Kind) {
+		inspector := &editor.Inspectors[layout.View.Kind]
+		browser := &editor.Browsers[layout.View.Kind]
+		switch {
+		case w.Events.Pressed("cancel"):
+			w.cancelActorNavigation()
+			return
+		case inspector.Drag.Dragging():
+			inspector.Handle(layout, w.Events, cursor)
+			return
+		case browser.Resizing || browser.Scroll.Dragging():
+			w.handleActorBrowser(cursor, layout)
+			return
+		case layout.View.Kind == actorview.Sprite && w.spriteSource.Picker().Browser.Dragging:
+			w.spriteEditor().HandleSource(cursor, layout)
+			return
+		}
+		// Canvas gestures continue through updateActorPan below.
+	}
+	if clicked && w.Tab == shell.SpritesTab {
+		if !cursor.In(layout.Bottom) {
+			editor.Browsers[layout.View.Kind].Field.Blur()
+		}
+		if !cursor.In(layout.Right) {
+			w.spriteSource.GroupSearch.Field.Blur()
+		}
+	}
+	if w.Tab == shell.SpritesTab && !editor.AnimationMode && editor.Field == "" {
+		if !w.spriteSource.Picker().Filter.Open && w.spritePaletteMenu(nil, layout, cursor, clicked) {
+			return
+		}
+		if w.spriteEditor().HandleSetMenu(cursor, layout) || w.spriteEditor().Navigate(cursor, layout) {
+			return
+		}
 	}
 	if w.Tab == shell.EntitiesTab && w.entityEditor().UpdatePicker(cursor, layout, clicked, wheel) {
 		return
@@ -66,11 +145,13 @@ func (w *workspace) updateActors(cursor image.Point) {
 		zoom, hidden := &editor.Zoom, &editor.HideGrid
 		if w.Tab == shell.EntitiesTab {
 			zoom, hidden = &editor.EntityZoom, &editor.EntityGridHidden
+		} else if editor.AnimationMode {
+			zoom = &editor.AnimationZoom
 		}
 		if *zoom == 0 {
 			*zoom = actorview.DefaultZoom
 		}
-		if clicked && cursor.In(layout.Toolbar.GridButton()) {
+		if clicked && cursor.In(layout.GridButton()) {
 			*hidden = !*hidden
 			return
 		}
@@ -82,16 +163,10 @@ func (w *workspace) updateActors(cursor image.Point) {
 			*w.actorPan() = center.Add(position).Sub(cursor)
 			*zoom = next
 		}
-		if w.updateActorPan(layout.Canvas, *zoom, cursor, clicked, pressed, scrollX, scrollY) {
+		if !(layout.View.Kind == actorview.Sprite && editor.Fit) && w.updateActorPan(layout.Canvas, *zoom, cursor, clicked, pressed, scrollX, scrollY) {
 			editor.Dragging = false
 			return
 		}
-	}
-	if w.Tab == shell.SpritesTab && w.Events.Left.Clicked && cursor.In(animationSwitch(layout)) {
-		editor.AnimationMode = !editor.AnimationMode
-		editor.ListOffset = 0
-		editor.Field = ""
-		return
 	}
 	if editor.Field != "" {
 		switch {
@@ -108,22 +183,35 @@ func (w *workspace) updateActors(cursor image.Point) {
 		}
 		return
 	}
-	if cursor.In(layout.List) {
-		count := len(editor.Library.Sprites)
-		if w.Tab == shell.SpritesTab && editor.AnimationMode {
-			count = len(editor.Library.Animations)
+	if w.Tab == shell.SpritesTab {
+		if clicked && cursor.In(layout.List) {
+			for i := range 2 {
+				if cursor.In(ui.ToolButtonBounds(layout.List, i)) && editor.AnimationMode != (i == 1) {
+					editor.AnimationMode = i == 1
+					editor.Playing = false
+					editor.Dragging = false
+					editor.MovePose = false
+					editor.Browsers[i].Reveal = true
+					w.spriteSource.Picker().Browser.Dragging = false
+				}
+			}
+			return
 		}
-		if w.Tab == shell.EntitiesTab {
-			count = len(editor.Library.Entities)
+		if w.handleActorBrowser(cursor, layout) {
+			return
 		}
-		editor.ListOffset = min(max(0, editor.ListOffset-int(wheel)), max(0, count-actorListHeight(layout)))
-	}
-	if !pressed {
-		editor.Dragging = false
-	}
-	if clicked && cursor.In(layout.List) {
-		w.clickActorLibrary(cursor, layout)
-		return
+		if !editor.AnimationMode && w.spriteEditor().HandleSource(cursor, layout) {
+			return
+		}
+		if editor.Inspectors[layout.View.Kind].Handle(layout, w.Events, cursor) {
+			return
+		}
+	} else if cursor.In(layout.List) {
+		editor.ListOffset = min(max(0, editor.ListOffset-int(wheel)), max(0, len(editor.Library.Entities)-actorListHeight(layout)))
+		if clicked {
+			w.clickActorLibrary(cursor, layout)
+			return
+		}
 	}
 	w.actorTool().Handle(cursor, layout, clicked)
 	if editor.Field != "" {
@@ -137,26 +225,14 @@ func actorListHeight(layout actorview.Layout) int {
 }
 
 func (w *workspace) clickActorLibrary(point image.Point, layout actorview.Layout) {
+	if w.Tab == shell.SpritesTab {
+		w.clickCards(point, layout)
+		return
+	}
 	editor := &w.actors
 	index := (point.Y-actorListRow(layout, 0).Min.Y)/(ui.PanelButtonHeight+ui.PanelButtonGap) + editor.ListOffset
-	count := len(editor.Library.Sprites)
-	if w.Tab == shell.SpritesTab && editor.AnimationMode {
-		count = len(editor.Library.Animations)
-	}
-	if w.Tab == shell.EntitiesTab {
-		count = len(editor.Library.Entities)
-	}
-	if index >= editor.ListOffset && index < count && index < editor.ListOffset+actorListHeight(layout) && point.In(actorListRow(layout, index-editor.ListOffset)) {
-		if w.Tab == shell.EntitiesTab {
-			editor.Entity = index
-		} else if editor.AnimationMode {
-			editor.Animation = index
-			editor.Frame = 0
-			editor.PreviewTicks = 0
-		} else {
-			editor.Sprite = index
-			editor.Part = -1
-		}
+	if index >= editor.ListOffset && index < len(editor.Library.Entities) && index < editor.ListOffset+actorListHeight(layout) && point.In(actorListRow(layout, index-editor.ListOffset)) {
+		editor.Entity = index
 		return
 	}
 	action := ""
@@ -169,10 +245,6 @@ func (w *workspace) clickActorLibrary(point image.Point, layout actorview.Layout
 		return
 	}
 	w.actorTool().EditLibrary(action)
-}
-
-func spriteGridButton(layout actorview.Layout) image.Rectangle {
-	return layout.Toolbar.WithZoomActions().WithoutZoom().GridButton()
 }
 
 func (w *workspace) finishActorField() {
@@ -191,55 +263,101 @@ func (w *workspace) drawActors(screen *ebiten.Image) {
 	ui.FillRect(screen, layout.Toolbar.Bounds, theme.Panel)
 	ui.FillRect(screen, layout.List, theme.Panel)
 	ui.FillRect(screen, layout.Right, theme.Panel)
-	view := theme.DrawCanvas(screen, w.Face.Source, layout.Canvas, layout.View.Title, strings.ReplaceAll(layout.View.Status, "{remove}", interaction.Shortcut("sprite.delete_part").Primary()))
-	if w.Tab != shell.SpritesTab || !e.AnimationMode {
-		e.CanvasPan.Cursor(screen, layout.Canvas.Viewport)
-		if e.Dragging && w.Tab == shell.SpritesTab {
+	var headerHint, statusHint string
+	title, status := layout.View.Title, strings.ReplaceAll(layout.View.Status, "{remove}", interaction.Shortcut("sprite.delete_part").Primary())
+	if layout.View.Kind == actorview.Sprite {
+		if sp := e.SelectedSprite(); sp != nil {
+			headerHint = sp.Name
+			size := sp.Bounds().Size()
+			scale := fmt.Sprintf("%d×", e.Zoom)
+			if e.Fit {
+				scale = "Fit"
+			}
+			title = fmt.Sprintf("%s  ·  %d × %d px  ·  %s", w.Short(sp.Name, layout.Canvas.Header.Dx()-268), size.X, size.Y, scale)
+		} else {
+			status = "Choose a source, then + to create a sprite"
+		}
+		if e.MovePose && e.SelectedSprite() != nil {
+			status = "Move pose · Drag any part to move all parts"
+		} else if layout.Groups && e.SelectedSprite() != nil {
+			status = "Choose a group · click empty space to stamp"
+			if w.spriteSource.Active() {
+				status = "Click to stamp · + from group · Esc clears"
+				if err := w.spriteSource.Availability(); err != nil {
+					status = w.Short(err.Error(), layout.Canvas.Status.Dx())
+				}
+			}
+		}
+		status = w.spriteEditor().CanvasStatus(layout.Canvas, status)
+	} else if layout.View.Kind == actorview.Animation {
+		if a := e.SelectedAnimation(); a != nil {
+			headerHint = a.Name
+			title = fmt.Sprintf("%s  ·  %s  ·  %s", w.Short(a.Name, layout.Canvas.Header.Dx()-184), actorview.Count(len(a.Frames), "frame"), actorview.Count(int(a.Duration()), "tick"))
+			frame := a.Frames[e.Frame]
+			sp, _ := e.Library.Sprite(frame.Sprite)
+			statusHint = sp.Name
+			status = fmt.Sprintf("Frame %d of %d  ·  %s  ·  %s", e.Frame+1, len(a.Frames), w.Short(sp.Name, layout.Canvas.Status.Dx()-206), actorview.Count(int(frame.Ticks), "tick"))
+			if e.Playing || e.PreviewTicks != 0 {
+				shown, _ := e.Library.Sprite(a.FrameAt(e.PreviewTicks))
+				statusHint = shown.Name
+				status = fmt.Sprintf("Preview · %s  ·  Editing frame %d", w.Short(shown.Name, layout.Canvas.Status.Dx()-218), e.Frame+1)
+			}
+		} else {
+			status = "Choose a sprite, then + to create an animation"
+		}
+	}
+	panel := layout.Canvas
+	if layout.View.Kind == actorview.Sprite {
+		panel.Header.Max.X -= 116
+	}
+	view := theme.DrawCanvas(screen, w.Face.Source, panel, title, status)
+	ui.Hint(screen, panel.Header, headerHint)
+	ui.Hint(screen, panel.Status, statusHint)
+	e.CanvasPan.Cursor(screen, layout.Canvas.Viewport)
+	if w.Tab == shell.SpritesTab {
+		b := &e.Browsers[layout.View.Kind]
+		switch {
+		case b.Resizing:
+			ui.CaptureCursor(ebiten.CursorShapeNSResize)
+		case e.Dragging || w.actorNavigating(layout.View.Kind):
 			ui.CaptureCursor(ebiten.CursorShapePointer)
 		}
 	}
-	w.Label(screen, layout.View.Title, layout.List.Min.X+ui.PanelPadding, layout.List.Min.Y+ui.PanelPadding, theme.Text)
-	count, selected := len(e.Library.Sprites), e.Sprite
+	grid := layout.GridButton()
+	hidden := e.HideGrid
 	if w.Tab == shell.SpritesTab {
-		label := actorview.AnimationView.Title
-		if e.AnimationMode {
-			label = actorview.SpriteView.Title
-			count, selected = len(e.Library.Animations), e.Animation
+		for i, mode := range []*actorview.Definition{&actorview.SpriteView, &actorview.AnimationView} {
+			r := ui.ToolButtonBounds(layout.List, i)
+			state := ui.SelectionState(mode == layout.View, ui.Hovered(screen, r))
+			hint := mode.ModeHint
+			if mode != layout.View && e.Field != "" {
+				state = ui.ButtonDisabled
+				hint = "Enter to confirm or Esc to cancel " + e.Field
+			} else if sp := e.SelectedSprite(); sp != nil {
+				if mode.Kind == actorview.Animation {
+					hint += " · Frame source: " + sp.Name
+				} else {
+					hint += " · " + sp.Name
+				}
+			}
+			theme.DrawActionButtonWithIcon(screen, w.Face.Source, r, mode.Title, mode.Title, state)
+			ui.Hint(screen, r, hint)
 		}
-		state := ui.ButtonDefault
-		if e.AnimationMode {
-			state = ui.ButtonSelected
+		w.drawActorBrowser(screen, layout)
+	} else {
+		hidden = e.EntityGridHidden
+		w.Label(screen, layout.View.Title, layout.List.Min.X+ui.PanelPadding, layout.List.Min.Y+ui.PanelPadding, theme.Text)
+		for i := e.ListOffset; i < min(len(e.Library.Entities), e.ListOffset+actorListHeight(layout)); i++ {
+			name := e.Library.Entities[i].Name
+			w.Button(screen, actorListRow(layout, i-e.ListOffset), w.Short(name, 140), i == e.Entity)
+			ui.Hint(screen, actorListRow(layout, i-e.ListOffset), "Select "+name)
 		}
-		grid := spriteGridButton(layout)
-		theme.DrawGridFormat(screen, w.Face.Source, grid, ui.IconOnly, !e.HideGrid, w.DrawCursor(screen).In(grid))
-		icon := "Animations"
-		if e.AnimationMode {
-			icon = "Sprites"
+		for i, button := range actorview.ActorLibrary {
+			w.Button(screen, actorListAction(layout, i), button.Label, false)
+			ui.Hint(screen, actorListAction(layout, i), button.Hint)
 		}
-		bounds := animationSwitch(layout)
-		theme.DrawActionFormat(screen, w.Face.Source, bounds, ui.IconOnly, label, icon, ui.SelectionState(state == ui.ButtonSelected, w.DrawCursor(screen).In(bounds)))
 	}
-	if w.Tab == shell.EntitiesTab {
-		count, selected = len(e.Library.Entities), e.Entity
-		grid := layout.Toolbar.GridButton()
-		theme.DrawGridFormat(screen, w.Face.Source, grid, ui.IconOnly, !e.EntityGridHidden, w.DrawCursor(screen).In(grid))
-	}
-	for i := e.ListOffset; i < min(count, e.ListOffset+actorListHeight(layout)); i++ {
-		name := ""
-		if w.Tab == shell.EntitiesTab {
-			name = e.Library.Entities[i].Name
-		} else if e.AnimationMode {
-			name = e.Library.Animations[i].Name
-		} else {
-			name = e.Library.Sprites[i].Name
-		}
-		w.Button(screen, actorListRow(layout, i-e.ListOffset), w.Short(name, 140), i == selected)
-		ui.Hint(screen, actorListRow(layout, i-e.ListOffset), "Select "+name)
-	}
-	for i, button := range actorview.ActorLibrary {
-		w.Button(screen, actorListAction(layout, i), button.Label, false)
-		ui.Hint(screen, actorListAction(layout, i), button.Hint)
-	}
+	theme.DrawGridFormat(screen, w.Face.Source, grid, ui.IconOnly, !hidden, w.DrawCursor(screen).In(grid))
 	w.actorTool().Render(screen, view, layout)
 	if layout.View.Kind == actorview.Sprite {
 		w.spritePaletteMenu(screen, layout, image.Point{}, false)
@@ -291,8 +409,8 @@ func (w *workspace) actorTool() actorTool {
 
 func (w *workspace) actorHost() actorview.Host {
 	return actorview.Host{
-		Events: w.Events,
-		State:  &w.actors, Face: w.Face, ListHeight: actorListHeight(w.actorLayout()),
+		Events: w.Events, Cursor: w.Events.Cursor.Sub(w.ContentBounds().Min),
+		State: &w.actors, Face: w.Face,
 		Warn: w.Logs.Warn, Label: w.Label, Button: w.Button, Short: w.Short,
 		Viewport: w.actorViewport, Palette: w.spritePalette,
 		Graphics: w.tiles.Snapshot,
@@ -302,7 +420,7 @@ func (w *workspace) actorHost() actorview.Host {
 func (w *workspace) spriteEditor() sprites.Editor {
 	host := w.actorHost()
 	host.Palette = w.spritePreviewColors
-	return sprites.Editor{Host: host}
+	return sprites.Editor{Host: host, Source: &w.spriteSource}
 }
 
 func (w *workspace) animationEditor() animations.Editor {
@@ -310,7 +428,9 @@ func (w *workspace) animationEditor() animations.Editor {
 }
 
 func (w *workspace) entityEditor() entities.Editor {
-	return entities.Editor{Host: w.actorHost(), PrepareChange: w.prepareEntityChange}
+	host := w.actorHost()
+	host.ListHeight = actorListHeight(w.actorLayout())
+	return entities.Editor{Host: host, PrepareChange: w.prepareEntityChange}
 }
 
 // A definition in use cannot change kind or be deleted. Discard obsolete

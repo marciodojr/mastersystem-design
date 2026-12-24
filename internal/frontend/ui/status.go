@@ -4,6 +4,8 @@ import (
 	"image"
 	"image/color"
 	"sort"
+	"strings"
+	"unicode/utf8"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
@@ -68,7 +70,16 @@ func fitStatusMessage(face *text.GoTextFace, message string, width int) string {
 		return ""
 	}
 	r := []rune(message)
-	shortened := func(n int) string { return string(r[:(n+1)/2]) + "..." + string(r[len(r)-n/2:]) }
+	// Keep the result (including any excluded draft) before shortening the
+	// destination. A balanced split alone can cut through the field name.
+	prefix := 0
+	if parts := strings.SplitN(message, " · ", 3); len(parts) == 3 {
+		prefix = len(r) - utf8.RuneCountInString(parts[2])
+	}
+	shortened := func(n int) string {
+		left := min(n, max(prefix, (n+1)/2))
+		return string(r[:left]) + "..." + string(r[len(r)-(n-left):])
+	}
 	n := sort.Search(len(r), func(i int) bool { return !fits(shortened(i)) })
 	return shortened(n - 1)
 }

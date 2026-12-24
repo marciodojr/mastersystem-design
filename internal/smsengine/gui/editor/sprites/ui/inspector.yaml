@@ -1,10 +1,14 @@
 title: Sprites
+mode_hint: Assemble sprite parts
+group_search: Find group
 status: Click to add · drag to move · {remove} to remove
-inspector: Sprite patterns
+inspector: Sprite source
+sections: [Sprite details]
+search: Find sprite
 controls:
-  - {action: snap, label: Snap, hint: "Snap sprite parts to the tile grid"}
-  - {action: set_origin, label: Set origin, hint: "Choose a new sprite origin on the canvas"}
-  - {action: previous, label: Previous, hint: "Show the previous page of patterns"}
-  - {action: next, label: Next, hint: "Show the next page of patterns"}
-  - {action: offset, label: Part offset, hint: "Edit the selected part’s horizontal and vertical offsets"}
-  - {action: origin, label: Sprite origin, hint: "Enter the coordinates of the sprite origin"}
+  - {action: groups, label: Groups, hint: "Stamp a named tile group as editable sprite parts"}
+  - {action: tiles, label: Tiles, hint: "Choose a single 8 × 8 pattern"}
+  - {action: snap, label: Snap, icon: Magnet, hint: "Snap · Place on the grid and move in 8 px steps"}
+  - {action: move_pose, label: Move pose, icon: Move, hint: "Move pose · Drag all parts together"}
+  - {action: fit, label: Fit, hint: "Show the entire 256 × 256 canvas"}
+  - {action: edit, label: Edit, hint: "Zoom in and center on the origin"}

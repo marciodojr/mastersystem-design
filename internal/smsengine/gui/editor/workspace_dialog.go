@@ -15,7 +15,7 @@ func (w *workspace) hasProjectEdits() bool {
 
 // Protect unfinished fields on close or replacement even before Save is enabled.
 func (w *workspace) hasUnsavedChanges() bool {
-	return w.hasProjectEdits() || w.actors.Field != "" ||
+	return w.hasProjectEdits() || w.actors.Field != "" || w.actors.SuspendedSpriteDraft.Field != "" ||
 		w.tiles != nil && w.tiles.HasUnsavedChanges() ||
 		w.sound != nil && w.sound.HasUnsavedChanges()
 }
@@ -23,6 +23,7 @@ func (w *workspace) hasUnsavedChanges() bool {
 func (w *workspace) showDialog(kind shell.Dialog) {
 	w.Map.Rooms.Open = false
 	w.Map.Room.Placement.Cancel()
+	w.cancelActorNavigation()
 	if w.Tab == shell.TilesTab && w.tiles != nil {
 		w.tiles.CancelGesture()
 		if a := w.importer; a != nil {

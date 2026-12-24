@@ -138,9 +138,13 @@ func TestWorkspaceToolbarButtonsAreIconOnly(t *testing.T) {
 				}
 			case shell.SpritesTab, shell.EntitiesTab:
 				l := w.actorLayout()
-				buttons = append(buttons, l.Toolbar.GridButton().Add(w.ContentBounds().Min))
+				buttons = append(buttons, l.GridButton().Add(w.ContentBounds().Min))
 				if item.Tab == shell.SpritesTab {
-					buttons = append(buttons, animationSwitch(l).Add(w.ContentBounds().Min))
+					for i := range 2 {
+						if r := ui.ToolButtonBounds(l.List, i); r.Size() != ui.IconName.Size() || !r.In(l.List) {
+							t.Fatal("invalid sprite mode button", r)
+						}
+					}
 				}
 			case shell.SoundTab:
 				for i := range w.sound.ToolbarActionCount() {

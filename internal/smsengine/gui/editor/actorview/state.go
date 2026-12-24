@@ -20,6 +20,7 @@ import (
 // Host supplies shared project services to sprite, animation and entity tools.
 type Host struct {
 	Events     interaction.Input
+	Cursor     image.Point
 	State      *State
 	Face       *text.GoTextFace
 	ListHeight int
@@ -36,30 +37,39 @@ var theme = ui.DefaultTheme()
 
 const DefaultZoom = 4
 
+// Draft belongs to the current view, never to a history checkpoint or a save.
+type Draft struct {
+	Field, Input string
+	InputField   interaction.TextInput
+}
+
 type State struct {
+	Draft
+	SuspendedSpriteDraft Draft
+
+	Inspectors [2]Inspector
+	Browsers   [2]Browser
+
 	PreviewPalette                      projectassets.PaletteID
 	PatternColors                       [tile.Colors]byte
 	Versions                            edit.SavePoint
 	Patterns                            map[tile.TileID]tilepreview.SpritePattern
-	SpritePan, EntityPan                image.Point
+	SpritePan, AnimationPan, EntityPan  image.Point
 	CanvasScroll                        ui.CanvasScroll
 	CanvasPan                           ui.CanvasPan
 	GraphicPicker                       Picker
 	EditRevision                        uint64
-	AnimationMode, Playing              bool
+	AnimationMode, Playing, RevealFrame bool
 	Animation, Frame                    int
-	PreviewTicks                        uint32
+	PreviewTicks, EntityTicks           uint32
 	Library                             actor.Library
-	Sprite, Entity, Pattern, Page, Part int
+	Sprite, Entity, Pattern, Part       int
 	ListOffset                          int
-	Zoom, EntityZoom                    int
+	Zoom, AnimationZoom, EntityZoom     int
 
-	Snap, Origin, Dragging, HideGrid, EntityGridHidden bool
-	Grab                                               image.Point
-	Field                                              string
-	InputField                                         interaction.TextInput
-	Input                                              string
-	Dirty                                              bool
+	Snap, MovePose, Fit, Dragging, HideGrid, EntityGridHidden bool
+	Grab                                                      image.Point
+	Dirty                                                     bool
 }
 
 func (editor *State) Changed() {
@@ -227,6 +237,6 @@ func (e *State) SetEntityGraphic(entity *actor.Definition, choice Choice) {
 	} else {
 		entity.Sprite = choice.ID
 	}
-	e.PreviewTicks = 0
+	e.EntityTicks = 0
 	e.Changed()
 }

@@ -5,6 +5,7 @@ import (
 	"image"
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
@@ -32,8 +33,8 @@ func (w Editor) EditLibrary(action string) {
 		}
 		e.Library.Animations = append(e.Library.Animations, entry)
 		e.Animation = len(e.Library.Animations) - 1
-		e.ListOffset = max(0, e.Animation-w.ListHeight+1)
-		e.Frame, e.PreviewTicks = 0, 0
+
+		e.Frame, e.PreviewTicks, e.Playing = 0, 0, false
 		e.Changed()
 	case "rename":
 		if a != nil {
@@ -49,29 +50,25 @@ func (w Editor) EditLibrary(action string) {
 			return
 		}
 		e.Animation = max(0, min(e.Animation, len(e.Library.Animations)-1))
-		e.ListOffset = min(e.ListOffset, e.Animation)
-		e.Frame, e.PreviewTicks = 0, 0
+
+		e.Frame, e.PreviewTicks, e.Playing = 0, 0, false
 		e.Changed()
 	}
 }
 
-const (
-	animationListTop    = 254
-	animationRowHeight  = 26
-	animationRowSpacing = 28
-)
-
-func animationRow(layout actorview.Layout, index int) image.Rectangle {
-	return ui.PanelButtonBounds(layout.Right, animationListTop+index*animationRowSpacing, 0, 1, animationRowHeight)
-}
-
-func animationPageSize(layout actorview.Layout) int {
-	height := layout.Right.Dy() - ui.PanelPadding - animationListTop
-	return min(8, max(1, (height+animationRowSpacing-animationRowHeight)/animationRowSpacing))
+// FrameRow is shared by timeline input, rendering and history reveal.
+func FrameRow(l actorview.Layout, index int) image.Rectangle {
+	r := l.Panels[2].Content
+	if r.Empty() {
+		return image.Rectangle{}
+	}
+	r.Min.Y += index * 32
+	r.Max.Y = r.Min.Y + 26
+	return r
 }
 
 func (w Editor) Handle(cursor image.Point, layout actorview.Layout, clicked bool) {
-	if !clicked {
+	if !clicked || !cursor.In(layout.Clip) {
 		return
 	}
 	e := w.State
@@ -79,15 +76,20 @@ func (w Editor) Handle(cursor image.Point, layout actorview.Layout, clicked bool
 	if a == nil {
 		return
 	}
-	pageSize := animationPageSize(layout)
-	start := max(0, e.Frame-pageSize+1)
-	for i := start; i < min(start+pageSize, len(a.Frames)); i++ {
-		if cursor.In(animationRow(layout, i-start)) {
+	if timeline := layout.Panels[2].Content; cursor.In(timeline) {
+		i := (cursor.Y - timeline.Min.Y) / 32
+		if i < len(a.Frames) && cursor.In(FrameRow(layout, i)) {
 			e.Frame = i
-			return
+			e.Playing = false
+			e.PreviewTicks = 0
 		}
+		return
 	}
-	switch layout.ActionAt(cursor) {
+	action := layout.ActionAt(cursor)
+	if w.disabledReason(action) != "" {
+		return
+	}
+	switch action {
 	case "play":
 		e.Playing = !e.Playing
 		return
@@ -97,29 +99,21 @@ func (w Editor) Handle(cursor image.Point, layout actorview.Layout, clicked bool
 	case "loop":
 		a.Loop = !a.Loop
 	case "add":
-		if sprite := e.SelectedSprite(); sprite != nil && len(a.Frames) < 127 {
-			a.Frames = append(a.Frames, actor.Frame{Sprite: sprite.ID, Ticks: 8})
-			e.Frame = len(a.Frames) - 1
-		}
+		a.Frames = append(a.Frames, actor.Frame{Sprite: e.SelectedSprite().ID, Ticks: 8})
+		e.Frame = len(a.Frames) - 1
 	case "remove":
-		if len(a.Frames) > 1 {
-			a.Frames = slices.Delete(a.Frames, e.Frame, e.Frame+1)
-			e.Frame = min(e.Frame, len(a.Frames)-1)
-		}
+		a.Frames = slices.Delete(a.Frames, e.Frame, e.Frame+1)
+		e.Frame = min(e.Frame, len(a.Frames)-1)
 	case "duration":
 		e.Field = "frame duration"
 		e.Input = strconv.Itoa(int(a.Frames[e.Frame].Ticks))
 		return
 	case "earlier":
-		if e.Frame > 0 {
-			a.Frames[e.Frame], a.Frames[e.Frame-1] = a.Frames[e.Frame-1], a.Frames[e.Frame]
-			e.Frame--
-		}
+		a.Frames[e.Frame], a.Frames[e.Frame-1] = a.Frames[e.Frame-1], a.Frames[e.Frame]
+		e.Frame--
 	case "later":
-		if e.Frame+1 < len(a.Frames) {
-			a.Frames[e.Frame], a.Frames[e.Frame+1] = a.Frames[e.Frame+1], a.Frames[e.Frame]
-			e.Frame++
-		}
+		a.Frames[e.Frame], a.Frames[e.Frame+1] = a.Frames[e.Frame+1], a.Frames[e.Frame]
+		e.Frame++
 	case "cycle_sprite":
 		index := slices.IndexFunc(e.Library.Sprites, func(sprite actor.Sprite) bool { return sprite.ID == a.Frames[e.Frame].Sprite })
 		a.Frames[e.Frame].Sprite = e.Library.Sprites[(index+1)%len(e.Library.Sprites)].ID
@@ -127,6 +121,7 @@ func (w Editor) Handle(cursor image.Point, layout actorview.Layout, clicked bool
 		return
 	}
 	e.PreviewTicks = 0
+	e.Inspectors[actorview.Animation].Reveal(layout, FrameRow(layout, e.Frame))
 	e.Changed()
 }
 
@@ -141,11 +136,17 @@ func (w Editor) FinishField(field, value string) bool {
 		if value == "" {
 			return false
 		}
+		if a.Name == value {
+			return true
+		}
 		a.Name = value
 	case "frame duration":
 		duration, err := strconv.ParseUint(value, 10, 16)
 		if err != nil || duration == 0 || a.Duration()-uint32(a.Frames[e.Frame].Ticks)+uint32(duration) > 65535 {
 			return false
+		}
+		if a.Frames[e.Frame].Ticks == uint16(duration) {
+			return true
 		}
 		a.Frames[e.Frame].Ticks = uint16(duration)
 		e.PreviewTicks = 0
@@ -157,36 +158,53 @@ func (w Editor) FinishField(field, value string) bool {
 }
 
 func (w Editor) Render(screen, canvas *ebiten.Image, layout actorview.Layout) {
-	e, r := w.State, layout.Right
+	e := w.State
 	a := e.SelectedAnimation()
-	if a == nil {
-		return
+	var summary [3]string
+	if a != nil {
+		summary[0] = "Loop off"
+		if a.Loop {
+			summary[0] = "Loop on"
+		}
+		summary[1] = actorview.Count(int(a.Frames[e.Frame].Ticks), "tick")
+		summary[2] = fmt.Sprintf("%d of %d", e.Frame+1, len(a.Frames))
 	}
-	w.Label(screen, layout.View.Inspector, r.Min.X+ui.PanelPadding, r.Min.Y+ui.PanelPadding, theme.Text)
+	inspector := w.InspectorScreen(screen, layout, summary)
 	for i, button := range layout.View.Controls {
 		label := button.Label
 		if button.Action == "play" && e.Playing {
 			label = button.ActiveLabel
 		}
-		w.Button(screen, layout.ControlBounds(i), label, button.Action == "loop" && a.Loop)
-		ui.Hint(screen, layout.ControlBounds(i), button.Hint)
-	}
-	w.Label(screen, "Timeline", r.Min.X+ui.PanelPadding, r.Min.Y+225, theme.Text)
-	pageSize := animationPageSize(layout)
-	start := max(0, e.Frame-pageSize+1)
-	for i := start; i < min(start+pageSize, len(a.Frames)); i++ {
-		frame := a.Frames[i]
-		sprite, _ := e.Library.Sprite(frame.Sprite)
-		w.Button(screen, animationRow(layout, i-start), w.Short(fmt.Sprintf("%d  %s · %d", i+1, sprite.Name, frame.Ticks), 174), i == e.Frame)
-		if ui.Hovered(screen, animationRow(layout, i-start)) {
-			ui.Hint(screen, animationRow(layout, i-start), fmt.Sprintf("Select frame %d · %s for %d ticks", i+1, sprite.Name, frame.Ticks))
+		hint := button.Hint
+		reason := w.disabledReason(button.Action)
+		if reason != "" {
+			hint = label + " · " + reason
+		} else if button.Action == "add" {
+			hint = strings.ReplaceAll(hint, "{sprite}", e.SelectedSprite().Name)
 		}
+		w.DrawControl(inspector, layout.ControlBounds(i), label, hint, button.Action == "loop" && a != nil && a.Loop, reason == "")
 	}
-
-	anchor, content := w.Viewport(layout.Canvas, e.Zoom)
+	if a == nil {
+		return
+	}
+	for i, frame := range a.Frames {
+		row := FrameRow(layout, i)
+		if !row.Overlaps(layout.Clip) {
+			continue
+		}
+		sprite, _ := e.Library.Sprite(frame.Sprite)
+		ticks := actorview.Count(int(frame.Ticks), "tick")
+		label := fmt.Sprintf("%d  %s · %s", i+1, w.Short(sprite.Name, row.Dx()-130), ticks)
+		w.DrawControl(inspector, row, label, fmt.Sprintf("Select frame %d · %s for %s", i+1, sprite.Name, ticks), i == e.Frame, true)
+	}
+	zoom := e.AnimationZoom
+	if zoom == 0 {
+		zoom = actorview.DefaultZoom
+	}
+	anchor, content := w.Viewport(layout.Canvas, zoom)
 	defer theme.DrawCanvasScrollbars(screen, content)
 	if !e.HideGrid {
-		actorview.DrawGrid(canvas, layout.Canvas.Viewport, anchor, e.Zoom)
+		actorview.DrawGrid(canvas, layout.Canvas.Viewport, anchor, zoom)
 	}
 	id := a.Frames[e.Frame].Sprite
 	if e.Playing || e.PreviewTicks != 0 {
@@ -194,8 +212,8 @@ func (w Editor) Render(screen, canvas *ebiten.Image, layout actorview.Layout) {
 	}
 	if sprite, ok := e.Library.Sprite(id); ok {
 		graphics := w.Graphics()
-		top := anchor.Sub(image.Pt(sprite.OriginX*e.Zoom, sprite.OriginY*e.Zoom))
-		w.State.DrawSpriteComposition(canvas, top, e.Zoom, sprite, graphics, w.Palette(graphics), -1)
+		top := anchor.Sub(image.Pt(sprite.OriginX*zoom, sprite.OriginY*zoom))
+		w.State.DrawSpriteComposition(canvas, top, zoom, sprite, graphics, w.Palette(graphics), -1)
 	}
 }
 
@@ -203,4 +221,41 @@ var theme = ui.DefaultTheme()
 
 type Editor struct {
 	actorview.Host
+}
+
+// disabledReason is shared by the click guard and the floating label.
+func (w Editor) disabledReason(action string) string {
+	e := w.State
+	a := e.SelectedAnimation()
+	if a == nil {
+		return "Create an animation first"
+	}
+	switch action {
+	case "add":
+		switch {
+		case e.SelectedSprite() == nil:
+			return "Select a sprite first"
+		case len(a.Frames) >= 127:
+			return "An animation can have at most 127 frames"
+		case a.Duration()+8 > 65535:
+			return "Shorten the animation to make room for 8 ticks"
+		}
+	case "remove":
+		if len(a.Frames) <= 1 {
+			return "Keep at least one frame"
+		}
+	case "earlier":
+		if e.Frame == 0 {
+			return "Already the first frame"
+		}
+	case "later":
+		if e.Frame+1 >= len(a.Frames) {
+			return "Already the last frame"
+		}
+	case "cycle_sprite":
+		if len(e.Library.Sprites) <= 1 {
+			return "Create another sprite first"
+		}
+	}
+	return ""
 }

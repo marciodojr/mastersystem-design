@@ -60,10 +60,12 @@ func TestCompactGroupScroll(t *testing.T) {
 		t.Fatal("expected one visible row", grid)
 	}
 	scroll, rev := v.colors.scroll, v.EditRevision()
-	for range 32 {
+	// The extra Whole set picture puts Item 63 at slot 64.
+	last := len(v.sheet.layout.Groups)
+	for range 4 * grid.Limit(last+1) {
 		input(at, interaction.Input{WheelY: -0.25})
 	}
-	click(at)
+	click(at.Add(grid.Picture(last % grid.Columns).Min))
 	if v.art.focusedGroup != 64 || v.selectedRegion() != image.Rect(7, 7, 8, 8) || v.colors.scroll != scroll || v.EditRevision() != rev {
 		t.Fatal("last picture must be selectable without moving the inspector or editing", v.art.focusedGroup, v.groups.PickerRow)
 	}
@@ -96,7 +98,7 @@ func TestGroupBrowserControls(t *testing.T) {
 		scroll := v.colors.scroll
 		b := &v.groups
 		grid := b.layout(body)
-		if grid.Columns != 8 || grid.Rows != 7 {
+		if grid.Columns != 7 || grid.Rows != 7 {
 			t.Fatal("default group grid", grid)
 		}
 		art, info := groupgrid.PreviewBounds(body, groupgrid.PreviewHeight)
@@ -133,7 +135,7 @@ func TestGroupBrowserControls(t *testing.T) {
 			t.Fatal("undo search")
 		}
 		undo(true)
-		click(first)
+		click(b.layout(body).Bounds.Min.Add(image.Pt(8, 8)))
 		if v.selectedRegion() != image.Rect(7, 2, 8, 3) || v.SearchFocused() || b.PickerRow != 0 {
 			t.Fatal("filtered group", v.selectedRegion(), b.PickerRow, b.slots)
 		}

@@ -6,7 +6,7 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 )
 
-type Control struct{ Action, Label, ActiveLabel, Hint string }
+type Control struct{ Action, Label, ActiveLabel, Hint, Icon string }
 type Kind int
 
 const (
@@ -16,53 +16,108 @@ const (
 )
 
 type Definition struct {
-	Kind                     Kind
-	Title, Status, Inspector string
-	Canvas                   ui.CanvasDefinition
-	Controls                 []Control
+	Kind                          Kind
+	Sections                      []string
+	Search, ModeHint, GroupSearch string
+	Title, Status, Inspector      string
+	Canvas                        ui.CanvasDefinition
+	Controls                      []Control
 }
 
 type Layout struct {
-	View        *Definition
-	Canvas      ui.CanvasPanel
-	Toolbar     ui.EditorToolbar
-	List, Right image.Rectangle
+	View                      *Definition
+	Canvas                    ui.CanvasPanel
+	Toolbar                   ui.EditorToolbar
+	List, Right, Bottom, Clip image.Rectangle
+	Panels                    [3]ui.Expansion
+	Bar                       ui.Scrollbar
+	Groups                    bool
 }
 
 func actorPanelButton(area image.Rectangle, top, column, columns int) image.Rectangle {
 	return ui.PanelButtonBounds(area, top, column, columns, ui.PanelButtonHeight)
 }
 
-// Keep the pattern sheet, graphic dropdown and timeline clear of button slots.
 func (l Layout) ControlBounds(i int) image.Rectangle {
-	switch l.View.Kind {
-	case Animation:
-		columns := 2
-		if i == len(l.View.Controls)-1 {
-			columns = 1
-		}
-		return actorPanelButton(l.Right, 38+i/2*(ui.PanelButtonHeight+ui.PanelButtonGap), i%2, columns)
-	case Entity:
+	if l.View.Kind == Entity {
 		if i == 0 {
 			return actorPanelButton(l.Right, 40, 0, 1)
 		}
 		return actorPanelButton(l.Right, FieldsTop+(i-1)*38, 0, 1)
-	default:
-		if i < 2 {
-			return actorPanelButton(l.Right, 36, i, 2)
-		}
-		if i < 4 {
-			return actorPanelButton(l.Right, 202, i-2, 2)
-		}
-		return actorPanelButton(l.Right, 240+(i-4)*36, 0, 1)
 	}
+	row := func(section, y, col, cols int) image.Rectangle {
+		r := l.Panels[section].Content
+		if r.Empty() {
+			return image.Rectangle{}
+		}
+		return actorPanelButton(r.Inset(-ui.PanelPadding), ui.PanelPadding+y, col, cols)
+	}
+	// YAML determines order within each group.
+	group := controlGroup(l.View.Controls[i].Action)
+	slot := 0
+	for _, b := range l.View.Controls[:i] {
+		if controlGroup(b.Action) == group {
+			slot++
+		}
+	}
+	switch group {
+	case "source":
+		return row(0, 0, slot, 2)
+	case "toolbar":
+		return l.Toolbar.CenteredButton(3+slot, SpriteToolbarCount)
+	case "view":
+		r := l.Canvas.Header
+		x := r.Max.X - (2-slot)*52 - (1-slot)*ui.ToolbarButtonGap
+		y := r.Min.Y + (r.Dy()-ui.PanelButtonHeight)/2
+		return image.Rect(x, y, x+52, y+ui.PanelButtonHeight)
+	case "playback":
+		return row(0, 0, slot, 3)
+	case "frames":
+		return row(1, 0, slot, 3)
+	case "order":
+		return row(1, 36, slot, 2)
+	case "cycle_sprite":
+		return row(1, 72, 0, 1)
+	}
+	return image.Rectangle{}
 }
 
 func (l Layout) ActionAt(cursor image.Point) string {
 	for i, b := range l.View.Controls {
+		group := controlGroup(b.Action)
+		if l.View.Kind != Entity && group != "toolbar" && group != "view" && !cursor.In(l.Clip) {
+			continue
+		}
 		if cursor.In(l.ControlBounds(i)) {
 			return b.Action
 		}
 	}
 	return ""
+}
+
+const SpriteToolbarCount = 5 // Undo, Redo, Grid and two sprite toggles.
+
+func (l Layout) GridButton() image.Rectangle {
+	if l.View.Kind == Sprite {
+		return l.Toolbar.CenteredButton(2, SpriteToolbarCount)
+	}
+	return l.Toolbar.GridButton()
+}
+
+func controlGroup(action string) string {
+	switch action {
+	case "groups", "tiles":
+		return "source"
+	case "snap", "move_pose":
+		return "toolbar"
+	case "fit", "edit":
+		return "view"
+	case "play", "restart", "loop":
+		return "playback"
+	case "add", "remove", "duration":
+		return "frames"
+	case "earlier", "later":
+		return "order"
+	}
+	return action
 }

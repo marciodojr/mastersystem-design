@@ -98,3 +98,16 @@ func Colors(paletteBytes tile.PalettePair) [2][tile.Colors]color.RGBA {
 	}
 	return palettes
 }
+
+// DrawScaled fits a part into a thumbnail using the same scale and anchor
+// for every part, including poses larger than the thumbnail.
+func (p SpritePattern) DrawScaled(screen *ebiten.Image, origin, offset image.Point, numerator, denominator int) {
+	for _, pixel := range p.pixels {
+		point := offset.Add(pixel.at)
+		lo := origin.Add(point.Mul(numerator).Div(denominator))
+		hi := origin.Add(point.Add(image.Pt(1, 1)).Mul(numerator).Div(denominator))
+		if lo.X < hi.X && lo.Y < hi.Y {
+			ui.FillRect(screen, image.Rectangle{Min: lo, Max: hi}, pixel.color)
+		}
+	}
+}
