@@ -10,6 +10,7 @@ import (
 type actorButton struct {
 	Action, Label, Hint, Icon string
 	ActiveLabel               string `yaml:"active_label"`
+	ActiveIcon                string `yaml:"active_icon"`
 }
 
 type actorView struct {
@@ -41,13 +42,24 @@ func writeActorButtons(out *strings.Builder, buttons []actorButton, actions ...s
 		if (b.Action == "play") != (strings.TrimSpace(b.ActiveLabel) != "") {
 			return fmt.Errorf("only play requires an active_label")
 		}
-		if (b.Action == "snap" || b.Action == "move_pose" || b.Action == "select_parts" || b.Action == "save_sprite") && (b.Icon == "" || b.Hint == "") {
-			return fmt.Errorf("action %q requires an icon and hint", b.Action)
+		if (b.Action == "play") != (strings.TrimSpace(b.ActiveIcon) != "") {
+			return fmt.Errorf("only play requires an active_icon")
+		}
+		switch b.Action {
+		case "snap", "move_pose", "select_parts", "save_sprite",
+			"restart", "previous", "play", "next", "last", "loop", "speed",
+			"earlier", "later", "duplicate", "remove", "farther", "closer":
+			if strings.TrimSpace(b.Icon) == "" || strings.TrimSpace(b.Hint) == "" {
+				return fmt.Errorf("action %q requires an icon and hint", b.Action)
+			}
 		}
 		seen[b.Action] = true
 		fmt.Fprintf(out, "{Action:%q,Label:%q,ActiveLabel:%q,Hint:%q", b.Action, b.Label, b.ActiveLabel, b.Hint)
 		if b.Icon != "" {
 			fmt.Fprintf(out, ",Icon:%q", b.Icon)
+		}
+		if b.ActiveIcon != "" {
+			fmt.Fprintf(out, ",ActiveIcon:%q", b.ActiveIcon)
 		}
 		out.WriteString("},\n")
 	}

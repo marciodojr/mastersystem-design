@@ -6,6 +6,10 @@ The [walkthrough](../../../guides/animation-workspace.md) starts from an indepen
 
 ![Editor with a four-frame walk and two footstep markers](workspace-1160.png)
 
+## Timeline controls
+
+At both window sizes on Linux with Xvfb, the timeline showed all 13 square buttons above the ruler. Stepping forward selected the next frame. Play changed to Pause with a matching hover hint. The speed dial showed 2× and ½× on hover and returned to 1×. First returned to frame one. These preview actions left the saved project unchanged.
+
 ## Sprite picker and timeline drops
 
 The Sprites tab supplies numbered poses. The status beside search previews the pending edit. The [drop handler](../../../../internal/smsengine/gui/editor/animations/drop.go) uses the center of a frame for [replacement](replace.png) and reserves its edges and the ruler for [insertion](insert.png). Dropping beyond the final frame appends. Moving existing timeline blocks still reorders them.

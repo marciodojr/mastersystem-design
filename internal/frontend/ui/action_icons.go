@@ -164,10 +164,37 @@ func drawToolbarIcon(screen *ebiten.Image, label string, x, y float32, tint colo
 		line(8, 1, 8, 11)
 	case "Stop":
 		box(2, 2, 8, 8)
-	case "Back":
-		line(10, 6, 2, 6)
-		line(2, 6, 6, 2)
-		line(2, 6, 6, 10)
+	case "First":
+		line(1, 1, 1, 11)
+		line(9, 2, 3, 6)
+		line(3, 6, 9, 10)
+		line(9, 10, 9, 2)
+	case "Previous", "Next":
+		tip, tail := float32(3), float32(8)
+		if label == "Next" {
+			tip, tail = 9, 4
+		}
+		line(tail, 1, tip, 6)
+		line(tip, 6, tail, 11)
+	case "Back", "Forward":
+		tip := float32(2)
+		if label == "Forward" {
+			tip = 10
+		}
+		line(12-tip, 6, tip, 6)
+		line(tip, 6, 6, 2)
+		line(tip, 6, 6, 10)
+	case "Speed", "SpeedFast", "SpeedSlow":
+		vector.StrokeCircle(screen, x+6*scale, y+6*scale, 5.5*scale, ButtonIconStroke, tint, true)
+		switch label {
+		case "SpeedFast":
+			line(6, 7, 9, 4)
+		case "SpeedSlow":
+			line(6, 7, 3, 4)
+		default:
+			line(6, 7, 6, 2.5)
+		}
+		line(4, 8.5, 8, 8.5)
 	case "Build & Play", "Play", "Preview":
 		line(3, 1, 10, 6)
 		line(10, 6, 3, 11)

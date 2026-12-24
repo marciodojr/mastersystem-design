@@ -19,7 +19,8 @@ func (w Editor) LayoutTrack(l *actorview.Layout) {
 	e := w.State
 	t := &e.Track
 	r := l.Strip
-	l.Ruler = image.Rect(r.Min.X, r.Min.Y+32, r.Max.X, r.Min.Y+54)
+	rulerY := r.Min.Y + ui.IconOnlyButtonSize + ui.ToolbarButtonGap
+	l.Ruler = image.Rect(r.Min.X, rulerY, r.Max.X, rulerY+22)
 	l.Markers = image.Rect(r.Min.X, r.Max.Y-32, r.Max.X, r.Max.Y-10)
 	if t.Scale == 0 {
 		t.Scale = 20

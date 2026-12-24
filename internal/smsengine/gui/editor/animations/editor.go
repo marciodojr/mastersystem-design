@@ -165,42 +165,52 @@ func (w Editor) Render(screen, canvas *ebiten.Image, layout actorview.Layout) {
 	}
 	for i, button := range layout.View.Controls {
 		label := button.Label
-		if button.Action == "play" && e.Playing {
-			label = button.ActiveLabel
-		}
+		bounds := layout.ControlBounds(i)
 		hint := button.Hint
 		reason := w.disabledReason(button.Action)
 		if reason != "" {
 			hint = label + " · " + reason
 		}
-		target := screen
-		if button.Action == "offset" || button.Action == "reset" || button.Action == "anchor" || button.Action == "default" {
-			target = inspector
-			if a != nil {
-				switch button.Action {
-				case "offset":
-					f := a.Frames[e.Frame]
-					label = fmt.Sprintf("Offset %d,%d", f.X, f.Y)
-				case "anchor":
-					label = anchorName(a.Anchor)
-				case "default":
-					label = fmt.Sprintf("Default · %d", w.defaultTicks())
+		if button.Icon != "" {
+			icon := button.Icon
+			switch button.Action {
+			case "play":
+				if e.Playing {
+					icon, label = button.ActiveIcon, button.ActiveLabel
+				}
+				if reason == "" {
+					hint = label + " · " + hint
+				}
+			case "speed":
+				if reason == "" {
+					hint += " · " + []string{"1×", "2×", "½×"}[e.Track.Speed]
+					icon += []string{"", "Fast", "Slow"}[e.Track.Speed]
 				}
 			}
+			state := ui.SelectionState(button.Action == "loop" && a != nil && a.Loop, ui.Hovered(screen, bounds))
+			if reason != "" {
+				state = ui.ButtonDisabled
+			}
+			theme.DrawActionFormat(screen, w.Face.Source, bounds, ui.IconOnly, hint, icon, state)
+			continue
 		}
-		if button.Action == "duration" {
-			target = inspector
-			if a != nil {
+		if a != nil {
+			switch button.Action {
+			case "offset":
+				f := a.Frames[e.Frame]
+				label = fmt.Sprintf("Offset %d,%d", f.X, f.Y)
+			case "anchor":
+				label = anchorName(a.Anchor)
+			case "default":
+				label = fmt.Sprintf("Default · %d", w.defaultTicks())
+			case "duration":
 				label = fmt.Sprintf("Duration · %d t", a.Frames[e.Frame].Ticks)
 				if n := len(w.selected()); n > 1 {
 					label = fmt.Sprintf("Duration · %d selected", n)
 				}
 			}
 		}
-		if button.Action == "speed" {
-			label = []string{"1×", "2×", "½×"}[e.Track.Speed]
-		}
-		w.DrawControl(target, layout.ControlBounds(i), label, hint, button.Action == "loop" && a != nil && a.Loop, reason == "")
+		w.DrawControl(inspector, bounds, label, hint, false, reason == "")
 	}
 	if a == nil {
 		return

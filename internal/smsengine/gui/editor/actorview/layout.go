@@ -7,7 +7,7 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 )
 
-type Control struct{ Action, Label, ActiveLabel, Hint, Icon string }
+type Control struct{ Action, Label, ActiveLabel, Hint, Icon, ActiveIcon string }
 type Kind int
 
 const (
@@ -83,7 +83,17 @@ func (l Layout) ControlBounds(i int) image.Rectangle {
 		y := r.Min.Y + (r.Dy()-ui.PanelButtonHeight)/2
 		return image.Rect(x, y, x+52, y+ui.PanelButtonHeight)
 	case "transport":
-		return actorPanelButton(l.Strip.Inset(-ui.PanelPadding), ui.PanelPadding, slot, 13)
+		// Align playback and zoom with the track edges and center the frame tools.
+		r := image.Rect(l.Strip.Min.X-ui.PanelPadding, l.Strip.Min.Y, l.Strip.Max.X+ui.PanelPadding, l.Strip.Min.Y+ui.IconOnlyButtonSize)
+		bar := ui.EditorToolbar{Format: ui.IconOnly, Toolbar: ui.Toolbar{Bounds: r}}
+		switch {
+		case slot < 7:
+			return bar.Left(slot)
+		case slot < 11:
+			return bar.CenteredButton(slot-7, 4)
+		default:
+			return bar.Right(12 - slot)
+		}
 	case "alignment":
 		return row(0, 60, slot, 2)
 	case "offsets":

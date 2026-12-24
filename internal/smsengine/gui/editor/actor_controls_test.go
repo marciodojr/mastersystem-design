@@ -404,3 +404,43 @@ func TestSpriteModeSwitchIsolatesPreviewAndViewports(t *testing.T) {
 		}
 	}
 }
+
+func TestAnimationTimelineIconButtons(t *testing.T) {
+	for _, size := range []image.Point{{848, 620}, {1160, 820}} {
+		w := animationWorkspace(t, size)
+		l := w.actorLayout()
+		var buttons []image.Rectangle
+		for i, c := range l.View.Controls {
+			r := l.ControlBounds(i)
+			if r.Empty() || !r.In(l.Strip) {
+				continue
+			}
+			if r.Size() != ui.IconOnly.Size() || c.Icon == "" || c.Hint == "" || r.Max.Y > l.Ruler.Min.Y {
+				t.Fatalf("%v: bad timeline button %+v at %v", size, c, r)
+			}
+			if c.Action == "play" && (c.Icon != "Play" || c.ActiveIcon != "Pause") {
+				t.Fatal("missing playback icons")
+			}
+			for _, prev := range buttons {
+				if r.Overlaps(prev) {
+					t.Fatalf("%s overlaps another timeline button", c.Action)
+				}
+			}
+			for _, p := range []image.Point{r.Min, r.Max.Sub(image.Pt(1, 1))} {
+				if l.ActionAt(p) != c.Action {
+					t.Fatalf("%s misses %v", c.Action, p)
+				}
+			}
+			buttons = append(buttons, r)
+		}
+		if len(buttons) != 13 {
+			t.Fatalf("%v: found %d timeline buttons", size, len(buttons))
+		}
+		for _, speed := range []int{1, 2, 0} {
+			clickAnimationControl(t, w, "speed")
+			if w.actors.Track.Speed != speed || w.canRestore(false) || w.hasProjectEdits() {
+				t.Fatal("preview speed should change only the session")
+			}
+		}
+	}
+}

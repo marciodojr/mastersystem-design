@@ -290,7 +290,7 @@ Compare [playback and duration](../../internal/smsengine/gui/editor/animations/e
 | Duration | Find the selected frame's current value and unit. Pause mid-hold and compare the inspector with the active block. | – | – | – | – | – | – | – | – |
 | Duration field | Enter, cancel and retry. Reject zero, malformed input and totals above 65,535 ticks. Test the exact limit. | – | – | – | – | – | – | – | – |
 | Loop | Toggle repetition. Inspect ticks 0, 2, 3, 11 and 12: at 12 wrap to the first pose or hold the last. | – | – | – | – | – | – | – | – |
-| Play | Start preview, check the Pause label and verify the cursor, selection and preview advance together. | – | – | – | – | – | – | – | – |
+| Play | Start preview, check the Pause icon and hover hint and verify the cursor, selection and preview advance together. | – | – | – | – | – | – | – | – |
 | Pause | Freeze mid-pose, select another frame and resume. Check rapid toggles and that no project edit is recorded. | – | – | – | – | – | – | – | – |
 | First | Return to the beginning while playing and stopped on frame two. Compare the first visible pose, selection and next Play with the hint. | – | – | – | – | – | – | – | – |
 | Frame preview | Compare anchor, colors and timing with the edited sequence. Switch tabs and return without stale playback or a shifted origin. | – | – | – | – | – | – | – | – |

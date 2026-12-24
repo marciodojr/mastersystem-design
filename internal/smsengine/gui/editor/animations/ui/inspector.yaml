@@ -7,19 +7,19 @@ search: Find animation
 empty_library: No animations yet
 no_matches: No matching animations · Clear search
 controls:
-  - {action: restart, label: First, hint: "Restart the animation from its first frame"}
-  - {action: previous, label: Prev, hint: Previous frame}
-  - {action: play, label: Play, active_label: Pause, hint: "Toggle playback of the animation preview"}
-  - {action: next, label: Next, hint: Next frame}
-  - {action: last, label: Last, hint: Go to final frame}
-  - {action: loop, label: Loop, hint: "Toggle repeating playback"}
-  - {action: speed, label: Speed, hint: Preview speed only}
-  - {action: earlier, label: ←, hint: "Move the selected frame one position earlier"}
-  - {action: later, label: →, hint: "Move the selected frame one position later"}
-  - {action: duplicate, label: Clone, hint: Duplicate selected frames}
-  - {action: remove, label: Del, hint: "Remove the selected frame"}
-  - {action: farther, label: "−", hint: Zoom out of timeline}
-  - {action: closer, label: "+", hint: Zoom into timeline}
+  - {action: restart, icon: First, label: First frame, hint: Go to the first frame}
+  - {action: previous, icon: Previous, label: Previous frame, hint: Go to the previous frame}
+  - {action: play, icon: Play, active_icon: Pause, label: Play, active_label: Pause, hint: Animation preview}
+  - {action: next, icon: Next, label: Next frame, hint: Go to the next frame}
+  - {action: last, icon: Step, label: Last frame, hint: Go to the last frame}
+  - {action: loop, icon: Loop, label: Loop, hint: Toggle repeating playback}
+  - {action: speed, icon: Speed, label: Speed, hint: Cycle preview speed}
+  - {action: earlier, icon: Back, label: Move earlier, hint: Move selected frames earlier}
+  - {action: later, icon: Forward, label: Move later, hint: Move selected frames later}
+  - {action: duplicate, icon: Duplicate, label: Duplicate, hint: Duplicate selected frames}
+  - {action: remove, icon: Delete, label: Delete, hint: Delete selected frames}
+  - {action: farther, icon: "-", label: Zoom out, hint: Zoom out of timeline}
+  - {action: closer, icon: "+", label: Zoom in, hint: Zoom into timeline}
   - {action: anchor, label: "Anchor", hint: "Cycle alignment presets \u00b7 Shift-click to enter a custom x,y"}
   - {action: default, label: "Default", hint: "Duration of newly inserted frames"}
   - {action: offset, label: "Offset", hint: "Set x,y for all selected frames"}
