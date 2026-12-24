@@ -6,6 +6,8 @@ import (
 	"math"
 	"sort"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
@@ -83,6 +85,12 @@ func (w *State) ConfirmFolder(path string) {
 	}
 }
 
+// ConfirmingPickedFolder distinguishes a picker result from a typed path,
+// which may intentionally name a directory that does not exist yet.
+func (w *State) ConfirmingPickedFolder() bool {
+	return w.Dialog == ReplaceDialog && !w.returnToField
+}
+
 func (w *State) FolderBounds() image.Rectangle {
 	field := w.DialogLayout().Body
 	field.Max.Y = field.Min.Y + 36
@@ -90,7 +98,36 @@ func (w *State) FolderBounds() image.Rectangle {
 }
 
 func (w *State) editFolderPath(cursor image.Point, clicked bool) {
-	value, _ := ui.EditTextInput(w.Face.Source, &w.FolderField, w.Events, w.FolderBounds(), cursor, clicked, w.Folder, math.MaxInt, nil)
+	in := w.Events
+	if w.FolderField.Focused() && !clicked {
+		switch {
+		case in.Pressed("text.copy"):
+			first, last := w.FolderField.Selection()
+			if first != last {
+				if err := w.Clipboard.Copy(string([]rune(w.Folder)[first:last])); err != nil {
+					w.FolderError = "Could not copy the selected path."
+				}
+			}
+			return
+		case in.Pressed("text.paste"):
+			text := string(in.Text)
+			if text == "" {
+				var err error
+				text, err = readClipboard()
+				if err != nil {
+					w.FolderError = "Could not read text from the clipboard."
+					return
+				}
+			}
+			text = strings.TrimRight(text, "\r\n")
+			if text == "" || !utf8.ValidString(text) || strings.IndexFunc(text, unicode.IsControl) >= 0 {
+				w.FolderError = "Paste a single folder path."
+				return
+			}
+			in.Text = []rune(text)
+		}
+	}
+	value, _ := ui.EditTextInput(w.Face.Source, &w.FolderField, in, w.FolderBounds(), cursor, clicked, w.Folder, math.MaxInt, nil)
 	if value != w.Folder {
 		w.Folder, w.FolderError = value, ""
 	}
@@ -129,7 +166,7 @@ func (w *State) DrawDialog(screen *ebiten.Image, generatorDraft bool) {
 	case CloseImportDialog, CloseBothDialog, CancelImportDialog:
 		ui.Hint(screen, dialog.Cancel, keepDraftHint)
 	case FolderDialog, CloseDialog:
-		ui.Hint(screen, dialog.Cancel, folderCancelHint)
+		ui.Hint(screen, dialog.Cancel, FolderCancelHint)
 	}
 	if w.Dialog == FolderDialog {
 		ui.Hint(screen, dialog.Confirm, folderConfirmHint)
@@ -144,7 +181,7 @@ func (w *State) DrawDialog(screen *ebiten.Image, generatorDraft bool) {
 	if w.Dialog == ReplaceDialog {
 		ui.Hint(screen, dialog.Confirm, replaceConfirmHint)
 		w.Label(screen, w.destinationLabel(dialog.Body.Dx()), dialog.Body.Min.X, dialog.Body.Min.Y+dialog.Body.Dy()/2, theme.Text)
-		hint := folderCancelHint
+		hint := FolderCancelHint
 		if w.returnToField {
 			hint = folderReturnPathHint
 		}

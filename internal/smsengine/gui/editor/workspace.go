@@ -69,7 +69,7 @@ func Run(dir, libraryDir string) error {
 	}
 	w.libraryDir = libraryDir
 	w.Map.LoadVisibilityPreference()
-	defer w.Logs.Clipboard.Close()
+	defer w.Clipboard.Close()
 	if err := w.open(dir); err != nil {
 		return err
 	}
@@ -179,11 +179,14 @@ func (w *workspace) dispatch(events interaction.Input) error {
 		return nil
 	}
 	if w.Dialog != shell.NoDialog {
-		if events.Left.Clicked && events.Cursor.In(w.DialogLayout().Cancel) {
+		previous := w.Dialog
+		w.PointerClaimed = w.Events.Left.Down
+		err := w.UpdateDialog(events.Cursor, events.Left.Clicked)
+		// Start after loading, when the newly exposed controls can receive input.
+		if events.Left.Clicked && w.Dialog != previous {
 			w.dismissClick.Start(time.Now(), events.Cursor)
 		}
-		w.PointerClaimed = w.Events.Left.Down
-		return w.UpdateDialog(w.Events.Cursor, w.Events.Left.Clicked)
+		return err
 	}
 	if w.folderBrowser != nil {
 		w.updateFolderBrowser()

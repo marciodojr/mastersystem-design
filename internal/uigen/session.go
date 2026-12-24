@@ -109,7 +109,7 @@ const (
  workspaceDialogBodyHeight=%d
  folderPlaceholder=%q
  folderConfirmHint=%q
- folderCancelHint=%q
+ FolderCancelHint=%q
  folderReturnPathHint=%q
  replaceConfirmHint=%q
  closeConfirmHint=%q

@@ -302,7 +302,17 @@ To publish a project palette by name, use `smsengine-cli library palettes publis
 
 ## Switch projects
 
-Choose **Open folder** and select the directory containing `smsengine.json`. On Linux this uses the same desktop chooser as Import when Zenity is available. Without Zenity, choose a subfolder to browse it, use **Up** for its parent and select **Open folder** to confirm the displayed directory. **Enter path** lets you type a location. Click **Open** or press Enter. To keep editing without switching projects, click **Cancel** or press Escape. A double-click on **Cancel** dismisses the dialog without painting underneath it. If you have unsaved changes, double-clicking **Open** leaves the discard question open. An empty folder starts a new project. If prompted about unsaved changes, check the destination folder shown in the dialog. Choose **Discard changes** to switch projects or **Cancel** to keep your edits. After **Enter path**, cancelling returns to the typed path. Press Escape again to resume editing. After selecting a directory in the picker, cancelling returns directly to the project. Closing the window asks before discarding unsaved project edits, unapplied artwork changes or both. Choose **Cancel** to keep working with the import and its history. [Workspace guide](guides/smsengine-workspace.md#edit-and-save)
+Choose **Open folder** and select the directory containing `smsengine.json`. On Linux this uses the same desktop chooser as Import when Zenity is available. Without Zenity, click a subfolder to enter it. A double-click also enters just one level. Long lists show the visible range and total folder count at the bottom. Use the arrow keys to move the outline and press **Enter** to enter the outlined folder. Choose **Up** to browse the parent directory. At the filesystem root, **Up** is disabled. The bottom **Open folder** button opens the directory shown at the top, even if a child row is outlined.
+
+**Enter path** starts with the directory you are browsing. Press **Ctrl+A** to select it, then type or paste one folder path with **Ctrl+V** or **Shift+Insert**. **Ctrl+C** copies the selected text. Use **Command** instead of **Ctrl** on macOS. Click **Open** or press Enter. If the editor reports an error, correct the path and retry.
+
+To keep editing, choose **Cancel** or press **Escape**. In the browser, one press returns from any subfolder. Your selected part or frame and any unfinished name or duration stay in place.
+
+If you have unsaved changes, check the destination shown before choosing **Discard changes**. After typing a path, **Cancel** returns to that field. Press **Escape** again to resume editing. After picking a folder, **Cancel** returns directly to the editor. If the picked directory disappears while the prompt is open, the editor keeps your edits and shows a path error.
+
+An empty folder starts a new project. Double-clicking **Open** leaves the discard question open when confirmation is needed. A second click on **Cancel**, **Open** or **Discard changes** cannot paint through the dialog.
+
+Closing the window asks before discarding unfinished fields, unsaved project edits, unapplied artwork changes or a combination of these. **Cancel** keeps your work and history. **Discard changes** exits without saving. [Workspace guide](guides/smsengine-workspace.md#edit-and-save)
 
 ## Switch or create rooms
 

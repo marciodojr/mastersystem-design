@@ -2,7 +2,7 @@
 
 [v1.22.0 roadmap](../roadmaps/v1.22.0.md) · [Review procedure](../roadmaps/v1.22.0.md#how-to-review-a-control) · [Inventory and open findings](../reviews/sprites/139-inventory/review.md)
 
-The first nine rows cover navigation, inspector scrolling, floating labels, shared history and Save after the [redesign](../reviews/sprites/139-sprites-tab/left-rail.md#desktop-checks). The linked files retain their original failures and scripted retests. Unaided artist observations remain separate. Each row starts a separate review. **Standard** compares the control with a named workspace reference; **Use** checks that an artist can complete the stated task and predict the result. A justified difference can pass Standard without copying another workspace. **Calls** and **Imports** cover the runtime and package diagrams. Replace each dash (not reviewed) with a linked Pass, Partial or Fail. Only eight passes close a row. Initial probes are leads, not completed reviews.
+All 23 M139 rows passed [scripted checks](../reviews/sprites/139-inventory/recovery.md) after the [redesign](../reviews/sprites/139-sprites-tab/left-rail.md#desktop-checks). The linked files retain their original failures and scripted retests. Unaided artist observations remain separate. Each row starts a separate review. **Standard** compares the control with a named workspace reference; **Use** checks that an artist can complete the stated task and predict the result. A justified difference can pass Standard without copying another workspace. **Calls** and **Imports** cover the runtime and package diagrams. Replace each dash (not reviewed) with a linked Pass, Partial or Fail. Only eight passes close a row. Initial probes are leads, not completed reviews.
 
 Exercise every applicable route in the record, including shortcuts, repeated values, transient fields, empty and unavailable states. Check shared controls in **both** modes. For view-only actions and readouts, perform the lifecycle on the edit they help make. For a failed or blocked action, verify no mutation, correct the cause and repeat successfully. Add a row if a new control appears.
 
@@ -21,20 +21,20 @@ Compare the [shell actions](../../internal/smsengine/gui/editor/shell/ui/actions
 | Undo | Reverse a drag and a frame edit in order across modes. Compare the button and Ctrl+Z; check empty history and text focus. | [Pass][undo] | [Pass][undo] | [Pass][undo] | [Pass][undo] | [Pass][undo] | [Pass][undo] | [Pass][undo] | [Pass][undo] |
 | Redo | Compare the button, Ctrl+Shift+Z and Ctrl+Y. Make a different edit after Undo; old Redo must disappear. | [Pass][redo] | [Pass][redo] | [Pass][redo] | [Pass][redo] | [Pass][redo] | [Pass][redo] | [Pass][redo] | [Pass][redo] |
 | Save | Compare Ctrl+S and the button. Check clean, dirty, repeat, failed write, retry and crossing the save point. | [Pass][save] | [Pass][save] | [Pass][save] | [Pass][save] | [Pass][save] | [Pass][save] | [Pass][save] | [Pass][save] |
-| Open folder | Pick B from dirty A. Compare native and built-in selection and cancellation without losing the pose. | – | – | – | – | – | – | – | – |
-| Folder list | Browse and scroll nested directories with pointer and keyboard. Navigation alone must not replace A. | – | – | – | – | – | – | – | – |
-| Up | Ascend one directory and try the root. Keep the unsaved animation. | – | – | – | – | – | – | – | – |
-| Browser Open folder | Open the displayed directory, not the focused child. Check the replacement prompt and destination. | – | – | – | – | – | – | – | – |
-| Browser Cancel | Cancel from a nested directory with the button or Escape. Keep the selected pose and unsaved edits. | – | – | – | – | – | – | – | – |
-| Enter path | Switch from browsing to typing, including recovery after an invalid destination. | – | – | – | – | – | – | – | – |
-| Project folder field | Edit and paste a path. Text shortcuts must not alter the selected part or history. | – | – | – | – | – | – | – | – |
-| Open confirmation | Try Open and Enter with valid, empty and invalid paths; confirm the intended destination. | – | – | – | – | – | – | – | – |
-| Path dialog Cancel | Escape or cancel after typing a different path. Keep the prior project and history. | – | – | – | – | – | – | – | – |
-| Replacement Cancel | Decline the discard prompt after picking or typing B. Check the correct return target and keep A editable. | – | – | – | – | – | – | – | – |
-| Replacement Discard changes | Open B, reopen A and compare the last saved pose and animation. | – | – | – | – | – | – | – | – |
-| Window close | Compare clean, pending field and committed unsaved edit states. Inspect the prompt. | – | – | – | – | – | – | – | – |
-| Close Cancel | Keep the unsaved pose, then undo it. Check Escape as well as the button. | – | – | – | – | – | – | – | – |
-| Close Discard changes | Restart A. Verify only the saved data returns and B is untouched. | – | – | – | – | – | – | – | – |
+| Open folder | Pick B from dirty A. Compare native and built-in selection and cancellation without losing the pose. | [Pass][open-folder] | [Pass][open-folder] | [Pass][open-folder] | [Pass][open-folder] | [Pass][open-folder] | [Pass][open-folder] | [Pass][open-folder] | [Pass][open-folder] |
+| Folder list | Browse and scroll nested directories with pointer and keyboard. Navigation alone must not replace A. | [Pass][folder-list] | [Pass][folder-list] | [Pass][folder-list] | [Pass][folder-list] | [Pass][folder-list] | [Pass][folder-list] | [Pass][folder-list] | [Pass][folder-list] |
+| Up | Ascend one directory and try the root. Keep the unsaved animation. | [Pass][up] | [Pass][up] | [Pass][up] | [Pass][up] | [Pass][up] | [Pass][up] | [Pass][up] | [Pass][up] |
+| Browser Open folder | Open the displayed directory, not the focused child. Check the replacement prompt and destination. | [Pass][browser-open-folder] | [Pass][browser-open-folder] | [Pass][browser-open-folder] | [Pass][browser-open-folder] | [Pass][browser-open-folder] | [Pass][browser-open-folder] | [Pass][browser-open-folder] | [Pass][browser-open-folder] |
+| Browser Cancel | Cancel from a nested directory with the button or Escape. Keep the selected pose and unsaved edits. | [Pass][browser-cancel] | [Pass][browser-cancel] | [Pass][browser-cancel] | [Pass][browser-cancel] | [Pass][browser-cancel] | [Pass][browser-cancel] | [Pass][browser-cancel] | [Pass][browser-cancel] |
+| Enter path | Switch from browsing to typing, including recovery after an invalid destination. | [Pass][enter-path] | [Pass][enter-path] | [Pass][enter-path] | [Pass][enter-path] | [Pass][enter-path] | [Pass][enter-path] | [Pass][enter-path] | [Pass][enter-path] |
+| Project folder field | Edit and paste a path. Text shortcuts must not alter the selected part or history. | [Pass][project-folder-field] | [Pass][project-folder-field] | [Pass][project-folder-field] | [Pass][project-folder-field] | [Pass][project-folder-field] | [Pass][project-folder-field] | [Pass][project-folder-field] | [Pass][project-folder-field] |
+| Open confirmation | Try Open and Enter with valid, empty and invalid paths; confirm the intended destination. | [Pass][open-confirmation] | [Pass][open-confirmation] | [Pass][open-confirmation] | [Pass][open-confirmation] | [Pass][open-confirmation] | [Pass][open-confirmation] | [Pass][open-confirmation] | [Pass][open-confirmation] |
+| Path dialog Cancel | Escape or cancel after typing a different path. Keep the prior project and history. | [Pass][path-dialog-cancel] | [Pass][path-dialog-cancel] | [Pass][path-dialog-cancel] | [Pass][path-dialog-cancel] | [Pass][path-dialog-cancel] | [Pass][path-dialog-cancel] | [Pass][path-dialog-cancel] | [Pass][path-dialog-cancel] |
+| Replacement Cancel | Decline the discard prompt after picking or typing B. Check the correct return target and keep A editable. | [Pass][replacement-cancel] | [Pass][replacement-cancel] | [Pass][replacement-cancel] | [Pass][replacement-cancel] | [Pass][replacement-cancel] | [Pass][replacement-cancel] | [Pass][replacement-cancel] | [Pass][replacement-cancel] |
+| Replacement Discard changes | Open B, reopen A and compare the last saved pose and animation. | [Pass][replacement-discard-changes] | [Pass][replacement-discard-changes] | [Pass][replacement-discard-changes] | [Pass][replacement-discard-changes] | [Pass][replacement-discard-changes] | [Pass][replacement-discard-changes] | [Pass][replacement-discard-changes] | [Pass][replacement-discard-changes] |
+| Window close | Compare clean, pending field and committed unsaved edit states. Inspect the prompt. | [Pass][window-close] | [Pass][window-close] | [Pass][window-close] | [Pass][window-close] | [Pass][window-close] | [Pass][window-close] | [Pass][window-close] | [Pass][window-close] |
+| Close Cancel | Keep the unsaved pose, then undo it. Check Escape as well as the button. | [Pass][close-cancel] | [Pass][close-cancel] | [Pass][close-cancel] | [Pass][close-cancel] | [Pass][close-cancel] | [Pass][close-cancel] | [Pass][close-cancel] | [Pass][close-cancel] |
+| Close Discard changes | Restart A. Verify only the saved data returns and B is untouched. | [Pass][close-discard-changes] | [Pass][close-discard-changes] | [Pass][close-discard-changes] | [Pass][close-discard-changes] | [Pass][close-discard-changes] | [Pass][close-discard-changes] | [Pass][close-discard-changes] | [Pass][close-discard-changes] |
 
 [sprites-tab]: ../reviews/sprites/139-sprites-tab/review.md
 [animations-switch]: ../reviews/sprites/139-animations-switch/review.md
@@ -45,6 +45,20 @@ Compare the [shell actions](../../internal/smsengine/gui/editor/shell/ui/actions
 [undo]: ../reviews/sprites/139-undo/review.md
 [redo]: ../reviews/sprites/139-redo/review.md
 [save]: ../reviews/sprites/139-save/review.md
+[open-folder]: ../reviews/sprites/139-open-folder/review.md
+[folder-list]: ../reviews/sprites/139-folder-list/review.md
+[up]: ../reviews/sprites/139-up/review.md
+[browser-open-folder]: ../reviews/sprites/139-browser-open-folder/review.md
+[browser-cancel]: ../reviews/sprites/139-browser-cancel/review.md
+[enter-path]: ../reviews/sprites/139-enter-path/review.md
+[project-folder-field]: ../reviews/sprites/139-project-folder-field/review.md
+[open-confirmation]: ../reviews/sprites/139-open-confirmation/review.md
+[path-dialog-cancel]: ../reviews/sprites/139-path-dialog-cancel/review.md
+[replacement-cancel]: ../reviews/sprites/139-replacement-cancel/review.md
+[replacement-discard-changes]: ../reviews/sprites/139-replacement-discard-changes/review.md
+[window-close]: ../reviews/sprites/139-window-close/review.md
+[close-cancel]: ../reviews/sprites/139-close-cancel/review.md
+[close-discard-changes]: ../reviews/sprites/139-close-discard-changes/review.md
 
 ## M140
 

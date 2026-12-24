@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"log/slog"
 	"maps"
+	"os"
 	"path/filepath"
 	"slices"
 
@@ -23,6 +24,13 @@ import (
 )
 
 func (w *workspace) open(dir string) error {
+	// A picked directory can disappear while the discard question is open.
+	// Don't let project.Open recreate it and replace the current edits.
+	if w.ConfirmingPickedFolder() {
+		if _, err := os.Stat(dir); err != nil {
+			return err
+		}
+	}
 	p, err := project.Open(dir)
 	if err != nil {
 		return err

@@ -80,9 +80,21 @@ Scroll using the wheel, the scrollbar, **Page Up**, or **Page Down**. **Home** j
 
 Choose **Open folder**. On Linux, the Zenity directory picker starts in the current project folder. Select the folder containing `smsengine.json`. Choosing an empty directory creates a new project. Cancel the picker to resume editing. If prompted to discard edits after choosing a folder, **Cancel** returns directly to the editor. **Discard changes** opens the selected project.
 
-If the desktop picker is unavailable, the built-in browser opens in your current project. Click a folder to browse inside it. Choose **Up** for its parent or **Cancel** to resume editing. Use the mouse wheel to scroll or move focus with **Tab** and the arrow keys. Press **Enter** to activate the focused control. Choose **Open folder** at the bottom to open the displayed directory. Browsing alone leaves your project unchanged.
+If the desktop picker is unavailable, the built-in browser opens in your current project. Click a folder to browse inside it. A double-click enters just one level. Choose **Up** to move one level toward the filesystem root. Once there, **Up** is disabled and pressing **Enter** again keeps your place. If the parent cannot be read, the current list stays open so you can retry. Double-clicking **Open folder** opens the browser once.
 
-Choose **Enter path** to type a location. The path field also appears if the selected project cannot open. Enter the directory and select **Open** or press **Enter**. Use **Left**, **Right**, **Home** and **End** to move the caret. **Backspace** deletes before the caret and **Delete** removes the next character. **Ctrl+A** or **Command+A** clears the path. If the project has unsaved edits, choose **Discard changes** to continue or **Cancel** to return to the path field. Press **Esc** or choose **Cancel** again to return to the current editor. Closing the window with unsaved edits also asks you to confirm.
+From any directory, choose **Cancel** or press **Esc** once to return to your current project. Your selected part or frame, unsaved edits and undo history stay in place. An unfinished name or duration remains editable. The next time you open the browser, it starts in the current project folder.
+
+In long lists, the footer shows the visible folder range and the total. Use the wheel to scroll or move focus with **Tab**, **Shift+Tab** and the up and down arrow keys. If scrolling moves the focused row out of view, the outline moves to the nearest visible row. Resizing keeps the same folder in view. Press **Enter** or **Space** to activate the outlined control. The **Open folder** button at the bottom always uses the directory shown at the top, even when a child row has focus. From **Up**, press **Shift+Tab** once to focus that button, then press **Enter** or **Space**.
+
+If the directory disappears before you click **Open folder**, the browser keeps the list open for retry. If it disappears while the discard prompt is open, the editor shows the path error and keeps your edits. Press **Esc** to resume editing or restore the directory and try again.
+
+Choose **Enter path** to edit the directory shown at the top. From **Up**, press **Shift+Tab** twice and **Space** to reach it by keyboard. The path field also appears if the selected project cannot open.
+
+- **Ctrl+A** selects the whole path. Type to replace the selection or press **Backspace** to clear it. **Ctrl+C** copies the selection. **Ctrl+V** or **Shift+Insert** pastes a single path. On macOS use **Command** in place of **Ctrl**.
+- Use **Left**, **Right**, **Home** and **End** to move the caret. Hold **Shift** to select text. **Backspace** deletes before the caret and **Delete** removes the next character.
+- Click **Open** or press **Enter**. Check the destination before choosing **Discard changes**. Cancelling that question returns to the typed path. Press **Esc** again to resume editing. If opening fails, correct the path or repair the project and retry.
+
+Closing the window also protects unfinished names and frame durations. **Cancel** resumes the edit. **Discard changes** exits and leaves the last saved project on disk.
 
 ## Build, restart, and recover
 
