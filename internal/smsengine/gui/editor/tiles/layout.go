@@ -57,9 +57,8 @@ func (editor *editor) artworkRegions(size image.Point, height int, mode tileMode
 	}
 	toolbar, columns, browser := ui.LayoutArtworkRows(size, height, editor.visitTools(size.X, nil), minBody)
 	var tabs image.Rectangle
-	if mode == tileModeEditor && height > 0 && len(editor.tabs.ids) > 1 {
-		tabs = box(columns.Center.Min.X, columns.Center.Min.Y, columns.Center.Dx(), 34)
-		columns.Center.Min.Y += tabs.Dy()
+	if mode == tileModeEditor && height > 0 {
+		tabs = ui.LayoutDocumentTabs(&columns.Center, len(editor.tabs.ids))
 	}
 	return toolbar, columns, browser, tabs
 }

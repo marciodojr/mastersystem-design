@@ -8,8 +8,9 @@ search: Find sprite
 empty_library: No sprites yet
 no_matches: No matching sprites · Clear search
 controls:
+  - {action: save_sprite, label: Save sprite, icon: Save, hint: "Save only the active sprite"}
   - {action: groups, label: Groups, hint: "Stamp a group · Replace matching cells and skip blanks"}
-  - {action: tiles, label: Tiles, hint: "Choose an 8 × 8 tile to add or replace a part"}
+  - {action: tiles, label: Tiles, hint: "Choose an 8 × 8 tile to add or replace a part · Esc clears"}
   - {action: snap, label: Snap, icon: Magnet, hint: "Snap · Place on the grid and move in 8 px steps"}
   - {action: move_pose, label: Move pose, icon: Move, hint: "Move pose · Drag all parts together"}
   - {action: select_parts, label: Select parts, icon: TileSelection, hint: "Select parts · Drag a box · {toggle}+click to toggle"}

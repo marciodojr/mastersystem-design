@@ -51,6 +51,7 @@ func TestSpriteEditPlacedParts(t *testing.T) {
 	pick := grid.Picture(9).Add(grid.Bounds.Min).Min.Add(origin).Add(image.Pt(4, 4))
 	importClick(t, w, pick)
 	clickSpriteCommand(t, w, "create")
+	l = w.actorLayout()
 	e := &w.actors
 	parts := func() []actor.Part { return e.SelectedSprite().Parts }
 	if e.Fit || !e.SelectParts || e.PartMask != 3 || w.spriteSource.Active() || len(parts()) != 2 {
@@ -216,6 +217,7 @@ func TestSpriteOverwrite(t *testing.T) {
 		// Blue gem has a sparkle that shares part of the gem's footprint.
 		card := func(i int) { importClick(t, w, origin.Add(w.actorCards(l).card(i).Min).Add(image.Pt(4, 4))) }
 		card(2)
+		center, _ = w.actorViewport(w.actorLayout().Canvas, e.Zoom)
 		gem := actor.Part{Tile: 188}
 		sparkle := actor.Part{Tile: 189, X: 6, Y: -4}
 		check(gem, sparkle)

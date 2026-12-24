@@ -169,6 +169,10 @@ In **Sprites**, choose **Sprites** or **Animations** on the left. The browser be
 
 Type part of a name in **Find sprite** to filter the cards. **Enter** keeps the filter. Click a card to change the sprite on the canvas. **No sprites yet** means the project has no poses. If you see **No matching sprites**, click the field and press **Esc** to clear the search and reveal the current sprite.
 
+Click a second card in **Project sprites** to open tabs above the canvas. Each tab remembers its zoom and pan. A dot marks an unsaved sprite. Hover over a tab and click **×** to close the view. Reopen its card to keep working on the same edits.
+
+To save just the active pose, click **Save sprite** (the disk beside **+** in **Project sprites**). Other edits stay unsaved. The top **Save** button and **Ctrl+S** save the whole project. Use them when the pose needs new or changed tile artwork.
+
 Hover over a shortened sprite name to see it in full. Select the card and click **Copy** to make a separate pose. Moving parts on the copy leaves the original in place. Click **Rename** to select the current name. Type or paste a single line and press **Enter**. If the name is blank, correct it or press **Esc**. Renaming keeps existing animation and entity references.
 
 **Delete sprite** removes the selected pose. If an animation or entity still uses it, the status bar identifies the dependency. Change that reference first, or choose an unused pose.
@@ -177,11 +181,11 @@ To reach more controls on the right, scroll over a section heading or the timeli
 
 **Undo** (Ctrl+Z) reverses the last edit in either mode without switching modes. **Redo** (Ctrl+Shift+Z or Ctrl+Y) restores it. Finish or cancel a text field first. Confirming the same name or duration keeps Redo available; making a different edit clears it.
 
-While editing a sprite name, animation name or frame duration, you can visit another tab and return to the unfinished text. Press **Enter** to apply it or **Esc** to cancel before changing modes or using **Ctrl+S**. To save earlier edits without finishing the field, click **Save**. The status bar names the field left out of the save. Closing or replacing the project still asks before discarding that draft.
+While editing a sprite name, animation name or frame duration, you can visit another workspace and return to the unfinished text. Press **Enter** to apply it or **Esc** to cancel before changing modes or using **Ctrl+S**. To save earlier edits without finishing the field, click **Save**. The status bar names the field left out of the save. Closing or replacing the project still asks before discarding that draft.
 
 In the project browser, drag the top handle to see more cards. On the right, choose **Sprite source → Groups** to browse the same thumbnails as Map, including groups marked **Pose only** in Tiles. Choose a tile set from **All tile sets**. **Find group** searches only group names within that selection. Press **Esc** in the field to clear the search. Select a group, then click **+** above the project cards to make a new sprite, or click the canvas to stamp it onto the current sprite. After either action, **Edit** opens with all stamped parts selected and the stamp cleared. A second click on empty space does nothing. Choose the thumbnail again to place another copy. If a placement fails, the stamp stays ready for retry. **Undo** reverses the whole stamp.
 
-Use **Select parts** (dashed square, **Shift+M**) to move a subset. Drag a box from empty space around the parts you want. **Ctrl+click** (**Command+click** on macOS) toggles one part. Drag any selected part to move the selection together. Press **Esc** to clear it. Click a single unselected part to work on it alone.
+Press **Esc** to clear the picked tile or group and the current selection together. If you’re dragging, editing text or using a menu, **Esc** handles that first. Drag from empty canvas to box-select placed tiles, including individual parts of a stamped group. You can also enter **Select parts** with the dashed square or **Shift+M**. **Ctrl+click** (**Command+click** on macOS) toggles one part. Drag any selected part to move the selection together. Press **Esc** to clear it. Click a single unselected part to work on it alone.
 
 Switch to **Tiles** for one 8 × 8 pattern. Choose a tile set and click a thumbnail. Each source remembers its own tile set, scroll, zoom and borders. Choosing a thumbnail changes the next placement. Click the canvas to apply it.
 

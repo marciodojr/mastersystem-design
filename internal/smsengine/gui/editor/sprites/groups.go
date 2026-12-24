@@ -87,7 +87,7 @@ func (w Editor) RefreshSource(p tile.Project) {
 		}
 	}
 	s.filterGroups()
-	w.filterTiles(p)
+	w.filterTiles(p, len(s.tiles.filtered) == 0)
 	s.choose(p, slices.IndexFunc(s.choices, func(g group) bool { return g.set == previous.set && g.ID == previous.ID }))
 }
 
@@ -105,11 +105,12 @@ func (s *Source) filterGroups() {
 }
 
 // The picker indexes original project slots, never ordinals within a set.
-func (w Editor) filterTiles(p tile.Project) {
+func (w Editor) filterTiles(p tile.Project, changedSet bool) {
 	b := &w.Source.tiles
 	b.dirty = true
 	b.filtered = p.AppendSetSlots(b.filtered[:0], b.Filter.Set, len(p.Tiles))
-	if !slices.Contains(b.filtered, w.State.Pattern) {
+	// A cleared brush stays clear on tab changes and graphics refresh.
+	if (changedSet || w.State.Pattern >= 0) && !slices.Contains(b.filtered, w.State.Pattern) {
 		w.State.Pattern = -1
 		if len(b.filtered) > 0 {
 			w.State.Pattern = b.filtered[0]
@@ -123,7 +124,10 @@ func (w Editor) filterTiles(p tile.Project) {
 func (w Editor) TileAvailability() error {
 	slot := w.State.Pattern
 	if slot < 0 {
-		return fmt.Errorf("choose a set with project tiles")
+		if len(w.Source.tiles.filtered) == 0 {
+			return fmt.Errorf("choose a set with project tiles")
+		}
+		return fmt.Errorf("choose a tile to place")
 	}
 	if _, ok := actor.SpriteSlot(w.Graphics().Tiles, slot); !ok {
 		return fmt.Errorf("tile %d needs matching artwork in slots 0–255", slot)
@@ -250,7 +254,7 @@ func (w Editor) HandleSetMenu(cursor image.Point, l actorview.Layout) bool {
 				s.choose(p, -1)
 			}
 		} else {
-			w.filterTiles(p)
+			w.filterTiles(p, true)
 		}
 		w.revealSource(grid)
 	}
@@ -270,10 +274,6 @@ func (w Editor) revealSource(grid groupgrid.Layout) {
 func (w Editor) HandleSource(cursor image.Point, l actorview.Layout) bool {
 	source := w.Source
 	s := source.Picker()
-	if source.Groups && w.Events.Pressed("cancel") && !source.GroupSearch.Field.Focused() && source.Active() {
-		source.choose(w.Graphics(), -1)
-		return true
-	}
 	if l.Panels[0].Body.Empty() {
 		source.GroupSearch.Field.Blur()
 		return false
@@ -350,7 +350,11 @@ func (w Editor) drawSource(screen *ebiten.Image, l actorview.Layout, p tile.Proj
 	}
 	left, right := groupgrid.PreviewBounds(r.Add(image.Pt(0, previewTop)), previewHeight(l.Right.Dy()))
 	if !s.Groups && items.Selected < 0 {
-		theme.DrawCaption(screen, w.Face.Source, left, "Choose another set")
+		hint := "Choose a tile"
+		if len(b.filtered) == 0 {
+			hint = "Choose another set"
+		}
+		theme.DrawCaption(screen, w.Face.Source, left, hint)
 	} else {
 		b.Browser.DrawPreview(screen, theme, w.Face.Source, left, right, preview, b.dirty, func() groupgrid.Source { src, _ := items.Picture(items.Selected); return src })
 	}

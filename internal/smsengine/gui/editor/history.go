@@ -132,7 +132,7 @@ func (w projectState) RoomSnapshots() []history.RoomState {
 func (w projectState) restoreActors(target history.Checkpoint) {
 	w.actors.Library = history.CloneActors(target.Actors)
 	w.actors.Versions.SetPosition(target.ActorPosition)
-	w.actors.Dirty = w.actors.Versions.Dirty()
+	w.actors.UpdateDirty()
 	w.actors.EditRevision++
 }
 
@@ -194,6 +194,7 @@ func (w projectState) PrepareRestore(k history.Kind, target, expected history.Ch
 					e.RevealFrame = true
 				}
 				e.Sprite, e.Part = target.Sprite, target.Part
+				w.syncSpriteTabs()
 				e.PartMask = target.PartMask
 				if e.PartMask != 0 {
 					w.spriteEditor().SelectTool(true)

@@ -180,10 +180,15 @@ Compare both modes with [Map canvas navigation](../guides/smsengine-workspace.md
 
 ## M143
 
+The [placement follow-up](../reviews/sprites/143-sprite-tabs/workflow.md) adds three controls to review. Exercise Escape with tiles and groups before the Select parts task.
+
 Compare selection and drag feedback with Tiles and Map. Check [sprite input](../../internal/smsengine/gui/editor/sprites/canvas.go), [part removal](../../internal/smsengine/gui/editor/sprites/ui/shortcuts.yaml) and [asset validation](../../internal/romkit/actor/library.go) together.
 
 | Control | Task and observable result | Standard | Use | Undo | Redo | Save | Discard | Calls | Imports |
 |---|---|---|---|---|---|---|---|---|---|
+| Open sprite tabs | Open multiple cards, switch tabs and overflow the strip. Verify the active pose, camera, dirty dots and frame source after a rename, deletion and history restore. | – | – | – | – | – | – | – | – |
+| Close sprite tab | Close active and inactive tabs. Reopen dirty poses from Project sprites and check that closing a tab preserves their edits. | – | – | – | – | – | – | – | – |
+| Save sprite | Edit two poses and an animation. Save only the active pose. Check the disk file, undo across the save, retry after a dependency error and discard the remaining edits. | – | – | – | – | – | – | – | – |
 | Canvas bounds | Stamp across each edge. Accept a top left of 120 and reject 121. Preserve existing overhangs. | – | – | – | – | – | – | – | – |
 | Sprite details header | Check the collapsed count after stamping or removing parts. Reopen for pattern cost and swatches. | – | – | – | – | – | – | – | – |
 | Snap | Place and move on either side of zero with Snap on and off. Check 8-pixel alignment independently of Grid. | – | – | – | – | – | – | – | – |

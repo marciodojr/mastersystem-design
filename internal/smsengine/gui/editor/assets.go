@@ -102,6 +102,9 @@ func (w *workspace) open(dir string) error {
 		Library: library, Part: -1, Snap: true, Fit: true,
 		Zoom: actorview.DefaultZoom, AnimationZoom: actorview.DefaultZoom,
 	}
+	w.spriteTabs = spriteTabs{}
+	w.actors.Saved = history.CloneActors(library)
+	w.syncSpriteTabs()
 	initialGraphics := w.tiles.Snapshot()
 	w.spriteEditor().RefreshSource(initialGraphics)
 	w.Map.OpenRooms(rooms, initialGraphics)
@@ -224,6 +227,8 @@ func (w *workspace) save() error {
 	w.tiles.MarkSaved()
 	w.actors.Dirty = false
 	w.actors.Versions.MarkSaved()
+	w.actors.Saved = history.CloneActors(w.actors.Library)
+	w.actors.PartialSave = false
 	w.History.MarkSaved()
 	w.Map.MarkSaved()
 

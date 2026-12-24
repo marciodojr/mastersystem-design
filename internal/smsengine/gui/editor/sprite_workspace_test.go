@@ -86,9 +86,10 @@ func TestSpriteGroupWorkflow(t *testing.T) {
 			w.Layout(size.X, size.Y)
 		}
 		click(w.actorCards(l).card(2))
+		l = w.actorLayout()
 		original := slices.Clone(e.SelectedSprite().Parts)
 		center, _ := w.actorViewport(l.Canvas, e.Zoom)
-		stamp := center.Add(origin).Add(image.Pt(2*((l.Canvas.Viewport.Dy()-40)/32), 0))
+		stamp := center.Add(origin).Add(image.Pt(2*min((l.Canvas.Viewport.Dx()-96)/32, (l.Canvas.Viewport.Dy()-40)/32), 0))
 		importClick(t, w, stamp)
 		expected := append(slices.Clone(original), actor.Part{Tile: 46, X: 16, Y: -8}, actor.Part{Tile: 51, X: 16})
 		if e.Sprite != 2 || !slices.Equal(e.SelectedSprite().Parts, expected) || e.Fit || source.Active() || !e.SelectParts || e.PartMask != 3<<len(original) {

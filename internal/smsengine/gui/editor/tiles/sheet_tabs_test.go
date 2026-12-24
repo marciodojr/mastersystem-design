@@ -97,11 +97,11 @@ func TestSheetTabs(t *testing.T) {
 		v.chooseSet(id)
 	}
 	input(image.Point{}, interaction.Input{})
-	if v.tabs.first == 0 {
+	if v.tabs.strip.First == 0 {
 		t.Fatal("overflow hid newly opened tab")
 	}
 	input(bar.Min.Add(image.Pt(20, 10)), interaction.Input{WheelY: 1})
-	if v.tabs.first != 2 {
-		t.Fatal("tab scroll", v.tabs.first)
+	if v.tabs.strip.First != 2 {
+		t.Fatal("tab scroll", v.tabs.strip.First)
 	}
 }

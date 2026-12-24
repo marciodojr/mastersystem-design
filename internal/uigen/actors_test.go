@@ -28,6 +28,8 @@ func TestActorWorkspaceConfig(t *testing.T) {
 		{"icon: TileSelection", "icon: ''"},
 		{"icon: Magnet", "icon: ''"},
 		{"action: move_pose", "action: set_origin"},
+		{"action: save_sprite", "action: save_all"},
+		{"icon: Save", "icon: ''"},
 		{"sections: [Sprite details]", "sections: [Placement, Sprite details]"},
 		{"label: Snap", "label: Snap, typo: true"},
 	} {

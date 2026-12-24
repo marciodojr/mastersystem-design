@@ -155,7 +155,13 @@ func (w Editor) placement(s actor.Sprite, point image.Point) (placement, error) 
 
 func (w Editor) painting() bool {
 	e := w.State
-	return !e.MovePose && !e.SelectParts && (!w.Source.Groups || w.Source.Active())
+	if e.MovePose || e.SelectParts {
+		return false
+	}
+	if w.Source.Groups {
+		return w.Source.Active()
+	}
+	return e.Pattern >= 0
 }
 
 func (w Editor) movement(s actor.Sprite, point image.Point) (actor.Sprite, image.Point, error) {
@@ -227,15 +233,14 @@ func (w Editor) Handle(cursor image.Point, layout actorview.Layout, clicked bool
 		}
 		return
 	}
-	if e.SelectParts && in.Pressed("cancel") {
-		w.setSelection(0)
-		return
-	}
 	if !cursor.In(b.view) || b.hitsOverview(cursor) {
 		return
 	}
 	if clicked {
 		e.BoxDrag, e.PaintClick = false, false
+		if !e.MovePose && !e.SelectParts && !w.painting() {
+			w.SelectTool(true)
+		}
 		if e.SelectParts && w.beginSelection(s, p) {
 			return
 		}

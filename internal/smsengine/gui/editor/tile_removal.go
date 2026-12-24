@@ -43,6 +43,9 @@ func (w *workspace) remapRemovedTiles(plan projectassets.Removal) error {
 	if changes.Sprites {
 		w.actors.Changed()
 	}
+	if w.actors.Pattern < 0 {
+		return nil
+	}
 	if pattern, survives := plan.Slot(w.actors.Pattern); survives {
 		w.actors.Pattern = pattern
 	} else {

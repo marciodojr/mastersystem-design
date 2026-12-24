@@ -51,6 +51,8 @@ func TestActorControlOrder(t *testing.T) {
 			switch c.Action {
 			case "snap", "move_pose", "select_parts":
 				area = l.Toolbar.Bounds
+			case "save_sprite":
+				area = l.Bottom
 			case "fit", "edit":
 				area = l.Canvas.Header
 			}
@@ -102,6 +104,7 @@ func TestSpritesTabReturnsToPartAndFrame(t *testing.T) {
 		layout := w.actorLayout()
 		content := w.ContentBounds().Min
 		importClick(t, w, w.actorCards(layout).card(1).Min.Add(content))
+		layout = w.actorLayout() // the second sprite opens the tab strip
 		for i, c := range layout.View.Controls {
 			if c.Action == "tiles" {
 				importClick(t, w, layout.ControlBounds(i).Min.Add(content))

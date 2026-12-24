@@ -196,9 +196,13 @@ func (w *workspace) clickCards(point image.Point, l actorview.Layout) {
 				e.Animation, e.Frame, e.PreviewTicks = index, 0, 0
 				e.Inspectors[actorview.Animation].ResetScroll()
 			}
-		} else if index != e.Sprite {
-			e.Sprite, e.Part, e.PartMask = index, -1, 0
+		} else {
+			w.selectSprite(index)
 		}
+		return
+	}
+	if !e.AnimationMode && l.ActionAt(point) == "save_sprite" {
+		w.saveActiveSprite()
 		return
 	}
 	for i, button := range actorview.ActorLibrary {
@@ -218,15 +222,16 @@ func (w *workspace) clickCards(point image.Point, l actorview.Layout) {
 			// A second click must not act on the newly selected sprite.
 			if !e.AnimationMode {
 				w.dismissClick.Start(time.Now(), w.Events.Cursor)
-				if button.Action == "create" && w.spriteSource.Groups {
-					w.spriteEditor().EditCreated(l.Canvas)
-				}
 				if button.Action == "delete" && b.Query != "" {
 					if next, ok := c.afterDeletion(); ok {
 						e.Sprite = next
 					} else {
 						b.Query = ""
 					}
+				}
+				w.syncSpriteTabs()
+				if button.Action == "create" && w.spriteSource.Groups {
+					w.spriteEditor().EditCreated(w.actorLayout().Canvas)
 				}
 			}
 			if button.Action == "copy" || button.Action == "create" {
@@ -266,7 +271,25 @@ func (w *workspace) drawActorBrowser(screen *ebiten.Image, l actorview.Layout) {
 	theme.DrawTextInput(screen, face, c.search, b.Field, b.Query, l.View.Search, true)
 	ui.Hint(screen, c.search, "Filter by name · Esc clears the search")
 	items := c.visible(b)
-	theme.DrawCaption(screen, face, image.Rect(r.Min.X+359, r.Min.Y+8, r.Max.X-170, r.Min.Y+38), c.status(l.View, b))
+	right := l.BrowserButton(0).Min.X
+	if !e.AnimationMode {
+		for i, button := range l.View.Controls {
+			if button.Action != "save_sprite" {
+				continue
+			}
+			bounds := l.ControlBounds(i)
+			right = bounds.Min.X
+			state := ui.ButtonDisabled
+			hint := w.spriteSaveHint()
+			if hint == "" {
+				state = ui.SelectionState(false, ui.Hovered(screen, bounds))
+				hint = button.Hint + " · " + e.SelectedSprite().Name
+			}
+			theme.DrawActionFormat(screen, face, bounds, ui.IconOnly, button.Label, button.Icon, state)
+			ui.Hint(screen, bounds, hint)
+		}
+	}
+	theme.DrawCaption(screen, face, image.Rect(r.Min.X+359, r.Min.Y+8, right-ui.ToolbarButtonGap, r.Min.Y+38), c.status(l.View, b))
 	for i, button := range actorview.ActorLibrary {
 		bounds := actorListAction(l, i)
 		label, enabled := w.browserAction(button, c, b)

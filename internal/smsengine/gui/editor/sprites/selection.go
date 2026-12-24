@@ -31,6 +31,14 @@ func (w Editor) SelectTool(on bool) {
 	}
 }
 
+// ClearPick leaves filters, zoom and the edited pose alone. With no brush
+// a canvas drag can select artwork immediately, including a previous stamp.
+func (w Editor) ClearPick() {
+	w.State.Pattern = -1
+	w.setSelection(0)
+	w.SelectTool(true)
+}
+
 func (w Editor) SelectionStatus() string {
 	if n := bits.OnesCount64(w.State.PartMask); n > 0 {
 		return actorview.Count(n, "part") + " selected · Drag to move · Esc clears"

@@ -31,7 +31,11 @@ func (w *workspace) actorLayout() actorview.Layout {
 		height = 108
 	}
 	bar, c, bottom := ui.LayoutArtworkRows(w.ContentBounds().Size(), height, 0, 240)
-	l := actorview.Layout{View: view, Canvas: view.Canvas.Layout(c.Center), Toolbar: bar.WithZoomGrid().WithoutZoom(), List: c.Left, Right: c.Right, Bottom: bottom, Groups: w.spriteSource.Groups}
+	var tabs image.Rectangle
+	if view.Kind == actorview.Sprite {
+		tabs = ui.LayoutDocumentTabs(&c.Center, len(w.spriteTabs.ids))
+	}
+	l := actorview.Layout{View: view, Tabs: tabs, Canvas: view.Canvas.Layout(c.Center), Toolbar: bar.WithZoomGrid().WithoutZoom(), List: c.Left, Right: c.Right, Bottom: bottom, Groups: w.spriteSource.Groups}
 	frames := 0
 	if a := w.actors.SelectedAnimation(); a != nil {
 		frames = len(a.Frames)
@@ -61,9 +65,7 @@ func actorListRow(layout actorview.Layout, index int) image.Rectangle {
 
 func actorListAction(layout actorview.Layout, index int) image.Rectangle {
 	if !layout.Bottom.Empty() {
-		size := ui.IconOnlyButtonSize
-		at := image.Pt(layout.Bottom.Max.X-10-size-(len(actorview.ActorLibrary)-index-1)*(size+ui.ToolbarButtonGap), layout.Bottom.Min.Y+6)
-		return image.Rectangle{Min: at, Max: at.Add(ui.IconOnly.Size())}
+		return layout.BrowserButton(index)
 	}
 	top := layout.List.Dy() - ui.PanelPadding - (2-index/2)*ui.PanelButtonHeight - (1-index/2)*ui.PanelButtonGap
 	return actorPanelButton(layout.List, top, index%2, 2)
@@ -137,6 +139,13 @@ func (w *workspace) updateActors(cursor image.Point) {
 			return
 		}
 		if w.spriteEditor().HandleSetMenu(cursor, layout) {
+			return
+		}
+		if w.Events.Pressed("cancel") && !w.actorSearching() {
+			w.spriteEditor().ClearPick()
+			return
+		}
+		if !w.actorNavigating(layout.View.Kind) && (clicked || wheel != 0) && w.spriteTabBar(nil, layout, cursor) {
 			return
 		}
 		// A hovered overview must not swallow Escape or focused search input.
@@ -329,7 +338,7 @@ func (w *workspace) drawActors(screen *ebiten.Image) {
 		}
 		if e.MovePose && e.SelectedSprite() != nil {
 			status = "Move pose · Drag any part to move all parts"
-		} else if e.SelectParts && e.SelectedSprite() != nil {
+		} else if (e.SelectParts || !layout.Groups && e.Pattern < 0) && e.SelectedSprite() != nil {
 			status = w.spriteEditor().SelectionStatus()
 		} else if layout.Groups && e.SelectedSprite() != nil {
 			status = "Choose a group · click to stamp"
@@ -411,6 +420,7 @@ func (w *workspace) drawActors(screen *ebiten.Image) {
 	}
 	theme.DrawGridFormat(screen, w.Face.Source, grid, ui.IconOnly, !hidden, w.DrawCursor(screen).In(grid))
 	w.actorTool().Render(screen, view, layout)
+	w.spriteTabBar(screen, layout, w.DrawCursor(screen))
 	if layout.View.Kind == actorview.Sprite {
 		w.spritePaletteMenu(screen, layout, image.Point{}, false)
 	}

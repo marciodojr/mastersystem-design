@@ -26,7 +26,11 @@ func (w Editor) EditLibrary(action string) {
 				return
 			}
 		}
-		id := actorview.NextID("sprite", func(id string) bool { _, ok := editor.Library.Sprite(id); return ok })
+		id := actorview.NextID("sprite", func(id string) bool {
+			_, local := editor.Library.Sprite(id)
+			_, saved := editor.Saved.Sprite(id)
+			return local || saved
+		})
 		newSprite := actor.Sprite{ID: id, Name: "New sprite", Parts: []actor.Part{{Tile: editor.Pattern}}}
 		if action == "create" && w.Source.Groups {
 			parts, err := w.Source.resolve(w.Graphics())

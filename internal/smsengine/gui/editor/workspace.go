@@ -52,6 +52,7 @@ type workspace struct {
 	palettes      palettes.Editor
 	actors        actorview.State
 	spriteSource  sprites.Source
+	spriteTabs    spriteTabs
 }
 
 const (

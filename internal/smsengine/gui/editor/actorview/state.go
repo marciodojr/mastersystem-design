@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"image"
 	"image/color"
+	"reflect"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
@@ -63,9 +64,13 @@ type State struct {
 	Animation, Frame                    int
 	PreviewTicks, EntityTicks           uint32
 	Library                             actor.Library
-	Sprite, Entity, Pattern, Part       int
-	ListOffset                          int
-	Zoom, AnimationZoom, EntityZoom     int
+	// Saving a single sprite can produce a disk state that never existed as
+	// a complete undo checkpoint. Keep an owned baseline for that case.
+	Saved                           actor.Library
+	PartialSave                     bool
+	Sprite, Entity, Pattern, Part   int
+	ListOffset                      int
+	Zoom, AnimationZoom, EntityZoom int
 
 	Snap, MovePose, Fit, Dragging, HideGrid, EntityGridHidden bool
 	Grab                                                      image.Point
@@ -77,22 +82,43 @@ type State struct {
 func (editor *State) Changed() {
 	editor.Versions.Advance()
 	editor.EditRevision++
-	editor.Dirty = true
+	editor.UpdateDirty()
+}
+
+// The manifest omits empty lists. Deleting the last entry leaves an empty
+// slice in memory while a freshly read manifest has a nil slice.
+func sameEntries[T any](a, b []T) bool {
+	return len(a) == 0 && len(b) == 0 || reflect.DeepEqual(a, b)
+}
+
+func (editor *State) UpdateDirty() {
+	if editor.PartialSave {
+		current, saved := editor.Library, editor.Saved
+		editor.Dirty = !sameEntries(current.Sprites, saved.Sprites) ||
+			!sameEntries(current.Animations, saved.Animations) ||
+			!sameEntries(current.Entities, saved.Entities)
+		return
+	}
+	editor.Dirty = editor.Versions.Dirty()
 }
 
 func (editor *State) Swap(from, to int) {
+	changed := false
 	for i := range editor.Library.Sprites {
 		for j := range editor.Library.Sprites[i].Parts {
 			part := &editor.Library.Sprites[i].Parts[j]
 			switch part.Tile {
 			case from:
 				part.Tile = to
-				editor.Changed()
+				changed = true
 			case to:
 				part.Tile = from
-				editor.Changed()
+				changed = true
 			}
 		}
+	}
+	if changed {
+		editor.Changed()
 	}
 }
 

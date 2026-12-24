@@ -28,6 +28,7 @@ type Definition struct {
 type Layout struct {
 	View                      *Definition
 	Canvas                    ui.CanvasPanel
+	Tabs                      image.Rectangle
 	Toolbar                   ui.EditorToolbar
 	List, Right, Bottom, Clip image.Rectangle
 	Panels                    [3]ui.Expansion
@@ -64,6 +65,8 @@ func (l Layout) ControlBounds(i int) image.Rectangle {
 	switch group {
 	case "source":
 		return row(0, 0, slot, 2)
+	case "browser":
+		return l.BrowserButton(-1)
 	case "toolbar":
 		return l.Toolbar.CenteredButton(3+slot, SpriteToolbarCount)
 	case "view":
@@ -83,10 +86,17 @@ func (l Layout) ControlBounds(i int) image.Rectangle {
 	return image.Rectangle{}
 }
 
+// The sprite-only save button precedes the shared browser commands.
+func (l Layout) BrowserButton(index int) image.Rectangle {
+	size := ui.IconOnlyButtonSize
+	at := image.Pt(l.Bottom.Max.X-10-size-(len(ActorLibrary)-index-1)*(size+ui.ToolbarButtonGap), l.Bottom.Min.Y+6)
+	return image.Rectangle{Min: at, Max: at.Add(ui.IconOnly.Size())}
+}
+
 func (l Layout) ActionAt(cursor image.Point) string {
 	for i, b := range l.View.Controls {
 		group := controlGroup(b.Action)
-		if l.View.Kind != Entity && group != "toolbar" && group != "view" && !cursor.In(l.Clip) {
+		if l.View.Kind != Entity && group != "toolbar" && group != "view" && group != "browser" && !cursor.In(l.Clip) {
 			continue
 		}
 		if cursor.In(l.ControlBounds(i)) {
@@ -107,6 +117,8 @@ func (l Layout) GridButton() image.Rectangle {
 
 func controlGroup(action string) string {
 	switch action {
+	case "save_sprite":
+		return "browser"
 	case "groups", "tiles":
 		return "source"
 	case "snap", "move_pose", "select_parts":
