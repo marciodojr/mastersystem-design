@@ -177,6 +177,12 @@ Hover over a shortened sprite name to see it in full. Select the card and click 
 
 **Delete sprite** removes the selected pose. If an animation or entity still uses it, the status bar identifies the dependency. Change that reference first, or choose an unused pose.
 
+In **Animations**, type in **Find animation** to filter the cards. **Esc** clears the search. Select a visible card to copy, rename or delete it. **Copy** creates a separate sequence using the same poses. **Rename** keeps entity references intact. If **Delete** is blocked, check the status bar for the entity that uses the sequence.
+
+Select a pose in **Sprites**, then switch to **Animations**. **+** creates a looping sequence with one eight-tick frame. **Frame editing → Add frame** appends the chosen pose for eight ticks, even when a middle row is selected. Hover over **Next frame sprite** to see which pose will replace the one in the selected row. Its duration stays the same.
+
+In **Timeline**, click a row to pause and inspect its pose. **Earlier** and **Later** move the pose and its duration together. **Remove** keeps at least one frame. Reopen a collapsed timeline to return to the selected row. A narrow card may show **127f** for 127 frames. Hover for the full counts.
+
 To reach more controls on the right, scroll over a section heading or the timeline, drag the outer scrollbar or click its track. Scroll over the thumbnails to browse groups or tiles instead. Hover over a shortened canvas title or frame name to read it in full. Hover over a disabled frame button to find out why it is unavailable.
 
 **Undo** (Ctrl+Z) reverses the last edit in either mode without switching modes. **Redo** (Ctrl+Shift+Z or Ctrl+Y) restores it. Finish or cancel a text field first. Confirming the same name or duration keeps Redo available; making a different edit clears it.

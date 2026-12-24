@@ -15,4 +15,4 @@ controls:
   - {action: duration, label: Duration, hint: "Edit how long the selected frame lasts"}
   - {action: earlier, label: Earlier, hint: "Move the selected frame one position earlier"}
   - {action: later, label: Later, hint: "Move the selected frame one position later"}
-  - {action: cycle_sprite, label: Next frame sprite, hint: "Cycle through sprites for the selected frame"}
+  - {action: cycle_sprite, label: Next frame sprite, hint: "Change the selected frame to {sprite}"}

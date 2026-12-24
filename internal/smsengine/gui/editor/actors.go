@@ -199,7 +199,7 @@ func (w *workspace) updateActors(cursor image.Point) {
 			if !editor.InputField.Focused() {
 				editor.InputField.Focus(editor.Input)
 			}
-			if editor.Field == "sprite name" {
+			if editor.Field == "sprite name" || editor.Field == "animation name" {
 				value, err := w.EditLine(&editor.InputField, bounds, cursor, clicked && cursor.In(bounds), editor.Input, 96)
 				if err != nil {
 					w.warnSprite(err)
@@ -241,6 +241,10 @@ func (w *workspace) updateActors(cursor image.Point) {
 			}
 		}
 		if editor.Inspectors[layout.View.Kind].Handle(layout, w.Events, cursor) {
+			// Reopening a long timeline should bring the selected frame back into view.
+			if timeline := layout.Panels[2]; editor.AnimationMode && clicked && cursor.In(layout.Clip) && cursor.In(timeline.Header) && timeline.Body.Empty() {
+				editor.RevealFrame = true
+			}
 			return
 		}
 	} else if cursor.In(layout.List) {
@@ -299,14 +303,19 @@ func (w *workspace) finishActorField() {
 	e := &w.actors
 	value := strings.TrimSpace(e.Input)
 	field := e.Field
-	if field == "sprite name" && value == "" {
-		w.warnSprite(fmt.Errorf("enter a sprite name or press Esc to cancel"))
+	name := field == "sprite name" || field == "animation name"
+	if name && value == "" {
+		if field == "animation name" {
+			w.warnSprite(fmt.Errorf("enter an animation name or press Esc to cancel"))
+		} else {
+			w.warnSprite(fmt.Errorf("enter a sprite name or press Esc to cancel"))
+		}
 		return
 	}
 	e.Field = ""
 	if w.actorTool().FinishField(field, value) {
-		if field == "sprite name" {
-			b := &e.Browsers[actorview.Sprite]
+		if name {
+			b := &e.Browsers[w.actorView().Kind]
 			if matches := actorNameFilter(b.Query); !matches(value) {
 				b.Query = ""
 			}
@@ -365,6 +374,12 @@ func (w *workspace) drawActors(screen *ebiten.Image) {
 			}
 		} else {
 			status = "Choose a sprite, then + to create an animation"
+			if e.SelectedSprite() == nil {
+				status = "Create a sprite first"
+			}
+		}
+		if e.Field == "animation name" {
+			status, statusHint = "Enter to confirm · Esc to cancel animation name", ""
 		}
 	}
 	panel := layout.Canvas
@@ -494,7 +509,9 @@ func (w *workspace) spriteEditor() sprites.Editor {
 }
 
 func (w *workspace) animationEditor() animations.Editor {
-	return animations.Editor{Host: w.actorHost()}
+	host := w.actorHost()
+	host.Warn = w.warnSprite
+	return animations.Editor{Host: host}
 }
 
 func (w *workspace) entityEditor() entities.Editor {

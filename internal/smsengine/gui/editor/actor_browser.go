@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/actor"
@@ -139,6 +140,9 @@ func (w *workspace) browserAction(button actorview.Control, c actorCards, b *act
 	if !slices.Contains(c.visible(b), c.selected) {
 		return "Select a visible " + noun + " first", false
 	}
+	if e.AnimationMode {
+		return button.Label + " " + noun + " · " + e.SelectedAnimation().Name, true
+	}
 	return button.Label + " " + noun, true
 }
 
@@ -219,16 +223,18 @@ func (w *workspace) clickCards(point image.Point, l actorview.Layout) {
 		}
 		if e.EditRevision != before {
 			b.Reveal = true
-			// A second click must not act on the newly selected sprite.
-			if !e.AnimationMode {
-				w.dismissClick.Start(time.Now(), w.Events.Cursor)
-				if button.Action == "delete" && b.Query != "" {
-					if next, ok := c.afterDeletion(); ok {
-						e.Sprite = next
-					} else {
-						b.Query = ""
-					}
+			// A second click must not act on the newly selected card.
+			w.dismissClick.Start(time.Now(), w.Events.Cursor)
+			if button.Action == "delete" && b.Query != "" {
+				if next, ok := c.afterDeletion(); !ok {
+					b.Query = ""
+				} else if e.AnimationMode {
+					e.Animation = next
+				} else {
+					e.Sprite = next
 				}
+			}
+			if !e.AnimationMode {
 				w.syncSpriteTabs()
 				if button.Action == "create" && w.spriteSource.Groups {
 					w.spriteEditor().EditCreated(w.actorLayout().Canvas)
@@ -319,15 +325,17 @@ func (w *workspace) drawActorBrowser(screen *ebiten.Image, l actorview.Layout) {
 			vector.StrokeRect(screen, float32(card.Min.X)+.5, float32(card.Min.Y)+.5, float32(card.Dx()-1), float32(card.Dy()-1), 1, theme.Focus, false)
 		}
 		var sp actor.Sprite
-		var name, meta string
+		var name, meta, caption string
 		if e.AnimationMode {
 			a := e.Library.Animations[index]
-			name, meta = a.Name, actorview.Count(len(a.Frames), "frame")+" · "+actorview.Count(int(a.Duration()), "tick")
+			name = a.Name
+			caption, meta = animationCardCounts(a, face, card.Dx()-61)
 			sp, _ = e.Library.Sprite(a.Frames[0].Sprite)
 		} else {
 			sp = e.Library.Sprites[index]
 			size := sp.Bounds().Size()
 			name, meta = sp.Name, fmt.Sprintf("%d × %d · %s", size.X, size.Y, actorview.Count(len(sp.Parts), "part"))
+			caption = meta
 		}
 		thumb := image.Rect(6, 5, 52, 48).Add(card.Min)
 		ui.FillRect(screen, thumb, theme.Canvas)
@@ -347,8 +355,19 @@ func (w *workspace) drawActorBrowser(screen *ebiten.Image, l actorview.Layout) {
 			}
 		}
 		theme.DrawCaption(screen, face, image.Rect(59, 3, card.Dx()-2, 25).Add(card.Min), w.Short(name, card.Dx()-61))
-		theme.DrawCaption(screen, face, image.Rect(59, 26, card.Dx()-2, 48).Add(card.Min), meta)
+		theme.DrawCaption(screen, face, image.Rect(59, 26, card.Dx()-2, 48).Add(card.Min), caption)
 		ui.Pointer(screen, card)
 		ui.Hint(screen, card, "Select "+name+" · "+meta)
 	}
+}
+
+// Keep both numbers on narrow cards. The hover label always spells out the units.
+func animationCardCounts(a actor.Animation, source *text.GoTextFaceSource, width int) (caption, full string) {
+	ticks := actorview.Count(int(a.Duration()), "tick")
+	full = actorview.Count(len(a.Frames), "frame") + " · " + ticks
+	face := &text.GoTextFace{Source: source, Size: ui.DropdownFontSize}
+	if text.Advance(full, face) > float64(width) {
+		return fmt.Sprintf("%df · %s", len(a.Frames), ticks), full
+	}
+	return full, full
 }

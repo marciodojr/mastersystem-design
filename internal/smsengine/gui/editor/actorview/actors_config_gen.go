@@ -42,7 +42,7 @@ var AnimationView = Definition{Kind: Animation,
 		{Action: "duration", Label: "Duration", ActiveLabel: "", Hint: "Edit how long the selected frame lasts"},
 		{Action: "earlier", Label: "Earlier", ActiveLabel: "", Hint: "Move the selected frame one position earlier"},
 		{Action: "later", Label: "Later", ActiveLabel: "", Hint: "Move the selected frame one position later"},
-		{Action: "cycle_sprite", Label: "Next frame sprite", ActiveLabel: "", Hint: "Cycle through sprites for the selected frame"},
+		{Action: "cycle_sprite", Label: "Next frame sprite", ActiveLabel: "", Hint: "Change the selected frame to {sprite}"},
 	},
 }
 

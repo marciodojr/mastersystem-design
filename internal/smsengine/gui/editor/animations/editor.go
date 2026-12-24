@@ -115,14 +115,21 @@ func (w Editor) Handle(cursor image.Point, layout actorview.Layout, clicked bool
 		a.Frames[e.Frame], a.Frames[e.Frame+1] = a.Frames[e.Frame+1], a.Frames[e.Frame]
 		e.Frame++
 	case "cycle_sprite":
-		index := slices.IndexFunc(e.Library.Sprites, func(sprite actor.Sprite) bool { return sprite.ID == a.Frames[e.Frame].Sprite })
-		a.Frames[e.Frame].Sprite = e.Library.Sprites[(index+1)%len(e.Library.Sprites)].ID
+		a.Frames[e.Frame].Sprite = w.nextSprite().ID
 	default:
 		return
 	}
 	e.PreviewTicks = 0
 	e.Inspectors[actorview.Animation].Reveal(layout, FrameRow(layout, e.Frame))
 	e.Changed()
+}
+
+// The action and its hint must agree, including when wrapping to the first pose.
+func (w Editor) nextSprite() actor.Sprite {
+	e := w.State
+	id := e.SelectedAnimation().Frames[e.Frame].Sprite
+	i := slices.IndexFunc(e.Library.Sprites, func(s actor.Sprite) bool { return s.ID == id })
+	return e.Library.Sprites[(i+1)%len(e.Library.Sprites)]
 }
 
 func (w Editor) FinishField(field, value string) bool {
@@ -181,6 +188,8 @@ func (w Editor) Render(screen, canvas *ebiten.Image, layout actorview.Layout) {
 			hint = label + " · " + reason
 		} else if button.Action == "add" {
 			hint = strings.ReplaceAll(hint, "{sprite}", e.SelectedSprite().Name)
+		} else if button.Action == "cycle_sprite" {
+			hint = strings.ReplaceAll(hint, "{sprite}", w.nextSprite().Name)
 		}
 		w.DrawControl(inspector, layout.ControlBounds(i), label, hint, button.Action == "loop" && a != nil && a.Loop, reason == "")
 	}
