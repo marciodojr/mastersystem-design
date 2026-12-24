@@ -44,6 +44,10 @@ The loose page floats above the pedestal in playback. The Map editor shows a fix
 
 ![The page floating above its pedestal](../../../docs/images/grimoires-page.gif)
 
+## Animation studies
+
+The [companion example](animations/example.py) creates a separate editable project using existing poses for Idle, four walking directions, Attack lunge and Bramble drift. See [Composing animations](../../../docs/guides/animation-workspace.md) for setup and controls. The village game keeps its original movement logic.
+
 ## First-time play
 
 For a first playtest, give the player only the [controls and goal](../../../docs/milestones/132-player-card.md), not the walkthrough below. Start a fresh game. Both side quests are optional, and you can complete them on the same trip.

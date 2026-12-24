@@ -39,6 +39,10 @@ func (lib Library) Encode(patterns []tile.Tile) ([]byte, error) {
 	if err := lib.Validate(len(patterns)); err != nil {
 		return nil, err
 	}
+	lib, err := lib.alignedRecords()
+	if err != nil {
+		return nil, err
+	}
 	spriteIDs := make(map[string]byte)
 	for i, sprite := range lib.Sprites {
 		spriteIDs[sprite.ID] = byte(i + 1)

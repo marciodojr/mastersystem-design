@@ -177,19 +177,16 @@ Hover over a shortened sprite name to see it in full. Select the card and click 
 
 **Delete sprite** removes the selected pose. If an animation or entity still uses it, the status bar identifies the dependency. Change that reference first, or choose an unused pose.
 
-In **Animations**, use the bottom **Animations** tab and type in **Find animation** to filter sequences. **Esc** clears the search. Select a visible card to copy, rename or delete it. **Copy** creates a separate sequence using the same poses. **Rename** keeps entity references intact. If **Delete** is blocked, check the status bar for the entity that uses the sequence.
+In **Animations**, use **Find animation** on the left to filter the tree by set, direction or name. Select a sequence to copy, rename or delete it with the top toolbar. If an entity uses it, change that reference before deleting. **Sets** organizes related sequences and can synchronize timing across members of equal length.
 
-To choose artwork while editing a sequence, stay in **Animations** on the left and open **Sprites** in the bottom browser. Search by name in **Find sprite** and click a card. This picks artwork without changing the sequence or your open sprite document. The two bottom tabs remember their searches and scroll positions separately.
+Choose **Sprites** in the bottom browser to search for poses without changing your open sprite document. Shift-click a range or Ctrl-click individual sprites. The numbers show their order. Click **+** for a single starting pose or **Generate** for a sequence. For a walk, select three poses in order, choose **Templates**, cycle to Walk and check the four-frame preview.
 
-- **Add frame** appends the chosen sprite for eight ticks, even if you selected a middle row.
-- **Replace frame** shows the number of the selected timeline row. It changes just that row’s sprite and keeps its duration.
-- For a new sequence, switch the bottom browser back to **Animations** and hover over **+** to check the starting sprite. Click to create a looping sequence with one eight-tick frame.
+- Drag cards to the green insertion line on the timeline or use **Add frame** to append. Select blocks and use **Replace frame** to change artwork while keeping holds and offsets.
+- Drag a block to move it or drag its right edge to change the hold in whole ticks. Shift-click selects a range. Use **Frame** to change duration and offsets together for the selection. **Del** keeps at least one frame.
+- Press Space to play or pause. Drag the ruler to scrub. **Loop** changes playback in the game. Speed, **Onion** and **Parts** are preview settings.
+- Click below a block to add a tick event or Shift-click for a frame event. Events are saved for editing and do not trigger gameplay. Scroll the right panel to **SMS inspector** for frame and sequence warnings. Other objects in the scene also consume sprite slots.
 
-Keep the chosen card visible when adding or replacing. **Esc** in the search field clears its filter. Adding or replacing pauses the preview on the edited frame. Each change takes one Undo.
-
-In **Timeline**, click a row to pause and inspect its pose. **Earlier** and **Later** move the pose and its duration together. **Remove** keeps at least one frame. Reopen a collapsed timeline to return to the selected row. A narrow card may show **127f** for 127 frames. Hover for the full counts.
-
-To reach more controls on the right, scroll over a section heading or the timeline, drag the outer scrollbar or click its track. Scroll over the thumbnails to browse groups or tiles instead. Hover over a shortened canvas title or frame name to read it in full. Hover over a disabled frame button to find out why it is unavailable.
+See [Composing animations](guides/animation-workspace.md) for shortcuts, templates, directional generation and an example project.
 
 **Undo** (Ctrl+Z) reverses the last edit in either mode without switching modes. **Redo** (Ctrl+Shift+Z or Ctrl+Y) restores it. Finish or cancel a text field first. Confirming the same name or duration keeps Redo available; making a different edit clears it.
 

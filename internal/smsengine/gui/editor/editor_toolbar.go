@@ -78,6 +78,9 @@ func (w *workspace) historyBounds(redo bool) image.Rectangle {
 }
 
 func (w *workspace) drawWorkspaceHistory(screen *ebiten.Image) {
+	if w.Tab == shell.SpritesTab && w.actors.Track.Draft.Kind != "" {
+		return
+	}
 	if w.Tab == shell.MapTab {
 		return // Map draws its history alongside its viewport controls.
 	}

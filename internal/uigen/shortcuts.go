@@ -22,6 +22,7 @@ const (
 	tileGenerate
 	tileLibrary
 	spriteScope
+	animationScope
 	entityScope
 	mapSelect
 	mapBrush
@@ -33,7 +34,7 @@ const (
 const (
 	tileModes = tileEdit | tileGenerate | tileLibrary
 	mapScopes = mapSelect | mapBrush | mapEntity
-	documents = tileModes | mapScopes | paletteScope | spriteScope | entityScope | soundScope
+	documents = tileModes | mapScopes | paletteScope | animationScope | spriteScope | entityScope | soundScope
 	desktop   = documents | logScope
 )
 
@@ -59,6 +60,7 @@ func shortcutScopes() map[string]shortcutScope {
 		}
 	}
 	add(spriteScope, "sprite.delete_part sprite.select_parts")
+	add(animationScope, "animation.left animation.right animation.up animation.down animation.play animation.previous animation.next animation.restart animation.last animation.remove animation.all animation.copy animation.cut animation.paste animation.duplicate animation.closer animation.farther")
 	add(entityScope, "entity.previous entity.next")
 	add(mapSelect, "map.copy map.paste map.cut map.duplicate map.all map.delete map.left map.right map.up map.down")
 	add(mapEntity, "map.move_entity map.remove_entity")

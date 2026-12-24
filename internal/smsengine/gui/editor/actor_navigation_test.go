@@ -245,6 +245,8 @@ func exerciseActorViews(t *testing.T, w *workspace) {
 	e := &w.actors
 	for _, anim := range []bool{false, true} {
 		l := w.actorLayout()
+		panel = l.Canvas
+		center = panel.Viewport.Min.Add(panel.Viewport.Size().Div(2))
 		pan := w.actorPan()
 		z := e.Zoom
 		if anim {
@@ -363,7 +365,7 @@ func TestActorNavigationResize(t *testing.T) {
 		if w.actorPan().Y >= 0 {
 			t.Fatal("vertical track missed")
 		}
-		w.Layout(1160, 1000)
+		w.Layout(1400, 1250)
 		panel := w.actorLayout().Canvas
 		origin, c := w.actorViewport(panel, 1)
 		if c.Limit != (image.Point{}) || origin != panel.Viewport.Min.Add(panel.Viewport.Size().Div(2)) {

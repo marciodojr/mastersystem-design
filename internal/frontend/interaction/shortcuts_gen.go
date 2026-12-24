@@ -3,6 +3,23 @@
 package interaction
 
 var shortcuts = map[Shortcut][]chord{
+	"animation.all":               {{key: "A", ctrl: true, shift: false, label: "Ctrl+A"}},
+	"animation.closer":            {{key: "Equal", ctrl: false, shift: false, label: "Equal"}, {key: "Equal", ctrl: false, shift: true, label: "Shift+Equal"}, {key: "NumpadAdd", ctrl: false, shift: false, label: "NumpadAdd"}},
+	"animation.copy":              {{key: "C", ctrl: true, shift: false, label: "Ctrl+C"}},
+	"animation.cut":               {{key: "X", ctrl: true, shift: false, label: "Ctrl+X"}},
+	"animation.down":              {{key: "ArrowDown", ctrl: false, shift: true, label: "Shift+Down"}},
+	"animation.duplicate":         {{key: "D", ctrl: true, shift: false, label: "Ctrl+D"}},
+	"animation.farther":           {{key: "Minus", ctrl: false, shift: false, label: "Minus"}, {key: "NumpadSubtract", ctrl: false, shift: false, label: "NumpadSubtract"}},
+	"animation.last":              {{key: "End", ctrl: false, shift: false, label: "End"}},
+	"animation.left":              {{key: "ArrowLeft", ctrl: false, shift: true, label: "Shift+Left"}},
+	"animation.next":              {{key: "ArrowRight", ctrl: false, shift: false, label: "Right"}},
+	"animation.paste":             {{key: "V", ctrl: true, shift: false, label: "Ctrl+V"}},
+	"animation.play":              {{key: "Space", ctrl: false, shift: false, label: "Space"}},
+	"animation.previous":          {{key: "ArrowLeft", ctrl: false, shift: false, label: "Left"}},
+	"animation.remove":            {{key: "Delete", ctrl: false, shift: false, label: "Delete"}},
+	"animation.restart":           {{key: "Home", ctrl: false, shift: false, label: "Home"}},
+	"animation.right":             {{key: "ArrowRight", ctrl: false, shift: true, label: "Shift+Right"}},
+	"animation.up":                {{key: "ArrowUp", ctrl: false, shift: true, label: "Shift+Up"}},
 	"cancel":                      {{key: "Escape", ctrl: false, shift: false, label: "Escape"}},
 	"confirm":                     {{key: "Enter", ctrl: false, shift: false, label: "Enter"}, {key: "NumpadEnter", ctrl: false, shift: false, label: "NumpadEnter"}},
 	"emulator.restart":            {},

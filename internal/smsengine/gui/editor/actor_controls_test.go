@@ -50,6 +50,8 @@ func TestActorControlOrder(t *testing.T) {
 			b := l.ControlBounds(i)
 			area := l.Right
 			switch c.Action {
+			case "play", "restart", "loop", "remove", "earlier", "later", "previous", "next", "last", "speed", "duplicate", "farther", "closer":
+				area = l.Strip
 			case "snap", "move_pose", "select_parts":
 				area = l.Toolbar.Bounds
 			case "save_sprite", "add", "replace_frame":

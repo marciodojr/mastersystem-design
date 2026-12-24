@@ -3,6 +3,7 @@ package actorview
 import (
 	"image"
 
+	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 )
 
@@ -16,6 +17,10 @@ const (
 )
 
 type Definition struct {
+	Eventfields                   []Control
+	Collection                    []Control
+	Generator                     []Control
+	Tools                         []Control
 	Kind                          Kind
 	Sections                      []string
 	EmptyLibrary, NoMatches       string
@@ -26,14 +31,17 @@ type Definition struct {
 }
 
 type Layout struct {
-	View                      *Definition
-	Canvas                    ui.CanvasPanel
-	Tabs                      image.Rectangle
-	Toolbar                   ui.EditorToolbar
-	List, Right, Bottom, Clip image.Rectangle
-	Panels                    [3]ui.Expansion
-	Bar                       ui.Scrollbar
-	Groups, FramePicker       bool
+	Strip, Ruler, Markers, Explorer image.Rectangle
+	Timeline                        interaction.Timeline
+	TrackBar                        ui.Scrollbar
+	View                            *Definition
+	Canvas                          ui.CanvasPanel
+	Tabs                            image.Rectangle
+	Toolbar                         ui.EditorToolbar
+	List, Right, Bottom, Clip       image.Rectangle
+	Panels                          [3]ui.Expansion
+	Bar                             ui.Scrollbar
+	Groups, FramePicker             bool
 }
 
 func actorPanelButton(area image.Rectangle, top, column, columns int) image.Rectangle {
@@ -81,12 +89,18 @@ func (l Layout) ControlBounds(i int) image.Rectangle {
 		x := r.Max.X - (2-slot)*52 - (1-slot)*ui.ToolbarButtonGap
 		y := r.Min.Y + (r.Dy()-ui.PanelButtonHeight)/2
 		return image.Rect(x, y, x+52, y+ui.PanelButtonHeight)
-	case "playback":
-		return row(0, 0, slot, 3)
+	case "transport":
+		return actorPanelButton(l.Strip.Inset(-ui.PanelPadding), ui.PanelPadding, slot, 13)
+	case "alignment":
+		return row(0, 60, slot, 2)
+	case "offsets":
+		if l.Right.Dy() < 300 {
+			return row(1, 36, slot, 2)
+		}
+		return row(1, 68, slot, 2)
 	case "frames":
-		return row(1, 0, slot, 2)
-	case "order":
-		return row(1, 36, slot, 2)
+		return row(1, 0, slot, 1)
+
 	}
 	return image.Rectangle{}
 }
@@ -113,7 +127,7 @@ func (l Layout) BrowserButton(index int) image.Rectangle {
 func (l Layout) ActionAt(cursor image.Point) string {
 	for i, b := range l.View.Controls {
 		group := controlGroup(b.Action)
-		if l.View.Kind != Entity && group != "toolbar" && group != "view" && group != "browser" && !cursor.In(l.Clip) {
+		if l.View.Kind != Entity && group != "transport" && group != "toolbar" && group != "view" && group != "browser" && !cursor.In(l.Clip) {
 			continue
 		}
 		if cursor.In(l.ControlBounds(i)) {
@@ -142,12 +156,15 @@ func controlGroup(action string) string {
 		return "toolbar"
 	case "fit", "edit":
 		return "view"
-	case "play", "restart", "loop":
-		return "playback"
-	case "remove", "duration":
+	case "play", "restart", "loop", "previous", "next", "last", "speed", "farther", "closer", "duplicate", "remove", "earlier", "later":
+		return "transport"
+	case "anchor", "default":
+		return "alignment"
+	case "offset", "reset":
+		return "offsets"
+	case "duration":
 		return "frames"
-	case "earlier", "later":
-		return "order"
+
 	}
 	return action
 }

@@ -177,7 +177,11 @@ func (w *workspace) handleActorBrowser(cursor image.Point, l actorview.Layout) b
 		b.Grab = cursor.Y - l.Bottom.Min.Y
 	}
 	if b.Resizing {
-		e.Browsers[l.View.Kind].Height = min(l.Bottom.Dy()+l.Right.Dy()-240, max(100, l.Bottom.Max.Y-cursor.Y+b.Grab))
+		minHeight := 240
+		if e.AnimationMode {
+			minHeight = 166
+		}
+		e.Browsers[l.View.Kind].Height = min(l.Bottom.Dy()+l.Right.Dy()-minHeight, max(100, l.Bottom.Max.Y-cursor.Y+b.Grab))
 		return true
 	}
 	offset := image.Pt(0, b.First)
@@ -214,10 +218,13 @@ func (w *workspace) clickCards(point image.Point, l actorview.Layout) {
 			continue
 		}
 		if l.FramePicker {
-			e.FrameSourceID = e.Library.Sprites[index].ID
+			w.animationEditor().PickSprite(index, point)
 		} else if e.AnimationMode {
 			if index != e.Animation {
 				e.Animation, e.Frame, e.PreviewTicks = index, 0, 0
+				e.Track.Selection.Items = nil
+				e.Track.Offset = 0
+				e.Track.Event = 0
 				e.Inspectors[actorview.Animation].ResetScroll()
 			}
 		} else {
@@ -367,13 +374,13 @@ func (w *workspace) drawActorBrowser(screen *ebiten.Image, l actorview.Layout) {
 	for i, index := range items {
 		card := c.card(i)
 		fill := theme.Control
-		if index == c.selected {
+		if index == c.selected || l.FramePicker && slices.Contains(e.Track.Sources, e.Library.Sprites[index].ID) {
 			fill = theme.Accent
 		} else if ui.Hovered(screen, card) {
 			fill = theme.Border
 		}
 		ui.FillRect(screen, card, fill)
-		if index == c.selected {
+		if index == c.selected || l.FramePicker && slices.Contains(e.Track.Sources, e.Library.Sprites[index].ID) {
 			vector.StrokeRect(screen, float32(card.Min.X)+.5, float32(card.Min.Y)+.5, float32(card.Dx()-1), float32(card.Dy()-1), 1, theme.Focus, false)
 		}
 		var sp actor.Sprite
@@ -388,24 +395,15 @@ func (w *workspace) drawActorBrowser(screen *ebiten.Image, l actorview.Layout) {
 			size := sp.Bounds().Size()
 			name, meta = sp.Name, fmt.Sprintf("%d × %d · %s", size.X, size.Y, actorview.Count(len(sp.Parts), "part"))
 			caption = meta
+			if l.FramePicker && len(e.Track.Sources) > 1 {
+				if n := slices.Index(e.Track.Sources, sp.ID); n >= 0 {
+					name = fmt.Sprintf("%d · %s", n+1, name)
+				}
+			}
 		}
 		thumb := image.Rect(6, 5, 52, 48).Add(card.Min)
 		ui.FillRect(screen, thumb, theme.Canvas)
-		bounds := sp.Bounds().Add(image.Pt(sp.OriginX, sp.OriginY))
-		size := bounds.Size()
-		if !bounds.Empty() {
-			numerator, denominator := 2, 1
-			for _, dim := range [][2]int{{thumb.Dx(), size.X}, {thumb.Dy(), size.Y}} {
-				if dim[0]*denominator < dim[1]*numerator {
-					numerator, denominator = dim[0], dim[1]
-				}
-			}
-			base := thumb.Min.Add(thumb.Size().Sub(size.Mul(numerator).Div(denominator)).Div(2))
-			for _, p := range sp.Parts {
-				at := image.Pt(p.X, p.Y).Sub(bounds.Min)
-				e.SpritePattern(graphics, p.Tile, palette).DrawScaled(screen, base, at, numerator, denominator)
-			}
-		}
+		e.Thumbnail(screen, thumb, sp, graphics, palette)
 		theme.DrawCaption(screen, face, image.Rect(59, 3, card.Dx()-2, 25).Add(card.Min), w.Short(name, card.Dx()-61))
 		theme.DrawCaption(screen, face, image.Rect(59, 26, card.Dx()-2, 48).Add(card.Min), caption)
 		ui.Pointer(screen, card)
@@ -422,4 +420,33 @@ func animationCardCounts(a actor.Animation, source *text.GoTextFaceSource, width
 		return fmt.Sprintf("%df · %s", len(a.Frames), ticks), full
 	}
 	return full, full
+}
+
+func (w *workspace) animationCommand(c actorview.Control, l actorview.Layout) (string, bool) {
+	e := &w.actors
+	if c.Action == "create" || c.Action == "copy" && len(e.Library.Animations) >= min(64, 255-len(e.Library.Sprites)) {
+		return w.browserAction(c, w.actorCards(l), e.Browser(actorview.Animation))
+	}
+	if a := e.SelectedAnimation(); a != nil {
+		return c.Label + " animation · " + a.Name, true
+	}
+	return "Create an animation first", false
+}
+func (w *workspace) animationLibraryAction(i int) {
+	c := actorview.ActorLibrary[i]
+	if _, ok := w.animationCommand(c, w.actorLayout()); !ok {
+		return
+	}
+	e := &w.actors
+	before := e.EditRevision
+	w.animationEditor().EditLibrary(c.Action)
+	if e.Field != "" {
+		e.InputField.SelectAll(e.Input)
+	}
+	if e.EditRevision != before {
+		b := &e.Browsers[actorview.Animation]
+		b.Query = ""
+		b.Reveal = true
+		w.dismissClick.Start(time.Now(), w.Events.Cursor)
+	}
 }

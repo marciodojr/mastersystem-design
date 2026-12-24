@@ -111,3 +111,12 @@ func (p SpritePattern) DrawScaled(screen *ebiten.Image, origin, offset image.Poi
 		}
 	}
 }
+
+// DrawTint reuses the decoded sprite mask, preserving transparent ink zero.
+func (p SpritePattern) DrawTint(screen *ebiten.Image, origin image.Point, scale int, tint color.RGBA, alpha uint8) {
+	c := color.NRGBA{R: tint.R, G: tint.G, B: tint.B, A: alpha}
+	for _, px := range p.pixels {
+		at := origin.Add(px.at.Mul(scale))
+		ui.FillRect(screen, image.Rectangle{Min: at, Max: at.Add(image.Pt(scale, scale))}, c)
+	}
+}

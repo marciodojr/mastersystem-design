@@ -45,7 +45,60 @@ type Draft struct {
 	InputField   interaction.TextInput
 }
 
+type OnionSettings struct{ Depth, Opacity, PrevTint, NextTint int }
+
+type GenerationDraft struct {
+	OnionSettings
+	PreviewFirst               int
+	Correct                    int
+	EditGroup                  string
+	Correction                 interaction.TextInput
+	Event                      actor.Event
+	Set, Operation, Directions string
+	Template, Group            int
+	Variants                   []actor.Variant
+	DirectionField             interaction.TextInput
+
+	Kind                    string
+	Config                  actor.Generation
+	Sources                 []actor.Sprite
+	Target, Selected, First int
+	Name, Ticks             interaction.TextInput
+	Duration, Problem       string
+	Confirm                 bool
+}
+
+// TimelineState contains only view, clipboard and gesture data. No project changes
+// are made until a command completes or a drag is released.
+type TimelineState struct {
+	AllEvents bool
+	EventCopy []actor.Event
+
+	Event           int
+	ClipboardEvents []actor.Event
+	Usage           actor.Usage
+	UsageTiles      []tile.Tile
+	UsageID         string
+	UsageRevision   uint64
+	Filter          Search
+	First           int
+	Folded          map[string]bool
+
+	Draft GenerationDraft
+	Onion int
+	OnionSettings
+	Boundaries                     bool
+	Selection                      interaction.Selection
+	Sources                        []string
+	SourceAnchor                   int
+	Clipboard                      []actor.Frame
+	Drag                           interaction.TrackDrag
+	Scroll                         ui.CanvasScroll
+	Scale, Offset, Speed, Fraction int
+}
+
 type State struct {
+	Track TimelineState
 	Draft
 	SuspendedSpriteDraft Draft
 
@@ -102,6 +155,7 @@ func (editor *State) UpdateDirty() {
 		current, saved := editor.Library, editor.Saved
 		editor.Dirty = !sameEntries(current.Sprites, saved.Sprites) ||
 			!sameEntries(current.Animations, saved.Animations) ||
+			!sameEntries(current.Sets, saved.Sets) || !sameEntries(current.Templates, saved.Templates) ||
 			!sameEntries(current.Entities, saved.Entities)
 		return
 	}
@@ -290,4 +344,23 @@ func (e *State) SetEntityGraphic(entity *actor.Definition, choice Choice) {
 	}
 	e.EntityTicks = 0
 	e.Changed()
+}
+
+func (e *State) Thumbnail(screen *ebiten.Image, thumb image.Rectangle, sp actor.Sprite, graphics tile.Project, palette [tile.Colors]byte) {
+	bounds := sp.Bounds().Add(image.Pt(sp.OriginX, sp.OriginY))
+	size := bounds.Size()
+	if !bounds.Empty() {
+		numerator, denominator := 2, 1
+		for _, dim := range [][2]int{{thumb.Dx(), size.X}, {thumb.Dy(), size.Y}} {
+			if dim[0]*denominator < dim[1]*numerator {
+				numerator, denominator = dim[0], dim[1]
+			}
+		}
+		base := thumb.Min.Add(thumb.Size().Sub(size.Mul(numerator).Div(denominator)).Div(2))
+		for _, p := range sp.Parts {
+			at := image.Pt(p.X, p.Y).Sub(bounds.Min)
+			e.SpritePattern(graphics, p.Tile, palette).DrawScaled(screen, base, at, numerator, denominator)
+		}
+	}
+
 }

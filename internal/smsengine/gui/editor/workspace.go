@@ -211,6 +211,15 @@ func (w *workspace) dispatch(events interaction.Input) error {
 		w.updateImport(events)
 		return nil
 	}
+	if w.Tab == shell.SpritesTab && w.actors.AnimationMode && w.actors.Track.Draft.Kind != "" {
+		kind := w.historyKind()
+		if events.Left.Clicked || events.Pressed("confirm") {
+			w.History.Begin(kind)
+		}
+		w.animationEditor().Modal(nil, w.ContentBounds().Size())
+		w.History.Finish(kind)
+		return nil
+	}
 	// Search is transient. Route Save before the key can reach the query.
 	textFocused := w.hasTextFocus()
 	searchFocused := w.actorSearching() || w.Tab == shell.TilesTab && w.tiles != nil && w.tiles.SearchFocused()
@@ -307,6 +316,8 @@ func (w *workspace) cancelActorNavigation() {
 		w.actors.Browsers[i].Scroll = ui.CanvasScroll{}
 		w.actors.Inspectors[i].Drag = ui.CanvasScroll{}
 	}
+	w.actors.Track.Drag.Kind = ""
+	w.actors.Track.Scroll = ui.CanvasScroll{}
 	w.actors.FrameBrowser.Resizing = false
 	w.actors.FrameBrowser.Scroll = ui.CanvasScroll{}
 	w.actors.CanvasScroll = ui.CanvasScroll{}

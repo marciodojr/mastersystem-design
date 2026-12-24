@@ -5,3 +5,4 @@ canvas: {component: editor_canvas, content: animation_canvas}
 library: "@actorview/library.yaml"
 panels:
   inspector: inspector.yaml
+shortcuts: shortcuts.yaml

@@ -1,0 +1,79 @@
+# Composing animations
+
+Open **Sprites → Animations** on the left. The explorer lists sets and sequences. The bottom **Sprites** tab supplies poses without changing your sprite document. The center previews the selected frame. The horizontal timeline stays visible while you scroll the inspector.
+
+![Walk South in the animation workspace](../reviews/sprites/animation-workspace/workspace-1160.png)
+
+## Try a walk
+
+From the repository root, create an independent example in a new folder.
+
+```sh
+python3 romkit/examples/grimoires/animations/example.py /tmp/animation-studies
+go run ./cmd/smsengine project open /tmp/animation-studies
+```
+
+The [companion sequences](../../romkit/examples/grimoires/animations/sequences.json) use existing Grimoires poses. Try **Hero → Walk → South**. **Idle** uses unequal holds. **Attack lunge** uses a bottom-center anchor, horizontal offsets and two events. **Environment → Bramble drift** moves one sprite vertically. These are editor studies. The original game code still controls its own movement.
+
+1. Open the lower **Sprites** tab. Click South 0, then Shift-click South 2. Numbered cards show source order. Ctrl-click toggles additional poses. Use Command on macOS.
+2. Choose **Generate**. Give the sequence a name, leave the target on **New**, choose **Ping-pong**, use eight ticks and enable Loop. Alternatively choose **Templates** and step from Idle to Walk.
+3. Check the four thumbnails and 32 ticks, then confirm. The frames reference South 0, 1, 2 and 1. Editing a frame never duplicates the source art.
+4. Press Space. Click the ruler at tick 8 to inspect frame two. Drag its right edge four ticks to the right to make a 12-tick hold. Drag the final pose before the first. Undo twice to restore the original timing and order.
+
+![Template preview](../reviews/sprites/animation-workspace/generator.png)
+
+## Work on the timeline
+
+Drag a sprite card onto the track. The green line marks the insertion boundary. Drop past the last block to append. **Add frame** always appends, using **Animation → Default** for the duration. Keep the active source visible. Drag a selected card to insert several poses in numbered order. A plain click without dragging starts a fresh selection.
+
+Each block spans its duration in VBlank ticks. Short blocks show less detail. Hover for the full name and hold, or zoom in. Use Ctrl-click for individual frames and Shift-click for a range. Move selected blocks together by dragging. **Replace frame** changes the selected references in timeline order, cycling the chosen poses as needed. Holds and offsets stay attached to their frames. **Frame → Duration** assigns one hold to the selection. Dragging a selected edge assigns the resulting whole-tick duration to all selected frames. Every sequence needs 1–127 frames, at least one tick per frame and at most 65,535 ticks overall.
+
+| Input | Result |
+| --- | --- |
+| Space | Play or pause. The selected frame and inspector follow playback. |
+| Left, Right, Home, End | Previous, next, first or last frame. |
+| Ruler click or drag | Seek or scrub. The last tick of a one-shot holds until replay. |
+| Wheel over timeline | Scroll horizontally. Drag the scrollbar for larger jumps. |
+| + or −, Ctrl+wheel over timeline | Change timeline scale. Ctrl+wheel over the preview zooms pixels. |
+| Middle drag or Space-drag | Pan the preview. |
+| Shift+arrow | Nudge the selected frame offsets by a pixel. |
+| Ctrl+A, Ctrl+C, Ctrl+X, Ctrl+V | Select all, copy, cut or paste within the workspace. Frame paste inserts after the selection. |
+| Ctrl+D, Delete | Duplicate or remove. Keep at least one frame. |
+| Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y | Undo or redo. A completed drag or batch is one edit. |
+| Escape | Cancel a drag or a dialog, or clear a focused search. |
+
+**Loop** persists. **1×** cycles preview speeds of 1×, 2× and ½×. Speed, zoom, scrolling, playback and source selection are session controls. Ticks remain the unit throughout. This project targets NTSC and does not offer a PAL clock selector.
+
+## Alignment
+
+The default **Origin** uses the pose's existing origin. Cycle the anchor button for top left, top center, center, bottom left, bottom center or custom. Presets use the bounding rectangle of the sprite parts. Shift-click the button to enter a custom anchor as `x,y` relative to the sprite origin. Positive X moves right and positive Y moves down. Drag the preview, use **Offset**, or nudge with the keyboard. **Reset** clears the selected offsets. The cross marks the animation origin.
+
+**Onion** cycles previous, next, both and off. **Tint** adjusts depth, opacity and the two colors for this session. Overlays stop at sequence ends. **Parts** outlines each 8 × 8 part. The preview uses the sprite palette from Map 1. The editor overlays never reach the game.
+
+![Attack lunge with neighboring poses, part outlines and two event bindings](../reviews/sprites/animation-workspace/attack.png)
+
+## Generate, organize and reuse
+
+**Generate** uses the selected sprites or the current source. Cycle **Order** through selection, name, natural numeric order, reverse and manual. For manual changes, pick a source in the dialog and use **Move right**. Scroll over the source cards or the preview independently. **Pattern** controls the stored sequence. Reverse plays the list backward, Repeat twice concatenates two copies, and Ping-pong returns through the interior poses. One or two poses need no return leg. Loop is independent.
+
+**New** makes an animation. **Append** and **Insert** add frames to the current sequence at the end or before the active block and retain its settings. **Replace** asks for confirmation, preserves the animation ID used by entities and replaces the sequence and settings.
+
+**Sets** creates, renames, duplicates or removes a collection. Choose a set and **Move here** to transfer the active animation. Ungrouped releases it from the set. Removing a set leaves its members intact. **Sync timing** copies holds from the active member to members of equal length. Other lengths and individual sprite references are unchanged. Use the search above the tree to filter by set, direction or name. Scroll over the explorer for additional entries.
+
+**Templates** offers Idle, Walk, Run, Jump, Attack, Take damage, Death and Environment. The template supplies the order and holds. Check the selected source count and preview before generating. To save your own, edit a sequence, enter a unique template name in the generator's name field and choose **Save template**. This captures the active timeline, including repeated references, offsets and events. Shift-click **Save template** to remove the selected project template. Existing generated animations stay independent.
+
+**Directions** groups selected names such as `Asta Walk South 2`. Edit the direction vocabulary to match the project. Spaces, underscores, hyphens, dots and slashes separate tokens. The final number orders each group. The final remaining word is the action, preceded by the optional set. Bare names like `South 2` default to Walk. Click a detected group to correct `Set/Action/Direction` or Shift-click to exclude it. A selected target set overrides detected sets. Review counts before creating all variants together. There is no automatic mirroring. Use ordinary generation for names outside this convention.
+
+## Events
+
+Click the lane below the blocks to enter a notification name and optional value. Shift-click creates a frame marker. **T** labels an absolute tick. **F** labels the start of a one-based frame. Click a marker to select it, then Enter to edit or change the binding. Drag it to another tick or frame. Ctrl-click creates another marker at an occupied point. Repeated clicks cycle overlapping markers.
+
+Frame markers move, duplicate, cut and paste with their poses and disappear with a removed pose. Absolute markers retain their ticks when poses change. A shortened sequence clamps them to its final tick. Select a marker to use the editing shortcuts on the event track. Copied events retain their positions within the destination's bounds. Events are editor metadata. They do not trigger game actions or sound.
+
+## SMS inspector
+
+The inspector reports current dimensions, part count and peak scanline use, exact pattern slots, previous-frame reuse, estimated new pattern bytes, and sequence maxima and warnings. For a loop the predecessor of frame one is the last frame. The estimate counts 32 bytes per newly referenced slot. Resident patterns can need no transfer. The palette strip shows the project sprite palette, with ink zero transparent in the preview.
+
+The kit uses normal 8 × 8 parts. A frame with nine parts crossing a line exceeds the eight-per-line limit even if several parts use the same pattern. The inspector identifies the first affected local line range of the active warning or the first flagged frame. A valid pose does not guarantee scene safety. The 64-object and eight-per-line budgets are shared across all visible objects. Tall and magnified runtime modes are outside this estimate.
+
+[Compact workspace](../reviews/sprites/animation-workspace/workspace-848.png) · [Architecture, asset format and verification](../reviews/sprites/animation-workspace/review.md)

@@ -7,7 +7,6 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
-	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/animations"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
 )
 
@@ -135,11 +134,11 @@ func TestSpriteHistoryFrameRevealAndBranch(t *testing.T) {
 		}
 		mode(1)
 		l = w.actorLayout()
-		if !animations.FrameRow(l, 20).In(l.Clip) {
+		if !l.Timeline.Block(20).In(l.Timeline.Track) {
 			t.Fatal("restored frame offscreen", size)
 		}
-		send(interaction.Input{Cursor: l.Right.Min.Add(w.ContentBounds().Min), WheelY: 40})
-		if animations.FrameRow(w.actorLayout(), 20).In(l.Clip) {
+		send(interaction.Input{Cursor: l.Ruler.Min.Add(w.ContentBounds().Min), WheelY: 40})
+		if w.actorLayout().Timeline.Block(20).In(l.Timeline.Track) {
 			t.Fatal("restore locked scrolling")
 		}
 		send(interaction.Input{Primary: true, Keys: []string{"Z"}})

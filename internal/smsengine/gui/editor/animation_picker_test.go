@@ -39,11 +39,11 @@ func TestAnimationPicker(t *testing.T) {
 		search("gEm")
 		frame("add")
 		frame("replace_frame")
-		if !e.Playing || e.PreviewTicks < 14 || !slices.Equal(e.SelectedAnimation().Frames, original) || w.hasUnsavedChanges() || w.canRestore(false) {
+		if !e.Playing || e.PreviewTicks >= e.SelectedAnimation().Duration() || !slices.Equal(e.SelectedAnimation().Frames, original) || w.hasUnsavedChanges() || w.canRestore(false) {
 			t.Fatal("filtering or a hidden source edited the project or reset playback")
 		}
 		click(w.actorCards(w.actorLayout()).card(0).Min)
-		if e.FrameSourceID != "blue-gem" || !e.Playing || e.Frame != 0 || w.hasProjectEdits() || e.Sprite != 0 || active != w.spriteTabs.active || !slices.Equal(tabs, w.spriteTabs.ids) {
+		if e.FrameSourceID != "blue-gem" || !e.Playing || e.Frame != e.SelectedAnimation().IndexAt(e.PreviewTicks) || w.hasProjectEdits() || e.Sprite != 0 || active != w.spriteTabs.active || !slices.Equal(tabs, w.spriteTabs.ids) {
 			t.Fatal("picking a source changed the document or sequence")
 		}
 		tab(false)
@@ -54,6 +54,7 @@ func TestAnimationPicker(t *testing.T) {
 		if e.Browser(actorview.Animation).Query != "gEm" {
 			t.Fatal("lost sprite query")
 		}
+		clickAnimationControl(t, w, "restart")
 		frame("replace_frame")
 		frame("replace_frame")
 		replaced := slices.Clone(original)

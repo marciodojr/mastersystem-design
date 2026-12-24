@@ -228,6 +228,8 @@ Compare selection and drag feedback with Tiles and Map. Check [sprite input](../
 
 ## M144
 
+These results describe the reviewed vertical timeline. The [animation workspace redesign](../reviews/sprites/animation-workspace/review.md) documents its replacement and separate verification.
+
 The [approved bottom browser](../reviews/sprites/144-frame-picker/review.md) supersedes the original cycling check. Its tabs, search and cards have separate checks below.
 
 Compare library actions with M140 and frame actions with the [Sound timeline reference](108-editor-references.md#visual-review). Use distinct sprite names and unequal durations.
@@ -284,13 +286,13 @@ Compare [playback and duration](../../internal/smsengine/gui/editor/animations/e
 
 | Control | Task and observable result | Standard | Use | Undo | Redo | Save | Discard | Calls | Imports |
 |---|---|---|---|---|---|---|---|---|---|
-| Playback header | Hide transport controls during preview and reopen. Verify Loop summary and playback state. | – | – | – | – | – | – | – | – |
-| Duration | Find the selected frame's current value and unit. Open while paused away from the selection. | – | – | – | – | – | – | – | – |
+| Transport | Collapse the inspector sections and verify the transport remains accessible. Check Loop and playback state. | – | – | – | – | – | – | – | – |
+| Duration | Find the selected frame's current value and unit. Pause mid-hold and compare the inspector with the active block. | – | – | – | – | – | – | – | – |
 | Duration field | Enter, cancel and retry. Reject zero, malformed input and totals above 65,535 ticks. Test the exact limit. | – | – | – | – | – | – | – | – |
 | Loop | Toggle repetition. Inspect ticks 0, 2, 3, 11 and 12: at 12 wrap to the first pose or hold the last. | – | – | – | – | – | – | – | – |
-| Play | Start preview, check the Pause label and distinguish playback from changing the selected frame. | – | – | – | – | – | – | – | – |
+| Play | Start preview, check the Pause label and verify the cursor, selection and preview advance together. | – | – | – | – | – | – | – | – |
 | Pause | Freeze mid-pose, select another frame and resume. Check rapid toggles and that no project edit is recorded. | – | – | – | – | – | – | – | – |
-| Restart | Restart while playing and stopped on frame two. Compare the first visible pose, selection and next Play with the hint. | – | – | – | – | – | – | – | – |
+| First | Return to the beginning while playing and stopped on frame two. Compare the first visible pose, selection and next Play with the hint. | – | – | – | – | – | – | – | – |
 | Frame preview | Compare anchor, colors and timing with the edited sequence. Switch tabs and return without stale playback or a shifted origin. | – | – | – | – | – | – | – | – |
 
 ## M146

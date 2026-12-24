@@ -260,20 +260,18 @@ func TestAnimationBrowserReturnsToLongSequence(t *testing.T) {
 		if !slices.Contains(cards.visible(&e.Browsers[actorview.Animation]), 19) || e.Animation != 19 || e.Frame != 19 {
 			t.Fatal("selection lost on return", size, e.Animation, e.Frame)
 		}
-		// Scroll to the end of the inspector and select the preceding frame.
-		if err := w.dispatch(interaction.Input{Cursor: l.Right.Min.Add(w.ContentBounds().Min), WheelY: -40}); err != nil {
+		if err := w.dispatch(interaction.Input{Cursor: l.Ruler.Min.Add(w.ContentBounds().Min), WheelY: -40}); err != nil {
 			t.Fatal(err)
 		}
 		l = w.actorLayout()
-		rows := l.Panels[2].Content
-		if !rows.Max.Sub(image.Pt(1, 1)).In(l.Clip) {
-			t.Fatal("cannot reach last frame", size)
+		if !l.Timeline.Block(19).In(l.Timeline.Track) {
+			t.Fatal("cannot reach final block")
 		}
-		click(image.Rect(rows.Min.X, rows.Max.Y-58, rows.Max.X, rows.Max.Y-32))
+		click(l.Timeline.Block(18))
 		if e.Frame != 18 {
 			t.Fatal("wrong frame after scrolling", size, e.Frame)
 		}
-		click(image.Rect(rows.Min.X, rows.Max.Y-26, rows.Max.X, rows.Max.Y))
+		click(l.Timeline.Block(19))
 	}
 }
 
@@ -719,18 +717,13 @@ func TestSpriteInspectorWheelAndCapture(t *testing.T) {
 
 		send(l.Right.Min, interaction.Input{WheelY: -0.5})
 		l = w.actorLayout()
-		// Playback now overlaps the top clip. The hidden portion
-		// must not play, but the visible part of the same button must work.
-		play := l.ControlBounds(0)
-		hidden := image.Pt(play.Min.X+2, l.Clip.Min.Y-1)
-		visible := hidden.Add(image.Pt(0, 1))
-		if !hidden.In(play) || !visible.In(play) {
-			t.Fatal("fixture does not straddle the clip", play, l.Clip)
-		}
+		// Transport stays accessible as properties scroll.
 		click := func(pt image.Point) { importClick(t, w, pt.Add(w.ContentBounds().Min)) }
-		click(hidden)
-		if e.Playing {
-			t.Fatal("clipped button received click")
+		var visible image.Point
+		for j, c := range l.View.Controls {
+			if c.Action == "play" {
+				visible = l.ControlBounds(j).Min
+			}
 		}
 		click(visible)
 		if !e.Playing {
@@ -758,7 +751,7 @@ func TestSpriteInspectorWheelAndCapture(t *testing.T) {
 			func() { send(grab, interaction.Input{Left: held.Left, Keys: []string{"Escape"}}) },
 			func() { w.showDialog(shell.CloseDialog); w.Dialog = shell.NoDialog },
 			func() { w.selectTab(shell.TilesTab); w.selectTab(shell.SpritesTab) },
-			func() { a.Frames = a.Frames[:1]; w.Layout(1160, 960); w.actorLayout() },
+			func() { a.Frames = a.Frames[:1]; w.Layout(1160, 1480); w.actorLayout() },
 		} {
 			send(grab, press)
 			if !drag.Dragging() {

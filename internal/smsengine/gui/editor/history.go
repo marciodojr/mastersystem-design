@@ -5,6 +5,7 @@ import (
 	"reflect"
 
 	"github.com/marciodojr/mastersystem-design/internal/edit"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	mapeditor "github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/maps"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/history"
@@ -29,7 +30,17 @@ func (w *workspace) historyKind() history.Kind {
 
 func (w *workspace) startsEdit(clicked bool) bool {
 	actorDelete := w.Tab == shell.SpritesTab && w.Events.Pressed("sprite.delete_part")
-	return clicked || actorDelete || w.Events.Pressed("confirm")
+	if clicked || actorDelete || w.Events.Pressed("confirm") {
+		return true
+	}
+	if w.Tab == shell.SpritesTab && w.actors.AnimationMode && len(w.Events.Keys) > 0 {
+		for _, key := range []interaction.Shortcut{"animation.left", "animation.right", "animation.up", "animation.down", "animation.remove", "animation.duplicate", "animation.cut", "animation.paste"} {
+			if w.Events.Pressed(key) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func (w *workspace) historyInputAllowed() bool {
@@ -199,6 +210,10 @@ func (w projectState) PrepareRestore(k history.Kind, target, expected history.Ch
 					w.spriteEditor().SelectTool(true)
 				}
 				e.Animation, e.Frame = target.Animation, target.Frame
+				e.Track.Selection.Items = nil
+				e.Track.UsageID = ""
+				e.Track.Event = 0
+				e.Track.Drag.Kind = ""
 				e.PreviewTicks, e.Playing = 0, false
 				for i := range e.Browsers {
 					e.Browsers[i].Reveal = true

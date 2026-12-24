@@ -34,11 +34,14 @@ func (p *Inspector) Layout(l *Layout, sourceHeight int, frames int) {
 	}
 	heights := []int{sourceHeight, spriteDetailsHeight}
 	if l.View.Kind == Animation {
-		heights = []int{30, 66, 32*max(3, frames) - 6}
+		heights = []int{102, 102, 172}
+		if l.Right.Dy() < 300 {
+			heights[1] = 74
+		}
 	}
 	total := -ui.PanelButtonGap
 	for i, h := range heights {
-		closed := compact && i == 1
+		closed := compact && ((i == 1 && l.View.Kind == Sprite) || (l.View.Kind == Animation && (i == 2 && l.Right.Dy() < 350 || i == 0 && l.Right.Dy() < 300)))
 		if p.closed[i] != nil {
 			closed = *p.closed[i]
 		}

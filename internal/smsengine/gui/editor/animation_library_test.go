@@ -13,7 +13,6 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/actor"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/actorview"
-	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/animations"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
 )
 
@@ -89,11 +88,11 @@ func TestAnimationBrowser(t *testing.T) {
 		}
 		grip := cards().grip.Min.Add(image.Pt(16, 5))
 		drag(grip, grip.Sub(image.Pt(0, 60)))
-		if cards().rows != 2 || !slices.Contains(cards().visible(b), 28) {
-			t.Fatal("resize lost selection")
+		if (size.X > 848 && cards().rows != 2 || size.X == 848 && cards().rows != 1) || !slices.Contains(cards().visible(b), 28) {
+			t.Fatal("resize lost selection", size, cards().rows, w.actorLayout().Right, b.Height, cards().visible(b))
 		}
 		drag(cards().grip.Min, image.Pt(400, -500))
-		if w.actorLayout().Right.Dy() < 240 {
+		if w.actorLayout().Right.Dy() < 160 {
 			t.Fatal("oversized browser")
 		}
 		drag(cards().grip.Min, image.Pt(400, 1000))
@@ -254,7 +253,7 @@ func clickAnimationControl(t *testing.T, w *workspace, action string) {
 	for i, c := range l.View.Controls {
 		if c.Action == action {
 			r := l.ControlBounds(i)
-			if r.Empty() || !(r.In(l.Clip) || r.In(l.Bottom)) {
+			if r.Empty() || !(r.In(l.Clip) || r.In(l.Bottom) || r.In(l.Strip)) {
 				t.Fatalf("cannot reach %s in %v: %v", action, l.Clip, r)
 			}
 			click(r.Min)
@@ -412,17 +411,16 @@ func TestAnimationTimeline(t *testing.T) {
 		frame := func(action string) { clickAnimationControl(t, w, action) }
 		frame("earlier")
 		frame("add")
-		// Walk every row with the same wheel and hit bounds used by the inspector.
+		// Reach every block, including frames wider than the viewport.
 		for i := range a.Frames {
 			l := w.actorLayout()
-			r := animations.FrameRow(l, i)
-			if !r.In(l.Clip) {
-				send(l.Right.Min.Add(image.Pt(15, 15)), interaction.Input{WheelY: -1})
+			if i > 0 {
+				send(l.Ruler.Min, interaction.Input{Keys: []string{"ArrowRight"}})
 				l = w.actorLayout()
-				r = animations.FrameRow(l, i)
 			}
-			if !r.In(l.Clip) {
-				t.Fatalf("unreachable row %d: %v in %v", i, r, l.Clip)
+			r := l.Timeline.Block(i)
+			if !r.Min.In(l.Timeline.Track) {
+				t.Fatal("unreachable block", i, r)
 			}
 			click(r.Min)
 			if e.Frame != i || e.Playing || e.PreviewTicks != 0 || a.Frames[i] != before[i] {
@@ -434,24 +432,15 @@ func TestAnimationTimeline(t *testing.T) {
 		if e.Frame != 126 || w.canRestore(false) || w.hasProjectEdits() || !slices.Equal(before, a.Frames) {
 			t.Fatal("boundary edit")
 		}
-		if !l.Panels[2].Header.In(l.Clip) {
-			send(l.Right.Min.Add(image.Pt(10, 10)), interaction.Input{WheelY: -4})
-			l = w.actorLayout()
+		send(l.Ruler.Min, interaction.Input{WheelY: 50})
+		if w.actorLayout().Timeline.Block(126).Min.In(l.Timeline.Track) {
+			t.Fatal("wheel did not move")
 		}
-		e.Playing = true
-		click(l.Panels[2].Header.Min)
+		send(l.Ruler.Min, interaction.Input{Keys: []string{"End"}})
 		l = w.actorLayout()
-		if !l.Panels[2].Body.Empty() || !e.Playing || e.Frame != 126 {
-			t.Fatal("collapse lost playback or selection")
-		}
-		click(l.Panels[2].Header.Min)
-		l = w.actorLayout()
-		if !animations.FrameRow(l, 126).In(l.Clip) || !e.Playing {
-			t.Fatal("reopen hid current row", size)
-		}
-		click(animations.FrameRow(l, 126).Min)
+		click(l.Timeline.Block(126).Min)
 		frame("earlier")
-		if e.Frame != 125 || a.Frames[125] != before[126] || !animations.FrameRow(w.actorLayout(), 125).In(w.actorLayout().Clip) {
+		if e.Frame != 125 || a.Frames[125] != before[126] || !w.actorLayout().Timeline.Block(125).Min.In(l.Timeline.Track) {
 			t.Fatal("Earlier lost pose or scroll")
 		}
 		w.restore(false)

@@ -6,15 +6,24 @@ import (
 )
 
 type Frame struct {
+	X      int16  `json:"x,omitempty"`
+	Y      int16  `json:"y,omitempty"`
 	Sprite string `json:"sprite"`
 	Ticks  uint16 `json:"ticks"`
 }
 
 type Animation struct {
-	ID     string  `json:"id"`
-	Name   string  `json:"name"`
-	Frames []Frame `json:"frames"`
-	Loop   bool    `json:"loop,omitempty"`
+	Set          string  `json:"set,omitempty"`
+	Direction    string  `json:"direction,omitempty"`
+	Events       []Event `json:"events,omitempty"`
+	Anchor       string  `json:"anchor,omitempty"`
+	AnchorX      int16   `json:"anchorX,omitempty"`
+	AnchorY      int16   `json:"anchorY,omitempty"`
+	DefaultTicks uint16  `json:"defaultTicks,omitempty"`
+	ID           string  `json:"id"`
+	Name         string  `json:"name"`
+	Frames       []Frame `json:"frames"`
+	Loop         bool    `json:"loop,omitempty"`
 }
 
 func (animation Animation) Duration() uint32 {
@@ -26,22 +35,11 @@ func (animation Animation) Duration() uint32 {
 }
 
 func (animation Animation) FrameAt(ticks uint32) string {
-	duration := animation.Duration()
-	if duration == 0 {
+	i := animation.IndexAt(ticks)
+	if i < 0 {
 		return ""
 	}
-	if animation.Loop {
-		ticks %= duration
-	} else {
-		ticks = min(ticks, duration-1)
-	}
-	for _, frame := range animation.Frames {
-		if ticks < uint32(frame.Ticks) {
-			return frame.Sprite
-		}
-		ticks -= uint32(frame.Ticks)
-	}
-	return ""
+	return animation.Frames[i].Sprite
 }
 
 func (lib Library) Animation(id string) (Animation, bool) {
@@ -64,7 +62,13 @@ func (lib *Library) RemoveAnimation(id string) error {
 
 func (lib Library) Graphic(entity Definition, ticks uint32) (Sprite, bool) {
 	if animation, ok := lib.Animation(entity.Animation); ok {
-		return lib.Sprite(animation.FrameAt(ticks))
+		i := animation.IndexAt(ticks)
+		if i < 0 {
+			return Sprite{}, false
+		}
+		f := animation.Frames[i]
+		s, ok := lib.Sprite(f.Sprite)
+		return animation.Aligned(s, f), ok
 	}
 	return lib.Sprite(entity.Sprite)
 }

@@ -13,6 +13,10 @@ type actorButton struct {
 }
 
 type actorView struct {
+	Eventfields                      []actorButton
+	Collection                       []actorButton
+	Generator                        []actorButton
+	Tools                            []actorButton
 	Title, Status, Inspector, Search string
 	ModeHint                         string `yaml:"mode_hint"`
 	GroupSearch                      string `yaml:"group_search"`
@@ -83,7 +87,7 @@ func generateActors(data []byte) ([]byte, error) {
 		actions       []string
 	}{
 		{"Sprite", "sprite_canvas", config.Sprites, []string{"groups", "tiles", "snap", "move_pose", "select_parts", "fit", "edit", "save_sprite"}},
-		{"Animation", "animation_canvas", config.Animations, []string{"play", "restart", "loop", "add", "remove", "duration", "earlier", "later", "replace_frame"}},
+		{"Animation", "animation_canvas", config.Animations, []string{"play", "restart", "loop", "add", "remove", "duration", "earlier", "later", "replace_frame", "previous", "next", "last", "speed", "duplicate", "farther", "closer", "anchor", "default", "offset", "reset"}},
 		{"Entity", "entity_canvas", config.Entities, []string{"kind", "hitbox", "effect", "value"}},
 	} {
 		v := entry.view
@@ -109,6 +113,24 @@ func generateActors(data []byte) ([]byte, error) {
 				return nil, fmt.Errorf("%s requires %d additional section labels, search and mode_hint", entry.name, count)
 			}
 			fmt.Fprintf(&out, "Sections:%#v, Search:%q,ModeHint:%q,GroupSearch:%q,\n", append([]string{v.Inspector}, v.Sections...), v.Search, v.ModeHint, v.GroupSearch)
+		}
+		if entry.name == "Animation" {
+			for _, section := range []struct {
+				name     string
+				controls []actorButton
+				actions  []string
+			}{
+				{"Tools", v.Tools, []string{"generate", "onion", "skin", "bounds", "templates", "sets"}},
+				{"Generator", v.Generator, []string{"name", "ticks", "target", "order", "pattern", "mode", "anchor", "swap", "template", "set", "directions", "save_template"}},
+				{"Collection", v.Collection, []string{"make_set", "rename_set", "move", "clone_set", "sync", "drop_set"}},
+				{"Eventfields", v.Eventfields, []string{"event_name", "parameter", "binding"}},
+			} {
+				out.WriteString(section.name + ":")
+				if err := writeActorButtons(&out, section.controls, section.actions...); err != nil {
+					return nil, fmt.Errorf("animation %s: %w", section.name, err)
+				}
+				out.WriteString(",\n")
+			}
 		}
 		out.WriteString("Controls:")
 		if err := writeActorButtons(&out, v.Controls, entry.actions...); err != nil {
