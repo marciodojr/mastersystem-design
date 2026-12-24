@@ -39,11 +39,15 @@ func actorNameFilter(query string) func(string) bool {
 
 func (w *workspace) actorCards(l actorview.Layout) actorCards {
 	e := &w.actors
-	b := &e.Browsers[l.View.Kind]
+	b := e.Browser(l.View.Kind)
 	r := l.Bottom
 	c := actorCards{area: image.Rect(r.Min.X+9, r.Min.Y+43, r.Max.X-12, r.Max.Y-4),
 		search: image.Rect(157, 8, 347, 38).Add(r.Min),
 		grip:   image.Rect(-36, -4, 36, 6).Add(image.Pt(r.Min.X+r.Dx()/2, r.Min.Y))}
+	if e.AnimationMode {
+		c.search.Min.X = l.BrowserTab(true).Max.X + ui.PanelButtonGap
+		c.search.Max.X = c.search.Min.X + 190
+	}
 	c.cols = max(1, c.area.Dx()/178)
 	c.rows = max(1, (c.area.Dy()+5)/cardStride)
 	c.step = c.area.Dx() / c.cols
@@ -54,13 +58,16 @@ func (w *workspace) actorCards(l actorview.Layout) actorCards {
 			c.matches = append(c.matches, i)
 		}
 	}
-	if e.AnimationMode {
+	if e.AnimationMode && !l.FramePicker {
 		c.total = len(e.Library.Animations)
 		c.selected = e.Animation
 		for i, a := range e.Library.Animations {
 			match(i, a.Name)
 		}
 	} else {
+		if l.FramePicker {
+			c.selected = e.FrameSourceIndex()
+		}
 		c.total = len(e.Library.Sprites)
 		for i, s := range e.Library.Sprites {
 			match(i, s.Name)
@@ -117,8 +124,11 @@ func (w *workspace) browserAction(button actorview.Control, c actorCards, b *act
 	}
 	if action == "create" {
 		if e.AnimationMode {
-			sprite := e.SelectedSprite()
+			sprite := e.FrameSource()
 			if sprite == nil {
+				if len(e.Library.Sprites) > 0 {
+					return "Choose a sprite in the Sprites tab first", false
+				}
 				return "Create a sprite first", false
 			}
 			return "Create animation from " + sprite.Name, true
@@ -148,7 +158,7 @@ func (w *workspace) browserAction(button actorview.Control, c actorCards, b *act
 
 func (w *workspace) handleActorBrowser(cursor image.Point, l actorview.Layout) bool {
 	e := &w.actors
-	b := &e.Browsers[l.View.Kind]
+	b := e.Browser(l.View.Kind)
 	c := w.actorCards(l)
 	in := w.Events
 	query := b.Query
@@ -167,7 +177,7 @@ func (w *workspace) handleActorBrowser(cursor image.Point, l actorview.Layout) b
 		b.Grab = cursor.Y - l.Bottom.Min.Y
 	}
 	if b.Resizing {
-		b.Height = min(l.Bottom.Dy()+l.Right.Dy()-240, max(100, l.Bottom.Max.Y-cursor.Y+b.Grab))
+		e.Browsers[l.View.Kind].Height = min(l.Bottom.Dy()+l.Right.Dy()-240, max(100, l.Bottom.Max.Y-cursor.Y+b.Grab))
 		return true
 	}
 	offset := image.Pt(0, b.First)
@@ -189,13 +199,23 @@ func (w *workspace) handleActorBrowser(cursor image.Point, l actorview.Layout) b
 
 func (w *workspace) clickCards(point image.Point, l actorview.Layout) {
 	e := &w.actors
-	b := &e.Browsers[l.View.Kind]
+	b := e.Browser(l.View.Kind)
 	c := w.actorCards(l)
+	if e.AnimationMode {
+		for _, sprites := range []bool{false, true} {
+			if point.In(l.BrowserTab(sprites)) {
+				e.PickingFrame = sprites
+				return
+			}
+		}
+	}
 	for i, index := range c.visible(b) {
 		if !point.In(c.card(i)) {
 			continue
 		}
-		if e.AnimationMode {
+		if l.FramePicker {
+			e.FrameSourceID = e.Library.Sprites[index].ID
+		} else if e.AnimationMode {
 			if index != e.Animation {
 				e.Animation, e.Frame, e.PreviewTicks = index, 0, 0
 				e.Inspectors[actorview.Animation].ResetScroll()
@@ -203,6 +223,10 @@ func (w *workspace) clickCards(point image.Point, l actorview.Layout) {
 		} else {
 			w.selectSprite(index)
 		}
+		return
+	}
+	if l.FramePicker {
+		w.animationEditor().EditFrame(l.ActionAt(point), slices.Contains(c.visible(b), c.selected))
 		return
 	}
 	if !e.AnimationMode && l.ActionAt(point) == "save_sprite" {
@@ -265,7 +289,7 @@ func (c actorCards) afterDeletion() (int, bool) {
 
 func (w *workspace) drawActorBrowser(screen *ebiten.Image, l actorview.Layout) {
 	e := &w.actors
-	b := &e.Browsers[l.View.Kind]
+	b := e.Browser(l.View.Kind)
 	c := w.actorCards(l)
 	r := l.Bottom
 	face := w.Face.Source
@@ -273,8 +297,20 @@ func (w *workspace) drawActorBrowser(screen *ebiten.Image, l actorview.Layout) {
 	ui.FillRect(screen, image.Rect(-25, 2, 25, 5).Add(image.Pt(r.Min.X+r.Dx()/2, r.Min.Y)), theme.Border)
 	ui.CursorTarget(screen, c.grip, ebiten.CursorShapeNSResize)
 	ui.Hint(screen, c.grip, "Drag to resize the project browser")
-	theme.DrawCaption(screen, face, image.Rect(9, 8, 153, 38).Add(r.Min), "Project "+strings.ToLower(l.View.Title))
-	theme.DrawTextInput(screen, face, c.search, b.Field, b.Query, l.View.Search, true)
+	view := l.View
+	if e.AnimationMode {
+		if l.FramePicker {
+			view = &actorview.SpriteView
+		}
+		for _, tab := range []*actorview.Definition{&actorview.AnimationView, &actorview.SpriteView} {
+			bounds := l.BrowserTab(tab.Kind == actorview.Sprite)
+			theme.DrawButtonState(screen, face, bounds, tab.Title, ui.SelectionState(view == tab, ui.Hovered(screen, bounds)))
+			ui.Hint(screen, bounds, "Browse project "+strings.ToLower(tab.Title))
+		}
+	} else {
+		theme.DrawCaption(screen, face, image.Rect(9, 8, 153, 38).Add(r.Min), "Project "+strings.ToLower(l.View.Title))
+	}
+	theme.DrawTextInput(screen, face, c.search, b.Field, b.Query, view.Search, true)
 	ui.Hint(screen, c.search, "Filter by name · Esc clears the search")
 	items := c.visible(b)
 	right := l.BrowserButton(0).Min.X
@@ -295,17 +331,33 @@ func (w *workspace) drawActorBrowser(screen *ebiten.Image, l actorview.Layout) {
 			ui.Hint(screen, bounds, hint)
 		}
 	}
-	theme.DrawCaption(screen, face, image.Rect(r.Min.X+359, r.Min.Y+8, right-ui.ToolbarButtonGap, r.Min.Y+38), c.status(l.View, b))
-	for i, button := range actorview.ActorLibrary {
-		bounds := actorListAction(l, i)
-		label, enabled := w.browserAction(button, c, b)
-		state := ui.SelectionState(false, ui.Hovered(screen, bounds))
-		if !enabled {
-			state = ui.ButtonDisabled
+	if l.FramePicker {
+		right = l.FrameActions().Min.X
+		w.animationEditor().DrawFrameActions(screen, l, slices.Contains(items, c.selected))
+	} else {
+		for i, button := range actorview.ActorLibrary {
+			bounds := actorListAction(l, i)
+			label, enabled := w.browserAction(button, c, b)
+			state := ui.SelectionState(false, ui.Hovered(screen, bounds))
+			if !enabled {
+				state = ui.ButtonDisabled
+			}
+			theme.DrawActionFormat(screen, face, bounds, ui.IconOnly, label, button.Icon, state)
+			ui.Hint(screen, bounds, label)
 		}
-		theme.DrawActionFormat(screen, face, bounds, ui.IconOnly, label, button.Icon, state)
-		ui.Hint(screen, bounds, label)
 	}
+	status := image.Rect(c.search.Max.X+12, r.Min.Y+8, right-ui.ToolbarButtonGap, r.Min.Y+38)
+	hint := c.status(view, b)
+	label := hint
+	if l.FramePicker && c.total > 0 {
+		if len(items) == 0 {
+			label = "No matches"
+		} else if !slices.Contains(items, c.selected) {
+			label = "Pick a sprite"
+		}
+	}
+	theme.DrawCaption(screen, face, status, ui.ShortLabel(&text.GoTextFace{Source: face, Size: ui.DropdownFontSize}, label, status.Dx()))
+	ui.Hint(screen, status, hint)
 	theme.DrawScrollbar(screen, c.bar)
 	graphics := w.tiles.Snapshot()
 	palette := w.spritePalette(graphics)
@@ -326,7 +378,7 @@ func (w *workspace) drawActorBrowser(screen *ebiten.Image, l actorview.Layout) {
 		}
 		var sp actor.Sprite
 		var name, meta, caption string
-		if e.AnimationMode {
+		if view.Kind == actorview.Animation {
 			a := e.Library.Animations[index]
 			name = a.Name
 			caption, meta = animationCardCounts(a, face, card.Dx()-61)

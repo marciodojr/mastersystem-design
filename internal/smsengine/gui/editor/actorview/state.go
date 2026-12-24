@@ -5,6 +5,7 @@ import (
 	"image"
 	"image/color"
 	"reflect"
+	"slices"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
@@ -50,6 +51,11 @@ type State struct {
 
 	Inspectors [2]Inspector
 	Browsers   [2]Browser
+
+	// Frame picking is view state, independent of sprite tabs and undo snapshots.
+	FrameBrowser  Browser
+	PickingFrame  bool
+	FrameSourceID string
 
 	PreviewPalette                      projectassets.PaletteID
 	PatternColors                       [tile.Colors]byte
@@ -129,6 +135,23 @@ func NextID(prefix string, exists func(string) bool) string {
 			return id
 		}
 	}
+}
+
+// Use the active document until the artist explicitly picks a frame source.
+// Resolve by ID so deleting or reordering other sprites cannot retarget it.
+func (e *State) FrameSourceIndex() int {
+	if e.FrameSourceID == "" {
+		return e.Sprite
+	}
+	return slices.IndexFunc(e.Library.Sprites, func(s actor.Sprite) bool { return s.ID == e.FrameSourceID })
+}
+
+func (e *State) FrameSource() *actor.Sprite {
+	i := e.FrameSourceIndex()
+	if i < 0 || i >= len(e.Library.Sprites) {
+		return nil
+	}
+	return &e.Library.Sprites[i]
 }
 
 func (editor *State) SelectedSprite() *actor.Sprite {

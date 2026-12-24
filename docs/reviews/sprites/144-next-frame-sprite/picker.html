@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Animations · Find a sprite</title>
+<style>
+  :root { color-scheme:dark; font:14px/1.4 system-ui,sans-serif; background:#0d141e; color:#e9f1fa; --panel:#202c3c; --tile:#293649; --accent:#315f7d; --sky:#89d1ff }
+  body { max-width:1160px; margin:18px auto; padding:0 16px }
+  header,nav,footer,.row { display:flex;align-items:center;gap:6px }
+  header,footer { flex-wrap:wrap; gap:10px 18px }
+  h1 { margin:0 auto 0 0; font-size:20px }
+  button,input { font:inherit; border:0; background:var(--tile); color:inherit; padding:0 10px; height:30px; box-sizing:border-box; min-width:0 }
+  button { cursor:pointer; white-space:nowrap }
+  button[aria-pressed=true] { background:var(--accent); color:white }
+  button:hover:enabled,button:focus-visible,input:focus { outline:1px solid var(--sky); outline-offset:-1px }
+  button:disabled { color:#a2b5ca; cursor:default; background:#17202c }
+  p,footer { color:#afc2d6 }
+  p { margin:10px 0 14px }
+  footer { margin:12px 0 }
+  footer button { margin-left:auto }
+  strong { color:#e9f1fa }
+  #wrap { position:relative; margin:auto; overflow:hidden; outline:1px solid #344258 }
+  #screen { position:absolute; transform-origin:top left; background-size:cover; font:14px/1.25 "DejaVu Sans",sans-serif }
+  #screen>* { position:absolute }
+  #side { overflow:auto; right:12px; top:152px; bottom:162px; width:380px; padding:8px 12px; box-sizing:border-box; background:var(--panel) }
+  .small #side { width:294px;padding-block:6px }
+  section { background:#121b27; margin-bottom:6px }
+  summary { list-style:none; background:var(--tile); padding-inline:6px; font-size:17px; line-height:28px; cursor:pointer }
+  summary::before { content:"+  " }
+  details[open]>summary::before { content:"−  " }
+  summary:hover { background:#354960 }
+  section .body { padding:6px }
+  section button { flex:1; text-align:left; font-size:13px }
+  .row+.row { margin-top:6px }
+  #poses { display:grid; grid-template-columns:repeat(5,1fr); gap:5px; max-height:125px; overflow:auto; margin:6px 0 }
+  .small #poses { grid-template-columns:repeat(4,1fr); max-height:60px }
+  #poses button { display:flex; flex-direction:column; height:60px; align-items:center; justify-content:center; padding:0; gap:3px; font-size:12px }
+  #poses button[aria-pressed=true],#current { outline:1px solid var(--sky); outline-offset:-1px }
+  .mini { display:grid; width:calc(100% - 6px);background:#09101a; place-items:center; height:35px }
+  .mini canvas { max-height:32px }
+  canvas { image-rendering:pixelated }
+  input { flex:1; font-size:14px }
+  input::placeholder { color:#a8bbce }
+  #count,.meta { color:#bed0e2; font-size:13px }
+  #timeline { display:grid; gap:6px; padding:6px }
+  #timeline button { height:26px }
+  #canvas,#heading,#foot,#bar { background:var(--panel); display:flex; align-items:center }
+  #heading,#foot { left:124px; right:440px; height:34px }
+  .small #heading,.small #foot { right:342px }
+  #heading { top:154px }
+  #foot { bottom:164px }
+  #canvas { background:#0c1119; width:64px; height:128px; outline:1px solid #a5bbcf; outline-offset:-1px }
+  #bar { left:12px; right:12px; height:108px; bottom:42px; box-sizing:border-box; padding:8px 9px; display:block }
+  #bar::before { content:""; position:absolute; top:2px; left:calc(50% - 25px); width:50px; height:3px; background:#384b62 }
+  #bar #poses { grid-template-columns:repeat(6,1fr);max-height:53px }
+  .small #bar #poses { grid-template-columns:repeat(4,1fr) }
+  #bar #poses button,#current { height:53px; flex-direction:row; justify-content:start; padding:4px 6px; gap:7px; font-size:13px }
+  #bar .mini { width:46px; height:43px }
+  #bar input { max-width:190px }
+  #bar #add { margin-left:auto }
+  #bar #current { display:flex; width:181px; margin-top:6px; text-align:left; align-items:center; line-height:21px }
+  #bar.library { background:transparent }
+  #bar.library .row { width:430px; background:var(--panel) }
+  #bar.library:not(.tabs) .row { visibility:hidden }
+  #bar.library:after { content:""; position:absolute; left:9px; top:43px; right:6px; height:60px; background:var(--panel) }
+  #current { position:relative; z-index:1 }
+  #bar #poses button { font-size:14px }
+  #screen:not(.small) #side { padding-bottom:0 }
+  #bar .row button { font-size:13px }
+  #side section:last-child { margin-bottom:0 }
+  #timeline { max-height:154px; overflow:auto }
+  #notice { overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+  #notice { bottom:0; left:234px;right:0;background:var(--panel);line-height:32px; padding-left:10px; color:var(--sky) }
+  * { scrollbar-width:thin; scrollbar-color:#98aec3 #202c3c }
+</style>
+<header>
+  <h1>Animations · Find a sprite</h1>
+  <nav aria-label="Sprite picker location">
+    <button id="below">Bottom browser</button><button id="right">Right expansion</button>
+  </nav>
+  <nav aria-label="Editor size">
+    <button id="wide">1160 × 820</button><button id="compact">848 × 620</button>
+  </nav>
+</header>
+<p>Try finding <strong>West</strong>. Pick a sprite, then append it or replace the selected frame. Switch layouts to compare the same sequence.</p>
+<div id="wrap">
+  <div id="screen">
+    <div id="heading"></div><canvas id="canvas" width="8" height="16"></canvas><div id="foot"></div>
+    <aside id="side"></aside>
+    <div id="bar"></div>
+    <div id="notice" role="status"></div>
+  </div>
+</div>
+<footer>
+  <span>Interactive study · Search, pose selection, timeline and frame changes work here. Other editor controls are static.</span>
+  <button id="undo">Undo edit</button><button id="reset">Reset</button>
+</footer>
+<script>
+  const el = id => document.getElementById(id)
+  // Existing project poses and slot 1 colors from romkit/examples/grimoires/smsengine.json.
+  const poses = [
+    {
+        "name": "South 0",
+        "pixels": "00a00a00a0faa2a0aff2fffa0ffff22aa2af2aa11a8181810178887100177100013ee3101a1334a1191ee191181991811114411101a11a100161161001100110"
+    },
+    {
+        "name": "South 1",
+        "pixels": "00a00a00a0faa2a0aff2fffa0ffff22aa2af2aa11a8181810178887100177100013ee3101a1334a1181ee191171991811114411101a11a100161011001100000"
+    },
+    {
+        "name": "South 2",
+        "pixels": "00a00a00a0faa2a0aff2fffa0ffff22aa2af2aa11a8181810178887100177100013ee3101a1334a1191ee181181991711114411101a11a100110161000000110"
+    },
+    {
+        "name": "North 0",
+        "pixels": "00a00a000a2aaf0aafff2ffaa2ff2ff01a22222a1a2a22a101a1aa1000133100013ee3101a1331a11913319118193181119e3911019999100161161001100110"
+    },
+    {
+        "name": "North 1",
+        "pixels": "00a00a000a2aaf0aafff2ffaa2ff2ff01a22222a1a2a22a101a1aa1000133100013ee3101a1331a11913318118193171119e3911019999100110161000001100"
+    },
+    {
+        "name": "North 2",
+        "pixels": "00a00a000a2aaf0aafff2ffaa2ff2ff01a22222a1a2a22a101a1aa1000133100013ee3101a1331a11813319117193181119e3911019999100161011001100000"
+    },
+    {
+        "name": "West 0",
+        "pixels": "00a00a000a2afa0aaffffffa02ff2f2017a22a2a118a2a101887a11001771100013ee3101a413391181aa1911818919101187191001a19910016611000111100"
+    },
+    {
+        "name": "West 1",
+        "pixels": "00a00a000a2afa0aaffffffa02ff2f2017a22a2a118a2a101887a11001771100013ee3101a413391181aa191188991911781119101a11a911610061011100110"
+    },
+    {
+        "name": "West 2",
+        "pixels": "00a00a000a2afa0aaffffffa02ff2f2017a22a2a118a2a101887a11001771100013ee3101a413391181aa191119988910111187101a11a911610061011100110"
+    },
+    {
+        "name": "East 0",
+        "pixels": "00a00a00a0afa2a0affffffa02f2ff20a2a22a7101a2a811011a788100117710013ee310193314a1191aa18119198181191781101991a1000116610000111100"
+    },
+    {
+        "name": "East 1",
+        "pixels": "00a00a00a0afa2a0affffffa02f2ff20a2a22a7101a2a811011a788100117710013ee310193314a1191aa181191998811911187119a11a100160016101100111"
+    },
+    {
+        "name": "East 2",
+        "pixels": "00a00a00a0afa2a0affffffa02f2ff20a2a22a7101a2a811011a788100117710013ee310193314a1191aa181198899111781111019a11a100160016101100111"
+    }
+]
+  const palette = [16,0,42,40,11,1,6,27,47,32,37,62,29,53,62,63].map(c =>
+    'rgb(' + [0,2,4].map(shift => ((c >> shift)&3)*85).join(',') + ')')
+  function draw(canvas, index) {
+    const ctx = canvas.getContext('2d')
+    ctx.clearRect(0,0,8,16)
+    Array.from(poses[index].pixels).forEach((pixel,i) => {
+      if (pixel === '0') return
+      ctx.fillStyle = palette[parseInt(pixel,16)]
+      ctx.fillRect(i%8, Math.floor(i/8), 1, 1)
+    })
+  }
+  const thumb = i => '<span class="mini"><canvas width="8" height="16" style="width:16px;height:32px" data-art="'+i+'"></canvas></span>'
+  const paint = node => node.querySelectorAll('[data-art]').forEach(c => draw(c,+c.dataset.art))
+  const press = (id,on) => el(id).setAttribute('aria-pressed',on)
+  let small=false, bottom=true, browsing=true, query='', source, frames, active, historyStack
+  const total = () => frames.reduce((sum,f) => sum+f.ticks,0)
+  const message = s => el('notice').textContent=s
+  const panel = (title,contents,open=true) =>
+    '<section><details '+(open?'open':'')+'><summary>'+title+'</summary>'+contents+'</details></section>'
+  const actions = '<button id="add">Add frame</button><button id="replace"></button>'
+  const finder = '<input type="search" id="find" aria-label="Find sprite" placeholder="Find sprite"><span id="count"></span>'
+  const tabs = '<button id="animations">Animations</button><button id="sprites">Sprites</button>'
+  function render() {
+    const width=small?848:1160, height=small?620:820
+    press('wide',!small);press('compact',small);press('right',!bottom);press('below',bottom)
+    const screen=el('screen')
+    screen.className=small?'small':''
+    screen.style.cssText='width:'+width+'px;height:'+height+'px;background-image:url(../139-sprites-tab/implemented/animations-'+width+'.png)'
+    el('canvas').style.cssText=small?'top:241px;left:315px':'top:341px;left:428px'
+    const sourcePanel=panel('Sprites · <span id="picked"></span>',
+      '<div style="padding:6px"><div class="row">'+finder+'</div><div id="poses"></div><div class="row">'+actions+'</div></div>')
+    const playback=panel('Playback','<div class="row body"><button disabled>Play</button><button disabled>Restart</button><button disabled>Loop</button></div>',bottom||!small)
+    const editing=panel('Frame editing','<div class="body"><div class="row"><button disabled>Remove</button><button disabled>Duration</button></div><div class="row"><button disabled>Earlier</button><button disabled>Later</button></div></div>',bottom&&!small)
+    el('side').innerHTML=playback+(bottom?'':sourcePanel)+editing+panel('Timeline','<div id="timeline"></div>')
+    el('bar').className=bottom&&browsing?'':bottom?'library tabs':'library'
+    el('bar').innerHTML=bottom?'<div class="row">'+tabs+(browsing?finder+actions:'<input disabled placeholder="Find animation">')+'</div>'+(browsing?'<div id="poses"></div>':''):''
+    if (bottom) {
+      press('animations',!browsing);press('sprites',browsing)
+      el('animations').onclick=()=>{browsing=false;render()}
+      el('sprites').onclick=()=>{browsing=true;render();el('find').focus()}
+    }
+    if (el('find')) {
+      const search=el('find')
+      search.value=query
+      search.oninput=()=>{query=search.value;results();el('poses').scrollTop=0;message('Choose a sprite · Search leaves the animation unchanged')}
+      search.onkeydown=e=>{
+        if(e.key==='Escape'){e.preventDefault();query=search.value='';results();reveal(el('poses'));search.blur()}
+        if(e.key==='Enter'){el('poses').querySelector('button')?.click()}
+      }
+      el('add').onclick=()=>edit(true)
+      el('replace').onclick=()=>edit(false)
+    }
+    update();scale()
+    if(el('poses'))reveal(el('poses'))
+  }
+  function reveal(list) {
+    const activeButton=list.querySelector('[aria-pressed=true]')
+    if(!activeButton)return
+    const bounds=list.getBoundingClientRect(), button=activeButton.getBoundingClientRect()
+    if(!bounds.width)return
+    const scale=bounds.width/list.offsetWidth
+    if(button.bottom>bounds.bottom)list.scrollTop+=Math.ceil((button.bottom-bounds.bottom)/scale)
+    if(button.top<bounds.top)list.scrollTop-=Math.ceil((bounds.top-button.top)/scale)
+  }
+  function results() {
+    if(!el('poses'))return
+    const scroll=el('poses').scrollTop
+    const matches=poses.map((p,i)=>i).filter(i=>poses[i].name.toLowerCase().includes(query.toLowerCase().trim()))
+    el('count').textContent=matches.length+' of '+poses.length
+    el('poses').innerHTML=matches.map(i=>'<button aria-pressed="'+(source===i)+'" data-index="'+i+'" title="'+poses[i].name+'">'+thumb(i)+poses[i].name+'</button>').join('')||'<span style="grid-column:1/-1">No matching sprites</span>'
+    paint(el('poses'));el('poses').scrollTop=scroll
+    el('poses').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+      source=+b.dataset.index
+      message(poses[source].name+' selected · Choose Add frame or Replace')
+      results()
+      el('poses').querySelector('[aria-pressed=true]').focus({preventScroll:true})
+    })
+    if(el('picked'))el('picked').textContent=matches.includes(source)?poses[source].name:'Choose a sprite'
+    el('add').title='Append '+poses[source].name+' for 8 ticks'
+    el('replace').title='Use '+poses[source].name+' and keep '+frames[active].ticks+' ticks'
+    el('replace').textContent='Replace frame '+(active+1)
+    el('add').disabled=!matches.includes(source)||frames.length>=127
+    el('replace').disabled=!matches.includes(source)||frames[active].pose===source
+  }
+  function update() {
+    const f=frames[active], meta=frames.length+' frames · '+total()+' ticks'
+    el('heading').textContent='Walk south  ·  '+meta
+    el('foot').textContent='Frame '+(active+1)+' of '+frames.length+'  ·  '+poses[f.pose].name+'  ·  '+f.ticks+' ticks'
+    draw(el('canvas'),f.pose)
+    el('timeline').innerHTML=frames.map((v,i)=>'<button aria-pressed="'+(active===i)+'">'+(i+1)+'  '+poses[v.pose].name+' · '+v.ticks+' ticks</button>').join('')
+    Array.from(el('timeline').children).forEach((b,i)=>b.onclick=()=>{active=i;update();message('Editing frame '+(i+1))})
+    if(!bottom || !browsing){
+      if(!bottom)el('bar').innerHTML='<div class="row" style="height:30px">Project animations</div>'
+      el('current')?.remove()
+      el('bar').insertAdjacentHTML('beforeend','<button id="current" aria-pressed="true">'+thumb(frames[0].pose)+'<span>Walk south<br>'+meta+'</span></button>')
+      paint(el('bar'))
+    }
+    reveal(el('timeline'))
+    el('undo').disabled=!historyStack.length
+    results()
+  }
+  function edit(add) {
+    historyStack.push({frames:structuredClone(frames),active})
+    if(add)active=frames.push({pose:source,ticks:8})-1
+    else frames[active].pose=source
+    update()
+    message((add?'Added':'Replaced')+' frame '+(active+1)+' · '+poses[source].name+' · '+frames[active].ticks+' ticks')
+  }
+  function reset(){
+    frames=[{pose:0,ticks:8},{pose:1,ticks:12},{pose:2,ticks:8}]
+    query='';source=0;active=1;historyStack=[];browsing=true
+    render();message('Study only · Pick a sprite to add or replace a frame')
+  }
+  function scale(){
+    const s=el('screen'),wrap=el('wrap')
+    wrap.style.width=s.offsetWidth+'px';wrap.style.maxWidth='100%'
+    const ratio=wrap.clientWidth/s.offsetWidth
+    wrap.style.height=s.offsetHeight*ratio+'px';s.style.transform='scale('+ratio+')'
+  }
+  el('wide').onclick=()=>{small=false;render()}
+  el('compact').onclick=()=>{small=true;render()}
+  el('right').onclick=()=>{bottom=false;render()}
+  el('below').onclick=()=>{bottom=browsing=true;render()}
+  el('reset').onclick=reset
+  el('undo').onclick=()=>{({frames,active}=historyStack.pop());update();message('Undid frame edit')}
+  addEventListener('resize',scale)
+  reset()
+</script>
+</html>

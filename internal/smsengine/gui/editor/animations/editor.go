@@ -18,19 +18,23 @@ func (w Editor) EditLibrary(action string) {
 	a := e.SelectedAnimation()
 	switch action {
 	case "create", "copy":
-		sprite := e.SelectedSprite()
-		if sprite == nil {
-			w.Warn(fmt.Errorf("create a sprite before adding an animation"))
-			return
-		}
-		id := actorview.NextID("animation", func(id string) bool { _, ok := e.Library.Animation(id); return ok })
-		entry := actor.Animation{ID: id, Name: "New animation", Loop: true, Frames: []actor.Frame{{Sprite: sprite.ID, Ticks: 8}}}
-		if action == "copy" && a != nil {
+		var entry actor.Animation
+		if action == "copy" {
+			if a == nil {
+				return
+			}
 			entry = *a
-			entry.ID = id
 			entry.Name += " copy"
 			entry.Frames = slices.Clone(a.Frames)
+		} else {
+			sprite := e.FrameSource()
+			if sprite == nil {
+				w.Warn(fmt.Errorf("select a sprite before adding an animation"))
+				return
+			}
+			entry = actor.Animation{Name: "New animation", Loop: true, Frames: []actor.Frame{{Sprite: sprite.ID, Ticks: 8}}}
 		}
+		entry.ID = actorview.NextID("animation", func(id string) bool { _, ok := e.Library.Animation(id); return ok })
 		e.Library.Animations = append(e.Library.Animations, entry)
 		e.Animation = len(e.Library.Animations) - 1
 
@@ -98,9 +102,6 @@ func (w Editor) Handle(cursor image.Point, layout actorview.Layout, clicked bool
 		return
 	case "loop":
 		a.Loop = !a.Loop
-	case "add":
-		a.Frames = append(a.Frames, actor.Frame{Sprite: e.SelectedSprite().ID, Ticks: 8})
-		e.Frame = len(a.Frames) - 1
 	case "remove":
 		a.Frames = slices.Delete(a.Frames, e.Frame, e.Frame+1)
 		e.Frame = min(e.Frame, len(a.Frames)-1)
@@ -114,8 +115,6 @@ func (w Editor) Handle(cursor image.Point, layout actorview.Layout, clicked bool
 	case "later":
 		a.Frames[e.Frame], a.Frames[e.Frame+1] = a.Frames[e.Frame+1], a.Frames[e.Frame]
 		e.Frame++
-	case "cycle_sprite":
-		a.Frames[e.Frame].Sprite = w.nextSprite().ID
 	default:
 		return
 	}
@@ -124,12 +123,52 @@ func (w Editor) Handle(cursor image.Point, layout actorview.Layout, clicked bool
 	e.Changed()
 }
 
-// The action and its hint must agree, including when wrapping to the first pose.
-func (w Editor) nextSprite() actor.Sprite {
+// The picker only supplies a visible sprite. Its selection is separate from the edited row.
+func (w Editor) frameActionReason(action string, visible bool) string {
+	if !visible && w.State.SelectedAnimation() != nil {
+		return "Select a visible sprite first"
+	}
+	return w.disabledReason(action)
+}
+
+func (w Editor) EditFrame(action string, visible bool) {
+	if w.frameActionReason(action, visible) != "" {
+		return
+	}
 	e := w.State
-	id := e.SelectedAnimation().Frames[e.Frame].Sprite
-	i := slices.IndexFunc(e.Library.Sprites, func(s actor.Sprite) bool { return s.ID == id })
-	return e.Library.Sprites[(i+1)%len(e.Library.Sprites)]
+	a := e.SelectedAnimation()
+	switch action {
+	case "add":
+		a.Frames = append(a.Frames, actor.Frame{Sprite: e.FrameSource().ID, Ticks: 8})
+		e.Frame = len(a.Frames) - 1
+	case "replace_frame":
+		a.Frames[e.Frame].Sprite = e.FrameSource().ID
+	default:
+		return
+	}
+	e.Playing, e.PreviewTicks = false, 0
+	e.RevealFrame = true
+	e.Changed()
+}
+
+func (w Editor) DrawFrameActions(screen *ebiten.Image, layout actorview.Layout, visible bool) {
+	e := w.State
+	frame := ""
+	if e.SelectedAnimation() != nil {
+		frame = strconv.Itoa(e.Frame + 1)
+	}
+	for i, button := range layout.View.Controls {
+		if button.Action != "add" && button.Action != "replace_frame" {
+			continue
+		}
+		label := strings.TrimSpace(strings.ReplaceAll(button.Label, "{frame}", frame))
+		reason := w.frameActionReason(button.Action, visible)
+		hint := label + " · " + reason
+		if reason == "" {
+			hint = strings.NewReplacer("{frame}", frame, "{sprite}", e.FrameSource().Name).Replace(button.Hint)
+		}
+		w.DrawControl(screen, layout.ControlBounds(i), label, hint, false, reason == "")
+	}
 }
 
 func (w Editor) FinishField(field, value string) bool {
@@ -178,6 +217,9 @@ func (w Editor) Render(screen, canvas *ebiten.Image, layout actorview.Layout) {
 	}
 	inspector := w.InspectorScreen(screen, layout, summary)
 	for i, button := range layout.View.Controls {
+		if button.Action == "add" || button.Action == "replace_frame" {
+			continue
+		}
 		label := button.Label
 		if button.Action == "play" && e.Playing {
 			label = button.ActiveLabel
@@ -186,10 +228,6 @@ func (w Editor) Render(screen, canvas *ebiten.Image, layout actorview.Layout) {
 		reason := w.disabledReason(button.Action)
 		if reason != "" {
 			hint = label + " · " + reason
-		} else if button.Action == "add" {
-			hint = strings.ReplaceAll(hint, "{sprite}", e.SelectedSprite().Name)
-		} else if button.Action == "cycle_sprite" {
-			hint = strings.ReplaceAll(hint, "{sprite}", w.nextSprite().Name)
 		}
 		w.DrawControl(inspector, layout.ControlBounds(i), label, hint, button.Action == "loop" && a != nil && a.Loop, reason == "")
 	}
@@ -242,7 +280,7 @@ func (w Editor) disabledReason(action string) string {
 	switch action {
 	case "add":
 		switch {
-		case e.SelectedSprite() == nil:
+		case e.FrameSource() == nil:
 			return "Select a sprite first"
 		case len(a.Frames) >= 127:
 			return "An animation can have at most 127 frames"
@@ -261,9 +299,13 @@ func (w Editor) disabledReason(action string) string {
 		if e.Frame+1 >= len(a.Frames) {
 			return "Already the last frame"
 		}
-	case "cycle_sprite":
-		if len(e.Library.Sprites) <= 1 {
-			return "Create another sprite first"
+	case "replace_frame":
+		sprite := e.FrameSource()
+		if sprite == nil {
+			return "Select a sprite first"
+		}
+		if a.Frames[e.Frame].Sprite == sprite.ID {
+			return "This frame already uses " + sprite.Name
 		}
 	}
 	return ""

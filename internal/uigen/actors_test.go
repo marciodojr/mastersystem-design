@@ -19,6 +19,7 @@ func TestActorWorkspaceConfig(t *testing.T) {
 		{"group_search: Find group", "group_search: ''"},
 		{"group_search: Find group", "tile_search: Find tile"},
 		{"action: groups", "action: invalid"},
+		{"action: replace_frame", "action: cycle_sprite"},
 		{"action: loop", "action: delete"},
 		{"action: hitbox", "action: invalid"},
 		{"active_label: Pause", "active_label: ''"},

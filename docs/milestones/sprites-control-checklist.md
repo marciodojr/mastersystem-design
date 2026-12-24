@@ -2,7 +2,7 @@
 
 [v1.22.0 roadmap](../roadmaps/v1.22.0.md) · [Review procedure](../roadmaps/v1.22.0.md#how-to-review-a-control) · [Inventory and open findings](../reviews/sprites/139-inventory/review.md)
 
-All 23 M139 rows passed [scripted checks](../reviews/sprites/139-inventory/recovery.md) after the [redesign](../reviews/sprites/139-sprites-tab/left-rail.md#desktop-checks). All ten M140 controls passed the [sprite library workflow](../reviews/sprites/140-delete-sprite/lifecycle.md). All 26 M141 controls passed the [source and preview workflow](../reviews/sprites/141-sprite-source-header/workflow.md). All 11 M142 controls passed the [canvas navigation checks](../reviews/sprites/142-fit/navigation.md). All 19 M143 controls passed the [parts and origin checks](../reviews/sprites/143-canvas-bounds/parts.md). All 18 M144 controls passed the [animation library and timeline checks](../reviews/sprites/144-timeline-row/workflow.md). The linked files retain their original failures and scripted retests. Unaided artist observations remain separate. Each row starts a separate review. **Standard** compares the control with a named workspace reference; **Use** checks that an artist can complete the stated task and predict the result. A justified difference can pass Standard without copying another workspace. **Calls** and **Imports** cover the runtime and package diagrams. Replace each dash (not reviewed) with a linked Pass, Partial or Fail. Only eight passes close a row. Initial probes are leads, not completed reviews.
+All 23 M139 rows passed [scripted checks](../reviews/sprites/139-inventory/recovery.md) after the [redesign](../reviews/sprites/139-sprites-tab/left-rail.md#desktop-checks). All ten M140 controls passed the [sprite library workflow](../reviews/sprites/140-delete-sprite/lifecycle.md). All 26 M141 controls passed the [source and preview workflow](../reviews/sprites/141-sprite-source-header/workflow.md). All 11 M142 controls passed the [canvas navigation checks](../reviews/sprites/142-fit/navigation.md). All 19 M143 controls passed the [parts and origin checks](../reviews/sprites/143-canvas-bounds/parts.md). All 21 current M144 controls passed the [picker follow-up](../reviews/sprites/144-frame-picker/review.md) and [animation library and timeline checks](../reviews/sprites/144-timeline-row/workflow.md). The linked files retain their original failures and scripted retests. Unaided artist observations remain separate. Each row starts a separate review. **Standard** compares the control with a named workspace reference; **Use** checks that an artist can complete the stated task and predict the result. A justified difference can pass Standard without copying another workspace. **Calls** and **Imports** cover the runtime and package diagrams. Replace each dash (not reviewed) with a linked Pass, Partial or Fail. Only eight passes close a row. Initial probes are leads, not completed reviews.
 
 Exercise every applicable route in the record, including shortcuts, repeated values, transient fields, empty and unavailable states. Check shared controls in **both** modes. For view-only actions and readouts, perform the lifecycle on the edit they help make. For a failed or blocked action, verify no mutation, correct the cause and repeat successfully. Add a row if a new control appears.
 
@@ -228,6 +228,8 @@ Compare selection and drag feedback with Tiles and Map. Check [sprite input](../
 
 ## M144
 
+The [approved bottom browser](../reviews/sprites/144-frame-picker/review.md) supersedes the original cycling check. Its tabs, search and cards have separate checks below.
+
 Compare library actions with M140 and frame actions with the [Sound timeline reference](108-editor-references.md#visual-review). Use distinct sprite names and unequal durations.
 
 | Control | Task and observable result | Standard | Use | Undo | Redo | Save | Discard | Calls | Imports |
@@ -249,7 +251,10 @@ Compare library actions with M140 and frame actions with the [Sound timeline ref
 | Remove | Delete first, middle and last in separate runs. Try the only remaining frame. Check selection and history. | [Pass][m144-remove] | [Pass][m144-remove] | [Pass][m144-remove] | [Pass][m144-remove] | [Pass][m144-remove] | [Pass][m144-remove] | [Pass][m144-remove] | [Pass][m144-remove] |
 | Earlier | Move a frame and its duration together. Repeat at the first frame; expect no dirty flag or history. | [Pass][m144-earlier] | [Pass][m144-earlier] | [Pass][m144-earlier] | [Pass][m144-earlier] | [Pass][m144-earlier] | [Pass][m144-earlier] | [Pass][m144-earlier] | [Pass][m144-earlier] |
 | Later | Move to the end, then repeat. Check no false edit, hidden selection or lost duration. | [Pass][m144-later] | [Pass][m144-later] | [Pass][m144-later] | [Pass][m144-later] | [Pass][m144-later] | [Pass][m144-later] | [Pass][m144-later] | [Pass][m144-later] |
-| Next frame sprite | Change only the selected frame, wrap the library and try a single available pose. Count steps to reach a distant pose. | [Pass][m144-next-frame-sprite] | [Pass][m144-next-frame-sprite] | [Pass][m144-next-frame-sprite] | [Pass][m144-next-frame-sprite] | [Pass][m144-next-frame-sprite] | [Pass][m144-next-frame-sprite] | [Pass][m144-next-frame-sprite] | [Pass][m144-next-frame-sprite] |
+| Bottom browser tabs | Switch between Animations and Sprites. Keep the active sequence, frame and independent browser positions. | [Pass][m144-picker-tabs] | [Pass][m144-picker-tabs] | [Pass][m144-picker-tabs] | [Pass][m144-picker-tabs] | [Pass][m144-picker-tabs] | [Pass][m144-picker-tabs] | [Pass][m144-picker-tabs] | [Pass][m144-picker-tabs] |
+| Find frame sprite | Search without changing the sequence. Try zero matches, a hidden selection and Esc. | [Pass][m144-picker-search] | [Pass][m144-picker-search] | [Pass][m144-picker-search] | [Pass][m144-picker-search] | [Pass][m144-picker-search] | [Pass][m144-picker-search] | [Pass][m144-picker-search] | [Pass][m144-picker-search] |
+| Frame sprite card | Pick a pose by ID without opening a document. Check duplicate names, scrolling and a missing source. | [Pass][m144-picker-card] | [Pass][m144-picker-card] | [Pass][m144-picker-card] | [Pass][m144-picker-card] | [Pass][m144-picker-card] | [Pass][m144-picker-card] | [Pass][m144-picker-card] | [Pass][m144-picker-card] |
+| Replace frame | Change one selected row and keep its duration. Repeat with the same pose and check history. | [Pass][m144-picker-replace] | [Pass][m144-picker-replace] | [Pass][m144-picker-replace] | [Pass][m144-picker-replace] | [Pass][m144-picker-replace] | [Pass][m144-picker-replace] | [Pass][m144-picker-replace] | [Pass][m144-picker-replace] |
 
 [m144-find-animation]: ../reviews/sprites/144-find-animation/review.md
 [m144-animation-browser-resize]: ../reviews/sprites/144-animation-browser-resize/review.md
@@ -268,7 +273,10 @@ Compare library actions with M140 and frame actions with the [Sound timeline ref
 [m144-remove]: ../reviews/sprites/144-remove/review.md
 [m144-earlier]: ../reviews/sprites/144-earlier/review.md
 [m144-later]: ../reviews/sprites/144-later/review.md
-[m144-next-frame-sprite]: ../reviews/sprites/144-next-frame-sprite/review.md
+[m144-picker-tabs]: ../reviews/sprites/144-frame-picker/tabs.md
+[m144-picker-search]: ../reviews/sprites/144-frame-picker/search.md
+[m144-picker-card]: ../reviews/sprites/144-frame-picker/card.md
+[m144-picker-replace]: ../reviews/sprites/144-frame-picker/replace.md
 
 ## M145
 

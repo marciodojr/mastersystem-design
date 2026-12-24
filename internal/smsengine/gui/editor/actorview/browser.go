@@ -42,3 +42,11 @@ type Browser struct {
 	LastSize         image.Point
 	Scroll           ui.CanvasScroll
 }
+
+// The two animation tabs share the panel height but keep separate searches and scroll positions.
+func (e *State) Browser(kind Kind) *Browser {
+	if kind == Animation && e.PickingFrame {
+		return &e.FrameBrowser
+	}
+	return &e.Browsers[kind]
+}

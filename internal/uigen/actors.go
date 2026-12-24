@@ -83,7 +83,7 @@ func generateActors(data []byte) ([]byte, error) {
 		actions       []string
 	}{
 		{"Sprite", "sprite_canvas", config.Sprites, []string{"groups", "tiles", "snap", "move_pose", "select_parts", "fit", "edit", "save_sprite"}},
-		{"Animation", "animation_canvas", config.Animations, []string{"play", "restart", "loop", "add", "remove", "duration", "earlier", "later", "cycle_sprite"}},
+		{"Animation", "animation_canvas", config.Animations, []string{"play", "restart", "loop", "add", "remove", "duration", "earlier", "later", "replace_frame"}},
 		{"Entity", "entity_canvas", config.Entities, []string{"kind", "hitbox", "effect", "value"}},
 	} {
 		v := entry.view

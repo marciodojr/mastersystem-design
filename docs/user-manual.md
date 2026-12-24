@@ -165,7 +165,7 @@ In **Map → Select**, drag a selection or use the arrow keys to move it. You ca
 
 In **Map → Select**, click a cell. Under **Transforms → Tiles in place**, click a flip, rotation or **Reset** button to change its orientation. Hovering leaves the canvas unchanged. Scroll to **Tile attributes** to edit the palette and priority. The highlighted buttons show its palette and priority. Choose a named game slot or a priority value, then click **Apply attributes** and **Save**. For multiple cells, **Keep** preserves each cell’s existing value for that row. [Map layers and selection](guides/smsengine-workspace.md#work-with-map-layers)
 
-In **Sprites**, choose **Sprites** or **Animations** on the left. The browser below the canvas selects the asset you are editing. Returning from another tab reveals the selected card if it matches the search. Sprites and Animations keep separate pan and zoom settings but share Undo and Redo. Leaving Animations pauses playback. Hover over **Add frame** to check which sprite will be added.
+In **Sprites**, choose **Sprites** or **Animations** on the left. The browser below the canvas lists project assets. In Animations it also lets you choose artwork for a frame. Returning from another tab reveals the selected card if it matches the search. Sprites and Animations keep separate pan and zoom settings but share Undo and Redo. Leaving Animations pauses playback. Hover over **Add frame** to check which sprite will be added.
 
 Type part of a name in **Find sprite** to filter the cards. **Enter** keeps the filter. Click a card to change the sprite on the canvas. **No sprites yet** means the project has no poses. If you see **No matching sprites**, click the field and press **Esc** to clear the search and reveal the current sprite.
 
@@ -177,9 +177,15 @@ Hover over a shortened sprite name to see it in full. Select the card and click 
 
 **Delete sprite** removes the selected pose. If an animation or entity still uses it, the status bar identifies the dependency. Change that reference first, or choose an unused pose.
 
-In **Animations**, type in **Find animation** to filter the cards. **Esc** clears the search. Select a visible card to copy, rename or delete it. **Copy** creates a separate sequence using the same poses. **Rename** keeps entity references intact. If **Delete** is blocked, check the status bar for the entity that uses the sequence.
+In **Animations**, use the bottom **Animations** tab and type in **Find animation** to filter sequences. **Esc** clears the search. Select a visible card to copy, rename or delete it. **Copy** creates a separate sequence using the same poses. **Rename** keeps entity references intact. If **Delete** is blocked, check the status bar for the entity that uses the sequence.
 
-Select a pose in **Sprites**, then switch to **Animations**. **+** creates a looping sequence with one eight-tick frame. **Frame editing → Add frame** appends the chosen pose for eight ticks, even when a middle row is selected. Hover over **Next frame sprite** to see which pose will replace the one in the selected row. Its duration stays the same.
+To choose artwork while editing a sequence, stay in **Animations** on the left and open **Sprites** in the bottom browser. Search by name in **Find sprite** and click a card. This picks artwork without changing the sequence or your open sprite document. The two bottom tabs remember their searches and scroll positions separately.
+
+- **Add frame** appends the chosen sprite for eight ticks, even if you selected a middle row.
+- **Replace frame** shows the number of the selected timeline row. It changes just that row’s sprite and keeps its duration.
+- For a new sequence, switch the bottom browser back to **Animations** and hover over **+** to check the starting sprite. Click to create a looping sequence with one eight-tick frame.
+
+Keep the chosen card visible when adding or replacing. **Esc** in the search field clears its filter. Adding or replacing pauses the preview on the edited frame. Each change takes one Undo.
 
 In **Timeline**, click a row to pause and inspect its pose. **Earlier** and **Later** move the pose and its duration together. **Remove** keeps at least one frame. Reopen a collapsed timeline to return to the selected row. A narrow card may show **127f** for 127 frames. Hover for the full counts.
 

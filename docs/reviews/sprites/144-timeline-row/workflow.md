@@ -25,7 +25,7 @@ The desktop copy check and the automated composition check started from the same
 
 The desktop exercise undid the sprite change before editing the hold. The automated test kept the change on the middle row. The original frame slice remained unchanged in both runs. Appending from the middle used the pose selected in Sprites and put the new eight-tick frame last. Removing the middle selected its successor. Removing the last selected its predecessor.
 
-**Remaining usability cost.** Cycling from the first to the sixth pose takes five edits. The hint now previews the next pose, including wraparound. A direct chooser like the Entities graphic menu is worth evaluating for large libraries. The current review keeps the existing control.
+**Remaining usability cost.** Cycling from the first to the sixth pose takes five edits. The hint now previews the next pose, including wraparound. A direct chooser like the Entities graphic menu is worth evaluating for large libraries. The approved [frame picker follow-up](../144-frame-picker/review.md) replaced cycling with direct selection.
 
 ## Long timeline
 

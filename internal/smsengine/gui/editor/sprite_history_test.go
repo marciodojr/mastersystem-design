@@ -96,16 +96,8 @@ func TestSpriteHistoryFrameRevealAndBranch(t *testing.T) {
 		}
 		mode := func(i int) { click(ui.ToolButtonBounds(w.actorLayout().List, i)) }
 		mode(1)
+		clickAnimationControl(t, w, "add")
 		l := w.actorLayout()
-		if l.Panels[1].Body.Empty() {
-			click(l.Panels[1].Header)
-			l = w.actorLayout()
-		}
-		for i, c := range l.View.Controls {
-			if c.Action == "add" {
-				click(l.ControlBounds(i))
-			}
-		}
 		if e.Frame != 20 {
 			t.Fatal("append failed")
 		}

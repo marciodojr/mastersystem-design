@@ -35,7 +35,7 @@ func (w *workspace) actorLayout() actorview.Layout {
 	if view.Kind == actorview.Sprite {
 		tabs = ui.LayoutDocumentTabs(&c.Center, len(w.spriteTabs.ids))
 	}
-	l := actorview.Layout{View: view, Tabs: tabs, Canvas: view.Canvas.Layout(c.Center), Toolbar: bar.WithZoomGrid().WithoutZoom(), List: c.Left, Right: c.Right, Bottom: bottom, Groups: w.spriteSource.Groups}
+	l := actorview.Layout{View: view, Tabs: tabs, Canvas: view.Canvas.Layout(c.Center), Toolbar: bar.WithZoomGrid().WithoutZoom(), List: c.Left, Right: c.Right, Bottom: bottom, FramePicker: view.Kind == actorview.Animation && w.actors.PickingFrame, Groups: w.spriteSource.Groups}
 	frames := 0
 	if a := w.actors.SelectedAnimation(); a != nil {
 		frames = len(a.Frames)
@@ -73,19 +73,20 @@ func actorListAction(layout actorview.Layout, index int) image.Rectangle {
 
 func (w *workspace) blurActorSearch() {
 	w.spriteSource.GroupSearch.Field.Blur()
+	w.actors.FrameBrowser.Field.Blur()
 	for i := range w.actors.Browsers {
 		w.actors.Browsers[i].Field.Blur()
 	}
 }
 
 func (w *workspace) actorSearching() bool {
-	return w.Tab == shell.SpritesTab && (w.spriteSource.GroupSearch.Field.Focused() || w.actors.Browsers[w.actorView().Kind].Field.Focused())
+	return w.Tab == shell.SpritesTab && (w.spriteSource.GroupSearch.Field.Focused() || w.actors.Browser(w.actorView().Kind).Field.Focused())
 }
 
 // actorNavigating excludes part moves, which own a history transaction.
 func (w *workspace) actorNavigating(kind actorview.Kind) bool {
 	e := &w.actors
-	b := &e.Browsers[kind]
+	b := e.Browser(kind)
 	return b.Resizing || b.Scroll.Dragging() || e.Inspectors[kind].Drag.Dragging() ||
 		kind == actorview.Sprite && w.spriteSource.Picker().Browser.Dragging ||
 		e.CanvasScroll.Dragging() || e.CanvasPan.Active()
@@ -109,7 +110,7 @@ func (w *workspace) updateActors(cursor image.Point) {
 	// including the release over a different panel.
 	if w.Tab == shell.SpritesTab && w.actorNavigating(layout.View.Kind) {
 		inspector := &editor.Inspectors[layout.View.Kind]
-		browser := &editor.Browsers[layout.View.Kind]
+		browser := editor.Browser(layout.View.Kind)
 		switch {
 		case w.Events.Pressed("cancel"):
 			w.cancelActorNavigation()
@@ -128,7 +129,7 @@ func (w *workspace) updateActors(cursor image.Point) {
 	}
 	if clicked && w.Tab == shell.SpritesTab {
 		if !cursor.In(layout.Bottom) {
-			editor.Browsers[layout.View.Kind].Field.Blur()
+			editor.Browser(layout.View.Kind).Field.Blur()
 		}
 		if !cursor.In(layout.Right) {
 			w.spriteSource.GroupSearch.Field.Blur()
@@ -373,7 +374,7 @@ func (w *workspace) drawActors(screen *ebiten.Image) {
 				status = fmt.Sprintf("Preview · %s  ·  Editing frame %d", w.Short(shown.Name, layout.Canvas.Status.Dx()-218), e.Frame+1)
 			}
 		} else {
-			status = "Choose a sprite, then + to create an animation"
+			status = "Pick a sprite, then choose Animations → +"
 			if e.SelectedSprite() == nil {
 				status = "Create a sprite first"
 			}
@@ -391,7 +392,7 @@ func (w *workspace) drawActors(screen *ebiten.Image) {
 	ui.Hint(screen, panel.Status, statusHint)
 	e.CanvasPan.Cursor(screen, layout.Canvas.Viewport)
 	if w.Tab == shell.SpritesTab {
-		b := &e.Browsers[layout.View.Kind]
+		b := e.Browser(layout.View.Kind)
 		switch {
 		case b.Resizing:
 			ui.CaptureCursor(ebiten.CursorShapeNSResize)
@@ -409,12 +410,12 @@ func (w *workspace) drawActors(screen *ebiten.Image) {
 			if mode != layout.View && e.Field != "" {
 				state = ui.ButtonDisabled
 				hint = "Enter to confirm or Esc to cancel " + e.Field
-			} else if sp := e.SelectedSprite(); sp != nil {
-				if mode.Kind == actorview.Animation {
+			} else if mode.Kind == actorview.Animation {
+				if sp := e.FrameSource(); sp != nil {
 					hint += " · Frame source: " + sp.Name
-				} else {
-					hint += " · " + sp.Name
 				}
+			} else if sp := e.SelectedSprite(); sp != nil {
+				hint += " · " + sp.Name
 			}
 			theme.DrawActionButtonWithIcon(screen, w.Face.Source, r, mode.Title, mode.Title, state)
 			ui.Hint(screen, r, hint)

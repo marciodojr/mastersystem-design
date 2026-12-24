@@ -4,6 +4,8 @@
 
 **Pass on scripted checks.** Change the artwork on one frame without changing its timing.
 
+**Superseded.** The [direct picker](../144-frame-picker/review.md) replaced cycling after this review. The steps below document the earlier behavior.
+
 ## Standard and usability
 
 Compare with [Sound timeline](../../../milestones/108-editor-references.md#visual-review). Hover over Next frame sprite, change Gold coin to Blue gem and undo. Cycle through the six poses and test a one-pose library.

@@ -33,7 +33,7 @@ type Layout struct {
 	List, Right, Bottom, Clip image.Rectangle
 	Panels                    [3]ui.Expansion
 	Bar                       ui.Scrollbar
-	Groups                    bool
+	Groups, FramePicker       bool
 }
 
 func actorPanelButton(area image.Rectangle, top, column, columns int) image.Rectangle {
@@ -66,7 +66,14 @@ func (l Layout) ControlBounds(i int) image.Rectangle {
 	case "source":
 		return row(0, 0, slot, 2)
 	case "browser":
-		return l.BrowserButton(-1)
+		if l.View.Kind == Sprite {
+			return l.BrowserButton(-1)
+		}
+		if !l.FramePicker {
+			return image.Rectangle{}
+		}
+		area := l.FrameActions()
+		return actorPanelButton(area.Inset(-ui.PanelPadding), ui.PanelPadding, slot, 2)
 	case "toolbar":
 		return l.Toolbar.CenteredButton(3+slot, SpriteToolbarCount)
 	case "view":
@@ -77,13 +84,23 @@ func (l Layout) ControlBounds(i int) image.Rectangle {
 	case "playback":
 		return row(0, 0, slot, 3)
 	case "frames":
-		return row(1, 0, slot, 3)
+		return row(1, 0, slot, 2)
 	case "order":
 		return row(1, 36, slot, 2)
-	case "cycle_sprite":
-		return row(1, 72, 0, 1)
 	}
 	return image.Rectangle{}
+}
+
+func (l Layout) FrameActions() image.Rectangle {
+	return image.Rect(l.Bottom.Max.X-288, l.Bottom.Min.Y+8, l.Bottom.Max.X-10, l.Bottom.Min.Y+38)
+}
+
+// BrowserTab switches libraries within Animations without changing workspace mode.
+func (l Layout) BrowserTab(sprites bool) image.Rectangle {
+	if sprites {
+		return image.Rect(125, 8, 207, 38).Add(l.Bottom.Min)
+	}
+	return image.Rect(9, 8, 119, 38).Add(l.Bottom.Min)
 }
 
 // The sprite-only save button precedes the shared browser commands.
@@ -117,7 +134,7 @@ func (l Layout) GridButton() image.Rectangle {
 
 func controlGroup(action string) string {
 	switch action {
-	case "save_sprite":
+	case "save_sprite", "add", "replace_frame":
 		return "browser"
 	case "groups", "tiles":
 		return "source"
@@ -127,7 +144,7 @@ func controlGroup(action string) string {
 		return "view"
 	case "play", "restart", "loop":
 		return "playback"
-	case "add", "remove", "duration":
+	case "remove", "duration":
 		return "frames"
 	case "earlier", "later":
 		return "order"

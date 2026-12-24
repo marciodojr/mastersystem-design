@@ -42,6 +42,7 @@ func TestActorControlOrder(t *testing.T) {
 		t.Cleanup(func() { view.Controls = controls })
 		slices.Reverse(view.Controls)
 		l := w.actorLayout()
+		l.FramePicker = view.Kind == actorview.Animation
 		if l.View != view {
 			t.Fatal("wrong actor view")
 		}
@@ -51,7 +52,7 @@ func TestActorControlOrder(t *testing.T) {
 			switch c.Action {
 			case "snap", "move_pose", "select_parts":
 				area = l.Toolbar.Bounds
-			case "save_sprite":
+			case "save_sprite", "add", "replace_frame":
 				area = l.Bottom
 			case "fit", "edit":
 				area = l.Canvas.Header
@@ -135,16 +136,7 @@ func TestSpritesTabReturnsToPartAndFrame(t *testing.T) {
 		mode(0)
 		importClick(t, w, w.actorCards(layout).card(2).Min.Add(content))
 		mode(1)
-		animation := w.actorLayout()
-		if animation.Panels[1].Content.Empty() {
-			importClick(t, w, animation.Panels[1].Header.Min.Add(content))
-			animation = w.actorLayout()
-		}
-		for i, c := range animation.View.Controls {
-			if c.Action == "add" {
-				importClick(t, w, animation.ControlBounds(i).Min.Add(content))
-			}
-		}
+		clickAnimationControl(t, w, "add")
 		parts := func() []actor.Part { return e.Library.Sprites[1].Parts }
 		frames := func() []actor.Frame { return e.SelectedAnimation().Frames }
 		if len(frames()) != 3 || frames()[2] != (actor.Frame{Sprite: "blue-gem", Ticks: 8}) {

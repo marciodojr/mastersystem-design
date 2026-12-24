@@ -10,9 +10,9 @@ controls:
   - {action: play, label: Play, active_label: Pause, hint: "Toggle playback of the animation preview"}
   - {action: restart, label: Restart, hint: "Restart the animation from its first frame"}
   - {action: loop, label: Loop, hint: "Toggle repeating playback"}
-  - {action: add, label: Add frame, hint: "Append {sprite} as an 8-tick frame"}
   - {action: remove, label: Remove, hint: "Remove the selected frame"}
   - {action: duration, label: Duration, hint: "Edit how long the selected frame lasts"}
   - {action: earlier, label: Earlier, hint: "Move the selected frame one position earlier"}
   - {action: later, label: Later, hint: "Move the selected frame one position later"}
-  - {action: cycle_sprite, label: Next frame sprite, hint: "Change the selected frame to {sprite}"}
+  - {action: add, label: Add frame, hint: "Append {sprite} as an 8-tick frame"}
+  - {action: replace_frame, label: "Replace frame {frame}", hint: "Use {sprite} in frame {frame} and keep its duration"}

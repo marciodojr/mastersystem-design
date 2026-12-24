@@ -21,7 +21,11 @@ func TestDisabledFrameActionsExplainAndReject(t *testing.T) {
 		}
 		for i, button := range layout.View.Controls {
 			if button.Action == action {
-				editor.Handle(layout.ControlBounds(i).Min, layout, true)
+				if action == "add" || action == "replace_frame" {
+					editor.EditFrame(action, true)
+				} else {
+					editor.Handle(layout.ControlBounds(i).Min, layout, true)
+				}
 				if state.Dirty || state.Playing || state.Field != "" {
 					t.Fatalf("%s accepted while disabled", action)
 				}
@@ -37,7 +41,7 @@ func TestDisabledFrameActionsExplainAndReject(t *testing.T) {
 	check("remove", "one frame")
 	check("earlier", "first frame")
 	check("later", "last frame")
-	check("cycle_sprite", "another sprite")
+	check("replace_frame", "already uses")
 	a := state.SelectedAnimation()
 	a.Frames[0].Ticks = 65528
 	check("add", "8 ticks")
@@ -47,11 +51,7 @@ func TestDisabledFrameActionsExplainAndReject(t *testing.T) {
 	if editor.disabledReason("add") != "" {
 		t.Fatal("rejected exact duration limit")
 	}
-	for i, button := range layout.View.Controls {
-		if button.Action == "add" {
-			editor.Handle(layout.ControlBounds(i).Min, layout, true)
-		}
-	}
+	editor.EditFrame("add", true)
 	if !state.Dirty || len(a.Frames) != 2 || a.Duration() != 65535 || editor.disabledReason("earlier") != "" {
 		t.Fatal("could not append and enable Earlier")
 	}

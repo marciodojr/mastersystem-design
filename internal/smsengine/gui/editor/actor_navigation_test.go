@@ -149,10 +149,7 @@ func TestActorNavigationHistory(t *testing.T) {
 			if e.EditRevision != rev {
 				t.Fatal("navigation changed the library")
 			}
-			if w.actorLayout().Panels[1].Content.Empty() {
-				click(w.actorLayout().Panels[1].Header.Min)
-			}
-			action("add")
+			clickAnimationControl(t, w, "add")
 			check := func(parts, frames int, dirty bool) {
 				t.Helper()
 				if len(e.Library.Sprites[0].Parts) != parts || len(e.Library.Animations[0].Frames) != frames || w.hasProjectEdits() != dirty {

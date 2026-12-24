@@ -30,7 +30,8 @@ func (w Editor) EditLibrary(action string) {
 		id := actorview.NextID("sprite", func(id string) bool {
 			_, local := editor.Library.Sprite(id)
 			_, saved := editor.Saved.Sprite(id)
-			return local || saved
+			// A deleted frame source can still be selected in the animation browser.
+			return local || saved || id == editor.FrameSourceID
 		})
 		newSprite := actor.Sprite{ID: id, Name: "New sprite", Parts: []actor.Part{{Tile: editor.Pattern}}}
 		if action == "create" && w.Source.Groups {

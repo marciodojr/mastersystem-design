@@ -307,6 +307,8 @@ func (w *workspace) cancelActorNavigation() {
 		w.actors.Browsers[i].Scroll = ui.CanvasScroll{}
 		w.actors.Inspectors[i].Drag = ui.CanvasScroll{}
 	}
+	w.actors.FrameBrowser.Resizing = false
+	w.actors.FrameBrowser.Scroll = ui.CanvasScroll{}
 	w.actors.CanvasScroll = ui.CanvasScroll{}
 	w.actors.CanvasPan = ui.CanvasPan{}
 }

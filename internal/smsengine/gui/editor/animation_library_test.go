@@ -153,15 +153,17 @@ func TestAnimationEmptyAndFilteredDelete(t *testing.T) {
 	}
 	e.Library.Sprites = []actor.Sprite{sprite}
 	clickSpriteCommand(t, w, "create")
-	clickAnimationControl(t, w, "cycle_sprite")
+	clickAnimationControl(t, w, "replace_frame")
 	if e.SelectedAnimation().Frames[0].Sprite != sprite.ID {
-		t.Fatal("cycled away from only pose")
+		t.Fatal("changed only pose")
 	}
 	w.restore(false)
 	if e.SelectedAnimation() != nil || w.canRestore(false) {
 		t.Fatal("only pose added history", e.SelectedAnimation(), w.canRestore(false), w.Logs.Latest.Footer)
 	}
 	w.restore(true)
+	_, click := navigationInput(t, w)
+	click(w.actorLayout().BrowserTab(false).Min)
 	clickSpriteCommand(t, w, "copy")
 	b := &e.Browsers[actorview.Animation]
 	b.Query = "copy"
@@ -231,21 +233,28 @@ func TestAnimationNameAndDependency(t *testing.T) {
 	}
 }
 
-// Reach controls through the inspector, including the compact collapsed layout.
+// Enter the source browser or open the compact inspector as a user would.
 func clickAnimationControl(t *testing.T, w *workspace, action string) {
 	t.Helper()
 	send, click := navigationInput(t, w)
 	l := w.actorLayout()
-	send(l.Right.Min.Add(image.Pt(12, 12)), interaction.Input{WheelY: 150})
-	l = w.actorLayout()
-	if l.Panels[1].Body.Empty() {
-		click(l.Panels[1].Header.Min)
+	if action == "add" || action == "replace_frame" {
+		if !l.FramePicker {
+			click(l.BrowserTab(true).Min)
+			l = w.actorLayout()
+		}
+	} else {
+		send(l.Right.Min.Add(image.Pt(12, 12)), interaction.Input{WheelY: 150})
 		l = w.actorLayout()
+		if l.Panels[1].Body.Empty() {
+			click(l.Panels[1].Header.Min)
+			l = w.actorLayout()
+		}
 	}
 	for i, c := range l.View.Controls {
 		if c.Action == action {
 			r := l.ControlBounds(i)
-			if r.Empty() || !r.In(l.Clip) {
+			if r.Empty() || !(r.In(l.Clip) || r.In(l.Bottom)) {
 				t.Fatalf("cannot reach %s in %v: %v", action, l.Clip, r)
 			}
 			click(r.Min)
@@ -301,6 +310,7 @@ func TestAnimationTurn(t *testing.T) {
 		if !slices.Equal(e.SelectedAnimation().Frames, original) {
 			t.Fatal("turn", e.SelectedAnimation())
 		}
+		click(w.actorLayout().BrowserTab(false).Min)
 		command("copy")
 		command("copy")
 		if e.Animation != 2 || e.Frame != 0 || e.SelectedAnimation().Name != "Turn copy" {
@@ -322,13 +332,16 @@ func TestAnimationTurn(t *testing.T) {
 		}
 		w.restore(true)
 		frame("earlier")
-		frame("cycle_sprite")
+		click(w.actorLayout().BrowserTab(true).Min)
+		click(w.actorCards(w.actorLayout()).card(1).Min)
+		frame("replace_frame")
 		frame("duration")
 		enter("17")
 		want := []actor.Frame{original[1], {Sprite: "gold-coin", Ticks: 17}, original[2]}
 		if !slices.Equal(e.Library.Animations[1].Frames, original) || !slices.Equal(e.SelectedAnimation().Frames, want) {
 			t.Fatal("source changed or copied timing wrong", e.SelectedAnimation())
 		}
+		click(w.actorCards(w.actorLayout()).card(2).Min)
 		frame("add")
 		if e.Frame != 3 || e.SelectedAnimation().Frames[3] != (actor.Frame{Sprite: "blue-gem", Ticks: 8}) {
 			t.Fatal("append from middle")
@@ -355,6 +368,7 @@ func TestAnimationTurn(t *testing.T) {
 		if err != nil || !reflect.DeepEqual(cfg.ActorLibrary, &e.Library) {
 			t.Fatal("manifest differs", err)
 		}
+		click(w.actorLayout().BrowserTab(false).Min)
 		command("delete")
 		if len(e.Library.Animations) != 2 {
 			t.Fatal("unused copy survived delete")
@@ -492,12 +506,11 @@ func TestAnimationFrameLimits(t *testing.T) {
 		if e.SelectedAnimation().Duration() != 65527 || w.canRestore(false) {
 			t.Fatal("over-limit append")
 		}
-		e.SelectedAnimation().Frames[1].Sprite = e.Library.Sprites[0].ID
-		for i := 1; i <= len(e.Library.Sprites); i++ {
-			frame("cycle_sprite")
-			if e.SelectedAnimation().Frames[1].Sprite != e.Library.Sprites[i%len(e.Library.Sprites)].ID || e.SelectedAnimation().Duration() != 65527 {
-				t.Fatal("lost timing during cycle", i)
-			}
+		_, click := navigationInput(t, w)
+		click(w.actorCards(w.actorLayout()).card(2).Min)
+		frame("replace_frame")
+		if e.SelectedAnimation().Frames[1].Sprite != "blue-gem" || e.SelectedAnimation().Duration() != 65527 {
+			t.Fatal("lost timing on replacement")
 		}
 	}
 }

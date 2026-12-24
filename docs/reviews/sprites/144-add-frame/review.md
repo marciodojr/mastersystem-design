@@ -4,6 +4,8 @@
 
 **Pass on scripted checks.** Know which pose will be appended from the middle of a sequence.
 
+**Location update.** Add frame now lives in the [bottom Sprites tab](../144-frame-picker/review.md). The original inspector check follows.
+
 ## Standard and usability
 
 Compare with [Sound timeline](../../../milestones/108-editor-references.md#visual-review). Select Gold coin in row two of Turn. Read Add frame, click, undo and redo. Try again at the frame and tick ceilings.
