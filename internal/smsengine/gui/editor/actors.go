@@ -3,6 +3,7 @@ package editor
 import (
 	"fmt"
 	"image"
+	"math"
 	"strings"
 	"time"
 
@@ -164,7 +165,11 @@ func (w *workspace) updateActors(cursor image.Point) {
 		scrollX, scrollY, zoomWheel := w.Events.CanvasWheelAt(cursor, layout.Canvas.Viewport)
 		if next := ui.ZoomByWheel(*zoom, zoomWheel); next != *zoom {
 			origin, _ := w.actorViewport(layout.Canvas, *zoom)
-			position := cursor.Sub(origin).Mul(next).Div(*zoom)
+			// Negative offsets belong to the pixel on the left or above.
+			// Truncating toward zero can cross the origin when zooming out.
+			scale := func(n int) int { return int(math.Floor(float64(n*next) / float64(*zoom))) }
+			delta := cursor.Sub(origin)
+			position := image.Pt(scale(delta.X), scale(delta.Y))
 			center := layout.Canvas.Viewport.Min.Add(layout.Canvas.Viewport.Size().Div(2))
 			*w.actorPan() = center.Add(position).Sub(cursor)
 			*zoom = next

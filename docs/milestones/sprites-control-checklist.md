@@ -2,7 +2,7 @@
 
 [v1.22.0 roadmap](../roadmaps/v1.22.0.md) · [Review procedure](../roadmaps/v1.22.0.md#how-to-review-a-control) · [Inventory and open findings](../reviews/sprites/139-inventory/review.md)
 
-All 23 M139 rows passed [scripted checks](../reviews/sprites/139-inventory/recovery.md) after the [redesign](../reviews/sprites/139-sprites-tab/left-rail.md#desktop-checks). All ten M140 controls passed the [sprite library workflow](../reviews/sprites/140-delete-sprite/lifecycle.md). All 26 M141 controls passed the [source and preview workflow](../reviews/sprites/141-sprite-source-header/workflow.md). The linked files retain their original failures and scripted retests. Unaided artist observations remain separate. Each row starts a separate review. **Standard** compares the control with a named workspace reference; **Use** checks that an artist can complete the stated task and predict the result. A justified difference can pass Standard without copying another workspace. **Calls** and **Imports** cover the runtime and package diagrams. Replace each dash (not reviewed) with a linked Pass, Partial or Fail. Only eight passes close a row. Initial probes are leads, not completed reviews.
+All 23 M139 rows passed [scripted checks](../reviews/sprites/139-inventory/recovery.md) after the [redesign](../reviews/sprites/139-sprites-tab/left-rail.md#desktop-checks). All ten M140 controls passed the [sprite library workflow](../reviews/sprites/140-delete-sprite/lifecycle.md). All 26 M141 controls passed the [source and preview workflow](../reviews/sprites/141-sprite-source-header/workflow.md). All 11 M142 controls passed the [canvas navigation checks](../reviews/sprites/142-fit/navigation.md). The linked files retain their original failures and scripted retests. Unaided artist observations remain separate. Each row starts a separate review. **Standard** compares the control with a named workspace reference; **Use** checks that an artist can complete the stated task and predict the result. A justified difference can pass Standard without copying another workspace. **Calls** and **Imports** cover the runtime and package diagrams. Replace each dash (not reviewed) with a linked Pass, Partial or Fail. Only eight passes close a row. Initial probes are leads, not completed reviews.
 
 Exercise every applicable route in the record, including shortcuts, repeated values, transient fields, empty and unavailable states. Check shared controls in **both** modes. For view-only actions and readouts, perform the lifecycle on the edit they help make. For a failed or blocked action, verify no mutation, correct the cause and repeat successfully. Add a row if a new control appears.
 
@@ -154,17 +154,29 @@ Compare both modes with [Map canvas navigation](../guides/smsengine-workspace.md
 
 | Control | Task and observable result | Standard | Use | Undo | Redo | Save | Discard | Calls | Imports |
 |---|---|---|---|---|---|---|---|---|---|
-| Fit | Show the complete 256 × 256 board and both axes without changing the pose. | – | – | – | – | – | – | – | – |
-| Edit | Zoom back to the fixed anchor after panning away. | – | – | – | – | – | – | – | – |
-| Overview | Click near every corner and check that the last full tile is reachable without placing a part. | – | – | – | – | – | – | – | – |
-| Grid | Toggle the guides without changing Snap. Check the icon, hit target and independent Entities setting. | – | – | – | – | – | – | – | – |
-| Pointer zoom | Use Ctrl/Command+wheel from 1× to 8× and back. Keep the intended pixel under the pointer where bounds permit. | – | – | – | – | – | – | – | – |
-| Vertical wheel | Reveal a part above the anchor, then reach both limits. Check routing over the list and open menu. | – | – | – | – | – | – | – | – |
-| Horizontal wheel | Shift+wheel to a negative X position. Check bounds and no vertical drift. | – | – | – | – | – | – | – | – |
-| Horizontal scrollbar | Click track and drag thumb to each end. Release outside without placing a part. | – | – | – | – | – | – | – | – |
-| Vertical scrollbar | Repeat vertically. Resize until the axis fits and verify the thumb no longer takes input. | – | – | – | – | – | – | – | – |
-| Middle-button pan | Start over a part, cross the viewport edge and release. Move the view, not the part. | – | – | – | – | – | – | – | – |
-| Space + left drag | Pan from empty space and from a part. Check lost focus, release order and the next ordinary click. | – | – | – | – | – | – | – | – |
+| Fit | Show the complete 256 × 256 board and both axes without changing the pose. | [Pass][canvas-fit] | [Pass][canvas-fit] | [Pass][canvas-fit] | [Pass][canvas-fit] | [Pass][canvas-fit] | [Pass][canvas-fit] | [Pass][canvas-fit] | [Pass][canvas-fit] |
+| Edit | Zoom back to the fixed anchor after panning away. | [Pass][canvas-edit] | [Pass][canvas-edit] | [Pass][canvas-edit] | [Pass][canvas-edit] | [Pass][canvas-edit] | [Pass][canvas-edit] | [Pass][canvas-edit] | [Pass][canvas-edit] |
+| Overview | Click near every corner and check that the last full tile is reachable without placing a part. | [Pass][canvas-overview] | [Pass][canvas-overview] | [Pass][canvas-overview] | [Pass][canvas-overview] | [Pass][canvas-overview] | [Pass][canvas-overview] | [Pass][canvas-overview] | [Pass][canvas-overview] |
+| Grid | Toggle the guides without changing Snap. Check the icon, hit target and independent Entities setting. | [Pass][canvas-grid] | [Pass][canvas-grid] | [Pass][canvas-grid] | [Pass][canvas-grid] | [Pass][canvas-grid] | [Pass][canvas-grid] | [Pass][canvas-grid] | [Pass][canvas-grid] |
+| Pointer zoom | Use Ctrl/Command+wheel from 1× to 8× and back. Keep the intended pixel under the pointer where bounds permit. | [Pass][canvas-pointer-zoom] | [Pass][canvas-pointer-zoom] | [Pass][canvas-pointer-zoom] | [Pass][canvas-pointer-zoom] | [Pass][canvas-pointer-zoom] | [Pass][canvas-pointer-zoom] | [Pass][canvas-pointer-zoom] | [Pass][canvas-pointer-zoom] |
+| Vertical wheel | Reveal a part above the anchor, then reach both limits. Check routing over the list and open menu. | [Pass][canvas-vertical-wheel] | [Pass][canvas-vertical-wheel] | [Pass][canvas-vertical-wheel] | [Pass][canvas-vertical-wheel] | [Pass][canvas-vertical-wheel] | [Pass][canvas-vertical-wheel] | [Pass][canvas-vertical-wheel] | [Pass][canvas-vertical-wheel] |
+| Horizontal wheel | Shift+wheel to a negative X position. Check bounds and no vertical drift. | [Pass][canvas-horizontal-wheel] | [Pass][canvas-horizontal-wheel] | [Pass][canvas-horizontal-wheel] | [Pass][canvas-horizontal-wheel] | [Pass][canvas-horizontal-wheel] | [Pass][canvas-horizontal-wheel] | [Pass][canvas-horizontal-wheel] | [Pass][canvas-horizontal-wheel] |
+| Horizontal scrollbar | Click track and drag thumb to each end. Release outside without placing a part. | [Pass][canvas-horizontal-scrollbar] | [Pass][canvas-horizontal-scrollbar] | [Pass][canvas-horizontal-scrollbar] | [Pass][canvas-horizontal-scrollbar] | [Pass][canvas-horizontal-scrollbar] | [Pass][canvas-horizontal-scrollbar] | [Pass][canvas-horizontal-scrollbar] | [Pass][canvas-horizontal-scrollbar] |
+| Vertical scrollbar | Repeat vertically. Resize until the axis fits and verify the thumb no longer takes input. | [Pass][canvas-vertical-scrollbar] | [Pass][canvas-vertical-scrollbar] | [Pass][canvas-vertical-scrollbar] | [Pass][canvas-vertical-scrollbar] | [Pass][canvas-vertical-scrollbar] | [Pass][canvas-vertical-scrollbar] | [Pass][canvas-vertical-scrollbar] | [Pass][canvas-vertical-scrollbar] |
+| Middle-button pan | Start over a part, cross the viewport edge and release. Move the view, not the part. | [Pass][canvas-middle-button-pan] | [Pass][canvas-middle-button-pan] | [Pass][canvas-middle-button-pan] | [Pass][canvas-middle-button-pan] | [Pass][canvas-middle-button-pan] | [Pass][canvas-middle-button-pan] | [Pass][canvas-middle-button-pan] | [Pass][canvas-middle-button-pan] |
+| Space + left drag | Pan from empty space and from a part. Check lost focus, release order and the next ordinary click. | [Pass][canvas-space-left-drag] | [Pass][canvas-space-left-drag] | [Pass][canvas-space-left-drag] | [Pass][canvas-space-left-drag] | [Pass][canvas-space-left-drag] | [Pass][canvas-space-left-drag] | [Pass][canvas-space-left-drag] | [Pass][canvas-space-left-drag] |
+
+[canvas-fit]: ../reviews/sprites/142-fit/review.md
+[canvas-edit]: ../reviews/sprites/142-edit/review.md
+[canvas-overview]: ../reviews/sprites/142-overview/review.md
+[canvas-grid]: ../reviews/sprites/142-grid/review.md
+[canvas-pointer-zoom]: ../reviews/sprites/142-pointer-zoom/review.md
+[canvas-vertical-wheel]: ../reviews/sprites/142-vertical-wheel/review.md
+[canvas-horizontal-wheel]: ../reviews/sprites/142-horizontal-wheel/review.md
+[canvas-horizontal-scrollbar]: ../reviews/sprites/142-horizontal-scrollbar/review.md
+[canvas-vertical-scrollbar]: ../reviews/sprites/142-vertical-scrollbar/review.md
+[canvas-middle-button-pan]: ../reviews/sprites/142-middle-button-pan/review.md
+[canvas-space-left-drag]: ../reviews/sprites/142-space-left-drag/review.md
 
 ## M143
 

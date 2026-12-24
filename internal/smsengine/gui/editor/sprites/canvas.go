@@ -75,13 +75,19 @@ func (b board) point(cursor image.Point) image.Point {
 	return image.Pt(coord(d.X), coord(d.Y))
 }
 
+// The frame also covers artwork. Keep previews and drag releases out of it
+// even though only the inner map can recenter the view.
+func (b board) hitsOverview(cursor image.Point) bool {
+	return !b.overview.Empty() && cursor.In(b.overview.Inset(-overviewFrame))
+}
+
 func (w Editor) Navigate(cursor image.Point, l actorview.Layout) bool {
 	b := w.board(l.Canvas)
 	e := w.State
 	if e.CanvasPan.Active() || e.CanvasScroll.Dragging() {
 		return false
 	}
-	if !b.overview.Empty() && cursor.In(b.overview.Inset(-overviewFrame)) {
+	if b.hitsOverview(cursor) {
 		if w.Events.Left.Clicked && cursor.In(b.overview) {
 			e.SpritePan = cursor.Sub(b.overview.Min).Mul(4).Sub(half).Mul(e.Zoom)
 			_, content := w.Viewport(l.Canvas, e.Zoom)
@@ -198,7 +204,7 @@ func (w Editor) Handle(cursor image.Point, layout actorview.Layout, clicked bool
 			return
 		}
 		e.Dragging = false
-		if !cursor.In(b.view) || cursor.In(b.overview) {
+		if !cursor.In(b.view) || b.hitsOverview(cursor) {
 			return
 		}
 		if e.BoxDrag {
@@ -225,7 +231,7 @@ func (w Editor) Handle(cursor image.Point, layout actorview.Layout, clicked bool
 		w.setSelection(0)
 		return
 	}
-	if !cursor.In(b.view) || cursor.In(b.overview) {
+	if !cursor.In(b.view) || b.hitsOverview(cursor) {
 		return
 	}
 	if clicked {
@@ -284,7 +290,7 @@ func (w Editor) CanvasStatus(panel ui.CanvasPanel, fallback string) string {
 	e := w.State
 	s := e.SelectedSprite()
 	b := w.board(panel)
-	if s == nil || e.Field != "" || !w.Cursor.In(b.view) || w.Cursor.In(b.overview) || e.CanvasPan.Active() || e.CanvasScroll.Dragging() {
+	if s == nil || e.Field != "" || !w.Cursor.In(b.view) || b.hitsOverview(w.Cursor) || e.CanvasPan.Active() || e.CanvasScroll.Dragging() {
 		return fallback
 	}
 	point := b.point(w.Cursor)
@@ -327,7 +333,7 @@ func (w Editor) showPlacement(b board) bool {
 	e := w.State
 	return !w.PreviewOpen && w.painting() && e.Field == "" && !w.Source.Picker().Filter.Open &&
 		!e.CanvasPan.Active() && !e.CanvasScroll.Dragging() && !w.Events.Held("canvas.pan") &&
-		w.Cursor.In(b.view) && !w.Cursor.In(b.overview)
+		w.Cursor.In(b.view) && !b.hitsOverview(w.Cursor)
 }
 
 func (w Editor) placementHint(pose actor.Sprite, replaced int) string {
