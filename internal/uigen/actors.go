@@ -16,6 +16,8 @@ type actorView struct {
 	Title, Status, Inspector, Search string
 	ModeHint                         string `yaml:"mode_hint"`
 	GroupSearch                      string `yaml:"group_search"`
+	EmptyLibrary                     string `yaml:"empty_library"`
+	NoMatches                        string `yaml:"no_matches"`
 
 	Sections []string
 	Canvas   canvasUse
@@ -94,6 +96,11 @@ func generateActors(data []byte) ([]byte, error) {
 		}
 		fmt.Fprintf(&out, "\n\nvar %sView = Definition{Kind:%s,\nTitle:%q,Status:%q,Inspector:%q,\nCanvas:%s,\n", entry.name, entry.name, v.Title, v.Status, v.Inspector, canvas)
 		if entry.name != "Entity" {
+			empty, none := strings.TrimSpace(v.EmptyLibrary), strings.TrimSpace(v.NoMatches)
+			if empty == "" || none == "" || empty == none {
+				return nil, fmt.Errorf("%s requires distinct empty_library and no_matches captions", entry.name)
+			}
+			fmt.Fprintf(&out, "EmptyLibrary:%q,NoMatches:%q,\n", v.EmptyLibrary, v.NoMatches)
 			count := 2
 			if entry.name == "Sprite" {
 				count = 1

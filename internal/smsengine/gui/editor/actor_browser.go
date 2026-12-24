@@ -5,6 +5,7 @@ import (
 	"image"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
@@ -20,12 +21,19 @@ type actorCards struct {
 	cols, rows, step   int
 	bar                ui.Scrollbar
 	matches            []int
-	selected           int
+	selected, total    int
 }
 
 func (c actorCards) card(index int) image.Rectangle {
 	at := c.area.Min.Add(image.Pt(index%c.cols*c.step, index/c.cols*cardStride))
 	return image.Rectangle{Min: at, Max: at.Add(image.Pt(c.step-5, 53))}
+}
+
+func actorNameFilter(query string) func(string) bool {
+	query = strings.ToLower(strings.TrimSpace(query))
+	return func(name string) bool {
+		return query == "" || strings.Contains(strings.ToLower(name), query)
+	}
 }
 
 func (w *workspace) actorCards(l actorview.Layout) actorCards {
@@ -39,18 +47,20 @@ func (w *workspace) actorCards(l actorview.Layout) actorCards {
 	c.rows = max(1, (c.area.Dy()+5)/cardStride)
 	c.step = c.area.Dx() / c.cols
 	c.selected = e.Sprite
-	query := strings.ToLower(strings.TrimSpace(b.Query))
+	matches := actorNameFilter(b.Query)
 	match := func(i int, name string) {
-		if strings.Contains(strings.ToLower(name), query) {
+		if matches(name) {
 			c.matches = append(c.matches, i)
 		}
 	}
 	if e.AnimationMode {
+		c.total = len(e.Library.Animations)
 		c.selected = e.Animation
 		for i, a := range e.Library.Animations {
 			match(i, a.Name)
 		}
 	} else {
+		c.total = len(e.Library.Sprites)
 		for i, s := range e.Library.Sprites {
 			match(i, s.Name)
 		}
@@ -72,6 +82,21 @@ func (w *workspace) actorCards(l actorview.Layout) actorCards {
 func (c actorCards) visible(b *actorview.Browser) []int {
 	start := min(len(c.matches), b.First*c.cols)
 	return c.matches[start:min(len(c.matches), start+c.cols*c.rows)]
+}
+
+func (c actorCards) status(view *actorview.Definition, b *actorview.Browser) string {
+	if c.total == 0 {
+		return view.EmptyLibrary
+	}
+	if len(c.matches) == 0 {
+		return view.NoMatches
+	}
+	start := b.First * c.cols
+	status := fmt.Sprintf("%d–%d of %d", start+1, start+len(c.visible(b)), len(c.matches))
+	if !slices.Contains(c.matches, c.selected) {
+		status += " · selection filtered"
+	}
+	return status
 }
 
 func (w *workspace) browserAction(button actorview.Control, c actorCards, b *actorview.Browser) (string, bool) {
@@ -108,6 +133,9 @@ func (w *workspace) browserAction(button actorview.Control, c actorCards, b *act
 		}
 		return button.Label + " " + noun, true
 	}
+	if len(c.matches) == 0 {
+		return c.status(w.actorView(), b), false
+	}
 	if !slices.Contains(c.visible(b), c.selected) {
 		return "Select a visible " + noun + " first", false
 	}
@@ -122,8 +150,8 @@ func (w *workspace) handleActorBrowser(cursor image.Point, l actorview.Layout) b
 	query := b.Query
 	if w.Face != nil && b.Search.Update(w.Face.Source, in, cursor, c.search) {
 		if query != b.Query {
-			b.First = 0
-			b.Reveal = b.Query == ""
+			b.First, b.Wheel = 0, 0
+			b.Reveal = strings.TrimSpace(b.Query) == ""
 		}
 		return true
 	}
@@ -187,6 +215,17 @@ func (w *workspace) clickCards(point image.Point, l actorview.Layout) {
 		}
 		if e.EditRevision != before {
 			b.Reveal = true
+			// A second click must not act on the newly selected sprite.
+			if !e.AnimationMode {
+				w.dismissClick.Start(time.Now(), w.Events.Cursor)
+				if button.Action == "delete" && b.Query != "" {
+					if next, ok := c.afterDeletion(); ok {
+						e.Sprite = next
+					} else {
+						b.Query = ""
+					}
+				}
+			}
 			if button.Action == "copy" || button.Action == "create" {
 				b.Query = ""
 			}
@@ -196,6 +235,18 @@ func (w *workspace) clickCards(point image.Point, l actorview.Layout) {
 		}
 		return
 	}
+}
+
+// afterDeletion uses the pre-delete matches. Only later library indices shift.
+func (c actorCards) afterDeletion() (int, bool) {
+	i := slices.Index(c.matches, c.selected)
+	if i >= 0 && i+1 < len(c.matches) {
+		return c.matches[i+1] - 1, true
+	}
+	if i > 0 {
+		return c.matches[i-1], true
+	}
+	return 0, false
 }
 
 func (w *workspace) drawActorBrowser(screen *ebiten.Image, l actorview.Layout) {
@@ -212,14 +263,7 @@ func (w *workspace) drawActorBrowser(screen *ebiten.Image, l actorview.Layout) {
 	theme.DrawTextInput(screen, face, c.search, b.Field, b.Query, l.View.Search, true)
 	ui.Hint(screen, c.search, "Filter by name · Esc clears the search")
 	items := c.visible(b)
-	status := "No matches"
-	if len(items) > 0 {
-		status = fmt.Sprintf("%d–%d of %d", b.First*c.cols+1, b.First*c.cols+len(items), len(c.matches))
-	}
-	if b.Query != "" && !slices.Contains(c.matches, c.selected) {
-		status += " · selection filtered"
-	}
-	theme.DrawCaption(screen, face, image.Rect(r.Min.X+359, r.Min.Y+8, r.Max.X-170, r.Min.Y+38), status)
+	theme.DrawCaption(screen, face, image.Rect(r.Min.X+359, r.Min.Y+8, r.Max.X-170, r.Min.Y+38), c.status(l.View, b))
 	for i, button := range actorview.ActorLibrary {
 		bounds := actorListAction(l, i)
 		label, enabled := w.browserAction(button, c, b)

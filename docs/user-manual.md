@@ -167,6 +167,12 @@ In **Map → Select**, click a cell. Under **Transforms → Tiles in place**, cl
 
 In **Sprites**, choose **Sprites** or **Animations** on the left. The browser below the canvas selects the asset you are editing. Returning from another tab reveals the selected card if it matches the search. Sprites and Animations keep separate pan and zoom settings but share Undo and Redo. Leaving Animations pauses playback. Hover over **Add frame** to check which sprite will be added.
 
+Type part of a name in **Find sprite** to filter the cards. **Enter** keeps the filter. Click a card to change the sprite on the canvas. **No sprites yet** means the project has no poses. If you see **No matching sprites**, click the field and press **Esc** to clear the search and reveal the current sprite.
+
+Hover over a shortened sprite name to see it in full. Select the card and click **Copy** to make a separate pose. Moving parts on the copy leaves the original in place. Click **Rename** to select the current name. Type or paste a single line and press **Enter**. If the name is blank, correct it or press **Esc**. Renaming keeps existing animation and entity references.
+
+**Delete sprite** removes the selected pose. If an animation or entity still uses it, the status bar identifies the dependency. Change that reference first, or choose an unused pose.
+
 To reach more controls on the right, scroll over a section heading or the timeline, drag the outer scrollbar or click its track. Scroll over the thumbnails to browse groups or tiles instead. Hover over a shortened canvas title or frame name to read it in full. Hover over a disabled frame button to find out why it is unavailable.
 
 **Undo** (Ctrl+Z) reverses the last edit in either mode without switching modes. **Redo** (Ctrl+Shift+Z or Ctrl+Y) restores it. Finish or cancel a text field first. Confirming the same name or duration keeps Redo available; making a different edit clears it.

@@ -5,6 +5,8 @@ status: Click to add · drag to move · {remove} to remove
 inspector: Sprite source
 sections: [Sprite details]
 search: Find sprite
+empty_library: No sprites yet
+no_matches: No matching sprites · Clear search
 controls:
   - {action: groups, label: Groups, hint: "Stamp a named tile group as editable sprite parts"}
   - {action: tiles, label: Tiles, hint: "Choose a single 8 × 8 pattern"}

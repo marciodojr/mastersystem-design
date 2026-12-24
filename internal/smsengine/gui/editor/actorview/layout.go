@@ -18,6 +18,7 @@ const (
 type Definition struct {
 	Kind                          Kind
 	Sections                      []string
+	EmptyLibrary, NoMatches       string
 	Search, ModeHint, GroupSearch string
 	Title, Status, Inspector      string
 	Canvas                        ui.CanvasDefinition

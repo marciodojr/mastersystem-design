@@ -13,7 +13,8 @@ var ActorLibrary = []Control{
 
 var SpriteView = Definition{Kind: Sprite,
 	Title: "Sprites", Status: "Click to add · drag to move · {remove} to remove", Inspector: "Sprite source",
-	Canvas:   ui.EditorCanvas,
+	Canvas:       ui.EditorCanvas,
+	EmptyLibrary: "No sprites yet", NoMatches: "No matching sprites · Clear search",
 	Sections: []string{"Sprite source", "Sprite details"}, Search: "Find sprite", ModeHint: "Assemble sprite parts", GroupSearch: "Find group",
 	Controls: []Control{
 		{Action: "groups", Label: "Groups", ActiveLabel: "", Hint: "Stamp a named tile group as editable sprite parts"},
@@ -27,7 +28,8 @@ var SpriteView = Definition{Kind: Sprite,
 
 var AnimationView = Definition{Kind: Animation,
 	Title: "Animations", Status: "Frame preview", Inspector: "Playback",
-	Canvas:   ui.EditorCanvas,
+	Canvas:       ui.EditorCanvas,
+	EmptyLibrary: "No animations yet", NoMatches: "No matching animations · Clear search",
 	Sections: []string{"Playback", "Frame editing", "Timeline"}, Search: "Find animation", ModeHint: "Edit frames and timing", GroupSearch: "",
 	Controls: []Control{
 		{Action: "play", Label: "Play", ActiveLabel: "Pause", Hint: "Toggle playback of the animation preview"},

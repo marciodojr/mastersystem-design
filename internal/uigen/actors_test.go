@@ -14,6 +14,8 @@ func TestActorWorkspaceConfig(t *testing.T) {
 		{"action: copy", "action: create"},
 		{"icon: Duplicate", "icon: ''"},
 		{"mode_hint: Assemble sprite parts", "mode_hint: ''"},
+		{"empty_library: No sprites yet", "empty_library: ''"},
+		{"no_matches: No matching animations · Clear search", "no_matches: No animations yet"},
 		{"group_search: Find group", "group_search: ''"},
 		{"group_search: Find group", "tile_search: Find tile"},
 		{"action: groups", "action: invalid"},

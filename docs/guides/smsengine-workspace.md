@@ -239,7 +239,17 @@ A **Solid** cell blocks movement. A **Player Spawn** sets the starting position.
 
 In **Sprites**, **Animations**, and **Entities**, use **Ctrl+wheel** (**Command+wheel** on macOS) over the canvas to zoom in or out from **1× to 8×**. The wheel scrolls vertically and **Shift+wheel** scrolls horizontally. Use **Grid** to toggle the guides. Entities keeps its own preview zoom and grid settings.
 
-In the Sprites tab, use the left rail to choose **Sprites** or **Animations**. Select the destination in the bottom browser. Search filters the cards without changing the active asset named above the canvas. Clear a focused search with **Esc**. Scroll through cards or drag the center handle above them to show more rows. Copy, Rename and Delete require a visible selection. Click a right-hand section title to open or close it. Scroll outside the thumbnails to reach other sections.
+In the Sprites tab, use the left rail to choose **Sprites** or **Animations**. Select the destination in the bottom browser. Scroll through cards or drag the center handle above them to show more rows. Copy, Rename and Delete require a visible selection. Click a right-hand section title to open or close it. Scroll outside the thumbnails to reach other sections.
+
+Use **Find sprite** or **Find animation** to search any part of a name, regardless of case. The canvas keeps the current asset until you click another card. **Selection filtered** means the active card is hidden. **No matching sprites** means every card is hidden, while **No sprites yet** means you need to create the first pose.
+
+Press **Enter** to keep the filter and leave the field. Press **Esc** with the field focused to clear it and reveal the selected card. Search adds no project history. Leave the field before using Undo or Redo.
+
+To make a variant, select a tile and click **Create** for one 8 × 8 part at (0, 0), or select an existing card and click **Copy**. The copy has its own ID and part positions. Its parts still use the same tile artwork. **Create** and **Copy** clear the sprite search and show the new card.
+
+**Rename** selects the sprite name. Use **Ctrl+C** to copy the selection and **Ctrl+V** or **Shift+Insert** to paste one line. A paste that would exceed 96 characters leaves the selection intact. **Enter** on a blank name keeps the field open for correction. A confirmed rename clears the filter if it would hide the renamed sprite.
+
+**Delete sprite** checks animation frames and entities first. If blocked, read the ID in the status bar or open **Log** for the full message. After a successful deletion, the next matching card becomes active, or the previous one if you removed the last in the list. Removing the only match clears the filter. **Undo** restores the deleted pose.
 
 Returning from another tab reveals the selected card unless the search excludes it. A pending name or frame duration stays in the field, not in the saved project. Press **Enter** to apply it or **Esc** to cancel before using the other mode. Switching between Sprites and Animations preserves each canvas position and zoom. Both use the same Undo and Redo history, so you can undo a frame change from Sprites and then undo the preceding pose edit.
 

@@ -2,7 +2,7 @@
 
 [v1.22.0 roadmap](../roadmaps/v1.22.0.md) · [Review procedure](../roadmaps/v1.22.0.md#how-to-review-a-control) · [Inventory and open findings](../reviews/sprites/139-inventory/review.md)
 
-All 23 M139 rows passed [scripted checks](../reviews/sprites/139-inventory/recovery.md) after the [redesign](../reviews/sprites/139-sprites-tab/left-rail.md#desktop-checks). The linked files retain their original failures and scripted retests. Unaided artist observations remain separate. Each row starts a separate review. **Standard** compares the control with a named workspace reference; **Use** checks that an artist can complete the stated task and predict the result. A justified difference can pass Standard without copying another workspace. **Calls** and **Imports** cover the runtime and package diagrams. Replace each dash (not reviewed) with a linked Pass, Partial or Fail. Only eight passes close a row. Initial probes are leads, not completed reviews.
+All 23 M139 rows passed [scripted checks](../reviews/sprites/139-inventory/recovery.md) after the [redesign](../reviews/sprites/139-sprites-tab/left-rail.md#desktop-checks). All ten M140 controls passed the [sprite library workflow](../reviews/sprites/140-delete-sprite/lifecycle.md). The linked files retain their original failures and scripted retests. Unaided artist observations remain separate. Each row starts a separate review. **Standard** compares the control with a named workspace reference; **Use** checks that an artist can complete the stated task and predict the result. A justified difference can pass Standard without copying another workspace. **Calls** and **Imports** cover the runtime and package diagrams. Replace each dash (not reviewed) with a linked Pass, Partial or Fail. Only eight passes close a row. Initial probes are leads, not completed reviews.
 
 Exercise every applicable route in the record, including shortcuts, repeated values, transient fields, empty and unavailable states. Check shared controls in **both** modes. For view-only actions and readouts, perform the lifecycle on the edit they help make. For a failed or blocked action, verify no mutation, correct the cause and repeat successfully. Add a row if a new control appears.
 
@@ -66,16 +66,27 @@ Compare the [shared library](../../internal/smsengine/gui/editor/actorview/ui/li
 
 | Control | Task and observable result | Standard | Use | Undo | Redo | Save | Discard | Calls | Imports |
 |---|---|---|---|---|---|---|---|---|---|
-| Find sprite | Filter by name without retargeting. Compare an empty library with no matches, disabled actions, Esc and clearing the search. | – | – | – | – | – | – | – | – |
-| Sprite browser resize | Drag the handle to reveal another row. Check limits and selection after resizing the window. | – | – | – | – | – | – | – | – |
-| Sprite browser scrollbar | Reach the last card by thumb and track. Switch workspaces and return to a visible selection. | – | – | – | – | – | – | – | – |
-| Sprite card | Distinguish two truncated names, select the intended pose and clear stale part selection. | – | – | – | – | – | – | – | – |
-| Sprite browser wheel | Reach the first and last rows without moving the canvas. Check visibility after copy and delete. | – | – | – | – | – | – | – | – |
-| Create sprite | Start empty and with a selected pattern. Identify the initial 8 × 8 part before adding another. | – | – | – | – | – | – | – | – |
-| Copy sprite | Duplicate a multi-part pose. Move one part, then use Move pose to realign the copy without changing the original. | – | – | – | – | – | – | – | – |
-| Rename sprite | Open the name field on a referenced sprite. Check the target and that opening alone does not commit. | – | – | – | – | – | – | – | – |
-| Sprite name field | Select, paste, edit, cancel, reject blank and confirm a long name. Check references by ID, not caption. | – | – | – | – | – | – | – | – |
-| Delete sprite | Remove an unused pose. Try one used by a frame and one used directly by an entity. Check the reason and recovery. | – | – | – | – | – | – | – | – |
+| Find sprite | Filter by name without retargeting. Compare an empty library with no matches, disabled actions, Esc and clearing the search. | [Pass][find-sprite] | [Pass][find-sprite] | [Pass][find-sprite] | [Pass][find-sprite] | [Pass][find-sprite] | [Pass][find-sprite] | [Pass][find-sprite] | [Pass][find-sprite] |
+| Sprite browser resize | Drag the handle to reveal another row. Check limits and selection after resizing the window. | [Pass][sprite-browser-resize] | [Pass][sprite-browser-resize] | [Pass][sprite-browser-resize] | [Pass][sprite-browser-resize] | [Pass][sprite-browser-resize] | [Pass][sprite-browser-resize] | [Pass][sprite-browser-resize] | [Pass][sprite-browser-resize] |
+| Sprite browser scrollbar | Reach the last card by thumb and track. Switch workspaces and return to a visible selection. | [Pass][sprite-browser-scrollbar] | [Pass][sprite-browser-scrollbar] | [Pass][sprite-browser-scrollbar] | [Pass][sprite-browser-scrollbar] | [Pass][sprite-browser-scrollbar] | [Pass][sprite-browser-scrollbar] | [Pass][sprite-browser-scrollbar] | [Pass][sprite-browser-scrollbar] |
+| Sprite card | Distinguish two truncated names, select the intended pose and clear stale part selection. | [Pass][sprite-card] | [Pass][sprite-card] | [Pass][sprite-card] | [Pass][sprite-card] | [Pass][sprite-card] | [Pass][sprite-card] | [Pass][sprite-card] | [Pass][sprite-card] |
+| Sprite browser wheel | Reach the first and last rows without moving the canvas. Check visibility after copy and delete. | [Pass][sprite-browser-wheel] | [Pass][sprite-browser-wheel] | [Pass][sprite-browser-wheel] | [Pass][sprite-browser-wheel] | [Pass][sprite-browser-wheel] | [Pass][sprite-browser-wheel] | [Pass][sprite-browser-wheel] | [Pass][sprite-browser-wheel] |
+| Create sprite | Start empty and with a selected pattern. Identify the initial 8 × 8 part before adding another. | [Pass][create-sprite] | [Pass][create-sprite] | [Pass][create-sprite] | [Pass][create-sprite] | [Pass][create-sprite] | [Pass][create-sprite] | [Pass][create-sprite] | [Pass][create-sprite] |
+| Copy sprite | Duplicate a multi-part pose. Move one part, then use Move pose to realign the copy without changing the original. | [Pass][copy-sprite] | [Pass][copy-sprite] | [Pass][copy-sprite] | [Pass][copy-sprite] | [Pass][copy-sprite] | [Pass][copy-sprite] | [Pass][copy-sprite] | [Pass][copy-sprite] |
+| Rename sprite | Open the name field on a referenced sprite. Check the target and that opening alone does not commit. | [Pass][rename-sprite] | [Pass][rename-sprite] | [Pass][rename-sprite] | [Pass][rename-sprite] | [Pass][rename-sprite] | [Pass][rename-sprite] | [Pass][rename-sprite] | [Pass][rename-sprite] |
+| Sprite name field | Select, paste, edit, cancel, reject blank and confirm a long name. Check references by ID, not caption. | [Pass][sprite-name-field] | [Pass][sprite-name-field] | [Pass][sprite-name-field] | [Pass][sprite-name-field] | [Pass][sprite-name-field] | [Pass][sprite-name-field] | [Pass][sprite-name-field] | [Pass][sprite-name-field] |
+| Delete sprite | Remove an unused pose. Try one used by a frame and one used directly by an entity. Check the reason and recovery. | [Pass][delete-sprite] | [Pass][delete-sprite] | [Pass][delete-sprite] | [Pass][delete-sprite] | [Pass][delete-sprite] | [Pass][delete-sprite] | [Pass][delete-sprite] | [Pass][delete-sprite] |
+
+[find-sprite]: ../reviews/sprites/140-find-sprite/review.md
+[sprite-browser-resize]: ../reviews/sprites/140-sprite-browser-resize/review.md
+[sprite-browser-scrollbar]: ../reviews/sprites/140-sprite-browser-scrollbar/review.md
+[sprite-card]: ../reviews/sprites/140-sprite-card/review.md
+[sprite-browser-wheel]: ../reviews/sprites/140-sprite-browser-wheel/review.md
+[create-sprite]: ../reviews/sprites/140-create-sprite/review.md
+[copy-sprite]: ../reviews/sprites/140-copy-sprite/review.md
+[rename-sprite]: ../reviews/sprites/140-rename-sprite/review.md
+[sprite-name-field]: ../reviews/sprites/140-sprite-name-field/review.md
+[delete-sprite]: ../reviews/sprites/140-delete-sprite/review.md
 
 ## M141
 

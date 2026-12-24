@@ -134,7 +134,11 @@ func (w *workspace) updateActors(cursor image.Point) {
 		if !w.spriteSource.Picker().Filter.Open && w.spritePaletteMenu(nil, layout, cursor, clicked) {
 			return
 		}
-		if w.spriteEditor().HandleSetMenu(cursor, layout) || w.spriteEditor().Navigate(cursor, layout) {
+		if w.spriteEditor().HandleSetMenu(cursor, layout) {
+			return
+		}
+		// Hovering over the overview must not steal keys from a focused search.
+		if (!w.actorSearching() || wheel != 0 || w.Events.WheelX != 0) && w.spriteEditor().Navigate(cursor, layout) {
 			return
 		}
 	}
@@ -179,7 +183,16 @@ func (w *workspace) updateActors(cursor image.Point) {
 			if !editor.InputField.Focused() {
 				editor.InputField.Focus(editor.Input)
 			}
-			editor.Input, _ = ui.EditTextInput(w.Face.Source, &editor.InputField, w.Events, bounds, cursor, clicked && cursor.In(bounds), editor.Input, 96, nil)
+			if editor.Field == "sprite name" {
+				value, err := w.EditLine(&editor.InputField, bounds, cursor, clicked && cursor.In(bounds), editor.Input, 96)
+				if err != nil {
+					w.warnSprite(err)
+					return
+				}
+				editor.Input = value
+			} else {
+				editor.Input, _ = ui.EditTextInput(w.Face.Source, &editor.InputField, w.Events, bounds, cursor, clicked && cursor.In(bounds), editor.Input, 96, nil)
+			}
 		}
 		return
 	}
@@ -251,8 +264,19 @@ func (w *workspace) finishActorField() {
 	e := &w.actors
 	value := strings.TrimSpace(e.Input)
 	field := e.Field
+	if field == "sprite name" && value == "" {
+		w.warnSprite(fmt.Errorf("enter a sprite name or press Esc to cancel"))
+		return
+	}
 	e.Field = ""
 	if w.actorTool().FinishField(field, value) {
+		if field == "sprite name" {
+			b := &e.Browsers[actorview.Sprite]
+			if matches := actorNameFilter(b.Query); !matches(value) {
+				b.Query = ""
+			}
+			b.Reveal = true
+		}
 		return
 	}
 	w.Logs.Warn(fmt.Errorf("invalid value for %s", field))
@@ -417,8 +441,16 @@ func (w *workspace) actorHost() actorview.Host {
 	}
 }
 
+// Show the reason directly so the dependency ID fits in the compact footer.
+// Keep the structured event and full detail in Log.
+func (w *workspace) warnSprite(err error) {
+	w.Logs.Warn(err)
+	w.Logs.Latest.Footer = err.Error()
+}
+
 func (w *workspace) spriteEditor() sprites.Editor {
 	host := w.actorHost()
+	host.Warn = w.warnSprite
 	host.Palette = w.spritePreviewColors
 	return sprites.Editor{Host: host, Source: &w.spriteSource}
 }

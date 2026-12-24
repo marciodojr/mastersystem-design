@@ -4,15 +4,57 @@ import (
 	"context"
 	"encoding/binary"
 	"fmt"
+	"image"
 	"os"
 	"os/exec"
 	"runtime"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/jezek/xgb"
 	"github.com/jezek/xgb/xproto"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 )
+
+// EditLine adds explicit desktop copy and paste to a single-line text field.
+// Reject a bad paste before replacing the selection or moving the caret.
+func (w *State) EditLine(field *interaction.TextInput, bounds image.Rectangle, cursor image.Point, clicked bool, value string, limit int) (string, error) {
+	in := w.Events
+	if field.Focused() && !clicked {
+		first, last := field.Selection()
+		switch {
+		case in.Pressed("text.copy"):
+			if first != last {
+				if err := w.Clipboard.Copy(string([]rune(value)[first:last])); err != nil {
+					return value, fmt.Errorf("could not copy the selected text")
+				}
+			}
+			return value, nil
+		case in.Pressed("text.paste"):
+			text := string(in.Text)
+			if text == "" {
+				var err error
+				text, err = readClipboard()
+				if err != nil {
+					return value, fmt.Errorf("could not read text from the clipboard")
+				}
+			}
+			text = strings.TrimRight(text, "\r\n")
+			if text == "" || !utf8.ValidString(text) || strings.IndexFunc(text, unicode.IsControl) >= 0 {
+				return value, fmt.Errorf("paste a single line of text")
+			}
+			if utf8.RuneCountInString(value)-(last-first)+utf8.RuneCountInString(text) > limit {
+				return value, fmt.Errorf("pasted text would exceed %d characters", limit)
+			}
+			in.Text = []rune(text)
+		}
+	}
+	value, _ = ui.EditTextInput(w.Face.Source, field, in, bounds, cursor, clicked, value, limit, nil)
+	return value, nil
+}
 
 type Clipboard struct {
 	connection *xgb.Conn

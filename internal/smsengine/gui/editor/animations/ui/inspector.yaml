@@ -4,6 +4,8 @@ status: Frame preview
 inspector: Playback
 sections: [Frame editing, Timeline]
 search: Find animation
+empty_library: No animations yet
+no_matches: No matching animations · Clear search
 controls:
   - {action: play, label: Play, active_label: Pause, hint: "Toggle playback of the animation preview"}
   - {action: restart, label: Restart, hint: "Restart the animation from its first frame"}
