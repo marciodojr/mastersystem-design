@@ -1,6 +1,7 @@
 package editor
 
 import (
+	"fmt"
 	"image"
 	"slices"
 	"testing"
@@ -16,7 +17,7 @@ func TestAnimationPicker(t *testing.T) {
 		w := animationWorkspace(t, size)
 		e := &w.actors
 		send, click := navigationInput(t, w)
-		tab := func(sprites bool) { click(w.actorLayout().BrowserTab(sprites).Min) }
+
 		search := func(query string) {
 			l := w.actorLayout()
 			at := w.actorCards(l).search.Min
@@ -26,14 +27,16 @@ func TestAnimationPicker(t *testing.T) {
 			send(at, interaction.Input{Text: []rune(query)})
 		}
 		// The former button area is informational even with an active selection.
-		clickStatus := func() { click(w.actorLayout().Bottom.Max.Sub(image.Pt(90, 88))) }
+		clickStatus := func() { click(w.actorLayout().Bottom.Max.Sub(image.Pt(200, 88))) }
 		e.SelectedAnimation().Frames[0].Ticks = 12
 		original := slices.Clone(e.SelectedAnimation().Frames)
 		active := w.spriteTabs.active
 		tabs := slices.Clone(w.spriteTabs.ids)
 		e.Playing, e.PreviewTicks = true, 14
-		search("spin")
-		tab(true)
+		at := w.actorLayout().AnimationSearch().Min
+		click(at)
+		send(at, interaction.Input{Text: []rune("spin")})
+
 		search("missing")
 		clickStatus()
 		search("gEm")
@@ -45,11 +48,11 @@ func TestAnimationPicker(t *testing.T) {
 		if e.FrameSourceID != "blue-gem" || !e.Playing || e.Frame != e.SelectedAnimation().IndexAt(e.PreviewTicks) || w.hasProjectEdits() || e.Sprite != 0 || active != w.spriteTabs.active || !slices.Equal(tabs, w.spriteTabs.ids) {
 			t.Fatal("picking a source changed the document or sequence")
 		}
-		tab(false)
-		if e.Browser(actorview.Animation).Query != "spin" || e.FrameBrowser.Field.Focused() {
+
+		if e.Browsers[actorview.Animation].Query != "spin" || e.FrameBrowser.Field.Focused() {
 			t.Fatal("animation query or focus")
 		}
-		tab(true)
+
 		if e.Browser(actorview.Animation).Query != "gEm" {
 			t.Fatal("lost sprite query")
 		}
@@ -73,7 +76,7 @@ func TestAnimationPicker(t *testing.T) {
 		}
 		w.selectTab(shell.TilesTab)
 		w.selectTab(shell.SpritesTab)
-		if !w.actorLayout().FramePicker || e.FrameBrowser.Query != "gEm" {
+		if !e.AnimationMode || e.FrameBrowser.Query != "gEm" {
 			t.Fatal("lost browser on return")
 		}
 		click(w.actorCards(w.actorLayout()).search.Min)
@@ -81,7 +84,7 @@ func TestAnimationPicker(t *testing.T) {
 		if e.FrameBrowser.Query != "" || w.actorSearching() || e.FrameSourceID != "blue-gem" {
 			t.Fatal("Escape did not clear just the search")
 		}
-		tab(false)
+
 		clickSpriteCommand(t, w, "create")
 		if got := e.SelectedAnimation().Frames; len(got) != 1 || got[0] != want[2] {
 			t.Fatal("create ignored chosen source", got)
@@ -93,7 +96,7 @@ func TestAnimationPicker(t *testing.T) {
 		if err := w.open(w.project.Root); err != nil {
 			t.Fatal(err)
 		}
-		if !slices.Equal(e.SelectedAnimation().Frames, want) || w.hasProjectEdits() || e.FrameSourceID != "" || e.PickingFrame {
+		if !slices.Equal(e.SelectedAnimation().Frames, want) || w.hasProjectEdits() || e.FrameSourceID != "" {
 			t.Fatal("reopen lost edits or retained picker state")
 		}
 	}
@@ -103,24 +106,24 @@ func TestAnimationPickerScrollAndIdentity(t *testing.T) {
 	w := animationWorkspace(t, image.Pt(848, 620))
 	e := &w.actors
 	send, click := navigationInput(t, w)
-	tab := func(sprites bool) { click(w.actorLayout().BrowserTab(sprites).Min) }
+
 	cards := func() actorCards { return w.actorCards(w.actorLayout()) }
 	s := e.Library.Sprites[1]
 	s.ID = "second-coin"
 	e.Library.Sprites = append(e.Library.Sprites, s)
-	tab(true)
+
 	send(cards().card(0).Min, interaction.Input{WheelY: -4})
 	click(cards().card(2).Min)
-	tab(false)
+
 	if e.Browsers[actorview.Animation].First != 0 {
 		t.Fatal("scroll crossed browsers")
 	}
-	tab(true)
+
 	if e.FrameBrowser.First != 1 || e.FrameSourceID != "second-coin" {
 		t.Fatal("wrong duplicate or scroll position")
 	}
 	send(cards().card(0).Min, interaction.Input{WheelY: 4})
-	click(w.actorLayout().Bottom.Min.Add(image.Pt(680, 20)))
+	click(w.actorLayout().Bottom.Min.Add(image.Pt(508, 20)))
 	if w.canRestore(false) {
 		t.Fatal("added an offscreen source")
 	}
@@ -135,7 +138,7 @@ func TestAnimationPickerScrollAndIdentity(t *testing.T) {
 		t.Fatal("index shift retargeted source")
 	}
 	e.Library.Sprites = e.Library.Sprites[:len(e.Library.Sprites)-1]
-	click(w.actorLayout().Bottom.Min.Add(image.Pt(680, 20)))
+	click(w.actorLayout().Bottom.Min.Add(image.Pt(508, 20)))
 	if w.hasProjectEdits() || w.canRestore(false) || e.FrameSource() != nil {
 		t.Fatal("missing source silently retargeted")
 	}
@@ -143,19 +146,19 @@ func TestAnimationPickerScrollAndIdentity(t *testing.T) {
 
 func TestAnimationCreateFromSelection(t *testing.T) {
 	for _, tc := range []struct {
-		name    string
-		size    image.Point
-		order   []int
-		toolbar bool
+		name  string
+		size  image.Point
+		order []int
+		shift bool
 	}{
-		{"toolbar range", image.Pt(848, 620), []int{0, 1, 2}, true},
+		{"bottom range", image.Pt(848, 620), []int{0, 1, 2}, true},
 		{"browser ordered picks", image.Pt(1160, 820), []int{2, 0, 1}, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			w := animationWorkspace(t, tc.size)
 			e := &w.actors
 			send, click := navigationInput(t, w)
-			click(w.actorLayout().BrowserTab(true).Min)
+
 			cards := w.actorCards(w.actorLayout())
 			var want []actor.Frame
 			for _, i := range tc.order {
@@ -167,19 +170,13 @@ func TestAnimationCreateFromSelection(t *testing.T) {
 				send(at, interaction.Input{Shift: shift, Primary: !shift, Left: interaction.Button{Clicked: true, Down: true}})
 				send(at, interaction.Input{})
 			}
-			if tc.toolbar {
+			if tc.shift {
 				pick(2, true)
-				for i, b := range actorview.ActorLibrary {
-					if b.Action == "create" {
-						click(w.actorLayout().Toolbar.Left(i).Min)
-					}
-				}
 			} else {
 				pick(0, false)
 				pick(1, false)
-				click(w.actorLayout().BrowserTab(false).Min)
-				clickSpriteCommand(t, w, "create")
 			}
+			clickSpriteCommand(t, w, "create")
 			if got := e.SelectedAnimation(); len(e.Library.Animations) != 2 || !got.Loop || !slices.Equal(got.Frames, want) || e.Frame != 0 {
 				t.Fatalf("created %+v, want %v", got, want)
 			}
@@ -201,5 +198,47 @@ func TestAnimationCreateFromSelection(t *testing.T) {
 				t.Fatal("reopen lost frame order")
 			}
 		})
+	}
+}
+
+func TestAnimationPickerResizeAndScroll(t *testing.T) {
+	for _, size := range []image.Point{{848, 620}, {1160, 820}} {
+		w := animationWorkspace(t, size)
+		e := &w.actors
+		send, _ := navigationInput(t, w)
+		for i := range 30 {
+			sp := e.Library.Sprites[0]
+			sp.ID = fmt.Sprintf("pose-%d", i)
+			e.Library.Sprites = append(e.Library.Sprites, sp)
+		}
+		cards := func() actorCards { return w.actorCards(w.actorLayout()) }
+		drag := func(from, to image.Point) {
+			send(from, interaction.Input{Left: interaction.Button{Clicked: true, Down: true}})
+			send(to, interaction.Input{Left: interaction.Button{Down: true}})
+			send(to, interaction.Input{})
+		}
+		grip := cards().grip.Min.Add(image.Pt(16, 5))
+		drag(grip, grip.Sub(image.Pt(0, 60)))
+		if size.X == 1160 && cards().rows != 2 || size.X == 848 && cards().rows != 1 {
+			t.Fatal("wrong resized row count", size, cards().rows)
+		}
+		drag(cards().grip.Min, image.Pt(400, -500))
+		if w.actorLayout().Right.Dy() < 160 {
+			t.Fatal("oversized browser")
+		}
+		drag(cards().grip.Min, image.Pt(400, 1000))
+		b := &e.FrameBrowser
+		if b.Height != 100 || b.Resizing {
+			t.Fatal("minimum height or release")
+		}
+		bar := cards().bar
+		drag(bar.Thumb.Min, bar.Track.Max)
+		if !slices.Contains(cards().visible(b), len(e.Library.Sprites)-1) || b.Scroll.Dragging() {
+			t.Fatal("last pose not reachable")
+		}
+		drag(cards().bar.Thumb.Min, bar.Track.Min)
+		if cards().visible(b)[0] != 0 || w.canRestore(false) || w.hasProjectEdits() {
+			t.Fatal("scroll back changed the project or missed the first pose")
+		}
 	}
 }

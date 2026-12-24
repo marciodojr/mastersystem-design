@@ -5,6 +5,7 @@ import (
 	"image"
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
@@ -12,7 +13,7 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/actorview"
 )
 
-// NewAnimation prepares the same ordered selection for both Create buttons.
+// NewAnimation requires an explicit selection in the bottom sprite list.
 // A new sequence starts with eight-tick holds regardless of the current timeline.
 func (w Editor) NewAnimation() (actor.Animation, error) {
 	entry := actor.Animation{Name: "New animation", Loop: true, Frames: w.sourceFrames(8)}
@@ -20,9 +21,25 @@ func (w Editor) NewAnimation() (actor.Animation, error) {
 		if len(w.State.Library.Sprites) == 0 {
 			return entry, fmt.Errorf("Create a sprite first")
 		}
-		return entry, fmt.Errorf("Choose a sprite in the Sprites tab first")
+		return entry, fmt.Errorf("Select sprites below first")
 	}
 	return entry, entry.CheckSequence()
+}
+
+// RevealAnimation opens the new sequence even if the tree was filtered or collapsed.
+func (w Editor) RevealAnimation() {
+	e := w.State
+	e.Track.Closed = false
+	b := &e.Browsers[actorview.Animation]
+	b.Query = ""
+	b.Reveal = true
+	e.Inspectors[actorview.Animation].ShowAnimations()
+	if a := e.SelectedAnimation(); a != nil {
+		delete(e.Track.Folded, a.Set)
+		if a.Direction != "" {
+			delete(e.Track.Folded, "action/"+a.Set+"/"+strings.TrimSpace(strings.TrimSuffix(a.Name, a.Direction)))
+		}
+	}
 }
 
 func (w Editor) EditLibrary(action string) {
@@ -48,6 +65,7 @@ func (w Editor) EditLibrary(action string) {
 		entry.ID = actorview.NextID("animation", func(id string) bool { _, ok := e.Library.Animation(id); return ok })
 		e.Library.Animations = append(e.Library.Animations, entry)
 		e.Animation = len(e.Library.Animations) - 1
+		w.RevealAnimation()
 
 		e.Track.Event, e.Track.AllEvents = 0, false
 		e.Track.Selection.Items = nil
@@ -126,42 +144,43 @@ func (w Editor) FinishField(field, value string) bool {
 func (w Editor) Render(screen, canvas *ebiten.Image, layout actorview.Layout) {
 	e := w.State
 	a := e.SelectedAnimation()
-	w.Explore(screen, layout, image.Point{})
 	w.Tools(screen, layout, image.Point{})
-	w.drawTrack(screen, layout)
 	var summary [3]string
 	if a != nil {
+		w.drawTrack(screen, layout)
 		summary[0] = w.Short(a.Name, layout.Right.Dx()-178)
 		summary[1] = fmt.Sprintf("%d ticks", a.Frames[e.Frame].Ticks)
 	}
 	inspector := w.InspectorScreen(screen, layout, summary)
-	if a != nil {
-		w.hardware(inspector, layout.Panels[2].Content)
-		r := layout.Panels[0].Content
-		if !r.Empty() {
-			w.Label(inspector, w.Short(a.Name+" · "+setName(a.Set), r.Dx()), r.Min.X, r.Min.Y, theme.Text)
-			mode := "Once"
-			if a.Loop {
-				mode = "Loop"
-			}
-			text := fmt.Sprintf("%d frames · %d ticks · %s", len(a.Frames), a.Duration(), mode)
-			w.Label(inspector, w.Short(text, r.Dx()), r.Min.X, r.Min.Y+24, theme.SecondaryText)
-			ui.Hint(inspector, image.Rect(r.Min.X, r.Min.Y, r.Max.X, r.Min.Y+46), a.Name+" · "+setName(a.Set)+" · "+text)
+	w.Explore(inspector, layout, image.Point{})
+	if a == nil {
+		return
+	}
+	w.hardware(inspector, layout.Panels[2].Content)
+	r := layout.Panels[0].Content
+	if !r.Empty() {
+		w.Label(inspector, w.Short(a.Name+" · "+setName(a.Set), r.Dx()), r.Min.X, r.Min.Y, theme.Text)
+		mode := "Once"
+		if a.Loop {
+			mode = "Loop"
 		}
-		r = layout.Panels[1].Content
-		if !r.Empty() && layout.Right.Dy() >= 300 {
-			sp, _ := e.Library.Sprite(a.Frames[e.Frame].Sprite)
-			text := fmt.Sprintf("%d · %s", e.Frame+1, sp.Name)
-			start := a.Start(e.Frame)
-			end := start + int(a.Frames[e.Frame].Ticks)
-			for _, event := range a.Events {
-				if tick := a.EventTick(event); tick >= start && tick < end {
-					text += " · " + event.Name
-				}
+		text := fmt.Sprintf("%d frames · %d ticks · %s", len(a.Frames), a.Duration(), mode)
+		w.Label(inspector, w.Short(text, r.Dx()), r.Min.X, r.Min.Y+24, theme.SecondaryText)
+		ui.Hint(inspector, image.Rect(r.Min.X, r.Min.Y, r.Max.X, r.Min.Y+46), a.Name+" · "+setName(a.Set)+" · "+text)
+	}
+	r = layout.Panels[1].Content
+	if !r.Empty() && layout.Right.Dy() >= 300 {
+		sp, _ := e.Library.Sprite(a.Frames[e.Frame].Sprite)
+		text := fmt.Sprintf("%d · %s", e.Frame+1, sp.Name)
+		start := a.Start(e.Frame)
+		end := start + int(a.Frames[e.Frame].Ticks)
+		for _, event := range a.Events {
+			if tick := a.EventTick(event); tick >= start && tick < end {
+				text += " · " + event.Name
 			}
-			w.Label(inspector, w.Short(text, r.Dx()), r.Min.X, r.Min.Y+38, theme.Text)
-			ui.Hint(inspector, image.Rect(r.Min.X, r.Min.Y+36, r.Max.X, r.Min.Y+62), text)
 		}
+		w.Label(inspector, w.Short(text, r.Dx()), r.Min.X, r.Min.Y+38, theme.Text)
+		ui.Hint(inspector, image.Rect(r.Min.X, r.Min.Y+36, r.Max.X, r.Min.Y+62), text)
 	}
 	for i, button := range layout.View.Controls {
 		label := button.Label
@@ -187,33 +206,28 @@ func (w Editor) Render(screen, canvas *ebiten.Image, layout actorview.Layout) {
 					icon += []string{"", "Fast", "Slow"}[e.Track.Speed]
 				}
 			}
-			state := ui.SelectionState(button.Action == "loop" && a != nil && a.Loop, ui.Hovered(screen, bounds))
+			state := ui.SelectionState(button.Action == "loop" && a.Loop, ui.Hovered(screen, bounds))
 			if reason != "" {
 				state = ui.ButtonDisabled
 			}
 			theme.DrawActionFormat(screen, w.Face.Source, bounds, ui.IconOnly, hint, icon, state)
 			continue
 		}
-		if a != nil {
-			switch button.Action {
-			case "offset":
-				f := a.Frames[e.Frame]
-				label = fmt.Sprintf("Offset %d,%d", f.X, f.Y)
-			case "anchor":
-				label = anchorName(a.Anchor)
-			case "default":
-				label = fmt.Sprintf("Default · %d", w.defaultTicks())
-			case "duration":
-				label = fmt.Sprintf("Duration · %d t", a.Frames[e.Frame].Ticks)
-				if n := len(w.selected()); n > 1 {
-					label = fmt.Sprintf("Duration · %d selected", n)
-				}
+		switch button.Action {
+		case "offset":
+			f := a.Frames[e.Frame]
+			label = fmt.Sprintf("Offset %d,%d", f.X, f.Y)
+		case "anchor":
+			label = anchorName(a.Anchor)
+		case "default":
+			label = fmt.Sprintf("Default · %d", w.defaultTicks())
+		case "duration":
+			label = fmt.Sprintf("Duration · %d t", a.Frames[e.Frame].Ticks)
+			if n := len(w.selected()); n > 1 {
+				label = fmt.Sprintf("Duration · %d selected", n)
 			}
 		}
 		w.DrawControl(inspector, bounds, label, hint, false, reason == "")
-	}
-	if a == nil {
-		return
 	}
 	zoom := e.AnimationZoom
 	if zoom == 0 {

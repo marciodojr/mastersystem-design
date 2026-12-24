@@ -26,6 +26,8 @@ func TestActorWorkspaceConfig(t *testing.T) {
 		{"action: duration", "action: replace_frame"},
 		{"action: loop", "action: delete"},
 		{"action: hitbox", "action: invalid"},
+		{"action: close_timeline", "action: invalid"},
+		{"icon: Close", "icon: ''"},
 		{"icon: First", "icon: ''"},
 		{"active_icon: Pause", "active_icon: ''"},
 		{"hint: Cycle preview speed", "hint: ''"},

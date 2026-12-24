@@ -34,6 +34,7 @@ func TestDisabledFrameActionsExplainAndReject(t *testing.T) {
 	check("play", "Create an animation")
 	state.Library.Animations = []actor.Animation{{Frames: []actor.Frame{{Sprite: "coin", Ticks: 8}}}}
 	state.Library.Sprites = []actor.Sprite{{ID: "coin"}}
+	editor.PickSprite(0, image.Point{})
 	check("remove", "one frame")
 	check("earlier", "first frame")
 	check("later", "last frame")

@@ -19,53 +19,29 @@ func setName(name string) string {
 	return name
 }
 
-func (w Editor) Explore(screen *ebiten.Image, l actorview.Layout, p image.Point) bool {
+func (w Editor) ExplorerRows() []actorview.AnimationRow {
 	e := w.State
 	t := &e.Track
-	r := l.Explorer
-	draw := screen != nil
-	search := r.Inset(4)
-	search.Max.Y = search.Min.Y + 30
-	if draw {
-		ui.FillRect(screen, r, theme.Panel)
-		theme.DrawTextInput(screen, w.Face.Source, search, t.Filter.Field, t.Filter.Query, l.View.Search, true)
-	} else {
-		old := t.Filter.Query
-		if w.Face != nil && t.Filter.Update(w.Face.Source, w.Events, p, search) {
-			if old != t.Filter.Query {
-				t.First = 0
-			}
-			return true
-		}
-		if !p.In(r) || !w.Events.Left.Clicked && w.Events.WheelY == 0 {
-			return false
-		}
-		t.First -= int(w.Events.WheelY)
-	}
-	type row struct {
-		key, label string
-		index      int
-	}
-	var rows []row
-	q := strings.ToLower(strings.TrimSpace(t.Filter.Query))
+	var rows []actorview.AnimationRow
+	q := strings.ToLower(strings.TrimSpace(e.Browsers[actorview.Animation].Query))
 	for _, set := range append([]string{""}, e.Library.Sets...) {
-		var children []row
+		var children []actorview.AnimationRow
 		for i, a := range e.Library.Animations {
 			if a.Set != set || !strings.Contains(strings.ToLower(set+" "+a.Name+" "+a.Direction), q) {
 				continue
 			}
-			children = append(children, row{"", a.Name, i})
+			children = append(children, actorview.AnimationRow{Label: a.Name, Index: i})
 		}
 		if len(children) == 0 && (set == "" || q != "") {
 			continue
 		}
-		rows = append(rows, row{set, setName(set), -1})
+		rows = append(rows, actorview.AnimationRow{Key: set, Label: setName(set), Index: -1})
 		if t.Folded[set] && q == "" {
 			continue
 		}
 		seen := map[string]bool{}
 		for _, child := range children {
-			a := e.Library.Animations[child.index]
+			a := e.Library.Animations[child.Index]
 			if a.Direction == "" {
 				rows = append(rows, child)
 				continue
@@ -76,47 +52,88 @@ func (w Editor) Explore(screen *ebiten.Image, l actorview.Layout, p image.Point)
 			}
 			seen[key] = true
 			group := "action/" + set + "/" + key
-			rows = append(rows, row{group, "  " + key, -1})
+			rows = append(rows, actorview.AnimationRow{Key: group, Label: "  " + key, Index: -1})
 			if !t.Folded[group] || q != "" {
 				for _, v := range children {
-					other := e.Library.Animations[v.index]
+					other := e.Library.Animations[v.Index]
 					if other.Direction != "" && strings.TrimSpace(strings.TrimSuffix(other.Name, other.Direction)) == key {
-						rows = append(rows, row{"", "   " + other.Direction, v.index})
+						rows = append(rows, actorview.AnimationRow{Label: "   " + other.Direction, Index: v.Index})
 					}
 				}
 			}
 		}
 	}
-	n := max(1, (r.Max.Y-search.Max.Y-4)/29)
-	t.First = min(max(0, len(rows)-n), max(0, t.First))
-	for i := t.First; i < min(len(rows), t.First+n); i++ {
-		item := rows[i]
-		cell := search.Add(image.Pt(0, 34+(i-t.First)*29))
-		cell.Max.Y = cell.Min.Y + 26
-		if draw {
-			label := item.label
-			if item.index < 0 {
+	return rows
+}
+
+func (w Editor) Explore(screen *ebiten.Image, l actorview.Layout, p image.Point) bool {
+	e := w.State
+	b := &e.Browsers[actorview.Animation]
+	search := l.AnimationSearch()
+	if search.Empty() {
+		return false
+	}
+	if screen != nil {
+		if search.Overlaps(l.Clip) {
+			theme.DrawTextInput(screen, w.Face.Source, search, b.Field, b.Query, l.View.Search, true)
+		}
+		if len(l.Rows) == 0 {
+			label := l.View.EmptyLibrary
+			if len(e.Library.Animations) > 0 {
+				label = l.View.NoMatches
+			}
+			theme.DrawCaption(screen, w.Face.Source, l.AnimationRow(0), label)
+		}
+	} else {
+		if w.Events.Left.Clicked && !p.In(l.Clip) {
+			return false
+		}
+		old := b.Query
+		if w.Face != nil && b.Search.Update(w.Face.Source, w.Events, p, search) {
+			if old != b.Query {
+				e.Inspectors[actorview.Animation].ResetScroll()
+			}
+			return true
+		}
+		if !w.Events.Left.Clicked || !p.In(l.Clip) || !p.In(l.Explorer.Content) {
+			return false
+		}
+	}
+	for i, item := range l.Rows {
+		cell := l.AnimationRow(i)
+		if !cell.Overlaps(l.Clip) {
+			continue
+		}
+		if screen != nil {
+			label, hint := item.Label, item.Label
+			if item.Index < 0 {
 				mark := "− "
-				if t.Folded[item.key] && q == "" {
+				if e.Track.Folded[item.Key] && strings.TrimSpace(b.Query) == "" {
 					mark = "+ "
 				}
 				label = mark + label
-			}
-			w.DrawControl(screen, cell, w.Short(label, cell.Dx()-12), label, item.index == e.Animation, true)
-		} else if w.Events.Left.Clicked && p.In(cell) {
-			if item.index < 0 {
-				if t.Folded == nil {
-					t.Folded = map[string]bool{}
-				}
-				t.Folded[item.key] = !t.Folded[item.key]
 			} else {
-				e.Animation = item.index
-				w.focus(0)
-				e.Browsers[actorview.Animation].Reveal = true
+				a := e.Library.Animations[item.Index]
+				hint = fmt.Sprintf("%s · %s · %s", a.Name, actorview.Count(len(a.Frames), "frame"), actorview.Count(int(a.Duration()), "tick"))
 			}
+			w.DrawControl(screen, cell, w.Short(label, cell.Dx()-12), hint, item.Index == e.Animation && !e.Track.Closed, true)
+		} else if p.In(cell) {
+			if item.Index < 0 {
+				if e.Track.Folded == nil {
+					e.Track.Folded = map[string]bool{}
+				}
+				e.Track.Folded[item.Key] = !e.Track.Folded[item.Key]
+			} else {
+				e.Animation = item.Index
+				e.Track.Closed = false
+				e.Track.Offset = 0
+				w.focus(0)
+				b.Reveal = true
+			}
+			return true
 		}
 	}
-	return !draw
+	return false
 }
 
 func (w Editor) templates() []actor.Template {

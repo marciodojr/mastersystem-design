@@ -164,6 +164,9 @@ func drawToolbarIcon(screen *ebiten.Image, label string, x, y float32, tint colo
 		line(8, 1, 8, 11)
 	case "Stop":
 		box(2, 2, 8, 8)
+	case "Close":
+		line(2, 2, 10, 10)
+		line(10, 2, 2, 10)
 	case "First":
 		line(1, 1, 1, 11)
 		line(9, 2, 3, 6)

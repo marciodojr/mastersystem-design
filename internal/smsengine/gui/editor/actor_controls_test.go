@@ -36,13 +36,19 @@ func TestActorControlOrder(t *testing.T) {
 		if view == &actorview.EntityView {
 			w.Tab = shell.EntitiesTab
 		}
+		if w.actors.AnimationMode {
+			w.animationEditor().PickSprite(0, image.Point{})
+		}
 		clickLibrary("create")
+		if w.actors.AnimationMode {
+			w.actors.Inspectors[actorview.Animation].Handle(w.actorLayout(), interaction.Input{Left: interaction.Button{Clicked: true}}, w.actorLayout().Explorer.Header.Min)
+		}
 		controls := view.Controls
 		view.Controls = slices.Clone(controls)
 		t.Cleanup(func() { view.Controls = controls })
 		slices.Reverse(view.Controls)
 		l := w.actorLayout()
-		l.FramePicker = view.Kind == actorview.Animation
+
 		if l.View != view {
 			t.Fatal("wrong actor view")
 		}
@@ -50,7 +56,7 @@ func TestActorControlOrder(t *testing.T) {
 			b := l.ControlBounds(i)
 			area := l.Right
 			switch c.Action {
-			case "play", "restart", "loop", "remove", "earlier", "later", "previous", "next", "last", "speed", "duplicate", "farther", "closer":
+			case "play", "restart", "loop", "remove", "earlier", "later", "previous", "next", "last", "speed", "duplicate", "farther", "closer", "close_timeline":
 				area = l.Strip
 			case "snap", "move_pose", "select_parts":
 				area = l.Toolbar.Bounds
@@ -138,7 +144,7 @@ func TestSpritesTabReturnsToPartAndFrame(t *testing.T) {
 		mode(0)
 		importClick(t, w, w.actorCards(layout).card(2).Min.Add(content))
 		mode(1)
-		dragAnimationSource(t, w, e.FrameSourceIndex(), -1)
+		dragAnimationSource(t, w, e.Sprite, -1)
 		parts := func() []actor.Part { return e.Library.Sprites[1].Parts }
 		frames := func() []actor.Frame { return e.SelectedAnimation().Frames }
 		if len(frames()) != 3 || frames()[2] != (actor.Frame{Sprite: "blue-gem", Ticks: 8}) {
@@ -412,6 +418,9 @@ func TestAnimationTimelineIconButtons(t *testing.T) {
 		var buttons []image.Rectangle
 		for i, c := range l.View.Controls {
 			r := l.ControlBounds(i)
+			if c.Icon == "" {
+				continue
+			}
 			if r.Empty() || !r.In(l.Strip) {
 				continue
 			}
@@ -433,7 +442,7 @@ func TestAnimationTimelineIconButtons(t *testing.T) {
 			}
 			buttons = append(buttons, r)
 		}
-		if len(buttons) != 13 {
+		if len(buttons) != 14 {
 			t.Fatalf("%v: found %d timeline buttons", size, len(buttons))
 		}
 		for _, speed := range []int{1, 2, 0} {

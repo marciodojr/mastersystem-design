@@ -8,6 +8,7 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/actor"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/actorview"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/animations"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
 )
@@ -60,7 +61,7 @@ func TestAnimationDirectEditing(t *testing.T) {
 	if !slices.Equal(original, e.SelectedAnimation().Frames) || w.canRestore(false) {
 		t.Fatal("drag was not atomic")
 	}
-	click(w.actorLayout().BrowserTab(true).Min)
+
 	drag(w.actorCards(w.actorLayout()).card(2).Min, track(1).Min)
 	check(5, 40)
 	if e.SelectedAnimation().Frames[1].Sprite != "blue-gem" {
@@ -85,7 +86,7 @@ func TestAnimationGeneratorProject(t *testing.T) {
 	e := &w.actors
 	send, click := navigationInput(t, w)
 	l := w.actorLayout()
-	click(l.BrowserTab(true).Min)
+
 	cards := w.actorCards(w.actorLayout())
 	click(cards.card(0).Min)
 	at := cards.card(2).Min
@@ -293,11 +294,11 @@ func TestAnimationLegacyProject(t *testing.T) {
 	e := &w.actors
 	send, click := navigationInput(t, w)
 	l := w.actorLayout()
-	at := l.Explorer.Min.Add(image.Pt(12, 12))
+	at := l.AnimationSearch().Min.Add(image.Pt(12, 12))
 	click(at)
 	send(at, interaction.Input{Text: []rune("coin")})
 	send(at, interaction.Input{Keys: []string{"Delete"}})
-	if !e.Track.Filter.Field.Focused() || w.hasProjectEdits() {
+	if !e.Browsers[actorview.Animation].Field.Focused() || w.hasProjectEdits() {
 		t.Fatal("search did not own input")
 	}
 	click(ui.ToolButtonBounds(l.List, 0).Min)
@@ -341,7 +342,7 @@ func TestAnimationSpriteDrops(t *testing.T) {
 		a.Frames = []actor.Frame{{Sprite: "gold-coin", Ticks: 5, X: -3}, {Sprite: "gold-coin", Ticks: 7, Y: 4}, {Sprite: "gold-coin", Ticks: 8}}
 		a.Events = []actor.Event{{Name: "swing", Frame: 2}, {Name: "hit", Tick: 9}}
 		original := a.Clone()
-		click(w.actorLayout().BrowserTab(true).Min)
+
 		l := w.actorLayout()
 		cards := w.actorCards(l)
 		click(cards.card(2).Min)

@@ -20,6 +20,7 @@ controls:
   - {action: remove, icon: Delete, label: Delete, hint: Delete selected frames}
   - {action: farther, icon: "-", label: Zoom out, hint: Zoom out of timeline}
   - {action: closer, icon: "+", label: Zoom in, hint: Zoom into timeline}
+  - {action: close_timeline, icon: Close, label: Close timeline, hint: Close timeline · Reopen from Animations}
   - {action: anchor, label: "Anchor", hint: "Cycle alignment presets \u00b7 Shift-click to enter a custom x,y"}
   - {action: default, label: "Default", hint: "Duration of newly inserted frames"}
   - {action: offset, label: "Offset", hint: "Set x,y for all selected frames"}

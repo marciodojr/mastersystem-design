@@ -80,8 +80,7 @@ type TimelineState struct {
 	UsageTiles      []tile.Tile
 	UsageID         string
 	UsageRevision   uint64
-	Filter          Search
-	First           int
+	Closed          bool
 	Folded          map[string]bool
 
 	Draft GenerationDraft
@@ -107,7 +106,6 @@ type State struct {
 
 	// Frame picking is view state, independent of sprite tabs and undo snapshots.
 	FrameBrowser  Browser
-	PickingFrame  bool
 	FrameSourceID string
 
 	PreviewPalette                      projectassets.PaletteID
@@ -191,11 +189,10 @@ func NextID(prefix string, exists func(string) bool) string {
 	}
 }
 
-// Use the active document until the artist explicitly picks a frame source.
 // Resolve by ID so deleting or reordering other sprites cannot retarget it.
 func (e *State) FrameSourceIndex() int {
 	if e.FrameSourceID == "" {
-		return e.Sprite
+		return -1
 	}
 	return slices.IndexFunc(e.Library.Sprites, func(s actor.Sprite) bool { return s.ID == e.FrameSourceID })
 }
@@ -281,7 +278,7 @@ func (e *State) DrawSpriteComposition(screen *ebiten.Image, origin image.Point, 
 }
 
 func (e *State) SelectedAnimation() *actor.Animation {
-	if e.Animation >= len(e.Library.Animations) {
+	if e.Track.Closed || e.Animation >= len(e.Library.Animations) {
 		return nil
 	}
 	return &e.Library.Animations[e.Animation]

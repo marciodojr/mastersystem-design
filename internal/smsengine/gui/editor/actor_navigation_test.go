@@ -149,7 +149,7 @@ func TestActorNavigationHistory(t *testing.T) {
 			if e.EditRevision != rev {
 				t.Fatal("navigation changed the library")
 			}
-			dragAnimationSource(t, w, e.FrameSourceIndex(), -1)
+			dragAnimationSource(t, w, e.Sprite, -1)
 			check := func(parts, frames int, dirty bool) {
 				t.Helper()
 				if len(e.Library.Sprites[0].Parts) != parts || len(e.Library.Animations[0].Frames) != frames || w.hasProjectEdits() != dirty {

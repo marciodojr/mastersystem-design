@@ -1,6 +1,8 @@
 # Composing animations
 
-Open **Sprites → Animations** on the left. The explorer lists sets and sequences. The bottom **Sprites** tab supplies poses without changing your sprite document. The center previews the selected frame. The horizontal timeline stays visible while you scroll the inspector.
+Open **Sprites → Animations** on the left. The **Animations** panel on the right lists sets and sequences. Search by name, set or direction and click a sequence to open its timeline. Collapse the list to reach frame properties and the SMS inspector. The bottom **Project sprites** list supplies poses without changing your open sprite document.
+
+The timeline is hidden until you have an animation. Click **×** beside the timeline zoom buttons to stop playback and close it. The preview area expands and the right list opens. Click any animation there to reopen the timeline. Closing leaves your edits intact.
 
 ![Walk South in the animation workspace](../reviews/sprites/animation-workspace/workspace-1160.png)
 
@@ -15,7 +17,7 @@ go run ./cmd/smsengine project open /tmp/animation-studies
 
 The [companion sequences](../../romkit/examples/grimoires/animations/sequences.json) use existing Grimoires poses. Try **Hero → Walk → South**. **Idle** uses unequal holds. **Attack lunge** uses a bottom-center anchor, horizontal offsets and two events. **Environment → Bramble drift** moves one sprite vertically. These are editor studies. The original game code still controls its own movement.
 
-1. Open the lower **Sprites** tab. Click South 0, then Shift-click South 2. Numbered cards show source order. Ctrl-click toggles additional poses. Use Command on macOS.
+1. In **Project sprites**, click South 0, then Shift-click South 2. Numbered cards show source order. Ctrl-click toggles additional poses. Use Command on macOS.
 2. Choose **Generate**. Give the sequence a name, leave the target on **New**, choose **Ping-pong**, use eight ticks and enable Loop. Alternatively choose **Templates** and step from Idle to Walk.
 3. Check the four thumbnails and 32 ticks, then confirm. The frames reference South 0, 1, 2 and 1. Editing a frame never duplicates the source art.
 4. Press Space. Click the ruler at tick 8 to inspect frame two. Drag its right edge four ticks to the right to make a 12-tick hold. Drag the final pose before the first. Undo twice to restore the original timing and order.
@@ -24,7 +26,7 @@ The [companion sequences](../../romkit/examples/grimoires/animations/sequences.j
 
 ## Work on the timeline
 
-For a simple loop, select one or more poses in the lower **Sprites** tab and click **+** on the top toolbar. The **+** in the lower **Animations** tab uses the same selection. Each numbered pose becomes one eight-tick frame, in order. For example, selecting South 0, South 1 and South 2 creates a 24-tick loop. Undo removes the entire new sequence in one step.
+For a simple loop, select one or more poses in **Project sprites** and click **Create animation** at the right of that list. The button is disabled until you select a pose. Ctrl-click the last selected pose to clear the selection. Each numbered pose becomes one eight-tick frame, in order. For example, selecting South 0, South 1 and South 2 creates a 24-tick loop. Undo removes the entire new sequence in one step.
 
 Drag any selected sprite card onto the track. The numbered poses travel together. Check the message beside **Find sprite** before releasing. A plain click without dragging starts a fresh selection.
 

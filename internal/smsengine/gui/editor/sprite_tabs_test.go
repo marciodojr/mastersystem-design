@@ -328,7 +328,7 @@ func TestSpriteTabOverflowAndFrameSource(t *testing.T) {
 	if !l.Tabs.Empty() {
 		t.Fatal("sprite tabs leaked into animation mode")
 	}
-	dragAnimationSource(t, w, e.FrameSourceIndex(), -1)
+	dragAnimationSource(t, w, e.Sprite, -1)
 	if frames := e.SelectedAnimation().Frames; len(frames) != 3 || frames[2] != (actor.Frame{Sprite: id, Ticks: 8}) || w.canRestore(true) {
 		t.Fatal("restored tab not used as frame source")
 	}

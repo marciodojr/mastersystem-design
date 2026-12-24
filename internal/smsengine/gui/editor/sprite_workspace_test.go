@@ -30,7 +30,7 @@ func TestSpriteGroupWorkflow(t *testing.T) {
 		action := func(action string) image.Rectangle {
 			for i, b := range actorview.ActorLibrary {
 				if b.Action == action {
-					return actorListAction(l, i)
+					return actorListAction(w.actorLayout(), i)
 				}
 			}
 			t.Fatal("missing action", action)
@@ -148,6 +148,12 @@ func TestSpriteGroupWorkflow(t *testing.T) {
 		if !e.AnimationMode || w.hasTextFocus() {
 			t.Fatal("mode switch retained focus")
 		}
+		cards = w.actorCards(w.actorLayout())
+		sourceIndex := slices.Index(cards.visible(&e.FrameBrowser), count)
+		if sourceIndex < 0 {
+			t.Fatal("new pose not visible")
+		}
+		click(cards.card(sourceIndex))
 		click(action("create"))
 		if a := e.SelectedAnimation(); a == nil || a.Frames[0].Sprite != e.SelectedSprite().ID {
 			t.Fatal("wrong animation source")
@@ -256,8 +262,7 @@ func TestAnimationBrowserReturnsToLongSequence(t *testing.T) {
 		w.Layout(size.X, size.Y)
 		w.selectTab(shell.SpritesTab)
 		l := w.actorLayout()
-		cards := w.actorCards(l)
-		if !slices.Contains(cards.visible(&e.Browsers[actorview.Animation]), 19) || e.Animation != 19 || e.Frame != 19 {
+		if !animationRowFor(t, l, 19).In(l.Clip) || e.Animation != 19 || e.Frame != 19 {
 			t.Fatal("selection lost on return", size, e.Animation, e.Frame)
 		}
 		if err := w.dispatch(interaction.Input{Cursor: l.Ruler.Min.Add(w.ContentBounds().Min), WheelY: -40}); err != nil {
@@ -735,7 +740,7 @@ func TestSpriteInspectorWheelAndCapture(t *testing.T) {
 		held := interaction.Input{Left: interaction.Button{Down: true}}
 		grab := l.Bar.Thumb.Min.Add(l.Bar.Thumb.Size().Div(2))
 		send(grab, press)
-		overBrowser := actorListAction(l, 3).Min.Add(image.Pt(3, 3))
+		overBrowser := l.Bottom.Min.Add(image.Pt(3, 3))
 		send(overBrowser, held)
 		send(overBrowser, interaction.Input{})
 		l = w.actorLayout()

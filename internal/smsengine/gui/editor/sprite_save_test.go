@@ -138,7 +138,12 @@ func TestSpriteSavePreservesDraftAndHistory(t *testing.T) {
 				t.Fatal("confirmation did not count as its own edit")
 			}
 			search := &e.Browsers[tc.kind].Search
-			importClick(t, w, w.actorCards(w.actorLayout()).search.Min.Add(w.ContentBounds().Min))
+			l := w.actorLayout()
+			at := w.actorCards(l).search.Min
+			if tc.kind == actorview.Animation {
+				at = l.AnimationSearch().Min
+			}
+			importClick(t, w, at.Add(w.ContentBounds().Min))
 			send(interaction.Input{Text: []rune("Conf")})
 			send(shortcut)
 			confirmed := read()

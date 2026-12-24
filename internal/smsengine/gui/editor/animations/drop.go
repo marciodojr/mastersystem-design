@@ -96,13 +96,16 @@ func (w Editor) PickerStatus(l actorview.Layout, status string) string {
 			return fmt.Sprintf("Insert %s before frame %d", actorview.Count(len(d.frames), "frame"), d.at+1)
 		}
 	}
-	if len(t.Sources) > 1 {
+	if len(t.Sources) > 0 {
 		status = fmt.Sprintf("%d selected", len(t.Sources))
 	}
 	if w.State.SelectedAnimation() == nil {
-		return status + " · Click + to create an animation"
+		if len(t.Sources) == 0 {
+			return "Select sprites to create an animation"
+		}
+		return status
 	}
-	return status + " · Drop on an edge to insert, center to replace"
+	return status + " · Edge inserts, center replaces"
 }
 
 func (w Editor) drawSpriteDrop(screen *ebiten.Image, l actorview.Layout, p image.Point) {

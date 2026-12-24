@@ -43,9 +43,9 @@ type Browser struct {
 	Scroll           ui.CanvasScroll
 }
 
-// The two animation tabs share the panel height but keep separate searches and scroll positions.
+// Browser returns the bottom sprite list, independent of the animation tree on the right.
 func (e *State) Browser(kind Kind) *Browser {
-	if kind == Animation && e.PickingFrame {
+	if kind == Animation {
 		return &e.FrameBrowser
 	}
 	return &e.Browsers[kind]

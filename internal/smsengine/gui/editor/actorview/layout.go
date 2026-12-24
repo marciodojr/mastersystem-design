@@ -31,17 +31,19 @@ type Definition struct {
 }
 
 type Layout struct {
-	Strip, Ruler, Markers, Explorer image.Rectangle
-	Timeline                        interaction.Timeline
-	TrackBar                        ui.Scrollbar
-	View                            *Definition
-	Canvas                          ui.CanvasPanel
-	Tabs                            image.Rectangle
-	Toolbar                         ui.EditorToolbar
-	List, Right, Bottom, Clip       image.Rectangle
-	Panels                          [3]ui.Expansion
-	Bar                             ui.Scrollbar
-	Groups, FramePicker             bool
+	Strip, Ruler, Markers     image.Rectangle
+	Explorer                  ui.Expansion
+	Rows                      []AnimationRow
+	Timeline                  interaction.Timeline
+	TrackBar                  ui.Scrollbar
+	View                      *Definition
+	Canvas                    ui.CanvasPanel
+	Tabs                      image.Rectangle
+	Toolbar                   ui.EditorToolbar
+	List, Right, Bottom, Clip image.Rectangle
+	Panels                    [3]ui.Expansion
+	Bar                       ui.Scrollbar
+	Groups                    bool
 }
 
 func actorPanelButton(area image.Rectangle, top, column, columns int) image.Rectangle {
@@ -83,6 +85,9 @@ func (l Layout) ControlBounds(i int) image.Rectangle {
 		y := r.Min.Y + (r.Dy()-ui.PanelButtonHeight)/2
 		return image.Rect(x, y, x+52, y+ui.PanelButtonHeight)
 	case "transport":
+		if l.Strip.Empty() {
+			return image.Rectangle{}
+		}
 		// Align playback and zoom with the track edges and center the frame tools.
 		r := image.Rect(l.Strip.Min.X-ui.PanelPadding, l.Strip.Min.Y, l.Strip.Max.X+ui.PanelPadding, l.Strip.Min.Y+ui.IconOnlyButtonSize)
 		bar := ui.EditorToolbar{Format: ui.IconOnly, Toolbar: ui.Toolbar{Bounds: r}}
@@ -92,7 +97,7 @@ func (l Layout) ControlBounds(i int) image.Rectangle {
 		case slot < 11:
 			return bar.CenteredButton(slot-7, 4)
 		default:
-			return bar.Right(12 - slot)
+			return bar.Right(13 - slot)
 		}
 	case "alignment":
 		return row(0, 60, slot, 2)
@@ -108,16 +113,52 @@ func (l Layout) ControlBounds(i int) image.Rectangle {
 	return image.Rectangle{}
 }
 
-// BrowserTab switches libraries within Animations without changing workspace mode.
-func (l Layout) BrowserTab(sprites bool) image.Rectangle {
-	if sprites {
-		return image.Rect(125, 8, 207, 38).Add(l.Bottom.Min)
+// AnimationRow describes a set, an action group or a selectable sequence.
+type AnimationRow struct {
+	Key, Label string
+	Index      int
+}
+
+func (l Layout) AnimationSearch() image.Rectangle {
+	r := l.Explorer.Content
+	if !r.Empty() {
+		r.Max.Y = r.Min.Y + ui.PanelButtonHeight
 	}
-	return image.Rect(9, 8, 119, 38).Add(l.Bottom.Min)
+	return r
+}
+
+const (
+	animationRowsTop   = 34
+	animationRowStride = 29
+)
+
+func (l Layout) AnimationRow(i int) image.Rectangle {
+	r := l.AnimationSearch().Add(image.Pt(0, animationRowsTop+i*animationRowStride))
+	if !r.Empty() {
+		r.Max.Y = r.Min.Y + 26
+	}
+	return r
 }
 
 // The sprite-only save button precedes the shared browser commands.
 func (l Layout) BrowserButton(index int) image.Rectangle {
+	if l.View.Kind == Animation {
+		slot := 0
+		for i, button := range ActorLibrary {
+			if button.Action == "create" {
+				if i == index {
+					at := l.Bottom.Min.Add(image.Pt(l.Bottom.Dx()-164, 8))
+					return image.Rectangle{Min: at, Max: at.Add(image.Pt(154, ui.PanelButtonHeight))}
+				}
+				continue
+			}
+			if i == index {
+				return l.Toolbar.Left(slot)
+			}
+			slot++
+		}
+		return image.Rectangle{}
+	}
 	size := ui.IconOnlyButtonSize
 	at := image.Pt(l.Bottom.Max.X-10-size-(len(ActorLibrary)-index-1)*(size+ui.ToolbarButtonGap), l.Bottom.Min.Y+6)
 	return image.Rectangle{Min: at, Max: at.Add(ui.IconOnly.Size())}
@@ -155,7 +196,7 @@ func controlGroup(action string) string {
 		return "toolbar"
 	case "fit", "edit":
 		return "view"
-	case "play", "restart", "loop", "previous", "next", "last", "speed", "farther", "closer", "duplicate", "remove", "earlier", "later":
+	case "play", "restart", "loop", "previous", "next", "last", "speed", "farther", "closer", "duplicate", "remove", "earlier", "later", "close_timeline":
 		return "transport"
 	case "anchor", "default":
 		return "alignment"

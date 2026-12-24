@@ -103,7 +103,7 @@ func (w Editor) PickSprite(i int, p image.Point) {
 	e := w.State
 	t := &e.Track
 	id := e.Library.Sprites[i].ID
-	if w.Events.Shift && t.SourceAnchor < len(e.Library.Sprites) {
+	if w.Events.Shift && len(t.Sources) > 0 && t.SourceAnchor < len(e.Library.Sprites) {
 		t.Sources = nil
 		for j := min(i, t.SourceAnchor); j <= max(i, t.SourceAnchor); j++ {
 			if strings.Contains(strings.ToLower(e.Library.Sprites[j].Name), strings.ToLower(strings.TrimSpace(e.FrameBrowser.Query))) {
@@ -113,13 +113,13 @@ func (w Editor) PickSprite(i int, p image.Point) {
 	} else {
 		t.SourceAnchor = i
 		if w.Events.Primary {
-			if len(t.Sources) == 0 && e.FrameSourceID != "" {
-				t.Sources = []string{e.FrameSourceID}
-			}
-			if j := slices.Index(t.Sources, id); j >= 0 && len(t.Sources) > 1 {
+			if j := slices.Index(t.Sources, id); j >= 0 {
 				t.Sources = slices.Delete(t.Sources, j, j+1)
-				id = t.Sources[len(t.Sources)-1]
-			} else if j < 0 {
+				id = ""
+				if len(t.Sources) > 0 {
+					id = t.Sources[len(t.Sources)-1]
+				}
+			} else {
 				t.Sources = append(t.Sources, id)
 			}
 		} else if !slices.Contains(t.Sources, id) {
@@ -140,11 +140,7 @@ func (w Editor) sourceFrames(ticks uint16) []actor.Frame {
 	e := w.State
 	ids := e.Track.Sources
 	if len(ids) == 0 || !slices.Contains(ids, e.FrameSourceID) {
-		if s := e.FrameSource(); s != nil {
-			ids = []string{s.ID}
-		} else {
-			return nil
-		}
+		return nil
 	}
 	out := make([]actor.Frame, 0, len(ids))
 	for _, id := range ids {
@@ -232,6 +228,11 @@ func (w Editor) command(action string) {
 		frames = append(frames, a.Frames[i])
 	}
 	switch action {
+	case "close_timeline":
+		e.Playing = false
+		t.Closed = true
+		t.Event, t.AllEvents = 0, false
+		e.Inspectors[actorview.Animation].ShowAnimations()
 	case "play":
 		if !e.Playing && !a.Loop && e.PreviewTicks >= a.Duration()-1 {
 			w.focus(0)

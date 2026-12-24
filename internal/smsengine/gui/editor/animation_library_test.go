@@ -8,7 +8,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/actor"
@@ -29,17 +28,28 @@ func animationWorkspace(t *testing.T, size image.Point) *workspace {
 	return w
 }
 
+func animationRowFor(t *testing.T, l actorview.Layout, index int) image.Rectangle {
+	t.Helper()
+	for i, row := range l.Rows {
+		if row.Index == index {
+			return l.AnimationRow(i)
+		}
+	}
+	t.Fatal("animation missing from right panel", index)
+	return image.Rectangle{}
+}
+
 func TestAnimationBrowser(t *testing.T) {
 	for _, size := range []image.Point{{848, 620}, {1160, 820}} {
 		w := animationWorkspace(t, size)
 		e := &w.actors
 		send, click := navigationInput(t, w)
 		b := &e.Browsers[actorview.Animation]
-		cards := func() actorCards { return w.actorCards(w.actorLayout()) }
 		filter := func(q string) {
-			click(cards().search.Min)
+			at := w.actorLayout().AnimationSearch().Min
+			click(at)
 			b.Field.SelectAll(b.Query)
-			send(cards().search.Min, interaction.Input{Text: []rune(q)})
+			send(at, interaction.Input{Text: []rune(q)})
 		}
 		for i := 1; i <= 30; i++ {
 			name := fmt.Sprintf("Turn %02d", i)
@@ -49,10 +59,10 @@ func TestAnimationBrowser(t *testing.T) {
 			e.Library.Animations = append(e.Library.Animations, actor.Animation{ID: fmt.Sprintf("turn-%d", i), Name: name, Frames: []actor.Frame{{Sprite: "player-marker", Ticks: 3}}})
 		}
 		filter(" zZ ")
-		if cards().status(w.actorView(), b) != w.actorView().NoMatches {
-			t.Fatal("missing search feedback")
+		if len(w.actorLayout().Rows) != 0 {
+			t.Fatal("expected no matches")
 		}
-		send(cards().search.Min, interaction.Input{Keys: []string{"Escape"}})
+		send(w.actorLayout().AnimationSearch().Min, interaction.Input{Keys: []string{"Escape"}})
 		if b.Query != "" || b.Field.Focused() {
 			t.Fatal("Esc did not clear search")
 		}
@@ -64,15 +74,14 @@ func TestAnimationBrowser(t *testing.T) {
 			t.Fatal("acted on a filtered selection")
 		}
 		e.Playing, e.Frame, e.PreviewTicks = true, 1, 7
-		send(cards().card(0).Min, interaction.Input{Left: interaction.Button{Clicked: true, Down: true}})
-		if e.Animation != 17 || e.Frame != 0 || e.PreviewTicks != 0 || !e.Playing {
-			t.Fatal("switch failed to start the new preview at frame 1")
+		click(animationRowFor(t, w.actorLayout(), 17).Min)
+		if e.Animation != 17 || e.Frame != 0 || e.PreviewTicks != 0 || e.Playing {
+			t.Fatal("switch did not reset preview")
 		}
-		send(cards().card(0).Min, interaction.Input{})
 		clickSpriteCommand(t, w, "delete")
 		clickSpriteCommand(t, w, "delete")
-		if len(e.Library.Animations) != 30 || e.SelectedAnimation().ID != "turn-29" || !slices.Contains(cards().visible(b), e.Animation) || e.Playing {
-			t.Fatal("double delete or hidden next match")
+		if len(e.Library.Animations) != 30 || e.SelectedAnimation().ID != "turn-29" || b.Query != "jUMp" {
+			t.Fatal("double delete or lost next match")
 		}
 		w.restore(false)
 		if e.Animation != 17 || w.canRestore(false) {
@@ -80,61 +89,27 @@ func TestAnimationBrowser(t *testing.T) {
 		}
 		w.restore(true)
 		filter(" ")
-		send(cards().search.Min, interaction.Input{Keys: []string{"Escape"}})
-		drag := func(from, to image.Point) {
-			send(from, interaction.Input{Left: interaction.Button{Clicked: true, Down: true}})
-			send(to, interaction.Input{Left: interaction.Button{Down: true}})
-			send(to, interaction.Input{})
+		send(w.actorLayout().AnimationSearch().Min, interaction.Input{Keys: []string{"Escape"}})
+		l := w.actorLayout()
+		if !l.AnimationSearch().In(l.Right) || l.Explorer.Header.Empty() || l.Bar.Track.Empty() {
+			t.Fatal("right list missing")
 		}
-		grip := cards().grip.Min.Add(image.Pt(16, 5))
-		drag(grip, grip.Sub(image.Pt(0, 60)))
-		if (size.X > 848 && cards().rows != 2 || size.X == 848 && cards().rows != 1) || !slices.Contains(cards().visible(b), 28) {
-			t.Fatal("resize lost selection", size, cards().rows, w.actorLayout().Right, b.Height, cards().visible(b))
+		send(l.Right.Min, interaction.Input{WheelY: -22})
+		l = w.actorLayout()
+		if !animationRowFor(t, l, 29).In(l.Clip) {
+			t.Fatal("last animation unreachable", animationRowFor(t, l, 29), l.Clip)
 		}
-		drag(cards().grip.Min, image.Pt(400, -500))
-		if w.actorLayout().Right.Dy() < 160 {
-			t.Fatal("oversized browser")
-		}
-		drag(cards().grip.Min, image.Pt(400, 1000))
-		if b.Height != 100 || b.Resizing {
-			t.Fatal("minimum height or release")
-		}
-		send(cards().card(0).Min, interaction.Input{WheelY: 100})
-		if cards().visible(b)[0] != 0 {
-			t.Fatal("wheel missed top")
-		}
-		bar := cards().bar
-		click(bar.Track.Max.Sub(image.Pt(1, 1)))
-		if !slices.Contains(cards().visible(b), 29) {
-			t.Fatal("track missed end")
-		}
-		drag(cards().bar.Thumb.Min, bar.Track.Min)
-		if cards().visible(b)[0] != 0 {
-			t.Fatal("thumb missed top")
-		}
-		drag(cards().bar.Thumb.Min, bar.Track.Max)
-		if !slices.Contains(cards().visible(b), 29) || b.Scroll.Dragging() {
-			t.Fatal("thumb missed last row")
-		}
-		send(cards().card(0).Min, interaction.Input{WheelY: 100})
+		click(animationRowFor(t, l, 29).Min)
 		w.selectTab(shell.TilesTab)
 		w.selectTab(shell.SpritesTab)
-		if !slices.Contains(cards().visible(b), 28) {
-			t.Fatal("tab return hid selection")
-		}
-		send(cards().card(0).Min, interaction.Input{WheelY: -100})
-		click(cards().card(len(cards().visible(b)) - 1).Min)
-		if size.X == 848 {
-			w.Layout(1160, 820)
-		} else {
-			w.Layout(848, 620)
-		}
-		if e.Animation != 29 || !slices.Contains(cards().visible(b), 29) {
-			t.Fatal("window resize hid last card")
+		w.Layout(848, 620)
+		l = w.actorLayout()
+		if e.Animation != 29 || !animationRowFor(t, l, 29).In(l.Clip) {
+			t.Fatal("resize hid the last animation")
 		}
 		w.restore(false)
 		if w.hasProjectEdits() || w.canRestore(false) {
-			t.Fatal("navigation added a history entry")
+			t.Fatal("navigation added history")
 		}
 	}
 }
@@ -151,6 +126,12 @@ func TestAnimationEmptyAndFilteredDelete(t *testing.T) {
 		t.Fatal("created an animation without a pose")
 	}
 	e.Library.Sprites = []actor.Sprite{sprite}
+	_, click := navigationInput(t, w)
+	clickSpriteCommand(t, w, "create")
+	if !w.actorLayout().Strip.Empty() || e.SelectedAnimation() != nil || w.canRestore(false) {
+		t.Fatal("implicit selection created an animation")
+	}
+	click(w.actorCards(w.actorLayout()).card(0).Min)
 	clickSpriteCommand(t, w, "create")
 	dragAnimationSource(t, w, 0, 0)
 	if e.SelectedAnimation().Frames[0].Sprite != sprite.ID {
@@ -161,8 +142,7 @@ func TestAnimationEmptyAndFilteredDelete(t *testing.T) {
 		t.Fatal("only pose added history", e.SelectedAnimation(), w.canRestore(false), w.Logs.Latest.Footer)
 	}
 	w.restore(true)
-	_, click := navigationInput(t, w)
-	click(w.actorLayout().BrowserTab(false).Min)
+
 	clickSpriteCommand(t, w, "copy")
 	b := &e.Browsers[actorview.Animation]
 	b.Query = "copy"
@@ -183,7 +163,7 @@ func TestAnimationNameAndDependency(t *testing.T) {
 			t.Fatal("missing pickup dependency")
 		}
 		b := &e.Browsers[actorview.Animation]
-		pt := w.actorCards(w.actorLayout()).search.Min
+		pt := w.actorLayout().AnimationSearch().Min
 		click(pt)
 		send(pt, interaction.Input{Text: []rune("spin")})
 		key := func(k string) { send(pt, interaction.Input{Keys: []string{k}}) }
@@ -235,12 +215,8 @@ func TestAnimationNameAndDependency(t *testing.T) {
 // Drag a visible source onto a frame, or past the end for an append.
 func dragAnimationSource(t *testing.T, w *workspace, source, target int) {
 	t.Helper()
-	send, click := navigationInput(t, w)
+	send, _ := navigationInput(t, w)
 	l := w.actorLayout()
-	if !l.FramePicker {
-		click(l.BrowserTab(true).Min)
-		l = w.actorLayout()
-	}
 	c := w.actorCards(l)
 	i := slices.Index(c.visible(&w.actors.FrameBrowser), source)
 	if i < 0 {
@@ -270,9 +246,15 @@ func clickAnimationControl(t *testing.T, w *workspace, action string) {
 	l := w.actorLayout()
 	send(l.Right.Min.Add(image.Pt(12, 12)), interaction.Input{WheelY: 150})
 	l = w.actorLayout()
-	if l.Panels[1].Body.Empty() {
-		click(l.Panels[1].Header.Min)
-		l = w.actorLayout()
+	if action == "duration" || action == "offset" || action == "reset" {
+		if !l.Panels[1].Header.In(l.Clip) {
+			click(l.Explorer.Header.Min)
+			l = w.actorLayout()
+		}
+		if l.Panels[1].Body.Empty() {
+			click(l.Panels[1].Header.Min)
+			l = w.actorLayout()
+		}
 	}
 	for i, c := range l.View.Controls {
 		if c.Action == action {
@@ -311,6 +293,7 @@ func TestAnimationTurn(t *testing.T) {
 			}
 		}
 		selectPose(0)
+		click(w.actorCards(w.actorLayout()).card(0).Min)
 		command("create")
 		command("create")
 		a := e.SelectedAnimation()
@@ -333,7 +316,7 @@ func TestAnimationTurn(t *testing.T) {
 		if !slices.Equal(e.SelectedAnimation().Frames, original) {
 			t.Fatal("turn", e.SelectedAnimation())
 		}
-		click(w.actorLayout().BrowserTab(false).Min)
+
 		command("copy")
 		command("copy")
 		if e.Animation != 2 || e.Frame != 0 || e.SelectedAnimation().Name != "Turn copy" {
@@ -355,7 +338,7 @@ func TestAnimationTurn(t *testing.T) {
 		}
 		w.restore(true)
 		frame("earlier")
-		click(w.actorLayout().BrowserTab(true).Min)
+
 		click(w.actorCards(w.actorLayout()).card(1).Min)
 		dragAnimationSource(t, w, 1, 1)
 		frame("duration")
@@ -391,7 +374,7 @@ func TestAnimationTurn(t *testing.T) {
 		if err != nil || !reflect.DeepEqual(cfg.ActorLibrary, &e.Library) {
 			t.Fatal("manifest differs", err)
 		}
-		click(w.actorLayout().BrowserTab(false).Min)
+
 		command("delete")
 		if len(e.Library.Animations) != 2 {
 			t.Fatal("unused copy survived delete")
@@ -529,22 +512,61 @@ func TestAnimationFrameLimits(t *testing.T) {
 	}
 }
 
-func TestAnimationCardCounts(t *testing.T) {
-	source, err := ui.DefaultFont()
-	if err != nil {
-		t.Fatal(err)
-	}
-	a := actor.Animation{Frames: make([]actor.Frame, 127)}
-	a.Frames[0].Ticks = 65535 - 126
-	for i := 1; i < len(a.Frames); i++ {
-		a.Frames[i].Ticks = 1
-	}
-	const available = 178 - 5 - 61
-	short, full := animationCardCounts(a, source, available)
-	if full != "127 frames · 65535 ticks" || short != "127f · 65535 ticks" || text.Advance(short, &text.GoTextFace{Source: source, Size: ui.DropdownFontSize}) > available {
-		t.Fatal("clipped counts", short)
-	}
-	if wide, _ := animationCardCounts(a, source, 240); wide != full {
-		t.Fatal("abbreviated full-width caption")
+func TestAnimationCloseAndReopen(t *testing.T) {
+	for _, size := range []image.Point{{848, 620}, {1160, 820}} {
+		w := animationWorkspace(t, size)
+		e := &w.actors
+		send, click := navigationInput(t, w)
+		original := e.SelectedAnimation().Clone()
+		l := w.actorLayout()
+		create := slices.IndexFunc(actorview.ActorLibrary, func(c actorview.Control) bool { return c.Action == "create" })
+		button := actorview.ActorLibrary[create]
+		enabled := func() bool { _, ok := w.animationCommand(button, w.actorLayout()); return ok }
+		if !l.BrowserButton(create).In(l.Bottom) || enabled() || e.FrameSource() != nil {
+			t.Fatal("create must start disabled in the bottom list")
+		}
+		p := w.actorCards(l).card(0).Min
+		click(p)
+		if !enabled() {
+			t.Fatal("create disabled after a pick")
+		}
+		send(p, interaction.Input{Primary: true, Left: interaction.Button{Clicked: true, Down: true}})
+		send(p, interaction.Input{})
+		clickSpriteCommand(t, w, "create")
+		if enabled() || len(e.Library.Animations) != 1 {
+			t.Fatal("last deselection left create enabled")
+		}
+		click(l.Explorer.Header.Min)
+		clickAnimationControl(t, w, "play")
+		if !e.Playing {
+			t.Fatal("play did not start")
+		}
+		clickAnimationControl(t, w, "close_timeline")
+		closed := w.actorLayout()
+		if e.Playing || !closed.Strip.Empty() || !closed.Ruler.Empty() || !closed.Timeline.Track.Empty() || closed.Canvas.Viewport.Dy() <= l.Canvas.Viewport.Dy() || closed.AnimationSearch().Empty() {
+			t.Fatal("closing must stop playback, free the canvas and show the right list")
+		}
+		for i, c := range closed.View.Controls {
+			if !closed.ControlBounds(i).Empty() {
+				t.Fatal("hidden control remains interactive", c.Action)
+			}
+		}
+		for _, key := range []string{"Space", "Delete", "ArrowRight"} {
+			send(closed.Canvas.Viewport.Min, interaction.Input{Keys: []string{key}})
+		}
+		click(animationRowFor(t, closed, 0).Min)
+		if w.actorLayout().Strip.Empty() || e.Playing || !reflect.DeepEqual(e.SelectedAnimation(), &original) || w.canRestore(false) || w.hasProjectEdits() {
+			t.Fatal("reopening an animation should be view-only")
+		}
+		clickAnimationControl(t, w, "close_timeline")
+		click(w.actorCards(w.actorLayout()).card(1).Min)
+		clickSpriteCommand(t, w, "create")
+		if w.actorLayout().Strip.Empty() || len(e.Library.Animations) != 2 || e.SelectedAnimation().Frames[0].Sprite != e.Library.Sprites[1].ID {
+			t.Fatal("creating while closed should open the new animation")
+		}
+		w.restore(false)
+		if w.canRestore(false) || w.hasProjectEdits() {
+			t.Fatal("creation was not a single edit")
+		}
 	}
 }

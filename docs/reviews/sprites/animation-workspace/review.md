@@ -8,11 +8,11 @@ The [walkthrough](../../../guides/animation-workspace.md) starts from an indepen
 
 ## Timeline controls
 
-At both window sizes on Linux with Xvfb, the timeline showed all 13 square buttons above the ruler. Stepping forward selected the next frame. Play changed to Pause with a matching hover hint. The speed dial showed 2× and ½× on hover and returned to 1×. First returned to frame one. These preview actions left the saved project unchanged.
+On Linux with Xvfb at both sizes, the [empty workspace](empty.png) showed the sprite picker and the searchable right panel. Create animation stayed disabled until a pose was selected. Creating opened an eight-tick frame. The × beside timeline zoom [closed the timeline](closed.png) and gave the space back to the preview. Clicking the same animation in the right panel reopened it. Closing and reopening Walk South left the saved project unchanged.
 
 ## Sprite picker and timeline drops
 
-The Sprites tab supplies numbered poses. The status beside search previews the pending edit. The [drop handler](../../../../internal/smsengine/gui/editor/animations/drop.go) uses the center of a frame for [replacement](replace.png) and reserves its edges and the ruler for [insertion](insert.png). Dropping beyond the final frame appends. Moving existing timeline blocks still reorders them.
+The bottom Project sprites list supplies numbered poses. The status beside search previews the pending edit. The [drop handler](../../../../internal/smsengine/gui/editor/animations/drop.go) uses the center of a frame for [replacement](replace.png) and reserves its edges and the ruler for [insertion](insert.png). Dropping beyond the final frame appends. Moving existing timeline blocks still reorders them.
 
 On Linux with Xvfb at both sizes, the desktop run dragged South 0, 1 and 2 over frames two through four of Walk South, inserted the same three before frame two, undid the insertion, appended South 0 and saved. The manifest contained five eight-tick frames in order 0, 0, 1, 2, 0. Both footstep markers stayed on frames two and four. Automated tests cover nonadjacent target frames, rejected batches, offsets, undo, redo, cancellation and the frame and tick limits.
 

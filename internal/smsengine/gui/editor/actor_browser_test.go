@@ -85,11 +85,11 @@ func TestActorSearchEmptyLibraryAndNoMatches(t *testing.T) {
 	w.selectTab(shell.SpritesTab)
 	for _, kind := range []actorview.Kind{actorview.Sprite, actorview.Animation} {
 		w.actors.AnimationMode = kind == actorview.Animation
-		b := &w.actors.Browsers[kind]
+		b := w.actors.Browser(kind)
 		l := w.actorLayout()
 		b.Query = "missing"
 		c := w.actorCards(l)
-		if got := c.status(l.View, b); got != l.View.NoMatches || got == "" {
+		if got := c.status(&actorview.SpriteView, b); got != actorview.SpriteView.NoMatches || got == "" {
 			t.Fatal("missing search feedback", kind, got)
 		}
 		full := w.actors.Library
@@ -97,14 +97,14 @@ func TestActorSearchEmptyLibraryAndNoMatches(t *testing.T) {
 		for _, query := range []string{"missing", ""} {
 			b.Query = query
 			c = w.actorCards(l)
-			if got := c.status(l.View, b); got != l.View.EmptyLibrary || got == l.View.NoMatches {
+			if got := c.status(&actorview.SpriteView, b); got != actorview.SpriteView.EmptyLibrary || got == actorview.SpriteView.NoMatches {
 				t.Fatal("empty project reported failed search", kind, got)
 			}
 			for _, action := range actorview.ActorLibrary {
 				if action.Action == "create" {
 					continue
 				}
-				if hint, enabled := w.browserAction(action, c, b); enabled || hint != l.View.EmptyLibrary {
+				if hint, enabled := w.browserAction(action, c, b); enabled || hint != actorview.SpriteView.EmptyLibrary {
 					t.Fatal("empty library allowed an edit or suggested a hidden selection", kind, action.Action, hint)
 				}
 			}

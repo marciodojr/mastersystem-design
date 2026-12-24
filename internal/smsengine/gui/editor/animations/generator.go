@@ -13,7 +13,7 @@ import (
 
 func ToolBounds(l actorview.Layout, i int) image.Rectangle {
 	if i < 2 {
-		r := l.Toolbar.Left(4)
+		r := l.Toolbar.Left(len(actorview.ActorLibrary) - 1)
 		r.Max.X = r.Min.X + 86
 		return r.Add(image.Pt(90*i, 0))
 	}
@@ -70,6 +70,9 @@ func (w Editor) openGenerator() {
 		s, _ := e.Library.Sprite(f.Sprite)
 		d.Sources = append(d.Sources, s)
 	}
+	if len(d.Sources) == 0 && e.FrameSourceID == "" && e.SelectedSprite() != nil {
+		d.Sources = append(d.Sources, *e.SelectedSprite())
+	}
 	if len(d.Sources) == 0 {
 		w.Warn(fmt.Errorf("pick sprites in the bottom browser first"))
 		return
@@ -110,8 +113,7 @@ func (w Editor) apply(a actor.Animation) error {
 		a.ID = actorview.NextID("animation", func(id string) bool { _, ok := e.Library.Animation(id); return ok })
 		e.Animation = len(e.Library.Animations)
 		e.Library.Animations = append(e.Library.Animations, a)
-		e.Browsers[actorview.Animation].Query = ""
-		e.Browsers[actorview.Animation].Reveal = true
+		w.RevealAnimation()
 		w.focus(0)
 		e.Changed()
 		return nil
