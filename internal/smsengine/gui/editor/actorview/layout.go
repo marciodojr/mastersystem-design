@@ -74,14 +74,7 @@ func (l Layout) ControlBounds(i int) image.Rectangle {
 	case "source":
 		return row(0, 0, slot, 2)
 	case "browser":
-		if l.View.Kind == Sprite {
-			return l.BrowserButton(-1)
-		}
-		if !l.FramePicker {
-			return image.Rectangle{}
-		}
-		area := l.FrameActions()
-		return actorPanelButton(area.Inset(-ui.PanelPadding), ui.PanelPadding, slot, 2)
+		return l.BrowserButton(-1)
 	case "toolbar":
 		return l.Toolbar.CenteredButton(3+slot, SpriteToolbarCount)
 	case "view":
@@ -103,10 +96,6 @@ func (l Layout) ControlBounds(i int) image.Rectangle {
 
 	}
 	return image.Rectangle{}
-}
-
-func (l Layout) FrameActions() image.Rectangle {
-	return image.Rect(l.Bottom.Max.X-288, l.Bottom.Min.Y+8, l.Bottom.Max.X-10, l.Bottom.Min.Y+38)
 }
 
 // BrowserTab switches libraries within Animations without changing workspace mode.
@@ -148,7 +137,7 @@ func (l Layout) GridButton() image.Rectangle {
 
 func controlGroup(action string) string {
 	switch action {
-	case "save_sprite", "add", "replace_frame":
+	case "save_sprite":
 		return "browser"
 	case "groups", "tiles":
 		return "source"

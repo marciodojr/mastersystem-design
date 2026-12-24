@@ -26,9 +26,19 @@ The [companion sequences](../../romkit/examples/grimoires/animations/sequences.j
 
 For a simple loop, select one or more poses in the lower **Sprites** tab and click **+** on the top toolbar. The **+** in the lower **Animations** tab uses the same selection. Each numbered pose becomes one eight-tick frame, in order. For example, selecting South 0, South 1 and South 2 creates a 24-tick loop. Undo removes the entire new sequence in one step.
 
-Drag a sprite card onto the track. The green line marks the insertion boundary. Drop past the last block to append. **Add frame** always appends, using **Animation → Default** for the duration. Keep the active source visible. Drag a selected card to insert several poses in numbered order. A plain click without dragging starts a fresh selection.
+Drag any selected sprite card onto the track. The numbered poses travel together. Check the message beside **Find sprite** before releasing. A plain click without dragging starts a fresh selection.
 
-Each block spans its duration in VBlank ticks. Short blocks show less detail. Hover for the full name and hold, or zoom in. Use Ctrl-click for individual frames and Shift-click for a range. Move selected blocks together by dragging. **Replace frame** changes the selected references in timeline order, cycling the chosen poses as needed. Holds and offsets stay attached to their frames. **Frame → Duration** assigns one hold to the selection. Dragging a selected edge assigns the resulting whole-tick duration to all selected frames. Every sequence needs 1–127 frames, at least one tick per frame and at most 65,535 ticks overall.
+| Drop location | Preview and result |
+| --- | --- |
+| Block edge or ruler | A green line shows where the new frames will go. Use the ruler when the blocks are narrow. |
+| Past the last block | The green line moves to the end. Inserted and appended frames use **Animation → Default**. |
+| Center of a block | Blue outlines show which frames will receive new artwork. Their durations, offsets and events stay in place. |
+
+A multi-sprite replacement starts at the target block and continues in numbered order. To replace specific frames, select them first and drop onto any member of that selection. The editor visits the selected frames in timeline order and repeats the poses if necessary. A warning means the entire drop will be rejected, for example if three sprites target only two frames. Press Escape or release outside the track and ruler to cancel. Each successful drop takes one Undo.
+
+[See a replacement](../reviews/sprites/animation-workspace/replace.png) · [See an insertion](../reviews/sprites/animation-workspace/insert.png)
+
+Each block spans its duration in VBlank ticks. Short blocks show less detail. Hover for the full name and hold, or zoom in. Use Ctrl-click for individual frames and Shift-click for a range. Move selected blocks together by dragging. Holds and offsets stay attached to their frames. **Frame → Duration** assigns one hold to the selection. Dragging a selected edge assigns the resulting whole-tick duration to all selected frames. Every sequence needs 1–127 frames, at least one tick per frame and at most 65,535 ticks overall.
 
 | Input | Result |
 | --- | --- |

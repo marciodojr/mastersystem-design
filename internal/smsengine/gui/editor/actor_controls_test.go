@@ -54,7 +54,7 @@ func TestActorControlOrder(t *testing.T) {
 				area = l.Strip
 			case "snap", "move_pose", "select_parts":
 				area = l.Toolbar.Bounds
-			case "save_sprite", "add", "replace_frame":
+			case "save_sprite":
 				area = l.Bottom
 			case "fit", "edit":
 				area = l.Canvas.Header
@@ -138,7 +138,7 @@ func TestSpritesTabReturnsToPartAndFrame(t *testing.T) {
 		mode(0)
 		importClick(t, w, w.actorCards(layout).card(2).Min.Add(content))
 		mode(1)
-		clickAnimationControl(t, w, "add")
+		dragAnimationSource(t, w, e.FrameSourceIndex(), -1)
 		parts := func() []actor.Part { return e.Library.Sprites[1].Parts }
 		frames := func() []actor.Frame { return e.SelectedAnimation().Frames }
 		if len(frames()) != 3 || frames()[2] != (actor.Frame{Sprite: "blue-gem", Ticks: 8}) {

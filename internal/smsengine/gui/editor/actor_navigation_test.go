@@ -149,7 +149,7 @@ func TestActorNavigationHistory(t *testing.T) {
 			if e.EditRevision != rev {
 				t.Fatal("navigation changed the library")
 			}
-			clickAnimationControl(t, w, "add")
+			dragAnimationSource(t, w, e.FrameSourceIndex(), -1)
 			check := func(parts, frames int, dirty bool) {
 				t.Helper()
 				if len(e.Library.Sprites[0].Parts) != parts || len(e.Library.Animations[0].Frames) != frames || w.hasProjectEdits() != dirty {
@@ -236,7 +236,7 @@ func navigationInput(t *testing.T, w *workspace) (func(image.Point, interaction.
 	return send, click
 }
 
-// Start in Sprites, navigate each view, and leave the timeline ready for Add.
+// Start in Sprites, navigate each view, and leave the timeline ready for a sprite drop.
 func exerciseActorViews(t *testing.T, w *workspace) {
 	t.Helper()
 	send, click := navigationInput(t, w)

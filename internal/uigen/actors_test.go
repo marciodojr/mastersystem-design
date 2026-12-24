@@ -23,7 +23,7 @@ func TestActorWorkspaceConfig(t *testing.T) {
 		{"action: make_set", "action: invalid"},
 		{"action: event_name", "action: binding"},
 		{"action: generate", "action: invalid"},
-		{"action: replace_frame", "action: cycle_sprite"},
+		{"action: duration", "action: replace_frame"},
 		{"action: loop", "action: delete"},
 		{"action: hitbox", "action: invalid"},
 		{"active_label: Pause", "active_label: ''"},

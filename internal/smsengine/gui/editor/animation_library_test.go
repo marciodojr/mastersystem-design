@@ -152,7 +152,7 @@ func TestAnimationEmptyAndFilteredDelete(t *testing.T) {
 	}
 	e.Library.Sprites = []actor.Sprite{sprite}
 	clickSpriteCommand(t, w, "create")
-	clickAnimationControl(t, w, "replace_frame")
+	dragAnimationSource(t, w, 0, 0)
 	if e.SelectedAnimation().Frames[0].Sprite != sprite.ID {
 		t.Fatal("changed only pose")
 	}
@@ -232,23 +232,47 @@ func TestAnimationNameAndDependency(t *testing.T) {
 	}
 }
 
-// Enter the source browser or open the compact inspector as a user would.
+// Drag a visible source onto a frame, or past the end for an append.
+func dragAnimationSource(t *testing.T, w *workspace, source, target int) {
+	t.Helper()
+	send, click := navigationInput(t, w)
+	l := w.actorLayout()
+	if !l.FramePicker {
+		click(l.BrowserTab(true).Min)
+		l = w.actorLayout()
+	}
+	c := w.actorCards(l)
+	i := slices.Index(c.visible(&w.actors.FrameBrowser), source)
+	if i < 0 {
+		t.Fatalf("source %d is not visible", source)
+	}
+	v := l.Timeline
+	if target < 0 {
+		send(l.Ruler.Min, interaction.Input{WheelY: -300000})
+		v = w.actorLayout().Timeline
+	}
+	to := image.Pt(v.X(v.End())+2, v.Track.Min.Y+12)
+	if target >= 0 {
+		r := v.Block(target).Intersect(v.Track)
+		to = r.Min.Add(r.Size().Div(2))
+	}
+	if !to.In(v.Track) {
+		t.Fatalf("unreachable drop: %v in %v", to, v.Track)
+	}
+	send(c.card(i).Min, interaction.Input{Left: interaction.Button{Clicked: true, Down: true}})
+	send(to, interaction.Input{Left: interaction.Button{Down: true}})
+	send(to, interaction.Input{})
+}
+
 func clickAnimationControl(t *testing.T, w *workspace, action string) {
 	t.Helper()
 	send, click := navigationInput(t, w)
 	l := w.actorLayout()
-	if action == "add" || action == "replace_frame" {
-		if !l.FramePicker {
-			click(l.BrowserTab(true).Min)
-			l = w.actorLayout()
-		}
-	} else {
-		send(l.Right.Min.Add(image.Pt(12, 12)), interaction.Input{WheelY: 150})
+	send(l.Right.Min.Add(image.Pt(12, 12)), interaction.Input{WheelY: 150})
+	l = w.actorLayout()
+	if l.Panels[1].Body.Empty() {
+		click(l.Panels[1].Header.Min)
 		l = w.actorLayout()
-		if l.Panels[1].Body.Empty() {
-			click(l.Panels[1].Header.Min)
-			l = w.actorLayout()
-		}
 	}
 	for i, c := range l.View.Controls {
 		if c.Action == action {
@@ -298,11 +322,11 @@ func TestAnimationTurn(t *testing.T) {
 		frame("duration")
 		enter("3")
 		selectPose(1)
-		frame("add")
+		dragAnimationSource(t, w, 1, -1)
 		frame("duration")
 		enter("11")
 		selectPose(2)
-		frame("add")
+		dragAnimationSource(t, w, 2, -1)
 		frame("duration")
 		enter("18")
 		original := []actor.Frame{{Sprite: "player-marker", Ticks: 3}, {Sprite: "gold-coin", Ticks: 11}, {Sprite: "blue-gem", Ticks: 18}}
@@ -333,7 +357,7 @@ func TestAnimationTurn(t *testing.T) {
 		frame("earlier")
 		click(w.actorLayout().BrowserTab(true).Min)
 		click(w.actorCards(w.actorLayout()).card(1).Min)
-		frame("replace_frame")
+		dragAnimationSource(t, w, 1, 1)
 		frame("duration")
 		enter("17")
 		want := []actor.Frame{original[1], {Sprite: "gold-coin", Ticks: 17}, original[2]}
@@ -341,7 +365,7 @@ func TestAnimationTurn(t *testing.T) {
 			t.Fatal("source changed or copied timing wrong", e.SelectedAnimation())
 		}
 		click(w.actorCards(w.actorLayout()).card(2).Min)
-		frame("add")
+		dragAnimationSource(t, w, 2, -1)
 		if e.Frame != 3 || e.SelectedAnimation().Frames[3] != (actor.Frame{Sprite: "blue-gem", Ticks: 8}) {
 			t.Fatal("append from middle")
 		}
@@ -410,7 +434,8 @@ func TestAnimationTimeline(t *testing.T) {
 		before := slices.Clone(a.Frames)
 		frame := func(action string) { clickAnimationControl(t, w, action) }
 		frame("earlier")
-		frame("add")
+		dragAnimationSource(t, w, 0, -1)
+		send(w.actorLayout().Ruler.Min, interaction.Input{Keys: []string{"Home"}})
 		// Reach every block, including frames wider than the viewport.
 		for i := range a.Frames {
 			l := w.actorLayout()
@@ -447,7 +472,7 @@ func TestAnimationTimeline(t *testing.T) {
 		if e.Frame != 126 || !slices.Equal(before, e.SelectedAnimation().Frames) || w.hasProjectEdits() || w.canRestore(false) {
 			t.Fatal("navigation added history")
 		}
-		frame("add")
+		dragAnimationSource(t, w, 0, -1)
 		frame("later")
 		if !w.canRestore(true) {
 			t.Fatal("boundary consumed redo")
@@ -486,18 +511,18 @@ func TestAnimationFrameLimits(t *testing.T) {
 		}
 		w.restore(false)
 		e.SelectedAnimation().Frames[1].Ticks = 65519
-		frame("add")
+		dragAnimationSource(t, w, 0, -1)
 		if e.SelectedAnimation().Duration() != 65535 || e.Frame != 2 {
 			t.Fatal("exact tick ceiling")
 		}
-		frame("add")
+		dragAnimationSource(t, w, 0, -1)
 		w.restore(false)
 		if e.SelectedAnimation().Duration() != 65527 || w.canRestore(false) {
 			t.Fatal("over-limit append")
 		}
 		_, click := navigationInput(t, w)
 		click(w.actorCards(w.actorLayout()).card(2).Min)
-		frame("replace_frame")
+		dragAnimationSource(t, w, 2, 1)
 		if e.SelectedAnimation().Frames[1].Sprite != "blue-gem" || e.SelectedAnimation().Duration() != 65527 {
 			t.Fatal("lost timing on replacement")
 		}

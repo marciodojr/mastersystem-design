@@ -22,11 +22,7 @@ func TestDisabledFrameActionsExplainAndReject(t *testing.T) {
 		}
 		for i, button := range layout.View.Controls {
 			if button.Action == action {
-				if action == "add" || action == "replace_frame" {
-					editor.EditFrame(action, true)
-				} else {
-					editor.Handle(layout.ControlBounds(i).Min, layout, true)
-				}
+				editor.Handle(layout.ControlBounds(i).Min, layout, true)
 				if state.Dirty || state.Playing || state.Field != "" {
 					t.Fatalf("%s accepted while disabled", action)
 				}
@@ -37,24 +33,20 @@ func TestDisabledFrameActionsExplainAndReject(t *testing.T) {
 	}
 	check("play", "Create an animation")
 	state.Library.Animations = []actor.Animation{{Frames: []actor.Frame{{Sprite: "coin", Ticks: 8}}}}
-	check("add", "Select a sprite")
 	state.Library.Sprites = []actor.Sprite{{ID: "coin"}}
 	check("remove", "one frame")
 	check("earlier", "first frame")
 	check("later", "last frame")
-	check("replace_frame", "already uses")
 	a := state.SelectedAnimation()
 	a.Frames[0].Ticks = 65528
-	check("add", "8 ticks")
-	a.Frames = make([]actor.Frame, 127)
-	check("add", "127 frames")
-	a.Frames = []actor.Frame{{Sprite: "coin", Ticks: 65527}}
-	if editor.disabledReason("add") != "" {
-		t.Fatal("rejected exact duration limit")
+	layout.Timeline.Stops = []int{0, 65528}
+	// The end boundary inserts. The frame center remains available at the tick limit.
+	layout.Timeline.Scale = 1
+	if _, err := editor.planDrop(layout, image.Pt(65528, 0)); err == nil {
+		t.Fatal("insert past tick limit")
 	}
-	editor.EditFrame("add", true)
-	if !state.Dirty || len(a.Frames) != 2 || a.Duration() != 65535 || editor.disabledReason("earlier") != "" {
-		t.Fatal("could not append and enable Earlier")
+	if d, err := editor.planDrop(layout, image.Pt(30, 0)); err != nil || len(d.targets) != 1 {
+		t.Fatal("replacement rejected", err)
 	}
 }
 
@@ -84,5 +76,29 @@ func TestCreateValidatesWholeSelection(t *testing.T) {
 	editor.EditLibrary("create")
 	if got := state.SelectedAnimation(); got == nil || len(got.Frames) != actor.MaxFrames || got.Duration() != 8*actor.MaxFrames {
 		t.Fatal("failed to retry at frame limit")
+	}
+}
+
+func TestSpriteDropRulerAndStaleSelection(t *testing.T) {
+	var state actorview.State
+	w := Editor{Host: actorview.Host{State: &state}}
+	state.Library.Sprites = []actor.Sprite{{ID: "left"}, {ID: "right"}}
+	state.Library.Animations = []actor.Animation{{DefaultTicks: 6, Frames: []actor.Frame{{Sprite: "left", Ticks: 10}}}}
+	state.FrameSourceID = "right"
+	state.Track.Sources = []string{"right", "left"}
+	l := actorview.Layout{Ruler: image.Rect(0, 0, 140, 20)}
+	l.Timeline.Track = image.Rect(0, 20, 140, 60)
+	l.Timeline.Scale = 10
+	l.Timeline.Stops = []int{0, 10}
+	if _, err := w.planDrop(l, image.Pt(60, 30)); err == nil {
+		t.Fatal("two replacements cannot fit in one frame")
+	}
+	d, err := w.planDrop(l, image.Pt(60, 10))
+	if err != nil || d.at != 1 || len(d.targets) != 0 || len(d.frames) != 2 || d.frames[0].Ticks != 6 {
+		t.Fatal("ruler should insert at nearest edge using the animation default", d, err)
+	}
+	state.Track.Sources[1] = "removed"
+	if _, err := w.planDrop(l, image.Pt(100, 30)); err == nil {
+		t.Fatal("lost a source without rejecting the batch")
 	}
 }

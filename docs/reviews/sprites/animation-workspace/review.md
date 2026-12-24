@@ -6,6 +6,12 @@ The [walkthrough](../../../guides/animation-workspace.md) starts from an indepen
 
 ![Editor with a four-frame walk and two footstep markers](workspace-1160.png)
 
+## Sprite picker and timeline drops
+
+The Sprites tab supplies numbered poses. The status beside search previews the pending edit. The [drop handler](../../../../internal/smsengine/gui/editor/animations/drop.go) uses the center of a frame for [replacement](replace.png) and reserves its edges and the ruler for [insertion](insert.png). Dropping beyond the final frame appends. Moving existing timeline blocks still reorders them.
+
+On Linux with Xvfb at both sizes, the desktop run dragged South 0, 1 and 2 over frames two through four of Walk South, inserted the same three before frame two, undid the insertion, appended South 0 and saved. The manifest contained five eight-tick frames in order 0, 0, 1, 2, 0. Both footstep markers stayed on frames two and four. Automated tests cover nonadjacent target frames, rejected batches, offsets, undo, redo, cancellation and the frame and tick limits.
+
 ## How edits reach the project
 
 The [workspace YAML](../../../../internal/smsengine/gui/editor/animations/ui/workspace.yaml) imports the existing actor library actions and declares its inspector and keys. The UI generator checks action groups and emits the actor view and shortcut registry. The [layout](../../../../internal/smsengine/gui/editor/actorview/layout.go) keeps the transport and track outside the inspector clip. The compact layout retains frame duration and offsets, with the current pose in the preview footer.

@@ -331,3 +331,67 @@ func TestAnimationLegacyProject(t *testing.T) {
 	}
 	check()
 }
+
+func TestAnimationSpriteDrops(t *testing.T) {
+	for _, size := range []image.Point{{848, 620}, {1160, 820}} {
+		w := animationWorkspace(t, size)
+		e := &w.actors
+		send, click := navigationInput(t, w)
+		a := e.SelectedAnimation()
+		a.Frames = []actor.Frame{{Sprite: "gold-coin", Ticks: 5, X: -3}, {Sprite: "gold-coin", Ticks: 7, Y: 4}, {Sprite: "gold-coin", Ticks: 8}}
+		a.Events = []actor.Event{{Name: "swing", Frame: 2}, {Name: "hit", Tick: 9}}
+		original := a.Clone()
+		click(w.actorLayout().BrowserTab(true).Min)
+		l := w.actorLayout()
+		cards := w.actorCards(l)
+		click(cards.card(2).Min)
+		send(cards.card(0).Min, interaction.Input{Primary: true, Left: interaction.Button{Clicked: true, Down: true}})
+		send(cards.card(0).Min, interaction.Input{})
+		dragAnimationSource(t, w, 2, 2)
+		if !slices.Equal(a.Frames, original.Frames) || w.canRestore(false) {
+			t.Fatal("partial replacement when two sprites cannot fit")
+		}
+		dragAnimationSource(t, w, 2, 0)
+		want := slices.Clone(original.Frames)
+		want[0].Sprite = "blue-gem"
+		want[1].Sprite = "player-marker"
+		if !slices.Equal(a.Frames, want) || !slices.Equal(a.Events, original.Events) {
+			t.Fatal("replacement changed timing, offsets or events", a)
+		}
+		w.restore(false)
+		if !slices.Equal(e.SelectedAnimation().Frames, original.Frames) || w.canRestore(false) {
+			t.Fatal("undo batch")
+		}
+		w.restore(true)
+		if !slices.Equal(e.SelectedAnimation().Frames, want) {
+			t.Fatal("redo batch")
+		}
+
+		// One sprite fills a non-contiguous target selection without changing its gaps.
+		click(l.Timeline.Block(0).Min)
+		send(l.Timeline.Block(2).Min, interaction.Input{Primary: true, Left: interaction.Button{Down: true, Clicked: true}})
+		send(l.Timeline.Block(2).Min, interaction.Input{})
+		click(cards.card(3).Min)
+		dragAnimationSource(t, w, 3, 2)
+		want[0].Sprite = e.Library.Sprites[3].ID
+		want[2].Sprite = e.Library.Sprites[3].ID
+		if !slices.Equal(e.SelectedAnimation().Frames, want) {
+			t.Fatal("selection replacement", e.SelectedAnimation())
+		}
+		revision := e.EditRevision
+		for _, cancel := range []bool{false, true} {
+			send(cards.card(2).Min, interaction.Input{Left: interaction.Button{Down: true, Clicked: true}})
+			to := l.Timeline.Block(1).Min.Add(image.Pt(45, 8))
+			send(to, interaction.Input{Left: interaction.Button{Down: true}})
+			if cancel {
+				send(to, interaction.Input{Left: interaction.Button{Down: true}, Keys: []string{"Escape"}})
+			} else {
+				to = l.Canvas.Viewport.Min
+			}
+			send(to, interaction.Input{})
+			if e.EditRevision != revision || !slices.Equal(e.SelectedAnimation().Frames, want) {
+				t.Fatal("cancel changed sequence")
+			}
+		}
+	}
+}

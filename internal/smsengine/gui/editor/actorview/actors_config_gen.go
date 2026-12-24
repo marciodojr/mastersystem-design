@@ -87,8 +87,6 @@ var AnimationView = Definition{Kind: Animation,
 		{Action: "offset", Label: "Offset", ActiveLabel: "", Hint: "Set x,y for all selected frames"},
 		{Action: "reset", Label: "Reset", ActiveLabel: "", Hint: "Reset frame offsets"},
 		{Action: "duration", Label: "Duration", ActiveLabel: "", Hint: "Edit how long the selected frame lasts"},
-		{Action: "add", Label: "Add frame", ActiveLabel: "", Hint: "Append {sprite} as an 8-tick frame"},
-		{Action: "replace_frame", Label: "Replace frame {frame}", ActiveLabel: "", Hint: "Use {sprite} in frame {frame} and keep its duration"},
 	},
 }
 

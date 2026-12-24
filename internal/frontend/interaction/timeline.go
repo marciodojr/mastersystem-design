@@ -32,6 +32,26 @@ func (t Timeline) Insert(x int) int {
 	}
 	return i
 }
+
+// Drop reserves each block's edges for insertion and its center for replacement.
+// Even at the smallest scales a boundary stays available for insertion.
+func (t Timeline) Drop(x int) (index int, replace bool) {
+	i := t.Hit(x)
+	if i+1 == len(t.Stops) {
+		return i, false
+	}
+	b := t.Block(i)
+	edge := min(20, max(1, b.Dx()/4))
+	switch {
+	case x < b.Min.X+edge:
+		return i, false
+	case x >= b.Max.X-edge:
+		return i + 1, false
+	default:
+		return i, true
+	}
+}
+
 func (t Timeline) Reveal(i int) int {
 	b := t.Block(i)
 	return min(t.Limit(), max(0, t.Scroll+min(b.Min.X-t.Track.Min.X, max(0, b.Max.X-t.Track.Max.X))))

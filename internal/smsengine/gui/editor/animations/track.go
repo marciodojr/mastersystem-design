@@ -282,14 +282,6 @@ func (w Editor) command(action string) {
 		e.Field = "frame duration"
 		e.Input = fmt.Sprint(a.Frames[e.Frame].Ticks)
 		e.Playing = false
-	case "add":
-		w.splice(nil, len(a.Frames), w.Sources())
-	case "replace_frame":
-		sources := w.Sources()
-		j := 0
-		if len(sources) > 0 {
-			w.modify(func(f *actor.Frame) { f.Sprite = sources[j%len(sources)].Sprite; j++ })
-		}
 	case "offset", "anchor", "default", "reset":
 		w.property(action)
 	case "closer", "farther":
@@ -338,6 +330,10 @@ func (w Editor) TrackInput(l actorview.Layout, p image.Point) bool {
 			}
 		}
 		switch d.Kind {
+		case "source":
+			if d.Moved {
+				e.Playing = false
+			}
 		case "event":
 			d.Target = v.Tick(p.X)
 			if a.Events[d.Index].Frame > 0 {
@@ -372,7 +368,7 @@ func (w Editor) TrackInput(l actorview.Layout, p image.Point) bool {
 			} else if p.In(v.Track) || p.In(l.Ruler) {
 				switch kind {
 				case "source":
-					w.splice(nil, d.Target, w.Sources())
+					w.dropSprites(l, p)
 				case "move":
 					items := w.selected()
 					var frames []actor.Frame
@@ -501,7 +497,9 @@ func (w Editor) drawTrack(screen *ebiten.Image, l actorview.Layout) {
 				w.Label(clip, fmt.Sprintf("%d t", f.Ticks), b.Max.X+4, b.Min.Y+24, theme.SecondaryText)
 			}
 		}
-		ui.Hint(clip, r, fmt.Sprintf("%d · %s · %d ticks · Drag edge to resize", i+1, sp.Name, f.Ticks))
+		if t.Drag.Kind == "" {
+			ui.Hint(clip, r, fmt.Sprintf("%d · %s · %d ticks · Drag edge to resize", i+1, sp.Name, f.Ticks))
+		}
 	}
 	tick := int(e.PreviewTicks)
 	if tick == 0 && !e.Playing {
@@ -509,7 +507,10 @@ func (w Editor) drawTrack(screen *ebiten.Image, l actorview.Layout) {
 	}
 	theme.DrawPlayhead(clip, v, l.Ruler.Min.Y, tick)
 	d := t.Drag
-	if d.Moved && d.Kind != "" && d.Kind != "seek" && d.Kind != "align" && d.Kind != "event" {
+	if d.Moved && d.Kind == "source" {
+		w.drawSpriteDrop(clip, l, d.Start.Add(d.Delta))
+	}
+	if d.Moved && (d.Kind == "move" || d.Kind == "resize") {
 		x := v.X(v.Stops[min(d.Target, len(v.Stops)-1)])
 		if d.Kind == "resize" {
 			x = v.X(v.Stops[d.Index] + d.Target)

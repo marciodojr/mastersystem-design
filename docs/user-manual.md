@@ -165,7 +165,7 @@ In **Map → Select**, drag a selection or use the arrow keys to move it. You ca
 
 In **Map → Select**, click a cell. Under **Transforms → Tiles in place**, click a flip, rotation or **Reset** button to change its orientation. Hovering leaves the canvas unchanged. Scroll to **Tile attributes** to edit the palette and priority. The highlighted buttons show its palette and priority. Choose a named game slot or a priority value, then click **Apply attributes** and **Save**. For multiple cells, **Keep** preserves each cell’s existing value for that row. [Map layers and selection](guides/smsengine-workspace.md#work-with-map-layers)
 
-In **Sprites**, choose **Sprites** or **Animations** on the left. The browser below the canvas lists project assets. In Animations it also lets you choose artwork for a frame. Returning from another tab reveals the selected card if it matches the search. Sprites and Animations keep separate pan and zoom settings but share Undo and Redo. Leaving Animations pauses playback. Hover over **Add frame** to check which sprite will be added.
+In **Sprites**, choose **Sprites** or **Animations** on the left. The browser below the canvas lists project assets. In Animations it also lets you choose artwork for a frame. Returning from another tab reveals the selected card if it matches the search. Sprites and Animations keep separate pan and zoom settings but share Undo and Redo. Leaving Animations pauses playback. While dragging a sprite, check the message beside **Find sprite** to see what releasing it will do.
 
 Type part of a name in **Find sprite** to filter the cards. **Enter** keeps the filter. Click a card to change the sprite on the canvas. **No sprites yet** means the project has no poses. If you see **No matching sprites**, click the field and press **Esc** to clear the search and reveal the current sprite.
 
@@ -181,7 +181,7 @@ In **Animations**, use **Find animation** on the left to filter the tree by set,
 
 Choose **Sprites** in the bottom browser to search for poses without changing your open sprite document. Shift-click a range or Ctrl-click individual sprites. The numbers show their order. Click **+** to create a looping animation with one eight-tick frame per selected pose in numbered order. Use **Generate** to customize the timing or pattern. For a walk, select three poses in order, choose **Templates**, cycle to Walk and check the four-frame preview.
 
-- Drag cards to the green insertion line on the timeline or use **Add frame** to append. Select blocks and use **Replace frame** to change artwork while keeping holds and offsets.
+- Drag sprite cards to a block edge to insert, or past the last block to append. A green line marks the insertion point. Drop on a block’s center to replace artwork in the blue outlines. Durations, offsets and events stay in place.
 - Drag a block to move it or drag its right edge to change the hold in whole ticks. Shift-click selects a range. Use **Frame** to change duration and offsets together for the selection. **Del** keeps at least one frame.
 - Press Space to play or pause. Drag the ruler to scrub. **Loop** changes playback in the game. Speed, **Onion** and **Parts** are preview settings.
 - Click below a block to add a tick event or Shift-click for a frame event. Events are saved for editing and do not trigger gameplay. Scroll the right panel to **SMS inspector** for frame and sequence warnings. Other objects in the scene also consume sprite slots.

@@ -25,8 +25,6 @@ controls:
   - {action: offset, label: "Offset", hint: "Set x,y for all selected frames"}
   - {action: reset, label: "Reset", hint: "Reset frame offsets"}
   - {action: duration, label: Duration, hint: "Edit how long the selected frame lasts"}
-  - {action: add, label: Add frame, hint: "Append {sprite} as an 8-tick frame"}
-  - {action: replace_frame, label: "Replace frame {frame}", hint: "Use {sprite} in frame {frame} and keep its duration"}
 tools:
   - {action: templates, label: "Templates", hint: "Generate from a preset or a saved sequence"}
   - {action: sets, label: "Sets", hint: "Manage sets and synchronize timing"}

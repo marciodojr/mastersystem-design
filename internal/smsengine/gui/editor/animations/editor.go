@@ -5,7 +5,6 @@ import (
 	"image"
 	"slices"
 	"strconv"
-	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
@@ -83,55 +82,8 @@ func (w Editor) Handle(cursor image.Point, l actorview.Layout, clicked bool) {
 		return
 	}
 	action := l.ActionAt(cursor)
-	if action == "add" || action == "replace_frame" {
-		return
-	}
 	if w.disabledReason(action) == "" {
 		w.command(action)
-	}
-}
-
-// The picker only supplies a visible sprite. Its selection is separate from the edited row.
-func (w Editor) frameActionReason(action string, visible bool) string {
-	if !visible && w.State.SelectedAnimation() != nil {
-		return "Select a visible sprite first"
-	}
-	return w.disabledReason(action)
-}
-
-func (w Editor) EditFrame(action string, visible bool) {
-	if w.frameActionReason(action, visible) != "" {
-		return
-	}
-	w.command(action)
-}
-
-func (w Editor) DrawFrameActions(screen *ebiten.Image, layout actorview.Layout, visible bool) {
-	e := w.State
-	frame := ""
-	if e.SelectedAnimation() != nil {
-		frame = strconv.Itoa(e.Frame + 1)
-	}
-	for i, button := range layout.View.Controls {
-		if button.Action != "add" && button.Action != "replace_frame" {
-			continue
-		}
-		label := strings.TrimSpace(strings.ReplaceAll(button.Label, "{frame}", frame))
-		reason := w.frameActionReason(button.Action, visible)
-		hint := label + " · " + reason
-		if reason == "" {
-			hint = strings.NewReplacer("{frame}", frame, "{sprite}", e.FrameSource().Name).Replace(button.Hint)
-		}
-		if button.Action == "add" && reason == "" {
-			hint = fmt.Sprintf("Append %s · %d ticks each", actorview.Count(len(w.Sources()), "sprite"), w.defaultTicks())
-			if len(w.Sources()) == 1 {
-				hint = fmt.Sprintf("Append %s · %d ticks", e.FrameSource().Name, w.defaultTicks())
-			}
-		}
-		if a := e.SelectedAnimation(); a != nil && button.Action == "replace_frame" && len(w.selected()) > 1 {
-			label = fmt.Sprintf("Replace %d frames", len(w.selected()))
-		}
-		w.DrawControl(screen, layout.ControlBounds(i), label, hint, false, reason == "")
 	}
 }
 
@@ -212,9 +164,6 @@ func (w Editor) Render(screen, canvas *ebiten.Image, layout actorview.Layout) {
 		}
 	}
 	for i, button := range layout.View.Controls {
-		if button.Action == "add" || button.Action == "replace_frame" {
-			continue
-		}
 		label := button.Label
 		if button.Action == "play" && e.Playing {
 			label = button.ActiveLabel
@@ -282,15 +231,6 @@ func (w Editor) disabledReason(action string) string {
 		return "Create an animation first"
 	}
 	switch action {
-	case "add":
-		switch {
-		case len(w.Sources()) == 0:
-			return "Select a sprite first"
-		case len(a.Frames)+len(w.Sources()) > actor.MaxFrames:
-			return "An animation can have at most 127 frames"
-		case int(a.Duration())+int(w.defaultTicks())*len(w.Sources()) > actor.MaxTicks:
-			return fmt.Sprintf("Shorten the animation to make room for %d ticks", int(w.defaultTicks())*len(w.Sources()))
-		}
 	case "remove":
 		if len(a.Frames) <= len(w.selected()) {
 			return "Keep at least one frame"
@@ -302,14 +242,6 @@ func (w Editor) disabledReason(action string) string {
 	case "later":
 		if slices.Max(w.selected())+1 >= len(a.Frames) {
 			return "Already the last frame"
-		}
-	case "replace_frame":
-		sprite := e.FrameSource()
-		if sprite == nil || len(w.Sources()) == 0 {
-			return "Select a sprite first"
-		}
-		if len(w.selected()) == 1 && a.Frames[e.Frame].Sprite == w.Sources()[0].Sprite {
-			return "This frame already uses " + sprite.Name
 		}
 	}
 	return ""

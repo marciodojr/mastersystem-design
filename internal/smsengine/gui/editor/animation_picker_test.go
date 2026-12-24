@@ -25,7 +25,8 @@ func TestAnimationPicker(t *testing.T) {
 			b.Field.SelectAll(b.Query)
 			send(at, interaction.Input{Text: []rune(query)})
 		}
-		frame := func(action string) { clickAnimationControl(t, w, action) }
+		// The former button area is informational even with an active selection.
+		clickStatus := func() { click(w.actorLayout().Bottom.Max.Sub(image.Pt(90, 88))) }
 		e.SelectedAnimation().Frames[0].Ticks = 12
 		original := slices.Clone(e.SelectedAnimation().Frames)
 		active := w.spriteTabs.active
@@ -34,11 +35,9 @@ func TestAnimationPicker(t *testing.T) {
 		search("spin")
 		tab(true)
 		search("missing")
-		frame("add")
-		frame("replace_frame")
+		clickStatus()
 		search("gEm")
-		frame("add")
-		frame("replace_frame")
+		clickStatus()
 		if !e.Playing || e.PreviewTicks >= e.SelectedAnimation().Duration() || !slices.Equal(e.SelectedAnimation().Frames, original) || w.hasUnsavedChanges() || w.canRestore(false) {
 			t.Fatal("filtering or a hidden source edited the project or reset playback")
 		}
@@ -55,8 +54,8 @@ func TestAnimationPicker(t *testing.T) {
 			t.Fatal("lost sprite query")
 		}
 		clickAnimationControl(t, w, "restart")
-		frame("replace_frame")
-		frame("replace_frame")
+		dragAnimationSource(t, w, 2, 0)
+		dragAnimationSource(t, w, 2, 0)
 		replaced := slices.Clone(original)
 		replaced[0].Sprite = "blue-gem"
 		if e.Playing || e.PreviewTicks != 0 || !slices.Equal(e.SelectedAnimation().Frames, replaced) || e.Frame != 0 {
@@ -67,7 +66,7 @@ func TestAnimationPicker(t *testing.T) {
 			t.Fatal("replacement was not one edit")
 		}
 		w.restore(true)
-		frame("add")
+		dragAnimationSource(t, w, 2, -1)
 		want := append(slices.Clone(replaced), actor.Frame{Sprite: "blue-gem", Ticks: 8})
 		if e.Frame != 2 || !slices.Equal(e.SelectedAnimation().Frames, want) || e.FrameBrowser.Query != "gEm" {
 			t.Fatal("append lost selection, filter or frames")
@@ -121,12 +120,12 @@ func TestAnimationPickerScrollAndIdentity(t *testing.T) {
 		t.Fatal("wrong duplicate or scroll position")
 	}
 	send(cards().card(0).Min, interaction.Input{WheelY: 4})
-	clickAnimationControl(t, w, "add")
+	click(w.actorLayout().Bottom.Min.Add(image.Pt(680, 20)))
 	if w.canRestore(false) {
 		t.Fatal("added an offscreen source")
 	}
 	send(cards().card(0).Min, interaction.Input{WheelY: -4})
-	clickAnimationControl(t, w, "replace_frame")
+	dragAnimationSource(t, w, len(e.Library.Sprites)-1, 0)
 	if e.SelectedAnimation().Frames[0].Sprite != "second-coin" {
 		t.Fatal("picked by name instead of ID")
 	}
@@ -136,8 +135,7 @@ func TestAnimationPickerScrollAndIdentity(t *testing.T) {
 		t.Fatal("index shift retargeted source")
 	}
 	e.Library.Sprites = e.Library.Sprites[:len(e.Library.Sprites)-1]
-	clickAnimationControl(t, w, "add")
-	clickAnimationControl(t, w, "replace_frame")
+	click(w.actorLayout().Bottom.Min.Add(image.Pt(680, 20)))
 	if w.hasProjectEdits() || w.canRestore(false) || e.FrameSource() != nil {
 		t.Fatal("missing source silently retargeted")
 	}

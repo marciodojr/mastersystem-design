@@ -47,6 +47,9 @@ func (w *workspace) actorCards(l actorview.Layout) actorCards {
 	if e.AnimationMode {
 		c.search.Min.X = l.BrowserTab(true).Max.X + ui.PanelButtonGap
 		c.search.Max.X = c.search.Min.X + 190
+		if l.FramePicker {
+			c.search.Max.X += min(100, max(0, r.Dx()-840)/3)
+		}
 	}
 	c.cols = max(1, c.area.Dx()/178)
 	c.rows = max(1, (c.area.Dy()+5)/cardStride)
@@ -233,7 +236,6 @@ func (w *workspace) clickCards(point image.Point, l actorview.Layout) {
 		return
 	}
 	if l.FramePicker {
-		w.animationEditor().EditFrame(l.ActionAt(point), slices.Contains(c.visible(b), c.selected))
 		return
 	}
 	if !e.AnimationMode && l.ActionAt(point) == "save_sprite" {
@@ -339,8 +341,7 @@ func (w *workspace) drawActorBrowser(screen *ebiten.Image, l actorview.Layout) {
 		}
 	}
 	if l.FramePicker {
-		right = l.FrameActions().Min.X
-		w.animationEditor().DrawFrameActions(screen, l, slices.Contains(items, c.selected))
+		right = r.Max.X - 8
 	} else {
 		for i, button := range actorview.ActorLibrary {
 			bounds := actorListAction(l, i)
@@ -359,8 +360,9 @@ func (w *workspace) drawActorBrowser(screen *ebiten.Image, l actorview.Layout) {
 	if l.FramePicker && c.total > 0 {
 		if len(items) == 0 {
 			label = "No matches"
-		} else if !slices.Contains(items, c.selected) {
-			label = "Pick a sprite"
+		} else {
+			label = w.animationEditor().PickerStatus(l, label)
+			hint = label
 		}
 	}
 	theme.DrawCaption(screen, face, status, ui.ShortLabel(&text.GoTextFace{Source: face, Size: ui.DropdownFontSize}, label, status.Dx()))
