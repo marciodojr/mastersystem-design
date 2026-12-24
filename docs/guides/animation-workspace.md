@@ -24,6 +24,8 @@ The [companion sequences](../../romkit/examples/grimoires/animations/sequences.j
 
 ## Work on the timeline
 
+For a simple loop, select one or more poses in the lower **Sprites** tab and click **+** on the top toolbar. The **+** in the lower **Animations** tab uses the same selection. Each numbered pose becomes one eight-tick frame, in order. For example, selecting South 0, South 1 and South 2 creates a 24-tick loop. Undo removes the entire new sequence in one step.
+
 Drag a sprite card onto the track. The green line marks the insertion boundary. Drop past the last block to append. **Add frame** always appends, using **Animation → Default** for the duration. Keep the active source visible. Drag a selected card to insert several poses in numbered order. A plain click without dragging starts a fresh selection.
 
 Each block spans its duration in VBlank ticks. Short blocks show less detail. Hover for the full name and hold, or zoom in. Use Ctrl-click for individual frames and Shift-click for a range. Move selected blocks together by dragging. **Replace frame** changes the selected references in timeline order, cycling the chosen poses as needed. Holds and offsets stay attached to their frames. **Frame → Duration** assigns one hold to the selection. Dragging a selected edge assigns the resulting whole-tick duration to all selected frames. Every sequence needs 1–127 frames, at least one tick per frame and at most 65,535 ticks overall.

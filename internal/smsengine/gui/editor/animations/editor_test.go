@@ -2,6 +2,7 @@ package animations
 
 import (
 	"image"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -54,5 +55,34 @@ func TestDisabledFrameActionsExplainAndReject(t *testing.T) {
 	editor.EditFrame("add", true)
 	if !state.Dirty || len(a.Frames) != 2 || a.Duration() != 65535 || editor.disabledReason("earlier") != "" {
 		t.Fatal("could not append and enable Earlier")
+	}
+}
+
+func TestCreateValidatesWholeSelection(t *testing.T) {
+	var state actorview.State
+	var warning error
+	editor := Editor{Host: actorview.Host{State: &state, Warn: func(err error) { warning = err }}}
+	for i := range actor.MaxFrames + 1 {
+		id := strconv.Itoa(i)
+		state.Library.Sprites = append(state.Library.Sprites, actor.Sprite{ID: id})
+		state.Track.Sources = append(state.Track.Sources, id)
+	}
+	state.FrameSourceID = state.Track.Sources[0]
+	reject := func() {
+		t.Helper()
+		warning = nil
+		editor.EditLibrary("create")
+		if warning == nil || state.Dirty || len(state.Library.Animations) != 0 {
+			t.Fatal("invalid selection accepted")
+		}
+	}
+	reject()
+	state.Track.Sources = state.Track.Sources[:actor.MaxFrames]
+	state.Track.Sources[1] = "deleted"
+	reject()
+	state.Track.Sources[1] = "1"
+	editor.EditLibrary("create")
+	if got := state.SelectedAnimation(); got == nil || len(got.Frames) != actor.MaxFrames || got.Duration() != 8*actor.MaxFrames {
+		t.Fatal("failed to retry at frame limit")
 	}
 }

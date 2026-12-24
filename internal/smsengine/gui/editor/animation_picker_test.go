@@ -142,3 +142,66 @@ func TestAnimationPickerScrollAndIdentity(t *testing.T) {
 		t.Fatal("missing source silently retargeted")
 	}
 }
+
+func TestAnimationCreateFromSelection(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		size    image.Point
+		order   []int
+		toolbar bool
+	}{
+		{"toolbar range", image.Pt(848, 620), []int{0, 1, 2}, true},
+		{"browser ordered picks", image.Pt(1160, 820), []int{2, 0, 1}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			w := animationWorkspace(t, tc.size)
+			e := &w.actors
+			send, click := navigationInput(t, w)
+			click(w.actorLayout().BrowserTab(true).Min)
+			cards := w.actorCards(w.actorLayout())
+			var want []actor.Frame
+			for _, i := range tc.order {
+				want = append(want, actor.Frame{Sprite: e.Library.Sprites[i].ID, Ticks: 8})
+			}
+			click(cards.card(tc.order[0]).Min)
+			pick := func(i int, shift bool) {
+				at := cards.card(i).Min
+				send(at, interaction.Input{Shift: shift, Primary: !shift, Left: interaction.Button{Clicked: true, Down: true}})
+				send(at, interaction.Input{})
+			}
+			if tc.toolbar {
+				pick(2, true)
+				for i, b := range actorview.ActorLibrary {
+					if b.Action == "create" {
+						click(w.actorLayout().Toolbar.Left(i).Min)
+					}
+				}
+			} else {
+				pick(0, false)
+				pick(1, false)
+				click(w.actorLayout().BrowserTab(false).Min)
+				clickSpriteCommand(t, w, "create")
+			}
+			if got := e.SelectedAnimation(); len(e.Library.Animations) != 2 || !got.Loop || !slices.Equal(got.Frames, want) || e.Frame != 0 {
+				t.Fatalf("created %+v, want %v", got, want)
+			}
+			w.restore(false)
+			if len(e.Library.Animations) != 1 || w.canRestore(false) {
+				t.Fatal("creation should undo in one step")
+			}
+			w.restore(true)
+			if !slices.Equal(e.SelectedAnimation().Frames, want) {
+				t.Fatal("redo lost frame order")
+			}
+			if err := w.save(); err != nil {
+				t.Fatal(err)
+			}
+			if err := w.open(w.project.Root); err != nil {
+				t.Fatal(err)
+			}
+			if !slices.Equal(e.Library.Animations[1].Frames, want) {
+				t.Fatal("reopen lost frame order")
+			}
+		})
+	}
+}

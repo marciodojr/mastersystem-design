@@ -13,6 +13,19 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/actorview"
 )
 
+// NewAnimation prepares the same ordered selection for both Create buttons.
+// A new sequence starts with eight-tick holds regardless of the current timeline.
+func (w Editor) NewAnimation() (actor.Animation, error) {
+	entry := actor.Animation{Name: "New animation", Loop: true, Frames: w.sourceFrames(8)}
+	if len(entry.Frames) == 0 {
+		if len(w.State.Library.Sprites) == 0 {
+			return entry, fmt.Errorf("Create a sprite first")
+		}
+		return entry, fmt.Errorf("Choose a sprite in the Sprites tab first")
+	}
+	return entry, entry.CheckSequence()
+}
+
 func (w Editor) EditLibrary(action string) {
 	e := w.State
 	a := e.SelectedAnimation()
@@ -26,12 +39,12 @@ func (w Editor) EditLibrary(action string) {
 			entry = a.Clone()
 			entry.Name += " copy"
 		} else {
-			sprite := e.FrameSource()
-			if sprite == nil {
-				w.Warn(fmt.Errorf("select a sprite before adding an animation"))
+			var err error
+			entry, err = w.NewAnimation()
+			if err != nil {
+				w.Warn(err)
 				return
 			}
-			entry = actor.Animation{Name: "New animation", Loop: true, Frames: []actor.Frame{{Sprite: sprite.ID, Ticks: 8}}}
 		}
 		entry.ID = actorview.NextID("animation", func(id string) bool { _, ok := e.Library.Animation(id); return ok })
 		e.Library.Animations = append(e.Library.Animations, entry)

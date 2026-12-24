@@ -179,7 +179,7 @@ Hover over a shortened sprite name to see it in full. Select the card and click 
 
 In **Animations**, use **Find animation** on the left to filter the tree by set, direction or name. Select a sequence to copy, rename or delete it with the top toolbar. If an entity uses it, change that reference before deleting. **Sets** organizes related sequences and can synchronize timing across members of equal length.
 
-Choose **Sprites** in the bottom browser to search for poses without changing your open sprite document. Shift-click a range or Ctrl-click individual sprites. The numbers show their order. Click **+** for a single starting pose or **Generate** for a sequence. For a walk, select three poses in order, choose **Templates**, cycle to Walk and check the four-frame preview.
+Choose **Sprites** in the bottom browser to search for poses without changing your open sprite document. Shift-click a range or Ctrl-click individual sprites. The numbers show their order. Click **+** to create a looping animation with one eight-tick frame per selected pose in numbered order. Use **Generate** to customize the timing or pattern. For a walk, select three poses in order, choose **Templates**, cycle to Walk and check the four-frame preview.
 
 - Drag cards to the green insertion line on the timeline or use **Add frame** to append. Select blocks and use **Replace frame** to change artwork while keeping holds and offsets.
 - Drag a block to move it or drag its right edge to change the hold in whole ticks. Shift-click selects a range. Use **Frame** to change duration and offsets together for the selection. **Del** keeps at least one frame.

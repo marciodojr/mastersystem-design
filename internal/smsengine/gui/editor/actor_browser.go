@@ -124,14 +124,14 @@ func (w *workspace) browserAction(button actorview.Control, c actorCards, b *act
 	}
 	if action == "create" {
 		if e.AnimationMode {
-			sprite := e.FrameSource()
-			if sprite == nil {
-				if len(e.Library.Sprites) > 0 {
-					return "Choose a sprite in the Sprites tab first", false
-				}
-				return "Create a sprite first", false
+			entry, err := w.animationEditor().NewAnimation()
+			if err != nil {
+				return err.Error(), false
 			}
-			return "Create animation from " + sprite.Name, true
+			if n := len(entry.Frames); n > 1 {
+				return fmt.Sprintf("Create animation from %d sprites in selection order", n), true
+			}
+			return "Create animation from " + e.FrameSource().Name, true
 		}
 		if !w.spriteSource.Groups {
 			if err := w.spriteEditor().TileAvailability(); err != nil {

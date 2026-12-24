@@ -132,6 +132,10 @@ func (w Editor) PickSprite(i int, p image.Point) {
 }
 
 func (w Editor) Sources() []actor.Frame {
+	return w.sourceFrames(w.defaultTicks())
+}
+
+func (w Editor) sourceFrames(ticks uint16) []actor.Frame {
 	e := w.State
 	ids := e.Track.Sources
 	if len(ids) == 0 || !slices.Contains(ids, e.FrameSourceID) {
@@ -141,12 +145,12 @@ func (w Editor) Sources() []actor.Frame {
 			return nil
 		}
 	}
-	var out []actor.Frame
+	out := make([]actor.Frame, 0, len(ids))
 	for _, id := range ids {
 		if _, ok := e.Library.Sprite(id); !ok {
 			return nil
 		}
-		out = append(out, actor.Frame{Sprite: id, Ticks: w.defaultTicks()})
+		out = append(out, actor.Frame{Sprite: id, Ticks: ticks})
 	}
 	return out
 }
