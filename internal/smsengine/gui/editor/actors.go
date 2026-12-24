@@ -427,7 +427,7 @@ func (w *workspace) drawActors(screen *ebiten.Image) {
 				status = fmt.Sprintf("Tick %d · F%d · %s", e.PreviewTicks, e.Frame+1, w.Short(shown.Name, layout.Canvas.Status.Dx()-132))
 			}
 		} else {
-			status = "Select sprites below, then click Create animation"
+			status = "Select sprites below, then click + to create an animation"
 			if e.Track.Closed {
 				status = "Open an animation on the right or create one below"
 			}

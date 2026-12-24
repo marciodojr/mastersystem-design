@@ -396,3 +396,33 @@ func TestAnimationSpriteDrops(t *testing.T) {
 		}
 	}
 }
+
+func TestAnimationToolbarLayout(t *testing.T) {
+	for _, size := range []image.Point{{848, 620}, {1160, 820}} {
+		w := animationWorkspace(t, size)
+		l := w.actorLayout()
+		origin := w.ContentBounds().Min
+		buttons := []image.Rectangle{w.historyBounds(false).Sub(origin), w.historyBounds(true).Sub(origin), l.GridButton()}
+		for i, c := range actorview.ActorLibrary {
+			r := l.BrowserButton(i)
+			if c.Action == "create" {
+				if !r.In(l.Bottom) || r.Size() != ui.IconOnly.Size() || c.Icon != "New" || r.Overlaps(w.actorCards(l).search) {
+					t.Fatalf("%v: invalid Create animation icon at %v", size, r)
+				}
+				continue
+			}
+			buttons = append(buttons, r)
+		}
+		for i, c := range l.View.Tools {
+			if c.Icon == "" || c.Hint == "" {
+				t.Fatalf("missing icon or hint for %s", c.Action)
+			}
+			buttons = append(buttons, animations.ToolBounds(l, i))
+		}
+		for i, r := range buttons {
+			if r != l.Toolbar.CenteredButton(i, len(buttons)) || r.Size() != ui.IconOnly.Size() || !r.In(l.Toolbar.Bounds) {
+				t.Fatalf("%v: toolbar button %d misplaced at %v", size, i, r)
+			}
+		}
+	}
+}

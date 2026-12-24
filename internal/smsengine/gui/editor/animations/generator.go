@@ -12,14 +12,8 @@ import (
 )
 
 func ToolBounds(l actorview.Layout, i int) image.Rectangle {
-	if i < 2 {
-		r := l.Toolbar.Left(len(actorview.ActorLibrary) - 1)
-		r.Max.X = r.Min.X + 86
-		return r.Add(image.Pt(90*i, 0))
-	}
-	r := l.Toolbar.Right(0)
-	r.Min.X = r.Max.X - 76
-	return r.Sub(image.Pt((len(l.View.Tools)-1-i)*80, 0))
+	count := actorview.AnimationToolbarCount()
+	return l.Toolbar.CenteredButton(count-len(l.View.Tools)+i, count)
 }
 
 func (w Editor) Tools(screen *ebiten.Image, l actorview.Layout, p image.Point) bool {
@@ -30,9 +24,11 @@ func (w Editor) Tools(screen *ebiten.Image, l actorview.Layout, p image.Point) b
 		if screen != nil {
 			label := c.Label
 			if c.Action == "onion" {
-				label = []string{"Onion", "Prev", "Next", "Both"}[t.Onion]
+				label += " · " + []string{"Off", "Previous", "Next", "Both"}[t.Onion]
 			}
-			w.DrawControl(screen, r, label, c.Hint, c.Action == "onion" && t.Onion != 0 || c.Action == "bounds" && t.Boundaries, true)
+			active := c.Action == "onion" && t.Onion != 0 || c.Action == "bounds" && t.Boundaries
+			state := ui.SelectionState(active, ui.Hovered(screen, r))
+			theme.DrawActionFormat(screen, w.Face.Source, r, ui.IconOnly, label+" · "+c.Hint, c.Icon, state)
 			continue
 		}
 		if !p.In(r) {

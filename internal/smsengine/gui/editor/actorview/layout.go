@@ -142,25 +142,24 @@ func (l Layout) AnimationRow(i int) image.Rectangle {
 
 // The sprite-only save button precedes the shared browser commands.
 func (l Layout) BrowserButton(index int) image.Rectangle {
+	trailing := len(ActorLibrary) - index - 1
 	if l.View.Kind == Animation {
-		slot := 0
-		for i, button := range ActorLibrary {
-			if button.Action == "create" {
-				if i == index {
-					at := l.Bottom.Min.Add(image.Pt(l.Bottom.Dx()-164, 8))
-					return image.Rectangle{Min: at, Max: at.Add(image.Pt(154, ui.PanelButtonHeight))}
-				}
-				continue
-			}
-			if i == index {
-				return l.Toolbar.Left(slot)
-			}
-			slot++
+		if index < 0 {
+			return image.Rectangle{}
 		}
-		return image.Rectangle{}
+		if ActorLibrary[index].Action != "create" {
+			slot := 3 // Undo, Redo, Grid
+			for _, button := range ActorLibrary[:index] {
+				if button.Action != "create" {
+					slot++
+				}
+			}
+			return l.Toolbar.CenteredButton(slot, AnimationToolbarCount())
+		}
+		trailing = 0
 	}
 	size := ui.IconOnlyButtonSize
-	at := image.Pt(l.Bottom.Max.X-10-size-(len(ActorLibrary)-index-1)*(size+ui.ToolbarButtonGap), l.Bottom.Min.Y+6)
+	at := image.Pt(l.Bottom.Max.X-10-size-trailing*(size+ui.ToolbarButtonGap), l.Bottom.Min.Y+6)
 	return image.Rectangle{Min: at, Max: at.Add(ui.IconOnly.Size())}
 }
 
@@ -179,7 +178,15 @@ func (l Layout) ActionAt(cursor image.Point) string {
 
 const SpriteToolbarCount = 6 // Undo, Redo, Grid, Snap, Move pose, Select parts.
 
+// AnimationToolbarCount includes history and Grid. Create lives beside the sprite cards.
+func AnimationToolbarCount() int {
+	return 3 + (len(ActorLibrary) - 1) + len(AnimationView.Tools)
+}
+
 func (l Layout) GridButton() image.Rectangle {
+	if l.View.Kind == Animation {
+		return l.Toolbar.CenteredButton(2, AnimationToolbarCount())
+	}
 	if l.View.Kind == Sprite {
 		return l.Toolbar.CenteredButton(2, SpriteToolbarCount)
 	}

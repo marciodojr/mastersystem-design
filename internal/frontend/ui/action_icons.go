@@ -155,6 +155,14 @@ func drawToolbarIcon(screen *ebiten.Image, label string, x, y float32, tint colo
 		line(5, 1, 9, 1)
 		line(9, 1, 11, 3)
 		line(11, 3, 8, 6)
+	case "Templates":
+		box(1, 1, 10, 10)
+		line(1, 4, 11, 4)
+		line(5, 4, 5, 11)
+	case "Onion":
+		for _, cx := range []float32{4, 8} {
+			vector.StrokeCircle(screen, x+cx*scale, y+6*scale, 3.75*scale, ButtonIconStroke, tint, true)
+		}
 	case "Generate":
 		line(2, 10, 9, 3)
 		line(7, 0, 7, 5)

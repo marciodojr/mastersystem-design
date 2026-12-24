@@ -2,6 +2,8 @@
 
 Open **Sprites → Animations** on the left. The **Animations** panel on the right lists sets and sequences. Search by name, set or direction and click a sequence to open its timeline. Collapse the list to reach frame properties and the SMS inspector. The bottom **Project sprites** list supplies poses without changing your open sprite document.
 
+Hover over the centered toolbar icons to see their actions. From left to right, the buttons are Undo, Redo, Grid, Copy, Rename, Delete, Templates, Sets, Generate, Onion, Tint and Parts.
+
 The timeline is hidden until you have an animation. Click **×** beside the timeline zoom buttons to stop playback and close it. The preview area expands and the right list opens. Click any animation there to reopen the timeline. Closing leaves your edits intact.
 
 ![Walk South in the animation workspace](../reviews/sprites/animation-workspace/workspace-1160.png)
@@ -26,7 +28,7 @@ The [companion sequences](../../romkit/examples/grimoires/animations/sequences.j
 
 ## Work on the timeline
 
-For a simple loop, select one or more poses in **Project sprites** and click **Create animation** at the right of that list. The button is disabled until you select a pose. Ctrl-click the last selected pose to clear the selection. Each numbered pose becomes one eight-tick frame, in order. For example, selecting South 0, South 1 and South 2 creates a 24-tick loop. Undo removes the entire new sequence in one step.
+For a simple loop, select one or more poses in **Project sprites** and click **+** (**Create animation**) at the right of that list. The button is disabled until you select a pose. Ctrl-click the last selected pose to clear the selection. Each numbered pose becomes one eight-tick frame, in order. For example, selecting South 0, South 1 and South 2 creates a 24-tick loop. Undo removes the entire new sequence in one step.
 
 Drag any selected sprite card onto the track. The numbered poses travel together. Check the message beside **Find sprite** before releasing. A plain click without dragging starts a fresh selection.
 
@@ -64,7 +66,7 @@ The highlighted **Loop** arrow means the animation repeats. This setting is save
 
 The default **Origin** uses the pose's existing origin. Cycle the anchor button for top left, top center, center, bottom left, bottom center or custom. Presets use the bounding rectangle of the sprite parts. Shift-click the button to enter a custom anchor as `x,y` relative to the sprite origin. Positive X moves right and positive Y moves down. Drag the preview, use **Offset**, or nudge with the keyboard. **Reset** clears the selected offsets. The cross marks the animation origin.
 
-**Onion** cycles previous, next, both and off. **Tint** adjusts depth, opacity and the two colors for this session. Overlays stop at sequence ends. **Parts** outlines each 8 × 8 part. The preview uses the sprite palette from Map 1. The editor overlays never reach the game.
+The overlapping circles (**Onion**) cycle through previous, next, both and off. Hover to check the current mode. **Tint** adjusts depth, opacity and the two colors for this session. Overlays stop at sequence ends. **Parts** outlines each 8 × 8 part. The preview uses the sprite palette from Map 1. The editor overlays never reach the game.
 
 ![Attack lunge with neighboring poses, part outlines and two event bindings](../reviews/sprites/animation-workspace/attack.png)
 

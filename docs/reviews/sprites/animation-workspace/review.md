@@ -8,7 +8,9 @@ The [walkthrough](../../../guides/animation-workspace.md) starts from an indepen
 
 ## Timeline controls
 
-On Linux with Xvfb at both sizes, the [empty workspace](empty.png) showed the sprite picker and the searchable right panel. Create animation stayed disabled until a pose was selected. Creating opened an eight-tick frame. The × beside timeline zoom [closed the timeline](closed.png) and gave the space back to the preview. Clicking the same animation in the right panel reopened it. Closing and reopening Walk South left the saved project unchanged.
+On Linux with Xvfb at both sizes, the [empty workspace](empty.png) showed the sprite picker and the searchable right panel. The **+** icon for Create animation stayed disabled until a pose was selected. Creating opened an eight-tick frame. The × beside timeline zoom [closed the timeline](closed.png) and gave the space back to the preview. Clicking the same animation in the right panel reopened it. Closing and reopening Walk South left the saved project unchanged.
+
+All 12 workspace toolbar icons share one centered row at both sizes. At 848 × 620 the first creation could be undone and redone with the first two icons. At 1160 × 820 the Templates icon opened the preset dialog, the Onion hover hint showed Both and Parts highlighted the hardware boundaries. At both sizes, the **+** beside the sprite cards created a 24-tick sequence from three selected poses.
 
 ## Sprite picker and timeline drops
 

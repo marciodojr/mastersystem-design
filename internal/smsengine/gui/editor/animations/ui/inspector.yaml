@@ -27,12 +27,12 @@ controls:
   - {action: reset, label: "Reset", hint: "Reset frame offsets"}
   - {action: duration, label: Duration, hint: "Edit how long the selected frame lasts"}
 tools:
-  - {action: templates, label: "Templates", hint: "Generate from a preset or a saved sequence"}
-  - {action: sets, label: "Sets", hint: "Manage sets and synchronize timing"}
-  - {action: generate, label: "Generate", hint: "Build a sequence from selected sprites"}
-  - {action: onion, label: "Onion", hint: "Previous and next poses \u00b7 Shift-click to configure"}
-  - {action: skin, label: "Tint", hint: "Configure onion depth, opacity and tints"}
-  - {action: bounds, label: "Parts", hint: "Show each hardware sprite boundary"}
+  - {action: templates, icon: Templates, label: "Templates", hint: "Generate from a preset or a saved sequence"}
+  - {action: sets, icon: Open folder, label: "Sets", hint: "Manage sets and synchronize timing"}
+  - {action: generate, icon: Generate, label: "Generate", hint: "Build a sequence from selected sprites"}
+  - {action: onion, icon: Onion, label: "Onion", hint: "Cycle neighboring poses \u00b7 Shift-click to configure"}
+  - {action: skin, icon: Palettes, label: "Tint", hint: "Configure onion depth, opacity and tints"}
+  - {action: bounds, icon: TileSelection, label: "Parts", hint: "Show each hardware sprite boundary"}
 generator:
   - {action: template, label: "Template", hint: "Cycle project and built-in templates"}
   - {action: set, label: "Set", hint: "Target animation set"}

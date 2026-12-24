@@ -64,7 +64,7 @@ func (w *workspace) historyBounds(redo bool) image.Rectangle {
 		if !w.actors.AnimationMode {
 			return toolbar.CenteredButton(index, actorview.SpriteToolbarCount)
 		}
-		fallthrough
+		return toolbar.CenteredButton(index, actorview.AnimationToolbarCount())
 	case shell.EntitiesTab:
 		return toolbar.WithZoomGrid().WithoutZoom().HistoryZoomControl(index)
 	case shell.SoundTab:

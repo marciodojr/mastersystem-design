@@ -263,7 +263,7 @@ func (w *workspace) drawActorBrowser(screen *ebiten.Image, l actorview.Layout) {
 	theme.DrawTextInput(screen, face, c.search, b.Field, b.Query, view.Search, true)
 	ui.Hint(screen, c.search, "Filter by name · Esc clears the search")
 	items := c.visible(b)
-	right := l.BrowserButton(0).Min.X
+	right := r.Max.X
 	if !e.AnimationMode {
 		for i, button := range l.View.Controls {
 			if button.Action != "save_sprite" {
@@ -281,26 +281,25 @@ func (w *workspace) drawActorBrowser(screen *ebiten.Image, l actorview.Layout) {
 			ui.Hint(screen, bounds, hint)
 		}
 	}
-	if e.AnimationMode {
-		for i, c := range actorview.ActorLibrary {
-			if c.Action == "create" {
-				bounds := l.BrowserButton(i)
-				right = bounds.Min.X
-				hint, enabled := w.animationCommand(c, l)
-				w.animationEditor().DrawControl(screen, bounds, c.Label+" animation", hint, false, enabled)
-			}
+	for i, button := range actorview.ActorLibrary {
+		bounds := l.BrowserButton(i)
+		if !bounds.In(r) {
+			continue
 		}
-	} else {
-		for i, button := range actorview.ActorLibrary {
-			bounds := actorListAction(l, i)
-			label, enabled := w.browserAction(button, c, b)
-			state := ui.SelectionState(false, ui.Hovered(screen, bounds))
-			if !enabled {
-				state = ui.ButtonDisabled
-			}
-			theme.DrawActionFormat(screen, face, bounds, ui.IconOnly, label, button.Icon, state)
-			ui.Hint(screen, bounds, label)
+		right = min(right, bounds.Min.X)
+		var label string
+		var enabled bool
+		if e.AnimationMode {
+			label, enabled = w.animationCommand(button, l)
+		} else {
+			label, enabled = w.browserAction(button, c, b)
 		}
+		state := ui.SelectionState(false, ui.Hovered(screen, bounds))
+		if !enabled {
+			state = ui.ButtonDisabled
+		}
+		theme.DrawActionFormat(screen, face, bounds, ui.IconOnly, label, button.Icon, state)
+		ui.Hint(screen, bounds, label)
 	}
 	status := image.Rect(c.search.Max.X+12, r.Min.Y+8, right-ui.ToolbarButtonGap, r.Min.Y+38)
 	hint := c.status(view, b)
@@ -364,7 +363,7 @@ func (w *workspace) animationCommand(c actorview.Control, l actorview.Layout) (s
 	}
 	if c.Action == "create" {
 		if _, err := w.animationEditor().NewAnimation(); err != nil {
-			return err.Error(), false
+			return c.Label + " animation · " + err.Error(), false
 		}
 		return c.Label + " animation", true
 	}

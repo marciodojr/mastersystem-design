@@ -47,6 +47,7 @@ func writeActorButtons(out *strings.Builder, buttons []actorButton, actions ...s
 		}
 		switch b.Action {
 		case "snap", "move_pose", "select_parts", "save_sprite",
+			"templates", "sets", "generate", "onion", "skin", "bounds",
 			"restart", "previous", "play", "next", "last", "loop", "speed",
 			"earlier", "later", "duplicate", "remove", "farther", "closer", "close_timeline":
 			if strings.TrimSpace(b.Icon) == "" || strings.TrimSpace(b.Hint) == "" {
