@@ -1,7 +1,7 @@
 title: Sprites
 mode_hint: Assemble sprite parts
 group_search: Find group
-status: Click to add or replace · drag to move · {remove} to remove
+status: Click to paint · Drag to move · {remove} removes selection
 inspector: Sprite source
 sections: [Sprite details]
 search: Find sprite

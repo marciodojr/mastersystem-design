@@ -41,7 +41,7 @@ func (w Editor) ClearPick() {
 
 func (w Editor) SelectionStatus() string {
 	if n := bits.OnesCount64(w.State.PartMask); n > 0 {
-		return actorview.Count(n, "part") + " selected · Drag to move · Esc clears"
+		return actorview.Count(n, "part") + " selected · Drag to move · " + interaction.Shortcut("sprite.delete_part").Primary() + " removes · Esc clears"
 	}
 	return "Drag a box · " + toggleSelection.Label() + "+click toggles parts"
 }
@@ -145,9 +145,9 @@ func (w Editor) drawSelection(dst *ebiten.Image, b board, pose actor.Sprite, poi
 	}
 }
 
-func (w Editor) deleteSelection(s *actor.Sprite) {
+func (w Editor) deleteParts(s *actor.Sprite, mask uint64) {
 	e := w.State
-	n := bits.OnesCount64(e.PartMask)
+	n := bits.OnesCount64(mask)
 	if n == 0 {
 		return
 	}
@@ -157,7 +157,7 @@ func (w Editor) deleteSelection(s *actor.Sprite) {
 	}
 	kept := make([]actor.Part, 0, len(s.Parts)-n)
 	for i, p := range s.Parts {
-		if e.PartMask&(1<<i) == 0 {
+		if mask&(1<<i) == 0 {
 			kept = append(kept, p)
 		}
 	}

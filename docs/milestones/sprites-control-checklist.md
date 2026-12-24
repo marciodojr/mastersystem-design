@@ -2,7 +2,7 @@
 
 [v1.22.0 roadmap](../roadmaps/v1.22.0.md) · [Review procedure](../roadmaps/v1.22.0.md#how-to-review-a-control) · [Inventory and open findings](../reviews/sprites/139-inventory/review.md)
 
-All 23 M139 rows passed [scripted checks](../reviews/sprites/139-inventory/recovery.md) after the [redesign](../reviews/sprites/139-sprites-tab/left-rail.md#desktop-checks). All ten M140 controls passed the [sprite library workflow](../reviews/sprites/140-delete-sprite/lifecycle.md). All 26 M141 controls passed the [source and preview workflow](../reviews/sprites/141-sprite-source-header/workflow.md). All 11 M142 controls passed the [canvas navigation checks](../reviews/sprites/142-fit/navigation.md). The linked files retain their original failures and scripted retests. Unaided artist observations remain separate. Each row starts a separate review. **Standard** compares the control with a named workspace reference; **Use** checks that an artist can complete the stated task and predict the result. A justified difference can pass Standard without copying another workspace. **Calls** and **Imports** cover the runtime and package diagrams. Replace each dash (not reviewed) with a linked Pass, Partial or Fail. Only eight passes close a row. Initial probes are leads, not completed reviews.
+All 23 M139 rows passed [scripted checks](../reviews/sprites/139-inventory/recovery.md) after the [redesign](../reviews/sprites/139-sprites-tab/left-rail.md#desktop-checks). All ten M140 controls passed the [sprite library workflow](../reviews/sprites/140-delete-sprite/lifecycle.md). All 26 M141 controls passed the [source and preview workflow](../reviews/sprites/141-sprite-source-header/workflow.md). All 11 M142 controls passed the [canvas navigation checks](../reviews/sprites/142-fit/navigation.md). All 19 M143 controls passed the [parts and origin checks](../reviews/sprites/143-canvas-bounds/parts.md). The linked files retain their original failures and scripted retests. Unaided artist observations remain separate. Each row starts a separate review. **Standard** compares the control with a named workspace reference; **Use** checks that an artist can complete the stated task and predict the result. A justified difference can pass Standard without copying another workspace. **Calls** and **Imports** cover the runtime and package diagrams. Replace each dash (not reviewed) with a linked Pass, Partial or Fail. Only eight passes close a row. Initial probes are leads, not completed reviews.
 
 Exercise every applicable route in the record, including shortcuts, repeated values, transient fields, empty and unavailable states. Check shared controls in **both** modes. For view-only actions and readouts, perform the lifecycle on the edit they help make. For a failed or blocked action, verify no mutation, correct the cause and repeat successfully. Add a row if a new control appears.
 
@@ -180,31 +180,51 @@ Compare both modes with [Map canvas navigation](../guides/smsengine-workspace.md
 
 ## M143
 
-The [placement follow-up](../reviews/sprites/143-sprite-tabs/workflow.md) adds three controls to review. Exercise Escape with tiles and groups before the Select parts task.
+The [placement follow-up](../reviews/sprites/143-sprite-tabs/workflow.md) added three controls. The [scripted review](../reviews/sprites/143-canvas-bounds/parts.md) includes Escape with tiles and groups and the decision to retire right-click removal.
 
 Compare selection and drag feedback with Tiles and Map. Check [sprite input](../../internal/smsengine/gui/editor/sprites/canvas.go), [part removal](../../internal/smsengine/gui/editor/sprites/ui/shortcuts.yaml) and [asset validation](../../internal/romkit/actor/library.go) together.
 
 | Control | Task and observable result | Standard | Use | Undo | Redo | Save | Discard | Calls | Imports |
 |---|---|---|---|---|---|---|---|---|---|
-| Open sprite tabs | Open multiple cards, switch tabs and overflow the strip. Verify the active pose, camera, dirty dots and frame source after a rename, deletion and history restore. | – | – | – | – | – | – | – | – |
-| Close sprite tab | Close active and inactive tabs. Reopen dirty poses from Project sprites and check that closing a tab preserves their edits. | – | – | – | – | – | – | – | – |
-| Save sprite | Edit two poses and an animation. Save only the active pose. Check the disk file, undo across the save, retry after a dependency error and discard the remaining edits. | – | – | – | – | – | – | – | – |
-| Canvas bounds | Stamp across each edge. Accept a top left of 120 and reject 121. Preserve existing overhangs. | – | – | – | – | – | – | – | – |
-| Sprite details header | Check the collapsed count after stamping or removing parts. Reopen for pattern cost and swatches. | – | – | – | – | – | – | – | – |
-| Snap | Place and move on either side of zero with Snap on and off. Check 8-pixel alignment independently of Grid. | – | – | – | – | – | – | – | – |
-| Add part | Place a repeated pattern on empty canvas, then press and drag a new one. Count one edit. Try parts 64 and 65. | – | – | – | – | – | – | – | – |
-| Select part | Click overlapping parts and an off-grid part with Snap on. Identify the target without inadvertently moving it. | – | – | – | – | – | – | – | – |
-| Select parts | Compare the toolbar and Shift+M with Tiles. Box, toggle and drag a subset. Check the selection after a stamp, Undo, Redo and switching sprites. | – | – | – | – | – | – | – | – |
-| Move part | Drag from a non-corner pixel across zero. Check grab offset, release outside, cancellation, lost focus and one Undo. | – | – | – | – | – | – | – | – |
-| Delete key | Remove only the selected part. Check pointer inside and outside, text focus, no selection and the last remaining part. | – | – | – | – | – | – | – | – |
-| Right-click removal | Right-click the selection, another part and empty space. Can the artist predict and recover what is removed? | – | – | – | – | – | – | – | – |
-| Part offset | Hover over negative, overlapping and unselected parts, then empty space. Verify the read-only footer follows the topmost part and dragging without retargeting selection. | – | – | – | – | – | – | – | – |
-| Move pose | Drag all parts by one delta. Cancel with Escape, reject one part crossing the edge and undo a valid move in one step. | – | – | – | – | – | – | – | – |
-| Sprite origin | Read the anchor below the canvas. Check that the value stays at (0, 0) across parts and cannot be edited by clicking the footer. | – | – | – | – | – | – | – | – |
-| Origin marker | Align two different poses at the same contact point and check the preview does not jump. | – | – | – | – | – | – | – | – |
-| Canvas instructions | Predict click, drag and removal from the status text. Recheck with Move pose enabled and with a field open. | – | – | – | – | – | – | – | – |
-| Dimensions and parts | Compare 8 × 8, spaced and overlapping compositions. Check one part versus multiple and the effect of moving the whole pose. | – | – | – | – | – | – | – | – |
-| Patterns and bytes | Place one pattern twice, then a distinct one. Expect 32 then 64 pattern bytes, not a count of hardware sprite slots. | – | – | – | – | – | – | – | – |
+| Open sprite tabs | Open multiple cards, switch tabs and overflow the strip. Verify the active pose, camera, dirty dots and frame source after a rename, deletion and history restore. | [Pass][m143-open-sprite-tabs] | [Pass][m143-open-sprite-tabs] | [Pass][m143-open-sprite-tabs] | [Pass][m143-open-sprite-tabs] | [Pass][m143-open-sprite-tabs] | [Pass][m143-open-sprite-tabs] | [Pass][m143-open-sprite-tabs] | [Pass][m143-open-sprite-tabs] |
+| Close sprite tab | Close active and inactive tabs. Reopen dirty poses from Project sprites and check that closing a tab preserves their edits. | [Pass][m143-close-sprite-tab] | [Pass][m143-close-sprite-tab] | [Pass][m143-close-sprite-tab] | [Pass][m143-close-sprite-tab] | [Pass][m143-close-sprite-tab] | [Pass][m143-close-sprite-tab] | [Pass][m143-close-sprite-tab] | [Pass][m143-close-sprite-tab] |
+| Save sprite | Edit two poses and an animation. Save only the active pose. Check the disk file, undo across the save, retry after a dependency error and discard the remaining edits. | [Pass][m143-save-sprite] | [Pass][m143-save-sprite] | [Pass][m143-save-sprite] | [Pass][m143-save-sprite] | [Pass][m143-save-sprite] | [Pass][m143-save-sprite] | [Pass][m143-save-sprite] | [Pass][m143-save-sprite] |
+| Canvas bounds | Stamp across each edge. Accept a top left of 120 and reject 121. Preserve existing overhangs. | [Pass][m143-canvas-bounds] | [Pass][m143-canvas-bounds] | [Pass][m143-canvas-bounds] | [Pass][m143-canvas-bounds] | [Pass][m143-canvas-bounds] | [Pass][m143-canvas-bounds] | [Pass][m143-canvas-bounds] | [Pass][m143-canvas-bounds] |
+| Sprite details header | Check the collapsed count after stamping or removing parts. Reopen for pattern cost and swatches. | [Pass][m143-sprite-details-header] | [Pass][m143-sprite-details-header] | [Pass][m143-sprite-details-header] | [Pass][m143-sprite-details-header] | [Pass][m143-sprite-details-header] | [Pass][m143-sprite-details-header] | [Pass][m143-sprite-details-header] | [Pass][m143-sprite-details-header] |
+| Snap | Place and move on either side of zero with Snap on and off. Check 8-pixel alignment independently of Grid. | [Pass][m143-snap] | [Pass][m143-snap] | [Pass][m143-snap] | [Pass][m143-snap] | [Pass][m143-snap] | [Pass][m143-snap] | [Pass][m143-snap] | [Pass][m143-snap] |
+| Add part | Place a repeated pattern on empty canvas, then press and drag a new one. Count one edit. Try parts 64 and 65. | [Pass][m143-add-part] | [Pass][m143-add-part] | [Pass][m143-add-part] | [Pass][m143-add-part] | [Pass][m143-add-part] | [Pass][m143-add-part] | [Pass][m143-add-part] | [Pass][m143-add-part] |
+| Select part | Click overlapping parts and an off-grid part with Snap on. Identify the target without inadvertently moving it. | [Pass][m143-select-part] | [Pass][m143-select-part] | [Pass][m143-select-part] | [Pass][m143-select-part] | [Pass][m143-select-part] | [Pass][m143-select-part] | [Pass][m143-select-part] | [Pass][m143-select-part] |
+| Select parts | Compare the toolbar and Shift+M with Tiles. Box, toggle and drag a subset. Check the selection after a stamp, Undo, Redo and switching sprites. | [Pass][m143-select-parts] | [Pass][m143-select-parts] | [Pass][m143-select-parts] | [Pass][m143-select-parts] | [Pass][m143-select-parts] | [Pass][m143-select-parts] | [Pass][m143-select-parts] | [Pass][m143-select-parts] |
+| Move part | Drag from a non-corner pixel across zero. Check grab offset, release outside, cancellation, lost focus and one Undo. | [Pass][m143-move-part] | [Pass][m143-move-part] | [Pass][m143-move-part] | [Pass][m143-move-part] | [Pass][m143-move-part] | [Pass][m143-move-part] | [Pass][m143-move-part] | [Pass][m143-move-part] |
+| Delete key | Remove only the selected part. Check pointer inside and outside, text focus, no selection and the last remaining part. | [Pass][m143-delete-key] | [Pass][m143-delete-key] | [Pass][m143-delete-key] | [Pass][m143-delete-key] | [Pass][m143-delete-key] | [Pass][m143-delete-key] | [Pass][m143-delete-key] | [Pass][m143-delete-key] |
+| Right-click removal | Right-click the selection, another part and empty space. Does each leave the pose intact and keep removal on Delete? | [Pass][m143-right-click-removal] | [Pass][m143-right-click-removal] | [Pass][m143-right-click-removal] | [Pass][m143-right-click-removal] | [Pass][m143-right-click-removal] | [Pass][m143-right-click-removal] | [Pass][m143-right-click-removal] | [Pass][m143-right-click-removal] |
+| Part offset | Hover over negative, overlapping and unselected parts, then empty space. Verify the read-only footer follows the topmost part and dragging without retargeting selection. | [Pass][m143-part-offset] | [Pass][m143-part-offset] | [Pass][m143-part-offset] | [Pass][m143-part-offset] | [Pass][m143-part-offset] | [Pass][m143-part-offset] | [Pass][m143-part-offset] | [Pass][m143-part-offset] |
+| Move pose | Drag all parts by one delta. Cancel with Escape, reject one part crossing the edge and undo a valid move in one step. | [Pass][m143-move-pose] | [Pass][m143-move-pose] | [Pass][m143-move-pose] | [Pass][m143-move-pose] | [Pass][m143-move-pose] | [Pass][m143-move-pose] | [Pass][m143-move-pose] | [Pass][m143-move-pose] |
+| Sprite origin | Read the anchor below the canvas. Check that the value stays at (0, 0) across parts and cannot be edited by clicking the footer. | [Pass][m143-sprite-origin] | [Pass][m143-sprite-origin] | [Pass][m143-sprite-origin] | [Pass][m143-sprite-origin] | [Pass][m143-sprite-origin] | [Pass][m143-sprite-origin] | [Pass][m143-sprite-origin] | [Pass][m143-sprite-origin] |
+| Origin marker | Align two different poses at the same contact point and check the preview does not jump. | [Pass][m143-origin-marker] | [Pass][m143-origin-marker] | [Pass][m143-origin-marker] | [Pass][m143-origin-marker] | [Pass][m143-origin-marker] | [Pass][m143-origin-marker] | [Pass][m143-origin-marker] | [Pass][m143-origin-marker] |
+| Canvas instructions | Predict click, drag and removal from the status text. Recheck with Move pose enabled and with a field open. | [Pass][m143-canvas-instructions] | [Pass][m143-canvas-instructions] | [Pass][m143-canvas-instructions] | [Pass][m143-canvas-instructions] | [Pass][m143-canvas-instructions] | [Pass][m143-canvas-instructions] | [Pass][m143-canvas-instructions] | [Pass][m143-canvas-instructions] |
+| Dimensions and parts | Compare 8 × 8, spaced and overlapping compositions. Check one part versus multiple and the effect of moving the whole pose. | [Pass][m143-dimensions-and-parts] | [Pass][m143-dimensions-and-parts] | [Pass][m143-dimensions-and-parts] | [Pass][m143-dimensions-and-parts] | [Pass][m143-dimensions-and-parts] | [Pass][m143-dimensions-and-parts] | [Pass][m143-dimensions-and-parts] | [Pass][m143-dimensions-and-parts] |
+| Patterns and bytes | Place one pattern twice, then a distinct one. Expect 32 then 64 pattern bytes, not a count of hardware sprite slots. | [Pass][m143-patterns-and-bytes] | [Pass][m143-patterns-and-bytes] | [Pass][m143-patterns-and-bytes] | [Pass][m143-patterns-and-bytes] | [Pass][m143-patterns-and-bytes] | [Pass][m143-patterns-and-bytes] | [Pass][m143-patterns-and-bytes] | [Pass][m143-patterns-and-bytes] |
+
+[m143-open-sprite-tabs]: ../reviews/sprites/143-open-sprite-tabs/review.md
+[m143-close-sprite-tab]: ../reviews/sprites/143-close-sprite-tab/review.md
+[m143-save-sprite]: ../reviews/sprites/143-save-sprite/review.md
+[m143-canvas-bounds]: ../reviews/sprites/143-canvas-bounds/review.md
+[m143-sprite-details-header]: ../reviews/sprites/143-sprite-details-header/review.md
+[m143-snap]: ../reviews/sprites/143-snap/review.md
+[m143-add-part]: ../reviews/sprites/143-add-part/review.md
+[m143-select-part]: ../reviews/sprites/143-select-part/review.md
+[m143-select-parts]: ../reviews/sprites/143-select-parts/review.md
+[m143-move-part]: ../reviews/sprites/143-move-part/review.md
+[m143-delete-key]: ../reviews/sprites/143-delete-key/review.md
+[m143-right-click-removal]: ../reviews/sprites/143-right-click-removal/review.md
+[m143-part-offset]: ../reviews/sprites/143-part-offset/review.md
+[m143-move-pose]: ../reviews/sprites/143-move-pose/review.md
+[m143-sprite-origin]: ../reviews/sprites/143-sprite-origin/review.md
+[m143-origin-marker]: ../reviews/sprites/143-origin-marker/review.md
+[m143-canvas-instructions]: ../reviews/sprites/143-canvas-instructions/review.md
+[m143-dimensions-and-parts]: ../reviews/sprites/143-dimensions-and-parts/review.md
+[m143-patterns-and-bytes]: ../reviews/sprites/143-patterns-and-bytes/review.md
 
 ## M144
 

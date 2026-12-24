@@ -28,8 +28,7 @@ func (w *workspace) historyKind() history.Kind {
 }
 
 func (w *workspace) startsEdit(clicked bool) bool {
-	actorDelete := w.Tab == shell.SpritesTab && (w.Events.Pressed("sprite.delete_part") ||
-		w.Events.Right.Clicked)
+	actorDelete := w.Tab == shell.SpritesTab && w.Events.Pressed("sprite.delete_part")
 	return clicked || actorDelete || w.Events.Pressed("confirm")
 }
 

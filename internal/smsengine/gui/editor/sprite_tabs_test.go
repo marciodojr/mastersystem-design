@@ -3,6 +3,7 @@ package editor
 import (
 	"image"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -263,5 +264,80 @@ func TestSpriteSaveFirstPoseWithEmptyAnimations(t *testing.T) {
 	w.saveActiveSprite()
 	if w.hasProjectEdits() {
 		t.Fatal("an empty animation list should match the omitted list on disk", w.Logs.Latest.Footer)
+	}
+}
+
+func TestSpriteTabOverflowAndFrameSource(t *testing.T) {
+	w := openGraphicsFixture(t, "gopickuproom")
+	w.Layout(1160, 820)
+	w.selectTab(shell.SpritesTab)
+	send, click := navigationInput(t, w)
+	e := &w.actors
+	for i := 1; i < 6; i++ {
+		click(w.actorCards(w.actorLayout()).card(i).Min.Add(image.Pt(4, 4)))
+	}
+	reveal := func() { w.spriteTabBar(nil, w.actorLayout(), image.Point{}) }
+	reveal()
+	if w.spriteTabs.strip.First != 2 || e.Sprite != 5 {
+		t.Fatal("last tab should be visible")
+	}
+	w.Layout(848, 620)
+	reveal()
+	bar := w.actorLayout().Tabs
+	if w.spriteTabs.strip.First != 4 {
+		t.Fatal("window resize hid active tab")
+	}
+	send(bar.Min, interaction.Input{WheelY: 1})
+	if w.spriteTabs.strip.First != 3 || e.Sprite != 5 {
+		t.Fatal("wheel switched poses or missed a tab")
+	}
+	click(image.Pt(bar.Max.X-48, bar.Min.Y+5))
+	if w.spriteTabs.strip.First != 2 {
+		t.Fatal("left arrow missed")
+	}
+	click(bar.Min.Add(image.Pt(5, 5)))
+	if e.Sprite != 2 || w.hasProjectEdits() || w.canRestore(false) {
+		t.Fatal("wrong tab")
+	}
+	clickSpriteCommand(t, w, "copy")
+	id := e.SelectedSprite().ID
+	if len(w.spriteTabs.ids) != 7 || w.spriteTabs.active != id {
+		t.Fatal("copy did not open")
+	}
+	clickSpriteCommand(t, w, "rename")
+	send(image.Point{}, interaction.Input{Text: []rune("Glint")})
+	send(image.Point{}, interaction.Input{Keys: []string{"Enter"}})
+	if e.SelectedSprite().Name != "Glint" || w.spriteTabs.active != id {
+		t.Fatal("rename changed tab identity")
+	}
+	clickSpriteCommand(t, w, "delete")
+	if slices.Contains(w.spriteTabs.ids, id) {
+		t.Fatal("deleted tab still open")
+	}
+	w.restore(false)
+	if e.SelectedSprite().ID != id || w.spriteTabs.active != id {
+		t.Fatal("undo did not reopen deleted tab")
+	}
+	w.restore(true)
+	if slices.Contains(w.spriteTabs.ids, id) {
+		t.Fatal("redo left stale tab")
+	}
+	w.restore(false)
+	e.AnimationMode = true
+	l := w.actorLayout()
+	if !l.Tabs.Empty() {
+		t.Fatal("sprite tabs leaked into animation mode")
+	}
+	if l.Panels[1].Body.Empty() {
+		click(l.Panels[1].Header.Min)
+	}
+	l = w.actorLayout()
+	for i, c := range l.View.Controls {
+		if c.Action == "add" {
+			click(l.ControlBounds(i).Min)
+		}
+	}
+	if frames := e.SelectedAnimation().Frames; len(frames) != 3 || frames[2] != (actor.Frame{Sprite: id, Ticks: 8}) || w.canRestore(true) {
+		t.Fatal("restored tab not used as frame source")
 	}
 }

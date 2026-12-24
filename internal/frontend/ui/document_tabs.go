@@ -12,6 +12,7 @@ import (
 type TabStrip struct {
 	First  int
 	Reveal bool
+	width  int
 }
 
 type DocumentTabs struct {
@@ -39,6 +40,12 @@ func LayoutDocumentTabs(center *image.Rectangle, count int) image.Rectangle {
 func (t *TabStrip) Show(screen *ebiten.Image, theme Theme, face *text.GoTextFaceSource, bar image.Rectangle, cursor image.Point, clicked bool, wheel float64, tabs DocumentTabs) bool {
 	if bar.Empty() || tabs.Count < 2 {
 		return false
+	}
+	// A narrower window can hide the active tab even when the active ID
+	// did not change. Keep manual scrolling independent between resizes.
+	if t.width != bar.Dx() {
+		t.Reveal = true
+		t.width = bar.Dx()
 	}
 	over := cursor.In(bar)
 	count := min(tabs.Count, max(1, bar.Dx()/136))

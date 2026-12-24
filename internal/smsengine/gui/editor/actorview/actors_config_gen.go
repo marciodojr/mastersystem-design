@@ -12,7 +12,7 @@ var ActorLibrary = []Control{
 }
 
 var SpriteView = Definition{Kind: Sprite,
-	Title: "Sprites", Status: "Click to add or replace · drag to move · {remove} to remove", Inspector: "Sprite source",
+	Title: "Sprites", Status: "Click to paint · Drag to move · {remove} removes selection", Inspector: "Sprite source",
 	Canvas:       ui.EditorCanvas,
 	EmptyLibrary: "No sprites yet", NoMatches: "No matching sprites · Clear search",
 	Sections: []string{"Sprite source", "Sprite details"}, Search: "Find sprite", ModeHint: "Assemble sprite parts", GroupSearch: "Find group",

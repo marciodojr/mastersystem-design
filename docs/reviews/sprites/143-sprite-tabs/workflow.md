@@ -2,7 +2,7 @@
 
 [Roadmap](../../../roadmaps/v1.22.0.md#143-parts-and-origin) · [Open review tasks](../../../milestones/sprites-control-checklist.md#m143) · [Workspace guide](../../../guides/smsengine-workspace.md#create-sprites-and-entities)
 
-After testing placement, the artist asked for Escape to clear both the brush and the selection, drag selection for placed artwork, and tabs like those in Tiles. The requested save scope is the active pose in the current project. This implementation check leaves the individual M143 control reviews open.
+After testing placement, the artist asked for Escape to clear both the brush and the selection, drag selection for placed artwork, and tabs like those in Tiles. The requested save scope is the active pose in the current project. The [M143 review](../143-canvas-bounds/parts.md) covers these controls individually.
 
 ## Editing
 

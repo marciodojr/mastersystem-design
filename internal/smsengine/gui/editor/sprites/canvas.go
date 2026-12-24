@@ -259,16 +259,12 @@ func (w Editor) Handle(cursor image.Point, layout actorview.Layout, clicked bool
 		}
 		return
 	}
-	if e.SelectParts {
-		if in.Pressed("sprite.delete_part") {
-			w.deleteSelection(s)
+	if in.Pressed("sprite.delete_part") {
+		if e.SelectParts {
+			w.deleteParts(s, e.PartMask)
+		} else if e.Part >= 0 {
+			w.deleteParts(s, 1<<e.Part)
 		}
-		return
-	}
-	if e.Part >= 0 && len(s.Parts) > 1 && (in.Pressed("sprite.delete_part") || in.Right.Clicked) {
-		s.Parts = slices.Delete(s.Parts, e.Part, e.Part+1)
-		e.Part = -1
-		e.Changed()
 	}
 }
 
@@ -295,12 +291,19 @@ func (w Editor) CanvasStatus(panel ui.CanvasPanel, fallback string) string {
 	e := w.State
 	s := e.SelectedSprite()
 	b := w.board(panel)
-	if s == nil || e.Field != "" || !w.Cursor.In(b.view) || b.hitsOverview(w.Cursor) || e.CanvasPan.Active() || e.CanvasScroll.Dragging() {
+	if e.Field != "" {
+		return "Enter to confirm · Esc to cancel " + e.Field
+	}
+	if s == nil || !w.Cursor.In(b.view) || b.hitsOverview(w.Cursor) || e.CanvasPan.Active() || e.CanvasScroll.Dragging() {
 		return fallback
 	}
 	point := b.point(w.Cursor)
 	i := partAt(s, point)
-	if e.Dragging && e.BoxDrag || e.SelectParts && !e.Dragging && i < 0 {
+	if e.Dragging && e.BoxDrag {
+		_, mask := w.boxSelection(s, point)
+		return actorview.Count(bits.OnesCount64(mask), "part") + " · Release to select · Esc cancels"
+	}
+	if e.SelectParts && !e.Dragging && i < 0 {
 		return w.SelectionStatus()
 	}
 	shown := *s

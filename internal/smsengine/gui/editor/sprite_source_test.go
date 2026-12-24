@@ -10,6 +10,7 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/romkit/actor"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/sprites"
 )
 
 func TestSpriteSourceBank(t *testing.T) {
@@ -32,6 +33,9 @@ func TestSpriteSourceBank(t *testing.T) {
 		t.Fatal("unencodable pattern created a sprite")
 	}
 	e.Pattern++
+	if got := sprites.PatternSummary(actor.Sprite{Parts: []actor.Part{{Tile: 1}, {Tile: e.Pattern}}}, p.Tiles); got != "2 parts · 1 pattern · 32 bytes" {
+		t.Fatal("double-counted the mapped sprite slot", got)
+	}
 	tool.EditLibrary("create")
 	if e.SelectedSprite().Parts[0].Tile != 257 {
 		t.Fatal("lost the original project slot")

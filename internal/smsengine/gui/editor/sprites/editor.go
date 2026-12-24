@@ -12,6 +12,7 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/actor"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/actorview"
 )
 
@@ -137,10 +138,16 @@ func (w Editor) Render(screen, canvas *ebiten.Image, layout actorview.Layout) {
 		source = "Tiles"
 	}
 	summary := "Colors"
-	if sprite != nil && layout.Right.Dx() >= 320 {
-		summary = actorview.Count(len(sprite.Parts), "part") + " · Colors"
+	if sprite != nil {
+		summary = actorview.Count(len(sprite.Parts), "part")
+		if layout.Right.Dx() >= 320 {
+			summary += " · Colors"
+		}
 	}
 	screen = w.InspectorScreen(screen, layout, [3]string{source, summary})
+	if details := layout.Panels[1]; details.Body.Empty() && sprite != nil {
+		ui.Hint(screen, details.Header, "Expand "+layout.View.Sections[1]+" · Pattern cost and preview colors")
+	}
 	r := layout.Panels[0].Content
 	if !r.Empty() {
 		// Draw last so the set menu covers the controls beneath it.
@@ -155,11 +162,9 @@ func (w Editor) Render(screen, canvas *ebiten.Image, layout actorview.Layout) {
 	if r.Empty() || sprite == nil {
 		return
 	}
-	unique := make(map[int]bool)
-	for _, part := range sprite.Parts {
-		unique[part.Tile] = true
-	}
-	theme.DrawCaption(screen, w.Face.Source, image.Rect(r.Min.X, r.Min.Y, r.Max.X, r.Min.Y+22), fmt.Sprintf("%s · %s · %d bytes", actorview.Count(len(sprite.Parts), "part"), actorview.Count(len(unique), "pattern"), len(unique)*32))
+	cost := image.Rect(r.Min.X, r.Min.Y, r.Max.X, r.Min.Y+22)
+	theme.DrawCaption(screen, w.Face.Source, cost, PatternSummary(*sprite, graphics.Tiles))
+	ui.Hint(screen, cost, "32 bytes per distinct sprite pattern · Other sprites share the screen limit")
 	label := image.Rect(r.Min.X, r.Min.Y+24, r.Min.X+68, r.Max.Y)
 	theme.DrawCaption(screen, w.Face.Source, label, "Preview")
 	ui.Hint(screen, label, "Preview colors · Choose a palette in the top toolbar")
@@ -180,6 +185,24 @@ func (w Editor) Render(screen, canvas *ebiten.Image, layout actorview.Layout) {
 }
 
 var theme = ui.DefaultTheme()
+
+// PatternSummary counts the same low-bank slots as the actor encoder.
+// High project slots can reuse one of those patterns.
+func PatternSummary(sprite actor.Sprite, tiles []tile.Tile) string {
+	var used [256]bool
+	n := 0
+	for _, part := range sprite.Parts {
+		slot, ok := actor.SpriteSlot(tiles, part.Tile)
+		if !ok {
+			return fmt.Sprintf("Tile %d needs a sprite slot", part.Tile)
+		}
+		if !used[slot] {
+			used[slot] = true
+			n++
+		}
+	}
+	return fmt.Sprintf("%s · %s · %d bytes", actorview.Count(len(sprite.Parts), "part"), actorview.Count(n, "pattern"), n*32)
+}
 
 type Editor struct {
 	Source      *Source
