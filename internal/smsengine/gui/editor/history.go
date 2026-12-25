@@ -5,6 +5,7 @@ import (
 	"reflect"
 
 	"github.com/marciodojr/mastersystem-design/internal/edit"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	mapeditor "github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/maps"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/history"
@@ -28,12 +29,24 @@ func (w *workspace) historyKind() history.Kind {
 }
 
 func (w *workspace) startsEdit(clicked bool) bool {
-	actorDelete := w.Tab == shell.SpritesTab && (w.Events.Pressed("sprite.delete_part") ||
-		w.Events.Right.Clicked)
-	return clicked || actorDelete || w.Events.Pressed("confirm")
+	actorDelete := w.Tab == shell.SpritesTab && w.Events.Pressed("sprite.delete_part")
+	if clicked || actorDelete || w.Events.Pressed("confirm") {
+		return true
+	}
+	if w.Tab == shell.SpritesTab && w.actors.AnimationMode && len(w.Events.Keys) > 0 {
+		for _, key := range []interaction.Shortcut{"animation.left", "animation.right", "animation.up", "animation.down", "animation.remove", "animation.duplicate", "animation.cut", "animation.paste"} {
+			if w.Events.Pressed(key) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func (w *workspace) historyInputAllowed() bool {
+	if w.Tab == shell.SpritesTab && w.actors.Dragging {
+		return false
+	}
 	return !w.hasTextFocus() || (w.Tab == shell.TilesTab && w.tiles != nil && w.tiles.SearchFocused())
 }
 
@@ -107,6 +120,9 @@ func (w projectState) Capture(k history.Kind) *history.Checkpoint {
 	case history.Sprites, history.Entities:
 		c.Actors = history.CloneActors(w.actors.Library)
 		c.ActorPosition = w.actors.Versions.Position()
+		c.Sprite, c.Part = w.actors.Sprite, w.actors.Part
+		c.PartMask = w.actors.PartMask
+		c.Animation, c.Frame = w.actors.Animation, w.actors.Frame
 	default:
 		return nil
 	}
@@ -126,7 +142,7 @@ func (w projectState) RoomSnapshots() []history.RoomState {
 func (w projectState) restoreActors(target history.Checkpoint) {
 	w.actors.Library = history.CloneActors(target.Actors)
 	w.actors.Versions.SetPosition(target.ActorPosition)
-	w.actors.Dirty = w.actors.Versions.Dirty()
+	w.actors.UpdateDirty()
 	w.actors.EditRevision++
 }
 
@@ -182,7 +198,29 @@ func (w projectState) PrepareRestore(k history.Kind, target, expected history.Ch
 	case history.Sprites, history.Entities:
 		return func(bool) {
 			w.restoreActors(target)
-			w.actors.Sprite, w.actors.Animation, w.actors.Entity, w.actors.Part = 0, 0, 0, -1
+			if k == history.Sprites {
+				e := &w.actors
+				if e.Animation != target.Animation || e.Frame != target.Frame || !reflect.DeepEqual(target.Actors.Animations, expected.Actors.Animations) {
+					e.RevealFrame = true
+				}
+				e.Sprite, e.Part = target.Sprite, target.Part
+				w.syncSpriteTabs()
+				e.PartMask = target.PartMask
+				if e.PartMask != 0 {
+					w.spriteEditor().SelectTool(true)
+				}
+				e.Animation, e.Frame = target.Animation, target.Frame
+				e.Track.Selection.Items = nil
+				e.Track.UsageID = ""
+				e.Track.Event = 0
+				e.Track.Drag.Kind = ""
+				e.SeekPreview(0)
+				for i := range e.Browsers {
+					e.Browsers[i].Reveal = true
+				}
+			} else {
+				w.actors.Entity = 0
+			}
 			w.actors.ListOffset, w.actors.Dragging = 0, false
 			for i := range w.Map.RoomCount() {
 				w.Map.RoomAt(i).ClearHistory()
@@ -213,5 +251,4 @@ func (w projectState) restoreReferences(target, expected history.Checkpoint) {
 		w.restoreActors(target)
 	}
 	w.actors.Pattern = min(w.actors.Pattern, len(target.Tiles.Project.Tiles)-1)
-	w.actors.Page = min(w.actors.Page, w.actors.Pattern/48)
 }

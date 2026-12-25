@@ -270,6 +270,17 @@ func TestSpritePalettePreviewIsIsolated(t *testing.T) {
 		t.Fatal("sprite preview leaked into entities")
 	}
 	w.selectTab(shell.SpritesTab)
+	if w.spritePreviewColors(g) != runtime || w.actors.PreviewPalette != 0 {
+		t.Fatal("leaving Sprites did not restore game colors")
+	}
+	choose(catalog.Index(id) + 1)
+	for _, mode := range []int{1, 0} {
+		importClick(t, w, ui.ToolButtonBounds(layout.List, mode).Min.Add(w.ContentBounds().Min))
+		if w.actors.AnimationMode != (mode == 1) || w.actors.PreviewPalette != 0 || w.spritePreviewColors(g) != runtime {
+			t.Fatal("mode change retained preview colors", mode)
+		}
+	}
+	choose(catalog.Index(id) + 1)
 	choose(0)
 	if w.spritePreviewColors(g) != runtime || w.actors.PreviewPalette != 0 {
 		t.Fatal("failed to resume following Map slot 1")

@@ -1,0 +1,225 @@
+{
+  "animationSets": [
+    "Hero",
+    "Environment"
+  ],
+  "animations": [
+    {
+      "id": "walk-south",
+      "name": "Walk South",
+      "set": "Hero",
+      "direction": "South",
+      "loop": true,
+      "frames": [
+        {
+          "sprite": "south0",
+          "ticks": 8
+        },
+        {
+          "sprite": "south1",
+          "ticks": 8
+        },
+        {
+          "sprite": "south2",
+          "ticks": 8
+        },
+        {
+          "sprite": "south1",
+          "ticks": 8
+        }
+      ],
+      "events": [
+        {
+          "name": "footstep",
+          "frame": 2
+        },
+        {
+          "name": "footstep",
+          "frame": 4
+        }
+      ]
+    },
+    {
+      "id": "walk-north",
+      "name": "Walk North",
+      "set": "Hero",
+      "direction": "North",
+      "loop": true,
+      "frames": [
+        {
+          "sprite": "north0",
+          "ticks": 8
+        },
+        {
+          "sprite": "north1",
+          "ticks": 8
+        },
+        {
+          "sprite": "north2",
+          "ticks": 8
+        },
+        {
+          "sprite": "north1",
+          "ticks": 8
+        }
+      ],
+      "events": [
+        {
+          "name": "footstep",
+          "frame": 2
+        },
+        {
+          "name": "footstep",
+          "frame": 4
+        }
+      ]
+    },
+    {
+      "id": "walk-east",
+      "name": "Walk East",
+      "set": "Hero",
+      "direction": "East",
+      "loop": true,
+      "frames": [
+        {
+          "sprite": "east0",
+          "ticks": 8
+        },
+        {
+          "sprite": "east1",
+          "ticks": 8
+        },
+        {
+          "sprite": "east2",
+          "ticks": 8
+        },
+        {
+          "sprite": "east1",
+          "ticks": 8
+        }
+      ],
+      "events": [
+        {
+          "name": "footstep",
+          "frame": 2
+        },
+        {
+          "name": "footstep",
+          "frame": 4
+        }
+      ]
+    },
+    {
+      "id": "walk-west",
+      "name": "Walk West",
+      "set": "Hero",
+      "direction": "West",
+      "loop": true,
+      "frames": [
+        {
+          "sprite": "west0",
+          "ticks": 8
+        },
+        {
+          "sprite": "west1",
+          "ticks": 8
+        },
+        {
+          "sprite": "west2",
+          "ticks": 8
+        },
+        {
+          "sprite": "west1",
+          "ticks": 8
+        }
+      ],
+      "events": [
+        {
+          "name": "footstep",
+          "frame": 2
+        },
+        {
+          "name": "footstep",
+          "frame": 4
+        }
+      ]
+    },
+    {
+      "id": "idle",
+      "set": "Hero",
+      "name": "Idle",
+      "loop": true,
+      "frames": [
+        {
+          "sprite": "south0",
+          "ticks": 30
+        },
+        {
+          "sprite": "south1",
+          "ticks": 6
+        }
+      ]
+    },
+    {
+      "id": "attack",
+      "set": "Hero",
+      "name": "Attack lunge",
+      "anchor": "bottom center",
+      "frames": [
+        {
+          "sprite": "east0",
+          "ticks": 8
+        },
+        {
+          "sprite": "east1",
+          "ticks": 4,
+          "x": 6
+        },
+        {
+          "sprite": "east2",
+          "ticks": 12,
+          "x": 2
+        }
+      ],
+      "events": [
+        {
+          "name": "attack_hit",
+          "frame": 2
+        },
+        {
+          "name": "recover",
+          "tick": 12
+        }
+      ]
+    },
+    {
+      "id": "drift",
+      "set": "Environment",
+      "name": "Bramble drift",
+      "loop": true,
+      "anchor": "center",
+      "frames": [
+        {
+          "sprite": "bramble",
+          "ticks": 15,
+          "y": 0
+        },
+        {
+          "sprite": "bramble",
+          "ticks": 8,
+          "y": -1
+        },
+        {
+          "sprite": "bramble",
+          "ticks": 12,
+          "y": -2
+        },
+        {
+          "sprite": "bramble",
+          "ticks": 8,
+          "y": -1
+        }
+      ]
+    }
+  ]
+}

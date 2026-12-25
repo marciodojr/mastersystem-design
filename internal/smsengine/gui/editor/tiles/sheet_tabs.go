@@ -6,7 +6,6 @@ import (
 	"slices"
 
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/vector"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 )
@@ -20,8 +19,7 @@ type sheetCamera struct {
 type sheetTabs struct {
 	ids      []tile.SetID
 	cameras  map[tile.SetID]sheetCamera
-	first    int
-	reveal   bool
+	strip    ui.TabStrip
 	saved    tile.Project
 	revision uint64
 	dirty    map[tile.SetID]bool
@@ -85,7 +83,7 @@ func (e *editor) switchTab(id tile.SetID) sheetCamera {
 	if !slices.Contains(t.ids, id) {
 		t.ids = append(t.ids, id)
 	}
-	t.reveal = true
+	t.strip.Reveal = true
 	return t.cameras[id]
 }
 
@@ -106,92 +104,27 @@ func (e *editor) closeTab(i int) {
 	}
 	t.ids = slices.Delete(t.ids, i, i+1)
 	delete(t.cameras, id)
-	t.reveal = true
+	t.strip.Reveal = true
 }
 
 func (e *editor) sheetTabBar(screen *ebiten.Image, l editorLayout, clicked bool) bool {
-	bar := l.tabs
-	if bar.Empty() {
+	t := &e.tabs
+	if l.tabs.Empty() {
 		return false
 	}
-	t := &e.tabs
-	active := e.activeSet().ID
-	over := e.cursor.In(bar)
-	count := min(len(t.ids), max(1, bar.Dx()/136))
-	if count < len(t.ids) {
-		count = max(1, (bar.Dx()-60)/136)
-		bar.Max.X -= 60
-		if screen == nil && over {
-			t.first -= wheelStep(e.Events.WheelY)
-		}
-		for i, arrow := range []string{"‹", "›"} {
-			r := box(bar.Max.X+i*30, bar.Min.Y, 28, bar.Dy()-2)
-			if screen != nil {
-				e.button(screen, r, arrow, false)
-				ui.Pointer(screen, r)
-				ui.Hint(screen, r, tileLabels["scroll_tabs"])
-			} else if clicked && e.cursor.In(r) {
-				t.first += 2*i - 1
-			}
-		}
-	}
-	if t.reveal {
-		i := slices.Index(t.ids, active)
-		t.first = max(i-count+1, min(i, t.first))
-		t.reveal = false
-	}
-	t.first = max(0, min(t.first, len(t.ids)-count))
-	width := min(148, bar.Dx()/count)
-	for j, id := range t.ids[t.first : t.first+count] {
-		r := box(bar.Min.X+j*width, bar.Min.Y, width-2, bar.Dy()-2)
-		closeBox := box(r.Max.X-27, r.Min.Y, 27, r.Dy())
-		hover := e.cursor.In(r)
-		if screen == nil {
-			if clicked && hover {
-				if e.cursor.In(closeBox) {
-					e.closeTab(t.first + j)
-				} else if id != active {
-					e.chooseSet(id)
+	tabs := ui.DocumentTabs{
+		Count: len(t.ids), Active: slices.Index(t.ids, e.activeSet().ID),
+		ScrollHint: tileLabels["scroll_tabs"], CloseHint: tileLabels["close_tab"],
+		Label: func(i int) (string, bool) {
+			id := t.ids[i]
+			for _, set := range e.project.Catalog.Sets {
+				if set.ID == id {
+					return set.Name, e.tabDirty(id)
 				}
-				return true
 			}
-			continue
-		}
-		var name string
-		for _, set := range e.project.Catalog.Sets {
-			if set.ID == id {
-				name = set.Name
-				break
-			}
-		}
-		fill := theme.Control
-		if id == active {
-			fill = theme.Accent
-		} else if hover {
-			fill = theme.Hover
-		}
-		rect(screen, r, fill)
-		if id == active {
-			rect(screen, box(r.Min.X, r.Min.Y, r.Dx(), 2), theme.Focus)
-		}
-		e.caption(screen, box(r.Min.X+8, r.Min.Y, r.Dx()-35, r.Dy()), name)
-		hint := name
-		center := closeBox.Min.Add(closeBox.Size().Div(2))
-		x, y := float32(center.X), float32(center.Y)
-		const radius = 6
-		if hover {
-			// Inset the diagonals so their stroke fits the dot's diameter.
-			const arm = radius - 0.75
-			vector.StrokeLine(screen, x-arm, y-arm, x+arm, y+arm, 2, theme.Text, true)
-			vector.StrokeLine(screen, x-arm, y+arm, x+arm, y-arm, 2, theme.Text, true)
-			if e.cursor.In(closeBox) {
-				hint = tileLabels["close_tab"] + " " + name
-			}
-		} else if e.tabDirty(id) {
-			vector.FillCircle(screen, x, y, radius, theme.Text, true)
-		}
-		ui.Pointer(screen, r)
-		ui.Hint(screen, r, hint)
+			return "", false
+		},
+		Select: func(i int) { e.chooseSet(t.ids[i]) }, Close: e.closeTab,
 	}
-	return over
+	return t.strip.Show(screen, theme, e.face, l.tabs, e.cursor, clicked, e.Events.WheelY, tabs)
 }

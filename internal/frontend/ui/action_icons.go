@@ -34,6 +34,33 @@ func drawToolbarIcon(screen *ebiten.Image, label string, x, y float32, tint colo
 		vector.StrokeRect(screen, x+left*scale, y+top*scale, width*scale, height*scale, ButtonIconStroke, tint, true)
 	}
 	switch label {
+	case "TileSelection", "PixelSelection", "Sel":
+		DrawSelectionIcon(screen, label, x+ButtonIconSize/2, y+ButtonIconSize/2, tint)
+	case "Magnet":
+		line(1, 1, 1, 7)
+		line(1, 7, 3.5, 11)
+		line(3.5, 11, 8.5, 11)
+		line(8.5, 11, 11, 7)
+		line(11, 7, 11, 1)
+		line(1, 1, 4, 1)
+		line(8, 1, 11, 1)
+		line(4, 1, 4, 7)
+		line(4, 7, 5, 8)
+		line(5, 8, 7, 8)
+		line(7, 8, 8, 7)
+		line(8, 7, 8, 1)
+		line(1, 4, 4, 4)
+		line(8, 4, 11, 4)
+	case "Move":
+		line(6, 0, 6, 12)
+		line(0, 6, 12, 6)
+		for _, end := range []float32{0, 12} {
+			inner := end + (6-end)/2
+			line(3, inner, 6, end)
+			line(9, inner, 6, end)
+			line(inner, 3, end, 6)
+			line(inner, 9, end, 6)
+		}
 	case "Import":
 		line(6, 0, 6, 8)
 		line(2.5, 4.5, 6, 8)
@@ -44,6 +71,13 @@ func drawToolbarIcon(screen *ebiten.Image, label string, x, y float32, tint colo
 	case "New":
 		line(0, 6, 12, 6)
 		line(6, 0, 6, 12)
+	case "Pencil":
+		line(0, 12, 1.5, 8)
+		line(1.5, 8, 9.5, 0)
+		line(9.5, 0, 12, 2.5)
+		line(12, 2.5, 4, 10.5)
+		line(4, 10.5, 0, 12)
+		line(7, 2.5, 9.5, 5)
 	case "Duplicate":
 		box(0, 3, 9, 9)
 		line(3, 0, 12, 0)
@@ -121,6 +155,12 @@ func drawToolbarIcon(screen *ebiten.Image, label string, x, y float32, tint colo
 		line(5, 1, 9, 1)
 		line(9, 1, 11, 3)
 		line(11, 3, 8, 6)
+	case "ChevronDown":
+		drawDropdownArrow(screen, x+ButtonIconSize/2, y+ButtonIconSize/2, tint)
+	case "Onion":
+		for _, cx := range []float32{4, 8} {
+			vector.StrokeCircle(screen, x+cx*scale, y+6*scale, 3.75*scale, ButtonIconStroke, tint, true)
+		}
 	case "Generate":
 		line(2, 10, 9, 3)
 		line(7, 0, 7, 5)
@@ -130,10 +170,40 @@ func drawToolbarIcon(screen *ebiten.Image, label string, x, y float32, tint colo
 		line(8, 1, 8, 11)
 	case "Stop":
 		box(2, 2, 8, 8)
-	case "Back":
-		line(10, 6, 2, 6)
-		line(2, 6, 6, 2)
-		line(2, 6, 6, 10)
+	case "Close":
+		line(2, 2, 10, 10)
+		line(10, 2, 2, 10)
+	case "First":
+		line(1, 1, 1, 11)
+		line(9, 2, 3, 6)
+		line(3, 6, 9, 10)
+		line(9, 10, 9, 2)
+	case "Previous", "Next":
+		tip, tail := float32(3), float32(8)
+		if label == "Next" {
+			tip, tail = 9, 4
+		}
+		line(tail, 1, tip, 6)
+		line(tip, 6, tail, 11)
+	case "Back", "Forward":
+		tip := float32(2)
+		if label == "Forward" {
+			tip = 10
+		}
+		line(12-tip, 6, tip, 6)
+		line(tip, 6, 6, 2)
+		line(tip, 6, 6, 10)
+	case "Speed", "SpeedFast", "SpeedSlow":
+		vector.StrokeCircle(screen, x+6*scale, y+6*scale, 5.5*scale, ButtonIconStroke, tint, true)
+		switch label {
+		case "SpeedFast":
+			line(6, 7, 9, 4)
+		case "SpeedSlow":
+			line(6, 7, 3, 4)
+		default:
+			line(6, 7, 6, 2.5)
+		}
+		line(4, 8.5, 8, 8.5)
 	case "Build & Play", "Play", "Preview":
 		line(3, 1, 10, 6)
 		line(10, 6, 3, 11)
@@ -202,4 +272,23 @@ func drawHistoryArrow(screen *ebiten.Image, x, y float32, redo bool, tint color.
 	opts.ColorScale.ScaleWithColor(tint)
 	opts.AntiAlias = true
 	vector.StrokePath(screen, &path, &vector.StrokeOptions{Width: ButtonIconStroke}, &opts)
+}
+
+// DrawSelectionIcon shares the dashed selection tools between Tiles and Sprites.
+func DrawSelectionIcon(s *ebiten.Image, icon string, cx, cy float32, tint color.Color) {
+	x, y := cx-ButtonIconSize/2, cy-ButtonIconSize/2
+	stroke := func(a, b, c, d float32) { vector.StrokeLine(s, x+a, y+b, x+c, y+d, 2, tint, true) }
+	if icon == "PixelSelection" {
+		vector.FillRect(s, x+6, y+6, 6, 6, tint, false)
+	}
+	if icon == "TileSelection" {
+		stroke(9, 2, 9, 16)
+		stroke(2, 9, 16, 9)
+	}
+	for i := float32(0); i < 18; i += 7 {
+		stroke(i, 0, i+4, 0)
+		stroke(i, 18, i+4, 18)
+		stroke(0, i, 0, i+4)
+		stroke(18, i, 18, i+4)
+	}
 }

@@ -19,6 +19,10 @@ func TestFitStatusMessage(t *testing.T) {
 		t.Fatal(got)
 	}
 	long := "Success · Project saved · /home/" + strings.Repeat("São Paulo/", 20) + "Gems/smsengine.json"
+	pending := strings.Replace(long, "Project saved", "Saved without pending animation name", 1)
+	if got := fitStatusMessage(face, pending, 580); !strings.HasPrefix(got, "Success · Saved without pending animation name · ") || !strings.HasSuffix(got, "smsengine.json") {
+		t.Fatalf("lost pending field or save destination: %q", got)
+	}
 	for _, width := range []int{0, 10, 480, 800} {
 		got := fitStatusMessage(face, long, width)
 		size, _ := text.Measure(got, face, 0)

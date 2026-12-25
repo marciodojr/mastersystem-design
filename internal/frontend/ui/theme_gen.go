@@ -19,7 +19,7 @@ const (
 	StatusBarHeight          = 30
 	ApplicationToolbarHeight = 70
 	EditorToolbarHeight      = 70
-	GroupGridColumns         = 8
+	GroupGridColumns         = 7
 	GroupGridRows            = 7
 	AssetListWidth           = 174
 	InspectorMinWidth        = 294

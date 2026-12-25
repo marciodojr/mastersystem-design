@@ -36,6 +36,7 @@ func definitions() []definition {
 			{"logs.shortcuts", ""},
 			{"entities.shortcuts", ""},
 			{"sprites.shortcuts", ""},
+			{"animations.shortcuts", ""},
 		}, generateShortcuts},
 		{"shell", "", "internal/smsengine/gui/editor/shell/shell_config_gen.go", []part{
 			{"shell.navigation", "navigation"},
@@ -47,8 +48,8 @@ func definitions() []definition {
 		}, generateWorkspace},
 		{"actors", "actor_workspaces", "internal/smsengine/gui/editor/actorview/actors_config_gen.go", []part{
 			{"sprites.library", "library"},
-			{"sprites.panels.inspector", "title status inspector controls"},
-			{"animations.panels.inspector", "title status inspector controls"},
+			{"sprites.panels.inspector", "title status inspector sections search empty_library no_matches mode_hint group_search controls"},
+			{"animations.panels.inspector", "tools eventfields collection generator title status inspector sections search empty_library no_matches mode_hint controls"},
 			{"entities.panels.inspector", "title status inspector controls"},
 		}, generateActors},
 		{"session", "session_views", "internal/smsengine/gui/editor/shell/session_config_gen.go", []part{

@@ -1,13 +1,58 @@
 title: Animations
+mode_hint: Edit frames and timing
 status: Frame preview
-inspector: Frame animation
+inspector: Animation
+sections: [Frame, SMS inspector]
+search: Find animation
+empty_library: No animations yet
+no_matches: No matching animations · Clear search
 controls:
-  - {action: play, label: Play, active_label: Pause, hint: "Toggle playback of the animation preview"}
-  - {action: restart, label: Restart, hint: "Restart the animation from its first frame"}
-  - {action: loop, label: Loop, hint: "Toggle repeating playback"}
-  - {action: add, label: Add frame, hint: "Insert a frame into the animation"}
-  - {action: remove, label: Remove, hint: "Remove the selected frame"}
+  - {action: generate, icon: ChevronDown, label: "Animation options", hint: "Animation options · Templates, timing and order"}
+  - {action: restart, icon: First, label: First frame, hint: Go to the first frame}
+  - {action: previous, icon: Previous, label: Previous frame, hint: Go to the previous frame}
+  - {action: play, icon: Play, active_icon: Pause, label: Play, active_label: Pause, hint: Animation preview}
+  - {action: next, icon: Next, label: Next frame, hint: Go to the next frame}
+  - {action: last, icon: Step, label: Last frame, hint: Go to the last frame}
+  - {action: loop, icon: Loop, label: Loop, hint: Toggle repeating playback}
+  - {action: speed, icon: Speed, label: Speed, hint: Cycle preview speed}
+  - {action: earlier, icon: Back, label: Move earlier, hint: Move selected frames earlier}
+  - {action: later, icon: Forward, label: Move later, hint: Move selected frames later}
+  - {action: duplicate, icon: Duplicate, label: Duplicate, hint: Duplicate selected frames}
+  - {action: remove, icon: Delete, label: Delete, hint: Delete selected frames}
+  - {action: farther, icon: "-", label: Zoom out, hint: Zoom out of timeline}
+  - {action: closer, icon: "+", label: Zoom in, hint: Zoom into timeline}
+  - {action: close_timeline, icon: Close, label: Close timeline, hint: Close timeline · Reopen from Animations}
+  - {action: anchor, label: "Anchor", hint: "Cycle alignment presets \u00b7 Shift-click to enter a custom x,y"}
+  - {action: default, label: "Default", hint: "Duration of newly inserted frames"}
+  - {action: offset, label: "Offset", hint: "Set x,y for all selected frames"}
+  - {action: reset, label: "Reset", hint: "Reset frame offsets"}
   - {action: duration, label: Duration, hint: "Edit how long the selected frame lasts"}
-  - {action: earlier, label: Earlier, hint: "Move the selected frame one position earlier"}
-  - {action: later, label: Later, hint: "Move the selected frame one position later"}
-  - {action: cycle_sprite, label: Next frame sprite, hint: "Cycle through sprites for the selected frame"}
+tools:
+  - {action: sets, icon: Open folder, label: "Sets", hint: "Manage sets and synchronize timing"}
+  - {action: onion, icon: Onion, label: "Onion", hint: "Cycle neighboring poses \u00b7 Shift-click to configure"}
+  - {action: skin, icon: Palettes, label: "Tint", hint: "Configure onion depth, opacity and tints"}
+  - {action: bounds, icon: TileSelection, label: "Parts", hint: "Show each hardware sprite boundary"}
+generator:
+  - {action: template, label: "Template", hint: "Cycle project and built-in templates"}
+  - {action: set, label: "Set", hint: "Target animation set"}
+  - {action: directions, label: "Directions", hint: "Review directional variants"}
+  - {action: save_template, label: "Save template", hint: "Store active timeline by source index \u00b7 Shift-click removes selected project template"}
+  - {action: name, label: "Name", hint: "Edit animation name"}
+  - {action: ticks, label: "Ticks", hint: "Default ticks per frame"}
+  - {action: target, label: "Target", hint: "New, append, insert before selection or replace"}
+  - {action: order, label: "Order", hint: "Order selected sprites"}
+  - {action: pattern, label: "Pattern", hint: "Sequence pattern"}
+  - {action: mode, label: "Playback", hint: "Loop or play once"}
+  - {action: anchor, label: "Anchor", hint: "Alignment preset"}
+  - {action: swap, label: "Move right", hint: "Swap selected source with next"}
+collection:
+  - {action: make_set, label: "Create", hint: "Create an empty set"}
+  - {action: rename_set, label: "Rename", hint: "Rename the set and its references"}
+  - {action: move, label: "Move here", hint: "Move active animation to this set"}
+  - {action: clone_set, label: "Duplicate", hint: "Duplicate all animations in this set"}
+  - {action: sync, label: "Sync timing", hint: "Match frame holds for sequences of the same length"}
+  - {action: drop_set, label: "Remove set", hint: "Keep its animations ungrouped"}
+eventfields:
+  - {action: event_name, label: "Event name", hint: "Notification name"}
+  - {action: parameter, label: "Optional value", hint: "Notification payload"}
+  - {action: binding, label: "Anchor", hint: "Switch between tick and frame"}

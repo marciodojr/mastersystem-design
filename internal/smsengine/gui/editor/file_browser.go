@@ -1,14 +1,17 @@
 package editor
 
 import (
+	"fmt"
 	"image"
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/tiles"
 )
 
@@ -41,10 +44,7 @@ func (b *fileBrowser) browse(folder string) {
 	}
 	b.folder, b.first, b.fileFocus = folder, 0, 0
 	b.files = nil
-	b.browseMessage = "No PNG or WebP files here. Open another folder or choose Up."
-	if b.directoriesOnly {
-		b.browseMessage = "Choose a subfolder or open the current folder."
-	}
+	b.browseMessage = ""
 	for _, entry := range entries {
 		if !entry.IsDir() {
 			if b.directoriesOnly {
@@ -58,6 +58,23 @@ func (b *fileBrowser) browse(folder string) {
 		}
 		b.files = append(b.files, entry)
 	}
+}
+
+func (b *fileBrowser) atRoot() bool {
+	return filepath.Dir(b.folder) == b.folder
+}
+
+func (b *fileBrowser) footer(visible int) string {
+	if b.browseMessage != "" {
+		return b.browseMessage
+	}
+	if !b.directoriesOnly || len(b.files) == 0 {
+		return tiles.BrowserEmptyHint(b.directoriesOnly, b.atRoot())
+	}
+	if visible < len(b.files) {
+		return fmt.Sprintf("Folders %d–%d of %d · Scroll or use the arrow keys", b.first+1, b.first+visible, len(b.files))
+	}
+	return "Choose a subfolder or open the current folder."
 }
 
 const browserRowHeight = 36
@@ -78,6 +95,22 @@ func layoutBrowser(size image.Point) browserLayout {
 func (l browserLayout) row(i int) image.Rectangle {
 	y := l.files.Min.Y + i*browserRowHeight
 	return image.Rect(l.files.Min.X, y, l.files.Max.X, y+browserRowHeight-3)
+}
+
+// Both pickers can expose a child row or a workspace action (including
+// Save) beneath the first click. Consume the repeat before it reaches either.
+func (w *workspace) updateBrowser(b *fileBrowser, in interaction.Input) (browserAction, string) {
+	l := layoutBrowser(w.Size)
+	previous := b.folder
+	action, path := b.update(in, l)
+	if in.Left.Clicked {
+		entered := in.Cursor.In(l.files) && b.folder != previous
+		cancelled := in.Cursor.In(l.cancel) && action == browserCancel
+		if entered || cancelled || action == browserTypePath {
+			w.dismissClick.Start(time.Now(), in.Cursor)
+		}
+	}
+	return action, path
 }
 
 func (b *fileBrowser) update(in interaction.Input, l browserLayout) (browserAction, string) {
@@ -102,9 +135,12 @@ func (b *fileBrowser) update(in interaction.Input, l browserLayout) (browserActi
 	}
 	if step != 0 {
 		b.fileFocus = (b.fileFocus + step + count) % count
-		if row := b.fileFocus - 2; row >= 0 && row < len(b.files) {
-			b.first = max(0, min(row, max(b.first, row-n+1)))
-		}
+	}
+	// Resizing can hide the focused row even without a navigation key.
+	if row := b.fileFocus - 2; row >= 0 && row < len(b.files) {
+		b.first = min(row, max(b.first, row-n+1))
+	}
+	if step != 0 {
 		return browserStay, ""
 	}
 	index := -1
@@ -131,7 +167,11 @@ func (b *fileBrowser) update(in interaction.Input, l browserLayout) (browserActi
 	switch index {
 	case -1:
 	case 0:
-		b.browse(filepath.Dir(b.folder))
+		// Keep Up focused on arrival at the root. Another Enter must
+		// neither reset the listing nor activate a different control.
+		if !b.atRoot() {
+			b.browse(filepath.Dir(b.folder))
+		}
 	case 1:
 		return browserCancel, ""
 	case end:
@@ -160,7 +200,10 @@ func (w *workspace) drawBrowser(screen *ebiten.Image, b *fileBrowser) {
 	ui.FillRect(screen, image.Rect(0, height-80, width, height), theme.Panel)
 	button := func(index int, r image.Rectangle, label, hint string) {
 		state := ui.ButtonDefault
-		if w.Events.Cursor.In(r) {
+		if index == 0 && b.atRoot() {
+			state = ui.ButtonDisabled
+			hint = tiles.BrowserRootHint()
+		} else if w.Events.Cursor.In(r) {
 			state = ui.ButtonHovered
 		}
 		theme.DrawCenteredButton(screen, w.Face.Source, r, label, state, 1)
@@ -170,7 +213,11 @@ func (w *workspace) drawBrowser(screen *ebiten.Image, b *fileBrowser) {
 		}
 	}
 	button(0, l.up, tiles.ImportLabel("up"), tiles.ImportHint("up"))
-	button(1, l.cancel, tiles.ImportLabel("cancel"), "Close the picker without opening anything")
+	cancelHint := "Close the picker without opening anything"
+	if b.directoriesOnly {
+		cancelHint = shell.FolderCancelHint
+	}
+	button(1, l.cancel, tiles.ImportLabel("cancel"), cancelHint)
 	header := image.Rect(l.up.Max.X+14, 16, l.cancel.Min.X-12, 50)
 	path := b.folder
 	if w.Short(path, header.Dx()) != path {
@@ -178,7 +225,8 @@ func (w *workspace) drawBrowser(screen *ebiten.Image, b *fileBrowser) {
 	}
 	theme.DrawCaption(screen, w.Face.Source, header, w.Short(path, header.Dx()))
 	ui.Hint(screen, header, b.folder)
-	for i := range min(l.files.Dy()/browserRowHeight, len(b.files)-b.first) {
+	visible := min(l.files.Dy()/browserRowHeight, len(b.files)-b.first)
+	for i := range visible {
 		file := b.files[b.first+i]
 		row := l.row(i)
 		name, hint := file.Name(), "Open artwork "
@@ -199,6 +247,7 @@ func (w *workspace) drawBrowser(screen *ebiten.Image, b *fileBrowser) {
 		button(3+len(b.files), l.open, "Open folder", "Open the current directory as a project")
 	}
 	footer := image.Rect(20, height-58, right, height-22)
-	theme.DrawCaption(screen, w.Face.Source, footer, w.Short(b.browseMessage, footer.Dx()))
-	ui.Hint(screen, footer, b.browseMessage)
+	message := b.footer(visible)
+	theme.DrawCaption(screen, w.Face.Source, footer, w.Short(message, footer.Dx()))
+	ui.Hint(screen, footer, message)
 }

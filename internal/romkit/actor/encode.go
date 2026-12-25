@@ -3,14 +3,44 @@ package actor
 import (
 	"encoding/binary"
 	"fmt"
+	"slices"
 
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 )
+
+func spriteBank(patterns []tile.Tile) map[tile.Tile]byte {
+	lowPatterns := map[tile.Tile]byte{}
+	for i, pattern := range patterns[:min(len(patterns), 256)] {
+		if _, ok := lowPatterns[pattern]; !ok {
+			lowPatterns[pattern] = byte(i)
+		}
+	}
+	return lowPatterns
+}
+
+// SpriteSlot resolves a project tile to its encoded sprite pattern. Keep
+// addressable references intact. Above the bank, use the first exact match.
+func SpriteSlot(patterns []tile.Tile, slot int) (byte, bool) {
+	if slot < 0 || slot >= len(patterns) {
+		return 0, false
+	}
+	if slot >= 256 {
+		slot = slices.Index(patterns[:256], patterns[slot])
+		if slot < 0 {
+			return 0, false
+		}
+	}
+	return byte(slot), true
+}
 
 // Encode emits the entity records, sprite directory, and compact sprite parts.
 // Index zero denotes an absent reference in both directories.
 func (lib Library) Encode(patterns []tile.Tile) ([]byte, error) {
 	if err := lib.Validate(len(patterns)); err != nil {
+		return nil, err
+	}
+	lib, err := lib.alignedRecords()
+	if err != nil {
 		return nil, err
 	}
 	spriteIDs := make(map[string]byte)
@@ -42,12 +72,6 @@ func (lib Library) Encode(patterns []tile.Tile) ([]byte, error) {
 	}
 	directory := len(data)
 	data = append(data, make([]byte, spriteCount*2)...)
-	lowPatterns := map[tile.Tile]byte{}
-	for i, pattern := range patterns[:min(len(patterns), 256)] {
-		if _, ok := lowPatterns[pattern]; !ok {
-			lowPatterns[pattern] = byte(i)
-		}
-	}
 	for i, sprite := range lib.Sprites {
 		if len(data) > 65535 {
 			return nil, fmt.Errorf("actor library exceeds its 16-bit offset range")
@@ -55,13 +79,9 @@ func (lib Library) Encode(patterns []tile.Tile) ([]byte, error) {
 		binary.LittleEndian.PutUint16(data[directory+i*2:], uint16(len(data)))
 		data = append(data, byte(len(sprite.Parts)))
 		for partIndex, part := range sprite.Parts {
-			pattern := byte(part.Tile)
-			if part.Tile >= 256 {
-				var ok bool
-				pattern, ok = lowPatterns[patterns[part.Tile]]
-				if !ok {
-					return nil, fmt.Errorf("sprite %q part %d references tile %d outside sprite slots 0–255; move its tile into the first 256 patterns", sprite.ID, partIndex, part.Tile)
-				}
+			pattern, ok := SpriteSlot(patterns, part.Tile)
+			if !ok {
+				return nil, fmt.Errorf("sprite %q part %d references tile %d outside sprite slots 0–255; move its tile into the first 256 patterns", sprite.ID, partIndex, part.Tile)
 			}
 			data = append(data, byte(part.X-sprite.OriginX), byte(part.Y-sprite.OriginY), pattern)
 		}

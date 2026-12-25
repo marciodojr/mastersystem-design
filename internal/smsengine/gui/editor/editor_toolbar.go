@@ -5,6 +5,7 @@ import (
 	"log/slog"
 
 	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/actorview"
 	mapeditor "github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/maps"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
 )
@@ -60,7 +61,10 @@ func (w *workspace) historyBounds(redo bool) image.Rectangle {
 		}
 		return undo
 	case shell.SpritesTab:
-		return toolbar.WithZoomActions().WithoutZoom().HistoryZoomControl(index)
+		if !w.actors.AnimationMode {
+			return toolbar.CenteredButton(index, actorview.SpriteToolbarCount)
+		}
+		return toolbar.CenteredButton(index, actorview.AnimationToolbarCount())
 	case shell.EntitiesTab:
 		return toolbar.WithZoomGrid().WithoutZoom().HistoryZoomControl(index)
 	case shell.SoundTab:
@@ -74,6 +78,9 @@ func (w *workspace) historyBounds(redo bool) image.Rectangle {
 }
 
 func (w *workspace) drawWorkspaceHistory(screen *ebiten.Image) {
+	if w.Tab == shell.SpritesTab && w.actors.Track.Draft.Kind != "" {
+		return
+	}
 	if w.Tab == shell.MapTab {
 		return // Map draws its history alongside its viewport controls.
 	}
@@ -85,6 +92,20 @@ func (w *workspace) drawWorkspaceHistory(screen *ebiten.Image) {
 		}
 		if w.Tab == shell.TilesTab && w.tiles != nil {
 			label = w.tiles.HistoryLabel(redo, enabled, w.History.NextIsSearch(redo))
+		}
+		if w.Tab == shell.SpritesTab && !enabled {
+			switch {
+			case w.actors.Field != "":
+				label += " · Enter to confirm or Esc to cancel " + w.actors.Field
+			case w.actorSearching():
+				label += " · Leave the search field first"
+			case w.spriteSource.Picker().Filter.Open:
+				label += " · Close the tile set list first"
+			case redo:
+				label = "Nothing to redo"
+			default:
+				label = "Nothing to undo"
+			}
 		}
 		w.DrawHistoryButton(screen, w.historyBounds(redo), redo, enabled, label)
 	}

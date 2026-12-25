@@ -1,6 +1,7 @@
 package editor
 
 import (
+	"bytes"
 	"fmt"
 	"image"
 	"os"
@@ -51,6 +52,10 @@ func TestBuiltInFolderPicker(t *testing.T) {
 		}
 		click(l.row(0))
 		click(l.enter)
+		click(l.enter)
+		if !w.FolderField.Focused() {
+			t.Fatal("second click blurred the project folder field")
+		}
 		if w.Dialog != shell.FolderDialog || w.Folder != target || w.folderBrowser != nil {
 			t.Fatal("manual entry lost browsed folder")
 		}
@@ -84,6 +89,154 @@ func TestBuiltInFolderPicker(t *testing.T) {
 	}
 }
 
+func TestBrowserOpenFolderDoubleClickKeepsInitialSheet(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	for _, size := range []image.Point{{848, 620}, {1160, 820}} {
+		w := openGraphicsFixture(t, "gopickuproom")
+		w.Layout(size.X, size.Y)
+		first := w.tiles.ActiveSheet()
+		// Fill the card row under the top edge of the browser's Open folder button.
+		for range 5 {
+			importClick(t, w, image.Pt(size.X-200, size.Y-126))
+		}
+		if err := w.save(); err != nil {
+			t.Fatal(err)
+		}
+		root := w.project.Root
+		w.selectTab(shell.SpritesTab)
+		w.chooseProjectFolder()
+		w.folderBrowser.fileFocus = 2 // cmd
+		point := layoutBrowser(size).open.Min.Add(image.Pt(50, 1))
+		importClick(t, w, point)
+		if w.Tab != shell.TilesTab || w.project.Root != root || w.tiles.ActiveSheet() != first {
+			t.Fatal("Open folder should open the displayed project on its first sheet", size)
+		}
+		importClick(t, w, point)
+		if w.tiles.ActiveSheet() != first {
+			t.Errorf("%v: second click opened sheet %d", size, w.tiles.ActiveSheet())
+		}
+		importClick(t, w, point)
+		if w.tiles.ActiveSheet() == first || w.hasUnsavedChanges() || w.canRestore(false) {
+			t.Fatal("expected an independent card click without a project edit", size)
+		}
+	}
+}
+
+func TestBrowserOpenFolderMovedDuringConfirmation(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	w := openGraphicsFixture(t, "gopickuproom")
+	w.Layout(848, 620)
+	w.selectTab(shell.SpritesTab)
+	w.actors.AnimationMode = true
+	w.actors.Field, w.actors.Input = "frame duration", "12"
+	enter := func() {
+		t.Helper()
+		if err := w.dispatch(interaction.Input{Keys: []string{"Enter"}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	enter()
+	root := w.project.Root
+	target, moved := filepath.Join(root, "B"), filepath.Join(root, "Moved")
+	if err := os.MkdirAll(filepath.Join(target, "Child"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	w.chooseProjectFolder()
+	l := layoutBrowser(w.Size)
+	importClick(t, w, l.row(0).Min)
+	w.folderBrowser.fileFocus = 2
+	importClick(t, w, l.open.Min)
+	if w.Dialog != shell.ReplaceDialog || w.Folder != target {
+		t.Fatal("expected discard prompt for B, not the focused child", w.Folder)
+	}
+	if err := os.Rename(target, moved); err != nil {
+		t.Fatal(err)
+	}
+	enter()
+	if _, err := os.Stat(target); !os.IsNotExist(err) {
+		t.Fatal("discard recreated the missing folder", err)
+	}
+	if w.Dialog != shell.FolderDialog || w.FolderError == "" || w.project.Root != root || !w.actors.Dirty {
+		t.Fatal("missing path error or lost animation")
+	}
+	if !w.History.CanRestore(w.historyKind(), false) {
+		t.Fatal("failed replacement lost undo history")
+	}
+	if err := os.Rename(moved, target); err != nil {
+		t.Fatal(err)
+	}
+	enter()
+	if w.Dialog != shell.ReplaceDialog {
+		t.Fatal("retry skipped discard prompt")
+	}
+	enter()
+	if w.project.Root != target || w.Tab != shell.TilesTab || w.hasUnsavedChanges() || w.canRestore(false) {
+		t.Fatal("expected fresh project at the restored path")
+	}
+}
+
+func TestBrowserUpAtRootPreservesList(t *testing.T) {
+	root := filepath.VolumeName(t.TempDir()) + string(filepath.Separator)
+	for _, size := range []image.Point{{848, 620}, {1160, 820}} {
+		l := layoutBrowser(size)
+		for _, foldersOnly := range []bool{false, true} {
+			// A synthetic listing makes the check independent of the host root.
+			b := fileBrowser{folder: root, files: make([]os.DirEntry, 32), first: 6,
+				directoriesOnly: foldersOnly, browseMessage: "prior error"}
+			for _, in := range []interaction.Input{
+				{Cursor: l.up.Min, Left: interaction.Button{Clicked: true}},
+				{Keys: []string{"Enter"}},
+				{Keys: []string{"Space"}},
+			} {
+				action, _ := b.update(in, l)
+				if action != browserStay || b.folder != root || b.first != 6 || b.fileFocus != 0 || b.browseMessage != "prior error" {
+					t.Fatal("Up at the root reset the list or activated a different control", size, foldersOnly, in)
+				}
+			}
+		}
+	}
+}
+
+func TestBrowserEmptyHintFollowsUpAvailability(t *testing.T) {
+	root := filepath.VolumeName(t.TempDir()) + string(filepath.Separator)
+	for _, foldersOnly := range []bool{true, false} {
+		b := fileBrowser{folder: root, directoriesOnly: foldersOnly}
+		if got := b.footer(0); strings.Contains(got, "Up") || !strings.Contains(got, "Cancel") {
+			t.Fatal("invalid action at the root", got)
+		}
+		b.folder = filepath.Join(root, "child")
+		if got := b.footer(0); !strings.Contains(got, "Up") {
+			t.Fatal("missing parent route", got)
+		}
+	}
+}
+
+func TestBrowserUpRetriesUnreadableParent(t *testing.T) {
+	root := t.TempDir()
+	parent := filepath.Join(root, "parent")
+	child := filepath.Join(parent, "child")
+	if err := os.MkdirAll(child, 0755); err != nil {
+		t.Fatal(err)
+	}
+	l := layoutBrowser(image.Pt(848, 620))
+	b := fileBrowser{directoriesOnly: true}
+	b.browse(child)
+	moved := filepath.Join(root, "moved")
+	if err := os.Rename(parent, moved); err != nil {
+		t.Fatal(err)
+	}
+	up := interaction.Input{Keys: []string{"Enter"}}
+	if action, _ := b.update(up, l); action != browserStay || b.folder != child || b.browseMessage == "" {
+		t.Fatal("lost child or missing error on failed Up")
+	}
+	if err := os.Rename(moved, parent); err != nil {
+		t.Fatal(err)
+	}
+	if action, _ := b.update(up, l); action != browserStay || b.folder != parent || b.browseMessage != "" || len(b.files) != 1 {
+		t.Fatal("failed to recover parent listing")
+	}
+}
+
 func TestBrowserFilteringAndScrolling(t *testing.T) {
 	root := t.TempDir()
 	for i := range 30 {
@@ -109,6 +262,9 @@ func TestBrowserFilteringAndScrolling(t *testing.T) {
 	if b.first != 30-n {
 		t.Fatal("scroll range", b.first)
 	}
+	if got := b.footer(n); !strings.Contains(got, "19–30 of 30") {
+		t.Fatal("wrong visible range", got)
+	}
 	hit := interaction.Input{Cursor: l.row(n - 1).Min, Left: interaction.Button{Clicked: true}}
 	last := filepath.Join(root, "dir29")
 	if err := os.Remove(last); err != nil {
@@ -116,6 +272,169 @@ func TestBrowserFilteringAndScrolling(t *testing.T) {
 	}
 	if action, _ := b.update(hit, l); action != browserStay || b.folder != root || b.browseMessage == "" {
 		t.Fatal("lost current directory on failed navigation")
+	}
+	if !strings.Contains(b.footer(n), "dir29") {
+		t.Fatal("range hid navigation error")
+	}
+	if err := os.Mkdir(last, 0755); err != nil {
+		t.Fatal(err)
+	}
+	if action, _ := b.update(hit, l); action != browserStay || b.folder != last || !strings.Contains(b.footer(0), "No subfolders") {
+		t.Fatal("retry did not open the empty directory", b.folder, b.footer(0))
+	}
+}
+
+func TestProjectFolderDoubleClickStopsAtChild(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	for _, size := range []image.Point{{848, 620}, {1160, 820}} {
+		w := openGraphicsFixture(t, "gopickuproom")
+		w.Layout(size.X, size.Y)
+		w.selectTab(shell.SpritesTab)
+		root := w.project.Root
+		child := filepath.Join(root, "B")
+		nested := filepath.Join(child, "D00")
+		if err := os.MkdirAll(nested, 0755); err != nil {
+			t.Fatal(err)
+		}
+		w.chooseProjectFolder()
+		row := layoutBrowser(size).row(0).Min
+		for range 2 {
+			importClick(t, w, row)
+		}
+		if w.folderBrowser.folder != child {
+			t.Fatalf("%v: double-click reached %s", size, w.folderBrowser.folder)
+		}
+		importClick(t, w, row)
+		if w.folderBrowser.folder != nested || w.project.Root != root || w.hasUnsavedChanges() || w.canRestore(false) {
+			t.Fatal("explicit navigation should change only the directory", size)
+		}
+	}
+}
+
+func TestBrowserResizeKeepsFocusedRowVisible(t *testing.T) {
+	root := t.TempDir()
+	for i := range 32 {
+		if err := os.Mkdir(filepath.Join(root, fmt.Sprintf("D%02d", i)), 0755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	wide := layoutBrowser(image.Pt(1160, 820))
+	small := layoutBrowser(image.Pt(848, 620))
+	for _, foldersOnly := range []bool{true, false} {
+		b := fileBrowser{directoriesOnly: foldersOnly}
+		b.browse(root)
+		up := interaction.Input{Keys: []string{"ArrowUp"}}
+		if foldersOnly {
+			// Skip the two project picker footer buttons.
+			b.update(up, wide)
+			b.update(up, wide)
+		}
+		b.update(up, wide)
+		for _, layout := range []browserLayout{small, wide, small} {
+			b.update(interaction.Input{}, layout)
+			row := b.fileFocus - 2
+			if row != len(b.files)-1 || !layout.row(row-b.first).In(layout.files) {
+				t.Fatalf("offset %d hides focus %d after resize", b.first, b.fileFocus)
+			}
+		}
+		b.update(interaction.Input{Keys: []string{"Enter"}}, small)
+		if b.folder != filepath.Join(root, "D31") {
+			t.Fatal("wrong directory after resize", b.folder)
+		}
+	}
+}
+
+func TestProjectBrowserDoubleClickKeepsSpriteEdits(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	for _, size := range []image.Point{{848, 620}, {1160, 820}} {
+		w := openGraphicsFixture(t, "gopickuproom")
+		w.Layout(size.X, size.Y)
+		w.selectTab(shell.SpritesTab)
+		before, err := os.ReadFile(w.project.Manifest)
+		if err != nil {
+			t.Fatal(err)
+		}
+		actions := shell.ActionRects(size.X)
+		save, open := actions[0], actions[1]
+		cancel := layoutBrowser(size).cancel
+		// Cancel spans part of Save and most of Open folder.
+		for _, tc := range []struct {
+			button       image.Rectangle
+			field, value string
+		}{
+			{save, "frame duration", "12"},
+			{open, "sprite name", "Sun coin"},
+		} {
+			overlap := cancel.Intersect(tc.button)
+			if overlap.Empty() {
+				t.Fatal("expected overlapping toolbar action", tc.button)
+			}
+			e := &w.actors
+			e.Sprite, e.AnimationMode = 1, tc.field == "frame duration"
+			e.Field, e.Input = tc.field, tc.value
+			if err := w.dispatch(interaction.Input{Keys: []string{"Enter"}}); err != nil || !e.Dirty {
+				t.Fatal("edit failed", tc.field, err)
+			}
+			for range 2 {
+				importClick(t, w, open.Intersect(cancel).Min)
+			}
+			if w.folderBrowser == nil {
+				t.Fatal("second click cancelled the browser", size)
+			}
+			for range 2 {
+				importClick(t, w, overlap.Min)
+			}
+			after, err := os.ReadFile(w.project.Manifest)
+			if err != nil || !bytes.Equal(after, before) || !e.Dirty || w.folderBrowser != nil || w.Tab != shell.SpritesTab {
+				t.Fatal("Cancel reached a toolbar action", size, tc.field, err)
+			}
+			w.restore(false)
+			if e.Dirty || !w.canRestore(true) {
+				t.Fatal("cancellation changed sprite history", size, tc.field)
+			}
+		}
+	}
+}
+
+func TestNestedBrowserCancelKeepsFrameDraft(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	w := openGraphicsFixture(t, "gopickuproom")
+	w.selectTab(shell.SpritesTab)
+	nested := filepath.Join(w.project.Root, "B", "Inner")
+	if err := os.MkdirAll(nested, 0755); err != nil {
+		t.Fatal(err)
+	}
+	e := &w.actors
+	e.AnimationMode, e.Frame = true, 1
+	e.Field, e.Input = "frame duration", "12"
+	e.InputField.Focus(e.Input)
+	key := func(k string) {
+		t.Helper()
+		if err := w.dispatch(interaction.Input{Keys: []string{k}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, k := range []string{"Escape", "Enter", "Space"} {
+		w.chooseProjectFolder()
+		w.folderBrowser.browse(nested)
+		if k != "Escape" {
+			key("Tab") // Up to Cancel
+		}
+		key(k)
+		if w.folderBrowser != nil || w.Dialog != shell.NoDialog || w.Tab != shell.SpritesTab || !e.AnimationMode || e.Frame != 1 {
+			t.Fatalf("%s did not return to the selected frame", k)
+		}
+		if e.Field != "frame duration" || e.Input != "12" || !e.InputField.Focused() || w.hasProjectEdits() {
+			t.Fatalf("%s reached the pending frame edit", k)
+		}
+	}
+	key("Enter")
+	if e.SelectedAnimation().Frames[1].Ticks != 12 || !w.canRestore(false) {
+		t.Fatal("the editor did not accept a fresh Enter")
+	}
+	w.restore(false)
+	if e.SelectedAnimation().Frames[1].Ticks != 8 || w.hasUnsavedChanges() || w.canRestore(false) {
+		t.Fatal("cancelling the browser added a history step")
 	}
 }
 
@@ -326,6 +645,40 @@ func TestOpenConfirmationDoubleClickKeepsDiscardQuestion(t *testing.T) {
 			t.Fatalf("fresh Enter: opens=%d err=%v", opens, err)
 		}
 		opens = 0
+	}
+}
+
+func TestProjectConfirmationDoubleClickKeepsNewProjectClean(t *testing.T) {
+	for _, size := range []image.Point{{848, 620}, {1160, 820}} {
+		for _, route := range []string{"open", "picked", "typed"} {
+			t.Run(fmt.Sprintf("%dx%d/%s", size.X, size.Y, route), func(t *testing.T) {
+				w := openGraphicsFixture(t, "gotiles")
+				w.Layout(size.X, size.Y)
+				w.selectTab(shell.SpritesTab)
+				w.Folder = w.project.Root
+				if route != "picked" {
+					w.showDialog(shell.FolderDialog)
+				}
+				if route != "open" {
+					w.Map.Room.MarkDirty()
+					w.ConfirmFolder(w.Folder)
+				}
+				// The left edge of Confirm overlaps the incoming Tiles canvas.
+				target := w.DialogLayout().Confirm.Min.Add(image.Pt(1, 1))
+				importClick(t, w, target)
+				if w.Dialog != shell.NoDialog || w.Tab != shell.TilesTab || w.hasUnsavedChanges() {
+					t.Fatal("expected a clean project in Tiles")
+				}
+				importClick(t, w, target)
+				if w.hasUnsavedChanges() || w.canRestore(false) {
+					t.Error("second click painted the newly opened project")
+				}
+				importClick(t, w, target)
+				if !w.hasUnsavedChanges() || !w.canRestore(false) {
+					t.Fatal("independent click should paint")
+				}
+			})
+		}
 	}
 }
 

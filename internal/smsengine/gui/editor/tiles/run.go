@@ -124,6 +124,22 @@ func ImportLabel(id string) string { return importerOps[importerOps.index(id)].l
 
 func ImportHint(id string) string { return importerOps[importerOps.index(id)].hint }
 
+func BrowserRootHint() string { return tileLabels["browser_root"] }
+
+// BrowserEmptyHint describes the available choices when no matching items exist.
+func BrowserEmptyHint(foldersOnly, atRoot bool) string {
+	if foldersOnly {
+		if atRoot {
+			return tileLabels["browser_root_no_folders"]
+		}
+		return tileLabels["browser_no_folders"]
+	}
+	if atRoot {
+		return tileLabels["browser_root_no_artwork"]
+	}
+	return tileLabels["browser_no_artwork"]
+}
+
 // ActiveSheet returns the visible sheet ID.
 func (v *View) ActiveSheet() tile.SetID {
 	if v.sheet == nil {

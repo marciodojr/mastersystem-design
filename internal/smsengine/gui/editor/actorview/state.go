@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"image"
 	"image/color"
+	"reflect"
+	"slices"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
@@ -20,6 +22,7 @@ import (
 // Host supplies shared project services to sprite, animation and entity tools.
 type Host struct {
 	Events     interaction.Input
+	Cursor     image.Point
 	State      *State
 	Face       *text.GoTextFace
 	ListHeight int
@@ -36,51 +39,145 @@ var theme = ui.DefaultTheme()
 
 const DefaultZoom = 4
 
+// Draft belongs to the current view, never to a history checkpoint or a save.
+type Draft struct {
+	Field, Input string
+	InputField   interaction.TextInput
+}
+
+type OnionSettings struct{ Depth, Opacity, PrevTint, NextTint int }
+
+type GenerationDraft struct {
+	OnionSettings
+	PreviewFirst               int
+	Correct                    int
+	EditGroup                  string
+	Correction                 interaction.TextInput
+	Event                      actor.Event
+	Set, Operation, Directions string
+	Template, Group            int
+	Variants                   []actor.Variant
+	DirectionField             interaction.TextInput
+
+	Kind                    string
+	Config                  actor.Generation
+	Sources                 []actor.Sprite
+	Target, Selected, First int
+	Name, Ticks             interaction.TextInput
+	Duration, Problem       string
+	Confirm                 bool
+}
+
+// TimelineState contains only view, clipboard and gesture data. No project changes
+// are made until a command completes or a drag is released.
+type TimelineState struct {
+	AllEvents bool
+	EventCopy []actor.Event
+
+	Event           int
+	ClipboardEvents []actor.Event
+	Usage           actor.Usage
+	UsageTiles      []tile.Tile
+	UsageID         string
+	UsageRevision   uint64
+	Closed          bool
+	Finished        bool // A one-shot ran to completion, distinct from seeking to its last tick.
+	Folded          map[string]bool
+
+	Draft GenerationDraft
+	Onion int
+	OnionSettings
+	Boundaries                     bool
+	Selection                      interaction.Selection
+	Sources                        []string
+	SourceAnchor                   int
+	Clipboard                      []actor.Frame
+	Drag                           interaction.TrackDrag
+	Scroll                         ui.CanvasScroll
+	Scale, Offset, Speed, Fraction int
+}
+
 type State struct {
+	Track TimelineState
+	Draft
+	SuspendedSpriteDraft Draft
+
+	Inspectors [2]Inspector
+	Browsers   [2]Browser
+
+	// Frame picking is view state, independent of sprite tabs and undo snapshots.
+	FrameBrowser  Browser
+	FrameSourceID string
+
 	PreviewPalette                      projectassets.PaletteID
 	PatternColors                       [tile.Colors]byte
 	Versions                            edit.SavePoint
 	Patterns                            map[tile.TileID]tilepreview.SpritePattern
-	SpritePan, EntityPan                image.Point
+	SpritePan, AnimationPan, EntityPan  image.Point
 	CanvasScroll                        ui.CanvasScroll
 	CanvasPan                           ui.CanvasPan
 	GraphicPicker                       Picker
 	EditRevision                        uint64
-	AnimationMode, Playing              bool
+	AnimationMode, Playing, RevealFrame bool
 	Animation, Frame                    int
-	PreviewTicks                        uint32
+	PreviewTicks, EntityTicks           uint32
 	Library                             actor.Library
-	Sprite, Entity, Pattern, Page, Part int
-	ListOffset                          int
-	Zoom, EntityZoom                    int
+	// Saving a single sprite can produce a disk state that never existed as
+	// a complete undo checkpoint. Keep an owned baseline for that case.
+	Saved                           actor.Library
+	PartialSave                     bool
+	Sprite, Entity, Pattern, Part   int
+	ListOffset                      int
+	Zoom, AnimationZoom, EntityZoom int
 
-	Snap, Origin, Dragging, HideGrid, EntityGridHidden bool
-	Grab                                               image.Point
-	Field                                              string
-	InputField                                         interaction.TextInput
-	Input                                              string
-	Dirty                                              bool
+	Snap, MovePose, Fit, Dragging, HideGrid, EntityGridHidden bool
+	Grab                                                      image.Point
+	SelectParts, BoxDrag, ToggleBox, PaintClick               bool
+	PartMask                                                  uint64 // Selected indices in the current pose (up to 64 parts).
+	Dirty                                                     bool
 }
 
 func (editor *State) Changed() {
 	editor.Versions.Advance()
 	editor.EditRevision++
-	editor.Dirty = true
+	editor.UpdateDirty()
+}
+
+// The manifest omits empty lists. Deleting the last entry leaves an empty
+// slice in memory while a freshly read manifest has a nil slice.
+func sameEntries[T any](a, b []T) bool {
+	return len(a) == 0 && len(b) == 0 || reflect.DeepEqual(a, b)
+}
+
+func (editor *State) UpdateDirty() {
+	if editor.PartialSave {
+		current, saved := editor.Library, editor.Saved
+		editor.Dirty = !sameEntries(current.Sprites, saved.Sprites) ||
+			!sameEntries(current.Animations, saved.Animations) ||
+			!sameEntries(current.Sets, saved.Sets) || !sameEntries(current.Templates, saved.Templates) ||
+			!sameEntries(current.Entities, saved.Entities)
+		return
+	}
+	editor.Dirty = editor.Versions.Dirty()
 }
 
 func (editor *State) Swap(from, to int) {
+	changed := false
 	for i := range editor.Library.Sprites {
 		for j := range editor.Library.Sprites[i].Parts {
 			part := &editor.Library.Sprites[i].Parts[j]
 			switch part.Tile {
 			case from:
 				part.Tile = to
-				editor.Changed()
+				changed = true
 			case to:
 				part.Tile = from
-				editor.Changed()
+				changed = true
 			}
 		}
+	}
+	if changed {
+		editor.Changed()
 	}
 }
 
@@ -91,6 +188,22 @@ func NextID(prefix string, exists func(string) bool) string {
 			return id
 		}
 	}
+}
+
+// Resolve by ID so deleting or reordering other sprites cannot retarget it.
+func (e *State) FrameSourceIndex() int {
+	if e.FrameSourceID == "" {
+		return -1
+	}
+	return slices.IndexFunc(e.Library.Sprites, func(s actor.Sprite) bool { return s.ID == e.FrameSourceID })
+}
+
+func (e *State) FrameSource() *actor.Sprite {
+	i := e.FrameSourceIndex()
+	if i < 0 || i >= len(e.Library.Sprites) {
+		return nil
+	}
+	return &e.Library.Sprites[i]
 }
 
 func (editor *State) SelectedSprite() *actor.Sprite {
@@ -165,8 +278,16 @@ func (e *State) DrawSpriteComposition(screen *ebiten.Image, origin image.Point, 
 	vector.StrokeLine(screen, x, y-6, x, y+6, 2, theme.Warning, true)
 }
 
+// SeekPreview stops at a new position. Pausing in place preserves fractional ticks.
+func (e *State) SeekPreview(tick uint32) {
+	e.Playing = false
+	e.PreviewTicks = tick
+	e.Track.Fraction = 0
+	e.Track.Finished = false
+}
+
 func (e *State) SelectedAnimation() *actor.Animation {
-	if e.Animation >= len(e.Library.Animations) {
+	if e.Track.Closed || e.Animation >= len(e.Library.Animations) {
 		return nil
 	}
 	return &e.Library.Animations[e.Animation]
@@ -227,6 +348,25 @@ func (e *State) SetEntityGraphic(entity *actor.Definition, choice Choice) {
 	} else {
 		entity.Sprite = choice.ID
 	}
-	e.PreviewTicks = 0
+	e.EntityTicks = 0
 	e.Changed()
+}
+
+func (e *State) Thumbnail(screen *ebiten.Image, thumb image.Rectangle, sp actor.Sprite, graphics tile.Project, palette [tile.Colors]byte) {
+	bounds := sp.Bounds().Add(image.Pt(sp.OriginX, sp.OriginY))
+	size := bounds.Size()
+	if !bounds.Empty() {
+		numerator, denominator := 2, 1
+		for _, dim := range [][2]int{{thumb.Dx(), size.X}, {thumb.Dy(), size.Y}} {
+			if dim[0]*denominator < dim[1]*numerator {
+				numerator, denominator = dim[0], dim[1]
+			}
+		}
+		base := thumb.Min.Add(thumb.Size().Sub(size.Mul(numerator).Div(denominator)).Div(2))
+		for _, p := range sp.Parts {
+			at := image.Pt(p.X, p.Y).Sub(bounds.Min)
+			e.SpritePattern(graphics, p.Tile, palette).DrawScaled(screen, base, at, numerator, denominator)
+		}
+	}
+
 }

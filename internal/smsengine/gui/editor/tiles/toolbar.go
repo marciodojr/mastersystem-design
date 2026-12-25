@@ -295,19 +295,7 @@ func drawToolIcon(s *ebiten.Image, icon string, cx, cy float32, tint color.Color
 		stroke(7, 13, 11, 13)
 		vector.FillCircle(s, x+16, y+15, 2, tint, true)
 	case "Sel", "PixelSelection", "TileSelection":
-		if icon == "PixelSelection" {
-			vector.FillRect(s, x+6, y+6, 6, 6, tint, false)
-		}
-		if icon == "TileSelection" {
-			stroke(9, 2, 9, 16)
-			stroke(2, 9, 16, 9)
-		}
-		for i := float32(0); i < 18; i += 7 {
-			stroke(i, 0, i+4, 0)
-			stroke(i, 18, i+4, 18)
-			stroke(0, i, 0, i+4)
-			stroke(18, i, 18, i+4)
-		}
+		ui.DrawSelectionIcon(s, icon, cx, cy, tint)
 	case "Shift", "Swap":
 		stroke(0, 5, 18, 5)
 		stroke(13, 0, 18, 5)

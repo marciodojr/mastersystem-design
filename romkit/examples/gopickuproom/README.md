@@ -17,4 +17,6 @@ Open **Emulator** in the workspace and choose **Build & Play**.
 
 Move with the **arrow keys** or D-pad. Blue gems increase the score and coins increase the coin counter. **ROOM CLEAR** appears after the last pickup. Choose **Restart** to play again. To try a gameplay edit, use **Map → Entities** to move the spinning coin at row 10, column 13, then save and rebuild.
 
+Try [making a coin turn in place](../../../docs/guides/smsengine-workspace.md#make-a-coin-turn-in-place). The sample tracks the current frame and remaining ticks for each animated actor that received sprite slots. Collected pickups stop updating. If you made an earlier copy, compare its `cmd/main.go` with [the current sample](cmd/main.go) before bringing the timing fix into your project.
+
 [Detailed walkthrough](../../../docs/guides/smsengine-workspace.md#play-and-edit-pickup-room)

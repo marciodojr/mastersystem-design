@@ -12,6 +12,7 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/frontend/tilepreview"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/groupgrid"
 )
 
 type tileSection struct {
@@ -131,7 +132,8 @@ func (e *editor) inspectorLayout(r image.Rectangle) inspectorLayout {
 			if e.sheet == nil {
 				continue
 			}
-			height = groupHeader + e.groups.layout(ui.LayoutExpansion(r).Content).Panel.Dy() + 4
+			body := ui.LayoutExpansion(r).Content
+			height = groupHeader + groupgrid.PreferredHeight(body.Dx(), body.Dy()-groupHeader) + 4
 		case "preview":
 			height = 102
 			if e.sheet != nil {

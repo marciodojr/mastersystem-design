@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sprites · Fixed origin study</title>
+<style>
+  :root { color-scheme: dark; font: 15px/1.45 system-ui, sans-serif; color: #e6edf5; background: #0c1119 }
+  body { max-width: 1160px; padding: 0 16px; margin: 18px auto }
+  header, nav, section { display:flex; align-items:center; flex-wrap:wrap; gap:8px }
+  h1 { font-size:20px; margin:0 auto 0 0 }
+  p { color:#b3c5da; margin:10px 0 14px }
+  a { color:#8fd2ff }
+  button { background:#293649; color:inherit; padding:6px 11px; border:0; cursor:pointer; font:inherit; font-size:14px }
+  button[aria-pressed=true] { background:#315f7e; color:white }
+  button:hover, button:focus-visible { outline:2px solid #88ceff; outline-offset:-2px }
+  figure { position:relative; container-type:inline-size; margin:auto; max-width:100%; outline:1px solid #344258 }
+  img { display:block; width:100% }
+  canvas, figure button { position:absolute; box-sizing:border-box }
+  canvas { cursor:crosshair; touch-action:none }
+  figure button { font-size:var(--font); text-align:left; padding:0 .7cqw; white-space:nowrap }
+  #picker { position:absolute; background:#202b3b }
+  #tools { position:absolute; display:flex; gap:var(--gap); background:#202b3b }
+  #history { width:calc(2 * var(--size) + var(--gap)); background-repeat:no-repeat; background-size:100cqw auto }
+  #tools button { position:relative; display:grid; place-items:center; width:var(--size); padding:0 }
+  #tools svg { width:50%; fill:none; stroke:currentColor; stroke-width:1.5; stroke-linejoin:round }
+  #tools button:is(:hover,:focus-visible)::after {
+    content:attr(data-tip); position:absolute; top:110%; z-index:1; background:#0c1119;
+    border:1px solid #53667c; padding:5px 9px; pointer-events:none
+  }
+  figure .view { text-align:center; padding:0 }
+  section { margin-top:14px }
+  section a { margin-left:auto }
+  strong { color:#e6edf5 }
+</style>
+<header>
+  <h1>Sprites · Fixed origin study</h1>
+  <nav aria-label="Window size"><button id="wide">1160 × 820</button><button id="small">848 × 620</button></nav>
+  <button id="feet">Align feet to (0, 0)</button><button id="reset">Reset pose</button>
+</header>
+<p>In the top toolbar, the magnet toggles <strong>Snap</strong> and the four arrows toggle <strong>Move pose</strong>. Drag a part or move the entire pose around the fixed origin.</p>
+<figure>
+  <img alt="Sprites workspace with a proposed fixed-origin canvas">
+  <div id="tools" role="group" aria-label="Canvas tools">
+    <div id="history" aria-hidden="true"></div>
+    <button id="grid" aria-label="Grid" data-tip="Grid · Show tile boundaries">
+      <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M2 2h14v14H2z M9 2v14 M2 9h14"/></svg>
+    </button>
+    <button id="snap" aria-label="Snap" data-tip="Snap · Use 8 × 8 steps">
+      <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M2 2h4.5v8a2.5 2.5 0 0 0 5 0V2H16v8a7 7 0 0 1-14 0z M2 6h4.5 M11.5 6H16"/></svg>
+    </button>
+    <button id="move" aria-label="Move pose" data-tip="Move pose · Drag all parts together">
+      <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 1v16 M1 9h16 M5.5 4.5 9 1l3.5 3.5 M5.5 13.5 9 17l3.5-3.5 M4.5 5.5 1 9l3.5 3.5 M13.5 5.5 17 9l-3.5 3.5"/></svg>
+    </button>
+  </div>
+  <canvas aria-label="Pose editor with a 256 by 256 pixel board. Right is positive X and down is positive Y."></canvas>
+  <button id="fit" class="view">Fit</button><button id="zoom" class="view">Edit</button>
+  <button id="groups">Groups</button><button id="tiles">Tiles</button>
+  <div id="picker"><img alt="Expanded seven-column source picker"></div>
+</figure>
+<section><strong>Review only</strong> · Other panels are static. No project data is changed. <a href="left-rail.html">Compare with the editor →</a></section>
+<p>Choose Groups or Tiles and click empty space to stamp. Try the top edge in Fit. A red footprint means the entire move or stamp will be rejected. Esc cancels a drag. In Edit, click the overview to look around.</p>
+<script>
+  const el = id => document.getElementById(id);
+  const frame = document.querySelector('figure'), screen = frame.querySelector('img');
+  const canvas = frame.querySelector('canvas'), ctx = canvas.getContext('2d');
+  // Project patterns and palette slot 1 from the Grimoires desktop example.
+  const art = {
+    46:'00a00a00a0faa2a0aff2fffa0ffff22aa2af2aa11a8181810178887100177100',
+    50:'013ee3101a1334a1191ee191181991811114411101a11a100161161001100110',
+    51:'013ee3101a1334a1181ee191171991811114411101a11a100161011001100000',
+    313:'0055555505abba9a5baaa9aa599995990556666b0565505b0765055b0650588b'
+  };
+  const palette = [16,0,42,40,11,1,6,27,47,32,37,62,29,53,62,63].map(c =>
+    'rgb(' + [0,2,4].map(shift => ((c >> shift) & 3)*85).join(',') + ')');
+  const blue='#83cfff', muted='#a8bccf', white='#e6edf5', red='#ff988b';
+  let small=false, fit=true, groups=true, grid=true, snap=true, move=false, parts, drag, hover;
+  let cx,cy,z,w,h,panelWidth,panX=0,panY=0;
+  const mark=(id,on)=>el(id).setAttribute('aria-pressed',String(on));
+  function layout() {
+    drag=hover=null;
+    const width=small?848:1160;
+    frame.style.width=width+'px';
+    frame.style.setProperty('--font',1300/width+'cqw');
+    screen.src='implemented/'+(groups?'sprites':'tiles')+'-'+width+'.png';
+    const place=(node,x,y,dx,dy)=> {
+      const unit=n=>n*100/width+'cqw';
+      Object.assign(node.style,{left:unit(x),top:unit(y),width:unit(dx),height:unit(dy)});
+    };
+    panelWidth=small?418:644;
+    w=panelWidth-24; h=small?214:414;
+    canvas.width=panelWidth; canvas.height=h+92;
+    place(canvas,112,152,panelWidth,h+92);
+    place(el('fit'),112+panelWidth-116,161,48,30);
+    place(el('zoom'),112+panelWidth-64,161,52,30);
+    // Center five standard 36 px controls, keeping the captured Undo and Redo.
+    const tools=el('tools');
+    place(tools,width/2-98,87,196,36);
+    tools.style.setProperty('--size',3600/width+'cqw');
+    tools.style.setProperty('--gap',400/width+'cqw');
+    el('history').style.backgroundImage='url("'+screen.getAttribute('src')+'")';
+    el('history').style.backgroundPosition=(58-width/2)*100/width+'cqw '+(-8700/width)+'cqw';
+    place(el('picker'),small?554:780,small?318:344,small?270:356,small?105:208);
+    el('picker').firstElementChild.src='design/'+(groups?'groups':'tiles')+(small?'-2rows.png':'-4rows.png');
+    for (const [i,id] of ['groups','tiles'].entries()) {
+      const x=(small?560:786)+i*(small?132:175);
+      place(el(id),x,small?198:204,small?126:169,30);
+    }
+    for (const [id,on] of Object.entries({wide:!small,small,fit,zoom:!fit,groups,tiles:!groups,grid,snap,move})) mark(id,on);
+    z=fit?(small?5:11)/8:(small?6:8);
+    const limit=n=>Math.max(0,128-n/(2*z));
+    panX=Math.max(-limit(w),Math.min(limit(w),panX));
+    panY=Math.max(-limit(h),Math.min(limit(h),panY));
+    cx=12+w/2-(fit?0:panX*z); cy=52+h/2-(fit?0:panY*z);
+    draw();
+  }
+  function rect(x,y,a,b,color) {
+    ctx.fillStyle=color; ctx.fillRect(Math.round(x),Math.round(y),Math.round(a),Math.round(b));
+  }
+  function outline(x,y,a,b,color) {
+    ctx.strokeStyle=color; ctx.strokeRect(Math.floor(x)+.5,Math.floor(y)+.5,a-1,b-1);
+  }
+  function text(s,x,y,color=white,size=14) {
+    ctx.font=size+'px system-ui'; ctx.fillStyle=color; ctx.fillText(s,x,y);
+  }
+  function paint({x,y,tile},alpha=1) {
+    ctx.globalAlpha=alpha;
+    const left=cx+x*z, top=cy+y*z;
+    for (let i=0;i<64;i++) {
+      const ink=parseInt(art[tile][i],16);
+      if (!ink) continue;
+      const u=left+(i%8)*z,v=top+Math.floor(i/8)*z;
+      rect(u,v,Math.round(u+z)-Math.round(u),Math.round(v+z)-Math.round(v),palette[ink]);
+    }
+    ctx.globalAlpha=1;
+  }
+  const inside=p=>p.x>=-128 && p.y>=-128 && p.x+8<=128 && p.y+8<=128;
+  const overlaps=(p,q)=>Math.abs(p.x-q.x)<8 && Math.abs(p.y-q.y)<8;
+  const aligned=n=>snap?Math.floor(n/8)*8:Math.floor(n);
+  function proposal() {
+    if (!hover) return;
+    const {x,y,hit}=hover;
+    let next,ghost,action;
+    if (drag) {
+      const first=parts[drag.hit];
+      const delta=n=>snap?Math.round(n/8)*8:Math.round(n);
+      const dx=delta(x-drag.x),dy=delta(y-drag.y);
+      next=parts.map((p,i)=>move||i===drag.hit?{...p,x:p.x+dx,y:p.y+dy}:p);
+      ghost=move?next:[next[drag.hit]];
+      action=(move?'Pose shift':'Part offset')+' ('+(move?dx:first.x+dx)+', '+(move?dy:first.y+dy)+')';
+    } else {
+      if (hit>=0 || move) return;
+      const a=aligned(x),b=aligned(y);
+      ghost=groups?[{x:a,y:b-8,tile:46},{x:a,y:b,tile:51}]:[{x:a,y:b,tile:313}];
+      next=parts.concat(ghost);
+      action=(groups?'South 1':'Tile 313')+' at ('+a+', '+b+')';
+    }
+    const error=!ghost.every(inside)?'Outside canvas':next.length>64?'64-part limit':
+      !drag && groups && ghost.some(p=>parts.some(q=>overlaps(p,q)))?'Overlaps a part':'';
+    return {next,ghost,action,error};
+  }
+  function draw() {
+    const trial=proposal(), span=256*z, l=cx-span/2,t=cy-span/2;
+    rect(0,0,panelWidth,h+92,'#202b3b');
+    text('South 0  ·  256 × 256 px  ·  '+(fit?'Fit':z+'×'),12,25);
+    ctx.save(); ctx.beginPath(); ctx.rect(12,52,w,h); ctx.clip();
+    rect(12,52,w,h,'#131a25'); rect(l,t,span,span,'#0c1119');
+    for(let i=-128;i<128;i+=8) {
+      if (!grid && i!==0) continue;
+      const color=i===0?'#558db1':i%32===0?'#293c50':'#1b2736';
+      rect(cx+i*z,t,1,span,color); rect(l,cy+i*z,span,1,color);
+    }
+    outline(l,t,span,span,blue);
+    if (fit) {
+      text('−128',l-39,cy+5,muted,12); text('+127',l+span+7,cy+5,muted,12);
+      text('−128',cx-15,t-8,muted,12); text('+127',cx-15,t+span+17,muted,12);
+      text('X →',l+span+9,cy-13,blue,12); text('Y ↓',cx+21,t+span+17,blue,12);
+    }
+    parts.forEach((p,i)=>paint(p,drag && (move||drag.hit===i) ? .25 : 1));
+    if (trial) for (const p of trial.ghost) {
+      paint(p,.78); outline(cx+p.x*z,cy+p.y*z,8*z,8*z,trial.error?red:blue);
+    }
+    if (hover && !drag && hover.hit>=0) for (const p of move?parts:[parts[hover.hit]])
+      outline(cx+p.x*z,cy+p.y*z,8*z,8*z,white);
+    rect(cx-6,cy,13,1,'#ffb380'); rect(cx,cy-6,1,13,'#ffb380');
+    if (!fit) {
+      const x=w-60,y=64;
+      rect(x-4,y-4,72,72,'#202b3b');rect(x,y,64,64,'#0c1119');
+      outline(x,y,64,64,blue);
+      rect(x+32,y,1,64,'#365d78');rect(x,y+32,64,1,'#365d78');
+      for (const p of parts) rect(x+32+p.x/4,y+32+p.y/4,2,2,white);
+      outline(x+32+panX/4-w/(8*z),y+32+panY/4-h/(8*z),w/(4*z),h/(4*z),'#ffb380');
+    }
+    ctx.restore();
+    const part=hover && parts[hover.hit];
+    const label=trial?trial.action:move?'Move pose · Drag any part':part?'Part offset ('+part.x+', '+part.y+')':parts.length+' parts';
+    text(label+'   ·   '+(trial?.error||'Origin (0, 0)'),12,h+78,trial?.error?red:white,13);
+  }
+  function point(e) {
+    const box=canvas.getBoundingClientRect(),s=panelWidth/box.width;
+    const u=(e.clientX-box.left)*s,v=(e.clientY-box.top)*s;
+    if (!drag && (u<12||u>=12+w||v<52||v>=52+h)) return null;
+    if (!drag && !fit && u>=w-60 && u<w+4 && v>=64 && v<128)
+      return {overview:true,x:(u-w+28)*4,y:(v-96)*4};
+    const x=(u-cx)/z,y=(v-cy)/z;
+    return {x,y,hit:parts.findLastIndex(p=>x>=p.x&&x<p.x+8&&y>=p.y&&y<p.y+8)};
+  }
+  canvas.onpointermove=e=>{
+    const pt=point(e); hover=pt?.overview?null:pt;
+    canvas.style.cursor=drag?'grabbing':pt?.overview?'pointer':pt?.hit>=0?'grab':'crosshair';
+    draw();
+  };
+  canvas.onpointerdown=e=>{
+    if (e.button!==0) return;
+    const pt=point(e);
+    if (!pt) return;
+    if (pt.overview) {panX=Math.round(pt.x);panY=Math.round(pt.y);layout();return}
+    hover=pt;
+    if (pt.hit>=0) {drag=pt;canvas.setPointerCapture(e.pointerId)}
+    else {
+      const trial=proposal();
+      if (trial && !trial.error) {parts=trial.next;hover=null}
+    }
+    draw();
+  };
+  canvas.onpointerup=e=>{
+    if (!drag) return;
+    hover=point(e);
+    const trial=proposal();
+    if (!trial.error) parts=trial.next;
+    drag=hover=null; draw();
+  };
+  function cancel(){drag=hover=null;draw()}
+  canvas.onpointercancel=window.onblur=cancel;
+  canvas.onpointerleave=()=>{if (!drag) cancel()};
+  window.onkeydown=e=>{if(e.key==='Escape')cancel()};
+  el('wide').onclick=()=>{small=false;layout()};
+  el('small').onclick=()=>{small=true;layout()};
+  el('fit').onclick=()=>{fit=true;layout()};
+  el('zoom').onclick=()=>{fit=false;panX=panY=0;layout()};
+  el('grid').onclick=()=>{grid=!grid;layout()};
+  el('snap').onclick=()=>{snap=!snap;layout()};
+  el('move').onclick=()=>{move=!move;layout()};
+  el('groups').onclick=()=>{groups=true;move=false;layout()};
+  el('tiles').onclick=()=>{groups=false;move=false;layout()};
+  function example(x,y) {
+    parts=[{x,y:y-8,tile:46},{x,y,tile:50}];
+    panX=panY=0;move=false;layout();
+  }
+  el('feet').onclick=()=>{fit=false;snap=false;example(-4,-8)};
+  el('reset').onclick=()=>{snap=true;groups=true;example(0,0)};
+  example(0,0);
+</script>
+</html>

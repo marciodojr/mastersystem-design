@@ -1,4 +1,4 @@
-// Package groupgrid provides the group picture browser shared by Map and Tiles.
+// Package groupgrid provides the group picture browser shared by Map, Tiles and Sprites.
 // The host supplies names, artwork, selection and the text field's history.
 package groupgrid
 
@@ -37,6 +37,17 @@ const (
 	scrollbarWidth = 12
 	MinHeight      = 24 * ui.GroupGridRows
 )
+
+// PreferredHeight gives two thirds of the spare horizontal space to the
+// pictures. Reserve the scrollbar before measuring, round to whole pixels
+// and keep cells square. Short inspectors clip rows, not individual cells.
+func PreferredHeight(width, height int) int {
+	usable := max(1, width-scrollbarWidth)
+	base := min(usable/ui.GroupGridColumns, max(height, MinHeight)/ui.GroupGridRows)
+	spare := usable - base*ui.GroupGridColumns
+	cell := base + (2*spare+3*ui.GroupGridColumns/2)/(3*ui.GroupGridColumns)
+	return max(1, cell) * ui.GroupGridRows
+}
 
 // New fits the configured grid before applying the user's zoom. Keep the same
 // viewport when zooming so the controls below the grid do not move.

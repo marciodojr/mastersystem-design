@@ -22,7 +22,7 @@ const (
 	workspaceDialogBodyHeight = 68
 	folderPlaceholder         = "Project folder"
 	folderConfirmHint         = "Open the project in this folder (Enter)"
-	folderCancelHint          = "Return to the current project and keep unsaved edits (Esc)"
+	FolderCancelHint          = "Return to the current project and keep unsaved edits (Esc)"
 	folderReturnPathHint      = "Return to the folder path and keep unsaved edits (Esc)"
 	replaceConfirmHint        = "Open the selected project without saving current edits (Enter)"
 	closeConfirmHint          = "Close the editor and discard unsaved changes (Enter)"

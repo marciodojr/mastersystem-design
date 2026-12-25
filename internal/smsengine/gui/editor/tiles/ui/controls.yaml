@@ -173,6 +173,11 @@ labels:
   removal_warning: Numeric ROM references may change.
   last_tile_slot: "Keep at least one allocated tile. Stored artwork doesn’t count."
   resume_import: Resume artwork import
+  browser_root: "Already at the filesystem root"
+  browser_no_folders: "No subfolders here. Open this folder or choose Up."
+  browser_no_artwork: "No PNG or WebP files here. Open another folder or choose Up."
+  browser_root_no_folders: "No subfolders here. Open this folder or choose Cancel."
+  browser_root_no_artwork: "No PNG or WebP files here. Open another folder or choose Cancel."
   library_sets: "Library tile sets"
   library_source: "Source"
   library_colors: "Preview colors"

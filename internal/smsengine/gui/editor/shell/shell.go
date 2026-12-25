@@ -46,7 +46,7 @@ func (w *State) workspaceColumnsWithGap(leftWidth, rightWidth, gap int) (ui.Edit
 	return toolbar, ui.LayoutColumns(content, leftWidth, rightWidth, gap)
 }
 
-func (w *State) DrawShell(screen *ebiten.Image, status ui.StatusBar) {
+func (w *State) DrawShell(screen *ebiten.Image, status ui.StatusBar, saveHint string) {
 	frame := w.Frame()
 	ui.FillRect(screen, frame.Top, theme.Panel)
 	for i, item := range Navigation {
@@ -67,7 +67,11 @@ func (w *State) DrawShell(screen *ebiten.Image, status ui.StatusBar) {
 			if hint == "" {
 				hint = "Run " + item.Label
 			}
-			ui.Hint(screen, bounds, interaction.Shortcut(item.Action).Hint(hint))
+			if item.Action == "project.save" && saveHint != "" {
+				ui.Hint(screen, bounds, saveHint)
+			} else {
+				ui.Hint(screen, bounds, interaction.Shortcut(item.Action).Hint(hint))
+			}
 		}
 	}
 

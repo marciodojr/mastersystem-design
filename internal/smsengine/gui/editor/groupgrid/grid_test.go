@@ -30,16 +30,16 @@ func TestPictureBanksAndSpriteTransparency(t *testing.T) {
 func TestDefaultGridAndZoom(t *testing.T) {
 	for _, panel := range []image.Rectangle{image.Rect(20, 30, 368, 198), image.Rect(20, 30, 298, 430), image.Rect(20, 30, 384, 600)} {
 		grid := New(panel, DefaultZoom)
-		if grid.Columns != 8 || grid.Rows != 7 || !grid.Bounds.In(panel) || grid.Limit(56) != 0 || grid.Limit(57) != 1 {
+		if grid.Columns != 7 || grid.Rows != 7 || !grid.Bounds.In(panel) || grid.Limit(49) != 0 || grid.Limit(50) != 1 {
 			t.Fatal(grid)
 		}
-		for i := range 56 {
+		for i := range 49 {
 			if grid.Index(grid.Picture(i).Add(grid.Bounds.Min).Min, 0) != i {
 				t.Fatal("picture hit", i)
 			}
 		}
 		larger, smaller := New(panel, DefaultZoom+1), New(panel, DefaultZoom-1)
-		if larger.Columns >= 8 || smaller.Columns <= 8 || larger.Panel != grid.Panel || smaller.Panel != grid.Panel {
+		if larger.Columns >= 7 || smaller.Columns <= 7 || larger.Panel != grid.Panel || smaller.Panel != grid.Panel {
 			t.Fatal("zoom changed the viewport or direction", larger, smaller)
 		}
 	}
@@ -68,7 +68,7 @@ func TestFractionalScrollAndLimits(t *testing.T) {
 	wheel := func(y float64, count int) bool {
 		return b.Wheel(interaction.Input{WheelY: y}, at, panel, g, count, DefaultZoom, nil)
 	}
-	if wheel(-.25, 56) {
+	if wheel(-.25, 49) {
 		t.Fatal("list that fits should hand off the wheel")
 	}
 	for i := 1; i <= 8; i++ {
@@ -84,7 +84,7 @@ func TestFractionalScrollAndLimits(t *testing.T) {
 	}
 	wheel(-8.75, 81)
 	wheel(1, 81)
-	if b.PickerRow != 3 {
+	if b.PickerRow != g.Limit(81)-1 {
 		t.Fatal("retained overscroll at bottom", b.PickerRow)
 	}
 	wheel(9.5, 81)
@@ -110,7 +110,7 @@ func TestFractionalScrollAndLimits(t *testing.T) {
 
 func TestClippedGridScrollbar(t *testing.T) {
 	g := New(image.Rect(0, 0, 270, 168), DefaultZoom).ClipRows(image.Rect(0, 0, 270, 26))
-	if g.Columns != 8 || g.Rows != 1 || g.Limit(81) != 10 {
+	if g.Columns != 7 || g.Rows != 1 || g.Limit(81) != 11 {
 		t.Fatal(g)
 	}
 	var b Browser
@@ -121,7 +121,7 @@ func TestClippedGridScrollbar(t *testing.T) {
 	b.Drag(bar.Thumb.Min, true, true, bar)
 	b.Drag(bar.Track.Max, false, true, bar)
 	b.Drag(bar.Track.Max, false, false, bar)
-	if b.Dragging || g.Index(g.Bounds.Min, b.PickerRow) != 80 {
+	if b.Dragging || g.Index(g.Picture(3).Min.Add(g.Bounds.Min), b.PickerRow) != 80 {
 		t.Fatal("last group unreachable", b.PickerRow)
 	}
 }
@@ -139,6 +139,18 @@ func TestMapPreviewBlankAndSceneryPixels(t *testing.T) {
 		src.Paint(img, img.Bounds(), image.Rect(0, 0, 2, 1), colors, tile.Rotate90, &bank)
 		if img.RGBAAt(7, 0) != colors[1][1] || img.RGBAAt(6, 0).A != tc.zero || img.RGBAAt(7, 8).A != tc.blank {
 			t.Errorf("incorrect rotated preview for %+v", tc)
+		}
+	}
+}
+
+func TestPreferredHeightUsesHorizontalSpace(t *testing.T) {
+	for _, tc := range []struct{ width, height, cell int }{
+		{344, 0, 40}, {258, 0, 31}, {264, 0, 32}, {336, MinHeight, 39}, {352, 210, 42},
+	} {
+		h := PreferredHeight(tc.width, tc.height)
+		g := New(image.Rect(0, 0, tc.width, h), DefaultZoom)
+		if g.Cell != tc.cell || g.Columns != 7 || g.Rows != 7 || g.Bounds.Max.X > tc.width-scrollbarWidth {
+			t.Fatalf("wrong picker sizing at %d × %d: %+v", tc.width, tc.height, g)
 		}
 	}
 }

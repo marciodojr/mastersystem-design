@@ -23,7 +23,6 @@ type Editor struct {
 	LogDragging                  bool
 	LogScrollDragging            bool
 	logScrollGrab                int
-	Clipboard                    LogClipboard
 }
 
 func (l *Editor) Activate() {}

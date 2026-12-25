@@ -1,5 +1,5 @@
 library:
-  - {action: create, label: Create, hint: "Create a new entry in this list"}
-  - {action: copy, label: Copy, hint: "Create a copy of the selected entry"}
-  - {action: rename, label: Rename, hint: "Change the name of the selected entry"}
-  - {action: delete, label: Delete, hint: "Delete the selected entry from the project"}
+  - {action: create, icon: New, label: Create, hint: "Create a new entry in this list"}
+  - {action: copy, icon: Duplicate, label: Copy, hint: "Create a copy of the selected entry"}
+  - {action: rename, icon: Pencil, label: Rename, hint: "Change the name of the selected entry"}
+  - {action: delete, icon: Delete, label: Delete, hint: "Delete the selected entry from the project"}

@@ -5,6 +5,7 @@ package editor
 import (
 	"log/slog"
 
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/actorview"
 	playview "github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/emulator"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/view"
@@ -42,7 +43,18 @@ func (w *workspace) activeEditor() view.Editor {
 
 type actorTab struct{ *workspace }
 
-func (a actorTab) Activate()   {}
+func (a actorTab) Activate() {
+	if a.Tab == shell.SpritesTab {
+		if a.tiles != nil {
+			a.spriteEditor().RefreshSource(a.tiles.Snapshot())
+		}
+		a.actors.Browsers[a.actorView().Kind].Reveal = true
+		if a.actors.SuspendedSpriteDraft.Field != "" {
+			a.actors.Draft = a.actors.SuspendedSpriteDraft
+			a.actors.SuspendedSpriteDraft = actorview.Draft{}
+		}
+	}
+}
 func (a actorTab) Deactivate() { a.deactivateActors() }
 func (a actorTab) Update(in view.Input) error {
 	a.updateActors(in.Events.Cursor.Sub(in.Content.Min))

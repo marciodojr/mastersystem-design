@@ -31,6 +31,7 @@ type State struct {
 	Playing           func() bool
 	Event             func(slog.Level, string, string, ...slog.Attr)
 
+	Clipboard           Clipboard
 	FolderField         interaction.TextInput
 	Face                *text.GoTextFace
 	Tab                 Tab

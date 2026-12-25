@@ -139,7 +139,7 @@ func (w *Editor) updateLogText() {
 		w.logAnchor, w.logCaret = logPosition{first.Line, first.first}, logPosition{last.Line, last.first + len(last.text)}
 	case w.Events.Pressed("log.copy"):
 		if selection := w.SelectedLogText(); selection != "" {
-			if err := w.Clipboard.copy(selection); err != nil {
+			if err := w.Clipboard.Copy(selection); err != nil {
 				w.Warn(err)
 			}
 		}

@@ -32,7 +32,10 @@ type Checkpoint struct {
 	bindings      map[string]string
 	Actors        actor.Library
 	ActorPosition uint64
-	Rooms         []RoomState
+	// Selection indexes refer to this immutable copy of the actor library.
+	Sprite, Part, Animation, Frame int
+	PartMask                       uint64
+	Rooms                          []RoomState
 }
 
 type RoomState struct {
@@ -45,10 +48,7 @@ func CloneActors(library actor.Library) actor.Library {
 	for i := range library.Sprites {
 		library.Sprites[i].Parts = slices.Clone(library.Sprites[i].Parts)
 	}
-	library.Animations = slices.Clone(library.Animations)
-	for i := range library.Animations {
-		library.Animations[i].Frames = slices.Clone(library.Animations[i].Frames)
-	}
+	library = library.CloneCollections()
 	library.Entities = slices.Clone(library.Entities)
 	for i := range library.Entities {
 		if pickup := library.Entities[i].Pickup; pickup != nil {

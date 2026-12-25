@@ -22,6 +22,7 @@ const (
 	tileGenerate
 	tileLibrary
 	spriteScope
+	animationScope
 	entityScope
 	mapSelect
 	mapBrush
@@ -33,7 +34,7 @@ const (
 const (
 	tileModes = tileEdit | tileGenerate | tileLibrary
 	mapScopes = mapSelect | mapBrush | mapEntity
-	documents = tileModes | mapScopes | paletteScope | spriteScope | entityScope | soundScope
+	documents = tileModes | mapScopes | paletteScope | animationScope | spriteScope | entityScope | soundScope
 	desktop   = documents | logScope
 )
 
@@ -58,7 +59,8 @@ func shortcutScopes() map[string]shortcutScope {
 			}
 		}
 	}
-	add(spriteScope, "sprite.delete_part")
+	add(spriteScope, "sprite.delete_part sprite.select_parts")
+	add(animationScope, "animation.left animation.right animation.up animation.down animation.play animation.previous animation.next animation.restart animation.last animation.remove animation.all animation.copy animation.cut animation.paste animation.duplicate animation.closer animation.farther")
 	add(entityScope, "entity.previous entity.next")
 	add(mapSelect, "map.copy map.paste map.cut map.duplicate map.all map.delete map.left map.right map.up map.down")
 	add(mapEntity, "map.move_entity map.remove_entity")
@@ -142,7 +144,8 @@ func generateGestures(source *bytes.Buffer, gestures map[string]string) error {
 	// Only gestures that share the same pointer event compete.
 	groups := map[string]string{
 		"canvas.pan": "canvas drag", "canvas.zoom": "canvas wheel", "canvas.horizontal_scroll": "canvas wheel",
-		"tile.toggle_selection": "tile click", "tile.range_selection": "tile click",
+		"sprite.toggle_selection": "sprite click",
+		"tile.toggle_selection":   "tile click", "tile.range_selection": "tile click",
 		"map.add_selection": "map click", "map.scroll_inspector": "inspector wheel",
 	}
 	used := map[string]string{}

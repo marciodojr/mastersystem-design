@@ -63,6 +63,8 @@ type Definition struct {
 }
 
 type Library struct {
+	Sets       []string     `json:"animationSets,omitempty"`
+	Templates  []Template   `json:"animationTemplates,omitempty"`
 	Sprites    []Sprite     `json:"sprites,omitempty"`
 	Animations []Animation  `json:"animations,omitempty"`
 	Entities   []Definition `json:"entities,omitempty"`
@@ -85,6 +87,9 @@ func (lib Library) Entity(id string) (Definition, bool) {
 }
 
 func (lib Library) Validate(patterns int) error {
+	if err := lib.CheckCollections(); err != nil {
+		return err
+	}
 	if len(lib.Animations) > 64 {
 		return fmt.Errorf("the workspace supports up to 64 animation definitions")
 	}
@@ -97,7 +102,7 @@ func (lib Library) Validate(patterns int) error {
 			return fmt.Errorf("sprite has missing or duplicate identity %q", sprite.ID)
 		}
 		sprites[sprite.ID] = true
-		if len(sprite.Parts) == 0 || len(sprite.Parts) > 64 {
+		if len(sprite.Parts) == 0 || len(sprite.Parts) > MaxParts {
 			return fmt.Errorf("sprite %q needs 1–64 parts", sprite.ID)
 		}
 		if !signedByte(sprite.OriginX) || !signedByte(sprite.OriginY) {
@@ -118,6 +123,12 @@ func (lib Library) Validate(patterns int) error {
 			return fmt.Errorf("animation has missing or duplicate identity %q", animation.ID)
 		}
 		animations[animation.ID] = true
+		if err := checkEvents(animation.Events, len(animation.Frames), int(animation.Duration())); err != nil {
+			return err
+		}
+		if !slices.Contains(Anchors, animation.Anchor) {
+			return fmt.Errorf("invalid anchor for animation %q", animation.ID)
+		}
 		if len(animation.Frames) < 1 || len(animation.Frames) > 127 || animation.Duration() > 65535 {
 			return fmt.Errorf("animation %q needs 1–127 frames with a total duration up to 65535 ticks", animation.ID)
 		}

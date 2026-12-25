@@ -25,9 +25,15 @@ var playerDefinition uint16
 var score uint16
 var coins uint16
 var remaining uint16
-var animationTicks [64]uint16
-var animationRemaining [64]uint16
-var animationFirst, animationLast uint16
+
+// Only actors that received hardware slots need a playback cursor.
+// Each actor is indexed by its first slot, including the player at zero.
+var animated [spriteLimit]uint8
+var animatedCount uint8
+var actorRow, actorColumn, frameIndex [spriteLimit]uint8
+var sequence, ticksLeft [spriteLimit]uint16
+var playerPose uint16
+var playerSlots uint8
 
 func cellIndex(row, column uint8) uint16 {
 	index := uint16(row)
@@ -88,34 +94,35 @@ func partCount(definition uint16) uint8 {
 	return count
 }
 
-func frameSprite(graphic uint8) uint8 {
-	offset := spriteOffset(graphic)
-	count := sms.ActorByte(ActorLibrary, offset)
-	if count < 128 {
-		return graphic
-	}
-	count = count & 127
-	phase := animationTicks[uint16(graphic)-animationFirst]
-	offset = offset + 5
-	id := uint8(0)
-	for i := uint8(0); i < count; i++ {
-		id = sms.ActorByte(ActorLibrary, offset)
-		duration := assetWord(offset + 1)
-		if phase < duration {
-			return id
-		}
-		phase = phase - duration
-		offset = offset + 3
-	}
-	return id
-}
-
-func drawActor(slot, row, column uint8, definition uint16) {
-	graphic := sms.ActorByte(ActorLibrary, definition)
+func startActor(slot, row, column uint8, record uint16, capacity uint8) {
+	graphic := sms.ActorByte(ActorLibrary, record)
 	if graphic == 0 {
 		return
 	}
-	offset := spriteOffset(frameSprite(graphic))
+	offset := spriteOffset(graphic)
+	if sms.ActorByte(ActorLibrary, offset) >= 128 {
+		animated[animatedCount] = slot
+		animatedCount++
+		actorRow[slot] = row
+		actorColumn[slot] = column
+		sequence[slot] = offset
+		offset = framePose(slot)
+	}
+	drawActor(slot, row, column, offset, capacity)
+}
+
+// Each frame record contains a sprite ID followed by a two-byte hold.
+func framePose(slot uint8) uint16 {
+	index := uint16(frameIndex[slot])
+	frame := sequence[slot] + 5 + index + index + index
+	ticksLeft[slot] = assetWord(frame + 1)
+	return spriteOffset(sms.ActorByte(ActorLibrary, frame))
+}
+
+func drawActor(slot, row, column uint8, offset uint16, capacity uint8) {
+	if slot == 0 {
+		playerPose = offset
+	}
 	count := sms.ActorByte(ActorLibrary, offset)
 	offset++
 	for part := uint8(0); part < count; part++ {
@@ -128,57 +135,33 @@ func drawActor(slot, row, column uint8, definition uint16) {
 		}
 		offset = offset + 3
 	}
-	capacity := partCount(definition)
 	for part := count; part < capacity; part++ {
 		sms.HideSprite(slot + part)
 	}
 }
 
 func advanceAnimations(row, column uint8) {
-	for graphicID := animationFirst; graphicID <= animationLast; graphicID++ {
-		i := graphicID - animationFirst
-		if animationRemaining[i] > 1 {
-			animationRemaining[i]--
-			animationTicks[i]++
+	for i := uint8(0); i < animatedCount; i++ {
+		slot := animated[i]
+		if ticksLeft[slot] == 0 {
 			continue
 		}
-		if animationRemaining[i] == 0 {
+		ticksLeft[slot]--
+		if ticksLeft[slot] != 0 {
 			continue
 		}
-		graphic := uint8(graphicID)
-		offset := spriteOffset(graphic)
-		phase := animationTicks[i] + 1
-		if phase >= assetWord(offset+3) {
+		offset := sequence[slot]
+		frameIndex[slot]++
+		if frameIndex[slot] == sms.ActorByte(ActorLibrary, offset)&127 {
 			if sms.ActorByte(ActorLibrary, offset+2) == 0 {
-				animationRemaining[i] = 0
 				continue
 			}
-			phase = 0
+			frameIndex[slot] = 0
 		}
-		animationTicks[i] = phase
-		remaining := phase
-		frame := offset + 6
-		duration := assetWord(frame)
-		for remaining >= duration {
-			remaining = remaining - duration
-			frame = frame + 3
-			duration = assetWord(frame)
-		}
-		animationRemaining[i] = duration - remaining
-		if sms.ActorByte(ActorLibrary, playerDefinition) == graphic {
-			drawActor(0, row, column, playerDefinition)
-		}
-		for entry := uint16(0); entry < sms.EntityCount(Objects); entry++ {
-			slot := slots[entry]
-			if slot == 0 || slot >= spriteLimit {
-				continue
-			}
-			record := definition(entry)
-			if sms.ActorByte(ActorLibrary, record) != graphic {
-				continue
-			}
-			index := sms.EntityPosition(Objects, entry)
-			drawActor(slot, cellRow(index), uint8(index)&31, record)
+		if slot == 0 {
+			drawActor(0, row, column, framePose(slot), playerSlots)
+		} else {
+			drawActor(slot, actorRow[slot], actorColumn[slot], framePose(slot), sms.ActorByte(ActorLibrary, offset+1))
 		}
 	}
 }
@@ -199,7 +182,7 @@ func placePickups(nextSlot uint8) {
 		slots[entry] = spriteLimit
 		if count != 0 && uint16(nextSlot)+uint16(count) <= spriteLimit {
 			sms.WaitVBlank()
-			drawActor(nextSlot, cellRow(index), uint8(index)&31, record)
+			startActor(nextSlot, cellRow(index), uint8(index)&31, record, count)
 			slots[entry] = nextSlot
 			nextSlot = nextSlot + count
 			sms.SetSpriteCount(nextSlot)
@@ -251,6 +234,7 @@ func collectOne(entry, position uint16) {
 	slot := slots[entry]
 	record := definition(entry)
 	if slot < spriteLimit {
+		ticksLeft[slot] = 0
 		count := partCount(record)
 		for part := uint8(0); part < count; part++ {
 			sms.HideSprite(slot + part)
@@ -334,8 +318,8 @@ func main() {
 	row := cellRow(spawn)
 	column := uint8(spawn) & 31
 	sms.WaitVBlank()
-	drawActor(0, row, column, playerDefinition)
-	playerSlots := partCount(playerDefinition)
+	playerSlots = partCount(playerDefinition)
+	startActor(0, row, column, playerDefinition, playerSlots)
 	if playerSlots == 0 {
 		sms.HideSprite(0)
 		playerSlots = 1
@@ -348,13 +332,6 @@ func main() {
 	collect(row, column)
 	if remaining == 0 {
 		finishRoom()
-	}
-
-	animationFirst = uint16(sms.ActorByte(ActorLibrary, 2)) + 1
-	animationLast = uint16(sms.ActorByte(ActorLibrary, 1))
-	for graphicID := animationFirst; graphicID <= animationLast; graphicID++ {
-		i := graphicID - animationFirst
-		animationRemaining[i] = assetWord(spriteOffset(uint8(graphicID)) + 6)
 	}
 
 	var delay uint8
@@ -378,7 +355,9 @@ func main() {
 			if (nextRow != row || nextColumn != column) && sms.EnvironmentFlags(Terrain, index)&solidFlag == 0 {
 				row = nextRow
 				column = nextColumn
-				drawActor(0, row, column, playerDefinition)
+				if playerPose != 0 {
+					drawActor(0, row, column, playerPose, playerSlots)
+				}
 				collect(row, column)
 				if remaining == 0 {
 					finishRoom()

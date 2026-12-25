@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sprites · Workspace comparison</title>
+<style>
+  :root { color-scheme: dark; font: 15px/1.4 system-ui,sans-serif; color: #e6edf5; background: #0c1119 }
+  body { max-width: 1160px; margin: 20px auto; padding: 0 16px }
+  header, form { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; justify-content: space-between }
+  h1 { font-size: 20px; margin: 0 }
+  fieldset { border: 1px solid #364559; border-radius: 6px; padding: 3px; margin: 0; display: flex; font-size: 14px }
+  label { position: relative; cursor: pointer }
+  input { position: absolute; opacity: 0 }
+  span { display: block; border-radius: 3px; padding: 5px 10px; color: #b5c5d8 }
+  input:checked + span { color: white; background: #315f7e }
+  input:focus-visible + span, button:is(:hover,:focus-visible) { outline: 2px solid #88ceff }
+  #picker-review { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin-top: 14px }
+  #picker-review strong { font-size: 14px }
+  p { margin: 12px 0; color: #afc1d6 }
+  figure { position: relative; container-type: inline-size; margin: auto; max-width: 100%; outline: 1px solid #344258 }
+  img { display: block; width: 100% }
+  button { cursor: pointer; border: none; background: transparent; padding: 0 }
+  figure > button { position: absolute }
+  aside { position: absolute; background: #212b3a; overflow: hidden auto; overscroll-behavior: contain;
+          scrollbar-width: thin; scrollbar-color: #647a93 #212b3a }
+  aside > button, aside > div { display: block; position: relative; background-image: var(--sections); background-size: 100% auto;
+                            width: var(--panel-width); background-repeat: no-repeat }
+  aside button { outline-offset: -2px }
+  aside > button:not(:first-child) { margin-top: var(--gap) }
+  aside div button { position: absolute }
+  [hidden] { display: none !important }
+  #canvas { position: absolute; overflow: hidden; cursor: crosshair }
+  #stamp { position: absolute; background: url(design/source-previews.png) no-repeat;
+           image-rendering: pixelated; opacity: .75; outline: 1px dashed #88ceff; outline-offset: -1px }
+</style>
+<header>
+  <h1>Sprites · Workspace review</h1>
+  <form id="views">
+    <fieldset aria-label="Layout">
+      <label><input type="radio" name="layout" value="current"><span>Before</span></label>
+      <label><input type="radio" name="layout" value="proposal"><span>Mockup</span></label>
+      <label><input type="radio" name="layout" value="implemented" checked><span>Implemented</span></label>
+    </fieldset>
+    <fieldset aria-label="Mode">
+      <label><input type="radio" name="mode" value="sprites" checked><span>Sprites</span></label>
+      <label><input type="radio" name="mode" value="animations"><span>Animations</span></label>
+    </fieldset>
+    <fieldset aria-label="Editor window">
+      <label><input type="radio" name="width" value="1160" checked><span>1160 × 820</span></label>
+      <label><input type="radio" name="width" value="848"><span>848 × 620</span></label>
+    </fieldset>
+  </form>
+</header>
+<div id="picker-review">
+  <strong>Sprite source</strong>
+  <a style="color:#8fd2ff" href="canvas.html">Fixed origin study →</a>
+  <fieldset aria-label="Sprite source">
+    <label><input type="radio" form="views" name="picker" value="groups" checked><span>Groups</span></label>
+    <label><input type="radio" form="views" name="picker" value="tiles"><span>Tiles</span></label>
+  </fieldset>
+  <fieldset id="canvas-review" aria-label="Canvas view">
+    <label><input type="radio" form="views" name="view" value="fit" checked><span>Fit</span></label>
+    <label><input type="radio" form="views" name="view" value="edit"><span>Edit</span></label>
+  </fieldset>
+  <fieldset aria-label="Thumbnail spacing">
+    <label><input type="radio" form="views" name="spacing" value="old"><span>Previous spacing</span></label>
+    <label><input type="radio" form="views" name="spacing" value="new" checked><span>Larger thumbnails</span></label>
+  </fieldset>
+</div>
+<p aria-live="polite"></p>
+<figure>
+  <img src="implemented/fit-1160.png" alt="Implemented Sprites workspace">
+  <button aria-label="Sprites" data-mode="sprites"></button>
+  <button aria-label="Animations" data-mode="animations"></button>
+  <button aria-label="Show group picker" data-source="groups" hidden></button>
+  <button aria-label="Show tile picker" data-source="tiles" hidden></button>
+  <button aria-label="Show Fit capture" data-board="fit" hidden></button>
+  <button aria-label="Show Edit capture" data-board="edit" hidden></button>
+  <div id="canvas" hidden><div id="stamp" hidden></div></div>
+  <aside aria-label="Right inspector" hidden></aside>
+</figure>
+<script>
+  const form = document.querySelector('form');
+  const preview = document.querySelector('figure');
+  const screenshot = preview.querySelector('img');
+  const buttons = preview.querySelectorAll('button[data-mode]');
+  const inspector = preview.querySelector('aside');
+  const choices = new Map();
+  const canvas = document.querySelector('#canvas');
+  const stamp = document.querySelector('#stamp');
+  const sources = [
+    {name: 'South 1', cols: 1, rows: 2}, {name: 'Thorns', cols: 2, rows: 1},
+    {name: 'Fountain 1', cols: 2, rows: 2}, {name: 'Tile 46', cols: 1, rows: 1}
+  ];
+  let group = 0, source = 0;
+
+  function showStampArea(width) {
+    const viewport = width === '848' ? [382, 202] : [608, 402];
+    const unit = n => (100 * n / width) + 'cqw';
+    const [w, h] = viewport;
+    Object.assign(canvas.style, {left: unit(124), top: unit(204), width: unit(w), height: unit(h)});
+    canvas.onpointermove = event => {
+      const box = canvas.getBoundingClientRect();
+      const {cols, rows} = sources[source];
+      // At 8× zoom one tile spans 64 px. Anchor the bottom-left cell, not the artwork bounds.
+      const snap = (n, extent) => Math.floor((n - extent/2) / 64) * 64 + extent/2;
+      const x = snap((event.clientX - box.left) * w / box.width, w);
+      const y = snap((event.clientY - box.top) * h / box.height, h) - (rows - 1) * 64;
+      stamp.hidden = x < w/2 + 64 && x + cols*64 > w/2 && y < h/2 + 64 && y + rows*64 > h/2 - 64;
+      Object.assign(stamp.style, {left: unit(x), top: unit(y), width: unit(cols*64), height: unit(rows*64),
+        backgroundSize: unit(512) + ' ' + unit(128), backgroundPositionX: unit(-source*128)});
+    };
+    canvas.onpointerleave = () => stamp.hidden = true;
+  }
+
+  function showInspector(mode, width) {
+    const compact = width === '848';
+    const panelWidth = compact ? 270 : 356;
+    const px = n => (100 * n / width) + 'cqw';
+    inspector.replaceChildren();
+    inspector.style.top = px(compact ? 158 : 164);
+    inspector.style.right = px(12);
+    inspector.style.width = px(panelWidth + 12);
+    inspector.style.height = px(compact ? 294 : 482);
+    inspector.style.setProperty('--gap', px(6));
+    inspector.style.setProperty('--panel-width', px(panelWidth));
+    inspector.style.setProperty('--sections', 'url(design/sections-' + mode + '-' + width + '.png)');
+
+    // Native renders stack each open panel followed by its closed summary.
+    const panels = mode === 'sprites'
+      ? [['Sprite source', 220, sources[source].name], ['Placement', 154, 'Snap on'], ['Sprite details', 94, '2 parts']]
+      : [['Playback', 82, 'Loop on'], ['Frame editing', 154, '8 ticks'], ['Timeline', 142, '2 of 3']];
+    let offset = 0;
+    for (const [index, [label, height, summary]] of panels.entries()) {
+      const key = mode + ':' + label;
+      let open = choices.get(key) ?? (!compact || index === 0 || (mode === 'animations' && index === 2));
+      const header = document.createElement('button');
+      const body = document.createElement('div');
+      const picker = mode === 'sprites' && index === 0;
+      const top = offset + (picker ? source * (height + 28) : 0);
+      header.style.height = px(28);
+      body.style.height = px(height - 28);
+      body.style.backgroundPositionY = px(-top - 28);
+      body.id = label.replace(' ', '-');
+      header.setAttribute('aria-controls', body.id);
+      header.setAttribute('aria-label', label);
+      if (picker) {
+        function option(name, column, count, y, h, selected, choose) {
+          const button = document.createElement('button');
+          const space = panelWidth - 12 - (count - 1) * 6;
+          const start = Math.floor(column * space / count);
+          Object.assign(button.style, {left: px(6 + start + column * 6), top: px(y),
+            width: px(Math.floor((column + 1) * space / count) - start), height: px(h)});
+          button.setAttribute('aria-label', name);
+          button.setAttribute('aria-pressed', String(selected));
+          button.onclick = () => {
+            source = choose();
+            showInspector(mode, width);
+            inspector.querySelector('[aria-label="' + name + '"]').focus({preventScroll: true});
+          };
+          body.append(button);
+        }
+        option('Groups', 0, 2, 12, 30, source !== 3, () => group);
+        option('Tiles', 1, 2, 12, 30, source === 3, () => 3);
+        if (source !== 3) sources.slice(0, 3).forEach(({name}, i) =>
+          option(name, i, 3, 84, 66, source === i, () => group = i));
+      }
+      function render() {
+        header.style.backgroundPositionY = px(open ? -top : -top - height);
+        header.setAttribute('aria-expanded', String(open));
+        header.title = open ? 'Collapse ' + label : 'Expand ' + label + ' · ' + summary;
+        body.hidden = !open;
+      }
+      header.onclick = () => {
+        open = !open;
+        choices.set(key, open);
+        render();
+        if (open) inspector.scrollTop += Math.max(0,
+          body.getBoundingClientRect().bottom - inspector.getBoundingClientRect().bottom);
+      };
+      render();
+      inspector.append(header, body);
+      offset += (height + 28) * (picker ? sources.length : 1);
+    }
+    inspector.scrollTop = 0;
+  }
+
+  function showLayout() {
+    const {layout, mode, width, picker, spacing, view} = Object.fromEntries(new FormData(form));
+    const height = width === '848' ? 620 : 820;
+    const proposed = layout === 'proposal';
+    const implemented = layout === 'implemented';
+    preview.style.width = width + 'px';
+    preview.style.aspectRatio = width + '/' + height;
+    const compare = implemented && mode === 'sprites';
+    document.querySelector('#picker-review').hidden = !compare;
+    const small = width === '848';
+    const oldSpacing = compare && spacing === 'old';
+    const kind = compare && picker === 'tiles' ? 'tiles' : mode;
+    const previous = picker === 'tiles' ? 'picker' : 'groups';
+    const capture = picker === 'tiles' ? (view === 'fit' ? 'fit-tiles' : 'patterns') : view;
+    const path = oldSpacing ? 'design/' + previous
+      : implemented ? 'implemented/' + (compare ? capture : mode) : 'design/' + layout + '-' + mode;
+    document.querySelector('#canvas-review').hidden = oldSpacing;
+    preview.querySelectorAll('[data-board]').forEach((button, i) => {
+      button.hidden = !compare || oldSpacing;
+      button.setAttribute('aria-pressed', String(button.dataset.board === view));
+      button.style.left = ((small ? 410 : 636) + i * 56) / width * 100 + '%';
+      button.style.top = 157 / height * 100 + '%';
+      button.style.width = 52 / width * 100 + '%';
+      button.style.height = 30 / height * 100 + '%';
+    });
+    screenshot.src = path + '-' + width + '.png';
+    preview.querySelectorAll('[data-source]').forEach((button, i) => {
+      button.hidden = !compare;
+      button.setAttribute('aria-pressed', String(i === 0 ? picker === 'groups' : picker !== 'groups'));
+      button.style.left = ((small ? 560 : 786) + i * (small ? 132 : 175)) / width * 100 + '%';
+      button.style.top = (small ? 198 : 204) / height * 100 + '%';
+      button.style.width = (small ? 126 : 169) / width * 100 + '%';
+      button.style.height = 30 / height * 100 + '%';
+    });
+    screenshot.alt = ((oldSpacing ? 'Previous spacing' : layout) + ': ' + kind) + ' at ' + width + ' × ' + height;
+    canvas.hidden = !proposed || mode !== 'sprites';
+    stamp.hidden = true;
+    if (!canvas.hidden) showStampArea(width);
+    const cell = oldSpacing ? 24 : small ? 31 : 40;
+    const caption = oldSpacing && picker === 'tiles' ? 'Approved mockup' : 'Desktop capture';
+    const detail = oldSpacing ? 'Earlier picker layout.' : picker === 'tiles'
+      ? 'Signal bell · Choose a tile set, then select a thumbnail.'
+      : 'Default Tile Set · Find group searches group names only.';
+    document.querySelector('p').textContent = compare ? caption + ' · Seven columns, ' + cell + ' px cells. ' + detail : implemented
+      ? 'Desktop capture · Switch modes on the left to compare sprite sources.'
+      : !proposed
+      ? 'Try the fourth icon in the second toolbar to switch modes. Other controls are static.'
+      : mode === 'sprites'
+        ? 'Choose a group or switch to Tiles. Hover over empty canvas space to preview. Modes and +/− headers work; editing is disabled.'
+        : 'Switch modes on the left. Click any +/− heading on the right to expand or collapse it. Other controls are static.';
+    inspector.hidden = !proposed;
+    if (proposed) showInspector(mode, width);
+    buttons.forEach((button, index) => {
+      const active = mode === button.dataset.mode;
+      button.hidden = layout === "current" && active;
+      button.setAttribute('aria-pressed', String(active));
+      const [x, y, w, h] = proposed || implemented ? [18, 160 + 54 * index, 76, 50] : [width / 2 + 42, 87, 36, 36];
+      button.style.left = x / width * 100 + '%';
+      button.style.top = y / height * 100 + '%';
+      button.style.width = w / width * 100 + '%';
+      button.style.height = h / height * 100 + '%';
+    });
+  }
+  preview.querySelectorAll('[data-source]').forEach(button => button.onclick = () => {
+    form.elements.picker.value = button.dataset.source;
+    showLayout();
+  });
+  preview.querySelectorAll('[data-board]').forEach(button => button.onclick = () => {
+    form.elements.view.value = button.dataset.board;
+    showLayout();
+  });
+  document.querySelector('#picker-review').onchange = showLayout;
+  form.onchange = showLayout;
+  buttons.forEach(button => button.onclick = () => {
+    form.elements.mode.value = button.dataset.mode;
+    showLayout();
+    if (button.hidden) preview.querySelector('button:not([hidden])').focus();
+  });
+  showLayout();
+</script>
+</html>

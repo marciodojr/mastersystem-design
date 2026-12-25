@@ -2,6 +2,7 @@ package editor
 
 import (
 	"log/slog"
+	"time"
 
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/history"
@@ -15,7 +16,7 @@ func (w *workspace) hasProjectEdits() bool {
 
 // Protect unfinished fields on close or replacement even before Save is enabled.
 func (w *workspace) hasUnsavedChanges() bool {
-	return w.hasProjectEdits() || w.actors.Field != "" ||
+	return w.hasProjectEdits() || w.actors.Field != "" || w.actors.SuspendedSpriteDraft.Field != "" ||
 		w.tiles != nil && w.tiles.HasUnsavedChanges() ||
 		w.sound != nil && w.sound.HasUnsavedChanges()
 }
@@ -23,6 +24,7 @@ func (w *workspace) hasUnsavedChanges() bool {
 func (w *workspace) showDialog(kind shell.Dialog) {
 	w.Map.Rooms.Open = false
 	w.Map.Room.Placement.Cancel()
+	w.cancelActorNavigation()
 	if w.Tab == shell.TilesTab && w.tiles != nil {
 		w.tiles.CancelGesture()
 		if a := w.importer; a != nil {
@@ -45,6 +47,11 @@ func (w *workspace) showDialog(kind shell.Dialog) {
 
 func (w *workspace) chooseProjectFolder() {
 	w.Folder, w.FolderError = w.project.Root, ""
+	// Cancel overlaps Open folder in the built-in browser. Guard the
+	// initiating click even if the desktop picker starts and then fails.
+	if w.Events.Left.Clicked {
+		w.dismissClick.Start(time.Now(), w.Events.Cursor)
+	}
 	w.folderPicker = startDesktopPicker(w.Folder, "Open folder", "--directory")
 	if w.folderPicker == nil {
 		w.startFolderBrowser()
@@ -82,7 +89,7 @@ func (w *workspace) startFolderBrowser() {
 }
 
 func (w *workspace) updateFolderBrowser() {
-	action, path := w.folderBrowser.update(w.Events, layoutBrowser(w.Size))
+	action, path := w.updateBrowser(w.folderBrowser, w.Events)
 	if action == browserStay {
 		return
 	}
@@ -94,5 +101,10 @@ func (w *workspace) updateFolderBrowser() {
 		w.showDialog(shell.FolderDialog)
 	case browserSelect:
 		w.ConfirmFolder(path)
+		// Loading can outlast the double-click interval. Guard the exposed
+		// tile-set cards once the next view is ready to receive input.
+		if w.Events.Left.Clicked {
+			w.dismissClick.Start(time.Now(), w.Events.Cursor)
+		}
 	}
 }

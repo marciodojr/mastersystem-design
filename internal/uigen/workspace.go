@@ -25,7 +25,7 @@ var workspaceRoles = map[string]string{
 	"emulator":   "view toolbar shortcuts",
 	"logs":       "view shortcuts",
 	"sprites":    "library panels.inspector canvas shortcuts",
-	"animations": "library panels.inspector canvas",
+	"animations": "library panels.inspector canvas shortcuts",
 	"entities":   "library panels.inspector canvas shortcuts",
 }
 
@@ -245,7 +245,7 @@ func (m *modules) shortcuts(parts []part) ([]byte, error) {
 func shortcutOwner(id string) string {
 	prefix, _, _ := strings.Cut(id, ".")
 	switch prefix {
-	case "tile", "sprite", "map", "log":
+	case "tile", "sprite", "animation", "map", "log":
 		return prefix + "s"
 	case "entity":
 		return "entities"

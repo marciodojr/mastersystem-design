@@ -83,6 +83,12 @@ func (w *State) ConfirmFolder(path string) {
 	}
 }
 
+// ConfirmingPickedFolder distinguishes a picker result from a typed path,
+// which may intentionally name a directory that does not exist yet.
+func (w *State) ConfirmingPickedFolder() bool {
+	return w.Dialog == ReplaceDialog && !w.returnToField
+}
+
 func (w *State) FolderBounds() image.Rectangle {
 	field := w.DialogLayout().Body
 	field.Max.Y = field.Min.Y + 36
@@ -90,7 +96,11 @@ func (w *State) FolderBounds() image.Rectangle {
 }
 
 func (w *State) editFolderPath(cursor image.Point, clicked bool) {
-	value, _ := ui.EditTextInput(w.Face.Source, &w.FolderField, w.Events, w.FolderBounds(), cursor, clicked, w.Folder, math.MaxInt, nil)
+	value, err := w.EditLine(&w.FolderField, w.FolderBounds(), cursor, clicked, w.Folder, math.MaxInt)
+	if err != nil {
+		w.FolderError = err.Error()
+		return
+	}
 	if value != w.Folder {
 		w.Folder, w.FolderError = value, ""
 	}
@@ -129,7 +139,7 @@ func (w *State) DrawDialog(screen *ebiten.Image, generatorDraft bool) {
 	case CloseImportDialog, CloseBothDialog, CancelImportDialog:
 		ui.Hint(screen, dialog.Cancel, keepDraftHint)
 	case FolderDialog, CloseDialog:
-		ui.Hint(screen, dialog.Cancel, folderCancelHint)
+		ui.Hint(screen, dialog.Cancel, FolderCancelHint)
 	}
 	if w.Dialog == FolderDialog {
 		ui.Hint(screen, dialog.Confirm, folderConfirmHint)
@@ -144,7 +154,7 @@ func (w *State) DrawDialog(screen *ebiten.Image, generatorDraft bool) {
 	if w.Dialog == ReplaceDialog {
 		ui.Hint(screen, dialog.Confirm, replaceConfirmHint)
 		w.Label(screen, w.destinationLabel(dialog.Body.Dx()), dialog.Body.Min.X, dialog.Body.Min.Y+dialog.Body.Dy()/2, theme.Text)
-		hint := folderCancelHint
+		hint := FolderCancelHint
 		if w.returnToField {
 			hint = folderReturnPathHint
 		}
