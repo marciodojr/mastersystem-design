@@ -126,7 +126,9 @@ func (w *workspace) updateActors(cursor image.Point) {
 	if w.Tab == shell.EntitiesTab {
 		editor.EntityTicks++
 	} else if editor.AnimationMode && editor.Playing {
-		w.animationEditor().Advance()
+		// Handle Pause and edits against the pose on screen. A newly started
+		// preview must also show its first tick for a full update.
+		defer w.animationEditor().Advance()
 	}
 	if layout.View.Kind == actorview.Animation && editor.Field == "" && (editor.Track.Drag.Kind != "" || editor.Track.Scroll.Dragging()) {
 		w.animationEditor().TrackInput(layout, cursor)
@@ -371,6 +373,11 @@ func (w *workspace) finishActorField() {
 			}
 			b.Reveal = true
 		}
+		return
+	}
+	if field == "frame duration" {
+		e.Field = field
+		e.InputField.SelectAll(e.Input)
 		return
 	}
 	w.Logs.Warn(fmt.Errorf("invalid value for %s", field))

@@ -30,11 +30,16 @@ func (w Editor) LayoutTrack(l *actorview.Layout) {
 		for _, f := range a.Frames {
 			v.Stops = append(v.Stops, v.End()+int(f.Ticks))
 		}
-		if e.RevealFrame && e.Frame < len(a.Frames) {
-			v.Scroll = v.Reveal(e.Frame)
+		// A ruler seek targets a tick. Revealing the whole block can move
+		// the ruler under a stationary pointer before the button is released.
+		reveal := e.RevealFrame && e.Frame < len(a.Frames)
+		if reveal {
 			e.RevealFrame = false
+			if e.PreviewTicks == 0 {
+				v.Scroll = v.Reveal(e.Frame)
+			}
 		}
-		if e.Playing {
+		if e.Playing || (reveal && e.PreviewTicks != 0) {
 			x := v.X(int(e.PreviewTicks))
 			if x < v.Track.Min.X || x >= v.Track.Max.X {
 				v.Scroll += x - v.Track.Min.X
@@ -49,6 +54,9 @@ func (w Editor) LayoutTrack(l *actorview.Layout) {
 
 func (w Editor) Advance() {
 	e := w.State
+	if !e.Playing {
+		return
+	}
 	a := e.SelectedAnimation()
 	if a == nil || a.Duration() == 0 {
 		e.Playing = false
@@ -59,8 +67,8 @@ func (w Editor) Advance() {
 	e.PreviewTicks += uint32(t.Fraction / 2)
 	t.Fraction %= 2
 	if !a.Loop && e.PreviewTicks >= a.Duration() {
-		e.Playing = false
-		e.PreviewTicks = a.Duration() - 1
+		e.SeekPreview(a.Duration() - 1)
+		t.Finished = true
 	}
 	if a.Loop {
 		e.PreviewTicks %= a.Duration()
@@ -92,8 +100,7 @@ func (w Editor) selected() []int {
 func (w Editor) focus(i int) {
 	e := w.State
 	e.Track.Event, e.Track.AllEvents = 0, false
-	e.Playing = false
-	e.PreviewTicks = 0
+	e.SeekPreview(0)
 	e.Frame = i
 	e.RevealFrame = true
 	e.Track.Selection.Pick(i, false, false)
@@ -234,15 +241,21 @@ func (w Editor) command(action string) {
 		t.Event, t.AllEvents = 0, false
 		e.Inspectors[actorview.Animation].ShowAnimations()
 	case "play":
-		if !e.Playing && !a.Loop && e.PreviewTicks >= a.Duration()-1 {
+		if e.Playing {
+			e.Playing = false
+			return
+		}
+		if t.Finished {
 			w.focus(0)
 		}
-		if !e.Playing && e.PreviewTicks == 0 {
+		if e.PreviewTicks == 0 {
 			e.PreviewTicks = uint32(a.Start(e.Frame))
 		}
-		e.Playing = !e.Playing
+		t.Selection.Pick(e.Frame, false, false)
+		e.Playing = true
 	case "speed":
 		t.Speed = (t.Speed + 1) % 3
+		t.Fraction = 0
 	case "loop":
 		a.Loop = !a.Loop
 		e.Changed()
@@ -255,6 +268,7 @@ func (w Editor) command(action string) {
 	case "next":
 		w.focus(min(len(a.Frames)-1, e.Frame+1))
 	case "all":
+		e.Playing = false
 		t.Selection.Pick(0, false, false)
 		t.Selection.Pick(len(a.Frames)-1, false, true)
 	case "copy", "cut":
@@ -342,7 +356,7 @@ func (w Editor) TrackInput(l actorview.Layout, p image.Point) bool {
 				d.Target = a.Start(a.IndexAt(uint32(d.Target)))
 			}
 		case "seek":
-			e.PreviewTicks = uint32(v.Tick(p.X))
+			e.SeekPreview(uint32(v.Tick(p.X)))
 			w.follow()
 		case "resize":
 			d.Target = min(actor.MaxTicks, max(1, int(a.Frames[d.Index].Ticks)+int(math.Round(float64(d.Delta.X)/float64(v.Scale)))))
@@ -424,8 +438,7 @@ func (w Editor) TrackInput(l actorview.Layout, p image.Point) bool {
 		return true
 	}
 	if p.In(l.Ruler) {
-		e.Playing = false
-		e.PreviewTicks = uint32(v.Tick(p.X))
+		e.SeekPreview(uint32(v.Tick(p.X)))
 		w.follow()
 		t.Selection.Pick(e.Frame, false, false)
 		*d = interaction.TrackDrag{Kind: "seek", Start: p}
@@ -436,8 +449,7 @@ func (w Editor) TrackInput(l actorview.Layout, p image.Point) bool {
 		if i >= len(a.Frames) {
 			return true
 		}
-		e.Playing = false
-		e.PreviewTicks = 0
+		e.SeekPreview(0)
 		kind := "move"
 		if v.Block(i).Max.X-p.X <= min(6, v.Block(i).Dx()/3) {
 			kind = "resize"

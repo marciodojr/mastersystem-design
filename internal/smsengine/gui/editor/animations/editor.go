@@ -81,7 +81,8 @@ func (w Editor) EditLibrary(action string) {
 		e.Track.Event, e.Track.AllEvents = 0, false
 		e.Track.Selection.Items = nil
 		e.Track.Offset = 0
-		e.Frame, e.PreviewTicks, e.Playing = 0, 0, false
+		e.Frame = 0
+		e.SeekPreview(0)
 		e.Changed()
 	}
 }
@@ -129,15 +130,15 @@ func (w Editor) FinishField(field, value string) bool {
 		}
 		a.Name = value
 	case "frame duration":
+		items := w.selected()
+		remaining := actor.MaxTicks - int(a.Duration())
+		for _, i := range items {
+			remaining += int(a.Frames[i].Ticks)
+		}
+		limit := remaining / len(items)
 		duration, err := strconv.ParseUint(value, 10, 16)
-		if err != nil || duration == 0 {
-			return false
-		}
-		total := int(a.Duration())
-		for _, i := range w.selected() {
-			total += int(duration) - int(a.Frames[i].Ticks)
-		}
-		if total > actor.MaxTicks {
+		if err != nil || duration == 0 || int(duration) > limit {
+			w.Warn(fmt.Errorf("enter 1–%d ticks per frame", limit))
 			return false
 		}
 		w.modify(func(f *actor.Frame) { f.Ticks = uint16(duration) })

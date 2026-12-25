@@ -2,7 +2,7 @@
 
 [v1.22.0 roadmap](../roadmaps/v1.22.0.md) · [Review procedure](../roadmaps/v1.22.0.md#how-to-review-a-control) · [Inventory and open findings](../reviews/sprites/139-inventory/review.md)
 
-All 23 M139 rows passed [scripted checks](../reviews/sprites/139-inventory/recovery.md) after the [redesign](../reviews/sprites/139-sprites-tab/left-rail.md#desktop-checks). All ten M140 controls passed the [sprite library workflow](../reviews/sprites/140-delete-sprite/lifecycle.md). All 26 M141 controls passed the [source and preview workflow](../reviews/sprites/141-sprite-source-header/workflow.md). All 11 M142 controls passed the [canvas navigation checks](../reviews/sprites/142-fit/navigation.md). All 19 M143 controls passed the [parts and origin checks](../reviews/sprites/143-canvas-bounds/parts.md). All 21 current M144 controls passed the [picker follow-up](../reviews/sprites/144-frame-picker/review.md) and [animation library and timeline checks](../reviews/sprites/144-timeline-row/workflow.md). The linked files retain their original failures and scripted retests. Unaided artist observations remain separate. Each row starts a separate review. **Standard** compares the control with a named workspace reference; **Use** checks that an artist can complete the stated task and predict the result. A justified difference can pass Standard without copying another workspace. **Calls** and **Imports** cover the runtime and package diagrams. Replace each dash (not reviewed) with a linked Pass, Partial or Fail. Only eight passes close a row. Initial probes are leads, not completed reviews.
+All 23 M139 rows passed [scripted checks](../reviews/sprites/139-inventory/recovery.md) after the [redesign](../reviews/sprites/139-sprites-tab/left-rail.md#desktop-checks). All ten M140 controls passed the [sprite library workflow](../reviews/sprites/140-delete-sprite/lifecycle.md). All 26 M141 controls passed the [source and preview workflow](../reviews/sprites/141-sprite-source-header/workflow.md). All 11 M142 controls passed the [canvas navigation checks](../reviews/sprites/142-fit/navigation.md). All 19 M143 controls passed the [parts and origin checks](../reviews/sprites/143-canvas-bounds/parts.md). All 21 current M144 controls passed the [picker follow-up](../reviews/sprites/144-frame-picker/review.md) and [animation library and timeline checks](../reviews/sprites/144-timeline-row/workflow.md). All 13 M145 controls passed the [timing and playback checks](../reviews/sprites/145-timing/workflow.md). The linked files retain their original failures and scripted retests. Unaided artist observations remain separate. Each row starts a separate review. **Standard** compares the control with a named workspace reference; **Use** checks that an artist can complete the stated task and predict the result. A justified difference can pass Standard without copying another workspace. **Calls** and **Imports** cover the runtime and package diagrams. Replace each dash (not reviewed) with a linked Pass, Partial or Fail. Only eight passes close a row. Initial probes are leads, not completed reviews.
 
 Exercise every applicable route in the record, including shortcuts, repeated values, transient fields, empty and unavailable states. Check shared controls in **both** modes. For view-only actions and readouts, perform the lifecycle on the edit they help make. For a failed or blocked action, verify no mutation, correct the cause and repeat successfully. Add a row if a new control appears.
 
@@ -282,18 +282,37 @@ Compare library actions with M140 and frame actions with the [Sound timeline ref
 
 ## M145
 
-Compare [playback and duration](../../internal/smsengine/gui/editor/animations/editor.go) with Sound transport feedback and the [ROMKit timing rules](../../internal/romkit/actor/animation.go). Use two poses lasting 3 and 9 ticks.
+Compare [playback and duration](../../internal/smsengine/gui/editor/animations/editor.go) with Sound transport feedback and the [ROMKit timing rules](../../internal/romkit/actor/animation.go). Use two poses lasting 3 and 9 ticks. The [horizontal track](../reviews/sprites/animation-workspace/review.md) adds Previous, Next, Last, Speed and the ruler to the original eight checks.
 
 | Control | Task and observable result | Standard | Use | Undo | Redo | Save | Discard | Calls | Imports |
 |---|---|---|---|---|---|---|---|---|---|
-| Transport | Collapse the inspector sections and verify the transport remains accessible. Check Loop and playback state. | – | – | – | – | – | – | – | – |
-| Duration | Find the selected frame's current value and unit. Pause mid-hold and compare the inspector with the active block. | – | – | – | – | – | – | – | – |
-| Duration field | Enter, cancel and retry. Reject zero, malformed input and totals above 65,535 ticks. Test the exact limit. | – | – | – | – | – | – | – | – |
-| Loop | Toggle repetition. Inspect ticks 0, 2, 3, 11 and 12: at 12 wrap to the first pose or hold the last. | – | – | – | – | – | – | – | – |
-| Play | Start preview, check the Pause icon and hover hint and verify the cursor, selection and preview advance together. | – | – | – | – | – | – | – | – |
-| Pause | Freeze mid-pose, select another frame and resume. Check rapid toggles and that no project edit is recorded. | – | – | – | – | – | – | – | – |
-| First | Return to the beginning while playing and stopped on frame two. Compare the first visible pose, selection and next Play with the hint. | – | – | – | – | – | – | – | – |
-| Frame preview | Compare anchor, colors and timing with the edited sequence. Switch tabs and return without stale playback or a shifted origin. | – | – | – | – | – | – | – | – |
+| Transport | Collapse the inspector sections and verify the transport remains accessible. Check Loop and playback state. | [Pass][m145-transport] | [Pass][m145-transport] | [Pass][m145-transport] | [Pass][m145-transport] | [Pass][m145-transport] | [Pass][m145-transport] | [Pass][m145-transport] | [Pass][m145-transport] |
+| Duration | Find the selected frame's current value and unit. Pause mid-hold and compare the inspector with the active block. | [Pass][m145-duration] | [Pass][m145-duration] | [Pass][m145-duration] | [Pass][m145-duration] | [Pass][m145-duration] | [Pass][m145-duration] | [Pass][m145-duration] | [Pass][m145-duration] |
+| Duration field | Enter, cancel and retry. Reject zero, malformed input and totals above 65,535 ticks. Test the exact limit. | [Pass][m145-duration-field] | [Pass][m145-duration-field] | [Pass][m145-duration-field] | [Pass][m145-duration-field] | [Pass][m145-duration-field] | [Pass][m145-duration-field] | [Pass][m145-duration-field] | [Pass][m145-duration-field] |
+| Loop | Toggle repetition. Inspect ticks 0, 2, 3, 11 and 12: at 12 wrap to the first pose or hold the last. | [Pass][m145-loop] | [Pass][m145-loop] | [Pass][m145-loop] | [Pass][m145-loop] | [Pass][m145-loop] | [Pass][m145-loop] | [Pass][m145-loop] | [Pass][m145-loop] |
+| Play | Start preview, check the Pause icon and hover hint and verify the cursor, selection and preview advance together. | [Pass][m145-play] | [Pass][m145-play] | [Pass][m145-play] | [Pass][m145-play] | [Pass][m145-play] | [Pass][m145-play] | [Pass][m145-play] | [Pass][m145-play] |
+| Pause | Freeze mid-pose, select another frame and resume. Check rapid toggles and that no project edit is recorded. | [Pass][m145-pause] | [Pass][m145-pause] | [Pass][m145-pause] | [Pass][m145-pause] | [Pass][m145-pause] | [Pass][m145-pause] | [Pass][m145-pause] | [Pass][m145-pause] |
+| First | Return to the beginning while playing and stopped on frame two. Compare the first visible pose, selection and next Play with the hint. | [Pass][m145-first] | [Pass][m145-first] | [Pass][m145-first] | [Pass][m145-first] | [Pass][m145-first] | [Pass][m145-first] | [Pass][m145-first] | [Pass][m145-first] |
+| Previous | Step back one frame with the button and Left. Repeat at the beginning. | [Pass][m145-previous] | [Pass][m145-previous] | [Pass][m145-previous] | [Pass][m145-previous] | [Pass][m145-previous] | [Pass][m145-previous] | [Pass][m145-previous] | [Pass][m145-previous] |
+| Next | Step forward with the button and Right. Repeat at the end and play from that pose. | [Pass][m145-next] | [Pass][m145-next] | [Pass][m145-next] | [Pass][m145-next] | [Pass][m145-next] | [Pass][m145-next] | [Pass][m145-next] | [Pass][m145-next] |
+| Last | Reach the final pose with Last and End. Check the difference between selecting the block and finishing playback. | [Pass][m145-last] | [Pass][m145-last] | [Pass][m145-last] | [Pass][m145-last] | [Pass][m145-last] | [Pass][m145-last] | [Pass][m145-last] | [Pass][m145-last] |
+| Speed | Cycle preview speed and verify half ticks, seeking and restarting without changing saved holds. | [Pass][m145-speed] | [Pass][m145-speed] | [Pass][m145-speed] | [Pass][m145-speed] | [Pass][m145-speed] | [Pass][m145-speed] | [Pass][m145-speed] | [Pass][m145-speed] |
+| Ruler | Scrub across a boundary, release, change focus and zoom into a hold wider than the window. | [Pass][m145-ruler] | [Pass][m145-ruler] | [Pass][m145-ruler] | [Pass][m145-ruler] | [Pass][m145-ruler] | [Pass][m145-ruler] | [Pass][m145-ruler] | [Pass][m145-ruler] |
+| Frame preview | Compare anchor, colors and timing with the edited sequence. Switch tabs and return without stale playback or a shifted origin. | [Pass][m145-frame-preview] | [Pass][m145-frame-preview] | [Pass][m145-frame-preview] | [Pass][m145-frame-preview] | [Pass][m145-frame-preview] | [Pass][m145-frame-preview] | [Pass][m145-frame-preview] | [Pass][m145-frame-preview] |
+
+[m145-transport]: ../reviews/sprites/145-timing/transport.md
+[m145-duration]: ../reviews/sprites/145-timing/duration.md
+[m145-duration-field]: ../reviews/sprites/145-timing/duration-field.md
+[m145-loop]: ../reviews/sprites/145-timing/loop.md
+[m145-play]: ../reviews/sprites/145-timing/play.md
+[m145-pause]: ../reviews/sprites/145-timing/pause.md
+[m145-first]: ../reviews/sprites/145-timing/first.md
+[m145-previous]: ../reviews/sprites/145-timing/previous.md
+[m145-next]: ../reviews/sprites/145-timing/next.md
+[m145-last]: ../reviews/sprites/145-timing/last.md
+[m145-speed]: ../reviews/sprites/145-timing/speed.md
+[m145-ruler]: ../reviews/sprites/145-timing/ruler.md
+[m145-frame-preview]: ../reviews/sprites/145-timing/frame-preview.md
 
 ## M146
 

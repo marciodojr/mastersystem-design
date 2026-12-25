@@ -58,6 +58,12 @@ Each block spans its duration in VBlank ticks. Short blocks show less detail. Ho
 | Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y | Undo or redo. A completed drag or batch is one edit. |
 | Escape | Cancel a drag or a dialog, or clear a focused search. |
 
+### Check a hold
+
+Press Space to play. The selection narrows to the active frame. Press Space again to pause. The canvas shows the pose under the playhead line. **Frame → Duration** edits that pose. To apply one duration to several poses, select them after pausing. If a value is too large or invalid, type a replacement within the range shown in the footer or press Esc.
+
+For a three-tick pose followed by a nine-tick hold, click ruler tick 2 to see the first pose and tick 3 to see the second. With **Loop** on, tick 12 returns to the beginning. With it off, playback stops at tick 11 and the next Play starts over. A manual pause or scrub resumes from that tick. Home stops and returns to the first pose.
+
 Hover over any timeline button to see its action. The left group controls playback. Play switches to Pause during playback. Use the center buttons to move selected frames earlier or later, duplicate them or delete them. The − and + buttons on the right zoom the timeline.
 
 The highlighted **Loop** arrow means the animation repeats. This setting is saved with the animation. Click the dial to cycle through 1×, 2× and ½× preview speed. Its needle changes position with the speed. Hover to see the exact rate. Speed, zoom, scrolling, playback and source selection are session controls. Ticks remain the unit throughout. This project targets NTSC and does not offer a PAL clock selector.

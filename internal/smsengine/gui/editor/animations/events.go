@@ -77,7 +77,7 @@ func (w Editor) eventInput(l actorview.Layout, p image.Point) bool {
 			v := a.Events[i]
 			if p.In(marker(l, a.EventTick(v))) && !in.Primary {
 				t.Event = i + 1
-				e.PreviewTicks = uint32(a.EventTick(v))
+				e.SeekPreview(uint32(a.EventTick(v)))
 				w.follow()
 				t.Drag = interaction.TrackDrag{Kind: "event", Start: p, Index: i, Target: a.EventTick(v)}
 				return true
@@ -179,7 +179,7 @@ func (w Editor) moveEvent(i, tick int) {
 		a.Events[i] = v
 		e.Changed()
 	}
-	e.PreviewTicks = uint32(a.EventTick(v))
+	e.SeekPreview(uint32(a.EventTick(v)))
 	w.follow()
 }
 
@@ -250,7 +250,7 @@ func (w Editor) eventDialog(s *ebiten.Image, size image.Point) {
 		a.Events[t.Event-1] = *v
 		e.Changed()
 	}
-	e.PreviewTicks = uint32(a.EventTick(*v))
+	e.SeekPreview(uint32(a.EventTick(*v)))
 	w.follow()
 	*d = actorview.GenerationDraft{}
 }

@@ -214,7 +214,7 @@ func (w projectState) PrepareRestore(k history.Kind, target, expected history.Ch
 				e.Track.UsageID = ""
 				e.Track.Event = 0
 				e.Track.Drag.Kind = ""
-				e.PreviewTicks, e.Playing = 0, false
+				e.SeekPreview(0)
 				for i := range e.Browsers {
 					e.Browsers[i].Reveal = true
 				}

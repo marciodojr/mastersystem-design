@@ -81,6 +81,7 @@ type TimelineState struct {
 	UsageID         string
 	UsageRevision   uint64
 	Closed          bool
+	Finished        bool // A one-shot ran to completion, distinct from seeking to its last tick.
 	Folded          map[string]bool
 
 	Draft GenerationDraft
@@ -275,6 +276,14 @@ func (e *State) DrawSpriteComposition(screen *ebiten.Image, origin image.Point, 
 	x, y := float32(anchor.X), float32(anchor.Y)
 	vector.StrokeLine(screen, x-6, y, x+6, y, 2, theme.Warning, true)
 	vector.StrokeLine(screen, x, y-6, x, y+6, 2, theme.Warning, true)
+}
+
+// SeekPreview stops at a new position. Pausing in place preserves fractional ticks.
+func (e *State) SeekPreview(tick uint32) {
+	e.Playing = false
+	e.PreviewTicks = tick
+	e.Track.Fraction = 0
+	e.Track.Finished = false
 }
 
 func (e *State) SelectedAnimation() *actor.Animation {
