@@ -66,8 +66,15 @@ func line(row uint8, offset uint16) {
 	}
 }
 
-func backdrop() {
+// During blanked map transfers and dialogue, split work across frames
+// so that the music and five-frame pickup keep their normal tempo.
+func musicFrame() {
 	sms.WaitVBlank()
+	sms.StepAudio()
+}
+
+func backdrop() {
+	musicFrame()
 	sms.SetSpriteCount(0)
 	sms.SetHorizontalScroll(0, true, true)
 	if phase < farm {
@@ -98,7 +105,6 @@ func backdrop() {
 
 func scene() {
 	backdrop()
-	line(1, hint)
 	nextX = 320
 	column = 8
 	for camera >= nextX {
@@ -115,9 +121,8 @@ func scene() {
 			sms.SetBackgroundTile(j, 15, beam)
 		}
 	}
-	// A large map rebuild may already have crossed VBlank. Clear its
-	// pending status before draw waits for a fresh blanking interval.
-	sms.WaitVBlank()
+	musicFrame()
+	line(1, hint)
 	heldAction = sms.Button2Pressed()
 	heldJump = sms.Button1Pressed()
 	draw()
@@ -129,23 +134,30 @@ func scene() {
 func panel(a, b, c uint16, icon uint8) {
 	backdrop()
 	if a == ending {
+		musicFrame()
 		sms.StageTilemap(Garden)
 		score()
 		sms.SetBackgroundTile(0, 2, digit+3)
 		sms.SetBackgroundTile(0, 4, digit+3)
 	}
+	musicFrame()
 	for col := uint8(2); col < 30; col++ {
 		sms.SetBackgroundTile(3, col, 183)
 		sms.SetBackgroundTile(11, col, 183)
 	}
-	for row := uint8(4); row < 11; row++ {
+	for row := uint8(5); row < 11; row = row + 2 {
+		musicFrame()
 		for col := uint8(2); col < 30; col++ {
 			sms.SetBackgroundTile(row, col, 139)
 		}
 	}
+	musicFrame()
 	line(4, a)
+	musicFrame()
 	line(6, b)
+	musicFrame()
 	line(8, c)
+	musicFrame()
 	if a == ending || a == lost {
 		line(10, again)
 	} else {
@@ -153,6 +165,7 @@ func panel(a, b, c uint16, icon uint8) {
 	}
 	sms.SetBackgroundTile(4, 1, 184)
 	sms.SetBackgroundTile(4, 30, 184)
+	musicFrame()
 	if a == ending {
 		actor(0, 40, 144, dog)
 		actor(4, 68, 144, hen)
@@ -176,14 +189,11 @@ func panel(a, b, c uint16, icon uint8) {
 			sms.SetSpriteCount(8)
 		}
 	}
-	// A panel spans several frames. Clear pending status, then sync.
-	sms.WaitVBlank()
-	sms.WaitVBlank()
+	musicFrame()
 	sms.ShowDisplay()
 	released := false
 	for {
-		sms.WaitVBlank()
-		sms.StepEffect()
+		musicFrame()
 		if !sms.Button2Pressed() {
 			released = true
 		} else if released {
@@ -288,7 +298,7 @@ func draw() {
 		actor(9, uint8(dx)-8, top, obj)
 		sms.SetSpriteCount(13)
 	}
-	sms.StepEffect()
+	sms.StepAudio()
 }
 
 func freeDog() {
@@ -298,20 +308,20 @@ func freeDog() {
 		actor(9, 212, py, dog)
 		actor(13, 228, 144, grandpaPose)
 		sms.SetSpriteCount(17)
-		sms.StepEffect()
+		sms.StepAudio()
 	}
 }
 
 func climbing() {
 	// The hook is at column 12 of the wrapped background.
 	for row := uint8(8); row < 19; row++ {
-		sms.WaitVBlank()
+		musicFrame()
 		sms.SetBackgroundTile(row, 12, tether)
 	}
 	for py := uint8(144); py > 40; py = py - 2 {
 		sms.WaitVBlank()
 		actor(0, 140, py, climbingPose)
-		sms.StepEffect()
+		sms.StepAudio()
 	}
 }
 
@@ -323,7 +333,7 @@ func lowerBasket() {
 		sms.SetSprite(18, 208, py+14, basket)
 		actor(13, 224, 144, unclePose)
 		sms.SetSpriteCount(19)
-		sms.StepEffect()
+		sms.StepAudio()
 	}
 }
 

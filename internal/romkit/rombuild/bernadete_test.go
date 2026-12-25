@@ -6,12 +6,14 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/marciodojr/mastersystem-design/internal/emulator"
 	"github.com/marciodojr/mastersystem-design/internal/input"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/sound"
 )
 
 // Keep the two routes reproducible on an independent emulator. Each step
@@ -51,9 +53,11 @@ func TestBernadete(t *testing.T) {
 				t.Fatal(err)
 			}
 			var script strings.Builder
+			var controls []byte
 			keys := map[input.Button]string{0: "wait", input.Button1: "1", input.Button2: "2", input.ButtonLeft: "left", input.ButtonRight: "right"}
 			hold := func(key input.Button, n int) bool {
 				fmt.Fprintf(&script, "%s:%d ", keys[key], n)
+				controls = append(controls, bytes.Repeat([]byte{^byte(key)}, n)...)
 				return advanceRoom(t, m, key, n)
 			}
 			wait := func(n int) { hold(0, n) }
@@ -76,7 +80,9 @@ func TestBernadete(t *testing.T) {
 				text(0, 15, fmt.Sprintf("%04d", points))
 				text(0, 29, fmt.Sprintf("%02d", lives))
 			}
-			wait(100)
+			if !hold(0, 100) {
+				t.Fatal("silent opening")
+			}
 			panel("BERNADETE'S ADVENTURES")
 			if route == "retry" {
 				hold(input.Button2, 70)
@@ -93,8 +99,10 @@ func TestBernadete(t *testing.T) {
 				for lives := 2; lives >= 0; lives-- {
 					hold(input.ButtonRight, 36)
 					hold(input.Button1, 1)
-					if heard := hold(0, 55); heard != (lives == 2) {
-						t.Fatal("expected a pickup sound only on the first jump")
+					wait(55)
+					if lives == 0 {
+						// All three jumps over the same berry should produce one cue.
+						checkBernadeteMusic(t, rom, controls, workspace.Sound, 1, "Berry Lane")
 					}
 					score(100, lives+1)
 					hold(input.ButtonRight, 64)
@@ -106,6 +114,9 @@ func TestBernadete(t *testing.T) {
 					}
 				}
 				panel("GAME OVER")
+				if hold(0, 5) {
+					t.Fatal("music continued after Game Over")
+				}
 				act(100)
 				panel("BERNADETE'S ADVENTURES")
 				score(0, 3)
@@ -213,10 +224,95 @@ func TestBernadete(t *testing.T) {
 			}
 			panel("EVERYONE IS HOME!")
 			score(points, 3+points/1000)
+			pops := 9 // one for each goal
+			if route == "berries" {
+				pops += 27
+			}
+			checkBernadeteMusic(t, rom, controls, workspace.Sound, pops,
+				"Berry Lane", "Stand Fast", "Berry Lane",
+				"Branch Hop", "Stand Fast", "Branch Hop",
+				"Soft Paws", "Stand Fast", "Soft Paws", "Home Again")
 			t.Logf("frame %d, score %d, route %s", m.FrameNumber(), points, script.String())
 			act(100)
 			panel("BERNADETE'S ADVENTURES")
 			score(0, 3)
 		})
+	}
+}
+
+// Replay the controller script on the cartridge bus with one ready VBlank
+// per wait. Compare the PSG writes with the editable score. A pop borrows
+// Tone 1 for five frames while every part of the music keeps advancing.
+func checkBernadeteMusic(t *testing.T, rom, controls []byte, library sound.Library, pops int, playlist ...string) {
+	t.Helper()
+	type chord [4]sound.Update
+	tracks := make(map[string][]chord)
+	for _, effect := range library.Effects {
+		if effect.Loop != (effect.Name != "Berry pop") {
+			t.Fatalf("unexpected preview loop setting for %s", effect.Name)
+		}
+		var notes chord
+		for _, step := range effect.Steps {
+			for _, u := range step.Updates {
+				notes[u.Channel] = u
+			}
+			for range step.Frames {
+				tracks[effect.Name] = append(tracks[effect.Name], notes)
+			}
+		}
+	}
+	for _, name := range playlist {
+		if len(tracks[name]) == 0 {
+			t.Fatalf("missing theme %q", name)
+		}
+	}
+	b := &trackBus{controls: controls}
+	cpu := b.machine(t, rom)
+	for i := 0; len(b.writes) < len(controls); i++ {
+		if i > len(controls)*5000 {
+			t.Fatal("music replay timed out")
+		}
+		cpu.Step()
+	}
+	track, position, heard := 0, 0, 0
+	var cue []chord
+	var got chord
+	for frame, writes := range b.writes[:len(b.writes)-1] {
+		if frame == 0 && len(writes) == 0 {
+			continue // initial tile upload
+		}
+		if len(writes) != 10 && len(writes) != 11 {
+			t.Fatalf("frame %d: incomplete PSG mix %x", frame, writes)
+		}
+		for ch := range 3 {
+			w := writes[3*ch:]
+			got[ch] = sound.Update{Channel: ch, Value: int(w[0]&15) + int(w[1])*16, Attenuation: int(w[2] & 15)}
+		}
+		// The mixer writes the noise control only when its mode changes.
+		if len(writes) == 11 {
+			got[3] = sound.Update{Channel: 3, Value: int(writes[9] & 7)}
+		}
+		got[3].Attenuation = int(writes[len(writes)-1] & 15)
+		want := tracks[playlist[track]][position]
+		if !slices.Equal(got[1:], want[1:]) && track+1 < len(playlist) {
+			track++
+			position = 0
+			want = tracks[playlist[track]][position]
+		}
+		if len(cue) == 0 && got[0] != want[0] {
+			cue = tracks["Berry pop"]
+			heard++
+		}
+		if len(cue) > 0 {
+			want[0] = cue[0][0]
+			cue = cue[1:]
+		}
+		if got != want {
+			t.Fatalf("frame %d: %s at %d: got %v, want %v", frame, playlist[track], position, got, want)
+		}
+		position = (position + 1) % len(tracks[playlist[track]])
+	}
+	if track+1 != len(playlist) || heard != pops || len(cue) != 0 {
+		t.Fatalf("played %d/%d themes and %d/%d cues", track+1, len(playlist), heard, pops)
 	}
 }

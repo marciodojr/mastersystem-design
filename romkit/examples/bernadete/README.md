@@ -2,7 +2,7 @@
 
 Grandpa hears a dog barking in a locked yard. Bernadete sets out for bandages and a key. By the time she comes home, she has helped her uncle bring down a hungry chicken and found two abandoned cats in the warehouse.
 
-This is a complete, short side-scroller for one player. The editable project includes three maps, nine phases, original pixel art and a pickup sound. [Game design](../../../docs/games/bernadete/game-design.md) · [Roadmap](../../../docs/roadmaps/v1.23.0.md) · [Replay results](../../../docs/milestones/147-153-bernadete.md)
+This is a short side-scroller for one player. The editable project includes three maps, nine phases, original pixel art, five music loops and a pickup sound. [Game design](../../../docs/games/bernadete/game-design.md) · [Roadmap](../../../docs/roadmaps/v1.23.0.md) · [Replay results](../../../docs/milestones/147-153-bernadete.md)
 
 ## Play a copy
 
@@ -37,6 +37,22 @@ Start with three lives. Strawberries give **100 points** each. Each phase goal g
 
 The nine goals alone earn 4,500 points. Collect all 27 strawberries to finish with 7,200. Progress lasts for the current run.
 
+## Listen to the soundtrack
+
+Open **Sound → Editor** and select a card at the bottom. Press **Space** to hear the loop. The [Sound editor guide](../../../docs/guides/smssound.md) explains how to solo a channel or change a note. To use a theme in another project, search for `Bernadete` in **Sound → Library → Browse**.
+
+| Theme | Where it plays | Frames per loop |
+|---|---|---:|
+| Berry Lane | The opening and Grandpa's garden | 1,440 |
+| Branch Hop | The farm and the climb to the chicken | 864 |
+| Soft Paws | The search for the cats in the warehouse | 1,440 |
+| Stand Fast | All three bosses, including the wait for the sorter switch | 320 |
+| Home Again | The second cat's rescue and the family reunion | 864 |
+
+Try **Berry Lane** with **Tone 2** soloed to hear the melody. Turn solo off to hear the bass on Tone 3, harmony on Tone 1 and short percussion hits on Noise. In the game, jump under a strawberry. **Berry pop** borrows Tone 1 for five frames. The music keeps time underneath and the harmony returns on the current beat.
+
+In [cmd/main.go](cmd/main.go), `playArea` starts a theme on entry to a part and brings it back after a boss. `award` plays the same cue for berries and goals. [cmd/video.go](cmd/video.go) advances the mixer during scrolling, dialogue and rescue animations. Game Over falls silent until you press **X**.
+
 ## Edit the example
 
 1. In **Tiles**, open **Strawberry Lane**. Zoom in on the plain blue sky tile, pattern 150, in the fifth column of the 26th row of the sheet. Use the pencil and white in the **Little town** palette to add one dot.
@@ -56,4 +72,4 @@ python3 .agents/skills/validate-rom/scripts/check.py --banked --expect-kib 64 ro
 go test -count=1 -v ./internal/romkit/rombuild -run '^TestBernadete$'
 ```
 
-The game uses a banked 64 KiB cartridge. Use the full file, including both switched banks. The project sources, graphics and PSG effect are original to this example and covered by the [repository license](../../../LICENSE). Keep generated assets and ROMs out of Git.
+The game uses a banked 64 KiB cartridge. Use the full file, including both switched banks. The project sources, graphics, PSG music and pickup sound are original to this example and covered by the [repository license](../../../LICENSE). Keep generated assets and ROMs out of Git.

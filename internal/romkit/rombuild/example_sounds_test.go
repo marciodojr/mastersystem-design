@@ -43,13 +43,12 @@ func TestExampleSoundsMatchBundledLibrary(t *testing.T) {
 		}
 		for _, effect := range manifest.Sound.Effects {
 			name := manifest.Name
-			if name == "Bernadete's Adventures" {
-				name = "Bernadete " + effect.Name
-			}
 			if len(manifest.Sound.Effects) > 1 {
 				// Short cue labels keep the full example name within 24 characters.
 				label := effect.Name
 				switch name {
+				case "Bernadete's Adventures":
+					name = "Bernadete"
 				case "Grimoires of the Fallen Kingdom":
 					name = "Grimoires"
 				case "Interactive pickup":

@@ -54,6 +54,12 @@ Keep the running score. Award the difference in whole thousands before and after
 
 A hit or a triggered alarm costs one life and returns Bernadete to the current phase's safe start. Keep the score, collected berries, completed goals, rescued animals and earned abilities. Reset the active obstacle. A repeated action, a held button or a retry cannot pay twice. Losing the last life leads to Game Over. A new game clears the whole run.
 
+## Music
+
+**Berry Lane** carries the opening into Grandpa's garden. The chicken's **Branch Hop** groups notes in threes for the climb. In the warehouse, **Soft Paws** alternates long and short steps, with gaps in the melody for the cats' quiet hiding places. **Stand Fast** takes over when a boss appears. The area tune returns after the reward or a retry. **Home Again** recasts the opening melody as a slower waltz when the last cat is safe.
+
+Strawberries and goals share a short rising chime. Keep the score, prompts and rewards visible so a player can complete every rescue with the sound off. [Listen to or edit the five loops](../../../romkit/examples/bernadete/README.md#listen-to-the-soundtrack).
+
 ## What the example teaches
 
 The [editable example](../../../romkit/examples/bernadete/README.md#edit-the-example) uses one version 3 workspace. Change a sky pixel and move the first spike. Then trace one strawberry from its world position through camera movement, collision, scoring, a retry and the life counter.

@@ -31,3 +31,13 @@ const Warehouse = _smsAssetTypes.Tilemap(10)
 const WarehouseGround = _smsAssetTypes.Environment(11)
 
 const WarehouseObjects = _smsAssetTypes.Entities(12)
+
+const LaneTheme = _smsAssetTypes.Effect(13)
+
+const OrchardTheme = _smsAssetTypes.Effect(14)
+
+const LoftTheme = _smsAssetTypes.Effect(15)
+
+const BossTheme = _smsAssetTypes.Effect(16)
+
+const HomeTheme = _smsAssetTypes.Effect(17)

@@ -56,6 +56,7 @@ func main() {
 	for i := uint16(0); i < count; i++ {
 		sms.UploadTile(i, Art, i)
 	}
+	playArea()
 	panel(title, escape, arrival, bus)
 	panel(birth, born, later, cradle)
 	panel(grandpa, caged, help, grandpaPose)
@@ -66,10 +67,25 @@ func main() {
 		award(5)
 		celebrate()
 		phase++
+		if phase == farm || phase == loadingDock {
+			playArea()
+		}
 		lifeItem = false
 		for i := uint8(0); i < 3; i++ {
 			berryGone[i] = false
 		}
+	}
+}
+
+// Keep the same tune across all three phases. Return to it after a boss,
+// including a failed attempt, without restarting it on ordinary retries.
+func playArea() {
+	if phase < farm {
+		sms.StartMusic(LaneTheme)
+	} else if phase < loadingDock {
+		sms.StartMusic(OrchardTheme)
+	} else {
+		sms.StartMusic(LoftTheme)
 	}
 }
 
@@ -110,7 +126,8 @@ func award(points uint8) {
 	}
 	sms.WaitVBlank()
 	score()
-	sms.StartEffect(Pop)
+	sms.PlayCue(Pop)
+	sms.StepAudio()
 }
 
 func celebrate() {
@@ -123,8 +140,12 @@ func celebrate() {
 		firstCatSafe = true
 		panel(done, catTwo, shelfHint, gingerCat)
 	} else if phase == sortingFloor {
+		sms.StartMusic(HomeTheme)
 		panel(done, allSafe, win, greyCat)
 		panel(ending, family, dogHen, 0)
+		// Restart clears the mixer state but leaves the PSG registers live.
+		sms.SetMusicAttenuation(15)
+		musicFrame()
 		sms.Restart()
 	} else {
 		panel(done, hints[phase+1], life, target[phase])
@@ -135,8 +156,12 @@ func hurt() {
 	lives--
 	lifeItem = false
 	if lives == 0 {
+		sms.SetMusicAttenuation(15)
 		panel(lost, life, controls, 0)
 		sms.Restart()
+	}
+	if fighting {
+		playArea()
 	}
 	panel(retry, safe, controls, 0)
 	startPhase()
@@ -313,6 +338,11 @@ func step() bool {
 	return false
 }
 
+func challenge(name, advice, prompt uint16, icon uint8) {
+	sms.StartMusic(BossTheme)
+	panel(name, advice, prompt, icon)
+}
+
 // A phase's boss stays defeated until a new game. Only unresolved
 // encounters reset after a collision.
 func boss(action bool) bool {
@@ -321,6 +351,7 @@ func boss(action bool) bool {
 			waitingSwitch = false
 			hasCloak = true
 			sensor = true
+			playArea()
 			panel(cloak, hide, beamHint, cloakPose)
 			hint = hide
 			scene()
@@ -333,13 +364,13 @@ func boss(action bool) bool {
 			return false
 		}
 		if phase == yard && !hasBoots {
-			panel(keeper, leap, fightHint, keeperPose)
+			challenge(keeper, leap, fightHint, keeperPose)
 			hint = fightHint
 		} else if phase == treetop && !hasRope {
-			panel(wind, shelter, windHint, gust)
+			challenge(wind, shelter, windHint, gust)
 			hint = windHint
 		} else if phase == sortingFloor && !hasCloak {
-			panel(sorter, crates, stop, machine)
+			challenge(sorter, crates, stop, machine)
 			hint = sortHint
 		} else {
 			return false
@@ -361,6 +392,7 @@ func boss(action bool) bool {
 		}
 		hasRope = true
 		hint = feed
+		playArea()
 		panel(rope, feed, henHint, climbingPose)
 	} else {
 		if x+12 >= attackX && x <= attackX+12 && height < 14 {
@@ -373,6 +405,7 @@ func boss(action bool) bool {
 		if phase == yard {
 			hasBoots = true
 			hint = jumpHigh
+			playArea()
 			panel(boots, jumpHigh, yardHint, 8)
 		} else {
 			waves++

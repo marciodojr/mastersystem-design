@@ -6,7 +6,7 @@ The example runs from the prologue to the reunion. Milestones 147–152 have scr
 
 ## Cartridge and opening
 
-Tested on the local v1.23.0 branch from `58dca949a4ed4a870f9084f4154c0be2ec4c83e1f13d4e7e46fcbbaa661690cb` plus the Bernadete workspace and horizontal scroll operation. Go 1.27.4 on Linux built identical images from two independent copies. The workspace and CLI produced the same bytes. The original artwork and pickup effect have [library snapshots](../../romkit/library/README.md). No external ROM or game assets were used.
+The first build used the local v1.23.0 branch from `58dca949a4ed4a870f9084f4154c0be2ec4c83e1f13d4e7e46fcbbaa661690cb` plus the Bernadete workspace and horizontal scroll operation. Go 1.27.4 on Linux built identical images from two independent copies. The workspace and CLI produced the same bytes. The table records that build before the [soundtrack update](#music-and-pickup-playback). The original artwork, music and pickup effect have [library snapshots](../../romkit/library/README.md). No external ROM or game assets were used.
 
 | Measurement | Observed |
 |---|---|
@@ -34,7 +34,7 @@ At 211, 447, 499 and 787 both emulators showed the same settled frame. During mo
 
 An initial version calculated sprite positions during VBlank and ran past the write window with uncollected berries. Moving projection ahead of the wait and clearing pending status after long map transfers fixed the observed overrun. A disposable Z80 port trace replayed the three routes below using 59,736 T-states per raster and a pending status at line 193. The latest display-enabled VDP data writes were 13,473, 13,761 and 13,762 T-states after that boundary, respectively, within the nominal 15,732. The trace excluded startup and transfers with display disabled. These are instruction-level measurements.
 
-**149.** In the direct run, the key brought the score from 500 to 1,000 and lives from three to four. With all berries, the dog rescue moved the score from 1,900 to 2,400 and lives from four to five. The retry test jumped at the same berry on three attempts. Only the first jump scored and produced audio. The count fell to zero, Game Over appeared and a fresh press restored zero points and three lives.
+**149.** In the direct run, the key brought the score from 500 to 1,000 and lives from three to four. With all berries, the dog rescue moved the score from 1,900 to 2,400 and lives from four to five. The retry test jumped at the same berry on three attempts. Only the first jump scored and played the chime. The count fell to zero, Game Over appeared and a fresh press restored zero points and three lives.
 
 ## Three rescues
 
@@ -49,6 +49,24 @@ SMS Engine and Genesis Plus GX v1.7.4 20221128 ran the same image with the US NT
 - **150.** In the all-berry run the keeper blocked progress at 2,041. Jumping over him awarded boots at 2,174. The ordinary jump peaks at 40 pixels. The boots reach 84 and cleared the 64-pixel cage ledge at 2,332. At 2,430 the dog was out and bandaged. In the recovery run, staying still lost a life at 2,235. The keeper returned at 2,648.
 - **151.** The all-berry run reached the low branch at 3,767 and the north wind at 4,456. Running left earned the rope at 4,566. Feeding appeared at 4,836 before the basket reached Uncle at 4,973. The warehouse climb worked at 5,630. In the recovery run, missing shelter cost a life at 4,681. On retry the rope was awarded at 5,204.
 - **152.** The first cat was safe at 5,684 in the all-berry run. The second was located at 6,395. Stopping the sorter after both crates earned the cloak at 7,220. Bernadete became invisible at 7,294 and saved the second cat at 7,374. In the recovery run, crossing while visible raised the alarm at 7,458. The retry kept the first cat and cloak. Both cats appeared at the reunion. A fresh game showed the title at 8,186.
+
+## Music and pickup playback
+
+Two clean copies of `471439ed1677fa4b0885d86496a0afc5c9e81fd630b70c27cd2050dac870e1e4` with the [five themes](../../romkit/examples/bernadete/README.md#listen-to-the-soundtrack), mixer calls and panel timing changes produced identical images with Go 1.27.4 on Linux.
+
+| Measurement | With music |
+|---|---|
+| Cartridge | 65,536 bytes, Sega mapper, kit checksum `8059` |
+| Full SHA-256 | `bb34bf80e161a1f02d6849b93e26780486cb273d9db9d8922be6de9388195f83` |
+| Fixed ROM | 10,450 bytes of code, 11,266 resident asset bytes, 20 directory bytes, 11,016 free |
+| Switched ROM | 615 and 16,384 bytes free in banks 2 and 3 |
+| Static RAM and stack | 3,860 bytes of 4,096 static, 104 bytes of checked stack |
+
+The [controller test](../../internal/romkit/rombuild/bernadete_test.go) checked opening audio and silence at Game Over in SMS Engine. A separate Z80 bus replay of the same inputs supplied a ready VBlank on each wait and compared the PSG writes with the project steps. It followed the melody, bass and percussion through all three boss changes and the reunion. The harmony returned in time after each five-frame chime. There were nine chimes on the direct route, 36 with all berries and one across the three retry jumps.
+
+With music enabled, the first version of the scene redraw delayed the sorter landing. Rebuilding the hidden columns before the hint restored the timing. SMS Engine and Genesis Plus GX matched at all 175 checkpoints in the three routes above with the same settings, scores and lives. The timed port trace measured the latest display-enabled VDP data writes at 13,767, 13,768 and 13,766 T-states after the boundary. GX produced identical title images at frames 100 and 200 on `wait:100 reset:100`. The 44.1 kHz capture repeated the opening phrase after reset.
+
+Standalone `smsengine rom play` ran under Xvfb with `EGL_PLATFORM=x11` and `MASTERSYSTEM_DIAGNOSTICS=1`. After three presses of X, walking right and jumping under the first berry raised the score to 100. A process-local ALSA file capture contained the opening tune and the chime over the music. At update 420 the player reported 308,362 generated samples and 1,174,720 consumed bytes. This checks desktop output up to the capture device. Physical speakers and console hardware remain untested.
 
 ## Reproduce the two scoring routes
 
@@ -70,8 +88,8 @@ For the recovery route, start with the garden round trip above and repeat the ou
 
 ## Workspace and playtest
 
-**153.** In an isolated Xvfb session with `EGL_PLATFORM=x11`, the 1160 × 820 workspace opened the project, built the CLI image and displayed the opening. Standalone playback reached a jump beside the first strawberry. A copy saved a pencil change in pattern 150, pixel (3, 3), from palette index 11 to 1. After reopening and rebuilding, the sky showed repeated white dots. The workspace and CLI agreed on the edited SHA-256, `1cff32cd9b7e5b00e06e0e9e1d6568cb028a167cbf4f5e8843b39c9740ef9f69`. In another copy, moving the first thorn from 176 to 192 shifted the same eight-pixel image 16 pixels right.
+**153.** Before the soundtrack update, in an isolated Xvfb session with `EGL_PLATFORM=x11`, the 1160 × 820 workspace opened the project, built the CLI image and displayed the opening. Standalone playback reached a jump beside the first strawberry. A copy saved a pencil change in pattern 150, pixel (3, 3), from palette index 11 to 1. After reopening and rebuilding, the sky showed repeated white dots. The workspace and CLI agreed on the edited SHA-256, `1cff32cd9b7e5b00e06e0e9e1d6568cb028a167cbf4f5e8843b39c9740ef9f69`. In another copy, moving the first thorn from 176 to 192 shifted the same eight-pixel image 16 pixels right.
 
 The full ROM builder and compiler suite passed, including the maintained workspace, declaration, library snapshot and Grimoires checks. The CLI, playback, interaction, project storage, history and ROM kit dependency checks passed. Both executables built, the example type-checked with the `smsrom` tag and `go vet ./...` passed.
 
-The scripted runs do not measure first-time comprehension. Observe a new player without giving them the rescue guide. Record where they jump, when they notice each reward, whether they try the rope at the hook and whether they can finish without a hint. Report any assistance and replay revised prompts separately. Physical hardware and audible desktop output remain untested.
+The scripted runs do not measure first-time comprehension. Observe a new player without giving them the rescue guide. Record where they jump, when they notice each reward, whether they try the rope at the hook and whether they can finish without a hint. Report any assistance and replay revised prompts separately.
