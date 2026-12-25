@@ -189,7 +189,7 @@ If the project has no animations, the timeline stays hidden. Pick poses from **P
 - Drag the ruler to scrub. Home returns to the first pose. A finished one-shot holds its final pose until you press Play to restart. A highlighted **Loop** arrow means the animation repeats in the game. Hover over the speed dial to see the current rate. Speed, **Onion** and **Parts** are preview settings.
 - Click below a block to add a tick event or Shift-click for a frame event. Events are saved for editing and do not trigger gameplay. Scroll the right panel to **SMS inspector** for frame and sequence warnings. Other objects in the scene also consume sprite slots.
 
-See [Composing animations](guides/animation-workspace.md) for shortcuts, templates, directional generation and an example project.
+Try [making a coin turn in place](guides/smsengine-workspace.md#make-a-coin-turn-in-place) to use the same animation in the open and behind a tree. See [Composing animations](guides/animation-workspace.md) for shortcuts, templates, directional generation and an example project.
 
 **Undo** (Ctrl+Z) reverses the last edit in either mode without switching modes. **Redo** (Ctrl+Shift+Z or Ctrl+Y) restores it. Finish or cancel a text field first. Confirming the same name or duration keeps Redo available; making a different edit clears it.
 

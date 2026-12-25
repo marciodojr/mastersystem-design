@@ -1,6 +1,6 @@
 # Animation workspace verification
 
-The [walkthrough](../../../guides/animation-workspace.md) starts from an independent copy of Grimoires. The editor captures below use its existing South 0, 1 and 2 poses. These checks cover the new workspace. The M144 review records the former vertical list. See [M145](../145-timing/workflow.md) for artist feedback and timing tests. M146 covers the scene in play.
+The [walkthrough](../../../guides/animation-workspace.md) starts from an independent copy of Grimoires. The editor captures below use its existing South 0, 1 and 2 poses. These checks cover the new workspace. The M144 review records the former vertical list. See [M145](../145-timing/workflow.md) for artist feedback and timing tests. [M146](../146-playable-pickup/workflow.md) compares Map with the scene in play.
 
 [848 × 620](workspace-848.png) · [1160 × 820](workspace-1160.png) · [Walk template](generator.png) · [SMS inspector](hardware.png) · [Attack with onion skinning](attack.png)
 

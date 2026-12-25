@@ -1,6 +1,6 @@
 # Sprites control checklist
 
-[v1.22.0 roadmap](../roadmaps/v1.22.0.md) · [Review procedure](../roadmaps/v1.22.0.md#how-to-review-a-control) · [Inventory and open findings](../reviews/sprites/139-inventory/review.md)
+[v1.22.0 roadmap](../roadmaps/v1.22.0.md) · [Review procedure](../roadmaps/v1.22.0.md#how-to-review-a-control) · [Inventory and original findings](../reviews/sprites/139-inventory/review.md)
 
 All 23 M139 rows passed [scripted checks](../reviews/sprites/139-inventory/recovery.md) after the [redesign](../reviews/sprites/139-sprites-tab/left-rail.md#desktop-checks). All ten M140 controls passed the [sprite library workflow](../reviews/sprites/140-delete-sprite/lifecycle.md). All 26 M141 controls passed the [source and preview workflow](../reviews/sprites/141-sprite-source-header/workflow.md). All 11 M142 controls passed the [canvas navigation checks](../reviews/sprites/142-fit/navigation.md). All 19 M143 controls passed the [parts and origin checks](../reviews/sprites/143-canvas-bounds/parts.md). All 21 current M144 controls passed the [picker follow-up](../reviews/sprites/144-frame-picker/review.md) and [animation library and timeline checks](../reviews/sprites/144-timeline-row/workflow.md). All 13 M145 controls passed the [timing and playback checks](../reviews/sprites/145-timing/workflow.md). The linked files retain their original failures and scripted retests. Unaided artist observations remain separate. Each row starts a separate review. **Standard** compares the control with a named workspace reference; **Use** checks that an artist can complete the stated task and predict the result. A justified difference can pass Standard without copying another workspace. **Calls** and **Imports** cover the runtime and package diagrams. Replace each dash (not reviewed) with a linked Pass, Partial or Fail. Only eight passes close a row. Initial probes are leads, not completed reviews.
 
@@ -316,10 +316,10 @@ Compare [playback and duration](../../internal/smsengine/gui/editor/animations/e
 
 ## M146
 
-These are integration runs, not substitutes for the individual rows. Link each result here.
+The [playable pickup](../reviews/sprites/146-playable-pickup/workflow.md) connects the 123 reviewed controls to the saved project and the game.
 
-- [ ] **Artist task.** Build, copy, animate, correct and reopen a pickup without a prescribed click sequence. Record assistance and retest the initial failures at both sizes.
-- [ ] **References.** Assign the animation in Entities, place it in Map and change a shared tile in Tiles. Check live references, tile slot remapping, history invalidation and rejection of conflicting restores.
-- [ ] **Encoding.** Compare part coordinates minus origin, pattern indices, frame IDs and ticks with the [encoder](../../internal/romkit/actor/encode.go). Try a tile above 255 with and without an identical pattern in slots 0–255. Recover from the rejection.
-- [ ] **Game.** Compare Map's initial estimate with playback under priority art, at eight and nine sprites on one scanline and around 64 total slots. Separate game allocation from VDP limits. Check transparency, contact point, timing and collection.
-- [ ] **Regression.** Revisit affected neighbors and close or explicitly track every finding. Link the updated guides, test evidence and validation scope in the [roadmap](../roadmaps/v1.22.0.md#146-from-patterns-to-a-playable-pickup).
+- [x] **[Artist task](../reviews/sprites/146-playable-pickup/workflow.md#artist-task).** Build, copy, animate, correct and reopen a pickup without a prescribed click sequence. Record assistance and retest the initial failures at both sizes.
+- [x] **[References](../reviews/sprites/146-playable-pickup/workflow.md#shared-references).** Assign the animation in Entities, place it in Map and change a shared tile in Tiles. Check live references, tile slot remapping, history invalidation and rejection of conflicting restores.
+- [x] **[Encoding](../reviews/sprites/146-playable-pickup/workflow.md#encoding-and-recovery).** Compare part coordinates minus origin, pattern indices, frame IDs and ticks with the [encoder](../../internal/romkit/actor/encode.go). Try a tile above 255 with and without an identical pattern in slots 0–255. Recover from the rejection.
+- [x] **[Game](../reviews/sprites/146-playable-pickup/workflow.md#game).** Compare Map's initial estimate with playback under priority art, at eight and nine sprites on one scanline and around 64 total slots. Separate game allocation from VDP limits. Check transparency, contact point, timing and collection.
+- [x] **[Regression](../reviews/sprites/146-playable-pickup/workflow.md#regression-checks).** Revisit affected neighbors and close or explicitly track every finding. Link the updated guides, test evidence and validation scope in the [roadmap](../roadmaps/v1.22.0.md#146-from-patterns-to-a-playable-pickup).

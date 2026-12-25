@@ -319,6 +319,42 @@ func TestPickupRoomUsesAuthoredGameplay(t *testing.T) {
 		check(t, machine, 10, 13, 0)
 	})
 
+	t.Run("moving an animated player preserves a finished one-shot", func(t *testing.T) {
+		dir := t.TempDir()
+		if err := os.CopyFS(dir, os.DirFS(example)); err != nil {
+			t.Fatal(err)
+		}
+		path := filepath.Join(dir, workspaceFilename)
+		edited, err := rombuild.ReadProject(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		lib := edited.ActorLibrary
+		lib.Entities[0].Sprite = ""
+		lib.Entities[0].Animation = lib.Animations[0].ID
+		lib.Animations[0].Loop = false
+		// Keep the neighboring gem's sparkle out of the checked cell.
+		for i, placement := range edited.Placements {
+			if placement.ID == "animated-coin" {
+				edited.Placements[i].Column = 14
+			}
+		}
+		data, err := json.Marshal(edited)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, data, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		machine := newGame(buildTestROM(t, path))
+		check(t, machine, 11, 10, 190)
+		moveOne(t, machine, input.ButtonUp)
+		advanceRoom(t, machine, 0, 24)
+		check(t, machine, 11, 10, 0)
+		check(t, machine, 10, 10, 190)
+		check(t, machine, 10, 14, 190)
+	})
+
 	t.Run("A hidden collectible", func(t *testing.T) {
 		machine := newGame(image)
 		check(t, machine, 8, 6, 1)

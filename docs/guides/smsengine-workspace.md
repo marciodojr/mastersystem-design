@@ -307,6 +307,15 @@ The player starts at row 11, column 10. Move right to collect the two blue gems 
 
 Pickup Room uses hardware sprites with up to 64 slots and eight sprites per scanline. Excess pickups remain collectible if no slot fits their composition. Map placement uses tile cells, and sprite parts and hitboxes use pixel offsets. [Pickup Room source](../../romkit/examples/gopickuproom/cmd/main.go)
 
+### Make a coin turn in place
+
+Start with a [fresh copy of Pickup Room](../../romkit/examples/gopickuproom/README.md#run-the-example). Older copies keep their original playback code.
+
+1. In **Sprites → Tiles**, select pattern 1 and click **+** in **Project sprites**. Click **Copy**. With **Snap** on, pick pattern 190 and click the same cell on the copy. Hover over each pose to check that its part starts at (0, 0). If you see two parts, undo the placement and aim at the cell just below and right of the center cross.
+2. Switch to **Animations**. Search for **New sprite** in **Project sprites**, click the face and Shift-click the edge. Check the numbered order and click **+**. Set **Frame → Duration** to 3 on the face and 9 on the edge. Leave **Loop** on. Press Space to preview and pause. The bottom of the coin should stay still.
+3. In **Entities**, select **Spinning Coin** and choose the new animation under **Graphic**. Its placement at row 10, column 13 now uses the turn. In **Map → Entities**, remove the coin at row 19, column 22 and place **Spinning Coin** there. Leave the tree artwork in place.
+4. Click the top **Save** to keep all these edits. Reopen the project and check the first pose in Map. Choose **Emulator → Build & Play** to see both coins turning. Walk right three cells and up one for the first coin. Approach tree D from below for the second. Watch the counter even when the trunk covers most of the coin.
+
 ## Project configuration
 
 Copy the [screen-fill sample](../../romkit/examples/gofill) to a new directory and edit `cmd/main.go`. A version 3 manifest lists project-relative `.go` files in one `package main` with one parameterless `func main()`. Import `github.com/marciodojr/mastersystem-design/romkit/sms` for the kit's hardware operations. The builder generates the reset entry, initializes work RAM, and halts when `main` returns. See the [Go source subset](../rom-development/20-go-rom-contract.md#accepted-language) for supported types, statements, and operations.
