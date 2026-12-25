@@ -97,7 +97,7 @@ func TestMaintainedWorkspacesBuildFromCopy(t *testing.T) {
 			t.Setenv("PATH", t.TempDir())
 			image := buildCopiedWorkspace(t, filepath.Join(examples, dir.Name()))
 			want := 32 * 1024
-			if dir.Name() == "grimoires" {
+			if dir.Name() == "grimoires" || dir.Name() == "bernadete" {
 				want = 64 * 1024
 			}
 			if len(image) != want {

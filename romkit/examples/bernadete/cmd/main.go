@@ -1,0 +1,390 @@
+//go:build smsrom
+
+package main
+
+import "github.com/marciodojr/mastersystem-design/romkit/sms"
+
+// X is the center of Bernadete's feet. Height is measured up from the
+// ground. Only the renderer converts world positions to SMS coordinates.
+const (
+	yard         = 2
+	farm         = 3
+	fork         = 4
+	treetop      = 5
+	loadingDock  = 6
+	rafters      = 7
+	sortingFloor = 8
+	endX         = 688
+	ledgeX       = 640
+)
+
+var phase uint8
+var x, camera uint16
+var height, rise, fall uint8
+var facingLeft, walking, heldJump, heldAction bool
+var hasBoots, hasRope, hasCloak, invisible bool
+var lives uint8 = 3
+var lifeItem bool
+var hundreds, thousands uint8
+var berryGone [3]bool
+
+// Each nine-entry table runs from the garden to the sorting floor.
+// The three strawberry positions along X are shared across phases.
+// Thorn positions are horizontal distances from the start of the map.
+// Middle berry and ledge heights are measured above the ground.
+var middleBerry = [9]uint8{40, 32, 48, 72, 88, 64, 56, 84, 72}
+var berryX = [3]uint16{96, 272, 448}
+var thornA = [9]uint16{176, 148, 200, 168, 192, 164, 184, 212, 144}
+var thornB = [9]uint16{356, 382, 336, 368, 344, 392, 352, 380, 328}
+var ledge = [9]uint8{0, 0, 64, 64, 112, 112, 104, 104, 0}
+var target = [9]uint8{bandages, key, cage, grain, treetopMarker, hen, gingerCat, greyCat, greyCat}
+var hints = [9]uint16{firstHint, secondHint, yardHint, farmHint, treeHint, henHint, dockHint, shelfHint, beamHint}
+var goals = [9]uint16{firstGoal, secondGoal, dogGoal, grainGoal, forkGoal, henGoal, catGoal, searchGoal, finalGoal}
+var hint uint16
+var attackX uint16
+var waves uint8
+var fighting, waitingSwitch, fedHen, firstCatSafe bool
+var sensor bool
+
+func main() {
+	sms.FillScreen(16)
+	sms.WaitVBlank()
+	sms.StageTilemap(Garden)
+	sms.UploadPalette(Daylight)
+	sms.UploadSpritePalette(Friends)
+	count := sms.TileCount(Art)
+	for i := uint16(0); i < count; i++ {
+		sms.UploadTile(i, Art, i)
+	}
+	panel(title, escape, arrival, bus)
+	panel(birth, born, later, cradle)
+	panel(grandpa, caged, help, grandpaPose)
+	for {
+		startPhase()
+		for !step() {
+		}
+		award(5)
+		celebrate()
+		phase++
+		lifeItem = false
+		for i := uint8(0); i < 3; i++ {
+			berryGone[i] = false
+		}
+	}
+}
+
+func startPhase() {
+	x = 24
+	camera = 0
+	height = 0
+	rise = 0
+	fall = 0
+	facingLeft = false
+	invisible = false
+	sensor = false
+	fighting = false
+	waitingSwitch = false
+	attackX = 0
+	hint = hints[phase]
+	if phase == yard && hasBoots {
+		hint = jumpHigh
+	}
+	if phase == treetop && hasRope {
+		hint = feed
+		if fedHen {
+			hint = lower
+		}
+	}
+
+	scene()
+}
+
+func award(points uint8) {
+	// All awards are in hundreds. Keep both decimal digits across retries.
+	hundreds = hundreds + points
+	if hundreds >= 10 {
+		hundreds = hundreds - 10
+		thousands++
+		lives++
+		lifeItem = true
+	}
+	sms.WaitVBlank()
+	score()
+	sms.StartEffect(Pop)
+}
+
+func celebrate() {
+	done := goals[phase]
+	if phase == yard {
+		panel(done, home, uncle, dog)
+	} else if phase == treetop {
+		panel(done, warehouse, dock, hen)
+	} else if phase == loadingDock {
+		firstCatSafe = true
+		panel(done, catTwo, shelfHint, gingerCat)
+	} else if phase == sortingFloor {
+		panel(done, allSafe, win, greyCat)
+		panel(ending, family, dogHen, 0)
+		sms.Restart()
+	} else {
+		panel(done, hints[phase+1], life, target[phase])
+	}
+}
+
+func hurt() {
+	lives--
+	lifeItem = false
+	if lives == 0 {
+		panel(lost, life, controls, 0)
+		sms.Restart()
+	}
+	panel(retry, safe, controls, 0)
+	startPhase()
+}
+
+func floorHeight() uint8 {
+	if x >= ledgeX && height >= ledge[phase] {
+		return ledge[phase]
+	}
+	if (phase == fork || phase == treetop) && x >= 576 && x < ledgeX && height >= 48 {
+		return 48
+	}
+	return 0
+}
+
+func move(jump bool) {
+	walking = false
+	if sms.LeftPressed() && x > 16 {
+		x = x - 2
+		facingLeft = true
+		walking = true
+	} else if sms.RightPressed() && x < endX {
+		x = x + 2
+		facingLeft = false
+		walking = true
+	}
+	if fighting && x < 464 {
+		x = 464
+	}
+	if fighting && x > 544 {
+		x = 544
+	}
+	if sensor && !invisible && x < 544 {
+		x = 544
+	}
+	if waitingSwitch && x > 592 {
+		x = 592
+	}
+	if phase == sortingFloor && !invisible && x > 624 {
+		x = 624
+	}
+	if x < 112 {
+		camera = 0
+	} else if x > 576 {
+		camera = 464
+	} else {
+		camera = x - 112
+	}
+
+	// Each speed lasts four ticks. Ordinary jumps peak at 40 pixels,
+	// spring boots at 84. Pass through branches on the way up.
+	support := floorHeight()
+	if jump && rise == 0 && (height == 0 || height == support) && height < 64 {
+		rise = 16
+		if hasBoots {
+			rise = 24
+			if height > 0 {
+				rise = 22
+			}
+		}
+		fall = 0
+	}
+	if rise > 0 {
+		height = height + speed(rise)
+		rise--
+	} else if height > 0 && height != support {
+		before := height
+		if fall < 24 {
+			fall++
+		}
+		dy := speed(fall)
+		if height <= dy {
+			height = 0
+		} else {
+			height = height - dy
+		}
+		if before >= support && height <= support {
+			height = support
+			fall = 0
+		}
+	}
+}
+
+func speed(ticks uint8) uint8 {
+	if ticks > 20 {
+		return 6
+	}
+	if ticks > 16 {
+		return 5
+	}
+	if ticks > 12 {
+		return 4
+	}
+	if ticks > 8 {
+		return 3
+	}
+	if ticks > 4 {
+		return 2
+	}
+	return 1
+}
+
+func near(at uint16) bool { return x+9 >= at && x <= at+9 }
+
+func step() bool {
+	one := sms.Button1Pressed()
+	two := sms.Button2Pressed()
+	action := two && !heldAction
+	move(one && !heldJump)
+	heldJump = one
+	heldAction = two
+	if height < 7 && (near(thornA[phase]) || near(thornB[phase])) {
+		hurt()
+		return false
+	}
+	for i := uint8(0); i < 3; i++ {
+		top := uint8(40)
+		if i == 1 {
+			top = middleBerry[phase]
+		}
+		if !berryGone[i] && near(berryX[i]) && height+22 >= top && height < top {
+			berryGone[i] = true
+			award(1)
+		}
+	}
+	if boss(action) {
+		return false
+	}
+	if phase == sortingFloor && hasCloak && !invisible {
+		if !sensor && x >= 544 {
+			sensor = true
+			hint = hide
+			scene()
+			return false
+		}
+		if action && sensor {
+			invisible = true
+			hint = takeCat
+			scene()
+		}
+		if x >= 624 && !invisible {
+			panel(sensed, hide, beamHint, sensorLight)
+			hurt()
+			return false
+		}
+	}
+	if action && (phase == loadingDock || phase == rafters) && hasRope && x >= 592 && x < ledgeX {
+		height = ledge[phase]
+		x = ledgeX
+		rise = 0
+		fall = 0
+		climbing()
+	}
+	if action && x >= 654 && height == ledge[phase] {
+		if phase == treetop && !fedHen {
+			fedHen = true
+			panel(fed, lower, henHint, hen)
+			hint = lower
+			scene()
+			return false
+		}
+		if phase == sortingFloor && (!firstCatSafe || !invisible) {
+			return false
+		}
+		if phase == yard {
+			freeDog()
+		}
+		if phase == treetop {
+			lowerBasket()
+		}
+		return true
+	}
+	draw()
+	return false
+}
+
+// A phase's boss stays defeated until a new game. Only unresolved
+// encounters reset after a collision.
+func boss(action bool) bool {
+	if waitingSwitch {
+		if action && x >= 572 {
+			waitingSwitch = false
+			hasCloak = true
+			sensor = true
+			panel(cloak, hide, beamHint, cloakPose)
+			hint = hide
+			scene()
+			return true
+		}
+		return false
+	}
+	if !fighting {
+		if x < 544 {
+			return false
+		}
+		if phase == yard && !hasBoots {
+			panel(keeper, leap, fightHint, keeperPose)
+			hint = fightHint
+		} else if phase == treetop && !hasRope {
+			panel(wind, shelter, windHint, gust)
+			hint = windHint
+		} else if phase == sortingFloor && !hasCloak {
+			panel(sorter, crates, stop, machine)
+			hint = sortHint
+		} else {
+			return false
+		}
+		fighting = true
+		waves = 0
+		attackX = 680
+		scene()
+		return true
+	}
+	attackX = attackX - 2
+	if phase == treetop {
+		if attackX > 544 {
+			return false
+		}
+		if x > 506 {
+			hurt()
+			return true
+		}
+		hasRope = true
+		hint = feed
+		panel(rope, feed, henHint, climbingPose)
+	} else {
+		if x+12 >= attackX && x <= attackX+12 && height < 14 {
+			hurt()
+			return true
+		}
+		if attackX+16 >= x {
+			return false
+		}
+		if phase == yard {
+			hasBoots = true
+			hint = jumpHigh
+			panel(boots, jumpHigh, yardHint, 8)
+		} else {
+			waves++
+			if waves < 2 {
+				attackX = 680
+				return false
+			}
+			waitingSwitch = true
+			hint = switchHint
+		}
+	}
+	fighting = false
+	scene()
+	return true
+}

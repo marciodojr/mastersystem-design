@@ -16,7 +16,7 @@ import (
 const tileAssetManifest = `{"version":3,"sources":["main.go"],"assets":[{"name":"Patterns","type":"tiles","path":"tiles.bin"},{"name":"Colors","type":"palette","path":"colors.bin"}]}`
 
 func TestExampleAssetDeclarationsAreCurrent(t *testing.T) {
-	for _, example := range []string{"goassetpilot", "goassets", "golibraryroom", "gopickup", "gopickuproom", "gotiles", "grimoires", "mode4", "psg"} {
+	for _, example := range []string{"bernadete", "goassetpilot", "goassets", "golibraryroom", "gopickup", "gopickuproom", "gotiles", "grimoires", "mode4", "psg"} {
 		t.Run(example, func(t *testing.T) {
 			dir := filepath.Join(mode4Example, "..", example)
 			generated, err := rombuild.GoAssetDeclarations(filepath.Join(dir, workspaceFilename))
@@ -172,4 +172,61 @@ func main(){ _ = sms.`+name+` }
 			}
 		})
 	}
+}
+
+func TestGoHorizontalScroll(t *testing.T) {
+	dir := t.TempDir()
+	patterns := append(make([]byte, 32), bytes.Repeat([]byte{255, 0, 0, 0}, 8)...)
+	for name, data := range map[string][]byte{
+		"project.json": []byte(tileAssetManifest),
+		"tiles.bin":    patterns,
+		"colors.bin":   make([]byte, 16),
+		"main.go": []byte(`package main
+import "github.com/marciodojr/mastersystem-design/romkit/sms"
+func main() {
+	sms.FillScreen(0)
+	sms.WaitVBlank()
+	sms.SetBackgroundColor(1, 3)
+	sms.UploadTile(1, Patterns, 1)
+	sms.SetBackgroundTile(1, 2, 1)
+	sms.SetBackgroundTile(2, 2, 1)
+	sms.SetBackgroundTile(3, 1, 1)
+	camera := uint8(5)
+	for {
+		sms.WaitVBlank()
+		if sms.Button1Pressed() {
+			sms.SetHorizontalScroll(0, false, false)
+		} else {
+			sms.SetHorizontalScroll(0-camera, !sms.LeftPressed(), !sms.RightPressed())
+		}
+	}
+}`),
+	} {
+		if err := os.WriteFile(filepath.Join(dir, name), data, 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	m, err := emulator.NewROMMachine(emulator.DefaultConfig(), buildTestROM(t, filepath.Join(dir, "project.json")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The first tile is in the lockable rows. The third crosses the
+	// masked column. Verify the two switches independently.
+	spans := func(top, middle, left, end int) func(int, int) [3]byte {
+		return func(x, y int) [3]byte {
+			if y >= 8 && y < 16 && x >= top && x < top+8 ||
+				y >= 16 && y < 24 && x >= middle && x < middle+8 ||
+				y >= 24 && y < 32 && x >= left && x < end {
+				return [3]byte{255, 0, 0}
+			}
+			return [3]byte{}
+		}
+	}
+	checkMode4Machine(t, m, spans(16, 11, 8, 11))
+	advanceRoom(t, m, input.ButtonLeft, 3)
+	checkCompletedFrame(t, m, spans(11, 11, 8, 11))
+	advanceRoom(t, m, input.ButtonRight, 3)
+	checkCompletedFrame(t, m, spans(16, 11, 3, 11))
+	advanceRoom(t, m, input.Button1, 3)
+	checkCompletedFrame(t, m, spans(16, 16, 8, 16))
 }
