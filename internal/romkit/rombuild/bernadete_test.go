@@ -1,0 +1,222 @@
+package rombuild_test
+
+import (
+	"bytes"
+	"crypto/sha256"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/marciodojr/mastersystem-design/internal/emulator"
+	"github.com/marciodojr/mastersystem-design/internal/input"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild"
+)
+
+// Keep the two routes reproducible on an independent emulator. Each step
+// uses just one button so the validate-rom helper can play the same input.
+func TestBernadete(t *testing.T) {
+	example := filepath.Join(filepath.Dir(mode4Example), "bernadete")
+	workspace := readExampleWorkspace(t, example)
+	build := func() []byte {
+		t.Helper()
+		root := t.TempDir()
+		stageExampleSources(t, example, root, workspace.Sources)
+		manifest := filepath.Join(root, workspaceFilename)
+		copyExampleFile(t, filepath.Join(example, workspaceFilename), manifest)
+		output := filepath.Join(root, "game.sms")
+		usage, err := rombuild.BuildWithUsage(manifest, output)
+		if err != nil {
+			t.Fatal(err)
+		}
+		image, err := os.ReadFile(output)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Logf("%x, %s, RAM %d, stack %d", sha256.Sum256(image), usage, usage.StaticRAMBytes, usage.StackBudgetBytes)
+		return image
+	}
+	rom := build()
+	if len(rom) != 65536 || !bytes.Equal(rom, build()) {
+		t.Fatal("expected identical 64 KiB cartridges")
+	}
+	for _, route := range []string{"retry", "direct", "berries"} {
+		t.Run(route, func(t *testing.T) {
+			if testing.Short() && route != "retry" {
+				t.Skip("full game replay")
+			}
+			m, err := emulator.NewROMMachine(emulator.DefaultConfig(), rom)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var script strings.Builder
+			keys := map[input.Button]string{0: "wait", input.Button1: "1", input.Button2: "2", input.ButtonLeft: "left", input.ButtonRight: "right"}
+			hold := func(key input.Button, n int) bool {
+				fmt.Fprintf(&script, "%s:%d ", keys[key], n)
+				return advanceRoom(t, m, key, n)
+			}
+			wait := func(n int) { hold(0, n) }
+			act := func(n int) { hold(input.Button2, 2); wait(n) }
+			jump := func() { hold(input.Button1, 1); wait(55) }
+			// Compare pixels from the completed frame, without reading game RAM.
+			text := func(row, col int, want string) {
+				t.Helper()
+				for i, ch := range want {
+					pat := workspace.Tiles.Tiles[48+int(ch)]
+					checkRoomPixels(t, m, row, col+i, func(pixel int) byte { return workspace.Tiles.Palette[pat[pixel]] })
+				}
+			}
+			panel := func(want string) {
+				t.Helper()
+				text(4, 2+(28-len(want))/2, want)
+			}
+			score := func(points, lives int) {
+				t.Helper()
+				text(0, 15, fmt.Sprintf("%04d", points))
+				text(0, 29, fmt.Sprintf("%02d", lives))
+			}
+			wait(100)
+			panel("BERNADETE'S ADVENTURES")
+			if route == "retry" {
+				hold(input.Button2, 70)
+				wait(4)
+			} else {
+				act(35)
+			}
+			panel("IN THIS LITTLE TOWN")
+			act(35)
+			panel("GRANDPA: A DOG IS HURT!")
+			act(35)
+			score(0, 3)
+			if route == "retry" {
+				for lives := 2; lives >= 0; lives-- {
+					hold(input.ButtonRight, 36)
+					hold(input.Button1, 1)
+					if heard := hold(0, 55); heard != (lives == 2) {
+						t.Fatal("expected a pickup sound only on the first jump")
+					}
+					score(100, lives+1)
+					hold(input.ButtonRight, 64)
+					wait(25)
+					score(100, lives)
+					if lives > 0 {
+						panel("TRY AGAIN!")
+						act(35)
+					}
+				}
+				panel("GAME OVER")
+				act(100)
+				panel("BERNADETE'S ADVENTURES")
+				score(0, 3)
+				return
+			}
+
+			// World positions of the two hazards in each phase. Jump in place
+			// under optional fruit and keep moving for the other jumps.
+			hazards := [][2]int{{176, 356}, {148, 382}, {200, 336}, {168, 368}, {192, 344}, {164, 392}, {184, 352}, {212, 380}, {144, 328}}
+			goals := []string{"BANDAGES FOR THE DOG!", "THE CAGE KEY!", "CAGE OPEN. PAW BANDAGED!", "GRAIN FOR THE CHICKEN!", "THERE! IN THE TREE TOP!", "UNCLE CAUGHT THE BASKET!", "ONE CAT SAFE ON THE DOCK!", "A CAT BEHIND THE SORTER!", "YOU SAVED THE SECOND CAT!"}
+			points := 0
+			for phase, pair := range hazards {
+				t.Logf("phase %d at frame %d", phase+1, m.FrameNumber())
+				text(0, 2, fmt.Sprintf("%d-%d", phase/3+1, phase%3+1))
+				x := 24
+				walk := func(to int) {
+					if to > x {
+						hold(input.ButtonRight, (to-x)/2)
+					} else {
+						hold(input.ButtonLeft, (x-to)/2)
+					}
+					x = to
+				}
+				for j, pos := range []int{96, 272, 448} {
+					walk(pos)
+					if route == "berries" {
+						jump()
+						points += 100
+						score(points, 3+points/1000)
+					}
+					if j < 2 {
+						walk(pair[j] - 20)
+						hold(input.Button1, 1)
+						walk(pair[j] + 20)
+						wait(34)
+					}
+				}
+				wait(6)
+				if phase%3 == 2 {
+					walk(544)
+					wait(40)
+					switch phase {
+					case 2:
+						panel("THE CAGE KEEPER")
+						act(54)
+						hold(input.Button1, 1)
+						wait(76)
+						panel("YOU WON SPRING BOOTS!")
+						act(35)
+					case 5:
+						panel("THE NORTH WIND")
+						act(10)
+						walk(488)
+						wait(70)
+						panel("YOU WON A ROPE!")
+						act(35)
+					case 8:
+						panel("THE RUNAWAY SORTER")
+						act(54)
+						hold(input.Button1, 1)
+						wait(76)
+						hold(input.Button1, 1)
+						wait(51)
+						walk(588)
+						act(35)
+						panel("YOU WON INVISIBILITY!")
+						act(35)
+						act(35)
+					}
+				}
+				if phase == 4 || phase == 5 {
+					walk(626)
+					jump()
+					hold(input.Button1, 1)
+				}
+				if phase == 6 || phase == 7 {
+					walk(610)
+					act(81)
+					x = 640 // rope landing
+				}
+				walk(662)
+				if phase == 2 || phase == 3 {
+					jump()
+				}
+				if phase == 4 || phase == 5 {
+					wait(46)
+				}
+				wait(6)
+				switch phase {
+				case 2:
+					act(96)
+				case 5:
+					act(35)
+					panel("SHE ATE THE GRAIN!")
+					score(points, 3+points/1000)
+					act(35)
+					act(98)
+				default:
+					act(35)
+				}
+				panel(goals[phase])
+				points += 500
+				score(points, 3+points/1000)
+				act(35)
+			}
+			panel("EVERYONE IS HOME!")
+			score(points, 3+points/1000)
+			t.Logf("frame %d, score %d, route %s", m.FrameNumber(), points, script.String())
+			act(100)
+			panel("BERNADETE'S ADVENTURES")
+			score(0, 3)
+		})
+	}
+}

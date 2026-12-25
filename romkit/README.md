@@ -6,6 +6,7 @@ Use `smsengine` to create fixed 32 KiB cartridges for the North American NTSC Se
 
 - [Workspace guide](../docs/guides/smsengine-workspace.md) for opening an example, editing assets, and building and playing a ROM.
 - [Runnable examples](examples/) to copy and open as complete workspaces.
+- [Bernadete's Adventures](examples/bernadete/README.md) for horizontal scrolling, jump physics, score, extra lives and boss rewards.
 - [External Go project guide](../docs/guides/developing-roms-in-your-own-project.md) for installing the tools and building from your own repository.
 - [Asset generation](../docs/guides/generate-assets.md) and the [curated asset library](library/README.md) for graphics and sound.
 

@@ -1,0 +1,61 @@
+# Bernadete's Adventures
+
+[Play or edit the example](../../../romkit/examples/bernadete/README.md) · [Release roadmap](../../roadmaps/v1.23.0.md) · [Engine roadmaps](../../roadmap.md)
+
+A side-scrolling rescue game for one player on the Master System. Bernadete follows a trail of strawberries through the town where she was born. Each adventure starts with a different question. How do you get an injured dog out of a locked cage? How do you get a frightened chicken down from a tree? And when you hear a second meow, who is still inside the warehouse?
+
+## The opening and the ending
+
+Bernadete's mother escapes the big city by bus. In a small town she finds a home, and Bernadete is born. Years later Grandpa needs help. A man has locked an injured dog in a cage.
+
+The opening panels show Mother with the bus, then with a cradle. A third panel shows Bernadete beside Grandpa. His request for bandages starts the first playable phase in the garden.
+
+After the last rescue the family gathers outside the house. Two cats sit in the windows. The final score stays visible until the player chooses to play again.
+
+## Nine phases
+
+Each part has three scrolling phases. The third ends in a boss encounter and a hands-on rescue. Defeating the boss earns equipment immediately. Finishing the rescue earns the phase points. A boss is never the animal in trouble.
+
+| Phase | Place | What Bernadete does |
+|---|---|---|
+| 1–1 | Grandpa's garden | Follow Grandpa's directions and fetch the bandages. The first low obstacle teaches jumping. |
+| 1–2 | The back lane | Follow the barking past the yard gates and recover the cage key. |
+| 1–3 | The locked yard | Get past the man holding the injured dog in a cage. Open the cage with Grandpa and dress the dog's wound. |
+| 2–1 | Uncle's farm | Uncle hears clucking overhead. Use the higher jump to reach a sack of grain for Uncle. |
+| 2–2 | The orchard | Climb from the low branches to the fork below the chicken. |
+| 2–3 | The treetop | Weather the wind, feed the stranded chicken and use the rope to lower it safely to Uncle. |
+| 3–1 | The loading dock | Use the rope to reach the warehouse entrance. Find the first abandoned cat and bring it to safety. |
+| 3–2 | The rafters | Follow a second meow across the stacked crates. Locate the other cat behind the sorting machine. |
+| 3–3 | The sorting floor | Stop the machine, slip past the last sensor and carry the second cat out. Both cats must be safe before the family reunion. |
+
+## Bosses and rewards
+
+Each encounter has a visible warning, a safe response and a clear sign that the threat has passed.
+
+- **The cage keeper** rushes along the yard. Leap over his charge and let him run past. His defeat earns spring boots. Higher jumps work automatically, starting with the ledge under the cage.
+- **The north wind** sweeps across the orchard. Run left and shelter by the leaves while the gust passes. When the wind dies down, Bernadete earns a rope. Lower the chicken in a basket, then use the rope at marked hooks in the warehouse.
+- **The runaway sorter** sends crates down the belt. Dodge the crates and reach the stop switch. Stopping the machine earns an invisibility cloak. Use it to slip past the last light beam without sounding the alarm. The second cat is on the other side.
+
+## Two-button controls
+
+| Input | Use |
+|---|---|
+| Left and Right | Walk, turn back for a berry or line up a jump. The camera follows Bernadete and stops at each end of the phase. |
+| Button 1 (Z) | Jump from a surface. Release and press again for the next jump. |
+| Button 2 (X) | Follow the prompt at a person, goal, hook or sensor. Advance one story panel per press. |
+
+Use a different pose for jumping, hanging and hiding. Keep Bernadete's outline visible to the player while she is invisible to the sensor. Show the phase, score and remaining lives above the moving scenery. Use shape and motion as well as color to signal danger.
+
+## Score and retries
+
+Every **1,000 points** earns one extra-life item. The example starts with three lives, three optional strawberries per phase worth 100 points each, and 500 points for completing each phase goal. Apply the item immediately and show the life count increase. No separate pickup can fall offscreen.
+
+Keep the running score. Award the difference in whole thousands before and after each increase. Going from 500 to 1,000 awards one life. Going from 1,900 to 2,400 awards another and leaves 400 toward the next. The nine goals alone total 4,500 points. All 27 berries bring the total to 7,200 and seven extra lives.
+
+A hit or a triggered alarm costs one life and returns Bernadete to the current phase's safe start. Keep the score, collected berries, completed goals, rescued animals and earned abilities. Reset the active obstacle. A repeated action, a held button or a retry cannot pay twice. Losing the last life leads to Game Over. A new game clears the whole run.
+
+## What the example teaches
+
+The [editable example](../../../romkit/examples/bernadete/README.md#edit-the-example) uses one version 3 workspace. Change a sky pixel and move the first spike. Then trace one strawberry from its world position through camera movement, collision, scoring, a retry and the life counter.
+
+The Go ROM owns level rules, story, powers and score. The [Go ROM API](../../../romkit/sms/sms.go) supplies hardware operations. The [machine](../../architecture.md) owns time. The [roadmap](../../roadmaps/v1.23.0.md) tracks the scrolling work and the evidence required before calling the game complete.
