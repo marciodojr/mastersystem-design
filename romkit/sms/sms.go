@@ -46,6 +46,11 @@ func FillScreen(color uint8) { targetOnly() }
 // WaitVBlank waits for and acknowledges the next vertical blank.
 func WaitVBlank() { targetOnly() }
 
+// SetHorizontalScroll shifts the Mode 4 background right by pixels, wrapping at
+// 256. Optionally fix the top 16 lines and cover the left 8 pixels with the
+// backdrop. Call during VBlank after FillScreen. Sprites use screen coordinates.
+func SetHorizontalScroll(pixels uint8, lockTop, maskLeft bool) { targetOnly() }
+
 // UploadTile copies a pattern from tiles into a Mode 4 pattern slot.
 func UploadTile(destination uint16, tiles Tiles, index uint16) { targetOnly() }
 

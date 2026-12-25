@@ -39,6 +39,16 @@ func (c *compiler) waitVBlank() {
 	c.emit(0xc9)
 }
 
+func (c *compiler) setHorizontalScroll() {
+	c.prologue(0)
+	// Preserve the FillScreen Mode 4 setup. Boolean arguments are 0 or 1.
+	c.emit(0xdd, 0x7e, 6, 0x87, 0xdd, 0xb6, 8) // A = 2*lockTop | maskLeft
+	c.emit(0x0f, 0x0f, 0x0f, 0xf6, 4)          // RRCA × 3 moves the flags to bits 6 and 5
+	c.emit(0xd3, vdpControl, 0x3e, 0x80, 0xd3, vdpControl)
+	c.emit(0xdd, 0x7e, 4, 0xd3, vdpControl, 0x3e, 0x88, 0xd3, vdpControl)
+	c.epilogue()
+}
+
 func (c *compiler) buttonPressed(port, mask byte) {
 	c.emit(0xdb, port, 0xe6, mask)
 	c.word(loadHL, 0)

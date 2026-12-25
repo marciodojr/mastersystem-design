@@ -64,6 +64,7 @@ func (c *compiler) registerSMS(banked bool) (*types.Package, []operation) {
 	}
 	add("FillScreen", c.fillScreen, 0, false, nil, u8)
 	add("WaitVBlank", c.waitVBlank, 0, false, nil)
+	add("SetHorizontalScroll", c.setHorizontalScroll, 0, false, nil, u8, boolean, boolean)
 	add("UploadTile", c.uploadTile, 2, false, nil, u16, named["Tiles"], u16)
 	add("UploadPalette", c.uploadPalette, 0, false, nil, named["Palette"])
 	add("SetBackgroundColor", c.setBackgroundColor, 0, false, nil, u8, u8)
