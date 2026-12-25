@@ -81,6 +81,44 @@ func TestAnimationDirectEditing(t *testing.T) {
 	}
 }
 
+func TestAnimationCreationOptions(t *testing.T) {
+	for _, size := range []image.Point{{848, 620}, {1160, 820}} {
+		w := animationWorkspace(t, size)
+		e := &w.actors
+		send, click := navigationInput(t, w)
+		clickAnimationControl(t, w, "close_timeline")
+		l := w.actorLayout()
+		arrow := l.AnimationOptions()
+		d := &e.Track.Draft
+		click(arrow.Min)
+		if d.Kind != "" || w.canRestore(false) || !l.Strip.Empty() {
+			t.Fatal("options used the active document without a sprite selection")
+		}
+		cards := w.actorCards(l)
+		click(cards.card(2).Min)
+		p := cards.card(0).Min
+		send(p, interaction.Input{Primary: true, Left: interaction.Button{Clicked: true, Down: true}})
+		send(p, interaction.Input{})
+		click(arrow.Max.Sub(image.Pt(1, 1)))
+		if d.Kind != "generate" || len(d.Sources) != 2 || d.Sources[0].ID != e.Library.Sprites[2].ID || d.Sources[1].ID != e.Library.Sprites[0].ID {
+			t.Fatal("options lost the numbered selection", d.Sources)
+		}
+		send(p, interaction.Input{Keys: []string{"Escape"}})
+		if d.Kind != "" || !w.actorLayout().Strip.Empty() || w.hasProjectEdits() || w.canRestore(false) {
+			t.Fatal("cancelling creation changed the project or opened a timeline")
+		}
+		click(arrow.Min)
+		send(p, interaction.Input{Keys: []string{"Enter"}})
+		if d.Kind != "" || w.actorLayout().Strip.Empty() || len(e.Library.Animations) != 2 || len(e.SelectedAnimation().Frames) != 2 || e.SelectedAnimation().Frames[0].Sprite != e.Library.Sprites[2].ID {
+			t.Fatal("options did not create and open the ordered animation")
+		}
+		w.restore(false)
+		if w.canRestore(false) || w.hasProjectEdits() {
+			t.Fatal("advanced creation must undo in one step")
+		}
+	}
+}
+
 func TestAnimationGeneratorProject(t *testing.T) {
 	w := animationWorkspace(t, image.Pt(848, 620))
 	e := &w.actors
@@ -92,11 +130,7 @@ func TestAnimationGeneratorProject(t *testing.T) {
 	at := cards.card(2).Min
 	send(at, interaction.Input{Shift: true, Left: interaction.Button{Clicked: true, Down: true}})
 	send(at, interaction.Input{})
-	for i, c := range l.View.Tools {
-		if c.Action == "generate" {
-			click(animations.ToolBounds(l, i).Min)
-		}
-	}
+	click(l.AnimationOptions().Min)
 	if len(e.Track.Draft.Sources) != 3 {
 		t.Fatal("range", e.Track.Draft)
 	}
@@ -251,9 +285,9 @@ func TestAnimationDirectionalWorkflow(t *testing.T) {
 		click(ui.PanelButtonBounds(body.Inset(-ui.PanelPadding), ui.PanelPadding+row*36, col, columns, ui.PanelButtonHeight).Min.Add(image.Pt(4, 4)))
 	}
 	enter := func() { send(l.Canvas.Viewport.Min, interaction.Input{Keys: []string{"Enter"}}) }
-	tool("templates")
+	click(l.AnimationOptions().Min)
 	box := ui.LayoutDialog(w.ContentBounds().Size(), 734, 366)
-	for _, action := range []string{"template", "directions"} {
+	for _, action := range []string{"template", "template", "directions"} {
 		for i, c := range l.View.Generator {
 			if c.Action == action {
 				cell(box.Body, i/4, i%4, 4)
@@ -406,6 +440,10 @@ func TestAnimationToolbarLayout(t *testing.T) {
 		for i, c := range actorview.ActorLibrary {
 			r := l.BrowserButton(i)
 			if c.Action == "create" {
+				options := l.AnimationOptions()
+				if !options.In(l.Bottom) || options.Size() != ui.IconOnly.Size() || options.Min != r.Min.Add(image.Pt(r.Dx()+1, 0)) || l.ActionAt(options.Min) != "generate" {
+					t.Fatalf("%v: animation options at %v must sit beside %v", size, options, r)
+				}
 				if !r.In(l.Bottom) || r.Size() != ui.IconOnly.Size() || c.Icon != "New" || r.Overlaps(w.actorCards(l).search) {
 					t.Fatalf("%v: invalid Create animation icon at %v", size, r)
 				}
@@ -414,6 +452,9 @@ func TestAnimationToolbarLayout(t *testing.T) {
 			buttons = append(buttons, r)
 		}
 		for i, c := range l.View.Tools {
+			if c.Action == "generate" || c.Action == "templates" {
+				t.Fatal("duplicate toolbar action", c.Action)
+			}
 			if c.Icon == "" || c.Hint == "" {
 				t.Fatalf("missing icon or hint for %s", c.Action)
 			}

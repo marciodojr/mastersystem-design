@@ -62,16 +62,7 @@ func (w Editor) EditLibrary(action string) {
 				return
 			}
 		}
-		entry.ID = actorview.NextID("animation", func(id string) bool { _, ok := e.Library.Animation(id); return ok })
-		e.Library.Animations = append(e.Library.Animations, entry)
-		e.Animation = len(e.Library.Animations) - 1
-		w.RevealAnimation()
-
-		e.Track.Event, e.Track.AllEvents = 0, false
-		e.Track.Selection.Items = nil
-		e.Track.Offset = 0
-		e.Frame, e.PreviewTicks, e.Playing = 0, 0, false
-		e.Changed()
+		w.addAnimation(entry)
 	case "rename":
 		if a != nil {
 			e.Field = "animation name"
@@ -95,14 +86,31 @@ func (w Editor) EditLibrary(action string) {
 	}
 }
 
+// Quick creation, generation and copying open the new sequence as one edit.
+func (w Editor) addAnimation(entry actor.Animation) {
+	e := w.State
+	entry.ID = actorview.NextID("animation", func(id string) bool { _, ok := e.Library.Animation(id); return ok })
+	e.Animation = len(e.Library.Animations)
+	e.Library.Animations = append(e.Library.Animations, entry)
+	w.RevealAnimation()
+	e.Track.Offset = 0
+	w.focus(0)
+	e.Changed()
+}
+
 func (w Editor) Handle(cursor image.Point, l actorview.Layout, clicked bool) {
 	if !clicked {
 		return
 	}
 	action := l.ActionAt(cursor)
-	if w.disabledReason(action) == "" {
-		w.command(action)
+	if w.disabledReason(action) != "" {
+		return
 	}
+	if action == "generate" {
+		w.openGenerator()
+		return
+	}
+	w.command(action)
 }
 
 func (w Editor) FinishField(field, value string) bool {
@@ -153,6 +161,7 @@ func (w Editor) Render(screen, canvas *ebiten.Image, layout actorview.Layout) {
 	}
 	inspector := w.InspectorScreen(screen, layout, summary)
 	w.Explore(inspector, layout, image.Point{})
+	w.drawControls(screen, inspector, layout)
 	if a == nil {
 		return
 	}
@@ -182,7 +191,25 @@ func (w Editor) Render(screen, canvas *ebiten.Image, layout actorview.Layout) {
 		w.Label(inspector, w.Short(text, r.Dx()), r.Min.X, r.Min.Y+38, theme.Text)
 		ui.Hint(inspector, image.Rect(r.Min.X, r.Min.Y+36, r.Max.X, r.Min.Y+62), text)
 	}
+	zoom := e.AnimationZoom
+	if zoom == 0 {
+		zoom = actorview.DefaultZoom
+	}
+	anchor, content := w.Viewport(layout.Canvas, zoom)
+	defer theme.DrawCanvasScrollbars(screen, content)
+	if !e.HideGrid {
+		actorview.DrawGrid(canvas, layout.Canvas.Viewport, anchor, zoom)
+	}
+	w.drawPose(canvas, anchor, zoom)
+}
+
+func (w Editor) drawControls(screen, inspector *ebiten.Image, layout actorview.Layout) {
+	e := w.State
+	a := e.SelectedAnimation()
 	for i, button := range layout.View.Controls {
+		if a == nil && button.Action != "generate" {
+			continue
+		}
 		label := button.Label
 		bounds := layout.ControlBounds(i)
 		hint := button.Hint
@@ -229,16 +256,6 @@ func (w Editor) Render(screen, canvas *ebiten.Image, layout actorview.Layout) {
 		}
 		w.DrawControl(inspector, bounds, label, hint, false, reason == "")
 	}
-	zoom := e.AnimationZoom
-	if zoom == 0 {
-		zoom = actorview.DefaultZoom
-	}
-	anchor, content := w.Viewport(layout.Canvas, zoom)
-	defer theme.DrawCanvasScrollbars(screen, content)
-	if !e.HideGrid {
-		actorview.DrawGrid(canvas, layout.Canvas.Viewport, anchor, zoom)
-	}
-	w.drawPose(canvas, anchor, zoom)
 }
 
 var theme = ui.DefaultTheme()
@@ -249,6 +266,12 @@ type Editor struct {
 
 // disabledReason is shared by the click guard and the floating label.
 func (w Editor) disabledReason(action string) string {
+	if action == "generate" {
+		if len(w.Sources()) == 0 {
+			return "Select sprites below first"
+		}
+		return ""
+	}
 	e := w.State
 	a := e.SelectedAnimation()
 	if a == nil {

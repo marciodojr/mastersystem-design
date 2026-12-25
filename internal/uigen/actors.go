@@ -47,7 +47,7 @@ func writeActorButtons(out *strings.Builder, buttons []actorButton, actions ...s
 		}
 		switch b.Action {
 		case "snap", "move_pose", "select_parts", "save_sprite",
-			"templates", "sets", "generate", "onion", "skin", "bounds",
+			"sets", "generate", "onion", "skin", "bounds",
 			"restart", "previous", "play", "next", "last", "loop", "speed",
 			"earlier", "later", "duplicate", "remove", "farther", "closer", "close_timeline":
 			if strings.TrimSpace(b.Icon) == "" || strings.TrimSpace(b.Hint) == "" {
@@ -100,7 +100,7 @@ func generateActors(data []byte) ([]byte, error) {
 		actions       []string
 	}{
 		{"Sprite", "sprite_canvas", config.Sprites, []string{"groups", "tiles", "snap", "move_pose", "select_parts", "fit", "edit", "save_sprite"}},
-		{"Animation", "animation_canvas", config.Animations, []string{"play", "restart", "loop", "remove", "duration", "earlier", "later", "previous", "next", "last", "speed", "duplicate", "farther", "closer", "close_timeline", "anchor", "default", "offset", "reset"}},
+		{"Animation", "animation_canvas", config.Animations, []string{"generate", "play", "restart", "loop", "remove", "duration", "earlier", "later", "previous", "next", "last", "speed", "duplicate", "farther", "closer", "close_timeline", "anchor", "default", "offset", "reset"}},
 		{"Entity", "entity_canvas", config.Entities, []string{"kind", "hitbox", "effect", "value"}},
 	} {
 		v := entry.view
@@ -133,7 +133,7 @@ func generateActors(data []byte) ([]byte, error) {
 				controls []actorButton
 				actions  []string
 			}{
-				{"Tools", v.Tools, []string{"generate", "onion", "skin", "bounds", "templates", "sets"}},
+				{"Tools", v.Tools, []string{"onion", "skin", "bounds", "sets"}},
 				{"Generator", v.Generator, []string{"name", "ticks", "target", "order", "pattern", "mode", "anchor", "swap", "template", "set", "directions", "save_template"}},
 				{"Collection", v.Collection, []string{"make_set", "rename_set", "move", "clone_set", "sync", "drop_set"}},
 				{"Eventfields", v.Eventfields, []string{"event_name", "parameter", "binding"}},

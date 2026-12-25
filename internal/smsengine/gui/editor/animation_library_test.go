@@ -547,7 +547,7 @@ func TestAnimationCloseAndReopen(t *testing.T) {
 			t.Fatal("closing must stop playback, free the canvas and show the right list")
 		}
 		for i, c := range closed.View.Controls {
-			if !closed.ControlBounds(i).Empty() {
+			if c.Action != "generate" && !closed.ControlBounds(i).Empty() {
 				t.Fatal("hidden control remains interactive", c.Action)
 			}
 		}
@@ -568,5 +568,35 @@ func TestAnimationCloseAndReopen(t *testing.T) {
 		if w.canRestore(false) || w.hasProjectEdits() {
 			t.Fatal("creation was not a single edit")
 		}
+	}
+}
+
+func TestAnimationOptionsAtLibraryLimit(t *testing.T) {
+	w := animationWorkspace(t, image.Pt(848, 620))
+	e := &w.actors
+	for i := 1; i < 64; i++ {
+		a := e.SelectedAnimation().Clone()
+		a.ID = fmt.Sprintf("loop-%d", i)
+		e.Library.Animations = append(e.Library.Animations, a)
+	}
+	send, click := navigationInput(t, w)
+	l := w.actorLayout()
+	click(w.actorCards(l).card(2).Min)
+	clickSpriteCommand(t, w, "create")
+	if w.canRestore(false) || len(e.Library.Animations) != 64 {
+		t.Fatal("quick create exceeded the library limit")
+	}
+	click(l.AnimationOptions().Min)
+	if e.Track.Draft.Kind != "generate" {
+		t.Fatal("existing animations should still allow edits")
+	}
+	e.Track.Draft.Target = 1 // Append
+	send(l.Canvas.Viewport.Min, interaction.Input{Keys: []string{"Enter"}})
+	if len(e.Library.Animations) != 64 || len(e.SelectedAnimation().Frames) != 3 || e.SelectedAnimation().Frames[2].Sprite != e.Library.Sprites[2].ID {
+		t.Fatal("append did not update the open animation")
+	}
+	w.restore(false)
+	if w.canRestore(false) || len(e.SelectedAnimation().Frames) != 2 {
+		t.Fatal("append was not one edit")
 	}
 }

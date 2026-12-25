@@ -2,6 +2,7 @@ package ui
 
 import (
 	"image"
+	"image/color"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
@@ -95,8 +96,12 @@ func (theme Theme) DrawDropdown(screen *ebiten.Image, source *text.GoTextFaceSou
 	labelBounds := image.Rect(box.Min.X+1, box.Min.Y+1, arrow.Min.X, box.Max.Y-1)
 	theme.drawDropdownLabel(screen.SubImage(labelBounds).(*ebiten.Image), source, box, label)
 	x, y := float32(arrow.Min.X+arrow.Dx()/2), float32(box.Min.Y+box.Dy()/2)
-	vector.StrokeLine(screen, x-ButtonIconSize/4, y-ButtonIconSize/8, x, y+ButtonIconSize/8, ButtonIconStroke, theme.Text, true)
-	vector.StrokeLine(screen, x, y+ButtonIconSize/8, x+ButtonIconSize/4, y-ButtonIconSize/8, ButtonIconStroke, theme.Text, true)
+	drawDropdownArrow(screen, x, y, theme.Text)
+}
+
+func drawDropdownArrow(screen *ebiten.Image, x, y float32, tint color.Color) {
+	vector.StrokeLine(screen, x-ButtonIconSize/4, y-ButtonIconSize/8, x, y+ButtonIconSize/8, ButtonIconStroke, tint, true)
+	vector.StrokeLine(screen, x, y+ButtonIconSize/8, x+ButtonIconSize/4, y-ButtonIconSize/8, ButtonIconStroke, tint, true)
 }
 
 // DrawDropdownOption draws an option using the configured selection mode.

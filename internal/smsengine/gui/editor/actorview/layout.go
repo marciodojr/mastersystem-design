@@ -76,6 +76,9 @@ func (l Layout) ControlBounds(i int) image.Rectangle {
 	case "source":
 		return row(0, 0, slot, 2)
 	case "browser":
+		if l.View.Kind == Animation {
+			return l.AnimationOptions()
+		}
 		return l.BrowserButton(-1)
 	case "toolbar":
 		return l.Toolbar.CenteredButton(3+slot, SpriteToolbarCount)
@@ -140,6 +143,12 @@ func (l Layout) AnimationRow(i int) image.Rectangle {
 	return r
 }
 
+// AnimationOptions is the arrow half of the split Create button.
+func (l Layout) AnimationOptions() image.Rectangle {
+	at := image.Pt(l.Bottom.Max.X-10-ui.IconOnlyButtonSize, l.Bottom.Min.Y+6)
+	return image.Rectangle{Min: at, Max: at.Add(ui.IconOnly.Size())}
+}
+
 // The sprite-only save button precedes the shared browser commands.
 func (l Layout) BrowserButton(index int) image.Rectangle {
 	trailing := len(ActorLibrary) - index - 1
@@ -156,7 +165,7 @@ func (l Layout) BrowserButton(index int) image.Rectangle {
 			}
 			return l.Toolbar.CenteredButton(slot, AnimationToolbarCount())
 		}
-		trailing = 0
+		return l.AnimationOptions().Sub(image.Pt(ui.IconOnlyButtonSize+1, 0))
 	}
 	size := ui.IconOnlyButtonSize
 	at := image.Pt(l.Bottom.Max.X-10-size-trailing*(size+ui.ToolbarButtonGap), l.Bottom.Min.Y+6)
@@ -195,7 +204,7 @@ func (l Layout) GridButton() image.Rectangle {
 
 func controlGroup(action string) string {
 	switch action {
-	case "save_sprite":
+	case "save_sprite", "generate":
 		return "browser"
 	case "groups", "tiles":
 		return "source"

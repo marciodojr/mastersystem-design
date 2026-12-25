@@ -7,6 +7,7 @@ search: Find animation
 empty_library: No animations yet
 no_matches: No matching animations · Clear search
 controls:
+  - {action: generate, icon: ChevronDown, label: "Animation options", hint: "Animation options · Templates, timing and order"}
   - {action: restart, icon: First, label: First frame, hint: Go to the first frame}
   - {action: previous, icon: Previous, label: Previous frame, hint: Go to the previous frame}
   - {action: play, icon: Play, active_icon: Pause, label: Play, active_label: Pause, hint: Animation preview}
@@ -27,9 +28,7 @@ controls:
   - {action: reset, label: "Reset", hint: "Reset frame offsets"}
   - {action: duration, label: Duration, hint: "Edit how long the selected frame lasts"}
 tools:
-  - {action: templates, icon: Templates, label: "Templates", hint: "Generate from a preset or a saved sequence"}
   - {action: sets, icon: Open folder, label: "Sets", hint: "Manage sets and synchronize timing"}
-  - {action: generate, icon: Generate, label: "Generate", hint: "Build a sequence from selected sprites"}
   - {action: onion, icon: Onion, label: "Onion", hint: "Cycle neighboring poses \u00b7 Shift-click to configure"}
   - {action: skin, icon: Palettes, label: "Tint", hint: "Configure onion depth, opacity and tints"}
   - {action: bounds, icon: TileSelection, label: "Parts", hint: "Show each hardware sprite boundary"}

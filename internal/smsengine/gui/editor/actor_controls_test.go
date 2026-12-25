@@ -60,7 +60,7 @@ func TestActorControlOrder(t *testing.T) {
 				area = l.Strip
 			case "snap", "move_pose", "select_parts":
 				area = l.Toolbar.Bounds
-			case "save_sprite":
+			case "save_sprite", "generate":
 				area = l.Bottom
 			case "fit", "edit":
 				area = l.Canvas.Header

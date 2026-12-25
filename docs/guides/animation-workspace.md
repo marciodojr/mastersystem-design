@@ -2,7 +2,7 @@
 
 Open **Sprites → Animations** on the left. The **Animations** panel on the right lists sets and sequences. Search by name, set or direction and click a sequence to open its timeline. Collapse the list to reach frame properties and the SMS inspector. The bottom **Project sprites** list supplies poses without changing your open sprite document.
 
-Hover over the centered toolbar icons to see their actions. From left to right, the buttons are Undo, Redo, Grid, Copy, Rename, Delete, Templates, Sets, Generate, Onion, Tint and Parts.
+Hover over the centered toolbar icons to see their actions. From left to right, the buttons are Undo, Redo, Grid, Copy, Rename, Delete, Sets, Onion, Tint and Parts.
 
 The timeline is hidden until you have an animation. Click **×** beside the timeline zoom buttons to stop playback and close it. The preview area expands and the right list opens. Click any animation there to reopen the timeline. Closing leaves your edits intact.
 
@@ -20,15 +20,15 @@ go run ./cmd/smsengine project open /tmp/animation-studies
 The [companion sequences](../../romkit/examples/grimoires/animations/sequences.json) use existing Grimoires poses. Try **Hero → Walk → South**. **Idle** uses unequal holds. **Attack lunge** uses a bottom-center anchor, horizontal offsets and two events. **Environment → Bramble drift** moves one sprite vertically. These are editor studies. The original game code still controls its own movement.
 
 1. In **Project sprites**, click South 0, then Shift-click South 2. Numbered cards show source order. Ctrl-click toggles additional poses. Use Command on macOS.
-2. Choose **Generate**. Give the sequence a name, leave the target on **New**, choose **Ping-pong**, use eight ticks and enable Loop. Alternatively choose **Templates** and step from Idle to Walk.
-3. Check the four thumbnails and 32 ticks, then confirm. The frames reference South 0, 1, 2 and 1. Editing a frame never duplicates the source art.
+2. Click **▾** beside **+** in the bottom list. Give the sequence a name, leave the target on **New** and click **Template** twice to go from None through Idle to Walk. Use eight ticks and enable Loop.
+3. Check the four thumbnails and 32 ticks, then click **Generate**. The frames reference South 0, 1, 2 and 1. Editing a frame never duplicates the source art.
 4. Press Space. Click the ruler at tick 8 to inspect frame two. Drag its right edge four ticks to the right to make a 12-tick hold. Drag the final pose before the first. Undo twice to restore the original timing and order.
 
 ![Template preview](../reviews/sprites/animation-workspace/generator.png)
 
 ## Work on the timeline
 
-For a simple loop, select one or more poses in **Project sprites** and click **+** (**Create animation**) at the right of that list. The button is disabled until you select a pose. Ctrl-click the last selected pose to clear the selection. Each numbered pose becomes one eight-tick frame, in order. For example, selecting South 0, South 1 and South 2 creates a 24-tick loop. Undo removes the entire new sequence in one step.
+For a simple loop, select one or more poses in **Project sprites** and click **+** (**Create animation**) at the right of that list. Both halves of the split button are disabled until you select a pose. Ctrl-click the last selected pose to clear the selection. Each numbered pose becomes one eight-tick frame, in order. For example, selecting South 0, South 1 and South 2 creates a 24-tick loop. Undo removes the entire new sequence in one step.
 
 Drag any selected sprite card onto the track. The numbered poses travel together. Check the message beside **Find sprite** before releasing. A plain click without dragging starts a fresh selection.
 
@@ -72,13 +72,13 @@ The overlapping circles (**Onion**) cycle through previous, next, both and off. 
 
 ## Generate, organize and reuse
 
-**Generate** uses the selected sprites or the current source. Cycle **Order** through selection, name, natural numeric order, reverse and manual. For manual changes, pick a source in the dialog and use **Move right**. Scroll over the source cards or the preview independently. **Pattern** controls the stored sequence. Reverse plays the list backward, Repeat twice concatenates two copies, and Ping-pong returns through the interior poses. One or two poses need no return leg. Loop is independent.
+Click **▾** next to **+** to open **Generate animation** with the same selected sprites. Preview the sequence before clicking **Generate**. Press Esc to cancel. Cycle **Order** through selection, name, natural numeric order, reverse and manual. For manual changes, pick a source in the dialog and use **Move right**. Scroll over the source cards or the preview independently. **Pattern** controls the stored sequence. Reverse plays the list backward, Repeat twice concatenates two copies, and Ping-pong returns through the interior poses. One or two poses need no return leg. Loop is independent.
 
 **New** makes an animation. **Append** and **Insert** add frames to the current sequence at the end or before the active block and retain its settings. **Replace** asks for confirmation, preserves the animation ID used by entities and replaces the sequence and settings.
 
 **Sets** creates, renames, duplicates or removes a collection. Choose a set and **Move here** to transfer the active animation. Ungrouped releases it from the set. Removing a set leaves its members intact. **Sync timing** copies holds from the active member to members of equal length. Other lengths and individual sprite references are unchanged. Use the search above the tree to filter by set, direction or name. Scroll over the explorer for additional entries.
 
-**Templates** offers Idle, Walk, Run, Jump, Attack, Take damage, Death and Environment. The template supplies the order and holds. Check the selected source count and preview before generating. To save your own, edit a sequence, enter a unique template name in the generator's name field and choose **Save template**. This captures the active timeline, including repeated references, offsets and events. Shift-click **Save template** to remove the selected project template. Existing generated animations stay independent.
+The **Template** button cycles through Idle, Walk, Run, Jump, Attack, Take damage, Death and Environment. The template supplies the order and holds. Check the selected source count and preview before generating. To save your own, edit a sequence, enter a unique template name in the generator's name field and choose **Save template**. This captures the active timeline, including repeated references, offsets and events. Shift-click **Save template** to remove the selected project template. Existing generated animations stay independent.
 
 **Directions** groups selected names such as `Asta Walk South 2`. Edit the direction vocabulary to match the project. Spaces, underscores, hyphens, dots and slashes separate tokens. The final number orders each group. The final remaining word is the action, preceded by the optional set. Bare names like `South 2` default to Walk. Click a detected group to correct `Set/Action/Direction` or Shift-click to exclude it. A selected target set overrides detected sets. Review counts before creating all variants together. There is no automatic mirroring. Use ordinary generation for names outside this convention.
 

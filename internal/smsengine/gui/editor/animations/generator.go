@@ -47,12 +47,6 @@ func (w Editor) Tools(screen *ebiten.Image, l actorview.Layout, p image.Point) b
 			}
 		case "sets":
 			w.openSets()
-		case "generate", "templates":
-			w.openGenerator()
-			if c.Action == "templates" && t.Draft.Kind != "" {
-				t.Draft.Template = 1
-				t.Draft.Config.Loop = true
-			}
 		}
 		return true
 	}
@@ -66,11 +60,7 @@ func (w Editor) openGenerator() {
 		s, _ := e.Library.Sprite(f.Sprite)
 		d.Sources = append(d.Sources, s)
 	}
-	if len(d.Sources) == 0 && e.FrameSourceID == "" && e.SelectedSprite() != nil {
-		d.Sources = append(d.Sources, *e.SelectedSprite())
-	}
 	if len(d.Sources) == 0 {
-		w.Warn(fmt.Errorf("pick sprites in the bottom browser first"))
 		return
 	}
 	e.Playing = false
@@ -106,12 +96,7 @@ func (w Editor) apply(a actor.Animation) error {
 		if len(e.Library.Animations) >= 64 || len(e.Library.Sprites)+len(e.Library.Animations) >= 255 {
 			return fmt.Errorf("no animation slots available")
 		}
-		a.ID = actorview.NextID("animation", func(id string) bool { _, ok := e.Library.Animation(id); return ok })
-		e.Animation = len(e.Library.Animations)
-		e.Library.Animations = append(e.Library.Animations, a)
-		w.RevealAnimation()
-		w.focus(0)
-		e.Changed()
+		w.addAnimation(a)
 		return nil
 	}
 	if current == nil {

@@ -187,7 +187,11 @@ func (w *workspace) clickCards(point image.Point, l actorview.Layout) {
 		}
 		return
 	}
-	if l.ActionAt(point) == "save_sprite" {
+	switch l.ActionAt(point) {
+	case "generate":
+		w.animationEditor().Handle(point, l, true)
+		return
+	case "save_sprite":
 		w.saveActiveSprite()
 		return
 	}
