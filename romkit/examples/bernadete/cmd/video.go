@@ -229,6 +229,7 @@ var groundTile = [40]uint8{
 
 func terrain() {
 	musicFrame()
+	reserveView()
 	branch(lowStart/8, 16)
 	branch(highStart/8, 13)
 	count := uint8(26)
@@ -253,8 +254,21 @@ func latchButtons() {
 	heldAction = sms.Button2Pressed()
 }
 
+var previousPhase uint8
+
+func restoreView() {
+	musicFrame()
+	sms.RestoreHeaderTiles(Art, false)
+	musicFrame()
+	sms.RestoreHeaderTiles(Art, true)
+}
+
 func scene() {
 	backdrop()
+	if previousPhase != phase {
+		previousPhase = phase
+		restoreView()
+	}
 	// Start earlier for the arena platforms. Skip those columns when
 	// rebuilding the scrolling map after a reward.
 	firstX = 320
@@ -264,6 +278,7 @@ func scene() {
 		column = (leftBranch / 8) & 31
 	}
 	if phase == rooftop {
+		reserveView()
 		firstX = 128
 		column = 16
 	} else {
@@ -284,6 +299,8 @@ func scene() {
 	musicFrame()
 	caption(1, hint, false)
 	if tower {
+		// Begin preparing the status bar during the deck transfer.
+		prepareView()
 		baseDeck(true)
 		arrangeTower()
 	}
@@ -297,6 +314,7 @@ func scene() {
 func panel(a, b, c uint16, icon uint8) {
 	backdrop()
 	if a == ending {
+		restoreView()
 		musicFrame()
 		sms.StageTilemap(Garden)
 		for tile := uint16(mother); tile < mother+4; tile++ {
@@ -546,7 +564,7 @@ func meetFamily(pose uint8, first, second, third uint16) {
 			top--
 		}
 		// Warm the cache while the relative leaves.
-		if center > 46 {
+		if center > 30 {
 			prepareView()
 		}
 		musicFrame()
@@ -693,8 +711,9 @@ func paint(track bool) {
 	if !fighting && !tower {
 		prepareColumn()
 	}
-	// Leave a full VBlank for columns with several bricks or roof tiles.
-	if track && prepareView() && (phase != rooftop || tower || updateRow == 0) {
+	// Keep following the landing while the cache refreshes a hint or
+	// score. Reserve the full VBlank for the busiest roof columns.
+	if track && (prepareView() || lift > 0) && (phase != rooftop || tower || updateRow == 0) {
 		followJump(support)
 	}
 	py := ground - 16 - height + lift

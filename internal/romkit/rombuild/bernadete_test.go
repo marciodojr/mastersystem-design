@@ -222,7 +222,7 @@ func TestBernadete(t *testing.T) {
 					}
 					pose(65, 164, 154+lift)
 				}
-				if !slices.Equal(motion, []int{3, 5, 8, 11, 13, 16, 13, 11, 8, 5, 3, 0}) {
+				if !slices.Equal(motion, []int{2, 4, 6, 8, 10, 12, 14, 16, 14, 12, 10, 8, 6, 4, 2, 0}) {
 					t.Fatalf("jump camera offsets %v", motion)
 				}
 				pose(0, 16, 144)
@@ -373,7 +373,7 @@ func TestBernadete(t *testing.T) {
 					hold(input.ButtonRight, 18)
 					wait(10)
 					hearts(2)
-					pose(8, 104, 132+3)
+					pose(8, 104, 132+2)
 					wait(65)
 					hold(input.ButtonRight, 15)
 					wait(75)
@@ -670,7 +670,7 @@ func TestBernadete(t *testing.T) {
 							wait(1)
 							hold(input.ButtonLeft, 8)
 							hearts(2)
-							pose(20, 108, 126+5)
+							pose(20, 108, 126+6)
 							hold(input.ButtonLeft, 90)
 							wait(15)
 							pose(12, 8, 144)
@@ -791,7 +791,7 @@ func TestBernadete(t *testing.T) {
 								wait(59)
 							}
 							for turn := range 6 {
-								left, direction, delay, frame, lift := 8, 1, 12, 214, 13
+								left, direction, delay, frame, lift := 8, 1, 12, 214, 14
 								if turn%2 == 1 {
 									left, direction, delay, frame, lift = 232, -1, 20, 212, 16
 								}
@@ -835,11 +835,11 @@ func TestBernadete(t *testing.T) {
 						switch phase {
 						case 2:
 							wait(2)
-							if bernadetePose(m, workspace, 44, 232, 146+11) {
+							if bernadetePose(m, workspace, 44, 232, 146+10) {
 								t.Fatal("keeper did not blink on impact")
 							}
 							wait(4)
-							pose(44, 232, 146+13)
+							pose(44, 232, 146+12)
 							act(15) // A second press on the bounce cannot score.
 							hold(input.Button1, 1)
 							walk(600)

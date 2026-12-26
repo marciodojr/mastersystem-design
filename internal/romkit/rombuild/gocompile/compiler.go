@@ -37,7 +37,7 @@ type compiler struct {
 	bankShadow       int
 	psgState         int
 	static           int
-	header           bool
+	headerRAM        int
 	data             []initializer
 }
 
@@ -142,7 +142,7 @@ func compile(paths []string, assets []Asset, usage *Usage, banks *bankLayout) ([
 	var singleEffect, tracks bool
 	for _, op := range operations {
 		if used[op.symbol] {
-			c.header = c.header || op.header
+			c.headerRAM = max(c.headerRAM, op.headerRAM)
 			singleEffect = singleEffect || op.psg
 			tracks = tracks || op.tracks
 		}
@@ -396,11 +396,8 @@ func (c *compiler) constantValue(expr ast.Expr) (int, error) {
 }
 
 func (c *compiler) checkStack(usage *Usage) error {
-	limit := stackTop - staticLimit
-	if c.header {
-		limit -= hudBytes
-		usage.StaticRAMBytes += hudBytes
-	}
+	limit := stackTop - staticLimit - c.headerRAM
+	usage.StaticRAMBytes += c.headerRAM
 	active := make(map[*function]bool)
 	depths := make(map[*function]int)
 	var visit func(*function) (int, error)

@@ -3,6 +3,7 @@ package rombuild_test
 import (
 	"bytes"
 	"crypto/sha256"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -290,7 +291,20 @@ func main() {
 }
 
 func TestGoPanHeader(t *testing.T) {
-	m := scrollMachine(t, `package main
+	t.Run("compact", func(t *testing.T) { checkPanHeader(t, 3, 5, "") })
+	t.Run("two-pixel", func(t *testing.T) {
+		checkPanHeader(t, 2, 6, `sms.AddHeaderTiles(64, 47)
+	sms.AddHeaderTiles(176, 49)`)
+	})
+}
+
+func checkPanHeader(t *testing.T, low, high int, reserve string) {
+	t.Helper()
+	halfway := ""
+	if reserve != "" {
+		halfway = "sms.PanHeader(4)"
+	}
+	m := scrollMachine(t, fmt.Sprintf(`package main
 import "github.com/marciodojr/mastersystem-design/romkit/sms"
 
 func prepare() {
@@ -303,29 +317,32 @@ func main() {
 	sms.SetBackgroundColor(1, 3)
 	sms.UploadTile(1, Patterns, 1)
 	sms.ResetHeader()
+	%s
 	sms.SetHeaderTile(0, 3, 1)
 	sms.SetHeaderTile(1, 4, 1)
 	sms.SetNameTile(2, 5, 1)
 	sms.SetNameTile(3, 6, 1)
 	prepare()
-	sms.PanHeader(3)
+	sms.PanHeader(%d)
 	for !sms.Button1Pressed() { sms.WaitVBlank() }
 	sms.WaitVBlank()
 	sms.SetHeaderTile(0, 3, 0)
 	sms.SetHeaderTile(0, 31, 1)
 	prepare()
+	%s
 	for !sms.Button2Pressed() { sms.WaitVBlank() }
-	sms.PanHeader(5)
+	sms.PanHeader(%d)
 	for !sms.LeftPressed() { sms.WaitVBlank() }
 	sms.PanHeader(8)
 	sms.SetHeaderTile(1, 4, 0)
 	sms.SetHeaderTile(1, 0, 1)
 	prepare()
 	for !sms.RightPressed() { sms.WaitVBlank() }
-	sms.PanHeader(5)
-	sms.PanHeader(3)
+	sms.PanHeader(%d)
+	%s
+	sms.PanHeader(%d)
 	sms.PanHeader(0)
-}`)
+}`, reserve, low, halfway, high, high, halfway, low))
 	// The first two rows stay pinned across both scratch ranges. The first
 	// strip of scenery extends down to meet the moving fourth row.
 	check := func(lift, score, hint int) {
@@ -348,12 +365,16 @@ func main() {
 			return [3]byte{}
 		})
 	}
-	advanceRoom(t, m, 0, 30)
-	check(3, 3, 4)
+	advanceRoom(t, m, 0, 44)
+	check(low, 3, 4)
 	advanceRoom(t, m, input.Button1, 6)
-	check(3, 31, 4)
+	if halfway != "" {
+		check(4, 31, 4)
+	} else {
+		check(low, 31, 4)
+	}
 	advanceRoom(t, m, input.Button2, 4)
-	check(5, 31, 4)
+	check(high, 31, 4)
 	advanceRoom(t, m, input.ButtonLeft, 6)
 	check(8, 31, 0)
 	advanceRoom(t, m, input.ButtonRight, 6)

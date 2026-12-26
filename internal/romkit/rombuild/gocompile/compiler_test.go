@@ -60,6 +60,8 @@ func TestRejectUnsupportedPrograms(t *testing.T) {
 		{"static overflow", "var a [2048]uint8; var b uint8; func main(){}", "static RAM"},
 		{"header overlaps stack", `import "github.com/marciodojr/mastersystem-design/romkit/sms"
 func main(){var a [1700]uint8; a[0] = 1; sms.ResetHeader()}`, "stack needs"},
+		{"expanded header overlaps stack", `import "github.com/marciodojr/mastersystem-design/romkit/sms"
+func main(){var a [1500]uint8; a[0] = 1; sms.AddHeaderTiles(64,96)}`, "stack needs"},
 		{"stack overflow", "func f(){ var b [500]uint8; b[0] = 1 }; func main(){var a [1600]uint8; a[0] = 1; f()}", "stack needs"},
 	} {
 		t.Run(test.name, func(t *testing.T) {

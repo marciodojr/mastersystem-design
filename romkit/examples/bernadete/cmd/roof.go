@@ -166,6 +166,13 @@ func towerFloor() uint8 {
 func baseDeck(show bool) {
 	for col := uint8(0); col < 32; col++ {
 		if col&7 == 0 {
+			if show {
+				// Extra time during this transfer lets the first jump
+				// track immediately, even on the shortest approach.
+				for i := uint8(0); i < 4; i++ {
+					prepareView()
+				}
+			}
 			musicFrame()
 		}
 		if show {
@@ -247,6 +254,7 @@ func summit(show bool) {
 		}
 	}
 	sms.ResetHeader()
+	reserveView()
 }
 
 // When the visible rungs change, rebuild a whole plank per VBlank.

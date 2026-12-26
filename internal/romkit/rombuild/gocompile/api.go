@@ -25,12 +25,12 @@ type linkedAsset struct {
 }
 
 type operation struct {
-	symbol *types.Func
-	frame  *function
-	emit   func()
-	psg    bool
-	tracks bool
-	header bool
+	symbol    *types.Func
+	frame     *function
+	emit      func()
+	psg       bool
+	tracks    bool
+	headerRAM int
 }
 
 func (c *compiler) registerSMS(banked bool) (*types.Package, []operation) {
@@ -73,8 +73,12 @@ func (c *compiler) registerSMS(banked bool) (*types.Package, []operation) {
 	add("PrepareHeader", c.prepareHeader, 0, false, boolean, named["Tiles"], u16, u16)
 	add("PanHeader", c.panHeader, 0, false, nil, u8)
 	for i := headerStart; i < len(operations); i++ {
-		operations[i].header = true
+		operations[i].headerRAM = hudBytes
 	}
+	add("AddHeaderTiles", c.addHeaderTiles, 0, false, nil, u8, u8)
+	operations[len(operations)-1].headerRAM = hudFineBytes
+	add("RestoreHeaderTiles", c.restoreHeaderTiles, 0, false, nil, named["Tiles"], boolean)
+	operations[len(operations)-1].headerRAM = hudFineBytes
 	add("ScrollHeader", c.scrollHeader, headerBytes, false, nil, u8, u8)
 	add("SetNameTile", func() { c.setBackgroundTile(28) }, 0, false, nil, u8, u8, u16)
 	add("UploadTile", c.uploadTile, 2, false, nil, u16, named["Tiles"], u16)

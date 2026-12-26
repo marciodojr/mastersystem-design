@@ -65,20 +65,30 @@ func ScrollHeader(from, to uint8) { targetOnly() }
 // status rows. Call during VBlank before drawing a new map.
 func ResetHeader() { targetOnly() }
 
+// AddHeaderTiles reserves consecutive unused patterns for two-pixel pans.
+// After each ResetHeader supply exactly 96 disjoint slots in 0..255.
+func AddHeaderTiles(first, count uint8) { targetOnly() }
+
+// RestoreHeaderTiles restores 48 of the last 96 reserved patterns from
+// their original indices in tiles. With the screen blank, pass false then
+// true on successive frames before adding new ranges.
+func RestoreHeaderTiles(tiles Tiles, second bool) { targetOnly() }
+
 // SetHeaderTile updates a cell in either status row. Use the unscrolled
 // row (0 or 1) even during a pan. PrepareHeader refreshes shifted copies.
 func SetHeaderTile(row, column uint8, pattern uint16) { targetOnly() }
 
 // PrepareHeader captures the first three rows of a new map, then builds
-// shifted copies of up to two columns per call. Reserve separate ranges of
+// one shifted column per call, or two in compact mode. Reserve ranges of
 // 36 and 156 unused VRAM patterns starting at first and rest. Use the same
-// tile asset and ranges until ResetHeader. Call once per frame before
-// PanHeader. Keep the current offset until PrepareHeader returns true.
+// tile asset and ranges until ResetHeader. Start panning after this first
+// returns true. Continue preparing changed columns before PanHeader.
 func PrepareHeader(tiles Tiles, first, rest uint16) bool { targetOnly(); return false }
 
 // PanHeader waits for VBlank and moves the playfield down by an absolute
 // offset of 0..24 pixels, keeping the top two rows fixed. Step through
-// offsets 0, 3, 5, 8 and repeat for each tile, reversing on descent.
+// offsets 0, 3, 5, 8 in compact mode or 0, 2, 4, 6, 8 with AddHeaderTiles.
+// Repeat for each tile and reverse on descent.
 func PanHeader(pixels uint8) { targetOnly() }
 
 // SetNameTile writes a pattern anywhere in the 28 × 32 Mode 4 name table,

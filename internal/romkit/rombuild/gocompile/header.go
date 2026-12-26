@@ -1,22 +1,26 @@
 package gocompile
 
-// Three rows of name entries for the unshifted header and its two
+// Three rows of name entries for the unshifted header and its
 // intermediate positions. The remaining space holds cache state and a dirty
 // flag per column. These pages sit immediately below the stack.
 const (
-	hudRaw     = staticLimit
-	hudThree   = hudRaw + 256
-	hudFive    = hudThree + 256
-	hudLift    = hudRaw + 192
-	hudPending = hudLift + 1
-	hudReady   = hudPending + 1
-	hudFirst   = hudReady + 1
-	hudRest    = hudFirst + 2
-	hudColumn  = hudRest + 2
-	hudCount   = hudColumn + 1
-	hudSources = hudCount + 1 // Three pointers into the tile asset.
-	hudDirty   = hudRaw + 224
-	hudBytes   = 3 * 256
+	hudRaw       = staticLimit
+	hudLow       = hudRaw + 256
+	hudHigh      = hudLow + 256
+	hudMiddle    = hudHigh + 256
+	hudExtra     = hudMiddle + 256
+	hudLift      = hudRaw + 192
+	hudPending   = hudLift + 1
+	hudReady     = hudPending + 1
+	hudFirst     = hudReady + 1
+	hudRest      = hudFirst + 2
+	hudColumn    = hudRest + 2
+	hudCount     = hudColumn + 1
+	hudSources   = hudCount + 1 // Three pointers into the tile asset.
+	hudLength    = hudSources + 6
+	hudDirty     = hudRaw + 224
+	hudBytes     = 3 * 256
+	hudFineBytes = 4*256 + 96
 )
 
 // ResetHeader invalidates the pattern cache. Capture the new name entries
@@ -25,8 +29,67 @@ func (c *compiler) resetHeader() {
 	c.emit(0xaf)
 	c.word(0x32, hudLift)
 	c.word(0x32, hudReady)
+	if c.headerRAM == hudFineBytes {
+		c.word(0x32, hudLength)
+	}
 	c.videoRegister(9, 0)
 	c.emit(0xc9)
+}
+
+// Append a range of spare pattern IDs to the four-pixel cache.
+func (c *compiler) addHeaderTiles() {
+	c.prologue(0)
+	c.checkByte(6, 97)
+	c.emit(0xb7)
+	c.branch(jumpZ, c.trap)
+	c.emit(0x47, 0xdd, 0x56, 4) // B=count, D=first
+	c.word(0x3a, hudLength)
+	c.emit(0x6f, 0x26, hudExtra>>8, 0x80, 0xfe, 97)
+	c.branch(jumpNC, c.trap)
+	c.word(0x32, hudLength)
+	c.emit(0x78, 0x3d, 0x82)
+	c.branch(jumpC, c.trap)
+	c.emit(0x72, 0x14, 0x23, 0x10, 0xfb) // (HL)=D; INC D; INC HL; DJNZ
+	c.epilogue()
+}
+
+// Check the pattern number in HL against the tiles argument. Return
+// the 32-byte pattern offset in HL and the first pattern address in DE.
+func (c *compiler) headerPatternOffset() {
+	c.emit(0xdd, 0x5e, 4, 0xdd, 0x56, 5, 0x1a, 0x4f, 0x13, 0x1a, 0x47, 0x13)
+	c.emit(0xb7, 0xed, 0x42)
+	c.branch(jumpNC, c.trap)
+	c.emit(0x09)
+	for range 5 {
+		c.emit(0x29)
+	}
+}
+
+// Reload one half of the optional slot list from its original tile
+// numbers while the display is blank. Use unrolled OUTI so that a
+// 48-tile batch and the audio driver fit within a single frame.
+func (c *compiler) restoreHeaderTiles() {
+	c.prologue(0)
+	c.selectAsset(4)
+	c.emit(0xdd, 0x7e, 6, 0xb7, 0x3e, 0, 0x28, 2, 0x3e, 48)
+	c.word(0x32, hudColumn)
+	c.emit(0x3e, 48)
+	c.word(0x32, hudCount)
+	loop := c.label()
+	c.bind(loop)
+	c.word(0x3a, hudColumn)
+	c.emit(0x6f, 0x26, hudExtra>>8, 0x6e, 0x26, 0) // HL = original tile
+	c.headerPatternOffset()
+	c.vramWriteAddress()
+	c.emit(0x19, 0x0e, vdpData)
+	for range 32 {
+		c.emit(0xed, 0xa3)
+	}
+	c.word(loadHL, hudColumn)
+	c.emit(0x34, 0x23, 0x35)
+	c.branch(jumpNZ, loop)
+	c.restoreBank()
+	c.epilogue()
 }
 
 func (c *compiler) setHeaderTile() {
@@ -72,59 +135,65 @@ func (c *compiler) headerColumn() {
 	for i := range 3 {
 		c.headerIndex(hudRaw + 64*i)
 		c.emit(0x5e, 0x23, 0x56, 0xeb) // HL = pattern
-		c.emit(0xdd, 0x5e, 4, 0xdd, 0x56, 5, 0x1a, 0x4f, 0x13, 0x1a, 0x47, 0x13)
-		c.emit(0xb7, 0xed, 0x42) // SBC HL,BC
-		c.branch(jumpNC, c.trap)
-		c.emit(0x09)
-		for range 5 {
-			c.emit(0x29)
-		}
+		c.headerPatternOffset()
 		c.emit(0x19)
 		c.word(0x22, hudSources+2*i)
 	}
-	// Slots 0..35 and 36..191 may occupy separate VRAM ranges.
-	for i := range 6 {
-		start := hudFirst
-		index := 32 * i
-		if i >= 2 {
-			start = hudRest
-			index -= 36
+	// Each cached offset needs three patterns per column.
+	if c.headerRAM == hudFineBytes {
+		c.headerSlice(hudLow, 2)
+		c.headerSlice(hudHigh, 6)
+		c.headerSlice(hudMiddle, 4)
+	} else {
+		c.headerSlice(hudLow, 3)
+		c.headerSlice(hudHigh, 5)
+	}
+}
+
+func (c *compiler) headerSlice(base, pixels int) {
+	shift := pixels * 4 // Four bitplanes per scanline.
+	for row := range 3 {
+		if base == hudMiddle {
+			// The middle position uses a list of free pattern numbers.
+			c.word(0x3a, hudColumn)
+			c.emit(0xc6, byte(32*row), 0x6f, 0x26, hudExtra>>8, 0x5e, 0x16, 0)
+		} else {
+			i := row
+			if base == hudHigh {
+				i += 3
+			}
+			start, index := hudFirst, 32*i
+			if i >= 2 {
+				start, index = hudRest, index-36
+			}
+			c.word(0x2a, start)
+			c.word(0x3a, hudColumn)
+			if i == 1 {
+				// The second row straddles the two ranges at column 4.
+				c.emit(0xfe, 4)
+				low := c.label()
+				c.branch(jumpC, low)
+				c.word(0x2a, hudRest)
+				c.emit(0xd6, 36)
+				c.bind(low)
+			}
+			c.emit(0xc6, byte(index), 0x5f, 0x16, 0, 0x19, 0xeb)
 		}
-		c.word(0x2a, start)
-		c.word(0x3a, hudColumn)
-		if i == 1 {
-			// The second row straddles the two ranges at column 4.
-			c.emit(0xfe, 4)
-			low := c.label()
-			c.branch(jumpC, low)
-			c.word(0x2a, hudRest)
-			c.emit(0xd6, 36) // Adding 32 below gives column - 4.
-			c.bind(low)
-		}
-		c.emit(0xc6, byte(index), 0x5f, 0x16, 0, 0x19, 0xeb)
-		base := hudThree
-		if i >= 3 {
-			base = hudFive
-		}
-		c.headerIndex(base + 64*(i%3))
+		c.headerIndex(base + 64*row)
 		c.emit(0x73, 0x23, 0x72, 0xeb)
 		for range 5 {
 			c.emit(0x29)
 		}
 		c.vramWriteAddress()
-		shift := 12
-		if i >= 3 {
-			shift = 20
-		}
 		c.word(loadBC, (32-shift)<<8|vdpData)
-		if i%3 == 0 {
-			c.emit(0xaf, 0xd3, vdpData, 0x00, 0x00, 0x10, 0xfa) // blank clipped pixels
+		if row == 0 {
+			c.emit(0xaf, 0xd3, vdpData, 0, 0, 0x10, 0xfa) // Blank clipped pixels.
 		} else {
-			c.word(0x2a, hudSources+2*(i%3-1))
+			c.word(0x2a, hudSources+2*(row-1))
 			c.word(loadDE, shift)
 			c.emit(0x19, 0xed, 0xa3, 0x20, 0xfc) // ADD HL,DE; OUTI; JR NZ
 		}
-		c.word(0x2a, hudSources+2*(i%3))
+		c.word(0x2a, hudSources+2*row)
 		c.emit(0x06, byte(shift), 0xed, 0xa3, 0x20, 0xfc)
 	}
 }
@@ -136,6 +205,11 @@ func (c *compiler) prepareHeader() {
 	c.emit(0xb7)
 	ready := c.label()
 	c.branch(jumpNZ, ready)
+	if c.headerRAM == hudFineBytes {
+		c.word(0x3a, hudLength)
+		c.emit(0xfe, 96)
+		c.branch(jumpNZ, c.trap)
+	}
 	for i, start := range []int{hudFirst, hudRest} {
 		c.loadArgument(byte(6 + 2*i))
 		c.word(loadDE, []int{448 - 36 + 1, 448 - 156 + 1}[i])
@@ -154,10 +228,12 @@ func (c *compiler) prepareHeader() {
 	busy, done := c.label(), c.label()
 	c.branch(jump, busy)
 	c.bind(ready)
-	// Refresh at most two columns per tick. CPIR skips clean columns
-	// without re-reading the name table.
-	c.emit(0x3e, 2)
-	c.word(0x32, hudCount)
+	// CPIR skips clean columns. A third position leaves time to
+	// refresh one nine-pattern column instead of two six-pattern columns.
+	if c.headerRAM == hudBytes {
+		c.emit(0x3e, 2)
+		c.word(0x32, hudCount)
+	}
 	loop, clean := c.label(), c.label()
 	c.bind(loop)
 	c.word(loadHL, hudDirty)
@@ -167,9 +243,11 @@ func (c *compiler) prepareHeader() {
 	c.emit(0x2b, 0x36, 0, 0x7d, 0xd6, byte(hudDirty&255))
 	c.word(0x32, hudColumn)
 	c.headerColumn()
-	c.word(loadHL, hudCount)
-	c.emit(0x35)
-	c.branch(jumpNZ, loop)
+	if c.headerRAM == hudBytes {
+		c.word(loadHL, hudCount)
+		c.emit(0x35)
+		c.branch(jumpNZ, loop)
+	}
 	c.bind(busy)
 	c.word(loadHL, 0)
 	c.branch(jump, done)
@@ -187,12 +265,21 @@ func (c *compiler) panHeader() {
 	c.word(loadHL, hudRaw)
 	emit := c.label()
 	c.branch(jumpZ, emit)
-	c.emit(0xfe, 3)
-	c.word(loadHL, hudThree)
-	c.branch(jumpZ, emit)
-	c.emit(0xfe, 5)
-	c.branch(jumpNZ, c.trap)
-	c.word(loadHL, hudFive)
+	if c.headerRAM == hudFineBytes {
+		for i, page := range []int{hudLow, hudMiddle, hudHigh} {
+			c.emit(0xfe, byte(2+i*2))
+			c.word(loadHL, page)
+			c.branch(jumpZ, emit)
+		}
+		c.branch(jump, c.trap)
+	} else {
+		c.emit(0xfe, 3)
+		c.word(loadHL, hudLow)
+		c.branch(jumpZ, emit)
+		c.emit(0xfe, 5)
+		c.branch(jumpNZ, c.trap)
+		c.word(loadHL, hudHigh)
+	}
 	c.bind(emit)
 	c.word(0x3a, hudLift)
 	c.emit(0xdd, 0xbe, 4)
