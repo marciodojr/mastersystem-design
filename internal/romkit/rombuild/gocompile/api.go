@@ -30,6 +30,7 @@ type operation struct {
 	emit   func()
 	psg    bool
 	tracks bool
+	header bool
 }
 
 func (c *compiler) registerSMS(banked bool) (*types.Package, []operation) {
@@ -66,6 +67,14 @@ func (c *compiler) registerSMS(banked bool) (*types.Package, []operation) {
 	add("WaitVBlank", c.waitVBlank, 0, false, nil)
 	add("SetHorizontalScroll", c.setHorizontalScroll, 0, false, nil, u8, boolean, boolean)
 	add("SetVerticalScroll", c.setVerticalScroll, 0, false, nil, u8)
+	headerStart := len(operations)
+	add("ResetHeader", c.resetHeader, 0, false, nil)
+	add("SetHeaderTile", c.setHeaderTile, 0, false, nil, u8, u8, u16)
+	add("PrepareHeader", c.prepareHeader, 0, false, boolean, named["Tiles"], u16, u16)
+	add("PanHeader", c.panHeader, 0, false, nil, u8)
+	for i := headerStart; i < len(operations); i++ {
+		operations[i].header = true
+	}
 	add("ScrollHeader", c.scrollHeader, headerBytes, false, nil, u8, u8)
 	add("SetNameTile", func() { c.setBackgroundTile(28) }, 0, false, nil, u8, u8, u16)
 	add("UploadTile", c.uploadTile, 2, false, nil, u16, named["Tiles"], u16)

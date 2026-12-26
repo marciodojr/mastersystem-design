@@ -203,17 +203,27 @@ func TestBernadete(t *testing.T) {
 				const stride = 256 * 3
 				header := bytes.Clone(m.CompletedFrame().Pixels[:16*stride])
 				hold(input.Button1, 1)
-				for _, sample := range []struct{ frames, lift int }{{7, 8}, {9, 16}, {9, 8}, {10, 0}} {
-					wait(sample.frames)
+				var motion []int
+				previous := 0
+				for range 35 {
+					wait(1)
 					pixels := m.CompletedFrame().Pixels
 					if !bytes.Equal(pixels[:16*stride], header) {
 						t.Fatalf("jump moved the HUD at frame %d", m.FrameNumber())
 					}
-					top := (56 + sample.lift) * stride
-					if !bytes.Equal(pixels[top:top+len(rooftops)], rooftops) {
-						t.Fatalf("expected garden offset %d at frame %d", sample.lift, m.FrameNumber())
+					top := bytes.Index(pixels, rooftops)
+					lift := top/stride - 56
+					if top < 0 || top%stride != 0 || lift < 0 || lift > 16 {
+						t.Fatalf("garden offset %d at frame %d", lift, m.FrameNumber())
 					}
-					pose(65, 164, 154+sample.lift)
+					if lift != previous {
+						motion = append(motion, lift)
+						previous = lift
+					}
+					pose(65, 164, 154+lift)
+				}
+				if !slices.Equal(motion, []int{3, 5, 8, 11, 13, 16, 13, 11, 8, 5, 3, 0}) {
+					t.Fatalf("jump camera offsets %v", motion)
 				}
 				pose(0, 16, 144)
 				return
@@ -363,7 +373,7 @@ func TestBernadete(t *testing.T) {
 					hold(input.ButtonRight, 18)
 					wait(10)
 					hearts(2)
-					pose(8, 104, 132)
+					pose(8, 104, 132+3)
 					wait(65)
 					hold(input.ButtonRight, 15)
 					wait(75)
@@ -660,7 +670,7 @@ func TestBernadete(t *testing.T) {
 							wait(1)
 							hold(input.ButtonLeft, 8)
 							hearts(2)
-							pose(20, 108, 126+8)
+							pose(20, 108, 126+5)
 							hold(input.ButtonLeft, 90)
 							wait(15)
 							pose(12, 8, 144)
@@ -781,9 +791,9 @@ func TestBernadete(t *testing.T) {
 								wait(59)
 							}
 							for turn := range 6 {
-								left, direction, delay, frame := 8, 1, 12, 214
+								left, direction, delay, frame, lift := 8, 1, 12, 214, 13
 								if turn%2 == 1 {
-									left, direction, delay, frame = 232, -1, 20, 212
+									left, direction, delay, frame, lift = 232, -1, 20, 212, 16
 								}
 								pose(48, left, 136)
 								wait(8)
@@ -791,7 +801,7 @@ func TestBernadete(t *testing.T) {
 								wait(delay - 8)
 								hold(input.Button1, 1)
 								wait(36 - delay - 1)
-								pose(212, left+direction*144, 140+16)
+								pose(212, left+direction*144, 140+lift)
 								text(1, 27, fmt.Sprintf("%d/3", hit-1))
 								if turn < 5 {
 									wait(112 - 36)
@@ -825,11 +835,11 @@ func TestBernadete(t *testing.T) {
 						switch phase {
 						case 2:
 							wait(2)
-							if bernadetePose(m, workspace, 44, 232, 146+8) {
+							if bernadetePose(m, workspace, 44, 232, 146+11) {
 								t.Fatal("keeper did not blink on impact")
 							}
 							wait(4)
-							pose(44, 232, 146+8)
+							pose(44, 232, 146+13)
 							act(15) // A second press on the bounce cannot score.
 							hold(input.Button1, 1)
 							walk(600)

@@ -26,6 +26,7 @@ func ascendStairs() {
 		musicFrame()
 		actor(0, uint8(x-camera)-8, 40, 4)
 	}
+	tile := uint16(dog)
 	for offset := uint8(0); offset <= 24; offset++ {
 		pose := uint8(0)
 		if offset&4 != 0 {
@@ -33,6 +34,13 @@ func ascendStairs() {
 		}
 		musicFrame()
 		actor(0, 192+offset, 40-offset, pose)
+		// The next map needs the animal poses borrowed for the dock.
+		if tile < strawberry {
+			sms.UploadTile(tile, Art, tile)
+			tile++
+			sms.UploadTile(tile, Art, tile)
+			tile++
+		}
 		musicFrame()
 	}
 }
@@ -172,6 +180,11 @@ func baseDeck(show bool) {
 // Bernadete catches a ledge or lands back on the roof.
 func climbStep(action bool) bool {
 	if height == 88 && rise == 0 && fall == 0 && overPlank(rung+2) {
+		// Finish the jump pan before moving the plank window.
+		if lift > 0 && rung < 8 {
+			draw()
+			return false
+		}
 		reached = rung + 2
 		if rung == 8 {
 			if action {
@@ -233,6 +246,7 @@ func summit(show bool) {
 			}
 		}
 	}
+	sms.ResetHeader()
 }
 
 // When the visible rungs change, rebuild a whole plank per VBlank.
@@ -285,11 +299,11 @@ func drawTower(px, py, pose uint8, panning bool) {
 			sms.SetSpriteRowY(20, baseWidth, ground+lift)
 		}
 	} else if reached == 10 {
-		sms.SetNameTile(hintRow, 25, digit+1)
-		sms.SetNameTile(hintRow, 26, digit)
+		sms.SetHeaderTile(1, 25, digit+1)
+		sms.SetHeaderTile(1, 26, digit)
 	} else {
-		sms.SetNameTile(hintRow, 25, digit)
-		sms.SetNameTile(hintRow, 26, digit+uint16(reached))
+		sms.SetHeaderTile(1, 25, digit)
+		sms.SetHeaderTile(1, 26, digit+uint16(reached))
 	}
 	drawPlayer(px, py, pose)
 	if rung == 8 {

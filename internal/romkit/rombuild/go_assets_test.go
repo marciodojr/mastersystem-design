@@ -288,3 +288,74 @@ func main() {
 	advanceRoom(t, m, input.ButtonLeft, 4)
 	checkCompletedFrame(t, m, view(0, 3))
 }
+
+func TestGoPanHeader(t *testing.T) {
+	m := scrollMachine(t, `package main
+import "github.com/marciodojr/mastersystem-design/romkit/sms"
+
+func prepare() {
+	for !sms.PrepareHeader(Patterns, 16, 292) { sms.WaitVBlank() }
+}
+
+func main() {
+	sms.FillScreen(0)
+	sms.WaitVBlank()
+	sms.SetBackgroundColor(1, 3)
+	sms.UploadTile(1, Patterns, 1)
+	sms.ResetHeader()
+	sms.SetHeaderTile(0, 3, 1)
+	sms.SetHeaderTile(1, 4, 1)
+	sms.SetNameTile(2, 5, 1)
+	sms.SetNameTile(3, 6, 1)
+	prepare()
+	sms.PanHeader(3)
+	for !sms.Button1Pressed() { sms.WaitVBlank() }
+	sms.WaitVBlank()
+	sms.SetHeaderTile(0, 3, 0)
+	sms.SetHeaderTile(0, 31, 1)
+	prepare()
+	for !sms.Button2Pressed() { sms.WaitVBlank() }
+	sms.PanHeader(5)
+	for !sms.LeftPressed() { sms.WaitVBlank() }
+	sms.PanHeader(8)
+	sms.SetHeaderTile(1, 4, 0)
+	sms.SetHeaderTile(1, 0, 1)
+	prepare()
+	for !sms.RightPressed() { sms.WaitVBlank() }
+	sms.PanHeader(5)
+	sms.PanHeader(3)
+	sms.PanHeader(0)
+}`)
+	// The first two rows stay pinned across both scratch ranges. The first
+	// strip of scenery extends down to meet the moving fourth row.
+	check := func(lift, score, hint int) {
+		t.Helper()
+		checkCompletedFrame(t, m, func(x, y int) [3]byte {
+			column := -1
+			switch {
+			case y < 8:
+				column = score
+			case y < 16:
+				column = hint
+			case y < 24+lift:
+				column = 5
+			case y < 32+lift:
+				column = 6
+			}
+			if x/8 == column {
+				return [3]byte{255, 0, 0}
+			}
+			return [3]byte{}
+		})
+	}
+	advanceRoom(t, m, 0, 30)
+	check(3, 3, 4)
+	advanceRoom(t, m, input.Button1, 6)
+	check(3, 31, 4)
+	advanceRoom(t, m, input.Button2, 4)
+	check(5, 31, 4)
+	advanceRoom(t, m, input.ButtonLeft, 6)
+	check(8, 31, 0)
+	advanceRoom(t, m, input.ButtonRight, 6)
+	check(0, 31, 0)
+}

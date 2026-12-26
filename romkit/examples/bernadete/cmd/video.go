@@ -57,25 +57,25 @@ const (
 func score() {
 	for i := uint8(0); i < fullHearts; i++ {
 		if i < hearts {
-			sms.SetNameTile(scoreRow, 6+i, heart)
+			sms.SetHeaderTile(0, 6+i, heart)
 		} else {
-			sms.SetNameTile(scoreRow, 6+i, 80)
+			sms.SetHeaderTile(0, 6+i, 80)
 		}
 	}
 	if lifeItem {
-		sms.SetNameTile(scoreRow, 28, 91) // Plus by the life count.
+		sms.SetHeaderTile(0, 28, 91) // Plus by the life count.
 	} else {
-		sms.SetNameTile(scoreRow, 28, 80)
+		sms.SetHeaderTile(0, 28, 80)
 	}
 
-	sms.SetNameTile(scoreRow, 16, digit+uint16(thousands))
-	sms.SetNameTile(scoreRow, 17, digit+uint16(hundreds))
+	sms.SetHeaderTile(0, 16, digit+uint16(thousands))
+	sms.SetHeaderTile(0, 17, digit+uint16(hundreds))
 	if lives == 10 {
-		sms.SetNameTile(scoreRow, 29, digit+1)
-		sms.SetNameTile(scoreRow, 30, digit)
+		sms.SetHeaderTile(0, 29, digit+1)
+		sms.SetHeaderTile(0, 30, digit)
 	} else {
-		sms.SetNameTile(scoreRow, 29, digit)
-		sms.SetNameTile(scoreRow, 30, digit+uint16(lives))
+		sms.SetHeaderTile(0, 29, digit)
+		sms.SetHeaderTile(0, 30, digit+uint16(lives))
 	}
 }
 
@@ -127,9 +127,7 @@ func status(offset uint16) {
 // Write seven cells per VBlank with the display on.
 func caption(row uint8, offset uint16, live bool) {
 	textColumn = 2
-	if row == 1 {
-		row = hintRow
-	} else if live && row >= mapBorderRow {
+	if live && row >= mapBorderRow {
 		textColumn = dialogueColumn()
 	}
 	for textFrame = 0; textFrame < captionFrames; textFrame++ {
@@ -137,7 +135,11 @@ func caption(row uint8, offset uint16, live bool) {
 			musicFrame()
 		}
 		for textCell = 0; textCell < 28/captionFrames; textCell++ {
-			sms.SetNameTile(row, textColumn, 48+uint16(captions[offset]))
+			if live && row == 1 {
+				sms.SetHeaderTile(1, textColumn, 48+uint16(captions[offset]))
+			} else {
+				sms.SetNameTile(row, textColumn, 48+uint16(captions[offset]))
+			}
 			offset++
 			textColumn = (textColumn + 1) & 31
 		}
@@ -147,6 +149,10 @@ func caption(row uint8, offset uint16, live bool) {
 // During blanked map transfers and dialogue, split work across frames
 // so that the music and five-frame pickup keep their normal tempo.
 func musicFrame() {
+	// Score and hint changes can also arrive during a frozen jump.
+	if lift&7 != 0 {
+		prepareView()
+	}
 	sms.WaitVBlank()
 	sms.StepAudio()
 }
@@ -155,11 +161,10 @@ func backdrop() {
 	musicFrame()
 	sms.SetSpriteCount(0)
 	sms.SetHorizontalScroll(0, true, true)
-	sms.SetVerticalScroll(0)
+	sms.ResetHeader()
 	launch = height
 	lift = 0
-	scoreRow = 0
-	hintRow = 1
+
 	if phase < yard {
 		sms.StageTilemap(Garden)
 	} else if phase < loadingDock {
@@ -170,6 +175,10 @@ func backdrop() {
 		sms.StageTilemap(Rooftop)
 	} else {
 		sms.StageTilemap(Warehouse)
+		if phase == sortingFloor {
+			sms.UploadTile(platform, Art, platform)
+			sms.UploadTile(beam, Art, beam)
+		}
 	}
 	sms.UploadPalette(Daylight)
 	if phase == 1 || phase == fork {
@@ -186,8 +195,8 @@ func backdrop() {
 		n = n - 3
 		part++
 	}
-	sms.SetNameTile(scoreRow, 2, digit+part)
-	sms.SetNameTile(scoreRow, 4, digit+1+uint16(n))
+	sms.SetHeaderTile(0, 2, digit+part)
+	sms.SetHeaderTile(0, 4, digit+1+uint16(n))
 }
 
 // Wrap the world positions into the background's 32 tile columns.
@@ -279,7 +288,7 @@ func scene() {
 		arrangeTower()
 	}
 	latchButtons()
-	draw()
+	paint(false)
 	sms.ShowDisplay()
 }
 
@@ -290,9 +299,12 @@ func panel(a, b, c uint16, icon uint8) {
 	if a == ending {
 		musicFrame()
 		sms.StageTilemap(Garden)
+		for tile := uint16(mother); tile < mother+4; tile++ {
+			sms.UploadTile(tile, Art, tile)
+		}
 		score()
-		sms.SetNameTile(scoreRow, 2, digit+3)
-		sms.SetNameTile(scoreRow, 4, digit+3)
+		sms.SetHeaderTile(0, 2, digit+3)
+		sms.SetHeaderTile(0, 4, digit+3)
 	}
 	fillRows(3, 11, borderTile, false)
 	fillRows(4, 6, 139, false)
@@ -303,6 +315,7 @@ func panel(a, b, c uint16, icon uint8) {
 	caption(7, b, false)
 	musicFrame()
 	caption(9, c, false)
+	sms.UploadTile(184, Art, 184)
 	sms.SetBackgroundTile(5, 1, 184)
 	sms.SetBackgroundTile(5, 30, 184)
 	musicFrame()
@@ -373,7 +386,7 @@ func hideActor(slot uint8) {
 func drawPlayer(px, py, pose uint8) {
 	// Only rewrite the lost heart on the damage frame.
 	if recovery == recoveryTicks {
-		sms.SetNameTile(scoreRow, 6+hearts, 80)
+		sms.SetHeaderTile(0, 6+hearts, 80)
 	}
 	if recovery&4 != 0 {
 		hideActor(0)
@@ -532,7 +545,16 @@ func meetFamily(pose uint8, first, second, third uint16) {
 		if center&4 != 0 {
 			top--
 		}
+		// Warm the cache while the relative leaves.
+		if center > 46 {
+			prepareView()
+		}
 		musicFrame()
+		// Refill the stair and roof art before reaching the far end.
+		if phase == loadingDock && center <= 36 {
+			tile := uint16(center) + 255
+			sms.UploadTile(tile, Art, tile)
+		}
 		if center >= 8 {
 			actor(12, center-8, top, pose)
 		} else {
@@ -619,7 +641,7 @@ func drawBoss(px, py, pose uint8) {
 	cameraFrame()
 	// Only rewrite the counter on contact.
 	if impact == 18 {
-		sms.SetNameTile(hintRow, 27, digit+uint16(hits))
+		sms.SetHeaderTile(1, 27, digit+uint16(hits))
 	}
 	drawPlayer(px, py, pose)
 	if phase != sortingFloor && (impact&4 != 0 || stagger&4 != 0) {
@@ -661,6 +683,10 @@ func bothRows() bool {
 }
 
 func draw() {
+	paint(true)
+}
+
+func paint(track bool) {
 	px := uint8(x-camera) - 8
 	support := floorHeight()
 	oldLift := lift
@@ -668,7 +694,7 @@ func draw() {
 		prepareColumn()
 	}
 	// Leave a full VBlank for columns with several bricks or roof tiles.
-	if phase != rooftop || tower || updateRow == 0 {
+	if track && prepareView() && (phase != rooftop || tower || updateRow == 0) {
 		followJump(support)
 	}
 	py := ground - 16 - height + lift
@@ -805,6 +831,9 @@ func showPickup(item uint8) {
 		tick = 4 * captionFrames
 	}
 	for ; tick < pickupTicks; tick++ {
+		if lift&7 != 0 && tick < 16 {
+			prepareView()
+		}
 		if tick < 32 && tick&1 == 0 {
 			py--
 		}

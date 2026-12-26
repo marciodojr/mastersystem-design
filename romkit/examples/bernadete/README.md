@@ -35,7 +35,7 @@ Spikes, brambles and gears come in rows of three. Take off before the first tip 
 
 The bandages, cage key and grain each rise above Bernadete with sparkles. A fanfare plays as you earn 500 points. Five seconds after the pickup, the next phase starts automatically. Strawberries still score immediately and let you keep moving.
 
-The camera follows jumps and drops automatically, including in boss fights. The hearts, score and hint stay at the top.
+The camera eases up as Bernadete jumps and back down as she lands, including in boss fights. A full jump raises the view two tiles. A double jump can raise it three. The hearts, score and hint stay fixed at the top.
 
 Walk up the hills and ramps. Jump over boulders or land on top of them. Jump up through the low platform, then leap to the high one. The garden, orchard and warehouse interior each have two water crossings per phase. Take off near the bank and keep moving until you reach the far side.
 

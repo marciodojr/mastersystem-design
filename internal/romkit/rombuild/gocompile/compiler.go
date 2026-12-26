@@ -37,6 +37,7 @@ type compiler struct {
 	bankShadow       int
 	psgState         int
 	static           int
+	header           bool
 	data             []initializer
 }
 
@@ -141,6 +142,7 @@ func compile(paths []string, assets []Asset, usage *Usage, banks *bankLayout) ([
 	var singleEffect, tracks bool
 	for _, op := range operations {
 		if used[op.symbol] {
+			c.header = c.header || op.header
 			singleEffect = singleEffect || op.psg
 			tracks = tracks || op.tracks
 		}
@@ -394,6 +396,11 @@ func (c *compiler) constantValue(expr ast.Expr) (int, error) {
 }
 
 func (c *compiler) checkStack(usage *Usage) error {
+	limit := stackTop - staticLimit
+	if c.header {
+		limit -= hudBytes
+		usage.StaticRAMBytes += hudBytes
+	}
 	active := make(map[*function]bool)
 	depths := make(map[*function]int)
 	var visit func(*function) (int, error)
@@ -416,8 +423,8 @@ func (c *compiler) checkStack(usage *Usage) error {
 		delete(active, fn)
 		depth := 4 + fn.frame + maximum // return address and saved IX
 		usage.StackBudgetBytes = max(usage.StackBudgetBytes, depth+2)
-		if depth+2 > stackTop-staticLimit {
-			return 0, c.errorf(fn.pos, "stack needs %d bytes including NMI headroom, maximum %d", depth+2, stackTop-staticLimit)
+		if depth+2 > limit {
+			return 0, c.errorf(fn.pos, "stack needs %d bytes including NMI headroom, maximum %d", depth+2, limit)
 		}
 		depths[fn] = depth
 		return depth, nil

@@ -16,11 +16,32 @@ The `arena`, `miss` and `boots` tests passed in SMS Engine. Using the first 5,56
 
 ### Jump camera
 
-The [camera](../../romkit/examples/bernadete/cmd/camera.go) follows jumps from the ground, branches and chimney planks. It moves in eight-pixel steps with a maximum lift of 24 pixels. The [renderer](../../romkit/examples/bernadete/cmd/video.go) moves the scenery and sprites together. The [Go ROM kit](../rom-development/20-go-rom-contract.md) moves the two status rows around the 28-row name table during vertical blank. The arena stays within its horizontal boundaries.
+The [camera](../../romkit/examples/bernadete/cmd/camera.go) follows jumps from the ground, branches and chimney planks. It waits through the first eight pixels of ascent, then moves two or three pixels at a time. A full jump from level ground raises the view 16 pixels. A double jump can reach 24. The [renderer](../../romkit/examples/bernadete/cmd/video.go) applies the same offset to platforms, hazards, actors and pickups. The chimney waits for that offset to return to zero before moving to the next set of ledges.
+
+The [Go ROM kit](../rom-development/20-go-rom-contract.md) builds two intermediate positions for the fixed status rows. The game uses patterns 292–447 and borrows 36 more from art that is offscreen. On the loading dock it restores the roof graphics while Gramma leaves, then restores the animal and boss graphics during the stair climb. The [kit test](../../internal/romkit/rombuild/go_assets_test.go) checks the entire frame when changing status cells at aligned and intermediate offsets.
+
+With the camera changes on `1a1d9afe2292f718430e4be3b999606a80e677cfc79e784b6f5592c4675ce240`, two clean CLI builds and Build & Play under Linux Xvfb with `EGL_PLATFORM=x11` produced identical 262,144-byte images. Go 1.27.4 reported 29,939 code bytes, 810 resident asset bytes, a 30-byte directory and 1,973 fixed bytes free. Static RAM used 4,854 bytes including the 768-byte header cache. The stack budget was 188 bytes. The kit checksum is `6fe2` and SHA-256 is `7c08d3343b769cc9e2c6a648bd3d93a0d272a1db11d9f0378925c4e080b4f610`.
+
+To repeat the stationary jump, build the [example](../../romkit/examples/bernadete/README.md) and run the following from the repository root.
+
+```sh
+go test -count=1 ./internal/romkit/rombuild -run '^Test(GoPanHeader|Bernadete)$/^camera$'
+work=$(mktemp -d)
+python3 .agents/skills/validate-rom/scripts/check.py --banked --expect-kib 256 \
+  romkit/build/bernadete.sms --out "$work/jump" \
+  --route 'wait:100 2:2 wait:35 2:48 wait:6 2:2 wait:7 right:20 1:12 wait:30 wait:26 wait:14 1:1 wait:63' \
+  --capture $(seq 302 342)
+```
+
+In SMS Engine and Genesis Plus GX the skyline moved through 0, 3, 5, 8, 11, 13 and 16 pixels, then reversed through the same positions. The top 16 scanlines stayed identical throughout. The previous game moved through 0, 8 and 16 pixels. The controller test checks the first spike against the skyline on every frame. The wide rooftop jump reached 24 pixels and returned to zero in the [direct replay](#reproduce-the-two-scoring-routes) at frames 12,376–12,429.
+
+Genesis Plus GX v1.7.4 20221128 used US NTSC Master System II settings with BIOS and overscan disabled. The title matched across reset. Of 309 palette-normalized captures on the direct, all-berry and roof retry routes, 125 matched SMS Engine directly and 176 matched one frame later. The same eight blank [orchard transfer](#orchard-exit) frames differed as before. The last display-enabled writes to the name and sprite tables were 15,231, 15,228 and 15,231 T-states into the 15,732-T-state blanking interval, respectively. Pattern preparation runs outside that interval. Physical hardware remains untested.
+
+#### Initial whole-tile camera
 
 The camera changes on top of `5295838b44a4bb10e8db77762c9c3bbd6463b7ed46069a4336781d9a81b9f234` produced identical 262,144-byte cartridges in two clean CLI builds and Build & Play under Linux Xvfb with `EGL_PLATFORM=x11`. Go 1.27.4 reported 28,752 bytes of code, 810 resident asset bytes, a 30-byte directory, 3,160 fixed bytes free, 4,090 bytes of static RAM and a 360-byte stack budget. The kit checksum is `28ec` and SHA-256 is `c5e9fa5de670753fa882a5d389963805ff532f8d85dff1a755dd8b9b8fded681`.
 
-The stationary jump in `TestBernadete/camera` checked offsets of 8, 16, 8 and 0 pixels against the garden skyline and a spike. All pixels of the two status rows stayed fixed. The [direct replay](#reproduce-the-two-scoring-routes) also covers the following views.
+The initial stationary jump test checked offsets of 8, 16, 8 and 0 pixels against the garden skyline and a spike. All pixels of the two status rows stayed fixed. The [direct replay](#reproduce-the-two-scoring-routes) also covers the following views.
 
 | Frames | What to look for |
 |---|---|

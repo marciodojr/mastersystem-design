@@ -9,7 +9,7 @@ Use the [M14 NTSC SMS II profile](14-sms-rom-kit.md) with one fixed 32 KiB cartr
 | `$0000` | Reset entry disables maskable interrupts, sets SP to `$DFF0`, and jumps to startup. |
 | `$0038`, `$0066` | IM 1 IRQ and NMI stubs return with RETI and RETN respectively. Keep maskable interrupts disabled. |
 | `$C000–$CFFF` | Static Go variables and runtime state. Zero globals, then apply their constant initial values before calling `main`. |
-| `$D000–$DFEF` | Downward-growing stack. Account for at least two bytes of NMI return-address headroom. |
+| `$D000–$DFEF` | Downward-growing stack. Programs linking the [cached status bar](../rom-development/20-go-rom-contract.md) reserve the first 768 bytes for that cache. Account for at least two bytes of NMI return-address headroom. |
 | `$DFF0–$DFFF` | Reserved by the initial target. |
 
 When `main` returns, enter a halt loop. Reject ROM regions that overlap or extend into the header. Reject static RAM or maximum computed stack usage outside the allotted ranges.

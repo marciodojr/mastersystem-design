@@ -61,6 +61,26 @@ func SetVerticalScroll(pixels uint8) { targetOnly() }
 // Call in place of WaitVBlank.
 func ScrollHeader(from, to uint8) { targetOnly() }
 
+// ResetHeader sets vertical scroll to zero and invalidates the cached
+// status rows. Call during VBlank before drawing a new map.
+func ResetHeader() { targetOnly() }
+
+// SetHeaderTile updates a cell in either status row. Use the unscrolled
+// row (0 or 1) even during a pan. PrepareHeader refreshes shifted copies.
+func SetHeaderTile(row, column uint8, pattern uint16) { targetOnly() }
+
+// PrepareHeader captures the first three rows of a new map, then builds
+// shifted copies of up to two columns per call. Reserve separate ranges of
+// 36 and 156 unused VRAM patterns starting at first and rest. Use the same
+// tile asset and ranges until ResetHeader. Call once per frame before
+// PanHeader. Keep the current offset until PrepareHeader returns true.
+func PrepareHeader(tiles Tiles, first, rest uint16) bool { targetOnly(); return false }
+
+// PanHeader waits for VBlank and moves the playfield down by an absolute
+// offset of 0..24 pixels, keeping the top two rows fixed. Step through
+// offsets 0, 3, 5, 8 and repeat for each tile, reversing on descent.
+func PanHeader(pixels uint8) { targetOnly() }
+
 // SetNameTile writes a pattern anywhere in the 28 × 32 Mode 4 name table,
 // including the four rows outside an unscrolled screen.
 func SetNameTile(row, column uint8, pattern uint16) { targetOnly() }

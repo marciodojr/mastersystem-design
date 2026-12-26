@@ -30,7 +30,7 @@ Each part has three scrolling phases. The third ends in a boss encounter and a h
 
 ## Terrain
 
-The camera follows Bernadete up as she jumps and back down as she lands. It measures the jump from the takeoff point, so jumping from a high branch still lifts the view. A full jump lifts the view by two tiles. A double jump can lift it by three. The landing area stays visible, and the score, hearts and objective stay in place.
+The camera follows Bernadete up as she jumps and back down as she lands. It measures the jump from the takeoff point, so jumping from a high branch still lifts the view. The camera stays still for the first eight pixels of a jump, then moves two or three pixels at a time. A full jump lifts the view by two tiles. A double jump can lift it by three. The landing area stays visible, and the score, hearts and objective stay in place.
 
 The eight ground-level phases each have two water crossings with a low and a high platform on the approach. Bernadete can walk beneath a platform, jump through it and land on it from above. A running jump from the bank clears the water, so the platform route is optional. The boss rooms stay dry and walkable from edge to edge.
 
