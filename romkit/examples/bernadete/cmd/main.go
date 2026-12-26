@@ -520,9 +520,10 @@ func startBoss() bool {
 	return true
 }
 
-// Each full crossing is 224 pixels. The charge to the center and the
-// single jump to the left each cover half that distance.
+// At two pixels per frame the keeper crosses the yard in 112 frames.
+// Each leg advances the jump arc once per four pixels of travel.
 const (
+	keeperSpeed = 2
 	rushLeft    = 0
 	doubleRight = 1
 	rushCenter  = 2
@@ -540,22 +541,25 @@ func advanceKeeper() {
 		stagger--
 		return
 	}
-	legTick++
 	if keeperLeg == doubleRight || keeperLeg == rushRight || keeperLeg == lastRush {
-		attackX = attackX + 4
+		attackX = attackX + keeperSpeed
 	} else {
-		attackX = attackX - 4
+		attackX = attackX - keeperSpeed
 	}
-	if keeperLeg == jumpLeft || keeperLeg == doubleRight || keeperLeg == doubleLeft {
-		// Start the second jump partway down the first arc.
-		if legTick <= 14 {
-			keeperHeight = keeperHeight + speed(15-legTick)
-		} else if keeperLeg == jumpLeft || legTick <= 20 {
-			keeperHeight = keeperHeight - speed(legTick-14)
-		} else if legTick <= 35 {
-			keeperHeight = keeperHeight + speed(36-legTick)
-		} else if legTick <= 55 {
-			keeperHeight = keeperHeight - speed(legTick-35)
+	// Preserve the jump path while checking contact on every frame.
+	if attackX&3 == 0 {
+		legTick++
+		if keeperLeg == jumpLeft || keeperLeg == doubleRight || keeperLeg == doubleLeft {
+			// Start the second jump partway down the first arc.
+			if legTick <= 14 {
+				keeperHeight = keeperHeight + speed(15-legTick)
+			} else if keeperLeg == jumpLeft || legTick <= 20 {
+				keeperHeight = keeperHeight - speed(legTick-14)
+			} else if legTick <= 35 {
+				keeperHeight = keeperHeight + speed(36-legTick)
+			} else if legTick <= 55 {
+				keeperHeight = keeperHeight - speed(legTick-35)
+			}
 		}
 	}
 	if x+12 >= attackX && x <= attackX+12 && height < keeperHeight+14 && height+14 > keeperHeight {

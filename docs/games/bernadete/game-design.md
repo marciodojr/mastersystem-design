@@ -42,6 +42,8 @@ A hit closes the opening immediately. Bernadete bounces as the counter advances 
 
 ### The keeper’s pattern
 
+The keeper moves two pixels per frame during charges and jumps. A full crossing takes 112 frames.
+
 1. Charge from the right side to the left.
 2. Jump right and jump again in midair.
 3. Charge back to the center and jump left.

@@ -8,42 +8,42 @@ The example runs from the prologue to the reunion. Milestones 147–152 have scr
 
 These results cover the [animated animals](../games/bernadete/art/README.md) and [three-hit bosses](../games/bernadete/game-design.md#bosses-and-rewards). The sections on the [first cartridge](#cartridge-and-opening) and [music](#music-and-pickup-playback) below preserve the measurements and shorter routes from earlier builds.
 
-Tested from `710a75c4de26a8feb85004d57c4ad421ef376639816c9b473bed2ed18af8a15d` with the double jump, keeper pattern, arena platforms, heart display and damage response. Two clean copies built with Go 1.27.4 on Linux and the desktop workspace under Xvfb with `EGL_PLATFORM=x11` produced the same image.
+Tested from `04a735498f14f0d7faa28ca3ecfcc6cd468ab0eb93f4113651c486f62cf4922c` with the keeper moving at half speed and updated controller routes. Two clean copies built with Go 1.27.4 on Linux and the desktop workspace under Xvfb with `EGL_PLATFORM=x11` produced the same image.
 
-| Measurement | With the double jump and hearts |
+| Measurement | With the slower keeper |
 |---|---|
-| Cartridge | 65,536 bytes, Sega mapper, kit checksum `f8cd` |
-| Full SHA-256 | `1cceb14490e3a59dc952c952396116067c7fa47079d960b6744f48ac27a857c9` |
-| Fixed ROM | 14,074 bytes of code, 11,266 resident asset bytes, 20 directory bytes, 7,392 free |
+| Cartridge | 65,536 bytes, Sega mapper, kit checksum `f79a` |
+| Full SHA-256 | `2b014644a0fd5f8d6a0ccc3355e7ce68dffc69cc5f40e0f86d1e08cbb0d95c4b` |
+| Fixed ROM | 14,095 bytes of code, 11,266 resident asset bytes, 20 directory bytes, 7,371 free |
 | Switched ROM | 3,579 and 12,500 bytes free in banks 2 and 3 |
 | Static RAM and stack | 3,884 bytes of 4,096 static, 142 bytes of checked stack |
 | Graphics | 256 patterns, 29 groups on a 6 × 44 sheet, five two-pose loops and up to 12 sprite slots in combat |
 
-SMS Engine and Genesis Plus GX v1.7.4 20221128 ran the same image with the US NTSC Master System II profile, BIOS and overscan disabled in GX. The GX title frames at 100 and 200 matched across reset. After palette normalization, 196 of 353 sampled frames matched directly and 156 matched one frame later in SMS Engine. The remaining sample fell during a blank screen. Both scoring routes included one extra frame in SMS Engine for the final animation.
+SMS Engine and Genesis Plus GX v1.7.4 20221128 ran the same image with the US NTSC Master System II profile, BIOS and overscan disabled in GX. The GX title frames at 100 and 200 matched across reset. After palette normalization, 196 of 359 gameplay samples matched directly and 163 matched one frame later in SMS Engine. Both scoring routes included one extra frame in SMS Engine for the final animation.
 
-| Route | Same frame | One later | Different | Reunion frame | Points | Lives | Hearts |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| Nine goals without berries | 63 | 47 | 0 | 8,144 | 4,500 | 7 | 3 |
-| All 27 strawberries | 62 | 48 | 0 | 9,656 | 7,200 | 10 | 3 |
-| Garden round trip, keeper retry, missed gust and sensor alarm | 71 | 61 | 1 | 9,650 | 4,500 | 6 | 1 |
+| Route | Same frame | One later | Reunion frame | Points | Lives | Hearts |
+|---|---:|---:|---:|---:|---:|---:|
+| Nine goals without berries | 63 | 49 | 9,152 | 4,500 | 7 | 3 |
+| All 27 strawberries | 62 | 50 | 10,664 | 7,200 | 10 | 3 |
+| Garden round trip, keeper retry, missed gust and sensor alarm | 71 | 64 | 10,988 | 4,500 | 6 | 1 |
 
-On the recovery route, GX frame 2,425 was solid navy while SMS Engine showed black. Capturing every frame from 2,396 through 2,450 isolated the difference to the blank transition into Retry. GX showed navy on frames 2,420–2,429 and SMS Engine showed black one frame later. The last visible action and first visible retry panel matched with the one-frame offset. The game returned with three hearts, one fewer life and the same score. The missed gust left two hearts at 6,182. The sensor alarm at 9,462 took another heart. Turning invisible let Bernadete finish the rescue and restart at 9,752.
+A separate capture from 2,680 through 2,740 on the recovery route checked the blank transition into Retry. GX showed navy on frames 2,706–2,715 and SMS Engine showed black one frame later. The last visible action and first visible retry panel matched with the one-frame offset. The game returned with three hearts, one fewer life and the same score. The missed gust left two hearts at 7,520. The sensor alarm at 10,800 took another heart. Turning invisible let Bernadete finish the rescue and restart at 11,090.
 
 The `arena` controller test walked to both ends of the room. The outer edges of the player sprite reached screen pixels 8 and 255, leaving the masked first column clear. A mistimed jump to the left knocked Bernadete right despite continued left input. The `retry` test walked right into the first spike, checked the hop, counted down the three hearts and repeated on each life. The berry scored and chimed once across all three attempts.
 
-In the direct run, Bernadete jumped onto the right platform. The keeper reached the left at GX frame 1,598, double jumped to the right by 1,654, charged back to center at 1,682 and jumped left by 1,710. After a charge right, a double jump left and a final charge right, he stopped at 1,878. The controller test compared his position with the editable sprite at both peaks of both double jumps, at each turn and on his first breath. It also checked his blink after contact. The `miss` test tried a side drop, a ground press, a low drop, an ordinary landing and a drop during the attack. The counter stayed at zero.
+In the direct run, Bernadete jumped onto the right platform. The keeper moved from screen X 128 to 126 on successive GX frames 1,598 and 1,599. He crossed the yard in 112 frames, twice the previous 56. He reached the left at 1,654, double jumped to the right by 1,766, charged to center at 1,822 and jumped left by 1,878. After a charge right, a double jump left and a final charge right, he stopped at 2,214. The controller test compared his position with the editable sprite at both peaks of both double jumps, at each turn and on his first breath. It also checked his blink after contact. The `miss` test tried a side drop, a ground press, a low drop, an ordinary landing and a drop during the attack. The counter stayed at zero.
 
 Holding Button 1 left Bernadete under the cage. A second press in midair reached the ledge. The `boots` test checked the input boundary and rejected an extra jump before landing. Both scoring routes used the double jump to reach the cage, grain and upper branches. Each route compared the seated pose with all four editable tiles during all nine drops. These are the sampled counter and reward frames from the all-berry route.
 
 | Boss | Opening | Hit 1 | Hit 2 | Hit 3 | Reward panel |
 |---|---|---:|---:|---:|---|
-| Keeper | Stops on the right after the final charge | 2,478 | 2,946 | 3,414 | Boots at 3,452 |
-| North wind | Cloud drops after sheltering | 5,831 | 6,000 | 6,169 | Rope at 6,207 |
-| Sorter | Second crate clears the belt | 8,883 | 9,158 | 9,433 | Cloak at 9,471 |
+| Keeper | Stops on the right after the final charge | 2,814 | 3,618 | 4,422 | Boots at 4,460 |
+| North wind | Cloud drops after sheltering | 6,839 | 7,008 | 7,177 | Rope at 7,215 |
+| Sorter | Second crate clears the belt | 9,891 | 10,166 | 10,441 | Cloak at 10,479 |
 
-The dog was free at 3,654. Feeding appeared at 6,445 before the basket reached Uncle at 6,582. The cats were safe at 7,293 and 9,619. The four animals at the reunion each changed pose after 16 frames and returned to the initial pose after 32. The opening, reward, retry, Game Over and reunion panels kept a blank footer. In standalone desktop playback under Xvfb, three separate presses of X advanced from the title to the garden and a tap of Z collected the first strawberry.
+The dog was free at 4,662. Feeding appeared at 7,453 before the basket reached Uncle at 7,590. The cats were safe at 8,301 and 10,627. The four animals at the reunion each changed pose after 16 frames and returned to the initial pose after 32. The opening, reward, retry, Game Over and reunion panels kept a blank footer. In standalone desktop playback under Xvfb, three separate presses of X advanced from the title to the garden and a tap of Z collected the first strawberry.
 
-The timed port trace described under [camera and score](#camera-and-score) measured the latest display-enabled VDP data writes at 13,917, 13,919 and 14,423 T-states for the three routes respectively. The PSG replay matched all five themes and counted nine pickup cues on the direct route and 36 with all berries.
+The timed port trace described under [camera and score](#camera-and-score) measured the latest display-enabled VDP data writes at 13,915, 13,919 and 14,435 T-states for the three routes respectively. The PSG replay matched all five themes and counted nine pickup cues on the direct route and 36 with all berries.
 
 ## Cartridge and opening
 
@@ -120,14 +120,14 @@ go test -count=1 -v ./internal/romkit/rombuild -run '^TestBernadete$' > "$work/r
 check=.agents/skills/validate-rom/scripts/check.py
 direct=$(sed -n 's/^.*score 4500, route //p' "$work/routes.log")
 berries=$(sed -n 's/^.*score 7200, route //p' "$work/routes.log")
-python3 "$check" --banked --expect-kib 64 "$work/game.sms" --out "$work/direct" --route "$direct" --capture 100 1878 1962 1974 3023 8144
-python3 "$check" --banked --expect-kib 64 "$work/game.sms" --out "$work/berries" --route "$berries" --capture 100 2382 2466 2478 9656
+python3 "$check" --banked --expect-kib 64 "$work/game.sms" --out "$work/direct" --route "$direct" --capture 100 1598 1599 1654 2214 2298 2310 4031 9152
+python3 "$check" --banked --expect-kib 64 "$work/game.sms" --out "$work/berries" --route "$berries" --capture 100 2718 2802 2814 10664
 SMS_REPLAY_DIR="$work" go test -count=1 -v ./internal/romkit/rombuild -run '^TestReplayGXRoute$'
 ```
 
 For the recovery route, start with the garden round trip above and repeat the outward path. Follow the direct route with the following changes.
 
-- At the keeper panel, use `2:2 wait:410 2:2 wait:35` to lose a life and dismiss Retry. Repeat the yard up to the keeper and resume the direct route.
+- At the keeper panel, use `2:2 wait:740 2:2 wait:35` to lose a life and dismiss Retry. Repeat the yard up to the keeper and resume the direct route.
 - At the wind panel, replace `2:2 wait:8 left:28 wait:45 right:32` with `2:2 wait:107 right:19` to take a hit and approach the lowered cloud.
 - After dismissing the cloak reward, replace `2:2 wait:35 right:31` with `right:12 wait:40 2:2 wait:35 2:2 wait:35 right:34`. This raises the alarm, dismisses the message, uses the cloak and walks to the cat. After the reunion, use `2:2 wait:100` to restart.
 
