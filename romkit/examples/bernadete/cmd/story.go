@@ -65,9 +65,10 @@ const (
 	catGoal    = 1596
 	searchGoal = 1624
 	finalGoal  = 1652
+	takeBoots  = 1680
 )
 
-var captions = [1680]uint8{
+var captions = [1708]uint8{
 	// BERNADETE'S ADVENTURES
 	' ', ' ', ' ', 'B', 'E', 'R', 'N', 'A', 'D', 'E', 'T', 'E', 39, 'S', ' ', 'A', 'D', 'V', 'E', 'N', 'T', 'U', 'R', 'E', 'S', ' ', ' ', ' ',
 	// MOM FLED THE BIG CITY.
@@ -188,4 +189,6 @@ var captions = [1680]uint8{
 	' ', ' ', 'A', ' ', 'C', 'A', 'T', ' ', 'B', 'E', 'H', 'I', 'N', 'D', ' ', 'T', 'H', 'E', ' ', 'S', 'O', 'R', 'T', 'E', 'R', '!', ' ', ' ',
 	// YOU SAVED THE SECOND CAT!
 	' ', 'Y', 'O', 'U', ' ', 'S', 'A', 'V', 'E', 'D', ' ', 'T', 'H', 'E', ' ', 'S', 'E', 'C', 'O', 'N', 'D', ' ', 'C', 'A', 'T', '!', ' ', ' ',
+	// WALK TO THE SPRING BOOTS!
+	' ', 'W', 'A', 'L', 'K', ' ', 'T', 'O', ' ', 'T', 'H', 'E', ' ', 'S', 'P', 'R', 'I', 'N', 'G', ' ', 'B', 'O', 'O', 'T', 'S', '!', ' ', ' ',
 }

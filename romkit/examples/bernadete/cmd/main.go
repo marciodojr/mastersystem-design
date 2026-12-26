@@ -414,6 +414,12 @@ func speed(ticks uint8) uint8 {
 	return 1
 }
 
+func advancePickups() {
+	if animationTicks&7 == 0 {
+		pickupStep = (pickupStep + 1) & 15
+	}
+}
+
 func berryHeight(i uint8) uint8 {
 	base := uint8(40)
 	if i == 1 {
@@ -476,9 +482,7 @@ func step() bool {
 	if height < 7 && (near(thornA[phase]) || near(thornB[phase])) {
 		hurt()
 	}
-	if animationTicks&7 == 0 {
-		pickupStep = (pickupStep + 1) & 15
-	}
+	advancePickups()
 	for i := uint8(0); i < 3; i++ {
 		if !berryGone[i] && near(berryX[i]) {
 			top := berryHeight(i)
@@ -551,6 +555,8 @@ func step() bool {
 // consumes that opening. Letting the timer expire repeats the attack.
 const (
 	arenaCamera  = 432
+	bootCenter   = 128
+	bootX        = arenaCamera + bootCenter
 	leftBranch   = arenaCamera + 40
 	centerBranch = arenaCamera + 88
 	rightBranch  = arenaCamera + 160
@@ -585,14 +591,17 @@ func challenge(name, advice, prompt, instruction uint16, icon uint8) {
 }
 
 func reward() {
-	fighting = false
-	follow()
 	playArea()
 	if phase == yard {
-		hasBoots = true
-		hint = doubleJump
-		panel(boots, tapJump, jumpAgain, 8)
-	} else if phase == treetop {
+		// Keep the arena camera, controls and platforms until pickup.
+		exitTick = 0
+		keeperY = ground - 16
+		arenaCaption(1, takeBoots)
+		return
+	}
+	fighting = false
+	follow()
+	if phase == treetop {
 		hasRope = true
 		hint = feed
 		panel(rope, feed, henHint, climbingPose)
@@ -603,6 +612,39 @@ func reward() {
 		panel(cloak, hide, beamHint, cloakPose)
 	}
 	scene()
+}
+
+// The keeper leaps from his last resting spot to the middle of the
+// yard. Track his screen Y so he can fall through the floor and out.
+var exitTick, keeperY uint8
+
+func keeperExit() bool {
+	if keeperY < 192 {
+		exitTick++
+		if attackX > bootX {
+			attackX = attackX - 4
+		}
+		if exitTick <= 24 {
+			keeperY = keeperY - speed(25-exitTick)
+		} else {
+			keeperY = keeperY + speed(exitTick-24)
+		}
+		return false
+	}
+	if !near(bootX) || height > 24 {
+		return false
+	}
+	hasBoots = true
+	hint = doubleJump
+	showPickup(springBoot)
+	fighting = false
+	follow()
+	height = landHeight()
+	rise = 0
+	fall = 0
+	dropping = false
+	scene()
+	return true
 }
 
 // Distance from the ground to the top of the vulnerable sprite.
@@ -688,7 +730,7 @@ func advanceKeeper() {
 	}
 }
 
-// True when the reward has already redrawn the scene.
+// True when the reward has already drawn this frame.
 func boss(before uint8) bool {
 	if impact > 0 {
 		impact--
@@ -703,6 +745,9 @@ func boss(before uint8) bool {
 			}
 		}
 		return false
+	}
+	if phase == yard && hits == 3 {
+		return keeperExit()
 	}
 	if opening > 0 {
 		// Sweep the seat across the top edge so fast falls still hit.

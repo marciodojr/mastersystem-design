@@ -8,7 +8,24 @@ The example runs from the prologue to the reunion. Milestones 147–152 have scr
 
 These results cover the [animated animals](../games/bernadete/art/README.md) and [three-hit bosses](../games/bernadete/game-design.md#bosses-and-rewards). The sections on the [first cartridge](#cartridge-and-opening) and [music](#music-and-pickup-playback) below preserve the measurements and shorter routes from earlier builds.
 
-### On-map discoveries and life loss
+### The keeper drops his boots
+
+With the boot pickup changes on top of `8b882bbec4c0f2fad4564c757a9489605c03186036d9a6a382d1c4397e1093ed`, the direct route scored the third hit by frame 4,577. Genesis Plus GX showed the keeper in the air at 4,615 and falling through the floor at 4,646. At 4,667 the boots floated at the center of the yard. Bernadete walked left to collect them. At 4,767 and 5,020 the jump instructions were visible above the same trees and platforms. By 5,155 she had double jumped onto the cage ledge.
+
+The controller test also tried a second jump before pickup, followed each boot through a full 128-frame cycle and compared the scenery before and during the instructions. The four pickups played **Found it** once each. The cartridge trace matched the five themes, six story chimes and nine boss hits on both scoring routes, plus 27 berry chimes on the longer one. In the desktop Sprites editor, **Spring boots** showed two parts sharing pattern 79.
+
+Two clean CLI builds with Go 1.27.4 and the Linux desktop workspace under Xvfb with `EGL_PLATFORM=x11` produced the same 65,536-byte ROM. Its kit checksum is `d6fc` and SHA-256 is `7a74ac7a762bc11f7c726aef973985dde471d76f04944d246fb923ebaf323a95`. The fixed banks contain 18,268 bytes of code, 11,946 bytes of resident assets and a 20-byte directory with 2,518 bytes free. The switched banks have 3,579 and 12,702 bytes free. Static RAM uses 3,682 bytes and the checked stack uses 156.
+
+Genesis Plus GX v1.7.4 20221128 used the US NTSC Master System II profile with BIOS and overscan off. The title matched across reset at frames 100 and 200. The table compares palette-normalized samples with SMS Engine. All display-enabled VDP writes finished within the 15,732 T-states available after VBlank began.
+
+| Route | Same frame | One later in SMS Engine | End of run | Latest write |
+|---|---:|---:|---|---:|
+| Nine goals | 93 | 105 | Reunion at 10,833 with 4,500 points and 7 lives | 13,861 |
+| All 27 berries | 100 | 98 | Reunion at 12,345 with 7,200 points and 10 lives | 13,861 |
+| Keeper and sensor retries | 111 | 128 | Reunion at 13,988 with 4,500 points and 5 lives, restart at 14,090 | 14,426 |
+| Three falls into water | 33 | 13 | Game Over by 1,800 and still visible at 1,832 | 13,533 |
+
+### Earlier pickup and life-loss changes
 
 With the changes to `01225057d0dbcc33af9e4c85051a1cebd88ad098e9acb322d806a5f115b57fc5`, taking the bandages, cage key or grain awards 500 points and starts **Found it**. The controller test checked Bernadete and the raised item on the map through frame 298 of each 300-frame fanfare. Jump, action and movement inputs during the pause did not advance the game. The next phase started without a button press. The Sound editor preview showed 27 steps and 300 frames.
 
@@ -173,7 +190,7 @@ Standalone `smsengine rom play` ran under Xvfb with `EGL_PLATFORM=x11` and `MAST
 
 ## Reproduce the two scoring routes
 
-Run the [example build](../../romkit/examples/bernadete/README.md#build-without-a-display) first. The full Go test logs a controller script for each score. The commands below use the [local independent core](../contributor-setup.md#install-genesis-plus-gx-for-rom-validation) to capture the title, the discovery fanfare, a seated drop, a hit and the reunion on each route and replay them with SMS Engine.
+Run the [example build](../../romkit/examples/bernadete/README.md#build-without-a-display) first. The full Go test logs a controller script for each score. The commands below use the [local independent core](../contributor-setup.md#install-genesis-plus-gx-for-rom-validation) to capture the title, the discovery fanfare, a seated drop, the keeper’s fall, the spring boots and the reunion on each route and replay them with SMS Engine.
 
 ```sh
 work=$(mktemp -d)
@@ -182,8 +199,8 @@ go test -count=1 -v ./internal/romkit/rombuild -run '^TestBernadete$' > "$work/r
 check=.agents/skills/validate-rom/scripts/check.py
 direct=$(sed -n 's/^.*score 4500, route //p' "$work/routes.log")
 berries=$(sed -n 's/^.*score 7200, route //p' "$work/routes.log")
-python3 "$check" --banked --expect-kib 64 "$work/game.sms" --out "$work/direct" --route "$direct" --capture 100 235 650 690 948 968 1504 1762 2257 2258 2313 2893 2957 2969 4719 5389 5647 10397
-python3 "$check" --banked --expect-kib 64 "$work/game.sms" --out "$work/berries" --route "$berries" --capture 100 858 1116 3397 3461 3473 11909
+python3 "$check" --banked --expect-kib 64 "$work/game.sms" --out "$work/direct" --route "$direct" --capture 100 235 650 690 948 968 1504 1762 2257 2258 2313 2893 2957 2969 4577 4615 4646 4667 4721 4767 5020 5046 5155 5825 6083 10833
+python3 "$check" --banked --expect-kib 64 "$work/game.sms" --out "$work/berries" --route "$berries" --capture 100 858 1116 3397 3461 3473 5081 5119 5171 5271 5524 5659 12345
 SMS_REPLAY_DIR="$work" go test -count=1 -v ./internal/romkit/rombuild -run '^TestReplayGXRoute$'
 ```
 

@@ -26,6 +26,10 @@ The [workspace](../../../../romkit/examples/bernadete/smsengine.json) stores the
 
 Each starting number identifies a group of four consecutive 8 × 8 patterns in **Tiles → Strawberry Lane**. The complete sheet has 256 patterns in 31 named groups and loose tiles.
 
+## Spring boots
+
+The **Spring boots** sprite uses two copies of pattern 79 in the **Friends** palette. Look beside the glint at pattern 78 on **Strawberry Lane**. The boots bob together in the center of the yard, then rise above Bernadete during the double jump instructions.
+
 ## Terrain
 
 Patterns 140–143 form the grassy and metal slopes. **Boulder** joins patterns 147, 148, 149 and 151 in a square. The two **Ripples** tiles at 152–153 sit on top of shallow blue water at 154 and deep water at 144. The scrolling playfield adds these tiles when a phase starts.

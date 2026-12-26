@@ -28,6 +28,7 @@ const (
 	sensorLight   = 72
 	treetopMarker = 77
 	spark         = 78
+	springBoot    = 79
 	grandpaPose   = 186
 	unclePose     = 190
 	mother        = 194
@@ -76,6 +77,26 @@ func line(row uint8, offset uint16) {
 	for col := uint8(2); col < 30; col++ {
 		sms.SetBackgroundTile(row, col, 48+uint16(captions[offset]))
 		offset++
+	}
+}
+
+const captionFrames = 4
+
+// Leave the display on. Write seven cells per VBlank, accounting for
+// the orchard scroll below the two fixed status rows.
+func arenaCaption(row uint8, offset uint16) {
+	col := uint8(2)
+	if row >= 2 {
+		col = (arenaCamera/8 + 2) & 31
+	}
+	for frame := uint8(0); frame < captionFrames; frame++ {
+		sms.WaitVBlank()
+		for i := uint8(0); i < 28/captionFrames; i++ {
+			sms.SetBackgroundTile(row, col, 48+uint16(captions[offset]))
+			offset++
+			col = (col + 1) & 31
+		}
+		sms.StepAudio()
 	}
 }
 
@@ -352,9 +373,46 @@ func animatePanel(final bool, icon, ticks uint8) {
 	}
 }
 
+// Leave the boots at the surface as the keeper drops through it.
+func drawKeeperExit(px, py, pose uint8) {
+	advancePickups()
+	animationTicks++
+	top := ground - 8 - pickupLift[pickupStep]
+	sms.WaitVBlank()
+	drawPlayer(px, py, pose)
+	if keeperY < 184 {
+		actor(4, uint8(attackX-camera)-8, keeperY, keeperPose)
+	} else if keeperY < 192 {
+		// The lower tiles are already offscreen. Sprite Y must be below 192.
+		sms.SetSprite(4, bootCenter-8, keeperY, keeperPose)
+		sms.SetSprite(5, bootCenter, keeperY, keeperPose+1)
+		sms.HideSprite(6)
+		sms.HideSprite(7)
+	} else {
+		hideActor(4)
+	}
+	if keeperY >= ground-16 {
+		sms.SetSprite(8, bootCenter-8, top, springBoot)
+		sms.SetSprite(9, bootCenter, top, springBoot)
+		if animationTicks&16 != 0 {
+			top = top - 8
+		}
+		sms.SetSprite(10, bootCenter-20, top, spark)
+		sms.SetSprite(11, bootCenter+12, top, spark)
+		sms.SetSpriteCount(12)
+	} else {
+		sms.SetSpriteCount(8)
+	}
+	sms.StepAudio()
+}
+
 // The arena has a fixed camera and its own sprite list. During a
 // counterattack the breath puff gives way to a short burst of sparks.
 func drawBoss(px, py, pose uint8) {
+	if phase == yard && hits == 3 && impact == 0 {
+		drawKeeperExit(px, py, pose)
+		return
+	}
 	left := uint8(attackX-camera) - 8
 	top := ground - targetHeight()
 	foe := uint8(keeperPose)
@@ -483,7 +541,16 @@ func showPickup(item uint8) {
 	px := uint8(x-camera) - 4
 	py := ground - height - 24
 	sms.PlayCue(FoundIt)
-	for tick := uint16(0); tick < pauseTicks; tick++ {
+	glint := uint8(10)
+	tick := uint16(0)
+	if item == springBoot {
+		glint = 6
+		arenaCaption(1, boots)
+		arenaCaption(3, tapJump)
+		arenaCaption(4, jumpAgain)
+		tick = 3 * captionFrames
+	}
+	for ; tick < pauseTicks; tick++ {
 		if tick < 32 && tick&1 == 0 {
 			py--
 		}
@@ -491,15 +558,21 @@ func showPickup(item uint8) {
 		if tick == 0 {
 			score()
 		}
-		sms.SetSprite(9, px, py, item)
-		if tick&16 == 0 {
-			sms.SetSprite(10, px-12, py+4, spark)
-			sms.SetSprite(11, px+12, py-4, spark)
+		if item == springBoot {
+			sms.SetSprite(4, px-4, py, springBoot)
+			sms.SetSprite(5, px+4, py, springBoot)
+			sms.SetSpriteCount(8)
 		} else {
-			sms.SetSprite(10, px-12, py-4, spark)
-			sms.SetSprite(11, px+12, py+4, spark)
+			sms.SetSprite(9, px, py, item)
+			sms.SetSpriteCount(12)
 		}
-		sms.SetSpriteCount(12)
+		if tick&16 == 0 {
+			sms.SetSprite(glint, px-12, py+4, spark)
+			sms.SetSprite(glint+1, px+12, py-4, spark)
+		} else {
+			sms.SetSprite(glint, px-12, py-4, spark)
+			sms.SetSprite(glint+1, px+12, py+4, spark)
+		}
 		sms.StepAudio()
 	}
 }

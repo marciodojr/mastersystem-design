@@ -469,13 +469,52 @@ func TestBernadete(t *testing.T) {
 						}
 					}
 					wait(38)
-					rewards := []string{"YOU WON SPRING BOOTS!", "YOU WON A ROPE!", "YOU WON INVISIBILITY!"}
-					panel(rewards[phase/3])
-					if phase == 2 {
-						text(9, 2, "PRESS AGAIN TO DOUBLE JUMP!")
-					}
-					act(35)
-					if phase == 8 {
+					switch phase {
+					case 2:
+						// Follow the keeper across the sky and below the floor.
+						pose(44, 156, 66)
+						wait(31)
+						pose(44, 120, 156)
+						wait(21)
+						pose(0, 232, 144)
+						text(1, 3, "WALK TO THE SPRING BOOTS!")
+						if route == "boots" {
+							// Pressing jump twice still gives one ordinary jump.
+							leap()
+							hold(input.Button1, 1)
+							wait(22)
+							pose(0, 232, 144)
+							floating(79, 120, 136)
+							floating(79, 128, 136)
+						}
+						walk(580)
+						wait(8)
+						text(1, 3, "WALK TO THE SPRING BOOTS!")
+						// The treetops and middle platform stay in place while
+						// the instructions appear above them, without a panel.
+						yard := func() []byte { return m.CompletedFrame().Pixels[40*256*3 : 104*256*3] }
+						trees := bytes.Clone(yard())
+						walk(568)
+						wait(40)
+						text(1, 5, "YOU WON SPRING BOOTS!")
+						text(3, 8, "PRESS 1 TO JUMP.")
+						text(4, 2, "PRESS AGAIN TO DOUBLE JUMP!")
+						pose(79, 128, 126)
+						pose(79, 136, 126)
+						if !bytes.Equal(trees, yard()) {
+							t.Fatal("boot instructions replaced the arena")
+						}
+						act(251)
+						text(4, 2, "PRESS AGAIN TO DOUBLE JUMP!")
+						wait(26)
+						text(1, 3, "DOUBLE JUMP! 2 OPENS CAGE")
+						score(points, 3+points/1000)
+					case 5:
+						panel("YOU WON A ROPE!")
+						act(35)
+					case 8:
+						panel("YOU WON INVISIBILITY!")
+						act(35)
 						act(35) // use the cloak
 					}
 				}
@@ -510,7 +549,7 @@ func TestBernadete(t *testing.T) {
 					wait(13)
 					hold(input.Button1, 1) // No third jump.
 					wait(29)
-					pose(12, 190, 80)
+					pose(0, 190, 80)
 				} else if phase == 2 || phase == 3 {
 					doubleJump()
 				}
@@ -575,7 +614,7 @@ func TestBernadete(t *testing.T) {
 				pops += 27
 			}
 			checkBernadeteMusic(t, rom, controls, workspace.Sound,
-				map[string]int{"Berry pop": pops, "Boss hit": 9, "Found it": 3},
+				map[string]int{"Berry pop": pops, "Boss hit": 9, "Found it": 4},
 				"Berry Lane", "Stand Fast", "Berry Lane",
 				"Branch Hop", "Stand Fast", "Branch Hop",
 				"Soft Paws", "Stand Fast", "Soft Paws", "Home Again")

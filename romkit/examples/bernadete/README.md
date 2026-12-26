@@ -43,7 +43,7 @@ Each opening lasts about 2½ seconds and accepts one hit. If you press **X** too
 
 | Part | First two phases | Third phase and boss |
 |---|---|---|
-| Grandpa's dog | Take the bandages and recover the key. | Use the platforms in the trees to dodge the keeper. He jumps too, so watch for his return over the branches. Drop onto his head when he rests on the right. He blinks each time you hit him. After three hits, double jump onto the cage ledge. Press **X** to free and treat the dog with Grandpa. |
+| Grandpa's dog | Take the bandages and recover the key. | Use the platforms in the trees to dodge the keeper. He jumps too, so watch for his return over the branches. Drop onto his head when he rests on the right. He blinks each time you hit him. On the third hit he leaps and falls out of sight. Walk into the spring boots in the middle of the yard. The jump instructions appear over the trees during the fanfare. Double jump onto the cage ledge. Press **X** to free and treat the dog with Grandpa. |
 | Uncle's chicken | Double jump to reach the grain. In the orchard, double jump onto the low branch. Double jump again and steer right toward the higher one. | Run left under the leaves before each gust. When the cloud settles, jump above it and drop onto it. After earning the rope, climb to the chicken. Press **X** to feed her, advance the message, then press **X** again to lower the basket. |
 | Warehouse cats | Stand under the yellow hook and press **X** to climb. Rescue the first cat, then follow the second meow to the rafters. | Jump over both crates in each pair. Drop onto the exposed switch on the right. After the third hit and the reward panel, press **X** to turn invisible before walking through the beam. Press **X** by the second cat. |
 
@@ -65,7 +65,7 @@ Try **Berry Lane** with **Tone 2** soloed to hear the melody. Turn solo off to h
 
 Listen for **Player hit** when Bernadete takes damage or falls in water. Its pitch drops quickly. **Boss hit** starts with a low thump and rises as Bernadete bounces off a vulnerable boss. Both effects briefly use Tone 1 and Noise while the melody and bass play on. You can edit all three effects in **Sound → Editor**.
 
-Select **Found it** for the five-second pickup fanfare or **Life lost** for the one-second tune that starts a life-loss pause. Both use all four channels. The area music stays muted for the remaining four seconds after **Life lost**.
+Select **Found it** for the five-second fanfare that plays when you collect the bandages, cage key, boots or grain or **Life lost** for the one-second tune that starts a life-loss pause. Both use all four channels. The area music stays muted for the remaining four seconds after **Life lost**.
 
 In [cmd/main.go](cmd/main.go), `playArea` starts a theme on entry to a part and brings it back after a boss. `chime` plays **Berry pop** for strawberries and the six goals that end with story panels. [cmd/video.go](cmd/video.go) advances the mixer during scrolling, dialogue and rescue animations. After the pause, Game Over waits for a fresh press of **X** in silence.
 

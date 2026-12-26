@@ -14,7 +14,7 @@ After the last rescue the family gathers outside the house. The puppy wags its t
 
 ## Nine phases
 
-Each part has three scrolling phases. The third ends in a boss encounter and a hands-on rescue. Defeating the boss earns equipment immediately. Finishing the rescue earns the phase points. A boss is never the animal in trouble.
+Each part has three scrolling phases. The third ends in a boss encounter and a hands-on rescue. Each boss unlocks equipment for the rescue. Finishing the rescue earns the phase points. A boss is never the animal in trouble.
 
 | Phase | Place | What Bernadete does |
 |---|---|---|
@@ -42,7 +42,7 @@ Press Button 2 in midair to stop rising and drop in a seated pose. A hit counts 
 
 A hit closes the opening immediately. Bernadete bounces as the counter advances and sparks fly for 18 frames. An expired opening repeats the attack and keeps earlier hits. Losing a life clears the current fight's hits. Equipment survives retries.
 
-- **The cage keeper** guards a yard with two low platforms and a higher one between the trees. Jump up through them or run underneath. He blinks when hit. After three hits, use the spring boots to double jump onto the ledge under the cage.
+- **The cage keeper** guards a yard with two low platforms and a higher one between the trees. Jump up through them or run underneath. He blinks when hit. On the third hit he leaps toward the center, drops through the floor and leaves his spring boots behind. The boots float between the low platforms until Bernadete touches them. Keep the yard in view while the boots rise above her and the double jump instructions appear over the trees. After the five-second fanfare, double jump onto the ledge under the cage.
 - **The north wind** sweeps across the orchard. Take shelter under the leaves on the left. When the cloud settles, run right, jump above it and drop onto it. Return to shelter before the next gust. The third hit earns a rope for lowering the chicken and climbing at warehouse hooks.
 - **The runaway sorter** sends crates down the belt in pairs. Jump over both, then drop onto the exposed switch on the right. After three hits the machine stops and Bernadete earns the cloak. Turn invisible to slip past the sensor and reach the second cat.
 
@@ -76,7 +76,7 @@ Use a different pose for jumping, hanging and hiding. Keep Bernadete's outline v
 
 Strawberries, bandages, the cage key and grain float two tiles (16 pixels) above their original positions. They rise and fall three pixels on either side over a 128-frame cycle. The strawberry collision check follows the sprite. Stand by the other items and use Button 2 to take them at any point in the cycle.
 
-For the bandages, key and grain, award the goal points immediately. Show the item rising over Bernadete with two glints and play **Found it** once. Keep the map visible for all 300 frames, ignore input and start the next phase automatically. Rescue scenes, discoveries at the treetop and sorter, and boss rewards keep their dialogue.
+For the bandages, key and grain, award the goal points immediately. Show the item rising over Bernadete with two glints and play **Found it** once. Keep the map visible for all 300 frames, ignore input and start the next phase automatically. Rescue scenes, discoveries at the treetop and sorter, and the rope and cloak rewards keep their dialogue.
 
 Every **1,000 points** earns one extra-life item. The example starts with three lives, three optional strawberries per phase worth 100 points each, and 500 points for completing each phase goal. Apply the item immediately and show the life count increase. No separate pickup can fall offscreen.
 
@@ -90,9 +90,9 @@ After a splash or the loss of the third heart, spend one life. Update the life c
 
 ## Music
 
-**Berry Lane** carries the opening into Grandpa's garden. The chicken's **Branch Hop** groups notes in threes for the climb. In the warehouse, **Soft Paws** alternates long and short steps, with gaps in the melody for the cats' quiet hiding places. **Stand Fast** takes over when a boss appears. The area tune returns after the reward or a retry. **Home Again** recasts the opening melody as a slower waltz when the last cat is safe.
+**Berry Lane** carries the opening into Grandpa's garden. The chicken's **Branch Hop** groups notes in threes for the climb. In the warehouse, **Soft Paws** alternates long and short steps, with gaps in the melody for the cats' quiet hiding places. **Stand Fast** takes over when a boss appears. The area tune returns when the boss falls or the player retries. **Home Again** recasts the opening melody as a slower waltz when the last cat is safe.
 
-Strawberries and the six story goals share a short rising chime. The three quest items have their own fanfare. A falling tone signals damage to Bernadete. A low impact followed by a rising tone confirms a successful hit on a boss. Keep the score, prompts and rewards visible so a player can complete every rescue with the sound off. [Listen to or edit the five loops](../../../romkit/examples/bernadete/README.md#listen-to-the-soundtrack).
+Strawberries and the six story goals share a short rising chime. The bandages, key, spring boots and grain share the discovery fanfare. A falling tone signals damage to Bernadete. A low impact followed by a rising tone confirms a successful hit on a boss. Keep the score, prompts and rewards visible so a player can complete every rescue with the sound off. [Listen to or edit the five loops](../../../romkit/examples/bernadete/README.md#listen-to-the-soundtrack).
 
 ## What the example teaches
 
