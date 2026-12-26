@@ -83,24 +83,25 @@ const (
 	captionFrames = 4
 	borderTile    = 183
 	mapBorderRow  = 2
+	henBorderRow  = 7 // Just below the high branch, clear of the basket landing.
 )
 
-// Share a name table cursor to keep the inner tile loops within VBlank.
-var textColumn uint8
+// Shared cursors keep the tile loops small enough for the fixed ROM banks.
+var textColumn, textFrame, textCell, textRow uint8
 
 // Fill a pair of rows in the panel or on the scrolling map.
 // On the map, write seven columns per VBlank. While the display is
 // blank, write twice as many so the panels open promptly.
-func fillRows(top, bottom uint8, tile uint16) {
+func fillRows(top, bottom uint8, tile uint16, live bool) {
 	textColumn = 2
-	if top == mapBorderRow {
+	if live {
 		textColumn = dialogueColumn()
 	}
-	for frame := uint8(0); frame < captionFrames; frame++ {
-		if top == mapBorderRow || frame&1 == 0 {
+	for textFrame = 0; textFrame < captionFrames; textFrame++ {
+		if live || textFrame&1 == 0 {
 			musicFrame()
 		}
-		for i := uint8(0); i < 28/captionFrames; i++ {
+		for textCell = 0; textCell < 28/captionFrames; textCell++ {
 			sms.SetBackgroundTile(top, textColumn, tile)
 			sms.SetBackgroundTile(bottom, textColumn, tile)
 			textColumn = (textColumn + 1) & 31
@@ -108,7 +109,7 @@ func fillRows(top, bottom uint8, tile uint16) {
 	}
 }
 
-// Dialogue can start at a map entrance, in an arena or at the cage.
+// Dialogue can start at a map entrance, in an arena or at the rescue ledge.
 func dialogueColumn() uint8 {
 	if camera == endCamera {
 		return (endCamera/8 + 2) & 31
@@ -129,11 +130,11 @@ func caption(row uint8, offset uint16, live bool) {
 	if live && row >= mapBorderRow {
 		textColumn = dialogueColumn()
 	}
-	for frame := uint8(0); frame < captionFrames; frame++ {
+	for textFrame = 0; textFrame < captionFrames; textFrame++ {
 		if live {
 			musicFrame()
 		}
-		for i := uint8(0); i < 28/captionFrames; i++ {
+		for textCell = 0; textCell < 28/captionFrames; textCell++ {
 			sms.SetBackgroundTile(row, textColumn, 48+uint16(captions[offset]))
 			offset++
 			textColumn = (textColumn + 1) & 31
@@ -273,9 +274,9 @@ func panel(a, b, c uint16, icon uint8) {
 		sms.SetBackgroundTile(0, 2, digit+3)
 		sms.SetBackgroundTile(0, 4, digit+3)
 	}
-	fillRows(3, 11, borderTile)
-	fillRows(4, 6, 139)
-	fillRows(8, 10, 139)
+	fillRows(3, 11, borderTile, false)
+	fillRows(4, 6, 139, false)
+	fillRows(8, 10, 139, false)
 	musicFrame()
 	caption(5, a, false)
 	musicFrame()
@@ -413,12 +414,18 @@ func animateDialogue(caption uint16, icon, ticks uint8) {
 		} else if ticks&15 == 12 {
 			drawAnimal(20, 206, 112, loftCat, ticks)
 		}
-	} else if caption == dogGoal {
-		if ticks&15 == 0 {
+	} else if ticks&15 == 0 {
+		if icon == dog {
 			drawAnimal(9, 212, 144, dog, ticks)
+		} else if icon == hen {
+			if caption == fed {
+				drawAnimal(9, 200, 32, hen, ticks)
+			} else {
+				drawAnimal(9, 200, 142, hen, ticks)
+			}
+		} else if icon == dockCat || icon == loftCat {
+			drawAnimal(4, 136, 144, icon, ticks)
 		}
-	} else if ticks&15 == 0 && icon >= dog && icon <= loftCat {
-		drawAnimal(4, 136, 144, icon, ticks)
 	}
 }
 
@@ -516,36 +523,37 @@ func meetFamily(pose uint8, first, second, third uint16) {
 	latchButtons()
 }
 
+// Draw the borders and the first two lines on the scrolling map.
+func message(top, bottom uint8, first, second uint16) {
+	fillRows(top, bottom, borderTile, true)
+	caption(top+1, first, true)
+	if second != 0 {
+		caption(top+2, second, true)
+	}
+}
+
 func conversation(first, second, third uint16) {
 	bottom := uint8(5)
 	if third != 0 {
 		bottom = 6
 	}
-	fillRows(mapBorderRow, bottom, borderTile)
-	caption(3, first, true)
-	caption(4, second, true)
+	message(mapBorderRow, bottom, first, second)
 	if third != 0 {
 		caption(5, third, true)
 	}
 	waitDialogue(first, 0)
-	clearDialogue(bottom)
+	clearDialogue(mapBorderRow, bottom)
 }
 
 // Restore the original map behind the text and both rules.
-func clearDialogue(bottom uint8) {
+func clearDialogue(top, bottom uint8) {
 	updateCol = dialogueColumn()
-	for i := uint8(0); i < 28; i++ {
-		if i&1 == 0 {
+	for textCell = 0; textCell < 28; textCell++ {
+		if textCell&1 == 0 {
 			musicFrame()
 		}
-		restoreColumnTile(mapBorderRow)
-		restoreColumnTile(3)
-		restoreColumnTile(4)
-		if bottom >= 5 {
-			restoreColumnTile(5)
-		}
-		if bottom == 6 {
-			restoreColumnTile(6)
+		for textRow = top; textRow <= bottom; textRow++ {
+			restoreColumnTile(textRow)
 		}
 		updateCol = (updateCol + 1) & 31
 	}
@@ -746,15 +754,12 @@ func showPickup(item uint8) {
 	if item == ropeCoil {
 		glint = 6
 		status(feed)
-		fillRows(mapBorderRow, 4, borderTile)
-		caption(3, rope, true)
+		message(mapBorderRow, 4, rope, 0)
 		tick = 3 * captionFrames
 	} else if item == springBoot {
 		glint = 6
 		status(boots)
-		fillRows(mapBorderRow, 5, borderTile)
-		caption(3, tapJump, true)
-		caption(4, jumpAgain, true)
+		message(mapBorderRow, 5, tapJump, jumpAgain)
 		tick = 4 * captionFrames
 	}
 	for ; tick < pickupTicks; tick++ {
@@ -787,7 +792,7 @@ func showPickup(item uint8) {
 // Reopen the path to the hen in the visible orchard. Redraw just the
 // crossing and the columns with branches, without blanking the display.
 func resumeTreetop() {
-	clearDialogue(4)
+	clearDialogue(mapBorderRow, 4)
 	musicFrame()
 	// Hide the rope and glints without leaving a list terminator in the
 	// offscreen berry slots. The hen occupies slots 9–12 after the fight.
@@ -851,9 +856,8 @@ func freeDog() {
 	// Grandpa waits below as the dog comes out of the open cage.
 	for py := uint8(80); py <= 144; py = py + 2 {
 		animationTicks++
-		pose := animal(dog, animationTicks)
 		sms.WaitVBlank()
-		actor(9, 212, py, pose)
+		drawAnimal(9, 212, py, dog, animationTicks)
 		actor(13, 228, 144, grandpaPose)
 		sms.SetSpriteCount(17)
 		sms.StepAudio()
@@ -876,9 +880,8 @@ func climbing() {
 func lowerBasket() {
 	for py := uint8(32); py < 144; py = py + 2 {
 		animationTicks++
-		pose := animal(hen, animationTicks)
 		sms.WaitVBlank()
-		actor(9, 200, py, pose)
+		drawAnimal(9, 200, py, hen, animationTicks)
 		sms.SetSprite(17, 200, py+14, basket)
 		sms.SetSprite(18, 208, py+14, basket)
 		actor(13, 224, 144, unclePose)

@@ -177,11 +177,12 @@ func celebrate() {
 	chime()
 	if phase == yard {
 		status(dogGoal)
-		fillRows(mapBorderRow, 4, borderTile)
-		caption(3, home, true)
+		message(mapBorderRow, 4, home, 0)
 		waitDialogue(dogGoal, dog)
 	} else if phase == treetop {
-		panel(henGoal, win, life, hen)
+		status(henGoal)
+		message(henBorderRow, henBorderRow+3, win, life)
+		waitDialogue(henGoal, hen)
 	} else if phase == loadingDock {
 		firstCatSafe = true
 		panel(catGoal, catTwo, shelfHint, dockCat)
@@ -634,9 +635,11 @@ func step() bool {
 	if (action || phase == fork && rise == 0) && x >= 654 && height == ledge[phase] {
 		if phase == treetop && !fedHen {
 			fedHen = true
-			panel(fed, lower, henHint, hen)
-			hint = lower
-			scene()
+			status(lower)
+			message(henBorderRow, henBorderRow+2, fed, 0)
+			waitDialogue(fed, hen)
+			clearDialogue(henBorderRow, henBorderRow+2)
+			latchButtons()
 			return false
 		}
 		if phase == sortingFloor && (!firstCatSafe || !invisible) {

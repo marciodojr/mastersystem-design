@@ -82,7 +82,9 @@ After the dog leaves the cage, keep the camera on the yard. Bernadete stays on t
 
 Uncle waits on the first hill in phase 2–1. He tells Bernadete that his hen is up a tree. Release Button 2 and press it again to finish the exchange. Uncle walks down the hill, passes behind Bernadete and leaves through the left edge. Movement and hazards start once he is offscreen. A retry starts directly on the farm without repeating the conversation.
 
-After Uncle catches the basket, the rescue panel thanks Bernadete. Gramma introduces the cats on the loading dock in phase 3–1. She asks for help and explains that someone left two cats alone inside the warehouse. A fresh press of Button 2 ends the conversation. Gramma walks down the ramp and off the left edge before the patrol starts. Retrying the dock skips her greeting.
+Keep the camera on the orchard when Bernadete feeds the hen. The feeding message appears below the upper branch while the hen flaps. Dismiss it with Button 2, then press again to lower the basket. Bernadete stays on the branch as Uncle catches the hen. His thank-you appears over the same trees. A fresh press takes Bernadete to the loading dock in phase 3–1.
+
+Gramma introduces the cats on the loading dock. She asks for help and explains that someone left two cats alone inside the warehouse. A fresh press of Button 2 ends the conversation. Gramma walks down the ramp and off the left edge before the patrol starts. Retrying the dock skips her greeting.
 
 Use a different pose for jumping, hanging and hiding. Keep Bernadete's outline visible to the player while she is invisible to the sensor. Show the phase, hearts, score and remaining lives above the moving scenery. Use shape and motion as well as color to signal danger.
 

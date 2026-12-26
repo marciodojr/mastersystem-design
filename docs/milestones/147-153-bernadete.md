@@ -8,6 +8,27 @@ The example runs from the prologue to the reunion. Milestones 147–152 have scr
 
 These results cover the [animated animals](../games/bernadete/art/README.md) and [three-hit bosses](../games/bernadete/game-design.md#bosses-and-rewards). The sections on the [first cartridge](#cartridge-and-opening) and [music](#music-and-pickup-playback) below preserve the measurements and shorter routes from earlier builds.
 
+### Hen dialogue in the orchard
+
+With the dialogue changes on top of `341828f9dc31419c059e64c4d2084a969e66546f77c14dac1933745171526a60`, Bernadete stays on the upper branch through feeding and lowering the basket. The game draws the messages below the branch and restores the covered rows after feeding. A fresh press after Uncle’s thank-you opens the loading dock.
+
+Two clean Go 1.27.4 CLI builds and the Linux desktop workspace under Xvfb with `EGL_PLATFORM=x11` produced the same 262,144-byte ROM. Its kit checksum is `513e` and SHA-256 is `6a01f30895c69784596ea19e296894f0843924b9a93f68440252dbcef14b3d3a`. Code uses 22,315 bytes, resident assets 10,410 and the directory 20, leaving seven fixed bytes free. Static RAM uses 4,088 bytes with a 172-byte stack budget.
+
+The [scoring replays](#reproduce-the-two-scoring-routes) used Genesis Plus GX v1.7.4 20221128 with the US NTSC Master System II profile, BIOS and overscan off. Frames 100 and 200 matched across reset. A separate capture of every direct-route frame from 11,130 through 11,320 showed no screen changes. Bernadete stayed at (190, 32), the trees to the left of the basket stayed in place and the message area matched its original pixels again at 11,204.
+
+| Direct | All berries | Observation |
+|---|---|---|
+| 11,167 and 11,183 | 12,175 and 12,191 | The hen flapped beside Bernadete while the feeding message waited for a fresh press. |
+| 11,204 | 12,212 | The branches returned behind the message. The lowering hint remained. |
+| 11,236 and 11,261 | 12,244 and 12,269 | The basket descended to Uncle. |
+| 11,304 and 11,320 | 12,312 and 12,328 | The hen flapped beside Uncle while the thank-you and life reminder appeared over the orchard. |
+| 11,374 | 12,382 | Gramma’s greeting waited on the loading dock. |
+| 14,392 | 15,904 | The reunion showed 4,500 or 7,200 points. |
+
+After rounding RGB channels to the Master System palette, 79 captures matched SMS Engine on the same frame and 116 matched one frame later. The other eight were the [blank frames between 2–2 and 2–3](#orchard-exit), before the rescue.
+
+The latest display-enabled VDP writes occurred 15,249 and 15,248 T-states into the 15,732 available on the two scoring routes. The recovery route reached the reunion at 17,528 with 4,600 points. These checks cover emulators. Physical hardware remains untested.
+
 ### Gramma on the loading dock
 
 With the new greeting on top of `b1404287f448264d4346bb4f98d8094baf2433f4f773fb49fa06bb11d58c7ae6`, the basket panel thanks Bernadete. Gramma asks for help in 3–1 and the two lines about the cats appear over the warehouse. Her [four patterns](../games/bernadete/art/README.md#gramma) use slots 82–85 in the game and the bundled Tile Set.
@@ -400,8 +421,8 @@ go test -count=1 -v ./internal/romkit/rombuild -run '^TestBernadete$' > "$work/r
 check=.agents/skills/validate-rom/scripts/check.py
 direct=$(sed -n 's/^.*score 4500, route //p' "$work/routes.log")
 berries=$(sed -n 's/^.*score 7200, route //p' "$work/routes.log")
-python3 "$check" --banked --expect-kib 256 "$work/game.sms" --out "$work/direct" --route "$direct" --capture 100 135 167 185 191 220 232 262 288 302 310 338 352 401 419 476 556 614 632 850 1114 1983 2392 2436 2478 2520 4885 4918 4954 4973 5068 5335 5463 5488 5513 5527 5543 5561 5594 5615 5644 5656 5686 5695 5712 5811 7195 7196 7197 7198 7199 7200 7201 7202 7228 7246 7637 7681 7723 7765 7866 7874 7978 7986 8426 8482 8580 8688 8787 9447 10314 10355 10385 10487 10613 10646 10901 10958 10974 10987 11003 11065 11145 11200 11304 11340 11352 11358 11387 11399 11429 11455 11495 13193 13237 13279 13321 14376
-python3 "$check" --banked --expect-kib 256 "$work/game.sms" --out "$work/berries" --route "$berries" --capture 100 135 167 185 191 220 232 262 288 302 310 394 408 475 485 532 697 744 1282 2319 2896 2940 2982 3024 5389 5422 5477 5572 5967 6031 6047 6065 6098 6119 6148 6160 6190 6199 6216 8035 8036 8037 8038 8039 8040 8041 8042 8068 8086 8645 8689 8731 8773 8874 8882 8986 8994 9434 9490 9588 10455 11322 11363 11393 11495 11621 11654 11909 11966 11982 11995 12011 12073 12153 12208 12312 12348 12360 12366 12395 12407 12437 12463 12503 14705 14749 14791 14833 15888
+python3 "$check" --banked --expect-kib 256 "$work/game.sms" --out "$work/direct" --route "$direct" --capture 100 135 167 185 191 220 232 262 288 302 310 338 352 401 419 476 556 614 632 850 1114 1983 2392 2436 2478 2520 4885 4918 4954 4973 5068 5335 5463 5488 5513 5527 5543 5561 5594 5615 5644 5656 5686 5695 5712 5811 7195 7196 7197 7198 7199 7200 7201 7202 7228 7246 7637 7681 7723 7765 7866 7874 7978 7986 8426 8482 8580 8688 8787 9447 10314 10355 10385 10487 10613 10646 10901 10958 10974 10987 11003 11065 11130 11145 11167 11183 11200 11204 11236 11261 11288 11304 11320 11356 11368 11374 11403 11415 11445 11471 11511 13209 13253 13295 13337 14392
+python3 "$check" --banked --expect-kib 256 "$work/game.sms" --out "$work/berries" --route "$berries" --capture 100 135 167 185 191 220 232 262 288 302 310 394 408 475 485 532 697 744 1282 2319 2896 2940 2982 3024 5389 5422 5477 5572 5967 6031 6047 6065 6098 6119 6148 6160 6190 6199 6216 8035 8036 8037 8038 8039 8040 8041 8042 8068 8086 8645 8689 8731 8773 8874 8882 8986 8994 9434 9490 9588 10455 11322 11363 11393 11495 11621 11654 11909 11966 11982 11995 12011 12073 12138 12153 12175 12191 12208 12212 12244 12269 12296 12312 12328 12364 12376 12382 12411 12423 12453 12479 12519 14721 14765 14807 14849 15904
 SMS_REPLAY_DIR="$work" go test -count=1 -v ./internal/romkit/rombuild -run '^TestReplayGXRoute$'
 ```
 

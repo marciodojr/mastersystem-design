@@ -880,15 +880,53 @@ func TestBernadete(t *testing.T) {
 						t.Fatal("dog rescue dialogue replaced the yard")
 					}
 				case 5:
-					act(35)
-					panel("SHE ATE THE GRAIN!")
+					// The message sits below the high branch. The trees below
+					// it stay still through feeding and the basket descent.
+					rows := func(top, bottom int) []byte {
+						return m.CompletedFrame().Pixels[top*256*3 : bottom*256*3]
+					}
+					orchard := bytes.Clone(rows(88, 140))
+					behind := bytes.Clone(rows(56, 88))
+					hold(input.Button2, 36)
+					wait(1)
+					text(1, 5, "2  LOWER HER TO UNCLE")
+					borders(7, 9)
+					text(8, 7, "SHE ATE THE GRAIN!")
 					score(points, 3+points/1000)
-					act(35)
-					act(98)
+					pose(0, 190, 32)
+					if !bytes.Equal(orchard, rows(88, 140)) {
+						t.Fatal("feeding replaced the orchard")
+					}
+					// Bernadete overlaps the hen. Only the wing should move.
+					wing := bytes.Clone(rows(32, 48))
+					wait(16)
+					pose(0, 190, 32)
+					if bytes.Equal(wing, rows(32, 48)) {
+						t.Fatal("hen stopped flapping while eating")
+					}
+					act(19)
+					if !bytes.Equal(behind, rows(56, 88)) {
+						t.Fatal("feeding dialogue did not restore the branches")
+					}
+					text(1, 5, "2  LOWER HER TO UNCLE")
+					hold(input.Button2, 99)
+					wait(1)
+					text(1, 4, goals[phase])
+					borders(7, 10)
+					text(8, 6, "THANK YOU BERNADETE!")
+					text(9, 6, "1000 POINTS  +1 LIFE")
+					pose(0, 190, 32)
+					pose(190, 224, 144)
+					pose(232, 200, 142)
+					wait(16)
+					pose(32, 200, 142)
+					if !bytes.Equal(orchard, rows(88, 140)) {
+						t.Fatal("basket dialogue replaced the orchard")
+					}
 				default:
 					act(35)
 				}
-				if phase != 2 {
+				if phase != 2 && phase != 5 {
 					panel(goals[phase])
 				}
 				if route == "boots" && phase == 2 {
@@ -897,10 +935,6 @@ func TestBernadete(t *testing.T) {
 				}
 				points += 500
 				score(points, 3+points/1000)
-				if phase == 5 {
-					text(7, 6, "THANK YOU BERNADETE!")
-					text(9, 6, "1000 POINTS  +1 LIFE")
-				}
 				if phase == 2 || phase == 5 {
 					// Holding through the map change must not skip the greeting.
 					hold(input.Button2, 48)
