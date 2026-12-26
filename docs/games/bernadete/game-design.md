@@ -21,7 +21,7 @@ Each part has three scrolling phases. The third ends in a boss encounter and a h
 | 1–1 | Grandpa's garden | Follow Grandpa's directions and fetch the bandages. The first low obstacle teaches jumping. |
 | 1–2 | The back lane | Follow the barking past the yard gates and recover the cage key. |
 | 1–3 | The locked yard | Get past the man holding the injured dog in a cage. Open the cage with Grandpa and dress the dog's wound. |
-| 2–1 | Uncle's farm | Uncle hears clucking overhead. Use the higher jump to reach a sack of grain for Uncle. |
+| 2–1 | Uncle's farm | Uncle hears clucking overhead. Use the double jump to reach a sack of grain for Uncle. |
 | 2–2 | The orchard | Climb from the low branches to the fork below the chicken. |
 | 2–3 | The treetop | Weather the wind, feed the stranded chicken and use the rope to lower it safely to Uncle. |
 | 3–1 | The loading dock | Use the rope to reach the warehouse entrance. Find the first abandoned cat and bring it to safety. |
@@ -30,29 +30,39 @@ Each part has three scrolling phases. The third ends in a boss encounter and a h
 
 ## Bosses and rewards
 
-Each boss needs **three hits**. The arena holds the camera still so Bernadete can see the whole attack. After the attack, a bouncing **2** marks the vulnerable target for 150 frames.
+Each boss needs **three hits**. The camera stays still. Bernadete can walk from edge to edge in every arena. After the attack, a bouncing **2** marks the vulnerable target for 150 frames.
 
-Press Button 2 in midair to stop rising and drop in a seated pose. A hit counts when Bernadete descends across the top edge of a vulnerable target, with her center within nine pixels of its center. The keeper and switch are 16 pixels tall. The cloud floats with its top 34 pixels above the ground. An ordinary landing, side contact or a grounded press leaves the counter unchanged.
+Press Button 2 in midair to stop rising and drop in a seated pose. A hit counts when Bernadete descends across the top edge of a vulnerable target, with her center within nine pixels of its center. The keeper and switch are 16 pixels tall. The keeper rises one pixel as he breathes. The cloud floats with its top 34 pixels above the ground. An ordinary landing, side contact or a grounded press leaves the counter unchanged.
 
 A hit closes the opening immediately. Bernadete bounces as the counter advances and sparks fly for 18 frames. An expired opening repeats the attack and keeps earlier hits. Losing a life clears the current fight's hits. Equipment survives retries.
 
-- **The cage keeper** rushes across the yard. Leap over him and follow him to the left. Drop onto his head while he catches his breath. Three charges and counters earn spring boots. Hold Button 1 from takeoff to reach the ledge under the cage.
+- **The cage keeper** guards a yard with two low platforms and a higher one between the trees. Jump up through them or run underneath. He blinks when hit. After three hits, use the spring boots to double jump onto the ledge under the cage.
 - **The north wind** sweeps across the orchard. Take shelter under the leaves on the left. When the cloud settles, run right, jump above it and drop onto it. Return to shelter before the next gust. The third hit earns a rope for lowering the chicken and climbing at warehouse hooks.
 - **The runaway sorter** sends crates down the belt in pairs. Jump over both, then drop onto the exposed switch on the right. After three hits the machine stops and Bernadete earns the cloak. Turn invisible to slip past the sensor and reach the second cat.
+
+### The keeper’s pattern
+
+1. Charge from the right side to the left.
+2. Jump right and jump again in midair.
+3. Charge back to the center and jump left.
+4. Charge right.
+5. Jump left and jump again in midair.
+6. Charge right again.
+7. Stop on the right to catch his breath. Drop onto his head while the **2** is visible.
 
 ## Two-button controls
 
 | Input | Use |
 |---|---|
 | Left and Right | Walk, turn back for a berry or line up a jump. The camera follows Bernadete and stops at each end of the phase. |
-| Button 1 (Z) | Tap to jump. With spring boots, hold for about 0.4 seconds for extra height. Release and press again for the next jump. |
+| Button 1 (Z) | Press to jump. With spring boots, press again in midair to double jump. |
 | Button 2 (X) | Advance one dialogue panel per press. Press in midair for a seated drop. On a surface, follow the hint at a person, goal, hook or sensor. |
 
-Every jump starts immediately. A tap rises 40 pixels. With the boots, holding through the crest triggers a second lift on the 24th consecutive gameplay tick. The full jump rises 84 pixels from the ground or 72 from a branch. Releasing early cancels the lift for that jump. Holding through landing never starts another jump.
+A jump rises 40 pixels. Jumping again at the crest reaches 80 pixels from the ground. Landing restores the double jump. Holding the button never starts another jump.
 
 Dialogue panels have three centered lines and no continue prompt. Game Over and the reunion also wait for a fresh press of Button 2.
 
-Use a different pose for jumping, hanging and hiding. Keep Bernadete's outline visible to the player while she is invisible to the sensor. Show the phase, score and remaining lives above the moving scenery. Use shape and motion as well as color to signal danger.
+Use a different pose for jumping, hanging and hiding. Keep Bernadete's outline visible to the player while she is invisible to the sensor. Show the phase, hearts, score and remaining lives above the moving scenery. Use shape and motion as well as color to signal danger.
 
 ## Score and retries
 
@@ -60,7 +70,9 @@ Every **1,000 points** earns one extra-life item. The example starts with three 
 
 Keep the running score. Award the difference in whole thousands before and after each increase. Going from 500 to 1,000 awards one life. Going from 1,900 to 2,400 awards another and leaves 400 toward the next. The nine goals alone total 4,500 points. All 27 berries bring the total to 7,200 and seven extra lives.
 
-A hit or a triggered alarm costs one life and returns Bernadete to the current phase's safe start. Keep the score, collected berries, completed goals, rescued animals and earned abilities. Reset the active obstacle. A repeated action, a held button or a retry cannot pay twice. Losing the last life leads to Game Over. A new game clears the whole run.
+Each life starts with three hearts. Hazards, enemy hits and the sensor alarm each take one heart. Bernadete hops back against her direction of travel and blinks. Further contact during the blink is harmless. With hearts left, she stays in the fight and keeps her hits on the boss.
+
+Losing the third heart costs one life and returns Bernadete to the current phase's safe start. Keep the score, collected berries, completed goals, rescued animals and earned abilities. Reset the active obstacle. A repeated action, a held button or a retry cannot pay twice. Losing the last life leads to Game Over. A new game clears the whole run.
 
 ## Music
 

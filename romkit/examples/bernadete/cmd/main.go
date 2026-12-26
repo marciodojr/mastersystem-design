@@ -17,12 +17,18 @@ const (
 	endX          = 688
 	ledgeX        = 640
 	jumpRiseTicks = 16
-	bootHoldTicks = 24 // About 0.4 seconds at 60 Hz.
+	doubleDelay   = 12
+	recoveryTicks = 72
+	recoilTicks   = 16
+	fullHearts    = 3
 )
 
 var phase uint8
 var x, camera uint16
-var height, rise, fall, boostIn uint8
+var height, rise, fall, doubleIn uint8
+var canDouble bool
+var hearts uint8 = fullHearts
+var recovery uint8
 var facingLeft, walking, heldJump, heldAction, dropping bool
 var hasBoots, hasRope, hasCloak, invisible bool
 var lives uint8 = 3
@@ -96,6 +102,9 @@ func startPhase() {
 	height = 0
 	rise = 0
 	fall = 0
+	canDouble = false
+	recovery = 0
+	impact = 0
 	dropping = false
 	facingLeft = false
 	invisible = false
@@ -104,7 +113,7 @@ func startPhase() {
 	attackX = 0
 	hint = hints[phase]
 	if phase == yard && hasBoots {
-		hint = jumpHigh
+		hint = doubleJump
 	}
 	if phase == treetop && hasRope {
 		hint = feed
@@ -153,7 +162,21 @@ func celebrate() {
 	}
 }
 
+// Keep the last direction of travel throughout the recoil. The remaining
+// blink time protects Bernadete while the player regains control.
 func hurt() {
+	if recovery > 0 {
+		return
+	}
+	hearts--
+	recovery = recoveryTicks
+	dropping = false
+	canDouble = false
+	rise = 8
+	fall = 0
+}
+
+func loseLife() {
 	lives--
 	lifeItem = false
 	if lives == 0 {
@@ -165,10 +188,22 @@ func hurt() {
 		playArea()
 	}
 	panel(retry, safe, controls, 0)
+	hearts = fullHearts
 	startPhase()
 }
 
 func floorHeight() uint8 {
+	if fighting {
+		if phase == yard {
+			if height >= 64 && x >= centerBranch && x < centerBranch+branchWidth {
+				return 64
+			}
+			if height >= 32 && ((x >= leftBranch && x < leftBranch+branchWidth) || (x >= rightBranch && x < rightBranch+branchWidth)) {
+				return 32
+			}
+		}
+		return 0
+	}
 	if x >= ledgeX && height >= ledge[phase] {
 		return ledge[phase]
 	}
@@ -179,9 +214,7 @@ func floorHeight() uint8 {
 }
 
 func follow() {
-	if fighting {
-		camera = arenaCamera
-	} else if x < 112 {
+	if x < 112 {
 		camera = 0
 	} else if x > 576 {
 		camera = 464
@@ -192,7 +225,13 @@ func follow() {
 
 func move(jump, left, right bool) {
 	walking = false
-	if left && x > 16 {
+	if recovery > recoveryTicks-recoilTicks {
+		if facingLeft {
+			x = x + 2
+		} else {
+			x = x - 2
+		}
+	} else if left && x > 16 {
 		x = x - 2
 		facingLeft = true
 		walking = true
@@ -201,45 +240,52 @@ func move(jump, left, right bool) {
 		facingLeft = false
 		walking = true
 	}
-	if fighting && x < chargeEnd {
-		x = chargeEnd
-	}
-	if fighting && x > stopSwitch {
-		x = stopSwitch
-	}
-	if sensor && !invisible && x < 544 {
-		x = 544
-	}
-	if phase == sortingFloor && !invisible && x > 624 {
-		x = 624
-	}
-	follow()
-
-	// A tap always starts the same 40-pixel jump. Only a continuous
-	// hold from takeoff can fire the boots, once per jump.
-	support := floorHeight()
-	if !jump {
-		boostIn = 0
-	} else if !heldJump && rise == 0 && height == support && height < 64 {
-		rise = jumpRiseTicks
-		if hasBoots {
-			boostIn = bootHoldTicks - jumpRiseTicks
+	if fighting {
+		// Leave only the masked column and the two halves of the sprite.
+		if x < arenaCamera+16 {
+			x = arenaCamera + 16
 		}
-		fall = 0
+		if x > arenaCamera+248 {
+			x = arenaCamera + 248
+		}
+	} else {
+		if x < 16 {
+			x = 16
+		}
+		if x > endX {
+			x = endX
+		}
+		if sensor && !invisible && x < 544 {
+			x = 544
+		}
+		if phase == sortingFloor && !invisible && x > 624 {
+			x = 624
+		}
+		follow()
+	}
+
+	support := floorHeight()
+	if doubleIn > 0 {
+		doubleIn--
+	}
+	if jump && !heldJump && !dropping && recovery <= recoveryTicks-recoilTicks {
+		if rise == 0 && height == support {
+			rise = jumpRiseTicks
+			fall = 0
+			canDouble = hasBoots
+			doubleIn = doubleDelay
+		} else if canDouble && doubleIn == 0 {
+			canDouble = false
+			rise = jumpRiseTicks
+			fall = 0
+		}
 	}
 	if rise > 0 {
 		height = height + speed(rise)
 		rise--
-	} else if boostIn > 0 {
-		// Hold at the crest until tick 24. The kick adds 44 pixels
-		// from the ground or 32 from the branch to stay below the HUD.
-		boostIn--
-		if boostIn == 0 {
-			rise = jumpRiseTicks
-			if height > 40 {
-				rise = 13
-			}
-			height = height + 4
+		if height >= 120 {
+			height = 120
+			rise = 0
 		}
 	} else if height > 0 && height != support {
 		before := height
@@ -255,6 +301,7 @@ func move(jump, left, right bool) {
 		if before >= support && height <= support {
 			height = support
 			fall = 0
+			canDouble = false
 		}
 	}
 }
@@ -288,6 +335,16 @@ func step() bool {
 	left := sms.LeftPressed()
 	right := sms.RightPressed()
 	action := two && !heldAction
+	if recovery > 0 {
+		recovery--
+		if recovery == recoveryTicks-recoilTicks && hearts == 0 {
+			loseLife()
+			return false
+		}
+		if recovery > recoveryTicks-recoilTicks {
+			action = false
+		}
+	}
 	before := height
 	// An airborne press commits to the seated drop. It can't also
 	// operate a hook, cloak or goal on the frame Bernadete lands.
@@ -296,7 +353,7 @@ func step() bool {
 		if impact == 0 {
 			dropping = true
 			rise = 0
-			boostIn = 0
+			canDouble = false
 		}
 	}
 	move(one, left, right)
@@ -305,9 +362,14 @@ func step() bool {
 	}
 	heldJump = one
 	heldAction = two
+	if fighting {
+		if !boss(before) {
+			draw()
+		}
+		return false
+	}
 	if height < 7 && (near(thornA[phase]) || near(thornB[phase])) {
 		hurt()
-		return false
 	}
 	for i := uint8(0); i < 3; i++ {
 		top := uint8(40)
@@ -319,7 +381,7 @@ func step() bool {
 			award(1)
 		}
 	}
-	if boss(before) {
+	if startBoss() {
 		return false
 	}
 	if phase == sortingFloor && hasCloak && !invisible {
@@ -334,9 +396,10 @@ func step() bool {
 			hint = takeCat
 			scene()
 		}
-		if x >= 624 && !invisible {
-			panel(sensed, hide, beamHint, sensorLight)
+		if x >= 624 && !invisible && recovery == 0 {
 			hurt()
+			panel(sensed, hide, beamHint, sensorLight)
+			scene()
 			return false
 		}
 	}
@@ -345,7 +408,7 @@ func step() bool {
 		x = ledgeX
 		rise = 0
 		fall = 0
-		boostIn = 0
+		canDouble = false
 		climbing()
 	}
 	if action && x >= 654 && height == ledge[phase] {
@@ -374,10 +437,13 @@ func step() bool {
 // Each attack must finish before the boss exposes a target. Hitting it
 // consumes that opening. Letting the timer expire repeats the attack.
 const (
-	arenaCamera = 432
-	chargeEnd   = 464
-	calmWind    = 552
-	stopSwitch  = 600
+	arenaCamera  = 432
+	leftBranch   = arenaCamera + 40
+	centerBranch = arenaCamera + 88
+	rightBranch  = arenaCamera + 160
+	branchWidth  = 40
+	calmWind     = 552
+	stopSwitch   = 600
 )
 
 var waves, hits, opening, impact uint8
@@ -385,6 +451,10 @@ var waves, hits, opening, impact uint8
 func attack() {
 	attackX = 672
 	waves = 0
+	keeperLeg = rushLeft
+	stagger = 0
+	legTick = 0
+	keeperHeight = 0
 }
 
 func challenge(name, advice, prompt, instruction uint16, icon uint8) {
@@ -407,8 +477,8 @@ func reward() {
 	playArea()
 	if phase == yard {
 		hasBoots = true
-		hint = jumpHigh
-		panel(boots, tapJump, holdJump, 8)
+		hint = doubleJump
+		panel(boots, tapJump, jumpAgain, 8)
 	} else if phase == treetop {
 		hasRope = true
 		hint = feed
@@ -424,29 +494,85 @@ func reward() {
 
 // Distance from the ground to the top of the vulnerable sprite.
 func targetHeight() uint8 {
+	// The keeper rises and sinks as he catches his breath.
+	if phase == yard && opening&16 != 0 {
+		return 17
+	}
 	if phase == treetop {
 		return 34
 	}
 	return 16
 }
 
-// Return true when a panel or recovery has already redrawn the scene.
-func boss(before uint8) bool {
-	if !fighting {
-		if x < 544 {
-			return false
-		}
-		if phase == yard && !hasBoots {
-			challenge(keeper, leap, counter, fightHint, keeperPose)
-		} else if phase == treetop && !hasRope {
-			challenge(wind, shelter, counter, windHint, gust)
-		} else if phase == sortingFloor && !hasCloak {
-			challenge(sorter, crates, switchHint, sortHint, machine)
-		} else {
-			return false
-		}
-		return true
+func startBoss() bool {
+	if x < 544 {
+		return false
 	}
+	if phase == yard && !hasBoots {
+		challenge(keeper, leap, counter, fightHint, keeperPose)
+	} else if phase == treetop && !hasRope {
+		challenge(wind, shelter, counter, windHint, gust)
+	} else if phase == sortingFloor && !hasCloak {
+		challenge(sorter, crates, switchHint, sortHint, machine)
+	} else {
+		return false
+	}
+	return true
+}
+
+// Each full crossing is 224 pixels. The charge to the center and the
+// single jump to the left each cover half that distance.
+const (
+	rushLeft    = 0
+	doubleRight = 1
+	rushCenter  = 2
+	jumpLeft    = 3
+	rushRight   = 4
+	doubleLeft  = 5
+	lastRush    = 6
+)
+
+var keeperLeg, legTick, keeperHeight, stagger uint8
+
+func advanceKeeper() {
+	// Give Bernadete time to land and jump clear after a successful hit.
+	if stagger > 0 {
+		stagger--
+		return
+	}
+	legTick++
+	if keeperLeg == doubleRight || keeperLeg == rushRight || keeperLeg == lastRush {
+		attackX = attackX + 4
+	} else {
+		attackX = attackX - 4
+	}
+	if keeperLeg == jumpLeft || keeperLeg == doubleRight || keeperLeg == doubleLeft {
+		// Start the second jump partway down the first arc.
+		if legTick <= 14 {
+			keeperHeight = keeperHeight + speed(15-legTick)
+		} else if keeperLeg == jumpLeft || legTick <= 20 {
+			keeperHeight = keeperHeight - speed(legTick-14)
+		} else if legTick <= 35 {
+			keeperHeight = keeperHeight + speed(36-legTick)
+		} else if legTick <= 55 {
+			keeperHeight = keeperHeight - speed(legTick-35)
+		}
+	}
+	if x+12 >= attackX && x <= attackX+12 && height < keeperHeight+14 && height+14 > keeperHeight {
+		hurt()
+	}
+	if legTick == 56 || (legTick == 28 && (keeperLeg == rushCenter || keeperLeg == jumpLeft)) {
+		legTick = 0
+		if keeperLeg == lastRush {
+			opening = 150
+		} else {
+			keeperLeg++
+		}
+	}
+}
+
+// True when the reward has already redrawn the scene.
+func boss(before uint8) bool {
 	if impact > 0 {
 		impact--
 		if impact == 0 {
@@ -455,6 +581,9 @@ func boss(before uint8) bool {
 				return true
 			}
 			attack()
+			if phase == yard {
+				stagger = 26
+			}
 		}
 		return false
 	}
@@ -465,6 +594,7 @@ func boss(before uint8) bool {
 		if dropping && before >= top && height <= top && height < before && near(attackX) {
 			height = top
 			dropping = false
+			canDouble = false
 			fall = 0
 			rise = 9 // Bounce up for half of the 18-frame impact.
 			hits++
@@ -479,6 +609,10 @@ func boss(before uint8) bool {
 		return false
 	}
 
+	if phase == yard {
+		advanceKeeper()
+		return false
+	}
 	attackX = attackX - 2
 	if phase == treetop {
 		// Only the leaves on the left protect Bernadete from the gust.
@@ -487,30 +621,22 @@ func boss(before uint8) bool {
 		}
 		if x > 506 {
 			hurt()
-			return true
 		}
 		attackX = calmWind
 	} else {
 		if x+12 >= attackX && x <= attackX+12 && height < 14 {
 			hurt()
-			return true
 		}
-		if phase == yard {
-			if attackX > chargeEnd {
-				return false
-			}
-		} else {
-			// Both crates must leave the belt before the switch opens.
-			if attackX > 448 {
-				return false
-			}
-			waves++
-			if waves < 2 {
-				attackX = 672
-				return false
-			}
-			attackX = stopSwitch
+		// Both crates must leave the belt before the switch opens.
+		if attackX > 448 {
+			return false
 		}
+		waves++
+		if waves < 2 {
+			attackX = 672
+			return false
+		}
+		attackX = stopSwitch
 	}
 	opening = 150
 	return false

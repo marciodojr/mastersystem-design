@@ -22,23 +22,25 @@ Open **Emulator**, choose **Build** (the hammer) and then **Play**. Rebuild afte
 | Controller | Keyboard | Action |
 |---|---|---|
 | Left or Right | ← or → | Walk. Keep moving during a jump to clear an obstacle. |
-| Button 1 | Z | Tap to jump. With spring boots, hold for about 0.4 seconds for a high jump. Release before jumping again. |
+| Button 1 | Z | Press to jump. With spring boots, press again in midair to double jump. |
 | Button 2 | X | Press in midair for a seated drop. On the ground, take an item, use equipment or help an animal. Advance one dialogue panel per press. |
 
 Press and release **X** once per story panel. The three opening panels wait for you to advance without showing a button prompt. In the garden, jump straight up under a strawberry. Run and jump a little before the yellow spike. At the far end, stand beside the bandages and press **X**.
 
-Start with three lives. Strawberries give **100 points** each. Each phase goal gives **500 points**. A heart beside the counter means an extra-life item has already been applied for crossing 1,000 points. Extra points carry forward. A hit costs a life and restarts the phase with the same score, powers and collected berries. Game Over and the reunion both wait for **X** before starting a fresh game.
+Start with **three lives and three hearts**. A hit takes one heart and knocks Bernadete back in a small hop. She blinks while she recovers and can safely move past danger. Losing the last heart costs one life. Retry the phase with three hearts, keeping your score, powers and collected berries.
+
+Strawberries give **100 points** each. Each phase goal gives **500 points**. Every 1,000 points earns an extra life. A **+** beside the life count confirms the award. Extra points carry forward. Game Over and the reunion both wait for **X** before starting a fresh game.
 
 ## Rescue guide
 
-**Land three seated drops on each boss.** Dodge the attack, then look for a bouncing **2**. Line up with the target, jump with **Z** and tap **X** near the top of the jump. Bernadete kicks her boots forward and drops. You can still steer left and right. Aim to land on top of the target. A bounce, sparks and the **HIT** counter confirm the hit.
+**Land three seated drops on each boss.** Use the full width of the room to dodge the attack, then look for a bouncing **2**. Line up with the target, jump with **Z** and tap **X** near the top of the jump. Bernadete kicks her boots forward and drops. You can still steer left and right. Aim to land on top of the target. A bounce, sparks and the **HIT** counter confirm the hit.
 
 Each opening lasts about 2½ seconds and accepts one hit. If you press **X** too early, Bernadete starts falling before she can clear the target. Release **X** and try again while the **2** is still visible. Losing a life resets that fight.
 
 | Part | First two phases | Third phase and boss |
 |---|---|---|
-| Grandpa's dog | Take the bandages and recover the key. | Jump over each charge. Follow the keeper left and drop onto his head when he stops. After the third hit, stand under the cage and hold **Z** until the boots lift you higher. Press **X** to free and treat the dog with Grandpa. |
-| Uncle's chicken | Hold **Z** to reach the grain. In the orchard, jump high onto the low branch. Release **Z**, hold it again and steer right as the boots lift you. | Run left under the leaves before each gust. When the cloud settles, jump above it and drop onto it. After earning the rope, climb to the chicken. Press **X** to feed her, advance the message, then press **X** again to lower the basket. |
+| Grandpa's dog | Take the bandages and recover the key. | Use the platforms in the trees to dodge the keeper. He jumps too, so watch for his return over the branches. Drop onto his head when he rests on the right. He blinks each time you hit him. After three hits, double jump onto the cage ledge. Press **X** to free and treat the dog with Grandpa. |
+| Uncle's chicken | Double jump to reach the grain. In the orchard, double jump onto the low branch. Double jump again and steer right toward the higher one. | Run left under the leaves before each gust. When the cloud settles, jump above it and drop onto it. After earning the rope, climb to the chicken. Press **X** to feed her, advance the message, then press **X** again to lower the basket. |
 | Warehouse cats | Stand under the yellow hook and press **X** to climb. Rescue the first cat, then follow the second meow to the rafters. | Jump over both crates in each pair. Drop onto the exposed switch on the right. After the third hit and the reward panel, press **X** to turn invisible before walking through the beam. Press **X** by the second cat. |
 
 The nine goals alone earn 4,500 points. Collect all 27 strawberries to finish with 7,200. Progress lasts for the current run.
@@ -69,7 +71,7 @@ In **Sprites → Animations**, preview **Puppy wag**, **Wing flap**, **Dock paw*
 2. Save the copy, reopen it, build and play. The dot repeats across the sky because the garden reuses that tile. The original example stays unchanged.
 3. In [cmd/main.go](cmd/main.go), change the first `thornA` position from 176 to 192. Rebuild. The first spike moves 16 pixels to the right. Its picture and collision both use this world coordinate.
 
-The scrolling backgrounds are ordinary 32 × 24 maps. Each part reuses one map with different obstacles, heights, targets and encounters. [cmd/video.go](cmd/video.go) offsets the background, fixes the top two rows and replaces cells at the hidden left edge as ledges enter. It uses the original pattern order to draw the poses, so keep those slots stable when editing art. [cmd/story.go](cmd/story.go) holds 28-character captions for the Go ROM subset.
+The scrolling backgrounds are ordinary 32 × 24 maps. Each part reuses a map with different obstacles, heights and targets. The keeper’s yard also borrows the orchard trees and adds three platforms. [cmd/video.go](cmd/video.go) offsets the background, fixes the top two rows and replaces cells at the hidden left edge as ledges enter. It uses the original pattern order to draw the poses, so keep those slots stable when editing art. [cmd/story.go](cmd/story.go) holds 28-character captions for the Go ROM subset.
 
 Follow the middle strawberry through the code. Its world X is 272. The renderer subtracts the camera position. The collision check uses the original X and the phase's `middleBerry` height. On contact, `step` marks the berry gone and calls `award(1)` for one hundred points. That flag survives `startPhase` on a retry. Finishing a phase clears it for the next set of berries.
 

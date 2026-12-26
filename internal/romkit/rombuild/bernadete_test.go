@@ -16,7 +16,7 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/romkit/sound"
 )
 
-// Keep the two routes reproducible on an independent emulator. Each step
+// Keep the controller routes reproducible on an independent emulator. Each step
 // uses just one button so the validate-rom helper can play the same input.
 func TestBernadete(t *testing.T) {
 	example := filepath.Join(filepath.Dir(mode4Example), "bernadete")
@@ -43,7 +43,7 @@ func TestBernadete(t *testing.T) {
 	if len(rom) != 65536 || !bytes.Equal(rom, build()) {
 		t.Fatal("expected identical 64 KiB cartridges")
 	}
-	for _, route := range []string{"retry", "miss", "boots", "direct", "berries"} {
+	for _, route := range []string{"retry", "miss", "arena", "boots", "direct", "berries"} {
 		t.Run(route, func(t *testing.T) {
 			if testing.Short() && route != "retry" {
 				t.Skip("full game replay")
@@ -62,9 +62,26 @@ func TestBernadete(t *testing.T) {
 			}
 			wait := func(n int) { hold(0, n) }
 			act := func(n int) { hold(input.Button2, 2); wait(n) }
-			const highJump = 24
-			jump := func(ticks int) { hold(input.Button1, ticks); wait(56 - ticks) }
+			jump := func() { hold(input.Button1, 1); wait(55) }
 			leap := func() { hold(input.Button1, 1); wait(15) }
+			doubleJump := func() { leap(); hold(input.Button1, 1); wait(39) }
+			hearts := func(n int) {
+				t.Helper()
+				for i := range 3 {
+					pattern := 80
+					if i < n {
+						pattern = 220
+					}
+					pat := workspace.Tiles.Tiles[pattern]
+					checkRoomPixels(t, m, 0, 6+i, func(pixel int) byte { return workspace.Tiles.Palette[pat[pixel]] })
+				}
+			}
+			pose := func(pattern, x, y int) {
+				t.Helper()
+				if !bernadetePose(m, workspace, pattern, x, y) {
+					t.Fatalf("missing pose %d at (%d,%d) on frame %d", pattern, x, y, m.FrameNumber())
+				}
+			}
 			// Compare pixels from the completed frame, without reading game RAM.
 			text := func(row, col int, want string) {
 				t.Helper()
@@ -80,7 +97,7 @@ func TestBernadete(t *testing.T) {
 			}
 			score := func(points, lives int) {
 				t.Helper()
-				text(0, 15, fmt.Sprintf("%04d", points))
+				text(0, 16, fmt.Sprintf("%04d", points))
 				text(0, 29, fmt.Sprintf("%02d", lives))
 			}
 			if !hold(0, 100) {
@@ -100,15 +117,28 @@ func TestBernadete(t *testing.T) {
 			score(0, 3)
 			if route == "retry" {
 				for lives := 2; lives >= 0; lives-- {
+					hearts(3)
 					hold(input.ButtonRight, 36)
-					jump(1)
+					jump()
 					if lives == 0 {
 						// All three jumps over the same berry should produce one cue.
 						checkBernadeteMusic(t, rom, controls, workspace.Sound, 1, "Berry Lane")
 					}
 					score(100, lives+1)
-					hold(input.ButtonRight, 64)
-					wait(25)
+					// The first spike takes one heart per contact. Recoil
+					// moves her 30 pixels left. Let the blink wear off.
+					hold(input.ButtonRight, 36)
+					wait(10)
+					hearts(2)
+					pose(8, 104, 132)
+					wait(65)
+					hold(input.ButtonRight, 15)
+					wait(75)
+					hearts(1)
+					score(100, lives+1)
+					hold(input.ButtonRight, 15)
+					wait(53)
+					hearts(0)
 					score(100, lives)
 					if lives > 0 {
 						panel("TRY AGAIN!")
@@ -121,6 +151,7 @@ func TestBernadete(t *testing.T) {
 				}
 				act(100)
 				panel("BERNADETE'S ADVENTURES")
+				hearts(3)
 				score(0, 3)
 				return
 			}
@@ -146,9 +177,9 @@ func TestBernadete(t *testing.T) {
 					walk(pos)
 					if route == "berries" {
 						if phase >= 3 && j == 1 {
-							jump(highJump)
+							doubleJump()
 						} else {
-							jump(1)
+							jump()
 						}
 						points += 100
 						score(points, 3+points/1000)
@@ -167,41 +198,79 @@ func TestBernadete(t *testing.T) {
 					switch phase {
 					case 2:
 						panel("THE CAGE KEEPER")
-						act(54)
+						act(14)
+						if route == "arena" {
+							walk(484)
+							hold(input.Button1, 1)
+							// The keeper catches a late leftward jump. Holding
+							// left still sends Bernadete up and to the right.
+							hold(input.ButtonLeft, 12)
+							hearts(2)
+							pose(20, 56, 120)
+							hold(input.ButtonLeft, 50)
+							wait(32)
+							pose(12, 8, 144)
+							hold(input.ButtonRight, 167)
+							wait(5)
+							pose(0, 240, 144)
+							hearts(1)
+							return
+						}
+						// Jump onto the right platform. Sample both arcs of
+						// each double jump and the single jump from center.
+						walk(552)
 						hold(input.Button1, 1)
-						wait(65)
+						walk(600)
+						checkKeeper := func(after, center, height int) {
+							t.Helper()
+							wait(after)
+							pose(44, center-8, 144-height)
+							text(1, 27, "0/3")
+						}
+						checkKeeper(17, 16, 0)
+						pose(0, 160, 112)
+						checkKeeper(14, 72, 32)
+						checkKeeper(6, 96, 24)
+						checkKeeper(15, 156, 60)
+						checkKeeper(21, 240, 0)
+						checkKeeper(28, 128, 0)
+						checkKeeper(14, 72, 32)
+						checkKeeper(14, 16, 0)
+						checkKeeper(56, 240, 0)
+						wait(4)
+						hold(input.Button1, 1)
+						checkKeeper(9, 184, 32)
+						checkKeeper(6, 160, 24)
+						checkKeeper(15, 100, 60)
+						checkKeeper(21, 16, 0)
+						checkKeeper(56, 240, 1) // First breath.
+						wait(19)
+						hearts(3)
 						if route == "miss" {
 							// Miss beside the keeper, press on the ground,
 							// drop too low and jump without attacking.
-							walk(480)
+							walk(652)
 							leap()
-							act(18)
-							walk(464)
-							act(4)
+							act(16)
+							walk(672)
+							act(3)
 							hold(input.Button1, 2)
-							act(12)
+							act(10)
 							hold(input.Button1, 1)
 							wait(35)
 							text(1, 27, "0/3")
-							// Let the window expire. Drop over the moving
-							// keeper and hold 2 into the next opening.
-							wait(12)
-							walk(544)
-							leap()
-							hold(input.Button2, 54)
-							wait(4)
+							// The opening expires. Drop on the moving keeper
+							// and hold the action button through his attack.
+							hold(input.Button1, 5)
+							hold(input.Button2, 65)
 							text(1, 27, "0/3")
-							walk(464)
-							leap()
-							act(14)
-							act(7) // Repeated input during the bounce.
-							text(1, 27, "1/3")
-							wait(130)
+							wait(390)
 							panel("TRY AGAIN!")
 							score(1000, 3)
 							return
 						}
-						walk(464)
+						walk(672)
+						wait(4)
 					case 5:
 						panel("THE NORTH WIND")
 						act(8)
@@ -222,20 +291,32 @@ func TestBernadete(t *testing.T) {
 						text(1, 27, fmt.Sprintf("%d/3", hit-1))
 						leap()
 						act(2)
-						checkSeatedDrop(t, m, workspace, x-432-8, 106)
+						pose(252, x-432-8, 106)
 						text(1, 27, fmt.Sprintf("%d/3", hit-1))
 						wait(12)
 						text(1, 27, fmt.Sprintf("%d/3", hit))
 						score(points, 3+points/1000)
+						hearts(3)
 						if hit == 3 {
 							break
 						}
 						// Each new opening needs another successful dodge.
 						switch phase {
 						case 2:
-							wait(102)
+							wait(2)
+							if bernadetePose(m, workspace, 44, 232, 146) {
+								t.Fatal("keeper did not blink on impact")
+							}
+							wait(4)
+							pose(44, 232, 146)
+							act(15) // A second press on the bounce cannot score.
 							hold(input.Button1, 1)
-							wait(45)
+							walk(600)
+							wait(205)
+							hold(input.Button1, 1)
+							wait(126)
+							walk(672)
+							wait(4)
 						case 5:
 							wait(24)
 							walk(488)
@@ -253,7 +334,7 @@ func TestBernadete(t *testing.T) {
 					rewards := []string{"YOU WON SPRING BOOTS!", "YOU WON A ROPE!", "YOU WON INVISIBILITY!"}
 					panel(rewards[phase/3])
 					if phase == 2 {
-						text(9, 2, "HOLD 1 FOR 0.4S TO JUMP HIGH")
+						text(9, 2, "PRESS AGAIN TO DOUBLE JUMP!")
 					}
 					act(35)
 					if phase == 8 {
@@ -262,8 +343,9 @@ func TestBernadete(t *testing.T) {
 				}
 				if phase == 4 || phase == 5 {
 					walk(626)
-					jump(highJump)
-					hold(input.Button1, highJump)
+					doubleJump()
+					leap()
+					hold(input.Button1, 1)
 				}
 				if phase == 6 || phase == 7 {
 					walk(610)
@@ -272,23 +354,29 @@ func TestBernadete(t *testing.T) {
 				}
 				walk(662)
 				if route == "boots" && phase == 2 {
-					// Neither a tap nor a press interrupted one tick early
-					// can reach the cage, even if pressed again in midair.
-					jump(1)
+					// Holding, or pressing one tick early and holding
+					// through the crest, must leave the cage out of reach.
+					hold(input.Button1, 56)
 					act(35)
-					text(1, 2, "HOLD 1 TO LEAP. 2 OPENS CAGE")
-					hold(input.Button1, highJump-1)
-					wait(1)
-					hold(input.Button1, 40)
+					text(1, 3, "DOUBLE JUMP! 2 OPENS CAGE")
+					hold(input.Button1, 1)
+					wait(10)
+					hold(input.Button1, 45)
 					act(35)
-					text(1, 2, "HOLD 1 TO LEAP. 2 OPENS CAGE")
+					text(1, 3, "DOUBLE JUMP! 2 OPENS CAGE")
 					score(1000, 4)
-				}
-				if phase == 2 || phase == 3 {
-					jump(highJump)
+					hold(input.Button1, 1)
+					wait(11)
+					hold(input.Button1, 1)
+					wait(13)
+					hold(input.Button1, 1) // No third jump.
+					wait(29)
+					pose(12, 190, 80)
+				} else if phase == 2 || phase == 3 {
+					doubleJump()
 				}
 				if phase == 4 || phase == 5 {
-					wait(47 - highJump)
+					wait(30)
 				}
 				wait(6)
 				switch phase {
@@ -353,14 +441,12 @@ func TestBernadete(t *testing.T) {
 	}
 }
 
-// Check the opaque pixels of all four seated tiles during descent.
-// The background and boss differ between arenas.
-func checkSeatedDrop(t *testing.T, m *emulator.Machine, workspace testWorkspace, left, top int) {
-	t.Helper()
+// Compare opaque pixels of the four editable tiles with the rendered pose.
+func bernadetePose(m *emulator.Machine, workspace testWorkspace, first, left, top int) bool {
 	frame := m.CompletedFrame()
 	for y := range 16 {
 		for x := range 16 {
-			pattern := workspace.Tiles.Tiles[252+y/8*2+x/8]
+			pattern := workspace.Tiles.Tiles[first+y/8*2+x/8]
 			index := pattern[y%8*8+x%8]
 			if index == 0 {
 				continue
@@ -369,10 +455,11 @@ func checkSeatedDrop(t *testing.T, m *emulator.Machine, workspace testWorkspace,
 			want := [3]byte{(color & 3) * 85, (color >> 2 & 3) * 85, (color >> 4 & 3) * 85}
 			offset := ((top+y)*int(frame.Width) + left + x) * 3
 			if got := [3]byte(frame.Pixels[offset : offset+3]); got != want {
-				t.Fatalf("seated drop at frame %d, pixel (%d,%d) = %v, want %v", m.FrameNumber(), x, y, got, want)
+				return false
 			}
 		}
 	}
+	return true
 }
 
 // Replay the controller script on the cartridge bus with one ready VBlank

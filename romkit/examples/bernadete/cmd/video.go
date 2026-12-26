@@ -48,12 +48,19 @@ const (
 )
 
 func score() {
+	for i := uint8(0); i < fullHearts; i++ {
+		if i < hearts {
+			sms.SetBackgroundTile(0, 6+i, heart)
+		} else {
+			sms.SetBackgroundTile(0, 6+i, 80)
+		}
+	}
 	if lifeItem {
-		sms.SetBackgroundTile(0, 28, heart)
+		sms.SetBackgroundTile(0, 28, 91) // Plus by the life count.
 	}
 
-	sms.SetBackgroundTile(0, 15, digit+uint16(thousands))
-	sms.SetBackgroundTile(0, 16, digit+uint16(hundreds))
+	sms.SetBackgroundTile(0, 16, digit+uint16(thousands))
+	sms.SetBackgroundTile(0, 17, digit+uint16(hundreds))
 	if lives == 10 {
 		sms.SetBackgroundTile(0, 29, digit+1)
 		sms.SetBackgroundTile(0, 30, digit)
@@ -81,7 +88,7 @@ func backdrop() {
 	musicFrame()
 	sms.SetSpriteCount(0)
 	sms.SetHorizontalScroll(0, true, true)
-	if phase < farm {
+	if phase < farm && (!fighting || phase != yard) {
 		sms.StageTilemap(Garden)
 	} else if phase < loadingDock {
 		sms.StageTilemap(Orchard)
@@ -107,13 +114,27 @@ func backdrop() {
 	sms.SetBackgroundTile(0, 4, digit+1+uint16(n))
 }
 
+// The arena scrolls the orchard by the same amount as the yard.
+// Wrap the world positions into the background's 32 tile columns.
+func branch(col, row uint8) {
+	for i := uint8(0); i < branchWidth/8; i++ {
+		sms.SetBackgroundTile(row, (col+i)&31, platform)
+	}
+}
+
 func scene() {
 	backdrop()
 	nextX = 320
 	column = 8
-	for camera >= nextX {
+	for !fighting && camera >= nextX {
 		prepareColumn()
 		putColumn()
+	}
+	if fighting && phase == yard {
+		musicFrame()
+		branch(leftBranch/8, 16)
+		branch(centerBranch/8, 12)
+		branch(rightBranch/8, 16)
 	}
 	if fighting && phase == treetop {
 		for j := uint8(28); j < 32; j++ {
@@ -129,7 +150,6 @@ func scene() {
 	line(1, hint)
 	heldAction = sms.Button2Pressed()
 	heldJump = sms.Button1Pressed()
-	boostIn = 0
 	draw()
 	sms.ShowDisplay()
 }
@@ -214,6 +234,25 @@ func actor(slot, px, py, pattern uint8) {
 	sms.SetSprite(slot+3, px+8, py+8, pattern+3)
 }
 
+func hideActor(slot uint8) {
+	sms.HideSprite(slot)
+	sms.HideSprite(slot+1)
+	sms.HideSprite(slot+2)
+	sms.HideSprite(slot+3)
+}
+
+func drawPlayer(px, py, pose uint8) {
+	// Only rewrite the lost heart on the damage frame.
+	if recovery == recoveryTicks {
+		sms.SetBackgroundTile(0, 6+hearts, 80)
+	}
+	if recovery&4 != 0 {
+		hideActor(0)
+	} else {
+		actor(0, px, py, pose)
+	}
+}
+
 // Zero is hidden by the left mask. Cull in world coordinates before
 // reducing positions to bytes so objects cannot wrap to the opposite edge.
 func project(at uint16) uint8 {
@@ -271,7 +310,9 @@ func drawBoss(px, py, pose uint8) {
 	left := uint8(attackX-camera) - 8
 	top := ground - targetHeight()
 	foe := uint8(keeperPose)
-	if phase == treetop {
+	if phase == yard {
+		top = top - keeperHeight
+	} else if phase == treetop {
 		foe = gust
 		if opening == 0 && impact == 0 {
 			top = 104
@@ -292,8 +333,12 @@ func drawBoss(px, py, pose uint8) {
 	sms.WaitVBlank()
 	sms.SetHorizontalScroll(0-uint8(camera), true, true)
 	sms.SetBackgroundTile(1, 27, digit+uint16(hits))
-	actor(0, px, py, pose)
-	actor(4, left, top, foe)
+	drawPlayer(px, py, pose)
+	if phase == yard && (impact&4 != 0 || stagger&4 != 0) {
+		hideActor(4)
+	} else {
+		actor(4, left, top, foe)
+	}
 	if opening > 0 && !dropping {
 		actor(8, left, bubble, hitPrompt)
 		sms.SetSpriteCount(12)
@@ -311,7 +356,6 @@ func drawBoss(px, py, pose uint8) {
 }
 
 func draw() {
-	prepareColumn()
 	px := uint8(x-camera) - 8
 	py := ground - 16 - height
 	pose := uint8(0)
@@ -334,6 +378,7 @@ func draw() {
 		drawBoss(px, py, pose)
 		return
 	}
+	prepareColumn()
 	animalTicks++
 	obj := animal(target[phase], animalTicks)
 	at := uint16(672)
@@ -359,7 +404,7 @@ func draw() {
 	sms.WaitVBlank()
 	sms.SetHorizontalScroll(0-uint8(camera), true, true)
 	putColumn()
-	actor(0, px, py, pose)
+	drawPlayer(px, py, pose)
 	sms.SetSprite(4, b0, 120, strawberry)
 	sms.SetSprite(5, b1, middleY, strawberry)
 	sms.SetSprite(6, b2, 120, strawberry)
