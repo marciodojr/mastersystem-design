@@ -10,6 +10,7 @@ A Go emulator and development kit for the North American NTSC Sega Master System
 
 - [User manual](docs/user-manual.md) for setup, ROM playback, controls, and troubleshooting.
 - [Workspace guide](docs/guides/smsengine-workspace.md) to copy an example, edit it, and build and play your ROM.
+- [Bernadete's Adventures](romkit/examples/bernadete/README.md) for a nine-phase side-scroller with an editable game and three animal rescues.
 - [ROM development kit reference](romkit/README.md) for command-line builds, assets, and the Go ROM API.
 
 ## Contribute

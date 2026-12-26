@@ -2,7 +2,7 @@
 
 This index links to the versioned roadmaps. Each versioned file is the authoritative source for its milestone statuses, dependencies, checklists, and evidence.
 
-[Grimoires game design and progress across releases](games/grimoires/game-design.md#progress-across-releases)
+[Bernadete's Adventures game design](games/bernadete/game-design.md) · [Grimoires game design and progress across releases](games/grimoires/game-design.md#progress-across-releases)
 
 ## Versions
 
@@ -29,6 +29,7 @@ This index links to the versioned roadmaps. Each versioned file is the authorita
 - [v1.20.0 — Grimoires and the unanswered bell](roadmaps/v1.20.0.md) covers milestones 124–132. See the [release notes](releases/v1.20.0.md). The [two-spell prototype](milestones/124-two-spells.md), [bellringer encounter](milestones/125-bellringer.md), [Wind page](milestones/126-wind-page.md), [moth crossing](milestones/127-wind-moths.md), [possession at the curtain](milestones/128-lady-at-curtain.md), [first miniboss fight](milestones/129-drive-out-the-demon.md), [mural reveal](milestones/130-wind-mural.md) and [two-toll reply](milestones/131-answer-the-bell.md) are complete. The [homeward playtest](milestones/132-homeward-journey.md) is in progress. Revealing the mural opens a passage to the bell and bellringer in the winter ruins. Players were unsure what the bell was for. The Wind page, lady and bellringer now explain the signal. An unaided playtest of the revised clues is still open.
 - [v1.21.0 — Grimoires and the names beneath the ivy](roadmaps/v1.21.0.md) covers milestones 133–138. See the [release notes](releases/v1.21.0.md). The [third-page prototype](milestones/133-third-page-budget.md) is complete. The [village scribe](milestones/134-scribe.md) now identifies the names after Light reveals Velis. The [Fire page](milestones/135-fire.md) lights the winter city brazier. The [bramble guard](milestones/136-bramble-guard.md) now patrols the forest detour. The [choice at the gate](milestones/137-names.md) is playable. The roadmap closed after players confirmed they understood Fire. See the [route comparison and retest limits](milestones/138-journey.md).
 - [v1.22.0 — Sprites workspace review](roadmaps/v1.22.0.md) covers milestones 139–146, all complete. All [123 controls](milestones/sprites-control-checklist.md) passed scripted checks. See the [playable pickup verification](reviews/sprites/146-playable-pickup/workflow.md) and [release notes](releases/v1.22.0.md).
+- [v1.23.0 — Bernadete's Adventures](roadmaps/v1.23.0.md) covers milestones 147–153. Milestones 147–152 are complete. [Play all nine phases](../romkit/examples/bernadete/README.md) or read the [three rescue replays](milestones/147-153-bernadete.md#three-rescues). Milestone 153 awaits an unaided playtest.
 
 ## Future release proposals
 

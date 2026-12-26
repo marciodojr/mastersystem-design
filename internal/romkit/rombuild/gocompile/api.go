@@ -19,8 +19,9 @@ type Asset struct {
 
 type linkedAsset struct {
 	Asset
-	label     int
-	directory []byte
+	label        int
+	directory    []byte
+	trackAddress int
 }
 
 type operation struct {
@@ -59,15 +60,18 @@ func (c *compiler) registerSMS(banked bool) (*types.Package, []operation) {
 		pkg.Scope().Insert(symbol)
 		frame := &function{label: c.label(), temps: temps}
 		c.functions[symbol] = frame
-		c.order = append(c.order, frame)
 		operations = append(operations, operation{symbol: symbol, frame: frame, emit: emit, psg: psg})
 	}
 	add("FillScreen", c.fillScreen, 0, false, nil, u8)
 	add("WaitVBlank", c.waitVBlank, 0, false, nil)
+	add("SetHorizontalScroll", c.setHorizontalScroll, 0, false, nil, u8, boolean, boolean)
+	add("SetVerticalScroll", c.setVerticalScroll, 0, false, nil, u8)
+	add("ScrollHeader", c.scrollHeader, headerBytes, false, nil, u8, u8)
+	add("SetNameTile", func() { c.setBackgroundTile(28) }, 0, false, nil, u8, u8, u16)
 	add("UploadTile", c.uploadTile, 2, false, nil, u16, named["Tiles"], u16)
 	add("UploadPalette", c.uploadPalette, 0, false, nil, named["Palette"])
 	add("SetBackgroundColor", c.setBackgroundColor, 0, false, nil, u8, u8)
-	add("SetBackgroundTile", c.setBackgroundTile, 0, false, nil, u8, u8, u16)
+	add("SetBackgroundTile", func() { c.setBackgroundTile(24) }, 0, false, nil, u8, u8, u16)
 	add("UpPressed", func() { c.buttonPressed(controllerPortA, 0x01) }, 0, false, boolean)
 	add("DownPressed", func() { c.buttonPressed(controllerPortA, 0x02) }, 0, false, boolean)
 	add("LeftPressed", func() { c.buttonPressed(controllerPortA, 0x04) }, 0, false, boolean)
@@ -87,6 +91,7 @@ func (c *compiler) registerSMS(banked bool) (*types.Package, []operation) {
 	add("LowerMapTile", c.lowerMapTile, 2, false, nil, u8, u8, named["Tilemap"])
 	add("UploadSpritePalette", c.uploadSpritePalette, 0, false, nil, named["Palette"])
 	add("SetSprite", c.setSprite, 0, false, nil, u8, u8, u8, u8)
+	add("SetSpriteRowY", c.setSpriteRowY, 0, false, nil, u8, u8, u8)
 	add("HideSprite", c.hideSprite, 0, false, nil, u8)
 	add("SetSpriteCount", c.setSpriteCount, 0, false, nil, u8)
 	add("EnvironmentFlags", c.environmentFlags, 0, false, u16, named["Environment"], u16)

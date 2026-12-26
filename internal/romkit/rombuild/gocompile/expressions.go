@@ -330,11 +330,15 @@ func (b *body) functionCall(expr *ast.CallExpr) error {
 			if !ok {
 				return b.errorf(argument.Pos(), "expected a named manifest asset")
 			}
-			label, ok := b.assets[b.info.Uses[name]]
+			asset, ok := b.assets[b.info.Uses[name]]
 			if !ok {
 				return b.errorf(argument.Pos(), "expected a named manifest asset")
 			}
-			b.branch(loadHL, label)
+			if asset.trackAddress != 0 {
+				b.word(loadHL, asset.trackAddress)
+			} else {
+				b.branch(loadHL, asset.label)
+			}
 		} else if err := b.expression(argument); err != nil {
 			return err
 		}
