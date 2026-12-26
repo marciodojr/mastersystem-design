@@ -4,6 +4,43 @@
 
 The example runs from the prologue to the reunion. Milestones 147–152 have scripted evidence below. The remaining work for 153 is an unaided playtest.
 
+## Three rescues
+
+These results cover the [animated animals](../games/bernadete/art/README.md) and [three-hit bosses](../games/bernadete/game-design.md#bosses-and-rewards). The sections on the [first cartridge](#cartridge-and-opening) and [music](#music-and-pickup-playback) below preserve the measurements and shorter routes from earlier builds.
+
+Tested from `4f521bda064415881466b215bd195a6edc45a4d88e9bd1a9804163913fdb4aa5` with the changes to the example's Go sources, captions, poses and workspace. Two clean copies built with Go 1.27.4 on Linux and the desktop workspace under Xvfb with `EGL_PLATFORM=x11` produced the same image.
+
+| Measurement | With animation and boss counters |
+|---|---|
+| Cartridge | 65,536 bytes, Sega mapper, kit checksum `ee84` |
+| Full SHA-256 | `7d322f2d0961be53c45ca8bb4ef854154c87e196e899bda9406762f4c7d939b8` |
+| Fixed ROM | 12,102 bytes of code, 11,266 resident asset bytes, 20 directory bytes, 9,364 free |
+| Switched ROM | 3,707 and 12,518 bytes free in banks 2 and 3 |
+| Static RAM and stack | 3,866 bytes of 4,096 static, 128 bytes of checked stack |
+| Graphics | 252 patterns, 28 groups on a 6 × 42 sheet, five two-pose loops and up to 12 sprite slots in combat |
+
+SMS Engine and Genesis Plus GX v1.7.4 20221128 ran the same image with the US NTSC Master System II profile, BIOS and overscan disabled in GX. The GX title captures at 100 and 200 matched across reset. Of 232 gameplay checkpoints, 192 matched at the same frame and 40 matched one frame later in SMS Engine after palette normalization. The latter include moving sparks, the bobbing prompt and the reunion. For the two scoring routes we waited one extra frame in SMS Engine to compare the final animation.
+
+| Route | Same frame | One later | Reunion frame | Score | Lives |
+|---|---:|---:|---:|---:|---:|
+| Nine goals without berries | 60 | 13 | 7,179 | 4,500 | 7 |
+| All 27 strawberries | 59 | 14 | 8,691 | 7,200 | 10 |
+| Garden round trip, two boss losses and sensor alarm | 73 | 13 | 9,364 | 4,500 | 4 |
+
+In the all-berry run the on-screen counter advanced at the following sampled frames. The score and lives stayed fixed through each fight.
+
+| Boss | Opening | Hit 1 | Hit 2 | Hit 3 | Reward panel |
+|---|---|---:|---:|---:|---|
+| Keeper | Charge ends on the left | 2,203 | 2,349 | 2,495 | Boots at 2,533 |
+| North wind | Cloud drops after sheltering | 4,970 | 5,115 | 5,260 | Rope at 5,298 |
+| Sorter | Second crate clears the belt | 7,944 | 8,203 | 8,462 | Cloak at 8,500 |
+
+The dog was free at 2,817. Feeding appeared at 5,536 before the basket reached Uncle at 5,673. The cats were safe at 6,384 and 8,654. On the recovery route, the keeper and wind returned after a lost life. The alarm at 8,738 left the cloak available on retry at 9,188. The game returned to the title at 9,466.
+
+The `miss` controller test tried the keeper from too far away, let the opening expire and held an early press through the next opening. The counter stayed at zero. A fresh press followed by another during the sparks counted once. Missing the next jump led to Retry. In both scoring runs the test compared four 16 × 16 crops of the reunion. Each changed after 16 frames and returned to its initial image after 32. The desktop Sprites editor showed both poses in all five sequences.
+
+The timed port trace described under [camera and score](#camera-and-score) measured the latest display-enabled VDP data writes at 13,523, 13,509 and 13,521 T-states for the three routes respectively. The music and pickup comparison passed on the extended routes.
+
 ## Cartridge and opening
 
 The first build used the local v1.23.0 branch from `58dca949a4ed4a870f9084f4154c0be2ec4c83e1f13d4e7e46fcbbaa661690cb` plus the Bernadete workspace and horizontal scroll operation. Go 1.27.4 on Linux built identical images from two independent copies. The workspace and CLI produced the same bytes. The table records that build before the [soundtrack update](#music-and-pickup-playback). The original artwork, music and pickup effect have [library snapshots](../../romkit/library/README.md). No external ROM or game assets were used.
@@ -36,7 +73,7 @@ An initial version calculated sprite positions during VBlank and ran past the wr
 
 **149.** In the direct run, the key brought the score from 500 to 1,000 and lives from three to four. With all berries, the dog rescue moved the score from 1,900 to 2,400 and lives from four to five. The retry test jumped at the same berry on three attempts. Only the first jump scored and played the chime. The count fell to zero, Game Over appeared and a fresh press restored zero points and three lives.
 
-## Three rescues
+## First rescue replays
 
 SMS Engine and Genesis Plus GX v1.7.4 20221128 ran the same image with the US NTSC Master System II profile, BIOS and overscan disabled in GX. All 175 selected checkpoints matched after palette normalization. They are sampled frames, distinct from the moving comparison above.
 
@@ -79,8 +116,8 @@ go test -count=1 -v ./internal/romkit/rombuild -run '^TestBernadete$' > "$work/r
 check=.agents/skills/validate-rom/scripts/check.py
 direct=$(sed -n 's/^.*score 4500, route //p' "$work/routes.log")
 berries=$(sed -n 's/^.*score 7200, route //p' "$work/routes.log")
-python3 "$check" --banked --expect-kib 64 "$work/game.sms" --out "$work/direct" --route "$direct" --capture 100 1124 5899
-python3 "$check" --banked --expect-kib 64 "$work/game.sms" --out "$work/berries" --route "$berries" --capture 100 2430 7411
+python3 "$check" --banked --expect-kib 64 "$work/game.sms" --out "$work/direct" --route "$direct" --capture 100 1124 7179
+python3 "$check" --banked --expect-kib 64 "$work/game.sms" --out "$work/berries" --route "$berries" --capture 100 2817 8691
 SMS_REPLAY_DIR="$work" go test -count=1 -v ./internal/romkit/rombuild -run '^TestReplayGXRoute$'
 ```
 

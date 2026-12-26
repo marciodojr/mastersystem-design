@@ -42,8 +42,7 @@ var hints = [9]uint16{firstHint, secondHint, yardHint, farmHint, treeHint, henHi
 var goals = [9]uint16{firstGoal, secondGoal, dogGoal, grainGoal, forkGoal, henGoal, catGoal, searchGoal, finalGoal}
 var hint uint16
 var attackX uint16
-var waves uint8
-var fighting, waitingSwitch, fedHen, firstCatSafe bool
+var fighting, fedHen, firstCatSafe bool
 var sensor bool
 
 func main() {
@@ -99,7 +98,6 @@ func startPhase() {
 	invisible = false
 	sensor = false
 	fighting = false
-	waitingSwitch = false
 	attackX = 0
 	hint = hints[phase]
 	if phase == yard && hasBoots {
@@ -177,6 +175,18 @@ func floorHeight() uint8 {
 	return 0
 }
 
+func follow() {
+	if fighting {
+		camera = arenaCamera
+	} else if x < 112 {
+		camera = 0
+	} else if x > 576 {
+		camera = 464
+	} else {
+		camera = x - 112
+	}
+}
+
 func move(jump bool) {
 	walking = false
 	if sms.LeftPressed() && x > 16 {
@@ -188,28 +198,19 @@ func move(jump bool) {
 		facingLeft = false
 		walking = true
 	}
-	if fighting && x < 464 {
-		x = 464
+	if fighting && x < 480 {
+		x = 480
 	}
-	if fighting && x > 544 {
-		x = 544
+	if fighting && x > 592 {
+		x = 592
 	}
 	if sensor && !invisible && x < 544 {
 		x = 544
 	}
-	if waitingSwitch && x > 592 {
-		x = 592
-	}
 	if phase == sortingFloor && !invisible && x > 624 {
 		x = 624
 	}
-	if x < 112 {
-		camera = 0
-	} else if x > 576 {
-		camera = 464
-	} else {
-		camera = x - 112
-	}
+	follow()
 
 	// Each speed lasts four ticks. Ordinary jumps peak at 40 pixels,
 	// spring boots at 84. Pass through branches on the way up.
@@ -338,51 +339,101 @@ func step() bool {
 	return false
 }
 
-func challenge(name, advice, prompt uint16, icon uint8) {
-	sms.StartMusic(BossTheme)
-	panel(name, advice, prompt, icon)
+// Each attack must finish before the boss exposes a target. Hitting it
+// consumes that opening. Letting the timer expire repeats the attack.
+const (
+	arenaCamera = 432
+	chargeEnd   = 464
+	calmWind    = 552
+	stopSwitch  = 600
+)
+
+var waves, hits, opening, impact uint8
+
+func attack() {
+	attackX = 672
+	waves = 0
 }
 
-// A phase's boss stays defeated until a new game. Only unresolved
-// encounters reset after a collision.
-func boss(action bool) bool {
-	if waitingSwitch {
-		if action && x >= 572 {
-			waitingSwitch = false
-			hasCloak = true
-			sensor = true
-			playArea()
-			panel(cloak, hide, beamHint, cloakPose)
-			hint = hide
-			scene()
-			return true
-		}
-		return false
+func challenge(name, advice, prompt, instruction uint16, icon uint8) {
+	sms.StartMusic(BossTheme)
+	panel(name, advice, prompt, icon)
+	hint = instruction
+	fighting = true
+	camera = arenaCamera
+	hits = 0
+	opening = 0
+	impact = 0
+	attack()
+	scene()
+}
+
+func reward() {
+	fighting = false
+	follow()
+	playArea()
+	if phase == yard {
+		hasBoots = true
+		hint = jumpHigh
+		panel(boots, jumpHigh, yardHint, 8)
+	} else if phase == treetop {
+		hasRope = true
+		hint = feed
+		panel(rope, feed, henHint, climbingPose)
+	} else {
+		hasCloak = true
+		sensor = true
+		hint = hide
+		panel(cloak, hide, beamHint, cloakPose)
 	}
+	scene()
+}
+
+// Return true when a panel or recovery has already redrawn the scene.
+func boss(action bool) bool {
 	if !fighting {
 		if x < 544 {
 			return false
 		}
 		if phase == yard && !hasBoots {
-			challenge(keeper, leap, fightHint, keeperPose)
-			hint = fightHint
+			challenge(keeper, leap, counter, fightHint, keeperPose)
 		} else if phase == treetop && !hasRope {
-			challenge(wind, shelter, windHint, gust)
-			hint = windHint
+			challenge(wind, shelter, counter, windHint, gust)
 		} else if phase == sortingFloor && !hasCloak {
-			challenge(sorter, crates, stop, machine)
-			hint = sortHint
+			challenge(sorter, crates, switchHint, sortHint, machine)
 		} else {
 			return false
 		}
-		fighting = true
-		waves = 0
-		attackX = 680
-		scene()
 		return true
 	}
+	if impact > 0 {
+		impact--
+		if impact == 0 {
+			if hits == 3 {
+				reward()
+				return true
+			}
+			attack()
+		}
+		return false
+	}
+	if opening > 0 {
+		if action && height == 0 && x+24 >= attackX && x <= attackX+24 {
+			hits++
+			opening = 0
+			impact = 18
+		} else {
+			opening--
+			if opening == 0 {
+				attack()
+			}
+		}
+		return false
+	}
+
 	attackX = attackX - 2
 	if phase == treetop {
+		// Only the leaves on the left protect Bernadete from the gust.
 		if attackX > 544 {
 			return false
 		}
@@ -390,34 +441,29 @@ func boss(action bool) bool {
 			hurt()
 			return true
 		}
-		hasRope = true
-		hint = feed
-		playArea()
-		panel(rope, feed, henHint, climbingPose)
+		attackX = calmWind
 	} else {
 		if x+12 >= attackX && x <= attackX+12 && height < 14 {
 			hurt()
 			return true
 		}
-		if attackX+16 >= x {
-			return false
-		}
 		if phase == yard {
-			hasBoots = true
-			hint = jumpHigh
-			playArea()
-			panel(boots, jumpHigh, yardHint, 8)
-		} else {
-			waves++
-			if waves < 2 {
-				attackX = 680
+			if attackX > chargeEnd {
 				return false
 			}
-			waitingSwitch = true
-			hint = switchHint
+		} else {
+			// Both crates must leave the belt before the switch opens.
+			if attackX > 448 {
+				return false
+			}
+			waves++
+			if waves < 2 {
+				attackX = 672
+				return false
+			}
+			attackX = stopSwitch
 		}
 	}
-	fighting = false
-	scene()
-	return true
+	opening = 150
+	return false
 }

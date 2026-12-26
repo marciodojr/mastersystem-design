@@ -43,7 +43,7 @@ func TestBernadete(t *testing.T) {
 	if len(rom) != 65536 || !bytes.Equal(rom, build()) {
 		t.Fatal("expected identical 64 KiB cartridges")
 	}
-	for _, route := range []string{"retry", "direct", "berries"} {
+	for _, route := range []string{"retry", "miss", "direct", "berries"} {
 		t.Run(route, func(t *testing.T) {
 			if testing.Short() && route != "retry" {
 				t.Skip("full game replay")
@@ -163,28 +163,76 @@ func TestBernadete(t *testing.T) {
 						panel("THE CAGE KEEPER")
 						act(54)
 						hold(input.Button1, 1)
-						wait(76)
-						panel("YOU WON SPRING BOOTS!")
-						act(35)
+						wait(65)
+						if route == "miss" {
+							// Too far away, then too late. Hold the early
+							// press through the next opening without a hit.
+							act(6)
+							walk(488)
+							wait(118)
+							act(57)
+							hold(input.Button1, 1)
+							hold(input.Button2, 50)
+							wait(3)
+							text(1, 27, "0/3")
+							act(8)
+							act(8)
+							text(1, 27, "1/3")
+							wait(125)
+							panel("TRY AGAIN!")
+							score(1000, 3)
+							return
+						}
+						walk(488)
 					case 5:
 						panel("THE NORTH WIND")
-						act(10)
+						act(8)
 						walk(488)
-						wait(70)
-						panel("YOU WON A ROPE!")
-						act(35)
+						wait(45)
+						walk(552)
 					case 8:
 						panel("THE RUNAWAY SORTER")
 						act(54)
 						hold(input.Button1, 1)
-						wait(76)
+						wait(111)
 						hold(input.Button1, 1)
-						wait(51)
+						wait(65)
 						walk(588)
-						act(35)
-						panel("YOU WON INVISIBILITY!")
-						act(35)
-						act(35)
+					}
+					for hit := 1; hit <= 3; hit++ {
+						wait(4)
+						text(1, 27, fmt.Sprintf("%d/3", hit-1))
+						act(6)
+						text(1, 27, fmt.Sprintf("%d/3", hit))
+						score(points, 3+points/1000)
+						if hit == 3 {
+							break
+						}
+						// Each new opening needs another successful dodge.
+						switch phase {
+						case 2:
+							wait(88)
+							hold(input.Button1, 1)
+							wait(45)
+						case 5:
+							wait(24)
+							walk(488)
+							wait(45)
+							walk(552)
+						case 8:
+							wait(42)
+							hold(input.Button1, 1)
+							wait(111)
+							hold(input.Button1, 1)
+							wait(92)
+						}
+					}
+					wait(38)
+					rewards := []string{"YOU WON SPRING BOOTS!", "YOU WON A ROPE!", "YOU WON INVISIBILITY!"}
+					panel(rewards[phase/3])
+					act(35)
+					if phase == 8 {
+						act(35) // use the cloak
 					}
 				}
 				if phase == 4 || phase == 5 {
@@ -233,6 +281,29 @@ func TestBernadete(t *testing.T) {
 				"Branch Hop", "Stand Fast", "Branch Hop",
 				"Soft Paws", "Stand Fast", "Soft Paws", "Home Again")
 			t.Logf("frame %d, score %d, route %s", m.FrameNumber(), points, script.String())
+			// The reunion is stationary. All four animals must change
+			// pose in 16 frames and return to their first pose in 32.
+			pets := func() [4][]byte {
+				frame := m.CompletedFrame()
+				var crops [4][]byte
+				for i, at := range [][2]int{{40, 144}, {68, 144}, {178, 112}, {206, 112}} {
+					for row := range 16 {
+						start := 3 * ((at[1]+row)*int(frame.Width) + at[0])
+						crops[i] = append(crops[i], frame.Pixels[start:start+48]...)
+					}
+				}
+				return crops
+			}
+			first := pets()
+			wait(16)
+			second := pets()
+			wait(16)
+			third := pets()
+			for i, name := range []string{"dog", "chicken", "ginger cat", "grey cat"} {
+				if bytes.Equal(first[i], second[i]) || !bytes.Equal(first[i], third[i]) {
+					t.Errorf("%s did not loop through two poses", name)
+				}
+			}
 			act(100)
 			panel("BERNADETE'S ADVENTURES")
 			score(0, 3)

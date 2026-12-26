@@ -10,7 +10,7 @@ Bernadete's mother escapes the big city by bus. In a small town she finds a home
 
 The opening panels show Mother with the bus, then with a cradle. A third panel shows Bernadete beside Grandpa. His request for bandages starts the first playable phase in the garden.
 
-After the last rescue the family gathers outside the house. Two cats sit in the windows. The final score stays visible until the player chooses to play again.
+After the last rescue the family gathers outside the house. The puppy wags its tail, the hen flaps and the kittens wave and stretch in the windows. The final score stays visible until the player chooses to play again. [Cover and animated poses](art/README.md)
 
 ## Nine phases
 
@@ -30,11 +30,11 @@ Each part has three scrolling phases. The third ends in a boss encounter and a h
 
 ## Bosses and rewards
 
-Each encounter has a visible warning, a safe response and a clear sign that the threat has passed.
+Each boss needs **three hits**. The arena holds the camera still so Bernadete can see the whole attack. After the attack, a bouncing **2** marks the vulnerable target for 150 frames. A fresh press of Button 2 counts only on the ground within 24 pixels of the target. A successful hit closes the opening immediately, advances the counter and shows sparks for 18 frames. An expired opening repeats the attack and keeps earlier hits. Losing a life clears the current fight's hits. Equipment survives retries.
 
-- **The cage keeper** rushes along the yard. Leap over his charge and let him run past. His defeat earns spring boots. Higher jumps work automatically, starting with the ledge under the cage.
-- **The north wind** sweeps across the orchard. Run left and shelter by the leaves while the gust passes. When the wind dies down, Bernadete earns a rope. Lower the chicken in a basket, then use the rope at marked hooks in the warehouse.
-- **The runaway sorter** sends crates down the belt. Dodge the crates and reach the stop switch. Stopping the machine earns an invisibility cloak. Use it to slip past the last light beam without sounding the alarm. The second cat is on the other side.
+- **The cage keeper** rushes across the yard. Leap over him and follow him to the left. Hit him while he catches his breath. Three charges and counters earn spring boots. Higher jumps work automatically, starting with the ledge under the cage.
+- **The north wind** sweeps across the orchard. Take shelter under the leaves on the left. When the cloud drops, run right to hit it and then return to shelter. The third hit earns a rope for lowering the chicken and climbing at warehouse hooks.
+- **The runaway sorter** sends crates down the belt in pairs. Jump over both, then hit the exposed switch on the right. After three hits the machine stops and Bernadete earns the cloak. Turn invisible to slip past the sensor and reach the second cat.
 
 ## Two-button controls
 
@@ -42,7 +42,7 @@ Each encounter has a visible warning, a safe response and a clear sign that the 
 |---|---|
 | Left and Right | Walk, turn back for a berry or line up a jump. The camera follows Bernadete and stops at each end of the phase. |
 | Button 1 (Z) | Jump from a surface. Release and press again for the next jump. |
-| Button 2 (X) | Follow the prompt at a person, goal, hook or sensor. Advance one story panel per press. |
+| Button 2 (X) | Counter a vulnerable boss or follow the prompt at a person, goal, hook or sensor. Advance one story panel per press. |
 
 Use a different pose for jumping, hanging and hiding. Keep Bernadete's outline visible to the player while she is invisible to the sensor. Show the phase, score and remaining lives above the moving scenery. Use shape and motion as well as color to signal danger.
 

@@ -27,6 +27,7 @@ const (
 	grain         = 68
 	sensorLight   = 72
 	treetopMarker = 77
+	spark         = 78
 	grandpaPose   = 186
 	unclePose     = 190
 	mother        = 194
@@ -41,6 +42,8 @@ const (
 	gear          = 223
 	tether        = 224
 	basket        = 225
+	cageWag       = 244
+	hitPrompt     = 248
 )
 
 func score() {
@@ -192,8 +195,11 @@ func panel(a, b, c uint16, icon uint8) {
 	musicFrame()
 	sms.ShowDisplay()
 	released := false
+	ticks := uint8(0)
 	for {
 		musicFrame()
+		ticks++
+		animatePanel(a == ending, icon, ticks)
 		if !sms.Button2Pressed() {
 			released = true
 		} else if released {
@@ -228,6 +234,86 @@ func berry(i uint8) uint8 {
 	return project(berryX[i])
 }
 
+// Each animal has two four-tile poses on Strawberry Lane. Match the
+// 16-tick holds in the project's Sprites editor.
+func animal(pattern, ticks uint8) uint8 {
+	if ticks&16 != 0 {
+		if pattern >= dog && pattern <= greyCat {
+			return pattern + 200
+		}
+		if pattern == cage {
+			return cageWag
+		}
+	}
+	return pattern
+}
+
+var animalTicks uint8
+
+// Stagger the four reunion poses so only one sprite group changes in
+// any VBlank. Each animal still alternates every 16 frames.
+func animatePanel(final bool, icon, ticks uint8) {
+	if final {
+		if ticks&15 == 0 {
+			actor(0, 40, 144, animal(dog, ticks))
+		} else if ticks&15 == 4 {
+			actor(4, 68, 144, animal(hen, ticks))
+		} else if ticks&15 == 8 {
+			actor(16, 178, 112, animal(gingerCat, ticks))
+		} else if ticks&15 == 12 {
+			actor(20, 206, 112, animal(greyCat, ticks))
+		}
+	} else if ticks&15 == 0 && icon >= dog && icon <= greyCat {
+		actor(4, 136, 144, animal(icon, ticks))
+	}
+}
+
+// The arena has a fixed camera and its own sprite list. During a
+// counterattack the prompt gives way to a short burst of sparks.
+func drawBoss(px, py, pose uint8) {
+	left := uint8(attackX-camera) - 8
+	top := uint8(144)
+	foe := uint8(keeperPose)
+	if phase == treetop {
+		foe = gust
+		top = 126
+		if opening == 0 && impact == 0 {
+			top = 104
+		}
+	} else if phase == sortingFloor {
+		foe = machine
+		if opening == 0 && impact == 0 {
+			foe = crate
+		}
+	}
+	bubble := top - 20
+	if opening&8 != 0 {
+		bubble = top - 24
+	}
+	if impact > 0 {
+		top = top - 6
+	}
+	sms.WaitVBlank()
+	sms.SetHorizontalScroll(0-uint8(camera), true, true)
+	sms.SetBackgroundTile(1, 27, digit+uint16(hits))
+	actor(0, px, py, pose)
+	actor(4, left, top, foe)
+	if opening > 0 {
+		actor(8, left, bubble, hitPrompt)
+		sms.SetSpriteCount(12)
+	} else if impact > 0 {
+		sms.SetSprite(8, left-6, top-32+impact, spark)
+		sms.SetSprite(9, left+14, top-36+impact, spark)
+		sms.SetSpriteCount(10)
+	} else if foe == crate {
+		actor(8, 160, 120, machine)
+		sms.SetSpriteCount(12)
+	} else {
+		sms.SetSpriteCount(8)
+	}
+	sms.StepAudio()
+}
+
 func draw() {
 	prepareColumn()
 	px := uint8(x-camera) - 8
@@ -244,25 +330,15 @@ func draw() {
 	if invisible {
 		pose = cloakPose
 	}
-	obj := target[phase]
+	if fighting {
+		drawBoss(px, py, pose)
+		return
+	}
+	animalTicks++
+	obj := animal(target[phase], animalTicks)
 	at := uint16(672)
 	top := ground - 16 - ledge[phase]
-	if fighting {
-		at = attackX
-		obj = keeperPose
-		if phase == treetop {
-			obj = gust
-			top = 104
-		} else if phase == sortingFloor {
-			obj = crate
-			top = 144
-		} else {
-			top = 144
-		}
-	} else if waitingSwitch {
-		obj = machine
-		at = 600
-	} else if sensor && !invisible {
+	if sensor && !invisible {
 		obj = sensorLight
 		at = 632
 	}
@@ -304,8 +380,10 @@ func draw() {
 func freeDog() {
 	// Grandpa waits below as the dog comes out of the open cage.
 	for py := uint8(80); py < 144; py = py + 2 {
+		animalTicks++
+		pose := animal(dog, animalTicks)
 		sms.WaitVBlank()
-		actor(9, 212, py, dog)
+		actor(9, 212, py, pose)
 		actor(13, 228, 144, grandpaPose)
 		sms.SetSpriteCount(17)
 		sms.StepAudio()
@@ -327,8 +405,10 @@ func climbing() {
 
 func lowerBasket() {
 	for py := uint8(32); py < 144; py = py + 2 {
+		animalTicks++
+		pose := animal(hen, animalTicks)
 		sms.WaitVBlank()
-		actor(9, 200, py, hen)
+		actor(9, 200, py, pose)
 		sms.SetSprite(17, 200, py+14, basket)
 		sms.SetSprite(18, 208, py+14, basket)
 		actor(13, 224, 144, unclePose)

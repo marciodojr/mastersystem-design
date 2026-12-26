@@ -1,5 +1,7 @@
 # Bernadete's Adventures
 
+![Bernadete runs down the lane with the bandaged puppy, a flying hen and two kittens.](../../../docs/games/bernadete/art/cover.png)
+
 Grandpa hears a dog barking in a locked yard. Bernadete sets out for bandages and a key. By the time she comes home, she has helped her uncle bring down a hungry chicken and found two abandoned cats in the warehouse.
 
 This is a short side-scroller for one player. The editable project includes three maps, nine phases, original pixel art, five music loops and a pickup sound. [Game design](../../../docs/games/bernadete/game-design.md) · [Roadmap](../../../docs/roadmaps/v1.23.0.md) · [Replay results](../../../docs/milestones/147-153-bernadete.md)
@@ -21,7 +23,7 @@ Open **Emulator**, choose **Build** (the hammer) and then **Play**. Rebuild afte
 |---|---|---|
 | Left or Right | ← or → | Walk. Keep moving during a jump to clear an obstacle. |
 | Button 1 | Z | Jump. Release before jumping again. |
-| Button 2 | X | Advance one panel, take an item, use equipment or help an animal. |
+| Button 2 | X | Advance one panel, counter a boss, take an item, use equipment or help an animal. |
 
 Press **X** three times, pausing for each story panel, to start in the garden. Jump straight up under a strawberry. Run and jump a little before the yellow spike. At the far end, stand beside the bandages and press **X**.
 
@@ -29,11 +31,13 @@ Start with three lives. Strawberries give **100 points** each. Each phase goal g
 
 ## Rescue guide
 
+**Land three hits on each boss.** Dodge the attack, then look for a bouncing **2** above the target. Stand beside it on the ground and tap **X**. Sparks and the **HIT** counter confirm the hit. Each opening lasts about 2½ seconds and accepts one hit. Release **X** between hits. If you miss, dodge again. Losing a life resets that fight.
+
 | Part | First two phases | Third phase and boss |
 |---|---|---|
-| Grandpa's dog | Take the bandages and recover the key. | Wait until the keeper is close, then jump over him. Your spring boots now jump higher automatically. Land beside the cage and press **X** to free and treat the dog with Grandpa. |
-| Uncle's chicken | Jump for grain. In the orchard, land on the low branch, then jump right to the high one. | When the north wind appears, run left to the leaves and stay there until it passes. Climb to the chicken. Press **X** to feed her, advance the message, then press **X** again to lower the basket on the new rope. |
-| Warehouse cats | Stand under the yellow hook and press **X** to climb. Rescue the first cat, then follow the second meow to the rafters. | Jump over two crates. Stand by the sorter and press **X** to stop it. After the reward panel, press **X** to turn invisible before walking through the beam. Press **X** by the second cat. |
+| Grandpa's dog | Take the bandages and recover the key. | Jump over each charge. Follow the keeper left and hit him when he stops. After the third hit, use the spring boots to jump up to the cage. Press **X** to free and treat the dog with Grandpa. |
+| Uncle's chicken | Jump for grain. Land on the low branch, then jump right to the high one. | Run left under the leaves before each gust. When the cloud drops, run right to hit it. After earning the rope, climb to the chicken. Press **X** to feed her, advance the message, then press **X** again to lower the basket. |
+| Warehouse cats | Stand under the yellow hook and press **X** to climb. Rescue the first cat, then follow the second meow to the rafters. | Jump over both crates in each pair. Hit the sorter's switch when it opens. After the third hit and the reward panel, press **X** to turn invisible before walking through the beam. Press **X** by the second cat. |
 
 The nine goals alone earn 4,500 points. Collect all 27 strawberries to finish with 7,200. Progress lasts for the current run.
 
@@ -54,6 +58,10 @@ Try **Berry Lane** with **Tone 2** soloed to hear the melody. Turn solo off to h
 In [cmd/main.go](cmd/main.go), `playArea` starts a theme on entry to a part and brings it back after a boss. `award` plays the same cue for berries and goals. [cmd/video.go](cmd/video.go) advances the mixer during scrolling, dialogue and rescue animations. Game Over falls silent until you press **X**.
 
 ## Edit the example
+
+![The puppy wags, the hen flaps and the kittens wave and stretch beside Bernadete.](../../../docs/games/bernadete/art/friends.gif)
+
+In **Sprites → Animations**, preview **Puppy wag**, **Wing flap**, **Ginger paw**, **Grey stretch** or **Caged puppy**. Each uses two poses held for 16 ticks each. The ROM reads the same artwork from **Strawberry Lane**. Its timing is set separately in `animal` in [cmd/video.go](cmd/video.go). [Artwork and pattern guide](../../../docs/games/bernadete/art/README.md)
 
 1. In **Tiles**, open **Strawberry Lane**. Zoom in on the plain blue sky tile, pattern 150, in the fifth column of the 26th row of the sheet. Use the pencil and white in the **Little town** palette to add one dot.
 2. Save the copy, reopen it, build and play. The dot repeats across the sky because the garden reuses that tile. The original example stays unchanged.
