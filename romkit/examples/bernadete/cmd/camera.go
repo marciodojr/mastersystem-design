@@ -5,6 +5,7 @@ package main
 import "github.com/marciodojr/mastersystem-design/romkit/sms"
 
 var launch, lift uint8
+var secondRise bool
 
 // The half-tile position borrows unused art for the current scene.
 // Each group lists 96 slots on the Strawberry Lane sheet. Keep the
@@ -80,22 +81,21 @@ func prepareView() bool {
 	return sms.PrepareHeader(Art, 256, 292)
 }
 
-// Follow height above takeoff. Take a two-pixel step at a time.
+// A full single jump rises 40 pixels. Only follow the second ascent,
+// taking one two-pixel step at 56, 64 and 72 pixels above takeoff.
 func followJump(support uint8) {
-	above := uint8(0)
-	// A one-way platform can be level with her feet on the way up.
-	if height > launch && (rise > 0 || height > support) {
-		above = height - launch
-		if rise == 0 && support > launch {
-			above = height - support
-		}
+	if !secondRise && lift == 0 {
+		return
 	}
-	// Hold at the crest and never chase an edge on the way down.
-	if above > lift+lift+8 && lift < 24 && fall == 0 {
-		lift = lift + 2
-	} else if lift > 0 && (above < lift+lift+4 || fall >= 12) {
-		// A fast double-jump descent needs all twelve steps to settle
-		// before touchdown, even while she is still high above the roof.
+	clearance := lift + lift
+	next := launch + 56 + clearance + clearance
+	if secondRise {
+		if height >= next && lift < 6 {
+			lift = lift + 2
+		}
+	} else if height <= next-12 || height <= support+clearance {
+		// Return four pixels below each threshold. Allow room to
+		// settle sooner when a high platform breaks the fall.
 		lift = lift - 2
 	}
 }

@@ -16,11 +16,21 @@ The `arena`, `miss` and `boots` tests passed in SMS Engine. Using the first 5,56
 
 ### Jump camera
 
-The [camera](../../romkit/examples/bernadete/cmd/camera.go) waits through the first eight pixels of ascent and then follows Bernadete in two-pixel steps. The view rises 16 pixels on a full jump and up to 24 on a double jump. It starts down early on a fast fall so the view settles by touchdown on the wide roof gap. Score and hint changes can refresh while the camera moves. The [renderer](../../romkit/examples/bernadete/cmd/video.go) applies the same offset to platforms, hazards, actors and pickups.
+The [camera](../../romkit/examples/bernadete/cmd/camera.go) stays level for ordinary jumps, low double jumps and recoil. It measures height above the original takeoff point and follows only the second ascent. At 56, 64 and 72 pixels, the view rises by two pixels. It returns at 68, 60 and 52 pixels, or earlier near a high landing. The [renderer](../../romkit/examples/bernadete/cmd/video.go) moves the scene and sprites together while keeping the status rows fixed.
 
 The [Go ROM kit](../rom-development/20-go-rom-contract.md) builds intermediate positions for the two fixed status rows. The game uses patterns 292–447 and borrows 36 slots from offscreen art. The extra four-pixel position uses 96 more slots selected per area. Two blanked frames restore those graphics when changing phases. The [kit test](../../internal/romkit/rombuild/go_assets_test.go) checks both cache layouts and changes to status cells during a pan.
 
-#### Two-pixel camera
+#### High double jumps
+
+With the camera changes on `16f719ec0fddda31bdcc2695257ca80d74d403e76c96a6654f93091467e31e40`, two clean Go 1.27.4 CLI builds and the desktop editor under Linux Xvfb with `EGL_PLATFORM=x11` produced identical 262,144-byte images. SHA-256 is `ae83c3f81ad9983e37ab86e61f48c17d9f06c7e28c984eb8b2f84f7f1986ee74` and the kit checksum is `2286`. The linker reported 31,100 code bytes, 810 resident asset bytes, a 30-byte directory, 812 fixed bytes free, 5,210 static RAM bytes and a 188-byte stack budget.
+
+All 12 [game replays](../../internal/romkit/rombuild/bernadete_test.go) passed. The [garden jump](#repeat-the-stationary-jump) left the skyline, spikes and status rows in place through takeoff, the 40-pixel crest and landing. In `boots`, pressing again 30 frames after takeoff produced a 48-pixel jump with no camera movement. Pressing again after 12 frames cleared the cage ledge. The scenery moved through 0, 2, 4, 6, 4, 2 and 0 pixels. The two status rows stayed fixed.
+
+Genesis Plus GX v1.7.4 20221128 used US NTSC Master System II settings with BIOS and overscan disabled. The title matched across reset. The skyline stayed level on frames 302–342. On the [direct route](#reproduce-the-two-scoring-routes), capture frames 5,400–5,457 to see the camera lift at 5,422, 5,425 and 5,428 and settle at 5,442. Check frames 12,376–12,434 for the wide roof jump and 12,655 for the chimney. The direct and all-berry routes finished on frames 15,242 and 16,754 at 4,500 and 7,200 points. The latest display-enabled writes to the name and sprite tables were 15,233, 15,239 and 15,233 T-states into the 15,732-T-state blanking interval on the direct, all-berry and roof retry routes.
+
+Of 309 palette-normalized samples, 126 matched SMS Engine directly and 169 matched one frame later. The other 14 were the same blank phase transitions as in the previous build. GX showed dark blue and SMS Engine showed black at the aligned transitions. Physical hardware remains untested.
+
+#### Previous two-pixel camera
 
 With the changes on `8a3e51bd6f60eb1e271ce2c071956afe5fbed6ae4ee7167a1395e9ad56ccfbfd`, two clean Go 1.27.4 CLI builds and Build & Play under Linux Xvfb with `EGL_PLATFORM=x11` produced identical 262,144-byte cartridges. The linker reported 31,140 code bytes, 810 resident asset bytes, a 30-byte directory, 772 fixed bytes free, 5,208 static RAM bytes including the 1,120-byte cache and a 188-byte stack budget. The kit checksum is `3734` and SHA-256 is `9e28b38027e8aa0eec8b4233d307d2d42437b9bbde85cf178c983eeb3cbcea39`.
 
@@ -33,7 +43,7 @@ All 12 game replays passed. The direct and all-berry routes reached the reunion 
 Build the [example](../../romkit/examples/bernadete/README.md) and run the following from the repository root.
 
 ```sh
-go test -count=1 ./internal/romkit/rombuild -run '^Test(GoPanHeader|Bernadete)$/^(camera|compact|two-pixel)$'
+go test -count=1 ./internal/romkit/rombuild -run '^Test(GoPanHeader|Bernadete)$/^(camera|boots|compact|two-pixel)$'
 work=$(mktemp -d)
 python3 .agents/skills/validate-rom/scripts/check.py --banked --expect-kib 256 \
   romkit/build/bernadete.sms --out "$work/jump" \

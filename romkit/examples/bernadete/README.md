@@ -35,7 +35,7 @@ Spikes, brambles and gears come in rows of three. Take off before the first tip 
 
 The bandages, cage key and grain each rise above Bernadete with sparkles. A fanfare plays as you earn 500 points. Five seconds after the pickup, the next phase starts automatically. Strawberries still score immediately and let you keep moving.
 
-The camera eases up as Bernadete jumps and back down as she lands, including in boss fights. A full jump raises the view two tiles. A double jump can raise it three. The hearts, score and hint stay fixed at the top.
+The view stays level on normal jumps, low double jumps and knockback. Only a high double jump lifts the view, by up to six pixels. The hearts, score and hint stay fixed at the top.
 
 Walk up the hills and ramps. Jump over boulders or land on top of them. Jump up through the low platform, then leap to the high one. The garden, orchard and warehouse interior each have two water crossings per phase. Take off near the bank and keep moving until you reach the far side.
 
@@ -97,7 +97,7 @@ In **Sprites → Animations**, preview **Puppy wag**, **Wing flap**, **Dock paw*
 2. Save the copy, reopen it, build and play. The dot repeats across the sky because the garden reuses that tile. The original example stays unchanged.
 3. In [cmd/main.go](cmd/main.go), change the first `thornA` position from 176 to 192. Rebuild. The first row of three spikes moves 16 pixels to the right. The renderer and collision check share the center coordinate.
 
-[cmd/camera.go](cmd/camera.go) measures height from the last takeoff and pans by one 8-pixel row at a time. The most it can lift the view is 24 pixels. On a pan, `sms.ScrollHeader` moves the status rows when the background wraps through the 28-row name table. The renderer adds the same offset to sprite positions, including the [chimney planks](cmd/roof.go). The collision tests still use world coordinates.
+[cmd/camera.go](cmd/camera.go) measures the second ascent from the original takeoff point. The view rises two pixels at each of 56, 64 and 72 pixels above takeoff. On descent, the camera retraces those steps four pixels below each threshold, or earlier when landing on a high ledge. `sms.PanHeader` keeps the two status rows in place. The renderer adds the same offset to every sprite, including the [chimney planks](cmd/roof.go). Collisions use world coordinates.
 
 The scrolling backgrounds are ordinary 32 × 24 maps. The garden, orchard and warehouse each reuse a map with different obstacles, heights and targets. The roof and chimney have their own maps. The `terrain` function draws the slopes, boulders, platforms and water. It shares positions with `landHeight` and `floorHeight` in the movement code. The keeper’s yard uses the orchard trees from the start of the phase. Its three platforms scroll into view as you approach. The `meet` function moves both sprites on this map. The story panels, conversations and equipment messages all use tile 183 for the beige lines above and below the text. On the map, `fillRows` draws both borders seven columns at a time. After the exchange, `clearDialogue` restores the scenery behind the text and borders. [cmd/video.go](cmd/video.go) offsets the background, fixes the top two rows and replaces cells at the hidden left edge as ledges enter. It uses the original pattern order to draw the poses, so keep those slots stable when editing art. [cmd/story.go](cmd/story.go) holds 28-character captions for the Go ROM subset.
 

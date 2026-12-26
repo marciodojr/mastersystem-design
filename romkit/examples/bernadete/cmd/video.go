@@ -163,6 +163,7 @@ func backdrop() {
 	sms.SetHorizontalScroll(0, true, true)
 	sms.ResetHeader()
 	launch = height
+	secondRise = false
 	lift = 0
 
 	if phase < yard {

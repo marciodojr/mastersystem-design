@@ -198,32 +198,22 @@ func TestBernadete(t *testing.T) {
 			text(1, 2, "BANDAGES")
 			score(0, 3)
 			if route == "camera" {
-				// Jump in place. Compare the entire status bar and a strip of
-				// scenery, then check a ground sprite against the same offset.
+				// Verify that the player reaches the crest while the scenery,
+				// status rows and spikes stay fixed through touchdown.
 				const stride = 256 * 3
 				header := bytes.Clone(m.CompletedFrame().Pixels[:16*stride])
 				hold(input.Button1, 1)
-				var motion []int
-				previous := 0
+				crest := false
 				for range 35 {
 					wait(1)
-					pixels := m.CompletedFrame().Pixels
-					if !bytes.Equal(pixels[:16*stride], header) {
-						t.Fatalf("jump moved the HUD at frame %d", m.FrameNumber())
+					if !bytes.Equal(m.CompletedFrame().Pixels[:16*stride], header) || !bytes.Equal(garden(), rooftops) {
+						t.Fatalf("single jump moved the scenery or HUD at frame %d", m.FrameNumber())
 					}
-					top := bytes.Index(pixels, rooftops)
-					lift := top/stride - 56
-					if top < 0 || top%stride != 0 || lift < 0 || lift > 16 {
-						t.Fatalf("garden offset %d at frame %d", lift, m.FrameNumber())
-					}
-					if lift != previous {
-						motion = append(motion, lift)
-						previous = lift
-					}
-					pose(65, 164, 154+lift)
+					pose(65, 164, 154)
+					crest = crest || bernadetePose(m, workspace, 8, 16, 104)
 				}
-				if !slices.Equal(motion, []int{2, 4, 6, 8, 10, 12, 14, 16, 14, 12, 10, 8, 6, 4, 2, 0}) {
-					t.Fatalf("jump camera offsets %v", motion)
+				if !crest {
+					t.Fatal("missed the top of the single jump")
 				}
 				pose(0, 16, 144)
 				return
@@ -373,7 +363,7 @@ func TestBernadete(t *testing.T) {
 					hold(input.ButtonRight, 18)
 					wait(10)
 					hearts(2)
-					pose(8, 104, 132+2)
+					pose(8, 104, 132)
 					wait(65)
 					hold(input.ButtonRight, 15)
 					wait(75)
@@ -524,11 +514,11 @@ func TestBernadete(t *testing.T) {
 							}
 						}
 						if i == 1 {
-							// At the crest the planks move down three tiles on
+							// At the crest the planks move down six pixels on
 							// screen while the counter stays in the header.
 							cross(to, 5)
-							pose(86, 112, 72+24)
-							pose(86, 160, 128+24)
+							pose(86, 112, 72+6)
+							pose(86, 160, 128+6)
 							text(1, 25, "01/10")
 							wait(77)
 						} else {
@@ -670,7 +660,7 @@ func TestBernadete(t *testing.T) {
 							wait(1)
 							hold(input.ButtonLeft, 8)
 							hearts(2)
-							pose(20, 108, 126+6)
+							pose(20, 108, 126)
 							hold(input.ButtonLeft, 90)
 							wait(15)
 							pose(12, 8, 144)
@@ -685,35 +675,35 @@ func TestBernadete(t *testing.T) {
 						walk(552)
 						hold(input.Button1, 1)
 						walk(600)
-						checkKeeper := func(after, center, height, lift int) {
+						checkKeeper := func(after, center, height int) {
 							t.Helper()
 							wait(after)
 							// The keeper follows the same slope as Bernadete.
 							height += max(0, min(16, center-120, 168-center))
-							pose(44, center-8, 144-height+lift)
+							pose(44, center-8, 144-height)
 							text(1, 27, "0/3")
 						}
 						// Check the midpoint and the very next frame so
 						// a four-pixel step every other frame cannot pass.
-						checkKeeper(17, 128, 0, 0)
-						checkKeeper(1, 126, 0, 0)
-						checkKeeper(55, 16, 0, 0)
+						checkKeeper(17, 128, 0)
+						checkKeeper(1, 126, 0)
+						checkKeeper(55, 16, 0)
 						pose(0, 160, 112)
-						checkKeeper(28, 72, 32, 0)
-						checkKeeper(12, 96, 24, 0)
-						checkKeeper(30, 156, 60, 0)
-						checkKeeper(42, 240, 0, 0)
-						checkKeeper(56, 128, 0, 0)
-						checkKeeper(28, 72, 32, 0)
-						checkKeeper(28, 16, 0, 0)
-						checkKeeper(112, 240, 0, 0)
+						checkKeeper(28, 72, 32)
+						checkKeeper(12, 96, 24)
+						checkKeeper(30, 156, 60)
+						checkKeeper(42, 240, 0)
+						checkKeeper(56, 128, 0)
+						checkKeeper(28, 72, 32)
+						checkKeeper(28, 16, 0)
+						checkKeeper(112, 240, 0)
 						wait(20)
 						hold(input.Button1, 1)
-						checkKeeper(7, 184, 32, 8)
-						checkKeeper(12, 160, 24, 16)
-						checkKeeper(30, 100, 60, 0)
-						checkKeeper(42, 16, 0, 0)
-						checkKeeper(112, 240, 1, 0) // First breath.
+						checkKeeper(7, 184, 32)
+						checkKeeper(12, 160, 24)
+						checkKeeper(30, 100, 60)
+						checkKeeper(42, 16, 0)
+						checkKeeper(112, 240, 1) // First breath.
 						pose(248, 232, 123)
 						wait(19)
 						hearts(3)
@@ -758,7 +748,7 @@ func TestBernadete(t *testing.T) {
 							leap()
 							leap()
 							act(2)
-							pose(252, 104, 66+24)
+							pose(252, 104, 66+6)
 							wait(15)
 							hearts(2)
 							text(1, 27, "0/3")
@@ -791,9 +781,9 @@ func TestBernadete(t *testing.T) {
 								wait(59)
 							}
 							for turn := range 6 {
-								left, direction, delay, frame, lift := 8, 1, 12, 214, 14
+								left, direction, delay, frame := 8, 1, 12, 214
 								if turn%2 == 1 {
-									left, direction, delay, frame, lift = 232, -1, 20, 212, 16
+									left, direction, delay, frame = 232, -1, 20, 212
 								}
 								pose(48, left, 136)
 								wait(8)
@@ -801,7 +791,7 @@ func TestBernadete(t *testing.T) {
 								wait(delay - 8)
 								hold(input.Button1, 1)
 								wait(36 - delay - 1)
-								pose(212, left+direction*144, 140+lift)
+								pose(212, left+direction*144, 140)
 								text(1, 27, fmt.Sprintf("%d/3", hit-1))
 								if turn < 5 {
 									wait(112 - 36)
@@ -822,7 +812,7 @@ func TestBernadete(t *testing.T) {
 						text(1, 27, fmt.Sprintf("%d/3", hit-1))
 						leap()
 						act(2)
-						pose(252, x-432-8, 106+16)
+						pose(252, x-432-8, 106)
 						text(1, 27, fmt.Sprintf("%d/3", hit-1))
 						wait(12)
 						text(1, 27, fmt.Sprintf("%d/3", hit))
@@ -835,11 +825,11 @@ func TestBernadete(t *testing.T) {
 						switch phase {
 						case 2:
 							wait(2)
-							if bernadetePose(m, workspace, 44, 232, 146+10) {
+							if bernadetePose(m, workspace, 44, 232, 146) {
 								t.Fatal("keeper did not blink on impact")
 							}
 							wait(4)
-							pose(44, 232, 146+12)
+							pose(44, 232, 146)
 							act(15) // A second press on the bounce cannot score.
 							hold(input.Button1, 1)
 							walk(600)
@@ -981,12 +971,43 @@ func TestBernadete(t *testing.T) {
 					act(35)
 					text(1, 3, "DOUBLE JUMP! 2 OPENS CAGE")
 					score(1000, 4)
-					hold(input.Button1, 1)
-					wait(11)
-					hold(input.Button1, 1)
-					wait(13)
-					hold(input.Button1, 1) // No third jump.
-					wait(29)
+					// The same takeoff can produce a low double jump or clear
+					// the cage. Track the clouds above the player's highest pose.
+					const stride = 256 * 3
+					start := m.CompletedFrame().Pixels
+					header := bytes.Clone(start[:16*stride])
+					clouds := bytes.Clone(start[24*stride : 64*stride])
+					checkJump := func(second, crestY int, want []int) {
+						t.Helper()
+						motion := []int{0}
+						crest := false
+						for tick := range second + 44 {
+							if tick == 0 || tick == second || tick == second+14 {
+								hold(input.Button1, 1) // A third press must not add height.
+							} else {
+								wait(1)
+							}
+							pixels := m.CompletedFrame().Pixels
+							top := bytes.Index(pixels, clouds)
+							if !bytes.Equal(pixels[:16*stride], header) || top < 0 || top%stride != 0 {
+								t.Fatalf("lost the HUD or clouds at frame %d", m.FrameNumber())
+							}
+							crest = crest || bernadetePose(m, workspace, 8, 190, crestY)
+							lift := top/stride - 24
+							if lift != motion[len(motion)-1] {
+								motion = append(motion, lift)
+							}
+						}
+						if !crest {
+							t.Fatalf("second press at %d never reached y=%d", second, crestY)
+						}
+						if !slices.Equal(motion, want) {
+							t.Fatalf("second press at %d moved the camera %v, want %v", second, motion, want)
+						}
+					}
+					checkJump(30, 144-48, []int{0})
+					pose(0, 190, 144)
+					checkJump(12, 144-76+6, []int{0, 2, 4, 6, 4, 2, 0})
 					pose(0, 190, 80)
 				} else if phase == 2 || phase == 3 {
 					doubleJump()

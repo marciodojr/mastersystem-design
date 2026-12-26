@@ -216,6 +216,7 @@ func hurt() {
 	sms.PlayCue(PlayerHit)
 	hearts--
 	recovery = recoveryTicks
+	secondRise = false
 	dropping = false
 	canDouble = false
 	rise = 8
@@ -444,6 +445,7 @@ func move(jump, left, right bool) {
 			canDouble = hasBoots
 			doubleIn = doubleDelay
 		} else if canDouble && doubleIn == 0 {
+			secondRise = true
 			canDouble = false
 			rise = jumpRiseTicks
 			fall = 0
@@ -472,6 +474,9 @@ func move(jump, left, right bool) {
 			fall = 0
 			canDouble = false
 		}
+	}
+	if rise == 0 {
+		secondRise = false
 	}
 }
 
