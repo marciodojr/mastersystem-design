@@ -198,24 +198,28 @@ func TestBernadete(t *testing.T) {
 			text(1, 2, "BANDAGES")
 			score(0, 3)
 			if route == "camera" {
-				// Verify that the player reaches the crest while the scenery,
-				// status rows and spikes stay fixed through touchdown.
-				const stride = 256 * 3
-				header := bytes.Clone(m.CompletedFrame().Pixels[:16*stride])
-				hold(input.Button1, 1)
-				crest := false
-				for range 35 {
-					wait(1)
-					if !bytes.Equal(m.CompletedFrame().Pixels[:16*stride], header) || !bytes.Equal(garden(), rooftops) {
-						t.Fatalf("single jump moved the scenery or HUD at frame %d", m.FrameNumber())
+				// Tapping and holding produce the same 32-frame arc. The last
+				// two ascent frames and first descent frame share the peak.
+				ascent := [...]int{0, 4, 8, 12, 16, 19, 22, 25, 28, 30, 32, 34, 36, 38, 39, 40, 40}
+				header := bytes.Clone(m.CompletedFrame().Pixels[:16*256*3])
+				for _, held := range []input.Button{0, input.Button1} {
+					hold(input.Button1, 1)
+					hold(held, 1) // The last grounded frame is still being displayed.
+					for tick := 1; tick <= 32; tick++ {
+						hold(held, 1)
+						if !bytes.Equal(m.CompletedFrame().Pixels[:len(header)], header) || !bytes.Equal(garden(), rooftops) {
+							t.Fatalf("single jump moved the scenery or HUD at frame %d", m.FrameNumber())
+						}
+						pose(65, 164, 154)
+						if tick == 32 {
+							pose(0, 16, 144)
+						} else {
+							pose(8, 16, 144-ascent[min(tick, 32-tick)])
+						}
 					}
-					pose(65, 164, 154)
-					crest = crest || bernadetePose(m, workspace, 8, 16, 104)
+					wait(3)
+					pose(0, 16, 144)
 				}
-				if !crest {
-					t.Fatal("missed the top of the single jump")
-				}
-				pose(0, 16, 144)
 				return
 			}
 			if route == "pickups" {
@@ -1009,7 +1013,14 @@ func TestBernadete(t *testing.T) {
 					pose(0, 190, 144)
 					checkJump(12, 144-76+6, []int{0, 2, 4, 6, 4, 2, 0})
 					pose(0, 190, 80)
-				} else if phase == 2 || phase == 3 {
+				} else if phase == 2 {
+					// Press again at the crest. Account for the six-pixel camera lift.
+					leap()
+					leap()
+					wait(2) // Let the second crest reach the completed frame.
+					pose(8, 190, 144-80+6)
+					wait(22)
+				} else if phase == 3 {
 					doubleJump()
 				}
 				if phase == 4 {

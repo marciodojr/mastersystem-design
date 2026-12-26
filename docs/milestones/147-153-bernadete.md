@@ -20,6 +20,16 @@ The [camera](../../romkit/examples/bernadete/cmd/camera.go) stays level for ordi
 
 The [Go ROM kit](../rom-development/20-go-rom-contract.md) builds intermediate positions for the two fixed status rows. The game uses patterns 292–447 and borrows 36 slots from offscreen art. The extra four-pixel position uses 96 more slots selected per area. Two blanked frames restore those graphics when changing phases. The [kit test](../../internal/romkit/rombuild/go_assets_test.go) checks both cache layouts and changes to status cells during a pan.
 
+#### Rounded jump peak
+
+The [player movement code](../../romkit/examples/bernadete/cmd/main.go) moves one pixel of ascent from frame 16 to frame 13 and mirrors the change on descent. The single jump reaches 40 pixels on frames 15–17 and returns to level ground on frame 32. Recoil, seated drops, bounces and boss movement keep their previous timing. The camera still follows only high double jumps.
+
+With these changes on `36e8b8a9f569f693d10d0eeaec7304405451bfbd3c7c92897cf4e167c1063cd8`, two Go 1.27.4 CLI builds and the desktop editor under Linux Xvfb with `EGL_PLATFORM=x11` produced identical 262,144-byte cartridges. SHA-256 is `44dd98c61f07a6ea0f5e32e6582adf174da7a9c1ba79ff5f4093a40b232fd7dc` and the kit checksum is `e228`. The linker reported 31,225 code bytes, 810 resident asset bytes, a 30-byte directory, 687 fixed bytes free, 5,212 static RAM bytes and a 188-byte stack budget.
+
+The `camera` test checks every frame of a tap and a held jump against the same path. In the [stationary jump](#repeat-the-stationary-jump), Genesis Plus GX v1.7.4 20221128 showed the peak on frames 318–320 and the landing on frame 335. The same poses appeared one frame later in SMS Engine. The garden and status rows stayed fixed. GX used US NTSC Master System II settings with BIOS and overscan disabled. The title matched across reset. Physical hardware remains untested.
+
+All 12 [game replays](../../internal/romkit/rombuild/bernadete_test.go) passed. The cage jump reached 80 pixels above takeoff with a six-pixel camera lift. Both [scoring routes](#reproduce-the-two-scoring-routes) finished on the same frames as before, at 4,500 points on frame 15,242 and 7,200 on frame 16,754. The latest display-enabled name and sprite table writes on the direct, all-berry and roof retry routes were 15,237, 15,230 and 15,237 T-states into the 15,732-T-state blanking interval.
+
 #### High double jumps
 
 With the camera changes on `16f719ec0fddda31bdcc2695257ca80d74d403e76c96a6654f93091467e31e40`, two clean Go 1.27.4 CLI builds and the desktop editor under Linux Xvfb with `EGL_PLATFORM=x11` produced identical 262,144-byte images. SHA-256 is `ae83c3f81ad9983e37ab86e61f48c17d9f06c7e28c984eb8b2f84f7f1986ee74` and the kit checksum is `2286`. The linker reported 31,100 code bytes, 810 resident asset bytes, a 30-byte directory, 812 fixed bytes free, 5,210 static RAM bytes and a 188-byte stack budget.

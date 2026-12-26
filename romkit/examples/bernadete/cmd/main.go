@@ -29,7 +29,7 @@ const (
 var phase uint8
 var x, camera uint16
 var height, rise, fall, doubleIn uint8
-var canDouble bool
+var canDouble, jumpArc bool
 var hearts uint8 = fullHearts
 var recovery uint8
 var facingLeft, walking, heldJump, heldAction, dropping bool
@@ -126,6 +126,7 @@ func startPhase() {
 	rise = 0
 	fall = 0
 	canDouble = false
+	jumpArc = false
 	recovery = 0
 	pickupStep = 0
 	impact = 0
@@ -217,6 +218,7 @@ func hurt() {
 	hearts--
 	recovery = recoveryTicks
 	secondRise = false
+	jumpArc = false
 	dropping = false
 	canDouble = false
 	rise = 8
@@ -441,6 +443,7 @@ func move(jump, left, right bool) {
 		if rise == 0 && height == support {
 			launch = height
 			rise = jumpRiseTicks
+			jumpArc = true
 			fall = 0
 			canDouble = hasBoots
 			doubleIn = doubleDelay
@@ -448,11 +451,12 @@ func move(jump, left, right bool) {
 			secondRise = true
 			canDouble = false
 			rise = jumpRiseTicks
+			jumpArc = true
 			fall = 0
 		}
 	}
 	if rise > 0 {
-		height = height + speed(rise)
+		height = height + jumpStep(rise)
 		rise--
 		if height >= 120 {
 			height = 120
@@ -463,7 +467,7 @@ func move(jump, left, right bool) {
 		if fall < 24 {
 			fall++
 		}
-		dy := speed(fall)
+		dy := jumpStep(fall)
 		if height <= dy {
 			height = 0
 		} else {
@@ -476,8 +480,25 @@ func move(jump, left, right bool) {
 		}
 	}
 	if rise == 0 {
+		if height == support {
+			jumpArc = false
+		}
 		secondRise = false
 	}
+}
+
+// Move the last pixel of ascent three frames earlier and mirror
+// that change on descent. Only player jumps use the rounded peak.
+func jumpStep(ticks uint8) uint8 {
+	if jumpArc {
+		if ticks == 1 {
+			return 0
+		}
+		if ticks == 4 {
+			return 2
+		}
+	}
+	return speed(ticks)
 }
 
 func speed(ticks uint8) uint8 {
@@ -596,6 +617,7 @@ func step() bool {
 		action = false
 		if impact == 0 {
 			dropping = true
+			jumpArc = false
 			rise = 0
 			canDouble = false
 		}

@@ -84,7 +84,7 @@ The keeper moves two pixels per frame during charges and jumps. A full crossing 
 | Button 1 (Z) | Press to jump. With spring boots, press again in midair to double jump. |
 | Button 2 (X) | Advance dialogue with each press. Press in midair for a seated drop. On a surface, follow the hint at a person, goal, hook or sensor. |
 
-A jump rises 40 pixels. Jumping again at the crest reaches 80 pixels from the ground. Landing restores the double jump. Holding the button never starts another jump.
+A jump rises 40 pixels and takes 32 frames to return to the same level. Bernadete eases into the peak and stays there for three frames. Tapping and holding give the same jump. Jumping again at the crest reaches 80 pixels from the ground. Landing restores the double jump. Holding the button never starts another jump.
 
 Frame every dialogue with the same beige lines above and below the text. Story panels have three centered lines. On the map, fit the borders to the number of lines and keep the score and current objective visible above them. Use the same borders for the spring boots and rope messages. Conversations and the reunion wait for a fresh press of Button 2 without showing a continue prompt.
 
