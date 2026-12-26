@@ -23,7 +23,7 @@ const (
 var phase uint8
 var x, camera uint16
 var height, rise, fall, boostIn uint8
-var facingLeft, walking, heldJump, heldAction bool
+var facingLeft, walking, heldJump, heldAction, dropping bool
 var hasBoots, hasRope, hasCloak, invisible bool
 var lives uint8 = 3
 var lifeItem bool
@@ -96,6 +96,7 @@ func startPhase() {
 	height = 0
 	rise = 0
 	fall = 0
+	dropping = false
 	facingLeft = false
 	invisible = false
 	sensor = false
@@ -189,22 +190,22 @@ func follow() {
 	}
 }
 
-func move(jump bool) {
+func move(jump, left, right bool) {
 	walking = false
-	if sms.LeftPressed() && x > 16 {
+	if left && x > 16 {
 		x = x - 2
 		facingLeft = true
 		walking = true
-	} else if sms.RightPressed() && x < endX {
+	} else if right && x < endX {
 		x = x + 2
 		facingLeft = false
 		walking = true
 	}
-	if fighting && x < 480 {
-		x = 480
+	if fighting && x < chargeEnd {
+		x = chargeEnd
 	}
-	if fighting && x > 592 {
-		x = 592
+	if fighting && x > stopSwitch {
+		x = stopSwitch
 	}
 	if sensor && !invisible && x < 544 {
 		x = 544
@@ -280,10 +281,28 @@ func speed(ticks uint8) uint8 {
 func near(at uint16) bool { return x+9 >= at && x <= at+9 }
 
 func step() bool {
+	// Sample directions alongside the buttons before processing a drop.
+	// The full boss sprite list leaves little time before the next frame.
 	one := sms.Button1Pressed()
 	two := sms.Button2Pressed()
+	left := sms.LeftPressed()
+	right := sms.RightPressed()
 	action := two && !heldAction
-	move(one)
+	before := height
+	// An airborne press commits to the seated drop. It can't also
+	// operate a hook, cloak or goal on the frame Bernadete lands.
+	if action && height > floorHeight() {
+		action = false
+		if impact == 0 {
+			dropping = true
+			rise = 0
+			boostIn = 0
+		}
+	}
+	move(one, left, right)
+	if dropping && height == floorHeight() {
+		dropping = false
+	}
 	heldJump = one
 	heldAction = two
 	if height < 7 && (near(thornA[phase]) || near(thornB[phase])) {
@@ -300,7 +319,7 @@ func step() bool {
 			award(1)
 		}
 	}
-	if boss(action) {
+	if boss(before) {
 		return false
 	}
 	if phase == sortingFloor && hasCloak && !invisible {
@@ -373,6 +392,7 @@ func challenge(name, advice, prompt, instruction uint16, icon uint8) {
 	panel(name, advice, prompt, icon)
 	hint = instruction
 	fighting = true
+	dropping = false
 	camera = arenaCamera
 	hits = 0
 	opening = 0
@@ -402,8 +422,16 @@ func reward() {
 	scene()
 }
 
+// Distance from the ground to the top of the vulnerable sprite.
+func targetHeight() uint8 {
+	if phase == treetop {
+		return 34
+	}
+	return 16
+}
+
 // Return true when a panel or recovery has already redrawn the scene.
-func boss(action bool) bool {
+func boss(before uint8) bool {
 	if !fighting {
 		if x < 544 {
 			return false
@@ -431,7 +459,14 @@ func boss(action bool) bool {
 		return false
 	}
 	if opening > 0 {
-		if action && height == 0 && x+24 >= attackX && x <= attackX+24 {
+		// Sweep the seat across the top edge so fast falls still hit.
+		// Side contact, ordinary jumps and drops from below miss.
+		top := targetHeight()
+		if dropping && before >= top && height <= top && height < before && near(attackX) {
+			height = top
+			dropping = false
+			fall = 0
+			rise = 9 // Bounce up for half of the 18-frame impact.
 			hits++
 			opening = 0
 			impact = 18

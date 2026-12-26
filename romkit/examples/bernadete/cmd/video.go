@@ -44,6 +44,7 @@ const (
 	basket        = 225
 	cageWag       = 244
 	hitPrompt     = 248
+	dropPose      = 252
 )
 
 func score() {
@@ -268,11 +269,10 @@ func animatePanel(final bool, icon, ticks uint8) {
 // counterattack the prompt gives way to a short burst of sparks.
 func drawBoss(px, py, pose uint8) {
 	left := uint8(attackX-camera) - 8
-	top := uint8(144)
+	top := ground - targetHeight()
 	foe := uint8(keeperPose)
 	if phase == treetop {
 		foe = gust
-		top = 126
 		if opening == 0 && impact == 0 {
 			top = 104
 		}
@@ -286,15 +286,15 @@ func drawBoss(px, py, pose uint8) {
 	if opening&8 != 0 {
 		bubble = top - 24
 	}
-	if impact > 0 {
-		top = top - 6
+	if impact > 0 && impact < 18 {
+		top = top + 2
 	}
 	sms.WaitVBlank()
 	sms.SetHorizontalScroll(0-uint8(camera), true, true)
 	sms.SetBackgroundTile(1, 27, digit+uint16(hits))
 	actor(0, px, py, pose)
 	actor(4, left, top, foe)
-	if opening > 0 {
+	if opening > 0 && !dropping {
 		actor(8, left, bubble, hitPrompt)
 		sms.SetSpriteCount(12)
 	} else if impact > 0 {
@@ -325,6 +325,10 @@ func draw() {
 	}
 	if invisible {
 		pose = cloakPose
+	}
+	// Keep the seated pose through contact and the start of the bounce.
+	if dropping || impact >= 16 {
+		pose = dropPose
 	}
 	if fighting {
 		drawBoss(px, py, pose)

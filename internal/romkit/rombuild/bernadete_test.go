@@ -64,6 +64,7 @@ func TestBernadete(t *testing.T) {
 			act := func(n int) { hold(input.Button2, 2); wait(n) }
 			const highJump = 24
 			jump := func(ticks int) { hold(input.Button1, ticks); wait(56 - ticks) }
+			leap := func() { hold(input.Button1, 1); wait(15) }
 			// Compare pixels from the completed frame, without reading game RAM.
 			text := func(row, col int, want string) {
 				t.Helper()
@@ -170,25 +171,37 @@ func TestBernadete(t *testing.T) {
 						hold(input.Button1, 1)
 						wait(65)
 						if route == "miss" {
-							// Too far away, then too late. Hold the early
-							// press through the next opening without a hit.
-							act(6)
-							walk(488)
-							wait(118)
-							act(57)
+							// Miss beside the keeper, press on the ground,
+							// drop too low and jump without attacking.
+							walk(480)
+							leap()
+							act(18)
+							walk(464)
+							act(4)
+							hold(input.Button1, 2)
+							act(12)
 							hold(input.Button1, 1)
-							hold(input.Button2, 50)
-							wait(3)
+							wait(35)
 							text(1, 27, "0/3")
-							act(8)
-							act(8)
+							// Let the window expire. Drop over the moving
+							// keeper and hold 2 into the next opening.
+							wait(12)
+							walk(544)
+							leap()
+							hold(input.Button2, 54)
+							wait(4)
+							text(1, 27, "0/3")
+							walk(464)
+							leap()
+							act(14)
+							act(7) // Repeated input during the bounce.
 							text(1, 27, "1/3")
-							wait(125)
+							wait(130)
 							panel("TRY AGAIN!")
 							score(1000, 3)
 							return
 						}
-						walk(488)
+						walk(464)
 					case 5:
 						panel("THE NORTH WIND")
 						act(8)
@@ -202,12 +215,16 @@ func TestBernadete(t *testing.T) {
 						wait(111)
 						hold(input.Button1, 1)
 						wait(65)
-						walk(588)
+						walk(600)
 					}
 					for hit := 1; hit <= 3; hit++ {
 						wait(4)
 						text(1, 27, fmt.Sprintf("%d/3", hit-1))
-						act(6)
+						leap()
+						act(2)
+						checkSeatedDrop(t, m, workspace, x-432-8, 106)
+						text(1, 27, fmt.Sprintf("%d/3", hit-1))
+						wait(12)
 						text(1, 27, fmt.Sprintf("%d/3", hit))
 						score(points, 3+points/1000)
 						if hit == 3 {
@@ -216,7 +233,7 @@ func TestBernadete(t *testing.T) {
 						// Each new opening needs another successful dodge.
 						switch phase {
 						case 2:
-							wait(88)
+							wait(102)
 							hold(input.Button1, 1)
 							wait(45)
 						case 5:
@@ -225,7 +242,7 @@ func TestBernadete(t *testing.T) {
 							wait(45)
 							walk(552)
 						case 8:
-							wait(42)
+							wait(34)
 							hold(input.Button1, 1)
 							wait(111)
 							hold(input.Button1, 1)
@@ -333,6 +350,28 @@ func TestBernadete(t *testing.T) {
 			panel("BERNADETE'S ADVENTURES")
 			score(0, 3)
 		})
+	}
+}
+
+// Check the opaque pixels of all four seated tiles during descent.
+// The background and boss differ between arenas.
+func checkSeatedDrop(t *testing.T, m *emulator.Machine, workspace testWorkspace, left, top int) {
+	t.Helper()
+	frame := m.CompletedFrame()
+	for y := range 16 {
+		for x := range 16 {
+			pattern := workspace.Tiles.Tiles[252+y/8*2+x/8]
+			index := pattern[y%8*8+x%8]
+			if index == 0 {
+				continue
+			}
+			color := workspace.Palettes[1][index]
+			want := [3]byte{(color & 3) * 85, (color >> 2 & 3) * 85, (color >> 4 & 3) * 85}
+			offset := ((top+y)*int(frame.Width) + left + x) * 3
+			if got := [3]byte(frame.Pixels[offset : offset+3]); got != want {
+				t.Fatalf("seated drop at frame %d, pixel (%d,%d) = %v, want %v", m.FrameNumber(), x, y, got, want)
+			}
+		}
 	}
 }
 

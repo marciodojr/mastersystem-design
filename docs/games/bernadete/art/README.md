@@ -22,6 +22,10 @@ Open a copy of the project and choose [Sprites → Animations](../../../guides/s
 | Loft stretch | 40 | 240 | The white kitten with a black ear and an orange flank patch stretches forward and closes its eyes. |
 | Caged puppy | 60 | 244 | The puppy moves behind stationary bars. |
 
-Each starting number identifies a group of four consecutive 8 × 8 patterns in **Tiles → Strawberry Lane**. The last group, starting at 248, is the bouncing Button 2 sign that marks an opening during a boss fight. The complete sheet has 252 patterns in 28 named groups and loose tiles.
-
 The [workspace](../../../../romkit/examples/bernadete/smsengine.json) stores the sequences for editor previews. The [cartridge renderer](../../../../romkit/examples/bernadete/cmd/video.go) selects patterns directly. When changing the timing, update both the preview and the ROM. The reunion staggers the poses by four ticks so only one animal needs new sprite data in a given vertical blank.
+
+Each starting number identifies a group of four consecutive 8 × 8 patterns in **Tiles → Strawberry Lane**. The complete sheet has 256 patterns in 29 named groups and loose tiles.
+
+## Seated drop
+
+The bouncing Button 2 sign at pattern 248 marks a vulnerable boss. Press Button 2 during a jump to switch to **Seated drop** at patterns 252–255. Bernadete faces forward with arms out and boots raised. The pose stays visible through contact and the start of the bounce. The last two rows of the sheet show the drop between the two leap poses, reusing their existing patterns.

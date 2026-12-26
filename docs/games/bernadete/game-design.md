@@ -30,11 +30,15 @@ Each part has three scrolling phases. The third ends in a boss encounter and a h
 
 ## Bosses and rewards
 
-Each boss needs **three hits**. The arena holds the camera still so Bernadete can see the whole attack. After the attack, a bouncing **2** marks the vulnerable target for 150 frames. A fresh press of Button 2 counts only on the ground within 24 pixels of the target. A successful hit closes the opening immediately, advances the counter and shows sparks for 18 frames. An expired opening repeats the attack and keeps earlier hits. Losing a life clears the current fight's hits. Equipment survives retries.
+Each boss needs **three hits**. The arena holds the camera still so Bernadete can see the whole attack. After the attack, a bouncing **2** marks the vulnerable target for 150 frames.
 
-- **The cage keeper** rushes across the yard. Leap over him and follow him to the left. Hit him while he catches his breath. Three charges and counters earn spring boots. Hold Button 1 from takeoff to reach the ledge under the cage.
-- **The north wind** sweeps across the orchard. Take shelter under the leaves on the left. When the cloud drops, run right to hit it and then return to shelter. The third hit earns a rope for lowering the chicken and climbing at warehouse hooks.
-- **The runaway sorter** sends crates down the belt in pairs. Jump over both, then hit the exposed switch on the right. After three hits the machine stops and Bernadete earns the cloak. Turn invisible to slip past the sensor and reach the second cat.
+Press Button 2 in midair to stop rising and drop in a seated pose. A hit counts when Bernadete descends across the top edge of a vulnerable target, with her center within nine pixels of its center. The keeper and switch are 16 pixels tall. The cloud floats with its top 34 pixels above the ground. An ordinary landing, side contact or a grounded press leaves the counter unchanged.
+
+A hit closes the opening immediately. Bernadete bounces as the counter advances and sparks fly for 18 frames. An expired opening repeats the attack and keeps earlier hits. Losing a life clears the current fight's hits. Equipment survives retries.
+
+- **The cage keeper** rushes across the yard. Leap over him and follow him to the left. Drop onto his head while he catches his breath. Three charges and counters earn spring boots. Hold Button 1 from takeoff to reach the ledge under the cage.
+- **The north wind** sweeps across the orchard. Take shelter under the leaves on the left. When the cloud settles, run right, jump above it and drop onto it. Return to shelter before the next gust. The third hit earns a rope for lowering the chicken and climbing at warehouse hooks.
+- **The runaway sorter** sends crates down the belt in pairs. Jump over both, then drop onto the exposed switch on the right. After three hits the machine stops and Bernadete earns the cloak. Turn invisible to slip past the sensor and reach the second cat.
 
 ## Two-button controls
 
@@ -42,7 +46,7 @@ Each boss needs **three hits**. The arena holds the camera still so Bernadete ca
 |---|---|
 | Left and Right | Walk, turn back for a berry or line up a jump. The camera follows Bernadete and stops at each end of the phase. |
 | Button 1 (Z) | Tap to jump. With spring boots, hold for about 0.4 seconds for extra height. Release and press again for the next jump. |
-| Button 2 (X) | Advance one dialogue panel per press. During play, counter a vulnerable boss or follow the hint at a person, goal, hook or sensor. |
+| Button 2 (X) | Advance one dialogue panel per press. Press in midair for a seated drop. On a surface, follow the hint at a person, goal, hook or sensor. |
 
 Every jump starts immediately. A tap rises 40 pixels. With the boots, holding through the crest triggers a second lift on the 24th consecutive gameplay tick. The full jump rises 84 pixels from the ground or 72 from a branch. Releasing early cancels the lift for that jump. Holding through landing never starts another jump.
 

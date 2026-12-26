@@ -21,8 +21,9 @@ type testManifest struct {
 
 type testWorkspace struct {
 	testManifest
-	Tiles tile.Project  `json:"tiles"`
-	Sound sound.Library `json:"sound"`
+	Tiles    tile.Project `json:"tiles"`
+	Palettes tile.PalettePair
+	Sound    sound.Library `json:"sound"`
 }
 
 func readExampleWorkspace(t *testing.T, dir string) testWorkspace {
@@ -31,11 +32,11 @@ func readExampleWorkspace(t *testing.T, dir string) testWorkspace {
 	if err != nil {
 		t.Fatal(err)
 	}
-	graphics, _, err := m.Graphics()
+	graphics, palettes, err := m.Graphics()
 	if err != nil {
 		t.Fatal(err)
 	}
-	workspace := testWorkspace{testManifest: testManifest{m.Version, m.Sources, m.Assets}, Tiles: graphics}
+	workspace := testWorkspace{testManifest: testManifest{m.Version, m.Sources, m.Assets}, Tiles: graphics, Palettes: palettes}
 	if m.Sound != nil {
 		workspace.Sound = *m.Sound
 	}

@@ -23,7 +23,7 @@ Open **Emulator**, choose **Build** (the hammer) and then **Play**. Rebuild afte
 |---|---|---|
 | Left or Right | ← or → | Walk. Keep moving during a jump to clear an obstacle. |
 | Button 1 | Z | Tap to jump. With spring boots, hold for about 0.4 seconds for a high jump. Release before jumping again. |
-| Button 2 | X | Advance one panel, counter a boss, take an item, use equipment or help an animal. |
+| Button 2 | X | Press in midair for a seated drop. On the ground, take an item, use equipment or help an animal. Advance one dialogue panel per press. |
 
 Press and release **X** once per story panel. The three opening panels wait for you to advance without showing a button prompt. In the garden, jump straight up under a strawberry. Run and jump a little before the yellow spike. At the far end, stand beside the bandages and press **X**.
 
@@ -31,13 +31,15 @@ Start with three lives. Strawberries give **100 points** each. Each phase goal g
 
 ## Rescue guide
 
-**Land three hits on each boss.** Dodge the attack, then look for a bouncing **2** above the target. Stand beside it on the ground and tap **X**. Sparks and the **HIT** counter confirm the hit. Each opening lasts about 2½ seconds and accepts one hit. Release **X** between hits. If you miss, dodge again. Losing a life resets that fight.
+**Land three seated drops on each boss.** Dodge the attack, then look for a bouncing **2**. Line up with the target, jump with **Z** and tap **X** near the top of the jump. Bernadete kicks her boots forward and drops. You can still steer left and right. Aim to land on top of the target. A bounce, sparks and the **HIT** counter confirm the hit.
+
+Each opening lasts about 2½ seconds and accepts one hit. If you press **X** too early, Bernadete starts falling before she can clear the target. Release **X** and try again while the **2** is still visible. Losing a life resets that fight.
 
 | Part | First two phases | Third phase and boss |
 |---|---|---|
-| Grandpa's dog | Take the bandages and recover the key. | Jump over each charge. Follow the keeper left and hit him when he stops. After the third hit, stand under the cage and hold **Z** until the boots lift you higher. Press **X** to free and treat the dog with Grandpa. |
-| Uncle's chicken | Hold **Z** to reach the grain. In the orchard, jump high onto the low branch. Release **Z**, hold it again and steer right as the boots lift you. | Run left under the leaves before each gust. When the cloud drops, run right to hit it. After earning the rope, climb to the chicken. Press **X** to feed her, advance the message, then press **X** again to lower the basket. |
-| Warehouse cats | Stand under the yellow hook and press **X** to climb. Rescue the first cat, then follow the second meow to the rafters. | Jump over both crates in each pair. Hit the sorter's switch when it opens. After the third hit and the reward panel, press **X** to turn invisible before walking through the beam. Press **X** by the second cat. |
+| Grandpa's dog | Take the bandages and recover the key. | Jump over each charge. Follow the keeper left and drop onto his head when he stops. After the third hit, stand under the cage and hold **Z** until the boots lift you higher. Press **X** to free and treat the dog with Grandpa. |
+| Uncle's chicken | Hold **Z** to reach the grain. In the orchard, jump high onto the low branch. Release **Z**, hold it again and steer right as the boots lift you. | Run left under the leaves before each gust. When the cloud settles, jump above it and drop onto it. After earning the rope, climb to the chicken. Press **X** to feed her, advance the message, then press **X** again to lower the basket. |
+| Warehouse cats | Stand under the yellow hook and press **X** to climb. Rescue the first cat, then follow the second meow to the rafters. | Jump over both crates in each pair. Drop onto the exposed switch on the right. After the third hit and the reward panel, press **X** to turn invisible before walking through the beam. Press **X** by the second cat. |
 
 The nine goals alone earn 4,500 points. Collect all 27 strawberries to finish with 7,200. Progress lasts for the current run.
 
