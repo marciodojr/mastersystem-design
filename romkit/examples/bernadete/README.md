@@ -22,10 +22,10 @@ Open **Emulator**, choose **Build** (the hammer) and then **Play**. Rebuild afte
 | Controller | Keyboard | Action |
 |---|---|---|
 | Left or Right | ← or → | Walk. Keep moving during a jump to clear an obstacle. |
-| Button 1 | Z | Jump. Release before jumping again. |
+| Button 1 | Z | Tap to jump. With spring boots, hold for about 0.4 seconds for a high jump. Release before jumping again. |
 | Button 2 | X | Advance one panel, counter a boss, take an item, use equipment or help an animal. |
 
-Press **X** three times, pausing for each story panel, to start in the garden. Jump straight up under a strawberry. Run and jump a little before the yellow spike. At the far end, stand beside the bandages and press **X**.
+Press and release **X** once per story panel. The three opening panels wait for you to advance without showing a button prompt. In the garden, jump straight up under a strawberry. Run and jump a little before the yellow spike. At the far end, stand beside the bandages and press **X**.
 
 Start with three lives. Strawberries give **100 points** each. Each phase goal gives **500 points**. A heart beside the counter means an extra-life item has already been applied for crossing 1,000 points. Extra points carry forward. A hit costs a life and restarts the phase with the same score, powers and collected berries. Game Over and the reunion both wait for **X** before starting a fresh game.
 
@@ -35,8 +35,8 @@ Start with three lives. Strawberries give **100 points** each. Each phase goal g
 
 | Part | First two phases | Third phase and boss |
 |---|---|---|
-| Grandpa's dog | Take the bandages and recover the key. | Jump over each charge. Follow the keeper left and hit him when he stops. After the third hit, use the spring boots to jump up to the cage. Press **X** to free and treat the dog with Grandpa. |
-| Uncle's chicken | Jump for grain. Land on the low branch, then jump right to the high one. | Run left under the leaves before each gust. When the cloud drops, run right to hit it. After earning the rope, climb to the chicken. Press **X** to feed her, advance the message, then press **X** again to lower the basket. |
+| Grandpa's dog | Take the bandages and recover the key. | Jump over each charge. Follow the keeper left and hit him when he stops. After the third hit, stand under the cage and hold **Z** until the boots lift you higher. Press **X** to free and treat the dog with Grandpa. |
+| Uncle's chicken | Hold **Z** to reach the grain. In the orchard, jump high onto the low branch. Release **Z**, hold it again and steer right as the boots lift you. | Run left under the leaves before each gust. When the cloud drops, run right to hit it. After earning the rope, climb to the chicken. Press **X** to feed her, advance the message, then press **X** again to lower the basket. |
 | Warehouse cats | Stand under the yellow hook and press **X** to climb. Rescue the first cat, then follow the second meow to the rafters. | Jump over both crates in each pair. Hit the sorter's switch when it opens. After the third hit and the reward panel, press **X** to turn invisible before walking through the beam. Press **X** by the second cat. |
 
 The nine goals alone earn 4,500 points. Collect all 27 strawberries to finish with 7,200. Progress lasts for the current run.

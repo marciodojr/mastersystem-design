@@ -8,24 +8,28 @@ The example runs from the prologue to the reunion. Milestones 147–152 have scr
 
 These results cover the [animated animals](../games/bernadete/art/README.md) and [three-hit bosses](../games/bernadete/game-design.md#bosses-and-rewards). The sections on the [first cartridge](#cartridge-and-opening) and [music](#music-and-pickup-playback) below preserve the measurements and shorter routes from earlier builds.
 
-Tested from `11a248ba95e0d30ac0940f971a23d0537c2cf4a7861b3d83e400aa3efa73fc63` with revised character patterns, the Friends palette and new names for the two cats in the workspace and Go sources. Two clean copies built with Go 1.27.4 on Linux and the desktop workspace under Xvfb with `EGL_PLATFORM=x11` produced the same image.
+Tested from `5aba210eb6e508b71bbe7c54289f46f17e98a905043e1def56e3e25a183d9e37` with the hold-to-jump control and three-line dialogue changes. Two clean copies built with Go 1.27.4 on Linux and the desktop workspace under Xvfb with `EGL_PLATFORM=x11` produced the same image.
 
-| Measurement | With revised character art |
+| Measurement | With spring boot controls |
 |---|---|
-| Cartridge | 65,536 bytes, Sega mapper, kit checksum `ee80` |
-| Full SHA-256 | `c2687be33498b4ba40a29b7f7214812f5b5417b232ffdea7f65a82d18825582d` |
-| Fixed ROM | 12,102 bytes of code, 11,266 resident asset bytes, 20 directory bytes, 9,364 free |
-| Switched ROM | 3,707 and 12,518 bytes free in banks 2 and 3 |
-| Static RAM and stack | 3,866 bytes of 4,096 static, 128 bytes of checked stack |
+| Cartridge | 65,536 bytes, Sega mapper, kit checksum `e8e5` |
+| Full SHA-256 | `463f65463308af4770908334c0c4da92d75e8e8e8feddf1a16af7d70483755ba` |
+| Fixed ROM | 12,103 bytes of code, 11,266 resident asset bytes, 20 directory bytes, 9,363 free |
+| Switched ROM | 3,707 and 12,516 bytes free in banks 2 and 3 |
+| Static RAM and stack | 3,868 bytes of 4,096 static, 128 bytes of checked stack |
 | Graphics | 252 patterns, 28 groups on a 6 × 42 sheet, five two-pose loops and up to 12 sprite slots in combat |
 
-SMS Engine and Genesis Plus GX v1.7.4 20221128 ran the same image with the US NTSC Master System II profile, BIOS and overscan disabled in GX. The GX title captures at 100 and 200 matched across reset. Of 232 gameplay checkpoints, 192 matched at the same frame and 40 matched one frame later in SMS Engine after palette normalization. The latter include moving sparks, the bobbing prompt and the reunion. For the two scoring routes we waited one extra frame in SMS Engine to compare the final animation.
+SMS Engine and Genesis Plus GX v1.7.4 20221128 ran the same image with the US NTSC Master System II profile, BIOS and overscan disabled in GX. The GX title captures at 100 and 200 matched across reset. Of 232 gameplay checkpoints, 186 matched at the same frame and 46 matched one frame later in SMS Engine after palette normalization. The latter include branch landings, moving sparks, the bobbing prompt and the reunion. For the two scoring routes we waited one extra frame in SMS Engine to compare the final animation.
 
 | Route | Same frame | One later | Reunion frame | Score | Lives |
 |---|---:|---:|---:|---:|---:|
-| Nine goals without berries | 60 | 13 | 7,179 | 4,500 | 7 |
-| All 27 strawberries | 59 | 14 | 8,691 | 7,200 | 10 |
-| Garden round trip, two boss losses and sensor alarm | 73 | 13 | 9,364 | 4,500 | 4 |
+| Nine goals without berries | 58 | 15 | 7,179 | 4,500 | 7 |
+| All 27 strawberries | 57 | 16 | 8,691 | 7,200 | 10 |
+| Garden round trip, two boss losses and sensor alarm | 71 | 15 | 9,364 | 4,500 | 4 |
+
+The controller test checked for a blank footer on the opening, reward, retry, Game Over and reunion panels. In standalone desktop playback under Xvfb, three separate presses of X advanced from the title to the garden and a tap of Z collected the first strawberry.
+
+The `boots` test and a separate GX replay followed the direct route to frame 2,153 under the cage. A tap returned Bernadete to the ground by 2,209. Holding for 23 ticks, releasing for one and pressing again in midair left her below the ledge at 2,310. A continuous 24-tick hold starting after frame 2,347 put her on the ledge by 2,403. Button 2 then freed the dog. The same hold worked on the two orchard branches in both scoring routes.
 
 In the all-berry run the on-screen counter advanced at the following sampled frames. The score and lives stayed fixed through each fight.
 
@@ -41,7 +45,7 @@ The `miss` controller test tried the keeper from too far away, let the opening e
 
 In the all-berry replay, Bernadete's blond hair appeared in the cradle at frame 137 and in Grandpa's introduction at 174. The German Shepherd's ears and muzzle were visible behind the bars at 2,719. The hen had brown feathers at feeding and in the rescue panel. At 8,691 both white kittens appeared in the windows, with a black flank patch on the left kitten and an orange patch on the right.
 
-The timed port trace described under [camera and score](#camera-and-score) measured the latest display-enabled VDP data writes at 13,523, 13,509 and 13,521 T-states for the three routes respectively. The GX audio captures for all three routes and reset matched the previous cartridge (`7d322f2d0961be53c45ca8bb4ef854154c87e196e899bda9406762f4c7d939b8`) byte for byte.
+The timed port trace described under [camera and score](#camera-and-score) measured the latest display-enabled VDP data writes at 13,526, 13,532 and 13,527 T-states for the three routes respectively. The PSG replay matched all five themes and counted nine pickup cues on the direct route and 36 with all berries.
 
 ## Cartridge and opening
 

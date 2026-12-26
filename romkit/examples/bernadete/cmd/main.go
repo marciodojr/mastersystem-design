@@ -7,20 +7,22 @@ import "github.com/marciodojr/mastersystem-design/romkit/sms"
 // X is the center of Bernadete's feet. Height is measured up from the
 // ground. Only the renderer converts world positions to SMS coordinates.
 const (
-	yard         = 2
-	farm         = 3
-	fork         = 4
-	treetop      = 5
-	loadingDock  = 6
-	rafters      = 7
-	sortingFloor = 8
-	endX         = 688
-	ledgeX       = 640
+	yard          = 2
+	farm          = 3
+	fork          = 4
+	treetop       = 5
+	loadingDock   = 6
+	rafters       = 7
+	sortingFloor  = 8
+	endX          = 688
+	ledgeX        = 640
+	jumpRiseTicks = 16
+	bootHoldTicks = 24 // About 0.4 seconds at 60 Hz.
 )
 
 var phase uint8
 var x, camera uint16
-var height, rise, fall uint8
+var height, rise, fall, boostIn uint8
 var facingLeft, walking, heldJump, heldAction bool
 var hasBoots, hasRope, hasCloak, invisible bool
 var lives uint8 = 3
@@ -212,22 +214,32 @@ func move(jump bool) {
 	}
 	follow()
 
-	// Each speed lasts four ticks. Ordinary jumps peak at 40 pixels,
-	// spring boots at 84. Pass through branches on the way up.
+	// A tap always starts the same 40-pixel jump. Only a continuous
+	// hold from takeoff can fire the boots, once per jump.
 	support := floorHeight()
-	if jump && rise == 0 && (height == 0 || height == support) && height < 64 {
-		rise = 16
+	if !jump {
+		boostIn = 0
+	} else if !heldJump && rise == 0 && height == support && height < 64 {
+		rise = jumpRiseTicks
 		if hasBoots {
-			rise = 24
-			if height > 0 {
-				rise = 22
-			}
+			boostIn = bootHoldTicks - jumpRiseTicks
 		}
 		fall = 0
 	}
 	if rise > 0 {
 		height = height + speed(rise)
 		rise--
+	} else if boostIn > 0 {
+		// Hold at the crest until tick 24. The kick adds 44 pixels
+		// from the ground or 32 from the branch to stay below the HUD.
+		boostIn--
+		if boostIn == 0 {
+			rise = jumpRiseTicks
+			if height > 40 {
+				rise = 13
+			}
+			height = height + 4
+		}
 	} else if height > 0 && height != support {
 		before := height
 		if fall < 24 {
@@ -271,7 +283,7 @@ func step() bool {
 	one := sms.Button1Pressed()
 	two := sms.Button2Pressed()
 	action := two && !heldAction
-	move(one && !heldJump)
+	move(one)
 	heldJump = one
 	heldAction = two
 	if height < 7 && (near(thornA[phase]) || near(thornB[phase])) {
@@ -314,6 +326,7 @@ func step() bool {
 		x = ledgeX
 		rise = 0
 		fall = 0
+		boostIn = 0
 		climbing()
 	}
 	if action && x >= 654 && height == ledge[phase] {
@@ -375,7 +388,7 @@ func reward() {
 	if phase == yard {
 		hasBoots = true
 		hint = jumpHigh
-		panel(boots, jumpHigh, yardHint, 8)
+		panel(boots, tapJump, holdJump, 8)
 	} else if phase == treetop {
 		hasRope = true
 		hint = feed

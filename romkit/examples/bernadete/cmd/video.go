@@ -128,6 +128,7 @@ func scene() {
 	line(1, hint)
 	heldAction = sms.Button2Pressed()
 	heldJump = sms.Button1Pressed()
+	boostIn = 0
 	draw()
 	sms.ShowDisplay()
 }
@@ -148,26 +149,21 @@ func panel(a, b, c uint16, icon uint8) {
 		sms.SetBackgroundTile(3, col, 183)
 		sms.SetBackgroundTile(11, col, 183)
 	}
-	for row := uint8(5); row < 11; row = row + 2 {
+	// Center three lines between the borders with a blank row on each side.
+	for row := uint8(4); row < 11; row = row + 2 {
 		musicFrame()
 		for col := uint8(2); col < 30; col++ {
 			sms.SetBackgroundTile(row, col, 139)
 		}
 	}
 	musicFrame()
-	line(4, a)
+	line(5, a)
 	musicFrame()
-	line(6, b)
+	line(7, b)
 	musicFrame()
-	line(8, c)
-	musicFrame()
-	if a == ending || a == lost {
-		line(10, again)
-	} else {
-		line(10, next)
-	}
-	sms.SetBackgroundTile(4, 1, 184)
-	sms.SetBackgroundTile(4, 30, 184)
+	line(9, c)
+	sms.SetBackgroundTile(5, 1, 184)
+	sms.SetBackgroundTile(5, 30, 184)
 	musicFrame()
 	if a == ending {
 		actor(0, 40, 144, dog)

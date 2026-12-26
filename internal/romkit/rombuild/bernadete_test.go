@@ -43,7 +43,7 @@ func TestBernadete(t *testing.T) {
 	if len(rom) != 65536 || !bytes.Equal(rom, build()) {
 		t.Fatal("expected identical 64 KiB cartridges")
 	}
-	for _, route := range []string{"retry", "miss", "direct", "berries"} {
+	for _, route := range []string{"retry", "miss", "boots", "direct", "berries"} {
 		t.Run(route, func(t *testing.T) {
 			if testing.Short() && route != "retry" {
 				t.Skip("full game replay")
@@ -62,7 +62,8 @@ func TestBernadete(t *testing.T) {
 			}
 			wait := func(n int) { hold(0, n) }
 			act := func(n int) { hold(input.Button2, 2); wait(n) }
-			jump := func() { hold(input.Button1, 1); wait(55) }
+			const highJump = 24
+			jump := func(ticks int) { hold(input.Button1, ticks); wait(56 - ticks) }
 			// Compare pixels from the completed frame, without reading game RAM.
 			text := func(row, col int, want string) {
 				t.Helper()
@@ -73,7 +74,8 @@ func TestBernadete(t *testing.T) {
 			}
 			panel := func(want string) {
 				t.Helper()
-				text(4, 2+(28-len(want))/2, want)
+				text(5, 2+(28-len(want))/2, want)
+				text(10, 2, strings.Repeat(" ", 28))
 			}
 			score := func(points, lives int) {
 				t.Helper()
@@ -98,8 +100,7 @@ func TestBernadete(t *testing.T) {
 			if route == "retry" {
 				for lives := 2; lives >= 0; lives-- {
 					hold(input.ButtonRight, 36)
-					hold(input.Button1, 1)
-					wait(55)
+					jump(1)
 					if lives == 0 {
 						// All three jumps over the same berry should produce one cue.
 						checkBernadeteMusic(t, rom, controls, workspace.Sound, 1, "Berry Lane")
@@ -143,7 +144,11 @@ func TestBernadete(t *testing.T) {
 				for j, pos := range []int{96, 272, 448} {
 					walk(pos)
 					if route == "berries" {
-						jump()
+						if phase >= 3 && j == 1 {
+							jump(highJump)
+						} else {
+							jump(1)
+						}
 						points += 100
 						score(points, 3+points/1000)
 					}
@@ -230,6 +235,9 @@ func TestBernadete(t *testing.T) {
 					wait(38)
 					rewards := []string{"YOU WON SPRING BOOTS!", "YOU WON A ROPE!", "YOU WON INVISIBILITY!"}
 					panel(rewards[phase/3])
+					if phase == 2 {
+						text(9, 2, "HOLD 1 FOR 0.4S TO JUMP HIGH")
+					}
 					act(35)
 					if phase == 8 {
 						act(35) // use the cloak
@@ -237,8 +245,8 @@ func TestBernadete(t *testing.T) {
 				}
 				if phase == 4 || phase == 5 {
 					walk(626)
-					jump()
-					hold(input.Button1, 1)
+					jump(highJump)
+					hold(input.Button1, highJump)
 				}
 				if phase == 6 || phase == 7 {
 					walk(610)
@@ -246,11 +254,24 @@ func TestBernadete(t *testing.T) {
 					x = 640 // rope landing
 				}
 				walk(662)
+				if route == "boots" && phase == 2 {
+					// Neither a tap nor a press interrupted one tick early
+					// can reach the cage, even if pressed again in midair.
+					jump(1)
+					act(35)
+					text(1, 2, "HOLD 1 TO LEAP. 2 OPENS CAGE")
+					hold(input.Button1, highJump-1)
+					wait(1)
+					hold(input.Button1, 40)
+					act(35)
+					text(1, 2, "HOLD 1 TO LEAP. 2 OPENS CAGE")
+					score(1000, 4)
+				}
 				if phase == 2 || phase == 3 {
-					jump()
+					jump(highJump)
 				}
 				if phase == 4 || phase == 5 {
-					wait(46)
+					wait(47 - highJump)
 				}
 				wait(6)
 				switch phase {
@@ -266,6 +287,10 @@ func TestBernadete(t *testing.T) {
 					act(35)
 				}
 				panel(goals[phase])
+				if route == "boots" && phase == 2 {
+					score(1500, 4)
+					return
+				}
 				points += 500
 				score(points, 3+points/1000)
 				act(35)
