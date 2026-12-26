@@ -98,8 +98,11 @@ func TestMaintainedWorkspacesBuildFromCopy(t *testing.T) {
 			t.Setenv("PATH", t.TempDir())
 			image := buildCopiedWorkspace(t, filepath.Join(examples, dir.Name()))
 			want := 32 * 1024
-			if dir.Name() == "grimoires" || dir.Name() == "bernadete" {
+			switch dir.Name() {
+			case "grimoires":
 				want = 64 * 1024
+			case "bernadete":
+				want = 256 * 1024
 			}
 			if len(image) != want {
 				t.Fatalf("ROM size = %d, want %d bytes", len(image), want)

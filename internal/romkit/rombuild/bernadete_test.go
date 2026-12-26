@@ -41,8 +41,8 @@ func TestBernadete(t *testing.T) {
 		return image
 	}
 	rom := build()
-	if len(rom) != 65536 || !bytes.Equal(rom, build()) {
-		t.Fatal("expected identical 64 KiB cartridges")
+	if len(rom) != 256*1024 || !bytes.Equal(rom, build()) {
+		t.Fatal("expected identical 256 KiB cartridges")
 	}
 	for _, route := range []string{"retry", "patrol", "water", "pickups", "miss", "arena", "boots", "wind", "direct", "berries"} {
 		t.Run(route, func(t *testing.T) {

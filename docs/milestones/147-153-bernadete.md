@@ -8,6 +8,14 @@ The example runs from the prologue to the reunion. Milestones 147–152 have scr
 
 These results cover the [animated animals](../games/bernadete/art/README.md) and [three-hit bosses](../games/bernadete/game-design.md#bosses-and-rewards). The sections on the [first cartridge](#cartridge-and-opening) and [music](#music-and-pickup-playback) below preserve the measurements and shorter routes from earlier builds.
 
+### 256 KiB cartridge
+
+Changing the cartridge setting on `99d4912cda4db6b0c12549dbf7acadf8a003622f6fd4bbd80a41179ec9976821` to `sega-256k` added twelve empty 16 KiB banks. The first 65,536 bytes still match the North Wind build below. Two clean Go 1.27.4 CLI builds and the Linux desktop workspace under Xvfb with `EGL_PLATFORM=x11` produced identical 262,144-byte images with SHA-256 `5448ca8786c836622be3052f42d09110670f71ed20b1ad20e152cda280b97047`. The fixed checksum stayed at `2269`.
+
+The linker reported 495 fixed bytes free. Banks 2 and 3 have 3,579 and 12,304 bytes free. Banks 4–15 are empty, for a total of 212,491 free bytes across all switched banks. The [bank marker test](96-cartridge-sizes.md#reproduce-the-marker-test) verified all 14 switched banks, including after reset.
+
+The [two scoring routes](#reproduce-the-two-scoring-routes) reached the reunion in SMS Engine at frame 14,090 with 4,500 points and frame 15,602 with 7,200 points. In Genesis Plus GX v1.7.4 20221128 on the US NTSC Master System II profile with BIOS and overscan off, the two cartridge sizes produced identical pixels at all 60 direct and 50 all-berry captures and identical audio throughout both runs. The measurements below describe earlier 64 KiB builds.
+
 ### North Wind volleys and rope pickup
 
 With the new fight on top of `51bc6845132c30c85355606b884f7bfeb9f517d6ad48c55b4c31b922e7c388fe`, Bernadete dodges six throws before each opening. The [scoring routes](#reproduce-the-two-scoring-routes) check all 18 volleys and three seated hits. The following samples use the direct route on Genesis Plus GX v1.7.4 20221128 with the US NTSC Master System II profile, BIOS and overscan off.
@@ -301,8 +309,8 @@ go test -count=1 -v ./internal/romkit/rombuild -run '^TestBernadete$' > "$work/r
 check=.agents/skills/validate-rom/scripts/check.py
 direct=$(sed -n 's/^.*score 4500, route //p' "$work/routes.log")
 berries=$(sed -n 's/^.*score 7200, route //p' "$work/routes.log")
-python3 "$check" --banked --expect-kib 64 "$work/game.sms" --out "$work/direct" --route "$direct" --capture 100 211 219 247 261 310 328 385 465 523 541 759 1023 1892 2301 2345 2387 2422 4787 4820 4856 4875 4970 5237 5365 5390 5415 5429 5445 5463 5500 5599 7505 7549 7591 7626 7727 7735 7839 7847 8287 8343 8441 8549 8648 9308 10175 10216 10246 10348 10474 10507 10762 10822 11176 12914 12958 13000 13035 14090
-python3 "$check" --banked --expect-kib 64 "$work/game.sms" --out "$work/berries" --route "$berries" --capture 100 211 219 303 317 384 394 441 606 653 1191 2228 2805 2849 2891 2926 5291 5324 5379 5474 5869 5933 5949 6004 8513 8557 8599 8634 8735 8743 8847 8855 9295 9351 9449 10316 11183 11224 11254 11356 11482 11515 11770 11830 12184 14426 14470 14512 14547 15602
+python3 "$check" --banked --expect-kib 256 "$work/game.sms" --out "$work/direct" --route "$direct" --capture 100 211 219 247 261 310 328 385 465 523 541 759 1023 1892 2301 2345 2387 2422 4787 4820 4856 4875 4970 5237 5365 5390 5415 5429 5445 5463 5500 5599 7505 7549 7591 7626 7727 7735 7839 7847 8287 8343 8441 8549 8648 9308 10175 10216 10246 10348 10474 10507 10762 10822 11176 12914 12958 13000 13035 14090
+python3 "$check" --banked --expect-kib 256 "$work/game.sms" --out "$work/berries" --route "$berries" --capture 100 211 219 303 317 384 394 441 606 653 1191 2228 2805 2849 2891 2926 5291 5324 5379 5474 5869 5933 5949 6004 8513 8557 8599 8634 8735 8743 8847 8855 9295 9351 9449 10316 11183 11224 11254 11356 11482 11515 11770 11830 12184 14426 14470 14512 14547 15602
 SMS_REPLAY_DIR="$work" go test -count=1 -v ./internal/romkit/rombuild -run '^TestReplayGXRoute$'
 ```
 

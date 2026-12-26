@@ -137,7 +137,7 @@ Projects build a fixed 32 KiB ROM by default. For more tile and map storage, add
 
 Choose the smallest size that fits. If the build reports switched bank gaps, reorder assets or try the next size. Each tileset or map must fit in one 16 KiB bank including its prefix. Split an oversized asset. For fixed ROM overflow, reduce code or resident data such as audio and collision.
 
-These [experimental sizes](milestones/96-cartridge-sizes.md) use a boot header declaring 32 KiB. A loader that relies on the header can discard the remaining banks. Check the actual file size and full SHA-256 before use. Physical console startup remains unverified.
+These [experimental sizes](milestones/96-cartridge-sizes.md) use a boot header declaring 32 KiB. A loader that relies on the header can discard the remaining banks. Check the actual file size and full SHA-256 before use. For example, [Bernadete's Adventures](../romkit/examples/bernadete/README.md#build-without-a-display) uses `sega-256k` and needs the full 262,144-byte file. Physical console startup remains unverified.
 
 Run `smsengine project open path/to/folder` to open or create a project. Pass `.` to use the current directory. All editable assets load from `smsengine.json`. Use **Save** to persist changes, then open **Emulator** and choose **Build & Play** to build from the saved assets and boot the ROM. The status bar shows the project name and latest message. After Save it shows the destination file. If the path is too long, the middle is shortened with `...`. Open **Log** to see the full path. **Unsaved** indicates pending project edits, and **ROM loaded** indicates an available emulator session. Open **Log** and scroll to read earlier messages. [Workspace walkthrough](guides/smsengine-workspace.md)
 

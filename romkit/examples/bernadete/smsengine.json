@@ -1,6 +1,6 @@
 {
   "version": 3,
-  "cartridge": "sega-64k",
+  "cartridge": "sega-256k",
   "sources": [
     "cmd/main.go",
     "cmd/video.go",
