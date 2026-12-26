@@ -45,3 +45,5 @@ const HomeTheme = _smsAssetTypes.Effect(17)
 const PlayerHit = _smsAssetTypes.Effect(18)
 
 const BossHit = _smsAssetTypes.Effect(19)
+
+const LifeLost = _smsAssetTypes.Effect(20)

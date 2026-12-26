@@ -43,7 +43,7 @@ func TestBernadete(t *testing.T) {
 	if len(rom) != 65536 || !bytes.Equal(rom, build()) {
 		t.Fatal("expected identical 64 KiB cartridges")
 	}
-	for _, route := range []string{"retry", "water", "miss", "arena", "boots", "direct", "berries"} {
+	for _, route := range []string{"retry", "water", "pickups", "miss", "arena", "boots", "direct", "berries"} {
 		t.Run(route, func(t *testing.T) {
 			if testing.Short() && route != "retry" {
 				t.Skip("full game replay")
@@ -82,6 +82,30 @@ func TestBernadete(t *testing.T) {
 					t.Fatalf("missing pose %d at (%d,%d) on frame %d", pattern, x, y, m.FrameNumber())
 				}
 			}
+			// Check one complete bob against the editable pickup tile.
+			floating := func(pattern, left, center int) {
+				t.Helper()
+				first, prev, highest, lowest := 0, 0, center, center
+				for tick := 0; tick <= 128; tick += 8 {
+					if tick > 0 {
+						wait(8)
+					}
+					y := center - 3
+					for y <= center+3 && !bernadetePose(m, workspace, pattern, left, y) {
+						y++
+					}
+					if y > center+3 || tick > 0 && (y > prev+1 || y < prev-1) {
+						t.Fatalf("pickup %d moved from y=%d to %d at tick %d", pattern, prev, y, tick)
+					}
+					if tick == 0 {
+						first = y
+					}
+					prev, highest, lowest = y, min(highest, y), max(lowest, y)
+				}
+				if first != prev || highest != center-3 || lowest != center+3 {
+					t.Fatalf("pickup %d: start %d, end %d, range %d..%d", pattern, first, prev, highest, lowest)
+				}
+			}
 			// Compare pixels from the completed frame, without reading game RAM.
 			text := func(row, col int, want string) {
 				t.Helper()
@@ -115,6 +139,9 @@ func TestBernadete(t *testing.T) {
 			panel("GRANDPA: A DOG IS HURT!")
 			act(35)
 			score(0, 3)
+			if route == "pickups" {
+				floating(64, 92, 120-16)
+			}
 			if route == "water" {
 				// Walk over the hill, jump the spike, then walk off the bank.
 				hold(input.ButtonRight, 20)
@@ -130,7 +157,20 @@ func TestBernadete(t *testing.T) {
 				panel("TRY AGAIN!")
 				hearts(0)
 				score(0, 2)
-				act(35)
+				// Button presses cannot skip the tune or the five-second lock.
+				frozen := bytes.Clone(m.CompletedFrame().Pixels)
+				if !hold(input.Button2, 12) {
+					t.Fatal("silent life-loss tune")
+				}
+				wait(28)
+				if hold(input.Button1, 20) || hold(input.ButtonRight, 200) || hold(0, 60) {
+					t.Fatal("music resumed during the retry lock")
+				}
+				if !bytes.Equal(frozen, m.CompletedFrame().Pixels) {
+					t.Fatal("retry screen changed during the lock")
+				}
+				wait(22)
+				pose(0, 16, 144)
 				hearts(3)
 
 				// Fall short of the opposite shore with all hearts intact.
@@ -144,18 +184,19 @@ func TestBernadete(t *testing.T) {
 				panel("TRY AGAIN!")
 				hearts(0)
 				score(0, 1)
-				act(35)
+				wait(345)
+				pose(0, 16, 144)
 				hearts(3)
 
 				// Jump through both ledges, then fall from the high one.
-				hold(input.ButtonRight, 60)
+				hold(input.ButtonRight, 56)
 				jump()
 				pose(0, 104, 112)
 				hold(input.Button1, 1)
-				hold(input.ButtonRight, 26)
+				hold(input.ButtonRight, 20)
 				wait(20)
 				pose(0, 104, 88)
-				hold(input.ButtonRight, 20)
+				hold(input.ButtonRight, 28)
 				wait(84)
 				panel("GAME OVER")
 				hearts(0)
@@ -169,7 +210,7 @@ func TestBernadete(t *testing.T) {
 					jump()
 					if lives == 0 {
 						// All three jumps over the same berry should produce one cue.
-						checkBernadeteMusic(t, rom, controls, workspace.Sound, 1, 6, 0, "Berry Lane")
+						checkBernadeteMusic(t, rom, controls, workspace.Sound, 1, 6, 0, 2, "Berry Lane")
 					}
 					score(100, lives+1)
 					// The first spike takes one heart per contact. Recoil
@@ -189,8 +230,8 @@ func TestBernadete(t *testing.T) {
 					score(100, lives)
 					if lives > 0 {
 						panel("TRY AGAIN!")
-						act(35)
 					}
+					wait(355)
 				}
 				panel("GAME OVER")
 				if hold(0, 5) {
@@ -247,6 +288,10 @@ func TestBernadete(t *testing.T) {
 						crossWater(0)
 					}
 					walk(pos)
+					if route == "pickups" && phase == 0 && j != 0 {
+						wait(4)
+						floating(64, 108, 120-16)
+					}
 					if route == "berries" {
 						if phase >= 3 && j == 1 {
 							doubleJump()
@@ -347,9 +392,13 @@ func TestBernadete(t *testing.T) {
 							hold(input.Button1, 5)
 							hold(input.Button2, 65)
 							text(1, 27, "0/3")
-							wait(740)
+							wait(500)
 							panel("TRY AGAIN!")
 							score(1000, 3)
+							wait(350)
+							text(0, 2, "1-3")
+							pose(0, 16, 144)
+							hearts(3)
 							return
 						}
 						walk(672)
@@ -463,6 +512,15 @@ func TestBernadete(t *testing.T) {
 					wait(30)
 				}
 				wait(6)
+				if route == "pickups" {
+					switch phase {
+					case 0, 1:
+						floating(66+phase, 204, 152-16) // Bandages and key.
+					case 3:
+						floating(68, 204, 152-64-16) // Grain on the high ledge.
+						return
+					}
+				}
 				switch phase {
 				case 2:
 					act(96)
@@ -490,7 +548,7 @@ func TestBernadete(t *testing.T) {
 			if route == "berries" {
 				pops += 27
 			}
-			checkBernadeteMusic(t, rom, controls, workspace.Sound, pops, 0, 9,
+			checkBernadeteMusic(t, rom, controls, workspace.Sound, pops, 0, 9, 0,
 				"Berry Lane", "Stand Fast", "Berry Lane",
 				"Branch Hop", "Stand Fast", "Branch Hop",
 				"Soft Paws", "Stand Fast", "Soft Paws", "Home Again")
@@ -525,11 +583,15 @@ func TestBernadete(t *testing.T) {
 	}
 }
 
-// Compare opaque pixels of the four editable tiles with the rendered pose.
+// Compare opaque pixels from a single icon or a four-tile pose.
 func bernadetePose(m *emulator.Machine, workspace testWorkspace, first, left, top int) bool {
 	frame := m.CompletedFrame()
-	for y := range 16 {
-		for x := range 16 {
+	size := 16
+	if first >= 64 && first < 80 {
+		size = 8
+	}
+	for y := range size {
+		for x := range size {
 			pattern := workspace.Tiles.Tiles[first+y/8*2+x/8]
 			index := pattern[y%8*8+x%8]
 			if index == 0 {
@@ -548,12 +610,13 @@ func bernadetePose(m *emulator.Machine, workspace testWorkspace, first, left, to
 
 // Replay the controller script on the cartridge bus with one ready VBlank
 // per wait. Compare the PSG writes with the editable score. A pop borrows
-// Tone 1, and hits also borrow Noise. The music keeps advancing underneath.
-func checkBernadeteMusic(t *testing.T, rom, controls []byte, library sound.Library, pops, playerHits, bossHits int, playlist ...string) {
+// Tone 1, and hits also borrow Noise. The loss tune borrows all channels
+// before a silent pause. The music keeps advancing underneath.
+func checkBernadeteMusic(t *testing.T, rom, controls []byte, library sound.Library, pops, playerHits, bossHits, losses int, playlist ...string) {
 	t.Helper()
 	type chord [4]sound.Update
 	tracks := make(map[string][]chord)
-	wantCounts := map[string]int{"Berry pop": pops, "Player hit": playerHits, "Boss hit": bossHits}
+	wantCounts := map[string]int{"Berry pop": pops, "Player hit": playerHits, "Boss hit": bossHits, "Life lost": losses}
 	for _, effect := range library.Effects {
 		if _, cue := wantCounts[effect.Name]; effect.Loop == cue {
 			t.Fatalf("unexpected preview loop setting for %s", effect.Name)
@@ -590,6 +653,10 @@ func checkBernadeteMusic(t *testing.T, rom, controls []byte, library sound.Libra
 		}
 		byTone[tracks[name][0][0]] = name
 	}
+	if len(tracks["Life lost"]) != 60 {
+		t.Fatal("expected a one-second life-loss tune")
+	}
+	var quiet int
 	var cueName string
 	var cue []chord
 	var got chord
@@ -615,15 +682,27 @@ func checkBernadeteMusic(t *testing.T, rom, controls []byte, library sound.Libra
 			position = 0
 			want = tracks[playlist[track]][position]
 		}
-		if len(cue) == 0 && got[0] != want[0] {
+		if quiet > 0 {
+			for i := range want {
+				want[i].Attenuation = 15
+			}
+			quiet--
+		} else if len(cue) == 0 && got[0] != want[0] {
 			cueName = byTone[got[0]]
 			cue = tracks[cueName]
 			heard[cueName]++
 		}
 		if len(cue) > 0 {
-			want[0] = cue[0][0]
-			if cueName != "Berry pop" {
-				want[3] = cue[0][3]
+			switch cueName {
+			case "Life lost":
+				want = cue[0]
+				if len(cue) == 1 {
+					quiet = 300 // Music resumes after five seconds.
+				}
+			case "Berry pop":
+				want[0] = cue[0][0]
+			default:
+				want[0], want[3] = cue[0][0], cue[0][3]
 			}
 			cue = cue[1:]
 		}

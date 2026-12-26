@@ -21,6 +21,8 @@ const (
 	recoveryTicks = 72
 	recoilTicks   = 16
 	fullHearts    = 3
+	lossTuneTicks = 60
+	retryTicks    = 5 * 60 // Five seconds at NTSC refresh.
 )
 
 var phase uint8
@@ -35,6 +37,11 @@ var lives uint8 = 3
 var lifeItem bool
 var hundreds, thousands uint8
 var berryGone [3]bool
+
+// Two tiles above the original position, easing at each end of the bob.
+// The renderer and the pickup test use the same eight-frame steps.
+var pickupLift = [16]uint8{16, 17, 18, 19, 19, 19, 18, 17, 16, 15, 14, 13, 13, 13, 14, 15}
+var pickupStep uint8
 
 // Each nine-entry table runs from the garden to the sorting floor.
 // The three strawberry positions along X are shared across phases.
@@ -104,8 +111,10 @@ func startPhase() {
 	fall = 0
 	canDouble = false
 	recovery = 0
+	pickupStep = 0
 	impact = 0
 	dropping = false
+	walking = false
 	facingLeft = false
 	invisible = false
 	sensor = false
@@ -181,14 +190,13 @@ func loseLife() {
 	lives--
 	lifeItem = false
 	if lives == 0 {
-		sms.SetMusicAttenuation(15)
 		panel(lost, life, controls, 0)
 		sms.Restart()
 	}
+	panel(retry, safe, controls, 0)
 	if fighting {
 		playArea()
 	}
-	panel(retry, safe, controls, 0)
 	hearts = fullHearts
 	startPhase()
 }
@@ -196,12 +204,13 @@ func loseLife() {
 // The 256-pixel background repeats twice before the goal. The same
 // offsets place its solid slopes, one-way ledges and gaps in the floor.
 const (
-	hillStart  = 40
-	rockLeft   = 56
-	rockRight  = 72
-	hillEnd    = 88
-	lowStart   = 112
-	highStart  = 176
+	hillStart = 40
+	rockLeft  = 56
+	rockRight = 72
+	hillEnd   = 88
+	// Keep the raised third berry clear of the upper platform.
+	lowStart   = 104
+	highStart  = 144
 	waterStart = 224
 )
 
@@ -383,6 +392,14 @@ func speed(ticks uint8) uint8 {
 	return 1
 }
 
+func berryHeight(i uint8) uint8 {
+	base := uint8(40)
+	if i == 1 {
+		base = middleBerry[phase]
+	}
+	return base + pickupLift[pickupStep]
+}
+
 func near(at uint16) bool { return x+9 >= at && x <= at+9 }
 
 func step() bool {
@@ -437,14 +454,18 @@ func step() bool {
 	if height < 7 && (near(thornA[phase]) || near(thornB[phase])) {
 		hurt()
 	}
+	if animationTicks&7 == 0 {
+		pickupStep = (pickupStep + 1) & 15
+	}
 	for i := uint8(0); i < 3; i++ {
-		top := uint8(40)
-		if i == 1 {
-			top = middleBerry[phase]
-		}
-		if !berryGone[i] && near(berryX[i]) && height+22 >= top && height < top {
-			berryGone[i] = true
-			award(1)
+		if !berryGone[i] && near(berryX[i]) {
+			top := berryHeight(i)
+			// A 16-pixel player, an 8-pixel berry and four pixels of
+			// reach keep even the highest fruit reachable at the crest.
+			if height+28 >= top && height < top {
+				berryGone[i] = true
+				award(1)
+			}
 		}
 	}
 	if startBoss() {
@@ -464,9 +485,12 @@ func step() bool {
 		}
 		if x >= 624 && !invisible && recovery == 0 {
 			hurt()
-			panel(sensed, hide, beamHint, sensorLight)
-			scene()
-			return false
+			// A fatal alarm goes straight through recoil to the timed retry.
+			if hearts > 0 {
+				panel(sensed, hide, beamHint, sensorLight)
+				scene()
+				return false
+			}
 		}
 	}
 	if action && (phase == loadingDock || phase == rafters) && hasRope && x >= 592 && x < ledgeX {

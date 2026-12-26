@@ -8,7 +8,24 @@ The example runs from the prologue to the reunion. Milestones 147–152 have scr
 
 These results cover the [animated animals](../games/bernadete/art/README.md) and [three-hit bosses](../games/bernadete/game-design.md#bosses-and-rewards). The sections on the [first cartridge](#cartridge-and-opening) and [music](#music-and-pickup-playback) below preserve the measurements and shorter routes from earlier builds.
 
-### Terrain and hit sounds
+### Floating pickups and automatic retries
+
+The changes on top of `8cece72472d83ac1ee9c318d81561dda1b3167859df8c5e9f10ba7d94b4306e5` raise the pickups by 16 pixels and add a one-shot tune before an automatic retry. The low and high approach platforms moved left by 8 and 32 pixels respectively to clear the third strawberry. The pickup test checked all three berry positions, the bandages, the key and the grain over full 128-frame cycles. Each moved three pixels either side of its new center.
+
+Two clean Go 1.27.4 builds on Linux and the Xvfb desktop workspace with `EGL_PLATFORM=x11` produced the same 65,536-byte cartridge. The kit checksum is `5833` and SHA-256 is `0c5ed7870272027b770586ff6c97eeea631c1db288dbe79ed3401b1882248517`. The fixed banks contain 16,474 code bytes, 11,594 resident asset bytes and 20 directory bytes with 4,664 free. The switched banks have 3,579 and 12,464 bytes free. Static RAM uses 3,920 bytes and the checked stack uses 144.
+
+Genesis Plus GX v1.7.4 20221128 used the US NTSC Master System II profile with BIOS and overscan off. The title matched across reset at frames 100 and 200. The table compares palette-normalized frames and the latest display-enabled VDP writes against a budget of 15,732 T-states after VBlank began.
+
+| Route | Same frame | One later in SMS Engine | End of run | Latest write |
+|---|---:|---:|---|---:|
+| Nine goals | 66 | 66 | 4,500 points and 7 lives at 9,665 | 13,861 |
+| All 27 berries | 71 | 61 | 7,200 points and 10 lives at 11,177 | 13,861 |
+| Keeper and sensor retries | 79 | 94 | 4,500 points and 5 lives at 12,820, restart at 12,922 | 14,415 |
+| Three falls into water | 31 | 13 | Game Over at 1,600 | 12,845 |
+
+The PSG trace matched all 60 frames of **Life lost** followed by 300 muted frames on each retry. The editor preview showed 11 steps. The water route sent both buttons and Right during the lock. The Retry screen matched at frames 388 and 744. By 756 Bernadete was back in the garden with three hearts and two lives. The keeper and fatal sensor retries returned her to the start of phases 1–3 and 3–3. At frame 12,681 she used the retained cloak to reach the last cat.
+
+### Earlier terrain and hit sounds build
 
 The change from `d71256c8f01eb94a2ebf373462bd117da70604dff27094f0412ba70ff228cd66` adds the scrolling terrain, water damage, the **Out of breath** sprite and two hit effects. Two clean builds under Go 1.27.4 on Linux and a desktop build under Xvfb with `EGL_PLATFORM=x11` produced the same image.
 
@@ -159,9 +176,15 @@ For the recovery route, insert this sequence immediately after the direct route'
 right:36 right:30 1:1 right:20 wait:34 right:10 1:1 right:22 wait:18 right:6 right:32 1:1 right:20 wait:34 right:36 wait:6 right:12 1:1 right:22 wait:18 1:1 left:22 wait:18 left:48 1:1 left:20 wait:34 left:38 1:1 left:22 wait:18 left:10 1:1 left:20 wait:34 left:66 wait:6
 ```
 
-- At the keeper panel, use `2:2 wait:740 2:2 wait:35` to lose a life and dismiss Retry. Repeat the yard up to the keeper and resume the direct route.
+- At the keeper panel, use `2:2 wait:995` to lose a life and wait for the automatic retry. Repeat the yard up to the keeper and resume the direct route.
 - At the wind panel, replace `2:2 wait:8 left:28 wait:45 right:32` with `2:2 wait:107 right:19` to take a hit and approach the lowered cloud.
-- After dismissing the cloak reward, replace `2:2 wait:35 right:31` with `right:12 wait:40 2:2 wait:35 2:2 wait:35 right:34`. This raises the alarm, dismisses the message, uses the cloak and walks to the cat. After the reunion, use `2:2 wait:100` to restart.
+- After dismissing the cloak reward, replace `2:2 wait:35 right:31` with `right:12 wait:40 2:2 wait:90 right:15 wait:415` to trigger two alarms. The second takes the last heart. Replay the sorting floor up to X 544, then use `wait:35 2:2 wait:35 right:59` to activate the cloak and reach the cat. After the reunion, use `2:2 wait:100` to restart.
+
+For the three water falls and the locked screen, replay the `water` test from power-on.
+
+```text
+wait:100 2:2 wait:35 2:2 wait:35 2:2 wait:35 right:20 wait:4 right:46 1:1 right:20 wait:34 right:18 wait:65 2:12 wait:28 1:20 right:200 wait:60 wait:22 right:66 1:1 right:20 wait:34 1:1 right:22 wait:85 wait:345 right:56 1:1 wait:55 1:1 right:20 wait:20 right:28 wait:84
+```
 
 ## Workspace and playtest
 

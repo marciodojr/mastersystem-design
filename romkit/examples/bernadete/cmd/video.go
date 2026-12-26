@@ -200,8 +200,8 @@ func scene() {
 	sms.ShowDisplay()
 }
 
-// Panels are drawn with the display blank. Releasing Button 2 is
-// mandatory between panels, even across a cartridge restart.
+// Panels are drawn with the display blank. Interactive panels wait
+// for a fresh press, even across a cartridge restart.
 func panel(a, b, c uint16, icon uint8) {
 	backdrop()
 	if a == ending {
@@ -257,6 +257,19 @@ func panel(a, b, c uint16, icon uint8) {
 	}
 	musicFrame()
 	sms.ShowDisplay()
+	if a == retry || a == lost {
+		// Keep this frame still. The jingle plays once, followed by
+		// five quiet seconds with no input polling or panel animation.
+		sms.SetMusicAttenuation(15)
+		sms.PlayCue(LifeLost)
+		for tick := uint16(0); tick < lossTuneTicks+retryTicks; tick++ {
+			musicFrame()
+		}
+		if a == retry {
+			sms.SetMusicAttenuation(0)
+			return
+		}
+	}
 	released := false
 	ticks := uint8(0)
 	for {
@@ -330,7 +343,7 @@ func animal(pattern, ticks uint8) uint8 {
 	return pattern
 }
 
-var animalTicks uint8
+var animationTicks uint8
 
 // Stagger the four reunion poses so only one sprite group changes in
 // any VBlank. Each animal still alternates every 16 frames.
@@ -425,13 +438,15 @@ func draw() {
 		return
 	}
 	prepareColumn()
-	animalTicks++
-	obj := animal(target[phase], animalTicks)
+	animationTicks++
+	obj := animal(target[phase], animationTicks)
 	at := uint16(672)
 	top := ground - 16 - ledge[phase]
 	if sensor && !invisible {
 		obj = sensorLight
 		at = 632
+	} else if obj == bandages || obj == key || obj == grain {
+		top = top - pickupLift[pickupStep]
 	}
 	dx := at - camera
 	b0 := berry(0)
@@ -439,7 +454,8 @@ func draw() {
 	b2 := berry(2)
 	a := project(thornA[phase])
 	b := project(thornB[phase])
-	middleY := ground - middleBerry[phase]
+	berryY := ground - berryHeight(0)
+	middleY := ground - berryHeight(1)
 	hazard := uint8(spike)
 	if phase >= farm {
 		hazard = bramble
@@ -454,11 +470,11 @@ func draw() {
 	// By the first column update these three sprites have already
 	// scrolled into the masked column. Reserve VBlank for the tiles.
 	if camera < 320 {
-		sms.SetSprite(4, b0, 120, strawberry)
+		sms.SetSprite(4, b0, berryY, strawberry)
 		sms.SetSprite(5, b1, middleY, strawberry)
 		sms.SetSprite(7, a, 152, hazard)
 	}
-	sms.SetSprite(6, b2, 120, strawberry)
+	sms.SetSprite(6, b2, berryY, strawberry)
 	sms.SetSprite(8, b, 152, hazard)
 	if dx >= 256 {
 		sms.SetSpriteCount(9)
@@ -511,8 +527,8 @@ func splash() {
 func freeDog() {
 	// Grandpa waits below as the dog comes out of the open cage.
 	for py := uint8(80); py < 144; py = py + 2 {
-		animalTicks++
-		pose := animal(dog, animalTicks)
+		animationTicks++
+		pose := animal(dog, animationTicks)
 		sms.WaitVBlank()
 		actor(9, 212, py, pose)
 		actor(13, 228, 144, grandpaPose)
@@ -536,8 +552,8 @@ func climbing() {
 
 func lowerBasket() {
 	for py := uint8(32); py < 144; py = py + 2 {
-		animalTicks++
-		pose := animal(hen, animalTicks)
+		animationTicks++
+		pose := animal(hen, animationTicks)
 		sms.WaitVBlank()
 		actor(9, 200, py, pose)
 		sms.SetSprite(17, 200, py+14, basket)

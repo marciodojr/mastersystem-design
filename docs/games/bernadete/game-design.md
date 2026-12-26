@@ -74,6 +74,8 @@ Use a different pose for jumping, hanging and hiding. Keep Bernadete's outline v
 
 ## Score and retries
 
+Strawberries, bandages, the cage key and grain float two tiles (16 pixels) above their original positions. They rise and fall three pixels on either side over a 128-frame cycle. The strawberry collision check follows the sprite. Stand by the other items and use Button 2 to take them at any point in the cycle.
+
 Every **1,000 points** earns one extra-life item. The example starts with three lives, three optional strawberries per phase worth 100 points each, and 500 points for completing each phase goal. Apply the item immediately and show the life count increase. No separate pickup can fall offscreen.
 
 Keep the running score. Award the difference in whole thousands before and after each increase. Going from 500 to 1,000 awards one life. Going from 1,900 to 2,400 awards another and leaves 400 toward the next. The nine goals alone total 4,500 points. All 27 berries bring the total to 7,200 and seven extra lives.
@@ -82,7 +84,7 @@ Each life starts with three hearts. Spikes, brambles, gears, enemy hits and the 
 
 Water costs a whole life, even during recovery. Walking off a bank, landing short or falling from a platform all trigger the same splash. Bernadete sinks below the foam.
 
-After a splash or the loss of the third heart, spend one life and return Bernadete to the current phase's safe start. Keep the score, collected berries, completed goals, rescued animals and earned abilities. Reset the active obstacle. A repeated action, a held button or a retry cannot pay twice. Losing the last life leads to Game Over. A new game clears the whole run.
+After a splash or the loss of the third heart, spend one life. Play **Life lost** once, then hold the screen still for five seconds. Ignore controller input during both the tune and the pause. With lives left, return Bernadete to the current phase's safe start automatically with three full hearts. Keep the score, collected berries, completed goals, rescued animals and earned abilities. Reset the active obstacle. A repeated action, a held button or a retry cannot pay twice. Losing the last life leads to Game Over. After the same tune and pause, wait for a fresh Button 2 press. A new game clears the whole run.
 
 ## Music
 

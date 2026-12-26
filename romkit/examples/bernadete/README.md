@@ -4,7 +4,7 @@
 
 Grandpa hears a dog barking in a locked yard. Bernadete sets out for bandages and a key. By the time she comes home, she has helped her uncle bring down a hungry chicken and found two abandoned cats in the warehouse.
 
-This is a short side-scroller for one player. The editable project includes three maps, nine phases, original pixel art, five music loops and three sound effects. [Game design](../../../docs/games/bernadete/game-design.md) · [Roadmap](../../../docs/roadmaps/v1.23.0.md) · [Replay results](../../../docs/milestones/147-153-bernadete.md)
+This is a short side-scroller for one player. The editable project includes three maps, nine phases, original pixel art, five music loops, a life-loss tune and three sound effects. [Game design](../../../docs/games/bernadete/game-design.md) · [Roadmap](../../../docs/roadmaps/v1.23.0.md) · [Replay results](../../../docs/milestones/147-153-bernadete.md)
 
 ## Play a copy
 
@@ -25,11 +25,11 @@ Open **Emulator**, choose **Build** (the hammer) and then **Play**. Rebuild afte
 | Button 1 | Z | Press to jump. With spring boots, press again in midair to double jump. |
 | Button 2 | X | Press in midair for a seated drop. On the ground, take an item, use equipment or help an animal. Advance one dialogue panel per press. |
 
-Press and release **X** once per story panel. The three opening panels wait for you to advance without showing a button prompt. In the garden, jump straight up under a strawberry. Run and jump a little before the yellow spike. At the far end, stand beside the bandages and press **X**.
+Press and release **X** once per story panel. The three opening panels wait for you to advance without showing a button prompt. Watch for floating strawberries, bandages, the cage key and the sack of grain. In the garden, jump straight up under a strawberry. Run and jump a little before the yellow spike. At the far end, stand beside the bandages and press **X**.
 
 Walk up the hills and ramps. Jump over boulders or land on top of them. Jump up through the low platform, then leap to the high one. Each phase has two water crossings. Take off near the bank and keep moving until you reach the far side.
 
-Start with **three lives and three hearts**. A hit takes one heart and knocks Bernadete back in a small hop. She blinks while she recovers. Losing the last heart costs one life. **Landing in water costs a whole life**, even with full hearts or while blinking. Retry the phase with three hearts, keeping your score, powers and collected berries.
+Start with **three lives and three hearts**. A hit takes one heart and knocks Bernadete back in a small hop. She blinks while she recovers. Losing the last heart costs one life. **Landing in water costs a whole life**, even with full hearts or while blinking. When you lose a life, a short tune plays and the screen stays still for five more seconds. With lives left, you automatically restart the current phase with three hearts. You keep your score, powers and collected berries.
 
 Strawberries give **100 points** each. Each phase goal gives **500 points**. Every 1,000 points earns an extra life. A **+** beside the life count confirms the award. Extra points carry forward. Game Over and the reunion both wait for **X** before starting a fresh game.
 
@@ -63,7 +63,9 @@ Try **Berry Lane** with **Tone 2** soloed to hear the melody. Turn solo off to h
 
 Listen for **Player hit** when Bernadete takes damage or falls in water. Its pitch drops quickly. **Boss hit** starts with a low thump and rises as Bernadete bounces off a vulnerable boss. Both effects briefly use Tone 1 and Noise while the melody and bass play on. You can edit all three effects in **Sound → Editor**.
 
-In [cmd/main.go](cmd/main.go), `playArea` starts a theme on entry to a part and brings it back after a boss. `award` plays the same cue for berries and goals. [cmd/video.go](cmd/video.go) advances the mixer during scrolling, dialogue and rescue animations. Game Over falls silent until you press **X**.
+Select **Life lost** to preview the one-second tune that plays on the Retry and Game Over screens. It takes over all four channels, then leaves five seconds of silence. If you change the tune’s length, update `lossTuneTicks` in [cmd/main.go](cmd/main.go) and its playback test.
+
+In [cmd/main.go](cmd/main.go), `playArea` starts a theme on entry to a part and brings it back after a boss. `award` plays the same cue for berries and goals. [cmd/video.go](cmd/video.go) advances the mixer during scrolling, dialogue and rescue animations. After the pause, Game Over waits for a fresh press of **X** in silence.
 
 ## Edit the example
 
@@ -77,7 +79,7 @@ In **Sprites → Animations**, preview **Puppy wag**, **Wing flap**, **Dock paw*
 
 The scrolling backgrounds are ordinary 32 × 24 maps. Each part reuses a map with different obstacles, heights and targets. The `terrain` function draws the slopes, boulders, platforms and water. It shares positions with `landHeight` and `floorHeight` in the movement code. The keeper’s yard also borrows the orchard trees and adds three platforms. [cmd/video.go](cmd/video.go) offsets the background, fixes the top two rows and replaces cells at the hidden left edge as ledges enter. It uses the original pattern order to draw the poses, so keep those slots stable when editing art. [cmd/story.go](cmd/story.go) holds 28-character captions for the Go ROM subset.
 
-Follow the middle strawberry through the code. Its world X is 272. The renderer subtracts the camera position. The collision check uses the original X and the phase's `middleBerry` height. On contact, `step` marks the berry gone and calls `award(1)` for one hundred points. That flag survives `startPhase` on a retry. Finishing a phase clears it for the next set of berries.
+Follow the middle strawberry through the code. Its world X is 272. The renderer subtracts the camera position. The renderer and collision check both use `berryHeight`. This adds `pickupLift` to the phase’s `middleBerry` height. Each pickup floats two tiles above its original position and moves up and down three pixels either side of that height. On contact, `step` marks the berry gone and calls `award(1)` for one hundred points. That flag survives `startPhase` on a retry. Finishing a phase clears it for the next set of berries.
 
 ## Build without a display
 
