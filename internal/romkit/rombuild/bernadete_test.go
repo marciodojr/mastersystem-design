@@ -375,7 +375,7 @@ func TestBernadete(t *testing.T) {
 			}
 
 			// Jump in place under optional fruit and keep moving for the other jumps.
-			goals := []string{"", "", "CAGE OPEN. PAW BANDAGED!", "", "THERE! IN THE TREE TOP!", "UNCLE CAUGHT THE BASKET!", "ONE CAT SAFE ON THE DOCK!", "A CAT BEHIND THE SORTER!", "YOU SAVED THE SECOND CAT!"}
+			goals := []string{"", "", "CAGE OPEN. PAW BANDAGED!", "", "", "UNCLE CAUGHT THE BASKET!", "ONE CAT SAFE ON THE DOCK!", "A CAT BEHIND THE SORTER!", "YOU SAVED THE SECOND CAT!"}
 			points := 0
 			for phase := range goals {
 				t.Logf("phase %d at frame %d", phase+1, m.FrameNumber())
@@ -811,7 +811,17 @@ func TestBernadete(t *testing.T) {
 				} else if phase == 2 || phase == 3 {
 					doubleJump()
 				}
-				if phase == 4 || phase == 5 {
+				if phase == 4 {
+					// Landing at the fork starts the next map without Button 2.
+					wait(30)
+					text(0, 2, "2-3")
+					text(1, 2, "REACH THE CHICKEN FOR UNCLE")
+					pose(0, 16, 144)
+					points += 500
+					score(points, 3+points/1000)
+					continue
+				}
+				if phase == 5 {
 					wait(30)
 				}
 				wait(6)

@@ -178,8 +178,6 @@ func celebrate() {
 		fillRows(mapBorderRow, 4, borderTile)
 		caption(3, home, true)
 		waitDialogue(dogGoal, dog)
-	} else if phase == fork {
-		panel(forkGoal, henHint, life, item)
 	} else if phase == treetop {
 		panel(henGoal, warehouse, dock, hen)
 	} else if phase == loadingDock {
@@ -630,7 +628,8 @@ func step() bool {
 		canDouble = false
 		climbing()
 	}
-	if action && x >= 654 && height == ledge[phase] {
+	// The orchard exit opens on landing at the fork, without a button press.
+	if (action || phase == fork && rise == 0) && x >= 654 && height == ledge[phase] {
 		if phase == treetop && !fedHen {
 			fedHen = true
 			panel(fed, lower, henHint, hen)

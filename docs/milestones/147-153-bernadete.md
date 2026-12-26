@@ -8,6 +8,25 @@ The example runs from the prologue to the reunion. Milestones 147–152 have scr
 
 These results cover the [animated animals](../games/bernadete/art/README.md) and [three-hit bosses](../games/bernadete/game-design.md#bosses-and-rewards). The sections on the [first cartridge](#cartridge-and-opening) and [music](#music-and-pickup-playback) below preserve the measurements and shorter routes from earlier builds.
 
+### Orchard exit
+
+On top of `70460cebfb878c0f4e6563d216de9ec649d004afbdb68514bf3fec6c312e99a1`, reaching the upper marker in 2–2 now plays the goal chime, awards 500 points and starts 2–3. The [controller test](../../internal/romkit/rombuild/bernadete_test.go) uses only movement and jumps to finish the orchard. It checks the new phase number, hint, starting position, score and lives before walking to the North Wind.
+
+Two clean Go 1.27.4 CLI builds and the Linux desktop workspace under Xvfb with `EGL_PLATFORM=x11` produced the same 262,144-byte ROM. Its kit checksum is `5319` and SHA-256 is `1742dca564412f782511186af4a52806a07388fa4a9ac35dd34cca07c2d8c7e0`. Code uses 22,227 bytes, resident assets 10,410 and the directory 20, leaving 95 fixed bytes free. Static RAM uses 4,026 bytes with a 172-byte stack budget.
+
+The [scoring replays](#reproduce-the-two-scoring-routes) used Genesis Plus GX v1.7.4 20221128 with the US NTSC Master System II profile, BIOS and overscan disabled. The title matched across reset. Both routes showed four blank frames during the map transfer and no dialogue at the marker.
+
+| Direct | All berries | Observation |
+|---|---|---|
+| 7,195–7,196 | 8,035–8,036 | The score rose from 2,000 to 2,500 or from 3,500 to 4,000. The latter awarded a seventh life. |
+| 7,201 | 8,041 | Bernadete appeared at the left edge of 2–3 with the chicken objective visible. |
+| 7,723 | 8,731 | The North Wind spoke to Bernadete in the arena. |
+| 14,262 | 15,774 | The reunion showed 4,500 or 7,200 points. |
+
+After rounding RGB channels to the Master System palette, 59 captures matched SMS Engine on the same frame and 104 matched one frame later. The remaining eight were the four blank frames on each route. GX showed dark blue while SMS Engine showed black, as in the [previous retry comparison](#earlier-keeper-speed-build). The scenes on either side matched.
+
+The last display-enabled VDP writes fell within VBlank on both routes and on the recovery replay. The latter reached the reunion at 17,398 with 4,600 points. These results cover emulators. Physical hardware remains untested.
+
 ### Beige dialogue borders
 
 On top of `b4dd47cd09c53f01efeb7689dae5d00595e878949765578afeadd06a1df97034`, the game now uses pattern 183 above and below every conversation and equipment message. The [controller test](../../internal/romkit/rombuild/bernadete_test.go) checks all 28 cells of both borders against the tile pixels, including the wrap in the boss rooms. It compares the scenery before and after each boss conversation. The status rows remain visible.
@@ -361,8 +380,8 @@ go test -count=1 -v ./internal/romkit/rombuild -run '^TestBernadete$' > "$work/r
 check=.agents/skills/validate-rom/scripts/check.py
 direct=$(sed -n 's/^.*score 4500, route //p' "$work/routes.log")
 berries=$(sed -n 's/^.*score 7200, route //p' "$work/routes.log")
-python3 "$check" --banked --expect-kib 256 "$work/game.sms" --out "$work/direct" --route "$direct" --capture 100 135 167 185 191 220 232 262 288 302 310 338 352 401 419 476 556 614 632 850 1114 1983 2392 2436 2478 2520 4885 4918 4954 4973 5068 5335 5463 5488 5513 5527 5543 5561 5594 5615 5644 5656 5686 5695 5712 5811 7717 7761 7803 7845 7946 7954 8058 8066 8506 8562 8660 8768 8867 9527 10394 10435 10465 10567 10693 10726 10981 11038 11054 11067 11083 11145 11225 11280 11421 13159 13203 13245 13287 14342
-python3 "$check" --banked --expect-kib 256 "$work/game.sms" --out "$work/berries" --route "$berries" --capture 100 135 167 185 191 220 232 262 288 302 310 394 408 475 485 532 697 744 1282 2319 2896 2940 2982 3024 5389 5422 5477 5572 5967 6031 6047 6065 6098 6119 6148 6160 6190 6199 6216 8725 8769 8811 8853 8954 8962 9066 9074 9514 9570 9668 10535 11402 11443 11473 11575 11701 11734 11989 12046 12062 12075 12091 12153 12233 12288 12429 14671 14715 14757 14799 15854
+python3 "$check" --banked --expect-kib 256 "$work/game.sms" --out "$work/direct" --route "$direct" --capture 100 135 167 185 191 220 232 262 288 302 310 338 352 401 419 476 556 614 632 850 1114 1983 2392 2436 2478 2520 4885 4918 4954 4973 5068 5335 5463 5488 5513 5527 5543 5561 5594 5615 5644 5656 5686 5695 5712 5811 7195 7196 7197 7198 7199 7200 7201 7202 7228 7246 7637 7681 7723 7765 7866 7874 7978 7986 8426 8482 8580 8688 8787 9447 10314 10355 10385 10487 10613 10646 10901 10958 10974 10987 11003 11065 11145 11200 11341 13079 13123 13165 13207 14262
+python3 "$check" --banked --expect-kib 256 "$work/game.sms" --out "$work/berries" --route "$berries" --capture 100 135 167 185 191 220 232 262 288 302 310 394 408 475 485 532 697 744 1282 2319 2896 2940 2982 3024 5389 5422 5477 5572 5967 6031 6047 6065 6098 6119 6148 6160 6190 6199 6216 8035 8036 8037 8038 8039 8040 8041 8042 8068 8086 8645 8689 8731 8773 8874 8882 8986 8994 9434 9490 9588 10455 11322 11363 11393 11495 11621 11654 11909 11966 11982 11995 12011 12073 12153 12208 12349 14591 14635 14677 14719 15774
 SMS_REPLAY_DIR="$work" go test -count=1 -v ./internal/romkit/rombuild -run '^TestReplayGXRoute$'
 ```
 

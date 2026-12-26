@@ -60,17 +60,16 @@ const (
 	shelfHint  = 1456
 	beamHint   = 1484
 	dogGoal    = 1512
-	forkGoal   = 1540
-	henGoal    = 1568
-	catGoal    = 1596
-	searchGoal = 1624
-	finalGoal  = 1652
-	takeBoots  = 1680
-	catReply   = 1708
-	takeRope   = 1736
+	henGoal    = 1540
+	catGoal    = 1568
+	searchGoal = 1596
+	finalGoal  = 1624
+	takeBoots  = 1652
+	catReply   = 1680
+	takeRope   = 1708
 )
 
-var captions = [1764]uint8{
+var captions = [1736]uint8{
 	// BERNADETE'S ADVENTURES
 	' ', ' ', ' ', 'B', 'E', 'R', 'N', 'A', 'D', 'E', 'T', 'E', 39, 'S', ' ', 'A', 'D', 'V', 'E', 'N', 'T', 'U', 'R', 'E', 'S', ' ', ' ', ' ',
 	// MOM FLED THE BIG CITY.
@@ -181,8 +180,6 @@ var captions = [1764]uint8{
 	' ', ' ', ' ', ' ', ' ', 'F', 'I', 'N', 'D', ' ', 'T', 'H', 'E', ' ', 'O', 'T', 'H', 'E', 'R', ' ', 'C', 'A', 'T', ' ', ' ', ' ', ' ', ' ',
 	// CAGE OPEN. PAW BANDAGED!
 	' ', ' ', 'C', 'A', 'G', 'E', ' ', 'O', 'P', 'E', 'N', '.', ' ', 'P', 'A', 'W', ' ', 'B', 'A', 'N', 'D', 'A', 'G', 'E', 'D', '!', ' ', ' ',
-	// THERE! IN THE TREE TOP!
-	' ', ' ', 'T', 'H', 'E', 'R', 'E', '!', ' ', 'I', 'N', ' ', 'T', 'H', 'E', ' ', 'T', 'R', 'E', 'E', ' ', 'T', 'O', 'P', '!', ' ', ' ', ' ',
 	// UNCLE CAUGHT THE BASKET!
 	' ', ' ', 'U', 'N', 'C', 'L', 'E', ' ', 'C', 'A', 'U', 'G', 'H', 'T', ' ', 'T', 'H', 'E', ' ', 'B', 'A', 'S', 'K', 'E', 'T', '!', ' ', ' ',
 	// ONE CAT SAFE ON THE DOCK!

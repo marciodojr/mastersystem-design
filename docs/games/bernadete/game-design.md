@@ -22,7 +22,7 @@ Each part has three scrolling phases. The third ends in a boss encounter and a h
 | 1–2 | The back lane | Follow the barking past the yard gates and recover the cage key. |
 | 1–3 | The locked yard | Get past the man holding the injured dog in a cage. Open the cage with Grandpa and dress the dog's wound. |
 | 2–1 | Uncle's farm | Meet Uncle on the farm. After he walks away, double jump to reach a sack of grain. |
-| 2–2 | The orchard | Climb from the low branches to the fork below the chicken. |
+| 2–2 | The orchard | Climb to the marker at the fork. Reaching it awards 500 points, plays the goal chime and starts 2–3 automatically. |
 | 2–3 | The treetop | Jump the leaves, collect the rope and feed the chicken. Lower her safely to Uncle. |
 | 3–1 | The loading dock | Use the rope to reach the warehouse entrance. Find the first abandoned cat and bring it to safety. |
 | 3–2 | The rafters | Follow a second meow across the stacked crates. Locate the other cat behind the sorting machine. |
