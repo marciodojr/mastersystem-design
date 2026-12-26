@@ -8,12 +8,12 @@ The example runs from the prologue to the reunion. Milestones 147–152 have scr
 
 These results cover the [animated animals](../games/bernadete/art/README.md) and [three-hit bosses](../games/bernadete/game-design.md#bosses-and-rewards). The sections on the [first cartridge](#cartridge-and-opening) and [music](#music-and-pickup-playback) below preserve the measurements and shorter routes from earlier builds.
 
-Tested from `4f521bda064415881466b215bd195a6edc45a4d88e9bd1a9804163913fdb4aa5` with the changes to the example's Go sources, captions, poses and workspace. Two clean copies built with Go 1.27.4 on Linux and the desktop workspace under Xvfb with `EGL_PLATFORM=x11` produced the same image.
+Tested from `11a248ba95e0d30ac0940f971a23d0537c2cf4a7861b3d83e400aa3efa73fc63` with revised character patterns, the Friends palette and new names for the two cats in the workspace and Go sources. Two clean copies built with Go 1.27.4 on Linux and the desktop workspace under Xvfb with `EGL_PLATFORM=x11` produced the same image.
 
-| Measurement | With animation and boss counters |
+| Measurement | With revised character art |
 |---|---|
-| Cartridge | 65,536 bytes, Sega mapper, kit checksum `ee84` |
-| Full SHA-256 | `7d322f2d0961be53c45ca8bb4ef854154c87e196e899bda9406762f4c7d939b8` |
+| Cartridge | 65,536 bytes, Sega mapper, kit checksum `ee80` |
+| Full SHA-256 | `c2687be33498b4ba40a29b7f7214812f5b5417b232ffdea7f65a82d18825582d` |
 | Fixed ROM | 12,102 bytes of code, 11,266 resident asset bytes, 20 directory bytes, 9,364 free |
 | Switched ROM | 3,707 and 12,518 bytes free in banks 2 and 3 |
 | Static RAM and stack | 3,866 bytes of 4,096 static, 128 bytes of checked stack |
@@ -39,7 +39,9 @@ The dog was free at 2,817. Feeding appeared at 5,536 before the basket reached U
 
 The `miss` controller test tried the keeper from too far away, let the opening expire and held an early press through the next opening. The counter stayed at zero. A fresh press followed by another during the sparks counted once. Missing the next jump led to Retry. In both scoring runs the test compared four 16 × 16 crops of the reunion. Each changed after 16 frames and returned to its initial image after 32. The desktop Sprites editor showed both poses in all five sequences.
 
-The timed port trace described under [camera and score](#camera-and-score) measured the latest display-enabled VDP data writes at 13,523, 13,509 and 13,521 T-states for the three routes respectively. The music and pickup comparison passed on the extended routes.
+In the all-berry replay, Bernadete's blond hair appeared in the cradle at frame 137 and in Grandpa's introduction at 174. The German Shepherd's ears and muzzle were visible behind the bars at 2,719. The hen had brown feathers at feeding and in the rescue panel. At 8,691 both white kittens appeared in the windows, with a black flank patch on the left kitten and an orange patch on the right.
+
+The timed port trace described under [camera and score](#camera-and-score) measured the latest display-enabled VDP data writes at 13,523, 13,509 and 13,521 T-states for the three routes respectively. The GX audio captures for all three routes and reset matched the previous cartridge (`7d322f2d0961be53c45ca8bb4ef854154c87e196e899bda9406762f4c7d939b8`) byte for byte.
 
 ## Cartridge and opening
 

@@ -13,8 +13,8 @@ const (
 	cloakPose     = 24
 	dog           = 28
 	hen           = 32
-	gingerCat     = 36
-	greyCat       = 40
+	dockCat       = 36
+	loftCat       = 40
 	keeperPose    = 44
 	gust          = 48
 	machine       = 52
@@ -174,8 +174,8 @@ func panel(a, b, c uint16, icon uint8) {
 		actor(4, 68, 144, hen)
 		actor(8, 106, 144, 0)
 		actor(12, 144, 144, mother)
-		actor(16, 178, 112, gingerCat)
-		actor(20, 206, 112, greyCat)
+		actor(16, 178, 112, dockCat)
+		actor(20, 206, 112, loftCat)
 		sms.SetSpriteCount(24)
 	} else {
 		actor(0, 104, 144, 0)
@@ -238,7 +238,7 @@ func berry(i uint8) uint8 {
 // 16-tick holds in the project's Sprites editor.
 func animal(pattern, ticks uint8) uint8 {
 	if ticks&16 != 0 {
-		if pattern >= dog && pattern <= greyCat {
+		if pattern >= dog && pattern <= loftCat {
 			return pattern + 200
 		}
 		if pattern == cage {
@@ -259,11 +259,11 @@ func animatePanel(final bool, icon, ticks uint8) {
 		} else if ticks&15 == 4 {
 			actor(4, 68, 144, animal(hen, ticks))
 		} else if ticks&15 == 8 {
-			actor(16, 178, 112, animal(gingerCat, ticks))
+			actor(16, 178, 112, animal(dockCat, ticks))
 		} else if ticks&15 == 12 {
-			actor(20, 206, 112, animal(greyCat, ticks))
+			actor(20, 206, 112, animal(loftCat, ticks))
 		}
-	} else if ticks&15 == 0 && icon >= dog && icon <= greyCat {
+	} else if ticks&15 == 0 && icon >= dog && icon <= loftCat {
 		actor(4, 136, 144, animal(icon, ticks))
 	}
 }

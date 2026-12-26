@@ -2,22 +2,24 @@
 
 [Play the game](../../../../romkit/examples/bernadete/README.md) · [Game design](../game-design.md) · [Full-size cover](cover.png)
 
-![Bernadete and four rescued animals on the lane between the orchard and the warehouse.](cover.png)
+![Bernadete runs home with a bandaged German Shepherd puppy, a brown hen and two white kittens with orange and black patches.](cover.png)
 
-The cover shows the walk home. The puppy wears a bandage, the hen has left her branch, and the warehouse is behind both kittens. The cover was made with the built-in image generator using this [illustration brief](cover-prompt.txt). It accompanies the example outside the cartridge.
+Bernadete looks back at the four animals on the way home. Red ribbons tie back her dark blond hair. The puppy still wears his bandage, the hen has left her branch and the warehouse is behind both kittens. The cover was revised with the built-in image generator using this [illustration brief](cover-prompt.txt). It accompanies the example outside the cartridge.
 
 ## On the cartridge
 
 ![Animated pixel art of the puppy, hen and kittens with Bernadete](friends.gif)
 
-The strip uses the project's own palette, patterns and animation sequences. The poses were drawn directly on the SMS pixel grid. Open a copy of the project and choose [Sprites → Animations](../../../guides/smsengine-workspace.md#create-sprites-and-entities). Choose a sequence in the right panel and use the play button above its timeline. Each pose lasts 16 ticks.
+The strip uses the project's own palette, patterns and animation sequences. The poses were drawn directly on the SMS pixel grid. In the **Friends** palette, peach and tan shade Bernadete's fair, lightly tanned skin. Black gives the puppy his saddle and muzzle and distinguishes the kittens' patches from their navy outlines.
+
+Open a copy of the project and choose [Sprites → Animations](../../../guides/smsengine-workspace.md#create-sprites-and-entities). Choose a sequence in the right panel and use the play button above its timeline. Each pose lasts 16 ticks.
 
 | Animation | First pattern | Alternate pattern | Movement |
 |---|---:|---:|---|
-| Puppy wag | 28 | 228 | The dog raises his head, swings his tail and lifts the bandaged paw. |
-| Wing flap | 32 | 232 | The hen raises a wing and tucks her feet up. |
-| Ginger paw | 36 | 236 | The ginger kitten lifts one paw. |
-| Grey stretch | 40 | 240 | The grey kitten stretches forward and closes its eyes. |
+| Puppy wag | 28 | 228 | The German Shepherd raises his head, swings his tail and lifts the bandaged paw. |
+| Wing flap | 32 | 232 | The brown hen raises a wing and tucks her feet up. |
+| Dock paw | 36 | 236 | The white kitten with an orange ear and a black flank patch lifts one paw. |
+| Loft stretch | 40 | 240 | The white kitten with a black ear and an orange flank patch stretches forward and closes its eyes. |
 | Caged puppy | 60 | 244 | The puppy moves behind stationary bars. |
 
 Each starting number identifies a group of four consecutive 8 × 8 patterns in **Tiles → Strawberry Lane**. The last group, starting at 248, is the bouncing Button 2 sign that marks an opening during a boss fight. The complete sheet has 252 patterns in 28 named groups and loose tiles.

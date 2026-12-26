@@ -299,7 +299,7 @@ func TestBernadete(t *testing.T) {
 			second := pets()
 			wait(16)
 			third := pets()
-			for i, name := range []string{"dog", "chicken", "ginger cat", "grey cat"} {
+			for i, name := range []string{"dog", "chicken", "dock cat", "loft cat"} {
 				if bytes.Equal(first[i], second[i]) || !bytes.Equal(first[i], third[i]) {
 					t.Errorf("%s did not loop through two poses", name)
 				}

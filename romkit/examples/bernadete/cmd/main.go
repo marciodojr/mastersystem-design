@@ -37,7 +37,7 @@ var berryX = [3]uint16{96, 272, 448}
 var thornA = [9]uint16{176, 148, 200, 168, 192, 164, 184, 212, 144}
 var thornB = [9]uint16{356, 382, 336, 368, 344, 392, 352, 380, 328}
 var ledge = [9]uint8{0, 0, 64, 64, 112, 112, 104, 104, 0}
-var target = [9]uint8{bandages, key, cage, grain, treetopMarker, hen, gingerCat, greyCat, greyCat}
+var target = [9]uint8{bandages, key, cage, grain, treetopMarker, hen, dockCat, loftCat, loftCat}
 var hints = [9]uint16{firstHint, secondHint, yardHint, farmHint, treeHint, henHint, dockHint, shelfHint, beamHint}
 var goals = [9]uint16{firstGoal, secondGoal, dogGoal, grainGoal, forkGoal, henGoal, catGoal, searchGoal, finalGoal}
 var hint uint16
@@ -136,10 +136,10 @@ func celebrate() {
 		panel(done, warehouse, dock, hen)
 	} else if phase == loadingDock {
 		firstCatSafe = true
-		panel(done, catTwo, shelfHint, gingerCat)
+		panel(done, catTwo, shelfHint, dockCat)
 	} else if phase == sortingFloor {
 		sms.StartMusic(HomeTheme)
-		panel(done, allSafe, win, greyCat)
+		panel(done, allSafe, win, loftCat)
 		panel(ending, family, dogHen, 0)
 		// Restart clears the mixer state but leaves the PSG registers live.
 		sms.SetMusicAttenuation(15)

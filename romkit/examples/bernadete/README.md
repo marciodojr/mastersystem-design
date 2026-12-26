@@ -1,6 +1,6 @@
 # Bernadete's Adventures
 
-![Bernadete runs down the lane with the bandaged puppy, a flying hen and two kittens.](../../../docs/games/bernadete/art/cover.png)
+![Bernadete runs down the lane with a German Shepherd puppy, a brown hen and two mostly white calico kittens.](../../../docs/games/bernadete/art/cover.png)
 
 Grandpa hears a dog barking in a locked yard. Bernadete sets out for bandages and a key. By the time she comes home, she has helped her uncle bring down a hungry chicken and found two abandoned cats in the warehouse.
 
@@ -61,7 +61,7 @@ In [cmd/main.go](cmd/main.go), `playArea` starts a theme on entry to a part and 
 
 ![The puppy wags, the hen flaps and the kittens wave and stretch beside Bernadete.](../../../docs/games/bernadete/art/friends.gif)
 
-In **Sprites → Animations**, preview **Puppy wag**, **Wing flap**, **Ginger paw**, **Grey stretch** or **Caged puppy**. Each uses two poses held for 16 ticks each. The ROM reads the same artwork from **Strawberry Lane**. Its timing is set separately in `animal` in [cmd/video.go](cmd/video.go). [Artwork and pattern guide](../../../docs/games/bernadete/art/README.md)
+In **Sprites → Animations**, preview **Puppy wag**, **Wing flap**, **Dock paw**, **Loft stretch** or **Caged puppy**. Each uses two poses held for 16 ticks each. The ROM reads the same artwork from **Strawberry Lane**. Its timing is set separately in `animal` in [cmd/video.go](cmd/video.go). [Artwork and pattern guide](../../../docs/games/bernadete/art/README.md)
 
 1. In **Tiles**, open **Strawberry Lane**. Zoom in on the plain blue sky tile, pattern 150, in the fifth column of the 26th row of the sheet. Use the pencil and white in the **Little town** palette to add one dot.
 2. Save the copy, reopen it, build and play. The dot repeats across the sky because the garden reuses that tile. The original example stays unchanged.
