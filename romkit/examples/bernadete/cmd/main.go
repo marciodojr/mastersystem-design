@@ -73,12 +73,13 @@ func main() {
 	playArea()
 	panel(title, escape, arrival, bus)
 	panel(birth, born, later, cradle)
-	panel(grandpa, caged, help, grandpaPose)
 	for {
 		startPhase()
-		// Retries call startPhase directly and skip the conversation.
-		if phase == farm {
-			meetUncle()
+		// Retries call startPhase directly and skip these introductions.
+		if phase == 0 {
+			meetFamily(grandpaPose, grandpa, caged)
+		} else if phase == farm {
+			meetFamily(unclePose, uncle, henReply)
 		}
 		for !step() {
 		}

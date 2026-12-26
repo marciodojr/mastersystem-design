@@ -87,7 +87,7 @@ func line(row uint8, offset uint16) {
 
 const captionFrames = 4
 
-// Dialogue can start at the farm entrance, in an arena or at the cage.
+// Dialogue can start at a map entrance, in an arena or at the cage.
 func dialogueColumn() uint8 {
 	if camera == endCamera {
 		return (endCamera/8 + 2) & 31
@@ -200,6 +200,12 @@ func terrain() {
 	}
 }
 
+// Ignore buttons held across scene changes and introductions.
+func latchButtons() {
+	heldJump = sms.Button1Pressed()
+	heldAction = sms.Button2Pressed()
+}
+
 func scene() {
 	backdrop()
 	// Start earlier for the arena platforms. Skip those columns when
@@ -213,9 +219,7 @@ func scene() {
 	nextX = firstX
 	terrain()
 	// A scene can reopen anywhere along the scrolling map.
-	sms.HideSprite(4)
-	sms.HideSprite(5)
-	sms.HideSprite(6)
+	hideActor(4)
 	for camera >= nextX {
 		prepareColumn()
 		putColumn()
@@ -227,8 +231,7 @@ func scene() {
 	}
 	musicFrame()
 	line(1, hint)
-	heldAction = sms.Button2Pressed()
-	heldJump = sms.Button1Pressed()
+	latchButtons()
 	draw()
 	sms.ShowDisplay()
 }
@@ -463,15 +466,18 @@ func meet(icon, left, top uint8) {
 	}
 }
 
-// The farm stays still until Uncle walks down the hill and off the left
-// edge. Slots 12–15 follow the three brambles at the start of the map.
-func meetUncle() {
+// The map stays still until Grandpa or Uncle walks off the left edge.
+// Slots 12–15 follow the first row of hazards.
+func meetFamily(pose uint8, first, second uint16) {
 	musicFrame()
-	actor(12, 56, 128, unclePose)
+	actor(12, 56, 128, pose)
 	sms.SetSpriteCount(16)
-	liveCaption(3, uncle)
-	liveCaption(4, henReply)
-	waitDialogue(uncle, 0)
+	liveCaption(3, first)
+	liveCaption(4, second)
+	if phase == 0 {
+		liveCaption(5, help)
+	}
+	waitDialogue(first, 0)
 	clearDialogue()
 	for center := uint8(64); center > 0; center-- {
 		top := ground - 16 - landHeight(center)
@@ -480,18 +486,17 @@ func meetUncle() {
 		}
 		musicFrame()
 		if center >= 8 {
-			actor(12, center-8, top, unclePose)
+			actor(12, center-8, top, pose)
 		} else {
 			// Only the right half still crosses the left mask.
-			sms.SetSprite(12, center, top, unclePose+1)
-			sms.SetSprite(13, center, top+8, unclePose+3)
+			sms.SetSprite(12, center, top, pose+1)
+			sms.SetSprite(13, center, top+8, pose+3)
 			sms.SetSpriteCount(14)
 		}
 	}
 	musicFrame()
 	sms.SetSpriteCount(12)
-	heldJump = sms.Button1Pressed()
-	heldAction = sms.Button2Pressed()
+	latchButtons()
 }
 
 // Restore the sky or warehouse windows under the conversation.
@@ -503,6 +508,9 @@ func clearDialogue() {
 		}
 		restoreColumnTile(3)
 		restoreColumnTile(4)
+		if phase == 0 {
+			sms.RestoreMapTile(5, updateCol, Garden)
+		}
 		updateCol = (updateCol + 1) & 31
 	}
 }
@@ -757,8 +765,7 @@ func resumeTreetop() {
 	}
 	draw()
 	liveCaption(1, feed)
-	heldJump = sms.Button1Pressed()
-	heldAction = sms.Button2Pressed()
+	latchButtons()
 }
 
 // Sink below the foam in two stages. Keep the last scrolled view

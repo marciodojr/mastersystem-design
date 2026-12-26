@@ -125,6 +125,40 @@ func TestBernadete(t *testing.T) {
 				text(0, 16, fmt.Sprintf("%04d", points))
 				text(0, 29, fmt.Sprintf("%02d", lives))
 			}
+			// The press from the previous scene must not skip the greeting.
+			// Both relatives leave through the same side of the map.
+			walkOff := func(name string, person int) {
+				t.Helper()
+				pose(person, 56, 128)
+				pose(0, 16, 144)
+				// The visible strip between the left mask and Bernadete.
+				edge := func() []byte {
+					pixels := m.CompletedFrame().Pixels
+					var strip []byte
+					for y := 142; y < 160; y++ {
+						start := (y*256 + 8) * 3
+						strip = append(strip, pixels[start:start+8*3]...)
+					}
+					return strip
+				}
+				empty := edge()
+				hold(input.Button2, 2)
+				hold(input.ButtonRight, 20)
+				pose(person, 44, 131)
+				hold(input.Button1, 12)
+				pose(person, 32, 144)
+				pose(0, 16, 144)
+				wait(30)
+				if bytes.Equal(empty, edge()) {
+					t.Fatalf("%s never reached the left edge", name)
+				}
+				pose(0, 16, 144)
+				wait(26)
+				if !bytes.Equal(empty, edge()) {
+					t.Fatalf("%s remained on screen after the walk", name)
+				}
+				pose(0, 16, 144)
+			}
 			if !hold(0, 100) {
 				t.Fatal("silent opening")
 			}
@@ -136,9 +170,20 @@ func TestBernadete(t *testing.T) {
 				act(35)
 			}
 			panel("IN THIS LITTLE TOWN")
-			act(35)
-			panel("GRANDPA: A DOG IS HURT!")
-			act(35)
+			hold(input.Button2, 48)
+			wait(6)
+			text(0, 2, "1-1")
+			text(3, 4, "GRANDPA: A DOG IS HURT!")
+			text(4, 3, "A MAN LOCKED IT IN A CAGE.")
+			text(5, 4, "CAN YOU FETCH BANDAGES?")
+			garden := func() []byte { return m.CompletedFrame().Pixels[48*256*3 : 96*256*3] }
+			rooftops := bytes.Clone(garden())
+			walkOff("Grandpa", 186)
+			wait(14)
+			if !bytes.Equal(rooftops, garden()) {
+				t.Fatal("Grandpa's departure replaced the garden")
+			}
+			text(1, 2, "BANDAGES")
 			score(0, 3)
 			if route == "pickups" {
 				floating(64, 92, 120-16)
@@ -324,40 +369,10 @@ func TestBernadete(t *testing.T) {
 				t.Logf("phase %d at frame %d", phase+1, m.FrameNumber())
 				text(0, 2, fmt.Sprintf("%d-%d", phase/3+1, phase%3+1))
 				if phase == 3 {
-					// The press that closed Grandpa's dialogue was held through
-					// the map change. Uncle waits for another press on the farm.
-					pose(190, 56, 128)
-					pose(0, 16, 144)
 					text(3, 2, "UNCLE: MY HEN IS UP A TREE!")
 					text(4, 5, "BERNADETE: I CAN JUMP!")
 					score(points, 3+points/1000)
-					// The visible strip between the left mask and Bernadete.
-					edge := func() []byte {
-						pixels := m.CompletedFrame().Pixels
-						var strip []byte
-						for y := 142; y < 160; y++ {
-							start := (y*256 + 8) * 3
-							strip = append(strip, pixels[start:start+8*3]...)
-						}
-						return strip
-					}
-					empty := edge()
-					hold(input.Button2, 2)
-					hold(input.ButtonRight, 20)
-					pose(190, 44, 131)
-					hold(input.Button1, 12)
-					pose(190, 32, 144)
-					pose(0, 16, 144)
-					wait(30)
-					if bytes.Equal(empty, edge()) {
-						t.Fatal("Uncle never reached the left edge")
-					}
-					pose(0, 16, 144)
-					wait(26)
-					if !bytes.Equal(empty, edge()) {
-						t.Fatal("Uncle remained on screen after walking off the farm")
-					}
-					pose(0, 16, 144)
+					walkOff("Uncle", 190)
 					text(1, 2, "DOUBLE JUMP FOR GRAIN. 2 GET")
 				}
 				x := 24

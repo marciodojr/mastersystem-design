@@ -8,7 +8,7 @@ A side-scrolling rescue game for one player on the Master System. Bernadete foll
 
 Bernadete's mother escapes the big city by bus. In a small town she finds a home, and Bernadete is born. Years later Grandpa needs help. A man has locked an injured dog in a cage.
 
-The opening panels show Mother with the bus, then with a cradle. A third panel shows Bernadete beside Grandpa. His request for bandages starts the first playable phase in the garden.
+The opening panels show Mother with the bus, then with a cradle. The garden then appears with Bernadete at the entrance and Grandpa on the first hill. Grandpa explains that an injured dog is locked in a cage and asks for bandages. Release Button 2 and press it again. Grandpa walks down the hill, passes behind Bernadete and exits to the left. Movement and hazards start when he leaves. Retrying the garden skips this greeting.
 
 After the last rescue the family gathers outside the house. The puppy wags its tail, the hen flaps and the kittens wave and stretch in the windows. The final score stays visible until the player chooses to play again. [Cover and animated poses](art/README.md)
 

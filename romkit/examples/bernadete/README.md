@@ -25,7 +25,9 @@ Open **Emulator**, choose **Build** (the hammer) and then **Play**. Rebuild afte
 | Button 1 | Z | Press to jump. With spring boots, press again in midair to double jump. |
 | Button 2 | X | Press in midair for a seated drop. On the ground, take an item, use equipment or help an animal. Press once to advance dialogue. |
 
-Press and release **X** once per story panel. The three opening panels wait for you to advance without showing a button prompt. Watch for floating strawberries, bandages, the cage key and the sack of grain. In the garden, jump straight up under a strawberry. At the far end, stand beside the bandages and press **X**.
+Press and release **X** once for each of the two opening panels. Grandpa waits on the first hill in the garden. Read his request for bandages, then press **X** again. You can move once he walks off to the left. A retry skips this conversation.
+
+Watch for floating strawberries, bandages, the cage key and the sack of grain. In the garden, jump straight up under a strawberry. At the far end, stand beside the bandages and press **X**.
 
 **Watch the two red beetles in each phase.** Jump over one or press **X** above it during a jump. The seated drop goes through the platform, knocks out the beetle in one hit and bounces Bernadete up. Other contact costs a heart. The beetles return when you retry the phase.
 
