@@ -21,7 +21,7 @@ Each part has three scrolling phases. The third ends in a boss encounter and a h
 | 1–1 | Grandpa's garden | Follow Grandpa's directions and fetch the bandages. The first low obstacle teaches jumping. |
 | 1–2 | The back lane | Follow the barking past the yard gates and recover the cage key. |
 | 1–3 | The locked yard | Get past the man holding the injured dog in a cage. Open the cage with Grandpa and dress the dog's wound. |
-| 2–1 | Uncle's farm | Uncle hears clucking overhead. Use the double jump to reach a sack of grain for Uncle. |
+| 2–1 | Uncle's farm | Meet Uncle on the farm. After he walks away, double jump to reach a sack of grain. |
 | 2–2 | The orchard | Climb from the low branches to the fork below the chicken. |
 | 2–3 | The treetop | Jump the leaves, collect the rope and feed the chicken. Lower her safely to Uncle. |
 | 3–1 | The loading dock | Use the rope to reach the warehouse entrance. Find the first abandoned cat and bring it to safety. |
@@ -51,7 +51,7 @@ Press Button 2 in midair to stop rising and drop in a seated pose. A hit counts 
 A hit closes the opening immediately. Bernadete bounces as the counter advances and sparks fly for 18 frames. An expired opening repeats the attack and keeps earlier hits. Losing a life clears the current fight's hits. Equipment survives retries.
 
 - **The cage keeper** guards a yard with two low platforms and a higher one between the trees. Jump up through them or run underneath. He blinks when hit. On the third hit he leaps toward the center, drops through the floor and leaves his spring boots behind. The boots float between the low platforms until Bernadete touches them. Keep the yard in view while the boots rise above her and the double jump instructions appear over the trees. After the five-second fanfare, double jump onto the ledge under the cage.
-- **The North Wind** flies from right to left and back three times. It dips at each edge and throws a pair of leaves horizontally. Each pass takes 112 frames and the leaves cross in 56. Touching the attacking cloud or the leaves costs one heart. When the sixth volley clears, the cloud rests on the right. Drop onto it once, then dodge three more round trips for another opening. On the third hit the cloud leaps toward the center and falls through the floor. Walk into the floating rope on the hill. The fanfare plays in the orchard and the branches leading to the chicken appear. Use the rope to lower her and later to climb at warehouse hooks.
+- **The North Wind** flies from right to left and back three times. It dips at each edge and throws a pair of leaves horizontally. Each pass takes 112 frames and the leaves cross in 56. Touching the attacking cloud or the leaves costs one heart. When the sixth volley clears, the cloud rests on the right. Drop onto it once, then dodge three more round trips for another opening. On the third hit the cloud leaps toward the center and falls through the floor. Walk into the floating rope on the hill. The fanfare plays in the orchard. When the branches appear, the brown hen flaps on the upper one while Bernadete climbs. Use the rope to lower her and later to climb at warehouse hooks.
 - **The runaway sorter** sends crates down the belt in pairs. Jump over both, then drop onto the exposed switch on the right. After three hits the machine stops and Bernadete earns the cloak. Turn invisible to slip past the sensor and reach the second cat.
 
 ### The keeper’s pattern
@@ -78,7 +78,9 @@ A jump rises 40 pixels. Jumping again at the crest reaches 80 pixels from the gr
 
 Dialogue has three centered lines and no continue prompt. Dialogue and the reunion wait for a fresh press of Button 2.
 
-After the dog leaves the cage, keep the camera on the yard. Bernadete stays on the ledge and the dog wags his tail beside Grandpa. The rescue message replaces the cage hint. Grandpa and Uncle speak in the space above the rooftops. The next press takes Bernadete to the farm.
+After the dog leaves the cage, keep the camera on the yard. Bernadete stays on the ledge and the dog wags his tail beside Grandpa. The rescue message replaces the cage hint. Grandpa reassures Bernadete that the dog is safe. The next press takes her to the farm.
+
+Uncle waits on the first hill in phase 2–1. He tells Bernadete that his hen is up a tree. Release Button 2 and press it again to finish the exchange. Uncle walks down the hill, passes behind Bernadete and leaves through the left edge. Movement and hazards start once he is offscreen. A retry starts directly on the farm without repeating the conversation.
 
 Use a different pose for jumping, hanging and hiding. Keep Bernadete's outline visible to the player while she is invisible to the sensor. Show the phase, hearts, score and remaining lives above the moving scenery. Use shape and motion as well as color to signal danger.
 

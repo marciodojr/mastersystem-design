@@ -87,16 +87,22 @@ func line(row uint8, offset uint16) {
 
 const captionFrames = 4
 
-// Write seven cells per VBlank with the display on. Below the two fixed
-// status rows, the arena and the cage have different scroll offsets.
+// Dialogue can start at the farm entrance, in an arena or at the cage.
+func dialogueColumn() uint8 {
+	if camera == endCamera {
+		return (endCamera/8 + 2) & 31
+	}
+	if camera == arenaCamera {
+		return (arenaCamera/8 + 2) & 31
+	}
+	return 2
+}
+
+// Write seven cells per VBlank with the display on.
 func liveCaption(row uint8, offset uint16) {
 	col := uint8(2)
 	if row >= 2 {
-		if camera == endCamera {
-			col = (endCamera/8 + 2) & 31
-		} else {
-			col = (arenaCamera/8 + 2) & 31
-		}
+		col = dialogueColumn()
 	}
 	for frame := uint8(0); frame < captionFrames; frame++ {
 		sms.WaitVBlank()
@@ -457,9 +463,40 @@ func meet(icon, left, top uint8) {
 	}
 }
 
+// The farm stays still until Uncle walks down the hill and off the left
+// edge. Slots 12–15 follow the three brambles at the start of the map.
+func meetUncle() {
+	musicFrame()
+	actor(12, 56, 128, unclePose)
+	sms.SetSpriteCount(16)
+	liveCaption(3, uncle)
+	liveCaption(4, henReply)
+	waitDialogue(uncle, 0)
+	clearDialogue()
+	for center := uint8(64); center > 0; center-- {
+		top := ground - 16 - landHeight(center)
+		if center&4 != 0 {
+			top--
+		}
+		musicFrame()
+		if center >= 8 {
+			actor(12, center-8, top, unclePose)
+		} else {
+			// Only the right half still crosses the left mask.
+			sms.SetSprite(12, center, top, unclePose+1)
+			sms.SetSprite(13, center, top+8, unclePose+3)
+			sms.SetSpriteCount(14)
+		}
+	}
+	musicFrame()
+	sms.SetSpriteCount(12)
+	heldJump = sms.Button1Pressed()
+	heldAction = sms.Button2Pressed()
+}
+
 // Restore the sky or warehouse windows under the conversation.
 func clearDialogue() {
-	updateCol = (arenaCamera/8 + 2) & 31
+	updateCol = dialogueColumn()
 	for i := uint8(0); i < 28; i++ {
 		if i&3 == 0 {
 			musicFrame()
@@ -704,7 +741,9 @@ func showPickup(item uint8) {
 // crossing and the columns with branches, without blanking the display.
 func resumeTreetop() {
 	musicFrame()
-	sms.SetSpriteCount(4)
+	// Hide the rope and glints without leaving a list terminator in the
+	// offscreen berry slots. The hen occupies slots 9–12 after the fight.
+	hideActor(4)
 	for col := uint8(waterStart / 8); col < 32; col++ {
 		sms.SetBackgroundTile(20, col, 152+uint16(col&1))
 	}
@@ -716,6 +755,7 @@ func resumeTreetop() {
 		musicFrame()
 		putColumn()
 	}
+	draw()
 	liveCaption(1, feed)
 	heldJump = sms.Button1Pressed()
 	heldAction = sms.Button2Pressed()

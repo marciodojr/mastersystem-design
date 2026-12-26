@@ -76,6 +76,10 @@ func main() {
 	panel(grandpa, caged, help, grandpaPose)
 	for {
 		startPhase()
+		// Retries call startPhase directly and skip the conversation.
+		if phase == farm {
+			meetUncle()
+		}
 		for !step() {
 		}
 		celebrate()
@@ -171,7 +175,6 @@ func celebrate() {
 	if phase == yard {
 		liveCaption(1, dogGoal)
 		liveCaption(3, home)
-		liveCaption(4, uncle)
 		waitDialogue(dogGoal, dog)
 	} else if phase == fork {
 		panel(forkGoal, henHint, life, item)

@@ -323,6 +323,43 @@ func TestBernadete(t *testing.T) {
 			for phase := range goals {
 				t.Logf("phase %d at frame %d", phase+1, m.FrameNumber())
 				text(0, 2, fmt.Sprintf("%d-%d", phase/3+1, phase%3+1))
+				if phase == 3 {
+					// The press that closed Grandpa's dialogue was held through
+					// the map change. Uncle waits for another press on the farm.
+					pose(190, 56, 128)
+					pose(0, 16, 144)
+					text(3, 2, "UNCLE: MY HEN IS UP A TREE!")
+					text(4, 5, "BERNADETE: I CAN JUMP!")
+					score(points, 3+points/1000)
+					// The visible strip between the left mask and Bernadete.
+					edge := func() []byte {
+						pixels := m.CompletedFrame().Pixels
+						var strip []byte
+						for y := 142; y < 160; y++ {
+							start := (y*256 + 8) * 3
+							strip = append(strip, pixels[start:start+8*3]...)
+						}
+						return strip
+					}
+					empty := edge()
+					hold(input.Button2, 2)
+					hold(input.ButtonRight, 20)
+					pose(190, 44, 131)
+					hold(input.Button1, 12)
+					pose(190, 32, 144)
+					pose(0, 16, 144)
+					wait(30)
+					if bytes.Equal(empty, edge()) {
+						t.Fatal("Uncle never reached the left edge")
+					}
+					pose(0, 16, 144)
+					wait(26)
+					if !bytes.Equal(empty, edge()) {
+						t.Fatal("Uncle remained on screen after walking off the farm")
+					}
+					pose(0, 16, 144)
+					text(1, 2, "DOUBLE JUMP FOR GRAIN. 2 GET")
+				}
 				x := 24
 				walk := func(to int) {
 					if to > x {
@@ -692,6 +729,15 @@ func TestBernadete(t *testing.T) {
 						text(1, 8, "YOU WON A ROPE!")
 						wait(55)
 						text(1, 4, "2 FEED HEN. 2 LOWER HER.")
+						// The hen must already be flapping on the upper branch
+						// before Bernadete moves or presses the feed button.
+						first, second := 32, 232
+						if bernadetePose(m, workspace, 232, 208, 32) {
+							first, second = second, first
+						}
+						pose(first, 208, 32)
+						wait(16)
+						pose(second, 208, 32)
 					case 8:
 						panel("YOU WON INVISIBILITY!")
 						act(35)
@@ -768,12 +814,11 @@ func TestBernadete(t *testing.T) {
 				}
 				switch phase {
 				case 2:
-					yard := func() []byte { return m.CompletedFrame().Pixels[40*256*3 : 80*256*3] }
+					yard := func() []byte { return m.CompletedFrame().Pixels[32*256*3 : 80*256*3] }
 					rooftops := bytes.Clone(yard())
 					hold(input.Button2, 64) // Opening the cage must not also dismiss the dialogue.
 					text(1, 4, goals[phase])
 					text(3, 4, "GRANDPA: HE IS SAFE NOW!")
-					text(4, 4, "UNCLE: I HEAR A CHICKEN!")
 					pose(0, 190, 80)
 					pose(186, 228, 144)
 					pose(228, 212, 144)
@@ -801,7 +846,12 @@ func TestBernadete(t *testing.T) {
 				}
 				points += 500
 				score(points, 3+points/1000)
-				act(35)
+				if phase == 2 {
+					hold(input.Button2, 48)
+					wait(6)
+				} else {
+					act(35)
+				}
 			}
 			panel("EVERYONE IS HOME!")
 			score(points, 3+points/1000)
