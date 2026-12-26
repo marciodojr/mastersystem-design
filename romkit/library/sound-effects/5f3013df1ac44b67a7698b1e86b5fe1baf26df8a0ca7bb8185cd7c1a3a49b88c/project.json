@@ -1,0 +1,105 @@
+{
+  "version": 2,
+  "effects": [
+    {
+      "name": "Bernadete Boss hit",
+      "steps": [
+        {
+          "frames": 1,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 785,
+              "attenuation": 3
+            },
+            {
+              "channel": 3,
+              "value": 4,
+              "attenuation": 4
+            }
+          ]
+        },
+        {
+          "frames": 2,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 914,
+              "attenuation": 4
+            },
+            {
+              "channel": 3,
+              "value": 6,
+              "attenuation": 7
+            }
+          ]
+        },
+        {
+          "frames": 1,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 698,
+              "attenuation": 6
+            },
+            {
+              "channel": 3,
+              "value": 6,
+              "attenuation": 11
+            }
+          ]
+        },
+        {
+          "frames": 2,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 330,
+              "attenuation": 5
+            },
+            {
+              "channel": 3,
+              "value": 6,
+              "attenuation": 12
+            }
+          ]
+        },
+        {
+          "frames": 2,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 250,
+              "attenuation": 6
+            },
+            {
+              "channel": 3,
+              "value": 6,
+              "attenuation": 15
+            }
+          ]
+        },
+        {
+          "frames": 3,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 166,
+              "attenuation": 8
+            }
+          ]
+        },
+        {
+          "frames": 2,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 151,
+              "attenuation": 11
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

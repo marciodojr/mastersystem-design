@@ -13,7 +13,7 @@ Each published layout carries its complete palette pair. Grimoires uses Village 
 | Example | Published Tile Set | Layout in tiles | Patterns | Named groups |
 |---|---|---:|---:|---:|
 | [Asset pilot room](../examples/goassetpilot/README.md) | [Asset pilot room](tile-sets/8fd14581325e0ee288c9f7907ba85a12a74e2f429b74477924c6d8b43960b566/project.json) | [18 × 10](tile-sets/8fd14581325e0ee288c9f7907ba85a12a74e2f429b74477924c6d8b43960b566/layout.json) | 5 | 4 |
-| [Bernadete's Adventures](../examples/bernadete/README.md) | [Bernadete's Adventures](tile-sets/28864d6f9cacc63669394925b0aed40fe9069d5360af40f83d3d5db565f49e7a/project.json) | [6 × 44](tile-sets/28864d6f9cacc63669394925b0aed40fe9069d5360af40f83d3d5db565f49e7a/layout.json) | 256 | 29 |
+| [Bernadete's Adventures](../examples/bernadete/README.md) | [Bernadete's Adventures](tile-sets/28864d6f9cacc63669394925b0aed40fe9069d5360af40f83d3d5db565f49e7a/project.json) | [6 × 44](tile-sets/28864d6f9cacc63669394925b0aed40fe9069d5360af40f83d3d5db565f49e7a/layout.json) | 256 | 31 |
 | [Go Pickup Room Tile Set](../examples/gopickuproom/README.md) | [Go Pickup Room Tile Set](tile-sets/2b6b06e65dd817e96f5e19457bcd357146d286be26caf64ecc8e6faf2564ca7c/project.json) | [32 × 25](tile-sets/2b6b06e65dd817e96f5e19457bcd357146d286be26caf64ecc8e6faf2564ca7c/layout.json) | 198 | 14 |
 | [Grimoires of the Fallen Kingdom](../examples/grimoires/README.md) | [Grimoires of the Fallen Kingdom](tile-sets/80f7c7dd75109b27b4b0010b98a1d95151d3030bec1fe71d776ca60d8b6244d2/project.json) | [32 × 56](tile-sets/80f7c7dd75109b27b4b0010b98a1d95151d3030bec1fe71d776ca60d8b6244d2/layout.json) | 431 | 70 |
 | [Interactive pickup](../examples/gopickup/README.md) | [Interactive pickup](tile-sets/b153181ec3a58ac0b95f5eaba67d6754fe9348c5d845b68194e4ce3af1da693b/project.json) | [1 × 1](tile-sets/b153181ec3a58ac0b95f5eaba67d6754fe9348c5d845b68194e4ce3af1da693b/layout.json) | 1 | 0 |
@@ -42,7 +42,7 @@ Each `layout.json` preserves the arrangement of every cell, including repeats, f
 
 ## Go example sounds
 
-The bundled `sound-effects/` folder contains the 35 sounds published from the Go examples. Search for an example name in **Sound → Library → Browse**. Each publication is an independent snapshot of one effect. Examples with several effects use short cue labels to keep names within 24 characters. Green screen, Mode 4 starter and Pickup gem tiles have no sound assets.
+The bundled `sound-effects/` folder contains the 37 sounds published from the Go examples. Search for an example name in **Sound → Library → Browse**. Each publication is an independent snapshot of one effect. Examples with several effects use short cue labels to keep names within 24 characters. Green screen, Mode 4 starter and Pickup gem tiles have no sound assets.
 
 | Example | Source effect | Published sound | Preview |
 |---|---|---|---|
@@ -52,6 +52,8 @@ The bundled `sound-effects/` folder contains the 35 sounds published from the Go
 | [Asset pilot room](../examples/goassetpilot/README.md) | Pickup | [Asset pilot room Pickup](sound-effects/c7cdab07a62a2ef495cbdc52a3766fc0bee47efaaeddf4b65b0efeb54396e948/project.json) | One shot |
 | [Bernadete's Adventures](../examples/bernadete/README.md) | Berry Lane | [Bernadete Berry Lane](sound-effects/c0f5f8e1d0315a3e73e622d33b0e315c29364481c302e3442702353332af0257/project.json) | Loop |
 | [Bernadete's Adventures](../examples/bernadete/README.md) | Berry pop | [Bernadete Berry pop](sound-effects/9e5353bbee6add775462e7be04b1e1585895230d9f25ab8fd3f19119989e9106/project.json) | One shot |
+| [Bernadete's Adventures](../examples/bernadete/README.md) | Player hit | [Bernadete Player hit](sound-effects/222a718868ea4977dbfbd823fff9ba7182ae371413d4c8b2987fafb60fde2477/project.json) | One shot |
+| [Bernadete's Adventures](../examples/bernadete/README.md) | Boss hit | [Bernadete Boss hit](sound-effects/5f3013df1ac44b67a7698b1e86b5fe1baf26df8a0ca7bb8185cd7c1a3a49b88c/project.json) | One shot |
 | [Bernadete's Adventures](../examples/bernadete/README.md) | Branch Hop | [Bernadete Branch Hop](sound-effects/63bb5be08576b0a0bdde46a2f2b27dc9c20f8505eb10e6fc41b2f52d33d621cd/project.json) | Loop |
 | [Bernadete's Adventures](../examples/bernadete/README.md) | Home Again | [Bernadete Home Again](sound-effects/6447ae6a8a09cffbf7460c427f0f47bb073909487d30aad38e88432d7a75ef01/project.json) | Loop |
 | [Bernadete's Adventures](../examples/bernadete/README.md) | Soft Paws | [Bernadete Soft Paws](sound-effects/b6b0f86c2afad2415b8314046e97db1d17ca510ab1e9ed339176eae674d08f15/project.json) | Loop |

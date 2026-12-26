@@ -41,3 +41,7 @@ const LoftTheme = _smsAssetTypes.Effect(15)
 const BossTheme = _smsAssetTypes.Effect(16)
 
 const HomeTheme = _smsAssetTypes.Effect(17)
+
+const PlayerHit = _smsAssetTypes.Effect(18)
+
+const BossHit = _smsAssetTypes.Effect(19)

@@ -28,9 +28,15 @@ Each part has three scrolling phases. The third ends in a boss encounter and a h
 | 3–2 | The rafters | Follow a second meow across the stacked crates. Locate the other cat behind the sorting machine. |
 | 3–3 | The sorting floor | Stop the machine, slip past the last sensor and carry the second cat out. Both cats must be safe before the family reunion. |
 
+## Terrain
+
+Each phase has two water crossings with a low and a high platform on the approach. Bernadete can walk beneath a platform, jump through it and land on it from above. A running jump from the bank clears the water, so the platform route is optional. The boss rooms stay dry and walkable from edge to edge.
+
+Bernadete follows the slopes as she walks. Grassy hills give way to metal ramps inside the warehouse. In phases 1–2, 2–2 and 3–2 a boulder blocks the top of each slope. Jump onto it or clear it in one leap.
+
 ## Bosses and rewards
 
-Each boss needs **three hits**. The camera stays still. Bernadete can walk from edge to edge in every arena. After the attack, a bouncing **2** marks the vulnerable target for 150 frames.
+Each boss needs **three hits**. The camera stays still. Bernadete can walk from edge to edge in every arena. After the attack, a puff of breath with blue droplets bobs above the vulnerable target for 150 frames.
 
 Press Button 2 in midair to stop rising and drop in a seated pose. A hit counts when Bernadete descends across the top edge of a vulnerable target, with her center within nine pixels of its center. The keeper and switch are 16 pixels tall. The keeper rises one pixel as he breathes. The cloud floats with its top 34 pixels above the ground. An ordinary landing, side contact or a grounded press leaves the counter unchanged.
 
@@ -50,7 +56,7 @@ The keeper moves two pixels per frame during charges and jumps. A full crossing 
 4. Charge right.
 5. Jump left and jump again in midair.
 6. Charge right again.
-7. Stop on the right to catch his breath. Drop onto his head while the **2** is visible.
+7. Stop on the right to catch his breath. Drop onto his head while the puff is visible.
 
 ## Two-button controls
 
@@ -72,15 +78,17 @@ Every **1,000 points** earns one extra-life item. The example starts with three 
 
 Keep the running score. Award the difference in whole thousands before and after each increase. Going from 500 to 1,000 awards one life. Going from 1,900 to 2,400 awards another and leaves 400 toward the next. The nine goals alone total 4,500 points. All 27 berries bring the total to 7,200 and seven extra lives.
 
-Each life starts with three hearts. Hazards, enemy hits and the sensor alarm each take one heart. Bernadete hops back against her direction of travel and blinks. Further contact during the blink is harmless. With hearts left, she stays in the fight and keeps her hits on the boss.
+Each life starts with three hearts. Spikes, brambles, gears, enemy hits and the sensor alarm each take one heart. Bernadete hops back against her direction of travel and blinks. The blink protects her against another hit. With hearts left, she stays in the fight and keeps her hits on the boss.
 
-Losing the third heart costs one life and returns Bernadete to the current phase's safe start. Keep the score, collected berries, completed goals, rescued animals and earned abilities. Reset the active obstacle. A repeated action, a held button or a retry cannot pay twice. Losing the last life leads to Game Over. A new game clears the whole run.
+Water costs a whole life, even during recovery. Walking off a bank, landing short or falling from a platform all trigger the same splash. Bernadete sinks below the foam.
+
+After a splash or the loss of the third heart, spend one life and return Bernadete to the current phase's safe start. Keep the score, collected berries, completed goals, rescued animals and earned abilities. Reset the active obstacle. A repeated action, a held button or a retry cannot pay twice. Losing the last life leads to Game Over. A new game clears the whole run.
 
 ## Music
 
 **Berry Lane** carries the opening into Grandpa's garden. The chicken's **Branch Hop** groups notes in threes for the climb. In the warehouse, **Soft Paws** alternates long and short steps, with gaps in the melody for the cats' quiet hiding places. **Stand Fast** takes over when a boss appears. The area tune returns after the reward or a retry. **Home Again** recasts the opening melody as a slower waltz when the last cat is safe.
 
-Strawberries and goals share a short rising chime. Keep the score, prompts and rewards visible so a player can complete every rescue with the sound off. [Listen to or edit the five loops](../../../romkit/examples/bernadete/README.md#listen-to-the-soundtrack).
+Strawberries and goals share a short rising chime. A falling tone signals damage to Bernadete. A low impact followed by a rising tone confirms a successful hit on a boss. Keep the score, prompts and rewards visible so a player can complete every rescue with the sound off. [Listen to or edit the five loops](../../../romkit/examples/bernadete/README.md#listen-to-the-soundtrack).
 
 ## What the example teaches
 

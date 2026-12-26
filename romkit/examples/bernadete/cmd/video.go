@@ -43,7 +43,7 @@ const (
 	tether        = 224
 	basket        = 225
 	cageWag       = 244
-	hitPrompt     = 248
+	breathPuff    = 248
 	dropPose      = 252
 )
 
@@ -122,13 +122,59 @@ func branch(col, row uint8) {
 	}
 }
 
+// Paint only the scrolling playfield. Story panels and the full-width
+// boss rooms use the uninterrupted floor in the original maps.
+func terrain() {
+	musicFrame()
+	slope := uint16(140)
+	turf := uint16(155)
+	soil := uint16(156)
+	if phase >= loadingDock {
+		slope = 142
+		turf = 181
+		soil = 175
+	}
+	sms.SetBackgroundTile(19, hillStart/8, slope)
+	sms.SetBackgroundTile(18, hillStart/8+1, slope)
+	sms.SetBackgroundTile(18, hillEnd/8-2, slope+1)
+	sms.SetBackgroundTile(19, hillEnd/8-1, slope+1)
+	for col := uint8(hillStart/8 + 1); col < hillEnd/8-1; col++ {
+		sms.SetBackgroundTile(19, col, soil)
+	}
+	sms.SetBackgroundTile(18, rockLeft/8, turf)
+	sms.SetBackgroundTile(18, rockLeft/8+1, turf)
+	if rocky() {
+		sms.SetBackgroundTile(16, rockLeft/8, 147)
+		sms.SetBackgroundTile(16, rockLeft/8+1, 148)
+		sms.SetBackgroundTile(17, rockLeft/8, 149)
+		sms.SetBackgroundTile(17, rockLeft/8+1, 151)
+	}
+	branch(lowStart/8, 16)
+	branch(highStart/8, 13)
+	musicFrame()
+	for col := uint8(waterStart / 8); col < 32; col++ {
+		sms.SetBackgroundTile(20, col, 152+uint16(col&1))
+		sms.SetBackgroundTile(21, col, 154)
+		sms.SetBackgroundTile(22, col, 144)
+		sms.SetBackgroundTile(23, col, 144)
+	}
+}
+
 func scene() {
 	backdrop()
 	nextX = 320
 	column = 8
-	for !fighting && camera >= nextX {
-		prepareColumn()
-		putColumn()
+	if !fighting {
+		terrain()
+		// A scene can reopen at the goal, past the first two berries
+		// and first hazard. Clear their slots while the display is off.
+		sms.HideSprite(4)
+		sms.HideSprite(5)
+		sms.HideSprite(7)
+		for camera >= nextX {
+			prepareColumn()
+			putColumn()
+		}
 	}
 	if fighting && phase == yard {
 		musicFrame()
@@ -236,9 +282,9 @@ func actor(slot, px, py, pattern uint8) {
 
 func hideActor(slot uint8) {
 	sms.HideSprite(slot)
-	sms.HideSprite(slot+1)
-	sms.HideSprite(slot+2)
-	sms.HideSprite(slot+3)
+	sms.HideSprite(slot + 1)
+	sms.HideSprite(slot + 2)
+	sms.HideSprite(slot + 3)
 }
 
 func drawPlayer(px, py, pose uint8) {
@@ -305,7 +351,7 @@ func animatePanel(final bool, icon, ticks uint8) {
 }
 
 // The arena has a fixed camera and its own sprite list. During a
-// counterattack the prompt gives way to a short burst of sparks.
+// counterattack the breath puff gives way to a short burst of sparks.
 func drawBoss(px, py, pose uint8) {
 	left := uint8(attackX-camera) - 8
 	top := ground - targetHeight()
@@ -323,9 +369,9 @@ func drawBoss(px, py, pose uint8) {
 			foe = crate
 		}
 	}
-	bubble := top - 20
+	puffY := top - 20
 	if opening&8 != 0 {
-		bubble = top - 24
+		puffY = top - 24
 	}
 	if impact > 0 && impact < 18 {
 		top = top + 2
@@ -340,7 +386,7 @@ func drawBoss(px, py, pose uint8) {
 		actor(4, left, top, foe)
 	}
 	if opening > 0 && !dropping {
-		actor(8, left, bubble, hitPrompt)
+		actor(8, left, puffY, breathPuff)
 		sms.SetSpriteCount(12)
 	} else if impact > 0 {
 		sms.SetSprite(8, left-6, top-32+impact, spark)
@@ -405,10 +451,14 @@ func draw() {
 	sms.SetHorizontalScroll(0-uint8(camera), true, true)
 	putColumn()
 	drawPlayer(px, py, pose)
-	sms.SetSprite(4, b0, 120, strawberry)
-	sms.SetSprite(5, b1, middleY, strawberry)
+	// By the first column update these three sprites have already
+	// scrolled into the masked column. Reserve VBlank for the tiles.
+	if camera < 320 {
+		sms.SetSprite(4, b0, 120, strawberry)
+		sms.SetSprite(5, b1, middleY, strawberry)
+		sms.SetSprite(7, a, 152, hazard)
+	}
 	sms.SetSprite(6, b2, 120, strawberry)
-	sms.SetSprite(7, a, 152, hazard)
 	sms.SetSprite(8, b, 152, hazard)
 	if dx >= 256 {
 		sms.SetSpriteCount(9)
@@ -420,6 +470,42 @@ func draw() {
 		sms.SetSpriteCount(13)
 	}
 	sms.StepAudio()
+}
+
+// Sink below the foam in two stages. Keep the last scrolled view
+// steady and use the two blue droplets from the breath sprite.
+func splash() {
+	px := uint8(x-camera) - 8
+	for tick := uint8(0); tick < 24; tick++ {
+		dy := tick
+		if tick > 12 {
+			dy = 24 - tick
+		}
+		sms.WaitVBlank()
+		if tick == 0 {
+			score()
+		}
+		if tick < 8 {
+			// Drift away from the bank when stepping off the edge.
+			if uint8(x) < waterStart+8 {
+				px++
+			} else if uint8(x) > 248 {
+				px--
+			}
+			actor(0, px, ground-16+tick, 8)
+		} else if tick < 16 {
+			sms.SetSprite(0, px, ground-16+tick, 8)
+			sms.SetSprite(1, px+8, ground-16+tick, 9)
+			sms.HideSprite(2)
+			sms.HideSprite(3)
+		} else {
+			hideActor(0)
+		}
+		sms.SetSprite(9, px-tick, ground-6-dy, breathPuff+2)
+		sms.SetSprite(10, px+8+tick, ground-8-dy, breathPuff+3)
+		sms.SetSpriteCount(11)
+		sms.StepAudio()
+	}
 }
 
 func freeDog() {
@@ -466,11 +552,12 @@ func lowerBasket() {
 // the left mask just as it wraps around. Restore the painted cell when
 // walking back. Rebuild the same span after a dialogue panel.
 var nextX uint16
-var column, updateRow, updateCol uint8
+var column, updateRow, updateCol, branchRow uint8
 var updateTile uint16
 
 func prepareColumn() {
 	updateRow = 0
+	branchRow = 0
 	if camera >= nextX {
 		updateCol = column
 		column++
@@ -481,6 +568,13 @@ func prepareColumn() {
 		updateCol = column
 	} else {
 		return
+	}
+	// On the last wrap, remove the two platforms as their columns
+	// pass behind the left mask. Bring them back when walking left.
+	if updateCol >= lowStart/8 && updateCol < (lowStart+branchWidth)/8 {
+		branchRow = 16
+	} else if updateCol >= highStart/8 && updateCol < (highStart+branchWidth)/8 {
+		branchRow = 13
 	}
 	updateTile = platform
 	if updateCol >= 16 && updateCol < 24 {
@@ -508,16 +602,29 @@ func prepareColumn() {
 }
 
 func putColumn() {
+	if branchRow != 0 {
+		if column == updateCol {
+			sms.SetBackgroundTile(branchRow, updateCol, platform)
+		} else {
+			restoreColumnTile(branchRow)
+		}
+	}
 	if updateRow == 0 {
 		return
 	}
 	if updateTile != 0 {
 		sms.SetBackgroundTile(updateRow, updateCol, updateTile)
-	} else if phase < farm {
-		sms.RestoreMapTile(updateRow, updateCol, Garden)
-	} else if phase < loadingDock {
-		sms.RestoreMapTile(updateRow, updateCol, Orchard)
 	} else {
-		sms.RestoreMapTile(updateRow, updateCol, Warehouse)
+		restoreColumnTile(updateRow)
+	}
+}
+
+func restoreColumnTile(row uint8) {
+	if phase < farm {
+		sms.RestoreMapTile(row, updateCol, Garden)
+	} else if phase < loadingDock {
+		sms.RestoreMapTile(row, updateCol, Orchard)
+	} else {
+		sms.RestoreMapTile(row, updateCol, Warehouse)
 	}
 }

@@ -43,7 +43,7 @@ func TestBernadete(t *testing.T) {
 	if len(rom) != 65536 || !bytes.Equal(rom, build()) {
 		t.Fatal("expected identical 64 KiB cartridges")
 	}
-	for _, route := range []string{"retry", "miss", "arena", "boots", "direct", "berries"} {
+	for _, route := range []string{"retry", "water", "miss", "arena", "boots", "direct", "berries"} {
 		t.Run(route, func(t *testing.T) {
 			if testing.Short() && route != "retry" {
 				t.Skip("full game replay")
@@ -115,6 +115,53 @@ func TestBernadete(t *testing.T) {
 			panel("GRANDPA: A DOG IS HURT!")
 			act(35)
 			score(0, 3)
+			if route == "water" {
+				// Walk over the hill, jump the spike, then walk off the bank.
+				hold(input.ButtonRight, 20)
+				wait(4)
+				pose(0, 56, 128)
+				hold(input.ButtonRight, 46)
+				hold(input.Button1, 1)
+				hold(input.ButtonRight, 20)
+				wait(34)
+				hearts(3)
+				hold(input.ButtonRight, 18)
+				wait(65)
+				panel("TRY AGAIN!")
+				hearts(0)
+				score(0, 2)
+				act(35)
+				hearts(3)
+
+				// Fall short of the opposite shore with all hearts intact.
+				hold(input.ButtonRight, 66)
+				hold(input.Button1, 1)
+				hold(input.ButtonRight, 20)
+				wait(34)
+				hold(input.Button1, 1)
+				hold(input.ButtonRight, 22)
+				wait(85)
+				panel("TRY AGAIN!")
+				hearts(0)
+				score(0, 1)
+				act(35)
+				hearts(3)
+
+				// Jump through both ledges, then fall from the high one.
+				hold(input.ButtonRight, 60)
+				jump()
+				pose(0, 104, 112)
+				hold(input.Button1, 1)
+				hold(input.ButtonRight, 26)
+				wait(20)
+				pose(0, 104, 88)
+				hold(input.ButtonRight, 20)
+				wait(84)
+				panel("GAME OVER")
+				hearts(0)
+				score(0, 0)
+				return
+			}
 			if route == "retry" {
 				for lives := 2; lives >= 0; lives-- {
 					hearts(3)
@@ -122,7 +169,7 @@ func TestBernadete(t *testing.T) {
 					jump()
 					if lives == 0 {
 						// All three jumps over the same berry should produce one cue.
-						checkBernadeteMusic(t, rom, controls, workspace.Sound, 1, "Berry Lane")
+						checkBernadeteMusic(t, rom, controls, workspace.Sound, 1, 6, 0, "Berry Lane")
 					}
 					score(100, lives+1)
 					// The first spike takes one heart per contact. Recoil
@@ -158,7 +205,7 @@ func TestBernadete(t *testing.T) {
 
 			// World positions of the two hazards in each phase. Jump in place
 			// under optional fruit and keep moving for the other jumps.
-			hazards := [][2]int{{176, 356}, {148, 382}, {200, 336}, {168, 368}, {192, 344}, {164, 392}, {184, 352}, {212, 380}, {144, 328}}
+			hazards := [][2]int{{176, 356}, {148, 382}, {160, 376}, {168, 368}, {180, 360}, {164, 392}, {184, 364}, {172, 380}, {144, 372}}
 			goals := []string{"BANDAGES FOR THE DOG!", "THE CAGE KEY!", "CAGE OPEN. PAW BANDAGED!", "GRAIN FOR THE CHICKEN!", "THERE! IN THE TREE TOP!", "UNCLE CAUGHT THE BASKET!", "ONE CAT SAFE ON THE DOCK!", "A CAT BEHIND THE SORTER!", "YOU SAVED THE SECOND CAT!"}
 			points := 0
 			for phase, pair := range hazards {
@@ -173,7 +220,32 @@ func TestBernadete(t *testing.T) {
 					}
 					x = to
 				}
+				rock := func(offset int) {
+					if phase%3 == 1 {
+						walk(offset + 32)
+						hold(input.Button1, 1)
+						walk(offset + 80)
+						wait(18)
+					}
+				}
+				crossWater := func(offset int) {
+					walk(offset + 216)
+					hold(input.Button1, 1)
+					walk(offset + 260)
+					wait(18)
+				}
+				if route == "boots" && phase == 1 {
+					// Walking into the boulder stops at the top of the slope.
+					hold(input.ButtonRight, 20)
+					wait(5)
+					pose(0, 46, 130)
+					hold(input.ButtonLeft, 15)
+				}
+				rock(0)
 				for j, pos := range []int{96, 272, 448} {
+					if j == 1 {
+						crossWater(0)
+					}
 					walk(pos)
 					if route == "berries" {
 						if phase >= 3 && j == 1 {
@@ -184,6 +256,9 @@ func TestBernadete(t *testing.T) {
 						points += 100
 						score(points, 3+points/1000)
 					}
+					if j == 1 {
+						rock(256)
+					}
 					if j < 2 {
 						walk(pair[j] - 20)
 						hold(input.Button1, 1)
@@ -192,6 +267,7 @@ func TestBernadete(t *testing.T) {
 					}
 				}
 				wait(6)
+				crossWater(256)
 				if phase%3 == 2 {
 					walk(544)
 					wait(40)
@@ -250,6 +326,7 @@ func TestBernadete(t *testing.T) {
 						checkKeeper(30, 100, 60)
 						checkKeeper(42, 16, 0)
 						checkKeeper(112, 240, 1) // First breath.
+						pose(248, 232, 123)
 						wait(19)
 						hearts(3)
 						if route == "miss" {
@@ -347,6 +424,7 @@ func TestBernadete(t *testing.T) {
 						act(35) // use the cloak
 					}
 				}
+				rock(512)
 				if phase == 4 || phase == 5 {
 					walk(626)
 					doubleJump()
@@ -412,7 +490,7 @@ func TestBernadete(t *testing.T) {
 			if route == "berries" {
 				pops += 27
 			}
-			checkBernadeteMusic(t, rom, controls, workspace.Sound, pops,
+			checkBernadeteMusic(t, rom, controls, workspace.Sound, pops, 0, 9,
 				"Berry Lane", "Stand Fast", "Berry Lane",
 				"Branch Hop", "Stand Fast", "Branch Hop",
 				"Soft Paws", "Stand Fast", "Soft Paws", "Home Again")
@@ -470,13 +548,14 @@ func bernadetePose(m *emulator.Machine, workspace testWorkspace, first, left, to
 
 // Replay the controller script on the cartridge bus with one ready VBlank
 // per wait. Compare the PSG writes with the editable score. A pop borrows
-// Tone 1 for five frames while every part of the music keeps advancing.
-func checkBernadeteMusic(t *testing.T, rom, controls []byte, library sound.Library, pops int, playlist ...string) {
+// Tone 1, and hits also borrow Noise. The music keeps advancing underneath.
+func checkBernadeteMusic(t *testing.T, rom, controls []byte, library sound.Library, pops, playerHits, bossHits int, playlist ...string) {
 	t.Helper()
 	type chord [4]sound.Update
 	tracks := make(map[string][]chord)
+	wantCounts := map[string]int{"Berry pop": pops, "Player hit": playerHits, "Boss hit": bossHits}
 	for _, effect := range library.Effects {
-		if effect.Loop != (effect.Name != "Berry pop") {
+		if _, cue := wantCounts[effect.Name]; effect.Loop == cue {
 			t.Fatalf("unexpected preview loop setting for %s", effect.Name)
 		}
 		var notes chord
@@ -502,7 +581,16 @@ func checkBernadeteMusic(t *testing.T, rom, controls []byte, library sound.Libra
 		}
 		cpu.Step()
 	}
-	track, position, heard := 0, 0, 0
+	track, position := 0, 0
+	heard := make(map[string]int)
+	byTone := make(map[sound.Update]string)
+	for name := range wantCounts {
+		if len(tracks[name]) == 0 {
+			t.Fatalf("missing cue %q", name)
+		}
+		byTone[tracks[name][0][0]] = name
+	}
+	var cueName string
 	var cue []chord
 	var got chord
 	for frame, writes := range b.writes[:len(b.writes)-1] {
@@ -522,17 +610,21 @@ func checkBernadeteMusic(t *testing.T, rom, controls []byte, library sound.Libra
 		}
 		got[3].Attenuation = int(writes[len(writes)-1] & 15)
 		want := tracks[playlist[track]][position]
-		if !slices.Equal(got[1:], want[1:]) && track+1 < len(playlist) {
+		if !slices.Equal(got[1:3], want[1:3]) && track+1 < len(playlist) {
 			track++
 			position = 0
 			want = tracks[playlist[track]][position]
 		}
 		if len(cue) == 0 && got[0] != want[0] {
-			cue = tracks["Berry pop"]
-			heard++
+			cueName = byTone[got[0]]
+			cue = tracks[cueName]
+			heard[cueName]++
 		}
 		if len(cue) > 0 {
 			want[0] = cue[0][0]
+			if cueName != "Berry pop" {
+				want[3] = cue[0][3]
+			}
 			cue = cue[1:]
 		}
 		if got != want {
@@ -540,7 +632,12 @@ func checkBernadeteMusic(t *testing.T, rom, controls []byte, library sound.Libra
 		}
 		position = (position + 1) % len(tracks[playlist[track]])
 	}
-	if track+1 != len(playlist) || heard != pops || len(cue) != 0 {
-		t.Fatalf("played %d/%d themes and %d/%d cues", track+1, len(playlist), heard, pops)
+	if track+1 != len(playlist) || len(cue) != 0 {
+		t.Fatalf("played %d/%d themes with %d cue frames left", track+1, len(playlist), len(cue))
+	}
+	for name, want := range wantCounts {
+		if heard[name] != want {
+			t.Errorf("heard %s %d times, want %d", name, heard[name], want)
+		}
 	}
 }

@@ -8,6 +8,34 @@ The example runs from the prologue to the reunion. Milestones 147–152 have scr
 
 These results cover the [animated animals](../games/bernadete/art/README.md) and [three-hit bosses](../games/bernadete/game-design.md#bosses-and-rewards). The sections on the [first cartridge](#cartridge-and-opening) and [music](#music-and-pickup-playback) below preserve the measurements and shorter routes from earlier builds.
 
+### Terrain and hit sounds
+
+The change from `d71256c8f01eb94a2ebf373462bd117da70604dff27094f0412ba70ff228cd66` adds the scrolling terrain, water damage, the **Out of breath** sprite and two hit effects. Two clean builds under Go 1.27.4 on Linux and a desktop build under Xvfb with `EGL_PLATFORM=x11` produced the same image.
+
+| Measurement | Result |
+|---|---|
+| Cartridge | 65,536 bytes, Sega mapper, kit checksum `84fa` |
+| Full SHA-256 | `1c7e8b78c08b201fd9f74c910cf40835a5e12b2f665e078c78281078e08aa6e7` |
+| Fixed ROM | 16,089 code bytes, 11,450 resident asset bytes, 20 directory bytes, 5,193 free |
+| Switched ROM | 3,579 and 12,498 bytes free in banks 2 and 3 |
+| Static RAM and stack | 3,886 bytes of 4,096 static, 142 bytes of checked stack |
+| Graphics | 256 patterns in 31 groups and loose tiles on the 6 × 44 sheet |
+
+Genesis Plus GX v1.7.4 20221128 ran the US NTSC Master System II profile with BIOS and overscan disabled. Title frames 100 and 200 matched across reset. The table compares palette-normalized samples with the same controller inputs in SMS Engine. The last column measures the latest display-enabled VDP data write after VBlank began, against a 15,732 T-state budget.
+
+| Route | Same frame | One later in SMS Engine | End of run | Latest write |
+|---|---:|---:|---|---:|
+| Nine goals | 68 | 61 | 4,500 points and 7 lives at 9,665 | 13,861 |
+| All 27 berries | 71 | 58 | 7,200 points and 10 lives at 11,177 | 13,861 |
+| Round trip, keeper retry, gust and alarm | 79 | 86 | 4,500 points and 6 lives at 11,683, restart at 11,785 | 14,426 |
+| Three falls into water | 12 | 21 | Game Over at 989 | 12,837 |
+
+The `water` test walked over the first hill, jumped the spike and stepped into the water. On the next attempt Bernadete jumped short of the far bank. On the last try she climbed both one-way platforms and fell from the higher one. Each fall consumed one full life. The `boots` test checked that a boulder blocked walking and that the last platform ended before the cage, keeping the double jump necessary.
+
+The keeper showed the puff above his head at the first opening. The PSG trace matched the five themes, nine boss impacts per scoring route and 9 or 36 pickup chimes. The retry trace counted six player hit sounds and a single berry chime over the first two lost lives and the next pickup attempt. The editor opened **Out of breath** as a four-part 16 × 16 sprite. Standalone playback advanced through the opening and jumped in the garden. The checks used emulated audio and video.
+
+### Earlier keeper speed build
+
 Tested from `04a735498f14f0d7faa28ca3ecfcc6cd468ab0eb93f4113651c486f62cf4922c` with the keeper moving at half speed and updated controller routes. Two clean copies built with Go 1.27.4 on Linux and the desktop workspace under Xvfb with `EGL_PLATFORM=x11` produced the same image.
 
 | Measurement | With the slower keeper |
@@ -120,12 +148,16 @@ go test -count=1 -v ./internal/romkit/rombuild -run '^TestBernadete$' > "$work/r
 check=.agents/skills/validate-rom/scripts/check.py
 direct=$(sed -n 's/^.*score 4500, route //p' "$work/routes.log")
 berries=$(sed -n 's/^.*score 7200, route //p' "$work/routes.log")
-python3 "$check" --banked --expect-kib 64 "$work/game.sms" --out "$work/direct" --route "$direct" --capture 100 1598 1599 1654 2214 2298 2310 4031 9152
-python3 "$check" --banked --expect-kib 64 "$work/game.sms" --out "$work/berries" --route "$berries" --capture 100 2718 2802 2814 10664
+python3 "$check" --banked --expect-kib 64 "$work/game.sms" --out "$work/direct" --route "$direct" --capture 100 235 1769 1770 1825 2405 2469 2481 4231 9665
+python3 "$check" --banked --expect-kib 64 "$work/game.sms" --out "$work/berries" --route "$berries" --capture 100 2909 2973 2985 11177
 SMS_REPLAY_DIR="$work" go test -count=1 -v ./internal/romkit/rombuild -run '^TestReplayGXRoute$'
 ```
 
-For the recovery route, start with the garden round trip above and repeat the outward path. Follow the direct route with the following changes.
+For the recovery route, insert this sequence immediately after the direct route's opening panels, before the first `right:36`. It returns to the start of the garden at frame 931. Continue with the direct route and make the three changes below.
+
+```text
+right:36 right:30 1:1 right:20 wait:34 right:10 1:1 right:22 wait:18 right:6 right:32 1:1 right:20 wait:34 right:36 wait:6 right:12 1:1 right:22 wait:18 1:1 left:22 wait:18 left:48 1:1 left:20 wait:34 left:38 1:1 left:22 wait:18 left:10 1:1 left:20 wait:34 left:66 wait:6
+```
 
 - At the keeper panel, use `2:2 wait:740 2:2 wait:35` to lose a life and dismiss Retry. Repeat the yard up to the keeper and resume the direct route.
 - At the wind panel, replace `2:2 wait:8 left:28 wait:45 right:32` with `2:2 wait:107 right:19` to take a hit and approach the lowered cloud.

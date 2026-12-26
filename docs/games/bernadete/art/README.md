@@ -24,8 +24,12 @@ Open a copy of the project and choose [Sprites → Animations](../../../guides/s
 
 The [workspace](../../../../romkit/examples/bernadete/smsengine.json) stores the sequences for editor previews. The [cartridge renderer](../../../../romkit/examples/bernadete/cmd/video.go) selects patterns directly. When changing the timing, update both the preview and the ROM. The reunion staggers the poses by four ticks so only one animal needs new sprite data in a given vertical blank.
 
-Each starting number identifies a group of four consecutive 8 × 8 patterns in **Tiles → Strawberry Lane**. The complete sheet has 256 patterns in 29 named groups and loose tiles.
+Each starting number identifies a group of four consecutive 8 × 8 patterns in **Tiles → Strawberry Lane**. The complete sheet has 256 patterns in 31 named groups and loose tiles.
+
+## Terrain
+
+Patterns 140–143 form the grassy and metal slopes. **Boulder** joins patterns 147, 148, 149 and 151 in a square. The two **Ripples** tiles at 152–153 sit on top of shallow blue water at 154 and deep water at 144. The scrolling playfield adds these tiles when a phase starts.
 
 ## Seated drop
 
-The bouncing Button 2 sign at pattern 248 marks a vulnerable boss. Press Button 2 during a jump to switch to **Seated drop** at patterns 252–255. Bernadete faces forward with arms out and boots raised. The pose stays visible through contact and the start of the bounce. The last two rows of the sheet show the drop between the two leap poses, reusing their existing patterns.
+The **Out of breath** sprite at patterns 248–251 bobs above a vulnerable boss. Blue drops trail the white puff. The splash reuses the bottom two tiles as Bernadete sinks. Press Button 2 during a jump to switch to **Seated drop** at patterns 252–255. Bernadete faces forward with arms out and boots raised. The pose stays visible through contact and the start of the bounce. The last two rows of the sheet show the drop between the two leap poses, reusing their existing patterns.

@@ -42,8 +42,8 @@ var berryGone [3]bool
 // Middle berry and ledge heights are measured above the ground.
 var middleBerry = [9]uint8{40, 32, 48, 72, 88, 64, 56, 84, 72}
 var berryX = [3]uint16{96, 272, 448}
-var thornA = [9]uint16{176, 148, 200, 168, 192, 164, 184, 212, 144}
-var thornB = [9]uint16{356, 382, 336, 368, 344, 392, 352, 380, 328}
+var thornA = [9]uint16{176, 148, 160, 168, 180, 164, 184, 172, 144}
+var thornB = [9]uint16{356, 382, 376, 368, 360, 392, 364, 380, 372}
 var ledge = [9]uint8{0, 0, 64, 64, 112, 112, 104, 104, 0}
 var target = [9]uint8{bandages, key, cage, grain, treetopMarker, hen, dockCat, loftCat, loftCat}
 var hints = [9]uint16{firstHint, secondHint, yardHint, farmHint, treeHint, henHint, dockHint, shelfHint, beamHint}
@@ -168,6 +168,7 @@ func hurt() {
 	if recovery > 0 {
 		return
 	}
+	sms.PlayCue(PlayerHit)
 	hearts--
 	recovery = recoveryTicks
 	dropping = false
@@ -192,6 +193,39 @@ func loseLife() {
 	startPhase()
 }
 
+// The 256-pixel background repeats twice before the goal. The same
+// offsets place its solid slopes, one-way ledges and gaps in the floor.
+const (
+	hillStart  = 40
+	rockLeft   = 56
+	rockRight  = 72
+	hillEnd    = 88
+	lowStart   = 112
+	highStart  = 176
+	waterStart = 224
+)
+
+func rocky() bool {
+	return phase == 1 || phase == fork || phase == rafters
+}
+
+func landHeight() uint8 {
+	at := uint8(x)
+	if at < hillStart || at >= hillEnd {
+		return 0
+	}
+	if at < rockLeft {
+		return at - hillStart
+	}
+	if at >= rockRight {
+		return hillEnd - at
+	}
+	if rocky() {
+		return 32
+	}
+	return 16
+}
+
 func floorHeight() uint8 {
 	if fighting {
 		if phase == yard {
@@ -210,7 +244,18 @@ func floorHeight() uint8 {
 	if (phase == fork || phase == treetop) && x >= 576 && x < ledgeX && height >= 48 {
 		return 48
 	}
-	return 0
+	// Leave the last approach clear for the double jump and rope.
+	if x >= 512 {
+		return landHeight()
+	}
+	at := uint8(x)
+	if at >= lowStart && at < lowStart+branchWidth && height >= 32 {
+		return 32
+	}
+	if at >= highStart && at < highStart+branchWidth && height >= 56 {
+		return 56
+	}
+	return landHeight()
 }
 
 func follow() {
@@ -224,6 +269,8 @@ func follow() {
 }
 
 func move(jump, left, right bool) {
+	oldX := x
+	onLand := !fighting && rise == 0 && height == landHeight()
 	walking = false
 	if recovery > recoveryTicks-recoilTicks {
 		if facingLeft {
@@ -260,6 +307,17 @@ func move(jump, left, right bool) {
 		}
 		if phase == sortingFloor && !invisible && x > 624 {
 			x = 624
+		}
+		// Walk along the slope in either direction. A boulder has a
+		// vertical face, so its top can only be reached from above.
+		level := landHeight()
+		if level == 32 && height < level {
+			x = oldX
+			walking = false
+		} else if (onLand && level <= height+2 && height <= level+2) || height < level {
+			height = level
+			fall = 0
+			canDouble = false
 		}
 		follow()
 	}
@@ -366,6 +424,14 @@ func step() bool {
 		if !boss(before) {
 			draw()
 		}
+		return false
+	}
+	// Water costs a life, even during recovery or a seated drop.
+	if uint8(x) >= waterStart && height == 0 {
+		hearts = 0
+		sms.PlayCue(PlayerHit)
+		splash()
+		loseLife()
 		return false
 	}
 	if height < 7 && (near(thornA[phase]) || near(thornB[phase])) {
@@ -601,6 +667,7 @@ func boss(before uint8) bool {
 			canDouble = false
 			fall = 0
 			rise = 9 // Bounce up for half of the 18-frame impact.
+			sms.PlayCue(BossHit)
 			hits++
 			opening = 0
 			impact = 18
