@@ -97,9 +97,14 @@ func main(){sms.FillScreen(0x0c)}
 	m.Assets = append(m.Assets, rombuild.Asset{Name: "Extra", Type: "tiles", Path: "tiles.bin"})
 	fail("switched bank gaps")
 	m.Assets = nil
-	write("flags.bin", bytes.Repeat([]byte{0, 1}, 768))
+	// Distinct word grids must still overflow the fixed banks even when
+	// identical environments can share storage.
+	flags := bytes.Repeat([]byte{0, 1}, 768)
 	for i := range 22 {
-		m.Assets = append(m.Assets, rombuild.Asset{Name: fmt.Sprintf("Flags%d", i), Type: "environment", Path: "flags.bin"})
+		flags[0] = byte(i)
+		name := fmt.Sprintf("Flags%d", i)
+		write(name+".bin", flags)
+		m.Assets = append(m.Assets, rombuild.Asset{Name: name, Type: "environment", Path: name + ".bin"})
 	}
 	fail("fixed ROM exceeds")
 }

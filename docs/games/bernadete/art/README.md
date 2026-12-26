@@ -34,6 +34,12 @@ Select **Beetle patrol** in **Sprites → Animations** to see the red shell and 
 
 Choose **Keeper walk** in **Sprites → Animations** to preview his approach. **Keeper** uses patterns 44–47. **Keeper step** keeps his hat and face and swaps the lower half for patterns 75–76. The game alternates the poses every 12 ticks and lifts him one pixel on the stride.
 
+## Leaves and rope
+
+In **Sprites → Animations**, select **Leaf volley**. **Leaves up** uses patterns 212–213 and **Leaves down** uses 214–215. Both poses pair a green leaf with a gold one. The animation changes every eight ticks as the pair travels across the orchard.
+
+**Rope coil** uses patterns 210–211. The same two tiles float above the hill after the cloud falls and rise above Bernadete during the pickup.
+
 ## Spring boots
 
 The **Spring boots** sprite uses two copies of pattern 79 in the **Friends** palette. Look beside the glint at pattern 78 on **Strawberry Lane**. The boots bob together in the center of the yard, then rise above Bernadete during the double jump instructions.

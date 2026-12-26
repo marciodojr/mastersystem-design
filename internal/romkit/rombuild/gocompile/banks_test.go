@@ -263,3 +263,52 @@ func TestBankedInitialRAM(t *testing.T) {
 		})
 	}
 }
+
+// The middle room differs in just one flag. In the word case that
+// difference is entirely in the high byte.
+func TestBankedSharedEnvironments(t *testing.T) {
+	path := sourceFile(t, `import "github.com/marciodojr/mastersystem-design/romkit/sms"
+func main(){
+ sms.SetBackgroundTile(0,0,sms.EnvironmentFlags(Garden,767))
+ sms.SetBackgroundTile(0,1,sms.EnvironmentFlags(Orchard,767))
+ sms.SetBackgroundTile(0,2,sms.EnvironmentFlags(Loft,767))
+}`)
+	grid := make([]byte, 1536)
+	grid[1534] = 1
+	for _, flag := range []uint16{2, 257} {
+		other := bytes.Clone(grid)
+		other[1534], other[1535] = byte(flag), byte(flag>>8)
+		fixed, _, usage, err := CompileBanked([]string{path}, 64,
+			Asset{Name: "Garden", Kind: "environment", Data: grid},
+			Asset{Name: "Orchard", Kind: "environment", Data: other},
+			Asset{Name: "Loft", Kind: "environment", Data: bytes.Clone(grid)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		wantBytes := 2 * 768
+		if flag > 255 {
+			wantBytes *= 2
+		}
+		if usage.AssetBytes != wantBytes {
+			t.Fatalf("flag %d: %v, want %d resident bytes", flag, usage, wantBytes)
+		}
+		image := make([]byte, 4*bankSize)
+		copy(image, fixed)
+		cart, err := cartridge.Load(image)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ports := &bankPorts{}
+		mem, err := bus.NewSystem(cart, ports)
+		if err != nil {
+			t.Fatal(err)
+		}
+		cpu := z80.NewCPU(mem, mem)
+		for step := 0; step < 2000 && !cpu.Halted; step++ {
+			cpu.Step()
+		}
+		if !cpu.Halted || !bytes.Equal(ports.data, []byte{1, 0, byte(flag), byte(flag >> 8), 1, 0}) {
+			t.Fatalf("flag %d: background writes %x", flag, ports.data)
+		}
+	}
+}

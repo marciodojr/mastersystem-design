@@ -75,8 +75,18 @@ func (b *bankLayout) placeAssets(linked []linkedAsset, byteEnvironments bool) er
 }
 
 func (c *compiler) linkAssets(linked []linkedAsset, usage *Usage) {
+	// Named rooms each export a grid, even when the game computes terrain
+	// itself. Identical read-only grids can share one fixed-bank address.
+	grids := make(map[string]int)
 	for _, a := range linked {
 		if a.directory == nil {
+			if len(usage.BankFreeBytes) != 0 && a.Kind == "environment" {
+				if address, ok := grids[string(a.Data)]; ok {
+					c.labels[a.label] = address
+					continue
+				}
+				grids[string(a.Data)] = len(c.code)
+			}
 			c.bind(a.label)
 			c.emitAsset(a, c.byteEnvironments)
 		}

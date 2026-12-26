@@ -8,11 +8,39 @@ The example runs from the prologue to the reunion. Milestones 147–152 have scr
 
 These results cover the [animated animals](../games/bernadete/art/README.md) and [three-hit bosses](../games/bernadete/game-design.md#bosses-and-rewards). The sections on the [first cartridge](#cartridge-and-opening) and [music](#music-and-pickup-playback) below preserve the measurements and shorter routes from earlier builds.
 
+### North Wind volleys and rope pickup
+
+With the new fight on top of `51bc6845132c30c85355606b884f7bfeb9f517d6ad48c55b4c31b922e7c388fe`, Bernadete dodges six throws before each opening. The [scoring routes](#reproduce-the-two-scoring-routes) check all 18 volleys and three seated hits. The following samples use the direct route on Genesis Plus GX v1.7.4 20221128 with the US NTSC Master System II profile, BIOS and overscan off.
+
+| Frames | Observation |
+|---|---|
+| 7,727 and 7,839 | The cloud dipped at the left and right edges. Both pairs of leaves crossed at Y 140, moving four pixels per frame. |
+| 8,287 and 8,343 | The sixth throw left the right corner. The breath puff appeared when the leaves cleared the opposite edge. |
+| 8,441, 9,308 and 10,175 | The counter showed one, two and three hits. Bernadete kept three hearts. |
+| 10,216 and 10,246 | The cloud leaped toward the middle of the orchard and fell past the rope. |
+| 10,348, 10,474 and 10,507 | The rope bobbed above the hill until Bernadete walked into it. It rose above her and **Found it** played for 300 frames. |
+| 10,822 and 11,176 | The path to the hen opened in the orchard. Bernadete fed and lowered her, then reached the warehouse with the rope. |
+
+To reproduce the `wind` damage test, follow the direct route through the first `2:2 wait:15` after the North Wind approaches. Finish with `wait:12 1:1 wait:15 1:1 wait:15 2:2 wait:2 wait:15 wait:191 wait:20`. At frame 7,678 the moving cloud had knocked off a heart during an early seated drop. The next volley passed during recovery. The return volley took a second heart by 7,878 while the cloud was still across the hill. The hit counter stayed at zero.
+
+Two clean Go 1.27.4 builds and a Linux Xvfb workspace build with `EGL_PLATFORM=x11` produced the same 65,536 bytes, checksum `2269` and SHA-256 `ea2fac2757c4785e24a62144d14bd79fcbd794448cabc42c0dcd047e4cf9677a`. The editor showed both eight-tick frames of **Leaf volley**. The linker shared the three identical environment grids, saving 1,536 fixed bytes. The cartridge used 21,827 code bytes, 10,410 resident asset bytes and 20 directory bytes with 495 fixed bytes free. Static RAM was 4,080 bytes and the stack budget was 172 bytes.
+
+The table compares palette-normalized samples with SMS Engine. The final column gives the latest display-enabled VDP data write in T-states after VBlank began. All four runs stayed within the 15,732 available.
+
+| Route | Same frame | One later in SMS Engine | Result | Latest write |
+|---|---:|---:|---|---:|
+| Nine goals | 234 | 631 | Reunion at 14,090 with 4,500 points and 7 lives | 13,848 |
+| All 27 berries | 245 | 620 | Reunion at 15,602 with 7,200 points and 10 lives | 13,845 |
+| Cloud and leaf contact | 1 | 22 | One heart and zero boss hits at 7,894 | 13,352 |
+| [Recovery route](#reproduce-the-two-scoring-routes) | 41 | 164 | Reunion at 17,219 with 4,600 points and 5 lives, restart at 17,321 | 13,902 |
+
+Six other recovery samples differed. At 8,560, 9,232, 17,151, 17,184 and 17,189, blank transitions were navy in Genesis Plus GX and black in SMS Engine. At 14,496 Bernadete was at a different height in a warehouse jump. Replaying frames 14,488–14,504 against 11,874–11,890 on the previous cartridge reproduced all 17 frames byte for byte within each emulator. The routes agreed again by the next sample at 14,608.
+
 ### Walking into the boss fights
 
 With the entrances and keeper stride added to `5a14fb4e936fcdb5c6c7eef408ef8fdca02837702c9b73ef1585c5a741ca95b0`, the last crossing leads straight into each fight. The trees, branches and warehouse windows scroll into place. A bridge covers the gap for combat. Each character moves 16 pixels toward the other over 48 frames. The keeper walks, the wind drifts and the sorter rolls.
 
-The [two scoring routes](#reproduce-the-two-scoring-routes) hold Button 2 for 80 frames through the entrance. Both characters stop before the exchange. A fresh press after six released frames clears the dialogue. These frame numbers are from Genesis Plus GX v1.7.4 20221128 on a US NTSC Master System II with BIOS and overscan off.
+The [two scoring routes](#reproduce-the-two-scoring-routes) hold Button 2 for 80 frames through the entrance. Both characters stop before the exchange. A fresh press after six released frames clears the dialogue. These frame numbers predate the leaf volleys and come from Genesis Plus GX v1.7.4 20221128 on a US NTSC Master System II with BIOS and overscan off.
 
 | Boss | Approach | Walking | Talking | Fight underway |
 |---|---:|---:|---:|---:|
@@ -264,7 +292,7 @@ Standalone `smsengine rom play` ran under Xvfb with `EGL_PLATFORM=x11` and `MAST
 
 ## Reproduce the two scoring routes
 
-Run the [example build](../../romkit/examples/bernadete/README.md#build-without-a-display) first. The full Go test logs a controller script for each score. The commands below use the [local independent core](../contributor-setup.md#install-genesis-plus-gx-for-rom-validation) to capture the patrols, spikes, the discovery fanfare, all three boss entrances, the keeper’s fall, the spring boots, the conversation in the yard and the reunion on each route and replay them with SMS Engine.
+Run the [example build](../../romkit/examples/bernadete/README.md#build-without-a-display) first. The full Go test logs a controller script for each score. The commands below use the [local independent core](../contributor-setup.md#install-genesis-plus-gx-for-rom-validation) to capture the patrols, spikes, the discovery fanfare, all three boss entrances, the leaf volleys, the rope pickup, the keeper’s fall, the spring boots, the conversation in the yard and the reunion on each route and replay them with SMS Engine.
 
 ```sh
 work=$(mktemp -d)
@@ -273,8 +301,8 @@ go test -count=1 -v ./internal/romkit/rombuild -run '^TestBernadete$' > "$work/r
 check=.agents/skills/validate-rom/scripts/check.py
 direct=$(sed -n 's/^.*score 4500, route //p' "$work/routes.log")
 berries=$(sed -n 's/^.*score 7200, route //p' "$work/routes.log")
-python3 "$check" --banked --expect-kib 64 "$work/game.sms" --out "$work/direct" --route "$direct" --capture 100 211 219 247 261 310 328 385 465 523 541 759 1023 1892 2301 2345 2387 2422 4787 4820 4856 4875 4970 5237 5365 5390 5415 5429 5445 5463 5500 5599 7505 7549 7591 7626 8549 8648 10287 10331 10373 10408 11463
-python3 "$check" --banked --expect-kib 64 "$work/game.sms" --out "$work/berries" --route "$berries" --capture 100 211 219 303 317 384 394 441 606 653 1191 2228 2805 2849 2891 2926 5291 5324 5379 5474 5869 5933 5949 6004 8513 8557 8599 8634 11799 11843 11885 11920 12975
+python3 "$check" --banked --expect-kib 64 "$work/game.sms" --out "$work/direct" --route "$direct" --capture 100 211 219 247 261 310 328 385 465 523 541 759 1023 1892 2301 2345 2387 2422 4787 4820 4856 4875 4970 5237 5365 5390 5415 5429 5445 5463 5500 5599 7505 7549 7591 7626 7727 7735 7839 7847 8287 8343 8441 8549 8648 9308 10175 10216 10246 10348 10474 10507 10762 10822 11176 12914 12958 13000 13035 14090
+python3 "$check" --banked --expect-kib 64 "$work/game.sms" --out "$work/berries" --route "$berries" --capture 100 211 219 303 317 384 394 441 606 653 1191 2228 2805 2849 2891 2926 5291 5324 5379 5474 5869 5933 5949 6004 8513 8557 8599 8634 8735 8743 8847 8855 9295 9351 9449 10316 11183 11224 11254 11356 11482 11515 11770 11830 12184 14426 14470 14512 14547 15602
 SMS_REPLAY_DIR="$work" go test -count=1 -v ./internal/romkit/rombuild -run '^TestReplayGXRoute$'
 ```
 
@@ -285,7 +313,7 @@ right:36 1:1 right:28 wait:34 1:1 right:27 wait:34 right:5 1:1 right:22 wait:18 
 ```
 
 - At the keeper’s dialogue after the walk, use `2:2 wait:815 1:2 wait:35` to lose a life and restart with Button 1. Repeat the yard up to the keeper and resume the direct route.
-- At the wind’s dialogue, replace `2:2 wait:15 left:28 wait:45 right:32` with `2:2 wait:114 right:19` to take a hit and approach the lowered cloud.
+- At the wind’s dialogue, replace `2:2 wait:15 wait:108 wait:8 wait:4 1:1 wait:23 wait:76` with `2:2 wait:15 wait:180 right:15 wait:25` to take a leaf hit and return to the starting position.
 - After dismissing the cloak reward, replace `2:2 wait:35 right:31` with `right:12 wait:40 2:2 wait:90 right:15 wait:235 2:2 wait:35` to trigger two alarms. The second alarm takes the last heart. Button 2 restarts the phase. Replay the sorting floor up to X 544, then use `wait:35 2:2 wait:35 right:59` to activate the cloak and reach the cat. After the reunion, use `2:2 wait:100` to restart.
 
 To see the first beetle turn and hit Bernadete, use the following input from power-on. Capture frames 211, 219, 259, 291, 342 and 424.

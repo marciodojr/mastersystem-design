@@ -38,6 +38,8 @@ const (
 	cradle        = 198
 	bus           = 202
 	climbingPose  = 206
+	ropeCoil      = 210
+	leaves        = 212
 	platform      = 216
 	hook          = 217
 	beam          = 218
@@ -388,32 +390,32 @@ func animateDialogue(caption uint16, icon, ticks uint8) {
 	}
 }
 
-// Leave the boots at the surface as the keeper drops through it.
-func drawKeeperExit(px, py, pose uint8) {
+// Leave the reward above the hill as the boss falls out of sight.
+func drawBossExit(px, py, pose uint8) {
 	advancePickups()
 	animationTicks++
-	top := ground - landHeight(uint8(bootX&255)) - 8 - pickupLift[pickupStep]
+	top := ground - landHeight(uint8(prizeX&255)) - 8 - pickupLift[pickupStep]
 	sms.WaitVBlank()
 	drawPlayer(px, py, pose)
-	if keeperY < 184 {
-		actor(4, uint8(attackX-camera)-8, keeperY, keeperPose)
-	} else if keeperY < 192 {
+	if exitY < 184 {
+		actor(4, uint8(attackX-camera)-8, exitY, exitPose)
+	} else if exitY < 192 {
 		// The lower tiles are already offscreen. Sprite Y must be below 192.
-		sms.SetSprite(4, bootCenter-8, keeperY, keeperPose)
-		sms.SetSprite(5, bootCenter, keeperY, keeperPose+1)
+		sms.SetSprite(4, prizeCenter-8, exitY, exitPose)
+		sms.SetSprite(5, prizeCenter, exitY, exitPose+1)
 		sms.HideSprite(6)
 		sms.HideSprite(7)
 	} else {
 		hideActor(4)
 	}
-	if keeperY >= ground-16 {
-		sms.SetSprite(8, bootCenter-8, top, springBoot)
-		sms.SetSprite(9, bootCenter, top, springBoot)
+	if exitY >= ground-16 {
+		sms.SetSprite(8, prizeCenter-8, top, prize)
+		sms.SetSprite(9, prizeCenter, top, prizeRight)
 		if animationTicks&16 != 0 {
 			top = top - 8
 		}
-		sms.SetSprite(10, bootCenter-20, top, spark)
-		sms.SetSprite(11, bootCenter+12, top, spark)
+		sms.SetSprite(10, prizeCenter-20, top, spark)
+		sms.SetSprite(11, prizeCenter+12, top, spark)
 		sms.SetSpriteCount(12)
 	} else {
 		sms.SetSpriteCount(8)
@@ -471,8 +473,8 @@ func clearDialogue() {
 // The arena has a fixed camera and its own sprite list. During a
 // counterattack the breath puff gives way to a short burst of sparks.
 func drawBoss(px, py, pose uint8) {
-	if phase == yard && hits == 3 && impact == 0 {
-		drawKeeperExit(px, py, pose)
+	if hits == 3 && impact == 0 {
+		drawBossExit(px, py, pose)
 		return
 	}
 	left := uint8(attackX-camera) - 8
@@ -483,7 +485,7 @@ func drawBoss(px, py, pose uint8) {
 	} else if phase == treetop {
 		foe = gust
 		if opening == 0 && impact == 0 {
-			top = 104
+			top = windY
 		}
 	} else if phase == sortingFloor {
 		foe = machine
@@ -505,7 +507,7 @@ func drawBoss(px, py, pose uint8) {
 		sms.SetBackgroundTile(1, 27, digit+uint16(hits))
 	}
 	drawPlayer(px, py, pose)
-	if phase == yard && (impact&4 != 0 || stagger&4 != 0) {
+	if phase != sortingFloor && (impact&4 != 0 || stagger&4 != 0) {
 		hideActor(4)
 	} else {
 		actor(4, left, top, foe)
@@ -516,6 +518,16 @@ func drawBoss(px, py, pose uint8) {
 	} else if impact > 0 {
 		sms.SetSprite(8, left-6, top-32+impact, spark)
 		sms.SetSprite(9, left+14, top-36+impact, spark)
+		sms.SetSpriteCount(10)
+	} else if leafX != 0 {
+		pxLeaf := uint8(leafX-camera) - 8
+		frame := uint8(leaves)
+		// Four pixels per frame gives eight frames per flutter pose.
+		if leafX&32 != 0 {
+			frame = leaves + 2
+		}
+		sms.SetSprite(8, pxLeaf, leafTop, frame)
+		sms.SetSprite(9, pxLeaf+8, leafTop, frame+1)
 		sms.SetSpriteCount(10)
 	} else if foe == crate {
 		actor(8, 160, 120, machine)
@@ -650,7 +662,11 @@ func showPickup(item uint8) {
 	sms.PlayCue(FoundIt)
 	glint := uint8(10)
 	tick := uint16(0)
-	if item == springBoot {
+	if item == ropeCoil {
+		glint = 6
+		liveCaption(1, rope)
+		tick = captionFrames
+	} else if item == springBoot {
 		glint = 6
 		liveCaption(1, boots)
 		liveCaption(3, tapJump)
@@ -665,9 +681,9 @@ func showPickup(item uint8) {
 		if tick == 0 {
 			score()
 		}
-		if item == springBoot {
-			sms.SetSprite(4, px-4, py, springBoot)
-			sms.SetSprite(5, px+4, py, springBoot)
+		if item == springBoot || item == ropeCoil {
+			sms.SetSprite(4, px-4, py, prize)
+			sms.SetSprite(5, px+4, py, prizeRight)
 			sms.SetSpriteCount(8)
 		} else {
 			sms.SetSprite(9, px, py, item)
@@ -682,6 +698,27 @@ func showPickup(item uint8) {
 		}
 		sms.StepAudio()
 	}
+}
+
+// Reopen the path to the hen in the visible orchard. Redraw just the
+// crossing and the columns with branches, without blanking the display.
+func resumeTreetop() {
+	musicFrame()
+	sms.SetSpriteCount(4)
+	for col := uint8(waterStart / 8); col < 32; col++ {
+		sms.SetBackgroundTile(20, col, 152+uint16(col&1))
+	}
+	firstX = 320
+	nextX = firstX
+	column = 8
+	for camera >= nextX {
+		prepareColumn()
+		musicFrame()
+		putColumn()
+	}
+	liveCaption(1, feed)
+	heldJump = sms.Button1Pressed()
+	heldAction = sms.Button2Pressed()
 }
 
 // Sink below the foam in two stages. Keep the last scrolled view
@@ -803,9 +840,6 @@ func prepareColumn() {
 	if approaching {
 		if phase == yard {
 			updateRow = yardRows[updateCol]
-		} else if phase == treetop && updateCol >= waterStart/8 {
-			updateRow = 16
-			updateTile = 173
 		}
 	} else if updateCol >= 16 && updateCol < 24 {
 		if phase == yard || phase == farm {

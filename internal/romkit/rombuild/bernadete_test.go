@@ -44,7 +44,7 @@ func TestBernadete(t *testing.T) {
 	if len(rom) != 65536 || !bytes.Equal(rom, build()) {
 		t.Fatal("expected identical 64 KiB cartridges")
 	}
-	for _, route := range []string{"retry", "patrol", "water", "pickups", "miss", "arena", "boots", "direct", "berries"} {
+	for _, route := range []string{"retry", "patrol", "water", "pickups", "miss", "arena", "boots", "wind", "direct", "berries"} {
 		t.Run(route, func(t *testing.T) {
 			if testing.Short() && route != "retry" {
 				t.Skip("full game replay")
@@ -519,10 +519,29 @@ func TestBernadete(t *testing.T) {
 						walk(672)
 						wait(4)
 					case 5:
-						intro("THE NORTH WIND", "WIND: I WILL BLOW YOU AWAY!", "BERNADETE: I SEE SHELTER!", 48, 232, 104, 15)
-						walk(488)
-						wait(45)
-						walk(552)
+						intro("THE NORTH WIND", "WIND: I WILL BLOW YOU AWAY!", "BERNADETE: I CAN JUMP!", 48, 232, 104, 15)
+						if route == "wind" {
+							// A seated drop into the moving cloud costs a heart.
+							// The first volley passes during recoil protection.
+							wait(12)
+							leap()
+							leap()
+							act(2)
+							pose(252, 104, 66)
+							wait(15)
+							hearts(2)
+							text(1, 27, "0/3")
+							wait(191)
+							// The return volley reaches her before the cloud.
+							pose(0, 74, 144)
+							pose(212, 96, 140)
+							pose(48, 164, 104)
+							hearts(2)
+							wait(20)
+							hearts(1)
+							text(1, 27, "0/3")
+							return
+						}
 					case 8:
 						intro("THE RUNAWAY SORTER", "SORTER: STAND CLEAR!", "BERNADETE: THE CATS NEED ME!", 52, 160, 120, 61)
 						hold(input.Button1, 1)
@@ -532,6 +551,42 @@ func TestBernadete(t *testing.T) {
 						walk(600)
 					}
 					for hit := 1; hit <= 3; hit++ {
+						if phase == 5 {
+							// Each 112-frame pass ends in a low throw. Jump the
+							// faster leaves, then land before the cloud arrives.
+							if hit == 1 {
+								wait(108)
+							} else {
+								wait(59)
+							}
+							for turn := range 6 {
+								left, direction, delay, frame := 8, 1, 12, 214
+								if turn%2 == 1 {
+									left, direction, delay, frame = 232, -1, 20, 212
+								}
+								pose(48, left, 136)
+								wait(8)
+								pose(frame, left+direction*32, 140)
+								wait(delay - 8)
+								hold(input.Button1, 1)
+								wait(36 - delay - 1)
+								pose(212, left+direction*144, 140)
+								text(1, 27, fmt.Sprintf("%d/3", hit-1))
+								if turn < 5 {
+									wait(112 - 36)
+								}
+							}
+							wait(19)
+							if bernadetePose(m, workspace, 248, 232, 106) {
+								t.Fatal("wind opened before the final leaves cleared")
+							}
+							wait(1)
+							pose(248, 232, 106)
+							pose(48, 232, 126)
+							hearts(3)
+							wait(4)
+							walk(672)
+						}
 						wait(4)
 						text(1, 27, fmt.Sprintf("%d/3", hit-1))
 						leap()
@@ -564,9 +619,7 @@ func TestBernadete(t *testing.T) {
 							wait(4)
 						case 5:
 							wait(24)
-							walk(488)
-							wait(45)
-							walk(552)
+							walk(544)
 						case 8:
 							wait(34)
 							hold(input.Button1, 1)
@@ -617,8 +670,28 @@ func TestBernadete(t *testing.T) {
 						text(1, 3, "DOUBLE JUMP! 2 OPENS CAGE")
 						score(points, 3+points/1000)
 					case 5:
-						panel("YOU WON A ROPE!")
-						act(35)
+						text(1, 7, "WALK TO THE ROPE!")
+						pose(48, 128, 44)
+						wait(27)
+						pose(48, 120, 156)
+						wait(35)
+						floating(210, 120, 128)
+						walk(580)
+						wait(12)
+						text(1, 7, "WALK TO THE ROPE!")
+						sky := func() []byte { return m.CompletedFrame().Pixels[16*256*3 : 88*256*3] }
+						trees := bytes.Clone(sky())
+						walk(568)
+						wait(60)
+						text(1, 8, "YOU WON A ROPE!")
+						pose(210, 128, 106)
+						if !bytes.Equal(trees, sky()) {
+							t.Fatal("rope pickup replaced the orchard")
+						}
+						wait(220)
+						text(1, 8, "YOU WON A ROPE!")
+						wait(55)
+						text(1, 4, "2 FEED HEN. 2 LOWER HER.")
 					case 8:
 						panel("YOU WON INVISIBILITY!")
 						act(35)
@@ -737,7 +810,7 @@ func TestBernadete(t *testing.T) {
 				pops += 27
 			}
 			checkBernadeteMusic(t, rom, controls, workspace.Sound,
-				map[string]int{"Berry pop": pops, "Boss hit": 9, "Found it": 4},
+				map[string]int{"Berry pop": pops, "Boss hit": 9, "Found it": 5},
 				"Berry Lane", "Stand Fast", "Berry Lane",
 				"Branch Hop", "Stand Fast", "Branch Hop",
 				"Soft Paws", "Stand Fast", "Soft Paws", "Home Again")
@@ -772,15 +845,17 @@ func TestBernadete(t *testing.T) {
 	}
 }
 
-// Compare opaque pixels from a single icon or a four-tile pose.
+// Compare opaque pixels from a single icon, a pair of tiles or a full pose.
 func bernadetePose(m *emulator.Machine, workspace testWorkspace, first, left, top int) bool {
 	frame := m.CompletedFrame()
-	size := 16
+	width, height := 16, 16
 	if first >= 64 && first < 80 {
-		size = 8
+		width, height = 8, 8
+	} else if first >= 210 && first < 216 {
+		height = 8
 	}
-	for y := range size {
-		for x := range size {
+	for y := range height {
+		for x := range width {
 			pattern := workspace.Tiles.Tiles[first+y/8*2+x/8]
 			index := pattern[y%8*8+x%8]
 			if index == 0 {

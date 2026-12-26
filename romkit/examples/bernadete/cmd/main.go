@@ -320,6 +320,7 @@ func floorHeight() uint8 {
 }
 
 func follow() {
+	old := camera
 	if x < 112 {
 		camera = 0
 	} else if x > 576 {
@@ -330,6 +331,10 @@ func follow() {
 			// Ease the last sixteen pixels ahead of Bernadete.
 			camera = camera + (x - (entranceX - walkDistance))
 		}
+	}
+	// Catch up from the locked arena camera after collecting the rope.
+	if phase == treetop && hasRope && camera > old+2 {
+		camera = old + 2
 	}
 }
 
@@ -354,8 +359,8 @@ func move(jump, left, right bool) {
 	}
 	if fighting {
 		// Leave only the masked column and the two halves of the sprite.
-		if x < arenaCamera+16 {
-			x = arenaCamera + 16
+		if x < arenaLeft {
+			x = arenaLeft
 		}
 		if x > arenaCamera+248 {
 			x = arenaCamera + 248
@@ -646,23 +651,30 @@ func step() bool {
 // Each attack must finish before the boss exposes a target. Hitting it
 // consumes that opening. Letting the timer expire repeats the attack.
 const (
-	arenaCamera  = 432
-	walkDistance = 16
-	entranceX    = arenaCamera + 112 - walkDistance
-	bootCenter   = 128
-	bootX        = arenaCamera + bootCenter
-	leftBranch   = arenaCamera + 40
-	centerBranch = arenaCamera + 88
-	rightBranch  = arenaCamera + 160
-	branchWidth  = 40
-	calmWind     = 552
-	stopSwitch   = 600
+	arenaCamera    = 432
+	walkDistance   = 16
+	entranceX      = arenaCamera + 112 - walkDistance
+	prizeCenter    = 128
+	prizeX         = arenaCamera + prizeCenter
+	leftBranch     = arenaCamera + 40
+	centerBranch   = arenaCamera + 88
+	rightBranch    = arenaCamera + 160
+	branchWidth    = 40
+	arenaLeft      = arenaCamera + 16
+	arenaRight     = arenaCamera + 240
+	windTurns      = 3 * 2
+	leafTop        = 140
+	windCruise     = 104
+	windRestHeight = 34
+	stopSwitch     = 600
 )
 
 var waves, hits, opening, impact uint8
 
 func attack() {
-	attackX = 672
+	attackX = arenaRight
+	leafX = 0
+	windY = windCruise
 	waves = 0
 	keeperLeg = rushLeft
 	stagger = 0
@@ -691,58 +703,68 @@ func challenge(name, warning, reply, instruction uint16, icon, left, top uint8) 
 
 func reward() {
 	playArea()
-	if phase == yard {
-		// Keep the arena camera, controls and platforms until pickup.
-		exitTick = 0
-		keeperY = ground - 16
-		liveCaption(1, takeBoots)
-		return
-	}
-	fighting = false
-	follow()
-	if phase == treetop {
-		hasRope = true
-		hint = feed
-		panel(rope, feed, henHint, climbingPose)
-	} else {
+	if phase == sortingFloor {
+		fighting = false
+		follow()
 		hasCloak = true
 		sensor = true
 		hint = hide
 		panel(cloak, hide, beamHint, cloakPose)
+		scene()
+		return
 	}
-	scene()
+	// Leave the camera locked and the player in control until pickup.
+	exitTick = 0
+	exitY = ground - targetHeight()
+	if phase == yard {
+		exitPose = keeperPose
+		prize = springBoot
+		prizeRight = springBoot
+		liveCaption(1, takeBoots)
+	} else {
+		exitPose = gust
+		prize = ropeCoil
+		prizeRight = ropeCoil + 1
+		liveCaption(1, takeRope)
+	}
 }
 
-// The keeper leaps from his last resting spot to the middle of the
-// yard. Track his screen Y so he can fall through the floor and out.
-var exitTick, keeperY uint8
+// Both bosses leap toward the center, then fall through the floor.
+// The prize stays on the hill and waits for Bernadete.
+var exitTick, exitY, exitPose, prize, prizeRight uint8
 
-func keeperExit() bool {
-	if keeperY < 192 {
+func bossExit() bool {
+	if exitY < 192 {
 		exitTick++
-		if attackX > bootX {
+		if attackX > prizeX {
 			attackX = attackX - 4
 		}
 		if exitTick <= 24 {
-			keeperY = keeperY - speed(25-exitTick)
+			exitY = exitY - speed(25-exitTick)
 		} else {
-			keeperY = keeperY + speed(exitTick-24)
+			exitY = exitY + speed(exitTick-24)
 		}
 		return false
 	}
-	if !near(bootX) || height > 24 {
+	if !near(prizeX) || height > 24 {
 		return false
 	}
-	hasBoots = true
-	hint = doubleJump
-	showPickup(springBoot)
+	showPickup(prize)
 	fighting = false
-	follow()
 	height = landHeight(uint8(x))
 	rise = 0
 	fall = 0
 	dropping = false
-	scene()
+	if phase == yard {
+		hasBoots = true
+		hint = doubleJump
+		follow()
+		scene()
+	} else {
+		hasRope = true
+		hint = feed
+		resumeTreetop()
+	}
 	return true
 }
 
@@ -753,16 +775,16 @@ func targetHeight() uint8 {
 		return 17
 	}
 	if phase == treetop {
-		return 34
+		return windRestHeight
 	}
 	return 16
 }
 
 func startBoss() {
 	if phase == yard {
-		challenge(keeper, keeperLine, dogReply, fightHint, keeperPose, 232, ground-16)
+		challenge(keeper, keeperLine, dogReply, fightHint, keeperPose, arenaRight-arenaCamera-8, ground-16)
 	} else if phase == treetop {
-		challenge(wind, windLine, henReply, windHint, gust, 232, 104)
+		challenge(wind, windLine, henReply, windHint, gust, arenaRight-arenaCamera-8, windCruise)
 	} else {
 		challenge(sorter, sorterLine, catReply, sortHint, machine, stopSwitch-arenaCamera-8, ground-40)
 	}
@@ -824,6 +846,59 @@ func advanceKeeper() {
 	}
 }
 
+// Each turn sends a pair of leaves ahead of the cloud at twice its
+// speed. The last pair must clear the whole arena before the puff appears.
+var leafX uint16
+var windY uint8
+
+func advanceWind() {
+	if stagger > 0 {
+		stagger--
+		return
+	}
+	if leafX != 0 {
+		if waves&1 != 0 {
+			leafX = leafX + 4
+		} else {
+			leafX = leafX - 4
+		}
+		if leafX <= arenaLeft || leafX >= arenaRight {
+			leafX = 0
+			if waves == windTurns {
+				opening = 150
+				return
+			}
+		}
+	}
+	if waves < windTurns {
+		if waves&1 == 0 {
+			attackX = attackX - 2
+		} else {
+			attackX = attackX + 2
+		}
+		// Dip to throwing height near each edge, then climb over the hill.
+		windY = windCruise
+		if attackX < arenaLeft+32 {
+			windY = windCruise + uint8(arenaLeft+32-attackX)
+		} else if waves > 0 && attackX > arenaRight-32 {
+			windY = windCruise + uint8(attackX-(arenaRight-32))
+		}
+		if attackX == arenaLeft || attackX == arenaRight {
+			waves++
+			leafX = attackX
+		}
+	} else if windY > ground-windRestHeight {
+		windY--
+	}
+	if leafX != 0 && x+12 >= leafX && x <= leafX+12 && height < ground-leafTop {
+		hurt()
+	}
+	top := ground - windY
+	if x+12 >= attackX && x <= attackX+12 && height < top && height+16 > top-16 {
+		hurt()
+	}
+}
+
 // True when the reward has already drawn this frame.
 func boss(before uint8) bool {
 	if impact > 0 {
@@ -834,14 +909,15 @@ func boss(before uint8) bool {
 				return true
 			}
 			attack()
-			if phase == yard {
+			// Keep the boss blinking while Bernadete lands from the bounce.
+			if phase != sortingFloor {
 				stagger = 26
 			}
 		}
 		return false
 	}
-	if phase == yard && hits == 3 {
-		return keeperExit()
+	if hits == 3 {
+		return bossExit()
 	}
 	if opening > 0 {
 		// Sweep the seat across the top edge so fast falls still hit.
@@ -870,31 +946,24 @@ func boss(before uint8) bool {
 		advanceKeeper()
 		return false
 	}
-	attackX = attackX - 2
 	if phase == treetop {
-		// Only the leaves on the left protect Bernadete from the gust.
-		if attackX > 544 {
-			return false
-		}
-		if x > 506 {
-			hurt()
-		}
-		attackX = calmWind
-	} else {
-		if x+12 >= attackX && x <= attackX+12 && height < landHeight(uint8(attackX))+14 {
-			hurt()
-		}
-		// Both crates must leave the belt before the switch opens.
-		if attackX > 448 {
-			return false
-		}
-		waves++
-		if waves < 2 {
-			attackX = 672
-			return false
-		}
-		attackX = stopSwitch
+		advanceWind()
+		return false
 	}
+	attackX = attackX - 2
+	if x+12 >= attackX && x <= attackX+12 && height < landHeight(uint8(attackX))+14 {
+		hurt()
+	}
+	// Both crates must leave the belt before the switch opens.
+	if attackX > arenaLeft {
+		return false
+	}
+	waves++
+	if waves < 2 {
+		attackX = arenaRight
+		return false
+	}
+	attackX = stopSwitch
 	opening = 150
 	return false
 }

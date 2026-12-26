@@ -23,7 +23,7 @@ Each part has three scrolling phases. The third ends in a boss encounter and a h
 | 1–3 | The locked yard | Get past the man holding the injured dog in a cage. Open the cage with Grandpa and dress the dog's wound. |
 | 2–1 | Uncle's farm | Uncle hears clucking overhead. Use the double jump to reach a sack of grain for Uncle. |
 | 2–2 | The orchard | Climb from the low branches to the fork below the chicken. |
-| 2–3 | The treetop | Weather the wind, feed the stranded chicken and use the rope to lower it safely to Uncle. |
+| 2–3 | The treetop | Jump the leaves, collect the rope and feed the chicken. Lower her safely to Uncle. |
 | 3–1 | The loading dock | Use the rope to reach the warehouse entrance. Find the first abandoned cat and bring it to safety. |
 | 3–2 | The rafters | Follow a second meow across the stacked crates. Locate the other cat behind the sorting machine. |
 | 3–3 | The sorting floor | Stop the machine, slip past the last sensor and carry the second cat out. Both cats must be safe before the family reunion. |
@@ -46,12 +46,12 @@ Bernadete walks right as the keeper steps left, the wind floats closer or the so
 
 Each boss needs **three hits**. The camera stays still. Bernadete can walk from edge to edge in every arena. After the attack, a puff of breath with blue droplets bobs above the vulnerable target for 150 frames.
 
-Press Button 2 in midair to stop rising and drop in a seated pose. A hit counts when Bernadete descends across the top edge of a vulnerable target, with her center within nine pixels of its center. The keeper and switch are 16 pixels tall. The keeper rises one pixel as he breathes. The cloud floats with its top 34 pixels above the ground. An ordinary landing, side contact or a grounded press leaves the counter unchanged.
+Press Button 2 in midair to stop rising and drop in a seated pose. A hit counts when Bernadete descends across the top edge of a vulnerable target, with her center within nine pixels of its center. The keeper and switch are 16 pixels tall. The keeper rises one pixel as he breathes. The resting cloud floats with its top 34 pixels above the ground. An ordinary landing, side contact or a grounded press leaves the counter unchanged.
 
 A hit closes the opening immediately. Bernadete bounces as the counter advances and sparks fly for 18 frames. An expired opening repeats the attack and keeps earlier hits. Losing a life clears the current fight's hits. Equipment survives retries.
 
 - **The cage keeper** guards a yard with two low platforms and a higher one between the trees. Jump up through them or run underneath. He blinks when hit. On the third hit he leaps toward the center, drops through the floor and leaves his spring boots behind. The boots float between the low platforms until Bernadete touches them. Keep the yard in view while the boots rise above her and the double jump instructions appear over the trees. After the five-second fanfare, double jump onto the ledge under the cage.
-- **The north wind** sweeps across the orchard. Take shelter under the leaves on the left. When the cloud settles, run right, jump above it and drop onto it. Return to shelter before the next gust. The third hit earns a rope for lowering the chicken and climbing at warehouse hooks.
+- **The North Wind** flies from right to left and back three times. It dips at each edge and throws a pair of leaves horizontally. Each pass takes 112 frames and the leaves cross in 56. Touching the attacking cloud or the leaves costs one heart. When the sixth volley clears, the cloud rests on the right. Drop onto it once, then dodge three more round trips for another opening. On the third hit the cloud leaps toward the center and falls through the floor. Walk into the floating rope on the hill. The fanfare plays in the orchard and the branches leading to the chicken appear. Use the rope to lower her and later to climb at warehouse hooks.
 - **The runaway sorter** sends crates down the belt in pairs. Jump over both, then drop onto the exposed switch on the right. After three hits the machine stops and Bernadete earns the cloak. Turn invisible to slip past the sensor and reach the second cat.
 
 ### The keeper’s pattern
@@ -86,7 +86,7 @@ Use a different pose for jumping, hanging and hiding. Keep Bernadete's outline v
 
 Strawberries, bandages, the cage key and grain float two tiles (16 pixels) above their original positions. They rise and fall three pixels on either side over a 128-frame cycle. The strawberry collision check follows the sprite. Stand by the other items and use Button 2 to take them at any point in the cycle.
 
-For the bandages, key and grain, award the goal points immediately. Show the item rising over Bernadete with two glints and play **Found it** once. Keep the map visible for all 300 frames, ignore input and start the next phase automatically. Rescue scenes, discoveries at the treetop and sorter, and the rope and cloak rewards keep their dialogue.
+For the bandages, key and grain, award the goal points immediately. Show the item rising over Bernadete with two glints and play **Found it** once. Keep the map visible for all 300 frames, ignore input and start the next phase automatically. The rope pickup also plays the fanfare in place. Its discovery message appears above the orchard. Rescue scenes, discoveries at the treetop and sorter, and the cloak reward keep their dialogue.
 
 Every **1,000 points** earns one extra-life item. The example starts with three lives, three optional strawberries per phase worth 100 points each, and 500 points for completing each phase goal. Apply the item immediately and show the life count increase. No separate pickup can fall offscreen.
 
@@ -102,7 +102,7 @@ After a splash or the loss of the third heart, spend one life. Update the life c
 
 **Berry Lane** carries the opening into Grandpa's garden. The chicken's **Branch Hop** groups notes in threes for the climb. In the warehouse, **Soft Paws** alternates long and short steps, with gaps in the melody for the cats' quiet hiding places. **Stand Fast** takes over when a boss appears. The area tune returns when the boss falls or the player retries. **Home Again** recasts the opening melody as a slower waltz when the last cat is safe.
 
-Strawberries and the six story goals share a short rising chime. The bandages, key, spring boots and grain share the discovery fanfare. A falling tone signals damage to Bernadete. A low impact followed by a rising tone confirms a successful hit on a beetle or boss. Keep the score, prompts and rewards visible so a player can complete every rescue with the sound off. [Listen to or edit the five loops](../../../romkit/examples/bernadete/README.md#listen-to-the-soundtrack).
+Strawberries and the six story goals share a short rising chime. The bandages, key, spring boots, grain and rope share the discovery fanfare. A falling tone signals damage to Bernadete. A low impact followed by a rising tone confirms a successful hit on a beetle or boss. Keep the score, prompts and rewards visible so a player can complete every rescue with the sound off. [Listen to or edit the five loops](../../../romkit/examples/bernadete/README.md#listen-to-the-soundtrack).
 
 ## What the example teaches
 
