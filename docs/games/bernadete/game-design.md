@@ -40,6 +40,10 @@ Two red beetles patrol each phase, one on either side of the first water crossin
 
 ## Bosses and rewards
 
+The end of each third phase doubles as the arena. The camera settles after the last water crossing. As soon as Bernadete lands on the far bank and reaches the entrance, a bridge covers the gap. The hill or ramp stays underfoot.
+
+Bernadete walks right as the keeper steps left, the wind floats closer or the sorter rolls toward her. Each moves two tiles over 48 frames. They stop to speak. Their lines appear above them while the boss theme plays. Release Button 2 and press it again to start combat. The first attack waits until the text clears.
+
 Each boss needs **three hits**. The camera stays still. Bernadete can walk from edge to edge in every arena. After the attack, a puff of breath with blue droplets bobs above the vulnerable target for 150 frames.
 
 Press Button 2 in midair to stop rising and drop in a seated pose. A hit counts when Bernadete descends across the top edge of a vulnerable target, with her center within nine pixels of its center. The keeper and switch are 16 pixels tall. The keeper rises one pixel as he breathes. The cloud floats with its top 34 pixels above the ground. An ordinary landing, side contact or a grounded press leaves the counter unchanged.

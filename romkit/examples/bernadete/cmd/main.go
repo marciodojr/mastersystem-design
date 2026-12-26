@@ -57,7 +57,7 @@ var target = [9]uint8{bandages, key, cage, grain, treetopMarker, hen, dockCat, l
 var hints = [9]uint16{firstHint, secondHint, yardHint, farmHint, treeHint, henHint, dockHint, shelfHint, beamHint}
 var hint uint16
 var attackX uint16
-var fighting, fedHen, firstCatSafe bool
+var approaching, fighting, fedHen, firstCatSafe bool
 var sensor bool
 
 func main() {
@@ -122,6 +122,7 @@ func startPhase() {
 	invisible = false
 	sensor = false
 	fighting = false
+	approaching = (phase == yard && !hasBoots) || (phase == treetop && !hasRope) || (phase == sortingFloor && !hasCloak)
 	attackX = 0
 	hint = hints[phase]
 	if phase == yard && hasBoots {
@@ -268,8 +269,7 @@ func rocky() bool {
 	return phase == 1 || phase == fork || phase == rafters
 }
 
-func landHeight() uint8 {
-	at := uint8(x)
+func landHeight(at uint8) uint8 {
 	if at < hillStart || at >= hillEnd {
 		return 0
 	}
@@ -286,16 +286,17 @@ func landHeight() uint8 {
 }
 
 func floorHeight() uint8 {
-	if fighting {
+	if fighting || (approaching && x >= leftBranch) {
 		if phase == yard {
-			if height >= 64 && x >= centerBranch && x < centerBranch+branchWidth {
+			// Keep the landing clear below the high branch until the walk-in.
+			if fighting && height >= 64 && x >= centerBranch && x < centerBranch+branchWidth {
 				return 64
 			}
 			if height >= 32 && ((x >= leftBranch && x < leftBranch+branchWidth) || (x >= rightBranch && x < rightBranch+branchWidth)) {
 				return 32
 			}
 		}
-		return 0
+		return landHeight(uint8(x))
 	}
 	if x >= ledgeX && height >= ledge[phase] {
 		return ledge[phase]
@@ -306,7 +307,7 @@ func floorHeight() uint8 {
 	// A seated drop goes through the one-way platforms to reach the
 	// beetles below. The last approach stays clear for the boots and rope.
 	if dropping || x >= 512 {
-		return landHeight()
+		return landHeight(uint8(x))
 	}
 	at := uint8(x)
 	if at >= lowStart && at < lowStart+branchWidth && height >= 32 {
@@ -315,7 +316,7 @@ func floorHeight() uint8 {
 	if at >= highStart && at < highStart+branchWidth && height >= 56 {
 		return 56
 	}
-	return landHeight()
+	return landHeight(uint8(x))
 }
 
 func follow() {
@@ -325,12 +326,16 @@ func follow() {
 		camera = endCamera
 	} else {
 		camera = x - 112
+		if approaching && x > entranceX-walkDistance {
+			// Ease the last sixteen pixels ahead of Bernadete.
+			camera = camera + (x - (entranceX - walkDistance))
+		}
 	}
 }
 
 func move(jump, left, right bool) {
 	oldX := x
-	onLand := !fighting && rise == 0 && height == landHeight()
+	onLand := rise == 0 && height == landHeight(uint8(x))
 	walking = false
 	if recovery > recoveryTicks-recoilTicks {
 		if facingLeft {
@@ -368,20 +373,25 @@ func move(jump, left, right bool) {
 		if phase == sortingFloor && !invisible && x > 624 {
 			x = 624
 		}
-		// Walk along the slope in either direction. A boulder has a
-		// vertical face, so its top can only be reached from above.
-		level := landHeight()
-		if level == 32 && height < level {
-			x = oldX
-			walking = false
-		} else if (onLand && level <= height+2 && height <= level+2) || height < level {
-			height = level
-			fall = 0
-			canDouble = false
+		if approaching && x > entranceX {
+			x = entranceX
 		}
-		follow()
+	}
+	// Walk along the slope in either direction. A boulder has a
+	// vertical face, so its top can only be reached from above.
+	level := landHeight(uint8(x))
+	if level == 32 && height < level {
+		x = oldX
+		walking = false
+	} else if (onLand && level <= height+2 && height <= level+2) || height < level {
+		height = level
+		fall = 0
+		canDouble = false
 	}
 
+	if !fighting {
+		follow()
+	}
 	support := floorHeight()
 	if doubleIn > 0 {
 		doubleIn--
@@ -575,7 +585,9 @@ func step() bool {
 			}
 		}
 	}
-	if startBoss() {
+	// Let a jump across the water finish before taking over the walk.
+	if approaching && x == entranceX && height == 0 && rise == 0 {
+		startBoss()
 		return false
 	}
 	if phase == sortingFloor && hasCloak && !invisible {
@@ -635,6 +647,8 @@ func step() bool {
 // consumes that opening. Letting the timer expire repeats the attack.
 const (
 	arenaCamera  = 432
+	walkDistance = 16
+	entranceX    = arenaCamera + 112 - walkDistance
 	bootCenter   = 128
 	bootX        = arenaCamera + bootCenter
 	leftBranch   = arenaCamera + 40
@@ -656,18 +670,23 @@ func attack() {
 	keeperHeight = 0
 }
 
-func challenge(name, advice, prompt, instruction uint16, icon uint8) {
+// Pause attacks until a fresh press dismisses the exchange.
+func challenge(name, warning, reply, instruction uint16, icon, left, top uint8) {
 	sms.StartMusic(BossTheme)
-	panel(name, advice, prompt, icon)
-	hint = instruction
 	fighting = true
-	dropping = false
-	camera = arenaCamera
 	hits = 0
 	opening = 0
-	impact = 0
 	attack()
-	scene()
+	meet(icon, left, top)
+	approaching = false
+	liveCaption(1, name)
+	liveCaption(3, warning)
+	liveCaption(4, reply)
+	waitDialogue(name, 0)
+	clearDialogue()
+	liveCaption(1, instruction)
+	heldAction = true
+	heldJump = sms.Button1Pressed()
 }
 
 func reward() {
@@ -719,7 +738,7 @@ func keeperExit() bool {
 	showPickup(springBoot)
 	fighting = false
 	follow()
-	height = landHeight()
+	height = landHeight(uint8(x))
 	rise = 0
 	fall = 0
 	dropping = false
@@ -739,20 +758,14 @@ func targetHeight() uint8 {
 	return 16
 }
 
-func startBoss() bool {
-	if x < 544 {
-		return false
-	}
-	if phase == yard && !hasBoots {
-		challenge(keeper, leap, counter, fightHint, keeperPose)
-	} else if phase == treetop && !hasRope {
-		challenge(wind, shelter, counter, windHint, gust)
-	} else if phase == sortingFloor && !hasCloak {
-		challenge(sorter, crates, switchHint, sortHint, machine)
+func startBoss() {
+	if phase == yard {
+		challenge(keeper, keeperLine, dogReply, fightHint, keeperPose, 232, ground-16)
+	} else if phase == treetop {
+		challenge(wind, windLine, henReply, windHint, gust, 232, 104)
 	} else {
-		return false
+		challenge(sorter, sorterLine, catReply, sortHint, machine, stopSwitch-arenaCamera-8, ground-40)
 	}
-	return true
 }
 
 // At two pixels per frame the keeper crosses the yard in 112 frames.
@@ -797,7 +810,8 @@ func advanceKeeper() {
 			}
 		}
 	}
-	if x+12 >= attackX && x <= attackX+12 && height < keeperHeight+14 && height+14 > keeperHeight {
+	top := keeperHeight + landHeight(uint8(attackX))
+	if x+12 >= attackX && x <= attackX+12 && height < top+14 && height+14 > top {
 		hurt()
 	}
 	if legTick == 56 || (legTick == 28 && (keeperLeg == rushCenter || keeperLeg == jumpLeft)) {
@@ -867,7 +881,7 @@ func boss(before uint8) bool {
 		}
 		attackX = calmWind
 	} else {
-		if x+12 >= attackX && x <= attackX+12 && height < 14 {
+		if x+12 >= attackX && x <= attackX+12 && height < landHeight(uint8(attackX))+14 {
 			hurt()
 		}
 		// Both crates must leave the belt before the switch opens.

@@ -24,18 +24,18 @@ const (
 	dogHen     = 448
 	win        = 476
 	keeper     = 504
-	leap       = 532
+	keeperLine = 532
 	boots      = 560
 	doubleJump = 588
 	wind       = 616
-	shelter    = 644
+	windLine   = 644
 	rope       = 672
 	feed       = 700
 	fed        = 728
 	lower      = 756
 	sorter     = 784
-	crates     = 812
-	counter    = 840
+	sorterLine = 812
+	dogReply   = 840
 	cloak      = 868
 	hide       = 896
 	sensed     = 924
@@ -45,7 +45,7 @@ const (
 	warehouse  = 1036
 	dock       = 1064
 	allSafe    = 1092
-	switchHint = 1120
+	henReply   = 1120
 	fightHint  = 1148
 	windHint   = 1176
 	sortHint   = 1204
@@ -66,9 +66,10 @@ const (
 	searchGoal = 1624
 	finalGoal  = 1652
 	takeBoots  = 1680
+	catReply   = 1708
 )
 
-var captions = [1708]uint8{
+var captions = [1736]uint8{
 	// BERNADETE'S ADVENTURES
 	' ', ' ', ' ', 'B', 'E', 'R', 'N', 'A', 'D', 'E', 'T', 'E', 39, 'S', ' ', 'A', 'D', 'V', 'E', 'N', 'T', 'U', 'R', 'E', 'S', ' ', ' ', ' ',
 	// MOM FLED THE BIG CITY.
@@ -107,16 +108,16 @@ var captions = [1708]uint8{
 	' ', ' ', ' ', ' ', 'T', 'H', 'A', 'N', 'K', ' ', 'Y', 'O', 'U', ' ', 'B', 'E', 'R', 'N', 'A', 'D', 'E', 'T', 'E', '!', ' ', ' ', ' ', ' ',
 	// THE CAGE KEEPER
 	' ', ' ', ' ', ' ', ' ', ' ', 'T', 'H', 'E', ' ', 'C', 'A', 'G', 'E', ' ', 'K', 'E', 'E', 'P', 'E', 'R', ' ', ' ', ' ', ' ', ' ', ' ', ' ',
-	// DODGE UNTIL HE RESTS!
-	' ', ' ', ' ', 'D', 'O', 'D', 'G', 'E', ' ', 'U', 'N', 'T', 'I', 'L', ' ', 'H', 'E', ' ', 'R', 'E', 'S', 'T', 'S', '!', ' ', ' ', ' ', ' ',
+	// KEEPER: YOU CANNOT PASS!
+	' ', ' ', 'K', 'E', 'E', 'P', 'E', 'R', ':', ' ', 'Y', 'O', 'U', ' ', 'C', 'A', 'N', 'N', 'O', 'T', ' ', 'P', 'A', 'S', 'S', '!', ' ', ' ',
 	// YOU WON SPRING BOOTS!
 	' ', ' ', ' ', 'Y', 'O', 'U', ' ', 'W', 'O', 'N', ' ', 'S', 'P', 'R', 'I', 'N', 'G', ' ', 'B', 'O', 'O', 'T', 'S', '!', ' ', ' ', ' ', ' ',
 	// DOUBLE JUMP! 2 OPENS CAGE
 	' ', 'D', 'O', 'U', 'B', 'L', 'E', ' ', 'J', 'U', 'M', 'P', '!', ' ', '2', ' ', 'O', 'P', 'E', 'N', 'S', ' ', 'C', 'A', 'G', 'E', ' ', ' ',
 	// THE NORTH WIND
 	' ', ' ', ' ', ' ', ' ', ' ', ' ', 'T', 'H', 'E', ' ', 'N', 'O', 'R', 'T', 'H', ' ', 'W', 'I', 'N', 'D', ' ', ' ', ' ', ' ', ' ', ' ', ' ',
-	// RUN LEFT. WAIT FOR THE LULL!
-	'R', 'U', 'N', ' ', 'L', 'E', 'F', 'T', '.', ' ', 'W', 'A', 'I', 'T', ' ', 'F', 'O', 'R', ' ', 'T', 'H', 'E', ' ', 'L', 'U', 'L', 'L', '!',
+	// WIND: I WILL BLOW YOU AWAY!
+	'W', 'I', 'N', 'D', ':', ' ', 'I', ' ', 'W', 'I', 'L', 'L', ' ', 'B', 'L', 'O', 'W', ' ', 'Y', 'O', 'U', ' ', 'A', 'W', 'A', 'Y', '!', ' ',
 	// YOU WON A ROPE!
 	' ', ' ', ' ', ' ', ' ', ' ', 'Y', 'O', 'U', ' ', 'W', 'O', 'N', ' ', 'A', ' ', 'R', 'O', 'P', 'E', '!', ' ', ' ', ' ', ' ', ' ', ' ', ' ',
 	// 2 FEED HEN. 2 LOWER HER.
@@ -127,10 +128,10 @@ var captions = [1708]uint8{
 	' ', ' ', ' ', '2', ' ', ' ', 'L', 'O', 'W', 'E', 'R', ' ', 'H', 'E', 'R', ' ', 'T', 'O', ' ', 'U', 'N', 'C', 'L', 'E', ' ', ' ', ' ', ' ',
 	// THE RUNAWAY SORTER
 	' ', ' ', ' ', ' ', ' ', 'T', 'H', 'E', ' ', 'R', 'U', 'N', 'A', 'W', 'A', 'Y', ' ', 'S', 'O', 'R', 'T', 'E', 'R', ' ', ' ', ' ', ' ', ' ',
-	// JUMP OVER BOTH CRATES!
-	' ', ' ', ' ', 'J', 'U', 'M', 'P', ' ', 'O', 'V', 'E', 'R', ' ', 'B', 'O', 'T', 'H', ' ', 'C', 'R', 'A', 'T', 'E', 'S', '!', ' ', ' ', ' ',
-	// JUMP ABOVE. PRESS 2 TO DROP!
-	'J', 'U', 'M', 'P', ' ', 'A', 'B', 'O', 'V', 'E', '.', ' ', 'P', 'R', 'E', 'S', 'S', ' ', '2', ' ', 'T', 'O', ' ', 'D', 'R', 'O', 'P', '!',
+	// SORTER: STAND CLEAR!
+	' ', ' ', ' ', ' ', 'S', 'O', 'R', 'T', 'E', 'R', ':', ' ', 'S', 'T', 'A', 'N', 'D', ' ', 'C', 'L', 'E', 'A', 'R', '!', ' ', ' ', ' ', ' ',
+	// BERNADETE: LET HIM GO!
+	' ', ' ', ' ', 'B', 'E', 'R', 'N', 'A', 'D', 'E', 'T', 'E', ':', ' ', 'L', 'E', 'T', ' ', 'H', 'I', 'M', ' ', 'G', 'O', '!', ' ', ' ', ' ',
 	// YOU WON INVISIBILITY!
 	' ', ' ', ' ', 'Y', 'O', 'U', ' ', 'W', 'O', 'N', ' ', 'I', 'N', 'V', 'I', 'S', 'I', 'B', 'I', 'L', 'I', 'T', 'Y', '!', ' ', ' ', ' ', ' ',
 	// 2  HIDE BEFORE THE BEAM
@@ -149,8 +150,8 @@ var captions = [1708]uint8{
 	' ', ' ', ' ', 'I', 'N', 'S', 'I', 'D', 'E', ' ', 'T', 'H', 'E', ' ', 'W', 'A', 'R', 'E', 'H', 'O', 'U', 'S', 'E', '.', ' ', ' ', ' ', ' ',
 	// BOTH CATS ARE SAFE!
 	' ', ' ', ' ', ' ', 'B', 'O', 'T', 'H', ' ', 'C', 'A', 'T', 'S', ' ', 'A', 'R', 'E', ' ', 'S', 'A', 'F', 'E', '!', ' ', ' ', ' ', ' ', ' ',
-	// JUMP ABOVE SWITCH. 2 TO DROP
-	'J', 'U', 'M', 'P', ' ', 'A', 'B', 'O', 'V', 'E', ' ', 'S', 'W', 'I', 'T', 'C', 'H', '.', ' ', '2', ' ', 'T', 'O', ' ', 'D', 'R', 'O', 'P',
+	// BERNADETE: I SEE SHELTER!
+	' ', 'B', 'E', 'R', 'N', 'A', 'D', 'E', 'T', 'E', ':', ' ', 'I', ' ', 'S', 'E', 'E', ' ', 'S', 'H', 'E', 'L', 'T', 'E', 'R', '!', ' ', ' ',
 	// DODGE! 2 DROP RIGHT  HIT 0/3
 	'D', 'O', 'D', 'G', 'E', '!', ' ', '2', ' ', 'D', 'R', 'O', 'P', ' ', 'R', 'I', 'G', 'H', 'T', ' ', ' ', 'H', 'I', 'T', ' ', '0', '/', '3',
 	// < LEAVES! 2 DROP     HIT 0/3
@@ -191,4 +192,6 @@ var captions = [1708]uint8{
 	' ', 'Y', 'O', 'U', ' ', 'S', 'A', 'V', 'E', 'D', ' ', 'T', 'H', 'E', ' ', 'S', 'E', 'C', 'O', 'N', 'D', ' ', 'C', 'A', 'T', '!', ' ', ' ',
 	// WALK TO THE SPRING BOOTS!
 	' ', 'W', 'A', 'L', 'K', ' ', 'T', 'O', ' ', 'T', 'H', 'E', ' ', 'S', 'P', 'R', 'I', 'N', 'G', ' ', 'B', 'O', 'O', 'T', 'S', '!', ' ', ' ',
+	// BERNADETE: THE CATS NEED ME!
+	'B', 'E', 'R', 'N', 'A', 'D', 'E', 'T', 'E', ':', ' ', 'T', 'H', 'E', ' ', 'C', 'A', 'T', 'S', ' ', 'N', 'E', 'E', 'D', ' ', 'M', 'E', '!',
 }

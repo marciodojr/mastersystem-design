@@ -8,6 +8,34 @@ The example runs from the prologue to the reunion. Milestones 147–152 have scr
 
 These results cover the [animated animals](../games/bernadete/art/README.md) and [three-hit bosses](../games/bernadete/game-design.md#bosses-and-rewards). The sections on the [first cartridge](#cartridge-and-opening) and [music](#music-and-pickup-playback) below preserve the measurements and shorter routes from earlier builds.
 
+### Walking into the boss fights
+
+With the entrances and keeper stride added to `5a14fb4e936fcdb5c6c7eef408ef8fdca02837702c9b73ef1585c5a741ca95b0`, the last crossing leads straight into each fight. The trees, branches and warehouse windows scroll into place. A bridge covers the gap for combat. Each character moves 16 pixels toward the other over 48 frames. The keeper walks, the wind drifts and the sorter rolls.
+
+The [two scoring routes](#reproduce-the-two-scoring-routes) hold Button 2 for 80 frames through the entrance. Both characters stop before the exchange. A fresh press after six released frames clears the dialogue. These frame numbers are from Genesis Plus GX v1.7.4 20221128 on a US NTSC Master System II with BIOS and overscan off.
+
+| Boss | Approach | Walking | Talking | Fight underway |
+|---|---:|---:|---:|---:|
+| Cage keeper | 2,301 | 2,345 | 2,387 | 2,422 |
+| North wind | 7,505 | 7,549 | 7,591 | 7,626 |
+| Runaway sorter | 10,287 | 10,331 | 10,373 | 10,408 |
+
+On the direct route, check frames 2,313–2,418, 7,517–7,622 and 10,299–10,404. On the all-berry route, use 2,817–2,922, 8,525–8,630 and 11,811–11,916. In all six sequences, scanlines 40–95 stayed identical from the camera settling through the first attack. The two dialogue rows returned to their previous pixels. The controller tests also checked the walking poses, both lines of each exchange, three hits per boss, rewards, audio and retries.
+
+Two clean Go 1.27.4 builds and a Linux Xvfb workspace build with `EGL_PLATFORM=x11` produced identical 65,536-byte images. The kit checksum was `3ffe` and SHA-256 was `1a494239eaa727631fb2b22b817d29c30fe62561af789d1a8b3fc81d9fef2d89`. Code used 20,745 bytes, leaving 41 fixed bytes free after resident assets and the directory. Static RAM used 4,014 bytes with a 168-byte stack budget. Both frames of **Keeper walk** appeared in the editor. Standalone playback reached the garden.
+
+The initial redraw after equipment pickups revisited the arena columns and ran past vertical blank. Skipping those columns after the fight brought the last display-enabled write to 13,828 T-states on the direct route, 13,842 with all berries and 13,905 on the recovery route, within the 15,732 available.
+
+In a separate check, hold Right across the jump to the keeper. Follow the direct route through the jump at frame 2,267, then use `right:140 2:2 wait:35`. Bernadete was airborne at 2,298, walking at 2,300 and listening at 2,362. The charge was underway at 2,432.
+
+| Route | Same frame | One later in SMS Engine | Reunion |
+|---|---:|---:|---|
+| Nine goals | 216 | 363 | 11,463 with 4,500 points and 7 lives |
+| All 27 berries | 228 | 351 | 12,975 with 7,200 points and 10 lives |
+| Garden return, keeper and sensor retries | 41 | 141 | 14,605 with 4,600 points and 5 lives, restart at 14,707 |
+
+All 1,340 gameplay samples matched after palette normalization, including every frame of the six entrances above. Five additional recovery samples at 8,560, 9,232, 12,032, 14,537 and 14,575 were blank during other transitions. Genesis Plus GX showed navy and SMS Engine showed black. These checks cover emulation. Physical hardware and an unaided playtest remain open.
+
 ### Beetle patrols and buried spikes
 
 With the new hazards on top of `5081de1754a91961c34c2c2a48ac24633f4186261085ba292d5ab1706b86fd68`, the garden shows three spikes starting at X 164, 172 and 180. The bases extend two pixels into the turf. The `patrol` test checked both wings as the beetle moved right, turned and came back. Walking into it cost one heart. The `retry` test dropped through a platform onto the beetle, landed safely, then walked into the first tip. Each restart restored the beetle. The two scoring routes cleared both patrols and both rows in all nine phases with three hearts.
@@ -236,7 +264,7 @@ Standalone `smsengine rom play` ran under Xvfb with `EGL_PLATFORM=x11` and `MAST
 
 ## Reproduce the two scoring routes
 
-Run the [example build](../../romkit/examples/bernadete/README.md#build-without-a-display) first. The full Go test logs a controller script for each score. The commands below use the [local independent core](../contributor-setup.md#install-genesis-plus-gx-for-rom-validation) to capture the patrols, spikes, the discovery fanfare, the keeper’s fall, the spring boots, the conversation in the yard and the reunion on each route and replay them with SMS Engine.
+Run the [example build](../../romkit/examples/bernadete/README.md#build-without-a-display) first. The full Go test logs a controller script for each score. The commands below use the [local independent core](../contributor-setup.md#install-genesis-plus-gx-for-rom-validation) to capture the patrols, spikes, the discovery fanfare, all three boss entrances, the keeper’s fall, the spring boots, the conversation in the yard and the reunion on each route and replay them with SMS Engine.
 
 ```sh
 work=$(mktemp -d)
@@ -245,8 +273,8 @@ go test -count=1 -v ./internal/romkit/rombuild -run '^TestBernadete$' > "$work/r
 check=.agents/skills/validate-rom/scripts/check.py
 direct=$(sed -n 's/^.*score 4500, route //p' "$work/routes.log")
 berries=$(sed -n 's/^.*score 7200, route //p' "$work/routes.log")
-python3 "$check" --banked --expect-kib 64 "$work/game.sms" --out "$work/direct" --route "$direct" --capture 100 211 219 247 261 310 328 385 465 523 541 759 1023 1892 4742 4775 4811 4830 4925 5192 5320 5345 5370 5384 5400 5418 5455 5554 8459 8558 11328
-python3 "$check" --banked --expect-kib 64 "$work/game.sms" --out "$work/berries" --route "$berries" --capture 100 211 219 303 317 384 394 441 606 653 1191 2228 5246 5279 5334 5429 5824 5888 5904 5959 12840
+python3 "$check" --banked --expect-kib 64 "$work/game.sms" --out "$work/direct" --route "$direct" --capture 100 211 219 247 261 310 328 385 465 523 541 759 1023 1892 2301 2345 2387 2422 4787 4820 4856 4875 4970 5237 5365 5390 5415 5429 5445 5463 5500 5599 7505 7549 7591 7626 8549 8648 10287 10331 10373 10408 11463
+python3 "$check" --banked --expect-kib 64 "$work/game.sms" --out "$work/berries" --route "$berries" --capture 100 211 219 303 317 384 394 441 606 653 1191 2228 2805 2849 2891 2926 5291 5324 5379 5474 5869 5933 5949 6004 8513 8557 8599 8634 11799 11843 11885 11920 12975
 SMS_REPLAY_DIR="$work" go test -count=1 -v ./internal/romkit/rombuild -run '^TestReplayGXRoute$'
 ```
 
@@ -256,8 +284,8 @@ For the recovery route, insert this sequence immediately after the direct route'
 right:36 1:1 right:28 wait:34 1:1 right:27 wait:34 right:5 1:1 right:22 wait:18 right:6 right:37 1:1 right:29 wait:34 1:1 wait:7 right:22 wait:12 wait:6 right:12 1:1 right:22 wait:18 1:1 left:22 wait:18 left:10 1:1 left:26 wait:34 1:1 left:27 wait:34 left:43 1:1 left:22 wait:18 left:5 1:1 left:27 wait:34 1:1 left:28 wait:34 left:36 wait:6
 ```
 
-- At the keeper panel, use `2:2 wait:815 1:2 wait:35` to lose a life and restart with Button 1. Repeat the yard up to the keeper and resume the direct route.
-- At the wind panel, replace `2:2 wait:8 left:28 wait:45 right:32` with `2:2 wait:107 right:19` to take a hit and approach the lowered cloud.
+- At the keeper’s dialogue after the walk, use `2:2 wait:815 1:2 wait:35` to lose a life and restart with Button 1. Repeat the yard up to the keeper and resume the direct route.
+- At the wind’s dialogue, replace `2:2 wait:15 left:28 wait:45 right:32` with `2:2 wait:114 right:19` to take a hit and approach the lowered cloud.
 - After dismissing the cloak reward, replace `2:2 wait:35 right:31` with `right:12 wait:40 2:2 wait:90 right:15 wait:235 2:2 wait:35` to trigger two alarms. The second alarm takes the last heart. Button 2 restarts the phase. Replay the sorting floor up to X 544, then use `wait:35 2:2 wait:35 right:59` to activate the cloak and reach the cat. After the reunion, use `2:2 wait:100` to restart.
 
 To see the first beetle turn and hit Bernadete, use the following input from power-on. Capture frames 211, 219, 259, 291, 342 and 424.

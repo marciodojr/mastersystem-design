@@ -30,6 +30,10 @@ Each starting number identifies a group of four consecutive 8 × 8 patterns in *
 
 Select **Beetle patrol** in **Sprites → Animations** to see the red shell and the wings in motion. **Beetle up** uses patterns 69–70 and **Beetle down** uses 73–74. Each pose joins two tiles side by side and lasts eight ticks. The beetle flies low enough for a running jump to clear it.
 
+## Keeper walk
+
+Choose **Keeper walk** in **Sprites → Animations** to preview his approach. **Keeper** uses patterns 44–47. **Keeper step** keeps his hat and face and swaps the lower half for patterns 75–76. The game alternates the poses every 12 ticks and lifts him one pixel on the stride.
+
 ## Spring boots
 
 The **Spring boots** sprite uses two copies of pattern 79 in the **Friends** palette. Look beside the glint at pattern 78 on **Strawberry Lane**. The boots bob together in the center of the yard, then rise above Bernadete during the double jump instructions.

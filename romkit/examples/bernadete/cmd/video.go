@@ -16,6 +16,7 @@ const (
 	dockCat       = 36
 	loftCat       = 40
 	keeperPose    = 44
+	keeperStride  = 75
 	gust          = 48
 	machine       = 52
 	crate         = 56
@@ -117,7 +118,7 @@ func backdrop() {
 	musicFrame()
 	sms.SetSpriteCount(0)
 	sms.SetHorizontalScroll(0, true, true)
-	if phase < farm && (!fighting || phase != yard) {
+	if phase < yard {
 		sms.StageTilemap(Garden)
 	} else if phase < loadingDock {
 		sms.StageTilemap(Orchard)
@@ -143,7 +144,6 @@ func backdrop() {
 	sms.SetBackgroundTile(0, 4, digit+1+uint16(n))
 }
 
-// The arena scrolls the orchard by the same amount as the yard.
 // Wrap the world positions into the background's 32 tile columns.
 func branch(col, row uint8) {
 	for i := uint8(0); i < branchWidth/8; i++ {
@@ -151,69 +151,66 @@ func branch(col, row uint8) {
 	}
 }
 
-// Paint only the scrolling playfield. Story panels and the full-width
-// boss rooms use the uninterrupted floor in the original maps.
+// Hills and water have the same footprints in all three maps.
+// Each list ends with the optional boulder on top of the hill.
+var groundRow = [30]uint8{
+	18, 18, 18, 18, 19, 19, 19, 19, 19, 19,
+	20, 20, 20, 20, 21, 21, 21, 21, 22, 22, 22, 22, 23, 23, 23, 23,
+	16, 16, 17, 17,
+}
+var groundCol = [30]uint8{
+	6, 7, 8, 9, 5, 6, 7, 8, 9, 10,
+	28, 29, 30, 31, 28, 29, 30, 31, 28, 29, 30, 31, 28, 29, 30, 31,
+	7, 8, 7, 8,
+}
+
+// The last ten entries replace the grassy hill with warehouse tiles.
+var groundTile = [40]uint8{
+	140, 155, 155, 141, 140, 156, 156, 156, 156, 141,
+	152, 153, 152, 153, 154, 154, 154, 154, 144, 144, 144, 144, 144, 144, 144, 144,
+	147, 148, 149, 151,
+	142, 181, 181, 143, 142, 175, 175, 175, 175, 143,
+}
+
 func terrain() {
 	musicFrame()
-	slope := uint16(140)
-	turf := uint16(155)
-	soil := uint16(156)
-	if phase >= loadingDock {
-		slope = 142
-		turf = 181
-		soil = 175
-	}
-	sms.SetBackgroundTile(19, hillStart/8, slope)
-	sms.SetBackgroundTile(18, hillStart/8+1, slope)
-	sms.SetBackgroundTile(18, hillEnd/8-2, slope+1)
-	sms.SetBackgroundTile(19, hillEnd/8-1, slope+1)
-	for col := uint8(hillStart/8 + 1); col < hillEnd/8-1; col++ {
-		sms.SetBackgroundTile(19, col, soil)
-	}
-	sms.SetBackgroundTile(18, rockLeft/8, turf)
-	sms.SetBackgroundTile(18, rockLeft/8+1, turf)
-	if rocky() {
-		sms.SetBackgroundTile(16, rockLeft/8, 147)
-		sms.SetBackgroundTile(16, rockLeft/8+1, 148)
-		sms.SetBackgroundTile(17, rockLeft/8, 149)
-		sms.SetBackgroundTile(17, rockLeft/8+1, 151)
-	}
 	branch(lowStart/8, 16)
 	branch(highStart/8, 13)
-	musicFrame()
-	for col := uint8(waterStart / 8); col < 32; col++ {
-		sms.SetBackgroundTile(20, col, 152+uint16(col&1))
-		sms.SetBackgroundTile(21, col, 154)
-		sms.SetBackgroundTile(22, col, 144)
-		sms.SetBackgroundTile(23, col, 144)
+	count := uint8(26)
+	if rocky() {
+		count = 30
+	}
+	for i := uint8(0); i < count; i++ {
+		if i == 10 {
+			musicFrame()
+		}
+		index := i
+		if i < 10 && phase >= loadingDock {
+			index = i + 30
+		}
+		sms.SetBackgroundTile(groundRow[i], groundCol[i], uint16(groundTile[index]))
 	}
 }
 
 func scene() {
 	backdrop()
-	nextX = 320
+	// Start earlier for the arena platforms. Skip those columns when
+	// rebuilding the scrolling map after a reward.
+	firstX = 320
 	column = 8
-	if !fighting {
-		terrain()
-		// A scene can reopen anywhere along the scrolling map.
-		sms.HideSprite(4)
-		sms.HideSprite(5)
-		sms.HideSprite(6)
-		for camera >= nextX {
-			prepareColumn()
-			putColumn()
-		}
+	if approaching {
+		firstX = leftBranch - 256
+		column = (leftBranch / 8) & 31
 	}
-	if fighting && phase == yard {
-		musicFrame()
-		branch(leftBranch/8, 16)
-		branch(centerBranch/8, 12)
-		branch(rightBranch/8, 16)
-	}
-	if fighting && phase == treetop {
-		for j := uint8(28); j < 32; j++ {
-			sms.SetBackgroundTile(16, j, 173)
-		}
+	nextX = firstX
+	terrain()
+	// A scene can reopen anywhere along the scrolling map.
+	sms.HideSprite(4)
+	sms.HideSprite(5)
+	sms.HideSprite(6)
+	for camera >= nextX {
+		prepareColumn()
+		putColumn()
 	}
 	if sensor && !invisible {
 		for j := uint8(12); j < 19; j++ {
@@ -395,7 +392,7 @@ func animateDialogue(caption uint16, icon, ticks uint8) {
 func drawKeeperExit(px, py, pose uint8) {
 	advancePickups()
 	animationTicks++
-	top := ground - 8 - pickupLift[pickupStep]
+	top := ground - landHeight(uint8(bootX&255)) - 8 - pickupLift[pickupStep]
 	sms.WaitVBlank()
 	drawPlayer(px, py, pose)
 	if keeperY < 184 {
@@ -424,6 +421,53 @@ func drawKeeperExit(px, py, pose uint8) {
 	sms.StepAudio()
 }
 
+// The last crossing becomes a bridge as the two characters approach.
+// Keep the scrolling map, palette and fixed status rows throughout.
+func meet(icon, left, top uint8) {
+	prepareColumn()
+	musicFrame()
+	sms.SetHorizontalScroll(0-uint8(camera), true, true)
+	sms.SetSpriteCount(4)
+	putColumn()
+	for col := uint8(waterStart / 8); col < 32; col++ {
+		sms.SetBackgroundTile(20, col, platform)
+	}
+	// Take three video frames per pixel and alternate feet every four pixels.
+	for distance := uint8(walkDistance); distance > 0; distance-- {
+		x++
+		pose := uint8(0)
+		dy := uint8(0)
+		if distance&4 != 0 {
+			pose = 4
+			dy = 1
+		}
+		musicFrame()
+		actor(0, uint8(x-camera)-8, ground-16, pose)
+		foeX := left + distance - 1
+		actor(4, foeX, top-dy, icon)
+		if icon == keeperPose && dy != 0 {
+			sms.SetSprite(6, foeX, top+7, keeperStride)
+			sms.SetSprite(7, foeX+8, top+7, keeperStride+1)
+		}
+		sms.SetSpriteCount(8)
+		musicFrame()
+		musicFrame()
+	}
+}
+
+// Restore the sky or warehouse windows under the conversation.
+func clearDialogue() {
+	updateCol = (arenaCamera/8 + 2) & 31
+	for i := uint8(0); i < 28; i++ {
+		if i&3 == 0 {
+			musicFrame()
+		}
+		restoreColumnTile(3)
+		restoreColumnTile(4)
+		updateCol = (updateCol + 1) & 31
+	}
+}
+
 // The arena has a fixed camera and its own sprite list. During a
 // counterattack the breath puff gives way to a short burst of sparks.
 func drawBoss(px, py, pose uint8) {
@@ -435,7 +479,7 @@ func drawBoss(px, py, pose uint8) {
 	top := ground - targetHeight()
 	foe := uint8(keeperPose)
 	if phase == yard {
-		top = top - keeperHeight
+		top = top - keeperHeight - landHeight(uint8(attackX))
 	} else if phase == treetop {
 		foe = gust
 		if opening == 0 && impact == 0 {
@@ -445,6 +489,7 @@ func drawBoss(px, py, pose uint8) {
 		foe = machine
 		if opening == 0 && impact == 0 {
 			foe = crate
+			top = top - landHeight(uint8(attackX))
 		}
 	}
 	puffY := top - 20
@@ -455,8 +500,10 @@ func drawBoss(px, py, pose uint8) {
 		top = top + 2
 	}
 	sms.WaitVBlank()
-	sms.SetHorizontalScroll(0-uint8(camera), true, true)
-	sms.SetBackgroundTile(1, 27, digit+uint16(hits))
+	// Only rewrite the counter on contact. The camera stays locked.
+	if impact == 18 {
+		sms.SetBackgroundTile(1, 27, digit+uint16(hits))
+	}
 	drawPlayer(px, py, pose)
 	if phase == yard && (impact&4 != 0 || stagger&4 != 0) {
 		hideActor(4)
@@ -570,7 +617,8 @@ func draw() {
 	}
 	sms.SetSprite(7, left, ground-beetleHeight, wings)
 	sms.SetSprite(8, right, ground-beetleHeight, wings+1)
-	if dx >= 256 {
+	// The rescue target only appears after the fight.
+	if approaching || dx >= 256 {
 		// Sink the bottom two rows into the turf. The six tips and
 		// Bernadete's boots fit the eight sprites allowed on a line.
 		sms.SetSprite(9, a0, ground-6, hazard)
@@ -719,19 +767,26 @@ func lowerBasket() {
 // The name table repeats every 256 pixels. Change the column hidden by
 // the left mask just as it wraps around. Restore the painted cell when
 // walking back. Rebuild the same span after a dialogue panel.
-var nextX uint16
+var firstX, nextX uint16
 var column, updateRow, updateCol, branchRow uint8
 var updateTile uint16
+
+// Platform rows for the last stretch of the wooded yard. The left
+// branch spans columns 27..31, then the map wraps back to column 0.
+var yardRows = [32]uint8{
+	0, 12, 12, 12, 12, 12, 0, 0, 0, 0, 16, 16, 16, 16, 16, 0,
+	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 16, 16, 16, 16, 16,
+}
 
 func prepareColumn() {
 	updateRow = 0
 	branchRow = 0
 	if camera >= nextX {
 		updateCol = column
-		column++
+		column = (column + 1) & 31
 		nextX = nextX + 8
-	} else if column > 8 && camera < nextX-8 {
-		column--
+	} else if nextX > firstX && camera < nextX-8 {
+		column = (column - 1) & 31
 		nextX = nextX - 8
 		updateCol = column
 	} else {
@@ -745,7 +800,14 @@ func prepareColumn() {
 		branchRow = 13
 	}
 	updateTile = platform
-	if updateCol >= 16 && updateCol < 24 {
+	if approaching {
+		if phase == yard {
+			updateRow = yardRows[updateCol]
+		} else if phase == treetop && updateCol >= waterStart/8 {
+			updateRow = 16
+			updateTile = 173
+		}
+	} else if updateCol >= 16 && updateCol < 24 {
 		if phase == yard || phase == farm {
 			updateRow = 12
 		}
@@ -755,7 +817,7 @@ func prepareColumn() {
 		if phase == loadingDock || phase == rafters {
 			updateRow = 7
 		}
-	} else if updateCol < 16 {
+	} else if updateCol >= 8 && updateCol < 16 {
 		if phase == fork || phase == treetop {
 			updateRow = 14
 		}
@@ -788,7 +850,7 @@ func putColumn() {
 }
 
 func restoreColumnTile(row uint8) {
-	if phase < farm {
+	if phase < yard {
 		sms.RestoreMapTile(row, updateCol, Garden)
 	} else if phase < loadingDock {
 		sms.RestoreMapTile(row, updateCol, Orchard)

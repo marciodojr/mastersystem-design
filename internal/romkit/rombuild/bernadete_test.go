@@ -393,12 +393,43 @@ func TestBernadete(t *testing.T) {
 				wait(6)
 				crossWater(256)
 				if phase%3 == 2 {
-					walk(544)
-					wait(40)
+					walk(528)
+					// Hold action throughout the walk-in. Neither movement
+					// nor the dialogue may be skipped by a buffered press.
+					hold(input.Button2, 32)
+					pose(4, 98, 144)
 					switch phase {
 					case 2:
-						panel("THE CAGE KEEPER")
-						act(14)
+						pose(75, 238, 151) // Keeper's leading and trailing boots.
+						pose(76, 246, 151)
+					case 5:
+						pose(48, 238, 103)
+					case 8:
+						pose(52, 166, 119)
+					}
+					backdrop := func() []byte { return m.CompletedFrame().Pixels[24*256*3 : 96*256*3] }
+					scenery := bytes.Clone(backdrop())
+					hold(input.Button2, 48)
+					wait(6)
+					x = 544 // The walk-in covers the last sixteen pixels.
+					intro := func(name, warning, reply string, pattern, left, top, delay int) {
+						t.Helper()
+						pose(0, 104, 144)
+						pose(pattern, left, top)
+						text(1, 2+(28-len(name))/2, name)
+						text(3, 2+(28-len(warning))/2, warning)
+						text(4, 2+(28-len(reply))/2, reply)
+						if !bytes.Equal(scenery[16*256*3:], backdrop()[16*256*3:]) {
+							t.Fatal("map changed during boss dialogue")
+						}
+						act(delay)
+						if !bytes.Equal(scenery, backdrop()) {
+							t.Fatal("dialogue did not restore the map")
+						}
+					}
+					switch phase {
+					case 2:
+						intro("THE CAGE KEEPER", "KEEPER: YOU CANNOT PASS!", "BERNADETE: LET HIM GO!", 44, 232, 144, 21)
 						if route == "arena" {
 							walk(536)
 							wait(44)
@@ -426,6 +457,8 @@ func TestBernadete(t *testing.T) {
 						checkKeeper := func(after, center, height int) {
 							t.Helper()
 							wait(after)
+							// The keeper follows the same slope as Bernadete.
+							height += max(0, min(16, center-120, 168-center))
 							pose(44, center-8, 144-height)
 							text(1, 27, "0/3")
 						}
@@ -486,14 +519,12 @@ func TestBernadete(t *testing.T) {
 						walk(672)
 						wait(4)
 					case 5:
-						panel("THE NORTH WIND")
-						act(8)
+						intro("THE NORTH WIND", "WIND: I WILL BLOW YOU AWAY!", "BERNADETE: I SEE SHELTER!", 48, 232, 104, 15)
 						walk(488)
 						wait(45)
 						walk(552)
 					case 8:
-						panel("THE RUNAWAY SORTER")
-						act(54)
+						intro("THE RUNAWAY SORTER", "SORTER: STAND CLEAR!", "BERNADETE: THE CATS NEED ME!", 52, 160, 120, 61)
 						hold(input.Button1, 1)
 						wait(111)
 						hold(input.Button1, 1)
@@ -560,8 +591,8 @@ func TestBernadete(t *testing.T) {
 							hold(input.Button1, 1)
 							wait(22)
 							pose(0, 232, 144)
-							floating(79, 120, 136)
-							floating(79, 128, 136)
+							floating(79, 120, 128)
+							floating(79, 128, 128)
 						}
 						walk(580)
 						wait(8)
@@ -575,8 +606,8 @@ func TestBernadete(t *testing.T) {
 						text(1, 5, "YOU WON SPRING BOOTS!")
 						text(3, 8, "PRESS 1 TO JUMP.")
 						text(4, 2, "PRESS AGAIN TO DOUBLE JUMP!")
-						pose(79, 128, 126)
-						pose(79, 136, 126)
+						pose(79, 128, 110)
+						pose(79, 136, 110)
 						if !bytes.Equal(trees, yard()) {
 							t.Fatal("boot instructions replaced the arena")
 						}
