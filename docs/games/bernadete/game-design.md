@@ -68,7 +68,7 @@ The keeper moves two pixels per frame during charges and jumps. A full crossing 
 
 A jump rises 40 pixels. Jumping again at the crest reaches 80 pixels from the ground. Landing restores the double jump. Holding the button never starts another jump.
 
-Dialogue panels have three centered lines and no continue prompt. Game Over and the reunion also wait for a fresh press of Button 2.
+Dialogue panels have three centered lines and no continue prompt. Dialogue and the reunion wait for a fresh press of Button 2.
 
 Use a different pose for jumping, hanging and hiding. Keep Bernadete's outline visible to the player while she is invisible to the sensor. Show the phase, hearts, score and remaining lives above the moving scenery. Use shape and motion as well as color to signal danger.
 
@@ -86,7 +86,7 @@ Each life starts with three hearts. Spikes, brambles, gears, enemy hits and the 
 
 Water costs a whole life, even during recovery. Walking off a bank, landing short or falling from a platform all trigger the same splash. Bernadete sinks below the foam.
 
-After a splash or the loss of the third heart, spend one life. Update the life count and freeze the current playfield at the end of the recoil or splash. Ignore input for five seconds. Play **Life lost** during the first second and mute the music for the other four. With lives left, return Bernadete to the current phase's safe start automatically with three full hearts. Keep the score, collected berries, completed goals, rescued animals and earned abilities. Reset the active obstacle. A repeated action, a held button or a retry cannot pay twice. After the final life, show Game Over only when the pause ends. Wait for a fresh Button 2 press. A new game clears the whole run.
+After a splash or the loss of the third heart, spend one life. Update the life count and freeze the current playfield at the end of the recoil or splash. Ignore input for five seconds. Play **Life lost** during the first second and mute the music for the other four. With lives left, replace the hint in the status bar with **PRESS 1 OR 2 TO RESTART**. Keep the playfield frozen and the music muted until a fresh press of either button. Return Bernadete to the start of the current phase with three hearts. The restart press must not trigger a jump or action. Keep the score, collected berries, completed goals, rescued animals and earned abilities. Reset the active obstacle. A repeated action, a held button or a retry cannot pay twice. After the final life, show Game Over only when the pause ends. A fresh press of either button starts a new game and clears the whole run.
 
 ## Music
 

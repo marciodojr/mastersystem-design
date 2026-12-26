@@ -84,7 +84,7 @@ const captionFrames = 4
 
 // Leave the display on. Write seven cells per VBlank, accounting for
 // the orchard scroll below the two fixed status rows.
-func arenaCaption(row uint8, offset uint16) {
+func liveCaption(row uint8, offset uint16) {
 	col := uint8(2)
 	if row >= 2 {
 		col = (arenaCamera/8 + 2) & 31
@@ -280,6 +280,10 @@ func panel(a, b, c uint16, icon uint8) {
 	}
 	musicFrame()
 	sms.ShowDisplay()
+	if a == lost {
+		waitForRestart()
+		return
+	}
 	released := false
 	ticks := uint8(0)
 	for {
@@ -545,9 +549,9 @@ func showPickup(item uint8) {
 	tick := uint16(0)
 	if item == springBoot {
 		glint = 6
-		arenaCaption(1, boots)
-		arenaCaption(3, tapJump)
-		arenaCaption(4, jumpAgain)
+		liveCaption(1, boots)
+		liveCaption(3, tapJump)
+		liveCaption(4, jumpAgain)
 		tick = 3 * captionFrames
 	}
 	for ; tick < pauseTicks; tick++ {

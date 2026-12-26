@@ -31,9 +31,9 @@ The bandages, cage key and grain each rise above Bernadete with sparkles. A fanf
 
 Walk up the hills and ramps. Jump over boulders or land on top of them. Jump up through the low platform, then leap to the high one. Each phase has two water crossings. Take off near the bank and keep moving until you reach the far side.
 
-Start with **three lives and three hearts**. A hit takes one heart and knocks Bernadete back in a small hop. She blinks while she recovers. Losing the last heart costs one life. **Landing in water costs a whole life**, even with full hearts or while blinking. When you lose a life, the camera and action freeze where it happened for five seconds. A short tune plays at the start of the pause. With lives left, you automatically restart the current phase with three hearts. You keep your score, powers and collected berries.
+Start with **three lives and three hearts**. A hit takes one heart and knocks Bernadete back in a small hop. She blinks while she recovers. Losing the last heart costs one life. **Landing in water costs a whole life**, even with full hearts or while blinking. When you lose a life, the camera and action freeze where it happened for five seconds. A short tune plays at the start of the pause. When **PRESS 1 OR 2 TO RESTART** appears, press **Z** or **X** to restart the current phase with three hearts. If you held a button during the pause, release it and press again. You keep your score, powers and collected berries.
 
-Strawberries give **100 points** each. Each phase goal gives **500 points**. Every 1,000 points earns an extra life. A **+** beside the life count confirms the award. Extra points carry forward. Game Over and the reunion both wait for **X** before starting a fresh game.
+Strawberries give **100 points** each. Each phase goal gives **500 points**. Every 1,000 points earns an extra life. A **+** beside the life count confirms the award. Extra points carry forward. At Game Over, **Z** or **X** starts a fresh game. At the reunion, press **X**.
 
 ## Rescue guide
 
@@ -67,7 +67,7 @@ Listen for **Player hit** when Bernadete takes damage or falls in water. Its pit
 
 Select **Found it** for the five-second fanfare that plays when you collect the bandages, cage key, boots or grain or **Life lost** for the one-second tune that starts a life-loss pause. Both use all four channels. The area music stays muted for the remaining four seconds after **Life lost**.
 
-In [cmd/main.go](cmd/main.go), `playArea` starts a theme on entry to a part and brings it back after a boss. `chime` plays **Berry pop** for strawberries and the six goals that end with story panels. [cmd/video.go](cmd/video.go) advances the mixer during scrolling, dialogue and rescue animations. After the pause, Game Over waits for a fresh press of **X** in silence.
+In [cmd/main.go](cmd/main.go), `playArea` starts a theme on entry to a part and brings it back after a boss. `chime` plays **Berry pop** for strawberries and the six goals that end with story panels. [cmd/video.go](cmd/video.go) advances the mixer during scrolling, dialogue and rescue animations. The music stays silent at the restart prompt and at Game Over until you press **Z** or **X**.
 
 ## Edit the example
 

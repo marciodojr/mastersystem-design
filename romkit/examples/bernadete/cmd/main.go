@@ -198,6 +198,23 @@ func hurt() {
 	fall = 0
 }
 
+// Check each button independently. Holding one through the pause
+// still lets the player press the other to restart.
+func waitForRestart() {
+	one := sms.Button1Pressed()
+	two := sms.Button2Pressed()
+	for {
+		musicFrame()
+		nextOne := sms.Button1Pressed()
+		nextTwo := sms.Button2Pressed()
+		if (nextOne && !one) || (nextTwo && !two) {
+			return
+		}
+		one = nextOne
+		two = nextTwo
+	}
+}
+
 func loseLife() {
 	lives--
 	lifeItem = false
@@ -212,9 +229,11 @@ func loseLife() {
 		musicFrame()
 	}
 	if lives == 0 {
-		panel(lost, life, controls, 0)
+		panel(lost, life, restart, 0)
 		sms.Restart()
 	}
+	liveCaption(1, restart)
+	waitForRestart()
 	sms.SetMusicAttenuation(0)
 	if fighting {
 		playArea()
@@ -512,7 +531,7 @@ func step() bool {
 		}
 		if x >= 624 && !invisible && recovery == 0 {
 			hurt()
-			// A fatal alarm goes straight through recoil to the timed retry.
+			// A fatal alarm goes straight through recoil to the restart prompt.
 			if hearts > 0 {
 				panel(sensed, hide, beamHint, sensorLight)
 				scene()
@@ -596,7 +615,7 @@ func reward() {
 		// Keep the arena camera, controls and platforms until pickup.
 		exitTick = 0
 		keeperY = ground - 16
-		arenaCaption(1, takeBoots)
+		liveCaption(1, takeBoots)
 		return
 	}
 	fighting = false

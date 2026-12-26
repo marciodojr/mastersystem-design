@@ -19,6 +19,7 @@ import (
 // Keep the controller routes reproducible on an independent emulator. Each step
 // uses just one button so the validate-rom helper can play the same input.
 func TestBernadete(t *testing.T) {
+	const restartPrompt = "PRESS 1 OR 2 TO RESTART"
 	example := filepath.Join(filepath.Dir(mode4Example), "bernadete")
 	workspace := readExampleWorkspace(t, example)
 	build := func() []byte {
@@ -174,7 +175,17 @@ func TestBernadete(t *testing.T) {
 				if !bytes.Equal(frozen, m.CompletedFrame().Pixels) {
 					t.Fatal("water crossing moved during the lock")
 				}
-				wait(24)
+				// Carry Jump across the end of the lock, then release it
+				// and move. Only a new press can leave the frozen map.
+				if hold(input.Button1, 60) || hold(input.ButtonRight, 30) || hold(0, 30) {
+					t.Fatal("music resumed before restart")
+				}
+				text(1, 4, restartPrompt)
+				if !bytes.Equal(frozen[16*256*3:], m.CompletedFrame().Pixels[16*256*3:]) {
+					t.Fatal("restart prompt changed the playfield")
+				}
+				hold(input.Button1, 24)
+				wait(6)
 				pose(0, 16, 144)
 				hearts(3)
 
@@ -190,6 +201,8 @@ func TestBernadete(t *testing.T) {
 				hearts(0)
 				score(0, 1)
 				wait(345)
+				text(1, 4, restartPrompt)
+				act(24)
 				pose(0, 16, 144)
 				hearts(3)
 
@@ -208,6 +221,10 @@ func TestBernadete(t *testing.T) {
 				score(0, 0)
 				wait(300)
 				panel("GAME OVER")
+				text(9, 4, restartPrompt)
+				hold(input.Button1, 100)
+				panel("BERNADETE'S ADVENTURES")
+				score(0, 3)
 				return
 			}
 			if route == "retry" {
@@ -238,6 +255,14 @@ func TestBernadete(t *testing.T) {
 					score(100, lives)
 					text(1, 2, "BANDAGES")
 					wait(300)
+					if lives > 0 {
+						text(1, 4, restartPrompt)
+						if hold(0, 30) {
+							t.Fatal("music continued at restart prompt")
+						}
+						act(24)
+						pose(0, 16, 144)
+					}
 				}
 				panel("GAME OVER")
 				if hold(0, 5) {
@@ -402,6 +427,8 @@ func TestBernadete(t *testing.T) {
 							text(1, 2, "DODGE!")
 							score(1000, 3)
 							wait(350)
+							text(1, 4, restartPrompt)
+							act(24)
 							text(0, 2, "1-3")
 							pose(0, 16, 144)
 							hearts(3)
@@ -760,7 +787,12 @@ func checkBernadeteMusic(t *testing.T, rom, controls []byte, library sound.Libra
 			for i := range want {
 				want[i].Attenuation = 15
 			}
-			quiet--
+			// After the five-second lock, the score stays muted through
+			// the first fresh restart press. Controller inputs are active low.
+			const buttons = byte(input.Button1 | input.Button2)
+			if quiet > 1 || controls[frame]&^controls[frame+1]&buttons != 0 {
+				quiet--
+			}
 		} else if len(cue) > 0 {
 			switch cueName {
 			case "Found it", "Life lost":
