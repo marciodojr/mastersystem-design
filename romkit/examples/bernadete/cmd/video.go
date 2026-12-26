@@ -554,7 +554,7 @@ func showPickup(item uint8) {
 		liveCaption(4, jumpAgain)
 		tick = 3 * captionFrames
 	}
-	for ; tick < pauseTicks; tick++ {
+	for ; tick < pickupTicks; tick++ {
 		if tick < 32 && tick&1 == 0 {
 			py--
 		}

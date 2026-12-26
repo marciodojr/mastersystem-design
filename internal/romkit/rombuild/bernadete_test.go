@@ -163,13 +163,13 @@ func TestBernadete(t *testing.T) {
 				}
 				hearts(0)
 				score(0, 2)
-				// Button presses cannot skip the tune or the five-second lock.
+				// Button presses cannot skip the tune or the two-second lock.
 				frozen := bytes.Clone(m.CompletedFrame().Pixels)
 				if !hold(input.Button2, 12) {
 					t.Fatal("silent life-loss tune")
 				}
 				wait(40)
-				if hold(input.Button1, 20) || hold(input.ButtonRight, 200) || hold(0, 7) {
+				if hold(input.Button1, 20) || hold(input.ButtonRight, 20) || hold(0, 7) {
 					t.Fatal("music resumed during the retry lock")
 				}
 				if !bytes.Equal(frozen, m.CompletedFrame().Pixels) {
@@ -177,7 +177,11 @@ func TestBernadete(t *testing.T) {
 				}
 				// Carry Jump across the end of the lock, then release it
 				// and move. Only a new press can leave the frozen map.
-				if hold(input.Button1, 60) || hold(input.ButtonRight, 30) || hold(0, 30) {
+				if hold(input.Button1, 12) {
+					t.Fatal("music resumed as the prompt appeared")
+				}
+				text(1, 4, restartPrompt)
+				if hold(input.Button1, 48) || hold(input.ButtonRight, 30) || hold(0, 30) {
 					t.Fatal("music resumed before restart")
 				}
 				text(1, 4, restartPrompt)
@@ -200,7 +204,7 @@ func TestBernadete(t *testing.T) {
 				text(1, 2, "BANDAGES")
 				hearts(0)
 				score(0, 1)
-				wait(345)
+				wait(165)
 				text(1, 4, restartPrompt)
 				act(24)
 				pose(0, 16, 144)
@@ -219,7 +223,7 @@ func TestBernadete(t *testing.T) {
 				text(1, 2, "BANDAGES")
 				hearts(0)
 				score(0, 0)
-				wait(300)
+				wait(120)
 				panel("GAME OVER")
 				text(9, 4, restartPrompt)
 				hold(input.Button1, 100)
@@ -254,7 +258,7 @@ func TestBernadete(t *testing.T) {
 					hearts(0)
 					score(100, lives)
 					text(1, 2, "BANDAGES")
-					wait(300)
+					wait(120)
 					if lives > 0 {
 						text(1, 4, restartPrompt)
 						if hold(0, 30) {
@@ -423,10 +427,11 @@ func TestBernadete(t *testing.T) {
 							hold(input.Button1, 5)
 							hold(input.Button2, 65)
 							text(1, 27, "0/3")
-							wait(500)
+							wait(150)
 							text(1, 2, "DODGE!")
-							score(1000, 3)
 							wait(350)
+							hearts(0)
+							score(1000, 3)
 							text(1, 4, restartPrompt)
 							act(24)
 							text(0, 2, "1-3")
@@ -704,7 +709,7 @@ func bernadetePose(m *emulator.Machine, workspace testWorkspace, first, left, to
 // Replay the controller script on the cartridge bus with one ready VBlank
 // per wait. Compare the PSG writes with the editable score. A pop borrows
 // Tone 1, and hits also borrow Noise. Both jingles borrow all channels.
-// The underlying score keeps advancing through each five-second pause.
+// The underlying score keeps advancing during both pauses.
 func checkBernadeteMusic(t *testing.T, rom, controls []byte, library sound.Library, wantCounts map[string]int, playlist ...string) {
 	t.Helper()
 	type chord [4]sound.Update
@@ -787,7 +792,7 @@ func checkBernadeteMusic(t *testing.T, rom, controls []byte, library sound.Libra
 			for i := range want {
 				want[i].Attenuation = 15
 			}
-			// After the five-second lock, the score stays muted through
+			// After the two-second lock, the score stays muted through
 			// the first fresh restart press. Controller inputs are active low.
 			const buttons = byte(input.Button1 | input.Button2)
 			if quiet > 1 || controls[frame]&^controls[frame+1]&buttons != 0 {
@@ -798,7 +803,7 @@ func checkBernadeteMusic(t *testing.T, rom, controls []byte, library sound.Libra
 			case "Found it", "Life lost":
 				want = cue[0]
 				if cueName == "Life lost" && len(cue) == 1 {
-					quiet = 300 - len(tracks[cueName])
+					quiet = 120 - len(tracks[cueName])
 				}
 			case "Berry pop":
 				want[0] = cue[0][0]

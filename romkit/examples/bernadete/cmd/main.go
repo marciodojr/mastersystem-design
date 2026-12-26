@@ -21,7 +21,8 @@ const (
 	recoveryTicks = 72
 	recoilTicks   = 16
 	fullHearts    = 3
-	pauseTicks    = 5 * 60 // Five seconds at NTSC refresh.
+	retryTicks    = 2 * 60 // NTSC frames before accepting a restart.
+	pickupTicks   = 5 * 60
 )
 
 var phase uint8
@@ -225,7 +226,7 @@ func loseLife() {
 	sms.WaitVBlank()
 	score()
 	sms.StepAudio()
-	for tick := uint16(1); tick < pauseTicks; tick++ {
+	for tick := uint16(1); tick < retryTicks; tick++ {
 		musicFrame()
 	}
 	if lives == 0 {
