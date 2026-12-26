@@ -82,12 +82,16 @@ func line(row uint8, offset uint16) {
 
 const captionFrames = 4
 
-// Leave the display on. Write seven cells per VBlank, accounting for
-// the orchard scroll below the two fixed status rows.
+// Write seven cells per VBlank with the display on. Below the two fixed
+// status rows, the arena and the cage have different scroll offsets.
 func liveCaption(row uint8, offset uint16) {
 	col := uint8(2)
 	if row >= 2 {
-		col = (arenaCamera/8 + 2) & 31
+		if camera == endCamera {
+			col = (endCamera/8 + 2) & 31
+		} else {
+			col = (arenaCamera/8 + 2) & 31
+		}
 	}
 	for frame := uint8(0); frame < captionFrames; frame++ {
 		sms.WaitVBlank()
@@ -284,12 +288,17 @@ func panel(a, b, c uint16, icon uint8) {
 		waitForRestart()
 		return
 	}
+	waitDialogue(a, icon)
+}
+
+// A held rescue button must not also advance the conversation.
+func waitDialogue(caption uint16, icon uint8) {
 	released := false
 	ticks := uint8(0)
 	for {
 		musicFrame()
 		ticks++
-		animatePanel(a == ending, icon, ticks)
+		animateDialogue(caption, icon, ticks)
 		if !sms.Button2Pressed() {
 			released = true
 		} else if released {
@@ -361,8 +370,8 @@ var animationTicks uint8
 
 // Stagger the four reunion poses so only one sprite group changes in
 // any VBlank. Each animal still alternates every 16 frames.
-func animatePanel(final bool, icon, ticks uint8) {
-	if final {
+func animateDialogue(caption uint16, icon, ticks uint8) {
+	if caption == ending {
 		if ticks&15 == 0 {
 			actor(0, 40, 144, animal(dog, ticks))
 		} else if ticks&15 == 4 {
@@ -371,6 +380,10 @@ func animatePanel(final bool, icon, ticks uint8) {
 			actor(16, 178, 112, animal(dockCat, ticks))
 		} else if ticks&15 == 12 {
 			actor(20, 206, 112, animal(loftCat, ticks))
+		}
+	} else if caption == dogGoal {
+		if ticks&15 == 0 {
+			actor(9, 212, 144, animal(dog, ticks))
 		}
 	} else if ticks&15 == 0 && icon >= dog && icon <= loftCat {
 		actor(4, 136, 144, animal(icon, ticks))
@@ -619,7 +632,7 @@ func splash() {
 
 func freeDog() {
 	// Grandpa waits below as the dog comes out of the open cage.
-	for py := uint8(80); py < 144; py = py + 2 {
+	for py := uint8(80); py <= 144; py = py + 2 {
 		animationTicks++
 		pose := animal(dog, animationTicks)
 		sms.WaitVBlank()

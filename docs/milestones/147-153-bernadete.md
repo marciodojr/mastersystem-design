@@ -8,24 +8,30 @@ The example runs from the prologue to the reunion. Milestones 147–152 have scr
 
 These results cover the [animated animals](../games/bernadete/art/README.md) and [three-hit bosses](../games/bernadete/game-design.md#bosses-and-rewards). The sections on the [first cartridge](#cartridge-and-opening) and [music](#music-and-pickup-playback) below preserve the measurements and shorter routes from earlier builds.
 
-### Restart with either button
+### Dog rescue dialogue
 
-The retry change on top of `ab0fe1e51b3e8acd903a8327bfecd327e77f6d38932e1a7455ad4396c8715c2b` shortens the life-loss pause to two seconds. Pickup fanfares still last five seconds. On the water route, Genesis Plus GX showed 120 identical frames from 375 through 494. The restart prompt began at 495 and filled the status bar by 498. Holding Button 1 through the pause and pressing Right left the map frozen. A fresh Button 1 press returned Bernadete to the start by frame 620 with three hearts and two lives. She stayed on the ground. Button 2 restarted the phase after the next fall. Both buttons also worked at Game Over in separate controller tests.
+With the yard dialogue changes on top of `a4adcffdab6c321bf768630b718fea77cc934633dd47a7a5e975840c5f0c9462`, Bernadete reached the ledge at frame 5,155 on the direct route. Holding Button 2 for 64 frames freed the dog and left the conversation visible. The controller test checked all three lines, Bernadete on the ledge, Grandpa on the ground and both dog poses beside him at 5,219 and 5,235. After a fresh press, Bernadete reached the farm by 5,290 with 1,500 points and four lives.
 
-For a longer wait, replace the water script after `wait:7` with `2:900 wait:600 2:1 wait:36`. Frames 510, 1,389 and 1,989 matched byte for byte in Genesis Plus GX. The recorded audio stayed silent for 25.93 seconds after the short tune. The new press returned Bernadete to the garden by frame 2,026. The recovery replay used Button 1 after the keeper and Button 2 after the warehouse alarm. Both restored three hearts and preserved the score. The cloak still worked at the sensor.
+For a longer conversation, follow the direct route through 5,155 and finish with `2:112 wait:184 2:2 wait:110`. In Genesis Plus GX the sky and rooftops in pixel rows 40–79 stayed identical across all 297 frames from 5,155 through 5,451.
 
-Two clean Go 1.27.4 CLI builds and the Linux desktop workspace under Xvfb with `EGL_PLATFORM=x11` produced the same 65,536-byte cartridge. Its kit checksum is `8caa` and SHA-256 is `03e410089dbce4a24c3a76ab7ed80b898b583feb12a0613057581af1eaaf892a`. The fixed banks use 18,484 bytes for code, 11,946 for resident assets and 20 for the directory, leaving 2,302 free. The switched banks have 3,579 and 12,702 bytes free. Static RAM uses 3,682 bytes and the checked stack uses 156.
+Two clean Go 1.27.4 CLI builds and the Linux desktop workspace under Xvfb with `EGL_PLATFORM=x11` produced the same 65,536-byte cartridge. Its kit checksum is `2373` and SHA-256 is `3be678e06474ed8d2ac21640140aa4e872e043b515a2007a7e3c3f3ef43b2a55`. The fixed banks use 18,687 bytes for code, 11,946 for resident assets and 20 for the directory, leaving 2,099 free. The switched banks have 3,579 and 12,702 bytes free. Static RAM uses 3,682 bytes and the checked stack uses 156.
 
 Genesis Plus GX v1.7.4 20221128 ran the US NTSC Master System II profile with BIOS and overscan off. The title matched across reset at frames 100 and 200. The table compares palette-normalized samples with SMS Engine. All display-enabled VDP writes finished within 15,732 T-states of the start of VBlank.
 
 | Route | Same frame | One later in SMS Engine | End of run | Latest write |
 |---|---:|---:|---|---:|
-| Nine goals | 93 | 105 | Reunion at 10,833 with 4,500 points and 7 lives | 13,861 |
-| All 27 berries | 100 | 98 | Reunion at 12,345 with 7,200 points and 10 lives | 13,861 |
-| Keeper and sensor retries | 114 | 127 | Reunion at 13,702 with 4,500 points and 5 lives, restart at 13,804 | 14,415 |
-| Three falls into water | 40 | 14 | Game Over at 1,444, new game by 1,544 | 13,528 |
+| Nine goals | 104 | 112 | Reunion at 10,833 with 4,500 points and 7 lives | 13,861 |
+| All 27 berries | 108 | 108 | Reunion at 12,345 with 7,200 points and 10 lives | 13,861 |
+| Keeper and sensor retries | 121 | 138 | Reunion at 13,702 with 4,500 points and 5 lives, restart at 13,804 | 14,416 |
+| Three falls into water | 40 | 14 | Game Over at 1,444, new game by 1,544 | 13,522 |
 
-The table covers 691 gameplay samples. One more sample at frame 1,386 caught the blank transition into Game Over. It was navy in Genesis Plus GX and black in SMS Engine. Each matched its own capture from the previous ROM at 1,926, before the three life-loss pauses were shortened by 180 frames each. The Game Over screen matched across emulators.
+The table covers 745 gameplay samples. As in the previous build, one additional sample at frame 1,386 caught the blank transition into Game Over. It was navy in Genesis Plus GX and black in SMS Engine. The Game Over screen matched across emulators.
+
+### Restart with either button
+
+The retry change on top of `ab0fe1e51b3e8acd903a8327bfecd327e77f6d38932e1a7455ad4396c8715c2b` shortens the life-loss pause to two seconds. Pickup fanfares still last five seconds. On the water route, Genesis Plus GX showed 120 identical frames from 375 through 494. The restart prompt began at 495 and filled the status bar by 498. Holding Button 1 through the pause and pressing Right left the map frozen. A fresh Button 1 press returned Bernadete to the start by frame 620 with three hearts and two lives. She stayed on the ground. Button 2 restarted the phase after the next fall. Both buttons also worked at Game Over in separate controller tests.
+
+For a longer wait, replace the water script after `wait:7` with `2:900 wait:600 2:1 wait:36`. Frames 510, 1,389 and 1,989 matched byte for byte in Genesis Plus GX. The recorded audio stayed silent for 25.93 seconds after the short tune. The new press returned Bernadete to the garden by frame 2,026. The recovery replay used Button 1 after the keeper and Button 2 after the warehouse alarm. Both restored three hearts and preserved the score. The cloak still worked at the sensor.
 
 ### Earlier spring boots build
 
@@ -209,7 +215,7 @@ Standalone `smsengine rom play` ran under Xvfb with `EGL_PLATFORM=x11` and `MAST
 
 ## Reproduce the two scoring routes
 
-Run the [example build](../../romkit/examples/bernadete/README.md#build-without-a-display) first. The full Go test logs a controller script for each score. The commands below use the [local independent core](../contributor-setup.md#install-genesis-plus-gx-for-rom-validation) to capture the title, the discovery fanfare, a seated drop, the keeper’s fall, the spring boots and the reunion on each route and replay them with SMS Engine.
+Run the [example build](../../romkit/examples/bernadete/README.md#build-without-a-display) first. The full Go test logs a controller script for each score. The commands below use the [local independent core](../contributor-setup.md#install-genesis-plus-gx-for-rom-validation) to capture the title, the discovery fanfare, a seated drop, the keeper’s fall, the spring boots, the conversation in the yard and the reunion on each route and replay them with SMS Engine.
 
 ```sh
 work=$(mktemp -d)
@@ -218,8 +224,8 @@ go test -count=1 -v ./internal/romkit/rombuild -run '^TestBernadete$' > "$work/r
 check=.agents/skills/validate-rom/scripts/check.py
 direct=$(sed -n 's/^.*score 4500, route //p' "$work/routes.log")
 berries=$(sed -n 's/^.*score 7200, route //p' "$work/routes.log")
-python3 "$check" --banked --expect-kib 64 "$work/game.sms" --out "$work/direct" --route "$direct" --capture 100 235 650 690 948 968 1504 1762 2257 2258 2313 2893 2957 2969 4577 4615 4646 4667 4721 4767 5020 5046 5155 5825 6083 10833
-python3 "$check" --banked --expect-kib 64 "$work/game.sms" --out "$work/berries" --route "$berries" --capture 100 858 1116 3397 3461 3473 5081 5119 5171 5271 5524 5659 12345
+python3 "$check" --banked --expect-kib 64 "$work/game.sms" --out "$work/direct" --route "$direct" --capture 100 235 650 690 948 968 1504 1762 2257 2258 2313 2893 2957 2969 4577 4615 4646 4667 4721 4767 5020 5046 5155 5177 5189 5205 5219 5235 5253 5290 5825 6083 10833
+python3 "$check" --banked --expect-kib 64 "$work/game.sms" --out "$work/berries" --route "$berries" --capture 100 858 1116 3397 3461 3473 5081 5119 5171 5271 5524 5659 5723 5739 5757 5794 12345
 SMS_REPLAY_DIR="$work" go test -count=1 -v ./internal/romkit/rombuild -run '^TestReplayGXRoute$'
 ```
 

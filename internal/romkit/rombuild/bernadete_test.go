@@ -620,7 +620,21 @@ func TestBernadete(t *testing.T) {
 				}
 				switch phase {
 				case 2:
-					act(96)
+					yard := func() []byte { return m.CompletedFrame().Pixels[40*256*3 : 80*256*3] }
+					rooftops := bytes.Clone(yard())
+					hold(input.Button2, 64) // Opening the cage must not also dismiss the dialogue.
+					text(1, 4, goals[phase])
+					text(3, 4, "GRANDPA: HE IS SAFE NOW!")
+					text(4, 4, "UNCLE: I HEAR A CHICKEN!")
+					pose(0, 190, 80)
+					pose(186, 228, 144)
+					pose(228, 212, 144)
+					wait(16)
+					pose(28, 212, 144)
+					wait(18)
+					if !bytes.Equal(rooftops, yard()) {
+						t.Fatal("dog rescue dialogue replaced the yard")
+					}
 				case 5:
 					act(35)
 					panel("SHE ATE THE GRAIN!")
@@ -630,7 +644,9 @@ func TestBernadete(t *testing.T) {
 				default:
 					act(35)
 				}
-				panel(goals[phase])
+				if phase != 2 {
+					panel(goals[phase])
+				}
 				if route == "boots" && phase == 2 {
 					score(1500, 4)
 					return

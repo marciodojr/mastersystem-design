@@ -15,6 +15,7 @@ const (
 	rafters       = 7
 	sortingFloor  = 8
 	endX          = 688
+	endCamera     = 464
 	ledgeX        = 640
 	jumpRiseTicks = 16
 	doubleDelay   = 12
@@ -163,7 +164,10 @@ func celebrate() {
 	}
 	chime()
 	if phase == yard {
-		panel(dogGoal, home, uncle, dog)
+		liveCaption(1, dogGoal)
+		liveCaption(3, home)
+		liveCaption(4, uncle)
+		waitDialogue(dogGoal, dog)
 	} else if phase == fork {
 		panel(forkGoal, henHint, life, item)
 	} else if phase == treetop {
@@ -313,7 +317,7 @@ func follow() {
 	if x < 112 {
 		camera = 0
 	} else if x > 576 {
-		camera = 464
+		camera = endCamera
 	} else {
 		camera = x - 112
 	}

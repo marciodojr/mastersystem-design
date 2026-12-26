@@ -64,11 +64,13 @@ The keeper moves two pixels per frame during charges and jumps. A full crossing 
 |---|---|
 | Left and Right | Walk, turn back for a berry or line up a jump. The camera follows Bernadete and stops at each end of the phase. |
 | Button 1 (Z) | Press to jump. With spring boots, press again in midair to double jump. |
-| Button 2 (X) | Advance one dialogue panel per press. Press in midair for a seated drop. On a surface, follow the hint at a person, goal, hook or sensor. |
+| Button 2 (X) | Advance dialogue with each press. Press in midair for a seated drop. On a surface, follow the hint at a person, goal, hook or sensor. |
 
 A jump rises 40 pixels. Jumping again at the crest reaches 80 pixels from the ground. Landing restores the double jump. Holding the button never starts another jump.
 
-Dialogue panels have three centered lines and no continue prompt. Dialogue and the reunion wait for a fresh press of Button 2.
+Dialogue has three centered lines and no continue prompt. Dialogue and the reunion wait for a fresh press of Button 2.
+
+After the dog leaves the cage, keep the camera on the yard. Bernadete stays on the ledge and the dog wags his tail beside Grandpa. The rescue message replaces the cage hint. Grandpa and Uncle speak in the space above the rooftops. The next press takes Bernadete to the farm.
 
 Use a different pose for jumping, hanging and hiding. Keep Bernadete's outline visible to the player while she is invisible to the sensor. Show the phase, hearts, score and remaining lives above the moving scenery. Use shape and motion as well as color to signal danger.
 
