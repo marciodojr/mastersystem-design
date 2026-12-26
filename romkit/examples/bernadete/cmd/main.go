@@ -46,12 +46,12 @@ var pickupStep uint8
 
 // Each nine-entry table runs from the garden to the sorting floor.
 // The three strawberry positions along X are shared across phases.
-// Thorn positions are horizontal distances from the start of the map.
+// Each thorn position is the center of three adjacent hazards.
 // Middle berry and ledge heights are measured above the ground.
 var middleBerry = [9]uint8{40, 32, 48, 72, 88, 64, 56, 84, 72}
 var berryX = [3]uint16{96, 272, 448}
-var thornA = [9]uint16{176, 148, 160, 168, 180, 164, 184, 172, 144}
-var thornB = [9]uint16{356, 382, 376, 368, 360, 392, 364, 380, 372}
+var thornA = [9]uint16{176, 182, 174, 178, 180, 184, 186, 172, 176}
+var thornB = [9]uint16{368, 378, 376, 368, 366, 374, 364, 370, 372}
 var ledge = [9]uint8{0, 0, 64, 64, 112, 112, 104, 104, 0}
 var target = [9]uint8{bandages, key, cage, grain, treetopMarker, hen, dockCat, loftCat, loftCat}
 var hints = [9]uint16{firstHint, secondHint, yardHint, farmHint, treeHint, henHint, dockHint, shelfHint, beamHint}
@@ -105,6 +105,10 @@ func playArea() {
 func startPhase() {
 	x = 24
 	camera = 0
+	patrolTick = 0
+	beetleX = firstBeetle
+	beetleGone[0] = false
+	beetleGone[1] = false
 	height = 0
 	rise = 0
 	fall = 0
@@ -299,8 +303,9 @@ func floorHeight() uint8 {
 	if (phase == fork || phase == treetop) && x >= 576 && x < ledgeX && height >= 48 {
 		return 48
 	}
-	// Leave the last approach clear for the double jump and rope.
-	if x >= 512 {
+	// A seated drop goes through the one-way platforms to reach the
+	// beetles below. The last approach stays clear for the boots and rope.
+	if dropping || x >= 512 {
 		return landHeight()
 	}
 	at := uint8(x)
@@ -454,6 +459,56 @@ func berryHeight(i uint8) uint8 {
 
 func near(at uint16) bool { return x+9 >= at && x <= at+9 }
 
+// The outer tips are eight pixels either side of the middle one.
+func touchesRow(at uint16) bool { return x+17 >= at && x <= at+17 }
+
+const (
+	firstBeetle  = 114
+	lastBeetle   = 436
+	beetleHeight = 14
+)
+
+var patrolTick uint8
+var beetleX uint16
+var beetleGone [2]bool
+
+// The two beetles fly in opposite directions. Their paths are more
+// than a screen apart, so only one can be visible or touch Bernadete.
+func patrol(before uint8) {
+	if animationTicks&1 == 0 {
+		patrolTick++
+		if patrolTick == 40 {
+			patrolTick = 0
+		}
+	}
+	offset := uint16(patrolTick)
+	if offset > 20 {
+		offset = 40 - offset
+	}
+	i := uint8(0)
+	beetleX = firstBeetle + offset
+	// At scroll 152 both patrols are offscreen, even with wings spread.
+	if camera >= 152 {
+		i = 1
+		beetleX = lastBeetle - offset
+	}
+	if beetleGone[i] {
+		beetleX = 0
+	} else if !invisible && near(beetleX) && height <= beetleHeight {
+		if dropping && before >= beetleHeight && before > height {
+			beetleGone[i] = true
+			beetleX = 0
+			height = beetleHeight
+			dropping = false
+			fall = 0
+			rise = 9
+			sms.PlayCue(BossHit)
+		} else if height < beetleHeight {
+			hurt()
+		}
+	}
+}
+
 func step() bool {
 	// Sample directions alongside the buttons before processing a drop.
 	// The full boss sprite list leaves little time before the next frame.
@@ -503,7 +558,8 @@ func step() bool {
 		loseLife()
 		return false
 	}
-	if height < 7 && (near(thornA[phase]) || near(thornB[phase])) {
+	patrol(before)
+	if height < 6 && (touchesRow(thornA[phase]) || touchesRow(thornB[phase])) {
 		hurt()
 	}
 	advancePickups()

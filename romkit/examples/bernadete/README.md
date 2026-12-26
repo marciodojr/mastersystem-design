@@ -25,7 +25,11 @@ Open **Emulator**, choose **Build** (the hammer) and then **Play**. Rebuild afte
 | Button 1 | Z | Press to jump. With spring boots, press again in midair to double jump. |
 | Button 2 | X | Press in midair for a seated drop. On the ground, take an item, use equipment or help an animal. Press once to advance dialogue. |
 
-Press and release **X** once per story panel. The three opening panels wait for you to advance without showing a button prompt. Watch for floating strawberries, bandages, the cage key and the sack of grain. In the garden, jump straight up under a strawberry. Run and jump a little before the yellow spike. At the far end, stand beside the bandages and press **X**.
+Press and release **X** once per story panel. The three opening panels wait for you to advance without showing a button prompt. Watch for floating strawberries, bandages, the cage key and the sack of grain. In the garden, jump straight up under a strawberry. At the far end, stand beside the bandages and press **X**.
+
+**Watch the two red beetles in each phase.** Jump over one or press **X** above it during a jump. The seated drop goes through the platform, knocks out the beetle in one hit and bounces Bernadete up. Other contact costs a heart. The beetles return when you retry the phase.
+
+Spikes, brambles and gears come in rows of three. Take off before the first tip and keep moving until you clear the last one.
 
 The bandages, cage key and grain each rise above Bernadete with sparkles. A fanfare plays as you earn 500 points. Five seconds after the pickup, the next phase starts automatically. Strawberries still score immediately and let you keep moving.
 
@@ -63,7 +67,7 @@ Open **Sound → Editor** and select a card at the bottom. Press **Space** to he
 
 Try **Berry Lane** with **Tone 2** soloed to hear the melody. Turn solo off to hear the bass on Tone 3, harmony on Tone 1 and short percussion hits on Noise. In the game, jump under a strawberry. **Berry pop** borrows Tone 1 for five frames. The music keeps time underneath and the harmony returns on the current beat.
 
-Listen for **Player hit** when Bernadete takes damage or falls in water. Its pitch drops quickly. **Boss hit** starts with a low thump and rises as Bernadete bounces off a vulnerable boss. Both effects briefly use Tone 1 and Noise while the melody and bass play on. You can edit all three effects in **Sound → Editor**.
+Listen for **Player hit** when Bernadete takes damage or falls in water. Its pitch drops quickly. **Boss hit** starts with a low thump and rises as Bernadete bounces off a beetle or a vulnerable boss. Both effects briefly use Tone 1 and Noise while the melody and bass play on. You can edit all three effects in **Sound → Editor**.
 
 Select **Found it** for the five-second fanfare that plays when you collect the bandages, cage key, boots or grain. Select **Life lost** for the tune that plays during the first second of the two-second pause. Both use all four channels. The second half of the pause is silent.
 
@@ -73,11 +77,11 @@ In [cmd/main.go](cmd/main.go), `playArea` starts a theme on entry to a part and 
 
 ![The puppy wags, the hen flaps and the kittens wave and stretch beside Bernadete.](../../../docs/games/bernadete/art/friends.gif)
 
-In **Sprites → Animations**, preview **Puppy wag**, **Wing flap**, **Dock paw**, **Loft stretch** or **Caged puppy**. Each uses two poses held for 16 ticks each. The ROM reads the same artwork from **Strawberry Lane**. Its timing is set separately in `animal` in [cmd/video.go](cmd/video.go). [Artwork and pattern guide](../../../docs/games/bernadete/art/README.md)
+In **Sprites → Animations**, preview **Puppy wag**, **Wing flap**, **Dock paw**, **Loft stretch** or **Caged puppy**. Each uses two poses held for 16 ticks each. The ROM reads the same artwork from **Strawberry Lane**. Choose **Beetle patrol** to see the wings change every eight ticks. The ROM sets these timings in `animal` and `draw` in [cmd/video.go](cmd/video.go). [Artwork and pattern guide](../../../docs/games/bernadete/art/README.md)
 
 1. In **Tiles**, open **Strawberry Lane**. Zoom in on the plain blue sky tile, pattern 150, in the fifth column of the 26th row of the sheet. Use the pencil and white in the **Little town** palette to add one dot.
 2. Save the copy, reopen it, build and play. The dot repeats across the sky because the garden reuses that tile. The original example stays unchanged.
-3. In [cmd/main.go](cmd/main.go), change the first `thornA` position from 176 to 192. Rebuild. The first spike moves 16 pixels to the right. Its picture and collision both use this world coordinate.
+3. In [cmd/main.go](cmd/main.go), change the first `thornA` position from 176 to 192. Rebuild. The first row of three spikes moves 16 pixels to the right. The renderer and collision check share the center coordinate.
 
 The scrolling backgrounds are ordinary 32 × 24 maps. Each part reuses a map with different obstacles, heights and targets. The `terrain` function draws the slopes, boulders, platforms and water. It shares positions with `landHeight` and `floorHeight` in the movement code. The keeper’s yard also borrows the orchard trees and adds three platforms. [cmd/video.go](cmd/video.go) offsets the background, fixes the top two rows and replaces cells at the hidden left edge as ledges enter. It uses the original pattern order to draw the poses, so keep those slots stable when editing art. [cmd/story.go](cmd/story.go) holds 28-character captions for the Go ROM subset.
 

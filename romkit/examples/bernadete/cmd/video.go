@@ -25,7 +25,9 @@ const (
 	bandages      = 66
 	key           = 67
 	grain         = 68
+	beetleUp      = 69
 	sensorLight   = 72
+	beetleDown    = 73
 	treetopMarker = 77
 	spark         = 78
 	springBoot    = 79
@@ -193,11 +195,10 @@ func scene() {
 	column = 8
 	if !fighting {
 		terrain()
-		// A scene can reopen at the goal, past the first two berries
-		// and first hazard. Clear their slots while the display is off.
+		// A scene can reopen anywhere along the scrolling map.
 		sms.HideSprite(4)
 		sms.HideSprite(5)
-		sms.HideSprite(7)
+		sms.HideSprite(6)
 		for camera >= nextX {
 			prepareColumn()
 			putColumn()
@@ -308,7 +309,7 @@ func waitDialogue(caption uint16, icon uint8) {
 }
 
 // The hardware sprite list uses slots 0-3 for Bernadete, 4-6 for berries,
-// 7-8 for hazards and 9 onward for the encounter or a rescue sequence.
+// 7-8 for the beetle and 9 onward for hazards or the goal.
 func actor(slot, px, py, pattern uint8) {
 	sms.SetSprite(slot, px, py, pattern)
 	sms.SetSprite(slot+1, px+8, py, pattern+1)
@@ -478,6 +479,13 @@ func drawBoss(px, py, pose uint8) {
 	sms.StepAudio()
 }
 
+// Only the middle stretch of a map can show both rows of hazards.
+// Each row extends 12 pixels from its center. The visible area runs
+// from camera+8 (past the mask) to camera+256, exclusive.
+func bothRows() bool {
+	return camera+268 > thornB[phase] && camera < thornA[phase]+4
+}
+
 func draw() {
 	px := uint8(x-camera) - 8
 	py := ground - 16 - height
@@ -513,11 +521,28 @@ func draw() {
 		top = top - pickupLift[pickupStep]
 	}
 	dx := at - camera
-	b0 := berry(0)
-	b1 := berry(1)
-	b2 := berry(2)
-	a := project(thornA[phase])
-	b := project(thornB[phase])
+	firstFruit := berry(0)
+	middleFruit := berry(1)
+	lastFruit := berry(2)
+	wings := uint8(beetleUp)
+	if animationTicks&8 != 0 {
+		wings = beetleDown
+	}
+	left := project(beetleX - 4)
+	right := project(beetleX + 4)
+	// Project each tip independently to clip both edges of the screen.
+	a := thornA[phase]
+	b := thornB[phase]
+	twoRows := bothRows()
+	if camera >= a+4 {
+		a = b
+	}
+	a0 := project(a - 8)
+	a1 := project(a)
+	a2 := project(a + 8)
+	b0 := project(b - 8)
+	b1 := project(b)
+	b2 := project(b + 8)
 	berryY := ground - berryHeight(0)
 	middleY := ground - berryHeight(1)
 	hazard := uint8(spike)
@@ -531,17 +556,34 @@ func draw() {
 	sms.SetHorizontalScroll(0-uint8(camera), true, true)
 	putColumn()
 	drawPlayer(px, py, pose)
-	// By the first column update these three sprites have already
-	// scrolled into the masked column. Reserve VBlank for the tiles.
-	if camera < 320 {
-		sms.SetSprite(4, b0, berryY, strawberry)
-		sms.SetSprite(5, b1, middleY, strawberry)
-		sms.SetSprite(7, a, 152, hazard)
+	// Stop writing a berry once it has scrolled out of view. Allow
+	// one hidden frame on either side, including when walking back.
+	// This keeps the next controller sample within the same frame.
+	if camera < 104 {
+		sms.SetSprite(4, firstFruit, berryY, strawberry)
 	}
-	sms.SetSprite(6, b2, berryY, strawberry)
-	sms.SetSprite(8, b, 152, hazard)
+	if camera < 280 {
+		sms.SetSprite(5, middleFruit, middleY, strawberry)
+	}
+	if camera >= 184 {
+		sms.SetSprite(6, lastFruit, berryY, strawberry)
+	}
+	sms.SetSprite(7, left, ground-beetleHeight, wings)
+	sms.SetSprite(8, right, ground-beetleHeight, wings+1)
 	if dx >= 256 {
-		sms.SetSpriteCount(9)
+		// Sink the bottom two rows into the turf. The six tips and
+		// Bernadete's boots fit the eight sprites allowed on a line.
+		sms.SetSprite(9, a0, ground-6, hazard)
+		sms.SetSprite(10, a1, ground-6, hazard)
+		sms.SetSprite(11, a2, ground-6, hazard)
+		if twoRows {
+			sms.SetSprite(12, b0, ground-6, hazard)
+			sms.SetSprite(13, b1, ground-6, hazard)
+			sms.SetSprite(14, b2, ground-6, hazard)
+			sms.SetSpriteCount(15)
+		} else {
+			sms.SetSpriteCount(12)
+		}
 	} else if obj >= strawberry && obj < 80 {
 		sms.SetSprite(9, uint8(dx)-4, top+8, obj)
 		sms.SetSpriteCount(10)
@@ -598,6 +640,10 @@ func showPickup(item uint8) {
 // steady and use the two blue droplets from the breath sprite.
 func splash() {
 	px := uint8(x-camera) - 8
+	slot := uint8(12)
+	if bothRows() {
+		slot = 15
+	}
 	for tick := uint8(0); tick < 24; tick++ {
 		dy := tick
 		if tick > 12 {
@@ -623,9 +669,9 @@ func splash() {
 		} else {
 			hideActor(0)
 		}
-		sms.SetSprite(9, px-tick, ground-6-dy, breathPuff+2)
-		sms.SetSprite(10, px+8+tick, ground-8-dy, breathPuff+3)
-		sms.SetSpriteCount(11)
+		sms.SetSprite(slot, px-tick, ground-6-dy, breathPuff+2)
+		sms.SetSprite(slot+1, px+8+tick, ground-8-dy, breathPuff+3)
+		sms.SetSpriteCount(slot + 2)
 		sms.StepAudio()
 	}
 }

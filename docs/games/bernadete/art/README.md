@@ -24,7 +24,11 @@ Open a copy of the project and choose [Sprites → Animations](../../../guides/s
 
 The [workspace](../../../../romkit/examples/bernadete/smsengine.json) stores the sequences for editor previews. The [cartridge renderer](../../../../romkit/examples/bernadete/cmd/video.go) selects patterns directly. When changing the timing, update both the preview and the ROM. The reunion staggers the poses by four ticks so only one animal needs new sprite data in a given vertical blank.
 
-Each starting number identifies a group of four consecutive 8 × 8 patterns in **Tiles → Strawberry Lane**. The complete sheet has 256 patterns in 31 named groups and loose tiles.
+Each starting number identifies a group of four consecutive 8 × 8 patterns in **Tiles → Strawberry Lane**. The complete sheet has 256 patterns in 33 named groups and loose tiles.
+
+## Beetle patrol
+
+Select **Beetle patrol** in **Sprites → Animations** to see the red shell and the wings in motion. **Beetle up** uses patterns 69–70 and **Beetle down** uses 73–74. Each pose joins two tiles side by side and lasts eight ticks. The beetle flies low enough for a running jump to clear it.
 
 ## Spring boots
 
@@ -32,7 +36,7 @@ The **Spring boots** sprite uses two copies of pattern 79 in the **Friends** pal
 
 ## Terrain
 
-Patterns 140–143 form the grassy and metal slopes. **Boulder** joins patterns 147, 148, 149 and 151 in a square. The two **Ripples** tiles at 152–153 sit on top of shallow blue water at 154 and deep water at 144. The scrolling playfield adds these tiles when a phase starts.
+Patterns 140–143 form the grassy and metal slopes. **Boulder** joins patterns 147, 148, 149 and 151 in a square. The two **Ripples** tiles at 152–153 sit on top of shallow blue water at 154 and deep water at 144. The scrolling playfield adds these tiles when a phase starts. Each row of hazards repeats a sprite three times at Y 154, with the ground at Y 160. The garden uses pattern 65, the orchard uses 222 and the warehouse uses 223.
 
 ## Seated drop
 

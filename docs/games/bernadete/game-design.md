@@ -34,6 +34,10 @@ Each phase has two water crossings with a low and a high platform on the approac
 
 Bernadete follows the slopes as she walks. Grassy hills give way to metal ramps inside the warehouse. In phases 1–2, 2–2 and 3–2 a boulder blocks the top of each slope. Jump onto it or clear it in one leap.
 
+Each phase has two short rows of hazards. Three yellow spikes rise from the turf in the garden. The orchard has red brambles and the warehouse has gears. The lower two pixels sit below the surface. Jump over the whole row or use the platforms above it.
+
+Two red beetles patrol each phase, one on either side of the first water crossing. Each flies back and forth over 20 pixels in 80 frames. Jump over a beetle or use a seated drop to pass through a platform and hit it from above. One hit sends Bernadete bouncing up and clears the beetle until the phase restarts. Other contact costs a heart. Beetles stay out of the boss rooms.
+
 ## Bosses and rewards
 
 Each boss needs **three hits**. The camera stays still. Bernadete can walk from edge to edge in every arena. After the attack, a puff of breath with blue droplets bobs above the vulnerable target for 150 frames.
@@ -94,10 +98,10 @@ After a splash or the loss of the third heart, spend one life. Update the life c
 
 **Berry Lane** carries the opening into Grandpa's garden. The chicken's **Branch Hop** groups notes in threes for the climb. In the warehouse, **Soft Paws** alternates long and short steps, with gaps in the melody for the cats' quiet hiding places. **Stand Fast** takes over when a boss appears. The area tune returns when the boss falls or the player retries. **Home Again** recasts the opening melody as a slower waltz when the last cat is safe.
 
-Strawberries and the six story goals share a short rising chime. The bandages, key, spring boots and grain share the discovery fanfare. A falling tone signals damage to Bernadete. A low impact followed by a rising tone confirms a successful hit on a boss. Keep the score, prompts and rewards visible so a player can complete every rescue with the sound off. [Listen to or edit the five loops](../../../romkit/examples/bernadete/README.md#listen-to-the-soundtrack).
+Strawberries and the six story goals share a short rising chime. The bandages, key, spring boots and grain share the discovery fanfare. A falling tone signals damage to Bernadete. A low impact followed by a rising tone confirms a successful hit on a beetle or boss. Keep the score, prompts and rewards visible so a player can complete every rescue with the sound off. [Listen to or edit the five loops](../../../romkit/examples/bernadete/README.md#listen-to-the-soundtrack).
 
 ## What the example teaches
 
-The [editable example](../../../romkit/examples/bernadete/README.md#edit-the-example) uses one version 3 workspace. Change a sky pixel and move the first spike. Then trace one strawberry from its world position through camera movement, collision, scoring, a retry and the life counter.
+The [editable example](../../../romkit/examples/bernadete/README.md#edit-the-example) uses one version 3 workspace. Change a sky pixel and move the first row of spikes. Then trace one strawberry from its world position through camera movement, collision, scoring, a retry and the life counter.
 
 The Go ROM owns level rules, story, powers and score. The [Go ROM API](../../../romkit/sms/sms.go) supplies hardware operations. The [machine](../../architecture.md) owns time. The [roadmap](../../roadmaps/v1.23.0.md) tracks the scrolling work and the evidence required before calling the game complete.

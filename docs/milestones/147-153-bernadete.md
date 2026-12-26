@@ -8,11 +8,32 @@ The example runs from the prologue to the reunion. Milestones 147–152 have scr
 
 These results cover the [animated animals](../games/bernadete/art/README.md) and [three-hit bosses](../games/bernadete/game-design.md#bosses-and-rewards). The sections on the [first cartridge](#cartridge-and-opening) and [music](#music-and-pickup-playback) below preserve the measurements and shorter routes from earlier builds.
 
+### Beetle patrols and buried spikes
+
+With the new hazards on top of `5081de1754a91961c34c2c2a48ac24633f4186261085ba292d5ab1706b86fd68`, the garden shows three spikes starting at X 164, 172 and 180. The bases extend two pixels into the turf. The `patrol` test checked both wings as the beetle moved right, turned and came back. Walking into it cost one heart. The `retry` test dropped through a platform onto the beetle, landed safely, then walked into the first tip. Each restart restored the beetle. The two scoring routes cleared both patrols and both rows in all nine phases with three hearts.
+
+The first build with six tips updated every strawberry sprite each frame. The last controller read sometimes crossed into the next frame, moving Bernadete two extra pixels in SMS Engine. Skipping offscreen fruit and drawing the second row only when both are in view restored the same routes in both emulators. At the busiest crossing six tips and two boots fill the eight sprite slots on a scanline. The beetle flies just above them.
+
+Two clean Go 1.27.4 CLI builds and the Linux workspace under Xvfb with `EGL_PLATFORM=x11` produced identical 65,536-byte cartridges. The kit checksum is `c19c` and SHA-256 is `7b451eee40a3f617f9b8dde79a6fd7b6209ffd495c4fb8bad8be0f935402b950`. The fixed banks use 19,960 bytes for code, 11,946 for resident assets and 20 for the directory, leaving 826 free. The switched banks have 3,579 and 12,694 bytes free. Static RAM uses 3,690 bytes and the checked stack uses 176. The Sprites editor displayed both eight-tick poses in **Beetle patrol**. Standalone playback reached the first patrol.
+
+Genesis Plus GX v1.7.4 20221128 used the US NTSC Master System II profile with BIOS and overscan off. The title matched across reset at frames 100 and 200. The table compares palette-normalized samples with SMS Engine. The last column gives the latest display-enabled VDP data write in T-states after VBlank began. All six routes stayed within the 15,732 T-state window.
+
+| Route | Same frame | One later in SMS Engine | End of run | Latest write |
+|---|---:|---:|---|---:|
+| Nine goals | 41 | 187 | Reunion at 11,328 with 4,500 points and 7 lives | 13,867 |
+| All 27 berries | 52 | 176 | Reunion at 12,840 with 7,200 points and 10 lives | 13,874 |
+| Garden return, keeper and sensor retries | 42 | 141 | Reunion at 14,432 with 4,600 points and 5 lives, restart at 14,534 | 14,435 |
+| Three falls into water | 19 | 13 | Game Over at 1,499, new game by 1,599 | 13,712 |
+| Beetle drops and spike damage | 17 | 27 | Game Over and restart by 2,015 | 11,720 |
+| Beetle contact | 3 | 22 | Two hearts at 424 | 11,710 |
+
+The 740 gameplay samples matched. Five additional blank frames were navy in Genesis Plus GX and black in SMS Engine. Both matched their own previous build at the same transitions. The water frames were 1,111 and 1,441 (previously 1,036 and 1,386). The recovery frames were 13,376, 14,364 and 14,402 (previously 12,701, 13,634 and 13,672). Physical hardware was not tested.
+
 ### Dog rescue dialogue
 
 With the yard dialogue changes on top of `a4adcffdab6c321bf768630b718fea77cc934633dd47a7a5e975840c5f0c9462`, Bernadete reached the ledge at frame 5,155 on the direct route. Holding Button 2 for 64 frames freed the dog and left the conversation visible. The controller test checked all three lines, Bernadete on the ledge, Grandpa on the ground and both dog poses beside him at 5,219 and 5,235. After a fresh press, Bernadete reached the farm by 5,290 with 1,500 points and four lives.
 
-For a longer conversation, follow the direct route through 5,155 and finish with `2:112 wait:184 2:2 wait:110`. In Genesis Plus GX the sky and rooftops in pixel rows 40–79 stayed identical across all 297 frames from 5,155 through 5,451.
+For a longer conversation on that build, follow its direct route through 5,155 and finish with `2:112 wait:184 2:2 wait:110`. In Genesis Plus GX the sky and rooftops in pixel rows 40–79 stayed identical across all 297 frames from 5,155 through 5,451.
 
 Two clean Go 1.27.4 CLI builds and the Linux desktop workspace under Xvfb with `EGL_PLATFORM=x11` produced the same 65,536-byte cartridge. Its kit checksum is `2373` and SHA-256 is `3be678e06474ed8d2ac21640140aa4e872e043b515a2007a7e3c3f3ef43b2a55`. The fixed banks use 18,687 bytes for code, 11,946 for resident assets and 20 for the directory, leaving 2,099 free. The switched banks have 3,579 and 12,702 bytes free. Static RAM uses 3,682 bytes and the checked stack uses 156.
 
@@ -215,7 +236,7 @@ Standalone `smsengine rom play` ran under Xvfb with `EGL_PLATFORM=x11` and `MAST
 
 ## Reproduce the two scoring routes
 
-Run the [example build](../../romkit/examples/bernadete/README.md#build-without-a-display) first. The full Go test logs a controller script for each score. The commands below use the [local independent core](../contributor-setup.md#install-genesis-plus-gx-for-rom-validation) to capture the title, the discovery fanfare, a seated drop, the keeper’s fall, the spring boots, the conversation in the yard and the reunion on each route and replay them with SMS Engine.
+Run the [example build](../../romkit/examples/bernadete/README.md#build-without-a-display) first. The full Go test logs a controller script for each score. The commands below use the [local independent core](../contributor-setup.md#install-genesis-plus-gx-for-rom-validation) to capture the patrols, spikes, the discovery fanfare, the keeper’s fall, the spring boots, the conversation in the yard and the reunion on each route and replay them with SMS Engine.
 
 ```sh
 work=$(mktemp -d)
@@ -224,25 +245,31 @@ go test -count=1 -v ./internal/romkit/rombuild -run '^TestBernadete$' > "$work/r
 check=.agents/skills/validate-rom/scripts/check.py
 direct=$(sed -n 's/^.*score 4500, route //p' "$work/routes.log")
 berries=$(sed -n 's/^.*score 7200, route //p' "$work/routes.log")
-python3 "$check" --banked --expect-kib 64 "$work/game.sms" --out "$work/direct" --route "$direct" --capture 100 235 650 690 948 968 1504 1762 2257 2258 2313 2893 2957 2969 4577 4615 4646 4667 4721 4767 5020 5046 5155 5177 5189 5205 5219 5235 5253 5290 5825 6083 10833
-python3 "$check" --banked --expect-kib 64 "$work/game.sms" --out "$work/berries" --route "$berries" --capture 100 858 1116 3397 3461 3473 5081 5119 5171 5271 5524 5659 5723 5739 5757 5794 12345
+python3 "$check" --banked --expect-kib 64 "$work/game.sms" --out "$work/direct" --route "$direct" --capture 100 211 219 247 261 310 328 385 465 523 541 759 1023 1892 4742 4775 4811 4830 4925 5192 5320 5345 5370 5384 5400 5418 5455 5554 8459 8558 11328
+python3 "$check" --banked --expect-kib 64 "$work/game.sms" --out "$work/berries" --route "$berries" --capture 100 211 219 303 317 384 394 441 606 653 1191 2228 5246 5279 5334 5429 5824 5888 5904 5959 12840
 SMS_REPLAY_DIR="$work" go test -count=1 -v ./internal/romkit/rombuild -run '^TestReplayGXRoute$'
 ```
 
-For the recovery route, insert this sequence immediately after the direct route's opening panels, before the first `right:36`. It returns to the start of the garden at frame 931. Continue with the direct route and make the three changes below.
+For the recovery route, insert this sequence immediately after the direct route's opening panels, before the first `right:36`. On the way back Bernadete collects one berry and reaches the start of the garden at frame 1,056. Continue with the direct route and make the three changes below.
 
 ```text
-right:36 right:30 1:1 right:20 wait:34 right:10 1:1 right:22 wait:18 right:6 right:32 1:1 right:20 wait:34 right:36 wait:6 right:12 1:1 right:22 wait:18 1:1 left:22 wait:18 left:48 1:1 left:20 wait:34 left:38 1:1 left:22 wait:18 left:10 1:1 left:20 wait:34 left:66 wait:6
+right:36 1:1 right:28 wait:34 1:1 right:27 wait:34 right:5 1:1 right:22 wait:18 right:6 right:37 1:1 right:29 wait:34 1:1 wait:7 right:22 wait:12 wait:6 right:12 1:1 right:22 wait:18 1:1 left:22 wait:18 left:10 1:1 left:26 wait:34 1:1 left:27 wait:34 left:43 1:1 left:22 wait:18 left:5 1:1 left:27 wait:34 1:1 left:28 wait:34 left:36 wait:6
 ```
 
 - At the keeper panel, use `2:2 wait:815 1:2 wait:35` to lose a life and restart with Button 1. Repeat the yard up to the keeper and resume the direct route.
 - At the wind panel, replace `2:2 wait:8 left:28 wait:45 right:32` with `2:2 wait:107 right:19` to take a hit and approach the lowered cloud.
 - After dismissing the cloak reward, replace `2:2 wait:35 right:31` with `right:12 wait:40 2:2 wait:90 right:15 wait:235 2:2 wait:35` to trigger two alarms. The second alarm takes the last heart. Button 2 restarts the phase. Replay the sorting floor up to X 544, then use `wait:35 2:2 wait:35 right:59` to activate the cloak and reach the cat. After the reunion, use `2:2 wait:100` to restart.
 
+To see the first beetle turn and hit Bernadete, use the following input from power-on. Capture frames 211, 219, 259, 291, 342 and 424.
+
+```text
+wait:100 2:2 wait:35 2:2 wait:35 2:2 wait:35 wait:1 wait:8 wait:40 wait:32 right:50 wait:7 wait:75
+```
+
 For three falls, both restart buttons and a new game, replay the `water` test from power-on.
 
 ```text
-wait:100 2:2 wait:35 2:2 wait:35 2:2 wait:35 right:20 wait:4 right:46 1:1 right:20 wait:34 right:18 wait:36 2:12 wait:40 1:20 right:20 wait:7 1:12 1:48 right:30 wait:30 1:24 wait:6 right:66 1:1 right:20 wait:34 1:1 right:22 wait:85 wait:165 2:2 wait:24 right:56 1:1 wait:55 1:1 right:20 wait:20 right:28 wait:84 wait:120 1:100
+wait:100 2:2 wait:35 2:2 wait:35 2:2 wait:35 right:20 wait:4 right:16 1:1 right:28 wait:34 1:1 right:27 wait:34 right:13 wait:36 2:12 wait:40 1:20 right:20 wait:7 1:12 1:48 right:30 wait:30 1:24 wait:6 right:36 1:1 right:28 wait:34 1:1 right:27 wait:34 1:1 right:22 wait:85 wait:165 2:2 wait:24 right:36 1:1 right:20 wait:35 1:1 right:20 wait:20 right:28 wait:84 wait:120 1:100
 ```
 
 ## Workspace and playtest

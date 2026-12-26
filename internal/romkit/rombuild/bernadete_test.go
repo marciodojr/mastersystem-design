@@ -44,7 +44,7 @@ func TestBernadete(t *testing.T) {
 	if len(rom) != 65536 || !bytes.Equal(rom, build()) {
 		t.Fatal("expected identical 64 KiB cartridges")
 	}
-	for _, route := range []string{"retry", "water", "pickups", "miss", "arena", "boots", "direct", "berries"} {
+	for _, route := range []string{"retry", "patrol", "water", "pickups", "miss", "arena", "boots", "direct", "berries"} {
 		t.Run(route, func(t *testing.T) {
 			if testing.Short() && route != "retry" {
 				t.Skip("full game replay")
@@ -143,17 +143,49 @@ func TestBernadete(t *testing.T) {
 			if route == "pickups" {
 				floating(64, 92, 120-16)
 			}
+			if route == "patrol" {
+				for _, left := range []int{164, 172, 180} {
+					pose(65, left, 154)
+				}
+				// Follow both wings out and back with a stationary camera.
+				beetle := func(tile, left int) {
+					pose(tile, left, 146)
+					pose(tile+1, left+8, 146)
+				}
+				wait(1)
+				beetle(69, 121)
+				wait(8)
+				beetle(73, 125)
+				wait(40)
+				beetle(69, 107)
+				wait(32)
+				beetle(69, 121)
+				hold(input.ButtonRight, 50)
+				wait(7)
+				hearts(2)
+				wait(75)
+				hearts(2)
+				score(0, 3)
+				return
+			}
+			// Clear the first beetle and the three tips beyond it from X 96.
+			firstBank := func() {
+				hold(input.Button1, 1)
+				hold(input.ButtonRight, 28)
+				wait(34)
+				hold(input.Button1, 1)
+				hold(input.ButtonRight, 27)
+				wait(34)
+			}
 			if route == "water" {
-				// Walk over the hill, jump the spike, then walk off the bank.
+				// Walk over the hill, clear both hazards, then walk off the bank.
 				hold(input.ButtonRight, 20)
 				wait(4)
 				pose(0, 56, 128)
-				hold(input.ButtonRight, 46)
-				hold(input.Button1, 1)
-				hold(input.ButtonRight, 20)
-				wait(34)
+				hold(input.ButtonRight, 16)
+				firstBank()
 				hearts(3)
-				hold(input.ButtonRight, 18)
+				hold(input.ButtonRight, 13)
 				// The upper playfield includes the entire old panel area.
 				scenery := func() []byte { return m.CompletedFrame().Pixels[16*256*3 : 96*256*3] }
 				bank := bytes.Clone(scenery())
@@ -194,10 +226,8 @@ func TestBernadete(t *testing.T) {
 				hearts(3)
 
 				// Fall short of the opposite shore with all hearts intact.
-				hold(input.ButtonRight, 66)
-				hold(input.Button1, 1)
-				hold(input.ButtonRight, 20)
-				wait(34)
+				hold(input.ButtonRight, 36)
+				firstBank()
 				hold(input.Button1, 1)
 				hold(input.ButtonRight, 22)
 				wait(85)
@@ -211,8 +241,10 @@ func TestBernadete(t *testing.T) {
 				hearts(3)
 
 				// Jump through both ledges, then fall from the high one.
-				hold(input.ButtonRight, 56)
-				jump()
+				hold(input.ButtonRight, 36)
+				hold(input.Button1, 1)
+				hold(input.ButtonRight, 20)
+				wait(35)
 				pose(0, 104, 112)
 				hold(input.Button1, 1)
 				hold(input.ButtonRight, 20)
@@ -239,12 +271,18 @@ func TestBernadete(t *testing.T) {
 					if lives == 0 {
 						// All three jumps over the same berry should produce one cue.
 						checkBernadeteMusic(t, rom, controls, workspace.Sound,
-							map[string]int{"Berry pop": 1, "Player hit": 6, "Life lost": 2}, "Berry Lane")
+							map[string]int{"Berry pop": 1, "Boss hit": 2, "Player hit": 6, "Life lost": 2}, "Berry Lane")
 					}
 					score(100, lives+1)
-					// The first spike takes one heart per contact. Recoil
+					// Drop through the platform to defeat the beetle on each life.
+					hold(input.Button1, 1)
+					hold(input.ButtonRight, 14)
+					act(36)
+					hearts(3)
+					pose(0, 104, 144)
+					// The first tip takes one heart per contact. Recoil
 					// moves her 30 pixels left. Let the blink wear off.
-					hold(input.ButtonRight, 36)
+					hold(input.ButtonRight, 18)
 					wait(10)
 					hearts(2)
 					pose(8, 104, 132)
@@ -279,19 +317,17 @@ func TestBernadete(t *testing.T) {
 				return
 			}
 
-			// World positions of the two hazards in each phase. Jump in place
-			// under optional fruit and keep moving for the other jumps.
-			hazards := [][2]int{{176, 356}, {148, 382}, {160, 376}, {168, 368}, {180, 360}, {164, 392}, {184, 364}, {172, 380}, {144, 372}}
+			// Jump in place under optional fruit and keep moving for the other jumps.
 			goals := []string{"", "", "CAGE OPEN. PAW BANDAGED!", "", "THERE! IN THE TREE TOP!", "UNCLE CAUGHT THE BASKET!", "ONE CAT SAFE ON THE DOCK!", "A CAT BEHIND THE SORTER!", "YOU SAVED THE SECOND CAT!"}
 			points := 0
-			for phase, pair := range hazards {
+			for phase := range goals {
 				t.Logf("phase %d at frame %d", phase+1, m.FrameNumber())
 				text(0, 2, fmt.Sprintf("%d-%d", phase/3+1, phase%3+1))
 				x := 24
 				walk := func(to int) {
 					if to > x {
 						hold(input.ButtonRight, (to-x)/2)
-					} else {
+					} else if to < x {
 						hold(input.ButtonLeft, (x-to)/2)
 					}
 					x = to
@@ -336,16 +372,24 @@ func TestBernadete(t *testing.T) {
 						points += 100
 						score(points, 3+points/1000)
 					}
-					if j == 1 {
+					if j == 0 {
+						firstBank()
+						x = 206
+					} else if j == 1 {
 						rock(256)
-					}
-					if j < 2 {
-						walk(pair[j] - 20)
+						walk(346)
 						hold(input.Button1, 1)
-						walk(pair[j] + 20)
+						walk(404)
 						wait(34)
+						// Delay moving over the second beetle to pass under
+						// the last berry on a run without fruit.
+						hold(input.Button1, 1)
+						wait(7)
+						walk(448)
+						wait(12)
 					}
 				}
+				hearts(3)
 				wait(6)
 				crossWater(256)
 				if phase%3 == 2 {
