@@ -24,7 +24,11 @@ Open a copy of the project and choose [Sprites → Animations](../../../guides/s
 
 The [workspace](../../../../romkit/examples/bernadete/smsengine.json) stores the sequences for editor previews. The [cartridge renderer](../../../../romkit/examples/bernadete/cmd/video.go) selects patterns directly. When changing the timing, update both the preview and the ROM. The reunion staggers the poses by four ticks so only one animal needs new sprite data in a given vertical blank.
 
-Each starting number identifies a group of four consecutive 8 × 8 patterns in **Tiles → Strawberry Lane**. The complete sheet has 256 patterns in 34 named groups and loose tiles.
+Each starting number identifies a group of four consecutive 8 × 8 patterns in **Tiles → Strawberry Lane**. The complete sheet has 292 patterns in 40 named groups and loose tiles.
+
+## Warehouse roof
+
+Patterns 256–291 add the metal stair treads, chimney masonry, steel roof, city skyline and sunset. The **Rooftop** and **Chimney** maps share the sunset colors. Pattern 86 uses a spare font slot to keep the moving plank within the 256 sprite patterns. Each platform uses three to six copies. The waving kitten at the summit uses **Dock paw**.
 
 ## Gramma
 

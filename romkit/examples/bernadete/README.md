@@ -4,7 +4,7 @@
 
 Grandpa hears a dog barking in a locked yard. Bernadete sets out for bandages and a key. By the time she comes home, she has helped Uncle bring down a hungry chicken and answered Gramma’s call to rescue two abandoned cats in the warehouse.
 
-This is a short side-scroller for one player. The editable project includes three maps, nine phases, original pixel art, five music loops, two jingles and three sound effects. [Game design](../../../docs/games/bernadete/game-design.md) · [Roadmap](../../../docs/roadmaps/v1.23.0.md) · [Replay results](../../../docs/milestones/147-153-bernadete.md)
+This is a short side-scroller for one player. The editable project includes five maps, nine phases, original pixel art, five music loops, two jingles and three sound effects. [Game design](../../../docs/games/bernadete/game-design.md) · [Roadmap](../../../docs/roadmaps/v1.23.0.md) · [Replay results](../../../docs/milestones/147-153-bernadete.md)
 
 ## Play a copy
 
@@ -35,9 +35,9 @@ Spikes, brambles and gears come in rows of three. Take off before the first tip 
 
 The bandages, cage key and grain each rise above Bernadete with sparkles. A fanfare plays as you earn 500 points. Five seconds after the pickup, the next phase starts automatically. Strawberries still score immediately and let you keep moving.
 
-Walk up the hills and ramps. Jump over boulders or land on top of them. Jump up through the low platform, then leap to the high one. Each phase has two water crossings. Take off near the bank and keep moving until you reach the far side.
+Walk up the hills and ramps. Jump over boulders or land on top of them. Jump up through the low platform, then leap to the high one. The garden, orchard and warehouse interior each have two water crossings per phase. Take off near the bank and keep moving until you reach the far side.
 
-Start with **three lives and three hearts**. A hit takes one heart and knocks Bernadete back in a small hop. She blinks while she recovers. Losing the last heart costs one life. **Landing in water costs a whole life**, even with full hearts or while blinking. When you lose a life, the camera and action freeze where it happened for two seconds. A short tune plays at the start of the pause. When **PRESS 1 OR 2 TO RESTART** appears, press **Z** or **X** to restart the current phase with three hearts. If you held a button during the pause, release it and press again. You keep your score, powers and collected berries.
+Start with **three lives and three hearts**. A hit takes one heart and knocks Bernadete back in a small hop. She blinks while she recovers. Losing the last heart costs one life. **Landing in water or falling through a roof gap costs a whole life**, even with full hearts or while blinking. When you lose a life, the camera and action freeze where it happened for two seconds. A short tune plays at the start of the pause. When **PRESS 1 OR 2 TO RESTART** appears, press **Z** or **X** to restart the current phase with three hearts. If you held a button during the pause, release it and press again. You keep your score, powers and collected berries.
 
 Strawberries give **100 points** each. Each phase goal gives **500 points**. Every 1,000 points earns an extra life. A **+** beside the life count confirms the award. Extra points carry forward. At Game Over, **Z** or **X** starts a fresh game. At the reunion, press **X**.
 
@@ -53,9 +53,15 @@ Each opening lasts about 2½ seconds and accepts one hit. If you press **X** too
 |---|---|---|
 | Grandpa's dog | Take the bandages and recover the key. | Use the platforms in the trees to dodge the keeper. He jumps too, so watch for his return over the branches. Drop onto his head when he rests on the right. He blinks each time you hit him. On the third hit he leaps and falls out of sight. Walk into the spring boots in the middle of the yard. The jump instructions appear over the trees during the fanfare. Double jump onto the cage ledge. Press **X** to free and treat the dog. He wags his tail beside Grandpa while the conversation appears above the yard. Release **X** and press it again to go to the farm. |
 | Uncle's chicken | Talk to Uncle on the first hill. Release **X** and press it again. When he walks off to the left, double jump to reach the grain. In the orchard, double jump onto the low branch. Double jump again and steer right to the marker on the upper branch. Reaching it takes you straight to the North Wind map. | Stay near the middle and jump each pair of leaves. Land before the cloud catches up. After three round trips, look for the puff on the right and drop onto the cloud. After the third hit, walk into the glowing rope on the hill. When the fanfare ends, look for the flapping brown hen on the upper branch. Double jump up the branches. Press **X** to feed her. Dismiss the message below the branch, then press **X** again to lower the basket. Uncle thanks Bernadete in the orchard. Advance his message to reach the loading dock. |
-| Warehouse cats | Meet Gramma on the loading dock ramp. Release **X** and press it again to finish the conversation. Once she walks off to the left, stand under the yellow hook and press **X** to climb. Rescue the first cat, then follow the second meow to the rafters. | Jump over both crates in each pair. Drop onto the exposed switch on the right. After the third hit and the reward panel, press **X** to turn invisible before walking through the beam. Press **X** by the second cat. |
+| Warehouse cats | Meet Gramma on the loading dock ramp. Release **X** and press it again to finish the conversation. Once she walks off to the left, stand under the yellow hook and press **X** to climb. Press **X** again on the landing to take the stairs to the roof. Climb the chimney and press **X** beside the first cat. | The second cat is behind the sorter. Jump over both crates in each pair. Drop onto the exposed switch on the right. After the third hit and the reward panel, press **X** to turn invisible before walking through the beam. Press **X** by the second cat. |
 
 The **North Wind** throws leaves from both edges. The leaves fly twice as fast as the cloud. A short jump from the flat ground just left of the hill clears them. Touching either the leaves or the moving cloud costs one heart.
+
+### Across the roof in 3–2
+
+Jump onto or over each short brick chimney. Run toward the first opening and take off near the edge. One jump is enough. At the wider opening, keep moving right and tap **Z** a second time near the top of the jump. Jump over the beetle on the far side.
+
+At the tall chimney, start on the right. The counter shows which of the ten platforms you’ve reached. Use a single jump for the short rises and a double jump for the taller ones. Steer back toward the brickwork after each side platform. If you miss a landing, try to catch a lower platform. Press **X** on the top ledge to rescue the waving cat.
 
 The nine goals alone earn 4,500 points. Collect all 27 strawberries to finish with 7,200. Progress lasts for the current run.
 
@@ -77,7 +83,7 @@ Listen for **Player hit** when Bernadete takes damage or falls in water. Its pit
 
 Select **Found it** for the five-second fanfare that plays when you collect the bandages, cage key, boots, grain or rope. Select **Life lost** for the tune that plays during the first second of the two-second pause. Both use all four channels. The second half of the pause is silent.
 
-In [cmd/main.go](cmd/main.go), `playArea` starts a theme on entry to a part and brings it back after a boss. `chime` plays **Berry pop** for strawberries and the six goals that end with dialogue. [cmd/video.go](cmd/video.go) advances the mixer during scrolling, dialogue and rescue animations. The music stays silent at the restart prompt and at Game Over until you press **Z** or **X**.
+In [cmd/main.go](cmd/main.go), `playArea` starts a theme on entry to a part and brings it back after a boss. `chime` plays **Berry pop** for strawberries and six phase goals, including taking the roof stairs. [cmd/video.go](cmd/video.go) advances the mixer during scrolling, dialogue and rescue animations. The music stays silent at the restart prompt and at Game Over until you press **Z** or **X**.
 
 ## Edit the example
 
@@ -89,7 +95,9 @@ In **Sprites → Animations**, preview **Puppy wag**, **Wing flap**, **Dock paw*
 2. Save the copy, reopen it, build and play. The dot repeats across the sky because the garden reuses that tile. The original example stays unchanged.
 3. In [cmd/main.go](cmd/main.go), change the first `thornA` position from 176 to 192. Rebuild. The first row of three spikes moves 16 pixels to the right. The renderer and collision check share the center coordinate.
 
-The scrolling backgrounds are ordinary 32 × 24 maps. Each part reuses a map with different obstacles, heights and targets. The `terrain` function draws the slopes, boulders, platforms and water. It shares positions with `landHeight` and `floorHeight` in the movement code. The keeper’s yard uses the orchard trees from the start of the phase. Its three platforms scroll into view as you approach. The `meet` function moves both sprites on this map. The story panels, conversations and equipment messages all use tile 183 for the beige lines above and below the text. On the map, `fillRows` draws both borders seven columns at a time. After the exchange, `clearDialogue` restores the scenery behind the text and borders. [cmd/video.go](cmd/video.go) offsets the background, fixes the top two rows and replaces cells at the hidden left edge as ledges enter. It uses the original pattern order to draw the poses, so keep those slots stable when editing art. [cmd/story.go](cmd/story.go) holds 28-character captions for the Go ROM subset.
+The scrolling backgrounds are ordinary 32 × 24 maps. The garden, orchard and warehouse each reuse a map with different obstacles, heights and targets. The roof and chimney have their own maps. The `terrain` function draws the slopes, boulders, platforms and water. It shares positions with `landHeight` and `floorHeight` in the movement code. The keeper’s yard uses the orchard trees from the start of the phase. Its three platforms scroll into view as you approach. The `meet` function moves both sprites on this map. The story panels, conversations and equipment messages all use tile 183 for the beige lines above and below the text. On the map, `fillRows` draws both borders seven columns at a time. After the exchange, `clearDialogue` restores the scenery behind the text and borders. [cmd/video.go](cmd/video.go) offsets the background, fixes the top two rows and replaces cells at the hidden left edge as ledges enter. It uses the original pattern order to draw the poses, so keep those slots stable when editing art. [cmd/story.go](cmd/story.go) holds 28-character captions for the Go ROM subset.
+
+In [cmd/roof.go](cmd/roof.go), the two arrays `plankLeft` and `plankRight` give the ten ledges their widths in pixels. Entry zero is the starting deck. Keep each ledge between three and six tiles wide. Move both edges by eight pixels to shift a landing one tile. Replay the climb after changing the spacing.
 
 Follow the middle strawberry through the code. Its world X is 272. The renderer subtracts the camera position. The renderer and collision check both use `berryHeight`. This adds `pickupLift` to the phase’s `middleBerry` height. Each pickup floats two tiles above its original position and moves up and down three pixels either side of that height. On contact, `step` marks the berry gone and calls `addPoints(1)` for one hundred points. That flag survives `startPhase` on a retry. Finishing a phase clears it for the next set of berries.
 
@@ -102,6 +110,6 @@ python3 .agents/skills/validate-rom/scripts/check.py --banked --expect-kib 256 r
 go test -count=1 -v ./internal/romkit/rombuild -run '^TestBernadete$'
 ```
 
-The game uses a banked 256 KiB cartridge. Use the full 262,144-byte file. The first two banks hold code and resident assets. The other 14 banks provide 224 KiB for tiles, maps and startup data.
+The game uses a banked 256 KiB cartridge. Use the full 262,144-byte file. The first two banks hold code and resident assets. The other 14 banks provide 224 KiB for graphics, the initial RAM image and the [soundtrack](../../../docs/rom-development/20-go-rom-contract.md#concurrent-psg-tracks).
 
 The project sources, graphics, PSG music and sound effects are original to this example and covered by the [repository license](../../../LICENSE). Keep generated assets and ROMs out of Git.

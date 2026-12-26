@@ -32,7 +32,7 @@ type compiler struct {
 	functions        map[*types.Func]*function
 	order            []*function
 	trap             int
-	assets           map[types.Object]int
+	assets           map[types.Object]*linkedAsset
 	byteEnvironments bool
 	bankShadow       int
 	psgState         int
@@ -123,9 +123,9 @@ func compile(paths []string, assets []Asset, usage *Usage, banks *bankLayout) ([
 			}
 		}
 	}
-	c.assets = make(map[types.Object]int)
-	for _, asset := range linked {
-		c.assets[pkg.Scope().Lookup(asset.Name)] = asset.label
+	c.assets = make(map[types.Object]*linkedAsset)
+	for i := range linked {
+		c.assets[pkg.Scope().Lookup(linked[i].Name)] = &linked[i]
 	}
 	used := make(map[types.Object]bool)
 	for _, object := range c.info.Uses {
@@ -170,6 +170,11 @@ func compile(paths []string, assets []Asset, usage *Usage, banks *bankLayout) ([
 	}
 	entry := c.functions[main]
 	if banks != nil {
+		if banks.reserveTracks && tracks {
+			if err := banks.placeTracks(linked); err != nil {
+				return nil, err
+			}
+		}
 		if err := banks.placeAssets(linked, c.byteEnvironments); err != nil {
 			return nil, err
 		}

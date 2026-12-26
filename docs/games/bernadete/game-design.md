@@ -24,19 +24,27 @@ Each part has three scrolling phases. The third ends in a boss encounter and a h
 | 2–1 | Uncle's farm | Meet Uncle on the farm. After he walks away, double jump to reach a sack of grain. |
 | 2–2 | The orchard | Climb to the marker at the fork. Reaching it awards 500 points, plays the goal chime and starts 2–3 automatically. |
 | 2–3 | The treetop | Jump the leaves, collect the rope and feed the chicken. Lower her safely to Uncle. |
-| 3–1 | The loading dock | Meet Gramma on the ramp. Use the rope to reach the warehouse entrance. Find the first abandoned cat and bring it to safety. |
-| 3–2 | The rafters | Follow a second meow across the stacked crates. Locate the other cat behind the sorting machine. |
+| 3–1 | The loading dock | Meet Gramma on the ramp. Use the rope to reach the high platform. Take the stairs to the roof. |
+| 3–2 | The warehouse roof | Jump over the chimneys and gaps. Climb ten platforms to rescue the first cat at the top of the tall chimney. |
 | 3–3 | The sorting floor | Stop the machine, slip past the last sensor and carry the second cat out. Both cats must be safe before the family reunion. |
 
 ## Terrain
 
-Each phase has two water crossings with a low and a high platform on the approach. Bernadete can walk beneath a platform, jump through it and land on it from above. A running jump from the bank clears the water, so the platform route is optional. The boss rooms stay dry and walkable from edge to edge.
+The eight ground-level phases each have two water crossings with a low and a high platform on the approach. Bernadete can walk beneath a platform, jump through it and land on it from above. A running jump from the bank clears the water, so the platform route is optional. The boss rooms stay dry and walkable from edge to edge.
 
-Bernadete follows the slopes as she walks. Grassy hills give way to metal ramps inside the warehouse. In phases 1–2, 2–2 and 3–2 a boulder blocks the top of each slope. Jump onto it or clear it in one leap.
+Bernadete follows the slopes as she walks. Grassy hills give way to metal ramps inside the warehouse. In phases 1–2 and 2–2 a boulder blocks the top of each slope. Jump onto it or clear it in one leap.
 
-Each phase has two short rows of hazards. Three yellow spikes rise from the turf in the garden. The orchard has red brambles and the warehouse has gears. The lower two pixels sit below the surface. Jump over the whole row or use the platforms above it.
+Each ground-level phase has two short rows of hazards. Three yellow spikes rise from the turf in the garden. The orchard has red brambles and the warehouse has gears. The lower two pixels sit below the surface. Jump over the whole row or use the platforms above it.
 
-Two red beetles patrol each phase, one on either side of the first water crossing. Each flies back and forth over 20 pixels in 80 frames. Jump over a beetle or use a seated drop to pass through a platform and hit it from above. One hit sends Bernadete bouncing up and clears the beetle until the phase restarts. Other contact costs a heart. Beetles stay out of the boss rooms.
+Two red beetles patrol each phase. On the rooftop, one waits beyond each gap. Each flies back and forth over 20 pixels in 80 frames. Jump over a beetle or use a seated drop to pass through a platform and hit it from above. One hit sends Bernadete bouncing up and clears the beetle until the phase restarts. Other contact costs a heart. Beetles stay out of the boss rooms.
+
+### Warehouse roof
+
+Button 2 attaches the rope to the hook at the end of 3–1. A separate press on the platform sends Bernadete up the stairs and awards the phase goal. The first cat waits on the roof in 3–2.
+
+The brick chimneys have solid sides and walkable tops. The first gap spans 40 pixels. A running jump covers 64 pixels, so the 80-pixel gap needs a double jump. A fall costs one life and a retry starts at the beginning of the roof.
+
+At the tall chimney the view follows the climb. Ten platforms alternate between rises of 32 and 56 pixels. The widths range from 24 to 48 pixels. Two successive rises total 88 pixels, higher than the maximum double jump. A missed landing can drop Bernadete onto an earlier platform. The counter tracks her position. At the top, Button 2 rescues the waving kitten. The message about the second cat appears over the chimney.
 
 ## Bosses and rewards
 
@@ -102,7 +110,7 @@ Each life starts with three hearts. Spikes, brambles, gears, enemy hits and the 
 
 Water costs a whole life, even during recovery. Walking off a bank, landing short or falling from a platform all trigger the same splash. Bernadete sinks below the foam.
 
-After a splash or the loss of the third heart, spend one life. Update the life count and freeze the current playfield at the end of the recoil or splash. Ignore input for two seconds. Play **Life lost** during the first second and mute the music during the second. With lives left, replace the hint in the status bar with **PRESS 1 OR 2 TO RESTART**. Keep the playfield frozen and the music muted until a fresh press of either button. Return Bernadete to the start of the current phase with three hearts. The restart press must not trigger a jump or action. Keep the score, collected berries, completed goals, rescued animals and earned abilities. Reset the active obstacle. A repeated action, a held button or a retry cannot pay twice. After the final life, show Game Over only when the pause ends. A fresh press of either button starts a new game and clears the whole run.
+After a splash, a fall through the roof or the loss of the third heart, spend one life. Update the life count and freeze the current playfield at the end of the recoil, fall or splash. Ignore input for two seconds. Play **Life lost** during the first second and mute the music during the second. With lives left, replace the hint in the status bar with **PRESS 1 OR 2 TO RESTART**. Keep the playfield frozen and the music muted until a fresh press of either button. Return Bernadete to the start of the current phase with three hearts. The restart press must not trigger a jump or action. Keep the score, collected berries, completed goals, rescued animals and earned abilities. Reset the active obstacle. A repeated action, a held button or a retry cannot pay twice. After the final life, show Game Over only when the pause ends. A fresh press of either button starts a new game and clears the whole run.
 
 ## Music
 

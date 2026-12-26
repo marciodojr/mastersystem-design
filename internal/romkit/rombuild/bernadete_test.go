@@ -44,7 +44,7 @@ func TestBernadete(t *testing.T) {
 	if len(rom) != 256*1024 || !bytes.Equal(rom, build()) {
 		t.Fatal("expected identical 256 KiB cartridges")
 	}
-	for _, route := range []string{"retry", "patrol", "water", "pickups", "miss", "arena", "boots", "wind", "direct", "berries"} {
+	for _, route := range []string{"retry", "patrol", "water", "pickups", "miss", "arena", "boots", "wind", "roof", "direct", "berries"} {
 		t.Run(route, func(t *testing.T) {
 			if testing.Short() && route != "retry" {
 				t.Skip("full game replay")
@@ -375,7 +375,7 @@ func TestBernadete(t *testing.T) {
 			}
 
 			// Jump in place under optional fruit and keep moving for the other jumps.
-			goals := []string{"", "", "CAGE OPEN. PAW BANDAGED!", "", "", "UNCLE CAUGHT THE BASKET!", "ONE CAT SAFE ON THE DOCK!", "A CAT BEHIND THE SORTER!", "YOU SAVED THE SECOND CAT!"}
+			goals := []string{"", "", "CAGE OPEN. PAW BANDAGED!", "", "", "UNCLE CAUGHT THE BASKET!", "", "FIRST CAT SAFE!", "YOU SAVED THE SECOND CAT!"}
 			points := 0
 			for phase := range goals {
 				t.Logf("phase %d at frame %d", phase+1, m.FrameNumber())
@@ -394,7 +394,7 @@ func TestBernadete(t *testing.T) {
 					text(5, 5, "INSIDE THE WAREHOUSE.")
 					score(points, 3+points/1000)
 					walkOff("Gramma", 82)
-					text(1, 2, "FIRST CAT >  2 AT ROPE HOOK")
+					text(1, 3, "2 AT HOOK > 2 CLIMB STAIRS")
 				}
 				x := 24
 				walk := func(to int) {
@@ -404,6 +404,122 @@ func TestBernadete(t *testing.T) {
 						hold(input.ButtonLeft, (x-to)/2)
 					}
 					x = to
+				}
+				if phase == 7 {
+					text(1, 4, "JUMP THE GAPS > CHIMNEY")
+					berry := func() {
+						if route == "berries" {
+							doubleJump()
+							points += 100
+							score(points, 3+points/1000)
+						}
+					}
+					cross := func(to, settle int) {
+						hold(input.Button1, 1)
+						walk(to)
+						wait(settle)
+					}
+					if route == "roof" {
+						// Both brick sides block a walk. Clear the chimney from
+						// the left, walk back into it, then fall off the roof.
+						hold(input.ButtonRight, 32)
+						wait(4)
+						pose(0, 46, 144)
+						hold(input.ButtonLeft, 11)
+						x = 32
+						cross(96, 24)
+						hold(input.ButtonLeft, 12)
+						wait(4)
+						pose(12, 80, 144)
+						hold(input.ButtonRight, 34)
+						wait(50)
+						hearts(0)
+						score(3500, 5)
+						wait(115)
+						text(1, 4, restartPrompt)
+						act(25)
+						pose(0, 16, 144)
+						hearts(3)
+						x = 24
+					}
+					walk(32)
+					cross(96, 24)
+					berry()
+					walk(142)
+					cross(204, 12) // One jump spans the first hole.
+					pose(0, 104, 144)
+					cross(264, 14)
+					walk(272)
+					berry()
+					walk(288)
+					cross(352, 24)
+					walk(376)
+					wait(2)
+					if route == "roof" {
+						// The same jump falls short at the 80-pixel opening.
+						cross(436, 60)
+						hearts(0)
+						score(3500, 4)
+						wait(115)
+						text(1, 4, restartPrompt)
+						hold(input.Button1, 2)
+						wait(25)
+						hearts(3)
+						score(3500, 4)
+						pose(0, 16, 144)
+						t.Logf("roof retry at frame %d, route %s", m.FrameNumber(), script.String())
+						return
+					}
+					hold(input.Button1, 1)
+					walk(406)
+					cross(472, 16)
+					pose(0, 104, 144)
+					walk(486)
+					cross(544, 16)
+					berry()
+					walk(558)
+					wait(24)
+					x = 128 // Close-up at the base of the chimney.
+					text(1, 2, "CLIMB! 2 RESCUE CAT    00/10")
+					pose(0, 120, 144)
+					for i, to := range []int{166, 120, 82, 128, 166, 120, 82, 128, 166, 120} {
+						// A short hop followed by a double jump climbs a pair.
+						if i%2 == 1 {
+							hold(input.Button1, 1)
+							if to > x {
+								walk(x + 30)
+							} else {
+								walk(x - 30)
+							}
+						}
+						cross(to, 82)
+						text(1, 25, fmt.Sprintf("%02d/10", i+1))
+						y := 112
+						if i%2 == 1 {
+							y = 88
+						}
+						if i == 9 {
+							y = 56
+						}
+						pattern := 0
+						if to == 120 || to == 82 {
+							pattern = 12
+						}
+						pose(pattern, to-8, y)
+					}
+					hearts(3)
+					act(40)
+					borders(12, 14)
+					text(1, 8, goals[phase])
+					text(13, 2, "LAST CAT BEHIND THE SORTER!")
+					if !bernadetePose(m, workspace, 36, 132, 56) && !bernadetePose(m, workspace, 236, 132, 56) {
+						t.Fatal("first cat missing from the chimney")
+					}
+					points += 500
+					score(points, 3+points/1000)
+					act(35)
+					text(1, 2, "LAST CAT BEHIND THE SORTER!")
+					continue
 				}
 				rock := func(offset int) {
 					if phase%3 == 1 {
@@ -791,10 +907,25 @@ func TestBernadete(t *testing.T) {
 					leap()
 					hold(input.Button1, 1)
 				}
-				if phase == 6 || phase == 7 {
+				if phase == 6 {
 					walk(610)
-					act(81)
-					x = 640 // rope landing
+					act(86)
+					x = 640 // The rope drops her beside the stairs.
+					pose(0, 168, 40)
+					for i, pattern := range []int{256, 256, 256, 258} {
+						pat := workspace.Tiles.Tiles[pattern]
+						checkRoomPixels(t, m, 6-i, 25+i, func(pixel int) byte { return workspace.Tiles.Palette[pat[pixel]] })
+					}
+					score(points, 3+points/1000)
+					walk(662)
+					wait(6)
+					act(30)
+					text(0, 2, "3-1")
+					points += 500
+					score(points, 3+points/1000)
+					wait(50)
+					pose(0, 16, 144)
+					continue
 				}
 				walk(662)
 				if route == "boots" && phase == 2 {
@@ -973,7 +1104,7 @@ func TestBernadete(t *testing.T) {
 			second := pets()
 			wait(16)
 			third := pets()
-			for i, name := range []string{"dog", "chicken", "dock cat", "loft cat"} {
+			for i, name := range []string{"dog", "chicken", "rooftop cat", "loft cat"} {
 				if bytes.Equal(first[i], second[i]) || !bytes.Equal(first[i], third[i]) {
 					t.Errorf("%s did not loop through two poses", name)
 				}

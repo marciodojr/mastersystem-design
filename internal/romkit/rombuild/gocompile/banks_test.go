@@ -312,3 +312,84 @@ func main(){
 		}
 	}
 }
+
+// Leave the mixer idle while a tile upload temporarily maps bank 3.
+// Its next note and cue must both read from the restored bank 2.
+func TestBankedTrackOverflow(t *testing.T) {
+	path := sourceFile(t, `import "github.com/marciodojr/mastersystem-design/romkit/sms"
+func main() {
+ sms.StartMusic(Theme)
+ sms.StepAudio()
+ sms.UploadTile(0, Art, 0)
+ sms.PlayCue(Pop)
+ sms.StepAudio()
+ sms.StepAudio()
+}`)
+	theme := Asset{Name: "Theme", Kind: "psg", Data: []byte{1, 3, 0x81, 2, 0x93, 1, 3, 0x84, 5, 0x96, 0}}
+	pop := Asset{Name: "Pop", Kind: "psg", Data: []byte{1, 3, 0xa7, 8, 0xb9, 0}}
+	art := Asset{Name: "Art", Kind: "tiles", Data: bytes.Repeat([]byte{0x55}, 511*32)}
+	padding := Asset{Name: "Table", Kind: "actorlib"}
+	build := func() ([]byte, Usage) {
+		t.Helper()
+		fixed, data, u, err := CompileBanked([]string{path}, 64, art, theme, pop, padding)
+		if err != nil {
+			t.Fatal(err)
+		}
+		image := make([]byte, 64*1024)
+		copy(image, fixed)
+		copy(image[2*bankSize:], data)
+		return image, u
+	}
+	resident, base := build()
+	if resident[0x8002] != 0x55 {
+		t.Fatal("a fitting project moved its graphics")
+	}
+	padding.Data = make([]byte, base.RemainingBytes()+1)
+	image, u := build()
+	const tracks = 3*recordSize + 2
+	if u.RemainingBytes() != tracks-1 || u.BankFreeBytes[0] != bankSize-tracks || image[0xc002] != 0x55 {
+		t.Fatalf("wrong fallback layout: %s", u)
+	}
+	trace := func(image []byte) []byte {
+		t.Helper()
+		cart, err := cartridge.Load(image)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ports := new(mixerPorts)
+		mem, err := bus.NewSystem(cart, ports)
+		if err != nil {
+			t.Fatal(err)
+		}
+		cpu := z80.NewCPU(mem, mem)
+		for i := 0; i < 30000 && !cpu.Halted; i++ {
+			cpu.Step()
+		}
+		if !cpu.Halted || mem.Read(0xffff) != 2 || !bytes.Equal(ports.data, art.Data[:32]) {
+			t.Fatal("graphics read failed to restore bank 2")
+		}
+		return ports.psg
+	}
+	want, got := trace(resident), trace(image)
+	if !bytes.Equal(got, want) || !bytes.Contains(got, []byte{0x84, 5, 0x96, 0xa7, 8, 0xb9}) {
+		t.Fatalf("banked mixer %x, resident %x", got, want)
+	}
+	// Overfull tracks must not spill into another bank or hide the
+	// original fixed-region error.
+	theme.Data = append(bytes.Repeat([]byte{1, 3, 0x81, 2, 0x93}, bankSize/recordSize+1), 0)
+	if _, _, _, err := CompileBanked([]string{path}, 64, art, theme, pop, padding); err == nil || !strings.Contains(err.Error(), "fixed ROM exceeds") {
+		t.Fatalf("oversized track bundle: %v", err)
+	}
+}
+
+type mixerPorts struct {
+	bankPorts
+	psg []byte
+}
+
+func (p *mixerPorts) WritePort(port, value byte) {
+	if port == psgPort {
+		p.psg = append(p.psg, value)
+	}
+	p.bankPorts.WritePort(port, value)
+}

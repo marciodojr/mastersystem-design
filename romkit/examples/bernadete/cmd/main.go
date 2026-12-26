@@ -12,7 +12,7 @@ const (
 	fork          = 4
 	treetop       = 5
 	loadingDock   = 6
-	rafters       = 7
+	rooftop       = 7
 	sortingFloor  = 8
 	endX          = 688
 	endCamera     = 464
@@ -45,16 +45,16 @@ var pickupLift = [16]uint8{16, 17, 18, 19, 19, 19, 18, 17, 16, 15, 14, 13, 13, 1
 var pickupStep uint8
 
 // Each nine-entry table runs from the garden to the sorting floor.
-// The three strawberry positions along X are shared across phases.
+// The last rooftop strawberry moves past the wide gap in startPhase.
 // Each thorn position is the center of three adjacent hazards.
 // Middle berry and ledge heights are measured above the ground.
-var middleBerry = [9]uint8{40, 32, 48, 72, 88, 64, 56, 84, 72}
+var middleBerry = [9]uint8{40, 32, 48, 72, 88, 64, 56, 80, 72}
 var berryX = [3]uint16{96, 272, 448}
 var thornA = [9]uint16{176, 182, 174, 178, 180, 184, 186, 172, 176}
 var thornB = [9]uint16{368, 378, 376, 368, 366, 374, 364, 370, 372}
-var ledge = [9]uint8{0, 0, 64, 64, 112, 112, 104, 104, 0}
-var target = [9]uint8{bandages, key, cage, grain, treetopMarker, hen, dockCat, loftCat, loftCat}
-var hints = [9]uint16{firstHint, secondHint, yardHint, farmHint, treeHint, henHint, dockHint, shelfHint, beamHint}
+var ledge = [9]uint8{0, 0, 64, 64, 112, 112, 104, 88, 0}
+var target = [9]uint8{bandages, key, cage, grain, treetopMarker, hen, 0, roofCat, loftCat}
+var hints = [9]uint16{firstHint, secondHint, yardHint, farmHint, treeHint, henHint, dockHint, roofHint, beamHint}
 var hint uint16
 var attackX uint16
 var approaching, fighting, fedHen, firstCatSafe bool
@@ -112,6 +112,12 @@ func playArea() {
 func startPhase() {
 	x = 24
 	camera = 0
+	tower = false
+	rung = 0
+	berryX[2] = 448
+	if phase == rooftop {
+		berryX[2] = 544
+	}
 	patrolTick = 0
 	beetleX = firstBeetle
 	beetleGone[0] = false
@@ -184,10 +190,12 @@ func celebrate() {
 		message(henBorderRow, henBorderRow+3, win, life)
 		waitDialogue(henGoal, hen)
 	} else if phase == loadingDock {
+		ascendStairs()
+	} else if phase == rooftop {
 		firstCatSafe = true
-		panel(catGoal, catTwo, shelfHint, dockCat)
-	} else if phase == rafters {
-		panel(searchGoal, beamHint, life, item)
+		status(catGoal)
+		message(12, 14, beamHint, 0)
+		waitDialogue(catGoal, roofCat)
 	} else if phase == sortingFloor {
 		sms.StartMusic(HomeTheme)
 		panel(finalGoal, allSafe, win, loftCat)
@@ -272,10 +280,16 @@ const (
 )
 
 func rocky() bool {
-	return phase == 1 || phase == fork || phase == rafters
+	return phase == 1 || phase == fork
 }
 
 func landHeight(at uint8) uint8 {
+	if phase == rooftop {
+		if !tower && at >= 56 && at < 88 {
+			return 32
+		}
+		return 0
+	}
 	if at < hillStart || at >= hillEnd {
 		return 0
 	}
@@ -292,6 +306,12 @@ func landHeight(at uint8) uint8 {
 }
 
 func floorHeight() uint8 {
+	if tower {
+		return towerFloor()
+	}
+	if phase == rooftop {
+		return landHeight(uint8(x))
+	}
 	if fighting || (approaching && x >= leftBranch) {
 		if phase == yard {
 			// Keep the landing clear below the high branch until the walk-in.
@@ -378,6 +398,15 @@ func move(jump, left, right bool) {
 		if x > endX {
 			x = endX
 		}
+		if phase == loadingDock && x > 664 {
+			x = 664
+		}
+		if phase == rooftop && !tower && x > towerDoor {
+			x = towerDoor
+		}
+		if tower && x > 240 {
+			x = 240
+		}
 		if sensor && !invisible && x < 544 {
 			x = 544
 		}
@@ -400,7 +429,7 @@ func move(jump, left, right bool) {
 		canDouble = false
 	}
 
-	if !fighting {
+	if !fighting && !tower {
 		follow()
 	}
 	support := floorHeight()
@@ -472,7 +501,7 @@ func advancePickups() {
 
 func berryHeight(i uint8) uint8 {
 	base := uint8(40)
-	if i == 1 {
+	if phase == rooftop || i == 1 {
 		base = middleBerry[phase]
 	}
 	return base + pickupLift[pickupStep]
@@ -509,7 +538,13 @@ func patrol(before uint8) {
 	i := uint8(0)
 	beetleX = firstBeetle + offset
 	// At scroll 152 both patrols are offscreen, even with wings spread.
-	if camera >= 152 {
+	if phase == rooftop {
+		beetleX = 224 + offset
+		if camera >= 248 {
+			i = 1
+			beetleX = 520 - offset
+		}
+	} else if camera >= 152 {
 		i = 1
 		beetleX = lastBeetle - offset
 	}
@@ -571,8 +606,19 @@ func step() bool {
 		}
 		return false
 	}
-	// Water costs a life, even during recovery or a seated drop.
-	if uint8(x) >= waterStart && height == 0 {
+	if tower {
+		return climbStep(action)
+	}
+	if phase == rooftop {
+		if height == 0 && roofGap() {
+			plunge()
+			return false
+		}
+		if x >= towerDoor && height == 0 {
+			enterTower()
+			return false
+		}
+	} else if uint8(x) >= waterStart && height == 0 {
 		hearts = 0
 		sms.PlayCue(PlayerHit)
 		splash()
@@ -580,7 +626,7 @@ func step() bool {
 		return false
 	}
 	patrol(before)
-	if height < 6 && (touchesRow(thornA[phase]) || touchesRow(thornB[phase])) {
+	if phase != rooftop && height < 6 && (touchesRow(thornA[phase]) || touchesRow(thornB[phase])) {
 		hurt()
 	}
 	advancePickups()
@@ -623,13 +669,17 @@ func step() bool {
 			}
 		}
 	}
-	if action && (phase == loadingDock || phase == rafters) && hasRope && x >= 592 && x < ledgeX {
+	if action && phase == loadingDock && hasRope && x >= 592 && x < ledgeX {
 		height = ledge[phase]
 		x = ledgeX
 		rise = 0
 		fall = 0
 		canDouble = false
 		climbing()
+		action = false
+	}
+	if phase == loadingDock && action && height == ledge[phase] && x >= ledgeX {
+		return true
 	}
 	// The orchard exit opens on landing at the fork, without a button press.
 	if (action || phase == fork && rise == 0) && x >= 654 && height == ledge[phase] {

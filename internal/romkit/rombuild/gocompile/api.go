@@ -19,8 +19,9 @@ type Asset struct {
 
 type linkedAsset struct {
 	Asset
-	label     int
-	directory []byte
+	label        int
+	directory    []byte
+	trackAddress int
 }
 
 type operation struct {

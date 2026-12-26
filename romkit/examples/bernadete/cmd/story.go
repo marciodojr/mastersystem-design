@@ -39,7 +39,7 @@ const (
 	cloak      = 868
 	hide       = 896
 	sensed     = 924
-	catTwo     = 952
+	climbHint  = 952
 	home       = 980
 	uncle      = 1008
 	warehouse  = 1036
@@ -57,20 +57,19 @@ const (
 	treeHint   = 1372
 	henHint    = 1400
 	dockHint   = 1428
-	shelfHint  = 1456
+	roofHint   = 1456
 	beamHint   = 1484
 	dogGoal    = 1512
 	henGoal    = 1540
 	catGoal    = 1568
-	searchGoal = 1596
-	finalGoal  = 1624
-	takeBoots  = 1652
-	catReply   = 1680
-	takeRope   = 1708
-	gramma     = 1736
+	finalGoal  = 1596
+	takeBoots  = 1624
+	catReply   = 1652
+	takeRope   = 1680
+	gramma     = 1708
 )
 
-var captions = [1764]uint8{
+var captions = [1736]uint8{
 	// BERNADETE'S ADVENTURES
 	' ', ' ', ' ', 'B', 'E', 'R', 'N', 'A', 'D', 'E', 'T', 'E', 39, 'S', ' ', 'A', 'D', 'V', 'E', 'N', 'T', 'U', 'R', 'E', 'S', ' ', ' ', ' ',
 	// MOM FLED THE BIG CITY.
@@ -139,8 +138,8 @@ var captions = [1764]uint8{
 	' ', ' ', '2', ' ', ' ', 'H', 'I', 'D', 'E', ' ', 'B', 'E', 'F', 'O', 'R', 'E', ' ', 'T', 'H', 'E', ' ', 'B', 'E', 'A', 'M', ' ', ' ', ' ',
 	// THE SENSOR SPOTTED YOU!
 	' ', ' ', 'T', 'H', 'E', ' ', 'S', 'E', 'N', 'S', 'O', 'R', ' ', 'S', 'P', 'O', 'T', 'T', 'E', 'D', ' ', 'Y', 'O', 'U', '!', ' ', ' ', ' ',
-	// MEOW! ONE MORE CAT...
-	' ', ' ', ' ', 'M', 'E', 'O', 'W', '!', ' ', 'O', 'N', 'E', ' ', 'M', 'O', 'R', 'E', ' ', 'C', 'A', 'T', '.', '.', '.', ' ', ' ', ' ', ' ',
+	// CLIMB! 2 RESCUE CAT    00/10
+	'C', 'L', 'I', 'M', 'B', '!', ' ', '2', ' ', 'R', 'E', 'S', 'C', 'U', 'E', ' ', 'C', 'A', 'T', ' ', ' ', ' ', ' ', '0', '0', '/', '1', '0',
 	// GRANDPA: HE IS SAFE NOW!
 	' ', ' ', 'G', 'R', 'A', 'N', 'D', 'P', 'A', ':', ' ', 'H', 'E', ' ', 'I', 'S', ' ', 'S', 'A', 'F', 'E', ' ', 'N', 'O', 'W', '!', ' ', ' ',
 	// UNCLE: MY HEN IS UP A TREE!
@@ -173,20 +172,18 @@ var captions = [1764]uint8{
 	' ', 'D', 'O', 'U', 'B', 'L', 'E', ' ', 'J', 'U', 'M', 'P', ' ', 'T', 'O', ' ', 'E', 'A', 'C', 'H', ' ', 'B', 'R', 'A', 'N', 'C', 'H', ' ',
 	// REACH THE CHICKEN FOR UNCLE
 	'R', 'E', 'A', 'C', 'H', ' ', 'T', 'H', 'E', ' ', 'C', 'H', 'I', 'C', 'K', 'E', 'N', ' ', 'F', 'O', 'R', ' ', 'U', 'N', 'C', 'L', 'E', ' ',
-	// FIRST CAT >  2 AT ROPE HOOK
-	'F', 'I', 'R', 'S', 'T', ' ', 'C', 'A', 'T', ' ', '>', ' ', ' ', '2', ' ', 'A', 'T', ' ', 'R', 'O', 'P', 'E', ' ', 'H', 'O', 'O', 'K', ' ',
-	// 2 AT HOOK. FOLLOW THE MEOW
-	' ', '2', ' ', 'A', 'T', ' ', 'H', 'O', 'O', 'K', '.', ' ', 'F', 'O', 'L', 'L', 'O', 'W', ' ', 'T', 'H', 'E', ' ', 'M', 'E', 'O', 'W', ' ',
-	// FIND THE OTHER CAT
-	' ', ' ', ' ', ' ', ' ', 'F', 'I', 'N', 'D', ' ', 'T', 'H', 'E', ' ', 'O', 'T', 'H', 'E', 'R', ' ', 'C', 'A', 'T', ' ', ' ', ' ', ' ', ' ',
+	// 2 AT HOOK > 2 CLIMB STAIRS
+	' ', '2', ' ', 'A', 'T', ' ', 'H', 'O', 'O', 'K', ' ', '>', ' ', '2', ' ', 'C', 'L', 'I', 'M', 'B', ' ', 'S', 'T', 'A', 'I', 'R', 'S', ' ',
+	// JUMP THE GAPS > CHIMNEY
+	' ', ' ', 'J', 'U', 'M', 'P', ' ', 'T', 'H', 'E', ' ', 'G', 'A', 'P', 'S', ' ', '>', ' ', 'C', 'H', 'I', 'M', 'N', 'E', 'Y', ' ', ' ', ' ',
+	// LAST CAT BEHIND THE SORTER!
+	'L', 'A', 'S', 'T', ' ', 'C', 'A', 'T', ' ', 'B', 'E', 'H', 'I', 'N', 'D', ' ', 'T', 'H', 'E', ' ', 'S', 'O', 'R', 'T', 'E', 'R', '!', ' ',
 	// CAGE OPEN. PAW BANDAGED!
 	' ', ' ', 'C', 'A', 'G', 'E', ' ', 'O', 'P', 'E', 'N', '.', ' ', 'P', 'A', 'W', ' ', 'B', 'A', 'N', 'D', 'A', 'G', 'E', 'D', '!', ' ', ' ',
 	// UNCLE CAUGHT THE BASKET!
 	' ', ' ', 'U', 'N', 'C', 'L', 'E', ' ', 'C', 'A', 'U', 'G', 'H', 'T', ' ', 'T', 'H', 'E', ' ', 'B', 'A', 'S', 'K', 'E', 'T', '!', ' ', ' ',
-	// ONE CAT SAFE ON THE DOCK!
-	' ', 'O', 'N', 'E', ' ', 'C', 'A', 'T', ' ', 'S', 'A', 'F', 'E', ' ', 'O', 'N', ' ', 'T', 'H', 'E', ' ', 'D', 'O', 'C', 'K', '!', ' ', ' ',
-	// A CAT BEHIND THE SORTER!
-	' ', ' ', 'A', ' ', 'C', 'A', 'T', ' ', 'B', 'E', 'H', 'I', 'N', 'D', ' ', 'T', 'H', 'E', ' ', 'S', 'O', 'R', 'T', 'E', 'R', '!', ' ', ' ',
+	// FIRST CAT SAFE!
+	' ', ' ', ' ', ' ', ' ', ' ', 'F', 'I', 'R', 'S', 'T', ' ', 'C', 'A', 'T', ' ', 'S', 'A', 'F', 'E', '!', ' ', ' ', ' ', ' ', ' ', ' ', ' ',
 	// YOU SAVED THE SECOND CAT!
 	' ', 'Y', 'O', 'U', ' ', 'S', 'A', 'V', 'E', 'D', ' ', 'T', 'H', 'E', ' ', 'S', 'E', 'C', 'O', 'N', 'D', ' ', 'C', 'A', 'T', '!', ' ', ' ',
 	// WALK TO THE SPRING BOOTS!

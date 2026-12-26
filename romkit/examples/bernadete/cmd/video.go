@@ -13,7 +13,7 @@ const (
 	cloakPose     = 24
 	dog           = 28
 	hen           = 32
-	dockCat       = 36
+	roofCat       = 36
 	loftCat       = 40
 	keeperPose    = 44
 	keeperStride  = 75
@@ -157,6 +157,10 @@ func backdrop() {
 		sms.StageTilemap(Garden)
 	} else if phase < loadingDock {
 		sms.StageTilemap(Orchard)
+	} else if tower {
+		sms.StageTilemap(Chimney)
+	} else if phase == rooftop {
+		sms.StageTilemap(Rooftop)
 	} else {
 		sms.StageTilemap(Warehouse)
 	}
@@ -164,7 +168,7 @@ func backdrop() {
 	if phase == 1 || phase == fork {
 		sms.SetBackgroundColor(11, 62)
 	}
-	if phase == yard || phase == treetop {
+	if phase == yard || phase == treetop || phase == rooftop {
 		sms.SetBackgroundColor(11, 43)
 		sms.SetBackgroundColor(10, 47)
 	}
@@ -243,8 +247,13 @@ func scene() {
 		firstX = leftBranch - 256
 		column = (leftBranch / 8) & 31
 	}
+	if phase == rooftop {
+		firstX = 128
+		column = 16
+	} else {
+		terrain()
+	}
 	nextX = firstX
-	terrain()
 	// A scene can reopen anywhere along the scrolling map.
 	hideActor(4)
 	for camera >= nextX {
@@ -258,6 +267,10 @@ func scene() {
 	}
 	musicFrame()
 	caption(1, hint, false)
+	if tower {
+		baseDeck(true)
+		arrangeTower()
+	}
 	latchButtons()
 	draw()
 	sms.ShowDisplay()
@@ -291,7 +304,7 @@ func panel(a, b, c uint16, icon uint8) {
 		actor(4, 68, 144, hen)
 		actor(8, 106, 144, 0)
 		actor(12, 144, 144, mother)
-		actor(16, 178, 112, dockCat)
+		actor(16, 178, 112, roofCat)
 		actor(20, 206, 112, loftCat)
 		sms.SetSpriteCount(24)
 	} else {
@@ -410,7 +423,7 @@ func animateDialogue(caption uint16, icon, ticks uint8) {
 		} else if ticks&15 == 4 {
 			drawAnimal(4, 68, 144, hen, ticks)
 		} else if ticks&15 == 8 {
-			drawAnimal(16, 178, 112, dockCat, ticks)
+			drawAnimal(16, 178, 112, roofCat, ticks)
 		} else if ticks&15 == 12 {
 			drawAnimal(20, 206, 112, loftCat, ticks)
 		}
@@ -423,7 +436,9 @@ func animateDialogue(caption uint16, icon, ticks uint8) {
 			} else {
 				drawAnimal(9, 200, 142, hen, ticks)
 			}
-		} else if icon == dockCat || icon == loftCat {
+		} else if icon == roofCat {
+			drawAnimal(4, 132, 56, roofCat, ticks)
+		} else if icon == loftCat {
 			drawAnimal(4, 136, 144, icon, ticks)
 		}
 	}
@@ -657,6 +672,10 @@ func draw() {
 		drawBoss(px, py, pose)
 		return
 	}
+	if tower {
+		drawTower(px, py, pose)
+		return
+	}
 	prepareColumn()
 	animationTicks++
 	obj := animal(target[phase], animationTicks)
@@ -719,7 +738,9 @@ func draw() {
 	sms.SetSprite(7, left, ground-beetleHeight, wings)
 	sms.SetSprite(8, right, ground-beetleHeight, wings+1)
 	// The rescue target only appears after the fight.
-	if approaching || dx >= 256 {
+	if phase == rooftop || (phase == loadingDock && dx < 256) {
+		sms.SetSpriteCount(9)
+	} else if approaching || dx >= 256 {
 		// Sink the bottom two rows into the turf. The six tips and
 		// Bernadete's boots fit the eight sprites allowed on a line.
 		sms.SetSprite(9, a0, ground-6, hazard)
@@ -870,6 +891,16 @@ func climbing() {
 		musicFrame()
 		sms.SetBackgroundTile(row, 12, tether)
 	}
+	for i := uint8(0); i < 3; i++ {
+		musicFrame()
+		sms.SetBackgroundTile(6-i, 19+i, stairTread)
+		for row := uint8(7) - i; row < 7; row++ {
+			sms.SetBackgroundTile(row, 19+i, stairRiser)
+		}
+	}
+	musicFrame()
+	sms.SetBackgroundTile(3, 22, stairArrow)
+	sms.SetBackgroundTile(4, 22, stairDoor)
 	for py := uint8(144); py > 40; py = py - 2 {
 		sms.WaitVBlank()
 		actor(0, 140, py, climbingPose)
@@ -918,6 +949,10 @@ func prepareColumn() {
 	} else {
 		return
 	}
+	if phase == rooftop {
+		prepareRoofColumn()
+		return
+	}
 	// On the last wrap, remove the two platforms as their columns
 	// pass behind the left mask. Bring them back when walking left.
 	if updateCol >= lowStart/8 && updateCol < (lowStart+branchWidth)/8 {
@@ -937,14 +972,15 @@ func prepareColumn() {
 		if phase == fork || phase == treetop {
 			updateRow = 6
 		}
-		if phase == loadingDock || phase == rafters {
+		if phase == loadingDock {
 			updateRow = 7
+			updateTile = deck
 		}
 	} else if updateCol >= 8 && updateCol < 16 {
 		if phase == fork || phase == treetop {
 			updateRow = 14
 		}
-		if (phase == loadingDock || phase == rafters) && updateCol == 12 {
+		if phase == loadingDock && updateCol == 12 {
 			updateRow = 7
 			updateTile = hook
 		}
@@ -955,6 +991,12 @@ func prepareColumn() {
 }
 
 func putColumn() {
+	if phase == rooftop {
+		if updateRow != 0 {
+			roofColumn()
+		}
+		return
+	}
 	if branchRow != 0 {
 		if column == updateCol {
 			sms.SetBackgroundTile(branchRow, updateCol, platform)

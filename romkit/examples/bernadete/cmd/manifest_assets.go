@@ -49,3 +49,15 @@ const BossHit = _smsAssetTypes.Effect(19)
 const LifeLost = _smsAssetTypes.Effect(20)
 
 const FoundIt = _smsAssetTypes.Effect(21)
+
+const Rooftop = _smsAssetTypes.Tilemap(22)
+
+const RooftopGround = _smsAssetTypes.Environment(23)
+
+const RooftopObjects = _smsAssetTypes.Entities(24)
+
+const Chimney = _smsAssetTypes.Tilemap(25)
+
+const ChimneyGround = _smsAssetTypes.Environment(26)
+
+const ChimneyObjects = _smsAssetTypes.Entities(27)
