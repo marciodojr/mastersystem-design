@@ -57,6 +57,8 @@ func score() {
 	}
 	if lifeItem {
 		sms.SetBackgroundTile(0, 28, 91) // Plus by the life count.
+	} else {
+		sms.SetBackgroundTile(0, 28, 80)
 	}
 
 	sms.SetBackgroundTile(0, 16, digit+uint16(thousands))
@@ -257,19 +259,6 @@ func panel(a, b, c uint16, icon uint8) {
 	}
 	musicFrame()
 	sms.ShowDisplay()
-	if a == retry || a == lost {
-		// Keep this frame still. The jingle plays once, followed by
-		// five quiet seconds with no input polling or panel animation.
-		sms.SetMusicAttenuation(15)
-		sms.PlayCue(LifeLost)
-		for tick := uint16(0); tick < lossTuneTicks+retryTicks; tick++ {
-			musicFrame()
-		}
-		if a == retry {
-			sms.SetMusicAttenuation(0)
-			return
-		}
-	}
 	released := false
 	ticks := uint8(0)
 	for {
@@ -445,7 +434,7 @@ func draw() {
 	if sensor && !invisible {
 		obj = sensorLight
 		at = 632
-	} else if obj == bandages || obj == key || obj == grain {
+	} else if isPickup(obj) {
 		top = top - pickupLift[pickupStep]
 	}
 	dx := at - camera
@@ -486,6 +475,33 @@ func draw() {
 		sms.SetSpriteCount(13)
 	}
 	sms.StepAudio()
+}
+
+// Award the item in the current scene. Move its original sprite above
+// Bernadete and alternate the glints while the fanfare plays.
+func showPickup(item uint8) {
+	px := uint8(x-camera) - 4
+	py := ground - height - 24
+	sms.PlayCue(FoundIt)
+	for tick := uint16(0); tick < pauseTicks; tick++ {
+		if tick < 32 && tick&1 == 0 {
+			py--
+		}
+		sms.WaitVBlank()
+		if tick == 0 {
+			score()
+		}
+		sms.SetSprite(9, px, py, item)
+		if tick&16 == 0 {
+			sms.SetSprite(10, px-12, py+4, spark)
+			sms.SetSprite(11, px+12, py-4, spark)
+		} else {
+			sms.SetSprite(10, px-12, py-4, spark)
+			sms.SetSprite(11, px+12, py+4, spark)
+		}
+		sms.SetSpriteCount(12)
+		sms.StepAudio()
+	}
 }
 
 // Sink below the foam in two stages. Keep the last scrolled view

@@ -17,62 +17,57 @@ const (
 	tapJump    = 252
 	jumpAgain  = 280
 	lost       = 308
-	retry      = 336
-	safe       = 364
-	controls   = 392
-	life       = 420
-	ending     = 448
-	family     = 476
-	dogHen     = 504
-	win        = 532
-	keeper     = 560
-	leap       = 588
-	boots      = 616
-	doubleJump = 644
-	wind       = 672
-	shelter    = 700
-	rope       = 728
-	feed       = 756
-	fed        = 784
-	lower      = 812
-	sorter     = 840
-	crates     = 868
-	counter    = 896
-	cloak      = 924
-	hide       = 952
-	sensed     = 980
-	catTwo     = 1008
-	home       = 1036
-	uncle      = 1064
-	warehouse  = 1092
-	dock       = 1120
-	allSafe    = 1148
-	switchHint = 1176
-	fightHint  = 1204
-	windHint   = 1232
-	sortHint   = 1260
-	takeCat    = 1288
-	firstHint  = 1316
-	secondHint = 1344
-	yardHint   = 1372
-	farmHint   = 1400
-	treeHint   = 1428
-	henHint    = 1456
-	dockHint   = 1484
-	shelfHint  = 1512
-	beamHint   = 1540
-	firstGoal  = 1568
-	secondGoal = 1596
-	dogGoal    = 1624
-	grainGoal  = 1652
-	forkGoal   = 1680
-	henGoal    = 1708
-	catGoal    = 1736
-	searchGoal = 1764
-	finalGoal  = 1792
+	controls   = 336
+	life       = 364
+	ending     = 392
+	family     = 420
+	dogHen     = 448
+	win        = 476
+	keeper     = 504
+	leap       = 532
+	boots      = 560
+	doubleJump = 588
+	wind       = 616
+	shelter    = 644
+	rope       = 672
+	feed       = 700
+	fed        = 728
+	lower      = 756
+	sorter     = 784
+	crates     = 812
+	counter    = 840
+	cloak      = 868
+	hide       = 896
+	sensed     = 924
+	catTwo     = 952
+	home       = 980
+	uncle      = 1008
+	warehouse  = 1036
+	dock       = 1064
+	allSafe    = 1092
+	switchHint = 1120
+	fightHint  = 1148
+	windHint   = 1176
+	sortHint   = 1204
+	takeCat    = 1232
+	firstHint  = 1260
+	secondHint = 1288
+	yardHint   = 1316
+	farmHint   = 1344
+	treeHint   = 1372
+	henHint    = 1400
+	dockHint   = 1428
+	shelfHint  = 1456
+	beamHint   = 1484
+	dogGoal    = 1512
+	forkGoal   = 1540
+	henGoal    = 1568
+	catGoal    = 1596
+	searchGoal = 1624
+	finalGoal  = 1652
 )
 
-var captions = [1820]uint8{
+var captions = [1680]uint8{
 	// BERNADETE'S ADVENTURES
 	' ', ' ', ' ', 'B', 'E', 'R', 'N', 'A', 'D', 'E', 'T', 'E', 39, 'S', ' ', 'A', 'D', 'V', 'E', 'N', 'T', 'U', 'R', 'E', 'S', ' ', ' ', ' ',
 	// MOM FLED THE BIG CITY.
@@ -97,10 +92,6 @@ var captions = [1820]uint8{
 	'P', 'R', 'E', 'S', 'S', ' ', 'A', 'G', 'A', 'I', 'N', ' ', 'T', 'O', ' ', 'D', 'O', 'U', 'B', 'L', 'E', ' ', 'J', 'U', 'M', 'P', '!', ' ',
 	// GAME OVER
 	' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', 'G', 'A', 'M', 'E', ' ', 'O', 'V', 'E', 'R', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ',
-	// TRY AGAIN!
-	' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', 'T', 'R', 'Y', ' ', 'A', 'G', 'A', 'I', 'N', '!', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ',
-	// BACK TO THE PHASE START.
-	' ', ' ', 'B', 'A', 'C', 'K', ' ', 'T', 'O', ' ', 'T', 'H', 'E', ' ', 'P', 'H', 'A', 'S', 'E', ' ', 'S', 'T', 'A', 'R', 'T', '.', ' ', ' ',
 	// 1 JUMP   2 HELP AT THE GOAL
 	'1', ' ', 'J', 'U', 'M', 'P', ' ', ' ', ' ', '2', ' ', 'H', 'E', 'L', 'P', ' ', 'A', 'T', ' ', 'T', 'H', 'E', ' ', 'G', 'O', 'A', 'L', ' ',
 	// 1000 POINTS  +1 LIFE
@@ -185,14 +176,8 @@ var captions = [1820]uint8{
 	' ', '2', ' ', 'A', 'T', ' ', 'H', 'O', 'O', 'K', '.', ' ', 'F', 'O', 'L', 'L', 'O', 'W', ' ', 'T', 'H', 'E', ' ', 'M', 'E', 'O', 'W', ' ',
 	// FIND THE OTHER CAT
 	' ', ' ', ' ', ' ', ' ', 'F', 'I', 'N', 'D', ' ', 'T', 'H', 'E', ' ', 'O', 'T', 'H', 'E', 'R', ' ', 'C', 'A', 'T', ' ', ' ', ' ', ' ', ' ',
-	// BANDAGES FOR THE DOG!
-	' ', ' ', ' ', 'B', 'A', 'N', 'D', 'A', 'G', 'E', 'S', ' ', 'F', 'O', 'R', ' ', 'T', 'H', 'E', ' ', 'D', 'O', 'G', '!', ' ', ' ', ' ', ' ',
-	// THE CAGE KEY!
-	' ', ' ', ' ', ' ', ' ', ' ', ' ', 'T', 'H', 'E', ' ', 'C', 'A', 'G', 'E', ' ', 'K', 'E', 'Y', '!', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ',
 	// CAGE OPEN. PAW BANDAGED!
 	' ', ' ', 'C', 'A', 'G', 'E', ' ', 'O', 'P', 'E', 'N', '.', ' ', 'P', 'A', 'W', ' ', 'B', 'A', 'N', 'D', 'A', 'G', 'E', 'D', '!', ' ', ' ',
-	// GRAIN FOR THE CHICKEN!
-	' ', ' ', ' ', 'G', 'R', 'A', 'I', 'N', ' ', 'F', 'O', 'R', ' ', 'T', 'H', 'E', ' ', 'C', 'H', 'I', 'C', 'K', 'E', 'N', '!', ' ', ' ', ' ',
 	// THERE! IN THE TREE TOP!
 	' ', ' ', 'T', 'H', 'E', 'R', 'E', '!', ' ', 'I', 'N', ' ', 'T', 'H', 'E', ' ', 'T', 'R', 'E', 'E', ' ', 'T', 'O', 'P', '!', ' ', ' ', ' ',
 	// UNCLE CAUGHT THE BASKET!

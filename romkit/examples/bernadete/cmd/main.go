@@ -21,8 +21,7 @@ const (
 	recoveryTicks = 72
 	recoilTicks   = 16
 	fullHearts    = 3
-	lossTuneTicks = 60
-	retryTicks    = 5 * 60 // Five seconds at NTSC refresh.
+	pauseTicks    = 5 * 60 // Five seconds at NTSC refresh.
 )
 
 var phase uint8
@@ -54,7 +53,6 @@ var thornB = [9]uint16{356, 382, 376, 368, 360, 392, 364, 380, 372}
 var ledge = [9]uint8{0, 0, 64, 64, 112, 112, 104, 104, 0}
 var target = [9]uint8{bandages, key, cage, grain, treetopMarker, hen, dockCat, loftCat, loftCat}
 var hints = [9]uint16{firstHint, secondHint, yardHint, farmHint, treeHint, henHint, dockHint, shelfHint, beamHint}
-var goals = [9]uint16{firstGoal, secondGoal, dogGoal, grainGoal, forkGoal, henGoal, catGoal, searchGoal, finalGoal}
 var hint uint16
 var attackX uint16
 var fighting, fedHen, firstCatSafe bool
@@ -78,7 +76,6 @@ func main() {
 		startPhase()
 		for !step() {
 		}
-		award(5)
 		celebrate()
 		phase++
 		if phase == farm || phase == loadingDock {
@@ -134,7 +131,7 @@ func startPhase() {
 	scene()
 }
 
-func award(points uint8) {
+func addPoints(points uint8) {
 	// All awards are in hundreds. Keep both decimal digits across retries.
 	hundreds = hundreds + points
 	if hundreds >= 10 {
@@ -143,31 +140,46 @@ func award(points uint8) {
 		lives++
 		lifeItem = true
 	}
+}
+
+func chime() {
 	sms.WaitVBlank()
 	score()
 	sms.PlayCue(Pop)
 	sms.StepAudio()
 }
 
+func isPickup(item uint8) bool {
+	return item == bandages || item == key || item == grain
+}
+
 func celebrate() {
-	done := goals[phase]
+	addPoints(5)
+	item := target[phase]
+	if isPickup(item) {
+		showPickup(item)
+		return
+	}
+	chime()
 	if phase == yard {
-		panel(done, home, uncle, dog)
+		panel(dogGoal, home, uncle, dog)
+	} else if phase == fork {
+		panel(forkGoal, henHint, life, item)
 	} else if phase == treetop {
-		panel(done, warehouse, dock, hen)
+		panel(henGoal, warehouse, dock, hen)
 	} else if phase == loadingDock {
 		firstCatSafe = true
-		panel(done, catTwo, shelfHint, dockCat)
+		panel(catGoal, catTwo, shelfHint, dockCat)
+	} else if phase == rafters {
+		panel(searchGoal, beamHint, life, item)
 	} else if phase == sortingFloor {
 		sms.StartMusic(HomeTheme)
-		panel(done, allSafe, win, loftCat)
+		panel(finalGoal, allSafe, win, loftCat)
 		panel(ending, family, dogHen, 0)
 		// Restart clears the mixer state but leaves the PSG registers live.
 		sms.SetMusicAttenuation(15)
 		musicFrame()
 		sms.Restart()
-	} else {
-		panel(done, hints[phase+1], life, target[phase])
 	}
 }
 
@@ -189,11 +201,21 @@ func hurt() {
 func loseLife() {
 	lives--
 	lifeItem = false
+	// Leave the camera and the last splash or recoil frame intact.
+	// Only the HUD changes, even when this was the last life.
+	sms.SetMusicAttenuation(15)
+	sms.PlayCue(LifeLost)
+	sms.WaitVBlank()
+	score()
+	sms.StepAudio()
+	for tick := uint16(1); tick < pauseTicks; tick++ {
+		musicFrame()
+	}
 	if lives == 0 {
 		panel(lost, life, controls, 0)
 		sms.Restart()
 	}
-	panel(retry, safe, controls, 0)
+	sms.SetMusicAttenuation(0)
 	if fighting {
 		playArea()
 	}
@@ -464,7 +486,8 @@ func step() bool {
 			// reach keep even the highest fruit reachable at the crest.
 			if height+28 >= top && height < top {
 				berryGone[i] = true
-				award(1)
+				addPoints(1)
+				chime()
 			}
 		}
 	}
