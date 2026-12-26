@@ -32,6 +32,7 @@ const (
 	treetopMarker = 77
 	spark         = 78
 	springBoot    = 79
+	grammaPose    = 82 // Four unused punctuation slots in the font.
 	grandpaPose   = 186
 	unclePose     = 190
 	mother        = 194
@@ -488,13 +489,13 @@ func meet(icon, left, top uint8) {
 	}
 }
 
-// The map stays still until Grandpa or Uncle walks off the left edge.
+// The map stays still until the relative walks off the left edge.
 // Slots 12–15 follow the first row of hazards.
-func meetFamily(pose uint8, first, second uint16) {
+func meetFamily(pose uint8, first, second, third uint16) {
 	musicFrame()
 	actor(12, 56, 128, pose)
 	sms.SetSpriteCount(16)
-	conversation(first, second)
+	conversation(first, second, third)
 	for center := uint8(64); center > 0; center-- {
 		top := ground - 16 - landHeight(center)
 		if center&4 != 0 {
@@ -515,23 +516,23 @@ func meetFamily(pose uint8, first, second uint16) {
 	latchButtons()
 }
 
-func conversation(first, second uint16) {
+func conversation(first, second, third uint16) {
 	bottom := uint8(5)
-	if phase == 0 {
+	if third != 0 {
 		bottom = 6
 	}
 	fillRows(mapBorderRow, bottom, borderTile)
 	caption(3, first, true)
 	caption(4, second, true)
-	if phase == 0 {
-		caption(5, help, true)
+	if third != 0 {
+		caption(5, third, true)
 	}
 	waitDialogue(first, 0)
-	clearDialogue()
+	clearDialogue(bottom)
 }
 
 // Restore the original map behind the text and both rules.
-func clearDialogue() {
+func clearDialogue(bottom uint8) {
 	updateCol = dialogueColumn()
 	for i := uint8(0); i < 28; i++ {
 		if i&1 == 0 {
@@ -540,9 +541,11 @@ func clearDialogue() {
 		restoreColumnTile(mapBorderRow)
 		restoreColumnTile(3)
 		restoreColumnTile(4)
-		restoreColumnTile(5)
-		if phase == 0 {
-			sms.RestoreMapTile(6, updateCol, Garden)
+		if bottom >= 5 {
+			restoreColumnTile(5)
+		}
+		if bottom == 6 {
+			restoreColumnTile(6)
 		}
 		updateCol = (updateCol + 1) & 31
 	}
@@ -784,7 +787,7 @@ func showPickup(item uint8) {
 // Reopen the path to the hen in the visible orchard. Redraw just the
 // crossing and the columns with branches, without blanking the display.
 func resumeTreetop() {
-	clearDialogue()
+	clearDialogue(4)
 	musicFrame()
 	// Hide the rope and glints without leaving a list terminator in the
 	// offscreen berry slots. The hen occupies slots 9–12 after the fight.

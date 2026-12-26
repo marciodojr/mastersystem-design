@@ -8,6 +8,26 @@ The example runs from the prologue to the reunion. Milestones 147–152 have scr
 
 These results cover the [animated animals](../games/bernadete/art/README.md) and [three-hit bosses](../games/bernadete/game-design.md#bosses-and-rewards). The sections on the [first cartridge](#cartridge-and-opening) and [music](#music-and-pickup-playback) below preserve the measurements and shorter routes from earlier builds.
 
+### Gramma on the loading dock
+
+With the new greeting on top of `b1404287f448264d4346bb4f98d8094baf2433f4f773fb49fa06bb11d58c7ae6`, the basket panel thanks Bernadete. Gramma asks for help in 3–1 and the two lines about the cats appear over the warehouse. Her [four patterns](../games/bernadete/art/README.md#gramma) use slots 82–85 in the game and the bundled Tile Set.
+
+Two clean Go 1.27.4 CLI builds and the Linux desktop workspace under Xvfb with `EGL_PLATFORM=x11` produced the same 262,144-byte ROM. Its kit checksum is `4c37` and SHA-256 is `4a9edd560669517e314f46bd5b9ab7797f6a56e51366377f36cd0081409e1def`. Code uses 22,318 bytes, resident assets 10,410 and the directory 20, leaving four fixed bytes free. Static RAM uses 4,082 bytes with a 172-byte stack budget.
+
+The [controller tests](../../internal/romkit/rombuild/bernadete_test.go) hold Button 2 through the map change, then check the text and both beige borders. After a fresh press, Right and Jump leave Bernadete in place while Gramma exits. The [scoring replays](#reproduce-the-two-scoring-routes) used Genesis Plus GX v1.7.4 20221128 with the US NTSC Master System II profile, BIOS and overscan disabled. Frames 100 and 200 matched across reset.
+
+| Direct | All berries | Observation |
+|---|---|---|
+| 11,304 | 12,312 | The chicken rescue panel showed Uncle’s catch, the thank-you and the extra-life reminder. |
+| 11,340–11,358 | 12,348–12,366 | Gramma stood on the ramp and her three lines stayed visible through the held press and release. |
+| 11,387 and 11,399 | 12,395 and 12,407 | Gramma walked down to the loading dock. The windows behind her message returned. |
+| 11,429 and 11,455 | 12,437 and 12,463 | Gramma passed behind Bernadete and left through the left edge. |
+| 14,376 | 15,888 | Both runs reached the reunion with 4,500 and 7,200 points respectively. |
+
+After rounding RGB channels to the Master System palette, 66 of the 187 captures matched SMS Engine directly. Another 113 matched one frame later. The remaining eight were the [blank orchard transfer frames](#orchard-exit). The latest display-enabled VDP writes occurred 13,902 and 13,901 T-states into the 15,732 available on the direct and all-berry routes respectively.
+
+For a dock retry, follow the direct route through 11,455, then use `right:36 1:1 right:28 wait:34 1:1 right:27 wait:34 right:13 wait:180 1:2 wait:36 right:22 wait:5`. GX showed the restart prompt at 11,809, the rope hint without Gramma at 11,847 and Bernadete moving by 11,874. The recovery replay reached the reunion at 17,512 with 4,600 points. These checks cover emulators. Physical hardware remains untested.
+
 ### Orchard exit
 
 On top of `70460cebfb878c0f4e6563d216de9ec649d004afbdb68514bf3fec6c312e99a1`, reaching the upper marker in 2–2 now plays the goal chime, awards 500 points and starts 2–3. The [controller test](../../internal/romkit/rombuild/bernadete_test.go) uses only movement and jumps to finish the orchard. It checks the new phase number, hint, starting position, score and lives before walking to the North Wind.
@@ -380,8 +400,8 @@ go test -count=1 -v ./internal/romkit/rombuild -run '^TestBernadete$' > "$work/r
 check=.agents/skills/validate-rom/scripts/check.py
 direct=$(sed -n 's/^.*score 4500, route //p' "$work/routes.log")
 berries=$(sed -n 's/^.*score 7200, route //p' "$work/routes.log")
-python3 "$check" --banked --expect-kib 256 "$work/game.sms" --out "$work/direct" --route "$direct" --capture 100 135 167 185 191 220 232 262 288 302 310 338 352 401 419 476 556 614 632 850 1114 1983 2392 2436 2478 2520 4885 4918 4954 4973 5068 5335 5463 5488 5513 5527 5543 5561 5594 5615 5644 5656 5686 5695 5712 5811 7195 7196 7197 7198 7199 7200 7201 7202 7228 7246 7637 7681 7723 7765 7866 7874 7978 7986 8426 8482 8580 8688 8787 9447 10314 10355 10385 10487 10613 10646 10901 10958 10974 10987 11003 11065 11145 11200 11341 13079 13123 13165 13207 14262
-python3 "$check" --banked --expect-kib 256 "$work/game.sms" --out "$work/berries" --route "$berries" --capture 100 135 167 185 191 220 232 262 288 302 310 394 408 475 485 532 697 744 1282 2319 2896 2940 2982 3024 5389 5422 5477 5572 5967 6031 6047 6065 6098 6119 6148 6160 6190 6199 6216 8035 8036 8037 8038 8039 8040 8041 8042 8068 8086 8645 8689 8731 8773 8874 8882 8986 8994 9434 9490 9588 10455 11322 11363 11393 11495 11621 11654 11909 11966 11982 11995 12011 12073 12153 12208 12349 14591 14635 14677 14719 15774
+python3 "$check" --banked --expect-kib 256 "$work/game.sms" --out "$work/direct" --route "$direct" --capture 100 135 167 185 191 220 232 262 288 302 310 338 352 401 419 476 556 614 632 850 1114 1983 2392 2436 2478 2520 4885 4918 4954 4973 5068 5335 5463 5488 5513 5527 5543 5561 5594 5615 5644 5656 5686 5695 5712 5811 7195 7196 7197 7198 7199 7200 7201 7202 7228 7246 7637 7681 7723 7765 7866 7874 7978 7986 8426 8482 8580 8688 8787 9447 10314 10355 10385 10487 10613 10646 10901 10958 10974 10987 11003 11065 11145 11200 11304 11340 11352 11358 11387 11399 11429 11455 11495 13193 13237 13279 13321 14376
+python3 "$check" --banked --expect-kib 256 "$work/game.sms" --out "$work/berries" --route "$berries" --capture 100 135 167 185 191 220 232 262 288 302 310 394 408 475 485 532 697 744 1282 2319 2896 2940 2982 3024 5389 5422 5477 5572 5967 6031 6047 6065 6098 6119 6148 6160 6190 6199 6216 8035 8036 8037 8038 8039 8040 8041 8042 8068 8086 8645 8689 8731 8773 8874 8882 8986 8994 9434 9490 9588 10455 11322 11363 11393 11495 11621 11654 11909 11966 11982 11995 12011 12073 12153 12208 12312 12348 12360 12366 12395 12407 12437 12463 12503 14705 14749 14791 14833 15888
 SMS_REPLAY_DIR="$work" go test -count=1 -v ./internal/romkit/rombuild -run '^TestReplayGXRoute$'
 ```
 

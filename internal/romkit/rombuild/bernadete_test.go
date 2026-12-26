@@ -136,7 +136,7 @@ func TestBernadete(t *testing.T) {
 				text(0, 29, fmt.Sprintf("%02d", lives))
 			}
 			// The press from the previous scene must not skip the greeting.
-			// Both relatives leave through the same side of the map.
+			// Each relative walks off the left edge before play starts.
 			walkOff := func(name string, person int) {
 				t.Helper()
 				pose(person, 56, 128)
@@ -387,6 +387,14 @@ func TestBernadete(t *testing.T) {
 					score(points, 3+points/1000)
 					walkOff("Uncle", 190)
 					text(1, 2, "DOUBLE JUMP FOR GRAIN. 2 GET")
+				} else if phase == 6 {
+					borders(2, 6)
+					text(3, 4, "GRAMMA: CAN YOU HELP ME?")
+					text(4, 4, "TWO CATS WERE LEFT ALONE")
+					text(5, 5, "INSIDE THE WAREHOUSE.")
+					score(points, 3+points/1000)
+					walkOff("Gramma", 82)
+					text(1, 2, "FIRST CAT >  2 AT ROPE HOOK")
 				}
 				x := 24
 				walk := func(to int) {
@@ -889,7 +897,12 @@ func TestBernadete(t *testing.T) {
 				}
 				points += 500
 				score(points, 3+points/1000)
-				if phase == 2 {
+				if phase == 5 {
+					text(7, 6, "THANK YOU BERNADETE!")
+					text(9, 6, "1000 POINTS  +1 LIFE")
+				}
+				if phase == 2 || phase == 5 {
+					// Holding through the map change must not skip the greeting.
 					hold(input.Button2, 48)
 					wait(6)
 				} else {

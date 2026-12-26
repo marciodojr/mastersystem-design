@@ -24,7 +24,11 @@ Open a copy of the project and choose [Sprites → Animations](../../../guides/s
 
 The [workspace](../../../../romkit/examples/bernadete/smsengine.json) stores the sequences for editor previews. The [cartridge renderer](../../../../romkit/examples/bernadete/cmd/video.go) selects patterns directly. When changing the timing, update both the preview and the ROM. The reunion staggers the poses by four ticks so only one animal needs new sprite data in a given vertical blank.
 
-Each starting number identifies a group of four consecutive 8 × 8 patterns in **Tiles → Strawberry Lane**. The complete sheet has 256 patterns in 33 named groups and loose tiles.
+Each starting number identifies a group of four consecutive 8 × 8 patterns in **Tiles → Strawberry Lane**. The complete sheet has 256 patterns in 34 named groups and loose tiles.
+
+## Gramma
+
+Select **Gramma** in **Sprites** to see her silver bun, glasses and pink dress. Her 16 × 16 pose uses patterns 82–85 in the **Friends** palette. These four slots sit in a gap in the font. Keep them reserved for her when adding punctuation. The game moves her down the loading dock ramp using the same walk as Grandpa and Uncle.
 
 ## Beetle patrol
 

@@ -67,9 +67,10 @@ const (
 	takeBoots  = 1652
 	catReply   = 1680
 	takeRope   = 1708
+	gramma     = 1736
 )
 
-var captions = [1736]uint8{
+var captions = [1764]uint8{
 	// BERNADETE'S ADVENTURES
 	' ', ' ', ' ', 'B', 'E', 'R', 'N', 'A', 'D', 'E', 'T', 'E', 39, 'S', ' ', 'A', 'D', 'V', 'E', 'N', 'T', 'U', 'R', 'E', 'S', ' ', ' ', ' ',
 	// MOM FLED THE BIG CITY.
@@ -194,4 +195,6 @@ var captions = [1736]uint8{
 	'B', 'E', 'R', 'N', 'A', 'D', 'E', 'T', 'E', ':', ' ', 'T', 'H', 'E', ' ', 'C', 'A', 'T', 'S', ' ', 'N', 'E', 'E', 'D', ' ', 'M', 'E', '!',
 	// WALK TO THE ROPE!
 	' ', ' ', ' ', ' ', ' ', 'W', 'A', 'L', 'K', ' ', 'T', 'O', ' ', 'T', 'H', 'E', ' ', 'R', 'O', 'P', 'E', '!', ' ', ' ', ' ', ' ', ' ', ' ',
+	// GRAMMA: CAN YOU HELP ME?
+	' ', ' ', 'G', 'R', 'A', 'M', 'M', 'A', ':', ' ', 'C', 'A', 'N', ' ', 'Y', 'O', 'U', ' ', 'H', 'E', 'L', 'P', ' ', 'M', 'E', '?', ' ', ' ',
 }

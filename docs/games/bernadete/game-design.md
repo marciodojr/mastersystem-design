@@ -24,7 +24,7 @@ Each part has three scrolling phases. The third ends in a boss encounter and a h
 | 2–1 | Uncle's farm | Meet Uncle on the farm. After he walks away, double jump to reach a sack of grain. |
 | 2–2 | The orchard | Climb to the marker at the fork. Reaching it awards 500 points, plays the goal chime and starts 2–3 automatically. |
 | 2–3 | The treetop | Jump the leaves, collect the rope and feed the chicken. Lower her safely to Uncle. |
-| 3–1 | The loading dock | Use the rope to reach the warehouse entrance. Find the first abandoned cat and bring it to safety. |
+| 3–1 | The loading dock | Meet Gramma on the ramp. Use the rope to reach the warehouse entrance. Find the first abandoned cat and bring it to safety. |
 | 3–2 | The rafters | Follow a second meow across the stacked crates. Locate the other cat behind the sorting machine. |
 | 3–3 | The sorting floor | Stop the machine, slip past the last sensor and carry the second cat out. Both cats must be safe before the family reunion. |
 
@@ -81,6 +81,8 @@ Frame every dialogue with the same beige lines above and below the text. Story p
 After the dog leaves the cage, keep the camera on the yard. Bernadete stays on the ledge and the dog wags his tail beside Grandpa. The rescue message replaces the cage hint. Grandpa reassures Bernadete that the dog is safe. The next press takes her to the farm.
 
 Uncle waits on the first hill in phase 2–1. He tells Bernadete that his hen is up a tree. Release Button 2 and press it again to finish the exchange. Uncle walks down the hill, passes behind Bernadete and leaves through the left edge. Movement and hazards start once he is offscreen. A retry starts directly on the farm without repeating the conversation.
+
+After Uncle catches the basket, the rescue panel thanks Bernadete. Gramma introduces the cats on the loading dock in phase 3–1. She asks for help and explains that someone left two cats alone inside the warehouse. A fresh press of Button 2 ends the conversation. Gramma walks down the ramp and off the left edge before the patrol starts. Retrying the dock skips her greeting.
 
 Use a different pose for jumping, hanging and hiding. Keep Bernadete's outline visible to the player while she is invisible to the sensor. Show the phase, hearts, score and remaining lives above the moving scenery. Use shape and motion as well as color to signal danger.
 

@@ -77,9 +77,11 @@ func main() {
 		startPhase()
 		// Retries call startPhase directly and skip these introductions.
 		if phase == 0 {
-			meetFamily(grandpaPose, grandpa, caged)
+			meetFamily(grandpaPose, grandpa, caged, help)
 		} else if phase == farm {
-			meetFamily(unclePose, uncle, henReply)
+			meetFamily(unclePose, uncle, henReply, 0)
+		} else if phase == loadingDock {
+			meetFamily(grammaPose, gramma, warehouse, dock)
 		}
 		for !step() {
 		}
@@ -179,7 +181,7 @@ func celebrate() {
 		caption(3, home, true)
 		waitDialogue(dogGoal, dog)
 	} else if phase == treetop {
-		panel(henGoal, warehouse, dock, hen)
+		panel(henGoal, win, life, hen)
 	} else if phase == loadingDock {
 		firstCatSafe = true
 		panel(catGoal, catTwo, shelfHint, dockCat)
@@ -696,7 +698,7 @@ func challenge(name, warning, reply, instruction uint16, icon, left, top uint8) 
 	meet(icon, left, top)
 	approaching = false
 	status(name)
-	conversation(warning, reply)
+	conversation(warning, reply, 0)
 	status(instruction)
 	heldAction = true
 	heldJump = sms.Button1Pressed()
