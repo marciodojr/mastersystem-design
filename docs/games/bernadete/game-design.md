@@ -76,7 +76,7 @@ The keeper moves two pixels per frame during charges and jumps. A full crossing 
 
 A jump rises 40 pixels. Jumping again at the crest reaches 80 pixels from the ground. Landing restores the double jump. Holding the button never starts another jump.
 
-Dialogue has three centered lines and no continue prompt. Dialogue and the reunion wait for a fresh press of Button 2.
+Frame every dialogue with the same beige lines above and below the text. Story panels have three centered lines. On the map, fit the borders to the number of lines and keep the score and current objective visible above them. Use the same borders for the spring boots and rope messages. Conversations and the reunion wait for a fresh press of Button 2 without showing a continue prompt.
 
 After the dog leaves the cage, keep the camera on the yard. Bernadete stays on the ledge and the dog wags his tail beside Grandpa. The rescue message replaces the cage hint. Grandpa reassures Bernadete that the dog is safe. The next press takes her to the farm.
 

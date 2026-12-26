@@ -115,8 +115,18 @@ func TestBernadete(t *testing.T) {
 					checkRoomPixels(t, m, row, col+i, func(pixel int) byte { return workspace.Tiles.Palette[pat[pixel]] })
 				}
 			}
+			borders := func(top, bottom int) {
+				t.Helper()
+				pat := workspace.Tiles.Tiles[183]
+				for _, row := range []int{top, bottom} {
+					for col := 2; col < 30; col++ {
+						checkRoomPixels(t, m, row, col, func(pixel int) byte { return workspace.Tiles.Palette[pat[pixel]] })
+					}
+				}
+			}
 			panel := func(want string) {
 				t.Helper()
+				borders(3, 11)
 				text(5, 2+(28-len(want))/2, want)
 				text(10, 2, strings.Repeat(" ", 28))
 			}
@@ -143,6 +153,7 @@ func TestBernadete(t *testing.T) {
 				}
 				empty := edge()
 				hold(input.Button2, 2)
+				wait(7) // Let the borders clear before sampling the walk.
 				hold(input.ButtonRight, 20)
 				pose(person, 44, 131)
 				hold(input.Button1, 12)
@@ -173,10 +184,11 @@ func TestBernadete(t *testing.T) {
 			hold(input.Button2, 48)
 			wait(6)
 			text(0, 2, "1-1")
+			borders(2, 6)
 			text(3, 4, "GRANDPA: A DOG IS HURT!")
 			text(4, 3, "A MAN LOCKED IT IN A CAGE.")
 			text(5, 4, "CAN YOU FETCH BANDAGES?")
-			garden := func() []byte { return m.CompletedFrame().Pixels[48*256*3 : 96*256*3] }
+			garden := func() []byte { return m.CompletedFrame().Pixels[56*256*3 : 96*256*3] }
 			rooftops := bytes.Clone(garden())
 			walkOff("Grandpa", 186)
 			wait(14)
@@ -369,6 +381,7 @@ func TestBernadete(t *testing.T) {
 				t.Logf("phase %d at frame %d", phase+1, m.FrameNumber())
 				text(0, 2, fmt.Sprintf("%d-%d", phase/3+1, phase%3+1))
 				if phase == 3 {
+					borders(2, 5)
 					text(3, 2, "UNCLE: MY HEN IS UP A TREE!")
 					text(4, 5, "BERNADETE: I CAN JUMP!")
 					score(points, 3+points/1000)
@@ -459,7 +472,7 @@ func TestBernadete(t *testing.T) {
 					case 8:
 						pose(52, 166, 119)
 					}
-					backdrop := func() []byte { return m.CompletedFrame().Pixels[24*256*3 : 96*256*3] }
+					backdrop := func() []byte { return m.CompletedFrame().Pixels[16*256*3 : 96*256*3] }
 					scenery := bytes.Clone(backdrop())
 					hold(input.Button2, 48)
 					wait(6)
@@ -469,9 +482,10 @@ func TestBernadete(t *testing.T) {
 						pose(0, 104, 144)
 						pose(pattern, left, top)
 						text(1, 2+(28-len(name))/2, name)
+						borders(2, 5)
 						text(3, 2+(28-len(warning))/2, warning)
 						text(4, 2+(28-len(reply))/2, reply)
-						if !bytes.Equal(scenery[16*256*3:], backdrop()[16*256*3:]) {
+						if !bytes.Equal(scenery[32*256*3:], backdrop()[32*256*3:]) {
 							t.Fatal("map changed during boss dialogue")
 						}
 						act(delay)
@@ -481,7 +495,7 @@ func TestBernadete(t *testing.T) {
 					}
 					switch phase {
 					case 2:
-						intro("THE CAGE KEEPER", "KEEPER: YOU CANNOT PASS!", "BERNADETE: LET HIM GO!", 44, 232, 144, 21)
+						intro("THE CAGE KEEPER", "KEEPER: YOU CANNOT PASS!", "BERNADETE: LET HIM GO!", 44, 232, 144, 28)
 						if route == "arena" {
 							walk(536)
 							wait(44)
@@ -571,7 +585,7 @@ func TestBernadete(t *testing.T) {
 						walk(672)
 						wait(4)
 					case 5:
-						intro("THE NORTH WIND", "WIND: I WILL BLOW YOU AWAY!", "BERNADETE: I CAN JUMP!", 48, 232, 104, 15)
+						intro("THE NORTH WIND", "WIND: I WILL BLOW YOU AWAY!", "BERNADETE: I CAN JUMP!", 48, 232, 104, 22)
 						if route == "wind" {
 							// A seated drop into the moving cloud costs a heart.
 							// The first volley passes during recoil protection.
@@ -595,7 +609,7 @@ func TestBernadete(t *testing.T) {
 							return
 						}
 					case 8:
-						intro("THE RUNAWAY SORTER", "SORTER: STAND CLEAR!", "BERNADETE: THE CATS NEED ME!", 52, 160, 120, 61)
+						intro("THE RUNAWAY SORTER", "SORTER: STAND CLEAR!", "BERNADETE: THE CATS NEED ME!", 52, 160, 120, 68)
 						hold(input.Button1, 1)
 						wait(111)
 						hold(input.Button1, 1)
@@ -704,15 +718,16 @@ func TestBernadete(t *testing.T) {
 						text(1, 3, "WALK TO THE SPRING BOOTS!")
 						// The treetops and middle platform stay in place while
 						// the instructions appear above them, without a panel.
-						yard := func() []byte { return m.CompletedFrame().Pixels[40*256*3 : 104*256*3] }
+						yard := func() []byte { return m.CompletedFrame().Pixels[48*256*3 : 104*256*3] }
 						trees := bytes.Clone(yard())
 						walk(568)
 						wait(40)
 						text(1, 5, "YOU WON SPRING BOOTS!")
+						borders(2, 5)
 						text(3, 8, "PRESS 1 TO JUMP.")
 						text(4, 2, "PRESS AGAIN TO DOUBLE JUMP!")
-						pose(79, 128, 110)
-						pose(79, 136, 110)
+						pose(79, 128, 112)
+						pose(79, 136, 112)
 						if !bytes.Equal(trees, yard()) {
 							t.Fatal("boot instructions replaced the arena")
 						}
@@ -731,18 +746,20 @@ func TestBernadete(t *testing.T) {
 						walk(580)
 						wait(12)
 						text(1, 7, "WALK TO THE ROPE!")
-						sky := func() []byte { return m.CompletedFrame().Pixels[16*256*3 : 88*256*3] }
+						sky := func() []byte { return m.CompletedFrame().Pixels[40*256*3 : 88*256*3] }
 						trees := bytes.Clone(sky())
 						walk(568)
 						wait(60)
-						text(1, 8, "YOU WON A ROPE!")
-						pose(210, 128, 106)
+						borders(2, 4)
+						text(3, 8, "YOU WON A ROPE!")
+						pose(210, 128, 110)
 						if !bytes.Equal(trees, sky()) {
 							t.Fatal("rope pickup replaced the orchard")
 						}
 						wait(220)
-						text(1, 8, "YOU WON A ROPE!")
-						wait(55)
+						borders(2, 4)
+						text(3, 8, "YOU WON A ROPE!")
+						wait(65)
 						text(1, 4, "2 FEED HEN. 2 LOWER HER.")
 						// The hen must already be flapping on the upper branch
 						// before Bernadete moves or presses the feed button.
@@ -829,10 +846,11 @@ func TestBernadete(t *testing.T) {
 				}
 				switch phase {
 				case 2:
-					yard := func() []byte { return m.CompletedFrame().Pixels[32*256*3 : 80*256*3] }
+					yard := func() []byte { return m.CompletedFrame().Pixels[40*256*3 : 80*256*3] }
 					rooftops := bytes.Clone(yard())
 					hold(input.Button2, 64) // Opening the cage must not also dismiss the dialogue.
 					text(1, 4, goals[phase])
+					borders(2, 4)
 					text(3, 4, "GRANDPA: HE IS SAFE NOW!")
 					pose(0, 190, 80)
 					pose(186, 228, 144)

@@ -8,6 +8,24 @@ The example runs from the prologue to the reunion. Milestones 147–152 have scr
 
 These results cover the [animated animals](../games/bernadete/art/README.md) and [three-hit bosses](../games/bernadete/game-design.md#bosses-and-rewards). The sections on the [first cartridge](#cartridge-and-opening) and [music](#music-and-pickup-playback) below preserve the measurements and shorter routes from earlier builds.
 
+### Beige dialogue borders
+
+On top of `b4dd47cd09c53f01efeb7689dae5d00595e878949765578afeadd06a1df97034`, the game now uses pattern 183 above and below every conversation and equipment message. The [controller test](../../internal/romkit/rombuild/bernadete_test.go) checks all 28 cells of both borders against the tile pixels, including the wrap in the boss rooms. It compares the scenery before and after each boss conversation. The status rows remain visible.
+
+Two clean Go 1.27.4 CLI builds and the Linux desktop workspace under Xvfb with `EGL_PLATFORM=x11` produced the same 262,144-byte ROM. Its kit checksum is `57e2` and SHA-256 is `7e3d260339bf4d17741189841677371cc416dfb94782ff94f6d96ac55dc125f5`. Code uses 22,247 bytes, resident assets 10,410 and the directory 20, leaving 75 fixed bytes free. Static RAM uses 4,082 bytes with a 172-byte stack budget. In standalone desktop playback, two presses of X brought up Grandpa’s framed request above the garden.
+
+The [scoring replays](#reproduce-the-two-scoring-routes) used Genesis Plus GX v1.7.4 20221128 with the US NTSC Master System II profile, BIOS and overscan disabled. After rounding RGB channels to the Master System palette, 58 of the 151 captures matched SMS Engine on the same frame. The other 93 matched one SMS Engine frame later, consistent with the [earlier scroll comparison](#camera-and-score). The title at frame 100 matched frame 200 across reset.
+
+| Direct route frames | What to check |
+|---|---|
+| 100, 135 and 185 | The opening panels and Grandpa’s three lines have the same beige borders. |
+| 2,478, 7,803 and 13,245 | The keeper, wind and sorter exchanges fit between two borders above the arena. |
+| 5,068, 5,561 and 5,615 | The boots instructions, Grandpa’s one-line reply and Uncle’s greeting fit the text height. |
+| 10,726 and 11,038 | The rope message clears and the chicken appears on the high branch. |
+| 14,342 | The reunion shows 4,500 points. The all-berry route shows 7,200 at 15,854. |
+
+The latest display-enabled VDP writes occurred 13,840 and 13,904 T-states after VBlank began on the direct and all-berry routes respectively, within the 15,732 available. In the recovery replay GX reached the reunion at 17,478 with 4,600 points. These checks cover emulation. Physical hardware remains untested.
+
 ### Meeting Grandpa in the garden
 
 With the garden greeting on top of `1139bf9b6f2a88828d0cc29bbb5581057bca70bd64f304cb11b4c92f5a2db504`, two clean Go 1.27.4 CLI builds and the Linux desktop workspace under Xvfb with `EGL_PLATFORM=x11` produced the same 262,144-byte image. The kit checksum is `4925` and SHA-256 is `50f33545d9a839f57e1dbcc69cfdfa63896147dd3de99f429f388cb7458a0c7e`. Code uses 22,319 bytes, resident assets 10,410 and the directory 20, leaving three fixed bytes free. Static RAM uses 4,080 bytes with a 172-byte stack budget.
@@ -343,31 +361,31 @@ go test -count=1 -v ./internal/romkit/rombuild -run '^TestBernadete$' > "$work/r
 check=.agents/skills/validate-rom/scripts/check.py
 direct=$(sed -n 's/^.*score 4500, route //p' "$work/routes.log")
 berries=$(sed -n 's/^.*score 7200, route //p' "$work/routes.log")
-python3 "$check" --banked --expect-kib 256 "$work/game.sms" --out "$work/direct" --route "$direct" --capture 100 135 163 185 191 213 225 255 281 295 303 331 345 394 412 469 549 607 625 843 1107 1976 2385 2429 2471 2506 4871 4904 4940 4959 5054 5321 5449 5474 5499 5513 5529 5547 5580 5601 5623 5635 5665 5674 5691 5790 7696 7740 7782 7817 7918 7926 8030 8038 8478 8534 8632 8740 8839 9499 10366 10407 10437 10539 10665 10698 10953 11000 11016 11029 11045 11107 11187 11242 11383 13121 13165 13207 13242 14297
-python3 "$check" --banked --expect-kib 256 "$work/game.sms" --out "$work/berries" --route "$berries" --capture 100 135 163 185 191 213 225 255 281 295 303 387 401 468 478 525 690 737 1275 2312 2889 2933 2975 3010 5375 5408 5463 5558 5953 6017 6033 6051 6084 6105 6127 6139 6169 6178 6195 8704 8748 8790 8825 8926 8934 9038 9046 9486 9542 9640 10507 11374 11415 11445 11547 11673 11706 11961 12008 12024 12037 12053 12115 12195 12250 12391 14633 14677 14719 14754 15809
+python3 "$check" --banked --expect-kib 256 "$work/game.sms" --out "$work/direct" --route "$direct" --capture 100 135 167 185 191 220 232 262 288 302 310 338 352 401 419 476 556 614 632 850 1114 1983 2392 2436 2478 2520 4885 4918 4954 4973 5068 5335 5463 5488 5513 5527 5543 5561 5594 5615 5644 5656 5686 5695 5712 5811 7717 7761 7803 7845 7946 7954 8058 8066 8506 8562 8660 8768 8867 9527 10394 10435 10465 10567 10693 10726 10981 11038 11054 11067 11083 11145 11225 11280 11421 13159 13203 13245 13287 14342
+python3 "$check" --banked --expect-kib 256 "$work/game.sms" --out "$work/berries" --route "$berries" --capture 100 135 167 185 191 220 232 262 288 302 310 394 408 475 485 532 697 744 1282 2319 2896 2940 2982 3024 5389 5422 5477 5572 5967 6031 6047 6065 6098 6119 6148 6160 6190 6199 6216 8725 8769 8811 8853 8954 8962 9066 9074 9514 9570 9668 10535 11402 11443 11473 11575 11701 11734 11989 12046 12062 12075 12091 12153 12233 12288 12429 14671 14715 14757 14799 15854
 SMS_REPLAY_DIR="$work" go test -count=1 -v ./internal/romkit/rombuild -run '^TestReplayGXRoute$'
 ```
 
-For the recovery route, insert this sequence after Grandpa leaves the garden, before the direct route’s first `right:36`. On the way back Bernadete collects one berry and reaches the start of the garden at frame 1,140. Continue with the direct route and make the three changes below.
+For the recovery route, insert this sequence after Grandpa leaves the garden, before the direct route’s first `right:36`. On the way back Bernadete collects one berry and reaches the start of the garden at frame 1,147. Continue with the direct route and make the three changes below.
 
 ```text
 right:36 1:1 right:28 wait:34 1:1 right:27 wait:34 right:5 1:1 right:22 wait:18 right:6 right:37 1:1 right:29 wait:34 1:1 wait:7 right:22 wait:12 wait:6 right:12 1:1 right:22 wait:18 1:1 left:22 wait:18 left:10 1:1 left:26 wait:34 1:1 left:27 wait:34 left:43 1:1 left:22 wait:18 left:5 1:1 left:27 wait:34 1:1 left:28 wait:34 left:36 wait:6
 ```
 
-- At the keeper’s dialogue after the walk, use `2:2 wait:815 1:2 wait:35` to lose a life and restart with Button 1. Repeat the yard up to the keeper and resume the direct route.
-- At the wind’s dialogue, replace `2:2 wait:15 wait:108 wait:8 wait:4 1:1 wait:23 wait:76` with `2:2 wait:15 wait:180 right:15 wait:25` to take a leaf hit and return to the starting position.
+- At the keeper’s dialogue after the walk, use `2:2 wait:822 1:2 wait:35` to lose a life and restart with Button 1. Repeat the yard up to the keeper and resume the direct route.
+- At the wind’s dialogue, replace `2:2 wait:22 wait:108 wait:8 wait:4 1:1 wait:23 wait:76` with `2:2 wait:22 wait:180 right:15 wait:25` to take a leaf hit and return to the starting position.
 - After dismissing the cloak reward, replace `2:2 wait:35 right:31` with `right:12 wait:40 2:2 wait:90 right:15 wait:235 2:2 wait:35` to trigger two alarms. The second alarm takes the last heart. Button 2 restarts the phase. Replay the sorting floor up to X 544, then use `wait:35 2:2 wait:35 right:59` to activate the cloak and reach the cat. After the reunion, use `2:2 wait:100` to restart.
 
-To see the first beetle turn and hit Bernadete, use the following input from power-on. Capture frames 295, 303, 343, 375, 426 and 508.
+To see the first beetle turn and hit Bernadete, use the following input from power-on. Capture frames 302, 310, 350, 382, 433 and 515.
 
 ```text
-wait:100 2:2 wait:35 2:48 wait:6 2:2 right:20 1:12 wait:30 wait:26 wait:14 wait:1 wait:8 wait:40 wait:32 right:50 wait:7 wait:75
+wait:100 2:2 wait:35 2:48 wait:6 2:2 wait:7 right:20 1:12 wait:30 wait:26 wait:14 wait:1 wait:8 wait:40 wait:32 right:50 wait:7 wait:75
 ```
 
 For three falls, both restart buttons and a new game, replay the `water` test from power-on.
 
 ```text
-wait:100 2:2 wait:35 2:48 wait:6 2:2 right:20 1:12 wait:30 wait:26 wait:14 right:20 wait:4 right:16 1:1 right:28 wait:34 1:1 right:27 wait:34 right:13 wait:36 2:12 wait:40 1:20 right:20 wait:7 1:12 1:48 right:30 wait:30 1:24 wait:6 right:36 1:1 right:28 wait:34 1:1 right:27 wait:34 1:1 right:22 wait:85 wait:165 2:2 wait:24 right:36 1:1 right:20 wait:35 1:1 right:20 wait:20 right:28 wait:84 wait:120 1:100
+wait:100 2:2 wait:35 2:48 wait:6 2:2 wait:7 right:20 1:12 wait:30 wait:26 wait:14 right:20 wait:4 right:16 1:1 right:28 wait:34 1:1 right:27 wait:34 right:13 wait:36 2:12 wait:40 1:20 right:20 wait:7 1:12 1:48 right:30 wait:30 1:24 wait:6 right:36 1:1 right:28 wait:34 1:1 right:27 wait:34 1:1 right:22 wait:85 wait:165 2:2 wait:24 right:36 1:1 right:20 wait:35 1:1 right:20 wait:20 right:28 wait:84 wait:120 1:100
 ```
 
 ## Workspace and playtest

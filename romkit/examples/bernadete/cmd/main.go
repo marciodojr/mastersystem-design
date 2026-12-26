@@ -174,8 +174,9 @@ func celebrate() {
 	}
 	chime()
 	if phase == yard {
-		liveCaption(1, dogGoal)
-		liveCaption(3, home)
+		status(dogGoal)
+		fillRows(mapBorderRow, 4, borderTile)
+		caption(3, home, true)
 		waitDialogue(dogGoal, dog)
 	} else if phase == fork {
 		panel(forkGoal, henHint, life, item)
@@ -246,7 +247,7 @@ func loseLife() {
 		panel(lost, life, restart, 0)
 		sms.Restart()
 	}
-	liveCaption(1, restart)
+	status(restart)
 	waitForRestart()
 	sms.SetMusicAttenuation(0)
 	if fighting {
@@ -695,12 +696,9 @@ func challenge(name, warning, reply, instruction uint16, icon, left, top uint8) 
 	attack()
 	meet(icon, left, top)
 	approaching = false
-	liveCaption(1, name)
-	liveCaption(3, warning)
-	liveCaption(4, reply)
-	waitDialogue(name, 0)
-	clearDialogue()
-	liveCaption(1, instruction)
+	status(name)
+	conversation(warning, reply)
+	status(instruction)
 	heldAction = true
 	heldJump = sms.Button1Pressed()
 }
@@ -724,12 +722,12 @@ func reward() {
 		exitPose = keeperPose
 		prize = springBoot
 		prizeRight = springBoot
-		liveCaption(1, takeBoots)
+		status(takeBoots)
 	} else {
 		exitPose = gust
 		prize = ropeCoil
 		prizeRight = ropeCoil + 1
-		liveCaption(1, takeRope)
+		status(takeRope)
 	}
 }
 

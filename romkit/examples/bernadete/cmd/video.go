@@ -78,14 +78,34 @@ func score() {
 	}
 }
 
-func line(row uint8, offset uint16) {
-	for col := uint8(2); col < 30; col++ {
-		sms.SetBackgroundTile(row, col, 48+uint16(captions[offset]))
-		offset++
+const (
+	captionFrames = 4
+	borderTile    = 183
+	mapBorderRow  = 2
+)
+
+// Share a name table cursor to keep the inner tile loops within VBlank.
+var textColumn uint8
+
+// Fill a pair of rows in the panel or on the scrolling map.
+// On the map, write seven columns per VBlank. While the display is
+// blank, write twice as many so the panels open promptly.
+func fillRows(top, bottom uint8, tile uint16) {
+	textColumn = 2
+	if top == mapBorderRow {
+		textColumn = dialogueColumn()
+	}
+	for frame := uint8(0); frame < captionFrames; frame++ {
+		if top == mapBorderRow || frame&1 == 0 {
+			musicFrame()
+		}
+		for i := uint8(0); i < 28/captionFrames; i++ {
+			sms.SetBackgroundTile(top, textColumn, tile)
+			sms.SetBackgroundTile(bottom, textColumn, tile)
+			textColumn = (textColumn + 1) & 31
+		}
 	}
 }
-
-const captionFrames = 4
 
 // Dialogue can start at a map entrance, in an arena or at the cage.
 func dialogueColumn() uint8 {
@@ -98,20 +118,25 @@ func dialogueColumn() uint8 {
 	return 2
 }
 
+func status(offset uint16) {
+	caption(1, offset, true)
+}
+
 // Write seven cells per VBlank with the display on.
-func liveCaption(row uint8, offset uint16) {
-	col := uint8(2)
-	if row >= 2 {
-		col = dialogueColumn()
+func caption(row uint8, offset uint16, live bool) {
+	textColumn = 2
+	if live && row >= mapBorderRow {
+		textColumn = dialogueColumn()
 	}
 	for frame := uint8(0); frame < captionFrames; frame++ {
-		sms.WaitVBlank()
-		for i := uint8(0); i < 28/captionFrames; i++ {
-			sms.SetBackgroundTile(row, col, 48+uint16(captions[offset]))
-			offset++
-			col = (col + 1) & 31
+		if live {
+			musicFrame()
 		}
-		sms.StepAudio()
+		for i := uint8(0); i < 28/captionFrames; i++ {
+			sms.SetBackgroundTile(row, textColumn, 48+uint16(captions[offset]))
+			offset++
+			textColumn = (textColumn + 1) & 31
+		}
 	}
 }
 
@@ -230,7 +255,7 @@ func scene() {
 		}
 	}
 	musicFrame()
-	line(1, hint)
+	caption(1, hint, false)
 	latchButtons()
 	draw()
 	sms.ShowDisplay()
@@ -247,24 +272,15 @@ func panel(a, b, c uint16, icon uint8) {
 		sms.SetBackgroundTile(0, 2, digit+3)
 		sms.SetBackgroundTile(0, 4, digit+3)
 	}
+	fillRows(3, 11, borderTile)
+	fillRows(4, 6, 139)
+	fillRows(8, 10, 139)
 	musicFrame()
-	for col := uint8(2); col < 30; col++ {
-		sms.SetBackgroundTile(3, col, 183)
-		sms.SetBackgroundTile(11, col, 183)
-	}
-	// Center three lines between the borders with a blank row on each side.
-	for row := uint8(4); row < 11; row = row + 2 {
-		musicFrame()
-		for col := uint8(2); col < 30; col++ {
-			sms.SetBackgroundTile(row, col, 139)
-		}
-	}
+	caption(5, a, false)
 	musicFrame()
-	line(5, a)
+	caption(7, b, false)
 	musicFrame()
-	line(7, b)
-	musicFrame()
-	line(9, c)
+	caption(9, c, false)
 	sms.SetBackgroundTile(5, 1, 184)
 	sms.SetBackgroundTile(5, 30, 184)
 	musicFrame()
@@ -377,25 +393,31 @@ func animal(pattern, ticks uint8) uint8 {
 
 var animationTicks uint8
 
+// Reuse the same sprite call for each animated dialogue portrait.
+func drawAnimal(slot, left, top, pattern, ticks uint8) {
+	pose := animal(pattern, ticks)
+	actor(slot, left, top, pose)
+}
+
 // Stagger the four reunion poses so only one sprite group changes in
 // any VBlank. Each animal still alternates every 16 frames.
 func animateDialogue(caption uint16, icon, ticks uint8) {
 	if caption == ending {
 		if ticks&15 == 0 {
-			actor(0, 40, 144, animal(dog, ticks))
+			drawAnimal(0, 40, 144, dog, ticks)
 		} else if ticks&15 == 4 {
-			actor(4, 68, 144, animal(hen, ticks))
+			drawAnimal(4, 68, 144, hen, ticks)
 		} else if ticks&15 == 8 {
-			actor(16, 178, 112, animal(dockCat, ticks))
+			drawAnimal(16, 178, 112, dockCat, ticks)
 		} else if ticks&15 == 12 {
-			actor(20, 206, 112, animal(loftCat, ticks))
+			drawAnimal(20, 206, 112, loftCat, ticks)
 		}
 	} else if caption == dogGoal {
 		if ticks&15 == 0 {
-			actor(9, 212, 144, animal(dog, ticks))
+			drawAnimal(9, 212, 144, dog, ticks)
 		}
 	} else if ticks&15 == 0 && icon >= dog && icon <= loftCat {
-		actor(4, 136, 144, animal(icon, ticks))
+		drawAnimal(4, 136, 144, icon, ticks)
 	}
 }
 
@@ -472,13 +494,7 @@ func meetFamily(pose uint8, first, second uint16) {
 	musicFrame()
 	actor(12, 56, 128, pose)
 	sms.SetSpriteCount(16)
-	liveCaption(3, first)
-	liveCaption(4, second)
-	if phase == 0 {
-		liveCaption(5, help)
-	}
-	waitDialogue(first, 0)
-	clearDialogue()
+	conversation(first, second)
 	for center := uint8(64); center > 0; center-- {
 		top := ground - 16 - landHeight(center)
 		if center&4 != 0 {
@@ -499,17 +515,34 @@ func meetFamily(pose uint8, first, second uint16) {
 	latchButtons()
 }
 
-// Restore the sky or warehouse windows under the conversation.
+func conversation(first, second uint16) {
+	bottom := uint8(5)
+	if phase == 0 {
+		bottom = 6
+	}
+	fillRows(mapBorderRow, bottom, borderTile)
+	caption(3, first, true)
+	caption(4, second, true)
+	if phase == 0 {
+		caption(5, help, true)
+	}
+	waitDialogue(first, 0)
+	clearDialogue()
+}
+
+// Restore the original map behind the text and both rules.
 func clearDialogue() {
 	updateCol = dialogueColumn()
 	for i := uint8(0); i < 28; i++ {
-		if i&3 == 0 {
+		if i&1 == 0 {
 			musicFrame()
 		}
+		restoreColumnTile(mapBorderRow)
 		restoreColumnTile(3)
 		restoreColumnTile(4)
+		restoreColumnTile(5)
 		if phase == 0 {
-			sms.RestoreMapTile(5, updateCol, Garden)
+			sms.RestoreMapTile(6, updateCol, Garden)
 		}
 		updateCol = (updateCol + 1) & 31
 	}
@@ -709,14 +742,17 @@ func showPickup(item uint8) {
 	tick := uint16(0)
 	if item == ropeCoil {
 		glint = 6
-		liveCaption(1, rope)
-		tick = captionFrames
+		status(feed)
+		fillRows(mapBorderRow, 4, borderTile)
+		caption(3, rope, true)
+		tick = 3 * captionFrames
 	} else if item == springBoot {
 		glint = 6
-		liveCaption(1, boots)
-		liveCaption(3, tapJump)
-		liveCaption(4, jumpAgain)
-		tick = 3 * captionFrames
+		status(boots)
+		fillRows(mapBorderRow, 5, borderTile)
+		caption(3, tapJump, true)
+		caption(4, jumpAgain, true)
+		tick = 4 * captionFrames
 	}
 	for ; tick < pickupTicks; tick++ {
 		if tick < 32 && tick&1 == 0 {
@@ -748,6 +784,7 @@ func showPickup(item uint8) {
 // Reopen the path to the hen in the visible orchard. Redraw just the
 // crossing and the columns with branches, without blanking the display.
 func resumeTreetop() {
+	clearDialogue()
 	musicFrame()
 	// Hide the rope and glints without leaving a list terminator in the
 	// offscreen berry slots. The hen occupies slots 9–12 after the fight.
@@ -764,7 +801,6 @@ func resumeTreetop() {
 		putColumn()
 	}
 	draw()
-	liveCaption(1, feed)
 	latchButtons()
 }
 
