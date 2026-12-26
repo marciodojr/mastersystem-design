@@ -8,6 +8,12 @@ The example runs from the prologue to the reunion. Milestones 147–152 have scr
 
 These results cover the [animated animals](../games/bernadete/art/README.md) and [three-hit bosses](../games/bernadete/game-design.md#bosses-and-rewards). The sections on the [first cartridge](#cartridge-and-opening) and [music](#music-and-pickup-playback) below preserve the measurements and shorter routes from earlier builds.
 
+### Cage Keeper artwork
+
+The [masked burglar](../games/bernadete/art/README.md#keeper-walk) replaces the previous keeper in the example and shared Tile Set. Compared with `93695cbf83a199bf2323fffea183b8b5767f36c402be818564837b7f631881c7`, all 174 changed cartridge bytes fall in patterns 44–47 and 75–76. Two clean Go 1.27.4 CLI builds produced the same 262,144-byte image with checksum `28ec` and SHA-256 `ba56bdf5952c73cd81fd8b203269cc8e05f1fc03b00edc6054cdfd40dc6d90c0`.
+
+The `arena`, `miss` and `boots` tests passed in SMS Engine. Using the first 5,565 frames of the [direct route](#reproduce-the-two-scoring-routes) with the [jump camera settings](#jump-camera), Genesis Plus GX showed both walk poses, the dialogue, the charges, the opening and the fall. After palette normalization, 72 of 256 sampled frames matched SMS Engine directly and 184 matched one frame later. The title matched across reset.
+
 ### Jump camera
 
 The [camera](../../romkit/examples/bernadete/cmd/camera.go) follows jumps from the ground, branches and chimney planks. It moves in eight-pixel steps with a maximum lift of 24 pixels. The [renderer](../../romkit/examples/bernadete/cmd/video.go) moves the scenery and sprites together. The [Go ROM kit](../rom-development/20-go-rom-contract.md) moves the two status rows around the 28-row name table during vertical blank. The arena stays within its horizontal boundaries.

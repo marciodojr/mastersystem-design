@@ -40,6 +40,10 @@ Select **Beetle patrol** in **Sprites → Animations** to see the red shell and 
 
 ## Keeper walk
 
+![The masked burglar swings his arms and strides with a gold sack over his shoulder.](keeper.gif)
+
+The Cage Keeper wears a navy knit cap, black eye mask, striped shirt and gloves. His gold sack sits on the right so his head stays easy to spot during a seated attack.
+
 Choose **Keeper walk** in **Sprites → Animations** to preview his approach. **Keeper** uses patterns 44–47. **Keeper step** keeps his hat and face and swaps the lower half for patterns 75–76. The game alternates the poses every 12 ticks and lifts him one pixel on the stride.
 
 ## Leaves and rope
