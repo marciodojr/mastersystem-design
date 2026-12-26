@@ -98,6 +98,20 @@ func TestUsageReportsRAMSeparately(t *testing.T) {
 	}
 }
 
+func TestScrollHeaderStackBudget(t *testing.T) {
+	path := sourceFile(t, `import "github.com/marciodojr/mastersystem-design/romkit/sms"
+func main() { sms.ScrollHeader(0, 27) }`)
+	_, usage, err := CompileWithUsage([]string{path})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Main and ScrollHeader save IX and a return address each. Include
+	// both arguments, the three-row buffer, and NMI headroom.
+	if want := 8 + 4 + 192 + 2; usage.StackBudgetBytes != want {
+		t.Fatalf("scroll stack budget = %d, want %d", usage.StackBudgetBytes, want)
+	}
+}
+
 func TestCompactGlobalInitializers(t *testing.T) {
 	image, err := Compile([]string{sourceFile(t, "var table = [3]uint16{255, 0, 256}; var ready = true; func main() {}")})
 	if err != nil {

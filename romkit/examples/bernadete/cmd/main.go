@@ -438,6 +438,7 @@ func move(jump, left, right bool) {
 	}
 	if jump && !heldJump && !dropping && recovery <= recoveryTicks-recoilTicks {
 		if rise == 0 && height == support {
+			launch = height
 			rise = jumpRiseTicks
 			fall = 0
 			canDouble = hasBoots
@@ -769,7 +770,7 @@ func reward() {
 		scene()
 		return
 	}
-	// Leave the camera locked and the player in control until pickup.
+	// Keep the arena in view and the player in control until pickup.
 	exitTick = 0
 	exitY = ground - targetHeight()
 	if phase == yard {

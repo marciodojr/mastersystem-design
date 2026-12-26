@@ -5,7 +5,8 @@
     "cmd/main.go",
     "cmd/video.go",
     "cmd/story.go",
-    "cmd/roof.go"
+    "cmd/roof.go",
+    "cmd/camera.go"
   ],
   "name": "Bernadete's Adventures",
   "assets": [

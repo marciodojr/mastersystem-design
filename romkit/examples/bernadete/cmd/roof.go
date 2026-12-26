@@ -109,7 +109,7 @@ func plunge() {
 var tower bool
 var rung, reached uint8
 var plankLeft = [11]uint8{104, 160, 112, 56, 104, 160, 112, 64, 112, 160, 104}
-var plankRight = [11]uint8{152, 200, 144, 88, 152, 192, 152, 88, 144, 200, 152}
+var plankWidth = [11]uint8{6, 5, 4, 4, 6, 4, 5, 3, 4, 5, 6} // In tiles.
 
 func enterTower() {
 	tower = true
@@ -127,7 +127,11 @@ func enterTower() {
 }
 
 func overPlank(i uint8) bool {
-	return x >= uint16(plankLeft[i]) && x < uint16(plankRight[i])
+	// Convert tiles to pixels by doubling three times in the ROM subset.
+	width := plankWidth[i]
+	width = width + width
+	width = width + width
+	return x >= uint16(plankLeft[i]) && x < uint16(plankLeft[i]+width+width)
 }
 
 func stepHeight() uint8 {
@@ -231,19 +235,20 @@ func summit(show bool) {
 	}
 }
 
-// Give each six-sprite plank its own VBlank on a camera move. The
-// hardware retains the positions between moves, even during a jump.
+// When the visible rungs change, rebuild a whole plank per VBlank.
+// Jump tracking only moves the Y coordinates of its active slots.
 func plank(slot, i, y uint8) {
 	left := plankLeft[i]
-	right := plankRight[i]
+	count := plankWidth[i]
 	if i == 0 {
-		right = left
+		count = 0
 	}
 	end := slot + 6
 	musicFrame()
 	for slot < end {
-		if y <= 184 && left < right {
+		if y <= 184 && count > 0 {
 			sms.SetSprite(slot, left, y, plankPattern)
+			count--
 		} else {
 			sms.HideSprite(slot)
 		}
@@ -265,19 +270,30 @@ func scrollTower(py, pose, shift uint8) {
 	plank(20, rung, ground+shift)
 }
 
-func drawTower(px, py, pose uint8) {
+func drawTower(px, py, pose uint8, panning bool) {
 	animationTicks++
-	musicFrame()
-	drawPlayer(px, py, pose)
-	if reached == 10 {
-		sms.SetBackgroundTile(1, 25, digit+1)
-		sms.SetBackgroundTile(1, 26, digit)
+	middle := ground - stepHeight() + lift
+	topWidth := plankWidth[rung+2]
+	midWidth := plankWidth[rung+1]
+	baseWidth := plankWidth[rung]
+	cameraFrame()
+	sms.StepAudio()
+	if panning {
+		sms.SetSpriteRowY(8, topWidth, 72+lift)
+		sms.SetSpriteRowY(14, midWidth, middle)
+		if rung > 0 {
+			sms.SetSpriteRowY(20, baseWidth, ground+lift)
+		}
+	} else if reached == 10 {
+		sms.SetNameTile(hintRow, 25, digit+1)
+		sms.SetNameTile(hintRow, 26, digit)
 	} else {
-		sms.SetBackgroundTile(1, 25, digit)
-		sms.SetBackgroundTile(1, 26, digit+uint16(reached))
+		sms.SetNameTile(hintRow, 25, digit)
+		sms.SetNameTile(hintRow, 26, digit+uint16(reached))
 	}
+	drawPlayer(px, py, pose)
 	if rung == 8 {
-		drawAnimal(4, 132, 56, roofCat, animationTicks)
+		drawAnimal(4, 132, 56+lift, roofCat, animationTicks)
 	} else {
 		hideActor(4)
 	}

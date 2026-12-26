@@ -51,6 +51,20 @@ func WaitVBlank() { targetOnly() }
 // backdrop. Call during VBlank after FillScreen. Sprites use screen coordinates.
 func SetHorizontalScroll(pixels uint8, lockTop, maskLeft bool) { targetOnly() }
 
+// SetVerticalScroll sets the first background scanline shown at the top of
+// the screen. The Mode 4 name table wraps after 224 lines.
+func SetVerticalScroll(pixels uint8) { targetOnly() }
+
+// ScrollHeader waits for VBlank and moves the top two rows to an adjacent
+// name-table row (0..27, wrapping). It sets vertical scroll to the new row
+// and extends the first row of scenery into any newly exposed space.
+// Call in place of WaitVBlank.
+func ScrollHeader(from, to uint8) { targetOnly() }
+
+// SetNameTile writes a pattern anywhere in the 28 × 32 Mode 4 name table,
+// including the four rows outside an unscrolled screen.
+func SetNameTile(row, column uint8, pattern uint16) { targetOnly() }
+
 // UploadTile copies a pattern from tiles into a Mode 4 pattern slot.
 func UploadTile(destination uint16, tiles Tiles, index uint16) { targetOnly() }
 
@@ -82,6 +96,10 @@ func UploadSpritePalette(palette Palette) { targetOnly() }
 
 // SetSprite writes one 8×8 sprite at a pixel coordinate. Slots range from 0 to 63.
 func SetSprite(slot, x, y, pattern uint8) { targetOnly() }
+
+// SetSpriteRowY moves count consecutive sprites to the same screen Y.
+// The range must be nonempty and lie within slots 0..63.
+func SetSpriteRowY(first, count, y uint8) { targetOnly() }
 
 // HideSprite moves the sprite offscreen without ending the list.
 func HideSprite(slot uint8) { targetOnly() }

@@ -192,6 +192,8 @@ func compile(paths []string, assets []Asset, usage *Usage, banks *bankLayout) ([
 	}
 	for _, operation := range operations {
 		if operation.symbol.Name() == "FillScreen" || used[operation.symbol] {
+			// Only linked operations contribute temporary storage to the stack budget.
+			c.order = append(c.order, operation.frame)
 			c.bind(operation.frame.label)
 			operation.emit()
 		}

@@ -57,25 +57,25 @@ const (
 func score() {
 	for i := uint8(0); i < fullHearts; i++ {
 		if i < hearts {
-			sms.SetBackgroundTile(0, 6+i, heart)
+			sms.SetNameTile(scoreRow, 6+i, heart)
 		} else {
-			sms.SetBackgroundTile(0, 6+i, 80)
+			sms.SetNameTile(scoreRow, 6+i, 80)
 		}
 	}
 	if lifeItem {
-		sms.SetBackgroundTile(0, 28, 91) // Plus by the life count.
+		sms.SetNameTile(scoreRow, 28, 91) // Plus by the life count.
 	} else {
-		sms.SetBackgroundTile(0, 28, 80)
+		sms.SetNameTile(scoreRow, 28, 80)
 	}
 
-	sms.SetBackgroundTile(0, 16, digit+uint16(thousands))
-	sms.SetBackgroundTile(0, 17, digit+uint16(hundreds))
+	sms.SetNameTile(scoreRow, 16, digit+uint16(thousands))
+	sms.SetNameTile(scoreRow, 17, digit+uint16(hundreds))
 	if lives == 10 {
-		sms.SetBackgroundTile(0, 29, digit+1)
-		sms.SetBackgroundTile(0, 30, digit)
+		sms.SetNameTile(scoreRow, 29, digit+1)
+		sms.SetNameTile(scoreRow, 30, digit)
 	} else {
-		sms.SetBackgroundTile(0, 29, digit)
-		sms.SetBackgroundTile(0, 30, digit+uint16(lives))
+		sms.SetNameTile(scoreRow, 29, digit)
+		sms.SetNameTile(scoreRow, 30, digit+uint16(lives))
 	}
 }
 
@@ -127,7 +127,9 @@ func status(offset uint16) {
 // Write seven cells per VBlank with the display on.
 func caption(row uint8, offset uint16, live bool) {
 	textColumn = 2
-	if live && row >= mapBorderRow {
+	if row == 1 {
+		row = hintRow
+	} else if live && row >= mapBorderRow {
 		textColumn = dialogueColumn()
 	}
 	for textFrame = 0; textFrame < captionFrames; textFrame++ {
@@ -135,7 +137,7 @@ func caption(row uint8, offset uint16, live bool) {
 			musicFrame()
 		}
 		for textCell = 0; textCell < 28/captionFrames; textCell++ {
-			sms.SetBackgroundTile(row, textColumn, 48+uint16(captions[offset]))
+			sms.SetNameTile(row, textColumn, 48+uint16(captions[offset]))
 			offset++
 			textColumn = (textColumn + 1) & 31
 		}
@@ -153,6 +155,11 @@ func backdrop() {
 	musicFrame()
 	sms.SetSpriteCount(0)
 	sms.SetHorizontalScroll(0, true, true)
+	sms.SetVerticalScroll(0)
+	launch = height
+	lift = 0
+	scoreRow = 0
+	hintRow = 1
 	if phase < yard {
 		sms.StageTilemap(Garden)
 	} else if phase < loadingDock {
@@ -179,8 +186,8 @@ func backdrop() {
 		n = n - 3
 		part++
 	}
-	sms.SetBackgroundTile(0, 2, digit+part)
-	sms.SetBackgroundTile(0, 4, digit+1+uint16(n))
+	sms.SetNameTile(scoreRow, 2, digit+part)
+	sms.SetNameTile(scoreRow, 4, digit+1+uint16(n))
 }
 
 // Wrap the world positions into the background's 32 tile columns.
@@ -284,8 +291,8 @@ func panel(a, b, c uint16, icon uint8) {
 		musicFrame()
 		sms.StageTilemap(Garden)
 		score()
-		sms.SetBackgroundTile(0, 2, digit+3)
-		sms.SetBackgroundTile(0, 4, digit+3)
+		sms.SetNameTile(scoreRow, 2, digit+3)
+		sms.SetNameTile(scoreRow, 4, digit+3)
 	}
 	fillRows(3, 11, borderTile, false)
 	fillRows(4, 6, 139, false)
@@ -366,7 +373,7 @@ func hideActor(slot uint8) {
 func drawPlayer(px, py, pose uint8) {
 	// Only rewrite the lost heart on the damage frame.
 	if recovery == recoveryTicks {
-		sms.SetBackgroundTile(0, 6+hearts, 80)
+		sms.SetNameTile(scoreRow, 6+hearts, 80)
 	}
 	if recovery&4 != 0 {
 		hideActor(0)
@@ -449,14 +456,16 @@ func drawBossExit(px, py, pose uint8) {
 	advancePickups()
 	animationTicks++
 	top := ground - landHeight(uint8(prizeX&255)) - 8 - pickupLift[pickupStep]
-	sms.WaitVBlank()
+	top = top + lift
+	cameraFrame()
 	drawPlayer(px, py, pose)
-	if exitY < 184 {
-		actor(4, uint8(attackX-camera)-8, exitY, exitPose)
-	} else if exitY < 192 {
+	y := exitY + lift
+	if y < 184 {
+		actor(4, uint8(attackX-camera)-8, y, exitPose)
+	} else if y < 192 {
 		// The lower tiles are already offscreen. Sprite Y must be below 192.
-		sms.SetSprite(4, prizeCenter-8, exitY, exitPose)
-		sms.SetSprite(5, prizeCenter, exitY, exitPose+1)
+		sms.SetSprite(4, prizeCenter-8, y, exitPose)
+		sms.SetSprite(5, prizeCenter, y, exitPose+1)
 		sms.HideSprite(6)
 		sms.HideSprite(7)
 	} else {
@@ -574,7 +583,7 @@ func clearDialogue(top, bottom uint8) {
 	}
 }
 
-// The arena has a fixed camera and its own sprite list. During a
+// The arena has fixed horizontal bounds and its own sprite list. During a
 // counterattack the breath puff gives way to a short burst of sparks.
 func drawBoss(px, py, pose uint8) {
 	if hits == 3 && impact == 0 {
@@ -605,10 +614,12 @@ func drawBoss(px, py, pose uint8) {
 	if impact > 0 && impact < 18 {
 		top = top + 2
 	}
-	sms.WaitVBlank()
-	// Only rewrite the counter on contact. The camera stays locked.
+	top = top + lift
+	puffY = puffY + lift
+	cameraFrame()
+	// Only rewrite the counter on contact.
 	if impact == 18 {
-		sms.SetBackgroundTile(1, 27, digit+uint16(hits))
+		sms.SetNameTile(hintRow, 27, digit+uint16(hits))
 	}
 	drawPlayer(px, py, pose)
 	if phase != sortingFloor && (impact&4 != 0 || stagger&4 != 0) {
@@ -630,11 +641,11 @@ func drawBoss(px, py, pose uint8) {
 		if leafX&32 != 0 {
 			frame = leaves + 2
 		}
-		sms.SetSprite(8, pxLeaf, leafTop, frame)
-		sms.SetSprite(9, pxLeaf+8, leafTop, frame+1)
+		sms.SetSprite(8, pxLeaf, leafTop+lift, frame)
+		sms.SetSprite(9, pxLeaf+8, leafTop+lift, frame+1)
 		sms.SetSpriteCount(10)
 	} else if foe == crate {
-		actor(8, 160, 120, machine)
+		actor(8, 160, 120+lift, machine)
 		sms.SetSpriteCount(12)
 	} else {
 		sms.SetSpriteCount(8)
@@ -651,9 +662,18 @@ func bothRows() bool {
 
 func draw() {
 	px := uint8(x-camera) - 8
-	py := ground - 16 - height
+	support := floorHeight()
+	oldLift := lift
+	if !fighting && !tower {
+		prepareColumn()
+	}
+	// Leave a full VBlank for columns with several bricks or roof tiles.
+	if phase != rooftop || tower || updateRow == 0 {
+		followJump(support)
+	}
+	py := ground - 16 - height + lift
 	pose := uint8(0)
-	if height != floorHeight() {
+	if height != support {
 		pose = 8
 	} else if walking && x&8 != 0 {
 		pose = 4
@@ -673,14 +693,13 @@ func draw() {
 		return
 	}
 	if tower {
-		drawTower(px, py, pose)
+		drawTower(px, py, pose, oldLift != lift)
 		return
 	}
-	prepareColumn()
 	animationTicks++
 	obj := animal(target[phase], animationTicks)
 	at := uint16(672)
-	top := ground - 16 - ledge[phase]
+	top := ground + lift - 16 - ledge[phase]
 	if sensor && !invisible {
 		obj = sensorLight
 		at = 632
@@ -710,8 +729,8 @@ func draw() {
 	b0 := project(b - 8)
 	b1 := project(b)
 	b2 := project(b + 8)
-	berryY := ground - berryHeight(0)
-	middleY := ground - berryHeight(1)
+	berryY := ground + lift - berryHeight(0)
+	middleY := ground + lift - berryHeight(1)
 	hazard := uint8(spike)
 	if phase >= farm {
 		hazard = bramble
@@ -719,7 +738,9 @@ func draw() {
 	if phase >= loadingDock {
 		hazard = gear
 	}
-	sms.WaitVBlank()
+	thornY := ground + lift - 6
+	beetleY := ground + lift - beetleHeight
+	cameraFrame()
 	sms.SetHorizontalScroll(0-uint8(camera), true, true)
 	putColumn()
 	drawPlayer(px, py, pose)
@@ -735,21 +756,21 @@ func draw() {
 	if camera >= 184 {
 		sms.SetSprite(6, lastFruit, berryY, strawberry)
 	}
-	sms.SetSprite(7, left, ground-beetleHeight, wings)
-	sms.SetSprite(8, right, ground-beetleHeight, wings+1)
+	sms.SetSprite(7, left, beetleY, wings)
+	sms.SetSprite(8, right, beetleY, wings+1)
 	// The rescue target only appears after the fight.
 	if phase == rooftop || (phase == loadingDock && dx < 256) {
 		sms.SetSpriteCount(9)
 	} else if approaching || dx >= 256 {
 		// Sink the bottom two rows into the turf. The six tips and
 		// Bernadete's boots fit the eight sprites allowed on a line.
-		sms.SetSprite(9, a0, ground-6, hazard)
-		sms.SetSprite(10, a1, ground-6, hazard)
-		sms.SetSprite(11, a2, ground-6, hazard)
+		sms.SetSprite(9, a0, thornY, hazard)
+		sms.SetSprite(10, a1, thornY, hazard)
+		sms.SetSprite(11, a2, thornY, hazard)
 		if twoRows {
-			sms.SetSprite(12, b0, ground-6, hazard)
-			sms.SetSprite(13, b1, ground-6, hazard)
-			sms.SetSprite(14, b2, ground-6, hazard)
+			sms.SetSprite(12, b0, thornY, hazard)
+			sms.SetSprite(13, b1, thornY, hazard)
+			sms.SetSprite(14, b2, thornY, hazard)
 			sms.SetSpriteCount(15)
 		} else {
 			sms.SetSpriteCount(12)
@@ -768,7 +789,7 @@ func draw() {
 // Bernadete and alternate the glints while the fanfare plays.
 func showPickup(item uint8) {
 	px := uint8(x-camera) - 4
-	py := ground - height - 24
+	py := ground + lift - height - 24
 	sms.PlayCue(FoundIt)
 	glint := uint8(10)
 	tick := uint16(0)

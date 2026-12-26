@@ -44,9 +44,9 @@ func TestBernadete(t *testing.T) {
 	if len(rom) != 256*1024 || !bytes.Equal(rom, build()) {
 		t.Fatal("expected identical 256 KiB cartridges")
 	}
-	for _, route := range []string{"retry", "patrol", "water", "pickups", "miss", "arena", "boots", "wind", "roof", "direct", "berries"} {
+	for _, route := range []string{"retry", "camera", "patrol", "water", "pickups", "miss", "arena", "boots", "wind", "roof", "direct", "berries"} {
 		t.Run(route, func(t *testing.T) {
-			if testing.Short() && route != "retry" {
+			if testing.Short() && route != "retry" && route != "camera" {
 				t.Skip("full game replay")
 			}
 			m, err := emulator.NewROMMachine(emulator.DefaultConfig(), rom)
@@ -197,6 +197,27 @@ func TestBernadete(t *testing.T) {
 			}
 			text(1, 2, "BANDAGES")
 			score(0, 3)
+			if route == "camera" {
+				// Jump in place. Compare the entire status bar and a strip of
+				// scenery, then check a ground sprite against the same offset.
+				const stride = 256 * 3
+				header := bytes.Clone(m.CompletedFrame().Pixels[:16*stride])
+				hold(input.Button1, 1)
+				for _, sample := range []struct{ frames, lift int }{{7, 8}, {9, 16}, {9, 8}, {10, 0}} {
+					wait(sample.frames)
+					pixels := m.CompletedFrame().Pixels
+					if !bytes.Equal(pixels[:16*stride], header) {
+						t.Fatalf("jump moved the HUD at frame %d", m.FrameNumber())
+					}
+					top := (56 + sample.lift) * stride
+					if !bytes.Equal(pixels[top:top+len(rooftops)], rooftops) {
+						t.Fatalf("expected garden offset %d at frame %d", sample.lift, m.FrameNumber())
+					}
+					pose(65, 164, 154+sample.lift)
+				}
+				pose(0, 16, 144)
+				return
+			}
 			if route == "pickups" {
 				floating(64, 92, 120-16)
 			}
@@ -492,7 +513,17 @@ func TestBernadete(t *testing.T) {
 								walk(x - 30)
 							}
 						}
-						cross(to, 82)
+						if i == 1 {
+							// At the crest the planks move down three tiles on
+							// screen while the counter stays in the header.
+							cross(to, 5)
+							pose(86, 112, 72+24)
+							pose(86, 160, 128+24)
+							text(1, 25, "01/10")
+							wait(77)
+						} else {
+							cross(to, 82)
+						}
 						text(1, 25, fmt.Sprintf("%02d/10", i+1))
 						y := 112
 						if i%2 == 1 {
@@ -629,7 +660,7 @@ func TestBernadete(t *testing.T) {
 							wait(1)
 							hold(input.ButtonLeft, 8)
 							hearts(2)
-							pose(20, 108, 126)
+							pose(20, 108, 126+8)
 							hold(input.ButtonLeft, 90)
 							wait(15)
 							pose(12, 8, 144)
@@ -644,35 +675,35 @@ func TestBernadete(t *testing.T) {
 						walk(552)
 						hold(input.Button1, 1)
 						walk(600)
-						checkKeeper := func(after, center, height int) {
+						checkKeeper := func(after, center, height, lift int) {
 							t.Helper()
 							wait(after)
 							// The keeper follows the same slope as Bernadete.
 							height += max(0, min(16, center-120, 168-center))
-							pose(44, center-8, 144-height)
+							pose(44, center-8, 144-height+lift)
 							text(1, 27, "0/3")
 						}
 						// Check the midpoint and the very next frame so
 						// a four-pixel step every other frame cannot pass.
-						checkKeeper(17, 128, 0)
-						checkKeeper(1, 126, 0)
-						checkKeeper(55, 16, 0)
+						checkKeeper(17, 128, 0, 0)
+						checkKeeper(1, 126, 0, 0)
+						checkKeeper(55, 16, 0, 0)
 						pose(0, 160, 112)
-						checkKeeper(28, 72, 32)
-						checkKeeper(12, 96, 24)
-						checkKeeper(30, 156, 60)
-						checkKeeper(42, 240, 0)
-						checkKeeper(56, 128, 0)
-						checkKeeper(28, 72, 32)
-						checkKeeper(28, 16, 0)
-						checkKeeper(112, 240, 0)
+						checkKeeper(28, 72, 32, 0)
+						checkKeeper(12, 96, 24, 0)
+						checkKeeper(30, 156, 60, 0)
+						checkKeeper(42, 240, 0, 0)
+						checkKeeper(56, 128, 0, 0)
+						checkKeeper(28, 72, 32, 0)
+						checkKeeper(28, 16, 0, 0)
+						checkKeeper(112, 240, 0, 0)
 						wait(20)
 						hold(input.Button1, 1)
-						checkKeeper(7, 184, 32)
-						checkKeeper(12, 160, 24)
-						checkKeeper(30, 100, 60)
-						checkKeeper(42, 16, 0)
-						checkKeeper(112, 240, 1) // First breath.
+						checkKeeper(7, 184, 32, 8)
+						checkKeeper(12, 160, 24, 16)
+						checkKeeper(30, 100, 60, 0)
+						checkKeeper(42, 16, 0, 0)
+						checkKeeper(112, 240, 1, 0) // First breath.
 						pose(248, 232, 123)
 						wait(19)
 						hearts(3)
@@ -717,7 +748,7 @@ func TestBernadete(t *testing.T) {
 							leap()
 							leap()
 							act(2)
-							pose(252, 104, 66)
+							pose(252, 104, 66+24)
 							wait(15)
 							hearts(2)
 							text(1, 27, "0/3")
@@ -760,7 +791,7 @@ func TestBernadete(t *testing.T) {
 								wait(delay - 8)
 								hold(input.Button1, 1)
 								wait(36 - delay - 1)
-								pose(212, left+direction*144, 140)
+								pose(212, left+direction*144, 140+16)
 								text(1, 27, fmt.Sprintf("%d/3", hit-1))
 								if turn < 5 {
 									wait(112 - 36)
@@ -781,7 +812,7 @@ func TestBernadete(t *testing.T) {
 						text(1, 27, fmt.Sprintf("%d/3", hit-1))
 						leap()
 						act(2)
-						pose(252, x-432-8, 106)
+						pose(252, x-432-8, 106+16)
 						text(1, 27, fmt.Sprintf("%d/3", hit-1))
 						wait(12)
 						text(1, 27, fmt.Sprintf("%d/3", hit))
@@ -794,11 +825,11 @@ func TestBernadete(t *testing.T) {
 						switch phase {
 						case 2:
 							wait(2)
-							if bernadetePose(m, workspace, 44, 232, 146) {
+							if bernadetePose(m, workspace, 44, 232, 146+8) {
 								t.Fatal("keeper did not blink on impact")
 							}
 							wait(4)
-							pose(44, 232, 146)
+							pose(44, 232, 146+8)
 							act(15) // A second press on the bounce cannot score.
 							hold(input.Button1, 1)
 							walk(600)
@@ -1120,7 +1151,7 @@ func TestBernadete(t *testing.T) {
 func bernadetePose(m *emulator.Machine, workspace testWorkspace, first, left, top int) bool {
 	frame := m.CompletedFrame()
 	width, height := 16, 16
-	if first >= 64 && first < 80 {
+	if first >= 64 && first < 80 || first == 86 {
 		width, height = 8, 8
 	} else if first >= 210 && first < 216 {
 		height = 8

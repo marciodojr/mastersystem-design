@@ -8,6 +8,25 @@ The example runs from the prologue to the reunion. Milestones 147–152 have scr
 
 These results cover the [animated animals](../games/bernadete/art/README.md) and [three-hit bosses](../games/bernadete/game-design.md#bosses-and-rewards). The sections on the [first cartridge](#cartridge-and-opening) and [music](#music-and-pickup-playback) below preserve the measurements and shorter routes from earlier builds.
 
+### Jump camera
+
+The [camera](../../romkit/examples/bernadete/cmd/camera.go) follows jumps from the ground, branches and chimney planks. It moves in eight-pixel steps with a maximum lift of 24 pixels. The [renderer](../../romkit/examples/bernadete/cmd/video.go) moves the scenery and sprites together. The [Go ROM kit](../rom-development/20-go-rom-contract.md) moves the two status rows around the 28-row name table during vertical blank. The arena stays within its horizontal boundaries.
+
+The camera changes on top of `5295838b44a4bb10e8db77762c9c3bbd6463b7ed46069a4336781d9a81b9f234` produced identical 262,144-byte cartridges in two clean CLI builds and Build & Play under Linux Xvfb with `EGL_PLATFORM=x11`. Go 1.27.4 reported 28,752 bytes of code, 810 resident asset bytes, a 30-byte directory, 3,160 fixed bytes free, 4,090 bytes of static RAM and a 360-byte stack budget. The kit checksum is `28ec` and SHA-256 is `c5e9fa5de670753fa882a5d389963805ff532f8d85dff1a755dd8b9b8fded681`.
+
+The stationary jump in `TestBernadete/camera` checked offsets of 8, 16, 8 and 0 pixels against the garden skyline and a spike. All pixels of the two status rows stayed fixed. The [direct replay](#reproduce-the-two-scoring-routes) also covers the following views.
+
+| Frames | What to look for |
+|---|---|
+| 338, 345, 354, 362 | The garden moves vertically as horizontal scrolling starts. Bernadete lands on the first platform. |
+| 2,986, 2,998, 3,265, 8,994 | The keeper, the seated attack and the wind’s leaves follow the ground. The boss counter stays at the top. |
+| 12,376–12,429 | The double jump clears the wide gap. The roof returns to its original height. |
+| 12,542, 12,658, 13,494 | The planks and chimney move together, including the jump to the kitten. |
+
+Both scoring routes reached the reunion at the same frames and scores as the [roof build](#warehouse-roof). The roof retry route passed both falls. The last display-enabled video writes on the direct, all-berries and roof retry routes were 15,246, 15,239 and 15,246 T-states into the 15,732-T-state NTSC blanking interval. These measurements cover scripted input.
+
+Genesis Plus GX v1.7.4 20221128 used the US NTSC Master System II profile with BIOS and overscan off. The title matched before and after reset. After palette normalization, 125 of 309 captures matched SMS Engine on the same frame and 176 matched one frame later. The eight differences were blank [orchard transfers](#orchard-exit) at frames 7,197–7,200 and 8,037–8,040. Physical hardware remains untested.
+
 ### Warehouse roof
 
 With the roof changes on top of `b71a1ae17a460115dec54f78618c5665230b016ca00665195e267db919cbaaf3`, the rope reaches a stair landing in 3–1. The first cat waits on the tenth platform in 3–2. The other waits behind the sorter in 3–3. The [climb](../../romkit/examples/bernadete/cmd/roof.go) updates one row of plank sprites per vertical blank when the camera moves.
@@ -445,7 +464,7 @@ go test -count=1 -v ./internal/romkit/rombuild -run '^TestBernadete$' > "$work/r
 check=.agents/skills/validate-rom/scripts/check.py
 direct=$(sed -n 's/^.*score 4500, route //p' "$work/routes.log")
 berries=$(sed -n 's/^.*score 7200, route //p' "$work/routes.log")
-python3 "$check" --banked --expect-kib 256 "$work/game.sms" --out "$work/direct" --route "$direct" --capture 100 135 167 185 191 220 232 262 288 302 310 338 352 401 419 476 556 614 632 850 1114 1983 2392 2436 2478 2520 4885 4918 4954 4973 5068 5335 5463 5488 5513 5527 5543 5561 5594 5615 5644 5656 5686 5695 5712 5811 7195 7196 7197 7198 7199 7200 7201 7202 7228 7246 7637 7681 7723 7765 7866 7874 7978 7986 8426 8482 8580 8688 8787 9447 10314 10355 10385 10487 10613 10646 10901 10958 10974 10987 11003 11065 11130 11145 11167 11183 11200 11204 11236 11261 11288 11304 11320 11356 11368 11374 11403 11415 11445 11471 11511 11929 11995 12021 12038 12070 12095 12120 12124 12149 12181 12204 12224 12248 12293 12297 12305 12362 12376 12412 12442 12449 12495 12526 12628 12735 12837 12944 13046 13153 13255 13362 13464 13498 13571 13597 13613 13650 14059 14103 14145 14187 15242
+python3 "$check" --banked --expect-kib 256 "$work/game.sms" --out "$work/direct" --route "$direct" --capture 100 135 167 185 191 220 232 262 288 302 310 338 345 352 354 362 401 419 476 556 614 632 850 1114 1983 2392 2436 2478 2520 2986 2998 3265 4885 4918 4954 4973 5068 5335 5463 5488 5513 5527 5543 5561 5594 5615 5644 5656 5686 5695 5712 5811 7195 7196 7197 7198 7199 7200 7201 7202 7228 7246 7637 7681 7723 7765 7866 7874 7978 7986 8426 8482 8580 8688 8787 8994 9447 10314 10355 10385 10487 10613 10646 10901 10958 10974 10987 11003 11065 11130 11145 11167 11183 11200 11204 11236 11261 11288 11304 11320 11356 11368 11374 11403 11415 11445 11471 11511 11929 11995 12021 12038 12070 12095 12120 12124 12149 12181 12204 12224 12248 12293 12297 12305 12362 12376 12383 12392 12402 12412 12420 12429 12442 12449 12495 12526 12542 12628 12658 12735 12837 12944 13046 13153 13255 13362 13464 13494 13498 13571 13597 13613 13650 14059 14103 14145 14187 15242
 python3 "$check" --banked --expect-kib 256 "$work/game.sms" --out "$work/berries" --route "$berries" --capture 100 135 167 185 191 220 232 262 288 302 310 394 408 475 485 532 697 744 1282 2319 2896 2940 2982 3024 5389 5422 5477 5572 5967 6031 6047 6065 6098 6119 6148 6160 6190 6199 6216 8035 8036 8037 8038 8039 8040 8041 8042 8068 8086 8645 8689 8731 8773 8874 8882 8986 8994 9434 9490 9588 10455 11322 11363 11393 11495 11621 11654 11909 11966 11982 11995 12011 12073 12138 12153 12175 12191 12208 12212 12244 12269 12296 12312 12328 12364 12376 12382 12411 12423 12453 12479 12519 13105 13171 13197 13214 13246 13271 13296 13300 13325 13357 13413 13436 13456 13480 13525 13529 13585 13593 13650 13664 13700 13730 13737 13783 13839 13870 13972 14079 14181 14288 14390 14497 14599 14706 14808 14842 14915 14941 14957 14994 15571 15615 15657 15699 16754
 roof=$(sed -n 's/^.*roof retry at frame [0-9]*, route //p' "$work/routes.log")
 python3 "$check" --banked --expect-kib 256 "$work/game.sms" --out "$work/roof" --route "$roof" --capture 12120 12155 12240 12279 12320 12432 12462 12570 12690 12750 12764 12840 12918 12955

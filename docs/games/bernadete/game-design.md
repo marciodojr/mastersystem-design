@@ -30,6 +30,8 @@ Each part has three scrolling phases. The third ends in a boss encounter and a h
 
 ## Terrain
 
+The camera follows Bernadete up as she jumps and back down as she lands. It measures the jump from the takeoff point, so jumping from a high branch still lifts the view. A full jump lifts the view by two tiles. A double jump can lift it by three. The landing area stays visible, and the score, hearts and objective stay in place.
+
 The eight ground-level phases each have two water crossings with a low and a high platform on the approach. Bernadete can walk beneath a platform, jump through it and land on it from above. A running jump from the bank clears the water, so the platform route is optional. The boss rooms stay dry and walkable from edge to edge.
 
 Bernadete follows the slopes as she walks. Grassy hills give way to metal ramps inside the warehouse. In phases 1–2 and 2–2 a boulder blocks the top of each slope. Jump onto it or clear it in one leap.
@@ -52,7 +54,7 @@ The end of each third phase doubles as the arena. The camera settles after the l
 
 Bernadete walks right as the keeper steps left, the wind floats closer or the sorter rolls toward her. Each moves two tiles over 48 frames. They stop to speak. Their lines appear above them while the boss theme plays. Release Button 2 and press it again to start combat. The first attack waits until the text clears.
 
-Each boss needs **three hits**. The camera stays still. Bernadete can walk from edge to edge in every arena. After the attack, a puff of breath with blue droplets bobs above the vulnerable target for 150 frames.
+Each boss needs **three hits**. The camera follows her jumps while keeping both sides of the arena in view. Bernadete can walk from edge to edge in every arena. After the attack, a puff of breath with blue droplets bobs above the vulnerable target for 150 frames.
 
 Press Button 2 in midair to stop rising and drop in a seated pose. A hit counts when Bernadete descends across the top edge of a vulnerable target, with her center within nine pixels of its center. The keeper and switch are 16 pixels tall. The keeper rises one pixel as he breathes. The resting cloud floats with its top 34 pixels above the ground. An ordinary landing, side contact or a grounded press leaves the counter unchanged.
 

@@ -32,11 +32,15 @@ func (c *compiler) sendVDPBytes(count byte) {
 }
 
 func (c *compiler) waitVBlank() {
+	c.pollVBlank()
+	c.emit(0xc9)
+}
+
+func (c *compiler) pollVBlank() {
 	loop := c.label()
 	c.bind(loop)
 	c.emit(0xdb, vdpControl, 0xe6, 0x80) // IN A,($BF); AND $80
 	c.branch(jumpZ, loop)
-	c.emit(0xc9)
 }
 
 func (c *compiler) setHorizontalScroll() {
@@ -154,12 +158,12 @@ func (c *compiler) setBackgroundColor() {
 	c.epilogue()
 }
 
-func (c *compiler) setBackgroundTile() {
+func (c *compiler) setBackgroundTile(rows int) {
 	c.prologue(0)
 	c.loadArgument(8)
 	c.word(loadDE, 448)
 	c.checkBelow()
-	c.nameTableOffset()
+	c.nameTableOffset(rows)
 	c.word(loadDE, 0x3800)
 	c.emit(0x19)
 	c.vramWriteAddress()
@@ -168,9 +172,9 @@ func (c *compiler) setBackgroundTile() {
 	c.epilogue()
 }
 
-func (c *compiler) nameTableOffset() {
+func (c *compiler) nameTableOffset(rows int) {
 	c.loadArgument(4)
-	c.word(loadDE, 24)
+	c.word(loadDE, rows)
 	c.checkBelow()
 	for range 6 {
 		c.emit(0x29)
@@ -193,7 +197,7 @@ func (c *compiler) lowerMapTile() {
 func (c *compiler) writeMapTile(lower bool) {
 	c.prologue(0)
 	c.selectAsset(8)
-	c.nameTableOffset()
+	c.nameTableOffset(24)
 	c.emit(pushHL)
 	c.word(loadDE, 0x3800)
 	c.emit(0x19)
@@ -215,26 +219,43 @@ func (c *compiler) writeMapTile(lower bool) {
 	c.epilogue()
 }
 
+func (c *compiler) checkByte(offset, limit byte) {
+	c.emit(0xdd, 0x7e, offset, 0xfe, limit) // LD A,(IX+n); CP limit
+	c.branch(jumpNC, c.trap)
+}
+
 func (c *compiler) setSprite() {
 	c.prologue(0)
-	c.loadArgument(8)
-	c.word(loadDE, 192)
-	c.checkBelow()
-	c.loadArgument(4)
-	c.word(loadDE, 64)
-	c.checkBelow()
-	c.emit(0x29)
-	c.word(loadDE, 0x3f80)
-	c.emit(0x19)
-	c.vramWriteAddress()
-	c.loadArgument(6)
-	c.emit(0x7d, 0xd3, vdpData)
-	c.loadArgument(10)
-	c.emit(0x7d, 0xd3, vdpData)
-	c.loadArgument(4)
-	c.spriteYAddress()
-	c.loadArgument(8)
-	c.emit(0x7d, 0x3d, 0xd3, vdpData) // The sprite table stores Y minus one.
+	// The entire attribute table fits on page $3F. Use byte arguments
+	// directly to leave room for scrolling and tile writes during VBlank.
+	c.checkByte(8, 192)
+	c.checkByte(4, 64)
+	c.emit(0x87, 0xf6, 0x80) // A = $80 + slot*2
+	c.spriteAddress()
+	c.emit(0xdd, 0x7e, 6, 0xd3, vdpData, 0xdd, 0x7e, 10, 0xd3, vdpData)
+	c.emit(0xdd, 0x7e, 4)
+	c.spriteAddress()
+	c.emit(0xdd, 0x7e, 8, 0x3d, 0xd3, vdpData) // The sprite table stores Y minus one.
+	c.epilogue()
+}
+
+func (c *compiler) spriteAddress() {
+	c.emit(0xd3, vdpControl, 0x3e, 0x7f, 0xd3, vdpControl)
+}
+
+func (c *compiler) setSpriteRowY() {
+	c.prologue(0)
+	c.checkByte(8, 192)
+	c.checkByte(6, 65)
+	c.emit(0xb7) // OR A
+	c.branch(jumpZ, c.trap)
+	c.emit(0x47) // LD B,A
+	c.checkByte(4, 64)
+	c.emit(0x80, 0xfe, 65) // first + count <= 64
+	c.branch(jumpNC, c.trap)
+	c.emit(0x90) // SUB B
+	c.spriteAddress()
+	c.emit(0xdd, 0x7e, 8, 0x3d, 0xd3, vdpData, 0x10, 0xfc) // OUT; DJNZ -4
 	c.epilogue()
 }
 

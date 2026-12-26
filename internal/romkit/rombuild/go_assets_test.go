@@ -43,6 +43,15 @@ func TestGoROMTileAndCoordinateBounds(t *testing.T) {
 		{"last visible cell and high tile index", "sms.UploadTile(447, Patterns, index); sms.SetBackgroundTile(23, 31, 447); return", true},
 		{"source out of range", "index++; sms.UploadTile(447, Patterns, index)", false},
 		{"destination overlaps name table", "sms.UploadTile(448, Patterns, index)", false},
+		{"last name-table row", "sms.UploadTile(1, Patterns, 1); sms.SetNameTile(27, 31, 1); sms.SetVerticalScroll(32); return", true},
+		{"name-table row out of range", "sms.SetNameTile(28, 0, 1)", false},
+		{"vertical offset out of range", "sms.SetVerticalScroll(224)", false},
+		{"header outside name table", "sms.ScrollHeader(27, 28)", false},
+		{"header skips a row", "sms.ScrollHeader(0, 2)", false},
+		{"empty sprite row", "sms.SetSpriteRowY(0, 0, 8)", false},
+		{"sprite row too long", "sms.SetSpriteRowY(0, 65, 8)", false},
+		{"sprite row outside table", "sms.SetSpriteRowY(63, 2, 8)", false},
+		{"sprite row below screen", "sms.SetSpriteRowY(1, 2, 192)", false},
 		{"row out of range", "sms.SetBackgroundTile(24, 0, 1)", false},
 		{"column out of range", "sms.SetBackgroundTile(0, 32, 1)", false},
 		{"pattern out of range", "sms.SetBackgroundTile(0, 0, 448)", false},
@@ -174,14 +183,29 @@ func main(){ _ = sms.`+name+` }
 	}
 }
 
-func TestGoHorizontalScroll(t *testing.T) {
+func scrollMachine(t *testing.T, source string) *emulator.Machine {
+	t.Helper()
 	dir := t.TempDir()
 	patterns := append(make([]byte, 32), bytes.Repeat([]byte{255, 0, 0, 0}, 8)...)
 	for name, data := range map[string][]byte{
 		"project.json": []byte(tileAssetManifest),
 		"tiles.bin":    patterns,
 		"colors.bin":   make([]byte, 16),
-		"main.go": []byte(`package main
+		"main.go":      []byte(source),
+	} {
+		if err := os.WriteFile(filepath.Join(dir, name), data, 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	m, err := emulator.NewROMMachine(emulator.DefaultConfig(), buildTestROM(t, filepath.Join(dir, "project.json")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return m
+}
+
+func TestGoHorizontalScroll(t *testing.T) {
+	m := scrollMachine(t, `package main
 import "github.com/marciodojr/mastersystem-design/romkit/sms"
 func main() {
 	sms.FillScreen(0)
@@ -200,16 +224,7 @@ func main() {
 			sms.SetHorizontalScroll(0-camera, !sms.LeftPressed(), !sms.RightPressed())
 		}
 	}
-}`),
-	} {
-		if err := os.WriteFile(filepath.Join(dir, name), data, 0644); err != nil {
-			t.Fatal(err)
-		}
-	}
-	m, err := emulator.NewROMMachine(emulator.DefaultConfig(), buildTestROM(t, filepath.Join(dir, "project.json")))
-	if err != nil {
-		t.Fatal(err)
-	}
+}`)
 	// The first tile is in the lockable rows. The third crosses the
 	// masked column. Verify the two switches independently.
 	spans := func(top, middle, left, end int) func(int, int) [3]byte {
@@ -229,4 +244,47 @@ func main() {
 	checkCompletedFrame(t, m, spans(16, 11, 3, 11))
 	advanceRoom(t, m, input.Button1, 3)
 	checkCompletedFrame(t, m, spans(16, 16, 8, 16))
+}
+
+func TestGoVerticalScroll(t *testing.T) {
+	m := scrollMachine(t, `package main
+import "github.com/marciodojr/mastersystem-design/romkit/sms"
+func main() {
+	sms.FillScreen(0)
+	sms.WaitVBlank()
+	sms.SetBackgroundColor(1, 3)
+	sms.UploadTile(1, Patterns, 1)
+	sms.SetNameTile(0, 1, 1)
+	sms.SetNameTile(1, 2, 1)
+	sms.SetNameTile(2, 3, 1)
+	sms.SetNameTile(3, 4, 1)
+	for !sms.Button1Pressed() { sms.WaitVBlank() }
+	sms.ScrollHeader(0, 27)
+	for !sms.Button2Pressed() { sms.WaitVBlank() }
+	sms.ScrollHeader(27, 0)
+	for !sms.LeftPressed() { sms.WaitVBlank() }
+	sms.WaitVBlank()
+	sms.SetVerticalScroll(3)
+}`)
+	// The first two rows keep their positions across the wrap. The
+	// third repeats on the way up. Raw pixel scroll moves all four.
+	view := func(lift, pixels int) func(int, int) [3]byte {
+		return func(x, y int) [3]byte {
+			line := y + pixels
+			if line >= 24 {
+				line -= lift
+			}
+			if line < 32 && x/8 == line/8+1 {
+				return [3]byte{255, 0, 0}
+			}
+			return [3]byte{}
+		}
+	}
+	checkMode4Machine(t, m, view(0, 0))
+	advanceRoom(t, m, input.Button1, 4)
+	checkCompletedFrame(t, m, view(8, 0))
+	advanceRoom(t, m, input.Button2, 4)
+	checkCompletedFrame(t, m, view(0, 0))
+	advanceRoom(t, m, input.ButtonLeft, 4)
+	checkCompletedFrame(t, m, view(0, 3))
 }
