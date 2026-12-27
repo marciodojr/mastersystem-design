@@ -90,15 +90,24 @@ func TestMaintainedWorkspacesBuildFromCopy(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	var projects []string
 	for _, dir := range dirs {
 		if !dir.IsDir() {
 			continue
 		}
-		t.Run(dir.Name(), func(t *testing.T) {
+		// The course keeps its starting and playable projects side by side.
+		if dir.Name() == "redsuns" {
+			projects = append(projects, "redsuns/starter", "redsuns/cinder")
+		} else {
+			projects = append(projects, dir.Name())
+		}
+	}
+	for _, project := range projects {
+		t.Run(project, func(t *testing.T) {
 			t.Setenv("PATH", t.TempDir())
-			image := buildCopiedWorkspace(t, filepath.Join(examples, dir.Name()))
+			image := buildCopiedWorkspace(t, filepath.Join(examples, project))
 			want := 32 * 1024
-			switch dir.Name() {
+			switch project {
 			case "grimoires":
 				want = 64 * 1024
 			case "bernadete":
