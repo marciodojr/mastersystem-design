@@ -2,7 +2,7 @@
 
 A wormhole has dropped your rocket into a galaxy with two dying red suns. On Cinder the next blast is about thirty seconds away. Can you get back to the hatch with a ration and an oxygen cylinder?
 
-[Lesson 1 · Palettes](01-palettes.md) · [Play Cinder](#escape-from-cinder) · [Try a first edit](#recolor-four-tiles) · [Project files](../../../romkit/examples/redsuns/README.md) · [Course roadmap](../../roadmaps/v1.24.0.md)
+[Lesson 1 · Palettes](01-palettes.md) · [Lesson 2 · Tiles](02-tiles.md) · [Play Cinder](#escape-from-cinder) · [Try a first edit](#recolor-four-tiles) · [Project files](../../../romkit/examples/redsuns/README.md) · [Course roadmap](../../roadmaps/v1.24.0.md)
 
 [Set up your copies](#set-up-your-own-copies) once. Start with the first lesson or try the silent Cinder prototype. The optional tile exercise at the end changes the sample strip, so use a separate copy for it.
 
@@ -11,7 +11,7 @@ A wormhole has dropped your rocket into a galaxy with two dying red suns. On Cin
 | Lesson | What you make | Start here |
 |---|---|---|
 | 1 · [Palettes](01-palettes.md) | The two game palettes, Dusk and Suit, and private library copies | Fresh **practice** and **imports** folders · [Recover the finished lesson](01-palettes.md#recover-the-finished-project) |
-| 2 · Tiles | World and Crew sheets and named groups | [Lesson plan](../../roadmaps/v1.24.0.md#156-tiles) |
+| 2 · [Tiles](02-tiles.md) | World and Crew sheets, [292 tile grids](02-tile-grids.md) and 61 groups | [Lesson 1 checkpoint](01-palettes.md#recover-the-finished-project) · [Recover the finished sheets](02-tiles.md#recover-the-finished-sheets) |
 | 3 · Maps | Three planet surfaces, routes and obstacles | [Lesson plan](../../roadmaps/v1.24.0.md#157-maps) |
 | 4 · Sprites and animations | Both walks, a patrolling alien and the two supplies | [Lesson plan](../../roadmaps/v1.24.0.md#158-sprites-and-animations) |
 | 5 · Entities | A player start, pickups and the escape rules | [Lesson plan](../../roadmaps/v1.24.0.md#159-entities) |

@@ -142,4 +142,4 @@ echo "$recovered"
 
 Use this folder in place of **practice**. It includes the four local cards and both slot assignments. If the private library is empty, [publish both palettes](#publish-both-palettes) from this copy.
 
-[Back to the course](README.md) · [Next lesson plan — Tiles](../../roadmaps/v1.24.0.md#156-tiles)
+[Back to the course](README.md) · [Next · Build a rocket from nine tiles](02-tiles.md)

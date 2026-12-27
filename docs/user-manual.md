@@ -235,6 +235,8 @@ In Tiles, Import Artwork, Palettes, Map, Sprites and Animations, click a section
 
 The group browsers in Tiles, Map and Sprites and the single-tile picker in Sprites start with seven columns. Tiles and Map show up to seven rows. Sprites starts with four rows at 1160 × 820 or two at 848 × 620. Scroll over the pictures to see more groups or use **Ctrl+wheel** (**Command+wheel** on macOS) to zoom them.
 
+[Build a rocket from nine tiles](guides/red-suns/02-tiles.md) walks through drawing a sheet, naming a group, preparing sprite patterns and publishing to a private library. Use the [pixel grids](guides/red-suns/02-tile-grids.md) to recreate each drawing.
+
 Expand **Groups** in the Tiles inspector to browse the current tile set by picture. The preview shows the artwork, name and dimensions. When another named group of the same size matches the filter, **Previous pose** and **Next pose** replace the tile set name. Use them to [compare frames](guides/smstile.md#fill-group-and-frame-a-drawing) without changing your drawing. In all three workspaces, filter by name with **Find group** and toggle thumbnail borders with the **Grid** icon beside it. Hover over a thumbnail to see its name and original dimensions.
 
 In Map, you can collapse **Brush** and keep painting with the selected group. Reopen it to see the same preview and search. Clearing **Find group** scrolls the active brush’s thumbnail into view. When pictures extend below the panel, scroll over them, drag the scrollbar or click its track. Scrolling keeps the current brush active. The Brush preview and canvas outline follow the selected rotation.
