@@ -4,11 +4,18 @@ package main
 
 import "github.com/marciodojr/mastersystem-design/romkit/sms"
 
-// Cache the two poses of each loop at landing. The SMS actor library
-// stores eight-byte definitions followed by a directory of word offsets.
-var helmets, boots, aliens [2]uint8
+// The first four hardware sprites form the astronaut.
+const (
+	alienSlot = 4
+	foodSlot  = 5
+	airSlot   = 6
+)
+
+var helmetL, helmetR, suitL, suitR [4]uint8
+var aliens [2]uint8
 var directory uint16
 
+// Eight-byte definitions precede the directory of word offsets.
 func graphic(id uint8) uint16 {
 	offset := uint16(id - 1)
 	offset = directory + offset + offset
@@ -17,6 +24,20 @@ func graphic(id uint8) uint16 {
 		high = high + high
 	}
 	return high + uint16(sms.ActorByte(Crew, offset))
+}
+
+// Each walk has two frames. Read the four parts of each pose in row
+// order so the tiles need not be consecutive in the project.
+func loadWalk(animation uint16, first uint8) {
+	for i := uint8(0); i < 2; i++ {
+		pose := graphic(sms.ActorByte(Crew, animation+5))
+		frame := first + i
+		helmetL[frame] = sms.ActorByte(Crew, pose+3)
+		helmetR[frame] = sms.ActorByte(Crew, pose+6)
+		suitL[frame] = sms.ActorByte(Crew, pose+9)
+		suitR[frame] = sms.ActorByte(Crew, pose+12)
+		animation = animation + 3
+	}
 }
 
 func loadCrew() {
@@ -34,13 +55,7 @@ func loadCrew() {
 		art := graphic(sms.ActorByte(Crew, record))
 		if sms.EntityType(Landings, entry) == spawn {
 			hatch = cell
-			// Walk has two frames. Each pose lists the helmet first.
-			for i := uint8(0); i < 2; i++ {
-				pose := graphic(sms.ActorByte(Crew, art+5))
-				helmets[i] = sms.ActorByte(Crew, pose+3)
-				boots[i] = sms.ActorByte(Crew, pose+6)
-				art = art + 3
-			}
+			loadWalk(art, 0)
 		} else if sms.ActorByte(Crew, record+1) == ration {
 			foodCell = cell
 			foodTile = sms.ActorByte(Crew, art+3)
@@ -49,8 +64,10 @@ func loadCrew() {
 			airTile = sms.ActorByte(Crew, art+3)
 		}
 	}
-	// Patrol is the second animation, after the static sprites.
-	animation := graphic(sms.ActorByte(Crew, 2) + 2)
+	// After the static sprites come Walk, Patrol and Walk left.
+	sprites := sms.ActorByte(Crew, 2)
+	loadWalk(graphic(sprites+3), 2)
+	animation := graphic(sprites + 2)
 	for i := uint8(0); i < 2; i++ {
 		pose := graphic(sms.ActorByte(Crew, animation+5))
 		aliens[i] = sms.ActorByte(Crew, pose+3)
@@ -59,15 +76,18 @@ func loadCrew() {
 }
 
 func drawActors() {
-	var stride uint8
-	if steps != 0 && (x^y)&8 != 0 {
-		stride = 1
+	frame := stride
+	if facingLeft {
+		frame = frame + 2
 	}
-	sms.SetSprite(0, x, y-8, helmets[stride])
-	sms.SetSprite(1, x, y, boots[stride])
+	// Center the suit on the same eight-pixel cell used for contact.
+	sms.SetSprite(0, x-4, y-8, helmetL[frame])
+	sms.SetSprite(1, x+4, y-8, helmetR[frame])
+	sms.SetSprite(2, x-4, y, suitL[frame])
+	sms.SetSprite(3, x+4, y, suitR[frame])
 	var phase uint8
 	if alienY&8 != 0 {
 		phase = 1
 	}
-	sms.SetSprite(2, patrolX, alienY, aliens[phase])
+	sms.SetSprite(alienSlot, patrolX, alienY, aliens[phase])
 }

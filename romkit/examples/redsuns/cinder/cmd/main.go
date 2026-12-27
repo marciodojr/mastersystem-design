@@ -40,7 +40,8 @@ const (
 var hatch, foodCell, airCell uint16
 var foodTile, airTile uint8
 var playerCell uint16
-var x, y, dx, dy, steps uint8
+var x, y, dx, dy, steps, stride uint8
+var facingLeft bool
 var alienY uint8
 var headingNorth, food, air bool
 
@@ -80,17 +81,19 @@ func land() {
 	x = worldX(hatch)
 	y = worldY(hatch)
 	steps = 0
+	stride = 0
+	facingLeft = false
 	alienY = north
 	headingNorth = false
 	food = false
 	air = false
 	sms.WaitVBlank()
 	sms.StageTilemap(Cinder)
-	sms.SetSprite(3, worldX(foodCell), worldY(foodCell), foodTile)
-	sms.SetSprite(4, worldX(airCell), worldY(airCell), airTile)
+	sms.SetSprite(foodSlot, worldX(foodCell), worldY(foodCell), foodTile)
+	sms.SetSprite(airSlot, worldX(airCell), worldY(airCell), airTile)
 	sms.WaitVBlank()
 	drawActors()
-	sms.SetSpriteCount(5)
+	sms.SetSpriteCount(airSlot + 1)
 	sms.ShowDisplay()
 }
 
@@ -114,8 +117,13 @@ func walk() {
 			dx = 1
 		}
 		if next == playerCell || sms.EnvironmentFlags(Rocks, next)&solid != 0 {
+			stride = 0
 			return
 		}
+		if dx != 0 {
+			facingLeft = dx == 255
+		}
+		stride = stride ^ 1
 		playerCell = next
 		steps = tileSize
 	}
@@ -141,11 +149,11 @@ func patrol() {
 func collect() {
 	if playerCell == foodCell && !food {
 		food = true
-		sms.SetSprite(3, 17*tileSize, 16, foodTile)
+		sms.SetSprite(foodSlot, 17*tileSize, 16, foodTile)
 	}
 	if playerCell == airCell && !air {
 		air = true
-		sms.SetSprite(4, 19*tileSize, 16, airTile)
+		sms.SetSprite(airSlot, 19*tileSize, 16, airTile)
 	}
 }
 

@@ -11,9 +11,9 @@
 | Lesson | Starting point and handoff |
 |---|---|
 | Palettes | Start with **Sample ground** and **Sample suit** in the practice project. Create **Dusk** for game slot 0 and **Suit** for slot 1. Check ink 0 on the lower two sprite rows. |
-| Tiles | **Ink samples** is the practice strip. In Cinder, **World** has 8 columns and 22 rows. Rows 0–1 contain ash, rims, rock, ridge, hatch, lights and cargo outline. **Red suns** spans rows 2–5. **Rocket**, crater, scree, trail, fissure, basalt, exhaust and marker occupy rows 6–8. Row 9 reads **CINDER**. Rows 10–21 hold the twelve eight-tile messages. **Crew** is a 4 × 2 sheet in slot 1. The later planets need water, bridge and crystal groups. The journey also needs Earth, wormhole, blast and ending artwork. |
+| Tiles | **Ink samples** is the practice strip. In Cinder, **World** has 8 columns and 22 rows. Rows 0–1 contain ash, rims, rock, ridge, hatch, lights and cargo outline. **Red suns** spans rows 2–5. **Rocket**, crater, scree, trail, fissure, basalt, exhaust and marker occupy rows 6–8. Row 9 reads **CINDER**. Rows 10–21 hold the twelve eight-tile messages. **Crew** uses slot 1. Its 5 × 4 sheet holds two right-facing strides above their left-facing mirrors, with the alien and supplies in the last column. The later planets need water, bridge and crystal groups. The journey also needs Earth, wormhole, blast and ending artwork. |
 | Maps | Cinder uses the primary map. Leave (15,9) open in the ridge and row 19 clear below it. Add Shoal and Shard as the [second and third rooms](../games/red-suns/game-design.md#three-planet-maps) in the Maps lesson. Supply the room bindings and Go transitions there. |
-| Sprites and animations | **Stride A** and **Stride B** make **Walk**. **Alien A** and **Alien B** make **Patrol**. **Ration** and **Cylinder** are stationary. All six source groups are pose-only. The first checkpoint reads both poses in each animation and changes pose with distance traveled. General timeline timing is still ahead. |
+| Sprites and animations | **Stride A** and **Stride B** make **Walk**. **Alien A** and **Alien B** make **Patrol**. **Stride left A** and **Stride left B** make **Walk left**. **Ration** and **Cylinder** are stationary. All eight source groups are pose-only. The first checkpoint reads both poses in each animation and changes pose with distance traveled. General timeline timing is still ahead. |
 | Entities | **Astronaut** uses Walk at (4,14). **Food** uses Ration and Score 1 at (8,9). **Oxygen** uses Cylinder and Coin 1 at (25,9). The game uses one cell per hitbox and controls the alien separately. Supply the playable source and matching asset declarations as part of the lesson. |
 | Sounds | Reserve **Ration**, **Oxygen**, **Warning**, **Contact** and **Launch** for the five one-shot effects. Add the PSG bindings and calls with the Sounds lesson. Both current cartridges are silent. |
 
@@ -24,18 +24,18 @@
 On Linux with Go 1.27.4, Xvfb, Mesa software rendering and `EGL_PLATFORM=x11`, opened practice, imports and Cinder against one empty private library. Used the normal `project open --library-dir` command at 1160 × 820. The checked-in catalog stayed unchanged.
 
 - In practice, selected ink D, clicked **Select pixels**, held Shift through a four-tile left drag, released the mouse and Shift, pressed Enter and Esc, then saved with Ctrl+S. Reopened and used **Emulator → Build & Play**. Columns 3–6 of **Ink samples** produced the red strip. The import copy retained its original colors.
-- In a copy of Cinder, changed **Dusk** ink A from red to cyan (3 to 60 in SMS color memory), saved, closed and reopened. Both suns showed cyan bands in **Build & Play**. The edited CLI and workspace images matched byte for byte at SHA-256 `2a10ab630298a8b448f59284fc8a3d66e4a6f821546cbe66c371c4e2d160c928`. The unedited workspace build matched the Cinder image below.
-- Started the unedited image in the workspace and with `smsengine rom play`. Z changed **START** to **GET BOTH**. The arrow keys moved the astronaut in the workspace.
-- Reviewed the [19-frame editor recording](../guides/red-suns/first-edit.gif) for control names, cursor position, drag, release, key combinations and the final selection color. The [escape recording](../guides/red-suns/cinder.gif) uses frames from SMS Engine's emulated display with controller and key labels. It slows playback for reading. Neither clip is a timing measurement.
+- In a copy of Cinder, changed **Dusk** ink A from red to cyan (3 to 60 in SMS color memory), saved, closed and reopened. Both suns showed cyan bands in **Build & Play**. The edited CLI and workspace images matched byte for byte at SHA-256 `126805781ba7d73c65981c2d52d552c1f3af1d072025556af41ad7211b25d475`. The unedited workspace build matched the Cinder image below.
+- Started the unedited image in the workspace and with `smsengine rom play`. Z changed **START** to **GET BOTH**. After walking left, the astronaut kept facing left when stopped and when walking down. Walking right put the pack back on his left.
+- Reviewed the [19-frame editor recording](../guides/red-suns/first-edit.gif) for control names, cursor position, drag, release, key combinations and the final selection color. The [escape recording](../guides/red-suns/cinder.gif) and [turning close-up](../guides/red-suns/walk.gif) use frames from SMS Engine's emulated display with controller and key labels. Playback is slowed for reading.
 
 ## Cartridge checks
 
-Built from `d26fc94a` with the milestone 154 additions. The Git tree for `romkit/examples/redsuns` was `6b3a3a778411b25c39a8fac3e3d3a506bab9bf79a684c3300acd36e06df8d449`. Two clean copies of each project produced identical 32,768-byte images. The [kit checker](../../.agents/skills/validate-rom/scripts/check.py) accepted both headers and checksums.
+Built from `a1cb6272` with the new astronaut poses and movement changes. The Git tree for `romkit/examples/redsuns` was `cb9b77330a2f4ad1436445d9668ed901905a087222f6106b4aacb972c6815627`. Two clean copies of each project produced identical 32,768-byte images. The [kit checker](../../.agents/skills/validate-rom/scripts/check.py) accepted both headers and checksums.
 
 | Project | SHA-256 | Checksum | Code + assets | Free | Static RAM / stack |
 |---|---|---|---|---:|---|
 | Starter | `1e248e4ed4491ad7e96ce07ffd0ddee3a899006c3baf43db43bec0366a0975cc` | `8ec3` | 1,146 + 578 B | 31,028 B | 0 / 26 B |
-| Cinder | `8b86262858a06cd2889325e582ee6b6ef24d578282be002148f7f33ac73569ba` | `95f1` | 5,033 + 8,338 B | 19,381 B | 44 / 60 B |
+| Cinder | `9789abddb85816a85668624aa0ad7fb1bc308898a5719d3f2075c621eba663da` | `7675` | 5,451 + 8,777 B | 18,524 B | 72 / 72 B |
 
 Run the [ROM tests](../../internal/romkit/rombuild/redsuns_test.go) from the checkout root.
 
@@ -44,7 +44,7 @@ go test -count=1 -v ./internal/romkit/rombuild -run '^(TestRedSuns|TestExampleAs
 go test -tags smsrom ./romkit/examples/redsuns/...
 ```
 
-The tests passed. They compare the starter's pixels, check named on-screen prompts after both pickups and launch, hold Button 1 through escape, retry contact, reject an empty launch, wait for timeout and rebuild after moving the cylinder below the hatch. The moved pickup test walks against the solid rocket before collecting oxygen first.
+The tests passed. The turning test checks the visible pixels of both strides against the right-facing artwork and its horizontal mirror. The other tests compare the starter's pixels, check named on-screen prompts after both pickups and launch, hold Button 1 through escape, retry contact, reject an empty launch, wait for timeout and rebuild after moving the cylinder below the hatch. The moved pickup test walks against the solid rocket before collecting oxygen first.
 
 ## Independent replay
 
@@ -54,6 +54,9 @@ Genesis Plus GX v1.7.4 20221128 used Master System II, NTSC, BIOS disabled and o
 out=$(mktemp -d)
 check=.agents/skills/validate-rom/scripts/check.py
 rom=romkit/examples/redsuns/cinder/build/game.sms
+python3 "$check" --kit "$rom" --out "$out/turn" \
+  --route 'wait:100 1:1 left:16 wait:12 down:8 wait:8 right:16 wait:10' \
+  --capture 100 107 116 128 134 142 151 171
 python3 "$check" --kit "$rom" --out "$out/escape" \
   --route 'wait:100 1:1 right:32 up:40 right:136 down:80 left:168 up:40 1:2 wait:80' \
   --capture 100 174 312 598 679
@@ -67,6 +70,7 @@ python3 "$check" --kit "$rom" --out "$out/retry" \
 
 | Route | Frames and observations |
 |---|---|
+| Turn | 100 faced right. The visor pointed left on both strides at 107 and 116, at rest at 128 and on the downward step at 134. It stayed left at 142, then pointed right at 151 and 171. |
 | Escape | 100 showed the hatch and both supplies. 174 showed **GET AIR**, 312 **TO HATCH**, 598 **LAUNCH** and 679 **ESCAPED** with the rocket above its starting position. |
 | Oxygen first | 417 showed **GET FOOD** with the cylinder aboard. 554 showed **TO HATCH**, 625 **LAUNCH** and 692 **ESCAPED** after crossing the gap on the way home. |
 | Retry | 376 showed **CAUGHT** with food aboard. 388 restored both pickups. 2200 showed **TOO LATE** with empty lights. 2224 showed the astronaut back at the hatch. |

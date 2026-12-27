@@ -95,6 +95,50 @@ func TestRedSunsCinder(t *testing.T) {
 		}
 		t.Fatalf("missing prompt %q", name)
 	}
+	t.Run("turn and keep facing", func(t *testing.T) {
+		m := startRedSuns(t, manifest)
+		// Compare both directions against the right-facing artwork. The
+		// mirror axis runs through the center of the eight-pixel boot cell.
+		checkPose := func(x, y, stride int, left bool) {
+			t.Helper()
+			frame := m.CompletedFrame()
+			for _, part := range project.ActorLibrary.Sprites[stride].Parts {
+				for i, ink := range graphics.Tiles[part.Tile] {
+					if ink == 0 {
+						continue
+					}
+					dx := part.X + i%8
+					if left {
+						dx = 7 - dx
+					}
+					px, py := x+dx, y+part.Y+i/8
+					offset := (py*int(frame.Width) + px) * 3
+					value := pair[1][ink]
+					want := [3]byte{(value & 3) * 85, (value >> 2 & 3) * 85, (value >> 4 & 3) * 85}
+					if got := [3]byte(frame.Pixels[offset : offset+3]); got != want {
+						t.Fatalf("stride %d left=%t pixel (%d,%d) = %v, want %v", stride, left, px, py, got, want)
+					}
+				}
+			}
+		}
+		checkPose(32, 112, 0, false)
+		advanceRoom(t, m, input.Button1, 1)
+		advanceRoom(t, m, input.ButtonLeft, 6)
+		checkPose(28, 112, 1, true)
+		advanceRoom(t, m, input.ButtonLeft, 10)
+		advanceRoom(t, m, 0, 12)
+		checkPose(16, 112, 0, true)
+		advanceRoom(t, m, input.ButtonDown, 6)
+		checkPose(16, 116, 1, true)
+		advanceRoom(t, m, input.ButtonDown, 2)
+		advanceRoom(t, m, 0, 8)
+		checkPose(16, 120, 0, true)
+		advanceRoom(t, m, input.ButtonRight, 6)
+		checkPose(20, 120, 1, false)
+		advanceRoom(t, m, input.ButtonRight, 10)
+		advanceRoom(t, m, 0, 10)
+		checkPose(32, 120, 0, false)
+	})
 	t.Run("return below ridge", func(t *testing.T) {
 		m := startRedSuns(t, manifest)
 		check(t, m, 1, "1 START")

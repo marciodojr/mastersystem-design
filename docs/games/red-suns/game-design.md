@@ -22,7 +22,7 @@ After the last launch, the suns erupt together. Their light outlines the wormhol
 
 | [Player 1 input](../../user-manual.md#controls) | Action |
 |---|---|
-| D-pad or arrow keys | Walk one cell at a time in four directions. Hold to keep walking. |
+| D-pad or arrow keys | Walk one cell at a time in four directions. Hold to keep walking. Turn to face left or right with each horizontal step. Keep that facing when standing still or moving vertically. |
 | Button 1 or `Z` | Start, launch at the hatch, retry after a loss or begin again after the ending. Release and press again for each action. |
 
 Start with eight frames per cell for the astronaut and sixteen for a patrolling alien. Each alien starts at the first endpoint, reverses at the second and repeats without pausing. Count six intervals of 300 emulated frames, roughly 30 seconds total at NTSC speed. As the last light starts blinking, sound one warning. Stop the clock during transitions and retries. Resolve contact or an expired clock before accepting a launch on the same frame. Test crossing an alien head-on as well as stepping into its cell.
@@ -91,9 +91,9 @@ At eight frames per cell these routes take 496, 576 and 592 frames of walking. T
 | Asset | Design target |
 |---|---|
 | Palettes | **Dusk** in slot 0 gives the suns two reds, dark ground and bright edges to the terrain. **Suit** in slot 1 gives the visor, boots, aliens and cargo contrasting silhouettes. Leave ink 0 clear around sprite parts. |
-| Tile Sets | **World** holds the sky, suns, Earth, wormhole, blast, rocket, hatch, terrain, bridges, cargo outlines, lights and prompts. **Crew** holds helmet, two strides, two alien poses, a folded ration pack and a tall cylinder. Name reusable groups and mark sprite sources **Pose only**. |
+| Tile Sets | **World** holds the sky, suns, Earth, wormhole, blast, rocket, hatch, terrain, bridges, cargo outlines, lights and prompts. **Crew** holds two strides per direction, two alien poses, a folded ration pack and a tall cylinder. Name reusable groups and mark sprite sources **Pose only**. |
 | Maps | Reuse the same rocket group on each planet. Paint the ground and landmarks first, then mark the rim, rocket and obstacles solid. The route through each gap or bridge must remain clear. |
-| Sprites and animations | Assemble two 8 × 16 walking poses with the helmet at (0,−8) and boots at (0,0) in pixels. Alternate the strides and animate the alien's two poses. Keep the supplies recognizable when still. |
+| Sprites and animations | Build each 16 × 16 pose from four tiles at (−4,−8), (4,−8), (−4,0) and (4,0) relative to the boot cell. Mirror each full stride for **Walk left** so the cyan visor leads and the orange pack trails. Alternate strides once per cell. Animate the alien's two poses and keep the supplies recognizable when still. |
 | Entities | Use one player spawn and two distinct pickups per room. Use an 8 × 8 hitbox at (0,0) for the boots and for each single-tile supply. A pickup on one planet leaves its counterpart on the next planet available. |
 | Sounds | Give food a short crunch and oxygen a hiss. Use a pulsing alarm for the last light, a low thud for alien contact and a rising roar for liftoff. Pair each sound with a visible change so the game works muted. |
 

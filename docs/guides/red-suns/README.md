@@ -44,7 +44,7 @@ Keep the path printed by the last command. To resume in a new terminal, set `cou
 
 ![A labeled controller replay crosses the ridge for oxygen, returns below it and presses Button 1 at the hatch.](cinder.gif)
 
-*The yellow label shows the active control and its keyboard equivalent. The astronaut can walk across the dark craters. The bright ridge blocks his boots.*
+*The yellow label shows the active control and its keyboard equivalent. Watch the [cyan visor turn left](walk.gif) below the ridge. It stays pointed left on the walk up to the hatch. The astronaut can cross dark craters, but the bright ridge blocks his boots.*
 
 **Try the reverse route.** Head down from the hatch and go around the southern tip of the ridge. Collect the cylinder first. The display should read **GET FOOD**. Wait for the alien to pass before crossing the gap on the way back.
 
