@@ -6,6 +6,9 @@ import (
 	"go/types"
 )
 
+// Both bytes must fit the signed IX displacement.
+func (s storage) indexed() bool { return s.address >= -128 && s.address <= 126 }
+
 func (b *body) typeOf(expr ast.Expr) types.Type {
 	return b.info.Types[expr].Type
 }
@@ -43,7 +46,7 @@ func (b *body) expression(expr ast.Expr) error {
 					b.word(0x2a, slot.address) // LD HL,(nn)
 					return nil
 				}
-				if slot.address >= -128 && slot.address <= 126 {
+				if slot.indexed() {
 					b.emit(0xdd, 0x6e, byte(slot.address), 0xdd, 0x66, byte(slot.address+1))
 					return nil
 				}
@@ -188,6 +191,15 @@ func (b *body) binary(expr *ast.BinaryExpr) error {
 		return nil
 	}
 
+	if b.info.Types[expr.Y].Value != nil {
+		n, err := b.constantValue(expr.Y)
+		if err != nil {
+			return err
+		}
+		if b.immediate(expr, n) {
+			return nil
+		}
+	}
 	if err := b.rightOperand(expr.Y); err != nil {
 		return err
 	}
@@ -211,6 +223,51 @@ func (b *body) binary(expr *ast.BinaryExpr) error {
 	return nil
 }
 
+// Byte results are zero-extended in HL. Immediate ALU operations
+// wrap in A and leave H at zero, so no word operand or mask is needed.
+func (b *body) immediate(expr *ast.BinaryExpr, n int) bool {
+	if b.typeOf(expr) == types.Typ[types.Uint16] {
+		if expr.Op != token.ADD && expr.Op != token.SUB {
+			return false
+		}
+		if expr.Op == token.SUB {
+			n = -n
+		}
+		// Addition modulo 65536 also implements subtraction.
+		switch n {
+		case 0:
+		case 1:
+			b.emit(0x23)
+		case -1:
+			b.emit(0x2b)
+		default:
+			b.word(loadDE, n)
+			b.emit(0x19)
+		}
+		return true
+	}
+	var op byte
+	switch expr.Op {
+	case token.ADD:
+		op = 0xc6
+	case token.SUB:
+		op = 0xd6
+	case token.AND:
+		op = 0xe6
+	case token.AND_NOT:
+		op = 0xe6
+		n = ^n
+	case token.OR:
+		op = 0xf6
+	case token.XOR:
+		op = 0xee
+	default:
+		return false
+	}
+	b.emit(0x7d, op, byte(n), 0x6f) // LD A,L; op n; LD L,A
+	return true
+}
+
 // Leave the left operand in HL and load the right operand into DE.
 func (b *body) rightOperand(expr ast.Expr) error {
 	if b.info.Types[expr].Value != nil {
@@ -220,6 +277,14 @@ func (b *body) rightOperand(expr ast.Expr) error {
 		}
 		b.word(loadDE, n)
 		return nil
+	}
+	if id, ok := ast.Unparen(expr).(*ast.Ident); ok {
+		v, _ := b.info.ObjectOf(id).(*types.Var)
+		if slot, found := b.storage[v]; found && !slot.local {
+			b.emit(0xed)
+			b.word(0x5b, slot.address) // LD DE,(nn)
+			return nil
+		}
 	}
 	b.push(pushHL)
 	if err := b.expression(expr); err != nil {
@@ -234,13 +299,17 @@ func (b *body) rightOperand(expr ast.Expr) error {
 // return the conditional jump for a true result.
 func (b *body) compare(expr *ast.BinaryExpr) (byte, error) {
 	reverse := expr.Op == token.GTR || expr.Op == token.LEQ
-	if !reverse && b.typeOf(expr.X) == types.Typ[types.Uint8] && b.info.Types[expr.Y].Value != nil {
+	if b.typeOf(expr.X) == types.Typ[types.Uint8] && b.info.Types[expr.Y].Value != nil {
 		// Go has already checked that the right operand fits in a byte.
 		n, err := b.constantValue(expr.Y)
 		if err != nil {
 			return 0, err
 		}
-		b.emit(0x7d, 0xfe, byte(n)) // LD A,L; CP n
+		if reverse {
+			b.emit(0x3e, byte(n), 0xbd) // LD A,n; CP L
+		} else {
+			b.emit(0x7d, 0xfe, byte(n)) // LD A,L; CP n
+		}
 	} else {
 		if err := b.rightOperand(expr.Y); err != nil {
 			return 0, err
