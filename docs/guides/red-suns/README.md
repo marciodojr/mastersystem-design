@@ -2,9 +2,20 @@
 
 A wormhole has dropped your rocket into a galaxy with two dying red suns. On Cinder the next blast is about thirty seconds away. Can you get back to the hatch with a ration and an oxygen cylinder?
 
-[Play Cinder](#escape-from-cinder) · [Try a first edit](#recolor-four-tiles) · [Project files](../../../romkit/examples/redsuns/README.md) · [Course roadmap](../../roadmaps/v1.24.0.md)
+[Lesson 1 · Palettes](01-palettes.md) · [Play Cinder](#escape-from-cinder) · [Try a first edit](#recolor-four-tiles) · [Project files](../../../romkit/examples/redsuns/README.md) · [Course roadmap](../../roadmaps/v1.24.0.md)
 
-This first checkpoint includes a playable planet and a practice sheet. The six lessons will build up the game in order, starting with palettes and continuing through tiles, maps, sprites and animations, entities and sounds. Cinder currently plays in silence.
+[Set up your copies](#set-up-your-own-copies) once. Start with the first lesson or try the silent Cinder prototype. The optional tile exercise at the end changes the sample strip, so use a separate copy for it.
+
+## Course
+
+| Lesson | What you make | Start here |
+|---|---|---|
+| 1 · [Palettes](01-palettes.md) | The two game palettes, Dusk and Suit, and private library copies | Fresh **practice** and **imports** folders · [Recover the finished lesson](01-palettes.md#recover-the-finished-project) |
+| 2 · Tiles | World and Crew sheets and named groups | [Lesson plan](../../roadmaps/v1.24.0.md#156-tiles) |
+| 3 · Maps | Three planet surfaces, routes and obstacles | [Lesson plan](../../roadmaps/v1.24.0.md#157-maps) |
+| 4 · Sprites and animations | Both walks, a patrolling alien and the two supplies | [Lesson plan](../../roadmaps/v1.24.0.md#158-sprites-and-animations) |
+| 5 · Entities | A player start, pickups and the escape rules | [Lesson plan](../../roadmaps/v1.24.0.md#159-entities) |
+| 6 · Sounds | Pickup, warning, contact and launch effects | [Lesson plan](../../roadmaps/v1.24.0.md#160-sounds) |
 
 ## Set up your own copies
 
@@ -29,6 +40,8 @@ Keep the path printed by the last command. To resume in a new terminal, set `cou
 | `imports` | Try importing published assets without changing your practice project. |
 | `cinder` | Play the first planet and experiment with the reference artwork. |
 | `library` | Share publications between these copies. The catalog starts empty. |
+
+Continue to [Lesson 1 · Palettes](01-palettes.md) or explore the game below.
 
 ## Escape from Cinder
 
