@@ -2,7 +2,7 @@
 
 This index links to the versioned roadmaps. Each versioned file is the authoritative source for its milestone statuses, dependencies, checklists, and evidence.
 
-[Bernadete's Adventures game design](games/bernadete/game-design.md) · [Grimoires game design and progress across releases](games/grimoires/game-design.md#progress-across-releases)
+[Escape the Red Suns game design](games/red-suns/game-design.md) · [Bernadete's Adventures game design](games/bernadete/game-design.md) · [Grimoires game design and progress across releases](games/grimoires/game-design.md#progress-across-releases)
 
 ## Versions
 
@@ -30,6 +30,7 @@ This index links to the versioned roadmaps. Each versioned file is the authorita
 - [v1.21.0 — Grimoires and the names beneath the ivy](roadmaps/v1.21.0.md) covers milestones 133–138. See the [release notes](releases/v1.21.0.md). The [third-page prototype](milestones/133-third-page-budget.md) is complete. The [village scribe](milestones/134-scribe.md) now identifies the names after Light reveals Velis. The [Fire page](milestones/135-fire.md) lights the winter city brazier. The [bramble guard](milestones/136-bramble-guard.md) now patrols the forest detour. The [choice at the gate](milestones/137-names.md) is playable. The roadmap closed after players confirmed they understood Fire. See the [route comparison and retest limits](milestones/138-journey.md).
 - [v1.22.0 — Sprites workspace review](roadmaps/v1.22.0.md) covers milestones 139–146, all complete. All [123 controls](milestones/sprites-control-checklist.md) passed scripted checks. See the [playable pickup verification](reviews/sprites/146-playable-pickup/workflow.md) and [release notes](releases/v1.22.0.md).
 - [v1.23.0 — Bernadete's Adventures](roadmaps/v1.23.0.md) covers milestones 147–153. Milestones 147–152 are complete. [Play all twelve phases](../romkit/examples/bernadete/README.md), see the [replay results](milestones/147-153-bernadete.md#walking-tick-and-dots-markings) or read the [release notes](releases/v1.23.0.md). Milestone 153 awaits an unaided first-time playtest.
+- [v1.24.0 — Learn SMS Engine with Escape the Red Suns](roadmaps/v1.24.0.md) proposes milestones 154–161. Six illustrated Markdown tutorials will take readers from choosing palettes to escaping three planets in a binary system. Each [tutorial GIF](roadmaps/v1.24.0.md#gif-requirements) will label the controls, mouse actions and keys as they are used.
 
 ## Future release proposals
 
