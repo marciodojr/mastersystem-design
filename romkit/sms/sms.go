@@ -127,6 +127,11 @@ func UploadSpritePalette(palette Palette) { targetOnly() }
 // SetSprite writes one 8×8 sprite at a pixel coordinate. Slots range from 0 to 63.
 func SetSprite(slot, x, y, pattern uint8) { targetOnly() }
 
+// SetSprite16 draws a 16×16 pose in four consecutive sprite slots.
+// Patterns start at pattern in row-major order. The first slot must be
+// 0–60, x 0–247, y 0–183 and pattern 0–252.
+func SetSprite16(first, x, y, pattern uint8) { targetOnly() }
+
 // SetSpriteRowY moves count consecutive sprites to the same screen Y.
 // The range must be nonempty and lie within slots 0..63.
 func SetSpriteRowY(first, count, y uint8) { targetOnly() }

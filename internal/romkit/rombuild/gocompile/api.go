@@ -104,6 +104,7 @@ func (c *compiler) registerSMS(banked bool) (*types.Package, []operation) {
 	add("LowerMapTile", c.lowerMapTile, 2, false, nil, u8, u8, named["Tilemap"])
 	add("UploadSpritePalette", c.uploadSpritePalette, 0, false, nil, named["Palette"])
 	add("SetSprite", c.setSprite, 0, false, nil, u8, u8, u8, u8)
+	add("SetSprite16", c.setSprite16, 0, false, nil, u8, u8, u8, u8)
 	add("SetSpriteRowY", c.setSpriteRowY, 0, false, nil, u8, u8, u8)
 	add("HideSprite", c.hideSprite, 0, false, nil, u8)
 	add("SetSpriteCount", c.setSpriteCount, 0, false, nil, u8)

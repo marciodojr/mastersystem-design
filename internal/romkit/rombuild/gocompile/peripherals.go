@@ -239,6 +239,36 @@ func (c *compiler) setSprite() {
 	c.epilogue()
 }
 
+// Set four row-major patterns as a single 16x16 pose. Each half of
+// the Mode 4 attribute table needs just one address and one transfer.
+func (c *compiler) setSprite16() {
+	c.prologue(0)
+	c.checkByte(6, 248)         // Both X coordinates must fit in a byte.
+	c.emit(0x57, 0xc6, 8, 0x5f) // D = x, E = x+8
+	c.checkByte(8, 184)
+	c.checkByte(10, 253)
+	c.emit(0x47) // B = pattern
+	c.checkByte(4, 61)
+	c.emit(0x87, 0xf6, 0x80)
+	c.spriteAddress()
+	for i := range 4 {
+		if i%2 == 0 {
+			c.emit(0x7a) // LD A,D
+		} else {
+			c.emit(0x7b) // LD A,E
+		}
+		c.emit(0xd3, vdpData, 0x78, 0xd3, vdpData) // X, pattern
+		if i < 3 {
+			c.emit(0x04) // INC B
+		}
+	}
+	c.emit(0xdd, 0x7e, 4)
+	c.spriteAddress()
+	c.emit(0xdd, 0x7e, 8, 0x3d, 0xd3, vdpData, 0xd3, vdpData) // y-1 twice
+	c.emit(0xc6, 8, 0xd3, vdpData, 0xd3, vdpData)             // y+7 twice
+	c.epilogue()
+}
+
 func (c *compiler) spriteAddress() {
 	c.emit(0xd3, vdpControl, 0x3e, 0x7f, 0xd3, vdpControl)
 }
