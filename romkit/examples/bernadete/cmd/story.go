@@ -38,7 +38,7 @@ const (
 	dogReply   = 840
 	cloak      = 868
 	hide       = 896
-	sensed     = 924
+	takeCloak  = 924
 	climbHint  = 952
 	home       = 980
 	uncle      = 1008
@@ -136,8 +136,8 @@ var captions = [1736]uint8{
 	' ', ' ', ' ', 'Y', 'O', 'U', ' ', 'W', 'O', 'N', ' ', 'I', 'N', 'V', 'I', 'S', 'I', 'B', 'I', 'L', 'I', 'T', 'Y', '!', ' ', ' ', ' ', ' ',
 	// 2  HIDE BEFORE THE BEAM
 	' ', ' ', '2', ' ', ' ', 'H', 'I', 'D', 'E', ' ', 'B', 'E', 'F', 'O', 'R', 'E', ' ', 'T', 'H', 'E', ' ', 'B', 'E', 'A', 'M', ' ', ' ', ' ',
-	// THE SENSOR SPOTTED YOU!
-	' ', ' ', 'T', 'H', 'E', ' ', 'S', 'E', 'N', 'S', 'O', 'R', ' ', 'S', 'P', 'O', 'T', 'T', 'E', 'D', ' ', 'Y', 'O', 'U', '!', ' ', ' ', ' ',
+	// WALK TO THE CLOAK!
+	' ', ' ', ' ', ' ', ' ', 'W', 'A', 'L', 'K', ' ', 'T', 'O', ' ', 'T', 'H', 'E', ' ', 'C', 'L', 'O', 'A', 'K', '!', ' ', ' ', ' ', ' ', ' ',
 	// CLIMB! 2 RESCUE CAT    00/10
 	'C', 'L', 'I', 'M', 'B', '!', ' ', '2', ' ', 'R', 'E', 'S', 'C', 'U', 'E', ' ', 'C', 'A', 'T', ' ', ' ', ' ', ' ', '0', '0', '/', '1', '0',
 	// GRANDPA: HE IS SAFE NOW!

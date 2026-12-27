@@ -62,10 +62,11 @@ func reserveView() {
 		sms.AddHeaderTiles(28, 12)
 		sms.AddHeaderTiles(44, 8)
 		sms.AddHeaderTiles(60, 4)
-		sms.AddHeaderTiles(82, 8)
+		// Keep the folded cloak in slots 88 and 89.
+		sms.AddHeaderTiles(82, 6)
 		sms.AddHeaderTiles(155, 20)
 		sms.AddHeaderTiles(184, 32)
-		sms.AddHeaderTiles(224, 12)
+		sms.AddHeaderTiles(224, 14)
 	}
 }
 

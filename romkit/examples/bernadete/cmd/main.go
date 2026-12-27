@@ -199,7 +199,16 @@ func celebrate() {
 		waitDialogue(catGoal, roofCat)
 	} else if phase == sortingFloor {
 		sms.StartMusic(HomeTheme)
-		panel(finalGoal, allSafe, win, loftCat)
+		// Step clear of the cat before taking off the cloak.
+		for px := uint8(x-camera) - 8; px > 184; px = px - 2 {
+			musicFrame()
+			actor(0, px-2, 144, cloakPose)
+		}
+		musicFrame()
+		actor(0, 184, 144, 0)
+		status(finalGoal)
+		message(mapBorderRow, 5, allSafe, win)
+		waitDialogue(finalGoal, loftCat)
 		panel(ending, family, dogHen, 0)
 		// Restart clears the mixer state but leaves the PSG registers live.
 		sms.SetMusicAttenuation(15)
@@ -361,8 +370,8 @@ func follow() {
 			camera = camera + (x - (entranceX - walkDistance))
 		}
 	}
-	// Catch up from the locked arena camera after collecting the rope.
-	if phase == treetop && hasRope && camera > old+2 {
+	// Catch up from the locked arena camera after collecting the rope or cloak.
+	if camera > old+2 && ((phase == treetop && hasRope) || (phase == sortingFloor && hasCloak)) {
 		camera = old + 2
 	}
 }
@@ -678,23 +687,15 @@ func step() bool {
 	if phase == sortingFloor && hasCloak && !invisible {
 		if !sensor && x >= 544 {
 			sensor = true
-			hint = hide
-			scene()
-			return false
-		}
-		if action && sensor {
+			status(hide)
+			drawBeam()
+		} else if action && sensor {
 			invisible = true
-			hint = takeCat
-			scene()
-		}
-		if x >= 624 && !invisible && recovery == 0 {
+			status(takeCat)
+			drawBeam()
+		} else if x >= 624 {
+			// Recoil from the beam just like any other hazard.
 			hurt()
-			// A fatal alarm goes straight through recoil to the restart prompt.
-			if hearts > 0 {
-				panel(sensed, hide, beamHint, sensorLight)
-				scene()
-				return false
-			}
 		}
 	}
 	if action && phase == loadingDock && hasRope && x >= 592 && x < ledgeX {
@@ -787,16 +788,6 @@ func challenge(name, warning, reply, instruction uint16, icon, left, top uint8) 
 
 func reward() {
 	playArea()
-	if phase == sortingFloor {
-		fighting = false
-		follow()
-		hasCloak = true
-		sensor = true
-		hint = hide
-		panel(cloak, hide, beamHint, cloakPose)
-		scene()
-		return
-	}
 	// Keep the arena in view and the player in control until pickup.
 	exitTick = 0
 	exitY = ground - targetHeight()
@@ -805,15 +796,20 @@ func reward() {
 		prize = springBoot
 		prizeRight = springBoot
 		status(takeBoots)
-	} else {
+	} else if phase == treetop {
 		exitPose = gust
 		prize = ropeCoil
 		prizeRight = ropeCoil + 1
 		status(takeRope)
+	} else {
+		exitPose = machine
+		prize = foldedCloak
+		prizeRight = foldedCloak + 1
+		status(takeCloak)
 	}
 }
 
-// Both bosses leap toward the center, then fall through the floor.
+// Defeated bosses leap toward the center, then fall through the floor.
 // The prize stays on the hill and waits for Bernadete.
 var exitTick, exitY, exitPose, prize, prizeRight uint8
 
@@ -845,9 +841,14 @@ func bossExit() bool {
 		follow()
 		scene()
 	} else {
-		hasRope = true
-		hint = feed
-		resumeTreetop()
+		if phase == treetop {
+			hasRope = true
+			hint = feed
+		} else {
+			hasCloak = true
+			sensor = true
+		}
+		resumeMap()
 	}
 	return true
 }

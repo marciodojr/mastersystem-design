@@ -930,9 +930,54 @@ func TestBernadete(t *testing.T) {
 						wait(16)
 						pose(second, 208, 32)
 					case 8:
-						panel("YOU WON INVISIBILITY!")
+						// The sorter hops to the middle of the hill and falls
+						// through the floor. Its cloak waits there until contact.
+						text(1, 7, "WALK TO THE CLOAK!")
+						pose(52, 120, 66)
+						wait(31)
+						pose(52, 120, 156)
+						wait(21)
+						floating(88, 120, 128)
+						walk(580)
+						wait(12)
+						text(1, 7, "WALK TO THE CLOAK!")
+						wall := func() []byte { return m.CompletedFrame().Pixels[48*256*3 : 88*256*3] }
+						warehouse := bytes.Clone(wall())
+						walk(568)
+						wait(60)
+						borders(2, 4)
+						text(3, 5, "YOU WON INVISIBILITY!")
+						pose(88, 128, 110)
+						if !bytes.Equal(warehouse, wall()) {
+							t.Fatal("cloak pickup replaced the warehouse")
+						}
+						// Holding through the fanfare must not activate the cloak.
+						hold(input.Button2, 310)
+						wait(4)
+						text(1, 4, "2  HIDE BEFORE THE BEAM")
+						pose(72, 172, 152)
+						beam := workspace.Tiles.Tiles[218]
+						for row := 12; row < 19; row++ {
+							checkRoomPixels(t, m, row, 22, func(pixel int) byte { return workspace.Tiles.Palette[beam[pixel]] })
+						}
+						if !bernadetePose(m, workspace, 40, 208, 144) && !bernadetePose(m, workspace, 240, 208, 144) {
+							t.Fatal("second cat missing behind the sensor")
+						}
+						if route == "berries" {
+							// Walk into the live beam and recover on the map.
+							walk(624)
+							wait(78)
+							x = 594
+							hearts(2)
+							text(1, 4, "2  HIDE BEFORE THE BEAM")
+							pose(72, 164, 152)
+						}
+						warehouse = bytes.Clone(wall())
 						act(35)
-						act(35) // use the cloak
+						text(1, 7, "2  RESCUE THE CAT")
+						if !bytes.Equal(warehouse, wall()) {
+							t.Fatal("using the cloak replaced the warehouse")
+						}
 					}
 				}
 				rock(512)
@@ -1127,11 +1172,26 @@ func TestBernadete(t *testing.T) {
 					if !bytes.Equal(orchard, rows(88, 140)) {
 						t.Fatal("basket dialogue replaced the orchard")
 					}
-				default:
-					act(35)
-				}
-				if phase != 2 && phase != 5 {
-					panel(goals[phase])
+				case 8:
+					pose(24, 190, 144)
+					wall := func() []byte { return m.CompletedFrame().Pixels[48*256*3 : 128*256*3] }
+					warehouse := bytes.Clone(wall())
+					hold(input.Button2, 64)
+					text(1, 3, goals[phase])
+					borders(2, 5)
+					text(3, 6, "BOTH CATS ARE SAFE!")
+					text(4, 6, "THANK YOU BERNADETE!")
+					pose(0, 184, 144)
+					first, second := 40, 240
+					if bernadetePose(m, workspace, second, 200, 144) {
+						first, second = second, first
+					}
+					pose(first, 200, 144)
+					wait(16)
+					pose(second, 200, 144)
+					if !bytes.Equal(warehouse, wall()) {
+						t.Fatal("second cat dialogue replaced the warehouse")
+					}
 				}
 				if route == "boots" && phase == 2 {
 					score(1500, 4)
@@ -1150,11 +1210,13 @@ func TestBernadete(t *testing.T) {
 			panel("EVERYONE IS HOME!")
 			score(points, 3+points/1000)
 			pops := 6 // Three of the nine goals use the discovery fanfare.
+			playerHits := 0
 			if route == "berries" {
 				pops += 27
+				playerHits = 1
 			}
 			checkBernadeteMusic(t, rom, controls, workspace.Sound,
-				map[string]int{"Berry pop": pops, "Boss hit": 9, "Found it": 5},
+				map[string]int{"Berry pop": pops, "Boss hit": 9, "Player hit": playerHits, "Found it": 6},
 				"Berry Lane", "Stand Fast", "Berry Lane",
 				"Branch Hop", "Stand Fast", "Branch Hop",
 				"Soft Paws", "Stand Fast", "Soft Paws", "Home Again")
@@ -1195,7 +1257,7 @@ func bernadetePose(m *emulator.Machine, workspace testWorkspace, first, left, to
 	width, height := 16, 16
 	if first >= 64 && first < 80 || first == 86 {
 		width, height = 8, 8
-	} else if first >= 210 && first < 216 {
+	} else if first == 88 || first >= 210 && first < 216 {
 		height = 8
 	}
 	for y := range height {

@@ -24,7 +24,11 @@ Open a copy of the project and choose [Sprites → Animations](../../../guides/s
 
 The [workspace](../../../../romkit/examples/bernadete/smsengine.json) stores the sequences for editor previews. The [cartridge renderer](../../../../romkit/examples/bernadete/cmd/video.go) selects patterns directly. When changing the timing, update both the preview and the ROM. The reunion staggers the poses by four ticks so only one animal needs new sprite data in a given vertical blank.
 
-Each starting number identifies a group of four consecutive 8 × 8 patterns in **Tiles → Strawberry Lane**. The complete sheet has 292 patterns in 40 named groups and loose tiles.
+Each starting number identifies a group of four consecutive 8 × 8 patterns in **Tiles → Strawberry Lane**. The complete sheet has 292 patterns in 41 named groups and loose tiles.
+
+## Invisibility cloak
+
+Select **Folded cloak** in **Sprites** to edit the reward that floats above the hill after the sorter falls. Patterns 88 and 89 form the 16 × 8 cloak and clasp in the **Friends** palette. Bernadete wears the translucent pose starting at pattern 24 when she passes the sensor.
 
 ## Warehouse roof
 

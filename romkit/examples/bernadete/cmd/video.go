@@ -33,6 +33,7 @@ const (
 	spark         = 78
 	springBoot    = 79
 	grammaPose    = 82 // Four unused punctuation slots in the font.
+	foldedCloak   = 88 // Two unused font slots.
 	grandpaPose   = 186
 	unclePose     = 190
 	mother        = 194
@@ -292,11 +293,6 @@ func scene() {
 		prepareColumn()
 		putColumn()
 	}
-	if sensor && !invisible {
-		for j := uint8(12); j < 19; j++ {
-			sms.SetBackgroundTile(j, 15, beam)
-		}
-	}
 	musicFrame()
 	caption(1, hint, false)
 	if tower {
@@ -353,9 +349,6 @@ func panel(a, b, c uint16, icon uint8) {
 		}
 		if icon == 0 {
 			sms.SetSpriteCount(4)
-		} else if icon >= strawberry && icon < 80 {
-			sms.SetSprite(4, 140, 150, icon)
-			sms.SetSpriteCount(5)
 		} else {
 			actor(4, 136, 144, icon)
 			sms.SetSpriteCount(8)
@@ -478,7 +471,7 @@ func animateDialogue(caption uint16, icon, ticks uint8) {
 		} else if icon == roofCat {
 			drawAnimal(4, 132, 56, roofCat, ticks)
 		} else if icon == loftCat {
-			drawAnimal(4, 136, 144, icon, ticks)
+			drawAnimal(9, 200, 144, loftCat, ticks)
 		}
 	}
 }
@@ -746,10 +739,7 @@ func paint(track bool) {
 	obj := animal(target[phase], animationTicks)
 	at := uint16(672)
 	top := ground + lift - 16 - ledge[phase]
-	if sensor && !invisible {
-		obj = sensorLight
-		at = 632
-	} else if isPickup(obj) {
+	if isPickup(obj) {
 		top = top - pickupLift[pickupStep]
 	}
 	dx := at - camera
@@ -826,7 +816,12 @@ func paint(track bool) {
 		sms.SetSpriteCount(10)
 	} else {
 		actor(9, uint8(dx)-8, top, obj)
-		sms.SetSpriteCount(13)
+		if sensor && !invisible {
+			sms.SetSprite(13, uint8(632-camera)-4, top+8, sensorLight)
+			sms.SetSpriteCount(14)
+		} else {
+			sms.SetSpriteCount(13)
+		}
 	}
 	sms.StepAudio()
 }
@@ -839,10 +834,15 @@ func showPickup(item uint8) {
 	sms.PlayCue(FoundIt)
 	glint := uint8(10)
 	tick := uint16(0)
-	if item == ropeCoil {
+	if item == ropeCoil || item == foldedCloak {
 		glint = 6
-		status(feed)
-		message(mapBorderRow, 4, rope, 0)
+		if item == ropeCoil {
+			status(feed)
+			message(mapBorderRow, 4, rope, 0)
+		} else {
+			status(hide)
+			message(mapBorderRow, 4, cloak, 0)
+		}
 		tick = 3 * captionFrames
 	} else if item == springBoot {
 		glint = 6
@@ -861,7 +861,7 @@ func showPickup(item uint8) {
 		if tick == 0 {
 			score()
 		}
-		if item == springBoot || item == ropeCoil {
+		if fighting { // Boss rewards span two tiles.
 			sms.SetSprite(4, px-4, py, prize)
 			sms.SetSprite(5, px+4, py, prizeRight)
 			sms.SetSpriteCount(8)
@@ -880,13 +880,27 @@ func showPickup(item uint8) {
 	}
 }
 
-// Reopen the path to the hen in the visible orchard. Redraw just the
-// crossing and the columns with branches, without blanking the display.
-func resumeTreetop() {
+// The beam occupies a wrapped column of the warehouse. Restore the
+// original tiles in place when Bernadete activates the cloak.
+func drawBeam() {
+	for row := uint8(12); row < 19; row++ {
+		if row == 12 || row == 16 {
+			musicFrame()
+		}
+		if invisible {
+			sms.RestoreMapTile(row, 15, Warehouse)
+		} else {
+			sms.SetBackgroundTile(row, 15, beam)
+		}
+	}
+}
+
+// Reopen the orchard or warehouse without blanking the display.
+func resumeMap() {
 	clearDialogue(mapBorderRow, 4)
 	musicFrame()
-	// Hide the rope and glints without leaving a list terminator in the
-	// offscreen berry slots. The hen occupies slots 9–12 after the fight.
+	// Hide the reward and glints without leaving a list terminator in the
+	// offscreen berry slots. The animal occupies slots 9–12 after the fight.
 	hideActor(4)
 	for col := uint8(waterStart / 8); col < 32; col++ {
 		sms.SetBackgroundTile(20, col, 152+uint16(col&1))
@@ -898,6 +912,9 @@ func resumeTreetop() {
 		prepareColumn()
 		musicFrame()
 		putColumn()
+	}
+	if sensor {
+		drawBeam()
 	}
 	draw()
 	latchButtons()

@@ -8,6 +8,22 @@ The example runs from the prologue to the reunion. Milestones 147–152 have scr
 
 These results cover the [animated animals](../games/bernadete/art/README.md) and [three-hit bosses](../games/bernadete/game-design.md#bosses-and-rewards). The sections on the [first cartridge](#cartridge-and-opening) and [music](#music-and-pickup-playback) below preserve the measurements and shorter routes from earlier builds.
 
+### Sorting floor rescue
+
+After the third hit the sorter falls through the floor. The [folded cloak](../games/bernadete/art/README.md#invisibility-cloak) floats over the hill until Bernadete walks into it. The game shows the pickup and the second cat's thank-you in the warehouse. The [controller tests](../../internal/romkit/rombuild/bernadete_test.go) check the beam, the cat behind it, both cat poses and the warehouse windows. Holding Button 2 through the fanfare leaves the sensor active. Holding it through the rescue leaves the dialogue open.
+
+With these changes on `b20a367f`, two Go 1.27.4 CLI builds and the editor build under Linux Xvfb with `EGL_PLATFORM=x11` produced the same 262,144 bytes. SHA-256 is `2388d1a73aa4ef073d9b945783e67751ea8eaed12a402834e3b76a8564ceb650` and the kit checksum is `8f8c`. All 12 SMS Engine routes passed. Both scoring routes played six discovery fanfares and nine boss hit sounds.
+
+Genesis Plus GX v1.7.4 20221128 used US NTSC Master System II settings with BIOS and overscan disabled. Title frames 100 and 200 matched across reset. On the [direct route](#reproduce-the-two-scoring-routes), the display stayed enabled from the third hit on frame 15,019 through frame 15,810. The reunion transition began after a fresh press.
+
+| Replay | Observed frames | Reunion | Latest name or sprite write in the 15,732 T-state blank |
+|---|---|---|---:|
+| Direct | Sorter falling at 15,088, cloak at 15,109, pickup at 15,322, cat beyond the beam at 15,640, rescue at 15,762 | 4,500 points at 15,846 | 15,235 |
+| All berries | Two hearts after touching the beam at 17,204, cloak active at 17,285, rescue at 17,388 | 7,200 points at 17,451 | 15,250 |
+| Sensor retry | Restart prompt at 17,520, three hearts at 17,570, sensor without a rematch at 18,186, rescue at 18,328 | 7,200 points at 18,401 | 15,250 |
+
+After rounding GX colors to SMS palette levels, 147 of the 340 SMS Engine captures matched GX at the same frame and 181 matched the preceding GX frame. These include all 33 captures of the sorter ending and sensor retry. In the remaining 12 samples during earlier map changes, SMS Engine showed black and GX showed dark blue. Physical hardware remains untested.
+
 ### Cage Keeper artwork
 
 The [masked burglar](../games/bernadete/art/README.md#keeper-walk) replaces the previous keeper in the example and shared Tile Set. Compared with `93695cbf83a199bf2323fffea183b8b5767f36c402be818564837b7f631881c7`, all 174 changed cartridge bytes fall in patterns 44–47 and 75–76. Two clean Go 1.27.4 CLI builds produced the same 262,144-byte image with checksum `28ec` and SHA-256 `ba56bdf5952c73cd81fd8b203269cc8e05f1fc03b00edc6054cdfd40dc6d90c0`.
@@ -514,7 +530,7 @@ Standalone `smsengine rom play` ran under Xvfb with `EGL_PLATFORM=x11` and `MAST
 
 ## Reproduce the two scoring routes
 
-Run the [example build](../../romkit/examples/bernadete/README.md#build-without-a-display) first. The full Go test logs a controller script for each score. The commands below use the [local independent core](../contributor-setup.md#install-genesis-plus-gx-for-rom-validation) to capture Grandpa’s greeting, the patrols, spikes, the discovery fanfare, all three boss entrances, the leaf volleys, the rope pickup, the keeper’s fall, the spring boots, the conversation in the yard, the stair landing, all ten chimney platforms and the reunion. The additional roof replay checks both falls. To compare a capture with the next frame in SMS Engine, include that frame number in the report’s capture list on a copy and append `wait:1` to the copied route if it ends at the last capture.
+Run the [example build](../../romkit/examples/bernadete/README.md#build-without-a-display) first. The full Go test logs a controller script for each score. The commands below use the [local independent core](../contributor-setup.md#install-genesis-plus-gx-for-rom-validation) to capture Grandpa’s greeting, the patrols, spikes, the discovery fanfare, all three boss entrances, the leaf volleys, the rope pickup, the keeper’s fall, the spring boots, the conversation in the yard, the stair landing, all ten chimney platforms, the cloak pickup, the sensor, the second cat and the reunion. The additional roof replay checks both falls. To compare a capture with the next frame in SMS Engine, include that frame number in the report’s capture list on a copy and append `wait:1` to the copied route if it ends at the last capture.
 
 ```sh
 work=$(mktemp -d)
@@ -523,14 +539,22 @@ go test -count=1 -v ./internal/romkit/rombuild -run '^TestBernadete$' > "$work/r
 check=.agents/skills/validate-rom/scripts/check.py
 direct=$(sed -n 's/^.*score 4500, route //p' "$work/routes.log")
 berries=$(sed -n 's/^.*score 7200, route //p' "$work/routes.log")
-python3 "$check" --banked --expect-kib 256 "$work/game.sms" --out "$work/direct" --route "$direct" --capture 100 135 167 185 191 220 232 262 288 302 310 338 345 352 354 362 401 419 476 556 614 632 850 1114 1983 2392 2436 2478 2520 2986 2998 3265 4885 4918 4954 4973 5068 5335 5463 5488 5513 5527 5543 5561 5594 5615 5644 5656 5686 5695 5712 5811 7195 7196 7197 7198 7199 7200 7201 7202 7228 7246 7637 7681 7723 7765 7866 7874 7978 7986 8426 8482 8580 8688 8787 8994 9447 10314 10355 10385 10487 10613 10646 10901 10958 10974 10987 11003 11065 11130 11145 11167 11183 11200 11204 11236 11261 11288 11304 11320 11356 11368 11374 11403 11415 11445 11471 11511 11929 11995 12021 12038 12070 12095 12120 12124 12149 12181 12204 12224 12248 12293 12297 12305 12362 12376 12383 12392 12402 12412 12420 12429 12442 12449 12495 12526 12542 12628 12658 12735 12837 12944 13046 13153 13255 13362 13464 13494 13498 13571 13597 13613 13650 14059 14103 14145 14187 15242
-python3 "$check" --banked --expect-kib 256 "$work/game.sms" --out "$work/berries" --route "$berries" --capture 100 135 167 185 191 220 232 262 288 302 310 394 408 475 485 532 697 744 1282 2319 2896 2940 2982 3024 5389 5422 5477 5572 5967 6031 6047 6065 6098 6119 6148 6160 6190 6199 6216 8035 8036 8037 8038 8039 8040 8041 8042 8068 8086 8645 8689 8731 8773 8874 8882 8986 8994 9434 9490 9588 10455 11322 11363 11393 11495 11621 11654 11909 11966 11982 11995 12011 12073 12138 12153 12175 12191 12208 12212 12244 12269 12296 12312 12328 12364 12376 12382 12411 12423 12453 12479 12519 13105 13171 13197 13214 13246 13271 13296 13300 13325 13357 13413 13436 13456 13480 13525 13529 13585 13593 13650 13664 13700 13730 13737 13783 13839 13870 13972 14079 14181 14288 14390 14497 14599 14706 14808 14842 14915 14941 14957 14994 15571 15615 15657 15699 16754
+python3 "$check" --banked --expect-kib 256 "$work/game.sms" --out "$work/direct" --route "$direct" --capture 100 135 167 185 191 220 232 262 288 302 310 338 345 352 354 362 401 419 476 556 614 632 850 1114 1983 2392 2436 2478 2520 2986 2998 3265 4885 4918 4954 4973 5068 5335 5463 5488 5513 5527 5543 5561 5594 5615 5644 5656 5686 5695 5712 5811 7195 7196 7197 7198 7199 7200 7201 7202 7228 7246 7637 7681 7723 7765 7866 7874 7978 7986 8426 8482 8580 8688 8787 8994 9447 10314 10355 10385 10487 10613 10646 10901 10958 10974 10987 11003 11065 11130 11145 11167 11183 11200 11204 11236 11261 11288 11304 11320 11356 11368 11374 11403 11415 11445 11471 11511 11929 11995 12021 12038 12070 12095 12120 12124 12149 12181 12204 12224 12248 12293 12297 12305 12362 12376 12383 12392 12402 12412 12420 12429 12442 12449 12495 12526 12542 12628 12658 12735 12837 12944 13046 13153 13255 13362 13464 13494 13498 13571 13597 13613 13650 14059 14103 14145 14187 15019 15057 15088 15109 15261 15322 15545 15640 15667 15696 15718 15762 15846
+python3 "$check" --banked --expect-kib 256 "$work/game.sms" --out "$work/berries" --route "$berries" --capture 100 135 167 185 191 220 232 262 288 302 310 394 408 475 485 532 697 744 1282 2319 2896 2940 2982 3024 5389 5422 5477 5572 5967 6031 6047 6065 6098 6119 6148 6160 6190 6199 6216 8035 8036 8037 8038 8039 8040 8041 8042 8068 8086 8645 8689 8731 8773 8874 8882 8986 8994 9434 9490 9588 10455 11322 11363 11393 11495 11621 11654 11909 11966 11982 11995 12011 12073 12138 12153 12175 12191 12208 12212 12244 12269 12296 12312 12328 12364 12376 12382 12411 12423 12453 12479 12519 13105 13171 13197 13214 13246 13271 13296 13300 13325 13357 13413 13436 13456 13480 13525 13529 13585 13593 13650 13664 13700 13730 13737 13783 13839 13870 13972 14079 14181 14288 14390 14497 14599 14706 14808 14842 14915 14941 14957 14994 15571 15615 15657 15699 16531 16621 16834 17122 17168 17204 17242 17285 17388 17451
 roof=$(sed -n 's/^.*roof retry at frame [0-9]*, route //p' "$work/routes.log")
 python3 "$check" --banked --expect-kib 256 "$work/game.sms" --out "$work/roof" --route "$roof" --capture 12120 12155 12240 12279 12320 12432 12462 12570 12690 12750 12764 12840 12918 12955
 SMS_REPLAY_DIR="$work" go test -count=1 -v ./internal/romkit/rombuild -run '^TestReplayGXRoute$'
 ```
 
-For the recovery route, insert this sequence after Grandpa leaves the garden, before the direct route’s first `right:36`. On the way back Bernadete collects one berry and reaches the start of the garden at frame 1,147. Continue with the direct route and make the three changes below.
+For the **sensor retry**, keep the all-berry inputs through the last `right:28 wait:78` on frame 17,257. Replace the remaining inputs with the following sequence. The next two hits use the remaining hearts. Button 1 restarts the phase with the cloak and the first cat safe.
+
+```text
+right:15 wait:78 right:15 wait:170 1:2 wait:35 right:36 1:1 wait:55 1:1 right:28 wait:34 1:1 right:27 wait:34 right:5 1:1 right:22 wait:18 right:6 1:1 wait:15 1:1 wait:39 right:37 1:1 right:29 wait:34 1:1 wait:7 right:22 wait:12 1:1 wait:55 wait:6 right:12 1:1 right:22 wait:18 right:6 right:20 wait:25 2:2 wait:12 right:53 wait:6 2:64 wait:16 2:2 wait:40
+```
+
+Use the same capture command with `--out "$work/alarm"` and `--capture 17190 17280 17385 17520 17570 18170 18186 18219 18328 18401`. Run the replay test after adding this report.
+
+For the earlier recovery route with the separate sensor panel, use the build before the sorting floor rescue. Insert this sequence after Grandpa leaves the garden, before the direct route’s first `right:36`. On the way back Bernadete collects one berry and reaches the start of the garden at frame 1,147. Continue with the direct route and make the three changes below.
 
 ```text
 right:36 1:1 right:28 wait:34 1:1 right:27 wait:34 right:5 1:1 right:22 wait:18 right:6 right:37 1:1 right:29 wait:34 1:1 wait:7 right:22 wait:12 wait:6 right:12 1:1 right:22 wait:18 1:1 left:22 wait:18 left:10 1:1 left:26 wait:34 1:1 left:27 wait:34 left:43 1:1 left:22 wait:18 left:5 1:1 left:27 wait:34 1:1 left:28 wait:34 left:36 wait:6
