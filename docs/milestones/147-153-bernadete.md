@@ -8,6 +8,24 @@ The example runs from the prologue to the reunion. Milestones 147–152 have scr
 
 Aunt meets Bernadete at the pharmacy after the second kitten’s rescue. The [fourth chapter](../games/bernadete/game-design.md#twelve-phases) adds three editable maps. Dot has [two walking poses](../games/bernadete/art/README.md#dots-rescue). On the road she jumps alongside Bernadete. The clinic fight stays on the same map through the tick’s fall, the collar pickup and the rescue.
 
+### Walking tick and Dot’s markings
+
+The [new poses](../games/bernadete/art/README.md#dots-rescue) give Dot a mostly black coat with a white blaze, muzzle, chest, paws and tail tip. The tick crosses the hill between volleys, alternating its outer feet. The [controller tests](../../internal/romkit/rombuild/bernadete_test.go) check all five shot positions from both sides, the moving shell and feet, the three openings and the rescue. A seated drop still counts only while the tick is exhausted.
+
+The [16 × 16 sprite operation](../rom-development/20-go-rom-contract.md) updates each pose in two transfers. Its [bounds tests](../../internal/romkit/rombuild/go_assets_test.go) cover the last valid slots, the lower right tile, coordinate overflow and pattern overflow. In port traces, the latest name or sprite table writes on the two scoring routes were 15,539 and 15,522 T-states into the 15,732 T-state blank. A separate double jump into the rising diagonal at frame 18,181 took one heart at a height of 79 pixels.
+
+With the walking tick changes on `bb06a5c9`, two Go 1.27.4 CLI builds and the Linux Xvfb editor build with `EGL_PLATFORM=x11` produced the same 262,144 bytes. SHA-256 is `8cd16e82ba1d302eb739982daab3e8a47b44237f0f55df5d58a7afdf0da18560` and the kit checksum is `a449`. Code uses 31,811 bytes, resident assets 816 and the directory 45, leaving 80 fixed bytes free. RAM use is 5,178 bytes with a 176-byte stack estimate. All twelve SMS Engine controller replays passed.
+
+Genesis Plus GX v1.7.4 20221128 ran the [same routes](#reproduce-the-two-scoring-routes) as a US NTSC Master System II with BIOS and overscan disabled. Title frames 100 and 200 matched across reset. After rounding each RGB channel to the nearest Master System level, 33 of 79 captures matched the same SMS Engine frame. The remaining 46 matched one frame later in SMS Engine. Physical hardware remains untested.
+
+| Replay | Observed frames | Result |
+|---|---|---|
+| Direct | Dot at 17,102. Five-way shots at 18,018, 18,160 and 18,300. Crossings at 18,094 and 18,227. Exhausted tick at 18,347. Hit counters at 18,429, 18,909 and 19,389. | Collar at 19,506, rescue at 20,076 and five animals with 6,000 points at 20,152 |
+| All 36 berries | Clinic at 19,407, first volley at 20,127 and third hit at 21,498. | 9,600 points, twelve lives and two hearts at 22,261 |
+| Clinic retry | Low shot at 18,031, contact at 18,111 and last heart gone by 18,183. Restart prompt at 18,358. | Button 1 returned to the clinic with three hearts, seven lives and 5,500 points at 18,420 |
+
+### Earlier stationary tick
+
 With the chapter and compiler changes on `b9a9923f`, two Go 1.27.4 CLI builds and Build & Play under Linux Xvfb with `EGL_PLATFORM=x11` produced the same 262,144 bytes. SHA-256 is `8c3d511c3f1de67e95df88d7605d34488b573e13f5ddb6b98d34d054d05bd1c7` and the kit checksum is `27af`. Code uses 31,875 bytes, resident assets 816 and the bank directory 45. That leaves **16 fixed bytes**. The three occupied asset banks have 632, 541 and 7,723 bytes free. Eleven more banks are available. RAM use is 5,170 bytes with a 188-byte stack estimate. The sheet contains 447 patterns, leaving one slot for the initial blank tile when imported into a new project.
 
 The [compiler tests](../../internal/romkit/rombuild/gocompile/compiler_test.go) exercise indexed stores, byte wraparound, unsigned comparisons and immediate arithmetic on the emulated Z80. Captions store a length and the visible characters. The game centers them at draw time. All twelve [controller tests](../../internal/romkit/rombuild/bernadete_test.go) passed. The two scoring routes each played twelve boss hit sounds and eight discovery fanfares. The direct route played ten chimes and the all-berry route played 46.
@@ -557,14 +575,16 @@ go test -count=1 -v ./internal/romkit/rombuild -run '^TestBernadete$' > "$work/r
 check=.agents/skills/validate-rom/scripts/check.py
 direct=$(sed -n 's/^.*score 6000, route //p' "$work/routes.log")
 berries=$(sed -n 's/^.*score 9600, route //p' "$work/routes.log")
-python3 "$check" --banked --expect-kib 256 "$work/game.sms" --out "$work/direct" --route "$direct" --capture 100 302 1983 5615 11374 13650 15762 15858 15863 15897 15964 16367 16396 16444 16560 16836 16965 17102 17413 17477 17892 17964 18038 18119 18200 18240 18329 18594 18681 18950 19033 19085 19150 19330 19590 19658 19720 19796
-python3 "$check" --banked --expect-kib 256 "$work/game.sms" --out "$work/berries" --route "$berries" --capture 17388 17468 18185 18220 18330 18612 18928 19310 19407 20079 20147 20358 20439 20790 21143 21420 21820 21905
-damage="${direct%2:2 wait:49 *}2:2 wait:415 1:2 wait:42"
-python3 "$check" --banked --expect-kib 256 "$work/game.sms" --out "$work/damage" --route "$damage" --capture 17962 18040 18128 18212 18358 18420
+python3 "$check" --banked --expect-kib 256 "$work/game.sms" --out "$work/direct" --route "$direct" --capture 100 302 1983 5615 11374 13650 15762 15858 15863 15897 15964 16367 16396 16444 16560 16839 16965 17102 17413 17477 17892 17964 18018 18022 18038 18087 18094 18105 18135 18160 18165 18211 18227 18300 18347 18429 18500 18640 18825 18909 18980 19120 19305 19389 19441 19506 19686 19946 20014 20076 20152
+python3 "$check" --banked --expect-kib 256 "$work/game.sms" --out "$work/berries" --route "$berries" --capture 17388 17468 18185 18220 18330 18612 18928 19310 19407 20079 20127 20203 20269 20335 20409 20456 20538 21018 21498 21776 22176 22261
+damage="${direct%2:2 wait:40 *}2:2 wait:415 1:2 wait:42"
+python3 "$check" --banked --expect-kib 256 "$work/game.sms" --out "$work/damage" --route "$damage" --capture 17962 18031 18111 18183 18358 18420
 roof=$(sed -n 's/^.*roof retry at frame [0-9]*, route //p' "$work/routes.log")
 python3 "$check" --banked --expect-kib 256 "$work/game.sms" --out "$work/roof" --route "$roof" --capture 12120 12155 12240 12279 12320 12432 12462 12570 12690 12750 12764 12840 12918 12955
 SMS_REPLAY_DIR="$work" go test -count=1 -v ./internal/romkit/rombuild -run '^TestReplayGXRoute$'
 ```
+
+For the diagonal hit, keep the same clinic introduction and use `diagonal="${direct%2:2 wait:40 *}2:2 wait:21 1:1 wait:14 1:1 wait:55 1:1 wait:14 1:1 wait:65 1:1 wait:14 1:1 wait:180"`. Use the same capture command with `--out "$work/diagonal" --route "$diagonal" --capture 18179 18183`.
 
 ### Earlier sensor and garden retries
 

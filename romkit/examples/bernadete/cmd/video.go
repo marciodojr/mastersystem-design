@@ -364,24 +364,24 @@ func panel(a, b, c uint16, icon uint8) {
 	sms.SetBackgroundTile(5, 30, 184)
 	musicFrame()
 	if a == ending {
-		actor(0, 40, 144, dog)
-		actor(4, 68, 144, hen)
-		actor(8, 106, 144, 0)
+		sms.SetSprite16(0, 40, 144, dog)
+		sms.SetSprite16(4, 68, 144, hen)
+		sms.SetSprite16(8, 106, 144, 0)
 		// Four characters fit on the ground. Mother waves from the window.
-		actor(12, 52, 112, mother)
-		actor(16, 178, 112, roofCat)
-		actor(20, 206, 112, loftCat)
-		actor(24, 210, 144, dot)
+		sms.SetSprite16(12, 52, 112, mother)
+		sms.SetSprite16(16, 178, 112, roofCat)
+		sms.SetSprite16(20, 206, 112, loftCat)
+		sms.SetSprite16(24, 210, 144, dot)
 		sms.SetSpriteCount(28)
 	} else {
-		actor(0, 104, 144, 0)
+		sms.SetSprite16(0, 104, 144, 0)
 		if a == title || a == birth {
-			actor(0, 104, 144, mother)
+			sms.SetSprite16(0, 104, 144, mother)
 		}
 		if icon == 0 {
 			sms.SetSpriteCount(4)
 		} else {
-			actor(4, 136, 144, icon)
+			sms.SetSprite16(4, 136, 144, icon)
 			sms.SetSpriteCount(8)
 		}
 	}
@@ -412,13 +412,6 @@ func waitDialogue(caption uint16, icon uint8) {
 
 // The hardware sprite list uses slots 0-3 for Bernadete, 4-6 for berries,
 // 7-8 for the beetle and 9 onward for hazards or the goal.
-func actor(slot, px, py, pattern uint8) {
-	sms.SetSprite(slot, px, py, pattern)
-	sms.SetSprite(slot+1, px+8, py, pattern+1)
-	sms.SetSprite(slot+2, px, py+8, pattern+2)
-	sms.SetSprite(slot+3, px+8, py+8, pattern+3)
-}
-
 func hideActor(slot uint8) {
 	sms.HideSprite(slot)
 	sms.HideSprite(slot + 1)
@@ -434,7 +427,7 @@ func drawPlayer(px, py, pose uint8) {
 	if recovery&4 != 0 {
 		hideActor(0)
 	} else {
-		actor(0, px, py, pose)
+		sms.SetSprite16(0, px, py, pose)
 	}
 }
 
@@ -477,7 +470,7 @@ var animationTicks uint8
 // Reuse the same sprite call for each animated dialogue portrait.
 func drawAnimal(slot, left, top, pattern, ticks uint8) {
 	pose := animal(pattern, ticks)
-	actor(slot, left, top, pose)
+	sms.SetSprite16(slot, left, top, pose)
 }
 
 // Stagger the five reunion poses so only one sprite group changes in
@@ -524,7 +517,7 @@ func drawBossExit(px, py, pose uint8) {
 	drawPlayer(px, py, pose)
 	y := exitY + lift
 	if y < 184 {
-		actor(4, uint8(attackX-camera)-8, y, exitPose)
+		sms.SetSprite16(4, uint8(attackX-camera)-8, y, exitPose)
 	} else if y < 192 {
 		// The lower tiles are already offscreen. Sprite Y must be below 192.
 		sms.SetSprite(4, prizeCenter-8, y, exitPose)
@@ -570,19 +563,20 @@ func meet(icon, left, top uint8) {
 			dy = 1
 		}
 		musicFrame()
-		actor(0, uint8(x-camera)-8, ground-16, pose)
+		sms.SetSprite16(0, uint8(x-camera)-8, ground-16, pose)
 		foeX := left + distance - 1
 		if phase == clinic {
 			drawTick(foeX, top-dy)
+			sms.SetSpriteCount(20)
 		} else {
-			actor(4, foeX, top-dy, icon)
+			sms.SetSprite16(4, foeX, top-dy, icon)
 			if icon == keeperPose && dy != 0 {
 				sms.SetSprite(6, foeX, top+7, keeperStride)
 				sms.SetSprite(7, foeX+8, top+7, keeperStride+1)
 			}
 			sms.SetSpriteCount(8)
-			musicFrame()
 		}
+		musicFrame()
 		musicFrame()
 	}
 }
@@ -591,7 +585,7 @@ func meet(icon, left, top uint8) {
 // Slots 12–15 follow the first row of hazards.
 func meetFamily(pose uint8, first, second, third uint16) {
 	musicFrame()
-	actor(12, 56, 128, pose)
+	sms.SetSprite16(12, 56, 128, pose)
 	sms.SetSpriteCount(16)
 	conversation(first, second, third)
 	for center := uint8(64); center > 0; center-- {
@@ -610,7 +604,7 @@ func meetFamily(pose uint8, first, second, third uint16) {
 			sms.UploadTile(tile, Art, tile)
 		}
 		if center >= 8 {
-			actor(12, center-8, top, pose)
+			sms.SetSprite16(12, center-8, top, pose)
 		} else {
 			// Only the right half still crosses the left mask.
 			sms.SetSprite(12, center, top, pose+1)
@@ -678,8 +672,11 @@ func drawBoss(px, py, pose uint8) {
 		}
 	} else if phase == clinic {
 		foe = smallTick
-		if leafX != 0 {
-			prepareVolley()
+		if legTick >= walkStart && opening == 0 && impact == 0 {
+			top = top - landHeight(uint8(attackX))
+			if legTick&4 != 0 {
+				top--
+			}
 		}
 	} else if phase == sortingFloor {
 		foe = machine
@@ -711,10 +708,10 @@ func drawBoss(px, py, pose uint8) {
 	if phase != sortingFloor && (impact&4 != 0 || stagger&4 != 0) {
 		hideActor(4)
 	} else {
-		actor(4, left, top, foe)
+		sms.SetSprite16(4, left, top, foe)
 	}
 	if opening > 0 && !dropping {
-		actor(8, left, puffY, breathPuff)
+		sms.SetSprite16(8, left, puffY, breathPuff)
 		sms.SetSpriteCount(12)
 	} else if impact > 0 {
 		sms.SetSprite(8, left-6, top-32+impact, spark)
@@ -731,7 +728,7 @@ func drawBoss(px, py, pose uint8) {
 		sms.SetSprite(9, pxLeaf+8, leafTop+lift, frame+1)
 		sms.SetSpriteCount(10)
 	} else if foe == crate {
-		actor(8, 160, 120+lift, machine)
+		sms.SetSprite16(8, 160, 120+lift, machine)
 		sms.SetSpriteCount(12)
 	} else {
 		sms.SetSpriteCount(8)
@@ -878,7 +875,7 @@ func paint(track bool) {
 		sms.SetSprite(9, uint8(dx)-4, top+8, obj)
 		sms.SetSpriteCount(10)
 	} else {
-		actor(9, uint8(dx)-8, top, obj)
+		sms.SetSprite16(9, uint8(dx)-8, top, obj)
 		if sensor && !invisible {
 			sms.SetSprite(13, uint8(632-camera)-4, top+8, sensorLight)
 			sms.SetSpriteCount(14)
@@ -1012,7 +1009,7 @@ func splash() {
 			} else if uint8(x) > 248 {
 				px--
 			}
-			actor(0, px, ground-16+tick, 8)
+			sms.SetSprite16(0, px, ground-16+tick, 8)
 		} else if tick < 16 {
 			sms.SetSprite(0, px, ground-16+tick, 8)
 			sms.SetSprite(1, px+8, ground-16+tick, 9)
@@ -1034,7 +1031,7 @@ func freeDog() {
 		animationTicks++
 		sms.WaitVBlank()
 		drawAnimal(9, 212, py, dog, animationTicks)
-		actor(13, 228, 144, grandpaPose)
+		sms.SetSprite16(13, 228, 144, grandpaPose)
 		sms.SetSpriteCount(17)
 		sms.StepAudio()
 	}
@@ -1058,7 +1055,7 @@ func climbing() {
 	sms.SetBackgroundTile(4, 22, stairDoor)
 	for py := uint8(144); py > 40; py = py - 2 {
 		sms.WaitVBlank()
-		actor(0, 140, py, climbingPose)
+		sms.SetSprite16(0, 140, py, climbingPose)
 		sms.StepAudio()
 	}
 }
@@ -1070,7 +1067,7 @@ func lowerBasket() {
 		drawAnimal(9, 200, py, hen, animationTicks)
 		sms.SetSprite(17, 200, py+14, basket)
 		sms.SetSprite(18, 208, py+14, basket)
-		actor(13, 224, 144, unclePose)
+		sms.SetSprite16(13, 224, 144, unclePose)
 		sms.SetSpriteCount(19)
 		sms.StepAudio()
 	}

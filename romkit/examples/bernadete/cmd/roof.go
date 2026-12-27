@@ -24,7 +24,7 @@ func ascendStairs() {
 	for x < 664 {
 		x = x + 2
 		musicFrame()
-		actor(0, uint8(x-camera)-8, 40, 4)
+		sms.SetSprite16(0, uint8(x-camera)-8, 40, 4)
 	}
 	tile := uint16(dog)
 	for offset := uint8(0); offset <= 24; offset++ {
@@ -33,7 +33,7 @@ func ascendStairs() {
 			pose = 4
 		}
 		musicFrame()
-		actor(0, 192+offset, 40-offset, pose)
+		sms.SetSprite16(0, 192+offset, 40-offset, pose)
 		// The next map needs the animal poses borrowed for the dock.
 		if tile < strawberry {
 			sms.UploadTile(tile, Art, tile)
@@ -104,7 +104,7 @@ func plunge() {
 	sms.PlayCue(PlayerHit)
 	for y := uint8(144); y < 176; y = y + 2 {
 		musicFrame()
-		actor(0, uint8(x-camera)-8, y, 8)
+		sms.SetSprite16(0, uint8(x-camera)-8, y, 8)
 	}
 	musicFrame()
 	hideActor(0)
@@ -287,7 +287,7 @@ func arrangeTower() {
 
 func scrollTower(py, pose, shift uint8) {
 	plank(8, rung+2, 72+shift)
-	actor(0, uint8(x)-8, py, pose)
+	sms.SetSprite16(0, uint8(x)-8, py, pose)
 	plank(14, rung+1, ground-stepHeight()+shift)
 	plank(20, rung, ground+shift)
 }

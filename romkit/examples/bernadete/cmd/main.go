@@ -209,17 +209,17 @@ func celebrate() {
 		// Step clear of the cat before taking off the cloak.
 		for px := uint8(x-camera) - 8; px > 184; px = px - 2 {
 			musicFrame()
-			actor(0, px-2, 144, cloakPose)
+			sms.SetSprite16(0, px-2, 144, cloakPose)
 		}
 		musicFrame()
-		actor(0, 184, 144, 0)
+		sms.SetSprite16(0, 184, 144, 0)
 		status(finalGoal)
 		message(mapBorderRow, 5, allSafe, win)
 		waitDialogue(finalGoal, loftCat)
 	} else if phase == clinic {
 		sms.StartMusic(HomeTheme)
 		musicFrame()
-		actor(0, 184, 144, 0)
+		sms.SetSprite16(0, 184, 144, 0)
 		status(dotSafe)
 		message(mapBorderRow, 4, win, 0)
 		waitDialogue(dotSafe, dot)
@@ -779,7 +779,7 @@ var waves, hits, opening, impact uint8
 func attack() {
 	attackX = arenaRight
 	if phase == clinic {
-		attackX = tickX
+		attackX = tickRight
 	}
 	leafX = 0
 	windY = windCruise
@@ -898,7 +898,7 @@ func startBoss() {
 	} else if phase == treetop {
 		challenge(wind, windLine, henReply, windHint, gust, arenaRight-arenaCamera-8, windCruise)
 	} else if phase == clinic {
-		challenge(tickName, tickLine, dotReply, tickHint, smallTick, tickX-arenaCamera-8, ground-16)
+		challenge(tickName, tickLine, dotReply, tickHint, smallTick, tickRight-arenaCamera-8, ground-16)
 	} else {
 		challenge(sorter, sorterLine, catReply, sortHint, machine, stopSwitch-arenaCamera-8, ground-40)
 	}

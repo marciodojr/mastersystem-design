@@ -14,7 +14,10 @@ const (
 	blood     = 213
 	collar    = 214
 	vetSign   = 71
-	tickX     = arenaCamera + 200
+
+	// Neither the road sign nor the pills appear inside the clinic.
+	strideLeft  = vetSign
+	strideRight = pill
 )
 
 var hasCollar bool
@@ -37,7 +40,12 @@ func loadClinicArt() {
 		}
 		sms.UploadTile(i, Art, i+108)
 	}
-	sms.UploadTile(vetSign, Art, 324)
+	if phase == clinic {
+		sms.UploadTile(strideLeft, Art, 329)
+		sms.UploadTile(strideRight, Art, 330)
+	} else {
+		sms.UploadTile(vetSign, Art, 324)
+	}
 	if phase == pharmacy {
 		musicFrame()
 		for i := uint16(184); i < 188; i++ {
@@ -89,104 +97,87 @@ func escort(px, py uint8) {
 	drawAnimal(9, px, py, dot, animationTicks)
 }
 
-// Each volley occupies five positions twelve pixels apart. The leading
-// ball travels four pixels per frame. Keep a quiet beat between volleys.
-func advanceTick() {
-	legTick++
-	if legTick == 24 {
-		leafX = tickX - 16
-	}
-	if leafX != 0 {
-		leafX = leafX - 4
-		// Four low shots and one high shot keep every ball visible
-		// within the eight sprites per scanline limit. A single jump
-		// clears the low row without reaching the high ball.
-		if x+10 >= leafX && x <= leafX+46 && height < 20 && x < tickX {
-			hurt()
-		}
-		if leafX+48 <= tickX-16 && x >= leafX+38 && x <= leafX+58 && height > 40 && height < 64 {
-			hurt()
-		}
-		if leafX <= arenaCamera-48 {
-			leafX = 0
-			waves++
-			legTick = 0
-			if waves == 3 {
-				opening = 150
-			}
-		}
-	}
-	if stagger == 0 && x+20 >= tickX && x <= tickX+20 && height < 32 {
+// Fire from the right, the left and the right again. Let the fan
+// clear before crossing the hill so there is time for a second jump.
+const (
+	tickLeft  = arenaCamera + 56
+	tickRight = arenaCamera + 200
+	fireStart = 24
+	walkStart = 70
+)
+
+var ballX, ballY [5]uint8
+
+// Keep hit detection and drawing on the same trajectory. X is a world
+// coordinate and h is the height of the ball’s center above the floor.
+func bloodBall(i uint8, center uint16, h uint8) {
+	ballX[i] = project(center)
+	ballY[i] = ground - h - 4
+	if ballX[i] != 0 && x+10 >= center && x <= center+10 && height <= h+3 && height+19 >= h {
 		hurt()
-	}
-	if stagger > 0 {
-		stagger--
 	}
 }
 
-// The tick stays at the exam table while firing. Build two rows per
-// VBlank on the approach, then move only the Y coordinates when panning.
-var tickLift uint8
-var balls [5]uint8
-
-func tickRow(slot, left, top, tile uint8) {
-	sms.SetSprite(slot, left, top, tile)
-	sms.SetSprite(slot+1, left+8, top, tile+1)
-	sms.SetSprite(slot+2, left+16, top, tile+4)
-	sms.SetSprite(slot+3, left+24, top, tile+5)
+func advanceTick() {
+	if stagger > 0 {
+		stagger--
+		return
+	}
+	legTick++
+	if legTick >= walkStart {
+		if waves == 2 {
+			opening = 150
+			return
+		}
+		if waves == 0 {
+			attackX = attackX - 2
+		} else {
+			attackX = attackX + 2
+		}
+		if attackX == tickLeft || attackX == tickRight {
+			waves++
+			legTick = 0
+		}
+	} else if legTick >= fireStart {
+		// Five rays from the shell. Horizontal shots move four pixels
+		// per frame and the diagonals move two pixels on each axis.
+		d := uint16(legTick - fireStart + 6)
+		d = d + d
+		bloodBall(0, attackX-d-d, 16)
+		bloodBall(1, attackX+d+d, 16)
+		bloodBall(2, attackX-d, 16+uint8(d))
+		bloodBall(3, attackX+d, 16+uint8(d))
+		bloodBall(4, attackX, 34+uint8(d))
+	}
+	if x+20 >= attackX && x <= attackX+20 && height < 32+landHeight(uint8(attackX)) {
+		hurt()
+	}
 }
 
 func drawTick(left, top uint8) {
-	tickLift = lift
-	tickRow(4, left-8, top-16, bigTick)
-	tickRow(8, left-8, top-8, bigTick+2)
-	// The walk has already mixed its frame. In combat the normal
-	// audio step follows the redraw, so finish the first half here.
-	if approaching {
-		musicFrame()
-	} else {
-		sms.StepAudio()
-		sms.WaitVBlank()
-	}
-	tickRow(12, left-8, top, bigTick+8)
-	tickRow(16, left-8, top+8, bigTick+10)
-	sms.SetSpriteCount(20)
-}
-
-func prepareVolley() {
-	at := leafX
-	for i := uint8(0); i < 5; i++ {
-		balls[i] = 0
-		if at <= tickX-16 {
-			balls[i] = project(at)
-		}
-		at = at + 12
-	}
+	sms.SetSprite16(4, left-8, top-16, bigTick)
+	sms.SetSprite16(8, left+8, top-16, bigTick+4)
+	sms.SetSprite16(12, left-8, top, bigTick+8)
+	sms.SetSprite16(16, left+8, top, bigTick+12)
 }
 
 func drawVolley(left, top uint8) {
-	if legTick == 0 && waves == 0 {
-		drawTick(left, top)
-		return
-	}
 	if stagger&4 != 0 {
 		sms.SetSpriteCount(4)
 		return
 	}
-	if tickLift != lift || stagger != 0 {
-		tickLift = lift
-		sms.SetSpriteRowY(4, 4, top-16)
-		sms.SetSpriteRowY(8, 4, top-8)
-		sms.SetSpriteRowY(12, 4, top)
-		sms.SetSpriteRowY(16, 4, top+8)
+	drawTick(left, top)
+	if legTick >= walkStart && legTick&4 != 0 {
+		// Only the two outside feet change during a stride.
+		sms.SetSprite(14, left-8, top+8, strideLeft)
+		sms.SetSprite(19, left+16, top+8, strideRight)
 	}
-	if leafX == 0 {
-		sms.SetSpriteCount(20)
-	} else {
-		for i := uint8(0); i < 4; i++ {
-			sms.SetSprite(20+i, balls[i], top-4, blood)
+	if legTick >= fireStart && legTick < walkStart {
+		for i := uint8(0); i < 5; i++ {
+			sms.SetSprite(20+i, ballX[i], ballY[i]+lift, blood)
 		}
-		sms.SetSprite(24, balls[4], top-48, blood)
 		sms.SetSpriteCount(25)
+	} else {
+		sms.SetSpriteCount(20)
 	}
 }

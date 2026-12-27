@@ -701,27 +701,45 @@ func TestBernadete(t *testing.T) {
 						}
 					}
 					if phase == 11 {
-						intro("GIANT TICK", "TICK: SHE IS MINE!", "LET DOT GO!", 292, 184, 128, 49)
+						intro("GIANT TICK", "TICK: SHE IS MINE!", "LET DOT GO!", 292, 184, 128, 40)
 						pose(296, 200, 128)
 						pose(300, 184, 144)
 						pose(304, 200, 144)
+						fan := func(center int) {
+							t.Helper()
+							pose(321, center-40, 140)
+							pose(321, center+32, 140)
+							pose(321, center-22, 122)
+							pose(321, center+14, 122)
+							pose(321, center-4, 104)
+						}
+						dodge := func() {
+							hold(input.Button1, 1)
+							wait(14)
+							hold(input.Button1, 1)
+						}
 						for hit := 1; hit <= 3; hit++ {
-							for volley := 0; volley < 3; volley++ {
-								hold(input.Button1, 1)
-								wait(14)
-								if hit == 1 && volley == 0 {
-									// A high shot follows the four low shots.
-									for ball := 0; ball < 4; ball++ {
-										pose(321, 88+ball*12, 140)
-									}
-									pose(321, 136, 96)
-								}
-								if volley < 2 {
-									wait(66)
-								} else {
-									wait(48)
-								}
-							}
+							// Jump each low shot. Double jump over both crossings.
+							hold(input.Button1, 1)
+							wait(4)
+							fan(200)
+							wait(55)
+							dodge()
+							wait(4)
+							pose(292, 118, 113)
+							pose(329, 118, 137)
+							pose(330, 142, 137)
+							wait(53)
+							hold(input.Button1, 1)
+							wait(12)
+							fan(56)
+							wait(40)
+							dodge()
+							wait(80)
+							hold(input.Button1, 1)
+							wait(4)
+							fan(200)
+							wait(47)
 							hearts(remaining)
 							pose(316, 192, 144)
 							hold(input.ButtonRight, 44)
@@ -729,8 +747,8 @@ func TestBernadete(t *testing.T) {
 							leap()
 							act(8)
 							if hit < 3 {
-								hold(input.ButtonLeft, 45)
-								wait(6)
+								hold(input.ButtonLeft, 44)
+								wait(26)
 								text(1, 27, fmt.Sprintf("%d/3", hit))
 							}
 						}
@@ -1362,7 +1380,7 @@ func TestBernadete(t *testing.T) {
 func bernadetePose(m *emulator.Machine, workspace testWorkspace, first, left, top int) bool {
 	frame := m.CompletedFrame()
 	width, height := 16, 16
-	if first >= 64 && first < 80 || first == 86 || first == 320 || first == 321 || first == 324 {
+	if first >= 64 && first < 80 || first == 86 || first == 320 || first == 321 || first == 324 || first == 329 || first == 330 {
 		width, height = 8, 8
 	} else if first == 88 || first == 322 || first >= 210 && first < 216 {
 		height = 8

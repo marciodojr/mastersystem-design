@@ -28,7 +28,7 @@ Each starting number identifies a group of four consecutive 8 × 8 patterns in *
 
 ## Dot’s rescue
 
-Open **Tiles → Strawberry Lane**. The new groups start below the warehouse roof artwork. Dot has a white blaze, black ears, a spotted back and a red bow. Her two poses swap every 16 frames. The tick’s dark shell, bent legs and fangs shrink into the **Tired tick** pose before a seated drop.
+Open **Tiles → Strawberry Lane**. The new groups start below the warehouse roof artwork. Dot has a black coat and a red bow. A narrow white blaze leads down to her muzzle. Her chest, paws and tail tip are white. Her two poses swap every 16 frames. The tick’s dark shell, bent legs and fangs shrink into the **Tired tick** pose before a seated drop.
 
 | Tile groups | Source patterns | Sprite slots in part 4 |
 |---|---|---|
@@ -38,8 +38,9 @@ Open **Tiles → Strawberry Lane**. The new groups start below the warehouse roo
 | Pills, Blood ball and Heart collar | 320–323 | 212–215 |
 | Vet sign | 324 | 71 |
 | Aunt | 325–328 | 184–187 in the pharmacy |
+| Tick stride | 329–330 | 71 and 212 in the clinic |
 
-The [chapter renderer](../../../../romkit/examples/bernadete/cmd/clinic.go) loads the art into the lower sprite bank after each map change. Edit these groups in Tiles. The Sprites editor addresses only the first 256 patterns. Slots 329–411 leave space for the scrolling header. Patterns 412–446 supply the pharmacy awnings and shelves, roadside trees and clinic monitors.
+The [chapter renderer](../../../../romkit/examples/bernadete/cmd/clinic.go) loads the art into the lower sprite bank after each map change. Edit these groups in Tiles. The Sprites editor addresses only the first 256 patterns. On the clinic floor, the tick alternates its outside feet every four frames. The two foot patterns reuse the sign and pill slots. Slots 331–411 leave space for the scrolling header. Patterns 412–446 supply the pharmacy awnings and shelves, roadside trees and clinic monitors.
 
 ## Invisibility cloak
 
