@@ -120,6 +120,26 @@ func (b *body) statement(node ast.Stmt) error {
 		}
 		return b.assign(stmt.Lhs[0], stmt.Rhs[0])
 	case *ast.IncDecStmt:
+		// A byte slot always has a zero high byte. INC/DEC (HL)
+		// wraps its low byte without a load, a temporary or a store.
+		if b.typeOf(stmt.X) == types.Typ[types.Uint8] {
+			op := byte(0x34)
+			if stmt.Tok == token.DEC {
+				op = 0x35
+			}
+			if id, ok := ast.Unparen(stmt.X).(*ast.Ident); ok {
+				v, _ := b.info.ObjectOf(id).(*types.Var)
+				if slot := b.storage[v]; slot.local && slot.indexed() {
+					b.emit(0xdd, op, byte(slot.address))
+					return nil
+				}
+			}
+			if err := b.address(stmt.X); err != nil {
+				return err
+			}
+			b.emit(op)
+			return nil
+		}
 		if err := b.address(stmt.X); err != nil {
 			return err
 		}
@@ -275,15 +295,19 @@ func (b *body) assign(target, value ast.Expr) error {
 	if !scalar(typ) {
 		return b.errorf(target.Pos(), "assignment requires a supported scalar destination")
 	}
-	// A named global has a fixed address, so evaluating the RHS first
-	// needs no temporary address on the stack.
+	// A named scalar has a fixed address or IX displacement. Calls on
+	// the right preserve IX, so no temporary address is needed.
 	if id, ok := target.(*ast.Ident); ok {
 		v, _ := b.info.ObjectOf(id).(*types.Var)
-		if slot, found := b.storage[v]; found && !slot.local {
+		if slot, found := b.storage[v]; found && (!slot.local || slot.indexed()) {
 			if err := b.expression(value); err != nil {
 				return err
 			}
-			b.word(0x22, slot.address) // LD (nn),HL
+			if slot.local {
+				b.emit(0xdd, 0x75, byte(slot.address), 0xdd, 0x74, byte(slot.address+1))
+			} else {
+				b.word(0x22, slot.address) // LD (nn),HL
+			}
 			return nil
 		}
 	}

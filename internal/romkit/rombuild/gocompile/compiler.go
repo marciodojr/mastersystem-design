@@ -32,11 +32,12 @@ type compiler struct {
 	functions        map[*types.Func]*function
 	order            []*function
 	trap             int
-	assets           map[types.Object]int
+	assets           map[types.Object]*linkedAsset
 	byteEnvironments bool
 	bankShadow       int
 	psgState         int
 	static           int
+	headerRAM        int
 	data             []initializer
 }
 
@@ -123,9 +124,9 @@ func compile(paths []string, assets []Asset, usage *Usage, banks *bankLayout) ([
 			}
 		}
 	}
-	c.assets = make(map[types.Object]int)
-	for _, asset := range linked {
-		c.assets[pkg.Scope().Lookup(asset.Name)] = asset.label
+	c.assets = make(map[types.Object]*linkedAsset)
+	for i := range linked {
+		c.assets[pkg.Scope().Lookup(linked[i].Name)] = &linked[i]
 	}
 	used := make(map[types.Object]bool)
 	for _, object := range c.info.Uses {
@@ -141,6 +142,7 @@ func compile(paths []string, assets []Asset, usage *Usage, banks *bankLayout) ([
 	var singleEffect, tracks bool
 	for _, op := range operations {
 		if used[op.symbol] {
+			c.headerRAM = max(c.headerRAM, op.headerRAM)
 			singleEffect = singleEffect || op.psg
 			tracks = tracks || op.tracks
 		}
@@ -170,6 +172,11 @@ func compile(paths []string, assets []Asset, usage *Usage, banks *bankLayout) ([
 	}
 	entry := c.functions[main]
 	if banks != nil {
+		if banks.reserveTracks && tracks {
+			if err := banks.placeTracks(linked); err != nil {
+				return nil, err
+			}
+		}
 		if err := banks.placeAssets(linked, c.byteEnvironments); err != nil {
 			return nil, err
 		}
@@ -187,6 +194,8 @@ func compile(paths []string, assets []Asset, usage *Usage, banks *bankLayout) ([
 	}
 	for _, operation := range operations {
 		if operation.symbol.Name() == "FillScreen" || used[operation.symbol] {
+			// Only linked operations contribute temporary storage to the stack budget.
+			c.order = append(c.order, operation.frame)
 			c.bind(operation.frame.label)
 			operation.emit()
 		}
@@ -387,6 +396,8 @@ func (c *compiler) constantValue(expr ast.Expr) (int, error) {
 }
 
 func (c *compiler) checkStack(usage *Usage) error {
+	limit := stackTop - staticLimit - c.headerRAM
+	usage.StaticRAMBytes += c.headerRAM
 	active := make(map[*function]bool)
 	depths := make(map[*function]int)
 	var visit func(*function) (int, error)
@@ -409,8 +420,8 @@ func (c *compiler) checkStack(usage *Usage) error {
 		delete(active, fn)
 		depth := 4 + fn.frame + maximum // return address and saved IX
 		usage.StackBudgetBytes = max(usage.StackBudgetBytes, depth+2)
-		if depth+2 > stackTop-staticLimit {
-			return 0, c.errorf(fn.pos, "stack needs %d bytes including NMI headroom, maximum %d", depth+2, stackTop-staticLimit)
+		if depth+2 > limit {
+			return 0, c.errorf(fn.pos, "stack needs %d bytes including NMI headroom, maximum %d", depth+2, limit)
 		}
 		depths[fn] = depth
 		return depth, nil

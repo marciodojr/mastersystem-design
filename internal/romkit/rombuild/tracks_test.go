@@ -24,6 +24,9 @@ type trackBus struct {
 func (b *trackBus) Read(a uint16) byte     { return b.memory[a] }
 func (b *trackBus) Write(a uint16, v byte) { b.memory[a] = v }
 func (b *trackBus) ReadPort(port byte) byte {
+	if port == 0xbe {
+		return 0 // Blank tile data on the audio-only bus.
+	}
 	// A ready VBlank separates successive updates in these driver-only ROMs.
 	if port == 0xdc {
 		if len(b.writes) < len(b.controls) {

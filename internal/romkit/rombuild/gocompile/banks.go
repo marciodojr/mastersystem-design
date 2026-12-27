@@ -11,8 +11,9 @@ const bankSize = 16 * 1024
 // Switched banks have file offsets, never Z80 labels. Only the five-byte
 // directory entries participate in fixed-region relocation.
 type bankLayout struct {
-	data []byte
-	free []int
+	data          []byte
+	free          []int
+	reserveTracks bool
 }
 
 func newBankLayout(count int) *bankLayout {
@@ -50,10 +51,39 @@ func CompileBanked(paths []string, kib int, assets ...Asset) (fixed, switchedDat
 	}
 	banks := newBankLayout(kib*1024/bankSize - 2)
 	fixed, err = compile(paths, assets, &usage, banks)
+	// Preserve the original layout for projects that already fit. On fixed
+	// overflow, try packing the tracks before the graphics in bank 2.
+	if err != nil && usage.CapacityBytes != 0 && usage.RemainingBytes() < 0 {
+		alternate := newBankLayout(len(banks.free))
+		alternate.reserveTracks = true
+		var retry Usage
+		if payload, retryErr := compile(paths, assets, &retry, alternate); retryErr == nil {
+			return payload, alternate.data, retry, nil
+		}
+	}
 	if err != nil {
 		return nil, nil, usage, err
 	}
 	return fixed, banks.data, usage, nil
+}
+
+// Startup and every tile or map reader restore bank 2 before returning
+// to game code. Keep the entire mixer working set there, so every stream
+// can keep a direct pointer even while a cue interrupts a music loop.
+func (b *bankLayout) placeTracks(linked []linkedAsset) error {
+	for i, a := range linked {
+		if a.Kind != "psg" {
+			continue
+		}
+		if len(a.Data) > b.free[0] {
+			return fmt.Errorf("tracks exceed the default bank")
+		}
+		offset := bankSize - b.free[0]
+		copy(b.data[offset:], a.Data)
+		b.free[0] -= len(a.Data)
+		linked[i].trackAddress = 0x8000 + offset
+	}
+	return nil
 }
 
 // Place required records first, preserving manifest order. Startup may only
@@ -75,8 +105,18 @@ func (b *bankLayout) placeAssets(linked []linkedAsset, byteEnvironments bool) er
 }
 
 func (c *compiler) linkAssets(linked []linkedAsset, usage *Usage) {
+	// Named rooms each export a grid, even when the game computes terrain
+	// itself. Identical read-only grids can share one fixed-bank address.
+	grids := make(map[string]int)
 	for _, a := range linked {
-		if a.directory == nil {
+		if a.directory == nil && a.trackAddress == 0 {
+			if len(usage.BankFreeBytes) != 0 && a.Kind == "environment" {
+				if address, ok := grids[string(a.Data)]; ok {
+					c.labels[a.label] = address
+					continue
+				}
+				grids[string(a.Data)] = len(c.code)
+			}
 			c.bind(a.label)
 			c.emitAsset(a, c.byteEnvironments)
 		}

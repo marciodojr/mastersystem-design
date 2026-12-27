@@ -1,0 +1,30 @@
+{
+  "version": 2,
+  "effects": [
+    {
+      "name": "Bernadete Berry pop",
+      "steps": [
+        {
+          "frames": 2,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 148,
+              "attenuation": 5
+            }
+          ]
+        },
+        {
+          "frames": 3,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 92,
+              "attenuation": 8
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
