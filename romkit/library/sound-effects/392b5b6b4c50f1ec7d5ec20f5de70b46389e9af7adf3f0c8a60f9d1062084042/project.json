@@ -1,0 +1,60 @@
+{
+  "version": 2,
+  "effects": [
+    {
+      "name": "Space Move",
+      "steps": [
+        {
+          "frames": 2,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 381,
+              "attenuation": 6
+            },
+            {
+              "channel": 3,
+              "value": 6,
+              "attenuation": 11
+            }
+          ]
+        },
+        {
+          "frames": 1,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 381,
+              "attenuation": 15
+            },
+            {
+              "channel": 3,
+              "value": 6,
+              "attenuation": 15
+            }
+          ]
+        },
+        {
+          "frames": 2,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 428,
+              "attenuation": 7
+            }
+          ]
+        },
+        {
+          "frames": 1,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 428,
+              "attenuation": 15
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

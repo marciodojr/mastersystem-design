@@ -1,8 +1,12 @@
 package rombuild_test
 
 import (
+	"crypto/sha256"
+	"fmt"
+	"io"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/marciodojr/mastersystem-design/internal/romkit/assetlibrary"
@@ -77,6 +81,88 @@ func TestExampleSoundsMatchBundledLibrary(t *testing.T) {
 					t.Fatalf("published sound differs from %s", path)
 				}
 				delete(published, name)
+			})
+		}
+	}
+
+	// Original themed publications have no Go example source. Verify their
+	// exact inventory separately so unknown extras still fail this test.
+	for _, theme := range []struct {
+		name, interaction string
+	}{
+		{"Space", "Dock"},
+		{"City", "Door"},
+		{"Farms", "Harvest"},
+	} {
+		for _, role := range []string{"Title", "Explore", "Danger", "Confirm", "Pickup", "Error", "Damage", "Move", "Action", "Power up", "Success", "Failure", theme.interaction} {
+			name := theme.name + " " + role
+			t.Run(name, func(t *testing.T) {
+				entry, ok := published[name]
+				if !ok {
+					t.Fatalf("missing themed sound publication %q", name)
+				}
+				delete(published, name)
+				effect, err := catalog.LoadSound(entry)
+				if err != nil {
+					t.Fatal(err)
+				}
+				loop := role == "Title" || role == "Explore" || role == "Danger"
+				expectedID := fmt.Sprintf("%x", sha256.Sum256([]byte("sound-effects\x00\x00\x00"+strings.ToLower(name))))
+				if entry.ID != expectedID {
+					t.Fatalf("unexpected named publication ID: %s", entry.ID)
+				}
+				if effect.Name != name || effect.Loop != loop || entry.Loop != loop {
+					t.Fatalf("unexpected themed sound metadata: %+v, %+v", entry, effect)
+				}
+				encoded, err := effect.Project().Encode()
+				if err != nil || len(encoded) < 4 {
+					t.Fatalf("encode themed sound: %d bytes, %v", len(encoded), err)
+				}
+				reader, err := effect.Project().Preview()
+				if err != nil {
+					t.Fatal(err)
+				}
+				pcm, err := io.ReadAll(reader)
+				if err != nil || len(pcm) == 0 {
+					t.Fatalf("preview themed sound: %d bytes, %v", len(pcm), err)
+				}
+				audible := false
+				for _, sample := range pcm {
+					if sample != 0 {
+						audible = true
+						break
+					}
+				}
+				if !audible {
+					t.Fatal("themed sound preview is entirely silent")
+				}
+				// A music loop should exercise each PSG channel and include
+				// both melodic movement and held channels.
+				if loop {
+					var pitches [3]map[int]bool
+					for i := range pitches {
+						pitches[i] = make(map[int]bool)
+					}
+					noise, hold := false, false
+					for _, step := range effect.Steps {
+						if len(step.Updates) < 4 {
+							hold = true
+						}
+						for _, update := range step.Updates {
+							if update.Attenuation == 15 {
+								continue
+							}
+							if update.Channel == 3 {
+								noise = true
+							} else {
+								pitches[update.Channel][update.Value] = true
+							}
+						}
+					}
+					if !noise || !hold || len(pitches[0]) < 3 || len(pitches[1]) < 2 || len(pitches[2]) < 2 {
+						t.Fatal("music must exercise independent tone and noise parts")
+					}
+				}
 			})
 		}
 	}

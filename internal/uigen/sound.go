@@ -83,7 +83,7 @@ func generateSound(data []byte) ([]byte, error) {
 		}
 		fmt.Fprintf(&out, "const %sPlaceholder=%q\n", field.key, field.input.Placeholder)
 	}
-	labels := strings.Fields("search publication local shared mute solo rename stop preview_loop hold update periodic white frames period attenuation group role style library batches candidates seed previous next")
+	labels := strings.Fields("search publication local shared mute solo rename stop preview_loop hold update periodic white frames period attenuation group role style library batches candidates seed previous next piano_roll psg_timeline")
 	if len(c.Labels) != len(labels) {
 		return nil, fmt.Errorf("unexpected sound labels")
 	}

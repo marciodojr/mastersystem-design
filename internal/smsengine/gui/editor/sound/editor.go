@@ -27,6 +27,7 @@ type editor struct {
 	monitor         monitorState
 	waves           waveformCache
 	timeline        timelineState
+	pianoRoll       bool
 	size            image.Point
 	toolbarInset    int
 	firstEffect     int
@@ -185,7 +186,7 @@ func (e *editor) updateEditor(cursor image.Point, l soundLayout) {
 		e.scrollEffects(-int(dx + dy))
 	}
 	if e.Events.Left.Clicked {
-		if e.commitEdits() && !e.clickNumber(cursor) {
+		if e.commitEdits() && (e.pianoRoll || !e.clickNumber(cursor)) {
 			e.click(cursor)
 		}
 		if e.gesture.Active() || e.nameEdit != nil || e.numberEdit != nil {
@@ -196,6 +197,10 @@ func (e *editor) updateEditor(cursor image.Point, l soundLayout) {
 }
 
 func (e *editor) click(cursor image.Point) {
+	if e.clickRollToggle(cursor) {
+		return
+	}
+
 	if e.clickEffect(cursor) {
 		return
 	}
@@ -242,7 +247,7 @@ func (e *editor) moveStep(destination int) {
 }
 
 func (e *editor) editStep(cursor image.Point) {
-	if e.clickTimeline(cursor) {
+	if e.clickTimeline(cursor) || e.pianoRoll {
 		return
 	}
 	step := &e.effect().Steps[e.selected]

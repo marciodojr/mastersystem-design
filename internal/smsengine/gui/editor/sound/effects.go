@@ -28,6 +28,11 @@ func (e *editor) selectEffect(index int) {
 
 func (e *editor) drawEffectName(screen *ebiten.Image) {
 	effectNameField := e.layout().name()
+	if e.pianoRoll {
+		fill(screen,effectNameField,buttonTheme.Control)
+		buttonTheme.DrawCaption(screen,e.face,effectNameField,e.effect().Name)
+		return
+	}
 	ui.CursorTarget(screen, effectNameField, ebiten.CursorShapeText)
 	ui.Hint(screen, effectNameField, "Rename this sound effect")
 	name := e.effect().Name
@@ -63,6 +68,9 @@ func (e *editor) clickEffect(cursor image.Point) bool {
 	case cursor.In(l.arrow(1)):
 		e.scrollEffects(1)
 	case cursor.In(l.name()):
+		if e.pianoRoll {
+			return true
+		}
 		name := e.effect().Name
 		e.nameEdit = &name
 		e.nameInput.SelectAll(name)

@@ -1,0 +1,65 @@
+{
+  "version": 2,
+  "effects": [
+    {
+      "name": "Space Dock",
+      "steps": [
+        {
+          "frames": 3,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 190,
+              "attenuation": 7
+            },
+            {
+              "channel": 1,
+              "value": 508,
+              "attenuation": 11
+            },
+            {
+              "channel": 3,
+              "value": 4,
+              "attenuation": 9
+            }
+          ]
+        },
+        {
+          "frames": 2,
+          "updates": [
+            {
+              "channel": 3,
+              "value": 4,
+              "attenuation": 15
+            }
+          ]
+        },
+        {
+          "frames": 8,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 254,
+              "attenuation": 9
+            }
+          ]
+        },
+        {
+          "frames": 1,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 254,
+              "attenuation": 15
+            },
+            {
+              "channel": 1,
+              "value": 508,
+              "attenuation": 15
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

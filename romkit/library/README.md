@@ -42,7 +42,7 @@ Each `layout.json` preserves the arrangement of every cell, including repeats, f
 
 ## Go example sounds
 
-The bundled `sound-effects/` folder contains the 39 sounds published from the Go examples. Search for an example name in **Sound → Library → Browse**. Each publication is an independent snapshot of one effect. Examples with several effects use short cue labels to keep names within 24 characters. Green screen, Mode 4 starter and Pickup gem tiles have no sound assets.
+The bundled `sound-effects/` folder includes 39 sounds published from the Go examples and 39 original themed cues below. Search for an example name in **Sound → Library → Browse**. Each publication is an independent snapshot of one effect. Examples with several effects use short cue labels to keep names within 24 characters. Green screen, Mode 4 starter and Pickup gem tiles have no sound assets.
 
 | Example | Source effect | Published sound | Preview |
 |---|---|---|---|
@@ -85,3 +85,26 @@ The bundled `sound-effects/` folder contains the 39 sounds published from the Go
 | [Pickup Room](../examples/gopickuproom/README.md) | Pickup | [Pickup Room](sound-effects/f8db56b78812ad04b1a5da6fe2fcb01589c4ab895cbbefc7c2c1a85821c56f85/project.json) | One shot |
 | [Pickup chime](../examples/psg/README.md) | Pickup | [Pickup chime](sound-effects/e4678245767fe7c45df76465ed5437073085713a0b2ac34101f0bbfca5a6e121/project.json) | One shot |
 | [Tile and sound](../examples/goassets/README.md) | Pickup | [Tile and sound](sound-effects/9279ae15edbb4e7edc1957926fad45def7f3194e64228d35b4a3cea14b5c8c93/project.json) | One shot |
+
+
+## Original game sound collections
+
+Search for `Space`, `City`, or `Farms` in **Sound → Library → Browse**. Each collection provides 13 independent, editable PSG cues: three music loops (Title, Explore and Danger), plus ten event sounds. Import the cues you need individually. The loops are intended for game menu, exploration and danger tracks; event cues are short one-shots for UI, actions, feedback and outcomes. The world interaction cue is specific to the setting.
+
+The original compositions use only three monophonic square-wave tone channels and the PSG noise channel. Space uses minor intervals and rising arpeggios; City uses a syncopated minor motif; Farms uses a slower major-key melody. Bass and harmony sustain across shorter melody and rhythm updates, making the loops useful for studying the pitch/time view. The named cues are not sampled audio or third-party music and are included under the catalog's MIT license. Preview looping does not automatically configure runtime game bindings.
+
+| Cue | Space | City | Farms |
+|---|---|---|---|
+| Title | [Space Title](sound-effects/d43c2b1b618ebbc8441d0eddbfef89d14134eae1a78bb420a43dd3111dbb73e8/project.json) | [City Title](sound-effects/e0a4698f08b0a0543dcff10ec841a44ba4c729802989aac841305cb885cb6b32/project.json) | [Farms Title](sound-effects/c8fb97a313bcfb8f820934f10cdf284e7790f8cbbb60965bfee4ed4fd901a81b/project.json) |
+| Explore | [Space Explore](sound-effects/f238ff382d450a86b19c902511d65616224f87e167bc5839826914266da2f949/project.json) | [City Explore](sound-effects/3915a9ea9d1b25a3cdfd9f60629024825960102eb28e6c03e7a8c049a599ff96/project.json) | [Farms Explore](sound-effects/79a148a0a860abf351f5efd420eab77f24777d7b2d761e6eeafb89e73e71f5c7/project.json) |
+| Danger | [Space Danger](sound-effects/86c2d3cc256df69d62d798cbf5e4b037a6c3e44b4727615ab942667fc3b496b8/project.json) | [City Danger](sound-effects/c6cd5e0efb6fcf90c5ceab98333f8e0391a6e7bf337c161c3de281cc86b95407/project.json) | [Farms Danger](sound-effects/5444c2e9d2a51898bc69934c3fa248e033912afe0a9caa4a3bc39b371a61dae8/project.json) |
+| Confirm | [Space Confirm](sound-effects/1433da73d3de9a3d3783de51bf28f47b1f386fa61870cae74acd4e8cd80cfb58/project.json) | [City Confirm](sound-effects/307300e6ed64fad12bbbbc20f358cbf6cabb322780e1667b4148872d8509002a/project.json) | [Farms Confirm](sound-effects/eb7ca500a66216debedec95d241c5f4cda97120a230524a304f218ec05b02cbb/project.json) |
+| Pickup | [Space Pickup](sound-effects/425bc75800cf563731a73256b69ab6cf9d3e1ed0f74ff2d813a149093b067b64/project.json) | [City Pickup](sound-effects/64dbe40896bb5d486a96bc3e2e7f6bb602505553bc4955788736f6c8a65fcaa6/project.json) | [Farms Pickup](sound-effects/414815de0170343253b642d657bc224b8052963114919d3f050ac799d4acd945/project.json) |
+| Error | [Space Error](sound-effects/71f35d756bf7c6ef35b2251b0ad038a81c2fd65c60039357d7bc41f703f03a2c/project.json) | [City Error](sound-effects/217b1399fcf2024a8073616fa4de4203576cc5f6b5044d793fb998972a9f4393/project.json) | [Farms Error](sound-effects/1bd448004cc5e08a48640f73f578a00ca987289c9d6636cab7a04fdf2d137fc0/project.json) |
+| Damage | [Space Damage](sound-effects/38ec64f71a1f161d54dccd03fef5de184846f231f7ec99a0e46736a34ba15a0d/project.json) | [City Damage](sound-effects/1764dce4c544a89ced01c8a3373d0c2adecf2c5da713d681304175a1bbc53ad0/project.json) | [Farms Damage](sound-effects/ae0911019aedf2105cbdf61062971db7d1c1dfba3097a5e5d2f9ab1144b53865/project.json) |
+| Move | [Space Move](sound-effects/392b5b6b4c50f1ec7d5ec20f5de70b46389e9af7adf3f0c8a60f9d1062084042/project.json) | [City Move](sound-effects/22ad0ffa0048dc764aa705e7acf033faf60f22117a670ecd62206e5496789987/project.json) | [Farms Move](sound-effects/4f471ff6962409b6227a64188097204b9bd9c60ea5b4e736c9a8c3ba3480b241/project.json) |
+| Action | [Space Action](sound-effects/b55d65ef8e2d1641115a1a6160b79b6b6f8956b7b8eca8320d7dc543dbb1d5a8/project.json) | [City Action](sound-effects/fb8f7699d18e2d9b56f67848761d785ca900b7f867de646341796a711d7653a7/project.json) | [Farms Action](sound-effects/f8a4b9bdac060bd4ab1d2ea04e4347b1a4f64db9553d73ee881bcd935000f001/project.json) |
+| Power up | [Space Power up](sound-effects/c0bcaa255502c7a5830beef9d0c9629814558f259c11fcefc37cf99129641ea8/project.json) | [City Power up](sound-effects/0933c8687c7f7ba5e0d014c8bd08c1f20c76a6430de623344ceb3202a941170b/project.json) | [Farms Power up](sound-effects/9674f049a7a231d574aabc2ebf1d98ebf6e61ec040aa679be0b1d93b8d5cfbfa/project.json) |
+| Success | [Space Success](sound-effects/41f9130b5a992b626ff36c441a14749fd247ddbf08897f335f3f0fdc75f9357c/project.json) | [City Success](sound-effects/9e3ce58086a50116e6347dec4dd60d635d24fe1b2e68918fde0db5dc7d966739/project.json) | [Farms Success](sound-effects/c0160dd37c16e8033390193f79725c4f10c3dac03b7acb072b97b27bc6f0fa7a/project.json) |
+| Failure | [Space Failure](sound-effects/535b6e9c1ede60ee0d5f5bd0c9f5003eff9b3ed8312eddbb41b71555ba8c6e5e/project.json) | [City Failure](sound-effects/27acd08eeca4a9021032fb174360a753fa605c922beab5093f0dae8198cfa7d5/project.json) | [Farms Failure](sound-effects/5ff98a0c9ba314978ab91b2d5160cfb156fd0b47513f3de286cfe143960970f7/project.json) |
+| World interaction | [Space Dock](sound-effects/d6c5d3e6861e3113a15dbee4af36bffebdd8e32b071ac1a736346a473f15b83a/project.json) | [City Door](sound-effects/ee2ff55a2253a480902368ddb83b9f22e734979abd72e52aef1b29b2332b33b5/project.json) | [Farms Harvest](sound-effects/9f225fed5f643201671fe1173d33f87c8240c7f0b73ccf49264fa7aa54f6b070/project.json) |

@@ -98,3 +98,9 @@ Use a pair of tones for the first pulse, mute both for a gap, then repeat at a h
 Lengthen the middle step to hear how timing makes the two pulses easier to distinguish. For a descending example, open the [pickup project](interactive-pickup-demo.md) and select **Restore** in **Sound**.
 
 For a complete edit, save, and ROM walkthrough, start with the [pickup chime](pickup-chime.md).
+
+## See the melody in Piano Roll
+
+Select **Piano Roll** in the timeline header to inspect the currently selected effect, generated candidate, or library sound. Time remains in frames and colored bars show the three tone channels at their approximate musical pitches. Held notes extend across unrelated steps; new register updates start a new bar. Muted (attenuation 15) intervals are blank. Constant-level period 1 and noise have separate lanes; neither is an ordinary musical note. Very wide pitch ranges use only the occupied pitch rows.
+
+Use the familiar horizontal zoom, scrolling, playback and step navigation. The inspector reports the selected step's actual PSG values, not quantized replacements. A piano roll is a read-only representation of the existing sequence: switch back with **PSG Timeline** to edit notes, durations, attenuation or loop settings. No project migration or ROM changes are necessary.

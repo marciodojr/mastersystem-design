@@ -245,6 +245,9 @@ func (e *editor) clickGeneration(cursor image.Point, l soundLayout) {
 		}
 	}
 	if cursor.In(l.panel.Bounds) {
+		if e.clickRollToggle(cursor) {
+			return
+		}
 		switch {
 		case cursor.In(l.page(0)):
 			e.selectStep(g.step - 1)

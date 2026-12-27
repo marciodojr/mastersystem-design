@@ -1,0 +1,95 @@
+{
+  "version": 2,
+  "effects": [
+    {
+      "name": "Farms Success",
+      "steps": [
+        {
+          "frames": 4,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 339,
+              "attenuation": 6
+            },
+            {
+              "channel": 1,
+              "value": 428,
+              "attenuation": 10
+            }
+          ]
+        },
+        {
+          "frames": 4,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 226,
+              "attenuation": 7
+            },
+            {
+              "channel": 1,
+              "value": 285,
+              "attenuation": 11
+            }
+          ]
+        },
+        {
+          "frames": 5,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 170,
+              "attenuation": 8
+            },
+            {
+              "channel": 1,
+              "value": 214,
+              "attenuation": 12
+            }
+          ]
+        },
+        {
+          "frames": 10,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 135,
+              "attenuation": 9
+            },
+            {
+              "channel": 1,
+              "value": 170,
+              "attenuation": 12
+            },
+            {
+              "channel": 2,
+              "value": 269,
+              "attenuation": 11
+            }
+          ]
+        },
+        {
+          "frames": 1,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 135,
+              "attenuation": 15
+            },
+            {
+              "channel": 1,
+              "value": 170,
+              "attenuation": 15
+            },
+            {
+              "channel": 2,
+              "value": 269,
+              "attenuation": 15
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

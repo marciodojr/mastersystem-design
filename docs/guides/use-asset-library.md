@@ -78,7 +78,7 @@ The [five review sets](../../romkit/library/README.md#design-review-tile-sets) e
    go run ./cmd/smsengine project open romkit/build/library-study
    ```
 
-2. Choose **Library → Browse**. Search by publication name. Type `Library room` to find all seven sounds from that example, or `boss battle` to narrow the list to one loop. See the [Go example sounds](../../romkit/library/README.md#go-example-sounds) for the full list. Use the wheel over the inspector or the arrow buttons to page through results.
+2. Choose **Library → Browse**. Search by publication name. Type `Library room` to find all seven sounds from that example, or `boss battle` to narrow the list to one loop. See the [Go example sounds](../../romkit/library/README.md#go-example-sounds) or search for `Space`, `City`, and `Farms` to find the [original themed music and effects](../../romkit/library/README.md#original-game-sound-collections). Use the wheel over the inspector or the arrow buttons to page through results.
 3. Select a result to inspect its waveform and read-only PSG timeline. Click **Preview** to audition it.
 4. Choose **Import and edit** to add an independent copy to the local project. If the name is already in use, the editor adds a number such as `Pickup 2`. Existing game bindings stay with the original effect. Save the project to keep your edits.
 

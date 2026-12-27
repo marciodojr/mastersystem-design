@@ -1,0 +1,75 @@
+{
+  "version": 2,
+  "effects": [
+    {
+      "name": "Farms Damage",
+      "steps": [
+        {
+          "frames": 2,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 226,
+              "attenuation": 6
+            },
+            {
+              "channel": 3,
+              "value": 6,
+              "attenuation": 7
+            }
+          ]
+        },
+        {
+          "frames": 2,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 320,
+              "attenuation": 7
+            }
+          ]
+        },
+        {
+          "frames": 1,
+          "updates": [
+            {
+              "channel": 3,
+              "value": 6,
+              "attenuation": 7
+            }
+          ]
+        },
+        {
+          "frames": 3,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 453,
+              "attenuation": 8
+            }
+          ]
+        },
+        {
+          "frames": 1,
+          "updates": [
+            {
+              "channel": 3,
+              "value": 6,
+              "attenuation": 15
+            }
+          ]
+        },
+        {
+          "frames": 1,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 453,
+              "attenuation": 15
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
