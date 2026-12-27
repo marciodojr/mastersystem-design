@@ -6,24 +6,31 @@ The ROM kit uses Go for ROM source and the build tools. Kit contributions cover 
 
 ## Before You Begin
 
-Install [Git](https://git-scm.com/install/) and [Go](https://go.dev/doc/install) 1.24 or newer. Git tracks changes and lets you share them; Go is the language and toolchain used by this project. Check your installation in a terminal:
+Install [Git](https://git-scm.com/install/), [GitHub CLI](https://cli.github.com/) and [Go](https://go.dev/doc/install) 1.24 or newer. Use Git for local version control and Go to build and test the project. Check your installation in a terminal.
 
 ```sh
 git --version
+gh --version
 go version
 ```
 
-Run the commands below from the repository root, the top-level `mastersystem-design` directory. On Linux, building and testing the frontend also requires Cgo, a C compiler, and X11/GLX and ALSA development packages. See the [Ubuntu and Windows contributor setup guide](docs/contributor-setup.md) for platform-specific steps and verification limits; Windows is not yet a verified project target.
+On Linux, building and testing the frontend also requires Cgo, a C compiler, and X11/GLX and ALSA development packages. See the [Ubuntu and Windows contributor setup guide](docs/contributor-setup.md) for platform-specific steps and verification limits; Windows is not yet a verified project target.
 
-On GitHub, create a fork (your own copy of the repository), then clone it (copy it to your machine). Substitute your fork's HTTPS URL:
+### GitHub access
+
+Use GitHub CLI (`gh`) for every GitHub read and write, including forks, branch updates, issues, pull requests, checks and releases. Use `gh api` for operations without a dedicated command. If access fails, resolve the CLI or permission issue before continuing on GitHub. Do not switch to a browser, connector, MCP tool or separate API client.
+
+Run `gh auth status` to check the active account. If needed, sign in with `gh auth login`. Never put credentials in the repository.
+
+Create a fork (your own copy) and clone it to your machine. If you already have a fork, replace the first command with `gh repo clone YOUR-USERNAME/mastersystem-design`. If you have direct write access and want to work upstream, use `gh repo clone marciodojr/mastersystem-design` instead.
 
 ```sh
-git clone https://github.com/YOUR-USERNAME/mastersystem-design.git
+gh repo fork marciodojr/mastersystem-design --clone
 cd mastersystem-design
 git switch -c learn/cartridge-copy-test
 ```
 
-The last command creates a branch, an independent line of changes. If you have write access and are not using a fork, clone `https://github.com/marciodojr/mastersystem-design.git` instead. Set up Git authentication with your chosen Git provider before pushing; never put credentials in the repository.
+The last command creates a branch, an independent line of changes. Run the remaining commands from the repository root, the top-level `mastersystem-design` directory.
 
 If Git has no commit identity configured, set the name and email address you want recorded in your commits:
 
@@ -115,15 +122,15 @@ This example is a learning exercise, not a promise that it is an unclaimed proje
 
 ## Share Your Work
 
-A pull request (PR) proposes your branch for review and merging. Review `git status` and `git diff` first; stage only the intended files, commit them, and push your branch:
+A pull request (PR) proposes your branch for review and merging. Review `git status` and `git diff` first. Stage only the intended files, commit them locally and open the PR with GitHub CLI.
 
 ```sh
 git add internal/cartridge/cartridge_test.go
 git commit -m "test: cover cartridge image ownership"
-git push -u origin learn/cartridge-copy-test
+gh pr create --base main
 ```
 
-Open your fork on GitHub and use **Compare & pull request** to propose the branch to the upstream repository. Describe the behavior, commands and results, limitations, and any relevant issue. Respond to review comments with additional commits as needed. Do not commit generated executables, secrets, screenshots without permission, or personal files.
+When `gh` asks where to push the branch, choose your fork or the upstream repository if you work there directly. Confirm the PR targets `marciodojr/mastersystem-design` on `main`. Describe the behavior, commands and results, limitations, and any relevant issue. Submit from the terminal. Use `gh pr view` for review details and `gh pr checks` for test results. Address feedback on the same branch. Do not commit generated executables, secrets, screenshots without permission, or personal files.
 
 ### Version roadmap branches
 
