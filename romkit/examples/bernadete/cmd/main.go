@@ -14,6 +14,9 @@ const (
 	loadingDock   = 6
 	rooftop       = 7
 	sortingFloor  = 8
+	pharmacy      = 9
+	vetRoad       = 10
+	clinic        = 11
 	endX          = 688
 	endCamera     = 464
 	ledgeX        = 640
@@ -44,17 +47,17 @@ var berryGone [3]bool
 var pickupLift = [16]uint8{16, 17, 18, 19, 19, 19, 18, 17, 16, 15, 14, 13, 13, 13, 14, 15}
 var pickupStep uint8
 
-// Each nine-entry table runs from the garden to the sorting floor.
+// Each table runs from the garden to the clinic.
 // The last rooftop strawberry moves past the wide gap in startPhase.
 // Each thorn position is the center of three adjacent hazards.
 // Middle berry and ledge heights are measured above the ground.
-var middleBerry = [9]uint8{40, 32, 48, 72, 88, 64, 56, 80, 72}
+var middleBerry = [12]uint8{40, 32, 48, 72, 88, 64, 56, 80, 72, 64, 80, 72}
 var berryX = [3]uint16{96, 272, 448}
-var thornA = [9]uint16{176, 182, 174, 178, 180, 184, 186, 172, 176}
-var thornB = [9]uint16{368, 378, 376, 368, 366, 374, 364, 370, 372}
-var ledge = [9]uint8{0, 0, 64, 64, 112, 112, 104, 88, 0}
-var target = [9]uint8{bandages, key, cage, grain, treetopMarker, hen, 0, roofCat, loftCat}
-var hints = [9]uint16{firstHint, secondHint, yardHint, farmHint, treeHint, henHint, dockHint, roofHint, beamHint}
+var thornA = [12]uint16{176, 182, 174, 178, 180, 184, 186, 172, 176, 180, 182, 176}
+var thornB = [12]uint16{368, 378, 376, 368, 366, 374, 364, 370, 372, 376, 374, 372}
+var ledge = [12]uint8{0, 0, 64, 64, 112, 112, 104, 88, 0, 0, 0, 0}
+var target = [12]uint8{bandages, key, cage, grain, treetopMarker, hen, 0, roofCat, loftCat, pill, vetSign, dot}
+var hints = [12]uint16{firstHint, secondHint, yardHint, farmHint, treeHint, henHint, dockHint, roofHint, beamHint, pillHint, escortHint, clinicHint}
 var hint uint16
 var attackX uint16
 var approaching, fighting, fedHen, firstCatSafe bool
@@ -66,7 +69,7 @@ func main() {
 	sms.StageTilemap(Garden)
 	sms.UploadPalette(Daylight)
 	sms.UploadSpritePalette(Friends)
-	count := sms.TileCount(Art)
+	count := uint16(292) // The clinic loads its own art after the warehouse.
 	for i := uint16(0); i < count; i++ {
 		sms.UploadTile(i, Art, i)
 	}
@@ -82,12 +85,14 @@ func main() {
 			meetFamily(unclePose, uncle, henReply, 0)
 		} else if phase == loadingDock {
 			meetFamily(grammaPose, gramma, warehouse, dock)
+		} else if phase == pharmacy {
+			meetFamily(auntPose, aunt, dotLine, findPills)
 		}
 		for !step() {
 		}
 		celebrate()
 		phase++
-		if phase == farm || phase == loadingDock {
+		if phase == farm || phase == loadingDock || phase == pharmacy {
 			playArea()
 		}
 		lifeItem = false
@@ -100,7 +105,7 @@ func main() {
 // Keep the same tune across all three phases. Return to it after a boss,
 // including a failed attempt, without restarting it on ordinary retries.
 func playArea() {
-	if phase < farm {
+	if phase < farm || phase >= pharmacy {
 		sms.StartMusic(LaneTheme)
 	} else if phase < loadingDock {
 		sms.StartMusic(OrchardTheme)
@@ -136,9 +141,12 @@ func startPhase() {
 	invisible = false
 	sensor = false
 	fighting = false
-	approaching = (phase == yard && !hasBoots) || (phase == treetop && !hasRope) || (phase == sortingFloor && !hasCloak)
+	approaching = (phase == yard && !hasBoots) || (phase == treetop && !hasRope) || (phase == sortingFloor && !hasCloak) || (phase == clinic && !hasCollar)
 	attackX = 0
 	hint = hints[phase]
+	if phase == clinic && hasCollar {
+		hint = callDot
+	}
 	if phase == yard && hasBoots {
 		hint = doubleJump
 	}
@@ -171,7 +179,7 @@ func chime() {
 }
 
 func isPickup(item uint8) bool {
-	return item == bandages || item == key || item == grain
+	return item == bandages || item == key || item == grain || item == pill
 }
 
 func celebrate() {
@@ -198,7 +206,6 @@ func celebrate() {
 		message(12, 14, beamHint, 0)
 		waitDialogue(catGoal, roofCat)
 	} else if phase == sortingFloor {
-		sms.StartMusic(HomeTheme)
 		// Step clear of the cat before taking off the cloak.
 		for px := uint8(x-camera) - 8; px > 184; px = px - 2 {
 			musicFrame()
@@ -209,6 +216,13 @@ func celebrate() {
 		status(finalGoal)
 		message(mapBorderRow, 5, allSafe, win)
 		waitDialogue(finalGoal, loftCat)
+	} else if phase == clinic {
+		sms.StartMusic(HomeTheme)
+		musicFrame()
+		actor(0, 184, 144, 0)
+		status(dotSafe)
+		message(mapBorderRow, 4, win, 0)
+		waitDialogue(dotSafe, dot)
 		panel(ending, family, dogHen, 0)
 		// Restart clears the mixer state but leaves the PSG registers live.
 		sms.SetMusicAttenuation(15)
@@ -292,7 +306,7 @@ const (
 )
 
 func rocky() bool {
-	return phase == 1 || phase == fork
+	return phase == 1 || phase == fork || phase == vetRoad
 }
 
 func landHeight(at uint8) uint8 {
@@ -370,8 +384,8 @@ func follow() {
 			camera = camera + (x - (entranceX - walkDistance))
 		}
 	}
-	// Catch up from the locked arena camera after collecting the rope or cloak.
-	if camera > old+2 && ((phase == treetop && hasRope) || (phase == sortingFloor && hasCloak)) {
+	// Catch up from the locked arena camera after collecting the rope, cloak or collar.
+	if camera > old+2 && ((phase == treetop && hasRope) || (phase == sortingFloor && hasCloak) || (phase == clinic && hasCollar)) {
 		camera = old + 2
 	}
 }
@@ -663,7 +677,7 @@ func step() bool {
 		return false
 	}
 	patrol(before)
-	if phase != rooftop && height < 6 && (touchesRow(thornA[phase]) || touchesRow(thornB[phase])) {
+	if phase != rooftop && phase != vetRoad && height < 6 && (touchesRow(thornA[phase]) || touchesRow(thornB[phase])) {
 		hurt()
 	}
 	advancePickups()
@@ -697,6 +711,9 @@ func step() bool {
 			// Recoil from the beam just like any other hazard.
 			hurt()
 		}
+	}
+	if phase == pharmacy {
+		return gatherPills()
 	}
 	if action && phase == loadingDock && hasRope && x >= 592 && x < ledgeX {
 		height = ledge[phase]
@@ -761,6 +778,9 @@ var waves, hits, opening, impact uint8
 
 func attack() {
 	attackX = arenaRight
+	if phase == clinic {
+		attackX = tickX
+	}
 	leafX = 0
 	windY = windCruise
 	waves = 0
@@ -801,6 +821,11 @@ func reward() {
 		prize = ropeCoil
 		prizeRight = ropeCoil + 1
 		status(takeRope)
+	} else if phase == clinic {
+		exitPose = smallTick
+		prize = collar
+		prizeRight = collar + 1
+		status(takeTag)
 	} else {
 		exitPose = machine
 		prize = foldedCloak
@@ -844,6 +869,8 @@ func bossExit() bool {
 		if phase == treetop {
 			hasRope = true
 			hint = feed
+		} else if phase == clinic {
+			hasCollar = true
 		} else {
 			hasCloak = true
 			sensor = true
@@ -870,6 +897,8 @@ func startBoss() {
 		challenge(keeper, keeperLine, dogReply, fightHint, keeperPose, arenaRight-arenaCamera-8, ground-16)
 	} else if phase == treetop {
 		challenge(wind, windLine, henReply, windHint, gust, arenaRight-arenaCamera-8, windCruise)
+	} else if phase == clinic {
+		challenge(tickName, tickLine, dotReply, tickHint, smallTick, tickX-arenaCamera-8, ground-16)
 	} else {
 		challenge(sorter, sorterLine, catReply, sortHint, machine, stopSwitch-arenaCamera-8, ground-40)
 	}
@@ -1033,6 +1062,10 @@ func boss(before uint8) bool {
 	}
 	if phase == treetop {
 		advanceWind()
+		return false
+	}
+	if phase == clinic {
+		advanceTick()
 		return false
 	}
 	attackX = attackX - 2

@@ -71,9 +71,9 @@ func score() {
 
 	sms.SetHeaderTile(0, 16, digit+uint16(thousands))
 	sms.SetHeaderTile(0, 17, digit+uint16(hundreds))
-	if lives == 10 {
+	if lives >= 10 {
 		sms.SetHeaderTile(0, 29, digit+1)
-		sms.SetHeaderTile(0, 30, digit)
+		sms.SetHeaderTile(0, 30, digit+uint16(lives-10))
 	} else {
 		sms.SetHeaderTile(0, 29, digit)
 		sms.SetHeaderTile(0, 30, digit+uint16(lives))
@@ -127,6 +127,12 @@ func status(offset uint16) {
 
 // Write seven cells per VBlank with the display on.
 func caption(row uint8, offset uint16, live bool) {
+	length := captions[offset]
+	offset++
+	pad := uint8(0)
+	for space := uint8(28) - length; space >= 2; space = space - 2 {
+		pad++
+	}
 	textColumn = 2
 	if live && row >= mapBorderRow {
 		textColumn = dialogueColumn()
@@ -136,12 +142,19 @@ func caption(row uint8, offset uint16, live bool) {
 			musicFrame()
 		}
 		for textCell = 0; textCell < 28/captionFrames; textCell++ {
-			if live && row == 1 {
-				sms.SetHeaderTile(1, textColumn, 48+uint16(captions[offset]))
-			} else {
-				sms.SetNameTile(row, textColumn, 48+uint16(captions[offset]))
+			glyph := uint16(80)
+			if pad > 0 {
+				pad--
+			} else if length > 0 {
+				glyph = 48 + uint16(captions[offset])
+				offset++
+				length--
 			}
-			offset++
+			if live && row == 1 {
+				sms.SetHeaderTile(1, textColumn, glyph)
+			} else {
+				sms.SetNameTile(row, textColumn, glyph)
+			}
 			textColumn = (textColumn + 1) & 31
 		}
 	}
@@ -175,6 +188,12 @@ func backdrop() {
 		sms.StageTilemap(Chimney)
 	} else if phase == rooftop {
 		sms.StageTilemap(Rooftop)
+	} else if phase == pharmacy {
+		sms.StageTilemap(Pharmacy)
+	} else if phase == vetRoad {
+		sms.StageTilemap(VetRoad)
+	} else if phase == clinic {
+		sms.StageTilemap(Clinic)
 	} else {
 		sms.StageTilemap(Warehouse)
 		if phase == sortingFloor {
@@ -208,7 +227,7 @@ func branch(col, row uint8) {
 	}
 }
 
-// Hills and water have the same footprints in all three maps.
+// The ground-level maps share the same hill and water positions.
 // Each list ends with the optional boulder on top of the hill.
 var groundRow = [30]uint8{
 	18, 18, 18, 18, 19, 19, 19, 19, 19, 19,
@@ -270,6 +289,9 @@ func scene() {
 	if previousPhase != phase {
 		previousPhase = phase
 		restoreView()
+		if phase >= pharmacy {
+			loadClinicArt()
+		}
 	}
 	// Start earlier for the arena platforms. Skip those columns when
 	// rebuilding the scrolling map after a reward.
@@ -295,6 +317,9 @@ func scene() {
 	}
 	musicFrame()
 	caption(1, hint, false)
+	if phase == pharmacy {
+		sms.SetHeaderTile(1, 25, digit+uint16(collected))
+	}
 	if tower {
 		// Begin preparing the status bar during the deck transfer.
 		prepareView()
@@ -314,11 +339,15 @@ func panel(a, b, c uint16, icon uint8) {
 		restoreView()
 		musicFrame()
 		sms.StageTilemap(Garden)
+		// The clinic camera borrows the first four pets' portraits.
+		for tile := uint16(dog); tile < keeperPose; tile++ {
+			sms.UploadTile(tile, Art, tile)
+		}
 		for tile := uint16(mother); tile < mother+4; tile++ {
 			sms.UploadTile(tile, Art, tile)
 		}
 		score()
-		sms.SetHeaderTile(0, 2, digit+3)
+		sms.SetHeaderTile(0, 2, digit+4)
 		sms.SetHeaderTile(0, 4, digit+3)
 	}
 	fillRows(3, 11, borderTile, false)
@@ -338,10 +367,12 @@ func panel(a, b, c uint16, icon uint8) {
 		actor(0, 40, 144, dog)
 		actor(4, 68, 144, hen)
 		actor(8, 106, 144, 0)
-		actor(12, 144, 144, mother)
+		// Four characters fit on the ground. Mother waves from the window.
+		actor(12, 52, 112, mother)
 		actor(16, 178, 112, roofCat)
 		actor(20, 206, 112, loftCat)
-		sms.SetSpriteCount(24)
+		actor(24, 210, 144, dot)
+		sms.SetSpriteCount(28)
 	} else {
 		actor(0, 104, 144, 0)
 		if a == title || a == birth {
@@ -431,6 +462,9 @@ func animal(pattern, ticks uint8) uint8 {
 		if pattern >= dog && pattern <= loftCat {
 			return pattern + 200
 		}
+		if pattern == dot {
+			return dot + 4
+		}
 		if pattern == cage {
 			return cageWag
 		}
@@ -446,7 +480,7 @@ func drawAnimal(slot, left, top, pattern, ticks uint8) {
 	actor(slot, left, top, pose)
 }
 
-// Stagger the four reunion poses so only one sprite group changes in
+// Stagger the five reunion poses so only one sprite group changes in
 // any VBlank. Each animal still alternates every 16 frames.
 func animateDialogue(caption uint16, icon, ticks uint8) {
 	if caption == ending {
@@ -456,6 +490,8 @@ func animateDialogue(caption uint16, icon, ticks uint8) {
 			drawAnimal(4, 68, 144, hen, ticks)
 		} else if ticks&15 == 8 {
 			drawAnimal(16, 178, 112, roofCat, ticks)
+		} else if ticks&15 == 2 {
+			drawAnimal(24, 210, 144, dot, ticks)
 		} else if ticks&15 == 12 {
 			drawAnimal(20, 206, 112, loftCat, ticks)
 		}
@@ -470,6 +506,8 @@ func animateDialogue(caption uint16, icon, ticks uint8) {
 			}
 		} else if icon == roofCat {
 			drawAnimal(4, 132, 56, roofCat, ticks)
+		} else if icon == dot {
+			drawAnimal(9, 200, 144, dot, ticks)
 		} else if icon == loftCat {
 			drawAnimal(9, 200, 144, loftCat, ticks)
 		}
@@ -534,13 +572,17 @@ func meet(icon, left, top uint8) {
 		musicFrame()
 		actor(0, uint8(x-camera)-8, ground-16, pose)
 		foeX := left + distance - 1
-		actor(4, foeX, top-dy, icon)
-		if icon == keeperPose && dy != 0 {
-			sms.SetSprite(6, foeX, top+7, keeperStride)
-			sms.SetSprite(7, foeX+8, top+7, keeperStride+1)
+		if phase == clinic {
+			drawTick(foeX, top-dy)
+		} else {
+			actor(4, foeX, top-dy, icon)
+			if icon == keeperPose && dy != 0 {
+				sms.SetSprite(6, foeX, top+7, keeperStride)
+				sms.SetSprite(7, foeX+8, top+7, keeperStride+1)
+			}
+			sms.SetSpriteCount(8)
+			musicFrame()
 		}
-		sms.SetSpriteCount(8)
-		musicFrame()
 		musicFrame()
 	}
 }
@@ -634,6 +676,11 @@ func drawBoss(px, py, pose uint8) {
 		if opening == 0 && impact == 0 {
 			top = windY
 		}
+	} else if phase == clinic {
+		foe = smallTick
+		if leafX != 0 {
+			prepareVolley()
+		}
 	} else if phase == sortingFloor {
 		foe = machine
 		if opening == 0 && impact == 0 {
@@ -656,6 +703,11 @@ func drawBoss(px, py, pose uint8) {
 		sms.SetHeaderTile(1, 27, digit+uint16(hits))
 	}
 	drawPlayer(px, py, pose)
+	if phase == clinic && opening == 0 && impact == 0 {
+		drawVolley(left, top)
+		sms.StepAudio()
+		return
+	}
 	if phase != sortingFloor && (impact&4 != 0 || stagger&4 != 0) {
 		hideActor(4)
 	} else {
@@ -795,7 +847,18 @@ func paint(track bool) {
 	sms.SetSprite(7, left, beetleY, wings)
 	sms.SetSprite(8, right, beetleY, wings+1)
 	// The rescue target only appears after the fight.
-	if phase == rooftop || (phase == loadingDock && dx < 256) {
+	if phase == vetRoad {
+		// Dot takes the hazard slots along the tree-lined road.
+		escort(px, py)
+		if dx < 256 {
+			sms.SetSprite(13, uint8(dx)-4, top+8, vetSign)
+			sms.SetSpriteCount(14)
+		} else {
+			sms.SetSpriteCount(13)
+		}
+	} else if phase == pharmacy && camera >= 400 {
+		drawPills()
+	} else if phase == rooftop || (phase == loadingDock && dx < 256) {
 		sms.SetSpriteCount(9)
 	} else if approaching || dx >= 256 {
 		// Sink the bottom two rows into the turf. The six tips and
@@ -834,11 +897,14 @@ func showPickup(item uint8) {
 	sms.PlayCue(FoundIt)
 	glint := uint8(10)
 	tick := uint16(0)
-	if item == ropeCoil || item == foldedCloak {
+	if item == ropeCoil || item == foldedCloak || item == collar {
 		glint = 6
 		if item == ropeCoil {
 			status(feed)
 			message(mapBorderRow, 4, rope, 0)
+		} else if item == collar {
+			status(callDot)
+			message(mapBorderRow, 4, tagLine, 0)
 		} else {
 			status(hide)
 			message(mapBorderRow, 4, cloak, 0)
@@ -895,7 +961,7 @@ func drawBeam() {
 	}
 }
 
-// Reopen the orchard or warehouse without blanking the display.
+// Reopen the orchard, warehouse or clinic without blanking the display.
 func resumeMap() {
 	clearDialogue(mapBorderRow, 4)
 	musicFrame()
@@ -925,7 +991,9 @@ func resumeMap() {
 func splash() {
 	px := uint8(x-camera) - 8
 	slot := uint8(12)
-	if bothRows() {
+	if phase == vetRoad {
+		slot = 13
+	} else if bothRows() {
 		slot = 15
 	}
 	for tick := uint8(0); tick < 24; tick++ {
@@ -1106,6 +1174,12 @@ func restoreColumnTile(row uint8) {
 		sms.RestoreMapTile(row, updateCol, Garden)
 	} else if phase < loadingDock {
 		sms.RestoreMapTile(row, updateCol, Orchard)
+	} else if phase == pharmacy {
+		sms.RestoreMapTile(row, updateCol, Pharmacy)
+	} else if phase == vetRoad {
+		sms.RestoreMapTile(row, updateCol, VetRoad)
+	} else if phase == clinic {
+		sms.RestoreMapTile(row, updateCol, Clinic)
 	} else {
 		sms.RestoreMapTile(row, updateCol, Warehouse)
 	}

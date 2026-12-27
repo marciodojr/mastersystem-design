@@ -58,6 +58,33 @@ func reserveView() {
 		sms.AddHeaderTiles(151, 32)
 		sms.AddHeaderTiles(221, 10)
 		sms.AddHeaderTiles(240, 8)
+	} else if phase >= pharmacy {
+		sms.AddHeaderTiles(24, 4)
+		sms.AddHeaderTiles(65, 4)
+		sms.AddHeaderTiles(72, 1)
+		sms.AddHeaderTiles(75, 3)
+		sms.AddHeaderTiles(79, 1)
+		sms.AddHeaderTiles(82, 9)
+		sms.AddHeaderTiles(92, 1)
+		sms.AddHeaderTiles(107, 6)
+		sms.AddHeaderTiles(129, 1)
+		sms.AddHeaderTiles(136, 1)
+		sms.AddHeaderTiles(138, 1)
+		sms.AddHeaderTiles(140, 2)
+		sms.AddHeaderTiles(145, 2)
+		sms.AddHeaderTiles(150, 1)
+		sms.AddHeaderTiles(155, 20)
+		sms.AddHeaderTiles(176, 5)
+		sms.AddHeaderTiles(182, 1)
+		sms.AddHeaderTiles(217, 3)
+		sms.AddHeaderTiles(221, 2)
+		sms.AddHeaderTiles(224, 24)
+		if phase == clinic {
+			sms.AddHeaderTiles(147, 3)
+			sms.AddHeaderTiles(151, 1)
+		} else {
+			sms.AddHeaderTiles(208, 4)
+		}
 	} else {
 		sms.AddHeaderTiles(28, 12)
 		sms.AddHeaderTiles(44, 8)
@@ -78,6 +105,9 @@ func prepareView() bool {
 	}
 	if phase == rooftop {
 		return sms.PrepareHeader(Art, 184, 292)
+	}
+	if phase >= pharmacy {
+		return sms.PrepareHeader(Art, 28, 256)
 	}
 	return sms.PrepareHeader(Art, 256, 292)
 }

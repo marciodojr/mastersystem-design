@@ -4,9 +4,27 @@
 
 The example runs from the prologue to the reunion. Milestones 147–152 have scripted evidence below. The remaining work for 153 is an unaided playtest.
 
+## Dot’s trip to the vet
+
+Aunt meets Bernadete at the pharmacy after the second kitten’s rescue. The [fourth chapter](../games/bernadete/game-design.md#twelve-phases) adds three editable maps. Dot has [two walking poses](../games/bernadete/art/README.md#dots-rescue). On the road she jumps alongside Bernadete. The clinic fight stays on the same map through the tick’s fall, the collar pickup and the rescue.
+
+With the chapter and compiler changes on `b9a9923f`, two Go 1.27.4 CLI builds and Build & Play under Linux Xvfb with `EGL_PLATFORM=x11` produced the same 262,144 bytes. SHA-256 is `8c3d511c3f1de67e95df88d7605d34488b573e13f5ddb6b98d34d054d05bd1c7` and the kit checksum is `27af`. Code uses 31,875 bytes, resident assets 816 and the bank directory 45. That leaves **16 fixed bytes**. The three occupied asset banks have 632, 541 and 7,723 bytes free. Eleven more banks are available. RAM use is 5,170 bytes with a 188-byte stack estimate. The sheet contains 447 patterns, leaving one slot for the initial blank tile when imported into a new project.
+
+The [compiler tests](../../internal/romkit/rombuild/gocompile/compiler_test.go) exercise indexed stores, byte wraparound, unsigned comparisons and immediate arithmetic on the emulated Z80. Captions store a length and the visible characters. The game centers them at draw time. All twelve [controller tests](../../internal/romkit/rombuild/bernadete_test.go) passed. The two scoring routes each played twelve boss hit sounds and eight discovery fanfares. The direct route played ten chimes and the all-berry route played 46.
+
+Genesis Plus GX v1.7.4 20221128 used US NTSC Master System II settings with BIOS and overscan disabled. Title frames 100 and 200 matched across reset. The [replay commands](#reproduce-the-two-scoring-routes) exercise collection, combat, recovery and the reunion.
+
+| Route | Observations | Result |
+|---|---|---|
+| Direct | Aunt at 15,863, pill counter at 3/3 by 16,560, Dot bounding at 17,102, clinic sign at 17,413. The tick fires four low balls and one high ball in each volley at 18,038, 18,119 and 18,200. It shrinks at 18,240. The counter shows successive hits at 18,329, 18,681 and 19,033. The collar floats at 19,150 and the rescue dialogue appears at 19,720. | Five animals, 6,000 points and nine lives at 19,796 |
+| All 36 berries | The pharmacy follows the second cat. Dot joins at 18,612 and the clinic opens at 19,407. A hit at the warehouse sensor carries over. | 9,600 points, twelve lives and two hearts at 21,905 |
+| Clinic retry | Standing still for three volleys costs three hearts. The retry prompt appears by 18,358. A fresh Button 1 press restarts the clinic at 18,420. | 5,500 points, seven lives and three hearts |
+
+On the two scoring routes the latest name or sprite table writes were 15,529 and 15,542 T-states into the 15,732 T-state blank. After rounding each RGB channel to the nearest Master System level, 31 of 62 Genesis Plus GX captures matched SMS Engine at the same frame and the other 31 matched one frame later in SMS Engine. This covers 38 direct, 18 all-berry and six clinic retry samples. Physical console timing and speakers remain untested.
+
 ## Three rescues
 
-These results cover the [animated animals](../games/bernadete/art/README.md) and [three-hit bosses](../games/bernadete/game-design.md#bosses-and-rewards). The sections on the [first cartridge](#cartridge-and-opening) and [music](#music-and-pickup-playback) below preserve the measurements and shorter routes from earlier builds.
+These earlier builds ended at the warehouse. The results cover the [animated animals](../games/bernadete/art/README.md) and [three-hit bosses](../games/bernadete/game-design.md#bosses-and-rewards). The sections on the [first cartridge](#cartridge-and-opening) and [music](#music-and-pickup-playback) below preserve the measurements and shorter routes from earlier builds.
 
 ### Sorting floor rescue
 
@@ -530,23 +548,27 @@ Standalone `smsengine rom play` ran under Xvfb with `EGL_PLATFORM=x11` and `MAST
 
 ## Reproduce the two scoring routes
 
-Run the [example build](../../romkit/examples/bernadete/README.md#build-without-a-display) first. The full Go test logs a controller script for each score. The commands below use the [local independent core](../contributor-setup.md#install-genesis-plus-gx-for-rom-validation) to capture Grandpa’s greeting, the patrols, spikes, the discovery fanfare, all three boss entrances, the leaf volleys, the rope pickup, the keeper’s fall, the spring boots, the conversation in the yard, the stair landing, all ten chimney platforms, the cloak pickup, the sensor, the second cat and the reunion. The additional roof replay checks both falls. To compare a capture with the next frame in SMS Engine, include that frame number in the report’s capture list on a copy and append `wait:1` to the copied route if it ends at the last capture.
+Run the [example build](../../romkit/examples/bernadete/README.md#build-without-a-display) first. The full Go test logs a controller script for each score. Use the [local independent core](../contributor-setup.md#install-genesis-plus-gx-for-rom-validation) to capture the four rescues. The damage replay holds still after the clinic introduction and then restarts with Button 1. The additional roof replay checks both falls. To compare a capture with the next frame in SMS Engine, include that frame number in the report’s capture list on a copy and append `wait:1` to the copied route if it ends at the last capture.
 
 ```sh
 work=$(mktemp -d)
 cp romkit/build/bernadete.sms "$work/game.sms"
 go test -count=1 -v ./internal/romkit/rombuild -run '^TestBernadete$' > "$work/routes.log"
 check=.agents/skills/validate-rom/scripts/check.py
-direct=$(sed -n 's/^.*score 4500, route //p' "$work/routes.log")
-berries=$(sed -n 's/^.*score 7200, route //p' "$work/routes.log")
-python3 "$check" --banked --expect-kib 256 "$work/game.sms" --out "$work/direct" --route "$direct" --capture 100 135 167 185 191 220 232 262 288 302 310 338 345 352 354 362 401 419 476 556 614 632 850 1114 1983 2392 2436 2478 2520 2986 2998 3265 4885 4918 4954 4973 5068 5335 5463 5488 5513 5527 5543 5561 5594 5615 5644 5656 5686 5695 5712 5811 7195 7196 7197 7198 7199 7200 7201 7202 7228 7246 7637 7681 7723 7765 7866 7874 7978 7986 8426 8482 8580 8688 8787 8994 9447 10314 10355 10385 10487 10613 10646 10901 10958 10974 10987 11003 11065 11130 11145 11167 11183 11200 11204 11236 11261 11288 11304 11320 11356 11368 11374 11403 11415 11445 11471 11511 11929 11995 12021 12038 12070 12095 12120 12124 12149 12181 12204 12224 12248 12293 12297 12305 12362 12376 12383 12392 12402 12412 12420 12429 12442 12449 12495 12526 12542 12628 12658 12735 12837 12944 13046 13153 13255 13362 13464 13494 13498 13571 13597 13613 13650 14059 14103 14145 14187 15019 15057 15088 15109 15261 15322 15545 15640 15667 15696 15718 15762 15846
-python3 "$check" --banked --expect-kib 256 "$work/game.sms" --out "$work/berries" --route "$berries" --capture 100 135 167 185 191 220 232 262 288 302 310 394 408 475 485 532 697 744 1282 2319 2896 2940 2982 3024 5389 5422 5477 5572 5967 6031 6047 6065 6098 6119 6148 6160 6190 6199 6216 8035 8036 8037 8038 8039 8040 8041 8042 8068 8086 8645 8689 8731 8773 8874 8882 8986 8994 9434 9490 9588 10455 11322 11363 11393 11495 11621 11654 11909 11966 11982 11995 12011 12073 12138 12153 12175 12191 12208 12212 12244 12269 12296 12312 12328 12364 12376 12382 12411 12423 12453 12479 12519 13105 13171 13197 13214 13246 13271 13296 13300 13325 13357 13413 13436 13456 13480 13525 13529 13585 13593 13650 13664 13700 13730 13737 13783 13839 13870 13972 14079 14181 14288 14390 14497 14599 14706 14808 14842 14915 14941 14957 14994 15571 15615 15657 15699 16531 16621 16834 17122 17168 17204 17242 17285 17388 17451
+direct=$(sed -n 's/^.*score 6000, route //p' "$work/routes.log")
+berries=$(sed -n 's/^.*score 9600, route //p' "$work/routes.log")
+python3 "$check" --banked --expect-kib 256 "$work/game.sms" --out "$work/direct" --route "$direct" --capture 100 302 1983 5615 11374 13650 15762 15858 15863 15897 15964 16367 16396 16444 16560 16836 16965 17102 17413 17477 17892 17964 18038 18119 18200 18240 18329 18594 18681 18950 19033 19085 19150 19330 19590 19658 19720 19796
+python3 "$check" --banked --expect-kib 256 "$work/game.sms" --out "$work/berries" --route "$berries" --capture 17388 17468 18185 18220 18330 18612 18928 19310 19407 20079 20147 20358 20439 20790 21143 21420 21820 21905
+damage="${direct%2:2 wait:49 *}2:2 wait:415 1:2 wait:42"
+python3 "$check" --banked --expect-kib 256 "$work/game.sms" --out "$work/damage" --route "$damage" --capture 17962 18040 18128 18212 18358 18420
 roof=$(sed -n 's/^.*roof retry at frame [0-9]*, route //p' "$work/routes.log")
 python3 "$check" --banked --expect-kib 256 "$work/game.sms" --out "$work/roof" --route "$roof" --capture 12120 12155 12240 12279 12320 12432 12462 12570 12690 12750 12764 12840 12918 12955
 SMS_REPLAY_DIR="$work" go test -count=1 -v ./internal/romkit/rombuild -run '^TestReplayGXRoute$'
 ```
 
-For the **sensor retry**, keep the all-berry inputs through the last `right:28 wait:78` on frame 17,257. Replace the remaining inputs with the following sequence. The next two hits use the remaining hearts. Button 1 restarts the phase with the cloak and the first cat safe.
+### Earlier sensor and garden retries
+
+For the **sensor retry** on the warehouse ending at `b9a9923f`, keep the all-berry inputs through the last `right:28 wait:78` on frame 17,257. Replace the remaining inputs with the following sequence. The next two hits use the remaining hearts. Button 1 restarts the phase with the cloak and the first cat safe.
 
 ```text
 right:15 wait:78 right:15 wait:170 1:2 wait:35 right:36 1:1 wait:55 1:1 right:28 wait:34 1:1 right:27 wait:34 right:5 1:1 right:22 wait:18 right:6 1:1 wait:15 1:1 wait:39 right:37 1:1 right:29 wait:34 1:1 wait:7 right:22 wait:12 1:1 wait:55 wait:6 right:12 1:1 right:22 wait:18 right:6 right:20 wait:25 2:2 wait:12 right:53 wait:6 2:64 wait:16 2:2 wait:40

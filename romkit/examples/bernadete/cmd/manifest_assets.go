@@ -61,3 +61,21 @@ const Chimney = _smsAssetTypes.Tilemap(25)
 const ChimneyGround = _smsAssetTypes.Environment(26)
 
 const ChimneyObjects = _smsAssetTypes.Entities(27)
+
+const Pharmacy = _smsAssetTypes.Tilemap(28)
+
+const PharmacyGround = _smsAssetTypes.Environment(29)
+
+const PharmacyObjects = _smsAssetTypes.Entities(30)
+
+const VetRoad = _smsAssetTypes.Tilemap(31)
+
+const VetRoadGround = _smsAssetTypes.Environment(32)
+
+const VetRoadObjects = _smsAssetTypes.Entities(33)
+
+const Clinic = _smsAssetTypes.Tilemap(34)
+
+const ClinicGround = _smsAssetTypes.Environment(35)
+
+const ClinicObjects = _smsAssetTypes.Entities(36)

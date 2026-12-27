@@ -400,7 +400,7 @@ func TestBernadete(t *testing.T) {
 			}
 
 			// Jump in place under optional fruit and keep moving for the other jumps.
-			goals := []string{"", "", "CAGE OPEN. PAW BANDAGED!", "", "", "UNCLE CAUGHT THE BASKET!", "", "FIRST CAT SAFE!", "YOU SAVED THE SECOND CAT!"}
+			goals := []string{"", "", "CAGE OPEN. PAW BANDAGED!", "", "", "UNCLE CAUGHT THE BASKET!", "", "FIRST CAT SAFE!", "YOU SAVED THE SECOND CAT!", "", "", "DOT IS WELL!"}
 			points := 0
 			for phase := range goals {
 				t.Logf("phase %d at frame %d", phase+1, m.FrameNumber())
@@ -420,6 +420,14 @@ func TestBernadete(t *testing.T) {
 					score(points, 3+points/1000)
 					walkOff("Gramma", 82)
 					text(1, 3, "2 AT HOOK > 2 CLIMB STAIRS")
+				}
+				if phase == 9 {
+					borders(2, 6)
+					text(3, 5, "AUNT: I FOUND A STRAY!")
+					text(4, 10, "THIS IS DOT.")
+					text(5, 8, "FIND HER PILLS!")
+					walkOff("Aunt", 325)
+					text(1, 4, "COLLECT THE PILLS    0/3")
 				}
 				x := 24
 				walk := func(to int) {
@@ -613,9 +621,49 @@ func TestBernadete(t *testing.T) {
 						wait(12)
 					}
 				}
-				hearts(3)
+				remaining := 3
+				if phase >= 9 && route == "berries" {
+					remaining--
+				} // One sensor hit in 3–3.
+				hearts(remaining)
 				wait(6)
 				crossWater(256)
+				if phase == 9 {
+					// First and last are over the path. Jump from the hill
+					// for the middle capsule before heading for the third.
+					hold(input.ButtonRight, 24)
+					wait(10)
+					text(1, 25, "1/3")
+					hold(input.Button1, 1)
+					hold(input.ButtonRight, 16)
+					wait(35)
+					text(1, 25, "2/3")
+					hold(input.ButtonRight, 38)
+					wait(60)
+					pose(320, 196, 120)
+					text(1, 25, "3/3")
+					points += 500
+					score(points, 3+points/1000)
+					wait(280)
+					continue
+				}
+				if phase == 10 {
+					rock(512)
+					walk(662)
+					wait(6)
+					text(1, 6, "DOT TO VET. 2 ENTER")
+					pose(324, 204, 152)
+					for n := 0; n < 2; n++ {
+						if !bernadetePose(m, workspace, 308, 172, 144) && !bernadetePose(m, workspace, 312, 172, 144) {
+							t.Fatal("Dot did not follow Bernadete to the vet")
+						}
+						wait(16)
+					}
+					act(42)
+					points += 500
+					score(points, 3+points/1000)
+					continue
+				}
 				if phase%3 == 2 {
 					walk(528)
 					// Hold action throughout the walk-in. Neither movement
@@ -651,6 +699,64 @@ func TestBernadete(t *testing.T) {
 						if !bytes.Equal(scenery, backdrop()) {
 							t.Fatal("dialogue did not restore the map")
 						}
+					}
+					if phase == 11 {
+						intro("GIANT TICK", "TICK: SHE IS MINE!", "LET DOT GO!", 292, 184, 128, 49)
+						pose(296, 200, 128)
+						pose(300, 184, 144)
+						pose(304, 200, 144)
+						for hit := 1; hit <= 3; hit++ {
+							for volley := 0; volley < 3; volley++ {
+								hold(input.Button1, 1)
+								wait(14)
+								if hit == 1 && volley == 0 {
+									// A high shot follows the four low shots.
+									for ball := 0; ball < 4; ball++ {
+										pose(321, 88+ball*12, 140)
+									}
+									pose(321, 136, 96)
+								}
+								if volley < 2 {
+									wait(66)
+								} else {
+									wait(48)
+								}
+							}
+							hearts(remaining)
+							pose(316, 192, 144)
+							hold(input.ButtonRight, 44)
+							wait(6)
+							leap()
+							act(8)
+							if hit < 3 {
+								hold(input.ButtonLeft, 45)
+								wait(6)
+								text(1, 27, fmt.Sprintf("%d/3", hit))
+							}
+						}
+						wait(180)
+						text(1, 8, "GET THE COLLAR!")
+						hold(input.ButtonLeft, 32)
+						wait(65)
+						borders(2, 4)
+						text(3, 7, "A COLLAR FOR DOT!")
+						pose(322, 128, 110)
+						wait(300)
+						hold(input.ButtonRight, 47)
+						wait(6)
+						text(1, 8, "2 TAKE DOT HOME")
+						hold(input.Button2, 64)
+						wait(16)
+						borders(2, 4)
+						text(1, 10, goals[phase])
+						text(3, 6, "THANK YOU BERNADETE!")
+						if !bernadetePose(m, workspace, 308, 200, 144) && !bernadetePose(m, workspace, 312, 200, 144) {
+							t.Fatal("Dot missing from clinic rescue")
+						}
+						points += 500
+						score(points, 3+points/1000)
+						act(55)
+						continue
 					}
 					switch phase {
 					case 2:
@@ -1199,7 +1305,7 @@ func TestBernadete(t *testing.T) {
 				}
 				points += 500
 				score(points, 3+points/1000)
-				if phase == 2 || phase == 5 {
+				if phase == 2 || phase == 5 || phase == 8 {
 					// Holding through the map change must not skip the greeting.
 					hold(input.Button2, 48)
 					wait(6)
@@ -1209,24 +1315,25 @@ func TestBernadete(t *testing.T) {
 			}
 			panel("EVERYONE IS HOME!")
 			score(points, 3+points/1000)
-			pops := 6 // Three of the nine goals use the discovery fanfare.
+			pops := 10 // Eight goals and the two individual pill chimes.
 			playerHits := 0
 			if route == "berries" {
-				pops += 27
+				pops += 36
 				playerHits = 1
 			}
 			checkBernadeteMusic(t, rom, controls, workspace.Sound,
-				map[string]int{"Berry pop": pops, "Boss hit": 9, "Player hit": playerHits, "Found it": 6},
+				map[string]int{"Berry pop": pops, "Boss hit": 12, "Player hit": playerHits, "Found it": 8},
 				"Berry Lane", "Stand Fast", "Berry Lane",
 				"Branch Hop", "Stand Fast", "Branch Hop",
-				"Soft Paws", "Stand Fast", "Soft Paws", "Home Again")
+				"Soft Paws", "Stand Fast", "Soft Paws",
+				"Berry Lane", "Stand Fast", "Berry Lane", "Home Again")
 			t.Logf("frame %d, score %d, route %s", m.FrameNumber(), points, script.String())
-			// The reunion is stationary. All four animals must change
+			// The reunion is stationary. All five animals must change
 			// pose in 16 frames and return to their first pose in 32.
-			pets := func() [4][]byte {
+			pets := func() [5][]byte {
 				frame := m.CompletedFrame()
-				var crops [4][]byte
-				for i, at := range [][2]int{{40, 144}, {68, 144}, {178, 112}, {206, 112}} {
+				var crops [5][]byte
+				for i, at := range [][2]int{{40, 144}, {68, 144}, {178, 112}, {206, 112}, {210, 144}} {
 					for row := range 16 {
 						start := 3 * ((at[1]+row)*int(frame.Width) + at[0])
 						crops[i] = append(crops[i], frame.Pixels[start:start+48]...)
@@ -1239,7 +1346,7 @@ func TestBernadete(t *testing.T) {
 			second := pets()
 			wait(16)
 			third := pets()
-			for i, name := range []string{"dog", "chicken", "rooftop cat", "loft cat"} {
+			for i, name := range []string{"dog", "chicken", "rooftop cat", "loft cat", "Dot"} {
 				if bytes.Equal(first[i], second[i]) || !bytes.Equal(first[i], third[i]) {
 					t.Errorf("%s did not loop through two poses", name)
 				}
@@ -1255,9 +1362,9 @@ func TestBernadete(t *testing.T) {
 func bernadetePose(m *emulator.Machine, workspace testWorkspace, first, left, top int) bool {
 	frame := m.CompletedFrame()
 	width, height := 16, 16
-	if first >= 64 && first < 80 || first == 86 {
+	if first >= 64 && first < 80 || first == 86 || first == 320 || first == 321 || first == 324 {
 		width, height = 8, 8
-	} else if first == 88 || first >= 210 && first < 216 {
+	} else if first == 88 || first == 322 || first >= 210 && first < 216 {
 		height = 8
 	}
 	for y := range height {

@@ -24,7 +24,22 @@ Open a copy of the project and choose [Sprites → Animations](../../../guides/s
 
 The [workspace](../../../../romkit/examples/bernadete/smsengine.json) stores the sequences for editor previews. The [cartridge renderer](../../../../romkit/examples/bernadete/cmd/video.go) selects patterns directly. When changing the timing, update both the preview and the ROM. The reunion staggers the poses by four ticks so only one animal needs new sprite data in a given vertical blank.
 
-Each starting number identifies a group of four consecutive 8 × 8 patterns in **Tiles → Strawberry Lane**. The complete sheet has 292 patterns in 41 named groups and loose tiles.
+Each starting number identifies a group of four consecutive 8 × 8 patterns in **Tiles → Strawberry Lane**. The complete sheet has 447 slots, including scratch space for the camera.
+
+## Dot’s rescue
+
+Open **Tiles → Strawberry Lane**. The new groups start below the warehouse roof artwork. Dot has a white blaze, black ears, a spotted back and a red bow. Her two poses swap every 16 frames. The tick’s dark shell, bent legs and fangs shrink into the **Tired tick** pose before a seated drop.
+
+| Tile groups | Source patterns | Sprite slots in part 4 |
+|---|---|---|
+| Giant tick | 292–307 | 184–199 |
+| Dot and Dot running | 308–315 | 200–207 |
+| Tired tick | 316–319 | 208–211 |
+| Pills, Blood ball and Heart collar | 320–323 | 212–215 |
+| Vet sign | 324 | 71 |
+| Aunt | 325–328 | 184–187 in the pharmacy |
+
+The [chapter renderer](../../../../romkit/examples/bernadete/cmd/clinic.go) loads the art into the lower sprite bank after each map change. Edit these groups in Tiles. The Sprites editor addresses only the first 256 patterns. Slots 329–411 leave space for the scrolling header. Patterns 412–446 supply the pharmacy awnings and shelves, roadside trees and clinic monitors.
 
 ## Invisibility cloak
 

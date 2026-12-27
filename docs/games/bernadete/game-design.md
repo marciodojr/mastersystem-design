@@ -2,7 +2,7 @@
 
 [Play or edit the example](../../../romkit/examples/bernadete/README.md) · [Release roadmap](../../roadmaps/v1.23.0.md) · [Engine roadmaps](../../roadmap.md)
 
-A side-scrolling rescue game for one player on the Master System. Bernadete follows a trail of strawberries through the town where she was born. Each adventure starts with a different question. How do you get an injured dog out of a locked cage? How do you get a frightened chicken down from a tree? And when you hear a second meow, who is still inside the warehouse?
+A side-scrolling rescue game for one player on the Master System. Bernadete follows a trail of strawberries through the town where she was born. Each adventure starts with a different question. How do you get an injured dog out of a locked cage? How do you get a frightened chicken down from a tree? Who is still inside the warehouse after the first meow? Can you get Aunt’s stray dog to the vet?
 
 ## The opening and the ending
 
@@ -10,9 +10,9 @@ Bernadete's mother escapes the big city by bus. In a small town she finds a home
 
 The opening panels show Mother with the bus, then with a cradle. The garden then appears with Bernadete at the entrance and Grandpa on the first hill. Grandpa explains that an injured dog is locked in a cage and asks for bandages. Release Button 2 and press it again. Grandpa walks down the hill, passes behind Bernadete and exits to the left. Movement and hazards start when he leaves. Retrying the garden skips this greeting.
 
-After the last rescue the family gathers outside the house. The puppy wags its tail, the hen flaps and the kittens wave and stretch in the windows. The final score stays visible until the player chooses to play again. [Cover and animated poses](art/README.md)
+After the last rescue the family gathers outside the house. The puppy wags his tail, the hen flaps and Dot trots beside Bernadete. Mother and the kittens watch from the windows. The final score stays visible until the player chooses to play again. [Cover and animated poses](art/README.md)
 
-## Nine phases
+## Twelve phases
 
 Each part has three scrolling phases. The third ends in a boss encounter and a hands-on rescue. Each boss unlocks equipment for the rescue. Finishing the rescue earns the phase points. A boss is never the animal in trouble.
 
@@ -26,17 +26,20 @@ Each part has three scrolling phases. The third ends in a boss encounter and a h
 | 2–3 | The treetop | Jump the leaves, collect the rope and feed the chicken. Lower her safely to Uncle. |
 | 3–1 | The loading dock | Meet Gramma on the ramp. Use the rope to reach the high platform. Take the stairs to the roof. |
 | 3–2 | The warehouse roof | Jump over the chimneys and gaps. Climb ten platforms to rescue the first cat at the top of the tall chimney. |
-| 3–3 | The sorting floor | Stop the machine, slip past the last sensor and carry the second cat out. Both cats must be safe before the family reunion. |
+| 3–3 | The sorting floor | Stop the machine, slip past the last sensor and carry the second cat out. Both cats must be safe before Bernadete can help Aunt. |
+| 4–1 | The pharmacy | Aunt has taken in a black-and-white stray. Her name is Dot. Collect three pills beyond the last water crossing. Jump from the hill for the high one. |
+| 4–2 | The road to the vet | Dot follows Bernadete through the trees. Cross the water, dodge beetles and jump over the rocks together. Press Button 2 at the clinic sign. |
+| 4–3 | The clinic | Defeat the giant tick. Collect the heart collar, then take Dot home to the family. |
 
 ## Terrain
 
 The view stays level on single jumps, low double jumps and hit reactions. On a high double jump, the camera starts moving 56 pixels above takeoff. It rises in two-pixel steps, up to six pixels in total, and settles as Bernadete comes down. The landing area stays visible. The score, hearts and objective stay in place. Climbing to the next section of the chimney still moves the view after landing.
 
-The eight ground-level phases each have two water crossings with a low and a high platform on the approach. Bernadete can walk beneath a platform, jump through it and land on it from above. A running jump from the bank clears the water, so the platform route is optional. The boss rooms stay dry and walkable from edge to edge.
+The eleven ground-level phases each have two water crossings with a low and a high platform on the approach. Bernadete can walk beneath a platform, jump through it and land on it from above. A running jump from the bank clears the water, so the platform route is optional. The boss rooms stay dry and walkable from edge to edge.
 
-Bernadete follows the slopes as she walks. Grassy hills give way to metal ramps inside the warehouse. In phases 1–2 and 2–2 a boulder blocks the top of each slope. Jump onto it or clear it in one leap.
+Bernadete follows the slopes as she walks. Grassy hills give way to metal ramps inside the warehouse. In phases 1–2, 2–2 and 4–2 a boulder blocks the top of each slope. Jump onto it or clear it in one leap.
 
-Each ground-level phase has two short rows of hazards. Three yellow spikes rise from the turf in the garden. The orchard has red brambles and the warehouse has gears. The lower two pixels sit below the surface. Jump over the whole row or use the platforms above it.
+The road to the vet leaves room for Dot to run beside Bernadete. The other ground-level phases have two short rows of hazards. Three yellow spikes rise from the turf in the garden. The orchard has red brambles and the warehouse has gears. The lower two pixels sit below the surface. Jump over the whole row or use the platforms above it.
 
 Two red beetles patrol each phase. On the rooftop, one waits beyond each gap. Each flies back and forth over 20 pixels in 80 frames. Jump over a beetle or use a seated drop to pass through a platform and hit it from above. One hit sends Bernadete bouncing up and clears the beetle until the phase restarts. Other contact costs a heart. Beetles stay out of the boss rooms.
 
@@ -52,7 +55,7 @@ At the tall chimney the view follows the climb. Ten platforms alternate between 
 
 The end of each third phase doubles as the arena. The camera settles after the last water crossing. As soon as Bernadete lands on the far bank and reaches the entrance, a bridge covers the gap. The hill or ramp stays underfoot.
 
-Bernadete walks right as the keeper steps left, the wind floats closer or the sorter rolls toward her. Each moves two tiles over 48 frames. They stop to speak. Their lines appear above them while the boss theme plays. Release Button 2 and press it again to start combat. The first attack waits until the text clears.
+Bernadete walks right as the keeper steps left, the wind floats closer, the sorter rolls forward or the tick crawls toward her. Each moves two tiles over 48 frames. They stop to speak. Their lines appear above them while the boss theme plays. Release Button 2 and press it again to start combat. The first attack waits until the text clears.
 
 Each boss needs **three hits**. Both edges of the arena stay in view, even during a high double jump. Bernadete can walk from edge to edge in every arena. After the attack, a puff of breath with blue droplets bobs above the vulnerable target for 150 frames.
 
@@ -62,7 +65,8 @@ A hit closes the opening immediately. Bernadete bounces as the counter advances 
 
 - **The cage keeper** guards a yard with two low platforms and a higher one between the trees. Jump up through them or run underneath. He blinks when hit. On the third hit he leaps toward the center, drops through the floor and leaves his spring boots behind. The boots float between the low platforms until Bernadete touches them. Keep the yard in view while the boots rise above her and the double jump instructions appear over the trees. After the five-second fanfare, double jump onto the ledge under the cage.
 - **The North Wind** flies from right to left and back three times. It dips at each edge and throws a pair of leaves horizontally. Each pass takes 112 frames and the leaves cross in 56. Touching the attacking cloud or the leaves costs one heart. When the sixth volley clears, the cloud rests on the right. Drop onto it once, then dodge three more round trips for another opening. On the third hit the cloud leaps toward the center and falls through the floor. Walk into the floating rope on the hill. The fanfare plays in the orchard. When the branches appear, the brown hen flaps on the upper one while Bernadete climbs. Use the rope to lower her and later to climb at warehouse hooks.
-- **The runaway sorter** sends crates down the belt in pairs. Jump over both, then drop onto the exposed switch on the right. On the third hit the machine jumps to the center, drops through the floor and leaves a floating cloak on the hill. Walk into the cloak to collect it. The second cat waits in view beyond the sensor. Press Button 2 on the ground to turn invisible, cross the beam and press Button 2 beside the cat. Bernadete takes off the cloak and stands beside the cat. Keep the thank-you above them until a fresh press opens the reunion.
+- **The runaway sorter** sends crates down the belt in pairs. Jump over both, then drop onto the exposed switch on the right. On the third hit the machine jumps to the center, drops through the floor and leaves a floating cloak on the hill. Walk into the cloak to collect it. The second cat waits in view beyond the sensor. Press Button 2 on the ground to turn invisible, cross the beam and press Button 2 beside the cat. Bernadete takes off the cloak and stands beside the cat. Keep the thank-you above them until a fresh press brings Bernadete to the pharmacy.
+- **The giant tick** fires three volleys. Each sends four low blood balls followed by one high ball. The balls travel left at four pixels per frame. A single jump from level ground clears the low row while keeping Bernadete below the last shot. The tick itself hurts on contact while attacking. After each set, it shrinks from 32 × 32 to 16 × 16 and shows the puff. Land a seated drop on top. The third hit sends the tick through the floor and leaves Dot's collar on the hill. Collect it and press Button 2 beside Dot. Her recovery message stays over the clinic until a fresh press opens the reunion.
 
 ### The keeper’s pattern
 
@@ -102,11 +106,11 @@ Use a different pose for jumping, hanging and hiding. Keep Bernadete's outline v
 
 Strawberries, bandages, the cage key and grain float two tiles (16 pixels) above their original positions. They rise and fall three pixels on either side over a 128-frame cycle. The strawberry collision check follows the sprite. Stand by the other items and use Button 2 to take them at any point in the cycle.
 
-For the bandages, key and grain, award the goal points immediately. Show the item rising over Bernadete with two glints and play **Found it** once. Keep the map visible for all 300 frames, ignore input and start the next phase automatically. The boots, rope and cloak play the same fanfare and show their instructions over the current map. After each pickup, leave Bernadete in control so she can reach the animal. Losing a life after a pickup keeps the reward and skips the defeated boss.
+For the bandages, key and grain, award the goal points immediately. Show the item rising over Bernadete with two glints and play **Found it** once. Keep the map visible for all 300 frames, ignore input and start the next phase automatically. Touch the three floating pills in any order. The first two chime and advance the counter. The third completes the goal and plays the fanfare. The boots, rope, cloak and collar play the same fanfare and show their instructions over the current map. After each pickup, leave Bernadete in control so she can reach the animal. Losing a life after a pickup keeps the reward and skips the defeated boss.
 
 Every **1,000 points** earns one extra-life item. The example starts with three lives, three optional strawberries per phase worth 100 points each, and 500 points for completing each phase goal. Apply the item immediately and show the life count increase. No separate pickup can fall offscreen.
 
-Keep the running score. Award the difference in whole thousands before and after each increase. Going from 500 to 1,000 awards one life. Going from 1,900 to 2,400 awards another and leaves 400 toward the next. The nine goals alone total 4,500 points. All 27 berries bring the total to 7,200 and seven extra lives.
+Keep the running score. Award the difference in whole thousands before and after each increase. Going from 500 to 1,000 awards one life. Going from 1,900 to 2,400 awards another and leaves 400 toward the next. The twelve goals alone total 6,000 points. All 36 berries bring the total to 9,600 and nine extra lives.
 
 Each life starts with three hearts. Spikes, brambles, gears, enemy hits and the sensor alarm each take one heart. Bernadete hops back against her direction of travel and blinks. The blink protects her against another hit. With hearts left, she stays in the fight and keeps her hits on the boss.
 
@@ -116,9 +120,9 @@ After a splash, a fall through the roof or the loss of the third heart, spend on
 
 ## Music
 
-**Berry Lane** carries the opening into Grandpa's garden. The chicken's **Branch Hop** groups notes in threes for the climb. In the warehouse, **Soft Paws** alternates long and short steps, with gaps in the melody for the cats' quiet hiding places. **Stand Fast** takes over when a boss appears. The area tune returns when the boss falls or the player retries. **Home Again** recasts the opening melody as a slower waltz when the last cat is safe.
+**Berry Lane** carries the opening into Grandpa's garden. The chicken's **Branch Hop** groups notes in threes for the climb. In the warehouse, **Soft Paws** alternates long and short steps, with gaps in the melody for the cats' quiet hiding places. **Stand Fast** takes over when a boss appears. The area tune returns when the boss falls or the player retries. **Berry Lane** returns when Bernadete meets Aunt. **Home Again** recasts the opening melody as a slower waltz when Dot is safe.
 
-Strawberries and the six story goals share a short rising chime. The bandages, key, spring boots, grain, rope and cloak share the discovery fanfare. A falling tone signals damage to Bernadete. A low impact followed by a rising tone confirms a successful hit on a beetle or boss. Keep the score, prompts and rewards visible so a player can complete every rescue with the sound off. [Listen to or edit the five loops](../../../romkit/examples/bernadete/README.md#listen-to-the-soundtrack).
+Strawberries, the first two pills and eight story goals share a short rising chime. The bandages, key, spring boots, grain, rope, cloak, third pill and collar share the discovery fanfare. A falling tone signals damage to Bernadete. A low impact followed by a rising tone confirms a successful hit on a beetle or boss. Keep the score, prompts and rewards visible so a player can complete every rescue with the sound off. [Listen to or edit the five loops](../../../romkit/examples/bernadete/README.md#listen-to-the-soundtrack).
 
 ## What the example teaches
 
