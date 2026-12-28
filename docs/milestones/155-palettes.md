@@ -16,6 +16,8 @@ Used Linux, Go 1.27.4, Xvfb, Mesa software rendering, `EGL_PLATFORM=x11` and a 1
 
 Compared all 32 RGB triples and master grid positions in the [table](../guides/red-suns/01-palettes.md#fill-in-both-palettes) with the [chart](../guides/red-suns/images/01-palettes/strips.svg), the Cinder and practice manifests, both publications and both exported palette files. All matched. The starter keeps its sample artwork palettes, so its two new game palette IDs differ from Cinder’s.
 
+The [planet examples](../guides/red-suns/01-palettes.md#how-two-palettes-color-three-planets) use the same two game slots across all three checkpoints. Checked the Terrain pixels against the color table. Lava uses Dusk 8–D, Ochre uses Dusk C and Ice lip NW includes Dusk E and 7. Lagoon uses Suit 3–5 and Palms includes Suit B–D.
+
 ## Recording review
 
 Reviewed the decoded frames against the numbered steps and the recorded mouse and keyboard events. All six GIFs loop at 1160 × 864 with a separate control strip. The pointer ring marks a mouse press. The yellow labels clear on release. The final state stays visible before the loop repeats.

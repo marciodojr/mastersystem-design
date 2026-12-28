@@ -16,8 +16,8 @@ To resume after a lesson, copy [starter/cmd](starter/cmd/) into a fresh project 
 | Checkpoint | What you can use | Recovery steps |
 |---|---|---|
 | [01-palettes.json](checkpoints/01-palettes.json) | Dusk and Suit assigned to the two game slots | [Resume after Palettes](../../../docs/guides/red-suns/01-palettes.md#recover-the-finished-project) |
-| [02-tiles.json](checkpoints/02-tiles.json) | Both palettes, the World and Crew sheets and all 61 groups | [Resume after Tiles](../../../docs/guides/red-suns/02-tiles.md#recover-the-finished-sheets) |
-| [03-maps.json](checkpoints/03-maps.json) | The [Terrain sheet](../../../docs/guides/red-suns/03-terrain.md), three planets and their crossings | [Resume after Maps](../../../docs/guides/red-suns/03-maps.md#recover-the-finished-maps) |
+| [02-tiles.json](checkpoints/02-tiles.json) | Both palettes, World, Crew and [Terrain](../../../docs/guides/red-suns/02-tile-grids.md#terrain) with 420 tiles and 122 groups | [Resume after Tiles](../../../docs/guides/red-suns/02-tiles.md#recover-the-finished-sheets) |
+| [03-maps.json](checkpoints/03-maps.json) | [Three planet layouts](../../../docs/guides/red-suns/03-terrain.md), solid barriers and open crossings | [Resume after Maps](../../../docs/guides/red-suns/03-maps.md#recover-the-finished-maps) |
 
 ## Fly the three maps
 

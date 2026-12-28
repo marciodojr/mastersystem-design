@@ -22,37 +22,18 @@ The three buttons on the left show different information at the same coordinates
 
 ## Open a working copy
 
-Use the [course setup](README.md#set-up-your-own-copies) and the terminal from Lesson 2. Close the editor after saving. `art` should point to the original project with **World** and **Crew** and [Crew allocated](02-tiles.md#make-the-poses-available-to-sprites). If you need that starting point, [recover the finished sheets](02-tiles.md#recover-the-finished-sheets) and close the window. To try the bridges immediately, [recover the three maps](#recover-the-finished-maps).
+Use the [course setup](README.md#set-up-your-own-copies) and the terminal from Lesson 2. Save and close the editor. Start with **art**, the original project with World, Crew, Terrain and [Crew allocated](02-tiles.md#make-the-poses-available-to-sprites). If you skipped Tiles, [recover its checkpoint](02-tiles.md#recover-the-finished-sheets) and close the window. To try the bridges immediately, [recover the three maps](#recover-the-finished-maps).
 
 ```sh
 maps=$(mktemp -d "$course/maps.XXXXXX")
 cp -R "$art/cmd" "$art/smsengine.json" "$maps/"
 echo "$maps"
+"$course/smsengine" project open --library-dir "$course/library" "$maps"
 ```
 
-Keep the printed path. In this lesson, **Save** means the disk in the top bar or **Ctrl+S**. Use Command for Ctrl on macOS. **Save map** is a different disk at the bottom.
+Keep the printed path. Check **Project tile sets** for **Ink samples**, **World**, **Crew** and **Terrain**. If you have an earlier copy without Terrain, close it, [add the sheet](02-tiles.md#draw-terrain) to **art** and make a fresh maps copy.
 
-## Bring in Terrain
-
-Each planet has a different outline. You’ll draw all three with one new Tile Set, **Terrain**. It uses Dusk and Suit from Lesson 1. The following steps bring in just the artwork from the finished lesson. To [draw all 128 tiles](03-terrain.md#draw-terrain) yourself, go straight to step 3, then use the grids in place of step 4.
-
-1. To use the supplied art, open a separate copy of the finished lesson.
-
-   ```sh
-   sourceArt=$(mktemp -d "$course/terrain.XXXXXX")
-   cp -R romkit/examples/redsuns/starter/cmd "$sourceArt/"
-   cp romkit/examples/redsuns/checkpoints/03-maps.json "$sourceArt/smsengine.json"
-   "$course/smsengine" project open --library-dir "$course/library" "$sourceArt"
-   ```
-
-2. In **Tiles → Editor**, select **Terrain**. Follow [the publication steps](02-tiles.md#publish-both-sets) for just this set. Check **16 × 8** and **61 groups**, then confirm and close the window. If Terrain is already in your course library, skip publication.
-3. Open your own maps project.
-
-   ```sh
-   "$course/smsengine" project open --library-dir "$course/library" "$maps"
-   ```
-
-4. In **Tiles → Library → Browse**, choose **Terrain** and click **Import set and open in Editor**. Save. Check for lava, palms and ice on the new sheet. The rooms are still yours to build.
+In this lesson, **Save** means the disk in the top bar or **Ctrl+S**. Use Command for Ctrl on macOS. **Save map** is a different disk at the bottom.
 
 ## Make the first room
 

@@ -50,7 +50,7 @@ Open the practice sheet. It has sample colors and no saved characters. **No spri
 For each line, click the **ink below the grid** first, then the **master color in the grid**. Count rows from the top and columns from the left, starting at **1**. In the table, **1, 4** means row 1, column 4. The three RGB digits give red, green and blue in that order. For example, `310` is red 3, green 1 and blue 0.
 
 1. Finish the **Dusk** columns. Skip 0 and the A you just set. The three reds at 8, 9 and A should get brighter from left to right.
-2. Click **New palette → Blank**, type `Suit` and press **Enter**. Leave 0 and 1 black and fill in 2 through F using the **Suit** columns. Keep the spare accents for later planets.
+2. Click **New palette → Blank**, type `Suit` and press **Enter**. Leave 0 and 1 black and fill in 2 through F using the **Suit** columns. Keep all the colors in order. The lagoon on Shoal uses the same blues as the astronaut’s visor.
 3. Select each card in turn and compare it with the [finished strips](#1-give-the-two-suns-their-red). A card wraps after ink 7. To check an individual ink, select it and scroll down the right panel to **Selected color**.
 
 | Ink | Dusk RGB | Row, col | Use in the world | Suit RGB | Row, col | Use on sprites |
@@ -72,6 +72,18 @@ For each line, click the **ink below the grid** first, then the **master color i
 | E | `133` | 8, 6 | Hatch marker | `303` | 5, 8 | Spare magenta accent |
 | F | `012` | 6, 1 | Rocket window shade | `101` | 1, 6 | Spare violet shadow |
 
+### How two palettes color three planets
+
+A background can use **Suit** even though the palette takes its name from the astronaut. On Shoal, neighboring tiles use different slots. The sand stays gold while the lagoon turns blue.
+
+| Planet | Find these inks in the strips |
+|---|---|
+| Cinder | **Dusk 8–D** take the lava from dark red to yellow. Look for the same colors in the suns. |
+| Shoal | **Dusk C** colors the beach. **Suit 3, 4 and 5** make waves. **Suit B, C and D** give the palms three greens. |
+| Shard | **Dusk 3 and 5** shade the ice. **Dusk E and 7** pick out the blue and white edges. |
+
+**Predict the color.** Find ink 4 in both strips. A wave drawn with 4 looks purple in Dusk and blue in Suit. In [Lesson 2](02-tiles.md#color-the-lagoon) you’ll switch just eight tiles to Suit without changing any pixels.
+
 ## Put Dusk and Suit into the game
 
 Editing changes one entry in a palette. Assigning replaces the entire list used by a game slot. Look at the **Before** and **After** strips before confirming. Both room previews are black because the practice sheet has no painted room.
@@ -86,7 +98,7 @@ Editing changes one entry in a palette. Assigning replaces the entire list used 
 
 Choose **Emulator → Build & Play**. The long upper strip uses Dusk. Its first black square blends into the screen. The two shorter rows use Suit, inks 0–7 above 8–F. The first two positions look empty against black. One is transparent, the other is black. Look for the yellow, orange and red squares at the start of the last row.
 
-**Still seeing the old colors in Tiles?** The **Ink samples** sheet keeps its own artwork palettes. Leave them in place. **Build & Play** shows the game slots. The next lesson uses the new pair on two new sheets.
+**Still seeing the old colors in Tiles?** The **Ink samples** sheet keeps its own artwork palettes. Leave them in place. **Build & Play** shows the game slots. The next lesson uses this pair on World, Crew and Terrain.
 
 ## Publish both palettes
 

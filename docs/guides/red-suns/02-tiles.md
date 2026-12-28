@@ -1,6 +1,6 @@
 # 2. Build a rocket from nine tiles
 
-[Course](README.md) · [1. Palettes](01-palettes.md) · [All tile grids and groups](02-tile-grids.md) · [Finished checkpoint](#recover-the-finished-sheets)
+[Course](README.md) · [1. Palettes](01-palettes.md) · [All tile grids and groups](02-tile-grids.md) · [Terrain](#draw-terrain) · [Finished checkpoint](#recover-the-finished-sheets)
 
 The orange nose of the rocket fits in a single tile. The window sits in the square below it, and both fins stretch across the joins. Draw the nine squares together and you can place the whole rocket on each planet with one click.
 
@@ -8,9 +8,13 @@ The orange nose of the rocket fits in a single tile. The window sits in the squa
 
 *World is one tall sheet, shown in three sections. Crew is a separate sheet. The two astronaut poses in the lower half of Crew face left.*
 
+![Terrain has bright lava, a blue lagoon, green palms and ice. The four green outlines mark the groups that use Suit.](images/02-tiles/terrain.svg)
+
+*The third sheet gives each planet its own surface. The four green outlines mark 22 tiles in Suit. The other 106 use Dusk.*
+
 A **tile** is an 8 × 8 square of pixels. Each pixel stores one of the 16 ink numbers from [Lesson 1](01-palettes.md). A **Tile Set** collects these drawings on a sheet. A **group** gives a rectangle on that sheet a name. Later, Map can stamp the **Rocket** group and Sprites can turn **Stride A** into a pose.
 
-**Choose a starting point.** To draw the game yourself, follow the steps below with the [tile grids](02-tile-grids.md) open alongside the editor. To practice publishing and reusing finished art first, [open the checkpoint](#recover-the-finished-sheets) and jump to [Publish both sets](#publish-both-sets).
+**Choose a starting point.** To draw the game yourself, follow the steps below with the [tile grids](02-tile-grids.md) open alongside the editor. To practice publishing and reusing finished art first, [open the checkpoint](#recover-the-finished-sheets) and jump to [Publish World and Crew](#publish-world-and-crew). If you finished an earlier version of this lesson with those two sheets, go to [Draw Terrain](#draw-terrain).
 
 ## Start with the game colors
 
@@ -120,13 +124,13 @@ A palette slot chooses colors. A **pattern slot** holds the 8 × 8 drawing itsel
    go run ./cmd/smsengine-cli tilesets patterns "$art/smsengine.json" --allocate Crew --apply TOKEN
    ```
 
-4. Reopen the art project. Check that both sheets and their groups survived. **Build & Play** still shows the palette samples. The map and actors come in later lessons.
+4. Reopen the art project. Check that World, Crew and their groups survived. **Build & Play** still shows the palette samples. The map and actors come in later lessons.
 
    ```sh
    "$course/smsengine" project open --library-dir "$course/library" "$art"
    ```
 
-## Publish both sets
+## Publish World and Crew
 
 1. In **Tiles → Editor**, open **Crew**. Click **Library** on the left, then **Source → Publish** on the right. Check the name and **5 × 4** dimensions.
 2. Under **Artwork palettes**, click **Slot 1** to inspect the selected tile with Suit. Both palette strips travel with the set. The sample switch leaves the saved drawing alone.
@@ -162,12 +166,88 @@ Use the **imports** folder from the [course setup](README.md#set-up-your-own-cop
 
 ### If a copied left-facing pose cannot stamp
 
+**Optional.** Try this in **imports** before adding Terrain. The 20 extra patterns need to fit in the first 256 slots. If both poses work, [continue to Terrain](#draw-terrain).
+
 The library can store a left-facing tile as a right-facing pattern plus a flip. Tiles displays it correctly. Sprites needs the actual left-facing pixels in a pattern slot. If a group in **imports** reports **needs matching artwork in sprite slots 0–255**, use the following steps on the fresh course copy. The original art project and the checkpoint already have those patterns.
 
 1. In **Tiles → Editor**, open the imported **Crew**. With the canvas active press **Ctrl+A**, then **Ctrl+C** to copy its displayed pixels.
 2. Create a blank set and resize it to **5 × 4**. Leave the suggested name, usually **Tile set 01**. Press **Ctrl+A**, then **Ctrl+V** to paste across the blank sheet. Save and close. This extra sheet supplies patterns. Keep the named groups on the original Crew.
 3. Repeat the [pattern plan](#make-the-poses-available-to-sprites) with `"$course/imports/smsengine.json"` as the file and `--allocate "Tile set 01"` using the actual new name. On the course copy the list grows from 227 to 247 entries, so all 20 fit below 256. If yours would go over, use the checkpoint in a fresh folder instead.
 4. Apply the reviewed plan. Reopen **imports** and retry **Stride left A** from **Crew** in Sprites.
+
+## Draw Terrain
+
+The two suns and the rocket look the same on every landing. What tells you which planet you’re on? Cinder has a dark shoreline against lava. Shoal has golden sand and blue water. Shard has ice cliffs above a star field. You’ll build those surfaces on **Terrain**, the last of the three sheets.
+
+Close **imports**. Reopen **art**, the project with the allocated Crew poses. If you started with the finished checkpoint, select **Terrain** and skip to [Publish and import Terrain](#publish-and-import-terrain).
+
+```sh
+"$course/smsengine" project open --library-dir "$course/library" "$art"
+```
+
+1. In **Tiles → Editor**, click **New tile set**. Use **Rename tile set** to name it `Terrain`. Click **Resize tile set**, set **16 columns** and **8 rows**, then click **Resize**. Check **Background**, **0 · Dusk** and **1 · Suit**. Start with all 128 cells in Dusk.
+2. Open the [Terrain grids and group table](02-tile-grids.md#terrain). Each row has two blocks. Read columns 0–7 in the first and 8–15 in the second. For a first pass, try the [eight Lagoon tiles](02-tile-grids.md#terrain-row-2) in columns 0–3 of rows 2 and 3. The recording shows the other drawings already in place.
+3. Hold **Ctrl** and roll the wheel up over tile **(0,2)**. With **Painting** open, pick ink **3**, press **Shift+M**, click that tile, then press **Enter** and **Esc**. Press **B** for **Pencil** and check **1 px**.
+4. Count pixels from zero within this tile. With ink **4**, drag across pixels 4–7 on row 2, then 2–3 on row 3, then 1–2 on row 4. Release after each stroke. With ink **5**, drag across 4–7 on row 3. Save.
+
+![Select tiles and Enter fill the first Lagoon tile with ink 3. B selects Pencil. Three short drags in ink 4 and a fourth in ink 5 draw a wave. Ctrl+S saves.](images/02-tiles/wave.gif)
+
+*The crest meets the right edge of the tile. The wave is purple because it still uses Dusk.*
+
+5. Finish the other seven tiles of **Lagoon**. Follow the rest of the [ink grids](02-tile-grids.md#terrain) to fill the sheet. For **Lava**, follow the glowing stripes across all four columns. For **Ice lip**, watch the corners where the white edge turns. Press **F** to check the whole sheet and save.
+
+### Color the lagoon
+
+1. Collapse **Painting**, expand **Tile colors** and zoom until all eight Lagoon cells are visible. Press **Shift+M**. Drag from **(0,2)** through **(3,3)** and release.
+2. Under **Selected tiles**, click **1 · Suit**. Check that **8 of 8 tiles will change**, then click **Apply**. If you selected an extra row, cancel and start the selection again. Press **Esc** and save.
+
+![Shift+M and a left drag select the 4 × 2 lagoon. Clicking 1 · Suit and Apply turns the waves blue. Esc and Ctrl+S clear the selection and save.](images/02-tiles/lagoon-colors.gif)
+
+*The same three ink numbers now draw blue waves. The sand to the right keeps its gold edge.*
+
+3. Repeat for the remaining three rectangles below. If **Select tiles** is still active, start the next drag directly. For a single tile, click once. Check **106** tiles in slot 0 and **22** in slot 1. If a palm looks orange, check its four columns and three rows before repainting anything.
+
+| Group | Select from | Through | Suit tiles |
+|---|---|---|---:|
+| Lagoon | (0,2) | (3,3) | 8 |
+| Palms | (4,5) | (7,7) | 12 |
+| Sparkle | (13,1) | (13,1) | 1 |
+| Bubble | (13,7) | (13,7) | 1 |
+
+### Name the terrain groups
+
+1. Collapse **Tile colors** and expand **Groups**. With **Select tiles** active, drag over **(0,2)–(3,3)** again. Click **Create group**, type `Lagoon` and press **Enter**. Save. Check the preview for two complete rows of waves.
+
+![Select tiles covers the eight blue squares. Create group opens the name field, the keys spell Lagoon, Enter confirms and Ctrl+S saves the 4 × 2 group.](images/02-tiles/terrain-group.gif)
+
+*Lagoon becomes one brush stamp. The square to its right belongs to the shore.*
+
+2. Make the other 60 rectangles from the [Terrain group table](02-tile-grids.md#terrain). Give each corner and straight edge its own name. Keep **Pose only** off. Save, close and reopen **art** with the same command. Select **Terrain** and check **Lagoon** and **Palms** in **Groups**.
+
+## Publish and import Terrain
+
+1. With **Terrain** selected in **art**, click **Library → Source → Publish**. Check **16 × 8 tiles** and **61 groups**. Keep the name `Terrain`. Click **Review publication**, check the name and click **Confirm publication**. Return to **Browse**.
+
+![The Terrain card opens in Library. Publish, Review publication and Confirm publication save a snapshot. Browse lists Crew, Terrain and World.](images/02-tiles/terrain-publish.gif)
+
+*The library now holds all three sets. Publishing includes each group’s position and the color slot of every tile.*
+
+2. Close **art** and reopen the project you used to import World and Crew.
+
+   ```sh
+   "$course/smsengine" project open --library-dir "$course/library" "$course/imports"
+   ```
+
+3. Choose **Tiles → Library → Browse**, select **Terrain** and leave **Artwork** selected. Click **Import set and open in Editor**. Save with **Ctrl+S**.
+
+![In imports, Library and Browse show the three sets. Selecting Terrain, clicking Import set and open in Editor and pressing Ctrl+S save the local copy.](images/02-tiles/terrain-import.gif)
+
+*The new Terrain card appears in the project beside the earlier imports.*
+
+4. Close and reopen **imports**. Select **Terrain** and check for blue waves, green palms and a purple ice shelf. Select **Lagoon** under **Groups** and verify **4 × 2 tiles**. Compare the eight tiles with the library preview.
+5. **Try an edit.** In the imported Lagoon, change the top left pixel of tile (0,2) from ink 3 to 2 and save. Check the same wave in **Library → Browse → Terrain**. The library still has the original blue. Return to **Editor**, press **Ctrl+Z** and save to restore ink 3.
+
+Keep **art** for [Lesson 3](03-maps.md). Its original Crew patterns and World sheet are in the order the flight program expects. The **imports** folder is for experiments with library copies.
 
 ## Recover the finished sheets
 
@@ -181,6 +261,6 @@ echo "$art"
 "$course/smsengine" project open --library-dir "$course/library" "$art"
 ```
 
-**Check the handoff.** In a spare copy, choose **Map → Project maps → New map** and press **Enter**. Select **Rocket** in **Brush** and stamp it once. Look for nine tiles changing together. In **Sprites → Sprite source → Groups**, search for `Stride A`, select its thumbnail and click **+** above the project cards. Look for four parts forming one 16 × 16 astronaut. Repeat with `Stride left A`. Close the spare copy without saving these test placements.
+**Check the handoff.** Look for **Ink samples**, **World**, **Crew** and **Terrain** under **Project tile sets**. In a spare copy, choose **Map → Project maps → New map** and press **Enter**. Select **Rocket** in **Brush** and stamp it once. Look for nine tiles changing together. Switch to **Terrain**, find **Lagoon** and check its blue 4 × 2 outline. In **Sprites → Sprite source → Groups**, search for `Stride A`, select its thumbnail and click **+** above the project cards. Look for four parts forming one 16 × 16 astronaut. Repeat with `Stride left A`. Close the spare copy without saving these test placements.
 
 [Course](README.md) · [Tile editor reference](../smstile.md#edit-a-saved-sheet) · [Library reference](../use-asset-library.md#import-and-publish-tile-sets) · [3. Maps](03-maps.md)
