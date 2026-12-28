@@ -93,8 +93,7 @@ func TestRedSunsSpriteCheckpoint(t *testing.T) {
 		t.Fatal("lesson 4 changed the maps or their source assets")
 	}
 
-	// The course and the playable example use different IDs and pattern
-	// slots. Compare the actual artwork and its position at the boot cell.
+	// The packaged game keeps the lesson’s Crew slots and boot offsets.
 	cinder := read("cinder/smsengine.json")
 	if cinder.ActorLibrary == nil || len(cinder.ActorLibrary.Sprites) < len(lib.Sprites) {
 		t.Fatal("missing Cinder reference poses")
@@ -106,7 +105,7 @@ func TestRedSunsSpriteCheckpoint(t *testing.T) {
 		}
 		for j, part := range pose.Parts {
 			ref := want.Parts[j]
-			if part.X != ref.X || part.Y != ref.Y || part.Tile > 255 ||
+			if part.X != ref.X || part.Y != ref.Y || part.Tile != ref.Tile || part.Tile > 255 ||
 				project.Tiles.Tiles[part.Tile] != cinder.Tiles.Tiles[ref.Tile] {
 				t.Fatalf("%s part %d: wrong offset or sprite pattern", pose.Name, j+1)
 			}
@@ -145,7 +144,10 @@ func TestRedSunsCinder(t *testing.T) {
 		t.Fatal(err)
 	}
 	checkSheetCoverage(t, graphics)
-	world, _ := graphics.SheetFor(graphics.SetForSlot(0).ID)
+	world, ok := graphics.SheetFor(graphics.SetForSlot(49).ID)
+	if !ok || graphics.SetForSlot(49).Name != "World" {
+		t.Fatal("expected World after Ink samples, Crew and Flight")
+	}
 	pixels, err := graphics.SheetPixels(world.Set)
 	if err != nil {
 		t.Fatal(err)
@@ -165,8 +167,53 @@ func TestRedSunsCinder(t *testing.T) {
 		}
 		t.Fatalf("missing prompt %q", name)
 	}
-	t.Run("turn and keep facing", func(t *testing.T) {
+	land := func(t *testing.T) *emulator.Machine {
+		t.Helper()
 		m := startRedSuns(t, manifest)
+		advanceRoom(t, m, input.Button1, 4)
+		advanceRoom(t, m, 0, 140)
+		check(t, m, 1, "GET BOTH")
+		return m
+	}
+	t.Run("transparent flight through the wormhole", func(t *testing.T) {
+		flight := graphics.SetForSlot(37)
+		pose, err := graphics.SheetPixels(flight.ID)
+		if err != nil || flight.Name != "Flight" || len(pose) != 12 {
+			t.Fatalf("expected the 3 × 4 Flight sheet at slot 37: %v", err)
+		}
+		if pose[0][0] != 0 || pose[8][63] != 0 || pose[10][0] != 0 || pose[10][3] == 0 {
+			t.Fatal("expected clear edges around the rocket and a lit exhaust")
+		}
+
+		// Compare every position with the same sky after the ship has vanished.
+		// Suit ink 0 must reveal even the nonuniform spiral behind the hull.
+		m := startRedSuns(t, manifest)
+		advanceRoom(t, m, input.Button1, 4)
+		advanceRoom(t, m, 0, 4)
+		var frames [][]byte
+		for range 72 {
+			frames = append(frames, m.CompletedFrame().Pixels)
+			advanceRoom(t, m, 0, 1)
+		}
+		sky := m.CompletedFrame()
+		for step, frame := range frames {
+			for y := range 32 {
+				for x := range 24 {
+					offset := ((96-step+y)*int(sky.Width) + 116 + x) * 3
+					want := [3]byte(sky.Pixels[offset : offset+3])
+					if ink := pose[y/8*3+x/8][y%8*8+x%8]; ink != 0 {
+						v := pair[1][ink]
+						want = [3]byte{(v & 3) * 85, (v >> 2 & 3) * 85, (v >> 4 & 3) * 85}
+					}
+					if got := [3]byte(frame[offset : offset+3]); got != want {
+						t.Fatalf("flight step %d pixel (%d,%d) = %v, want %v", step, x, y, got, want)
+					}
+				}
+			}
+		}
+	})
+	t.Run("turn and keep facing", func(t *testing.T) {
+		m := land(t)
 		// Compare both directions against the right-facing artwork. The
 		// mirror axis runs through the center of the eight-pixel boot cell.
 		checkPose := func(x, y, stride int, left bool) {
@@ -192,7 +239,6 @@ func TestRedSunsCinder(t *testing.T) {
 			}
 		}
 		checkPose(32, 112, 0, false)
-		advanceRoom(t, m, input.Button1, 1)
 		advanceRoom(t, m, input.ButtonLeft, 6)
 		checkPose(28, 112, 1, true)
 		advanceRoom(t, m, input.ButtonLeft, 10)
@@ -210,12 +256,13 @@ func TestRedSunsCinder(t *testing.T) {
 		checkPose(32, 120, 0, false)
 	})
 	t.Run("return below ridge", func(t *testing.T) {
-		m := startRedSuns(t, manifest)
-		check(t, m, 1, "1 START")
-		advanceRoom(t, m, input.Button1, 1)
+		m := land(t)
+		advanceRoom(t, m, 0, 8)
 		advanceRoom(t, m, input.ButtonRight, 32)
 		advanceRoom(t, m, input.ButtonUp, 40)
-		advanceRoom(t, m, input.ButtonRight, 16)
+		if !advanceRoom(t, m, input.ButtonRight, 16) {
+			t.Fatal("missing ration sound")
+		}
 		check(t, m, 1, "GET AIR")
 		advanceRoom(t, m, input.ButtonRight, 120)
 		advanceRoom(t, m, input.ButtonDown, 80)
@@ -224,60 +271,28 @@ func TestRedSunsCinder(t *testing.T) {
 		advanceRoom(t, m, input.ButtonUp, 40)
 		advanceRoom(t, m, 0, 4)
 		check(t, m, 1, "1 LAUNCH")
-		// Composite the editable Flight pose over Base for every moving
-		// frame. Even between tile boundaries, the pad, coast and lava
-		// must show through around the hull and on both sides of the flame.
-		room, err := project.RoomLayers()
-		if err != nil {
-			t.Fatal(err)
+		// Hold through launch. Shoal must start with both slots empty.
+		if !advanceRoom(t, m, input.Button1, 164) {
+			t.Fatal("missing launch sound")
 		}
-		flight := graphics.SetForSlot(196)
-		pose, err := graphics.SheetPixels(flight.ID)
-		if err != nil || flight.Name != "Flight" || len(pose) != 12 {
-			t.Fatalf("expected the 3 × 4 Flight sheet at slot 196: %v", err)
-		}
-		if pose[0][0] != 0 || pose[8][63] != 0 || pose[10][0] != 0 || pose[10][3] == 0 {
-			t.Fatal("expected clear edges around the rocket and a lit exhaust")
-		}
-		advanceRoom(t, m, input.Button1, 5)
-		for step := 1; step <= 36; step++ {
-			advanceRoom(t, m, input.Button1, 1)
-			top := 88 - step - max(0, step-24)
-			for row := 5; row <= 14; row++ {
-				for col := 3; col <= 5; col++ {
-					cell := room.Visual[row][col]
-					checkRoomPixels(t, m, row, col, func(i int) byte {
-						y := row*8 + i/8 - top
-						if y >= 0 && y < 32 {
-							ink := pose[y/8*3+col-3][y%8*8+i%8]
-							if ink != 0 {
-								return pair[1][ink]
-							}
-						}
-						return pair[cell.Palette][graphics.Tiles[cell.Tile][i]]
-					})
-				}
-			}
-		}
-		advanceRoom(t, m, input.Button1, 39)
-		check(t, m, 1, "ESCAPED")
-		check(t, m, 2, "1 AGAIN")
-		advanceRoom(t, m, 0, 2)
-		advanceRoom(t, m, input.Button1, 2)
-		advanceRoom(t, m, 0, 10)
 		check(t, m, 1, "GET BOTH")
+		advanceRoom(t, m, input.ButtonRight, 24)
+		advanceRoom(t, m, input.ButtonUp, 104)
+		advanceRoom(t, m, 0, 8)
+		check(t, m, 1, "GET FOOD") // Oxygen is across Shoal's west bridge.
 	})
 	t.Run("contact and retry", func(t *testing.T) {
-		m := startRedSuns(t, manifest)
-		advanceRoom(t, m, input.Button1, 1)
-		advanceRoom(t, m, 0, 88)
+		m := land(t)
+		advanceRoom(t, m, 0, 8)
 		advanceRoom(t, m, input.ButtonRight, 32)
 		advanceRoom(t, m, input.ButtonUp, 40)
-		advanceRoom(t, m, input.ButtonRight, 115)
+		advanceRoom(t, m, input.ButtonRight, 80)
+		advanceRoom(t, m, input.ButtonDown, 32)
+		advanceRoom(t, m, 0, 160)
 		check(t, m, 1, "CAUGHT")
 		check(t, m, 2, "1 RETRY")
-		advanceRoom(t, m, input.Button1, 2)
-		advanceRoom(t, m, 0, 10)
+		advanceRoom(t, m, input.Button1, 4)
+		advanceRoom(t, m, 0, 50)
 		check(t, m, 1, "GET BOTH")
 		advanceRoom(t, m, input.Button1, 2)
 		advanceRoom(t, m, 0, 60)
@@ -290,7 +305,7 @@ func TestRedSunsCinder(t *testing.T) {
 	})
 	t.Run("move cylinder below hatch", func(t *testing.T) {
 		for i, p := range project.Placements {
-			if p.DefinitionID == "oxygen" {
+			if p.Column == 25 && p.Row == 9 {
 				project.Placements[i].Column = 4
 				project.Placements[i].Row = 15
 			}
@@ -302,8 +317,7 @@ func TestRedSunsCinder(t *testing.T) {
 		if err := os.WriteFile(manifest, data, 0644); err != nil {
 			t.Fatal(err)
 		}
-		m := startRedSuns(t, manifest)
-		advanceRoom(t, m, input.Button1, 1)
+		m := land(t)
 		advanceRoom(t, m, input.ButtonUp, 12) // The rocket blocks this step.
 		advanceRoom(t, m, input.ButtonDown, 8)
 		advanceRoom(t, m, 0, 4)

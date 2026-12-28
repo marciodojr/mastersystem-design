@@ -6,9 +6,10 @@ import "github.com/marciodojr/mastersystem-design/romkit/sms"
 
 // The first four hardware sprites form the astronaut.
 const (
-	alienSlot = 4
-	foodSlot  = 5
-	airSlot   = 6
+	alienSlot  = 4
+	foodSlot   = 5
+	airSlot    = 6
+	secondSlot = 7
 )
 
 var helmetL, helmetR, suitL, suitR [4]uint8
@@ -40,28 +41,39 @@ func loadWalk(animation uint16, first uint8) {
 	}
 }
 
+// A placement holds a cell and a one-based index into the shared table.
+// A player has no reward. Each supply has one unit of its own effect.
+func place(cell uint16, definition uint8) {
+	id := uint16(definition - 1)
+	id = id + id
+	id = id + id
+	record := 3 + id + id
+	art := graphic(sms.ActorByte(Crew, record))
+	if sms.ActorByte(Crew, record+1) == 0 {
+		hatch = cell
+		loadWalk(art, 0)
+	} else if sms.ActorByte(Crew, record+1) == ration {
+		foodCell = cell
+		foodTile = sms.ActorByte(Crew, art+3)
+	} else if sms.ActorByte(Crew, record+1) == oxygen {
+		airCell = cell
+		airTile = sms.ActorByte(Crew, art+3)
+	}
+}
+
 func loadCrew() {
 	count := uint16(sms.ActorByte(Crew, 0))
 	count = count + count
 	count = count + count
 	directory = 3 + count + count
 
-	for entry := uint16(0); entry < sms.EntityCount(Landings); entry++ {
-		cell := sms.EntityPosition(Landings, entry)
-		id := uint16(sms.EntityDefinition(Landings, entry) - 1)
-		id = id + id
-		id = id + id
-		record := 3 + id + id
-		art := graphic(sms.ActorByte(Crew, record))
-		if sms.EntityType(Landings, entry) == spawn {
-			hatch = cell
-			loadWalk(art, 0)
-		} else if sms.ActorByte(Crew, record+1) == ration {
-			foodCell = cell
-			foodTile = sms.ActorByte(Crew, art+3)
-		} else if sms.ActorByte(Crew, record+1) == oxygen {
-			airCell = cell
-			airTile = sms.ActorByte(Crew, art+3)
+	for entry := uint16(0); entry < 3; entry++ {
+		if planet == cinder {
+			place(sms.EntityPosition(Room1Entities, entry), sms.EntityDefinition(Room1Entities, entry))
+		} else if planet == shoal {
+			place(sms.EntityPosition(Room2Entities, entry), sms.EntityDefinition(Room2Entities, entry))
+		} else {
+			place(sms.EntityPosition(Room3Entities, entry), sms.EntityDefinition(Room3Entities, entry))
 		}
 	}
 	// After the static sprites come Walk, Patrol and Walk left.
@@ -85,9 +97,13 @@ func drawActors() {
 	sms.SetSprite(1, x+4, y-8, helmetR[frame])
 	sms.SetSprite(2, x-4, y, suitL[frame])
 	sms.SetSprite(3, x+4, y, suitR[frame])
+
 	var phase uint8
-	if alienY&8 != 0 {
+	if patrolTick&16 != 0 {
 		phase = 1
 	}
-	sms.SetSprite(alienSlot, patrolX, alienY, aliens[phase])
+	sms.SetSprite(alienSlot, ax, ay, aliens[phase])
+	if planet != cinder {
+		sms.SetSprite(secondSlot, bx, by, aliens[phase])
+	}
 }

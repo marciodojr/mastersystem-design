@@ -8,13 +8,13 @@
 
 Used Linux, Go 1.27.4, Xvfb, Mesa software rendering, `EGL_PLATFORM=x11` and a 1160 × 820 SMS Engine workspace. Opened two clean starter copies and Cinder with the same empty `--library-dir`. The installed catalog stayed untouched.
 
-1. Checked the Tile and Sprite previews in Cinder. The preview switched from a black tile to **Stride A** and **Stride B**. The starter has no saved sprites. Its [program](../../romkit/examples/redsuns/starter/cmd/main.go) draws the color samples at runtime.
+1. Checked the Tile and Sprite previews in Cinder. The prototype preview switched from a black tile to **Stride A** and **Stride B**. The [current preview](161-course-replay.md#play-before-lesson-1) starts with a helmet tile in the full game. The starter has no saved sprites. Its [program](../../romkit/examples/redsuns/starter/cmd/main.go) draws the color samples at runtime.
 2. Created both blank cards in **practice** and clicked the master colors for each nonblack ink. Confirmed the two slot comparisons and saved. Reopened the project and checked the strips. Starting a second assignment of Dusk to slot 1 showed a warning that the slots would share a palette. **Cancel** kept Suit in slot 1.
 3. Published both cards, then submitted the unchanged Dusk colors under another name. **Browse** still listed only Dusk and Suit. Neither publication changed.
 4. Copied each publication to **imports**. The first copy left the sample slots assigned. After explicitly assigning both copies and saving, the practice and import manifests were identical. Changed Dusk A in **imports** from red to cyan, saved, reopened and ran **Build & Play**. Only the upper strip changed. Both library entries and their color files retained their original hashes. Dusk A in **practice** was still red.
 5. Changed Suit 5 to yellow in **imports**. The sixth position of the first short row turned yellow. Restoring both inks and saving made the manifests identical again.
 
-Compared all 32 RGB triples and master grid positions in the [table](../guides/red-suns/01-palettes.md#fill-in-both-palettes) with the [chart](../guides/red-suns/images/01-palettes/strips.svg), the Cinder and practice manifests, both publications and both exported palette files. All matched. The starter keeps its sample artwork palettes, so its two new game palette IDs differ from Cinder’s.
+Compared all 32 RGB triples and master grid positions in the [table](../guides/red-suns/01-palettes.md#fill-in-both-palettes) with the [chart](../guides/red-suns/images/01-palettes/strips.svg), the Cinder and practice manifests, both publications and both exported palette files. All matched. The starter keeps its sample artwork palettes, so its two new game palette IDs differed from the prototype’s.
 
 The [planet examples](../guides/red-suns/01-palettes.md#how-two-palettes-color-three-planets) use the same two game slots across all three checkpoints. Checked the Terrain pixels against the color table. Lava uses Dusk 8–D, Ochre uses Dusk C and Ice lip NW includes Dusk E and 7. Lagoon uses Suit 3–5 and Palms includes Suit B–D.
 

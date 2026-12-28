@@ -2,7 +2,7 @@
 
 [Roadmap](../roadmaps/v1.24.0.md#157-maps) · [Lesson 3](../guides/red-suns/03-maps.md) · [Game layouts](../games/red-suns/game-design.md#three-planet-maps) · [Tile checks](156-tiles.md)
 
-**Complete.** The [three-room checkpoint](../../romkit/examples/redsuns/checkpoints/03-maps.json) uses World, Crew and [Terrain](../guides/red-suns/02-tile-grids.md#terrain) from Lesson 2. Cinder has four calderas surrounded by lava. Two sandy islands share the lagoon on Shoal. Shard has crystal walls and holes in the ice. The [map flight](../../romkit/examples/redsuns/README.md#fly-the-three-maps) takes a separate copy through Earth, the wormhole, three landings, three blasts and the return home. A white square tests the future boot cell. Sprites, pickups, patrols, launch conditions, the clock and audio belong to the later lessons. The single-planet Cinder prototype remains playable separately.
+**Complete.** The [three-room checkpoint](../../romkit/examples/redsuns/checkpoints/03-maps.json) uses World, Crew and [Terrain](../guides/red-suns/02-tile-grids.md#terrain) from Lesson 2. Cinder has four calderas surrounded by lava. Two sandy islands share the lagoon on Shoal. Shard has crystal walls and holes in the ice. The [map flight](../../romkit/examples/redsuns/README.md#fly-the-three-maps) takes a separate copy through Earth, the wormhole, three landings, three blasts and the return home. A white square tests the future boot cell. Sprites, pickups, patrols, launch conditions, the clock and audio belong to the later lessons. The [finished game](../../romkit/examples/redsuns/README.md#escape-all-three-planets) includes the full crew and sound on all three planets.
 
 ## Workspace checks
 

@@ -1,7 +1,7 @@
 //go:build smsrom
 
-// Cinder is a one-room course checkpoint. The map owns the terrain,
-// hatch and supply positions. The game owns the patrol and launch rules.
+// Lesson 5. The map owns solid ground and the three anchor cells.
+// The game owns moving hazards, cargo, the clock and the next planet.
 package main
 
 import "github.com/marciodojr/mastersystem-design/romkit/sms"
@@ -9,49 +9,28 @@ import "github.com/marciodojr/mastersystem-design/romkit/sms"
 const (
 	tileSize = 8
 	columns  = 32
-	solid    = 1
-	spawn    = 1
 	ration   = 1 // Score in Entities
 	oxygen   = 2 // Coin in Entities
-	patrolX  = 18 * tileSize
-	north    = 6 * tileSize
-	south    = 15 * tileSize
 	interval = 300
 
-	light   = 13
-	spent   = 14
-	empty   = 15
-	rocket  = 176 + 20 // Flight follows World and Crew.
-	exhaust = rocket + 10
-	padTop  = rocket + 12 + 6*16 + 15 // Terrain (15,6).
-
-	// Each prompt occupies one eight-tile row in World.
-	getBoth = 88
-	getAir  = 96
-	getFood = 104
-	launch  = 112
-	caught  = 120
-	tooLate = 128
-	escaped = 136
-	retry   = 144
-	again   = 152
-	takeOff = 160
-	toHatch = 168
+	light   = world + 13
+	spent   = world + 14
+	empty   = world + 15
+	getBoth = world + 88
+	getAir  = world + 96
+	getFood = world + 104
+	launch  = world + 112
+	caught  = world + 120
+	tooLate = world + 128
+	escaped = world + 136
+	retry   = world + 144
+	toHatch = world + 168
 )
 
-var hatch, foodCell, airCell uint16
+var planet, hatch, foodCell, airCell, playerCell uint16
 var foodTile, airTile uint8
-var playerCell uint16
 var x, y, dx, dy, steps, stride uint8
-var facingLeft bool
-var alienY uint8
-var headingNorth, food, air bool
-
-func pixel(cell uint8) uint8 {
-	cell = cell + cell
-	cell = cell + cell
-	return cell + cell
-}
+var facingLeft, food, air bool
 
 func worldX(cell uint16) uint8 { return pixel(uint8(cell) & 31) }
 func worldY(cell uint16) uint8 {
@@ -69,33 +48,38 @@ func message(row uint8, first uint16) {
 	}
 }
 
-func waitForPress() {
-	for sms.Button1Pressed() {
-		sms.WaitVBlank()
-	}
-	for !sms.Button1Pressed() {
-		sms.WaitVBlank()
-	}
-}
-
 func land() {
+	loadCrew()
 	playerCell = hatch
 	x = worldX(hatch)
 	y = worldY(hatch)
 	steps = 0
 	stride = 0
 	facingLeft = false
-	alienY = north
-	headingNorth = false
 	food = false
 	air = false
-	sms.WaitVBlank()
-	sms.StageTilemap(Cinder)
+	startPatrols()
+	nextFrame()
+	if planet == cinder {
+		sms.StageTilemap(Room1Tilemap)
+	} else if planet == shoal {
+		sms.StageTilemap(Room2Tilemap)
+	} else {
+		sms.StageTilemap(Room3Tilemap)
+	}
+	nextFrame()
+	sms.UploadPalette(Sky)
+	sms.UploadSpritePalette(Gear)
 	sms.SetSprite(foodSlot, worldX(foodCell), worldY(foodCell), foodTile)
 	sms.SetSprite(airSlot, worldX(airCell), worldY(airCell), airTile)
-	sms.WaitVBlank()
+	nextFrame()
 	drawActors()
-	sms.SetSpriteCount(airSlot + 1)
+	if planet == cinder {
+		sms.SetSpriteCount(7)
+	} else {
+		sms.SetSpriteCount(8)
+	}
+	message(1, getBoth)
 	sms.ShowDisplay()
 }
 
@@ -118,7 +102,7 @@ func walk() {
 			next++
 			dx = 1
 		}
-		if next == playerCell || sms.EnvironmentFlags(Rocks, next)&solid != 0 {
+		if next == playerCell || blocked(planet, next) {
 			stride = 0
 			return
 		}
@@ -134,27 +118,82 @@ func walk() {
 	steps--
 }
 
-func patrol() {
-	if alienY == south {
-		headingNorth = true
-	}
-	if alienY == north {
-		headingNorth = false
-	}
-	if headingNorth {
-		alienY--
+// A follows a vertical path on Cinder and Shard. B always moves
+// horizontally. Every second frame each alien takes one pixel step.
+var ax, ay, bx, by, aMin, aMax, bMin, bMax, da, db uint8
+var patrolTick uint8
+
+func startPatrols() {
+	patrolTick = 0
+	da = 1
+	db = 1
+	if planet == cinder {
+		ax = 18 * 8
+		aMin = 6 * 8
+		aMax = 15 * 8
+		ay = aMin
+	} else if planet == shoal {
+		ay = 11 * 8
+		aMin = 5 * 8
+		aMax = 12 * 8
+		ax = aMin
+		by = 15 * 8
+		bMin = 21 * 8
+		bMax = 28 * 8
 	} else {
-		alienY++
+		ax = 19 * 8
+		aMin = 7 * 8
+		aMax = 21 * 8
+		ay = aMin
+		by = 12 * 8
+		bMin = 22 * 8
+		bMax = 29 * 8
 	}
+	bx = bMin
+}
+
+func patrol() {
+	pos := ay
+	if planet == shoal {
+		pos = ax
+	}
+	if pos == aMax {
+		da = 255
+	}
+	if pos == aMin {
+		da = 1
+	}
+	if planet == shoal {
+		ax = ax + da
+	} else {
+		ay = ay + da
+	}
+	if planet != cinder {
+		if bx == bMax {
+			db = 255
+		}
+		if bx == bMin {
+			db = 1
+		}
+		bx = bx + db
+	}
+}
+
+// Test the moving 8 × 8 boot square every frame, including passing
+// head-on between two cells. All patrols stay inside the outer rim.
+func contact(left, top uint8) bool {
+	return x > left-8 && x < left+8 && y > top-8 && y < top+8
 }
 
 func collect() {
 	if playerCell == foodCell && !food {
 		food = true
+		rationSound()
 		sms.SetSprite(foodSlot, 17*tileSize, 16, foodTile)
 	}
 	if playerCell == airCell && !air {
 		air = true
+		oxygenSound()
 		sms.SetSprite(airSlot, 19*tileSize, 16, airTile)
 	}
 }
@@ -180,26 +219,29 @@ func attempt() uint16 {
 	var elapsed uint16
 	lamps := uint8(6)
 	var blink uint8
-	var prompt uint16
+	prompt := uint16(getBoth)
 	held := true
 	for {
 		walk()
 		elapsed++
+		patrolTick++
 		if elapsed&1 == 0 {
 			patrol()
 		}
 		down := sms.Button1Pressed()
 		press := down && !held
 		held = down
-		sms.WaitVBlank()
+		nextFrame()
 		drawActors()
-		if x > patrolX-8 && x < patrolX+8 && y > alienY-8 && y < alienY+8 {
+		if contact(ax, ay) || planet != cinder && contact(bx, by) {
+			contactSound()
 			return caught
 		}
 
 		if elapsed == interval {
 			elapsed = 0
 			lamps--
+			lightSound(lamps)
 			sms.SetBackgroundTile(2, 9+lamps, spent)
 			if lamps == 0 {
 				return tooLate
@@ -242,63 +284,34 @@ func attempt() uint16 {
 	}
 }
 
-func lift() {
-	sms.SetSpriteCount(0)
-	message(1, takeOff)
-	// Line up Flight with the parked rocket, then replace the
-	// World stamp with the pad once. The landscape stays still.
-	sms.WaitVBlank()
-	for col := uint8(0); col < 3; col++ {
-		left := 24 + pixel(col)
-		sms.SetSprite(col, left, 88, rocket+col)
-		sms.SetSprite(3+col, left, 96, rocket+3+col)
-		sms.SetSprite(6+col, left, 104, rocket+6+col)
-	}
-	sms.SetSprite(9, 32, 112, exhaust)
-	sms.SetSpriteCount(10)
-	sms.WaitVBlank()
-	for col := uint8(3); col <= 5; col++ {
-		sms.SetBackgroundTile(11, col, padTop)
-		sms.SetBackgroundTile(12, col, 1)
-		sms.SetBackgroundTile(13, col, 1)
-	}
-	for top := uint8(87); top >= 40; top-- {
-		sms.SetSpriteRowY(0, 3, top)
-		sms.SetSpriteRowY(3, 3, top+8)
-		sms.SetSpriteRowY(6, 3, top+16)
-		sms.SetSpriteRowY(9, 1, top+24)
-		sms.WaitVBlank()
-		if top <= 64 {
-			top-- // Accelerate halfway up.
+func visit(destination uint16) {
+	planet = destination
+	for {
+		land()
+		result := attempt()
+		nextFrame()
+		if result == escaped {
+			escape(planet)
+			return
 		}
+		message(1, result)
+		nextFrame()
+		message(2, retry)
+		press()
 	}
 }
 
 func main() {
 	sms.FillScreen(0)
-	sms.WaitVBlank()
-	sms.UploadPalette(Sky)
-	sms.UploadSpritePalette(Gear)
 	count := sms.TileCount(Patterns)
 	for i := uint16(0); i < count && i < 448; i++ {
 		sms.UploadTile(i, Patterns, i)
 	}
-	loadCrew()
-	land()
-	waitForPress()
 	for {
-		result := attempt()
-		sms.WaitVBlank()
-		if result == escaped {
-			lift()
-			sms.WaitVBlank()
-			message(2, again)
-		} else {
-			message(2, retry)
-		}
-		sms.WaitVBlank()
-		message(1, result)
-		waitForPress()
-		land()
+		departure()
+		visit(cinder)
+		visit(shoal)
+		visit(shard)
+		returnHome()
 	}
 }

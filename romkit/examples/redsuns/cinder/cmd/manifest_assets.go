@@ -12,10 +12,32 @@ const Sky = _smsAssetTypes.Palette(1)
 
 const Gear = _smsAssetTypes.Palette(2)
 
-const Cinder = _smsAssetTypes.Tilemap(3)
+const Room1Tilemap = _smsAssetTypes.Tilemap(3)
 
-const Rocks = _smsAssetTypes.Environment(4)
+const Room1Environment = _smsAssetTypes.Environment(4)
 
-const Landings = _smsAssetTypes.Entities(5)
+const Room1Entities = _smsAssetTypes.Entities(5)
 
-const Crew = _smsAssetTypes.Actors(6)
+const Room2Tilemap = _smsAssetTypes.Tilemap(6)
+
+const Room2Environment = _smsAssetTypes.Environment(7)
+
+const Room2Entities = _smsAssetTypes.Entities(8)
+
+const Room3Tilemap = _smsAssetTypes.Tilemap(9)
+
+const Room3Environment = _smsAssetTypes.Environment(10)
+
+const Room3Entities = _smsAssetTypes.Entities(11)
+
+const Crew = _smsAssetTypes.Actors(12)
+
+const Ration = _smsAssetTypes.Effect(13)
+
+const Oxygen = _smsAssetTypes.Effect(14)
+
+const Warning = _smsAssetTypes.Effect(15)
+
+const Contact = _smsAssetTypes.Effect(16)
+
+const Launch = _smsAssetTypes.Effect(17)

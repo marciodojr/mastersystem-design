@@ -1,6 +1,10 @@
 package main
 
 import (
+	"bytes"
+	"os"
+	"path/filepath"
+	"reflect"
 	"slices"
 	"testing"
 
@@ -10,6 +14,39 @@ import (
 )
 
 const soundCheckpoint = "../checkpoints/06-sounds.json"
+
+// The ready-to-open project should always be what a reader gets from Lesson 6.
+func TestCinderMatchesCourse(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "play")
+	if err := prepare(soundCheckpoint, dir, sounds); err != nil {
+		t.Fatal(err)
+	}
+	read := func(root string) rombuild.Manifest {
+		t.Helper()
+		project, err := rombuild.ReadProject(filepath.Join(root, "smsengine.json"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return project
+	}
+	want := read(dir)
+	if !reflect.DeepEqual(read("../cinder"), want) {
+		t.Fatal("refresh cinder/smsengine.json from the Lesson 6 playable copy")
+	}
+	for _, name := range append(want.Sources, "cmd/manifest_assets.go") {
+		expected, err := os.ReadFile(filepath.Join(dir, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := os.ReadFile(filepath.Join("../cinder", name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !bytes.Equal(got, expected) {
+			t.Fatalf("refresh cinder/%s from the Lesson 6 playable copy", name)
+		}
+	}
+}
 
 func TestSoundBindings(t *testing.T) {
 	if err := bindSounds(&rombuild.Manifest{}); err == nil {

@@ -12,7 +12,7 @@ Used SMS Engine at `4f39be95` with Go 1.27.4 on Linux, Xvfb, Mesa software rende
 - With Snap off at 8× zoom, dragged each four-part stride 32 screen pixels left. In reading order each stride has offsets (−4,−8), (4,−8), (−4,0) and (4,0). The two alien poses, Ration and Cylinder each use one part at (0,0).
 - Selected each pair in order with Shift. Played, paused and scrubbed Walk from tick 7 to 8. With the previous pose visible, Shift+Right moved frame two to (1,0). Reset restored (0,0). In Patrol, typing 16 after the existing 8 produced 816. Clearing the field with Backspace first changed both selected holds to 16.
 - Saved the project, closed the editor and opened a copy of just `cmd/` and `smsengine.json` with an empty library. Rechecked all three pairs and their timing. In the copy, changing the second left stride to 12 ticks made a 20-tick walk. The original stayed at 16. Undo and Save restored the copy to the same project as the checkpoint.
-- Compared every part’s pixels and location with the playable Cinder project. The projects allocate different pattern numbers. The [regression test](../../internal/romkit/rombuild/redsuns_test.go) also checks the Maps prerequisite, frame references, holds, origin alignment, scanline peaks and inspector warnings.
+- Compared every part’s pixels and location with the playable Cinder project. The prototype used different pattern numbers. The packaged game now shares Crew slots 17–36 with the course. The [regression test](../../internal/romkit/rombuild/redsuns_test.go) also checks the Maps prerequisite, frame references, holds, origin alignment, scanline peaks and inspector warnings.
 
 | Loop | Poses in order | Ticks | Patterns | Parts per frame | Peak per line |
 |---|---|---:|---:|---:|---:|
@@ -36,11 +36,11 @@ Decoded the loops and checked the editor frames against the recorded actions, ke
 | [Hold](../guides/red-suns/images/04-sprites-and-animations/hold.gif) | 18 | Backspace, 1, 6 and Enter give Patrol two 16-tick frames. |
 | [Reopen](../guides/red-suns/images/04-sprites-and-animations/reopen.gif) | 16 | Each saved loop advances to its second pose. |
 | [Inspect](../guides/red-suns/images/04-sprites-and-animations/inspect.gif) | 11 | Parts and the SMS inspector show both left strides. |
-| [Turn](../guides/red-suns/images/04-sprites-and-animations/turn.gif) | 26 | The visor stays left at rest and moving down, then switches to the right. |
+| [Turn](../guides/red-suns/images/04-sprites-and-animations/turn.gif) | 24 | The visor stays left at rest and moving down, then switches to the right. |
 
 ## Reproduce the checks
 
-From the repository root, with the [ROM validation tools](../../.agents/skills/validate-rom/SKILL.md) available, build both projects in temporary directories.
+For the original single-planet captures below, use the project at `01e7e2a9`. The [current turn recording](161-course-replay.md#play-before-lesson-1) starts after the wormhole. From the repository root, with the [ROM validation tools](../../.agents/skills/validate-rom/SKILL.md) available, build both projects in temporary directories.
 
 ```sh
 work=$(mktemp -d)

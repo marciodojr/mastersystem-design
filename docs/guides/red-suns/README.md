@@ -1,10 +1,28 @@
 # Learn SMS Engine with Escape the Red Suns
 
-A wormhole has dropped your rocket into a galaxy with two dying red suns. On Cinder the next blast is about thirty seconds away. Can you get back to the hatch with a ration and an oxygen cylinder?
+You have thirty seconds, two empty cargo slots and one alien between you and the oxygen. Do you risk the gap in the ridge or take the long way around? Get back to the hatch with both supplies and watch Cinder explode beneath you.
 
-[Lesson 1 · Palettes](01-palettes.md) · [Lesson 2 · Tiles](02-tiles.md) · [Lesson 3 · Maps](03-maps.md) · [Lesson 4 · Sprites and animations](04-sprites-and-animations.md) · [Lesson 5 · Entities](05-entities.md) · [Lesson 6 · Sounds](06-sounds.md) · [Play Cinder](#escape-from-cinder) · [Try a first edit](#recolor-four-tiles) · [Project files](../../../romkit/examples/redsuns/README.md) · [Course roadmap](../../roadmaps/v1.24.0.md)
+Fly the game once, then build it yourself. The six lessons use the same rocket, planets, astronaut and sounds you’ll encounter on the way home.
 
-[Set up your copies](#set-up-your-own-copies) once. Start with the first lesson, try the silent Cinder prototype or [play all three planets](../../../romkit/examples/redsuns/README.md#escape-all-three-planets). The optional tile exercise at the end changes the sample strip, so use a separate copy for it.
+## Play the finished game first
+
+Open **`romkit/examples/redsuns/cinder`** in SMS Engine. The folder takes its name from the first planet and contains **the whole game**, from Earth through the wormhole to Cinder, Shoal and Shard. All five sounds and the Go source are included.
+
+With the [desktop prerequisites](../../user-manual.md#prerequisites) installed, run this from the repository root.
+
+```sh
+go run ./cmd/smsengine project open romkit/examples/redsuns/cinder
+```
+
+The project opens in **Tiles**. Choose **Emulator → Build & Play** at the top. Tap **Z** to leave Earth. Use the **arrow keys** to find food and oxygen. Return to the cyan hatch and tap **Z** to launch. If you’re caught or run out of time, tap **Z** to retry that planet.
+
+![Button 1 launches the ship through the wormhole. Arrow keys guide the astronaut past Cinder’s patrol, across a bridge on Shoal and through the ice on Shard.](images/00-getting-started/journey.gif)
+
+*The yellow buttons show the controls. Watch the astronaut turn left below the ridge. The preview skips ahead from Shoal to Shard. Listen for two warning beeps when the last light starts blinking. [Hear all five effects](audio/06-sounds/effects.wav).*
+
+**Try one change.** What if both suns had cyan stripes? [Make a working copy](#set-up-your-own-copies), then [change one ink](#change-the-color-of-both-suns) and fly back to Cinder. In the six lessons you’ll draw the rocket, build the crossings, animate the astronaut and give each pickup a sound. By the last launch, the game will be using your own artwork and effects.
+
+[Start Lesson 1](01-palettes.md) · [Escape from Cinder](#escape-from-cinder) · [How Go uses your edits](from-editor-to-go.md) · [Project files](../../../romkit/examples/redsuns/README.md)
 
 ## Course
 
@@ -21,7 +39,7 @@ A wormhole has dropped your rocket into a galaxy with two dying red suns. On Cin
 
 ## Set up your own copies
 
-Check the [desktop prerequisites](../../user-manual.md#prerequisites). From the repository root, run these commands in one terminal. Keep the terminal open for the rest of the guide.
+Close the game. Run these commands from the repository root in one terminal. Keep the terminal open for the rest of the guide. Use these copies for edits so the original project stays intact.
 
 ```sh
 mkdir -p romkit/build
@@ -40,36 +58,38 @@ Keep the path printed by the last command. To resume in a new terminal, set `cou
 |---|---|
 | `practice` | Edit a strip of sample tiles and compare the two game palettes. |
 | `imports` | Try importing published assets without changing your practice project. |
-| `cinder` | Try the standalone first-planet prototype. [Play all three planets](../../../romkit/examples/redsuns/README.md#escape-all-three-planets) from the final checkpoint. |
+| `cinder` | Play or edit the finished three-planet game, including sounds. |
 | `library` | Share publications between these copies. The catalog starts empty. |
 
-Continue to [Lesson 1 · Palettes](01-palettes.md) or explore the game below.
+Continue to [Lesson 1 · Palettes](01-palettes.md) or try the finished game in your copy below. If an older copy opens on Cinder instead of Earth, repeat setup to get the full game in a new folder.
 
 ## Escape from Cinder
+
+Open the **cinder** copy from setup. Choose **Emulator → Build & Play**, then press and release **Z** at Earth. The six lights start counting down when you land.
 
 ```sh
 "$course/smsengine" project open --library-dir "$course/library" "$course/cinder"
 ```
 
-1. Open **Emulator** and choose **Build & Play**. Look for the button marked **1** beside **START**. Press **Z** and release it. The six lights under **CINDER** start counting down.
-2. Use the arrow keys to walk right of the rocket, then up to the red ration pack. It moves to the first cargo outline. **GET AIR** means you still need oxygen.
-3. Watch the green alien. Cross the gap when it moves away, then walk right to the blue cylinder. If the crossing feels tight, walk around the bottom of the ridge instead.
-4. When **TO HATCH** appears, go down past the end of the ridge, left until you are below the rocket, then up to the cyan diamond. Press **Z** when **LAUNCH** appears. Look for **ESCAPED**.
-5. If you see **CAUGHT** or **TOO LATE**, release **Z** and press it again to retry. Both supplies return and all six lights come back on. A gamepad's D-pad and Button 1 work too.
+1. From the hatch, go **right 4** cells and **up 5** to the ration. Listen for the crunch. The red pack moves to the first cargo slot. **GET AIR** means you still need oxygen.
+2. Walk right through the gap. If the green alien is crossing your path, wait at the gap until it moves away. Keep going to the blue cylinder. Listen for the hiss and check for **TO HATCH**.
+3. From the cylinder go **down 10**, **left 21**, then **up 5**. This route takes you below the end of the ridge. Tap **Z** at **1 LAUNCH**.
+4. Watch Cinder break apart. On **Shoal** the cargo slots are empty again. Try the west bridge first. On **Shard**, look for gaps in the crystal walls. [Follow the routes](05-entities.md#cross-the-other-two-planets) if you get stuck. Launch from Shard to return to Earth. At **HOME**, tap **Z** for a new game.
 
-![The astronaut crosses Cinder’s volcanic island, collects food and oxygen, returns below the ridge and launches. Labels show the controls.](images/00-getting-started/cinder.gif)
+A gamepad’s D-pad and Button 1 work too. **CAUGHT** or **TOO LATE** means you can release and press Button 1 to retry.
 
-*The yellow label shows the active control and its keyboard equivalent. Watch the [cyan visor turn left](images/00-getting-started/walk.gif). In the escape above, it stays pointed left on the walk up to the hatch. The [four glowing calderas and the lava](03-terrain.md#cinder) block his boots. The narrow red cracks are safe to cross.*
+**Look closely.** The [visor turns left](images/00-getting-started/walk.gif) on the return trip. It stays left as you walk up to the hatch. Watch the stars and the spiral show through the space around the rocket’s fins. In **Tiles**, compare the parked **World → Rocket** with **Flight → Rocket** and **Flight → Exhaust**. The moving pieces use **Suit** ink **0** for clear space and ink **1** for solid black outlines.
 
-**Watch the fins at liftoff.** You can see the shoreline between the rocket and its flame. In **Tiles**, compare the parked **World → Rocket** with **Flight → Rocket** and **Flight → Exhaust**. The moving pieces use **Suit** ink **0** for clear space and ink **1** for solid black outlines.
+### Change the color of both suns
 
-**Try the reverse route.** Head down from the hatch and go around the southern tip of the ridge. Collect the cylinder first. The display should read **GET FOOD**. Wait for the alien to pass before crossing the gap on the way back.
-
-**Try a color change.** Pause playback. Open **Palettes → Editor**, choose **Dusk** and click ink **A** under the master colors. Choose bright cyan (red 0, green 3, blue 3). **Save**, close the workspace and reopen the same folder. Choose **Emulator → Build & Play** again. Look for cyan stripes on both suns and in the lava around the island. Restore red (3, 0, 0) on **A** and save again. The sprites use **Suit** and keep their colors.
+1. In your **cinder** copy, choose **Pause** if the emulator is running. Open **Palettes → Editor**, choose **Dusk** and click ink **A** under the master colors.
+2. Choose bright cyan (red 0, green 3, blue 3). **Save**, close the workspace and reopen the same folder with the command above.
+3. Choose **Emulator → Build & Play** and tap **Z**. Look for cyan stripes on both suns and in the lava around Cinder. The astronaut keeps the same colors because he uses **Suit**.
+4. Pause, restore red (3, 0, 0) on **A** and save. Close the workspace and [make your own palettes](01-palettes.md).
 
 ## Recolor four tiles
 
-Close the workspace, then open your practice project.
+This optional exercise changes the sample strip. Use a separate [setup](#set-up-your-own-copies) if you’ve already started the lessons. Close the workspace, then open the practice project.
 
 ```sh
 "$course/smsengine" project open --library-dir "$course/library" "$course/practice"

@@ -77,7 +77,7 @@ Choose each group in **Crew** and click the bottom **+** once. Work down the tab
 | Stride left A | (0,2) | 27, 28, 32, 33 | Facing left, feet close together |
 | Stride left B | (2,2) | 29, 30, 34, 35 | Facing left, feet apart |
 
-The numbers are the pattern slots in the course checkpoint. They differ from the [standalone Cinder project](../../../romkit/examples/redsuns/README.md#what-you-can-edit). Choose by group name. Scroll over **Project sprites** to see hidden cards or drag the handle above them upward.
+The course checkpoint and [finished game](../../../romkit/examples/redsuns/README.md#what-you-can-edit) both keep Crew in pattern slots 17–36. Choose by group name. Scroll over **Project sprites** to see hidden cards or drag the handle above them upward.
 
 **Check the mirror.** Compare Stride A with Stride left A, then compare the two B poses. [Lesson 2](02-tile-grids.md#crew-row-2) supplies both complete mirror images. A pixel at X becomes **7 − X** about the middle of the boot cell. For example, the column at −4 moves to 11. The left and right tiles trade places and the pixels inside each tile reverse too. The four part offsets stay the same. The visor should lead and the pack should trail in both directions. If only half the helmet turns, check the whole 16 × 16 drawing in Crew.
 
@@ -170,20 +170,20 @@ The Master System allows **64 sprite parts in the scene** and **8 on one scanlin
 
 ## Try the controls on Cinder
 
-Your **poses** project still runs the starter’s color strips in **Build & Play**. Use the animation preview to check your edits. To see how the game chooses between these poses, close the editor and open the separate [Cinder example](README.md#escape-from-cinder) from setup.
+Your **poses** project still runs the starter’s color strips in **Build & Play**. Use the animation preview to check your edits. To see how the game chooses between these poses, close the editor and open your [full game copy](README.md#escape-from-cinder) from setup.
 
 ```sh
 "$course/smsengine" project open --library-dir "$course/library" "$course/cinder"
 ```
 
-1. Choose **Emulator → Build & Play**. Press and release **Z** (Button 1). Walk two cells left from the hatch, then release the arrow. The astronaut rests on **Stride left A**.
+1. Choose **Emulator → Build & Play**. Press and release **Z** (Button 1) at Earth. Wait until you land on Cinder and see **GET BOTH**. Walk two cells left from the hatch, then release the arrow. The astronaut rests on **Stride left A**.
 2. Walk down one cell. His visor still points left. Walk right two cells. The pack switches sides and he returns to **Walk**.
 
 ![The D-pad and arrow-key labels follow the astronaut as he turns left, stops, moves down and turns right on Cinder.](images/04-sprites-and-animations/turn.gif)
 
 *Watch the orange pack during the downward step. It stays on the right until the astronaut turns right. The replay is slowed so you can follow the turn.*
 
-In [the movement code](../../../romkit/examples/redsuns/cinder/cmd/main.go), `walk` changes `facingLeft` only when a horizontal step succeeds. Each eight-pixel step switches the stride. Stopping selects pose A again. In [the drawing code](../../../romkit/examples/redsuns/cinder/cmd/crew.go), `drawActors` chooses the pair for that facing and draws the four parts around the boots. Cinder reads its own pose references and changes them with distance traveled. A longer editor hold in your project won’t slow that separate game.
+In [the movement code](../../../romkit/examples/redsuns/cinder/cmd/game.go), `walk` changes `facingLeft` only when a horizontal step succeeds. Each eight-pixel step switches the stride. Stopping selects pose A again. In [the drawing code](../../../romkit/examples/redsuns/cinder/cmd/crew.go), `drawActors` chooses the pair for that facing and draws the four parts around the boots. The full game reads its own pose references and changes them with distance traveled. A longer editor hold in your project won’t slow that separate game.
 
 ## Share a copy and try a change
 

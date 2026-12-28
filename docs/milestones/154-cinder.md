@@ -4,6 +4,8 @@
 
 **Complete.** The starter draws sample inks. The separate Cinder prototype can be escaped, lost and retried. Both are original version 3 workspaces. No installed library, external artwork or downloaded ROM is needed.
 
+**Historical scope.** These results describe the original single-planet prototype. The [current cinder project](../../romkit/examples/redsuns/README.md#escape-all-three-planets) contains all three planets and sound. Use [the full game checks](161-course-replay.md#play-before-lesson-1) for the current build. For the prototype commands below, use revision `4f39be95`.
+
 ## Asset inventory
 
 [The design](../games/red-suns/game-design.md) covers the full journey. Keep these names consistent when recording the lessons. The numbers below identify the prototype's fixed layout. Use new project-local IDs when creating a fresh asset.
@@ -17,7 +19,7 @@
 | Entities | **Astronaut** uses Walk at (4,14). **Food** uses Ration and Score 1 at (8,9). **Oxygen** uses Cylinder and Coin 1 at (25,9). The game uses one cell per hitbox and controls the alien separately. Supply the playable source and matching asset declarations as part of the lesson. |
 | Sounds | Reserve **Ration**, **Oxygen**, **Warning**, **Contact** and **Launch** for the five one-shot effects. Add the PSG bindings and calls with the Sounds lesson. Both current cartridges are silent. |
 
-[The starter](../../romkit/examples/redsuns/starter/cmd/main.go) previews saved tile and palette changes immediately on the next build. [Cinder](../../romkit/examples/redsuns/cinder/cmd/main.go) uses a separate program and manifest. No source or manifest edits are needed for either exercise. Keeping these copies separate lets readers compare the start and finish before the intermediate lessons exist.
+[The starter](../../romkit/examples/redsuns/starter/cmd/main.go) previews saved tile and palette changes immediately on the next build. The original Cinder prototype uses a separate program and manifest. No source or manifest edits are needed for either exercise. Keeping these copies separate lets readers compare the start and finish before the intermediate lessons exist.
 
 ## Workspace and recording checks
 
@@ -26,7 +28,7 @@ On Linux with Go 1.27.4, Xvfb, Mesa software rendering and `EGL_PLATFORM=x11`, o
 - In practice, selected ink D, clicked **Select pixels**, held Shift through a four-tile left drag, released the mouse and Shift, pressed Enter and Esc, then saved with Ctrl+S. Reopened and used **Emulator → Build & Play**. Columns 3–6 of **Ink samples** produced the red strip. The import copy retained its original colors.
 - In a copy of Cinder, changed **Dusk** ink A from red to cyan (3 to 60 in SMS color memory), saved, closed and reopened. Both suns and the lava showed cyan bands in **Build & Play**. The edited CLI and workspace images matched byte for byte at SHA-256 `b03369bae375d71e023a9b37d8860732443d23cb2b662f43a9d43f886d9d0815`. The unedited workspace build matched the Cinder image below.
 - Started the unedited image in the workspace and with `smsengine rom play`. Z changed **START** to **GET BOTH**. After walking left, the astronaut kept facing left when stopped and when walking down. Walking right put the pack back on his left.
-- Reviewed the [19-frame editor recording](../guides/red-suns/images/00-getting-started/first-edit.gif) for control names, cursor position, drag, release, key combinations and the final selection color. The [181-frame escape recording](../guides/red-suns/images/00-getting-started/cinder.gif) and [62-frame turning close-up](../guides/red-suns/images/00-getting-started/walk.gif) use frames from SMS Engine's emulated display with controller and key labels. Playback is slowed for reading.
+- Reviewed the [19-frame editor recording](../guides/red-suns/images/00-getting-started/first-edit.gif) for control names, cursor position, drag, release, key combinations and the final selection color. The original 181-frame escape recording and [62-frame turning close-up](../guides/red-suns/images/00-getting-started/walk.gif) use frames from SMS Engine's emulated display with controller and key labels. Playback is slowed for reading.
 - Compared rows 4–23 of Base and Scenery with the [Maps checkpoint](../../romkit/examples/redsuns/checkpoints/03-maps.json) after resolving the two projects’ tile IDs. All 640 cells on each layer and all 768 environment flags matched. The prototype keeps its own prompts and actors. After converting RGB channels to the console’s four levels, the escape GIF matched the independent captures at the start (100), ignition and ascent (601–637) and end (679).
 
 ## Cartridge checks

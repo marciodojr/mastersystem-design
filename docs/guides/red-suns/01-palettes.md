@@ -15,14 +15,14 @@ A **palette** is an ordered list of 16 colors. A tile stores a number at each pi
 The Master System has four levels per red, green and blue channel, from 0 to 3. That makes 4 × 4 × 4 = **64 master colors**. You can save many named palettes in a project. Two **game slots** tell the running game which palettes to use. A background tile can use either slot. Sprites use slot 1 and let the scenery show through at ink 0.
 
 1. [Set up the course folders](README.md#set-up-your-own-copies). Use fresh copies if you already painted over the practice swatches. Keep the same terminal open. Close each workspace before opening the next one.
-2. Open the finished Cinder example from the repository root.
+2. Open the full game in your **cinder** copy from the repository root.
 
    ```sh
    "$course/smsengine" project open --library-dir "$course/library" "$course/cinder"
    ```
 
-3. Choose **Palettes → Editor**. In **Project palettes** at the bottom, select **Suit**. Under **Preview**, look at **Tile**. The first tile is a solid black square of ink 0.
-4. Click **Sprite**. Look for the dark panel around the white helmet and between the boots. Ink 0 lets the panel show through. The solid black rim around the visor uses ink 1. Click the right arrow (`>`) below the preview to switch from **Stride A** to **Stride B**. Close Cinder without editing it.
+3. Choose **Palettes → Editor**. In **Project palettes** at the bottom, select **Suit**. Under **Preview**, look at **Tile**. In a fresh copy, **Tile 18 / 449** shows one piece of the helmet. The dark area beside it is ink 0.
+4. Click **Sprite**. Look for the dark panel around the white helmet and between the boots. Ink 0 lets the panel show through. The solid black rim around the visor uses ink 1. Click the right arrow (`>`) below the preview to switch from **Stride A** to **Stride B**. Close the game without editing it.
 
 ![In Cinder the reader selects Suit, switches the Tile preview to Sprite, then clicks the next arrow to see Stride B.](images/01-palettes/preview.gif)
 
