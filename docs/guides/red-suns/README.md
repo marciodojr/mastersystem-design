@@ -55,13 +55,13 @@ Continue to [Lesson 1 · Palettes](01-palettes.md) or explore the game below.
 4. When **TO HATCH** appears, go down past the end of the ridge, left until you are below the rocket, then up to the cyan diamond. Press **Z** when **LAUNCH** appears. Look for **ESCAPED**.
 5. If you see **CAUGHT** or **TOO LATE**, release **Z** and press it again to retry. Both supplies return and all six lights come back on. A gamepad's D-pad and Button 1 work too.
 
-![A labeled controller replay crosses the ridge for oxygen, returns below it and presses Button 1 at the hatch.](images/00-getting-started/cinder.gif)
+![The astronaut crosses Cinder’s volcanic island, collects food and oxygen, returns below the ridge and launches. Labels show the controls.](images/00-getting-started/cinder.gif)
 
-*The yellow label shows the active control and its keyboard equivalent. Watch the [cyan visor turn left](images/00-getting-started/walk.gif) below the ridge. It stays pointed left on the walk up to the hatch. The astronaut can cross dark craters, but the bright ridge blocks his boots.*
+*The yellow label shows the active control and its keyboard equivalent. Watch the [cyan visor turn left](images/00-getting-started/walk.gif). In the escape above, it stays pointed left on the walk up to the hatch. The [four glowing calderas and the lava](03-terrain.md#cinder) block his boots. The narrow red cracks are safe to cross.*
 
 **Try the reverse route.** Head down from the hatch and go around the southern tip of the ridge. Collect the cylinder first. The display should read **GET FOOD**. Wait for the alien to pass before crossing the gap on the way back.
 
-**Try a color change.** Pause playback. Open **Palettes → Editor**, choose **Dusk** and click ink **A** under the master colors. Choose bright cyan (red 0, green 3, blue 3). **Save**, close the workspace and reopen the same folder. Choose **Emulator → Build & Play** again. Both suns now have cyan stripes. Restore red (3, 0, 0) on **A** and save again. The sprites use **Suit** and keep their colors.
+**Try a color change.** Pause playback. Open **Palettes → Editor**, choose **Dusk** and click ink **A** under the master colors. Choose bright cyan (red 0, green 3, blue 3). **Save**, close the workspace and reopen the same folder. Choose **Emulator → Build & Play** again. Look for cyan stripes on both suns and in the lava around the island. Restore red (3, 0, 0) on **A** and save again. The sprites use **Suit** and keep their colors.
 
 ## Recolor four tiles
 

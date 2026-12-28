@@ -157,6 +157,20 @@ func TestRedSunsCinder(t *testing.T) {
 		advanceRoom(t, m, input.Button1, 80)
 		check(t, m, 1, "ESCAPED")
 		check(t, m, 2, "1 AGAIN")
+		// Below the last flame, the flight path must reveal the original
+		// Base layer, including the shoreline, pad and hatch.
+		room, err := project.RoomLayers()
+		if err != nil {
+			t.Fatal(err)
+		}
+		for row := 9; row <= 14; row++ {
+			for col := 3; col <= 5; col++ {
+				cell := room.Visual[row][col]
+				checkRoomPixels(t, m, row, col, func(i int) byte {
+					return pair[cell.Palette][graphics.Tiles[cell.Tile][i]]
+				})
+			}
+		}
 	})
 	t.Run("contact and retry", func(t *testing.T) {
 		m := startRedSuns(t, manifest)

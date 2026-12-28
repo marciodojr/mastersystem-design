@@ -17,7 +17,7 @@ Read one block at a time. A block covers one **tile row** on World or Crew and h
 | Group | Top left | Size | Where it goes |
 |---|---|---|---|
 | **Space** | [(0,0)](#world-row-0) | 1 × 1 | Space behind Earth and the orbit scenes |
-| **Ash** | [(1,0)](#world-row-0) | 1 × 1 | Ground in the Cinder prototype and the dark sky behind Shard |
+| **Ash** | [(1,0)](#world-row-0) | 1 × 1 | Interior of the landing pad and the dark sky behind Shard |
 | **Dust** | [(2,0)](#world-row-0) | 6 × 1 | Six variations to break up long stretches of ash |
 | **North rim** | [(0,1)](#world-row-1) | 1 × 1 | Upper edge of the playfield |
 | **Basalt** | [(1,1)](#world-row-1) | 1 × 1 | Side walls and isolated rocks |

@@ -22,6 +22,7 @@ const (
 	spent   = 14
 	empty   = 15
 	exhaust = 69
+	padTop  = 196 + 6*16 + 15 // Terrain (15,6), after World and Crew.
 
 	// Each prompt occupies one eight-tile row in World.
 	getBoth = 88
@@ -240,7 +241,18 @@ func attempt() uint16 {
 	}
 }
 
-// Lift the rocket one tile at a time, clearing its trail over the ash.
+// The saved map includes the rocket. Reveal the pad behind its three
+// rows and restore the original shoreline everywhere else.
+func clearTrail(row, col uint8) {
+	if row == 11 {
+		sms.SetBackgroundTile(row, col, padTop)
+	} else if row == 12 || row == 13 {
+		sms.SetBackgroundTile(row, col, 1) // Ash inside the pad.
+	} else {
+		sms.RestoreMapTile(row, col, Cinder)
+	}
+}
+
 func lift() {
 	sms.SetSpriteCount(0)
 	message(1, takeOff)
@@ -248,7 +260,7 @@ func lift() {
 		for frame := uint8(0); frame < 6; frame++ {
 			sms.WaitVBlank()
 		}
-		sms.SetBackgroundTile(row+4, 4, 1)
+		clearTrail(row+4, 4)
 		for col := uint8(0); col < 3; col++ {
 			sms.SetBackgroundTile(row, 3+col, 48+uint16(col))
 			sms.SetBackgroundTile(row+1, 3+col, 56+uint16(col))
@@ -256,7 +268,7 @@ func lift() {
 			if col == 1 {
 				sms.SetBackgroundTile(row+3, 4, exhaust)
 			} else {
-				sms.SetBackgroundTile(row+3, 3+col, 1)
+				clearTrail(row+3, 3+col)
 			}
 		}
 	}

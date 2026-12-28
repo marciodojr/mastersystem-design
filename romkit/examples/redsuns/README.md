@@ -7,7 +7,7 @@ Open **starter** or **cinder** in SMS Engine. Each is a version 3 project with i
 | Project | What it builds | Source |
 |---|---|---|
 | [starter](starter/smsengine.json) | A color test with one row of background tiles and two rows of sprites. | [Draw the swatches](starter/cmd/main.go) |
-| [cinder](cinder/smsengine.json) | A single playable landing. Find both supplies, avoid the alien and return to the hatch. | [Movement and launch](cinder/cmd/main.go) · [Read actor graphics](cinder/cmd/crew.go) |
+| [cinder](cinder/smsengine.json) | Play the volcanic island from Lesson 3. Find both supplies, avoid the alien and return to the hatch. | [Movement and launch](cinder/cmd/main.go) · [Read actor graphics](cinder/cmd/crew.go) |
 
 ## Lesson checkpoints
 
@@ -53,7 +53,8 @@ On Cinder, open **Map → Entities** and move **Oxygen** to column 4, row 15. Sa
 
 Preserve these conventions when editing the Cinder prototype.
 
-- **World** contains the terrain, rocket and status text. The game draws the rocket from sheet rows 6–8 and the prompts from rows 10–21, counting from zero. Keep the pattern order when changing pixels. The liftoff starts at the original rocket location.
+- **World** contains the ridge, rocket, hatch and status text. The game draws the rocket from sheet rows 6–8 and the prompts from rows 10–21, counting from zero. Keep the pattern order when changing pixels. The liftoff starts at the original rocket location.
+- **Terrain** supplies the lava, calderas and landing pad. The rocket sits on Scenery above the pad on Base. Keep **Pad top** at (15,6) on the sheet. Liftoff reveals the pad and restores the shoreline behind the rocket.
 - In **Crew**, keep the animation order **Walk**, **Patrol**, **Walk left**. Each loop uses two poses. **Ration** and **Cylinder** are still sprites. The prototype changes poses with distance traveled. The timeline hold values and hitbox edits are reserved for later lessons.
 - Lay out each walking pose in reading order, with two helmet tiles above two suit tiles. The left column starts four pixels to the left of the boot cell. When editing a stride, mirror the whole 16 × 16 drawing for its partner in the lower half of **Crew**.
 - The single room has one **Astronaut** spawn and two pickups. Score represents food, Coin represents oxygen. The two pickup positions and the spawn come from the saved placements. The patrol follows column 18 between rows 6 and 15 in game code. Collision uses the eight pixels around the boots on each axis.

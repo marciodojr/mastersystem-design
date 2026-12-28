@@ -41,7 +41,7 @@ Use one 32 × 24 room per planet. Coordinates are zero-based **(column, row)** f
 
 A river of lava eats into the east bank of a basalt island. Four glowing calderas break up the dark rock. The astronaut can cut through the gap at (15,9) or take the longer path below the ridge. One alien patrols from (18,6) to (18,15). Row 19 stays clear for the return trip.
 
-The diagram shows walkable ground (`.`), barriers (`#`), rocket (`R`), hatch (`H`), food (`F`) and oxygen (`O`). The alien starts at `A` and follows `|` down and back. Leave the patrol cells walkable. The [single-planet prototype](../../../romkit/examples/redsuns/README.md) teaches this route on a simpler rectangular field.
+The diagram shows walkable ground (`.`), barriers (`#`), rocket (`R`), hatch (`H`), food (`F`) and oxygen (`O`). The alien starts at `A` and follows `|` down and back. Leave the patrol cells walkable. The [single-planet prototype](../../../romkit/examples/redsuns/README.md) uses this same island with a live patrol, supplies and a countdown.
 
 ```text
    00000000001111111111222222222233
