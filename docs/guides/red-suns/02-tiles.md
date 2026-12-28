@@ -181,6 +181,6 @@ echo "$art"
 "$course/smsengine" project open --library-dir "$course/library" "$art"
 ```
 
-**Check the handoff.** In a spare copy, choose **Map → Create map**. Select **Rocket** in **Brush** and stamp it once. Look for nine tiles changing together. In **Sprites → Sprite source → Groups**, search for `Stride A`, select its thumbnail and click **+** above the project cards. Look for four parts forming one 16 × 16 astronaut. Repeat with `Stride left A`. Close the spare copy without saving these test placements.
+**Check the handoff.** In a spare copy, choose **Map → Project maps → New map** and press **Enter**. Select **Rocket** in **Brush** and stamp it once. Look for nine tiles changing together. In **Sprites → Sprite source → Groups**, search for `Stride A`, select its thumbnail and click **+** above the project cards. Look for four parts forming one 16 × 16 astronaut. Repeat with `Stride left A`. Close the spare copy without saving these test placements.
 
-[Course](README.md) · [Tile editor reference](../smstile.md#edit-a-saved-sheet) · [Library reference](../use-asset-library.md#import-and-publish-tile-sets) · [Next lesson plan — Maps](../../roadmaps/v1.24.0.md#157-maps)
+[Course](README.md) · [Tile editor reference](../smstile.md#edit-a-saved-sheet) · [Library reference](../use-asset-library.md#import-and-publish-tile-sets) · [3. Maps](03-maps.md)
