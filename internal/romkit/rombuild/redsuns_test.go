@@ -4,8 +4,10 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/json"
+	"image"
 	"os"
 	"path/filepath"
+	"reflect"
 	"testing"
 
 	"github.com/marciodojr/mastersystem-design/internal/emulator"
@@ -65,6 +67,74 @@ func TestRedSunsStarter(t *testing.T) {
 			}
 			return pair[1][ink]
 		})
+	}
+}
+
+func TestRedSunsSpriteCheckpoint(t *testing.T) {
+	root := filepath.Join(filepath.Dir(mode4Example), "redsuns")
+	read := func(path string) rombuild.Manifest {
+		t.Helper()
+		m, err := rombuild.ReadProject(filepath.Join(root, path))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := m.ValidateWorkspace(); err != nil {
+			t.Fatal(err)
+		}
+		return m
+	}
+	project := read("checkpoints/04-sprites-and-animations.json")
+	lib := project.ActorLibrary
+	if lib == nil || len(lib.Sprites) != 8 || len(lib.Animations) != 3 || len(lib.Entities) != 0 {
+		t.Fatal("lesson 4 needs eight poses and three loops before placing entities")
+	}
+	project.ActorLibrary = nil
+	if !reflect.DeepEqual(project, read("checkpoints/03-maps.json")) {
+		t.Fatal("lesson 4 changed the maps or their source assets")
+	}
+
+	// The course and the playable example use different IDs and pattern
+	// slots. Compare the actual artwork and its position at the boot cell.
+	cinder := read("cinder/smsengine.json")
+	if cinder.ActorLibrary == nil || len(cinder.ActorLibrary.Sprites) < len(lib.Sprites) {
+		t.Fatal("missing Cinder reference poses")
+	}
+	for i, pose := range lib.Sprites {
+		want := cinder.ActorLibrary.Sprites[i]
+		if pose.Name != want.Name || len(pose.Parts) != len(want.Parts) || pose.OriginX != 0 || pose.OriginY != 0 {
+			t.Fatalf("pose %d: expected %s at the shared origin", i+1, want.Name)
+		}
+		for j, part := range pose.Parts {
+			ref := want.Parts[j]
+			if part.X != ref.X || part.Y != ref.Y || part.Tile > 255 ||
+				project.Tiles.Tiles[part.Tile] != cinder.Tiles.Tiles[ref.Tile] {
+				t.Fatalf("%s part %d: wrong offset or sprite pattern", pose.Name, j+1)
+			}
+		}
+	}
+	for i, want := range []struct {
+		name, first, second string
+		hold                uint32
+		peak                int
+	}{
+		{"Walk", "Stride A", "Stride B", 8, 2},
+		{"Patrol", "Alien A", "Alien B", 16, 1},
+		{"Walk left", "Stride left A", "Stride left B", 8, 2},
+	} {
+		a := lib.Animations[i]
+		if a.Name != want.name || !a.Loop || len(a.Frames) != 2 || a.Duration() != 2*want.hold {
+			t.Fatalf("expected a two-frame %s loop of %d ticks", want.name, 2*want.hold)
+		}
+		for j, name := range []string{want.first, want.second} {
+			frame := a.Frames[j]
+			pose, ok := lib.Sprite(frame.Sprite)
+			if !ok || pose.Name != name || uint32(frame.Ticks) != want.hold || a.Translation(pose, frame) != (image.Point{}) {
+				t.Fatalf("%s frame %d: expected %s for %d ticks without drift", a.Name, j+1, name, want.hold)
+			}
+		}
+		if u := lib.Usage(a, project.Tiles.Tiles); u.Peak != want.peak || u.Warnings != 0 {
+			t.Fatalf("%s: unexpected SMS inspector usage %+v", a.Name, u)
+		}
 	}
 }
 

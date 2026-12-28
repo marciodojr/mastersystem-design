@@ -273,6 +273,8 @@ A **Solid** cell blocks movement. A **Player Spawn** sets the starting position.
 
 ### Create sprites and entities
 
+Try [Keep the astronaut’s boots planted](red-suns/04-sprites-and-animations.md) for a guided example of creating poses from tile groups, aligning them and timing a walk in both directions.
+
 In **Sprites**, **Animations**, and **Entities**, use **Ctrl+wheel** (**Command+wheel** on macOS) over the canvas to zoom in or out from **1× to 8×**. The wheel scrolls vertically and **Shift+wheel** scrolls horizontally. Pan with the middle button or hold **Space** and drag with the left button, even over a part. Release the mouse to stop. An axis that fits stays centered. **Grid** toggles the guides for Sprites and Animations together. The two modes keep separate zoom and pan positions. Entities keeps its own view settings.
 
 In the Sprites tab, use the left rail to choose **Sprites** or **Animations**. Select poses in the bottom browser or choose a sequence in the **Animations** panel on the right. Scroll through cards or drag the center handle above them to show more rows. The browser’s Copy, Rename and Delete actions require a visible card. The top animation toolbar acts on the sequence named above the preview. Click a right-hand section title to open or close it. Scroll outside the thumbnails to reach other sections.

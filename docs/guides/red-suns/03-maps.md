@@ -234,6 +234,6 @@ echo "$maps"
 "$course/smsengine" project open --library-dir "$course/library" "$maps"
 ```
 
-In the next lesson the astronaut’s boots will occupy that white square. Keep **Crew** in your maps project so you can build both walking directions from the original poses.
+In [Lesson 4](04-sprites-and-animations.md) you’ll center the astronaut’s boots on that white square. Keep **Crew** in your maps project so you can build both walking directions from the original poses.
 
-[Course](README.md) · [2. Tiles](02-tiles.md) · [Room exports](../../rom-development/14-kit-tooling-and-asset-contracts.md#named-rooms) · [Next lesson plan · Sprites and animations](../../roadmaps/v1.24.0.md#158-sprites-and-animations)
+[Course](README.md) · [2. Tiles](02-tiles.md) · [Room exports](../../rom-development/14-kit-tooling-and-asset-contracts.md#named-rooms) · [4. Sprites and animations](04-sprites-and-animations.md)

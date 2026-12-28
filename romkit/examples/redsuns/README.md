@@ -18,6 +18,7 @@ To resume after a lesson, copy [starter/cmd](starter/cmd/) into a fresh project 
 | [01-palettes.json](checkpoints/01-palettes.json) | Dusk and Suit assigned to the two game slots | [Resume after Palettes](../../../docs/guides/red-suns/01-palettes.md#recover-the-finished-project) |
 | [02-tiles.json](checkpoints/02-tiles.json) | Both palettes, World, Crew and [Terrain](../../../docs/guides/red-suns/02-tile-grids.md#terrain) with 420 tiles and 122 groups | [Resume after Tiles](../../../docs/guides/red-suns/02-tiles.md#recover-the-finished-sheets) |
 | [03-maps.json](checkpoints/03-maps.json) | [Three planet layouts](../../../docs/guides/red-suns/03-terrain.md), solid barriers and open crossings | [Resume after Maps](../../../docs/guides/red-suns/03-maps.md#recover-the-finished-maps) |
+| [04-sprites-and-animations.json](checkpoints/04-sprites-and-animations.json) | Eight Crew poses, Walk, Patrol and Walk left in the three-room project | [Resume after Sprites and animations](../../../docs/guides/red-suns/04-sprites-and-animations.md#recover-the-finished-poses) |
 
 ## Fly the three maps
 
@@ -38,6 +39,8 @@ The [copy command](maps/main.go) accepts a Lesson 3 manifest and a new destinati
 To verify the flight without a display, run `go test -count=1 -v ./romkit/examples/redsuns/maps`. To refresh the example’s asset declarations after changing bindings, run `go run ./cmd/smsengine-cli project declarations romkit/examples/redsuns/checkpoints/03-maps.json > romkit/examples/redsuns/maps/cmd/manifest_assets.go` from the repository root.
 
 ## Watch the astronaut turn
+
+In the [Lesson 4 checkpoint](checkpoints/04-sprites-and-animations.json), open **Sprites → Animations** to play the three loops with Space. The starter’s **Build & Play** still shows the color strips. Open **cinder** to test the same poses with the controller.
 
 Press **Z** to start. Walk right, then left across the hatch. Release the arrow key or walk up or down to keep the last facing. Each new landing starts facing right.
 

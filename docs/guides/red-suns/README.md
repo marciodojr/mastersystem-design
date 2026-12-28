@@ -2,7 +2,7 @@
 
 A wormhole has dropped your rocket into a galaxy with two dying red suns. On Cinder the next blast is about thirty seconds away. Can you get back to the hatch with a ration and an oxygen cylinder?
 
-[Lesson 1 · Palettes](01-palettes.md) · [Lesson 2 · Tiles](02-tiles.md) · [Lesson 3 · Maps](03-maps.md) · [Play Cinder](#escape-from-cinder) · [Try a first edit](#recolor-four-tiles) · [Project files](../../../romkit/examples/redsuns/README.md) · [Course roadmap](../../roadmaps/v1.24.0.md)
+[Lesson 1 · Palettes](01-palettes.md) · [Lesson 2 · Tiles](02-tiles.md) · [Lesson 3 · Maps](03-maps.md) · [Lesson 4 · Sprites and animations](04-sprites-and-animations.md) · [Play Cinder](#escape-from-cinder) · [Try a first edit](#recolor-four-tiles) · [Project files](../../../romkit/examples/redsuns/README.md) · [Course roadmap](../../roadmaps/v1.24.0.md)
 
 [Set up your copies](#set-up-your-own-copies) once. Start with the first lesson or try the silent Cinder prototype. The optional tile exercise at the end changes the sample strip, so use a separate copy for it.
 
@@ -13,7 +13,7 @@ A wormhole has dropped your rocket into a galaxy with two dying red suns. On Cin
 | 1 · [Palettes](01-palettes.md) | The two game palettes, Dusk and Suit, and private library copies | Fresh **practice** and **imports** folders · [Recover the finished lesson](01-palettes.md#recover-the-finished-project) |
 | 2 · [Tiles](02-tiles.md) | World, Crew and Terrain, with [420 tile grids](02-tile-grids.md) and 122 groups | [Lesson 1 checkpoint](01-palettes.md#recover-the-finished-project) · [Recover the finished sheets](02-tiles.md#recover-the-finished-sheets) |
 | 3 · [Maps](03-maps.md) | [Three planet layouts](03-terrain.md), two bridges and a [playable route test](03-maps.md#fly-your-maps) | [Lesson 2 checkpoint](02-tiles.md#recover-the-finished-sheets) · [Recover the finished maps](03-maps.md#recover-the-finished-maps) |
-| 4 · Sprites and animations | Both walks, a patrolling alien and the two supplies | [Lesson plan](../../roadmaps/v1.24.0.md#158-sprites-and-animations) |
+| 4 · [Sprites and animations](04-sprites-and-animations.md) | Eight poses, two walking directions and a patrol loop | [Lesson 3 checkpoint](03-maps.md#recover-the-finished-maps) · [Recover the finished poses](04-sprites-and-animations.md#recover-the-finished-poses) |
 | 5 · Entities | A player start, pickups and the escape rules | [Lesson plan](../../roadmaps/v1.24.0.md#159-entities) |
 | 6 · Sounds | Pickup, warning, contact and launch effects | [Lesson plan](../../roadmaps/v1.24.0.md#160-sounds) |
 

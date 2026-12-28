@@ -10,7 +10,7 @@ A Go emulator and development kit for the North American NTSC Sega Master System
 
 - [User manual](docs/user-manual.md) for setup, ROM playback, controls, and troubleshooting.
 - [Workspace guide](docs/guides/smsengine-workspace.md) to copy an example, edit it, and build and play your ROM.
-- [Escape the Red Suns](docs/guides/red-suns/README.md) to [create and share two palettes](docs/guides/red-suns/01-palettes.md), [draw and publish the game tiles](docs/guides/red-suns/02-tiles.md), [build three planet maps](docs/guides/red-suns/03-maps.md) and play Cinder with labeled controls.
+- [Escape the Red Suns](docs/guides/red-suns/README.md) to [create and share two palettes](docs/guides/red-suns/01-palettes.md), [draw and publish the game tiles](docs/guides/red-suns/02-tiles.md), [build three planet maps](docs/guides/red-suns/03-maps.md), [animate both walking directions](docs/guides/red-suns/04-sprites-and-animations.md) and play Cinder with labeled controls.
 - [Bernadete's Adventures](romkit/examples/bernadete/README.md) for a twelve-phase side-scroller with four playable rescue stories.
 - [ROM development kit reference](romkit/README.md) for command-line builds, assets, and the Go ROM API.
 
