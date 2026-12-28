@@ -77,7 +77,15 @@ func TestPublishImportAcrossProjects(t *testing.T) {
 	if p.pick == nil || !p.pick.Loop || !sameSteps(p.pick.Steps, original.Library.Effects[0].Steps) {
 		t.Fatal("snapshot mismatch")
 	}
+	l := dest.layout()
+	dest.clickSoundLibrary(l.rollToggle().Min, l)
+	if !dest.pianoRoll || dest.dirty {
+		t.Fatal("expected a read-only library preview")
+	}
 	click(dest, "import")
+	if dest.pianoRoll {
+		t.Fatal("Import and edit should open the editable timeline")
+	}
 	if dest.mode() != "editor" || dest.effect().Name != "Pickup 2" || !dest.dirty {
 		t.Fatal("local import collision")
 	}

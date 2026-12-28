@@ -81,7 +81,7 @@ func (e *editor) sequence() []segment {
 
 func (e *editor) stepTitle() string {
 	s := e.sequence()[e.stepIndex()]
-	return fmt.Sprintf("Step %d   ·   %d fr   ·   %.1f ms", e.selected+1, s.start, sound.PreviewMilliseconds(s.end-s.start))
+	return fmt.Sprintf("Step %d   ·   %d fr   ·   %.1f ms", e.stepIndex()+1, s.start, sound.PreviewMilliseconds(s.end-s.start))
 }
 
 type timeAxis struct {

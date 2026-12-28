@@ -415,6 +415,8 @@ In **Tiles**, select a tile set and choose **Project tile sets → Duplicate til
 
 In **Sound → Editor**, select a timeline block and hover over the playback controls to find **Play selected step**, **Play from step** or **Play selected channel**. Use **M** and **S** to mute and solo tracks during preview. [Sound audition guide](guides/smssound.md#audition-an-effect)
 
+Choose [Piano Roll](guides/smssound.md#see-the-melody-in-piano-roll) beside the step arrows to inspect pitch and duration in Editor, Generator or Library. Choose **PSG Timeline** to return to the channel controls. **Import and edit** opens a local copy in the editable timeline.
+
 ## Generate tiles and sounds
 
 Open **Tiles → Generator**. Choose terrain, props, pickups or hazards in **Tile**. Set a seed and count in **Variations**, then click a variation below the canvas. Click or drag on the canvas to stamp it. Ctrl-click more variations to place a strip. Change the type or seed to add different artwork to the same draft. **Preview → Scene → Ground** changes only the sample behind an object.

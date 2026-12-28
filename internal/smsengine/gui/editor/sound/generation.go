@@ -121,6 +121,7 @@ func (e *editor) insertCueCopy() {
 		candidate.Steps[index].Updates = slices.Clone(candidate.Steps[index].Updates)
 	}
 	e.closeGeneration()
+	e.pianoRoll = false
 	e.project.Effects = append(e.project.Effects, candidate)
 	e.selectEffect(len(e.project.Effects) - 1)
 	e.changed()

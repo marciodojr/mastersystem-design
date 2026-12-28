@@ -29,8 +29,8 @@ func (e *editor) selectEffect(index int) {
 func (e *editor) drawEffectName(screen *ebiten.Image) {
 	effectNameField := e.layout().name()
 	if e.pianoRoll {
-		fill(screen,effectNameField,buttonTheme.Control)
-		buttonTheme.DrawCaption(screen,e.face,effectNameField,e.effect().Name)
+		fill(screen, effectNameField, buttonTheme.Control)
+		buttonTheme.DrawCaption(screen, e.face, effectNameField, e.effect().Name)
 		return
 	}
 	ui.CursorTarget(screen, effectNameField, ebiten.CursorShapeText)

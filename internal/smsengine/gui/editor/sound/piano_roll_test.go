@@ -3,8 +3,13 @@ package sound
 import (
 	"bytes"
 	"encoding/json"
+	"image"
 	"os"
+	"strings"
 	"testing"
+
+	"github.com/hajimehoshi/ebiten/v2/text/v2"
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 
 	"github.com/marciodojr/mastersystem-design/internal/romkit/sound"
 )
@@ -83,5 +88,45 @@ func TestPianoRollDividesOnlyOverlappingPitch(t *testing.T) {
 	masks := rollCollisions(notes)
 	if masks[0] == 0 || masks[1] == 0 || masks[2] != 0 || masks[3] != 0 {
 		t.Fatalf("unexpected collision masks: %v", masks)
+	}
+}
+
+func TestPianoRollHeaderFits(t *testing.T) {
+	source, err := ui.DefaultFont()
+	if err != nil {
+		t.Fatal(err)
+	}
+	e := sampleTimeline()
+	for _, size := range []image.Point{{848, 520}, {1160, 720}} {
+		w, h := e.Layout(size.X, size.Y)
+		scale := ui.FitSurface(image.Rectangle{Max: size}, image.Pt(w, h)).Scale
+		l := e.layout()
+		button := l.rollToggle()
+		if !button.In(l.panel.Header) || button.Overlaps(l.page(0)) {
+			t.Fatalf("toggle outside header or covering navigation at %v", size)
+		}
+		face := &text.GoTextFace{Source: source, Size: ui.ButtonFontSize / scale}
+		for _, key := range []string{"piano_roll", "psg_timeline"} {
+			if w, _ := text.Measure(soundLabels[key], face, 0); w > float64(button.Dx()) {
+				t.Errorf("%q overflows toggle at %v", soundLabels[key], size)
+			}
+		}
+	}
+}
+
+func TestPianoRollCandidateNavigation(t *testing.T) {
+	e := sampleTimeline()
+	e.batchDir = t.TempDir()
+	e.selectStep(2)
+	e.switchMode("generator")
+	l := e.layout()
+	e.clickGeneration(l.rollToggle().Min, l)
+	e.clickGeneration(l.page(1).Min, l)
+	if !e.pianoRoll || e.selected != 2 || e.stepIndex() != 1 || !strings.HasPrefix(e.stepTitle(), "Step 2 ") || e.dirty {
+		t.Fatalf("candidate should show its own second step, got %s", e.stepTitle())
+	}
+	e.insertGeneratedEffect()
+	if e.mode() != "editor" || e.pianoRoll || !e.dirty {
+		t.Fatal("the inserted candidate should open for editing")
 	}
 }

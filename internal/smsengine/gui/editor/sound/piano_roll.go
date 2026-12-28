@@ -56,7 +56,7 @@ func rollNotes(segments []segment) []rollNote {
 				midi = rollPitch(c.Value)
 			}
 			notes = append(notes, rollNote{s.start, s.end, channel, midi, c.Value, c.Attenuation})
-			last[channel] = len(notes)-1
+			last[channel] = len(notes) - 1
 		}
 	}
 	return notes
@@ -115,8 +115,12 @@ func rollCollisions(notes []rollNote) []uint {
 }
 
 func (l soundLayout) rollToggle() image.Rectangle {
+	// Centered labels keep their display size when the Sound canvas shrinks.
+	// Leave room for "PSG Timeline" at the minimum window size.
+	const width = 164
 	r := l.page(0)
-	return image.Rect(r.Min.X-108, r.Min.Y, r.Min.X-6, r.Max.Y)
+	right := r.Min.X - 6
+	return image.Rect(right-width, r.Min.Y, right, r.Max.Y)
 }
 
 func (e *editor) clickRollToggle(p image.Point) bool {
@@ -137,15 +141,7 @@ func (e *editor) drawRollToggle(screen *ebiten.Image, l soundLayout) {
 	ui.Hint(screen, r, "Switch between the PSG timeline and read-only pitch view")
 }
 
-func (e *editor) drawPianoRoll(screen *ebiten.Image, l soundLayout) {
-	a := e.axis(l)
-	p := l.panel
-	p.Header.Max.X -= 191
-	title := fmt.Sprintf("%s / %d fr · %.1f ms", e.displayEffect().Name, a.total, sound.PreviewMilliseconds(a.total))
-	v := buttonTheme.DrawCanvas(screen, e.face, p, title, "")
-	e.drawRollToggle(screen, l)
-	e.moveButton(screen, l.page(0), soundLabels["previous"], e.stepIndex() > 0)
-	e.moveButton(screen, l.page(1), soundLabels["next"], e.stepIndex()+1 < len(e.sequence()))
+func (e *editor) drawPianoRoll(v *ebiten.Image, p ui.CanvasPanel, a timeAxis) {
 	notes := rollNotes(e.sequence())
 	left, top := a.area.Min.X, a.area.Min.Y
 	// Same frame transform and monitor as the PSG Timeline.
@@ -154,7 +150,7 @@ func (e *editor) drawPianoRoll(screen *ebiten.Image, l soundLayout) {
 		stride *= 2
 	}
 	body := v.SubImage(image.Rect(left, top-34, a.area.Max.X, a.area.Max.Y)).(*ebiten.Image)
-	for f := int(float64(a.offset)*float64(a.total)/float64(a.extent))/stride*stride; f <= a.total; f += stride {
+	for f := int(float64(a.offset)*float64(a.total)/float64(a.extent)) / stride * stride; f <= a.total; f += stride {
 		x := a.x(f)
 		if x < left {
 			continue
@@ -170,7 +166,7 @@ func (e *editor) drawPianoRoll(screen *ebiten.Image, l soundLayout) {
 	grid.Max.Y -= 44
 	rows, compact := rollRows(notes, max(1, grid.Dy()/16))
 	channels := rollCollisions(notes)
-	yFor := func(i int) int { return grid.Min.Y+grid.Dy()*i/len(rows) }
+	yFor := func(i int) int { return grid.Min.Y + grid.Dy()*i/len(rows) }
 	for i, midi := range rows {
 		y, bottom := yFor(i), yFor(i+1)
 		if bottom <= y {
@@ -182,7 +178,7 @@ func (e *editor) drawPianoRoll(screen *ebiten.Image, l soundLayout) {
 		fill(body, image.Rect(left, y, a.area.Max.X, y+1), buttonTheme.Border)
 	}
 	for i, label := range []string{"Constant", "Noise"} {
-		y := grid.Max.Y+i*22
+		y := grid.Max.Y + i*22
 		e.label(v, label, left-74, y+2, ui.ButtonFontSize, buttonTheme.SecondaryText)
 		fill(body, image.Rect(left, y, a.area.Max.X, y+1), buttonTheme.Border)
 	}
@@ -192,7 +188,7 @@ func (e *editor) drawPianoRoll(screen *ebiten.Image, l soundLayout) {
 			continue
 		}
 		if x1 <= x0 {
-			x1 = x0+1
+			x1 = x0 + 1
 		}
 		y, bottom := grid.Max.Y, grid.Max.Y+22
 		label := rollLabel(n.midi)
@@ -214,10 +210,10 @@ func (e *editor) drawPianoRoll(screen *ebiten.Image, l soundLayout) {
 		if n.channel < 3 && channels[noteIndex] != 0 {
 			mask := channels[noteIndex]
 			count := bits.OnesCount(mask)
-			index := bits.OnesCount(mask&((1<<n.channel)-1))
+			index := bits.OnesCount(mask & ((1 << n.channel) - 1))
 			height := r.Dy()
-			r.Max.Y = r.Min.Y+max(1, height*(index+1)/count)
-			r.Min.Y += height*index/count
+			r.Max.Y = r.Min.Y + max(1, height*(index+1)/count)
+			r.Min.Y += height * index / count
 		}
 		if e.displayMask()&(1<<n.channel) != 0 {
 			tint = buttonTheme.Control

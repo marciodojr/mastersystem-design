@@ -25,6 +25,16 @@ Drag the right edge of a numbered step above the tracks to change its duration a
 
 Valid ranges are 1–65,535 frames, 1–1,023 for tone period, and 0–15 for attenuation. The inspector shows the frequency and approximate note produced by the stored tone period. Period 1 produces a constant level. Attenuation is nonlinear, with 0 the loudest and 15 silent.
 
+## See the melody in Piano Roll
+
+Select an effect in **Editor**, a candidate in **Generator** or a sound in **Library**. Choose **Piano Roll** beside the step arrows. [Compare the two views of the pickup chime](../images/sound-piano-roll-before-after.png).
+
+- Read time in frames from left to right. Higher rows mean higher pitches. The three tone colors identify the channels. If the pitch range is wide, the roll shows only the pitches in use.
+- A bar continues while the channel holds its settings. Writing the same pitch again starts a new bar. Attenuation 15 leaves a gap. **Constant** shows period 1 and **Noise** has its own row.
+- Click a bar or use **Left** and **Right** to select a step. In **Editor**, check the exact period and attenuation in the inspector. Pitch labels are approximate. You can still [zoom and scroll](#edit-the-psg-timeline) and [audition the effect](#audition-an-effect).
+
+Piano Roll is read-only. Switching views keeps the PSG data intact. Choose **PSG Timeline** to edit a project effect. **Add to project** in Generator and **Import and edit** in Library open a new editable copy in the timeline.
+
 ## Audition an effect
 
 Hover over a toolbar icon to see its action. **Space** starts or stops the full preview. **Restart preview** starts again at the beginning. **Loop preview** repeats the full effect and is saved with it.
@@ -98,9 +108,3 @@ Use a pair of tones for the first pulse, mute both for a gap, then repeat at a h
 Lengthen the middle step to hear how timing makes the two pulses easier to distinguish. For a descending example, open the [pickup project](interactive-pickup-demo.md) and select **Restore** in **Sound**.
 
 For a complete edit, save, and ROM walkthrough, start with the [pickup chime](pickup-chime.md).
-
-## See the melody in Piano Roll
-
-Select **Piano Roll** in the timeline header to inspect the currently selected effect, generated candidate, or library sound. Time remains in frames and colored bars show the three tone channels at their approximate musical pitches. Held notes extend across unrelated steps; new register updates start a new bar. Muted (attenuation 15) intervals are blank. Constant-level period 1 and noise have separate lanes; neither is an ordinary musical note. Very wide pitch ranges use only the occupied pitch rows.
-
-Use the familiar horizontal zoom, scrolling, playback and step navigation. The inspector reports the selected step's actual PSG values, not quantized replacements. A piano roll is a read-only representation of the existing sequence: switch back with **PSG Timeline** to edit notes, durations, attenuation or loop settings. No project migration or ROM changes are necessary.
