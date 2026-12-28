@@ -2,7 +2,7 @@
 
 [SMS Engine tutorial roadmap](../../roadmaps/v1.24.0.md) · [All roadmaps](../../roadmap.md)
 
-**Design proposal for v1.24.0.** The working title, three planets, overhead view and tuning below give the six tutorials one game to build. Revise the routes and timing after playing the prototype.
+**Game design for v1.24.0.** [Lesson 5](../../guides/red-suns/05-entities.md) takes the astronaut from Earth through all three planets and back. [Play the silent game](../../../romkit/examples/redsuns/README.md#escape-all-three-planets) or follow the [course](../../guides/red-suns/README.md) to build it. Lesson 6 adds sounds.
 
 An astronaut leaves Earth in a rocket. A wormhole throws him into another galaxy, where two red suns orbit each other. Both are about to explode. The rocket has enough range for one short hop at a time, and every world he can reach is the next one the blast will destroy.
 
@@ -86,7 +86,7 @@ Try these routes in the [map flight](../../guides/red-suns/03-maps.md#fly-your-m
 | Shoal | `R3 U13 R17 D11 R3 D2 L23` | 72 |
 | Shard | `D4 R11 D2 R12 U12 D2 L12 U2 L7 D6 L4` | 74 |
 
-At eight frames per cell these routes take 496, 576 and 592 frames of walking. The proposed 1,800-frame limit leaves room to study patrols. Measure waiting time, missed turns and launch attempts in play before tuning the limit.
+At eight frames per cell these routes take 496, 576 and 592 frames of walking. In the [Lesson 5 replay](../../milestones/159-entities.md), waiting 64 frames on Shoal’s east bridge and 108 at Shard’s lower crossing left plenty of time on the 1,800-frame clock. Both routes also worked in reverse. Watch the aliens before stepping out if you arrive at a different time.
 
 ## What the six tutorials build together
 
@@ -103,4 +103,4 @@ At eight frames per cell these routes take 496, 576 and 592 frames of walking. T
 
 SMS Engine's [room layers](../../architecture.md#room-authoring-and-runtime-data) store artwork, terrain properties and placements. Its [actor records](../../rom-development/20-go-rom-contract.md#actor-library-asset) provide graphics, hitboxes and pickup effects. The editor offers **Player** and **Pickup**. For this example, interpret **Score** with value 1 as one ration and **Coin** with value 1 as one oxygen cylinder. Show the matching cargo icons in the game.
 
-Supply the Go source with the lessons. It reads the saved placements, checks Solid, advances animations, moves the aliens along the routes above, tests for contact, updates the clock and cargo, plays effects and changes rooms. Treat the hatch as the spawn location. Keep the patrol endpoints in the example source and show readers where to adjust them if they move a wall. Use [Pickup Room](../../../romkit/examples/gopickuproom/README.md) as a reference for reading the saved assets.
+The [actor reader](../../../romkit/examples/redsuns/maps/cmd/crew.go) reads the saved placements and draws the poses. The [game loop](../../../romkit/examples/redsuns/maps/cmd/game.go) uses the spawn as the hatch, checks Solid and contact, updates the clock and cargo, moves aliens and changes rooms. Adjust the endpoints in `startPatrols` if you [move a wall](../../guides/red-suns/05-entities.md#share-a-copy-and-move-a-wall) into a patrol lane. Use [Pickup Room](../../../romkit/examples/gopickuproom/README.md) as a reference for reading the saved assets.

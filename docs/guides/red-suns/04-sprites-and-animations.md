@@ -212,6 +212,6 @@ echo "$poses"
 "$course/smsengine" project open --library-dir "$course/library" "$poses"
 ```
 
-The next lesson will use **Walk** for the astronaut, **Ration** for food and **Cylinder** for oxygen. Keep all three maps free of placements until then.
+In [Lesson 5](05-entities.md) you’ll use **Walk** for the astronaut, **Ration** for food and **Cylinder** for oxygen. Keep all three maps free of placements until then.
 
-[Course](README.md) · [3. Maps](03-maps.md) · [Composing animations](../animation-workspace.md) · [Next lesson plan · Entities](../../roadmaps/v1.24.0.md#159-entities)
+[Course](README.md) · [3. Maps](03-maps.md) · [Composing animations](../animation-workspace.md) · [5. Entities](05-entities.md)

@@ -1,9 +1,11 @@
-// Command maps makes a playable copy of the three rooms from Lesson 3.
+// Command maps makes a playable copy with the Lesson 3 probe or Lesson 5 crew.
 package main
 
 import (
+	"bytes"
 	"embed"
 	"encoding/json"
+	"flag"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -17,17 +19,19 @@ import (
 var flight embed.FS
 
 func main() {
-	if len(os.Args) != 3 {
-		fmt.Fprintln(os.Stderr, "usage: maps path/to/smsengine.json new-folder")
+	withCrew := flag.Bool("entities", false, "play with the Lesson 5 definitions and placements")
+	flag.Parse()
+	if flag.NArg() != 2 {
+		fmt.Fprintln(os.Stderr, "usage: maps [-entities] path/to/smsengine.json new-folder")
 		os.Exit(2)
 	}
-	if err := prepare(os.Args[1], os.Args[2]); err != nil {
+	if err := prepare(flag.Arg(0), flag.Arg(1), *withCrew); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
 }
 
-func prepare(source, dest string) error {
+func prepare(source, dest string, withCrew bool) error {
 	m, err := rombuild.ReadProject(source)
 	if err != nil {
 		return err
@@ -74,7 +78,15 @@ func prepare(source, dest string) error {
 		return err
 	}
 	m.Name = "Escape the Red Suns · Map flight"
-	m.Sources = []string{"cmd/main.go"}
+	m.Sources = []string{"cmd/flight.go", "cmd/main.go"}
+	if withCrew {
+		if err := checkCrew(m); err != nil {
+			return err
+		}
+		m.Name = "Escape the Red Suns"
+		m.Assets = append(m.Assets, rombuild.Asset{Name: "Crew", Type: "actorlib", Path: "build/assets/actorlib.bin"})
+		m.Sources = []string{"cmd/flight.go", "cmd/game.go", "cmd/crew.go"}
+	}
 	if err := m.ValidateWorkspace(); err != nil {
 		return err
 	}
@@ -85,10 +97,31 @@ func prepare(source, dest string) error {
 	if err := os.Mkdir(dest, 0755); err != nil {
 		return err
 	}
-	if err := os.CopyFS(dest, flight); err != nil {
+	manifest := filepath.Join(dest, "smsengine.json")
+	if err := os.WriteFile(manifest, append(data, '\n'), 0644); err != nil {
 		return err
 	}
-	return os.WriteFile(filepath.Join(dest, "smsengine.json"), append(data, '\n'), 0644)
+	if err := os.Mkdir(filepath.Join(dest, "cmd"), 0755); err != nil {
+		return err
+	}
+	for _, name := range m.Sources {
+		source, err := flight.ReadFile(name)
+		if err != nil {
+			return err
+		}
+		// The repository keeps both entry points together for Go tooling.
+		// A playable copy has only one, so it needs only the smsrom tag.
+		source = bytes.Replace(source, []byte("//go:build smsrom && probe\n"), []byte("//go:build smsrom\n"), 1)
+		source = bytes.Replace(source, []byte("//go:build smsrom && !probe\n"), []byte("//go:build smsrom\n"), 1)
+		if err := os.WriteFile(filepath.Join(dest, name), source, 0644); err != nil {
+			return err
+		}
+	}
+	decl, err := rombuild.GoAssetDeclarations(manifest)
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(dest, "cmd", "manifest_assets.go"), decl, 0644)
 }
 
 // Copy the learner's Rocket and Exhaust into the sprite bank. Dusk 1

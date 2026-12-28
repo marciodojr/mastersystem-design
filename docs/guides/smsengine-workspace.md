@@ -332,6 +332,8 @@ Existing maps open with default Player and Gem definitions and keep their placem
 
 Open **Entities** to change a player or pickup everywhere it appears. To move a single instance, use [Map → Entities](#work-with-map-layers).
 
+In [Bring both supplies back to the rocket](red-suns/05-entities.md), set the astronaut’s hitbox, place the same two pickups on three planets and follow the oxygen cylinder from a saved placement to the cargo display.
+
 ![The Astronaut definition with its Walk animation paused, a gold collision box and the Hitbox tool selected.](../reviews/entities/project-entities/images/implemented/hitbox-848.png)
 
 1. Click a **Project entities** card or **+** to create a pickup. Use **Find entity** to narrow the cards by name. **Esc** clears the search. A second open definition reveals tabs above the canvas. Each keeps its own zoom and pan. Hover a tab and click **×** to close the view. Click the card again to resume editing.

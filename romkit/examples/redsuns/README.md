@@ -19,6 +19,23 @@ To resume after a lesson, copy [starter/cmd](starter/cmd/) into a fresh project 
 | [02-tiles.json](checkpoints/02-tiles.json) | Both palettes, World, Crew and [Terrain](../../../docs/guides/red-suns/02-tile-grids.md#terrain) with 420 tiles and 122 groups | [Resume after Tiles](../../../docs/guides/red-suns/02-tiles.md#recover-the-finished-sheets) |
 | [03-maps.json](checkpoints/03-maps.json) | [Three planet layouts](../../../docs/guides/red-suns/03-terrain.md), solid barriers and open crossings | [Resume after Maps](../../../docs/guides/red-suns/03-maps.md#recover-the-finished-maps) |
 | [04-sprites-and-animations.json](checkpoints/04-sprites-and-animations.json) | Eight Crew poses, Walk, Patrol and Walk left in the three-room project | [Resume after Sprites and animations](../../../docs/guides/red-suns/04-sprites-and-animations.md#recover-the-finished-poses) |
+| [05-entities.json](checkpoints/05-entities.json) | Astronaut, Food and Oxygen at three locations each, ready for the playable copy | [Resume after Entities](../../../docs/guides/red-suns/05-entities.md#recover-the-finished-entities) |
+
+## Escape all three planets
+
+Run from the repository root to play [Lesson 5](../../../docs/guides/red-suns/05-entities.md) with all nine placements. To use your own saved work, replace the checkpoint path with the path to your Lesson 5 `smsengine.json`.
+
+```sh
+mkdir -p romkit/build
+journey=$(mktemp -d romkit/build/escape.XXXXXX)
+mkdir "$journey/library"
+go run ./romkit/examples/redsuns/maps -entities romkit/examples/redsuns/checkpoints/05-entities.json "$journey/play"
+go run ./cmd/smsengine project open --library-dir "$journey/library" "$journey/play"
+```
+
+Choose **Emulator → Build & Play**. Press **Z** to leave Earth. Use the arrow keys to collect the ration and cylinder in either order. Watch the patrols. Get back to the hatch and tap **Z** before the last light goes out. After **CAUGHT** or **TOO LATE**, tap **Z** to retry that planet. Launch from Shard to return home.
+
+The [copy command](maps/main.go) [checks the poses, hitboxes and placements](maps/crew.go) before creating **play**. In that copy, [crew.go](maps/cmd/crew.go) reads the saved definitions and instances. [game.go](maps/cmd/game.go) handles movement, patrols, cargo, retries and launch. To share the game, send **play/smsengine.json** and **play/cmd/** together.
 
 ## Fly the three maps
 
@@ -34,9 +51,17 @@ go run ./cmd/smsengine project open --library-dir "$flight/library" "$flight/pla
 
 Choose **Emulator → Build & Play**. Press **Z** to leave Earth. Use the arrow keys to steer a white square through each crossing. Press and release **Z** for each launch and again at **HOME**. There are no pickups, patrols or timers in this terrain test.
 
-The [copy command](maps/main.go) accepts a Lesson 3 manifest and a new destination. It preserves the first 37 patterns for Ink samples and Crew, then makes a transparent **Flight** pose at 37–48 from your Rocket and Exhaust. World occupies 49–320 in sheet order, followed by Terrain. Keeping the World slots fixed lets [the Go program](maps/cmd/main.go) draw Earth, the wormhole and the blasts even though they never appear on the editable maps. The output folder contains the project and its Go source. Keep the original project for Lesson 4.
+The [copy command](maps/main.go) accepts a Lesson 3 manifest and a new destination. It preserves the first 37 patterns for Ink samples and Crew, then makes a transparent **Flight** pose at 37–48 from your Rocket and Exhaust. World occupies 49–320 in sheet order, followed by Terrain. Keeping the World slots fixed lets [the shared flight code](maps/cmd/flight.go) draw Earth, the wormhole and the blasts even though they never appear on the editable maps. The output folder contains the project and its Go source. Keep the original project for Lesson 4.
 
-To verify the flight without a display, run `go test -count=1 -v ./romkit/examples/redsuns/maps`. To refresh the example’s asset declarations after changing bindings, run `go run ./cmd/smsengine-cli project declarations romkit/examples/redsuns/checkpoints/03-maps.json > romkit/examples/redsuns/maps/cmd/manifest_assets.go` from the repository root.
+### Check both flights
+
+Run `go test -count=1 -v ./romkit/examples/redsuns/maps` without a display. In the repository, the `smsrom` build tag selects the full game. Add the `probe` tag for the [terrain test](maps/cmd/main.go). Each generated project contains just its own entry point and declarations and uses `smsrom` alone.
+
+To refresh the repository’s declarations after changing the asset bindings, generate a new [Lesson 5 copy](#escape-all-three-planets) first. Then run this command from the repository root in the same terminal.
+
+```sh
+go run ./cmd/smsengine-cli project declarations "$journey/play/smsengine.json" > romkit/examples/redsuns/maps/cmd/manifest_assets.go
+```
 
 ## Watch the astronaut turn
 
@@ -59,10 +84,10 @@ Preserve these conventions when editing the Cinder prototype.
 - **World** contains the ridge, parked rocket, hatch and status text. The rocket occupies sheet rows 6–8 and the prompts use rows 10–21, counting from zero. Keep the pattern order when changing pixels.
 - **Flight** holds Cinder’s moving rocket and flame. Draw the hull in the first three rows and the flame in the center tile of the last row. Use **Suit** ink **0** around the fins and flame so the terrain shows through. Ink **1** draws solid black.
 - **Terrain** supplies the lava, calderas and landing pad. The parked rocket sits on Scenery above the pad on Base. Keep **Pad top** at (15,6) on the sheet. At liftoff the game uncovers the pad and moves the Flight sprites over the island.
-- In **Crew**, keep the animation order **Walk**, **Patrol**, **Walk left**. Each loop uses two poses. **Ration** and **Cylinder** are still sprites. The prototype changes poses with distance traveled. The timeline hold values and hitbox edits are reserved for later lessons.
+- In **Crew**, keep the animation order **Walk**, **Patrol**, **Walk left**. Each loop uses two poses. **Ration** and **Cylinder** are still sprites. The prototype changes poses with distance traveled. The [Lesson 5 copy](#escape-all-three-planets) checks the frame holds and hitboxes before building the game.
 - Lay out each walking pose in reading order, with two helmet tiles above two suit tiles. The left column starts four pixels to the left of the boot cell. When editing a stride, mirror the whole 16 × 16 drawing for its partner in the lower half of **Crew**.
 - The single room has one **Astronaut** spawn and two pickups. Score represents food, Coin represents oxygen. The two pickup positions and the spawn come from the saved placements. The patrol follows column 18 between rows 6 and 15 in game code. Collision uses the eight pixels around the boots on each axis.
-- The prototype ends after the Cinder launch. The [map flight](#fly-the-three-maps) visits the other planets. The [release roadmap](../../../docs/roadmaps/v1.24.0.md) covers the remaining gameplay and sound lessons.
+- The prototype ends after the Cinder launch. [Play all three planets](#escape-all-three-planets) with the same controls. Both games are silent until the [Sounds lesson](../../../docs/roadmaps/v1.24.0.md#160-sounds).
 
 ## Build without a display
 

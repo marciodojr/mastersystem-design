@@ -206,7 +206,7 @@ The square checks terrain only. You can launch from anywhere during this exercis
 
 **Watch the rocket enter the wormhole.** The spiral stays visible beside the nose. The [copy command](../../../romkit/examples/redsuns/maps/main.go) makes a **Flight** sheet from your **Rocket** and **Exhaust** drawings. It turns the blue pad color into transparent **Suit** ink **0** and keeps the black window rim in ink **1**. Your parked rockets still use **World**. Only the playable copy gets the extra sheet.
 
-**How does the game know where to go?** In [the game](../../../romkit/examples/redsuns/maps/cmd/main.go), `main` calls `surface` for Cinder, Shoal and Shard in order. `surface` loads `Room1Tilemap`, `Room2Tilemap` or `Room3Tilemap` and both palettes so the water can use Suit while the beach uses Dusk. The `blocked` function reads the matching Environment export at `row × 32 + column`. Clicking a different tab in Map changes your editing view. The flight order lives in Go.
+**How does the game know where to go?** In [the game](../../../romkit/examples/redsuns/maps/cmd/main.go), `main` calls `surface` for Cinder, Shoal and Shard in order. `surface` loads `Room1Tilemap`, `Room2Tilemap` or `Room3Tilemap` and both palettes so the water can use Suit while the beach uses Dusk. [The shared `blocked` function](../../../romkit/examples/redsuns/maps/cmd/flight.go) reads the matching Environment export at `row × 32 + column`. Clicking a different tab in Map changes your editing view. The flight order lives in Go.
 
 ## Share a working copy
 

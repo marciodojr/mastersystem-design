@@ -17,10 +17,10 @@ import (
 func TestMapFlight(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "flight")
 	source := filepath.Join("..", "checkpoints", "03-maps.json")
-	if err := prepare(source, dir); err != nil {
+	if err := prepare(source, dir, false); err != nil {
 		t.Fatal(err)
 	}
-	if err := prepare(source, dir); !os.IsExist(err) {
+	if err := prepare(source, dir, false); !os.IsExist(err) {
 		t.Fatalf("existing project was not protected: %v", err)
 	}
 	manifest := filepath.Join(dir, "smsengine.json")
@@ -28,9 +28,9 @@ func TestMapFlight(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := flight.ReadFile("cmd/manifest_assets.go")
+	got, err := os.ReadFile(filepath.Join(dir, "cmd", "manifest_assets.go"))
 	if err != nil || !bytes.Equal(decl, got) {
-		t.Fatal("regenerate cmd/manifest_assets.go from the Maps checkpoint")
+		t.Fatal("incorrect declarations in probe copy")
 	}
 	project, err := rombuild.ReadProject(manifest)
 	if err != nil {

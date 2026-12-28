@@ -29,3 +29,5 @@ const Room3Tilemap = _smsAssetTypes.Tilemap(9)
 const Room3Environment = _smsAssetTypes.Environment(10)
 
 const Room3Entities = _smsAssetTypes.Entities(11)
+
+const Crew = _smsAssetTypes.Actors(12)
