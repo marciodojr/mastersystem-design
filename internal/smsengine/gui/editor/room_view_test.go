@@ -17,6 +17,9 @@ import (
 
 func mapToolPoint(t *testing.T, layout mapeditor.Layout, tool mapeditor.RoomTool) image.Point {
 	t.Helper()
+	if tool == mapeditor.SelectCells {
+		return mapeditor.Toolbar.ControlBounds(layout.Toolbar, "selection").Min
+	}
 	for index, control := range mapeditor.Workspace.ToolRail {
 		if control.Tool == tool {
 			bounds := layout.Tool(index)
@@ -176,8 +179,8 @@ func TestWorkspaceLayoutUsesWindowDimensions(t *testing.T) {
 				t.Fatalf("application action %d has invalid bounds: %v", index, actions[index])
 			}
 		}
-		if layout.Tool(0).Size() != wantButton {
-			t.Fatal("Map rail lost its labeled geometry")
+		if layout.Tool(0).Size() != ui.IconOnly.Size() {
+			t.Fatal("Map rail lost icon-only geometry")
 		}
 		for _, bounds := range []image.Rectangle{mapeditor.Toolbar.ControlBounds(layout.Toolbar, "grid"), actors.GridButton()} {
 			if bounds.Size() != ui.IconOnly.Size() {
@@ -304,7 +307,7 @@ func TestBrushPickerScrollsPastFirstPage(t *testing.T) {
 	}
 	w.selectTab(shell.MapTab)
 	layout := w.Map.Layout()
-	w.Map.UpdateRoom(w.Map.Layout().CreateButton().Min, true, true)
+	createPrimary(t, w)
 	w.Map.Room.PickerFilter.Set = id
 	w.Map.Room.SyncPicker(graphics)
 	if bar := w.Map.Room.PickerScrollbar(layout, capacity); !bar.Thumb.Empty() {
@@ -387,7 +390,7 @@ func TestRoomSelectionTransformsEntriesInPlace(t *testing.T) {
 		t.Fatal(err)
 	}
 	w.selectTab(shell.MapTab)
-	w.Map.UpdateRoom(w.Map.Layout().CreateButton().Min, true, true)
+	createPrimary(t, w)
 	w.Map.Room.Dirty = false
 	layout := w.Map.Layout()
 	click := func(point image.Point) { w.Map.UpdateRoom(point, true, true) }
@@ -438,7 +441,7 @@ func TestRoomSelectionAttributesMoveAndPriorityFilter(t *testing.T) {
 		t.Fatal(err)
 	}
 	w.selectTab(shell.MapTab)
-	w.Map.UpdateRoom(w.Map.Layout().CreateButton().Min, true, true)
+	createPrimary(t, w)
 	room := &w.Map.Room
 	layout := w.Map.Layout()
 	click := func(point image.Point) { w.Map.UpdateRoom(point, true, true) }
@@ -549,7 +552,7 @@ func TestPickupRoomSceneryAndBaseTileEditingAreIsolated(t *testing.T) {
 	w.selectTab(shell.MapTab)
 	room := &w.Map.Room
 	layout := w.Map.Layout()
-	click := func(point image.Point) { w.Map.UpdateRoom(point, true, true) }
+	click := func(point image.Point) { w.Map.UpdateRoom(point, true, true); w.Map.UpdateRoom(point, false, false) }
 	at := func(x, y int) image.Point {
 		return room.ContentOrigin().Add(image.Pt(x*room.CellSize()+2, y*room.CellSize()+2))
 	}
@@ -574,7 +577,7 @@ func TestPickupRoomSceneryAndBaseTileEditingAreIsolated(t *testing.T) {
 	if tree.Transform != tilemap.Rotate90 || room.Visual[8][6] != base {
 		t.Fatal("selecting a tree should transform its scenery entry")
 	}
-	click(mapToolPoint(t, layout, mapeditor.PaintTiles))
+	click(mapToolPoint(t, layout, mapeditor.SelectCells))
 	layout = w.Map.Layout()
 
 	click(mapPaintTargetBounds(t, layout, mapeditor.PaintScenery).Min)
@@ -604,7 +607,7 @@ func TestRoomHistoryGroupsStrokesAndTracksSavedRevision(t *testing.T) {
 	}
 	w.selectTab(shell.MapTab)
 	click := func(point image.Point) { w.Map.UpdateRoom(point, true, true) }
-	click(w.Map.Layout().CreateButton().Min)
+	createPrimary(t, w)
 	if err := w.save(); err != nil {
 		t.Fatal(err)
 	}
@@ -793,8 +796,10 @@ func TestRoomSingleCellAttributes(t *testing.T) {
 	r.SelectionScenery = true
 	check("0", "1", 2)
 	r.Region.NoVisual = true
-	choose(mapeditor.BrushPriority, 0)
-	if r.Region.Attributes != [2]string{} {
+	if w.Map.Layout().Section("attributes").Body.Dy() != 0 {
+		t.Fatal("hidden artwork exposed attributes")
+	}
+	if w.Map.ClickRegionField(w.Map.Layout().Section("attributes"), image.Point{}) || r.Region.Attributes != [2]string{} {
 		t.Fatal("disabled Visual layer accepted an edit")
 	}
 }

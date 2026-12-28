@@ -11,6 +11,7 @@ import (
 )
 
 type Viewport struct {
+	Fit    bool
 	Pan    ui.CanvasPan
 	Scroll ui.CanvasScroll
 	Panel  ui.CanvasPanel
@@ -33,6 +34,10 @@ func (view Viewport) ContentOrigin() image.Point { return view.Content().Bounds.
 func (view *Viewport) SetPanel(panel ui.CanvasPanel) {
 	if view.Panel != panel {
 		view.Panel = panel
+		if view.Fit {
+			view.Zoom = max(1, min(ui.ZoomSteps, panel.Viewport.Dx()/(tilemap.Columns*tile.Side), panel.Viewport.Dy()/(tilemap.Rows*tile.Side)))
+			view.Offset = image.Point{}
+		}
 		view.Pan = ui.CanvasPan{}
 		view.Scroll = ui.CanvasScroll{}
 		view.SetOffset(view.Offset)
@@ -46,10 +51,11 @@ func (view *Viewport) SetOffset(offset image.Point) {
 }
 
 func (view *Viewport) SetZoom(zoom int) {
+	view.Fit = false
 	if view.Zoom == zoom {
 		return
 	}
-	offset := view.Offset.Mul(zoom).Div(view.Zoom)
+	offset := view.Offset.Mul(zoom).Div(max(1, view.Zoom))
 	view.Zoom = zoom
 	view.SetOffset(offset)
 }

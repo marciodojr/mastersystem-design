@@ -22,7 +22,7 @@ func (w *workspace) hasUnsavedChanges() bool {
 }
 
 func (w *workspace) showDialog(kind shell.Dialog) {
-	w.Map.Rooms.Open = false
+	w.Map.CancelBrowser()
 	w.Map.Room.Placement.Cancel()
 	w.cancelActorNavigation()
 	if w.Tab == shell.TilesTab && w.tiles != nil {

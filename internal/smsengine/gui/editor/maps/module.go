@@ -27,6 +27,9 @@ type Actions struct {
 	CanRestore                   func(redo bool) bool
 	Restore                      func(redo bool)
 	ToggleGrid                   func()
+	ToggleSelection, SaveMap     func()
+	NameMap                      func(string)
+	CanSave, CanChange           func() bool
 	Tools                        []Tool
 	Toolbar                      []string
 }
@@ -51,6 +54,11 @@ func newModule(host *Editor, factories []mapPanelFactory, required []string, act
 		definition(mapui.Undo, func() bool { return actions.CanRestore(false) }, func() { actions.Restore(false) }),
 		definition(mapui.Redo, func() bool { return actions.CanRestore(true) }, func() { actions.Restore(true) }),
 		definition(mapui.Grid, actions.HasArtwork, actions.ToggleGrid),
+		definition(mapui.Selection, actions.CanChange, actions.ToggleSelection),
+		definition(mapui.Save, actions.CanSave, actions.SaveMap),
+		definition(mapui.New, func() bool { return !actions.HasArtwork() || actions.CanChange() }, func() { actions.NameMap(mapui.New) }),
+		definition(mapui.Duplicate, actions.CanChange, func() { actions.NameMap(mapui.Duplicate) }),
+		definition(mapui.Rename, actions.CanChange, func() { actions.NameMap(mapui.Rename) }),
 	}
 	// Changing tools is allowed during a gesture so it can cancel that gesture.
 	for _, tool := range actions.Tools {

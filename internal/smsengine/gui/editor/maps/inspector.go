@@ -36,6 +36,7 @@ type inspectorState struct {
 }
 
 type InspectorLayout struct {
+	visual, noVisual         bool
 	Tools                    []toolBox
 	BrushSection, Visibility image.Rectangle
 	Clip, Filter, Search     image.Rectangle
@@ -58,13 +59,20 @@ func (w *Editor) layoutInspector(l *Layout) {
 	l.Clip = l.Sidebar.Inset(Inspector.Padding)
 	l.Clip.Max.X -= 8 // Reserve the inspector scroll track and resize edge.
 	visual := room.Tool.Layer() == 0
+	l.visual = visual
+	l.noVisual = room.Tool == SelectCells && room.Region.NoVisual
+	previewHeight := min(groupgrid.PreviewHeight, max(56, l.Clip.Dy()-250))
+	wrap := l.Clip.Dx() < 315
 	heights := make([]int, len(Inspector.Sections))
 	for i, section := range Inspector.Sections {
 		switch section.ID {
 		case "brush":
 			if visual {
-				content := groupgrid.PreviewHeight + 3*inspectorGap + 2*ui.IconOnlyButtonSize + ui.ToolbarButtonGap +
-					2*ui.DropdownTriggerHeight + ui.ToolbarButtonGap + groupgrid.SearchHeight + groupgrid.Gap + groupgrid.PreferredHeight(l.Clip.Dx()-2*ui.PanelButtonGap, groupgrid.MinHeight)
+				content := previewHeight + 2*inspectorGap +
+					2*ui.DropdownTriggerHeight + groupgrid.Gap + groupgrid.PreferredHeight(l.Clip.Dx()-2*ui.PanelButtonGap, groupgrid.MinHeight)
+				if wrap {
+					content += groupgrid.SearchHeight + ui.ToolbarButtonGap
+				}
 				heights[i] = ui.ExpansionHeight(content, !room.sectionOpen(section))
 			}
 		case "visibility":
@@ -79,7 +87,9 @@ func (w *Editor) layoutInspector(l *Layout) {
 	tools := mapInspectors[room.Tool.Layer()]
 	if len(tools) > 0 {
 		for i := range tools {
-			contextHeight += room.toolHeight(&tools[i]) + ui.PanelButtonGap
+			if !(l.noVisual && tools[i].ID == "attributes") {
+				contextHeight += room.toolHeight(&tools[i]) + ui.PanelButtonGap
+			}
 		}
 	}
 	total := contextHeight
@@ -105,6 +115,17 @@ func (w *Editor) layoutInspector(l *Layout) {
 	if len(tools) > 0 {
 		for i := range tools {
 			section := &tools[i]
+			if l.noVisual && section.ID == "attributes" {
+				continue
+			}
+			if l.noVisual && section.ID == "tile_transforms" {
+				// Geometry is the only mode without artwork. Omit both mode buttons
+				// from drawing and hit testing, retaining the transform actions.
+				region := *section
+				region.Controls = nil
+				region.Label = "Region transforms"
+				section = &region
+			}
 			panel := ui.LayoutExpansion(span(room.toolHeight(section)))
 			l.Tools = append(l.Tools, toolBox{section, panel, panel.Content})
 		}
@@ -125,11 +146,20 @@ func (w *Editor) layoutInspector(l *Layout) {
 		return
 	}
 	body := ui.LayoutExpansion(l.BrushSection).Content
-	l.BrushPreview, l.BrushInfo = groupgrid.PreviewBounds(body, groupgrid.PreviewHeight+min(36, max(0, l.Clip.Dy()-total)))
+	l.BrushPreview, l.BrushInfo = groupgrid.PreviewBounds(body, previewHeight)
 	y = l.PlacementColors().Trigger().Max.Y + inspectorGap
-	middle := body.Min.X + body.Dx()*3/5
+	middle := body.Min.X + 144
+	if wrap {
+		middle = body.Max.X + ui.ToolbarButtonGap
+	}
 	l.Filter = image.Rect(body.Min.X, y, middle-ui.ToolbarButtonGap, y+ui.DropdownTriggerHeight)
-	row := groupgrid.SearchBounds(body, l.Filter.Max.Y+ui.ToolbarButtonGap)
+	searchBody := body
+	if wrap {
+		y = l.Filter.Max.Y + ui.ToolbarButtonGap
+	} else {
+		searchBody.Min.X = middle
+	}
+	row := groupgrid.SearchBounds(searchBody, y)
 	l.Search = row.Search
 	y = row.Search.Max.Y + groupgrid.Gap
 	l.PickerPanel = image.Rect(body.Min.X, y, body.Max.X, body.Max.Y)
@@ -147,7 +177,12 @@ func (l Layout) entityBrowser() image.Rectangle {
 }
 
 func (l Layout) filterMenu() ui.Dropdown {
-	return ui.NewDropdown(l.Filter).WithRowLimit(max(1, (l.Sidebar.Max.Y-l.Filter.Max.Y)/ui.DropdownRowHeight))
+	menu := ui.NewDropdown(l.Filter)
+	above, below := l.Filter.Min.Y-l.Sidebar.Min.Y, l.Sidebar.Max.Y-l.Filter.Max.Y
+	if above > below {
+		return menu.Above().WithRowLimit(max(1, above/ui.DropdownRowHeight))
+	}
+	return menu.WithRowLimit(max(1, below/ui.DropdownRowHeight))
 }
 
 func (l Layout) inspectorBar(offset int) ui.Scrollbar {
@@ -187,7 +222,7 @@ func iconRow(bounds image.Rectangle, y, index, count int) image.Rectangle {
 }
 
 func (l Layout) TransformButton(i int) image.Rectangle {
-	return iconRow(l.BrushPreview.Union(l.BrushInfo), l.BrushPreview.Max.Y+inspectorGap+ui.IconOnlyButtonSize+ui.ToolbarButtonGap, i, len(Inspector.BrushControls))
+	return mapToolbarButton(l.Toolbar, 8+i)
 }
 
 // Palette shortcuts open the editor. Only PlacementColors overrides the group.
@@ -195,9 +230,9 @@ func (l Layout) PlacementColors() ui.Dropdown {
 	if l.BrushPreview.Empty() {
 		return ui.Dropdown{}
 	}
-	y := l.TransformButton(0).Max.Y + inspectorGap
+	y := l.BrushPreview.Max.Y + inspectorGap
 	body := ui.LayoutExpansion(l.BrushSection).Content
-	b := image.Rect(body.Min.X, y, body.Max.X-ui.IconOnlyButtonSize-ui.ToolbarButtonGap, y+ui.DropdownTriggerHeight)
+	b := image.Rect(body.Min.X, y, body.Max.X-2*(ui.IconOnlyButtonSize+ui.ToolbarButtonGap), y+ui.DropdownTriggerHeight)
 	menu := ui.NewDropdown(b)
 	if l.Clip.Max.Y-b.Max.Y < 3*ui.DropdownRowHeight {
 		return menu.Above()
@@ -210,13 +245,13 @@ func (l Layout) PaletteShortcut() image.Rectangle {
 		return image.Rectangle{}
 	}
 	b := l.PlacementColors().Trigger()
-	right := ui.LayoutExpansion(l.BrushSection).Content.Max.X
+	right := b.Max.X + ui.ToolbarButtonGap + ui.IconOnlyButtonSize
 	b.Min.X, b.Max.X = right-ui.IconOnlyButtonSize, right
 	return b
 }
 
 func (l Layout) brushChoice(index int) image.Rectangle {
-	return iconRow(l.BrushPreview.Union(l.BrushInfo), l.BrushPreview.Max.Y+inspectorGap, index, len(Inspector.PaintTargets)+2)
+	return mapToolbarButton(l.Toolbar, 4+index)
 }
 
 func (l Layout) PriorityButton(index int) image.Rectangle {
@@ -247,12 +282,16 @@ func (l Layout) PickerOption(i int) image.Rectangle {
 	if Inspector.TilesetControls[i].Option == tilesetGrid {
 		return groupgrid.SearchBounds(body, l.Search.Min.Y).Grid
 	}
-	return image.Rect(l.Filter.Max.X+ui.ToolbarButtonGap, l.Filter.Min.Y, body.Max.X, l.Filter.Max.Y)
+	b := l.PaletteShortcut()
+	return b.Add(image.Pt(ui.ToolbarButtonGap+b.Dx(), 0))
 }
 
 func (l Layout) PaintTarget(i int) image.Rectangle {
-	if !l.BrushPreview.Empty() {
+	if l.visual {
 		return l.brushChoice(i)
+	}
+	if l.noVisual {
+		return image.Rectangle{}
 	}
 	body := l.Section("layers").Body
 	if body.Empty() {
@@ -335,18 +374,15 @@ func (w *Editor) updateInspectorControls(cursor image.Point, clicked, pressed bo
 		}
 		return true
 	}
-	for i, target := range Inspector.PaintTargets {
-		if !cursor.In(l.PaintTarget(i)) {
-			continue
+	if room.Tool == SelectCells {
+		for i, target := range Inspector.PaintTargets {
+			if cursor.In(l.PaintTarget(i)) {
+				room.Region.Attributes = [2]string{}
+				room.SelectionScenery = target.Tool == PaintScenery
+				room.CancelSelectionMove()
+				return true
+			}
 		}
-		if room.Tool == SelectCells {
-			room.Region.Attributes = [2]string{}
-			room.SelectionScenery = target.Tool == PaintScenery
-			room.CancelSelectionMove()
-		} else {
-			room.Tool, room.paintSceneryMode = target.Tool, target.Tool == PaintScenery
-		}
-		return true
 	}
 	if len(l.Tools) > 0 && w.clickToolSection(cursor, l) {
 		return true
@@ -383,25 +419,6 @@ func (w *Editor) updateInspectorControls(cursor image.Point, clicked, pressed bo
 					room.skipBlanks = !room.skipBlanks
 				}
 				return true
-			}
-		}
-		if room.group.set == 0 {
-			return true
-		}
-		for i := range 2 {
-			if cursor.In(l.PriorityButton(i)) {
-				room.Priority = i == 1
-				return true
-			}
-		}
-		for i, control := range Inspector.BrushControls {
-			if cursor.In(l.TransformButton(i)) {
-				if control.Action == len(RoomTransforms) {
-					room.resetGroupAppearance()
-				} else {
-					room.Transform = room.Transform.Then(RoomTransforms[control.Action])
-				}
-				room.Redraw = true
 			}
 		}
 
@@ -450,12 +467,12 @@ func (w *Editor) inspectorCursor() image.Point {
 	return w.Events.Cursor.Sub(w.ContentBounds().Min)
 }
 
-func (w *Editor) inspectorButton(screen *ebiten.Image, box image.Rectangle, label string, selected, enabled bool) {
+func (w *Editor) inspectorButton(screen *ebiten.Image, box image.Rectangle, icon, label string, selected, enabled bool) {
 	state := ui.SelectionState(selected, w.inspectorCursor().In(box))
 	if !enabled {
 		state = ui.ButtonDisabled
 	}
-	theme.DrawCenteredButton(screen, w.Face.Source, box, label, state, 1)
+	theme.DrawToolbarButton(screen, w.Face.Source, box, ui.IconOnly, label, state, func(x, y float32, c color.Color) { drawMapActionIcon(screen, icon, x, y, c) })
 }
 
 func (w *Editor) drawInspector(screen *ebiten.Image, l Layout, graphics tile.Project) {
@@ -480,14 +497,14 @@ func (w *Editor) drawInspector(screen *ebiten.Image, l Layout, graphics tile.Pro
 	} else if !l.PickerPanel.Empty() {
 		w.drawBrushInspector(clipped, l, graphics)
 	}
-	if room.Tool == SelectCells {
+	if room.Tool == SelectCells && !room.Region.NoVisual {
 		for i, target := range Inspector.PaintTargets {
 			box := l.PaintTarget(i)
 			if !box.Overlaps(l.Clip) {
 				continue
 			}
 			active := room.SelectionScenery == (target.Tool == PaintScenery)
-			w.inspectorButton(clipped, box, target.SelectionLabel, active, true)
+			w.inspectorButton(clipped, box, []string{"base", "scenery"}[i], target.SelectionLabel, active, true)
 		}
 	}
 	if l.Visibility.Dy() > InspectorControl {
@@ -501,8 +518,8 @@ func (w *Editor) drawInspector(screen *ebiten.Image, l Layout, graphics tile.Pro
 		if room.PickerFilter.Open {
 			target = screen.SubImage(l.Sidebar).(*ebiten.Image)
 		}
-		room.PickerFilter.DrawMenu(target, w.Face.Source, l.filterMenu(), graphics)
 		w.drawPlacementColors(clipped, l)
+		room.PickerFilter.DrawMenu(target, w.Face.Source, l.filterMenu(), graphics)
 	}
 }
 
@@ -522,19 +539,13 @@ func (w *Editor) drawVisibility(screen *ebiten.Image, l Layout) {
 	ui.DrawButtonLabel(screen, w.Face.Source, "Priority art", image.Pt(box.Min.X, box.Max.Y-InspectorControl+6), theme.SecondaryText)
 	p0, p1 := room.Overlays[NormalArtwork], room.Overlays[HighArtwork]
 	for i, filter := range Inspector.PriorityFilters {
-		w.inspectorButton(screen, l.PriorityFilter(i), filter.Label, p0 == filter.Normal && p1 == filter.High, true)
+		w.inspectorButton(screen, l.PriorityFilter(i), []string{"all", "normal", "highPriority", "none"}[i], filter.Label, p0 == filter.Normal && p1 == filter.High, true)
 		ui.Hint(screen, l.PriorityFilter(i), "Filter artwork by priority · "+filter.Label)
 	}
 }
 
 func (w *Editor) drawBrushInspector(screen *ebiten.Image, l Layout, graphics tile.Project) {
-	room := &w.Room
-	enabled := room.group.set != 0
 	w.drawActiveGroup(screen, l, graphics)
-	w.drawBrushChoices(screen, l, enabled)
-	for i, control := range Inspector.BrushControls {
-		w.transformControl(screen, l.TransformButton(i), control, brushTransformActive(room.Transform, control.Action), enabled)
-	}
 	w.drawGroupBrowser(screen, l, graphics)
 }
 

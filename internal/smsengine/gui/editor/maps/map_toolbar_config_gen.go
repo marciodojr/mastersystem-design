@@ -4,4 +4,4 @@ package maps
 
 import "image"
 
-var Toolbar = mapToolbarDefinition{Title: "Map", TitleInset: image.Pt(12, 10), Controls: []mapToolbarControl{{ID: "undo", Action: "map.undo"}, {ID: "redo", Action: "map.redo"}, {ID: "grid", Action: "map.toggle_grid"}}}
+var Toolbar = mapToolbarDefinition{Title: "Map", TitleInset: image.Pt(12, 10), Controls: []mapToolbarControl{{ID: "undo", Action: "map.undo"}, {ID: "redo", Action: "map.redo"}, {ID: "grid", Action: "map.toggle_grid"}, {ID: "selection", Action: "map.tool.selection"}}}

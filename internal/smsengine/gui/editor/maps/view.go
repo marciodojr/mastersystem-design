@@ -39,7 +39,7 @@ func (room *Room) CanvasStatus(cell image.Point, hover bool) string {
 		if room.Region.Pending {
 			tool = "Paste · click destination"
 		} else {
-			tool += fmt.Sprintf("  %d", room.SelectionCount())
+			tool = "Select · " + room.targets().String()
 		}
 	}
 	if room.Tool.Layer() == 2 {
@@ -63,11 +63,10 @@ func (room *Room) CanvasStatus(cell image.Point, hover bool) string {
 
 func (w *Editor) drawRoomViewport(screen *ebiten.Image, panel ui.CanvasPanel, graphics tile.Project) {
 	room := &w.Room
-	title := fmt.Sprintf("%d × %d tiles    %d × %d px    %d×", tilemap.Columns, tilemap.Rows, tilemap.Columns*tile.Side, tilemap.Rows*tile.Side, room.Zoom)
 	cursor := w.DrawCursor(screen)
 	cell, hover := room.CellAt(cursor)
 	hover = hover && !room.PickerFilter.Open && !room.Scroll.Dragging()
-	view := theme.DrawCanvas(screen, w.Face.Source, panel, title, room.CanvasStatus(cell, hover))
+	view := theme.DrawCanvas(screen, w.Face.Source, panel, "", room.CanvasStatus(cell, hover))
 	room.Pan.Cursor(screen, panel.Viewport)
 	if room.Placement.Active() || room.Env.Dragging {
 		ui.CaptureCursor(ebiten.CursorShapePointer)
@@ -110,17 +109,18 @@ func (w *Editor) drawRoomViewport(screen *ebiten.Image, panel ui.CanvasPanel, gr
 	theme.DrawCanvasScrollbars(screen, content)
 }
 
-func (w *Editor) drawMapToolbar(screen *ebiten.Image, toolbar ui.EditorToolbar) {
+func (w *Editor) drawMapToolbar(screen *ebiten.Image, l Layout) {
+	toolbar := l.Toolbar
 	ui.FillRect(screen, toolbar.Bounds, theme.Panel)
 	if w.Room.Visual == nil {
 		ui.DrawLabel(screen, w.Face, Toolbar.Title, Toolbar.TitleInset, theme.Text)
 	}
 	w.drawRoomHistory(screen, toolbar)
-	if w.Room.Visual == nil {
-		return
+	if w.Room.Visual != nil {
+		grid := Toolbar.ControlBounds(toolbar, "grid")
+		theme.DrawGridFormat(screen, w.Face.Source, grid, ui.IconOnly, !w.Room.HideGrid, w.DrawCursor(screen).In(grid))
 	}
-	grid := Toolbar.ControlBounds(toolbar, "grid")
-	theme.DrawGridFormat(screen, w.Face.Source, grid, ui.IconOnly, !w.Room.HideGrid, w.DrawCursor(screen).In(grid))
+	w.drawContextToolbar(screen, l)
 }
 
 func (w *Editor) drawRoomOverlays(screen *ebiten.Image, origin image.Point) {

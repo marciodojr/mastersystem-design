@@ -147,11 +147,24 @@ romkit/build/bin/smsengine rom play "$room/build/game.sms"
 
 ## Switch or create rooms
 
-Open a working copy of Grimoires and select **Map → Room → forest**. The room name stays visible while you edit artwork, collisions and placements. Choose **village** to return. Scroll over the menu to browse longer lists. An asterisk marks each changed room, including rooms outside the current view. Switching rooms clears the current selection and clipboard. Each room keeps its undo and redo history.
+Open a working copy of Grimoires. In **Map**, click **forest** under **Project maps** at the bottom. Click the **village** tab above the canvas to return. The cards list the whole project. The tabs show the maps you have open. A single open map uses the full canvas height.
 
-Choose **+ New room** for a blank 32 × 24 map using the project’s tiles, palettes and entity definitions. The first unnamed map becomes `main` and additional maps receive IDs such as `room2`. Room creation stays pending until **Save** even if you undo every stroke. Saving writes all rooms. Reopening starts on the primary map. If a tile is still in use, the removal warning names the rooms to edit first.
+- Type part of a name or ID in **Find map**. The active map stays on screen even if its card is hidden. Press **Esc** in the field to reset the filter. Scroll over the cards or drag the grip above them to see more. Use the arrows or wheel over a crowded tab strip to browse open maps.
+- Choose a tab to restore its zoom and position. Hover and click **×** to close the view. Reopen the card to start in **Fit** with its edits and history intact. Each map has its own **Undo** and **Redo**. Switching maps clears the selection, pending paste and clipboard.
+- A dot on the tab and an asterisk on the card mark unsaved edits. The count beside the search field includes hidden maps. Reopening the project starts on the primary map.
 
-Map adds the [export bindings](../rom-development/14-kit-tooling-and-asset-contracts.md#named-rooms) when you create a room. For older projects, [split combined room assets](../rom-development/room-asset-migration.md) before opening the project. After saving, [refresh the Go declarations](#resolve-manifest-assets-in-your-editor) and connect the exits in game code. Choosing a room in Map leaves the game’s starting location unchanged.
+Hover over the four icons on the right of **Project maps** to identify their actions. They appear in this order.
+
+| Icon | Action |
+|---|---|
+| Disk | **Save map** writes the active map’s name, artwork, properties and placements to the project file. Other maps keep their unsaved edits. If the map needs new bindings, patterns, colors or entity definitions, the editor offers to save the whole project. Press **Esc** to leave the file untouched. |
+| Plus | **New map** opens a naming dialog for a blank 32 × 24 map. The permanent room ID appears above the field. The first unnamed room uses `main` and later rooms receive IDs such as `room2`. Press **Enter** to create or **Esc** to cancel. |
+| Overlapping squares | **Duplicate map** copies all layers and placements into a new room with its own ID and history. Artwork and entity definitions are shared across the project. |
+| Pencil | **Rename map** changes the display name. Existing references and exported asset names keep working. |
+
+Use the application **Save** button or **Ctrl+S** (**Command+S** on macOS) to save all rooms and shared assets. A new room stays pending until saved even if you undo every stroke. If a tile is still in use, the removal warning names the rooms to edit first.
+
+Saving the project adds the [export bindings](../rom-development/14-kit-tooling-and-asset-contracts.md#named-rooms) for new rooms. For older projects, [split combined room assets](../rom-development/room-asset-migration.md) before opening the project. After saving, [refresh the Go declarations](#resolve-manifest-assets-in-your-editor) and connect the exits in game code. Choosing a room in Map leaves the game’s starting location unchanged.
 
 ## Paint a room
 
@@ -167,15 +180,15 @@ To get more tiles, open **Tiles**, select **Generator** in the left rail, choose
 
 ### Transform a map cell
 
-Select **Visual** and choose a group. Click a picture or press Left and Right while pointing at the pictures to browse. The preview shows the artwork on the left and the name, source set and dimensions on the right. The first row below it controls layer and priority. The second row flips, rotates or resets the entire group. A quarter turn swaps the displayed width and height. The **Use tile colors** dropdown preserves the slot of each tile in the group. **Mixed** indicates both slots. Choose a named slot to override the entire group for new placements. The preview updates immediately. Existing placements keep their slots. The Palettes icon opens the displayed slot, or slot 0 for a mixed group. Returning from another tab keeps your selection. **Reset** restores the source orientation and palettes. **Skip blanks** preserves destination cells beneath all-zero tiles. Right-click the upper-left cell of matching base artwork to pick the largest matching group. An unmatched cell leaves the brush unchanged.
+Select **Visual** and choose a group. Click a picture or press Left and Right while pointing at the pictures to browse. The preview shows the artwork on the left and the name, source set and dimensions on the right. Use the icons to the right of **Select** in the top toolbar to choose a layer and priority, then flip, rotate or reset the entire group. A quarter turn swaps the displayed width and height. The **Use tile colors** dropdown preserves the slot of each tile in the group. **Mixed** indicates both slots. Choose a named slot to override the entire group for new placements. The preview updates immediately. Existing placements keep their slots. The Palettes icon opens the displayed slot, or slot 0 for a mixed group. Returning from another tab keeps your selection. **Reset** restores the source orientation and palettes. **Skip blanks** preserves destination cells beneath all-zero tiles. Right-click a painted cell of matching base artwork to pick the largest matching group. An unmatched cell leaves the brush unchanged.
 
 Use **Undo** and **Redo** on the Map toolbar to step through map edits. Press **Ctrl+Z** to undo or **Ctrl+Shift+Z** or **Ctrl+Y** to redo. On macOS, use **Command** in place of **Ctrl**. A paint drag or selection move counts as one edit. History is kept for the open project and resets when tile slots are reordered.
 
-The map opens at **4×**. Use **Ctrl+wheel** (**Command+wheel** on macOS) to zoom toward or away from the pointer from **1× to 8×**. The wheel alone scrolls vertically. Drag the scrollbars, drag with the middle mouse button or hold **Space** and drag with the left button to pan. The canvas header shows map dimensions and zoom. The status line shows the active tool and hovered cell. Hold **Shift** while scrolling to move horizontally.
+A map opens in **Fit**. Click the pencil in the canvas header for **Edit** at 4× or the corner brackets to fit the whole map again. Use **Ctrl+wheel** (**Command+wheel** on macOS) to zoom toward or away from the pointer from **1× to 8×**. The wheel alone scrolls vertically. Drag the scrollbars, drag with the middle mouse button or hold **Space** and drag with the left button to pan. The canvas header shows map dimensions and zoom. The status line shows the active tool and hovered cell. Hold **Shift** while scrolling to move horizontally.
 
 Use **Visibility** in the right sidebar to toggle artwork, collision, entity markers, priority, palette, and sprite preview independently of the editing tool.
 
-Set **Priority** to **1** before painting to draw a cell's nonzero pixels in front of sprites. Under **Brush → Layer**, the filled lower plane selects Base and the filled upper plane selects Scenery. Switching groups preserves this target. The down and up arrows show priority behind or in front of sprites. Hover for a description. The enlarged brush and painted cells show the selected bank. Right-click a cell to pick up its palette and priority along with its orientation.
+Set **Priority** to **1** before painting to draw a cell's nonzero pixels in front of sprites. On the Map toolbar, the filled lower plane selects Base and the filled upper plane selects Scenery. Switching groups preserves this target. The down and up arrows show priority behind or in front of sprites. Hover for a description. The enlarged brush and painted cells show the selected bank. Right-click a cell to pick up its palette and priority along with its orientation.
 
 | Orientation | Manifest value | Native on SMS | Build output |
 |---|---|---|---|
@@ -198,14 +211,21 @@ In Go ROM code, upload the built patterns in order using `sms.TileCount` and `sm
 
 ### Work with map layers
 
-Choose an editing tool on the left. Use **Visibility** on the right to inspect other layers while you edit.
+Choose a layer on the left. Hover over its icon to see its name. Use **Visibility** on the right to inspect other layers while you edit.
 
 | Tool | What you edit |
 |---|---|
-| **Visual** | Choose **Base** or **Scenery** in the brush. Use **Scenery** to replace tree tiles in Pickup Room. Right-click in that mode to erase scenery. |
+| **Visual** | Choose **Base** or **Scenery** on the toolbar. Use **Scenery** to replace tree tiles in Pickup Room. Right-click in that mode to erase scenery. |
 | **Env.** | Choose **Paint**, **Erase** or **Inspect**. Paint adds Solid and Erase removes just Solid. Right-click to inspect. **Clear all properties** removes every stored flag on the inspected cell. |
 | **Entities** | Search the project library by name or filter by kind. Pick a thumbnail and click the map to place it. Use **Move** or **Remove** for existing instances. |
-| **Select** | Click a cell or drag a box. Hold **Shift** to add cells. Use **Affected layers** to include Visual, Environment or Entities in any combination. Use the **Base tiles** and **Scenery** buttons to choose which artwork Select affects. This leaves the Visual brush target unchanged. |
+
+Toggle **Select** with the dashed square beside **Grid** or press **Shift+M**. The layer stays highlighted. Click a cell or drag a box. Hold **Shift** to add cells. Check the selection summary before you edit.
+
+- **Visual** selects visible artwork on **Base tiles** or **Scenery**. Selection and painting remember separate artwork targets.
+- **Env.** selects properties and counts solid cells. Moving collision alone leaves the art in place.
+- **Entities** counts placements whose anchor cells are inside the box. A sprite edge crossing the box does not include that placement.
+
+The active layer stays checked under **Affected layers**. Add another layer there to move both together. Switching layers or maps keeps Select active and resets its targets to the new layer. **Esc** cancels a drag or pending paste first, then clears a selection, then exits Select. Right-click to clear, or press **Shift+M** to return directly to the brush.
 
 In **Env.**, expand **Brush settings** for a continuous cell stroke, a box, a line or a connected fill. Release the mouse over the map to commit a box or line. Fill follows adjacent cells with the same Solid state. Painting skips occupied entity cells. Use **Overlay opacity** to adjust the red hatch.
 
@@ -213,7 +233,7 @@ In **Entities**, scroll over the thumbnails to browse. Hold **Shift** while scro
 
 For both placements and selections, edit **X** or **Y** and press **Enter** to move to a zero-based column or row. Press **Esc** to cancel a field or pending destination.
 
-In **Select**, the dashed outline marks the selection. Drag it or use the arrow keys to move. **Ctrl+A** selects all, **Ctrl+C** copies and **Ctrl+X** cuts. With only artwork enabled, copy one or more tiles, select a destination in the same layer and press **Ctrl+V** or click **Paste**. The copied shape replaces visible artwork starting at the top-left corner of the destination selection. Click a cell inside the copied block without dragging to start an overlapping paste there. The clipboard keeps the original tiles even where the two areas overlap. To preview placement first, press **Ctrl+V** before selecting a destination, then click to place. For multi-layer selections, **Ctrl+V** prepares a paste and **Ctrl+D** prepares a duplicate. Click the new top-left cell to commit. **Delete** removes the affected data. **Clear** drops the selection. Use **Command** instead of **Ctrl** on macOS. The clipboard captures the affected layers at copy time and stays within the project. Undo a cut to recover the source without pasting.
+In **Select**, the dashed outline marks the selection. Drag it or use the arrow keys to move. **Ctrl+A** selects all, **Ctrl+C** copies and **Ctrl+X** cuts. With only artwork enabled, copy one or more tiles, select a destination in the same layer and press **Ctrl+V** or click **Paste**. The copied shape replaces visible artwork starting at the top-left corner of the destination selection. Click a cell inside the copied block without dragging to start an overlapping paste there. The clipboard keeps the original tiles even where the two areas overlap. To preview placement first, press **Ctrl+V** before selecting a destination, then click to place. For multi-layer selections, **Ctrl+V** prepares a paste and **Ctrl+D** prepares a duplicate. Click the new top-left cell to commit. **Delete** removes the affected data. **Clear** drops the selection. Use **Command** instead of **Ctrl** on macOS. Paste requires the same affected layers and artwork target used for the copy. Hover over a disabled **Paste** to check which targets to restore. The clipboard belongs to this map. Undo a cut to recover the source without pasting.
 
 Choose **Tiles in place** to change each selected tile's orientation. Choose **Region** to flip or rotate the positions of all affected cells around the selection's top-left bounds. Sprites retain their orientation. Moves preserve instance IDs. Copies create new IDs. Drag from any selected cell, including onto another cell inside the selection. The move replaces visible destination artwork on the chosen layer and clears only the part of the source left behind. Undo restores both areas. Duplicates and multi-layer pastes stop at occupied artwork. Conflicting placements, a second spawn and out-of-bounds destinations also block the operation. Priority filters protect hidden artwork. The Visibility checkboxes do not choose which layers to edit.
 

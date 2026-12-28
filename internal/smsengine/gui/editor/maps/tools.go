@@ -26,6 +26,9 @@ type toolBox struct {
 
 func (r *Room) toolHeight(s *toolSection) int {
 	height := s.Height
+	if (s.ID == "layers" || s.ID == "tile_transforms") && r.Region.NoVisual {
+		height = 36
+	}
 	if s.ID == "instance" && r.SelectedEntity == "" {
 		height = 32
 	}
@@ -47,7 +50,7 @@ func (s toolBox) Control(i int) image.Rectangle {
 	}
 	h := InspectorControl
 	if s.Controls[i].Icon != "" {
-		h = ui.ToolbarButtonHeight
+		h = ui.IconOnlyButtonSize
 	}
 	if s.ID == "properties" {
 		h = 44
@@ -60,7 +63,7 @@ func (s toolBox) Control(i int) image.Rectangle {
 	case "tile_transforms":
 		return inspectorCell(s.Body, s.Body.Min.Y+4, 28, i, len(s.Controls))
 	case "clipboard":
-		return inspectorCell(s.Body, s.Body.Max.Y-104+i/3*54, 50, i%3, 3)
+		return iconRow(s.Body, s.Body.Max.Y-ui.IconOnlyButtonSize, i, len(s.Controls))
 	case "attributes":
 		if s.Controls[i].ID == "apply" {
 			return inspectorCell(s.Body, y, h, 0, 1)
@@ -87,13 +90,16 @@ func (w *Editor) toolButtons(screen *ebiten.Image, s toolBox, active string, ena
 		box := s.Control(i)
 		available := enabled
 		if s.ID == "clipboard" && c.ID == "paste" {
-			available = !w.Room.Region.Clipboard.Bounds.Empty()
+			available = !w.Room.Region.Clipboard.Bounds.Empty() && w.Room.pasteProblem() == ""
+			if reason := w.Room.pasteProblem(); reason != "" {
+				c.Label = reason
+			}
 			if w.Room.Region.Pending {
 				active = "paste"
 			}
 		}
 		if c.Icon == "" {
-			w.inspectorButton(screen, box, c.Label, c.ID == active, available)
+			w.inspectorButton(screen, box, c.ID, c.Label, c.ID == active, available)
 			ui.Hint(screen, box, s.Label+" · "+c.Label)
 			continue
 		}
@@ -101,7 +107,7 @@ func (w *Editor) toolButtons(screen *ebiten.Image, s toolBox, active string, ena
 		if !available {
 			state = ui.ButtonDisabled
 		}
-		theme.DrawIconButton(screen, w.Face.Source, box, c.Label, state, func(x, y float32, tint color.Color) { drawMapActionIcon(screen, c.Icon, x, y, tint) })
+		theme.DrawToolbarButton(screen, w.Face.Source, box, ui.IconOnly, c.Label, state, func(x, y float32, tint color.Color) { drawMapActionIcon(screen, c.Icon, x, y, tint) })
 		ui.Hint(screen, box, s.Label+" · "+c.Label)
 	}
 }
@@ -109,6 +115,106 @@ func (w *Editor) toolButtons(screen *ebiten.Image, s toolBox, active string, ena
 func drawMapActionIcon(v *ebiten.Image, id string, x, y float32, c color.Color) {
 	line := func(a, b, d, e float32) { vector.StrokeLine(v, x+a, y+b, x+d, y+e, 2, c, true) }
 	switch id {
+	case "visual", "environment", "entities":
+		tool := PaintTiles
+		if id == "environment" {
+			tool = PaintSolid
+		} else if id == "entities" {
+			tool = PlaceSpawn
+		}
+		drawRoomToolIcon(v, tool, x, y, c)
+	case "base", "scenery":
+		for _, dy := range []float32{-4, 4} {
+			for _, sign := range []float32{-1, 1} {
+				line(-8, dy, 0, dy+3*sign)
+				line(0, dy+3*sign, 8, dy)
+			}
+			if (id == "base") == (dy > 0) {
+				line(-5, dy, 5, dy)
+			}
+		}
+	case "clear", "none":
+		vector.StrokeCircle(v, x, y, 7, 1.7, c, true)
+		line(-5, 5, 5, -5)
+	case "cell":
+		vector.StrokeRect(v, x-7, y-7, 14, 14, 1.5, c, true)
+		vector.FillRect(v, x-3, y-3, 6, 6, c, true)
+	case "rectangle", "geometry", "hitboxes":
+		ui.DrawSelectionIcon(v, "Sel", x, y, c)
+	case "tiles", "all":
+		for _, dx := range []float32{-7, 1} {
+			for _, dy := range []float32{-7, 1} {
+				vector.StrokeRect(v, x+dx, y+dy, 6, 6, 1.5, c, true)
+			}
+		}
+	case "line":
+		line(-7, 7, 7, -7)
+	case "fill":
+		line(-7, 1, 0, -6)
+		line(0, -6, 6, 0)
+		line(6, 0, -1, 7)
+		line(-1, 7, -7, 1)
+		line(-7, 1, 5, 1)
+		vector.FillCircle(v, x+7, y+5, 2, c, true)
+	case "skip":
+		vector.StrokeRect(v, x-7, y-7, 14, 14, 1.5, c, true)
+		line(-8, 8, 8, -8)
+	case "low", "medium", "high":
+		n := 1
+		if id == "medium" {
+			n = 2
+		} else if id == "high" {
+			n = 3
+		}
+		for i := range n {
+			dx := float32(i*5 - 5)
+			line(dx, 6, dx, 1-float32(i*4))
+		}
+	case "player":
+		vector.StrokeCircle(v, x, y-4, 3, 2, c, true)
+		line(-6, 7, -5, 2)
+		line(-5, 2, 5, 2)
+		line(5, 2, 6, 7)
+	case "pickup":
+		line(-7, -1, 0, -7)
+		line(0, -7, 7, -1)
+		line(7, -1, 0, 7)
+		line(0, 7, -7, -1)
+		line(-7, -1, 7, -1)
+	case "preview":
+		line(-8, 0, -3, -5)
+		line(-3, -5, 3, -5)
+		line(3, -5, 8, 0)
+		line(-8, 0, -3, 5)
+		line(-3, 5, 3, 5)
+		line(3, 5, 8, 0)
+		vector.FillCircle(v, x, y, 3, c, true)
+	case "names":
+		vector.StrokeRect(v, x-8, y-5, 16, 10, 1.5, c, true)
+		line(-5, 0, -3, 0)
+		line(-1, 0, 5, 0)
+	case "palette0", "palette1":
+		for i := range 2 {
+			left := x - 9 + float32(i*10)
+			if (i == 0) == (id == "palette0") {
+				vector.FillRect(v, left, y-7, 7, 14, c, false)
+			} else {
+				vector.StrokeRect(v, left, y-7, 7, 14, 1.5, c, true)
+			}
+		}
+	case "normal", "highPriority":
+		d := float32(1)
+		if id == "highPriority" {
+			d = -1
+		}
+		line(0, -7*d, 0, 7*d)
+		line(-5, 2*d, 0, 7*d)
+		line(5, 2*d, 0, 7*d)
+	case "keep":
+		line(-6, 0, 6, 0)
+	case "apply":
+		line(-7, 0, -2, 5)
+		line(-2, 5, 7, -6)
 	case "cut":
 		line(-6, -6, 5, 5)
 		line(6, -6, -5, 5)
@@ -162,7 +268,11 @@ func (w *Editor) toolLabel(screen *ebiten.Image, box image.Rectangle, y int, lab
 
 func (w *Editor) drawToolSections(screen *ebiten.Image, l Layout, graphics tile.Project) {
 	for _, s := range l.Tools {
-		theme.DrawExpansion(screen, w.Face.Source, s.panel, s.Label)
+		label := s.Label
+		if s.ID == "region" {
+			label += " · " + w.Room.targets().String()
+		}
+		theme.DrawExpansion(screen, w.Face.Source, s.panel, label)
 		if s.Body.Empty() || !s.Body.Overlaps(l.Clip) {
 			continue
 		}

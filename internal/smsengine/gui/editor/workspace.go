@@ -220,6 +220,10 @@ func (w *workspace) dispatch(events interaction.Input) error {
 		w.History.Finish(kind)
 		return nil
 	}
+	if w.Tab == shell.MapTab && w.Map.MapDialogOpen() {
+		w.Map.UpdateMap(events.Cursor.Sub(w.ContentBounds().Min), events.Left.Clicked, events.Left.Down)
+		return nil
+	}
 	// Search is transient. Route Save before the key can reach the query.
 	textFocused := w.hasTextFocus()
 	searchFocused := w.actorSearching() || w.Tab == shell.TilesTab && w.tiles != nil && w.tiles.SearchFocused()
@@ -474,6 +478,9 @@ func (w *workspace) bindEditors() {
 	w.Map.Actors = &w.actors
 	w.Map.Palettes = &w.palettes
 	w.Map.ReadConfig = w.project.ReadConfig
+	w.Map.SaveMap = w.project.SaveMap
+	w.Map.SaveProject = w.reportSave
+	w.Map.DismissClick = func() { w.dismissClick.Start(time.Now(), w.Events.Cursor) }
 	w.Map.Graphics = w.tiles.Snapshot
 	w.Map.BrushConfig = w.sheetConfig
 	w.Map.CommitBrush = w.commitMapBrush

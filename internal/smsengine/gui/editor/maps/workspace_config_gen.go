@@ -14,11 +14,10 @@ var Workspace = workspaceDefinition{ID: "map_workspace", GridColor: color.NRGBA{
 	{ID: "left_rail", Type: "panel", Placement: "left", Enabled: true, Required: false},
 	{ID: "center", Type: "canvas", Placement: "center", Enabled: true, Required: true},
 	{ID: "right_inspector", Type: "panel", Placement: "right", Enabled: true, Required: false},
-	{ID: "bottom_panel", Type: "panel", Placement: "bottom", Enabled: false, Required: false},
+	{ID: "bottom_panel", Type: "panel", Placement: "bottom", Enabled: true, Required: false},
 	{ID: "status_bar", Type: "status", Placement: "bottom", Enabled: true, Required: false},
 }, Canvas: ui.EditorCanvas, ToolRail: []mapRailControl{
 	{Tool: PaintTiles, Label: "Visual", Action: "map.tool.visual"},
 	{Tool: PaintSolid, Label: "Env.", Action: "map.tool.environment"},
 	{Tool: PlaceSpawn, Label: "Entities", Action: "map.tool.entities"},
-	{Tool: SelectCells, Label: "Select", Action: "map.tool.selection"},
 }}

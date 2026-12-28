@@ -46,6 +46,9 @@ func (s toolBox) Attribute(row, i, choices int) image.Rectangle {
 }
 
 func (w *Editor) ClickRegionField(s toolBox, cursor image.Point) bool {
+	if s.toolSection == nil || s.Body.Empty() {
+		return false
+	}
 	r := &w.Room
 	switch s.ID {
 	case "tile_transforms":
@@ -107,23 +110,28 @@ func (w *Editor) drawRegionSection(v *ebiten.Image, s toolBox) {
 			}
 			label := b
 			label.Min.X += 76
-			w.toolLabel(v, label, 5, fmt.Sprintf("%d × %d tiles · %d selected", size.X, size.Y, count))
+			w.toolLabel(v, label, 5, r.selectionSummary())
 			w.toolLabel(v, label, 27, fmt.Sprintf("%d × %d px", size.X*tile.Side, size.Y*tile.Side))
 			w.drawPosition(v, b, bounds.Min)
 		}
 		for i, c := range s.Controls {
 			active := c.ID == "cell" && state.single || c.ID == "rectangle" && !state.single
-			w.inspectorButton(v, s.Control(i), c.Label, active, c.ID != "clear" || count > 0)
+			w.inspectorButton(v, s.Control(i), c.ID, c.Label, active, c.ID != "clear" || count > 0)
 		}
 	case "layers":
 		for i, c := range s.Controls {
 			active := c.ID == "visual" && !state.NoVisual || c.ID == "environment" && state.Environment || c.ID == "entities" && state.Entities
-			w.inspectorButton(v, s.Control(i), c.Label, active, true)
-			ui.Hint(v, s.Control(i), "Toggle "+c.Label+" for selection operations")
+			w.inspectorButton(v, s.Control(i), c.ID, c.Label, active, true)
+			hint := "Toggle " + c.Label + " for selection operations"
+			if r.activeTool().Layer() == i {
+				hint = c.Label + " is active · Change the layer on the left"
+			}
+			ui.Hint(v, s.Control(i), hint)
 		}
 	case "clipboard":
-		w.toolButtons(v, s, "", count > 0)
+		w.toolButtons(v, s, "", count > 0 && (!state.NoVisual || !r.CaptureRegion().Bounds.Empty()))
 	case "tile_transforms":
+		hasData := count > 0 && !r.CaptureRegion().Bounds.Empty()
 		mode := "tiles"
 		if state.geometry {
 			mode = "geometry"
@@ -132,7 +140,7 @@ func (w *Editor) drawRegionSection(v *ebiten.Image, s toolBox) {
 		for i, c := range Inspector.BrushControls {
 			enabled := visual
 			if state.geometry {
-				enabled = count > 0 && c.Action < len(RoomTransforms)
+				enabled = hasData && c.Action < len(RoomTransforms)
 			}
 			w.transformControl(v, s.Transform(i), c, false, enabled)
 		}
@@ -164,13 +172,17 @@ func (w *Editor) drawRegionSection(v *ebiten.Image, s toolBox) {
 					}
 				}
 				choice := s.Attribute(row, i, len(choices))
-				w.inspectorButton(v, choice, w.Short(name, choice.Dx()-8), active == value, visual)
+				icon := [...]string{"normal", "highPriority", "keep"}[i]
+				if c.Attribute == BrushPalette && i < 2 {
+					icon = "palette" + value
+				}
+				w.inspectorButton(v, choice, icon, name, active == value, visual)
 				ui.Hint(v, s.Attribute(row, i, len(choices)), c.Label+" for selected tiles · "+name)
 			}
 		}
 		for i, c := range s.Controls {
 			if c.ID == "apply" {
-				w.inspectorButton(v, s.Control(i), c.Label, false, visual && state.Attributes != [2]string{})
+				w.inspectorButton(v, s.Control(i), c.ID, c.Label, false, visual && state.Attributes != [2]string{})
 				ui.Hint(v, s.Control(i), "Update palette and priority for the selected tiles")
 			}
 		}

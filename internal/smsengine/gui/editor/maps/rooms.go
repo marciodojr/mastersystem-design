@@ -2,15 +2,15 @@ package maps
 
 import (
 	"fmt"
-	"image"
 	"slices"
 	"strings"
 
-	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/mapui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
+	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/actorview"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/project"
 )
 
@@ -19,15 +19,21 @@ type MapRoom struct {
 	ID      string
 	Stored  Room
 	Created bool
+	camera  camera
+	thumb   thumbnail
 }
 
 type RoomList struct {
-	Entries       []MapRoom
-	Active, first int
-	Open          bool
+	Entries []MapRoom
+	Active  int
+	Browser actorview.Browser
+	tabs    ui.TabStrip
+	openIDs []string
+	naming  mapPrompt
 }
 
 func (w *Editor) RoomCount() int { return max(1, len(w.Rooms.Entries)) }
+
 func (w *Editor) RoomAt(i int) *Room {
 	if i == w.Rooms.Active {
 		return &w.Room
@@ -55,27 +61,70 @@ func (w *Editor) RoomsDirty() bool {
 	return false
 }
 
+func (w *Editor) RoomName(i int) string {
+	if name := w.RoomAt(i).Name; name != "" {
+		return name
+	}
+	return w.RoomID(i)
+}
+
 func (w *Editor) SelectRoom(i int) {
 	list, r := &w.Rooms, &w.Room
+	if i < 0 || i >= len(list.Entries) {
+		return
+	}
+	if !slices.Contains(list.openIDs, w.RoomID(i)) {
+		list.openIDs = append(list.openIDs, w.RoomID(i))
+	}
+	list.tabs.Reveal, list.Browser.Reveal = true, true
 	if i == list.Active {
 		return
 	}
 	r.Placement.Release()
 	r.History.StrokeRecorded = false
-	list.Entries[list.Active].Stored = Room{Layers: r.Layers, History: r.History, Dirty: r.Dirty}
-	next := &list.Entries[i].Stored
-	r.Layers, r.History, r.Dirty = next.Layers, next.History, next.Dirty
-	*next = Room{}
+	current := &list.Entries[list.Active]
+	current.Stored = Room{Name: r.Name, Layers: r.Layers, History: r.History, Dirty: r.Dirty}
+	current.camera = camera{r.Fit, r.Zoom, r.Offset}
+	next := &list.Entries[i]
+	r.Name, r.Layers, r.History, r.Dirty = next.Stored.Name, next.Stored.Layers, next.Stored.History, next.Stored.Dirty
+	next.Stored = Room{}
 	list.Active = i
-	r.CancelSelectionMove()
-	r.Selection, r.selectionBefore, r.selectionDragging = nil, nil, false
+	r.ClearSelection()
 	r.Region = regionState{}
+	if r.Tool == SelectCells {
+		r.resetTargets()
+	}
 	r.hasInspected, r.MoveEntity, r.Env.Dragging = false, false, false
 	r.SelectedEntity, r.Entities, r.Position = "", entityBrush{}, positionInput{}
 	r.Redraw = true
+	c := next.camera
+	r.Viewport = Viewport{Fit: c.fit || c.zoom == 0, Zoom: c.zoom, Offset: c.offset}
+	r.SetPanel(w.Layout().Canvas)
 }
 
-func (w *Editor) CreateRoom() error {
+func (w *Editor) nextRoomID() string {
+	if w.Room.Visual == nil {
+		return w.RoomID(0)
+	}
+	for n := w.RoomCount() + 1; ; n++ {
+		id := fmt.Sprintf("room%d", n)
+		if !slices.ContainsFunc(w.Rooms.Entries, func(r MapRoom) bool { return r.ID == id }) {
+			return id
+		}
+	}
+}
+
+func (w *Editor) CreateRoom() error { return w.createRoom("", false) }
+
+func (w *Editor) createRoom(name string, duplicate bool) error {
+	if w.Room.Visual == nil {
+		w.Room.RecordEdit()
+		w.Room.Name = name
+		w.Room.Layers = tilemap.NewLayers()
+		w.Rooms.openIDs = []string{w.RoomID(0)}
+		w.Rooms.Browser.Reveal = true
+		return nil
+	}
 	cfg, err := w.ReadConfig()
 	if err != nil {
 		return err
@@ -83,20 +132,17 @@ func (w *Editor) CreateRoom() error {
 	if len(w.Rooms.Entries) == 0 {
 		return fmt.Errorf("create a primary map first")
 	}
-	n := w.RoomCount() + 1
-	id := fmt.Sprintf("room%d", n)
-	for slices.ContainsFunc(w.Rooms.Entries, func(r MapRoom) bool { return r.ID == id }) {
-		n++
-		id = fmt.Sprintf("room%d", n)
+	layers := tilemap.NewLayers()
+	if duplicate {
+		layers = w.Room.Snapshot().Layers
 	}
-	entries := append(slices.Clone(w.Rooms.Entries), MapRoom{ID: id, Created: true, Stored: Room{Layers: tilemap.NewLayers()}})
+	entries := append(slices.Clone(w.Rooms.Entries), MapRoom{ID: w.nextRoomID(), Created: true, Stored: Room{Name: name, Layers: layers}})
 	if entries[0].ID == "" {
 		entries[0].ID = "main"
 	}
-	// A room cannot be discarded independently after creation. Check the
-	// complete candidate against the asset budget before switching to it.
+	// Validate the complete candidate before changing IDs or opening a view.
 	candidate := Editor{Rooms: RoomList{Entries: entries, Active: w.Rooms.Active}}
-	candidate.Room.Layers = w.Room.Layers
+	candidate.Room.Layers, candidate.Room.Name = w.Room.Layers, w.Room.Name
 	graphics := w.Graphics()
 	cfg.ActorLibrary = &w.Actors.Library
 	palettes := w.Palettes.Catalog.Clone()
@@ -155,6 +201,11 @@ func bindRooms(cfg *project.Config, entries []MapRoom) error {
 	return nil
 }
 
+func (w *Editor) draft(i int) project.MapDraft {
+	r := w.RoomAt(i)
+	return project.MapDraft{ID: w.RoomID(i), Name: r.Name, Layers: r.Layers}
+}
+
 func (w *Editor) SaveRooms(cfg *project.Config, graphics tile.Project) error {
 	if w.RoomCount() > 1 {
 		if err := bindRooms(cfg, w.Rooms.Entries); err != nil {
@@ -163,104 +214,25 @@ func (w *Editor) SaveRooms(cfg *project.Config, graphics tile.Project) error {
 		cfg.Rooms = nil
 	}
 	for i := range w.RoomCount() {
-		l, err := w.RoomAt(i).Layers.WithTileIDs(graphics)
-		if err != nil {
-			return fmt.Errorf("room %q: %w", w.RoomID(i), err)
-		}
-		if i == 0 {
-			cfg.Tilemap = &l.Visual
-			if cfg.Environment != nil || hasLayerData(l.Environment) {
-				cfg.Environment = l.Environment
-			}
-			if cfg.Scenery != nil || hasLayerData(l.Scenery) {
-				cfg.Scenery = l.Scenery
-			}
-			cfg.Placements = l.Placements
-		} else {
-			cfg.Rooms = append(cfg.Rooms, rombuild.Room{ID: w.RoomID(i), Tilemap: l.Visual, Scenery: l.Scenery, Environment: l.Environment, Placements: l.Placements})
+		if err := w.draft(i).Apply(cfg, graphics, i == 0); err != nil {
+			return err
 		}
 	}
 	return nil
 }
 
-func hasLayerData[T comparable](rows [][]T) bool {
-	var zero T
-	for _, row := range rows {
-		for _, cell := range row {
-			if cell != zero {
-				return true
-			}
+func (w *Editor) saveActive() {
+	i := w.Rooms.Active
+	g := w.Graphics()
+	if err := w.SaveMap(w.draft(i), g, w.Room.MapPalettes(g), w.Actors.Library); err != nil {
+		if dependency, ok := err.(project.ProjectSaveRequired); ok {
+			w.Rooms.naming = mapPrompt{command: mapui.Save, problem: dependency.Reason}
+		} else {
+			w.Warn(err)
 		}
+		return
 	}
-	return false
-}
-
-func (w *Editor) RoomDropdown() ui.Dropdown {
-	toolbar, _ := ui.LayoutWorkspaceToolbar(w.ContentBounds().Size())
-	trigger := toolbar.Left(0)
-	trigger.Max.X = trigger.Min.X + min(240, (toolbar.Bounds.Max.X-trigger.Min.X)/2-100)
-	return ui.NewDropdown(trigger).WithRowLimit(9)
-}
-
-func (w *Editor) roomLabel(i int) string {
-	id := w.RoomID(i)
-	if w.RoomDirty(i) {
-		return "* " + id
-	}
-	return id
-}
-
-func (w *Editor) roomMenu(screen *ebiten.Image, cursor image.Point, click bool) bool {
-	if w.Room.Visual == nil || !Workspace.RegionEnabled("workspace_toolbar") {
-		return false
-	}
-	menu, list := w.RoomDropdown(), &w.Rooms
-	count := w.RoomCount() + 1
-	rows := menu.VisibleRows(count)
-	if screen != nil {
-		theme.DrawDropdown(screen, w.Face.Source, menu, "Room · "+w.roomLabel(list.Active), list.Open)
-		if list.Open {
-			for i := range rows {
-				index := list.first + i - 1
-				label := "+ New room"
-				if index >= 0 {
-					label = w.roomLabel(index)
-				}
-				theme.DrawDropdownOption(screen, w.Face.Source, menu, i, label, index == list.Active)
-			}
-		}
-		return false
-	}
-	if click && cursor.In(menu.Trigger()) {
-		list.Open = !list.Open
-		list.first = max(0, list.Active+2-rows)
-		w.Room.PickerFilter.Open = false
-		w.Room.SearchField.Blur()
-		w.Room.placementMenu = false
-		w.PointerClaimed = true
-		return true
-	}
-	if !list.Open {
-		return false
-	}
-	wheel := w.Events.WheelY
-	list.first = max(0, min(count-rows, list.first-int(wheel)))
-	if click {
-		list.Open = false
-		w.PointerClaimed = true
-		if row := menu.RowAt(cursor, rows); row >= 0 {
-			if index := list.first + row - 1; index < 0 {
-				if err := w.CreateRoom(); err != nil {
-					w.Warn(err)
-				}
-			} else {
-				w.SelectRoom(index)
-			}
-		}
-	} else if w.Events.Pressed("cancel") || w.Events.Right.Clicked {
-		list.Open = false
-	}
-	return true
+	w.markRoomSaved(i)
 }
 
 // PrepareRooms resolves all layers before replacing the active project.
@@ -275,10 +247,11 @@ func PrepareRooms(cfg project.Config, tiles tile.Project, pair tile.PalettePair)
 		if err != nil {
 			return RoomList{}, fmt.Errorf("room %q: %w", extra.ID, err)
 		}
-		rooms.Entries = append(rooms.Entries, MapRoom{ID: extra.ID, Stored: Room{Layers: l}})
+		rooms.Entries = append(rooms.Entries, MapRoom{ID: extra.ID, Stored: Room{Name: extra.Name, Layers: l}})
 	}
 
 	if cfg.Tilemap != nil {
+		rooms.Entries[0].Stored.Name = cfg.RoomName
 		rooms.Entries[0].Stored.Layers = layers
 	}
 	if cfg.Palettes != nil && cfg.Palettes.Slots[0] != cfg.Palettes.Slots[1] {
@@ -295,6 +268,9 @@ func (w *Editor) OpenRooms(rooms RoomList, tiles tile.Project) {
 	if visibilityToggle {
 		w.Room.ToggleSection("visibility")
 	}
+	w.Room.Fit = true
+	w.Room.Name = rooms.Entries[0].Stored.Name
+	w.Rooms.openIDs = []string{w.RoomID(0)}
 	w.Room.SetPanel(w.Layout().Canvas)
 	w.Room.SyncPicker(tiles)
 	w.Room.overridePalette = false
@@ -306,12 +282,16 @@ func (w *Editor) OpenRooms(rooms RoomList, tiles tile.Project) {
 
 func (w *Editor) MarkSaved() {
 	for i := range w.RoomCount() {
-		r := w.RoomAt(i)
-		r.History.MarkSaved()
-		r.History.StrokeRecorded = false
-		r.Dirty = false
-		if len(w.Rooms.Entries) > 0 {
-			w.Rooms.Entries[i].Created = false
-		}
+		w.markRoomSaved(i)
+	}
+}
+
+func (w *Editor) markRoomSaved(i int) {
+	r := w.RoomAt(i)
+	r.History.MarkSaved()
+	r.History.StrokeRecorded = false
+	r.Dirty = false
+	if len(w.Rooms.Entries) > 0 {
+		w.Rooms.Entries[i].Created = false
 	}
 }

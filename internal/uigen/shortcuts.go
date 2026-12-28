@@ -62,6 +62,7 @@ func shortcutScopes() map[string]shortcutScope {
 	add(spriteScope, "sprite.delete_part sprite.select_parts")
 	add(animationScope, "animation.left animation.right animation.up animation.down animation.play animation.previous animation.next animation.restart animation.last animation.remove animation.all animation.copy animation.cut animation.paste animation.duplicate animation.closer animation.farther")
 	add(entityScope, "entity.previous entity.next")
+	add(mapBrush|mapEntity|mapSelect, "map.tool.selection")
 	add(mapSelect, "map.copy map.paste map.cut map.duplicate map.all map.delete map.left map.right map.up map.down")
 	add(mapEntity, "map.move_entity map.remove_entity")
 	add(mapBrush|mapEntity, "map.previous_brush map.next_brush")

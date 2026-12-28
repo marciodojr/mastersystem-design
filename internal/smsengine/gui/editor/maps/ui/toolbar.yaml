@@ -12,3 +12,5 @@ controls:
     action: map.redo
   - id: grid
     action: map.toggle_grid
+  - id: selection
+    action: map.tool.selection

@@ -1,4 +1,5 @@
 shortcuts:
+  map.tool.selection: [Shift+M]
   map.copy: [Ctrl+C]
   map.paste: [Ctrl+V]
   map.cut: [Ctrl+X]

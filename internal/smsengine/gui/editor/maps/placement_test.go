@@ -32,7 +32,7 @@ func TestBrushPaintTargetPreservesOtherLayer(t *testing.T) {
 				t.Helper()
 				for i, c := range Inspector.PaintTargets {
 					if (c.Tool == PaintScenery) == scenery {
-						w.updateInspectorControls(l.PaintTarget(i).Min, true, true, l)
+						w.UpdateRoom(l.PaintTarget(i).Min, true, true)
 						return
 					}
 				}
@@ -107,7 +107,7 @@ func TestPlacementColorsOnlyAffectFutureStamps(t *testing.T) {
 	r := &w.Room
 	r.useGroup(0)
 	l := w.Layout()
-	click := func(box image.Rectangle) { w.updateInspectorControls(box.Min, true, true, l) }
+	click := func(box image.Rectangle) { w.UpdateRoom(box.Min, true, true) }
 	for i := range 3 {
 		if i < 2 {
 			click(l.PlacementColors().Trigger())
@@ -170,7 +170,7 @@ func TestBrushAttributesRequireSelectedGroup(t *testing.T) {
 	w := pickerTestEditor(p, image.Pt(848, 620))
 	r := &w.Room
 	l := w.Layout()
-	click := func(b image.Rectangle) { w.updateInspectorControls(b.Min, true, true, l) }
+	click := func(b image.Rectangle) { w.UpdateRoom(b.Min, true, true) }
 	click(l.PriorityButton(1))
 	if r.Priority {
 		t.Fatal("disabled priority affected the next brush")
@@ -243,7 +243,7 @@ func TestBrushFlipPlacement(t *testing.T) {
 			l := w.Layout()
 			button := brushTransformButton(t, l, tc.flip)
 			for _, want := range []tile.Transform{tc.flip, tile.Identity, tc.flip} {
-				w.updateInspectorControls(button.Min, true, true, l)
+				w.UpdateRoom(button.Min, true, true)
 				if r.Transform != want || r.Dirty || r.History.Len(false) != 0 {
 					t.Fatal("unexpected brush state", r.Transform)
 				}
@@ -294,7 +294,7 @@ func TestBrushQuarterTurnAtTopEdge(t *testing.T) {
 			var placed tile.Project
 			w.CommitBrush = func(draft tile.Project) error { placed = draft; return nil }
 			l := w.Layout()
-			w.updateInspectorControls(brushTransformButton(t, l, tc.turn).Min, true, true, l)
+			w.UpdateRoom(brushTransformButton(t, l, tc.turn).Min, true, true)
 			if r.groupSize() != image.Pt(1, 2) || r.Transform != tc.turn || r.Dirty {
 				t.Fatal("expected a vertical preview on a clean room")
 			}
@@ -330,7 +330,7 @@ func TestBrushResetPreservesPlacementSettings(t *testing.T) {
 	r := &w.Room
 	r.useGroup(0)
 	l := w.Layout()
-	click := func(box image.Rectangle) { w.updateInspectorControls(box.Min, true, true, l) }
+	click := func(box image.Rectangle) { w.UpdateRoom(box.Min, true, true) }
 	r.Tool = PaintScenery
 	r.Priority = true
 	r.skipBlanks = true

@@ -205,6 +205,7 @@ func (w *workspace) save() error {
 			return err
 		}
 	} else {
+		cfg.RoomName = ""
 		cfg.Tilemap, cfg.Environment, cfg.Scenery, cfg.Placements = nil, nil, nil, nil
 	}
 	cfg.Effects = maps.Clone(w.History.Bindings)

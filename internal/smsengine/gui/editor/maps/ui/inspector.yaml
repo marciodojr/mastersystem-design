@@ -70,7 +70,7 @@ tool_inspectors:
   environment:
     - id: environment_brush
       label: Environment brush
-      height: 116
+      height: 98
       controls:
         - {id: paint, label: Paint, icon: paint}
         - {id: erase, label: Erase, icon: erase}
@@ -104,7 +104,7 @@ tool_inspectors:
   entities:
     - id: entity_brush
       label: Entity brush
-      height: 130
+      height: 112
       controls:
         - {id: place, label: Place, icon: place}
         - {id: move, label: Move, icon: move}
@@ -152,7 +152,7 @@ tool_inspectors:
         - {id: entities, label: Entities}
     - id: clipboard
       label: Clipboard
-      height: 112
+      height: 42
       controls:
         - {id: cut, label: Cut, icon: cut}
         - {id: copy, label: Copy, icon: copy}

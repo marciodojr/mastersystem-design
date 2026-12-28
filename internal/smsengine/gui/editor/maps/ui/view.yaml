@@ -11,8 +11,6 @@ tool_rail:
     label: Env.
   - id: entities
     label: Entities
-  - id: selection
-    label: Select
 regions:
   - id: application_toolbar
     type: toolbar
@@ -38,7 +36,7 @@ regions:
   - id: bottom_panel
     type: panel
     placement: bottom
-    enabled: false
+    enabled: true
   - id: status_bar
     type: status
     placement: bottom

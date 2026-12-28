@@ -24,14 +24,14 @@ var mapTools = []struct {
 	sections []sectionSpec
 }{
 	{"environment", []sectionSpec{
-		{"environment_brush", "paint erase inspect", 110},
+		{"environment_brush", "paint erase inspect", 96},
 		{"properties", "solid", 48},
 		{"brush_settings", "cell rectangle line fill", 38},
 		{"cell_inspector", "clear", 90},
 		{"overlay", "low medium high", 32},
 	}},
 	{"entities", []sectionSpec{
-		{"entity_brush", "place move remove", 126},
+		{"entity_brush", "place move remove", 110},
 		{"definitions", "all player pickup", 114},
 		{"instance", "move duplicate remove", 120},
 		{"placement", "preview names hitboxes", 60},
@@ -40,7 +40,7 @@ var mapTools = []struct {
 	{"select", []sectionSpec{
 		{"region", "cell rectangle all clear", 120},
 		{"layers", "visual environment entities", 64},
-		{"clipboard", "cut copy paste duplicate delete clear", 108},
+		{"clipboard", "cut copy paste duplicate delete clear", 40},
 		{"tile_transforms", "tiles geometry", 72},
 		{"attributes", "keep apply", 104},
 	}},

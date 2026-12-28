@@ -16,8 +16,9 @@ type mapPanelFactory = edit.PanelFactory[string, *Editor, Panel]
 // Bind to the host, so replacement projects always use the current room.
 func BindModule(w *Editor) (Module, error) {
 	factories := []mapPanelFactory{
+		{ID: mapui.Browser, Create: func(w *Editor) Panel { return w.drawBrowser }},
 		{ID: mapui.Toolbar, Create: func(w *Editor) Panel {
-			return func(s *ebiten.Image, l Layout, _ tile.Project) { w.drawMapToolbar(s, l.Toolbar) }
+			return func(s *ebiten.Image, l Layout, _ tile.Project) { w.drawMapToolbar(s, l) }
 		}},
 		{ID: mapui.Canvas, Create: func(w *Editor) Panel {
 			return func(s *ebiten.Image, l Layout, g tile.Project) { w.drawRoomViewport(s, l.Canvas, g) }
@@ -34,12 +35,17 @@ func BindModule(w *Editor) (Module, error) {
 		}
 	}
 	actions := Actions{
-		Focused:    w.mapFocused,
-		Placing:    func() bool { return w.Room.Placement.Active() },
-		HasArtwork: func() bool { return w.Room.Visual != nil },
-		CanRestore: func(redo bool) bool { return w.Room.History.Len(redo) > 0 },
-		Restore:    w.RestoreMapHistory,
-		ToggleGrid: func() { w.Room.HideGrid = !w.Room.HideGrid },
+		Focused:         w.mapFocused,
+		Placing:         func() bool { return w.Room.Placement.Active() },
+		HasArtwork:      func() bool { return w.Room.Visual != nil },
+		CanRestore:      func(redo bool) bool { return w.Room.History.Len(redo) > 0 },
+		Restore:         w.RestoreMapHistory,
+		CanChange:       w.canChangeTool,
+		CanSave:         func() bool { return w.canChangeTool() && w.RoomDirty(w.Rooms.Active) },
+		ToggleSelection: w.toggleSelection,
+		NameMap:         w.startName,
+		SaveMap:         w.saveActive,
+		ToggleGrid:      func() { w.Room.HideGrid = !w.Room.HideGrid },
 	}
 	for _, control := range Workspace.ToolRail {
 		actions.Tools = append(actions.Tools, Tool{Action: control.Action, Select: func() { w.selectMapTool(control.Tool) }})

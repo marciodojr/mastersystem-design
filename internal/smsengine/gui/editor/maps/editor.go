@@ -3,6 +3,7 @@ package maps
 
 import (
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/actor"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/actorview"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/palettes"
@@ -19,6 +20,9 @@ type Editor struct {
 	Palettes     *palettes.Editor
 	Graphics     func() tile.Project
 	ReadConfig   func() (project.Config, error)
+	SaveMap      func(project.MapDraft, tile.Project, tile.PalettePair, actor.Library) error
+	SaveProject  func()
+	DismissClick func()
 	Warn         func(error)
 	OpenPalette  func(slot, ink int)
 	AdoptArtwork func(tile.TileSet)
@@ -52,5 +56,5 @@ func (w *Editor) Update(in view.Input) error {
 func (w *Editor) Draw(f view.Frame) { f.Canvas(w.DrawRoom) }
 
 func (w *Editor) HasTextFocus() bool {
-	return w.Room.SearchField.Focused() || w.Room.Entities.Field.Focused() || w.Room.Position.Focused()
+	return w.MapDialogOpen() || w.Rooms.Browser.Field.Focused() || w.Room.SearchField.Focused() || w.Room.Entities.Field.Focused() || w.Room.Position.Focused()
 }

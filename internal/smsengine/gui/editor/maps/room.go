@@ -28,17 +28,18 @@ var (
 )
 
 type Layout struct {
-	Toolbar        ui.EditorToolbar
-	Rail, Sidebar  image.Rectangle
-	Canvas         ui.CanvasPanel
-	panelBounds    image.Rectangle
-	PanelRegions   ui.PanelRegions
-	PanelOptions   ui.PanelOptions
-	PanelState     *ui.PanelState
-	PanelVisible   bool
-	panelCollapsed bool
-	Picker         image.Rectangle
-	PickerPanel    image.Rectangle
+	Toolbar             ui.EditorToolbar
+	Rail, Sidebar, Tabs image.Rectangle
+	Browser             BrowserLayout
+	Canvas              ui.CanvasPanel
+	panelBounds         image.Rectangle
+	PanelRegions        ui.PanelRegions
+	PanelOptions        ui.PanelOptions
+	PanelState          *ui.PanelState
+	PanelVisible        bool
+	panelCollapsed      bool
+	Picker              image.Rectangle
+	PickerPanel         image.Rectangle
 
 	PickerCell, PickerColumns, PickerRows int
 	InspectorLayout
@@ -60,16 +61,17 @@ func (w *Editor) Layout() Layout {
 	if panelVisible {
 		rightWidth = panelState.Width
 	}
-	toolbar, columns := w.mapWorkspaceColumns(rightWidth)
+	toolbar, columns, browser := w.mapWorkspaceColumns(rightWidth)
 	panelBounds := columns.Right
 	panelRegions := ui.PanelRegions{}
 	if panelVisible {
 		panelRegions = panelState.Layout(panelBounds, panelOptions)
 	}
 	sidebar := panelRegions.Header.Union(panelRegions.Body)
-	canvas := Workspace.Canvas.Layout(columns.Center)
+	tabs := ui.LayoutDocumentTabs(&columns.Center, len(w.Rooms.openIDs))
+	canvas := w.mapCanvas(columns.Center, tabs)
 	base := Layout{
-		Toolbar: toolbar, Rail: columns.Left, Sidebar: sidebar, Canvas: canvas,
+		Toolbar: toolbar, Tabs: tabs, Browser: browser, Rail: columns.Left, Sidebar: sidebar, Canvas: canvas,
 		panelBounds: panelBounds, PanelRegions: panelRegions, PanelOptions: panelOptions,
 		PanelState: panelState, PanelVisible: panelVisible, panelCollapsed: panelVisible && panelState.Collapsed,
 	}
@@ -82,7 +84,7 @@ func (w *Editor) Layout() Layout {
 
 // mapWorkspaceColumns applies the generated Map body region order and gap,
 // while workspace state supplies the live inspector width.
-func (w *Editor) mapWorkspaceColumns(rightWidth int) (ui.EditorToolbar, ui.Columns) {
+func (w *Editor) mapWorkspaceColumns(rightWidth int) (ui.EditorToolbar, ui.Columns, BrowserLayout) {
 	body := image.Rectangle{Max: w.ContentBounds().Size()}
 	var toolbar ui.EditorToolbar
 	if Workspace.RegionEnabled("workspace_toolbar") {
@@ -107,7 +109,9 @@ func (w *Editor) mapWorkspaceColumns(rightWidth int) (ui.EditorToolbar, ui.Colum
 	}
 	placed := BodyLayout
 	placed.Regions = regions
-	bounds := placed.bounds(ui.WorkspaceBody(body))
+	body = ui.WorkspaceBody(body)
+	browser := w.layoutBrowser(&body)
+	bounds := placed.bounds(body)
 	columns := ui.Columns{}
 	for index, id := range ids {
 		switch id {
@@ -119,11 +123,11 @@ func (w *Editor) mapWorkspaceColumns(rightWidth int) (ui.EditorToolbar, ui.Colum
 			columns.Right = bounds[index]
 		}
 	}
-	return toolbar, columns
+	return toolbar, columns, browser
 }
 
 func (layout Layout) CreateButton() image.Rectangle {
-	return image.Rect(12, 38, 154, 70).Add(image.Pt(0, layout.Toolbar.Bounds.Max.Y))
+	return image.Rect(12, 38, 48, 74).Add(image.Pt(0, layout.Toolbar.Bounds.Max.Y))
 }
 
 func (layout Layout) OverlayOption(index int) image.Rectangle {
@@ -213,6 +217,8 @@ func (w *Editor) UpdateMapInspector(cursor image.Point, clicked, pressed bool, w
 }
 
 type Room struct {
+	Name           string
+	railTool       RoomTool
 	renderedActors uint64
 	Placement      edit.Gesture
 	Viewport
@@ -247,6 +253,7 @@ type Room struct {
 	Region             regionState
 	Selection          map[image.Point]bool
 	selectionBefore    map[image.Point]bool
+	selectionOriginal  map[image.Point]bool
 	SelectionStart     image.Point
 	selectionDragging  bool
 	SelectionScenery   bool
@@ -285,7 +292,8 @@ func (layout Layout) Tool(index int) image.Rectangle {
 	if layout.Rail.Empty() {
 		return image.Rectangle{}
 	}
-	return ui.ToolButtonBounds(layout.Rail, index)
+	p := layout.Rail.Min.Add(image.Pt((layout.Rail.Dx()-ui.IconOnlyButtonSize)/2, 8+index*(ui.IconOnlyButtonSize+ui.ToolbarButtonGap)))
+	return image.Rectangle{Min: p, Max: p.Add(ui.IconOnly.Size())}
 }
 
 func (room *Room) MarkDirty() {
@@ -365,6 +373,17 @@ func (w *Editor) UpdateRoom(cursor image.Point, clicked, pressed bool) {
 		return
 	}
 	if clicked {
+		if room.Visual != nil {
+			for _, fit := range []bool{true, false} {
+				if cursor.In(layout.CameraButton(fit)) {
+					w.setFit(fit)
+					return
+				}
+			}
+			if room.Tool.Layer() == 0 && cursor.In(layout.Toolbar.Bounds) && w.updateBrushToolbar(cursor, layout) {
+				return
+			}
+		}
 		if action := room.ToolbarActionAt(layout.Toolbar, cursor); action != "" {
 			w.ExecuteMap(action)
 			return
@@ -373,8 +392,7 @@ func (w *Editor) UpdateRoom(cursor image.Point, clicked, pressed bool) {
 
 	if room.Visual == nil {
 		if clicked && cursor.In(layout.CreateButton()) {
-			room.RecordEdit()
-			room.Layers = tilemap.NewLayers()
+			w.ExecuteMap(mapui.New)
 		}
 		return
 	}
@@ -425,10 +443,16 @@ func (w *Editor) UpdateRoom(cursor image.Point, clicked, pressed bool) {
 
 func (w *Editor) selectMapTool(tool RoomTool) {
 	room := &w.Room
-	if room.Tool.Layer() == tool.Layer() {
+	if room.activeTool().Layer() == tool.Layer() {
 		return
 	}
 	room.Placement.Cancel()
+	if room.Tool == SelectCells {
+		w.toggleSelection()
+		defer w.toggleSelection()
+	}
+	room.Entities.mode = ""
+	room.MoveEntity = false
 	if room.Tool.Layer() == 2 {
 		room.entityPickupMode = room.Tool == placePickup
 	}
@@ -585,14 +609,15 @@ func (w *Editor) drawRoomTools(screen *ebiten.Image, layout Layout) {
 		bounds := layout.Tool(index)
 		state := ui.ButtonDefault
 		switch {
-		case tool.Layer() == w.Room.Tool.Layer():
+		case tool.Layer() == w.Room.activeTool().Layer():
 			state = ui.ButtonSelected
 		case cursor.In(bounds):
 			state = ui.ButtonHovered
 		}
-		theme.DrawIconButton(screen, w.Face.Source, bounds, control.Label, state,
+		theme.DrawToolbarButton(screen, w.Face.Source, bounds, ui.IconOnly, control.Label, state,
 			func(x, y float32, tint color.Color) { drawRoomToolIcon(screen, tool, x, y, tint) })
-		ui.Hint(screen, bounds, [...]string{"Paint room artwork and scenery", "Edit collision and environment properties", "Place and edit entities in this room", "Select map cells to move, copy or transform"}[tool.Layer()])
+		hint := [...]string{"Paint room artwork and scenery", "Edit collision and environment properties", "Place and edit entities in this room"}[tool.Layer()]
+		ui.Hint(screen, bounds, control.Label+" · "+hint)
 	}
 }
 
@@ -602,13 +627,6 @@ func drawRoomToolIcon(screen *ebiten.Image, tool RoomTool, x, y float32, tint co
 		vector.StrokeLine(screen, x+x1*scale, y+y1*scale, x+x2*scale, y+y2*scale, ui.ButtonIconStroke, tint, true)
 	}
 	switch tool {
-	case SelectCells:
-		for _, sx := range []float32{-1, 1} {
-			for _, sy := range []float32{-1, 1} {
-				line(sx*9, sy*4, sx*9, sy*9)
-				line(sx*9, sy*9, sx*4, sy*9)
-			}
-		}
 	case PaintTiles:
 		vector.StrokeRect(screen, x-ui.ButtonIconSize/2, y-ui.ButtonIconSize/2, ui.ButtonIconSize, ui.ButtonIconSize, ui.ButtonIconStroke, tint, true)
 		line(0, -9, 0, 9)
@@ -644,8 +662,15 @@ func (w *Editor) DrawRoom(screen *ebiten.Image) {
 	layout := w.Layout()
 	if w.comparison != nil {
 		defer w.drawComparison(screen)
-	} else {
-		defer w.roomMenu(screen, image.Point{}, false)
+	} else if w.MapDialogOpen() {
+		defer w.mapDialog(screen, w.DrawCursor(screen), false)
+	}
+	graphics := w.Graphics()
+	if room.strokeProject != nil {
+		graphics = *room.strokeProject
+	}
+	if !layout.Browser.Bounds.Empty() {
+		defer w.Module.Panels[mapui.Browser](screen, layout, graphics)
 	}
 	if !layout.Toolbar.Bounds.Empty() {
 		w.Module.Panels[mapui.Toolbar](screen, layout, tile.Project{})
@@ -653,13 +678,9 @@ func (w *Editor) DrawRoom(screen *ebiten.Image) {
 	if room.Visual == nil {
 		empty := Workspace.EmptyMap
 		w.Label(screen, empty.Message, ui.PanelPadding, layout.Toolbar.Bounds.Max.Y+6, theme.Text)
-		w.Button(screen, layout.CreateButton(), empty.ButtonLabel, true)
+		theme.DrawActionFormat(screen, w.Face.Source, layout.CreateButton(), ui.IconOnly, empty.ButtonLabel, "New", ui.SelectionState(false, w.DrawCursor(screen).In(layout.CreateButton())))
 		ui.Hint(screen, layout.CreateButton(), "Create a map for this room")
 		return
-	}
-	graphics := w.Graphics()
-	if room.strokeProject != nil {
-		graphics = *room.strokeProject
 	}
 	if room.Redraw || room.preview == nil || room.renderedActors != w.Actors.EditRevision {
 		if room.preview == nil {
@@ -667,11 +688,15 @@ func (w *Editor) DrawRoom(screen *ebiten.Image) {
 
 			room.gameplayPreview = ebiten.NewImage(tilemap.Columns*tile.Side, tilemap.Rows*tile.Side)
 		}
+		if len(w.Rooms.Entries) > 0 {
+			w.Rooms.Entries[w.Rooms.Active].thumb.invalid = true
+		}
 		room.render(graphics, w.Actors.Library)
 		room.renderedActors = w.Actors.EditRevision
 		room.Redraw = false
 	}
 	w.Module.Panels[mapui.Canvas](screen, layout, graphics)
+	w.drawMapHeader(screen, layout)
 	if !layout.Rail.Empty() {
 		w.Module.Panels[mapui.Rail](screen, layout, graphics)
 	}
@@ -735,4 +760,17 @@ func DrawScaled(screen, source *ebiten.Image, origin image.Point, scale float64)
 	options.GeoM.Scale(scale, scale)
 	options.GeoM.Translate(float64(origin.X), float64(origin.Y))
 	screen.DrawImage(source, &options)
+}
+
+func (w *Editor) mapCanvas(center, tabs image.Rectangle) ui.CanvasPanel {
+	cfg := Workspace.Canvas
+	if w.Room.Fit {
+		cfg = cfg.WithScrollbars(false)
+	}
+	if !tabs.Empty() {
+		cfg.HeaderHeight = 36
+		cfg.Padding = 8
+		cfg.StatusHeight = 26
+	}
+	return cfg.Layout(center)
 }

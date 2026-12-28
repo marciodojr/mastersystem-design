@@ -15,13 +15,13 @@ cp -R romkit/examples/grimoires/cmd romkit/examples/grimoires/smsengine.json "$v
 go run ./cmd/smsengine project open "$village"
 ```
 
-Choose **Map → Room → forest** to inspect the second map. The western road opens at column 0, rows 15–17. Use the [east road](#walk-to-the-forest) to visit it in the game.
+Choose **Map → Project maps → forest** to inspect the second map. The western road opens at column 0, rows 15–17. Use the [east road](#walk-to-the-forest) to visit it in the game.
 
-Choose **Map → Room → dungeon** to inspect the ruined chamber. The star marks the near edge of the broken floor. Toggle **Collision** to see the four blocked columns between the traveler and the tablet. [Enter the ruins](#enter-the-ruins) to try the route in play.
+Choose **Map → Project maps → dungeon** to inspect the ruined chamber. The star marks the near edge of the broken floor. Toggle **Collision** to see the four blocked columns between the traveler and the tablet. [Enter the ruins](#enter-the-ruins) to try the route in play.
 
-Choose **Map → Room → chamber** to inspect the curtain, aisle and stairs. Toggle scenery to see the mural and the passage on its right. Both are hidden at the start.
+Choose **Map → Project maps → chamber** to inspect the curtain, aisle and stairs. Toggle scenery to see the mural and the passage on its right. Both are hidden at the start.
 
-Choose **Map → Room → city** to inspect the fifth map. Toggle scenery to see the snow beneath the bell and bellringer. The [64 KiB cartridge](../../../docs/milestones/132-homeward-journey.md) includes both views.
+Choose **Map → Project maps → city** to inspect the fifth map. Toggle scenery to see the snow beneath the bell and bellringer. The [64 KiB cartridge](../../../docs/milestones/132-homeward-journey.md) includes both views.
 
 Choose **Emulator → Build & Play**. See the [workspace guide](../../../docs/guides/smsengine-workspace.md) for desktop setup. For a display-free build from the original sources, run the following from the repository root.
 
@@ -199,7 +199,7 @@ On a return trip, [Wind](#recover-the-wind-page) can push this moth sideways fro
 
 The road ends at tangled roots under a faded star. If you arrive with an empty book, return west and [learn Light](#learn-light). Walk east along the forest road until the roots stop you. Release Right and press **X** (Button 2). The star lights up and the roots give way to a road. Walk through to explore the eastern clearing. You can do this before or after reading the inscription at the village gate.
 
-The passage stays open when you leave and come back. Restart restores the barrier. In **Map → Room → forest**, the **Collision** overlay shows the starting state. The two root cells at columns 12 and 13 on row 16 are Solid. The game changes them only for the current session.
+The passage stays open when you leave and come back. Restart restores the barrier. In **Map → Project maps → forest**, the **Collision** overlay shows the starting state. The two root cells at columns 12 and 13 on row 16 are Solid. The game changes them only for the current session.
 
 ## Enter the ruins
 

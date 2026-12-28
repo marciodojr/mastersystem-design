@@ -155,7 +155,7 @@ func generateWorkspace(data []byte) ([]byte, error) {
 	regionRoles := map[string][2]string{
 		"application_toolbar": {"toolbar", "top"}, mapui.Toolbar: {"toolbar", "top"},
 		mapui.Rail: {"panel", "left"}, mapui.Canvas: {"canvas", "center"},
-		mapui.Inspector: {"panel", "right"}, "bottom_panel": {"panel", "bottom"},
+		mapui.Inspector: {"panel", "right"}, mapui.Browser: {"panel", "bottom"},
 		"status_bar": {"status", "bottom"},
 	}
 	seen := make(map[string]bool)
@@ -187,10 +187,6 @@ func generateWorkspace(data []byte) ([]byte, error) {
 			if !region.Enabled {
 				return nil, fmt.Errorf("Map workspace region %q is supplied by the shared shell and must be enabled", region.ID)
 			}
-		case "bottom_panel":
-			if region.Enabled {
-				return nil, errors.New("Map workspace has no bottom_panel component")
-			}
 		}
 		fmt.Fprintf(&source, "{ID:%q, Type:%q, Placement:%q, Enabled:%t, Required:%t},\n", region.ID, region.Type, region.Placement, region.Enabled, region.Required)
 	}
@@ -200,10 +196,10 @@ func generateWorkspace(data []byte) ([]byte, error) {
 	fmt.Fprintf(&source, "}, Canvas:%s, ToolRail: []mapRailControl{\n", canvas)
 	tools := map[string]string{
 		"visual": "PaintTiles", "environment": "PaintSolid",
-		"entities": "PlaceSpawn", "selection": "SelectCells",
+		"entities": "PlaceSpawn",
 	}
 	if len(config.ToolRail) != len(tools) {
-		return nil, errors.New("workspace tool_rail requires visual, environment, entities, and selection")
+		return nil, errors.New("workspace tool_rail requires visual, environment, and entities")
 	}
 	for _, control := range config.ToolRail {
 		tool, ok := tools[control.ID]
@@ -256,8 +252,8 @@ func generateMapToolbar(data []byte) ([]byte, error) {
 		}
 		seenActions[control.Action] = true
 	}
-	if len(seenIDs) != 3 || len(seenActions) != 3 {
-		return nil, errors.New("Map toolbar requires undo, redo, and grid controls")
+	if len(seenIDs) != 4 || len(seenActions) != 4 {
+		return nil, errors.New("Map toolbar requires undo, redo, grid and selection controls")
 	}
 	var source bytes.Buffer
 	fmt.Fprintf(&source, "%spackage maps\n\nimport \"image\"\n\nvar Toolbar = mapToolbarDefinition{Title:%q, TitleInset:image.Pt(%d,%d), Controls: []mapToolbarControl{", header, config.Title, config.TitleInset.Left, config.TitleInset.Top)

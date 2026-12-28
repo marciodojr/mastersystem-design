@@ -1,12 +1,20 @@
 # Map workspace review · Project maps
 
-**Design proposal before [Lesson 3](../../../roadmaps/v1.24.0.md#157-maps).** Use tabs above the canvas for open maps. Replace the Room dropdown with a searchable **Project maps** browser along the bottom for every map in the project. Keep each map in the project and let the author save the active map independently. This review leaves the editor and the course projects unchanged.
+**Implemented in the editor.** The [workspace guide](../../../guides/smsengine-workspace.md#switch-or-create-rooms) covers Project maps, tabs, independent saves and contextual Select. The editor’s Map controls use icon-only buttons with hover hints. The screenshots below the comparison link and the interactive prototype preserve the original proposal, including its text buttons.
+
+[Visual at 1160 × 820](../../../images/frontend/map-1160.png) · [Visual at 848 × 620](../../../images/frontend/map-848.png) · [Environment selection](images/implemented/environment-1160.png) · [Entity selection](images/implemented/entities-848.png)
+
+These editor captures use a temporary Red Suns project. In Cinder, the selected environment region contains 56 cells, including 7 solid cells. The Entities example contains two supply anchors. The [course checkpoints](../../../../romkit/examples/redsuns/checkpoints/) are unchanged.
+
+**Verification.** The Linux/X11 editor ran under Xvfb with software rendering at 1160 × 820 and 848 × 620. [Workspace tests](../../../../internal/smsengine/gui/editor/map_browser_test.go) exercise card and tab navigation, hover and drag handling, per-map history, independent saves and confirmation before saving the whole project. [Storage tests](../../../../internal/smsengine/gui/editor/project/map_test.go) check shared artwork and palette changes. [Room export tests](../../../../internal/romkit/rombuild/rooms_test.go) compare output bytes after renaming. The interactive comparison below describes the earlier design stage.
+
+## Original proposal before [Lesson 3](../../../roadmaps/v1.24.0.md#157-maps)
 
 **[Open the interactive comparison](preview.html)** in a local checkout. Choose **Env.**, press **Shift+M** and drag across a bridge. Switch to **Entities** and try the same gesture around the hatch and the food. You can also close Shoal’s tab and reopen it from its card. The preview changes selections and views only. It cannot edit or save project data.
 
 ![Proposed Map workspace at 1160 by 820. Three tabs sit above the map. A dot marks Shoal as unsaved and the matching card is highlighted below.](images/shoal-1160.png)
 
-[Current dropdown at 1160 × 820](images/before-1160.png) · [Current dropdown at 848 × 620](images/before-848.png) · [Cinder](images/cinder-1160.png) · [Shard](images/shard-1160.png)
+[Previous dropdown at 1160 × 820](images/before-1160.png) · [Previous dropdown at 848 × 620](images/before-848.png) · [Cinder](images/cinder-1160.png) · [Shard](images/shard-1160.png)
 
 ## Select in the active layer
 

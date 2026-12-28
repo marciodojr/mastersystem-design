@@ -36,6 +36,9 @@ func drawToolbarIcon(screen *ebiten.Image, label string, x, y float32, tint colo
 	switch label {
 	case "TileSelection", "PixelSelection", "Sel":
 		DrawSelectionIcon(screen, label, x+ButtonIconSize/2, y+ButtonIconSize/2, tint)
+	case "Apply":
+		line(1, 6, 5, 10)
+		line(5, 10, 11, 2)
 	case "Magnet":
 		line(1, 1, 1, 7)
 		line(1, 7, 3.5, 11)

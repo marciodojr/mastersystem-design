@@ -79,14 +79,14 @@ func (w *Editor) drawPlacementColors(screen *ebiten.Image, l Layout) {
 		choice = int(r.palette) + 1
 	}
 	if r.group.set == 0 {
-		theme.DrawCenteredButton(screen, w.Face.Source, menu.Trigger(), "Use tile colors", ui.ButtonDisabled, 1)
+		theme.DrawDropdown(screen, w.Face.Source, menu, "Use tile colors", false)
 		ui.Hint(screen, menu.Trigger(), "Select a group to choose placement colors")
 		return
 	}
 	if source := r.group.sourcePalette; source == mixedPalette {
 		labels[0] += " · Mixed"
 	} else {
-		labels[0] += " · " + labels[source+1]
+		labels[0] = "Tile colors · " + labels[source+1]
 	}
 	label := labels[choice]
 	if choice != 0 {

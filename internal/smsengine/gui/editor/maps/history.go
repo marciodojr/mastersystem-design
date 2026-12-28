@@ -12,13 +12,11 @@ import (
 )
 
 func (room *Room) HistoryButtons(toolbar ui.EditorToolbar) (image.Rectangle, image.Rectangle) {
-	if room.Visual == nil {
-		return toolbar.CenteredButton(0, 2), toolbar.CenteredButton(1, 2)
-	}
 	return Toolbar.ControlBounds(toolbar, "undo"), Toolbar.ControlBounds(toolbar, "redo")
 }
 
 type Snapshot struct {
+	Name string
 	// An allocating stroke owns the sheet change as well as the painted cells.
 	PrepareAllocation func(redo bool) (func(), error)
 	Layers            tilemap.Layers
@@ -47,7 +45,7 @@ func (room *Room) Snapshot() Snapshot {
 		}
 		layers.Placements = slices.Clone(room.Placements)
 	}
-	return Snapshot{Layers: layers, selection: maps.Clone(room.Selection), Revision: room.History.Position()}
+	return Snapshot{Name: room.Name, Layers: layers, selection: maps.Clone(room.Selection), Revision: room.History.Position()}
 }
 
 func (room *Room) RecordEdit() {
@@ -118,7 +116,7 @@ func (room *Room) moveHistory(redo bool, w *Editor) error {
 		}
 		return inverse, func() {
 			room.ClearSelection()
-			room.Layers, room.Selection = state.Layers, state.selection
+			room.Name, room.Layers, room.Selection = state.Name, state.Layers, state.selection
 			room.Entities.mode = ""
 			room.SelectedEntity, room.MoveEntity, room.hasInspected = "", false, false
 			room.Dirty = room.History.Dirty()

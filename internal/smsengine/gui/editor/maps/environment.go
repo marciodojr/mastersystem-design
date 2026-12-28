@@ -75,10 +75,9 @@ func (w *Editor) drawEnvironmentSection(screen *ebiten.Image, s toolBox) {
 		w.toolButtons(screen, s, r.Env.Operation, true)
 	case "properties":
 		box := s.Control(0)
-		ui.FillRect(screen, box, theme.Accent)
-		drawSolid(screen, image.Rect(6, 6, 38, 38).Add(box.Min), "high")
-		box.Min.X += 44
-		w.toolLabel(screen, box, 12, s.Controls[0].Label)
+		theme.DrawToolbarButton(screen, w.Face.Source, box, ui.IconOnly, s.Controls[0].Label, ui.ButtonSelected, func(x, y float32, _ color.Color) {
+			drawSolid(screen, image.Rect(-12, -12, 12, 12).Add(image.Pt(int(x), int(y))), "high")
+		})
 	case "brush_settings":
 		w.toolButtons(screen, s, r.Env.Shape, true)
 	case "overlay":

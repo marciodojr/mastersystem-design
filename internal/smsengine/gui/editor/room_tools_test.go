@@ -258,7 +258,7 @@ func TestPaintingAndSelectionTargetsAreIndependent(t *testing.T) {
 			t.Fatal("artwork buttons changed the active tool or affected layers")
 		}
 	}
-	click(mapToolPoint(t, w.Map.Layout(), mapeditor.PaintTiles))
+	click(mapToolPoint(t, w.Map.Layout(), mapeditor.SelectCells))
 	if r.Tool != mapeditor.PaintScenery || r.Dirty {
 		t.Fatal("Select changed the painting target or authored map")
 	}
@@ -284,10 +284,15 @@ func TestVisualBrushCollapse(t *testing.T) {
 		}
 		for _, box := range []image.Rectangle{
 			closed.PickerPanel, closed.Picker, closed.Filter, closed.Search, closed.PickerOption(0),
-			closed.TransformButton(0), closed.PaintTarget(0), closed.PaintTarget(1), closed.PriorityButton(0), closed.PlacementColors().Trigger(), closed.PaletteShortcut(),
+			closed.PlacementColors().Trigger(), closed.PaletteShortcut(),
 		} {
 			if !box.Empty() {
 				t.Fatalf("collapsed brush retained a hit area %v at %v", box, size)
+			}
+		}
+		for _, box := range []image.Rectangle{closed.TransformButton(0), closed.PaintTarget(0), closed.PaintTarget(1), closed.PriorityButton(0)} {
+			if box.Empty() || !box.In(closed.Toolbar.Bounds) {
+				t.Fatal("collapsing Brush hid a toolbar action")
 			}
 		}
 		click(closed)
@@ -534,7 +539,7 @@ func TestMapDragCopiedBlockWithinSelection(t *testing.T) {
 	}
 }
 
-func TestBrushIconsStayWithGroupPreview(t *testing.T) {
+func TestBrushIconsOnMapToolbar(t *testing.T) {
 	w := openGraphicsFixture(t, "grimoires")
 	w.selectTab(shell.MapTab)
 	r := &w.Map.Room
@@ -557,12 +562,12 @@ func TestBrushIconsStayWithGroupPreview(t *testing.T) {
 		for i := range mapeditor.Inspector.BrushControls {
 			transforms = append(transforms, l.TransformButton(i))
 		}
-		if choices[0].Min.Y < art.Max.Y || transforms[0].Min.Y-choices[0].Max.Y != ui.ToolbarButtonGap || transforms[0].Max.Y > l.Filter.Min.Y {
+		if choices[0].Min.Y != transforms[0].Min.Y || transforms[0].Min.X <= choices[3].Max.X || choices[0].Min.X <= mapeditor.Toolbar.ControlBounds(l.Toolbar, "selection").Max.X {
 			t.Fatal("brush rows overlap")
 		}
 		for _, row := range [][]image.Rectangle{choices, transforms} {
 			for i, b := range row {
-				if b.Size() != ui.IconOnly.Size() || !b.In(l.BrushSection) || !b.In(l.Clip) || b.Min.Y != row[0].Min.Y || i > 0 && b.Min.X-row[i-1].Max.X != ui.ToolbarButtonGap {
+				if b.Size() != ui.IconOnly.Size() || !b.In(l.Toolbar.Bounds) || b.Min.Y != row[0].Min.Y || i > 0 && b.Min.X-row[i-1].Max.X < ui.ToolbarButtonGap {
 					t.Fatalf("%v: nonstandard toolbar control %v in %v", size, b, row)
 				}
 			}

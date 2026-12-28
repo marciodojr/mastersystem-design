@@ -18,6 +18,7 @@ type regionState struct {
 }
 
 type regionData struct {
+	targets        targets
 	Bounds         image.Rectangle
 	cells          map[image.Point]regionCell
 	placements     []tilemap.Placement
@@ -45,7 +46,7 @@ func (r *Room) regionBounds() image.Rectangle {
 }
 
 func (r *Room) CaptureRegion() regionData {
-	data := regionData{Bounds: r.regionBounds(), cells: make(map[image.Point]regionCell), scenery: r.SelectionScenery}
+	data := regionData{targets: r.targets(), Bounds: r.regionBounds(), cells: make(map[image.Point]regionCell), scenery: r.SelectionScenery}
 	for p := range r.Selection {
 		if !r.included(p) {
 			continue
@@ -66,6 +67,14 @@ func (r *Room) CaptureRegion() regionData {
 				data.placements = append(data.placements, entry)
 			}
 		}
+	}
+	if r.Region.NoVisual && len(data.placements) == 0 {
+		for _, c := range data.cells {
+			if c.environment != 0 {
+				return data
+			}
+		}
+		return regionData{}
 	}
 	return data
 }
@@ -168,6 +177,9 @@ func (r *Room) MoveSelectedTiles(delta image.Point) error {
 }
 
 func (r *Room) PasteRegion(at image.Point) error {
+	if reason := r.pasteProblem(); reason != "" {
+		return fmt.Errorf("%s", reason)
+	}
 	data := &r.Region.Clipboard
 	if err := r.Transfer(*data, at.Sub(data.Bounds.Min), false, tilemap.Identity); err != nil {
 		return err
@@ -194,13 +206,19 @@ func (w *Editor) RegionAction(section, id string) {
 			state.Pending = false
 		}
 	case "tile_transforms":
-		state.geometry = id == "geometry"
+		state.geometry = state.NoVisual || id == "geometry"
 	case "layers":
+		if id == [...]string{"visual", "environment", "entities"}[r.activeTool().Layer()] {
+			return
+		}
 		r.CancelSelectionMove()
 		switch id {
 		case "visual":
 			r.Region.Attributes = [2]string{}
 			state.NoVisual = !state.NoVisual
+			if state.NoVisual {
+				state.geometry = true
+			}
 		case "environment":
 			state.Environment = !state.Environment
 		case "entities":
@@ -208,6 +226,10 @@ func (w *Editor) RegionAction(section, id string) {
 		}
 	case "clipboard":
 		if id == "paste" {
+			if reason := r.pasteProblem(); reason != "" {
+				w.Warn(fmt.Errorf("%s", reason))
+				return
+			}
 			data := &state.Clipboard
 			if data.Bounds.Empty() {
 				return

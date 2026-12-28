@@ -40,10 +40,10 @@ func TestEditorNavigation(t *testing.T) {
 	if w.actors.GraphicPicker.Open || !w.Map.Room.RevealPicker {
 		t.Fatal("picker focus did not transfer")
 	}
-	w.Map.Rooms.Open = true
+	w.Map.Rooms.Browser.Field.Focus("forest")
 	w.Map.Room.SearchField.Focus("wall")
 	w.selectTab(shell.LogTab)
-	if w.Map.Rooms.Open || w.Map.Room.SearchField.Focused() {
+	if w.Map.Rooms.Browser.Field.Focused() || w.Map.Room.SearchField.Focused() {
 		t.Fatal("Map retained input")
 	}
 	w.Logs.LogFilterOpen = true

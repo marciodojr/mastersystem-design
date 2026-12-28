@@ -31,6 +31,8 @@ The [devkitSMS inventory](https://github.com/sverx/devkitSMS/blob/master/LICENSE
 
 For a single-room project, continue to use the top-level map and assets as before. To opt into multiple rooms, keep the primary map in place and set its top-level `roomId`, for example `"village"`. Add a `rooms` array. Each additional entry has a unique `id`, a 24-row by 32-column `tilemap`, and optional `scenery`, `environment` and `placements` using the primary map’s formats. Each additional room can have its own spawn. IDs are case-sensitive, cannot be blank and must have no leading or trailing whitespace.
 
+The editor can store an optional display name in the primary map’s `roomName` and each additional room’s `name`. Without a name, cards use the room ID or `main` for a legacy unnamed map. Renaming changes only the display name. Bindings, export order and binary data still use the original IDs. Open tabs, searches and camera positions stay in the editor session.
+
 Give **each** named room, including the primary one, exactly one asset of each type below in the top-level `assets` array. The `room` field matches the ID. For example, the forest’s three entries could be
 
 ```json
