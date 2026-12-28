@@ -1,0 +1,40 @@
+{
+  "version": 2,
+  "effects": [
+    {
+      "name": "Space Confirm",
+      "steps": [
+        {
+          "frames": 4,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 381,
+              "attenuation": 6
+            }
+          ]
+        },
+        {
+          "frames": 7,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 254,
+              "attenuation": 7
+            }
+          ]
+        },
+        {
+          "frames": 1,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 254,
+              "attenuation": 15
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

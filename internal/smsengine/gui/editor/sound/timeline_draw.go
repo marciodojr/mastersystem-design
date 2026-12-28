@@ -13,10 +13,14 @@ import (
 )
 
 func (e *editor) drawTimeline(screen *ebiten.Image, l soundLayout) {
+	if e.pianoRoll {
+		e.drawPianoRoll(screen,l)
+		return
+	}
 	a := e.axis(l)
 	ss := e.sequence()
 	p := l.panel
-	p.Header.Max.X -= 85
+	p.Header.Max.X -= 191
 	title := fmt.Sprintf("%s   /   %d steps   ·   %d fr   ·   %.1f ms", e.displayEffect().Name, len(ss), a.total, sound.PreviewMilliseconds(a.total))
 	v := buttonTheme.DrawCanvas(screen, e.face, p, title, "")
 	selectable := a.area
@@ -26,6 +30,7 @@ func (e *editor) drawTimeline(screen *ebiten.Image, l soundLayout) {
 	if e.activeTimeline().drag != nil {
 		ui.CaptureCursor(ebiten.CursorShapeEWResize)
 	}
+	e.drawRollToggle(screen,l)
 	e.moveButton(screen, l.page(0), soundLabels["previous"], e.stepIndex() > 0)
 	e.moveButton(screen, l.page(1), soundLabels["next"], e.stepIndex()+1 < len(ss))
 	left, top := a.area.Min.X, a.area.Min.Y

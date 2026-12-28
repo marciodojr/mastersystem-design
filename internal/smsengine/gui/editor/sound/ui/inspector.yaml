@@ -29,3 +29,5 @@ labels:
   seed: Seed
   previous: "<"
   next: ">"
+  piano_roll: Piano Roll
+  psg_timeline: PSG Timeline

@@ -277,7 +277,7 @@ Use `smsengine` to build, edit, and test a Go ROM. The [build instructions](#bui
 |---|---|---|
 | `smsengine rom build` | Builds a `.sms` ROM from Go source and the asset configuration. | For command-line builds |
 | [Tiles](guides/smstile.md) in `smsengine project open <folder>` | Edits patterns and their default color slots. | To create or edit graphics |
-| [Sound](guides/smssound.md) in `smsengine project open <folder>` | Edits and previews project PSG effects. | To create or edit audio |
+| [Sound](guides/smssound.md) in `smsengine project open <folder>` | Edits and previews project PSG effects, including a read-only Piano Roll. | To create or edit audio |
 | [`smsengine-cli tilesets`](guides/import-tile-sets.md) | Previews PNG or WebP artwork, creates editable Tile Sets and places blocks in Map. | To review and apply artwork from the command line |
 | `smsengine-cli tilesets generate` and `smsengine-cli sounds generate` | Generate terrain and audio batches. | To review candidates |
 | `smsengine-cli palettes generate` | Prints a terrain palette as JSON. | To review 16 ordered colors |
