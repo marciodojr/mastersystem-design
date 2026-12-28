@@ -3,6 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Project maps · SMS Engine design review</title>
+<link rel="stylesheet" href="selection.css">
 <style>
   :root { color-scheme: dark; font: 15px/1.45 system-ui, sans-serif; background: #0c1119; color: #e8eff6 }
   body { max-width: 1160px; margin: 16px auto; padding: 0 14px }
@@ -74,9 +75,54 @@
     </div>
   </nav>
 </header>
-<p id="help">Switch maps using the tabs above the canvas. Hover over <strong>Shoal</strong>, close it with <strong>×</strong>, then reopen it from <strong>Project maps</strong>.</p>
+<p id="help">Choose <strong>Env.</strong> on the left. Click the <strong>dashed square</strong> beside Grid or press <strong>Shift+M</strong>. Drag across the water, then try <strong>Entities</strong>.</p>
 <figure>
   <img id="screen" src="images/shoal-1160.png" alt="Proposed Map workspace with Shoal active">
+  <div id="tools" hidden>
+    <button id="toggle" aria-keyshortcuts="Shift+M"></button>
+    <div id="rail" role="group" aria-label="Map layer">
+      <button aria-label="Visual" title="Visual"></button>
+      <button aria-label="Environment" title="Environment"></button>
+      <button aria-label="Entities" title="Entities"></button>
+    </div>
+    <canvas id="cells" width="512" height="384" aria-label="Select a map cell or drag a rectangle"></canvas>
+    <div id="tool-status"></div>
+    <div id="inspector">
+      <div id="selection" hidden>
+        <section>
+          <h2 id="scope"></h2>
+          <output id="summary"></output>
+          <div class="choices">
+            <button id="cell">Cell</button>
+            <button id="box">Box</button>
+            <button id="all">All</button>
+            <button id="clear">Clear</button>
+          </div>
+        </section>
+        <section>
+          <h2>Affected layers</h2>
+          <div class="choices" id="layers">
+            <button>Visual</button>
+            <button>Environment</button>
+            <button>Entities</button>
+          </div>
+        </section>
+        <section>
+          <h2>Clipboard</h2>
+          <div class="choices" title="Editing is unavailable in the preview">
+            <button disabled>Cut</button><button disabled>Copy</button>
+            <button disabled>Paste</button><button disabled>Duplicate</button><button disabled>Delete</button>
+          </div>
+        </section>
+        <section>
+          <h2>Transforms</h2>
+          <div class="choices" title="Editing is unavailable in the preview">
+            <button disabled id="tiles">Tiles in place</button><button disabled>Region</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
   <div id="tabs" role="group" aria-label="Open maps" hidden></div>
   <div id="cards" role="group" aria-label="Project maps">
     <button aria-label="Cinder, main, primary"></button>
@@ -85,7 +131,8 @@
   </div>
 </figure>
 <p id="status" aria-live="polite"></p>
-<p class="note">This preview switches between captured views. The comparison controls, map cards and tabs respond. It cannot edit or save projects.</p>
+<p class="note">Try the layers, Select, map tabs and cards. Close Shoal with × and reopen it from its card. This preview uses sample data and cannot edit or save projects.</p>
+<script src="selection.js"></script>
 <script>
   const figure = document.querySelector("figure");
   const screenImage = document.querySelector("#screen");
@@ -182,6 +229,7 @@
     figure.style.width = width + "px";
     figure.style.setProperty("--width", width);
     drawTabs(true);
+    updateTools(proposed, width, active, tabs.hidden);
     screenImage.width = width;
     screenImage.height = height;
     const folder = proposed && opened.length === 1 ? "images/single/" : "images/";
