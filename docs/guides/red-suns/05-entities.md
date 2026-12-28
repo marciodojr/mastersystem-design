@@ -131,7 +131,7 @@ If you get a white square, you ran the Lesson 3 probe. Include **-entities** and
 
 ![Emulator and Build & Play open the Earth scene. Button 1 or Z sends the ship into the wormhole. On Cinder the same button flashes the two empty cargo outlines.](images/05-entities/build.gif)
 
-*The recording uses the restored route. Both versions start with an empty hold. The game is silent until the sound lesson.*
+*The recording uses the restored route. Both versions start with an empty hold. This copy stays silent. [Lesson 6](06-sounds.md) adds the five sound effects to a new copy.*
 
 ## Escape from Cinder
 
@@ -214,4 +214,4 @@ echo "$entities"
 
 Check for **three cards** and **three placements per card**. To play, close the window and [make a playable copy](#make-a-playable-copy). Keep **entities** for Lesson 6, where the ration, oxygen, last light, alien contact and launch each get their own sound.
 
-[Course](README.md) · [4. Sprites and animations](04-sprites-and-animations.md) · [Map controls](../smsengine-workspace.md#work-with-map-layers) · [Next lesson plan · Sounds](../../roadmaps/v1.24.0.md#160-sounds)
+[Course](README.md) · [4. Sprites and animations](04-sprites-and-animations.md) · [Map controls](../smsengine-workspace.md#work-with-map-layers) · [6. Sounds](06-sounds.md)

@@ -17,10 +17,10 @@ import (
 func TestMapFlight(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "flight")
 	source := filepath.Join("..", "checkpoints", "03-maps.json")
-	if err := prepare(source, dir, false); err != nil {
+	if err := prepare(source, dir, terrain); err != nil {
 		t.Fatal(err)
 	}
-	if err := prepare(source, dir, false); !os.IsExist(err) {
+	if err := prepare(source, dir, terrain); !os.IsExist(err) {
 		t.Fatalf("existing project was not protected: %v", err)
 	}
 	manifest := filepath.Join(dir, "smsengine.json")

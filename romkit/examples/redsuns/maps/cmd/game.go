@@ -59,7 +59,7 @@ func land() {
 	food = false
 	air = false
 	startPatrols()
-	sms.WaitVBlank()
+	nextFrame()
 	if planet == cinder {
 		sms.StageTilemap(Room1Tilemap)
 	} else if planet == shoal {
@@ -67,12 +67,12 @@ func land() {
 	} else {
 		sms.StageTilemap(Room3Tilemap)
 	}
-	sms.WaitVBlank()
+	nextFrame()
 	sms.UploadPalette(Sky)
 	sms.UploadSpritePalette(Gear)
 	sms.SetSprite(foodSlot, worldX(foodCell), worldY(foodCell), foodTile)
 	sms.SetSprite(airSlot, worldX(airCell), worldY(airCell), airTile)
-	sms.WaitVBlank()
+	nextFrame()
 	drawActors()
 	if planet == cinder {
 		sms.SetSpriteCount(7)
@@ -188,10 +188,12 @@ func contact(left, top uint8) bool {
 func collect() {
 	if playerCell == foodCell && !food {
 		food = true
+		rationSound()
 		sms.SetSprite(foodSlot, 17*tileSize, 16, foodTile)
 	}
 	if playerCell == airCell && !air {
 		air = true
+		oxygenSound()
 		sms.SetSprite(airSlot, 19*tileSize, 16, airTile)
 	}
 }
@@ -229,15 +231,17 @@ func attempt() uint16 {
 		down := sms.Button1Pressed()
 		press := down && !held
 		held = down
-		sms.WaitVBlank()
+		nextFrame()
 		drawActors()
 		if contact(ax, ay) || planet != cinder && contact(bx, by) {
+			contactSound()
 			return caught
 		}
 
 		if elapsed == interval {
 			elapsed = 0
 			lamps--
+			lightSound(lamps)
 			sms.SetBackgroundTile(2, 9+lamps, spent)
 			if lamps == 0 {
 				return tooLate
@@ -285,13 +289,13 @@ func visit(destination uint16) {
 	for {
 		land()
 		result := attempt()
-		sms.WaitVBlank()
+		nextFrame()
 		if result == escaped {
 			escape(planet)
 			return
 		}
 		message(1, result)
-		sms.WaitVBlank()
+		nextFrame()
 		message(2, retry)
 		press()
 	}

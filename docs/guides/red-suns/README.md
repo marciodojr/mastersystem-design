@@ -2,7 +2,7 @@
 
 A wormhole has dropped your rocket into a galaxy with two dying red suns. On Cinder the next blast is about thirty seconds away. Can you get back to the hatch with a ration and an oxygen cylinder?
 
-[Lesson 1 · Palettes](01-palettes.md) · [Lesson 2 · Tiles](02-tiles.md) · [Lesson 3 · Maps](03-maps.md) · [Lesson 4 · Sprites and animations](04-sprites-and-animations.md) · [Lesson 5 · Entities](05-entities.md) · [Play Cinder](#escape-from-cinder) · [Try a first edit](#recolor-four-tiles) · [Project files](../../../romkit/examples/redsuns/README.md) · [Course roadmap](../../roadmaps/v1.24.0.md)
+[Lesson 1 · Palettes](01-palettes.md) · [Lesson 2 · Tiles](02-tiles.md) · [Lesson 3 · Maps](03-maps.md) · [Lesson 4 · Sprites and animations](04-sprites-and-animations.md) · [Lesson 5 · Entities](05-entities.md) · [Lesson 6 · Sounds](06-sounds.md) · [Play Cinder](#escape-from-cinder) · [Try a first edit](#recolor-four-tiles) · [Project files](../../../romkit/examples/redsuns/README.md) · [Course roadmap](../../roadmaps/v1.24.0.md)
 
 [Set up your copies](#set-up-your-own-copies) once. Start with the first lesson, try the silent Cinder prototype or [play all three planets](../../../romkit/examples/redsuns/README.md#escape-all-three-planets). The optional tile exercise at the end changes the sample strip, so use a separate copy for it.
 
@@ -15,7 +15,7 @@ A wormhole has dropped your rocket into a galaxy with two dying red suns. On Cin
 | 3 · [Maps](03-maps.md) | [Three planet layouts](03-terrain.md), two bridges and a [playable route test](03-maps.md#fly-your-maps) | [Lesson 2 checkpoint](02-tiles.md#recover-the-finished-sheets) · [Recover the finished maps](03-maps.md#recover-the-finished-maps) |
 | 4 · [Sprites and animations](04-sprites-and-animations.md) | Eight poses, two walking directions and a patrol loop | [Lesson 3 checkpoint](03-maps.md#recover-the-finished-maps) · [Recover the finished poses](04-sprites-and-animations.md#recover-the-finished-poses) |
 | 5 · [Entities](05-entities.md) | Three reusable definitions, nine placements and a playable escape from all three planets | [Lesson 4 checkpoint](04-sprites-and-animations.md#recover-the-finished-poses) · [Recover the finished entities](05-entities.md#recover-the-finished-entities) |
-| 6 · Sounds | Pickup, warning, contact and launch effects | [Lesson plan](../../roadmaps/v1.24.0.md#160-sounds) |
+| 6 · [Sounds](06-sounds.md) | [Five effects to hear](audio/06-sounds/effects.wav), private publications and a game with sound | [Lesson 5 checkpoint](05-entities.md#recover-the-finished-entities) · [Recover the finished sounds](06-sounds.md#recover-the-finished-sounds) |
 
 ## Set up your own copies
 

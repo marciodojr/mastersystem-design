@@ -1,4 +1,4 @@
-// Command maps makes a playable copy with the Lesson 3 probe or Lesson 5 crew.
+// Command maps makes a playable copy for Lessons 3, 5 and 6.
 package main
 
 import (
@@ -18,20 +18,35 @@ import (
 //go:embed cmd/*.go
 var flight embed.FS
 
+type flightMode int
+
+const (
+	terrain flightMode = iota
+	entities
+	sounds
+)
+
 func main() {
 	withCrew := flag.Bool("entities", false, "play with the Lesson 5 definitions and placements")
+	withSound := flag.Bool("sounds", false, "play with the Lesson 5 crew and Lesson 6 sounds")
 	flag.Parse()
 	if flag.NArg() != 2 {
-		fmt.Fprintln(os.Stderr, "usage: maps [-entities] path/to/smsengine.json new-folder")
+		fmt.Fprintln(os.Stderr, "usage: maps [-entities] [-sounds] path/to/smsengine.json new-folder")
 		os.Exit(2)
 	}
-	if err := prepare(flag.Arg(0), flag.Arg(1), *withCrew); err != nil {
+	mode := terrain
+	if *withSound {
+		mode = sounds
+	} else if *withCrew {
+		mode = entities
+	}
+	if err := prepare(flag.Arg(0), flag.Arg(1), mode); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
 }
 
-func prepare(source, dest string, withCrew bool) error {
+func prepare(source, dest string, mode flightMode) error {
 	m, err := rombuild.ReadProject(source)
 	if err != nil {
 		return err
@@ -79,13 +94,21 @@ func prepare(source, dest string, withCrew bool) error {
 	}
 	m.Name = "Escape the Red Suns · Map flight"
 	m.Sources = []string{"cmd/flight.go", "cmd/main.go"}
-	if withCrew {
+	if mode != terrain {
 		if err := checkCrew(m); err != nil {
 			return err
 		}
 		m.Name = "Escape the Red Suns"
 		m.Assets = append(m.Assets, rombuild.Asset{Name: "Crew", Type: "actorlib", Path: "build/assets/actorlib.bin"})
 		m.Sources = []string{"cmd/flight.go", "cmd/game.go", "cmd/crew.go"}
+	}
+	if mode == sounds {
+		if err := bindSounds(&m); err != nil {
+			return err
+		}
+		m.Sources = append(m.Sources, "cmd/sound.go")
+	} else {
+		m.Sources = append(m.Sources, "cmd/quiet.go")
 	}
 	if err := m.ValidateWorkspace(); err != nil {
 		return err
@@ -111,8 +134,11 @@ func prepare(source, dest string, withCrew bool) error {
 		}
 		// The repository keeps both entry points together for Go tooling.
 		// A playable copy has only one, so it needs only the smsrom tag.
-		source = bytes.Replace(source, []byte("//go:build smsrom && probe\n"), []byte("//go:build smsrom\n"), 1)
-		source = bytes.Replace(source, []byte("//go:build smsrom && !probe\n"), []byte("//go:build smsrom\n"), 1)
+		_, body, ok := bytes.Cut(source, []byte("\n"))
+		if !ok || !bytes.HasPrefix(source, []byte("//go:build smsrom")) {
+			return fmt.Errorf("%s needs the smsrom build constraint", name)
+		}
+		source = append([]byte("//go:build smsrom\n"), body...)
 		if err := os.WriteFile(filepath.Join(dest, name), source, 0644); err != nil {
 			return err
 		}

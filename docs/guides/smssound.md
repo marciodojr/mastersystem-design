@@ -11,6 +11,8 @@ Uncomment the setting if the editor hits the documented Wayland startup crash. [
 
 ![Sound editor showing the pickup chime steps and PSG channel controls](../images/sound-workspace.png)
 
+Try [Hear the last light](red-suns/06-sounds.md) for a complete example with two pickups, a warning, alien contact and rocket launch. [Listen to the five effects](red-suns/audio/06-sounds/effects.wav).
+
 ## Edit a multi-effect project
 
 Choose **Editor** in the left rail. Select a card in the bottom browser to switch effects. Scroll the row with the mouse wheel or the end arrows. Click **Rename** and press **Enter** to apply the new name, or press **Escape** to keep the old one. Names are unique and can use up to 24 letters, digits, spaces, hyphens, or underscores. **Add effect** creates a separate sequence. **Move left** and **Move right** change the order, and **Remove effect** opens a confirmation dialog.

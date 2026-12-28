@@ -37,23 +37,23 @@ func index(col, row uint8) uint16 {
 
 func wait(frames uint8) {
 	for frames != 0 {
-		sms.WaitVBlank()
+		nextFrame()
 		frames--
 	}
 }
 
 func press() {
 	for sms.Button1Pressed() {
-		sms.WaitVBlank()
+		nextFrame()
 	}
 	for !sms.Button1Pressed() {
-		sms.WaitVBlank()
+		nextFrame()
 	}
 }
 
 func stamp(first uint16, x, y, width, height uint8) {
 	for row := uint8(0); row < height; row++ {
-		sms.WaitVBlank()
+		nextFrame()
 		for col := uint8(0); col < width; col++ {
 			sms.SetBackgroundTile(y+row, x+col, first+uint16(col))
 		}
@@ -63,7 +63,7 @@ func stamp(first uint16, x, y, width, height uint8) {
 
 // The three hull rows and the central flame move together.
 func ship(y uint8) {
-	sms.WaitVBlank()
+	nextFrame()
 	for col := uint8(0); col < 3; col++ {
 		x := 116 + pixel(col)
 		sms.SetSprite(col, x, y, rocket+col)
@@ -76,7 +76,7 @@ func ship(y uint8) {
 
 func space() {
 	sms.FillScreen(0)
-	sms.WaitVBlank()
+	nextFrame()
 	sms.UploadPalette(Sky)
 	sms.UploadSpritePalette(Gear)
 	// Flecks of Dust show through the transparent edges of the ship.
@@ -96,7 +96,7 @@ func departure() {
 	stamp(start, 12, 22, 8, 1)
 	ship(96)
 	press()
-	sms.WaitVBlank()
+	nextFrame()
 	for x := uint8(12); x < 20; x++ {
 		sms.SetBackgroundTile(22, x, 0)
 	}
@@ -104,7 +104,7 @@ func departure() {
 	for y := uint8(96); y > 24; y-- {
 		ship(y)
 	}
-	sms.WaitVBlank()
+	nextFrame()
 	sms.SetSpriteCount(0)
 	wait(24)
 }
@@ -113,6 +113,7 @@ func escape(planet uint16) {
 	space()
 	stamp(suns, 12, 1, 8, 4)
 	stamp(planet, 15, 17, 2, 2)
+	launchSound()
 	for y := uint8(100); y > 52; y-- {
 		ship(y)
 	}

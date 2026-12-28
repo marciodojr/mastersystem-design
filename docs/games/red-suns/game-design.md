@@ -2,7 +2,7 @@
 
 [SMS Engine tutorial roadmap](../../roadmaps/v1.24.0.md) · [All roadmaps](../../roadmap.md)
 
-**Game design for v1.24.0.** [Lesson 5](../../guides/red-suns/05-entities.md) takes the astronaut from Earth through all three planets and back. [Play the silent game](../../../romkit/examples/redsuns/README.md#escape-all-three-planets) or follow the [course](../../guides/red-suns/README.md) to build it. Lesson 6 adds sounds.
+**Game design for v1.24.0.** [Lesson 5](../../guides/red-suns/05-entities.md) takes the astronaut from Earth through all three planets and back. [Lesson 6](../../guides/red-suns/06-sounds.md) adds the five sound effects. [Play the game](../../../romkit/examples/redsuns/README.md#escape-all-three-planets) or follow the [course](../../guides/red-suns/README.md) to build it.
 
 An astronaut leaves Earth in a rocket. A wormhole throws him into another galaxy, where two red suns orbit each other. Both are about to explode. The rocket has enough range for one short hop at a time, and every world he can reach is the next one the blast will destroy.
 
@@ -97,7 +97,7 @@ At eight frames per cell these routes take 496, 576 and 592 frames of walking. I
 | Maps | Reuse the same rocket group on each planet. Paint the ground and landmarks first, then mark the backdrop, rocket and obstacles solid. The route through each gap or bridge must remain clear. |
 | Sprites and animations | Build each 16 × 16 pose from four tiles at (−4,−8), (4,−8), (−4,0) and (4,0) relative to the boot cell. Mirror each full stride for **Walk left** so the cyan visor leads and the orange pack trails. Alternate strides once per cell. Animate the alien's two poses and keep the supplies recognizable when still. |
 | Entities | Use one player spawn and two distinct pickups per room. Use an 8 × 8 hitbox at (0,0) for the boots and for each single-tile supply. A pickup on one planet leaves its counterpart on the next planet available. |
-| Sounds | Give food a short crunch and oxygen a hiss. Use a pulsing alarm for the last light, a low thud for alien contact and a rising roar for liftoff. Pair each sound with a visible change so the game works muted. |
+| Sounds | Give food a short crunch and oxygen a hiss. Use a pulsing alarm for the last light, a low thud for alien contact and a rising roar for liftoff. Each [one-shot](../../../romkit/examples/redsuns/maps/cmd/sound.go) accompanies a visible change so the game works muted. |
 
 ### Where the game rules live
 

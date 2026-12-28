@@ -18,7 +18,7 @@ const checkpoint = "../checkpoints/05-entities.json"
 
 func TestCrewRequirements(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "play")
-	if err := prepare("../checkpoints/04-sprites-and-animations.json", dir, true); err == nil {
+	if err := prepare("../checkpoints/04-sprites-and-animations.json", dir, entities); err == nil {
 		t.Fatal("started without placements")
 	}
 	if _, err := os.Stat(dir); !os.IsNotExist(err) {
@@ -44,10 +44,10 @@ func TestCrewRequirements(t *testing.T) {
 	}
 }
 
-func buildCrew(t *testing.T, source string) ([]byte, rombuild.Manifest) {
+func buildCrew(t *testing.T, source string, mode flightMode) ([]byte, rombuild.Manifest) {
 	t.Helper()
 	dir := filepath.Join(t.TempDir(), "play")
-	if err := prepare(source, dir, true); err != nil {
+	if err := prepare(source, dir, mode); err != nil {
 		t.Fatal(err)
 	}
 	path := filepath.Join(dir, "smsengine.json")
@@ -63,9 +63,11 @@ func buildCrew(t *testing.T, source string) ([]byte, rombuild.Manifest) {
 	if err != nil || !bytes.Equal(got, decl) {
 		t.Fatal("incorrect declarations", err)
 	}
-	checkedIn, err := flight.ReadFile("cmd/manifest_assets.go")
-	if err != nil || !bytes.Equal(checkedIn, decl) {
-		t.Fatal("regenerate cmd/manifest_assets.go from the playable Lesson 5 project")
+	if mode == sounds {
+		checkedIn, err := flight.ReadFile("cmd/manifest_assets.go")
+		if err != nil || !bytes.Equal(checkedIn, decl) {
+			t.Fatal("regenerate cmd/manifest_assets.go from the playable Lesson 6 project")
+		}
 	}
 	out := filepath.Join(dir, "game.sms")
 	usage, err := rombuild.BuildWithUsage(path, out)
@@ -83,7 +85,7 @@ func buildCrew(t *testing.T, source string) ([]byte, rombuild.Manifest) {
 // Compare every pixel of a visible prompt with its named World group.
 // Walk lengths are in map cells. All other input lengths are in frames.
 func TestEntityFlight(t *testing.T) {
-	rom, m := buildCrew(t, checkpoint)
+	rom, m := buildCrew(t, checkpoint, entities)
 	g, pal, err := m.Graphics()
 	if err != nil {
 		t.Fatal(err)
@@ -106,7 +108,11 @@ func TestEntityFlight(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
-		machine.DrainAudio()
+		for _, sample := range machine.DrainAudio().Samples {
+			if sample != 0 {
+				t.Fatal("unexpected sound in the Lesson 5 game")
+			}
+		}
 	}
 	check := func(name string, x, y int) {
 		t.Helper()
@@ -164,7 +170,7 @@ func TestEntityFlight(t *testing.T) {
 		if err := os.WriteFile(file, data, 0644); err != nil {
 			t.Fatal(err)
 		}
-		image, _ := buildCrew(t, file)
+		image, _ := buildCrew(t, file, entities)
 		return image
 	}
 	moved := edit(func(p *rombuild.Manifest) { p.Placements[1].Column = 10 })

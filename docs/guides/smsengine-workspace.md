@@ -20,6 +20,8 @@ To start fresh, run `smsengine project open path/to/new-folder`. Pass `.` explic
 
 If you have an older project with separate editor files, use a migrated example as the configuration template and move your sources under `cmd/` or `internal/`. Copy the editable tile and sound data into the matching fields of `smsengine.json`. The engine leaves legacy files in place. [Configuration format](smsengine-workspace.md#project-configuration)
 
+Follow [Hear the last light](red-suns/06-sounds.md) to create five effects in Sound, inspect a silent gap in Piano Roll, publish to a private library and connect each sound to a game event.
+
 ## Paint one tree in two seasons
 
 Use the [two starter projects](../../internal/romkit/rombuild/testdata/trees/) to share a tree through a private library. The source tree uses index 1 for the trunk and 2 for leaves. The scene starts with a blank map and two named palettes. Both projects use version 3. For older projects, [convert a copy first](../rom-development/14-kit-tooling-and-asset-contracts.md#convert-a-version-2-project).
