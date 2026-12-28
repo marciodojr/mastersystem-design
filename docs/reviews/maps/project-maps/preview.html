@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project maps · SMS Engine design review</title>
+<style>
+  :root { color-scheme: dark; font: 15px/1.45 system-ui, sans-serif; background: #0c1119; color: #e8eff6 }
+  body { max-width: 1160px; margin: 16px auto; padding: 0 14px }
+  header, nav, .group { display: flex; gap: 12px; flex-wrap: wrap; align-items: center }
+  header { justify-content: space-between }
+  h1 { font-size: 20px; margin: 0 }
+  .group { gap: 2px; padding: 3px; border: 1px solid #37465a; border-radius: 6px }
+  button { border: none; color: #becfe3; background: transparent; border-radius: 3px; font: inherit; font-size: 14px; padding: 5px 11px; cursor: pointer }
+  nav button[aria-pressed=true] { background: #315f7e; color: white }
+  button:is(:hover, :focus-visible) { outline: 2px solid #8ad0ff; outline-offset: -2px }
+  p { margin: 12px 0; color: #b4c5d9 }
+  strong { color: #f0f5fa }
+  figure { position: relative; margin: 0 auto; max-width: 100%; outline: 1px solid #37465a }
+  img { width: 100%; height: auto; display: block }
+  #cards button { position: absolute; padding: 0; border-radius: 0 }
+  #cards button:hover { background: #8ad0ff14 }
+  .note { font-size: 13px; color: #96abc4 }
+</style>
+<header>
+  <h1>Project maps <span class="note"> / Design review</span></h1>
+  <nav aria-label="Compare layouts">
+    <div class="group" role="group" aria-label="Map selector">
+      <button data-layout="before">Current dropdown</button>
+      <button data-layout="cards">Proposed cards</button>
+    </div>
+    <div class="group" role="group" aria-label="Window size">
+      <button data-width="1160">1160 × 820</button>
+      <button data-width="848">848 × 620</button>
+    </div>
+  </nav>
+</header>
+<p id="help">Select <strong>Cinder</strong>, <strong>Shoal</strong> or <strong>Shard</strong> in the bottom row. Watch the asterisk stay with Shoal.</p>
+<figure>
+  <img id="screen" src="images/shoal-1160.png" alt="Proposed Map workspace with Shoal active">
+  <div id="cards" role="group" aria-label="Project maps">
+    <button aria-label="Cinder, main, primary"></button>
+    <button aria-label="Shoal, room2, unsaved"></button>
+    <button aria-label="Shard, room3"></button>
+  </div>
+</figure>
+<p id="status" aria-live="polite"></p>
+<p class="note">This preview switches between captured views. Only the comparison controls and map cards respond. It cannot edit or save projects.</p>
+<script>
+  const figure = document.querySelector("figure");
+  const screenImage = document.querySelector("#screen");
+  const cards = document.querySelector("#cards");
+  const statusText = document.querySelector("#status");
+  const help = document.querySelector("#help");
+  const instructions = help.innerHTML;
+  const names = ["Cinder", "Shoal", "Shard"];
+  let layout = "cards", width = 1160, active = 1;
+
+  function show() {
+    const proposed = layout === "cards";
+    const height = width === 1160 ? 820 : 620;
+    const stride = width === 1160 ? 185 : 200;
+    const name = names[active];
+    figure.style.width = width + "px";
+    screenImage.width = width;
+    screenImage.height = height;
+    screenImage.src = "images/" + (proposed ? name.toLowerCase() : "before") + "-" + width + ".png";
+    screenImage.alt = proposed ? name + " selected in Project maps. Shoal has an unsaved edit." :
+      "Current Map workspace with its Room menu open on the primary map.";
+    cards.hidden = !proposed;
+    help.innerHTML = proposed ? instructions : "The current Room menu shows IDs and covers part of the canvas. Switch to <strong>Proposed cards</strong> to try the new layout.";
+    statusText.textContent = !proposed ? "Current view · Cinder is open at 4× with the grid on." :
+      active === 1 ? "Shoal is active. Save map would write Shoal alone. The top Save button would save the whole project." :
+      name + " has no changes. Save map is disabled for this card. Shoal still has an unsaved edit.";
+    document.querySelectorAll("[data-layout]").forEach(b => b.setAttribute("aria-pressed", b.dataset.layout === layout));
+    document.querySelectorAll("[data-width]").forEach(b => b.setAttribute("aria-pressed", Number(b.dataset.width) === width));
+    Array.from(cards.children).forEach((b, i) => {
+      b.setAttribute("aria-pressed", i === active);
+      b.style.left = (21 + i * stride) / width * 100 + "%";
+      b.style.width = (stride - 5) / width * 100 + "%";
+      b.style.top = (height - 107) / height * 100 + "%";
+      b.style.height = 53 / height * 100 + "%";
+    });
+  }
+  document.querySelectorAll("[data-layout]").forEach(b => b.onclick = () => { layout = b.dataset.layout; show(); });
+  document.querySelectorAll("[data-width]").forEach(b => b.onclick = () => { width = Number(b.dataset.width); show(); });
+  Array.from(cards.children).forEach((b, i) => b.onclick = () => { active = i; show(); });
+  show();
+</script>
+</html>
