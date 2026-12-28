@@ -2,7 +2,7 @@
 
 [Roadmap](../roadmaps/v1.24.0.md#156-tiles) · [Lesson 2](../guides/red-suns/02-tiles.md) · [Drawing grids](../guides/red-suns/02-tile-grids.md) · [Lesson 1 checks](155-palettes.md)
 
-**Complete.** The lesson adds 272 World tiles and 20 Crew tiles to the [palette checkpoint](../guides/red-suns/checkpoints/01-palettes.json). Its [saved project](../guides/red-suns/checkpoints/02-tiles.json) keeps the sample strip, the two new sheets and the allocated Crew patterns. The starter program still displays the color strips. The next lesson connects the rooms and travel scenes.
+**Complete.** The lesson adds 272 World tiles and 20 Crew tiles to the [palette checkpoint](../../romkit/examples/redsuns/checkpoints/01-palettes.json). Its [saved project](../../romkit/examples/redsuns/checkpoints/02-tiles.json) keeps the sample strip, the two new sheets and the allocated Crew patterns. The starter program still displays the color strips. The next lesson connects the rooms and travel scenes.
 
 ## Artwork and editor checks
 
@@ -42,14 +42,14 @@ Checked decoded frames against the recorded clicks, held keys, drags and release
 
 ## Reproduce the checkpoint
 
-Built from `8008d67a` with the new [manifest](../guides/red-suns/checkpoints/02-tiles.json), SHA-256 `3128e851ff21084ec7efe325473ce87e1208211a1041ddcade7b506a63e1e909`. Run from the checkout root.
+Built from `8008d67a` with the new [manifest](../../romkit/examples/redsuns/checkpoints/02-tiles.json), SHA-256 `3128e851ff21084ec7efe325473ce87e1208211a1041ddcade7b506a63e1e909`. Run from the checkout root.
 
 ```sh
 work=$(mktemp -d)
 for copy in first second; do
   mkdir "$work/$copy"
   cp -R romkit/examples/redsuns/starter/cmd "$work/$copy/"
-  cp docs/guides/red-suns/checkpoints/02-tiles.json "$work/$copy/smsengine.json"
+  cp romkit/examples/redsuns/checkpoints/02-tiles.json "$work/$copy/smsengine.json"
   go run ./cmd/smsengine-cli rom build -o "$work/$copy.sms" "$work/$copy/smsengine.json"
 done
 cmp "$work/first.sms" "$work/second.sms"

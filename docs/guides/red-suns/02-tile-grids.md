@@ -1,6 +1,6 @@
 # Tile grids for Escape the Red Suns
 
-[Lesson 2](02-tiles.md) · [Ink chart](01-palettes.md#fill-in-both-palettes) · [Crew](#crew) · [Finished checkpoint](checkpoints/02-tiles.json)
+[Lesson 2](02-tiles.md) · [Ink chart](01-palettes.md#fill-in-both-palettes) · [Crew](#crew) · [Finished checkpoint](../../../romkit/examples/redsuns/checkpoints/02-tiles.json)
 
 ![The assembled World sheet in three sections, plus the eight poses on Crew.](images/02-tiles/sheets.svg)
 

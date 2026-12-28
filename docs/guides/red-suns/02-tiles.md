@@ -171,12 +171,12 @@ The library can store a left-facing tile as a right-facing pattern plus a flip. 
 
 ## Recover the finished sheets
 
-To start from the [completed artwork](checkpoints/02-tiles.json), run these commands after [setup](README.md#set-up-your-own-copies). Keep the printed folder name. This creates a new project and preserves previous edits.
+To start from the [completed artwork](../../../romkit/examples/redsuns/checkpoints/02-tiles.json), run these commands after [setup](README.md#set-up-your-own-copies). Keep the printed folder name. This creates a new project and preserves previous edits.
 
 ```sh
 art=$(mktemp -d "$course/tiles.XXXXXX")
 cp -R romkit/examples/redsuns/starter/cmd "$art/"
-cp docs/guides/red-suns/checkpoints/02-tiles.json "$art/smsengine.json"
+cp romkit/examples/redsuns/checkpoints/02-tiles.json "$art/smsengine.json"
 echo "$art"
 "$course/smsengine" project open --library-dir "$course/library" "$art"
 ```

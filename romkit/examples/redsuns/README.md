@@ -2,12 +2,21 @@
 
 [Set up the course and play Cinder](../../../docs/guides/red-suns/README.md) · [Game design](../../../docs/games/red-suns/game-design.md) · [Prototype checks](../../../docs/milestones/154-cinder.md)
 
-Each subfolder is a separate version 3 SMS Engine project. Open **starter** or **cinder**. The parent folder has no project manifest.
+Open **starter** or **cinder** in SMS Engine. Each is a version 3 project with its own `smsengine.json`.
 
 | Project | What it builds | Source |
 |---|---|---|
 | [starter](starter/smsengine.json) | A color test with one row of background tiles and two rows of sprites. | [Draw the swatches](starter/cmd/main.go) |
 | [cinder](cinder/smsengine.json) | A single playable landing. Find both supplies, avoid the alien and return to the hatch. | [Movement and launch](cinder/cmd/main.go) · [Read actor graphics](cinder/cmd/crew.go) |
+
+## Lesson checkpoints
+
+To resume after a lesson, copy [starter/cmd](starter/cmd/) into a fresh project folder and save the matching JSON file beside `cmd/` as `smsengine.json`. Open that folder in SMS Engine. The recovery steps below include the copy commands.
+
+| Checkpoint | What you can use | Recovery steps |
+|---|---|---|
+| [01-palettes.json](checkpoints/01-palettes.json) | Dusk and Suit assigned to the two game slots | [Resume after Palettes](../../../docs/guides/red-suns/01-palettes.md#recover-the-finished-project) |
+| [02-tiles.json](checkpoints/02-tiles.json) | Both palettes, the World and Crew sheets and all 61 groups | [Resume after Tiles](../../../docs/guides/red-suns/02-tiles.md#recover-the-finished-sheets) |
 
 ## Watch the astronaut turn
 
@@ -23,7 +32,7 @@ Press **Z** to start. Walk right, then left across the hatch. Release the arrow 
 
 On Cinder, open **Map → Entities** and move **Oxygen** to column 4, row 15. Save and rebuild. Start with **Z**, then walk down one cell. The cylinder moves into the hold and the message changes to **GET FOOD**. Put it back at (25,9) for the original route. The rocket is solid above the hatch. Use **Map → Env.** to inspect the ridge and the gap at (15,9).
 
-The prototype uses the following conventions. Preserve them while experimenting with the first checkpoint.
+Preserve these conventions when editing the Cinder prototype.
 
 - **World** contains the terrain, rocket and status text. The game draws the rocket from sheet rows 6–8 and the prompts from rows 10–21, counting from zero. Keep the pattern order when changing pixels. The liftoff starts at the original rocket location.
 - In **Crew**, keep the animation order **Walk**, **Patrol**, **Walk left**. Each loop uses two poses. **Ration** and **Cylinder** are still sprites. The prototype changes poses with distance traveled. The timeline hold values and hitbox edits are reserved for later lessons.

@@ -2,7 +2,7 @@
 
 [Roadmap](../roadmaps/v1.24.0.md#155-palettes) · [Lesson 1](../guides/red-suns/01-palettes.md) · [Practice project and Cinder](154-cinder.md)
 
-**Complete.** Starting from milestone 154, both editor-created palettes matched Cinder after reopening. Both survived a trip through a private library. Changing the imported Dusk left its source and the library copies intact. The [saved checkpoint](../guides/red-suns/checkpoints/01-palettes.json) and the workspace produced identical cartridges.
+**Complete.** Starting from milestone 154, both editor-created palettes matched Cinder after reopening. Both survived a trip through a private library. Changing the imported Dusk left its source and the library copies intact. The [saved checkpoint](../../romkit/examples/redsuns/checkpoints/01-palettes.json) and the workspace produced identical cartridges.
 
 ## Workspace replay
 
@@ -38,7 +38,7 @@ work=$(mktemp -d)
 for copy in first second; do
   mkdir "$work/$copy"
   cp -R romkit/examples/redsuns/starter/cmd "$work/$copy/"
-  cp docs/guides/red-suns/checkpoints/01-palettes.json "$work/$copy/smsengine.json"
+  cp romkit/examples/redsuns/checkpoints/01-palettes.json "$work/$copy/smsengine.json"
   go run ./cmd/smsengine-cli rom build -o "$work/$copy.sms" "$work/$copy/smsengine.json"
 done
 cmp "$work/first.sms" "$work/second.sms"

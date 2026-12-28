@@ -130,12 +130,12 @@ Open **imports** using the same library folder.
 
 ## Recover the finished project
 
-To pick up at the end of the lesson without overwriting any edits, use the [saved palette checkpoint](checkpoints/01-palettes.json) with the starter program. Run this from the same terminal after [setup](README.md#set-up-your-own-copies).
+To pick up at the end of the lesson without overwriting any edits, use the [saved palette checkpoint](../../../romkit/examples/redsuns/checkpoints/01-palettes.json) with the starter program. Run this from the same terminal after [setup](README.md#set-up-your-own-copies).
 
 ```sh
 recovered=$(mktemp -d "$course/palettes.XXXXXX")
 cp -R romkit/examples/redsuns/starter/cmd "$recovered/"
-cp docs/guides/red-suns/checkpoints/01-palettes.json "$recovered/smsengine.json"
+cp romkit/examples/redsuns/checkpoints/01-palettes.json "$recovered/smsengine.json"
 echo "$recovered"
 "$course/smsengine" project open --library-dir "$course/library" "$recovered"
 ```
