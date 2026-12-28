@@ -4,7 +4,7 @@
 
 Look at the bright red bands on Cinder’s two suns. Every pixel in those bands points to the same ink, **A**. Change what A means and both suns change together. By the end of this lesson you’ll have two palettes you can use in the game, publish to a private library and try in another project.
 
-![Sixteen inks in each game slot. Dusk runs from dark blues through sun reds to cyan. Suit starts with transparency and black, followed by visor blues, white and bright accents.](palette-strips.svg)
+![Sixteen inks in each game slot. Dusk runs from dark blues through sun reds to cyan. Suit starts with transparency and black, followed by visor blues, white and bright accents.](images/01-palettes/strips.svg)
 
 *Read left to right from 0 to F. The checkerboard shows what a sprite does with ink 0. The editor stores black there.*
 
@@ -24,7 +24,7 @@ The Master System has four levels per red, green and blue channel, from 0 to 3. 
 3. Choose **Palettes → Editor**. In **Project palettes** at the bottom, select **Suit**. Under **Preview**, look at **Tile**. The first tile is a solid black square of ink 0.
 4. Click **Sprite**. Look for the dark panel around the white helmet and between the boots. Ink 0 lets the panel show through. The solid black rim around the visor uses ink 1. Click the right arrow (`>`) below the preview to switch from **Stride A** to **Stride B**. Close Cinder without editing it.
 
-![In Cinder the reader selects Suit, switches the Tile preview to Sprite, then clicks the next arrow to see Stride B.](palette-preview.gif)
+![In Cinder the reader selects Suit, switches the Tile preview to Sprite, then clicks the next arrow to see Stride B.](images/01-palettes/preview.gif)
 
 *The helmet stays level as the boots move. Both poses use the same Suit palette.*
 
@@ -41,7 +41,7 @@ Open the practice sheet. It has sample colors and no saved characters. **No spri
 3. Below **SMS master colors**, click **A** in the small two-row strip. It’s the third square in the second row. Check **Index A** under **Selected color**.
 4. In the large eight-by-eight grid, click the fourth square of the top row. A turns red. Check **SMS $03**. If you changed a different ink, use **Undo**, select A and try again.
 
-![New palette opens a blank form. Shift+D, U, S, K and Enter create Dusk. Click ink A and then the fourth master color in row one.](palette-create.gif)
+![New palette opens a blank form. Shift+D, U, S, K and Enter create Dusk. Click ink A and then the fourth master color in row one.](images/01-palettes/create.gif)
 
 *Only A turns red. The two strips under Game palettes still show the original assignments.*
 
@@ -80,7 +80,7 @@ Editing changes one entry in a palette. Assigning replaces the entire list used 
 2. Select **Suit**. Click **Assign here** beside **1 · Sample suit**. Check that **After** says **Suit**, then click **Use in slot 1**. If both slots would use Dusk, click **Cancel**, select Suit and repeat this step.
 3. Click **Save** or press **Ctrl+S** (**Command+S** on macOS). Close the workspace and reopen **practice** with the same command. Check **0 · Dusk** and **1 · Suit** under **Game palettes**. Compare both strips with the table.
 
-![The two comparisons replace Sample ground with Dusk in slot 0 and Sample suit with Suit in slot 1. Ctrl+S saves both.](palette-assign.gif)
+![The two comparisons replace Sample ground with Dusk in slot 0 and Sample suit with Suit in slot 1. Ctrl+S saves both.](images/01-palettes/assign.gif)
 
 *The two new cards now show their slot numbers. The original cards still supply the Ink samples artwork.*
 
@@ -94,7 +94,7 @@ Choose **Emulator → Build & Play**. The long upper strip uses Dusk. Its first 
 2. Click the **Dusk** card in the gallery. Under **Palette information** on the right, click **Publish**. Check the name in **Publish palette** and press **Enter** to confirm.
 3. Select **Browse**. Check for **Dusk** and its red band. Go back to **Publish** and repeat for **Suit**. Check for both cards in **Browse** before closing the workspace.
 
-![Library opens in Browse. In Publish the reader selects Dusk, clicks Publish on the right, confirms with Enter and finds Dusk in Browse.](palette-publish.gif)
+![Library opens in Browse. In Publish the reader selects Dusk, clicks Publish on the right, confirms with Enter and finds Dusk in Browse.](images/01-palettes/publish.gif)
 
 *The top Publish button shows project palettes. The button on the right opens the confirmation form.*
 
@@ -112,7 +112,7 @@ Open **imports** using the same library folder.
 2. Keep the name `Dusk` in **Import palette** and press **Enter**. The editor selects the new card. Check for **Unassigned**. If the name is taken, give the copy a unique name and use that card in the steps below.
 3. Assign the copy to slot 0 with **Assign here → Use in slot 0**. Return to **Library → Browse** and copy **Suit**. Assign it to slot 1. **Save**, close and reopen **imports**.
 
-![Browse lists Dusk and Suit in the second project. Copy to project and Enter create a local Dusk card while both game slots retain their sample names.](palette-copy.gif)
+![Browse lists Dusk and Suit in the second project. Copy to project and Enter create a local Dusk card while both game slots retain their sample names.](images/01-palettes/copy.gif)
 
 *The new card appears at the bottom. You choose when to replace a game slot.*
 
@@ -122,7 +122,7 @@ Open **imports** using the same library folder.
 2. Open **Library → Browse** and select **Dusk**. Compare A in the gallery with A in the project card below. The gallery still shows red. The project card shows cyan.
 3. Reopen **practice** and check Dusk A there too. It should still read **SMS $03**. Keep **practice** for the Tiles lesson.
 
-![A left click changes the imported ink A to cyan. After Ctrl+S the published Dusk card in Browse still has a red A.](palette-change.gif)
+![A left click changes the imported ink A to cyan. After Ctrl+S the published Dusk card in Browse still has a red A.](images/01-palettes/change.gif)
 
 *The published red and the local cyan appear in the same window.*
 

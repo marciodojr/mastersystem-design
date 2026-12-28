@@ -4,7 +4,7 @@
 
 The orange nose of the rocket fits in a single tile. The window sits in the square below it, and both fins stretch across the joins. Draw the nine squares together and you can place the whole rocket on each planet with one click.
 
-![World contains Cinder’s rocket, red suns, instruments, messages, water, bridge, crystals, Earth, wormhole and blast. Crew shows four astronaut poses, two alien poses and both supplies.](tile-sheets.svg)
+![World contains Cinder’s rocket, red suns, instruments, messages, water, bridge, crystals, Earth, wormhole and blast. Crew shows four astronaut poses, two alien poses and both supplies.](images/02-tiles/sheets.svg)
 
 *World is one tall sheet, shown in three sections. Crew is a separate sheet. The two astronaut poses in the lower half of Crew face left.*
 
@@ -27,7 +27,7 @@ art="$course/practice"
 4. Expand **Tile colors**. In the top dropdown choose **0 · Dusk**, then choose **1 · Suit** in the second. New sheets inherit the game pair, so both may already be correct. The **Tile set** counts should put all 272 cells in slot 0.
 5. Click **Sprite** above the canvas. The black sheet becomes a checkerboard because this view uses slot 1 and treats ink 0 as transparent. Click **Background** to draw World.
 
-![The two Tile colors dropdowns select Dusk and Suit. Sprite reveals transparent ink 0 and Background brings black back.](tiles-colors.gif)
+![The two Tile colors dropdowns select Dusk and Suit. Sprite reveals transparent ink 0 and Background brings black back.](images/02-tiles/colors.gif)
 
 *Switching the preview leaves the drawing and its slot assignments alone.*
 
@@ -52,7 +52,7 @@ Coordinates start at zero. Tile **(2,0)** is the third tile in the first row. In
 2. In **Painting**, left-click ink **1**. Press **Shift+M** for **Select tiles**. Click tile **(2,0)** once. Check the selection covers one square. Press **Enter** to fill it, then **Esc** to deselect.
 3. Press **B** for **Pencil**. Set **Brush size** to **1 px** and choose ink **3**. Click pixel **(1,3)** once. If the footer shows whole-sheet pixel coordinates, that is **(17,3)**. Save with **Ctrl+S**.
 
-![The reader selects ink 1, presses Shift+M, selects one tile, fills with Enter, deselects with Esc and uses B and ink 3 to paint a single pixel before saving.](tiles-draw.gif)
+![The reader selects ink 1, presses Shift+M, selects one tile, fills with Enter, deselects with Esc and uses B and ink 3 to paint a single pixel before saving.](images/02-tiles/draw.gif)
 
 *The one pale fleck breaks up a solid patch of dark ash. The 63 other pixels still use ink 1.*
 
@@ -65,11 +65,11 @@ Open [World rows 6–8](02-tile-grids.md#world-row-6). Use **only the first thre
 1. Fill the rectangle from **(0,6)** to **(2,8)** with ink 1. Deselect. With the one-pixel Pencil, change the other pixels using the grid. Leave every printed 1 alone. Use ink 0 for the black gaps.
 2. Start with the nose in **(1,6)**. The top line is `111BB111`. Put ink B in the center two pixels. On the next line, `11BCCB11`, put C between two B pixels. Work down through the white hull. The two outside tiles stay dark until the last line.
 3. Continue straight down into row 7. The blue window sits in **(1,7)**. Where the fins start, the three blocks read `111111A3 57777655 3A111111`. Follow that stripe across both joins.
-4. In row 8, look for `111ABBBA AAAAAAAA ABBBA111` on the first line. The red center should run across both seams. Compare the result in **Preview · 1:1** with the [finished sheet](tile-sheets.svg). A dark vertical break usually means you skipped the first or last pixel of a tile.
+4. In row 8, look for `111ABBBA AAAAAAAA ABBBA111` on the first line. The red center should run across both seams. Compare the result in **Preview · 1:1** with the [finished sheet](images/02-tiles/sheets.svg). A dark vertical break usually means you skipped the first or last pixel of a tile.
 5. Expand **Groups** in the right panel. Collapse **Painting** if space is tight. Press **Shift+M** and drag from tile **(0,6)** through **(2,8)**. Release the mouse. Check **Selection** shows **3 × 3** and a complete rocket.
 6. Click **Create group**, type `Rocket` and press **Enter**. Save. Click the new picture in **Groups** to select the same rectangle again.
 
-![A left drag with Select tiles covers the complete rocket. Create group, the keys for Rocket, Enter and Ctrl+S name and save it.](tiles-rocket.gif)
+![A left drag with Select tiles covers the complete rocket. Create group, the keys for Rocket, Enter and Ctrl+S name and save it.](images/02-tiles/rocket.gif)
 
 *The preview includes both fins and the feet. The purple crater and the exhaust stay outside the group.*
 
@@ -91,7 +91,7 @@ Use the [World group table](02-tile-grids.md#world) as your checklist. Follow ea
 1. **Save** World. Create another set, name it `Crew` and resize it to **5 columns** and **4 rows**. Confirm **Dusk** and **Suit** in **Tile colors**.
 2. In **Background**, press **Shift+M**. Drag from **(0,0)** through **(4,3)**. Under **Tile colors → Selected tiles**, choose **1 · Suit**. Check that all 20 tiles will change, then click **Apply**. Press **Esc** and save.
 
-![Shift+M and a left drag select the whole Crew sheet. Choosing slot 1 and Apply assigns all 20 cells to Suit.](tiles-slots.gif)
+![Shift+M and a left drag select the whole Crew sheet. Choosing slot 1 and Apply assigns all 20 cells to Suit.](images/02-tiles/slots.gif)
 
 *Crew now draws with Suit. The game slots stay as they were.*
 
@@ -99,7 +99,7 @@ Use the [World group table](02-tile-grids.md#world) as your checklist. Follow ea
 4. Select the entire **Stride A** rectangle, copy it and paste with the upper-left corner at **(0,2)**. Leave the pasted 2 × 2 area selected. Click **Flip horizontally** once. Repeat with **Stride B** starting at **(2,2)**. Compare with [rows 2 and 3](02-tile-grids.md#crew-row-2). The visor should lead and the orange pack should trail. If the whole sheet flips, undo and select just one pose.
 5. Draw both aliens and the two pickups in column 4. Name the eight rectangles from the table. Under **Groups**, select each named picture and choose **Pose only**. Check that the button changes to **Show in Map**. Click **Sprite** to inspect the gaps in the suit, then save.
 
-![Sprite reveals the transparent edges. Selecting Stride A and clicking Pose only changes the action to Show in Map. Ctrl+S saves it.](tiles-pose.gif)
+![Sprite reveals the transparent edges. Selecting Stride A and clicking Pose only changes the action to Show in Map. Ctrl+S saves it.](images/02-tiles/pose.gif)
 
 *Pose only hides a named group from the Map brush. The group stays available in Sprites.*
 
@@ -133,7 +133,7 @@ A palette slot chooses colors. A **pattern slot** holds the 8 × 8 drawing itsel
 3. Under **Publish to library**, keep the name `Crew`. Click **Review publication**, check the name again, then click **Confirm publication**. Choose **Browse** and look for Crew.
 4. Switch to **Publish**, select **World** from **Project tile sets** at the bottom and repeat with **Slot 0**. Check for **8 × 34** and **53 groups**. Confirm and find both sets in **Browse**. Close the workspace.
 
-![In Library, Source changes to Publish. The reader compares slot 1, reviews and confirms Crew, then returns to Browse.](tiles-publish.gif)
+![In Library, Source changes to Publish. The reader compares slot 1, reviews and confirms Crew, then returns to Browse.](images/02-tiles/publish.gif)
 
 *Review lets you check the candidate. Confirm writes the snapshot. Each publication needs its own name.*
 
@@ -148,13 +148,13 @@ Use the **imports** folder from the [course setup](README.md#set-up-your-own-cop
 1. Open **Tiles → Library → Browse**. Click **Crew** in the bottom gallery. Check the preview, then click **Import set and open in Editor** on the right. Save.
 2. Repeat for **World**. Close and reopen **imports**. The project contains its own copies and can use them even if the library moves.
 
-![The reader selects Crew in Browse, checks the 5 × 4 sheet, clicks Import set and open in Editor and presses Ctrl+S.](tiles-copy.gif)
+![The reader selects Crew in Browse, checks the 5 × 4 sheet, clicks Import set and open in Editor and presses Ctrl+S.](images/02-tiles/copy.gif)
 
 *The new Crew card appears beside Ink samples. The original game palettes stay assigned.*
 
 3. Click **Crew** and expand **Groups**. Select **Stride left A** and click **Zoom to** beside **Find group**. Verify the visor is on the left and **Show in Map** is offered. Press **F**. Open **World** and select **Rocket**. Check its 3 × 3 outline and both fins.
 
-![After reopening imports, selecting Crew and Groups reveals Stride left A. Zoom to frames the four tiles.](tiles-reopen.gif)
+![After reopening imports, selecting Crew and Groups reveals Stride left A. Zoom to frames the four tiles.](images/02-tiles/reopen.gif)
 
 *The left-facing pixels, group name and pose setting survived the trip through the library.*
 

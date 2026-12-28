@@ -55,9 +55,9 @@ Continue to [Lesson 1 · Palettes](01-palettes.md) or explore the game below.
 4. When **TO HATCH** appears, go down past the end of the ridge, left until you are below the rocket, then up to the cyan diamond. Press **Z** when **LAUNCH** appears. Look for **ESCAPED**.
 5. If you see **CAUGHT** or **TOO LATE**, release **Z** and press it again to retry. Both supplies return and all six lights come back on. A gamepad's D-pad and Button 1 work too.
 
-![A labeled controller replay crosses the ridge for oxygen, returns below it and presses Button 1 at the hatch.](cinder.gif)
+![A labeled controller replay crosses the ridge for oxygen, returns below it and presses Button 1 at the hatch.](images/00-getting-started/cinder.gif)
 
-*The yellow label shows the active control and its keyboard equivalent. Watch the [cyan visor turn left](walk.gif) below the ridge. It stays pointed left on the walk up to the hatch. The astronaut can cross dark craters, but the bright ridge blocks his boots.*
+*The yellow label shows the active control and its keyboard equivalent. Watch the [cyan visor turn left](images/00-getting-started/walk.gif) below the ridge. It stays pointed left on the walk up to the hatch. The astronaut can cross dark craters, but the bright ridge blocks his boots.*
 
 **Try the reverse route.** Head down from the hatch and go around the southern tip of the ridge. Collect the cylinder first. The display should read **GET FOOD**. Wait for the alien to pass before crossing the gap on the way back.
 
@@ -78,7 +78,7 @@ In **Tiles**, the **Ink samples** sheet contains a blank tile followed by sixtee
 3. Press **Enter** to fill, **Esc** to deselect and **Ctrl+S** to save. On macOS use Command in place of Ctrl.
 4. Close the window, reopen the same project and choose **Emulator → Build & Play**. Look for four red squares together in the top strip. The two shorter rows below use the same tiles with the sprite palette. Ink 0 is transparent there.
 
-![The cursor chooses ink D, uses Shift and a left drag for four tiles, then presses Enter, Esc and Ctrl+S.](first-edit.gif)
+![The cursor chooses ink D, uses Shift and a left drag for four tiles, then presses Enter, Esc and Ctrl+S.](images/00-getting-started/first-edit.gif)
 
 *Watch the labels below the canvas. Shift stays lit until the mouse button is released. The four squares then turn red together.*
 

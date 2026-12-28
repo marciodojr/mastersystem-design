@@ -10,7 +10,7 @@ Used Linux, Go 1.27.4, Xvfb, Mesa software rendering, `EGL_PLATFORM=x11` and 116
 
 - Created and resized both sheets in Tiles. The new sets inherited Dusk and Suit. In World, filled (2,0) with ink 1 and changed pixel (1,3) to 3. The saved 64 indices matched Cinder. Assigned all 20 Crew cells to slot 1 and checked the confirmation and counts.
 - Used Cinder’s existing 176 World cells and 20 Crew cells in display order, preserving both walk directions. Authored the other 96 World cells for Shoal, Shard, the opening, transitions and return. Built the complete sheets from indexed data. Only the introductory tile was painted manually during the recording.
-- Reconstructed all 292 drawings from the Markdown grids. Checked every copy hint, both whole-pose mirrors, all 61 rectangles and the [sheet illustration](../guides/red-suns/tile-sheets.svg). Each position belongs to one group. No gaps or overlaps were found.
+- Reconstructed all 292 drawings from the Markdown grids. Checked every copy hint, both whole-pose mirrors, all 61 rectangles and the [sheet illustration](../guides/red-suns/images/02-tiles/sheets.svg). Each position belongs to one group. No gaps or overlaps were found.
 - In a copy without the Rocket group, selected columns 0–2 and rows 6–8, named the rectangle and saved. In a separate checkpoint copy, created a map and stamped Rocket. The nine cells at columns 7–9 and rows 5–7 matched the reconstruction from the grids.
 - Marked Stride A as **Pose only** and reopened the saved sheet. The Map brush offered Rocket. **Sprites → Groups** offered Stride A. Creating a sprite produced four parts using slots 17, 18, 22 and 23. The project pattern plan added Crew at positions 17–36 after the original 17 slots. All eight groups resolved with the actor library’s group placement check.
 
@@ -31,14 +31,14 @@ Checked decoded frames against the recorded clicks, held keys, drags and release
 
 | Recording | Frames | Observed result |
 |---|---:|---|
-| [Colors](../guides/red-suns/tiles-colors.gif) | 17 | The World dropdowns select Dusk and Suit. Sprite shows a checkerboard, then Background restores black. |
-| [Draw](../guides/red-suns/tiles-draw.gif) | 17 | Shift+M, Enter, Esc and B prepare a single Pencil click. Ctrl+S saves the fleck. |
-| [Slots](../guides/red-suns/tiles-slots.gif) | 17 | The drag covers 5 × 4, Apply assigns Suit, then the selection clears. |
-| [Rocket](../guides/red-suns/tiles-rocket.gif) | 21 | The selection covers nine tiles. Each letter, Enter and Save appears in sequence. |
-| [Pose](../guides/red-suns/tiles-pose.gif) | 12 | The Stride A action changes to Show in Map after Pose only. |
-| [Publish](../guides/red-suns/tiles-publish.gif) | 18 | Review and Confirm are distinct clicks. Browse lists Crew. |
-| [Import](../guides/red-suns/tiles-copy.gif) | 12 | The second project gains a Crew card and saves it. |
-| [Reopen](../guides/red-suns/tiles-reopen.gif) | 13 | Groups and Zoom to reveal the restored left-facing pose. |
+| [Colors](../guides/red-suns/images/02-tiles/colors.gif) | 17 | The World dropdowns select Dusk and Suit. Sprite shows a checkerboard, then Background restores black. |
+| [Draw](../guides/red-suns/images/02-tiles/draw.gif) | 17 | Shift+M, Enter, Esc and B prepare a single Pencil click. Ctrl+S saves the fleck. |
+| [Slots](../guides/red-suns/images/02-tiles/slots.gif) | 17 | The drag covers 5 × 4, Apply assigns Suit, then the selection clears. |
+| [Rocket](../guides/red-suns/images/02-tiles/rocket.gif) | 21 | The selection covers nine tiles. Each letter, Enter and Save appears in sequence. |
+| [Pose](../guides/red-suns/images/02-tiles/pose.gif) | 12 | The Stride A action changes to Show in Map after Pose only. |
+| [Publish](../guides/red-suns/images/02-tiles/publish.gif) | 18 | Review and Confirm are distinct clicks. Browse lists Crew. |
+| [Import](../guides/red-suns/images/02-tiles/copy.gif) | 12 | The second project gains a Crew card and saves it. |
+| [Reopen](../guides/red-suns/images/02-tiles/reopen.gif) | 13 | Groups and Zoom to reveal the restored left-facing pose. |
 
 ## Reproduce the checkpoint
 

@@ -2,7 +2,7 @@
 
 [Lesson 2](02-tiles.md) · [Ink chart](01-palettes.md#fill-in-both-palettes) · [Crew](#crew) · [Finished checkpoint](checkpoints/02-tiles.json)
 
-![The assembled World sheet in three sections, plus the eight poses on Crew.](tile-sheets.svg)
+![The assembled World sheet in three sections, plus the eight poses on Crew.](images/02-tiles/sheets.svg)
 
 Read one block at a time. Each block is one **tile row**. Each line is one **pixel row**. Every eight characters make one tile, and the spaces between tiles are guides. Start in the upper left, count from zero and work across. The group tables tell you how much of each row to select. Dimensions are in tiles, width first.
 

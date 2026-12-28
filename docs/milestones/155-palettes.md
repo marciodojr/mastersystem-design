@@ -14,7 +14,7 @@ Used Linux, Go 1.27.4, Xvfb, Mesa software rendering, `EGL_PLATFORM=x11` and a 1
 4. Copied each publication to **imports**. The first copy left the sample slots assigned. After explicitly assigning both copies and saving, the practice and import manifests were identical. Changed Dusk A in **imports** from red to cyan, saved, reopened and ran **Build & Play**. Only the upper strip changed. Both library entries and their color files retained their original hashes. Dusk A in **practice** was still red.
 5. Changed Suit 5 to yellow in **imports**. The sixth position of the first short row turned yellow. Restoring both inks and saving made the manifests identical again.
 
-Compared all 32 RGB triples and master grid positions in the [table](../guides/red-suns/01-palettes.md#fill-in-both-palettes) with the [chart](../guides/red-suns/palette-strips.svg), the Cinder and practice manifests, both publications and both exported palette files. All matched. The starter keeps its sample artwork palettes, so its two new game palette IDs differ from Cinder’s.
+Compared all 32 RGB triples and master grid positions in the [table](../guides/red-suns/01-palettes.md#fill-in-both-palettes) with the [chart](../guides/red-suns/images/01-palettes/strips.svg), the Cinder and practice manifests, both publications and both exported palette files. All matched. The starter keeps its sample artwork palettes, so its two new game palette IDs differ from Cinder’s.
 
 ## Recording review
 
@@ -22,12 +22,12 @@ Reviewed the decoded frames against the numbered steps and the recorded mouse an
 
 | Clip | Frames | Starting state and visible result |
 |---|---:|---|
-| [Preview](../guides/red-suns/palette-preview.gif) | 10 | Cinder, Editor. Selecting Suit and switching to Sprite reveals both poses. |
-| [Create](../guides/red-suns/palette-create.gif) | 17 | Clean practice. Shift+D, U, S, K and Enter create Dusk. Selecting ink A and the red master square changes one swatch. |
-| [Assign](../guides/red-suns/palette-assign.gif) | 19 | Two unassigned cards. Both Before and After comparisons precede confirmation. Ctrl+S saves slots 0 and 1. |
-| [Publish](../guides/red-suns/palette-publish.gif) | 17 | Empty library. Confirming the publication name with Enter makes Dusk available in Browse. |
-| [Copy](../guides/red-suns/palette-copy.gif) | 11 | Clean imports project. Copy to project and Enter create an unassigned Dusk. |
-| [Change](../guides/red-suns/palette-change.gif) | 14 | Imports with both slots assigned. Ctrl+S saves cyan locally. Browse shows the red original above it. |
+| [Preview](../guides/red-suns/images/01-palettes/preview.gif) | 10 | Cinder, Editor. Selecting Suit and switching to Sprite reveals both poses. |
+| [Create](../guides/red-suns/images/01-palettes/create.gif) | 17 | Clean practice. Shift+D, U, S, K and Enter create Dusk. Selecting ink A and the red master square changes one swatch. |
+| [Assign](../guides/red-suns/images/01-palettes/assign.gif) | 19 | Two unassigned cards. Both Before and After comparisons precede confirmation. Ctrl+S saves slots 0 and 1. |
+| [Publish](../guides/red-suns/images/01-palettes/publish.gif) | 17 | Empty library. Confirming the publication name with Enter makes Dusk available in Browse. |
+| [Copy](../guides/red-suns/images/01-palettes/copy.gif) | 11 | Clean imports project. Copy to project and Enter create an unassigned Dusk. |
+| [Change](../guides/red-suns/images/01-palettes/change.gif) | 14 | Imports with both slots assigned. Ctrl+S saves cyan locally. Browse shows the red original above it. |
 
 ## Checkpoint replay
 

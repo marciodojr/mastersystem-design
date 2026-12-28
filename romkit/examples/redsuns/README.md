@@ -13,7 +13,7 @@ Each subfolder is a separate version 3 SMS Engine project. Open **starter** or *
 
 Press **Z** to start. Walk right, then left across the hatch. Release the arrow key or walk up or down to keep the last facing. Each new landing starts facing right.
 
-![Close-up of the astronaut walking both ways with the active D-pad direction and arrow key shown below.](../../../docs/guides/red-suns/walk.gif)
+![Close-up of the astronaut walking both ways with the active D-pad direction and arrow key shown below.](../../../docs/guides/red-suns/images/00-getting-started/walk.gif)
 
 *The cyan visor leads each stride. The orange pack switches sides when the astronaut turns.*
 
