@@ -50,7 +50,7 @@ func definitions() []definition {
 			{"sprites.library", "library"},
 			{"sprites.panels.inspector", "title status inspector sections search empty_library no_matches mode_hint group_search controls"},
 			{"animations.panels.inspector", "tools eventfields collection generator title status inspector sections search empty_library no_matches mode_hint controls"},
-			{"entities.panels.inspector", "title status inspector controls"},
+			{"entities.panels.inspector", "tools title status inspector sections search empty_library no_matches mode_hint group_search controls"},
 		}, generateActors},
 		{"session", "session_views", "internal/smsengine/gui/editor/shell/session_config_gen.go", []part{
 			{"emulator.view", "emulator"},

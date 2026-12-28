@@ -46,7 +46,7 @@ func writeActorButtons(out *strings.Builder, buttons []actorButton, actions ...s
 			return fmt.Errorf("only play requires an active_icon")
 		}
 		switch b.Action {
-		case "snap", "move_pose", "select_parts", "save_sprite",
+		case "preview", "hitbox", "center", "save_entity", "snap", "move_pose", "select_parts", "save_sprite",
 			"sets", "generate", "onion", "skin", "bounds",
 			"restart", "previous", "play", "next", "last", "loop", "speed",
 			"earlier", "later", "duplicate", "remove", "farther", "closer", "close_timeline":
@@ -101,7 +101,7 @@ func generateActors(data []byte) ([]byte, error) {
 	}{
 		{"Sprite", "sprite_canvas", config.Sprites, []string{"groups", "tiles", "snap", "move_pose", "select_parts", "fit", "edit", "save_sprite"}},
 		{"Animation", "animation_canvas", config.Animations, []string{"generate", "play", "restart", "loop", "remove", "duration", "earlier", "later", "previous", "next", "last", "speed", "duplicate", "farther", "closer", "close_timeline", "anchor", "default", "offset", "reset"}},
-		{"Entity", "entity_canvas", config.Entities, []string{"kind", "hitbox", "effect", "value"}},
+		{"Entity", "entity_canvas", config.Entities, []string{"save_entity", "kind", "graphic", "x", "y", "width", "height", "effect", "value"}},
 	} {
 		v := entry.view
 		if strings.TrimSpace(v.Title) == "" || strings.TrimSpace(v.Status) == "" || strings.TrimSpace(v.Inspector) == "" {
@@ -112,20 +112,30 @@ func generateActors(data []byte) ([]byte, error) {
 			return nil, fmt.Errorf("%s: %w", entry.name, err)
 		}
 		fmt.Fprintf(&out, "\n\nvar %sView = Definition{Kind:%s,\nTitle:%q,Status:%q,Inspector:%q,\nCanvas:%s,\n", entry.name, entry.name, v.Title, v.Status, v.Inspector, canvas)
-		if entry.name != "Entity" {
-			empty, none := strings.TrimSpace(v.EmptyLibrary), strings.TrimSpace(v.NoMatches)
-			if empty == "" || none == "" || empty == none {
-				return nil, fmt.Errorf("%s requires distinct empty_library and no_matches captions", entry.name)
+		empty, none := strings.TrimSpace(v.EmptyLibrary), strings.TrimSpace(v.NoMatches)
+		if empty == "" || none == "" || empty == none {
+			return nil, fmt.Errorf("%s requires distinct empty_library and no_matches captions", entry.name)
+		}
+		fmt.Fprintf(&out, "EmptyLibrary:%q,NoMatches:%q,\n", v.EmptyLibrary, v.NoMatches)
+		count := 2
+		if entry.name == "Sprite" {
+			count = 1
+		} else if entry.name == "Entity" {
+			count = 3
+		}
+		if len(v.Sections) != count || slices.ContainsFunc(v.Sections, func(s string) bool { return strings.TrimSpace(s) == "" }) || strings.TrimSpace(v.Search) == "" || strings.TrimSpace(v.ModeHint) == "" {
+			return nil, fmt.Errorf("%s requires %d additional section labels, search and mode_hint", entry.name, count)
+		}
+		fmt.Fprintf(&out, "Sections:%#v, Search:%q,ModeHint:%q,GroupSearch:%q,\n", append([]string{v.Inspector}, v.Sections...), v.Search, v.ModeHint, v.GroupSearch)
+		if entry.name == "Entity" {
+			if strings.TrimSpace(v.GroupSearch) == "" {
+				return nil, fmt.Errorf("entity requires group_search")
 			}
-			fmt.Fprintf(&out, "EmptyLibrary:%q,NoMatches:%q,\n", v.EmptyLibrary, v.NoMatches)
-			count := 2
-			if entry.name == "Sprite" {
-				count = 1
+			out.WriteString("Tools:")
+			if err := writeActorButtons(&out, v.Tools, "preview", "hitbox", "center", "previous", "play", "next"); err != nil {
+				return nil, fmt.Errorf("entity tools: %w", err)
 			}
-			if len(v.Sections) != count || slices.ContainsFunc(v.Sections, func(s string) bool { return strings.TrimSpace(s) == "" }) || strings.TrimSpace(v.Search) == "" || strings.TrimSpace(v.ModeHint) == "" {
-				return nil, fmt.Errorf("%s requires %d additional section labels, search and mode_hint", entry.name, count)
-			}
-			fmt.Fprintf(&out, "Sections:%#v, Search:%q,ModeHint:%q,GroupSearch:%q,\n", append([]string{v.Inspector}, v.Sections...), v.Search, v.ModeHint, v.GroupSearch)
+			out.WriteString(",\n")
 		}
 		if entry.name == "Animation" {
 			for _, section := range []struct {

@@ -425,7 +425,9 @@ In **Sound**, choose **Generator**, select a role and style in the right inspect
 
 ## Compose sprites and place entities
 
-To give pickups different appearances or collection effects, compose sprites in **Sprites**, create named definitions in **Entities**, then choose those definitions in **Map**. The map offers an independent sprite preview and entity markers for hidden placements. [Create sprites and entities](guides/smsengine-workspace.md#create-sprites-and-entities)
+Open **Entities** to [edit a player or pickup](guides/smsengine-workspace.md#edit-entity-definitions). Click a card in **Project entities** or **+** to create one. Choose **Kind** and **Graphic** on the right. Use **Preview** to compare animation frames and **Hitbox** to move or resize the gold collision box. Expand **Used in maps** to check which instances share your changes. The disk above the cards saves one definition. **Ctrl+S** saves the project.
+
+Use [Map → Entities](guides/smsengine-workspace.md#work-with-map-layers) to place or move individual instances. Enable **Sprite preview** to see their artwork and **Entities** to locate hidden placements.
 
 ## Use the asset library
 

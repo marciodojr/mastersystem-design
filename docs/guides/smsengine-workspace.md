@@ -321,12 +321,28 @@ When the right panel is too short, scroll over a heading or the panel margin. Th
    - Drag cards to a block edge or the ruler to insert at the green line. Drop past the last block to append. Drop on a block’s center to change the artwork in the outlined frames while preserving timing, offsets and events. Drag blocks to reorder them and their right edges to resize them. Each sequence has 1–127 frames and up to 65,535 VBlank ticks.
    - Align the poses using **Animation** and **Frame** on the right. **Onion** shows neighboring poses. Press Space to play or pause, scrub on the ruler and check **Loop** before saving.
    - Close the timeline with **×** beside the zoom buttons. Click a sequence in **Animations** on the right to reopen it. **Copy** creates an independent sequence. Reassign entities before deleting their animation. For direction sets, templates, event markers and hardware warnings, see [Composing animations](animation-workspace.md).
-3. In **Entities**, create a pickup and name it. Choose a sprite or animation by name in the Graphic dropdown, then set its hitbox and the amount of **Score** or **Coin** awarded per collection. Use the wheel or arrow keys to browse longer lists. **Enter** selects the highlighted graphic, and **Esc** closes the list. Create one definition per combination of appearance and behavior you want to reuse.
+3. In **Entities**, click **+** in **Project entities** and use the pencil to name the pickup. [Choose its graphic, hitbox and reward](#edit-entity-definitions). Create one definition for each combination of appearance and behavior you want to reuse.
 4. In **Map**, select the **Entities** tool and choose the new definition. Place several instances on separate cells. Each placement shares the definition and has its own ID and collection state. Save before building.
 
 Use **Sprite preview** to check the initial pose against Palette 1 and background priority. Enable **Entities** to locate instances obscured by the background. The map estimates initial sprite count and peak sprites per scanline. Play the ROM to see timed animation and actual VDP behavior.
 
 Existing maps open with default Player and Gem definitions and keep their placement coordinates. Saving persists the definitions and their references. The Pickup Room sample consumes an `actorlib` asset. Other games can keep their existing code or opt into the asset and use their own runtime logic to handle its supported records.
+
+#### Edit entity definitions
+
+Open **Entities** to change a player or pickup everywhere it appears. To move a single instance, use [Map → Entities](#work-with-map-layers).
+
+![The Astronaut definition with its Walk animation paused, a gold collision box and the Hitbox tool selected.](../reviews/entities/project-entities/images/implemented/hitbox-848.png)
+
+1. Click a **Project entities** card or **+** to create a pickup. Use **Find entity** to narrow the cards by name. **Esc** clears the search. A second open definition reveals tabs above the canvas. Each keeps its own zoom and pan. Hover a tab and click **×** to close the view. Click the card again to resume editing.
+2. In **Definition**, choose **Player** or **Pickup**. Click **Graphic** and type part of a sprite or animation name. Use the wheel or **↑** and **↓** to browse. Click a thumbnail or press **Enter** to select. **Esc** cancels. Choose **No graphic** to clear the artwork.
+3. In **Preview**, use the top arrows to compare poses or press **Play** and **Pause**. The frame number and duration in ticks appear above the canvas. Change the timing in **Animations**. The cross marks the origin. Use the target icon to center it.
+4. Click **Hitbox** to freeze the current pose. Drag the gold outline to move the collision box, or drag its lower-right handle to resize it. Release over the canvas to commit one undoable change. Press **Esc** during a drag to cancel. For precise edits, type a number and press **Enter**. **X** and **Y** measure pixels from the origin (−128 to 127). **Width** and **Height** accept 1 to 255 pixels.
+5. For a pickup, set **Effect** to **Score** or **Coin** and enter a **Value** from 0 to 65535. The game decides what to do with that reward.
+
+Expand **Used in maps** to see every placement, including unsaved changes. Each pair gives the **column and row in map cells**. While any map uses the definition, its kind and the delete action are locked. Use the overlapping squares to duplicate it with a new ID and no placements. Renaming keeps the original ID.
+
+A dot marks unsaved changes. The disk above the cards saves only the selected definition. If that would conflict with saved maps or requires unsaved artwork, the editor offers to save the whole project. Press **Esc** to cancel or **Enter** to save everything. Use **Save** at the top or **Ctrl+S** for the whole project, including deletions.
 
 ### Put a tree in front of the player
 

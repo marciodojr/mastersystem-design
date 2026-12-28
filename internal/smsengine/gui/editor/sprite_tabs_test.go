@@ -276,7 +276,7 @@ func TestSpriteTabOverflowAndFrameSource(t *testing.T) {
 	for i := 1; i < 6; i++ {
 		click(w.actorCards(w.actorLayout()).card(i).Min.Add(image.Pt(4, 4)))
 	}
-	reveal := func() { w.spriteTabBar(nil, w.actorLayout(), image.Point{}) }
+	reveal := func() { w.actorTabBar(nil, w.actorLayout(), image.Point{}) }
 	reveal()
 	if w.spriteTabs.strip.First != 2 || e.Sprite != 5 {
 		t.Fatal("last tab should be visible")

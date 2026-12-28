@@ -69,7 +69,14 @@ func (s *Session) checkRestore(k Kind, target *Checkpoint, expected Checkpoint) 
 		}
 		for _, room := range s.Source.RoomSnapshots() {
 			for _, p := range room.Layers.Placements {
-				if _, ok := target.Actors.Entity(p.DefinitionID); p.DefinitionID != "" && !ok {
+				if p.DefinitionID == "" {
+					continue
+				}
+				// A placement created after a Kind edit must not turn into a
+				// pickup referencing a player (or the other way round) on undo.
+				before, _ := current.Actors.Entity(p.DefinitionID)
+				after, ok := target.Actors.Entity(p.DefinitionID)
+				if !ok || before.Kind != after.Kind {
 					return edit.ErrHistoryConflict
 				}
 			}

@@ -47,6 +47,11 @@ type Hitbox struct {
 	Height int `json:"height"`
 }
 
+// Valid reports whether all four components fit the actor record.
+func (h Hitbox) Valid() bool {
+	return signedByte(h.X) && signedByte(h.Y) && h.Width >= 1 && h.Width <= 255 && h.Height >= 1 && h.Height <= 255
+}
+
 type Collection struct {
 	Effect string `json:"effect"`
 	Value  uint16 `json:"value"`
@@ -153,8 +158,7 @@ func (lib Library) Validate(patterns int) error {
 		if entity.Animation != "" && !animations[entity.Animation] {
 			return fmt.Errorf("entity %q references missing animation %q", entity.ID, entity.Animation)
 		}
-		hit := entity.Hitbox
-		if !signedByte(hit.X) || !signedByte(hit.Y) || hit.Width < 1 || hit.Width > 255 || hit.Height < 1 || hit.Height > 255 {
+		if !entity.Hitbox.Valid() {
 			return fmt.Errorf("entity %q has an invalid hitbox", entity.ID)
 		}
 		switch entity.Kind {

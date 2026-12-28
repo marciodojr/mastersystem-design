@@ -25,7 +25,7 @@ func TestActorControlOrder(t *testing.T) {
 		l := w.actorLayout()
 		for i, c := range actorview.ActorLibrary {
 			if c.Action == action {
-				w.clickActorLibrary(actorListAction(l, i).Min, l)
+				w.clickCards(l.BrowserButton(i).Min, l)
 				return
 			}
 		}
@@ -60,7 +60,7 @@ func TestActorControlOrder(t *testing.T) {
 				area = l.Strip
 			case "snap", "move_pose", "select_parts":
 				area = l.Toolbar.Bounds
-			case "save_sprite", "generate":
+			case "save_sprite", "save_entity", "generate":
 				area = l.Bottom
 			case "fit", "edit":
 				area = l.Canvas.Header
@@ -281,7 +281,7 @@ func TestSpritesTabResumesDraftWithoutCapturingOtherTabs(t *testing.T) {
 			t.Helper()
 			for i, c := range actorview.ActorLibrary {
 				if c.Action == "rename" {
-					click(actorListAction(w.actorLayout(), i))
+					click(w.actorLayout().BrowserButton(i))
 					send(interaction.Input{Primary: true, Keys: []string{"A"}})
 					send(interaction.Input{Text: []rune(name)})
 					if !w.hasTextFocus() || e.Input != name {

@@ -102,9 +102,10 @@ func (w *workspace) open(dir string) error {
 		Library: library, Part: -1, Snap: true, Fit: true,
 		Zoom: actorview.DefaultZoom, AnimationZoom: actorview.DefaultZoom,
 	}
-	w.spriteTabs = spriteTabs{}
+	w.spriteTabs, w.entityTabs = actorTabs{}, actorTabs{}
 	w.actors.Saved = history.CloneActors(library)
 	w.syncSpriteTabs()
+	w.syncEntityTabs()
 	initialGraphics := w.tiles.Snapshot()
 	w.spriteEditor().RefreshSource(initialGraphics)
 	w.Map.OpenRooms(rooms, initialGraphics)
@@ -168,7 +169,7 @@ func (w *workspace) save() error {
 	w.sound.CommitGesture()
 	// A sprite drag is a preview until release. Save the committed pose
 	// without consuming the checkpoint needed to undo the coming move.
-	if w.Tab != shell.SpritesTab || !w.actors.Dragging {
+	if w.actors.HitDrag == nil && (w.Tab != shell.SpritesTab || !w.actors.Dragging) {
 		w.History.Finish(w.historyKind())
 	}
 	cfg, err := w.project.ReadConfig()

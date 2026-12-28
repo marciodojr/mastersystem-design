@@ -27,6 +27,9 @@ func (w *workspace) pendingSpriteField() string {
 }
 
 func (w *workspace) saveHint() string {
+	if w.Tab == shell.EntitiesTab && w.actors.Field != "" {
+		return "Press Enter to include the " + w.actors.Field + " or Esc to cancel"
+	}
 	field := w.pendingSpriteField()
 	if field == "" {
 		return ""

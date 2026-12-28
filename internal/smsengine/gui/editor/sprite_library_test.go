@@ -17,7 +17,7 @@ func clickSpriteCommand(t *testing.T, w *workspace, action string) {
 	t.Helper()
 	for i, button := range actorview.ActorLibrary {
 		if button.Action == action {
-			importClick(t, w, actorListAction(w.actorLayout(), i).Min.Add(w.ContentBounds().Min))
+			importClick(t, w, w.actorLayout().BrowserButton(i).Min.Add(w.ContentBounds().Min))
 			return
 		}
 	}

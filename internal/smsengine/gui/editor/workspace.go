@@ -52,7 +52,9 @@ type workspace struct {
 	palettes      palettes.Editor
 	actors        actorview.State
 	spriteSource  sprites.Source
-	spriteTabs    spriteTabs
+	spriteTabs    actorTabs
+	entityTabs    actorTabs
+	entitySave    ui.ConfirmDialog
 }
 
 const (
@@ -121,6 +123,8 @@ func (w *workspace) Layout(width, height int) (int, int) {
 }
 
 func (w *workspace) requestClose() error {
+	w.entitySave = ui.ConfirmDialog{}
+	w.cancelActorNavigation()
 	if w.actors.Dragging {
 		w.actors.Dragging = false
 		w.History.Cancel(w.historyKind())
@@ -152,6 +156,12 @@ func (w *workspace) Update() error {
 	}
 	// The final frame on focus loss must not dispatch editor input.
 	if !ebiten.IsFocused() {
+		if w.Tab == shell.EntitiesTab {
+			w.actors.EntityPlaying = false
+			w.actors.GraphicPicker = actorview.Picker{}
+			w.actors.Draft = actorview.Draft{}
+			w.blurActorSearch()
+		}
 		w.cancelActorNavigation()
 		if w.actors.Dragging {
 			w.actors.Dragging = false
@@ -188,6 +198,16 @@ func (w *workspace) dispatch(events interaction.Input) error {
 			w.dismissClick.Start(time.Now(), events.Cursor)
 		}
 		return err
+	}
+	if w.entitySave.Open {
+		w.PointerClaimed = events.Left.Down
+		if w.entitySave.Update(events, w.Size, events.Cursor, events.Left.Clicked) == ui.DialogConfirm {
+			w.reportSave()
+		}
+		if !w.entitySave.Open && events.Left.Clicked {
+			w.dismissClick.Start(time.Now(), events.Cursor)
+		}
+		return nil
 	}
 	if w.folderBrowser != nil {
 		w.updateFolderBrowser()
@@ -234,8 +254,8 @@ func (w *workspace) dispatch(events interaction.Input) error {
 		if textFocused && !(searchFocused && action.Action == "project.save") {
 			// A draft owns the keyboard. Explain a blocked Save without
 			// intercepting ordinary typing if Save is bound to a plain key.
-			if action.Action == "project.save" && w.Tab == shell.SpritesTab && w.actors.Field != "" && events.Primary && !events.Alt {
-				w.Logs.Event(slog.LevelInfo, "SPRITES", "Save skipped · Confirm the "+w.actors.Field+" with Enter or cancel with Esc")
+			if action.Action == "project.save" && (w.Tab == shell.SpritesTab || w.Tab == shell.EntitiesTab) && w.actors.Field != "" && events.Primary && !events.Alt {
+				w.Logs.Event(slog.LevelInfo, w.actorView().Title, "Save skipped · Confirm the "+w.actors.Field+" with Enter or cancel with Esc")
 			}
 			continue
 		}
@@ -314,6 +334,10 @@ func (w *workspace) deactivateEditor() {
 }
 
 func (w *workspace) cancelActorNavigation() {
+	if w.actors.HitDrag != nil {
+		w.actors.HitDrag = nil
+		w.History.Cancel(w.historyKind())
+	}
 	w.spriteSource.Picker().Browser.Dragging = false
 	for i := range w.actors.Browsers {
 		w.actors.Browsers[i].Resizing = false
@@ -337,7 +361,7 @@ func (w *workspace) deactivateActors() {
 	w.spriteSource.Picker().Filter.Open = false
 	w.cancelActorNavigation()
 	w.actors.GraphicPicker = actorview.Picker{}
-	w.actors.ListOffset = 0
+	w.actors.EntityPlaying = false
 	// Entities shares the actor tools, but must never receive a Sprites
 	// keystroke or overwrite an unfinished name or duration.
 	if w.Tab == shell.SpritesTab && w.actors.Field != "" {

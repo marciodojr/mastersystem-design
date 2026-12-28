@@ -64,7 +64,7 @@ func TestFindSpriteFilteredSelection(t *testing.T) {
 	filter(" Extra ")
 	for i, action := range actorview.ActorLibrary {
 		if action.Action != "create" {
-			importClick(t, w, actorListAction(l, i).Min.Add(offset))
+			importClick(t, w, l.BrowserButton(i).Min.Add(offset))
 			if e.Sprite != 1 || e.Part != 0 || e.Field != "" || w.hasUnsavedChanges() {
 				t.Fatal("hidden Gold coin changed", action.Action)
 			}
@@ -146,7 +146,7 @@ func TestFindSpriteHistoryWithHiddenPart(t *testing.T) {
 		// A disabled Rename click leaves the field without changing the target.
 		for i, button := range actorview.ActorLibrary {
 			if button.Action == "rename" {
-				importClick(t, w, actorListAction(l, i).Min.Add(offset))
+				importClick(t, w, l.BrowserButton(i).Min.Add(offset))
 			}
 		}
 		send(undo)

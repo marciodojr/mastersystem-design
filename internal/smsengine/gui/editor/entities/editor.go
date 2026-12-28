@@ -8,7 +8,6 @@ import (
 	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/vector"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/actor"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/actorview"
@@ -19,7 +18,14 @@ func (w Editor) EditLibrary(action string) {
 	entity := e.SelectedDefinition()
 	switch action {
 	case "create", "copy":
-		id := actorview.NextID("entity", func(id string) bool { _, ok := e.Library.Entity(id); return ok })
+		if len(e.Library.Entities) >= 255 || action == "copy" && entity == nil {
+			return
+		}
+		id := actorview.NextID("entity", func(id string) bool {
+			_, live := e.Library.Entity(id)
+			_, saved := e.Saved.Entity(id)
+			return live || saved
+		})
 		result := actor.Definition{ID: id, Name: "New pickup", Kind: actor.Pickup, Hitbox: actor.Hitbox{Width: 8, Height: 8}, Pickup: &actor.Collection{Effect: actor.Coin, Value: 1}}
 		if action == "copy" && entity != nil {
 			result = *entity
@@ -32,7 +38,6 @@ func (w Editor) EditLibrary(action string) {
 		}
 		e.Library.Entities = append(e.Library.Entities, result)
 		e.Entity = len(e.Library.Entities) - 1
-		e.ListOffset = max(0, e.Entity-w.ListHeight+1)
 		e.Changed()
 	case "rename":
 		if entity != nil {
@@ -49,215 +54,7 @@ func (w Editor) EditLibrary(action string) {
 		}
 		e.Library.Entities = slices.Delete(e.Library.Entities, e.Entity, e.Entity+1)
 		e.Entity = max(0, min(e.Entity, len(e.Library.Entities)-1))
-		e.ListOffset = min(e.ListOffset, e.Entity)
 		e.Changed()
-	}
-}
-
-func (w Editor) Handle(cursor image.Point, layout actorview.Layout, clicked bool) {
-	if !clicked {
-		return
-	}
-	e := w.State
-	entity := e.SelectedDefinition()
-	if entity == nil {
-		return
-	}
-	switch layout.ActionAt(cursor) {
-	case "kind":
-		if placement, used := w.PrepareChange(entity.ID); used {
-			w.Warn(fmt.Errorf("remove or reassign placement %q before changing this entity kind", placement))
-			return
-		}
-		if entity.Kind == actor.Player {
-			entity.Kind = actor.Pickup
-			entity.Pickup = &actor.Collection{Effect: actor.Coin, Value: 1}
-		} else {
-			entity.Kind = actor.Player
-			entity.Pickup = nil
-		}
-		e.Changed()
-	case "hitbox":
-		box := entity.Hitbox
-		e.Field = "entity hitbox"
-		e.Input = fmt.Sprintf("%d %d %d %d", box.X, box.Y, box.Width, box.Height)
-	case "effect":
-		if entity.Pickup == nil {
-			return
-		}
-		if entity.Pickup.Effect == actor.Coin {
-			entity.Pickup.Effect = actor.Score
-		} else {
-			entity.Pickup.Effect = actor.Coin
-		}
-		e.Changed()
-	case "value":
-		if entity.Pickup == nil {
-			return
-		}
-		e.Field = "entity effect value"
-		e.Input = strconv.Itoa(int(entity.Pickup.Value))
-	}
-}
-
-func (w Editor) FinishField(field, value string) bool {
-	e := w.State
-	entity := e.SelectedDefinition()
-	if entity == nil {
-		return false
-	}
-	switch field {
-	case "entity name":
-		if value == "" {
-			return false
-		}
-		entity.Name = value
-	case "entity hitbox":
-		fields := strings.Fields(value)
-		if len(fields) != 4 {
-			return false
-		}
-		var parsed [4]int
-		for i, v := range fields {
-			n, err := strconv.Atoi(v)
-			if err != nil || (i < 2 && (n < -128 || n > 127)) || (i >= 2 && (n < 1 || n > 255)) {
-				return false
-			}
-			parsed[i] = n
-		}
-		entity.Hitbox = actor.Hitbox{X: parsed[0], Y: parsed[1], Width: parsed[2], Height: parsed[3]}
-	case "entity effect value":
-		n, err := strconv.ParseUint(value, 10, 16)
-		if err != nil || entity.Pickup == nil {
-			return false
-		}
-		entity.Pickup.Value = uint16(n)
-	default:
-		return false
-	}
-	e.Changed()
-	return true
-}
-
-func (w Editor) Render(screen, canvas *ebiten.Image, layout actorview.Layout) {
-	entity := w.State.SelectedDefinition()
-	if entity == nil {
-		return
-	}
-	r := layout.Right
-	w.Label(screen, layout.View.Inspector, r.Min.X+ui.PanelPadding, r.Min.Y+ui.PanelPadding, theme.Text)
-	defer w.drawEntityGraphicPicker(screen, layout, *entity)
-	for i, button := range layout.View.Controls {
-		label := button.Label
-		switch button.Action {
-		case "kind":
-			label += ": " + entity.Kind
-		case "hitbox":
-			label += fmt.Sprintf(" %d×%d", entity.Hitbox.Width, entity.Hitbox.Height)
-		case "effect":
-			if entity.Pickup == nil {
-				continue
-			}
-			label += ": " + entity.Pickup.Effect
-		case "value":
-			if entity.Pickup == nil {
-				continue
-			}
-			label += fmt.Sprintf(": %d", entity.Pickup.Value)
-		}
-		w.Button(screen, layout.ControlBounds(i), label, false)
-		ui.Hint(screen, layout.ControlBounds(i), button.Hint)
-	}
-	w.Label(screen, w.Short(entity.ID, 192), r.Min.X+ui.PanelPadding, r.Min.Y+actorview.FieldsTop+114, theme.SecondaryText)
-
-	zoom := w.State.EntityPreviewZoom()
-	origin, content := w.Viewport(layout.Canvas, zoom)
-	defer theme.DrawCanvasScrollbars(screen, content)
-	if !w.State.EntityGridHidden {
-		actorview.DrawGrid(canvas, layout.Canvas.Viewport, origin, zoom)
-	}
-	if graphic, ok := w.State.Library.Graphic(*entity, w.State.EntityTicks); ok {
-		sprite := graphic
-		graphics := w.Graphics()
-		top := origin.Sub(image.Pt(sprite.OriginX*zoom, sprite.OriginY*zoom))
-		w.State.DrawSpriteComposition(canvas, top, zoom, sprite, graphics, w.Palette(graphics), -1)
-	}
-	box := entity.Hitbox
-	vector.StrokeRect(canvas, float32(origin.X+box.X*zoom), float32(origin.Y+box.Y*zoom),
-		float32(box.Width*zoom), float32(box.Height*zoom), 2, theme.Warning, false)
-}
-
-func entityGraphicMenu(layout actorview.Layout) ui.Dropdown {
-	return ui.NewDropdown(ui.PanelButtonBounds(layout.Right, actorview.GraphicTop, 0, 1, ui.DropdownTriggerHeight))
-}
-
-func graphicMenuRows(layout actorview.Layout, menu ui.Dropdown, count int) int {
-	return min(count, max(1, (layout.Right.Max.Y-menu.Trigger().Max.Y)/ui.DropdownRowHeight))
-}
-
-func (w Editor) UpdatePicker(cursor image.Point, layout actorview.Layout, clicked bool, wheel float64) bool {
-	e := w.State
-	entity := e.SelectedDefinition()
-	menu := entityGraphicMenu(layout)
-	picker := &e.GraphicPicker
-	if !picker.Open {
-		if entity == nil || e.Field != "" || !clicked || !cursor.In(menu.Trigger()) {
-			return false
-		}
-		picker.Open = true
-		picker.Active = e.SelectedGraphicChoice(*entity)
-		rows := graphicMenuRows(layout, menu, e.GraphicChoiceCount())
-		picker.First = max(0, picker.Active-rows+1)
-		return true
-	}
-	if entity == nil || w.Events.Pressed("cancel") {
-		picker.Open = false
-		return true
-	}
-
-	count := e.GraphicChoiceCount()
-	rows := graphicMenuRows(layout, menu, count)
-	picker.First = min(picker.First, count-rows)
-	choice := -1
-	switch {
-	case clicked:
-		if row := menu.RowAt(cursor, rows); row >= 0 {
-			choice = picker.First + row
-		}
-		picker.Open = false
-	case w.Events.Pressed("confirm"):
-		choice = picker.Active
-		picker.Open = false
-	case w.Events.Pressed("entity.previous"):
-		picker.Active = max(0, picker.Active-1)
-		picker.First = min(picker.First, picker.Active)
-	case w.Events.Pressed("entity.next"):
-		picker.Active = min(count-1, picker.Active+1)
-		picker.First = max(picker.First, picker.Active-rows+1)
-	case menu.RowAt(cursor, rows) >= 0:
-		picker.First = min(max(0, picker.First-int(wheel)), count-rows)
-	}
-	if choice >= 0 && choice != e.SelectedGraphicChoice(*entity) {
-		e.SetEntityGraphic(entity, e.GraphicChoice(choice))
-	}
-	return true
-}
-
-func (w Editor) drawEntityGraphicPicker(screen *ebiten.Image, layout actorview.Layout, entity actor.Definition) {
-	e := w.State
-	menu := entityGraphicMenu(layout)
-	picker := e.GraphicPicker
-	selected := e.SelectedGraphicChoice(entity)
-	theme.DrawDropdown(screen, w.Face.Source, menu, e.GraphicChoice(selected).Label, picker.Open)
-	if !picker.Open {
-		return
-	}
-	count := e.GraphicChoiceCount()
-	rows := graphicMenuRows(layout, menu, count)
-	first := min(picker.First, count-rows)
-	for row := range rows {
-		index := first + row
-		theme.DrawDropdownOption(screen, w.Face.Source, menu, row, e.GraphicChoice(index).Label, index == picker.Active)
 	}
 }
 
@@ -266,4 +63,271 @@ var theme = ui.DefaultTheme()
 type Editor struct {
 	actorview.Host
 	PrepareChange func(string) (string, bool)
+}
+
+func (w Editor) Handle(cursor image.Point, l actorview.Layout, clicked bool) {
+	if !clicked {
+		return
+	}
+	e := w.State
+	d := e.SelectedDefinition()
+	if d == nil {
+		return
+	}
+	if w.tools(nil, l, cursor) {
+		return
+	}
+	if cursor.In(l.Canvas.Viewport) {
+		if e.EditHitbox && !w.Events.Space {
+			box, handle := w.boxBounds(l)
+			if cursor.In(box) || cursor.In(handle) {
+				e.HitDrag = &actorview.HitboxDrag{Start: cursor, Box: d.Hitbox, Resize: cursor.In(handle)}
+			}
+		}
+		return
+	}
+	key := l.ActionAt(cursor)
+	switch key {
+	case "kind", "effect":
+		left, right := choices(l.EntityControl(key))
+		if !cursor.In(left) && !cursor.In(right) {
+			return
+		}
+		first := cursor.In(left)
+		if key == "kind" {
+			if first == (d.Kind == actor.Player) {
+				return
+			}
+			if placement, used := w.PrepareChange(d.ID); used {
+				w.Warn(fmt.Errorf("remove or reassign placement %q before changing this entity kind", placement))
+				return
+			}
+			if first {
+				d.Kind, d.Pickup = actor.Player, nil
+			} else {
+				d.Kind, d.Pickup = actor.Pickup, &actor.Collection{Effect: actor.Coin, Value: 1}
+			}
+		} else {
+			if d.Pickup == nil || first == (d.Pickup.Effect == actor.Score) {
+				return
+			}
+			d.Pickup.Effect = actor.Coin
+			if first {
+				d.Pickup.Effect = actor.Score
+			}
+		}
+		e.Changed()
+	case "x", "y", "width", "height", "value":
+		e.Field = "entity " + key
+		e.Input = strconv.Itoa(number(key, d, d.Hitbox))
+	}
+}
+
+func number(key string, d *actor.Definition, box actor.Hitbox) int {
+	switch key {
+	case "x":
+		return box.X
+	case "y":
+		return box.Y
+	case "width":
+		return box.Width
+	case "height":
+		return box.Height
+	}
+	return int(d.Pickup.Value)
+}
+
+func (w Editor) FinishField(field, value string) bool {
+	e := w.State
+	d := e.SelectedDefinition()
+	if d == nil {
+		return false
+	}
+	switch field {
+	case "entity name":
+		if value == "" {
+			return false
+		}
+		if d.Name == value {
+			return true
+		}
+		d.Name = value
+	case "entity value":
+		n, err := strconv.ParseUint(value, 10, 16)
+		if err != nil || d.Pickup == nil {
+			return false
+		}
+		if d.Pickup.Value == uint16(n) {
+			return true
+		}
+		d.Pickup.Value = uint16(n)
+	default:
+		n, err := strconv.Atoi(value)
+		if err != nil {
+			return false
+		}
+		box := d.Hitbox
+		switch strings.TrimPrefix(field, "entity ") {
+		case "x":
+			box.X = n
+		case "y":
+			box.Y = n
+		case "width":
+			box.Width = n
+		case "height":
+			box.Height = n
+		default:
+			return false
+		}
+		return w.SetHitbox(box)
+	}
+	e.Changed()
+	return true
+}
+
+// SetHitbox commits either a numeric edit or one completed gesture.
+func (w Editor) SetHitbox(box actor.Hitbox) bool {
+	d := w.State.SelectedDefinition()
+	if d == nil || !box.Valid() {
+		return false
+	}
+	if d.Hitbox != box {
+		d.Hitbox = box
+		w.State.Changed()
+	}
+	return true
+}
+
+func (w Editor) Drag(cursor image.Point, viewport image.Rectangle) {
+	e := w.State
+	drag := e.HitDrag
+	d := e.SelectedDefinition()
+	if w.Events.Pressed("cancel") || d == nil || !w.Events.Left.Down && !cursor.In(viewport) {
+		e.HitDrag = nil
+		return
+	}
+	// Always round relative to the original press, never the previous sample.
+	z := e.EntityPreviewZoom()
+	round := func(n int) int {
+		if n < 0 {
+			return (n - z/2) / z
+		}
+		return (n + z/2) / z
+	}
+	delta := cursor.Sub(drag.Start)
+	dx, dy := round(delta.X), round(delta.Y)
+	b := d.Hitbox
+	if drag.Resize {
+		b.Width = max(1, min(255, b.Width+dx))
+		b.Height = max(1, min(255, b.Height+dy))
+	} else {
+		b.X = max(-128, min(127, b.X+dx))
+		b.Y = max(-128, min(127, b.Y+dy))
+	}
+	drag.Box = b
+	if !w.Events.Left.Down {
+		e.HitDrag = nil
+		w.SetHitbox(b)
+	}
+}
+
+func (w Editor) animation() (actor.Animation, bool) {
+	if d := w.State.SelectedDefinition(); d != nil && d.Animation != "" {
+		if a, ok := w.State.Library.Animation(d.Animation); ok && len(a.Frames) > 0 {
+			return a, true
+		}
+	}
+	return actor.Animation{}, false
+}
+
+func (w Editor) Advance() {
+	e := w.State
+	if !e.EntityPlaying {
+		return
+	}
+	a, ok := w.animation()
+	if !ok {
+		e.EntityPlaying = false
+		return
+	}
+	e.EntityTicks++
+	if e.EntityTicks >= a.Duration() {
+		if a.Loop {
+			e.EntityTicks = 0
+		} else {
+			e.EntityTicks = a.Duration() - 1
+			e.EntityPlaying = false
+		}
+	}
+}
+
+func (w Editor) tools(screen *ebiten.Image, l actorview.Layout, cursor image.Point) bool {
+	e := w.State
+	a, animated := w.animation()
+	for i, c := range l.View.Tools {
+		r := l.EntityTool(i)
+		if screen == nil && !cursor.In(r) {
+			continue
+		}
+		format, selected, enabled := ui.IconOnly, false, e.SelectedDefinition() != nil
+		hint, icon := c.Hint, c.Icon
+		switch c.Action {
+		case "preview", "hitbox":
+			format = ui.IconName
+			selected = e.EditHitbox == (c.Action == "hitbox")
+		case "center":
+		default:
+			enabled = animated && !e.EditHitbox
+			if !animated {
+				hint = "Choose an animation in Graphic"
+			} else if e.EditHitbox {
+				hint = "Return to Preview to play the animation"
+			} else if c.Action == "play" {
+				hint = c.Label
+				if e.EntityPlaying {
+					hint, icon = c.ActiveLabel, c.ActiveIcon
+				}
+			}
+		}
+		if screen != nil {
+			state := ui.SelectionState(selected, ui.Hovered(screen, r))
+			if !enabled {
+				state = ui.ButtonDisabled
+			}
+			theme.DrawActionFormat(screen, w.Face.Source, r, format, c.Label, icon, state)
+			ui.Hint(screen, r, hint)
+			continue
+		}
+		if !enabled {
+			return true
+		}
+		switch c.Action {
+		case "preview":
+			e.EditHitbox = false
+		case "hitbox":
+			e.EditHitbox, e.EntityPlaying = true, false
+			e.Inspectors[actorview.Entity].ShowHitbox()
+		case "center":
+			e.EntityPan = image.Point{}
+		case "play":
+			if !a.Loop && e.EntityTicks+1 >= a.Duration() {
+				e.EntityTicks = 0
+			}
+			e.EntityPlaying = !e.EntityPlaying
+		case "previous", "next":
+			i := a.IndexAt(e.EntityTicks)
+			if c.Action == "previous" {
+				i--
+			} else {
+				i++
+			}
+			if a.Loop {
+				i = (i + len(a.Frames)) % len(a.Frames)
+			}
+			e.EntityTicks = uint32(a.Start(max(0, min(len(a.Frames)-1, i))))
+			e.EntityPlaying = false
+		}
+		return true
+	}
+	return false
 }

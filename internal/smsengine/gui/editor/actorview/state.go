@@ -21,18 +21,17 @@ import (
 
 // Host supplies shared project services to sprite, animation and entity tools.
 type Host struct {
-	Events     interaction.Input
-	Cursor     image.Point
-	State      *State
-	Face       *text.GoTextFace
-	ListHeight int
-	Warn       func(error)
-	Label      func(*ebiten.Image, string, int, int, color.Color)
-	Button     func(*ebiten.Image, image.Rectangle, string, bool)
-	Short      func(string, int) string
-	Viewport   func(ui.CanvasPanel, int) (image.Point, ui.CanvasContent)
-	Graphics   func() tile.Project
-	Palette    func(tile.Project) [tile.Colors]byte
+	Events   interaction.Input
+	Cursor   image.Point
+	State    *State
+	Face     *text.GoTextFace
+	Warn     func(error)
+	Label    func(*ebiten.Image, string, int, int, color.Color)
+	Button   func(*ebiten.Image, image.Rectangle, string, bool)
+	Short    func(string, int) string
+	Viewport func(ui.CanvasPanel, int) (image.Point, ui.CanvasContent)
+	Graphics func() tile.Project
+	Palette  func(tile.Project) [tile.Colors]byte
 }
 
 var theme = ui.DefaultTheme()
@@ -102,8 +101,8 @@ type State struct {
 	Draft
 	SuspendedSpriteDraft Draft
 
-	Inspectors [2]Inspector
-	Browsers   [2]Browser
+	Inspectors [3]Inspector
+	Browsers   [3]Browser
 
 	// Frame picking is view state, independent of sprite tabs and undo snapshots.
 	FrameBrowser  Browser
@@ -122,12 +121,13 @@ type State struct {
 	Animation, Frame                    int
 	PreviewTicks, EntityTicks           uint32
 	Library                             actor.Library
-	// Saving a single sprite can produce a disk state that never existed as
+	// Saving a single sprite or definition can produce a disk state that never existed as
 	// a complete undo checkpoint. Keep an owned baseline for that case.
 	Saved                           actor.Library
 	PartialSave                     bool
 	Sprite, Entity, Pattern, Part   int
-	ListOffset                      int
+	EditHitbox, EntityPlaying       bool
+	HitDrag                         *HitboxDrag
 	Zoom, AnimationZoom, EntityZoom int
 
 	Snap, MovePose, Fit, Dragging, HideGrid, EntityGridHidden bool
@@ -214,7 +214,7 @@ func (editor *State) SelectedSprite() *actor.Sprite {
 }
 
 func (editor *State) SelectedDefinition() *actor.Definition {
-	if editor.Entity >= len(editor.Library.Entities) {
+	if editor.Entity < 0 || editor.Entity >= len(editor.Library.Entities) {
 		return nil
 	}
 	return &editor.Library.Entities[editor.Entity]
@@ -294,6 +294,7 @@ func (e *State) SelectedAnimation() *actor.Animation {
 }
 
 type Picker struct {
+	Search
 	Open          bool
 	First, Active int
 }
@@ -302,11 +303,6 @@ type Choice struct {
 	ID, Label string
 	Animation bool
 }
-
-const (
-	GraphicTop = 78
-	FieldsTop  = GraphicTop + ui.DropdownTriggerHeight + 8
-)
 
 func (e *State) GraphicChoice(index int) Choice {
 	if index == 0 {
@@ -348,15 +344,32 @@ func (e *State) SetEntityGraphic(entity *actor.Definition, choice Choice) {
 	} else {
 		entity.Sprite = choice.ID
 	}
-	e.EntityTicks = 0
+	e.EntityTicks, e.EntityPlaying = 0, false
+	e.CenterEntityGraphic()
 	e.Changed()
 }
 
+// CenterEntityGraphic frames the first pose once, so later frames and edits
+// never move the origin underneath the cursor.
+func (e *State) CenterEntityGraphic() {
+	e.EntityPan = image.Point{}
+	if d := e.SelectedDefinition(); d != nil {
+		if sp, ok := e.Library.Graphic(*d, 0); ok {
+			b := sp.Bounds()
+			e.EntityPan = b.Min.Add(b.Max).Mul(e.EntityPreviewZoom()).Div(2)
+		}
+	}
+}
+
 func (e *State) Thumbnail(screen *ebiten.Image, thumb image.Rectangle, sp actor.Sprite, graphics tile.Project, palette [tile.Colors]byte) {
+	e.DrawThumbnail(screen, thumb, sp, graphics, palette, 2)
+}
+
+func (e *State) DrawThumbnail(screen *ebiten.Image, thumb image.Rectangle, sp actor.Sprite, graphics tile.Project, palette [tile.Colors]byte, maxScale int) {
 	bounds := sp.Bounds().Add(image.Pt(sp.OriginX, sp.OriginY))
 	size := bounds.Size()
 	if !bounds.Empty() {
-		numerator, denominator := 2, 1
+		numerator, denominator := maxScale, 1
 		for _, dim := range [][2]int{{thumb.Dx(), size.X}, {thumb.Dy(), size.Y}} {
 			if dim[0]*denominator < dim[1]*numerator {
 				numerator, denominator = dim[0], dim[1]
@@ -369,4 +382,18 @@ func (e *State) Thumbnail(screen *ebiten.Image, thumb image.Rectangle, sp actor.
 		}
 	}
 
+}
+
+func (e *State) GraphicName(d actor.Definition) string {
+	if d.Animation != "" {
+		if a, ok := e.Library.Animation(d.Animation); ok {
+			return a.Name
+		}
+	}
+	if d.Sprite != "" {
+		if sp, ok := e.Library.Sprite(d.Sprite); ok {
+			return sp.Name
+		}
+	}
+	return "No graphic"
 }

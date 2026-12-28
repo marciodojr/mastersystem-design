@@ -132,6 +132,10 @@ func savedDefinition(id string, live, saved actor.Library, graphics, disk tile.P
 	if !ok || !exists || !reflect.DeepEqual(entity, prior) {
 		return false
 	}
+	return savedGraphic(entity, live, saved, graphics, disk)
+}
+
+func savedGraphic(entity actor.Definition, live, saved actor.Library, graphics, disk tile.Project) bool {
 	spriteMatches := func(id string) bool {
 		sprite, ok := live.Sprite(id)
 		other, exists := saved.Sprite(id)

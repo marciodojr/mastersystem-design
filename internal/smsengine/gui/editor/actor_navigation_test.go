@@ -243,6 +243,8 @@ func exerciseActorViews(t *testing.T, w *workspace) {
 	panel := w.actorLayout().Canvas
 	center := panel.Viewport.Min.Add(panel.Viewport.Size().Div(2))
 	e := &w.actors
+	// Each entity opens framed on its graphic, which may be off the origin.
+	entityPan, entityZoom := e.EntityPan, e.EntityZoom
 	for _, anim := range []bool{false, true} {
 		l := w.actorLayout()
 		panel = l.Canvas
@@ -334,7 +336,7 @@ func exerciseActorViews(t *testing.T, w *workspace) {
 		}
 		before := *pan
 		w.selectTab(shell.EntitiesTab)
-		if e.EntityGridHidden || e.EntityPan != (image.Point{}) {
+		if e.EntityGridHidden || e.EntityPan != entityPan || e.EntityZoom != entityZoom {
 			t.Fatal("leak into Entities")
 		}
 		w.selectTab(shell.SpritesTab)
