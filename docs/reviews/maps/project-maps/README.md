@@ -1,8 +1,10 @@
 # Map workspace review · Project maps
 
-**Implemented in the editor.** The [workspace guide](../../../guides/smsengine-workspace.md#switch-or-create-rooms) covers Project maps, tabs, independent saves and contextual Select. The editor’s Map controls use icon-only buttons with hover hints. The screenshots below the comparison link and the interactive prototype preserve the original proposal, including its text buttons.
+**Implemented in the editor.** The [workspace guide](../../../guides/smsengine-workspace.md#switch-or-create-rooms) covers Project maps, tabs, independent saves, Select and Inspect. The editor’s Map controls use icon-only buttons with hover hints. The screenshots below the comparison link and the interactive prototype preserve the original proposal, including its text buttons.
 
 [Visual at 1160 × 820](../../../images/frontend/map-1160.png) · [Visual at 848 × 620](../../../images/frontend/map-848.png) · [Environment selection](images/implemented/environment-1160.png) · [Entity selection](images/implemented/entities-848.png)
+
+**[Inspect a map cell](../../../guides/smsengine-workspace.md#inspect-a-map-cell)** with the magnifying glass or **I**. Hover over [artwork](images/implemented/inspect-visual-1160.png), a [solid wall](images/implemented/inspect-env-1160.png) or the [food pickup](images/implemented/inspect-entities-848.png). The sidebar follows the pointer without a placement preview. The [inspection tests](../../../../internal/smsengine/gui/editor/map_inspect_test.go) check that clicks, drags and instance shortcuts leave each layer and its history intact.
 
 These editor captures use a temporary Red Suns project. In Cinder, the selected environment region contains 56 cells, including 7 solid cells. The Entities example contains two supply anchors. The [course checkpoints](../../../../romkit/examples/redsuns/checkpoints/) are unchanged.
 

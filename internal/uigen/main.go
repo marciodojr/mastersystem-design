@@ -252,8 +252,8 @@ func generateMapToolbar(data []byte) ([]byte, error) {
 		}
 		seenActions[control.Action] = true
 	}
-	if len(seenIDs) != 4 || len(seenActions) != 4 {
-		return nil, errors.New("Map toolbar requires undo, redo, grid and selection controls")
+	if len(seenIDs) != 5 || len(seenActions) != 5 {
+		return nil, errors.New("Map toolbar requires undo, redo, grid, selection and inspect controls")
 	}
 	var source bytes.Buffer
 	fmt.Fprintf(&source, "%spackage maps\n\nimport \"image\"\n\nvar Toolbar = mapToolbarDefinition{Title:%q, TitleInset:image.Pt(%d,%d), Controls: []mapToolbarControl{", header, config.Title, config.TitleInset.Left, config.TitleInset.Top)

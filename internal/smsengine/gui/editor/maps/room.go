@@ -248,6 +248,7 @@ type Room struct {
 	Env                EnvironmentBrush
 	inspected          image.Point
 	hasInspected       bool
+	pin                *image.Point
 	SelectedEntity     string
 	definition         string
 	Region             regionState
@@ -273,10 +274,13 @@ const (
 	PlaceSpawn
 	placePickup
 	SelectCells
+	InspectCells
 )
 
 func (tool RoomTool) Layer() int {
 	switch tool {
+	case InspectCells:
+		return 4
 	case SelectCells:
 		return 3
 	case PaintSolid:
@@ -428,6 +432,10 @@ func (w *Editor) UpdateRoom(cursor image.Point, clicked, pressed bool) {
 		return
 	}
 	switch room.Tool {
+	case InspectCells:
+		if clicked {
+			room.pinInspection(position)
+		}
 	case PaintTiles, PaintScenery:
 		if clicked && room.group.set != 0 {
 			w.beginPlacement(room.placementOrigin(cursor))
@@ -447,9 +455,9 @@ func (w *Editor) selectMapTool(tool RoomTool) {
 		return
 	}
 	room.Placement.Cancel()
-	if room.Tool == SelectCells {
-		w.toggleSelection()
-		defer w.toggleSelection()
+	if mode := room.Tool; mode == SelectCells || mode == InspectCells {
+		room.toggleMode(mode)
+		defer room.toggleMode(mode)
 	}
 	room.Entities.mode = ""
 	room.MoveEntity = false
@@ -566,6 +574,8 @@ func (room *Room) RightClick(cursor image.Point, graphics tile.Project) {
 		return
 	}
 	switch room.Tool {
+	case InspectCells:
+		room.pin = nil
 	case SelectCells:
 		room.ClearSelection()
 	case PaintTiles:

@@ -57,9 +57,9 @@ var Inspector = PanelDefinition{ID: "map_inspector", MinWidth: ui.InspectorMinWi
 	{ID: "column_input", Type: "text_input", Label: "X", Binding: "position_x", VisibleWhen: "", EnabledWhen: "", SelectedWhen: "", Placeholder: "", MaxLength: 2},
 	{ID: "row_input", Type: "text_input", Label: "Y", Binding: "position_y", VisibleWhen: "", EnabledWhen: "", SelectedWhen: "", Placeholder: "", MaxLength: 2},
 }}
-var mapInspectors = [4][]toolSection{
+var mapInspectors = [...][]toolSection{
 	1: {
-		{ID: "environment_brush", Label: "Environment brush", Height: 98, Collapsed: false, Controls: []toolControl{{ID: "paint", Label: "Paint", Icon: "paint"}, {ID: "erase", Label: "Erase", Icon: "erase"}, {ID: "inspect", Label: "Inspect", Icon: "inspect"}}},
+		{ID: "environment_brush", Label: "Environment brush", Height: 98, Collapsed: false, Controls: []toolControl{{ID: "paint", Label: "Paint", Icon: "paint"}, {ID: "erase", Label: "Erase", Icon: "erase"}}},
 		{ID: "properties", Label: "Properties", Height: 52, Collapsed: false, Controls: []toolControl{{ID: "solid", Label: "Solid", Icon: ""}}},
 		{ID: "brush_settings", Label: "Brush settings", Height: 40, Collapsed: true, Controls: []toolControl{{ID: "cell", Label: "Cell", Icon: ""}, {ID: "rectangle", Label: "Box", Icon: ""}, {ID: "line", Label: "Line", Icon: ""}, {ID: "fill", Label: "Fill", Icon: ""}}},
 		{ID: "cell_inspector", Label: "Cell inspector", Height: 94, Collapsed: false, Controls: []toolControl{{ID: "clear", Label: "Clear all properties", Icon: ""}}},
@@ -78,5 +78,8 @@ var mapInspectors = [4][]toolSection{
 		{ID: "clipboard", Label: "Clipboard", Height: 42, Collapsed: false, Controls: []toolControl{{ID: "cut", Label: "Cut", Icon: "cut"}, {ID: "copy", Label: "Copy", Icon: "copy"}, {ID: "paste", Label: "Paste", Icon: "paste"}, {ID: "duplicate", Label: "Duplicate", Icon: "duplicate"}, {ID: "delete", Label: "Delete", Icon: "remove"}, {ID: "clear", Label: "Clear", Icon: "erase"}}},
 		{ID: "tile_transforms", Label: "Transforms", Height: 76, Collapsed: false, Controls: []toolControl{{ID: "tiles", Label: "Tiles in place", Icon: ""}, {ID: "geometry", Label: "Region", Icon: ""}}},
 		{ID: "attributes", Label: "Tile attributes", Height: 104, Collapsed: false, Controls: []toolControl{{ID: "keep", Label: "Keep", Icon: ""}, {ID: "apply", Label: "Apply attributes", Icon: ""}}},
+	},
+	4: {
+		{ID: "inspection", Label: "Inspect", Height: 172, Collapsed: false, Controls: []toolControl{}},
 	},
 }

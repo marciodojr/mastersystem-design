@@ -39,7 +39,7 @@ func TestMapToolbarControlOrderUsesGeneratedConfiguration(t *testing.T) {
 	if !definition.ControlBounds(toolbar, "unknown").Empty() {
 		t.Fatal("unconfigured toolbar control received a hit region")
 	}
-	for id, want := range map[string]string{"undo": "map.undo", "redo": "map.redo", "grid": "map.toggle_grid"} {
+	for id, want := range map[string]string{"undo": "map.undo", "redo": "map.redo", "grid": "map.toggle_grid", "selection": "map.tool.selection", "inspect": "map.tool.inspect"} {
 		if got := Toolbar.controlAction(id); got != want {
 			t.Fatalf("toolbar control %q action = %q, want %q", id, got, want)
 		}

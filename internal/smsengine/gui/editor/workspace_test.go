@@ -237,8 +237,11 @@ func TestWorkspaceRoomPaintSaveAndBuild(t *testing.T) {
 	if w.Map.Room.Environment[1][2].Properties != tilemap.Solid || w.Map.Room.Environment[1][3].Properties != tilemap.Solid {
 		t.Fatal("solid stroke did not toggle once per cell")
 	}
-	click(layout.ToolButton("environment_brush", "inspect").Min)
+	w.Map.UpdateRoom(at(1, 2), false, false)
+	inspect := mapeditor.Toolbar.ControlBounds(layout.Toolbar, "inspect").Min
+	click(inspect)
 	click(at(1, 3))
+	click(inspect)
 	click(layout.ToolButton("cell_inspector", "clear").Min)
 	if w.Map.Room.Environment[1][3].Properties != 0 {
 		t.Fatal("inspect and clear did not remove the properties")

@@ -3,6 +3,7 @@ package maps
 import (
 	"fmt"
 	"image"
+	"image/color"
 	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -21,10 +22,10 @@ func (w *Editor) canChangeTool() bool {
 	return w.Room.Visual != nil && !w.capturing() && !w.Rooms.Browser.Resizing && !w.Rooms.Browser.Scroll.Dragging()
 }
 
-// Select owns canvas input. The highlighted rail tool identifies its default
-// target, and is restored when Select is toggled off.
+// Select and Inspect temporarily own the canvas. Keep the layer and its
+// brush separate so either mode can switch directly to the other.
 func (r *Room) activeTool() RoomTool {
-	if r.Tool == SelectCells {
+	if r.Tool == SelectCells || r.Tool == InspectCells {
 		return r.railTool
 	}
 	return r.Tool
@@ -39,16 +40,22 @@ func (r *Room) resetTargets() {
 	r.InspectorScroll[SelectCells.Layer()] = 0
 }
 
-func (w *Editor) toggleSelection() {
-	r := &w.Room
+func (r *Room) toggleMode(mode RoomTool) {
+	brush := r.activeTool()
 	r.ClearSelection()
 	r.MoveEntity, r.Entities.mode = false, ""
-	if r.Tool == SelectCells {
-		r.Tool = r.railTool
+	r.pin = nil
+	if r.Tool == mode {
+		r.Tool = brush
 		return
 	}
-	r.railTool, r.Tool = r.Tool, SelectCells
-	r.resetTargets()
+	r.railTool, r.Tool = brush, mode
+	if mode == SelectCells {
+		r.resetTargets()
+	} else {
+		r.SelectedEntity = ""
+		r.InspectorScroll[InspectCells.Layer()] = 0
+	}
 }
 
 func (w *Editor) cancelSelection() {
@@ -131,11 +138,16 @@ func (r *Room) selectionSummary() string {
 	return strings.Join(parts, " · ")
 }
 
+func brushSeparators() [3]int {
+	first := len(Toolbar.Controls)
+	return [3]int{first, first + 2, first + 4}
+}
+
 // Reserve the same positions in every layer, even with the brush hidden.
 func mapToolbarButton(bar ui.EditorToolbar, i int) image.Rectangle {
-	const count = 13
+	count := len(Toolbar.Controls) + 4 + len(Inspector.BrushControls)
 	offset := -12
-	for _, boundary := range [...]int{4, 6, 8} {
+	for _, boundary := range brushSeparators() {
 		if i >= boundary {
 			offset += 8
 		}
@@ -145,16 +157,29 @@ func mapToolbarButton(bar ui.EditorToolbar, i int) image.Rectangle {
 
 func (w *Editor) drawContextToolbar(screen *ebiten.Image, l Layout) {
 	r := &w.Room
-	b := Toolbar.ControlBounds(l.Toolbar, "selection")
-	state := ui.SelectionState(r.Tool == SelectCells, w.DrawCursor(screen).In(b))
-	if !w.Module.Commands.Enabled(mapui.Selection) {
-		state = ui.ButtonDisabled
+	layer := r.activeTool().Layer()
+	for _, button := range [...]struct {
+		id, action, icon, verb string
+		mode                   RoomTool
+		targets                [3]string
+	}{
+		{"selection", mapui.Selection, "rectangle", "Select", SelectCells, [3]string{"artwork", "environment cells", "placements"}},
+		{"inspect", mapui.Inspect, "inspect", "Inspect", InspectCells, [3]string{"artwork", "environment properties", "placements"}},
+	} {
+		b := Toolbar.ControlBounds(l.Toolbar, button.id)
+		active := r.Tool == button.mode
+		state := ui.SelectionState(active, w.DrawCursor(screen).In(b))
+		if !w.Module.Commands.Enabled(button.action) {
+			state = ui.ButtonDisabled
+		}
+		hint := button.verb + " " + button.targets[layer]
+		if active {
+			hint = "Exit " + button.verb
+		}
+		theme.DrawToolbarButton(screen, w.Face.Source, b, ui.IconOnly, interaction.Shortcut(button.action).Hint(hint), state, func(x, y float32, tint color.Color) {
+			drawMapActionIcon(screen, button.icon, x, y, tint)
+		})
 	}
-	hint := [...]string{"Select artwork", "Select environment cells", "Select placements"}[r.activeTool().Layer()]
-	if r.Tool == SelectCells {
-		hint = "Exit Select"
-	}
-	theme.DrawActionFormat(screen, w.Face.Source, b, ui.IconOnly, interaction.Shortcut(mapui.Selection).Hint(hint), "Sel", state)
 	if r.Visual == nil || r.Tool.Layer() != 0 {
 		return
 	}
@@ -163,7 +188,7 @@ func (w *Editor) drawContextToolbar(screen *ebiten.Image, l Layout) {
 	for i, c := range Inspector.BrushControls {
 		w.transformControl(screen, l.TransformButton(i), c, brushTransformActive(r.Transform, c.Action), enabled)
 	}
-	for _, i := range [...]int{4, 6, 8} {
+	for _, i := range brushSeparators() {
 		b := mapToolbarButton(l.Toolbar, i)
 		ui.FillRect(screen, image.Rect(-6, 7, -5, 29).Add(b.Min), theme.Border)
 	}

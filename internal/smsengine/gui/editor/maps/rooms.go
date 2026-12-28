@@ -90,6 +90,7 @@ func (w *Editor) SelectRoom(i int) {
 	next.Stored = Room{}
 	list.Active = i
 	r.ClearSelection()
+	r.pin = nil
 	r.Region = regionState{}
 	if r.Tool == SelectCells {
 		r.resetTargets()

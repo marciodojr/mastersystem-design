@@ -129,7 +129,7 @@ func TestToolInspectorGeometry(t *testing.T) {
 	w := toolWorkspace(t)
 	for _, size := range []image.Point{{initialWidth, initialHeight}, {minWidth, minHeight}} {
 		w.Size = size
-		for _, tool := range []mapeditor.RoomTool{mapeditor.PaintSolid, mapeditor.PlaceSpawn, mapeditor.SelectCells} {
+		for _, tool := range []mapeditor.RoomTool{mapeditor.PaintSolid, mapeditor.PlaceSpawn, mapeditor.SelectCells, mapeditor.InspectCells} {
 			w.Map.Room.Tool = tool
 			l := w.Map.Layout()
 			if l.Clip.Empty() || len(l.Tools) == 0 {

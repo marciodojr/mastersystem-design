@@ -216,8 +216,24 @@ Choose a layer on the left. Hover over its icon to see its name. Use **Visibilit
 | Tool | What you edit |
 |---|---|
 | **Visual** | Choose **Base** or **Scenery** on the toolbar. Use **Scenery** to replace tree tiles in Pickup Room. Right-click in that mode to erase scenery. |
-| **Env.** | Choose **Paint**, **Erase** or **Inspect**. Paint adds Solid and Erase removes just Solid. Right-click to inspect. **Clear all properties** removes every stored flag on the inspected cell. |
+| **Env.** | Choose **Paint** to add Solid or **Erase** to remove just Solid. Right-click a cell to view it in **Cell inspector**. **Clear all properties** removes every stored flag on the inspected cell. |
 | **Entities** | Search the project library by name or filter by kind. Pick a thumbnail and click the map to place it. Use **Move** or **Remove** for existing instances. |
+
+#### Inspect a map cell
+
+Choose a layer, then press **I** or click the magnifying glass beside **Select** on the top toolbar. The layer stays highlighted. Point at a cell and read its coordinates and details on the right. You can move across the map with no brush preview and no risk of stamping a group, changing a collision cell or placing an entity.
+
+| Layer | What Inspect shows |
+|---|---|
+| **Visual** | Base and Scenery thumbnails, tile numbers, transforms, palette slots and priorities. |
+| **Env.** | All property flags on the cell, including Solid, with their combined hexadecimal value. |
+| **Entities** | The name, thumbnail, type and ID of each placement anchored at the cell. A spawn and a pickup can share an anchor. Empty cells show that no entity is present. |
+
+Click a cell to pin its details while you move the pointer away. Click another cell to change the pin. Click the pinned cell again or right-click on the map to resume live inspection. Switching layers or maps keeps Inspect on and clears the pin.
+
+**Esc**, **I** or the magnifying glass returns to the brush. Inspect clears the selected instance and cancels any pending move, duplicate or paste. In **Env.**, the last pinned cell remains available in **Cell inspector** when you return to editing. Inspection leaves the project and undo history unchanged.
+
+#### Select a region
 
 Toggle **Select** with the dashed square beside **Grid** or press **Shift+M**. The layer stays highlighted. Click a cell or drag a box. Hold **Shift** to add cells. Check the selection summary before you edit.
 

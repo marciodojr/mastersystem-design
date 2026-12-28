@@ -89,15 +89,7 @@ func (w *Editor) drawEnvironmentSection(screen *ebiten.Image, s toolBox) {
 			p := r.inspected
 			w.toolLabel(screen, b, 6, fmt.Sprintf("X %d   Y %d     Tile %d", p.X, p.Y, r.Visual[p.Y][p.X].Tile))
 			flags := r.Environment[p.Y][p.X].Properties
-			names := []string{}
-			for i, label := range []string{"Solid", "One-way", "Hazard", "Death", "Ladder", "Water", "Slippery", "Slow", "Left", "Right", "Bounce", "Destructible"} {
-				if flags&(1<<i) != 0 {
-					names = append(names, label)
-				}
-			}
-			if flags == 0 {
-				names = append(names, "None")
-			}
+			names := propertyNames(flags)
 			w.toolLabel(screen, b, 30, fmt.Sprintf("0x%04X   %s", flags, strings.Join(names, ", ")))
 		}
 		w.toolButtons(screen, s, "", r.hasInspected && r.Environment[r.inspected.Y][r.inspected.X].Properties != 0)
@@ -169,9 +161,6 @@ func (w *Editor) environmentPointer(cursor image.Point, clicked, pressed bool) {
 	p, ok := r.CellAt(cursor)
 	if clicked && ok {
 		r.inspected, r.hasInspected = p, true
-		if e.Operation == "inspect" {
-			return
-		}
 		e.Start, e.last = p, p
 		if e.Shape == "fill" {
 			r.Footprint(p, w.ApplyEnvironment)
@@ -194,4 +183,17 @@ func (w *Editor) environmentPointer(cursor image.Point, clicked, pressed bool) {
 	if !pressed {
 		e.Dragging = false
 	}
+}
+
+func propertyNames(flags tilemap.Properties) []string {
+	names := []string{}
+	for i, label := range []string{"Solid", "One-way", "Hazard", "Death", "Ladder", "Water", "Slippery", "Slow", "Left", "Right", "Bounce", "Destructible"} {
+		if flags&(1<<i) != 0 {
+			names = append(names, label)
+		}
+	}
+	if flags == 0 {
+		names = append(names, "None")
+	}
+	return names
 }

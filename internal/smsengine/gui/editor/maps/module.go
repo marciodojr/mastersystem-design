@@ -23,15 +23,15 @@ type Tool struct {
 }
 
 type Actions struct {
-	Focused, Placing, HasArtwork func() bool
-	CanRestore                   func(redo bool) bool
-	Restore                      func(redo bool)
-	ToggleGrid                   func()
-	ToggleSelection, SaveMap     func()
-	NameMap                      func(string)
-	CanSave, CanChange           func() bool
-	Tools                        []Tool
-	Toolbar                      []string
+	Focused, Placing, HasArtwork            func() bool
+	CanRestore                              func(redo bool) bool
+	Restore                                 func(redo bool)
+	ToggleGrid                              func()
+	ToggleSelection, ToggleInspect, SaveMap func()
+	NameMap                                 func(string)
+	CanSave, CanChange                      func() bool
+	Tools                                   []Tool
+	Toolbar                                 []string
 }
 
 // newModule validates every panel and command before installing the Map view.
@@ -55,6 +55,7 @@ func newModule(host *Editor, factories []mapPanelFactory, required []string, act
 		definition(mapui.Redo, func() bool { return actions.CanRestore(true) }, func() { actions.Restore(true) }),
 		definition(mapui.Grid, actions.HasArtwork, actions.ToggleGrid),
 		definition(mapui.Selection, actions.CanChange, actions.ToggleSelection),
+		definition(mapui.Inspect, actions.CanChange, actions.ToggleInspect),
 		definition(mapui.Save, actions.CanSave, actions.SaveMap),
 		definition(mapui.New, func() bool { return !actions.HasArtwork() || actions.CanChange() }, func() { actions.NameMap(mapui.New) }),
 		definition(mapui.Duplicate, actions.CanChange, func() { actions.NameMap(mapui.Duplicate) }),

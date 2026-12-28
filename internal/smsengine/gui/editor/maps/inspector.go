@@ -22,7 +22,7 @@ const (
 
 type inspectorState struct {
 	SectionToggles              map[string]bool
-	InspectorScroll             [4]int
+	InspectorScroll             [len(mapInspectors)]int
 	inspectorDrag               bool
 	inspectorGrab               int
 	entityPickupMode            bool
@@ -222,7 +222,7 @@ func iconRow(bounds image.Rectangle, y, index, count int) image.Rectangle {
 }
 
 func (l Layout) TransformButton(i int) image.Rectangle {
-	return mapToolbarButton(l.Toolbar, 8+i)
+	return l.brushChoice(4 + i)
 }
 
 // Palette shortcuts open the editor. Only PlacementColors overrides the group.
@@ -251,7 +251,7 @@ func (l Layout) PaletteShortcut() image.Rectangle {
 }
 
 func (l Layout) brushChoice(index int) image.Rectangle {
-	return mapToolbarButton(l.Toolbar, 4+index)
+	return mapToolbarButton(l.Toolbar, len(Toolbar.Controls)+index)
 }
 
 func (l Layout) PriorityButton(index int) image.Rectangle {

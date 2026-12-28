@@ -4,6 +4,7 @@ package mapui
 const (
 	Browser   = "bottom_panel"
 	Selection = "map.tool.selection"
+	Inspect   = "map.tool.inspect"
 	Save      = "map.save"
 	New       = "map.new"
 	Duplicate = "map.duplicate_room"
@@ -25,6 +26,8 @@ func Action(control string) string {
 		return Redo
 	case "selection":
 		return Selection
+	case "inspect":
+		return Inspect
 	case "grid":
 		return Grid
 	}

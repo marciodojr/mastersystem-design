@@ -31,9 +31,9 @@ func (room *Room) CanvasStatus(cell image.Point, hover bool) string {
 	if room.brushStatus != "" {
 		return room.brushStatus
 	}
-	tool := [...]string{"Base", "Scenery", "Solid", "Spawn", "Pickup", "Select"}[room.Tool]
-	if room.Tool == PaintSolid && room.Env.Operation == "inspect" {
-		tool = "Inspect"
+	tool := [...]string{"Base", "Scenery", "Solid", "Spawn", "Pickup", "Select", "Inspect"}[room.Tool]
+	if room.Tool == InspectCells {
+		tool += " · " + room.inspectionLayer()
 	}
 	if room.Tool == SelectCells {
 		if room.Region.Pending {
@@ -92,10 +92,14 @@ func (w *Editor) drawRoomViewport(screen *ebiten.Image, panel ui.CanvasPanel, gr
 	}
 	w.drawRoomOverlays(view, origin)
 	room.drawSelection(view, origin, cell, hover, graphics)
-	if room.Tool.Layer() == 2 {
-		w.drawEntityEditing(view, graphics, origin, cell, hover)
+	if room.Tool.Layer() == 2 || room.Tool == InspectCells && room.activeTool().Layer() == 2 {
+		w.drawEntityEditing(view, graphics, origin, cell, hover && room.Tool != InspectCells)
 	}
-	if hover && room.Tool == PaintSolid && room.Env.Operation != "inspect" {
+	if room.Tool == InspectCells && room.pin != nil {
+		at := origin.Add(room.pin.Mul(room.CellSize()))
+		vector.StrokeRect(view, float32(at.X)+1, float32(at.Y)+1, float32(room.CellSize()-2), float32(room.CellSize()-2), 2, theme.Focus, false)
+	}
+	if hover && room.Tool == PaintSolid {
 		room.Footprint(cell, func(p image.Point) { theme.DrawCanvasHover(view, origin.Add(p.Mul(room.CellSize())), room.CellSize()) })
 	} else if showBrush {
 		room.drawGroupFootprint(view, origin, at)

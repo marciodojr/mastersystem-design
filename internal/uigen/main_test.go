@@ -100,8 +100,10 @@ func TestMapToolbarGeneratorValidatesAndPreservesControlOrder(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(source), `Title: "Map"`) || !strings.Contains(string(source), `TitleInset: image.Pt(12, 10)`) || !strings.Contains(string(source), `Action: "map.toggle_grid"`) || !strings.Contains(string(source), `Action: "map.tool.selection"`) {
-		t.Fatalf("Map toolbar definition was not generated:\n%s", source)
+	for _, part := range []string{`Title: "Map"`, `TitleInset: image.Pt(12, 10)`, `Action: "map.toggle_grid"`, `Action: "map.tool.selection"`, `Action: "map.tool.inspect"`} {
+		if !strings.Contains(string(source), part) {
+			t.Fatalf("Map toolbar missing %s:\n%s", part, source)
+		}
 	}
 	reordered := strings.Replace(string(data), "  - id: undo\n    action: map.undo\n  - id: redo\n    action: map.redo\n  - id: grid\n    action: map.toggle_grid", "  - id: grid\n    action: map.toggle_grid\n  - id: undo\n    action: map.undo\n  - id: redo\n    action: map.redo", 1)
 	generated, err := generateMapToolbar([]byte(reordered))
@@ -113,6 +115,8 @@ func TestMapToolbarGeneratorValidatesAndPreservesControlOrder(t *testing.T) {
 	}
 	for _, invalid := range []string{
 		strings.Replace(string(data), "action: map.toggle_grid", "action: map.unknown", 1),
+		strings.Replace(string(data), "action: map.tool.inspect", "action: map.tool.selection", 1),
+		strings.Replace(string(data), "  - id: inspect\n    action: map.tool.inspect", "", 1),
 		strings.Replace(string(data), "id: redo", "id: undo", 1),
 		strings.Replace(string(data), "action: map.redo", "action: map.undo", 1),
 		strings.Replace(string(data), "  top: 10", "  top: 65", 1),

@@ -3,6 +3,7 @@ package maps
 import (
 	"image"
 
+	"github.com/marciodojr/mastersystem-design/internal/romkit/mapui"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
 )
 
@@ -51,8 +52,12 @@ func (w *Editor) UpdateMap(cursor image.Point, clicked, pressed bool) {
 			return
 		}
 	}
-	if w.Events.Pressed("map.tool.selection") {
-		w.ExecuteMap("map.tool.selection")
+	if w.Events.Pressed(mapui.Selection) {
+		w.ExecuteMap(mapui.Selection)
+		return
+	}
+	if w.Events.Pressed(mapui.Inspect) || w.Room.Tool == InspectCells && w.Events.Pressed("cancel") && !w.Room.PickerFilter.Open {
+		w.ExecuteMap(mapui.Inspect)
 		return
 	}
 	if w.Room.Tool == SelectCells && w.Events.Pressed("cancel") && !w.Room.PickerFilter.Open {

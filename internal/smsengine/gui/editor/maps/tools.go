@@ -272,6 +272,9 @@ func (w *Editor) drawToolSections(screen *ebiten.Image, l Layout, graphics tile.
 		if s.ID == "region" {
 			label += " · " + w.Room.targets().String()
 		}
+		if s.ID == "inspection" {
+			label += " · " + w.Room.inspectionLayer()
+		}
 		theme.DrawExpansion(screen, w.Face.Source, s.panel, label)
 		if s.Body.Empty() || !s.Body.Overlaps(l.Clip) {
 			continue
@@ -283,6 +286,8 @@ func (w *Editor) drawToolSections(screen *ebiten.Image, l Layout, graphics tile.
 			w.drawEntitySection(screen, s, graphics, l)
 		case 3:
 			w.drawRegionSection(screen, s)
+		case 4:
+			w.drawInspection(screen, s.Body, graphics)
 		}
 	}
 }

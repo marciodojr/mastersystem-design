@@ -24,7 +24,7 @@ var mapTools = []struct {
 	sections []sectionSpec
 }{
 	{"environment", []sectionSpec{
-		{"environment_brush", "paint erase inspect", 96},
+		{"environment_brush", "paint erase", 96},
 		{"properties", "solid", 48},
 		{"brush_settings", "cell rectangle line fill", 38},
 		{"cell_inspector", "clear", 90},
@@ -44,13 +44,14 @@ var mapTools = []struct {
 		{"tile_transforms", "tiles geometry", 72},
 		{"attributes", "keep apply", 104},
 	}},
+	{"inspect", []sectionSpec{{"inspection", "", 172}}},
 }
 
 func writeMapTools(out *bytes.Buffer, tools map[string][]toolSection) error {
 	if len(tools) != len(mapTools) {
 		return fmt.Errorf("tool_inspectors requires %d Map tools", len(mapTools))
 	}
-	fmt.Fprintln(out, "var mapInspectors = [4][]toolSection{")
+	fmt.Fprintln(out, "var mapInspectors = [...][]toolSection{")
 	for i, tool := range mapTools {
 		sections := tools[tool.name]
 		specs := map[string]sectionSpec{}
