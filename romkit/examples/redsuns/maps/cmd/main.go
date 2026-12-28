@@ -5,12 +5,12 @@ package main
 
 import "github.com/marciodojr/mastersystem-design/romkit/sms"
 
-// World follows Ink samples and Crew. Each sheet row is eight tiles wide.
+// The 3 × 4 Flight pose follows Ink samples and Crew. World is eight tiles wide.
 const (
-	world    = 17 + 20
+	rocket   = 17 + 20
+	exhaust  = rocket + 10
+	world    = rocket + 12
 	suns     = world + 2*8
-	rocket   = world + 6*8
-	exhaust  = world + 8*8 + 5
 	start    = world + 10*8
 	again    = world + 19*8
 	blast    = world + 22*8 + 5
@@ -61,15 +61,14 @@ func stamp(first uint16, x, y, width, height uint8) {
 	}
 }
 
-// Use the same nine tiles as the map stamp. In orbit the ship can move
-// independently of the landscape and leave the planet behind.
+// The three hull rows and the central flame move together.
 func ship(y uint8) {
 	sms.WaitVBlank()
 	for col := uint8(0); col < 3; col++ {
 		x := 116 + pixel(col)
 		sms.SetSprite(col, x, y, rocket+col)
-		sms.SetSprite(3+col, x, y+8, rocket+8+col)
-		sms.SetSprite(6+col, x, y+16, rocket+16+col)
+		sms.SetSprite(3+col, x, y+8, rocket+3+col)
+		sms.SetSprite(6+col, x, y+16, rocket+6+col)
 	}
 	sms.SetSprite(9, 124, y+24, exhaust)
 	sms.SetSpriteCount(10)
@@ -79,8 +78,8 @@ func space() {
 	sms.FillScreen(0)
 	sms.WaitVBlank()
 	sms.UploadPalette(Sky)
-	sms.UploadSpritePalette(Sky)
-	// Match the dark blue around the rocket, then use flecks of Dust as stars.
+	sms.UploadSpritePalette(Gear)
+	// Flecks of Dust show through the transparent edges of the ship.
 	sms.SetBackgroundColor(0, 16)
 	x := uint8(3)
 	for row := uint8(0); row < 24; row++ {

@@ -100,7 +100,21 @@ func TestMapFlight(t *testing.T) {
 			t.Fatalf("%s: %d solid cells, want %d", planet.name, count, planet.solid)
 		}
 		checkConnected(t, planet.name, planet.env, planet.hatch)
-		hold(input.Button1, 145) // Holding launch must not skip the landing.
+		// Holding launch must not skip the landing. On departure, the
+		// wormhole crosses behind the nose of the moving ship.
+		hold(input.Button1, 56)
+		if planet.name == "Cinder" {
+			f := m.CompletedFrame()
+			pixel := func(x, y int) [3]byte {
+				p := (y*int(f.Width) + x) * 3
+				return [3]byte(f.Pixels[p : p+3])
+			}
+			if pixel(132, 50) != [3]byte{85, 255, 255} || pixel(127, 50) != [3]byte{255, 255, 0} ||
+				pixel(127, 56) != [3]byte{} {
+				t.Fatal("expected a cyan spiral beside the gold nose and an opaque black window rim")
+			}
+		}
+		hold(input.Button1, 145-56)
 		hold(0, 6)
 		at := planet.hatch
 		check(at)

@@ -7,8 +7,10 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 
 	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
 )
 
 //go:embed cmd/*.go
@@ -53,7 +55,7 @@ func prepare(source, dest string) error {
 	if err != nil {
 		return err
 	}
-	// Terrain may follow World. Only World needs fixed slot numbers.
+	// Pin World in reading order before inserting Flight ahead of it.
 	sheet, ok := g.SheetFor(g.SetForSlot(first).ID)
 	if !ok || g.SetForSlot(first).Name != "World" || sheet.Columns != width || sheet.Rows != height ||
 		len(sheet.Cells) != width*height || len(plan.After) < first+width*height {
@@ -63,7 +65,13 @@ func prepare(source, dest string) error {
 		if cell.TileID != plan.After[first+i] || cell.Transform != "" {
 			return fmt.Errorf("use the original World sheet from Lesson 2 with one drawing per position")
 		}
-		m.Tiles.Catalog.Slots[first+i].SheetOnly = false
+		g.Catalog.Slots[first+i].SheetOnly = false
+	}
+	if err := addFlight(&g, first); err != nil {
+		return err
+	}
+	if err := m.SetGraphics(g); err != nil {
+		return err
 	}
 	m.Name = "Escape the Red Suns · Map flight"
 	m.Sources = []string{"cmd/main.go"}
@@ -81,4 +89,44 @@ func prepare(source, dest string) error {
 		return err
 	}
 	return os.WriteFile(filepath.Join(dest, "smsengine.json"), append(data, '\n'), 0644)
+}
+
+// Copy the learner's Rocket and Exhaust into the sprite bank. Dusk 1
+// is the pad behind the ship. Dusk 0 outlines the window and feet, so
+// map it to opaque black (Suit 1). Reserve Suit 0 for the background.
+func addFlight(g *tile.Project, first int) error {
+	suit := [16]byte{1, 0, 15, 3, 4, 7, 5, 6, 10, 10, 10, 9, 8, 6, 5, 3}
+	var pose [12]tile.Tile
+	for i := range pose {
+		if i == 9 || i == 11 {
+			continue // Transparent corners beside the flame.
+		}
+		src := first + (6+i/3)*8 + i%3
+		if i == 10 {
+			src = first + 8*8 + 5
+		}
+		for j, ink := range g.Tiles[src] {
+			pose[i][j] = suit[ink]
+		}
+	}
+	sheet, err := g.StoreSet(tile.TileSet{Name: "Flight"}, pose[:])
+	if err != nil {
+		return err
+	}
+	sheet.Columns, sheet.Rows = 3, 4
+	sheet.Groups = []tile.SheetGroup{
+		{ID: 1, Name: "Rocket", Width: 3, Height: 3, PoseOnly: true},
+		{ID: 2, Name: "Exhaust", X: 1, Y: 3, Width: 1, Height: 1, PoseOnly: true},
+	}
+	// Pin Flight before World so every sprite pattern fits in a byte.
+	var slots []tile.TileSlot
+	for _, pattern := range sheet.Stored {
+		slots = append(slots, tile.TileSlot{ID: pattern.ID, Set: sheet.Set})
+		sheet.Cells = append(sheet.Cells, tile.SheetCell{TileID: pattern.ID, Palette: 1})
+	}
+	sheet.Stored = nil
+	g.Catalog.Sheets = append(g.Catalog.Sheets, sheet)
+	g.Catalog.Slots = slices.Insert(g.Catalog.Slots, first, slots...)
+	g.Tiles = slices.Insert(g.Tiles, first, pose[:]...)
+	return nil
 }

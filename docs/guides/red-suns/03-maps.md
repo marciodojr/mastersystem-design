@@ -204,7 +204,9 @@ go run ./romkit/examples/redsuns/maps "$maps/smsengine.json" "$flight/play"
 
 The square checks terrain only. You can launch from anywhere during this exercise. The lights stay full and the flight is silent. If a step fails, inspect the destination in **Env.** in your original maps, fix it and save. Repeat the three commands to fly a fresh copy.
 
-**How does the game know where to go?** The [copy command](../../../romkit/examples/redsuns/maps/main.go) puts Ink samples and Crew first, then keeps all 272 World patterns in sheet order. This includes pictures used only in space. The Terrain patterns follow World. The game loads both palettes on landing so the water can use Suit while the beach uses Dusk. In [the game](../../../romkit/examples/redsuns/maps/cmd/main.go), `main` calls `surface` for Cinder, Shoal and Shard in order. `surface` loads `Room1Tilemap`, `Room2Tilemap` or `Room3Tilemap`. The `blocked` function reads the matching Environment export at `row × 32 + column`. Clicking a different tab in Map changes your editing view. The flight order lives in Go.
+**Watch the rocket enter the wormhole.** The spiral stays visible beside the nose. The [copy command](../../../romkit/examples/redsuns/maps/main.go) makes a **Flight** sheet from your **Rocket** and **Exhaust** drawings. It turns the blue pad color into transparent **Suit** ink **0** and keeps the black window rim in ink **1**. Your parked rockets still use **World**. Only the playable copy gets the extra sheet.
+
+**How does the game know where to go?** In [the game](../../../romkit/examples/redsuns/maps/cmd/main.go), `main` calls `surface` for Cinder, Shoal and Shard in order. `surface` loads `Room1Tilemap`, `Room2Tilemap` or `Room3Tilemap` and both palettes so the water can use Suit while the beach uses Dusk. The `blocked` function reads the matching Environment export at `row × 32 + column`. Clicking a different tab in Map changes your editing view. The flight order lives in Go.
 
 ## Share a working copy
 

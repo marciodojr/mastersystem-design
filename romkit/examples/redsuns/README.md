@@ -33,7 +33,7 @@ go run ./cmd/smsengine project open --library-dir "$flight/library" "$flight/pla
 
 Choose **Emulator → Build & Play**. Press **Z** to leave Earth. Use the arrow keys to steer a white square through each crossing. Press and release **Z** for each launch and again at **HOME**. There are no pickups, patrols or timers in this terrain test.
 
-The [copy command](maps/main.go) accepts a Lesson 3 manifest and a new destination. It preserves the first 37 patterns for Ink samples and Crew, then allocates World in sheet order at 37–308. Patterns for the lava, beaches and ice follow World. Keeping the World slots fixed lets [the Go program](maps/cmd/main.go) draw Earth, the wormhole and the blasts even though they never appear on the editable maps. The output folder contains the project and its Go source. Keep the original project for Lesson 4.
+The [copy command](maps/main.go) accepts a Lesson 3 manifest and a new destination. It preserves the first 37 patterns for Ink samples and Crew, then makes a transparent **Flight** pose at 37–48 from your Rocket and Exhaust. World occupies 49–320 in sheet order, followed by Terrain. Keeping the World slots fixed lets [the Go program](maps/cmd/main.go) draw Earth, the wormhole and the blasts even though they never appear on the editable maps. The output folder contains the project and its Go source. Keep the original project for Lesson 4.
 
 To verify the flight without a display, run `go test -count=1 -v ./romkit/examples/redsuns/maps`. To refresh the example’s asset declarations after changing bindings, run `go run ./cmd/smsengine-cli project declarations romkit/examples/redsuns/checkpoints/03-maps.json > romkit/examples/redsuns/maps/cmd/manifest_assets.go` from the repository root.
 
@@ -53,8 +53,9 @@ On Cinder, open **Map → Entities** and move **Oxygen** to column 4, row 15. Sa
 
 Preserve these conventions when editing the Cinder prototype.
 
-- **World** contains the ridge, rocket, hatch and status text. The game draws the rocket from sheet rows 6–8 and the prompts from rows 10–21, counting from zero. Keep the pattern order when changing pixels. The liftoff starts at the original rocket location.
-- **Terrain** supplies the lava, calderas and landing pad. The rocket sits on Scenery above the pad on Base. Keep **Pad top** at (15,6) on the sheet. Liftoff reveals the pad and restores the shoreline behind the rocket.
+- **World** contains the ridge, parked rocket, hatch and status text. The rocket occupies sheet rows 6–8 and the prompts use rows 10–21, counting from zero. Keep the pattern order when changing pixels.
+- **Flight** holds Cinder’s moving rocket and flame. Draw the hull in the first three rows and the flame in the center tile of the last row. Use **Suit** ink **0** around the fins and flame so the terrain shows through. Ink **1** draws solid black.
+- **Terrain** supplies the lava, calderas and landing pad. The parked rocket sits on Scenery above the pad on Base. Keep **Pad top** at (15,6) on the sheet. At liftoff the game uncovers the pad and moves the Flight sprites over the island.
 - In **Crew**, keep the animation order **Walk**, **Patrol**, **Walk left**. Each loop uses two poses. **Ration** and **Cylinder** are still sprites. The prototype changes poses with distance traveled. The timeline hold values and hitbox edits are reserved for later lessons.
 - Lay out each walking pose in reading order, with two helmet tiles above two suit tiles. The left column starts four pixels to the left of the boot cell. When editing a stride, mirror the whole 16 × 16 drawing for its partner in the lower half of **Crew**.
 - The single room has one **Astronaut** spawn and two pickups. Score represents food, Coin represents oxygen. The two pickup positions and the spawn come from the saved placements. The patrol follows column 18 between rows 6 and 15 in game code. Collision uses the eight pixels around the boots on each axis.

@@ -21,8 +21,9 @@ const (
 	light   = 13
 	spent   = 14
 	empty   = 15
-	exhaust = 69
-	padTop  = 196 + 6*16 + 15 // Terrain (15,6), after World and Crew.
+	rocket  = 176 + 20 // Flight follows World and Crew.
+	exhaust = rocket + 10
+	padTop  = rocket + 12 + 6*16 + 15 // Terrain (15,6).
 
 	// Each prompt occupies one eight-tile row in World.
 	getBoth = 88
@@ -241,35 +242,34 @@ func attempt() uint16 {
 	}
 }
 
-// The saved map includes the rocket. Reveal the pad behind its three
-// rows and restore the original shoreline everywhere else.
-func clearTrail(row, col uint8) {
-	if row == 11 {
-		sms.SetBackgroundTile(row, col, padTop)
-	} else if row == 12 || row == 13 {
-		sms.SetBackgroundTile(row, col, 1) // Ash inside the pad.
-	} else {
-		sms.RestoreMapTile(row, col, Cinder)
-	}
-}
-
 func lift() {
 	sms.SetSpriteCount(0)
 	message(1, takeOff)
-	for row := uint8(10); row >= 5; row-- {
-		for frame := uint8(0); frame < 6; frame++ {
-			sms.WaitVBlank()
-		}
-		clearTrail(row+4, 4)
-		for col := uint8(0); col < 3; col++ {
-			sms.SetBackgroundTile(row, 3+col, 48+uint16(col))
-			sms.SetBackgroundTile(row+1, 3+col, 56+uint16(col))
-			sms.SetBackgroundTile(row+2, 3+col, 64+uint16(col))
-			if col == 1 {
-				sms.SetBackgroundTile(row+3, 4, exhaust)
-			} else {
-				clearTrail(row+3, 3+col)
-			}
+	// Line up Flight with the parked rocket, then replace the
+	// World stamp with the pad once. The landscape stays still.
+	sms.WaitVBlank()
+	for col := uint8(0); col < 3; col++ {
+		left := 24 + pixel(col)
+		sms.SetSprite(col, left, 88, rocket+col)
+		sms.SetSprite(3+col, left, 96, rocket+3+col)
+		sms.SetSprite(6+col, left, 104, rocket+6+col)
+	}
+	sms.SetSprite(9, 32, 112, exhaust)
+	sms.SetSpriteCount(10)
+	sms.WaitVBlank()
+	for col := uint8(3); col <= 5; col++ {
+		sms.SetBackgroundTile(11, col, padTop)
+		sms.SetBackgroundTile(12, col, 1)
+		sms.SetBackgroundTile(13, col, 1)
+	}
+	for top := uint8(87); top >= 40; top-- {
+		sms.SetSpriteRowY(0, 3, top)
+		sms.SetSpriteRowY(3, 3, top+8)
+		sms.SetSpriteRowY(6, 3, top+16)
+		sms.SetSpriteRowY(9, 1, top+24)
+		sms.WaitVBlank()
+		if top <= 64 {
+			top-- // Accelerate halfway up.
 		}
 	}
 }

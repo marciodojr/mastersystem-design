@@ -41,7 +41,7 @@ Decoded each 1160 × 904 loop and checked its frame delays, pointer, control lab
 
 ## Reproduce the cartridge
 
-Built against `1f67adc00f2d7ae21511ab5317bf69b400fa85d15a23ac601f6d798db5d45a97` with the [new sources](../../romkit/examples/redsuns/maps/) and checkpoint SHA-256 `54460312cb1b1b006e1cc40c562eb228ebbeeca484eccf151d38e7951723f52e`. All art comes from the course. The copy command fixes the first 37 patterns and allocates World at 37–308 to preserve art drawn directly from Go. Terrain follows World. The surface routine loads Suit in the second palette slot for Shoal’s water and palms.
+Rebuilt from `ab8cc36c` with the [transparent rocket](../../romkit/examples/redsuns/maps/) in the [same example tree as Cinder](154-cinder.md#cartridge-checks) and checkpoint SHA-256 `54460312cb1b1b006e1cc40c562eb228ebbeeca484eccf151d38e7951723f52e`. All art comes from the course. The copy command keeps Ink samples and Crew at 0–36. It converts the World rocket and flame into the Flight sprite sheet at 37–48, then allocates World at 49–320 to preserve art drawn directly from Go. Terrain follows World. The surface routine loads Suit in the second palette slot for Shoal’s water and palms.
 
 ```sh
 work=$(mktemp -d)
@@ -59,9 +59,9 @@ go vet ./romkit/examples/redsuns/...
 go vet -tags smsrom ./romkit/examples/redsuns/...
 ```
 
-The [flight test](../../romkit/examples/redsuns/maps/main_test.go) checked the declarations, rejected an existing destination, held Button 1 across landings and verified the probe pixels at the hatch, against the rocket and at every turn of the first route. It reached **HOME**. A flood fill from each hatch reached all 367, 332 and 357 open cells respectively in rows 4–23. The sample builds, existing Cinder and starter tests, dependency check, tagged compilation and vet checks passed.
+The [flight test](../../romkit/examples/redsuns/maps/main_test.go) checked the declarations, rejected an existing destination, held Button 1 across landings and verified the probe pixels at the hatch, against the rocket and at every turn of the first route. On departure, it checked the cyan spiral beside the nose, the gold nose itself and the opaque black window rim. The flight reached **HOME**. A flood fill from each hatch reached all 367, 332 and 357 open cells respectively in rows 4–23. The sample builds, existing Cinder and starter tests, dependency check, tagged compilation and vet checks passed.
 
-The two clean 32,768-byte images matched. Checksum `a9b4`, SHA-256 `d17bf0e0439de670db991e126f3688109b790f8a15e06a1ce5c2bff5afd4f52a`. The linker reported 3,600 bytes of code, 20,187 bytes of assets, 8,965 bytes free, zero bytes of static RAM and a 52-byte stack budget.
+The two clean 32,768-byte images matched. Checksum `a187`, SHA-256 `1f1560e42267f7a1e9b53cd7dcc8acd340112c93c295aecfbe00cd7061c44e03`. The linker reported 3,600 bytes of code, 20,571 bytes of assets, 8,581 bytes free, zero bytes of static RAM and a 52-byte stack budget.
 
 ## Independent replay
 
@@ -84,7 +84,7 @@ cmp "$work/gx/100.ppm" "$work/gx/4352.ppm"
 cmp "$work/gx/100.ppm" "$work/gx/4452.ppm"
 ```
 
-Genesis Plus GX v1.7.4 20221128 ran in Master System II mode, NTSC, BIOS and overscan disabled. Checked all 64 pixels of the white square at 54 expected positions across the landings, blocked steps and turns. The departure and wormhole were visible at 100, 155 and 190. Each orbit picture changed into a blast at 1358, 2688 and 4050. Both suns erupted at 4084. Earth and **HOME** appeared at 4220. Restart and reset reproduced the opening frame. The captured stereo PCM was silent throughout 4,452 frames.
+Genesis Plus GX v1.7.4 20221128 ran in Master System II mode, NTSC, BIOS and overscan disabled. Checked all 64 pixels of the white square at 54 expected positions across the landings, blocked steps and turns. The ship was above Earth at 100. The spiral showed through around the nose at 155 and remained visible after the ship disappeared at 190. Each orbit picture changed into a blast at 1358, 2688 and 4050. Both suns erupted at 4084. Earth and **HOME** appeared at 4220. Restart and reset reproduced the opening frame. The captured stereo PCM was silent throughout 4,452 frames.
 
 For the blocked bridge check, replayed `wait:100 1:8 wait:162 1:8 wait:162 right:160 up:80` against the saved edit and a clean copy. Only `room2environment.bin` differed among the exported assets. Both runs matched at frames 440 and 600. At frame 680 the blocked run stopped at (24,14) while the open crossing let the probe reach (24,10).
 

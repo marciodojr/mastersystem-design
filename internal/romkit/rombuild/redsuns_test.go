@@ -154,23 +154,48 @@ func TestRedSunsCinder(t *testing.T) {
 		advanceRoom(t, m, input.ButtonUp, 40)
 		advanceRoom(t, m, 0, 4)
 		check(t, m, 1, "1 LAUNCH")
-		advanceRoom(t, m, input.Button1, 80)
-		check(t, m, 1, "ESCAPED")
-		check(t, m, 2, "1 AGAIN")
-		// Below the last flame, the flight path must reveal the original
-		// Base layer, including the shoreline, pad and hatch.
+		// Composite the editable Flight pose over Base for every moving
+		// frame. Even between tile boundaries, the pad, coast and lava
+		// must show through around the hull and on both sides of the flame.
 		room, err := project.RoomLayers()
 		if err != nil {
 			t.Fatal(err)
 		}
-		for row := 9; row <= 14; row++ {
-			for col := 3; col <= 5; col++ {
-				cell := room.Visual[row][col]
-				checkRoomPixels(t, m, row, col, func(i int) byte {
-					return pair[cell.Palette][graphics.Tiles[cell.Tile][i]]
-				})
+		flight := graphics.SetForSlot(196)
+		pose, err := graphics.SheetPixels(flight.ID)
+		if err != nil || flight.Name != "Flight" || len(pose) != 12 {
+			t.Fatalf("expected the 3 × 4 Flight sheet at slot 196: %v", err)
+		}
+		if pose[0][0] != 0 || pose[8][63] != 0 || pose[10][0] != 0 || pose[10][3] == 0 {
+			t.Fatal("expected clear edges around the rocket and a lit exhaust")
+		}
+		advanceRoom(t, m, input.Button1, 5)
+		for step := 1; step <= 36; step++ {
+			advanceRoom(t, m, input.Button1, 1)
+			top := 88 - step - max(0, step-24)
+			for row := 5; row <= 14; row++ {
+				for col := 3; col <= 5; col++ {
+					cell := room.Visual[row][col]
+					checkRoomPixels(t, m, row, col, func(i int) byte {
+						y := row*8 + i/8 - top
+						if y >= 0 && y < 32 {
+							ink := pose[y/8*3+col-3][y%8*8+i%8]
+							if ink != 0 {
+								return pair[1][ink]
+							}
+						}
+						return pair[cell.Palette][graphics.Tiles[cell.Tile][i]]
+					})
+				}
 			}
 		}
+		advanceRoom(t, m, input.Button1, 39)
+		check(t, m, 1, "ESCAPED")
+		check(t, m, 2, "1 AGAIN")
+		advanceRoom(t, m, 0, 2)
+		advanceRoom(t, m, input.Button1, 2)
+		advanceRoom(t, m, 0, 10)
+		check(t, m, 1, "GET BOTH")
 	})
 	t.Run("contact and retry", func(t *testing.T) {
 		m := startRedSuns(t, manifest)
