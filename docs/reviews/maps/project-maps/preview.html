@@ -20,13 +20,53 @@
   #cards button { position: absolute; padding: 0; border-radius: 0 }
   #cards button:hover { background: #8ad0ff14 }
   .note { font-size: 13px; color: #96abc4 }
+  figure { container-type: inline-size }
+  #tabs {
+    --px: calc(100cqw / var(--width));
+    position: absolute;
+    left: calc(112 * var(--px));
+    top: calc(152 * var(--px));
+    width: calc((var(--width) - 516) * var(--px));
+    height: calc(34 * var(--px));
+    background: #121720;
+  }
+  #tabs:not([hidden]) { display: flex; gap: calc(2 * var(--px)) }
+  #tabs button {
+    font: calc(14 * var(--px)) Arial, sans-serif;
+    color: #e7eef4;
+    padding: 0;
+    border-radius: 0;
+    height: calc(32 * var(--px));
+    background: transparent;
+  }
+  #tabs button:hover { outline: none }
+  #tabs button:focus-visible { outline: 2px solid #8ad0ff }
+  .tab { display: flex; height: calc(32 * var(--px)); background: #2a374b }
+  .tab:hover, #tabs .arrow:hover { background: #3c4d64 }
+  .tab.active { background: #30607e; box-shadow: inset 0 calc(2 * var(--px)) #71bdf9 }
+  #tabs .select { flex: 1; text-align: left; padding-left: calc(8 * var(--px)) }
+  #tabs .close { width: calc(27 * var(--px)); font-size: calc(22 * var(--px)) }
+  .tab.dirty .close::before {
+    content: "";
+    display: inline-block;
+    background: currentColor;
+    border-radius: 50%;
+    width: calc(12 * var(--px));
+    height: calc(12 * var(--px));
+  }
+  .tab:is(:hover, :has(:focus-visible)) .close::before { content: "×"; width: auto; height: auto; background: transparent }
+  #tabs .arrow { width: calc(28 * var(--px)); background: #2a374b }
+  @media (pointer: coarse) {
+    #tabs .tab .close::before { content: "×"; width: auto; height: auto; background: transparent }
+    .dirty .select::after { content: " •" }
+  }
 </style>
 <header>
   <h1>Project maps <span class="note"> / Design review</span></h1>
   <nav aria-label="Compare layouts">
     <div class="group" role="group" aria-label="Map selector">
       <button data-layout="before">Current dropdown</button>
-      <button data-layout="cards">Proposed cards</button>
+      <button data-layout="cards">Tabs and cards</button>
     </div>
     <div class="group" role="group" aria-label="Window size">
       <button data-width="1160">1160 × 820</button>
@@ -34,9 +74,10 @@
     </div>
   </nav>
 </header>
-<p id="help">Select <strong>Cinder</strong>, <strong>Shoal</strong> or <strong>Shard</strong> in the bottom row. Watch the asterisk stay with Shoal.</p>
+<p id="help">Switch maps using the tabs above the canvas. Hover over <strong>Shoal</strong>, close it with <strong>×</strong>, then reopen it from <strong>Project maps</strong>.</p>
 <figure>
   <img id="screen" src="images/shoal-1160.png" alt="Proposed Map workspace with Shoal active">
+  <div id="tabs" role="group" aria-label="Open maps" hidden></div>
   <div id="cards" role="group" aria-label="Project maps">
     <button aria-label="Cinder, main, primary"></button>
     <button aria-label="Shoal, room2, unsaved"></button>
@@ -44,7 +85,7 @@
   </div>
 </figure>
 <p id="status" aria-live="polite"></p>
-<p class="note">This preview switches between captured views. Only the comparison controls and map cards respond. It cannot edit or save projects.</p>
+<p class="note">This preview switches between captured views. The comparison controls, map cards and tabs respond. It cannot edit or save projects.</p>
 <script>
   const figure = document.querySelector("figure");
   const screenImage = document.querySelector("#screen");
@@ -55,20 +96,102 @@
   const names = ["Cinder", "Shoal", "Shard"];
   let layout = "cards", width = 1160, active = 1;
 
+  const tabs = document.querySelector("#tabs");
+  const opened = [0, 1, 2];
+  let first = 0;
+  let lastClose;
+
+  function selectMap(i) {
+    if (!opened.includes(i)) opened.push(i);
+    active = i;
+    show();
+  }
+
+  function closeTab(i) {
+    if (opened.length === 1) return;
+    const index = opened.indexOf(i);
+    if (i === active) active = opened[index + 1] ?? opened[index - 1];
+    opened.splice(index, 1);
+    show();
+  }
+
+  function tabButton(label, description, className, action) {
+    const button = document.createElement("button");
+    button.textContent = label;
+    button.className = className;
+    button.title = description;
+    button.setAttribute("aria-label", description);
+    button.onclick = event => {
+      // Closing removes the button, so a second click can hit a different tab.
+      if (event.detail && lastClose && event.timeStamp - lastClose.timeStamp < 350 &&
+          Math.hypot(event.clientX - lastClose.clientX, event.clientY - lastClose.clientY) < 6) return;
+      lastClose = event.detail && className === "close" ? event : null;
+      action();
+      if (event.detail === 0) {
+        const focus = className === "arrow" ? tabs.querySelector('[aria-label="' + description + '"]') : null;
+        (focus || tabs.querySelector(".active .select") || cards.children[active]).focus();
+      }
+    };
+    return button;
+  }
+
+  function drawTabs(reveal) {
+    tabs.replaceChildren();
+    tabs.hidden = layout !== "cards" || opened.length < 2;
+    if (tabs.hidden) return;
+    const overflow = width === 848 && opened.length > 2;
+    const count = overflow ? 2 : opened.length;
+    const index = opened.indexOf(active);
+    if (reveal) first = Math.max(index - count + 1, Math.min(first, index));
+    first = Math.max(0, Math.min(first, opened.length - count));
+    for (const i of opened.slice(first, first + count)) {
+      const tab = document.createElement("div");
+      tab.className = "tab";
+      tab.classList.toggle("active", i === active);
+      tab.classList.toggle("dirty", i === 1);
+      tab.style.width = "calc(" + (overflow ? 134 : 146) + " * var(--px))";
+      const label = names[i] + (i === 1 ? " · unsaved" : "");
+      const select = tabButton(names[i], label, "select", () => selectMap(i));
+      select.setAttribute("aria-pressed", i === active);
+      const close = tabButton("", "Close tab and keep project edits · " + names[i], "close", () => closeTab(i));
+      tab.append(select, close);
+      tabs.append(tab);
+    }
+    if (overflow) {
+      tabs.append(tabButton("‹", "Show earlier maps", "arrow", () => scrollTabs(-1)),
+                  tabButton("›", "Show later maps", "arrow", () => scrollTabs(1)));
+    }
+  }
+
+  function scrollTabs(delta) {
+    first += delta;
+    drawTabs(false);
+  }
+
+  tabs.addEventListener("wheel", event => {
+    if (!tabs.querySelector(".arrow") || !event.deltaY) return;
+    event.preventDefault();
+    scrollTabs(Math.sign(event.deltaY));
+  }, { passive: false });
+
   function show() {
     const proposed = layout === "cards";
     const height = width === 1160 ? 820 : 620;
     const stride = width === 1160 ? 185 : 200;
     const name = names[active];
     figure.style.width = width + "px";
+    figure.style.setProperty("--width", width);
+    drawTabs(true);
     screenImage.width = width;
     screenImage.height = height;
-    screenImage.src = "images/" + (proposed ? name.toLowerCase() : "before") + "-" + width + ".png";
+    const folder = proposed && opened.length === 1 ? "images/single/" : "images/";
+    screenImage.src = folder + (proposed ? name.toLowerCase() : "before") + "-" + width + ".png";
     screenImage.alt = proposed ? name + " selected in Project maps. Shoal has an unsaved edit." :
       "Current Map workspace with its Room menu open on the primary map.";
     cards.hidden = !proposed;
-    help.innerHTML = proposed ? instructions : "The current Room menu shows IDs and covers part of the canvas. Switch to <strong>Proposed cards</strong> to try the new layout.";
+    help.innerHTML = proposed ? instructions : "The current Room menu shows IDs and covers part of the canvas. Switch to <strong>Tabs and cards</strong> to try the new layout.";
     statusText.textContent = !proposed ? "Current view · Cinder is open at 4× with the grid on." :
+      !opened.includes(1) ? "Shoal’s tab is closed. Its edits are still in the project. Choose its card to reopen it." :
       active === 1 ? "Shoal is active. Save map would write Shoal alone. The top Save button would save the whole project." :
       name + " has no changes. Save map is disabled for this card. Shoal still has an unsaved edit.";
     document.querySelectorAll("[data-layout]").forEach(b => b.setAttribute("aria-pressed", b.dataset.layout === layout));
@@ -83,7 +206,7 @@
   }
   document.querySelectorAll("[data-layout]").forEach(b => b.onclick = () => { layout = b.dataset.layout; show(); });
   document.querySelectorAll("[data-width]").forEach(b => b.onclick = () => { width = Number(b.dataset.width); show(); });
-  Array.from(cards.children).forEach((b, i) => b.onclick = () => { active = i; show(); });
+  Array.from(cards.children).forEach((b, i) => b.onclick = () => selectMap(i));
   show();
 </script>
 </html>
