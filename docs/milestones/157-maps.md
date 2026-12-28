@@ -2,23 +2,25 @@
 
 [Roadmap](../roadmaps/v1.24.0.md#157-maps) · [Lesson 3](../guides/red-suns/03-maps.md) · [Game layouts](../games/red-suns/game-design.md#three-planet-maps) · [Tile checks](156-tiles.md)
 
-**Complete.** The [three-room checkpoint](../../romkit/examples/redsuns/checkpoints/03-maps.json) uses the World groups and Crew allocation from Lesson 2. The [map flight](../../romkit/examples/redsuns/README.md#fly-the-three-maps) takes a separate copy through Earth, the wormhole, three landings, three blasts and the return home. A white square tests the future boot cell. Sprites, pickups, patrols, launch conditions, the clock and audio belong to the later lessons. The single-planet Cinder prototype remains playable separately.
+**Complete.** The [three-room checkpoint](../../romkit/examples/redsuns/checkpoints/03-maps.json) keeps World and Crew from Lesson 2 and adds [Terrain](../guides/red-suns/03-terrain.md). Cinder has four calderas surrounded by lava. Two sandy islands share the lagoon on Shoal. Shard has crystal walls and holes in the ice. The [map flight](../../romkit/examples/redsuns/README.md#fly-the-three-maps) takes a separate copy through Earth, the wormhole, three landings, three blasts and the return home. A white square tests the future boot cell. Sprites, pickups, patrols, launch conditions, the clock and audio belong to the later lessons. The single-planet Cinder prototype remains playable separately.
 
 ## Workspace checks
 
 Used the editor at `1cf01c49` on Linux with Go 1.27.4, Xvfb, Mesa software rendering, `EGL_PLATFORM=x11` and a private library. Opened working copies at 1160 × 820. Built the full layouts from the saved groups using the editor’s stamp, layer and room save code. Recorded the individual exercises on copies at the corresponding steps. The full layout was assembled programmatically.
 
-- Created Cinder from the [Tiles checkpoint](../../romkit/examples/redsuns/checkpoints/02-tiles.json) through **New map**. **Save map** offered a whole-project save. Added Shoal to a finished Cinder copy. Saving assigned `main` and `room2` and bound the first two sets of room exports. Reopened the complete project with Shard as `room3`.
-- Compared Cinder’s Base and Scenery after painting the ridge and rocket against the complete layout. Both matched. Painting through the gap gave 123 solid cells, with 14 in the selected column segment. Erasing (15,9) restored the expected 122 and left both artwork layers intact.
+- Matched all 128 pixel grids and 61 group rectangles to Terrain. Reconstructed Base, Scenery and Environment from the coastline charts, detail tables, landing pads and obstacle placements. All 768 cells on each layer matched each planet in the checkpoint.
+- Published Terrain from the Maps checkpoint with the library CLI. Imported it into a fresh [Tiles checkpoint](../../romkit/examples/redsuns/checkpoints/02-tiles.json). The importer stored 106 patterns and reused 22. Rebuilding the maps from this compact sheet changed the cartridge bytes. Every image in the independent replay below still matched the direct build pixel for pixel.
+- Created Cinder with **New map** after importing Terrain. **Save map** offered a whole-project save. Added Shoal to a finished Cinder copy. Saving assigned `main` and `room2` and bound the first two sets of room exports. Reopened the complete project with Shard as `room3`.
+- Compared Cinder’s Base and Scenery after painting the ridge and rocket against the complete layout. Both matched. Starting with 260 solid cells and painting through the gap gave 274, with 14 in the selected column segment. Erasing (15,9) restored the expected 273 and left both artwork layers intact.
 - Reopened all three maps from their cards. **Env. → Select → Ctrl+A** returned the counts below. **Inspect** reported Solid at (6,13) and None across rows 11–15 of both bridge columns. Checked the two ends of each crossing in the cartridge replays.
 - Saved Solid at (24,13) with **Save map**. Only that one property changed in Shoal. Both visual layers, Cinder, Shard and the shared artwork matched the original. Erasing and saving again restored the full workspace file byte for byte. The checked-in JSON uses more compact whitespace.
 - Ran the [copy and recovery steps](../guides/red-suns/03-maps.md#share-a-working-copy). Reopened a copy of just `cmd/` and `smsengine.json`. The cards and counts survived. **Build & Play** produced the same cartridge as the command line. The desktop workspace and standalone player both showed Earth and reached Cinder on **Z**.
 
 | Room | Solid out of 768 | Cells per lap | First route | Reverse route |
 |---|---:|---:|---|---|
-| Cinder · `main` | 122 | 62 | Food, oxygen, hatch at frame 774 | Oxygen, food, hatch at 1270 |
-| Shoal · `room2` | 193 | 72 | Oxygen, food, hatch at 2024 | Food, oxygen, hatch at 2600 |
-| Shard · `room3` | 148 | 74 | Oxygen, food, hatch at 3370 | Food, oxygen, hatch at 3962 |
+| Cinder · `main` | 273 | 62 | Food, oxygen, hatch at frame 774 | Oxygen, food, hatch at 1270 |
+| Shoal · `room2` | 308 | 72 | Oxygen, food, hatch at 2024 | Food, oxygen, hatch at 2600 |
+| Shard · `room3` | 283 | 74 | Oxygen, food, hatch at 3370 | Food, oxygen, hatch at 3962 |
 
 The frame numbers above refer to the independent replay below. Food and oxygen indicate visits to the reserved cells. No entities are placed yet.
 
@@ -31,7 +33,7 @@ Decoded each 1160 × 904 loop and checked its frame delays, pointer, control lab
 | [Primary map](../guides/red-suns/images/03-maps/cinder-map.gif) | 17 | Empty Map to named Cinder. Enter confirms the whole-project save. |
 | [Ridge](../guides/red-suns/images/03-maps/ridge-art.gif) | 26 | Decorated ground to two sections of rock. The gap stays open on row 9. |
 | [Rocket](../guides/red-suns/images/03-maps/rocket.gif) | 11 | Base to Scenery. The stamp leaves the hatch free and Ctrl+S saves both layers. |
-| [Solid](../guides/red-suns/images/03-maps/solid.gif) | 14 | A solid rim and rocket to one uninterrupted collision stroke across the gap. |
+| [Solid](../guides/red-suns/images/03-maps/solid.gif) | 14 | Lava, calderas and rocket already solid. One collision stroke crosses the gap. |
 | [Repair](../guides/red-suns/images/03-maps/gap-fix.gif) | 21 | Shift+M counts 14 solid cells. Erase, Inspect and Save restore the crossing. |
 | [Second room](../guides/red-suns/images/03-maps/new-map.gif) | 19 | New map, Shoal, Save map and Enter. The Cinder tab restores the ridge. |
 | [Bridges](../guides/red-suns/images/03-maps/bridges.gif) | 32 | Reopened project to three tabs, the Shoal count and inspection of both banks and crossings. |
@@ -39,7 +41,7 @@ Decoded each 1160 × 904 loop and checked its frame delays, pointer, control lab
 
 ## Reproduce the cartridge
 
-Built against `1cf01c4944e4bf1dbc6ed085a6d1c29ac4f5c1c9d13c55ce4efc2d24156ac873` with the [new sources](../../romkit/examples/redsuns/maps/) and checkpoint SHA-256 `d50d8f04a8804865c5e8c77e700c919140072327d7097840e5afbb06a324490f`. All art comes from the course. The copy command fixes the first 37 patterns and allocates World at 37–308 to preserve art drawn directly from Go. Normal map export can omit unplaced pictures.
+Built against `1f67adc00f2d7ae21511ab5317bf69b400fa85d15a23ac601f6d798db5d45a97` with the [new sources](../../romkit/examples/redsuns/maps/) and checkpoint SHA-256 `54460312cb1b1b006e1cc40c562eb228ebbeeca484eccf151d38e7951723f52e`. All art comes from the course. The copy command fixes the first 37 patterns and allocates World at 37–308 to preserve art drawn directly from Go. Terrain follows World. The surface routine loads Suit in the second palette slot for Shoal’s water and palms.
 
 ```sh
 work=$(mktemp -d)
@@ -57,9 +59,9 @@ go vet ./romkit/examples/redsuns/...
 go vet -tags smsrom ./romkit/examples/redsuns/...
 ```
 
-The [flight test](../../romkit/examples/redsuns/maps/main_test.go) checked the declarations, rejected an existing destination, held Button 1 across landings and verified the probe pixels at the hatch, against the rocket and at every turn of the first route. It reached **HOME**. The sample builds, existing Cinder and starter tests, dependency check, tagged compilation and vet checks passed.
+The [flight test](../../romkit/examples/redsuns/maps/main_test.go) checked the declarations, rejected an existing destination, held Button 1 across landings and verified the probe pixels at the hatch, against the rocket and at every turn of the first route. It reached **HOME**. A flood fill from each hatch reached all 367, 332 and 357 open cells respectively in rows 4–23. The sample builds, existing Cinder and starter tests, dependency check, tagged compilation and vet checks passed.
 
-The two clean 32,768-byte images matched. Checksum `1c4b`, SHA-256 `72b71a91125d0f773e5d1e028ef10917ba95d2b053d7c636f0c0871cf3d290ee`. The linker reported 3,592 bytes of code, 16,939 bytes of assets, 12,221 bytes free, zero bytes of static RAM and a 52-byte stack budget.
+The two clean 32,768-byte images matched. Checksum `a9b4`, SHA-256 `d17bf0e0439de670db991e126f3688109b790f8a15e06a1ce5c2bff5afd4f52a`. The linker reported 3,600 bytes of code, 20,187 bytes of assets, 8,965 bytes free, zero bytes of static RAM and a 52-byte stack budget.
 
 ## Independent replay
 
@@ -83,5 +85,7 @@ cmp "$work/gx/100.ppm" "$work/gx/4452.ppm"
 ```
 
 Genesis Plus GX v1.7.4 20221128 ran in Master System II mode, NTSC, BIOS and overscan disabled. Checked all 64 pixels of the white square at 54 expected positions across the landings, blocked steps and turns. The departure and wormhole were visible at 100, 155 and 190. Each orbit picture changed into a blast at 1358, 2688 and 4050. Both suns erupted at 4084. Earth and **HOME** appeared at 4220. Restart and reset reproduced the opening frame. The captured stereo PCM was silent throughout 4,452 frames.
+
+For the blocked bridge check, replayed `wait:100 1:8 wait:162 1:8 wait:162 right:160 up:80` against the saved edit and a clean copy. Only `room2environment.bin` differed among the exported assets. Both runs matched at frames 440 and 600. At frame 680 the blocked run stopped at (24,14) while the open crossing let the probe reach (24,10).
 
 Physical hardware and an unaided reader walkthrough remain untested.

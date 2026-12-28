@@ -17,7 +17,7 @@ Read one block at a time. Each block is one **tile row**. Each line is one **pix
 | Group | Top left | Size | Where it goes |
 |---|---|---|---|
 | **Space** | [(0,0)](#world-row-0) | 1 × 1 | Space behind Earth and the orbit scenes |
-| **Ash** | [(1,0)](#world-row-0) | 1 × 1 | Walkable ground on Cinder |
+| **Ash** | [(1,0)](#world-row-0) | 1 × 1 | Ground in the Cinder prototype and the dark sky behind Shard |
 | **Dust** | [(2,0)](#world-row-0) | 6 × 1 | Six variations to break up long stretches of ash |
 | **North rim** | [(0,1)](#world-row-1) | 1 × 1 | Upper edge of the playfield |
 | **Basalt** | [(1,1)](#world-row-1) | 1 × 1 | Side walls and isolated rocks |
@@ -51,12 +51,12 @@ Read one block at a time. Each block is one **tile row**. Each line is one **pix
 | **1 AGAIN** | [(0,19)](#world-row-19) | 8 × 1 | Replay after escape |
 | **TAKE OFF** | [(0,20)](#world-row-20) | 8 × 1 | Rocket in flight |
 | **TO HATCH** | [(0,21)](#world-row-21) | 8 × 1 | Full cargo away from the hatch |
-| **Water** | [(0,22)](#world-row-22) | 2 × 3 | Repeat across the three flooded rows of Shoal |
+| **Water** | [(0,22)](#world-row-22) | 2 × 3 | Practice water beneath a bridge. [Shoal](03-terrain.md#shoal) uses Lagoon |
 | **Bridge** | [(2,22)](#world-row-22) | 1 × 3 | One open crossing across all three water rows |
-| **Sand** | [(3,22)](#world-row-22) | 1 × 1 | Walkable bank on Shoal |
+| **Sand** | [(3,22)](#world-row-22) | 1 × 1 | Practice bank beside Water |
 | **Crystal tip** | [(4,22)](#world-row-22) | 1 × 1 | Top of a crystal wall |
 | **Blast** | [(5,22)](#world-row-22) | 3 × 3 | Center over the departing planet |
-| **Frost** | [(3,23)](#world-row-23) | 1 × 1 | Walkable floor on Shard |
+| **Frost** | [(3,23)](#world-row-23) | 1 × 1 | Practice ice. [Shard](03-terrain.md#shard) uses Ice and Ice lip |
 | **Crystal** | [(4,23)](#world-row-23) | 1 × 1 | Repeat between tip and foot |
 | **Spur** | [(3,24)](#world-row-24) | 1 × 1 | Horizontal crystal barrier |
 | **Crystal foot** | [(4,24)](#world-row-24) | 1 × 1 | Lower end of a wall |

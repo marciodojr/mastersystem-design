@@ -165,15 +165,16 @@ func surface(planet uint16) {
 	}
 	sms.WaitVBlank()
 	sms.UploadPalette(Sky)
+	sms.UploadSpritePalette(Gear)
 	// Replace the orbit sprites before the first visible frame on land.
-	sms.SetSprite(0, pixel(x), pixel(y), 8) // White swatch from Ink samples.
+	sms.SetSprite(0, pixel(x), pixel(y), 7) // White swatch from Ink samples.
 	sms.SetSpriteCount(1)
 	sms.ShowDisplay()
 	held := true
 	var delay uint8
 	for {
 		sms.WaitVBlank()
-		sms.SetSprite(0, pixel(x), pixel(y), 8)
+		sms.SetSprite(0, pixel(x), pixel(y), 7)
 		down := sms.Button1Pressed()
 		if down && !held {
 			return

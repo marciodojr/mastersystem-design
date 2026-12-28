@@ -17,7 +17,7 @@ To resume after a lesson, copy [starter/cmd](starter/cmd/) into a fresh project 
 |---|---|---|
 | [01-palettes.json](checkpoints/01-palettes.json) | Dusk and Suit assigned to the two game slots | [Resume after Palettes](../../../docs/guides/red-suns/01-palettes.md#recover-the-finished-project) |
 | [02-tiles.json](checkpoints/02-tiles.json) | Both palettes, the World and Crew sheets and all 61 groups | [Resume after Tiles](../../../docs/guides/red-suns/02-tiles.md#recover-the-finished-sheets) |
-| [03-maps.json](checkpoints/03-maps.json) | Cinder, Shoal and Shard with solid terrain and open crossings | [Resume after Maps](../../../docs/guides/red-suns/03-maps.md#recover-the-finished-maps) |
+| [03-maps.json](checkpoints/03-maps.json) | The [Terrain sheet](../../../docs/guides/red-suns/03-terrain.md), three planets and their crossings | [Resume after Maps](../../../docs/guides/red-suns/03-maps.md#recover-the-finished-maps) |
 
 ## Fly the three maps
 
@@ -33,7 +33,7 @@ go run ./cmd/smsengine project open --library-dir "$flight/library" "$flight/pla
 
 Choose **Emulator → Build & Play**. Press **Z** to leave Earth. Use the arrow keys to steer a white square through each crossing. Press and release **Z** for each launch and again at **HOME**. There are no pickups, patrols or timers in this terrain test.
 
-The [copy command](maps/main.go) accepts a Lesson 3 manifest and a new destination. It preserves the first 37 patterns for Ink samples and Crew, then allocates World in sheet order at 37–308. Keeping those slots fixed lets [the Go program](maps/cmd/main.go) draw Earth, the wormhole and the blasts even though they never appear on the editable maps. The output folder contains the project and its Go source. Keep the original project for Lesson 4.
+The [copy command](maps/main.go) accepts a Lesson 3 manifest and a new destination. It preserves the first 37 patterns for Ink samples and Crew, then allocates World in sheet order at 37–308. Patterns for the lava, beaches and ice follow World. Keeping the World slots fixed lets [the Go program](maps/cmd/main.go) draw Earth, the wormhole and the blasts even though they never appear on the editable maps. The output folder contains the project and its Go source. Keep the original project for Lesson 4.
 
 To verify the flight without a display, run `go test -count=1 -v ./romkit/examples/redsuns/maps`. To refresh the example’s asset declarations after changing bindings, run `go run ./cmd/smsengine-cli project declarations romkit/examples/redsuns/checkpoints/03-maps.json > romkit/examples/redsuns/maps/cmd/manifest_assets.go` from the repository root.
 

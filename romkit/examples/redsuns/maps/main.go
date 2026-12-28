@@ -53,9 +53,10 @@ func prepare(source, dest string) error {
 	if err != nil {
 		return err
 	}
+	// Terrain may follow World. Only World needs fixed slot numbers.
 	sheet, ok := g.SheetFor(g.SetForSlot(first).ID)
 	if !ok || g.SetForSlot(first).Name != "World" || sheet.Columns != width || sheet.Rows != height ||
-		len(sheet.Cells) != width*height || len(plan.After) != first+width*height {
+		len(sheet.Cells) != width*height || len(plan.After) < first+width*height {
 		return fmt.Errorf("expected Ink samples, Crew and the 8 × 34 World sheet from Lesson 2")
 	}
 	for i, cell := range sheet.Cells {

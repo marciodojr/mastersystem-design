@@ -29,7 +29,7 @@ Start with eight frames per cell for the astronaut and sixteen for a patrolling 
 
 ## Three planet maps
 
-Use one 32 × 24 room per planet. Coordinates are zero-based **(column, row)** from the upper left. Reserve rows 0–3 for the sky and instruments. Surround the walkable area with a solid rim on rows 4 and 23 and columns 0 and 31. Center a solid 3 × 3 rocket immediately above the walkable hatch. The hatch is also the player spawn.
+Use one 32 × 24 room per planet. Coordinates are zero-based **(column, row)** from the upper left. Reserve rows 0–3 for the sky and instruments. Make the whole backdrop solid, including rows 4 and 23 and columns 0 and 31. Give each planet its own [shoreline and landmarks](../../guides/red-suns/03-terrain.md). Center a solid 3 × 3 rocket immediately above the walkable hatch. The hatch is also the player spawn.
 
 | Planet and room | Hatch | Food | Oxygen | Route to try |
 |---|---|---|---|---|
@@ -39,44 +39,46 @@ Use one 32 × 24 room per planet. Coordinates are zero-based **(column, row)** f
 
 ### Cinder
 
-The gap saves time in both directions. The southern path stays clear even if the player has yet to learn the patrol. The diagram shows walkable ground (`.`), solid rock (`#`), rocket (`R`), hatch (`H`), food (`F`) and oxygen (`O`). The alien starts at `A` and follows `|` down and back. Leave the patrol cells walkable.
+A river of lava eats into the east bank of a basalt island. Four glowing calderas break up the dark rock. The astronaut can cut through the gap at (15,9) or take the longer path below the ridge. One alien patrols from (18,6) to (18,15). Row 19 stays clear for the return trip.
+
+The diagram shows walkable ground (`.`), barriers (`#`), rocket (`R`), hatch (`H`), food (`F`) and oxygen (`O`). The alien starts at `A` and follows `|` down and back. Leave the patrol cells walkable. The [single-planet prototype](../../../romkit/examples/redsuns/README.md) teaches this route on a simpler rectangular field.
 
 ```text
    00000000001111111111222222222233
    01234567890123456789012345678901
 04 ################################
-05 #..............#...............#
-06 #..............#..A............#
-07 #..............#..|............#
-08 #..............#..|............#
-09 #.......F.........|......O.....#
-10 #..............#..|............#
-11 #..RRR.........#..|............#
-12 #..RRR.........#..|............#
-13 #..RRR.........#..|............#
-14 #...H..........#..|............#
-15 #..............#..|............#
-16 #..............#...............#
-17 #..............#...............#
-18 #..............#...............#
-19 #..............................#
-20 #..............................#
-21 #..............................#
-22 #..............................#
+05 ####.........###.....###....####
+06 ###..####......#..A..##......###
+07 ##...####......#..|.####......##
+08 ##.............#..|.####......##
+09 ####....F.........|......O....##
+10 #####..........#..|.........####
+11 ##.RRR.........#..|##......#####
+12 #..RRR.........#..|###.......###
+13 #..RRR.........#..|####........#
+14 #...H..........#..|####........#
+15 ##.......####..#..|.##........##
+16 ###......####..#.............###
+17 ###............#.....####...####
+18 ###............#.....####....###
+19 ##...........................###
+20 ##..........###............#####
+21 ###......########........#######
+22 #####...###########....#########
 23 ################################
 ```
 
 ### Shoal
 
-Flood rows 12–14 across the playfield. Mark the water solid and leave two narrow bridges open at columns 7 and 24. One alien patrols from (5,11) to (12,11), the other from (21,15) to (28,15). Wait on a bridge until its far end clears. From the cylinder, either bridge leads to the food in 31 steps. Choose between passing the west patrol again and risking the east patrol for the first time.
+White surf outlines two golden islands. The palm islets sit out in deep water. Two narrow bridges at columns 7 and 24 cross the channel on rows 12–14. One alien patrols from (5,11) to (12,11), the other from (21,15) to (28,15). Wait on a bridge until its far end clears. From the cylinder, either bridge leads to the food in 31 steps. Choose between passing the west patrol again and risking the east patrol for the first time.
 
 ### Shard
 
-Run two crystal walls from the top rim to the bottom rim. Leave gaps at rows 8 and 18 in column 10, and rows 10 and 20 in column 21. A short spur on row 14, columns 11–17, forces anyone changing lanes in the middle to pass a patrol. One alien travels from (19,7) to (19,21). The other crosses from (22,12) to (29,12). Wait in the lower gap in the east wall, then head up the far side as the second alien turns away.
+An ice shelf floats above a field of stars. Two holes expose the void. Make the holes solid and keep the thin blue cracks walkable. Two crystal walls split the shelf into three lanes. Leave gaps at rows 8 and 18 in column 10, and rows 10 and 20 in column 21. A spur on row 14, columns 11–17, forces anyone changing lanes in the middle to pass a patrol. One alien travels from (19,7) to (19,21). The other crosses from (22,12) to (29,12). Wait in the lower gap in the east wall, then head up the far side as the second alien turns away.
 
 ### Routes to test
 
-These are paper checks for the prototype. Start and finish at the hatch, follow the turns below and repeat in reverse to collect the cargo in the other order. Each letter gives a direction and the number of cells to walk. Wait in a safe cell when a patrol is crossing.
+Try these routes in the [map flight](../../guides/red-suns/03-maps.md#fly-your-maps) before adding the actors. Start and finish at the hatch, follow the turns below and repeat in reverse to collect the cargo in the other order. Each letter gives a direction and the number of cells to walk. Wait in a safe cell when a patrol is crossing.
 
 | Planet | Out and back | Cells |
 |---|---|---:|
@@ -91,8 +93,8 @@ At eight frames per cell these routes take 496, 576 and 592 frames of walking. T
 | Asset | Design target |
 |---|---|
 | Palettes | **Dusk** in slot 0 gives the suns two reds, dark ground and bright edges to the terrain. **Suit** in slot 1 gives the visor, boots, aliens and cargo contrasting silhouettes. Leave ink 0 clear around sprite parts. |
-| Tile Sets | **World** holds the sky, suns, Earth, wormhole, blast, rocket, hatch, terrain, bridges, cargo outlines, lights and prompts. **Crew** holds two strides per direction, two alien poses, a folded ration pack and a tall cylinder. Name reusable groups and mark sprite sources **Pose only**. |
-| Maps | Reuse the same rocket group on each planet. Paint the ground and landmarks first, then mark the rim, rocket and obstacles solid. The route through each gap or bridge must remain clear. |
+| Tile Sets | **World** holds the sky, suns, Earth, wormhole, blast, rocket, hatch, terrain, bridges, cargo outlines, lights and prompts. **Terrain** supplies the lava, islands, ice and landing pad. **Crew** holds two strides per direction, two alien poses, a folded ration pack and a tall cylinder. Name reusable groups and mark sprite sources **Pose only**. |
+| Maps | Reuse the same rocket group on each planet. Paint the ground and landmarks first, then mark the backdrop, rocket and obstacles solid. The route through each gap or bridge must remain clear. |
 | Sprites and animations | Build each 16 × 16 pose from four tiles at (−4,−8), (4,−8), (−4,0) and (4,0) relative to the boot cell. Mirror each full stride for **Walk left** so the cyan visor leads and the orange pack trails. Alternate strides once per cell. Animate the alien's two poses and keep the supplies recognizable when still. |
 | Entities | Use one player spawn and two distinct pickups per room. Use an 8 × 8 hitbox at (0,0) for the boots and for each single-tile supply. A pickup on one planet leaves its counterpart on the next planet available. |
 | Sounds | Give food a short crunch and oxygen a hiss. Use a pulsing alarm for the last light, a low thud for alien contact and a rising roar for liftoff. Pair each sound with a visible change so the game works muted. |
