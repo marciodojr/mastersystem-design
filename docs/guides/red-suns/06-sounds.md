@@ -217,6 +217,10 @@ Walk **right 4** cells and **up 5**. Listen for the crunch and check for **GET A
 
 For another experiment, change the last **Launch** step from **10** to **20** frames in the playable copy. Save and rebuild. The soft tail should last longer while the rocket follows the same path. Restore **10** and rebuild. To share the finished game, copy **play/smsengine.json** and **play/cmd/** together. The private library and **build/** folder can stay behind.
 
+## Follow your edits into the game
+
+[How does Go know where you put the ration?](from-editor-to-go.md) follows the placement, sprite and sound into the cartridge. Try changing one rule in Go, then compare both versions with the same controller input.
+
 ## Recover the finished sounds
 
 After [setup](README.md#set-up-your-own-copies), use the [Sounds checkpoint](../../../romkit/examples/redsuns/checkpoints/06-sounds.json) to open the five effects. It includes the maps and entities. Library publications live separately.

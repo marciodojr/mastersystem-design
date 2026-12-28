@@ -2,7 +2,9 @@
 
 [Set up the course and play Cinder](../../../docs/guides/red-suns/README.md) · [Game design](../../../docs/games/red-suns/game-design.md) · [Prototype checks](../../../docs/milestones/154-cinder.md)
 
-Open **starter** or **cinder** in SMS Engine. Each is a version 3 project with its own `smsengine.json`.
+**[Play all three planets with sound](#escape-all-three-planets)** to fly from Earth through the wormhole to Cinder, Shoal and Shard. The [final checkpoint](checkpoints/06-sounds.json) stores all three maps together. The [maps command](maps/main.go) combines them with the game code in a new **play** project.
+
+The **cinder** folder is the original, silent one-planet prototype. Use it for the first controller exercise. It ends when you leave Cinder. Both projects below open directly in SMS Engine.
 
 | Project | What it builds | Source |
 |---|---|---|
@@ -39,6 +41,8 @@ Choose **Emulator → Build & Play**. Press **Z** to leave Earth. Use the arrow 
 For the silent [Lesson 5 game](../../../docs/guides/red-suns/05-entities.md#make-a-playable-copy), use `-entities` with `05-entities.json` in a fresh folder. The `-sounds` option includes the crew and [binds each saved effect](maps/sound.go) to the corresponding [game event](maps/cmd/sound.go).
 
 The [copy command](maps/main.go) [checks the poses, hitboxes and placements](maps/crew.go) before creating **play**. In that copy, [crew.go](maps/cmd/crew.go) reads the saved definitions and instances. [game.go](maps/cmd/game.go) handles movement, patrols, cargo, retries and launch. To share the game, send **play/smsengine.json** and **play/cmd/** together.
+
+[Follow a pickup from the editor into Go](../../../docs/guides/red-suns/from-editor-to-go.md) to see which files change when you move a ration or shorten the clock.
 
 ## Fly the three maps
 

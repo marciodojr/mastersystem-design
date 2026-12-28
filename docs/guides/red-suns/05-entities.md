@@ -172,6 +172,8 @@ You can play without editing Go. To see how the project data reaches the screen,
 3. **Fill the hold.** In [game.go](../../../romkit/examples/redsuns/maps/cmd/game.go), `walk` checks the destination’s **Solid** flag through `blocked` in [flight.go](../../../romkit/examples/redsuns/maps/cmd/flight.go). When the boots finish a step on cell 313, `collect` sets `air` and moves the cylinder sprite to **(19, 2)** on the display. The flag prevents a second collection. `objective` selects **GET FOOD**, **TO HATCH** or **1 LAUNCH**, depending on the other flag and your position.
 4. **Keep the next room independent.** After a successful launch, `main` calls `visit` for the next planet. Each `land` clears both cargo flags, loads that room’s own three placements and resets the patrols. Retrying calls `land` again for the same planet.
 
+Want to see what changes in the cartridge when you move Food? [Trace the two-cell move through the game code](from-editor-to-go.md#follow-the-bytes-into-the-game).
+
 ### Why there’s no alien card
 
 The editor offers **Player** and **Pickup**. The game draws each alien from the two poses in **Patrol** and moves it in code. In **crew.go**, `drawActors` changes the alien pose every 16 frames and picks **Walk left** after a leftward step. In **game.go**, `startPatrols` sets these endpoints. `patrol` advances one pixel every other frame and reverses at each end.

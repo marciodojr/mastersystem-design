@@ -95,13 +95,17 @@ func TestSoundFlight(t *testing.T) {
 			t.Fatalf("frames with audio: got %v, want %v", heard, want)
 		}
 	}
-	land()
-	hold(input.ButtonRight, 32)
-	hold(input.ButtonUp, 40)
-	hold(input.ButtonRight, 136)
-	hold(input.ButtonDown, 80)
-	hold(input.ButtonLeft, 168)
-	hold(input.ButtonUp, 40)
+	returnToHatch := func() {
+		t.Helper()
+		land()
+		hold(input.ButtonRight, 32)
+		hold(input.ButtonUp, 40)
+		hold(input.ButtonRight, 136)
+		hold(input.ButtonDown, 80)
+		hold(input.ButtonLeft, 168)
+		hold(input.ButtonUp, 40)
+	}
+	returnToHatch()
 	hold(0, 1100) // Wait through several blinks at the hatch.
 	hold(input.Button1, 120)
 	hold(0, 140)
@@ -118,4 +122,21 @@ func TestSoundFlight(t *testing.T) {
 	hold(input.Button1, 4)
 	hold(0, 50)
 	check(span{326, 329}, span{331, 335}, span{415, 429}) // Contact and retry
+
+	if testing.Short() {
+		return
+	}
+	// The last playable frame accepts launch. One frame later, the
+	// timer wins even with both cargo slots full and Button 1 held.
+	for _, delay := range []int{1255, 1256} {
+		returnToHatch()
+		hold(0, delay)
+		hold(input.Button1, 24)
+		hold(0, 165)
+		want := []span{{326, 329}, {331, 335}, {462, 486}, {1707, 1717}, {1723, 1733}}
+		if delay == 1255 {
+			want = append(want, span{2014, 2054})
+		}
+		check(want...)
+	}
 }

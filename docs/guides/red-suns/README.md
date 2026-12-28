@@ -17,6 +17,8 @@ A wormhole has dropped your rocket into a galaxy with two dying red suns. On Cin
 | 5 · [Entities](05-entities.md) | Three reusable definitions, nine placements and a playable escape from all three planets | [Lesson 4 checkpoint](04-sprites-and-animations.md#recover-the-finished-poses) · [Recover the finished entities](05-entities.md#recover-the-finished-entities) |
 | 6 · [Sounds](06-sounds.md) | [Five effects to hear](audio/06-sounds/effects.wav), private publications and a game with sound | [Lesson 5 checkpoint](05-entities.md#recover-the-finished-entities) · [Recover the finished sounds](06-sounds.md#recover-the-finished-sounds) |
 
+**How does your artwork become a game?** [Follow a ration from Map into Go](from-editor-to-go.md). Move it on Cinder, halve the countdown in code and compare the two games side by side. You can use your Lesson 6 project or the finished checkpoint.
+
 ## Set up your own copies
 
 Check the [desktop prerequisites](../../user-manual.md#prerequisites). From the repository root, run these commands in one terminal. Keep the terminal open for the rest of the guide.
@@ -38,7 +40,7 @@ Keep the path printed by the last command. To resume in a new terminal, set `cou
 |---|---|
 | `practice` | Edit a strip of sample tiles and compare the two game palettes. |
 | `imports` | Try importing published assets without changing your practice project. |
-| `cinder` | Play the first planet and experiment with the reference artwork. |
+| `cinder` | Try the standalone first-planet prototype. [Play all three planets](../../../romkit/examples/redsuns/README.md#escape-all-three-planets) from the final checkpoint. |
 | `library` | Share publications between these copies. The catalog starts empty. |
 
 Continue to [Lesson 1 · Palettes](01-palettes.md) or explore the game below.

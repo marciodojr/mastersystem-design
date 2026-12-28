@@ -124,7 +124,7 @@ func TestEntityFlight(t *testing.T) {
 			for col := range group.Width {
 				for i, ink := range tiles[group.Y*sheet.Columns+group.X+col] {
 					v := pal[0][ink]
-					if name == "HOME" && ink == 0 {
+					if (name == "HOME" || name == "1 AGAIN" || name == "1 START") && ink == 0 {
 						v = 16 // space() replaces the black backdrop with dark blue.
 					}
 					p := ((8*y+i/8)*int(f.Width) + 8*(x+col) + i%8) * 3
@@ -324,5 +324,16 @@ func TestEntityFlight(t *testing.T) {
 		prompt("1 LAUNCH")
 		press(300)
 		check("HOME", 12, 21)
+		check("1 AGAIN", 12, 22)
+
+		// Holding Again must not also start the next journey.
+		hold(input.Button1, 24)
+		check("1 START", 12, 22)
+		hold(0, 80)
+		check("1 START", 12, 22)
+		press(180)
+		check("CINDER", 9, 1)
+		prompt("GET BOTH")
+		check("Light", 14, 2)
 	}
 }

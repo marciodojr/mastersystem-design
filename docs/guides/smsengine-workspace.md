@@ -20,6 +20,8 @@ To start fresh, run `smsengine project open path/to/new-folder`. Pass `.` explic
 
 If you have an older project with separate editor files, use a migrated example as the configuration template and move your sources under `cmd/` or `internal/`. Copy the editable tile and sound data into the matching fields of `smsengine.json`. The engine leaves legacy files in place. [Configuration format](smsengine-workspace.md#project-configuration)
 
+In [Escape the Red Suns](red-suns/README.md), build the game assets in six lessons or [play the finished three-planet game](../../romkit/examples/redsuns/README.md#escape-all-three-planets). [Trace a pickup from Map to Go](red-suns/from-editor-to-go.md) to see how the editor, build and game work together.
+
 Follow [Hear the last light](red-suns/06-sounds.md) to create five effects in Sound, inspect a silent gap in Piano Roll, publish to a private library and connect each sound to a game event.
 
 ## Paint one tree in two seasons
