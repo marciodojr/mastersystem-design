@@ -259,7 +259,7 @@ Under **Preview colors**, switch between **Artwork**, **Game 0** and **Game 1** 
 
 Search for `Review` in **Tiles → Library → Browse** to open the [five design review sheets](guides/use-asset-library.md#open-a-design-review-sheet). When a library entry includes a matching `layout.json`, the editor restores the complete sheet and its named groups on import. Hover over **Sheet** to see group names. Save and library publication both keep the group rectangles.
 
-Open **Map** and use the three icons on the left to choose **Visual**, **Env.** or **Entities**. Hover over an icon for its name.
+Open **Map** and choose **Visual**, **Env.** or **Entities** on the left toolbar. Click the icon or its label to switch layers.
 
 For a clear view of the map, press **I** or click the magnifying glass beside **Select**. **Inspect** lets you hover without a brush preview. In **Entities**, point at an anchor to see its thumbnail, name and placement ID. Clicking pins the details without selecting or placing an entity. Right-click to unpin. Press **Esc** or **I** to resume editing. [Inspect a map cell](guides/smsengine-workspace.md#inspect-a-map-cell)
 

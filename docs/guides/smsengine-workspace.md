@@ -211,7 +211,7 @@ In Go ROM code, upload the built patterns in order using `sms.TileCount` and `sm
 
 ### Work with map layers
 
-Choose a layer on the left. Hover over its icon to see its name. Use **Visibility** on the right to inspect other layers while you edit.
+Choose **Visual**, **Env.** or **Entities** on the left toolbar. Use **Visibility** on the right to inspect other layers while you edit.
 
 | Tool | What you edit |
 |---|---|

@@ -61,7 +61,7 @@ func (w *Editor) layoutBrowser(body *image.Rectangle) BrowserLayout {
 	state := &w.Rooms.Browser
 	bounds := *body
 	// Keep the rail reachable in Edit and the full picture visible in Fit.
-	minCenter := 166
+	minCenter := ui.ToolButtonBounds(bounds, len(Workspace.ToolRail)-1).Max.Y - bounds.Min.Y
 	if w.Room.Fit {
 		center := bounds
 		tabs := ui.LayoutDocumentTabs(&center, len(w.Rooms.openIDs))

@@ -217,10 +217,9 @@ func TestMapContextualSelection(t *testing.T) {
 	r.Placements = []tilemap.Placement{{ID: "ration", Type: tilemap.Pickup, Column: 5, Row: 4}}
 	r.SelectedEntity = "ration"
 	for layer := range 3 {
-		if m.Layout().Tool(layer).Size() != ui.IconOnly.Size() {
-			t.Fatal("expected icon-only layer")
-		}
-		mapClick(t, w, m.Layout().Tool(layer))
+		// Clicking the label below the icon must switch the active layer too.
+		button := ui.ToolButtonBounds(m.Layout().Rail, layer)
+		mapClick(t, w, image.Rect(button.Min.X, button.Max.Y-14, button.Max.X, button.Max.Y))
 		if layer == 0 {
 			key("M", true)
 		}

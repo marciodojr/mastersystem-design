@@ -179,8 +179,11 @@ func TestWorkspaceLayoutUsesWindowDimensions(t *testing.T) {
 				t.Fatalf("application action %d has invalid bounds: %v", index, actions[index])
 			}
 		}
-		if layout.Tool(0).Size() != ui.IconOnly.Size() {
-			t.Fatal("Map rail lost icon-only geometry")
+		for i, control := range mapeditor.Workspace.ToolRail {
+			button := layout.Tool(i)
+			if button != ui.ToolButtonBounds(layout.Rail, i) || button.Size() != ui.IconName.Size() || !button.In(layout.Rail) {
+				t.Fatalf("Map layer %q at %v has invalid labeled bounds %v", control.Label, size, button)
+			}
 		}
 		for _, bounds := range []image.Rectangle{mapeditor.Toolbar.ControlBounds(layout.Toolbar, "grid"), actors.GridButton()} {
 			if bounds.Size() != ui.IconOnly.Size() {

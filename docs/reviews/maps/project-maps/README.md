@@ -1,6 +1,6 @@
 # Map workspace review · Project maps
 
-**Implemented in the editor.** The [workspace guide](../../../guides/smsengine-workspace.md#switch-or-create-rooms) covers Project maps, tabs, independent saves, Select and Inspect. The editor’s Map controls use icon-only buttons with hover hints. The screenshots below the comparison link and the interactive prototype preserve the original proposal, including its text buttons.
+**Implemented in the editor.** The [workspace guide](../../../guides/smsengine-workspace.md#switch-or-create-rooms) covers Project maps, tabs, independent saves, Select and Inspect. The left toolbar shows **Visual**, **Env.** and **Entities** below their icons. The top toolbar and Project maps actions use icon-only buttons with hover hints. The screenshots below the comparison link and the interactive prototype preserve the original proposal, including its text buttons.
 
 [Visual at 1160 × 820](../../../images/frontend/map-1160.png) · [Visual at 848 × 620](../../../images/frontend/map-848.png) · [Environment selection](images/implemented/environment-1160.png) · [Entity selection](images/implemented/entities-848.png)
 

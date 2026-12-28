@@ -296,8 +296,7 @@ func (layout Layout) Tool(index int) image.Rectangle {
 	if layout.Rail.Empty() {
 		return image.Rectangle{}
 	}
-	p := layout.Rail.Min.Add(image.Pt((layout.Rail.Dx()-ui.IconOnlyButtonSize)/2, 8+index*(ui.IconOnlyButtonSize+ui.ToolbarButtonGap)))
-	return image.Rectangle{Min: p, Max: p.Add(ui.IconOnly.Size())}
+	return ui.ToolButtonBounds(layout.Rail, index)
 }
 
 func (room *Room) MarkDirty() {
@@ -624,7 +623,7 @@ func (w *Editor) drawRoomTools(screen *ebiten.Image, layout Layout) {
 		case cursor.In(bounds):
 			state = ui.ButtonHovered
 		}
-		theme.DrawToolbarButton(screen, w.Face.Source, bounds, ui.IconOnly, control.Label, state,
+		theme.DrawIconButton(screen, w.Face.Source, bounds, control.Label, state,
 			func(x, y float32, tint color.Color) { drawRoomToolIcon(screen, tool, x, y, tint) })
 		hint := [...]string{"Paint room artwork and scenery", "Edit collision and environment properties", "Place and edit entities in this room"}[tool.Layer()]
 		ui.Hint(screen, bounds, control.Label+" · "+hint)
