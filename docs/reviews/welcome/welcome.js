@@ -1,7 +1,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const frame=$('frame'), panel=$('panel'), app=$('app');
-const site='https://aprendihoje.com.br/mastersystem-design/';
+const site='https://omg.xyz.br/';
 // Shipped with the app. Welcome never checks for updates on startup.
 const release={version:'v1.24.0',name:'Escape the Red Suns',date:'29 December 2026'};
 const paths = {
@@ -65,7 +65,7 @@ function render() {
   $('help').innerHTML=current?
     button('return',icon('back')+'<span title="'+escapeText(join(current))+'">Return to '+escapeText(current[0])+'</span>'+(dirty?' •':''))+button('copy',icon('copy')+'Save a project copy'):
     '<span class="keys"><kbd>↑</kbd><kbd>↓</kbd> Navigate</span><span class="keys"><kbd>Enter</kbd> Select</span><span class="keys"><kbd>Esc</kbd> Quit</span>';
-  $('utilities').innerHTML=external('index.html',icon('book')+'Documentation')+(current?'':button('quit',icon('quit')+'Quit'));
+  $('utilities').innerHTML=external('',icon('book')+'Documentation')+(current?'':button('quit',icon('quit')+'Quit'));
   paint();
 }
 function closePanel() {

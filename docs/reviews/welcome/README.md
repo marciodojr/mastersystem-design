@@ -27,7 +27,7 @@ The prototype stops at the editor handoff. It never reads a project directory, l
 
 ## What’s new
 
-The [v1.25.0 release notes](../../releases/v1.25.0.md) covers project shortcuts, Red Suns and short walkthroughs. The [running app](images/implemented/release-848.png) reads the summary offline. **Full release notes** opens the [versioned GitHub release](https://github.com/marciodojr/mastersystem-design/releases/tag/v1.25.0). **Downloads** opens the [installation page](https://aprendihoje.com.br/mastersystem-design/install.html). Escape closes the summary and restores focus.
+The [v1.25.0 release notes](../../releases/v1.25.0.md) covers project shortcuts, Red Suns and short walkthroughs. The [running app](images/implemented/release-848.png) reads the summary offline. **Full release notes** opens the [versioned GitHub release](https://github.com/marciodojr/mastersystem-design/releases/tag/v1.25.0). **Downloads** opens the [installation page](https://omg.xyz.br/install.html). Escape closes the summary and restores focus.
 
 The original [wide](images/release-1160.png) and [compact](images/release-848.png) mockups used [v1.24.0 · Escape the Red Suns](../../releases/v1.24.0.md), the current release when the design was reviewed.
 

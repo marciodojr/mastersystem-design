@@ -6,7 +6,7 @@
 
 **Open the [complete-game folder](complete-game/) to play all three planets.** Your journey starts on Earth, takes you through the wormhole to Cinder, Shoal and Shard, and ends back home. All the artwork, nine actor placements, [five sound effects](../../../docs/guides/red-suns/audio/06-sounds/effects.wav) and Go files are included.
 
-[Install SMS Engine](https://aprendihoje.com.br/mastersystem-design/install.html), download the [complete game ZIP](https://github.com/marciodojr/mastersystem-design/releases/download/v1.25.0/red-suns-complete-game.zip) and extract it to a writable folder. On Welcome, choose **Open project**, select the extracted **complete-game** folder containing **smsengine.json**, then confirm **Open project**.
+[Install SMS Engine](https://omg.xyz.br/install.html), download the [complete game ZIP](https://github.com/marciodojr/mastersystem-design/releases/download/v1.25.0/red-suns-complete-game.zip) and extract it to a writable folder. On Welcome, choose **Open project**, select the extracted **complete-game** folder containing **smsengine.json**, then confirm **Open project**.
 
 If you already have a development checkout, you can open the same project from the repository root.
 
@@ -16,7 +16,7 @@ go run ./cmd/smsengine project open romkit/examples/redsuns/complete-game
 
 Choose **Emulator → Build & Play**. Press **Z** to leave Earth. Use the arrow keys to collect the ration and cylinder in either order. Watch the patrols. Get back to the hatch and tap **Z** before the last light goes out. After **CAUGHT** or **TOO LATE**, tap **Z** to retry that planet. Listen for two beeps when the countdown reaches its last light. Launch from Shard to return home.
 
-To build your own version, choose **Open folder → Set up Red Suns** and follow the [course](https://aprendihoje.com.br/mastersystem-design/tutorials.html). To experiment with the finished game, use **Open folder → Save a project copy** and open the copy. Start with [one ink on both suns](../../../docs/guides/red-suns/README.md#change-the-color-of-both-suns) or [trace a pickup into Go](../../../docs/guides/red-suns/from-editor-to-go.md).
+To build your own version, choose **Open folder → Set up Red Suns** and follow the [course](https://omg.xyz.br/tutorials.html). To experiment with the finished game, use **Open folder → Save a project copy** and open the copy. Start with [one ink on both suns](../../../docs/guides/red-suns/README.md#change-the-color-of-both-suns) or [trace a pickup into Go](../../../docs/guides/red-suns/from-editor-to-go.md).
 
 | Folder | What to open |
 |---|---|

@@ -254,10 +254,10 @@ func (w *workspace) welcomeAction(c welcomeControl) error {
 // Browser targets only come from the compiled release and course manifest.
 // Project paths and project data are never passed to the external launcher.
 func welcomeURL(key string, index int) string {
-	const site = "https://aprendihoje.com.br/mastersystem-design/"
+	const site = "https://omg.xyz.br/"
 	switch key {
 	case "docs":
-		return site + "index.html"
+		return site
 	case "downloads":
 		return site + "install.html"
 	case "notes":

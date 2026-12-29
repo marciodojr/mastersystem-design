@@ -15,6 +15,7 @@ SITE = Path(__file__).resolve().parent
 ROOT = SITE.parents[1]
 GUIDE = ROOT / "docs/guides/red-suns"
 OUTPUT = ROOT / "romkit/build/website"
+WEBSITE = "https://omg.xyz.br/"
 GAME = ROOT / "romkit/examples/redsuns/complete-game"
 REVISION = os.environ.get("SITE_REVISION", VERSION)
 REPO = f"https://github.com/marciodojr/mastersystem-design/blob/{REVISION}/"
@@ -53,10 +54,10 @@ def read_guide(source):
         ids.add(anchor)
     for a in doc.select("a[href]"):
         # Keep the repository guide's public links usable in an offline preview.
-        if a["href"] == "https://aprendihoje.com.br/mastersystem-design/install.html":
+        if a["href"] == WEBSITE + "install.html":
             a["href"] = "install.html"
             continue
-        if a["href"] == "https://aprendihoje.com.br/mastersystem-design/install.html#play-first":
+        if a["href"] == WEBSITE + "install.html#play-first":
             a["href"] = GAME_LINK
             a["download"] = ARCHIVE
             continue
@@ -193,6 +194,8 @@ def main():
     check_links(pages)
     for name, doc in pages.items():
         doc.title.string = doc.h1.get_text() + " · SMS Engine"
+        canonical = WEBSITE if name == "index.html" else WEBSITE + name
+        doc.title.insert_after(doc.new_tag("link", rel="canonical", href=canonical))
         (OUTPUT / name).write_text(str(doc), encoding="utf-8")
     print(f"Built and checked {len(pages)} pages. Open {OUTPUT / 'index.html'}")
 

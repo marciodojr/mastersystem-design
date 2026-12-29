@@ -5,7 +5,7 @@ from zipfile import ZipFile
 
 from bs4 import BeautifulSoup
 
-from build import ARCHIVE, GAME, GUIDE, MARKDOWN, OUTPUT, ROOT, page_name
+from build import ARCHIVE, GAME, GUIDE, MARKDOWN, OUTPUT, ROOT, WEBSITE, page_name
 from downloads import BASE, GAME_LINK, PUBLIC, checksums
 
 
@@ -39,6 +39,11 @@ def check_lesson(source):
 
 
 if __name__ == "__main__":
+    for page in OUTPUT.glob("*.html"):
+        doc = BeautifulSoup(page.read_text(encoding="utf-8"), "html.parser")
+        expected_url = WEBSITE + ("" if page.name == "index.html" else page.name)
+        if [link.get("href") for link in doc.select('head link[rel="canonical"]')] != [expected_url]:
+            raise ValueError(f"{page.name}: expected one canonical URL at {expected_url}")
     install = BeautifulSoup((OUTPUT / "install.html").read_text(encoding="utf-8"), "html.parser")
     downloads = {a["href"] for a in install.select(".packages a, #play-first a[download]")}
     expected_links = {BASE + name for name in checksums(Path(PUBLIC))} if PUBLIC else {ARCHIVE}

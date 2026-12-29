@@ -8,9 +8,9 @@ A Go emulator and development kit for the North American NTSC Sega Master System
 
 ## Try SMS Engine
 
-[Install SMS Engine](https://aprendihoje.com.br/mastersystem-design/install.html) for Windows, macOS or Linux. The [v1.25.0 release](https://github.com/marciodojr/mastersystem-design/releases/tag/v1.25.0) includes the editor, emulator, compiler and full asset library.
+[Install SMS Engine](https://omg.xyz.br/install.html) for Windows, macOS or Linux. The [v1.25.0 release](https://github.com/marciodojr/mastersystem-design/releases/tag/v1.25.0) includes the editor, emulator, compiler and full asset library.
 
-- **Build your own game.** Choose **Set up Red Suns**, pick a writable folder and follow the [seven lessons](https://aprendihoje.com.br/mastersystem-design/tutorials.html). Draw the astronaut, build three planets and edit the route home in VS Code or another plain-text editor.
+- **Build your own game.** Choose **Set up Red Suns**, pick a writable folder and follow the [seven lessons](https://omg.xyz.br/tutorials.html). Draw the astronaut, build three planets and edit the route home in VS Code or another plain-text editor.
 - **Play first.** Download the optional [complete Red Suns project](https://github.com/marciodojr/mastersystem-design/releases/download/v1.25.0/red-suns-complete-game.zip) and extract it. On Welcome, choose **Open project**, select **complete-game** and confirm **Open project**. Choose **Emulator → Build & Play**. Tap **Z** to leave Earth.
 
 The [Welcome screen](docs/reviews/welcome/README.md) puts recent projects, illustrated walkthroughs and [release highlights](docs/releases/v1.25.0.md) in one place. Click the picture beside a project to choose from [256 icons](docs/reviews/welcome/project-icons.md).

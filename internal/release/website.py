@@ -46,10 +46,13 @@ def publish(initialize):
     for file in SITE.rglob("*"):
         if file.is_file() and file.name != ARCHIVE:
             files[file.relative_to(SITE).as_posix()] = file.read_bytes()
+    # Publishing replaces the entire tree, including the domain file managed by Pages.
+    if not initialize and pages["cname"]:
+        files["CNAME"] = (pages["cname"] + "\n").encode("ascii")
     entries = []
     for path, data in sorted(files.items()):
         record = dict(path=path, mode="100644", type="blob")
-        if path.endswith((".html", ".css")) or path.startswith("."):
+        if path == "CNAME" or path.endswith((".html", ".css")) or path.startswith("."):
             record["content"] = data.decode("utf-8")
         else:
             # Media already exists in the release revision.
