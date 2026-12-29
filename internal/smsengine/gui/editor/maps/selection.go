@@ -22,7 +22,7 @@ func (w *Editor) updateRoomSelection(cursor image.Point, layout Layout, clicked,
 			// A click inside a copied block picks a paste destination.
 			// Wait for release so a drag still moves the entire selection.
 			clip := &room.Region.Clipboard
-			if valid && !room.dragLeftAnchor && len(room.Selection) > 1 && clip.replaceArtwork && clip.scenery == room.SelectionScenery {
+			if valid && !room.dragLeftAnchor && len(room.Selection) > 1 && clip.replaceArtwork && clip.targets == room.targets() {
 				room.SelectionStart = cell
 				room.selectionBefore = nil
 				room.SelectRectangle(cell)
@@ -35,11 +35,16 @@ func (w *Editor) updateRoomSelection(cursor image.Point, layout Layout, clicked,
 		}
 		return true
 	}
+	cell, valid := room.CellAt(cursor)
 	if !pressed {
+		// Include the release cell even on a drag shorter than one update.
+		if room.selectionDragging && valid && !room.Region.single {
+			room.SelectRectangle(cell)
+		}
 		room.selectionDragging = false
+		room.selectionOriginal = nil
 		room.selectionBefore = nil
 	}
-	cell, valid := room.CellAt(cursor)
 	if !valid {
 		return false
 	}
@@ -60,6 +65,7 @@ func (w *Editor) updateRoomSelection(cursor image.Point, layout Layout, clicked,
 			return true
 		}
 		room.SelectionStart = cell
+		room.selectionOriginal = room.Selection
 		room.selectionDragging = true
 		room.selectionBefore = nil
 		if add {
@@ -143,6 +149,7 @@ func (room *Room) ClearSelection() {
 	room.Selection = nil
 	room.selectionBefore = nil
 	room.selectionDragging = false
+	room.selectionOriginal = nil
 	room.CancelSelectionMove()
 }
 

@@ -3,6 +3,8 @@ package main
 import (
 	"fmt"
 	"go/format"
+	"maps"
+	"slices"
 	"strings"
 )
 
@@ -30,6 +32,7 @@ type sessionViews struct {
 		ScrollbarGap   int `yaml:"scrollbar_gap"`
 	}
 	Dialogs struct {
+		Projects               map[string]dialogPrompt
 		Width                  int
 		BodyHeight             int    `yaml:"body_height"`
 		GeneratorMessage       string `yaml:"generator_message"`
@@ -149,6 +152,15 @@ var LogFilters = [...]logFilterOption{
 	}
 	if !found {
 		return nil, fmt.Errorf("unknown Log default %q", f.Default)
+	}
+	out.WriteString("}\n")
+	out.WriteString("var Projects=map[string]ui.DialogPrompt{\n")
+	for _, key := range slices.Sorted(maps.Keys(d.Projects)) {
+		p := d.Projects[key]
+		if strings.TrimSpace(p.Title) == "" {
+			return nil, fmt.Errorf("missing project action label %q", key)
+		}
+		fmt.Fprintf(&out, "%q:{Title:%q,Message:%q,Confirm:%q},\n", key, p.Title, p.Message, p.Confirm)
 	}
 	out.WriteString("}\n")
 	return format.Source([]byte(out.String()))

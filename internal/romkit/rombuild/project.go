@@ -27,6 +27,7 @@ var bankedKiB = map[string]int{
 
 type Manifest struct {
 	Cartridge    string                      `json:"cartridge,omitempty"`
+	RoomName     string                      `json:"roomName,omitempty"`
 	RoomID       string                      `json:"roomId,omitempty"`
 	Rooms        []Room                      `json:"rooms,omitempty"`
 	Palettes     *projectassets.Palettes     `json:"palettes,omitempty"`

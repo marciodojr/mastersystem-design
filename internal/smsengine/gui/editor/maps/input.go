@@ -3,11 +3,16 @@ package maps
 import (
 	"image"
 
+	"github.com/marciodojr/mastersystem-design/internal/romkit/mapui"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
 )
 
 func (w *Editor) UpdateMap(cursor image.Point, clicked, pressed bool) {
 	if w.Tab != shell.MapTab || w.Dialog != shell.NoDialog {
+		return
+	}
+	if w.MapDialogOpen() {
+		w.mapDialog(nil, cursor, clicked)
 		return
 	}
 	if w.comparison != nil {
@@ -16,9 +21,6 @@ func (w *Editor) UpdateMap(cursor image.Point, clicked, pressed bool) {
 	}
 	if w.Room.placementMenu {
 		w.choosePlacementColors(w.Layout(), cursor, clicked)
-		return
-	}
-	if !w.Room.Placement.Active() && w.roomMenu(nil, cursor, clicked) {
 		return
 	}
 	if w.Room.Placement.Active() && w.Events.Pressed("cancel") {
@@ -30,6 +32,9 @@ func (w *Editor) UpdateMap(cursor image.Point, clicked, pressed bool) {
 		return
 	}
 	layout := w.Layout()
+	if clicked && !cursor.In(layout.Browser.Search) {
+		w.Rooms.Browser.Field.Blur()
+	}
 	if w.Room.Visual != nil && !w.Room.PickerFilter.Open && (w.updateToolInputs(cursor, clicked, layout) || w.updatePickerSearch(cursor, clicked, layout)) {
 		if clicked {
 			w.PointerClaimed = true
@@ -37,6 +42,26 @@ func (w *Editor) UpdateMap(cursor image.Point, clicked, pressed bool) {
 		if cursor.In(layout.PickerPanel.Intersect(layout.Clip)) {
 			w.updatePickerWheel(cursor, layout)
 		}
+		return
+	}
+	if !w.Room.PickerFilter.Open && !w.capturing() {
+		if w.browserInput(layout.Browser, cursor, clicked, pressed) || (clicked || w.Events.WheelY != 0) && w.mapTabs(nil, layout, cursor, clicked) {
+			if clicked {
+				w.PointerClaimed = true
+			}
+			return
+		}
+	}
+	if w.Events.Pressed(mapui.Selection) {
+		w.ExecuteMap(mapui.Selection)
+		return
+	}
+	if w.Events.Pressed(mapui.Inspect) || w.Room.Tool == InspectCells && w.Events.Pressed("cancel") && !w.Room.PickerFilter.Open {
+		w.ExecuteMap(mapui.Inspect)
+		return
+	}
+	if w.Room.Tool == SelectCells && w.Events.Pressed("cancel") && !w.Room.PickerFilter.Open {
+		w.cancelSelection()
 		return
 	}
 	if w.Room.Tool == SelectCells && w.regionShortcut() {
@@ -88,7 +113,11 @@ func (w *Editor) UpdateMap(cursor image.Point, clicked, pressed bool) {
 	if w.Room.Visual != nil {
 		switch {
 		case cursor.In(w.Room.Panel.Viewport):
+			fit := w.Room.Fit
 			w.Room.Navigate(w.Events, cursor)
+			if fit && !w.Room.Fit {
+				w.Room.SetPanel(w.Layout().Canvas)
+			}
 		case cursor.In(layout.PickerPanel.Intersect(layout.Clip)) && !w.Events.Held("map.scroll_inspector") && w.updatePickerWheel(cursor, layout):
 			// The grid consumed the wheel. Otherwise scroll the inspector below.
 		case cursor.In(layout.Sidebar) && (w.Room.Tool.Layer() != 2 || !cursor.In(layout.entityBrowser()) || len(w.EntityChoices()) <= layout.entityRows() || w.Events.Held("map.scroll_inspector")):
@@ -116,7 +145,7 @@ func (w *Editor) UpdateMap(cursor image.Point, clicked, pressed bool) {
 
 func (w *Editor) CancelMapTools() {
 	w.Room.placementMenu = false
-	w.Rooms.Open = false
+	w.CancelBrowser()
 	w.Room.Placement.Cancel()
 
 	w.Room.Browser.Dragging = false
@@ -128,6 +157,9 @@ func (w *Editor) CancelMapTools() {
 	}
 
 	w.Room.PickerFilter.Open = false
+	if w.Room.selectionDragging {
+		w.cancelSelection()
+	}
 	w.Room.CancelSelectionMove()
 	w.Room.Env.Dragging = false
 	w.Room.Entities.mode = ""

@@ -31,15 +31,15 @@ func (room *Room) CanvasStatus(cell image.Point, hover bool) string {
 	if room.brushStatus != "" {
 		return room.brushStatus
 	}
-	tool := [...]string{"Base", "Scenery", "Solid", "Spawn", "Pickup", "Select"}[room.Tool]
-	if room.Tool == PaintSolid && room.Env.Operation == "inspect" {
-		tool = "Inspect"
+	tool := [...]string{"Base", "Scenery", "Solid", "Spawn", "Pickup", "Select", "Inspect"}[room.Tool]
+	if room.Tool == InspectCells {
+		tool += " · " + room.inspectionLayer()
 	}
 	if room.Tool == SelectCells {
 		if room.Region.Pending {
 			tool = "Paste · click destination"
 		} else {
-			tool += fmt.Sprintf("  %d", room.SelectionCount())
+			tool = "Select · " + room.targets().String()
 		}
 	}
 	if room.Tool.Layer() == 2 {
@@ -63,11 +63,10 @@ func (room *Room) CanvasStatus(cell image.Point, hover bool) string {
 
 func (w *Editor) drawRoomViewport(screen *ebiten.Image, panel ui.CanvasPanel, graphics tile.Project) {
 	room := &w.Room
-	title := fmt.Sprintf("%d × %d tiles    %d × %d px    %d×", tilemap.Columns, tilemap.Rows, tilemap.Columns*tile.Side, tilemap.Rows*tile.Side, room.Zoom)
 	cursor := w.DrawCursor(screen)
 	cell, hover := room.CellAt(cursor)
 	hover = hover && !room.PickerFilter.Open && !room.Scroll.Dragging()
-	view := theme.DrawCanvas(screen, w.Face.Source, panel, title, room.CanvasStatus(cell, hover))
+	view := theme.DrawCanvas(screen, w.Face.Source, panel, "", room.CanvasStatus(cell, hover))
 	room.Pan.Cursor(screen, panel.Viewport)
 	if room.Placement.Active() || room.Env.Dragging {
 		ui.CaptureCursor(ebiten.CursorShapePointer)
@@ -93,10 +92,14 @@ func (w *Editor) drawRoomViewport(screen *ebiten.Image, panel ui.CanvasPanel, gr
 	}
 	w.drawRoomOverlays(view, origin)
 	room.drawSelection(view, origin, cell, hover, graphics)
-	if room.Tool.Layer() == 2 {
-		w.drawEntityEditing(view, graphics, origin, cell, hover)
+	if room.Tool.Layer() == 2 || room.Tool == InspectCells && room.activeTool().Layer() == 2 {
+		w.drawEntityEditing(view, graphics, origin, cell, hover && room.Tool != InspectCells)
 	}
-	if hover && room.Tool == PaintSolid && room.Env.Operation != "inspect" {
+	if room.Tool == InspectCells && room.pin != nil {
+		at := origin.Add(room.pin.Mul(room.CellSize()))
+		vector.StrokeRect(view, float32(at.X)+1, float32(at.Y)+1, float32(room.CellSize()-2), float32(room.CellSize()-2), 2, theme.Focus, false)
+	}
+	if hover && room.Tool == PaintSolid {
 		room.Footprint(cell, func(p image.Point) { theme.DrawCanvasHover(view, origin.Add(p.Mul(room.CellSize())), room.CellSize()) })
 	} else if showBrush {
 		room.drawGroupFootprint(view, origin, at)
@@ -110,17 +113,18 @@ func (w *Editor) drawRoomViewport(screen *ebiten.Image, panel ui.CanvasPanel, gr
 	theme.DrawCanvasScrollbars(screen, content)
 }
 
-func (w *Editor) drawMapToolbar(screen *ebiten.Image, toolbar ui.EditorToolbar) {
+func (w *Editor) drawMapToolbar(screen *ebiten.Image, l Layout) {
+	toolbar := l.Toolbar
 	ui.FillRect(screen, toolbar.Bounds, theme.Panel)
 	if w.Room.Visual == nil {
 		ui.DrawLabel(screen, w.Face, Toolbar.Title, Toolbar.TitleInset, theme.Text)
 	}
 	w.drawRoomHistory(screen, toolbar)
-	if w.Room.Visual == nil {
-		return
+	if w.Room.Visual != nil {
+		grid := Toolbar.ControlBounds(toolbar, "grid")
+		theme.DrawGridFormat(screen, w.Face.Source, grid, ui.IconOnly, !w.Room.HideGrid, w.DrawCursor(screen).In(grid))
 	}
-	grid := Toolbar.ControlBounds(toolbar, "grid")
-	theme.DrawGridFormat(screen, w.Face.Source, grid, ui.IconOnly, !w.Room.HideGrid, w.DrawCursor(screen).In(grid))
+	w.drawContextToolbar(screen, l)
 }
 
 func (w *Editor) drawRoomOverlays(screen *ebiten.Image, origin image.Point) {

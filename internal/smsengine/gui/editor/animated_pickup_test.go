@@ -18,7 +18,6 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/input"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/actor"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tile"
-	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/actorview"
 	mapeditor "github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/maps"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/shell"
 )
@@ -85,8 +84,9 @@ func TestAnimatedPickupWorkflow(t *testing.T) {
 
 			w.selectTab(shell.EntitiesTab)
 			l := w.actorLayout()
-			click(actorListRow(l, 3).Min)
-			click(ui.PanelButtonBounds(l.Right, actorview.GraphicTop, 0, 1, ui.DropdownTriggerHeight).Min)
+			click(w.actorCards(l).card(3).Min)
+			l = w.actorLayout()
+			click(l.EntityControl("graphic").Min)
 			key("ArrowDown")
 			key("Enter")
 			if d := e.SelectedDefinition(); d.ID != "spinning-coin" || d.Animation != turn {

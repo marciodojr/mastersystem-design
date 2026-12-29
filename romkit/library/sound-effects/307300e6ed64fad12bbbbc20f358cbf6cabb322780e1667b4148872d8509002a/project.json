@@ -1,0 +1,40 @@
+{
+  "version": 2,
+  "effects": [
+    {
+      "name": "City Confirm",
+      "steps": [
+        {
+          "frames": 4,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 285,
+              "attenuation": 6
+            }
+          ]
+        },
+        {
+          "frames": 7,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 190,
+              "attenuation": 7
+            }
+          ]
+        },
+        {
+          "frames": 1,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 190,
+              "attenuation": 15
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

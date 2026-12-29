@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SMS Engine · v1.24.0</title>
+  <link rel="stylesheet" href="website.css">
+</head>
+<body id="top">
+<header>
+  <div class="wrap row">
+    <a class="brand" href="index.html"><span class="mark" aria-hidden="true"></span>SMS Engine</a>
+    <nav aria-label="Main"><a href="index.html">Overview</a><a href="install.html">Install</a><a href="tutorials.html">Tutorials</a></nav>
+    <span class="badge">v1.24.0</span>
+  </div>
+</header>
+<main>
+  <section id="index" class="wrap">
+    <div class="hero">
+      <div>
+        <p class="kicker">SMS Engine &nbsp; / &nbsp; v1.24.0</p>
+        <h1>Make a game for the <em>Master System.</em></h1>
+        <p class="lead">SMS Engine is a desktop game editor and emulator. Draw a world or start with the asset library. Write the rules in VS Code, then build and play in SMS Engine.</p>
+        <div class="links"><a class="button" href="install.html">Install SMS Engine →</a><a href="tutorials.html">Explore tutorials</a></div>
+      </div>
+      <figure class="hero-image">
+        <img src="map-1160.png" width="1160" height="820" alt="The SMS Engine Map workspace with Shoal’s sandy islands, two bridges and a rocket brush.">
+        <figcaption>Map workspace &nbsp; / &nbsp; Shoal, Escape the Red Suns</figcaption>
+      </figure>
+    </div>
+    <div class="spotlight">
+      <div><p class="kicker">Featured course &nbsp; / &nbsp; <span id="count"></span> lessons</p>
+        <h2>Escape the Red Suns</h2><p>Three planets. Thirty seconds on each. Can you get home?</p>
+        <a href="tutorials.html">Watch the flight →</a>
+      </div>
+      <div class="maps">
+        <img src="images/03-maps/cinder.png" alt="Cinder’s lava coast">
+        <img src="images/03-maps/shoal.png" alt="Shoal’s island bridges">
+        <img src="images/03-maps/shard.png" alt="Shard’s ice fields">
+      </div>
+    </div>
+  </section>
+
+  <section id="install" class="wrap">
+    <p class="kicker">Install &nbsp; / &nbsp; Desktop app</p>
+    <h1>Get SMS Engine</h1>
+    <p class="lead">Use SMS Engine for all six workspace lessons. To fly the finished game before Lesson 1, add the optional project below.</p>
+    <div class="notice"><strong>Release candidate.</strong> The game ZIP is included. Public desktop downloads will appear here after release checks.</div>
+    <h2 class="install-title">SMS Engine</h2>
+    <p>Choose one package for your computer. Each includes the editor, emulator, Go compiler, full asset library, starter, six checkpoints and game templates.</p>
+    <div class="packages">
+      <section><h2>Windows</h2><p>Open the x64 ZIP, choose <b>Extract All</b>, then open <b>SMS Engine.exe</b> in the extracted folder.</p>
+        <code>smsengine-v1.24.0-windows-amd64.zip</code></section>
+      <section><h2>macOS</h2><p>Check the chip in <b>About This Mac</b>. Unzip the Apple silicon (arm64) or Intel (amd64) archive. Move <b>SMS Engine</b> to Applications and open it.</p>
+        <code>smsengine-v1.24.0-macos-arm64.zip</code><code>smsengine-v1.24.0-macos-amd64.zip</code></section>
+      <section><h2>Linux</h2><p>Extract the x64 archive with your file manager. Open the <b>smsengine</b> executable inside the extracted folder.</p>
+        <code>smsengine-v1.24.0-linux-amd64.tar.gz</code></section>
+    </div>
+    <p>Keep your system’s security checks enabled. Open SMS Engine and choose <b>New project</b> for a blank game or <b>Set up Red Suns</b> for the course. Choose <b>Browse</b> to select a writable parent folder. Check the destination before you create it. In Palettes, open <b>Library → Browse</b> and choose <b>Bundled library</b> in a course project to find the eight included palettes.</p>
+    <div class="links"><a class="button" href="tutorials.html#set-up-your-own-copies">Start from scratch →</a></div>
+    <h2 class="install-title">Lesson 7 · Edit the route in Go</h2>
+    <p>Choose <b>Open in VS Code</b> in the Red Suns menu to open your game’s code. <a href="https://code.visualstudio.com/download">VS Code</a> is a separate app. You can also open the file in a plain-text editor you already have. SMS Engine handles the build.</p>
+    <div class="play-first" id="play-first">
+      <img src="images/03-maps/cinder.png" alt="Cinder, the first of three landings">
+      <div>
+        <p class="kicker">Optional project · All platforms</p>
+        <h2>Play first</h2>
+        <p>Try the full journey from Earth to Cinder, Shoal and Shard. Extract the ZIP, choose <b>Open folder → complete-game</b>, then <b>Emulator → Build &amp; Play</b>.</p>
+        <div class="links"><a class="button" href="red-suns-complete-game.zip" download>Get the Red Suns project ↓</a><a href="tutorials.html#play-the-finished-game-first">Watch the flight →</a></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tutorials" class="wrap tutorial">
+    <aside>
+      <details class="syllabus" open>
+        <summary>Escape the Red Suns</summary>
+        <nav aria-label="Course"></nav>
+        <details class="sections">
+          <summary>On this page</summary>
+          <ul></ul>
+        </details>
+        <a class="install-link" href="install.html">Installation guide →</a>
+        <p class="source-note">Lessons 1–6 use SMS Engine. Lesson 7 uses VS Code or another plain-text editor.</p>
+      </details>
+    </aside>
+    <article>
+      <p class="kicker" id="step"></p>
+      <div id="lesson"></div>
+      <div class="links" id="paging"></div>
+    </article>
+  </section>
+</main>
+<footer class="wrap row">
+  <span>SMS Engine &nbsp; / &nbsp; v1.24.0</span><a href="#top">Back to top ↑</a>
+</footer>
+<script>
+  const course = document.querySelector('.syllabus')
+  if (course && matchMedia('(max-width: 760px)').matches) course.open = false
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    for (const clip of document.querySelectorAll('.recording')) clip.open = true
+  }
+</script>
+</body>
+</html>

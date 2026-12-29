@@ -11,6 +11,7 @@ import (
 // Room contains one additional screen. Assets refer to its ID, never its
 // position in the list. The root map retains the original workspace fields.
 type Room struct {
+	Name        string                      `json:"name,omitempty"`
 	ID          string                      `json:"id"`
 	Tilemap     [][]tilemap.Cell            `json:"tilemap"`
 	Scenery     [][]*tilemap.Cell           `json:"scenery,omitempty"`
@@ -19,7 +20,7 @@ type Room struct {
 }
 
 func (m Manifest) primaryRoom() Room {
-	r := Room{ID: m.RoomID, Scenery: m.Scenery, Environment: m.Environment, Placements: m.Placements}
+	r := Room{ID: m.RoomID, Name: m.RoomName, Scenery: m.Scenery, Environment: m.Environment, Placements: m.Placements}
 	if m.Tilemap != nil {
 		r.Tilemap = *m.Tilemap
 	}

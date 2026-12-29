@@ -11,6 +11,8 @@ Uncomment the setting if the editor hits the documented Wayland startup crash. [
 
 ![Sound editor showing the pickup chime steps and PSG channel controls](../images/sound-workspace.png)
 
+Try [Hear the last light](red-suns/06-sounds.md) for a complete example with two pickups, a warning, alien contact and rocket launch. [Listen to the five effects](red-suns/audio/06-sounds/effects.wav).
+
 ## Edit a multi-effect project
 
 Choose **Editor** in the left rail. Select a card in the bottom browser to switch effects. Scroll the row with the mouse wheel or the end arrows. Click **Rename** and press **Enter** to apply the new name, or press **Escape** to keep the old one. Names are unique and can use up to 24 letters, digits, spaces, hyphens, or underscores. **Add effect** creates a separate sequence. **Move left** and **Move right** change the order, and **Remove effect** opens a confirmation dialog.
@@ -24,6 +26,16 @@ Click a block to select its step and channel. Use **Left** and **Right** or the 
 Drag the right edge of a numbered step above the tracks to change its duration across all four channels. Press **Esc** during a drag to cancel it. A complete drag on a step boundary or slider counts as one edit. **Undo** and **Redo** can return to the last saved state, clearing **Unsaved** if no other edits are pending. Use **Move left** and **Move right** below the tracks to reorder the selected step. Preview again after reordering because held settings depend on earlier steps.
 
 Valid ranges are 1–65,535 frames, 1–1,023 for tone period, and 0–15 for attenuation. The inspector shows the frequency and approximate note produced by the stored tone period. Period 1 produces a constant level. Attenuation is nonlinear, with 0 the loudest and 15 silent.
+
+## See the melody in Piano Roll
+
+Select an effect in **Editor**, a candidate in **Generator** or a sound in **Library**. Choose **Piano Roll** beside the step arrows. [Compare the two views of the pickup chime](../images/sound-piano-roll-before-after.png).
+
+- Read time in frames from left to right. Higher rows mean higher pitches. The three tone colors identify the channels. If the pitch range is wide, the roll shows only the pitches in use.
+- A bar continues while the channel holds its settings. Writing the same pitch again starts a new bar. Attenuation 15 leaves a gap. **Constant** shows period 1 and **Noise** has its own row.
+- Click a bar or use **Left** and **Right** to select a step. In **Editor**, check the exact period and attenuation in the inspector. Pitch labels are approximate. You can still [zoom and scroll](#edit-the-psg-timeline) and [audition the effect](#audition-an-effect).
+
+Piano Roll is read-only. Switching views keeps the PSG data intact. Choose **PSG Timeline** to edit a project effect. **Add to project** in Generator and **Import and edit** in Library open a new editable copy in the timeline.
 
 ## Audition an effect
 

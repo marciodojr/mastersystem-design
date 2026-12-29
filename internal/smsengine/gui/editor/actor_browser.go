@@ -11,6 +11,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
 	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/actor"
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/actorview"
 )
 
@@ -53,12 +54,20 @@ func (w *workspace) actorCards(l actorview.Layout) actorCards {
 			c.matches = append(c.matches, i)
 		}
 	}
-	if e.AnimationMode {
-		c.selected = e.FrameSourceIndex()
-	}
-	c.total = len(e.Library.Sprites)
-	for i, s := range e.Library.Sprites {
-		match(i, s.Name)
+	if l.View.Kind == actorview.Entity {
+		c.selected = e.Entity
+		c.total = len(e.Library.Entities)
+		for i, d := range e.Library.Entities {
+			match(i, d.Name)
+		}
+	} else {
+		if l.View.Kind == actorview.Animation {
+			c.selected = e.FrameSourceIndex()
+		}
+		c.total = len(e.Library.Sprites)
+		for i, s := range e.Library.Sprites {
+			match(i, s.Name)
+		}
 	}
 	limit := max(0, (len(c.matches)+c.cols-1)/c.cols-c.rows)
 	if b.Reveal || b.LastSize != r.Size() {
@@ -101,6 +110,27 @@ func (c actorCards) status(view *actorview.Definition, b *actorview.Browser) str
 func (w *workspace) browserAction(button actorview.Control, c actorCards, b *actorview.Browser) (string, bool) {
 	e := &w.actors
 	action := button.Action
+	if w.actorView().Kind == actorview.Entity {
+		if (action == "create" || action == "copy") && len(e.Library.Entities) >= 255 {
+			return "The library already has 255 entities", false
+		}
+		if action == "create" {
+			return "New entity", true
+		}
+		d := e.SelectedDefinition()
+		if d == nil || !slices.Contains(c.visible(b), c.selected) {
+			return "Select a visible entity first", false
+		}
+		if action == "delete" {
+			if uses := w.entityUses(d.ID); len(uses) > 0 {
+				return "In use · Remove or reassign placement " + uses[0].ID + " in " + uses[0].Room + " first", false
+			}
+		}
+		if action == "copy" {
+			return "Duplicate entity", true
+		}
+		return button.Label + " entity", true
+	}
 	if action == "create" || action == "copy" {
 		if len(e.Library.Sprites)+len(e.Library.Animations) >= 255 {
 			return "The library already has 255 sprites and animations", false
@@ -167,7 +197,7 @@ func (w *workspace) handleActorBrowser(cursor image.Point, l actorview.Layout) b
 	b.First += int(b.Wheel)
 	b.Wheel -= float64(int(b.Wheel))
 	if in.Left.Clicked {
-		w.clickActorLibrary(cursor, l)
+		w.clickCards(cursor, l)
 	}
 	return true
 }
@@ -180,7 +210,9 @@ func (w *workspace) clickCards(point image.Point, l actorview.Layout) {
 		if !point.In(c.card(i)) {
 			continue
 		}
-		if e.AnimationMode {
+		if l.View.Kind == actorview.Entity {
+			w.selectEntity(index)
+		} else if l.View.Kind == actorview.Animation {
 			w.animationEditor().PickSprite(index, point)
 		} else {
 			w.selectSprite(index)
@@ -191,15 +223,18 @@ func (w *workspace) clickCards(point image.Point, l actorview.Layout) {
 	case "generate":
 		w.animationEditor().Handle(point, l, true)
 		return
+	case "save_entity":
+		w.saveActiveEntity()
+		return
 	case "save_sprite":
 		w.saveActiveSprite()
 		return
 	}
 	for i, button := range actorview.ActorLibrary {
-		if !point.In(actorListAction(l, i)) {
+		if !point.In(l.BrowserButton(i)) {
 			continue
 		}
-		if e.AnimationMode {
+		if l.View.Kind == actorview.Animation {
 			w.animationLibraryAction(i, l)
 			return
 		}
@@ -218,13 +253,19 @@ func (w *workspace) clickCards(point image.Point, l actorview.Layout) {
 			if button.Action == "delete" && b.Query != "" {
 				if next, ok := afterDeletion(c.matches, c.selected); !ok {
 					b.Query = ""
+				} else if l.View.Kind == actorview.Entity {
+					e.Entity = next
 				} else {
 					e.Sprite = next
 				}
 			}
-			w.syncSpriteTabs()
-			if button.Action == "create" && w.spriteSource.Groups {
-				w.spriteEditor().EditCreated(w.actorLayout().Canvas)
+			if l.View.Kind == actorview.Entity {
+				w.syncEntityTabs()
+			} else {
+				w.syncSpriteTabs()
+				if button.Action == "create" && w.spriteSource.Groups {
+					w.spriteEditor().EditCreated(w.actorLayout().Canvas)
+				}
 			}
 			if button.Action == "copy" || button.Action == "create" {
 				b.Query = ""
@@ -263,23 +304,39 @@ func (w *workspace) drawActorBrowser(screen *ebiten.Image, l actorview.Layout) {
 	ui.CursorTarget(screen, c.grip, ebiten.CursorShapeNSResize)
 	ui.Hint(screen, c.grip, "Drag to resize the project browser")
 	view := &actorview.SpriteView
-	theme.DrawCaption(screen, face, image.Rect(9, 8, 153, 38).Add(r.Min), "Project sprites")
+	title := "Project sprites"
+	if l.View.Kind == actorview.Entity {
+		view = l.View
+		title = "Project entities"
+	}
+	theme.DrawCaption(screen, face, image.Rect(9, 8, 153, 38).Add(r.Min), title)
 	theme.DrawTextInput(screen, face, c.search, b.Field, b.Query, view.Search, true)
 	ui.Hint(screen, c.search, "Filter by name · Esc clears the search")
 	items := c.visible(b)
 	right := r.Max.X
-	if !e.AnimationMode {
+	if l.View.Kind != actorview.Animation {
 		for i, button := range l.View.Controls {
-			if button.Action != "save_sprite" {
+			if button.Action != "save_sprite" && button.Action != "save_entity" {
 				continue
 			}
 			bounds := l.ControlBounds(i)
 			right = bounds.Min.X
 			state := ui.ButtonDisabled
-			hint := w.spriteSaveHint()
+			var hint, name string
+			if l.View.Kind == actorview.Entity {
+				hint = w.entitySaveHint()
+				if d := e.SelectedDefinition(); d != nil {
+					name = d.Name
+				}
+			} else {
+				hint = w.spriteSaveHint()
+				if d := e.SelectedSprite(); d != nil {
+					name = d.Name
+				}
+			}
 			if hint == "" {
 				state = ui.SelectionState(false, ui.Hovered(screen, bounds))
-				hint = button.Hint + " · " + e.SelectedSprite().Name
+				hint = button.Hint + " · " + name
 			}
 			theme.DrawActionFormat(screen, face, bounds, ui.IconOnly, button.Label, button.Icon, state)
 			ui.Hint(screen, bounds, hint)
@@ -293,7 +350,7 @@ func (w *workspace) drawActorBrowser(screen *ebiten.Image, l actorview.Layout) {
 		right = min(right, bounds.Min.X)
 		var label string
 		var enabled bool
-		if e.AnimationMode {
+		if l.View.Kind == actorview.Animation {
 			label, enabled = w.animationCommand(button, l)
 		} else {
 			label, enabled = w.browserAction(button, c, b)
@@ -307,8 +364,19 @@ func (w *workspace) drawActorBrowser(screen *ebiten.Image, l actorview.Layout) {
 	}
 	status := image.Rect(c.search.Max.X+12, r.Min.Y+8, right-ui.ToolbarButtonGap, r.Min.Y+38)
 	hint := c.status(view, b)
+	if l.View.Kind == actorview.Entity {
+		dirty := 0
+		for _, d := range e.Library.Entities {
+			if w.entityDirty(d) {
+				dirty++
+			}
+		}
+		if dirty > 0 {
+			hint += fmt.Sprintf(" · %d unsaved", dirty)
+		}
+	}
 	label := hint
-	if e.AnimationMode && c.total > 0 {
+	if l.View.Kind == actorview.Animation && c.total > 0 {
 		if len(items) == 0 {
 			label = "No matches"
 		} else {
@@ -321,13 +389,13 @@ func (w *workspace) drawActorBrowser(screen *ebiten.Image, l actorview.Layout) {
 	theme.DrawScrollbar(screen, c.bar)
 	graphics := w.tiles.Snapshot()
 	palette := w.spritePalette(graphics)
-	if !e.AnimationMode {
+	if l.View.Kind == actorview.Sprite {
 		palette = w.spritePreviewColors(graphics)
 	}
 	for i, index := range items {
 		card := c.card(i)
 		fill := theme.Control
-		selected := index == c.selected || e.AnimationMode && slices.Contains(e.Track.Sources, e.Library.Sprites[index].ID)
+		selected := index == c.selected || l.View.Kind == actorview.Animation && slices.Contains(e.Track.Sources, e.Library.Sprites[index].ID)
 		if selected {
 			fill = theme.Accent
 		} else if ui.Hovered(screen, card) {
@@ -337,19 +405,40 @@ func (w *workspace) drawActorBrowser(screen *ebiten.Image, l actorview.Layout) {
 		if selected {
 			vector.StrokeRect(screen, float32(card.Min.X)+.5, float32(card.Min.Y)+.5, float32(card.Dx()-1), float32(card.Dy()-1), 1, theme.Focus, false)
 		}
-		sp := e.Library.Sprites[index]
-		size := sp.Bounds().Size()
-		name, meta := sp.Name, fmt.Sprintf("%d × %d · %s", size.X, size.Y, actorview.Count(len(sp.Parts), "part"))
-		if e.AnimationMode && len(e.Track.Sources) > 1 {
-			if n := slices.Index(e.Track.Sources, sp.ID); n >= 0 {
-				name = fmt.Sprintf("%d · %s", n+1, name)
+		var name, meta string
+		var sp actor.Sprite
+		if l.View.Kind == actorview.Entity {
+			d := e.Library.Entities[index]
+			name = d.Name
+			if w.entityDirty(d) {
+				name = "● " + name
+			}
+			sp, _ = e.Library.Graphic(d, 0)
+			kind := "Player"
+			if d.Kind == actor.Pickup {
+				kind = "Pickup"
+			}
+			meta = kind + " · " + e.GraphicName(d)
+		} else {
+			sp = e.Library.Sprites[index]
+			size := sp.Bounds().Size()
+			name, meta = sp.Name, fmt.Sprintf("%d × %d · %s", size.X, size.Y, actorview.Count(len(sp.Parts), "part"))
+			if l.View.Kind == actorview.Animation && len(e.Track.Sources) > 1 {
+				if n := slices.Index(e.Track.Sources, sp.ID); n >= 0 {
+					name = fmt.Sprintf("%d · %s", n+1, name)
+				}
 			}
 		}
 		thumb := image.Rect(6, 5, 52, 48).Add(card.Min)
 		ui.FillRect(screen, thumb, theme.Canvas)
-		e.Thumbnail(screen, thumb, sp, graphics, palette)
+		if l.View.Kind == actorview.Entity {
+			e.DrawThumbnail(screen, thumb, sp, graphics, palette, 4)
+		} else {
+			e.Thumbnail(screen, thumb, sp, graphics, palette)
+		}
 		theme.DrawCaption(screen, face, image.Rect(59, 3, card.Dx()-2, 25).Add(card.Min), w.Short(name, card.Dx()-61))
-		theme.DrawCaption(screen, face, image.Rect(59, 26, card.Dx()-2, 48).Add(card.Min), meta)
+		metaBounds := image.Rect(59, 26, card.Dx()-2, 48).Add(card.Min)
+		theme.DrawCaption(screen, face, metaBounds, ui.ShortLabel(&text.GoTextFace{Source: face, Size: ui.DropdownFontSize}, meta, metaBounds.Dx()))
 		ui.Pointer(screen, card)
 		ui.Hint(screen, card, "Select "+name+" · "+meta)
 	}

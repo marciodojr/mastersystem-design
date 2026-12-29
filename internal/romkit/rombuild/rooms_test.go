@@ -71,7 +71,10 @@ func TestRoomExports(t *testing.T) {
 		return root
 	}
 	root := clean()
-	first, second := snapshot(root), snapshot(clean())
+	first := snapshot(root)
+	// Display names are editor metadata. Changing them must leave every export byte intact.
+	m.RoomName, m.Rooms[0].Name = "First map", "Second map"
+	second := snapshot(clean())
 	for name, data := range first {
 		if !bytes.Equal(data, second[name]) {
 			t.Fatalf("clean builds differ for %s", name)

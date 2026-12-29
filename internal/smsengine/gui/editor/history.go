@@ -44,7 +44,7 @@ func (w *workspace) startsEdit(clicked bool) bool {
 }
 
 func (w *workspace) historyInputAllowed() bool {
-	if w.Tab == shell.SpritesTab && w.actors.Dragging {
+	if w.actors.HitDrag != nil || w.Tab == shell.SpritesTab && w.actors.Dragging {
 		return false
 	}
 	return !w.hasTextFocus() || (w.Tab == shell.TilesTab && w.tiles != nil && w.tiles.SearchFocused())
@@ -120,6 +120,7 @@ func (w projectState) Capture(k history.Kind) *history.Checkpoint {
 	case history.Sprites, history.Entities:
 		c.Actors = history.CloneActors(w.actors.Library)
 		c.ActorPosition = w.actors.Versions.Position()
+		c.Entity = w.actors.Entity
 		c.Sprite, c.Part = w.actors.Sprite, w.actors.Part
 		c.PartMask = w.actors.PartMask
 		c.Animation, c.Frame = w.actors.Animation, w.actors.Frame
@@ -219,9 +220,9 @@ func (w projectState) PrepareRestore(k history.Kind, target, expected history.Ch
 					e.Browsers[i].Reveal = true
 				}
 			} else {
-				w.actors.Entity = 0
+				w.selectEntity(target.Entity)
 			}
-			w.actors.ListOffset, w.actors.Dragging = 0, false
+			w.actors.Dragging = false
 			for i := range w.Map.RoomCount() {
 				w.Map.RoomAt(i).ClearHistory()
 			}

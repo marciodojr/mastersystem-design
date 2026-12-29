@@ -27,6 +27,9 @@ func (w *workspace) pendingSpriteField() string {
 }
 
 func (w *workspace) saveHint() string {
+	if w.Tab == shell.EntitiesTab && w.actors.Field != "" {
+		return "Press Enter to include the " + w.actors.Field + " or Esc to cancel"
+	}
 	field := w.pendingSpriteField()
 	if field == "" {
 		return ""
@@ -70,7 +73,11 @@ func (w *workspace) runShellAction(item shell.Action) {
 			w.reportSave()
 		}
 	case "project.open_folder":
-		w.chooseProjectFolder()
+		if w.desktop != nil {
+			w.showHub("home")
+		} else {
+			w.chooseProjectFolder()
+		}
 	case "emulator.restart":
 		if err := w.restart(); err != nil {
 			w.Logs.Event(slog.LevelError, "EMU", "Restart failed", slog.String("error", err.Error()))

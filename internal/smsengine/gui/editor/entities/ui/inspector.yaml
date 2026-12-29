@@ -1,8 +1,26 @@
 title: Entities
-status: Collision outline
-inspector: Entity properties
+status: Create the first definition with + in Project entities
+mode_hint: Inspect the graphic and collision outline
+inspector: Definition
+sections: [Hitbox, Pickup, Used in maps]
+search: Find entity
+group_search: Find sprite or animation
+empty_library: No entities yet
+no_matches: No matching entities · Clear search
+tools:
+  - {action: preview, icon: Eye, label: Preview, hint: Inspect the graphic without moving the hitbox}
+  - {action: hitbox, icon: Hitbox, label: Hitbox, hint: Pause and drag the box or its lower-right corner}
+  - {action: center, icon: Center, label: Center, hint: Center on the entity origin}
+  - {action: previous, icon: Previous, label: Previous frame, hint: Show the previous animation frame}
+  - {action: play, icon: Play, active_icon: Pause, label: Play, active_label: Pause, hint: Animation preview}
+  - {action: next, icon: Next, label: Next frame, hint: Show the next animation frame}
 controls:
-  - {action: kind, label: Kind, hint: "Switch between player and pickup"}
-  - {action: hitbox, label: Hitbox, hint: "Edit the position and size of the collision box"}
-  - {action: effect, label: Effect, hint: "Switch the pickup reward between coins and score"}
-  - {action: value, label: Value, hint: "Set the amount awarded by this pickup"}
+  - {action: save_entity, icon: Save, label: Save entity, hint: Save only the selected entity}
+  - {action: kind, label: Kind, hint: Choose Player or Pickup}
+  - {action: graphic, label: Graphic, hint: Select a sprite or animation}
+  - {action: x, label: X, hint: Horizontal offset in pixels · −128 to 127}
+  - {action: y, label: Y, hint: Vertical offset in pixels · −128 to 127}
+  - {action: width, label: Width, hint: Hitbox width in pixels · 1 to 255}
+  - {action: height, label: Height, hint: Hitbox height in pixels · 1 to 255}
+  - {action: effect, label: Effect, hint: Choose Score or Coin}
+  - {action: value, label: Value, hint: Amount awarded by this pickup · 0 to 65535}

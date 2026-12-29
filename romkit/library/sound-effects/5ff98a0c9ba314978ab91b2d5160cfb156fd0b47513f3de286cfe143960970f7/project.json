@@ -1,0 +1,100 @@
+{
+  "version": 2,
+  "effects": [
+    {
+      "name": "Farms Failure",
+      "steps": [
+        {
+          "frames": 6,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 226,
+              "attenuation": 6
+            },
+            {
+              "channel": 1,
+              "value": 285,
+              "attenuation": 10
+            }
+          ]
+        },
+        {
+          "frames": 6,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 285,
+              "attenuation": 7
+            },
+            {
+              "channel": 1,
+              "value": 360,
+              "attenuation": 11
+            }
+          ]
+        },
+        {
+          "frames": 5,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 339,
+              "attenuation": 8
+            },
+            {
+              "channel": 1,
+              "value": 428,
+              "attenuation": 12
+            }
+          ]
+        },
+        {
+          "frames": 5,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 453,
+              "attenuation": 9
+            },
+            {
+              "channel": 1,
+              "value": 571,
+              "attenuation": 12
+            },
+            {
+              "channel": 3,
+              "value": 6,
+              "attenuation": 11
+            }
+          ]
+        },
+        {
+          "frames": 3,
+          "updates": [
+            {
+              "channel": 3,
+              "value": 6,
+              "attenuation": 15
+            }
+          ]
+        },
+        {
+          "frames": 1,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 453,
+              "attenuation": 15
+            },
+            {
+              "channel": 1,
+              "value": 571,
+              "attenuation": 15
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

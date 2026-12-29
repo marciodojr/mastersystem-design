@@ -89,5 +89,7 @@ var soundLabels = map[string]string{
 	"seed":         "Seed",
 	"previous":     "<",
 	"next":         ">",
+	"piano_roll":   "Piano Roll",
+	"psg_timeline": "PSG Timeline",
 }
 var removePrompt = ui.DialogPrompt{Title: "Remove effect?", Message: "Remove {effect}?", Confirm: "Remove"}

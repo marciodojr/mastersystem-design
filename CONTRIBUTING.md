@@ -6,24 +6,31 @@ The ROM kit uses Go for ROM source and the build tools. Kit contributions cover 
 
 ## Before You Begin
 
-Install [Git](https://git-scm.com/install/) and [Go](https://go.dev/doc/install) 1.24 or newer. Git tracks changes and lets you share them; Go is the language and toolchain used by this project. Check your installation in a terminal:
+Install [Git](https://git-scm.com/install/), [GitHub CLI](https://cli.github.com/) and [Go](https://go.dev/doc/install) 1.24 or newer. Use Git for local version control and Go to build and test the project. Check your installation in a terminal.
 
 ```sh
 git --version
+gh --version
 go version
 ```
 
-Run the commands below from the repository root, the top-level `mastersystem-design` directory. On Linux, building and testing the frontend also requires Cgo, a C compiler, and X11/GLX and ALSA development packages. See the [Ubuntu and Windows contributor setup guide](docs/contributor-setup.md) for platform-specific steps and verification limits; Windows is not yet a verified project target.
+On Linux, building and testing the frontend also requires Cgo, a C compiler, and X11/GLX and ALSA development packages. See the [Ubuntu and Windows contributor setup guide](docs/contributor-setup.md) for platform-specific steps and verification limits; Windows is not yet a verified project target.
 
-On GitHub, create a fork (your own copy of the repository), then clone it (copy it to your machine). Substitute your fork's HTTPS URL:
+### GitHub access
+
+Use GitHub CLI (`gh`) for every GitHub read and write, including forks, branch updates, issues, pull requests, checks and releases. Use `gh api` for operations without a dedicated command. If access fails, resolve the CLI or permission issue before continuing on GitHub. Do not switch to a browser, connector, MCP tool or separate API client.
+
+Run `gh auth status` to check the active account. If needed, sign in with `gh auth login`. Never put credentials in the repository.
+
+Create a fork (your own copy) and clone it to your machine. If you already have a fork, replace the first command with `gh repo clone YOUR-USERNAME/mastersystem-design`. If you have direct write access and want to work upstream, use `gh repo clone marciodojr/mastersystem-design` instead.
 
 ```sh
-git clone https://github.com/YOUR-USERNAME/mastersystem-design.git
+gh repo fork marciodojr/mastersystem-design --clone
 cd mastersystem-design
 git switch -c learn/cartridge-copy-test
 ```
 
-The last command creates a branch, an independent line of changes. If you have write access and are not using a fork, clone `https://github.com/marciodojr/mastersystem-design.git` instead. Set up Git authentication with your chosen Git provider before pushing; never put credentials in the repository.
+The last command creates a branch, an independent line of changes. Run the remaining commands from the repository root, the top-level `mastersystem-design` directory.
 
 If Git has no commit identity configured, set the name and email address you want recorded in your commits:
 
@@ -47,6 +54,8 @@ Your commit email can be visible in public history; use a privacy-preserving add
 The CPU, VDP, and PSG are respectively the console's processor, video hardware, and sound generator. The [compatibility record](docs/compatibility/known-issues.md) distinguishes supported behavior from known limits. Keep emulated timing and hardware independent of host frontend APIs; consult the architecture and relevant hardware decision before changing that boundary.
 
 ## Enable the smsrom Build Tag in VS Code
+
+The desktop **Open in VS Code** action opens a project folder with its Go entry point. For [Lesson 7](docs/guides/red-suns/from-editor-to-go.md), save in VS Code and build in SMS Engine. Test the handoff with a disposable folder containing spaces and check the manual fallback with VS Code unavailable. The extension setup below is for contributors working in a checkout.
 
 The Go ROM examples use the `smsrom` build tag. Enable it in this workspace so VS Code can resolve both the ROM source and the generated asset names.
 
@@ -115,15 +124,15 @@ This example is a learning exercise, not a promise that it is an unclaimed proje
 
 ## Share Your Work
 
-A pull request (PR) proposes your branch for review and merging. Review `git status` and `git diff` first; stage only the intended files, commit them, and push your branch:
+A pull request (PR) proposes your branch for review and merging. Review `git status` and `git diff` first. Stage only the intended files, commit them locally and open the PR with GitHub CLI.
 
 ```sh
 git add internal/cartridge/cartridge_test.go
 git commit -m "test: cover cartridge image ownership"
-git push -u origin learn/cartridge-copy-test
+gh pr create --base main
 ```
 
-Open your fork on GitHub and use **Compare & pull request** to propose the branch to the upstream repository. Describe the behavior, commands and results, limitations, and any relevant issue. Respond to review comments with additional commits as needed. Do not commit generated executables, secrets, screenshots without permission, or personal files.
+When `gh` asks where to push the branch, choose your fork or the upstream repository if you work there directly. Confirm the PR targets `marciodojr/mastersystem-design` on `main`. Describe the behavior, commands and results, limitations, and any relevant issue. Submit from the terminal. Use `gh pr view` for review details and `gh pr checks` for test results. Address feedback on the same branch. Do not commit generated executables, secrets, screenshots without permission, or personal files.
 
 ### Version roadmap branches
 
@@ -132,6 +141,40 @@ Maintainers start each versioned roadmap on a branch named for that version, suc
 Track dependencies and verification in the owning roadmap. A prior milestone commit can establish the integration baseline when needed. Local work can proceed against the appropriate baseline.
 
 Before an authorized publication, review the full candidate, confirm the intended remote and version, and run the full test, vet, and build checks above. Stage only intended files and exclude local fixtures, private data, and generated outputs. Verify the reviewed PR's merge onto upstream `main` and recheck any source differences from the validated candidate. Confirm the version tag and release are unused, create an annotated tag on the verified merge result, and verify the published tag and release remotely. Release notes and any version references must reflect the actual release and its tested scope. Follow the [project license](LICENSE) and verify rights for any attachments.
+
+## Preview the course website
+
+Edit the [Red Suns Markdown](docs/guides/red-suns/README.md) and its subject folders for both the repository guide and website. The first column of the **Course** table supplies the lesson order and labels. Keep other guide pages linked from a lesson. The [layout](docs/site/layout.html) owns the overview, installation information and navigation.
+
+To review without installing tools, download the **sms-engine-website** artifact from the **Course website** pull request check, extract it and open **index.html**. To rebuild locally, use Python 3.10 or later from the repository root.
+
+```sh
+python3 -m venv romkit/build/site-env
+romkit/build/site-env/bin/python -m pip install -r docs/site/requirements.txt
+romkit/build/site-env/bin/python docs/site/build.py
+romkit/build/site-env/bin/python docs/site/check.py
+```
+
+Open **romkit/build/website/index.html**. Rerun the last two commands after edits. Check links to sections in other lessons, wide tables, GIF controls, audio and the Go exercise. The [preview workflow](.github/workflows/website.yml) checks local links and compares rendered text, code, tables and media with the guide. The build also packages **red-suns-complete-game.zip** from the [complete project](romkit/examples/redsuns/complete-game/). Include only its manifest, declared Go sources, generated declarations and license. Keep shell commands and checkpoint files out of the reader steps. Generated files stay in the ignored build directory. Publishing to GitHub Pages is a separate release step.
+
+## Package and verify the desktop release
+
+Open the **Desktop candidates** check on the version PR. The [native packaging workflow](.github/workflows/desktop.yml) builds Windows x64, Linux x64 and both Mac architectures at the PR head. Each artifact contains the desktop archive, a SHA-256 file and the inventory of the installed library. Run [package.py](internal/release/package.py) on the target to reproduce this locally. Use Python 3.12 or newer, Go and the [desktop dependencies](docs/user-manual.md#prerequisites). On Linux use a graphical session or Xvfb.
+
+```sh
+EGL_PLATFORM=x11 xvfb-run -a python3 internal/release/package.py
+romkit/build/site-env/bin/python -m unittest discover -s docs/site
+```
+
+The package check extracts the app, installs the embedded catalog into a new directory, compares every file with the checkout and builds the complete reference game with an empty tool search path. The archive contains the project license, library license and dependency notices. The macOS app is ad hoc signed. Neither this signature nor a CI build proves platform trust or an interactive installation. Record clean desktop launch, sound and [course checks](docs/milestones/161-desktop-course.md) before approving a target.
+
+### Separate release and Pages publication
+
+Use the [version workflow](#version-roadmap-branches) and obtain release authorization before publishing. For the approved merge revision, run **Desktop candidates** on that revision with GitHub CLI. Confirm the run’s head and download its artifacts with `gh run download`. Generate the [website](#preview-the-course-website) at that revision. Stage only the approved native archives and **red-suns-complete-game.zip** together in a clean directory. Check the native archives against their artifact checksums and compare the inventory files. Create **SHA256SUMS** using `sha256sum` with the exact archive filenames in that directory. Verify it with `sha256sum -c SHA256SUMS`. After checking the annotated tag, use `gh release create` with `--verify-tag`, the [release notes](docs/releases/v1.24.0.md), approved archives and **SHA256SUMS**.
+
+For a separate Pages review, use a clean checkout of the published tag with the site dependencies installed and no previous website output. Run `romkit/build/site-env/bin/python internal/release/website.py`. This [verification tool](internal/release/website.py) uses GitHub CLI to download the release, checks its tag and every checksum, compares the project ZIP and builds the website. Inspect **Install**. Only verified archives get links. Test invalid checksums with the site tests above.
+
+After explicit Pages authorization, use another clean checkout and run the same tool with `--initialize` for the first publication or `--publish` for updates. Initialization creates the dedicated **gh-pages** branch and enables Pages from its root. Updates require the existing site marker and use a fast-forward. Check deployment with `gh api repos/marciodojr/mastersystem-design/pages`, then verify the project path, all lesson links and release downloads. No PR check creates a release or deploys Pages.
 
 ## Draw Grimoires artwork
 
@@ -152,6 +195,8 @@ Run `python3 .agents/skills/validate-rom/scripts/check.py --banked --expect-kib 
 When changing [switched readers](docs/milestones/95-switched-room-reads.md), run `go test -count=1 ./internal/romkit/rombuild/gocompile -run 'SwitchedReaders|NestedSwitch'` first. Run `go test -count=1 -v ./internal/romkit/rombuild -run '^TestGrimoires'` to check the five-room banked game, audio and timing. The [chamber replay](docs/milestones/97-hidden-chamber.md#replay-the-detour) includes the Map edit check.
 
 For changes to the Go-to-Z80 compiler, run `go test -count=1 ./internal/romkit/rombuild/...`. This includes Go ROM tests for video, controller input, and asset playback with an isolated `PATH`. See the [Go-only kit examples](docs/guides/first-go-rom.md).
+
+For [Escape the Red Suns](romkit/examples/redsuns/README.md#check-the-three-builds), keep the playable `complete-game` project in sync with the [Lesson 6 copy](romkit/examples/redsuns/README.md#play-your-own-lesson-project). Update the lesson checkpoint or the source in `maps/cmd/`, generate a fresh copy and review the corresponding changes to `complete-game/smsengine.json` and `complete-game/cmd/`. Run `go test -count=1 ./romkit/examples/redsuns/maps ./internal/romkit/rombuild -run '^(TestCompleteGameMatchesCourse|TestRedSuns|TestExampleAssetDeclarationsAreCurrent)'`. For gameplay changes, also run the [full journey checks](docs/milestones/161-course-replay.md#replay-the-routes).
 
 For [Bernadete's Adventures](romkit/examples/bernadete/README.md), run `go test -count=1 -v ./internal/romkit/rombuild -run '^(TestBernadete|TestGoHorizontalScroll|TestGoVerticalScroll)$'`. The shorter `-short` run covers scroll registers, vertical camera movement with a fixed status bar, Grandpa’s garden greeting and departure, held buttons, the opening tune, the three hearts, a single pickup chime across retries, the player hit sound, the life-loss tune, the frozen playfield, Button 2 retries and silence at Game Over. The full run checks each floating pickup, the five-second discovery fanfare, automatic phase changes, hills, boulders, platforms, grouped spikes, beetle patrols and seated hits, three ways to fall in water, restarting with either button, held input across the pause, the keeper’s leap and fall, the spring boot pickup, the double jump instructions in the yard, arena edges, keeper movement, knockback and missed counters. The `wind` route checks a premature seated drop and a leaf hit. The `roof` route checks solid chimneys from both sides, falls through both gaps and both restart buttons. The scoring routes check the stairs and all ten chimney landings as well as Uncle’s greeting on the farm, Gramma’s request on the loading dock, both departures, all six throws per opening, the cloud’s fall, the rope pickup on the map and both hen poses before feeding. The full run checks three hits and their sounds per boss, all three pills, Dot’s trip to the clinic, the tick’s stride and five-way volleys, the collar, five reunion animations and playback of the five editable themes. It prints controller routes for [independent replay](docs/milestones/147-153-bernadete.md). Use `--banked --expect-kib 256` for its cartridge.
 

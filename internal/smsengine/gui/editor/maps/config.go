@@ -397,7 +397,7 @@ func (definition workspaceDefinition) RegionEnabled(id string) bool {
 func (definition mapToolbarDefinition) ControlBounds(toolbar ui.EditorToolbar, id string) image.Rectangle {
 	for index, control := range definition.Controls {
 		if control.ID == id {
-			return toolbar.CenteredButton(index, len(definition.Controls))
+			return mapToolbarButton(toolbar, index)
 		}
 	}
 	return image.Rectangle{}

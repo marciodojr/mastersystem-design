@@ -70,7 +70,7 @@ func TestSpriteSavePreservesDraftAndHistory(t *testing.T) {
 				t.Helper()
 				for i, b := range actorview.ActorLibrary {
 					if b.Action == action {
-						importClick(t, w, actorListAction(w.actorLayout(), i).Min.Add(w.ContentBounds().Min))
+						importClick(t, w, w.actorLayout().BrowserButton(i).Min.Add(w.ContentBounds().Min))
 						return
 					}
 				}

@@ -7,6 +7,7 @@
 
 # Generated assets and ROMs from the bundled workspaces.
 /romkit/examples/*/build/
+/romkit/examples/redsuns/*/build/
 
 # Ideas for new implementations
 /docs/drafts/

@@ -9,6 +9,7 @@ import (
 	"image"
 	"log/slog"
 	"os"
+	"path/filepath"
 	"time"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -40,6 +41,9 @@ type workspace struct {
 	folderPicker  *desktopPicker
 	folderBrowser *fileBrowser
 	dismissClick  interaction.DismissClick
+	desktop       *project.Desktop
+	hub           *projectHub
+	codeExit      <-chan error
 	libraryDir    string
 	project       project.Project
 	name          string
@@ -52,7 +56,9 @@ type workspace struct {
 	palettes      palettes.Editor
 	actors        actorview.State
 	spriteSource  sprites.Source
-	spriteTabs    spriteTabs
+	spriteTabs    actorTabs
+	entityTabs    actorTabs
+	entitySave    ui.ConfirmDialog
 }
 
 const (
@@ -71,7 +77,15 @@ func Run(dir, libraryDir string) error {
 	w.libraryDir = libraryDir
 	w.Map.LoadVisibilityPreference()
 	defer w.Clipboard.Close()
-	if err := w.open(dir); err != nil {
+	if dir == "" {
+		config, err := os.UserConfigDir()
+		if err != nil {
+			return err
+		}
+		if err = w.startDesktop(filepath.Join(config, "smsengine")); err != nil {
+			return err
+		}
+	} else if err := w.open(dir); err != nil {
 		return err
 	}
 	ebiten.SetWindowTitle("SMS Engine — Workspace")
@@ -121,6 +135,9 @@ func (w *workspace) Layout(width, height int) (int, int) {
 }
 
 func (w *workspace) requestClose() error {
+	w.hub = nil
+	w.entitySave = ui.ConfirmDialog{}
+	w.cancelActorNavigation()
 	if w.actors.Dragging {
 		w.actors.Dragging = false
 		w.History.Cancel(w.historyKind())
@@ -147,11 +164,25 @@ func (w *workspace) requestClose() error {
 }
 
 func (w *workspace) Update() error {
+	select {
+	case err := <-w.codeExit:
+		w.codeExit = nil
+		if err != nil {
+			w.Logs.Event(slog.LevelError, "PROJECT", "VS Code exited with an error. Open the project folder manually.", slog.Any("error", err))
+		}
+	default:
+	}
 	if ebiten.IsWindowBeingClosed() && !w.Dialog.Closing() {
 		return w.requestClose()
 	}
 	// The final frame on focus loss must not dispatch editor input.
 	if !ebiten.IsFocused() {
+		if w.Tab == shell.EntitiesTab {
+			w.actors.EntityPlaying = false
+			w.actors.GraphicPicker = actorview.Picker{}
+			w.actors.Draft = actorview.Draft{}
+			w.blurActorSearch()
+		}
 		w.cancelActorNavigation()
 		if w.actors.Dragging {
 			w.actors.Dragging = false
@@ -189,9 +220,22 @@ func (w *workspace) dispatch(events interaction.Input) error {
 		}
 		return err
 	}
+	if w.entitySave.Open {
+		w.PointerClaimed = events.Left.Down
+		if w.entitySave.Update(events, w.Size, events.Cursor, events.Left.Clicked) == ui.DialogConfirm {
+			w.reportSave()
+		}
+		if !w.entitySave.Open && events.Left.Clicked {
+			w.dismissClick.Start(time.Now(), events.Cursor)
+		}
+		return nil
+	}
 	if w.folderBrowser != nil {
 		w.updateFolderBrowser()
 		return nil
+	}
+	if w.hub != nil {
+		return w.updateHub()
 	}
 	if w.QueuedBuild != shell.NoBuild {
 		w.runQueuedBuild()
@@ -220,6 +264,10 @@ func (w *workspace) dispatch(events interaction.Input) error {
 		w.History.Finish(kind)
 		return nil
 	}
+	if w.Tab == shell.MapTab && w.Map.MapDialogOpen() {
+		w.Map.UpdateMap(events.Cursor.Sub(w.ContentBounds().Min), events.Left.Clicked, events.Left.Down)
+		return nil
+	}
 	// Search is transient. Route Save before the key can reach the query.
 	textFocused := w.hasTextFocus()
 	searchFocused := w.actorSearching() || w.Tab == shell.TilesTab && w.tiles != nil && w.tiles.SearchFocused()
@@ -230,8 +278,8 @@ func (w *workspace) dispatch(events interaction.Input) error {
 		if textFocused && !(searchFocused && action.Action == "project.save") {
 			// A draft owns the keyboard. Explain a blocked Save without
 			// intercepting ordinary typing if Save is bound to a plain key.
-			if action.Action == "project.save" && w.Tab == shell.SpritesTab && w.actors.Field != "" && events.Primary && !events.Alt {
-				w.Logs.Event(slog.LevelInfo, "SPRITES", "Save skipped · Confirm the "+w.actors.Field+" with Enter or cancel with Esc")
+			if action.Action == "project.save" && (w.Tab == shell.SpritesTab || w.Tab == shell.EntitiesTab) && w.actors.Field != "" && events.Primary && !events.Alt {
+				w.Logs.Event(slog.LevelInfo, w.actorView().Title, "Save skipped · Confirm the "+w.actors.Field+" with Enter or cancel with Esc")
 			}
 			continue
 		}
@@ -261,6 +309,10 @@ func (w *workspace) dispatch(events interaction.Input) error {
 	}
 	if !pressed {
 		w.PointerClaimed = false
+	}
+	if clicked && w.desktopAction(cursor) {
+		w.PointerClaimed = true
+		return nil
 	}
 	if clicked && w.click(cursor) {
 		w.PointerClaimed = true
@@ -310,6 +362,10 @@ func (w *workspace) deactivateEditor() {
 }
 
 func (w *workspace) cancelActorNavigation() {
+	if w.actors.HitDrag != nil {
+		w.actors.HitDrag = nil
+		w.History.Cancel(w.historyKind())
+	}
 	w.spriteSource.Picker().Browser.Dragging = false
 	for i := range w.actors.Browsers {
 		w.actors.Browsers[i].Resizing = false
@@ -333,7 +389,7 @@ func (w *workspace) deactivateActors() {
 	w.spriteSource.Picker().Filter.Open = false
 	w.cancelActorNavigation()
 	w.actors.GraphicPicker = actorview.Picker{}
-	w.actors.ListOffset = 0
+	w.actors.EntityPlaying = false
 	// Entities shares the actor tools, but must never receive a Sprites
 	// keystroke or overwrite an unfinished name or duration.
 	if w.Tab == shell.SpritesTab && w.actors.Field != "" {
@@ -474,6 +530,9 @@ func (w *workspace) bindEditors() {
 	w.Map.Actors = &w.actors
 	w.Map.Palettes = &w.palettes
 	w.Map.ReadConfig = w.project.ReadConfig
+	w.Map.SaveMap = w.project.SaveMap
+	w.Map.SaveProject = w.reportSave
+	w.Map.DismissClick = func() { w.dismissClick.Start(time.Now(), w.Events.Cursor) }
 	w.Map.Graphics = w.tiles.Snapshot
 	w.Map.BrushConfig = w.sheetConfig
 	w.Map.CommitBrush = w.commitMapBrush

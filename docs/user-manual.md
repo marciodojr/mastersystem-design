@@ -1,10 +1,35 @@
 # Master System Emulator User Manual
 
-**Latest published version:** v1.4.0. This manual documents the development checkout.
+This manual covers the development checkout and the v1.24.0 desktop candidates. See the [latest published release](https://github.com/marciodojr/mastersystem-design/releases/latest) for available downloads.
 
 This guide covers building and running the emulator with a ROM file you are permitted to use. ROM images are supplied by the user; none are included with the project.
 
 For the kit tools and examples, see [Build your own SMS ROM](#build-your-own-sms-rom).
+
+## Start SMS Engine from a desktop package
+
+Get the archive for your system from the **Install** page when a verified download is available. Extract the entire archive. On Windows open **SMS Engine.exe**. On macOS move **SMS Engine** to Applications and open it. On Linux run **smsengine** from the extracted folder. Keep platform security checks enabled. A desktop session with graphics and audio is required. The packaged editor includes the compiler, emulator, full asset library and course resources.
+
+Opening the application without arguments brings up **Choose a project**. Use **Browse** to change the parent folder and check the destination before confirming. The folder name appears at the bottom left after opening. The window title includes the path.
+
+| Action | Result |
+|---|---|
+| **New project** | Enter a name and choose **Create project**. Tiles opens with a small sample program. |
+| **Open folder** | Select a folder containing `smsengine.json`. If the folder is empty, you can create a named project inside it. Cancel to leave it unchanged. |
+| **Set up Red Suns** | Choose **Create course**. **Practice**, **Imports** and **Course library** are created together. To reuse that course, choose **Resume**. |
+| **Recent projects** | Reopen a saved project. The **Practice** shortcut still points to your current lesson. |
+
+Follow [Escape the Red Suns](guides/red-suns/README.md) to make your own game. The optional **red-suns-complete-game.zip** is for **Play first**. Extract it, open the **complete-game** folder and choose **Emulator → Build & Play**. Tap Z at Earth.
+
+Use **Open folder** at the top right to return to the chooser. Save before switching. The editor asks before discarding unsaved changes. **Cancel** or **Esc** backs out one step. **Recover a checkpoint** creates a fresh copy of one of six lesson results. Choose **Open as new practice** to move the shortcut. Earlier work remains in **Recent projects**. **Save a project copy** includes saved assets, source and generated declarations. The original stays open. Share the entire new folder.
+
+- In **Palettes**, **Tiles** or **Sound**, go to **Library → Browse**. Use the buttons at the bottom right to switch between the course and bundled libraries. Switch back to **Course library** before publishing. The shared copy of the included catalog and project shortcuts live under **smsengine** in your operating system’s user configuration directory.
+- In **Tiles → Editor**, save and select a sheet. Click **Review sprite patterns** at the bottom right. Check the proposed range and capacity. **Apply allocation** adds the patterns in one undoable step. Save again to keep it.
+- In **Emulator**, click **Red Suns** at the bottom right. **Test maps**, **Test entities** and **Test sounds** use your saved project to create independent playable copies. Review the included assets and choose **Create and open**, then **Build & Play**. Return to **Practice** to continue drawing.
+- **Create game copy** starts the [Go lesson](guides/red-suns/from-editor-to-go.md). With the copy open, pause playback and choose **Emulator → Red Suns → Open in VS Code**. SMS Engine opens the project in a separate [VS Code](https://code.visualstudio.com/download) window with **cmd/game.go** selected. A starter project opens **cmd/main.go**. Save in VS Code with **Ctrl+S** (**Command+S** on macOS), switch back to SMS Engine and choose **Build & Play**. Open **Log** for the file and line of a build error.
+- If VS Code is unavailable, open the file manually in any plain-text editor. The Red Suns menu shows the project path. Keep the **.go** extension and leave **manifest_assets.go** to SMS Engine. VS Code is optional and installed separately. You can complete the course without installing Go, extensions or extra build tools.
+
+The following build prerequisites are for contributors compiling the application from source.
 
 ## Prerequisites
 
@@ -157,13 +182,15 @@ In **Tiles** pixel view, **Map**, **Sprites**, **Animations**, and **Entities**,
 
 While dragging the Tile pencil or painting Map artwork, press **Esc** to cancel the unfinished stroke.Tiles confirms with **Stroke cancelled** and keeps earlier unsaved edits. To keep a stroke as one undoable edit, release the mouse button without pressing **Esc**.
 
+Follow [Give the two suns their red](guides/red-suns/01-palettes.md) to build a pair of palettes, confirm both game slots and test a library copy in another project. The lesson includes the exact ink values and a saved checkpoint.
+
 Use **Palettes → Editor** to [edit and share colors](guides/use-asset-library.md#edit-and-share-palettes). Each project can have many named palettes. **Game palettes** shows the two in use. Slot 1 also supplies sprite colors. Project cards show **Slot 0**, **Slot 1** or **0 + 1** for game palettes. **Artwork** means a tile set uses the palette outside the game slots. **Unused** means neither a game slot nor a tile set references it. Select a card to see its usage. Editing an ink updates every use of that palette. To experiment safely, choose **New palette → Copy** and edit the unassigned copy. To put it in the game, choose **Assign here** beside the target slot, compare the room and confirm. **Undo** in Palettes reverses a color edit or an assignment.
 
-In **Map → Select**, choose **Base tiles** and enable only **Visual** under **Affected layers**. Select one tile or a block, click **Copy**, select the top-left destination cell and click **Paste**. The destination can be inside the original selection. Click without dragging, then paste to replace visible artwork starting at that cell. **Ctrl+C** and **Ctrl+V** work the same way. To preview first, click **Paste** before choosing the destination. **Undo** restores the original tile.
+In **Map → Visual**, press **Shift+M** to select. Then choose **Base tiles** and enable only **Visual** under **Affected layers**. Select one tile or a block, click **Copy**, select the top-left destination cell and click **Paste**. The destination can be inside the original selection. Click without dragging, then paste to replace visible artwork starting at that cell. **Ctrl+C** and **Ctrl+V** work the same way. To preview first, click **Paste** before choosing the destination. **Undo** restores the original tile.
 
-In **Map → Select**, drag a selection or use the arrow keys to move it. You can drop a block partly over its original area. Only the cells left behind are cleared. Drag back to the starting cell before releasing to cancel the move. **Undo** restores both areas.
+In **Map → Visual**, press **Shift+M** to select. Then drag a selection or use the arrow keys to move it. You can drop a block partly over its original area. Only the cells left behind are cleared. Drag back to the starting cell before releasing to cancel the move. **Undo** restores both areas.
 
-In **Map → Select**, click a cell. Under **Transforms → Tiles in place**, click a flip, rotation or **Reset** button to change its orientation. Hovering leaves the canvas unchanged. Scroll to **Tile attributes** to edit the palette and priority. The highlighted buttons show its palette and priority. Choose a named game slot or a priority value, then click **Apply attributes** and **Save**. For multiple cells, **Keep** preserves each cell’s existing value for that row. [Map layers and selection](guides/smsengine-workspace.md#work-with-map-layers)
+In **Map → Visual**, press **Shift+M** to select. Then click a cell. Under **Transforms → Tiles in place**, click a flip, rotation or **Reset** button to change its orientation. Hovering leaves the canvas unchanged. Scroll to **Tile attributes** to edit the palette and priority. The highlighted buttons show its palette and priority. Choose a named game slot or a priority value, then click **Apply attributes** and **Save**. For multiple cells, **Keep** preserves each cell’s existing value for that row. [Map layers and selection](guides/smsengine-workspace.md#work-with-map-layers)
 
 In **Sprites**, choose **Sprites** or **Animations** on the left. The browser below the canvas lists project assets. In Animations it also lets you choose artwork for a frame. Returning from another tab reveals the selected card if it matches the search. Sprites and Animations keep separate pan and zoom settings but share Undo and Redo. Leaving Animations pauses playback. While dragging a sprite, check the message beside **Find sprite** to see what releasing it will do.
 
@@ -233,6 +260,8 @@ In Tiles, Import Artwork, Palettes, Map, Sprites and Animations, click a section
 
 The group browsers in Tiles, Map and Sprites and the single-tile picker in Sprites start with seven columns. Tiles and Map show up to seven rows. Sprites starts with four rows at 1160 × 820 or two at 848 × 620. Scroll over the pictures to see more groups or use **Ctrl+wheel** (**Command+wheel** on macOS) to zoom them.
 
+[Build a rocket from nine tiles](guides/red-suns/02-tiles.md) walks through drawing a sheet, naming a group, preparing sprite patterns and publishing to a private library. Use the [pixel grids](guides/red-suns/02-tile-grids.md) to recreate each drawing.
+
 Expand **Groups** in the Tiles inspector to browse the current tile set by picture. The preview shows the artwork, name and dimensions. When another named group of the same size matches the filter, **Previous pose** and **Next pose** replace the tile set name. Use them to [compare frames](guides/smstile.md#fill-group-and-frame-a-drawing) without changing your drawing. In all three workspaces, filter by name with **Find group** and toggle thumbnail borders with the **Grid** icon beside it. Hover over a thumbnail to see its name and original dimensions.
 
 In Map, you can collapse **Brush** and keep painting with the selected group. Reopen it to see the same preview and search. Clearing **Find group** scrolls the active brush’s thumbnail into view. When pictures extend below the panel, scroll over them, drag the scrollbar or click its track. Scrolling keeps the current brush active. The Brush preview and canvas outline follow the selected rotation.
@@ -255,11 +284,15 @@ Under **Preview colors**, switch between **Artwork**, **Game 0** and **Game 1** 
 
 Search for `Review` in **Tiles → Library → Browse** to open the [five design review sheets](guides/use-asset-library.md#open-a-design-review-sheet). When a library entry includes a matching `layout.json`, the editor restores the complete sheet and its named groups on import. Hover over **Sheet** to see group names. Save and library publication both keep the group rectangles.
 
-Open **Map** to edit Visual artwork, Environment properties, and Entity placements separately. Use **Visibility** to inspect any combination of artwork, collision, entities, priority, and palettes. In Visual mode, filter **Brush** by tile set or search for a named group. Hover a picture to see its group name. Click it to [preview the group](guides/smstile.md#place-tile-sets-and-groups-in-map), then click or drag directly in the room.
+Open **Map** and choose **Visual**, **Env.** or **Entities** on the left toolbar. Click the icon or its label to switch layers.
+
+For a clear view of the map, press **I** or click the magnifying glass beside **Select**. **Inspect** lets you hover without a brush preview. In **Entities**, point at an anchor to see its thumbnail, name and placement ID. Clicking pins the details without selecting or placing an entity. Right-click to unpin. Press **Esc** or **I** to resume editing. [Inspect a map cell](guides/smsengine-workspace.md#inspect-a-map-cell)
+
+The dashed square beside **Grid** on the top toolbar toggles **Select** (**Shift+M**). In Visual it selects artwork, in Env. it selects properties and in Entities it selects placements by their anchor cells. Drag a box and check the inspector before moving it. Add other targets under **Affected layers** to move them together. Use **Visibility** to inspect any combination of artwork, collision, entities, priority, and palettes. In Visual mode, filter **Brush** by tile set or search for a named group. Hover a picture to see its group name. Click it to [preview the group](guides/smstile.md#place-tile-sets-and-groups-in-map), then click or drag directly in the room.
 
 Center the pointer over the destination and check the translucent preview before painting. On Base, right-click any painted tile of a complete group to pick it up. Undo reverses the entire stroke, including any tile references created for it. Regrouping the source sheet preserves existing placements.
 
-In **Brush**, the filled plane marks the layer that receives the stamp. Choose the lower plane to paint the base underneath scenery or the upper plane to paint scenery without replacing the base. Switching layers keeps the current group and orientation. Each combined cell must fit one SMS palette bank. If a palette conflict cancels a stroke, choose a compatible slot under **Placement colors** or move the group. The rejected stroke leaves the map unchanged. The whole group must fit inside the room. A no-drop cursor explains why a placement is blocked. Move the pointer to center the translucent group preview and click to stamp the outlined tiles. A 32 × 24 **Whole set** fills the room wherever you click.
+On the **Map** toolbar, the filled plane marks the layer that receives the stamp. Choose the lower plane to paint the base underneath scenery or the upper plane to paint scenery without replacing the base. Switching layers keeps the current group and orientation. Each combined cell must fit one SMS palette bank. If a palette conflict cancels a stroke, choose a compatible slot under **Placement colors** or move the group. The rejected stroke leaves the map unchanged. The whole group must fit inside the room. A no-drop cursor explains why a placement is blocked. Move the pointer to center the translucent group preview and click to stamp the outlined tiles. A 32 × 24 **Whole set** fills the room wherever you click.
 
 Map starts with an empty brush. **Use tile colors** respects each tile’s slot. **Mixed** means a group uses both slots. Choose a named slot to override the whole group for subsequent placements. Return to **Use tile colors** to restore each tile’s slot while keeping the current orientation. Press **Escape** to clear the group. During a stroke, Escape cancels the stroke and clears the brush. Selecting a group or clicking **Reset** restores its original orientation and per-tile palettes. The layer, priority and **Skip blanks** setting stay unchanged. Select a group to enable transforms and priority. **Priority 0** draws behind sprites. **Priority 1** draws nonzero pixels in front of sprites. The choice applies to all cells in subsequent stamps and leaves earlier placements alone. One Undo removes the whole stroke. Hover any icon for its meaning. Use **Env.** to paint or erase Solid, **Entities** to place project sprites, and **Select** to move or copy the layers checked under **Affected layers**. Pickup Room includes four tree scenarios to try through **Build & Play**. [Map layers and walkthrough](guides/smsengine-workspace.md#work-with-map-layers)
 
@@ -269,7 +302,7 @@ Use `smsengine` to build, edit, and test a Go ROM. The [build instructions](#bui
 |---|---|---|
 | `smsengine rom build` | Builds a `.sms` ROM from Go source and the asset configuration. | For command-line builds |
 | [Tiles](guides/smstile.md) in `smsengine project open <folder>` | Edits patterns and their default color slots. | To create or edit graphics |
-| [Sound](guides/smssound.md) in `smsengine project open <folder>` | Edits and previews project PSG effects. | To create or edit audio |
+| [Sound](guides/smssound.md) in `smsengine project open <folder>` | Edits and previews project PSG effects, including a read-only Piano Roll. | To create or edit audio |
 | [`smsengine-cli tilesets`](guides/import-tile-sets.md) | Previews PNG or WebP artwork, creates editable Tile Sets and places blocks in Map. | To review and apply artwork from the command line |
 | `smsengine-cli tilesets generate` and `smsengine-cli sounds generate` | Generate terrain and audio batches. | To review candidates |
 | `smsengine-cli palettes generate` | Prints a terrain palette as JSON. | To review 16 ordered colors |
@@ -327,11 +360,14 @@ To publish a project palette by name, use `smsengine-cli library palettes publis
 | Interactive pickup demo | A movable gem with two forms and two cues. | [Build and play the pickup demo](guides/interactive-pickup-demo.md) |
 | Pickup Room starter game | A single room with solid trees, hidden pickups, and a win condition. | [Play and edit Pickup Room](guides/smsengine-workspace.md#play-and-edit-pickup-room) |
 | Asset pilot review room | An assembled room and four bundled cues. | [Build the pilot room](guides/asset-pilot-room.md) |
+| Escape the Red Suns | Open `romkit/examples/redsuns/complete-game` for the complete three-planet game with sound. Choose **Emulator → Build & Play**. Use the arrow keys to move and Z to start, launch or retry. | [Follow the seven lessons](guides/red-suns/README.md) · [Play all three planets with sound](../romkit/examples/redsuns/README.md#escape-all-three-planets) · [Use the current checkout](../romkit/examples/redsuns/README.md#escape-all-three-planets) · [Resume from a lesson checkpoint](../romkit/examples/redsuns/README.md#lesson-checkpoints) |
 | Bernadete's Adventures | A twelve-phase side-scroller with [five editable music loops](../romkit/examples/bernadete/README.md#listen-to-the-soundtrack). Press X to advance dialogue or help animals. After the two opening panels, Grandpa asks for bandages on the first garden hill. Release X and press it again. Movement starts when he walks off to the left. Take the bandages, key or grain with X. The next phase starts after a five-second fanfare. Walk with the arrow keys and tap Z to jump. After the cage keeper falls, walk into the boots in the middle of the yard. Press Z again in midair to double jump. Only high double jumps lift the view slightly. The score and hints stay fixed. After Grandpa tells you the dog is safe, meet Uncle on the farm. Release X and press it again. You can move once he walks off to the left. A hit takes one of three hearts. Bernadete hops backward and blinks while she recovers. Jump over rows of three spikes. Clear the red beetles with a jump or press X in midair to drop onto one from above. Jump over boulders and use the platforms to cross water. Falling in costs a whole life. After losing a life, wait two seconds for the restart prompt. Press Z or X to retry the phase or start a new run at Game Over. At the end of each third phase, Bernadete and the boss approach each other and speak on the map. Release X and press it again to begin the fight. When a puff of breath appears, jump above the boss and press X in midair to drop onto it. Each boss takes three hits. In the orchard, reach the marker on the upper branch to enter the North Wind map automatically. Jump over the North Wind’s leaves and avoid touching the moving cloud. It rests after three round trips. Pick up the rope on the hill after it falls. Climb to the brown hen on the upper branch. Press X to feed her, dismiss the message, then press X again to lower the basket. Advance Uncle’s thank-you in the orchard to meet Gramma on the loading dock. After Gramma leaves, press X under the hook and again on the landing to climb the stairs. Jump the short roof gap and double jump the wide one. Climb ten platforms and press X by the first cat on the chimney. After the sorter falls, walk into the cloak on the hill. When the music resumes, press X to turn invisible, walk past the sensor and press X beside the second cat. Press X again to meet Aunt at the pharmacy. Collect three pills by touching them. Jump from the last hill for the high pill. Escort Dot to the end of the road and press X to enter the vet’s clinic. The tick fires five blood balls in a fan. Jump over the low shots and double jump over the tick as it walks across the room. After three volleys, drop onto the shrunken tick. Repeat for three hits. Walk into the collar and press X by Dot to take her home. | [Play, rescue the animals and edit a phase](../romkit/examples/bernadete/README.md) |
 | Grimoires | Tap Z to interact. After learning [Wind](../romkit/examples/grimoires/README.md#recover-the-wind-page), hold Z while idle to switch spells. Press X to cast. Light stuns a nearby moth. Wind pushes one away from farther out. | [Follow the passage beside the revealed mural to the winter ruins](../romkit/examples/grimoires/README.md#meet-the-bellringer) · [Answer the bell](../romkit/examples/grimoires/README.md#answer-the-bell) · [Walk to the forest](../romkit/examples/grimoires/README.md#walk-to-the-forest) · [Avoid the thorns](../romkit/examples/grimoires/README.md#avoid-the-thorns) · [Lives and restart](../romkit/examples/grimoires/README.md#lives-and-restart) · [Collect the healing fruit](../romkit/examples/grimoires/README.md#collect-the-healing-fruit) · [Pass the moth](../romkit/examples/grimoires/README.md#pass-the-moth) · [Meet the keeper](../romkit/examples/grimoires/README.md#meet-the-keeper) · [Learn Light](../romkit/examples/grimoires/README.md#learn-light) · [Open the forest trail](../romkit/examples/grimoires/README.md#open-the-forest-trail) · [Enter the ruins](../romkit/examples/grimoires/README.md#enter-the-ruins) · [Cross the broken floor](../romkit/examples/grimoires/README.md#cross-the-broken-floor) · [Pass the dungeon patrols](../romkit/examples/grimoires/README.md#pass-the-dungeon-patrols) · [Read the tablet](../romkit/examples/grimoires/README.md#read-the-tablet) · [Enter the hidden chamber](../romkit/examples/grimoires/README.md#find-the-hidden-chamber) · [Dodge the orbs and hair whips, then cast Light](../romkit/examples/grimoires/README.md#drive-out-the-demon) · [Draw back the curtain](../romkit/examples/grimoires/README.md#draw-back-the-curtain) |
 | Library Room | A playable room with bundled Stone tiles, a gem, music, and event cues. | [Build and play Library Room](../romkit/examples/golibraryroom/README.md) |
 
 ## Switch projects
+
+In the [packaged application](#start-sms-engine-from-a-desktop-package), first open the project menu, then choose **Open folder**. The explicit `project open` command keeps the direct folder picker and its original creation behavior.
 
 Choose **Open folder** and select the directory containing `smsengine.json`. On Linux this uses the same desktop chooser as Import when Zenity is available. Without Zenity, click a subfolder to enter it. A double-click also enters just one level. Long lists show the visible range and total folder count at the bottom. Use the arrow keys to move the outline and press **Enter** to enter the outlined folder. Choose **Up** to browse the parent directory. At the filesystem root, **Up** is disabled. The bottom **Open folder** button opens the directory shown at the top, even if a child row is outlined.
 
@@ -347,7 +383,9 @@ Closing the window asks before discarding unfinished fields, unsaved project edi
 
 ## Switch or create rooms
 
-In **Map**, open **Room** on the left of the toolbar. Select a room or choose **+ New room** to start a blank 32 × 24 map. An asterisk marks each room with unsaved changes. **Undo** and **Redo** apply to the selected room. **Save** writes all rooms. [Room editing guide](guides/smsengine-workspace.md#switch-or-create-rooms)
+Open **Map** and choose a card in **Project maps** at the bottom. Search by name or ID. The second open map reveals tabs above the canvas. Close a tab with **×** and reopen its card to recover the edits and undo history. A dot on a tab and an asterisk on a card mark unsaved work.
+
+The four icons above the cards are **Save map**, **New map**, **Duplicate map** and **Rename map**, from left to right. Use **+** for a blank 32 × 24 map. Confirm a name with **Enter** or cancel with **Esc**. Renaming preserves the room ID. **Save map** saves the active room. If it needs new bindings or shared edits, confirm the whole-project save or cancel to keep working. The top **Save** button and **Ctrl+S** save the entire project. [Room editing guide](guides/smsengine-workspace.md#switch-or-create-rooms)
 
 ## Build, play, and inspect workspace logs
 
@@ -404,6 +442,8 @@ In **Tiles**, select a tile set and choose **Project tile sets → Duplicate til
 
 In **Sound → Editor**, select a timeline block and hover over the playback controls to find **Play selected step**, **Play from step** or **Play selected channel**. Use **M** and **S** to mute and solo tracks during preview. [Sound audition guide](guides/smssound.md#audition-an-effect)
 
+Choose [Piano Roll](guides/smssound.md#see-the-melody-in-piano-roll) beside the step arrows to inspect pitch and duration in Editor, Generator or Library. Choose **PSG Timeline** to return to the channel controls. **Import and edit** opens a local copy in the editable timeline.
+
 ## Generate tiles and sounds
 
 Open **Tiles → Generator**. Choose terrain, props, pickups or hazards in **Tile**. Set a seed and count in **Variations**, then click a variation below the canvas. Click or drag on the canvas to stamp it. Ctrl-click more variations to place a strip. Change the type or seed to add different artwork to the same draft. **Preview → Scene → Ground** changes only the sample behind an object.
@@ -414,7 +454,9 @@ In **Sound**, choose **Generator**, select a role and style in the right inspect
 
 ## Compose sprites and place entities
 
-To give pickups different appearances or collection effects, compose sprites in **Sprites**, create named definitions in **Entities**, then choose those definitions in **Map**. The map offers an independent sprite preview and entity markers for hidden placements. [Create sprites and entities](guides/smsengine-workspace.md#create-sprites-and-entities)
+Open **Entities** to [edit a player or pickup](guides/smsengine-workspace.md#edit-entity-definitions). Click a card in **Project entities** or **+** to create one. Choose **Kind** and **Graphic** on the right. Use **Preview** to compare animation frames and **Hitbox** to move or resize the gold collision box. Expand **Used in maps** to check which instances share your changes. The disk above the cards saves one definition. **Ctrl+S** saves the project.
+
+Use [Map → Entities](guides/smsengine-workspace.md#work-with-map-layers) to place or move individual instances. Enable **Sprite preview** to see their artwork and **Entities** to locate hidden placements.
 
 ## Use the asset library
 

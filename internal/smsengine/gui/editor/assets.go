@@ -31,7 +31,11 @@ func (w *workspace) open(dir string) error {
 			return err
 		}
 	}
-	p, err := project.Open(dir)
+	open := project.Open
+	if w.desktop != nil {
+		open = project.Existing
+	}
+	p, err := open(dir)
 	if err != nil {
 		return err
 	}
@@ -47,6 +51,13 @@ func (w *workspace) open(dir string) error {
 		tiles = tile.NewProject()
 	}
 	approvedDir, sharedDir := p.CatalogPath(), assetlibrary.DefaultDir
+	if w.desktop != nil {
+		sharedDir = w.desktop.Catalog(p.Root)
+		if w.hub != nil && w.hub.newPractice {
+			sharedDir = filepath.Join(filepath.Dir(p.Root), "Course library")
+		}
+		approvedDir = sharedDir
+	}
 	if w.libraryDir != "" {
 		approvedDir, sharedDir = w.libraryDir, w.libraryDir
 	}
@@ -83,6 +94,9 @@ func (w *workspace) open(dir string) error {
 		w.tiles.Dispose()
 	}
 	w.project, w.name = p, cfg.Name
+	if w.desktop != nil {
+		w.name = filepath.Base(p.Root)
+	}
 	w.tiles, w.sound = tileView, soundView
 	w.tiles.OnImportArtwork(w.startImport, func() bool {
 		return w.importer != nil && w.importer.hidden
@@ -102,9 +116,10 @@ func (w *workspace) open(dir string) error {
 		Library: library, Part: -1, Snap: true, Fit: true,
 		Zoom: actorview.DefaultZoom, AnimationZoom: actorview.DefaultZoom,
 	}
-	w.spriteTabs = spriteTabs{}
+	w.spriteTabs, w.entityTabs = actorTabs{}, actorTabs{}
 	w.actors.Saved = history.CloneActors(library)
 	w.syncSpriteTabs()
+	w.syncEntityTabs()
 	initialGraphics := w.tiles.Snapshot()
 	w.spriteEditor().RefreshSource(initialGraphics)
 	w.Map.OpenRooms(rooms, initialGraphics)
@@ -168,7 +183,7 @@ func (w *workspace) save() error {
 	w.sound.CommitGesture()
 	// A sprite drag is a preview until release. Save the committed pose
 	// without consuming the checkpoint needed to undo the coming move.
-	if w.Tab != shell.SpritesTab || !w.actors.Dragging {
+	if w.actors.HitDrag == nil && (w.Tab != shell.SpritesTab || !w.actors.Dragging) {
 		w.History.Finish(w.historyKind())
 	}
 	cfg, err := w.project.ReadConfig()
@@ -205,6 +220,7 @@ func (w *workspace) save() error {
 			return err
 		}
 	} else {
+		cfg.RoomName = ""
 		cfg.Tilemap, cfg.Environment, cfg.Scenery, cfg.Placements = nil, nil, nil, nil
 	}
 	cfg.Effects = maps.Clone(w.History.Bindings)

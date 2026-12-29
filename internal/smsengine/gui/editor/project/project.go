@@ -25,6 +25,13 @@ type Project struct {
 }
 
 func Open(dir string) (Project, error) {
+	return open(dir, true)
+}
+
+// Existing never initializes an empty or missing folder.
+func Existing(dir string) (Project, error) { return open(dir, false) }
+
+func open(dir string, create bool) (Project, error) {
 	if dir == "" {
 		return Project{}, errors.New("project folder is empty. Pass a folder or use . for the current directory")
 	}
@@ -34,7 +41,7 @@ func Open(dir string) (Project, error) {
 	}
 	p := Project{Root: root, Manifest: filepath.Join(root, ManifestName), Output: filepath.Join(root, "build", "game.sms")}
 	info, err := os.Lstat(p.Manifest)
-	if errors.Is(err, os.ErrNotExist) {
+	if create && errors.Is(err, os.ErrNotExist) {
 		return Create(root)
 	}
 	if err != nil {

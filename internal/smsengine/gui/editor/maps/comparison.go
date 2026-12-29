@@ -107,7 +107,9 @@ func (w *Editor) compareInput(cursor image.Point, click bool) {
 func (w *Editor) drawComparison(screen *ebiten.Image) {
 	d, actions := w.comparisonLayout()
 	c := w.comparison
-	theme.DrawDialog(screen, w.Face.Source, d, "Group colors · "+w.Room.group.name, "Keep game colors and close")
+	w.drawMapDialogSurface(screen, d)
+	w.Label(screen, "Group colors · "+w.Room.group.name, d.Body.Min.X, d.Bounds.Min.Y+12, theme.Text)
+	theme.DrawActionFormat(screen, w.Face.Source, d.Confirm, ui.IconOnly, "Keep game colors and close", "Apply", ui.ButtonSelected)
 	for i, title := range []string{"Artwork", "Game · unchanged indices", "Adapted copy"} {
 		x, y := d.Body.Min.X+i*d.Body.Dx()/3, d.Body.Min.Y
 		w.Label(screen, title, x+6, y, theme.Text)
@@ -121,7 +123,7 @@ func (w *Editor) drawComparison(screen *ebiten.Image) {
 	}
 	w.Label(screen, msg, d.Body.Min.X+4, d.Body.Min.Y+218, theme.SecondaryText)
 	for i, label := range []string{"Assign artwork palettes…", "Adapt to game colors"} {
-		w.Button(screen, actions[i], label, false)
+		theme.DrawActionFormat(screen, w.Face.Source, actions[i], ui.IconOnly, label, []string{"Palettes", "Duplicate"}[i], ui.SelectionState(false, w.DrawCursor(screen).In(actions[i])))
 		ui.Hint(screen, actions[i], []string{"Review the effect on rooms and sprites before applying", "Open the adapted tile set in Tiles and keep the original"}[i])
 	}
 	ui.Hint(screen, d.Confirm, "Return to the brush with unchanged indices and game palettes")

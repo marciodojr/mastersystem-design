@@ -20,7 +20,7 @@ func SpriteSourceSpace(height int) int {
 
 // Explicit choices survive resizing; untouched panels follow the available height.
 type Inspector struct {
-	closed         [3]*bool
+	closed         [4]*bool
 	explorerClosed bool
 	scroll         float64 // Keep fractional wheel input until layout rounds to pixels.
 	Drag           ui.CanvasScroll
@@ -57,6 +57,10 @@ func (p *Inspector) Layout(l *Layout, sourceHeight int, frames int) {
 		heights[i] = ui.ExpansionHeight(h, closed)
 		total += heights[i] + ui.PanelButtonGap
 	}
+	p.arrange(l, clip, heights, total, explorerHeight, ui.PanelButtonGap)
+}
+
+func (p *Inspector) arrange(l *Layout, clip image.Rectangle, heights []int, total, explorerHeight, gap int) {
 	limit := max(0, total-clip.Dy())
 	p.scroll = min(max(0, p.scroll), float64(limit))
 	offset := int(math.Round(p.scroll))
@@ -74,8 +78,11 @@ func (p *Inspector) Layout(l *Layout, sourceHeight int, frames int) {
 		y += explorerHeight + ui.PanelButtonGap
 	}
 	for i, h := range heights {
+		if h == 0 {
+			continue
+		}
 		l.Panels[i] = ui.LayoutExpansion(image.Rect(clip.Min.X, y, clip.Max.X, y+h))
-		y += h + ui.PanelButtonGap
+		y += h + gap
 	}
 }
 

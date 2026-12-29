@@ -1,0 +1,51 @@
+"""Install links are opt-in and require the files downloaded from a release."""
+from hashlib import sha256
+import os
+from pathlib import Path
+
+VERSION = "v1.24.0"
+ARCHIVE = "red-suns-complete-game.zip"
+PLATFORMS = ("windows-amd64.zip", "macos-arm64.zip", "macos-amd64.zip", "linux-amd64.tar.gz")
+PACKAGES = {f"smsengine-{VERSION}-{platform}" for platform in PLATFORMS}
+BASE = f"https://github.com/marciodojr/mastersystem-design/releases/download/{VERSION}/"
+PUBLIC = os.environ.get("SITE_RELEASE_DIR")
+GAME_LINK = BASE + ARCHIVE if PUBLIC else ARCHIVE
+
+
+def checksums(folder):
+    result = {}
+    for line in (folder / "SHA256SUMS").read_text(encoding="ascii").splitlines():
+        expected, name = line.split("  ")
+        if name not in PACKAGES | {ARCHIVE} or name in result:
+            raise ValueError(f"Unexpected release file {name}")
+        if sha256((folder / name).read_bytes()).hexdigest() != expected:
+            raise ValueError(f"Checksum mismatch for {name}")
+        result[name] = expected
+    if ARCHIVE not in result or not PACKAGES.intersection(result):
+        raise ValueError("Need the game and at least one verified desktop archive")
+    return result
+
+
+def render_install(doc, project):
+    verified = {}
+    if PUBLIC:
+        verified = checksums(Path(PUBLIC))
+        if sha256(project.read_bytes()).hexdigest() != verified[ARCHIVE]:
+            raise ValueError("Published game does not match the guide")
+        doc.select_one(".notice").string = f"SMS Engine {VERSION} · Download checksums and packages from GitHub Releases."
+        doc.select_one("#play-first a[download]")["href"] = BASE + ARCHIVE
+        label = doc.new_tag("code")
+        label.string = "SHA-256  " + verified[ARCHIVE]
+        doc.select_one("#play-first .links").insert_after(label)
+    packages = doc.select(".packages code")
+    if {node.text for node in packages} != PACKAGES:
+        raise ValueError("Install page and release targets differ")
+    for node in packages:
+        name = node.text
+        if name in verified:
+            link = doc.new_tag("a", href=BASE + name)
+            link.string = "Download " + name
+            node.insert_before(link)
+            node.string = "SHA-256  " + verified[name]
+        else:
+            node.string = name + " · Unavailable"

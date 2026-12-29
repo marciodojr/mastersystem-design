@@ -44,6 +44,8 @@ var shortcuts = map[Shortcut][]chord{
 	"map.previous_brush":          {{key: "ArrowLeft", ctrl: false, shift: false, label: "Left"}},
 	"map.remove_entity":           {{key: "Delete", ctrl: false, shift: false, label: "Delete"}, {key: "Backspace", ctrl: false, shift: false, label: "Backspace"}},
 	"map.right":                   {{key: "ArrowRight", ctrl: false, shift: false, label: "Right"}},
+	"map.tool.inspect":            {{key: "I", ctrl: false, shift: false, label: "I"}},
+	"map.tool.selection":          {{key: "M", ctrl: false, shift: true, label: "Shift+M"}},
 	"map.up":                      {{key: "ArrowUp", ctrl: false, shift: false, label: "Up"}},
 	"project.open_folder":         {},
 	"project.save":                {{key: "S", ctrl: true, shift: false, label: "Ctrl+S"}},

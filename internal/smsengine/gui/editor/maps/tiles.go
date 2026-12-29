@@ -7,6 +7,9 @@ import (
 
 // The picker and the rendered room can depend on different subsets of art.
 func (w *Editor) TilesChanged(change projectassets.TileChange) {
+	for i := range w.Rooms.Entries {
+		w.Rooms.Entries[i].thumb.invalid = true
+	}
 	r := &w.Room
 	r.hoverStamp.key = stampKey{}
 	if change.Structure || change.Sets {

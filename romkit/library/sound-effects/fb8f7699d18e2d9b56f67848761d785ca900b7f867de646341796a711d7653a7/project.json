@@ -1,0 +1,70 @@
+{
+  "version": 2,
+  "effects": [
+    {
+      "name": "City Action",
+      "steps": [
+        {
+          "frames": 2,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 143,
+              "attenuation": 6
+            },
+            {
+              "channel": 3,
+              "value": 5,
+              "attenuation": 11
+            }
+          ]
+        },
+        {
+          "frames": 2,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 190,
+              "attenuation": 7
+            },
+            {
+              "channel": 3,
+              "value": 5,
+              "attenuation": 11
+            }
+          ]
+        },
+        {
+          "frames": 2,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 254,
+              "attenuation": 8
+            }
+          ]
+        },
+        {
+          "frames": 1,
+          "updates": [
+            {
+              "channel": 3,
+              "value": 5,
+              "attenuation": 15
+            }
+          ]
+        },
+        {
+          "frames": 1,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 254,
+              "attenuation": 15
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

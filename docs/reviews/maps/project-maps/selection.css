@@ -1,0 +1,109 @@
+/* Match the native toolbar, canvas and inspector bounds in the review captures. */
+#tools {
+  --px: calc(100cqw / var(--width));
+  --scale: 2;
+  --offset: 178;
+  --top: 239;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+  font: calc(14 * var(--px))/1.3 Arial, sans-serif;
+  color: #e7eef4;
+}
+#tools.compact { --scale: 1; --offset: 150; --top: 235 }
+#tools.single { --offset: 172; --top: 213 }
+#tools.single.compact { --offset: 144; --top: 209 }
+#tools button {
+  pointer-events: auto;
+  padding: 0;
+  border-radius: 0;
+  font: inherit;
+  color: inherit;
+}
+#tools button:hover:enabled { outline: 2px solid #71bdf9 }
+#toggle {
+  position: absolute;
+  top: calc(87 * var(--px));
+  left: calc(50% - 150 * var(--px));
+  width: calc(36 * var(--px));
+  height: calc(36 * var(--px));
+}
+#toggle[aria-pressed=true] {
+  background: #30607e;
+  mix-blend-mode: lighten;
+  box-shadow: inset 0 0 0 var(--px) #71bdf9;
+}
+/* Hide the Visual brush actions while keeping the four shared buttons fixed. */
+#tools:not(.painting)::before {
+  content: "";
+  position: absolute;
+  top: calc(86 * var(--px));
+  left: calc(50% - 112 * var(--px));
+  width: calc(384 * var(--px));
+  height: calc(38 * var(--px));
+  background: #212b3a;
+}
+#rail, #inspector {
+  position: absolute;
+  background-image: var(--capture, none);
+  background-size: 100cqw auto;
+}
+#rail {
+  left: calc(18 * var(--px));
+  top: calc(160 * var(--px));
+  background-position: calc(-18 * var(--px)) calc(-160 * var(--px));
+  display: grid;
+  gap: calc(4 * var(--px));
+}
+#rail button { width: calc(76 * var(--px)); height: calc(50 * var(--px)) }
+#cells {
+  position: absolute;
+  left: calc(var(--offset) * var(--px));
+  top: calc(var(--top) * var(--px));
+  width: calc(256 * var(--scale) * var(--px));
+  height: calc(192 * var(--scale) * var(--px));
+}
+#tools.selecting #cells { pointer-events: auto; cursor: crosshair; touch-action: none }
+#tool-status {
+  position: absolute;
+  left: calc(120 * var(--px));
+  bottom: calc(165 * var(--px));
+  width: calc((var(--width) - 532) * var(--px));
+  height: calc(21 * var(--px));
+  line-height: calc(21 * var(--px));
+  background: #212b3a;
+}
+#tools.single #tool-status { left: calc(124 * var(--px)); bottom: calc(171 * var(--px)) }
+#inspector {
+  right: calc(12 * var(--px));
+  width: calc(380 * var(--px));
+  top: calc(152 * var(--px));
+  bottom: calc(162 * var(--px));
+  background-position: right calc(-12 * var(--px)) top calc(-152 * var(--px));
+}
+#selection {
+  position: absolute;
+  inset: 0;
+  padding: calc(12 * var(--px)) calc(20 * var(--px)) calc(12 * var(--px)) calc(12 * var(--px));
+  background: #212b3a;
+  pointer-events: auto;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #a4b6c8 #2a374b;
+}
+#selection section { background: #121720; margin-bottom: calc(6 * var(--px)) }
+#selection h2 {
+  margin: 0;
+  font: normal calc(18 * var(--px))/1.6 Arial, sans-serif;
+  background: #2a374b;
+  padding-left: calc(10 * var(--px));
+}
+#summary { display: block; padding: calc(10 * var(--px)) }
+.choices { display: flex; gap: calc(4 * var(--px)); padding: calc(10 * var(--px)) calc(6 * var(--px)) }
+.choices button { flex: 1; height: calc(36 * var(--px)); background: #2a374b }
+.choices button[aria-pressed=true] { background: #30607e; box-shadow: inset 0 0 0 var(--px) #71bdf9 }
+#tools.compact .choices { padding: calc(6 * var(--px)) }
+#tools.compact #summary { padding-block: calc(6 * var(--px)) }
+#tools.compact #selection { border-bottom: calc(16 * var(--px)) solid #212b3a }
+#tools .choices button:disabled { color: #99aec4; cursor: default; background: #202c3c; outline: none }

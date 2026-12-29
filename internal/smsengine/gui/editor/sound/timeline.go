@@ -81,7 +81,7 @@ func (e *editor) sequence() []segment {
 
 func (e *editor) stepTitle() string {
 	s := e.sequence()[e.stepIndex()]
-	return fmt.Sprintf("Step %d   ·   %d fr   ·   %.1f ms", e.selected+1, s.start, sound.PreviewMilliseconds(s.end-s.start))
+	return fmt.Sprintf("Step %d   ·   %d fr   ·   %.1f ms", e.stepIndex()+1, s.start, sound.PreviewMilliseconds(s.end-s.start))
 }
 
 type timeAxis struct {
@@ -150,12 +150,12 @@ func (e *editor) clickTimeline(p image.Point) bool {
 	a := e.axis(e.layout())
 	t := e.activeTimeline()
 	for ch := range 4 {
-		if !e.generation.open && (p.In(a.mixButton(ch, false)) || p.In(a.mixButton(ch, true))) {
+		if !e.pianoRoll && !e.generation.open && (p.In(a.mixButton(ch, false)) || p.In(a.mixButton(ch, true))) {
 			t.channel = ch
 			e.monitor.toggle(ch, p.In(a.mixButton(ch, true)))
 			return true
 		}
-		if p.Y >= a.track(ch).Min.Y && p.Y < a.track(ch).Max.Y && p.X >= a.area.Min.X-80 && p.X < a.area.Min.X {
+		if !e.pianoRoll && p.Y >= a.track(ch).Min.Y && p.Y < a.track(ch).Max.Y && p.X >= a.area.Min.X-80 && p.X < a.area.Min.X {
 			t.channel = ch
 			return true
 		}
@@ -172,7 +172,7 @@ func (e *editor) clickTimeline(p image.Point) bool {
 		return false
 	}
 	for ch := range 4 {
-		if p.In(a.track(ch)) {
+		if !e.pianoRoll && p.In(a.track(ch)) {
 			t.channel = ch
 		}
 	}
@@ -182,7 +182,7 @@ func (e *editor) clickTimeline(p image.Point) bool {
 		return true
 	}
 	// Keep the entire track selectable even for very narrow steps. Resize at the numbered strip.
-	if !e.generation.open && p.Y < a.area.Min.Y {
+	if !e.pianoRoll && !e.generation.open && p.Y < a.area.Min.Y {
 		for _, j := range []int{i - 1, i} {
 			if j >= 0 && absDistance(a.x(ss[j].end)-p.X) <= 5 {
 				e.selected = j

@@ -24,6 +24,7 @@ const (
 )
 
 type State struct {
+	StatusInset       int
 	Events            interaction.Input
 	HasUnsavedChanges func() bool
 	Open              func(string) error

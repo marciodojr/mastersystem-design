@@ -928,7 +928,7 @@ func TestShowInMapHistory(t *testing.T) {
 		w.Map.UpdateRoom(at, false, false)
 	}
 	w.selectTab(shell.MapTab)
-	mapClick(w.Map.Layout().CreateButton().Min.Add(image.Pt(5, 5)))
+	createPrimary(t, w)
 	room := &w.Map.Room
 	layers := room.Snapshot().Layers
 	pick := func(search string) string {

@@ -41,9 +41,10 @@ type Layout struct {
 	Tabs                      image.Rectangle
 	Toolbar                   ui.EditorToolbar
 	List, Right, Bottom, Clip image.Rectangle
-	Panels                    [3]ui.Expansion
+	Panels                    [4]ui.Expansion
 	Bar                       ui.Scrollbar
 	Groups                    bool
+	Uses                      []EntityUse
 }
 
 func actorPanelButton(area image.Rectangle, top, column, columns int) image.Rectangle {
@@ -52,10 +53,7 @@ func actorPanelButton(area image.Rectangle, top, column, columns int) image.Rect
 
 func (l Layout) ControlBounds(i int) image.Rectangle {
 	if l.View.Kind == Entity {
-		if i == 0 {
-			return actorPanelButton(l.Right, 40, 0, 1)
-		}
-		return actorPanelButton(l.Right, FieldsTop+(i-1)*38, 0, 1)
+		return l.EntityControl(l.View.Controls[i].Action)
 	}
 	row := func(section, y, col, cols int) image.Rectangle {
 		r := l.Panels[section].Content
@@ -149,7 +147,7 @@ func (l Layout) AnimationOptions() image.Rectangle {
 	return image.Rectangle{Min: at, Max: at.Add(ui.IconOnly.Size())}
 }
 
-// The sprite-only save button precedes the shared browser commands.
+// The single-asset save button precedes the shared browser commands.
 func (l Layout) BrowserButton(index int) image.Rectangle {
 	trailing := len(ActorLibrary) - index - 1
 	if l.View.Kind == Animation {
@@ -175,7 +173,7 @@ func (l Layout) BrowserButton(index int) image.Rectangle {
 func (l Layout) ActionAt(cursor image.Point) string {
 	for i, b := range l.View.Controls {
 		group := controlGroup(b.Action)
-		if l.View.Kind != Entity && group != "transport" && group != "toolbar" && group != "view" && group != "browser" && !cursor.In(l.Clip) {
+		if group != "transport" && group != "toolbar" && group != "view" && group != "browser" && !cursor.In(l.Clip) {
 			continue
 		}
 		if cursor.In(l.ControlBounds(i)) {
@@ -199,12 +197,12 @@ func (l Layout) GridButton() image.Rectangle {
 	if l.View.Kind == Sprite {
 		return l.Toolbar.CenteredButton(2, SpriteToolbarCount)
 	}
-	return l.Toolbar.GridButton()
+	return l.Toolbar.CenteredButton(2, EntityToolbarCount)
 }
 
 func controlGroup(action string) string {
 	switch action {
-	case "save_sprite", "generate":
+	case "save_sprite", "save_entity", "generate":
 		return "browser"
 	case "groups", "tiles":
 		return "source"

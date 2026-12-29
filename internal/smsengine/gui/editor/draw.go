@@ -13,7 +13,7 @@ var theme = ui.DefaultTheme()
 func (w *workspace) Draw(screen *ebiten.Image) {
 	// Give Update a chance to cancel a live gesture before the window sleeps.
 	// Otherwise a release in another window can commit the preview on return.
-	gesture := w.Tab == shell.SpritesTab && (w.actors.Dragging || w.actorNavigating(w.actorView().Kind))
+	gesture := (w.Tab == shell.SpritesTab || w.Tab == shell.EntitiesTab) && (w.actors.HitDrag != nil || w.actors.Dragging || w.actorNavigating(w.actorView().Kind) || w.actors.GraphicPicker.Open || w.actors.Field != "")
 	playback := w.Tab == shell.PlayTab && w.play != nil && w.Dialog == shell.NoDialog && ebiten.IsFocused()
 	ebiten.SetRunnableOnUnfocused(gesture || playback)
 	defer ui.TrackCursor(w.Events.Cursor)()
@@ -22,6 +22,15 @@ func (w *workspace) Draw(screen *ebiten.Image) {
 	if w.folderBrowser != nil {
 		w.drawBrowser(screen, w.folderBrowser)
 		return
+	}
+	if w.hub != nil {
+		w.drawHub(screen)
+		return
+	}
+	w.StatusInset = 0
+	if w.desktop != nil && !w.importVisible() {
+		w.StatusInset = w.desktopInset()
+		defer w.drawDesktopActions(screen)
 	}
 	generatorDraft := w.tiles != nil && len(w.tiles.GeneratorDraft()) > 0
 	if w.importVisible() {
@@ -43,6 +52,9 @@ func (w *workspace) Draw(screen *ebiten.Image) {
 	w.DrawShell(screen, w.statusBar(), w.saveHint())
 	w.DrawWorkspaceToolbar(screen)
 	defer w.DrawDialog(screen, generatorDraft)
+	if w.entitySave.Open {
+		defer theme.DrawConfirmDialog(screen, w.Face.Source, w.entitySave)
+	}
 	defer w.drawWorkspaceHistory(screen)
 
 	if active := w.activeEditor(); active != nil {

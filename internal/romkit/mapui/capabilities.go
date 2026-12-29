@@ -2,6 +2,13 @@
 package mapui
 
 const (
+	Browser   = "bottom_panel"
+	Selection = "map.tool.selection"
+	Inspect   = "map.tool.inspect"
+	Save      = "map.save"
+	New       = "map.new"
+	Duplicate = "map.duplicate_room"
+	Rename    = "map.rename"
 	Toolbar   = "workspace_toolbar"
 	Rail      = "left_rail"
 	Canvas    = "center"
@@ -17,6 +24,10 @@ func Action(control string) string {
 		return Undo
 	case "redo":
 		return Redo
+	case "selection":
+		return Selection
+	case "inspect":
+		return Inspect
 	case "grid":
 		return Grid
 	}

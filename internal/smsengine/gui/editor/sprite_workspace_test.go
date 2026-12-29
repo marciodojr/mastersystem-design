@@ -30,7 +30,7 @@ func TestSpriteGroupWorkflow(t *testing.T) {
 		action := func(action string) image.Rectangle {
 			for i, b := range actorview.ActorLibrary {
 				if b.Action == action {
-					return actorListAction(w.actorLayout(), i)
+					return w.actorLayout().BrowserButton(i)
 				}
 			}
 			t.Fatal("missing action", action)

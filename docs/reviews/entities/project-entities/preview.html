@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project entities · SMS Engine design review</title>
+<link rel="stylesheet" href="workspace.css">
+<header>
+  <h1>Entities <small>Workspace review</small></h1>
+  <nav aria-label="Compare layouts">
+    <div><button id="current">Current</button><button id="proposal">Proposal</button></div>
+    <div><button id="wide">1160 × 820</button><button id="narrow">848 × 620</button></div>
+    <button id="reset">Reset</button>
+  </nav>
+</header>
+<div class="guide">
+  <span id="tour"></span>
+  <button id="sample"></button>
+</div>
+<div id="stage">
+  <main id="desk" aria-label="Entities workspace">
+    <img id="before" alt="Current editor with the entity list at left and a single stack of properties at right">
+    <div id="mock">
+      <div id="shell">
+        <button id="saveAll" title="Save project in this preview (Ctrl+S)" aria-label="Save project"></button>
+      </div>
+      <div id="tools" role="toolbar" aria-label="View and history"></div>
+      <div id="body">
+        <nav id="modes" aria-label="Canvas mode"></nav>
+        <section id="center" aria-label="Entity preview">
+          <div id="tabs"></div>
+          <div id="heading"></div>
+          <div id="board">
+            <canvas id="picture" aria-label="Sprite with collision outline"></canvas>
+            <div id="box"><i></i></div>
+            <div id="empty"></div>
+          </div>
+          <div id="readout"></div>
+        </section>
+        <aside id="inspector" aria-label="Entity properties"></aside>
+      </div>
+      <section id="browser" aria-label="Project entities">
+        <div id="grip" title="Drag to show more cards"></div>
+        <div class="bar">
+          <label for="search">Project entities</label>
+          <input id="search" type="search" placeholder="Find entity" autocomplete="off">
+          <span id="count"></span><div id="actions"></div>
+        </div>
+        <div id="cards"></div>
+      </section>
+      <footer>Escape the Red Suns <span id="status" role="status"></span></footer>
+      <div id="picker" hidden>
+        <input id="query" type="search" placeholder="Find sprite or animation" aria-label="Find sprite or animation">
+        <div id="options"></div>
+      </div>
+    </div>
+  </main>
+</div>
+<p>Local design preview. Changes and saves stay in this page. The top workspace switcher is shown for context.</p>
+<script src="crew.js"></script>
+<script src="preview.js"></script>
+</html>

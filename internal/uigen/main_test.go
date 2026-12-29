@@ -21,7 +21,7 @@ func TestWorkspaceValidatesMapRegionRoles(t *testing.T) {
 		{"enabled: true\n    required: true", "enabled: false\n    required: true", "enabled, required canvas"},
 		{"id: right_inspector", "id: left_rail", "duplicated"},
 		{"placement: right", "placement: left", "unsupported type or placement"},
-		{"enabled: false", "enabled: true", "no bottom_panel component"},
+		{"id: bottom_panel", "id: missing_panel", "unsupported type or placement"},
 		{"type: status\n    placement: bottom\n    enabled: true", "type: status\n    placement: bottom\n    enabled: false", "shared shell"},
 	} {
 		if _, err := generateWorkspace([]byte(strings.Replace(source, test.old, test.replacement, 1))); err == nil || !strings.Contains(err.Error(), test.diagnostic) {
@@ -85,7 +85,7 @@ func TestWorkspaceRejectsDuplicateMapRailMode(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	invalid := strings.Replace(string(data), "  - id: selection\n", "  - id: visual\n", 1)
+	invalid := strings.Replace(string(data), "  - id: environment\n", "  - id: visual\n", 1)
 	if _, err := generateWorkspace([]byte(invalid)); err == nil || !strings.Contains(err.Error(), "tool_rail") {
 		t.Fatalf("duplicate rail mode should fail tool_rail validation, got %v", err)
 	}
@@ -100,8 +100,10 @@ func TestMapToolbarGeneratorValidatesAndPreservesControlOrder(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(source), `Title: "Map"`) || !strings.Contains(string(source), `TitleInset: image.Pt(12, 10)`) || !strings.Contains(string(source), `Action: "map.toggle_grid"`) {
-		t.Fatalf("Map toolbar definition was not generated:\n%s", source)
+	for _, part := range []string{`Title: "Map"`, `TitleInset: image.Pt(12, 10)`, `Action: "map.toggle_grid"`, `Action: "map.tool.selection"`, `Action: "map.tool.inspect"`} {
+		if !strings.Contains(string(source), part) {
+			t.Fatalf("Map toolbar missing %s:\n%s", part, source)
+		}
 	}
 	reordered := strings.Replace(string(data), "  - id: undo\n    action: map.undo\n  - id: redo\n    action: map.redo\n  - id: grid\n    action: map.toggle_grid", "  - id: grid\n    action: map.toggle_grid\n  - id: undo\n    action: map.undo\n  - id: redo\n    action: map.redo", 1)
 	generated, err := generateMapToolbar([]byte(reordered))
@@ -113,6 +115,8 @@ func TestMapToolbarGeneratorValidatesAndPreservesControlOrder(t *testing.T) {
 	}
 	for _, invalid := range []string{
 		strings.Replace(string(data), "action: map.toggle_grid", "action: map.unknown", 1),
+		strings.Replace(string(data), "action: map.tool.inspect", "action: map.tool.selection", 1),
+		strings.Replace(string(data), "  - id: inspect\n    action: map.tool.inspect", "", 1),
 		strings.Replace(string(data), "id: redo", "id: undo", 1),
 		strings.Replace(string(data), "action: map.redo", "action: map.undo", 1),
 		strings.Replace(string(data), "  top: 10", "  top: 65", 1),

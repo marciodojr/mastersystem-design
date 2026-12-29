@@ -1,0 +1,61 @@
+name: Desktop candidates
+on:
+  pull_request:
+    paths:
+      - 'internal/**'
+      - 'cmd/smsengine/**'
+      - 'romkit/**'
+      - 'go.*'
+      - 'LICENSE'
+      - '.github/workflows/desktop.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {runner: ubuntu-24.04, target: linux-amd64}
+          - {runner: windows-2025, target: windows-amd64}
+          - {runner: macos-15, target: macos-arm64}
+          - {runner: macos-15-intel, target: macos-amd64}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    env:
+      PACKAGE_TARGET: ${{ matrix.target }}
+      PACKAGE_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.PACKAGE_REVISION }}
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth libx11-dev libxcursor-dev libxrandr-dev libxinerama-dev libxi-dev libxrender-dev libxext-dev libxxf86vm-dev libgl-dev libasound2-dev
+      - name: Check embedded lessons and project storage
+        run: go test -count=1 ./romkit/library ./romkit/examples/redsuns ./internal/smsengine/gui/editor/project
+      - name: Package and compare extracted catalog and game
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then
+            EGL_PLATFORM=x11 xvfb-run -a python internal/release/package.py
+          else
+            python internal/release/package.py
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sms-engine-${{ matrix.target }}
+          path: romkit/build/release/
+          if-no-files-found: error

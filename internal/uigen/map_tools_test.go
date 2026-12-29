@@ -14,7 +14,9 @@ func TestMapToolInspectorBindings(t *testing.T) {
 	}
 	for _, change := range [][2]string{
 		{"id: paste,", "id: cut,"},
-		{"icon: inspect", "icon: unknown"},
+		{"icon: paint", "icon: unknown"},
+		{"id: inspection", "id: instance"},
+		{"height: 172", "height: 32"},
 		{"height: 64", "height: 60"},
 		{"selection_label: Scenery", "selection_label: ''"},
 		{"binding: entity_search_query", "binding: tile_search_query"},

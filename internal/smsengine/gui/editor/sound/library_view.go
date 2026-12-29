@@ -183,6 +183,9 @@ func (e *editor) clickSoundLibrary(cursor image.Point, l soundLayout) {
 	if p.pick == nil {
 		return
 	}
+	if e.clickRollToggle(cursor) {
+		return
+	}
 	switch {
 	case cursor.In(l.page(0)):
 		e.selectStep(e.stepIndex() - 1)

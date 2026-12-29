@@ -36,6 +36,34 @@ func drawToolbarIcon(screen *ebiten.Image, label string, x, y float32, tint colo
 	switch label {
 	case "TileSelection", "PixelSelection", "Sel":
 		DrawSelectionIcon(screen, label, x+ButtonIconSize/2, y+ButtonIconSize/2, tint)
+	case "Eye":
+		for _, dy := range []float32{-1, 1} {
+			line(0, 6, 3, 6+3*dy)
+			line(3, 6+3*dy, 6, 6+4*dy)
+			line(6, 6+4*dy, 9, 6+3*dy)
+			line(9, 6+3*dy, 12, 6)
+		}
+		vector.FillCircle(screen, x+6*scale, y+6*scale, 2*scale, tint, true)
+	case "Hitbox", "Center":
+		if label == "Center" {
+			vector.StrokeCircle(screen, x+6*scale, y+6*scale, 4*scale, ButtonIconStroke, tint, true)
+			line(0, 6, 4, 6)
+			line(8, 6, 12, 6)
+			line(6, 0, 6, 4)
+			line(6, 8, 6, 12)
+		} else {
+			line(3, 6, 9, 6)
+			line(6, 3, 6, 9)
+			for _, cx := range []float32{1, 11} {
+				for _, cy := range []float32{1, 11} {
+					line(cx, cy, cx+(6-cx)/2, cy)
+					line(cx, cy, cx, cy+(6-cy)/2)
+				}
+			}
+		}
+	case "Apply":
+		line(1, 6, 5, 10)
+		line(5, 10, 11, 2)
 	case "Magnet":
 		line(1, 1, 1, 7)
 		line(1, 7, 3.5, 11)

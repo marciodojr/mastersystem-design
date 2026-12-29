@@ -1,0 +1,33 @@
+name: Course website
+on:
+  pull_request:
+    paths:
+      - 'docs/site/**'
+      - 'romkit/examples/redsuns/complete-game/**'
+      - 'LICENSE'
+      - 'docs/guides/red-suns/**'
+      - 'docs/images/frontend/map-1160.png'
+      - '.github/workflows/website.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the guide and check local links
+        env:
+          SITE_REVISION: ${{ github.event.pull_request.head.sha }}
+        run: |
+          python3 -m venv "${RUNNER_TEMP}/site"
+          "${RUNNER_TEMP}/site/bin/pip" install -r docs/site/requirements.txt
+          "${RUNNER_TEMP}/site/bin/python" docs/site/build.py
+          "${RUNNER_TEMP}/site/bin/python" docs/site/check.py
+          "${RUNNER_TEMP}/site/bin/python" -m unittest discover -s docs/site
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sms-engine-website
+          path: romkit/build/website/
+          if-no-files-found: error

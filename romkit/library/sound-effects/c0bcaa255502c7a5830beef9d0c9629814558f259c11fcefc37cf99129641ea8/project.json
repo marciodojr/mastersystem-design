@@ -1,0 +1,110 @@
+{
+  "version": 2,
+  "effects": [
+    {
+      "name": "Space Power up",
+      "steps": [
+        {
+          "frames": 3,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 381,
+              "attenuation": 6
+            },
+            {
+              "channel": 1,
+              "value": 762,
+              "attenuation": 10
+            }
+          ]
+        },
+        {
+          "frames": 3,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 320,
+              "attenuation": 7
+            },
+            {
+              "channel": 1,
+              "value": 641,
+              "attenuation": 11
+            }
+          ]
+        },
+        {
+          "frames": 3,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 254,
+              "attenuation": 8
+            },
+            {
+              "channel": 1,
+              "value": 508,
+              "attenuation": 12
+            }
+          ]
+        },
+        {
+          "frames": 6,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 190,
+              "attenuation": 9
+            },
+            {
+              "channel": 1,
+              "value": 381,
+              "attenuation": 12
+            }
+          ]
+        },
+        {
+          "frames": 4,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 151,
+              "attenuation": 10
+            },
+            {
+              "channel": 1,
+              "value": 302,
+              "attenuation": 12
+            },
+            {
+              "channel": 2,
+              "value": 302,
+              "attenuation": 11
+            }
+          ]
+        },
+        {
+          "frames": 1,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 151,
+              "attenuation": 15
+            },
+            {
+              "channel": 1,
+              "value": 302,
+              "attenuation": 15
+            },
+            {
+              "channel": 2,
+              "value": 302,
+              "attenuation": 15
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

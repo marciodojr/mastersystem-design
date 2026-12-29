@@ -177,7 +177,7 @@ func (w *Editor) drawGroupBrowser(screen *ebiten.Image, l Layout, p tile.Project
 		if control.Option == tilesetGrid {
 			r.Browser.DrawGridToggle(screen, theme, w.Face.Source, b, "Toggle group borders")
 		} else {
-			w.inspectorButton(screen, b, control.Label, r.skipBlanks, true)
+			w.inspectorButton(screen, b, "skip", control.Label, r.skipBlanks, true)
 			ui.Hint(screen, b, "Leave blank group cells unchanged when painting")
 		}
 	}

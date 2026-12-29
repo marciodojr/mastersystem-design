@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/marciodojr/mastersystem-design/internal/frontend/ui"
+	"github.com/marciodojr/mastersystem-design/internal/romkit/mapui"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/projectassets"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
 	mapeditor "github.com/marciodojr/mastersystem-design/internal/smsengine/gui/editor/maps"
@@ -14,16 +16,41 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/smsengine/history"
 )
 
+func mapClick(t *testing.T, w *workspace, rect image.Rectangle) {
+	t.Helper()
+	if rect.Empty() {
+		t.Fatal("missing map control")
+	}
+	p := rect.Min.Add(rect.Size().Div(2))
+	importClick(t, w, p.Add(w.ContentBounds().Min))
+}
+
+func acceptMapName(t *testing.T, w *workspace) {
+	t.Helper()
+	if !w.Map.MapDialogOpen() {
+		t.Fatal("expected a naming dialog")
+	}
+	mapClick(t, w, ui.LayoutDialog(w.ContentBounds().Size(), 490, 105).Confirm)
+	if w.Map.MapDialogOpen() {
+		t.Fatal("map name was rejected")
+	}
+}
+
+func createPrimary(t *testing.T, w *workspace) {
+	t.Helper()
+	mapClick(t, w, w.Map.Layout().CreateButton())
+	acceptMapName(t, w)
+}
+
 func chooseRoom(t *testing.T, w *workspace, row int) {
 	t.Helper()
-	menu := w.Map.RoomDropdown()
-	for _, rect := range []image.Rectangle{menu.Trigger(), menu.Row(row)} {
-		w.Map.UpdateMap(rect.Min.Add(image.Pt(3, 3)), true, true)
-		w.Map.UpdateMap(rect.Min, false, false)
+	b := w.Map.Layout().Browser
+	if row == 0 {
+		mapClick(t, w, b.Action(mapui.New))
+		acceptMapName(t, w)
+		return
 	}
-	if w.Map.Rooms.Open {
-		t.Fatal("menu did not close")
-	}
+	mapClick(t, w, b.Card(row-1))
 }
 
 func TestMapRooms(t *testing.T) {
@@ -32,10 +59,9 @@ func TestMapRooms(t *testing.T) {
 			w := openGraphicsFixture(t, "grimoires")
 			w.Layout(size.X, size.Y)
 			w.selectTab(shell.MapTab)
-			trigger := w.Map.RoomDropdown().Trigger()
-			grid := mapeditor.Toolbar.ControlBounds(w.Map.Layout().Toolbar, "grid")
-			if trigger.Min.Y != grid.Min.Y || trigger.Max.Y != grid.Max.Y {
-				t.Fatalf("room selector %v is misaligned with grid button %v", trigger, grid)
+			layout := w.Map.Layout()
+			if layout.Browser.Bounds.Empty() || !layout.Tabs.Empty() || !layout.Browser.Action(mapui.Save).In(layout.Browser.Bounds) {
+				t.Fatal("expected single map with project controls")
 			}
 			if w.Map.RoomCount() != 5 || w.Map.RoomID(0) != "village" || w.Map.RoomID(2) != "dungeon" || w.Map.RoomID(3) != "chamber" || w.Map.RoomID(4) != "city" {
 				t.Fatal("missing Grimoires room")
@@ -152,7 +178,7 @@ func TestCreateNamedRoomsFromEmptyProject(t *testing.T) {
 	}
 	defer func() { w.tiles.Dispose() }()
 	w.selectTab(shell.MapTab)
-	w.Map.UpdateMap(w.Map.Layout().CreateButton().Min, true, true)
+	createPrimary(t, w)
 	chooseRoom(t, w, 0)
 	if w.Map.RoomCount() != 2 {
 		t.Fatalf("new room: %v", w.Logs.Latest)

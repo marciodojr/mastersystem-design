@@ -1,0 +1,152 @@
+//go:build smsrom
+
+// Both the terrain probe and the playable game share this flight.
+package main
+
+import "github.com/marciodojr/mastersystem-design/romkit/sms"
+
+// The 3 × 4 Flight pose follows Ink samples and Crew. World is eight tiles wide.
+const (
+	rocket   = 17 + 20
+	exhaust  = rocket + 10
+	world    = rocket + 12
+	suns     = world + 2*8
+	start    = world + 10*8
+	again    = world + 19*8
+	blast    = world + 22*8 + 5
+	earth    = world + 27*8
+	wormhole = earth + 4
+	cinder   = world + 31*8
+	shoal    = cinder + 2
+	shard    = cinder + 4
+	flare    = cinder + 6
+	home     = world + 33*8
+)
+
+func pixel(cell uint8) uint8 {
+	cell = cell + cell
+	cell = cell + cell
+	return cell + cell
+}
+
+func index(col, row uint8) uint16 {
+	i := uint16(pixel(row))
+	i = i + i
+	return i + i + uint16(col)
+}
+
+func wait(frames uint8) {
+	for frames != 0 {
+		nextFrame()
+		frames--
+	}
+}
+
+func press() {
+	for sms.Button1Pressed() {
+		nextFrame()
+	}
+	for !sms.Button1Pressed() {
+		nextFrame()
+	}
+}
+
+func stamp(first uint16, x, y, width, height uint8) {
+	for row := uint8(0); row < height; row++ {
+		nextFrame()
+		for col := uint8(0); col < width; col++ {
+			sms.SetBackgroundTile(y+row, x+col, first+uint16(col))
+		}
+		first = first + 8
+	}
+}
+
+// The three hull rows and the central flame move together.
+func ship(y uint8) {
+	nextFrame()
+	for col := uint8(0); col < 3; col++ {
+		x := 116 + pixel(col)
+		sms.SetSprite(col, x, y, rocket+col)
+		sms.SetSprite(3+col, x, y+8, rocket+3+col)
+		sms.SetSprite(6+col, x, y+16, rocket+6+col)
+	}
+	sms.SetSprite(9, 124, y+24, exhaust)
+	sms.SetSpriteCount(10)
+}
+
+func space() {
+	sms.FillScreen(0)
+	nextFrame()
+	sms.UploadPalette(Sky)
+	sms.UploadSpritePalette(Gear)
+	// Flecks of Dust show through the transparent edges of the ship.
+	sms.SetBackgroundColor(0, 16)
+	x := uint8(3)
+	for row := uint8(0); row < 24; row++ {
+		sms.SetBackgroundTile(row, x, world+2)
+		sms.SetBackgroundTile(row, (x+13)&31, world+5)
+		sms.SetBackgroundTile(row, (x+21)&31, world+6)
+		x = (x + row + 11) & 31
+	}
+}
+
+func departure() {
+	space()
+	stamp(earth, 14, 17, 4, 4)
+	stamp(start, 12, 22, 8, 1)
+	ship(96)
+	press()
+	nextFrame()
+	for x := uint8(12); x < 20; x++ {
+		sms.SetBackgroundTile(22, x, 0)
+	}
+	stamp(wormhole, 14, 3, 4, 4)
+	for y := uint8(96); y > 24; y-- {
+		ship(y)
+	}
+	nextFrame()
+	sms.SetSpriteCount(0)
+	wait(24)
+}
+
+func escape(planet uint16) {
+	space()
+	stamp(suns, 12, 1, 8, 4)
+	stamp(planet, 15, 17, 2, 2)
+	launchSound()
+	for y := uint8(100); y > 52; y-- {
+		ship(y)
+	}
+	stamp(flare, 15, 17, 2, 2)
+	wait(10)
+	stamp(blast, 15, 16, 3, 3)
+	wait(32)
+	if planet == shard {
+		stamp(blast, 13, 1, 3, 3)
+		stamp(blast, 16, 1, 3, 3)
+		wait(24)
+	}
+}
+
+func returnHome() {
+	space()
+	stamp(earth, 14, 17, 4, 4)
+	stamp(wormhole, 14, 3, 4, 4)
+	for y := uint8(24); y <= 96; y++ {
+		ship(y)
+	}
+	stamp(home, 12, 21, 8, 1)
+	stamp(again, 12, 22, 8, 1)
+	press()
+}
+
+// Probe one eight-pixel cell at a time. Each planet owns its own flags.
+func blocked(planet, cell uint16) bool {
+	if planet == cinder {
+		return sms.EnvironmentFlags(Room1Environment, cell)&1 != 0
+	}
+	if planet == shoal {
+		return sms.EnvironmentFlags(Room2Environment, cell)&1 != 0
+	}
+	return sms.EnvironmentFlags(Room3Environment, cell)&1 != 0
+}

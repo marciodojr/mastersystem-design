@@ -40,6 +40,11 @@ func (e *editor) drawEditor(screen *ebiten.Image, l soundLayout) {
 	e.drawSteps(screen, l)
 	fill(screen, l.inspector, buttonTheme.Panel)
 	e.label(screen, e.stepTitle(), l.inspector.Min.X+12, l.inspector.Min.Y+7, ui.HeadingFontSize, buttonTheme.Text)
+	if e.pianoRoll {
+		e.drawRollInspector(screen, l)
+		e.drawEffects(screen, l)
+		return
+	}
 	e.drawNumber(screen, soundLabels["frames"], numberControl{field: framesField}, int(e.effect().Steps[e.selected].Frames))
 	for i, name := range trackNames {
 		e.drawChannel(screen, i, name)
@@ -49,6 +54,10 @@ func (e *editor) drawEditor(screen *ebiten.Image, l soundLayout) {
 
 func (e *editor) drawSteps(screen *ebiten.Image, l soundLayout) {
 	e.drawTimeline(screen, l)
+	if e.pianoRoll {
+		buttonTheme.DrawCaption(screen, e.face, ui.PanelButtonBounds(l.panel.Bounds, l.panel.Bounds.Dy()-40, 0, 1, 30), "Read-only · switch to PSG Timeline to edit")
+		return
+	}
 	for i, c := range stepControls {
 		enabled := e.enabled("step", c.action)
 		e.moveButton(screen, l.stepAction(i), c.label, enabled)

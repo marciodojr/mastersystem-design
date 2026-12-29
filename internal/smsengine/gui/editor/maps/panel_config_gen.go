@@ -57,16 +57,16 @@ var Inspector = PanelDefinition{ID: "map_inspector", MinWidth: ui.InspectorMinWi
 	{ID: "column_input", Type: "text_input", Label: "X", Binding: "position_x", VisibleWhen: "", EnabledWhen: "", SelectedWhen: "", Placeholder: "", MaxLength: 2},
 	{ID: "row_input", Type: "text_input", Label: "Y", Binding: "position_y", VisibleWhen: "", EnabledWhen: "", SelectedWhen: "", Placeholder: "", MaxLength: 2},
 }}
-var mapInspectors = [4][]toolSection{
+var mapInspectors = [...][]toolSection{
 	1: {
-		{ID: "environment_brush", Label: "Environment brush", Height: 116, Collapsed: false, Controls: []toolControl{{ID: "paint", Label: "Paint", Icon: "paint"}, {ID: "erase", Label: "Erase", Icon: "erase"}, {ID: "inspect", Label: "Inspect", Icon: "inspect"}}},
+		{ID: "environment_brush", Label: "Environment brush", Height: 98, Collapsed: false, Controls: []toolControl{{ID: "paint", Label: "Paint", Icon: "paint"}, {ID: "erase", Label: "Erase", Icon: "erase"}}},
 		{ID: "properties", Label: "Properties", Height: 52, Collapsed: false, Controls: []toolControl{{ID: "solid", Label: "Solid", Icon: ""}}},
 		{ID: "brush_settings", Label: "Brush settings", Height: 40, Collapsed: true, Controls: []toolControl{{ID: "cell", Label: "Cell", Icon: ""}, {ID: "rectangle", Label: "Box", Icon: ""}, {ID: "line", Label: "Line", Icon: ""}, {ID: "fill", Label: "Fill", Icon: ""}}},
 		{ID: "cell_inspector", Label: "Cell inspector", Height: 94, Collapsed: false, Controls: []toolControl{{ID: "clear", Label: "Clear all properties", Icon: ""}}},
 		{ID: "overlay", Label: "Overlay opacity", Height: 36, Collapsed: false, Controls: []toolControl{{ID: "low", Label: "Light", Icon: ""}, {ID: "medium", Label: "Medium", Icon: ""}, {ID: "high", Label: "Strong", Icon: ""}}},
 	},
 	2: {
-		{ID: "entity_brush", Label: "Entity brush", Height: 130, Collapsed: false, Controls: []toolControl{{ID: "place", Label: "Place", Icon: "place"}, {ID: "move", Label: "Move", Icon: "move"}, {ID: "remove", Label: "Remove", Icon: "remove"}}},
+		{ID: "entity_brush", Label: "Entity brush", Height: 112, Collapsed: false, Controls: []toolControl{{ID: "place", Label: "Place", Icon: "place"}, {ID: "move", Label: "Move", Icon: "move"}, {ID: "remove", Label: "Remove", Icon: "remove"}}},
 		{ID: "definitions", Label: "Entity library", Height: 158, Collapsed: false, Controls: []toolControl{{ID: "all", Label: "All", Icon: ""}, {ID: "player", Label: "Player", Icon: ""}, {ID: "pickup", Label: "Pickup", Icon: ""}}},
 		{ID: "instance", Label: "Selected instance", Height: 122, Collapsed: false, Controls: []toolControl{{ID: "move", Label: "Move", Icon: ""}, {ID: "duplicate", Label: "Duplicate", Icon: ""}, {ID: "remove", Label: "Remove", Icon: ""}}},
 		{ID: "placement", Label: "Placement settings", Height: 60, Collapsed: true, Controls: []toolControl{{ID: "preview", Label: "Preview", Icon: ""}, {ID: "names", Label: "Names", Icon: ""}, {ID: "hitboxes", Label: "Hitboxes", Icon: ""}}},
@@ -75,8 +75,11 @@ var mapInspectors = [4][]toolSection{
 	3: {
 		{ID: "region", Label: "Selection", Height: 120, Collapsed: false, Controls: []toolControl{{ID: "cell", Label: "Cell", Icon: ""}, {ID: "rectangle", Label: "Box", Icon: ""}, {ID: "all", Label: "All", Icon: ""}, {ID: "clear", Label: "Clear", Icon: ""}}},
 		{ID: "layers", Label: "Affected layers", Height: 64, Collapsed: false, Controls: []toolControl{{ID: "visual", Label: "Visual", Icon: ""}, {ID: "environment", Label: "Environment", Icon: ""}, {ID: "entities", Label: "Entities", Icon: ""}}},
-		{ID: "clipboard", Label: "Clipboard", Height: 112, Collapsed: false, Controls: []toolControl{{ID: "cut", Label: "Cut", Icon: "cut"}, {ID: "copy", Label: "Copy", Icon: "copy"}, {ID: "paste", Label: "Paste", Icon: "paste"}, {ID: "duplicate", Label: "Duplicate", Icon: "duplicate"}, {ID: "delete", Label: "Delete", Icon: "remove"}, {ID: "clear", Label: "Clear", Icon: "erase"}}},
+		{ID: "clipboard", Label: "Clipboard", Height: 42, Collapsed: false, Controls: []toolControl{{ID: "cut", Label: "Cut", Icon: "cut"}, {ID: "copy", Label: "Copy", Icon: "copy"}, {ID: "paste", Label: "Paste", Icon: "paste"}, {ID: "duplicate", Label: "Duplicate", Icon: "duplicate"}, {ID: "delete", Label: "Delete", Icon: "remove"}, {ID: "clear", Label: "Clear", Icon: "erase"}}},
 		{ID: "tile_transforms", Label: "Transforms", Height: 76, Collapsed: false, Controls: []toolControl{{ID: "tiles", Label: "Tiles in place", Icon: ""}, {ID: "geometry", Label: "Region", Icon: ""}}},
 		{ID: "attributes", Label: "Tile attributes", Height: 104, Collapsed: false, Controls: []toolControl{{ID: "keep", Label: "Keep", Icon: ""}, {ID: "apply", Label: "Apply attributes", Icon: ""}}},
+	},
+	4: {
+		{ID: "inspection", Label: "Inspect", Height: 172, Collapsed: false, Controls: []toolControl{}},
 	},
 }

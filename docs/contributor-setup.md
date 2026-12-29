@@ -6,7 +6,7 @@ This guide helps you prepare a development environment for the [contribution wor
 
 ## Ubuntu
 
-Open a terminal. Install [Go 1.24 or newer](https://go.dev/doc/install) and Git. Go's installer documents how to add Go to `PATH`; open a new terminal afterward if necessary. The project pins Ebitengine v2.9.8, whose [2.9 release notes](https://ebitengine.org/en/documents/2.9.html) require Go 1.24 or newer.
+Open a terminal. Install [Go 1.24 or newer](https://go.dev/doc/install), Git and [GitHub CLI](https://cli.github.com/). Go's installer documents how to add Go to `PATH`; open a new terminal afterward if necessary. The project pins Ebitengine v2.9.8, whose [2.9 release notes](https://ebitengine.org/en/documents/2.9.html) require Go 1.24 or newer.
 
 Linux GUI builds require Cgo, a C compiler, `pkg-config`, and X11/GLX and ALSA development headers. On Ubuntu, if these packages are missing, install them with administrator approval:
 
@@ -21,16 +21,17 @@ Check that your tools are available. `go env CGO_ENABLED` should print `1` for t
 
 ```sh
 git --version
+gh --version
 go version
 go env CGO_ENABLED
 cc --version
 pkg-config --version
 ```
 
-Clone your fork and enter the repository (replace `YOUR-USERNAME`), or use the upstream URL if you have direct write access:
+If you need a fork, follow the [GitHub CLI setup](../CONTRIBUTING.md#github-access) and skip this block. To clone an existing fork, replace `YOUR-USERNAME` with your account name.
 
 ```sh
-git clone https://github.com/YOUR-USERNAME/mastersystem-design.git
+gh repo clone YOUR-USERNAME/mastersystem-design
 cd mastersystem-design
 ```
 
@@ -75,22 +76,23 @@ The report should identify Genesis Plus GX and NTSC. Check `$work/replay/100.ppm
 
 ## Windows (Unverified)
 
-These are proposed instructions, not a tested Windows setup or support claim. On a Windows desktop, install [Git for Windows](https://git-scm.com/install/windows) and [Go 1.24 or newer](https://go.dev/doc/install), choosing installers appropriate for your machine. Reopen PowerShell after installation so updated `PATH` settings are visible.
+These are proposed instructions, not a tested Windows setup or support claim. On a Windows desktop, install [Git for Windows](https://git-scm.com/install/windows), [GitHub CLI](https://cli.github.com/) and [Go 1.24 or newer](https://go.dev/doc/install), choosing installers appropriate for your machine. Reopen PowerShell after installation so updated `PATH` settings are visible.
 
 In PowerShell, check the tools and the Go target:
 
 ```powershell
 git --version
+gh --version
 go version
 go env GOOS GOARCH CGO_ENABLED
 ```
 
 For native Windows use, `GOOS` should normally be `windows`; the architecture depends on the machine. The pinned [Ebitengine v2.9.8 README](https://github.com/hajimehoshi/ebiten/blob/v2.9.8/README.md#platforms) states that its Windows build does not require Cgo. M11 cross-compiled this project's Windows/amd64 CLI with `CGO_ENABLED=0` on Linux, but did not run it on Windows. Do not infer native build, test, graphics, or audio support from that cross-build alone.
 
-Clone and enter your fork in PowerShell, replacing `YOUR-USERNAME`:
+If you need a fork, follow the [GitHub CLI setup](../CONTRIBUTING.md#github-access) and skip this block. To clone an existing fork, replace `YOUR-USERNAME` with your account name.
 
 ```powershell
-git clone https://github.com/YOUR-USERNAME/mastersystem-design.git
+gh repo clone YOUR-USERNAME/mastersystem-design
 Set-Location mastersystem-design
 ```
 

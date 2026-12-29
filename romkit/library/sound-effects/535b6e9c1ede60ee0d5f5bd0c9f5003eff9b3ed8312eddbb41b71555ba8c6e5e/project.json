@@ -1,0 +1,100 @@
+{
+  "version": 2,
+  "effects": [
+    {
+      "name": "Space Failure",
+      "steps": [
+        {
+          "frames": 6,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 254,
+              "attenuation": 6
+            },
+            {
+              "channel": 1,
+              "value": 508,
+              "attenuation": 10
+            }
+          ]
+        },
+        {
+          "frames": 6,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 320,
+              "attenuation": 7
+            },
+            {
+              "channel": 1,
+              "value": 641,
+              "attenuation": 11
+            }
+          ]
+        },
+        {
+          "frames": 5,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 381,
+              "attenuation": 8
+            },
+            {
+              "channel": 1,
+              "value": 762,
+              "attenuation": 12
+            }
+          ]
+        },
+        {
+          "frames": 5,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 508,
+              "attenuation": 9
+            },
+            {
+              "channel": 1,
+              "value": 1017,
+              "attenuation": 12
+            },
+            {
+              "channel": 3,
+              "value": 6,
+              "attenuation": 11
+            }
+          ]
+        },
+        {
+          "frames": 3,
+          "updates": [
+            {
+              "channel": 3,
+              "value": 6,
+              "attenuation": 15
+            }
+          ]
+        },
+        {
+          "frames": 1,
+          "updates": [
+            {
+              "channel": 0,
+              "value": 508,
+              "attenuation": 15
+            },
+            {
+              "channel": 1,
+              "value": 1017,
+              "attenuation": 15
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
