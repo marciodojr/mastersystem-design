@@ -1,0 +1,143 @@
+* { box-sizing: border-box }
+:root {
+  color-scheme: dark;
+  --back: #121720;
+  --panel: #212b3a;
+  --control: #2a374b;
+  --line: #3c4d64;
+  --accent: #30607e;
+  --blue: #71bdf9;
+  --text: #e7eef4;
+  --muted: #a3b6c9;
+  --gold: #f5c95d;
+  --green: #8ddbab;
+  --red: #ffa794;
+  font: 16px/1.48 system-ui, sans-serif;
+  background: #0a0f17;
+  color: var(--text)
+}
+body { margin: 0; padding: 0 16px 20px }
+main, header { max-width: 1160px; margin: auto }
+header, nav, .identity, .review, .line, footer, .bar, .bottom, .actions { display: flex; gap: 10px; align-items: center }
+header { padding: 18px 0; border-bottom: 1px solid #293344; flex-wrap: wrap }
+.identity { font-weight: 700; font-size: 18px; margin-right: auto }
+.identity span:last-child, footer, .review { font-size: 14px; color: var(--muted); font-weight: 400 }
+.suns { display: inline-block; width: 19px; height: 19px; background: #ff6547; border-radius: 50%; margin-right: 8px }
+.suns::after { display: block; content: ''; background: #ffb447; width: 10px; height: 10px; margin: -3px 0 0 15px; border-radius: 50%; box-shadow: 0 0 0 2px #0a0f17 }
+a, .blue { color: var(--blue) }
+a { text-underline-offset: 4px }
+button, select, input, textarea { color: inherit; font: inherit }
+button, select { padding: 9px 14px; background: var(--control); border: 1px solid transparent; cursor: pointer; border-radius: 3px; font-weight: 550; line-height: 1.25 }
+button:hover, select:hover { background-color: var(--line) }
+button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px }
+.primary { background: var(--accent); border-color: #5388a7; color: white }
+.primary:hover { background: #407ba2 }
+button.active, [aria-current=step] { color: var(--blue); background: #1c3043 }
+header button, header select, .review button { font-size: 14px; padding: 7px 10px; border-color: #313e52; background: var(--back) }
+nav button { background: transparent; border-color: transparent }
+.review { padding: 12px 0; flex-wrap: wrap }
+.review b { color: var(--gold) }
+.review button, .push { margin-left: auto }
+#viewport { margin: auto; max-width: 100%; overflow: hidden; outline: 1px solid #334157 }
+#screen { background: var(--back); container-type: inline-size; transform-origin: top left; outline: none; overflow: auto; position: relative }
+footer { padding-top: 12px; justify-content: space-between; align-items: baseline }
+footer a { white-space: nowrap }
+h1, h2, h3, p, figure { margin: 0 }
+h1 { font-size: 32px; line-height: 1.14; letter-spacing: -0.035em }
+h2 { font-size: 22px; line-height: 1.25; letter-spacing: -.02em }
+p, small, .muted { color: var(--muted) }
+strong { color: var(--text) }
+small { font-size: 14px; display: block }
+.eyebrow { letter-spacing: .12em; text-transform: uppercase; font-weight: 700; font-size: 13px; color: var(--blue) }
+.stack { display: flex; flex-direction: column; gap: 16px }
+.actions { flex-wrap: wrap }
+.guide { height: 100%; display: grid; grid-template-columns: 1.18fr 1fr; align-items: center; gap: 4cqw; padding: 4.4cqw; background: radial-gradient(ellipse at 21% 34%, #1e2856, #0e1629 60%, #111a29) }
+.guide h1 { font-size: 5.1cqw; line-height: 1; font-weight: 840; letter-spacing: -.055em }
+.guide h1 span { display: block; color: #ff8767 }
+.guide p { font-size: 18px; color: #c2cee0 }
+.guide .eyebrow { color: #f7d073 }
+.guide img, .shot, .world img, .cover { image-rendering: pixelated }
+figure img { display: block; width: 100% }
+figcaption { color: var(--muted); font-size: 14px; margin-top: 12px }
+.download { padding-top: 18px; border-top: 1px solid var(--line); gap: 10px }
+.download select { width: 100%; font-weight: 450; padding: 11px }
+.download button { background: #ffcc67; color: #1c1623; padding: 12px }
+.download button:hover { background: #ffe09c }
+#package { font-family: monospace; font-size: 14px; color: var(--text) }
+.bar, .bottom { background: var(--panel); padding: 0 18px; min-height: 54px }
+.bottom { min-height: 36px; font-size: 14px; color: var(--muted) }
+.bar:empty { display: none }
+.window { height: 100%; display: flex; flex-direction: column }
+.inside { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 26px }
+.start { max-width: 905px; width: 100%; gap: 26px }
+.choices { display: grid; grid-template-columns: 1fr 1fr; gap: 16px }
+.choice { text-align: left; padding: 22px; background: var(--panel); line-height: 1.45; font-weight: 400; border: 1px solid var(--line) }
+.choice strong { display: block; margin-bottom: 6px; font-size: 20px }
+.choice span { display: block; color: var(--muted) }
+.feature { display: grid; grid-template-columns: 36% auto; align-items: center; gap: 26px; padding: 18px; background: var(--panel); border: 1px solid var(--line) }
+.feature .stack { align-items: start; gap: 11px; padding-right: 6px }
+.cover { display: block; width: 100% }
+.bar button { padding: 7px 13px; font-size: 15px }
+.bar .current { background: var(--accent); padding: 6px 10px }
+dialog { width: min(540px, 93vw); padding: 24px; border: 1px solid var(--line); color: var(--text); background: var(--panel); box-shadow: 0 24px 120px #0009 }
+dialog::backdrop { background: #060910b0 }
+dialog .actions { justify-content: flex-end; padding-top: 8px }
+.options { display: grid; gap: 5px }
+.options button { text-align: left; font-weight: 450; padding: 10px 14px }
+.options .active { border-color: var(--blue) }
+.alert { color: var(--red) }
+.success { color: var(--green) }
+.course { display: grid; grid-template-columns: 27% 1fr; width: 100%; height: 100%; gap: 16px }
+.rail, .detail { padding: 18px; background: var(--panel); min-height: 0; overflow: auto }
+.rail { display: flex; flex-direction: column; gap: 6px }
+.rail .eyebrow { margin: 6px 0 9px }
+.rail button { font-size: 16px; text-align: left; padding: 11px 10px; font-weight: 450 }
+.rail .active { background: var(--accent); color: white }
+.rail .utility { margin-top: auto; padding-top: 16px }
+.detail { display: grid; grid-template-rows: auto 1fr auto; gap: 14px }
+.detail figure { display: flex; align-items: center; justify-content: center; min-height: 0; background: #0d1219 }
+.detail figure img { max-width: 100%; max-height: 100%; width: auto; object-fit: contain }
+.detail p { margin-top: 6px }
+.playback { background: #080e19; text-align: center; gap: 16px; flex-direction: column }
+.playback img { min-height: 0; max-width: 100%; max-height: 100%; object-fit: contain }
+kbd, code { font: .94em ui-monospace, monospace; color: #f6da97 }
+kbd { border: 1px solid #52667e; background: var(--panel); padding: 2px 5px; border-radius: 3px }
+.coding { display: grid; grid-template-columns: 1fr 1.08fr; gap: 22px; width: 100%; align-items: center }
+.source { padding: 20px; background: #0b111d; border: 1px solid var(--line) }
+.source textarea { font: 19px/1.55 ui-monospace, monospace; resize: vertical; padding: 10px; width: 100%; background: #121d2a; border: 1px solid #466685; white-space: pre; color: #a2e3bf; tab-size: 2 }
+.route { display: flex; gap: 14px; align-items: center }
+.world { width: 28%; text-align: center; color: var(--text); font-size: 14px }
+.world img { width: 100%; display: block; margin-bottom: 4px }
+.missing img { opacity: .28; filter: grayscale(1) }
+.missing { color: var(--muted) }
+#result { min-height: 45px }
+.hide-gifs .animated { display: none }
+.still { display: none }
+.hide-gifs .still { display: block; max-width: 100%; max-height: 100%; object-fit: contain; image-rendering: pixelated }
+@container (max-width: 940px) {
+  .guide { padding: 3cqw; gap: 3cqw; font-size: 15px }
+  .guide .stack { gap: 10px }
+  .guide p { font-size: 16px }
+  .guide h1 { font-size: 44px }
+  .download { padding-top: 12px }
+  .stack { gap: 12px }
+  .start { gap: 18px }
+  .inside { padding: 16px }
+  .choice { padding: 15px }
+  .course { grid-template-columns: 212px 1fr; gap: 12px }
+  .rail, .detail { padding: 12px }
+  .rail button { font-size: 15px; padding: 9px }
+  .detail { font-size: 15px; gap: 10px }
+  .detail button, .coding button, .bar button { font-size: 14px; padding: 8px 10px }
+  .feature { grid-template-columns: 33% auto; gap: 18px }
+  .coding { gap: 16px; font-size: 15px }
+  .source { padding: 14px }
+  .source textarea { font-size: 17px }
+}
+@media(max-width: 640px) {
+  nav { order: 3; width: 100%; justify-content: space-between }
+  body { padding: 0 8px }
+  .review, footer { display: block }
+  .review b, footer a { display: block; margin-bottom: 4px }
+  .review button { margin-left: 6px }
+}

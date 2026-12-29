@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Escape the Red Suns · Desktop course review</title>
+<link rel="stylesheet" href="preview.css">
+</head>
+<body>
+<header>
+  <div class="identity"><span class="suns" aria-hidden="true"></span>SMS Engine <span>1.24</span></div>
+  <nav aria-label="Jump to a proposed step">
+    <button data-go="guide">Guide</button>
+    <button data-go="start">Startup</button>
+    <button data-go="course">Lessons</button>
+    <button data-go="code">Code</button>
+  </nav>
+  <select id="size" aria-label="Preview dimensions">
+    <option value="1160">1160 × 820</option>
+    <option value="848">848 × 620</option>
+  </select>
+  <button id="reset">Reset</button>
+</header>
+<main>
+  <div class="review"><b>Design preview</b><span>Simulated folders, downloads and builds. No files change.</span>
+    <button id="motion" aria-pressed="false">Hide GIFs</button></div>
+  <div id="viewport">
+    <section id="screen" aria-label="Workflow preview" tabindex="-1"></section>
+  </div>
+  <footer><span id="note" role="status"></span><a href="README.md">Read the proposal ↗</a></footer>
+</main>
+<dialog aria-labelledby="dialog-title"></dialog>
+<script src="preview.js"></script>
+</body>
+</html>
