@@ -12,7 +12,7 @@
 <div class="wrap row">
 <a class="brand" href="index.html"><span aria-hidden="true" class="mark"></span>SMS Engine</a>
 <nav aria-label="Main"><a href="index.html">Overview</a><a href="install.html">Install</a><a aria-current="page" href="tutorials.html">Tutorials</a></nav>
-<span class="badge">v1.24.0</span>
+<span class="badge">v1.25.0</span>
 </div>
 </header>
 <main>
@@ -34,7 +34,7 @@
 <article>
 <p class="kicker" id="step">Lesson 3 of 7</p>
 <div id="lesson"><h1 id="3-make-a-bridge-safe-to-cross">3. Make a bridge safe to cross</h1>
-<p><a href="tutorials.html">Course</a> · <a href="02-tiles.html">2. Tiles</a> · <a href="https://github.com/marciodojr/mastersystem-design/blob/d8ef8205e484e798f7c301480462500858cbf4c9fe69e49f99cb775a7bcc7158/docs/guides/smsengine-workspace.md#work-with-map-layers">Map controls</a> · <a href="#recover-the-finished-maps">Finished checkpoint</a></p>
+<p><a href="tutorials.html">Course</a> · <a href="02-tiles.html">2. Tiles</a> · <a href="https://github.com/marciodojr/mastersystem-design/blob/5320c4382822d18dfaeeb206431490b241831b9738f12d8c2373a681390f8de9/docs/guides/smsengine-workspace.md#work-with-map-layers">Map controls</a> · <a href="#recover-the-finished-maps">Finished checkpoint</a></p>
 <p>Two gold bridges span the water on Shoal. From the south bank they look identical. What happens if you leave one square of water solid under the planks? You can step onto the bridge, but you’ll stop halfway across.</p>
 <div class="table-scroll" tabindex="0"><table>
 <thead>
@@ -78,7 +78,7 @@
 </tbody>
 </table></div>
 <h2 id="open-a-working-copy">Open a working copy</h2>
-<p>Choose <strong>Open folder → Practice</strong>. Start with your saved tile sheets and <a href="02-tiles.html#make-the-poses-available-to-sprites">Crew allocated</a>. If you skipped Tiles, <a href="02-tiles.html#recover-the-finished-sheets">recover the finished sheets</a>.</p>
+<p>Choose <strong>Open folder → Open Practice</strong>. Start with your saved tile sheets and <a href="02-tiles.html#make-the-poses-available-to-sprites">Crew allocated</a>. If you skipped Tiles, <a href="02-tiles.html#recover-the-finished-sheets">recover the finished sheets</a>.</p>
 <p>Check <strong>Project tile sets</strong> for <strong>Ink samples</strong>, <strong>World</strong>, <strong>Crew</strong> and <strong>Terrain</strong>. If Terrain is missing, <a href="02-tiles.html#draw-terrain">draw that sheet</a> or recover the Tiles checkpoint before making the first room.</p>
 <p>In this lesson, <strong>Save</strong> means the disk in the top bar or <strong>Ctrl+S</strong>. Use Command for Ctrl on macOS. <strong>Save map</strong> is a different disk at the bottom.</p>
 <h2 id="make-the-first-room">Make the first room</h2>
@@ -261,7 +261,7 @@
 </li>
 </ol>
 <h2 id="reopen-and-test-one-bridge">Reopen and test one bridge</h2>
-<p>Save the whole project, then choose <strong>Open folder → Practice</strong> to reload it.</p>
+<p>Save the whole project, then choose <strong>Open folder → Open Practice</strong> to reload it.</p>
 <ol>
 <li>Cinder opens first. Click the <strong>Shoal</strong> and <strong>Shard</strong> cards, then the <strong>Shoal</strong> tab. In <strong>Env.</strong>, use <strong>Shift+M</strong>, <strong>Ctrl+A</strong> and <strong>Shift+M</strong> to check the 308 solid cells and return to the brush.</li>
 <li>Click the magnifying glass, <strong>Inspect</strong>. Start at (6,13) in the water and look for <strong>Solid</strong>. Move down column 7 from row 11 through 15, then repeat in column 24. All ten cells, including both approaches, must show <strong>None</strong>. If the values stop following the pointer, right-click the map to release a pin.</li>
@@ -341,30 +341,30 @@
 </tr>
 </tbody>
 </table></div>
-<p>The square checks terrain only. You can launch from anywhere during this exercise. The lights stay full and the flight is silent. If you get stuck, pause and choose <strong>Open folder → Practice</strong>. Inspect the destination in <strong>Env.</strong>, fix it and save. Choose <strong>Test maps</strong> again to see the repair. Rebuilding an old test keeps its old terrain.</p>
+<p>The square checks terrain only. You can launch from anywhere during this exercise. The lights stay full and the flight is silent. If you get stuck, pause and choose <strong>Open folder → Open Practice</strong>. Inspect the destination in <strong>Env.</strong>, fix it and save. Choose <strong>Test maps</strong> again to see the repair. Rebuilding an old test keeps its old terrain.</p>
 <p><strong>Watch the rocket enter the wormhole.</strong> The spiral stays visible beside the nose. <strong>Test maps</strong> makes a <strong>Flight</strong> sheet from your <strong>Rocket</strong> and <strong>Exhaust</strong> drawings. It turns the blue pad color into transparent <strong>Suit</strong> ink <strong>0</strong> and keeps the black window rim in ink <strong>1</strong>. Your parked rockets still use <strong>World</strong>. Only the playable copy gets the extra sheet.</p>
 <p><strong>How does the game know where to go?</strong> Each landing loads the next room’s artwork, both palettes and its <strong>Env.</strong> layer. At each step the game looks up the destination at <code>row × 32 + column</code>. The art can show planks while a single Solid flag still blocks your boots. Switching tabs in Map changes your view. The Go code chooses the order of the landings.</p>
 <h2 id="share-a-working-copy">Share a working copy</h2>
-<p>Palettes, Tile Sets and sounds can go into the <a href="https://github.com/marciodojr/mastersystem-design/blob/d8ef8205e484e798f7c301480462500858cbf4c9fe69e49f99cb775a7bcc7158/docs/guides/use-asset-library.md">shared library</a>. Rooms travel with their project. The three rockets reuse one group. Editing its tiles can affect all three planets, while changing one bridge’s Solid flag affects just its room.</p>
+<p>Palettes, Tile Sets and sounds can go into the <a href="https://github.com/marciodojr/mastersystem-design/blob/5320c4382822d18dfaeeb206431490b241831b9738f12d8c2373a681390f8de9/docs/guides/use-asset-library.md">shared library</a>. Rooms travel with their project. The three rockets reuse one group. Editing its tiles can affect all three planets, while changing one bridge’s Solid flag affects just its room.</p>
 <ol>
 <li>
 <p>Pause <strong>Map test</strong>. Choose <strong>Open folder → Save a project copy</strong>. Name it <strong>Bridge flight</strong>, choose a new destination and save. Open <strong>Bridge flight</strong> from <strong>Open folder</strong>.</p>
 </li>
 <li>
-<p>Check for three cards under <strong>Project maps</strong>, then choose <strong>Emulator → Build &amp; Play</strong>. You should see Earth. This copy contains the rooms, palettes, tiles and flight code. Return to <strong>Open folder → Practice</strong> for Lesson 4.</p>
+<p>Check for three cards under <strong>Project maps</strong>, then choose <strong>Emulator → Build &amp; Play</strong>. You should see Earth. This copy contains the rooms, palettes, tiles and flight code. Return to <strong>Open folder → Open Practice</strong> for Lesson 4.</p>
 </li>
 </ol>
 <h2 id="recover-the-finished-maps">Recover the finished maps</h2>
-<p>After <a href="tutorials.html#set-up-your-own-copies">setup</a>, choose <strong>Open folder → Recover a checkpoint → 3 · Maps → Open as new practice</strong>. Check for three map cards. Start at the <a href="#reopen-and-test-one-bridge">bridge check</a> or <a href="#fly-your-maps">fly the finished routes</a>.</p>
+<p>After <a href="tutorials.html#set-up-your-own-copies">setup</a>, choose <strong>Open folder → … → Recover a checkpoint → 3 · Maps → Open as new practice</strong>. Check for three map cards. Start at the <a href="#reopen-and-test-one-bridge">bridge check</a> or <a href="#fly-your-maps">fly the finished routes</a>.</p>
 <p>In <a href="04-sprites-and-animations.html">Lesson 4</a> you’ll center the astronaut’s boots on that white square. Keep <strong>Crew</strong> in <strong>Practice</strong> so you can build both walking directions from the original poses.</p>
-<p><a href="tutorials.html">Course</a> · <a href="02-tiles.html">2. Tiles</a> · <a href="https://github.com/marciodojr/mastersystem-design/blob/d8ef8205e484e798f7c301480462500858cbf4c9fe69e49f99cb775a7bcc7158/docs/rom-development/14-kit-tooling-and-asset-contracts.md#named-rooms">Room exports</a> · <a href="04-sprites-and-animations.html">4. Sprites and animations</a></p>
+<p><a href="tutorials.html">Course</a> · <a href="02-tiles.html">2. Tiles</a> · <a href="https://github.com/marciodojr/mastersystem-design/blob/5320c4382822d18dfaeeb206431490b241831b9738f12d8c2373a681390f8de9/docs/rom-development/14-kit-tooling-and-asset-contracts.md#named-rooms">Room exports</a> · <a href="04-sprites-and-animations.html">4. Sprites and animations</a></p>
 </div>
 <div class="links" id="paging"><a href="02-tiles.html">← 2 · Tiles</a><a class="button" href="04-sprites-and-animations.html">4 · Sprites and animations →</a></div>
 </article>
 </section>
 </main>
 <footer class="wrap row">
-<span>SMS Engine   /   v1.24.0</span><a href="#top">Back to top ↑</a>
+<span>SMS Engine   /   v1.25.0</span><a href="#top">Back to top ↑</a>
 </footer>
 <script>
   const course = document.querySelector('.syllabus')

@@ -12,7 +12,7 @@
 <div class="wrap row">
 <a class="brand" href="index.html"><span aria-hidden="true" class="mark"></span>SMS Engine</a>
 <nav aria-label="Main"><a href="index.html">Overview</a><a href="install.html">Install</a><a aria-current="page" href="tutorials.html">Tutorials</a></nav>
-<span class="badge">v1.24.0</span>
+<span class="badge">v1.25.0</span>
 </div>
 </header>
 <main>
@@ -34,14 +34,14 @@
 <article>
 <p class="kicker" id="step">Lesson 4 of 7</p>
 <div id="lesson"><h1 id="4-keep-the-astronauts-boots-planted">4. Keep the astronaut’s boots planted</h1>
-<p><a href="tutorials.html">Course</a> · <a href="03-maps.html">3. Maps</a> · <a href="https://github.com/marciodojr/mastersystem-design/blob/d8ef8205e484e798f7c301480462500858cbf4c9fe69e49f99cb775a7bcc7158/docs/guides/smsengine-workspace.md#create-sprites-and-entities">Sprite controls</a> · <a href="https://github.com/marciodojr/mastersystem-design/blob/d8ef8205e484e798f7c301480462500858cbf4c9fe69e49f99cb775a7bcc7158/docs/guides/animation-workspace.md">Animation controls</a> · <a href="#recover-the-finished-poses">Finished checkpoint</a></p>
+<p><a href="tutorials.html">Course</a> · <a href="03-maps.html">3. Maps</a> · <a href="https://github.com/marciodojr/mastersystem-design/blob/5320c4382822d18dfaeeb206431490b241831b9738f12d8c2373a681390f8de9/docs/guides/smsengine-workspace.md#create-sprites-and-entities">Sprite controls</a> · <a href="https://github.com/marciodojr/mastersystem-design/blob/5320c4382822d18dfaeeb206431490b241831b9738f12d8c2373a681390f8de9/docs/guides/animation-workspace.md">Animation controls</a> · <a href="#recover-the-finished-poses">Finished checkpoint</a></p>
 <p>Picture the white square you steered across Shoal in <a href="03-maps.html#fly-your-maps">Lesson 3</a>. The astronaut is twice as wide. If you put his left boot where the square starts, his whole body will lean to one side. How can he turn around without jumping sideways?</p>
 <p><img alt="Four astronaut strides face right and left above two aliens, a ration pack and a cylinder. Each gold box marks the same size contact cell." loading="lazy" src="images/04-sprites-and-animations/crew.svg"/></p>
 <p><em>The gold dot marks the origin. The square stays put as the boots spread apart. The alien and both supplies fit in one square each.</em></p>
 <p>A <strong>sprite</strong> is a drawing you can move independently of the map. In SMS Engine you arrange 8 × 8 tile <strong>parts</strong> to make a still <strong>pose</strong>. The astronaut takes four parts. Each alien pose takes one. An <strong>animation</strong> is a list of frames. Each frame points to a pose and says how long to show it. The same pose can appear in several frames without copying its pixels.</p>
 <p>You’ll make eight poses, two walks and a patrol. Keep the ration pack and oxygen cylinder still. You’ll give them pickup behavior in Lesson 5.</p>
 <h2 id="open-a-copy-of-your-maps">Open a copy of your maps</h2>
-<p>Choose <strong>Open folder → Practice</strong> and look for all three rooms and the Crew groups from Tiles. The white square belonged to your Map test. Leave that copy alone. If you need the saved artwork and maps, <a href="03-maps.html#recover-the-finished-maps">recover Lesson 3</a>.</p>
+<p>Choose <strong>Open folder → Open Practice</strong> and look for all three rooms and the Crew groups from Tiles. The white square belonged to your Map test. Leave that copy alone. If you need the saved artwork and maps, <a href="03-maps.html#recover-the-finished-maps">recover Lesson 3</a>.</p>
 <p>Throughout this lesson, <strong>Save</strong> means the disk at the top of the window or <strong>Ctrl+S</strong>. Use Command for Ctrl on macOS. The <strong>Save sprite</strong> disk at the bottom saves one pose. Use the top disk to include the animations and shared artwork.</p>
 <h2 id="make-the-first-pose">Make the first pose</h2>
 <ol>
@@ -233,7 +233,7 @@
 <p><em>Patrol now takes twice as long as Walk. A pending number stays in the field until you press Enter.</em></p>
 <p>For <strong>Walk left</strong>, scroll the bottom list to the last two cards. Click <strong>Stride left A</strong>, Shift-click <strong>Stride left B</strong>, click <strong>+</strong> and rename the new animation. Leave both durations at 8. Press <strong>Space</strong> and check that the cyan visor stays on the left through both poses. Pause and save the whole project.</p>
 <h2 id="reopen-and-inspect-the-loops">Reopen and inspect the loops</h2>
-<p>Choose <strong>Open folder → Practice</strong> to reopen your saved project, then <strong>Sprites → Animations</strong>.</p>
+<p>Choose <strong>Open folder → Open Practice</strong> to reopen your saved project, then <strong>Sprites → Animations</strong>.</p>
 <ol>
 <li>In the right-hand <strong>Animations</strong> list, open <strong>Walk</strong>, <strong>Patrol</strong> and <strong>Walk left</strong> in turn. Expand <strong>Ungrouped</strong> if necessary. For each one, press <strong>Home</strong>, then <strong>Right</strong>. Check the names and holds against the table. Pressing Right here advances the timeline even if the astronaut faces left.</li>
 <li>In the bottom browser, find <strong>Ration</strong> and <strong>Cylinder</strong>. They should still be separate one-part sprites. Neither belongs in a walking loop.</li>
@@ -285,24 +285,24 @@
 <p><em>Watch the orange pack during the downward step. It stays on the right until the astronaut turns right. The replay is slowed so you can follow the turn.</em></p>
 <p>The game remembers which way you last walked horizontally. Each eight-pixel step switches the stride. Stopping selects pose A again. The game draws the four parts around the boots, switching pairs when you turn. Your preview advances by ticks while the walking code advances by distance.</p>
 <h2 id="share-a-copy-and-try-a-change">Share a copy and try a change</h2>
-<p>Poses share tile art, and animation frames share poses. Editing a source tile can change every pose that uses it. To adjust just one appearance, edit the frame’s duration or offset. The <a href="https://github.com/marciodojr/mastersystem-design/blob/d8ef8205e484e798f7c301480462500858cbf4c9fe69e49f99cb775a7bcc7158/docs/guides/use-asset-library.md">shared library</a> publishes palettes, Tile Sets and sounds. Sprites and animations travel with the project.</p>
+<p>Poses share tile art, and animation frames share poses. Editing a source tile can change every pose that uses it. To adjust just one appearance, edit the frame’s duration or offset. The <a href="https://github.com/marciodojr/mastersystem-design/blob/5320c4382822d18dfaeeb206431490b241831b9738f12d8c2373a681390f8de9/docs/guides/use-asset-library.md">shared library</a> publishes palettes, Tile Sets and sounds. Sprites and animations travel with the project.</p>
 <ol>
 <li>Save <strong>Practice</strong>, choose <strong>Open folder → Save a project copy</strong> and name it <strong>Walk timing</strong>. Choose <strong>Open folder → Recent projects → Walk timing</strong>. It includes the tile art, maps, poses and timelines.</li>
 <li>In the copy, open <strong>Walk left</strong>. Select only its second block. Change <strong>Frame → Duration</strong> from 8 to <strong>12</strong>. Confirm with Enter and save. Can you predict the length before looking at the header?</li>
-<li>Check for <strong>20 ticks</strong>. <strong>Walk</strong> should still take 16. Press <strong>Ctrl+Z</strong> once and save again to restore the eight-tick hold. Switch back to <strong>Open folder → Practice</strong> for the next lesson.</li>
+<li>Check for <strong>20 ticks</strong>. <strong>Walk</strong> should still take 16. Press <strong>Ctrl+Z</strong> once and save again to restore the eight-tick hold. Switch back to <strong>Open folder → Open Practice</strong> for the next lesson.</li>
 </ol>
 <details class="recording"><summary>recording</summary><img alt="Save the project as Walk timing, keep the original open, then reopen the copy from Recent projects." height="892" loading="lazy" src="images/04-sprites-and-animations/share-project.gif" width="1160"/></details>
 <h2 id="recover-the-finished-poses">Recover the finished poses</h2>
-<p>After <a href="tutorials.html#set-up-your-own-copies">setup</a>, choose <strong>Open folder → Recover a checkpoint → 4 · Sprites and animations → Open as new practice</strong>. Look for eight poses and <a href="#reopen-and-inspect-the-loops">inspect all three loops</a>.</p>
+<p>After <a href="tutorials.html#set-up-your-own-copies">setup</a>, choose <strong>Open folder → … → Recover a checkpoint → 4 · Sprites and animations → Open as new practice</strong>. Look for eight poses and <a href="#reopen-and-inspect-the-loops">inspect all three loops</a>.</p>
 <p>In <a href="05-entities.html">Lesson 5</a> you’ll use <strong>Walk</strong> for the astronaut, <strong>Ration</strong> for food and <strong>Cylinder</strong> for oxygen. Keep all three maps free of placements until then.</p>
-<p><a href="tutorials.html">Course</a> · <a href="03-maps.html">3. Maps</a> · <a href="https://github.com/marciodojr/mastersystem-design/blob/d8ef8205e484e798f7c301480462500858cbf4c9fe69e49f99cb775a7bcc7158/docs/guides/animation-workspace.md">Composing animations</a> · <a href="05-entities.html">5. Entities</a></p>
+<p><a href="tutorials.html">Course</a> · <a href="03-maps.html">3. Maps</a> · <a href="https://github.com/marciodojr/mastersystem-design/blob/5320c4382822d18dfaeeb206431490b241831b9738f12d8c2373a681390f8de9/docs/guides/animation-workspace.md">Composing animations</a> · <a href="05-entities.html">5. Entities</a></p>
 </div>
 <div class="links" id="paging"><a href="03-maps.html">← 3 · Maps</a><a class="button" href="05-entities.html">5 · Entities →</a></div>
 </article>
 </section>
 </main>
 <footer class="wrap row">
-<span>SMS Engine   /   v1.24.0</span><a href="#top">Back to top ↑</a>
+<span>SMS Engine   /   v1.25.0</span><a href="#top">Back to top ↑</a>
 </footer>
 <script>
   const course = document.querySelector('.syllabus')
