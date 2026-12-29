@@ -1,5 +1,7 @@
 # 5. Bring both supplies back to the rocket
 
+> **Release preview.** This lesson uses proposed SMS Engine controls. [See what comes with the app](README.md#set-up-your-own-copies).
+
 [Course](README.md) · [4. Sprites and animations](04-sprites-and-animations.md) · [Entity controls](../smsengine-workspace.md#edit-entity-definitions) · [Play from the checkpoint](#recover-the-finished-entities)
 
 The astronaut can walk straight past a picture of a cylinder. How do you make him pick it up? Watch the blue cylinder on the right, then look at the two outlines beside the countdown lights.
@@ -18,14 +20,7 @@ You already drew the cylinder in [Tiles](02-tiles.md) and named its sprite in [S
 
 ## Start from the saved poses
 
-Use the [course terminal](README.md#set-up-your-own-copies) at the repository root. Save and close the **poses** project from Lesson 4. If you need that folder, [recover the finished poses](04-sprites-and-animations.md#recover-the-finished-poses) first. Keep the copy where you experimented with a longer frame separate.
-
-```sh
-entities=$(mktemp -d "$course/entities.XXXXXX")
-cp -R "$poses/cmd" "$poses/smsengine.json" "$entities/"
-echo "$entities"
-"$course/smsengine" project open --library-dir "$course/library" "$entities"
-```
+Choose **Open folder → Practice**. Look for three maps, eight sprites and three animations. If anything is missing, [recover Lesson 4](04-sprites-and-animations.md#recover-the-finished-poses).
 
 Open **Entities** at the top of the window. Look for **Create your first entity** and an empty **Project entities** browser. If you see the astronaut already, check that you opened your Lesson 4 copy.
 
@@ -100,13 +95,9 @@ Switch to **Map** at the top, open **Cinder** from **Project maps** and choose *
 ## Move one ration and prove it
 
 1. Return to **Map → Cinder → Entities**. **Right-click** the ration at **(8, 9)**. Under **Selected instance**, check its ID and location. Press **M** for **Move** and left-click **(10, 9)**.
-2. Press **Ctrl+S**, close the editor and reopen the same folder.
+2. Press **Ctrl+S**, then choose **Open folder → Practice** to reload the saved move.
 
-   ```sh
-   "$course/smsengine" project open --library-dir "$course/library" "$entities"
-   ```
-
-3. Check **Entities → Food → Used in maps**. Only Cinder should have changed. The ID can still read `pickup-9-8`. Use **X** and **Y** for the current position. Close the editor.
+3. Check **Entities → Food → Used in maps**. Only Cinder should have changed. The ID can still read `pickup-9-8`. Use **X** and **Y** for the current position.
 
 ![A right click selects Food, M starts a move and a left click places the same instance at column 10 on row 9. Ctrl+S saves the change.](images/05-entities/move.gif)
 
@@ -114,20 +105,14 @@ Switch to **Map** at the top, open **Cinder** from **Project maps** and choose *
 
 ### Make a playable copy
 
-The practice folder still runs the color test. Run these commands to give a **new copy** the [flight scenes](../../../romkit/examples/redsuns/maps/cmd/flight.go), [actor reader](../../../romkit/examples/redsuns/maps/cmd/crew.go) and [escape rules](../../../romkit/examples/redsuns/maps/cmd/game.go). The command reads your saved map and sprite data. It leaves your lesson folder intact.
+With **Practice** open, save the whole project. Choose **Emulator → Red Suns → Test entities**. Check for three rooms and nine placements, then choose **Create and open**. The new **Entity test** pairs your saved maps and actors with the included game rules. It stays silent until we build a sound test in Lesson 6.
 
-```sh
-flight=$(mktemp -d "$course/escape.XXXXXX")
-go run ./romkit/examples/redsuns/maps -entities "$entities/smsengine.json" "$flight/play"
-"$course/smsengine" project open --library-dir "$course/library" "$flight/play"
-```
-
-If you get a white square, you ran the Lesson 3 probe. Include **-entities** and use a fresh folder. If the command reports a pose or frame error, check [Lesson 4’s animation settings](04-sprites-and-animations.md) and restore the original offsets and holds. Keep the order **Walk**, **Patrol**, **Walk left**.
+**White square at the hatch?** You opened a Map test. Return to **Practice** and choose **Test entities**. If a pose or duration fails validation, check [the animation settings](04-sprites-and-animations.md#reopen-and-inspect-the-loops), save the repair and try again.
 
 1. Open **Emulator** and click **Build & Play** (the triangle with a vertical bar). Press **Z** for **Button 1** at **START** and release it. The ship leaves Earth and enters the wormhole.
 2. On Cinder, tap **Z** again at the hatch. The empty outlines blink. **GET BOTH** stays on screen.
 3. Walk **right 4** cells and **up 5** to the old spot. Both slots should still be empty. Walk **right 2** more. Now the red ration fills the left slot and the message changes to **GET AIR**.
-4. Close the playable copy. Reopen **entities** with the command above the move recording. In **Map → Entities**, right-click Food at **(10, 9)**, press **M** and click **(8, 9)**. Save and close. Repeat all three commands under **Make a playable copy**. This time the first four steps right and five up collect the ration.
+4. Pause and choose **Open folder → Practice**. In **Map → Entities**, right-click Food at **(10, 9)**, press **M** and click **(8, 9)**. Save, choose **Test entities → Create and open** again and rebuild. The first stop should give you the ration. Check the [left turn](04-sprites-and-animations.md#try-the-controls-on-cinder) on the way back.
 
 ![Emulator and Build & Play open the Earth scene. Button 1 or Z sends the ship into the wormhole. On Cinder the same button flashes the two empty cargo outlines.](images/05-entities/build.gif)
 
@@ -165,18 +150,18 @@ Launch from Shard to see both suns erupt. The rocket comes through the wormhole 
 
 ## Follow the cylinder through the game
 
-You can play without editing Go. To see how the project data reaches the screen, open the three files in **play/cmd**.
+Compare the cylinder in **Map → Entities** with its definition in **Entities → Oxygen**. Here’s what happens between the two clicks and a pickup.
 
-1. **Find the instance.** In [crew.go](../../../romkit/examples/redsuns/maps/cmd/crew.go), `loadCrew` reads the three placement records for the current room. On Cinder, `Room1Entities` gives Oxygen the cell **9 × 32 + 25 = 313**. Its definition number points into **Crew**, the exported [actor library](../../rom-development/20-go-rom-contract.md#actor-library-asset).
-2. **Read the effect.** In `place`, the graphic tells the game which pattern to draw. The effect byte at `record+1` identifies **Coin** (2). This game calls that effect `oxygen` and stores the position in `airCell`. **Score** (1) follows the same path to `foodCell`. The [copy command](../../../romkit/examples/redsuns/maps/crew.go) checks for one unit of each and the 8 × 8 boxes. The cartridge can then keep one yes-or-no flag per supply.
-3. **Fill the hold.** In [game.go](../../../romkit/examples/redsuns/maps/cmd/game.go), `walk` checks the destination’s **Solid** flag through `blocked` in [flight.go](../../../romkit/examples/redsuns/maps/cmd/flight.go). When the boots finish a step on cell 313, `collect` sets `air` and moves the cylinder sprite to **(19, 2)** on the display. The flag prevents a second collection. `objective` selects **GET FOOD**, **TO HATCH** or **1 LAUNCH**, depending on the other flag and your position.
-4. **Keep the next room independent.** After a successful launch, `main` calls `visit` for the next planet. Each `land` clears both cargo flags, loads that room’s own three placements and resets the patrols. Retrying calls `land` again for the same planet.
+1. **Find the instance.** On Cinder, Oxygen sits at column 25, row 9. In a room 32 cells wide, that is cell **9 × 32 + 25 = 313**. Its definition tells the game which picture and reward to use.
+2. **Read the effect.** This game treats **Coin 1** as oxygen and **Score 1** as food. **Test entities** checks for one of each and for 8 × 8 contact boxes.
+3. **Fill the hold.** When the boots reach cell 313, the game marks oxygen as collected and moves the cylinder sprite to **(19, 2)** on the display. Standing still cannot collect it again. The next prompt depends on the other supply and your distance from the hatch.
+4. **Start fresh.** A successful launch loads the next room’s three placements and clears both slots. A retry resets the same planet.
 
 Want to see what changes in the cartridge when you move Food? [Trace the two-cell move through the game code](from-editor-to-go.md#follow-the-bytes-into-the-game).
 
 ### Why there’s no alien card
 
-The editor offers **Player** and **Pickup**. The game draws each alien from the two poses in **Patrol** and moves it in code. In **crew.go**, `drawActors` changes the alien pose every 16 frames and picks **Walk left** after a leftward step. In **game.go**, `startPatrols` sets these endpoints. `patrol` advances one pixel every other frame and reverses at each end.
+The editor offers **Player** and **Pickup**. The game draws each alien from the two poses in **Patrol**, changing poses every 16 frames. The patrol moves one pixel every other frame and reverses at each endpoint below.
 
 | Planet | First alien | Second alien |
 |---|---|---|
@@ -188,32 +173,18 @@ The `attempt` loop checks `contact` every frame, so walking through an alien hea
 
 ## Share a copy and move a wall
 
-The shared library can publish palettes, Tile Sets and sounds. Definitions travel with their placements, sprite parts and animations in the project. Send a copy of **smsengine.json** and **cmd/** together. You can omit **build/** and the private library.
+A definition travels with its placements, sprite parts and animations. Try sending someone a harder route without changing your own maps.
 
-1. Close the playable project. Make a separate copy of the restored game.
-
-   ```sh
-   share=$(mktemp -d "$course/crew-share.XXXXXX")
-   cp -R "$flight/play/cmd" "$flight/play/smsengine.json" "$share/"
-   "$course/smsengine" project open --library-dir "$course/library" "$share"
-   ```
+1. Pause the restored **Entity test**. Choose **Open folder → Save a project copy**, call it **Detour** and open that copy. Check that Food is back at **(8, 9)**.
 
 2. In **Map → Cinder → Env.**, select **Solid**. Choose **Erase** and left-click **(15, 10)**. Choose **Paint** and left-click **(17, 9)**. You moved one cell of the collision wall next to the patrol. The drawing stays put. Check the red hatching and save.
 3. Choose **Emulator → Build & Play**. Repeat the trip to the ration and hold **Right**. The boots stop at **(16, 9)**. The alien keeps crossing column 18. To get around the new wall, step down one cell. When the alien clears row 10, go right three cells to column 19, up one and right six to oxygen. If you permanently change the path, update the visible tiles and keep the patrol lane clear.
-4. In **Env.**, erase **(17, 9)** and paint **(15, 10)** again. Save and rebuild. The straight path to oxygen works again. The original **entities** folder and **flight/play** copy never changed.
+4. In **Env.**, erase **(17, 9)** and paint **(15, 10)** again. Save and rebuild. The straight path to oxygen works again. Your **Practice** and **Entity test** projects never changed. Return to **Open folder → Practice**.
 
 ## Recover the finished entities
 
-After [setup](README.md#set-up-your-own-copies), use this checkpoint to inspect the definitions or start the next lesson. It includes the restored ration and original wall.
+After [setup](README.md#set-up-your-own-copies), choose **Open folder → Recover a checkpoint → 5 · Entities → Open as new practice**. This restores the ration to (8, 9) and the original wall.
 
-```sh
-entities=$(mktemp -d "$course/entities.XXXXXX")
-cp -R romkit/examples/redsuns/starter/cmd "$entities/"
-cp romkit/examples/redsuns/checkpoints/05-entities.json "$entities/smsengine.json"
-echo "$entities"
-"$course/smsengine" project open --library-dir "$course/library" "$entities"
-```
-
-Check for **three cards** and **three placements per card**. To play, close the window and [make a playable copy](#make-a-playable-copy). Keep **entities** for Lesson 6, where the ration, oxygen, last light, alien contact and launch each get their own sound.
+Check for **three cards** and **three placements per card**. [Make a playable copy](#make-a-playable-copy) to test them. Continue from **Practice** in Lesson 6 to give the supplies, last light, alien contact and launch their own sounds.
 
 [Course](README.md) · [4. Sprites and animations](04-sprites-and-animations.md) · [Map controls](../smsengine-workspace.md#work-with-map-layers) · [6. Sounds](06-sounds.md)

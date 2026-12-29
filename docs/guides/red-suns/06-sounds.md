@@ -1,5 +1,7 @@
 # 6. Hear the last light
 
+> **Release preview.** This lesson uses proposed SMS Engine controls. [See what comes with the app](README.md#set-up-your-own-copies).
+
 [Course](README.md) · [5. Entities](05-entities.md) · [Sound controls](../smssound.md) · [Play from the checkpoint](#recover-the-finished-sounds)
 
 You’re back at the hatch. Both cargo slots are full. Can you tell when you have five seconds left without looking at the lights?
@@ -12,14 +14,7 @@ You’re back at the hatch. Both cargo slots are full. Can you tell when you hav
 
 ## Start from the saved entities
 
-Use the [course terminal](README.md#set-up-your-own-copies) at the repository root. Save and close the **entities** project. If you skipped Lesson 5, [recover its checkpoint](05-entities.md#recover-the-finished-entities) first. Use the practice project with the three entity cards and nine placements. Leave the playable **flight/play** folder alone.
-
-```sh
-sounds=$(mktemp -d "$course/sounds.XXXXXX")
-cp -R "$entities/cmd" "$entities/smsengine.json" "$sounds/"
-echo "$sounds"
-"$course/smsengine" project open --library-dir "$course/library" "$sounds"
-```
+Choose **Open folder → Practice**. Check for three actor cards and nine placements. If you skipped Lesson 5, [recover its checkpoint](05-entities.md#recover-the-finished-entities). Keep the silent **Entity test** for comparison.
 
 Choose **Sound → Editor**. Look for **Effect 1** at the bottom and one blue block on **Tone 1**. Press **Space** once at a comfortable listening volume. The starter tone lasts about half a second. If you see several named effects, check the path you opened.
 
@@ -129,11 +124,7 @@ Create `Launch`. Set **Frames** to **10** once. Each following **Add step** keep
 | 3 | 10 | 400 / 5 | White 16 / 7 |
 | 4 | 10 | 260 / 10 | White 16 / 12 |
 
-Save, close and reopen the project.
-
-```sh
-"$course/smsengine" project open --library-dir "$course/library" "$sounds"
-```
+Save the project and choose **Open folder → Practice** to reopen it.
 
 1. In **Sound → Editor**, select each card and press **Space**. Check the totals in order. Warning has **26** frames, Ration **9**, Oxygen **24**, Contact **14** and Launch **40**.
 2. On **Launch**, click the first blue block. Hover over the toolbar icons to find **Play selected step**. Click it to hear just ten frames of rumble.
@@ -155,15 +146,11 @@ Save, close and reopen the project.
 
 ### Check an independent import
 
-Close the window and open the **imports** project from [setup](README.md#set-up-your-own-copies) with the same library.
-
-```sh
-"$course/smsengine" project open --library-dir "$course/library" "$course/imports"
-```
+Save and choose **Open folder → Imports**. Select **Course library**, the same one you published to in Practice.
 
 1. Open **Sound → Library → Browse**. Type `warn` into **Search library**. Choose your publication, click **Preview** and listen for the gap.
 2. Click **Import and edit**. The editor opens a new local card in **PSG Timeline**. If a local Warning already exists, the new card gets a suffix such as **Warning 2**. Existing game bindings still point to their original effects.
-3. Change the imported first step to **12** frames and save. Its total should now be **28**. Revisit the publication in **Browse** and check for **26**. Close the window. The **sounds** project still has the original ten-frame pulse.
+3. Change the imported first step to **12** frames and save. Its total should now be **28**. Revisit the publication in **Browse** and check for **26**. Return to **Open folder → Practice**. The first pulse of Warning still lasts ten frames.
 
 ![Typing warn finds Warning in the second project. Preview auditions the shared effect and Import and edit opens a separate card beside Effect 1.](images/06-sounds/import.gif)
 
@@ -171,19 +158,13 @@ Close the window and open the **imports** project from [setup](README.md#set-up-
 
 ## Connect the sounds to the game
 
-Saving the five effects gives you editable data. The practice project still runs its color test. Use **-sounds** to create a fresh project with all three maps, the Lesson 5 rules and the five sound bindings.
+In **Practice**, save all five effects. Choose **Emulator → Red Suns → Test sounds**. Check the five names against the table below and choose **Create and open**. The new **Sound test** includes your three maps, actors, game rules and sound bindings.
 
-```sh
-journey=$(mktemp -d "$course/journey.XXXXXX")
-go run ./romkit/examples/redsuns/maps -sounds "$sounds/smsengine.json" "$journey/play"
-"$course/smsengine" project open --library-dir "$course/library" "$journey/play"
-```
-
-If the command names a missing effect, reopen **sounds** and compare the card names with the table below. Check spelling, capitalization and **Loop preview**. Save, close and run the three commands again. The order of the cards doesn’t matter.
+If the preview flags an effect, go back to **Sound → Editor** in **Practice**. Check spelling, capitalization and **Loop preview**. Save and choose **Test sounds** again. Card order doesn’t matter.
 
 ### From a card to a game event
 
-The [copy command](../../../romkit/examples/redsuns/maps/sound.go) adds five **psg** assets and a matching **effects** table in **play/smsengine.json**. Each row maps a Go identifier to a saved card. For example, `"Warning": "Warning"` tells the builder which steps to export for `sms.StartEffect(Warning)`. The builder writes the files under **play/build/assets/**.
+Each event in the game needs a sound. **Test sounds** pairs each name below with its card, and **Build & Play** converts the steps into sound data. You can change the notes without changing the event that plays them.
 
 | Saved card and Go identifier | File | When to listen |
 |---|---|---|
@@ -193,9 +174,9 @@ The [copy command](../../../romkit/examples/redsuns/maps/sound.go) adds five **p
 | Contact | `contact.psg` | An alien touches the boots and **CAUGHT** appears. |
 | Launch | `launch.psg` | The rocket lifts off after a successful escape. |
 
-In [game.go](../../../romkit/examples/redsuns/maps/cmd/game.go), `collect` checks an empty cargo slot before starting its sound. `attempt` calls `lightSound` when the lamp count drops. The separate blink code only redraws the light. A fresh press at a loaded hatch starts [one escape](../../../romkit/examples/redsuns/maps/cmd/flight.go), even if you hold the button.
+A pickup starts its effect only if its cargo slot is empty. Warning starts when the light count drops to one. The blink just redraws the light. A fresh press at a loaded hatch starts a single launch, even if you hold the button.
 
-In [sound.go](../../../romkit/examples/redsuns/maps/cmd/sound.go), `nextFrame` waits for the next video frame and calls `sms.StepEffect()`. This keeps the sound advancing while you wait for a retry and while the ship climbs. A new cue replaces the previous one. If you launch immediately on the last light, the roar can cut the warning short.
+The sound advances once per video frame, even when the game is waiting for a retry. A new cue replaces the previous one. Launch immediately on the last light and the roar can cut the warning short.
 
 ## Test the escape by ear
 
@@ -215,7 +196,7 @@ Walk **right 4** cells and **up 5**. Listen for the crunch and check for **GET A
 2. Hold **Z** through liftoff, then release. Listen for one rising roar that stops before Shoal. Take the [other two routes](05-entities.md#cross-the-other-two-planets) to reach **HOME**.
 3. Press and release **Z** to begin again. On Cinder, walk into column 18 and wait in the patrol lane. Listen for the thud at **CAUGHT**. Tap **Z** to retry. Wait at the hatch through the final warning this time. You should see **TOO LATE** with no second alarm.
 
-For another experiment, change the last **Launch** step from **10** to **20** frames in the playable copy. Save and rebuild. The soft tail should last longer while the rocket follows the same path. Restore **10** and rebuild. To share the finished game, copy **play/smsengine.json** and **play/cmd/** together. The private library and **build/** folder can stay behind.
+**Try a change.** In **Sound test**, change the last **Launch** step from **10** to **20** frames. Save and rebuild. The soft tail should last longer over the same flight. Restore **10** and rebuild. To share this version, choose **Open folder → Save a project copy**. Then switch to **Open folder → Practice** for Lesson 7.
 
 ## Follow your edits into the game
 
@@ -223,16 +204,8 @@ Continue to [Lesson 7 · Write the route home in Go](from-editor-to-go.md). Try 
 
 ## Recover the finished sounds
 
-After [setup](README.md#set-up-your-own-copies), use the [Sounds checkpoint](../../../romkit/examples/redsuns/checkpoints/06-sounds.json) to open the five effects. It includes the maps and entities. Library publications live separately.
+After [setup](README.md#set-up-your-own-copies), choose **Open folder → Recover a checkpoint → 6 · Sounds → Open as new practice**. This copy includes the maps, crew and five effects. Your library publications stay separate.
 
-```sh
-sounds=$(mktemp -d "$course/sounds.XXXXXX")
-cp -R romkit/examples/redsuns/starter/cmd "$sounds/"
-cp romkit/examples/redsuns/checkpoints/06-sounds.json "$sounds/smsengine.json"
-echo "$sounds"
-"$course/smsengine" project open --library-dir "$course/library" "$sounds"
-```
-
-Check the five cards in **Sound → Editor**. Close the window and [connect the sounds to the game](#connect-the-sounds-to-the-game). You can also [play directly from the checkpoint](../../../romkit/examples/redsuns/README.md#escape-all-three-planets) without the earlier lesson folders.
+Check the five cards in **Sound → Editor**. [Connect the sounds to the game](#connect-the-sounds-to-the-game) to hear them or go straight to [Lesson 7](from-editor-to-go.md).
 
 [Course](README.md) · [5. Entities](05-entities.md) · [Game design](../../games/red-suns/game-design.md) · [Full course replay](../../roadmaps/v1.24.0.md#161-follow-the-course-and-fly-home)

@@ -1,15 +1,25 @@
 """Check the generated course against the original Markdown and media."""
 from filecmp import cmp
+from zipfile import ZipFile
 
 from bs4 import BeautifulSoup
 
-from build import GUIDE, MARKDOWN, OUTPUT, page_name
+from build import ARCHIVE, GAME, GUIDE, MARKDOWN, OUTPUT, ROOT, page_name
 
 
 def check_lesson(source):
     path = OUTPUT / page_name(source.name)
     lesson = BeautifulSoup(path.read_text(encoding="utf-8"), "html.parser").select_one("#lesson")
     original = BeautifulSoup(MARKDOWN.render(source.read_text(encoding="utf-8")), "html.parser")
+
+    if lesson.select("code.language-sh, code.language-bash, code.language-powershell"):
+        raise ValueError(f"{source.name}: keep shell instructions in the contributor example")
+    for a in lesson.select("a[href]"):
+        if a["href"].endswith((".json", ".zip", ".go", ".sms")):
+            if source.name != "README.md" or a["href"] != ARCHIVE:
+                raise ValueError(f"{source.name}: unexpected course dependency {a['href']}")
+    if source.name == "README.md" and not lesson.find("a", href=ARCHIVE):
+        raise ValueError("Play first is missing the complete project download")
 
     # Ignore the website's playback controls when comparing the reader's text.
     for summary in lesson.select(".recording summary"):
@@ -27,6 +37,15 @@ def check_lesson(source):
 
 
 if __name__ == "__main__":
+    expected = {"complete-game/smsengine.json": GAME / "smsengine.json",
+                "complete-game/LICENSE": ROOT / "LICENSE"}
+    expected.update({f"complete-game/cmd/{p.name}": p for p in (GAME / "cmd").glob("*.go")})
+    with ZipFile(OUTPUT / ARCHIVE) as archive:
+        if sorted(archive.namelist()) != sorted(expected):
+            raise ValueError("Play first must include exactly the complete game and license")
+        for name, path in expected.items():
+            if archive.read(name) != path.read_bytes():
+                raise ValueError(f"Project file changed in archive: {name}")
     for source in GUIDE.glob("*.md"):
         check_lesson(source)
     for folder in ("images", "audio"):

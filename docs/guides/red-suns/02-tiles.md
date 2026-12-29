@@ -1,5 +1,7 @@
 # 2. Build a rocket from nine tiles
 
+> **Release preview.** This lesson uses proposed SMS Engine controls. [See what comes with the app](README.md#set-up-your-own-copies).
+
 [Course](README.md) · [1. Palettes](01-palettes.md) · [All tile grids and groups](02-tile-grids.md) · [Terrain](#draw-terrain) · [Finished checkpoint](#recover-the-finished-sheets)
 
 The orange nose of the rocket fits in a single tile. The window sits in the square below it, and both fins stretch across the joins. Draw the nine squares together and you can place the whole rocket on each planet with one click.
@@ -18,12 +20,7 @@ A **tile** is an 8 × 8 square of pixels. Each pixel stores one of the 16 ink nu
 
 ## Start with the game colors
 
-Use the [course folders](README.md#set-up-your-own-copies) and terminal from Lesson 1. Start with **practice** saved with Dusk in game slot 0 and Suit in slot 1. If you missed the lesson, [recover its final project](01-palettes.md#recover-the-finished-project) and replace the first line below with `art="$recovered"`. On macOS, use Command wherever a step says Ctrl.
-
-```sh
-art="$course/practice"
-"$course/smsengine" project open --library-dir "$course/library" "$art"
-```
+Choose **Open folder → Practice**. Check for Dusk in game slot 0 and Suit in slot 1. Missing either one? [Recover the Palettes checkpoint](01-palettes.md#recover-the-finished-project). On macOS, use Command wherever a step says Ctrl.
 
 1. In **Tiles → Editor**, look at **Project tile sets** at the bottom. Keep **Ink samples**. The practice program still uses it.
 2. Click **New tile set** (**+**). A blank 32 × 24 sheet opens. Click **Rename tile set** (the pencil above the cards). Select the old name with **Ctrl+A**, type `World` and press **Enter**.
@@ -111,31 +108,17 @@ Use the [World group table](02-tile-grids.md#world) as your checklist. Follow ea
 
 A palette slot chooses colors. A **pattern slot** holds the 8 × 8 drawing itself. Saving an unplaced sheet can leave its patterns in project storage. Sprites needs a matching drawing in the correct orientation in slots 0–255. Give Crew its slots before placing the much larger World sheet.
 
-1. Save and close the workspace. From the same terminal, preview the [pattern plan](../smstile.md#review-hardware-patterns).
-
-   ```sh
-   go run ./cmd/smsengine-cli tilesets patterns "$art/smsengine.json" --allocate Crew
-   ```
-
-2. Check `sheets.Crew.cells` is 20. In the fresh project, `before` has 17 entries for Ink samples and `after` has 37. The first 17 stay in order. The 20 new positions are **17–36**. The numbers *inside* these lists are project IDs and can be larger than 255. The export can reuse identical or mirrored patterns, so its count may be smaller. Copy the value of `token`.
-3. Replace `TOKEN` below with that value. Run the command and check for `"applied":true`. If the project changed, preview it again and review the new plan.
-
-   ```sh
-   go run ./cmd/smsengine-cli tilesets patterns "$art/smsengine.json" --allocate Crew --apply TOKEN
-   ```
-
-4. Reopen the art project. Check that World, Crew and their groups survived. **Build & Play** still shows the palette samples. The map and actors come in later lessons.
-
-   ```sh
-   "$course/smsengine" project open --library-dir "$course/library" "$art"
-   ```
+1. Save the project. With **Crew** selected in **Tiles → Editor**, choose **Review sprite patterns**. Check the sheet name and the preview of the slots it needs.
+2. Look for **20 cells**. In a fresh course the first 17 slots belong to Ink samples. They should stay in place. Crew needs slots **17–36**, bringing the total to **37**. If you see World or more than 20 cells, cancel and select Crew.
+3. Choose **Apply allocation** and **Save**. Open the review again. No extra slots should be needed. If the sheet changed during review, check the updated preview before applying.
+4. Choose **Open folder → Practice**. Check that World, Crew and their groups survived. In **Sprites → Sprite source → Groups**, check both left-facing strides. **Build & Play** still shows the palette samples. The map and actors come later.
 
 ## Publish World and Crew
 
 1. In **Tiles → Editor**, open **Crew**. Click **Library** on the left, then **Source → Publish** on the right. Check the name and **5 × 4** dimensions.
 2. Under **Artwork palettes**, click **Slot 1** to inspect the selected tile with Suit. Both palette strips travel with the set. The sample switch leaves the saved drawing alone.
 3. Under **Publish to library**, keep the name `Crew`. Click **Review publication**, check the name again, then click **Confirm publication**. Choose **Browse** and look for Crew.
-4. Switch to **Publish**, select **World** from **Project tile sets** at the bottom and repeat with **Slot 0**. Check for **8 × 34** and **53 groups**. Confirm and find both sets in **Browse**. Close the workspace.
+4. Switch to **Publish**, select **World** from **Project tile sets** at the bottom and repeat with **Slot 0**. Check for **8 × 34** and **53 groups**. Confirm and find both sets in **Browse**. Save your work.
 
 ![In Library, Source changes to Publish. The reader compares slot 1, reviews and confirms Crew, then returns to Browse.](images/02-tiles/publish.gif)
 
@@ -143,14 +126,10 @@ A palette slot chooses colors. A **pattern slot** holds the 8 × 8 drawing itsel
 
 ## Import and check the copies
 
-Use the **imports** folder from the [course setup](README.md#set-up-your-own-copies). If you tried the last palette exercise, restore Dusk A and Suit 5 as described in [Lesson 1](01-palettes.md#prove-that-the-copy-is-independent).
-
-```sh
-"$course/smsengine" project open --library-dir "$course/library" "$course/imports"
-```
+Choose **Open folder → Imports** and use **Course library**. If you tried the last palette exercise, restore Dusk A and Suit 5 as described in [Lesson 1](01-palettes.md#prove-that-the-copy-is-independent).
 
 1. Open **Tiles → Library → Browse**. Click **Crew** in the bottom gallery. Check the preview, then click **Import set and open in Editor** on the right. Save.
-2. Repeat for **World**. Close and reopen **imports**. The project contains its own copies and can use them even if the library moves.
+2. Repeat for **World**. Close and reopen **Imports**. The project contains its own copies and can use them even if the library moves.
 
 ![The reader selects Crew in Browse, checks the 5 × 4 sheet, clicks Import set and open in Editor and presses Ctrl+S.](images/02-tiles/copy.gif)
 
@@ -162,28 +141,24 @@ Use the **imports** folder from the [course setup](README.md#set-up-your-own-cop
 
 *The left-facing pixels, group name and pose setting survived the trip through the library.*
 
-**Try an edit.** Select Rocket, click **Zoom to**, then press **Esc** and **B**. Paint over one orange pixel on the nose with ink 1. Save and compare the original in **Library → Browse → World**. Only the project copy should change. Return to **Editor**, undo the edit and save. Keep your original **art** folder for Lesson 3.
+**Try an edit.** Select Rocket, click **Zoom to**, then press **Esc** and **B**. Paint over one orange pixel on the nose with ink 1. Save and compare the original in **Library → Browse → World**. Only the project copy should change. Return to **Editor**, undo the edit and save. Keep **Practice** for Lesson 3.
 
 ### If a copied left-facing pose cannot stamp
 
-**Optional.** Try this in **imports** before adding Terrain. The 20 extra patterns need to fit in the first 256 slots. If both poses work, [continue to Terrain](#draw-terrain).
+**Optional.** Try this in **Imports** before adding Terrain. The 20 extra patterns need to fit in the first 256 slots. If both poses work, [continue to Terrain](#draw-terrain).
 
-The library can store a left-facing tile as a right-facing pattern plus a flip. Tiles displays it correctly. Sprites needs the actual left-facing pixels in a pattern slot. If a group in **imports** reports **needs matching artwork in sprite slots 0–255**, use the following steps on the fresh course copy. The original art project and the checkpoint already have those patterns.
+The library can store a left-facing tile as a right-facing pattern plus a flip. Tiles displays it correctly. Sprites needs the actual left-facing pixels in a pattern slot. If a group in **Imports** reports **needs matching artwork in sprite slots 0–255**, use the following steps on the fresh course copy. The original art project and the checkpoint already have those patterns.
 
 1. In **Tiles → Editor**, open the imported **Crew**. With the canvas active press **Ctrl+A**, then **Ctrl+C** to copy its displayed pixels.
-2. Create a blank set and resize it to **5 × 4**. Leave the suggested name, usually **Tile set 01**. Press **Ctrl+A**, then **Ctrl+V** to paste across the blank sheet. Save and close. This extra sheet supplies patterns. Keep the named groups on the original Crew.
-3. Repeat the [pattern plan](#make-the-poses-available-to-sprites) with `"$course/imports/smsengine.json"` as the file and `--allocate "Tile set 01"` using the actual new name. On the course copy the list grows from 227 to 247 entries, so all 20 fit below 256. If yours would go over, use the checkpoint in a fresh folder instead.
-4. Apply the reviewed plan. Reopen **imports** and retry **Stride left A** from **Crew** in Sprites.
+2. Create a blank set and resize it to **5 × 4**. Leave the suggested name, usually **Tile set 01**. Press **Ctrl+A**, then **Ctrl+V** to paste across the blank sheet. Save. This extra sheet supplies patterns. Keep the named groups on the original Crew.
+3. Keep the new sheet selected. Choose **Review sprite patterns**. With just those two imported sets, the count rises from 227 to 247, so the 20 new entries fit below 256. If you run out of slots, cancel and use the [Tiles checkpoint](#recover-the-finished-sheets) to try the poses in Practice.
+4. Choose **Apply allocation** and save. Reopen **Imports** and retry **Stride left A** from **Crew** in Sprites.
 
 ## Draw Terrain
 
 The two suns and the rocket look the same on every landing. What tells you which planet you’re on? Cinder has a dark shoreline against lava. Shoal has golden sand and blue water. Shard has ice cliffs above a star field. You’ll build those surfaces on **Terrain**, the last of the three sheets.
 
-Close **imports**. Reopen **art**, the project with the allocated Crew poses. If you started with the finished checkpoint, select **Terrain** and skip to [Publish and import Terrain](#publish-and-import-terrain).
-
-```sh
-"$course/smsengine" project open --library-dir "$course/library" "$art"
-```
+Choose **Open folder → Practice**, the project with the allocated Crew poses. If you started with the finished checkpoint, select **Terrain** and skip to [Publish and import Terrain](#publish-and-import-terrain).
 
 1. In **Tiles → Editor**, click **New tile set**. Use **Rename tile set** to name it `Terrain`. Click **Resize tile set**, set **16 columns** and **8 rows**, then click **Resize**. Check **Background**, **0 · Dusk** and **1 · Suit**. Start with all 128 cells in Dusk.
 2. Open the [Terrain grids and group table](02-tile-grids.md#terrain). Each row has two blocks. Read columns 0–7 in the first and 8–15 in the second. For a first pass, try the [eight Lagoon tiles](02-tile-grids.md#terrain-row-2) in columns 0–3 of rows 2 and 3. The recording shows the other drawings already in place.
@@ -222,21 +197,17 @@ Close **imports**. Reopen **art**, the project with the allocated Crew poses. If
 
 *Lagoon becomes one brush stamp. The square to its right belongs to the shore.*
 
-2. Make the other 60 rectangles from the [Terrain group table](02-tile-grids.md#terrain). Give each corner and straight edge its own name. Keep **Pose only** off. Save, close and reopen **art** with the same command. Select **Terrain** and check **Lagoon** and **Palms** in **Groups**.
+2. Make the other 60 rectangles from the [Terrain group table](02-tile-grids.md#terrain). Give each corner and straight edge its own name. Keep **Pose only** off. Save and choose **Open folder → Practice**. Select **Terrain** and check **Lagoon** and **Palms** in **Groups**.
 
 ## Publish and import Terrain
 
-1. With **Terrain** selected in **art**, click **Library → Source → Publish**. Check **16 × 8 tiles** and **61 groups**. Keep the name `Terrain`. Click **Review publication**, check the name and click **Confirm publication**. Return to **Browse**.
+1. With **Terrain** selected in **Practice**, click **Library → Source → Publish**. Check **16 × 8 tiles** and **61 groups**. Keep the name `Terrain`. Click **Review publication**, check the name and click **Confirm publication**. Return to **Browse**.
 
 ![The Terrain card opens in Library. Publish, Review publication and Confirm publication save a snapshot. Browse lists Crew, Terrain and World.](images/02-tiles/terrain-publish.gif)
 
 *The library now holds all three sets. Publishing includes each group’s position and the color slot of every tile.*
 
-2. Close **art** and reopen the project you used to import World and Crew.
-
-   ```sh
-   "$course/smsengine" project open --library-dir "$course/library" "$course/imports"
-   ```
+2. Choose **Open folder → Imports**. Look for the World and Crew copies before importing the last sheet.
 
 3. Choose **Tiles → Library → Browse**, select **Terrain** and leave **Artwork** selected. Click **Import set and open in Editor**. Save with **Ctrl+S**.
 
@@ -244,23 +215,15 @@ Close **imports**. Reopen **art**, the project with the allocated Crew poses. If
 
 *The new Terrain card appears in the project beside the earlier imports.*
 
-4. Close and reopen **imports**. Select **Terrain** and check for blue waves, green palms and a purple ice shelf. Select **Lagoon** under **Groups** and verify **4 × 2 tiles**. Compare the eight tiles with the library preview.
+4. Close and reopen **Imports**. Select **Terrain** and check for blue waves, green palms and a purple ice shelf. Select **Lagoon** under **Groups** and verify **4 × 2 tiles**. Compare the eight tiles with the library preview.
 5. **Try an edit.** In the imported Lagoon, change the top left pixel of tile (0,2) from ink 3 to 2 and save. Check the same wave in **Library → Browse → Terrain**. The library still has the original blue. Return to **Editor**, press **Ctrl+Z** and save to restore ink 3.
 
-Keep **art** for [Lesson 3](03-maps.md). Its original Crew patterns and World sheet are in the order the flight program expects. The **imports** folder is for experiments with library copies.
+Keep **Practice** for [Lesson 3](03-maps.md). Its original Crew patterns and World sheet are in the order the flight program expects. The **Imports** folder is for experiments with library copies.
 
 ## Recover the finished sheets
 
-To start from the [completed artwork](../../../romkit/examples/redsuns/checkpoints/02-tiles.json), run these commands after [setup](README.md#set-up-your-own-copies). Keep the printed folder name. This creates a new project and preserves previous edits.
+After [setup](README.md#set-up-your-own-copies), choose **Open folder → Recover a checkpoint → 2 · Tiles → Open as new practice**. The recovered copy already has the Crew slots. Publish from here if you need fresh library copies.
 
-```sh
-art=$(mktemp -d "$course/tiles.XXXXXX")
-cp -R romkit/examples/redsuns/starter/cmd "$art/"
-cp romkit/examples/redsuns/checkpoints/02-tiles.json "$art/smsengine.json"
-echo "$art"
-"$course/smsengine" project open --library-dir "$course/library" "$art"
-```
-
-**Check the handoff.** Look for **Ink samples**, **World**, **Crew** and **Terrain** under **Project tile sets**. In a spare copy, choose **Map → Project maps → New map** and press **Enter**. Select **Rocket** in **Brush** and stamp it once. Look for nine tiles changing together. Switch to **Terrain**, find **Lagoon** and check its blue 4 × 2 outline. In **Sprites → Sprite source → Groups**, search for `Stride A`, select its thumbnail and click **+** above the project cards. Look for four parts forming one 16 × 16 astronaut. Repeat with `Stride left A`. Close the spare copy without saving these test placements.
+**Check the handoff.** Look for **Ink samples**, **World**, **Crew** and **Terrain** under **Project tile sets**. Choose **Open folder → Save a project copy**, call it **Tile check** and open it. Choose **Map → Project maps → New map** and press **Enter**. Select **Rocket** in **Brush** and stamp it once. Look for nine tiles changing together. Switch to **Terrain**, find **Lagoon** and check its blue 4 × 2 outline. In **Sprites → Sprite source → Groups**, search for `Stride A`, select its thumbnail and click **+** above the project cards. Look for four parts forming one 16 × 16 astronaut. Repeat with `Stride left A`. Return to **Open folder → Practice** before creating Cinder.
 
 [Course](README.md) · [Tile editor reference](../smstile.md#edit-a-saved-sheet) · [Library reference](../use-asset-library.md#import-and-publish-tile-sets) · [3. Maps](03-maps.md)

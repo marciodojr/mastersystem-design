@@ -51,7 +51,13 @@ figcaption { margin-top: 16px; color: var(--muted) }
 .maps, .packages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px }
 .maps img { image-rendering: pixelated }
 .notice { border-left: 4px solid var(--red); background: #f7e9d5; margin-top: 26px; padding: 15px }
-.packages { margin: 38px 0; gap: 28px }
+.install-title { margin-top: 38px }
+.packages { margin: 26px 0; gap: 28px }
+.packages h2 { font-size: 28px }
+.play-first { margin-top: 38px; padding-top: 32px; border-top: 1px solid var(--rule); display: grid; grid-template-columns: minmax(190px, 29%) 1fr; gap: 4vw; align-items: center }
+.play-first img { image-rendering: pixelated }
+article blockquote { margin: 1.25em 0; padding: 0 16px; border-left: 3px solid #dcac76; font-size: 15px }
+article blockquote p { color: var(--muted) }
 .packages section { border-top: 2px solid; min-width: 0 }
 .packages p { margin-bottom: 13px }
 code { color: var(--red); font: 600 14px/1.5 ui-monospace, monospace; overflow-wrap: anywhere }
@@ -111,7 +117,7 @@ footer { padding-block: 22px; border-top: 1px solid var(--rule); color: var(--mu
   header nav { order: 3; width: 100%; gap: 22px }
   .brand { font-size: 20px; gap: 8px }
   .badge { font-size: 10px; padding: 3px; letter-spacing: .025em }
-  .hero, .spotlight, .packages, .tutorial { grid-template-columns: minmax(0, 1fr); gap: 30px }
+  .hero, .spotlight, .packages, .tutorial, .play-first { grid-template-columns: minmax(0, 1fr); gap: 30px }
   .spotlight { padding: 20px }
   .maps { gap: 6px }
   aside { position: static; max-height: none; padding: 0; overflow: visible }

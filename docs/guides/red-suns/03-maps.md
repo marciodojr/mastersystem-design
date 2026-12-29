@@ -1,5 +1,7 @@
 # 3. Make a bridge safe to cross
 
+> **Release preview.** This lesson uses proposed SMS Engine controls. [See what comes with the app](README.md#set-up-your-own-copies).
+
 [Course](README.md) · [2. Tiles](02-tiles.md) · [Map controls](../smsengine-workspace.md#work-with-map-layers) · [Finished checkpoint](#recover-the-finished-maps)
 
 Two gold bridges span the water on Shoal. From the south bank they look identical. What happens if you leave one square of water solid under the planks? You can step onto the bridge, but you’ll stop halfway across.
@@ -22,16 +24,9 @@ The three buttons on the left show different information at the same coordinates
 
 ## Open a working copy
 
-Use the [course setup](README.md#set-up-your-own-copies) and the terminal from Lesson 2. Save and close the editor. Start with **art**, the original project with World, Crew, Terrain and [Crew allocated](02-tiles.md#make-the-poses-available-to-sprites). If you skipped Tiles, [recover its checkpoint](02-tiles.md#recover-the-finished-sheets) and close the window. To try the bridges immediately, [recover the three maps](#recover-the-finished-maps).
+Choose **Open folder → Practice**. Start with your saved tile sheets and [Crew allocated](02-tiles.md#make-the-poses-available-to-sprites). If you skipped Tiles, [recover the finished sheets](02-tiles.md#recover-the-finished-sheets).
 
-```sh
-maps=$(mktemp -d "$course/maps.XXXXXX")
-cp -R "$art/cmd" "$art/smsengine.json" "$maps/"
-echo "$maps"
-"$course/smsengine" project open --library-dir "$course/library" "$maps"
-```
-
-Keep the printed path. Check **Project tile sets** for **Ink samples**, **World**, **Crew** and **Terrain**. If you have an earlier copy without Terrain, close it, [add the sheet](02-tiles.md#draw-terrain) to **art** and make a fresh maps copy.
+Check **Project tile sets** for **Ink samples**, **World**, **Crew** and **Terrain**. If Terrain is missing, [draw that sheet](02-tiles.md#draw-terrain) or recover the Tiles checkpoint before making the first room.
 
 In this lesson, **Save** means the disk in the top bar or **Ctrl+S**. Use Command for Ctrl on macOS. **Save map** is a different disk at the bottom.
 
@@ -150,11 +145,7 @@ Build the same five-cell-wide pad on each planet. On **Base**, work across colum
 
 ## Reopen and test one bridge
 
-Choose **Save**, close the workspace and reopen the same folder.
-
-```sh
-"$course/smsengine" project open --library-dir "$course/library" "$maps"
-```
+Save the whole project, then choose **Open folder → Practice** to reload it.
 
 1. Cinder opens first. Click the **Shoal** and **Shard** cards, then the **Shoal** tab. In **Env.**, use **Shift+M**, **Ctrl+A** and **Shift+M** to check the 308 solid cells and return to the brush.
 2. Click the magnifying glass, **Inspect**. Start at (6,13) in the water and look for **Solid**. Move down column 7 from row 11 through 15, then repeat in column 24. All ten cells, including both approaches, must show **None**. If the values stop following the pointer, right-click the map to release a pin.
@@ -184,13 +175,7 @@ With **Inspect** active, choose **Entities** and hover over the following cells.
 
 ## Fly your maps
 
-The practice program still draws color strips. Save and close the workspace. From the repository root, make a playable copy with the [flight program](../../../romkit/examples/redsuns/maps/cmd/main.go). Keep `maps` for the next lesson.
-
-```sh
-flight=$(mktemp -d "$course/flight.XXXXXX")
-go run ./romkit/examples/redsuns/maps "$maps/smsengine.json" "$flight/play"
-"$course/smsengine" project open --library-dir "$course/library" "$flight/play"
-```
+Save all three rooms in **Practice**. Choose **Emulator → Red Suns → Test maps**. Check that the preview lists Cinder, Shoal and Shard, then choose **Create and open**. You’re now in a new **Map test** project. The included flight program uses your artwork and solid cells. Practice keeps its color strips.
 
 1. Choose **Emulator → Build & Play**. At Earth press and release **Button 1** (**Z**). Watch the rocket enter the wormhole. On Cinder a white square covers the hatch. Try moving up. The rocket stops you.
 2. Tap an arrow or the D-pad to move one cell. Hold to keep moving. Start at the hatch and follow each route below. `R4` means four cells right, `U5` means five up, `L` goes left and `D` goes down. Stop at the two supply coordinates and finish back at the hatch.
@@ -202,38 +187,24 @@ go run ./romkit/examples/redsuns/maps "$maps/smsengine.json" "$flight/play"
 | Shoal | `R3 U13 R17 D11 R3 D2 L23` | 72 steps. Go north on the west bridge and south on the east bridge. |
 | Shard | `D4 R11 D2 R12 U12 D2 L12 U2 L7 D6 L4` | 74 steps. Use the lower openings going out and the upper ones coming back. |
 
-The square checks terrain only. You can launch from anywhere during this exercise. The lights stay full and the flight is silent. If a step fails, inspect the destination in **Env.** in your original maps, fix it and save. Repeat the three commands to fly a fresh copy.
+The square checks terrain only. You can launch from anywhere during this exercise. The lights stay full and the flight is silent. If you get stuck, pause and choose **Open folder → Practice**. Inspect the destination in **Env.**, fix it and save. Choose **Test maps** again to see the repair. Rebuilding an old test keeps its old terrain.
 
-**Watch the rocket enter the wormhole.** The spiral stays visible beside the nose. The [copy command](../../../romkit/examples/redsuns/maps/main.go) makes a **Flight** sheet from your **Rocket** and **Exhaust** drawings. It turns the blue pad color into transparent **Suit** ink **0** and keeps the black window rim in ink **1**. Your parked rockets still use **World**. Only the playable copy gets the extra sheet.
+**Watch the rocket enter the wormhole.** The spiral stays visible beside the nose. **Test maps** makes a **Flight** sheet from your **Rocket** and **Exhaust** drawings. It turns the blue pad color into transparent **Suit** ink **0** and keeps the black window rim in ink **1**. Your parked rockets still use **World**. Only the playable copy gets the extra sheet.
 
-**How does the game know where to go?** In [the game](../../../romkit/examples/redsuns/maps/cmd/main.go), `main` calls `surface` for Cinder, Shoal and Shard in order. `surface` loads `Room1Tilemap`, `Room2Tilemap` or `Room3Tilemap` and both palettes so the water can use Suit while the beach uses Dusk. [The shared `blocked` function](../../../romkit/examples/redsuns/maps/cmd/flight.go) reads the matching Environment export at `row × 32 + column`. Clicking a different tab in Map changes your editing view. The flight order lives in Go.
+**How does the game know where to go?** Each landing loads the next room’s artwork, both palettes and its **Env.** layer. At each step the game looks up the destination at `row × 32 + column`. The art can show planks while a single Solid flag still blocks your boots. Switching tabs in Map changes your view. The Go code chooses the order of the landings.
 
 ## Share a working copy
 
 Palettes, Tile Sets and sounds can go into the [shared library](../use-asset-library.md). Rooms travel with their project. The three rockets reuse one group. Editing its tiles can affect all three planets, while changing one bridge’s Solid flag affects just its room.
 
-1. Save the whole playable project and close it. Copy the manifest and the entire source directory together. The manifest carries the rooms, palettes, tiles and groups. Generated files in `build/` can be rebuilt.
+1. Pause **Map test**. Choose **Open folder → Save a project copy**. Name it **Bridge flight**, choose a new destination and save. Open **Bridge flight** from **Open folder**.
 
-   ```sh
-   share=$(mktemp -d "$course/share.XXXXXX")
-   cp -R "$flight/play/cmd" "$flight/play/smsengine.json" "$share/"
-   "$course/smsengine" project open --library-dir "$course/library" "$share"
-   ```
-
-2. Check for three cards under **Project maps**, then choose **Emulator → Build & Play**. You should see Earth. Share that folder with the other reader. They can open it with their own library.
+2. Check for three cards under **Project maps**, then choose **Emulator → Build & Play**. You should see Earth. This copy contains the rooms, palettes, tiles and flight code. Return to **Open folder → Practice** for Lesson 4.
 
 ## Recover the finished maps
 
-After [setup](README.md#set-up-your-own-copies), use this fresh copy to start at the [bridge check](#reopen-and-test-one-bridge) or [fly the finished routes](#fly-your-maps).
+After [setup](README.md#set-up-your-own-copies), choose **Open folder → Recover a checkpoint → 3 · Maps → Open as new practice**. Check for three map cards. Start at the [bridge check](#reopen-and-test-one-bridge) or [fly the finished routes](#fly-your-maps).
 
-```sh
-maps=$(mktemp -d "$course/maps.XXXXXX")
-cp -R romkit/examples/redsuns/starter/cmd "$maps/"
-cp romkit/examples/redsuns/checkpoints/03-maps.json "$maps/smsengine.json"
-echo "$maps"
-"$course/smsengine" project open --library-dir "$course/library" "$maps"
-```
-
-In [Lesson 4](04-sprites-and-animations.md) you’ll center the astronaut’s boots on that white square. Keep **Crew** in your maps project so you can build both walking directions from the original poses.
+In [Lesson 4](04-sprites-and-animations.md) you’ll center the astronaut’s boots on that white square. Keep **Crew** in **Practice** so you can build both walking directions from the original poses.
 
 [Course](README.md) · [2. Tiles](02-tiles.md) · [Room exports](../../rom-development/14-kit-tooling-and-asset-contracts.md#named-rooms) · [4. Sprites and animations](04-sprites-and-animations.md)

@@ -1,6 +1,6 @@
 # Coastlines and landmarks for Escape the Red Suns
 
-[Lesson 3 · Maps](03-maps.md) · [Cinder](#cinder) · [Shoal](#shoal) · [Shard](#shard) · [Terrain tile grids](02-tile-grids.md#terrain) · [Finished project](../../../romkit/examples/redsuns/checkpoints/03-maps.json)
+[Lesson 3 · Maps](03-maps.md) · [Cinder](#cinder) · [Shoal](#shoal) · [Shard](#shard) · [Terrain tile grids](02-tile-grids.md#terrain) · [Finished project](03-maps.md#recover-the-finished-maps)
 
 ## Read a coastline
 

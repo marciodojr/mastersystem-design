@@ -1,5 +1,7 @@
 # 1. Give the two suns their red
 
+> **Release preview.** This lesson uses proposed SMS Engine controls. [See what comes with the app](README.md#set-up-your-own-copies).
+
 [Course and setup](README.md) · [Palette editor reference](../use-asset-library.md#edit-and-share-palettes) · [Recovery checkpoint](#recover-the-finished-project)
 
 Look at the bright red bands on Cinder’s two suns. Every pixel in those bands points to the same ink, **A**. Change what A means and both suns change together. By the end of this lesson you’ll have two palettes you can use in the game, publish to a private library and try in another project.
@@ -14,15 +16,9 @@ A **palette** is an ordered list of 16 colors. A tile stores a number at each pi
 
 The Master System has four levels per red, green and blue channel, from 0 to 3. That makes 4 × 4 × 4 = **64 master colors**. You can save many named palettes in a project. Two **game slots** tell the running game which palettes to use. A background tile can use either slot. Sprites use slot 1 and let the scenery show through at ink 0.
 
-1. [Set up the course folders](README.md#set-up-your-own-copies). Use fresh copies if you already painted over the practice swatches. Keep the same terminal open. Close each workspace before opening the next one.
-2. Open the full game in your **cinder** copy from the repository root.
-
-   ```sh
-   "$course/smsengine" project open --library-dir "$course/library" "$course/cinder"
-   ```
-
-3. Choose **Palettes → Editor**. In **Project palettes** at the bottom, select **Suit**. Under **Preview**, look at **Tile**. In a fresh copy, **Tile 18 / 449** shows one piece of the helmet. The dark area beside it is ink 0.
-4. Click **Sprite**. Look for the dark panel around the white helmet and between the boots. Ink 0 lets the panel show through. The solid black rim around the visor uses ink 1. Click the right arrow (`>`) below the preview to switch from **Stride A** to **Stride B**. Close the game without editing it.
+1. [Set up Practice and Imports](README.md#set-up-your-own-copies). Start with **Practice**. If you painted the sample tiles there, use **Set up Red Suns** again in a fresh location.
+2. Look at the recording below. It shows the finished astronaut. In **Palettes → Editor**, the **Suit** card puts black at inks **0** and **1**. Under **Preview**, **Tile** shows black space around the helmet.
+3. Watch what changes when **Sprite** is selected. The dark panel shows through ink 0 between the boots. The visor outline stays black because it uses ink 1. The right arrow switches from **Stride A** to **Stride B**. You’ll draw both in Lesson 2.
 
 ![In Cinder the reader selects Suit, switches the Tile preview to Sprite, then clicks the next arrow to see Stride B.](images/01-palettes/preview.gif)
 
@@ -30,11 +26,7 @@ The Master System has four levels per red, green and blue channel, from 0 to 3. 
 
 ## Make Dusk in the practice project
 
-Open the practice sheet. It has sample colors and no saved characters. **No sprites** in this project’s preview is expected. Its little test program draws the samples when you run it.
-
-```sh
-"$course/smsengine" project open --library-dir "$course/library" "$course/practice"
-```
+Choose **Open folder → Practice** if you switched projects. It has sample colors and no saved characters. **No sprites** in this project’s preview is expected. Its little test program draws the samples when you run it.
 
 1. Open **Palettes → Editor**. Find **Sample ground** in game slot 0 and **Sample suit** in slot 1.
 2. Click **New palette** above the bottom cards. Leave **Blank** selected. Type `Dusk` in the name field and press **Enter**. The 16 new inks are black. **Unassigned** means the game still uses the sample colors.
@@ -90,7 +82,7 @@ Editing changes one entry in a palette. Assigning replaces the entire list used 
 
 1. Select **Dusk**. Under **Game palettes**, click **Assign here** beside **0 · Sample ground**. Check that **After** says **Dusk**, then click **Use in slot 0**.
 2. Select **Suit**. Click **Assign here** beside **1 · Sample suit**. Check that **After** says **Suit**, then click **Use in slot 1**. If both slots would use Dusk, click **Cancel**, select Suit and repeat this step.
-3. Click **Save** or press **Ctrl+S** (**Command+S** on macOS). Close the workspace and reopen **practice** with the same command. Check **0 · Dusk** and **1 · Suit** under **Game palettes**. Compare both strips with the table.
+3. Click **Save** or press **Ctrl+S** (**Command+S** on macOS). Choose **Open folder → Practice** to reopen your saved project. Check **0 · Dusk** and **1 · Suit** under **Game palettes**. Compare both strips with the table.
 
 ![The two comparisons replace Sample ground with Dusk in slot 0 and Sample suit with Suit in slot 1. Ctrl+S saves both.](images/01-palettes/assign.gif)
 
@@ -102,7 +94,7 @@ Choose **Emulator → Build & Play**. The long upper strip uses Dusk. Its first 
 
 ## Publish both palettes
 
-1. In **practice**, open **Palettes → Library** and select **Publish** above the gallery.
+1. In **Practice**, open **Palettes → Library** and select **Publish** above the gallery.
 2. Click the **Dusk** card in the gallery. Under **Palette information** on the right, click **Publish**. Check the name in **Publish palette** and press **Enter** to confirm.
 3. Select **Browse**. Check for **Dusk** and its red band. Go back to **Publish** and repeat for **Suit**. Check for both cards in **Browse** before closing the workspace.
 
@@ -114,15 +106,11 @@ A publication stores a snapshot in the course library. Publishing the same 16 co
 
 ## Copy the colors into a second project
 
-Open **imports** using the same library folder.
-
-```sh
-"$course/smsengine" project open --library-dir "$course/library" "$course/imports"
-```
+Save and choose **Open folder → Imports**. Check that the library selector reads **Course library**.
 
 1. Choose **Palettes → Library → Browse**. Select **Dusk** and click **Copy to project** under **Palette information**.
 2. Keep the name `Dusk` in **Import palette** and press **Enter**. The editor selects the new card. Check for **Unassigned**. If the name is taken, give the copy a unique name and use that card in the steps below.
-3. Assign the copy to slot 0 with **Assign here → Use in slot 0**. Return to **Library → Browse** and copy **Suit**. Assign it to slot 1. **Save**, close and reopen **imports**.
+3. Assign the copy to slot 0 with **Assign here → Use in slot 0**. Return to **Library → Browse** and copy **Suit**. Assign it to slot 1. **Save**, close and reopen **Imports**.
 
 ![Browse lists Dusk and Suit in the second project. Copy to project and Enter create a local Dusk card while both game slots retain their sample names.](images/01-palettes/copy.gif)
 
@@ -130,28 +118,20 @@ Open **imports** using the same library folder.
 
 ### Prove that the copy is independent
 
-1. In **imports**, select **Dusk** in **Editor**. Click ink **A**, then row 8, column 5 in **SMS master colors**. This is cyan, RGB `033`. Save.
+1. In **Imports**, select **Dusk** in **Editor**. Click ink **A**, then row 8, column 5 in **SMS master colors**. This is cyan, RGB `033`. Save.
 2. Open **Library → Browse** and select **Dusk**. Compare A in the gallery with A in the project card below. The gallery still shows red. The project card shows cyan.
-3. Reopen **practice** and check Dusk A there too. It should still read **SMS $03**. Keep **practice** for the Tiles lesson.
+3. Reopen **Practice** and check Dusk A there too. It should still read **SMS $03**. Keep **Practice** for the Tiles lesson.
 
 ![A left click changes the imported ink A to cyan. After Ctrl+S the published Dusk card in Browse still has a red A.](images/01-palettes/change.gif)
 
 *The published red and the local cyan appear in the same window.*
 
-**Try it yourself.** In **imports**, change Suit 5 to yellow and rebuild. Predict which of the three strips will change. Check the sixth position of the first short row. Restore Suit 5 with row 8, column 6 and Dusk A with row 1, column 4. Save again.
+**Try it yourself.** In **Imports**, change Suit 5 to yellow and rebuild. Predict which of the three strips will change. Check the sixth position of the first short row. Restore Suit 5 with row 8, column 6 and Dusk A with row 1, column 4. Save again.
 
 ## Recover the finished project
 
-To pick up at the end of the lesson without overwriting any edits, use the [saved palette checkpoint](../../../romkit/examples/redsuns/checkpoints/01-palettes.json) with the starter program. Run this from the same terminal after [setup](README.md#set-up-your-own-copies).
+After [course setup](README.md#set-up-your-own-copies), choose **Open folder → Recover a checkpoint → 1 · Palettes → Open as new practice**.
 
-```sh
-recovered=$(mktemp -d "$course/palettes.XXXXXX")
-cp -R romkit/examples/redsuns/starter/cmd "$recovered/"
-cp romkit/examples/redsuns/checkpoints/01-palettes.json "$recovered/smsengine.json"
-echo "$recovered"
-"$course/smsengine" project open --library-dir "$course/library" "$recovered"
-```
-
-Use this folder in place of **practice**. It includes the four local cards and both slot assignments. If the private library is empty, [publish both palettes](#publish-both-palettes) from this copy.
+The recovered **Practice** project includes the four local cards and both slot assignments. If the private library is empty, [publish both palettes](#publish-both-palettes) from this copy.
 
 [Back to the course](README.md) · [Next · Build a rocket from nine tiles](02-tiles.md)

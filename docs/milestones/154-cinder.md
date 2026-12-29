@@ -4,7 +4,7 @@
 
 **Complete.** The starter draws sample inks. The separate Cinder prototype can be escaped, lost and retried. Both are original version 3 workspaces. No installed library, external artwork or downloaded ROM is needed.
 
-**Historical scope.** These results describe the original single-planet prototype. The [current cinder project](../../romkit/examples/redsuns/README.md#escape-all-three-planets) contains all three planets and sound. Use [the full game checks](161-course-replay.md#play-before-lesson-1) for the current build. For the prototype commands below, use revision `4f39be95`.
+**Historical scope.** These results describe the original single-planet prototype. The [current complete game](../../romkit/examples/redsuns/README.md#escape-all-three-planets) contains all three planets and sound. Use [the full game checks](161-course-replay.md#play-before-lesson-1) for the current build. For the prototype commands below, use revision `4f39be95`.
 
 ## Asset inventory
 
@@ -51,7 +51,7 @@ The tests passed. The turning test checks the visible pixels of both strides aga
 
 ## Independent replay
 
-Genesis Plus GX v1.7.4 20221128 used Master System II, NTSC, BIOS disabled and overscan disabled. Starter captures at frames 100 and 200 matched across reset. To replay Cinder, [build the cartridge](../../romkit/examples/redsuns/README.md#build-without-a-display) and run these commands in the same shell.
+Genesis Plus GX v1.7.4 20221128 used Master System II, NTSC, BIOS disabled and overscan disabled. Starter captures at frames 100 and 200 matched across reset. To replay the single-planet prototype, use the original folder name at `4f39be95`. For the [current project](../../romkit/examples/redsuns/complete-game/), use the [three-planet replay](161-course-replay.md#replay-the-routes). At the historical revision, [build the cartridge](../../romkit/examples/redsuns/README.md#build-without-a-display) and run these commands in the same shell.
 
 ```sh
 out=$(mktemp -d)

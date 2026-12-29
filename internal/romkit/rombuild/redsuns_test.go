@@ -94,19 +94,19 @@ func TestRedSunsSpriteCheckpoint(t *testing.T) {
 	}
 
 	// The packaged game keeps the lesson’s Crew slots and boot offsets.
-	cinder := read("cinder/smsengine.json")
-	if cinder.ActorLibrary == nil || len(cinder.ActorLibrary.Sprites) < len(lib.Sprites) {
-		t.Fatal("missing Cinder reference poses")
+	complete := read("complete-game/smsengine.json")
+	if complete.ActorLibrary == nil || len(complete.ActorLibrary.Sprites) < len(lib.Sprites) {
+		t.Fatal("missing complete game reference poses")
 	}
 	for i, pose := range lib.Sprites {
-		want := cinder.ActorLibrary.Sprites[i]
+		want := complete.ActorLibrary.Sprites[i]
 		if pose.Name != want.Name || len(pose.Parts) != len(want.Parts) || pose.OriginX != 0 || pose.OriginY != 0 {
 			t.Fatalf("pose %d: expected %s at the shared origin", i+1, want.Name)
 		}
 		for j, part := range pose.Parts {
 			ref := want.Parts[j]
 			if part.X != ref.X || part.Y != ref.Y || part.Tile != ref.Tile || part.Tile > 255 ||
-				project.Tiles.Tiles[part.Tile] != cinder.Tiles.Tiles[ref.Tile] {
+				project.Tiles.Tiles[part.Tile] != complete.Tiles.Tiles[ref.Tile] {
 				t.Fatalf("%s part %d: wrong offset or sprite pattern", pose.Name, j+1)
 			}
 		}
@@ -137,8 +137,8 @@ func TestRedSunsSpriteCheckpoint(t *testing.T) {
 	}
 }
 
-func TestRedSunsCinder(t *testing.T) {
-	manifest, project := redSunsProject(t, "cinder")
+func TestRedSunsCompleteGame(t *testing.T) {
+	manifest, project := redSunsProject(t, "complete-game")
 	graphics, pair, err := project.Graphics()
 	if err != nil {
 		t.Fatal(err)

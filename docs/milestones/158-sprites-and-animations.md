@@ -40,7 +40,7 @@ Decoded the loops and checked the editor frames against the recorded actions, ke
 
 ## Reproduce the checks
 
-For the original single-planet captures below, use the project at `01e7e2a9`. The [current turn recording](161-course-replay.md#play-before-lesson-1) starts after the wormhole. From the repository root, with the [ROM validation tools](../../.agents/skills/validate-rom/SKILL.md) available, build both projects in temporary directories.
+For the original single-planet captures below, use the original `cinder` directory at `01e7e2a9`. The [current project](../../romkit/examples/redsuns/complete-game/) contains all three planets. The [current turn recording](161-course-replay.md#play-before-lesson-1) starts after the wormhole. From the repository root, with the [ROM validation tools](../../.agents/skills/validate-rom/SKILL.md) available, build both projects in temporary directories.
 
 ```sh
 work=$(mktemp -d)

@@ -4,28 +4,39 @@
 
 ## Escape all three planets
 
-**Open [cinder](cinder/smsengine.json) for the complete game.** The folder is named after the first planet. Your journey starts on Earth, takes you through the wormhole to Cinder, Shoal and Shard, and ends back home. All the artwork, nine actor placements, [five sound effects](../../../docs/guides/red-suns/audio/06-sounds/effects.wav) and Go files are included.
+**Open the [complete-game folder](complete-game/) to play all three planets.** Your journey starts on Earth, takes you through the wormhole to Cinder, Shoal and Shard, and ends back home. All the artwork, nine actor placements, [five sound effects](../../../docs/guides/red-suns/audio/06-sounds/effects.wav) and Go files are included.
 
 Run this command from the repository root. You can also open the folder in SMS Engine.
 
 ```sh
-go run ./cmd/smsengine project open romkit/examples/redsuns/cinder
+go run ./cmd/smsengine project open romkit/examples/redsuns/complete-game
 ```
 
 Choose **Emulator → Build & Play**. Press **Z** to leave Earth. Use the arrow keys to collect the ration and cylinder in either order. Watch the patrols. Get back to the hatch and tap **Z** before the last light goes out. After **CAUGHT** or **TOO LATE**, tap **Z** to retry that planet. Listen for two beeps when the countdown reaches its last light. Launch from Shard to return home.
 
-Want to change the game? [Set up working copies](../../../docs/guides/red-suns/README.md#set-up-your-own-copies) first. Start with [one ink on both suns](../../../docs/guides/red-suns/README.md#change-the-color-of-both-suns) or [trace a pickup into Go](../../../docs/guides/red-suns/from-editor-to-go.md).
+The [course](../../../docs/guides/red-suns/README.md) previews planned desktop actions. With the current checkout, keep the reference intact by opening a copy of the project. Start with [one ink on both suns](../../../docs/guides/red-suns/README.md#change-the-color-of-both-suns) or [trace a pickup into Go](../../../docs/guides/red-suns/from-editor-to-go.md).
 
 | Folder | What to open |
 |---|---|
-| [cinder](cinder/) | The finished SMS Engine project. See [game rules](cinder/cmd/game.go), [actors](cinder/cmd/crew.go), [spaceflight](cinder/cmd/flight.go) and [sound events](cinder/cmd/sound.go). |
+| [complete-game](complete-game/) | The finished SMS Engine project. See [game rules](complete-game/cmd/game.go), [actors](complete-game/cmd/crew.go), [spaceflight](complete-game/cmd/flight.go) and [sound events](complete-game/cmd/sound.go). |
 | [starter](starter/) | The practice project for Lesson 1. Its [program](starter/cmd/main.go) draws a background strip and two rows of sprites. |
 | [checkpoints](checkpoints/) | Saved work at the end of each lesson. See the recovery steps below. |
 | [maps](maps/) | The Go command that makes playable copies from your own lesson projects. |
 
 ## Lesson checkpoints
 
-To resume after a lesson, copy [starter/cmd](starter/cmd/) into a fresh project folder and save the matching JSON file beside `cmd/` as `smsengine.json`. Open that folder in SMS Engine. The recovery steps below include the copy commands.
+To resume after a lesson, copy [starter/cmd](starter/cmd/) into a fresh project folder and save the matching JSON file beside `cmd/` as `smsengine.json`. Open that folder in SMS Engine. The links below describe the planned recovery buttons. For the current checkout, create a writable practice copy with these commands from the repository root. Change the checkpoint name to resume a different lesson. To start from scratch, use `starter/smsengine.json` in place of the checkpoint.
+
+```sh
+example=romkit/examples/redsuns
+course=$(mktemp -d)
+mkdir "$course/library" "$course/practice"
+cp -R "$example/starter/cmd" "$course/practice/"
+cp "$example/checkpoints/01-palettes.json" "$course/practice/smsengine.json"
+go run ./cmd/smsengine project open --library-dir "$course/library" "$course/practice"
+```
+
+For a second project, copy the starter to another folder and open it with the same library. To allocate Crew in Lesson 2, use the [pattern review command](../../../docs/guides/smstile.md#review-hardware-patterns) with `--allocate Crew` before placing World. The commands below prepare working copies for the Maps, Entities and Sounds tests. For Lesson 7, make the sound-enabled copy, remove `visit(shoal)` and `visit(shard)` in its `cmd/game.go`, then follow the [route exercise](../../../docs/guides/red-suns/from-editor-to-go.md#fly-all-three-planets).
 
 | Checkpoint | What you can use | Recovery steps |
 |---|---|---|
@@ -74,7 +85,7 @@ The [copy command](maps/main.go) accepts a Lesson 3 manifest and a new destinati
 
 Run `go test -count=1 -v ./romkit/examples/redsuns/maps` without a display. In the repository, the `smsrom` build tag selects the full game. Add the `probe` tag for the [terrain test](maps/cmd/main.go) or `quiet` for the [silent crew](maps/cmd/quiet.go). Each generated project contains just its own entry point and declarations and uses `smsrom` alone.
 
-The [course comparison test](maps/sound_test.go) checks the packaged game against the final checkpoint and the sources in `maps/cmd/`. After changing the reference game, generate a [fresh Lesson 6 copy](#play-your-own-lesson-project) and review its manifest and source files against `cinder/`. Keep the two projects in sync. If asset bindings changed, refresh the declarations in `maps/cmd/` too. Then run this command from the repository root in the same terminal.
+The [course comparison test](maps/sound_test.go) checks the packaged game against the final checkpoint and the sources in `maps/cmd/`. After changing the reference game, generate a [fresh Lesson 6 copy](#play-your-own-lesson-project) and review its manifest and source files against `complete-game/`. Keep the two projects in sync. If asset bindings changed, refresh the declarations in `maps/cmd/` too. Then run this command from the repository root in the same terminal.
 
 ```sh
 go run ./cmd/smsengine-cli project declarations "$journey/play/smsengine.json" > romkit/examples/redsuns/maps/cmd/manifest_assets.go
@@ -82,7 +93,7 @@ go run ./cmd/smsengine-cli project declarations "$journey/play/smsengine.json" >
 
 ## Watch the astronaut turn
 
-In the [Lesson 4 checkpoint](checkpoints/04-sprites-and-animations.json), open **Sprites → Animations** to play the three loops with Space. The starter’s **Build & Play** still shows the color strips. Open **cinder** to test the same poses with the controller.
+In the [Lesson 4 checkpoint](checkpoints/04-sprites-and-animations.json), open **Sprites → Animations** to play the three loops with Space. The starter’s **Build & Play** still shows the color strips. Open **complete-game** to test the same poses with the controller.
 
 Press **Z** to leave Earth. After landing on Cinder, walk right, then left across the hatch. Release the arrow key or walk up or down to keep the last facing. Each new landing starts facing right.
 
@@ -104,9 +115,9 @@ In a working copy of the complete game, open **Map → Cinder → Entities** and
 
 ## Build without a display
 
-Run from the repository root. Replace `cinder` with `starter` to build the practice project. Generated assets and the ROM stay under each project's ignored `build/` folder.
+Run from the repository root. Replace `complete-game` with `starter` to build the practice project. Generated assets and the ROM stay under each project's ignored `build/` folder.
 
 ```sh
-go run ./cmd/smsengine-cli rom build -o romkit/examples/redsuns/cinder/build/game.sms romkit/examples/redsuns/cinder/smsengine.json
+go run ./cmd/smsengine-cli rom build -o romkit/examples/redsuns/complete-game/build/game.sms romkit/examples/redsuns/complete-game/smsengine.json
 go test -count=1 -v ./internal/romkit/rombuild -run '^TestRedSuns'
 ```

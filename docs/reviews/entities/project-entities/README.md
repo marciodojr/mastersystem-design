@@ -32,7 +32,7 @@ Checked first creation, switching cards and tabs, filtering for both Walk animat
 5. **Check save scope.** Change Food’s value and the astronaut’s X. Close the astronaut tab and open it again from the card. Both edits remain. Click the disk above the cards. Only the astronaut’s dot clears. The top disk or **Ctrl+S** saves the sample project together.
 6. **Try the first visit.** Choose **Start from Lesson 4**. Click **+**, use the pencil to rename the new pickup **Astronaut**, select **Player** and open **Graphic**. Search for `Walk` and choose **Animation · Walk**. Keep (0, 0) and 8 × 8. The first definition uses the entire canvas height until another tab opens.
 
-The sample combines [Lesson 4 artwork](../../../../romkit/examples/redsuns/checkpoints/04-sprites-and-animations.json), the [Cinder definitions](../../../../romkit/examples/redsuns/cinder/smsengine.json) and [planned locations](../../../games/red-suns/game-design.md#three-planet-maps) on all three planets. The actual checkpoint still contains no entities.
+The sample combines [Lesson 4 artwork](../../../../romkit/examples/redsuns/checkpoints/04-sprites-and-animations.json), the [Cinder definitions](../../../../romkit/examples/redsuns/complete-game/smsengine.json) and [planned locations](../../../games/red-suns/game-design.md#three-planet-maps) on all three planets. The actual checkpoint still contains no entities.
 
 ### Design rationale
 

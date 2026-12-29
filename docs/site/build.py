@@ -1,9 +1,11 @@
 """Build the offline website preview from the Red Suns guide."""
+import json
 import os
 import re
 import shutil
 from pathlib import Path
 from urllib.parse import quote, unquote, urlsplit
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from bs4 import BeautifulSoup
 from markdown_it import MarkdownIt
@@ -12,9 +14,24 @@ SITE = Path(__file__).resolve().parent
 ROOT = SITE.parents[1]
 GUIDE = ROOT / "docs/guides/red-suns"
 OUTPUT = ROOT / "romkit/build/website"
+GAME = ROOT / "romkit/examples/redsuns/complete-game"
+ARCHIVE = "red-suns-complete-game.zip"
 REVISION = os.environ.get("SITE_REVISION", "v1.24.0")
 REPO = f"https://github.com/marciodojr/mastersystem-design/blob/{REVISION}/"
 MARKDOWN = MarkdownIt("commonmark", {"html": False}).enable(["table", "strikethrough"])
+
+
+def package_game():
+    # Only the editable workspace and its license belong in the play-first download.
+    manifest = json.loads((GAME / "smsengine.json").read_text(encoding="utf-8"))
+    files = ["smsengine.json", "cmd/manifest_assets.go", *manifest["sources"]]
+    with ZipFile(OUTPUT / ARCHIVE, "w") as archive:
+        for name in sorted(files):
+            path = GAME / name
+            if name != "smsengine.json" and (path.parent != GAME / "cmd" or path.suffix != ".go"):
+                raise ValueError(f"Unexpected game source: {name}")
+            archive.writestr(ZipInfo("complete-game/" + name), path.read_bytes(), ZIP_DEFLATED)
+        archive.writestr(ZipInfo("complete-game/LICENSE"), (ROOT / "LICENSE").read_bytes(), ZIP_DEFLATED)
 
 
 def page_name(source):
@@ -39,6 +56,10 @@ def read_guide(source):
         if url.scheme or not url.path:
             continue
         target = (GUIDE / unquote(url.path)).resolve()
+        if target == GAME:
+            a["href"] = ARCHIVE
+            a["download"] = ARCHIVE
+            continue
         if not target.is_file():
             raise ValueError(f"{source.name}: missing {a['href']}")
         if target.parent == GUIDE and target.suffix == ".md":
@@ -159,6 +180,7 @@ def main():
         add_lesson(pages[name], lesson, name, course)
 
     OUTPUT.mkdir(parents=True, exist_ok=True)
+    package_game()
     shutil.copyfile(SITE / "website.css", OUTPUT / "website.css")
     shutil.copyfile(ROOT / "docs/images/frontend/map-1160.png", OUTPUT / "map-1160.png")
     for folder in ("images", "audio"):

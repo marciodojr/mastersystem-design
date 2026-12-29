@@ -16,7 +16,7 @@ import (
 const soundCheckpoint = "../checkpoints/06-sounds.json"
 
 // The ready-to-open project should always be what a reader gets from Lesson 6.
-func TestCinderMatchesCourse(t *testing.T) {
+func TestCompleteGameMatchesCourse(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "play")
 	if err := prepare(soundCheckpoint, dir, sounds); err != nil {
 		t.Fatal(err)
@@ -30,20 +30,20 @@ func TestCinderMatchesCourse(t *testing.T) {
 		return project
 	}
 	want := read(dir)
-	if !reflect.DeepEqual(read("../cinder"), want) {
-		t.Fatal("refresh cinder/smsengine.json from the Lesson 6 playable copy")
+	if !reflect.DeepEqual(read("../complete-game"), want) {
+		t.Fatal("refresh complete-game/smsengine.json from the Lesson 6 playable copy")
 	}
 	for _, name := range append(want.Sources, "cmd/manifest_assets.go") {
 		expected, err := os.ReadFile(filepath.Join(dir, name))
 		if err != nil {
 			t.Fatal(err)
 		}
-		got, err := os.ReadFile(filepath.Join("../cinder", name))
+		got, err := os.ReadFile(filepath.Join("../complete-game", name))
 		if err != nil {
 			t.Fatal(err)
 		}
 		if !bytes.Equal(got, expected) {
-			t.Fatalf("refresh cinder/%s from the Lesson 6 playable copy", name)
+			t.Fatalf("refresh complete-game/%s from the Lesson 6 playable copy", name)
 		}
 	}
 }

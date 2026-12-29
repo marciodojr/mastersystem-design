@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'docs/site/**'
+      - 'romkit/examples/redsuns/complete-game/**'
+      - 'LICENSE'
       - 'docs/guides/red-suns/**'
       - 'docs/images/frontend/map-1160.png'
       - '.github/workflows/website.yml'

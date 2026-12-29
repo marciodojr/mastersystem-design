@@ -1,5 +1,7 @@
 # 4. Keep the astronaut’s boots planted
 
+> **Release preview.** This lesson uses proposed SMS Engine controls. [See what comes with the app](README.md#set-up-your-own-copies).
+
 [Course](README.md) · [3. Maps](03-maps.md) · [Sprite controls](../smsengine-workspace.md#create-sprites-and-entities) · [Animation controls](../animation-workspace.md) · [Finished checkpoint](#recover-the-finished-poses)
 
 Picture the white square you steered across Shoal in [Lesson 3](03-maps.md#fly-your-maps). The astronaut is twice as wide. If you put his left boot where the square starts, his whole body will lean to one side. How can he turn around without jumping sideways?
@@ -14,16 +16,9 @@ You’ll make eight poses, two walks and a patrol. Keep the ration pack and oxyg
 
 ## Open a copy of your maps
 
-Use the [course folders](README.md#set-up-your-own-copies) and terminal from Lesson 3. Save the whole project and close the editor. Start from **maps**, the project with three rooms, before you made the separate flight demo. If you skipped Maps, [recover the finished maps](03-maps.md#recover-the-finished-maps) and close the window.
+Choose **Open folder → Practice** and look for all three rooms and the Crew groups from Tiles. The white square belonged to your Map test. Leave that copy alone. If you need the saved artwork and maps, [recover Lesson 3](03-maps.md#recover-the-finished-maps).
 
-```sh
-poses=$(mktemp -d "$course/poses.XXXXXX")
-cp -R "$maps/cmd" "$maps/smsengine.json" "$poses/"
-echo "$poses"
-"$course/smsengine" project open --library-dir "$course/library" "$poses"
-```
-
-Keep the path printed by `echo`. Throughout this lesson, **Save** means the disk at the top of the window or **Ctrl+S**. Use Command for Ctrl on macOS. The **Save sprite** disk at the bottom saves one pose. Use the top disk to include the animations and shared artwork.
+Throughout this lesson, **Save** means the disk at the top of the window or **Ctrl+S**. Use Command for Ctrl on macOS. The **Save sprite** disk at the bottom saves one pose. Use the top disk to include the animations and shared artwork.
 
 ## Make the first pose
 
@@ -77,7 +72,7 @@ Choose each group in **Crew** and click the bottom **+** once. Work down the tab
 | Stride left A | (0,2) | 27, 28, 32, 33 | Facing left, feet close together |
 | Stride left B | (2,2) | 29, 30, 34, 35 | Facing left, feet apart |
 
-The course checkpoint and [finished game](../../../romkit/examples/redsuns/README.md#what-you-can-edit) both keep Crew in pattern slots 17–36. Choose by group name. Scroll over **Project sprites** to see hidden cards or drag the handle above them upward.
+The practice project keeps Crew in pattern slots 17–36. Choose by group name. Scroll over **Project sprites** to see hidden cards or drag the handle above them upward.
 
 **Check the mirror.** Compare Stride A with Stride left A, then compare the two B poses. [Lesson 2](02-tile-grids.md#crew-row-2) supplies both complete mirror images. A pixel at X becomes **7 − X** about the middle of the boot cell. For example, the column at −4 moves to 11. The left and right tiles trade places and the pixels inside each tile reverse too. The four part offsets stay the same. The visor should lead and the pack should trail in both directions. If only half the helmet turns, check the whole 16 × 16 drawing in Crew.
 
@@ -139,11 +134,7 @@ For **Walk left**, scroll the bottom list to the last two cards. Click **Stride 
 
 ## Reopen and inspect the loops
 
-Close the editor, reopen the same folder and choose **Sprites → Animations**.
-
-```sh
-"$course/smsengine" project open --library-dir "$course/library" "$poses"
-```
+Choose **Open folder → Practice** to reopen your saved project, then **Sprites → Animations**.
 
 1. In the right-hand **Animations** list, open **Walk**, **Patrol** and **Walk left** in turn. Expand **Ungrouped** if necessary. For each one, press **Home**, then **Right**. Check the names and holds against the table. Pressing Right here advances the timeline even if the astronaut faces left.
 2. In the bottom browser, find **Ration** and **Cylinder**. They should still be separate one-part sprites. Neither belongs in a walking loop.
@@ -170,11 +161,7 @@ The Master System allows **64 sprite parts in the scene** and **8 on one scanlin
 
 ## Try the controls on Cinder
 
-Your **poses** project still runs the starter’s color strips in **Build & Play**. Use the animation preview to check your edits. To see how the game chooses between these poses, close the editor and open your [full game copy](README.md#escape-from-cinder) from setup.
-
-```sh
-"$course/smsengine" project open --library-dir "$course/library" "$course/cinder"
-```
+Watch the recording below and compare it with **Walk left** in the animation preview. The starter still shows color strips in **Build & Play**. Once you [test your entities in Lesson 5](05-entities.md#make-a-playable-copy), use these two movements to check your own game. You can stay in Practice for now.
 
 1. Choose **Emulator → Build & Play**. Press and release **Z** (Button 1) at Earth. Wait until you land on Cinder and see **GET BOTH**. Walk two cells left from the hatch, then release the arrow. The astronaut rests on **Stride left A**.
 2. Walk down one cell. His visor still points left. Walk right two cells. The pack switches sides and he returns to **Walk**.
@@ -183,34 +170,20 @@ Your **poses** project still runs the starter’s color strips in **Build & Play
 
 *Watch the orange pack during the downward step. It stays on the right until the astronaut turns right. The replay is slowed so you can follow the turn.*
 
-In [the movement code](../../../romkit/examples/redsuns/cinder/cmd/game.go), `walk` changes `facingLeft` only when a horizontal step succeeds. Each eight-pixel step switches the stride. Stopping selects pose A again. In [the drawing code](../../../romkit/examples/redsuns/cinder/cmd/crew.go), `drawActors` chooses the pair for that facing and draws the four parts around the boots. The full game reads its own pose references and changes them with distance traveled. A longer editor hold in your project won’t slow that separate game.
+The game remembers which way you last walked horizontally. Each eight-pixel step switches the stride. Stopping selects pose A again. The game draws the four parts around the boots, switching pairs when you turn. Your preview advances by ticks while the walking code advances by distance.
 
 ## Share a copy and try a change
 
 Poses share tile art, and animation frames share poses. Editing a source tile can change every pose that uses it. To adjust just one appearance, edit the frame’s duration or offset. The [shared library](../use-asset-library.md) publishes palettes, Tile Sets and sounds. Sprites and animations travel with the project.
 
-1. Close the editor. Copy the saved project and its **cmd** folder together. This copy has the palettes, tile pixels, groups, maps, poses and timelines. The generated **build** folder can be left behind.
-
-   ```sh
-   share=$(mktemp -d "$course/poses-share.XXXXXX")
-   cp -R "$poses/cmd" "$poses/smsengine.json" "$share/"
-   "$course/smsengine" project open --library-dir "$course/library" "$share"
-   ```
+1. Save **Practice**, choose **Open folder → Save a project copy** and name it **Walk timing**. Open that copy from **Open folder**. It includes the tile art, maps, poses and timelines.
 
 2. In the copy, open **Walk left**. Select only its second block. Change **Frame → Duration** from 8 to **12**. Confirm with Enter and save. Can you predict the length before looking at the header?
-3. Check for **20 ticks**. **Walk** should still take 16. Press **Ctrl+Z** once and save again to restore the eight-tick hold. Keep the original **poses** folder for the next lesson.
+3. Check for **20 ticks**. **Walk** should still take 16. Press **Ctrl+Z** once and save again to restore the eight-tick hold. Switch back to **Open folder → Practice** for the next lesson.
 
 ## Recover the finished poses
 
-After [setup](README.md#set-up-your-own-copies), use this checkpoint to [inspect all three loops](#reopen-and-inspect-the-loops) or start the next lesson.
-
-```sh
-poses=$(mktemp -d "$course/poses.XXXXXX")
-cp -R romkit/examples/redsuns/starter/cmd "$poses/"
-cp romkit/examples/redsuns/checkpoints/04-sprites-and-animations.json "$poses/smsengine.json"
-echo "$poses"
-"$course/smsengine" project open --library-dir "$course/library" "$poses"
-```
+After [setup](README.md#set-up-your-own-copies), choose **Open folder → Recover a checkpoint → 4 · Sprites and animations → Open as new practice**. Look for eight poses and [inspect all three loops](#reopen-and-inspect-the-loops).
 
 In [Lesson 5](05-entities.md) you’ll use **Walk** for the astronaut, **Ration** for food and **Cylinder** for oxygen. Keep all three maps free of placements until then.
 

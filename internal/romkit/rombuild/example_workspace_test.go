@@ -97,7 +97,7 @@ func TestMaintainedWorkspacesBuildFromCopy(t *testing.T) {
 		}
 		// The course keeps its starting and playable projects side by side.
 		if dir.Name() == "redsuns" {
-			projects = append(projects, "redsuns/starter", "redsuns/cinder")
+			projects = append(projects, "redsuns/starter", "redsuns/complete-game")
 		} else {
 			projects = append(projects, dir.Name())
 		}
