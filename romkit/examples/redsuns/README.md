@@ -6,7 +6,9 @@
 
 **Open the [complete-game folder](complete-game/) to play all three planets.** Your journey starts on Earth, takes you through the wormhole to Cinder, Shoal and Shard, and ends back home. All the artwork, nine actor placements, [five sound effects](../../../docs/guides/red-suns/audio/06-sounds/effects.wav) and Go files are included.
 
-Run this command from the repository root. You can also open the folder in SMS Engine.
+[Install SMS Engine](https://aprendihoje.com.br/mastersystem-design/install.html), download the [complete game ZIP](https://github.com/marciodojr/mastersystem-design/releases/download/v1.24.0/red-suns-complete-game.zip) and extract it to a writable folder. In SMS Engine choose **Open folder** and select the extracted **complete-game** folder containing **smsengine.json**.
+
+If you already have a development checkout, you can open the same project from the repository root.
 
 ```sh
 go run ./cmd/smsengine project open romkit/examples/redsuns/complete-game
@@ -14,7 +16,7 @@ go run ./cmd/smsengine project open romkit/examples/redsuns/complete-game
 
 Choose **Emulator → Build & Play**. Press **Z** to leave Earth. Use the arrow keys to collect the ration and cylinder in either order. Watch the patrols. Get back to the hatch and tap **Z** before the last light goes out. After **CAUGHT** or **TOO LATE**, tap **Z** to retry that planet. Listen for two beeps when the countdown reaches its last light. Launch from Shard to return home.
 
-The [course](../../../docs/guides/red-suns/README.md) previews planned desktop actions. With the current checkout, keep the reference intact by opening a copy of the project. Start with [one ink on both suns](../../../docs/guides/red-suns/README.md#change-the-color-of-both-suns) or [trace a pickup into Go](../../../docs/guides/red-suns/from-editor-to-go.md).
+To build your own version, choose **Open folder → Set up Red Suns** and follow the [course](https://aprendihoje.com.br/mastersystem-design/tutorials.html). To experiment with the finished game, use **Open folder → Save a project copy** and open the copy. Start with [one ink on both suns](../../../docs/guides/red-suns/README.md#change-the-color-of-both-suns) or [trace a pickup into Go](../../../docs/guides/red-suns/from-editor-to-go.md).
 
 | Folder | What to open |
 |---|---|
@@ -25,7 +27,9 @@ The [course](../../../docs/guides/red-suns/README.md) previews planned desktop a
 
 ## Lesson checkpoints
 
-To resume after a lesson, copy [starter/cmd](starter/cmd/) into a fresh project folder and save the matching JSON file beside `cmd/` as `smsengine.json`. Open that folder in SMS Engine. The links below describe the planned recovery buttons. For the current checkout, create a writable practice copy with these commands from the repository root. Change the checkpoint name to resume a different lesson. To start from scratch, use `starter/smsengine.json` in place of the checkpoint.
+In the course, choose **Open folder → Recover a checkpoint**. Select the last lesson you finished and choose **Open as new practice**. Your earlier copy stays in **Recent projects**. All six checkpoints are included with SMS Engine.
+
+To reproduce a checkpoint from a development checkout, run these commands from the repository root. Change the checkpoint name to resume a different lesson. To start from scratch, use `starter/smsengine.json` in place of the checkpoint.
 
 ```sh
 example=romkit/examples/redsuns

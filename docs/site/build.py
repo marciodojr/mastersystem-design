@@ -8,7 +8,7 @@ from urllib.parse import quote, unquote, urlsplit
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from bs4 import BeautifulSoup
-from downloads import ARCHIVE, GAME_LINK, render_install
+from downloads import ARCHIVE, BASE, GAME_LINK, render_install
 from markdown_it import MarkdownIt
 
 SITE = Path(__file__).resolve().parent
@@ -52,14 +52,18 @@ def read_guide(source):
         heading["id"] = anchor
         ids.add(anchor)
     for a in doc.select("a[href]"):
+        # Keep the repository guide's public links usable in an offline preview.
+        if a["href"] == "https://aprendihoje.com.br/mastersystem-design/install.html":
+            a["href"] = "install.html"
+            continue
+        if a["href"] == BASE + ARCHIVE:
+            a["href"] = GAME_LINK
+            a["download"] = ARCHIVE
+            continue
         url = urlsplit(a["href"])
         if url.scheme or not url.path:
             continue
         target = (GUIDE / unquote(url.path)).resolve()
-        if target == GAME:
-            a["href"] = GAME_LINK
-            a["download"] = ARCHIVE
-            continue
         if not target.is_file():
             raise ValueError(f"{source.name}: missing {a['href']}")
         if target.parent == GUIDE and target.suffix == ".md":
