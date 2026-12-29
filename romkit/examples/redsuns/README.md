@@ -59,9 +59,9 @@ go run ./romkit/examples/redsuns/maps -sounds romkit/examples/redsuns/checkpoint
 go run ./cmd/smsengine project open --library-dir "$journey/library" "$journey/play"
 ```
 
-For the silent [Lesson 5 game](../../../docs/guides/red-suns/05-entities.md#make-a-playable-copy), use `-entities` with `05-entities.json` in a fresh folder. The `-sounds` option includes the crew and [binds each saved effect](maps/sound.go) to the corresponding [game event](maps/cmd/sound.go).
+For the silent [Lesson 5 game](../../../docs/guides/red-suns/05-entities.md#make-a-playable-copy), use `-entities` with `05-entities.json` in a fresh folder. The `-sounds` option includes the crew and [binds each saved effect](sound.go) to the corresponding [game event](maps/cmd/sound.go).
 
-The [copy command](maps/main.go) [checks the poses, hitboxes and placements](maps/crew.go) before creating **play**. In that copy, [crew.go](maps/cmd/crew.go) reads the saved definitions and instances. [game.go](maps/cmd/game.go) handles movement, patrols, cargo, retries and launch. To share the game, send **play/smsengine.json** and **play/cmd/** together.
+The [copy command](maps/main.go) [checks the poses, hitboxes and placements](crew.go) before creating **play**. In that copy, [crew.go](maps/cmd/crew.go) reads the saved definitions and instances. [game.go](maps/cmd/game.go) handles movement, patrols, cargo, retries and launch. To share the game, send **play/smsengine.json** and **play/cmd/** together.
 
 [Follow a pickup from the editor into Go](../../../docs/guides/red-suns/from-editor-to-go.md) to see which files change when you move a ration or shorten the clock.
 

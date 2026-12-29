@@ -1,4 +1,4 @@
-package main
+package redsuns
 
 import (
 	"fmt"
@@ -10,7 +10,7 @@ import (
 
 // The cartridge can afford a small, fixed set of pose and cargo slots.
 // Check the assumptions of its actor reader before creating the copy.
-func checkCrew(m rombuild.Manifest) error {
+func CheckCrew(m rombuild.Manifest) error {
 	lib := m.ActorLibrary
 	if lib == nil || len(lib.Animations) != 3 {
 		return fmt.Errorf("finish Walk, Patrol and Walk left in Lesson 4 first")

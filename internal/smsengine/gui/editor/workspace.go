@@ -9,6 +9,7 @@ import (
 	"image"
 	"log/slog"
 	"os"
+	"path/filepath"
 	"time"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -40,6 +41,9 @@ type workspace struct {
 	folderPicker  *desktopPicker
 	folderBrowser *fileBrowser
 	dismissClick  interaction.DismissClick
+	desktop       *project.Desktop
+	hub           *projectHub
+	source        *sourceView
 	libraryDir    string
 	project       project.Project
 	name          string
@@ -73,7 +77,15 @@ func Run(dir, libraryDir string) error {
 	w.libraryDir = libraryDir
 	w.Map.LoadVisibilityPreference()
 	defer w.Clipboard.Close()
-	if err := w.open(dir); err != nil {
+	if dir == "" {
+		config, err := os.UserConfigDir()
+		if err != nil {
+			return err
+		}
+		if err = w.startDesktop(filepath.Join(config, "smsengine")); err != nil {
+			return err
+		}
+	} else if err := w.open(dir); err != nil {
 		return err
 	}
 	ebiten.SetWindowTitle("SMS Engine — Workspace")
@@ -123,6 +135,15 @@ func (w *workspace) Layout(width, height int) (int, int) {
 }
 
 func (w *workspace) requestClose() error {
+	if w.source != nil {
+		if w.source.dirty() {
+			w.source.confirmClose = true
+			w.source.discard.Show(shell.Projects["discard"])
+			return nil
+		}
+		w.source = nil
+	}
+	w.hub = nil
 	w.entitySave = ui.ConfirmDialog{}
 	w.cancelActorNavigation()
 	if w.actors.Dragging {
@@ -213,6 +234,12 @@ func (w *workspace) dispatch(events interaction.Input) error {
 		w.updateFolderBrowser()
 		return nil
 	}
+	if w.source != nil {
+		return w.updateSource()
+	}
+	if w.hub != nil {
+		return w.updateHub()
+	}
 	if w.QueuedBuild != shell.NoBuild {
 		w.runQueuedBuild()
 		return nil
@@ -285,6 +312,10 @@ func (w *workspace) dispatch(events interaction.Input) error {
 	}
 	if !pressed {
 		w.PointerClaimed = false
+	}
+	if clicked && w.desktopAction(cursor) {
+		w.PointerClaimed = true
+		return nil
 	}
 	if clicked && w.click(cursor) {
 		w.PointerClaimed = true

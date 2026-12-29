@@ -120,3 +120,10 @@ func (e *editor) libraryAction(action string) {
 		e.report("Published "+strings.TrimSpace(p.name), false)
 	}
 }
+
+func (v *View) SetCatalog(dir string) {
+	v.library.Dir = dir
+	if p := v.generation.curation; p.open && !p.publish {
+		v.loadSounds()
+	}
+}

@@ -23,6 +23,19 @@ func (w *workspace) Draw(screen *ebiten.Image) {
 		w.drawBrowser(screen, w.folderBrowser)
 		return
 	}
+	if w.source != nil {
+		w.drawSource(screen)
+		return
+	}
+	if w.hub != nil {
+		w.drawHub(screen)
+		return
+	}
+	w.StatusInset = 0
+	if w.desktop != nil && !w.importVisible() {
+		w.StatusInset = w.desktopInset()
+		defer w.drawDesktopActions(screen)
+	}
 	generatorDraft := w.tiles != nil && len(w.tiles.GeneratorDraft()) > 0
 	if w.importVisible() {
 		if w.importer.folder == "" {

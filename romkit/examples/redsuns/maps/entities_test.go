@@ -12,13 +12,14 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/input"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
+	"github.com/marciodojr/mastersystem-design/romkit/examples/redsuns"
 )
 
 const checkpoint = "../checkpoints/05-entities.json"
 
 func TestCrewRequirements(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "play")
-	if err := prepare("../checkpoints/04-sprites-and-animations.json", dir, entities); err == nil {
+	if err := redsuns.Prepare("../checkpoints/04-sprites-and-animations.json", dir, redsuns.Entities); err == nil {
 		t.Fatal("started without placements")
 	}
 	if _, err := os.Stat(dir); !os.IsNotExist(err) {
@@ -38,16 +39,16 @@ func TestCrewRequirements(t *testing.T) {
 			t.Fatal(err)
 		}
 		edit(m)
-		if checkCrew(m) == nil {
+		if redsuns.CheckCrew(m) == nil {
 			t.Fatal("accepted a layout the cartridge cannot read")
 		}
 	}
 }
 
-func buildCrew(t *testing.T, source string, mode flightMode) ([]byte, rombuild.Manifest) {
+func buildCrew(t *testing.T, source string, mode redsuns.Mode) ([]byte, rombuild.Manifest) {
 	t.Helper()
 	dir := filepath.Join(t.TempDir(), "play")
-	if err := prepare(source, dir, mode); err != nil {
+	if err := redsuns.Prepare(source, dir, mode); err != nil {
 		t.Fatal(err)
 	}
 	path := filepath.Join(dir, "smsengine.json")
@@ -63,8 +64,8 @@ func buildCrew(t *testing.T, source string, mode flightMode) ([]byte, rombuild.M
 	if err != nil || !bytes.Equal(got, decl) {
 		t.Fatal("incorrect declarations", err)
 	}
-	if mode == sounds {
-		checkedIn, err := flight.ReadFile("cmd/manifest_assets.go")
+	if mode == redsuns.Sounds {
+		checkedIn, err := os.ReadFile("cmd/manifest_assets.go")
 		if err != nil || !bytes.Equal(checkedIn, decl) {
 			t.Fatal("regenerate cmd/manifest_assets.go from the playable Lesson 6 project")
 		}
@@ -85,7 +86,7 @@ func buildCrew(t *testing.T, source string, mode flightMode) ([]byte, rombuild.M
 // Compare every pixel of a visible prompt with its named World group.
 // Walk lengths are in map cells. All other input lengths are in frames.
 func TestEntityFlight(t *testing.T) {
-	rom, m := buildCrew(t, checkpoint, entities)
+	rom, m := buildCrew(t, checkpoint, redsuns.Entities)
 	g, pal, err := m.Graphics()
 	if err != nil {
 		t.Fatal(err)
@@ -170,7 +171,7 @@ func TestEntityFlight(t *testing.T) {
 		if err := os.WriteFile(file, data, 0644); err != nil {
 			t.Fatal(err)
 		}
-		image, _ := buildCrew(t, file, entities)
+		image, _ := buildCrew(t, file, redsuns.Entities)
 		return image
 	}
 	moved := edit(func(p *rombuild.Manifest) { p.Placements[1].Column = 10 })

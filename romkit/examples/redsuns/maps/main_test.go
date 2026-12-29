@@ -12,15 +12,16 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/input"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/tilemap"
+	"github.com/marciodojr/mastersystem-design/romkit/examples/redsuns"
 )
 
 func TestMapFlight(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "flight")
 	source := filepath.Join("..", "checkpoints", "03-maps.json")
-	if err := prepare(source, dir, terrain); err != nil {
+	if err := redsuns.Prepare(source, dir, redsuns.Terrain); err != nil {
 		t.Fatal(err)
 	}
-	if err := prepare(source, dir, terrain); !os.IsExist(err) {
+	if err := redsuns.Prepare(source, dir, redsuns.Terrain); !os.IsExist(err) {
 		t.Fatalf("existing project was not protected: %v", err)
 	}
 	manifest := filepath.Join(dir, "smsengine.json")

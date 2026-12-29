@@ -2,7 +2,7 @@
 
 [Roadmap](../roadmaps/v1.24.0.md#160-sounds) · [Lesson 6](../guides/red-suns/06-sounds.md) · [Entities prerequisite](159-entities.md) · [Sounds checkpoint](../../romkit/examples/redsuns/checkpoints/06-sounds.json)
 
-**Complete.** The [playable copy](../../romkit/examples/redsuns/README.md#escape-all-three-planets) binds five saved effects to the three-planet game. The [copy command](../../romkit/examples/redsuns/maps/sound.go) checks each name and rejects looping effects. [Game events](../../romkit/examples/redsuns/maps/cmd/game.go) start one-shots. [The frame loop](../../romkit/examples/redsuns/maps/cmd/sound.go) advances the PSG during gameplay, retry prompts and flight. A new event replaces the previous effect.
+**Complete.** The [playable copy](../../romkit/examples/redsuns/README.md#escape-all-three-planets) binds five saved effects to the three-planet game. The [copy command](../../romkit/examples/redsuns/sound.go) checks each name and rejects looping effects. [Game events](../../romkit/examples/redsuns/maps/cmd/game.go) start one-shots. [The frame loop](../../romkit/examples/redsuns/maps/cmd/sound.go) advances the PSG during gameplay, retry prompts and flight. A new event replaces the previous effect.
 
 ## Workspace checks
 

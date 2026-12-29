@@ -76,7 +76,11 @@ func (w *workspace) pollFolderPicker() {
 		if result.err != nil {
 			w.startFolderBrowser()
 		} else if result.path != "" {
-			w.ConfirmFolder(result.path)
+			if w.hub != nil {
+				w.useFolder(result.path)
+			} else {
+				w.ConfirmFolder(result.path)
+			}
 		}
 	default:
 	}
@@ -95,6 +99,18 @@ func (w *workspace) updateFolderBrowser() {
 	}
 	w.folderBrowser = nil
 	w.PointerClaimed = true
+	if h := w.hub; h != nil {
+		switch action {
+		case browserSelect:
+			w.useFolder(path)
+		case browserTypePath:
+			h.typed = true
+			h.previousName = h.name
+			h.name = path
+			h.field.Focus(path)
+		}
+		return
+	}
 	switch action {
 	case browserTypePath:
 		w.Folder = path

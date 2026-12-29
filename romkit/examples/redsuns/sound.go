@@ -1,4 +1,4 @@
-package main
+package redsuns
 
 import (
 	"fmt"
@@ -8,7 +8,7 @@ import (
 )
 
 // Bind by saved name so reordering cards never changes a game event.
-func bindSounds(m *rombuild.Manifest) error {
+func BindSounds(m *rombuild.Manifest) error {
 	if m.Sound == nil {
 		return fmt.Errorf("save the five effects from Lesson 6 first")
 	}

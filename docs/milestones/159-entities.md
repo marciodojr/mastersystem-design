@@ -17,7 +17,7 @@ The [lesson recordings](../guides/red-suns/images/05-entities/) cover creating t
 
 ## Build and automated checks
 
-The [copy command](../../romkit/examples/redsuns/maps/main.go) keeps the starter editable and selects either the Lesson 3 probe or the [game](../../romkit/examples/redsuns/maps/cmd/game.go). The [reader](../../romkit/examples/redsuns/maps/cmd/crew.go) uses fixed pose slots and one flag per supply. The [checks before copying](../../romkit/examples/redsuns/maps/crew.go) enforce the lesson’s part order, offsets, loop lengths, hitboxes, effects and placement counts. The [tests](../../romkit/examples/redsuns/maps/entities_test.go) exercise invalid inputs and compare visible prompts and lights with their World tiles during play.
+The [copy command](../../romkit/examples/redsuns/maps/main.go) keeps the starter editable and selects either the Lesson 3 probe or the [game](../../romkit/examples/redsuns/maps/cmd/game.go). The [reader](../../romkit/examples/redsuns/maps/cmd/crew.go) uses fixed pose slots and one flag per supply. The [checks before copying](../../romkit/examples/redsuns/crew.go) enforce the lesson’s part order, offsets, loop lengths, hitboxes, effects and placement counts. The [tests](../../romkit/examples/redsuns/maps/entities_test.go) exercise invalid inputs and compare visible prompts and lights with their World tiles during play.
 
 Run from the repository root. The example tree under `romkit/examples/redsuns` was `128bd71d8f767eefdad9ea1d3288b3692a3a63e590f8d6fe243a52798df7fdf9`.
 

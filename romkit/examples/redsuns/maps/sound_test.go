@@ -11,6 +11,7 @@ import (
 	"github.com/marciodojr/mastersystem-design/internal/emulator"
 	"github.com/marciodojr/mastersystem-design/internal/input"
 	"github.com/marciodojr/mastersystem-design/internal/romkit/rombuild"
+	"github.com/marciodojr/mastersystem-design/romkit/examples/redsuns"
 )
 
 const soundCheckpoint = "../checkpoints/06-sounds.json"
@@ -18,7 +19,7 @@ const soundCheckpoint = "../checkpoints/06-sounds.json"
 // The ready-to-open project should always be what a reader gets from Lesson 6.
 func TestCompleteGameMatchesCourse(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "play")
-	if err := prepare(soundCheckpoint, dir, sounds); err != nil {
+	if err := redsuns.Prepare(soundCheckpoint, dir, redsuns.Sounds); err != nil {
 		t.Fatal(err)
 	}
 	read := func(root string) rombuild.Manifest {
@@ -49,7 +50,7 @@ func TestCompleteGameMatchesCourse(t *testing.T) {
 }
 
 func TestSoundBindings(t *testing.T) {
-	if err := bindSounds(&rombuild.Manifest{}); err == nil {
+	if err := redsuns.BindSounds(&rombuild.Manifest{}); err == nil {
 		t.Fatal("accepted missing Sound project")
 	}
 	m, err := rombuild.ReadProject(soundCheckpoint)
@@ -57,7 +58,7 @@ func TestSoundBindings(t *testing.T) {
 		t.Fatal(err)
 	}
 	slices.Reverse(m.Sound.Effects)
-	if err := bindSounds(&m); err != nil {
+	if err := redsuns.BindSounds(&m); err != nil {
 		t.Fatal(err)
 	}
 	if len(m.Effects) != 5 {
@@ -69,11 +70,11 @@ func TestSoundBindings(t *testing.T) {
 		}
 	}
 	m.Sound.Effects[0].Loop = true
-	if err := bindSounds(&m); err == nil {
+	if err := redsuns.BindSounds(&m); err == nil {
 		t.Fatal("accepted looping cue")
 	}
 	m.Sound.Effects = m.Sound.Effects[1:]
-	if err := bindSounds(&m); err == nil {
+	if err := redsuns.BindSounds(&m); err == nil {
 		t.Fatal("accepted missing cue")
 	}
 }
@@ -81,7 +82,7 @@ func TestSoundBindings(t *testing.T) {
 // Measure the cartridge output, including all the silence between events.
 // An audio block can straddle the VBlank that starts or ends a cue.
 func TestSoundFlight(t *testing.T) {
-	rom, _ := buildCrew(t, soundCheckpoint, sounds)
+	rom, _ := buildCrew(t, soundCheckpoint, redsuns.Sounds)
 	type span struct{ first, last int }
 	var machine *emulator.Machine
 	var heard []span

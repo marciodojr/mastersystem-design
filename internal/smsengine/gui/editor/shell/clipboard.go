@@ -247,3 +247,6 @@ func clipboardOutput(ctx context.Context, program string, args ...string) (strin
 	out, err := exec.CommandContext(ctx, program, args...).Output()
 	return string(out), err
 }
+
+// Paste reads the unmodified clipboard for multiline source editing.
+func (*Clipboard) Paste() (string, error) { return readClipboard() }

@@ -31,7 +31,11 @@ func (w *workspace) open(dir string) error {
 			return err
 		}
 	}
-	p, err := project.Open(dir)
+	open := project.Open
+	if w.desktop != nil {
+		open = project.Existing
+	}
+	p, err := open(dir)
 	if err != nil {
 		return err
 	}
@@ -47,6 +51,13 @@ func (w *workspace) open(dir string) error {
 		tiles = tile.NewProject()
 	}
 	approvedDir, sharedDir := p.CatalogPath(), assetlibrary.DefaultDir
+	if w.desktop != nil {
+		sharedDir = w.desktop.Catalog(p.Root)
+		if w.hub != nil && w.hub.newPractice {
+			sharedDir = filepath.Join(filepath.Dir(p.Root), "Course library")
+		}
+		approvedDir = sharedDir
+	}
 	if w.libraryDir != "" {
 		approvedDir, sharedDir = w.libraryDir, w.libraryDir
 	}
@@ -83,6 +94,9 @@ func (w *workspace) open(dir string) error {
 		w.tiles.Dispose()
 	}
 	w.project, w.name = p, cfg.Name
+	if w.desktop != nil {
+		w.name = filepath.Base(p.Root)
+	}
 	w.tiles, w.sound = tileView, soundView
 	w.tiles.OnImportArtwork(w.startImport, func() bool {
 		return w.importer != nil && w.importer.hidden

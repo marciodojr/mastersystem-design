@@ -34,3 +34,38 @@ dialogs:
     title: "Discard artwork edits?"
     message: The import will be cancelled. Project edits will be kept.
     confirm: Discard import
+  projects:
+    home: {title: Choose a project, message: Create a game or return to a saved folder.}
+    new: {title: New project, message: Start in Tiles with the full library and a sample program., confirm: Create project}
+    open: {title: Open folder, message: Open an existing project such as complete-game., confirm: Open}
+    setup: {title: Set up Red Suns, message: Create Practice and Imports with a private Course library., confirm: Create course}
+    recent: {title: Recent projects, message: Reopen a saved project.}
+    resume: {title: Resume, message: Return to this course and keep all your work.}
+    practice: {title: Practice, message: Continue your current Red Suns lesson.}
+    imports: {title: Imports, message: Try a published asset in a separate project.}
+    recover: {title: Recover a checkpoint, message: Restore a finished lesson and keep your earlier work., confirm: Open as new practice}
+    lesson1: {title: 1 · Palettes, message: Dusk and Suit}
+    lesson2: {title: 2 · Tiles, message: Crew patterns and World and Terrain sheets}
+    lesson3: {title: 3 · Maps, message: "Cinder, Shoal and Shard"}
+    lesson4: {title: 4 · Sprites and animations, message: Walk in both directions and Patrol}
+    lesson5: {title: 5 · Entities, message: Actors and placements on all three planets}
+    lesson6: {title: 6 · Sounds, message: Five effects and all the artwork for your game}
+    copy: {title: Save a project copy, message: Copy saved assets and code. Leave the original open., confirm: Save a copy}
+    browse: {title: Browse}
+    path: {title: Choose folder, confirm: Use folder}
+    red: {title: Red Suns, message: Make a playable copy from saved work or edit this project’s Go source., confirm: Create and open}
+    maps: {title: Test maps, message: Explore your three rooms with a white square., confirm: Map test}
+    entities: {title: Test entities, message: Try the astronaut and aliens with no sound., confirm: Entity test}
+    sounds: {title: Test sounds, message: Play all three planets with your five effects., confirm: Sound test}
+    game: {title: Create game copy, message: Start Lesson 7 with a shortcut home after Cinder., confirm: My game}
+    source: {title: Open Go source, message: Read and edit the rules in the open project.}
+    patterns: {title: Review sprite patterns, message: Allocate the active sheet without moving existing slots., confirm: Apply allocation}
+    library: {title: Course library, message: Browse the publications shared by Practice and Imports.}
+    bundle: {title: Bundled library, message: Explore the assets installed with SMS Engine.}
+    discard: {title: "Discard changes?", message: Unsaved edits will be lost if you continue., confirm: Discard changes}
+    back: {title: Cancel}
+    quit: {title: Quit}
+    find: {title: Find}
+    save: {title: Save}
+    undo: {title: Undo}
+    external: {title: Open in external editor}

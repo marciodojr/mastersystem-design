@@ -406,3 +406,14 @@ func (e *editor) applyLibraryAction() {
 		e.report("Imported "+name+". Save to keep the local set.", false)
 	}
 }
+
+// SetCatalog swaps the browse results without changing the current drawing.
+func (v *View) SetCatalog(dir string) {
+	v.tileSets.Dir = dir
+	p := &v.setLibrary
+	if p.open && !p.publish {
+		p.clearSelection()
+		v.refreshTileSets()
+	}
+}
+func (v *View) BrowsingCatalog() bool { return v.setLibrary.open && !v.setLibrary.publish }

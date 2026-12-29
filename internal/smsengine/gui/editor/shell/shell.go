@@ -75,6 +75,7 @@ func (w *State) DrawShell(screen *ebiten.Image, status ui.StatusBar, saveHint st
 		}
 	}
 
+	frame.Bottom.Max.X -= w.StatusInset
 	theme.DrawStatusBar(screen, w.Face.Source, frame.Bottom, status)
 	w.BuildStatusDrawn = w.QueuedBuild != NoBuild
 }
