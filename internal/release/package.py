@@ -48,7 +48,12 @@ def exercise(binary, folder):
     # Exercise the archived executable with no checkout or Go on its search path.
     env = dict(os.environ, PATH=str(folder / "empty"))
     catalog = folder / "Bibliothèque locale"
-    sp.run([binary, "library", "install", catalog], cwd=folder, env=env, check=True)
+    def run(*args):
+        result = sp.run([binary, *args], cwd=folder, env=env, stdout=sp.PIPE, stderr=sp.STDOUT)
+        print(result.stdout.decode("utf-8", errors="replace"))
+        result.check_returncode()
+
+    run("library", "install", catalog)
     source = ROOT / "romkit/library"
     expected = {"LICENSE": digest(source / "LICENSE")}
     for category in ("palettes", "tile-sets", "sound-effects"):
@@ -58,7 +63,7 @@ def exercise(binary, folder):
     game = folder / "Red Suns"
     shutil.copytree(ROOT / "romkit/examples/redsuns/complete-game", game, ignore=shutil.ignore_patterns("build"))
     rom = folder / "game.sms"
-    sp.run([binary, "rom", "build", "-o", rom, game / "smsengine.json"], cwd=folder, env=env, check=True)
+    run("rom", "build", "-o", rom, game / "smsengine.json")
     if digest(rom) != "e8ae8806efbcf44b1d1dd73584c253d2ba69061e5f91969303f2d36f2b6f8285":
         raise ValueError("Packaged compiler did not reproduce Red Suns")
     print(f"Verified {len(expected)} library files and Red Suns")
@@ -75,7 +80,7 @@ def package(tmp):
     binary = root / "smsengine"
     if system == "windows":
         binary = root / "SMS Engine.exe"
-        flags += " -H=windowsgui"
+        # Ebitengine hides a console it created. Preserve redirected CLI handles.
     if system == "darwin":
         root = root.with_suffix(".app")
         binary = root / "Contents/MacOS/smsengine"
