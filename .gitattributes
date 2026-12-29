@@ -6,3 +6,4 @@ romkit/examples/redsuns/**/*.go text eol=lf
 romkit/examples/redsuns/**/*.json text eol=lf
 romkit/library/**/*.json text eol=lf
 romkit/library/LICENSE text eol=lf
+/LICENSE text eol=lf
