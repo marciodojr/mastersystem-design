@@ -1,0 +1,159 @@
+name: Sign desktop download
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Platform to build and sign from main
+        type: choice
+        required: true
+        options: [linux-amd64, windows-amd64]
+
+permissions:
+  contents: read
+
+env:
+  PACKAGE_REVISION: ${{ github.sha }}
+  PACKAGE_TARGET: ${{ inputs.target }}
+  PYTHONUTF8: '1'
+
+jobs:
+  build:
+    if: >-
+      github.repository == 'marciodojr/mastersystem-design' &&
+      github.ref == 'refs/heads/main' &&
+      (inputs.target == 'linux-amd64' || inputs.target == 'windows-amd64')
+    runs-on: ${{ inputs.target == 'windows-amd64' && 'windows-2025' || 'ubuntu-24.04' }}
+    timeout-minutes: 25
+    outputs:
+      executable: ${{ steps.executable.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version-file: go.mod
+          cache: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Build and exercise Linux package
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth libx11-dev libxcursor-dev libxrandr-dev libxinerama-dev libxi-dev libxrender-dev libxext-dev libxxf86vm-dev libgl-dev libasound2-dev
+          EGL_PLATFORM=x11 xvfb-run -a python3 internal/release/package.py --scan
+      - name: Build and exercise Windows package
+        if: runner.os == 'Windows'
+        run: |
+          python internal/release/package.py --scan
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Expand-Archive -Path romkit/build/release/*.zip -DestinationPath extracted
+      - name: Stage only our executable for SignPath
+        if: runner.os == 'Windows'
+        id: executable
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-executable
+          path: extracted/SMS Engine/SMS Engine.exe
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: native-candidate
+          path: romkit/build/release/
+          if-no-files-found: error
+
+  authenticode:
+    needs: build
+    if: inputs.target == 'windows-amd64'
+    runs-on: windows-2025
+    environment: smsengine-signing
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: native-candidate
+          path: candidate
+      - name: Require SignPath enrollment
+        env:
+          TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+          ORG: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          PROJECT: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          POLICY: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+        run: |
+          if (!$env:TOKEN -or !$env:ORG -or !$env:PROJECT -or !$env:POLICY) {
+            throw "Configure SignPath in the smsengine-signing environment before signing Windows"
+          }
+      - uses: signpath/github-action-submit-signing-request@c92b958760219087e01f8d67a1669ed57afe2627 # v2
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          github-artifact-id: ${{ needs.build.outputs.executable }}
+          wait-for-completion: 'true'
+          wait-for-completion-timeout-in-seconds: '2700'
+          output-artifact-directory: signed
+      - name: Repack, verify Authenticode and exercise the final ZIP
+        run: python internal/release/windows.py candidate 'signed/SMS Engine.exe' verified
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: verified-windows
+          path: verified/
+          if-no-files-found: error
+
+  sign:
+    needs: [build, authenticode]
+    if: >-
+      !cancelled() && needs.build.result == 'success' &&
+      ((inputs.target == 'linux-amd64' && needs.authenticode.result == 'skipped') ||
+       (inputs.target == 'windows-amd64' && needs.authenticode.result == 'success'))
+    runs-on: ubuntu-24.04
+    environment: smsengine-signing
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ inputs.target == 'windows-amd64' && 'verified-windows' || 'native-candidate' }}
+          path: final
+      - name: Install pinned Syft and Cosign
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP"
+          gh release download v1.58.0 -R anchore/syft -p syft_1.58.0_linux_amd64.tar.gz
+          gh release download v3.1.7 -R sigstore/cosign -p cosign-linux-amd64
+          echo '8bf6b1b9f1cd0b9eaca595f8f4b45f5d2815850a5b0f78d31fac0023772d24e8  syft_1.58.0_linux_amd64.tar.gz' | sha256sum -c -
+          echo '51c91de4d1a42872db0067b48518175e8cb08f6c1d53c21bdc8cb1c552f53afe  cosign-linux-amd64' | sha256sum -c -
+          mkdir tools
+          tar xzf syft_1.58.0_linux_amd64.tar.gz -C tools syft
+          install -m 755 cosign-linux-amd64 tools/cosign
+          echo "$RUNNER_TEMP/tools" >> "$GITHUB_PATH"
+      - name: Inventory, sign and verify the final archive
+        run: python3 internal/release/signing.py seal "$PACKAGE_TARGET" final "$PACKAGE_REVISION"
+      - name: Attest build provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          create-storage-record: false
+          subject-path: |
+            final/*.tar.gz
+            final/*.zip
+            final/*.cdx.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signed-${{ inputs.target }}
+          path: final/
+          if-no-files-found: error

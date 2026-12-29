@@ -8,3 +8,5 @@ The v1.26.0 branch includes the work in [PR 26](https://github.com/marciodojr/ma
 - `d7a8eafa` added the application and browser icons, square and landscape cards. Linux window checks, Windows resources and Mac iconset inspection are recorded in PR 26. Native Windows and Mac shell appearance still needs human observation.
 - `e24959cf` matched Welcome's colors. The [Pages run](https://github.com/marciodojr/mastersystem-design/actions/runs/52635003581) served all 12 pages, the stylesheet, favicon and sharing assets as built. The tested text pairs had contrast of at least 7.28 to 1. The five v1.25.0 download hashes matched.
 - Regenerated the Welcome release preview with `go run ./internal/uigen -all` and checked it with `-all -check`. The Welcome tests passed under Xvfb. The v1.26.0 Linux candidate installed 215 library files and reproduced the expected Red Suns ROM. This check establishes packaging behavior only.
+
+On Linux with Xvfb and EGL X11, the version badge and release preview appeared at 1160 × 820 and 848 × 620. The editor exposed six icon sizes. The preview is labeled as unreleased.

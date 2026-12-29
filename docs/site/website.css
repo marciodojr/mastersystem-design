@@ -107,6 +107,7 @@ article img { width: auto; max-width: 100%; margin: 0 auto; image-rendering: pix
 article audio { width: min(100%, 420px) }
 .recording { margin-top: 24px; background: var(--card); border-radius: 4px; overflow: hidden }
 .recording summary { padding: 8px 14px; font-size: 14px }
+.recording p { padding: 0 14px 12px }
 .recording summary::before { content: "Show " }
 .recording[open] summary::before { content: "Hide " }
 .recording img { background: var(--canvas) }

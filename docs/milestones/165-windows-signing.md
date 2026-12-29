@@ -28,3 +28,13 @@ We request signing for our Windows x64 desktop executable. We build from reviewe
 - Review the [Foundation conditions](https://signpath.org/terms) and privacy statement. Confirm the public website and download page link to the policy before claiming compliance. Provide the version branch link during review if the changes have not shipped yet.
 - After acceptance, authorize the [SignPath GitHub connector](https://docs.signpath.io/trusted-build-systems/github) for this repository only. Bind the project to the release workflow on main, permit a single executable in the GitHub artifact and require a human approver. Allow the CI account to submit requests only.
 - Record the first successful signing request, timestamped publisher, Windows verification and final archive check here. Enrollment and a trusted production test are still outstanding.
+
+## Candidate evidence
+
+The [workflow](../../.github/workflows/sign.yml) submits a ZIP containing only the executable, identified by the same run's artifact ID. It requires the protected environment and the approved provider settings. The [Windows step](../../internal/release/windows.py) puts the result in the original archive layout. It extracts the final file, runs the [native trust check](../../internal/release/authenticode.ps1) and exercises the library and Red Suns build before the archive can receive its Sigstore signature.
+
+Using the [native Windows candidate](https://github.com/marciodojr/mastersystem-design/actions/runs/52637393531), osslsigncode 2.13 accepted a disposable Authenticode signature only with its test trust anchor. The unchanged unsigned build, modified file and untrusted signer failed. Repacking preserved every companion file. These local checks ran on Linux. The Windows candidate workflow separately requires rejection of the unsigned EXE under Windows.
+
+**Outstanding.** No SignPath application was submitted. A successful trusted timestamp, publisher name, provider approval, signature validation and launch on a clean Windows machine need production evidence.
+
+After the dependency update a local Windows x64 cross-build also passed govulncheck in binary mode. The native runner checks the packaged executable again.

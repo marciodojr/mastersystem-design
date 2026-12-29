@@ -1,4 +1,5 @@
 """Build and exercise one native SMS Engine package in a disposable folder."""
+import argparse
 from hashlib import sha256
 import os
 from pathlib import Path
@@ -96,7 +97,7 @@ def build_desktop(system, arch, binary, docs, tmp):
     sp.run(build, check=True)
 
 
-def package(tmp):
+def package(tmp, scan=False):
     system, arch = sp.check_output(["go", "env", "GOOS", "GOARCH"], text=True).split()
     target = PLATFORMS[system, arch]
     if target != os.environ.get("PACKAGE_TARGET", target):
@@ -146,6 +147,9 @@ def package(tmp):
                 z.extractall(unpack)
     if inventory(root) != inventory(unpack / root.name):
         raise ValueError("Packaged files changed")
+    if scan and system in ("linux", "windows"):
+        sp.run(["go", "run", "golang.org/x/vuln/cmd/govulncheck@v1.11.0", "-mode", "binary",
+                unpack / binary.relative_to(tmp)], check=True)
     contents = exercise(unpack / binary.relative_to(tmp), tmp)
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / (name + ".library.txt")).write_text(contents, encoding="utf-8")
@@ -156,6 +160,9 @@ def package(tmp):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--scan", action="store_true", help="Scan extracted Windows and Linux binaries")
+    args = parser.parse_args()
     os.chdir(ROOT)
     with TemporaryDirectory() as tmp:
-        package(Path(tmp))
+        package(Path(tmp), scan=args.scan)

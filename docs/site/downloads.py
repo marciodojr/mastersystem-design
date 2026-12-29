@@ -7,6 +7,7 @@ VERSION = "v1.26.0"
 ARCHIVE = "red-suns-complete-game.zip"
 PLATFORMS = ("windows-amd64.zip", "macos-arm64.zip", "macos-amd64.zip", "linux-amd64.tar.gz")
 PACKAGES = {f"smsengine-{VERSION}-{platform}" for platform in PLATFORMS}
+SIGNED = {name for name in PACKAGES if "-macos-" not in name}
 BASE = f"https://github.com/marciodojr/mastersystem-design/releases/download/{VERSION}/"
 PUBLIC = os.environ.get("SITE_RELEASE_DIR")
 GAME_LINK = BASE + ARCHIVE if PUBLIC else ARCHIVE
@@ -46,6 +47,13 @@ def render_install(doc, project):
             link = doc.new_tag("a", href=BASE + name)
             link.string = "Download " + name
             node.insert_before(link)
+            if name in SIGNED:
+                bundle = name + ".sigstore.json"
+                if not (Path(PUBLIC) / bundle).is_file():
+                    raise ValueError(f"Missing signature bundle for {name}")
+                signature = doc.new_tag("a", href=BASE + bundle)
+                signature.string = "Signature bundle"
+                node.insert_before(signature)
             node.string = "SHA-256  " + verified[name]
         else:
             node.string = name + " · Unavailable"

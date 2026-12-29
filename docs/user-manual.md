@@ -56,9 +56,28 @@ Use **Open folder** at the top right to return to Welcome. **Return to** takes y
 
 The following build prerequisites are for contributors compiling the application from source.
 
+## Verify a signed download
+
+These steps apply to the planned v1.26.0 Windows and Linux downloads. The [published v1.25.0 files](releases/v1.25.0.md) have checksums only on these platforms. Keep your operating system's security protections enabled. A valid signature identifies the signer and helps detect changes after signing. It cannot guarantee that software is safe.
+
+**Windows.** Extract the ZIP. Right-click **SMS Engine.exe**, choose **Properties → Digital Signatures**, select **SignPath Foundation** and open **Details**. Check that Windows reports a valid signature and a timestamp. If the tab is missing, the publisher differs or verification fails, stop before launching. SmartScreen can still warn about a new release.
+
+**Linux.** Download the archive and its **Signature bundle** into the same folder. The bundle has the archive's name followed by `.sigstore.json`. With [Cosign 3](https://docs.sigstore.dev/cosign/system_config/installation/) installed, open a terminal there. Set `REVISION` to the full source commit from the reviewed release tag. Use the archive name from your release.
+
+```sh
+file=smsengine-v1.26.0-linux-amd64.tar.gz
+cosign verify-blob --bundle "$file.sigstore.json" \
+  --certificate-identity 'https://github.com/marciodojr/mastersystem-design/.github/workflows/sign.yml@refs/heads/main' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  --certificate-github-workflow-sha "${REVISION:?Set REVISION to the full release commit}" \
+  --certificate-github-workflow-trigger workflow_dispatch "$file"
+```
+
+Look for **Verified OK** before extracting. This check also works with the Windows ZIP and its bundle. If verification fails, discard the download and see the [code signing policy](../SECURITY.md). The Mac packages keep their existing ad hoc signatures and have no Apple notarization.
+
 ## Prerequisites
 
-- Go 1.24 or newer.
+- Go 1.25 or newer.
 - A desktop session with working graphics and audio services for interactive use.
   - On Linux, CGO enabled, a C compiler such as GCC or Clang, `pkg-config`, and X11/GLX and ALSA development headers. On Debian-like systems, the required development packages are:
 

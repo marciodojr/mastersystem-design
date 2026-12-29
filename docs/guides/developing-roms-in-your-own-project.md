@@ -4,7 +4,7 @@ Your ROM project can live in its own repository. It imports the public `romkit/s
 
 ## Create a project and build the tools
 
-Install Go 1.24 or newer and the checkout build prerequisites. Set `kit_checkout` to the absolute path of your Master System kit checkout. Run the following in a POSIX shell from the parent directory of the new ROM project. [Shared playback build instructions](../../CONTRIBUTING.md#build-and-test-shared-playback)
+Install Go 1.25 or newer and the checkout build prerequisites. Set `kit_checkout` to the absolute path of your Master System kit checkout. Run the following in a POSIX shell from the parent directory of the new ROM project. [Shared playback build instructions](../../CONTRIBUTING.md#build-and-test-shared-playback)
 
 ```sh
 kit_checkout=/absolute/path/to/mastersystem-design

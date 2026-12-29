@@ -107,6 +107,8 @@ def format_lesson(doc):
 
 def template(layout, section):
     doc = BeautifulSoup(layout, "html.parser")
+    for link in doc.select('a[href^="https://github.com/marciodojr/mastersystem-design/blob/main/"]'):
+        link["href"] = REPO + link["href"].split("/blob/main/", 1)[1]
     for panel in doc.select("main > section"):
         if panel["id"] != section:
             panel.decompose()
