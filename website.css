@@ -20,13 +20,7 @@ a:hover, a[aria-current] { color: var(--red) }
 a:focus-visible, button:focus-visible { outline: 3px solid #266dc7; outline-offset: 4px }
 .brand { font-size: 24px; gap: 12px; letter-spacing: -.045em; font-weight: 850 }
 .brand, nav a { text-decoration: none }
-.mark { position: relative; width: 35px; height: 30px }
-.mark::before, .mark::after {
-  content: ''; position: absolute; bottom: 0; width: 25px; height: 25px;
-  background: linear-gradient(#ffb33a 30%, #fc672b 30% 56%, #cf321c 56% 72%, transparent 72% 78%, #cf321c 78% 88%, transparent 88% 94%, #cf321c 94%);
-  clip-path: polygon(25% 0,75% 0,75% 10%,90% 10%,90% 25%,100% 25%,100% 75%,90% 75%,90% 90%,75% 90%,75% 100%,25% 100%,25% 90%,10% 90%,10% 75%,0 75%,0 25%,10% 25%,10% 10%,25% 10%);
-}
-.mark::after { width: 12px; height: 12px; right: 0; top: 0 }
+.mark { width: 32px; height: 32px; flex: none; image-rendering: pixelated }
 .badge, .kicker, figcaption, footer { font: 600 13px/1.55 ui-monospace, monospace }
 .badge, .kicker { color: var(--red); text-transform: uppercase; letter-spacing: .085em }
 .badge { font-size: 11px; padding: 4px 9px; border: 1px solid #dfaa8f }
@@ -132,7 +126,7 @@ footer { padding-block: 22px; border-top: 1px solid var(--rule); color: var(--mu
 }
 @media (max-width: 370px) {
   .brand { font-size: 17px }
-  .mark { display: none }
+  .mark { width: 24px; height: 24px }
   .row, header nav { gap: 9px }
   .packages code { font-size: 13px }
   article { font-size: 16px }
