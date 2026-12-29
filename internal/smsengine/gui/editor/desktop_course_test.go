@@ -211,7 +211,7 @@ func TestDesktopNoImplicitCreation(t *testing.T) {
 	}
 	for _, size := range []image.Point{{848, 620}, {1160, 820}} {
 		w.Layout(size.X, size.Y)
-		for _, page := range []string{"home", "setup", "recover", "copy", "red", "game", "patterns"} {
+		for _, page := range []string{"red", "game", "patterns"} {
 			w.showHub(page)
 			l := w.hubLayout()
 			if l.count < 1 || !l.panel.In(image.Rectangle{Max: size}) || l.field.Overlaps(l.list) || !l.row(l.count-1).In(l.list) {

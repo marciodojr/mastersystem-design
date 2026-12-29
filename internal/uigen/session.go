@@ -1,9 +1,11 @@
 package main
 
 import (
+	"encoding/hex"
 	"fmt"
 	"go/format"
 	"maps"
+	"regexp"
 	"slices"
 	"strings"
 )
@@ -32,7 +34,13 @@ type sessionViews struct {
 		ScrollbarGap   int `yaml:"scrollbar_gap"`
 	}
 	Dialogs struct {
-		Projects               map[string]dialogPrompt
+		Projects map[string]dialogPrompt
+		Welcome  struct {
+			Version, Name, Released string
+			Pages                   []string
+			Highlights              []dialogPrompt
+			Colors                  map[string]string
+		}
 		Width                  int
 		BodyHeight             int    `yaml:"body_height"`
 		GeneratorMessage       string `yaml:"generator_message"`
@@ -94,6 +102,7 @@ func generateSession(data []byte) ([]byte, error) {
 	fmt.Fprintf(&out, `%spackage shell
 
 import (
+ "image/color"
  "log/slog"
  "github.com/marciodojr/mastersystem-design/internal/frontend/ui"
 )
@@ -161,6 +170,39 @@ var LogFilters = [...]logFilterOption{
 			return nil, fmt.Errorf("missing project action label %q", key)
 		}
 		fmt.Fprintf(&out, "%q:{Title:%q,Message:%q,Confirm:%q},\n", key, p.Title, p.Message, p.Confirm)
+	}
+	out.WriteString("}\n")
+	w := d.Welcome
+	if !regexp.MustCompile(`^v[0-9]+[.][0-9]+[.][0-9]+$`).MatchString(w.Version) || w.Name == "" || (w.Released == "" && d.Projects["preview"].Title == "") || len(w.Highlights) != 3 || len(w.Pages) != 7 {
+		return nil, fmt.Errorf("invalid Welcome release or course")
+	}
+	fmt.Fprintf(&out, "const ReleaseVersion=%q\nconst ReleaseName=%q\nconst ReleaseDate=%q\n", w.Version, w.Name, w.Released)
+	out.WriteString("var ReleaseHighlights = [...]ui.DialogPrompt{\n")
+	for _, item := range w.Highlights {
+		if item.Title == "" || item.Message == "" {
+			return nil, fmt.Errorf("empty Welcome highlight")
+		}
+		fmt.Fprintf(&out, "{Title:%q,Message:%q},\n", item.Title, item.Message)
+	}
+	out.WriteString("}\nvar LessonPages = [...]string{\n")
+	slug := regexp.MustCompile(`^[a-z0-9-]+$`)
+	for i, page := range w.Pages {
+		if !slug.MatchString(page) || d.Projects[fmt.Sprintf("lesson%d", i+1)].Title == "" {
+			return nil, fmt.Errorf("invalid Welcome lesson %d", i+1)
+		}
+		fmt.Fprintf(&out, "%q,\n", page+".html")
+	}
+	colors := []string{"Base", "Card", "Line", "Primary", "Ink", "Course", "Purple", "Green", "Teal", "Plum", "Blue"}
+	fmt.Fprintf(&out, "}\nvar Welcome = struct { %s color.RGBA }{\n", strings.Join(colors, ", "))
+	if len(w.Colors) != len(colors) {
+		return nil, fmt.Errorf("invalid Welcome palette")
+	}
+	for _, name := range colors {
+		rgb, err := hex.DecodeString(strings.TrimPrefix(w.Colors[name], "#"))
+		if err != nil || len(rgb) != 3 {
+			return nil, fmt.Errorf("invalid Welcome color %s", name)
+		}
+		fmt.Fprintf(&out, "%s:color.RGBA{R:%d,G:%d,B:%d,A:255},\n", name, rgb[0], rgb[1], rgb[2])
 	}
 	out.WriteString("}\n")
 	return format.Source([]byte(out.String()))

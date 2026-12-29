@@ -14,7 +14,7 @@ You’ll make eight poses, two walks and a patrol. Keep the ration pack and oxyg
 
 ## Open a copy of your maps
 
-Choose **Open folder → Practice** and look for all three rooms and the Crew groups from Tiles. The white square belonged to your Map test. Leave that copy alone. If you need the saved artwork and maps, [recover Lesson 3](03-maps.md#recover-the-finished-maps).
+Choose **Open folder → Open Practice** and look for all three rooms and the Crew groups from Tiles. The white square belonged to your Map test. Leave that copy alone. If you need the saved artwork and maps, [recover Lesson 3](03-maps.md#recover-the-finished-maps).
 
 Throughout this lesson, **Save** means the disk at the top of the window or **Ctrl+S**. Use Command for Ctrl on macOS. The **Save sprite** disk at the bottom saves one pose. Use the top disk to include the animations and shared artwork.
 
@@ -132,7 +132,7 @@ For **Walk left**, scroll the bottom list to the last two cards. Click **Stride 
 
 ## Reopen and inspect the loops
 
-Choose **Open folder → Practice** to reopen your saved project, then **Sprites → Animations**.
+Choose **Open folder → Open Practice** to reopen your saved project, then **Sprites → Animations**.
 
 1. In the right-hand **Animations** list, open **Walk**, **Patrol** and **Walk left** in turn. Expand **Ungrouped** if necessary. For each one, press **Home**, then **Right**. Check the names and holds against the table. Pressing Right here advances the timeline even if the astronaut faces left.
 2. In the bottom browser, find **Ration** and **Cylinder**. They should still be separate one-part sprites. Neither belongs in a walking loop.
@@ -176,13 +176,13 @@ Poses share tile art, and animation frames share poses. Editing a source tile ca
 
 1. Save **Practice**, choose **Open folder → Save a project copy** and name it **Walk timing**. Choose **Open folder → Recent projects → Walk timing**. It includes the tile art, maps, poses and timelines.
 2. In the copy, open **Walk left**. Select only its second block. Change **Frame → Duration** from 8 to **12**. Confirm with Enter and save. Can you predict the length before looking at the header?
-3. Check for **20 ticks**. **Walk** should still take 16. Press **Ctrl+Z** once and save again to restore the eight-tick hold. Switch back to **Open folder → Practice** for the next lesson.
+3. Check for **20 ticks**. **Walk** should still take 16. Press **Ctrl+Z** once and save again to restore the eight-tick hold. Switch back to **Open folder → Open Practice** for the next lesson.
 
 ![Save the project as Walk timing, keep the original open, then reopen the copy from Recent projects.](images/04-sprites-and-animations/share-project.gif)
 
 ## Recover the finished poses
 
-After [setup](README.md#set-up-your-own-copies), choose **Open folder → Recover a checkpoint → 4 · Sprites and animations → Open as new practice**. Look for eight poses and [inspect all three loops](#reopen-and-inspect-the-loops).
+After [setup](README.md#set-up-your-own-copies), choose **Open folder → … → Recover a checkpoint → 4 · Sprites and animations → Open as new practice**. Look for eight poses and [inspect all three loops](#reopen-and-inspect-the-loops).
 
 In [Lesson 5](05-entities.md) you’ll use **Walk** for the astronaut, **Ration** for food and **Cylinder** for oxygen. Keep all three maps free of placements until then.
 

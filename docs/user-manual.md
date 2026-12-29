@@ -20,18 +20,25 @@ The [SHA-256 checksums](https://github.com/marciodojr/mastersystem-design/releas
 
 Use a desktop session with graphics and audio. The app includes the compiler, emulator, full asset library and course resources.
 
-Opening the application without arguments brings up **Choose a project**. Use **Browse** to change the parent folder and check the destination before confirming. The folder name appears at the bottom left after opening. The window title includes the path.
+Launch SMS Engine without arguments. The [v1.25.0 preview](releases/v1.25.0.md) opens **Welcome**. The published v1.24.0 packages show **Choose a project** with the same project actions in a list. In those packages, use **Open folder** for **Open project** and choose **Practice**, **Imports** or **Recover a checkpoint** directly from the list.
+
+![Welcome showing project actions, recent projects, the release summary link and walkthroughs.](reviews/welcome/images/implemented/welcome-1160.png)
+
+On Welcome, press **Tab** or **Shift+Tab** to move between controls. Use the arrow keys to move to a nearby control and **Enter** to activate it. **Esc** closes a dialog, returns to an open project or offers to quit on first launch. Use **Browse** to change the parent folder and check the destination before confirming. The folder name appears at the bottom left after opening. The window title includes the path.
 
 | Action | Result |
 |---|---|
 | **New project** | Enter a name and choose **Create project**. Tiles opens with a small sample program. |
-| **Open folder** | Select a folder containing `smsengine.json`. If the folder is empty, you can create a named project inside it. Cancel to leave it unchanged. |
+| **Open project** | Select a folder containing `smsengine.json`. If the folder is empty, you can create a named project inside it. Cancel to leave it unchanged. |
 | **Set up Red Suns** | Choose **Create course**. **Practice**, **Imports** and **Course library** are created together. To reuse that course, choose **Resume**. |
-| **Recent projects** | Reopen a saved project. The **Practice** shortcut still points to your current lesson. |
+| **Recent projects** | Open one of the four most recent projects. Use **View all** for older entries, up to twelve. Hover or focus a row to see the path. If a project moved, choose **Locate folder**. |
+| **Walkthroughs** | Select the Red Suns illustration for Play first and all seven lessons. The smaller cards preview Tiles, Sprites and Sound. **Read lesson** opens the full instructions in your browser. |
+| **Open Practice** | Continue your current lesson. Use the **…** beside this button for **Imports**, **Recover a checkpoint** or **Set up Red Suns** in a different folder. |
+| **What’s new** | Read the release name and highlights offline. Preview builds show **Release preview** in place of a publication date. **Full release notes**, **Downloads** and **Documentation** open in your browser. If it cannot start, the editor displays the address. |
 
-Follow [Escape the Red Suns](https://aprendihoje.com.br/mastersystem-design/tutorials.html) to make your own game. Only **Play first** needs the [complete game ZIP](https://github.com/marciodojr/mastersystem-design/releases/download/v1.24.0/red-suns-complete-game.zip). Extract it to a writable location, choose **Open folder → complete-game**, then choose **Emulator → Build & Play**. Tap **Z** at Earth.
+Follow [Escape the Red Suns](https://aprendihoje.com.br/mastersystem-design/tutorials.html) to make your own game. Only **Play first** needs the [complete game ZIP](https://github.com/marciodojr/mastersystem-design/releases/download/v1.24.0/red-suns-complete-game.zip). Extract it to a writable location, choose **Open project** and select **complete-game**, then choose **Emulator → Build & Play**. Tap **Z** at Earth.
 
-Use **Open folder** at the top right to return to the chooser. Save before switching. The editor asks before discarding unsaved changes. **Cancel** or **Esc** backs out one step. **Recover a checkpoint** creates a fresh copy of one of six lesson results. Choose **Open as new practice** to move the shortcut. Earlier work remains in **Recent projects**. **Save a project copy** includes saved assets, source and generated declarations. The original stays open. Share the entire new folder.
+Use **Open folder** at the top right to return to Welcome. **Return to** takes you back to your current project. A dot next to the name marks unsaved changes. Save before switching. If you’re asked to discard edits, **Cancel** keeps them. Press **Esc** to back out one step at a time. **Recover a checkpoint** creates a fresh copy of one of six lesson results. Choose **Open as new practice** to move the shortcut. Earlier work remains in **Recent projects**. **Save a project copy** includes saved assets, source and generated declarations. The original stays open. Share the entire new folder.
 
 - In **Palettes**, **Tiles** or **Sound**, go to **Library → Browse**. Use the buttons at the bottom right to switch between the course and bundled libraries. Switch back to **Course library** before publishing. The shared copy of the included catalog and project shortcuts live under **smsengine** in your operating system’s user configuration directory.
 - In **Tiles → Editor**, save and select a sheet. Click **Review sprite patterns** at the bottom right. Check the proposed range and capacity. **Apply allocation** adds the patterns in one undoable step. Save again to keep it.
@@ -377,7 +384,7 @@ To publish a project palette by name, use `smsengine-cli library palettes publis
 
 ## Switch projects
 
-In the [packaged application](#start-sms-engine-from-a-desktop-package), first open the project menu, then choose **Open folder**. The explicit `project open` command keeps the direct folder picker and its original creation behavior.
+In the [desktop app](#start-sms-engine-from-a-desktop-package), choose **Open folder → Open project** or click a recent project. In v1.24.0, choose **Open folder** twice. The explicit `project open` command keeps the direct folder picker and its original creation behavior. The directions below describe that command.
 
 Choose **Open folder** and select the directory containing `smsengine.json`. On Linux this uses the same desktop chooser as Import when Zenity is available. Without Zenity, click a subfolder to enter it. A double-click also enters just one level. Long lists show the visible range and total folder count at the bottom. Use the arrow keys to move the outline and press **Enter** to enter the outlined folder. Choose **Up** to browse the parent directory. At the filesystem root, **Up** is disabled. The bottom **Open folder** button opens the directory shown at the top, even if a child row is outlined.
 

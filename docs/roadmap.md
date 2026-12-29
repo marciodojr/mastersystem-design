@@ -31,6 +31,7 @@ This index links to the versioned roadmaps. Each versioned file is the authorita
 - [v1.22.0 — Sprites workspace review](roadmaps/v1.22.0.md) covers milestones 139–146, all complete. All [123 controls](milestones/sprites-control-checklist.md) passed scripted checks. See the [playable pickup verification](reviews/sprites/146-playable-pickup/workflow.md) and [release notes](releases/v1.22.0.md).
 - [v1.23.0 — Bernadete's Adventures](roadmaps/v1.23.0.md) covers milestones 147–153. Milestones 147–152 are complete. [Play all twelve phases](../romkit/examples/bernadete/README.md), see the [replay results](milestones/147-153-bernadete.md#walking-tick-and-dots-markings) or read the [release notes](releases/v1.23.0.md). Milestone 153 awaits an unaided first-time playtest.
 - [v1.24.0 — Learn SMS Engine with Escape the Red Suns](roadmaps/v1.24.0.md) covers milestones 154–161. [Desktop downloads](https://aprendihoje.com.br/mastersystem-design/install.html), the [optional game](https://github.com/marciodojr/mastersystem-design/releases/download/v1.24.0/red-suns-complete-game.zip) and [seven lessons](https://aprendihoje.com.br/mastersystem-design/tutorials.html) are live. See the [release notes](releases/v1.24.0.md) and [verification results](milestones/161-desktop-course.md). Hands-on desktop checks and a new reader run remain open.
+- [v1.25.0 — SMS Engine Welcome screen](roadmaps/v1.25.0.md) has one milestone. [162 · Welcome screen](milestones/162-welcome.md) is complete. See the [release preview](releases/v1.25.0.md).
 
 ## Future release proposals
 

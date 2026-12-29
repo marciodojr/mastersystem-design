@@ -23,6 +23,10 @@ func TestSessionViews(t *testing.T) {
 		"missing scrollbar":  func(c *sessionViews) { c.Log.ScrollbarWidth = 0 },
 		"folder input":       func(c *sessionViews) { c.Dialogs.Folder.Field.Type = "button" },
 		"dialog label":       func(c *sessionViews) { c.Dialogs.Replace.Confirm = " " },
+		"invalid release":    func(c *sessionViews) { c.Dialogs.Welcome.Version = "latest" },
+		"missing summary":    func(c *sessionViews) { c.Dialogs.Welcome.Highlights[0].Message = "" },
+		"invalid lesson":     func(c *sessionViews) { c.Dialogs.Welcome.Pages[0] = "../outside" },
+		"invalid color":      func(c *sessionViews) { c.Dialogs.Welcome.Colors["Base"] = "invalid" },
 	} {
 		t.Run(name, func(t *testing.T) {
 			var bad sessionViews

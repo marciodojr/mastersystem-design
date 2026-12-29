@@ -35,9 +35,9 @@ dialogs:
     message: The import will be cancelled. Project edits will be kept.
     confirm: Discard import
   projects:
-    home: {title: Choose a project, message: Create a game or return to a saved folder.}
+    home: {title: Welcome, message: Create a game or return to a saved folder.}
     new: {title: New project, message: Start in Tiles with the full library and a sample program., confirm: Create project}
-    open: {title: Open folder, message: Open an existing project such as complete-game., confirm: Open}
+    open: {title: Open project, message: Open an existing project such as complete-game., confirm: Open}
     setup: {title: Set up Red Suns, message: Create Practice and Imports with a private Course library., confirm: Create course}
     recent: {title: Recent projects, message: Reopen a saved project.}
     resume: {title: Resume, message: Return to this course and keep all your work.}
@@ -52,7 +52,8 @@ dialogs:
     lesson6: {title: 6 · Sounds, message: Five effects and all the artwork for your game}
     copy: {title: Save a project copy, message: Copy saved assets and code. Leave the original open., confirm: Save a copy}
     browse: {title: Browse}
-    path: {title: Choose folder, confirm: Use folder}
+    path: {title: Choose folder, message: Enter the full path to an existing folder., confirm: Use folder}
+    saveFirst: {title: Save your edits and finish any drafts before making a copy.}
     red: {title: Red Suns, message: Make a playable copy from saved work or edit this project’s Go source., confirm: Create and open}
     maps: {title: Test maps, message: Explore your three rooms with a white square., confirm: Map test}
     entities: {title: Test entities, message: Try the astronaut and aliens with no sound., confirm: Entity test}
@@ -65,3 +66,73 @@ dialogs:
     discard: {title: "Discard changes?", message: Unsaved edits will be lost if you continue., confirm: Discard changes}
     back: {title: Cancel}
     quit: {title: Quit}
+    start: {title: Start}
+    all: {title: View all}
+    empty: {title: No recent projects yet, message: Create or open a project to find it here next time.}
+    brand: {title: Game development for the Master System}
+    guides: {title: Walkthroughs}
+    tools: {title: Red Suns projects, message: "Imports, checkpoints and course setup", confirm: Open Practice}
+    lessons: {title: Escape the Red Suns, message: Escape three planets before the twin suns explode. Choose a lesson to open in your browser., confirm: FULL GAME   ·   7 LESSONS}
+    lesson7: {title: 7 · The route home in Go}
+    guideTiles:
+      title: Draw a tile
+      message: Paint an 8 × 8 pattern with a palette.
+      confirm: |-
+        Open Practice with the two palettes from Lesson 1.
+        In Tiles, select a tile and choose a color.
+        Paint on the grid and save the project.
+    guideSprite:
+      title: Animate a sprite
+      message: Turn two poses into a walk cycle.
+      confirm: |-
+        Use Practice with the maps from Lesson 3.
+        In Sprites, make Stride A and Stride B from the Crew groups.
+        Select both poses in Animations, add a sequence and preview the walk.
+    guideSound:
+      title: Create a sound effect
+      message: Build a warning beep on the timeline.
+      confirm: |-
+        Open the Lesson 5 result in Practice.
+        Select Sound → Editor. Try the starter tone with Space.
+        Create two pulses with a silent step in between.
+    read: {title: Read lesson}
+    playFirst: {title: Play first}
+    docs: {title: Documentation}
+    return: {title: Return to}
+    leave: {title: "Quit SMS Engine?", message: You can open SMS Engine again to return to Welcome.}
+    browserError: {title: Could not open the browser, message: Open this address manually.}
+    openError: {title: Could not open this project}
+    locate: {title: Locate folder}
+    missing: {title: Folder unavailable, message: Choose another project or locate this folder.}
+    navigate: {title: Navigate}
+    select: {title: Select}
+    field: {title: Project name, message: Parent folder}
+    courseName: {title: Course name}
+    release: {title: What’s new, message: What’s new in}
+    preview: {title: Release preview}
+    notes: {title: Full release notes}
+    downloads: {title: Downloads}
+  welcome:
+    version: v1.25.0
+    name: Welcome screen
+    released: ""
+    highlights:
+      - title: Start a project or pick up where you left off
+        message: Create a game, open a folder or choose a recent project. View all shows up to twelve folders. Check the path to tell similar names apart.
+      - title: Learn with Escape the Red Suns
+        message: Select the astronaut for all seven lessons. Set up the course or open Practice. Use the menu beside it for Imports and checkpoints.
+      - title: Try a short walkthrough
+        message: Draw a tile, animate a sprite or make a sound. Each card previews the steps and links to the full lesson.
+    pages: [01-palettes, 02-tiles, 03-maps, 04-sprites-and-animations, 05-entities, 06-sounds, from-editor-to-go]
+    colors:
+      Base: "#101521"
+      Card: "#1a2333"
+      Line: "#2b374c"
+      Primary: "#83d4ff"
+      Ink: "#08203a"
+      Course: "#ffb599"
+      Purple: "#322952"
+      Green: "#283c37"
+      Teal: "#183c43"
+      Plum: "#422735"
+      Blue: "#16314c"

@@ -18,7 +18,7 @@ You already drew the cylinder in [Tiles](02-tiles.md) and named its sprite in [S
 
 ## Start from the saved poses
 
-Choose **Open folder → Practice**. Look for three maps, eight sprites and three animations. If anything is missing, [recover Lesson 4](04-sprites-and-animations.md#recover-the-finished-poses).
+Choose **Open folder → Open Practice**. Look for three maps, eight sprites and three animations. If anything is missing, [recover Lesson 4](04-sprites-and-animations.md#recover-the-finished-poses).
 
 Open **Entities** at the top of the window. Look for **Create your first entity** and an empty **Project entities** browser. If you see the astronaut already, check that you opened your Lesson 4 copy.
 
@@ -93,7 +93,7 @@ Switch to **Map** at the top, open **Cinder** from **Project maps** and choose *
 ## Move one ration and prove it
 
 1. Return to **Map → Cinder → Entities**. **Right-click** the ration at **(8, 9)**. Under **Selected instance**, check its ID and location. Press **M** for **Move** and left-click **(10, 9)**.
-2. Press **Ctrl+S**, then choose **Open folder → Practice** to reload the saved move.
+2. Press **Ctrl+S**, then choose **Open folder → Open Practice** to reload the saved move.
 
 3. Check **Entities → Food → Used in maps**. Only Cinder should have changed. The ID can still read `pickup-9-8`. Use **X** and **Y** for the current position.
 
@@ -112,7 +112,7 @@ With **Practice** open, save the whole project. Choose **Emulator → Red Suns �
 1. Open **Emulator** and click **Build & Play** (the triangle with a vertical bar). Press **Z** for **Button 1** at **START** and release it. The ship leaves Earth and enters the wormhole.
 2. On Cinder, tap **Z** again at the hatch. The empty outlines blink. **GET BOTH** stays on screen.
 3. Walk **right 4** cells and **up 5** to the old spot. Both slots should still be empty. Walk **right 2** more. Now the red ration fills the left slot and the message changes to **GET AIR**.
-4. Pause and choose **Open folder → Practice**. In **Map → Entities**, right-click Food at **(10, 9)**, press **M** and click **(8, 9)**. Save, choose **Test entities → Create and open** again and rebuild. The first stop should give you the ration. Check the [left turn](04-sprites-and-animations.md#try-the-controls-on-cinder) on the way back.
+4. Pause and choose **Open folder → Open Practice**. In **Map → Entities**, right-click Food at **(10, 9)**, press **M** and click **(8, 9)**. Save, choose **Test entities → Create and open** again and rebuild. The first stop should give you the ration. Check the [left turn](04-sprites-and-animations.md#try-the-controls-on-cinder) on the way back.
 
 ![Emulator and Build & Play open the Earth scene. Button 1 or Z sends the ship into the wormhole. On Cinder the same button flashes the two empty cargo outlines.](images/05-entities/build.gif)
 
@@ -179,11 +179,11 @@ A definition travels with its placements, sprite parts and animations. Try sendi
 
 2. In **Map → Cinder → Env.**, select **Solid**. Choose **Erase** and left-click **(15, 10)**. Choose **Paint** and left-click **(17, 9)**. You moved one cell of the collision wall next to the patrol. The drawing stays put. Check the red hatching and save.
 3. Choose **Emulator → Build & Play**. Repeat the trip to the ration and hold **Right**. The boots stop at **(16, 9)**. The alien keeps crossing column 18. To get around the new wall, step down one cell. When the alien clears row 10, go right three cells to column 19, up one and right six to oxygen. If you permanently change the path, update the visible tiles and keep the patrol lane clear.
-4. In **Env.**, erase **(17, 9)** and paint **(15, 10)** again. Save and rebuild. The straight path to oxygen works again. Your **Practice** and **Entity test** projects never changed. Return to **Open folder → Practice**.
+4. In **Env.**, erase **(17, 9)** and paint **(15, 10)** again. Save and rebuild. The straight path to oxygen works again. Your **Practice** and **Entity test** projects never changed. Return to **Open folder → Open Practice**.
 
 ## Recover the finished entities
 
-After [setup](README.md#set-up-your-own-copies), choose **Open folder → Recover a checkpoint → 5 · Entities → Open as new practice**. This restores the ration to (8, 9) and the original wall.
+After [setup](README.md#set-up-your-own-copies), choose **Open folder → … → Recover a checkpoint → 5 · Entities → Open as new practice**. This restores the ration to (8, 9) and the original wall.
 
 Check for **three cards** and **three placements per card**. [Make a playable copy](#make-a-playable-copy) to test them. Continue from **Practice** in Lesson 6 to give the supplies, last light, alien contact and launch their own sounds.
 

@@ -3,7 +3,7 @@ from hashlib import sha256
 import os
 from pathlib import Path
 
-VERSION = "v1.24.0"
+VERSION = "v1.25.0"
 ARCHIVE = "red-suns-complete-game.zip"
 PLATFORMS = ("windows-amd64.zip", "macos-arm64.zip", "macos-amd64.zip", "linux-amd64.tar.gz")
 PACKAGES = {f"smsengine-{VERSION}-{platform}" for platform in PLATFORMS}

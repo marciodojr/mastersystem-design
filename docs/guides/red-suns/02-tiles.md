@@ -18,7 +18,7 @@ A **tile** is an 8 × 8 square of pixels. Each pixel stores one of the 16 ink nu
 
 ## Start with the game colors
 
-Choose **Open folder → Practice**. Check for Dusk in game slot 0 and Suit in slot 1. Missing either one? [Recover the Palettes checkpoint](01-palettes.md#recover-the-finished-project). On macOS, use Command wherever a step says Ctrl.
+Choose **Open folder → Open Practice**. Check for Dusk in game slot 0 and Suit in slot 1. Missing either one? [Recover the Palettes checkpoint](01-palettes.md#recover-the-finished-project). On macOS, use Command wherever a step says Ctrl.
 
 1. In **Tiles → Editor**, look at **Project tile sets** at the bottom. Keep **Ink samples**. The practice program still uses it.
 2. Click **New tile set** (**+**). A blank 32 × 24 sheet opens. Click **Rename tile set** (the pencil above the cards). Select the old name with **Ctrl+A**, type `World` and press **Enter**.
@@ -113,7 +113,7 @@ A palette slot chooses colors. A **pattern slot** holds the 8 × 8 drawing itsel
 ![Select Crew, check the proposed 17–36 range, apply the allocation, save and verify the count stays at 37.](images/02-tiles/allocate-crew.gif)
 
 Use **Cancel** to leave the sheet alone. If you allocated the wrong sheet, **Undo** takes back the whole allocation in one step. Save and review Crew again.
-4. Choose **Open folder → Practice**. Check that World, Crew and their groups survived. In **Sprites → Sprite source → Groups**, check both left-facing strides. **Build & Play** still shows the palette samples. The map and actors come later.
+4. Choose **Open folder → Open Practice**. Check that World, Crew and their groups survived. In **Sprites → Sprite source → Groups**, check both left-facing strides. **Build & Play** still shows the palette samples. The map and actors come later.
 
 ## Publish World and Crew
 
@@ -128,7 +128,7 @@ Use **Cancel** to leave the sheet alone. If you allocated the wrong sheet, **Und
 
 ## Import and check the copies
 
-Choose **Open folder → Imports** and use **Course library**. If you tried the last palette exercise, restore Dusk A and Suit 5 as described in [Lesson 1](01-palettes.md#prove-that-the-copy-is-independent).
+Choose **Open folder → … → Imports** and use **Course library**. If you tried the last palette exercise, restore Dusk A and Suit 5 as described in [Lesson 1](01-palettes.md#prove-that-the-copy-is-independent).
 
 1. Open **Tiles → Library → Browse**. Click **Crew** in the bottom gallery. Check the preview, then click **Import set and open in Editor** on the right. Save.
 2. Repeat for **World**. Close and reopen **Imports**. The project contains its own copies and can use them even if the library moves.
@@ -160,7 +160,7 @@ The library can store a left-facing tile as a right-facing pattern plus a flip. 
 
 The two suns and the rocket look the same on every landing. What tells you which planet you’re on? Cinder has a dark shoreline against lava. Shoal has golden sand and blue water. Shard has ice cliffs above a star field. You’ll build those surfaces on **Terrain**, the last of the three sheets.
 
-Choose **Open folder → Practice**, the project with the allocated Crew poses. If you started with the finished checkpoint, select **Terrain** and skip to [Publish and import Terrain](#publish-and-import-terrain).
+Choose **Open folder → Open Practice**, the project with the allocated Crew poses. If you started with the finished checkpoint, select **Terrain** and skip to [Publish and import Terrain](#publish-and-import-terrain).
 
 1. In **Tiles → Editor**, click **New tile set**. Use **Rename tile set** to name it `Terrain`. Click **Resize tile set**, set **16 columns** and **8 rows**, then click **Resize**. Check **Background**, **0 · Dusk** and **1 · Suit**. Start with all 128 cells in Dusk.
 2. Open the [Terrain grids and group table](02-tile-grids.md#terrain). Each row has two blocks. Read columns 0–7 in the first and 8–15 in the second. For a first pass, try the [eight Lagoon tiles](02-tile-grids.md#terrain-row-2) in columns 0–3 of rows 2 and 3. The recording shows the other drawings already in place.
@@ -199,7 +199,7 @@ Choose **Open folder → Practice**, the project with the allocated Crew poses. 
 
 *Lagoon becomes one brush stamp. The square to its right belongs to the shore.*
 
-2. Make the other 60 rectangles from the [Terrain group table](02-tile-grids.md#terrain). Give each corner and straight edge its own name. Keep **Pose only** off. Save and choose **Open folder → Practice**. Select **Terrain** and check **Lagoon** and **Palms** in **Groups**.
+2. Make the other 60 rectangles from the [Terrain group table](02-tile-grids.md#terrain). Give each corner and straight edge its own name. Keep **Pose only** off. Save and choose **Open folder → Open Practice**. Select **Terrain** and check **Lagoon** and **Palms** in **Groups**.
 
 ## Publish and import Terrain
 
@@ -209,7 +209,7 @@ Choose **Open folder → Practice**, the project with the allocated Crew poses. 
 
 *The library now holds all three sets. Publishing includes each group’s position and the color slot of every tile.*
 
-2. Choose **Open folder → Imports**. Look for the World and Crew copies before importing the last sheet.
+2. Choose **Open folder → … → Imports**. Look for the World and Crew copies before importing the last sheet.
 
 3. Choose **Tiles → Library → Browse**, select **Terrain** and leave **Artwork** selected. Click **Import set and open in Editor**. Save with **Ctrl+S**.
 
@@ -224,8 +224,8 @@ Keep **Practice** for [Lesson 3](03-maps.md). Its original Crew patterns and Wor
 
 ## Recover the finished sheets
 
-After [setup](README.md#set-up-your-own-copies), choose **Open folder → Recover a checkpoint → 2 · Tiles → Open as new practice**. The recovered copy already has the Crew slots. Publish from here if you need fresh library copies.
+After [setup](README.md#set-up-your-own-copies), choose **Open folder → … → Recover a checkpoint → 2 · Tiles → Open as new practice**. The recovered copy already has the Crew slots. Publish from here if you need fresh library copies.
 
-**Check the handoff.** Look for **Ink samples**, **World**, **Crew** and **Terrain** under **Project tile sets**. Choose **Open folder → Save a project copy**, call it **Tile check** and open it. Choose **Map → Project maps → New map** and press **Enter**. Select **Rocket** in **Brush** and stamp it once. Look for nine tiles changing together. Switch to **Terrain**, find **Lagoon** and check its blue 4 × 2 outline. In **Sprites → Sprite source → Groups**, search for `Stride A`, select its thumbnail and click **+** above the project cards. Look for four parts forming one 16 × 16 astronaut. Repeat with `Stride left A`. Return to **Open folder → Practice** before creating Cinder.
+**Check the handoff.** Look for **Ink samples**, **World**, **Crew** and **Terrain** under **Project tile sets**. Choose **Open folder → Save a project copy**, call it **Tile check** and open it. Choose **Map → Project maps → New map** and press **Enter**. Select **Rocket** in **Brush** and stamp it once. Look for nine tiles changing together. Switch to **Terrain**, find **Lagoon** and check its blue 4 × 2 outline. In **Sprites → Sprite source → Groups**, search for `Stride A`, select its thumbnail and click **+** above the project cards. Look for four parts forming one 16 × 16 astronaut. Repeat with `Stride left A`. Return to **Open folder → Open Practice** before creating Cinder.
 
 [Course](README.md) · [Tile editor reference](../smstile.md#edit-a-saved-sheet) · [Library reference](../use-asset-library.md#import-and-publish-tile-sets) · [3. Maps](03-maps.md)

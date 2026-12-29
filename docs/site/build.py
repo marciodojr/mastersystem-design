@@ -8,7 +8,7 @@ from urllib.parse import quote, unquote, urlsplit
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from bs4 import BeautifulSoup
-from downloads import ARCHIVE, BASE, GAME_LINK, render_install
+from downloads import ARCHIVE, GAME_LINK, VERSION, render_install
 from markdown_it import MarkdownIt
 
 SITE = Path(__file__).resolve().parent
@@ -16,7 +16,7 @@ ROOT = SITE.parents[1]
 GUIDE = ROOT / "docs/guides/red-suns"
 OUTPUT = ROOT / "romkit/build/website"
 GAME = ROOT / "romkit/examples/redsuns/complete-game"
-REVISION = os.environ.get("SITE_REVISION", "v1.24.0")
+REVISION = os.environ.get("SITE_REVISION", VERSION)
 REPO = f"https://github.com/marciodojr/mastersystem-design/blob/{REVISION}/"
 MARKDOWN = MarkdownIt("commonmark", {"html": False}).enable(["table", "strikethrough"])
 
@@ -56,7 +56,7 @@ def read_guide(source):
         if a["href"] == "https://aprendihoje.com.br/mastersystem-design/install.html":
             a["href"] = "install.html"
             continue
-        if a["href"] == BASE + ARCHIVE:
+        if a["href"] == "https://aprendihoje.com.br/mastersystem-design/install.html#play-first":
             a["href"] = GAME_LINK
             a["download"] = ARCHIVE
             continue

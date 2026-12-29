@@ -20,7 +20,7 @@ const projectStride = 46
 
 func (w *workspace) hubLayout() hubLayout {
 	h := w.hub
-	hasField := h.typed || h.page == "new" || h.page == "copy" || h.page == "setup" || h.lesson > 0 || isActivity(h.page)
+	hasField := isActivity(h.page)
 	height := 210 + 26*len(h.included) + max(1, len(w.hubRows()))*projectStride
 	if hasField {
 		height += 58
@@ -67,6 +67,10 @@ func (w *workspace) drawDesktopActions(screen *ebiten.Image) {
 }
 
 func (w *workspace) drawHub(screen *ebiten.Image) {
+	if w.hub.welcomePage() {
+		w.drawWelcome(screen)
+		return
+	}
 	l, h := w.hubLayout(), w.hub
 	ui.FillRect(screen, l.panel, theme.Panel)
 	rail := l.panel
@@ -74,38 +78,18 @@ func (w *workspace) drawHub(screen *ebiten.Image) {
 	ui.FillRect(screen, rail, theme.Accent)
 	x, y, width := l.list.Min.X, l.panel.Min.Y+24, l.list.Dx()
 	p := shell.Projects[h.page]
-	if h.typed {
-		p = shell.Projects["path"]
-	}
-	title := p.Title
-	if h.page == "home" {
-		title = "SMS Engine   /   " + title
-	}
-	if h.lesson > 0 {
-		title = shell.Projects[fmt.Sprintf("lesson%d", h.lesson)].Title
-	}
-	ui.DrawLabel(screen, &text.GoTextFace{Source: w.Face.Source, Size: 24}, title, image.Pt(x, y), theme.Text)
-	back := "back"
-	if h.page == "home" && w.project.Root == "" {
-		back = "quit"
-	}
-	w.Button(screen, l.back, shell.Projects[back].Title, false)
+	ui.DrawLabel(screen, &text.GoTextFace{Source: w.Face.Source, Size: 24}, p.Title, image.Pt(x, y), theme.Text)
+	w.Button(screen, l.back, shell.Projects["back"].Title, false)
 	w.Label(screen, w.Short(p.Message, width), x, y+42, theme.SecondaryText)
 	context := "Tab or arrows to select    ·    Enter to continue    ·    Esc to cancel"
 	if w.project.Root != "" {
 		context = w.name + "   /   " + w.project.Root
-	}
-	if h.page == "recover" {
-		context = w.desktop.Course
 	}
 	if !l.field.Empty() {
 		context = "Project name   /   " + context
 		if len(h.included) > 0 {
 			context = "Source   /   " + w.project.Root
 		}
-	}
-	if h.typed {
-		context = "Folder path"
 	}
 	w.Label(screen, w.Short(context, width), x, y+70, theme.SecondaryText)
 	for i, line := range h.included {

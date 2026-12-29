@@ -6,12 +6,17 @@ import (
 	"sync"
 
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
+	"golang.org/x/image/font/gofont/gobold"
 	"golang.org/x/image/font/gofont/gomono"
 	"golang.org/x/image/font/gofont/goregular"
 )
 
 var regularFont = sync.OnceValues(func() (*text.GoTextFaceSource, error) {
 	return text.NewGoTextFaceSource(bytes.NewReader(goregular.TTF))
+})
+
+var boldFont = sync.OnceValues(func() (*text.GoTextFaceSource, error) {
+	return text.NewGoTextFaceSource(bytes.NewReader(gobold.TTF))
 })
 
 var monospaceFont = sync.OnceValues(func() (*text.GoTextFaceSource, error) {
@@ -21,6 +26,15 @@ var monospaceFont = sync.OnceValues(func() (*text.GoTextFaceSource, error) {
 // DefaultFont returns the shared typeface for application text and controls.
 func DefaultFont() (*text.GoTextFaceSource, error) {
 	return regularFont()
+}
+
+// BoldFont returns the bold weight of the shared desktop typeface.
+func BoldFont() (*text.GoTextFaceSource, error) { return boldFont() }
+
+// WrapLabel splits a paragraph at word boundaries and fits long paths to the available width.
+func WrapLabel(face *text.GoTextFace, label string, width int) []string {
+	lines, _ := hintLines(face, label, width)
+	return lines
 }
 
 // LogFont returns the fixed-width face used for log wrapping and selection.

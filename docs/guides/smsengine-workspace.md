@@ -84,7 +84,9 @@ Use the dropdown on the right of the secondary toolbar to toggle individual leve
 Scroll using the wheel, the scrollbar, **Page Up**, or **Page Down**. **Home** jumps to the start and **End** jumps to the latest message. Drag over log text to select it. Press **Ctrl+C** or **Command+C** to copy, and **Ctrl+A** or **Command+A** to select all entries visible under the current filter. Long entries wrap to the available width.
 
 
-Choose **Open folder**. On Linux, the Zenity directory picker starts in the current project folder. Select the folder containing `smsengine.json`. Choosing an empty directory creates a new project. Cancel the picker to resume editing. If prompted to discard edits after choosing a folder, **Cancel** returns directly to the editor. **Discard changes** opens the selected project.
+In the desktop app, **Open folder** returns to [Welcome](../user-manual.md#start-sms-engine-from-a-desktop-package). Select a recent project or choose **Open project** (**Open folder** in v1.24.0). Selecting an empty folder offers to create a named project inside it. You can cancel without creating anything.
+
+When you launch a project from the command line, **Open folder** opens the picker directly. On Linux, the Zenity directory picker starts in the current project folder. Select the folder containing `smsengine.json`. Choosing an empty directory creates a new project. Cancel the picker to resume editing. If prompted to discard edits after choosing a folder, **Cancel** returns directly to the editor. **Discard changes** opens the selected project.
 
 If the desktop picker is unavailable, the built-in browser opens in your current project. Click a folder to browse inside it. A double-click enters just one level. Choose **Up** to move one level toward the filesystem root. Once there, **Up** is disabled and pressing **Enter** again keeps your place. If the parent cannot be read, the current list stays open so you can retry. Double-clicking **Open folder** opens the browser once.
 
