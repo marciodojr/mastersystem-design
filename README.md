@@ -23,6 +23,8 @@ The [Welcome screen](docs/reviews/welcome/README.md) puts recent projects, illus
 - [Bernadete's Adventures](romkit/examples/bernadete/README.md) for a twelve-phase side-scroller with four playable rescue stories.
 - [ROM development kit reference](romkit/README.md) for command-line builds, assets, and the Go ROM API.
 
+[Code signing policy](SECURITY.md) · [v1.26.0 roadmap](docs/roadmaps/v1.26.0.md)
+
 ## Contribute
 
 - [Contribution guide](CONTRIBUTING.md) for development setup, tests, and a first change.

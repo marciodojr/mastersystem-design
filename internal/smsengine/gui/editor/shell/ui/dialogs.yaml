@@ -120,16 +120,16 @@ dialogs:
     notes: {title: Full release notes}
     downloads: {title: Downloads}
   welcome:
-    version: v1.25.0
-    name: Welcome screen
-    released: "December 29, 2026"
+    version: v1.26.0
+    name: Desktop downloads
+    released: ""
     highlights:
-      - title: Start a project or pick up where you left off
-        message: Pick one of 256 project icons. In Recent projects, click a picture to change it or the name to open the game.
-      - title: Learn with Escape the Red Suns
-        message: Select the astronaut for all seven lessons. Set up the course or open Practice. Use the menu beside it for Imports and checkpoints.
-      - title: Try a short walkthrough
-        message: Draw a tile, animate a sprite or make a sound. Each card previews the steps and links to the full lesson.
+      - title: Recognize SMS Engine
+        message: Look for the same three stripes in the app and on the website. Your project icons stay with your games.
+      - title: Find the guide at omg.xyz.br
+        message: The website now uses the colors from Welcome. Choose Install for downloads or Tutorials for Escape the Red Suns.
+      - title: Check a download
+        message: See the release notes for Windows and Linux verification steps. Keep your system’s security checks enabled.
     pages: [01-palettes, 02-tiles, 03-maps, 04-sprites-and-animations, 05-entities, 06-sounds, from-editor-to-go]
     # Rows and names match shell/welcome/project-icons.png from left to right.
     icons:

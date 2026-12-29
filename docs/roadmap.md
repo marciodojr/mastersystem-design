@@ -32,6 +32,7 @@ This index links to the versioned roadmaps. Each versioned file is the authorita
 - [v1.23.0 — Bernadete's Adventures](roadmaps/v1.23.0.md) covers milestones 147–153. Milestones 147–152 are complete. [Play all twelve phases](../romkit/examples/bernadete/README.md), see the [replay results](milestones/147-153-bernadete.md#walking-tick-and-dots-markings) or read the [release notes](releases/v1.23.0.md). Milestone 153 awaits an unaided first-time playtest.
 - [v1.24.0 — Learn SMS Engine with Escape the Red Suns](roadmaps/v1.24.0.md) covers milestones 154–161. [Desktop downloads](https://omg.xyz.br/install.html), the [optional game](https://github.com/marciodojr/mastersystem-design/releases/download/v1.24.0/red-suns-complete-game.zip) and [seven lessons](https://omg.xyz.br/tutorials.html) are live. See the [release notes](releases/v1.24.0.md) and [verification results](milestones/161-desktop-course.md). Hands-on desktop checks and a new reader run remain open.
 - [v1.25.0 — SMS Engine Welcome screen](roadmaps/v1.25.0.md) has one milestone. [162 · Welcome screen](milestones/162-welcome.md) is complete. See the [release notes](releases/v1.25.0.md) and [downloads](https://github.com/marciodojr/mastersystem-design/releases/tag/v1.25.0).
+- [v1.26.0 — Desktop identity and signed downloads](roadmaps/v1.26.0.md) covers milestones 163–166. It brings the new domain, icons and website colors into the release and adds Windows and Linux signing.
 
 ## Future release proposals
 

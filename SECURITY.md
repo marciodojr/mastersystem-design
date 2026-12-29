@@ -1,0 +1,22 @@
+# SMS Engine security
+
+## Code signing policy
+
+Use [omg.xyz.br](https://omg.xyz.br/install.html) or the [official releases](https://github.com/marciodojr/mastersystem-design/releases). The v1.25.0 Windows and Linux downloads are unsigned. Its Mac builds are ad hoc signed without notarization. A SHA-256 checksum detects changes relative to a trusted copy of that checksum.
+
+**Planned for v1.26.0.** Windows signing is pending approval. The requested arrangement is “Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/)”. Expect the Foundation as publisher only after successful enrollment and verification. For Linux and the final Windows ZIP, the proposed signer is the project's release workflow using Sigstore. See the [roadmap](docs/roadmaps/v1.26.0.md) for evidence.
+
+- [Marcio Dias (@marciodojr)](https://github.com/marciodojr) owns this repository and is the designated committer, reviewer of external contributions and signing approver. Contributors may propose changes by pull request. Team members must use multifactor authentication on GitHub and SignPath.
+- Review the source, dependencies, build recipe, automation and tested revision before authorizing signing. Only release builds from this repository's main branch qualify. Each signing request needs manual approval. Pull requests receive no signing credentials.
+- Only SMS Engine's own executable may go to SignPath. User projects, imported artwork, arbitrary files, third-party tools and Mac packages are outside that request. Keep production credentials in the protected signing environment.
+- Verify release files before distribution. If a signing identity is compromised, stop releases, revoke affected access, notify the provider, identify affected files by digest and warn users through release notes. Issue corrected artifacts under a new version after investigation.
+
+## Privacy and removal
+
+SMS Engine works locally. It stores preferences and recent project paths in the user configuration directory. It does not send project data or telemetry to a remote service. Opening documentation, release links or an external editor at your request invokes your browser or editor. Their own privacy settings apply. Never include private projects, tokens or keys in a report.
+
+Close the app and delete the extracted program folder to uninstall. Your project folders remain yours. To remove preferences, back up the `smsengine` directory under your user configuration folder before deleting it. On Windows this is under `%AppData%` and on Linux it is under `$XDG_CONFIG_HOME` or `~/.config`.
+
+## Report a problem
+
+If a signature or checksum fails, stop before running the program. Contact the [maintainer](https://github.com/marciodojr) privately with the download URL, version, operating system, file digest and verification error. If no private contact is listed, request a private channel in the issue tracker without publishing vulnerability details.
