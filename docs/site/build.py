@@ -1,4 +1,4 @@
-"""Build the offline website preview from the Red Suns guide."""
+"""Build the course website from the Red Suns guide."""
 import json
 import os
 import re
@@ -8,6 +8,7 @@ from urllib.parse import quote, unquote, urlsplit
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from bs4 import BeautifulSoup
+from downloads import ARCHIVE, GAME_LINK, render_install
 from markdown_it import MarkdownIt
 
 SITE = Path(__file__).resolve().parent
@@ -15,7 +16,6 @@ ROOT = SITE.parents[1]
 GUIDE = ROOT / "docs/guides/red-suns"
 OUTPUT = ROOT / "romkit/build/website"
 GAME = ROOT / "romkit/examples/redsuns/complete-game"
-ARCHIVE = "red-suns-complete-game.zip"
 REVISION = os.environ.get("SITE_REVISION", "v1.24.0")
 REPO = f"https://github.com/marciodojr/mastersystem-design/blob/{REVISION}/"
 MARKDOWN = MarkdownIt("commonmark", {"html": False}).enable(["table", "strikethrough"])
@@ -57,7 +57,7 @@ def read_guide(source):
             continue
         target = (GUIDE / unquote(url.path)).resolve()
         if target == GAME:
-            a["href"] = ARCHIVE
+            a["href"] = GAME_LINK
             a["download"] = ARCHIVE
             continue
         if not target.is_file():
@@ -181,6 +181,7 @@ def main():
 
     OUTPUT.mkdir(parents=True, exist_ok=True)
     package_game()
+    render_install(pages["install.html"], OUTPUT / ARCHIVE)
     shutil.copyfile(SITE / "website.css", OUTPUT / "website.css")
     shutil.copyfile(ROOT / "docs/images/frontend/map-1160.png", OUTPUT / "map-1160.png")
     for folder in ("images", "audio"):

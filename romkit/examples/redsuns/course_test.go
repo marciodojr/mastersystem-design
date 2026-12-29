@@ -2,6 +2,7 @@ package redsuns
 
 import (
 	"bytes"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"testing"
@@ -41,9 +42,29 @@ func TestPracticeAndShortRoute(t *testing.T) {
 		if i != 6 {
 			continue
 		}
+		// A reader moved the ration in Map. The game must use that save
+		// even when a pristine Lesson 6 checkpoint is available.
+		cfg.Placements[1].Column = 10
+		saved, err := json.Marshal(cfg)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(manifest, saved, 0644); err != nil {
+			t.Fatal(err)
+		}
 		out := filepath.Join(course, "My game")
 		if err := Prepare(manifest, out, ShortRoute); err != nil {
 			t.Fatal(err)
+		}
+		game, err := rombuild.ReadProject(filepath.Join(out, "smsengine.json"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if game.Placements[1].Column != 10 {
+			t.Fatal("game discarded the new ration position")
+		}
+		if data, err := os.ReadFile(manifest); err != nil || !bytes.Equal(data, saved) {
+			t.Fatal("game preparation changed Practice", err)
 		}
 		got, err := os.ReadFile(filepath.Join(out, "cmd/game.go"))
 		if err != nil {

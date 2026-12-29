@@ -1,7 +1,5 @@
 # 7. Write the route home in Go
 
-> **Release preview.** This lesson uses proposed SMS Engine controls. [See what comes with the app](README.md#set-up-your-own-copies).
-
 [Course](README.md) · [5. Entities](05-entities.md) · [6. Sounds](06-sounds.md) · [Where the game uses each asset](#find-the-code-for-each-lesson)
 
 Can the astronaut get home without crossing Shoal’s bridges? The maps describe each planet. A few lines of Go decide which ones you visit. You’ll start with a short trip, then put all three stops back and fly the route from the [opening recording](README.md#play-the-finished-game-first).
@@ -12,7 +10,9 @@ After the flight, try two more experiments. [Move a ration](#change-a-position-i
 
 1. Choose **Open folder → Practice** and save. Look for all three planets and the five sound cards. Starting here? [Recover Lesson 6](06-sounds.md#recover-the-finished-sounds).
 2. Choose **Emulator → Red Suns → Create game copy**. Confirm **Practice** as the source and **My game** as the new project. Choose **Create and open**. If the name is taken, pick a new one. Keep that copy open throughout this lesson.
-3. Check the project name above the workspace. This copy contains your artwork, sound effects and the game code supplied with SMS Engine. It has a shortcut back to Earth. A second copy would start with that shortcut again, so keep working in the first one.
+3. Check the project name at the bottom left. This copy contains your artwork, sound effects and the game code supplied with SMS Engine. It has a shortcut back to Earth. A second copy would start with that shortcut again, so keep working in the first one.
+
+![Inspect the saved maps, actors and sound bindings, then create My game from Practice.](images/from-editor-to-go/create-game.gif)
 
 | When you… | What happens in My game |
 |---|---|
@@ -24,13 +24,15 @@ After the flight, try two more experiments. [Move a ration](#change-a-position-i
 
 1. Choose **Emulator → Build & Play**. Tap **Z** at Earth. [Escape from Cinder](README.md#escape-from-cinder) with both supplies. You reach **HOME** after one planet. Pause.
 2. Choose **Emulator → Red Suns → Open Go source**. Select **game.go** in the included source view. You can also use a plain-text editor already on your computer. You won’t need to install Go or any other tools.
-3. Find `func main()` near the bottom. The first loop loads your tiles. The last loop runs the trip. It calls `departure()`, `visit(cinder)` and `returnHome()`. That explains the early return.
+3. Use the search box above the code or press **Ctrl+F** (**Command+F** on macOS). Type `func main()` and press **Enter**. Look near the bottom of the file. The first loop loads your tiles. The last loop runs the trip. It calls `departure()`, `visit(cinder)` and `returnHome()`. That explains the early return.
 
 Look just above `main` for `visit`. It sets the planet and calls `land` to load the map, colors and crew. A failed attempt takes you back to the same landing. Only a successful escape returns control to the next line of the flight plan. Both missing maps are still in your project.
 
+![The first build skips Shoal and Shard. Escape from Cinder and the game goes directly home.](images/from-editor-to-go/short-flight.gif)
+
 ## Fly all three planets
 
-In the last loop, place the cursor at the end of `visit(cinder)`. Press **Enter** and type `visit(shoal)`. Press **Enter** again and type `visit(shard)`. Leave `returnHome()` after both lines. Compare your loop with this one.
+Find `visit(cinder)` and press **End** or click immediately after its closing parenthesis. The highlight should disappear. Press **Enter** and type `visit(shoal)`. Press **Enter** again and type `visit(shard)`. Leave `returnHome()` after both lines. Compare your loop with this one.
 
 ```go
 for {
@@ -42,9 +44,17 @@ for {
 }
 ```
 
-Save **game.go**, return to **My game** and choose **Emulator → Build & Play** again. Launch from Cinder and look for Shoal’s bridges. [Cross Shoal and Shard](05-entities.md#cross-the-other-two-planets), check for **HOME** and press **Z** to start again. Watch for a detail you made, such as the astronaut looking left on the way to the hatch.
+Choose **Save** to return to **My game**, then choose **Emulator → Build & Play** again. Launch from Cinder and look for Shoal’s bridges. [Cross Shoal and Shard](05-entities.md#cross-the-other-two-planets), check for **HOME** and press **Z** to start again. Watch for a detail you made, such as the astronaut looking left on the way to the hatch.
+
+![Search for visit(cinder), press End, insert the two visits, save and rebuild in My game.](images/from-editor-to-go/write-route.gif)
+
+**Undo** steps back through your edits in this file. **Cancel** lets you leave without saving. If another editor saved a newer copy, copy your changes before reopening the file. **Declarations** is locked because SMS Engine generates the asset names.
+
+[Compare all three landings and the return home](README.md#play-the-finished-game-first) with your new build.
 
 **Still skipping a planet?** Check that you saved the same copy you opened in SMS Engine. Open **Log** to find the line if the build fails. If you see an unknown name such as `shoall`, correct it to `shoal`, save and build again. You can always [start with a fresh copy](#open-a-copy-you-can-experiment-with) without losing your first one.
+
+![An extra L breaks the build. Log identifies line 313 in game.go. Replace shoall with shoal, save and build again.](images/from-editor-to-go/repair-route.gif)
 
 ## Change a position in the editor
 

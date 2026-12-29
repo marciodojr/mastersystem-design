@@ -1,0 +1,53 @@
+# 161 · From a desktop package to HOME
+
+[Course](../guides/red-suns/README.md) · [Roadmap](../roadmaps/v1.24.0.md) · [Approved design](../reviews/red-suns/desktop-course/README.md) · [Build and verify a candidate](../../CONTRIBUTING.md#package-and-verify-the-desktop-release)
+
+**Candidate checks, 28 December 2026.** The two starting paths produced the same game. The desktop checks below used a Linux virtual display, a fresh home directory and an extracted application. They used the supplied checkpoints to exercise recovery and the transitions between lessons. The earlier [full course replay and reader report](161-course-replay.md) cover the original workflow.
+
+## What to download for a review
+
+On the version PR, open **Desktop candidates** and download the artifact for your system. Extract the artifact and then its desktop archive. The other files are a checksum and library inventory. For the guide, extract **sms-engine-website** from the website check and open **index.html**. This review copy includes the optional project ZIP. Its Install page keeps unpublished application downloads unavailable.
+
+| Check | Observed result |
+|---|---|
+| [Native packages](../../.github/workflows/desktop.yml) | Windows x64, Linux x64, Intel Mac and Apple silicon builds passed at revision `13f00ed4`. Each job extracted the archive, exercised the packaged binary with an empty tool search path, compared 215 installed files with the checkout and built the reference cartridge. The inventory includes 8 palettes, 14 Tile Sets, 78 effects, metadata, layouts and the library license. |
+| [Website](../site/check.py) | All 12 pages passed content, link, media and archive checks. A browser opened the guide from disk and under the project path on a local server. At 320, 390, 768, 848, 1160 and 1280 pixels, both standard and reduced motion settings passed. The course includes 13 new labeled recordings. |
+| [Release links](../site/test_downloads.py) | Staged the Linux candidate and the project ZIP with checksums. Only those downloads gained links. Changing a checksum stopped the build. The preview still works with no release files. |
+
+## Two offline starts
+
+Blocked network sockets for the application, kept local display access and cleared the executable search path. Launched the extracted binary without arguments outside the checkout.
+
+1. **Build from scratch.** Chose **Set up Red Suns**, created a course and opened **Practice**. No finished project was present.
+2. **Play first.** Extracted the website’s project ZIP into a second home directory. Opened **complete-game**, selected **Emulator → Build & Play** and compared the result with the reference. Moved the optional project away and restarted the app before setting up the course.
+
+In each course, opened all six lesson results as new practice projects and chose **Create game copy**. Added the two visits in the included source editor, saved and built. Both images matched the full route below. During one scripted run, rapid synthetic key presses missed shortcut modifiers. Reopening the copy and using the visible search and save controls with paced input succeeded. The editor tests also exercise the save shortcut.
+
+## What changed between lessons
+
+| Lessons | Desktop checks and related evidence |
+|---|---|
+| [1 · Palettes](../guides/red-suns/01-palettes.md) | Ran the starter, switched between the supplied and course libraries, published Dusk and imported it in Imports. Recovered Lesson 1, restarted and reopened the new Practice. See the [palette checks](155-palettes.md) for assignment and independent edits. |
+| [2 · Tiles](../guides/red-suns/02-tiles.md) | In a disposable Lesson 2 copy, returned Crew’s drawings to sheet storage to reproduce the pre-allocation state. Reviewed slots 17–36, applied, saved and repeated. Usage stayed at 37. [Editor tests](../../internal/smsengine/gui/editor/desktop_course_test.go) cover cancellation, changed files, capacity and undo. |
+| [3 · Maps](../guides/red-suns/03-maps.md) | **Test maps** opened a playable copy of Lesson 3. The [map test](../../romkit/examples/redsuns/maps/main_test.go) checks routes on all three planets. The [bridge replay](157-maps.md) covers the blocked plank. |
+| [4 · Sprites and animations](../guides/red-suns/04-sprites-and-animations.md) | Saved and reopened a copy called Walk timing. The course shows how to return to Practice and use the following lesson to check both directions in play. |
+| [5 · Entities](../guides/red-suns/05-entities.md) | Opened a separate **Entity test** from Lesson 5. The [flight tests](../../romkit/examples/redsuns/maps/entities_test.go) check the effect of moving a pickup. |
+| [6 · Sounds](../guides/red-suns/06-sounds.md) | Opened **Sound test** from Lesson 6. [Sound tests](../../romkit/examples/redsuns/maps/sound_test.go) reject missing and looping effects and measure audio during play. The virtual display session used a null audio device. |
+| [7 · Go](../guides/red-suns/from-editor-to-go.md) | Opened **My game**, searched for `visit(cinder)`, added Shoal and Shard and saved. A deliberate `shoall` error produced `cmd/game.go:313:9: undefined: shoall` in Log. Reopened the saved file, corrected the name and rebuilt. A [copy test](../../romkit/examples/redsuns/course_test.go) moves the ration two columns in Practice and checks that the new game inherits the edit without rewriting Practice. |
+
+The full Go suite ran under Xvfb. The editor checks, generated UI check, Go vet, frontend dependency check, Tiles Import comparison and toolbar hover checks passed. Visual comparisons used 1160 × 820 and 848 × 620.
+
+## Flight results
+
+Both images are 32 KiB. Used the [sound lesson’s replay inputs](160-sounds.md) with the repository ROM checker and Genesis Plus GX 1.7.4. For the shortcut, finish the Cinder inputs and wait 180 frames. For the full route, continue with Shoal and Shard. The final **HOME** images matched within each emulator. The full cartridge was byte-identical to the optional project build.
+
+| Route | HOME frame sampled | SHA-256 |
+|---|---:|---|
+| Cinder → Earth | 1096 | `fea9b9e38e609d71fb6ae41243d63513d9ce58043274ec3d6184735cbc9ec3eb` |
+| Cinder → Shoal → Shard → Earth | 2750 | `e8ae8806efbcf44b1d1dd73584c253d2ba69061e5f91969303f2d36f2b6f8285` |
+
+## Before publication
+
+- Launch the approved candidates on clean target desktops. Check platform trust prompts, writable locations, folder selection, graphics and sound by ear. The macOS app has an ad hoc signature. Windows and Linux packages are unsigned.
+- Have a new reader follow the installed course from the website through **HOME**, including their own edits, sharing and recovery. Record any extra downloads, missing controls or help requests.
+- Follow the [release and Pages steps](../../CONTRIBUTING.md#separate-release-and-pages-publication) after authorization. Verify the published downloads, checksums and deployed lesson URLs. No public deployment or physical console test is claimed here.

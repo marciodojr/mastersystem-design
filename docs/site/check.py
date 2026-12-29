@@ -1,10 +1,12 @@
 """Check the generated course against the original Markdown and media."""
 from filecmp import cmp
+from pathlib import Path
 from zipfile import ZipFile
 
 from bs4 import BeautifulSoup
 
 from build import ARCHIVE, GAME, GUIDE, MARKDOWN, OUTPUT, ROOT, page_name
+from downloads import BASE, GAME_LINK, PUBLIC, checksums
 
 
 def check_lesson(source):
@@ -16,9 +18,9 @@ def check_lesson(source):
         raise ValueError(f"{source.name}: keep shell instructions in the contributor example")
     for a in lesson.select("a[href]"):
         if a["href"].endswith((".json", ".zip", ".go", ".sms")):
-            if source.name != "README.md" or a["href"] != ARCHIVE:
+            if source.name != "README.md" or a["href"] != GAME_LINK:
                 raise ValueError(f"{source.name}: unexpected course dependency {a['href']}")
-    if source.name == "README.md" and not lesson.find("a", href=ARCHIVE):
+    if source.name == "README.md" and not lesson.find("a", href=GAME_LINK):
         raise ValueError("Play first is missing the complete project download")
 
     # Ignore the website's playback controls when comparing the reader's text.
@@ -37,6 +39,11 @@ def check_lesson(source):
 
 
 if __name__ == "__main__":
+    install = BeautifulSoup((OUTPUT / "install.html").read_text(encoding="utf-8"), "html.parser")
+    downloads = {a["href"] for a in install.select(".packages a, #play-first a[download]")}
+    expected_links = {BASE + name for name in checksums(Path(PUBLIC))} if PUBLIC else {ARCHIVE}
+    if downloads != expected_links:
+        raise ValueError("Missing or unverified Install downloads")
     expected = {"complete-game/smsengine.json": GAME / "smsengine.json",
                 "complete-game/LICENSE": ROOT / "LICENSE"}
     expected.update({f"complete-game/cmd/{p.name}": p for p in (GAME / "cmd").glob("*.go")})

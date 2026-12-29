@@ -1,7 +1,5 @@
 # 2. Build a rocket from nine tiles
 
-> **Release preview.** This lesson uses proposed SMS Engine controls. [See what comes with the app](README.md#set-up-your-own-copies).
-
 [Course](README.md) · [1. Palettes](01-palettes.md) · [All tile grids and groups](02-tile-grids.md) · [Terrain](#draw-terrain) · [Finished checkpoint](#recover-the-finished-sheets)
 
 The orange nose of the rocket fits in a single tile. The window sits in the square below it, and both fins stretch across the joins. Draw the nine squares together and you can place the whole rocket on each planet with one click.
@@ -108,9 +106,13 @@ Use the [World group table](02-tile-grids.md#world) as your checklist. Follow ea
 
 A palette slot chooses colors. A **pattern slot** holds the 8 × 8 drawing itself. Saving an unplaced sheet can leave its patterns in project storage. Sprites needs a matching drawing in the correct orientation in slots 0–255. Give Crew its slots before placing the much larger World sheet.
 
-1. Save the project. With **Crew** selected in **Tiles → Editor**, choose **Review sprite patterns**. Check the sheet name and the preview of the slots it needs.
+1. Save the project. With **Crew** selected in **Tiles → Editor**, choose **Review sprite patterns** at the bottom right. Check the sheet name and the preview of the slots it needs.
 2. Look for **20 cells**. In a fresh course the first 17 slots belong to Ink samples. They should stay in place. Crew needs slots **17–36**, bringing the total to **37**. If you see World or more than 20 cells, cancel and select Crew.
 3. Choose **Apply allocation** and **Save**. Open the review again. No extra slots should be needed. If the sheet changed during review, check the updated preview before applying.
+
+![Select Crew, check the proposed 17–36 range, apply the allocation, save and verify the count stays at 37.](images/02-tiles/allocate-crew.gif)
+
+Use **Cancel** to leave the sheet alone. If you allocated the wrong sheet, **Undo** takes back the whole allocation in one step. Save and review Crew again.
 4. Choose **Open folder → Practice**. Check that World, Crew and their groups survived. In **Sprites → Sprite source → Groups**, check both left-facing strides. **Build & Play** still shows the palette samples. The map and actors come later.
 
 ## Publish World and Crew

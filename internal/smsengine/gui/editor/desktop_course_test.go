@@ -169,14 +169,22 @@ func TestDesktopPatternReview(t *testing.T) {
 		t.Fatal("cancel changed project")
 	}
 	w.showHub("patterns")
-	cfg.Name = "External edit"
+	original := cfg.Tiles.Tiles[2][0]
+	cfg.Tiles.Tiles[2][0] = 7
 	if err = w.project.SaveConfig(cfg); err != nil {
 		t.Fatal(err)
 	}
 	if w.applyPatterns() == nil {
 		t.Fatal("accepted stale review")
 	}
+	cfg.Tiles.Tiles[2][0] = original
+	if err = w.project.SaveConfig(cfg); err != nil {
+		t.Fatal(err)
+	}
 	w.showHub("patterns")
+	if w.hub.review == nil {
+		t.Fatal(w.hub.message)
+	}
 	if err = w.applyPatterns(); err != nil {
 		t.Fatal(err)
 	}
@@ -227,5 +235,24 @@ func TestDesktopNoImplicitCreation(t *testing.T) {
 	}
 	if _, err = os.Stat(filepath.Join(w.project.Root, "cmd/main.go")); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestCoursePatternLimitAndRepeat(t *testing.T) {
+	w := desktopCourse(t)
+	w.showHub("recover")
+	w.hubAction("lesson", 1)
+	if err := w.createProject(); err != nil {
+		t.Fatal(err)
+	}
+	w.tiles.RevealImportedSet(2) // World would overflow sprite capacity.
+	w.showHub("patterns")
+	if w.hub.review != nil || w.hub.message == "" || w.hasProjectEdits() {
+		t.Fatal("accepted an oversized sheet")
+	}
+	w.tiles.RevealImportedSet(3)
+	w.showHub("patterns")
+	if w.hub.review == nil || w.hub.review.added() != 0 {
+		t.Fatal(w.hub.message)
 	}
 }

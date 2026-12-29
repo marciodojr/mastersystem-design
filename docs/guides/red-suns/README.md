@@ -4,8 +4,6 @@ You have thirty seconds, two empty cargo slots and one alien between you and the
 
 A wormhole drops you into another galaxy. Two red suns are about to explode, and each planet you land on is next. Fly the game once, then build it yourself in six editor lessons. In Lesson 7 you’ll write the route home in Go.
 
-> **Release preview.** The game project is ready to try. The desktop packages, course setup and new editor actions described here are proposed for v1.24.0. The [current development build](../../../romkit/examples/redsuns/README.md#escape-all-three-planets) takes a different setup path.
-
 ## Play the finished game first
 
 ![Button 1 launches the ship through the wormhole. Arrow keys guide the astronaut past Cinder’s patrol, across a bridge on Shoal and through the ice on Shard.](images/00-getting-started/journey.gif)
@@ -20,6 +18,8 @@ A wormhole drops you into another galaxy. Two red suns are about to explode, and
 4. Choose **Emulator → Build & Play**. Tap **Z** at Earth. Walk with the **arrow keys**. Collect food and oxygen, return to the cyan hatch and tap **Z** to launch. Get caught or run out of time? Release **Z** and tap it again to retry that planet.
 
 The game includes all three worlds, the flight scenes, five sounds and editable Go source. Keep this project for comparison. Your lessons will use a separate project.
+
+![Choose the extracted complete-game folder, open Emulator, build the game and launch with Z.](images/00-getting-started/open-and-play.gif)
 
 [Escape from Cinder](#escape-from-cinder) · [Try a color change](#change-the-color-of-both-suns) · [Start Lesson 1](01-palettes.md)
 
@@ -40,8 +40,12 @@ The game includes all three worlds, the flight scenes, five sounds and editable 
 ## Set up your own copies
 
 1. Start SMS Engine and choose **Set up Red Suns**. If the game is open, pause it and choose **Open folder → Set up Red Suns**. You can start here without the game download.
-2. Select a writable parent folder, check the proposed **Red Suns** location and choose **Create course**. If that folder already has a course, choose **Resume** to keep going or pick a new location to start over.
+2. Choose **Browse** to select a writable parent folder, check the proposed **Red Suns** location and choose **Create course**. If that folder already has a course, choose **Resume** to keep going or pick a new location to start over.
 3. Check that **Practice** is open. In **Tiles**, look for **Ink samples**. Choose **Emulator → Build & Play**. One long strip and two short rows of color mean you’re ready. Pause and [make your palettes](01-palettes.md).
+
+![Set up Red Suns, choose the parent folder, create the course and run the starter in Practice.](images/00-getting-started/create-course.gif)
+
+**Find the right button.** The folder at the top right opens the project menu. Choose **Open folder** again to browse the disk. In **Emulator**, look at the bottom right for **Red Suns**. In the library browsers the same corner switches between your own publications and the included artwork and effects.
 
 | In SMS Engine | When to use it |
 |---|---|
@@ -49,9 +53,13 @@ The game includes all three worlds, the flight scenes, five sounds and editable 
 | **Open folder → Imports** | Try a published palette, Tile Set or sound in a separate starter project. |
 | **Course library** | Share your publications between Practice and Imports. Choose **Bundled library** to explore the supplied assets. Return to **Course library** for the lessons. |
 | **Open folder → Recover a checkpoint** | Choose a completed lesson and **Open as new practice**. SMS Engine opens a fresh copy, keeps your previous work and uses the new copy for the Practice shortcut. Your private publications stay separate. |
-| **Open folder → Save a project copy** | Choose a new folder and save the whole project, including artwork, sounds and source. The original stays open. Use **Open folder** to inspect the copy. |
+| **Open folder → Save a project copy** | Choose a new folder and save the whole project, including artwork, sounds and source. The original stays open. Choose **Open folder → Recent projects** to inspect the copy. |
 
 **Coming back tomorrow?** At startup, open your saved Practice project from **Recent projects**. If you skipped a lesson, use its recovery step. All six checkpoints come with SMS Engine. No extra files, account or Go installation are required.
+
+![Open a fresh Lesson 1 copy and return to it with the Practice shortcut on the next launch.](images/00-getting-started/recover.gif)
+
+A recovered folder gets a name such as **Practice 01**. Throughout the course, **Practice** means the current shortcut, including a recovered copy. Check the name at the bottom left and the full path in the window title. When testing again, SMS Engine suggests a free name such as **Map test (2)**.
 
 ## Escape from Cinder
 

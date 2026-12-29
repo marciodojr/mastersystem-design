@@ -1,7 +1,5 @@
 # 1. Give the two suns their red
 
-> **Release preview.** This lesson uses proposed SMS Engine controls. [See what comes with the app](README.md#set-up-your-own-copies).
-
 [Course and setup](README.md) · [Palette editor reference](../use-asset-library.md#edit-and-share-palettes) · [Recovery checkpoint](#recover-the-finished-project)
 
 Look at the bright red bands on Cinder’s two suns. Every pixel in those bands points to the same ink, **A**. Change what A means and both suns change together. By the end of this lesson you’ll have two palettes you can use in the game, publish to a private library and try in another project.
@@ -93,6 +91,10 @@ Choose **Emulator → Build & Play**. The long upper strip uses Dusk. Its first 
 **Still seeing the old colors in Tiles?** The **Ink samples** sheet keeps its own artwork palettes. Leave them in place. **Build & Play** shows the game slots. The next lesson uses this pair on World, Crew and Terrain.
 
 ## Publish both palettes
+
+Open **Palettes → Library**. Try **Bundled library** at the bottom right and look for Classic. Switch back to **Course library**. A new course starts with an empty gallery. The cards below it belong to the project.
+
+![Switch from the empty Course library to the eight bundled palettes, then return to Course library.](images/01-palettes/switch-library.gif)
 
 1. In **Practice**, open **Palettes → Library** and select **Publish** above the gallery.
 2. Click the **Dusk** card in the gallery. Under **Palette information** on the right, click **Publish**. Check the name in **Publish palette** and press **Enter** to confirm.

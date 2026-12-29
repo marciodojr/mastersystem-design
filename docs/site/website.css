@@ -138,3 +138,5 @@ footer { padding-block: 22px; border-top: 1px solid var(--rule); color: var(--mu
   article { font-size: 16px }
   h1 { font-size: 36px }
 }
+.packages a, .packages code, #play-first code { overflow-wrap: anywhere }
+.packages a, #play-first code { display: block; margin-top: 14px }

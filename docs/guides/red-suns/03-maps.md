@@ -1,7 +1,5 @@
 # 3. Make a bridge safe to cross
 
-> **Release preview.** This lesson uses proposed SMS Engine controls. [See what comes with the app](README.md#set-up-your-own-copies).
-
 [Course](README.md) · [2. Tiles](02-tiles.md) · [Map controls](../smsengine-workspace.md#work-with-map-layers) · [Finished checkpoint](#recover-the-finished-maps)
 
 Two gold bridges span the water on Shoal. From the south bank they look identical. What happens if you leave one square of water solid under the planks? You can step onto the bridge, but you’ll stop halfway across.
@@ -176,6 +174,8 @@ With **Inspect** active, choose **Entities** and hover over the following cells.
 ## Fly your maps
 
 Save all three rooms in **Practice**. Choose **Emulator → Red Suns → Test maps**. Check that the preview lists Cinder, Shoal and Shard, then choose **Create and open**. You’re now in a new **Map test** project. The included flight program uses your artwork and solid cells. Practice keeps its color strips.
+
+![In Emulator choose Red Suns and Test maps, inspect the room names, then build the new Map test.](images/03-maps/test-maps.gif)
 
 1. Choose **Emulator → Build & Play**. At Earth press and release **Button 1** (**Z**). Watch the rocket enter the wormhole. On Cinder a white square covers the hatch. Try moving up. The rocket stops you.
 2. Tap an arrow or the D-pad to move one cell. Hold to keep moving. Start at the hatch and follow each route below. `R4` means four cells right, `U5` means five up, `L` goes left and `D` goes down. Stop at the two supply coordinates and finish back at the hatch.

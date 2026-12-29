@@ -36,7 +36,15 @@ func (w *workspace) planPatterns() (*patternReview, error) {
 	if err != nil {
 		return nil, err
 	}
-	g := w.tiles.Snapshot()
+	// Use the saved sheet on both passes. Replacing it with the view's
+	// snapshot here would hide an edit made on disk during the review.
+	g, _, err := cfg.Graphics()
+	if err != nil {
+		return nil, err
+	}
+	if !reflect.DeepEqual(g, w.tiles.Snapshot()) {
+		return nil, errors.New("Saved artwork differs from this view. Reopen the project to review its patterns.")
+	}
 	id := w.tiles.ActiveSheet()
 	sheet, ok := g.SheetFor(id)
 	if !ok {
@@ -47,9 +55,6 @@ func (w *workspace) planPatterns() (*patternReview, error) {
 		if set.ID == id {
 			name = set.Name
 		}
-	}
-	if err = cfg.SetGraphics(g); err != nil {
-		return nil, err
 	}
 	plan, err := cfg.PlanPatterns(name, false, false)
 	if err != nil {

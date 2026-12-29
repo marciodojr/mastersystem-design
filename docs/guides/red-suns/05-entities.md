@@ -1,7 +1,5 @@
 # 5. Bring both supplies back to the rocket
 
-> **Release preview.** This lesson uses proposed SMS Engine controls. [See what comes with the app](README.md#set-up-your-own-copies).
-
 [Course](README.md) · [4. Sprites and animations](04-sprites-and-animations.md) · [Entity controls](../smsengine-workspace.md#edit-entity-definitions) · [Play from the checkpoint](#recover-the-finished-entities)
 
 The astronaut can walk straight past a picture of a cylinder. How do you make him pick it up? Watch the blue cylinder on the right, then look at the two outlines beside the countdown lights.
@@ -106,6 +104,8 @@ Switch to **Map** at the top, open **Cinder** from **Project maps** and choose *
 ### Make a playable copy
 
 With **Practice** open, save the whole project. Choose **Emulator → Red Suns → Test entities**. Check for three rooms and nine placements, then choose **Create and open**. The new **Entity test** pairs your saved maps and actors with the included game rules. It stays silent until we build a sound test in Lesson 6.
+
+![Review three rooms and nine placements, open a separate Entity test and start it from Emulator.](images/05-entities/test-entities.gif)
 
 **White square at the hatch?** You opened a Map test. Return to **Practice** and choose **Test entities**. If a pose or duration fails validation, check [the animation settings](04-sprites-and-animations.md#reopen-and-inspect-the-loops), save the repair and try again.
 

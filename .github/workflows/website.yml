@@ -25,6 +25,7 @@ jobs:
           "${RUNNER_TEMP}/site/bin/pip" install -r docs/site/requirements.txt
           "${RUNNER_TEMP}/site/bin/python" docs/site/build.py
           "${RUNNER_TEMP}/site/bin/python" docs/site/check.py
+          "${RUNNER_TEMP}/site/bin/python" -m unittest discover -s docs/site
       - uses: actions/upload-artifact@v4
         with:
           name: sms-engine-website

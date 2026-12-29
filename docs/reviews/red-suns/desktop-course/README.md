@@ -1,6 +1,6 @@
 # SMS Engine · From the website to a playable game
 
-**Proposal for [v1.24.0](../../../roadmaps/v1.24.0.md)** · [Open the website preview](#try-the-website) · [Course Markdown](../../../guides/red-suns/README.md)
+**Approved design for [v1.24.0](../../../roadmaps/v1.24.0.md)** · [Open the website preview](#try-the-website) · [Course Markdown](../../../guides/red-suns/README.md)
 
 **Build from scratch with SMS Engine alone.** The one additional download is the editable **Red Suns** project for people who want to play first. Both paths lead to the same seven lessons. Neither path requires a repository checkout, terminal, account, separate Go installation, asset pack or code editor.
 
@@ -11,7 +11,7 @@
 | **SMS Engine** | Create projects, author every asset, publish and import, save copies, restore checkpoints, test and play. |
 | **Open Go source** | In Lesson 7, add two lines in a small source view supplied with SMS Engine. An existing external editor is optional. |
 
-**Available now in the preview.** The full website and optional game archive can be tested locally. The rewritten lessons describe the proposed app. Course setup, recovery, game preparation, pattern review and source editing still need implementation and recordings. No release or public website has been published.
+**Implementation.** See the [desktop verification record](../../../milestones/161-desktop-course.md) for package checks and recordings. The candidate website carries the optional game archive. Public release and Pages publication are separate steps.
 
 ## GitHub Pages
 
@@ -35,7 +35,7 @@ The proposed project site is `marciodojr.github.io/mastersystem-design/`. The we
 
 The [guide](../../../guides/red-suns/README.md) is the only place to edit the tutorials. Its course table determines the sidebar, lesson count and navigation. The [builder](../../../site/build.py) renders all ten course files. It turns the link to the example directory into the same project download offered on Install. The recordings, diagrams, grids and sound are part of the site. Optional background references can open GitHub. All steps for the game are on the course pages.
 
-**Review boundary.** Use the guide as the specification for the new controls. Keep the preview notices until the matching package passes the course. Replace those notices and capture the new interactions in this same guide before release.
+The [guide](../../../guides/red-suns/README.md) now includes the recorded desktop actions. The screenshots above preserve the original design review.
 
 ## Download and first launch
 
@@ -108,9 +108,9 @@ For sharing, use **Open folder → Save a project copy** and choose a new destin
 
 ## What the review found
 
-The previous guide had 39 shell blocks. The new course moves setup, switching, pattern allocation, test preparation, sharing and recovery to the proposed controls above. The [developer example](../../../../romkit/examples/redsuns/README.md) retains the current commands. The website check rejects shell blocks and direct lesson dependencies on project, source or checkpoint downloads.
+The previous guide had 39 shell blocks. The new course moves setup, switching, pattern allocation, test preparation, sharing and recovery to the approved controls above. The [developer example](../../../../romkit/examples/redsuns/README.md) retains the current commands. The website check rejects shell blocks and direct lesson dependencies on project, source or checkpoint downloads.
 
-| Area | Reuse | Work to plan after review |
+| Area | Reuse | Implementation requirements |
 |---|---|---|
 | Website | [Guide Markdown and media](../../../guides/red-suns/README.md) | Rebuild the same site from the release revision and verify navigation, media and links on GitHub Pages after authorization. |
 | Distribution | [Version workflow](../../../../CONTRIBUTING.md#version-roadmap-branches) | Package the reviewed revision for each target, verify the bundled inventory, and attach the tested archives and checksums to GitHub Releases. |
@@ -137,7 +137,7 @@ Tested the [Lesson 7 route](../../../guides/red-suns/from-editor-to-go.md#take-a
 | Cinder only | `8129` | `fea9b9e38e609d71fb6ae41243d63513d9ce58043274ec3d6184735cbc9ec3eb` |
 | Restored route | `71c2` | `e8ae8806efbcf44b1d1dd73584c253d2ba69061e5f91969303f2d36f2b6f8285` |
 
-Checks used SMS Engine and Genesis Plus GX v1.7.4 with Master System II, NTSC-U, BIOS and overscan disabled as in the [replay notes](../../../milestones/161-course-replay.md#replay-the-routes). No proposed packages, installed desktop sessions or physical consoles were tested.
+Checks used SMS Engine and Genesis Plus GX v1.7.4 with Master System II, NTSC-U, BIOS and overscan disabled as in the [replay notes](../../../milestones/161-course-replay.md#replay-the-routes). This earlier route check predated the [desktop package tests](../../../milestones/161-desktop-course.md). Physical consoles remain untested.
 
 ### Before offering downloads
 

@@ -155,6 +155,25 @@ romkit/build/site-env/bin/python docs/site/check.py
 
 Open **romkit/build/website/index.html**. Rerun the last two commands after edits. Check links to sections in other lessons, wide tables, GIF controls, audio and the Go exercise. The [preview workflow](.github/workflows/website.yml) checks local links and compares rendered text, code, tables and media with the guide. The build also packages **red-suns-complete-game.zip** from the [complete project](romkit/examples/redsuns/complete-game/). Include only its manifest, declared Go sources, generated declarations and license. Keep shell commands and checkpoint files out of the reader steps. Generated files stay in the ignored build directory. Publishing to GitHub Pages is a separate release step.
 
+## Package and verify the desktop release
+
+Open the **Desktop candidates** check on the version PR. The [native packaging workflow](.github/workflows/desktop.yml) builds Windows x64, Linux x64 and both Mac architectures at the PR head. Each artifact contains the desktop archive, a SHA-256 file and the inventory of the installed library. Run [package.py](internal/release/package.py) on the target to reproduce this locally. Use Python 3.12 or newer, Go and the [desktop dependencies](docs/user-manual.md#prerequisites). On Linux use a graphical session or Xvfb.
+
+```sh
+EGL_PLATFORM=x11 xvfb-run -a python3 internal/release/package.py
+romkit/build/site-env/bin/python -m unittest discover -s docs/site
+```
+
+The package check extracts the app, installs the embedded catalog into a new directory, compares every file with the checkout and builds the complete reference game with an empty tool search path. The archive contains the project license, library license and dependency notices. The macOS app is ad hoc signed. Neither this signature nor a CI build proves platform trust or an interactive installation. Record clean desktop launch, sound and [course checks](docs/milestones/161-desktop-course.md) before approving a target.
+
+### Separate release and Pages publication
+
+Use the [version workflow](#version-roadmap-branches) and obtain release authorization before publishing. For the approved merge revision, run **Desktop candidates** on that revision with GitHub CLI. Confirm the run’s head and download its artifacts with `gh run download`. Generate the [website](#preview-the-course-website) at that revision. Stage only the approved native archives and **red-suns-complete-game.zip** together in a clean directory. Check the native archives against their artifact checksums and compare the inventory files. Create **SHA256SUMS** using `sha256sum` with the exact archive filenames in that directory. Verify it with `sha256sum -c SHA256SUMS`. After checking the annotated tag, use `gh release create` with `--verify-tag`, the [release notes](docs/releases/v1.24.0.md), approved archives and **SHA256SUMS**.
+
+For a separate Pages review, use a clean checkout of the published tag with the site dependencies installed and no previous website output. Run `romkit/build/site-env/bin/python internal/release/website.py`. This [verification tool](internal/release/website.py) uses GitHub CLI to download the release, checks its tag and every checksum, compares the project ZIP and builds the website. Inspect **Install**. Only verified archives get links. Test invalid checksums with the site tests above.
+
+After explicit Pages authorization, use another clean checkout and run the same tool with `--initialize` for the first publication or `--publish` for updates. Initialization creates the dedicated **gh-pages** branch and enables Pages from its root. Updates require the existing site marker and use a fast-forward. Check deployment with `gh api repos/marciodojr/mastersystem-design/pages`, then verify the project path, all lesson links and release downloads. No PR check creates a release or deploys Pages.
+
 ## Draw Grimoires artwork
 
 For a new drawing or visual edit, start with the [art collections](docs/games/grimoires/art-direction.md). Follow the [proposal and review process](docs/games/grimoires/art/README.md) or invoke [`$draw-grimoires-art`](.agents/skills/draw-grimoires-art/SKILL.md). Keep each drawing, view or pose in a separate file under its subject. Assemble galleries with Markdown links. Show the concept first and wait for approval of the specific revision before editing the game. The skill includes a read-only lookup for shared tiles and poses.

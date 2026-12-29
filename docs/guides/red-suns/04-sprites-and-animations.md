@@ -1,7 +1,5 @@
 # 4. Keep the astronaut’s boots planted
 
-> **Release preview.** This lesson uses proposed SMS Engine controls. [See what comes with the app](README.md#set-up-your-own-copies).
-
 [Course](README.md) · [3. Maps](03-maps.md) · [Sprite controls](../smsengine-workspace.md#create-sprites-and-entities) · [Animation controls](../animation-workspace.md) · [Finished checkpoint](#recover-the-finished-poses)
 
 Picture the white square you steered across Shoal in [Lesson 3](03-maps.md#fly-your-maps). The astronaut is twice as wide. If you put his left boot where the square starts, his whole body will lean to one side. How can he turn around without jumping sideways?
@@ -176,10 +174,11 @@ The game remembers which way you last walked horizontally. Each eight-pixel step
 
 Poses share tile art, and animation frames share poses. Editing a source tile can change every pose that uses it. To adjust just one appearance, edit the frame’s duration or offset. The [shared library](../use-asset-library.md) publishes palettes, Tile Sets and sounds. Sprites and animations travel with the project.
 
-1. Save **Practice**, choose **Open folder → Save a project copy** and name it **Walk timing**. Open that copy from **Open folder**. It includes the tile art, maps, poses and timelines.
-
+1. Save **Practice**, choose **Open folder → Save a project copy** and name it **Walk timing**. Choose **Open folder → Recent projects → Walk timing**. It includes the tile art, maps, poses and timelines.
 2. In the copy, open **Walk left**. Select only its second block. Change **Frame → Duration** from 8 to **12**. Confirm with Enter and save. Can you predict the length before looking at the header?
 3. Check for **20 ticks**. **Walk** should still take 16. Press **Ctrl+Z** once and save again to restore the eight-tick hold. Switch back to **Open folder → Practice** for the next lesson.
+
+![Save the project as Walk timing, keep the original open, then reopen the copy from Recent projects.](images/04-sprites-and-animations/share-project.gif)
 
 ## Recover the finished poses
 

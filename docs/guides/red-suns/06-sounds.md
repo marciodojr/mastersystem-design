@@ -1,7 +1,5 @@
 # 6. Hear the last light
 
-> **Release preview.** This lesson uses proposed SMS Engine controls. [See what comes with the app](README.md#set-up-your-own-copies).
-
 [Course](README.md) · [5. Entities](05-entities.md) · [Sound controls](../smssound.md) · [Play from the checkpoint](#recover-the-finished-sounds)
 
 You’re back at the hatch. Both cargo slots are full. Can you tell when you have five seconds left without looking at the lights?
@@ -160,7 +158,9 @@ Save and choose **Open folder → Imports**. Select **Course library**, the same
 
 In **Practice**, save all five effects. Choose **Emulator → Red Suns → Test sounds**. Check the five names against the table below and choose **Create and open**. The new **Sound test** includes your three maps, actors, game rules and sound bindings.
 
-If the preview flags an effect, go back to **Sound → Editor** in **Practice**. Check spelling, capitalization and **Loop preview**. Save and choose **Test sounds** again. Card order doesn’t matter.
+![Read the five saved cue names in Test sounds, create a Sound test and choose Build and Play.](images/06-sounds/test-sounds.gif)
+
+**Missing a name?** A card named **Alarm** will give you “save a sound named Warning in Sound → Editor”. Go back to **Sound → Editor** in **Practice**. Rename the two-beep card **Warning**, match the capital W and turn off **Loop preview**. Save and choose **Test sounds** again. When all five names appear, create the copy and run it. Card order doesn’t matter.
 
 ### From a card to a game event
 
