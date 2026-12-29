@@ -64,6 +64,22 @@ func (d *Desktop) Catalog(dir string) string {
 	return d.Library()
 }
 
+// SetRecentIcon changes only the project metadata and its cached picture.
+// Recheck the folder at confirmation, since it may have moved or disappeared.
+func (d *Desktop) SetRecentIcon(dir string, id int) error {
+	if !slices.Contains(d.Recent, dir) {
+		return fmt.Errorf("no recent project at %s", dir)
+	}
+	if _, err := Existing(dir); err != nil {
+		return err
+	}
+	if err := SaveIcon(dir, id); err != nil {
+		return err
+	}
+	d.Icons[dir] = id
+	return nil
+}
+
 func (d *Desktop) Remember(dir string, practice bool) error {
 	if practice {
 		d.Practice[filepath.Dir(dir)] = dir

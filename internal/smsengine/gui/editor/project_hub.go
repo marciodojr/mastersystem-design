@@ -23,6 +23,7 @@ type projectHub struct {
 	keyboard, cancelFocused             bool
 	included                            []string
 	page, parent, name                  string
+	iconDir                             string // Only a picker launched from a recent row saves directly.
 	message                             string
 	focus, first, lesson, icon          int
 	field                               interaction.TextInput

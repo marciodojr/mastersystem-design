@@ -244,7 +244,7 @@ The [panel tests](../internal/frontend/ui/panels_test.go) demonstrate independen
 
 Keep [icon names](../internal/smsengine/gui/editor/shell/ui/dialogs.yaml) and [artwork](../internal/smsengine/gui/editor/shell/welcome/project-icons.png) in the same order. Each row holds eight transparent 16 × 16 cells. A saved number from 1 to 256 identifies a permanent slot. Preserve its meaning when refining artwork or renaming an icon. Update the [illustrated list](reviews/welcome/project-icons.md) with any changed names or drawings.
 
-The [picker](../internal/smsengine/gui/editor/welcome_icons.go) uses the Welcome control bounds for pointer input and keyboard focus. Keep the selection in the nested form until **Use icon**. Only a successful project action may save it. The desktop reads the small metadata file when loading or remembering recent projects. Drawing a row uses the cached number.
+The [picker](../internal/smsengine/gui/editor/welcome_icons.go) uses the Welcome control bounds for pointer input and keyboard focus. On a creation, import or copy form, **Use icon** updates the draft until the project action succeeds. In recent lists, keep the open action and picture as separate targets. Capture the folder when entering the picker. **Use icon** writes only that folder’s icon and updates its cache entry on success. Preserve the selected row and leave the active project and recent order untouched. The desktop reads the small metadata file when loading or remembering recent projects. Drawing a row uses the cached number.
 
 ## Map configuration example
 

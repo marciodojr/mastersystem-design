@@ -31,14 +31,16 @@ On Welcome, press **Tab** or **Shift+Tab** to move between controls. Use the arr
 | **New project** | Enter a name, keep or change the suggested icon and choose **Create project**. Tiles opens with a small sample program. |
 | **Open project** | Select a folder containing `smsengine.json`, check its icon and confirm **Open project**. If the folder is empty, you can create a named project inside it. Cancel to leave it unchanged. |
 | **Set up Red Suns** | Choose **Create course**. **Practice**, **Imports** and **Course library** are created together. To reuse that course, choose **Resume**. |
-| **Recent projects** | Open one of the four most recent projects. Use **View all** for older entries, up to twelve. Hover or focus a row to see the path. If a project moved, choose **Locate folder**. |
+| **Recent projects** | Click a name or path to open the project. Click its picture to choose an icon. **View all** lists up to twelve projects. Hover over a name or give it keyboard focus to see the full path. If a project moved, choose **Locate folder**. |
 | **Walkthroughs** | Select the Red Suns illustration for Play first and all seven lessons. The smaller cards preview Tiles, Sprites and Sound. **Read lesson** opens the full instructions in your browser. |
 | **Open Practice** | Continue your current lesson. Use the **…** beside this button for **Imports**, **Recover a checkpoint** or **Set up Red Suns** in a different folder. |
 | **What’s new** | Read the release name and highlights offline. Preview builds show **Release preview** in place of a publication date. **Full release notes**, **Downloads** and **Documentation** open in your browser. If it cannot start, the editor displays the address. |
 
 **Choose a project icon.** Select **Change icon** to browse [256 icons in 32 categories](reviews/welcome/project-icons.md). Turn pages with the arrows beside the page number, the wheel or **Page Up** and **Page Down**. Hover over a picture or move with the arrow keys to read its name. Click it or press **Enter**, then choose **Use icon**. **Esc** cancels the picker. Confirm the project form to save your choice.
 
-Welcome displays the icon beside the project name. To change it later, use **Open project** and choose the same folder. A recent shortcut opens the game immediately. Move or share the entire folder, including `smsengine.icon`. Older projects work without this file. **Save a project copy** lets you choose a different picture for the copy.
+**Edit an icon from Welcome.** In **Recent projects** or **View all**, hover over the picture beside the name to reveal a pencil. Click the picture, pick an icon and choose **Use icon**. The change saves immediately without opening the game or disturbing your current work. With the keyboard, focus the project name, press **Left** and then **Enter**. **Right** moves focus back to the name.
+
+Older projects show a [temporary picture](reviews/welcome/images/icons/choose-848.png) until you save the first icon. Keep `smsengine.icon` beside `smsengine.json` when moving or sharing a project. **Save a project copy** lets you choose a different picture for the copy.
 
 Follow [Escape the Red Suns](https://aprendihoje.com.br/mastersystem-design/tutorials.html) to make your own game. Only **Play first** needs the [complete game ZIP](https://github.com/marciodojr/mastersystem-design/releases/download/v1.24.0/red-suns-complete-game.zip). Extract it to a writable location, choose **Open project** and select **complete-game**, confirm **Open project**, then choose **Emulator → Build & Play**. Tap **Z** at Earth.
 

@@ -39,6 +39,19 @@ func (l *welcomeLayout) indexed(key string, index int, r image.Rectangle) {
 	l.controls = append(l.controls, welcomeControl{key, index, r})
 }
 
+// Keep each open action first for Enter, followed by its editable picture.
+// View all uses the same two controls per row when scrolling and resizing.
+func (l *welcomeLayout) recentProject(index int, r image.Rectangle) {
+	size := 45
+	if l.compact {
+		size = 36
+	}
+	badge := boxAt(r.Min.X+10, r.Min.Y+(r.Dy()-size)/2, size, size)
+	r.Min.X = badge.Max.X + 6
+	l.indexed("entry", index, r)
+	l.indexed("recentIcon", index, badge)
+}
+
 func (l welcomeLayout) hit(p image.Point) int {
 	// The course actions sit above the clickable illustration.
 	for i, c := range l.controls {
@@ -109,7 +122,7 @@ func (w *workspace) welcomeLayout() welcomeLayout {
 	recentY := y + heading + start + recentGap
 	l.empty = boxAt(x, recentY+heading, col, 4*row)
 	for i := 0; i < min(len(w.desktop.Recent), 4); i++ {
-		l.indexed("entry", i, boxAt(x-9, l.empty.Min.Y+i*row, col+18, row))
+		l.recentProject(i, boxAt(x-9, l.empty.Min.Y+i*row, col+18, row))
 	}
 	if len(w.desktop.Recent) > 4 {
 		l.add("recent", boxAt(x+col-100, recentY, 100, 30))
@@ -190,7 +203,7 @@ func (w *workspace) welcomePanel() welcomeLayout {
 		l.count = min(len(w.desktop.Recent), max(1, (height-94)/55))
 		l.first = min(h.first, len(w.desktop.Recent)-l.count)
 		for i := range l.count {
-			l.indexed("entry", i+l.first, boxAt(x, y+69+i*55, 456, 54))
+			l.recentProject(i+l.first, boxAt(x, y+69+i*55, 456, 54))
 		}
 	case "tools":
 		for i, key := range []string{"practice", "imports", "recover", "setup", "lessons"} {

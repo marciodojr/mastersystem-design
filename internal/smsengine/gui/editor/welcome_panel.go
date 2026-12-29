@@ -164,6 +164,9 @@ func (p welcomePainter) panelButton(c welcomeControl, active bool) {
 		return
 	case "useIcon", "openSelected":
 		title = shell.Projects[p.hub.page].Confirm
+	case "recentIcon":
+		p.recentIcon(c, active)
+		return
 	case "entry":
 		p.recentRow(r, c.index, active)
 		return

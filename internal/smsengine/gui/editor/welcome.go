@@ -96,14 +96,25 @@ func (w *workspace) updateWelcome() error {
 			h.focus = 0
 			return nil
 		}
-		selected := min(h.first+h.focus, n-1)
-		if step != 0 || dir.Y != 0 {
-			selected = (selected + step + dir.Y + n) % n
+		// Tab visits both targets. Up and Down keep the same target in
+		// the adjacent row. Left selects its picture, Right its name.
+		selected := min(2*h.first+h.focus, 2*n-1)
+		selected = (selected + step + 2*dir.Y + 2*n) % (2 * n)
+		if dir.X < 0 {
+			selected = selected/2*2 + 1
+		} else if dir.X > 0 {
+			selected = selected / 2 * 2
 		}
-		h.first = max(selected-l.count+1, min(l.first, selected))
-		h.focus = selected - h.first
-		if step != 0 || dir.Y != 0 {
+		row := selected / 2
+		h.first = max(row-l.count+1, min(l.first, row))
+		h.focus = selected - 2*h.first
+		if step != 0 || dir != (image.Point{}) {
 			return nil
+		}
+		if h.first != l.first {
+			// A resize and Enter can arrive together. Dispatch against the
+			// new visible rows so the action keeps its original project.
+			l = w.welcomePanel()
 		}
 	}
 	// Consume text batched with Enter or Tab before reading the destination.
@@ -176,10 +187,12 @@ func (w *workspace) welcomeAction(c welcomeControl) error {
 	case "quit":
 		return ebiten.Termination
 	case "changeIcon":
-		w.welcomePush("icons")
-		w.hub.icon = h.icon
-		w.hub.first = (h.icon - 1) / iconsPerPage
-		w.hub.focus = (h.icon - 1) % iconsPerPage
+		w.chooseProjectIcon(h.icon, "")
+	case "recentIcon":
+		dir := w.desktop.Recent[c.index]
+		if !w.recentUnavailable(dir) {
+			w.chooseProjectIcon(w.recentIconID(dir), dir)
+		}
 	case "prevIcons":
 		h.turnIcons(-1)
 	case "nextIcons":
@@ -190,7 +203,13 @@ func (w *workspace) welcomeAction(c welcomeControl) error {
 			h.focus = len(w.iconPanel().controls) - 1 // Use icon
 		}
 	case "useIcon":
-		h.previous.icon = h.icon
+		if h.iconDir == "" {
+			h.previous.icon = h.icon
+		} else if err := w.desktop.SetRecentIcon(h.iconDir, h.icon); err != nil {
+			w.welcomePush("iconError")
+			w.hub.message = err.Error()
+			return nil
+		}
 		h.previous.keyboard = h.keyboard
 		return w.welcomeBack()
 	case "openSelected":

@@ -4,12 +4,23 @@
 
 Pick one of 256 pixel icons for your game. Each of the 32 categories has eight icons. The names below follow the pictures from left to right. For example, **Yellow star** is the seventh icon in **Outer space**.
 
+## Edit a recent project
+
+In **Recent projects** or **View all**, click the picture beside a game. The pencil appears when you hover over it. You can also focus the project name, press **Left** to select its picture and press **Enter**. Clicking the name or path opens the game.
+
+- [Choose project icon](images/icons/choose-848.png) appears for an older project with a temporary picture. The picker starts on that picture. Keep it or select a different one.
+- [Change project icon](images/icons/recent-1160.png) appears when the folder already has a saved icon.
+
+Choose **Use icon** to save immediately and return to the same list. Your active game, unsaved edits and project order stay the same. **Esc** cancels the edit. If saving fails, dismiss the message to retry with the same selection.
+
+## Create, open or copy a project
+
 1. Choose **New project**, or use **Open project** and select a folder containing `smsengine.json`. Choose **Change icon** beside the preview.
 2. Browse with the page arrows, the mouse wheel or **Page Up** and **Page Down**. [Hover over an icon](images/icons/hover-1160.png) or use the arrow keys to see its name.
 3. Click an icon or press **Enter**. The bottom of the picker shows the selection. Choose **Use icon** to return to the form, or **Esc** to keep the previous selection.
 4. Confirm **Create project** or **Open project**. The picture appears beside the folder in **Recent projects** and **View all**. Hover over the picture for its name and over the row for the folder path.
 
-Keep `smsengine.icon` beside `smsengine.json` when moving a project. **Save a project copy** starts with the original icon and lets you choose another for the copy. To change a saved icon, use **Open project** again. Clicking a recent project opens it directly.
+Keep `smsengine.icon` beside `smsengine.json` when moving a project. **Save a project copy** starts with the original icon and lets you choose another for the copy.
 
 ## Page 1 · Space, arcade and adventure
 

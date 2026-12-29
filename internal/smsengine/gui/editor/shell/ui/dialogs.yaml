@@ -40,6 +40,8 @@ dialogs:
     open: {title: Open project, message: Open an existing project such as complete-game., confirm: Open}
     importProject: {title: Open project, message: Choose an icon for Recent projects. It travels with this folder., confirm: Open project}
     changeIcon: {title: Change icon}
+    recentIcon: {title: Change project icon, message: Choose project icon}
+    iconError: {title: Could not save the project icon, message: Your selection is still in the picker. Return to it to retry or cancel.}
     icons: {title: Choose a project icon, confirm: Use icon}
     prevIcons: {title: Previous page}
     nextIcons: {title: Next page}

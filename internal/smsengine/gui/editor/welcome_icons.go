@@ -2,6 +2,7 @@ package editor
 
 import (
 	"fmt"
+	"hash/crc32"
 	"image"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -35,6 +36,25 @@ func (w *workspace) defaultProjectIcon() int {
 	return 1
 }
 
+// Older projects display a temporary icon until the user chooses one.
+// Start the picker on that same picture without writing anything on browse.
+func (w *workspace) recentIconID(path string) int {
+	if id := w.desktop.Icons[path]; id != 0 {
+		return id
+	}
+	if path == w.desktop.Practice[w.desktop.Course] {
+		return 1
+	}
+	return 1 + int(crc32.ChecksumIEEE([]byte(path))%uint32(iconPages*iconsPerPage))
+}
+
+func (w *workspace) chooseProjectIcon(id int, dir string) {
+	w.welcomePush("icons")
+	w.hub.icon, w.hub.iconDir = id, dir
+	w.hub.first = (id - 1) / iconsPerPage
+	w.hub.focus = (id - 1) % iconsPerPage
+}
+
 func (w *workspace) iconPanel() welcomeLayout {
 	x, y := (w.Size.X-660)/2, (w.Size.Y-558)/2
 	l := welcomeLayout{panel: boxAt(x, y, 660, 558)}
@@ -53,11 +73,34 @@ func (h *projectHub) turnIcons(delta int) {
 	h.first = (h.first + delta + iconPages) % iconPages
 }
 
-func (p welcomePainter) projectIcon(r image.Rectangle, id int) {
+func (p welcomePainter) recentIcon(c welcomeControl, active bool) {
+	r := c.bounds
+	path := p.desktop.Recent[c.index]
+	id := p.recentIconID(path)
+	p.surface(r, ink.Blue, nil)
+	p.projectIcon(r, id)
+	if active {
+		const pencil = 219 // Art, third cell in the permanent icon sheet
+		mark := boxAt(r.Max.X-20, r.Max.Y-20, 20, 20)
+		p.surface(mark, ink.Card, ink.Primary)
+		p.stampIcon(mark.Inset(2), pencil)
+	}
+	action := shell.Projects["recentIcon"]
+	label := action.Title
+	if p.desktop.Icons[path] == 0 {
+		label = action.Message
+	}
+	ui.Hint(p.dst, r, label+" · "+iconName(id))
+}
+
+func (p welcomePainter) stampIcon(r image.Rectangle, id int) {
 	cell := boxAt((id-1)%iconColumns*16, (id-1)/iconColumns*16, 16, 16)
-	src := p.welcome.art["project-icons"].SubImage(cell).(*ebiten.Image)
+	p.stamp(p.welcome.art["project-icons"].SubImage(cell).(*ebiten.Image), r, nil)
+}
+
+func (p welcomePainter) projectIcon(r image.Rectangle, id int) {
 	center := r.Min.Add(r.Max).Div(2)
-	p.stamp(src, boxAt(center.X-16, center.Y-16, 32, 32), nil)
+	p.stampIcon(boxAt(center.X-16, center.Y-16, 32, 32), id)
 	ui.Hint(p.dst, r, iconName(id))
 }
 

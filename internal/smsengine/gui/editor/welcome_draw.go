@@ -4,8 +4,6 @@ import (
 	"bytes"
 	"embed"
 	"fmt"
-	"hash/crc32"
-
 	"image"
 	"image/color"
 	"image/png"
@@ -184,10 +182,7 @@ func (p welcomePainter) recentRow(r image.Rectangle, index int, active bool) {
 	}
 	path := p.desktop.Recent[index]
 	name, detail := filepath.Base(path), p.displayPath(path)
-	s := p.size(45, 36)
-	badge := boxAt(r.Min.X+10, r.Min.Y+(r.Dy()-s)/2, s, s)
-	p.surface(badge, ink.Blue, nil)
-	x, cy := r.Min.X+s+24, r.Min.Y+r.Dy()/2
+	x, cy := r.Min.X+8, r.Min.Y+r.Dy()/2
 	right := r.Max.X - 30
 	p.line(image.Rect(x, cy-22, right, cy), p.size(17, 15), name, theme.Text, true)
 	p.line(image.Rect(x, cy+1, right, cy+21), p.size(14, 13), detail, theme.SecondaryText, false)
@@ -195,16 +190,6 @@ func (p welcomePainter) recentRow(r image.Rectangle, index int, active bool) {
 		p.image("right", boxAt(right+4, cy-8, 16, 16), theme.Focus)
 	}
 	ui.Hint(p.dst, r, path)
-	id := p.desktop.Icons[path]
-	if id == 0 {
-		// Old projects have no sidecar. Keep them distinguishable without
-		// writing to a folder just because it appeared on Welcome.
-		id = 1 + int(crc32.ChecksumIEEE([]byte(path))%uint32(iconPages*iconsPerPage))
-		if path == p.desktop.Practice[p.desktop.Course] {
-			id = 1
-		}
-	}
-	p.projectIcon(badge, id)
 }
 
 // Keyboard users can distinguish projects with identical or truncated names.
@@ -331,9 +316,11 @@ func (p welcomePainter) homeControl(c welcomeControl, hot, focused bool) {
 		p.caption(r, icon, title, "", p.size(17, 15), true, fg)
 	case "recent":
 		p.caption(r, "", title, "arrow", 14, false, theme.Focus)
+	case "recentIcon":
+		p.recentIcon(c, active)
 	case "entry":
 		if c.index > 0 {
-			ui.FillRect(p.dst, boxAt(x+66, y, r.Dx()-76, 1), ink.Line)
+			ui.FillRect(p.dst, boxAt(x+5, y, r.Dx()-15, 1), ink.Line)
 		}
 		p.recentRow(r, c.index, active)
 	case "lessons":

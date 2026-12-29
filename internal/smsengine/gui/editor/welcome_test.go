@@ -68,7 +68,7 @@ func TestWelcomeLayout(t *testing.T) {
 			} else {
 				w.desktop.Course = ""
 			}
-			for _, page := range []string{"home", "open", "importProject", "icons", "path", "new", "setup", "copy", "recover", "release", "lessons", "tools", "guideTiles", "guideSprite", "guideSound", "recent", "leave", "missing", "browserError", "openError"} {
+			for _, page := range []string{"home", "open", "importProject", "icons", "iconError", "path", "new", "setup", "copy", "recover", "release", "lessons", "tools", "guideTiles", "guideSprite", "guideSound", "recent", "leave", "missing", "browserError", "openError"} {
 				w.showHub(page)
 				l := w.welcomeLayout()
 				area := image.Rectangle{Max: size}
@@ -158,7 +158,8 @@ func TestWelcomeRecentScrollResizeAndMissing(t *testing.T) {
 	welcomeKeys(t, w, "ArrowUp")
 	w.Layout(848, 620)
 	welcomeInput(t, w, interaction.Input{})
-	if w.hub.first == 0 || w.hub.first+w.hub.focus != 11 {
+	selected := w.welcomePanel().controls[w.hub.focus]
+	if w.hub.first == 0 || selected.key != "entry" || selected.index != 11 {
 		t.Fatal("lost last project on resize", w.hub.first, w.hub.focus)
 	}
 	welcomeKeys(t, w, "Enter")

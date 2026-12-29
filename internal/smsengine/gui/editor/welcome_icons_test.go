@@ -1,10 +1,12 @@
 package editor
 
 import (
+	"fmt"
 	"image"
 	"image/png"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/marciodojr/mastersystem-design/internal/frontend/interaction"
@@ -132,5 +134,138 @@ func TestWelcomeIconDraftAndImport(t *testing.T) {
 	clickWelcome(t, again, "entry", 0)
 	if again.hub != nil || again.desktop.Icons[other] != 7 {
 		t.Fatal("recent shortcut prompted or replaced the icon")
+	}
+}
+
+func TestRecentIconKeepsActiveGame(t *testing.T) {
+	w := desktopCourse(t)
+	if err := w.build(true); err != nil {
+		t.Fatal(err)
+	}
+	before, playing := w.project, w.play
+	w.actors.Dirty = true
+	dir := before.Root
+	old := w.desktop.Icons[dir]
+	if old != 1 {
+		t.Fatal("missing practice icon", old)
+	}
+	w.showHub("home")
+	home := w.hub
+	clickWelcome(t, w, "recentIcon", 0)
+	clickWelcome(t, w, "icon", 7)
+	welcomeKeys(t, w, "Escape")
+	if w.hub != home || project.ReadIcon(dir) != old || w.desktop.Icons[dir] != old {
+		t.Fatal("cancelled edit changed project metadata")
+	}
+	// Escape restored keyboard focus to the picture.
+	welcomeKeys(t, w, "Enter")
+	clickWelcome(t, w, "icon", 7)
+	clickWelcome(t, w, "useIcon", 0)
+	if w.hub != home || w.hub.discard.Open || w.project != before || w.play != playing || !w.actors.Dirty {
+		t.Fatal("icon edit interrupted the active game or its unsaved changes")
+	}
+	if project.ReadIcon(dir) != 7 || w.desktop.Icons[dir] != 7 {
+		t.Fatal("saved picture and shortcut differ")
+	}
+}
+
+func TestRecentFirstIconAcrossResize(t *testing.T) {
+	w := emptyDesktop(t)
+	w.Layout(1160, 820)
+	root := t.TempDir()
+	for i := range 12 {
+		dir := filepath.Join(root, fmt.Sprint(i))
+		if err := project.NewDirectory(dir); err != nil {
+			t.Fatal(err)
+		}
+		if err := w.desktop.Remember(dir, false); err != nil {
+			t.Fatal(err)
+		}
+	}
+	dir := w.desktop.Recent[11]
+	before := slices.Clone(w.desktop.Recent)
+	file := filepath.Join(dir, project.IconFile)
+	temporary := w.recentIconID(dir)
+	clickWelcome(t, w, "recent", 0)
+	list := w.hub
+	welcomeKeys(t, w, "ArrowUp", "ArrowLeft", "Enter")
+	if w.hub.page != "icons" || w.hub.icon != temporary || w.hub.iconDir != dir {
+		t.Fatal("picker did not start on the displayed icon of the last row")
+	}
+	w.Layout(848, 620)
+	welcomeKeys(t, w, "Escape")
+	// Confirm immediately, before a separate idle frame can refresh the
+	// visible slice of rows after the resize.
+	welcomeKeys(t, w, "Enter")
+	if w.hub.iconDir != dir {
+		t.Fatal("resize redirected the edit to", w.hub.iconDir)
+	}
+	welcomeKeys(t, w, "Escape")
+	if _, err := os.Stat(file); !os.IsNotExist(err) {
+		t.Fatal("browsing created an icon")
+	}
+	c := w.welcomePanel().controls[list.focus]
+	if w.hub != list || c.key != "recentIcon" || c.index != 11 {
+		t.Fatal("lost picture focus across resize", c)
+	}
+	welcomeKeys(t, w, "Enter", "PageDown", "Enter", "Enter")
+	id := (temporary-1+iconsPerPage)%256 + 1
+	if w.hub != list || project.ReadIcon(dir) != id || w.desktop.Icons[dir] != id || w.project.Root != "" || !slices.Equal(before, w.desktop.Recent) {
+		t.Fatal("first icon did not save in place")
+	}
+	reloaded, err := project.LoadDesktop(w.desktop.Root)
+	if err != nil || reloaded.Icons[dir] != id || !slices.Equal(before, reloaded.Recent) {
+		t.Fatal("saved icon or recent order lost on restart", err)
+	}
+	welcomeKeys(t, w, "ArrowRight", "Enter")
+	if w.hub != nil || w.project.Root != dir {
+		t.Fatal("project name no longer opens the game")
+	}
+}
+
+func TestRecentIconMissingAndRetry(t *testing.T) {
+	w := emptyDesktop(t)
+	root := t.TempDir()
+	dir := filepath.Join(root, "Orbit")
+	if err := project.NewDirectory(dir); err != nil {
+		t.Fatal(err)
+	}
+	if err := project.SaveIcon(dir, 1); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.desktop.Remember(dir, false); err != nil {
+		t.Fatal(err)
+	}
+	clickWelcome(t, w, "recentIcon", 0)
+	clickWelcome(t, w, "icon", 8)
+	picker := w.hub
+	moved := filepath.Join(root, "Moved")
+	if err := os.Rename(dir, moved); err != nil {
+		t.Fatal(err)
+	}
+	clickWelcome(t, w, "useIcon", 0)
+	if w.hub.page != "iconError" || w.hub.message == "" || w.desktop.Icons[dir] != 1 || project.ReadIcon(moved) != 1 {
+		t.Fatal("failed edit changed cached or saved picture")
+	}
+	if _, err := os.Stat(dir); !os.IsNotExist(err) {
+		t.Fatal("recreated missing project")
+	}
+	welcomeKeys(t, w, "Escape")
+	if w.hub != picker || picker.icon != 8 {
+		t.Fatal("error lost the selection")
+	}
+	if err := os.Rename(moved, dir); err != nil {
+		t.Fatal(err)
+	}
+	clickWelcome(t, w, "useIcon", 0)
+	if w.hub.page != "home" || w.desktop.Icons[dir] != 8 || project.ReadIcon(dir) != 8 {
+		t.Fatal("retry failed")
+	}
+	if err := os.Rename(dir, moved); err != nil {
+		t.Fatal(err)
+	}
+	clickWelcome(t, w, "recentIcon", 0)
+	if w.hub.page != "missing" || w.hub.message != dir {
+		t.Fatal("missing folder offered icon editing")
 	}
 }
