@@ -6,7 +6,7 @@ import plistlib
 import shutil
 import subprocess as sp
 import tarfile
-from tempfile import TemporaryDirectory
+from tempfile import NamedTemporaryFile, TemporaryDirectory
 from zipfile import ZIP_DEFLATED, ZipFile
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -70,13 +70,38 @@ def exercise(binary, folder):
     return "".join(f"{expected[name]}  {name}\n" for name in sorted(expected))
 
 
+def build_desktop(system, arch, binary, docs, tmp):
+    build = ["go", "build", "-trimpath", "-ldflags", "-s -w", "-o", binary, "./cmd/smsengine"]
+    if system == "windows":
+        # Go links resource objects from the command directory. Leave no build
+        # artifacts there, even if the Windows build fails.
+        resource = tmp / "icon.syso"
+        sp.run(["go", "run", "github.com/akavel/rsrc@v0.10.2", "-arch", arch,
+                "-ico", ROOT / "internal/brand/smsengine.ico", "-o", resource], check=True)
+        with NamedTemporaryFile(dir=ROOT / "cmd/smsengine", prefix="icon_",
+                                suffix=f"_windows_{arch}.syso", delete=False) as obj:
+            obj.write(resource.read_bytes())
+        try:
+            sp.run(build, check=True)
+        finally:
+            Path(obj.name).unlink()
+        return
+
+    if system == "darwin":
+        icons = tmp / "smsengine.iconset"
+        sp.run(["go", "run", "./internal/brand/generate.go", "-iconset", icons], check=True)
+        sp.run(["iconutil", "-c", "icns", icons, "-o", docs / "smsengine.icns"], check=True)
+    else:
+        shutil.copyfile(ROOT / "docs/site/icons/icon-512.png", docs / "smsengine.png")
+    sp.run(build, check=True)
+
+
 def package(tmp):
     system, arch = sp.check_output(["go", "env", "GOOS", "GOARCH"], text=True).split()
     target = PLATFORMS[system, arch]
     if target != os.environ.get("PACKAGE_TARGET", target):
         raise ValueError("Runner architecture does not match the requested package")
     root = tmp / "SMS Engine"
-    flags = "-s -w"
     binary = root / "smsengine"
     if system == "windows":
         binary = root / "SMS Engine.exe"
@@ -91,9 +116,10 @@ def package(tmp):
     shutil.copyfile(ROOT / "romkit/library/LICENSE", docs / "LIBRARY-LICENSE")
     (docs / "NOTICES.txt").write_text(notices(), encoding="utf-8")
     (docs / "VERSION.txt").write_text(VERSION + "\n" + os.environ.get("PACKAGE_REVISION", "local") + "\n")
-    sp.run(["go", "build", "-trimpath", "-ldflags", flags, "-o", binary, "./cmd/smsengine"], check=True)
+    build_desktop(system, arch, binary, docs, tmp)
     if system == "darwin":
         info = dict(CFBundleExecutable="smsengine", CFBundleIdentifier="io.github.marciodojr.smsengine",
+                    CFBundleIconFile="smsengine.icns",
                     CFBundleName="SMS Engine", CFBundlePackageType="APPL", CFBundleVersion=VERSION[1:],
                     CFBundleShortVersionString=VERSION[1:], NSHighResolutionCapable=True)
         (root / "Contents/Info.plist").write_bytes(plistlib.dumps(info))

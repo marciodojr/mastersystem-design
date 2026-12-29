@@ -18,6 +18,8 @@ Choose your system on the [Install page](https://omg.xyz.br/install.html) or use
 
 The [SHA-256 checksums](https://github.com/marciodojr/mastersystem-design/releases/download/v1.25.0/SHA256SUMS) cover all four packages and the optional game. Windows and Linux packages are unsigned. The Mac app has an ad hoc signature and no notarization. Keep platform security checks enabled. See the [verification record](milestones/162-welcome.md#verification) for testing limits.
 
+Development builds after v1.25.0 use the [three-stripe application icon](../internal/brand/icon-32.png). On Linux, choose **smsengine.png** from the extracted package when creating a desktop shortcut. Changing a project's picture on Welcome only affects that project.
+
 Use a desktop session with graphics and audio. The app includes the compiler, emulator, full asset library and course resources.
 
 Launch SMS Engine without arguments. [Version 1.25.0](releases/v1.25.0.md) opens **Welcome**. The older v1.24.0 packages show **Choose a project** with the same project actions in a list. In those packages, use **Open folder** for **Open project** and choose **Practice**, **Imports** or **Recover a checkpoint** directly from the list.

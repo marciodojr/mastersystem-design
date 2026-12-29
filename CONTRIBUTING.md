@@ -144,6 +144,8 @@ Before an authorized publication, review the full candidate, confirm the intende
 
 ## Preview the course website
 
+The [application icon](internal/brand/icon-32.png) uses the three stripes from Welcome. Keep the [small icon](internal/brand/icon-16.png) legible at native size. After changing either master, the Welcome wordmark or the skyline, run `go generate ./internal/brand` and commit the regenerated [site icons and sharing cards](docs/site/icons/), [favicon](docs/site/favicon.ico) and [Windows icon](internal/brand/smsengine.ico). The site check verifies the public image URLs and dimensions for each page. Review the [wide](docs/site/icons/sms-engine.png) and [square](docs/site/icons/sms-engine-square.png) versions at thumbnail size.
+
 Edit the [Red Suns Markdown](docs/guides/red-suns/README.md) and its subject folders for both the repository guide and website. The first column of the **Course** table supplies the lesson order and labels. Keep other guide pages linked from a lesson. The [layout](docs/site/layout.html) owns the overview, installation information and navigation.
 
 The [published website](https://omg.xyz.br/) links to the [v1.25.0 downloads](https://github.com/marciodojr/mastersystem-design/releases/tag/v1.25.0). A PR preview includes the project ZIP and keeps the lesson links local. To review without installing tools, download the **sms-engine-website** artifact from the **Course website** pull request check, extract it and open **index.html**. To rebuild locally, use Python 3.10 or later from the repository root.
@@ -158,6 +160,8 @@ romkit/build/site-env/bin/python docs/site/check.py
 Open **romkit/build/website/index.html**. Rerun the last two commands after edits. Check links to sections in other lessons, wide tables, GIF controls, audio and the Go exercise. The [preview workflow](.github/workflows/website.yml) checks local links and compares rendered text, code, tables and media with the guide. The build also packages **red-suns-complete-game.zip** from the [complete project](romkit/examples/redsuns/complete-game/). Include only its manifest, declared Go sources, generated declarations and license. Keep shell commands and checkpoint files out of the reader steps. Generated files stay in the ignored build directory. Publishing to GitHub Pages is a separate release step.
 
 ## Package and verify the desktop release
+
+The Windows package uses `go run github.com/akavel/rsrc@v0.10.2` at build time to embed the icon in the executable. macOS uses `iconutil` to build the standard and Retina sizes before signing the app. The Linux archive includes `smsengine.png` for launchers. Check the application icon in the shell and the running window on each supported desktop.
 
 Keep the version in [package.py](internal/release/package.py), [downloads.py](docs/site/downloads.py), the [website layout](docs/site/layout.html) and [Welcome](internal/smsengine/gui/editor/shell/ui/dialogs.yaml) aligned. Update the name and three highlights alongside the release notes. Leave `released` empty for previews so the app links to the notes on the version branch. Before building the approved release, set the publication date and remove preview labels from the notes. [Regenerate the UI](#generate-and-check-the-ui). Check **What’s new** offline at 848 × 620, then verify the versioned notes and download destinations. The editor uses the bundled summary without polling GitHub.
 
