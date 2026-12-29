@@ -1,6 +1,6 @@
 # Master System Emulator User Manual
 
-This manual covers the development checkout and the v1.24.0 desktop candidates. See the [latest published release](https://github.com/marciodojr/mastersystem-design/releases/latest) for available downloads.
+This manual covers [SMS Engine v1.24.0](https://github.com/marciodojr/mastersystem-design/releases/tag/v1.24.0) and the development checkout. See the [latest release](https://github.com/marciodojr/mastersystem-design/releases/latest) for newer versions.
 
 This guide covers building and running the emulator with a ROM file you are permitted to use. ROM images are supplied by the user; none are included with the project.
 
@@ -8,7 +8,17 @@ For the kit tools and examples, see [Build your own SMS ROM](#build-your-own-sms
 
 ## Start SMS Engine from a desktop package
 
-Get the archive for your system from the **Install** page when a verified download is available. Extract the entire archive. On Windows open **SMS Engine.exe**. On macOS move **SMS Engine** to Applications and open it. On Linux run **smsengine** from the extracted folder. Keep platform security checks enabled. A desktop session with graphics and audio is required. The packaged editor includes the compiler, emulator, full asset library and course resources.
+Choose your system on the [Install page](https://aprendihoje.com.br/mastersystem-design/install.html) or use the v1.24.0 links below. Extract the whole archive before opening the app. On macOS, check **About This Mac** for your processor.
+
+| Download | How to launch |
+|---|---|
+| [Windows x64](https://github.com/marciodojr/mastersystem-design/releases/download/v1.24.0/smsengine-v1.24.0-windows-amd64.zip) | Choose **Extract All**, then open **SMS Engine.exe**. |
+| [Mac with Apple silicon](https://github.com/marciodojr/mastersystem-design/releases/download/v1.24.0/smsengine-v1.24.0-macos-arm64.zip) or [Intel Mac](https://github.com/marciodojr/mastersystem-design/releases/download/v1.24.0/smsengine-v1.24.0-macos-amd64.zip) | Move **SMS Engine** to Applications and open it. |
+| [Linux x64](https://github.com/marciodojr/mastersystem-design/releases/download/v1.24.0/smsengine-v1.24.0-linux-amd64.tar.gz) | Open **smsengine** in the extracted folder. |
+
+The [SHA-256 checksums](https://github.com/marciodojr/mastersystem-design/releases/download/v1.24.0/SHA256SUMS) cover all four packages and the optional game. Windows and Linux packages are unsigned. The Mac app has an ad hoc signature and no notarization. Keep platform security checks enabled. See the [verification record](milestones/161-desktop-course.md#published-downloads) for testing limits.
+
+Use a desktop session with graphics and audio. The app includes the compiler, emulator, full asset library and course resources.
 
 Opening the application without arguments brings up **Choose a project**. Use **Browse** to change the parent folder and check the destination before confirming. The folder name appears at the bottom left after opening. The window title includes the path.
 
@@ -19,7 +29,7 @@ Opening the application without arguments brings up **Choose a project**. Use **
 | **Set up Red Suns** | Choose **Create course**. **Practice**, **Imports** and **Course library** are created together. To reuse that course, choose **Resume**. |
 | **Recent projects** | Reopen a saved project. The **Practice** shortcut still points to your current lesson. |
 
-Follow [Escape the Red Suns](guides/red-suns/README.md) to make your own game. The optional **red-suns-complete-game.zip** is for **Play first**. Extract it, open the **complete-game** folder and choose **Emulator → Build & Play**. Tap Z at Earth.
+Follow [Escape the Red Suns](https://aprendihoje.com.br/mastersystem-design/tutorials.html) to make your own game. Only **Play first** needs the [complete game ZIP](https://github.com/marciodojr/mastersystem-design/releases/download/v1.24.0/red-suns-complete-game.zip). Extract it to a writable location, choose **Open folder → complete-game**, then choose **Emulator → Build & Play**. Tap **Z** at Earth.
 
 Use **Open folder** at the top right to return to the chooser. Save before switching. The editor asks before discarding unsaved changes. **Cancel** or **Esc** backs out one step. **Recover a checkpoint** creates a fresh copy of one of six lesson results. Choose **Open as new practice** to move the shortcut. Earlier work remains in **Recent projects**. **Save a project copy** includes saved assets, source and generated declarations. The original stays open. Share the entire new folder.
 

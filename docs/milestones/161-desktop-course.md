@@ -2,11 +2,31 @@
 
 [Course](../guides/red-suns/README.md) · [Roadmap](../roadmaps/v1.24.0.md) · [Approved design](../reviews/red-suns/desktop-course/README.md) · [Build and verify a candidate](../../CONTRIBUTING.md#package-and-verify-the-desktop-release)
 
-**Candidate checks, 28 December 2026.** The two starting paths produced the same game. The desktop checks below used a Linux virtual display, a fresh home directory and an extracted application. They used the supplied checkpoints to exercise recovery and the transitions between lessons. The earlier [full course replay and reader report](161-course-replay.md) cover the original workflow.
+## Published downloads
 
-## What to download for a review
+[SMS Engine v1.24.0](https://github.com/marciodojr/mastersystem-design/releases/tag/v1.24.0) was published on 29 December 2026 from [`d8ef8205`](https://github.com/marciodojr/mastersystem-design/commit/d8ef8205e484e798f7c301480462500858cbf4c9fe69e49f99cb775a7bcc7158), the merge of [PR #22](https://github.com/marciodojr/mastersystem-design/pull/22). Its tree matched the tested head. Go vet, both executable builds, generated UI checks and the full Go suite under Xvfb passed.
 
-On the version PR, open **Desktop candidates** and download the artifact for your system. Extract the artifact and then its desktop archive. The other files are a checksum and library inventory. For the guide, extract **sms-engine-website** from the website check and open **index.html**. This review copy includes the optional project ZIP. Its Install page keeps unpublished application downloads unavailable.
+The [four native builds](https://github.com/marciodojr/mastersystem-design/actions/runs/52435298040) extracted each package, checked the installed library against all 215 files in the checkout and reproduced the full game. The Apple silicon job passed on retry after a runner allocation failure. Checked the archive layouts, executable architectures, version, source revision, licenses and notices. Compared all seven files in the project ZIP with the checkout.
+
+Downloaded all six public assets and compared them byte for byte with the uploaded files. All five archives matched [SHA256SUMS](https://github.com/marciodojr/mastersystem-design/releases/download/v1.24.0/SHA256SUMS).
+
+| Download | SHA-256 |
+|---|---|
+| [red-suns-complete-game.zip](https://github.com/marciodojr/mastersystem-design/releases/download/v1.24.0/red-suns-complete-game.zip) | `16eeb3b504b6be092c339cc25f76e7d50e483e4539b6618b8ecdbc1931510f69` |
+| [smsengine-v1.24.0-linux-amd64.tar.gz](https://github.com/marciodojr/mastersystem-design/releases/download/v1.24.0/smsengine-v1.24.0-linux-amd64.tar.gz) | `65ed558dd165c23b0231131e283e26a57b86597c30413826f79746e2862f721e` |
+| [smsengine-v1.24.0-macos-amd64.zip](https://github.com/marciodojr/mastersystem-design/releases/download/v1.24.0/smsengine-v1.24.0-macos-amd64.zip) | `b51cd191fad00d9749108d89497950c2d0d9ad13cfde04af5df6511d645c53c7` |
+| [smsengine-v1.24.0-macos-arm64.zip](https://github.com/marciodojr/mastersystem-design/releases/download/v1.24.0/smsengine-v1.24.0-macos-arm64.zip) | `51e91516370fe8bb216096d6b4ae9d851d274b6a9da252c170e09cb421ec9b65` |
+| [smsengine-v1.24.0-windows-amd64.zip](https://github.com/marciodojr/mastersystem-design/releases/download/v1.24.0/smsengine-v1.24.0-windows-amd64.zip) | `27ea4306233f4926a1892e3c44f06a27beef3692d1302c577f0f1c3aceec996e` |
+
+On Linux under Xvfb with networking blocked for SMS Engine, opened the extracted project, built the game and launched from Earth. Moved the project away, started a fresh course and recovered all six checkpoints. **Create game copy** produced the Cinder shortcut. With VS Code unavailable, the menu showed the manual editing hint. A scripted external edit restored Shoal and Shard. Rebuilding matched the full game [below](#flight-results).
+
+After the [Pages deployment](https://github.com/marciodojr/mastersystem-design/actions/runs/52438580597), compared the [project root](https://aprendihoje.com.br/mastersystem-design/), all 12 HTML pages and 82 supporting files with the build from the tag. Checked internal links and fragments, all five [Install](https://aprendihoje.com.br/mastersystem-design/install.html) links and hashes, and the optional ZIP in [Tutorials](https://aprendihoje.com.br/mastersystem-design/tutorials.html). The matching local build passed the browser checks below from disk and at the project path.
+
+## Earlier desktop checks
+
+**28 December 2026.** The two starting paths produced the same game. The desktop checks below used a Linux virtual display, a fresh home directory and an extracted application. They used the supplied checkpoints to exercise recovery and the transitions between lessons. The earlier [full course replay and reader report](161-course-replay.md) cover the original workflow.
+
+For the original checks, the **Desktop candidates** and **Course website** workflows supplied the review archives. [Preview instructions](../../CONTRIBUTING.md#preview-the-course-website) cover local builds.
 
 | Check | Observed result |
 |---|---|
@@ -54,8 +74,8 @@ Both images are 32 KiB. Used the [sound lesson’s replay inputs](160-sounds.md)
 | Cinder → Earth | 1096 | `fea9b9e38e609d71fb6ae41243d63513d9ce58043274ec3d6184735cbc9ec3eb` |
 | Cinder → Shoal → Shard → Earth | 2750 | `e8ae8806efbcf44b1d1dd73584c253d2ba69061e5f91969303f2d36f2b6f8285` |
 
-## Before publication
+## Remaining checks
 
-- Launch the approved candidates on clean target desktops. Check platform trust prompts, writable locations, folder selection, graphics and sound by ear. The macOS app has an ad hoc signature. Windows and Linux packages are unsigned.
+- Launch the released packages on clean physical desktops. Check platform trust prompts, writable locations, folder selection, graphics and sound by ear. The macOS app has an ad hoc signature. Windows and Linux packages are unsigned.
 - Have a new reader follow the installed course from the website through **HOME**, including their own edits, sharing and recovery. Record any extra downloads, missing controls or help requests.
-- Follow the [release and Pages steps](../../CONTRIBUTING.md#separate-release-and-pages-publication) after authorization. Verify the published downloads, checksums and deployed lesson URLs. No public deployment or physical console test is claimed here.
+- Physical console behavior remains unverified.

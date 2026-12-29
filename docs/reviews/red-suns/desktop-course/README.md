@@ -1,6 +1,6 @@
 # SMS Engine · From the website to a playable game
 
-**Approved design for [v1.24.0](../../../roadmaps/v1.24.0.md)** · [Open the website preview](#try-the-website) · [Course Markdown](../../../guides/red-suns/README.md)
+**Approved design for [v1.24.0](../../../roadmaps/v1.24.0.md)** · [Open the website](https://aprendihoje.com.br/mastersystem-design/) · [Course Markdown](../../../guides/red-suns/README.md)
 
 **Lessons 1–6 use SMS Engine alone.** The editable **Red Suns** project is an optional download for people who want to play first. Both paths end with a Go lesson in VS Code or a plain-text editor already on the reader’s computer. The course requires no terminal, repository checkout, account, separate Go installation or extension.
 
@@ -11,11 +11,11 @@
 | **SMS Engine** | Create projects, author every asset, publish and import, save copies, restore checkpoints, test and play. |
 | **Open in VS Code** | Open the active game and its Go file in VS Code. Save changes there, then return to SMS Engine to build and play. |
 
-**Implementation.** See the [desktop verification record](../../../milestones/161-desktop-course.md) for package checks and recordings. The candidate website carries the optional game archive. Public release and Pages publication are separate steps.
+**Released in [v1.24.0](https://github.com/marciodojr/mastersystem-design/releases/tag/v1.24.0).** See the [desktop verification record](../../../milestones/161-desktop-course.md#published-downloads) for the download checks, recordings and remaining tests.
 
 ## GitHub Pages
 
-The proposed project site is `marciodojr.github.io/mastersystem-design/`. The website is independent of the desktop window. Readers can keep it open beside the editor.
+The [SMS Engine website](https://aprendihoje.com.br/mastersystem-design/) runs on GitHub Pages. Readers can keep it open beside the editor. The images below show the original design review.
 
 ![Website proposal with an introduction to SMS Engine, the Map workspace and three Red Suns planets.](images/website-overview.png)
 
@@ -29,13 +29,11 @@ The proposed project site is `marciodojr.github.io/mastersystem-design/`. The we
 
 ## Try the website
 
-1. Open the **Course website** check on the pull request. In the run summary, download **sms-engine-website** from **Artifacts**. Extract the archive and open **index.html**. Contributors can also [build the preview locally](../../../../CONTRIBUTING.md#preview-the-course-website).
-2. Choose **Install**. Follow **Start from scratch** to skip the optional project. For the other path, choose **Get the Red Suns project** under **Play first** and extract the ZIP. The [current checkout instructions](../../../../romkit/examples/redsuns/README.md#escape-all-three-planets) still work for developers.
+1. Open the [SMS Engine website](https://aprendihoje.com.br/mastersystem-design/). Contributors can also [build the preview locally](../../../../CONTRIBUTING.md#preview-the-course-website).
+2. Choose [**Install**](https://aprendihoje.com.br/mastersystem-design/install.html). Follow **Start from scratch** to skip the optional project. For the other path, choose **Get the Red Suns project** under **Play first** and extract the ZIP. The [current checkout instructions](../../../../romkit/examples/redsuns/README.md#escape-all-three-planets) still work for developers.
 3. Follow a link from Tiles into the [tile grids](../../../guides/red-suns/02-tile-grids.md) or from Maps into the [terrain plans](../../../guides/red-suns/03-terrain.md). Check that you can return to the lesson. Finish with [Lesson 7](../../../guides/red-suns/from-editor-to-go.md) and compare the two routes.
 
-The [guide](../../../guides/red-suns/README.md) is the only place to edit the tutorials. Its course table determines the sidebar, lesson count and navigation. The [builder](../../../site/build.py) renders all ten course files. It turns the link to the example directory into the same project download offered on Install. The recordings, diagrams, grids and sound are part of the site. Optional background references can open GitHub. All steps for the game are on the course pages.
-
-The [guide](../../../guides/red-suns/README.md) now includes the recorded desktop actions. The screenshots above preserve the original design review.
+The [guide](../../../guides/red-suns/README.md) is the only place to edit the tutorials. Its course table determines the sidebar, lesson count and navigation. The [builder](../../../site/build.py) renders all ten course files. The guide and Install page link to the same project ZIP. In a local preview both use the bundled ZIP. The recordings, diagrams, grids and sound are part of the site. Optional background references can open GitHub. All steps for the game are on the course pages.
 
 ## Download and first launch
 
@@ -45,9 +43,9 @@ Keep the [opening flight](../../../guides/red-suns/README.md#play-the-finished-g
 
 ### On GitHub Releases · Desktop packages
 
-Attach each supported binary archive to the corresponding **GitHub Release**, starting with v1.24.0. Each includes the editor, emulator, compiler, entire asset library, notices and local course resources described below. Use the same version for the website, app and optional ZIP. Link the verified release assets on Install.
+Each [v1.24.0 desktop archive](https://github.com/marciodojr/mastersystem-design/releases/tag/v1.24.0) includes the editor, emulator, compiler, entire asset library, notices and local course resources. [Install](https://aprendihoje.com.br/mastersystem-design/install.html) shows the verified downloads and checksums.
 
-| Computer | Candidate asset | Reader action after download |
+| Computer | Release asset | Reader action after download |
 |---|---|---|
 | Windows x64 | `smsengine-v1.24.0-windows-amd64.zip` | Choose **Extract All**, then open **SMS Engine.exe**. |
 | Mac with Apple silicon | `smsengine-v1.24.0-macos-arm64.zip` | Unzip, move **SMS Engine** to Applications and open it. |
@@ -61,7 +59,7 @@ Help readers identify the processor using **About This Mac** or the system **Abo
 | Download | Contents | First use |
 |---|---|---|
 | SMS Engine | Full library, [starter](../../../../romkit/examples/redsuns/starter/), [six checkpoints](../../../../romkit/examples/redsuns/checkpoints/), test and game [source templates](../../../../romkit/examples/redsuns/maps/cmd/), local build tools and notices. | **Set up Red Suns** creates the learning projects on disk without a network request. |
-| **red-suns-complete-game.zip** | One [complete-game](../../../../romkit/examples/redsuns/complete-game/) folder containing the saved project, four Go source files, generated asset declarations and license. No ROM, build directory, tools or private library. | Extract the ZIP, select **Open folder → complete-game**, then **Emulator → Build & Play**. |
+| [red-suns-complete-game.zip](https://github.com/marciodojr/mastersystem-design/releases/download/v1.24.0/red-suns-complete-game.zip) | One [complete-game](../../../../romkit/examples/redsuns/complete-game/) folder containing the saved project, four Go source files, generated asset declarations and license. No ROM, build directory, tools or private library. | Extract the ZIP, select **Open folder → complete-game**, then **Emulator → Build & Play**. |
 
 Keep the optional project independent. Renaming, moving or deleting the extracted folder must leave every lesson, checkpoint, test and Go edit usable. A missing course resource in the app should report the affected action and package version. Never fetch it silently or ask the learner to find a source file.
 
@@ -139,7 +137,9 @@ Tested the [Lesson 7 route](../../../guides/red-suns/from-editor-to-go.md#take-a
 
 Checks used SMS Engine and Genesis Plus GX v1.7.4 with Master System II, NTSC-U, BIOS and overscan disabled as in the [replay notes](../../../milestones/161-course-replay.md#replay-the-routes). This earlier route check predated the [desktop package tests](../../../milestones/161-desktop-course.md). Physical consoles remain untested.
 
-### Before offering downloads
+### Release checklist
+
+The [release record](../../../milestones/161-desktop-course.md#published-downloads) separates the completed package and site checks from the outstanding desktop and reader tests.
 
 - Build versioned candidate archives from the same reviewed revision. Include the executable, catalog, course data, licenses and notices. Exclude private files, build output and ROM images. Record the asset inventory and archive checksums.
 - Validate each target on a clean desktop with no Go installation or source checkout. Check normal launch, folder permissions, paths with spaces and accented characters, cancel, restart, upgrade, library availability, audio and a complete build from the reader’s files. Record signing and platform trust checks and any unverified targets.

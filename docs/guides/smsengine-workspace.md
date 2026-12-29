@@ -1,6 +1,8 @@
 # Edit, build, and play in smsengine
 
-Use the workspace to edit graphics and sound, build the cartridge, and play it in one window. Edit Go sources under `cmd/` or `internal/` in your code editor. [Build the tools](../../CONTRIBUTING.md#build-and-test-shared-playback)
+Use the workspace to edit graphics and sound, build the cartridge, and play it in one window. Edit Go sources under `cmd/` or `internal/` in your code editor. [Install SMS Engine](https://aprendihoje.com.br/mastersystem-design/install.html) or [build the tools](../../CONTRIBUTING.md#build-and-test-shared-playback).
+
+For a guided start, choose **Set up Red Suns** and follow the [seven lessons](https://aprendihoje.com.br/mastersystem-design/tutorials.html). The app includes the practice projects and recovery checkpoints.
 
 ## Open a working copy of an example
 
