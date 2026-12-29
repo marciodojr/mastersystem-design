@@ -79,6 +79,9 @@ func TestCourseSwitchRecoveryAndCopies(t *testing.T) {
 		t.Fatal("shortcut didn't follow successful recovery")
 	}
 	w.showHub("game")
+	if got := strings.Join(w.hub.included, " "); !strings.Contains(got, "Cinder   /   Shoal   /   Shard") || !strings.Contains(got, "9 placements") || !strings.Contains(got, "Launch") {
+		t.Fatal(got)
+	}
 	if err := w.createProject(); err != nil {
 		t.Fatal(err)
 	}

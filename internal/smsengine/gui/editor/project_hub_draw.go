@@ -21,7 +21,7 @@ const projectStride = 46
 func (w *workspace) hubLayout() hubLayout {
 	h := w.hub
 	hasField := h.typed || h.page == "new" || h.page == "copy" || h.page == "setup" || h.lesson > 0 || isActivity(h.page)
-	height := 210 + max(1, len(w.hubRows()))*projectStride
+	height := 210 + 26*len(h.included) + max(1, len(w.hubRows()))*projectStride
 	if hasField {
 		height += 58
 	}
@@ -34,7 +34,7 @@ func (w *workspace) hubLayout() hubLayout {
 	body := l.panel.Inset(24)
 	l.back = image.Rect(body.Max.X-105, body.Min.Y, body.Max.X, body.Min.Y+35)
 	l.list = body
-	l.list.Min.Y += 104
+	l.list.Min.Y += 104 + 26*len(h.included)
 	l.list.Max.Y -= 58
 	if h.page == "patterns" {
 		l.list.Min.Y += 126
@@ -100,11 +100,17 @@ func (w *workspace) drawHub(screen *ebiten.Image) {
 	}
 	if !l.field.Empty() {
 		context = "Project name   /   " + context
+		if len(h.included) > 0 {
+			context = "Source   /   " + w.project.Root
+		}
 	}
 	if h.typed {
 		context = "Folder path"
 	}
 	w.Label(screen, w.Short(context, width), x, y+70, theme.SecondaryText)
+	for i, line := range h.included {
+		w.Label(screen, w.Short(line, width), x, y+96+26*i, theme.Text)
+	}
 	if !l.field.Empty() {
 		theme.DrawTextInput(screen, w.Face.Source, l.field, h.field, h.name, "Enter a name", true)
 	}

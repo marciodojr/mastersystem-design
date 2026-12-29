@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -18,6 +19,7 @@ import (
 )
 
 type projectHub struct {
+	included                            []string
 	page, parent, name, previousName    string
 	message                             string
 	focus, first, lesson                int
@@ -69,7 +71,8 @@ func (w *workspace) showHub(page string) {
 			h.message = err.Error()
 		}
 	case "maps", "entities", "sounds", "game":
-		h.name = shell.Projects[page].Confirm
+		h.name = nextProject(h.parent, shell.Projects[page].Confirm)
+		h.included, h.message = w.activityPreview(activities[page])
 	}
 	if h.name != "" {
 		h.preview()
@@ -79,6 +82,46 @@ func (w *workspace) showHub(page string) {
 	if w.Events.Left.Clicked {
 		w.dismissClick.Start(time.Now(), w.Events.Cursor)
 	}
+}
+
+func nextProject(parent, base string) string {
+	name := base
+	for i := 2; ; i++ {
+		if _, err := os.Lstat(filepath.Join(parent, name)); err != nil {
+			return name
+		}
+		name = fmt.Sprintf("%s (%d)", base, i)
+	}
+}
+
+func (w *workspace) activityPreview(mode redsuns.Mode) ([]string, string) {
+	m, err := w.project.ReadConfig()
+	if err != nil {
+		return nil, err.Error()
+	}
+	rooms := []string{m.RoomName}
+	placements := len(m.Placements)
+	for _, room := range m.Rooms {
+		rooms = append(rooms, room.Name)
+		placements += len(room.Placements)
+	}
+	lines := []string{fmt.Sprintf("%d rooms   ·   %s", len(rooms), strings.Join(rooms, "   /   "))}
+	if len(rooms) != 3 {
+		return lines, "Map   /   Save Cinder, Shoal and Shard in Practice first."
+	}
+	if mode != redsuns.Terrain {
+		lines = append(lines, fmt.Sprintf("Entities   ·   %d placements", placements))
+		if err = redsuns.CheckCrew(m); err != nil {
+			return lines, "Sprites and Entities   /   " + err.Error()
+		}
+	}
+	if mode == redsuns.Sounds || mode == redsuns.ShortRoute {
+		if err = redsuns.BindSounds(&m); err != nil {
+			return lines, "Sound   /   " + err.Error()
+		}
+		lines = append(lines, "Sound   ·   Ration, Oxygen, Warning, Contact, Launch")
+	}
+	return lines, ""
 }
 
 func (w *workspace) pickFolder() {
@@ -245,14 +288,7 @@ func (w *workspace) hubAction(key string, index int) error {
 		h.lesson = index + 1
 		h.focus = -1
 		h.parent = d.Course
-		base := fmt.Sprintf("Practice %02d", h.lesson)
-		h.name = base
-		for i := 2; ; i++ {
-			if _, err := os.Lstat(filepath.Join(h.parent, h.name)); err != nil {
-				break
-			}
-			h.name = fmt.Sprintf("%s (%d)", base, i)
-		}
+		h.name = nextProject(h.parent, fmt.Sprintf("Practice %02d", h.lesson))
 		h.preview()
 		h.field.SelectAll(h.name)
 	case "create":
