@@ -10,9 +10,9 @@ Start with the finished flight. Then let the reader make every asset in SMS Engi
 
 ## Try the proposal
 
-Open **preview.html** from the checkout in a browser. The preview uses local files. GitHub shows the HTML source, so the screenshots below also show the proposed steps. The preview simulates downloads, folders and builds. The editor and the current guide stay unchanged.
+Open **preview.html** from the checkout in a browser. The preview uses local files. GitHub shows the HTML source, so the screenshots below also show the proposed steps. The preview starts at **Choose a project** and simulates folders and builds. The editor and the current guide stay unchanged.
 
-1. On **Guide**, switch computers. Choose **Preview first launch → Set up Red Suns**. Try the read-only destination, then select **Games → Create course**.
+1. Choose **Set up Red Suns**. Try the read-only destination, then select **Games → Create course**.
 2. Choose **Build & Play** to watch the current recording. Choose **Open folder → Practice**. Try **Tiles → Review sprite patterns**, cancel once, then apply. Switch to **Imports** or recover a new copy from any checkpoint.
 3. Try **Test maps**, **Test entities** and **Test sounds**. The clips illustrate what to look for. Jump to **Code**, try **Build & Play** with the short route, then add the two visits below. Save and try again.
 
@@ -20,13 +20,15 @@ The size selector switches between 1160 × 820 and 848 × 620. The preview scale
 
 ## Download and first launch
 
+### In the browser · Read the guide and download SMS Engine
+
 **Proposed opening copy**
 
 > A wormhole drops your ship into a galaxy with two dying red suns. Your next landing is always the next planet to explode. Can you find food and oxygen, slip past the patrol and return to the hatch in thirty seconds?
 >
 > Fly the whole journey first. Then build the islands, draw the astronaut and write the route home.
 
-Place the existing GIF next, then a small table of verified release downloads. These are **candidate names** for this release. None is a live download. Each package would contain SMS Engine, the catalog, the original Red Suns projects and the required notices.
+In the Markdown guide, follow the existing GIF with direct download links grouped by operating system and processor. Readers who already have SMS Engine can skip to [first launch](#in-sms-engine--choose-a-project). These are **candidate names** for this release. None is a live download. Each package would contain SMS Engine, the catalog, the original Red Suns projects and the required notices.
 
 | Computer | Candidate asset | Reader action after download |
 |---|---|---|
@@ -36,6 +38,10 @@ Place the existing GIF next, then a small table of verified release downloads. T
 | Linux x64 | `smsengine-v1.24.0-linux-amd64.tar.gz` | Extract the archive with the file manager and open **smsengine**. |
 
 Help readers identify the processor using **About This Mac** or the system **About** panel. Link each tested package directly and provide a versioned release page as a fallback. Explain how to recognize the application archive among the source downloads. If a package is missing or the operating system blocks it, identify the affected target and list the available verified packages. Keep platform security controls enabled.
+
+### In SMS Engine · Choose a project
+
+Opening the application goes straight to **Choose a project** on every platform. The only location the reader needs to choose here is where to keep the project.
 
 ![Proposed first launch with New project, Open folder, and a Red Suns course card showing the lava map.](images/start-1160.png)
 
@@ -113,7 +119,7 @@ At `1ba42bf0`, the introduction has five shell blocks, Lessons 1–6 have 4, 8, 
 
 ### Preview checks
 
-Checked the local HTML in Chrome at both proposed sizes. The four platform choices, normal and course folder selection, cancel, read-only and occupied destinations, imports and all six recovery points worked in the simulation. The exercise distinguished an unsaved change, a bad line, the short route and the restored route. All preview image references loaded. The screenshots show the proposal with review navigation hidden.
+Checked the local HTML in Chrome at both proposed sizes. First launch and Reset both showed **Choose a project**. Tested ordinary and course folder selection, cancellation, read-only and occupied destinations, imports and all six recovery points in the simulation. The exercise distinguished an unsaved change, a bad line, the short route and the restored route. All preview image references loaded. The screenshots show the proposal with review navigation hidden.
 
 ### Evidence for the proposed exercise
 

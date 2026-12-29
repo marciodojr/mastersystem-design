@@ -51,19 +51,9 @@ small { font-size: 14px; display: block }
 .eyebrow { letter-spacing: .12em; text-transform: uppercase; font-weight: 700; font-size: 13px; color: var(--blue) }
 .stack { display: flex; flex-direction: column; gap: 16px }
 .actions { flex-wrap: wrap }
-.guide { height: 100%; display: grid; grid-template-columns: 1.18fr 1fr; align-items: center; gap: 4cqw; padding: 4.4cqw; background: radial-gradient(ellipse at 21% 34%, #1e2856, #0e1629 60%, #111a29) }
-.guide h1 { font-size: 5.1cqw; line-height: 1; font-weight: 840; letter-spacing: -.055em }
-.guide h1 span { display: block; color: #ff8767 }
-.guide p { font-size: 18px; color: #c2cee0 }
-.guide .eyebrow { color: #f7d073 }
-.guide img, .shot, .world img, .cover { image-rendering: pixelated }
+.world img, .cover { image-rendering: pixelated }
 figure img { display: block; width: 100% }
 figcaption { color: var(--muted); font-size: 14px; margin-top: 12px }
-.download { padding-top: 18px; border-top: 1px solid var(--line); gap: 10px }
-.download select { width: 100%; font-weight: 450; padding: 11px }
-.download button { background: #ffcc67; color: #1c1623; padding: 12px }
-.download button:hover { background: #ffe09c }
-#package { font-family: monospace; font-size: 14px; color: var(--text) }
 .bar, .bottom { background: var(--panel); padding: 0 18px; min-height: 54px }
 .bottom { min-height: 36px; font-size: 14px; color: var(--muted) }
 .bar:empty { display: none }
@@ -115,11 +105,6 @@ kbd { border: 1px solid #52667e; background: var(--panel); padding: 2px 5px; bor
 .still { display: none }
 .hide-gifs .still { display: block; max-width: 100%; max-height: 100%; object-fit: contain; image-rendering: pixelated }
 @container (max-width: 940px) {
-  .guide { padding: 3cqw; gap: 3cqw; font-size: 15px }
-  .guide .stack { gap: 10px }
-  .guide p { font-size: 16px }
-  .guide h1 { font-size: 44px }
-  .download { padding-top: 12px }
   .stack { gap: 12px }
   .start { gap: 18px }
   .inside { padding: 16px }

@@ -4,12 +4,6 @@ const screenView = $('#screen')
 const modal = $('dialog')
 const images = '../../../guides/red-suns/images/'
 const journey = '00-getting-started/journey.gif'
-const platforms = [
-  ['Windows · x64', 'windows-amd64.zip', 'Extract all files and open SMS Engine.exe.'],
-  ['macOS · Apple silicon', 'macos-arm64.zip', 'Unzip the archive, move SMS Engine to Applications and open it.'],
-  ['macOS · Intel', 'macos-amd64.zip', 'Unzip the archive, move SMS Engine to Applications and open it.'],
-  ['Linux · x64', 'linux-amd64.tar.gz', 'Extract the archive. In the file manager, open the smsengine executable.']
-]
 const lessons = [
   ['Palettes', 'Give the suns their red', '01-palettes/assign.gif',
     'Assign Dusk to slot 0 and Suit to slot 1. Publish both, then try an independent copy in imports.', 'Check the swatches'],
@@ -28,7 +22,7 @@ const lessons = [
 ]
 const route = ['departure()', 'visit(cinder)', 'visit(shoal)', 'visit(shard)', 'returnHome()']
 const initial = [route[0], route[1], route[4]].join('\n')
-let platform = 0, lesson, directory, source, saved, folderMode, folder, allocated, recovered
+let lesson, directory, source, saved, folderMode, folder, allocated, recovered
 function reset() {
   lesson = 0
   directory = 'Documents/Red Suns'
@@ -73,33 +67,6 @@ function show(id, content, note) {
     if (item.dataset.go === section) item.setAttribute('aria-current', 'step')
     else item.removeAttribute('aria-current')
   }
-}
-function guide() {
-  show('guide', `<div class="guide">
-    <figure>${clip(journey, 'The flight through the wormhole and three landings with labeled controls')}
-      <figcaption>The yellow buttons show the keys. The clip skips ahead from the bridge on Shoal to the ice on Shard.</figcaption>
-    </figure>
-    <section class="stack"><div class="eyebrow">Learn SMS Engine · Play first</div>
-      <h1>Escape the<span>Red Suns</span></h1>
-      <p>Two suns are about to explode. You have thirty seconds on each planet to collect food and oxygen, dodge the patrol and get back to your rocket.</p>
-      <p>Fly home once. Then draw the ship, build the worlds and write the route yourself.</p>
-      <div class="download stack">
-        <label for="platform"><strong>Choose your computer</strong></label>
-        <select id="platform">${platforms.map(([name],i) => `<option value="${i}">${name}</option>`).join('')}</select>
-        <div id="package"></div><small id="instructions"></small>
-        ${action('start','Preview first launch →')}
-        <small>Proposed packages · No download in this preview</small>
-      </div>
-    </section>
-  </div>`, 'The opening uses the existing playthrough. Choose a platform to compare installation steps.')
-  $('#platform').value = platform
-  $('#platform').onchange = updatePlatform
-  updatePlatform()
-}
-function updatePlatform() {
-  platform = Number($('#platform').value)
-  $('#package').textContent = 'smsengine-v1.24.0-' + platforms[platform][1]
-  $('#instructions').textContent = platforms[platform][2]
 }
 function start() {
   show('start', frame('Start', `<div class="start stack">
@@ -288,7 +255,6 @@ function navigate(id) {
     return course(checkpoint+1)
   }
   switch(id) {
-    case 'guide': return guide()
     case 'start': return start()
     case 'course': return course()
     case 'code': return code()
@@ -329,7 +295,7 @@ function motion(hide) {
   $('#motion').textContent = hide ? 'Show GIFs' : 'Hide GIFs'
 }
 $('#motion').onclick = () => motion(!document.body.classList.contains('hide-gifs'))
-$('#reset').onclick = () => { platform = 0; reset(); guide() }
+$('#reset').onclick = () => { reset(); start() }
 $('#size').onchange = size
 window.addEventListener('resize', size)
 const params = new URLSearchParams(location.search)
@@ -338,4 +304,4 @@ size()
 reset()
 motion(matchMedia('(prefers-reduced-motion: reduce)').matches)
 const step = params.get('step') || ''
-navigate(/^(start|course|code|finished|lesson[0-6])$/.test(step) ? step : 'guide')
+navigate(/^(start|course|code|finished|lesson[0-6])$/.test(step) ? step : 'start')
