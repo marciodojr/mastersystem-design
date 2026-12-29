@@ -8,6 +8,10 @@ The development build opens Welcome on launch and from **Open folder** in an act
 
 [Compact desktop at 848 × 620](images/implemented/welcome-848.png) · [What’s new in the running app](images/implemented/release-848.png) · [First launch in the approved design](images/first-848.png)
 
+## Project icons
+
+[Browse all 256 icons](project-icons.md). The desktop adds **Change icon** to project creation, opening and copying. The picker keeps eight rows visible at both sizes. [Hover at 1160 × 820](images/icons/hover-1160.png) shows the name of the icon under the pointer. [Keyboard and pointer selection at 848 × 620](images/icons/page-1.png) keeps the chosen icon in the footer. See the [saved icon on Welcome](images/icons/recent-1160.png).
+
 ## Try the proposal
 
 Open **preview.html** in a browser with its neighboring files intact. The controls above the window belong to the review. **Current** shows the released app on first launch. **Proposal** uses sample folders in memory. **Reset** restores the selected scenario. Links marked ↗ open the course website or GitHub release in your browser. Everything else works offline.
@@ -19,7 +23,7 @@ Open **preview.html** in a browser with its neighboring files intact. The contro
 | [Course set up](images/course-1160.png) | **Open Practice** continues your work. Use **… → Imports** to try a published asset or **… → Recover a checkpoint** to open a fresh practice copy. Select the illustrated scene for all seven lessons. |
 | [Unsaved changes](images/discard-848.png) | Choose another project and cancel the switch. **Return to Practice** keeps the active session. **Save a project copy** explains why unsaved drafts must be finished first. |
 
-The prototype stops at the editor handoff. It never reads a project directory, launches the editor or writes course data. The project names, icons and folder picker are examples. The published v1.24.0 packages still use the centered list.
+The prototype stops at the editor handoff. It never reads a project directory, launches the editor or writes course data. The project names, icons and folder picker are examples. The original prototype predates the desktop icon picker. The published v1.24.0 packages still use the centered list.
 
 ## What’s new
 
@@ -37,7 +41,7 @@ The original [wide](images/release-1160.png) and [compact](images/release-848.pn
 ![Compact Welcome page with both project actions, recent folders, illustrated links and keyboard hints visible.](images/welcome-848.png)
 
 - **Start** keeps New project and Open project side by side. The latter opens the existing folder picker. Retain the **Open folder** entry in an active workspace so returning users and the current course can still find it.
-- **Recent projects** puts the four newest folders one click away. Show the name and path separately. Give long paths an ellipsis and reveal the full path on hover or keyboard focus. **View all** appears after four entries and scrolls up to the existing limit of twelve. The small illustrations are built-in identifiers. Pick a consistent icon from the path without opening a project or changing its manifest.
+- **Recent projects** puts the four newest folders one click away. Show the name and path separately. Give long paths an ellipsis and reveal the full path on hover or keyboard focus. **View all** appears after four entries and scrolls up to the existing limit of twelve. The desktop uses the saved icon. A folder without one gets a temporary illustration until the user chooses an icon through **Open project**.
 - **Walkthroughs** keeps course setup local and prominent. The card title and landscape open the lesson index. Its colored button sets up Red Suns or opens Practice. The three smaller cards preview specific activities and link to the corresponding full lessons in [Tiles](../../guides/red-suns/02-tiles.md), [Sprites](../../guides/red-suns/04-sprites-and-animations.md) and [Sound](../../guides/red-suns/06-sounds.md). Keep full instructions, GIFs and audio in the existing guide. No progress tracking or network access on launch.
 - **Artwork** uses a dark background, light type, blue for project actions and peach for the course. Every icon has a text label or accessible name. Bake the [pixel illustrations](art.js) into static assets for the desktop and draw at the chosen scale with nearest-neighbor sampling. The header, wordmark and controls shrink together at minimum width. Both columns and the footer stay visible. Only long lists and dialog content scroll.
 - **Keyboard** starts on New project. Tab and Shift+Tab visit actions, arrows move between neighboring targets, and Enter activates the focused control. A dialog owns focus until it closes. Escape backs out, returns to an open game or offers Quit on initial launch. Keep text editing keys in the name field. Preserve a visible focus ring and use the same bounds for drawing, hover and activation.

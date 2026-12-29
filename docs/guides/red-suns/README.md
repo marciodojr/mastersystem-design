@@ -14,14 +14,14 @@ A wormhole drops you into another galaxy. Two red suns are about to explode, and
 
 1. On the SMS Engine website, choose [**Install**](https://aprendihoje.com.br/mastersystem-design/install.html). Pick the package for your operating system and processor, extract it and launch the app. If you already have this version, keep it. The library, starter projects and Go compiler are included. VS Code is a separate app.
 2. For this flight, get the [complete-game project](https://aprendihoje.com.br/mastersystem-design/install.html#play-first) from **Install → Play first**. Extract **red-suns-complete-game.zip** with your computer’s file manager into a writable location such as Documents. The same project works on every platform.
-3. Choose **Open project** on Welcome or **Open folder** in v1.24.0. Select **complete-game**. You should see Cinder, Shoal and Shard under **Map → Project maps**. If you see a blank project prompt, cancel and open the folder inside the extracted archive that contains **smsengine.json**.
+3. Choose **Open project** on Welcome or **Open folder** in v1.24.0. Select **complete-game**. On Welcome, keep the rocket or choose **Change icon → Use icon**, then confirm **Open project**. You should see Cinder, Shoal and Shard under **Map → Project maps**. If you see a blank project prompt, cancel and open the folder inside the extracted archive that contains **smsengine.json**.
 4. Choose **Emulator → Build & Play**. Tap **Z** at Earth. Walk with the **arrow keys**. Collect food and oxygen, return to the cyan hatch and tap **Z** to launch. Get caught or run out of time? Release **Z** and tap it again to retry that planet.
 
 **Seeing a list called Choose a project?** The recordings below show Welcome in v1.25.0. With the v1.24.0 download, choose **Practice** wherever a lesson says **Open Practice**. Choose **Imports** or **Recover a checkpoint** directly from the list and skip the **…** step.
 
 The game includes all three worlds, the flight scenes, five sounds and editable Go source. Keep this project for comparison. Your lessons will use a separate project.
 
-![Choose the extracted complete-game folder, open Emulator, build the game and launch with Z.](images/00-getting-started/open-and-play.gif)
+![Choose the extracted complete-game folder, confirm the project icon, open Emulator, build the game and launch with Z.](images/00-getting-started/open-and-play.gif)
 
 [Escape from Cinder](#escape-from-cinder) · [Try a color change](#change-the-color-of-both-suns) · [Start Lesson 1](01-palettes.md)
 

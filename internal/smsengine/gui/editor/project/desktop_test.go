@@ -125,3 +125,77 @@ func TestSourceCannotEscape(t *testing.T) {
 		t.Fatal("external file modified")
 	}
 }
+
+func TestProjectIconTravels(t *testing.T) {
+	root := t.TempDir()
+	dir := filepath.Join(root, "Original")
+	p, err := Create(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	before, err := os.ReadFile(p.Manifest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ReadIcon(dir) != 0 || SaveIcon(dir, 0) == nil || SaveIcon(dir, 257) == nil {
+		t.Fatal("invalid icon")
+	}
+	if err = SaveIcon(dir, 256); err != nil {
+		t.Fatal(err)
+	}
+	after, err := os.ReadFile(p.Manifest)
+	if err != nil || !bytes.Equal(before, after) {
+		t.Fatal("changed the manifest")
+	}
+	copy := filepath.Join(root, "Copy")
+	if err = p.Copy(copy); err != nil || ReadIcon(copy) != 256 {
+		t.Fatal("copy lost icon", err)
+	}
+	moved := filepath.Join(root, "Moved")
+	if err = os.Rename(copy, moved); err != nil {
+		t.Fatal(err)
+	}
+	d, err := LoadDesktop(filepath.Join(root, "preferences"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = d.Remember(moved, false); err != nil {
+		t.Fatal(err)
+	}
+	if err = SaveIcon(moved, 7); err != nil {
+		t.Fatal(err)
+	}
+	d, err = LoadDesktop(d.Root)
+	if err != nil || d.Icons[moved] != 7 || ReadIcon(dir) != 256 {
+		t.Fatal("restart did not refresh icons", err)
+	}
+}
+
+func TestInvalidProjectIcon(t *testing.T) {
+	dir := t.TempDir()
+	file := filepath.Join(dir, IconFile)
+	for _, data := range []string{"preserve", "SMS Engine icon 999\n", "SMS Engine icon 000\n"} {
+		if err := os.WriteFile(file, []byte(data), 0644); err != nil {
+			t.Fatal(err)
+		}
+		if ReadIcon(dir) != 0 || SaveIcon(dir, 4) == nil {
+			t.Fatal("accepted invalid metadata")
+		}
+		if got, err := os.ReadFile(file); err != nil || string(got) != data {
+			t.Fatal("overwrote unrelated data")
+		}
+	}
+	if err := os.Remove(file); err != nil {
+		t.Fatal(err)
+	}
+	other := t.TempDir()
+	if err := SaveIcon(other, 4); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(filepath.Join(other, IconFile), file); err != nil {
+		t.Skip(err)
+	}
+	if ReadIcon(dir) != 0 || SaveIcon(dir, 6) == nil || ReadIcon(other) != 4 {
+		t.Fatal("followed link")
+	}
+}

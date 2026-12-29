@@ -159,6 +159,10 @@ func (w *workspace) welcomePanel() welcomeLayout {
 	h := w.hub
 	height := 375
 	switch h.page {
+	case "icons":
+		return w.iconPanel()
+	case "importProject":
+		height = 320
 	case "release":
 		height = 500
 	case "lessons":
@@ -212,6 +216,10 @@ func (w *workspace) welcomePanel() welcomeLayout {
 			secondary("setup", 175)
 		}
 		action("read", 162)
+	case "importProject":
+		action("openSelected", 168)
+		l.add("changeIcon", boxAt(x, y+139, 166, 40))
+		secondary("cancel", 100)
 	case "open":
 		secondary("cancel", 100)
 		action("browse", 120)
@@ -228,8 +236,15 @@ func (w *workspace) welcomePanel() welcomeLayout {
 			}
 			break
 		}
+		showIcon := h.page != "path" && !h.resume
 		l.field = boxAt(x, y+126, 456, 38)
+		if showIcon {
+			l.field.Max.X -= 170
+		}
 		l.add("field", l.field)
+		if showIcon {
+			l.add("changeIcon", boxAt(x+294, y+126, 162, 38))
+		}
 		if h.page != "recover" && h.page != "path" {
 			l.add("browse", boxAt(x+356, y+192, 100, 36))
 		}

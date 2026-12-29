@@ -24,7 +24,7 @@ type projectHub struct {
 	included                            []string
 	page, parent, name                  string
 	message                             string
-	focus, first, lesson                int
+	focus, first, lesson, icon          int
 	field                               interaction.TextInput
 	newPractice                         bool
 	discard                             ui.ConfirmDialog
@@ -62,13 +62,18 @@ func (w *workspace) showHub(page string) {
 	switch page {
 	case "new":
 		h.name = "My project"
+		h.icon = w.defaultProjectIcon()
 	case "setup":
 		h.name = "Red Suns"
+		h.icon = 1
 		if w.desktop.Course != "" {
 			h.parent = filepath.Dir(w.desktop.Course)
 			h.name = filepath.Base(w.desktop.Course)
 		}
+	case "recover":
+		h.icon = 1
 	case "copy":
+		h.icon = max(1, project.ReadIcon(w.project.Root))
 		h.name = w.name + " copy"
 	case "patterns":
 		var err error
@@ -77,6 +82,7 @@ func (w *workspace) showHub(page string) {
 			h.message = err.Error()
 		}
 	case "maps", "entities", "sounds", "game":
+		h.icon = 1
 		h.name = nextProject(h.parent, shell.Projects[page].Confirm)
 		h.included, h.message = w.activityPreview(activities[page])
 	}
@@ -160,7 +166,13 @@ func (w *workspace) useFolder(path string) {
 		w.hub.message = "No project here. Choose a name to create one inside this folder."
 		return
 	}
-	w.switchProject(func() error { return w.openDesktop(h.parent, false, false) })
+	// Importing a folder offers its existing icon before switching. A recent
+	// shortcut takes the direct route and never rewrites the project.
+	h.page, h.focus = "importProject", 0
+	h.icon = project.ReadIcon(h.parent)
+	if h.icon == 0 {
+		h.icon = w.defaultProjectIcon()
+	}
 }
 
 // Ask before creating a destination. A cancelled switch leaves no project on disk.
@@ -183,7 +195,7 @@ func (w *workspace) runProject(run func() error) {
 	}
 }
 
-func (w *workspace) openDesktop(dir string, practice, play bool) error {
+func (w *workspace) openDesktop(dir string, practice, play bool, icon int) error {
 	h := w.hub
 	h.newPractice = practice
 	if err := w.open(dir); err != nil {
@@ -192,13 +204,22 @@ func (w *workspace) openDesktop(dir string, practice, play bool) error {
 	}
 	w.hub = nil
 	ebiten.SetWindowTitle("SMS Engine — " + w.name + " · " + dir)
-	if err := w.desktop.Remember(dir, practice); err != nil {
-		w.Logs.Warn(err)
-	}
+	w.rememberProject(dir, practice, icon)
 	if play {
 		w.selectTab(shell.PlayTab)
 	}
 	return nil
+}
+
+func (w *workspace) rememberProject(dir string, practice bool, icon int) {
+	if icon != 0 {
+		if err := project.SaveIcon(dir, icon); err != nil {
+			w.Logs.Warn(fmt.Errorf("could not save project icon: %w", err))
+		}
+	}
+	if err := w.desktop.Remember(dir, practice); err != nil {
+		w.Logs.Warn(err)
+	}
 }
 
 func (w *workspace) createProject() error {
@@ -212,6 +233,10 @@ func (w *workspace) createProject() error {
 		err = project.NewDirectory(dest)
 	case "setup":
 		if err = redsuns.Setup(dest); err == nil {
+			// Setup also creates a separate game for trying library imports.
+			if e := project.SaveIcon(filepath.Join(dest, "Imports"), 2); e != nil {
+				w.Logs.Warn(e)
+			}
 			dest = filepath.Join(dest, "Practice")
 		}
 	case "recover":
@@ -219,9 +244,7 @@ func (w *workspace) createProject() error {
 	case "copy":
 		if err = w.project.Copy(dest); err == nil {
 			w.hub = nil
-			if e := w.desktop.Remember(dest, false); e != nil {
-				w.Logs.Warn(e)
-			}
+			w.rememberProject(dest, false, h.icon)
 			w.Logs.Event(slog.LevelInfo, "PROJECT", "Saved copy · "+dest)
 			return nil
 		}
@@ -239,7 +262,7 @@ func (w *workspace) createProject() error {
 		return err
 	}
 	_, play := activities[h.page]
-	return w.openDesktop(dest, h.page == "setup" || h.page == "recover", play)
+	return w.openDesktop(dest, h.page == "setup" || h.page == "recover", play, h.icon)
 }
 
 func (w *workspace) hubAction(key string, index int) error {
@@ -276,7 +299,7 @@ func (w *workspace) hubAction(key string, index int) error {
 		if w.recentUnavailable(dir) {
 			return nil
 		}
-		w.switchProject(func() error { return w.openDesktop(dir, key == "resume", false) })
+		w.switchProject(func() error { return w.openDesktop(dir, key == "resume", false, 0) })
 	case "lesson":
 		h.lesson = index + 1
 		h.focus = -1

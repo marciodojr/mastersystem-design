@@ -38,6 +38,11 @@ dialogs:
     home: {title: Welcome, message: Create a game or return to a saved folder.}
     new: {title: New project, message: Start in Tiles with the full library and a sample program., confirm: Create project}
     open: {title: Open project, message: Open an existing project such as complete-game., confirm: Open}
+    importProject: {title: Open project, message: Choose an icon for Recent projects. It travels with this folder., confirm: Open project}
+    changeIcon: {title: Change icon}
+    icons: {title: Choose a project icon, confirm: Use icon}
+    prevIcons: {title: Previous page}
+    nextIcons: {title: Next page}
     setup: {title: Set up Red Suns, message: Create Practice and Imports with a private Course library., confirm: Create course}
     recent: {title: Recent projects, message: Reopen a saved project.}
     resume: {title: Resume, message: Return to this course and keep all your work.}
@@ -118,12 +123,46 @@ dialogs:
     released: ""
     highlights:
       - title: Start a project or pick up where you left off
-        message: Create a game, open a folder or choose a recent project. View all shows up to twelve folders. Check the path to tell similar names apart.
+        message: Pick one of 256 icons when creating or opening a game. Use Recent projects to find it again. View all shows up to twelve folders.
       - title: Learn with Escape the Red Suns
         message: Select the astronaut for all seven lessons. Set up the course or open Practice. Use the menu beside it for Imports and checkpoints.
       - title: Try a short walkthrough
         message: Draw a tile, animate a sprite or make a sound. Each card previews the steps and links to the full lesson.
     pages: [01-palettes, 02-tiles, 03-maps, 04-sprites-and-animations, 05-entities, 06-sounds, from-editor-to-go]
+    # Rows and names match shell/welcome/project-icons.png from left to right.
+    icons:
+      - [Outer space, Space rocket, Ringed planet, Crescent moon, Comet, UFO, Astronaut, Yellow star, Telescope]
+      - [Arcade, Joystick, Gamepad, Cartridge, Cabinet, Pocket game, Pinball, Pixel heart, Ghost]
+      - [Treasure, Gold coin, Cut diamond, Royal crown, Treasure chest, Ruby, Pearl, Gold bars, Money bag]
+      - [Weapons, Steel sword, Battle axe, Longbow, Dagger, Iron hammer, Blaster, Trident, Slingshot]
+      - [Armor, Knight helm, Blue shield, Boots, Boxing glove, Wizard hat, Chain mail, Buckler, Viking helm]
+      - [Magic, Pink potion, Spellbook, Magic wand, Crystal ball, Sealed scroll, Portal, Cauldron, Magic ring]
+      - [Adventure, Compass, Map, Backpack, Lantern, Spyglass, Red flag, Torch, Tent]
+      - [Strongholds, Castle, Tower, Cottage, Windmill, Pyramid, Lighthouse, Dungeon, Stone bridge]
+      - [Monsters, Green slime, Cyclops, Dragon, Purple bat, Skull, Ogre, Mimic, Kraken]
+      - [Robots, Tin bot, Mech, Drone, Android, Space rover, Robot claw, Circuit bug, Metal puppy]
+      - [Pets, Cat, Dog, Rabbit, Hamster, Goldfish, Turtle, Puppy paw, Pet collar]
+      - [Wildlife, Bear, Fox, Panda, Lion, Elephant, Tiger, Koala, Monkey]
+      - [Sea life, Whale, Shark, Dolphin, Crab, Jellyfish, Orange starfish, Seahorse, Shell]
+      - [Insects, Butterfly, Ladybug, Honeybee, Beetle, Firefly, Caterpillar, Dragonfly, Ant]
+      - [Birds, Owl, Chick, Penguin, Parrot, Duck, Swan, Eagle, Feather]
+      - [Plants, Oak tree, Pine tree, Palm tree, Cactus, Mushroom, Sunflower, Tulip, Sprout]
+      - [Landscapes, Peaks, Volcano, Island, Canyon, Cave, Waterfall, Desert, Glacier]
+      - [Weather, Sun, Rain, Storm, Snowflake, Rainbow, Tornado, Night sky, Wind]
+      - [Elements, Flame, Droplet, Bolt, Ice crystal, Boulder, Green leaf, Whirlpool, Meteorite]
+      - [Fruit, Red apple, Orange, Banana, Cherry, Strawberry, Grapes, Watermelon, Pineapple]
+      - [Snacks, Burger, Pizza, Hot dog, Fries, Popcorn, Donut, Cupcake, Ice cream]
+      - [Drinks, Coffee, Tea, Juice box, Smoothie, Milk, Lemonade, Soda, Water bottle]
+      - [Wheels, Race car, Truck, Bus, Tractor, Bike, Motorcycle, Skateboard, Wheel]
+      - [Flight, Airplane, Biplane, Helicopter, Balloon, Blimp, Glider, Parachute, Kite]
+      - [Seafaring, Sailboat, Pirate ship, Anchor, Submarine, Diving mask, Ship wheel, Life ring, Treasure isle]
+      - [Sports, Football, Basketball, Baseball, Tennis, Golf, Bowling, Dumbbell, Trophy]
+      - [Music, Pink music note, Headphones, Microphone, Keyboard, Guitar, Trumpet, Drum, Speaker]
+      - [Art, Palette, Brush, Pencil, Crayon, Easel, Paint tube, Camera, Canvas]
+      - [Technology, Desktop, Laptop, Floppy disk, Chip, Mouse, Terminal, Robot arm, Satellite]
+      - [Tools, Wrench, Mallet, Screwdriver, Gear, Scissors, Saw, Magnet, Toolbox]
+      - [Puzzles, Die, Puzzle piece, Cube, Maze, Chess rook, Hourglass, Domino, Key]
+      - [Emblems, Heart lock, Infinity, Yin yang, Crosshair, Badge, Peace, Sparkle, Chevrons]
     colors:
       Base: "#101521"
       Card: "#1a2333"

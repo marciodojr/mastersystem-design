@@ -13,20 +13,23 @@ func TestSessionViews(t *testing.T) {
 		t.Fatal(err)
 	}
 	for name, mutate := range map[string]func(*sessionViews){
-		"playback reference": func(c *sessionViews) { c.Emulator.Content = "unknown" },
-		"toolbar":            func(c *sessionViews) { c.Emulator.Toolbar = "map_toolbar" },
-		"default":            func(c *sessionViews) { c.Log.Filter.Default = "unknown" },
-		"duplicate":          func(c *sessionViews) { c.Log.Filter.Options[0] = c.Log.Filter.Options[1] },
-		"binding":            func(c *sessionViews) { c.Log.Filter.Binding = "log.title" },
-		"empty all label":    func(c *sessionViews) { c.Log.Filter.AllLabel = " " },
-		"missing option":     func(c *sessionViews) { c.Log.Filter.Options = c.Log.Filter.Options[1:] },
-		"missing scrollbar":  func(c *sessionViews) { c.Log.ScrollbarWidth = 0 },
-		"folder input":       func(c *sessionViews) { c.Dialogs.Folder.Field.Type = "button" },
-		"dialog label":       func(c *sessionViews) { c.Dialogs.Replace.Confirm = " " },
-		"invalid release":    func(c *sessionViews) { c.Dialogs.Welcome.Version = "latest" },
-		"missing summary":    func(c *sessionViews) { c.Dialogs.Welcome.Highlights[0].Message = "" },
-		"invalid lesson":     func(c *sessionViews) { c.Dialogs.Welcome.Pages[0] = "../outside" },
-		"invalid color":      func(c *sessionViews) { c.Dialogs.Welcome.Colors["Base"] = "invalid" },
+		"playback reference":    func(c *sessionViews) { c.Emulator.Content = "unknown" },
+		"toolbar":               func(c *sessionViews) { c.Emulator.Toolbar = "map_toolbar" },
+		"default":               func(c *sessionViews) { c.Log.Filter.Default = "unknown" },
+		"duplicate":             func(c *sessionViews) { c.Log.Filter.Options[0] = c.Log.Filter.Options[1] },
+		"binding":               func(c *sessionViews) { c.Log.Filter.Binding = "log.title" },
+		"empty all label":       func(c *sessionViews) { c.Log.Filter.AllLabel = " " },
+		"missing option":        func(c *sessionViews) { c.Log.Filter.Options = c.Log.Filter.Options[1:] },
+		"missing scrollbar":     func(c *sessionViews) { c.Log.ScrollbarWidth = 0 },
+		"folder input":          func(c *sessionViews) { c.Dialogs.Folder.Field.Type = "button" },
+		"dialog label":          func(c *sessionViews) { c.Dialogs.Replace.Confirm = " " },
+		"invalid release":       func(c *sessionViews) { c.Dialogs.Welcome.Version = "latest" },
+		"missing summary":       func(c *sessionViews) { c.Dialogs.Welcome.Highlights[0].Message = "" },
+		"invalid lesson":        func(c *sessionViews) { c.Dialogs.Welcome.Pages[0] = "../outside" },
+		"invalid color":         func(c *sessionViews) { c.Dialogs.Welcome.Colors["Base"] = "invalid" },
+		"missing icon category": func(c *sessionViews) { c.Dialogs.Welcome.Icons = c.Dialogs.Welcome.Icons[1:] },
+		"short icon row":        func(c *sessionViews) { c.Dialogs.Welcome.Icons[0] = c.Dialogs.Welcome.Icons[0][:8] },
+		"duplicate icon":        func(c *sessionViews) { c.Dialogs.Welcome.Icons[0][1] = c.Dialogs.Welcome.Icons[1][2] },
 	} {
 		t.Run(name, func(t *testing.T) {
 			var bad sessionViews

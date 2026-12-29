@@ -38,6 +38,7 @@ type sessionViews struct {
 		Welcome  struct {
 			Version, Name, Released string
 			Pages                   []string
+			Icons                   [][]string
 			Highlights              []dialogPrompt
 			Colors                  map[string]string
 		}
@@ -176,6 +177,27 @@ var LogFilters = [...]logFilterOption{
 	if !regexp.MustCompile(`^v[0-9]+[.][0-9]+[.][0-9]+$`).MatchString(w.Version) || w.Name == "" || (w.Released == "" && d.Projects["preview"].Title == "") || len(w.Highlights) != 3 || len(w.Pages) != 7 {
 		return nil, fmt.Errorf("invalid Welcome release or course")
 	}
+	if len(w.Icons) != 32 {
+		return nil, fmt.Errorf("expected 32 project icon categories")
+	}
+	out.WriteString("var ProjectIcons = [...]struct { Category string; Names [8]string }{\n")
+	categories, names := map[string]bool{}, map[string]bool{}
+	for i, row := range w.Icons {
+		if len(row) != 9 || strings.TrimSpace(row[0]) == "" || categories[row[0]] {
+			return nil, fmt.Errorf("invalid project icon category %d", i+1)
+		}
+		categories[row[0]] = true
+		fmt.Fprintf(&out, "{%q, [8]string{", row[0])
+		for _, name := range row[1:] {
+			if strings.TrimSpace(name) == "" || names[name] {
+				return nil, fmt.Errorf("empty or duplicate project icon %q", name)
+			}
+			names[name] = true
+			fmt.Fprintf(&out, "%q,", name)
+		}
+		out.WriteString("}},\n")
+	}
+	out.WriteString("}\n")
 	fmt.Fprintf(&out, "const ReleaseVersion=%q\nconst ReleaseName=%q\nconst ReleaseDate=%q\n", w.Version, w.Name, w.Released)
 	out.WriteString("var ReleaseHighlights = [...]ui.DialogPrompt{\n")
 	for _, item := range w.Highlights {

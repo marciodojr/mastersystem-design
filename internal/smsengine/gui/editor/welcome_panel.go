@@ -58,6 +58,16 @@ func (p welcomePainter) drawWelcomePanel(l welcomeLayout) {
 	}
 	p.label(x, y+21, 22, title, theme.Text, true)
 	switch {
+	case h.page == "icons":
+		p.iconPanelLabels(l)
+	case h.page == "importProject":
+		p.paragraph(x, y+60, 456, 2, item.Message, theme.SecondaryText)
+		r := boxAt(x, y+98, 456, 32)
+		p.line(r, 16, p.displayPath(h.parent), theme.Text, true)
+		ui.Hint(p.dst, r, h.parent)
+		if h.message != "" {
+			p.paragraph(x, y+188, 456, 3, h.message, theme.Warning)
+		}
 	case h.page == "path":
 		p.paragraph(x, y+60, 456, 2, item.Message, theme.SecondaryText)
 		p.label(x, y+102, 14, shell.Projects["field"].Message, theme.Text, false)
@@ -134,6 +144,26 @@ func (p welcomePainter) panelButton(c welcomeControl, active bool) {
 	}
 	title, tail := shell.Projects[c.key].Title, ""
 	switch c.key {
+	case "icon":
+		p.iconCell(c, active)
+		return
+	case "prevIcons", "nextIcons":
+		p.surface(r, bg, theme.Border)
+		glyph := "‹"
+		if c.key == "nextIcons" {
+			glyph = "›"
+		}
+		p.caption(r, "", glyph, "", 21, true, fg)
+		ui.Hint(p.dst, r, title)
+		return
+	case "changeIcon":
+		p.surface(r, bg, theme.Border)
+		p.projectIcon(boxAt(r.Min.X+6, r.Min.Y, 36, r.Dy()), p.hub.icon)
+		p.line(boxAt(r.Min.X+48, r.Min.Y, r.Dx()-52, r.Dy()), 15, title, fg, true)
+		ui.Hint(p.dst, r, iconName(p.hub.icon))
+		return
+	case "useIcon", "openSelected":
+		title = shell.Projects[p.hub.page].Confirm
 	case "entry":
 		p.recentRow(r, c.index, active)
 		return
@@ -165,7 +195,7 @@ func (p welcomePainter) panelButton(c welcomeControl, active bool) {
 		return
 	}
 	switch c.key {
-	case "quit", "create", "resume", "downloads", "read", "locate", "setup":
+	case "useIcon", "openSelected", "quit", "create", "resume", "downloads", "read", "locate", "setup":
 		if c.key != "setup" || p.hub.page == "lessons" {
 			bg, fg = ink.Primary, ink.Ink
 			if active {

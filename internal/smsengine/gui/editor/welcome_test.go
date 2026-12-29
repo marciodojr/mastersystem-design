@@ -68,7 +68,7 @@ func TestWelcomeLayout(t *testing.T) {
 			} else {
 				w.desktop.Course = ""
 			}
-			for _, page := range []string{"home", "open", "path", "new", "setup", "copy", "recover", "release", "lessons", "tools", "guideTiles", "guideSprite", "guideSound", "recent", "leave", "missing", "browserError", "openError"} {
+			for _, page := range []string{"home", "open", "importProject", "icons", "path", "new", "setup", "copy", "recover", "release", "lessons", "tools", "guideTiles", "guideSprite", "guideSound", "recent", "leave", "missing", "browserError", "openError"} {
 				w.showHub(page)
 				l := w.welcomeLayout()
 				area := image.Rectangle{Max: size}
@@ -226,6 +226,22 @@ func TestWelcomePreservesSession(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(bad, project.ManifestName), []byte("{"), 0644); err != nil {
 		t.Fatal(err)
 	}
+	// Selecting a new icon for a broken project must not save the draft,
+	// even if we have already confirmed the discard prompt.
+	if err := project.SaveIcon(bad, 7); err != nil {
+		t.Fatal(err)
+	}
+	w.welcomePush("open")
+	w.useFolder(bad)
+	clickWelcome(t, w, "changeIcon", 0)
+	clickWelcome(t, w, "icon", 15)
+	clickWelcome(t, w, "useIcon", 0)
+	clickWelcome(t, w, "openSelected", 0)
+	welcomeKeys(t, w, "Tab", "Enter")
+	if w.hub.message == "" || project.ReadIcon(bad) != 7 || w.project != before || w.play != playing {
+		t.Fatal("failed import saved an icon or lost the active game")
+	}
+	welcomeKeys(t, w, "Escape")
 	w.desktop.Recent = append(w.desktop.Recent, bad)
 	clickWelcome(t, w, "entry", 1)
 	welcomeKeys(t, w, "Tab", "Enter")

@@ -72,6 +72,18 @@ func (w *workspace) updateWelcome() error {
 	if step != 0 || dir != (image.Point{}) || in.Pressed("confirm") {
 		h.keyboard = true
 	}
+	if h.page == "icons" {
+		prev, next := in.Pressed("project.icons_previous"), in.Pressed("project.icons_next")
+		if prev || next || in.WheelY != 0 {
+			h.keyboard = prev || next
+			if prev || in.WheelY > 0 {
+				h.turnIcons(-1)
+			} else {
+				h.turnIcons(1)
+			}
+			return nil
+		}
+	}
 	if h.page == "recent" {
 		// Preserve the selected project across resizes. Scrolling and keyboard
 		// navigation operate on the full MRU list, including off-screen rows.
@@ -163,6 +175,26 @@ func (w *workspace) welcomeAction(c welcomeControl) error {
 		return w.welcomeBack()
 	case "quit":
 		return ebiten.Termination
+	case "changeIcon":
+		w.welcomePush("icons")
+		w.hub.icon = h.icon
+		w.hub.first = (h.icon - 1) / iconsPerPage
+		w.hub.focus = (h.icon - 1) % iconsPerPage
+	case "prevIcons":
+		h.turnIcons(-1)
+	case "nextIcons":
+		h.turnIcons(1)
+	case "icon":
+		h.icon = c.index
+		if h.keyboard {
+			h.focus = len(w.iconPanel().controls) - 1 // Use icon
+		}
+	case "useIcon":
+		h.previous.icon = h.icon
+		h.previous.keyboard = h.keyboard
+		return w.welcomeBack()
+	case "openSelected":
+		w.switchProject(func() error { return w.openDesktop(h.parent, false, false, h.icon) })
 	case "locate", "open":
 		w.welcomePush("open")
 		w.pickFolder()

@@ -18,6 +18,7 @@ import (
 type Desktop struct {
 	Root     string `json:"-"`
 	Recent   []string
+	Icons    map[string]int `json:"-"`
 	Course   string
 	Practice map[string]string
 }
@@ -46,6 +47,10 @@ func LoadDesktop(root string) (*Desktop, error) {
 	if err != nil || !info.IsDir() {
 		return nil, fmt.Errorf("unavailable library folder %s", d.Library())
 	}
+	d.Icons = make(map[string]int)
+	for _, dir := range d.Recent {
+		d.Icons[dir] = ReadIcon(dir)
+	}
 	return d, nil
 }
 
@@ -67,6 +72,10 @@ func (d *Desktop) Remember(dir string, practice bool) error {
 		d.Course = root
 	}
 	d.Recent = slices.DeleteFunc(d.Recent, func(old string) bool { return old == dir })
+	if len(d.Recent) >= 12 {
+		delete(d.Icons, d.Recent[11])
+	}
+	d.Icons[dir] = ReadIcon(dir)
 	d.Recent = append([]string{dir}, d.Recent[:min(len(d.Recent), 11)]...)
 	data, err := json.MarshalIndent(d, "", "  ")
 	if err != nil {
@@ -133,6 +142,9 @@ func (p Project) Copy(dest string) (err error) {
 		if err = writeNew(path, data); err != nil {
 			return err
 		}
+	}
+	if icon := ReadIcon(p.Root); icon != 0 {
+		return SaveIcon(dest, icon)
 	}
 	return nil
 }
