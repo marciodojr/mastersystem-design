@@ -1,26 +1,48 @@
-# Escape the Red Suns · From download to HOME
+# SMS Engine · From the website to a playable game
 
-**Proposal for [v1.24.0](../../../roadmaps/v1.24.0.md)** · [Open the clickable preview](preview.html) · [Current guide](../../../guides/red-suns/README.md)
+**Proposal for [v1.24.0](../../../roadmaps/v1.24.0.md)** · [Website preview](website.html) · [Desktop preview](preview.html) · [Current guide](../../../guides/red-suns/README.md)
 
-Start with the finished flight. Then let the reader make every asset in SMS Engine and decide where the astronaut goes after Cinder. They should need only the desktop download, a file manager and, for the last lesson, a plain-text editor.
+A new reader should be able to discover SMS Engine, install it, play Escape the Red Suns and build their own version. The only work outside the desktop app after installation is reading the guide and editing Go in the last lesson.
 
-![The current labeled playthrough from Earth through the wormhole to Cinder, Shoal and Shard.](../../../guides/red-suns/images/00-getting-started/journey.gif)
+| Where | What belongs there |
+|---|---|
+| **GitHub Pages** | Explain SMS Engine, show how to install it and teach the full course. |
+| **GitHub Releases** | Host versioned desktop downloads with the entire library bundled, plus checksums and release notes. |
+| **SMS Engine** | Create projects, author every asset, publish and import, save copies, restore checkpoints, test and play. |
+| **Text editor** | In Lesson 7, add two lines of Go in the learner’s game copy. |
 
-*Keep this opening recording. The yellow labels show each held control. The clip jumps ahead from Shoal to Shard.*
+These are local design previews. No website or binary release has been published as part of this review.
+
+## GitHub Pages
+
+The proposed project site is `marciodojr.github.io/mastersystem-design/`. The website is independent of the desktop window. Readers can keep it open beside the editor.
+
+![Website proposal with an introduction to SMS Engine, the Map workspace and three Red Suns planets.](images/website-overview.png)
+
+[Installation page](images/website-install.png) · [Tutorial view](images/website-tutorials.png)
+
+| Page | Reader’s question | Proposed content |
+|---|---|---|
+| **Overview** | What can I make? | Introduce the Master System game editor, emulator and built-in compiler. Show a real workspace, a finished game and paths to Install and Tutorials. |
+| **Install** | Which file do I need? | Match operating system and processor to a verified GitHub Releases asset. Show how to extract it, open the app, choose a folder and confirm that the library is available. |
+| **Tutorials** | How do I make this game? | Lead with the Red Suns playthrough, six workspace lessons and the final Go lesson. Include previous and next navigation, a direct link to each lesson, a recovery point and a way back to installation. |
+
+Use the [existing Markdown course](../../../guides/red-suns/README.md) as the single source of the published lessons. Generate the site from the matching release revision. Preserve the subject folders for labeled GIFs, reference drawings and sound samples. Resolve page and asset links under the project path, including direct visits to a lesson. Include readable text steps when animation is disabled. The website mockup uses short excerpts to review the layout and sequence.
 
 ## Try the proposal
 
-Open **preview.html** from the checkout in a browser. The preview uses local files. GitHub shows the HTML source, so the screenshots below also show the proposed steps. The preview starts at **Choose a project** and simulates folders and builds. The editor and the current guide stay unchanged.
+Open **website.html** and **preview.html** locally from the checkout. GitHub shows the HTML source, so this review also includes screenshots. No network connection is needed for either preview.
 
-1. Choose **Set up Red Suns**. Try the read-only destination, then select **Games → Create course**.
-2. Choose **Build & Play** to watch the current recording. Choose **Open folder → Practice**. Try **Tiles → Review sprite patterns**, cancel once, then apply. Switch to **Imports** or recover a new copy from any checkpoint.
-3. Try **Test maps**, **Test entities** and **Test sounds**. The clips illustrate what to look for. Jump to **Code**, try **Build & Play** with the short route, then add the two visits below. Save and try again.
+1. On the website, open **Install** to review the planned packages. Choose **Start the course** to watch the original flight. Use **Tutorials** to inspect a sample from any lesson.
+2. Follow **Desktop preview** to **Choose a project**. Choose **Set up Red Suns**. Try the read-only destination, then select **Games → Create course**.
+3. Choose **Build & Play** to watch the current recording. Choose **Open folder → Practice**. Try **Tiles → Review sprite patterns**, cancel once, then apply. Try **Save a project copy** from the folder menu or recover a checkpoint.
+4. Try **Test maps**, **Test entities** and **Test sounds**. From the seventh lesson, choose **Create game copy → Create and open → Build & Play → Open Go source**. Add the two visits below, save and build again.
 
-The size selector switches between 1160 × 820 and 848 × 620. The preview scales down to fit narrower windows. **Hide GIFs** replaces motion with a still. The lesson list, text editor and expanded toolbar labels help review the sequence. The lessons will remain Markdown, and the regular editor will keep its existing workspaces and icon toolbars.
+The desktop preview simulates folders and builds. Its size selector switches between 1160 × 820 and 848 × 620. **Hide GIFs** replaces motion with a still. The lesson list, text editor and expanded toolbar labels help review the sequence. In the finished product the guide will be on GitHub Pages and the existing workspace toolbars will keep their icons.
 
 ## Download and first launch
 
-### In the browser · Read the guide and download SMS Engine
+### On GitHub Pages · Play first
 
 **Proposed opening copy**
 
@@ -28,7 +50,15 @@ The size selector switches between 1160 × 820 and 848 × 620. The preview scale
 >
 > Fly the whole journey first. Then build the islands, draw the astronaut and write the route home.
 
-In the Markdown guide, follow the existing GIF with direct download links grouped by operating system and processor. Readers who already have SMS Engine can skip to [first launch](#in-sms-engine--choose-a-project). These are **candidate names** for this release. None is a live download. Each package would contain SMS Engine, the catalog, the original Red Suns projects and the required notices.
+![The current labeled flight from Earth through the wormhole to Cinder, Shoal and Shard.](../../../guides/red-suns/images/00-getting-started/journey.gif)
+
+*Keep this recording at the start of the Red Suns course. The yellow labels show held controls. The clip jumps ahead from Shoal to Shard.*
+
+Follow the clip with links to Install and [first launch](#in-sms-engine--choose-a-project). Anyone who already has SMS Engine can go directly to the project chooser.
+
+### On GitHub Releases · Desktop packages
+
+Attach each supported binary archive to the corresponding **GitHub Release**, starting with v1.24.0. These are **candidate names**. Each package must include the editor, emulator, compiler, entire library, original Red Suns projects and required notices. The website links to the verified release assets. Neither the website nor a source checkout is required to load assets, build or play.
 
 | Computer | Candidate asset | Reader action after download |
 |---|---|---|
@@ -53,13 +83,15 @@ Opening the application goes straight to **Choose a project** on every platform.
 | **Open folder** | Pick an existing project. Reopen the saved work. An empty folder offers an explicit path to project creation. |
 | **Set up Red Suns** | Pick a writable parent folder and confirm the new **Red Suns** folder. Open **cinder** in Emulator. Choose **Build & Play**, tap **Z** on Earth and use the arrow keys. The entire reference game is ready before Lesson 1. |
 
-**One place for the course.** Inside a course project, **Open folder** offers shortcuts to **Practice**, **Imports**, **Cinder**, **Recover a checkpoint** and **Browse folders**. Keep the existing unsaved-change prompt. Leave other projects’ folder navigation alone. If the selected folder already contains a course, offer to reopen it or create a different folder. Cancel, failed writes and duplicate clicks must leave existing projects intact.
+**One place for the course.** Inside a course project, **Open folder** offers shortcuts to **Practice**, **Imports**, **Cinder**, **Recover a checkpoint**, **Save a project copy** and **Browse folders**. Keep the existing unsaved-change prompt. Leave other projects’ folder navigation alone. If the selected folder already contains a course, offer to reopen it or create a different folder. Cancel, failed writes and duplicate clicks must leave existing projects intact.
 
-**Two kinds of library.** A standard project gets the [bundled library](../../../../romkit/library/README.md) through a writable per-user copy. The current snapshot has 8 palettes, 14 Tile Sets and 78 sounds. Check the release contents against the catalog at the release revision. Keep the bundled originals intact and preserve user publications on upgrade. Course copies share a separate, initially empty **library** folder so readers can identify their own publications. All the game data needed to play travels with the project.
+**Full library included.** Embed every entry in the [bundled library](../../../../romkit/library/README.md) in each desktop build. The current snapshot has 8 palettes, 14 Tile Sets and 78 sounds. Compare paths and file contents against the release revision, including layouts, metadata and the library license. Counts alone cannot show that an asset arrived intact.
+
+**Private practice.** Make the included catalog available on first launch without a second download. Keep its originals intact. In a course project, default to the initially empty **Course library** shared by Practice and Imports. Let readers switch to **Bundled library** from Browse. Publish to the writable library and preserve user publications on upgrade. All the data needed to play travels with the project.
 
 ## Six editor lessons without a terminal
 
-Stay in **practice** for the whole sequence. Save before switching. To test a publication, switch to **imports** and come back. A checkpoint opens a fresh practice copy at the end of the selected lesson. A playtest uses a fresh copy of the reader’s own saved work. Each result shows its project name and location so the reader can return to the right copy.
+Every lesson teaches one SMS Engine workspace. Keep the guide open in the browser and create everything in **practice**. Save before switching. To test a publication, switch to **imports** and come back. A checkpoint opens a fresh practice copy at the end of the selected lesson. A playtest uses a fresh copy of the reader’s own saved work. Each result shows its project name and location so the reader can return to the right copy.
 
 ![Proposed walkthrough of Crew with the current labeled editor clip and the new pattern review step.](images/tiles-848.png)
 
@@ -76,14 +108,14 @@ Stay in **practice** for the whole sequence. Save before switching. To test a pu
 
 For the three test actions and **Create game copy**, offer a **Red Suns** menu in the Emulator workspace of course projects. Keep **Build & Play** bound to the open project. A test opens a new copy and identifies its source. If something is missing, show the lesson, item and editor that can fix it. A misspelled Warning, for example, should lead back to Sound. Rebuilding a test must never overwrite a learner’s edited Go files.
 
-For sharing, save, close and use the file manager to copy **smsengine.json** and **cmd** together to a new folder. Reopen it without the course library. In every lesson show how to save, reopen, recover and continue, including the optional exercises. Retain the existing drawings, step tables, terrain plans and useful clips. Record changed steps at reading width with synchronized button labels for clicks, held keys and releases.
+For sharing, use **Open folder → Save a project copy** and choose a new destination. SMS Engine should include the manifest, source and all required assets, leave the original open and refuse to overwrite existing work. Reopen the copy without the course library. The reader should never have to copy folders, edit JSON, generate files manually or run a command. In every lesson show how to save, reopen, recover and continue, including the optional exercises. Retain the existing drawings, step tables, terrain plans and useful clips. Record changed steps at reading width with synchronized button labels for clicks, held keys and releases.
 
 ## Lesson 7. Write the route
 
 **Why did the ship skip two planets?** The maps say what a planet looks like. The game loop chooses which ones you visit.
 
 1. From the saved **practice** project or a recovered Lesson 6 copy, choose **Emulator → Red Suns → Create game copy**. Keep the complete **cinder** reference and Lesson 6 sound test. The new **my-game** exercise contains all three maps, all five effects and a deliberately short route.
-2. Choose **Build & Play**. Launch from Earth, collect both supplies on Cinder and escape. You arrive **HOME** early. Pause and use the file manager to open **my-game → cmd → game.go** in a plain-text editor. Keep the `.go` extension.
+2. Choose **Build & Play**. Launch from Earth, collect both supplies on Cinder and escape. You arrive **HOME** early. Pause and choose **Open Go source**. SMS Engine opens the copy’s **cmd/game.go** in a graphical text editor, prompting for an editor if needed. This is the only external editing step.
 3. Find the last loop in `main`. Between `visit(cinder)` and `returnHome()`, add `visit(shoal)` and `visit(shard)` on separate lines. The finished loop should match the [game source](../../../../romkit/examples/redsuns/cinder/cmd/game.go).
 
 ```go
@@ -107,10 +139,12 @@ for {
 
 ## What the review found
 
-At `1ba42bf0`, the introduction has five shell blocks, Lessons 1–6 have 4, 8, 5, 5, 5 and 5, and the optional Go walkthrough has two. **39 blocks** cover setup, switching, pattern allocation, preview generation, sharing and recovery. The tile grids and terrain reference have none. A release inventory via GitHub CLI found 24 releases through v1.23.0 with no attached files. The [existing workflow](../../../../.github/workflows/ui.yml) verifies UI assembly.
+At `1ba42bf0`, the introduction has five shell blocks, Lessons 1–6 have 4, 8, 5, 5, 5 and 5, and the optional Go walkthrough has two. **39 blocks** cover setup, switching, pattern allocation, preview generation, sharing and recovery. The tile grids and terrain reference have none. A GitHub CLI review found Pages disabled and 24 releases through v1.23.0 with no attached files. The [existing workflow](../../../../.github/workflows/ui.yml) verifies UI assembly.
 
 | Area | Reuse | Work to plan after review |
 |---|---|---|
+| Website | [Guide Markdown and media](../../../guides/red-suns/README.md) | Build a static preview for review. Validate navigation, media and links. Deploy only the public site to GitHub Pages after authorization. |
+| Distribution | [Version workflow](../../../../CONTRIBUTING.md#version-roadmap-branches) | Package the reviewed revision for each target, verify the bundled inventory, and attach the tested archives and checksums to GitHub Releases. |
 | Startup | [Desktop entry](../../../../internal/smsengine/app.go), [folder browser](../../../../internal/smsengine/gui/editor/file_browser.go) and [project storage](../../../../internal/smsengine/gui/editor/project/project.go) | Handle direct launch before the command dispatcher. Keep explicit commands working. Use the desktop picker where available and the built-in browser otherwise. Distinguish opening and creating before any write. |
 | Library and projects | [Embedded catalog](../../../../romkit/library/bundle.go), [starter, checkpoints and reference](../../../../romkit/examples/redsuns/README.md) | Seed a writable catalog on first use and include the course source and assets in the app. Resolve paths independently of the working directory. Keep existing and partially installed destinations safe. |
 | Patterns | [Current allocation review](../../../../internal/smsengine/cli/patterns.go) | Use the existing pattern planner in Tiles. Revalidate the reviewed state on apply. Reject a stale plan or overflow. Treat a successful change as one undoable operation. |
@@ -119,7 +153,9 @@ At `1ba42bf0`, the introduction has five shell blocks, Lessons 1–6 have 4, 8, 
 
 ### Preview checks
 
-Checked the local HTML in Chrome at both proposed sizes. First launch and Reset both showed **Choose a project**. Tested ordinary and course folder selection, cancellation, read-only and occupied destinations, imports and all six recovery points in the simulation. The exercise distinguished an unsaved change, a bad line, the short route and the restored route. All preview image references loaded. The screenshots show the proposal with review navigation hidden.
+**Website.** In Chrome, checked Overview, Install, Play first and all seven lesson samples at widths of 320, 390, 768, 848, 1160 and 1280 pixels with standard and reduced motion. Course navigation, recording visibility and local media passed. Followed the Install link into the desktop preview, the return link to Overview and the Lesson 7 link to the code exercise.
+
+**Desktop.** Checked the local preview in Chrome at both proposed sizes. First launch and Reset both showed **Choose a project**. Tested ordinary and course folder selection, cancellation, read-only and occupied destinations, saving a project copy, imports, all six recovery points and the Go editor handoff in the simulation. The exercise distinguished an unsaved change, a bad line, the short route and the restored route. All preview image references loaded. The screenshots show the proposal with review navigation hidden.
 
 ### Evidence for the proposed exercise
 
@@ -136,5 +172,5 @@ Checks used SMS Engine and Genesis Plus GX v1.7.4 with Master System II, NTSC-U,
 
 - Build versioned candidate archives from the same reviewed revision. Include the executable, catalog, course data, licenses and notices. Exclude private files, build output and ROM images. Record the asset inventory and archive checksums.
 - Validate each target on a clean desktop with no Go installation or source checkout. Check normal launch, folder permissions, paths with spaces and accented characters, cancel, restart, upgrade, library availability, audio and a complete build from the reader’s files. Record signing and platform trust checks and any unverified targets.
-- Verify the [course requirements](../../../roadmaps/v1.24.0.md#review-the-desktop-revision) from the packaged app, including a first-time reader run. Keep any developer commands in contributor documentation.
-- Follow the [version workflow](../../../../CONTRIBUTING.md#version-roadmap-branches) after separate release authorization. Use GitHub CLI for release assets and checksums. Download and verify each published file before enabling its guide link.
+- Verify the [course requirements](../../../roadmaps/v1.24.0.md#review-the-release-proposal) from the packaged app, including a first-time reader run. Keep any developer commands in contributor documentation.
+- Follow the [version workflow](../../../../CONTRIBUTING.md#version-roadmap-branches) after separate release authorization. Use GitHub CLI to attach archives and checksums to GitHub Releases. Download and verify each published file before enabling its Install link. Deploy the approved website to GitHub Pages and recheck the public paths, lesson media and release links. Keep previous version links working.

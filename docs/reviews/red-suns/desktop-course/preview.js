@@ -88,22 +88,27 @@ const places = ['Documents', 'Games', 'Shared (read-only)', 'Existing project']
 function pick(mode, index = 0) {
   folderMode = mode
   folder = index
-  const setup = mode === 'setup', existing = mode === 'open'
+  const setup = mode === 'setup', existing = mode === 'open', copy = mode === 'copy'
   const placesHere = existing ? ['Red Suns / practice', 'Red Suns / cinder', 'Existing project', 'Empty folder'] : places
   const blocked = existing ? index === 3 : index > 1
-  const destination = placesHere[index] + (setup ? '/Red Suns' : '/New game')
+  const destination = placesHere[index] + (setup ? '/Red Suns' : copy ? '/Project copy' : '/New game')
   const issue = existing ? 'This folder has no project. Choose another folder or start a new project.'
     : index === 2 ? 'Choose a folder you can write to. No files were created.'
     : 'A project already exists here. Open it or choose a different location.'
-  const title = existing ? 'Open a project folder' : 'Choose a location'
+  const title = existing ? 'Open a project folder' : copy ? 'Save a project copy' : 'Choose a location'
   dialog(title, `<small>Sample folders for this review</small>
     <div class="options">${placesHere.map((label, i) => action('pick'+i, label, index === i ? 'active' : '')).join('')}</div>
     ${blocked ? `<p class="alert">${issue}</p>` : existing ? '<p>Open the saved project in this folder.</p>' :
-     `<p>Create <strong>${destination}</strong> in a new folder. ${setup ? 'The finished game opens first.' : ''}</p>`}`,
-    blocked ? '' : action('confirm', existing ? 'Open folder' : setup ? 'Create course' : 'Create project', 'primary'))
+     `<p>Create <strong>${destination}</strong> in a new folder. ${setup ? 'The finished game opens first.' : copy ? 'Include the saved assets and Go files. Keep the current project open.' : ''}</p>`}`,
+    blocked ? '' : action('confirm', existing ? 'Open folder' : setup ? 'Create course' : copy ? 'Save a copy' : 'Create project', 'primary'))
   modal.querySelector('.active').focus()
 }
 function confirmFolder() {
+  if (folderMode === 'copy') {
+    modal.close()
+    $('#note').textContent = 'Simulated copy saved to ' + places[folder] + '/Project copy. The current project is unchanged.'
+    return
+  }
   if (folderMode === 'open') {
     if (folder === 0) return course()
     if (folder === 1) return finished()
@@ -137,6 +142,7 @@ function switcher() {
       ${action('imports','Imports · Test your publications')}
       ${action('finished','Cinder · Play the complete game')}
       ${action('recover','Recover a checkpoint…')}
+      ${action('copy','Save a project copy…')}
       ${action('open','Browse folders…')}</div>`, '')
 }
 function recover() {
@@ -160,7 +166,7 @@ function course(index = lesson) {
       </div>
     </section>
   </div>`, `${directory}/practice${recovered}<span class="push success">Saved · Private library</span>`,
-    action('switch', 'Open folder')), 'Review controls jump between steps. The clips show the current editors. In the app the guide stays in Markdown.')
+    action('switch', 'Open folder')), 'These review controls jump between editors. The full lessons will live on GitHub Pages.')
 }
 function test() {
   if (lesson === 1) {
@@ -258,7 +264,7 @@ function navigate(id) {
     case 'start': return start()
     case 'course': return course()
     case 'code': return code()
-    case 'new': case 'open': case 'setup': return pick(id)
+    case 'new': case 'open': case 'setup': case 'copy': return pick(id)
     case 'confirm': return confirmFolder()
     case 'play': return finished(true)
     case 'finished': return finished()
@@ -275,7 +281,15 @@ function navigate(id) {
       return
     case 'create':
       source = saved = initial
-      return code()
+      return show('code', frame('Emulator · my-game',
+        '<div class="stack"><h2>Test your first flight</h2><p>All three planets are in the game. Where does the rocket go after Cinder?</p><div>' +
+        action('shortflight','▷ Build &amp; Play','primary') + '</div></div>', directory + '/my-game'),
+        'This preview uses the short practice route. Your finished cinder project stays intact.')
+    case 'shortflight':
+      return show('code', frame('Emulator · my-game',
+        '<div class="stack"><h2>Earth → Cinder → HOME</h2><p>The ship skipped Shoal and Shard. Open the route in your text editor.</p><div>' +
+        action('code','Open Go source','primary') + '</div></div>', directory + '/my-game'),
+        'SMS Engine prepares the source files. Only the Go edit takes place outside the app.')
     case 'example':
       source = $('#editor').value = route.join('\n')
       return updateCode()
