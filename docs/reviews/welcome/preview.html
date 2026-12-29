@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMS Engine · Welcome design review</title>
+<link rel="stylesheet" href="welcome.css">
+<header id="review" aria-label="Prototype controls">
+  <strong>Welcome <span>Design preview</span></strong>
+  <div class="switch"><button id="before">Current</button><button id="after">Proposal</button></div>
+  <select id="sample" aria-label="Sample session">
+    <option value="recent">Recent projects</option>
+    <option value="first">First launch</option>
+    <option value="course">Course set up</option>
+    <option value="edits">Unsaved changes</option>
+  </select>
+  <div class="switch"><button id="wide">1160 × 820</button><button id="small">848 × 620</button></div>
+  <button id="reset">Reset</button>
+</header>
+<div id="stage">
+  <div id="frame">
+    <img id="baseline" hidden alt="Released Choose a project dialog on first launch">
+    <main id="app" aria-label="SMS Engine welcome">
+      <header id="skyline">
+        <canvas width="520" height="112" data-art="sky" aria-hidden="true"></canvas>
+        <div id="brand"><h1><canvas id="logo" width="224" height="25" aria-label="SMS Engine"></canvas></h1>
+          <p>Game development for the Master System</p>
+          <button id="release" data-do="release" aria-haspopup="dialog" aria-controls="panel"></button>
+        </div>
+      </header>
+      <div id="columns">
+        <section class="start">
+          <h2>Start</h2>
+          <div id="start"></div>
+          <div class="heading"><h2>Recent projects</h2><button id="all" data-do="all"></button></div>
+          <div id="recents"></div>
+        </section>
+        <section class="walk">
+          <h2>Walkthroughs</h2>
+          <div class="feature">
+            <canvas width="226" height="78" data-art="suns" aria-hidden="true"></canvas>
+            <div class="caption">
+              <button id="course" data-do="lessons" title="Browse all seven lessons">
+                <span class="eyebrow">Full game &nbsp; · &nbsp; 7 lessons</span>
+                <strong>Escape the Red Suns</strong>
+              </button>
+              <div id="courseActions"></div>
+            </div>
+          </div>
+          <div id="guides"></div>
+        </section>
+      </div>
+      <footer><div id="help"></div><div id="utilities"></div></footer>
+    </main>
+    <dialog id="panel" aria-labelledby="title"></dialog>
+  </div>
+</div>
+<p id="note">Try the buttons and arrow keys. Projects and folder choices are simulated. Links marked ↗ open in your browser.</p>
+<script src="art.js"></script>
+<script src="welcome.js"></script>
+</html>

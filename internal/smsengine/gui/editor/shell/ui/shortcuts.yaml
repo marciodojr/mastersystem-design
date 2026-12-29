@@ -1,6 +1,8 @@
 shortcuts:
   project.save: [Ctrl+S]
   project.open_folder: []
+  project.icons_previous: [PageUp]
+  project.icons_next: [PageDown]
   undo: [Ctrl+Z]
   redo: [Ctrl+Shift+Z, Ctrl+Y]
   cancel: [Escape]

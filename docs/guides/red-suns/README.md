@@ -13,13 +13,15 @@ A wormhole drops you into another galaxy. Two red suns are about to explode, and
 **What do I need?** Lessons 1–6 use **SMS Engine** alone. In [Lesson 7](from-editor-to-go.md), you’ll save two lines of Go in **VS Code** or a plain-text editor you already have. To play the finished version first, get the **Red Suns project** too. You can skip straight to [Set up your own copies](#set-up-your-own-copies) after installing the app.
 
 1. On the SMS Engine website, choose [**Install**](https://aprendihoje.com.br/mastersystem-design/install.html). Pick the package for your operating system and processor, extract it and launch the app. If you already have this version, keep it. The library, starter projects and Go compiler are included. VS Code is a separate app.
-2. For this flight, get the [complete-game project](https://github.com/marciodojr/mastersystem-design/releases/download/v1.24.0/red-suns-complete-game.zip) from **Install → Play first**. Extract **red-suns-complete-game.zip** with your computer’s file manager into a writable location such as Documents. The same project works on every platform.
-3. In SMS Engine choose **Open folder** and select **complete-game**. You should see Cinder, Shoal and Shard under **Map → Project maps**. If you see a blank project prompt, cancel and open the folder inside the extracted archive that contains **smsengine.json**.
+2. For this flight, get the [complete-game project](https://aprendihoje.com.br/mastersystem-design/install.html#play-first) from **Install → Play first**. Extract **red-suns-complete-game.zip** with your computer’s file manager into a writable location such as Documents. The same project works on every platform.
+3. Choose **Open project** on Welcome or **Open folder** in v1.24.0. Select **complete-game**. On Welcome, keep the rocket or choose **Change icon → Use icon**, then confirm **Open project**. You should see Cinder, Shoal and Shard under **Map → Project maps**. If you see a blank project prompt, cancel and open the folder inside the extracted archive that contains **smsengine.json**.
 4. Choose **Emulator → Build & Play**. Tap **Z** at Earth. Walk with the **arrow keys**. Collect food and oxygen, return to the cyan hatch and tap **Z** to launch. Get caught or run out of time? Release **Z** and tap it again to retry that planet.
+
+**Seeing a list called Choose a project?** The recordings below show Welcome in v1.25.0. With the v1.24.0 download, choose **Practice** wherever a lesson says **Open Practice**. Choose **Imports** or **Recover a checkpoint** directly from the list and skip the **…** step.
 
 The game includes all three worlds, the flight scenes, five sounds and editable Go source. Keep this project for comparison. Your lessons will use a separate project.
 
-![Choose the extracted complete-game folder, open Emulator, build the game and launch with Z.](images/00-getting-started/open-and-play.gif)
+![Choose the extracted complete-game folder, confirm the project icon, open Emulator, build the game and launch with Z.](images/00-getting-started/open-and-play.gif)
 
 [Escape from Cinder](#escape-from-cinder) · [Try a color change](#change-the-color-of-both-suns) · [Start Lesson 1](01-palettes.md)
 
@@ -45,17 +47,17 @@ The game includes all three worlds, the flight scenes, five sounds and editable 
 
 ![Set up Red Suns, choose the parent folder, create the course and run the starter in Practice.](images/00-getting-started/create-course.gif)
 
-**Find the right button.** The folder at the top right opens the project menu. Choose **Open folder** again to browse the disk. In **Emulator**, look at the bottom right for **Red Suns**. In the library browsers the same corner switches between your own publications and the included artwork and effects.
+**Find the right button.** The **Open folder** button at the top right returns to Welcome. Choose **Open project** to browse the disk. Click the landscape above **Open Practice** to open the lesson list. The **…** button beside **Open Practice** opens the course options. In **Emulator**, look at the bottom right for **Red Suns**. In the library browsers the same corner switches between your own publications and the included artwork and effects.
 
 | In SMS Engine | When to use it |
 |---|---|
-| **Open folder → Practice** | Make your game here. Save before switching projects. Each lesson continues from the previous one. |
-| **Open folder → Imports** | Try a published palette, Tile Set or sound in a separate starter project. |
+| **Open folder → Open Practice** | Make your game here. Save before switching projects. Each lesson continues from the previous one. |
+| **Open folder → … → Imports** | Try a published palette, Tile Set or sound in a separate starter project. |
 | **Course library** | Share your publications between Practice and Imports. Choose **Bundled library** to explore the supplied assets. Return to **Course library** for the lessons. |
-| **Open folder → Recover a checkpoint** | Choose a completed lesson and **Open as new practice**. SMS Engine opens a fresh copy, keeps your previous work and uses the new copy for the Practice shortcut. Your private publications stay separate. |
-| **Open folder → Save a project copy** | Choose a new folder and save the whole project, including artwork, sounds and source. The original stays open. Choose **Open folder → Recent projects** to inspect the copy. |
+| **Open folder → … → Recover a checkpoint** | Choose a completed lesson and **Open as new practice**. SMS Engine opens a fresh copy, keeps your previous work and uses the new copy for the Practice shortcut. Your private publications stay separate. |
+| **Open folder → Save a project copy** | Choose a new folder and save the whole project, including artwork, sounds and source. The original stays open. Choose **Open folder** and select the copy under **Recent projects**. |
 
-**Coming back tomorrow?** At startup, open your saved Practice project from **Recent projects**. If you skipped a lesson, use its recovery step. All six checkpoints come with SMS Engine. No extra files, account or Go installation are required.
+**Coming back tomorrow?** Choose **Open Practice** on Welcome or select the saved folder under **Recent projects**. Use **View all** if you have more than four projects. If you skipped a lesson, use its recovery step. All six checkpoints come with SMS Engine. No extra files, account or Go installation are required.
 
 ![Open a fresh Lesson 1 copy and return to it with the Practice shortcut on the next launch.](images/00-getting-started/recover.gif)
 
@@ -96,4 +98,4 @@ In **Tiles**, the **Ink samples** sheet contains a blank tile followed by sixtee
 
 *Watch the labels below the canvas. Shift stays lit until the mouse button is released. The four squares then turn red together.*
 
-Choose **Open folder → Practice**. The blue swatches should be unchanged. Continue to [Lesson 1 · Palettes](01-palettes.md).
+Choose **Open folder → Open Practice**. The blue swatches should be unchanged. Continue to [Lesson 1 · Palettes](01-palettes.md).

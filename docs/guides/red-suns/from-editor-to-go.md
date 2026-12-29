@@ -10,7 +10,7 @@ After the flight, try two more experiments. [Move a ration](#change-a-position-i
 
 ## Open a copy you can experiment with
 
-1. Choose **Open folder → Practice** and save. Look for all three planets and the five sound cards. Starting here? [Recover Lesson 6](06-sounds.md#recover-the-finished-sounds).
+1. Choose **Open folder → Open Practice** and save. Look for all three planets and the five sound cards. Starting here? [Recover Lesson 6](06-sounds.md#recover-the-finished-sounds).
 2. Choose **Emulator → Red Suns → Create game copy**. Confirm **Practice** as the source and **My game** as the new project. Choose **Create and open**. If the name is taken, pick a new one. Keep that copy open throughout this lesson.
 3. Check the project name at the bottom left. This copy contains your artwork, sound effects and the game code supplied with SMS Engine. It has a shortcut back to Earth. A second copy would start with that shortcut again, so keep working in the first one.
 

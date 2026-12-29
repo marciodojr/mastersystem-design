@@ -146,7 +146,7 @@ Before an authorized publication, review the full candidate, confirm the intende
 
 Edit the [Red Suns Markdown](docs/guides/red-suns/README.md) and its subject folders for both the repository guide and website. The first column of the **Course** table supplies the lesson order and labels. Keep other guide pages linked from a lesson. The [layout](docs/site/layout.html) owns the overview, installation information and navigation.
 
-The [published website](https://aprendihoje.com.br/mastersystem-design/) links to the [v1.24.0 downloads](https://github.com/marciodojr/mastersystem-design/releases/tag/v1.24.0). A PR preview includes the project ZIP and keeps the lesson links local. To review without installing tools, download the **sms-engine-website** artifact from the **Course website** pull request check, extract it and open **index.html**. To rebuild locally, use Python 3.10 or later from the repository root.
+The [published website](https://aprendihoje.com.br/mastersystem-design/) links to the [v1.25.0 downloads](https://github.com/marciodojr/mastersystem-design/releases/tag/v1.25.0). A PR preview includes the project ZIP and keeps the lesson links local. To review without installing tools, download the **sms-engine-website** artifact from the **Course website** pull request check, extract it and open **index.html**. To rebuild locally, use Python 3.10 or later from the repository root.
 
 ```sh
 python3 -m venv romkit/build/site-env
@@ -159,6 +159,8 @@ Open **romkit/build/website/index.html**. Rerun the last two commands after edit
 
 ## Package and verify the desktop release
 
+Keep the version in [package.py](internal/release/package.py), [downloads.py](docs/site/downloads.py), the [website layout](docs/site/layout.html) and [Welcome](internal/smsengine/gui/editor/shell/ui/dialogs.yaml) aligned. Update the name and three highlights alongside the release notes. Leave `released` empty for previews so the app links to the notes on the version branch. Before building the approved release, set the publication date and remove preview labels from the notes. [Regenerate the UI](#generate-and-check-the-ui). Check **What’s new** offline at 848 × 620, then verify the versioned notes and download destinations. The editor uses the bundled summary without polling GitHub.
+
 Open the **Desktop candidates** check on the version PR. The [native packaging workflow](.github/workflows/desktop.yml) builds Windows x64, Linux x64 and both Mac architectures at the PR head. Each artifact contains the desktop archive, a SHA-256 file and the inventory of the installed library. Run [package.py](internal/release/package.py) on the target to reproduce this locally. Use Python 3.12 or newer, Go and the [desktop dependencies](docs/user-manual.md#prerequisites). On Linux use a graphical session or Xvfb.
 
 ```sh
@@ -170,7 +172,7 @@ The package check extracts the app, installs the embedded catalog into a new dir
 
 ### Separate release and Pages publication
 
-Use the [version workflow](#version-roadmap-branches) and obtain release authorization before publishing. For the approved merge revision, run **Desktop candidates** on that revision with GitHub CLI. Confirm the run’s head and download its artifacts with `gh run download`. Generate the [website](#preview-the-course-website) at that revision. Stage only the approved native archives and **red-suns-complete-game.zip** together in a clean directory. Check the native archives against their artifact checksums and compare the inventory files. Create **SHA256SUMS** using `sha256sum` with the exact archive filenames in that directory. Verify it with `sha256sum -c SHA256SUMS`. After checking the annotated tag, use `gh release create` with `--verify-tag`, the [release notes](docs/releases/v1.24.0.md), approved archives and **SHA256SUMS**.
+Use the [version workflow](#version-roadmap-branches) and obtain release authorization before publishing. For the approved merge revision, run **Desktop candidates** on that revision with GitHub CLI. Confirm the run’s head and download its artifacts with `gh run download`. Generate the [website](#preview-the-course-website) at that revision. Stage only the approved native archives and **red-suns-complete-game.zip** together in a clean directory. Check the native archives against their artifact checksums and compare the inventory files. Create **SHA256SUMS** using `sha256sum` with the exact archive filenames in that directory. Verify it with `sha256sum -c SHA256SUMS`. After checking the annotated tag, use `gh release create` with `--verify-tag`, the [release notes](docs/releases/v1.25.0.md), approved archives and **SHA256SUMS**.
 
 For a separate Pages review, use a clean checkout of the published tag with the site dependencies installed and no previous website output. Run `romkit/build/site-env/bin/python internal/release/website.py`. This [verification tool](internal/release/website.py) uses GitHub CLI to download the release, checks its tag and every checksum, compares the project ZIP and builds the website. Inspect **Install**. Only verified archives get links. Test invalid checksums with the site tests above.
 

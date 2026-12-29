@@ -19,12 +19,15 @@ import (
 )
 
 type projectHub struct {
+	previous                            *projectHub
+	keyboard, cancelFocused             bool
 	included                            []string
-	page, parent, name, previousName    string
+	page, parent, name                  string
+	iconDir                             string // Only a picker launched from a recent row saves directly.
 	message                             string
-	focus, first, lesson                int
+	focus, first, lesson, icon          int
 	field                               interaction.TextInput
-	typed, newPractice                  bool
+	newPractice                         bool
 	discard                             ui.ConfirmDialog
 	pending                             func() error
 	review                              *patternReview
@@ -41,6 +44,9 @@ func (w *workspace) startDesktop(root string) error {
 	if err != nil {
 		return err
 	}
+	if err := w.welcome.load(); err != nil {
+		return err
+	}
 	w.desktop = d
 	w.showHub("home")
 	return nil
@@ -53,16 +59,22 @@ func (w *workspace) showHub(page string) {
 	h.parent, _ = os.UserHomeDir()
 	if w.project.Root != "" {
 		h.parent = filepath.Dir(w.project.Root)
-		if page == "setup" && w.desktop.Course != "" {
-			h.parent = filepath.Dir(w.desktop.Course)
-		}
 	}
 	switch page {
 	case "new":
 		h.name = "My project"
+		h.icon = w.defaultProjectIcon()
 	case "setup":
 		h.name = "Red Suns"
+		h.icon = 1
+		if w.desktop.Course != "" {
+			h.parent = filepath.Dir(w.desktop.Course)
+			h.name = filepath.Base(w.desktop.Course)
+		}
+	case "recover":
+		h.icon = 1
 	case "copy":
+		h.icon = max(1, project.ReadIcon(w.project.Root))
 		h.name = w.name + " copy"
 	case "patterns":
 		var err error
@@ -71,6 +83,7 @@ func (w *workspace) showHub(page string) {
 			h.message = err.Error()
 		}
 	case "maps", "entities", "sounds", "game":
+		h.icon = 1
 		h.name = nextProject(h.parent, shell.Projects[page].Confirm)
 		h.included, h.message = w.activityPreview(activities[page])
 	}
@@ -135,11 +148,6 @@ func (w *workspace) pickFolder() {
 
 func (w *workspace) useFolder(path string) {
 	h := w.hub
-	if h.typed {
-		h.name = h.previousName
-		h.typed = false
-		h.field.SelectAll(h.name)
-	}
 	h.message = ""
 	if !filepath.IsAbs(path) {
 		h.message = "Choose a full folder path."
@@ -153,19 +161,27 @@ func (w *workspace) useFolder(path string) {
 	_, err := os.Lstat(filepath.Join(h.parent, project.ManifestName))
 	if errors.Is(err, os.ErrNotExist) {
 		w.showHub("new")
+		w.hub.previous = h.previous
 		w.hub.parent = h.parent
 		w.hub.preview()
 		w.hub.message = "No project here. Choose a name to create one inside this folder."
 		return
 	}
-	w.switchProject(func() error { return w.openDesktop(h.parent, false, false) })
+	// Importing a folder offers its existing icon before switching. A recent
+	// shortcut takes the direct route and never rewrites the project.
+	h.page, h.focus = "importProject", 0
+	h.icon = project.ReadIcon(h.parent)
+	if h.icon == 0 {
+		h.icon = w.defaultProjectIcon()
+	}
 }
 
 // Ask before creating a destination. A cancelled switch leaves no project on disk.
 func (w *workspace) switchProject(run func() error) {
 	if w.hasUnsavedChanges() || w.importer.changed() {
 		w.hub.pending = run
-		w.hub.discard.Show(shell.Projects["discard"])
+		w.hub.cancelFocused = true
+		w.hub.discard.ShowWrapped(shell.Projects["discard"], w.Face.Source, w.Size)
 		return
 	}
 	w.runProject(run)
@@ -173,11 +189,14 @@ func (w *workspace) switchProject(run func() error) {
 
 func (w *workspace) runProject(run func() error) {
 	if err := run(); err != nil {
+		if w.hub.page == "home" || w.hub.page == "recent" || w.hub.page == "tools" {
+			w.welcomePush("openError")
+		}
 		w.hub.message = err.Error()
 	}
 }
 
-func (w *workspace) openDesktop(dir string, practice, play bool) error {
+func (w *workspace) openDesktop(dir string, practice, play bool, icon int) error {
 	h := w.hub
 	h.newPractice = practice
 	if err := w.open(dir); err != nil {
@@ -186,13 +205,22 @@ func (w *workspace) openDesktop(dir string, practice, play bool) error {
 	}
 	w.hub = nil
 	ebiten.SetWindowTitle("SMS Engine — " + w.name + " · " + dir)
-	if err := w.desktop.Remember(dir, practice); err != nil {
-		w.Logs.Warn(err)
-	}
+	w.rememberProject(dir, practice, icon)
 	if play {
 		w.selectTab(shell.PlayTab)
 	}
 	return nil
+}
+
+func (w *workspace) rememberProject(dir string, practice bool, icon int) {
+	if icon != 0 {
+		if err := project.SaveIcon(dir, icon); err != nil {
+			w.Logs.Warn(fmt.Errorf("could not save project icon: %w", err))
+		}
+	}
+	if err := w.desktop.Remember(dir, practice); err != nil {
+		w.Logs.Warn(err)
+	}
 }
 
 func (w *workspace) createProject() error {
@@ -206,6 +234,10 @@ func (w *workspace) createProject() error {
 		err = project.NewDirectory(dest)
 	case "setup":
 		if err = redsuns.Setup(dest); err == nil {
+			// Setup also creates a separate game for trying library imports.
+			if e := project.SaveIcon(filepath.Join(dest, "Imports"), 2); e != nil {
+				w.Logs.Warn(e)
+			}
 			dest = filepath.Join(dest, "Practice")
 		}
 	case "recover":
@@ -213,9 +245,7 @@ func (w *workspace) createProject() error {
 	case "copy":
 		if err = w.project.Copy(dest); err == nil {
 			w.hub = nil
-			if e := w.desktop.Remember(dest, false); e != nil {
-				w.Logs.Warn(e)
-			}
+			w.rememberProject(dest, false, h.icon)
 			w.Logs.Event(slog.LevelInfo, "PROJECT", "Saved copy · "+dest)
 			return nil
 		}
@@ -233,40 +263,20 @@ func (w *workspace) createProject() error {
 		return err
 	}
 	_, play := activities[h.page]
-	return w.openDesktop(dest, h.page == "setup" || h.page == "recover", play)
+	return w.openDesktop(dest, h.page == "setup" || h.page == "recover", play, h.icon)
 }
 
 func (w *workspace) hubAction(key string, index int) error {
 	h, d := w.hub, w.desktop
 	h.message = ""
-	if h.typed {
-		if key == "back" {
-			h.typed = false
-			h.name = h.previousName
-			h.field.SelectAll(h.name)
-		} else {
-			w.useFolder(h.name)
-		}
-		return nil
-	}
 	switch key {
 	case "back":
-		if h.page == "home" {
-			if w.project.Root == "" {
-				return ebiten.Termination
-			}
-			w.hub = nil
-		} else if _, ok := activities[h.page]; ok {
+		if isActivity(h.page) {
 			w.showHub("red")
-		} else if h.page == "patterns" || h.page == "red" {
-			w.hub = nil
 		} else {
-			w.showHub("home")
+			w.hub = nil
 		}
 	case "browse":
-		w.pickFolder()
-	case "open":
-		w.showHub("open")
 		w.pickFolder()
 	case "resume", "practice", "imports", "entry":
 		root := d.Course
@@ -283,7 +293,14 @@ func (w *workspace) hubAction(key string, index int) error {
 		if key == "entry" {
 			dir = d.Recent[index]
 		}
-		w.switchProject(func() error { return w.openDesktop(dir, key == "resume", false) })
+		if dir == w.project.Root && (w.hasUnsavedChanges() || w.importer.changed()) {
+			w.hub = nil
+			return nil
+		}
+		if w.recentUnavailable(dir) {
+			return nil
+		}
+		w.switchProject(func() error { return w.openDesktop(dir, key == "resume", false, 0) })
 	case "lesson":
 		h.lesson = index + 1
 		h.focus = -1
@@ -294,7 +311,7 @@ func (w *workspace) hubAction(key string, index int) error {
 	case "create":
 		if _, play := activities[h.page]; play || h.page == "copy" {
 			if w.hasUnsavedChanges() || w.importer.changed() {
-				h.message = "Save your edits and finish any drafts before making a copy."
+				h.message = shell.Projects["saveFirst"].Title
 				return nil
 			}
 			w.runProject(w.createProject)
@@ -338,7 +355,7 @@ func (h *projectHub) preview() {
 }
 
 func (w *workspace) hubRows() []hubRow {
-	h, d := w.hub, w.desktop
+	h := w.hub
 	var rows []hubRow
 	add := func(keys ...string) {
 		for _, key := range keys {
@@ -346,55 +363,17 @@ func (w *workspace) hubRows() []hubRow {
 			rows = append(rows, hubRow{key, item.Title, item.Message, 0})
 		}
 	}
-	if h.typed {
-		return []hubRow{{title: shell.Projects["path"].Confirm, key: "use"}}
-	}
 	switch h.page {
-	case "home":
-		add("new", "open", "setup")
-		if d.Course != "" {
-			add("practice", "imports", "recover")
-		}
-		if w.project.Root != "" {
-			add("copy")
-		}
-		if len(d.Recent) > 0 {
-			add("recent")
-		}
-	case "recent":
-		for i, dir := range d.Recent {
-			rows = append(rows, hubRow{"entry", filepath.Base(dir), dir, i})
-		}
 	case "red":
 		add("maps", "entities", "sounds", "game", "vscode")
-	case "open":
-		add("browse")
 	case "patterns":
 		if h.review != nil && h.review.added() > 0 {
 			rows = append(rows, hubRow{"apply", shell.Projects["patterns"].Confirm, "Save the project after applying.", 0})
 		}
 	default:
-		if h.page == "recover" && h.lesson == 0 {
-			for i := range 6 {
-				p := shell.Projects[fmt.Sprintf("lesson%d", i+1)]
-				rows = append(rows, hubRow{"lesson", p.Title, p.Message, i})
-			}
-			return rows
-		}
-		if h.page != "recover" {
-			add("browse")
-			rows[0].detail = h.parent
-		}
-		title := shell.Projects[h.page].Confirm
-		if _, ok := activities[h.page]; ok {
-			title = shell.Projects["red"].Confirm
-		}
-		if h.resume {
-			add("resume")
-			rows[len(rows)-1].detail = h.destination
-		} else {
-			rows = append(rows, hubRow{"create", title, h.destination, 0})
-		}
+		add("browse")
+		rows[0].detail = h.parent
+		rows = append(rows, hubRow{"create", shell.Projects["red"].Confirm, h.destination, 0})
 	}
 	return rows
 }
@@ -403,17 +382,32 @@ func (w *workspace) updateHub() error {
 	h, in := w.hub, w.Events
 	w.PointerClaimed = in.Left.Down
 	if h.discard.Open {
-		if h.discard.Update(in, w.Size, in.Cursor, in.Left.Clicked) == ui.DialogConfirm {
-			w.runProject(h.pending)
+		if importStep(in) != 0 || importDirection(in) != (image.Point{}) {
+			h.cancelFocused = !h.cancelFocused
+			return nil
+		}
+		action := h.discard.Update(in, w.Size, in.Cursor, in.Left.Clicked)
+		if action != ui.DialogPending {
+			run := h.pending
+			h.pending = nil
+			if action == ui.DialogConfirm && (!h.cancelFocused || in.Left.Clicked) {
+				w.runProject(run)
+			}
+		}
+		if in.Left.Clicked {
+			w.dismissClick.Start(time.Now(), in.Cursor)
 		}
 		return nil
+	}
+	if in.Left.Clicked {
+		defer func() { w.dismissClick.Start(time.Now(), in.Cursor) }()
+	}
+	if h.welcomePage() {
+		return w.updateWelcome()
 	}
 	rows := w.hubRows()
 	layout := w.hubLayout()
 	n := len(rows)
-	if in.Left.Clicked {
-		defer func() { w.dismissClick.Start(time.Now(), in.Cursor) }()
-	}
 	if in.Pressed("cancel") || in.Left.Clicked && in.Cursor.In(layout.back) {
 		return w.hubAction("back", 0)
 	}
@@ -453,15 +447,7 @@ func (w *workspace) updateHub() error {
 		if in.Left.Clicked && in.Cursor.In(layout.field) {
 			h.focus = -1
 		}
-		before := h.name
-		value, err := w.EditLine(&h.field, layout.field, in.Cursor, in.Left.Clicked, before, 4096)
-		if err != nil {
-			h.message = err.Error()
-		} else if value != before {
-			h.name = value
-			h.preview()
-			h.message = ""
-		}
+		return w.editProjectName(layout.field)
 	}
 	return nil
 }

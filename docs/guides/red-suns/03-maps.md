@@ -22,7 +22,7 @@ The three buttons on the left show different information at the same coordinates
 
 ## Open a working copy
 
-Choose **Open folder → Practice**. Start with your saved tile sheets and [Crew allocated](02-tiles.md#make-the-poses-available-to-sprites). If you skipped Tiles, [recover the finished sheets](02-tiles.md#recover-the-finished-sheets).
+Choose **Open folder → Open Practice**. Start with your saved tile sheets and [Crew allocated](02-tiles.md#make-the-poses-available-to-sprites). If you skipped Tiles, [recover the finished sheets](02-tiles.md#recover-the-finished-sheets).
 
 Check **Project tile sets** for **Ink samples**, **World**, **Crew** and **Terrain**. If Terrain is missing, [draw that sheet](02-tiles.md#draw-terrain) or recover the Tiles checkpoint before making the first room.
 
@@ -143,7 +143,7 @@ Build the same five-cell-wide pad on each planet. On **Base**, work across colum
 
 ## Reopen and test one bridge
 
-Save the whole project, then choose **Open folder → Practice** to reload it.
+Save the whole project, then choose **Open folder → Open Practice** to reload it.
 
 1. Cinder opens first. Click the **Shoal** and **Shard** cards, then the **Shoal** tab. In **Env.**, use **Shift+M**, **Ctrl+A** and **Shift+M** to check the 308 solid cells and return to the brush.
 2. Click the magnifying glass, **Inspect**. Start at (6,13) in the water and look for **Solid**. Move down column 7 from row 11 through 15, then repeat in column 24. All ten cells, including both approaches, must show **None**. If the values stop following the pointer, right-click the map to release a pin.
@@ -187,7 +187,7 @@ Save all three rooms in **Practice**. Choose **Emulator → Red Suns → Test ma
 | Shoal | `R3 U13 R17 D11 R3 D2 L23` | 72 steps. Go north on the west bridge and south on the east bridge. |
 | Shard | `D4 R11 D2 R12 U12 D2 L12 U2 L7 D6 L4` | 74 steps. Use the lower openings going out and the upper ones coming back. |
 
-The square checks terrain only. You can launch from anywhere during this exercise. The lights stay full and the flight is silent. If you get stuck, pause and choose **Open folder → Practice**. Inspect the destination in **Env.**, fix it and save. Choose **Test maps** again to see the repair. Rebuilding an old test keeps its old terrain.
+The square checks terrain only. You can launch from anywhere during this exercise. The lights stay full and the flight is silent. If you get stuck, pause and choose **Open folder → Open Practice**. Inspect the destination in **Env.**, fix it and save. Choose **Test maps** again to see the repair. Rebuilding an old test keeps its old terrain.
 
 **Watch the rocket enter the wormhole.** The spiral stays visible beside the nose. **Test maps** makes a **Flight** sheet from your **Rocket** and **Exhaust** drawings. It turns the blue pad color into transparent **Suit** ink **0** and keeps the black window rim in ink **1**. Your parked rockets still use **World**. Only the playable copy gets the extra sheet.
 
@@ -199,11 +199,11 @@ Palettes, Tile Sets and sounds can go into the [shared library](../use-asset-lib
 
 1. Pause **Map test**. Choose **Open folder → Save a project copy**. Name it **Bridge flight**, choose a new destination and save. Open **Bridge flight** from **Open folder**.
 
-2. Check for three cards under **Project maps**, then choose **Emulator → Build & Play**. You should see Earth. This copy contains the rooms, palettes, tiles and flight code. Return to **Open folder → Practice** for Lesson 4.
+2. Check for three cards under **Project maps**, then choose **Emulator → Build & Play**. You should see Earth. This copy contains the rooms, palettes, tiles and flight code. Return to **Open folder → Open Practice** for Lesson 4.
 
 ## Recover the finished maps
 
-After [setup](README.md#set-up-your-own-copies), choose **Open folder → Recover a checkpoint → 3 · Maps → Open as new practice**. Check for three map cards. Start at the [bridge check](#reopen-and-test-one-bridge) or [fly the finished routes](#fly-your-maps).
+After [setup](README.md#set-up-your-own-copies), choose **Open folder → … → Recover a checkpoint → 3 · Maps → Open as new practice**. Check for three map cards. Start at the [bridge check](#reopen-and-test-one-bridge) or [fly the finished routes](#fly-your-maps).
 
 In [Lesson 4](04-sprites-and-animations.md) you’ll center the astronaut’s boots on that white square. Keep **Crew** in **Practice** so you can build both walking directions from the original poses.
 

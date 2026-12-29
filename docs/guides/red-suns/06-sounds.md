@@ -12,7 +12,7 @@ You’re back at the hatch. Both cargo slots are full. Can you tell when you hav
 
 ## Start from the saved entities
 
-Choose **Open folder → Practice**. Check for three actor cards and nine placements. If you skipped Lesson 5, [recover its checkpoint](05-entities.md#recover-the-finished-entities). Keep the silent **Entity test** for comparison.
+Choose **Open folder → Open Practice**. Check for three actor cards and nine placements. If you skipped Lesson 5, [recover its checkpoint](05-entities.md#recover-the-finished-entities). Keep the silent **Entity test** for comparison.
 
 Choose **Sound → Editor**. Look for **Effect 1** at the bottom and one blue block on **Tone 1**. Press **Space** once at a comfortable listening volume. The starter tone lasts about half a second. If you see several named effects, check the path you opened.
 
@@ -122,7 +122,7 @@ Create `Launch`. Set **Frames** to **10** once. Each following **Add step** keep
 | 3 | 10 | 400 / 5 | White 16 / 7 |
 | 4 | 10 | 260 / 10 | White 16 / 12 |
 
-Save the project and choose **Open folder → Practice** to reopen it.
+Save the project and choose **Open folder → Open Practice** to reopen it.
 
 1. In **Sound → Editor**, select each card and press **Space**. Check the totals in order. Warning has **26** frames, Ration **9**, Oxygen **24**, Contact **14** and Launch **40**.
 2. On **Launch**, click the first blue block. Hover over the toolbar icons to find **Play selected step**. Click it to hear just ten frames of rumble.
@@ -144,11 +144,11 @@ Save the project and choose **Open folder → Practice** to reopen it.
 
 ### Check an independent import
 
-Save and choose **Open folder → Imports**. Select **Course library**, the same one you published to in Practice.
+Save and choose **Open folder → … → Imports**. Select **Course library**, the same one you published to in Practice.
 
 1. Open **Sound → Library → Browse**. Type `warn` into **Search library**. Choose your publication, click **Preview** and listen for the gap.
 2. Click **Import and edit**. The editor opens a new local card in **PSG Timeline**. If a local Warning already exists, the new card gets a suffix such as **Warning 2**. Existing game bindings still point to their original effects.
-3. Change the imported first step to **12** frames and save. Its total should now be **28**. Revisit the publication in **Browse** and check for **26**. Return to **Open folder → Practice**. The first pulse of Warning still lasts ten frames.
+3. Change the imported first step to **12** frames and save. Its total should now be **28**. Revisit the publication in **Browse** and check for **26**. Return to **Open folder → Open Practice**. The first pulse of Warning still lasts ten frames.
 
 ![Typing warn finds Warning in the second project. Preview auditions the shared effect and Import and edit opens a separate card beside Effect 1.](images/06-sounds/import.gif)
 
@@ -196,7 +196,7 @@ Walk **right 4** cells and **up 5**. Listen for the crunch and check for **GET A
 2. Hold **Z** through liftoff, then release. Listen for one rising roar that stops before Shoal. Take the [other two routes](05-entities.md#cross-the-other-two-planets) to reach **HOME**.
 3. Press and release **Z** to begin again. On Cinder, walk into column 18 and wait in the patrol lane. Listen for the thud at **CAUGHT**. Tap **Z** to retry. Wait at the hatch through the final warning this time. You should see **TOO LATE** with no second alarm.
 
-**Try a change.** In **Sound test**, change the last **Launch** step from **10** to **20** frames. Save and rebuild. The soft tail should last longer over the same flight. Restore **10** and rebuild. To share this version, choose **Open folder → Save a project copy**. Then switch to **Open folder → Practice** for Lesson 7.
+**Try a change.** In **Sound test**, change the last **Launch** step from **10** to **20** frames. Save and rebuild. The soft tail should last longer over the same flight. Restore **10** and rebuild. To share this version, choose **Open folder → Save a project copy**. Then switch to **Open folder → Open Practice** for Lesson 7.
 
 ## Follow your edits into the game
 
@@ -204,7 +204,7 @@ Continue to [Lesson 7 · Write the route home in Go](from-editor-to-go.md). Try 
 
 ## Recover the finished sounds
 
-After [setup](README.md#set-up-your-own-copies), choose **Open folder → Recover a checkpoint → 6 · Sounds → Open as new practice**. This copy includes the maps, crew and five effects. Your library publications stay separate.
+After [setup](README.md#set-up-your-own-copies), choose **Open folder → … → Recover a checkpoint → 6 · Sounds → Open as new practice**. This copy includes the maps, crew and five effects. Your library publications stay separate.
 
 Check the five cards in **Sound → Editor**. [Connect the sounds to the game](#connect-the-sounds-to-the-game) to hear them or go straight to [Lesson 7](from-editor-to-go.md).
 

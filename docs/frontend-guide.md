@@ -240,6 +240,12 @@ Use `internal/smsengine/gui/editor/shell.go`, `draw.go`, and `editor_toolbar.go`
 
 The [panel tests](../internal/frontend/ui/panels_test.go) demonstrate independent collapse, resize and scroll state. Use the [workspace checks](../CONTRIBUTING.md#verify-shared-controls) to test the production layout.
 
+## Welcome project icons
+
+Keep [icon names](../internal/smsengine/gui/editor/shell/ui/dialogs.yaml) and [artwork](../internal/smsengine/gui/editor/shell/welcome/project-icons.png) in the same order. Each row holds eight transparent 16 × 16 cells. A saved number from 1 to 256 identifies a permanent slot. Preserve its meaning when refining artwork or renaming an icon. Update the [illustrated list](reviews/welcome/project-icons.md) with any changed names or drawings.
+
+The [picker](../internal/smsengine/gui/editor/welcome_icons.go) uses the Welcome control bounds for pointer input and keyboard focus. On a creation, import or copy form, **Use icon** updates the draft until the project action succeeds. In recent lists, keep the open action and picture as separate targets. Capture the folder when entering the picker. **Use icon** writes only that folder’s icon and updates its cache entry on success. Preserve the selected row and leave the active project and recent order untouched. The desktop reads the small metadata file when loading or remembering recent projects. Drawing a row uses the cached number.
+
 ## Map configuration example
 
 Use Map as the reference for a workspace that combines a specialized Go canvas with declarative controls. Edit the [Map view](../internal/smsengine/gui/editor/maps/ui/view.yaml) to change the tool rail order and labels or enable the rail, secondary toolbar, inspector and bottom panel. Use `empty_map` to set the message and creation button label for projects without a map. The application toolbar and status bar come from the shared shell. [Map workspace](../internal/smsengine/gui/editor/maps/ui/workspace.yaml)

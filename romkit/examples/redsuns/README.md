@@ -6,7 +6,7 @@
 
 **Open the [complete-game folder](complete-game/) to play all three planets.** Your journey starts on Earth, takes you through the wormhole to Cinder, Shoal and Shard, and ends back home. All the artwork, nine actor placements, [five sound effects](../../../docs/guides/red-suns/audio/06-sounds/effects.wav) and Go files are included.
 
-[Install SMS Engine](https://aprendihoje.com.br/mastersystem-design/install.html), download the [complete game ZIP](https://github.com/marciodojr/mastersystem-design/releases/download/v1.24.0/red-suns-complete-game.zip) and extract it to a writable folder. In SMS Engine choose **Open folder** and select the extracted **complete-game** folder containing **smsengine.json**.
+[Install SMS Engine](https://aprendihoje.com.br/mastersystem-design/install.html), download the [complete game ZIP](https://github.com/marciodojr/mastersystem-design/releases/download/v1.25.0/red-suns-complete-game.zip) and extract it to a writable folder. On Welcome, choose **Open project**, select the extracted **complete-game** folder containing **smsengine.json**, then confirm **Open project**.
 
 If you already have a development checkout, you can open the same project from the repository root.
 
@@ -27,7 +27,7 @@ To build your own version, choose **Open folder → Set up Red Suns** and follow
 
 ## Lesson checkpoints
 
-In the course, choose **Open folder → Recover a checkpoint**. Select the last lesson you finished and choose **Open as new practice**. Your earlier copy stays in **Recent projects**. All six checkpoints are included with SMS Engine.
+Choose **Open folder**. On Welcome, click **…** beside **Open Practice** and select **Recover a checkpoint**. In v1.24.0, choose **Recover a checkpoint** directly. Select the last lesson you finished and choose **Open as new practice**. Your earlier copy stays in **Recent projects**. All six checkpoints are included with SMS Engine.
 
 To reproduce a checkpoint from a development checkout, run these commands from the repository root. Change the checkpoint name to resume a different lesson. To start from scratch, use `starter/smsengine.json` in place of the checkpoint.
 

@@ -43,6 +43,7 @@ type workspace struct {
 	dismissClick  interaction.DismissClick
 	desktop       *project.Desktop
 	hub           *projectHub
+	welcome       welcomeView
 	codeExit      <-chan error
 	libraryDir    string
 	project       project.Project
@@ -234,6 +235,7 @@ func (w *workspace) dispatch(events interaction.Input) error {
 		w.updateFolderBrowser()
 		return nil
 	}
+	w.pollWelcomeLink()
 	if w.hub != nil {
 		return w.updateHub()
 	}

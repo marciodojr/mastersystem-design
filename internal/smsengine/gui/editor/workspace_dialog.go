@@ -81,6 +81,8 @@ func (w *workspace) pollFolderPicker() {
 			} else {
 				w.ConfirmFolder(result.path)
 			}
+		} else if w.hub != nil && w.hub.page == "open" {
+			w.welcomeBack()
 		}
 	default:
 	}
@@ -104,10 +106,13 @@ func (w *workspace) updateFolderBrowser() {
 		case browserSelect:
 			w.useFolder(path)
 		case browserTypePath:
-			h.typed = true
-			h.previousName = h.name
-			h.name = path
-			h.field.Focus(path)
+			w.welcomePush("path")
+			w.hub.name = path
+			w.hub.field.Focus(path)
+		default:
+			if h.page == "open" {
+				w.welcomeBack()
+			}
 		}
 		return
 	}

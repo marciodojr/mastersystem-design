@@ -47,6 +47,8 @@ var shortcuts = map[Shortcut][]chord{
 	"map.tool.inspect":            {{key: "I", ctrl: false, shift: false, label: "I"}},
 	"map.tool.selection":          {{key: "M", ctrl: false, shift: true, label: "Shift+M"}},
 	"map.up":                      {{key: "ArrowUp", ctrl: false, shift: false, label: "Up"}},
+	"project.icons_next":          {{key: "PageDown", ctrl: false, shift: false, label: "PageDown"}},
+	"project.icons_previous":      {{key: "PageUp", ctrl: false, shift: false, label: "PageUp"}},
 	"project.open_folder":         {},
 	"project.save":                {{key: "S", ctrl: true, shift: false, label: "Ctrl+S"}},
 	"redo":                        {{key: "Z", ctrl: true, shift: true, label: "Ctrl+Shift+Z"}, {key: "Y", ctrl: true, shift: false, label: "Ctrl+Y"}},

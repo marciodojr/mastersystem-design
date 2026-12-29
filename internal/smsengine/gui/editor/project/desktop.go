@@ -18,6 +18,7 @@ import (
 type Desktop struct {
 	Root     string `json:"-"`
 	Recent   []string
+	Icons    map[string]int `json:"-"`
 	Course   string
 	Practice map[string]string
 }
@@ -46,6 +47,10 @@ func LoadDesktop(root string) (*Desktop, error) {
 	if err != nil || !info.IsDir() {
 		return nil, fmt.Errorf("unavailable library folder %s", d.Library())
 	}
+	d.Icons = make(map[string]int)
+	for _, dir := range d.Recent {
+		d.Icons[dir] = ReadIcon(dir)
+	}
 	return d, nil
 }
 
@@ -59,6 +64,22 @@ func (d *Desktop) Catalog(dir string) string {
 	return d.Library()
 }
 
+// SetRecentIcon changes only the project metadata and its cached picture.
+// Recheck the folder at confirmation, since it may have moved or disappeared.
+func (d *Desktop) SetRecentIcon(dir string, id int) error {
+	if !slices.Contains(d.Recent, dir) {
+		return fmt.Errorf("no recent project at %s", dir)
+	}
+	if _, err := Existing(dir); err != nil {
+		return err
+	}
+	if err := SaveIcon(dir, id); err != nil {
+		return err
+	}
+	d.Icons[dir] = id
+	return nil
+}
+
 func (d *Desktop) Remember(dir string, practice bool) error {
 	if practice {
 		d.Practice[filepath.Dir(dir)] = dir
@@ -67,6 +88,10 @@ func (d *Desktop) Remember(dir string, practice bool) error {
 		d.Course = root
 	}
 	d.Recent = slices.DeleteFunc(d.Recent, func(old string) bool { return old == dir })
+	if len(d.Recent) >= 12 {
+		delete(d.Icons, d.Recent[11])
+	}
+	d.Icons[dir] = ReadIcon(dir)
 	d.Recent = append([]string{dir}, d.Recent[:min(len(d.Recent), 11)]...)
 	data, err := json.MarshalIndent(d, "", "  ")
 	if err != nil {
@@ -133,6 +158,9 @@ func (p Project) Copy(dest string) (err error) {
 		if err = writeNew(path, data); err != nil {
 			return err
 		}
+	}
+	if icon := ReadIcon(p.Root); icon != 0 {
+		return SaveIcon(dest, icon)
 	}
 	return nil
 }
