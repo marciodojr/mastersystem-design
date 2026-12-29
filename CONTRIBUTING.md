@@ -146,7 +146,7 @@ Before an authorized publication, review the full candidate, confirm the intende
 
 Edit the [Red Suns Markdown](docs/guides/red-suns/README.md) and its subject folders for both the repository guide and website. The first column of the **Course** table supplies the lesson order and labels. Keep other guide pages linked from a lesson. The [layout](docs/site/layout.html) owns the overview, installation information and navigation.
 
-The [published website](https://aprendihoje.com.br/mastersystem-design/) links to the [v1.24.0 downloads](https://github.com/marciodojr/mastersystem-design/releases/tag/v1.24.0). A PR preview includes the project ZIP and keeps the lesson links local. To review without installing tools, download the **sms-engine-website** artifact from the **Course website** pull request check, extract it and open **index.html**. To rebuild locally, use Python 3.10 or later from the repository root.
+The [published website](https://aprendihoje.com.br/mastersystem-design/) links to the [v1.25.0 downloads](https://github.com/marciodojr/mastersystem-design/releases/tag/v1.25.0). A PR preview includes the project ZIP and keeps the lesson links local. To review without installing tools, download the **sms-engine-website** artifact from the **Course website** pull request check, extract it and open **index.html**. To rebuild locally, use Python 3.10 or later from the repository root.
 
 ```sh
 python3 -m venv romkit/build/site-env

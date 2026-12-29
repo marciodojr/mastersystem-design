@@ -157,10 +157,10 @@ var ProjectIcons = [...]struct {
 
 const ReleaseVersion = "v1.25.0"
 const ReleaseName = "Welcome screen"
-const ReleaseDate = ""
+const ReleaseDate = "December 29, 2026"
 
 var ReleaseHighlights = [...]ui.DialogPrompt{
-	{Title: "Start a project or pick up where you left off", Message: "Pick one of 256 icons when creating or opening a game. Use Recent projects to find it again. View all shows up to twelve folders."},
+	{Title: "Start a project or pick up where you left off", Message: "Pick one of 256 project icons. In Recent projects, click a picture to change it or the name to open the game."},
 	{Title: "Learn with Escape the Red Suns", Message: "Select the astronaut for all seven lessons. Set up the course or open Practice. Use the menu beside it for Imports and checkpoints."},
 	{Title: "Try a short walkthrough", Message: "Draw a tile, animate a sprite or make a sound. Each card previews the steps and links to the full lesson."},
 }

@@ -2,7 +2,7 @@
 
 [Open the clickable proposal](preview.html) · [Current desktop flow](../../user-manual.md#start-sms-engine-from-a-desktop-package) · [Red Suns guide](../../guides/red-suns/README.md)
 
-The development build opens Welcome on launch and from **Open folder** in an active workspace. **Start** and **Recent projects** are on the left. **Walkthroughs** on the right offers the Red Suns course and three short activities. The skyline, project illustrations, lesson summaries and release highlights are built into the app.
+SMS Engine v1.25.0 opens Welcome on launch and from **Open folder** in an active workspace. **Start** and **Recent projects** are on the left. **Walkthroughs** on the right offers the Red Suns course and three short activities. The skyline, project illustrations, lesson summaries and release highlights are built into the app.
 
 ![The running desktop at 1160 × 820 with a saved Red Suns course and four recent projects.](images/implemented/welcome-1160.png)
 
@@ -23,11 +23,11 @@ Open **preview.html** in a browser with its neighboring files intact. The contro
 | [Course set up](images/course-1160.png) | **Open Practice** continues your work. Use **… → Imports** to try a published asset or **… → Recover a checkpoint** to open a fresh practice copy. Select the illustrated scene for all seven lessons. |
 | [Unsaved changes](images/discard-848.png) | Choose another project and cancel the switch. **Return to Practice** keeps the active session. **Save a project copy** explains why unsaved drafts must be finished first. |
 
-The prototype stops at the editor handoff. It never reads a project directory, launches the editor or writes course data. The project names, icons and folder picker are examples. The original prototype predates the desktop icon picker. The published v1.24.0 packages still use the centered list.
+The prototype stops at the editor handoff. It never reads a project directory, launches the editor or writes course data. The project names, icons and folder picker are examples. The original prototype predates the desktop icon picker. The earlier v1.24.0 packages use the centered list.
 
 ## What’s new
 
-The [v1.25.0 release preview](../../releases/v1.25.0.md) covers project shortcuts, Red Suns and short walkthroughs. The [running app](images/implemented/release-848.png) reads the summary offline. **Full release notes** opens the version branch’s notes during development and the versioned GitHub release after the date is set. **Downloads** opens the [installation page](https://aprendihoje.com.br/mastersystem-design/install.html). Escape closes the summary and restores focus.
+The [v1.25.0 release notes](../../releases/v1.25.0.md) covers project shortcuts, Red Suns and short walkthroughs. The [running app](images/implemented/release-848.png) reads the summary offline. **Full release notes** opens the [versioned GitHub release](https://github.com/marciodojr/mastersystem-design/releases/tag/v1.25.0). **Downloads** opens the [installation page](https://aprendihoje.com.br/mastersystem-design/install.html). Escape closes the summary and restores focus.
 
 The original [wide](images/release-1160.png) and [compact](images/release-848.png) mockups used [v1.24.0 · Escape the Red Suns](../../releases/v1.24.0.md), the current release when the design was reviewed.
 

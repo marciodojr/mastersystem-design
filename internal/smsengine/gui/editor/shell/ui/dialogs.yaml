@@ -122,10 +122,10 @@ dialogs:
   welcome:
     version: v1.25.0
     name: Welcome screen
-    released: ""
+    released: "December 29, 2026"
     highlights:
       - title: Start a project or pick up where you left off
-        message: Pick one of 256 icons when creating or opening a game. Use Recent projects to find it again. View all shows up to twelve folders.
+        message: Pick one of 256 project icons. In Recent projects, click a picture to change it or the name to open the game.
       - title: Learn with Escape the Red Suns
         message: Select the astronaut for all seven lessons. Set up the course or open Practice. Use the menu beside it for Imports and checkpoints.
       - title: Try a short walkthrough
